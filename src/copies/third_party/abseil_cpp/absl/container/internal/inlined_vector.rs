@@ -39,20 +39,14 @@ impl StorageFormatArgImpl {
             // throws, deallocation will be automatically handled by `~Storage()`.
             let requested_capacity =
                 Self::compute_capacity(Self::get_inlined_capacity::<{ Self::OPTIMAL_INLINED_SIZE }>(this), new_size);
-            let allocation =
-                MallocAdapter::<allocator<FormatArgImpl>>::allocate(Self::get_allocator_mut(this), requested_capacity);
+            let allocation = MallocAdapter::allocate(Self::get_allocator_mut(this), requested_capacity);
             construct_data = allocation.data;
             Self::set_allocation(this, allocation);
             Self::set_is_allocated(this);
         } else {
             construct_data = Self::get_inlined_data_mut(this);
         }
-        construct_elements::<FormatArgImpl, IteratorValueAdapter<allocator<FormatArgImpl>, *const FormatArgImpl>>(
-            Self::get_allocator_mut(this),
-            construct_data,
-            &raw mut values,
-            new_size,
-        );
+        construct_elements(Self::get_allocator_mut(this), construct_data, &raw mut values, new_size);
         // Since the initial size was guaranteed to be `0` and the allocated bit is
         // already correct for either case, *adding* `new_size` gives us the correct
         // result faster than setting it directly.

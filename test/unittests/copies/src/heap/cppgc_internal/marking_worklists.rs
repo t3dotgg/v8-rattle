@@ -12,17 +12,16 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{ne
 
 impl ExternalMarkingWorklist {
     pub unsafe fn contains_non_atomic(this: *mut Self, object: *mut HeapObjectHeader) -> bool {
-        ne::<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>(
-            &raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::find_mut::<
+        ne(
+            &raw_hash_set_2::find_mut::<
+                _,
                 *mut HeapObjectHeader,
                 *mut HeapObjectHeader,
-                (),
-                (),
+                *mut HeapObjectHeader,
+                FlatHashSetPolicy<*mut HeapObjectHeader>,
                 HashEqHash<*mut HeapObjectHeader>,
             >(&raw mut (*this).objects.base, &raw const object),
-            &raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::end_mut::<*mut HeapObjectHeader>(
-                &raw mut (*this).objects.base,
-            ),
+            &raw_hash_set_2::end_mut::<*mut HeapObjectHeader>(&raw mut (*this).objects.base),
         )
     }
 }

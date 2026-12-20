@@ -21,7 +21,7 @@ impl ParallelWorkItem {
         // memory_order_relaxed is sufficient as the work item's state itself hasn't
         // been modified since the beginning of its associated job. This is only
         // atomically acquiring the right to work on it.
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+        __atomic_base::exchange(
             &raw mut (*this).acquire as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
             true,
             MEMORY_ORDER_RELAXED,

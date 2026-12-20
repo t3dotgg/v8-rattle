@@ -31,9 +31,10 @@
 
 use crate::imports::{fflush, stderr};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_ptr};
-use crate::lib::memory::allocator;
+use crate::lib::memory::{UniquePtrStringTreeNode, allocator};
 use crate::lib::set::SetStringString;
 use crate::lib::string::string;
+use crate::lib::tree::__tree_node;
 use crate::lib::vector::vector;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
@@ -55,7 +56,7 @@ pub unsafe fn skip_spaces(mut str_: *const i8) -> *const i8 {
 }
 
 pub unsafe fn split_into_test_names(ret: *mut vector<string, allocator<string>>, mut src: *const i8) {
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _name_vec = rt::guard(ret);
     src = skip_spaces(src);
     while !src.is_null() {
@@ -66,7 +67,7 @@ pub unsafe fn split_into_test_names(ret: *mut vector<string, allocator<string>>,
                 get_prefix_until_comma(t.p(), src);
                 t.live()
             });
-            vector::<string, allocator<string>>::push_back(ret, t_2.live());
+            vector::<string, allocator<string>>::push_back_string_basic_string(ret, t_2.live());
         }
         src = skip_comma(src);
     }
@@ -87,7 +88,7 @@ impl TypedTestSuitePState {
         register_type_parameterized_test_suite(
             test_suite_name,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(file, rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(file, rt::zeroed!(allocator<i8>))).0,
                 line,
             ))
             .0,
@@ -96,26 +97,24 @@ impl TypedTestSuitePState {
         rt::object!(vector<string, allocator<string>>, name_vec = split_into_test_names(registered_tests));
         rt::object!(errors = Message::construct());
         rt::object!(tests = SetStringString::construct());
-        let mut name_it =
-            __wrap_iter::<*const string>::from_ptr(vector::<string, allocator<string>>::begin_mut(name_vec));
-        while !eq_wrap_iter_ptr::<string>(name_it, vector::<string, allocator<string>>::end_mut(name_vec)) {
+        let mut name_it = __wrap_iter::from_ptr(vector::begin_mut(name_vec));
+        while !eq_wrap_iter_ptr(name_it, vector::end_mut(name_vec)) {
             'next: {
                 let name = name_it.deref();
                 if SetStringString::count_string(tests, name) != 0 {
-                    Message::shl_i8_array::<28>(
-                        Message::shl_string(Message::shl_i8_array::<6>(errors, rt::literal(b"Test \0")), name),
+                    Message::shl_i8_array(
+                        Message::shl_string(Message::shl_i8_array(errors, rt::literal(b"Test \0")), name),
                         rt::literal(b" is listed more than once.\n\0"),
                     );
                     break 'next;
                 }
                 if (*this).test_exists(name) {
-                    SetStringString::insert_copy_string(tests, name);
+                    SetStringString::insert_copy::<__tree_node<string, string>, (), (), UniquePtrStringTreeNode>(
+                        tests, name,
+                    );
                 } else {
-                    Message::shl_i8_array::<35>(
-                        Message::shl_string(
-                            Message::shl_i8_array::<15>(errors, rt::literal(b"No test named \0")),
-                            name,
-                        ),
+                    Message::shl_i8_array(
+                        Message::shl_string(Message::shl_i8_array(errors, rt::literal(b"No test named \0")), name),
                         rt::literal(b" can be found in this test suite.\n\0"),
                     );
                 }
@@ -126,12 +125,12 @@ impl TypedTestSuitePState {
         while !it.is_null() {
             if SetStringString::count_string(
                 tests,
-                &rt::scoped(string::with_s((*it).name, rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value((*it).name, rt::zeroed!(allocator<i8>))).0,
             ) == 0
             {
-                Message::shl_i8_array::<3>(
+                Message::shl_i8_array(
                     Message::shl_i8_const(
-                        Message::shl_i8_array::<25>(errors, rt::literal(b"You forgot to list test \0")),
+                        Message::shl_i8_array(errors, rt::literal(b"You forgot to list test \0")),
                         (*it).name,
                     ),
                     rt::literal(b".\n\0"),
@@ -147,11 +146,11 @@ impl TypedTestSuitePState {
                     *stderr.p(),
                     c"%s %s".as_ptr(),
                     rt::va!(
-                        string::c_str({
+                        string::c_str_i8({
                             format_file_location(t.p(), file, line);
                             t.live()
                         }),
-                        string::c_str(errors_str)
+                        string::c_str_i8(errors_str)
                     ),
                 );
             }

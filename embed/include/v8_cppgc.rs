@@ -7,13 +7,6 @@
 
 use super::*;
 
-impl CppHeapCreateParams {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        VectorCustomSpaceBase::destroy_custom_space_base(&raw mut (*this).custom_spaces);
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppHeapVtable {
@@ -30,7 +23,7 @@ unsafe extern "C" fn cpp_heap_vtable_delete(p0: *mut CppHeap) {
 
 pub static CPP_HEAP_VTABLE: rt::Const<(rt::VTable<CppHeapVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CppHeapVtable { destroy: cpp_heap_vtable_destroy, delete: cpp_heap_vtable_delete },
 },));
 
@@ -184,7 +177,7 @@ unsafe extern "C" fn js_visitor_vtable_visit_2(p0: *mut JSVisitor, p1: *const Tr
 
 pub static JS_VISITOR_VTABLE: rt::Const<(rt::VTable<JSVisitorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JSVisitorVtable {
         destroy: js_visitor_vtable_destroy,
         delete: js_visitor_vtable_delete,
@@ -230,7 +223,7 @@ unsafe extern "C" fn custom_space_statistics_receiver_vtable_allocated_bytes(
 pub static CUSTOM_SPACE_STATISTICS_RECEIVER_VTABLE: rt::Const<(rt::VTable<CustomSpaceStatisticsReceiverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CustomSpaceStatisticsReceiverVtable {
             destroy: custom_space_statistics_receiver_vtable_destroy,
             delete: custom_space_statistics_receiver_vtable_delete,

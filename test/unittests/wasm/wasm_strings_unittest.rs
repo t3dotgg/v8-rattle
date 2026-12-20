@@ -4,6 +4,7 @@
 //
 // From test/unittests/wasm/wasm-strings-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrWasmStringsTestGeneralizedUTF8DecodeTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::src::base::logging::{check, check_eq_4};
@@ -33,6 +34,7 @@ impl Utf8Decoder {
 
     #[inline]
     pub unsafe fn decode(this: *mut Self, byte: u8) {
+        rt::dcheck!(!(*this).failure());
         Utf8DfaDecoder::decode(byte, &raw mut (*this).state, &raw mut (*this).codepoint);
     }
 
@@ -59,6 +61,7 @@ impl GeneralizedUtf8Decoder {
 
     #[inline]
     pub unsafe fn decode(this: *mut Self, byte: u8) {
+        rt::dcheck!(!(*this).failure());
         GeneralizedUtf8DfaDecoder::decode(byte, &raw mut (*this).state, &raw mut (*this).codepoint);
     }
 
@@ -266,7 +269,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GeneralizedUTF8Decode".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-strings-unittest.cc".as_ptr(), 70), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-strings-unittest.cc".as_ptr(), 70), UniquePtrWasmStringsTestGeneralizedUTF8DecodeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStringsTestGeneralizedUTF8DecodeTest>, UniquePtrWasmStringsTestGeneralizedUTF8DecodeTest>(TestFactoryImpl::<WasmStringsTestGeneralizedUTF8DecodeTest>::new_wasm_strings_test_generalized_utf8_decode_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStringsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GeneralizedUTF8Decode".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-strings-unittest.cc".as_ptr(), 70), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-strings-unittest.cc".as_ptr(), 70), UniquePtrWasmStringsTestGeneralizedUTF8DecodeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStringsTestGeneralizedUTF8DecodeTest>(TestFactoryImpl::<WasmStringsTestGeneralizedUTF8DecodeTest>::new_wasm_strings_test_generalized_utf8_decode_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -296,7 +299,7 @@ pub static WASM_STRINGS_TEST_GENERALIZED_UTF8_DECODE_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmStringsTestGeneralizedUTF8DecodeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStringsTestGeneralizedUTF8DecodeTestVtable {
         destroy: WasmStringsTestGeneralizedUTF8DecodeTest::destroy,
         delete: |p0| unsafe {

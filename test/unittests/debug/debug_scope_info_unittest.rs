@@ -4,7 +4,8 @@
 //
 // From test/unittests/debug/debug-scope-info-unittest.cc
 
-use crate::include::{v8_local_handle, v8_primitive};
+use std::ptr;
+use crate::include::v8_local_handle;
 use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
 use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
@@ -13,9 +14,7 @@ use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_object::Object;
-use crate::include::v8_script::{
-    CachedData, ConsumeCodeCacheTask, Module, NoCacheReason, ScriptCompiler, ScriptCompilerSource, UnboundModuleScript,
-};
+use crate::include::v8_script::{Module, NoCacheReason, ScriptCompiler, ScriptCompilerSource};
 use crate::include::v8_value::Value;
 use crate::lib::memory::{
     UniquePtrDebugScopeInfoTestArgumentsAllocationInfoTest,
@@ -77,7 +76,7 @@ use crate::lib::memory::{
     UniquePtrDebugScopeInfoTestVariableWithLargeParameterSlotIndexTest, allocator, default_delete, make_unique,
     make_unique_isolate, unique_ptr,
 };
-use crate::lib::optional::{NULLOPT, OptionalDestructBaseTrue, __optional_storage_base, optional};
+use crate::lib::optional::{NULLOPT, __optional_storage_base, optional};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
@@ -109,19 +108,16 @@ use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::{GCFlag, Heap};
-use crate::src::objects::contexts;
 use crate::src::objects::casting::cast;
 use crate::src::objects::debug_objects::DebugScriptScopeInfo;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{HeapObject, is_fixed_array_heap_object, is_native_context_heap_object};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::script::{CompilationKind, Script};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::string::{EqualityType, InternalizedString, String};
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
-use crate::src::objects::union::Union;
+use crate::src::objects::string::{EqualityType, String};
+use crate::src::objects::tagged::Tagged;
 use crate::src::parsing::parse_info::{
     ParseInfo, ReusableUnoptimizedCompileState, UnoptimizedCompileFlags, UnoptimizedCompileState,
 };
@@ -135,7 +131,7 @@ use crate::test_::unittests::test_utils::{
     CountersMode, TestWithContext, TestWithIsolate, TestWithNativeContext, TestWithPlatform, WithIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_true, assert_true_2,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_true, assert_true_2, expect_true_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -194,13 +190,10 @@ impl ParsedScript {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            compile_state: unique_ptr::<UnoptimizedCompileState, default_delete<UnoptimizedCompileState>>::new(),
-            reusable_state: unique_ptr::<
-                ReusableUnoptimizedCompileState,
-                default_delete<ReusableUnoptimizedCompileState>,
-            >::new(),
-            info: unique_ptr::<ParseInfo, default_delete<ParseInfo>>::new(),
-            scope_info: Handle::<DebugScriptScopeInfo>::new(),
+            compile_state: unique_ptr::new(),
+            reusable_state: unique_ptr::new(),
+            info: unique_ptr::new(),
+            scope_info: Handle::new(),
         }
     }
 
@@ -221,16 +214,22 @@ impl DebugScopeInfoTest {
     pub unsafe fn parse_and_serialize(this: *mut Self, source: *const i8) -> ParsedScript {
         let mut result = ParsedScript::new();
         let _result = rt::guard(&raw mut result);
-        unique_ptr::<UnoptimizedCompileState, default_delete<UnoptimizedCompileState>>::assign_move_unique_ptr(
+        unique_ptr::assign_move_unique_ptr(
             &raw mut result.compile_state,
             &mut rt::scoped(make_unique::<
-                UnoptimizedCompileState,
+                _,
                 unique_ptr<UnoptimizedCompileState, default_delete<UnoptimizedCompileState>>,
             >(UnoptimizedCompileState::new()))
             .0,
         );
-        unique_ptr::<ReusableUnoptimizedCompileState, default_delete<ReusableUnoptimizedCompileState>>::assign_move_unique_ptr(&raw mut result.reusable_state, &mut rt::scoped(make_unique_isolate::<Isolate, ReusableUnoptimizedCompileState>(TestWithNativeContext::isolate(this as *const TestWithNativeContext))).0);
-        let source_str = FactoryBase::<Factory>::new_string_from_ascii_checked(
+        unique_ptr::assign_move_unique_ptr(
+            &raw mut result.reusable_state,
+            &mut rt::scoped(make_unique_isolate::<ReusableUnoptimizedCompileState, _>(TestWithNativeContext::isolate(
+                this as *const TestWithNativeContext,
+            )))
+            .0,
+        );
+        let source_str = FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                 as *mut FactoryBase<Factory>,
             source,
@@ -239,7 +238,7 @@ impl DebugScopeInfoTest {
         let script = FactoryBase::<Factory>::new_script(
             Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                 as *mut FactoryBase<Factory>,
-            DirectHandle::<Union<String, Undefined>>::from_handle_string(source_str),
+            DirectHandle::from_handle_string(source_str),
             ScriptEventType::Create,
         );
         let flags = *UnoptimizedCompileFlags::set_is_eager(
@@ -249,7 +248,7 @@ impl DebugScopeInfoTest {
             ),
             true,
         );
-        unique_ptr::<ParseInfo, default_delete<ParseInfo>>::assign_move_unique_ptr(
+        unique_ptr::assign_move_unique_ptr(
             &raw mut result.info,
             &mut rt::scoped(make_unique_0_parse_info(
                 TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -262,7 +261,7 @@ impl DebugScopeInfoTest {
         check!(
             parse_program(
                 result.info.get(),
-                DirectHandle::<Script>::from_handle(script),
+                DirectHandle::from_handle(script),
                 TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 ReportStatisticsMode::new(false)
             ),
@@ -291,7 +290,7 @@ pub struct DebugScopeInfoTestVtable {
 pub static DEBUG_SCOPE_INFO_TEST_VTABLE: rt::Const<(rt::VTable<DebugScopeInfoTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugScopeInfoTestVtable {
             destroy: DebugScopeInfoTest::destroy,
             delete: |p0| unsafe {
@@ -308,7 +307,7 @@ pub static DEBUG_SCOPE_INFO_TEST_VTABLE: rt::Const<(rt::VTable<DebugScopeInfoTes
 pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: DebugScriptScope) {
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<i32, i32>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->start_position()".as_ptr(),
             c"debug_scope.start_position()".as_ptr(),
@@ -335,7 +334,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<i32, i32>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->end_position()".as_ptr(),
             c"debug_scope.end_position()".as_ptr(),
@@ -362,7 +361,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<ScopeType, ScopeType>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->scope_type()".as_ptr(),
             c"debug_scope.scope_type()".as_ptr(),
@@ -389,7 +388,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<bool, bool>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->is_script_scope()".as_ptr(),
             c"debug_scope.is_script_scope()".as_ptr(),
@@ -416,7 +415,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<bool, bool>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->is_function_scope()".as_ptr(),
             c"debug_scope.is_function_scope()".as_ptr(),
@@ -443,7 +442,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<bool, bool>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->is_block_scope()".as_ptr(),
             c"debug_scope.is_block_scope()".as_ptr(),
@@ -470,7 +469,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<bool, bool>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->is_declaration_scope()".as_ptr(),
             c"debug_scope.is_declaration_scope()".as_ptr(),
@@ -497,7 +496,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<bool, bool>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->is_class_scope()".as_ptr(),
             c"debug_scope.is_class_scope()".as_ptr(),
@@ -524,7 +523,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<bool, bool>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->is_with_scope()".as_ptr(),
             c"debug_scope.is_with_scope()".as_ptr(),
@@ -551,7 +550,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<bool, bool>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->is_module_scope()".as_ptr(),
             c"debug_scope.is_module_scope()".as_ptr(),
@@ -578,7 +577,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<bool, bool>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->is_eval_scope()".as_ptr(),
             c"debug_scope.is_eval_scope()".as_ptr(),
@@ -605,7 +604,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<bool, bool>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->is_catch_scope()".as_ptr(),
             c"debug_scope.is_catch_scope()".as_ptr(),
@@ -632,7 +631,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<bool, bool>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->is_repl_mode_scope()".as_ptr(),
             c"debug_scope.is_repl_mode_scope()".as_ptr(),
@@ -659,7 +658,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<bool, bool>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->is_hidden()".as_ptr(),
             c"debug_scope.is_hidden()".as_ptr(),
@@ -686,7 +685,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<LanguageMode, LanguageMode>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->language_mode()".as_ptr(),
             c"debug_scope.language_mode()".as_ptr(),
@@ -713,7 +712,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<bool, bool>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->HasThisReference()".as_ptr(),
             c"debug_scope.has_this_reference()".as_ptr(),
@@ -740,7 +739,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<bool, bool>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_scope->NeedsContext()".as_ptr(),
             c"debug_scope.needs_context()".as_ptr(),
@@ -768,7 +767,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     if Scope::needs_context(ast_scope) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"ast_scope->UniqueIdInScript()".as_ptr(),
                 c"debug_scope.unique_id_in_script()".as_ptr(),
@@ -796,7 +795,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     } else {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-3".as_ptr(),
                 c"debug_scope.unique_id_in_script()".as_ptr(),
@@ -826,7 +825,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
         let decl = Scope::as_declaration_scope_mut(ast_scope);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"decl->is_arrow_scope()".as_ptr(),
                 c"debug_scope.is_arrow_scope()".as_ptr(),
@@ -853,7 +852,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"decl->has_this_declaration()".as_ptr(),
                 c"debug_scope.has_this_declaration()".as_ptr(),
@@ -880,7 +879,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"decl->has_simple_parameters()".as_ptr(),
                 c"debug_scope.has_simple_parameters()".as_ptr(),
@@ -907,7 +906,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"decl->sloppy_eval_can_extend_vars()".as_ptr(),
                 c"debug_scope.sloppy_eval_can_extend_vars()".as_ptr(),
@@ -942,12 +941,12 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
             };
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<pair<VariableAllocationInfo, i32>, pair<VariableAllocationInfo, i32>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"debug_scope.receiver_info()".as_ptr(),
                     c"(std::pair{expected_info, var->index()})".as_ptr(),
                     &DebugScriptScope::receiver_info(&raw const debug_scope),
-                    &pair::<VariableAllocationInfo, i32>::with_u1(expected_info, Variable::index(var)),
+                    &pair::with_u1(expected_info, Variable::index(var)),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -969,43 +968,11 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
             }
         }
         if !DeclarationScope::arguments(decl).is_null() {
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_arguments(
-                            &raw const debug_scope
-                        )),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
-                            106,
-                            string::to_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"debug_scope.has_arguments()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            expect_true_4!(
+                DebugScriptScope::has_arguments(&raw const debug_scope),
+                c"../../test/unittests/debug/debug-scope-info-unittest.cc",
+                c"debug_scope.has_arguments()"
+            );
             let var = DeclarationScope::arguments(decl);
             let expected_info: VariableAllocationInfo = if matches!(Variable::location(var), VariableLocation::CONTEXT)
             {
@@ -1015,12 +982,12 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
             };
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<pair<VariableAllocationInfo, i32>, pair<VariableAllocationInfo, i32>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"debug_scope.arguments_info()".as_ptr(),
                     c"(std::pair{expected_info, var->index()})".as_ptr(),
                     &DebugScriptScope::arguments_info(&raw const debug_scope),
-                    &pair::<VariableAllocationInfo, i32>::with_u1(expected_info, Variable::index(var)),
+                    &pair::with_u1(expected_info, Variable::index(var)),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1045,7 +1012,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_arguments(
+                        assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_arguments(
                             &raw const debug_scope
                         )),
                         expected_result: false
@@ -1063,7 +1030,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                             115,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1080,7 +1047,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<pair<VariableAllocationInfo, i32>, pair<VariableAllocationInfo, i32>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"debug_scope.arguments_info()".as_ptr(),
                     c"(std::pair{VariableAllocationInfo::NONE, -1})".as_ptr(),
@@ -1111,7 +1078,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_function_variable(
+                        assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_function_variable(
                             &raw const debug_scope
                         )),
                         expected_result: true
@@ -1129,7 +1096,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                             120,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1153,12 +1120,12 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
             };
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<pair<VariableAllocationInfo, i32>, pair<VariableAllocationInfo, i32>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"debug_scope.function_variable_info()".as_ptr(),
                     c"(std::pair{expected_info, var->index()})".as_ptr(),
                     &DebugScriptScope::function_variable_info(&raw const debug_scope),
-                    &pair::<VariableAllocationInfo, i32>::with_u1(expected_info, Variable::index(var)),
+                    &pair::with_u1(expected_info, Variable::index(var)),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1182,9 +1149,9 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(String::equals(
+                        assertion_result: AssertionResult::from_bool_2(String::equals(
                             DebugScriptScope::function_variable_name(&raw const debug_scope).arrow() as *const String,
-                            <Tagged<String>>::from_tagged::<InternalizedString>(Variable::name(var).deref())
+                            Tagged::from_tagged(Variable::name(var).deref())
                         )),
                         expected_result: true
                     }
@@ -1201,7 +1168,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                             128,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1221,7 +1188,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_function_variable(
+                        assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_function_variable(
                             &raw const debug_scope
                         )),
                         expected_result: false
@@ -1239,7 +1206,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                             130,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1256,7 +1223,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<pair<VariableAllocationInfo, i32>, pair<VariableAllocationInfo, i32>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"debug_scope.function_variable_info()".as_ptr(),
                     c"(std::pair{VariableAllocationInfo::NONE, -1})".as_ptr(),
@@ -1285,7 +1252,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             DebugScriptScope::function_variable_name(&raw const debug_scope).base.is_null()
                         ),
                         expected_result: true
@@ -1303,7 +1270,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                             133,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1324,7 +1291,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_arrow_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_arrow_scope(
                         &raw const debug_scope
                     )),
                     expected_result: false
@@ -1342,7 +1309,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         136,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1361,7 +1328,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::has_this_declaration(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_this_declaration(
                         &raw const debug_scope
                     )),
                     expected_result: false
@@ -1379,7 +1346,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         137,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1398,7 +1365,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::has_simple_parameters(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_simple_parameters(
                         &raw const debug_scope
                     )),
                     expected_result: false
@@ -1416,7 +1383,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         138,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1435,7 +1402,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::has_arguments(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_arguments(
                         &raw const debug_scope
                     )),
                     expected_result: false
@@ -1453,7 +1420,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         139,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1472,7 +1439,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::has_function_variable(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_function_variable(
                         &raw const debug_scope
                     )),
                     expected_result: false
@@ -1490,7 +1457,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         140,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1509,7 +1476,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::sloppy_eval_can_extend_vars(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::sloppy_eval_can_extend_vars(
                         &raw const debug_scope
                     )),
                     expected_result: false
@@ -1527,7 +1494,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         141,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1544,7 +1511,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<pair<VariableAllocationInfo, i32>, pair<VariableAllocationInfo, i32>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"debug_scope.receiver_info()".as_ptr(),
                 c"(std::pair{VariableAllocationInfo::NONE, -1})".as_ptr(),
@@ -1571,7 +1538,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<pair<VariableAllocationInfo, i32>, pair<VariableAllocationInfo, i32>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"debug_scope.arguments_info()".as_ptr(),
                 c"(std::pair{VariableAllocationInfo::NONE, -1})".as_ptr(),
@@ -1598,7 +1565,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<pair<VariableAllocationInfo, i32>, pair<VariableAllocationInfo, i32>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"debug_scope.function_variable_info()".as_ptr(),
                 c"(std::pair{VariableAllocationInfo::NONE, -1})".as_ptr(),
@@ -1627,7 +1594,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         DebugScriptScope::function_variable_name(&raw const debug_scope).base.is_null()
                     ),
                     expected_result: true
@@ -1645,7 +1612,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         148,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1662,12 +1629,12 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
         }
     }
     let ast_var_count = checked_cast_i32_isize(distance_threaded_list_base_iterator(
-        <ThreadedListBase<Variable>>::begin_mut(Scope::locals(ast_scope)),
-        <ThreadedListBase<Variable>>::end_mut(Scope::locals(ast_scope)),
+        ThreadedListBase::begin_mut(Scope::locals(ast_scope)),
+        ThreadedListBase::end_mut(Scope::locals(ast_scope)),
     ));
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<i32, i32>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"ast_var_count".as_ptr(),
             c"debug_scope.variable_count()".as_ptr(),
@@ -1694,15 +1661,15 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
     }
     let mut var_idx: i32 = 0;
     let range = Scope::locals(ast_scope);
-    let mut begin = <ThreadedListBase<Variable>>::begin_mut(range);
-    let end = <ThreadedListBase<Variable>>::end_mut(range);
+    let mut begin = ThreadedListBase::begin_mut(range);
+    let end = ThreadedListBase::end_mut(range);
     while !begin.eq(end) {
-        let ast_var = *<ThreadedListBaseIterator<Variable>>::deref(&raw mut begin);
+        let ast_var = *ThreadedListBaseIterator::deref(&raw mut begin);
         let debug_var = DebugScriptScope::variable(&raw const debug_scope, var_idx);
         var_idx = var_idx.wrapping_add(1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<VariableLocation, VariableLocation>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"ast_var->location()".as_ptr(),
                 c"debug_var.location".as_ptr(),
@@ -1729,7 +1696,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<VariableMode, VariableMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"ast_var->mode()".as_ptr(),
                 c"debug_var.mode".as_ptr(),
@@ -1756,7 +1723,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"ast_var->index()".as_ptr(),
                 c"debug_var.index".as_ptr(),
@@ -1783,7 +1750,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"ast_var->initializer_position()".as_ptr(),
                 c"debug_var.initializer_position".as_ptr(),
@@ -1818,7 +1785,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                 || AstRawString::is_one_byte_equal_to(raw, c"this".as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"expected_synthetic".as_ptr(),
                 c"debug_var.is_synthetic".as_ptr(),
@@ -1847,7 +1814,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
         let expected_receiver = Variable::is_parameter(ast_var) && Variable::is_receiver(ast_var);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"expected_receiver".as_ptr(),
                 c"debug_var.is_receiver".as_ptr(),
@@ -1877,7 +1844,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                 && !Variable::binding_needs_init(ast_var);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"expected_hole_init_elided".as_ptr(),
                 c"debug_var.is_hole_initialization_elided".as_ptr(),
@@ -1907,7 +1874,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(debug_var.name.base.is_null()),
+                        assertion_result: AssertionResult::from_bool_2(debug_var.name.base.is_null()),
                         expected_result: false
                     }
                 );
@@ -1923,7 +1890,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                             179,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1943,9 +1910,9 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(String::equals(
+                        assertion_result: AssertionResult::from_bool_2(String::equals(
                             debug_var.name.arrow() as *const String,
-                            <Tagged<String>>::from_tagged::<InternalizedString>(Variable::name(ast_var).deref())
+                            Tagged::from_tagged(Variable::name(ast_var).deref())
                         )),
                         expected_result: true
                     }
@@ -1962,7 +1929,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                             180,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1982,7 +1949,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(debug_var.name.base.is_null()),
+                        assertion_result: AssertionResult::from_bool_2(debug_var.name.base.is_null()),
                         expected_result: true
                     }
                 );
@@ -1998,7 +1965,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                             182,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2014,7 +1981,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                 }
             }
         }
-        <ThreadedListBaseIterator<Variable>>::inc(&raw mut begin);
+        ThreadedListBaseIterator::inc(&raw mut begin);
     }
     let mut ast_child = Scope::inner_scope(ast_scope);
     let mut debug_child = DebugScriptScope::first_child(&raw const debug_scope);
@@ -2023,10 +1990,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const debug_child.base.base.base.base.base
                     )),
                     expected_result: true
@@ -2044,7 +2008,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         190,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2064,16 +2028,8 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
-                        &DebugScriptScope::parent(optional::<DebugScriptScope>::arrow_mut(&raw mut debug_child))
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
+                        &DebugScriptScope::parent(optional::arrow_mut(&raw mut debug_child)).base.base.base.base.base
                     )),
                     expected_result: true
                 }
@@ -2090,7 +2046,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         191,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2107,14 +2063,12 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"debug_child->parent()->scope_index()".as_ptr(),
                 c"debug_scope.scope_index()".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&mut DebugScriptScope::parent(
-                    optional::<DebugScriptScope>::arrow_mut(&raw mut debug_child),
-                )))
-                .scope_index(),
+                &(*optional::arrow_mut(&mut DebugScriptScope::parent(optional::arrow_mut(&raw mut debug_child))))
+                    .scope_index(),
                 &debug_scope.scope_index(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2135,18 +2089,15 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                 }
             }
         }
-        verify_scope_tree_parity(ast_child, *optional::<DebugScriptScope>::deref_mut_2(&raw mut debug_child));
+        verify_scope_tree_parity(ast_child, *optional::deref_mut_2(&raw mut debug_child));
         ast_child = Scope::sibling(ast_child);
-        debug_child = DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut debug_child));
+        debug_child = DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut debug_child));
     }
     {
         rt::scoped!(
             AssertionResultExpectation,
             gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                    DebugScriptScope,
-                    OptionalDestructBaseTrue<DebugScriptScope>,
-                >::has_value_2(
+                assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                     &raw const debug_child.base.base.base.base.base
                 )),
                 expected_result: false
@@ -2164,7 +2115,7 @@ pub unsafe fn verify_scope_tree_parity(ast_scope: *mut Scope, debug_scope: Debug
                     TestPartResultType::NonFatalFailure,
                     string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                     197,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2194,11 +2145,11 @@ impl DebugScopeInfoTestEmptyScriptTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, rt::EMPTY.as_ptr())
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let root = DebugScriptScope::from_index(info, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"root.scope_index()".as_ptr(),
                 c"0".as_ptr(),
@@ -2225,7 +2176,7 @@ impl DebugScopeInfoTestEmptyScriptTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"root.start_position()".as_ptr(),
                 c"0".as_ptr(),
@@ -2252,7 +2203,7 @@ impl DebugScopeInfoTestEmptyScriptTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"root.end_position()".as_ptr(),
                 c"0".as_ptr(),
@@ -2279,7 +2230,7 @@ impl DebugScopeInfoTestEmptyScriptTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"root.scope_type()".as_ptr(),
                 c"ScopeType::SCRIPT_SCOPE".as_ptr(),
@@ -2308,7 +2259,7 @@ impl DebugScopeInfoTestEmptyScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_script_scope(&raw const root)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_script_scope(&raw const root)),
                     expected_result: true
                 }
             );
@@ -2324,7 +2275,7 @@ impl DebugScopeInfoTestEmptyScriptTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         212,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2343,7 +2294,9 @@ impl DebugScopeInfoTestEmptyScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(&raw const root)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(
+                        &raw const root
+                    )),
                     expected_result: false
                 }
             );
@@ -2359,7 +2312,7 @@ impl DebugScopeInfoTestEmptyScriptTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         213,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2378,7 +2331,7 @@ impl DebugScopeInfoTestEmptyScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_block_scope(&raw const root)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_block_scope(&raw const root)),
                     expected_result: false
                 }
             );
@@ -2394,7 +2347,7 @@ impl DebugScopeInfoTestEmptyScriptTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         214,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2413,7 +2366,7 @@ impl DebugScopeInfoTestEmptyScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_declaration_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_declaration_scope(
                         &raw const root
                     )),
                     expected_result: true
@@ -2431,7 +2384,7 @@ impl DebugScopeInfoTestEmptyScriptTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         215,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2450,10 +2403,7 @@ impl DebugScopeInfoTestEmptyScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::parent(&raw const root).base.base.base.base.base
                     )),
                     expected_result: false
@@ -2471,7 +2421,7 @@ impl DebugScopeInfoTestEmptyScriptTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         216,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2490,10 +2440,7 @@ impl DebugScopeInfoTestEmptyScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::first_child(&raw const root).base.base.base.base.base
                     )),
                     expected_result: false
@@ -2511,7 +2458,7 @@ impl DebugScopeInfoTestEmptyScriptTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         217,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2530,10 +2477,7 @@ impl DebugScopeInfoTestEmptyScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::next_sibling(&raw const root).base.base.base.base.base
                     )),
                     expected_result: false
@@ -2551,7 +2495,7 @@ impl DebugScopeInfoTestEmptyScriptTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         218,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2575,12 +2519,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EmptyScript".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2598,10 +2542,7 @@ pub unsafe fn start_test_info() {
                 202,
             ),
             UniquePtrDebugScopeInfoTestEmptyScriptTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugScopeInfoTestEmptyScriptTest>,
-                    UniquePtrDebugScopeInfoTestEmptyScriptTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestEmptyScriptTest>(
                     TestFactoryImpl::<DebugScopeInfoTestEmptyScriptTest>::new_debug_scope_info_test_empty_script_test(),
                 ))
                 .0,
@@ -2636,7 +2577,7 @@ pub static DEBUG_SCOPE_INFO_TEST_EMPTY_SCRIPT_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugScopeInfoTestEmptyScriptTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestEmptyScriptTestVtable {
         destroy: DebugScopeInfoTestEmptyScriptTest::destroy,
         delete: |p0| unsafe {
@@ -2663,11 +2604,11 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, c"let x = 1;".as_ptr())
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let root = DebugScriptScope::from_index(info, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"root.scope_index()".as_ptr(),
                 c"0".as_ptr(),
@@ -2694,7 +2635,7 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"root.start_position()".as_ptr(),
                 c"0".as_ptr(),
@@ -2721,7 +2662,7 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"root.end_position()".as_ptr(),
                 c"10".as_ptr(),
@@ -2748,7 +2689,7 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"root.scope_type()".as_ptr(),
                 c"ScopeType::SCRIPT_SCOPE".as_ptr(),
@@ -2777,7 +2718,7 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_script_scope(&raw const root)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_script_scope(&raw const root)),
                     expected_result: true
                 }
             );
@@ -2793,7 +2734,7 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         233,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2812,7 +2753,9 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(&raw const root)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(
+                        &raw const root
+                    )),
                     expected_result: false
                 }
             );
@@ -2828,7 +2771,7 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         234,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2847,7 +2790,7 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_block_scope(&raw const root)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_block_scope(&raw const root)),
                     expected_result: false
                 }
             );
@@ -2863,7 +2806,7 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         235,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2882,7 +2825,7 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_declaration_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_declaration_scope(
                         &raw const root
                     )),
                     expected_result: true
@@ -2900,7 +2843,7 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         236,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2919,10 +2862,7 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::parent(&raw const root).base.base.base.base.base
                     )),
                     expected_result: false
@@ -2940,7 +2880,7 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         237,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2959,10 +2899,7 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::first_child(&raw const root).base.base.base.base.base
                     )),
                     expected_result: false
@@ -2980,7 +2917,7 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         238,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2999,10 +2936,7 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::next_sibling(&raw const root).base.base.base.base.base
                     )),
                     expected_result: false
@@ -3020,7 +2954,7 @@ impl DebugScopeInfoTestSingleScriptScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         239,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3043,7 +2977,7 @@ pub static DEBUG_SCOPE_INFO_TEST_SINGLE_SCRIPT_SCOPE_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_debug_scope_info_test_single_script_scope_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_SINGLE_SCRIPT_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SingleScriptScope".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 223)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 223), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 223), UniquePtrDebugScopeInfoTestSingleScriptScopeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestSingleScriptScopeTest>, UniquePtrDebugScopeInfoTestSingleScriptScopeTest>(TestFactoryImpl::<DebugScopeInfoTestSingleScriptScopeTest>::new_debug_scope_info_test_single_script_scope_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SingleScriptScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 223)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 223), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 223), UniquePtrDebugScopeInfoTestSingleScriptScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestSingleScriptScopeTest>(TestFactoryImpl::<DebugScopeInfoTestSingleScriptScopeTest>::new_debug_scope_info_test_single_script_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3073,7 +3007,7 @@ pub static DEBUG_SCOPE_INFO_TEST_SINGLE_SCRIPT_SCOPE_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugScopeInfoTestSingleScriptScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestSingleScriptScopeTestVtable {
         destroy: DebugScopeInfoTestSingleScriptScopeTest::destroy,
         delete: |p0| unsafe {
@@ -3103,12 +3037,12 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
                 c"{ let a = 1; } { let b = 2; }".as_ptr()
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         // Script scope (0)
         let s0 = DebugScriptScope::from_index(info, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s0.scope_index()".as_ptr(),
                 c"0".as_ptr(),
@@ -3135,7 +3069,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s0.start_position()".as_ptr(),
                 c"0".as_ptr(),
@@ -3162,7 +3096,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s0.end_position()".as_ptr(),
                 c"29".as_ptr(),
@@ -3189,7 +3123,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s0.scope_type()".as_ptr(),
                 c"ScopeType::SCRIPT_SCOPE".as_ptr(),
@@ -3218,7 +3152,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_script_scope(&raw const s0)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_script_scope(&raw const s0)),
                     expected_result: true
                 }
             );
@@ -3234,7 +3168,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         255,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3253,7 +3187,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_block_scope(&raw const s0)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_block_scope(&raw const s0)),
                     expected_result: false
                 }
             );
@@ -3269,7 +3203,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         256,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3288,10 +3222,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::parent(&raw const s0).base.base.base.base.base
                     )),
                     expected_result: false
@@ -3309,7 +3240,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         257,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3328,10 +3259,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::next_sibling(&raw const s0).base.base.base.base.base
                     )),
                     expected_result: false
@@ -3349,7 +3277,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         258,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3368,10 +3296,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::first_child(&raw const s0).base.base.base.base.base
                     )),
                     expected_result: true
@@ -3389,7 +3314,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         259,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3407,12 +3332,11 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s0.first_child()->scope_index()".as_ptr(),
                 c"1".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&mut DebugScriptScope::first_child(&raw const s0)))
-                    .scope_index(),
+                &(*optional::arrow_mut(&mut DebugScriptScope::first_child(&raw const s0))).scope_index(),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3437,7 +3361,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
         let s1 = DebugScriptScope::from_index(info, 1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s1.scope_index()".as_ptr(),
                 c"1".as_ptr(),
@@ -3464,7 +3388,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s1.start_position()".as_ptr(),
                 c"15".as_ptr(),
@@ -3491,7 +3415,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s1.end_position()".as_ptr(),
                 c"29".as_ptr(),
@@ -3518,7 +3442,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s1.scope_type()".as_ptr(),
                 c"ScopeType::BLOCK_SCOPE".as_ptr(),
@@ -3547,7 +3471,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_block_scope(&raw const s1)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_block_scope(&raw const s1)),
                     expected_result: true
                 }
             );
@@ -3563,7 +3487,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         268,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3582,7 +3506,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_script_scope(&raw const s1)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_script_scope(&raw const s1)),
                     expected_result: false
                 }
             );
@@ -3598,7 +3522,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         269,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3617,10 +3541,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::parent(&raw const s1).base.base.base.base.base
                     )),
                     expected_result: true
@@ -3638,7 +3559,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         270,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3656,11 +3577,11 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s1.parent()->scope_index()".as_ptr(),
                 c"0".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&mut DebugScriptScope::parent(&raw const s1))).scope_index(),
+                &(*optional::arrow_mut(&mut DebugScriptScope::parent(&raw const s1))).scope_index(),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3685,10 +3606,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::first_child(&raw const s1).base.base.base.base.base
                     )),
                     expected_result: false
@@ -3706,7 +3624,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         272,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3725,10 +3643,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::next_sibling(&raw const s1).base.base.base.base.base
                     )),
                     expected_result: true
@@ -3746,7 +3661,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         273,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3764,12 +3679,11 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s1.next_sibling()->scope_index()".as_ptr(),
                 c"2".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&mut DebugScriptScope::next_sibling(&raw const s1)))
-                    .scope_index(),
+                &(*optional::arrow_mut(&mut DebugScriptScope::next_sibling(&raw const s1))).scope_index(),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3794,7 +3708,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
         let s2 = DebugScriptScope::from_index(info, 2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s2.scope_index()".as_ptr(),
                 c"2".as_ptr(),
@@ -3821,7 +3735,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s2.start_position()".as_ptr(),
                 c"0".as_ptr(),
@@ -3848,7 +3762,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s2.end_position()".as_ptr(),
                 c"14".as_ptr(),
@@ -3875,7 +3789,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s2.scope_type()".as_ptr(),
                 c"ScopeType::BLOCK_SCOPE".as_ptr(),
@@ -3904,7 +3818,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_block_scope(&raw const s2)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_block_scope(&raw const s2)),
                     expected_result: true
                 }
             );
@@ -3920,7 +3834,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         282,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3939,7 +3853,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_script_scope(&raw const s2)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_script_scope(&raw const s2)),
                     expected_result: false
                 }
             );
@@ -3955,7 +3869,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         283,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3971,19 +3885,17 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
             }
         }
         assert_true!(
-            __optional_storage_base::<DebugScriptScope, OptionalDestructBaseTrue<DebugScriptScope>>::has_value_2(
-                &DebugScriptScope::parent(&raw const s2).base.base.base.base.base
-            ),
+            __optional_storage_base::has_value_2(&DebugScriptScope::parent(&raw const s2).base.base.base.base.base),
             c"../../test/unittests/debug/debug-scope-info-unittest.cc",
             c"s2.parent().has_value()"
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s2.parent()->scope_index()".as_ptr(),
                 c"0".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&mut DebugScriptScope::parent(&raw const s2))).scope_index(),
+                &(*optional::arrow_mut(&mut DebugScriptScope::parent(&raw const s2))).scope_index(),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4008,10 +3920,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::first_child(&raw const s2).base.base.base.base.base
                     )),
                     expected_result: false
@@ -4029,7 +3938,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         286,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4048,10 +3957,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::next_sibling(&raw const s2).base.base.base.base.base
                     )),
                     expected_result: false
@@ -4069,7 +3975,7 @@ impl DebugScopeInfoTestNestedBlockScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         287,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4092,7 +3998,7 @@ pub static DEBUG_SCOPE_INFO_TEST_NESTED_BLOCK_SCOPES_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_debug_scope_info_test_nested_block_scopes_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_NESTED_BLOCK_SCOPES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedBlockScopes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 244)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 244), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 244), UniquePtrDebugScopeInfoTestNestedBlockScopesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestNestedBlockScopesTest>, UniquePtrDebugScopeInfoTestNestedBlockScopesTest>(TestFactoryImpl::<DebugScopeInfoTestNestedBlockScopesTest>::new_debug_scope_info_test_nested_block_scopes_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedBlockScopes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 244)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 244), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 244), UniquePtrDebugScopeInfoTestNestedBlockScopesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestNestedBlockScopesTest>(TestFactoryImpl::<DebugScopeInfoTestNestedBlockScopesTest>::new_debug_scope_info_test_nested_block_scopes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4122,7 +4028,7 @@ pub static DEBUG_SCOPE_INFO_TEST_NESTED_BLOCK_SCOPES_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugScopeInfoTestNestedBlockScopesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestNestedBlockScopesTestVtable {
         destroy: DebugScopeInfoTestNestedBlockScopesTest::destroy,
         delete: |p0| unsafe {
@@ -4152,12 +4058,12 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
                 c"function foo() { { let x = 1; } }".as_ptr()
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         // Script scope (0)
         let s0 = DebugScriptScope::from_index(info, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s0.scope_index()".as_ptr(),
                 c"0".as_ptr(),
@@ -4184,7 +4090,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s0.start_position()".as_ptr(),
                 c"0".as_ptr(),
@@ -4211,7 +4117,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s0.end_position()".as_ptr(),
                 c"33".as_ptr(),
@@ -4238,7 +4144,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s0.scope_type()".as_ptr(),
                 c"ScopeType::SCRIPT_SCOPE".as_ptr(),
@@ -4267,7 +4173,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_script_scope(&raw const s0)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_script_scope(&raw const s0)),
                     expected_result: true
                 }
             );
@@ -4283,7 +4189,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         303,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4302,10 +4208,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::parent(&raw const s0).base.base.base.base.base
                     )),
                     expected_result: false
@@ -4323,7 +4226,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         304,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4342,10 +4245,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::next_sibling(&raw const s0).base.base.base.base.base
                     )),
                     expected_result: false
@@ -4363,7 +4263,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         305,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4382,10 +4282,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::first_child(&raw const s0).base.base.base.base.base
                     )),
                     expected_result: true
@@ -4403,7 +4300,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         306,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4421,12 +4318,11 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s0.first_child()->scope_index()".as_ptr(),
                 c"1".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&mut DebugScriptScope::first_child(&raw const s0)))
-                    .scope_index(),
+                &(*optional::arrow_mut(&mut DebugScriptScope::first_child(&raw const s0))).scope_index(),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4451,7 +4347,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
         let s1 = DebugScriptScope::from_index(info, 1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s1.scope_index()".as_ptr(),
                 c"1".as_ptr(),
@@ -4478,7 +4374,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s1.start_position()".as_ptr(),
                 c"12".as_ptr(),
@@ -4505,7 +4401,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s1.end_position()".as_ptr(),
                 c"33".as_ptr(),
@@ -4532,7 +4428,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s1.scope_type()".as_ptr(),
                 c"ScopeType::FUNCTION_SCOPE".as_ptr(),
@@ -4561,7 +4457,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(&raw const s1)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(&raw const s1)),
                     expected_result: true
                 }
             );
@@ -4577,7 +4473,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         315,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4596,7 +4492,9 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_declaration_scope(&raw const s1)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_declaration_scope(
+                        &raw const s1
+                    )),
                     expected_result: true
                 }
             );
@@ -4612,7 +4510,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         316,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4631,10 +4529,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::parent(&raw const s1).base.base.base.base.base
                     )),
                     expected_result: true
@@ -4652,7 +4547,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         317,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4670,11 +4565,11 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s1.parent()->scope_index()".as_ptr(),
                 c"0".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&mut DebugScriptScope::parent(&raw const s1))).scope_index(),
+                &(*optional::arrow_mut(&mut DebugScriptScope::parent(&raw const s1))).scope_index(),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4699,10 +4594,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::next_sibling(&raw const s1).base.base.base.base.base
                     )),
                     expected_result: false
@@ -4720,7 +4612,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         319,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4739,10 +4631,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::first_child(&raw const s1).base.base.base.base.base
                     )),
                     expected_result: true
@@ -4760,7 +4649,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         320,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4778,12 +4667,11 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s1.first_child()->scope_index()".as_ptr(),
                 c"2".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&mut DebugScriptScope::first_child(&raw const s1)))
-                    .scope_index(),
+                &(*optional::arrow_mut(&mut DebugScriptScope::first_child(&raw const s1))).scope_index(),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4808,7 +4696,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
         let s2 = DebugScriptScope::from_index(info, 2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s2.scope_index()".as_ptr(),
                 c"2".as_ptr(),
@@ -4835,7 +4723,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s2.start_position()".as_ptr(),
                 c"17".as_ptr(),
@@ -4862,7 +4750,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s2.end_position()".as_ptr(),
                 c"31".as_ptr(),
@@ -4889,7 +4777,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"s2.scope_type()".as_ptr(),
                 c"ScopeType::BLOCK_SCOPE".as_ptr(),
@@ -4918,7 +4806,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_block_scope(&raw const s2)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_block_scope(&raw const s2)),
                     expected_result: true
                 }
             );
@@ -4934,7 +4822,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         329,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4953,7 +4841,9 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_declaration_scope(&raw const s2)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_declaration_scope(
+                        &raw const s2
+                    )),
                     expected_result: false
                 }
             );
@@ -4969,7 +4859,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         330,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4988,10 +4878,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::parent(&raw const s2).base.base.base.base.base
                     )),
                     expected_result: true
@@ -5009,7 +4896,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         331,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5027,11 +4914,11 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"s2.parent()->scope_index()".as_ptr(),
                 c"1".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&mut DebugScriptScope::parent(&raw const s2))).scope_index(),
+                &(*optional::arrow_mut(&mut DebugScriptScope::parent(&raw const s2))).scope_index(),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5056,10 +4943,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::first_child(&raw const s2).base.base.base.base.base
                     )),
                     expected_result: false
@@ -5077,7 +4961,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         333,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5096,10 +4980,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::next_sibling(&raw const s2).base.base.base.base.base
                     )),
                     expected_result: false
@@ -5117,7 +4998,7 @@ impl DebugScopeInfoTestNestedFunctionScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         334,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5140,7 +5021,7 @@ pub static DEBUG_SCOPE_INFO_TEST_NESTED_FUNCTION_SCOPES_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_debug_scope_info_test_nested_function_scopes_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_NESTED_FUNCTION_SCOPES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedFunctionScopes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 292)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 292), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 292), UniquePtrDebugScopeInfoTestNestedFunctionScopesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestNestedFunctionScopesTest>, UniquePtrDebugScopeInfoTestNestedFunctionScopesTest>(TestFactoryImpl::<DebugScopeInfoTestNestedFunctionScopesTest>::new_debug_scope_info_test_nested_function_scopes_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedFunctionScopes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 292)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 292), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 292), UniquePtrDebugScopeInfoTestNestedFunctionScopesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestNestedFunctionScopesTest>(TestFactoryImpl::<DebugScopeInfoTestNestedFunctionScopesTest>::new_debug_scope_info_test_nested_function_scopes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5170,7 +5051,7 @@ pub static DEBUG_SCOPE_INFO_TEST_NESTED_FUNCTION_SCOPES_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugScopeInfoTestNestedFunctionScopesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestNestedFunctionScopesTestVtable {
         destroy: DebugScopeInfoTestNestedFunctionScopesTest::destroy,
         delete: |p0| unsafe {
@@ -5201,11 +5082,11 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
                 c"function outer() { { let a = 1; { let nested = 42; } } }".as_ptr()
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"script.scope_type()".as_ptr(),
                 c"ScopeType::SCRIPT_SCOPE".as_ptr(),
@@ -5234,10 +5115,7 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &DebugScriptScope::parent(&raw const script).base.base.base.base.base
                     )),
                     expected_result: false
@@ -5255,7 +5133,7 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         348,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5275,10 +5153,7 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const func.base.base.base.base.base
                     )),
                     expected_result: true
@@ -5296,7 +5171,7 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         351,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5314,11 +5189,11 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"func->scope_index()".as_ptr(),
                 c"1".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&raw mut func)).scope_index(),
+                &(*optional::arrow_mut(&raw mut func)).scope_index(),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5341,11 +5216,11 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"func->scope_type()".as_ptr(),
                 c"ScopeType::FUNCTION_SCOPE".as_ptr(),
-                &DebugScriptScope::scope_type(optional::<DebugScriptScope>::arrow_mut(&raw mut func)),
+                &DebugScriptScope::scope_type(optional::arrow_mut(&raw mut func)),
                 &ScopeType::FUNCTION_SCOPE,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5370,16 +5245,8 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
-                        &DebugScriptScope::parent(optional::<DebugScriptScope>::arrow_mut(&raw mut func))
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
+                        &DebugScriptScope::parent(optional::arrow_mut(&raw mut func)).base.base.base.base.base
                     )),
                     expected_result: true
                 }
@@ -5396,7 +5263,7 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         354,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5413,14 +5280,12 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"func->parent()->scope_index()".as_ptr(),
                 c"0".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&mut DebugScriptScope::parent(
-                    optional::<DebugScriptScope>::arrow_mut(&raw mut func),
-                )))
-                .scope_index(),
+                &(*optional::arrow_mut(&mut DebugScriptScope::parent(optional::arrow_mut(&raw mut func))))
+                    .scope_index(),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5441,15 +5306,12 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
                 }
             }
         }
-        let mut block1 = DebugScriptScope::first_child(optional::<DebugScriptScope>::arrow_mut(&raw mut func));
+        let mut block1 = DebugScriptScope::first_child(optional::arrow_mut(&raw mut func));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const block1.base.base.base.base.base
                     )),
                     expected_result: true
@@ -5467,7 +5329,7 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         358,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5485,11 +5347,11 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"block1->scope_index()".as_ptr(),
                 c"2".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&raw mut block1)).scope_index(),
+                &(*optional::arrow_mut(&raw mut block1)).scope_index(),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5512,11 +5374,11 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"block1->scope_type()".as_ptr(),
                 c"ScopeType::BLOCK_SCOPE".as_ptr(),
-                &DebugScriptScope::scope_type(optional::<DebugScriptScope>::arrow_mut(&raw mut block1)),
+                &DebugScriptScope::scope_type(optional::arrow_mut(&raw mut block1)),
                 &ScopeType::BLOCK_SCOPE,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5541,16 +5403,8 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
-                        &DebugScriptScope::parent(optional::<DebugScriptScope>::arrow_mut(&raw mut block1))
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
+                        &DebugScriptScope::parent(optional::arrow_mut(&raw mut block1)).base.base.base.base.base
                     )),
                     expected_result: true
                 }
@@ -5567,7 +5421,7 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         361,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5584,14 +5438,12 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"block1->parent()->scope_index()".as_ptr(),
                 c"1".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&mut DebugScriptScope::parent(
-                    optional::<DebugScriptScope>::arrow_mut(&raw mut block1),
-                )))
-                .scope_index(),
+                &(*optional::arrow_mut(&mut DebugScriptScope::parent(optional::arrow_mut(&raw mut block1))))
+                    .scope_index(),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5612,15 +5464,12 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
                 }
             }
         }
-        let mut block2 = DebugScriptScope::first_child(optional::<DebugScriptScope>::arrow_mut(&raw mut block1));
+        let mut block2 = DebugScriptScope::first_child(optional::arrow_mut(&raw mut block1));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const block2.base.base.base.base.base
                     )),
                     expected_result: true
@@ -5638,7 +5487,7 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         365,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5656,11 +5505,11 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"block2->scope_index()".as_ptr(),
                 c"3".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&raw mut block2)).scope_index(),
+                &(*optional::arrow_mut(&raw mut block2)).scope_index(),
                 &3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5683,11 +5532,11 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"block2->scope_type()".as_ptr(),
                 c"ScopeType::BLOCK_SCOPE".as_ptr(),
-                &DebugScriptScope::scope_type(optional::<DebugScriptScope>::arrow_mut(&raw mut block2)),
+                &DebugScriptScope::scope_type(optional::arrow_mut(&raw mut block2)),
                 &ScopeType::BLOCK_SCOPE,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5712,16 +5561,8 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
-                        &DebugScriptScope::parent(optional::<DebugScriptScope>::arrow_mut(&raw mut block2))
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
+                        &DebugScriptScope::parent(optional::arrow_mut(&raw mut block2)).base.base.base.base.base
                     )),
                     expected_result: true
                 }
@@ -5738,7 +5579,7 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         368,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5755,14 +5596,12 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"block2->parent()->scope_index()".as_ptr(),
                 c"2".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&mut DebugScriptScope::parent(
-                    optional::<DebugScriptScope>::arrow_mut(&raw mut block2),
-                )))
-                .scope_index(),
+                &(*optional::arrow_mut(&mut DebugScriptScope::parent(optional::arrow_mut(&raw mut block2))))
+                    .scope_index(),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5787,16 +5626,8 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
-                        &DebugScriptScope::first_child(optional::<DebugScriptScope>::arrow_mut(&raw mut block2))
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
+                        &DebugScriptScope::first_child(optional::arrow_mut(&raw mut block2)).base.base.base.base.base
                     )),
                     expected_result: false
                 }
@@ -5813,7 +5644,7 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         370,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5832,16 +5663,8 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
-                        &DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut block2))
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
+                        &DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut block2)).base.base.base.base.base
                     )),
                     expected_result: false
                 }
@@ -5858,7 +5681,7 @@ impl DebugScopeInfoTestDeeplyNestedScopesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         371,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5881,7 +5704,7 @@ pub static DEBUG_SCOPE_INFO_TEST_DEEPLY_NESTED_SCOPES_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_debug_scope_info_test_deeply_nested_scopes_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_DEEPLY_NESTED_SCOPES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeeplyNestedScopes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 339)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 339), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 339), UniquePtrDebugScopeInfoTestDeeplyNestedScopesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestDeeplyNestedScopesTest>, UniquePtrDebugScopeInfoTestDeeplyNestedScopesTest>(TestFactoryImpl::<DebugScopeInfoTestDeeplyNestedScopesTest>::new_debug_scope_info_test_deeply_nested_scopes_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeeplyNestedScopes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 339)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 339), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 339), UniquePtrDebugScopeInfoTestDeeplyNestedScopesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestDeeplyNestedScopesTest>(TestFactoryImpl::<DebugScopeInfoTestDeeplyNestedScopesTest>::new_debug_scope_info_test_deeply_nested_scopes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5911,7 +5734,7 @@ pub static DEBUG_SCOPE_INFO_TEST_DEEPLY_NESTED_SCOPES_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugScopeInfoTestDeeplyNestedScopesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestDeeplyNestedScopesTestVtable {
         destroy: DebugScopeInfoTestDeeplyNestedScopesTest::destroy,
         delete: |p0| unsafe {
@@ -5942,11 +5765,11 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
                 c"function f1() { let a = 1; } function f2() { let b = 2; }".as_ptr()
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"script.scope_type()".as_ptr(),
                 c"ScopeType::SCRIPT_SCOPE".as_ptr(),
@@ -5976,10 +5799,7 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const f1.base.base.base.base.base
                     )),
                     expected_result: true
@@ -5997,7 +5817,7 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         387,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6015,11 +5835,11 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"f1->scope_index()".as_ptr(),
                 c"1".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&raw mut f1)).scope_index(),
+                &(*optional::arrow_mut(&raw mut f1)).scope_index(),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -6042,11 +5862,11 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"f1->scope_type()".as_ptr(),
                 c"ScopeType::FUNCTION_SCOPE".as_ptr(),
-                &DebugScriptScope::scope_type(optional::<DebugScriptScope>::arrow_mut(&raw mut f1)),
+                &DebugScriptScope::scope_type(optional::arrow_mut(&raw mut f1)),
                 &ScopeType::FUNCTION_SCOPE,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -6071,16 +5891,8 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
-                        &DebugScriptScope::parent(optional::<DebugScriptScope>::arrow_mut(&raw mut f1))
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
+                        &DebugScriptScope::parent(optional::arrow_mut(&raw mut f1)).base.base.base.base.base
                     )),
                     expected_result: true
                 }
@@ -6097,7 +5909,7 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         390,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6114,14 +5926,11 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"f1->parent()->scope_index()".as_ptr(),
                 c"0".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&mut DebugScriptScope::parent(
-                    optional::<DebugScriptScope>::arrow_mut(&raw mut f1),
-                )))
-                .scope_index(),
+                &(*optional::arrow_mut(&mut DebugScriptScope::parent(optional::arrow_mut(&raw mut f1)))).scope_index(),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -6142,15 +5951,12 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
                 }
             }
         }
-        let mut f2 = DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut f1));
+        let mut f2 = DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut f1));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const f2.base.base.base.base.base
                     )),
                     expected_result: true
@@ -6168,7 +5974,7 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         394,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6186,11 +5992,11 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"f2->scope_index()".as_ptr(),
                 c"2".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&raw mut f2)).scope_index(),
+                &(*optional::arrow_mut(&raw mut f2)).scope_index(),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -6213,11 +6019,11 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"f2->scope_type()".as_ptr(),
                 c"ScopeType::FUNCTION_SCOPE".as_ptr(),
-                &DebugScriptScope::scope_type(optional::<DebugScriptScope>::arrow_mut(&raw mut f2)),
+                &DebugScriptScope::scope_type(optional::arrow_mut(&raw mut f2)),
                 &ScopeType::FUNCTION_SCOPE,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -6242,16 +6048,8 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
-                        &DebugScriptScope::parent(optional::<DebugScriptScope>::arrow_mut(&raw mut f2))
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
+                        &DebugScriptScope::parent(optional::arrow_mut(&raw mut f2)).base.base.base.base.base
                     )),
                     expected_result: true
                 }
@@ -6268,7 +6066,7 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         397,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6285,14 +6083,11 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"f2->parent()->scope_index()".as_ptr(),
                 c"0".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&mut DebugScriptScope::parent(
-                    optional::<DebugScriptScope>::arrow_mut(&raw mut f2),
-                )))
-                .scope_index(),
+                &(*optional::arrow_mut(&mut DebugScriptScope::parent(optional::arrow_mut(&raw mut f2)))).scope_index(),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -6317,16 +6112,8 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
-                        &DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut f2))
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
+                        &DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut f2)).base.base.base.base.base
                     )),
                     expected_result: false
                 }
@@ -6343,7 +6130,7 @@ impl DebugScopeInfoTestMultipleFunctionsAndSiblingsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         399,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6367,7 +6154,7 @@ pub static DEBUG_SCOPE_INFO_TEST_MULTIPLE_FUNCTIONS_AND_SIBLINGS_TEST_TEST_INFO:
 
 pub unsafe fn start_debug_scope_info_test_multiple_functions_and_siblings_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_MULTIPLE_FUNCTIONS_AND_SIBLINGS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MultipleFunctionsAndSiblings".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 376)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 376), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 376), UniquePtrDebugScopeInfoTestMultipleFunctionsAndSiblingsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestMultipleFunctionsAndSiblingsTest>, UniquePtrDebugScopeInfoTestMultipleFunctionsAndSiblingsTest>(TestFactoryImpl::<DebugScopeInfoTestMultipleFunctionsAndSiblingsTest>::new_debug_scope_info_test_multiple_functions_and_siblings_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MultipleFunctionsAndSiblings".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 376)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 376), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 376), UniquePtrDebugScopeInfoTestMultipleFunctionsAndSiblingsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestMultipleFunctionsAndSiblingsTest>(TestFactoryImpl::<DebugScopeInfoTestMultipleFunctionsAndSiblingsTest>::new_debug_scope_info_test_multiple_functions_and_siblings_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6398,7 +6185,7 @@ pub static DEBUG_SCOPE_INFO_TEST_MULTIPLE_FUNCTIONS_AND_SIBLINGS_TEST_VTABLE: rt
     rt::VTable<DebugScopeInfoTestMultipleFunctionsAndSiblingsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestMultipleFunctionsAndSiblingsTestVtable {
         destroy: DebugScopeInfoTestMultipleFunctionsAndSiblingsTest::destroy,
         delete: |p0| unsafe {
@@ -6428,13 +6215,15 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
                 c"let fn = (x) => { return x + 1; }; function g() {}".as_ptr()
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_script_scope(&raw const script)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_script_scope(
+                        &raw const script
+                    )),
                     expected_result: true
                 }
             );
@@ -6450,7 +6239,7 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         411,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6469,7 +6258,7 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_arrow_scope(&raw const script)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_arrow_scope(&raw const script)),
                     expected_result: false
                 }
             );
@@ -6485,7 +6274,7 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         412,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6504,7 +6293,7 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::has_this_declaration(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_this_declaration(
                         &raw const script
                     )),
                     expected_result: false
@@ -6522,7 +6311,7 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         413,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6543,10 +6332,7 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const normal.base.base.base.base.base
                     )),
                     expected_result: true
@@ -6564,7 +6350,7 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         417,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6584,11 +6370,9 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut normal
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(
+                        optional::arrow_mut(&raw mut normal)
+                    )),
                     expected_result: true
                 }
             );
@@ -6604,7 +6388,7 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         418,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6623,11 +6407,9 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_arrow_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut normal
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_arrow_scope(
+                        optional::arrow_mut(&raw mut normal)
+                    )),
                     expected_result: false
                 }
             );
@@ -6643,7 +6425,7 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         419,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6661,13 +6443,12 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_this_declaration(
-                            optional::<DebugScriptScope>::arrow_mut(&raw mut normal)
-                        )),
-                        expected_result: true
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_this_declaration(
+                        optional::arrow_mut(&raw mut normal)
+                    )),
+                    expected_result: true
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -6681,7 +6462,7 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         420,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6697,15 +6478,12 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
             }
         }
         // Arrow function fn scope (2)
-        let mut arrow = DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut normal));
+        let mut arrow = DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut normal));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const arrow.base.base.base.base.base
                     )),
                     expected_result: true
@@ -6723,7 +6501,7 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         424,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6743,11 +6521,9 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut arrow
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(
+                        optional::arrow_mut(&raw mut arrow)
+                    )),
                     expected_result: true
                 }
             );
@@ -6763,7 +6539,7 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         425,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6782,11 +6558,9 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_arrow_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut arrow
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_arrow_scope(
+                        optional::arrow_mut(&raw mut arrow)
+                    )),
                     expected_result: true
                 }
             );
@@ -6802,7 +6576,7 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         426,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6820,13 +6594,12 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_this_declaration(
-                            optional::<DebugScriptScope>::arrow_mut(&raw mut arrow)
-                        )),
-                        expected_result: false
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_this_declaration(
+                        optional::arrow_mut(&raw mut arrow)
+                    )),
+                    expected_result: false
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -6840,7 +6613,7 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         427,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6858,13 +6631,12 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_simple_parameters(
-                            optional::<DebugScriptScope>::arrow_mut(&raw mut arrow)
-                        )),
-                        expected_result: true
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_simple_parameters(
+                        optional::arrow_mut(&raw mut arrow)
+                    )),
+                    expected_result: true
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -6878,7 +6650,7 @@ impl DebugScopeInfoTestArrowAndNormalFunctionScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         428,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6902,7 +6674,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ARROW_AND_NORMAL_FUNCTION_SCOPE_TEST_TEST_INFO:
 
 pub unsafe fn start_debug_scope_info_test_arrow_and_normal_function_scope_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_ARROW_AND_NORMAL_FUNCTION_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrowAndNormalFunctionScope".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 404)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 404), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 404), UniquePtrDebugScopeInfoTestArrowAndNormalFunctionScopeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestArrowAndNormalFunctionScopeTest>, UniquePtrDebugScopeInfoTestArrowAndNormalFunctionScopeTest>(TestFactoryImpl::<DebugScopeInfoTestArrowAndNormalFunctionScopeTest>::new_debug_scope_info_test_arrow_and_normal_function_scope_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrowAndNormalFunctionScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 404)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 404), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 404), UniquePtrDebugScopeInfoTestArrowAndNormalFunctionScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestArrowAndNormalFunctionScopeTest>(TestFactoryImpl::<DebugScopeInfoTestArrowAndNormalFunctionScopeTest>::new_debug_scope_info_test_arrow_and_normal_function_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6933,7 +6705,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ARROW_AND_NORMAL_FUNCTION_SCOPE_TEST_VTABLE: rt
     rt::VTable<DebugScopeInfoTestArrowAndNormalFunctionScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestArrowAndNormalFunctionScopeTestVtable {
         destroy: DebugScopeInfoTestArrowAndNormalFunctionScopeTest::destroy,
         delete: |p0| unsafe {
@@ -6963,11 +6735,11 @@ impl DebugScopeInfoTestStrictAndNonSimpleParamsTest {
                 c"\"use strict\"; function f(a = 1) { eval(\"\"); }".as_ptr()
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"script.language_mode()".as_ptr(),
                 c"LanguageMode::kStrict".as_ptr(),
@@ -6997,10 +6769,7 @@ impl DebugScopeInfoTestStrictAndNonSimpleParamsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const func.base.base.base.base.base
                     )),
                     expected_result: true
@@ -7018,7 +6787,7 @@ impl DebugScopeInfoTestStrictAndNonSimpleParamsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         443,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7036,11 +6805,11 @@ impl DebugScopeInfoTestStrictAndNonSimpleParamsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"func->language_mode()".as_ptr(),
                 c"LanguageMode::kStrict".as_ptr(),
-                &DebugScriptScope::language_mode(optional::<DebugScriptScope>::arrow_mut(&raw mut func)),
+                &DebugScriptScope::language_mode(optional::arrow_mut(&raw mut func)),
                 &LanguageMode::Strict,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -7064,13 +6833,12 @@ impl DebugScopeInfoTestStrictAndNonSimpleParamsTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_simple_parameters(
-                            optional::<DebugScriptScope>::arrow_mut(&raw mut func)
-                        )),
-                        expected_result: false
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_simple_parameters(
+                        optional::arrow_mut(&raw mut func)
+                    )),
+                    expected_result: false
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -7084,7 +6852,7 @@ impl DebugScopeInfoTestStrictAndNonSimpleParamsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         445,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7103,8 +6871,8 @@ impl DebugScopeInfoTestStrictAndNonSimpleParamsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::sloppy_eval_can_extend_vars(
-                        optional::<DebugScriptScope>::arrow_mut(&raw mut func)
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::sloppy_eval_can_extend_vars(
+                        optional::arrow_mut(&raw mut func)
                     )),
                     expected_result: false
                 }
@@ -7121,7 +6889,7 @@ impl DebugScopeInfoTestStrictAndNonSimpleParamsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         446,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7145,7 +6913,7 @@ pub static DEBUG_SCOPE_INFO_TEST_STRICT_AND_NON_SIMPLE_PARAMS_TEST_TEST_INFO: rt
 
 pub unsafe fn start_debug_scope_info_test_strict_and_non_simple_params_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_STRICT_AND_NON_SIMPLE_PARAMS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StrictAndNonSimpleParams".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 433)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 433), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 433), UniquePtrDebugScopeInfoTestStrictAndNonSimpleParamsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestStrictAndNonSimpleParamsTest>, UniquePtrDebugScopeInfoTestStrictAndNonSimpleParamsTest>(TestFactoryImpl::<DebugScopeInfoTestStrictAndNonSimpleParamsTest>::new_debug_scope_info_test_strict_and_non_simple_params_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StrictAndNonSimpleParams".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 433)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 433), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 433), UniquePtrDebugScopeInfoTestStrictAndNonSimpleParamsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestStrictAndNonSimpleParamsTest>(TestFactoryImpl::<DebugScopeInfoTestStrictAndNonSimpleParamsTest>::new_debug_scope_info_test_strict_and_non_simple_params_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7175,7 +6943,7 @@ pub static DEBUG_SCOPE_INFO_TEST_STRICT_AND_NON_SIMPLE_PARAMS_TEST_VTABLE: rt::C
     rt::VTable<DebugScopeInfoTestStrictAndNonSimpleParamsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestStrictAndNonSimpleParamsTestVtable {
         destroy: DebugScopeInfoTestStrictAndNonSimpleParamsTest::destroy,
         delete: |p0| unsafe {
@@ -7205,7 +6973,7 @@ impl DebugScopeInfoTestComplexScopeTypesTest {
                 c"class C { m() {} }\ntry { } catch (e) { }\nwith ({}) { }".as_ptr()
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         verify_scope_tree_parity(ParsedScript::script_scope(&raw const parsed) as *mut Scope, script);
     }
@@ -7215,7 +6983,7 @@ pub static DEBUG_SCOPE_INFO_TEST_COMPLEX_SCOPE_TYPES_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_debug_scope_info_test_complex_scope_types_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_COMPLEX_SCOPE_TYPES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ComplexScopeTypes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 451)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 451), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 451), UniquePtrDebugScopeInfoTestComplexScopeTypesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestComplexScopeTypesTest>, UniquePtrDebugScopeInfoTestComplexScopeTypesTest>(TestFactoryImpl::<DebugScopeInfoTestComplexScopeTypesTest>::new_debug_scope_info_test_complex_scope_types_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ComplexScopeTypes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 451)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 451), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 451), UniquePtrDebugScopeInfoTestComplexScopeTypesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestComplexScopeTypesTest>(TestFactoryImpl::<DebugScopeInfoTestComplexScopeTypesTest>::new_debug_scope_info_test_complex_scope_types_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7245,7 +7013,7 @@ pub static DEBUG_SCOPE_INFO_TEST_COMPLEX_SCOPE_TYPES_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugScopeInfoTestComplexScopeTypesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestComplexScopeTypesTestVtable {
         destroy: DebugScopeInfoTestComplexScopeTypesTest::destroy,
         delete: |p0| unsafe {
@@ -7279,17 +7047,14 @@ impl DebugScopeInfoTestVarblockScopeIsDeclarationScopeTest {
                 c"function f(a = 1) { let x = 2; return a + x; }".as_ptr()
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         let mut func = DebugScriptScope::first_child(&raw const script);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const func.base.base.base.base.base
                     )),
                     expected_result: true
@@ -7307,7 +7072,7 @@ impl DebugScopeInfoTestVarblockScopeIsDeclarationScopeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         475,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7324,19 +7089,16 @@ impl DebugScopeInfoTestVarblockScopeIsDeclarationScopeTest {
             }
         }
         assert_true_2!(
-            DebugScriptScope::is_function_scope(optional::<DebugScriptScope>::arrow_mut(&raw mut func)),
+            DebugScriptScope::is_function_scope(optional::arrow_mut(&raw mut func)),
             c"../../test/unittests/debug/debug-scope-info-unittest.cc",
             c"func->is_function_scope()"
         );
-        let mut varblock = DebugScriptScope::first_child(optional::<DebugScriptScope>::arrow_mut(&raw mut func));
+        let mut varblock = DebugScriptScope::first_child(optional::arrow_mut(&raw mut func));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const varblock.base.base.base.base.base
                     )),
                     expected_result: true
@@ -7354,7 +7116,7 @@ impl DebugScopeInfoTestVarblockScopeIsDeclarationScopeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         479,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7372,11 +7134,11 @@ impl DebugScopeInfoTestVarblockScopeIsDeclarationScopeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"varblock->scope_type()".as_ptr(),
                 c"ScopeType::BLOCK_SCOPE".as_ptr(),
-                &DebugScriptScope::scope_type(optional::<DebugScriptScope>::arrow_mut(&raw mut varblock)),
+                &DebugScriptScope::scope_type(optional::arrow_mut(&raw mut varblock)),
                 &ScopeType::BLOCK_SCOPE,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -7401,11 +7163,9 @@ impl DebugScopeInfoTestVarblockScopeIsDeclarationScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_block_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut varblock
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_block_scope(
+                        optional::arrow_mut(&raw mut varblock)
+                    )),
                     expected_result: true
                 }
             );
@@ -7421,7 +7181,7 @@ impl DebugScopeInfoTestVarblockScopeIsDeclarationScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         481,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7439,13 +7199,12 @@ impl DebugScopeInfoTestVarblockScopeIsDeclarationScopeTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::is_declaration_scope(
-                            optional::<DebugScriptScope>::arrow_mut(&raw mut varblock)
-                        )),
-                        expected_result: true
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_declaration_scope(
+                        optional::arrow_mut(&raw mut varblock)
+                    )),
+                    expected_result: true
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -7459,7 +7218,7 @@ impl DebugScopeInfoTestVarblockScopeIsDeclarationScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         482,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7483,40 +7242,7 @@ pub static DEBUG_SCOPE_INFO_TEST_VARBLOCK_SCOPE_IS_DECLARATION_SCOPE_TEST_TEST_I
 
 pub unsafe fn start_debug_scope_info_test_varblock_scope_is_declaration_scope_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_VARBLOCK_SCOPE_IS_DECLARATION_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"VarblockScopeIsDeclarationScope".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                467,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                467,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                467,
-            ),
-            UniquePtrDebugScopeInfoTestVarblockScopeIsDeclarationScopeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugScopeInfoTestVarblockScopeIsDeclarationScopeTest>,
-                    UniquePtrDebugScopeInfoTestVarblockScopeIsDeclarationScopeTest,
-                >(TestFactoryImpl::<
-                    DebugScopeInfoTestVarblockScopeIsDeclarationScopeTest,
-                >::new_debug_scope_info_test_varblock_scope_is_declaration_scope_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"VarblockScopeIsDeclarationScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 467)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 467), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 467), UniquePtrDebugScopeInfoTestVarblockScopeIsDeclarationScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestVarblockScopeIsDeclarationScopeTest>(TestFactoryImpl::<DebugScopeInfoTestVarblockScopeIsDeclarationScopeTest>::new_debug_scope_info_test_varblock_scope_is_declaration_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7552,7 +7278,7 @@ pub static DEBUG_SCOPE_INFO_TEST_VARBLOCK_SCOPE_IS_DECLARATION_SCOPE_TEST_VTABLE
     rt::VTable<DebugScopeInfoTestVarblockScopeIsDeclarationScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestVarblockScopeIsDeclarationScopeTestVtable {
         destroy: DebugScopeInfoTestVarblockScopeIsDeclarationScopeTest::destroy,
         delete: |p0| unsafe {
@@ -7583,7 +7309,7 @@ impl DebugScopeInfoTestClassStaticBlockIsDeclarationScopeTest {
                 c"class C { static { let x = 1; } }".as_ptr()
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         let mut found_declaration_block_scope = false;
         let mut walk = DebugScopeInfoTestClassStaticBlockIsDeclarationScopeTestTestBodyClosure {
@@ -7598,7 +7324,7 @@ impl DebugScopeInfoTestClassStaticBlockIsDeclarationScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(found_declaration_block_scope),
+                    assertion_result: AssertionResult::from_bool_2(found_declaration_block_scope),
                     expected_result: true
                 }
             );
@@ -7614,7 +7340,7 @@ impl DebugScopeInfoTestClassStaticBlockIsDeclarationScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         506,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7638,7 +7364,7 @@ pub static DEBUG_SCOPE_INFO_TEST_CLASS_STATIC_BLOCK_IS_DECLARATION_SCOPE_TEST_TE
 
 pub unsafe fn start_debug_scope_info_test_class_static_block_is_declaration_scope_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_CLASS_STATIC_BLOCK_IS_DECLARATION_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ClassStaticBlockIsDeclarationScope".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 488)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 488), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 488), UniquePtrDebugScopeInfoTestClassStaticBlockIsDeclarationScopeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestClassStaticBlockIsDeclarationScopeTest>, UniquePtrDebugScopeInfoTestClassStaticBlockIsDeclarationScopeTest>(TestFactoryImpl::<DebugScopeInfoTestClassStaticBlockIsDeclarationScopeTest>::new_debug_scope_info_test_class_static_block_is_declaration_scope_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ClassStaticBlockIsDeclarationScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 488)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 488), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 488), UniquePtrDebugScopeInfoTestClassStaticBlockIsDeclarationScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestClassStaticBlockIsDeclarationScopeTest>(TestFactoryImpl::<DebugScopeInfoTestClassStaticBlockIsDeclarationScopeTest>::new_debug_scope_info_test_class_static_block_is_declaration_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7657,11 +7383,9 @@ impl DebugScopeInfoTestClassStaticBlockIsDeclarationScopeTestTestBodyClosure {
             *(*this).found_declaration_block_scope = true;
         }
         let mut child = DebugScriptScope::first_child(current);
-        while __optional_storage_base::<DebugScriptScope, OptionalDestructBaseTrue<DebugScriptScope>>::has_value_2(
-            &raw const child.base.base.base.base.base,
-        ) {
-            Self::call(self_, self_, optional::<DebugScriptScope>::deref_mut_2(&raw mut child));
-            child = DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut child));
+        while __optional_storage_base::has_value_2(&raw const child.base.base.base.base.base) {
+            Self::call(self_, self_, optional::deref_mut_2(&raw mut child));
+            child = DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut child));
         }
     }
 }
@@ -7695,7 +7419,7 @@ pub static DEBUG_SCOPE_INFO_TEST_CLASS_STATIC_BLOCK_IS_DECLARATION_SCOPE_TEST_VT
     rt::VTable<DebugScopeInfoTestClassStaticBlockIsDeclarationScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestClassStaticBlockIsDeclarationScopeTestVtable {
         destroy: DebugScopeInfoTestClassStaticBlockIsDeclarationScopeTest::destroy,
         delete: |p0| unsafe {
@@ -7727,17 +7451,14 @@ impl DebugScopeInfoTestVarblockScopeWithSloppyEvalTest {
                 c"function f(a = 1) { eval(''); }".as_ptr()
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         let mut func = DebugScriptScope::first_child(&raw const script);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const func.base.base.base.base.base
                     )),
                     expected_result: true
@@ -7755,7 +7476,7 @@ impl DebugScopeInfoTestVarblockScopeWithSloppyEvalTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         520,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7771,15 +7492,12 @@ impl DebugScopeInfoTestVarblockScopeWithSloppyEvalTest {
                 return;
             }
         }
-        let mut varblock = DebugScriptScope::first_child(optional::<DebugScriptScope>::arrow_mut(&raw mut func));
+        let mut varblock = DebugScriptScope::first_child(optional::arrow_mut(&raw mut func));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const varblock.base.base.base.base.base
                     )),
                     expected_result: true
@@ -7797,7 +7515,7 @@ impl DebugScopeInfoTestVarblockScopeWithSloppyEvalTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         523,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7815,11 +7533,11 @@ impl DebugScopeInfoTestVarblockScopeWithSloppyEvalTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"varblock->scope_type()".as_ptr(),
                 c"ScopeType::BLOCK_SCOPE".as_ptr(),
-                &DebugScriptScope::scope_type(optional::<DebugScriptScope>::arrow_mut(&raw mut varblock)),
+                &DebugScriptScope::scope_type(optional::arrow_mut(&raw mut varblock)),
                 &ScopeType::BLOCK_SCOPE,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -7843,13 +7561,12 @@ impl DebugScopeInfoTestVarblockScopeWithSloppyEvalTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::is_declaration_scope(
-                            optional::<DebugScriptScope>::arrow_mut(&raw mut varblock)
-                        )),
-                        expected_result: true
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_declaration_scope(
+                        optional::arrow_mut(&raw mut varblock)
+                    )),
+                    expected_result: true
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -7863,7 +7580,7 @@ impl DebugScopeInfoTestVarblockScopeWithSloppyEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         525,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7882,8 +7599,8 @@ impl DebugScopeInfoTestVarblockScopeWithSloppyEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::sloppy_eval_can_extend_vars(
-                        optional::<DebugScriptScope>::arrow_mut(&raw mut varblock)
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::sloppy_eval_can_extend_vars(
+                        optional::arrow_mut(&raw mut varblock)
                     )),
                     expected_result: true
                 }
@@ -7900,7 +7617,7 @@ impl DebugScopeInfoTestVarblockScopeWithSloppyEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         526,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7924,7 +7641,7 @@ pub static DEBUG_SCOPE_INFO_TEST_VARBLOCK_SCOPE_WITH_SLOPPY_EVAL_TEST_TEST_INFO:
 
 pub unsafe fn start_debug_scope_info_test_varblock_scope_with_sloppy_eval_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_VARBLOCK_SCOPE_WITH_SLOPPY_EVAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"VarblockScopeWithSloppyEval".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 513)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 513), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 513), UniquePtrDebugScopeInfoTestVarblockScopeWithSloppyEvalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestVarblockScopeWithSloppyEvalTest>, UniquePtrDebugScopeInfoTestVarblockScopeWithSloppyEvalTest>(TestFactoryImpl::<DebugScopeInfoTestVarblockScopeWithSloppyEvalTest>::new_debug_scope_info_test_varblock_scope_with_sloppy_eval_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"VarblockScopeWithSloppyEval".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 513)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 513), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 513), UniquePtrDebugScopeInfoTestVarblockScopeWithSloppyEvalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestVarblockScopeWithSloppyEvalTest>(TestFactoryImpl::<DebugScopeInfoTestVarblockScopeWithSloppyEvalTest>::new_debug_scope_info_test_varblock_scope_with_sloppy_eval_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7957,7 +7674,7 @@ pub static DEBUG_SCOPE_INFO_TEST_VARBLOCK_SCOPE_WITH_SLOPPY_EVAL_TEST_VTABLE: rt
     rt::VTable<DebugScopeInfoTestVarblockScopeWithSloppyEvalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestVarblockScopeWithSloppyEvalTestVtable {
         destroy: DebugScopeInfoTestVarblockScopeWithSloppyEvalTest::destroy,
         delete: |p0| unsafe {
@@ -7981,7 +7698,7 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         rt::scoped!(ParsedScript, parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, c"function outer() {\n  let x = 1;\n  { let y = 2; return () => x + y; }\n}\nfunction noContext() { let a = 1; return a; }".as_ptr()));
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         verify_scope_tree_parity(ParsedScript::script_scope(&raw const parsed) as *mut Scope, script);
         // Function noContext (1)
@@ -7990,10 +7707,7 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const no_ctx.base.base.base.base.base
                     )),
                     expected_result: true
@@ -8011,7 +7725,7 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         546,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8031,11 +7745,9 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::needs_context(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut no_ctx
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::needs_context(
+                        optional::arrow_mut(&raw mut no_ctx)
+                    )),
                     expected_result: false
                 }
             );
@@ -8051,7 +7763,7 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         547,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8068,11 +7780,11 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"no_ctx->unique_id_in_script()".as_ptr(),
                 c"-3".as_ptr(),
-                &DebugScriptScope::unique_id_in_script(optional::<DebugScriptScope>::arrow_mut(&raw mut no_ctx)),
+                &DebugScriptScope::unique_id_in_script(optional::arrow_mut(&raw mut no_ctx)),
                 &-3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -8094,15 +7806,12 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
             }
         }
         // Function outer (2)
-        let mut outer = DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut no_ctx));
+        let mut outer = DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut no_ctx));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const outer.base.base.base.base.base
                     )),
                     expected_result: true
@@ -8120,7 +7829,7 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         552,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8140,11 +7849,9 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::needs_context(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut outer
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::needs_context(
+                        optional::arrow_mut(&raw mut outer)
+                    )),
                     expected_result: true
                 }
             );
@@ -8160,7 +7867,7 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         553,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8181,7 +7888,7 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
                 &raw mut gtest_ar,
                 c"outer->unique_id_in_script()".as_ptr(),
                 c"0".as_ptr(),
-                &DebugScriptScope::unique_id_in_script(optional::<DebugScriptScope>::arrow_mut(&raw mut outer)),
+                &DebugScriptScope::unique_id_in_script(optional::arrow_mut(&raw mut outer)),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -8203,15 +7910,12 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
             }
         }
         // Inner block scope (3) inside outer
-        let mut block = DebugScriptScope::first_child(optional::<DebugScriptScope>::arrow_mut(&raw mut outer));
+        let mut block = DebugScriptScope::first_child(optional::arrow_mut(&raw mut outer));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const block.base.base.base.base.base
                     )),
                     expected_result: true
@@ -8229,7 +7933,7 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         558,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8249,11 +7953,9 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::needs_context(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut block
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::needs_context(
+                        optional::arrow_mut(&raw mut block)
+                    )),
                     expected_result: true
                 }
             );
@@ -8269,7 +7971,7 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         559,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8290,7 +7992,7 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
                 &raw mut gtest_ar,
                 c"block->unique_id_in_script()".as_ptr(),
                 c"0".as_ptr(),
-                &DebugScriptScope::unique_id_in_script(optional::<DebugScriptScope>::arrow_mut(&raw mut block)),
+                &DebugScriptScope::unique_id_in_script(optional::arrow_mut(&raw mut block)),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -8317,8 +8019,8 @@ impl DebugScopeInfoTestNeedsContextAndUniqueIdTest {
                 &raw mut gtest_ar,
                 c"block->unique_id_in_script()".as_ptr(),
                 c"outer->unique_id_in_script()".as_ptr(),
-                &DebugScriptScope::unique_id_in_script(optional::<DebugScriptScope>::arrow_mut(&raw mut block)),
-                &DebugScriptScope::unique_id_in_script(optional::<DebugScriptScope>::arrow_mut(&raw mut outer)),
+                &DebugScriptScope::unique_id_in_script(optional::arrow_mut(&raw mut block)),
+                &DebugScriptScope::unique_id_in_script(optional::arrow_mut(&raw mut outer)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8346,7 +8048,7 @@ pub static DEBUG_SCOPE_INFO_TEST_NEEDS_CONTEXT_AND_UNIQUE_ID_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_debug_scope_info_test_needs_context_and_unique_id_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_NEEDS_CONTEXT_AND_UNIQUE_ID_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NeedsContextAndUniqueId".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 531)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 531), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 531), UniquePtrDebugScopeInfoTestNeedsContextAndUniqueIdTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestNeedsContextAndUniqueIdTest>, UniquePtrDebugScopeInfoTestNeedsContextAndUniqueIdTest>(TestFactoryImpl::<DebugScopeInfoTestNeedsContextAndUniqueIdTest>::new_debug_scope_info_test_needs_context_and_unique_id_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NeedsContextAndUniqueId".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 531)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 531), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 531), UniquePtrDebugScopeInfoTestNeedsContextAndUniqueIdTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestNeedsContextAndUniqueIdTest>(TestFactoryImpl::<DebugScopeInfoTestNeedsContextAndUniqueIdTest>::new_debug_scope_info_test_needs_context_and_unique_id_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8376,7 +8078,7 @@ pub static DEBUG_SCOPE_INFO_TEST_NEEDS_CONTEXT_AND_UNIQUE_ID_TEST_VTABLE: rt::Co
     rt::VTable<DebugScopeInfoTestNeedsContextAndUniqueIdTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestNeedsContextAndUniqueIdTestVtable {
         destroy: DebugScopeInfoTestNeedsContextAndUniqueIdTest::destroy,
         delete: |p0| unsafe {
@@ -8400,7 +8102,7 @@ impl DebugScopeInfoTestReceiverAllocationInfoTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         rt::scoped!(ParsedScript, parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, c"function withThisContext() { return () => this; }\nfunction normalFunc() { return 1; }\nconst arrow = () => 42;".as_ptr()));
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         verify_scope_tree_parity(ParsedScript::script_scope(&raw const parsed) as *mut Scope, script);
         // Arrow function (1)
@@ -8409,10 +8111,7 @@ impl DebugScopeInfoTestReceiverAllocationInfoTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const arrow_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -8430,7 +8129,7 @@ impl DebugScopeInfoTestReceiverAllocationInfoTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         577,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8449,13 +8148,12 @@ impl DebugScopeInfoTestReceiverAllocationInfoTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_this_declaration(
-                            optional::<DebugScriptScope>::arrow_mut(&raw mut arrow_scope)
-                        )),
-                        expected_result: false
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_this_declaration(
+                        optional::arrow_mut(&raw mut arrow_scope)
+                    )),
+                    expected_result: false
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -8469,7 +8167,7 @@ impl DebugScopeInfoTestReceiverAllocationInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         578,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8486,11 +8184,11 @@ impl DebugScopeInfoTestReceiverAllocationInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<pair<VariableAllocationInfo, i32>, pair<VariableAllocationInfo, i32>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"arrow_scope->receiver_info()".as_ptr(),
                 c"(std::pair{VariableAllocationInfo::NONE, -1})".as_ptr(),
-                &DebugScriptScope::receiver_info(optional::<DebugScriptScope>::arrow_mut(&raw mut arrow_scope)),
+                &DebugScriptScope::receiver_info(optional::arrow_mut(&raw mut arrow_scope)),
                 &pair::<VariableAllocationInfo, i32>::with_u1(VariableAllocationInfo::NONE, -1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -8512,16 +8210,12 @@ impl DebugScopeInfoTestReceiverAllocationInfoTest {
             }
         }
         // normalFunc (2)
-        let mut normal_scope =
-            DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut arrow_scope));
+        let mut normal_scope = DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut arrow_scope));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const normal_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -8539,7 +8233,7 @@ impl DebugScopeInfoTestReceiverAllocationInfoTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         584,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8558,13 +8252,12 @@ impl DebugScopeInfoTestReceiverAllocationInfoTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_this_declaration(
-                            optional::<DebugScriptScope>::arrow_mut(&raw mut normal_scope)
-                        )),
-                        expected_result: true
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_this_declaration(
+                        optional::arrow_mut(&raw mut normal_scope)
+                    )),
+                    expected_result: true
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -8578,7 +8271,7 @@ impl DebugScopeInfoTestReceiverAllocationInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         585,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8595,11 +8288,11 @@ impl DebugScopeInfoTestReceiverAllocationInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<pair<VariableAllocationInfo, i32>, pair<VariableAllocationInfo, i32>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"normal_scope->receiver_info()".as_ptr(),
                 c"(std::pair{VariableAllocationInfo::STACK, -1})".as_ptr(),
-                &DebugScriptScope::receiver_info(optional::<DebugScriptScope>::arrow_mut(&raw mut normal_scope)),
+                &DebugScriptScope::receiver_info(optional::arrow_mut(&raw mut normal_scope)),
                 &pair::<VariableAllocationInfo, i32>::with_u1(VariableAllocationInfo::STACK, -1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -8621,16 +8314,12 @@ impl DebugScopeInfoTestReceiverAllocationInfoTest {
             }
         }
         // withThisContext (3)
-        let mut with_this =
-            DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut normal_scope));
+        let mut with_this = DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut normal_scope));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const with_this.base.base.base.base.base
                     )),
                     expected_result: true
@@ -8648,7 +8337,7 @@ impl DebugScopeInfoTestReceiverAllocationInfoTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         591,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8667,13 +8356,12 @@ impl DebugScopeInfoTestReceiverAllocationInfoTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_this_declaration(
-                            optional::<DebugScriptScope>::arrow_mut(&raw mut with_this)
-                        )),
-                        expected_result: true
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_this_declaration(
+                        optional::arrow_mut(&raw mut with_this)
+                    )),
+                    expected_result: true
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -8687,7 +8375,7 @@ impl DebugScopeInfoTestReceiverAllocationInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         592,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8703,10 +8391,10 @@ impl DebugScopeInfoTestReceiverAllocationInfoTest {
             }
         }
         let pair { first: this_loc, second: this_idx } =
-            DebugScriptScope::receiver_info(optional::<DebugScriptScope>::arrow_mut(&raw mut with_this));
+            DebugScriptScope::receiver_info(optional::arrow_mut(&raw mut with_this));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<VariableAllocationInfo, VariableAllocationInfo>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"this_loc".as_ptr(),
                 c"VariableAllocationInfo::CONTEXT".as_ptr(),
@@ -8759,7 +8447,7 @@ pub static DEBUG_SCOPE_INFO_TEST_RECEIVER_ALLOCATION_INFO_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_debug_scope_info_test_receiver_allocation_info_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_RECEIVER_ALLOCATION_INFO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReceiverAllocationInfo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 564)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 564), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 564), UniquePtrDebugScopeInfoTestReceiverAllocationInfoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestReceiverAllocationInfoTest>, UniquePtrDebugScopeInfoTestReceiverAllocationInfoTest>(TestFactoryImpl::<DebugScopeInfoTestReceiverAllocationInfoTest>::new_debug_scope_info_test_receiver_allocation_info_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReceiverAllocationInfo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 564)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 564), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 564), UniquePtrDebugScopeInfoTestReceiverAllocationInfoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestReceiverAllocationInfoTest>(TestFactoryImpl::<DebugScopeInfoTestReceiverAllocationInfoTest>::new_debug_scope_info_test_receiver_allocation_info_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8789,7 +8477,7 @@ pub static DEBUG_SCOPE_INFO_TEST_RECEIVER_ALLOCATION_INFO_TEST_VTABLE: rt::Const
     rt::VTable<DebugScopeInfoTestReceiverAllocationInfoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestReceiverAllocationInfoTestVtable {
         destroy: DebugScopeInfoTestReceiverAllocationInfoTest::destroy,
         delete: |p0| unsafe {
@@ -8813,7 +8501,7 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         rt::scoped!(ParsedScript, parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, c"function withArgsContext() { return () => arguments[0]; }\nfunction withArgsStack() { return arguments[0]; }\nfunction noArgs() { return 1; }\nconst arrow = () => 42;".as_ptr()));
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         verify_scope_tree_parity(ParsedScript::script_scope(&raw const parsed) as *mut Scope, script);
         // Arrow function (1)
@@ -8822,10 +8510,7 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const arrow_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -8843,7 +8528,7 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         612,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8863,11 +8548,9 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::has_arguments(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut arrow_scope
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_arguments(
+                        optional::arrow_mut(&raw mut arrow_scope)
+                    )),
                     expected_result: false
                 }
             );
@@ -8883,7 +8566,7 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         613,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8900,11 +8583,11 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<pair<VariableAllocationInfo, i32>, pair<VariableAllocationInfo, i32>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"arrow_scope->arguments_info()".as_ptr(),
                 c"(std::pair{VariableAllocationInfo::NONE, -1})".as_ptr(),
-                &DebugScriptScope::arguments_info(optional::<DebugScriptScope>::arrow_mut(&raw mut arrow_scope)),
+                &DebugScriptScope::arguments_info(optional::arrow_mut(&raw mut arrow_scope)),
                 &pair::<VariableAllocationInfo, i32>::with_u1(VariableAllocationInfo::NONE, -1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -8926,15 +8609,12 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
             }
         }
         // noArgs (2)
-        let mut no_args = DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut arrow_scope));
+        let mut no_args = DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut arrow_scope));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const no_args.base.base.base.base.base
                     )),
                     expected_result: true
@@ -8952,7 +8632,7 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         619,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8972,11 +8652,9 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::has_arguments(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut no_args
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_arguments(
+                        optional::arrow_mut(&raw mut no_args)
+                    )),
                     expected_result: false
                 }
             );
@@ -8992,7 +8670,7 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         620,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9009,11 +8687,11 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<pair<VariableAllocationInfo, i32>, pair<VariableAllocationInfo, i32>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"no_args->arguments_info()".as_ptr(),
                 c"(std::pair{VariableAllocationInfo::NONE, -1})".as_ptr(),
-                &DebugScriptScope::arguments_info(optional::<DebugScriptScope>::arrow_mut(&raw mut no_args)),
+                &DebugScriptScope::arguments_info(optional::arrow_mut(&raw mut no_args)),
                 &pair::<VariableAllocationInfo, i32>::with_u1(VariableAllocationInfo::NONE, -1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -9035,16 +8713,12 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
             }
         }
         // withArgsStack (3)
-        let mut with_args_stack =
-            DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut no_args));
+        let mut with_args_stack = DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut no_args));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const with_args_stack.base.base.base.base.base
                     )),
                     expected_result: true
@@ -9062,7 +8736,7 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         626,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9082,11 +8756,9 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::has_arguments(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut with_args_stack
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_arguments(
+                        optional::arrow_mut(&raw mut with_args_stack)
+                    )),
                     expected_result: true
                 }
             );
@@ -9102,7 +8774,7 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         627,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9118,10 +8790,10 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
             }
         }
         let pair { first: stack_loc, second: stack_idx } =
-            DebugScriptScope::arguments_info(optional::<DebugScriptScope>::arrow_mut(&raw mut with_args_stack));
+            DebugScriptScope::arguments_info(optional::arrow_mut(&raw mut with_args_stack));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<VariableAllocationInfo, VariableAllocationInfo>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"stack_loc".as_ptr(),
                 c"VariableAllocationInfo::STACK".as_ptr(),
@@ -9168,16 +8840,12 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
             }
         }
         // withArgsContext (4)
-        let mut with_args_context =
-            DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut with_args_stack));
+        let mut with_args_context = DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut with_args_stack));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const with_args_context.base.base.base.base.base
                     )),
                     expected_result: true
@@ -9195,7 +8863,7 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         634,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9215,11 +8883,9 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::has_arguments(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut with_args_context
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_arguments(
+                        optional::arrow_mut(&raw mut with_args_context)
+                    )),
                     expected_result: true
                 }
             );
@@ -9235,7 +8901,7 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         635,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9251,10 +8917,10 @@ impl DebugScopeInfoTestArgumentsAllocationInfoTest {
             }
         }
         let pair { first: ctx_loc, second: ctx_idx } =
-            DebugScriptScope::arguments_info(optional::<DebugScriptScope>::arrow_mut(&raw mut with_args_context));
+            DebugScriptScope::arguments_info(optional::arrow_mut(&raw mut with_args_context));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<VariableAllocationInfo, VariableAllocationInfo>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"ctx_loc".as_ptr(),
                 c"VariableAllocationInfo::CONTEXT".as_ptr(),
@@ -9307,7 +8973,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ARGUMENTS_ALLOCATION_INFO_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_debug_scope_info_test_arguments_allocation_info_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_ARGUMENTS_ALLOCATION_INFO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArgumentsAllocationInfo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 598), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 598), UniquePtrDebugScopeInfoTestArgumentsAllocationInfoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestArgumentsAllocationInfoTest>, UniquePtrDebugScopeInfoTestArgumentsAllocationInfoTest>(TestFactoryImpl::<DebugScopeInfoTestArgumentsAllocationInfoTest>::new_debug_scope_info_test_arguments_allocation_info_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArgumentsAllocationInfo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 598), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 598), UniquePtrDebugScopeInfoTestArgumentsAllocationInfoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestArgumentsAllocationInfoTest>(TestFactoryImpl::<DebugScopeInfoTestArgumentsAllocationInfoTest>::new_debug_scope_info_test_arguments_allocation_info_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9337,7 +9003,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ARGUMENTS_ALLOCATION_INFO_TEST_VTABLE: rt::Cons
     rt::VTable<DebugScopeInfoTestArgumentsAllocationInfoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestArgumentsAllocationInfoTestVtable {
         destroy: DebugScopeInfoTestArgumentsAllocationInfoTest::destroy,
         delete: |p0| unsafe {
@@ -9361,12 +9027,12 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         rt::scoped!(ParsedScript, parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, c"const withFuncContext = function f1() { return () => f1; };\nconst withFuncStack = function f2() { return f2; };\nconst withFuncDup = function f1() { return f1; };\nconst unusedName = function f3() { return 1; };\nfunction normalDecl() { return 1; }".as_ptr()));
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_fixed_array_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(is_fixed_array_heap_object(
                         DebugScriptScopeInfo::string_table(info.arrow().arrow().arrow()).base
                     )),
                     expected_result: true
@@ -9384,7 +9050,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         650,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9436,10 +9102,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const normal_decl.base.base.base.base.base
                     )),
                     expected_result: true
@@ -9457,7 +9120,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         658,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9476,13 +9139,12 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_function_variable(
-                            optional::<DebugScriptScope>::arrow_mut(&raw mut normal_decl)
-                        )),
-                        expected_result: false
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_function_variable(
+                        optional::arrow_mut(&raw mut normal_decl)
+                    )),
+                    expected_result: false
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -9496,7 +9158,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         659,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9513,13 +9175,11 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<pair<VariableAllocationInfo, i32>, pair<VariableAllocationInfo, i32>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"normal_decl->function_variable_info()".as_ptr(),
                 c"(std::pair{VariableAllocationInfo::NONE, -1})".as_ptr(),
-                &DebugScriptScope::function_variable_info(optional::<DebugScriptScope>::arrow_mut(
-                    &raw mut normal_decl,
-                )),
+                &DebugScriptScope::function_variable_info(optional::arrow_mut(&raw mut normal_decl)),
                 &pair::<VariableAllocationInfo, i32>::with_u1(VariableAllocationInfo::NONE, -1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -9544,12 +9204,10 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        DebugScriptScope::function_variable_name(optional::<DebugScriptScope>::arrow_mut(
-                            &raw mut normal_decl
-                        ))
-                        .base
-                        .is_null()
+                    assertion_result: AssertionResult::from_bool_2(
+                        DebugScriptScope::function_variable_name(optional::arrow_mut(&raw mut normal_decl))
+                            .base
+                            .is_null()
                     ),
                     expected_result: true
                 }
@@ -9566,7 +9224,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         662,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9582,16 +9240,12 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
             }
         }
         // unusedName (2)
-        let mut unused_name =
-            DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut normal_decl));
+        let mut unused_name = DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut normal_decl));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const unused_name.base.base.base.base.base
                     )),
                     expected_result: true
@@ -9609,7 +9263,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         666,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9628,13 +9282,12 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_function_variable(
-                            optional::<DebugScriptScope>::arrow_mut(&raw mut unused_name)
-                        )),
-                        expected_result: false
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_function_variable(
+                        optional::arrow_mut(&raw mut unused_name)
+                    )),
+                    expected_result: false
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -9648,7 +9301,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         667,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9665,13 +9318,11 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<pair<VariableAllocationInfo, i32>, pair<VariableAllocationInfo, i32>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"unused_name->function_variable_info()".as_ptr(),
                 c"(std::pair{VariableAllocationInfo::NONE, -1})".as_ptr(),
-                &DebugScriptScope::function_variable_info(optional::<DebugScriptScope>::arrow_mut(
-                    &raw mut unused_name,
-                )),
+                &DebugScriptScope::function_variable_info(optional::arrow_mut(&raw mut unused_name)),
                 &pair::<VariableAllocationInfo, i32>::with_u1(VariableAllocationInfo::NONE, -1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -9696,12 +9347,10 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        DebugScriptScope::function_variable_name(optional::<DebugScriptScope>::arrow_mut(
-                            &raw mut unused_name
-                        ))
-                        .base
-                        .is_null()
+                    assertion_result: AssertionResult::from_bool_2(
+                        DebugScriptScope::function_variable_name(optional::arrow_mut(&raw mut unused_name))
+                            .base
+                            .is_null()
                     ),
                     expected_result: true
                 }
@@ -9718,7 +9367,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         670,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9734,16 +9383,12 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
             }
         }
         // withFuncDup (3)
-        let mut with_func_dup =
-            DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut unused_name));
+        let mut with_func_dup = DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut unused_name));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const with_func_dup.base.base.base.base.base
                     )),
                     expected_result: true
@@ -9761,7 +9406,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         674,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9780,13 +9425,12 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_function_variable(
-                            optional::<DebugScriptScope>::arrow_mut(&raw mut with_func_dup)
-                        )),
-                        expected_result: true
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_function_variable(
+                        optional::arrow_mut(&raw mut with_func_dup)
+                    )),
+                    expected_result: true
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -9800,7 +9444,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         675,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9816,10 +9460,10 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
             }
         }
         let pair { first: dup_loc, second: dup_idx } =
-            DebugScriptScope::function_variable_info(optional::<DebugScriptScope>::arrow_mut(&raw mut with_func_dup));
+            DebugScriptScope::function_variable_info(optional::arrow_mut(&raw mut with_func_dup));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<VariableAllocationInfo, VariableAllocationInfo>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"dup_loc".as_ptr(),
                 c"VariableAllocationInfo::STACK".as_ptr(),
@@ -9869,12 +9513,10 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::equals(
-                        DebugScriptScope::function_variable_name(optional::<DebugScriptScope>::arrow_mut(
-                            &raw mut with_func_dup
-                        ))
-                        .arrow() as *const String,
-                        FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    assertion_result: AssertionResult::from_bool_2(String::equals(
+                        DebugScriptScope::function_variable_name(optional::arrow_mut(&raw mut with_func_dup)).arrow()
+                            as *const String,
+                        FactoryBase::new_string_from_ascii_checked(
                             Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                                 as *mut FactoryBase<Factory>,
                             c"f1".as_ptr(),
@@ -9897,7 +9539,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         680,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_3.p(), &raw const gtest_are_.assertion_result, c"with_func_dup->function_variable_name()->Equals( *isolate()->factory()->NewStringFromAsciiChecked(\"f1\"))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_3.live()
                         }),
@@ -9907,16 +9549,12 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
             }
         }
         // withFuncStack (4)
-        let mut with_func_stack =
-            DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut with_func_dup));
+        let mut with_func_stack = DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut with_func_dup));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const with_func_stack.base.base.base.base.base
                     )),
                     expected_result: true
@@ -9934,7 +9572,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         684,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9953,13 +9591,12 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_function_variable(
-                            optional::<DebugScriptScope>::arrow_mut(&raw mut with_func_stack)
-                        )),
-                        expected_result: true
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_function_variable(
+                        optional::arrow_mut(&raw mut with_func_stack)
+                    )),
+                    expected_result: true
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -9973,7 +9610,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         685,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9989,10 +9626,10 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
             }
         }
         let pair { first: stack_loc, second: stack_idx } =
-            DebugScriptScope::function_variable_info(optional::<DebugScriptScope>::arrow_mut(&raw mut with_func_stack));
+            DebugScriptScope::function_variable_info(optional::arrow_mut(&raw mut with_func_stack));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<VariableAllocationInfo, VariableAllocationInfo>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"stack_loc".as_ptr(),
                 c"VariableAllocationInfo::STACK".as_ptr(),
@@ -10042,12 +9679,10 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::equals(
-                        DebugScriptScope::function_variable_name(optional::<DebugScriptScope>::arrow_mut(
-                            &raw mut with_func_stack
-                        ))
-                        .arrow() as *const String,
-                        FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    assertion_result: AssertionResult::from_bool_2(String::equals(
+                        DebugScriptScope::function_variable_name(optional::arrow_mut(&raw mut with_func_stack)).arrow()
+                            as *const String,
+                        FactoryBase::new_string_from_ascii_checked(
                             Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                                 as *mut FactoryBase<Factory>,
                             c"f2".as_ptr(),
@@ -10070,7 +9705,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         690,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_4.p(), &raw const gtest_are_.assertion_result, c"with_func_stack->function_variable_name()->Equals( *isolate()->factory()->NewStringFromAsciiChecked(\"f2\"))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -10080,16 +9715,12 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
             }
         }
         // withFuncContext (5)
-        let mut with_func_context =
-            DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut with_func_stack));
+        let mut with_func_context = DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut with_func_stack));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const with_func_context.base.base.base.base.base
                     )),
                     expected_result: true
@@ -10107,7 +9738,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         694,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10126,13 +9757,12 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_function_variable(
-                            optional::<DebugScriptScope>::arrow_mut(&raw mut with_func_context)
-                        )),
-                        expected_result: true
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_function_variable(
+                        optional::arrow_mut(&raw mut with_func_context)
+                    )),
+                    expected_result: true
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -10146,7 +9776,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         695,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10162,12 +9792,10 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
             }
         }
         let pair { first: ctx_loc, second: ctx_idx } =
-            DebugScriptScope::function_variable_info(optional::<DebugScriptScope>::arrow_mut(
-                &raw mut with_func_context,
-            ));
+            DebugScriptScope::function_variable_info(optional::arrow_mut(&raw mut with_func_context));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<VariableAllocationInfo, VariableAllocationInfo>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"ctx_loc".as_ptr(),
                 c"VariableAllocationInfo::CONTEXT".as_ptr(),
@@ -10217,12 +9845,10 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::equals(
-                        DebugScriptScope::function_variable_name(optional::<DebugScriptScope>::arrow_mut(
-                            &raw mut with_func_context
-                        ))
-                        .arrow() as *const String,
-                        FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    assertion_result: AssertionResult::from_bool_2(String::equals(
+                        DebugScriptScope::function_variable_name(optional::arrow_mut(&raw mut with_func_context))
+                            .arrow() as *const String,
+                        FactoryBase::new_string_from_ascii_checked(
                             Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                                 as *mut FactoryBase<Factory>,
                             c"f1".as_ptr(),
@@ -10245,7 +9871,7 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         700,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_5.p(), &raw const gtest_are_.assertion_result, c"with_func_context->function_variable_name()->Equals( *isolate()->factory()->NewStringFromAsciiChecked(\"f1\"))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_5.live()
                         }),
@@ -10256,16 +9882,12 @@ impl DebugScopeInfoTestFunctionVariableInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<InternalizedString>, Tagged<InternalizedString>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"with_func_context->function_variable_name()".as_ptr(),
                 c"with_func_dup->function_variable_name()".as_ptr(),
-                &DebugScriptScope::function_variable_name(optional::<DebugScriptScope>::arrow_mut(
-                    &raw mut with_func_context,
-                )),
-                &DebugScriptScope::function_variable_name(optional::<DebugScriptScope>::arrow_mut(
-                    &raw mut with_func_dup,
-                )),
+                &DebugScriptScope::function_variable_name(optional::arrow_mut(&raw mut with_func_context)),
+                &DebugScriptScope::function_variable_name(optional::arrow_mut(&raw mut with_func_dup)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10292,7 +9914,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FUNCTION_VARIABLE_INFO_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_debug_scope_info_test_function_variable_info_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FUNCTION_VARIABLE_INFO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FunctionVariableInfo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 641)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 641), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 641), UniquePtrDebugScopeInfoTestFunctionVariableInfoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestFunctionVariableInfoTest>, UniquePtrDebugScopeInfoTestFunctionVariableInfoTest>(TestFactoryImpl::<DebugScopeInfoTestFunctionVariableInfoTest>::new_debug_scope_info_test_function_variable_info_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FunctionVariableInfo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 641)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 641), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 641), UniquePtrDebugScopeInfoTestFunctionVariableInfoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFunctionVariableInfoTest>(TestFactoryImpl::<DebugScopeInfoTestFunctionVariableInfoTest>::new_debug_scope_info_test_function_variable_info_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10322,7 +9944,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FUNCTION_VARIABLE_INFO_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugScopeInfoTestFunctionVariableInfoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFunctionVariableInfoTestVtable {
         destroy: DebugScopeInfoTestFunctionVariableInfoTest::destroy,
         delete: |p0| unsafe {
@@ -10346,7 +9968,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         rt::scoped!(ParsedScript, parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, c"let x = 1;\nconst y = 2;\nvar z = 3;\nfunction foo(param1, param2) {\n  let inner = () => x + param1;\n  { let blockVar = 4; }\n}".as_ptr()));
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         verify_scope_tree_parity(ParsedScript::script_scope(&raw const parsed) as *mut Scope, script);
         {
@@ -10386,7 +10008,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
             if !var.name.base.is_null() {
                 if String::equals(
                     var.name.arrow() as *const String,
-                    FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    FactoryBase::new_string_from_ascii_checked(
                         Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                             as *mut FactoryBase<Factory>,
                         c"x".as_ptr(),
@@ -10397,7 +10019,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                     found_x = true;
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<VariableMode, VariableMode>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"var.mode".as_ptr(),
                             c"VariableMode::kLet".as_ptr(),
@@ -10424,7 +10046,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                     }
                 } else if String::equals(
                     var.name.arrow() as *const String,
-                    FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    FactoryBase::new_string_from_ascii_checked(
                         Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                             as *mut FactoryBase<Factory>,
                         c"y".as_ptr(),
@@ -10435,7 +10057,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                     found_y = true;
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<VariableMode, VariableMode>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"var.mode".as_ptr(),
                             c"VariableMode::kConst".as_ptr(),
@@ -10462,7 +10084,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                     }
                 } else if String::equals(
                     var.name.arrow() as *const String,
-                    FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    FactoryBase::new_string_from_ascii_checked(
                         Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                             as *mut FactoryBase<Factory>,
                         c"z".as_ptr(),
@@ -10473,7 +10095,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                     found_z = true;
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<VariableMode, VariableMode>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"var.mode".as_ptr(),
                             c"VariableMode::kVar".as_ptr(),
@@ -10500,7 +10122,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                     }
                 } else if String::equals(
                     var.name.arrow() as *const String,
-                    FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    FactoryBase::new_string_from_ascii_checked(
                         Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                             as *mut FactoryBase<Factory>,
                         c"foo".as_ptr(),
@@ -10517,7 +10139,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(found_x),
+                    assertion_result: AssertionResult::from_bool_2(found_x),
                     expected_result: true
                 }
             );
@@ -10533,7 +10155,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         742,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10552,7 +10174,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(found_y),
+                    assertion_result: AssertionResult::from_bool_2(found_y),
                     expected_result: true
                 }
             );
@@ -10568,7 +10190,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         743,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10587,7 +10209,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(found_z),
+                    assertion_result: AssertionResult::from_bool_2(found_z),
                     expected_result: true
                 }
             );
@@ -10603,7 +10225,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         744,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10622,7 +10244,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(found_foo),
+                    assertion_result: AssertionResult::from_bool_2(found_foo),
                     expected_result: true
                 }
             );
@@ -10638,7 +10260,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         745,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10659,10 +10281,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const foo_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -10680,7 +10299,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         749,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10702,7 +10321,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                 &raw mut gtest_ar,
                 c"foo_scope->variable_count()".as_ptr(),
                 c"3".as_ptr(),
-                &DebugScriptScope::variable_count(optional::<DebugScriptScope>::arrow_mut(&raw mut foo_scope)),
+                &DebugScriptScope::variable_count(optional::arrow_mut(&raw mut foo_scope)),
                 &3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -10727,12 +10346,12 @@ impl DebugScopeInfoTestScopeVariablesTest {
         let mut found_param2 = false;
         let mut found_inner = false;
         let mut i: i32 = 0;
-        while i < DebugScriptScope::variable_count(optional::<DebugScriptScope>::arrow_mut(&raw mut foo_scope)) {
-            let var = DebugScriptScope::variable(optional::<DebugScriptScope>::arrow_mut(&raw mut foo_scope), i);
+        while i < DebugScriptScope::variable_count(optional::arrow_mut(&raw mut foo_scope)) {
+            let var = DebugScriptScope::variable(optional::arrow_mut(&raw mut foo_scope), i);
             if !var.name.base.is_null() {
                 if String::equals(
                     var.name.arrow() as *const String,
-                    FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    FactoryBase::new_string_from_ascii_checked(
                         Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                             as *mut FactoryBase<Factory>,
                         c"param1".as_ptr(),
@@ -10743,7 +10362,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                     found_param1 = true;
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<VariableLocation, VariableLocation>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"var.location".as_ptr(),
                             c"VariableLocation::CONTEXT".as_ptr(),
@@ -10770,7 +10389,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                     }
                 } else if String::equals(
                     var.name.arrow() as *const String,
-                    FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    FactoryBase::new_string_from_ascii_checked(
                         Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                             as *mut FactoryBase<Factory>,
                         c"param2".as_ptr(),
@@ -10781,7 +10400,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                     found_param2 = true;
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<VariableLocation, VariableLocation>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"var.location".as_ptr(),
                             c"VariableLocation::PARAMETER".as_ptr(),
@@ -10808,7 +10427,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                     }
                 } else if String::equals(
                     var.name.arrow() as *const String,
-                    FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    FactoryBase::new_string_from_ascii_checked(
                         Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                             as *mut FactoryBase<Factory>,
                         c"inner".as_ptr(),
@@ -10819,7 +10438,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                     found_inner = true;
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<VariableMode, VariableMode>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"var.mode".as_ptr(),
                             c"VariableMode::kLet".as_ptr(),
@@ -10852,7 +10471,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(found_param1),
+                    assertion_result: AssertionResult::from_bool_2(found_param1),
                     expected_result: true
                 }
             );
@@ -10868,7 +10487,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         772,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10887,7 +10506,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(found_param2),
+                    assertion_result: AssertionResult::from_bool_2(found_param2),
                     expected_result: true
                 }
             );
@@ -10903,7 +10522,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         773,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10922,7 +10541,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(found_inner),
+                    assertion_result: AssertionResult::from_bool_2(found_inner),
                     expected_result: true
                 }
             );
@@ -10938,7 +10557,7 @@ impl DebugScopeInfoTestScopeVariablesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         774,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10960,7 +10579,7 @@ pub static DEBUG_SCOPE_INFO_TEST_SCOPE_VARIABLES_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_debug_scope_info_test_scope_variables_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_SCOPE_VARIABLES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ScopeVariables".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 705)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 705), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 705), UniquePtrDebugScopeInfoTestScopeVariablesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestScopeVariablesTest>, UniquePtrDebugScopeInfoTestScopeVariablesTest>(TestFactoryImpl::<DebugScopeInfoTestScopeVariablesTest>::new_debug_scope_info_test_scope_variables_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ScopeVariables".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 705)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 705), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 705), UniquePtrDebugScopeInfoTestScopeVariablesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestScopeVariablesTest>(TestFactoryImpl::<DebugScopeInfoTestScopeVariablesTest>::new_debug_scope_info_test_scope_variables_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10990,7 +10609,7 @@ pub static DEBUG_SCOPE_INFO_TEST_SCOPE_VARIABLES_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugScopeInfoTestScopeVariablesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestScopeVariablesTestVtable {
         destroy: DebugScopeInfoTestScopeVariablesTest::destroy,
         delete: |p0| unsafe {
@@ -11014,7 +10633,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         rt::scoped!(ParsedScript, parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, c"let normalVar = 1;\nfunction normalFunc(param) { return this; }\nfunction withThisContext() { return () => this; }\nconst arrowFunc = () => 42;\nfunction* gen() { yield 1; }\nclass C { #priv() {} }".as_ptr()));
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         verify_scope_tree_parity(ParsedScript::script_scope(&raw const parsed) as *mut Scope, script);
         // Verify normal script variable is neither synthetic nor receiver.
@@ -11025,7 +10644,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
             if !var.name.base.is_null()
                 && String::equals(
                     var.name.arrow() as *const String,
-                    FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    FactoryBase::new_string_from_ascii_checked(
                         Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                             as *mut FactoryBase<Factory>,
                         c"normalVar".as_ptr(),
@@ -11039,7 +10658,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(var.is_synthetic),
+                            assertion_result: AssertionResult::from_bool_2(var.is_synthetic),
                             expected_result: false
                         }
                     );
@@ -11055,7 +10674,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                                 798,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11074,7 +10693,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(var.is_receiver),
+                            assertion_result: AssertionResult::from_bool_2(var.is_receiver),
                             expected_result: false
                         }
                     );
@@ -11090,7 +10709,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                                 799,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11112,7 +10731,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(found_normal_var),
+                    assertion_result: AssertionResult::from_bool_2(found_normal_var),
                     expected_result: true
                 }
             );
@@ -11128,7 +10747,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         802,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11167,7 +10786,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(found_normal_this),
+                    assertion_result: AssertionResult::from_bool_2(found_normal_this),
                     expected_result: true
                 }
             );
@@ -11183,7 +10802,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         869,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11202,7 +10821,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(found_param),
+                    assertion_result: AssertionResult::from_bool_2(found_param),
                     expected_result: true
                 }
             );
@@ -11218,7 +10837,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         870,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11237,7 +10856,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(found_context_this),
+                    assertion_result: AssertionResult::from_bool_2(found_context_this),
                     expected_result: true
                 }
             );
@@ -11253,7 +10872,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         871,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11272,7 +10891,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(arrow_has_receiver),
+                    assertion_result: AssertionResult::from_bool_2(arrow_has_receiver),
                     expected_result: false
                 }
             );
@@ -11288,7 +10907,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         872,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11307,7 +10926,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(found_generator_obj),
+                    assertion_result: AssertionResult::from_bool_2(found_generator_obj),
                     expected_result: true
                 }
             );
@@ -11323,7 +10942,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         873,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11342,7 +10961,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(found_private_member),
+                    assertion_result: AssertionResult::from_bool_2(found_private_member),
                     expected_result: true
                 }
             );
@@ -11358,7 +10977,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         874,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11381,40 +11000,7 @@ pub static DEBUG_SCOPE_INFO_TEST_SYNTHETIC_AND_RECEIVER_VARIABLES_TEST_TEST_INFO
 
 pub unsafe fn start_debug_scope_info_test_synthetic_and_receiver_variables_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_SYNTHETIC_AND_RECEIVER_VARIABLES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SyntheticAndReceiverVariables".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                777,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                777,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                777,
-            ),
-            UniquePtrDebugScopeInfoTestSyntheticAndReceiverVariablesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugScopeInfoTestSyntheticAndReceiverVariablesTest>,
-                    UniquePtrDebugScopeInfoTestSyntheticAndReceiverVariablesTest,
-                >(TestFactoryImpl::<
-                    DebugScopeInfoTestSyntheticAndReceiverVariablesTest,
-                >::new_debug_scope_info_test_synthetic_and_receiver_variables_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SyntheticAndReceiverVariables".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 777)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 777), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 777), UniquePtrDebugScopeInfoTestSyntheticAndReceiverVariablesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestSyntheticAndReceiverVariablesTest>(TestFactoryImpl::<DebugScopeInfoTestSyntheticAndReceiverVariablesTest>::new_debug_scope_info_test_synthetic_and_receiver_variables_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11442,12 +11028,10 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                 }
                 if String::equals(
                     var.name.arrow() as *const String,
-                    <Tagged<String>>::from_tagged::<InternalizedString>(
-                        FactoryBase::<Factory>::this_string::<Isolate>(
-                            Isolate::factory(TestWithNativeContext::isolate(
-                                (*this).this_ as *const TestWithNativeContext,
-                            )) as *mut FactoryBase<Factory>,
-                        )
+                    Tagged::from_tagged(
+                        FactoryBase::this_string::<Isolate>(Isolate::factory(TestWithNativeContext::isolate(
+                            (*this).this_ as *const TestWithNativeContext,
+                        )) as *mut FactoryBase<Factory>)
                         .deref(),
                     ),
                 ) {
@@ -11455,7 +11039,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(var.is_synthetic),
+                                assertion_result: AssertionResult::from_bool_2(var.is_synthetic),
                                 expected_result: true
                             }
                         );
@@ -11471,7 +11055,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                                     TestPartResultType::NonFatalFailure,
                                     string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                                     818,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -11489,7 +11073,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                     if var.is_receiver {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<VariableLocation, VariableLocation>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"var.location".as_ptr(),
                                 c"VariableLocation::PARAMETER".as_ptr(),
@@ -11516,7 +11100,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<_, i32>(
                                 &raw mut gtest_ar,
                                 c"var.index".as_ptr(),
                                 c"-1".as_ptr(),
@@ -11575,7 +11159,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                 }
                 if String::equals(
                     var.name.arrow() as *const String,
-                    FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    FactoryBase::new_string_from_ascii_checked(
                         Isolate::factory(TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext))
                             as *mut FactoryBase<Factory>,
                         c"param".as_ptr(),
@@ -11588,7 +11172,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(var.is_synthetic),
+                                assertion_result: AssertionResult::from_bool_2(var.is_synthetic),
                                 expected_result: false
                             }
                         );
@@ -11604,7 +11188,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                                     TestPartResultType::NonFatalFailure,
                                     string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                                     832,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -11623,7 +11207,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(var.is_receiver),
+                                assertion_result: AssertionResult::from_bool_2(var.is_receiver),
                                 expected_result: false
                             }
                         );
@@ -11639,7 +11223,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                                     TestPartResultType::NonFatalFailure,
                                     string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                                     833,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -11657,7 +11241,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                 }
                 if String::equals(
                     var.name.arrow() as *const String,
-                    FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    FactoryBase::new_string_from_ascii_checked(
                         Isolate::factory(TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext))
                             as *mut FactoryBase<Factory>,
                         c".generator_object".as_ptr(),
@@ -11670,7 +11254,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(var.is_synthetic),
+                                assertion_result: AssertionResult::from_bool_2(var.is_synthetic),
                                 expected_result: true
                             }
                         );
@@ -11686,7 +11270,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                                     TestPartResultType::NonFatalFailure,
                                     string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                                     839,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -11705,7 +11289,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(var.is_receiver),
+                                assertion_result: AssertionResult::from_bool_2(var.is_receiver),
                                 expected_result: false
                             }
                         );
@@ -11721,7 +11305,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                                     TestPartResultType::NonFatalFailure,
                                     string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                                     840,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -11745,7 +11329,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(var.is_synthetic),
+                                assertion_result: AssertionResult::from_bool_2(var.is_synthetic),
                                 expected_result: true
                             }
                         );
@@ -11761,7 +11345,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                                     TestPartResultType::NonFatalFailure,
                                     string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                                     845,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -11780,7 +11364,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(var.is_receiver),
+                                assertion_result: AssertionResult::from_bool_2(var.is_receiver),
                                 expected_result: false
                             }
                         );
@@ -11796,7 +11380,7 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
                                     TestPartResultType::NonFatalFailure,
                                     string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                                     846,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -11828,11 +11412,9 @@ impl DebugScopeInfoTestSyntheticAndReceiverVariablesTestTestBodyClosure {
             }
         }
         let mut child = DebugScriptScope::first_child(current);
-        while __optional_storage_base::<DebugScriptScope, OptionalDestructBaseTrue<DebugScriptScope>>::has_value_2(
-            &raw const child.base.base.base.base.base,
-        ) {
-            Self::call(self_, self_, optional::<DebugScriptScope>::deref_mut_2(&raw mut child));
-            child = DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut child));
+        while __optional_storage_base::has_value_2(&raw const child.base.base.base.base.base) {
+            Self::call(self_, self_, optional::deref_mut_2(&raw mut child));
+            child = DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut child));
         }
     }
 }
@@ -11865,7 +11447,7 @@ pub static DEBUG_SCOPE_INFO_TEST_SYNTHETIC_AND_RECEIVER_VARIABLES_TEST_VTABLE: r
     rt::VTable<DebugScopeInfoTestSyntheticAndReceiverVariablesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestSyntheticAndReceiverVariablesTestVtable {
         destroy: DebugScopeInfoTestSyntheticAndReceiverVariablesTest::destroy,
         delete: |p0| unsafe {
@@ -11931,7 +11513,7 @@ impl DebugScopeInfoTestFunctionVariableWithLargeContextIndexTest {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         rt::scoped!(
             string,
-            source = string::with_s(c"var g = (function foo() {\n".as_ptr(), rt::zeroed!(allocator<i8>))
+            source = string::with_value(c"var g = (function foo() {\n".as_ptr(), rt::zeroed!(allocator<i8>))
         );
         {
             rt::temp!(t, string);
@@ -11943,20 +11525,17 @@ impl DebugScopeInfoTestFunctionVariableWithLargeContextIndexTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(
                 this as *mut DebugScopeInfoTest,
-                string::c_str(&raw const source)
+                string::c_str_i8(&raw const source)
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         let mut func = DebugScriptScope::first_child(&raw const script);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const func.base.base.base.base.base
                     )),
                     expected_result: true
@@ -11974,7 +11553,7 @@ impl DebugScopeInfoTestFunctionVariableWithLargeContextIndexTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         917,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11993,13 +11572,12 @@ impl DebugScopeInfoTestFunctionVariableWithLargeContextIndexTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugScriptScope::has_function_variable(
-                            optional::<DebugScriptScope>::arrow_mut(&raw mut func)
-                        )),
-                        expected_result: true
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_function_variable(
+                        optional::arrow_mut(&raw mut func)
+                    )),
+                    expected_result: true
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -12013,7 +11591,7 @@ impl DebugScopeInfoTestFunctionVariableWithLargeContextIndexTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         918,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12030,10 +11608,10 @@ impl DebugScopeInfoTestFunctionVariableWithLargeContextIndexTest {
             }
         }
         let pair { first: alloc_info, second: index } =
-            DebugScriptScope::function_variable_info(optional::<DebugScriptScope>::arrow_mut(&raw mut func));
+            DebugScriptScope::function_variable_info(optional::arrow_mut(&raw mut func));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<VariableAllocationInfo, VariableAllocationInfo>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"alloc_info".as_ptr(),
                 c"VariableAllocationInfo::CONTEXT".as_ptr(),
@@ -12094,7 +11672,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FUNCTION_VARIABLE_WITH_LARGE_CONTEXT_INDEX_TEST
 
 pub unsafe fn start_debug_scope_info_test_function_variable_with_large_context_index_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FUNCTION_VARIABLE_WITH_LARGE_CONTEXT_INDEX_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FunctionVariableWithLargeContextIndex".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 907)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 907), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 907), UniquePtrDebugScopeInfoTestFunctionVariableWithLargeContextIndexTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestFunctionVariableWithLargeContextIndexTest>, UniquePtrDebugScopeInfoTestFunctionVariableWithLargeContextIndexTest>(TestFactoryImpl::<DebugScopeInfoTestFunctionVariableWithLargeContextIndexTest>::new_debug_scope_info_test_function_variable_with_large_context_index_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FunctionVariableWithLargeContextIndex".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 907)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 907), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 907), UniquePtrDebugScopeInfoTestFunctionVariableWithLargeContextIndexTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFunctionVariableWithLargeContextIndexTest>(TestFactoryImpl::<DebugScopeInfoTestFunctionVariableWithLargeContextIndexTest>::new_debug_scope_info_test_function_variable_with_large_context_index_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12130,7 +11708,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FUNCTION_VARIABLE_WITH_LARGE_CONTEXT_INDEX_TEST
     rt::VTable<DebugScopeInfoTestFunctionVariableWithLargeContextIndexTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFunctionVariableWithLargeContextIndexTestVtable {
         destroy: DebugScopeInfoTestFunctionVariableWithLargeContextIndexTest::destroy,
         delete: |p0| unsafe {
@@ -12154,7 +11732,7 @@ pub struct DebugScopeInfoTestArgumentsWithLargeContextIndexTest {
 impl DebugScopeInfoTestArgumentsWithLargeContextIndexTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-        rt::scoped!(string, source = string::with_s(c"function g(".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, source = string::with_value(c"function g(".as_ptr(), rt::zeroed!(allocator<i8>)));
         {
             rt::temp!(t, string);
             repeat(t.p(), c"q%d,".as_ptr(), MANY_CONTEXT_VARIABLES);
@@ -12165,20 +11743,17 @@ impl DebugScopeInfoTestArgumentsWithLargeContextIndexTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(
                 this as *mut DebugScopeInfoTest,
-                string::c_str(&raw const source)
+                string::c_str_i8(&raw const source)
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         let mut func = DebugScriptScope::first_child(&raw const script);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const func.base.base.base.base.base
                     )),
                     expected_result: true
@@ -12196,7 +11771,7 @@ impl DebugScopeInfoTestArgumentsWithLargeContextIndexTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         938,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12216,11 +11791,9 @@ impl DebugScopeInfoTestArgumentsWithLargeContextIndexTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::has_arguments(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut func
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::has_arguments(
+                        optional::arrow_mut(&raw mut func)
+                    )),
                     expected_result: true
                 }
             );
@@ -12236,7 +11809,7 @@ impl DebugScopeInfoTestArgumentsWithLargeContextIndexTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         939,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12253,10 +11826,10 @@ impl DebugScopeInfoTestArgumentsWithLargeContextIndexTest {
             }
         }
         let pair { first: alloc_info, second: index } =
-            DebugScriptScope::arguments_info(optional::<DebugScriptScope>::arrow_mut(&raw mut func));
+            DebugScriptScope::arguments_info(optional::arrow_mut(&raw mut func));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<VariableAllocationInfo, VariableAllocationInfo>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"alloc_info".as_ptr(),
                 c"VariableAllocationInfo::CONTEXT".as_ptr(),
@@ -12317,40 +11890,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ARGUMENTS_WITH_LARGE_CONTEXT_INDEX_TEST_TEST_IN
 
 pub unsafe fn start_debug_scope_info_test_arguments_with_large_context_index_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_ARGUMENTS_WITH_LARGE_CONTEXT_INDEX_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ArgumentsWithLargeContextIndex".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                928,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                928,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                928,
-            ),
-            UniquePtrDebugScopeInfoTestArgumentsWithLargeContextIndexTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugScopeInfoTestArgumentsWithLargeContextIndexTest>,
-                    UniquePtrDebugScopeInfoTestArgumentsWithLargeContextIndexTest,
-                >(TestFactoryImpl::<
-                    DebugScopeInfoTestArgumentsWithLargeContextIndexTest,
-                >::new_debug_scope_info_test_arguments_with_large_context_index_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArgumentsWithLargeContextIndex".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 928)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 928), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 928), UniquePtrDebugScopeInfoTestArgumentsWithLargeContextIndexTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestArgumentsWithLargeContextIndexTest>(TestFactoryImpl::<DebugScopeInfoTestArgumentsWithLargeContextIndexTest>::new_debug_scope_info_test_arguments_with_large_context_index_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12383,7 +11923,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ARGUMENTS_WITH_LARGE_CONTEXT_INDEX_TEST_VTABLE:
     rt::VTable<DebugScopeInfoTestArgumentsWithLargeContextIndexTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestArgumentsWithLargeContextIndexTestVtable {
         destroy: DebugScopeInfoTestArgumentsWithLargeContextIndexTest::destroy,
         delete: |p0| unsafe {
@@ -12408,7 +11948,7 @@ pub struct DebugScopeInfoTestVariableWithLargeParameterSlotIndexTest {
 impl DebugScopeInfoTestVariableWithLargeParameterSlotIndexTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-        rt::scoped!(string, source = string::with_s(c"function f(".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, source = string::with_value(c"function f(".as_ptr(), rt::zeroed!(allocator<i8>)));
         {
             rt::temp!(t, string);
             repeat(t.p(), c"p%d,".as_ptr(), MANY_PARAMETERS);
@@ -12419,20 +11959,17 @@ impl DebugScopeInfoTestVariableWithLargeParameterSlotIndexTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(
                 this as *mut DebugScopeInfoTest,
-                string::c_str(&raw const source)
+                string::c_str_i8(&raw const source)
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         let mut func = DebugScriptScope::first_child(&raw const script);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const func.base.base.base.base.base
                     )),
                     expected_result: true
@@ -12450,7 +11987,7 @@ impl DebugScopeInfoTestVariableWithLargeParameterSlotIndexTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         960,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12468,8 +12005,8 @@ impl DebugScopeInfoTestVariableWithLargeParameterSlotIndexTest {
         }
         let mut max_index: i32 = -1;
         let mut i: i32 = 0;
-        while i < DebugScriptScope::variable_count(optional::<DebugScriptScope>::arrow_mut(&raw mut func)) {
-            let var = DebugScriptScope::variable(optional::<DebugScriptScope>::arrow_mut(&raw mut func), i);
+        while i < DebugScriptScope::variable_count(optional::arrow_mut(&raw mut func)) {
+            let var = DebugScriptScope::variable(optional::arrow_mut(&raw mut func), i);
             if matches!(var.location, VariableLocation::PARAMETER) {
                 if var.index > max_index {
                     max_index = var.index;
@@ -12513,7 +12050,7 @@ pub static DEBUG_SCOPE_INFO_TEST_VARIABLE_WITH_LARGE_PARAMETER_SLOT_INDEX_TEST_T
 
 pub unsafe fn start_debug_scope_info_test_variable_with_large_parameter_slot_index_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_VARIABLE_WITH_LARGE_PARAMETER_SLOT_INDEX_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"VariableWithLargeParameterSlotIndex".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 950)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 950), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 950), UniquePtrDebugScopeInfoTestVariableWithLargeParameterSlotIndexTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestVariableWithLargeParameterSlotIndexTest>, UniquePtrDebugScopeInfoTestVariableWithLargeParameterSlotIndexTest>(TestFactoryImpl::<DebugScopeInfoTestVariableWithLargeParameterSlotIndexTest>::new_debug_scope_info_test_variable_with_large_parameter_slot_index_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"VariableWithLargeParameterSlotIndex".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 950)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 950), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 950), UniquePtrDebugScopeInfoTestVariableWithLargeParameterSlotIndexTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestVariableWithLargeParameterSlotIndexTest>(TestFactoryImpl::<DebugScopeInfoTestVariableWithLargeParameterSlotIndexTest>::new_debug_scope_info_test_variable_with_large_parameter_slot_index_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12547,7 +12084,7 @@ pub static DEBUG_SCOPE_INFO_TEST_VARIABLE_WITH_LARGE_PARAMETER_SLOT_INDEX_TEST_V
     rt::VTable<DebugScopeInfoTestVariableWithLargeParameterSlotIndexTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestVariableWithLargeParameterSlotIndexTestVtable {
         destroy: DebugScopeInfoTestVariableWithLargeParameterSlotIndexTest::destroy,
         delete: |p0| unsafe {
@@ -12571,7 +12108,7 @@ pub struct DebugScopeInfoTestScopeWithVeryManyVariablesTest {
 impl DebugScopeInfoTestScopeWithVeryManyVariablesTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-        rt::scoped!(string, source = string::with_s(c"function h() {\n".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, source = string::with_value(c"function h() {\n".as_ptr(), rt::zeroed!(allocator<i8>)));
         {
             rt::temp!(t, string);
             repeat(t.p(), c"var w%d;\n".as_ptr(), MANY_LOCALS);
@@ -12582,20 +12119,17 @@ impl DebugScopeInfoTestScopeWithVeryManyVariablesTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(
                 this as *mut DebugScopeInfoTest,
-                string::c_str(&raw const source)
+                string::c_str_i8(&raw const source)
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         let mut func = DebugScriptScope::first_child(&raw const script);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const func.base.base.base.base.base
                     )),
                     expected_result: true
@@ -12613,7 +12147,7 @@ impl DebugScopeInfoTestScopeWithVeryManyVariablesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         985,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12635,7 +12169,7 @@ impl DebugScopeInfoTestScopeWithVeryManyVariablesTest {
                 &raw mut gtest_ar,
                 c"func->variable_count()".as_ptr(),
                 c"kManyLocals".as_ptr(),
-                &DebugScriptScope::variable_count(optional::<DebugScriptScope>::arrow_mut(&raw mut func)),
+                &DebugScriptScope::variable_count(optional::arrow_mut(&raw mut func)),
                 MANY_LOCALS_STATIC.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -12665,7 +12199,7 @@ pub static DEBUG_SCOPE_INFO_TEST_SCOPE_WITH_VERY_MANY_VARIABLES_TEST_TEST_INFO: 
 
 pub unsafe fn start_debug_scope_info_test_scope_with_very_many_variables_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_SCOPE_WITH_VERY_MANY_VARIABLES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ScopeWithVeryManyVariables".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 975)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 975), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 975), UniquePtrDebugScopeInfoTestScopeWithVeryManyVariablesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestScopeWithVeryManyVariablesTest>, UniquePtrDebugScopeInfoTestScopeWithVeryManyVariablesTest>(TestFactoryImpl::<DebugScopeInfoTestScopeWithVeryManyVariablesTest>::new_debug_scope_info_test_scope_with_very_many_variables_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ScopeWithVeryManyVariables".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 975)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 975), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 975), UniquePtrDebugScopeInfoTestScopeWithVeryManyVariablesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestScopeWithVeryManyVariablesTest>(TestFactoryImpl::<DebugScopeInfoTestScopeWithVeryManyVariablesTest>::new_debug_scope_info_test_scope_with_very_many_variables_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12696,7 +12230,7 @@ pub static DEBUG_SCOPE_INFO_TEST_SCOPE_WITH_VERY_MANY_VARIABLES_TEST_VTABLE: rt:
     rt::VTable<DebugScopeInfoTestScopeWithVeryManyVariablesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestScopeWithVeryManyVariablesTestVtable {
         destroy: DebugScopeInfoTestScopeWithVeryManyVariablesTest::destroy,
         delete: |p0| unsafe {
@@ -12723,7 +12257,7 @@ pub struct DebugScopeInfoTestContextSlotIndexAboveUint16MaxTest {
 impl DebugScopeInfoTestContextSlotIndexAboveUint16MaxTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-        rt::scoped!(string, source = string::with_s(c"function h() {\n".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, source = string::with_value(c"function h() {\n".as_ptr(), rt::zeroed!(allocator<i8>)));
         {
             rt::temp!(t, string);
             repeat(t.p(), c"var w%d;\n".as_ptr(), MANY_LOCALS);
@@ -12734,20 +12268,17 @@ impl DebugScopeInfoTestContextSlotIndexAboveUint16MaxTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(
                 this as *mut DebugScopeInfoTest,
-                string::c_str(&raw const source)
+                string::c_str_i8(&raw const source)
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script = DebugScriptScope::from_index(info, 0);
         let mut func = DebugScriptScope::first_child(&raw const script);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const func.base.base.base.base.base
                     )),
                     expected_result: true
@@ -12765,7 +12296,7 @@ impl DebugScopeInfoTestContextSlotIndexAboveUint16MaxTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1005,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12783,8 +12314,8 @@ impl DebugScopeInfoTestContextSlotIndexAboveUint16MaxTest {
         }
         let mut max_index: i32 = -1;
         let mut i: i32 = 0;
-        while i < DebugScriptScope::variable_count(optional::<DebugScriptScope>::arrow_mut(&raw mut func)) {
-            let var = DebugScriptScope::variable(optional::<DebugScriptScope>::arrow_mut(&raw mut func), i);
+        while i < DebugScriptScope::variable_count(optional::arrow_mut(&raw mut func)) {
+            let var = DebugScriptScope::variable(optional::arrow_mut(&raw mut func), i);
             if matches!(var.location, VariableLocation::CONTEXT) {
                 if var.index > max_index {
                     max_index = var.index;
@@ -12828,40 +12359,7 @@ pub static DEBUG_SCOPE_INFO_TEST_CONTEXT_SLOT_INDEX_ABOVE_UINT16_MAX_TEST_TEST_I
 
 pub unsafe fn start_debug_scope_info_test_context_slot_index_above_uint16_max_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_CONTEXT_SLOT_INDEX_ABOVE_UINT16_MAX_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ContextSlotIndexAboveUint16Max".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                995,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                995,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                995,
-            ),
-            UniquePtrDebugScopeInfoTestContextSlotIndexAboveUint16MaxTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugScopeInfoTestContextSlotIndexAboveUint16MaxTest>,
-                    UniquePtrDebugScopeInfoTestContextSlotIndexAboveUint16MaxTest,
-                >(TestFactoryImpl::<
-                    DebugScopeInfoTestContextSlotIndexAboveUint16MaxTest,
-                >::new_debug_scope_info_test_context_slot_index_above_uint16_max_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContextSlotIndexAboveUint16Max".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 995)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 995), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 995), UniquePtrDebugScopeInfoTestContextSlotIndexAboveUint16MaxTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestContextSlotIndexAboveUint16MaxTest>(TestFactoryImpl::<DebugScopeInfoTestContextSlotIndexAboveUint16MaxTest>::new_debug_scope_info_test_context_slot_index_above_uint16_max_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12897,7 +12395,7 @@ pub static DEBUG_SCOPE_INFO_TEST_CONTEXT_SLOT_INDEX_ABOVE_UINT16_MAX_TEST_VTABLE
     rt::VTable<DebugScopeInfoTestContextSlotIndexAboveUint16MaxTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestContextSlotIndexAboveUint16MaxTestVtable {
         destroy: DebugScopeInfoTestContextSlotIndexAboveUint16MaxTest::destroy,
         delete: |p0| unsafe {
@@ -12928,7 +12426,7 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
             ParsedScript,
             parsed2 = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, c"let b = 2;".as_ptr())
         );
-        let src1 = FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let src1 = FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                 as *mut FactoryBase<Factory>,
             c"let a = 1;".as_ptr(),
@@ -12937,10 +12435,10 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
         let script1 = FactoryBase::<Factory>::new_script(
             Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                 as *mut FactoryBase<Factory>,
-            DirectHandle::<Union<String, Undefined>>::from_handle_string(src1),
+            DirectHandle::from_handle_string(src1),
             ScriptEventType::Create,
         );
-        let src2 = FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let src2 = FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                 as *mut FactoryBase<Factory>,
             c"let b = 2;".as_ptr(),
@@ -12949,7 +12447,7 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
         let script2 = FactoryBase::<Factory>::new_script(
             Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                 as *mut FactoryBase<Factory>,
-            DirectHandle::<Union<String, Undefined>>::from_handle_string(src2),
+            DirectHandle::from_handle_string(src2),
             ScriptEventType::Create,
         );
         let debug = Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext));
@@ -12958,8 +12456,8 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        Debug::get_script_scope_info(debug, DirectHandle::<Script>::from_handle(script1)).is_null()
+                    assertion_result: AssertionResult::from_bool_2(
+                        Debug::get_script_scope_info(debug, DirectHandle::from_handle(script1)).is_null()
                     ),
                     expected_result: true
                 }
@@ -12976,7 +12474,7 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1035,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12995,8 +12493,8 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        Debug::get_script_scope_info(debug, DirectHandle::<Script>::from_handle(script2)).is_null()
+                    assertion_result: AssertionResult::from_bool_2(
+                        Debug::get_script_scope_info(debug, DirectHandle::from_handle(script2)).is_null()
                     ),
                     expected_result: true
                 }
@@ -13013,7 +12511,7 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1036,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13031,21 +12529,21 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
         // Set scope infos.
         Debug::set_script_scope_info(
             debug,
-            DirectHandle::<Script>::from_handle(script1),
-            DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed1.scope_info),
+            DirectHandle::from_handle(script1),
+            DirectHandle::from_handle(parsed1.scope_info),
         );
         Debug::set_script_scope_info(
             debug,
-            DirectHandle::<Script>::from_handle(script2),
-            DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed2.scope_info),
+            DirectHandle::from_handle(script2),
+            DirectHandle::from_handle(parsed2.scope_info),
         );
         // Retrieve and verify cached scope infos.
-        let cached1 = Debug::get_script_scope_info(debug, DirectHandle::<Script>::from_handle(script1));
+        let cached1 = Debug::get_script_scope_info(debug, DirectHandle::from_handle(script1));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(cached1.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(cached1.is_null()),
                     expected_result: false
                 }
             );
@@ -13061,7 +12559,7 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1044,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13079,7 +12577,7 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*cached1".as_ptr(),
                 c"*parsed1.scope_info".as_ptr(),
@@ -13104,12 +12602,12 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
                 }
             }
         }
-        let cached2 = Debug::get_script_scope_info(debug, DirectHandle::<Script>::from_handle(script2));
+        let cached2 = Debug::get_script_scope_info(debug, DirectHandle::from_handle(script2));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(cached2.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(cached2.is_null()),
                     expected_result: false
                 }
             );
@@ -13125,7 +12623,7 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1048,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13143,7 +12641,7 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*cached2".as_ptr(),
                 c"*parsed2.scope_info".as_ptr(),
@@ -13171,15 +12669,15 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
         // Update existing entry.
         Debug::set_script_scope_info(
             debug,
-            DirectHandle::<Script>::from_handle(script1),
-            DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed2.scope_info),
+            DirectHandle::from_handle(script1),
+            DirectHandle::from_handle(parsed2.scope_info),
         );
-        let updated1 = Debug::get_script_scope_info(debug, DirectHandle::<Script>::from_handle(script1));
+        let updated1 = Debug::get_script_scope_info(debug, DirectHandle::from_handle(script1));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(updated1.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(updated1.is_null()),
                     expected_result: false
                 }
             );
@@ -13195,7 +12693,7 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1054,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13213,7 +12711,7 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*updated1".as_ptr(),
                 c"*parsed2.scope_info".as_ptr(),
@@ -13244,8 +12742,8 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        Debug::get_script_scope_info(debug, DirectHandle::<Script>::from_handle(script1)).is_null()
+                    assertion_result: AssertionResult::from_bool_2(
+                        Debug::get_script_scope_info(debug, DirectHandle::from_handle(script1)).is_null()
                     ),
                     expected_result: true
                 }
@@ -13262,7 +12760,7 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1059,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13281,8 +12779,8 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        Debug::get_script_scope_info(debug, DirectHandle::<Script>::from_handle(script2)).is_null()
+                    assertion_result: AssertionResult::from_bool_2(
+                        Debug::get_script_scope_info(debug, DirectHandle::from_handle(script2)).is_null()
                     ),
                     expected_result: true
                 }
@@ -13299,7 +12797,7 @@ impl DebugScopeInfoTestDebugScriptScopeInfoSideTableTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1060,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13322,40 +12820,7 @@ pub static DEBUG_SCOPE_INFO_TEST_DEBUG_SCRIPT_SCOPE_INFO_SIDE_TABLE_TEST_TEST_IN
 
 pub unsafe fn start_debug_scope_info_test_debug_script_scope_info_side_table_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_DEBUG_SCRIPT_SCOPE_INFO_SIDE_TABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DebugScriptScopeInfoSideTable".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1019,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1019,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1019,
-            ),
-            UniquePtrDebugScopeInfoTestDebugScriptScopeInfoSideTableTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugScopeInfoTestDebugScriptScopeInfoSideTableTest>,
-                    UniquePtrDebugScopeInfoTestDebugScriptScopeInfoSideTableTest,
-                >(TestFactoryImpl::<
-                    DebugScopeInfoTestDebugScriptScopeInfoSideTableTest,
-                >::new_debug_scope_info_test_debug_script_scope_info_side_table_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugScriptScopeInfoSideTable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1019)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1019), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1019), UniquePtrDebugScopeInfoTestDebugScriptScopeInfoSideTableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestDebugScriptScopeInfoSideTableTest>(TestFactoryImpl::<DebugScopeInfoTestDebugScriptScopeInfoSideTableTest>::new_debug_scope_info_test_debug_script_scope_info_side_table_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13387,7 +12852,7 @@ pub static DEBUG_SCOPE_INFO_TEST_DEBUG_SCRIPT_SCOPE_INFO_SIDE_TABLE_TEST_VTABLE:
     rt::VTable<DebugScopeInfoTestDebugScriptScopeInfoSideTableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestDebugScriptScopeInfoSideTableTestVtable {
         destroy: DebugScopeInfoTestDebugScriptScopeInfoSideTableTest::destroy,
         delete: |p0| unsafe {
@@ -13414,7 +12879,7 @@ impl DebugScopeInfoTestSideTableClearedOnUnloadTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, c"let x = 42;".as_ptr())
         );
-        let src = FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let src = FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                 as *mut FactoryBase<Factory>,
             c"let x = 42;".as_ptr(),
@@ -13423,21 +12888,21 @@ impl DebugScopeInfoTestSideTableClearedOnUnloadTest {
         let script = FactoryBase::<Factory>::new_script(
             Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                 as *mut FactoryBase<Factory>,
-            DirectHandle::<Union<String, Undefined>>::from_handle_string(src),
+            DirectHandle::from_handle_string(src),
             ScriptEventType::Create,
         );
         let debug = Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext));
         Debug::set_script_scope_info(
             debug,
-            DirectHandle::<Script>::from_handle(script),
-            DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info),
+            DirectHandle::from_handle(script),
+            DirectHandle::from_handle(parsed.scope_info),
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        Debug::get_script_scope_info(debug, DirectHandle::<Script>::from_handle(script)).is_null()
+                    assertion_result: AssertionResult::from_bool_2(
+                        Debug::get_script_scope_info(debug, DirectHandle::from_handle(script)).is_null()
                     ),
                     expected_result: false
                 }
@@ -13454,7 +12919,7 @@ impl DebugScopeInfoTestSideTableClearedOnUnloadTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1072,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13471,23 +12936,23 @@ impl DebugScopeInfoTestSideTableClearedOnUnloadTest {
         }
         let mut delegate = EmptyDelegate::new();
         set_debug_delegate(
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             &raw mut delegate as *mut DebugDelegate,
         );
         set_debug_delegate(
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<DebugDelegate>(),
+            ptr::null_mut(),
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
-                        Debug::get_script_scope_info(debug, DirectHandle::<Script>::from_handle(script)).is_null()
+                    assertion_result: AssertionResult::from_bool_2(
+                        Debug::get_script_scope_info(debug, DirectHandle::from_handle(script)).is_null()
                     ),
                     expected_result: true
                 }
@@ -13504,7 +12969,7 @@ impl DebugScopeInfoTestSideTableClearedOnUnloadTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1079,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13527,7 +12992,7 @@ pub static DEBUG_SCOPE_INFO_TEST_SIDE_TABLE_CLEARED_ON_UNLOAD_TEST_TEST_INFO: rt
 
 pub unsafe fn start_debug_scope_info_test_side_table_cleared_on_unload_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_SIDE_TABLE_CLEARED_ON_UNLOAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SideTableClearedOnUnload".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1063)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1063), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1063), UniquePtrDebugScopeInfoTestSideTableClearedOnUnloadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestSideTableClearedOnUnloadTest>, UniquePtrDebugScopeInfoTestSideTableClearedOnUnloadTest>(TestFactoryImpl::<DebugScopeInfoTestSideTableClearedOnUnloadTest>::new_debug_scope_info_test_side_table_cleared_on_unload_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SideTableClearedOnUnload".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1063)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1063), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1063), UniquePtrDebugScopeInfoTestSideTableClearedOnUnloadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestSideTableClearedOnUnloadTest>(TestFactoryImpl::<DebugScopeInfoTestSideTableClearedOnUnloadTest>::new_debug_scope_info_test_side_table_cleared_on_unload_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13566,7 +13031,7 @@ pub struct EmptyDelegateVtable {
 
 pub static EMPTY_DELEGATE_VTABLE: rt::Const<(rt::VTable<EmptyDelegateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: EmptyDelegateVtable {
         destroy: EmptyDelegate::destroy,
         delete: |p0| unsafe {
@@ -13639,7 +13104,7 @@ pub static DEBUG_SCOPE_INFO_TEST_SIDE_TABLE_CLEARED_ON_UNLOAD_TEST_VTABLE: rt::C
     rt::VTable<DebugScopeInfoTestSideTableClearedOnUnloadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestSideTableClearedOnUnloadTestVtable {
         destroy: DebugScopeInfoTestSideTableClearedOnUnloadTest::destroy,
         delete: |p0| unsafe {
@@ -13666,8 +13131,8 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoTest {
             this as *mut TestWithNativeContext,
             c"function foo() { let a = 1; function bar() { return a; } return bar; } foo;".as_ptr(),
         );
-        let script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(foo.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -13676,7 +13141,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Debug::get_script_scope_info(
                             Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                             script
@@ -13698,7 +13163,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1089,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13721,7 +13186,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -13737,7 +13202,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1092,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13761,7 +13226,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(cached_info.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(cached_info.is_null()),
                     expected_result: false
                 }
             );
@@ -13777,7 +13242,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1095,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13795,7 +13260,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*info".as_ptr(),
                 c"*cached_info".as_ptr(),
@@ -13822,7 +13287,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*info".as_ptr(),
                 c"*EnsureDebugScriptScopeInfo(isolate(), script)".as_ptr(),
@@ -13858,7 +13323,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Debug::get_script_scope_info(
                             Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                             script
@@ -13880,7 +13345,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1100,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13903,7 +13368,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_TEST_TEST_INFO: 
 
 pub unsafe fn start_debug_scope_info_test_ensure_debug_script_scope_info_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1082)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1082), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1082), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestEnsureDebugScriptScopeInfoTest>, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1082)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1082), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1082), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13933,7 +13398,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_TEST_VTABLE: rt:
     rt::VTable<DebugScopeInfoTestEnsureDebugScriptScopeInfoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestEnsureDebugScriptScopeInfoTestVtable {
         destroy: DebugScopeInfoTestEnsureDebugScriptScopeInfoTest::destroy,
         delete: |p0| unsafe {
@@ -13957,8 +13422,8 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         let inner = TestWithNativeContext::run_js_js_function(this as *mut TestWithNativeContext, c"function outer() {\n  'use strict';\n  let outer_lexical = 42;\n  return eval('function inner() { return outer_lexical; } inner;');\n}\nouter();".as_ptr());
-        let eval_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let eval_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(inner.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -13967,7 +13432,9 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Script::is_eval(eval_script.arrow().arrow().arrow())),
+                    assertion_result: AssertionResult::from_bool_2(Script::is_eval(
+                        eval_script.arrow().arrow().arrow()
+                    )),
                     expected_result: true
                 }
             );
@@ -13983,7 +13450,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1114,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14005,7 +13472,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Debug::get_script_scope_info(
                             Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                             eval_script
@@ -14027,7 +13494,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1117,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14050,7 +13517,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -14066,7 +13533,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1121,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14082,12 +13549,12 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest {
                 return;
             }
         }
-        let root_scope = DebugScriptScope::from_index(DirectHandle::<DebugScriptScopeInfo>::from_handle(info), 0);
+        let root_scope = DebugScriptScope::from_index(DirectHandle::from_handle(info), 0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_eval_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_eval_scope(
                         &raw const root_scope
                     )),
                     expected_result: true
@@ -14105,7 +13572,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1124,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14122,7 +13589,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"root_scope.language_mode()".as_ptr(),
                 c"LanguageMode::kStrict".as_ptr(),
@@ -14155,7 +13622,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(cached_info.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(cached_info.is_null()),
                     expected_result: false
                 }
             );
@@ -14171,7 +13638,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1128,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14189,7 +13656,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*info".as_ptr(),
                 c"*cached_info".as_ptr(),
@@ -14222,7 +13689,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_DIRECT_EVAL_TEST
 
 pub unsafe fn start_debug_scope_info_test_ensure_debug_script_scope_info_direct_eval_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_DIRECT_EVAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_DirectEval".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1103)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1103), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1103), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest>, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_direct_eval_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_DirectEval".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1103)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1103), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1103), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_direct_eval_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14255,7 +13722,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_DIRECT_EVAL_TEST
     rt::VTable<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTestVtable {
         destroy: DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalTest::destroy,
         delete: |p0| unsafe {
@@ -14279,8 +13746,8 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         let indirect_fn = TestWithNativeContext::run_js_js_function(this as *mut TestWithNativeContext, c"function outer() {\n  'use strict';\n  return (0, eval)('function indirectInner() { return 1; } indirectInner;');\n}\nouter();".as_ptr());
-        let eval_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let eval_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(indirect_fn.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -14289,7 +13756,9 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Script::is_eval(eval_script.arrow().arrow().arrow())),
+                    assertion_result: AssertionResult::from_bool_2(Script::is_eval(
+                        eval_script.arrow().arrow().arrow()
+                    )),
                     expected_result: true
                 }
             );
@@ -14305,7 +13774,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1143,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14327,7 +13796,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Debug::get_script_scope_info(
                             Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                             eval_script
@@ -14349,7 +13818,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1146,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14372,7 +13841,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -14388,7 +13857,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1150,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14404,12 +13873,12 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest {
                 return;
             }
         }
-        let root_scope = DebugScriptScope::from_index(DirectHandle::<DebugScriptScopeInfo>::from_handle(info), 0);
+        let root_scope = DebugScriptScope::from_index(DirectHandle::from_handle(info), 0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_eval_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_eval_scope(
                         &raw const root_scope
                     )),
                     expected_result: true
@@ -14427,7 +13896,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1153,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14444,7 +13913,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"root_scope.language_mode()".as_ptr(),
                 c"LanguageMode::kSloppy".as_ptr(),
@@ -14477,7 +13946,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(cached_info.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(cached_info.is_null()),
                     expected_result: false
                 }
             );
@@ -14493,7 +13962,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1157,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14511,7 +13980,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*info".as_ptr(),
                 c"*cached_info".as_ptr(),
@@ -14544,42 +14013,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_INDIRECT_EVAL_TE
 
 pub unsafe fn start_debug_scope_info_test_ensure_debug_script_scope_info_indirect_eval_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_INDIRECT_EVAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"EnsureDebugScriptScopeInfo_IndirectEval".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1132,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1132,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1132,
-            ),
-            UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest>,
-                        UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest,
-                    >(TestFactoryImpl::<
-                        DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest,
-                    >::new_debug_scope_info_test_ensure_debug_script_scope_info_indirect_eval_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_IndirectEval".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1132)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1132), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1132), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_indirect_eval_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14612,7 +14046,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_INDIRECT_EVAL_TE
     rt::VTable<DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTestVtable {
         destroy: DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalTest::destroy,
         delete: |p0| unsafe {
@@ -14639,8 +14073,8 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContext
             this as *mut TestWithNativeContext,
             c"'use strict';\neval('function inner() { return 1; } inner;');".as_ptr(),
         );
-        let eval_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let eval_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(inner.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -14649,7 +14083,9 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContext
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Script::is_eval(eval_script.arrow().arrow().arrow())),
+                    assertion_result: AssertionResult::from_bool_2(Script::is_eval(
+                        eval_script.arrow().arrow().arrow()
+                    )),
                     expected_result: true
                 }
             );
@@ -14665,7 +14101,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContext
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1169,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14684,7 +14120,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContext
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Script::has_eval_from_scope_info(
+                    assertion_result: AssertionResult::from_bool_2(Script::has_eval_from_scope_info(
                         eval_script.arrow().arrow().arrow()
                     )),
                     expected_result: false
@@ -14702,7 +14138,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContext
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1170,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14724,7 +14160,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContext
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Debug::get_script_scope_info(
                             Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                             eval_script
@@ -14746,7 +14182,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContext
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1173,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14769,7 +14205,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContext
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -14785,7 +14221,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContext
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1177,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14801,12 +14237,12 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContext
                 return;
             }
         }
-        let root_scope = DebugScriptScope::from_index(DirectHandle::<DebugScriptScopeInfo>::from_handle(info), 0);
+        let root_scope = DebugScriptScope::from_index(DirectHandle::from_handle(info), 0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_eval_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_eval_scope(
                         &raw const root_scope
                     )),
                     expected_result: true
@@ -14824,7 +14260,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContext
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1180,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14841,7 +14277,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContext
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"root_scope.language_mode()".as_ptr(),
                 c"LanguageMode::kStrict".as_ptr(),
@@ -14874,7 +14310,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContext
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(cached_info.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(cached_info.is_null()),
                     expected_result: false
                 }
             );
@@ -14890,7 +14326,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContext
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1184,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14908,7 +14344,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContext
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*info".as_ptr(),
                 c"*cached_info".as_ptr(),
@@ -14942,7 +14378,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_DIRECT_EVAL_STRI
 pub unsafe fn start_debug_scope_info_test_ensure_debug_script_scope_info_direct_eval_strict_caller_no_context_test_test_info()
  {
     *DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_DIRECT_EVAL_STRICT_CALLER_NO_CONTEXT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_DirectEval_StrictCallerNoContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1162)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1162), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1162), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContextTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContextTest>, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContextTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContextTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_direct_eval_strict_caller_no_context_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_DirectEval_StrictCallerNoContext".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1162)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1162), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1162), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContextTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContextTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContextTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_direct_eval_strict_caller_no_context_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14976,7 +14412,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_DIRECT_EVAL_STRI
     rt::Const<(rt::VTable<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContextTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContextTestVtable {
             destroy: DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictCallerNoContextTest::destroy,
             delete: |p0| unsafe {
@@ -15000,8 +14436,8 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoConte
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         let inner = TestWithNativeContext::run_js_js_function(this as *mut TestWithNativeContext, c"function outer() {\n  'use strict';\n  return eval('function inner() { return 1; } inner;');\n}\nouter();".as_ptr());
-        let eval_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let eval_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(inner.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -15010,7 +14446,9 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoConte
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Script::is_eval(eval_script.arrow().arrow().arrow())),
+                    assertion_result: AssertionResult::from_bool_2(Script::is_eval(
+                        eval_script.arrow().arrow().arrow()
+                    )),
                     expected_result: true
                 }
             );
@@ -15026,7 +14464,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoConte
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1199,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15048,7 +14486,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoConte
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Debug::get_script_scope_info(
                             Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                             eval_script
@@ -15070,7 +14508,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoConte
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1202,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15093,7 +14531,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoConte
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -15109,7 +14547,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoConte
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1206,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15125,12 +14563,12 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoConte
                 return;
             }
         }
-        let root_scope = DebugScriptScope::from_index(DirectHandle::<DebugScriptScopeInfo>::from_handle(info), 0);
+        let root_scope = DebugScriptScope::from_index(DirectHandle::from_handle(info), 0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_eval_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_eval_scope(
                         &raw const root_scope
                     )),
                     expected_result: true
@@ -15148,7 +14586,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoConte
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1209,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15165,7 +14603,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoConte
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"root_scope.language_mode()".as_ptr(),
                 c"LanguageMode::kStrict".as_ptr(),
@@ -15198,7 +14636,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoConte
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(cached_info.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(cached_info.is_null()),
                     expected_result: false
                 }
             );
@@ -15214,7 +14652,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoConte
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1213,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15232,7 +14670,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoConte
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*info".as_ptr(),
                 c"*cached_info".as_ptr(),
@@ -15266,7 +14704,7 @@ pub unsafe fn start_debug_scope_info_test_ensure_debug_script_scope_info_direct_
  {
     *DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_DIRECT_EVAL_STRICT_FUNCTION_NO_CONTEXT_TEST_TEST_INFO
         .start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_DirectEval_StrictFunctionNoContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1189)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1189), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1189), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoContextTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoContextTest>, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoContextTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoContextTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_direct_eval_strict_function_no_context_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_DirectEval_StrictFunctionNoContext".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1189)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1189), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1189), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoContextTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoContextTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoContextTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_direct_eval_strict_function_no_context_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15300,7 +14738,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_DIRECT_EVAL_STRI
     rt::Const<(rt::VTable<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoContextTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoContextTestVtable {
             destroy: DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalStrictFunctionNoContextTest::destroy,
             delete: |p0| unsafe {
@@ -15328,8 +14766,8 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEva
             c"function outer() {\n  var x = 1;\n  return eval('function inner() { return x; } inner;');\n}\nouter();"
                 .as_ptr(),
         );
-        let eval_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let eval_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(inner.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -15338,7 +14776,9 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEva
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Script::is_eval(eval_script.arrow().arrow().arrow())),
+                    assertion_result: AssertionResult::from_bool_2(Script::is_eval(
+                        eval_script.arrow().arrow().arrow()
+                    )),
                     expected_result: true
                 }
             );
@@ -15354,7 +14794,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEva
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1228,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15376,7 +14816,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEva
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Debug::get_script_scope_info(
                             Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                             eval_script
@@ -15398,7 +14838,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEva
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1231,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15421,7 +14861,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEva
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -15437,7 +14877,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEva
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1235,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15453,12 +14893,12 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEva
                 return;
             }
         }
-        let root_scope = DebugScriptScope::from_index(DirectHandle::<DebugScriptScopeInfo>::from_handle(info), 0);
+        let root_scope = DebugScriptScope::from_index(DirectHandle::from_handle(info), 0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_eval_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_eval_scope(
                         &raw const root_scope
                     )),
                     expected_result: true
@@ -15476,7 +14916,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEva
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1238,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15493,7 +14933,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEva
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"root_scope.language_mode()".as_ptr(),
                 c"LanguageMode::kSloppy".as_ptr(),
@@ -15526,7 +14966,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEva
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(cached_info.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(cached_info.is_null()),
                     expected_result: false
                 }
             );
@@ -15542,7 +14982,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEva
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1242,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15560,7 +15000,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEva
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*info".as_ptr(),
                 c"*cached_info".as_ptr(),
@@ -15595,7 +15035,7 @@ pub unsafe fn start_debug_scope_info_test_ensure_debug_script_scope_info_direct_
  {
     *DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_DIRECT_EVAL_SLOPPY_CALLER_SLOPPY_EVAL_TEST_TEST_INFO
         .start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_DirectEval_SloppyCallerSloppyEval".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1218)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1218), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1218), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEvalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEvalTest>, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEvalTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEvalTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_direct_eval_sloppy_caller_sloppy_eval_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_DirectEval_SloppyCallerSloppyEval".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1218)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1218), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1218), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEvalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEvalTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEvalTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_direct_eval_sloppy_caller_sloppy_eval_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15629,7 +15069,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_DIRECT_EVAL_SLOP
     rt::Const<(rt::VTable<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEvalTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEvalTestVtable {
             destroy: DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerSloppyEvalTest::destroy,
             delete: |p0| unsafe {
@@ -15653,8 +15093,8 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEva
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         let inner = TestWithNativeContext::run_js_js_function(this as *mut TestWithNativeContext, c"function outer() {\n  var x = 1;\n  return eval('\"use strict\"; function inner() { return x; } inner;');\n}\nouter();".as_ptr());
-        let eval_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let eval_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(inner.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -15663,7 +15103,9 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEva
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Script::is_eval(eval_script.arrow().arrow().arrow())),
+                    assertion_result: AssertionResult::from_bool_2(Script::is_eval(
+                        eval_script.arrow().arrow().arrow()
+                    )),
                     expected_result: true
                 }
             );
@@ -15679,7 +15121,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEva
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1258,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15701,7 +15143,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEva
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Debug::get_script_scope_info(
                             Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                             eval_script
@@ -15723,7 +15165,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEva
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1261,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15746,7 +15188,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEva
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -15762,7 +15204,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEva
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1265,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15778,12 +15220,12 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEva
                 return;
             }
         }
-        let root_scope = DebugScriptScope::from_index(DirectHandle::<DebugScriptScopeInfo>::from_handle(info), 0);
+        let root_scope = DebugScriptScope::from_index(DirectHandle::from_handle(info), 0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_eval_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_eval_scope(
                         &raw const root_scope
                     )),
                     expected_result: true
@@ -15801,7 +15243,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEva
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1268,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15818,7 +15260,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEva
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"root_scope.language_mode()".as_ptr(),
                 c"LanguageMode::kStrict".as_ptr(),
@@ -15851,7 +15293,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEva
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(cached_info.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(cached_info.is_null()),
                     expected_result: false
                 }
             );
@@ -15867,7 +15309,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEva
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1272,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15885,7 +15327,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEva
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*info".as_ptr(),
                 c"*cached_info".as_ptr(),
@@ -15920,7 +15362,7 @@ pub unsafe fn start_debug_scope_info_test_ensure_debug_script_scope_info_direct_
  {
     *DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_DIRECT_EVAL_SLOPPY_CALLER_STRICT_EVAL_TEST_TEST_INFO
         .start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_DirectEval_SloppyCallerStrictEval".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1247)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1247), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1247), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEvalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEvalTest>, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEvalTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEvalTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_direct_eval_sloppy_caller_strict_eval_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_DirectEval_SloppyCallerStrictEval".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1247)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1247), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1247), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEvalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEvalTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEvalTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_direct_eval_sloppy_caller_strict_eval_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15954,7 +15396,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_DIRECT_EVAL_SLOP
     rt::Const<(rt::VTable<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEvalTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEvalTestVtable {
             destroy: DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalSloppyCallerStrictEvalTest::destroy,
             delete: |p0| unsafe {
@@ -15981,8 +15423,8 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest {
             this as *mut TestWithNativeContext,
             c"(0, eval)('\"use strict\"; function indirectInner() { return 1; } indirectInner;');".as_ptr(),
         );
-        let eval_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let eval_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(indirect_fn.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -15991,7 +15433,9 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Script::is_eval(eval_script.arrow().arrow().arrow())),
+                    assertion_result: AssertionResult::from_bool_2(Script::is_eval(
+                        eval_script.arrow().arrow().arrow()
+                    )),
                     expected_result: true
                 }
             );
@@ -16007,7 +15451,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1283,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16029,7 +15473,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Debug::get_script_scope_info(
                             Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                             eval_script
@@ -16051,7 +15495,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1286,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16074,7 +15518,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -16090,7 +15534,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1290,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16106,12 +15550,12 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest {
                 return;
             }
         }
-        let root_scope = DebugScriptScope::from_index(DirectHandle::<DebugScriptScopeInfo>::from_handle(info), 0);
+        let root_scope = DebugScriptScope::from_index(DirectHandle::from_handle(info), 0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_eval_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_eval_scope(
                         &raw const root_scope
                     )),
                     expected_result: true
@@ -16129,7 +15573,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1293,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16146,7 +15590,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"root_scope.language_mode()".as_ptr(),
                 c"LanguageMode::kStrict".as_ptr(),
@@ -16179,7 +15623,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(cached_info.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(cached_info.is_null()),
                     expected_result: false
                 }
             );
@@ -16195,7 +15639,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1297,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16213,7 +15657,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*info".as_ptr(),
                 c"*cached_info".as_ptr(),
@@ -16247,7 +15691,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_INDIRECT_EVAL_ST
 
 pub unsafe fn start_debug_scope_info_test_ensure_debug_script_scope_info_indirect_eval_strict_body_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_INDIRECT_EVAL_STRICT_BODY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_IndirectEval_StrictBody".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1276)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1276), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1276), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest>, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_indirect_eval_strict_body_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_IndirectEval_StrictBody".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1276)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1276), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1276), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_indirect_eval_strict_body_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16280,7 +15724,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_INDIRECT_EVAL_ST
     rt::VTable<DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTestVtable {
         destroy: DebugScopeInfoTestEnsureDebugScriptScopeInfoIndirectEvalStrictBodyTest::destroy,
         delete: |p0| unsafe {
@@ -16304,8 +15748,8 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         let inner = TestWithNativeContext::run_js_js_function(this as *mut TestWithNativeContext, c"function outer() {\n  'use strict';\n  let outer_lexical = 42;\n  return eval('function inner() { return outer_lexical; } inner;');\n}\nouter();".as_ptr());
-        let eval_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let eval_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(inner.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -16314,7 +15758,9 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Script::is_eval(eval_script.arrow().arrow().arrow())),
+                    assertion_result: AssertionResult::from_bool_2(Script::is_eval(
+                        eval_script.arrow().arrow().arrow()
+                    )),
                     expected_result: true
                 }
             );
@@ -16330,7 +15776,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1312,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16363,7 +15809,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -16379,7 +15825,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1320,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16395,12 +15841,12 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTest {
                 return;
             }
         }
-        let root_scope = DebugScriptScope::from_index(DirectHandle::<DebugScriptScopeInfo>::from_handle(info), 0);
+        let root_scope = DebugScriptScope::from_index(DirectHandle::from_handle(info), 0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_eval_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_eval_scope(
                         &raw const root_scope
                     )),
                     expected_result: true
@@ -16418,7 +15864,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1323,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16435,7 +15881,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"root_scope.language_mode()".as_ptr(),
                 c"LanguageMode::kStrict".as_ptr(),
@@ -16469,7 +15915,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_DIRECT_EVAL_POST
 
 pub unsafe fn start_debug_scope_info_test_ensure_debug_script_scope_info_direct_eval_post_gc_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_DIRECT_EVAL_POST_GC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_DirectEval_PostGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1301)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1301), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1301), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTest>, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_direct_eval_post_gc_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_DirectEval_PostGC".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1301)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1301), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1301), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_direct_eval_post_gc_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16502,7 +15948,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_DIRECT_EVAL_POST
     rt::VTable<DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTestVtable {
         destroy: DebugScopeInfoTestEnsureDebugScriptScopeInfoDirectEvalPostGCTest::destroy,
         delete: |p0| unsafe {
@@ -16524,10 +15970,7 @@ pub struct DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
 
 impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(v8_local_handle::HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(v8_local_handle::HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
         rt::scoped!(
@@ -16537,25 +15980,25 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
                     this as *mut TestWithIsolate,
                     c"let wrapped_x = 10; return wrapped_x;".as_ptr()
                 ),
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
-        let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+        let fun = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
             TestWithContext::context(this as *const TestWithContext),
             &raw mut script_source,
             0,
-            std::ptr::null_mut::<Local<v8_primitive::String>>(),
+            ptr::null_mut(),
             0,
-            std::ptr::null_mut::<Local<Object>>(),
+            ptr::null_mut(),
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
         ));
-        let function = cast::<Handle<JSReceiver>, Handle<JSFunction>, JSFunction, JSReceiver>(
-            Utils::open_handle_function(Local::<Function>::deref(&raw const fun)),
-        );
-        let script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let function = cast::<JSFunction, JSReceiver, _, Handle<JSFunction>>(Utils::open_handle_function(
+            Local::deref(&raw const fun),
+        ));
+        let script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(function.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -16564,7 +16007,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Script::is_wrapped(script.arrow().arrow().arrow())),
+                    assertion_result: AssertionResult::from_bool_2(Script::is_wrapped(script.arrow().arrow().arrow())),
                     expected_result: true
                 }
             );
@@ -16580,7 +16023,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1337,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16602,7 +16045,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Debug::get_script_scope_info(
                             Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                             script
@@ -16624,7 +16067,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1340,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16647,7 +16090,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -16663,7 +16106,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1344,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16679,12 +16122,12 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
                 return;
             }
         }
-        let root_scope = DebugScriptScope::from_index(DirectHandle::<DebugScriptScopeInfo>::from_handle(info), 0);
+        let root_scope = DebugScriptScope::from_index(DirectHandle::from_handle(info), 0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_eval_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_eval_scope(
                         &raw const root_scope
                     )),
                     expected_result: true
@@ -16702,7 +16145,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1347,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16719,7 +16162,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"root_scope.language_mode()".as_ptr(),
                 c"LanguageMode::kSloppy".as_ptr(),
@@ -16749,10 +16192,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const inner_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -16770,7 +16210,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1351,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16790,11 +16230,9 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut inner_scope
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(
+                        optional::arrow_mut(&raw mut inner_scope)
+                    )),
                     expected_result: true
                 }
             );
@@ -16810,7 +16248,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1352,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16827,11 +16265,11 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"inner_scope->language_mode()".as_ptr(),
                 c"LanguageMode::kSloppy".as_ptr(),
-                &DebugScriptScope::language_mode(optional::<DebugScriptScope>::arrow_mut(&raw mut inner_scope)),
+                &DebugScriptScope::language_mode(optional::arrow_mut(&raw mut inner_scope)),
                 &LanguageMode::Sloppy,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -16860,7 +16298,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(cached_info.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(cached_info.is_null()),
                     expected_result: false
                 }
             );
@@ -16876,7 +16314,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1356,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16894,7 +16332,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*info".as_ptr(),
                 c"*cached_info".as_ptr(),
@@ -16927,42 +16365,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_WRAPPED_SCRIPT_T
 
 pub unsafe fn start_debug_scope_info_test_ensure_debug_script_scope_info_wrapped_script_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_WRAPPED_SCRIPT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"EnsureDebugScriptScopeInfo_WrappedScript".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1327,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1327,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1327,
-            ),
-            UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest>,
-                        UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest,
-                    >(TestFactoryImpl::<
-                        DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest,
-                    >::new_debug_scope_info_test_ensure_debug_script_scope_info_wrapped_script_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_WrappedScript".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1327)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1327), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1327), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_wrapped_script_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16995,7 +16398,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_WRAPPED_SCRIPT_T
     rt::VTable<DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTestVtable {
         destroy: DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptTest::destroy,
         delete: |p0| unsafe {
@@ -17017,10 +16420,7 @@ pub struct DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTe
 
 impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(v8_local_handle::HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(v8_local_handle::HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
         rt::scoped!(
@@ -17030,25 +16430,25 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
                     this as *mut TestWithIsolate,
                     c"'use strict'; let wrapped_x = 10; return wrapped_x;".as_ptr()
                 ),
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
-        let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+        let fun = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
             TestWithContext::context(this as *const TestWithContext),
             &raw mut script_source,
             0,
-            std::ptr::null_mut::<Local<v8_primitive::String>>(),
+            ptr::null_mut(),
             0,
-            std::ptr::null_mut::<Local<Object>>(),
+            ptr::null_mut(),
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
         ));
-        let function = cast::<Handle<JSReceiver>, Handle<JSFunction>, JSFunction, JSReceiver>(
-            Utils::open_handle_function(Local::<Function>::deref(&raw const fun)),
-        );
-        let script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let function = cast::<JSFunction, JSReceiver, _, Handle<JSFunction>>(Utils::open_handle_function(
+            Local::deref(&raw const fun),
+        ));
+        let script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(function.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -17057,7 +16457,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Script::is_wrapped(script.arrow().arrow().arrow())),
+                    assertion_result: AssertionResult::from_bool_2(Script::is_wrapped(script.arrow().arrow().arrow())),
                     expected_result: true
                 }
             );
@@ -17073,7 +16473,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1371,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17095,7 +16495,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Debug::get_script_scope_info(
                             Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                             script
@@ -17117,7 +16517,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1374,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17140,7 +16540,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -17156,7 +16556,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1378,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17173,12 +16573,12 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
             }
         }
         // The outer wrapper declaration scope (eval scope) is always sloppy mode.
-        let root_scope = DebugScriptScope::from_index(DirectHandle::<DebugScriptScopeInfo>::from_handle(info), 0);
+        let root_scope = DebugScriptScope::from_index(DirectHandle::from_handle(info), 0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_eval_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_eval_scope(
                         &raw const root_scope
                     )),
                     expected_result: true
@@ -17196,7 +16596,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1382,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17213,7 +16613,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"root_scope.language_mode()".as_ptr(),
                 c"LanguageMode::kSloppy".as_ptr(),
@@ -17244,10 +16644,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const inner_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -17265,7 +16662,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1387,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17285,11 +16682,9 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut inner_scope
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(
+                        optional::arrow_mut(&raw mut inner_scope)
+                    )),
                     expected_result: true
                 }
             );
@@ -17305,7 +16700,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1388,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17322,11 +16717,11 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"inner_scope->language_mode()".as_ptr(),
                 c"LanguageMode::kStrict".as_ptr(),
-                &DebugScriptScope::language_mode(optional::<DebugScriptScope>::arrow_mut(&raw mut inner_scope)),
+                &DebugScriptScope::language_mode(optional::arrow_mut(&raw mut inner_scope)),
                 &LanguageMode::Strict,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -17355,7 +16750,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(cached_info.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(cached_info.is_null()),
                     expected_result: false
                 }
             );
@@ -17371,7 +16766,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1392,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17389,7 +16784,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*info".as_ptr(),
                 c"*cached_info".as_ptr(),
@@ -17423,7 +16818,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_WRAPPED_SCRIPT_S
 
 pub unsafe fn start_debug_scope_info_test_ensure_debug_script_scope_info_wrapped_script_strict_mode_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_WRAPPED_SCRIPT_STRICT_MODE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_WrappedScript_StrictMode".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1361)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1361), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1361), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest>, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_wrapped_script_strict_mode_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_WrappedScript_StrictMode".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1361)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1361), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1361), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_wrapped_script_strict_mode_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17456,7 +16851,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_WRAPPED_SCRIPT_S
     rt::VTable<DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTestVtable {
         destroy: DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptStrictModeTest::destroy,
         delete: |p0| unsafe {
@@ -17478,10 +16873,7 @@ pub struct DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExten
 
 impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(v8_local_handle::HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(v8_local_handle::HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
         TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"var ext_obj = {x: 42};".as_ptr());
@@ -17489,12 +16881,10 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
         rt::construct_array(&raw mut ext as *mut Local<Object>, rt::len(&raw const ext), |e_1| {
             *e_1 = Local::<Object>::new()
         });
-        ext[0] = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::context(
-                this as *const TestWithContext,
-            )))),
+        ext[0] = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)))),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"ext_obj".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"ext_obj".as_ptr())),
         )));
         rt::scoped!(
             ScriptCompilerSource,
@@ -17503,25 +16893,25 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
                     this as *mut TestWithIsolate,
                     c"let local_y = 100; return x + local_y;".as_ptr()
                 ),
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
-        let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+        let fun = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
             TestWithContext::context(this as *const TestWithContext),
             &raw mut script_source,
             0,
-            std::ptr::null_mut::<Local<v8_primitive::String>>(),
+            ptr::null_mut(),
             1,
             &raw mut ext as *mut Local<Object>,
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
         ));
-        let function = cast::<Handle<JSReceiver>, Handle<JSFunction>, JSFunction, JSReceiver>(
-            Utils::open_handle_function(Local::<Function>::deref(&raw const fun)),
-        );
-        let script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let function = cast::<JSFunction, JSReceiver, _, Handle<JSFunction>>(Utils::open_handle_function(
+            Local::deref(&raw const fun),
+        ));
+        let script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(function.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -17530,7 +16920,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Script::is_wrapped(script.arrow().arrow().arrow())),
+                    assertion_result: AssertionResult::from_bool_2(Script::is_wrapped(script.arrow().arrow().arrow())),
                     expected_result: true
                 }
             );
@@ -17546,7 +16936,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1415,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17561,7 +16951,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
                 }
             }
         }
-        let fn_context = DirectHandle::<contexts::Context>::with_object(
+        let fn_context = DirectHandle::with_object(
             JSFunction::context(function.arrow().arrow()),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
@@ -17569,7 +16959,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_native_context_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(is_native_context_heap_object(
                         fn_context.deref().base
                     )),
                     expected_result: false
@@ -17587,7 +16977,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1418,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17603,24 +16993,24 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
             }
         }
         // Verify runtime execution resolves `x` from the context extension.
-        let call_result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const fun),
+        let call_result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const fun),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(&TestWithContext::context(
+            Local::from_local_object(Context::global(Local::arrow(&TestWithContext::context(
                 this as *const TestWithContext,
             )))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"142".as_ptr(),
                 c"call_result->Int32Value(context()).ToChecked()".as_ptr(),
                 &142,
-                &Maybe::<i32>::to_checked(&Value::int32_value(
-                    Local::<Value>::arrow(&raw const call_result),
+                &Maybe::to_checked(&Value::int32_value(
+                    Local::arrow(&raw const call_result),
                     TestWithContext::context(this as *const TestWithContext),
                 )),
             );
@@ -17649,7 +17039,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Debug::get_script_scope_info(
                             Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                             script
@@ -17671,7 +17061,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1426,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17696,7 +17086,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -17712,7 +17102,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1432,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17728,12 +17118,12 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
                 return;
             }
         }
-        let root_scope = DebugScriptScope::from_index(DirectHandle::<DebugScriptScopeInfo>::from_handle(info), 0);
+        let root_scope = DebugScriptScope::from_index(DirectHandle::from_handle(info), 0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_eval_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_eval_scope(
                         &raw const root_scope
                     )),
                     expected_result: true
@@ -17751,7 +17141,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1435,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17768,7 +17158,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"root_scope.language_mode()".as_ptr(),
                 c"LanguageMode::kSloppy".as_ptr(),
@@ -17798,10 +17188,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const inner_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -17819,7 +17206,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1439,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17839,11 +17226,9 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut inner_scope
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(
+                        optional::arrow_mut(&raw mut inner_scope)
+                    )),
                     expected_result: true
                 }
             );
@@ -17859,7 +17244,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1440,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17876,11 +17261,11 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"inner_scope->language_mode()".as_ptr(),
                 c"LanguageMode::kSloppy".as_ptr(),
-                &DebugScriptScope::language_mode(optional::<DebugScriptScope>::arrow_mut(&raw mut inner_scope)),
+                &DebugScriptScope::language_mode(optional::arrow_mut(&raw mut inner_scope)),
                 &LanguageMode::Sloppy,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -17909,7 +17294,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(cached_info.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(cached_info.is_null()),
                     expected_result: false
                 }
             );
@@ -17925,7 +17310,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1444,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17943,7 +17328,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTe
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*info".as_ptr(),
                 c"*cached_info".as_ptr(),
@@ -17977,7 +17362,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_WRAPPED_SCRIPT_C
 pub unsafe fn start_debug_scope_info_test_ensure_debug_script_scope_info_wrapped_script_context_extension_test_test_info()
  {
     *DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_WRAPPED_SCRIPT_CONTEXT_EXTENSION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_WrappedScript_ContextExtension".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1397)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1397), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1397), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTest>, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_wrapped_script_context_extension_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_WrappedScript_ContextExtension".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1397)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1397), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1397), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_wrapped_script_context_extension_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18011,7 +17396,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_WRAPPED_SCRIPT_C
     rt::Const<(rt::VTable<DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTestVtable {
             destroy: DebugScopeInfoTestEnsureDebugScriptScopeInfoWrappedScriptContextExtensionTest::destroy,
             delete: |p0| unsafe {
@@ -18038,8 +17423,8 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
             this as *mut TestWithNativeContext,
             c"function foo() { let a = 1; function bar() { return a; } return bar; } foo;".as_ptr(),
         );
-        let script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(foo.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -18052,7 +17437,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Debug::get_script_scope_info(
                             Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                             script
@@ -18074,7 +17459,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1457,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18097,7 +17482,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -18113,7 +17498,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1461,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18137,7 +17522,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(cached_info.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(cached_info.is_null()),
                     expected_result: false
                 }
             );
@@ -18153,7 +17538,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1464,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18171,7 +17556,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*info".as_ptr(),
                 c"*cached_info".as_ptr(),
@@ -18198,8 +17583,8 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
         }
         // Also verify cache miss with default args on direct eval script.
         let inner = TestWithNativeContext::run_js_js_function(this as *mut TestWithNativeContext, c"function outer() {\n  'use strict';\n  let outer_lexical = 42;\n  return eval('function inner() { return outer_lexical; } inner;');\n}\nouter();".as_ptr());
-        let eval_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let eval_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(inner.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -18208,7 +17593,9 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Script::is_eval(eval_script.arrow().arrow().arrow())),
+                    assertion_result: AssertionResult::from_bool_2(Script::is_eval(
+                        eval_script.arrow().arrow().arrow()
+                    )),
                     expected_result: true
                 }
             );
@@ -18224,7 +17611,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1477,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18246,7 +17633,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Debug::get_script_scope_info(
                             Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                             eval_script
@@ -18268,7 +17655,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1480,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18291,7 +17678,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(eval_info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(eval_info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -18307,7 +17694,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1484,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18323,12 +17710,12 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
                 return;
             }
         }
-        let root_scope = DebugScriptScope::from_index(DirectHandle::<DebugScriptScopeInfo>::from_handle(eval_info), 0);
+        let root_scope = DebugScriptScope::from_index(DirectHandle::from_handle(eval_info), 0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_eval_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_eval_scope(
                         &raw const root_scope
                     )),
                     expected_result: true
@@ -18346,7 +17733,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1487,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18363,7 +17750,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"root_scope.language_mode()".as_ptr(),
                 c"LanguageMode::kStrict".as_ptr(),
@@ -18397,7 +17784,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_CACHE_MISS_DEFAU
 
 pub unsafe fn start_debug_scope_info_test_ensure_debug_script_scope_info_cache_miss_default_args_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_CACHE_MISS_DEFAULT_ARGS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_CacheMissDefaultArgs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1448)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1448), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1448), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest>, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_cache_miss_default_args_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_CacheMissDefaultArgs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1448)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1448), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1448), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_cache_miss_default_args_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18430,7 +17817,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_CACHE_MISS_DEFAU
     rt::VTable<DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTestVtable {
         destroy: DebugScopeInfoTestEnsureDebugScriptScopeInfoCacheMissDefaultArgsTest::destroy,
         delete: |p0| unsafe {
@@ -18457,15 +17844,15 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest {
             this as *mut TestWithNativeContext,
             c"new Function('a', 'let b = 2; return a + b;');".as_ptr(),
         );
-        let script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(fun.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<CompilationKind, CompilationKind>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"script->compilation_kind()".as_ptr(),
                 c"Script::CompilationKind::kFunctionConstructor".as_ptr(),
@@ -18497,7 +17884,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Debug::get_script_scope_info(
                             Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                             script
@@ -18519,7 +17906,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1500,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18542,7 +17929,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -18558,7 +17945,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1504,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18574,12 +17961,12 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest {
                 return;
             }
         }
-        let root_scope = DebugScriptScope::from_index(DirectHandle::<DebugScriptScopeInfo>::from_handle(info), 0);
+        let root_scope = DebugScriptScope::from_index(DirectHandle::from_handle(info), 0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_eval_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_eval_scope(
                         &raw const root_scope
                     )),
                     expected_result: true
@@ -18597,7 +17984,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1507,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18620,7 +18007,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(cached_info.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(cached_info.is_null()),
                     expected_result: false
                 }
             );
@@ -18636,7 +18023,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1510,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18654,7 +18041,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*info".as_ptr(),
                 c"*cached_info".as_ptr(),
@@ -18688,7 +18075,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_FUNCTION_CONSTRU
 
 pub unsafe fn start_debug_scope_info_test_ensure_debug_script_scope_info_function_constructor_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_FUNCTION_CONSTRUCTOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_FunctionConstructor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1491)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1491), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1491), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest>, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_function_constructor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_FunctionConstructor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1491)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1491), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1491), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_function_constructor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18721,7 +18108,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_FUNCTION_CONSTRU
     rt::VTable<DebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTestVtable {
         destroy: DebugScopeInfoTestEnsureDebugScriptScopeInfoFunctionConstructorTest::destroy,
         delete: |p0| unsafe {
@@ -18743,10 +18130,7 @@ pub struct DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
 
 impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(v8_local_handle::HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(v8_local_handle::HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
         // is_module
@@ -18775,34 +18159,30 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
                     c"let module_x = 42;\nexport function getX() { return module_x; }".as_ptr()
                 ),
                 origin,
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
-        let module = MaybeLocal::<Module>::to_local_checked(&mut ScriptCompiler::compile_module(
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let module = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_module(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             &raw mut script_source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
         ));
-        let sfi = DirectHandle::<SharedFunctionInfo>::from_handle(Utils::open_handle_unbound_module_script(Local::<
-            UnboundModuleScript,
-        >::deref(
-            &Module::get_unbound_module_script(Local::<Module>::arrow(&raw const module)),
+        let sfi = DirectHandle::from_handle(Utils::open_handle_unbound_module_script(Local::deref(
+            &Module::get_unbound_module_script(Local::arrow(&raw const module)),
         )));
-        let script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
-                sfi.arrow().arrow().arrow(),
-            )),
+        let script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(sfi.arrow().arrow().arrow())),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Script::origin_options(script.arrow().arrow().arrow()).is_module()
                     ),
                     expected_result: true
@@ -18820,7 +18200,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1529,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18842,7 +18222,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Debug::get_script_scope_info(
                             Isolate::debug(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                             script
@@ -18864,7 +18244,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1532,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18887,7 +18267,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -18903,7 +18283,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1536,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18919,12 +18299,12 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
                 return;
             }
         }
-        let root_scope = DebugScriptScope::from_index(DirectHandle::<DebugScriptScopeInfo>::from_handle(info), 0);
+        let root_scope = DebugScriptScope::from_index(DirectHandle::from_handle(info), 0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_module_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_module_scope(
                         &raw const root_scope
                     )),
                     expected_result: true
@@ -18942,7 +18322,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1539,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18959,7 +18339,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"root_scope.language_mode()".as_ptr(),
                 c"LanguageMode::kStrict".as_ptr(),
@@ -18989,10 +18369,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const inner_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -19010,7 +18387,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1543,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19030,11 +18407,9 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut inner_scope
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(
+                        optional::arrow_mut(&raw mut inner_scope)
+                    )),
                     expected_result: true
                 }
             );
@@ -19050,7 +18425,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1544,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19067,11 +18442,11 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<LanguageMode, LanguageMode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"inner_scope->language_mode()".as_ptr(),
                 c"LanguageMode::kStrict".as_ptr(),
-                &DebugScriptScope::language_mode(optional::<DebugScriptScope>::arrow_mut(&raw mut inner_scope)),
+                &DebugScriptScope::language_mode(optional::arrow_mut(&raw mut inner_scope)),
                 &LanguageMode::Strict,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -19100,7 +18475,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(cached_info.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(cached_info.is_null()),
                     expected_result: false
                 }
             );
@@ -19116,7 +18491,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1548,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19134,7 +18509,7 @@ impl DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*info".as_ptr(),
                 c"*cached_info".as_ptr(),
@@ -19167,7 +18542,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_MODULE_TEST_TEST
 
 pub unsafe fn start_debug_scope_info_test_ensure_debug_script_scope_info_module_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_MODULE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_Module".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1514)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1514), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1514), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest>, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_module_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureDebugScriptScopeInfo_Module".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1514)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1514), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1514), UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest>(TestFactoryImpl::<DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest>::new_debug_scope_info_test_ensure_debug_script_scope_info_module_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -19199,7 +18574,7 @@ pub static DEBUG_SCOPE_INFO_TEST_ENSURE_DEBUG_SCRIPT_SCOPE_INFO_MODULE_TEST_VTAB
     rt::VTable<DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTestVtable {
         destroy: DebugScopeInfoTestEnsureDebugScriptScopeInfoModuleTest::destroy,
         delete: |p0| unsafe {
@@ -19220,7 +18595,7 @@ pub unsafe fn collect_scopes_in_pre_order_with_scopes(
     scope: *mut Scope,
     scopes: *mut vector<*mut Scope, allocator<*mut Scope>>,
 ) {
-    vector::<*mut Scope, allocator<*mut Scope>>::push_back_copy(scopes, scope);
+    vector::push_back_copy(scopes, scope);
     let mut inner = Scope::inner_scope(scope);
     while !inner.is_null() {
         collect_scopes_in_pre_order_with_scopes(inner, scopes);
@@ -19229,7 +18604,7 @@ pub unsafe fn collect_scopes_in_pre_order_with_scopes(
 }
 
 pub unsafe fn collect_scopes_in_pre_order(ret: *mut vector<*mut Scope, allocator<*mut Scope>>, scope: *mut Scope) {
-    *ret = vector::<*mut Scope, allocator<*mut Scope>>::new();
+    *ret = vector::new();
     let _scopes = rt::guard(ret);
     collect_scopes_in_pre_order_with_scopes(scope, ret);
     core::mem::forget(_scopes);
@@ -19243,7 +18618,7 @@ pub unsafe fn find_first_scope_of_type(
     while i < debug_script_scope_count(info.deref()) {
         let scope = DebugScriptScope::from_index(info, i);
         if DebugScriptScope::scope_type(&raw const scope) == type_ {
-            return optional::from_v(scope);
+            return optional::from_value(scope);
         }
         i += 1;
     }
@@ -19253,7 +18628,7 @@ pub unsafe fn find_first_scope_of_type(
 /// Returns the source position of `needle` in `source`, so that tests can spell
 /// out break positions as source snippets instead of magic numbers.
 pub unsafe fn position_of(source: *const i8, needle: *const i8) -> i32 {
-    let haystack = string_view::from_s(source);
+    let haystack = string_view::from_value(source);
     let position = haystack.find_str_2(needle, 0);
     check_ne!(position, c"position != std::string_view::npos");
     position as i32
@@ -19275,12 +18650,12 @@ impl DebugScopeInfoTestContainsPositionTest {
                 c"function foo() { let a = 1; }".as_ptr()
             )
         );
-        let foo = DebugScriptScope::from_index(DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info), 1);
+        let foo = DebugScriptScope::from_index(DirectHandle::from_handle(parsed.scope_info), 1);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(&raw const foo)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(&raw const foo)),
                     expected_result: true
                 }
             );
@@ -19296,7 +18671,7 @@ impl DebugScopeInfoTestContainsPositionTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1595,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19318,7 +18693,7 @@ impl DebugScopeInfoTestContainsPositionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::contains_position(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::contains_position(
                         &raw const foo,
                         start.wrapping_sub(1),
                         true
@@ -19339,7 +18714,7 @@ impl DebugScopeInfoTestContainsPositionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1600,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19358,7 +18733,7 @@ impl DebugScopeInfoTestContainsPositionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::contains_position(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::contains_position(
                         &raw const foo,
                         start,
                         true
@@ -19379,7 +18754,7 @@ impl DebugScopeInfoTestContainsPositionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1601,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19398,7 +18773,7 @@ impl DebugScopeInfoTestContainsPositionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::contains_position(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::contains_position(
                         &raw const foo,
                         start.wrapping_add(1),
                         true
@@ -19419,7 +18794,7 @@ impl DebugScopeInfoTestContainsPositionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1602,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19438,7 +18813,7 @@ impl DebugScopeInfoTestContainsPositionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::contains_position(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::contains_position(
                         &raw const foo,
                         end.wrapping_sub(1),
                         true
@@ -19459,7 +18834,7 @@ impl DebugScopeInfoTestContainsPositionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1603,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19478,7 +18853,7 @@ impl DebugScopeInfoTestContainsPositionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::contains_position(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::contains_position(
                         &raw const foo,
                         end,
                         true
@@ -19499,7 +18874,7 @@ impl DebugScopeInfoTestContainsPositionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1604,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19518,7 +18893,7 @@ impl DebugScopeInfoTestContainsPositionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::contains_position(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::contains_position(
                         &raw const foo,
                         end.wrapping_add(1),
                         true
@@ -19539,7 +18914,7 @@ impl DebugScopeInfoTestContainsPositionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1605,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19560,7 +18935,7 @@ impl DebugScopeInfoTestContainsPositionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::contains_position(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::contains_position(
                         &raw const foo,
                         end,
                         false
@@ -19581,7 +18956,7 @@ impl DebugScopeInfoTestContainsPositionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1609,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19600,7 +18975,7 @@ impl DebugScopeInfoTestContainsPositionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::contains_position(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::contains_position(
                         &raw const foo,
                         end.wrapping_add(1),
                         false
@@ -19621,7 +18996,7 @@ impl DebugScopeInfoTestContainsPositionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1610,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19643,7 +19018,7 @@ pub static DEBUG_SCOPE_INFO_TEST_CONTAINS_POSITION_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_debug_scope_info_test_contains_position_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_CONTAINS_POSITION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContainsPosition".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1591)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1591), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1591), UniquePtrDebugScopeInfoTestContainsPositionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestContainsPositionTest>, UniquePtrDebugScopeInfoTestContainsPositionTest>(TestFactoryImpl::<DebugScopeInfoTestContainsPositionTest>::new_debug_scope_info_test_contains_position_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContainsPosition".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1591)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1591), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1591), UniquePtrDebugScopeInfoTestContainsPositionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestContainsPositionTest>(TestFactoryImpl::<DebugScopeInfoTestContainsPositionTest>::new_debug_scope_info_test_contains_position_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -19673,7 +19048,7 @@ pub static DEBUG_SCOPE_INFO_TEST_CONTAINS_POSITION_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugScopeInfoTestContainsPositionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestContainsPositionTestVtable {
         destroy: DebugScopeInfoTestContainsPositionTest::destroy,
         delete: |p0| unsafe {
@@ -19703,18 +19078,13 @@ impl DebugScopeInfoTestContainsPositionClassScopeIncludesStartTest {
                 c"class C { x = 1; }".as_ptr()
             )
         );
-        let mut class_scope = find_first_scope_of_type(
-            DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info),
-            ScopeType::CLASS_SCOPE,
-        );
+        let mut class_scope =
+            find_first_scope_of_type(DirectHandle::from_handle(parsed.scope_info), ScopeType::CLASS_SCOPE);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const class_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -19732,7 +19102,7 @@ impl DebugScopeInfoTestContainsPositionClassScopeIncludesStartTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1618,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19754,9 +19124,9 @@ impl DebugScopeInfoTestContainsPositionClassScopeIncludesStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::contains_position(
-                        optional::<DebugScriptScope>::arrow_mut(&raw mut class_scope),
-                        DebugScriptScope::start_position(optional::<DebugScriptScope>::arrow_mut(&raw mut class_scope)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::contains_position(
+                        optional::arrow_mut(&raw mut class_scope),
+                        DebugScriptScope::start_position(optional::arrow_mut(&raw mut class_scope)),
                         true
                     )),
                     expected_result: true
@@ -19775,7 +19145,7 @@ impl DebugScopeInfoTestContainsPositionClassScopeIncludesStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1623,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19794,10 +19164,9 @@ impl DebugScopeInfoTestContainsPositionClassScopeIncludesStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::contains_position(
-                        optional::<DebugScriptScope>::arrow_mut(&raw mut class_scope),
-                        DebugScriptScope::start_position(optional::<DebugScriptScope>::arrow_mut(&raw mut class_scope))
-                            .wrapping_sub(1),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::contains_position(
+                        optional::arrow_mut(&raw mut class_scope),
+                        DebugScriptScope::start_position(optional::arrow_mut(&raw mut class_scope)).wrapping_sub(1),
                         true
                     )),
                     expected_result: false
@@ -19816,7 +19185,7 @@ impl DebugScopeInfoTestContainsPositionClassScopeIncludesStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1625,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19839,42 +19208,7 @@ pub static DEBUG_SCOPE_INFO_TEST_CONTAINS_POSITION_CLASS_SCOPE_INCLUDES_START_TE
 
 pub unsafe fn start_debug_scope_info_test_contains_position_class_scope_includes_start_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_CONTAINS_POSITION_CLASS_SCOPE_INCLUDES_START_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ContainsPositionClassScopeIncludesStart".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1613,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1613,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1613,
-            ),
-            UniquePtrDebugScopeInfoTestContainsPositionClassScopeIncludesStartTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<DebugScopeInfoTestContainsPositionClassScopeIncludesStartTest>,
-                        UniquePtrDebugScopeInfoTestContainsPositionClassScopeIncludesStartTest,
-                    >(TestFactoryImpl::<
-                        DebugScopeInfoTestContainsPositionClassScopeIncludesStartTest,
-                    >::new_debug_scope_info_test_contains_position_class_scope_includes_start_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContainsPositionClassScopeIncludesStart".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1613)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1613), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1613), UniquePtrDebugScopeInfoTestContainsPositionClassScopeIncludesStartTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestContainsPositionClassScopeIncludesStartTest>(TestFactoryImpl::<DebugScopeInfoTestContainsPositionClassScopeIncludesStartTest>::new_debug_scope_info_test_contains_position_class_scope_includes_start_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -19907,7 +19241,7 @@ pub static DEBUG_SCOPE_INFO_TEST_CONTAINS_POSITION_CLASS_SCOPE_INCLUDES_START_TE
     rt::VTable<DebugScopeInfoTestContainsPositionClassScopeIncludesStartTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestContainsPositionClassScopeIncludesStartTestVtable {
         destroy: DebugScopeInfoTestContainsPositionClassScopeIncludesStartTest::destroy,
         delete: |p0| unsafe {
@@ -19937,18 +19271,13 @@ impl DebugScopeInfoTestContainsPositionWithScopeIncludesStartTest {
                 c"with ({}) { let a = 1; }".as_ptr()
             )
         );
-        let mut with_scope = find_first_scope_of_type(
-            DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info),
-            ScopeType::WITH_SCOPE,
-        );
+        let mut with_scope =
+            find_first_scope_of_type(DirectHandle::from_handle(parsed.scope_info), ScopeType::WITH_SCOPE);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const with_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -19966,7 +19295,7 @@ impl DebugScopeInfoTestContainsPositionWithScopeIncludesStartTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1633,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19986,9 +19315,9 @@ impl DebugScopeInfoTestContainsPositionWithScopeIncludesStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::contains_position(
-                        optional::<DebugScriptScope>::arrow_mut(&raw mut with_scope),
-                        DebugScriptScope::start_position(optional::<DebugScriptScope>::arrow_mut(&raw mut with_scope)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::contains_position(
+                        optional::arrow_mut(&raw mut with_scope),
+                        DebugScriptScope::start_position(optional::arrow_mut(&raw mut with_scope)),
                         true
                     )),
                     expected_result: true
@@ -20007,7 +19336,7 @@ impl DebugScopeInfoTestContainsPositionWithScopeIncludesStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1636,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20026,10 +19355,9 @@ impl DebugScopeInfoTestContainsPositionWithScopeIncludesStartTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::contains_position(
-                        optional::<DebugScriptScope>::arrow_mut(&raw mut with_scope),
-                        DebugScriptScope::start_position(optional::<DebugScriptScope>::arrow_mut(&raw mut with_scope))
-                            .wrapping_sub(1),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::contains_position(
+                        optional::arrow_mut(&raw mut with_scope),
+                        DebugScriptScope::start_position(optional::arrow_mut(&raw mut with_scope)).wrapping_sub(1),
                         true
                     )),
                     expected_result: false
@@ -20048,7 +19376,7 @@ impl DebugScopeInfoTestContainsPositionWithScopeIncludesStartTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1638,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20071,42 +19399,7 @@ pub static DEBUG_SCOPE_INFO_TEST_CONTAINS_POSITION_WITH_SCOPE_INCLUDES_START_TES
 
 pub unsafe fn start_debug_scope_info_test_contains_position_with_scope_includes_start_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_CONTAINS_POSITION_WITH_SCOPE_INCLUDES_START_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ContainsPositionWithScopeIncludesStart".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1628,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1628,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1628,
-            ),
-            UniquePtrDebugScopeInfoTestContainsPositionWithScopeIncludesStartTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<DebugScopeInfoTestContainsPositionWithScopeIncludesStartTest>,
-                        UniquePtrDebugScopeInfoTestContainsPositionWithScopeIncludesStartTest,
-                    >(TestFactoryImpl::<
-                        DebugScopeInfoTestContainsPositionWithScopeIncludesStartTest,
-                    >::new_debug_scope_info_test_contains_position_with_scope_includes_start_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContainsPositionWithScopeIncludesStart".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1628)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1628), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1628), UniquePtrDebugScopeInfoTestContainsPositionWithScopeIncludesStartTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestContainsPositionWithScopeIncludesStartTest>(TestFactoryImpl::<DebugScopeInfoTestContainsPositionWithScopeIncludesStartTest>::new_debug_scope_info_test_contains_position_with_scope_includes_start_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20139,7 +19432,7 @@ pub static DEBUG_SCOPE_INFO_TEST_CONTAINS_POSITION_WITH_SCOPE_INCLUDES_START_TES
     rt::VTable<DebugScopeInfoTestContainsPositionWithScopeIncludesStartTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestContainsPositionWithScopeIncludesStartTestVtable {
         destroy: DebugScopeInfoTestContainsPositionWithScopeIncludesStartTest::destroy,
         delete: |p0| unsafe {
@@ -20169,18 +19462,18 @@ impl DebugScopeInfoTestFindClosureScopeForFunctionTest {
                 c"function foo() { let a = 1; }".as_ptr()
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         rt::object!(
             vector<*mut Scope, allocator<*mut Scope>>,
             ast_scopes = collect_scopes_in_pre_order(ParsedScript::script_scope(&raw const parsed) as *mut Scope)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"ast_scopes.size()".as_ptr(),
                 c"2u".as_ptr(),
-                &vector::<*mut Scope, allocator<*mut Scope>>::size(ast_scopes),
+                &vector::size(ast_scopes),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -20202,12 +19495,12 @@ impl DebugScopeInfoTestFindClosureScopeForFunctionTest {
                 return;
             }
         }
-        let foo = *vector::<*mut Scope, allocator<*mut Scope>>::index_mut(ast_scopes, 1);
+        let foo = *vector::index_mut(ast_scopes, 1);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Scope::is_function_scope(foo)),
+                    assertion_result: AssertionResult::from_bool_2(Scope::is_function_scope(foo)),
                     expected_result: true
                 }
             );
@@ -20223,7 +19516,7 @@ impl DebugScopeInfoTestFindClosureScopeForFunctionTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1650,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20245,10 +19538,7 @@ impl DebugScopeInfoTestFindClosureScopeForFunctionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const found.base.base.base.base.base
                     )),
                     expected_result: true
@@ -20266,7 +19556,7 @@ impl DebugScopeInfoTestFindClosureScopeForFunctionTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1654,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20284,11 +19574,11 @@ impl DebugScopeInfoTestFindClosureScopeForFunctionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"found->scope_index()".as_ptr(),
                 c"1".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&raw mut found)).scope_index(),
+                &(*optional::arrow_mut(&raw mut found)).scope_index(),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -20311,11 +19601,11 @@ impl DebugScopeInfoTestFindClosureScopeForFunctionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"found->start_position()".as_ptr(),
                 c"foo->start_position()".as_ptr(),
-                &DebugScriptScope::start_position(optional::<DebugScriptScope>::arrow_mut(&raw mut found)),
+                &DebugScriptScope::start_position(optional::arrow_mut(&raw mut found)),
                 &Scope::start_position(foo),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -20338,11 +19628,11 @@ impl DebugScopeInfoTestFindClosureScopeForFunctionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"found->end_position()".as_ptr(),
                 c"foo->end_position()".as_ptr(),
-                &DebugScriptScope::end_position(optional::<DebugScriptScope>::arrow_mut(&raw mut found)),
+                &DebugScriptScope::end_position(optional::arrow_mut(&raw mut found)),
                 &Scope::end_position(foo),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -20365,11 +19655,11 @@ impl DebugScopeInfoTestFindClosureScopeForFunctionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ScopeType, ScopeType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"found->scope_type()".as_ptr(),
                 c"ScopeType::FUNCTION_SCOPE".as_ptr(),
-                &DebugScriptScope::scope_type(optional::<DebugScriptScope>::arrow_mut(&raw mut found)),
+                &DebugScriptScope::scope_type(optional::arrow_mut(&raw mut found)),
                 &ScopeType::FUNCTION_SCOPE,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -20398,7 +19688,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_FOR_FUNCTION_TEST_TEST_INFO:
 
 pub unsafe fn start_debug_scope_info_test_find_closure_scope_for_function_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_FOR_FUNCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindClosureScopeForFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1641)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1641), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1641), UniquePtrDebugScopeInfoTestFindClosureScopeForFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestFindClosureScopeForFunctionTest>, UniquePtrDebugScopeInfoTestFindClosureScopeForFunctionTest>(TestFactoryImpl::<DebugScopeInfoTestFindClosureScopeForFunctionTest>::new_debug_scope_info_test_find_closure_scope_for_function_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindClosureScopeForFunction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1641)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1641), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1641), UniquePtrDebugScopeInfoTestFindClosureScopeForFunctionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindClosureScopeForFunctionTest>(TestFactoryImpl::<DebugScopeInfoTestFindClosureScopeForFunctionTest>::new_debug_scope_info_test_find_closure_scope_for_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20429,7 +19719,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_FOR_FUNCTION_TEST_VTABLE: rt
     rt::VTable<DebugScopeInfoTestFindClosureScopeForFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindClosureScopeForFunctionTestVtable {
         destroy: DebugScopeInfoTestFindClosureScopeForFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -20456,7 +19746,7 @@ impl DebugScopeInfoTestFindClosureScopeForScriptScopeTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, c"let a = 1;".as_ptr())
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let root = DebugScriptScope::from_index(info, 0);
         let mut found = find_closure_scope_i32(
             info,
@@ -20468,10 +19758,7 @@ impl DebugScopeInfoTestFindClosureScopeForScriptScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const found.base.base.base.base.base
                     )),
                     expected_result: true
@@ -20489,7 +19776,7 @@ impl DebugScopeInfoTestFindClosureScopeForScriptScopeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1670,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20507,11 +19794,11 @@ impl DebugScopeInfoTestFindClosureScopeForScriptScopeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"found->scope_index()".as_ptr(),
                 c"0".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&raw mut found)).scope_index(),
+                &(*optional::arrow_mut(&raw mut found)).scope_index(),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -20540,40 +19827,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_FOR_SCRIPT_SCOPE_TEST_TEST_I
 
 pub unsafe fn start_debug_scope_info_test_find_closure_scope_for_script_scope_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_FOR_SCRIPT_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FindClosureScopeForScriptScope".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1661,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1661,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1661,
-            ),
-            UniquePtrDebugScopeInfoTestFindClosureScopeForScriptScopeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugScopeInfoTestFindClosureScopeForScriptScopeTest>,
-                    UniquePtrDebugScopeInfoTestFindClosureScopeForScriptScopeTest,
-                >(TestFactoryImpl::<
-                    DebugScopeInfoTestFindClosureScopeForScriptScopeTest,
-                >::new_debug_scope_info_test_find_closure_scope_for_script_scope_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindClosureScopeForScriptScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1661)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1661), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1661), UniquePtrDebugScopeInfoTestFindClosureScopeForScriptScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindClosureScopeForScriptScopeTest>(TestFactoryImpl::<DebugScopeInfoTestFindClosureScopeForScriptScopeTest>::new_debug_scope_info_test_find_closure_scope_for_script_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20605,7 +19859,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_FOR_SCRIPT_SCOPE_TEST_VTABLE
     rt::VTable<DebugScopeInfoTestFindClosureScopeForScriptScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindClosureScopeForScriptScopeTestVtable {
         destroy: DebugScopeInfoTestFindClosureScopeForScriptScopeTest::destroy,
         delete: |p0| unsafe {
@@ -20638,14 +19892,14 @@ impl DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest {
                 c"class C { x = 1; }".as_ptr()
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script_scope = DebugScriptScope::from_index(info, 0);
         let class_scope = DebugScriptScope::from_index(info, 1);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_script_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_script_scope(
                         &raw const script_scope
                     )),
                     expected_result: true
@@ -20663,7 +19917,7 @@ impl DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1684,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20683,7 +19937,7 @@ impl DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_class_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_class_scope(
                         &raw const class_scope
                     )),
                     expected_result: true
@@ -20701,7 +19955,7 @@ impl DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1685,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20719,7 +19973,7 @@ impl DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"script_scope.start_position()".as_ptr(),
                 c"class_scope.start_position()".as_ptr(),
@@ -20747,7 +20001,7 @@ impl DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"script_scope.end_position()".as_ptr(),
                 c"class_scope.end_position()".as_ptr(),
@@ -20783,10 +20037,7 @@ impl DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const found_script.base.base.base.base.base
                     )),
                     expected_result: true
@@ -20804,7 +20055,7 @@ impl DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1692,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20822,11 +20073,11 @@ impl DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"found_script->scope_index()".as_ptr(),
                 c"0".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&raw mut found_script)).scope_index(),
+                &(*optional::arrow_mut(&raw mut found_script)).scope_index(),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -20857,10 +20108,7 @@ impl DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const found_class.base.base.base.base.base
                     )),
                     expected_result: true
@@ -20878,7 +20126,7 @@ impl DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1698,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20896,11 +20144,11 @@ impl DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"found_class->scope_index()".as_ptr(),
                 c"1".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&raw mut found_class)).scope_index(),
+                &(*optional::arrow_mut(&raw mut found_class)).scope_index(),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -20929,42 +20177,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_DISTINGUISHES_SCOPE_TYPES_TE
 
 pub unsafe fn start_debug_scope_info_test_find_closure_scope_distinguishes_scope_types_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_DISTINGUISHES_SCOPE_TYPES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FindClosureScopeDistinguishesScopeTypes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1674,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1674,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1674,
-            ),
-            UniquePtrDebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest>,
-                        UniquePtrDebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest,
-                    >(TestFactoryImpl::<
-                        DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest,
-                    >::new_debug_scope_info_test_find_closure_scope_distinguishes_scope_types_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindClosureScopeDistinguishesScopeTypes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1674)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1674), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1674), UniquePtrDebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest>(TestFactoryImpl::<DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest>::new_debug_scope_info_test_find_closure_scope_distinguishes_scope_types_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20997,7 +20210,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_DISTINGUISHES_SCOPE_TYPES_TE
     rt::VTable<DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTestVtable {
         destroy: DebugScopeInfoTestFindClosureScopeDistinguishesScopeTypesTest::destroy,
         delete: |p0| unsafe {
@@ -21028,18 +20241,18 @@ impl DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest {
                 c"const f = a => b => a + b;".as_ptr()
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         rt::object!(
             vector<*mut Scope, allocator<*mut Scope>>,
             ast_scopes = collect_scopes_in_pre_order(ParsedScript::script_scope(&raw const parsed) as *mut Scope)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"ast_scopes.size()".as_ptr(),
                 c"3u".as_ptr(),
-                &vector::<*mut Scope, allocator<*mut Scope>>::size(ast_scopes),
+                &vector::size(ast_scopes),
                 &3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -21061,13 +20274,13 @@ impl DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest {
                 return;
             }
         }
-        let outer_arrow = *vector::<*mut Scope, allocator<*mut Scope>>::index_mut(ast_scopes, 1);
-        let inner_arrow = *vector::<*mut Scope, allocator<*mut Scope>>::index_mut(ast_scopes, 2);
+        let outer_arrow = *vector::index_mut(ast_scopes, 1);
+        let inner_arrow = *vector::index_mut(ast_scopes, 2);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Scope::is_function_scope(outer_arrow)),
+                    assertion_result: AssertionResult::from_bool_2(Scope::is_function_scope(outer_arrow)),
                     expected_result: true
                 }
             );
@@ -21083,7 +20296,7 @@ impl DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1713,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21103,7 +20316,7 @@ impl DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Scope::is_function_scope(inner_arrow)),
+                    assertion_result: AssertionResult::from_bool_2(Scope::is_function_scope(inner_arrow)),
                     expected_result: true
                 }
             );
@@ -21119,7 +20332,7 @@ impl DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1714,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21137,7 +20350,7 @@ impl DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"outer_arrow->end_position()".as_ptr(),
                 c"inner_arrow->end_position()".as_ptr(),
@@ -21201,10 +20414,7 @@ impl DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const found_outer.base.base.base.base.base
                     )),
                     expected_result: true
@@ -21222,7 +20432,7 @@ impl DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1721,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21240,11 +20450,11 @@ impl DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"found_outer->scope_index()".as_ptr(),
                 c"1".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&raw mut found_outer)).scope_index(),
+                &(*optional::arrow_mut(&raw mut found_outer)).scope_index(),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -21275,10 +20485,7 @@ impl DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const found_inner.base.base.base.base.base
                     )),
                     expected_result: true
@@ -21296,7 +20503,7 @@ impl DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1727,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21314,11 +20521,11 @@ impl DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"found_inner->scope_index()".as_ptr(),
                 c"2".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&raw mut found_inner)).scope_index(),
+                &(*optional::arrow_mut(&raw mut found_inner)).scope_index(),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -21347,7 +20554,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_NESTED_ARROW_FUNCTIONS_TEST_
 
 pub unsafe fn start_debug_scope_info_test_find_closure_scope_nested_arrow_functions_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_NESTED_ARROW_FUNCTIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindClosureScopeNestedArrowFunctions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1702)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1702), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1702), UniquePtrDebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest>, UniquePtrDebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest>(TestFactoryImpl::<DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest>::new_debug_scope_info_test_find_closure_scope_nested_arrow_functions_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindClosureScopeNestedArrowFunctions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1702)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1702), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1702), UniquePtrDebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest>(TestFactoryImpl::<DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest>::new_debug_scope_info_test_find_closure_scope_nested_arrow_functions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -21380,7 +20587,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_NESTED_ARROW_FUNCTIONS_TEST_
     rt::VTable<DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTestVtable {
         destroy: DebugScopeInfoTestFindClosureScopeNestedArrowFunctionsTest::destroy,
         delete: |p0| unsafe {
@@ -21410,21 +20617,18 @@ impl DebugScopeInfoTestFindClosureScopeNoMatchTest {
                 c"function foo() { let a = 1; }".as_ptr()
             )
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         rt::object!(
             vector<*mut Scope, allocator<*mut Scope>>,
             ast_scopes = collect_scopes_in_pre_order(ParsedScript::script_scope(&raw const parsed) as *mut Scope)
         );
-        let foo = *vector::<*mut Scope, allocator<*mut Scope>>::index_mut(ast_scopes, 1);
+        let foo = *vector::index_mut(ast_scopes, 1);
         // Positions that don't belong to any scope.
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &find_closure_scope_i32(
                             info,
                             Scope::start_position(foo).wrapping_add(1),
@@ -21452,7 +20656,7 @@ impl DebugScopeInfoTestFindClosureScopeNoMatchTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1743,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"FindClosureScope(info, foo->start_position() + 1, foo->end_position(), ScopeType::FUNCTION_SCOPE) .has_value()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -21466,10 +20670,7 @@ impl DebugScopeInfoTestFindClosureScopeNoMatchTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &find_closure_scope_i32(
                             info,
                             Scope::start_position(foo),
@@ -21497,7 +20698,7 @@ impl DebugScopeInfoTestFindClosureScopeNoMatchTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1747,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"FindClosureScope(info, foo->start_position(), foo->end_position(), ScopeType::BLOCK_SCOPE) .has_value()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -21514,7 +20715,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_NO_MATCH_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_debug_scope_info_test_find_closure_scope_no_match_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_NO_MATCH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindClosureScopeNoMatch".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1731)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1731), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1731), UniquePtrDebugScopeInfoTestFindClosureScopeNoMatchTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestFindClosureScopeNoMatchTest>, UniquePtrDebugScopeInfoTestFindClosureScopeNoMatchTest>(TestFactoryImpl::<DebugScopeInfoTestFindClosureScopeNoMatchTest>::new_debug_scope_info_test_find_closure_scope_no_match_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindClosureScopeNoMatch".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1731)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1731), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1731), UniquePtrDebugScopeInfoTestFindClosureScopeNoMatchTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindClosureScopeNoMatchTest>(TestFactoryImpl::<DebugScopeInfoTestFindClosureScopeNoMatchTest>::new_debug_scope_info_test_find_closure_scope_no_match_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -21544,7 +20745,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_NO_MATCH_TEST_VTABLE: rt::Co
     rt::VTable<DebugScopeInfoTestFindClosureScopeNoMatchTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindClosureScopeNoMatchTestVtable {
         destroy: DebugScopeInfoTestFindClosureScopeNoMatchTest::destroy,
         delete: |p0| unsafe {
@@ -21568,18 +20769,18 @@ impl DebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         rt::scoped!(ParsedScript, parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, c"function outer(a = 1) {  let x = 2;  class C { static { let y = 3; } m() { return a; } }  try { } catch (e) { with ({}) { let z = 4; } }  return () => x;}".as_ptr()));
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         rt::object!(
             vector<*mut Scope, allocator<*mut Scope>>,
             ast_scopes = collect_scopes_in_pre_order(ParsedScript::script_scope(&raw const parsed) as *mut Scope)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"static_cast<int>(ast_scopes.size())".as_ptr(),
                 c"DebugScriptScopeCount(*info)".as_ptr(),
-                &(vector::<*mut Scope, allocator<*mut Scope>>::size(ast_scopes) as i32),
+                &(vector::size(ast_scopes) as i32),
                 &debug_script_scope_count(info.deref()),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -21602,8 +20803,8 @@ impl DebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTest {
             }
         }
         let mut i: usize = 0;
-        while i < vector::<*mut Scope, allocator<*mut Scope>>::size(ast_scopes) {
-            let ast_scope = *vector::<*mut Scope, allocator<*mut Scope>>::index_mut(ast_scopes, i);
+        while i < vector::size(ast_scopes) {
+            let ast_scope = *vector::index_mut(ast_scopes, i);
             let mut found = find_closure_scope_i32(
                 info,
                 Scope::start_position(ast_scope),
@@ -21614,10 +20815,7 @@ impl DebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                            DebugScriptScope,
-                            OptionalDestructBaseTrue<DebugScriptScope>,
-                        >::has_value_2(
+                        assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                             &raw const found.base.base.base.base.base
                         )),
                         expected_result: true
@@ -21629,16 +20827,15 @@ impl DebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTest {
                         rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
-                        let a = Message::shl::<usize>(
-                            Message::shl_i8_array::<24>(t.live(), rt::literal(b"no match for AST scope \0")),
-                            i,
-                        ) as *const Message;
+                        let a =
+                            Message::shl(Message::shl_i8_array(t.live(), rt::literal(b"no match for AST scope \0")), i)
+                                as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                             1770,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -21662,7 +20859,7 @@ impl DebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTest {
                     &raw mut gtest_ar,
                     c"found->scope_index()".as_ptr(),
                     c"static_cast<int>(i)".as_ptr(),
-                    &(*optional::<DebugScriptScope>::arrow_mut(&raw mut found)).scope_index(),
+                    &(*optional::arrow_mut(&raw mut found)).scope_index(),
                     &(i as i32),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -21685,11 +20882,11 @@ impl DebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"found->start_position()".as_ptr(),
                     c"ast_scope->start_position()".as_ptr(),
-                    &DebugScriptScope::start_position(optional::<DebugScriptScope>::arrow_mut(&raw mut found)),
+                    &DebugScriptScope::start_position(optional::arrow_mut(&raw mut found)),
                     &Scope::start_position(ast_scope),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -21712,11 +20909,11 @@ impl DebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"found->end_position()".as_ptr(),
                     c"ast_scope->end_position()".as_ptr(),
-                    &DebugScriptScope::end_position(optional::<DebugScriptScope>::arrow_mut(&raw mut found)),
+                    &DebugScriptScope::end_position(optional::arrow_mut(&raw mut found)),
                     &Scope::end_position(ast_scope),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -21739,11 +20936,11 @@ impl DebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<ScopeType, ScopeType>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"found->scope_type()".as_ptr(),
                     c"ast_scope->scope_type()".as_ptr(),
-                    &DebugScriptScope::scope_type(optional::<DebugScriptScope>::arrow_mut(&raw mut found)),
+                    &DebugScriptScope::scope_type(optional::arrow_mut(&raw mut found)),
                     &Scope::scope_type(ast_scope),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -21775,7 +20972,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_MATCHES_SERIALIZATION_ORDER_
 
 pub unsafe fn start_debug_scope_info_test_find_closure_scope_matches_serialization_order_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_MATCHES_SERIALIZATION_ORDER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindClosureScopeMatchesSerializationOrder".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1750)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1750), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1750), UniquePtrDebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTest>, UniquePtrDebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTest>(TestFactoryImpl::<DebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTest>::new_debug_scope_info_test_find_closure_scope_matches_serialization_order_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindClosureScopeMatchesSerializationOrder".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1750)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1750), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1750), UniquePtrDebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTest>(TestFactoryImpl::<DebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTest>::new_debug_scope_info_test_find_closure_scope_matches_serialization_order_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -21808,7 +21005,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_MATCHES_SERIALIZATION_ORDER_
     rt::VTable<DebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTestVtable {
         destroy: DebugScopeInfoTestFindClosureScopeMatchesSerializationOrderTest::destroy,
         delete: |p0| unsafe {
@@ -21830,10 +21027,7 @@ pub struct DebugScopeInfoTestFindClosureScopeForModuleScopeTest {
 
 impl DebugScopeInfoTestFindClosureScopeForModuleScopeTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(v8_local_handle::HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(v8_local_handle::HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
         // is_module
@@ -21862,27 +21056,23 @@ impl DebugScopeInfoTestFindClosureScopeForModuleScopeTest {
                     c"let module_x = 42;\nexport function getX() { return module_x; }".as_ptr()
                 ),
                 origin,
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
-        let module = MaybeLocal::<Module>::to_local_checked(&mut ScriptCompiler::compile_module(
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let module = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_module(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             &raw mut script_source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
         ));
-        let sfi = DirectHandle::<SharedFunctionInfo>::from_handle(Utils::open_handle_unbound_module_script(Local::<
-            UnboundModuleScript,
-        >::deref(
-            &Module::get_unbound_module_script(Local::<Module>::arrow(&raw const module)),
+        let sfi = DirectHandle::from_handle(Utils::open_handle_unbound_module_script(Local::deref(
+            &Module::get_unbound_module_script(Local::arrow(&raw const module)),
         )));
-        let script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
-                sfi.arrow().arrow().arrow(),
-            )),
+        let script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(sfi.arrow().arrow().arrow())),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
         Debug::clear_script_scope_infos(Isolate::debug(TestWithNativeContext::isolate(
@@ -21896,7 +21086,7 @@ impl DebugScopeInfoTestFindClosureScopeForModuleScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(info.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(info.base.is_null()),
                     expected_result: false
                 }
             );
@@ -21912,7 +21102,7 @@ impl DebugScopeInfoTestFindClosureScopeForModuleScopeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1799,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21928,12 +21118,12 @@ impl DebugScopeInfoTestFindClosureScopeForModuleScopeTest {
                 return;
             }
         }
-        let root = DebugScriptScope::from_index(DirectHandle::<DebugScriptScopeInfo>::from_handle(info), 0);
+        let root = DebugScriptScope::from_index(DirectHandle::from_handle(info), 0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_module_scope(&raw const root)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_module_scope(&raw const root)),
                     expected_result: true
                 }
             );
@@ -21949,7 +21139,7 @@ impl DebugScopeInfoTestFindClosureScopeForModuleScopeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1802,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21966,7 +21156,7 @@ impl DebugScopeInfoTestFindClosureScopeForModuleScopeTest {
             }
         }
         let mut found = find_closure_scope_i32(
-            DirectHandle::<DebugScriptScopeInfo>::from_handle(info),
+            DirectHandle::from_handle(info),
             DebugScriptScope::start_position(&raw const root),
             DebugScriptScope::end_position(&raw const root),
             ScopeType::MODULE_SCOPE,
@@ -21975,10 +21165,7 @@ impl DebugScopeInfoTestFindClosureScopeForModuleScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const found.base.base.base.base.base
                     )),
                     expected_result: true
@@ -21996,7 +21183,7 @@ impl DebugScopeInfoTestFindClosureScopeForModuleScopeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1807,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22014,11 +21201,11 @@ impl DebugScopeInfoTestFindClosureScopeForModuleScopeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"found->scope_index()".as_ptr(),
                 c"0".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&raw mut found)).scope_index(),
+                &(*optional::arrow_mut(&raw mut found)).scope_index(),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -22047,40 +21234,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_FOR_MODULE_SCOPE_TEST_TEST_I
 
 pub unsafe fn start_debug_scope_info_test_find_closure_scope_for_module_scope_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_FOR_MODULE_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FindClosureScopeForModuleScope".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1780,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1780,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1780,
-            ),
-            UniquePtrDebugScopeInfoTestFindClosureScopeForModuleScopeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugScopeInfoTestFindClosureScopeForModuleScopeTest>,
-                    UniquePtrDebugScopeInfoTestFindClosureScopeForModuleScopeTest,
-                >(TestFactoryImpl::<
-                    DebugScopeInfoTestFindClosureScopeForModuleScopeTest,
-                >::new_debug_scope_info_test_find_closure_scope_for_module_scope_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindClosureScopeForModuleScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1780)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1780), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1780), UniquePtrDebugScopeInfoTestFindClosureScopeForModuleScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindClosureScopeForModuleScopeTest>(TestFactoryImpl::<DebugScopeInfoTestFindClosureScopeForModuleScopeTest>::new_debug_scope_info_test_find_closure_scope_for_module_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -22112,7 +21266,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_CLOSURE_SCOPE_FOR_MODULE_SCOPE_TEST_VTABLE
     rt::VTable<DebugScopeInfoTestFindClosureScopeForModuleScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindClosureScopeForModuleScopeTestVtable {
         destroy: DebugScopeInfoTestFindClosureScopeForModuleScopeTest::destroy,
         delete: |p0| unsafe {
@@ -22140,13 +21294,13 @@ impl DebugScopeInfoTestFindInnermostScopeNestedBlocksTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, source)
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let foo = DebugScriptScope::from_index(info, 1);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(&raw const foo)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(&raw const foo)),
                     expected_result: true
                 }
             );
@@ -22162,7 +21316,7 @@ impl DebugScopeInfoTestFindInnermostScopeNestedBlocksTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1819,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22181,7 +21335,7 @@ impl DebugScopeInfoTestFindInnermostScopeNestedBlocksTest {
         let outer_block = find_innermost_scope(foo, position_of(source, c"let b".as_ptr()).wrapping_add(1));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"outer_block.scope_index()".as_ptr(),
                 c"2".as_ptr(),
@@ -22210,7 +21364,7 @@ impl DebugScopeInfoTestFindInnermostScopeNestedBlocksTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_block_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_block_scope(
                         &raw const outer_block
                     )),
                     expected_result: true
@@ -22228,7 +21382,7 @@ impl DebugScopeInfoTestFindInnermostScopeNestedBlocksTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1824,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22246,7 +21400,7 @@ impl DebugScopeInfoTestFindInnermostScopeNestedBlocksTest {
         let inner_block = find_innermost_scope(foo, position_of(source, c"let c".as_ptr()).wrapping_add(1));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"inner_block.scope_index()".as_ptr(),
                 c"3".as_ptr(),
@@ -22275,7 +21429,7 @@ impl DebugScopeInfoTestFindInnermostScopeNestedBlocksTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_block_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_block_scope(
                         &raw const inner_block
                     )),
                     expected_result: true
@@ -22293,7 +21447,7 @@ impl DebugScopeInfoTestFindInnermostScopeNestedBlocksTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1829,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22312,7 +21466,7 @@ impl DebugScopeInfoTestFindInnermostScopeNestedBlocksTest {
         let function_scope = find_innermost_scope(foo, position_of(source, c"let a".as_ptr()).wrapping_add(1));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"function_scope.scope_index()".as_ptr(),
                 c"foo.scope_index()".as_ptr(),
@@ -22345,40 +21499,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_NESTED_BLOCKS_TEST_TEST_IN
 
 pub unsafe fn start_debug_scope_info_test_find_innermost_scope_nested_blocks_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_NESTED_BLOCKS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FindInnermostScopeNestedBlocks".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1811,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1811,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1811,
-            ),
-            UniquePtrDebugScopeInfoTestFindInnermostScopeNestedBlocksTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugScopeInfoTestFindInnermostScopeNestedBlocksTest>,
-                    UniquePtrDebugScopeInfoTestFindInnermostScopeNestedBlocksTest,
-                >(TestFactoryImpl::<
-                    DebugScopeInfoTestFindInnermostScopeNestedBlocksTest,
-                >::new_debug_scope_info_test_find_innermost_scope_nested_blocks_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindInnermostScopeNestedBlocks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1811)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1811), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1811), UniquePtrDebugScopeInfoTestFindInnermostScopeNestedBlocksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindInnermostScopeNestedBlocksTest>(TestFactoryImpl::<DebugScopeInfoTestFindInnermostScopeNestedBlocksTest>::new_debug_scope_info_test_find_innermost_scope_nested_blocks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -22410,7 +21531,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_NESTED_BLOCKS_TEST_VTABLE:
     rt::VTable<DebugScopeInfoTestFindInnermostScopeNestedBlocksTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindInnermostScopeNestedBlocksTestVtable {
         destroy: DebugScopeInfoTestFindInnermostScopeNestedBlocksTest::destroy,
         delete: |p0| unsafe {
@@ -22440,13 +21561,13 @@ impl DebugScopeInfoTestFindInnermostScopeStartsAtClosureScopeTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, source)
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let foo = DebugScriptScope::from_index(info, 3);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(&raw const foo)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(&raw const foo)),
                     expected_result: true
                 }
             );
@@ -22462,7 +21583,7 @@ impl DebugScopeInfoTestFindInnermostScopeStartsAtClosureScopeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1847,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22480,7 +21601,7 @@ impl DebugScopeInfoTestFindInnermostScopeStartsAtClosureScopeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"foo.start_position()".as_ptr(),
                 c"PositionOf(source, \"() {\")".as_ptr(),
@@ -22509,7 +21630,7 @@ impl DebugScopeInfoTestFindInnermostScopeStartsAtClosureScopeTest {
         let found = find_innermost_scope(foo, position_of(source, c"let b".as_ptr()).wrapping_add(1));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"found.scope_index()".as_ptr(),
                 c"foo.scope_index()".as_ptr(),
@@ -22542,42 +21663,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_STARTS_AT_CLOSURE_SCOPE_TE
 
 pub unsafe fn start_debug_scope_info_test_find_innermost_scope_starts_at_closure_scope_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_STARTS_AT_CLOSURE_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FindInnermostScopeStartsAtClosureScope".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1837,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1837,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1837,
-            ),
-            UniquePtrDebugScopeInfoTestFindInnermostScopeStartsAtClosureScopeTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<DebugScopeInfoTestFindInnermostScopeStartsAtClosureScopeTest>,
-                        UniquePtrDebugScopeInfoTestFindInnermostScopeStartsAtClosureScopeTest,
-                    >(TestFactoryImpl::<
-                        DebugScopeInfoTestFindInnermostScopeStartsAtClosureScopeTest,
-                    >::new_debug_scope_info_test_find_innermost_scope_starts_at_closure_scope_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindInnermostScopeStartsAtClosureScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1837)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1837), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1837), UniquePtrDebugScopeInfoTestFindInnermostScopeStartsAtClosureScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindInnermostScopeStartsAtClosureScopeTest>(TestFactoryImpl::<DebugScopeInfoTestFindInnermostScopeStartsAtClosureScopeTest>::new_debug_scope_info_test_find_innermost_scope_starts_at_closure_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -22610,7 +21696,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_STARTS_AT_CLOSURE_SCOPE_TE
     rt::VTable<DebugScopeInfoTestFindInnermostScopeStartsAtClosureScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindInnermostScopeStartsAtClosureScopeTestVtable {
         destroy: DebugScopeInfoTestFindInnermostScopeStartsAtClosureScopeTest::destroy,
         delete: |p0| unsafe {
@@ -22638,13 +21724,13 @@ impl DebugScopeInfoTestFindInnermostScopeCatchScopeTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, source)
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let foo = DebugScriptScope::from_index(info, 1);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(&raw const foo)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(&raw const foo)),
                     expected_result: true
                 }
             );
@@ -22660,7 +21746,7 @@ impl DebugScopeInfoTestFindInnermostScopeCatchScopeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1862,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22682,7 +21768,7 @@ impl DebugScopeInfoTestFindInnermostScopeCatchScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         DebugScriptScope::is_block_scope(&raw const found)
                             || DebugScriptScope::is_catch_scope(&raw const found)
                     ),
@@ -22701,7 +21787,7 @@ impl DebugScopeInfoTestFindInnermostScopeCatchScopeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1867,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22721,10 +21807,7 @@ impl DebugScopeInfoTestFindInnermostScopeCatchScopeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const catch_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -22742,7 +21825,7 @@ impl DebugScopeInfoTestFindInnermostScopeCatchScopeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1870,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22765,7 +21848,7 @@ impl DebugScopeInfoTestFindInnermostScopeCatchScopeTest {
                 c"found.start_position()".as_ptr(),
                 c"catch_scope->start_position()".as_ptr(),
                 &DebugScriptScope::start_position(&raw const found),
-                &DebugScriptScope::start_position(optional::<DebugScriptScope>::arrow_mut(&raw mut catch_scope)),
+                &DebugScriptScope::start_position(optional::arrow_mut(&raw mut catch_scope)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22792,7 +21875,7 @@ impl DebugScopeInfoTestFindInnermostScopeCatchScopeTest {
                 c"found.end_position()".as_ptr(),
                 c"catch_scope->end_position()".as_ptr(),
                 &DebugScriptScope::end_position(&raw const found),
-                &DebugScriptScope::end_position(optional::<DebugScriptScope>::arrow_mut(&raw mut catch_scope)),
+                &DebugScriptScope::end_position(optional::arrow_mut(&raw mut catch_scope)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22820,7 +21903,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_CATCH_SCOPE_TEST_TEST_INFO
 
 pub unsafe fn start_debug_scope_info_test_find_innermost_scope_catch_scope_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_CATCH_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindInnermostScopeCatchScope".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1855)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1855), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1855), UniquePtrDebugScopeInfoTestFindInnermostScopeCatchScopeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestFindInnermostScopeCatchScopeTest>, UniquePtrDebugScopeInfoTestFindInnermostScopeCatchScopeTest>(TestFactoryImpl::<DebugScopeInfoTestFindInnermostScopeCatchScopeTest>::new_debug_scope_info_test_find_innermost_scope_catch_scope_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindInnermostScopeCatchScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1855)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1855), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1855), UniquePtrDebugScopeInfoTestFindInnermostScopeCatchScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindInnermostScopeCatchScopeTest>(TestFactoryImpl::<DebugScopeInfoTestFindInnermostScopeCatchScopeTest>::new_debug_scope_info_test_find_innermost_scope_catch_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -22851,7 +21934,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_CATCH_SCOPE_TEST_VTABLE: r
     rt::VTable<DebugScopeInfoTestFindInnermostScopeCatchScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindInnermostScopeCatchScopeTestVtable {
         destroy: DebugScopeInfoTestFindInnermostScopeCatchScopeTest::destroy,
         delete: |p0| unsafe {
@@ -22879,17 +21962,14 @@ impl DebugScopeInfoTestFindInnermostScopeWithScopeTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, source)
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let foo = DebugScriptScope::from_index(info, 1);
         let mut with_scope = find_first_scope_of_type(info, ScopeType::WITH_SCOPE);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const with_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -22907,7 +21987,7 @@ impl DebugScopeInfoTestFindInnermostScopeWithScopeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1884,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22925,18 +22005,16 @@ impl DebugScopeInfoTestFindInnermostScopeWithScopeTest {
         }
         // "with" scopes accept their start position, because the context can already
         // be pushed while the source position still points at the header.
-        let found = find_innermost_scope(
-            foo,
-            DebugScriptScope::start_position(optional::<DebugScriptScope>::arrow_mut(&raw mut with_scope)),
-        );
+        let found =
+            find_innermost_scope(foo, DebugScriptScope::start_position(optional::arrow_mut(&raw mut with_scope)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"found.scope_index()".as_ptr(),
                 c"with_scope->scope_index()".as_ptr(),
                 &found.scope_index(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&raw mut with_scope)).scope_index(),
+                &(*optional::arrow_mut(&raw mut with_scope)).scope_index(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22964,7 +22042,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_WITH_SCOPE_TEST_TEST_INFO:
 
 pub unsafe fn start_debug_scope_info_test_find_innermost_scope_with_scope_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_WITH_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindInnermostScopeWithScope".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1875)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1875), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1875), UniquePtrDebugScopeInfoTestFindInnermostScopeWithScopeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestFindInnermostScopeWithScopeTest>, UniquePtrDebugScopeInfoTestFindInnermostScopeWithScopeTest>(TestFactoryImpl::<DebugScopeInfoTestFindInnermostScopeWithScopeTest>::new_debug_scope_info_test_find_innermost_scope_with_scope_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindInnermostScopeWithScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1875)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1875), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1875), UniquePtrDebugScopeInfoTestFindInnermostScopeWithScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindInnermostScopeWithScopeTest>(TestFactoryImpl::<DebugScopeInfoTestFindInnermostScopeWithScopeTest>::new_debug_scope_info_test_find_innermost_scope_with_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -22995,7 +22073,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_WITH_SCOPE_TEST_VTABLE: rt
     rt::VTable<DebugScopeInfoTestFindInnermostScopeWithScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindInnermostScopeWithScopeTestVtable {
         destroy: DebugScopeInfoTestFindInnermostScopeWithScopeTest::destroy,
         delete: |p0| unsafe {
@@ -23023,17 +22101,14 @@ impl DebugScopeInfoTestFindInnermostScopeClassScopeTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, source)
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let foo = DebugScriptScope::from_index(info, 1);
         let mut class_scope = find_first_scope_of_type(info, ScopeType::CLASS_SCOPE);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const class_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -23051,7 +22126,7 @@ impl DebugScopeInfoTestFindInnermostScopeClassScopeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1902,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23069,18 +22144,16 @@ impl DebugScopeInfoTestFindInnermostScopeClassScopeTest {
         }
         // Class scopes accept their start position, because the class context is
         // already pushed while the source position still points at Token::Class.
-        let found = find_innermost_scope(
-            foo,
-            DebugScriptScope::start_position(optional::<DebugScriptScope>::arrow_mut(&raw mut class_scope)),
-        );
+        let found =
+            find_innermost_scope(foo, DebugScriptScope::start_position(optional::arrow_mut(&raw mut class_scope)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"found.scope_index()".as_ptr(),
                 c"class_scope->scope_index()".as_ptr(),
                 &found.scope_index(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&raw mut class_scope)).scope_index(),
+                &(*optional::arrow_mut(&raw mut class_scope)).scope_index(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -23108,7 +22181,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_CLASS_SCOPE_TEST_TEST_INFO
 
 pub unsafe fn start_debug_scope_info_test_find_innermost_scope_class_scope_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_CLASS_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindInnermostScopeClassScope".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1893)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1893), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1893), UniquePtrDebugScopeInfoTestFindInnermostScopeClassScopeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestFindInnermostScopeClassScopeTest>, UniquePtrDebugScopeInfoTestFindInnermostScopeClassScopeTest>(TestFactoryImpl::<DebugScopeInfoTestFindInnermostScopeClassScopeTest>::new_debug_scope_info_test_find_innermost_scope_class_scope_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindInnermostScopeClassScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1893)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1893), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1893), UniquePtrDebugScopeInfoTestFindInnermostScopeClassScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindInnermostScopeClassScopeTest>(TestFactoryImpl::<DebugScopeInfoTestFindInnermostScopeClassScopeTest>::new_debug_scope_info_test_find_innermost_scope_class_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -23139,7 +22212,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_CLASS_SCOPE_TEST_VTABLE: r
     rt::VTable<DebugScopeInfoTestFindInnermostScopeClassScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindInnermostScopeClassScopeTestVtable {
         destroy: DebugScopeInfoTestFindInnermostScopeClassScopeTest::destroy,
         delete: |p0| unsafe {
@@ -23167,7 +22240,7 @@ impl DebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, source)
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let script_scope = DebugScriptScope::from_index(info, 0);
         let outer_arrow = DebugScriptScope::from_index(info, 1);
         let inner_arrow = DebugScriptScope::from_index(info, 2);
@@ -23175,7 +22248,7 @@ impl DebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(
                         &raw const outer_arrow
                     )),
                     expected_result: true
@@ -23193,7 +22266,7 @@ impl DebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1920,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23213,7 +22286,7 @@ impl DebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(
                         &raw const inner_arrow
                     )),
                     expected_result: true
@@ -23231,7 +22304,7 @@ impl DebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1921,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23252,7 +22325,7 @@ impl DebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTest {
         // FUNCTION_SCOPEs.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"FindInnermostScope(script_scope, body_pos).scope_index()".as_ptr(),
                 c"script_scope.scope_index()".as_ptr(),
@@ -23279,7 +22352,7 @@ impl DebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"FindInnermostScope(outer_arrow, body_pos).scope_index()".as_ptr(),
                 c"outer_arrow.scope_index()".as_ptr(),
@@ -23306,7 +22379,7 @@ impl DebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"FindInnermostScope(inner_arrow, body_pos).scope_index()".as_ptr(),
                 c"inner_arrow.scope_index()".as_ptr(),
@@ -23339,7 +22412,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_SKIPS_FUNCTION_SCOPES_TEST
 
 pub unsafe fn start_debug_scope_info_test_find_innermost_scope_skips_function_scopes_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_SKIPS_FUNCTION_SCOPES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindInnermostScopeSkipsFunctionScopes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1911)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1911), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1911), UniquePtrDebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTest>, UniquePtrDebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTest>(TestFactoryImpl::<DebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTest>::new_debug_scope_info_test_find_innermost_scope_skips_function_scopes_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindInnermostScopeSkipsFunctionScopes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1911)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1911), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1911), UniquePtrDebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTest>(TestFactoryImpl::<DebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTest>::new_debug_scope_info_test_find_innermost_scope_skips_function_scopes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -23372,7 +22445,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_SKIPS_FUNCTION_SCOPES_TEST
     rt::VTable<DebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTestVtable {
         destroy: DebugScopeInfoTestFindInnermostScopeSkipsFunctionScopesTest::destroy,
         delete: |p0| unsafe {
@@ -23404,13 +22477,13 @@ impl DebugScopeInfoTestFindInnermostScopeClassComputedFieldKeyTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, source)
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let foo = DebugScriptScope::from_index(info, 1);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(&raw const foo)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(&raw const foo)),
                     expected_result: true
                 }
             );
@@ -23426,7 +22499,7 @@ impl DebugScopeInfoTestFindInnermostScopeClassComputedFieldKeyTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1946,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23447,10 +22520,7 @@ impl DebugScopeInfoTestFindInnermostScopeClassComputedFieldKeyTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const class_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -23468,7 +22538,7 @@ impl DebugScopeInfoTestFindInnermostScopeClassComputedFieldKeyTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1949,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23487,12 +22557,12 @@ impl DebugScopeInfoTestFindInnermostScopeClassComputedFieldKeyTest {
         let found = find_innermost_scope(foo, position_of(source, c"computed()".as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"found.scope_index()".as_ptr(),
                 c"class_scope->scope_index()".as_ptr(),
                 &found.scope_index(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&raw mut class_scope)).scope_index(),
+                &(*optional::arrow_mut(&raw mut class_scope)).scope_index(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -23520,42 +22590,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_CLASS_COMPUTED_FIELD_KEY_T
 
 pub unsafe fn start_debug_scope_info_test_find_innermost_scope_class_computed_field_key_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_CLASS_COMPUTED_FIELD_KEY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FindInnermostScopeClassComputedFieldKey".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1934,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1934,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1934,
-            ),
-            UniquePtrDebugScopeInfoTestFindInnermostScopeClassComputedFieldKeyTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<DebugScopeInfoTestFindInnermostScopeClassComputedFieldKeyTest>,
-                        UniquePtrDebugScopeInfoTestFindInnermostScopeClassComputedFieldKeyTest,
-                    >(TestFactoryImpl::<
-                        DebugScopeInfoTestFindInnermostScopeClassComputedFieldKeyTest,
-                    >::new_debug_scope_info_test_find_innermost_scope_class_computed_field_key_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindInnermostScopeClassComputedFieldKey".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1934)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1934), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1934), UniquePtrDebugScopeInfoTestFindInnermostScopeClassComputedFieldKeyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindInnermostScopeClassComputedFieldKeyTest>(TestFactoryImpl::<DebugScopeInfoTestFindInnermostScopeClassComputedFieldKeyTest>::new_debug_scope_info_test_find_innermost_scope_class_computed_field_key_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -23588,7 +22623,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_CLASS_COMPUTED_FIELD_KEY_T
     rt::VTable<DebugScopeInfoTestFindInnermostScopeClassComputedFieldKeyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindInnermostScopeClassComputedFieldKeyTestVtable {
         destroy: DebugScopeInfoTestFindInnermostScopeClassComputedFieldKeyTest::destroy,
         delete: |p0| unsafe {
@@ -23616,14 +22651,14 @@ impl DebugScopeInfoTestFindInnermostScopeOutsideOfClosureScopeTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, source)
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let foo = DebugScriptScope::from_index(info, 1);
         // A position that isn't covered by `foo` at all still returns `foo`, there
         // is nothing tighter to descend into.
         let found = find_innermost_scope(foo, position_of(source, c"let b".as_ptr()).wrapping_add(1));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"found.scope_index()".as_ptr(),
                 c"foo.scope_index()".as_ptr(),
@@ -23656,42 +22691,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_OUTSIDE_OF_CLOSURE_SCOPE_T
 
 pub unsafe fn start_debug_scope_info_test_find_innermost_scope_outside_of_closure_scope_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_OUTSIDE_OF_CLOSURE_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FindInnermostScopeOutsideOfClosureScope".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1956,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1956,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1956,
-            ),
-            UniquePtrDebugScopeInfoTestFindInnermostScopeOutsideOfClosureScopeTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<DebugScopeInfoTestFindInnermostScopeOutsideOfClosureScopeTest>,
-                        UniquePtrDebugScopeInfoTestFindInnermostScopeOutsideOfClosureScopeTest,
-                    >(TestFactoryImpl::<
-                        DebugScopeInfoTestFindInnermostScopeOutsideOfClosureScopeTest,
-                    >::new_debug_scope_info_test_find_innermost_scope_outside_of_closure_scope_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindInnermostScopeOutsideOfClosureScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1956)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1956), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1956), UniquePtrDebugScopeInfoTestFindInnermostScopeOutsideOfClosureScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindInnermostScopeOutsideOfClosureScopeTest>(TestFactoryImpl::<DebugScopeInfoTestFindInnermostScopeOutsideOfClosureScopeTest>::new_debug_scope_info_test_find_innermost_scope_outside_of_closure_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -23724,7 +22724,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_OUTSIDE_OF_CLOSURE_SCOPE_T
     rt::VTable<DebugScopeInfoTestFindInnermostScopeOutsideOfClosureScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindInnermostScopeOutsideOfClosureScopeTestVtable {
         destroy: DebugScopeInfoTestFindInnermostScopeOutsideOfClosureScopeTest::destroy,
         delete: |p0| unsafe {
@@ -23755,13 +22755,13 @@ impl DebugScopeInfoTestFindInnermostScopeSwitchStatementTest {
             ParsedScript,
             parsed = DebugScopeInfoTest::parse_and_serialize(this as *mut DebugScopeInfoTest, source)
         );
-        let info = DirectHandle::<DebugScriptScopeInfo>::from_handle(parsed.scope_info);
+        let info = DirectHandle::from_handle(parsed.scope_info);
         let foo = DebugScriptScope::from_index(info, 1);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(&raw const foo)),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(&raw const foo)),
                     expected_result: true
                 }
             );
@@ -23777,7 +22777,7 @@ impl DebugScopeInfoTestFindInnermostScopeSwitchStatementTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1981,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23798,7 +22798,7 @@ impl DebugScopeInfoTestFindInnermostScopeSwitchStatementTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_block_scope(
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_block_scope(
                         &raw const switch_scope
                     )),
                     expected_result: true
@@ -23816,7 +22816,7 @@ impl DebugScopeInfoTestFindInnermostScopeSwitchStatementTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         1983,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23834,7 +22834,7 @@ impl DebugScopeInfoTestFindInnermostScopeSwitchStatementTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"switch_scope.start_position()".as_ptr(),
                 c"PositionOf(source, \"{ case\")".as_ptr(),
@@ -23861,7 +22861,7 @@ impl DebugScopeInfoTestFindInnermostScopeSwitchStatementTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"FindInnermostScope(foo, PositionOf(source, \"tag()\")).scope_index()".as_ptr(),
                 c"foo.scope_index()".as_ptr(),
@@ -23888,7 +22888,7 @@ impl DebugScopeInfoTestFindInnermostScopeSwitchStatementTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"FindInnermostScope(foo, PositionOf(source, \"let a\")).scope_index()".as_ptr(),
                 c"switch_scope.scope_index()".as_ptr(),
@@ -23921,7 +22921,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_SWITCH_STATEMENT_TEST_TEST
 
 pub unsafe fn start_debug_scope_info_test_find_innermost_scope_switch_statement_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_SWITCH_STATEMENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindInnermostScopeSwitchStatement".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1970)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1970), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1970), UniquePtrDebugScopeInfoTestFindInnermostScopeSwitchStatementTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestFindInnermostScopeSwitchStatementTest>, UniquePtrDebugScopeInfoTestFindInnermostScopeSwitchStatementTest>(TestFactoryImpl::<DebugScopeInfoTestFindInnermostScopeSwitchStatementTest>::new_debug_scope_info_test_find_innermost_scope_switch_statement_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindInnermostScopeSwitchStatement".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1970)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1970), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1970), UniquePtrDebugScopeInfoTestFindInnermostScopeSwitchStatementTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindInnermostScopeSwitchStatementTest>(TestFactoryImpl::<DebugScopeInfoTestFindInnermostScopeSwitchStatementTest>::new_debug_scope_info_test_find_innermost_scope_switch_statement_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -23953,7 +22953,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_INNERMOST_SCOPE_SWITCH_STATEMENT_TEST_VTAB
     rt::VTable<DebugScopeInfoTestFindInnermostScopeSwitchStatementTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindInnermostScopeSwitchStatementTestVtable {
         destroy: DebugScopeInfoTestFindInnermostScopeSwitchStatementTest::destroy,
         delete: |p0| unsafe {
@@ -23977,8 +22977,8 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         let inner = TestWithNativeContext::run_js_js_function(this as *mut TestWithNativeContext, c"function outer(param) {\n  let a = 1;\n  {\n    let b = 2;\n    {\n      let c = 3;\n      return eval('() => param');\n    }\n  }\n}\nouter(10);".as_ptr());
-        let eval_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let eval_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(inner.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -23992,10 +22992,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const block_c.base.base.base.base.base
                     )),
                     expected_result: true
@@ -24013,7 +23010,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2012,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24033,11 +23030,9 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_block_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut block_c
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_block_scope(
+                        optional::arrow_mut(&raw mut block_c)
+                    )),
                     expected_result: true
                 }
             );
@@ -24053,7 +23048,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2013,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24070,11 +23065,11 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"block_c->variable_count()".as_ptr(),
                 c"1".as_ptr(),
-                &DebugScriptScope::variable_count(optional::<DebugScriptScope>::arrow_mut(&raw mut block_c)),
+                &DebugScriptScope::variable_count(optional::arrow_mut(&raw mut block_c)),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -24100,12 +23095,11 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_equal_to_string_view::<
+                    assertion_result: AssertionResult::from_bool_2(String::is_equal_to_string_view::<
                         { EqualityType::WholeString as i32 },
                     >(
-                        DebugScriptScope::variable(optional::<DebugScriptScope>::arrow_mut(&raw mut block_c), 0)
-                            .name
-                            .arrow() as *const String,
+                        DebugScriptScope::variable(optional::arrow_mut(&raw mut block_c), 0).name.arrow()
+                            as *const String,
                         string_view::of(c"c")
                     )),
                     expected_result: true
@@ -24123,7 +23117,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2015,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24138,19 +23132,19 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
                 }
             }
         }
-        let outer_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let outer_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 Script::eval_from_shared(eval_script.arrow().arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Tagged<DebugScriptScopeInfo>, Tagged<DebugScriptScopeInfo>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"*block_c->info()".as_ptr(),
                 c"*EnsureDebugScriptScopeInfo(isolate(), outer_script)".as_ptr(),
-                &(*optional::<DebugScriptScope>::arrow_mut(&raw mut block_c)).info().deref(),
+                &(*optional::arrow_mut(&raw mut block_c)).info().deref(),
                 &ensure_debug_script_scope_info(
                     TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                     outer_script,
@@ -24175,15 +23169,12 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
                 }
             }
         }
-        let mut block_b = DebugScriptScope::parent(optional::<DebugScriptScope>::arrow_mut(&raw mut block_c));
+        let mut block_b = DebugScriptScope::parent(optional::arrow_mut(&raw mut block_c));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const block_b.base.base.base.base.base
                     )),
                     expected_result: true
@@ -24201,7 +23192,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2023,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24221,11 +23212,9 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_block_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut block_b
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_block_scope(
+                        optional::arrow_mut(&raw mut block_b)
+                    )),
                     expected_result: true
                 }
             );
@@ -24241,7 +23230,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2024,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24258,11 +23247,11 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"block_b->variable_count()".as_ptr(),
                 c"1".as_ptr(),
-                &DebugScriptScope::variable_count(optional::<DebugScriptScope>::arrow_mut(&raw mut block_b)),
+                &DebugScriptScope::variable_count(optional::arrow_mut(&raw mut block_b)),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -24288,12 +23277,11 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_equal_to_string_view::<
+                    assertion_result: AssertionResult::from_bool_2(String::is_equal_to_string_view::<
                         { EqualityType::WholeString as i32 },
                     >(
-                        DebugScriptScope::variable(optional::<DebugScriptScope>::arrow_mut(&raw mut block_b), 0)
-                            .name
-                            .arrow() as *const String,
+                        DebugScriptScope::variable(optional::arrow_mut(&raw mut block_b), 0).name.arrow()
+                            as *const String,
                         string_view::of(c"b")
                     )),
                     expected_result: true
@@ -24311,7 +23299,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2026,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24326,15 +23314,12 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
                 }
             }
         }
-        let mut fn_outer = DebugScriptScope::parent(optional::<DebugScriptScope>::arrow_mut(&raw mut block_b));
+        let mut fn_outer = DebugScriptScope::parent(optional::arrow_mut(&raw mut block_b));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const fn_outer.base.base.base.base.base
                     )),
                     expected_result: true
@@ -24352,7 +23337,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2029,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24372,11 +23357,9 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut fn_outer
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(
+                        optional::arrow_mut(&raw mut fn_outer)
+                    )),
                     expected_result: true
                 }
             );
@@ -24392,7 +23375,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2030,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24409,11 +23392,11 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"fn_outer->start_position()".as_ptr(),
                 c"14".as_ptr(),
-                &DebugScriptScope::start_position(optional::<DebugScriptScope>::arrow_mut(&raw mut fn_outer)),
+                &DebugScriptScope::start_position(optional::arrow_mut(&raw mut fn_outer)),
                 &14,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -24434,15 +23417,12 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
                 }
             }
         }
-        let mut script_scope = DebugScriptScope::parent(optional::<DebugScriptScope>::arrow_mut(&raw mut fn_outer));
+        let mut script_scope = DebugScriptScope::parent(optional::arrow_mut(&raw mut fn_outer));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const script_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -24460,7 +23440,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2034,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24480,11 +23460,9 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_script_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut script_scope
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_script_scope(
+                        optional::arrow_mut(&raw mut script_scope)
+                    )),
                     expected_result: true
                 }
             );
@@ -24500,7 +23478,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2035,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24519,16 +23497,8 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
-                        &DebugScriptScope::parent(optional::<DebugScriptScope>::arrow_mut(&raw mut script_scope))
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
+                        &DebugScriptScope::parent(optional::arrow_mut(&raw mut script_scope)).base.base.base.base.base
                     )),
                     expected_result: false
                 }
@@ -24545,7 +23515,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2036,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24568,40 +23538,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_EVAL_OUTER_SCOPE_NESTED_BLOCKS_TEST_TEST_I
 
 pub unsafe fn start_debug_scope_info_test_find_eval_outer_scope_nested_blocks_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_EVAL_OUTER_SCOPE_NESTED_BLOCKS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FindEvalOuterScopeNestedBlocks".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1992,
-            ))
-            .0,
-            get_type_id_debug_scope_info_test(),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1992,
-            ),
-            SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(),
-                1992,
-            ),
-            UniquePtrDebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest>,
-                    UniquePtrDebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest,
-                >(TestFactoryImpl::<
-                    DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest,
-                >::new_debug_scope_info_test_find_eval_outer_scope_nested_blocks_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindEvalOuterScopeNestedBlocks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1992)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1992), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 1992), UniquePtrDebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest>(TestFactoryImpl::<DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest>::new_debug_scope_info_test_find_eval_outer_scope_nested_blocks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -24633,7 +23570,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_EVAL_OUTER_SCOPE_NESTED_BLOCKS_TEST_VTABLE
     rt::VTable<DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTestVtable {
         destroy: DebugScopeInfoTestFindEvalOuterScopeNestedBlocksTest::destroy,
         delete: |p0| unsafe {
@@ -24657,8 +23594,8 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         let inner = TestWithNativeContext::run_js_js_function(this as *mut TestWithNativeContext, c"function outer() {\n  let a = 1;\n  {\n    let b = 2;\n    return eval(\"let c = 3; { let d = 4; eval('() => a'); }\");\n  }\n}\nouter();".as_ptr());
-        let inner_eval_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let inner_eval_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(inner.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -24674,10 +23611,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const block_d.base.base.base.base.base
                     )),
                     expected_result: true
@@ -24695,7 +23629,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2056,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24715,11 +23649,9 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_block_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut block_d
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_block_scope(
+                        optional::arrow_mut(&raw mut block_d)
+                    )),
                     expected_result: true
                 }
             );
@@ -24735,7 +23667,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2057,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24752,11 +23684,11 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"block_d->variable_count()".as_ptr(),
                 c"1".as_ptr(),
-                &DebugScriptScope::variable_count(optional::<DebugScriptScope>::arrow_mut(&raw mut block_d)),
+                &DebugScriptScope::variable_count(optional::arrow_mut(&raw mut block_d)),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -24782,12 +23714,11 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_equal_to_string_view::<
+                    assertion_result: AssertionResult::from_bool_2(String::is_equal_to_string_view::<
                         { EqualityType::WholeString as i32 },
                     >(
-                        DebugScriptScope::variable(optional::<DebugScriptScope>::arrow_mut(&raw mut block_d), 0)
-                            .name
-                            .arrow() as *const String,
+                        DebugScriptScope::variable(optional::arrow_mut(&raw mut block_d), 0).name.arrow()
+                            as *const String,
                         string_view::of(c"d")
                     )),
                     expected_result: true
@@ -24805,7 +23736,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2059,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24820,15 +23751,12 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
                 }
             }
         }
-        let mut mid_eval_scope = DebugScriptScope::parent(optional::<DebugScriptScope>::arrow_mut(&raw mut block_d));
+        let mut mid_eval_scope = DebugScriptScope::parent(optional::arrow_mut(&raw mut block_d));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const mid_eval_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -24846,7 +23774,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2062,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24866,11 +23794,9 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_eval_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut mid_eval_scope
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_eval_scope(
+                        optional::arrow_mut(&raw mut mid_eval_scope)
+                    )),
                     expected_result: true
                 }
             );
@@ -24886,7 +23812,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2063,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24905,11 +23831,8 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
-                        &DebugScriptScope::parent(optional::<DebugScriptScope>::arrow_mut(&raw mut mid_eval_scope))
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
+                        &DebugScriptScope::parent(optional::arrow_mut(&raw mut mid_eval_scope))
                             .base
                             .base
                             .base
@@ -24931,7 +23854,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2064,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24946,8 +23869,8 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
                 }
             }
         }
-        let mid_eval_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let mid_eval_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 Script::eval_from_shared(inner_eval_script.arrow().arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -24960,10 +23883,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const block_b.base.base.base.base.base
                     )),
                     expected_result: true
@@ -24981,7 +23901,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2070,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25001,11 +23921,9 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_block_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut block_b
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_block_scope(
+                        optional::arrow_mut(&raw mut block_b)
+                    )),
                     expected_result: true
                 }
             );
@@ -25021,7 +23939,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2071,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25038,11 +23956,11 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"block_b->variable_count()".as_ptr(),
                 c"1".as_ptr(),
-                &DebugScriptScope::variable_count(optional::<DebugScriptScope>::arrow_mut(&raw mut block_b)),
+                &DebugScriptScope::variable_count(optional::arrow_mut(&raw mut block_b)),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -25068,12 +23986,11 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_equal_to_string_view::<
+                    assertion_result: AssertionResult::from_bool_2(String::is_equal_to_string_view::<
                         { EqualityType::WholeString as i32 },
                     >(
-                        DebugScriptScope::variable(optional::<DebugScriptScope>::arrow_mut(&raw mut block_b), 0)
-                            .name
-                            .arrow() as *const String,
+                        DebugScriptScope::variable(optional::arrow_mut(&raw mut block_b), 0).name.arrow()
+                            as *const String,
                         string_view::of(c"b")
                     )),
                     expected_result: true
@@ -25091,7 +24008,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2073,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25106,15 +24023,12 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
                 }
             }
         }
-        let mut fn_outer = DebugScriptScope::parent(optional::<DebugScriptScope>::arrow_mut(&raw mut block_b));
+        let mut fn_outer = DebugScriptScope::parent(optional::arrow_mut(&raw mut block_b));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const fn_outer.base.base.base.base.base
                     )),
                     expected_result: true
@@ -25132,7 +24046,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2076,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25152,11 +24066,9 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_function_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut fn_outer
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_function_scope(
+                        optional::arrow_mut(&raw mut fn_outer)
+                    )),
                     expected_result: true
                 }
             );
@@ -25172,7 +24084,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2077,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25189,11 +24101,11 @@ impl DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"fn_outer->start_position()".as_ptr(),
                 c"14".as_ptr(),
-                &DebugScriptScope::start_position(optional::<DebugScriptScope>::arrow_mut(&raw mut fn_outer)),
+                &DebugScriptScope::start_position(optional::arrow_mut(&raw mut fn_outer)),
                 &14,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -25222,7 +24134,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_EVAL_OUTER_SCOPE_CHAINED_DIRECT_EVAL_TEST_
 
 pub unsafe fn start_debug_scope_info_test_find_eval_outer_scope_chained_direct_eval_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_EVAL_OUTER_SCOPE_CHAINED_DIRECT_EVAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindEvalOuterScopeChainedDirectEval".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2039)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 2039), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 2039), UniquePtrDebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest>, UniquePtrDebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest>(TestFactoryImpl::<DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest>::new_debug_scope_info_test_find_eval_outer_scope_chained_direct_eval_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindEvalOuterScopeChainedDirectEval".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2039)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 2039), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 2039), UniquePtrDebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest>(TestFactoryImpl::<DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest>::new_debug_scope_info_test_find_eval_outer_scope_chained_direct_eval_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -25254,7 +24166,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_EVAL_OUTER_SCOPE_CHAINED_DIRECT_EVAL_TEST_
     rt::VTable<DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTestVtable {
         destroy: DebugScopeInfoTestFindEvalOuterScopeChainedDirectEvalTest::destroy,
         delete: |p0| unsafe {
@@ -25281,8 +24193,8 @@ impl DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest {
             this as *mut TestWithNativeContext,
             c"let top_a = 1;\nlet result;\n{\n  let top_b = 2;\n  result = eval('() => top_a');\n}\nresult;".as_ptr(),
         );
-        let eval_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let eval_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(inner.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -25296,10 +24208,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const block_b.base.base.base.base.base
                     )),
                     expected_result: true
@@ -25317,7 +24226,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2097,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25337,11 +24246,9 @@ impl DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_block_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut block_b
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_block_scope(
+                        optional::arrow_mut(&raw mut block_b)
+                    )),
                     expected_result: true
                 }
             );
@@ -25357,7 +24264,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2098,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25374,11 +24281,11 @@ impl DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"block_b->variable_count()".as_ptr(),
                 c"1".as_ptr(),
-                &DebugScriptScope::variable_count(optional::<DebugScriptScope>::arrow_mut(&raw mut block_b)),
+                &DebugScriptScope::variable_count(optional::arrow_mut(&raw mut block_b)),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -25404,12 +24311,11 @@ impl DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_equal_to_string_view::<
+                    assertion_result: AssertionResult::from_bool_2(String::is_equal_to_string_view::<
                         { EqualityType::WholeString as i32 },
                     >(
-                        DebugScriptScope::variable(optional::<DebugScriptScope>::arrow_mut(&raw mut block_b), 0)
-                            .name
-                            .arrow() as *const String,
+                        DebugScriptScope::variable(optional::arrow_mut(&raw mut block_b), 0).name.arrow()
+                            as *const String,
                         string_view::of(c"top_b")
                     )),
                     expected_result: true
@@ -25427,7 +24333,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2100,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25442,15 +24348,12 @@ impl DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest {
                 }
             }
         }
-        let mut script_scope = DebugScriptScope::parent(optional::<DebugScriptScope>::arrow_mut(&raw mut block_b));
+        let mut script_scope = DebugScriptScope::parent(optional::arrow_mut(&raw mut block_b));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &raw const script_scope.base.base.base.base.base
                     )),
                     expected_result: true
@@ -25468,7 +24371,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2103,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25488,11 +24391,9 @@ impl DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugScriptScope::is_script_scope(optional::<
-                        DebugScriptScope,
-                    >::arrow_mut(
-                        &raw mut script_scope
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::is_script_scope(
+                        optional::arrow_mut(&raw mut script_scope)
+                    )),
                     expected_result: true
                 }
             );
@@ -25508,7 +24409,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2104,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25527,16 +24428,8 @@ impl DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
-                        &DebugScriptScope::parent(optional::<DebugScriptScope>::arrow_mut(&raw mut script_scope))
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
+                        &DebugScriptScope::parent(optional::arrow_mut(&raw mut script_scope)).base.base.base.base.base
                     )),
                     expected_result: false
                 }
@@ -25553,7 +24446,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2105,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25576,7 +24469,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_EVAL_OUTER_SCOPE_TOP_LEVEL_SCRIPT_TEST_TES
 
 pub unsafe fn start_debug_scope_info_test_find_eval_outer_scope_top_level_script_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_EVAL_OUTER_SCOPE_TOP_LEVEL_SCRIPT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindEvalOuterScopeTopLevelScript".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2081)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 2081), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 2081), UniquePtrDebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest>, UniquePtrDebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest>(TestFactoryImpl::<DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest>::new_debug_scope_info_test_find_eval_outer_scope_top_level_script_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindEvalOuterScopeTopLevelScript".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2081)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 2081), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 2081), UniquePtrDebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest>(TestFactoryImpl::<DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest>::new_debug_scope_info_test_find_eval_outer_scope_top_level_script_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -25608,7 +24501,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_EVAL_OUTER_SCOPE_TOP_LEVEL_SCRIPT_TEST_VTA
     rt::VTable<DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTestVtable {
         destroy: DebugScopeInfoTestFindEvalOuterScopeTopLevelScriptTest::destroy,
         delete: |p0| unsafe {
@@ -25633,8 +24526,8 @@ impl DebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest {
         let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
         let regular =
             TestWithNativeContext::run_js_js_function(this as *mut TestWithNativeContext, c"(() => 1);".as_ptr());
-        let regular_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let regular_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(regular.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -25643,10 +24536,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &find_eval_outer_scope(
                             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                             regular_script
@@ -25672,7 +24562,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2113,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25691,8 +24581,8 @@ impl DebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest {
             this as *mut TestWithNativeContext,
             c"(0, eval)('(() => 1)');".as_ptr(),
         );
-        let indirect_eval_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let indirect_eval_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(indirect_eval.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -25701,10 +24591,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &find_eval_outer_scope(
                             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                             indirect_eval_script
@@ -25730,7 +24617,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2119,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25749,8 +24636,8 @@ impl DebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest {
             this as *mut TestWithNativeContext,
             c"new Function('return () => 1;')();".as_ptr(),
         );
-        let fn_ctor_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let fn_ctor_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(fn_ctor.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -25759,10 +24646,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(__optional_storage_base::<
-                        DebugScriptScope,
-                        OptionalDestructBaseTrue<DebugScriptScope>,
-                    >::has_value_2(
+                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
                         &find_eval_outer_scope(
                             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                             fn_ctor_script
@@ -25788,7 +24672,7 @@ impl DebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-scope-info-unittest.cc"),
                         2125,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25811,7 +24695,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_EVAL_OUTER_SCOPE_NON_DIRECT_EVAL_TEST_TEST
 
 pub unsafe fn start_debug_scope_info_test_find_eval_outer_scope_non_direct_eval_test_test_info() {
     *DEBUG_SCOPE_INFO_TEST_FIND_EVAL_OUTER_SCOPE_NON_DIRECT_EVAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindEvalOuterScopeNonDirectEval".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2108)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 2108), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 2108), UniquePtrDebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest>, UniquePtrDebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest>(TestFactoryImpl::<DebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest>::new_debug_scope_info_test_find_eval_outer_scope_non_direct_eval_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindEvalOuterScopeNonDirectEval".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2108)).0, get_type_id_debug_scope_info_test(), SuiteApiResolver::<DebugScopeInfoTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 2108), SuiteApiResolver::<DebugScopeInfoTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-scope-info-unittest.cc".as_ptr(), 2108), UniquePtrDebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest>(TestFactoryImpl::<DebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest>::new_debug_scope_info_test_find_eval_outer_scope_non_direct_eval_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -25843,7 +24727,7 @@ pub static DEBUG_SCOPE_INFO_TEST_FIND_EVAL_OUTER_SCOPE_NON_DIRECT_EVAL_TEST_VTAB
     rt::VTable<DebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTestVtable {
         destroy: DebugScopeInfoTestFindEvalOuterScopeNonDirectEvalTest::destroy,
         delete: |p0| unsafe {

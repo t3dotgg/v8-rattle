@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/node-cache-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrNodeCacheTestGetCachedNodesInt32Test, UniquePtrNodeCacheTestGetCachedNodesInt64Test,
     UniquePtrNodeCacheTestInt32ConstantBackToBackTest, UniquePtrNodeCacheTestInt32ConstantFiveTest,
@@ -64,7 +65,7 @@ impl NodeCacheTestInt32ConstantBackToBackTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(!pos.is_null()),
+                        assertion_result: AssertionResult::from_bool_2(!pos.is_null()),
                         expected_result: true
                     }
                 );
@@ -80,7 +81,7 @@ impl NodeCacheTestInt32ConstantBackToBackTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/node-cache-unittest.cc"),
                             24,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -100,7 +101,7 @@ impl NodeCacheTestInt32ConstantBackToBackTest {
                 let npos = Int32NodeCache::find(cache, i);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<*mut *mut Node, *mut *mut Node>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"pos".as_ptr(),
                         c"npos".as_ptr(),
@@ -135,7 +136,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Constant_back_to_back".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 19)).0, get_type_id_graph_test(), SuiteApiResolver::<GraphTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), 19), SuiteApiResolver::<GraphTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), 19), UniquePtrNodeCacheTestInt32ConstantBackToBackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeCacheTestInt32ConstantBackToBackTest>, UniquePtrNodeCacheTestInt32ConstantBackToBackTest>(TestFactoryImpl::<NodeCacheTestInt32ConstantBackToBackTest>::new_node_cache_test_int32_constant_back_to_back_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32Constant_back_to_back".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 19)).0, get_type_id_graph_test(), SuiteApiResolver::<GraphTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), 19), SuiteApiResolver::<GraphTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), 19), UniquePtrNodeCacheTestInt32ConstantBackToBackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNodeCacheTestInt32ConstantBackToBackTest>(TestFactoryImpl::<NodeCacheTestInt32ConstantBackToBackTest>::new_node_cache_test_int32_constant_back_to_back_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -165,7 +166,7 @@ pub static NODE_CACHE_TEST_INT32_CONSTANT_BACK_TO_BACK_TEST_VTABLE: rt::Const<(
     rt::VTable<NodeCacheTestInt32ConstantBackToBackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeCacheTestInt32ConstantBackToBackTestVtable {
         destroy: NodeCacheTestInt32ConstantBackToBackTest::destroy,
         delete: |p0| unsafe {
@@ -211,7 +212,7 @@ impl NodeCacheTestInt32ConstantFiveTest {
             let k = *(&raw mut constants as *mut i32).add(i);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut Node, *mut Node>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"nodes[i]".as_ptr(),
                     c"*cache.Find(k)".as_ptr(),
@@ -246,12 +247,12 @@ pub static NODE_CACHE_TEST_INT32_CONSTANT_FIVE_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_node_cache_test_int32_constant_five_test_test_info() {
     *NODE_CACHE_TEST_INT32_CONSTANT_FIVE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Int32Constant_five".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -269,10 +270,7 @@ pub unsafe fn start_node_cache_test_int32_constant_five_test_test_info() {
                 33,
             ),
             UniquePtrNodeCacheTestInt32ConstantFiveTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeCacheTestInt32ConstantFiveTest>,
-                    UniquePtrNodeCacheTestInt32ConstantFiveTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeCacheTestInt32ConstantFiveTest>(
                     TestFactoryImpl::<NodeCacheTestInt32ConstantFiveTest>::new_node_cache_test_int32_constant_five_test(
                     ),
                 ))
@@ -308,7 +306,7 @@ pub static NODE_CACHE_TEST_INT32_CONSTANT_FIVE_TEST_VTABLE: rt::Const<(
     rt::VTable<NodeCacheTestInt32ConstantFiveTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeCacheTestInt32ConstantFiveTestVtable {
         destroy: NodeCacheTestInt32ConstantFiveTest::destroy,
         delete: |p0| unsafe {
@@ -355,7 +353,7 @@ impl NodeCacheTestInt32ConstantHitsTest {
             if !(*pos).is_null() {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<*mut Node, *mut Node>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"nodes[i]".as_ptr(),
                         c"*pos".as_ptr(),
@@ -412,12 +410,12 @@ pub static NODE_CACHE_TEST_INT32_CONSTANT_HITS_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_node_cache_test_int32_constant_hits_test_test_info() {
     *NODE_CACHE_TEST_INT32_CONSTANT_HITS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Int32Constant_hits".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -435,10 +433,7 @@ pub unsafe fn start_node_cache_test_int32_constant_hits_test_test_info() {
                 51,
             ),
             UniquePtrNodeCacheTestInt32ConstantHitsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeCacheTestInt32ConstantHitsTest>,
-                    UniquePtrNodeCacheTestInt32ConstantHitsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeCacheTestInt32ConstantHitsTest>(
                     TestFactoryImpl::<NodeCacheTestInt32ConstantHitsTest>::new_node_cache_test_int32_constant_hits_test(
                     ),
                 ))
@@ -474,7 +469,7 @@ pub static NODE_CACHE_TEST_INT32_CONSTANT_HITS_TEST_VTABLE: rt::Const<(
     rt::VTable<NodeCacheTestInt32ConstantHitsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeCacheTestInt32ConstantHitsTestVtable {
         destroy: NodeCacheTestInt32ConstantHitsTest::destroy,
         delete: |p0| unsafe {
@@ -508,7 +503,7 @@ impl NodeCacheTestInt64ConstantBackToBackTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(!pos.is_null()),
+                        assertion_result: AssertionResult::from_bool_2(!pos.is_null()),
                         expected_result: true
                     }
                 );
@@ -524,7 +519,7 @@ impl NodeCacheTestInt64ConstantBackToBackTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/node-cache-unittest.cc"),
                             80,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -544,7 +539,7 @@ impl NodeCacheTestInt64ConstantBackToBackTest {
                 let npos = Int64NodeCache::find(cache, i);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<*mut *mut Node, *mut *mut Node>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"pos".as_ptr(),
                         c"npos".as_ptr(),
@@ -579,7 +574,7 @@ pub static NODE_CACHE_TEST_INT64_CONSTANT_BACK_TO_BACK_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_node_cache_test_int64_constant_back_to_back_test_test_info() {
     *NODE_CACHE_TEST_INT64_CONSTANT_BACK_TO_BACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int64Constant_back_to_back".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 75)).0, get_type_id_graph_test(), SuiteApiResolver::<GraphTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), 75), SuiteApiResolver::<GraphTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), 75), UniquePtrNodeCacheTestInt64ConstantBackToBackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeCacheTestInt64ConstantBackToBackTest>, UniquePtrNodeCacheTestInt64ConstantBackToBackTest>(TestFactoryImpl::<NodeCacheTestInt64ConstantBackToBackTest>::new_node_cache_test_int64_constant_back_to_back_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int64Constant_back_to_back".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 75)).0, get_type_id_graph_test(), SuiteApiResolver::<GraphTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), 75), SuiteApiResolver::<GraphTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), 75), UniquePtrNodeCacheTestInt64ConstantBackToBackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNodeCacheTestInt64ConstantBackToBackTest>(TestFactoryImpl::<NodeCacheTestInt64ConstantBackToBackTest>::new_node_cache_test_int64_constant_back_to_back_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -609,7 +604,7 @@ pub static NODE_CACHE_TEST_INT64_CONSTANT_BACK_TO_BACK_TEST_VTABLE: rt::Const<(
     rt::VTable<NodeCacheTestInt64ConstantBackToBackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeCacheTestInt64ConstantBackToBackTestVtable {
         destroy: NodeCacheTestInt64ConstantBackToBackTest::destroy,
         delete: |p0| unsafe {
@@ -656,7 +651,7 @@ impl NodeCacheTestInt64ConstantHitsTest {
             if !(*pos).is_null() {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<*mut Node, *mut Node>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"nodes[i]".as_ptr(),
                         c"*pos".as_ptr(),
@@ -713,12 +708,12 @@ pub static NODE_CACHE_TEST_INT64_CONSTANT_HITS_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_node_cache_test_int64_constant_hits_test_test_info() {
     *NODE_CACHE_TEST_INT64_CONSTANT_HITS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Int64Constant_hits".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -736,10 +731,7 @@ pub unsafe fn start_node_cache_test_int64_constant_hits_test_test_info() {
                 89,
             ),
             UniquePtrNodeCacheTestInt64ConstantHitsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodeCacheTestInt64ConstantHitsTest>,
-                    UniquePtrNodeCacheTestInt64ConstantHitsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodeCacheTestInt64ConstantHitsTest>(
                     TestFactoryImpl::<NodeCacheTestInt64ConstantHitsTest>::new_node_cache_test_int64_constant_hits_test(
                     ),
                 ))
@@ -775,7 +767,7 @@ pub static NODE_CACHE_TEST_INT64_CONSTANT_HITS_TEST_VTABLE: rt::Const<(
     rt::VTable<NodeCacheTestInt64ConstantHitsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeCacheTestInt64ConstantHitsTestVtable {
         destroy: NodeCacheTestInt64ConstantHitsTest::destroy,
         delete: |p0| unsafe {
@@ -816,7 +808,7 @@ impl NodeCacheTestGetCachedNodesInt32Test {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     PredicateFormatterFromMatcher::<ContainsMatcher>::call_2::<NodeVector, false>(
                         &raw mut gtest_ar,
-                        &make_predicate_formatter_from_matcher_2::<ContainsMatcher>(contains(*pos)),
+                        &make_predicate_formatter_from_matcher_2(contains(*pos)),
                         c"nodes".as_ptr(),
                         &raw const nodes,
                     );
@@ -851,7 +843,7 @@ impl NodeCacheTestGetCachedNodesInt32Test {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     PredicateFormatterFromMatcher::<ContainsMatcher>::call_2::<NodeVector, false>(
                         &raw mut gtest_ar,
-                        &make_predicate_formatter_from_matcher_2::<ContainsMatcher>(contains(n)),
+                        &make_predicate_formatter_from_matcher_2(contains(n)),
                         c"nodes".as_ptr(),
                         &raw const nodes,
                     );
@@ -883,7 +875,7 @@ pub static NODE_CACHE_TEST_GET_CACHED_NODES_INT32_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_node_cache_test_get_cached_nodes_int32_test_test_info() {
     *NODE_CACHE_TEST_GET_CACHED_NODES_INT32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetCachedNodes_int32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_type_id_graph_test(), SuiteApiResolver::<GraphTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), 113), SuiteApiResolver::<GraphTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), 113), UniquePtrNodeCacheTestGetCachedNodesInt32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeCacheTestGetCachedNodesInt32Test>, UniquePtrNodeCacheTestGetCachedNodesInt32Test>(TestFactoryImpl::<NodeCacheTestGetCachedNodesInt32Test>::new_node_cache_test_get_cached_nodes_int32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetCachedNodes_int32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_type_id_graph_test(), SuiteApiResolver::<GraphTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), 113), SuiteApiResolver::<GraphTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), 113), UniquePtrNodeCacheTestGetCachedNodesInt32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrNodeCacheTestGetCachedNodesInt32Test>(TestFactoryImpl::<NodeCacheTestGetCachedNodesInt32Test>::new_node_cache_test_get_cached_nodes_int32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -913,7 +905,7 @@ pub static NODE_CACHE_TEST_GET_CACHED_NODES_INT32_TEST_VTABLE: rt::Const<(
     rt::VTable<NodeCacheTestGetCachedNodesInt32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeCacheTestGetCachedNodesInt32TestVtable {
         destroy: NodeCacheTestGetCachedNodesInt32Test::destroy,
         delete: |p0| unsafe {
@@ -954,7 +946,7 @@ impl NodeCacheTestGetCachedNodesInt64Test {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     PredicateFormatterFromMatcher::<ContainsMatcher>::call_2::<NodeVector, false>(
                         &raw mut gtest_ar,
-                        &make_predicate_formatter_from_matcher_2::<ContainsMatcher>(contains(*pos)),
+                        &make_predicate_formatter_from_matcher_2(contains(*pos)),
                         c"nodes".as_ptr(),
                         &raw const nodes,
                     );
@@ -989,7 +981,7 @@ impl NodeCacheTestGetCachedNodesInt64Test {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     PredicateFormatterFromMatcher::<ContainsMatcher>::call_2::<NodeVector, false>(
                         &raw mut gtest_ar,
-                        &make_predicate_formatter_from_matcher_2::<ContainsMatcher>(contains(n)),
+                        &make_predicate_formatter_from_matcher_2(contains(n)),
                         c"nodes".as_ptr(),
                         &raw const nodes,
                     );
@@ -1021,7 +1013,7 @@ pub static NODE_CACHE_TEST_GET_CACHED_NODES_INT64_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_node_cache_test_get_cached_nodes_int64_test_test_info() {
     *NODE_CACHE_TEST_GET_CACHED_NODES_INT64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetCachedNodes_int64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 136)).0, get_type_id_graph_test(), SuiteApiResolver::<GraphTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), 136), SuiteApiResolver::<GraphTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), 136), UniquePtrNodeCacheTestGetCachedNodesInt64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeCacheTestGetCachedNodesInt64Test>, UniquePtrNodeCacheTestGetCachedNodesInt64Test>(TestFactoryImpl::<NodeCacheTestGetCachedNodesInt64Test>::new_node_cache_test_get_cached_nodes_int64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetCachedNodes_int64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 136)).0, get_type_id_graph_test(), SuiteApiResolver::<GraphTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), 136), SuiteApiResolver::<GraphTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(), 136), UniquePtrNodeCacheTestGetCachedNodesInt64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrNodeCacheTestGetCachedNodesInt64Test>(TestFactoryImpl::<NodeCacheTestGetCachedNodesInt64Test>::new_node_cache_test_get_cached_nodes_int64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1051,7 +1043,7 @@ pub static NODE_CACHE_TEST_GET_CACHED_NODES_INT64_TEST_VTABLE: rt::Const<(
     rt::VTable<NodeCacheTestGetCachedNodesInt64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeCacheTestGetCachedNodesInt64TestVtable {
         destroy: NodeCacheTestGetCachedNodesInt64Test::destroy,
         delete: |p0| unsafe {

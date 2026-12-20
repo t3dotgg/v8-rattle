@@ -9,7 +9,7 @@
 // From third_party/llvm-libc/src/src/__support/math/asin_utils.h
 
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_with_a_dyadic_float_dyadic_float_dyadic_float;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_with_value_with_15_args;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
     exact_add_fast2_sum, quick_mult_number_pair,
 };
@@ -1714,7 +1714,7 @@ pub static PI_F128: rt::Const<DyadicFloat<128, 2>> = rt::Const::new(DyadicFloat:
 
 #[inline]
 pub unsafe fn asin_eval(u: *const DyadicFloat<128, 2>, idx: u32) -> DyadicFloat<128, 2> {
-    polyeval_with_a_dyadic_float_dyadic_float_dyadic_float(
+    polyeval_with_value_with_15_args(
         u,
         &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[0],
         &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[1],

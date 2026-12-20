@@ -33,7 +33,7 @@ pub unsafe fn promote_even_to_unsigned_tag_2(
 
     // Simply need to zero out the upper bits of each lane of the bitcasted
     // vector.
-    and::<u16, 8>(bit_cast::<u16, 8, u8, 16>(d_to, v), set_u16(d_to, limits_max_u8() as u16))
+    and(bit_cast(d_to, v), set_u16(d_to, limits_max_u8() as u16))
 }
 
 #[inline(always)]
@@ -49,7 +49,7 @@ pub unsafe fn promote_even_to_unsigned_tag_4(
 
     // Simply need to zero out the upper bits of each lane of the bitcasted
     // vector.
-    and::<u32, 4>(bit_cast::<u32, 4, u16, 8>(d_to, v), set_u32(d_to, limits_max_u16() as u32))
+    and(bit_cast(d_to, v), set_u32(d_to, limits_max_u16() as u32))
 }
 
 rt::forward!(UnsignedTag as PromoteEvenTo<2, u16, 8, u8, 16, Simd<u16, 8>, Vec128<u8, 16>>: promote_even_to(p1: Self, p2: SizeTag<2>, p3: Self, d_to: Simd<u16, 8>, v: Vec128<u8, 16>) -> Vec128<u16, 8> = promote_even_to_unsigned_tag_2);
@@ -79,7 +79,7 @@ where
 
     // The right shift below will zero out the upper kToLaneSize * 4 bits of the
     // result.
-    <Vec128<T, N> as ShiftRight<K>>::shift_right(bit_cast::<T, N, U, M>(d_to, v))
+    <Vec128<T, N> as ShiftRight<K>>::shift_right(bit_cast(d_to, v))
 }
 
 pub trait ShiftRight<const BITS: i32>: Sized {
@@ -121,5 +121,5 @@ pub unsafe fn promote_odd_to<T: Copy, const N: usize, U: Copy, const M: usize, c
 where
     Vec128<T, N>: ShiftRight<L>,
 {
-    promote_odd_to_unsigned_tag::<K, T, N, U, M, L>(type_tag::<0>(), rt::zeroed::<SizeTag<K>>(), type_tag::<0>(), d, v)
+    promote_odd_to_unsigned_tag::<K, _, _, _, _, L>(type_tag(), rt::zeroed::<SizeTag<K>>(), type_tag(), d, v)
 }

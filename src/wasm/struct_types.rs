@@ -4,11 +4,13 @@
 //
 // From src/wasm/struct-types.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::src::base::iterator::iterator_range;
 use crate::src::base::logging::unimplemented;
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::common::globals::{DOUBLE_SIZE, TAGGED_SIZE};
-use crate::src::copies::base::macros::round_up_x_u32;
+use crate::src::copies::base::macros::round_up_value_u32;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::wasm::value_type::{
     CanonicalTypeIndex, CanonicalValueType, ModuleTypeIndex, ValueType, ValueTypeBase, generic_kind,
@@ -40,7 +42,7 @@ pub struct BuilderImpl<Subclass, ValueTypeSubclass, SignatureStorageOrZone> {
     pub field_offsets: *mut u32,
     pub buffer: *mut ValueTypeSubclass,
     pub mutabilities: *mut bool,
-    pub _of: std::marker::PhantomData<Subclass>,
+    pub _of: PhantomData<Subclass>,
 }
 
 #[repr(u8)]
@@ -59,20 +61,21 @@ impl<Subclass: Copy, ValueTypeSubclass: Copy> BuilderImpl<Subclass, ValueTypeSub
             is_descriptor,
             is_shared,
             cursor: 0,
-            field_offsets: std::ptr::null_mut::<u32>(),
-            buffer: std::ptr::null_mut::<ValueTypeSubclass>(),
-            mutabilities: std::ptr::null_mut::<bool>(),
-            _of: std::marker::PhantomData,
+            field_offsets: ptr::null_mut(),
+            buffer: ptr::null_mut(),
+            mutabilities: ptr::null_mut(),
+            _of: PhantomData,
         };
         this.field_offsets = Zone::allocate_array::<u32>(storage, this.field_count as usize);
         this.buffer = Zone::allocate_array::<ValueTypeSubclass>(storage, field_count as i32 as usize);
-        this.mutabilities = Zone::allocate_array_2::<bool>(storage, field_count as i32 as usize);
+        this.mutabilities = Zone::allocate_array::<bool>(storage, field_count as i32 as usize);
         this
     }
 
     #[inline]
     pub unsafe fn set_total_fields_size(this: *mut Self, size: u32) {
         if (*this).field_count == 0 {
+            // DCHECK_EQ(!v8_flags.wasm_merged_descriptors && is_descriptor_ ? kTaggedSize : 0, size);
             return;
         }
         *(*this).field_offsets.offset((*this).field_count.wrapping_sub(1) as isize) = size;
@@ -83,7 +86,8 @@ impl<Subclass: Copy, ValueTypeSubclass: Copy> BuilderImpl<Subclass, ValueTypeSub
     where
         Subclass: New<ValueTypeSubclass>,
     {
-        let result = Zone::make::<Subclass>(
+        // DCHECK_EQ(cursor, field_count);
+        let result = Zone::make(
             (*this).storage,
             <Subclass as New<ValueTypeSubclass>>::new(
                 (*this).field_count,
@@ -106,12 +110,14 @@ impl<Subclass: Copy, ValueTypeSubclass: Copy, SignatureStorageOrZone: Copy>
 {
     #[inline]
     pub unsafe fn add_field(this: *mut Self, type_: ValueTypeSubclass, mutability: bool, offset: u32) {
+        // DCHECK_LT(cursor, field_count);
         if (*this).cursor > 0 {
             *(*this).field_offsets.offset((*this).cursor.wrapping_sub(1) as isize) = offset;
         } else {
             // offset == 0 could mean that we'll compute the offsets later,
             // or that this is the first field's offset being copied over from
             // another struct type.
+            // DCHECK(offset == 0 || (!v8_flags.wasm_merged_descriptors && is_descriptor && offset == TAGGED_SIZE));
         }
         *(*this).mutabilities.offset((*this).cursor as isize) = mutability;
         *(*this).buffer.offset({
@@ -132,6 +138,7 @@ impl StructTypeBase {
         is_descriptor: bool,
         is_shared: SharedFlag,
     ) -> Self {
+        rt::dcheck!(field_count as usize <= V8_MAX_WASM_STRUCT_FIELDS);
         Self { field_count: field_count as u16, is_descriptor, is_shared, field_offsets, reps, mutabilities }
     }
 
@@ -145,17 +152,16 @@ impl StructTypeBase {
     pub unsafe fn field_count(this: *const Self) -> u32 { (*this).field_count as u32 }
 
     #[inline]
+    // DCHECK_LT(index, field_count);
     pub unsafe fn field(this: *const Self, index: u32) -> ValueTypeBase { *(*this).reps.offset(index as isize) }
 
     #[inline]
+    // DCHECK_LT(index, field_count);
     pub unsafe fn mutability(this: *const Self, index: u32) -> bool { *(*this).mutabilities.offset(index as isize) }
 
     #[inline]
     pub unsafe fn mutabilities(this: *const Self) -> iterator_range<*const bool> {
-        iterator_range::<*const bool>::with_begin(
-            (*this).mutabilities,
-            (*this).mutabilities.offset((*this).field_count as isize),
-        )
+        iterator_range::with_begin((*this).mutabilities, (*this).mutabilities.offset((*this).field_count as isize))
     }
 
     /// Returns the offset of this field in the runtime representation of the
@@ -163,19 +169,21 @@ impl StructTypeBase {
     /// header).
     #[inline]
     pub unsafe fn field_offset(this: *const Self, index: u32) -> u32 {
+        rt::dcheck!(index < Self::field_count(this));
         if index == 0 {
-            if V8_FLAGS.wasm_merged_descriptors.to_bool() {
+            if V8_FLAGS.wasm_merged_descriptors.to_value() {
                 return 0;
             }
             return if Self::is_descriptor(this) { TAGGED_SIZE } else { 0i32 } as u32;
         }
+        // DCHECK(offsets_initialized);
         *(*this).field_offsets.offset((index - 1) as isize)
     }
 
     #[inline]
     pub unsafe fn total_fields_size(this: *const Self) -> u32 {
         if Self::field_count(this) == 0 {
-            if V8_FLAGS.wasm_merged_descriptors.to_bool() {
+            if V8_FLAGS.wasm_merged_descriptors.to_value() {
                 return 0;
             }
             return if Self::is_descriptor(this) { TAGGED_SIZE } else { 0i32 } as u32;
@@ -185,9 +193,9 @@ impl StructTypeBase {
 
     #[inline]
     pub unsafe fn align(this: *mut Self, offset: u32, alignment: u32, is_shared: SharedFlag) -> u32 {
-        round_up_x_u32(
+        round_up_value_u32(
             offset,
-            alignment.min(if *SharedFlag::to_bool(&raw const is_shared) { DOUBLE_SIZE } else { TAGGED_SIZE } as u32)
+            alignment.min(if *SharedFlag::to_ref(&raw const is_shared) { DOUBLE_SIZE } else { TAGGED_SIZE } as u32)
                 as isize,
         )
     }
@@ -197,13 +205,14 @@ impl StructTypeBase {
         if Self::field_count(this) == 0 {
             return;
         }
-        if Self::is_descriptor(this) && *SharedFlag::to_bool(&Self::is_shared(this)) {
+        // DCHECK(!offsets_initialized);
+        if Self::is_descriptor(this) && *SharedFlag::to_ref(&Self::is_shared(this)) {
             // TODO(42204563, 403372470): Implement shared custom descriptors and
             // update the offset calculation for the first field.
             unimplemented!();
         }
         let mut offset: u32 = 0;
-        if !V8_FLAGS.wasm_merged_descriptors.to_bool() && Self::is_descriptor(this) {
+        if !V8_FLAGS.wasm_merged_descriptors.to_value() && Self::is_descriptor(this) {
             // Non-merged descriptors reserve a slot.
             offset = TAGGED_SIZE as u32;
         }
@@ -249,7 +258,7 @@ impl StructTypeBase {
             }
             i += 1;
         }
-        offset = round_up_x_u32(offset, TAGGED_SIZE as isize);
+        offset = round_up_value_u32(offset, TAGGED_SIZE as isize);
         *(*this).field_offsets.offset(Self::field_count(this).wrapping_sub(1) as isize) = offset;
     }
 

@@ -15,35 +15,18 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__algorithm/adjacent_find.h, third_party/libc++/src/include/__algorithm/all_of.h, third_party/libc++/src/include/__algorithm/any_of.h, third_party/libc++/src/include/__algorithm/binary_search.h, third_party/libc++/src/include/__algorithm/clamp.h, third_party/libc++/src/include/__algorithm/comp.h, third_party/libc++/src/include/__algorithm/copy.h, third_party/libc++/src/include/__algorithm/copy_backward.h, third_party/libc++/src/include/__algorithm/copy_if.h, third_party/libc++/src/include/__algorithm/copy_move_common.h, third_party/libc++/src/include/__algorithm/copy_n.h, third_party/libc++/src/include/__algorithm/count.h, third_party/libc++/src/include/__algorithm/count_if.h, third_party/libc++/src/include/__algorithm/equal.h, third_party/libc++/src/include/__algorithm/fill.h, third_party/libc++/src/include/__algorithm/fill_n.h, third_party/libc++/src/include/__algorithm/find.h, third_party/libc++/src/include/__algorithm/find_end.h, third_party/libc++/src/include/__algorithm/find_first_of.h, third_party/libc++/src/include/__algorithm/find_if.h, third_party/libc++/src/include/__algorithm/for_each.h, third_party/libc++/src/include/__algorithm/generate.h, third_party/libc++/src/include/__algorithm/half_positive.h, third_party/libc++/src/include/__algorithm/in_out_result.h, third_party/libc++/src/include/__algorithm/includes.h, third_party/libc++/src/include/__algorithm/inplace_merge.h, third_party/libc++/src/include/__algorithm/iter_swap.h, third_party/libc++/src/include/__algorithm/iterator_operations.h, third_party/libc++/src/include/__algorithm/lexicographical_compare.h, third_party/libc++/src/include/__algorithm/lower_bound.h, third_party/libc++/src/include/__algorithm/make_heap.h, third_party/libc++/src/include/__algorithm/max.h, third_party/libc++/src/include/__algorithm/max_element.h, third_party/libc++/src/include/__algorithm/min.h, third_party/libc++/src/include/__algorithm/min_element.h, third_party/libc++/src/include/__algorithm/mismatch.h, third_party/libc++/src/include/__algorithm/move.h, third_party/libc++/src/include/__algorithm/move_backward.h, third_party/libc++/src/include/__algorithm/none_of.h, third_party/libc++/src/include/__algorithm/partial_sort.h, third_party/libc++/src/include/__algorithm/partition.h, third_party/libc++/src/include/__algorithm/pop_heap.h, third_party/libc++/src/include/__algorithm/push_heap.h, third_party/libc++/src/include/__algorithm/ranges_any_of.h, third_party/libc++/src/include/__algorithm/ranges_equal.h, third_party/libc++/src/include/__algorithm/ranges_fill.h, third_party/libc++/src/include/__algorithm/ranges_lower_bound.h, third_party/libc++/src/include/__algorithm/ranges_max_element.h, third_party/libc++/src/include/__algorithm/ranges_min_element.h, third_party/libc++/src/include/__algorithm/ranges_sort.h, third_party/libc++/src/include/__algorithm/ranges_transform.h, third_party/libc++/src/include/__algorithm/ranges_upper_bound.h, third_party/libc++/src/include/__algorithm/remove.h, third_party/libc++/src/include/__algorithm/remove_if.h, third_party/libc++/src/include/__algorithm/replace.h, third_party/libc++/src/include/__algorithm/reverse.h, third_party/libc++/src/include/__algorithm/rotate.h, third_party/libc++/src/include/__algorithm/search.h, third_party/libc++/src/include/__algorithm/set_intersection.h, third_party/libc++/src/include/__algorithm/shuffle.h, third_party/libc++/src/include/__algorithm/sift_down.h, third_party/libc++/src/include/__algorithm/simd_utils.h, third_party/libc++/src/include/__algorithm/sort.h, third_party/libc++/src/include/__algorithm/sort_heap.h, third_party/libc++/src/include/__algorithm/stable_sort.h, third_party/libc++/src/include/__algorithm/swap_ranges.h, third_party/libc++/src/include/__algorithm/transform.h, third_party/libc++/src/include/__algorithm/unique.h, third_party/libc++/src/include/__algorithm/unique_copy.h, third_party/libc++/src/include/__algorithm/unwrap_iter.h, third_party/libc++/src/include/__algorithm/unwrap_range.h, third_party/libc++/src/include/__algorithm/upper_bound.h
+// From third_party/libc++/src/include/__algorithm/adjacent_find.h, third_party/libc++/src/include/__algorithm/all_of.h, third_party/libc++/src/include/__algorithm/any_of.h, third_party/libc++/src/include/__algorithm/binary_search.h, third_party/libc++/src/include/__algorithm/clamp.h, third_party/libc++/src/include/__algorithm/comp.h, third_party/libc++/src/include/__algorithm/copy.h, third_party/libc++/src/include/__algorithm/copy_backward.h, third_party/libc++/src/include/__algorithm/copy_if.h, third_party/libc++/src/include/__algorithm/copy_move_common.h, third_party/libc++/src/include/__algorithm/copy_n.h, third_party/libc++/src/include/__algorithm/count.h, third_party/libc++/src/include/__algorithm/count_if.h, third_party/libc++/src/include/__algorithm/equal.h, third_party/libc++/src/include/__algorithm/fill.h, third_party/libc++/src/include/__algorithm/fill_n.h, third_party/libc++/src/include/__algorithm/find.h, third_party/libc++/src/include/__algorithm/find_end.h, third_party/libc++/src/include/__algorithm/find_first_of.h, third_party/libc++/src/include/__algorithm/find_if.h, third_party/libc++/src/include/__algorithm/for_each.h, third_party/libc++/src/include/__algorithm/for_each_segment.h, third_party/libc++/src/include/__algorithm/generate.h, third_party/libc++/src/include/__algorithm/half_positive.h, third_party/libc++/src/include/__algorithm/in_out_result.h, third_party/libc++/src/include/__algorithm/includes.h, third_party/libc++/src/include/__algorithm/inplace_merge.h, third_party/libc++/src/include/__algorithm/iter_swap.h, third_party/libc++/src/include/__algorithm/iterator_operations.h, third_party/libc++/src/include/__algorithm/lexicographical_compare.h, third_party/libc++/src/include/__algorithm/lower_bound.h, third_party/libc++/src/include/__algorithm/make_heap.h, third_party/libc++/src/include/__algorithm/max.h, third_party/libc++/src/include/__algorithm/max_element.h, third_party/libc++/src/include/__algorithm/min.h, third_party/libc++/src/include/__algorithm/min_element.h, third_party/libc++/src/include/__algorithm/mismatch.h, third_party/libc++/src/include/__algorithm/move.h, third_party/libc++/src/include/__algorithm/move_backward.h, third_party/libc++/src/include/__algorithm/none_of.h, third_party/libc++/src/include/__algorithm/partial_sort.h, third_party/libc++/src/include/__algorithm/partition.h, third_party/libc++/src/include/__algorithm/pop_heap.h, third_party/libc++/src/include/__algorithm/push_heap.h, third_party/libc++/src/include/__algorithm/ranges_any_of.h, third_party/libc++/src/include/__algorithm/ranges_equal.h, third_party/libc++/src/include/__algorithm/ranges_fill.h, third_party/libc++/src/include/__algorithm/ranges_lower_bound.h, third_party/libc++/src/include/__algorithm/ranges_max_element.h, third_party/libc++/src/include/__algorithm/ranges_min_element.h, third_party/libc++/src/include/__algorithm/ranges_sort.h, third_party/libc++/src/include/__algorithm/ranges_transform.h, third_party/libc++/src/include/__algorithm/ranges_upper_bound.h, third_party/libc++/src/include/__algorithm/remove.h, third_party/libc++/src/include/__algorithm/remove_if.h, third_party/libc++/src/include/__algorithm/replace.h, third_party/libc++/src/include/__algorithm/reverse.h, third_party/libc++/src/include/__algorithm/rotate.h, third_party/libc++/src/include/__algorithm/search.h, third_party/libc++/src/include/__algorithm/set_intersection.h, third_party/libc++/src/include/__algorithm/shuffle.h, third_party/libc++/src/include/__algorithm/sift_down.h, third_party/libc++/src/include/__algorithm/simd_utils.h, third_party/libc++/src/include/__algorithm/sort.h, third_party/libc++/src/include/__algorithm/sort_heap.h, third_party/libc++/src/include/__algorithm/stable_sort.h, third_party/libc++/src/include/__algorithm/swap_ranges.h, third_party/libc++/src/include/__algorithm/transform.h, third_party/libc++/src/include/__algorithm/unique.h, third_party/libc++/src/include/__algorithm/unique_copy.h, third_party/libc++/src/include/__algorithm/unwrap_iter.h, third_party/libc++/src/include/__algorithm/unwrap_range.h, third_party/libc++/src/include/__algorithm/upper_bound.h
 // What libv8.so has in another form than lib/algorithm.rs, or alone.
 
 use super::*;
+use crate::lib::memory;
 use crate::lib::iterator::WrapIterFnPtr;
 use crate::lib::memory::{__assume_valid_range_fn, __to_address_fn};
 use crate::lib::string::{__constexpr_memmove_fn, __constexpr_memmove_fn_const};
-use crate::lib::type_traits::{__invoke_find_generic_closure_fn, __invoke_identity_fn};
+use crate::lib::type_traits::{__invoke_find_generic_closure_fn, __invoke_identity};
 use crate::lib::utility::{PairFn_3, pair_2};
 
 impl __copy_impl {
-    #[inline]
-    pub unsafe fn call_task(
-        self,
-        mut __first: MoveIteratorTask,
-        __last: MoveIteratorTask,
-        mut __result: *mut unique_ptr<Task, default_delete<Task>>,
-    ) -> InOutResultTaskWrapIter {
-        while !eq_ptr::<unique_ptr<Task, default_delete<Task>>>(&raw const __first, &raw const __last) {
-            unique_ptr::<Task, default_delete<Task>>::assign_move_task(
-                __result,
-                MoveIteratorTask::deref(&raw const __first),
-            );
-            MoveIteratorTask::inc(&raw mut __first);
-            __result = __result.add(1);
-        }
-        InOutResultTaskWrapIter { __in: __first, __out: __result }
-    }
-
     #[inline]
     pub unsafe fn call_ptr_fn(
         self,
@@ -55,14 +38,7 @@ impl __copy_impl {
     }
 }
 
-#[inline]
-pub unsafe fn __copy_task(
-    __first: MoveIteratorTask,
-    __last: MoveIteratorTask,
-    __result: *mut unique_ptr<Task, default_delete<Task>>,
-) -> InOutResultTaskWrapIter {
-    __copy_move_unwrap_iters_task_copy_impl(__first, __last, __result)
-}
+rt::forward!(__copy_impl as CallWithFirstFn<*const Option<unsafe extern "C" fn(*mut Isolate)>>: call(this: Self, __first: *const Option<unsafe extern "C" fn(*mut Isolate)>, __last: *const Option<unsafe extern "C" fn(*mut Isolate)>, __result: *mut Option<unsafe extern "C" fn(*mut Isolate)>) -> InOutResultFn_3<*const Option<unsafe extern "C" fn(*mut Isolate)>> = Self::call_ptr_fn);
 
 #[inline]
 pub unsafe fn __copy_fn(
@@ -70,7 +46,7 @@ pub unsafe fn __copy_fn(
     __last: *const Option<unsafe extern "C" fn(*mut Isolate)>,
     __result: *mut Option<unsafe extern "C" fn(*mut Isolate)>,
 ) -> InOutResultFn_3<*const Option<unsafe extern "C" fn(*mut Isolate)>> {
-    __copy_move_unwrap_iters_fn_copy_impl(__first, __last, __result)
+    __copy_move_unwrap_iters_fn::<__copy_impl, _>(__first, __last, __result)
 }
 
 #[inline]
@@ -104,276 +80,86 @@ pub unsafe fn __copy_trivial_impl_fn_const(
     InOutResultFn_3::<*const Option<unsafe extern "C" fn(*mut Isolate)>> { __in: __last, __out: __result.add(n) }
 }
 
-#[inline]
-pub unsafe fn __copy_move_unwrap_iters_task_copy_impl(
-    __first: MoveIteratorTask,
-    __last: MoveIteratorTask,
-    __out_first: *mut unique_ptr<Task, default_delete<Task>>,
-) -> InOutResultTaskWrapIter {
-    let range =
-        __unwrap_range_2::<MoveIteratorTask, MoveIteratorTask, UnwrapIterImplFalse<MoveIteratorTask>>(__first, __last);
-    let result = rt::zeroed!(__copy_impl).call_task(
-        range.first,
-        range.second,
-        __unwrap_iter::<*mut unique_ptr<Task, default_delete<Task>>>(__out_first),
-    );
-    InOutResultTaskWrapIter {
-        __in: __rewrap_range::<MoveIteratorTask, MoveIteratorTask, UnwrapIterImplFalse<MoveIteratorTask>>(
-            __first,
-            result.__in,
-        ),
-        __out: __rewrap_iter::<
-            *mut unique_ptr<Task, default_delete<Task>>,
-            *mut unique_ptr<Task, default_delete<Task>>,
-            __unwrap_iter_impl<*mut unique_ptr<Task, default_delete<Task>>>,
-        >(__out_first, result.__out),
-    }
+pub trait CallWithFirstFn<T>: Sized {
+    unsafe fn call(
+        this: Self,
+        __first: T,
+        __last: T,
+        __result: *mut Option<unsafe extern "C" fn(*mut Isolate)>,
+    ) -> InOutResultFn_3<T>;
 }
 
 #[inline]
-pub unsafe fn __copy_move_unwrap_iters_fn_copy_impl(
-    __first: *const Option<unsafe extern "C" fn(*mut Isolate)>,
-    __last: *const Option<unsafe extern "C" fn(*mut Isolate)>,
+pub unsafe fn __copy_move_unwrap_iters_fn<_Algorithm: Copy, _InIter: Copy>(
+    __first: _InIter,
+    __last: _InIter,
     __out_first: *mut Option<unsafe extern "C" fn(*mut Isolate)>,
-) -> InOutResultFn_3<*const Option<unsafe extern "C" fn(*mut Isolate)>> {
-    let range = __unwrap_range_fn::<*const Option<unsafe extern "C" fn(*mut Isolate)>>(__first, __last);
-    let result = rt::zeroed!(__copy_impl).call_ptr_fn(
+) -> InOutResultFn_3<_InIter>
+where
+    _Algorithm: CallWithFirstFn<_InIter>,
+    __unwrap_iter_impl<_InIter>: RewrapFn<_InIter>,
+{
+    let range = __unwrap_range_fn(__first, __last);
+    let result = <_Algorithm as CallWithFirstFn<_InIter>>::call(
+        rt::zeroed::<_Algorithm>(),
         range.first,
         range.second,
-        __unwrap_iter_fn::<*mut Option<unsafe extern "C" fn(*mut Isolate)>>(__out_first),
+        __unwrap_iter_fn(__out_first),
     );
-    InOutResultFn_3::<*const Option<unsafe extern "C" fn(*mut Isolate)>> {
-        __in: __rewrap_range_fn::<*const Option<unsafe extern "C" fn(*mut Isolate)>>(__first, result.__in),
+    InOutResultFn_3::<_InIter> {
+        __in: __rewrap_range_fn::<_InIter>(__first, result.__in),
         __out: __rewrap_iter_2::<*mut Option<unsafe extern "C" fn(*mut Isolate)>>(__out_first, result.__out),
     }
 }
 
 #[inline]
-pub unsafe fn __copy_move_unwrap_iters_pair_move_backward_impl(
-    __first: *mut PairU8SpanDomainDispatcher,
-    __last: *mut PairU8SpanDomainDispatcher,
-    __out_first: *mut PairU8SpanDomainDispatcher,
-) -> __in_out_result<*mut PairU8SpanDomainDispatcher, *mut PairU8SpanDomainDispatcher> {
-    let range = __unwrap_range::<*mut PairU8SpanDomainDispatcher>(__first, __last);
-    let result = rt::zeroed!(__move_backward_impl).call_pair(
-        range.first,
-        range.second,
-        __unwrap_iter::<*mut PairU8SpanDomainDispatcher>(__out_first),
-    );
-    __in_out_result::<*mut PairU8SpanDomainDispatcher, *mut PairU8SpanDomainDispatcher> {
+pub unsafe fn __copy_move_unwrap_iters_pair_move_backward_impl<T: Copy, U: Copy>(
+    __first: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+    __last: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+    __out_first: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+) -> __in_out_result<*mut pair<T, unique_ptr<U, default_delete<U>>>, *mut pair<T, unique_ptr<U, default_delete<U>>>>
+where
+    default_delete<U>: memory::Call_2<*mut U, (), (), ()>,
+{
+    let range = __unwrap_range(__first, __last);
+    let result = rt::zeroed!(__move_backward_impl).call_pair(range.first, range.second, __unwrap_iter(__out_first));
+    __in_out_result::<*mut pair<T, unique_ptr<U, default_delete<U>>>, *mut pair<T, unique_ptr<U, default_delete<U>>>> {
         __in: __rewrap_range::<
-            *mut PairU8SpanDomainDispatcher,
-            *mut PairU8SpanDomainDispatcher,
-            __unwrap_iter_impl<*mut PairU8SpanDomainDispatcher>,
+            *mut pair<T, unique_ptr<U, default_delete<U>>>,
+            _,
+            __unwrap_iter_impl<*mut pair<T, unique_ptr<U, default_delete<U>>>>,
         >(__first, result.__in),
         __out: __rewrap_iter::<
-            *mut PairU8SpanDomainDispatcher,
-            *mut PairU8SpanDomainDispatcher,
-            __unwrap_iter_impl<*mut PairU8SpanDomainDispatcher>,
+            *mut pair<T, unique_ptr<U, default_delete<U>>>,
+            _,
+            __unwrap_iter_impl<*mut pair<T, unique_ptr<U, default_delete<U>>>>,
         >(__out_first, result.__out),
     }
 }
 
 #[inline]
-pub unsafe fn __copy_move_unwrap_iters_default_foreground_task_runner_nestability_move_backward_impl(
-    __first: *mut PairDefaultForegroundTaskRunnerNestability,
-    __last: *mut PairDefaultForegroundTaskRunnerNestability,
-    __out_first: *mut PairDefaultForegroundTaskRunnerNestability,
-) -> __in_out_result<*mut PairDefaultForegroundTaskRunnerNestability, *mut PairDefaultForegroundTaskRunnerNestability> {
-    let range = __unwrap_range::<*mut PairDefaultForegroundTaskRunnerNestability>(__first, __last);
-    let result = rt::zeroed!(__move_backward_impl).call_default_foreground_task_runner_nestability(
-        range.first,
-        range.second,
-        __unwrap_iter::<*mut PairDefaultForegroundTaskRunnerNestability>(__out_first),
-    );
-    __in_out_result::<*mut PairDefaultForegroundTaskRunnerNestability, *mut PairDefaultForegroundTaskRunnerNestability> {
+pub unsafe fn __copy_move_unwrap_iters_pair_move_impl<T: Copy, U: Copy>(
+    __first: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+    __last: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+    __out_first: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+) -> __in_out_result<*mut pair<T, unique_ptr<U, default_delete<U>>>, *mut pair<T, unique_ptr<U, default_delete<U>>>>
+where
+    default_delete<U>: memory::Call_2<*mut U, (), (), ()>,
+{
+    let range = __unwrap_range(__first, __last);
+    let result = rt::zeroed!(__move_impl).call_pair(range.first, range.second, __unwrap_iter(__out_first));
+    __in_out_result::<*mut pair<T, unique_ptr<U, default_delete<U>>>, *mut pair<T, unique_ptr<U, default_delete<U>>>> {
         __in: __rewrap_range::<
-            *mut PairDefaultForegroundTaskRunnerNestability,
-            *mut PairDefaultForegroundTaskRunnerNestability,
-            __unwrap_iter_impl<*mut PairDefaultForegroundTaskRunnerNestability>,
+            *mut pair<T, unique_ptr<U, default_delete<U>>>,
+            _,
+            __unwrap_iter_impl<*mut pair<T, unique_ptr<U, default_delete<U>>>>,
         >(__first, result.__in),
         __out: __rewrap_iter::<
-            *mut PairDefaultForegroundTaskRunnerNestability,
-            *mut PairDefaultForegroundTaskRunnerNestability,
-            __unwrap_iter_impl<*mut PairDefaultForegroundTaskRunnerNestability>,
+            *mut pair<T, unique_ptr<U, default_delete<U>>>,
+            _,
+            __unwrap_iter_impl<*mut pair<T, unique_ptr<U, default_delete<U>>>>,
         >(__out_first, result.__out),
     }
-}
-
-#[inline]
-pub unsafe fn __copy_move_unwrap_iters_task_classic_alg_policy(
-    __first: *mut unique_ptr<Task, default_delete<Task>>,
-    __last: *mut unique_ptr<Task, default_delete<Task>>,
-    __out_first: *mut unique_ptr<Task, default_delete<Task>>,
-) -> InOutResultTask {
-    let range = __unwrap_range::<*mut unique_ptr<Task, default_delete<Task>>>(__first, __last);
-    let result = rt::zeroed!(__move_backward_impl).call_task(
-        range.first,
-        range.second,
-        __unwrap_iter::<*mut unique_ptr<Task, default_delete<Task>>>(__out_first),
-    );
-    InOutResultTask {
-        __in: __rewrap_range::<
-            *mut unique_ptr<Task, default_delete<Task>>,
-            *mut unique_ptr<Task, default_delete<Task>>,
-            __unwrap_iter_impl<*mut unique_ptr<Task, default_delete<Task>>>,
-        >(__first, result.__in),
-        __out: __rewrap_iter::<
-            *mut unique_ptr<Task, default_delete<Task>>,
-            *mut unique_ptr<Task, default_delete<Task>>,
-            __unwrap_iter_impl<*mut unique_ptr<Task, default_delete<Task>>>,
-        >(__out_first, result.__out),
-    }
-}
-
-#[inline]
-pub unsafe fn __copy_move_unwrap_iters_v8_inspector_session_inspectable_move_backward_impl(
-    __first: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-    __last: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-    __out_first: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-) -> InOutResultV8InspectorSessionInspectable {
-    let range = __unwrap_range::<
-        *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-    >(__first, __last);
-    let result = rt::zeroed!(__move_backward_impl).call_v8_inspector_session_inspectable(
-        range.first,
-        range.second,
-        __unwrap_iter::<*mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>>(
-            __out_first,
-        ),
-    );
-    InOutResultV8InspectorSessionInspectable {
-        __in: __rewrap_range::<
-            *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-            *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-            __unwrap_iter_impl<
-                *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-            >,
-        >(__first, result.__in),
-        __out: __rewrap_iter::<
-            *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-            *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-            __unwrap_iter_impl<
-                *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-            >,
-        >(__out_first, result.__out),
-    }
-}
-
-#[inline]
-pub unsafe fn __copy_move_unwrap_iters_pair_move_impl(
-    __first: *mut PairU8SpanDomainDispatcher,
-    __last: *mut PairU8SpanDomainDispatcher,
-    __out_first: *mut PairU8SpanDomainDispatcher,
-) -> __in_out_result<*mut PairU8SpanDomainDispatcher, *mut PairU8SpanDomainDispatcher> {
-    let range = __unwrap_range::<*mut PairU8SpanDomainDispatcher>(__first, __last);
-    let result = rt::zeroed!(__move_impl).call_pair(
-        range.first,
-        range.second,
-        __unwrap_iter::<*mut PairU8SpanDomainDispatcher>(__out_first),
-    );
-    __in_out_result::<*mut PairU8SpanDomainDispatcher, *mut PairU8SpanDomainDispatcher> {
-        __in: __rewrap_range::<
-            *mut PairU8SpanDomainDispatcher,
-            *mut PairU8SpanDomainDispatcher,
-            __unwrap_iter_impl<*mut PairU8SpanDomainDispatcher>,
-        >(__first, result.__in),
-        __out: __rewrap_iter::<
-            *mut PairU8SpanDomainDispatcher,
-            *mut PairU8SpanDomainDispatcher,
-            __unwrap_iter_impl<*mut PairU8SpanDomainDispatcher>,
-        >(__out_first, result.__out),
-    }
-}
-
-#[inline]
-pub unsafe fn __copy_move_unwrap_iters_default_foreground_task_runner_nestability_move_impl(
-    __first: *mut PairDefaultForegroundTaskRunnerNestability,
-    __last: *mut PairDefaultForegroundTaskRunnerNestability,
-    __out_first: *mut PairDefaultForegroundTaskRunnerNestability,
-) -> __in_out_result<*mut PairDefaultForegroundTaskRunnerNestability, *mut PairDefaultForegroundTaskRunnerNestability> {
-    let range = __unwrap_range::<*mut PairDefaultForegroundTaskRunnerNestability>(__first, __last);
-    let result = rt::zeroed!(__move_impl).call_default_foreground_task_runner_nestability(
-        range.first,
-        range.second,
-        __unwrap_iter::<*mut PairDefaultForegroundTaskRunnerNestability>(__out_first),
-    );
-    __in_out_result::<*mut PairDefaultForegroundTaskRunnerNestability, *mut PairDefaultForegroundTaskRunnerNestability> {
-        __in: __rewrap_range::<
-            *mut PairDefaultForegroundTaskRunnerNestability,
-            *mut PairDefaultForegroundTaskRunnerNestability,
-            __unwrap_iter_impl<*mut PairDefaultForegroundTaskRunnerNestability>,
-        >(__first, result.__in),
-        __out: __rewrap_iter::<
-            *mut PairDefaultForegroundTaskRunnerNestability,
-            *mut PairDefaultForegroundTaskRunnerNestability,
-            __unwrap_iter_impl<*mut PairDefaultForegroundTaskRunnerNestability>,
-        >(__out_first, result.__out),
-    }
-}
-
-#[inline]
-pub unsafe fn __copy_move_unwrap_iters_v8_inspector_session_inspectable_move_impl(
-    __first: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-    __last: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-    __out_first: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-) -> InOutResultV8InspectorSessionInspectable {
-    let range = __unwrap_range::<
-        *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-    >(__first, __last);
-    let result = rt::zeroed!(__move_impl).call_v8_inspector_session_inspectable(
-        range.first,
-        range.second,
-        __unwrap_iter::<*mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>>(
-            __out_first,
-        ),
-    );
-    InOutResultV8InspectorSessionInspectable {
-        __in: __rewrap_range::<
-            *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-            *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-            __unwrap_iter_impl<
-                *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-            >,
-        >(__first, result.__in),
-        __out: __rewrap_iter::<
-            *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-            *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-            __unwrap_iter_impl<
-                *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-            >,
-        >(__out_first, result.__out),
-    }
-}
-
-#[inline]
-pub unsafe fn __copy_move_unwrap_iters_fn_classic_alg_policy(
-    __first: *mut Option<unsafe extern "C" fn(*mut Isolate)>,
-    __last: *mut Option<unsafe extern "C" fn(*mut Isolate)>,
-    __out_first: *mut Option<unsafe extern "C" fn(*mut Isolate)>,
-) -> InOutResultFn_3<*mut Option<unsafe extern "C" fn(*mut Isolate)>> {
-    let range = __unwrap_range_fn::<*mut Option<unsafe extern "C" fn(*mut Isolate)>>(__first, __last);
-    let result = rt::zeroed!(__move_impl).call_ptr_ptr_fn(
-        range.first,
-        range.second,
-        __unwrap_iter_fn::<*mut Option<unsafe extern "C" fn(*mut Isolate)>>(__out_first),
-    );
-    InOutResultFn_3::<*mut Option<unsafe extern "C" fn(*mut Isolate)>> {
-        __in: __rewrap_range_fn::<*mut Option<unsafe extern "C" fn(*mut Isolate)>>(__first, result.__in),
-        __out: __rewrap_iter_2::<*mut Option<unsafe extern "C" fn(*mut Isolate)>>(__out_first, result.__out),
-    }
-}
-
-#[inline]
-pub unsafe fn __copy_n_task(
-    __first: MoveIteratorTask,
-    __n: isize,
-    __result: *mut unique_ptr<Task, default_delete<Task>>,
-) -> InOutResultTaskWrapIter {
-    if __n <= 0 {
-        return InOutResultTaskWrapIter { __in: __first, __out: __result };
-    }
-    __copy_task(__first, __first.add(__n), __result)
 }
 
 #[inline]
@@ -395,7 +181,7 @@ pub struct FindGenericClosureFnPtr {
 impl<T: Copy> FindGenericClosure<*mut PairFn_3<Option<T>, *mut rt::c_void>, PairFn_3<Option<T>, *mut rt::c_void>> {
     #[inline]
     pub unsafe fn call(this: *const Self, __val: PairFn_3<Option<T>, *mut rt::c_void>) -> bool {
-        eq_fn::<T>(__val, *(*this).__value)
+        eq_fn(__val, *(*this).__value)
     }
 }
 
@@ -463,27 +249,10 @@ pub unsafe fn __find_if_fn(
 ) -> *mut Option<unsafe extern "C" fn(*mut Isolate)> {
     __assume_valid_range_fn(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_find_generic_closure_fn(__pred, *__invoke_identity_fn(__proj, __first)) {
+        if __invoke_find_generic_closure_fn(__pred, *__invoke_identity(__proj, __first)) {
             break;
         }
         __first = __first.add(1);
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn __for_each_ptr___wrap_iter_3<T: Copy, U: Copy>(
-    mut __first: __wrap_iter<*mut T>,
-    __last: __wrap_iter<*mut T>,
-    __func: *mut U,
-    __proj: *mut __identity,
-) -> __wrap_iter<*mut T>
-where
-    U: CallWithAlt<*mut T, T, 0, (), 0, 0>,
-{
-    while !eq_wrap_iter::<T>(__first, __last) {
-        __invoke::<U, *mut T, T, 0, (), 0, 0>(__func, __invoke_identity::<*mut T>(*__proj, __first.deref()));
-        __wrap_iter::<*mut T>::inc(&raw mut __first);
     }
     __first
 }
@@ -512,64 +281,27 @@ pub struct InOutResultFn_3<_InIter> {
 
 impl __move_impl {
     #[inline]
-    pub unsafe fn call_pair(
+    pub unsafe fn call_pair<T: Copy, U: Copy>(
         self,
-        mut __first: *mut PairU8SpanDomainDispatcher,
-        __last: *mut PairU8SpanDomainDispatcher,
-        mut __result: *mut PairU8SpanDomainDispatcher,
-    ) -> __in_out_result<*mut PairU8SpanDomainDispatcher, *mut PairU8SpanDomainDispatcher> {
-        while __first != __last {
-            PairU8SpanDomainDispatcher::assign_move_pair_move_2(
-                __result,
-                IterOpsClassicAlgPolicy::__iter_move::<PairU8SpanDomainDispatcher>(__first),
-            );
-            __first = __first.add(1);
-            __result = __result.add(1);
-        }
-        __in_out_result::<*mut PairU8SpanDomainDispatcher, *mut PairU8SpanDomainDispatcher> {
-            __in: __first,
-            __out: __result,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_default_foreground_task_runner_nestability(
-        self,
-        mut __first: *mut PairDefaultForegroundTaskRunnerNestability,
-        __last: *mut PairDefaultForegroundTaskRunnerNestability,
-        mut __result: *mut PairDefaultForegroundTaskRunnerNestability,
-    ) -> __in_out_result<*mut PairDefaultForegroundTaskRunnerNestability, *mut PairDefaultForegroundTaskRunnerNestability>
+        mut __first: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+        __last: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+        mut __result: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+    ) -> __in_out_result<*mut pair<T, unique_ptr<U, default_delete<U>>>, *mut pair<T, unique_ptr<U, default_delete<U>>>>
+    where
+        default_delete<U>: memory::Call_2<*mut U, (), (), ()>,
     {
         while __first != __last {
-            PairDefaultForegroundTaskRunnerNestability::assign_move_default_foreground_task_runner_nestability(
-                __result,
-                IterOpsClassicAlgPolicy::__iter_move::<PairDefaultForegroundTaskRunnerNestability>(__first),
-            );
+            pair::assign_move_pair_move_2(__result, IterOpsClassicAlgPolicy::__iter_move(__first));
             __first = __first.add(1);
             __result = __result.add(1);
         }
         __in_out_result::<
-            *mut PairDefaultForegroundTaskRunnerNestability,
-            *mut PairDefaultForegroundTaskRunnerNestability,
+            *mut pair<T, unique_ptr<U, default_delete<U>>>,
+            *mut pair<T, unique_ptr<U, default_delete<U>>>,
         > {
             __in: __first,
             __out: __result,
         }
-    }
-
-    #[inline]
-    pub unsafe fn call_v8_inspector_session_inspectable(
-        self,
-        mut __first: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-        __last: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-        mut __result: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-    ) -> InOutResultV8InspectorSessionInspectable {
-        while __first != __last {
-            unique_ptr::<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>::assign_move_v8_inspector_session_inspectable(__result, IterOpsClassicAlgPolicy::__iter_move::<unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>>(__first));
-            __first = __first.add(1);
-            __result = __result.add(1);
-        }
-        InOutResultV8InspectorSessionInspectable { __in: __first, __out: __result }
     }
 
     #[inline]
@@ -583,31 +315,18 @@ impl __move_impl {
     }
 }
 
+rt::forward!(__move_impl as CallWithFirstFn<*mut Option<unsafe extern "C" fn(*mut Isolate)>>: call(this: Self, __first: *mut Option<unsafe extern "C" fn(*mut Isolate)>, __last: *mut Option<unsafe extern "C" fn(*mut Isolate)>, __result: *mut Option<unsafe extern "C" fn(*mut Isolate)>) -> InOutResultFn_3<*mut Option<unsafe extern "C" fn(*mut Isolate)>> = Self::call_ptr_ptr_fn);
+
 #[inline]
-pub unsafe fn __move_pair(
-    __first: *mut PairU8SpanDomainDispatcher,
-    __last: *mut PairU8SpanDomainDispatcher,
-    __result: *mut PairU8SpanDomainDispatcher,
-) -> __in_out_result<*mut PairU8SpanDomainDispatcher, *mut PairU8SpanDomainDispatcher> {
+pub unsafe fn __move_pair<T: Copy, U: Copy>(
+    __first: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+    __last: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+    __result: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+) -> __in_out_result<*mut pair<T, unique_ptr<U, default_delete<U>>>, *mut pair<T, unique_ptr<U, default_delete<U>>>>
+where
+    default_delete<U>: memory::Call_2<*mut U, (), (), ()>,
+{
     __copy_move_unwrap_iters_pair_move_impl(__first, __last, __result)
-}
-
-#[inline]
-pub unsafe fn __move_default_foreground_task_runner_nestability(
-    __first: *mut PairDefaultForegroundTaskRunnerNestability,
-    __last: *mut PairDefaultForegroundTaskRunnerNestability,
-    __result: *mut PairDefaultForegroundTaskRunnerNestability,
-) -> __in_out_result<*mut PairDefaultForegroundTaskRunnerNestability, *mut PairDefaultForegroundTaskRunnerNestability> {
-    __copy_move_unwrap_iters_default_foreground_task_runner_nestability_move_impl(__first, __last, __result)
-}
-
-#[inline]
-pub unsafe fn __move_v8_inspector_session_inspectable(
-    __first: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-    __last: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-    __result: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-) -> InOutResultV8InspectorSessionInspectable {
-    __copy_move_unwrap_iters_v8_inspector_session_inspectable_move_impl(__first, __last, __result)
 }
 
 #[inline]
@@ -616,16 +335,7 @@ pub unsafe fn __move_fn(
     __last: *mut Option<unsafe extern "C" fn(*mut Isolate)>,
     __result: *mut Option<unsafe extern "C" fn(*mut Isolate)>,
 ) -> InOutResultFn_3<*mut Option<unsafe extern "C" fn(*mut Isolate)>> {
-    __copy_move_unwrap_iters_fn_classic_alg_policy(__first, __last, __result)
-}
-
-#[inline]
-pub unsafe fn move_v8_inspector_session_inspectable(
-    __first: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-    __last: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-    __result: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-) -> *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>> {
-    __move_v8_inspector_session_inspectable(__first, __last, __result).__out
+    __copy_move_unwrap_iters_fn::<__move_impl, _>(__first, __last, __result)
 }
 
 #[inline]
@@ -639,148 +349,43 @@ pub unsafe fn move_fn(
 
 impl __move_backward_impl {
     #[inline]
-    pub unsafe fn call_pair(
+    pub unsafe fn call_pair<T: Copy, U: Copy>(
         self,
-        __first: *mut PairU8SpanDomainDispatcher,
-        __last: *mut PairU8SpanDomainDispatcher,
-        mut __result: *mut PairU8SpanDomainDispatcher,
-    ) -> __in_out_result<*mut PairU8SpanDomainDispatcher, *mut PairU8SpanDomainDispatcher> {
-        let mut last_iter = IterOpsClassicAlgPolicy::next::<*mut PairU8SpanDomainDispatcher>(__first, __last);
-        let original_last_iter = last_iter;
-        while __first != last_iter {
-            last_iter = last_iter.sub(1);
-            let a = IterOpsClassicAlgPolicy::__iter_move::<PairU8SpanDomainDispatcher>(last_iter);
-            __result = __result.sub(1);
-            PairU8SpanDomainDispatcher::assign_move_pair_move_2(__result, a);
-        }
-        __in_out_result::<*mut PairU8SpanDomainDispatcher, *mut PairU8SpanDomainDispatcher> {
-            __in: original_last_iter,
-            __out: __result,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_default_foreground_task_runner_nestability(
-        self,
-        __first: *mut PairDefaultForegroundTaskRunnerNestability,
-        __last: *mut PairDefaultForegroundTaskRunnerNestability,
-        mut __result: *mut PairDefaultForegroundTaskRunnerNestability,
-    ) -> __in_out_result<*mut PairDefaultForegroundTaskRunnerNestability, *mut PairDefaultForegroundTaskRunnerNestability>
+        __first: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+        __last: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+        mut __result: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+    ) -> __in_out_result<*mut pair<T, unique_ptr<U, default_delete<U>>>, *mut pair<T, unique_ptr<U, default_delete<U>>>>
+    where
+        default_delete<U>: memory::Call_2<*mut U, (), (), ()>,
     {
-        let mut last_iter =
-            IterOpsClassicAlgPolicy::next::<*mut PairDefaultForegroundTaskRunnerNestability>(__first, __last);
+        let mut last_iter = IterOpsClassicAlgPolicy::next(__first, __last);
         let original_last_iter = last_iter;
         while __first != last_iter {
             last_iter = last_iter.sub(1);
-            let a = IterOpsClassicAlgPolicy::__iter_move::<PairDefaultForegroundTaskRunnerNestability>(last_iter);
+            let a = IterOpsClassicAlgPolicy::__iter_move(last_iter);
             __result = __result.sub(1);
-            PairDefaultForegroundTaskRunnerNestability::assign_move_default_foreground_task_runner_nestability(
-                __result, a,
-            );
+            pair::assign_move_pair_move_2(__result, a);
         }
         __in_out_result::<
-            *mut PairDefaultForegroundTaskRunnerNestability,
-            *mut PairDefaultForegroundTaskRunnerNestability,
+            *mut pair<T, unique_ptr<U, default_delete<U>>>,
+            *mut pair<T, unique_ptr<U, default_delete<U>>>,
         > {
             __in: original_last_iter,
             __out: __result,
         }
     }
-
-    #[inline]
-    pub unsafe fn call_task(
-        self,
-        __first: *mut unique_ptr<Task, default_delete<Task>>,
-        __last: *mut unique_ptr<Task, default_delete<Task>>,
-        mut __result: *mut unique_ptr<Task, default_delete<Task>>,
-    ) -> InOutResultTask {
-        let mut last_iter =
-            IterOpsClassicAlgPolicy::next::<*mut unique_ptr<Task, default_delete<Task>>>(__first, __last);
-        let original_last_iter = last_iter;
-        while __first != last_iter {
-            last_iter = last_iter.sub(1);
-            let a = IterOpsClassicAlgPolicy::__iter_move::<unique_ptr<Task, default_delete<Task>>>(last_iter);
-            __result = __result.sub(1);
-            unique_ptr::<Task, default_delete<Task>>::assign_move_task(__result, a);
-        }
-        InOutResultTask { __in: original_last_iter, __out: __result }
-    }
-
-    #[inline]
-    pub unsafe fn call_v8_inspector_session_inspectable(
-        self,
-        __first: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-        __last: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-        mut __result: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-    ) -> InOutResultV8InspectorSessionInspectable {
-        let mut last_iter = IterOpsClassicAlgPolicy::next::<
-            *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-        >(__first, __last);
-        let original_last_iter = last_iter;
-        while __first != last_iter {
-            last_iter = last_iter.sub(1);
-            let a = IterOpsClassicAlgPolicy::__iter_move::<
-                unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-            >(last_iter);
-            __result = __result.sub(1);
-            unique_ptr::<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>::assign_move_v8_inspector_session_inspectable(__result, a);
-        }
-        InOutResultV8InspectorSessionInspectable { __in: original_last_iter, __out: __result }
-    }
 }
 
 #[inline]
-pub unsafe fn __move_backward_pair(
-    __first: *mut PairU8SpanDomainDispatcher,
-    __last: *mut PairU8SpanDomainDispatcher,
-    __result: *mut PairU8SpanDomainDispatcher,
-) -> __in_out_result<*mut PairU8SpanDomainDispatcher, *mut PairU8SpanDomainDispatcher> {
+pub unsafe fn __move_backward_pair<T: Copy, U: Copy>(
+    __first: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+    __last: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+    __result: *mut pair<T, unique_ptr<U, default_delete<U>>>,
+) -> __in_out_result<*mut pair<T, unique_ptr<U, default_delete<U>>>, *mut pair<T, unique_ptr<U, default_delete<U>>>>
+where
+    default_delete<U>: memory::Call_2<*mut U, (), (), ()>,
+{
     __copy_move_unwrap_iters_pair_move_backward_impl(__first, __last, __result)
-}
-
-#[inline]
-pub unsafe fn __move_backward_default_foreground_task_runner_nestability(
-    __first: *mut PairDefaultForegroundTaskRunnerNestability,
-    __last: *mut PairDefaultForegroundTaskRunnerNestability,
-    __result: *mut PairDefaultForegroundTaskRunnerNestability,
-) -> __in_out_result<*mut PairDefaultForegroundTaskRunnerNestability, *mut PairDefaultForegroundTaskRunnerNestability> {
-    __copy_move_unwrap_iters_default_foreground_task_runner_nestability_move_backward_impl(__first, __last, __result)
-}
-
-#[inline]
-pub unsafe fn __move_backward_task(
-    __first: *mut unique_ptr<Task, default_delete<Task>>,
-    __last: *mut unique_ptr<Task, default_delete<Task>>,
-    __result: *mut unique_ptr<Task, default_delete<Task>>,
-) -> InOutResultTask {
-    __copy_move_unwrap_iters_task_classic_alg_policy(__first, __last, __result)
-}
-
-#[inline]
-pub unsafe fn __move_backward_v8_inspector_session_inspectable(
-    __first: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-    __last: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-    __result: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-) -> InOutResultV8InspectorSessionInspectable {
-    __copy_move_unwrap_iters_v8_inspector_session_inspectable_move_backward_impl(__first, __last, __result)
-}
-
-#[inline]
-pub unsafe fn move_backward_task(
-    __first: *mut unique_ptr<Task, default_delete<Task>>,
-    __last: *mut unique_ptr<Task, default_delete<Task>>,
-    __result: *mut unique_ptr<Task, default_delete<Task>>,
-) -> *mut unique_ptr<Task, default_delete<Task>> {
-    __move_backward_task(__first, __last, __result).__out
-}
-
-#[inline]
-pub unsafe fn move_backward_v8_inspector_session_inspectable(
-    __first: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-    __last: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-    __result: *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>,
-) -> *mut unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>> {
-    __move_backward_v8_inspector_session_inspectable(__first, __last, __result).__out
 }
 
 pub type UnwrapIterImplFnWrapIter = __unwrap_iter_impl<
@@ -828,9 +433,9 @@ impl __unwrap_iter_impl<*const Option<unsafe extern "C" fn(*mut Isolate)>> {
     }
 }
 
-rt::forward!(__unwrap_iter_impl<*mut Option<unsafe extern "C" fn(*mut Isolate)>> as RewrapFn<*mut Option<unsafe extern "C" fn(*mut Isolate)>>: __rewrap(__orig_iter: *mut Option<unsafe extern "C" fn(*mut Isolate)>, __unwrapped_iter: *mut Option<unsafe extern "C" fn(*mut Isolate)>) -> *mut Option<unsafe extern "C" fn(*mut Isolate)> = __unwrap_iter_impl::<*mut Option<unsafe extern "C" fn(*mut Isolate)>>::__rewrap_fn);
+rt::forward!(__unwrap_iter_impl<*mut Option<unsafe extern "C" fn(*mut Isolate)>> as RewrapFn<*mut Option<unsafe extern "C" fn(*mut Isolate)>>: __rewrap(__orig_iter: *mut Option<unsafe extern "C" fn(*mut Isolate)>, __unwrapped_iter: *mut Option<unsafe extern "C" fn(*mut Isolate)>) -> *mut Option<unsafe extern "C" fn(*mut Isolate)> = Self::__rewrap_fn);
 
-rt::forward!(__unwrap_iter_impl<*const Option<unsafe extern "C" fn(*mut Isolate)>> as RewrapFn<*const Option<unsafe extern "C" fn(*mut Isolate)>>: __rewrap(__orig_iter: *const Option<unsafe extern "C" fn(*mut Isolate)>, __unwrapped_iter: *const Option<unsafe extern "C" fn(*mut Isolate)>) -> *const Option<unsafe extern "C" fn(*mut Isolate)> = __unwrap_iter_impl::<*const Option<unsafe extern "C" fn(*mut Isolate)>>::__rewrap_fn);
+rt::forward!(__unwrap_iter_impl<*const Option<unsafe extern "C" fn(*mut Isolate)>> as RewrapFn<*const Option<unsafe extern "C" fn(*mut Isolate)>>: __rewrap(__orig_iter: *const Option<unsafe extern "C" fn(*mut Isolate)>, __unwrapped_iter: *const Option<unsafe extern "C" fn(*mut Isolate)>) -> *const Option<unsafe extern "C" fn(*mut Isolate)> = Self::__rewrap_fn);
 
 #[inline]
 pub unsafe fn __unwrap_iter_fn_wrap_iter(
@@ -870,7 +475,7 @@ where
 
 #[inline]
 pub unsafe fn __unwrap_range_fn<_Iter: Copy>(__first: _Iter, __last: _Iter) -> pair_2<_Iter> {
-    pair_2::<_Iter>::with_u1(__unwrap_iter_fn::<_Iter>(__first), __unwrap_iter_fn::<_Iter>(__last))
+    pair_2::with_u1(__unwrap_iter_fn(__first), __unwrap_iter_fn(__last))
 }
 
 #[inline]

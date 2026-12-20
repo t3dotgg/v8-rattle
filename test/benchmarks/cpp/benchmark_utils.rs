@@ -4,12 +4,13 @@
 //
 // From test/benchmarks/cpp/benchmark-utils.cc, test/benchmarks/cpp/benchmark-utils.h
 
+use std::ptr;
 use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, PriorityMode};
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_cppgc::{CppHeap, CppHeapCreateParams};
 use crate::include::v8_initialization::V8;
 use crate::include::v8_isolate::{CreateParams, Isolate};
-use crate::include::v8_platform::{Platform, TracingController};
+use crate::include::v8_platform::Platform;
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::vector::VectorCustomSpaceBase;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
@@ -67,7 +68,7 @@ pub struct BenchmarkWithIsolateVtable {
 pub static BENCHMARK_WITH_ISOLATE_VTABLE: rt::Const<(rt::VTable<BenchmarkWithIsolateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BenchmarkWithIsolateVtable {
             destroy: BenchmarkWithIsolate::destroy,
             delete: |p0| unsafe {
@@ -92,12 +93,12 @@ pub static V8_AB_ALLOCATOR: rt::Global<*mut ArrayBufferAllocator> = rt::Global::
 impl BenchmarkWithIsolate {
     pub unsafe fn initialize_process() {
         V8::set_flags_from_string(c"--allow-natives-syntax".as_ptr());
-        *BENCHMARK_WITH_ISOLATE_PLATFORM.p() = unique_ptr::<Platform, default_delete<Platform>>::release(
+        *BENCHMARK_WITH_ISOLATE_PLATFORM.p() = unique_ptr::release(
             &mut rt::scoped(new_default_platform(
                 0,
                 IdleTaskSupport::Disabled,
                 InProcessStackDumping::Disabled,
-                unique_ptr::<TracingController, default_delete<TracingController>>::new(),
+                unique_ptr::new(),
                 PriorityMode::DontApply,
             ))
             .0,
@@ -108,7 +109,7 @@ impl BenchmarkWithIsolate {
         rt::scoped!(unique_ptr<CppHeap, default_delete<CppHeap>>, heap = CppHeap::create(*BENCHMARK_WITH_ISOLATE_PLATFORM.p(), &rt::scoped(CppHeapCreateParams::new(&mut rt::scoped(VectorCustomSpaceBase::new()).0)).0));
         rt::object!(create_params = CreateParams::construct());
         (*create_params).array_buffer_allocator = *V8_AB_ALLOCATOR.p();
-        (*create_params).cpp_heap = unique_ptr::<CppHeap, default_delete<CppHeap>>::release(&raw mut heap);
+        (*create_params).cpp_heap = unique_ptr::release(&raw mut heap);
         *V8_ISOLATE.p() = Isolate::make(create_params);
         Isolate::enter(*V8_ISOLATE.p());
     }

@@ -27,13 +27,13 @@
 //
 // From test/cctest/cctest.cc, test/cctest/cctest.h
 
+use std::ptr;
 use crate::imports::{stderr, strcmp};
 use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, MessageLoopBehavior, PriorityMode};
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_context::{Context, ExtensionConfiguration};
 use crate::include::v8_data::Data;
 use crate::include::v8_extension::Extension;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_initialization::V8;
@@ -41,9 +41,8 @@ use crate::include::v8_internal::{Internals, ValueHelper};
 use crate::include::v8_isolate::{CreateParams, Isolate};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_locker::Locker;
-use crate::include::v8_maybe::{Destroy, Maybe};
+use crate::include::v8_maybe::{Dtor, Maybe};
 use crate::include::v8_message::ScriptOrigin;
-use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{Object, SideEffectType};
 use crate::include::v8_persistent_handle::{Persistent, PersistentBase};
 use crate::include::v8_platform::{
@@ -52,26 +51,26 @@ use crate::include::v8_platform::{
 };
 use crate::include::v8_primitive::{BigInt, Integer, NewStringType, Number, String, Symbol, Utf8Value};
 use crate::include::v8_script::{
-    CachedData, ConsumeCodeCacheTask, NoCacheReason, Script, ScriptCompiler, ScriptCompilerCompileOptions,
-    ScriptCompilerSource, ScriptStreamingTask,
+    NoCacheReason, Script, ScriptCompiler, ScriptCompilerCompileOptions, ScriptCompilerSource, ScriptStreamingTask,
 };
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate};
 use crate::include::v8_value::Value;
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{
-    CcTestMapType, MapConstIteratorCcTest, MapIteratorCcTest, eq_tree_const_iterator, ne_tree_const_iterator,
+    CcTestMapType, LazySynthThreeWayComparatorCcTestString, MapConstIteratorCcTest, MapIteratorCcTest,
+    eq_tree_const_iterator, ne_tree_const_iterator,
 };
-use crate::lib::memory::{Delete, allocator, default_delete, make_unique_2, shared_ptr, unique_ptr};
+use crate::lib::memory::{Delete, allocator, default_delete, make_unique_2, shared_ptr, unique_ptr, unique_ptr_2};
 use crate::lib::source_location::source_location;
 use crate::lib::span::span;
-use crate::lib::string::{CharTraitsU16, add_str, add_str_string, string, strrchr};
+use crate::lib::string::{CharTraitsU16, add_str, add_string, string, strrchr};
 use crate::lib::string_view::string_view;
-use crate::lib::tree::TreeNodeCcTest;
+use crate::lib::tree::{TreeNodeCcTest, __tree_node_destructor};
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
 use crate::src::api::api::register_extension;
@@ -84,7 +83,7 @@ use crate::src::base::logging::{
 };
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::base::platform::semaphore::Semaphore;
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::codegen::compiler::{ClearExceptionFlag, Compiler};
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
@@ -103,7 +102,6 @@ use crate::src::heap::local_heap::LocalHeap;
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
 use crate::src::init::v8;
 use crate::src::libplatform::default_platform::{new_default_platform, pump_message_loop};
-use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::WriteBarrierMode;
@@ -189,7 +187,7 @@ impl CcTest {
     /// Must be in a HandleScope.
     #[inline]
     pub unsafe fn new_context(isolate: *mut Isolate) -> Local<Context> {
-        Self::new_context_cc_test_extension_id(initializer_list::<CcTestExtensionId>::new(), isolate)
+        Self::new_context_cc_test_extension_id(initializer_list::new(), isolate)
     }
 
     #[inline]
@@ -278,7 +276,7 @@ pub struct ApiTestFuzzerVtable {
 
 pub static API_TEST_FUZZER_VTABLE: rt::Const<(rt::VTable<ApiTestFuzzerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ApiTestFuzzerVtable {
         destroy: ApiTestFuzzer::destroy,
         delete: |p0| unsafe {
@@ -305,7 +303,7 @@ impl RegisterThreadedTest {
     pub unsafe fn construct(this: *mut Self, callback: Option<unsafe fn()>, name: *const i8) {
         (*this).callback = callback;
         (*this).name = name;
-        vector::<*const Self, allocator<*const Self>>::push_back_move(REGISTER_THREADED_TEST_TESTS.p(), this);
+        vector::<*const Self, allocator<*const Self>>::push_back(REGISTER_THREADED_TEST_TESTS.p(), this);
     }
 
     #[inline]
@@ -315,6 +313,8 @@ impl RegisterThreadedTest {
 
     #[inline]
     pub unsafe fn nth(i: i32) -> *const Self {
+        rt::dcheck!(0 <= i);
+        rt::dcheck!(i < Self::count());
         // Added tests used to be prepended to a linked list and therefore the last
         // one to be added was at index 0. This ensures that we keep this behavior.
         *vector::<*const Self, allocator<*const Self>>::index_mut(
@@ -349,7 +349,7 @@ impl LocalContext {
         global_object: Local<Value>,
     ) {
         (*this).vptr = rt::table!(LOCAL_CONTEXT_VTABLE);
-        (*this).context = Persistent::<Context>::new();
+        (*this).context = Persistent::new();
         (*this).isolate = isolate;
         Self::initialize(this, extensions, global_template, global_object);
     }
@@ -380,7 +380,7 @@ impl LocalContext {
 
     #[inline]
     pub unsafe fn local(this: *const Self) -> Local<Context> {
-        Local::<Context>::make_persistent_base((*this).isolate, &raw const (*this).context.base)
+        Local::make_persistent_base((*this).isolate, &raw const (*this).context.base)
     }
 }
 
@@ -398,7 +398,7 @@ impl rt::Destroy for LocalContext {
 
 pub static LOCAL_CONTEXT_VTABLE: rt::Const<(rt::VTable<LocalContextVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LocalContextVtable {
         destroy: LocalContext::destroy,
         delete: |p0| unsafe {
@@ -445,17 +445,12 @@ pub unsafe fn v8_bigint(x: isize) -> Local<BigInt> { BigInt::make(Isolate::get_c
 
 #[inline]
 pub unsafe fn v8_str(x: *const i8) -> Local<String> {
-    MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-        Isolate::get_current(),
-        x,
-        NewStringType::Normal,
-        -1,
-    ))
+    MaybeLocal::to_local_checked(&mut String::new_from_utf8(Isolate::get_current(), x, NewStringType::Normal, -1))
 }
 
 #[inline]
 pub unsafe fn v8_str_isolate(isolate: *mut Isolate, x: *const i8) -> Local<String> {
-    MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(isolate, x, NewStringType::Normal, -1))
+    MaybeLocal::to_local_checked(&mut String::new_from_utf8(isolate, x, NewStringType::Normal, -1))
 }
 
 #[inline]
@@ -465,12 +460,8 @@ pub unsafe fn v8_symbol(name: *const i8) -> Local<Symbol> { Symbol::make(Isolate
 pub unsafe fn v8_compile(x: Local<String>) -> Local<Script> {
     let mut result = Local::<Script>::new();
     check!(
-        MaybeLocal::<Script>::to_local(
-            &Script::compile(
-                Isolate::get_current_context(Isolate::get_current()),
-                x,
-                std::ptr::null_mut::<ScriptOrigin>()
-            ),
+        MaybeLocal::to_local(
+            &Script::compile(Isolate::get_current_context(Isolate::get_current()), x, ptr::null_mut()),
             &raw mut result
         ),
         c"v8::Script::Compile(v8::Isolate::GetCurrent()->GetCurrentContext(), x) .ToLocal(&result)"
@@ -483,7 +474,7 @@ pub unsafe fn v8_compile_str(x: *const i8) -> Local<Script> { v8_compile(v8_str(
 
 #[inline]
 pub unsafe fn v8_try_compile(x: Local<String>) -> MaybeLocal<Script> {
-    Script::compile(Isolate::get_current_context(Isolate::get_current()), x, std::ptr::null_mut::<ScriptOrigin>())
+    Script::compile(Isolate::get_current_context(Isolate::get_current()), x, ptr::null_mut())
 }
 
 #[inline]
@@ -512,14 +503,9 @@ pub unsafe fn compile_with_origin(
     );
     rt::scoped!(
         ScriptCompilerSource,
-        script_source = ScriptCompilerSource::with_origin(
-            source,
-            origin,
-            std::ptr::null_mut::<CachedData>(),
-            std::ptr::null_mut::<ConsumeCodeCacheTask>()
-        )
+        script_source = ScriptCompilerSource::with_origin(source, origin, ptr::null_mut(), ptr::null_mut())
     );
-    MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
+    MaybeLocal::<Script>::to_local_checked_script(&mut ScriptCompiler::compile(
         Isolate::get_current_context(isolate),
         &raw mut script_source,
         ScriptCompiler::NO_COMPILE_OPTIONS,
@@ -549,10 +535,10 @@ pub unsafe fn compile_with_origin_str_str(
 #[inline]
 pub unsafe fn compile_run_context(context: Local<Context>, source: *const i8) -> MaybeLocal<Value> {
     Script::run(
-        Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
             context,
             v8_str(source),
-            std::ptr::null_mut::<ScriptOrigin>(),
+            ptr::null_mut(),
         ))),
         context,
     )
@@ -561,21 +547,18 @@ pub unsafe fn compile_run_context(context: Local<Context>, source: *const i8) ->
 #[inline]
 pub unsafe fn compile_run_checked(isolate: *mut Isolate, source: *const i8) -> Local<Value> {
     let source_string =
-        MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(isolate, source, NewStringType::Normal, -1));
+        MaybeLocal::to_local_checked(&mut String::new_from_utf8(isolate, source, NewStringType::Normal, -1));
     let context = Isolate::get_current_context(isolate);
-    let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
-        context,
-        source_string,
-        std::ptr::null_mut::<ScriptOrigin>(),
-    ));
-    MaybeLocal::<Value>::to_local_checked(&mut Script::run(Local::<Script>::arrow(&raw const script), context))
+    let script =
+        MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(context, source_string, ptr::null_mut()));
+    MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(Local::arrow(&raw const script), context))
 }
 
 #[inline]
 pub unsafe fn compile_run(source: Local<String>) -> Local<Value> {
     let mut result = Local::<Value>::new();
-    if MaybeLocal::<Value>::to_local(
-        &Script::run(Local::<Script>::arrow(&v8_compile(source)), Isolate::get_current_context(Isolate::get_current())),
+    if MaybeLocal::to_local(
+        &Script::run(Local::arrow(&v8_compile(source)), Isolate::get_current_context(Isolate::get_current())),
         &raw mut result,
     ) {
         return result;
@@ -591,9 +574,9 @@ pub unsafe fn compile_run_str(source: *const i8) -> Local<Value> { compile_run(v
 pub unsafe fn v8_run_int32value(script: Local<Script>) -> i32 {
     let isolate = Isolate::get_current();
     let context = Isolate::get_current_context(isolate);
-    Maybe::<i32>::from_just_move(&mut Value::int32_value(
-        Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&raw const script),
+    Maybe::from_just_move(&mut Value::int32_value(
+        Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+            Local::arrow(&raw const script),
             context,
         ))),
         context,
@@ -604,16 +587,13 @@ pub unsafe fn v8_run_int32value(script: Local<Script>) -> i32 {
 pub unsafe fn v8_run_int32(source: *const i8) -> i32 {
     let isolate = Isolate::get_current();
     let context = Isolate::get_current_context(isolate);
-    Maybe::<i32>::from_just_move(&mut Value::int32_value(
-        Local::<Value>::arrow(&compile_run_checked(isolate, source)),
-        context,
-    ))
+    Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&compile_run_checked(isolate, source)), context))
 }
 
 #[inline]
 pub unsafe fn v8_run_bool(source: *const i8) -> bool {
     let isolate = Isolate::get_current();
-    Value::boolean_value(Local::<Value>::arrow(&compile_run_checked(isolate, source)), isolate)
+    Value::boolean_value(Local::arrow(&compile_run_checked(isolate, source)), isolate)
 }
 
 #[inline]
@@ -623,9 +603,9 @@ pub unsafe fn compile_run_context_script_compiler_source(
     options: ScriptCompilerCompileOptions,
 ) -> Local<Value> {
     let mut result = Local::<Value>::new();
-    if MaybeLocal::<Value>::to_local(
+    if MaybeLocal::to_local(
         &Script::run(
-            Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
+            Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&mut ScriptCompiler::compile(
                 context,
                 script_source,
                 options,
@@ -666,12 +646,7 @@ pub unsafe fn compile_run_with_origin_str_with_line_number(
     );
     rt::scoped!(
         ScriptCompilerSource,
-        script_source = ScriptCompilerSource::with_origin(
-            v8_str(source),
-            origin,
-            std::ptr::null_mut::<CachedData>(),
-            std::ptr::null_mut::<ConsumeCodeCacheTask>()
-        )
+        script_source = ScriptCompilerSource::with_origin(v8_str(source), origin, ptr::null_mut(), ptr::null_mut())
     );
     compile_run_context_script_compiler_source(context, &raw mut script_source, 0)
 }
@@ -686,23 +661,18 @@ pub unsafe fn compile_run_with_origin(source: Local<String>, origin_url: *const 
             let mut t = rt::room!(ScriptOrigin);
             ScriptOrigin::construct(
                 &raw mut t,
-                Local::<Value>::from_local(v8_str(origin_url)),
+                Local::from_local(v8_str(origin_url)),
                 0,
                 0,
                 false,
                 -1,
-                Local::<Value>::new(),
+                Local::new(),
                 false,
                 false,
                 false,
-                Local::<Data>::new(),
+                Local::new(),
             );
-            ScriptCompilerSource::with_origin(
-                source,
-                &raw mut t,
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>(),
-            )
+            ScriptCompilerSource::with_origin(source, &raw mut t, ptr::null_mut(), ptr::null_mut())
         }
     );
     compile_run_context_script_compiler_source(context, &raw mut script_source, 0)
@@ -729,7 +699,7 @@ impl StreamerThread {
     pub unsafe fn start_thread_for_task_and_join(task: *mut ScriptStreamingTask, i_isolate: *mut isolate::Isolate) {
         rt::object!(thread = Self::construct(task));
         check!(Thread::start(thread as *mut Thread), c"thread.Start()");
-        LocalHeap::execute_while_parked::<StartThreadForTaskAndJoinClosure>(
+        LocalHeap::execute_while_parked(
             isolate::Isolate::main_thread_local_heap(i_isolate),
             StartThreadForTaskAndJoinClosure { thread },
         );
@@ -776,7 +746,7 @@ impl rt::Destroy for StreamerThread {
 
 pub static STREAMER_THREAD_VTABLE: rt::Const<(rt::VTable<StreamerThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StreamerThreadVtable {
         destroy: StreamerThread::destroy,
         delete: |p0| unsafe {
@@ -794,7 +764,7 @@ rt::forward!(StartThreadForTaskAndJoinClosure as Call: call(this: *const Self) =
 #[inline]
 pub unsafe fn expect_string(code: *const i8, expected: *const i8) {
     let result = compile_run_str(code);
-    check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
+    check!(Value::is_string(Local::arrow(&raw const result)), c"result->IsString()");
     rt::object!(utf8 = Utf8Value::construct(Isolate::get_current(), result));
     check_eq!(0, strcmp(expected, Utf8Value::deref_mut(utf8)), c"0 == strcmp(expected, *utf8)");
 }
@@ -802,11 +772,11 @@ pub unsafe fn expect_string(code: *const i8, expected: *const i8) {
 #[inline]
 pub unsafe fn expect_int32(code: *const i8, expected: i32) {
     let result = compile_run_str(code);
-    check!(Value::is_int32(Local::<Value>::arrow(&raw const result)), c"result->IsInt32()");
+    check!(Value::is_int32(Local::arrow(&raw const result)), c"result->IsInt32()");
     check_eq!(
         expected,
-        Maybe::<i32>::from_just_move(&mut Value::int32_value(
-            Local::<Value>::arrow(&raw const result),
+        Maybe::from_just_move(&mut Value::int32_value(
+            Local::arrow(&raw const result),
             Isolate::get_current_context(Isolate::get_current())
         )),
         c"expected == result->Int32Value(v8::Isolate::GetCurrent()->GetCurrentContext()) .FromJust()"
@@ -816,10 +786,10 @@ pub unsafe fn expect_int32(code: *const i8, expected: i32) {
 #[inline]
 pub unsafe fn expect_boolean(code: *const i8, expected: bool) {
     let result = compile_run_str(code);
-    check!(Value::is_boolean(Local::<Value>::arrow(&raw const result)), c"result->IsBoolean()");
+    check!(Value::is_boolean(Local::arrow(&raw const result)), c"result->IsBoolean()");
     check_eq_4!(
         expected,
-        Value::boolean_value(Local::<Value>::arrow(&raw const result), Isolate::get_current()),
+        Value::boolean_value(Local::arrow(&raw const result), Isolate::get_current()),
         c"expected == result->BooleanValue(v8::Isolate::GetCurrent())"
     );
 }
@@ -833,13 +803,13 @@ pub unsafe fn expect_false(code: *const i8) { expect_boolean(code, false); }
 #[inline]
 pub unsafe fn expect_object(code: *const i8, expected: Local<Value>) {
     let result = compile_run_str(code);
-    check!(Value::same_value(Local::<Value>::arrow(&raw const result), expected), c"result->SameValue(expected)");
+    check!(Value::same_value(Local::arrow(&raw const result), expected), c"result->SameValue(expected)");
 }
 
 #[inline]
 pub unsafe fn expect_undefined(code: *const i8) {
     let result = compile_run_str(code);
-    check!(Value::is_undefined(Local::<Value>::arrow(&raw const result)), c"result->IsUndefined()");
+    check!(Value::is_undefined(Local::arrow(&raw const result)), c"result->IsUndefined()");
 }
 
 #[inline]
@@ -858,9 +828,7 @@ pub static DUMMY_DELEGATE: rt::Global<DebugDelegate> =
 pub unsafe fn enable_debugger(isolate: *mut Isolate) { set_debug_delegate(isolate, DUMMY_DELEGATE.p()); }
 
 #[inline]
-pub unsafe fn disable_debugger(isolate: *mut Isolate) {
-    set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
-}
+pub unsafe fn disable_debugger(isolate: *mut Isolate) { set_debug_delegate(isolate, ptr::null_mut()); }
 
 #[inline]
 pub unsafe fn empty_message_queues(isolate: *mut Isolate) {
@@ -948,7 +916,7 @@ pub struct TestPlatformVtable {
 
 pub static TEST_PLATFORM_VTABLE: rt::Const<(rt::VTable<TestPlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestPlatformVtable {
         destroy: TestPlatform::destroy,
         delete: |p0| unsafe {
@@ -1040,12 +1008,11 @@ pub static INITIALIZE_CALLED: rt::Global<bool> = rt::Global::new(false);
 
 pub static ISOLATE_USED: rt::Global<i32> = rt::Global::new(0);
 
-pub static CC_TEST_ALLOCATOR: rt::Global<*mut ArrayBufferAllocator> =
-    rt::Global::new(std::ptr::null_mut::<ArrayBufferAllocator>());
+pub static CC_TEST_ALLOCATOR: rt::Global<*mut ArrayBufferAllocator> = rt::Global::new(ptr::null_mut());
 
-pub static CC_TEST_ISOLATE: rt::Global<*mut Isolate> = rt::Global::new(std::ptr::null_mut::<Isolate>());
+pub static CC_TEST_ISOLATE: rt::Global<*mut Isolate> = rt::Global::new(ptr::null_mut());
 
-pub static DEFAULT_PLATFORM: rt::Global<*mut Platform> = rt::Global::new(std::ptr::null_mut::<Platform>());
+pub static DEFAULT_PLATFORM: rt::Global<*mut Platform> = rt::Global::new(ptr::null_mut());
 
 pub static SHOULD_CALL_DISPOSE: rt::Global<bool> = rt::Global::new(false);
 
@@ -1062,7 +1029,7 @@ impl CcTest {
     ) {
         (*this).callback = callback;
         (*this).initialize = initialize;
-        (*this).custom_v8_flags = string::with_s(
+        (*this).custom_v8_flags = string::with_value(
             if !custom_v8_flags.is_null() { custom_v8_flags } else { rt::EMPTY.as_ptr() },
             rt::zeroed!(allocator<i8>),
         );
@@ -1089,18 +1056,28 @@ impl CcTest {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
-                CcTestMapType::emplace_cc_test(
+                CcTestMapType::emplace::<
+                    string,
+                    *mut Self,
+                    *mut string,
+                    *mut *mut Self,
+                    TreeNodeCcTest,
+                    (),
+                    (),
+                    unique_ptr_2<TreeNodeCcTest, __tree_node_destructor<allocator<TreeNodeCcTest>>>,
+                    LazySynthThreeWayComparatorCcTestString,
+                >(
                     LazyInstanceImpl::<CcTestMapType, DefaultConstructTrait<CcTestMapType>>::pointer::<24>(
                         G_CCTESTS.p(),
                     ),
                     {
-                        add_str_string(
+                        add_string(
                             t_3.p(),
                             {
-                                add_str_string(
+                                add_string(
                                     t_2.p(),
                                     {
-                                        *t.p() = string::with_s(basename, rt::zeroed!(allocator<i8>));
+                                        *t.p() = string::with_value(basename, rt::zeroed!(allocator<i8>));
                                         t.live()
                                     },
                                     c"/".as_ptr(),
@@ -1116,27 +1093,21 @@ impl CcTest {
             };
             check_with_msg!(it.second, c"Test with same name already exists");
         }
-        delete_array::<i8>(basename);
+        delete_array(basename);
     }
 
     pub unsafe fn run(this: *mut Self, snapshot_directory: *const i8) {
         check!(
-            V8::initialize_icu_default_location(snapshot_directory, std::ptr::null::<i8>()),
+            V8::initialize_icu_default_location(snapshot_directory, ptr::null()),
             c"v8::V8::InitializeICUDefaultLocation(snapshot_directory)"
         );
-        rt::scoped!(unique_ptr<Platform, default_delete<Platform>>, underlying_default_platform = new_default_platform(0, IdleTaskSupport::Disabled, InProcessStackDumping::Disabled, unique_ptr::<TracingController, default_delete<TracingController>>::new(), PriorityMode::DontApply));
+        rt::scoped!(unique_ptr<Platform, default_delete<Platform>>, underlying_default_platform = new_default_platform(0, IdleTaskSupport::Disabled, InProcessStackDumping::Disabled, unique_ptr::new(), PriorityMode::DontApply));
         *DEFAULT_PLATFORM.p() = underlying_default_platform.get();
         rt::scoped!(unique_ptr<Platform, default_delete<Platform>>, platform = unique_ptr::<Platform, default_delete<Platform>>::new());
         if (*this).test_platform_factory.is_some() {
-            unique_ptr::<Platform, default_delete<Platform>>::assign::<TestPlatform, default_delete<TestPlatform>>(
-                &raw mut platform,
-                &mut rt::scoped(rt::known((*this).test_platform_factory)()).0,
-            );
+            unique_ptr::assign(&raw mut platform, &mut rt::scoped(rt::known((*this).test_platform_factory)()).0);
         } else {
-            unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
-                &raw mut platform,
-                &raw mut underlying_default_platform,
-            );
+            unique_ptr::assign_move::<(), (), ()>(&raw mut platform, &raw mut underlying_default_platform);
         }
         *SHOULD_CALL_DISPOSE.p() = true;
         v8::V8::initialize_platform_for_testing(platform.get());
@@ -1144,7 +1115,7 @@ impl CcTest {
         // Allow changing flags in cctests.
         if !string::empty(&raw const (*this).custom_v8_flags) {
             V8::set_flags_from_string_with_length(
-                string::c_str(&raw const (*this).custom_v8_flags),
+                string::c_str_i8(&raw const (*this).custom_v8_flags),
                 string::length(&raw const (*this).custom_v8_flags),
             );
         }
@@ -1160,14 +1131,12 @@ impl CcTest {
             );
         }
         Self::set_array_buffer_allocator(ArrayBufferAllocator::new_default_allocator());
-        register_extension(unique_ptr::<Extension, default_delete<Extension>>::from_unique_ptr::<
-            unique_ptr<PrintExtension, default_delete<PrintExtension>>,
-            PrintExtension,
-        >(&mut rt::scoped(make_unique_2::<PrintExtension>()).0));
-        register_extension(unique_ptr::<Extension, default_delete<Extension>>::from_unique_ptr::<
-            unique_ptr<ProfilerExtension, default_delete<ProfilerExtension>>,
-            ProfilerExtension,
-        >(&mut rt::scoped(make_unique_2::<ProfilerExtension>()).0));
+        register_extension(unique_ptr::<Extension, default_delete<Extension>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<PrintExtension>()).0,
+        ));
+        register_extension(unique_ptr::<Extension, default_delete<Extension>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<ProfilerExtension>()).0,
+        ));
         if !(*this).initialize {
             let _cmp = cmp_ne_impl(*INITIALIZATION_STATE.p(), InitializationState::Initialized);
             rt::check!(_cmp, v8_fatal, c"initialization_state_ != kInitialized");
@@ -1193,7 +1162,7 @@ impl CcTest {
             }
             Isolate::exit(*CC_TEST_ISOLATE.p());
             Isolate::dispose(*CC_TEST_ISOLATE.p());
-            *CC_TEST_ISOLATE.p() = std::ptr::null_mut::<Isolate>();
+            *CC_TEST_ISOLATE.p() = ptr::null_mut();
         } else {
             check_null!(*CC_TEST_ISOLATE.p(), c"(isolate_) == nullptr");
         }
@@ -1220,39 +1189,39 @@ impl CcTest {
         let func_template = FunctionTemplate::make(
             *CC_TEST_ISOLATE.p(),
             callback,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let func = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const func_template),
+        let func = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const func_template),
             env,
         ));
-        Function::set_name(Local::<Function>::arrow(&raw const func), v8_str(name));
-        Maybe::<bool>::from_just_move(&mut Object::set(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const env))),
+        Function::set_name(Local::arrow(&raw const func), v8_str(name));
+        Maybe::from_just_move(&mut Object::set(
+            Local::arrow(&Context::global(Local::arrow(&raw const env))),
             env,
-            Local::<Value>::from_local(v8_str(name)),
-            Local::<Value>::from_local_function(func),
+            Local::from_local(v8_str(name)),
+            Local::from_local_function(func),
         ));
     }
 
     pub unsafe fn make_string(str_: *const i8) -> Handle<crate::src::objects::string::String> {
         let isolate = Self::i_isolate();
         let factory = isolate::Isolate::factory(isolate);
-        Factory::internalize_utf8_string(factory, string_view::from_s(str_))
+        Factory::internalize_utf8_string(factory, string_view::from_value(str_))
     }
 
     pub unsafe fn make_name(str_: *const i8, suffix: i32) -> Handle<crate::src::objects::string::String> {
         rt::local!(buffer, array<i8, 128>);
-        sn_print_f(<span<i8>>::from_array_mut::<array<i8, 128>, 128>(buffer), c"%s%d".as_ptr(), rt::va!(str_, suffix));
-        Self::make_string(array::<i8, 128>::data_mut(buffer))
+        snprintf(<span<i8>>::from_array_mut::<128, _>(buffer), c"%s%d".as_ptr(), rt::va!(str_, suffix));
+        Self::make_string(array::data_mut(buffer))
     }
 
     pub unsafe fn random_number_generator() -> *mut RandomNumberGenerator {
@@ -1260,7 +1229,7 @@ impl CcTest {
     }
 
     pub unsafe fn global() -> Local<Object> {
-        Context::global(Local::<Context>::arrow(&Isolate::get_current_context(Self::isolate())))
+        Context::global(Local::arrow(&Isolate::get_current_context(Self::isolate())))
     }
 
     /// TODO(dcarney): Remove.
@@ -1270,15 +1239,15 @@ impl CcTest {
         check!(!*INITIALIZE_CALLED.p(), c"!initialize_called_");
         *INITIALIZE_CALLED.p() = true;
         let _handle_scope = rt::scoped(HandleScope::new(Self::isolate()));
-        Context::enter(Local::<Context>::arrow(&Context::make(
+        Context::enter(Local::arrow(&Context::make(
             Self::isolate(),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         )));
     }
 
@@ -1301,12 +1270,12 @@ impl CcTest {
         let context = Context::make(
             isolate,
             &raw mut config,
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         check!(!context.base.base.is_empty(), c"!context.IsEmpty()");
         context
@@ -1318,13 +1287,10 @@ impl LocalContext {
         (*this).vptr = rt::table!(LOCAL_CONTEXT_VTABLE);
         {
             let _scope = rt::scoped(HandleScope::new((*this).isolate));
-            Context::exit(Local::<Context>::arrow(&Local::<Context>::make_persistent_base(
-                (*this).isolate,
-                &raw const (*this).context.base,
-            )));
-            PersistentBase::<Context>::reset(&raw mut (*this).context.base);
+            Context::exit(Local::arrow(&Local::make_persistent_base((*this).isolate, &raw const (*this).context.base)));
+            PersistentBase::reset(&raw mut (*this).context.base);
         }
-        Persistent::<Context>::destroy(&raw mut (*this).context);
+        Persistent::destroy(&raw mut (*this).context);
     }
 
     pub unsafe fn initialize(
@@ -1337,19 +1303,15 @@ impl LocalContext {
         let context = Context::make(
             (*this).isolate,
             extensions,
-            MaybeLocal::<ObjectTemplate>::from_local(global_template),
-            MaybeLocal::<Value>::from_local(global_object),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            MaybeLocal::from_local(global_template),
+            MaybeLocal::from_local(global_object),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
-        PersistentBase::<Context>::reset_with_isolate(
-            &raw mut (*this).context.base,
-            (*this).isolate,
-            &raw const context,
-        );
-        Context::enter(Local::<Context>::arrow(&raw const context));
+        PersistentBase::reset_with_isolate(&raw mut (*this).context.base, (*this).isolate, &raw const context);
+        Context::enter(Local::arrow(&raw const context));
     }
 }
 
@@ -1366,7 +1328,7 @@ impl InitializedHandleScopeImpl {
     pub unsafe fn destroy(this: *mut Self) { handles::HandleScope::destroy(&raw mut (*this).handle_scope); }
 }
 
-rt::forward!(InitializedHandleScopeImpl as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(InitializedHandleScopeImpl as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl InitializedHandleScopeImpl {
     #[inline]
@@ -1378,11 +1340,10 @@ impl InitializedHandleScopeImpl {
 impl InitializedHandleScope {
     pub unsafe fn construct(this: *mut Self, isolate: *mut isolate::Isolate) {
         (*this).main_isolate = if !isolate.is_null() { isolate } else { CcTest::init_isolate_once() };
-        (*this).initialized_handle_scope_impl =
-            unique_ptr::<InitializedHandleScopeImpl, default_delete<InitializedHandleScopeImpl>>::with_p(rt::new_at(
-                rt::operator_new(size_of::<InitializedHandleScopeImpl>()) as *mut InitializedHandleScopeImpl,
-                InitializedHandleScopeImpl::new((*this).main_isolate),
-            ));
+        (*this).initialized_handle_scope_impl = unique_ptr::with_ptr(rt::new_at(
+            rt::operator_new(size_of::<InitializedHandleScopeImpl>()) as *mut InitializedHandleScopeImpl,
+            InitializedHandleScopeImpl::new((*this).main_isolate),
+        ));
     }
 
     pub unsafe fn destroy(this: *mut Self) {
@@ -1394,14 +1355,11 @@ impl InitializedHandleScope {
 
 impl HandleAndZoneScope {
     pub unsafe fn construct(this: *mut Self) {
-        InitializedHandleScope::construct(
-            this as *mut InitializedHandleScope,
-            std::ptr::null_mut::<isolate::Isolate>(),
-        );
+        InitializedHandleScope::construct(this as *mut InitializedHandleScope, ptr::null_mut());
         AccountingAllocator::construct(&raw mut (*this).allocator);
         let p = rt::operator_new(size_of::<Zone>()) as *mut Zone;
         Zone::construct(p, &raw mut (*this).allocator, c"HandleAndZoneScope".as_ptr());
-        (*this).main_zone = unique_ptr::<Zone, default_delete<Zone>>::with_p(p);
+        (*this).main_zone = unique_ptr::with_ptr(p);
     }
 
     pub unsafe fn destroy(this: *mut Self) {
@@ -1420,9 +1378,9 @@ pub unsafe fn optimize(
     isolate: *mut isolate::Isolate,
     flags: u32,
 ) -> Handle<JSFunction> {
-    let shared = Handle::<SharedFunctionInfo>::with_object(JSFunction::shared(function.arrow().arrow()), isolate);
+    let shared = Handle::with_object(JSFunction::shared(function.arrow().arrow()), isolate);
     let mut is_compiled_scope = SharedFunctionInfo::is_compiled_scope_isolate(shared.arrow().arrow(), isolate);
-    check!(is_compiled_scope.is_compiled() || Compiler::compile(isolate, DirectHandle::<JSFunction>::from_handle(function), ClearExceptionFlag::CLEAR_EXCEPTION, &raw mut is_compiled_scope), c"is_compiled_scope.is_compiled() || i::Compiler::Compile(isolate, function, i::Compiler::CLEAR_EXCEPTION, &is_compiled_scope)");
+    check!(is_compiled_scope.is_compiled() || Compiler::compile(isolate, DirectHandle::from_handle(function), ClearExceptionFlag::CLEAR_EXCEPTION, &raw mut is_compiled_scope), c"is_compiled_scope.is_compiled() || i::Compiler::Compile(isolate, function, i::Compiler::CLEAR_EXCEPTION, &is_compiled_scope)");
     check_not_null!(zone, c"(zone) != nullptr");
     rt::object!(
         info = OptimizedCompilationInfo::construct_with_zone(zone, isolate, shared, function, CodeKind::TURBOFAN_JS)
@@ -1437,13 +1395,8 @@ pub unsafe fn optimize(
         SharedFunctionInfo::has_bytecode_array(OptimizedCompilationInfo::shared_info(info).arrow().arrow()),
         c"info.shared_info()->HasBytecodeArray()"
     );
-    JSFunction::ensure_feedback_vector(
-        isolate,
-        DirectHandle::<JSFunction>::from_handle(function),
-        &raw mut is_compiled_scope,
-    );
-    let code =
-        DirectHandle::<Code>::from_handle(Pipeline::generate_code_for_testing(info, isolate).to_handle_checked());
+    JSFunction::ensure_feedback_vector(isolate, DirectHandle::from_handle(function), &raw mut is_compiled_scope);
+    let code = DirectHandle::from_handle(Pipeline::generate_code_for_testing(info, isolate).to_handle_checked());
     JSFunction::update_optimized_code(
         function.arrow().arrow(),
         isolate,
@@ -1458,9 +1411,9 @@ pub unsafe fn print_test_list() {
     let range = LazyInstanceImpl::<CcTestMapType, DefaultConstructTrait<CcTestMapType>>::get(G_CCTESTS.p());
     let mut begin = CcTestMapType::begin(range);
     let end = CcTestMapType::end(range);
-    while ne_tree_const_iterator::<string, *mut CcTest, TreeNodeCcTest>(begin, end) {
+    while ne_tree_const_iterator(begin, end) {
         let entry = MapConstIteratorCcTest::deref(&raw const begin);
-        rt::printf(c"**>Test: %s\n".as_ptr(), rt::va!(string::c_str(&raw const (*entry).first)));
+        rt::printf(c"**>Test: %s\n".as_ptr(), rt::va!(string::c_str_i8(&raw const (*entry).first)));
         test_num = test_num.wrapping_add(1);
         MapConstIteratorCcTest::inc(&raw mut begin);
     }
@@ -1477,23 +1430,24 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
         rt::temp!(t_3, string);
         rt::temp!(t_2, string);
         rt::temp!(t_7, string);
-        add_str_string(
+        add_string(
             t_7.p(),
             {
-                add_str_string(
+                add_string(
                     t_2.p(),
                     {
-                        add_str_string(
+                        add_string(
                             t_3.p(),
                             {
-                                add_str_string(
+                                add_string(
                                     t_4.p(),
                                     {
-                                        add_str_string(
+                                        add_string(
                                             t_5.p(),
                                             {
                                                 add_str(t_6.p(), c"Usage: ".as_ptr(), {
-                                                    *t.p() = string::with_s(*argv.add(0), rt::zeroed!(allocator<i8>));
+                                                    *t.p() =
+                                                        string::with_value(*argv.add(0), rt::zeroed!(allocator<i8>));
                                                     t.live()
                                                 });
                                                 t_6.live()
@@ -1516,16 +1470,16 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
             },
             c"  CCTEST:   cctest identfier returned by --list\n".as_ptr(),
         );
-        add_str_string(&raw mut usage, t_7.live(), c"  V8_FLAGS: see V8 options below\n\n\n".as_ptr());
+        add_string(&raw mut usage, t_7.live(), c"  V8_FLAGS: see V8 options below\n\n\n".as_ptr());
     }
     let _usage = rt::guard(&raw mut usage);
     FlagList::set_flags_from_command_line(
         &raw mut argc,
         argv,
         true,
-        HelpOptions::new(ExitBehavior::Exit, string::c_str(&raw const usage)),
+        HelpOptions::new(ExitBehavior::Exit, string::c_str_i8(&raw const usage)),
     );
-    let mut test_arg: *const i8 = std::ptr::null::<i8>();
+    let mut test_arg: *const i8 = ptr::null();
     let mut i: i32 = 1;
     while i < argc {
         'next: {
@@ -1554,11 +1508,11 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
         rt::printf(c"Ran 0 tests.\n".as_ptr(), rt::va!());
         return 0;
     }
-    let it = CcTestMapType::find_less::<*const i8>(
+    let it = CcTestMapType::find_less(
         LazyInstanceImpl::<CcTestMapType, DefaultConstructTrait<CcTestMapType>>::get(G_CCTESTS.p()),
         &raw const test_arg,
     );
-    if eq_tree_const_iterator::<string, *mut CcTest, TreeNodeCcTest>(
+    if eq_tree_const_iterator(
         it,
         CcTestMapType::end(LazyInstanceImpl::<CcTestMapType, DefaultConstructTrait<CcTestMapType>>::get(G_CCTESTS.p())),
     ) {
@@ -1579,7 +1533,7 @@ pub unsafe fn start_register_threaded_test_tests() {
 }
 
 pub unsafe fn is_valid_unwrap_object(object: *mut Object) -> bool {
-    let addr = ValueHelper::value_as_address::<Object>(object);
+    let addr = ValueHelper::value_as_address(object);
     let instance_type = Internals::get_instance_type(addr);
     is_in_range(
         instance_type,
@@ -1621,7 +1575,7 @@ impl TestPlatform {
         Platform::post_task_on_worker_thread(
             CcTest::default_platform(),
             priority,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
+            unique_ptr::new_move(&raw mut task),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_26_VALUE.p() }),
         );
     }
@@ -1637,7 +1591,7 @@ impl TestPlatform {
         Platform::post_delayed_task_on_worker_thread(
             CcTest::default_platform(),
             priority,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
+            unique_ptr::new_move(&raw mut task),
             delay_in_seconds,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_16_VALUE.p() }),
         );
@@ -1650,12 +1604,7 @@ impl TestPlatform {
         location: *const SourceLocation,
     ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
         let _job_task = rt::guard(&raw mut job_task);
-        Platform::create_job(
-            CcTest::default_platform(),
-            priority,
-            unique_ptr::<JobTask, default_delete<JobTask>>::new_move(&raw mut job_task),
-            *location,
-        )
+        Platform::create_job(CcTest::default_platform(), priority, unique_ptr::new_move(&raw mut job_task), *location)
     }
 
     pub unsafe fn monotonically_increasing_time(this: *mut Self) -> f64 {

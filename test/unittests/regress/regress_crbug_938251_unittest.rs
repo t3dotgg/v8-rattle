@@ -4,6 +4,7 @@
 //
 // From test/unittests/regress/regress-crbug-938251-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrNewFixedDoubleArrayTestThrowOnNegativeLengthTest, allocator, default_delete, make_unique, unique_ptr,
 };
@@ -41,7 +42,7 @@ impl NewFixedDoubleArrayTestThrowOnNegativeLengthTest {
         let mut jump: i32 = 0;
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, MatcherString);
                     !DeathTest::create(
@@ -60,7 +61,7 @@ impl NewFixedDoubleArrayTestThrowOnNegativeLengthTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -115,7 +116,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NewFixedDoubleArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThrowOnNegativeLength".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/regress/regress-crbug-938251-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 14)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/regress/regress-crbug-938251-unittest.cc".as_ptr(), 14), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/regress/regress-crbug-938251-unittest.cc".as_ptr(), 14), UniquePtrNewFixedDoubleArrayTestThrowOnNegativeLengthTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NewFixedDoubleArrayTestThrowOnNegativeLengthTest>, UniquePtrNewFixedDoubleArrayTestThrowOnNegativeLengthTest>(TestFactoryImpl::<NewFixedDoubleArrayTestThrowOnNegativeLengthTest>::new_new_fixed_double_array_test_throw_on_negative_length_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NewFixedDoubleArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThrowOnNegativeLength".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/regress/regress-crbug-938251-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 14)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/regress/regress-crbug-938251-unittest.cc".as_ptr(), 14), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/regress/regress-crbug-938251-unittest.cc".as_ptr(), 14), UniquePtrNewFixedDoubleArrayTestThrowOnNegativeLengthTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNewFixedDoubleArrayTestThrowOnNegativeLengthTest>(TestFactoryImpl::<NewFixedDoubleArrayTestThrowOnNegativeLengthTest>::new_new_fixed_double_array_test_throw_on_negative_length_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -145,7 +146,7 @@ pub static NEW_FIXED_DOUBLE_ARRAY_TEST_THROW_ON_NEGATIVE_LENGTH_TEST_VTABLE: rt:
     rt::VTable<NewFixedDoubleArrayTestThrowOnNegativeLengthTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NewFixedDoubleArrayTestThrowOnNegativeLengthTestVtable {
         destroy: NewFixedDoubleArrayTestThrowOnNegativeLengthTest::destroy,
         delete: |p0| unsafe {

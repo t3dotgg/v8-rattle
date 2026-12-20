@@ -9,7 +9,8 @@
 //
 // From third_party/libc++/src/include/__iterator/back_insert_iterator.h, third_party/libc++/src/include/__iterator/insert_iterator.h, third_party/libc++/src/include/__iterator/istreambuf_iterator.h
 
-use crate::lib::hash_table::{__hash_const_iterator, __hash_node};
+use std::ptr;
+use crate::lib::hash_table::__hash_const_iterator;
 use crate::lib::iterator::{InsertIteratorString, __wrap_iter, back_insert_iterator, insert_iterator, istreambuf_iterator};
 use crate::lib::memory::allocator;
 use crate::lib::streambuf::streambuf;
@@ -28,8 +29,8 @@ impl back_insert_iterator<vector<usize, allocator<usize>>> {
 impl InsertIteratorString {
     #[inline]
     pub unsafe fn assign_string(this: *mut Self, __value: *mut string) -> *mut Self {
-        (*this).iter = UnorderedSetString::insert_string((*this).container, (*this).iter, __value);
-        __hash_const_iterator::<*mut __hash_node<string, string>>::inc(&raw mut (*this).iter);
+        (*this).iter = UnorderedSetString::insert_string_2((*this).container, (*this).iter, __value);
+        __hash_const_iterator::inc(&raw mut (*this).iter);
         this
     }
 }
@@ -37,9 +38,9 @@ impl InsertIteratorString {
 impl insert_iterator<vector<string, allocator<string>>> {
     #[inline]
     pub unsafe fn assign_string(this: *mut Self, __value: *mut string) -> *mut Self {
-        (*this).iter = vector::<string, allocator<string>>::insert_wrap_iter_4(
+        (*this).iter = vector::<string, allocator<string>>::insert_string_2(
             (*this).container,
-            __wrap_iter::<*const string>::from_ptr((*this).iter),
+            __wrap_iter::from_ptr((*this).iter),
             __value,
         );
         __wrap_iter::<*mut string>::inc(&raw mut (*this).iter);
@@ -53,7 +54,7 @@ impl istreambuf_iterator {
         if !(*(this as *mut Self)).__sbuf.is_null()
             && CharTraitsI8::eq_int_type_2(streambuf::sgetc((*(this as *mut Self)).__sbuf), CharTraitsI8::eof_2())
         {
-            (*(this as *mut Self)).__sbuf = std::ptr::null_mut::<streambuf>();
+            (*(this as *mut Self)).__sbuf = ptr::null_mut();
         }
         (*(this as *mut Self)).__sbuf.is_null()
     }

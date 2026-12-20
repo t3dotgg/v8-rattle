@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/turboshaft-simd-shift-unittest.cc
 
+use std::ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrTurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftMaxImmediateTest,
@@ -24,7 +25,7 @@ use crate::src::base::logging::{check_eq, v8_fatal};
 use crate::src::codegen::cpu_features::CpuFeatures;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::compiler::turboshaft::assembler::AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer;
-use crate::src::compiler::turboshaft::index::{Simd128, V, Word32};
+use crate::src::compiler::turboshaft::index::V;
 use crate::src::compiler::turboshaft::operations::Simd128ShiftOpKind;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::copies::base::logging::cmp_eq_impl_isize;
@@ -56,15 +57,15 @@ impl TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftMaxImmediateTest {
             return;
         }
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Pointer(),
                 MachineType::Pointer()
             )
         );
-        let src_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let dst_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let src_ptr = RawMachineAssemblerTester::parameter(m, 0);
+        let dst_ptr = RawMachineAssemblerTester::parameter(m, 1);
         let input = RawMachineAssemblerTester::<i32>::load(m, MachineType::Simd128(), src_ptr);
         let shift = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
             &raw mut (*m).base_assembler.base_reducer_stack
@@ -72,11 +73,11 @@ impl TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftMaxImmediateTest {
             7,
         )
         .base; // lane_size - 1 for 8-bit lane
-        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift(
+        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift_2(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            V::<Simd128>::from_op_index(input),
-            V::<Word32>::from_op_index(shift),
+            V::from_op_index(input),
+            V::from_op_index(shift),
             Simd128ShiftOpKind::I8x16ShrS,
         )
         .base;
@@ -106,7 +107,7 @@ impl TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftMaxImmediateTest {
             *(&raw mut (*expected).0 as *mut i8).offset(i as isize) =
                 (*(&raw mut (*src).0 as *mut i8).offset(i as isize) as i32 >> 7) as i8;
         }
-        CallHelper::<i32>::call_6::<*mut rt::c_void>(
+        CallHelper::<i32>::call_with_2_args(
             m as *mut CallHelper<i32>,
             &raw mut (*src).0 as *mut rt::c_void,
             &raw mut (*dst).0 as *mut rt::c_void,
@@ -125,7 +126,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I8x16ShrS_ShiftMaxImmediate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 26), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 26), UniquePtrTurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftMaxImmediateTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftMaxImmediateTest>, UniquePtrTurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftMaxImmediateTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftMaxImmediateTest>::new_turboshaft_simd_shift_test_simd_shift_i8x16_shr_s_shift_max_immediate_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I8x16ShrS_ShiftMaxImmediate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 26), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 26), UniquePtrTurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftMaxImmediateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftMaxImmediateTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftMaxImmediateTest>::new_turboshaft_simd_shift_test_simd_shift_i8x16_shr_s_shift_max_immediate_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -159,7 +160,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I8X16_SHR_S_SHIFT_MAX_IMMEDIATE
     rt::VTable<TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftMaxImmediateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftMaxImmediateTestVtable {
         destroy: TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftMaxImmediateTest::destroy,
         delete: |p0| unsafe {
@@ -185,15 +186,15 @@ impl TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftNonMaxImmediateTest {
             return;
         }
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Pointer(),
                 MachineType::Pointer()
             )
         );
-        let src_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let dst_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let src_ptr = RawMachineAssemblerTester::parameter(m, 0);
+        let dst_ptr = RawMachineAssemblerTester::parameter(m, 1);
         let input = RawMachineAssemblerTester::<i32>::load(m, MachineType::Simd128(), src_ptr);
         let shift = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
             &raw mut (*m).base_assembler.base_reducer_stack
@@ -201,11 +202,11 @@ impl TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftNonMaxImmediateTest {
             3,
         )
         .base;
-        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift(
+        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift_2(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            V::<Simd128>::from_op_index(input),
-            V::<Word32>::from_op_index(shift),
+            V::from_op_index(input),
+            V::from_op_index(shift),
             Simd128ShiftOpKind::I8x16ShrS,
         )
         .base;
@@ -235,7 +236,7 @@ impl TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftNonMaxImmediateTest {
             *(&raw mut (*expected).0 as *mut i8).offset(i as isize) =
                 (*(&raw mut (*src).0 as *mut i8).offset(i as isize) as i32 >> 3) as i8;
         }
-        CallHelper::<i32>::call_6::<*mut rt::c_void>(
+        CallHelper::<i32>::call_with_2_args(
             m as *mut CallHelper<i32>,
             &raw mut (*src).0 as *mut rt::c_void,
             &raw mut (*dst).0 as *mut rt::c_void,
@@ -256,7 +257,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I8X16_SHR_S_SHIFT_NON_MAX_IMMED
 
 pub unsafe fn start_turboshaft_simd_shift_test_simd_shift_i8x16_shr_s_shift_non_max_immediate_test_test_info() {
     *TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I8X16_SHR_S_SHIFT_NON_MAX_IMMEDIATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I8x16ShrS_ShiftNonMaxImmediate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 55), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 55), UniquePtrTurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftNonMaxImmediateTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftNonMaxImmediateTest>, UniquePtrTurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftNonMaxImmediateTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftNonMaxImmediateTest>::new_turboshaft_simd_shift_test_simd_shift_i8x16_shr_s_shift_non_max_immediate_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I8x16ShrS_ShiftNonMaxImmediate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 55), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 55), UniquePtrTurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftNonMaxImmediateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftNonMaxImmediateTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftNonMaxImmediateTest>::new_turboshaft_simd_shift_test_simd_shift_i8x16_shr_s_shift_non_max_immediate_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -289,7 +290,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I8X16_SHR_S_SHIFT_NON_MAX_IMMED
     rt::VTable<TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftNonMaxImmediateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftNonMaxImmediateTestVtable {
         destroy: TurboshaftSimdShiftTestSimdShiftI8x16ShrSShiftNonMaxImmediateTest::destroy,
         delete: |p0| unsafe {
@@ -315,7 +316,7 @@ impl TurboshaftSimdShiftTestSimdShiftI8x16ShrSVariableShiftTest {
             return;
         }
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_3_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Pointer(),
@@ -323,15 +324,15 @@ impl TurboshaftSimdShiftTestSimdShiftI8x16ShrSVariableShiftTest {
                 MachineType::Int32()
             )
         );
-        let src_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let dst_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 1);
-        let shift = RawMachineAssemblerTester::<i32>::parameter(m, 2);
+        let src_ptr = RawMachineAssemblerTester::parameter(m, 0);
+        let dst_ptr = RawMachineAssemblerTester::parameter(m, 1);
+        let shift = RawMachineAssemblerTester::parameter(m, 2);
         let input = RawMachineAssemblerTester::<i32>::load(m, MachineType::Simd128(), src_ptr);
-        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift(
+        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift_2(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            V::<Simd128>::from_op_index(input),
-            V::<Word32>::from_op_index(shift),
+            V::from_op_index(input),
+            V::from_op_index(shift),
             Simd128ShiftOpKind::I8x16ShrS,
         )
         .base;
@@ -372,7 +373,7 @@ impl TurboshaftSimdShiftTestSimdShiftI8x16ShrSVariableShiftTest {
                     *(&raw mut (*expected).0 as *mut i8).offset(i as isize) =
                         (*(&raw mut (*src).0 as *mut i8).offset(i as isize) as i32).wrapping_shr((s % 8) as u32) as i8;
                 }
-                CallHelper::<i32>::call_5::<*mut rt::c_void, *mut rt::c_void, i32>(
+                CallHelper::call_with_3_args(
                     m as *mut CallHelper<i32>,
                     &raw mut (*src).0 as *mut rt::c_void,
                     &raw mut (*dst).0 as *mut rt::c_void,
@@ -395,7 +396,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I8X16_SHR_S_VARIABLE_SHIFT_TEST
 
 pub unsafe fn start_turboshaft_simd_shift_test_simd_shift_i8x16_shr_s_variable_shift_test_test_info() {
     *TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I8X16_SHR_S_VARIABLE_SHIFT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I8x16ShrS_VariableShift".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 84)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 84), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 84), UniquePtrTurboshaftSimdShiftTestSimdShiftI8x16ShrSVariableShiftTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSimdShiftTestSimdShiftI8x16ShrSVariableShiftTest>, UniquePtrTurboshaftSimdShiftTestSimdShiftI8x16ShrSVariableShiftTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI8x16ShrSVariableShiftTest>::new_turboshaft_simd_shift_test_simd_shift_i8x16_shr_s_variable_shift_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I8x16ShrS_VariableShift".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 84)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 84), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 84), UniquePtrTurboshaftSimdShiftTestSimdShiftI8x16ShrSVariableShiftTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSimdShiftTestSimdShiftI8x16ShrSVariableShiftTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI8x16ShrSVariableShiftTest>::new_turboshaft_simd_shift_test_simd_shift_i8x16_shr_s_variable_shift_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -428,7 +429,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I8X16_SHR_S_VARIABLE_SHIFT_TEST
     rt::VTable<TurboshaftSimdShiftTestSimdShiftI8x16ShrSVariableShiftTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSimdShiftTestSimdShiftI8x16ShrSVariableShiftTestVtable {
         destroy: TurboshaftSimdShiftTestSimdShiftI8x16ShrSVariableShiftTest::destroy,
         delete: |p0| unsafe {
@@ -455,15 +456,15 @@ impl TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftMaxImmediateTest {
             return;
         }
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Pointer(),
                 MachineType::Pointer()
             )
         );
-        let src_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let dst_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let src_ptr = RawMachineAssemblerTester::parameter(m, 0);
+        let dst_ptr = RawMachineAssemblerTester::parameter(m, 1);
         let input = RawMachineAssemblerTester::<i32>::load(m, MachineType::Simd128(), src_ptr);
         let shift = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
             &raw mut (*m).base_assembler.base_reducer_stack
@@ -471,11 +472,11 @@ impl TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftMaxImmediateTest {
             15,
         )
         .base; // lane_size - 1 for 16-bit lane
-        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift(
+        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift_2(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            V::<Simd128>::from_op_index(input),
-            V::<Word32>::from_op_index(shift),
+            V::from_op_index(input),
+            V::from_op_index(shift),
             Simd128ShiftOpKind::I16x8ShrS,
         )
         .base;
@@ -505,7 +506,7 @@ impl TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftMaxImmediateTest {
             *(&raw mut (*expected).0 as *mut i16).offset(i as isize) =
                 (*(&raw mut (*src).0 as *mut i16).offset(i as isize) as i32 >> 15) as i16;
         }
-        CallHelper::<i32>::call_6::<*mut rt::c_void>(
+        CallHelper::<i32>::call_with_2_args(
             m as *mut CallHelper<i32>,
             &raw mut (*src).0 as *mut rt::c_void,
             &raw mut (*dst).0 as *mut rt::c_void,
@@ -526,7 +527,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I16X8_SHR_S_SHIFT_MAX_IMMEDIATE
 
 pub unsafe fn start_turboshaft_simd_shift_test_simd_shift_i16x8_shr_s_shift_max_immediate_test_test_info() {
     *TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I16X8_SHR_S_SHIFT_MAX_IMMEDIATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I16x8ShrS_ShiftMaxImmediate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 118)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 118), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 118), UniquePtrTurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftMaxImmediateTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftMaxImmediateTest>, UniquePtrTurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftMaxImmediateTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftMaxImmediateTest>::new_turboshaft_simd_shift_test_simd_shift_i16x8_shr_s_shift_max_immediate_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I16x8ShrS_ShiftMaxImmediate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 118)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 118), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 118), UniquePtrTurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftMaxImmediateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftMaxImmediateTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftMaxImmediateTest>::new_turboshaft_simd_shift_test_simd_shift_i16x8_shr_s_shift_max_immediate_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -560,7 +561,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I16X8_SHR_S_SHIFT_MAX_IMMEDIATE
     rt::VTable<TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftMaxImmediateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftMaxImmediateTestVtable {
         destroy: TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftMaxImmediateTest::destroy,
         delete: |p0| unsafe {
@@ -586,15 +587,15 @@ impl TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftNonMaxImmediateTest {
             return;
         }
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Pointer(),
                 MachineType::Pointer()
             )
         );
-        let src_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let dst_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let src_ptr = RawMachineAssemblerTester::parameter(m, 0);
+        let dst_ptr = RawMachineAssemblerTester::parameter(m, 1);
         let input = RawMachineAssemblerTester::<i32>::load(m, MachineType::Simd128(), src_ptr);
         let shift = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
             &raw mut (*m).base_assembler.base_reducer_stack
@@ -602,11 +603,11 @@ impl TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftNonMaxImmediateTest {
             7,
         )
         .base;
-        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift(
+        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift_2(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            V::<Simd128>::from_op_index(input),
-            V::<Word32>::from_op_index(shift),
+            V::from_op_index(input),
+            V::from_op_index(shift),
             Simd128ShiftOpKind::I16x8ShrS,
         )
         .base;
@@ -636,7 +637,7 @@ impl TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftNonMaxImmediateTest {
             *(&raw mut (*expected).0 as *mut i16).offset(i as isize) =
                 (*(&raw mut (*src).0 as *mut i16).offset(i as isize) as i32 >> 7) as i16;
         }
-        CallHelper::<i32>::call_6::<*mut rt::c_void>(
+        CallHelper::<i32>::call_with_2_args(
             m as *mut CallHelper<i32>,
             &raw mut (*src).0 as *mut rt::c_void,
             &raw mut (*dst).0 as *mut rt::c_void,
@@ -657,7 +658,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I16X8_SHR_S_SHIFT_NON_MAX_IMMED
 
 pub unsafe fn start_turboshaft_simd_shift_test_simd_shift_i16x8_shr_s_shift_non_max_immediate_test_test_info() {
     *TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I16X8_SHR_S_SHIFT_NON_MAX_IMMEDIATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I16x8ShrS_ShiftNonMaxImmediate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 146)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 146), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 146), UniquePtrTurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftNonMaxImmediateTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftNonMaxImmediateTest>, UniquePtrTurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftNonMaxImmediateTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftNonMaxImmediateTest>::new_turboshaft_simd_shift_test_simd_shift_i16x8_shr_s_shift_non_max_immediate_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I16x8ShrS_ShiftNonMaxImmediate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 146)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 146), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 146), UniquePtrTurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftNonMaxImmediateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftNonMaxImmediateTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftNonMaxImmediateTest>::new_turboshaft_simd_shift_test_simd_shift_i16x8_shr_s_shift_non_max_immediate_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -690,7 +691,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I16X8_SHR_S_SHIFT_NON_MAX_IMMED
     rt::VTable<TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftNonMaxImmediateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftNonMaxImmediateTestVtable {
         destroy: TurboshaftSimdShiftTestSimdShiftI16x8ShrSShiftNonMaxImmediateTest::destroy,
         delete: |p0| unsafe {
@@ -716,7 +717,7 @@ impl TurboshaftSimdShiftTestSimdShiftI16x8ShrSVariableShiftTest {
             return;
         }
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_3_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Pointer(),
@@ -724,15 +725,15 @@ impl TurboshaftSimdShiftTestSimdShiftI16x8ShrSVariableShiftTest {
                 MachineType::Int32()
             )
         );
-        let src_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let dst_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 1);
-        let shift = RawMachineAssemblerTester::<i32>::parameter(m, 2);
+        let src_ptr = RawMachineAssemblerTester::parameter(m, 0);
+        let dst_ptr = RawMachineAssemblerTester::parameter(m, 1);
+        let shift = RawMachineAssemblerTester::parameter(m, 2);
         let input = RawMachineAssemblerTester::<i32>::load(m, MachineType::Simd128(), src_ptr);
-        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift(
+        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift_2(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            V::<Simd128>::from_op_index(input),
-            V::<Word32>::from_op_index(shift),
+            V::from_op_index(input),
+            V::from_op_index(shift),
             Simd128ShiftOpKind::I16x8ShrS,
         )
         .base;
@@ -774,7 +775,7 @@ impl TurboshaftSimdShiftTestSimdShiftI16x8ShrSVariableShiftTest {
                         (*(&raw mut (*src).0 as *mut i16).offset(i as isize) as i32).wrapping_shr((s % 16) as u32)
                             as i16;
                 }
-                CallHelper::<i32>::call_5::<*mut rt::c_void, *mut rt::c_void, i32>(
+                CallHelper::call_with_3_args(
                     m as *mut CallHelper<i32>,
                     &raw mut (*src).0 as *mut rt::c_void,
                     &raw mut (*dst).0 as *mut rt::c_void,
@@ -797,7 +798,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I16X8_SHR_S_VARIABLE_SHIFT_TEST
 
 pub unsafe fn start_turboshaft_simd_shift_test_simd_shift_i16x8_shr_s_variable_shift_test_test_info() {
     *TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I16X8_SHR_S_VARIABLE_SHIFT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I16x8ShrS_VariableShift".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 174)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 174), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 174), UniquePtrTurboshaftSimdShiftTestSimdShiftI16x8ShrSVariableShiftTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSimdShiftTestSimdShiftI16x8ShrSVariableShiftTest>, UniquePtrTurboshaftSimdShiftTestSimdShiftI16x8ShrSVariableShiftTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI16x8ShrSVariableShiftTest>::new_turboshaft_simd_shift_test_simd_shift_i16x8_shr_s_variable_shift_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I16x8ShrS_VariableShift".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 174)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 174), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 174), UniquePtrTurboshaftSimdShiftTestSimdShiftI16x8ShrSVariableShiftTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSimdShiftTestSimdShiftI16x8ShrSVariableShiftTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI16x8ShrSVariableShiftTest>::new_turboshaft_simd_shift_test_simd_shift_i16x8_shr_s_variable_shift_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -830,7 +831,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I16X8_SHR_S_VARIABLE_SHIFT_TEST
     rt::VTable<TurboshaftSimdShiftTestSimdShiftI16x8ShrSVariableShiftTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSimdShiftTestSimdShiftI16x8ShrSVariableShiftTestVtable {
         destroy: TurboshaftSimdShiftTestSimdShiftI16x8ShrSVariableShiftTest::destroy,
         delete: |p0| unsafe {
@@ -857,15 +858,15 @@ impl TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftMaxImmediateTest {
             return;
         }
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Pointer(),
                 MachineType::Pointer()
             )
         );
-        let src_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let dst_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let src_ptr = RawMachineAssemblerTester::parameter(m, 0);
+        let dst_ptr = RawMachineAssemblerTester::parameter(m, 1);
         let input = RawMachineAssemblerTester::<i32>::load(m, MachineType::Simd128(), src_ptr);
         let shift = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
             &raw mut (*m).base_assembler.base_reducer_stack
@@ -873,11 +874,11 @@ impl TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftMaxImmediateTest {
             31,
         )
         .base; // lane_size - 1 for 32-bit lane
-        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift(
+        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift_2(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            V::<Simd128>::from_op_index(input),
-            V::<Word32>::from_op_index(shift),
+            V::from_op_index(input),
+            V::from_op_index(shift),
             Simd128ShiftOpKind::I32x4ShrS,
         )
         .base;
@@ -907,7 +908,7 @@ impl TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftMaxImmediateTest {
             *(&raw mut expected.0 as *mut i32).offset(i as isize) =
                 *(&raw mut src.0 as *mut i32).offset(i as isize) >> 31;
         }
-        CallHelper::<i32>::call_6::<*mut rt::c_void>(
+        CallHelper::<i32>::call_with_2_args(
             m as *mut CallHelper<i32>,
             &raw mut src.0 as *mut rt::c_void,
             &raw mut dst.0 as *mut rt::c_void,
@@ -928,7 +929,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I32X4_SHR_S_SHIFT_MAX_IMMEDIATE
 
 pub unsafe fn start_turboshaft_simd_shift_test_simd_shift_i32x4_shr_s_shift_max_immediate_test_test_info() {
     *TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I32X4_SHR_S_SHIFT_MAX_IMMEDIATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I32x4ShrS_ShiftMaxImmediate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 207)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 207), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 207), UniquePtrTurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftMaxImmediateTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftMaxImmediateTest>, UniquePtrTurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftMaxImmediateTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftMaxImmediateTest>::new_turboshaft_simd_shift_test_simd_shift_i32x4_shr_s_shift_max_immediate_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I32x4ShrS_ShiftMaxImmediate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 207)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 207), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 207), UniquePtrTurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftMaxImmediateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftMaxImmediateTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftMaxImmediateTest>::new_turboshaft_simd_shift_test_simd_shift_i32x4_shr_s_shift_max_immediate_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -962,7 +963,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I32X4_SHR_S_SHIFT_MAX_IMMEDIATE
     rt::VTable<TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftMaxImmediateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftMaxImmediateTestVtable {
         destroy: TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftMaxImmediateTest::destroy,
         delete: |p0| unsafe {
@@ -988,15 +989,15 @@ impl TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftNonMaxImmediateTest {
             return;
         }
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Pointer(),
                 MachineType::Pointer()
             )
         );
-        let src_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let dst_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let src_ptr = RawMachineAssemblerTester::parameter(m, 0);
+        let dst_ptr = RawMachineAssemblerTester::parameter(m, 1);
         let input = RawMachineAssemblerTester::<i32>::load(m, MachineType::Simd128(), src_ptr);
         let shift = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
             &raw mut (*m).base_assembler.base_reducer_stack
@@ -1004,11 +1005,11 @@ impl TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftNonMaxImmediateTest {
             16,
         )
         .base;
-        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift(
+        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift_2(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            V::<Simd128>::from_op_index(input),
-            V::<Word32>::from_op_index(shift),
+            V::from_op_index(input),
+            V::from_op_index(shift),
             Simd128ShiftOpKind::I32x4ShrS,
         )
         .base;
@@ -1038,7 +1039,7 @@ impl TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftNonMaxImmediateTest {
             *(&raw mut expected.0 as *mut i32).offset(i as isize) =
                 *(&raw mut src.0 as *mut i32).offset(i as isize) >> 16;
         }
-        CallHelper::<i32>::call_6::<*mut rt::c_void>(
+        CallHelper::<i32>::call_with_2_args(
             m as *mut CallHelper<i32>,
             &raw mut src.0 as *mut rt::c_void,
             &raw mut dst.0 as *mut rt::c_void,
@@ -1059,7 +1060,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I32X4_SHR_S_SHIFT_NON_MAX_IMMED
 
 pub unsafe fn start_turboshaft_simd_shift_test_simd_shift_i32x4_shr_s_shift_non_max_immediate_test_test_info() {
     *TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I32X4_SHR_S_SHIFT_NON_MAX_IMMEDIATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I32x4ShrS_ShiftNonMaxImmediate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 235)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 235), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 235), UniquePtrTurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftNonMaxImmediateTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftNonMaxImmediateTest>, UniquePtrTurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftNonMaxImmediateTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftNonMaxImmediateTest>::new_turboshaft_simd_shift_test_simd_shift_i32x4_shr_s_shift_non_max_immediate_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I32x4ShrS_ShiftNonMaxImmediate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 235)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 235), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 235), UniquePtrTurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftNonMaxImmediateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftNonMaxImmediateTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftNonMaxImmediateTest>::new_turboshaft_simd_shift_test_simd_shift_i32x4_shr_s_shift_non_max_immediate_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1092,7 +1093,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I32X4_SHR_S_SHIFT_NON_MAX_IMMED
     rt::VTable<TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftNonMaxImmediateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftNonMaxImmediateTestVtable {
         destroy: TurboshaftSimdShiftTestSimdShiftI32x4ShrSShiftNonMaxImmediateTest::destroy,
         delete: |p0| unsafe {
@@ -1118,7 +1119,7 @@ impl TurboshaftSimdShiftTestSimdShiftI32x4ShrSVariableShiftTest {
             return;
         }
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_3_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Pointer(),
@@ -1126,15 +1127,15 @@ impl TurboshaftSimdShiftTestSimdShiftI32x4ShrSVariableShiftTest {
                 MachineType::Int32()
             )
         );
-        let src_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let dst_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 1);
-        let shift = RawMachineAssemblerTester::<i32>::parameter(m, 2);
+        let src_ptr = RawMachineAssemblerTester::parameter(m, 0);
+        let dst_ptr = RawMachineAssemblerTester::parameter(m, 1);
+        let shift = RawMachineAssemblerTester::parameter(m, 2);
         let input = RawMachineAssemblerTester::<i32>::load(m, MachineType::Simd128(), src_ptr);
-        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift(
+        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift_2(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            V::<Simd128>::from_op_index(input),
-            V::<Word32>::from_op_index(shift),
+            V::from_op_index(input),
+            V::from_op_index(shift),
             Simd128ShiftOpKind::I32x4ShrS,
         )
         .base;
@@ -1175,7 +1176,7 @@ impl TurboshaftSimdShiftTestSimdShiftI32x4ShrSVariableShiftTest {
                     *(&raw mut expected.0 as *mut i32).offset(i as isize) =
                         (*(&raw mut src.0 as *mut i32).offset(i as isize)).wrapping_shr((s % 32) as u32);
                 }
-                CallHelper::<i32>::call_5::<*mut rt::c_void, *mut rt::c_void, i32>(
+                CallHelper::call_with_3_args(
                     m as *mut CallHelper<i32>,
                     &raw mut src.0 as *mut rt::c_void,
                     &raw mut dst.0 as *mut rt::c_void,
@@ -1198,7 +1199,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I32X4_SHR_S_VARIABLE_SHIFT_TEST
 
 pub unsafe fn start_turboshaft_simd_shift_test_simd_shift_i32x4_shr_s_variable_shift_test_test_info() {
     *TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I32X4_SHR_S_VARIABLE_SHIFT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I32x4ShrS_VariableShift".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 263)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 263), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 263), UniquePtrTurboshaftSimdShiftTestSimdShiftI32x4ShrSVariableShiftTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSimdShiftTestSimdShiftI32x4ShrSVariableShiftTest>, UniquePtrTurboshaftSimdShiftTestSimdShiftI32x4ShrSVariableShiftTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI32x4ShrSVariableShiftTest>::new_turboshaft_simd_shift_test_simd_shift_i32x4_shr_s_variable_shift_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I32x4ShrS_VariableShift".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 263)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 263), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 263), UniquePtrTurboshaftSimdShiftTestSimdShiftI32x4ShrSVariableShiftTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSimdShiftTestSimdShiftI32x4ShrSVariableShiftTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI32x4ShrSVariableShiftTest>::new_turboshaft_simd_shift_test_simd_shift_i32x4_shr_s_variable_shift_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1231,7 +1232,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I32X4_SHR_S_VARIABLE_SHIFT_TEST
     rt::VTable<TurboshaftSimdShiftTestSimdShiftI32x4ShrSVariableShiftTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSimdShiftTestSimdShiftI32x4ShrSVariableShiftTestVtable {
         destroy: TurboshaftSimdShiftTestSimdShiftI32x4ShrSVariableShiftTest::destroy,
         delete: |p0| unsafe {
@@ -1258,15 +1259,15 @@ impl TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftMaxImmediateTest {
             return;
         }
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Pointer(),
                 MachineType::Pointer()
             )
         );
-        let src_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let dst_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let src_ptr = RawMachineAssemblerTester::parameter(m, 0);
+        let dst_ptr = RawMachineAssemblerTester::parameter(m, 1);
         let input = RawMachineAssemblerTester::<i32>::load(m, MachineType::Simd128(), src_ptr);
         let shift = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
             &raw mut (*m).base_assembler.base_reducer_stack
@@ -1274,11 +1275,11 @@ impl TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftMaxImmediateTest {
             63,
         )
         .base; // lane_size - 1 for 64-bit lane
-        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift(
+        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift_2(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            V::<Simd128>::from_op_index(input),
-            V::<Word32>::from_op_index(shift),
+            V::from_op_index(input),
+            V::from_op_index(shift),
             Simd128ShiftOpKind::I64x2ShrS,
         )
         .base;
@@ -1308,7 +1309,7 @@ impl TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftMaxImmediateTest {
             *(&raw mut expected.0 as *mut isize).offset(i as isize) =
                 *(&raw mut src.0 as *mut isize).offset(i as isize) >> 63;
         }
-        CallHelper::<i32>::call_6::<*mut rt::c_void>(
+        CallHelper::<i32>::call_with_2_args(
             m as *mut CallHelper<i32>,
             &raw mut src.0 as *mut rt::c_void,
             &raw mut dst.0 as *mut rt::c_void,
@@ -1329,7 +1330,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I64X2_SHR_S_SHIFT_MAX_IMMEDIATE
 
 pub unsafe fn start_turboshaft_simd_shift_test_simd_shift_i64x2_shr_s_shift_max_immediate_test_test_info() {
     *TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I64X2_SHR_S_SHIFT_MAX_IMMEDIATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I64x2ShrS_ShiftMaxImmediate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 296)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 296), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 296), UniquePtrTurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftMaxImmediateTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftMaxImmediateTest>, UniquePtrTurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftMaxImmediateTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftMaxImmediateTest>::new_turboshaft_simd_shift_test_simd_shift_i64x2_shr_s_shift_max_immediate_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I64x2ShrS_ShiftMaxImmediate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 296)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 296), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 296), UniquePtrTurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftMaxImmediateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftMaxImmediateTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftMaxImmediateTest>::new_turboshaft_simd_shift_test_simd_shift_i64x2_shr_s_shift_max_immediate_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1363,7 +1364,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I64X2_SHR_S_SHIFT_MAX_IMMEDIATE
     rt::VTable<TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftMaxImmediateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftMaxImmediateTestVtable {
         destroy: TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftMaxImmediateTest::destroy,
         delete: |p0| unsafe {
@@ -1389,15 +1390,15 @@ impl TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftNonMaxImmediateTest {
             return;
         }
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Pointer(),
                 MachineType::Pointer()
             )
         );
-        let src_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let dst_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let src_ptr = RawMachineAssemblerTester::parameter(m, 0);
+        let dst_ptr = RawMachineAssemblerTester::parameter(m, 1);
         let input = RawMachineAssemblerTester::<i32>::load(m, MachineType::Simd128(), src_ptr);
         let shift = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
             &raw mut (*m).base_assembler.base_reducer_stack
@@ -1405,11 +1406,11 @@ impl TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftNonMaxImmediateTest {
             32,
         )
         .base;
-        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift(
+        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift_2(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            V::<Simd128>::from_op_index(input),
-            V::<Word32>::from_op_index(shift),
+            V::from_op_index(input),
+            V::from_op_index(shift),
             Simd128ShiftOpKind::I64x2ShrS,
         )
         .base;
@@ -1439,7 +1440,7 @@ impl TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftNonMaxImmediateTest {
             *(&raw mut expected.0 as *mut isize).offset(i as isize) =
                 *(&raw mut src.0 as *mut isize).offset(i as isize) >> 32;
         }
-        CallHelper::<i32>::call_6::<*mut rt::c_void>(
+        CallHelper::<i32>::call_with_2_args(
             m as *mut CallHelper<i32>,
             &raw mut src.0 as *mut rt::c_void,
             &raw mut dst.0 as *mut rt::c_void,
@@ -1460,7 +1461,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I64X2_SHR_S_SHIFT_NON_MAX_IMMED
 
 pub unsafe fn start_turboshaft_simd_shift_test_simd_shift_i64x2_shr_s_shift_non_max_immediate_test_test_info() {
     *TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I64X2_SHR_S_SHIFT_NON_MAX_IMMEDIATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I64x2ShrS_ShiftNonMaxImmediate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 325)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 325), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 325), UniquePtrTurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftNonMaxImmediateTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftNonMaxImmediateTest>, UniquePtrTurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftNonMaxImmediateTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftNonMaxImmediateTest>::new_turboshaft_simd_shift_test_simd_shift_i64x2_shr_s_shift_non_max_immediate_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I64x2ShrS_ShiftNonMaxImmediate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 325)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 325), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 325), UniquePtrTurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftNonMaxImmediateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftNonMaxImmediateTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftNonMaxImmediateTest>::new_turboshaft_simd_shift_test_simd_shift_i64x2_shr_s_shift_non_max_immediate_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1493,7 +1494,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I64X2_SHR_S_SHIFT_NON_MAX_IMMED
     rt::VTable<TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftNonMaxImmediateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftNonMaxImmediateTestVtable {
         destroy: TurboshaftSimdShiftTestSimdShiftI64x2ShrSShiftNonMaxImmediateTest::destroy,
         delete: |p0| unsafe {
@@ -1519,7 +1520,7 @@ impl TurboshaftSimdShiftTestSimdShiftI64x2ShrSVariableShiftTest {
             return;
         }
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_3_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Pointer(),
@@ -1527,15 +1528,15 @@ impl TurboshaftSimdShiftTestSimdShiftI64x2ShrSVariableShiftTest {
                 MachineType::Int32()
             )
         );
-        let src_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let dst_ptr = RawMachineAssemblerTester::<i32>::parameter(m, 1);
-        let shift = RawMachineAssemblerTester::<i32>::parameter(m, 2);
+        let src_ptr = RawMachineAssemblerTester::parameter(m, 0);
+        let dst_ptr = RawMachineAssemblerTester::parameter(m, 1);
+        let shift = RawMachineAssemblerTester::parameter(m, 2);
         let input = RawMachineAssemblerTester::<i32>::load(m, MachineType::Simd128(), src_ptr);
-        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift(
+        let result = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::simd128_shift_2(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
-            V::<Simd128>::from_op_index(input),
-            V::<Word32>::from_op_index(shift),
+            V::from_op_index(input),
+            V::from_op_index(shift),
             Simd128ShiftOpKind::I64x2ShrS,
         )
         .base;
@@ -1576,7 +1577,7 @@ impl TurboshaftSimdShiftTestSimdShiftI64x2ShrSVariableShiftTest {
                     *(&raw mut expected.0 as *mut isize).offset(i as isize) =
                         (*(&raw mut src.0 as *mut isize).offset(i as isize)).wrapping_shr((s % 64) as u32);
                 }
-                CallHelper::<i32>::call_5::<*mut rt::c_void, *mut rt::c_void, i32>(
+                CallHelper::call_with_3_args(
                     m as *mut CallHelper<i32>,
                     &raw mut src.0 as *mut rt::c_void,
                     &raw mut dst.0 as *mut rt::c_void,
@@ -1599,7 +1600,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I64X2_SHR_S_VARIABLE_SHIFT_TEST
 
 pub unsafe fn start_turboshaft_simd_shift_test_simd_shift_i64x2_shr_s_variable_shift_test_test_info() {
     *TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I64X2_SHR_S_VARIABLE_SHIFT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I64x2ShrS_VariableShift".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 354)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 354), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 354), UniquePtrTurboshaftSimdShiftTestSimdShiftI64x2ShrSVariableShiftTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftSimdShiftTestSimdShiftI64x2ShrSVariableShiftTest>, UniquePtrTurboshaftSimdShiftTestSimdShiftI64x2ShrSVariableShiftTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI64x2ShrSVariableShiftTest>::new_turboshaft_simd_shift_test_simd_shift_i64x2_shr_s_variable_shift_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimdShift_I64x2ShrS_VariableShift".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 354)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 354), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(), 354), UniquePtrTurboshaftSimdShiftTestSimdShiftI64x2ShrSVariableShiftTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftSimdShiftTestSimdShiftI64x2ShrSVariableShiftTest>(TestFactoryImpl::<TurboshaftSimdShiftTestSimdShiftI64x2ShrSVariableShiftTest>::new_turboshaft_simd_shift_test_simd_shift_i64x2_shr_s_variable_shift_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1632,7 +1633,7 @@ pub static TURBOSHAFT_SIMD_SHIFT_TEST_SIMD_SHIFT_I64X2_SHR_S_VARIABLE_SHIFT_TEST
     rt::VTable<TurboshaftSimdShiftTestSimdShiftI64x2ShrSVariableShiftTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftSimdShiftTestSimdShiftI64x2ShrSVariableShiftTestVtable {
         destroy: TurboshaftSimdShiftTestSimdShiftI64x2ShrSVariableShiftTest::destroy,
         delete: |p0| unsafe {

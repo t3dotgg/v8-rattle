@@ -4,11 +4,12 @@
 //
 // From test/unittests/heap/concurrent-allocation-unittest.cc
 
+use std::ptr;
 use crate::include::libplatform::libplatform::MessageLoopBehavior;
 use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
 use crate::include::v8_internal::KB;
 use crate::include::v8_isolate::IsolateScope;
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_SEQ_CST, __atomic_base, atomic};
 use crate::lib::memory::{
     ConstructWithHeapAndPending, Delete,
     UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationInLargeSpaceTest,
@@ -41,7 +42,7 @@ use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::common::code_memory_access::{JitAllocationType, ThreadIsolation, WritableJitAllocation};
 use crate::src::common::globals::{
     AccessMode, AllocationAlignment, AllocationHint, AllocationType, GarbageCollectionReason, GarbageCollector,
-    HeapObjectReferenceType, MAX_REGULAR_HEAP_OBJECT_SIZE, TAGGED_SIZE, ThreadKind, requested_gc_kind,
+    MAX_REGULAR_HEAP_OBJECT_SIZE, TAGGED_SIZE, ThreadKind, requested_gc_kind,
 };
 use crate::src::common::ptr_compr::MainCage;
 use crate::src::execution::isolate::Isolate;
@@ -70,16 +71,11 @@ use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instruction_stream::InstructionStream;
-use crate::src::objects::map::Map;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::slots::memset_tagged_slot_base;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
-use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::MaybeObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::test_::unittests::copies::lib::memory::{
     make_unique_0_concurrent_black_allocation_thread, make_unique_0_concurrent_record_reloc_slot_thread,
@@ -144,7 +140,7 @@ pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_VTABLE: rt::Const<(
     rt::VTable<ConcurrentAllocationUninitializedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentAllocationUninitializedTestVtable {
         destroy: ConcurrentAllocationUninitializedTest::destroy,
         delete: |p0| unsafe {
@@ -160,23 +156,21 @@ pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_VTABLE: rt::Const<(
 
 pub unsafe fn create_fixed_array(heap: *mut Heap, start: usize, size: u32) {
     let object = HeapObject::from_address(start);
-    HeapObject::set_map_after_allocation::<Isolate>(
+    HeapObject::set_map_after_allocation(
         object.arrow(),
         Heap::isolate(heap),
-        <Tagged<Map>>::from_tagged_read_only(ReadOnlyRoots::from_heap(heap).fixed_array_map()),
+        Tagged::from_tagged_read_only(ReadOnlyRoots::from_heap(heap).fixed_array_map()),
         WriteBarrierMode::SKIP_WRITE_BARRIER,
     );
-    let array = cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(object);
+    let array = cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(object);
     let length = size.wrapping_sub(FixedArray::offset_of_data_start_fixed_array() as u32) / TAGGED_SIZE as u32;
     FixedArrayBase::set_length(array.arrow() as *mut FixedArrayBase, length);
-    memset_tagged_slot_base::<CompressedObjectSlot>(
-        <TaggedArrayBase<FixedArray, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
-            array.arrow() as *const TaggedArrayBase<FixedArray, Object>,
+    memset_tagged_slot_base(
+        TaggedArrayBase::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+            array.arrow() as *const TaggedArrayBase<FixedArray, Object>
         )
         .base,
-        TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<
-            Undefined,
-        >(ReadOnlyRoots::from_heap(heap).undefined_value()),
+        TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_heap(heap).undefined_value()),
         length as usize,
     );
 }
@@ -254,16 +248,14 @@ impl ConcurrentAllocationThread {
             local_heap = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>()
-                ),
+                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(ptr::null_mut()),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
         let _unparked_scope = rt::scoped(UnparkedScope::from_local_heap(local_heap));
         allocate_some_objects(local_heap);
         if !(*this).pending.is_null() {
-            AtomicBaseTrue::<i32>::fetch_sub((*this).pending as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_SEQ_CST);
+            AtomicBaseTrue::fetch_sub((*this).pending as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_SEQ_CST);
         }
     }
 }
@@ -281,7 +273,7 @@ pub struct ConcurrentAllocationThreadVtable {
 pub static CONCURRENT_ALLOCATION_THREAD_VTABLE: rt::Const<(rt::VTable<ConcurrentAllocationThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentAllocationThreadVtable {
             destroy: ConcurrentAllocationThread::destroy,
             delete: |p0| unsafe {
@@ -331,9 +323,7 @@ impl LargeObjectConcurrentAllocationThread {
             local_heap = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>()
-                ),
+                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(ptr::null_mut()),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
@@ -360,7 +350,7 @@ impl LargeObjectConcurrentAllocationThread {
             }
             LocalHeap::safepoint(local_heap);
         }
-        AtomicBaseTrue::<i32>::fetch_sub((*this).pending as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_SEQ_CST);
+        AtomicBaseTrue::fetch_sub((*this).pending as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_SEQ_CST);
     }
 }
 
@@ -378,7 +368,7 @@ pub static LARGE_OBJECT_CONCURRENT_ALLOCATION_THREAD_VTABLE: rt::Const<(
     rt::VTable<LargeObjectConcurrentAllocationThreadVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LargeObjectConcurrentAllocationThreadVtable {
         destroy: LargeObjectConcurrentAllocationThread::destroy,
         delete: |p0| unsafe {
@@ -438,19 +428,14 @@ impl ConcurrentBlackAllocationThread {
             local_heap = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>()
-                ),
+                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(ptr::null_mut()),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
         let _unparked_scope = rt::scoped(UnparkedScope::from_local_heap(local_heap));
         for i in 0..NUM_ITERATIONS {
             if i == WHITE_ITERATIONS {
-                LocalHeap::execute_while_parked::<ConcurrentBlackAllocationThreadRunClosure>(
-                    local_heap,
-                    ConcurrentBlackAllocationThreadRunClosure { this_: this },
-                );
+                LocalHeap::execute_while_parked(local_heap, ConcurrentBlackAllocationThreadRunClosure { this_: this });
             }
             let mut address = LocalHeap::allocate_raw_or_fail(
                 local_heap,
@@ -503,7 +488,7 @@ pub struct ConcurrentBlackAllocationThreadVtable {
 pub static CONCURRENT_BLACK_ALLOCATION_THREAD_VTABLE: rt::Const<(rt::VTable<ConcurrentBlackAllocationThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentBlackAllocationThreadVtable {
             destroy: ConcurrentBlackAllocationThread::destroy,
             delete: |p0| unsafe {
@@ -560,9 +545,7 @@ impl ConcurrentWriteBarrierThread {
             local_heap = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>()
-                ),
+                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(ptr::null_mut()),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
@@ -589,7 +572,7 @@ pub struct ConcurrentWriteBarrierThreadVtable {
 pub static CONCURRENT_WRITE_BARRIER_THREAD_VTABLE: rt::Const<(rt::VTable<ConcurrentWriteBarrierThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentWriteBarrierThreadVtable {
             destroy: ConcurrentWriteBarrierThread::destroy,
             delete: |p0| unsafe {
@@ -639,9 +622,7 @@ impl ConcurrentRecordRelocSlotThread {
             local_heap = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>()
-                ),
+                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(ptr::null_mut()),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
@@ -666,15 +647,16 @@ impl ConcurrentRecordRelocSlotThread {
                     mode_mask
                 )
             );
-            while !RelocIteratorBase::<WritableRelocInfo>::done(it as *const RelocIteratorBase<WritableRelocInfo>) {
+            while !RelocIteratorBase::done(it as *const RelocIteratorBase<WritableRelocInfo>) {
+                // DCHECK(RelocInfo::is_embedded_object_mode(it.rinfo()->rmode()));
                 WritableRelocInfo::set_target_object_instruction_stream(
-                    RelocIteratorBase::<WritableRelocInfo>::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
+                    RelocIteratorBase::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
                     istream,
                     (*this).value,
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     ICacheFlushMode::FLUSH_ICACHE_IF_NEEDED,
                 );
-                RelocIteratorBase::<WritableRelocInfo>::next(it as *mut RelocIteratorBase<WritableRelocInfo>);
+                RelocIteratorBase::next(it as *mut RelocIteratorBase<WritableRelocInfo>);
             }
         }
     }
@@ -693,7 +675,7 @@ pub struct ConcurrentRecordRelocSlotThreadVtable {
 pub static CONCURRENT_RECORD_RELOC_SLOT_THREAD_VTABLE: rt::Const<(rt::VTable<ConcurrentRecordRelocSlotThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentRecordRelocSlotThreadVtable {
             destroy: ConcurrentRecordRelocSlotThread::destroy,
             delete: |p0| unsafe {
@@ -722,13 +704,13 @@ impl ConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceTest {
         let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         rt::scoped!(VectorConcurrentAllocationThread, threads = VectorConcurrentAllocationThread::new());
         let threads_2: i32 = 4;
-        let mut pending = atomic::<i32, AtomicBaseTrue<i32>>::from_d(threads_2);
+        let mut pending = atomic::<i32, AtomicBaseTrue<i32>>::from_value(threads_2);
         for _ in 0..threads_2 {
             rt::scoped!(unique_ptr<ConcurrentAllocationThread, default_delete<ConcurrentAllocationThread>>, thread = make_unique_heap_i32::<ConcurrentAllocationThread>(Isolate::heap_mut(i_isolate), &raw mut pending));
             check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
-            VectorConcurrentAllocationThread::push_back(&raw mut threads, &raw mut thread);
+            VectorConcurrentAllocationThread::push_back_move(&raw mut threads, &raw mut thread);
         }
-        while __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::to_i32(&raw const pending.base.base) > 0 {
+        while __atomic_base::to_value(&raw const pending.base.base) > 0 {
             pump_message_loop(V8::get_current_platform(), isolate, MessageLoopBehavior::DoNotWait);
         }
         for thread in rt::each(
@@ -744,7 +726,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentAllocationInOldSpace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 237)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 237), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 237), UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceTest>, UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceTest>::new_concurrent_allocation_uninitialized_test_concurrent_allocation_in_old_space_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentAllocationInOldSpace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 237)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 237), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 237), UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceTest>::new_concurrent_allocation_uninitialized_test_concurrent_allocation_in_old_space_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -779,7 +761,7 @@ pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_ALLOCATION_IN_OLD
     rt::VTable<ConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceTestVtable {
         destroy: ConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceTest::destroy,
         delete: |p0| unsafe {
@@ -817,7 +799,7 @@ pub unsafe fn start_concurrent_allocation_uninitialized_test_concurrent_allocati
  {
     *CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_ALLOCATION_IN_OLD_SPACE_FROM_MAIN_THREAD_TEST_TEST_INFO
         .start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentAllocationInOldSpaceFromMainThread".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 267)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 267), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 267), UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceFromMainThreadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceFromMainThreadTest>, UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceFromMainThreadTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceFromMainThreadTest>::new_concurrent_allocation_uninitialized_test_concurrent_allocation_in_old_space_from_main_thread_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentAllocationInOldSpaceFromMainThread".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 267)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 267), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 267), UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceFromMainThreadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceFromMainThreadTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceFromMainThreadTest>::new_concurrent_allocation_uninitialized_test_concurrent_allocation_in_old_space_from_main_thread_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -856,7 +838,7 @@ pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_ALLOCATION_IN_OLD
         (rt::VTable<ConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceFromMainThreadTestVtable>,),
     > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceFromMainThreadTestVtable {
         destroy: ConcurrentAllocationUninitializedTestConcurrentAllocationInOldSpaceFromMainThreadTest::destroy,
         delete: |p0| unsafe {
@@ -883,15 +865,13 @@ impl ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsP
         // be further increased.
         FlagValue::<usize>::set(
             &raw mut (*V8_FLAGS.p()).max_old_space_size,
-            if V8_FLAGS.conservative_stack_scanning.to_bool() { 10i32 } else { 4i32 } as usize,
+            if V8_FLAGS.conservative_stack_scanning.to_value() { 10i32 } else { 4i32 } as usize,
         );
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).stress_concurrent_allocation, false);
         rt::object!(isolate_wrapper = IsolateWrapper::construct(CountersMode::NoCounters, true));
         let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         rt::scoped!(VectorConcurrentAllocationThread, threads = VectorConcurrentAllocationThread::new());
-        LocalIsolate::execute_main_thread_while_parked::<
-            ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestTestBodyClosure,
-        >(
+        LocalIsolate::execute_main_thread_while_parked(
             Isolate::main_thread_local_isolate(i_isolate),
             ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestTestBodyClosure {
                 i_isolate,
@@ -908,7 +888,7 @@ pub unsafe fn start_concurrent_allocation_uninitialized_test_concurrent_allocati
  {
     *CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_ALLOCATION_WHILE_MAIN_THREAD_IS_PARKED_TEST_TEST_INFO
         .start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentAllocationWhileMainThreadIsParked".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 280)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 280), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 280), UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTest>, UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTest>::new_concurrent_allocation_uninitialized_test_concurrent_allocation_while_main_thread_is_parked_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentAllocationWhileMainThreadIsParked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 280)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 280), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 280), UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTest>::new_concurrent_allocation_uninitialized_test_concurrent_allocation_while_main_thread_is_parked_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -923,9 +903,9 @@ impl ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsP
     #[inline]
     pub unsafe fn call(this: *const Self) {
         for _ in 0..4i32 {
-            rt::scoped!(unique_ptr<ConcurrentAllocationThread, default_delete<ConcurrentAllocationThread>>, thread = make_unique_heap_i32::<ConcurrentAllocationThread>(Isolate::heap_mut((*this).i_isolate), std::ptr::null_mut::<atomic<i32, AtomicBaseTrue<i32>>>()));
+            rt::scoped!(unique_ptr<ConcurrentAllocationThread, default_delete<ConcurrentAllocationThread>>, thread = make_unique_heap_i32::<ConcurrentAllocationThread>(Isolate::heap_mut((*this).i_isolate), ptr::null_mut()));
             check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
-            VectorConcurrentAllocationThread::push_back((*this).threads, &raw mut thread);
+            VectorConcurrentAllocationThread::push_back_move((*this).threads, &raw mut thread);
         }
         for thread in rt::each(
             VectorConcurrentAllocationThread::begin_mut((*this).threads).__i,
@@ -968,7 +948,7 @@ pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_ALLOCATION_WHILE_
     rt::Const<(rt::VTable<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestVtable {
             destroy: ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTest::destroy,
             delete: |p0| unsafe {
@@ -997,7 +977,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadPar
         // be further increased.
         FlagValue::<usize>::set(
             &raw mut (*V8_FLAGS.p()).max_old_space_size,
-            if V8_FLAGS.conservative_stack_scanning.to_bool() { 10i32 } else { 4i32 } as usize,
+            if V8_FLAGS.conservative_stack_scanning.to_value() { 10i32 } else { 4i32 } as usize,
         );
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).stress_concurrent_allocation, false);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).incremental_marking, false);
@@ -1007,14 +987,14 @@ impl ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadPar
         rt::scoped!(VectorConcurrentAllocationThread, threads = VectorConcurrentAllocationThread::new());
         let threads_2: i32 = 4;
         for _ in 0..threads_2 {
-            rt::scoped!(unique_ptr<ConcurrentAllocationThread, default_delete<ConcurrentAllocationThread>>, thread = make_unique_heap_i32::<ConcurrentAllocationThread>(Isolate::heap_mut(i_isolate), std::ptr::null_mut::<atomic<i32, AtomicBaseTrue<i32>>>()));
+            rt::scoped!(unique_ptr<ConcurrentAllocationThread, default_delete<ConcurrentAllocationThread>>, thread = make_unique_heap_i32::<ConcurrentAllocationThread>(Isolate::heap_mut(i_isolate), ptr::null_mut()));
             check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
-            VectorConcurrentAllocationThread::push_back(&raw mut threads, &raw mut thread);
+            VectorConcurrentAllocationThread::push_back_move(&raw mut threads, &raw mut thread);
         }
         for _ in 0..300_000i32 {
-            LocalIsolate::execute_main_thread_while_parked::<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure>(Isolate::main_thread_local_isolate(i_isolate), ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure { _empty: 0 });
+            LocalIsolate::execute_main_thread_while_parked(Isolate::main_thread_local_isolate(i_isolate), ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure { _empty: 0 });
         }
-        LocalIsolate::execute_main_thread_while_parked::<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2>(Isolate::main_thread_local_isolate(i_isolate), ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2 { threads: &raw mut threads });
+        LocalIsolate::execute_main_thread_while_parked(Isolate::main_thread_local_isolate(i_isolate), ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2 { threads: &raw mut threads });
     }
 }
 
@@ -1023,7 +1003,7 @@ pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_ALLOCATION_WHILE_
 pub unsafe fn start_concurrent_allocation_uninitialized_test_concurrent_allocation_while_main_thread_parks_and_unparks_test_test_info()
  {
     *CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_ALLOCATION_WHILE_MAIN_THREAD_PARKS_AND_UNPARKS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentAllocationWhileMainThreadParksAndUnparks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 310)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 310), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 310), UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTest>, UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTest>::new_concurrent_allocation_uninitialized_test_concurrent_allocation_while_main_thread_parks_and_unparks_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentAllocationWhileMainThreadParksAndUnparks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 310)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 310), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 310), UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTest>::new_concurrent_allocation_uninitialized_test_concurrent_allocation_while_main_thread_parks_and_unparks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1084,7 +1064,7 @@ pub struct ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThr
 }
 
 pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_ALLOCATION_WHILE_MAIN_THREAD_PARKS_AND_UNPARKS_TEST_VTABLE: rt::Const<(rt::VTable<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestVtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestVtable { destroy: ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTest::destroy, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestVtable { destroy: ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTest::destroy, delete: |p0| unsafe {
         ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTest::destroy(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
@@ -1105,7 +1085,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRun
         // be further increased.
         FlagValue::<usize>::set(
             &raw mut (*V8_FLAGS.p()).max_old_space_size,
-            if V8_FLAGS.conservative_stack_scanning.to_bool() { 10i32 } else { 4i32 } as usize,
+            if V8_FLAGS.conservative_stack_scanning.to_value() { 10i32 } else { 4i32 } as usize,
         );
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).stress_concurrent_allocation, false);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).incremental_marking, false);
@@ -1115,16 +1095,16 @@ impl ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRun
         rt::scoped!(VectorConcurrentAllocationThread, threads = VectorConcurrentAllocationThread::new());
         let threads_2: i32 = 4;
         for _ in 0..threads_2 {
-            rt::scoped!(unique_ptr<ConcurrentAllocationThread, default_delete<ConcurrentAllocationThread>>, thread = make_unique_heap_i32::<ConcurrentAllocationThread>(Isolate::heap_mut(i_isolate), std::ptr::null_mut::<atomic<i32, AtomicBaseTrue<i32>>>()));
+            rt::scoped!(unique_ptr<ConcurrentAllocationThread, default_delete<ConcurrentAllocationThread>>, thread = make_unique_heap_i32::<ConcurrentAllocationThread>(Isolate::heap_mut(i_isolate), ptr::null_mut()));
             check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
-            VectorConcurrentAllocationThread::push_back(&raw mut threads, &raw mut thread);
+            VectorConcurrentAllocationThread::push_back_move(&raw mut threads, &raw mut thread);
         }
         // Some of the following Safepoint() invocations are supposed to perform a
         // GC.
         for _ in 0..1_000_000i32 {
             LocalHeap::safepoint(Isolate::main_thread_local_heap(i_isolate));
         }
-        LocalIsolate::execute_main_thread_while_parked::<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure>(Isolate::main_thread_local_isolate(i_isolate), ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure { threads: &raw mut threads });
+        LocalIsolate::execute_main_thread_while_parked(Isolate::main_thread_local_isolate(i_isolate), ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure { threads: &raw mut threads });
         LocalHeap::safepoint(Isolate::main_thread_local_heap(i_isolate));
     }
 }
@@ -1134,7 +1114,7 @@ pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_ALLOCATION_WHILE_
 pub unsafe fn start_concurrent_allocation_uninitialized_test_concurrent_allocation_while_main_thread_runs_with_safepoints_test_test_info()
  {
     *CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_ALLOCATION_WHILE_MAIN_THREAD_RUNS_WITH_SAFEPOINTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentAllocationWhileMainThreadRunsWithSafepoints".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 347)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 347), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 347), UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTest>, UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTest>::new_concurrent_allocation_uninitialized_test_concurrent_allocation_while_main_thread_runs_with_safepoints_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentAllocationWhileMainThreadRunsWithSafepoints".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 347)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 347), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 347), UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTest>::new_concurrent_allocation_uninitialized_test_concurrent_allocation_while_main_thread_runs_with_safepoints_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1189,7 +1169,7 @@ pub struct ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThr
 }
 
 pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_ALLOCATION_WHILE_MAIN_THREAD_RUNS_WITH_SAFEPOINTS_TEST_VTABLE: rt::Const<(rt::VTable<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestVtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestVtable { destroy: ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTest::destroy, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestVtable { destroy: ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTest::destroy, delete: |p0| unsafe {
         ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTest::destroy(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
@@ -1216,13 +1196,13 @@ impl ConcurrentAllocationUninitializedTestConcurrentAllocationInLargeSpaceTest {
             threads = VectorLargeObjectConcurrentAllocationThread::new()
         );
         let threads_2: i32 = 4;
-        let mut pending = atomic::<i32, AtomicBaseTrue<i32>>::from_d(threads_2);
+        let mut pending = atomic::<i32, AtomicBaseTrue<i32>>::from_value(threads_2);
         for _ in 0..threads_2 {
             rt::scoped!(unique_ptr<LargeObjectConcurrentAllocationThread, default_delete<LargeObjectConcurrentAllocationThread>>, thread = make_unique_heap_i32::<LargeObjectConcurrentAllocationThread>(Isolate::heap_mut(i_isolate), &raw mut pending));
             check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
-            VectorLargeObjectConcurrentAllocationThread::push_back(&raw mut threads, &raw mut thread);
+            VectorLargeObjectConcurrentAllocationThread::push_back_move(&raw mut threads, &raw mut thread);
         }
-        while __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::to_i32(&raw const pending.base.base) > 0 {
+        while __atomic_base::to_value(&raw const pending.base.base) > 0 {
             pump_message_loop(V8::get_current_platform(), isolate, MessageLoopBehavior::DoNotWait);
         }
         for thread in rt::each(
@@ -1240,7 +1220,7 @@ pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_ALLOCATION_IN_LAR
 
 pub unsafe fn start_concurrent_allocation_uninitialized_test_concurrent_allocation_in_large_space_test_test_info() {
     *CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_ALLOCATION_IN_LARGE_SPACE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentAllocationInLargeSpace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 387)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 387), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 387), UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationInLargeSpaceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentAllocationUninitializedTestConcurrentAllocationInLargeSpaceTest>, UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationInLargeSpaceTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentAllocationInLargeSpaceTest>::new_concurrent_allocation_uninitialized_test_concurrent_allocation_in_large_space_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentAllocationInLargeSpace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 387)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 387), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 387), UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationInLargeSpaceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentAllocationUninitializedTestConcurrentAllocationInLargeSpaceTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentAllocationInLargeSpaceTest>::new_concurrent_allocation_uninitialized_test_concurrent_allocation_in_large_space_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1275,7 +1255,7 @@ pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_ALLOCATION_IN_LAR
     rt::VTable<ConcurrentAllocationUninitializedTestConcurrentAllocationInLargeSpaceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentAllocationUninitializedTestConcurrentAllocationInLargeSpaceTestVtable {
         destroy: ConcurrentAllocationUninitializedTestConcurrentAllocationInLargeSpaceTest::destroy,
         delete: |p0| unsafe {
@@ -1297,7 +1277,7 @@ pub struct ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest {
 
 impl ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
         rt::object!(isolate_wrapper = IsolateWrapper::construct(CountersMode::NoCounters, true));
@@ -1322,14 +1302,14 @@ impl ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest {
         Semaphore::signal(sema_marking_started);
         Thread::join(thread.arrow() as *mut Thread);
         for i in 0..NUM_ITERATIONS * 2 {
-            let address = *vector::<usize, allocator<usize>>::index_mut(&raw mut objects, i as usize);
+            let address = *vector::index_mut(&raw mut objects, i as usize);
             let object = HeapObject::from_address(address);
-            if FlagValues::BLACK_ALLOCATED_PAGES.to_bool() {
+            if FlagValues::BLACK_ALLOCATED_PAGES.to_value() {
                 {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(
+                            assertion_result: AssertionResult::from_bool_2(
                                 (*Heap::marking_state(heap)).base.is_unmarked(object)
                             ),
                             expected_result: true
@@ -1347,7 +1327,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/heap/concurrent-allocation-unittest.cc"),
                                 449,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1367,7 +1347,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(
+                                assertion_result: AssertionResult::from_bool_2(
                                     TrustedHeapLayout::in_black_allocated_page(object)
                                 ),
                                 expected_result: false
@@ -1385,7 +1365,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest {
                                     TestPartResultType::NonFatalFailure,
                                     string_view::of(c"../../test/unittests/heap/concurrent-allocation-unittest.cc"),
                                     451,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -1405,7 +1385,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(
+                                assertion_result: AssertionResult::from_bool_2(
                                     TrustedHeapLayout::in_black_allocated_page(object)
                                 ),
                                 expected_result: true
@@ -1423,7 +1403,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest {
                                     TestPartResultType::NonFatalFailure,
                                     string_view::of(c"../../test/unittests/heap/concurrent-allocation-unittest.cc"),
                                     453,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -1444,7 +1424,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(
+                            assertion_result: AssertionResult::from_bool_2(
                                 (*Heap::marking_state(heap)).base.is_unmarked(object)
                             ),
                             expected_result: true
@@ -1462,7 +1442,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/heap/concurrent-allocation-unittest.cc"),
                                 457,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1482,7 +1462,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(
+                            assertion_result: AssertionResult::from_bool_2(
                                 (*Heap::marking_state(heap)).base.is_marked(object)
                             ),
                             expected_result: true
@@ -1500,7 +1480,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/heap/concurrent-allocation-unittest.cc"),
                                 459,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1526,7 +1506,7 @@ pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_BLACK_ALLOCATION_
 
 pub unsafe fn start_concurrent_allocation_uninitialized_test_concurrent_black_allocation_test_test_info() {
     *CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_BLACK_ALLOCATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentBlackAllocation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 416)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 416), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 416), UniquePtrConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest>, UniquePtrConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest>::new_concurrent_allocation_uninitialized_test_concurrent_black_allocation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentBlackAllocation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 416)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 416), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 416), UniquePtrConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest>::new_concurrent_allocation_uninitialized_test_concurrent_black_allocation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1561,7 +1541,7 @@ pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_BLACK_ALLOCATION_
     rt::VTable<ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTestVtable {
         destroy: ConcurrentAllocationUninitializedTestConcurrentBlackAllocationTest::destroy,
         delete: |p0| unsafe {
@@ -1583,14 +1563,14 @@ pub struct ConcurrentAllocationUninitializedTestConcurrentWriteBarrierTest {
 
 impl ConcurrentAllocationUninitializedTestConcurrentWriteBarrierTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
-        if !V8_FLAGS.concurrent_marking.to_bool() {
+        if !V8_FLAGS.concurrent_marking.to_value() {
             // The test requires concurrent marking barrier.
             return;
         }
-        rt::object!(manual_gc_scope = ManualGCScope::construct(std::ptr::null_mut::<Isolate>()));
+        rt::object!(manual_gc_scope = ManualGCScope::construct(ptr::null_mut()));
         rt::object!(isolate_wrapper = IsolateWrapper::construct(CountersMode::NoCounters, true));
         let isolate = IsolateWrapper::isolate(isolate_wrapper);
         let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
@@ -1600,13 +1580,13 @@ impl ConcurrentAllocationUninitializedTestConcurrentWriteBarrierTest {
         let value: TaggedHeapObject;
         {
             let _handle_scope = rt::scoped(HandleScope::new(i_isolate));
-            let fixed_array_handle = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            let fixed_array_handle = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
                 Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
                 1,
                 AllocationType::Young,
                 AllocationHint::new(),
             ));
-            let value_handle = DirectHandle::<HeapNumber>::from_handle(FactoryBase::<Factory>::new_heap_number_old(
+            let value_handle = DirectHandle::from_handle(FactoryBase::<Factory>::new_heap_number_old(
                 Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
                 1.1,
             ));
@@ -1625,7 +1605,9 @@ impl ConcurrentAllocationUninitializedTestConcurrentWriteBarrierTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool((*Heap::marking_state(heap)).base.is_unmarked(value)),
+                    assertion_result: AssertionResult::from_bool_2(
+                        (*Heap::marking_state(heap)).base.is_unmarked(value)
+                    ),
                     expected_result: true
                 }
             );
@@ -1641,7 +1623,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentWriteBarrierTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/concurrent-allocation-unittest.cc"),
                         493,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1668,7 +1650,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentWriteBarrierTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool((*Heap::marking_state(heap)).base.is_marked(value)),
+                    assertion_result: AssertionResult::from_bool_2((*Heap::marking_state(heap)).base.is_marked(value)),
                     expected_result: true
                 }
             );
@@ -1684,7 +1666,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentWriteBarrierTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/concurrent-allocation-unittest.cc"),
                         504,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1708,46 +1690,7 @@ pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_WRITE_BARRIER_TES
 
 pub unsafe fn start_concurrent_allocation_uninitialized_test_concurrent_write_barrier_test_test_info() {
     *CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_WRITE_BARRIER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(
-                c"ConcurrentAllocationUninitializedTest".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            c"ConcurrentWriteBarrier".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                465,
-            ))
-            .0,
-            get_type_id_concurrent_allocation_uninitialized_test(),
-            SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(),
-                465,
-            ),
-            SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(),
-                465,
-            ),
-            UniquePtrConcurrentAllocationUninitializedTestConcurrentWriteBarrierTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<ConcurrentAllocationUninitializedTestConcurrentWriteBarrierTest>,
-                        UniquePtrConcurrentAllocationUninitializedTestConcurrentWriteBarrierTest,
-                    >(TestFactoryImpl::<
-                        ConcurrentAllocationUninitializedTestConcurrentWriteBarrierTest,
-                    >::new_concurrent_allocation_uninitialized_test_concurrent_write_barrier_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentWriteBarrier".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 465)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 465), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 465), UniquePtrConcurrentAllocationUninitializedTestConcurrentWriteBarrierTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentAllocationUninitializedTestConcurrentWriteBarrierTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentWriteBarrierTest>::new_concurrent_allocation_uninitialized_test_concurrent_write_barrier_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1782,7 +1725,7 @@ pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_WRITE_BARRIER_TES
     rt::VTable<ConcurrentAllocationUninitializedTestConcurrentWriteBarrierTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentAllocationUninitializedTestConcurrentWriteBarrierTestVtable {
         destroy: ConcurrentAllocationUninitializedTestConcurrentWriteBarrierTest::destroy,
         delete: |p0| unsafe {
@@ -1804,14 +1747,14 @@ pub struct ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest {
 
 impl ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
-        if !V8_FLAGS.concurrent_marking.to_bool() {
+        if !V8_FLAGS.concurrent_marking.to_value() {
             // The test requires concurrent marking barrier.
             return;
         }
-        rt::object!(manual_gc_scope = ManualGCScope::construct(std::ptr::null_mut::<Isolate>()));
+        rt::object!(manual_gc_scope = ManualGCScope::construct(ptr::null_mut()));
         let _manual_evacuation_candidate_selection_scope =
             rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         rt::object!(isolate_wrapper = IsolateWrapper::construct(CountersMode::NoCounters, true));
@@ -1836,20 +1779,20 @@ impl ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest {
             );
             MacroAssembler::push_heap_object(
                 masm,
-                Handle::<HeapObject>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-                    Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
+                Handle::from_handle(FactoryBase::<Factory>::undefined_value(
+                    Isolate::factory(i_isolate) as *mut FactoryBase<Factory>
                 )),
             );
             let mut desc = CodeDesc::new();
             Assembler::get_code_isolate(masm as *mut Assembler, i_isolate, &raw mut desc);
             let code_handle: DirectHandle<Code> = {
                 rt::local!(t = CodeBuilder::construct(i_isolate, &raw const desc, CodeKind::FOR_TESTING));
-                DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+                DirectHandle::from_handle(CodeBuilder::build(t))
             };
             // Globalize the handle for |code| for the incremental marker to mark it.
-            GlobalHandles::create_2::<Code>(Isolate::global_handles(i_isolate), code_handle.deref());
+            GlobalHandles::create_2(Isolate::global_handles(i_isolate), code_handle.deref());
             abandon_currently_free_memory(Heap::old_space(heap) as *mut PagedSpace);
-            let value_handle = DirectHandle::<HeapNumber>::from_handle(FactoryBase::<Factory>::new_heap_number_old(
+            let value_handle = DirectHandle::from_handle(FactoryBase::<Factory>::new_heap_number_old(
                 Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
                 1.1,
             ));
@@ -1869,7 +1812,9 @@ impl ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool((*Heap::marking_state(heap)).base.is_unmarked(value)),
+                    assertion_result: AssertionResult::from_bool_2(
+                        (*Heap::marking_state(heap)).base.is_unmarked(value)
+                    ),
                     expected_result: true
                 }
             );
@@ -1885,7 +1830,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/concurrent-allocation-unittest.cc"),
                         556,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1906,7 +1851,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*Heap::marking_state(heap)).base.is_marked(code.base)
                     ),
                     expected_result: true
@@ -1924,7 +1869,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/concurrent-allocation-unittest.cc"),
                         561,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1943,7 +1888,9 @@ impl ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool((*Heap::marking_state(heap)).base.is_unmarked(value)),
+                    assertion_result: AssertionResult::from_bool_2(
+                        (*Heap::marking_state(heap)).base.is_unmarked(value)
+                    ),
                     expected_result: true
                 }
             );
@@ -1959,7 +1906,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/concurrent-allocation-unittest.cc"),
                         562,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1981,7 +1928,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool((*Heap::marking_state(heap)).base.is_marked(value)),
+                    assertion_result: AssertionResult::from_bool_2((*Heap::marking_state(heap)).base.is_marked(value)),
                     expected_result: true
                 }
             );
@@ -1997,7 +1944,7 @@ impl ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/concurrent-allocation-unittest.cc"),
                         570,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2022,7 +1969,7 @@ pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_RECORD_RELOC_SLOT
 
 pub unsafe fn start_concurrent_allocation_uninitialized_test_concurrent_record_reloc_slot_test_test_info() {
     *CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_RECORD_RELOC_SLOT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentRecordRelocSlot".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 508)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 508), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 508), UniquePtrConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest>, UniquePtrConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest>::new_concurrent_allocation_uninitialized_test_concurrent_record_reloc_slot_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentRecordRelocSlot".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 508)).0, get_type_id_concurrent_allocation_uninitialized_test(), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 508), SuiteApiResolver::<ConcurrentAllocationUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(), 508), UniquePtrConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest>(TestFactoryImpl::<ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest>::new_concurrent_allocation_uninitialized_test_concurrent_record_reloc_slot_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2057,7 +2004,7 @@ pub static CONCURRENT_ALLOCATION_UNINITIALIZED_TEST_CONCURRENT_RECORD_RELOC_SLOT
     rt::VTable<ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTestVtable {
         destroy: ConcurrentAllocationUninitializedTestConcurrentRecordRelocSlotTest::destroy,
         delete: |p0| unsafe {

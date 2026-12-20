@@ -37,7 +37,7 @@ pub struct UninitializedHeapNumber {
 impl UninitializedHeapNumber {
     #[inline]
     pub unsafe fn set_value_as_bits(this: *mut Self, bits: usize) {
-        UnalignedDoubleMember::set_value(&raw mut (*this).value, bit_cast::<usize, f64>(&raw const bits));
+        UnalignedDoubleMember::set_value(&raw mut (*this).value, bit_cast::<f64, _>(&raw const bits));
     }
 }
 

@@ -25,16 +25,13 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::rune::{RUNEE
 pub unsafe fn encode_as_utf8(ret: *mut string, code_points: *const vector<i32, allocator<i32>>) {
     *ret = string::new();
     let _out = rt::guard(ret);
-    string::reserve(ret, vector::<i32, allocator<i32>>::size(code_points));
-    for c in rt::values(
-        vector::<i32, allocator<i32>>::begin(code_points).__i,
-        vector::<i32, allocator<i32>>::end(code_points).__i,
-    ) {
+    string::reserve(ret, vector::size(code_points));
+    for c in rt::values(vector::begin(code_points).__i, vector::end(code_points).__i) {
         if (c as u32) < 0xD800 || (c >= 0xE000 && c <= 0x10FFFF) {
             let mut buf = rt::room!([i8; 4]);
             string::append(
                 ret,
-                &rt::scoped(string::with_s_and_n(
+                &rt::scoped(string::with_value_and_n(
                     &raw mut buf as *const i8,
                     runetochar(&raw mut buf as *mut i8, &raw const c) as usize,
                     rt::zeroed!(allocator<i8>),
@@ -54,17 +51,17 @@ pub static REPLACEMENT_CHARS: rt::Const<[i8; 3]> = rt::Const::new([-17, -65, -67
 /// string is not valid UTF-8.
 pub unsafe fn decode_from_utf8(ret: *mut OptionalI32Vector, utf8: *const string) {
     rt::scoped!(vector<i32, allocator<i32>>, out = vector::<i32, allocator<i32>>::new());
-    let mut in_ = string::to_string_view(utf8);
-    vector::<i32, allocator<i32>>::reserve(&raw mut out, in_.size());
+    let mut in_ = string::to_basic_string_view(utf8);
+    vector::reserve(&raw mut out, in_.size());
     while !in_.empty() {
         let mut r: i32 = 0;
         let len = chartorune(&raw mut r, in_.data());
-        vector::<i32, allocator<i32>>::push_back_copy(&raw mut out, r);
+        vector::push_back_copy(&raw mut out, r);
         if r == RUNEERROR as i32 && len != 3 {
             *ret = OptionalI32Vector::from_nullopt_t(NULLOPT);
             return;
         }
         string_view::remove_prefix(&raw mut in_, len as usize);
     }
-    *ret = OptionalI32Vector::from_v(&raw mut out);
+    *ret = OptionalI32Vector::from_value(&raw mut out);
 }

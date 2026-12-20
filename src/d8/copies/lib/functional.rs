@@ -9,13 +9,14 @@
 //
 // From third_party/libc++/src/include/__functional/function.h, third_party/libc++/src/include/__functional/invoke.h, third_party/libc++/src/include/__functional/operations.h
 
+use std::marker::PhantomData;
 use crate::include::libplatform::libplatform::MessageLoopBehavior;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_script::Module;
 use crate::include::v8_value::Value;
 use crate::lib::functional::{__is_null, __policy, __policy_func, __policy_storage, equal_to, function_2};
-use crate::lib::type_traits::{__invoke_r_ref_void_2, false_type};
+use crate::lib::type_traits::{__invoke_r_void, false_type};
 use crate::src::base::once::CallOnceClosure;
 use crate::src::d8::copies::lib::type_traits::__invoke;
 use crate::src::d8::d8::{
@@ -48,7 +49,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> u8> {
         }
         (*this).__func = Some(Self::__call_func_plain_complete_message_loop_closure);
         (*this).__policy = __policy::__create::<ShellCompleteMessageLoopClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut ShellCompleteMessageLoopClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -69,7 +70,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> u8> {
         }
         (*this).__func = Some(Self::__call_func_plain_complete_message_loop_closure_2);
         (*this).__policy = __policy::__create::<ShellCompleteMessageLoopClosure_2>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             &raw mut (*this).__buf.__small as *mut ShellCompleteMessageLoopClosure_2;
         } else {
             *(*this).__buf.__large() = rt::operator_new(size_of::<ShellCompleteMessageLoopClosure_2>());
@@ -84,7 +85,7 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> u8> {
         }
         (*this).__func = Some(Self::__call_func_plain_empty_message_queues_closure);
         (*this).__policy = __policy::__create::<EmptyMessageQueuesClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             &raw mut (*this).__buf.__small as *mut EmptyMessageQueuesClosure;
         } else {
             *(*this).__buf.__large() = rt::operator_new(size_of::<EmptyMessageQueuesClosure>());
@@ -109,10 +110,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
     pub unsafe fn __call_func_call_once_closure_4(__buf: *const __policy_storage) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut CallOnceClosure<*mut FunctionCallbackInfo<Value>>;
-        __invoke_r_ref_void_2::<
-            *mut CallOnceClosure<*mut FunctionCallbackInfo<Value>>,
-            CallOnceClosure<*mut FunctionCallbackInfo<Value>>,
-        >(func);
+        __invoke_r_void(func);
     }
 
     #[inline]
@@ -126,7 +124,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         }
         (*this).__func = Some(Self::__call_func_call_once_closure_4);
         (*this).__policy = __policy::__create::<CallOnceClosure<*mut FunctionCallbackInfo<Value>>>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut CallOnceClosure<*mut FunctionCallbackInfo<Value>>, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -151,7 +149,7 @@ pub unsafe fn invoke(__f: *mut ExecuteMainThreadWhileParkedClosure<WorkerTermina
 
 impl equal_to<Global<Module>> {
     #[inline]
-    pub unsafe fn call(self, __x: *const Global<Module>, __y: *const Global<Module>) -> bool {
-        PersistentBase::<Module>::eq(__x as *const PersistentBase<Module>, __y as *const PersistentBase<Module>)
+    pub unsafe fn call_module(self, __x: *const Global<Module>, __y: *const Global<Module>) -> bool {
+        PersistentBase::eq(__x as *const PersistentBase<Module>, __y as *const PersistentBase<Module>)
     }
 }

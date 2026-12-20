@@ -56,13 +56,13 @@ pub unsafe fn cos_accurate(x: f64, x_e: u16, k: u32, range_reduction_large: *con
     // cos(x) = cos((k * pi/128 + u)
     //        = cos(u) * cos(k*pi/128) - sin(u) * sin(k*pi/128)
     let r = quick_add_128(
-        quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const cos_k_f128, cos_u),
-        quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const msin_k_f128, sin_u),
+        quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const cos_k_f128, cos_u),
+        quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const msin_k_f128, sin_u),
     );
     // TODO: Add assertion if Ziv's accuracy tests fail in debug mode.
     // https://github.com/llvm/llvm-project/issues/96452.
 
-    DyadicFloat::<128, 2>::to_f64(&raw const r)
+    DyadicFloat::to_value(&raw const r)
 }
 
 #[inline]

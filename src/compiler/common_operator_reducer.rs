@@ -4,6 +4,7 @@
 //
 // From src/compiler/common-operator-reducer.cc, src/compiler/common-operator-reducer.h
 
+use std::ptr;
 use crate::lib::optional::optional;
 use crate::lib::utility::swap_mut;
 use crate::src::base::logging::unreachable;
@@ -87,7 +88,7 @@ pub struct CommonOperatorReducerVtable {
 pub static COMMON_OPERATOR_REDUCER_VTABLE: rt::Const<(rt::VTable<CommonOperatorReducerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CommonOperatorReducerVtable {
             destroy: CommonOperatorReducer::destroy,
             delete: |p0| unsafe {
@@ -148,14 +149,9 @@ impl CommonOperatorReducer {
         let unwrapped = skip_value_identities(cond);
         match Node::opcode(unwrapped) {
             IrOpcodeValue::Int32Constant => {
+                rt::dcheck!(matches!(branch_semantics, BranchSemantics::Machine));
                 let m = Int32Matcher::new(unwrapped);
-                if *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(&raw const m.base)
-                    != 0
-                {
-                    Decision::True
-                } else {
-                    Decision::False
-                }
+                if *ValueMatcher::resolved_value_2(&raw const m.base) != 0 { Decision::True } else { Decision::False }
             }
             IrOpcodeValue::HeapConstant => {
                 if matches!(branch_semantics, BranchSemantics::Machine) {
@@ -169,13 +165,14 @@ impl CommonOperatorReducer {
                 if !maybe_result.base.base.base.base.base.has_value() {
                     return Decision::Unknown;
                 }
-                if *optional::<bool>::deref_mut(&raw mut maybe_result) { Decision::True } else { Decision::False }
+                if *optional::deref_mut(&raw mut maybe_result) { Decision::True } else { Decision::False }
             }
             _ => Decision::Unknown,
         }
     }
 
     pub unsafe fn reduce_branch(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Branch));
         let branch_semantics = Self::branch_semantics_of(this, node);
         let cond = Node::input_at(node, 0);
         // Swap IfTrue/IfFalse on {branch} if {cond} is a boolean_not and use the input
@@ -256,6 +253,10 @@ impl CommonOperatorReducer {
     }
 
     pub unsafe fn reduce_deoptimize_conditional(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(
+            matches!(Node::opcode(node), IrOpcodeValue::DeoptimizeIf)
+                || matches!(Node::opcode(node), IrOpcodeValue::DeoptimizeUnless)
+        );
         let condition_is_true = matches!(Node::opcode(node), IrOpcodeValue::DeoptimizeUnless);
         let p = *deoptimize_parameters_of(Node::op(node));
         let condition = NodeProperties::get_value_input(node, 0);
@@ -293,7 +294,7 @@ impl CommonOperatorReducer {
         if condition_is_true == matches!(decision, Decision::True) {
             AdvancedReducer::replace_with_value(this as *mut AdvancedReducer, node, Self::dead(this), effect, control);
         } else {
-            control = TFGraph::new_node_node_node_operator_3(
+            control = TFGraph::new_node_with_3_nodes(
                 Self::graph(this),
                 CommonOperatorBuilder::deoptimize(
                     Self::common(this),
@@ -315,6 +316,7 @@ impl CommonOperatorReducer {
     }
 
     pub unsafe fn reduce_merge(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Merge));
         //
         // Check if this is a merge that belongs to an unused diamond, which means
         // that:
@@ -338,7 +340,7 @@ impl CommonOperatorReducer {
             let mut if_true = Node::input_at(node, 0);
             let mut if_false = Node::input_at(node, 1);
             if !matches!(Node::opcode(if_true), IrOpcodeValue::IfTrue) {
-                swap_mut::<*mut Node>(&raw mut if_true, &raw mut if_false);
+                swap_mut(&raw mut if_true, &raw mut if_false);
             }
             if matches!(Node::opcode(if_true), IrOpcodeValue::IfTrue)
                 && matches!(Node::opcode(if_false), IrOpcodeValue::IfFalse)
@@ -347,6 +349,8 @@ impl CommonOperatorReducer {
                 && Node::owned_by(if_false, node)
             {
                 let branch = Node::input_at(if_true, 0);
+                rt::dcheck!(matches!(Node::opcode(branch), IrOpcodeValue::Branch));
+                rt::dcheck!(Node::owned_by_with_owner2(branch, if_true, if_false));
                 let control = Node::input_at(branch, 1);
                 // Mark the {branch} as {Dead}.
                 Node::trim_input_count(branch, 0);
@@ -358,14 +362,20 @@ impl CommonOperatorReducer {
     }
 
     pub unsafe fn reduce_effect_phi(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::EffectPhi));
         let inputs = Node::inputs(node);
         let effect_input_count = inputs.count().wrapping_sub(1);
+        rt::dcheck!(1 <= effect_input_count);
         let merge = inputs.index(effect_input_count);
+        rt::dcheck!(IrOpcode::is_merge_opcode(Node::opcode(merge)));
+        rt::dcheck!(effect_input_count == Node::input_count(merge));
         let effect = inputs.index(0);
+        rt::dcheck!(node != effect);
         for i in 1..effect_input_count {
             let input = inputs.index(i);
             if input == node {
                 // Ignore redundant inputs.
+                rt::dcheck!(matches!(Node::opcode(merge), IrOpcodeValue::Loop));
                 continue;
             }
             if input != effect {
@@ -378,9 +388,13 @@ impl CommonOperatorReducer {
     }
 
     pub unsafe fn reduce_phi(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Phi));
         let inputs = Node::inputs(node);
         let value_input_count = inputs.count().wrapping_sub(1);
+        rt::dcheck!(1 <= value_input_count);
         let merge = inputs.index(value_input_count);
+        rt::dcheck!(IrOpcode::is_merge_opcode(Node::opcode(merge)));
+        rt::dcheck!(value_input_count == Node::input_count(merge));
         if value_input_count == 2 {
             // The following optimization tries to match `0 < v ? v : 0 - v`, which
             // corresponds in Turbofan to something like:
@@ -403,8 +417,8 @@ impl CommonOperatorReducer {
             let mut if_true = merge_inputs.index(0);
             let mut if_false = merge_inputs.index(1);
             if !matches!(Node::opcode(if_true), IrOpcodeValue::IfTrue) {
-                swap_mut::<*mut Node>(&raw mut if_true, &raw mut if_false);
-                swap_mut::<*mut Node>(&raw mut vtrue, &raw mut vfalse);
+                swap_mut(&raw mut if_true, &raw mut if_false);
+                swap_mut(&raw mut vtrue, &raw mut vfalse);
             }
             if matches!(Node::opcode(if_true), IrOpcodeValue::IfTrue)
                 && matches!(Node::opcode(if_false), IrOpcodeValue::IfFalse)
@@ -478,20 +492,20 @@ impl CommonOperatorReducer {
                                 let mut false_value = vfalse;
                                 if NodeProperties::is_value_identity(
                                     (*Int32BinopMatcher::left(mvfalse)).base.base.node(),
-                                    std::ptr::null_mut::<*mut Node>(),
+                                    ptr::null_mut(),
                                 ) {
                                     let zero = TFGraph::new_node_2(
                                         Self::graph(this),
                                         CommonOperatorBuilder::int32_constant(Self::common(this), 0),
                                     );
-                                    false_value = TFGraph::new_node_node_operator_node(
+                                    false_value = TFGraph::new_node_with_2_nodes(
                                         Self::graph(this),
                                         MachineOperatorBuilder::int32_sub(Self::machine(this)),
                                         zero,
                                         vtrue,
                                     );
                                 }
-                                let abs = TFGraph::new_node_node_node_operator_3(
+                                let abs = TFGraph::new_node_with_3_nodes(
                                     Self::graph(this),
                                     MachineOperatorBuilder::word32_select(Self::machine(this)).op(),
                                     cond,
@@ -504,7 +518,7 @@ impl CommonOperatorReducer {
                                 //
                                 //    let sign = input >> 31 in
                                 //    (input ^ sign) - sign
-                                let sign = TFGraph::new_node_node_operator_node(
+                                let sign = TFGraph::new_node_with_2_nodes(
                                     Self::graph(this),
                                     MachineOperatorBuilder::word32_sar(Self::machine(this)),
                                     vtrue,
@@ -513,10 +527,10 @@ impl CommonOperatorReducer {
                                         CommonOperatorBuilder::int32_constant(Self::common(this), 31),
                                     ),
                                 );
-                                let abs = TFGraph::new_node_node_operator_node(
+                                let abs = TFGraph::new_node_with_2_nodes(
                                     Self::graph(this),
                                     MachineOperatorBuilder::int32_sub(Self::machine(this)),
-                                    TFGraph::new_node_node_operator_node(
+                                    TFGraph::new_node_with_2_nodes(
                                         Self::graph(this),
                                         MachineOperatorBuilder::word32_xor(Self::machine(this)),
                                         vtrue,
@@ -532,10 +546,12 @@ impl CommonOperatorReducer {
             }
         }
         let value = inputs.index(0);
+        rt::dcheck!(node != value);
         for i in 1..value_input_count {
             let input = inputs.index(i);
             if input == node {
                 // Ignore redundant inputs.
+                rt::dcheck!(matches!(Node::opcode(merge), IrOpcodeValue::Loop));
                 continue;
             }
             if input != value {
@@ -548,6 +564,7 @@ impl CommonOperatorReducer {
     }
 
     pub unsafe fn reduce_return(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Return));
         let mut effect = NodeProperties::get_effect_input(node, 0);
         // TODO(mslekova): Port this to Turboshaft.
         if matches!(Node::opcode(effect), IrOpcodeValue::Checkpoint) {
@@ -594,13 +611,17 @@ impl CommonOperatorReducer {
 
             let control_inputs = Node::inputs(control);
             let value_inputs = Node::inputs(value);
+            rt::dcheck!(0 != control_inputs.count());
+            rt::dcheck!(control_inputs.count() == value_inputs.count().wrapping_sub(1));
+            rt::dcheck!(matches!(Node::opcode(TFGraph::end(Self::graph(this))), IrOpcodeValue::End));
+            rt::dcheck!(0 != Node::input_count(TFGraph::end(Self::graph(this))));
             if Node::owned_by_with_owner2(control, node, value) && Node::owned_by(value, node) {
                 for i in 0..control_inputs.count() {
                     // Create a new {Return} and connect it to {end}. We don't need to mark
                     // {end} as revisit, because we mark {node} as {Dead} below, which was
                     // previously connected to {end}, so we know for sure that at some point
                     // the reducer logic will visit {end} again.
-                    let ret_ = TFGraph::new_node_node_node_node_16(
+                    let ret_ = TFGraph::new_node_with_4_nodes(
                         Self::graph(this),
                         Node::op(node),
                         pop_count,
@@ -622,12 +643,13 @@ impl CommonOperatorReducer {
                 && NodeProperties::get_control_input(effect, 0) == control
             {
                 let effect_inputs = Node::inputs(effect);
+                rt::dcheck!(control_inputs.count() == effect_inputs.count().wrapping_sub(1));
                 for i in 0..control_inputs.count() {
                     // Create a new {Return} and connect it to {end}. We don't need to mark
                     // {end} as revisit, because we mark {node} as {Dead} below, which was
                     // previously connected to {end}, so we know for sure that at some point
                     // the reducer logic will visit {end} again.
-                    let ret_ = TFGraph::new_node_node_node_node_16(
+                    let ret_ = TFGraph::new_node_with_4_nodes(
                         Self::graph(this),
                         Node::op(node),
                         pop_count,
@@ -651,6 +673,7 @@ impl CommonOperatorReducer {
     }
 
     pub unsafe fn reduce_select(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Select));
         let cond = Node::input_at(node, 0);
         let vtrue = Node::input_at(node, 1);
         let vfalse = Node::input_at(node, 2);
@@ -712,6 +735,7 @@ impl CommonOperatorReducer {
     }
 
     pub unsafe fn reduce_switch(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Switch));
         let switched_value = Node::input_at(node, 0);
         let control = Node::input_at(node, 1);
         // Attempt to constant match the switched value against the if_value cases. If
@@ -726,12 +750,9 @@ impl CommonOperatorReducer {
             NodeProperties::collect_control_projections(node, projections, projection_count);
             for i in 0..projection_count.wrapping_sub(1) {
                 let if_value = *projections.add(i);
+                rt::dcheck!(matches!(Node::opcode(if_value), IrOpcodeValue::IfValue));
                 let p = if_value_parameters_of(Node::op(if_value));
-                if (*p).value()
-                    == *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
-                        &raw const mswitched.base,
-                    )
-                {
+                if (*p).value() == *ValueMatcher::resolved_value_2(&raw const mswitched.base) {
                     matched = true;
                     AdvancedReducer::replace_with_replacement(this as *mut AdvancedReducer, if_value, control);
                     break;
@@ -739,6 +760,7 @@ impl CommonOperatorReducer {
             }
             if !matched {
                 let if_default = *projections.add(projection_count.wrapping_sub(1));
+                rt::dcheck!(matches!(Node::opcode(if_default), IrOpcodeValue::IfDefault));
                 AdvancedReducer::replace_with_replacement(this as *mut AdvancedReducer, if_default, control);
             }
             return AdvancedReducer::replace(Self::dead(this));
@@ -747,6 +769,7 @@ impl CommonOperatorReducer {
     }
 
     pub unsafe fn reduce_static_assert(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::StaticAssert));
         let cond = Node::input_at(node, 0);
         let decision = Self::decide_condition(this, cond, (*this).default_branch_semantics);
         if matches!(decision, Decision::True) {
@@ -758,6 +781,10 @@ impl CommonOperatorReducer {
     }
 
     pub unsafe fn reduce_trap_conditional(this: *mut Self, trap: *mut Node) -> Reduction {
+        rt::dcheck!(
+            matches!(Node::opcode(trap), IrOpcodeValue::TrapIf)
+                || matches!(Node::opcode(trap), IrOpcodeValue::TrapUnless)
+        );
         let trapping_condition = matches!(Node::opcode(trap), IrOpcodeValue::TrapIf);
         let cond = Node::input_at(trap, 0);
         let decision = Self::decide_condition(this, cond, (*this).default_branch_semantics);
@@ -773,7 +800,7 @@ impl CommonOperatorReducer {
                 Self::dead(this),
                 Self::dead(this),
             );
-            let control = TFGraph::new_node_node_operator_node(
+            let control = TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 CommonOperatorBuilder::throw(Self::common(this)),
                 trap,
@@ -793,8 +820,8 @@ impl CommonOperatorReducer {
                 this as *mut AdvancedReducer,
                 trap,
                 Self::dead(this),
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             Node::kill(trap);
             // The argument below is irrelevant, picked {control} for debugging.
@@ -809,7 +836,7 @@ impl CommonOperatorReducer {
         Reducer::changed(node)
     }
 
-    pub unsafe fn change_with_b(
+    pub unsafe fn change_with_node(
         this: *mut Self,
         node: *mut Node,
         op: *const Operator,

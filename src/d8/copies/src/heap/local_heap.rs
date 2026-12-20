@@ -29,11 +29,12 @@ impl LocalHeap {
         mut callback: WorkerTerminateAndWaitClosure,
     ) {
         let _callback = rt::guard(&raw mut callback);
+        // DCHECK(is_main_thread());
         Stack::set_marker_and_callback(
             Heap::stack_mut(Self::heap(this)),
-            FunctionRef::<unsafe fn(usize)>::new::<
-                *mut ExecuteMainThreadWhileParkedClosure<WorkerTerminateAndWaitClosure>,
+            FunctionRef::new::<
                 ExecuteMainThreadWhileParkedClosure<WorkerTerminateAndWaitClosure>,
+                *mut ExecuteMainThreadWhileParkedClosure<WorkerTerminateAndWaitClosure>,
             >(
                 &mut rt::scoped(ExecuteMainThreadWhileParkedClosure::<WorkerTerminateAndWaitClosure> {
                     this_: this,

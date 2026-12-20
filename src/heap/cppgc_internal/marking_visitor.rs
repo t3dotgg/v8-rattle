@@ -26,6 +26,7 @@ use crate::src::heap::cppgc_internal::marking_worklists::ConcurrentMarkingBailou
 use crate::src::heap::cppgc_internal::remembered_set::OldToNewRememberedSet;
 use crate::src::heap::cppgc_internal::visitor::{ConservativeTracingVisitor, RootVisitorBase, VisitorBase};
 use rt::offset_of;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -95,7 +96,7 @@ pub struct MarkingVisitorBaseVtable {
 pub static MARKING_VISITOR_BASE_VTABLE: rt::Const<(rt::VTable<MarkingVisitorBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MarkingVisitorBaseVtable {
             destroy: MarkingVisitorBase::destroy,
             delete: |p0| unsafe {
@@ -182,7 +183,7 @@ pub struct MutatorMarkingVisitorVtable {
 pub static MUTATOR_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<MutatorMarkingVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MutatorMarkingVisitorVtable {
             destroy: MutatorMarkingVisitor::destroy,
             delete: |p0| unsafe {
@@ -291,7 +292,7 @@ pub struct ConcurrentMarkingVisitorVtable {
 pub static CONCURRENT_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<ConcurrentMarkingVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentMarkingVisitorVtable {
             destroy: ConcurrentMarkingVisitor::destroy,
             delete: |p0| unsafe {
@@ -362,7 +363,7 @@ pub struct RootMarkingVisitorVtable {
 pub static ROOT_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<RootMarkingVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RootMarkingVisitorVtable {
             destroy: RootMarkingVisitor::destroy,
             delete: |p0| unsafe {
@@ -413,7 +414,7 @@ pub static CONSERVATIVE_MARKING_VISITOR_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConservativeMarkingVisitorVtable {
             destroy: ConservativeMarkingVisitor::destroy,
             delete: |p0| unsafe {
@@ -430,7 +431,7 @@ pub static CONSERVATIVE_MARKING_VISITOR_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(ConservativeMarkingVisitor, base_stack_visitor) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StackVisitorVtable {
             destroy: |p0| unsafe {
                 ConservativeMarkingVisitor::destroy(
@@ -618,6 +619,7 @@ impl ConservativeMarkingVisitor {
         header: *mut HeapObjectHeader,
         callback: Option<unsafe fn(*mut ConservativeTracingVisitor, *const HeapObjectHeader)>,
     ) {
+        rt::dcheck!(!MutatorMarkingState::is_marked_weak_container((*this).marking_state, header));
         // In construction objects found through conservative can be marked if they
         // hold a reference to themselves.
         if !MutatorMarkingState::mark_no_push((*this).marking_state, header) {
@@ -700,7 +702,7 @@ impl ConcurrentMarkingVisitor {
         callback: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
         deferred_size: usize,
     ) -> bool {
-        WorklistLocal::<ConcurrentMarkingBailoutItem, 64>::push(
+        WorklistLocal::push(
             BasicMarkingState::concurrent_marking_bailout_worklist((*this).base.marking_state),
             ConcurrentMarkingBailoutItem { parameter, callback, bailedout_size: deferred_size },
         );

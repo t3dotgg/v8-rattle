@@ -4,11 +4,11 @@
 //
 // From src/baseline/baseline-batch-compiler.cc, src/baseline/baseline-batch-compiler.h
 
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_platform::{JobDelegate, JobHandle, JobTask, Platform, TaskPriority};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::memory::{
-    ConstructWithIsolate, NewWith3T, allocator, default_delete, make_unique, make_unique_isolate, unique_ptr,
+    ConstructWithIsolate, NewWith3Values, allocator, default_delete, make_unique, make_unique_isolate, unique_ptr,
 };
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::source_location::{SOURCE_LOCATION_IMPL_326_VALUE, source_location};
@@ -45,7 +45,6 @@ use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::cast;
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
-use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::fixed_array::{DEFAULT_MODE, TaggedArrayBase, WeakFixedArray};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{HeapObject, is_script_heap_object};
@@ -59,8 +58,9 @@ use crate::src::objects::tagged_impl::{TaggedImpl, print, short_print_ostream};
 use crate::src::objects::union::MaybeObject;
 use crate::src::utils::locked_queue::LockedQueue;
 use crate::src::utils::ostreams::OFStream;
-use crate::src::utils::utils::print_f_io_file;
+use crate::src::utils::utils::printf_io_file;
 use rt::offset_of;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -109,14 +109,15 @@ impl BaselineCompilerTask {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, handles: *mut PersistentHandles, sfi: Tagged<SharedFunctionInfo>) -> Self {
         let this = Self {
-            shared_function_info: PersistentHandles::new_handle::<SharedFunctionInfo>(handles, sfi),
-            bytecode: PersistentHandles::new_handle::<BytecodeArray>(
+            shared_function_info: PersistentHandles::new_handle(handles, sfi),
+            bytecode: PersistentHandles::new_handle(
                 handles,
                 SharedFunctionInfo::get_bytecode_array_isolate(sfi.arrow(), isolate),
             ),
-            maybe_code: MaybeHandle::<Code>::new(),
+            maybe_code: MaybeHandle::new(),
             time_taken: TimeDelta::new(),
         };
+        // DCHECK(sfi->is_compiled());
         SharedFunctionInfo::set_is_sparkplug_compiling(this.shared_function_info.arrow().arrow(), true);
         this
     }
@@ -124,16 +125,16 @@ impl BaselineCompilerTask {
     /// Executed in the background thread.
     #[inline]
     pub unsafe fn compile(this: *mut Self, local_isolate: *mut LocalIsolate) {
-        let _timer = rt::scoped(ScopedTimer::new(if V8_FLAGS.log_function_events.to_bool() {
+        let _timer = rt::scoped(ScopedTimer::new(if V8_FLAGS.log_function_events.to_value() {
             &raw mut (*this).time_taken
         } else {
-            std::ptr::null_mut::<TimeDelta>()
+            ptr::null_mut()
         }));
         rt::object!(
             compiler = BaselineCompiler::construct(local_isolate, (*this).shared_function_info, (*this).bytecode)
         );
         BaselineCompiler::generate_code(compiler);
-        (*this).maybe_code = LocalHeap::new_persistent_maybe_handle::<Code>(
+        (*this).maybe_code = LocalHeap::new_persistent_maybe_handle::<Code, _>(
             LocalIsolate::heap_mut(local_isolate),
             BaselineCompiler::build(compiler),
         );
@@ -147,7 +148,7 @@ impl BaselineCompilerTask {
         if !(*this).maybe_code.to_handle(&raw mut code) {
             return;
         }
-        if FlagValues::PRINT_CODE.to_bool() {
+        if FlagValues::PRINT_CODE.to_value() {
             print(code.deref().base.base);
         }
         // Don't install the code if the bytecode has been flushed or has
@@ -162,14 +163,14 @@ impl BaselineCompilerTask {
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         SharedFunctionInfo::set_age((*this).shared_function_info.arrow().arrow(), 0);
-        if V8_FLAGS.trace_baseline.to_bool() {
+        if V8_FLAGS.trace_baseline.to_value() {
             rt::scoped!(CodeTracerScope, scope = CodeTracerScope::new(Isolate::get_code_tracer(isolate)));
             rt::object!(ss = stringstream::construct());
             print_str(
                 (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"[Concurrent Sparkplug Off Thread] Function ".as_ptr(),
             );
-            short_print_ostream::<{ HeapObjectReferenceType::STRONG as i32 }>(
+            short_print_ostream(
                 (*this).shared_function_info.deref().base.base,
                 (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             );
@@ -185,17 +186,15 @@ impl BaselineCompilerTask {
             Compiler::log_function_compilation(
                 isolate,
                 CodeTag::Function,
-                direct_handle_tagged::<Tagged<Script>, Script>(
-                    cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+                direct_handle_tagged::<Script, Tagged<Script>>(
+                    cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                         (*this).shared_function_info.arrow().arrow(),
                     )),
                     isolate,
                 ),
-                DirectHandle::<SharedFunctionInfo>::from_handle((*this).shared_function_info),
-                DirectHandle::<FeedbackVector>::new(),
-                DirectHandle::<AbstractCode>::from_handle(
-                    cast::<Handle<Code>, Handle<AbstractCode>, AbstractCode, Code>(code),
-                ),
+                DirectHandle::from_handle((*this).shared_function_info),
+                DirectHandle::new(),
+                DirectHandle::from_handle(cast::<AbstractCode, Code, _, Handle<AbstractCode>>(code)),
                 CodeKind::BASELINE,
                 TimeDelta::in_milliseconds_f(&raw const (*this).time_taken),
             );
@@ -203,7 +202,7 @@ impl BaselineCompilerTask {
     }
 }
 
-rt::forward!(BaselineCompilerTask as NewWith3T<*mut Isolate, *mut PersistentHandles, Tagged<SharedFunctionInfo>, (), ()>: new(isolate: *mut Isolate, handles: *mut PersistentHandles, sfi: Tagged<SharedFunctionInfo>) -> Self = Self::new);
+rt::forward!(BaselineCompilerTask as NewWith3Values<*mut Isolate, *mut PersistentHandles, Tagged<SharedFunctionInfo>, (), ()>: new(isolate: *mut Isolate, handles: *mut PersistentHandles, sfi: Tagged<SharedFunctionInfo>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -216,41 +215,40 @@ impl BaselineBatchCompilerJob {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::destroy_2::<()>(&raw mut (*this).handles);
-        vector::<BaselineCompilerTask, allocator<BaselineCompilerTask>>::destroy(&raw mut (*this).tasks);
+        vector::destroy(&raw mut (*this).tasks);
     }
 }
 
-rt::forward!(BaselineBatchCompilerJob as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(BaselineBatchCompilerJob as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl BaselineBatchCompilerJob {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, task_queue: DirectHandle<WeakFixedArray>, batch_size: i32) -> Self {
-        let mut this = Self {
-            tasks: vector::<BaselineCompilerTask, allocator<BaselineCompilerTask>>::new(),
-            handles: unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new(),
-        };
-        unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::assign_move_unique_ptr(
+        let mut this = Self { tasks: vector::new(), handles: unique_ptr::new() };
+        unique_ptr::assign_move_unique_ptr(
             &raw mut this.handles,
             &mut rt::scoped(Isolate::new_persistent_handles(isolate)).0,
         );
-        vector::<BaselineCompilerTask, allocator<BaselineCompilerTask>>::reserve(
-            &raw mut this.tasks,
-            batch_size as usize,
-        );
+        vector::reserve(&raw mut this.tasks, batch_size as usize);
         for i in 0..batch_size {
             let maybe_sfi = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
                 task_queue.arrow().arrow().arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 i as u32,
             );
             // TODO(victorgomes): Do I need to clear the value?
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(task_queue.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, i as u32, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE), DEFAULT_MODE);
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
+                task_queue.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
+                i as u32,
+                TaggedUnion::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE),
+                DEFAULT_MODE,
+            );
             let mut obj = TaggedHeapObject::new();
             // Skip functions where weak reference is no longer valid.
             if !maybe_sfi.base.get_heap_object_if_weak_weak(&raw mut obj) {
                 continue;
             }
             // Skip functions where the bytecode has been flushed.
-            let shared = cast::<TaggedHeapObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, HeapObject>(obj);
+            let shared = cast::<SharedFunctionInfo, HeapObject, _, Tagged<SharedFunctionInfo>>(obj);
             if !can_compile_with_concurrent_baseline(shared, isolate) {
                 continue;
             }
@@ -258,18 +256,14 @@ impl BaselineBatchCompilerJob {
             if SharedFunctionInfo::is_sparkplug_compiling(shared.arrow()) {
                 continue;
             }
-            vector::<BaselineCompilerTask, allocator<BaselineCompilerTask>>::emplace_back_5::<
-                *mut Isolate,
-                *mut PersistentHandles,
-                Tagged<SharedFunctionInfo>,
-            >(&raw mut this.tasks, isolate, this.handles.get(), shared);
+            vector::emplace_back_with_3_args(&raw mut this.tasks, isolate, this.handles.get(), shared);
         }
-        if V8_FLAGS.trace_baseline.to_bool() {
+        if V8_FLAGS.trace_baseline.to_value() {
             rt::scoped!(CodeTracerScope, scope = CodeTracerScope::new(Isolate::get_code_tracer(isolate)));
-            print_f_io_file(
+            printf_io_file(
                 CodeTracerScope::file(&raw const scope),
                 c"[Concurrent Sparkplug] compiling %zu functions\n".as_ptr(),
-                rt::va!(vector::<BaselineCompilerTask, allocator<BaselineCompilerTask>>::size(&raw const this.tasks)),
+                rt::va!(vector::size(&raw const this.tasks)),
             );
         }
         this
@@ -280,16 +274,14 @@ impl BaselineBatchCompilerJob {
     pub unsafe fn compile(this: *mut Self, local_isolate: *mut LocalIsolate) {
         LocalHeap::attach_persistent_handles(
             LocalIsolate::heap_mut(local_isolate),
-            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut (*this).handles),
+            unique_ptr::new_move(&raw mut (*this).handles),
         );
-        for task in rt::each(
-            vector::<BaselineCompilerTask, allocator<BaselineCompilerTask>>::begin_mut(&raw mut (*this).tasks).__i,
-            vector::<BaselineCompilerTask, allocator<BaselineCompilerTask>>::end_mut(&raw mut (*this).tasks).__i,
-        ) {
+        for task in rt::each(vector::begin_mut(&raw mut (*this).tasks).__i, vector::end_mut(&raw mut (*this).tasks).__i)
+        {
             BaselineCompilerTask::compile(task, local_isolate);
         }
         // Get the handle back since we'd need them to install the code later.
-        unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::assign_move_unique_ptr(
+        unique_ptr::assign_move_unique_ptr(
             &raw mut (*this).handles,
             &mut rt::scoped(LocalHeap::detach_persistent_handles(LocalIsolate::heap_mut(local_isolate))).0,
         );
@@ -299,10 +291,8 @@ impl BaselineBatchCompilerJob {
     #[inline]
     pub unsafe fn install(this: *mut Self, isolate: *mut Isolate) {
         let _local_scope = rt::scoped(HandleScope::new(isolate));
-        for task in rt::each(
-            vector::<BaselineCompilerTask, allocator<BaselineCompilerTask>>::begin_mut(&raw mut (*this).tasks).__i,
-            vector::<BaselineCompilerTask, allocator<BaselineCompilerTask>>::end_mut(&raw mut (*this).tasks).__i,
-        ) {
+        for task in rt::each(vector::begin_mut(&raw mut (*this).tasks).__i, vector::end_mut(&raw mut (*this).tasks).__i)
+        {
             BaselineCompilerTask::install(task, isolate);
         }
     }
@@ -356,28 +346,22 @@ impl JobDispatcher {
         );
         let _unparked_scope = rt::scoped(UnparkedScope::new(local_isolate));
         rt::object!(handle_scope = LocalHandleScope::construct(local_isolate));
-        while !LockedQueue::<unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>::is_empty(
-            (*this).incoming_queue,
-        ) && !JobDelegate::should_yield(delegate)
-        {
+        while !LockedQueue::is_empty((*this).incoming_queue) && !JobDelegate::should_yield(delegate) {
             rt::scoped!(unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>, job = unique_ptr::<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>::new());
             if !LockedQueue::<unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>::dequeue_baseline_batch_compiler_job((*this).incoming_queue, &raw mut job) {
                 break;
             }
+            // DCHECK_NOT_NULL(job);
             BaselineBatchCompilerJob::compile(job.arrow(), local_isolate);
-            LockedQueue::<unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>::enqueue_baseline_batch_compiler_job((*this).outgoing_queue, unique_ptr::<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>::new_move(&raw mut job));
+            LockedQueue::<unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>::enqueue_baseline_batch_compiler_job((*this).outgoing_queue, unique_ptr::new_move(&raw mut job));
         }
         StackGuard::request_install_baseline_code(Isolate::stack_guard((*this).isolate));
     }
 
     #[inline]
     pub unsafe fn get_max_concurrency(this: *const Self, worker_count: usize) -> usize {
-        let max_threads = V8_FLAGS.concurrent_sparkplug_max_threads.to_u32() as usize;
-        let num_tasks =
-            LockedQueue::<unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>::size(
-                (*this).incoming_queue,
-            )
-            .wrapping_add(worker_count);
+        let max_threads = V8_FLAGS.concurrent_sparkplug_max_threads.to_value() as usize;
+        let num_tasks = LockedQueue::size((*this).incoming_queue).wrapping_add(worker_count);
         if max_threads > 0 {
             return max_threads.min(num_tasks);
         }
@@ -407,7 +391,7 @@ impl JobDispatcher {
 #[cfg(not(feature = "libv8.so"))]
 pub static JOB_DISPATCHER_VTABLE: rt::Const<(rt::VTable<JobDispatcherVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JobDispatcherVtable {
         destroy: JobDispatcher::destroy,
         delete: |p0| unsafe {
@@ -420,41 +404,31 @@ pub static JOB_DISPATCHER_VTABLE: rt::Const<(rt::VTable<JobDispatcherVtable>,)> 
 },));
 
 impl ConcurrentBaselineCompiler {
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate = isolate;
-        (*this).job_handle =
-            unique_ptr::<JobHandle, default_delete<JobHandle>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
-        LockedQueue::<unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>::construct(
-            &raw mut (*this).incoming_queue,
-        );
-        LockedQueue::<unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>::construct(
-            &raw mut (*this).outgoing_queue,
-        );
-        if V8_FLAGS.concurrent_sparkplug.to_bool() {
-            let priority: TaskPriority = if V8_FLAGS.concurrent_sparkplug_high_priority_threads.to_bool() {
+        (*this).job_handle = unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        LockedQueue::construct(&raw mut (*this).incoming_queue);
+        LockedQueue::construct(&raw mut (*this).outgoing_queue);
+        if V8_FLAGS.concurrent_sparkplug.to_value() {
+            let priority: TaskPriority = if V8_FLAGS.concurrent_sparkplug_high_priority_threads.to_value() {
                 TaskPriority::UserBlocking
             } else {
                 TaskPriority::UserVisible
             };
-            unique_ptr::<JobHandle, default_delete<JobHandle>>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).job_handle,
                 &mut rt::scoped(Platform::post_job(
                     V8::get_current_platform(),
                     priority,
-                    unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
-                        unique_ptr<JobDispatcher, default_delete<JobDispatcher>>,
-                        JobDispatcher,
-                    >(
-                        &mut rt::scoped(make_unique::<
-                            JobDispatcher,
-                            unique_ptr<JobDispatcher, default_delete<JobDispatcher>>,
-                        >(JobDispatcher::new(
-                            (*this).isolate,
-                            &raw mut (*this).incoming_queue,
-                            &raw mut (*this).outgoing_queue,
-                        )))
+                    unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(
+                        &mut rt::scoped(make_unique::<_, unique_ptr<JobDispatcher, default_delete<JobDispatcher>>>(
+                            JobDispatcher::new(
+                                (*this).isolate,
+                                &raw mut (*this).incoming_queue,
+                                &raw mut (*this).outgoing_queue,
+                            ),
+                        ))
                         .0,
                     ),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_326_VALUE.p() }),
@@ -472,27 +446,22 @@ impl ConcurrentBaselineCompiler {
             // pointers are safe.
             JobHandle::cancel((*this).job_handle.arrow());
         }
-        LockedQueue::<unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>::destroy(
-            &raw mut (*this).outgoing_queue,
-        );
-        LockedQueue::<unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>::destroy(
-            &raw mut (*this).incoming_queue,
-        );
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::destroy::<(), (), ()>(&raw mut (*this).job_handle);
+        LockedQueue::destroy(&raw mut (*this).outgoing_queue);
+        LockedQueue::destroy(&raw mut (*this).incoming_queue);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).job_handle);
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn compile_batch(this: *mut Self, task_queue: Handle<WeakFixedArray>, batch_size: i32) {
-        LockedQueue::<unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>::enqueue_baseline_batch_compiler_job(&raw mut (*this).incoming_queue, make_unique::<BaselineBatchCompilerJob, unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>(BaselineBatchCompilerJob::new((*this).isolate, DirectHandle::<WeakFixedArray>::from_handle(task_queue), batch_size)));
+        // DCHECK(v8_flags.concurrent_sparkplug);
+        LockedQueue::<unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>::enqueue_baseline_batch_compiler_job(&raw mut (*this).incoming_queue, make_unique(BaselineBatchCompilerJob::new((*this).isolate, DirectHandle::from_handle(task_queue), batch_size)));
         JobHandle::notify_concurrency_increase((*this).job_handle.arrow());
     }
 
     #[inline]
     pub unsafe fn install_batch(this: *mut Self) {
-        while !LockedQueue::<unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>::is_empty(
-            &raw const (*this).outgoing_queue,
-        ) {
+        while !LockedQueue::is_empty(&raw const (*this).outgoing_queue) {
             rt::scoped!(unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>, job = unique_ptr::<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>::new());
             LockedQueue::<unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>::dequeue_baseline_batch_compiler_job(&raw mut (*this).outgoing_queue, &raw mut job);
             BaselineBatchCompilerJob::install(job.arrow(), (*this).isolate);
@@ -503,26 +472,28 @@ impl ConcurrentBaselineCompiler {
 #[cfg(not(feature = "libv8.so"))]
 rt::forward!(JobDispatcher as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 rt::forward!(ConcurrentBaselineCompiler as ConstructWithIsolate<Isolate>: construct(this: *mut Self, isolate: *mut Isolate) = Self::construct);
-rt::forward!(ConcurrentBaselineCompiler as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ConcurrentBaselineCompiler as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl BaselineBatchCompiler {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate = isolate;
-        (*this).compilation_queue = Handle::<WeakFixedArray>::null();
+        (*this).compilation_queue = Handle::null();
         (*this).last_index = 0;
         (*this).estimated_instruction_size = 0;
         (*this).enabled = true;
-        (*this).concurrent_compiler =
-            unique_ptr::<ConcurrentBaselineCompiler, default_delete<ConcurrentBaselineCompiler>>::new();
-        if V8_FLAGS.concurrent_sparkplug.to_bool() {
-            unique_ptr::<ConcurrentBaselineCompiler, default_delete<ConcurrentBaselineCompiler>>::assign_move_unique_ptr(&raw mut (*this).concurrent_compiler, &mut rt::scoped(make_unique_isolate::<Isolate, ConcurrentBaselineCompiler>((*this).isolate)).0);
+        (*this).concurrent_compiler = unique_ptr::new();
+        if V8_FLAGS.concurrent_sparkplug.to_value() {
+            unique_ptr::assign_move_unique_ptr(
+                &raw mut (*this).concurrent_compiler,
+                &mut rt::scoped(make_unique_isolate::<ConcurrentBaselineCompiler, _>((*this).isolate)).0,
+            );
         }
     }
 
     pub unsafe fn destroy(this: *mut Self) {
         if !(*this).compilation_queue.base.is_null() {
             GlobalHandles::destroy_with_location((*this).compilation_queue.base.location());
-            (*this).compilation_queue = Handle::<WeakFixedArray>::null();
+            (*this).compilation_queue = Handle::null();
         }
         unique_ptr::<ConcurrentBaselineCompiler, default_delete<ConcurrentBaselineCompiler>>::destroy_2::<()>(
             &raw mut (*this).concurrent_compiler,
@@ -530,15 +501,12 @@ impl BaselineBatchCompiler {
     }
 
     pub unsafe fn concurrent(this: *const Self) -> bool {
-        V8_FLAGS.concurrent_sparkplug.to_bool() && !Isolate::efficiency_mode_enabled((*this).isolate)
+        V8_FLAGS.concurrent_sparkplug.to_value() && !Isolate::efficiency_mode_enabled((*this).isolate)
     }
 
     /// Enqueues SharedFunctionInfo of |function| for compilation.
     pub unsafe fn enqueue_function(this: *mut Self, function: DirectHandle<JSFunction>) {
-        let shared = DirectHandle::<SharedFunctionInfo>::with_object(
-            JSFunction::shared(function.arrow().arrow().arrow()),
-            (*this).isolate,
-        );
+        let shared = DirectHandle::with_object(JSFunction::shared(function.arrow().arrow().arrow()), (*this).isolate);
         // Immediately compile the function if batch compilation is disabled.
         if !Self::is_enabled(this) {
             let mut is_compiled_scope = SharedFunctionInfo::is_compiled_scope_isolate(
@@ -565,13 +533,13 @@ impl BaselineBatchCompiler {
     }
 
     pub unsafe fn enqueue_sfi(this: *mut Self, shared: Tagged<SharedFunctionInfo>) {
-        if !V8_FLAGS.concurrent_sparkplug.to_bool() || !Self::is_enabled(this) {
+        if !V8_FLAGS.concurrent_sparkplug.to_value() || !Self::is_enabled(this) {
             return;
         }
         if Self::should_compile_batch(this, shared) {
             Self::compile_batch_concurrent(this, shared);
         } else {
-            Self::enqueue(this, DirectHandle::<SharedFunctionInfo>::with_object(shared, (*this).isolate));
+            Self::enqueue(this, DirectHandle::with_object(shared, (*this).isolate));
         }
     }
 
@@ -585,14 +553,13 @@ impl BaselineBatchCompiler {
                 (*this).last_index = v.wrapping_add(1);
                 v
             },
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
-                SharedFunctionInfo,
-            >(make_weak::<SharedFunctionInfo>(shared.deref())),
+            TaggedUnion::from_tagged_weak(make_weak(shared.deref())),
             DEFAULT_MODE,
         );
     }
 
     pub unsafe fn install_batch(this: *mut Self) {
+        // DCHECK(v8_flags.concurrent_sparkplug);
         ConcurrentBaselineCompiler::install_batch((*this).concurrent_compiler.arrow());
     }
 
@@ -600,7 +567,7 @@ impl BaselineBatchCompiler {
     /// function, growing the queue if necessary.
     pub unsafe fn ensure_queue_capacity(this: *mut Self) {
         if (*this).compilation_queue.base.is_null() {
-            (*this).compilation_queue = GlobalHandles::create::<WeakFixedArray>(
+            (*this).compilation_queue = GlobalHandles::create(
                 Isolate::global_handles((*this).isolate),
                 FactoryBase::<Factory>::new_weak_fixed_array(
                     Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
@@ -618,12 +585,12 @@ impl BaselineBatchCompiler {
         {
             let new_queue = Factory::copy_weak_fixed_array_and_grow(
                 Isolate::factory((*this).isolate),
-                DirectHandle::<WeakFixedArray>::from_handle((*this).compilation_queue),
+                DirectHandle::from_handle((*this).compilation_queue),
                 (*this).last_index,
             );
             GlobalHandles::destroy_with_location((*this).compilation_queue.base.location());
             (*this).compilation_queue =
-                GlobalHandles::create::<WeakFixedArray>(Isolate::global_handles((*this).isolate), new_queue.deref());
+                GlobalHandles::create(Isolate::global_handles((*this).isolate), new_queue.deref());
         }
     }
 
@@ -646,7 +613,12 @@ impl BaselineBatchCompiler {
                 i,
             );
             Self::maybe_compile_function(this, maybe_sfi);
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value((*this).compilation_queue.arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, i, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE), DEFAULT_MODE);
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
+                (*this).compilation_queue.arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
+                i,
+                TaggedUnion::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE),
+                DEFAULT_MODE,
+            );
             i += 1;
         }
         Self::clear_batch(this);
@@ -654,7 +626,7 @@ impl BaselineBatchCompiler {
 
     /// Compiles the current batch concurrently.
     pub unsafe fn compile_batch_concurrent(this: *mut Self, shared: Tagged<SharedFunctionInfo>) {
-        Self::enqueue(this, DirectHandle::<SharedFunctionInfo>::with_object(shared, (*this).isolate));
+        Self::enqueue(this, DirectHandle::with_object(shared, (*this).isolate));
         ConcurrentBaselineCompiler::compile_batch(
             (*this).concurrent_compiler.arrow(),
             (*this).compilation_queue,
@@ -683,18 +655,18 @@ impl BaselineBatchCompiler {
             shared.arrow(),
             (*this).isolate,
         ));
-        let raw_estimated_size = estimated_size.value_or_default(MAX_INT).to_i32();
-        let mut new_size = CheckedNumeric::<i32>::from_value((*this).estimated_instruction_size);
-        CheckedNumeric::<i32>::add_assign::<i32>(&raw mut new_size, raw_estimated_size);
-        (*this).estimated_instruction_size = new_size.value_or_default(MAX_INT).to_i32();
-        if V8_FLAGS.trace_baseline_batch_compilation.to_bool() {
+        let raw_estimated_size = estimated_size.value_or_default(MAX_INT).to_value();
+        let mut new_size = CheckedNumeric::from_value((*this).estimated_instruction_size);
+        CheckedNumeric::add_assign(&raw mut new_size, raw_estimated_size);
+        (*this).estimated_instruction_size = new_size.value_or_default(MAX_INT).to_value();
+        if V8_FLAGS.trace_baseline_batch_compilation.to_value() {
             rt::scoped!(CodeTracerScope, trace_scope = CodeTracerScope::new(Isolate::get_code_tracer((*this).isolate)));
-            print_f_io_file(
+            printf_io_file(
                 CodeTracerScope::file(&raw const trace_scope),
                 c"[Baseline batch compilation] Enqueued SFI %s".as_ptr(),
                 rt::va!(rt::scoped(SharedFunctionInfo::debug_name_c_str(shared.arrow())).0.get()),
             );
-            print_f_io_file(
+            printf_io_file(
                 CodeTracerScope::file(&raw const trace_scope),
                 c" with estimated size %d (current budget: %d/%d)\n".as_ptr(),
                 rt::va!(
@@ -704,13 +676,13 @@ impl BaselineBatchCompiler {
                 ),
             );
         }
-        if (*this).estimated_instruction_size >= V8_FLAGS.baseline_batch_compilation_threshold.to_i32() {
-            if V8_FLAGS.trace_baseline_batch_compilation.to_bool() {
+        if (*this).estimated_instruction_size >= V8_FLAGS.baseline_batch_compilation_threshold.to_value() {
+            if V8_FLAGS.trace_baseline_batch_compilation.to_value() {
                 rt::scoped!(
                     CodeTracerScope,
                     trace_scope = CodeTracerScope::new(Isolate::get_code_tracer((*this).isolate))
                 );
-                print_f_io_file(
+                printf_io_file(
                     CodeTracerScope::file(&raw const trace_scope),
                     c"[Baseline batch compilation] Compiling current batch of %d functions\n".as_ptr(),
                     rt::va!((*this).last_index.wrapping_add(1)),
@@ -732,8 +704,8 @@ impl BaselineBatchCompiler {
         if !maybe_sfi.base.get_heap_object_if_weak_weak(&raw mut heapobj) {
             return false;
         }
-        let shared = handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(
-            cast::<TaggedHeapObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, HeapObject>(heapobj),
+        let shared = handle::<SharedFunctionInfo, Tagged<SharedFunctionInfo>>(
+            cast::<SharedFunctionInfo, HeapObject, _, Tagged<SharedFunctionInfo>>(heapobj),
             (*this).isolate,
         );
         // Skip functions where the bytecode has been flushed.

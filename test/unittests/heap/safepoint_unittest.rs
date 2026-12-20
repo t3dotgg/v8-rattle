@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/safepoint-unittest.cc
 
+use std::ptr;
 use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_SEQ_CST, atomic};
 use crate::lib::memory::{
     UniquePtrSafepointTestReachSafepointWithoutLocalHeapsTest, UniquePtrSafepointTestStopParkedThreadsTest,
@@ -52,7 +53,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SafepointTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReachSafepointWithoutLocalHeaps".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/safepoint-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 20)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/safepoint-unittest.cc".as_ptr(), 20), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/safepoint-unittest.cc".as_ptr(), 20), UniquePtrSafepointTestReachSafepointWithoutLocalHeapsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SafepointTestReachSafepointWithoutLocalHeapsTest>, UniquePtrSafepointTestReachSafepointWithoutLocalHeapsTest>(TestFactoryImpl::<SafepointTestReachSafepointWithoutLocalHeapsTest>::new_safepoint_test_reach_safepoint_without_local_heaps_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SafepointTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReachSafepointWithoutLocalHeaps".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/safepoint-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 20)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/safepoint-unittest.cc".as_ptr(), 20), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/safepoint-unittest.cc".as_ptr(), 20), UniquePtrSafepointTestReachSafepointWithoutLocalHeapsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSafepointTestReachSafepointWithoutLocalHeapsTest>(TestFactoryImpl::<SafepointTestReachSafepointWithoutLocalHeapsTest>::new_safepoint_test_reach_safepoint_without_local_heaps_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -88,7 +89,7 @@ pub static SAFEPOINT_TEST_REACH_SAFEPOINT_WITHOUT_LOCAL_HEAPS_TEST_VTABLE: rt::C
     rt::VTable<SafepointTestReachSafepointWithoutLocalHeapsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SafepointTestReachSafepointWithoutLocalHeapsTestVtable {
         destroy: SafepointTestReachSafepointWithoutLocalHeapsTest::destroy,
         delete: |p0| unsafe {
@@ -131,9 +132,7 @@ impl ParkedThread {
             local_heap = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>()
-                ),
+                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(ptr::null_mut()),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
@@ -155,7 +154,7 @@ pub struct ParkedThreadVtable {
 
 pub static PARKED_THREAD_VTABLE: rt::Const<(rt::VTable<ParkedThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ParkedThreadVtable {
         destroy: ParkedThread::destroy,
         delete: |p0| unsafe {
@@ -189,19 +188,17 @@ impl SafepointTestStopParkedThreadsTest {
             Mutex::lock(mutex);
             for i in 0..threads {
                 let thread = rt::operator_new(size_of::<ParkedThread>()) as *mut ParkedThread;
-                ParkedThread::construct(thread, heap, if i % 2 == 0 { mutex } else { std::ptr::null_mut::<Mutex>() });
+                ParkedThread::construct(thread, heap, if i % 2 == 0 { mutex } else { ptr::null_mut() });
                 check!(Thread::start(thread as *mut Thread), c"thread->Start()");
-                vector::<*mut ParkedThread, allocator<*mut ParkedThread>>::push_back_copy(&raw mut threads_2, thread);
+                vector::push_back_copy(&raw mut threads_2, thread);
             }
             {
                 rt::object!(scope = IsolateSafepointScope::construct(heap));
                 safepoints = safepoints.wrapping_add(1);
             }
             Mutex::unlock(mutex);
-            for thread in rt::values(
-                vector::<*mut ParkedThread, allocator<*mut ParkedThread>>::begin_mut(&raw mut threads_2).__i,
-                vector::<*mut ParkedThread, allocator<*mut ParkedThread>>::end_mut(&raw mut threads_2).__i,
-            ) {
+            for thread in rt::values(vector::begin_mut(&raw mut threads_2).__i, vector::end_mut(&raw mut threads_2).__i)
+            {
                 Thread::join(thread as *mut Thread);
                 if !thread.is_null() {
                     ParkedThread::delete(thread);
@@ -217,12 +214,12 @@ pub static SAFEPOINT_TEST_STOP_PARKED_THREADS_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_safepoint_test_stop_parked_threads_test_test_info() {
     *SAFEPOINT_TEST_STOP_PARKED_THREADS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SafepointTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SafepointTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StopParkedThreads".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/safepoint-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -240,10 +237,7 @@ pub unsafe fn start_safepoint_test_stop_parked_threads_test_test_info() {
                 49,
             ),
             UniquePtrSafepointTestStopParkedThreadsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SafepointTestStopParkedThreadsTest>,
-                    UniquePtrSafepointTestStopParkedThreadsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSafepointTestStopParkedThreadsTest>(
                     TestFactoryImpl::<SafepointTestStopParkedThreadsTest>::new_safepoint_test_stop_parked_threads_test(
                     ),
                 ))
@@ -285,7 +279,7 @@ pub static SAFEPOINT_TEST_STOP_PARKED_THREADS_TEST_VTABLE: rt::Const<(
     rt::VTable<SafepointTestStopParkedThreadsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SafepointTestStopParkedThreadsTestVtable {
         destroy: SafepointTestStopParkedThreadsTest::destroy,
         delete: |p0| unsafe {
@@ -330,15 +324,13 @@ impl RunningThread {
             local_heap = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>()
-                ),
+                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(ptr::null_mut()),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
         let _unparked_scope = rt::scoped(UnparkedScope::from_local_heap(local_heap));
         for i in 0..ITERATIONS {
-            AtomicBaseTrue::<i32>::fetch_add((*this).counter as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_SEQ_CST);
+            AtomicBaseTrue::fetch_add((*this).counter as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_SEQ_CST);
             if i % 100 == 0 {
                 LocalHeap::safepoint(local_heap);
             }
@@ -358,7 +350,7 @@ pub struct RunningThreadVtable {
 
 pub static RUNNING_THREAD_VTABLE: rt::Const<(rt::VTable<RunningThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunningThreadVtable {
         destroy: RunningThread::destroy,
         delete: |p0| unsafe {
@@ -385,7 +377,7 @@ impl SafepointTestStopRunningThreadsTest {
         let safepoints: i32 = 3;
         let mut safepoint_count: i32 = 0;
         for _ in 0..runs {
-            let mut counter = atomic::<i32, AtomicBaseTrue<i32>>::from_d(0);
+            let mut counter = atomic::<i32, AtomicBaseTrue<i32>>::from_value(0);
             rt::scoped!(
                 vector<*mut RunningThread, allocator<*mut RunningThread>>,
                 threads_2 = vector::<*mut RunningThread, allocator<*mut RunningThread>>::new()
@@ -394,16 +386,14 @@ impl SafepointTestStopRunningThreadsTest {
                 let thread = rt::operator_new(size_of::<RunningThread>()) as *mut RunningThread;
                 RunningThread::construct(thread, heap, &raw mut counter);
                 check!(Thread::start(thread as *mut Thread), c"thread->Start()");
-                vector::<*mut RunningThread, allocator<*mut RunningThread>>::push_back_copy(&raw mut threads_2, thread);
+                vector::push_back_copy(&raw mut threads_2, thread);
             }
             for _ in 0..safepoints {
                 rt::object!(scope = IsolateSafepointScope::construct(heap));
                 safepoint_count = safepoint_count.wrapping_add(1);
             }
-            for thread in rt::values(
-                vector::<*mut RunningThread, allocator<*mut RunningThread>>::begin_mut(&raw mut threads_2).__i,
-                vector::<*mut RunningThread, allocator<*mut RunningThread>>::end_mut(&raw mut threads_2).__i,
-            ) {
+            for thread in rt::values(vector::begin_mut(&raw mut threads_2).__i, vector::end_mut(&raw mut threads_2).__i)
+            {
                 Thread::join(thread as *mut Thread);
                 if !thread.is_null() {
                     RunningThread::delete(thread);
@@ -418,7 +408,7 @@ pub static SAFEPOINT_TEST_STOP_RUNNING_THREADS_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_safepoint_test_stop_running_threads_test_test_info() {
     *SAFEPOINT_TEST_STOP_RUNNING_THREADS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SafepointTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StopRunningThreads".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/safepoint-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 108)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/safepoint-unittest.cc".as_ptr(), 108), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/safepoint-unittest.cc".as_ptr(), 108), UniquePtrSafepointTestStopRunningThreadsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SafepointTestStopRunningThreadsTest>, UniquePtrSafepointTestStopRunningThreadsTest>(TestFactoryImpl::<SafepointTestStopRunningThreadsTest>::new_safepoint_test_stop_running_threads_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SafepointTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StopRunningThreads".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/safepoint-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 108)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/safepoint-unittest.cc".as_ptr(), 108), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/safepoint-unittest.cc".as_ptr(), 108), UniquePtrSafepointTestStopRunningThreadsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSafepointTestStopRunningThreadsTest>(TestFactoryImpl::<SafepointTestStopRunningThreadsTest>::new_safepoint_test_stop_running_threads_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -454,7 +444,7 @@ pub static SAFEPOINT_TEST_STOP_RUNNING_THREADS_TEST_VTABLE: rt::Const<(
     rt::VTable<SafepointTestStopRunningThreadsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SafepointTestStopRunningThreadsTestVtable {
         destroy: SafepointTestStopRunningThreadsTest::destroy,
         delete: |p0| unsafe {

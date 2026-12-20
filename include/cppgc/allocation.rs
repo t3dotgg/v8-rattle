@@ -13,11 +13,14 @@ use crate::include::v8_internal::{ExternalPointerTag, ManagedTypeId};
 use crate::include::v8_isolate::Isolate;
 use crate::lib::atomic::{MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, atomic_ref};
 use crate::lib::memory::shared_ptr;
+use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
 use crate::src::objects::embedder_data_slot::EmbedderDataSlotWrapper;
 use crate::src::objects::managed::CppGCManagedWrapper;
 use crate::src::objects::string::ExternalStringResourceWrapper;
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::MakeGarbageCollected;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "benchmarks")]
 use crate::test_::benchmarks::cpp::bindings::{ManagedGlobalWrappable, ManagedWrappableValue};
 #[cfg(feature = "cppgc_benchmarks")]
@@ -121,8 +124,6 @@ use crate::include::v8_local_handle::Local;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_object::Private;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::execution::microtask_queue::MicrotaskQueue;
-#[cfg(not(feature = "libv8.so"))]
 use crate::test_::cctest::test_api::TestGarbagedCollectedData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::test_::cctest::test_api_array_buffer::TestArrayBufferDetachCallbackWrappedWrapper;
@@ -150,7 +151,7 @@ pub enum CanContainMixins {
 #[derive(Clone, Copy)]
 pub struct AllocationDispatcher<GCInfoType, const CONTAIN_MIXINS: i32> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<GCInfoType>,
+    pub _of: PhantomData<GCInfoType>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -185,7 +186,7 @@ impl<GCInfoType: Copy> AllocationDispatcher<GCInfoType, { CanContainMixins::Yes 
 #[derive(Clone, Copy)]
 pub struct AllocationDispatcherVoid<GCInfoType> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<GCInfoType>,
+    pub _of: PhantomData<GCInfoType>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -204,7 +205,7 @@ impl<GCInfoType: Copy> AllocationDispatcherVoid<GCInfoType> {
 #[derive(Clone, Copy)]
 pub struct AllocationDispatcher_2<GCInfoType, CustomSpace> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(GCInfoType, CustomSpace)>,
+    pub _of: PhantomData<(GCInfoType, CustomSpace)>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -233,7 +234,7 @@ impl MakeGarbageCollectedTraitInternal {
     #[inline]
     pub unsafe fn mark_object_as_fully_constructed(payload: *const rt::c_void) {
         // See api_constants for an explanation of the constants.
-        let atomic_mutable_bitfield = atomic_ref::<u16>::new::<2>(
+        let atomic_mutable_bitfield = atomic_ref::new::<2>(
             (payload as *const u8).offset((FULLY_CONSTRUCTED_BIT_FIELD_OFFSET_FROM_PAYLOAD as isize).wrapping_neg())
                 as *mut u16,
         );
@@ -305,7 +306,7 @@ where
 #[derive(Clone, Copy)]
 pub struct MakeGarbageCollectedTraitBase<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> MakeGarbageCollectedTraitBase<T> {
@@ -382,7 +383,7 @@ impl AdditionalBytes {
 #[derive(Clone, Copy)]
 pub struct MakeGarbageCollectedTrait<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> MakeGarbageCollectedTrait<T> {
@@ -431,19 +432,18 @@ impl<T: Copy> MakeGarbageCollectedTrait<T> {
     pub unsafe fn call_allocation_handle_2<U: Copy>(handle: *mut AllocationHandle, args: *mut U) -> *mut T
     where
         GCInfoTrait<T>: GcInfo,
-        T: ConstructWithAllocationHandle<U>,
+        T: Ctor<U>,
     {
         let memory = MakeGarbageCollectedTraitBase::<T>::allocate::<
             AllocationDispatcher<T, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<T>());
         let object = memory as *mut T;
-        <T as ConstructWithAllocationHandle<U>>::construct(object, args);
+        <T as Ctor<U>>::ctor(object, args);
         MakeGarbageCollectedTraitBase::<T>::mark_object_as_fully_constructed(object as *const rt::c_void);
         object
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn call_4<const N: i32>(handle: *mut AllocationHandle) -> *mut T
     where
@@ -485,7 +485,7 @@ impl<T: Copy> MakeGarbageCollectedTrait<T> {
             0,
         >(handle, size_of::<T>());
         let object = memory as *mut T;
-        <T as ConstructWithIsolate<U, *mut U>>::construct(object, std::ptr::null_mut::<U>(), *args_2);
+        <T as ConstructWithIsolate<U, *mut U>>::construct(object, ptr::null_mut(), *args_2);
         MakeGarbageCollectedTraitBase::<T>::mark_object_as_fully_constructed(object as *const rt::c_void);
         object
     }
@@ -537,7 +537,6 @@ impl<T: Copy> MakeGarbageCollectedTrait<T> {
         object
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn call_allocation_handle<U: Copy, const N: i32>(handle: *mut AllocationHandle, args: *mut U) -> *mut T
     where
@@ -620,7 +619,7 @@ impl<T: Copy> MakeGarbageCollectedTrait<T> {
     where
         GCInfoTrait<T>: GcInfo,
     {
-        let size_to_allocate: usize = size_of::<T>() + additional_bytes.value as usize;
+        let size_to_allocate: usize = size_of::<T>().wrapping_add(additional_bytes.value as usize);
         let memory = MakeGarbageCollectedTraitBase::<T>::allocate::<
             AllocationDispatcher<T, { CanContainMixins::No as i32 }>,
             0,
@@ -640,7 +639,7 @@ impl<T: Copy> MakeGarbageCollectedTrait<T> {
         GCInfoTrait<T>: GcInfo,
         T: New,
     {
-        let size_to_allocate: usize = size_of::<T>() + additional_bytes.value as usize;
+        let size_to_allocate: usize = size_of::<T>().wrapping_add(additional_bytes.value as usize);
         let memory = MakeGarbageCollectedTraitBase::<T>::allocate::<
             AllocationDispatcher<T, { CanContainMixins::No as i32 }>,
             0,
@@ -667,7 +666,7 @@ impl<const N: usize> MakeGarbageCollectedTrait<GCedWithInlinedArray<SimpleGCed<N
             0,
         >(handle, size_of::<GCedWithInlinedArray<SimpleGCed<N>>>());
         let object = memory as *mut GCedWithInlinedArray<SimpleGCed<N>>;
-        GCedWithInlinedArray::<SimpleGCed<N>>::construct(object, args, args_2);
+        GCedWithInlinedArray::construct(object, args, args_2);
         MakeGarbageCollectedTraitBase::<GCedWithInlinedArray<SimpleGCed<N>>>::mark_object_as_fully_constructed(
             object as *const rt::c_void,
         );
@@ -751,7 +750,6 @@ impl MakeGarbageCollectedTrait<EmbedderDataSlotWrapper> {
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 pub trait ConstructWithObject<T>: Sized {
     unsafe fn construct(this: *mut Self, object: T);
 }
@@ -776,9 +774,8 @@ pub trait ConstructWithFd<T, U, V>: Sized {
     unsafe fn construct(this: *mut Self, fd: T, size: U, fd_ownership: V);
 }
 
-#[cfg(not(feature = "libv8.so"))]
-pub trait ConstructWithAllocationHandle<T>: Sized {
-    unsafe fn construct(this: *mut Self, allocation_handle: *mut T);
+pub trait Ctor<T>: Sized {
+    unsafe fn ctor(this: *mut Self, allocation_handle: *mut T);
 }
 
 pub trait Construct_2: Sized {
@@ -811,17 +808,17 @@ where
 }
 
 #[cfg(feature = "samples")]
-rt::forward!(MakeGarbageCollectedTrait<Rope> as CallWithHandleIsolate<*const [i8; 7], *mut *mut Rope, Rope, *const [i8; 7], *mut Rope>: call(handle: *mut AllocationHandle, args: *const [i8; 7], args_2: *mut *mut Rope) -> *mut Rope = MakeGarbageCollectedTrait::<Rope>::call_rope_ptr);
+rt::forward!(MakeGarbageCollectedTrait<Rope> as CallWithHandleIsolate<*const [i8; 7], *mut *mut Rope, Rope, *const [i8; 7], *mut Rope>: call(handle: *mut AllocationHandle, args: *const [i8; 7], args_2: *mut *mut Rope) -> *mut Rope = Self::call_rope_ptr);
 #[cfg(feature = "samples")]
-rt::forward!(MakeGarbageCollectedTrait<Rope> as CallWithHandle<*const [i8; 7], Rope, *const [i8; 7], 0>: call(handle: *mut AllocationHandle, args: *const [i8; 7]) -> *mut Rope = MakeGarbageCollectedTrait::<Rope>::call_rope);
+rt::forward!(MakeGarbageCollectedTrait<Rope> as CallWithHandle<*const [i8; 7], Rope, *const [i8; 7], 0>: call(handle: *mut AllocationHandle, args: *const [i8; 7]) -> *mut Rope = Self::call_rope);
 #[cfg(feature = "unittests")]
-rt::forward!(MakeGarbageCollectedTrait<ClassWithName> as CallWithHandle<*const [i8; 11], ClassWithName, *const [i8; 11], 0>: call(handle: *mut AllocationHandle, args: *const [i8; 11]) -> *mut ClassWithName = MakeGarbageCollectedTrait::<ClassWithName>::call_class_with_name);
+rt::forward!(MakeGarbageCollectedTrait<ClassWithName> as CallWithHandle<*const [i8; 11], ClassWithName, *const [i8; 11], 0>: call(handle: *mut AllocationHandle, args: *const [i8; 11]) -> *mut ClassWithName = Self::call_class_with_name);
 #[cfg(feature = "unittests")]
-rt::forward!(MakeGarbageCollectedTrait<Cloner> as CallWithHandleIsolate<*mut AllocationHandle, *mut i32, Cloner, *mut AllocationHandle, i32>: call(handle: *mut AllocationHandle, args: *mut AllocationHandle, args_2: *mut i32) -> *mut Cloner = MakeGarbageCollectedTrait::<Cloner>::call_i32_persistent);
+rt::forward!(MakeGarbageCollectedTrait<Cloner> as CallWithHandleIsolate<*mut AllocationHandle, *mut i32, Cloner, *mut AllocationHandle, i32>: call(handle: *mut AllocationHandle, args: *mut AllocationHandle, args_2: *mut i32) -> *mut Cloner = Self::call_i32_persistent);
 #[cfg(feature = "unittests")]
-rt::forward!(MakeGarbageCollectedTrait<Cloner> as CallWithHandleIsolate<*mut AllocationHandle, *mut usize, Cloner, *mut AllocationHandle, usize>: call(handle: *mut AllocationHandle, args: *mut AllocationHandle, args_2: *mut usize) -> *mut Cloner = MakeGarbageCollectedTrait::<Cloner>::call_usize_persistent);
+rt::forward!(MakeGarbageCollectedTrait<Cloner> as CallWithHandleIsolate<*mut AllocationHandle, *mut usize, Cloner, *mut AllocationHandle, usize>: call(handle: *mut AllocationHandle, args: *mut AllocationHandle, args_2: *mut usize) -> *mut Cloner = Self::call_usize_persistent);
 #[cfg(feature = "unittests")]
-rt::forward!(MakeGarbageCollectedTrait<EphemeronHolderForKeyWithCallback> as CallWithHandleIsolate<*mut *mut KeyWithCallback, *const *mut GCed, EphemeronHolderForKeyWithCallback, *mut *mut KeyWithCallback, *const *mut GCed>: call(handle: *mut AllocationHandle, args: *mut *mut KeyWithCallback, args_2: *const *mut GCed) -> *mut EphemeronHolderForKeyWithCallback = MakeGarbageCollectedTrait::<EphemeronHolderForKeyWithCallback>::call_g_ced);
+rt::forward!(MakeGarbageCollectedTrait<EphemeronHolderForKeyWithCallback> as CallWithHandleIsolate<*mut *mut KeyWithCallback, *const *mut GCed, EphemeronHolderForKeyWithCallback, *mut *mut KeyWithCallback, *const *mut GCed>: call(handle: *mut AllocationHandle, args: *mut *mut KeyWithCallback, args_2: *const *mut GCed) -> *mut EphemeronHolderForKeyWithCallback = Self::call_g_ced);
 
 impl<Args0: Copy, T: Copy, const N: i32> CallWithHandle<*mut Args0, T, Args0, N> for MakeGarbageCollectedTrait<T>
 where
@@ -835,7 +832,7 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(MakeGarbageCollectedTrait<GCedWithConstWeakMember> as CallWithHandle<*const BasicPersistent<GCedWithMembers, WeakPersistentPolicy>, GCedWithConstWeakMember, *const BasicPersistent<GCedWithMembers, WeakPersistentPolicy>, 0>: call(handle: *mut AllocationHandle, args: *const BasicPersistent<GCedWithMembers, WeakPersistentPolicy>) -> *mut GCedWithConstWeakMember = MakeGarbageCollectedTrait::<GCedWithConstWeakMember>::call_g_ced_with_const_weak_member);
+rt::forward!(MakeGarbageCollectedTrait<GCedWithConstWeakMember> as CallWithHandle<*const BasicPersistent<GCedWithMembers, WeakPersistentPolicy>, GCedWithConstWeakMember, *const BasicPersistent<GCedWithMembers, WeakPersistentPolicy>, 0>: call(handle: *mut AllocationHandle, args: *const BasicPersistent<GCedWithMembers, WeakPersistentPolicy>) -> *mut GCedWithConstWeakMember = Self::call_g_ced_with_const_weak_member);
 
 #[cfg(feature = "unittests")]
 impl<const N: usize>
@@ -862,11 +859,11 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(MakeGarbageCollectedTrait<NestedInConstructionWithYoungRef> as CallWithHandleIsolateObject<MinorGCTest, usize, usize, NestedInConstructionWithYoungRef, *mut MinorGCTest, usize, *mut usize>: call(handle: *mut AllocationHandle, args: *mut MinorGCTest, args_2: *mut usize, args_3: *mut usize) -> *mut NestedInConstructionWithYoungRef = MakeGarbageCollectedTrait::<NestedInConstructionWithYoungRef>::call_usize_nested_in_construction_with_young_ref);
+rt::forward!(MakeGarbageCollectedTrait<NestedInConstructionWithYoungRef> as CallWithHandleIsolateObject<MinorGCTest, usize, usize, NestedInConstructionWithYoungRef, *mut MinorGCTest, usize, *mut usize>: call(handle: *mut AllocationHandle, args: *mut MinorGCTest, args_2: *mut usize, args_3: *mut usize) -> *mut NestedInConstructionWithYoungRef = Self::call_usize_nested_in_construction_with_young_ref);
 #[cfg(feature = "unittests")]
-rt::forward!(MakeGarbageCollectedTrait<NestedInConstructionWithYoungRef> as CallWithHandleIsolate<*mut MinorGCTestRevisitNestedInConstructionObjectsTest, *mut i32, NestedInConstructionWithYoungRef, *mut MinorGCTestRevisitNestedInConstructionObjectsTest, i32>: call(handle: *mut AllocationHandle, args: *mut MinorGCTestRevisitNestedInConstructionObjectsTest, args_2: *mut i32) -> *mut NestedInConstructionWithYoungRef = MakeGarbageCollectedTrait::<NestedInConstructionWithYoungRef>::call_i32_minor);
+rt::forward!(MakeGarbageCollectedTrait<NestedInConstructionWithYoungRef> as CallWithHandleIsolate<*mut MinorGCTestRevisitNestedInConstructionObjectsTest, *mut i32, NestedInConstructionWithYoungRef, *mut MinorGCTestRevisitNestedInConstructionObjectsTest, i32>: call(handle: *mut AllocationHandle, args: *mut MinorGCTestRevisitNestedInConstructionObjectsTest, args_2: *mut i32) -> *mut NestedInConstructionWithYoungRef = Self::call_i32_minor);
 #[cfg(feature = "unittests")]
-rt::forward!(MakeGarbageCollectedTrait<SubClass> as CallWithHandleIsolate<*mut AllocationHandle, *mut BasicPersistent<PointsBack, StrongPersistentPolicy>, SubClass, *mut AllocationHandle, *mut BasicPersistent<PointsBack, StrongPersistentPolicy>>: call(handle: *mut AllocationHandle, args: *mut AllocationHandle, args_2: *mut BasicPersistent<PointsBack, StrongPersistentPolicy>) -> *mut SubClass = MakeGarbageCollectedTrait::<SubClass>::call_points_back);
+rt::forward!(MakeGarbageCollectedTrait<SubClass> as CallWithHandleIsolate<*mut AllocationHandle, *mut BasicPersistent<PointsBack, StrongPersistentPolicy>, SubClass, *mut AllocationHandle, *mut BasicPersistent<PointsBack, StrongPersistentPolicy>>: call(handle: *mut AllocationHandle, args: *mut AllocationHandle, args_2: *mut BasicPersistent<PointsBack, StrongPersistentPolicy>) -> *mut SubClass = Self::call_points_back);
 
 #[cfg(not(feature = "libv8.so"))]
 impl<U: Copy, V: Copy, W: Copy, T: Copy> CallWithHandleIsolateObject<U, V, W, T, *mut U, *mut V, *mut W>
@@ -882,9 +879,9 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(MakeGarbageCollectedTrait<WrappedWithConservativeGCInCtor> as CallWithHandleIsolateObject<*mut Isolate, Local<Private>, UnifiedHeapTestWrappedWithConservativeGCInCtorTestTestBodyClosure, WrappedWithConservativeGCInCtor, *mut *mut Isolate, Local<Private>, UnifiedHeapTestWrappedWithConservativeGCInCtorTestTestBodyClosure>: call(handle: *mut AllocationHandle, args: *mut *mut Isolate, args_2: *mut Local<Private>, args_3: *mut UnifiedHeapTestWrappedWithConservativeGCInCtorTestTestBodyClosure) -> *mut WrappedWithConservativeGCInCtor = MakeGarbageCollectedTrait::<WrappedWithConservativeGCInCtor>::call_private);
+rt::forward!(MakeGarbageCollectedTrait<WrappedWithConservativeGCInCtor> as CallWithHandleIsolateObject<*mut Isolate, Local<Private>, UnifiedHeapTestWrappedWithConservativeGCInCtorTestTestBodyClosure, WrappedWithConservativeGCInCtor, *mut *mut Isolate, Local<Private>, UnifiedHeapTestWrappedWithConservativeGCInCtorTestTestBodyClosure>: call(handle: *mut AllocationHandle, args: *mut *mut Isolate, args_2: *mut Local<Private>, args_3: *mut UnifiedHeapTestWrappedWithConservativeGCInCtorTestTestBodyClosure) -> *mut WrappedWithConservativeGCInCtor = Self::call_private);
 #[cfg(feature = "testing")]
-rt::forward!(MakeGarbageCollectedTrait<DevToolsSession> as CallWithHandleIsolateObject<i32, i32, shared_ptr<V8InspectorChannel>, DevToolsSession, *mut i32, *mut i32, shared_ptr<V8InspectorChannel>>: call(handle: *mut AllocationHandle, args: *mut i32, args_2: *mut i32, args_3: *mut shared_ptr<V8InspectorChannel>) -> *mut DevToolsSession = MakeGarbageCollectedTrait::<DevToolsSession>::call_i32_ref);
+rt::forward!(MakeGarbageCollectedTrait<DevToolsSession> as CallWithHandleIsolateObject<i32, i32, shared_ptr<V8InspectorChannel>, DevToolsSession, *mut i32, *mut i32, shared_ptr<V8InspectorChannel>>: call(handle: *mut AllocationHandle, args: *mut i32, args_2: *mut i32, args_3: *mut shared_ptr<V8InspectorChannel>) -> *mut DevToolsSession = Self::call_i32_ref);
 
 pub trait CallWithHandleIsolate<T, U, T_2, Args0, Args1>: Sized {
     unsafe fn call(handle: *mut AllocationHandle, args: T, args_2: U) -> *mut T_2;
@@ -898,7 +895,6 @@ pub trait CallWithHandleIsolateObject<T, U, V, T_2, Args0, Args1, Args2>: Sized 
     unsafe fn call(handle: *mut AllocationHandle, args: Args0, args_2: *mut U, args_3: *mut V) -> *mut T_2;
 }
 
-#[cfg(not(feature = "libv8.so"))]
 /// Constructs a managed object of type T where T transitively inherits from
 /// GarbageCollected.
 ///
@@ -916,7 +912,7 @@ where
 }
 
 #[inline(always)]
-pub unsafe fn make_garbage_collected_5<T: Copy, U: Copy, T_2: Copy, Args0: Copy, Args1: Copy>(
+pub unsafe fn make_garbage_collected_5<T_2: Copy, Args0: Copy, Args1: Copy, T: Copy, U: Copy>(
     handle: *mut AllocationHandle,
     args: T,
     args_2: U,
@@ -941,7 +937,7 @@ where
 }
 
 #[inline(always)]
-pub unsafe fn make_garbage_collected_3<T: Copy, T_2: Copy, Args0: Copy, const N: i32>(
+pub unsafe fn make_garbage_collected_3<T_2: Copy, Args0: Copy, T: Copy, const N: i32>(
     handle: *mut AllocationHandle,
     args: T,
 ) -> *mut T_2
@@ -954,16 +950,15 @@ where
 
 #[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
-pub unsafe fn make_garbage_collected_4<T: Copy, T_2: Copy>(handle: *mut AllocationHandle, args: *mut T) -> *mut T_2
+pub unsafe fn make_garbage_collected_4<T_2: Copy, T: Copy>(handle: *mut AllocationHandle, args: *mut T) -> *mut T_2
 where
     GCInfoTrait<T_2>: GcInfo,
-    T_2: ConstructWithAllocationHandle<T>,
+    T_2: Ctor<T>,
 {
     let object = MakeGarbageCollectedTrait::<T_2>::call_allocation_handle_2::<T>(handle, args);
     object
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
 pub unsafe fn make_garbage_collected_allocation_handle_3<T: Copy, const N: i32>(handle: *mut AllocationHandle) -> *mut T
 where
@@ -987,7 +982,7 @@ where
 
 #[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
-pub unsafe fn make_garbage_collected_mutrtcvoid<T: Copy, T_2: Copy>(
+pub unsafe fn make_garbage_collected_mutrtcvoid<T_2: Copy, T: Copy>(
     handle: *mut AllocationHandle,
     args: *mut *mut rt::c_void,
     args_2: *mut *mut T,
@@ -1013,7 +1008,7 @@ where
 
 #[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
-pub unsafe fn make_garbage_collected_ref<T: Copy, T_2: Copy>(handle: *mut AllocationHandle, args: *mut T) -> *mut T_2
+pub unsafe fn make_garbage_collected_ref<T_2: Copy, T: Copy>(handle: *mut AllocationHandle, args: *mut T) -> *mut T_2
 where
     GCInfoTrait<T_2>: GcInfo,
     T_2: NewWithAllocationHandle<T>,
@@ -1022,9 +1017,8 @@ where
     object
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
-pub unsafe fn make_garbage_collected_2<T: Copy, T_2: Copy, const N: i32>(
+pub unsafe fn make_garbage_collected_2<T_2: Copy, T: Copy, const N: i32>(
     handle: *mut AllocationHandle,
     args: *mut T,
 ) -> *mut T_2
@@ -1048,7 +1042,7 @@ where
 
 #[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
-pub unsafe fn make_garbage_collected_move<Args0: Copy, Args1: Copy, T: Copy, U: Copy>(
+pub unsafe fn make_garbage_collected_move<T: Copy, Args0: Copy, Args1: Copy, U: Copy>(
     handle: *mut AllocationHandle,
     args: *mut Args0,
     args_2: *mut Args1,
@@ -1092,12 +1086,12 @@ where
 
 #[inline(always)]
 pub unsafe fn make_garbage_collected_allocation_handle_7<
-    T: Copy,
-    U: Copy,
-    V: Copy,
     T_2: Copy,
     Args1: Copy,
     Args2: Copy,
+    T: Copy,
+    U: Copy,
+    V: Copy,
 >(
     handle: *mut AllocationHandle,
     args: *mut T,
@@ -1125,9 +1119,7 @@ pub unsafe fn make_garbage_collected_fn<T: Copy>(
     args_5: *mut *mut Isolate,
     args_6: *mut shared_ptr<bool>,
 ) -> *mut CppGCManagedWrapper {
-    let object = MakeGarbageCollectedTrait::<CppGCManagedWrapper>::call_usize_ref::<T>(
-        handle, args, args_2, args_3, args_4, args_5, args_6,
-    );
+    let object = MakeGarbageCollectedTrait::call_usize_ref(handle, args, args_2, args_3, args_4, args_5, args_6);
     object
 }
 
@@ -1289,7 +1281,6 @@ rt::forward!(*mut AllocationHandle as MakeGarbageCollected<Wrappable>: make_garb
 rt::forward!(*mut AllocationHandle as MakeGarbageCollected<young_unified_heap_unittest::Wrappable>: make_garbage_collected(handle: Self) -> *mut young_unified_heap_unittest::Wrappable = make_garbage_collected::<young_unified_heap_unittest::Wrappable, AllocationDispatcher<young_unified_heap_unittest::Wrappable, { CanContainMixins::No as i32 }>, 0>);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut AllocationHandle as MakeGarbageCollected<unified_heap_snapshot_unittest::CompactableGCed>: make_garbage_collected(handle: Self) -> *mut unified_heap_snapshot_unittest::CompactableGCed = make_garbage_collected::<unified_heap_snapshot_unittest::CompactableGCed, AllocationDispatcher_2<unified_heap_snapshot_unittest::CompactableGCed, unified_heap_snapshot_unittest::CompactableCustomSpace>, { unified_heap_snapshot_unittest::CompactableCustomSpace::SPACE_INDEX }>);
-#[cfg(not(feature = "libv8.so"))]
 rt::forward!(*mut AllocationHandle as MakeGarbageCollected<ExternalStringResourceWrapper>: make_garbage_collected(handle: Self) -> *mut ExternalStringResourceWrapper = make_garbage_collected::<ExternalStringResourceWrapper, AllocationDispatcher<ExternalStringResourceWrapper, { CanContainMixins::No as i32 }>, 0>);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut AllocationHandle as MakeGarbageCollected<DummyWrappable>: make_garbage_collected(handle: Self) -> *mut DummyWrappable = make_garbage_collected::<DummyWrappable, AllocationDispatcher<DummyWrappable, { CanContainMixins::No as i32 }>, 0>);
@@ -1317,7 +1308,6 @@ rt::forward!(*mut AllocationHandle as MakeGarbageCollected<LargeObjectCheckingPa
 rt::forward!(*mut AllocationHandle as MakeGarbageCollected<GCedInherited>: make_garbage_collected(handle: Self) -> *mut GCedInherited = make_garbage_collected_allocation_handle_3::<GCedInherited, { CanContainMixins::No as i32 }>);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut AllocationHandle as MakeGarbageCollected<EphemeronContainerBacking>: make_garbage_collected(handle: Self) -> *mut EphemeronContainerBacking = make_garbage_collected_allocation_handle_3::<EphemeronContainerBacking, { CanContainMixins::No as i32 }>);
-#[cfg(not(feature = "libv8.so"))]
 rt::forward!(*mut AllocationHandle as MakeGarbageCollected<MicrotaskQueue>: make_garbage_collected(handle: Self) -> *mut MicrotaskQueue = make_garbage_collected_allocation_handle_3::<MicrotaskQueue, { CanContainMixins::No as i32 }>);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut AllocationHandle as MakeGarbageCollected<heap_page_unittest::GCed<128>>: make_garbage_collected(handle: Self) -> *mut heap_page_unittest::GCed<128> = make_garbage_collected_allocation_handle_2::<heap_page_unittest::GCed<128>, AllocationDispatcher<heap_page_unittest::GCed<128>, { CanContainMixins::No as i32 }>>);

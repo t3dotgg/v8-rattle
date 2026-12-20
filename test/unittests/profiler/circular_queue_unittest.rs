@@ -4,6 +4,7 @@
 //
 // From test/unittests/profiler/circular-queue-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrCircularQueueTestSamplingCircularQueueMultithreadingTest,
     UniquePtrCircularQueueTestSamplingCircularQueueTest, allocator, make_unique,
@@ -56,10 +57,10 @@ impl CircularQueueTestSamplingCircularQueueTest {
             check_2!(rec, c"rec");
             let _cmp = cmp_eq_impl_isize(i, *rec);
             rt::check!(_cmp, v8_fatal, c"static_cast<int64_t>(i) == static_cast<int64_t>(*rec)");
-            let _cmp = cmp_eq_impl_ptr::<isize>(rec, SamplingCircularQueue4::peek(scq));
+            let _cmp = cmp_eq_impl_ptr(rec, SamplingCircularQueue4::peek(scq));
             rt::check!(_cmp, v8_fatal, c"rec == reinterpret_cast<Record*>(scq.Peek())");
             SamplingCircularQueue4::remove(scq);
-            let _cmp = cmp_ne_impl_ptr::<isize>(rec, SamplingCircularQueue4::peek(scq));
+            let _cmp = cmp_ne_impl_ptr(rec, SamplingCircularQueue4::peek(scq));
             rt::check!(_cmp, v8_fatal, c"rec != reinterpret_cast<Record*>(scq.Peek())");
         }
         // The queue is empty.
@@ -78,10 +79,10 @@ impl CircularQueueTestSamplingCircularQueueTest {
             check_2!(rec, c"rec");
             let _cmp = cmp_eq_impl_isize(i, *rec);
             rt::check!(_cmp, v8_fatal, c"static_cast<int64_t>(i) == static_cast<int64_t>(*rec)");
-            let _cmp = cmp_eq_impl_ptr::<isize>(rec, SamplingCircularQueue4::peek(scq));
+            let _cmp = cmp_eq_impl_ptr(rec, SamplingCircularQueue4::peek(scq));
             rt::check!(_cmp, v8_fatal, c"rec == reinterpret_cast<Record*>(scq.Peek())");
             SamplingCircularQueue4::remove(scq);
-            let _cmp = cmp_ne_impl_ptr::<isize>(rec, SamplingCircularQueue4::peek(scq));
+            let _cmp = cmp_ne_impl_ptr(rec, SamplingCircularQueue4::peek(scq));
             rt::check!(_cmp, v8_fatal, c"rec != reinterpret_cast<Record*>(scq.Peek())");
         }
         // The queue is empty.
@@ -93,7 +94,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SamplingCircularQueue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/profiler/circular-queue-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 14)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/profiler/circular-queue-unittest.cc".as_ptr(), 14), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/circular-queue-unittest.cc".as_ptr(), 14), UniquePtrCircularQueueTestSamplingCircularQueueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CircularQueueTestSamplingCircularQueueTest>, UniquePtrCircularQueueTestSamplingCircularQueueTest>(TestFactoryImpl::<CircularQueueTestSamplingCircularQueueTest>::new_circular_queue_test_sampling_circular_queue_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SamplingCircularQueue".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/profiler/circular-queue-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 14)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/profiler/circular-queue-unittest.cc".as_ptr(), 14), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/circular-queue-unittest.cc".as_ptr(), 14), UniquePtrCircularQueueTestSamplingCircularQueueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCircularQueueTestSamplingCircularQueueTest>(TestFactoryImpl::<CircularQueueTestSamplingCircularQueueTest>::new_circular_queue_test_sampling_circular_queue_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -123,7 +124,7 @@ pub static CIRCULAR_QUEUE_TEST_SAMPLING_CIRCULAR_QUEUE_TEST_VTABLE: rt::Const<(
     rt::VTable<CircularQueueTestSamplingCircularQueueTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CircularQueueTestSamplingCircularQueueTestVtable {
         destroy: CircularQueueTestSamplingCircularQueueTest::destroy,
         delete: |p0| unsafe {
@@ -198,7 +199,7 @@ impl rt::Destroy for ProducerThread {
 
 pub static PRODUCER_THREAD_VTABLE: rt::Const<(rt::VTable<ProducerThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ProducerThreadVtable {
         destroy: ProducerThread::destroy,
         delete: |p0| unsafe {
@@ -238,10 +239,10 @@ impl CircularQueueTestSamplingCircularQueueMultithreadingTest {
             check_2!(rec, c"rec");
             let _cmp = cmp_eq_impl_isize(i, *rec);
             rt::check!(_cmp, v8_fatal, c"static_cast<int64_t>(i) == static_cast<int64_t>(*rec)");
-            let _cmp = cmp_eq_impl_ptr::<isize>(rec, SamplingCircularQueue12::peek(scq));
+            let _cmp = cmp_eq_impl_ptr(rec, SamplingCircularQueue12::peek(scq));
             rt::check!(_cmp, v8_fatal, c"rec == reinterpret_cast<Record*>(scq.Peek())");
             SamplingCircularQueue12::remove(scq);
-            let _cmp = cmp_ne_impl_ptr::<isize>(rec, SamplingCircularQueue12::peek(scq));
+            let _cmp = cmp_ne_impl_ptr(rec, SamplingCircularQueue12::peek(scq));
             rt::check!(_cmp, v8_fatal, c"rec != reinterpret_cast<Record*>(scq.Peek())");
         }
         check!(SamplingCircularQueue12::peek(scq).is_null(), c"!scq.Peek()");
@@ -252,10 +253,10 @@ impl CircularQueueTestSamplingCircularQueueMultithreadingTest {
             check_2!(rec, c"rec");
             let _cmp = cmp_eq_impl_isize(i, *rec);
             rt::check!(_cmp, v8_fatal, c"static_cast<int64_t>(i) == static_cast<int64_t>(*rec)");
-            let _cmp = cmp_eq_impl_ptr::<isize>(rec, SamplingCircularQueue12::peek(scq));
+            let _cmp = cmp_eq_impl_ptr(rec, SamplingCircularQueue12::peek(scq));
             rt::check!(_cmp, v8_fatal, c"rec == reinterpret_cast<Record*>(scq.Peek())");
             SamplingCircularQueue12::remove(scq);
-            let _cmp = cmp_ne_impl_ptr::<isize>(rec, SamplingCircularQueue12::peek(scq));
+            let _cmp = cmp_ne_impl_ptr(rec, SamplingCircularQueue12::peek(scq));
             rt::check!(_cmp, v8_fatal, c"rec != reinterpret_cast<Record*>(scq.Peek())");
         }
         check!(SamplingCircularQueue12::peek(scq).is_null(), c"!scq.Peek()");
@@ -266,10 +267,10 @@ impl CircularQueueTestSamplingCircularQueueMultithreadingTest {
             check_2!(rec, c"rec");
             let _cmp = cmp_eq_impl_isize(i, *rec);
             rt::check!(_cmp, v8_fatal, c"static_cast<int64_t>(i) == static_cast<int64_t>(*rec)");
-            let _cmp = cmp_eq_impl_ptr::<isize>(rec, SamplingCircularQueue12::peek(scq));
+            let _cmp = cmp_eq_impl_ptr(rec, SamplingCircularQueue12::peek(scq));
             rt::check!(_cmp, v8_fatal, c"rec == reinterpret_cast<Record*>(scq.Peek())");
             SamplingCircularQueue12::remove(scq);
-            let _cmp = cmp_ne_impl_ptr::<isize>(rec, SamplingCircularQueue12::peek(scq));
+            let _cmp = cmp_ne_impl_ptr(rec, SamplingCircularQueue12::peek(scq));
             rt::check!(_cmp, v8_fatal, c"rec != reinterpret_cast<Record*>(scq.Peek())");
         }
         check!(SamplingCircularQueue12::peek(scq).is_null(), c"!scq.Peek()");
@@ -281,40 +282,7 @@ pub static CIRCULAR_QUEUE_TEST_SAMPLING_CIRCULAR_QUEUE_MULTITHREADING_TEST_TEST_
 
 pub unsafe fn start_circular_queue_test_sampling_circular_queue_multithreading_test_test_info() {
     *CIRCULAR_QUEUE_TEST_SAMPLING_CIRCULAR_QUEUE_MULTITHREADING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SamplingCircularQueueMultithreading".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/profiler/circular-queue-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                110,
-            ))
-            .0,
-            get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/profiler/circular-queue-unittest.cc".as_ptr(),
-                110,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/profiler/circular-queue-unittest.cc".as_ptr(),
-                110,
-            ),
-            UniquePtrCircularQueueTestSamplingCircularQueueMultithreadingTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CircularQueueTestSamplingCircularQueueMultithreadingTest>,
-                    UniquePtrCircularQueueTestSamplingCircularQueueMultithreadingTest,
-                >(TestFactoryImpl::<
-                    CircularQueueTestSamplingCircularQueueMultithreadingTest,
-                >::new_circular_queue_test_sampling_circular_queue_multithreading_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SamplingCircularQueueMultithreading".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/profiler/circular-queue-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 110)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/profiler/circular-queue-unittest.cc".as_ptr(), 110), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/circular-queue-unittest.cc".as_ptr(), 110), UniquePtrCircularQueueTestSamplingCircularQueueMultithreadingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCircularQueueTestSamplingCircularQueueMultithreadingTest>(TestFactoryImpl::<CircularQueueTestSamplingCircularQueueMultithreadingTest>::new_circular_queue_test_sampling_circular_queue_multithreading_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -345,7 +313,7 @@ pub static CIRCULAR_QUEUE_TEST_SAMPLING_CIRCULAR_QUEUE_MULTITHREADING_TEST_VTABL
     rt::VTable<CircularQueueTestSamplingCircularQueueMultithreadingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CircularQueueTestSamplingCircularQueueMultithreadingTestVtable {
         destroy: CircularQueueTestSamplingCircularQueueMultithreadingTest::destroy,
         delete: |p0| unsafe {

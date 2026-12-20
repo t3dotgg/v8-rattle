@@ -98,7 +98,7 @@ unsafe extern "C" fn default_worker_threads_task_runner_vtable_post_idle_task_im
 pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<DefaultWorkerThreadsTaskRunnerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DefaultWorkerThreadsTaskRunnerVtable {
             idle_tasks_enabled: default_worker_threads_task_runner_vtable_idle_tasks_enabled,
             non_nestable_tasks_enabled: default_worker_threads_task_runner_vtable_non_nestable_tasks_enabled,
@@ -130,20 +130,14 @@ impl DefaultWorkerThreadsTaskRunnerWorkerThread {
                 }
                 MaybeNextTask::TERMINATED => return,
                 MaybeNextTask::WAIT_INDEFINITE => {
-                    vector::<*mut Self, allocator<*mut Self>>::push_back_move(
-                        &raw mut (*(*this).runner).idle_threads,
-                        this,
-                    );
+                    vector::push_back(&raw mut (*(*this).runner).idle_threads, this);
                     ConditionVariable::wait(&raw mut (*this).condition_var, &raw mut (*(*this).runner).lock);
                 }
                 MaybeNextTask::WAIT_DELAYED => {
                     // wait_for unfortunately doesn't care about our fake time and will wait
                     // the 'real' amount of time, based on whatever clock the system call
                     // uses.
-                    vector::<*mut Self, allocator<*mut Self>>::push_back_move(
-                        &raw mut (*(*this).runner).idle_threads,
-                        this,
-                    );
+                    vector::push_back(&raw mut (*(*this).runner).idle_threads, this);
                     ConditionVariable::wait_for(
                         &raw mut (*this).condition_var,
                         &raw mut (*(*this).runner).lock,

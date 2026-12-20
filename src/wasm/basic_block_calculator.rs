@@ -37,15 +37,15 @@ impl BasicBlockCalculator {
             end: func_code.end(),
             current_basic_block: -1,
             current_basic_block_start_pos: 0,
-            basic_block_ranges: ZoneVector::<WasmCodeRange>::new(zone),
+            basic_block_ranges: ZoneVector::new(zone),
         }
     }
 
     #[inline]
     pub unsafe fn get_code_ranges(this: *const Self) -> ConstVector<WasmCodeRange> {
-        ConstVector::<WasmCodeRange>::with_data(
-            ZoneVector::<WasmCodeRange>::begin(&raw const (*this).basic_block_ranges),
-            ZoneVector::<WasmCodeRange>::size(&raw const (*this).basic_block_ranges),
+        ConstVector::with_data(
+            ZoneVector::begin(&raw const (*this).basic_block_ranges),
+            ZoneVector::size(&raw const (*this).basic_block_ranges),
         )
     }
 
@@ -55,6 +55,8 @@ impl BasicBlockCalculator {
     }
 
     pub unsafe fn end_current_block(this: *mut Self, decoder: *mut Decoder) {
+        rt::dcheck!((*this).current_basic_block >= 0);
+        rt::dcheck!(Decoder::position(decoder) >= (*this).current_basic_block_start_pos);
         let final_instruction_length = opcode_length(Decoder::pc(decoder), Decoder::end(decoder)) as i32;
         ZoneVector::<WasmCodeRange>::emplace_back_u32(
             &raw mut (*this).basic_block_ranges,
@@ -64,6 +66,7 @@ impl BasicBlockCalculator {
     }
 
     pub unsafe fn compute_basic_blocks(this: *mut Self) {
+        // DCHECK(basic_block_ranges.empty());
         // Basic block rules.
         // ------------------
         // 1. The first basic block starts at function offset 0.
@@ -83,6 +86,7 @@ impl BasicBlockCalculator {
             iterator =
                 BytecodeIterator::construct_with_decls((*this).start, (*this).end, &raw mut locals, (*this).zone)
         );
+        rt::dcheck!(0 < locals.encoded_size);
         // Start function.
         (*this).current_basic_block = 0;
         (*this).current_basic_block_start_pos = 0;
@@ -95,6 +99,7 @@ impl BasicBlockCalculator {
             }
             match opcode {
                 EXPR_LOOP => {
+                    rt::dcheck!((*this).current_basic_block >= 0);
                     if Decoder::position(iterator as *const Decoder) > (*this).current_basic_block_start_pos {
                         ZoneVector::<WasmCodeRange>::emplace_back_u32(
                             &raw mut (*this).basic_block_ranges,

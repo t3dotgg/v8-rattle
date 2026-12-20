@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/jump-threading-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrJumpThreadingTestDifferentSizeRetTest, UniquePtrJumpThreadingTestFwDiamonds2Test,
     UniquePtrJumpThreadingTestFwDiamondsTest, UniquePtrJumpThreadingTestFwDoubleDiamondsTest,
@@ -79,7 +80,7 @@ impl TestCode {
             &raw mut (*this).blocks,
         );
         (*this).rpo_number = RpoNumber::from_int(0);
-        (*this).current = std::ptr::null_mut::<InstructionBlock>();
+        (*this).current = ptr::null_mut();
         InstructionSequence::increase_rpo_for_testing(&raw mut (*this).sequence, block_count);
     }
 
@@ -99,11 +100,11 @@ impl TestCode {
                 Self::main_zone(this),
                 ArchOpcode::ArchJmp as u32,
                 0,
-                std::ptr::null_mut::<InstructionOperand>(),
+                ptr::null_mut(),
                 1,
                 &raw mut ops as *mut InstructionOperand,
                 0,
-                std::ptr::null_mut::<InstructionOperand>(),
+                ptr::null_mut(),
             ),
         );
         let pos =
@@ -124,11 +125,11 @@ impl TestCode {
                 Self::main_zone(this),
                 code,
                 0,
-                std::ptr::null_mut::<InstructionOperand>(),
+                ptr::null_mut(),
                 2,
                 &raw mut ops as *mut InstructionOperand,
                 0,
-                std::ptr::null_mut::<InstructionOperand>(),
+                ptr::null_mut(),
             ),
         );
         let pos =
@@ -147,11 +148,11 @@ impl TestCode {
                 Self::main_zone(this),
                 ArchOpcode::ArchRet as u32,
                 0,
-                std::ptr::null_mut::<InstructionOperand>(),
+                ptr::null_mut(),
                 1,
                 &raw mut ops as *mut InstructionOperand,
                 0,
-                std::ptr::null_mut::<InstructionOperand>(),
+                ptr::null_mut(),
             ),
         );
         let pos =
@@ -181,11 +182,11 @@ impl TestCode {
                 Self::main_zone(this),
                 ArchOpcode::ArchTableSwitch as u32,
                 0,
-                std::ptr::null_mut::<InstructionOperand>(),
+                ptr::null_mut(),
                 size as usize,
                 &raw mut ops as *mut InstructionOperand,
                 0,
-                std::ptr::null_mut::<InstructionOperand>(),
+                ptr::null_mut(),
             ),
         );
         let pos =
@@ -247,11 +248,11 @@ impl TestCode {
                 Self::main_zone(this),
                 ArchOpcode::ArchJmp as u32,
                 0,
-                std::ptr::null_mut::<InstructionOperand>(),
+                ptr::null_mut(),
                 1,
                 &raw mut ops as *mut InstructionOperand,
                 0,
-                std::ptr::null_mut::<InstructionOperand>(),
+                ptr::null_mut(),
             ),
         );
         let index =
@@ -282,7 +283,7 @@ impl TestCode {
             );
         }
         InstructionSequence::end_block(&raw mut (*this).sequence, InstructionBlock::rpo_number((*this).current));
-        (*this).current = std::ptr::null_mut::<InstructionBlock>();
+        (*this).current = ptr::null_mut();
         let rpo_number = (*this).rpo_number;
         (*this).rpo_number = RpoNumber::from_int((*this).rpo_number.to_int().wrapping_add(1));
         rpo_number
@@ -360,14 +361,11 @@ pub unsafe fn verify_forwarding(code: *mut TestCode, count: i32, expected: *mut 
     rt::object!(local_zone = Zone::construct(allocator, c"VerifyForwarding".as_ptr()));
     let mut result = ZoneVector::<RpoNumber>::new(local_zone);
     JumpThreading::compute_forwarding(local_zone, &raw mut result, &raw mut (*code).sequence);
-    check!(
-        count == ZoneVector::<RpoNumber>::size(&raw const result) as i32,
-        c"count == static_cast<int>(result.size())"
-    );
+    check!(count == ZoneVector::size(&raw const result) as i32, c"count == static_cast<int>(result.size())");
     for i in 0..count {
         check_eq!(
             *expected.offset(i as isize),
-            (*ZoneVector::<RpoNumber>::index_mut(&raw mut result, i as usize)).to_int(),
+            (*ZoneVector::index_mut(&raw mut result, i as usize)).to_int(),
             c"expected[i] == result[i].ToInt()"
         );
     }
@@ -404,12 +402,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwEmpty1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -427,10 +425,7 @@ pub unsafe fn start_test_info() {
                 183,
             ),
             UniquePtrJumpThreadingTestFwEmpty1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwEmpty1Test>,
-                    UniquePtrJumpThreadingTestFwEmpty1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwEmpty1Test>(
                     TestFactoryImpl::<JumpThreadingTestFwEmpty1Test>::new_jump_threading_test_fw_empty1_test(),
                 ))
                 .0,
@@ -466,7 +461,7 @@ pub struct JumpThreadingTestFwEmpty1TestVtable {
 pub static JUMP_THREADING_TEST_FW_EMPTY1_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwEmpty1TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwEmpty1TestVtable {
             destroy: JumpThreadingTestFwEmpty1Test::destroy,
             delete: |p0| unsafe {
@@ -520,12 +515,12 @@ pub static JUMP_THREADING_TEST_FW_EMPTY_N_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_jump_threading_test_fw_empty_n_test_test_info() {
     *JUMP_THREADING_TEST_FW_EMPTY_N_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwEmptyN".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -543,10 +538,7 @@ pub unsafe fn start_jump_threading_test_fw_empty_n_test_test_info() {
                 198,
             ),
             UniquePtrJumpThreadingTestFwEmptyNTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwEmptyNTest>,
-                    UniquePtrJumpThreadingTestFwEmptyNTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwEmptyNTest>(
                     TestFactoryImpl::<JumpThreadingTestFwEmptyNTest>::new_jump_threading_test_fw_empty_n_test(),
                 ))
                 .0,
@@ -582,7 +574,7 @@ pub struct JumpThreadingTestFwEmptyNTestVtable {
 pub static JUMP_THREADING_TEST_FW_EMPTY_N_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwEmptyNTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwEmptyNTestVtable {
             destroy: JumpThreadingTestFwEmptyNTest::destroy,
             delete: |p0| unsafe {
@@ -627,12 +619,12 @@ pub static JUMP_THREADING_TEST_FW_NONE1_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_jump_threading_test_fw_none1_test_test_info() {
     *JUMP_THREADING_TEST_FW_NONE1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwNone1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -650,10 +642,7 @@ pub unsafe fn start_jump_threading_test_fw_none1_test_test_info() {
                 216,
             ),
             UniquePtrJumpThreadingTestFwNone1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwNone1Test>,
-                    UniquePtrJumpThreadingTestFwNone1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwNone1Test>(
                     TestFactoryImpl::<JumpThreadingTestFwNone1Test>::new_jump_threading_test_fw_none1_test(),
                 ))
                 .0,
@@ -689,7 +678,7 @@ pub struct JumpThreadingTestFwNone1TestVtable {
 pub static JUMP_THREADING_TEST_FW_NONE1_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwNone1TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwNone1TestVtable {
             destroy: JumpThreadingTestFwNone1Test::destroy,
             delete: |p0| unsafe {
@@ -735,12 +724,12 @@ pub static JUMP_THREADING_TEST_FW_MOVES1_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_jump_threading_test_fw_moves1_test_test_info() {
     *JUMP_THREADING_TEST_FW_MOVES1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwMoves1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -758,10 +747,7 @@ pub unsafe fn start_jump_threading_test_fw_moves1_test_test_info() {
                 227,
             ),
             UniquePtrJumpThreadingTestFwMoves1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwMoves1Test>,
-                    UniquePtrJumpThreadingTestFwMoves1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwMoves1Test>(
                     TestFactoryImpl::<JumpThreadingTestFwMoves1Test>::new_jump_threading_test_fw_moves1_test(),
                 ))
                 .0,
@@ -797,7 +783,7 @@ pub struct JumpThreadingTestFwMoves1TestVtable {
 pub static JUMP_THREADING_TEST_FW_MOVES1_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwMoves1TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwMoves1TestVtable {
             destroy: JumpThreadingTestFwMoves1Test::destroy,
             delete: |p0| unsafe {
@@ -845,12 +831,12 @@ pub static JUMP_THREADING_TEST_FW_MOVES2_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_jump_threading_test_fw_moves2_test_test_info() {
     *JUMP_THREADING_TEST_FW_MOVES2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwMoves2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -868,10 +854,7 @@ pub unsafe fn start_jump_threading_test_fw_moves2_test_test_info() {
                 239,
             ),
             UniquePtrJumpThreadingTestFwMoves2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwMoves2Test>,
-                    UniquePtrJumpThreadingTestFwMoves2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwMoves2Test>(
                     TestFactoryImpl::<JumpThreadingTestFwMoves2Test>::new_jump_threading_test_fw_moves2_test(),
                 ))
                 .0,
@@ -907,7 +890,7 @@ pub struct JumpThreadingTestFwMoves2TestVtable {
 pub static JUMP_THREADING_TEST_FW_MOVES2_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwMoves2TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwMoves2TestVtable {
             destroy: JumpThreadingTestFwMoves2Test::destroy,
             delete: |p0| unsafe {
@@ -955,12 +938,12 @@ pub static JUMP_THREADING_TEST_FW_MOVES2B_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_jump_threading_test_fw_moves2b_test_test_info() {
     *JUMP_THREADING_TEST_FW_MOVES2B_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwMoves2b".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -978,10 +961,7 @@ pub unsafe fn start_jump_threading_test_fw_moves2b_test_test_info() {
                 253,
             ),
             UniquePtrJumpThreadingTestFwMoves2bTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwMoves2bTest>,
-                    UniquePtrJumpThreadingTestFwMoves2bTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwMoves2bTest>(
                     TestFactoryImpl::<JumpThreadingTestFwMoves2bTest>::new_jump_threading_test_fw_moves2b_test(),
                 ))
                 .0,
@@ -1017,7 +997,7 @@ pub struct JumpThreadingTestFwMoves2bTestVtable {
 pub static JUMP_THREADING_TEST_FW_MOVES2B_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwMoves2bTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwMoves2bTestVtable {
             destroy: JumpThreadingTestFwMoves2bTest::destroy,
             delete: |p0| unsafe {
@@ -1068,12 +1048,12 @@ pub static JUMP_THREADING_TEST_FW_MOVES3A_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_jump_threading_test_fw_moves3a_test_test_info() {
     *JUMP_THREADING_TEST_FW_MOVES3A_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwMoves3a".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1091,10 +1071,7 @@ pub unsafe fn start_jump_threading_test_fw_moves3a_test_test_info() {
                 267,
             ),
             UniquePtrJumpThreadingTestFwMoves3aTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwMoves3aTest>,
-                    UniquePtrJumpThreadingTestFwMoves3aTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwMoves3aTest>(
                     TestFactoryImpl::<JumpThreadingTestFwMoves3aTest>::new_jump_threading_test_fw_moves3a_test(),
                 ))
                 .0,
@@ -1130,7 +1107,7 @@ pub struct JumpThreadingTestFwMoves3aTestVtable {
 pub static JUMP_THREADING_TEST_FW_MOVES3A_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwMoves3aTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwMoves3aTestVtable {
             destroy: JumpThreadingTestFwMoves3aTest::destroy,
             delete: |p0| unsafe {
@@ -1187,12 +1164,12 @@ pub static JUMP_THREADING_TEST_FW_MOVES3B_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_jump_threading_test_fw_moves3b_test_test_info() {
     *JUMP_THREADING_TEST_FW_MOVES3B_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwMoves3b".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1210,10 +1187,7 @@ pub unsafe fn start_jump_threading_test_fw_moves3b_test_test_info() {
                 284,
             ),
             UniquePtrJumpThreadingTestFwMoves3bTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwMoves3bTest>,
-                    UniquePtrJumpThreadingTestFwMoves3bTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwMoves3bTest>(
                     TestFactoryImpl::<JumpThreadingTestFwMoves3bTest>::new_jump_threading_test_fw_moves3b_test(),
                 ))
                 .0,
@@ -1250,7 +1224,7 @@ pub struct JumpThreadingTestFwMoves3bTestVtable {
 pub static JUMP_THREADING_TEST_FW_MOVES3B_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwMoves3bTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwMoves3bTestVtable {
             destroy: JumpThreadingTestFwMoves3bTest::destroy,
             delete: |p0| unsafe {
@@ -1298,12 +1272,12 @@ pub static JUMP_THREADING_TEST_FW_OTHER2_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_jump_threading_test_fw_other2_test_test_info() {
     *JUMP_THREADING_TEST_FW_OTHER2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwOther2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1321,10 +1295,7 @@ pub unsafe fn start_jump_threading_test_fw_other2_test_test_info() {
                 307,
             ),
             UniquePtrJumpThreadingTestFwOther2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwOther2Test>,
-                    UniquePtrJumpThreadingTestFwOther2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwOther2Test>(
                     TestFactoryImpl::<JumpThreadingTestFwOther2Test>::new_jump_threading_test_fw_other2_test(),
                 ))
                 .0,
@@ -1360,7 +1331,7 @@ pub struct JumpThreadingTestFwOther2TestVtable {
 pub static JUMP_THREADING_TEST_FW_OTHER2_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwOther2TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwOther2TestVtable {
             destroy: JumpThreadingTestFwOther2Test::destroy,
             delete: |p0| unsafe {
@@ -1407,12 +1378,12 @@ pub static JUMP_THREADING_TEST_FW_NONE2A_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_jump_threading_test_fw_none2a_test_test_info() {
     *JUMP_THREADING_TEST_FW_NONE2A_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwNone2a".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1430,10 +1401,7 @@ pub unsafe fn start_jump_threading_test_fw_none2a_test_test_info() {
                 321,
             ),
             UniquePtrJumpThreadingTestFwNone2aTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwNone2aTest>,
-                    UniquePtrJumpThreadingTestFwNone2aTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwNone2aTest>(
                     TestFactoryImpl::<JumpThreadingTestFwNone2aTest>::new_jump_threading_test_fw_none2a_test(),
                 ))
                 .0,
@@ -1469,7 +1437,7 @@ pub struct JumpThreadingTestFwNone2aTestVtable {
 pub static JUMP_THREADING_TEST_FW_NONE2A_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwNone2aTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwNone2aTestVtable {
             destroy: JumpThreadingTestFwNone2aTest::destroy,
             delete: |p0| unsafe {
@@ -1516,12 +1484,12 @@ pub static JUMP_THREADING_TEST_FW_NONE2B_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_jump_threading_test_fw_none2b_test_test_info() {
     *JUMP_THREADING_TEST_FW_NONE2B_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwNone2b".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1539,10 +1507,7 @@ pub unsafe fn start_jump_threading_test_fw_none2b_test_test_info() {
                 334,
             ),
             UniquePtrJumpThreadingTestFwNone2bTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwNone2bTest>,
-                    UniquePtrJumpThreadingTestFwNone2bTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwNone2bTest>(
                     TestFactoryImpl::<JumpThreadingTestFwNone2bTest>::new_jump_threading_test_fw_none2b_test(),
                 ))
                 .0,
@@ -1578,7 +1543,7 @@ pub struct JumpThreadingTestFwNone2bTestVtable {
 pub static JUMP_THREADING_TEST_FW_NONE2B_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwNone2bTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwNone2bTestVtable {
             destroy: JumpThreadingTestFwNone2bTest::destroy,
             delete: |p0| unsafe {
@@ -1623,12 +1588,12 @@ pub static JUMP_THREADING_TEST_FW_LOOP1_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_jump_threading_test_fw_loop1_test_test_info() {
     *JUMP_THREADING_TEST_FW_LOOP1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwLoop1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1646,10 +1611,7 @@ pub unsafe fn start_jump_threading_test_fw_loop1_test_test_info() {
                 347,
             ),
             UniquePtrJumpThreadingTestFwLoop1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwLoop1Test>,
-                    UniquePtrJumpThreadingTestFwLoop1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwLoop1Test>(
                     TestFactoryImpl::<JumpThreadingTestFwLoop1Test>::new_jump_threading_test_fw_loop1_test(),
                 ))
                 .0,
@@ -1685,7 +1647,7 @@ pub struct JumpThreadingTestFwLoop1TestVtable {
 pub static JUMP_THREADING_TEST_FW_LOOP1_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwLoop1TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwLoop1TestVtable {
             destroy: JumpThreadingTestFwLoop1Test::destroy,
             delete: |p0| unsafe {
@@ -1732,12 +1694,12 @@ pub static JUMP_THREADING_TEST_FW_LOOP2_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_jump_threading_test_fw_loop2_test_test_info() {
     *JUMP_THREADING_TEST_FW_LOOP2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwLoop2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1755,10 +1717,7 @@ pub unsafe fn start_jump_threading_test_fw_loop2_test_test_info() {
                 358,
             ),
             UniquePtrJumpThreadingTestFwLoop2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwLoop2Test>,
-                    UniquePtrJumpThreadingTestFwLoop2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwLoop2Test>(
                     TestFactoryImpl::<JumpThreadingTestFwLoop2Test>::new_jump_threading_test_fw_loop2_test(),
                 ))
                 .0,
@@ -1794,7 +1753,7 @@ pub struct JumpThreadingTestFwLoop2TestVtable {
 pub static JUMP_THREADING_TEST_FW_LOOP2_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwLoop2TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwLoop2TestVtable {
             destroy: JumpThreadingTestFwLoop2Test::destroy,
             delete: |p0| unsafe {
@@ -1843,12 +1802,12 @@ pub static JUMP_THREADING_TEST_FW_LOOP3_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_jump_threading_test_fw_loop3_test_test_info() {
     *JUMP_THREADING_TEST_FW_LOOP3_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwLoop3".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1866,10 +1825,7 @@ pub unsafe fn start_jump_threading_test_fw_loop3_test_test_info() {
                 371,
             ),
             UniquePtrJumpThreadingTestFwLoop3Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwLoop3Test>,
-                    UniquePtrJumpThreadingTestFwLoop3Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwLoop3Test>(
                     TestFactoryImpl::<JumpThreadingTestFwLoop3Test>::new_jump_threading_test_fw_loop3_test(),
                 ))
                 .0,
@@ -1905,7 +1861,7 @@ pub struct JumpThreadingTestFwLoop3TestVtable {
 pub static JUMP_THREADING_TEST_FW_LOOP3_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwLoop3TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwLoop3TestVtable {
             destroy: JumpThreadingTestFwLoop3Test::destroy,
             delete: |p0| unsafe {
@@ -1948,12 +1904,12 @@ pub static JUMP_THREADING_TEST_FW_LOOP1B_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_jump_threading_test_fw_loop1b_test_test_info() {
     *JUMP_THREADING_TEST_FW_LOOP1B_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwLoop1b".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1971,10 +1927,7 @@ pub unsafe fn start_jump_threading_test_fw_loop1b_test_test_info() {
                 386,
             ),
             UniquePtrJumpThreadingTestFwLoop1bTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwLoop1bTest>,
-                    UniquePtrJumpThreadingTestFwLoop1bTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwLoop1bTest>(
                     TestFactoryImpl::<JumpThreadingTestFwLoop1bTest>::new_jump_threading_test_fw_loop1b_test(),
                 ))
                 .0,
@@ -2010,7 +1963,7 @@ pub struct JumpThreadingTestFwLoop1bTestVtable {
 pub static JUMP_THREADING_TEST_FW_LOOP1B_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwLoop1bTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwLoop1bTestVtable {
             destroy: JumpThreadingTestFwLoop1bTest::destroy,
             delete: |p0| unsafe {
@@ -2059,12 +2012,12 @@ pub static JUMP_THREADING_TEST_FW_LOOP2B_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_jump_threading_test_fw_loop2b_test_test_info() {
     *JUMP_THREADING_TEST_FW_LOOP2B_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwLoop2b".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2082,10 +2035,7 @@ pub unsafe fn start_jump_threading_test_fw_loop2b_test_test_info() {
                 399,
             ),
             UniquePtrJumpThreadingTestFwLoop2bTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwLoop2bTest>,
-                    UniquePtrJumpThreadingTestFwLoop2bTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwLoop2bTest>(
                     TestFactoryImpl::<JumpThreadingTestFwLoop2bTest>::new_jump_threading_test_fw_loop2b_test(),
                 ))
                 .0,
@@ -2121,7 +2071,7 @@ pub struct JumpThreadingTestFwLoop2bTestVtable {
 pub static JUMP_THREADING_TEST_FW_LOOP2B_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwLoop2bTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwLoop2bTestVtable {
             destroy: JumpThreadingTestFwLoop2bTest::destroy,
             delete: |p0| unsafe {
@@ -2172,12 +2122,12 @@ pub static JUMP_THREADING_TEST_FW_LOOP3B_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_jump_threading_test_fw_loop3b_test_test_info() {
     *JUMP_THREADING_TEST_FW_LOOP3B_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwLoop3b".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2195,10 +2145,7 @@ pub unsafe fn start_jump_threading_test_fw_loop3b_test_test_info() {
                 414,
             ),
             UniquePtrJumpThreadingTestFwLoop3bTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwLoop3bTest>,
-                    UniquePtrJumpThreadingTestFwLoop3bTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwLoop3bTest>(
                     TestFactoryImpl::<JumpThreadingTestFwLoop3bTest>::new_jump_threading_test_fw_loop3b_test(),
                 ))
                 .0,
@@ -2234,7 +2181,7 @@ pub struct JumpThreadingTestFwLoop3bTestVtable {
 pub static JUMP_THREADING_TEST_FW_LOOP3B_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwLoop3bTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwLoop3bTestVtable {
             destroy: JumpThreadingTestFwLoop3bTest::destroy,
             delete: |p0| unsafe {
@@ -2287,12 +2234,12 @@ pub static JUMP_THREADING_TEST_FW_LOOP2_1A_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_jump_threading_test_fw_loop2_1a_test_test_info() {
     *JUMP_THREADING_TEST_FW_LOOP2_1A_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwLoop2_1a".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2310,10 +2257,7 @@ pub unsafe fn start_jump_threading_test_fw_loop2_1a_test_test_info() {
                 431,
             ),
             UniquePtrJumpThreadingTestFwLoop2_1aTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwLoop2_1aTest>,
-                    UniquePtrJumpThreadingTestFwLoop2_1aTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwLoop2_1aTest>(
                     TestFactoryImpl::<JumpThreadingTestFwLoop2_1aTest>::new_jump_threading_test_fw_loop2_1a_test(),
                 ))
                 .0,
@@ -2351,7 +2295,7 @@ pub static JUMP_THREADING_TEST_FW_LOOP2_1A_TEST_VTABLE: rt::Const<
     (rt::VTable<JumpThreadingTestFwLoop2_1aTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestFwLoop2_1aTestVtable {
         destroy: JumpThreadingTestFwLoop2_1aTest::destroy,
         delete: |p0| unsafe {
@@ -2404,12 +2348,12 @@ pub static JUMP_THREADING_TEST_FW_LOOP2_1B_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_jump_threading_test_fw_loop2_1b_test_test_info() {
     *JUMP_THREADING_TEST_FW_LOOP2_1B_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwLoop2_1b".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2427,10 +2371,7 @@ pub unsafe fn start_jump_threading_test_fw_loop2_1b_test_test_info() {
                 450,
             ),
             UniquePtrJumpThreadingTestFwLoop2_1bTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwLoop2_1bTest>,
-                    UniquePtrJumpThreadingTestFwLoop2_1bTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwLoop2_1bTest>(
                     TestFactoryImpl::<JumpThreadingTestFwLoop2_1bTest>::new_jump_threading_test_fw_loop2_1b_test(),
                 ))
                 .0,
@@ -2468,7 +2409,7 @@ pub static JUMP_THREADING_TEST_FW_LOOP2_1B_TEST_VTABLE: rt::Const<
     (rt::VTable<JumpThreadingTestFwLoop2_1bTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestFwLoop2_1bTestVtable {
         destroy: JumpThreadingTestFwLoop2_1bTest::destroy,
         delete: |p0| unsafe {
@@ -2521,12 +2462,12 @@ pub static JUMP_THREADING_TEST_FW_LOOP2_1C_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_jump_threading_test_fw_loop2_1c_test_test_info() {
     *JUMP_THREADING_TEST_FW_LOOP2_1C_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwLoop2_1c".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2544,10 +2485,7 @@ pub unsafe fn start_jump_threading_test_fw_loop2_1c_test_test_info() {
                 469,
             ),
             UniquePtrJumpThreadingTestFwLoop2_1cTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwLoop2_1cTest>,
-                    UniquePtrJumpThreadingTestFwLoop2_1cTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwLoop2_1cTest>(
                     TestFactoryImpl::<JumpThreadingTestFwLoop2_1cTest>::new_jump_threading_test_fw_loop2_1c_test(),
                 ))
                 .0,
@@ -2585,7 +2523,7 @@ pub static JUMP_THREADING_TEST_FW_LOOP2_1C_TEST_VTABLE: rt::Const<
     (rt::VTable<JumpThreadingTestFwLoop2_1cTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestFwLoop2_1cTestVtable {
         destroy: JumpThreadingTestFwLoop2_1cTest::destroy,
         delete: |p0| unsafe {
@@ -2638,12 +2576,12 @@ pub static JUMP_THREADING_TEST_FW_LOOP2_1D_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_jump_threading_test_fw_loop2_1d_test_test_info() {
     *JUMP_THREADING_TEST_FW_LOOP2_1D_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwLoop2_1d".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2661,10 +2599,7 @@ pub unsafe fn start_jump_threading_test_fw_loop2_1d_test_test_info() {
                 488,
             ),
             UniquePtrJumpThreadingTestFwLoop2_1dTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwLoop2_1dTest>,
-                    UniquePtrJumpThreadingTestFwLoop2_1dTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwLoop2_1dTest>(
                     TestFactoryImpl::<JumpThreadingTestFwLoop2_1dTest>::new_jump_threading_test_fw_loop2_1d_test(),
                 ))
                 .0,
@@ -2702,7 +2637,7 @@ pub static JUMP_THREADING_TEST_FW_LOOP2_1D_TEST_VTABLE: rt::Const<
     (rt::VTable<JumpThreadingTestFwLoop2_1dTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestFwLoop2_1dTestVtable {
         destroy: JumpThreadingTestFwLoop2_1dTest::destroy,
         delete: |p0| unsafe {
@@ -2757,12 +2692,12 @@ pub static JUMP_THREADING_TEST_FW_LOOP3_1A_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_jump_threading_test_fw_loop3_1a_test_test_info() {
     *JUMP_THREADING_TEST_FW_LOOP3_1A_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwLoop3_1a".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2780,10 +2715,7 @@ pub unsafe fn start_jump_threading_test_fw_loop3_1a_test_test_info() {
                 507,
             ),
             UniquePtrJumpThreadingTestFwLoop3_1aTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwLoop3_1aTest>,
-                    UniquePtrJumpThreadingTestFwLoop3_1aTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwLoop3_1aTest>(
                     TestFactoryImpl::<JumpThreadingTestFwLoop3_1aTest>::new_jump_threading_test_fw_loop3_1a_test(),
                 ))
                 .0,
@@ -2821,7 +2753,7 @@ pub static JUMP_THREADING_TEST_FW_LOOP3_1A_TEST_VTABLE: rt::Const<
     (rt::VTable<JumpThreadingTestFwLoop3_1aTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestFwLoop3_1aTestVtable {
         destroy: JumpThreadingTestFwLoop3_1aTest::destroy,
         delete: |p0| unsafe {
@@ -2868,12 +2800,12 @@ pub static JUMP_THREADING_TEST_FW_LOOP4A_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_jump_threading_test_fw_loop4a_test_test_info() {
     *JUMP_THREADING_TEST_FW_LOOP4A_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwLoop4a".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2891,10 +2823,7 @@ pub unsafe fn start_jump_threading_test_fw_loop4a_test_test_info() {
                 528,
             ),
             UniquePtrJumpThreadingTestFwLoop4aTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwLoop4aTest>,
-                    UniquePtrJumpThreadingTestFwLoop4aTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwLoop4aTest>(
                     TestFactoryImpl::<JumpThreadingTestFwLoop4aTest>::new_jump_threading_test_fw_loop4a_test(),
                 ))
                 .0,
@@ -2930,7 +2859,7 @@ pub struct JumpThreadingTestFwLoop4aTestVtable {
 pub static JUMP_THREADING_TEST_FW_LOOP4A_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwLoop4aTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwLoop4aTestVtable {
             destroy: JumpThreadingTestFwLoop4aTest::destroy,
             delete: |p0| unsafe {
@@ -2981,12 +2910,12 @@ pub static JUMP_THREADING_TEST_FW_LOOP4B_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_jump_threading_test_fw_loop4b_test_test_info() {
     *JUMP_THREADING_TEST_FW_LOOP4B_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwLoop4b".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3004,10 +2933,7 @@ pub unsafe fn start_jump_threading_test_fw_loop4b_test_test_info() {
                 541,
             ),
             UniquePtrJumpThreadingTestFwLoop4bTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwLoop4bTest>,
-                    UniquePtrJumpThreadingTestFwLoop4bTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwLoop4bTest>(
                     TestFactoryImpl::<JumpThreadingTestFwLoop4bTest>::new_jump_threading_test_fw_loop4b_test(),
                 ))
                 .0,
@@ -3043,7 +2969,7 @@ pub struct JumpThreadingTestFwLoop4bTestVtable {
 pub static JUMP_THREADING_TEST_FW_LOOP4B_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestFwLoop4bTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestFwLoop4bTestVtable {
             destroy: JumpThreadingTestFwLoop4bTest::destroy,
             delete: |p0| unsafe {
@@ -3101,12 +3027,12 @@ pub static JUMP_THREADING_TEST_FW_DIAMONDS_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_jump_threading_test_fw_diamonds_test_test_info() {
     *JUMP_THREADING_TEST_FW_DIAMONDS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwDiamonds".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3124,10 +3050,7 @@ pub unsafe fn start_jump_threading_test_fw_diamonds_test_test_info() {
                 558,
             ),
             UniquePtrJumpThreadingTestFwDiamondsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwDiamondsTest>,
-                    UniquePtrJumpThreadingTestFwDiamondsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwDiamondsTest>(
                     TestFactoryImpl::<JumpThreadingTestFwDiamondsTest>::new_jump_threading_test_fw_diamonds_test(),
                 ))
                 .0,
@@ -3162,7 +3085,7 @@ pub static JUMP_THREADING_TEST_FW_DIAMONDS_TEST_VTABLE: rt::Const<
     (rt::VTable<JumpThreadingTestFwDiamondsTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestFwDiamondsTestVtable {
         destroy: JumpThreadingTestFwDiamondsTest::destroy,
         delete: |p0| unsafe {
@@ -3229,12 +3152,12 @@ pub static JUMP_THREADING_TEST_FW_DIAMONDS2_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_jump_threading_test_fw_diamonds2_test_test_info() {
     *JUMP_THREADING_TEST_FW_DIAMONDS2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FwDiamonds2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3252,10 +3175,7 @@ pub unsafe fn start_jump_threading_test_fw_diamonds2_test_test_info() {
                 581,
             ),
             UniquePtrJumpThreadingTestFwDiamonds2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestFwDiamonds2Test>,
-                    UniquePtrJumpThreadingTestFwDiamonds2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwDiamonds2Test>(
                     TestFactoryImpl::<JumpThreadingTestFwDiamonds2Test>::new_jump_threading_test_fw_diamonds2_test(),
                 ))
                 .0,
@@ -3290,7 +3210,7 @@ pub static JUMP_THREADING_TEST_FW_DIAMONDS2_TEST_VTABLE: rt::Const<(
     rt::VTable<JumpThreadingTestFwDiamonds2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestFwDiamonds2TestVtable {
         destroy: JumpThreadingTestFwDiamonds2Test::destroy,
         delete: |p0| unsafe {
@@ -3371,7 +3291,7 @@ pub static JUMP_THREADING_TEST_FW_DOUBLE_DIAMONDS_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_jump_threading_test_fw_double_diamonds_test_test_info() {
     *JUMP_THREADING_TEST_FW_DOUBLE_DIAMONDS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FwDoubleDiamonds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 609)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 609), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 609), UniquePtrJumpThreadingTestFwDoubleDiamondsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JumpThreadingTestFwDoubleDiamondsTest>, UniquePtrJumpThreadingTestFwDoubleDiamondsTest>(TestFactoryImpl::<JumpThreadingTestFwDoubleDiamondsTest>::new_jump_threading_test_fw_double_diamonds_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FwDoubleDiamonds".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 609)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 609), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 609), UniquePtrJumpThreadingTestFwDoubleDiamondsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwDoubleDiamondsTest>(TestFactoryImpl::<JumpThreadingTestFwDoubleDiamondsTest>::new_jump_threading_test_fw_double_diamonds_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3401,7 +3321,7 @@ pub static JUMP_THREADING_TEST_FW_DOUBLE_DIAMONDS_TEST_VTABLE: rt::Const<(
     rt::VTable<JumpThreadingTestFwDoubleDiamondsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestFwDoubleDiamondsTestVtable {
         destroy: JumpThreadingTestFwDoubleDiamondsTest::destroy,
         delete: |p0| unsafe {
@@ -3415,7 +3335,7 @@ pub static JUMP_THREADING_TEST_FW_DOUBLE_DIAMONDS_TEST_VTABLE: rt::Const<(
     },
 },));
 
-pub unsafe fn run_permutations_recursive<const N: usize, const SIZE: i32>(
+pub unsafe fn run_permutations_recursive<const SIZE: i32, const N: usize>(
     isolate: *mut Isolate,
     zone: *mut Zone,
     outer: *mut i32,
@@ -3434,7 +3354,7 @@ pub unsafe fn run_permutations_recursive<const N: usize, const SIZE: i32>(
     for i in start..SIZE {
         *(&raw mut permutation as *mut i32).offset(start as isize) = *outer.offset(i as isize);
         *(&raw mut permutation as *mut i32).offset(i as isize) = *outer.offset(start as isize);
-        run_permutations_recursive::<N, SIZE>(
+        run_permutations_recursive::<SIZE, N>(
             isolate,
             zone,
             &raw mut permutation as *mut i32,
@@ -3471,7 +3391,7 @@ pub unsafe fn run_permutations_recursive_5(
     }
 }
 
-pub unsafe fn run_all_permutations<const N: usize, const SIZE: i32>(
+pub unsafe fn run_all_permutations<const SIZE: i32, const N: usize>(
     isolate: *mut Isolate,
     zone: *mut Zone,
     run: Option<unsafe fn(*mut Isolate, *mut Zone, *mut i32, i32)>,
@@ -3480,7 +3400,7 @@ pub unsafe fn run_all_permutations<const N: usize, const SIZE: i32>(
     for i in 0..SIZE {
         *(&raw mut permutation as *mut i32).offset(i as isize) = i;
     }
-    run_permutations_recursive::<N, SIZE>(isolate, zone, &raw mut permutation as *mut i32, 0, run);
+    run_permutations_recursive::<SIZE, N>(isolate, zone, &raw mut permutation as *mut i32, 0, run);
 }
 
 pub unsafe fn run_all_permutations_5(
@@ -3567,7 +3487,7 @@ pub static JUMP_THREADING_TEST_FW_PERMUTED_CHAIN_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_jump_threading_test_fw_permuted_chain_test_test_info() {
     *JUMP_THREADING_TEST_FW_PERMUTED_CHAIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FwPermuted_chain".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 704)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 704), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 704), UniquePtrJumpThreadingTestFwPermutedChainTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JumpThreadingTestFwPermutedChainTest>, UniquePtrJumpThreadingTestFwPermutedChainTest>(TestFactoryImpl::<JumpThreadingTestFwPermutedChainTest>::new_jump_threading_test_fw_permuted_chain_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FwPermuted_chain".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 704)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 704), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 704), UniquePtrJumpThreadingTestFwPermutedChainTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwPermutedChainTest>(TestFactoryImpl::<JumpThreadingTestFwPermutedChainTest>::new_jump_threading_test_fw_permuted_chain_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3597,7 +3517,7 @@ pub static JUMP_THREADING_TEST_FW_PERMUTED_CHAIN_TEST_VTABLE: rt::Const<(
     rt::VTable<JumpThreadingTestFwPermutedChainTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestFwPermutedChainTestVtable {
         destroy: JumpThreadingTestFwPermutedChainTest::destroy,
         delete: |p0| unsafe {
@@ -3663,7 +3583,7 @@ pub static JUMP_THREADING_TEST_FW_PERMUTED_DIAMOND_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_jump_threading_test_fw_permuted_diamond_test_test_info() {
     *JUMP_THREADING_TEST_FW_PERMUTED_DIAMOND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FwPermuted_diamond".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 740)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 740), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 740), UniquePtrJumpThreadingTestFwPermutedDiamondTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JumpThreadingTestFwPermutedDiamondTest>, UniquePtrJumpThreadingTestFwPermutedDiamondTest>(TestFactoryImpl::<JumpThreadingTestFwPermutedDiamondTest>::new_jump_threading_test_fw_permuted_diamond_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FwPermuted_diamond".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 740)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 740), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 740), UniquePtrJumpThreadingTestFwPermutedDiamondTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestFwPermutedDiamondTest>(TestFactoryImpl::<JumpThreadingTestFwPermutedDiamondTest>::new_jump_threading_test_fw_permuted_diamond_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3693,7 +3613,7 @@ pub static JUMP_THREADING_TEST_FW_PERMUTED_DIAMOND_TEST_VTABLE: rt::Const<(
     rt::VTable<JumpThreadingTestFwPermutedDiamondTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestFwPermutedDiamondTestVtable {
         destroy: JumpThreadingTestFwPermutedDiamondTest::destroy,
         delete: |p0| unsafe {
@@ -3711,7 +3631,7 @@ pub unsafe fn apply_forwarding(code: *mut TestCode, size: i32, forward: *mut i32
     InstructionSequence::recompute_assembly_order_for_testing(&raw mut (*code).sequence);
     let mut vector = ZoneVector::<RpoNumber>::new(TestCode::main_zone(code));
     for i in 0..size {
-        ZoneVector::<RpoNumber>::push_back(&raw mut vector, &mut RpoNumber::from_int(*forward.offset(i as isize)));
+        ZoneVector::push_back(&raw mut vector, &mut RpoNumber::from_int(*forward.offset(i as isize)));
     }
     JumpThreading::apply_forwarding(TestCode::main_zone(code), &raw const vector, &raw mut (*code).sequence);
 }
@@ -3820,12 +3740,12 @@ pub static JUMP_THREADING_TEST_REWIRE1_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_jump_threading_test_rewire1_test_test_info() {
     *JUMP_THREADING_TEST_REWIRE1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Rewire1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3843,10 +3763,7 @@ pub unsafe fn start_jump_threading_test_rewire1_test_test_info() {
                 800,
             ),
             UniquePtrJumpThreadingTestRewire1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestRewire1Test>,
-                    UniquePtrJumpThreadingTestRewire1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestRewire1Test>(
                     TestFactoryImpl::<JumpThreadingTestRewire1Test>::new_jump_threading_test_rewire1_test(),
                 ))
                 .0,
@@ -3884,7 +3801,7 @@ pub struct JumpThreadingTestRewire1TestVtable {
 pub static JUMP_THREADING_TEST_REWIRE1_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestRewire1TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestRewire1TestVtable {
             destroy: JumpThreadingTestRewire1Test::destroy,
             delete: |p0| unsafe {
@@ -3943,7 +3860,7 @@ pub static JUMP_THREADING_TEST_REWIRE1_DEFERRED_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_jump_threading_test_rewire1_deferred_test_test_info() {
     *JUMP_THREADING_TEST_REWIRE1_DEFERRED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Rewire1_deferred".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 820)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 820), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 820), UniquePtrJumpThreadingTestRewire1DeferredTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JumpThreadingTestRewire1DeferredTest>, UniquePtrJumpThreadingTestRewire1DeferredTest>(TestFactoryImpl::<JumpThreadingTestRewire1DeferredTest>::new_jump_threading_test_rewire1_deferred_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Rewire1_deferred".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 820)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 820), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 820), UniquePtrJumpThreadingTestRewire1DeferredTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestRewire1DeferredTest>(TestFactoryImpl::<JumpThreadingTestRewire1DeferredTest>::new_jump_threading_test_rewire1_deferred_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3979,7 +3896,7 @@ pub static JUMP_THREADING_TEST_REWIRE1_DEFERRED_TEST_VTABLE: rt::Const<(
     rt::VTable<JumpThreadingTestRewire1DeferredTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestRewire1DeferredTestVtable {
         destroy: JumpThreadingTestRewire1DeferredTest::destroy,
         delete: |p0| unsafe {
@@ -4039,7 +3956,7 @@ pub static JUMP_THREADING_TEST_REWIRE2_DEFERRED_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_jump_threading_test_rewire2_deferred_test_test_info() {
     *JUMP_THREADING_TEST_REWIRE2_DEFERRED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Rewire2_deferred".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 844)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 844), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 844), UniquePtrJumpThreadingTestRewire2DeferredTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JumpThreadingTestRewire2DeferredTest>, UniquePtrJumpThreadingTestRewire2DeferredTest>(TestFactoryImpl::<JumpThreadingTestRewire2DeferredTest>::new_jump_threading_test_rewire2_deferred_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Rewire2_deferred".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 844)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 844), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 844), UniquePtrJumpThreadingTestRewire2DeferredTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestRewire2DeferredTest>(TestFactoryImpl::<JumpThreadingTestRewire2DeferredTest>::new_jump_threading_test_rewire2_deferred_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4075,7 +3992,7 @@ pub static JUMP_THREADING_TEST_REWIRE2_DEFERRED_TEST_VTABLE: rt::Const<(
     rt::VTable<JumpThreadingTestRewire2DeferredTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestRewire2DeferredTestVtable {
         destroy: JumpThreadingTestRewire2DeferredTest::destroy,
         delete: |p0| unsafe {
@@ -4138,7 +4055,7 @@ pub static JUMP_THREADING_TEST_REWIRE_DEFERRED_DIAMOND_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_jump_threading_test_rewire_deferred_diamond_test_test_info() {
     *JUMP_THREADING_TEST_REWIRE_DEFERRED_DIAMOND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Rewire_deferred_diamond".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 869)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 869), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 869), UniquePtrJumpThreadingTestRewireDeferredDiamondTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JumpThreadingTestRewireDeferredDiamondTest>, UniquePtrJumpThreadingTestRewireDeferredDiamondTest>(TestFactoryImpl::<JumpThreadingTestRewireDeferredDiamondTest>::new_jump_threading_test_rewire_deferred_diamond_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Rewire_deferred_diamond".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 869)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 869), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 869), UniquePtrJumpThreadingTestRewireDeferredDiamondTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestRewireDeferredDiamondTest>(TestFactoryImpl::<JumpThreadingTestRewireDeferredDiamondTest>::new_jump_threading_test_rewire_deferred_diamond_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4174,7 +4091,7 @@ pub static JUMP_THREADING_TEST_REWIRE_DEFERRED_DIAMOND_TEST_VTABLE: rt::Const<(
     rt::VTable<JumpThreadingTestRewireDeferredDiamondTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestRewireDeferredDiamondTestVtable {
         destroy: JumpThreadingTestRewireDeferredDiamondTest::destroy,
         delete: |p0| unsafe {
@@ -4254,12 +4171,12 @@ pub static JUMP_THREADING_TEST_REWIRE_DIAMOND_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_jump_threading_test_rewire_diamond_test_test_info() {
     *JUMP_THREADING_TEST_REWIRE_DIAMOND_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Rewire_diamond".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4277,10 +4194,7 @@ pub unsafe fn start_jump_threading_test_rewire_diamond_test_test_info() {
                 893,
             ),
             UniquePtrJumpThreadingTestRewireDiamondTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestRewireDiamondTest>,
-                    UniquePtrJumpThreadingTestRewireDiamondTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestRewireDiamondTest>(
                     TestFactoryImpl::<JumpThreadingTestRewireDiamondTest>::new_jump_threading_test_rewire_diamond_test(
                     ),
                 ))
@@ -4316,7 +4230,7 @@ pub static JUMP_THREADING_TEST_REWIRE_DIAMOND_TEST_VTABLE: rt::Const<(
     rt::VTable<JumpThreadingTestRewireDiamondTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestRewireDiamondTestVtable {
         destroy: JumpThreadingTestRewireDiamondTest::destroy,
         delete: |p0| unsafe {
@@ -4367,12 +4281,12 @@ pub static JUMP_THREADING_TEST_REWIRE_RET_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_jump_threading_test_rewire_ret_test_test_info() {
     *JUMP_THREADING_TEST_REWIRE_RET_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RewireRet".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4390,10 +4304,7 @@ pub unsafe fn start_jump_threading_test_rewire_ret_test_test_info() {
                 936,
             ),
             UniquePtrJumpThreadingTestRewireRetTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestRewireRetTest>,
-                    UniquePtrJumpThreadingTestRewireRetTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestRewireRetTest>(
                     TestFactoryImpl::<JumpThreadingTestRewireRetTest>::new_jump_threading_test_rewire_ret_test(),
                 ))
                 .0,
@@ -4427,7 +4338,7 @@ pub struct JumpThreadingTestRewireRetTestVtable {
 pub static JUMP_THREADING_TEST_REWIRE_RET_TEST_VTABLE: rt::Const<(rt::VTable<JumpThreadingTestRewireRetTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpThreadingTestRewireRetTestVtable {
             destroy: JumpThreadingTestRewireRetTest::destroy,
             delete: |p0| unsafe {
@@ -4478,12 +4389,12 @@ pub static JUMP_THREADING_TEST_REWIRE_RET1_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_jump_threading_test_rewire_ret1_test_test_info() {
     *JUMP_THREADING_TEST_REWIRE_RET1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RewireRet1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4501,10 +4412,7 @@ pub unsafe fn start_jump_threading_test_rewire_ret1_test_test_info() {
                 957,
             ),
             UniquePtrJumpThreadingTestRewireRet1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestRewireRet1Test>,
-                    UniquePtrJumpThreadingTestRewireRet1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestRewireRet1Test>(
                     TestFactoryImpl::<JumpThreadingTestRewireRet1Test>::new_jump_threading_test_rewire_ret1_test(),
                 ))
                 .0,
@@ -4539,7 +4447,7 @@ pub static JUMP_THREADING_TEST_REWIRE_RET1_TEST_VTABLE: rt::Const<
     (rt::VTable<JumpThreadingTestRewireRet1TestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestRewireRet1TestVtable {
         destroy: JumpThreadingTestRewireRet1Test::destroy,
         delete: |p0| unsafe {
@@ -4590,12 +4498,12 @@ pub static JUMP_THREADING_TEST_REWIRE_RET2_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_jump_threading_test_rewire_ret2_test_test_info() {
     *JUMP_THREADING_TEST_REWIRE_RET2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RewireRet2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4613,10 +4521,7 @@ pub unsafe fn start_jump_threading_test_rewire_ret2_test_test_info() {
                 978,
             ),
             UniquePtrJumpThreadingTestRewireRet2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<JumpThreadingTestRewireRet2Test>,
-                    UniquePtrJumpThreadingTestRewireRet2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestRewireRet2Test>(
                     TestFactoryImpl::<JumpThreadingTestRewireRet2Test>::new_jump_threading_test_rewire_ret2_test(),
                 ))
                 .0,
@@ -4651,7 +4556,7 @@ pub static JUMP_THREADING_TEST_REWIRE_RET2_TEST_VTABLE: rt::Const<
     (rt::VTable<JumpThreadingTestRewireRet2TestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestRewireRet2TestVtable {
         destroy: JumpThreadingTestRewireRet2Test::destroy,
         delete: |p0| unsafe {
@@ -4701,7 +4606,7 @@ pub static JUMP_THREADING_TEST_DIFFERENT_SIZE_RET_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_jump_threading_test_different_size_ret_test_test_info() {
     *JUMP_THREADING_TEST_DIFFERENT_SIZE_RET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DifferentSizeRet".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 999)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 999), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 999), UniquePtrJumpThreadingTestDifferentSizeRetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JumpThreadingTestDifferentSizeRetTest>, UniquePtrJumpThreadingTestDifferentSizeRetTest>(TestFactoryImpl::<JumpThreadingTestDifferentSizeRetTest>::new_jump_threading_test_different_size_ret_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DifferentSizeRet".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 999)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 999), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 999), UniquePtrJumpThreadingTestDifferentSizeRetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestDifferentSizeRetTest>(TestFactoryImpl::<JumpThreadingTestDifferentSizeRetTest>::new_jump_threading_test_different_size_ret_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4731,7 +4636,7 @@ pub static JUMP_THREADING_TEST_DIFFERENT_SIZE_RET_TEST_VTABLE: rt::Const<(
     rt::VTable<JumpThreadingTestDifferentSizeRetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestDifferentSizeRetTestVtable {
         destroy: JumpThreadingTestDifferentSizeRetTest::destroy,
         delete: |p0| unsafe {
@@ -4787,7 +4692,7 @@ pub static JUMP_THREADING_TEST_REWIRE_GAP_JUMP1_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_jump_threading_test_rewire_gap_jump1_test_test_info() {
     *JUMP_THREADING_TEST_REWIRE_GAP_JUMP1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RewireGapJump1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1020)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 1020), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 1020), UniquePtrJumpThreadingTestRewireGapJump1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JumpThreadingTestRewireGapJump1Test>, UniquePtrJumpThreadingTestRewireGapJump1Test>(TestFactoryImpl::<JumpThreadingTestRewireGapJump1Test>::new_jump_threading_test_rewire_gap_jump1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RewireGapJump1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1020)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 1020), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 1020), UniquePtrJumpThreadingTestRewireGapJump1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestRewireGapJump1Test>(TestFactoryImpl::<JumpThreadingTestRewireGapJump1Test>::new_jump_threading_test_rewire_gap_jump1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4820,7 +4725,7 @@ pub static JUMP_THREADING_TEST_REWIRE_GAP_JUMP1_TEST_VTABLE: rt::Const<(
     rt::VTable<JumpThreadingTestRewireGapJump1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestRewireGapJump1TestVtable {
         destroy: JumpThreadingTestRewireGapJump1Test::destroy,
         delete: |p0| unsafe {
@@ -4883,7 +4788,7 @@ pub static JUMP_THREADING_TEST_REWIRE_GAP_JUMP2_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_jump_threading_test_rewire_gap_jump2_test_test_info() {
     *JUMP_THREADING_TEST_REWIRE_GAP_JUMP2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RewireGapJump2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1044)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 1044), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 1044), UniquePtrJumpThreadingTestRewireGapJump2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JumpThreadingTestRewireGapJump2Test>, UniquePtrJumpThreadingTestRewireGapJump2Test>(TestFactoryImpl::<JumpThreadingTestRewireGapJump2Test>::new_jump_threading_test_rewire_gap_jump2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RewireGapJump2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1044)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 1044), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 1044), UniquePtrJumpThreadingTestRewireGapJump2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestRewireGapJump2Test>(TestFactoryImpl::<JumpThreadingTestRewireGapJump2Test>::new_jump_threading_test_rewire_gap_jump2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4916,7 +4821,7 @@ pub static JUMP_THREADING_TEST_REWIRE_GAP_JUMP2_TEST_VTABLE: rt::Const<(
     rt::VTable<JumpThreadingTestRewireGapJump2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestRewireGapJump2TestVtable {
         destroy: JumpThreadingTestRewireGapJump2Test::destroy,
         delete: |p0| unsafe {
@@ -4990,7 +4895,7 @@ pub static JUMP_THREADING_TEST_PROPAGATE_SWITCH_TARGET_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_jump_threading_test_propagate_switch_target_test_test_info() {
     *JUMP_THREADING_TEST_PROPAGATE_SWITCH_TARGET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropagateSwitchTarget".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1075)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 1075), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 1075), UniquePtrJumpThreadingTestPropagateSwitchTargetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JumpThreadingTestPropagateSwitchTargetTest>, UniquePtrJumpThreadingTestPropagateSwitchTargetTest>(TestFactoryImpl::<JumpThreadingTestPropagateSwitchTargetTest>::new_jump_threading_test_propagate_switch_target_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropagateSwitchTarget".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1075)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 1075), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(), 1075), UniquePtrJumpThreadingTestPropagateSwitchTargetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJumpThreadingTestPropagateSwitchTargetTest>(TestFactoryImpl::<JumpThreadingTestPropagateSwitchTargetTest>::new_jump_threading_test_propagate_switch_target_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5023,7 +4928,7 @@ pub static JUMP_THREADING_TEST_PROPAGATE_SWITCH_TARGET_TEST_VTABLE: rt::Const<(
     rt::VTable<JumpThreadingTestPropagateSwitchTargetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JumpThreadingTestPropagateSwitchTargetTestVtable {
         destroy: JumpThreadingTestPropagateSwitchTargetTest::destroy,
         delete: |p0| unsafe {

@@ -4,12 +4,12 @@
 //
 // From include/cppgc/heap-statistics.h
 
-use crate::include::v8_maybe::{Destroy, New, NewWithZone};
+use crate::include::v8_maybe::{Dtor, New, NewWithZone};
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::vector::vector;
 use crate::src::base::lazy_instance::Construct;
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 
 /// `HeapStatistics` contains memory consumption and utilization statistics for a
 /// cppgc heap.
@@ -42,8 +42,8 @@ impl HeapStatistics {
             used_size_bytes: 0,
             pooled_memory_size_bytes: 0,
             detail_level: DetailLevel::Brief,
-            space_stats: vector::<SpaceStatistics, allocator<SpaceStatistics>>::new(),
-            type_names: vector::<string, allocator<string>>::new(),
+            space_stats: vector::new(),
+            type_names: vector::new(),
         }
     }
 
@@ -55,21 +55,15 @@ impl HeapStatistics {
         (*this).used_size_bytes = (*other).used_size_bytes;
         (*this).pooled_memory_size_bytes = (*other).pooled_memory_size_bytes;
         (*this).detail_level = (*other).detail_level;
-        vector::<SpaceStatistics, allocator<SpaceStatistics>>::assign_move_move(
-            &raw mut (*this).space_stats,
-            &raw mut (*other).space_stats,
-        );
-        vector::<string, allocator<string>>::assign_move_move(
-            &raw mut (*this).type_names,
-            &raw mut (*other).type_names,
-        );
+        vector::assign_move_move(&raw mut (*this).space_stats, &raw mut (*other).space_stats);
+        vector::assign_move_move(&raw mut (*this).type_names, &raw mut (*other).type_names);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).type_names);
-        vector::<SpaceStatistics, allocator<SpaceStatistics>>::destroy_2(&raw mut (*this).space_stats);
+        vector::destroy_2(&raw mut (*this).type_names);
+        vector::destroy_2(&raw mut (*this).space_stats);
     }
 }
 
@@ -153,12 +147,7 @@ pub struct SpaceStatistics {
 impl PageStatistics {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            committed_size_bytes: 0,
-            resident_size_bytes: 0,
-            used_size_bytes: 0,
-            object_statistics: vector::<ObjectStatsEntry, allocator<ObjectStatsEntry>>::new(),
-        }
+        Self { committed_size_bytes: 0, resident_size_bytes: 0, used_size_bytes: 0, object_statistics: vector::new() }
     }
 
     #[inline]
@@ -167,42 +156,34 @@ impl PageStatistics {
             committed_size_bytes: (*other).committed_size_bytes,
             resident_size_bytes: (*other).resident_size_bytes,
             used_size_bytes: (*other).used_size_bytes,
-            object_statistics: vector::<ObjectStatsEntry, allocator<ObjectStatsEntry>>::new_move(
-                &raw mut (*other).object_statistics,
-            ),
+            object_statistics: vector::new_move(&raw mut (*other).object_statistics),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<ObjectStatsEntry, allocator<ObjectStatsEntry>>::destroy(&raw mut (*this).object_statistics);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).object_statistics); }
 }
 
 impl FreeListStatistics {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            bucket_size: vector::<usize, allocator<usize>>::new(),
-            free_count: vector::<usize, allocator<usize>>::new(),
-            free_size: vector::<usize, allocator<usize>>::new(),
-        }
+        Self { bucket_size: vector::new(), free_count: vector::new(), free_size: vector::new() }
     }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            bucket_size: vector::<usize, allocator<usize>>::new_move(&raw mut (*other).bucket_size),
-            free_count: vector::<usize, allocator<usize>>::new_move(&raw mut (*other).free_count),
-            free_size: vector::<usize, allocator<usize>>::new_move(&raw mut (*other).free_size),
+            bucket_size: vector::new_move(&raw mut (*other).bucket_size),
+            free_count: vector::new_move(&raw mut (*other).free_count),
+            free_size: vector::new_move(&raw mut (*other).free_size),
         }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<usize, allocator<usize>>::destroy(&raw mut (*this).free_size);
-        vector::<usize, allocator<usize>>::destroy(&raw mut (*this).free_count);
-        vector::<usize, allocator<usize>>::destroy(&raw mut (*this).bucket_size);
+        vector::destroy(&raw mut (*this).free_size);
+        vector::destroy(&raw mut (*this).free_count);
+        vector::destroy(&raw mut (*this).bucket_size);
     }
 }
 
@@ -213,7 +194,7 @@ impl SpaceStatistics {
         (*this).committed_size_bytes = 0;
         (*this).resident_size_bytes = 0;
         (*this).used_size_bytes = 0;
-        (*this).page_stats = vector::<PageStatistics, allocator<PageStatistics>>::new();
+        (*this).page_stats = vector::new();
         (*this).free_list_stats = FreeListStatistics::new();
     }
 
@@ -223,15 +204,14 @@ impl SpaceStatistics {
         (*this).committed_size_bytes = (*other).committed_size_bytes;
         (*this).resident_size_bytes = (*other).resident_size_bytes;
         (*this).used_size_bytes = (*other).used_size_bytes;
-        (*this).page_stats =
-            vector::<PageStatistics, allocator<PageStatistics>>::new_move(&raw mut (*other).page_stats);
+        (*this).page_stats = vector::new_move(&raw mut (*other).page_stats);
         (*this).free_list_stats = FreeListStatistics::new_move(&raw mut (*other).free_list_stats);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         FreeListStatistics::destroy(&raw mut (*this).free_list_stats);
-        vector::<PageStatistics, allocator<PageStatistics>>::destroy_2(&raw mut (*this).page_stats);
+        vector::destroy_2(&raw mut (*this).page_stats);
         string::destroy(&raw mut (*this).name);
     }
 }
@@ -243,10 +223,10 @@ impl rt::Destroy for HeapStatistics {
 
 rt::forward!(PageStatistics as New: new() -> Self = Self::new);
 rt::forward!(PageStatistics as NewWithZone<*mut PageStatistics, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(PageStatistics as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(PageStatistics as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 rt::forward!(SpaceStatistics as Construct: construct(this: *mut Self) = Self::construct);
-rt::forward!(SpaceStatistics as ConstructMove<*mut SpaceStatistics, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(SpaceStatistics as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(SpaceStatistics as Ctor<*mut SpaceStatistics, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(SpaceStatistics as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[cfg(feature = "libv8.so")]
 #[path = "../../embed/include/cppgc/heap_statistics.rs"]

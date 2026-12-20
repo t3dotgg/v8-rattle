@@ -43,7 +43,7 @@ impl __atomic_base<Option<unsafe extern "C" fn()>, CxxAtomicBaseImplFn> {
 #[derive(Clone, Copy)]
 pub struct AtomicPtr<_Tp, T> {
     pub base: __atomic_base<_Tp, T>,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 pub type AtomicPtrI32 =
@@ -73,21 +73,17 @@ impl<_Tp: Copy> AtomicPtr<_Tp, __cxx_atomic_base_impl<_Tp>> {
     where
         __atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>>: New_4,
     {
-        Self { base: <__atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>> as New_4>::new(), _of: std::marker::PhantomData }
+        Self { base: <__atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>> as New_4>::new(), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_d(__d: _Tp) -> Self {
-        Self { base: __atomic_base::<_Tp, __cxx_atomic_base_impl<_Tp>>::from_d(__d), _of: std::marker::PhantomData }
+    pub unsafe fn from_value(__d: _Tp) -> Self {
+        Self { base: __atomic_base::<_Tp, __cxx_atomic_base_impl<_Tp>>::from_value(__d), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, __d: _Tp) -> _Tp {
-        __atomic_base::<_Tp, __cxx_atomic_base_impl<_Tp>>::store(
-            this as *mut __atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>>,
-            __d,
-            MEMORY_ORDER_SEQ_CST,
-        );
+        __atomic_base::store(this as *mut __atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>>, __d, MEMORY_ORDER_SEQ_CST);
         __d
     }
 }

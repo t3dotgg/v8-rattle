@@ -102,7 +102,7 @@ use crate::lib::string::string;
 
 impl AlphaNum {
     #[inline]
-    pub unsafe fn with_v(v: Duration, sink: *mut StringifySink) -> Self {
+    pub unsafe fn with_value(v: Duration, sink: *mut StringifySink) -> Self {
         Self { piece: extract_stringification(sink, v), digits: rt::room!([i8; 32]) }
     }
 }

@@ -1,8 +1,9 @@
 // From third_party/fuzztest/src/fuzztest/init_fuzztest.cc
 
+use std::ptr;
 use crate::imports::{
     construct_with_file_and_failure_msg, cout, exit, getenv, parse_abseil_flags_only, shl_string_view, stderr,
-    str_cat_with_c,
+    str_cat_with_alpha_num,
 };
 use crate::lib::absl::flags::flag::{get_flag, get_flag_2, get_flag_3, get_flag_bool};
 use crate::lib::absl::flags::internal::flag::{
@@ -36,7 +37,7 @@ use crate::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate;
 use crate::lib::absl::strings::match_::{starts_with, str_contains, str_contains_i8};
 use crate::lib::absl::strings::numbers::simple_atoi;
 use crate::lib::absl::strings::str_cat::AlphaNum;
-use crate::lib::absl::strings::str_format::f_print_f;
+use crate::lib::absl::strings::str_format::fprintf_with_arg;
 use crate::lib::absl::strings::str_join::str_join;
 use crate::lib::absl::time::time::{Duration, eq_duration, infinite_duration, le, zero_duration};
 use crate::lib::functional::function_6;
@@ -51,7 +52,7 @@ use crate::lib::string_view::string_view;
 use crate::lib::type_traits::CallWithAlt;
 use crate::lib::vector::vector;
 use crate::test_::unittests::copies::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate0;
-use crate::test_::unittests::copies::lib::absl::strings::str_format::f_print_f_io_file;
+use crate::test_::unittests::copies::lib::absl::strings::str_format::fprintf_io_file;
 use crate::test_::unittests::copies::lib::absl::time::time::seconds_i32;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, FlatHashSetStringAllocator};
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{StringEq, StringHash};
@@ -99,7 +100,7 @@ pub unsafe fn start_flags_nolist_fuzz_tests() {
                 c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr()
             )
         );
-        <FlagRegistrar<bool>>::on_update(t, Closure::to_fn(&Closure { _empty: 0 })).to_flag_registrar_empty()
+        FlagRegistrar::on_update(t, Closure::to_fn(&Closure { _empty: 0 })).to_flag_registrar_empty()
     };
 }
 
@@ -111,7 +112,7 @@ pub struct Closure {
 
 impl Closure {
     #[inline]
-    pub unsafe fn __invoke() { Self::call(std::ptr::null::<Self>()); }
+    pub unsafe fn __invoke() { Self::call(ptr::null()); }
 
     #[inline]
     pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn()> { Some(Self::__invoke) }
@@ -166,7 +167,7 @@ impl AbslFlagDefaultGenForfuzz {
             rt::temp!(t, string);
             rt::temp!(t_2, Self);
             let v = t_2.p();
-            *t.p() = string::with_t(*UNSPECIFIED.p(), rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_string_view(*UNSPECIFIED.p(), rt::zeroed!(allocator<i8>));
             init_default_value_basic_string(&raw mut (*v).value, t.live());
             rt::new_at(absl_flag_default_loc as *mut string, string::new_move(&raw mut (*t_2.live()).value));
         }
@@ -212,7 +213,7 @@ impl AbslFlagDefaultGenForfuzzFor {
     pub unsafe fn gen_(absl_flag_default_loc: *mut rt::c_void) {
         rt::new_at(
             absl_flag_default_loc as *mut Duration,
-            Self { value: init_default_value::<Duration>(infinite_duration()) }.value,
+            Self { value: init_default_value(infinite_duration()) }.value,
         );
     }
 }
@@ -259,7 +260,7 @@ impl AbslFlagDefaultGenForcorpusDatabase {
             rt::temp!(t, string);
             rt::temp!(t_2, Self);
             let v = t_2.p();
-            *t.p() = string::with_s(c"~/.cache/fuzztest".as_ptr(), rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_value(c"~/.cache/fuzztest".as_ptr(), rt::zeroed!(allocator<i8>));
             init_default_value_basic_string(&raw mut (*v).value, t.live());
             rt::new_at(absl_flag_default_loc as *mut string, string::new_move(&raw mut (*t_2.live()).value));
         }
@@ -355,7 +356,7 @@ impl AbslFlagDefaultGenForreplayCorpus {
             rt::temp!(t, string);
             rt::temp!(t_2, Self);
             let v = t_2.p();
-            *t.p() = string::with_t(*UNSPECIFIED.p(), rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_string_view(*UNSPECIFIED.p(), rt::zeroed!(allocator<i8>));
             init_default_value_basic_string(&raw mut (*v).value, t.live());
             rt::new_at(absl_flag_default_loc as *mut string, string::new_move(&raw mut (*t_2.live()).value));
         }
@@ -400,10 +401,7 @@ pub unsafe fn start_flags_replay_corpus_for() {
 impl AbslFlagDefaultGenForreplayCorpusFor {
     #[inline]
     pub unsafe fn gen_(absl_flag_default_loc: *mut rt::c_void) {
-        rt::new_at(
-            absl_flag_default_loc as *mut Duration,
-            Self { value: init_default_value::<Duration>(zero_duration()) }.value,
-        );
+        rt::new_at(absl_flag_default_loc as *mut Duration, Self { value: init_default_value(zero_duration()) }.value);
     }
 }
 
@@ -489,7 +487,7 @@ impl AbslFlagDefaultGenForupdateCorpusDatabase {
     pub unsafe fn gen_(absl_flag_default_loc: *mut rt::c_void) {
         rt::new_at(
             absl_flag_default_loc as *mut optional<bool>,
-            Self { value: init_default_value::<optional<bool>>(optional::<bool>::from_nullopt_t_bool(NULLOPT)) }.value,
+            Self { value: init_default_value(optional::<bool>::from_nullopt_t_bool(NULLOPT)) }.value,
         );
     }
 }
@@ -651,7 +649,7 @@ impl AbslFlagDefaultGenFortimeLimitPerInput {
     pub unsafe fn gen_(absl_flag_default_loc: *mut rt::c_void) {
         rt::new_at(
             absl_flag_default_loc as *mut Duration,
-            Self { value: init_default_value::<Duration>(infinite_duration()) }.value,
+            Self { value: init_default_value(infinite_duration()) }.value,
         );
     }
 }
@@ -697,8 +695,7 @@ impl AbslFlagDefaultGenForjobs {
         // TODO: b/385113025 - Simplify this once the configurations are unified.
         rt::new_at(
             absl_flag_default_loc as *mut optional<usize>,
-            Self { value: init_default_value::<optional<usize>>(optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT)) }
-                .value,
+            Self { value: init_default_value(optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT)) }.value,
         );
     }
 }
@@ -774,10 +771,7 @@ pub unsafe fn start_flags_subprocess_cleanup_timeout() {
 impl AbslFlagDefaultGenForsubprocessCleanupTimeout {
     #[inline]
     pub unsafe fn gen_(absl_flag_default_loc: *mut rt::c_void) {
-        rt::new_at(
-            absl_flag_default_loc as *mut Duration,
-            Self { value: init_default_value::<Duration>(seconds_i32(60)) }.value,
-        );
+        rt::new_at(absl_flag_default_loc as *mut Duration, Self { value: init_default_value(seconds_i32(60)) }.value);
     }
 }
 
@@ -990,11 +984,7 @@ pub static FLAGS_NOINTERNAL_OVERRIDE_FUZZ_TEST: rt::Global<FlagRegistrarEmpty> =
 pub unsafe fn start_flags_nointernal_override_fuzz_test() {
     _ = {
         rt::local!(FlagRegistrar<OptionalStringBasicString, FlagValue<OptionalStringBasicString>>, t = FlagRegistrar::<OptionalStringBasicString, FlagValue<OptionalStringBasicString>>::construct(FLAGS_INTERNAL_OVERRIDE_FUZZ_TEST.p(), c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr()));
-        FlagRegistrar::<OptionalStringBasicString, FlagValue<OptionalStringBasicString>>::on_update(
-            t,
-            Closure_2::to_fn(&Closure_2 { _empty: 0 }),
-        )
-        .to_flag_registrar_empty()
+        FlagRegistrar::on_update(t, Closure_2::to_fn(&Closure_2 { _empty: 0 })).to_flag_registrar_empty()
     };
 }
 
@@ -1028,7 +1018,7 @@ pub struct Closure_2 {
 
 impl Closure_2 {
     #[inline]
-    pub unsafe fn __invoke() { Self::call(std::ptr::null::<Self>()); }
+    pub unsafe fn __invoke() { Self::call(ptr::null()); }
 
     #[inline]
     pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn()> { Some(Self::__invoke) }
@@ -1044,8 +1034,8 @@ impl Closure_2 {
             ) || !getenv(c"CENTIPEDE_RUNNER_FLAGS".as_ptr()).is_null())
             {
                 construct_with_file_and_failure_msg(t_2.p(), c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(), 233, c"!absl::GetFlag(FLAGS_internal_override_fuzz_test) .has_value() || std::getenv(\"CENTIPEDE_RUNNER_FLAGS\") != nullptr".as_ptr());
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<52>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t_2.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -1082,11 +1072,7 @@ pub static FLAGS_NOINTERNAL_OVERRIDE_TOTAL_TIME_LIMIT: rt::Global<FlagRegistrarE
 pub unsafe fn start_flags_nointernal_override_total_time_limit() {
     _ = {
         rt::local!(FlagRegistrar<Duration, FlagValueSequenceLocked<Duration>>, t = FlagRegistrar::<Duration, FlagValueSequenceLocked<Duration>>::construct(FLAGS_INTERNAL_OVERRIDE_TOTAL_TIME_LIMIT.p(), c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr()));
-        FlagRegistrar::<Duration, FlagValueSequenceLocked<Duration>>::on_update(
-            t,
-            Closure_3::to_fn(&Closure_3 { _empty: 0 }),
-        )
-        .to_flag_registrar_empty()
+        FlagRegistrar::on_update(t, Closure_3::to_fn(&Closure_3 { _empty: 0 })).to_flag_registrar_empty()
     };
 }
 
@@ -1095,7 +1081,7 @@ impl AbslFlagDefaultGenForinternalOverrideTotalTimeLimit {
     pub unsafe fn gen_(absl_flag_default_loc: *mut rt::c_void) {
         rt::new_at(
             absl_flag_default_loc as *mut Duration,
-            Self { value: init_default_value::<Duration>(infinite_duration()) }.value,
+            Self { value: init_default_value(infinite_duration()) }.value,
         );
     }
 }
@@ -1108,7 +1094,7 @@ pub struct Closure_3 {
 
 impl Closure_3 {
     #[inline]
-    pub unsafe fn __invoke() { Self::call(std::ptr::null::<Self>()); }
+    pub unsafe fn __invoke() { Self::call(ptr::null()); }
 
     #[inline]
     pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn()> { Some(Self::__invoke) }
@@ -1117,12 +1103,12 @@ impl Closure_3 {
     pub unsafe fn call(this: *const Self) {
         {
             rt::temp!(t, LogMessageFatal);
-            if !(eq_duration(get_flag_2::<Duration>(FLAGS_INTERNAL_OVERRIDE_TOTAL_TIME_LIMIT.p()), infinite_duration())
+            if !(eq_duration(get_flag_2(FLAGS_INTERNAL_OVERRIDE_TOTAL_TIME_LIMIT.p()), infinite_duration())
                 || !getenv(c"CENTIPEDE_RUNNER_FLAGS".as_ptr()).is_null())
             {
                 construct_with_file_and_failure_msg(t.p(), c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(), 249, c"absl::GetFlag(FLAGS_internal_override_total_time_limit) == absl::InfiniteDuration() || std::getenv(\"CENTIPEDE_RUNNER_FLAGS\") != nullptr".as_ptr());
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<59>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -1166,11 +1152,7 @@ pub static FLAGS_NOINTERNAL_CRASHING_INPUT_TO_REPRODUCE: rt::Global<FlagRegistra
 pub unsafe fn start_flags_nointernal_crashing_input_to_reproduce() {
     _ = {
         rt::local!(FlagRegistrar<OptionalStringBasicString, FlagValue<OptionalStringBasicString>>, t = FlagRegistrar::<OptionalStringBasicString, FlagValue<OptionalStringBasicString>>::construct(FLAGS_INTERNAL_CRASHING_INPUT_TO_REPRODUCE.p(), c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr()));
-        FlagRegistrar::<OptionalStringBasicString, FlagValue<OptionalStringBasicString>>::on_update(
-            t,
-            Closure_4::to_fn(&Closure_4 { _empty: 0 }),
-        )
-        .to_flag_registrar_empty()
+        FlagRegistrar::on_update(t, Closure_4::to_fn(&Closure_4 { _empty: 0 })).to_flag_registrar_empty()
     };
 }
 
@@ -1204,7 +1186,7 @@ pub struct Closure_4 {
 
 impl Closure_4 {
     #[inline]
-    pub unsafe fn __invoke() { Self::call(std::ptr::null::<Self>()); }
+    pub unsafe fn __invoke() { Self::call(ptr::null()); }
 
     #[inline]
     pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn()> { Some(Self::__invoke) }
@@ -1220,8 +1202,8 @@ impl Closure_4 {
             ) || !getenv(c"CENTIPEDE_RUNNER_FLAGS".as_ptr()).is_null())
             {
                 construct_with_file_and_failure_msg(t_2.p(), c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(), 264, c"!absl::GetFlag(FLAGS_internal_crashing_input_to_reproduce) .has_value() || std::getenv(\"CENTIPEDE_RUNNER_FLAGS\") != nullptr".as_ptr());
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<61>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t_2.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -1237,12 +1219,11 @@ impl Closure_4 {
 ///
 /// REQUIRES: `main()` has started before calling this function.
 pub unsafe fn list_registered_tests(ret: *mut vector<string, allocator<string>>) {
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _result = rt::guard(ret);
-    for_each_test(FunctionRef::<unsafe fn(usize, *mut FuzzTest)>::new::<
-        *mut ListRegisteredTestsClosure,
-        ListRegisteredTestsClosure,
-    >(&mut ListRegisteredTestsClosure { result: ret }));
+    for_each_test(FunctionRef::new::<ListRegisteredTestsClosure, *mut ListRegisteredTestsClosure>(
+        &mut ListRegisteredTestsClosure { result: ret },
+    ));
     core::mem::forget(_result);
 }
 
@@ -1257,7 +1238,7 @@ impl ListRegisteredTestsClosure {
     pub unsafe fn call(this: *const Self, test: *const FuzzTest) {
         {
             rt::temp!(t, string);
-            vector::<string, allocator<string>>::push_back((*this).result, {
+            vector::<string, allocator<string>>::push_back_string_basic_string((*this).result, {
                 FuzzTest::full_name(t.p(), test);
                 t.live()
             });
@@ -1282,17 +1263,15 @@ impl ListRegisteredTestsClosure {
 ///
 /// REQUIRES: `main()` has started before calling this function.
 pub unsafe fn get_matching_fuzz_test_or_exit(ret: *mut string, name: string_view) {
-    rt::scoped!(string, partial_name = string::with_t(name, rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, partial_name = string::with_string_view(name, rt::zeroed!(allocator<i8>)));
     rt::object!(vector<string, allocator<string>>, full_names = list_registered_tests());
     rt::scoped!(
         vector<*const string, allocator<*const string>>,
         matches = vector::<*const string, allocator<*const string>>::new()
     );
-    for full_name in rt::each(
-        vector::<string, allocator<string>>::begin(full_names).__i,
-        vector::<string, allocator<string>>::end(full_names).__i,
-    ) {
-        if str_contains(string::to_string_view(full_name), string::to_string_view(&raw const partial_name)) {
+    for full_name in rt::each(vector::begin(full_names).__i, vector::end(full_names).__i) {
+        if str_contains(string::to_basic_string_view(full_name), string::to_basic_string_view(&raw const partial_name))
+        {
             if eq(full_name, &raw const partial_name) {
                 // In case of an exact match, we end the search and use it. This is to
                 // handle the case when we want to select `MySuite.MyTest`, but the
@@ -1300,40 +1279,34 @@ pub unsafe fn get_matching_fuzz_test_or_exit(ret: *mut string, name: string_view
                 *ret = string::new_copy(full_name);
                 return;
             } else {
-                vector::<*const string, allocator<*const string>>::push_back_move(&raw mut matches, full_name);
+                vector::push_back(&raw mut matches, full_name);
             }
         }
     }
-    if vector::<*const string, allocator<*const string>>::empty(&raw const matches) {
-        f_print_f::<524292, string>(
+    if vector::empty(&raw const matches) {
+        fprintf_with_arg(
             *stderr.p(),
             &FormatSpecTemplate::<524292>::new(c"\n\nNo FUZZ_TEST matches the name: %s\n\n".as_ptr()),
             &raw const partial_name,
         );
-        f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"Valid tests:\n".as_ptr()));
-        for full_name in rt::each(
-            vector::<string, allocator<string>>::begin(full_names).__i,
-            vector::<string, allocator<string>>::end(full_names).__i,
-        ) {
-            f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c" %s\n".as_ptr()), full_name);
+        fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"Valid tests:\n".as_ptr()));
+        for full_name in rt::each(vector::begin(full_names).__i, vector::end(full_names).__i) {
+            fprintf_with_arg(*stderr.p(), &FormatSpecTemplate::<524292>::new(c" %s\n".as_ptr()), full_name);
         }
         exit(1);
-    } else if vector::<*const string, allocator<*const string>>::size(&raw const matches) > 1 {
-        f_print_f::<524292, string>(
+    } else if vector::size(&raw const matches) > 1 {
+        fprintf_with_arg(
             *stderr.p(),
             &FormatSpecTemplate::<524292>::new(c"\n\nMultiple FUZZ_TESTs match the name: %s\n\n".as_ptr()),
             &raw const partial_name,
         );
-        f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"Please select one. Matching tests:\n".as_ptr()));
-        for full_name in rt::values(
-            vector::<*const string, allocator<*const string>>::begin_mut(&raw mut matches).__i,
-            vector::<*const string, allocator<*const string>>::end_mut(&raw mut matches).__i,
-        ) {
-            f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c" %s\n".as_ptr()), full_name);
+        fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"Please select one. Matching tests:\n".as_ptr()));
+        for full_name in rt::values(vector::begin_mut(&raw mut matches).__i, vector::end_mut(&raw mut matches).__i) {
+            fprintf_with_arg(*stderr.p(), &FormatSpecTemplate::<524292>::new(c" %s\n".as_ptr()), full_name);
         }
         exit(1);
     }
-    *ret = string::new_copy(*vector::<*const string, allocator<*const string>>::index_mut(&raw mut matches, 0));
+    *ret = string::new_copy(*vector::index_mut(&raw mut matches, 0));
 }
 
 pub unsafe fn get_fuzzing_time() -> optional<Duration> {
@@ -1345,7 +1318,7 @@ pub unsafe fn get_fuzzing_time() -> optional<Duration> {
         rt::temp!(t, string);
         crate::lib::string_view::eq(
             *UNSPECIFIED.p(),
-            string::to_string_view({
+            string::to_basic_string_view({
                 get_flag::<string>(t.p(), FLAGS_FUZZ.p());
                 t.live()
             }),
@@ -1353,7 +1326,7 @@ pub unsafe fn get_fuzzing_time() -> optional<Duration> {
     } {
         return optional::from_nullopt_t(NULLOPT);
     }
-    optional::from_v(fuzz_time_limit)
+    optional::from_value(fuzz_time_limit)
 }
 
 pub unsafe fn get_replay_corpus_time() -> optional<Duration> {
@@ -1362,7 +1335,7 @@ pub unsafe fn get_replay_corpus_time() -> optional<Duration> {
         rt::temp!(t, string);
         crate::lib::string_view::eq(
             *UNSPECIFIED.p(),
-            string::to_string_view({
+            string::to_basic_string_view({
                 get_flag::<string>(t.p(), FLAGS_REPLAY_CORPUS.p());
                 t.live()
             }),
@@ -1374,7 +1347,7 @@ pub unsafe fn get_replay_corpus_time() -> optional<Duration> {
         rt::temp!(t, string);
         !crate::lib::string_view::eq(
             *UNSPECIFIED.p(),
-            string::to_string_view({
+            string::to_basic_string_view({
                 get_flag::<string>(t.p(), FLAGS_REPLAY_CORPUS.p());
                 t.live()
             }),
@@ -1382,15 +1355,16 @@ pub unsafe fn get_replay_corpus_time() -> optional<Duration> {
     } {
         replay_corpus_time_limit = infinite_duration();
     }
-    optional::from_v(replay_corpus_time_limit)
+    optional::from_value(replay_corpus_time_limit)
 }
 
 pub unsafe fn get_default_update_corpus_database() -> bool {
     let mut test_to_fuzz = rt::room!(string);
-    get_flag::<string>(&raw mut test_to_fuzz, FLAGS_FUZZ.p());
+    get_flag(&raw mut test_to_fuzz, FLAGS_FUZZ.p());
     let _test_to_fuzz = rt::guard(&raw mut test_to_fuzz);
-    let is_fuzzing = !crate::lib::string_view::eq(*UNSPECIFIED.p(), string::to_string_view(&raw const test_to_fuzz))
-        || get_fuzzing_time().base.base.base.base.base.has_value();
+    let is_fuzzing =
+        !crate::lib::string_view::eq(*UNSPECIFIED.p(), string::to_basic_string_view(&raw const test_to_fuzz))
+            || get_fuzzing_time().base.base.base.base.base.has_value();
     is_fuzzing && !get_replay_corpus_time().base.base.base.base.base.has_value()
 }
 
@@ -1399,11 +1373,11 @@ pub unsafe fn create_configurations_from_flags(ret: *mut Configuration, binary_i
     let fuzzing_time_limit = get_fuzzing_time();
     let replay_corpus_time_limit = get_replay_corpus_time();
     let mut override_fuzz_test = rt::room!(OptionalStringBasicString);
-    get_flag::<OptionalStringBasicString>(&raw mut override_fuzz_test, FLAGS_INTERNAL_OVERRIDE_FUZZ_TEST.p());
+    get_flag(&raw mut override_fuzz_test, FLAGS_INTERNAL_OVERRIDE_FUZZ_TEST.p());
     let _override_fuzz_test = rt::guard(&raw mut override_fuzz_test);
     let replay_coverage_inputs = fuzzing_time_limit.base.base.base.base.base.has_value()
         || replay_corpus_time_limit.base.base.base.base.base.has_value();
-    let update_corpus_database = optional::<bool>::value_or_move(
+    let update_corpus_database = optional::value_or_move(
         &mut get_flag_3::<optional<bool>, FlagValueValueAndInitBit<optional<bool>>>(FLAGS_UPDATE_CORPUS_DATABASE.p()),
         &mut get_default_update_corpus_database(),
     );
@@ -1412,9 +1386,9 @@ pub unsafe fn create_configurations_from_flags(ret: *mut Configuration, binary_i
     ) {
         get_flag_2::<Duration>(FLAGS_INTERNAL_OVERRIDE_TOTAL_TIME_LIMIT.p())
     } else if fuzzing_time_limit.base.base.base.base.base.has_value() {
-        *optional::<Duration>::deref(&raw const fuzzing_time_limit)
+        *optional::deref(&raw const fuzzing_time_limit)
     } else if replay_corpus_time_limit.base.base.base.base.base.has_value() {
-        *optional::<Duration>::deref(&raw const replay_corpus_time_limit)
+        *optional::deref(&raw const replay_corpus_time_limit)
     } else {
         zero_duration()
     };
@@ -1429,16 +1403,16 @@ pub unsafe fn create_configurations_from_flags(ret: *mut Configuration, binary_i
     let jobs = get_flag_2::<optional<usize>>(FLAGS_JOBS.p());
     {
         rt::temp!(t, LogMessageFatal);
-        if !(!jobs.base.base.base.base.base.has_value() || *optional::<usize>::deref(&raw const jobs) > 0) {
+        if !(!jobs.base.base.base.base.base.has_value() || *optional::deref(&raw const jobs) > 0) {
             construct_with_file_and_failure_msg(
                 t.p(),
                 c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(),
                 376,
                 c"!jobs.has_value() || *jobs > 0".as_ptr(),
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<19>(
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                 shl_string_view(
-                    LogMessage::shl_i8::<17>(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"If specified, --\0"),
                     ),
@@ -1452,12 +1426,12 @@ pub unsafe fn create_configurations_from_flags(ret: *mut Configuration, binary_i
     let max_jobs_env = getenv(c"FUZZTEST_MAX_JOBS".as_ptr()) as *const i8;
     if !max_jobs_env.is_null() {
         let mut max_jobs: usize = 0;
-        if simple_atoi::<usize>(string_view::from_s(max_jobs_env), &raw mut max_jobs) && max_jobs > 0 {
+        if simple_atoi(string_view::from_value(max_jobs_env), &raw mut max_jobs) && max_jobs > 0 {
             if num_jobs > max_jobs {
                 num_jobs = max_jobs;
             }
         } else {
-            f_print_f_io_file(
+            fprintf_io_file(
                 *stderr.p(),
                 &FormatSpecTemplate0::new(
                     c"[!] Failed to parse FUZZTEST_MAX_JOBS as a positive integer - will not limit jobs.\n".as_ptr(),
@@ -1466,12 +1440,12 @@ pub unsafe fn create_configurations_from_flags(ret: *mut Configuration, binary_i
         }
     }
     let mut corpus_database = rt::room!(string);
-    get_flag::<string>(&raw mut corpus_database, FLAGS_CORPUS_DATABASE.p());
+    get_flag(&raw mut corpus_database, FLAGS_CORPUS_DATABASE.p());
     let _corpus_database = rt::guard(&raw mut corpus_database);
-    if starts_with(string::to_string_view(&raw const corpus_database), string_view::of(c"~/")) {
+    if starts_with(string::to_basic_string_view(&raw const corpus_database), string_view::of(c"~/")) {
         let home = getenv(c"HOME".as_ptr()) as *const i8;
         if !home.is_null() && *home.add(0) != 0 {
-            string::replace_s(&raw mut corpus_database, 0, 1, home);
+            string::replace_value(&raw mut corpus_database, 0, 1, home);
         }
     }
     if !string::empty(&raw const corpus_database)
@@ -1483,7 +1457,7 @@ pub unsafe fn create_configurations_from_flags(ret: *mut Configuration, binary_i
             let mut t_3 = rt::room!(AlphaNum);
             let mut t_4 = rt::room!(AlphaNum);
             rt::temp!(t_2, string);
-            str_cat_with_c(
+            str_cat_with_alpha_num(
                 t_2.p(),
                 {
                     t = AlphaNum::new(getenv(c"TEST_SRCDIR".as_ptr()));
@@ -1509,9 +1483,9 @@ pub unsafe fn create_configurations_from_flags(ret: *mut Configuration, binary_i
     // stack_limit=
     // rss_limit=
     (*ret).corpus_database = string::new_copy(&raw const corpus_database);
-    (*ret).stats_root = string::with_s(/* stats_root= */ rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-    (*ret).workdir_root = string::with_s(/* workdir_root= */ rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-    (*ret).binary_identifier = string::with_t(binary_identifier, rt::zeroed!(allocator<i8>));
+    (*ret).stats_root = string::with_value(/* stats_root= */ rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    (*ret).workdir_root = string::with_value(/* workdir_root= */ rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    (*ret).binary_identifier = string::with_string_view(binary_identifier, rt::zeroed!(allocator<i8>));
     list_registered_tests(&raw mut (*ret).fuzz_tests);
     list_registered_tests(&raw mut (*ret).fuzz_tests_in_current_shard);
     (*ret).continue_after_crash = get_flag_bool(FLAGS_CONTINUE_AFTER_CRASH.p());
@@ -1520,27 +1494,21 @@ pub unsafe fn create_configurations_from_flags(ret: *mut Configuration, binary_i
     (*ret).only_replay = replay_corpus_time_limit.base.base.base.base.base.has_value();
     (*ret).update_corpus_database = update_corpus_database;
     (*ret).replay_in_single_process = false;
-    get_flag::<OptionalStringBasicString>(&raw mut (*ret).execution_id, FLAGS_EXECUTION_ID.p());
+    get_flag(&raw mut (*ret).execution_id, FLAGS_EXECUTION_ID.p());
     (*ret).print_subprocess_log = get_flag_bool(FLAGS_PRINT_SUBPROCESS_LOG.p());
-    (*ret).subprocess_cleanup_timeout = get_flag_2::<Duration>(FLAGS_SUBPROCESS_CLEANUP_TIMEOUT.p());
+    (*ret).subprocess_cleanup_timeout = get_flag_2(FLAGS_SUBPROCESS_CLEANUP_TIMEOUT.p());
     (*ret).stack_limit = get_flag_3::<usize, FlagValueOneWordAtomic>(FLAGS_STACK_LIMIT_KB.p()).wrapping_mul(1024);
     (*ret).rss_limit =
         get_flag_3::<usize, FlagValueOneWordAtomic>(FLAGS_RSS_LIMIT_MB.p()).wrapping_mul(1024).wrapping_mul(1024);
-    (*ret).time_limit_per_input = get_flag_2::<Duration>(FLAGS_TIME_LIMIT_PER_INPUT.p());
+    (*ret).time_limit_per_input = get_flag_2(FLAGS_TIME_LIMIT_PER_INPUT.p());
     (*ret).time_limit = time_limit;
     (*ret).time_budget_type = time_budget_type;
     (*ret).jobs = num_jobs;
-    get_flag::<OptionalStringBasicString>(&raw mut (*ret).centipede_command, FLAGS_INTERNAL_CENTIPEDE_COMMAND.p());
-    get_flag::<OptionalStringBasicString>(
-        &raw mut (*ret).crashing_input_to_reproduce,
-        FLAGS_INTERNAL_CRASHING_INPUT_TO_REPRODUCE.p(),
-    );
-    (*ret).replay_crash_attempts = get_flag_3::<usize, FlagValueOneWordAtomic>(FLAGS_REPLAY_CRASH_ATTEMPTS.p());
+    get_flag(&raw mut (*ret).centipede_command, FLAGS_INTERNAL_CENTIPEDE_COMMAND.p());
+    get_flag(&raw mut (*ret).crashing_input_to_reproduce, FLAGS_INTERNAL_CRASHING_INPUT_TO_REPRODUCE.p());
+    (*ret).replay_crash_attempts = get_flag_3::<_, FlagValueOneWordAtomic>(FLAGS_REPLAY_CRASH_ATTEMPTS.p());
     (*ret).reproduction_command_template = OptionalStringBasicString::new();
-    function_6::construct::<ConfigurationClosure>(
-        &raw mut (*ret).preprocess_crash_reproducing,
-        ConfigurationClosure { _empty: 0 },
-    );
+    function_6::construct(&raw mut (*ret).preprocess_crash_reproducing, ConfigurationClosure { _empty: 0 });
 }
 
 /// Runs the FUZZ_TEST specified by `name` in fuzzing mode.
@@ -1560,12 +1528,11 @@ pub unsafe fn run_specified_fuzz_test(name: string_view, binary_id: string_view)
     rt::object!(string, matching_fuzz_test = get_matching_fuzz_test_or_exit(name));
     rt::object!(
         Configuration,
-        configuration = create_configurations_from_flags(string_view::with_s(binary_id.data(), binary_id.size()))
+        configuration = create_configurations_from_flags(string_view::with_value(binary_id.data(), binary_id.size()))
     );
-    for_each_test(FunctionRef::<unsafe fn(usize, *mut FuzzTest)>::new::<
-        *mut RunSpecifiedFuzzTestClosure,
-        RunSpecifiedFuzzTestClosure,
-    >(&mut RunSpecifiedFuzzTestClosure { matching_fuzz_test: matching_fuzz_test, configuration }));
+    for_each_test(FunctionRef::new::<RunSpecifiedFuzzTestClosure, *mut RunSpecifiedFuzzTestClosure>(
+        &mut RunSpecifiedFuzzTestClosure { matching_fuzz_test: matching_fuzz_test, configuration },
+    ));
 }
 
 #[repr(C)]
@@ -1586,8 +1553,8 @@ impl RunSpecifiedFuzzTestClosure {
         } {
             exit(FuzzTestFuzzerImpl::run_in_fuzzing_mode(
                 rt::scoped(FuzzTest::make(test)).0.arrow() as *mut FuzzTestFuzzerImpl,
-                /* argc= */ std::ptr::null_mut::<i32>(),
-                /* argv= */ std::ptr::null_mut::<*mut *mut i8>(),
+                /* argc= */ ptr::null_mut(),
+                /* argv= */ ptr::null_mut(),
                 (*this).configuration,
             ) as i32);
         }
@@ -1618,10 +1585,7 @@ pub unsafe fn init_fuzz_test(argc: *mut i32, argv: *mut *mut *mut i8, binary_id:
     if is_listing {
         {
             rt::object!(vector<string, allocator<string>>, range = list_registered_tests());
-            for name in rt::each(
-                vector::<string, allocator<string>>::begin_mut(range).__i,
-                vector::<string, allocator<string>>::end_mut(range).__i,
-            ) {
+            for name in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                 print_i8(print_string(print_str(cout.p(), c"[*] Fuzz test: ".as_ptr()), name), b'\n' as i8);
             }
         }
@@ -1639,25 +1603,25 @@ pub unsafe fn init_fuzz_test(argc: *mut i32, argv: *mut *mut *mut i8, binary_id:
                 461,
                 c"!fuzzing_time_limit || !replay_corpus_time_limit".as_ptr(),
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<63>(
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                 LogMessage::internal_stream(t.live() as *mut LogMessage),
                 rt::literal(b"Cannot run in fuzzing and corpus replay mode at the same time.\0"),
             ));
         }
     }
     let mut test_to_fuzz = rt::room!(string);
-    get_flag::<string>(&raw mut test_to_fuzz, FLAGS_FUZZ.p());
+    get_flag(&raw mut test_to_fuzz, FLAGS_FUZZ.p());
     let _test_to_fuzz = rt::guard(&raw mut test_to_fuzz);
     let mut test_to_replay_corpus = rt::room!(string);
-    get_flag::<string>(&raw mut test_to_replay_corpus, FLAGS_REPLAY_CORPUS.p());
+    get_flag(&raw mut test_to_replay_corpus, FLAGS_REPLAY_CORPUS.p());
     let _test_to_replay_corpus = rt::guard(&raw mut test_to_replay_corpus);
     let mut specified_test = rt::room!(OptionalStringBasicString);
     (|ret: *mut OptionalStringBasicString| {
         {
-            get_flag::<OptionalStringBasicString>(ret, FLAGS_INTERNAL_OVERRIDE_FUZZ_TEST.p());
+            get_flag(ret, FLAGS_INTERNAL_OVERRIDE_FUZZ_TEST.p());
             let _internal_selected_test = rt::guard(ret);
             if __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
-                &raw const (*ret).base.base.base.base.base,
+                ret as *const __optional_storage_base<string, __optional_destruct_base<string>>,
             ) {
                 core::mem::forget(_internal_selected_test);
                 return;
@@ -1665,20 +1629,22 @@ pub unsafe fn init_fuzz_test(argc: *mut i32, argv: *mut *mut *mut i8, binary_id:
         }
         {
             let mut test_to_fuzz = rt::room!(string);
-            get_flag::<string>(&raw mut test_to_fuzz, FLAGS_FUZZ.p());
+            get_flag(&raw mut test_to_fuzz, FLAGS_FUZZ.p());
             let _test_to_fuzz_2 = rt::guard(&raw mut test_to_fuzz);
-            if !crate::lib::string_view::eq(*UNSPECIFIED.p(), string::to_string_view(&raw const test_to_fuzz)) {
-                *ret = OptionalStringBasicString::from_v(&raw mut test_to_fuzz);
+            if !crate::lib::string_view::eq(*UNSPECIFIED.p(), string::to_basic_string_view(&raw const test_to_fuzz)) {
+                *ret = OptionalStringBasicString::from_value(&raw mut test_to_fuzz);
                 return;
             }
         }
         {
             let mut test_to_replay_corpus = rt::room!(string);
-            get_flag::<string>(&raw mut test_to_replay_corpus, FLAGS_REPLAY_CORPUS.p());
+            get_flag(&raw mut test_to_replay_corpus, FLAGS_REPLAY_CORPUS.p());
             let _test_to_replay_corpus_2 = rt::guard(&raw mut test_to_replay_corpus);
-            if !crate::lib::string_view::eq(*UNSPECIFIED.p(), string::to_string_view(&raw const test_to_replay_corpus))
-            {
-                *ret = OptionalStringBasicString::from_v(&raw mut test_to_replay_corpus);
+            if !crate::lib::string_view::eq(
+                *UNSPECIFIED.p(),
+                string::to_basic_string_view(&raw const test_to_replay_corpus),
+            ) {
+                *ret = OptionalStringBasicString::from_value(&raw mut test_to_replay_corpus);
                 return;
             }
         }
@@ -1690,7 +1656,7 @@ pub unsafe fn init_fuzz_test(argc: *mut i32, argv: *mut *mut *mut i8, binary_id:
     ) {
         rt::object!(
             string,
-            matching_fuzz_test = get_matching_fuzz_test_or_exit(string::to_string_view(
+            matching_fuzz_test = get_matching_fuzz_test_or_exit(string::to_basic_string_view(
                 OptionalStringBasicString::deref(&raw const specified_test)
             ))
         );
@@ -1700,15 +1666,15 @@ pub unsafe fn init_fuzz_test(argc: *mut i32, argv: *mut *mut *mut i8, binary_id:
     rt::scoped!(
         string,
         derived_binary_id = if binary_id.empty() {
-            string::with_t(basename(string_view::from_s(**argv.add(0))), rt::zeroed!(allocator<i8>))
+            string::with_string_view(basename(string_view::from_value(**argv.add(0))), rt::zeroed!(allocator<i8>))
         } else {
-            string::with_t(binary_id, rt::zeroed!(allocator<i8>))
+            string::with_string_view(binary_id, rt::zeroed!(allocator<i8>))
         }
     );
     rt::scoped!(OptionalStringBasicString, reproduction_command_template = OptionalStringBasicString::new());
     rt::object!(
         Configuration,
-        configuration = create_configurations_from_flags(string::to_string_view(&raw const derived_binary_id))
+        configuration = create_configurations_from_flags(string::to_basic_string_view(&raw const derived_binary_id))
     );
     OptionalStringBasicString::assign_optional(
         &raw mut (*configuration).reproduction_command_template,
@@ -1730,8 +1696,8 @@ pub unsafe fn init_fuzz_test(argc: *mut i32, argv: *mut *mut *mut i8, binary_id:
                 allocator<string>,
                 false,
             >(
-                vector::<string, allocator<string>>::begin_mut(&raw mut (*configuration).fuzz_tests),
-                vector::<string, allocator<string>>::end_mut(&raw mut (*configuration).fuzz_tests),
+                vector::begin_mut(&raw mut (*configuration).fuzz_tests),
+                vector::end_mut(&raw mut (*configuration).fuzz_tests),
                 0,
                 rt::zeroed!(StringHash),
                 rt::zeroed!(StringEq),
@@ -1741,19 +1707,16 @@ pub unsafe fn init_fuzz_test(argc: *mut i32, argv: *mut *mut *mut i8, binary_id:
         rt::scoped!(vector<string, allocator<string>>, non_fuzz_tests = vector::<string, allocator<string>>::new());
         {
             rt::object!(vector<*const TestInfo, allocator<*const TestInfo>>, range = get_registered_tests());
-            for test in rt::values(
-                vector::<*const TestInfo, allocator<*const TestInfo>>::begin_mut(range).__i,
-                vector::<*const TestInfo, allocator<*const TestInfo>>::end_mut(range).__i,
-            ) {
+            for test in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                 rt::object!(
                     string,
-                    test_name = str_cat_with_c(
+                    test_name = str_cat_with_alpha_num(
                         &AlphaNum::new(TestInfo::test_suite_name(test)),
                         &AlphaNum::new(c".".as_ptr()),
                         &AlphaNum::new(TestInfo::name(test))
                     )
                 );
-                if !raw_hash_set_2::<FlatHashSetPolicy<string>>::contains_string(
+                if !raw_hash_set_2::contains_string(
                     fuzz_tests as *const raw_hash_set_2<FlatHashSetPolicy<string>>,
                     test_name,
                 ) {
@@ -1764,7 +1727,7 @@ pub unsafe fn init_fuzz_test(argc: *mut i32, argv: *mut *mut *mut i8, binary_id:
                 }
             }
         }
-        if !vector::<string, allocator<string>>::empty(&raw const non_fuzz_tests) {
+        if !vector::<string, allocator<string>>::empty_string(&raw const non_fuzz_tests) {
             // Run only the fuzz tests, and not the unit tests.
             // TODO: b/340232436 -- This is needed because we currently rely on a fuzz
             // test being the first test to run so that Centipede can get the
@@ -1774,14 +1737,16 @@ pub unsafe fn init_fuzz_test(argc: *mut i32, argv: *mut *mut *mut i8, binary_id:
             rt::local!(filter, string);
             {
                 rt::temp!(t, string);
-                str_cat_with_c(
+                str_cat_with_alpha_num(
                     filter,
                     &AlphaNum::from_string(FLAGS_GTEST_FILTER.p()),
-                    &AlphaNum::new(if str_contains_i8(string::to_string_view(FLAGS_GTEST_FILTER.p()), b'-' as i8) {
-                        rt::literal(b":\0")
-                    } else {
-                        rt::literal(b"-\0")
-                    } as *const i8),
+                    &AlphaNum::new(
+                        if str_contains_i8(string::to_basic_string_view(FLAGS_GTEST_FILTER.p()), b'-' as i8) {
+                            rt::literal(b":\0")
+                        } else {
+                            rt::literal(b"-\0")
+                        } as *const i8,
+                    ),
                     &AlphaNum::from_string({
                         str_join(t.p(), &raw const non_fuzz_tests, string_view::of(c":"));
                         t.live()

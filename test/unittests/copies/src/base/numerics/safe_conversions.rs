@@ -66,10 +66,10 @@ pub unsafe fn checked_cast_i32_f64(value: f64) -> i32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
     if is_value_in_range_for_numeric_type::<
-        f64,
+        _,
         { IS_SUPPORTED },
         IsValueInRangeFastOp<i32, f64>,
-        0,
+        _,
         DstRangeRelationToSrcRangeImpl<i32, f64>,
     >(value)
     {
@@ -83,10 +83,10 @@ pub unsafe fn checked_cast_i32_f32(value: f32) -> i32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
     if is_value_in_range_for_numeric_type::<
-        f32,
+        _,
         { IS_SUPPORTED },
         IsValueInRangeFastOp<i32, f32>,
-        0,
+        _,
         DstRangeRelationToSrcRangeImpl<i32, f32>,
     >(value)
     {
@@ -100,10 +100,10 @@ pub unsafe fn checked_cast_u32_f64(value: f64) -> u32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
     if is_value_in_range_for_numeric_type::<
-        f64,
+        _,
         { IS_SUPPORTED },
         IsValueInRangeFastOp<u32, f64>,
-        0,
+        _,
         DstRangeRelationToSrcRangeImplUnsigned<u32, f64>,
     >(value)
     {
@@ -117,10 +117,10 @@ pub unsafe fn checked_cast_u32_f32(value: f32) -> u32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
     if is_value_in_range_for_numeric_type::<
-        f32,
+        _,
         { IS_SUPPORTED },
         IsValueInRangeFastOp<u32, f32>,
-        0,
+        _,
         DstRangeRelationToSrcRangeImplUnsigned<u32, f32>,
     >(value)
     {
@@ -246,10 +246,10 @@ impl SaturateFastOp<i16, i32> {
             IS_MAX_IN_RANGE_FOR_NUMERIC_TYPE_2 || (!IS_MIN_IN_RANGE_FOR_NUMERIC_TYPE && is_value_negative_i32(value)),
         );
         if is_value_in_range_for_numeric_type::<
-            i32,
+            _,
             { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED },
             IsValueInRangeFastOp_3<i16, i32>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImpl<i16, i32>,
         >(value)
         {
@@ -269,10 +269,10 @@ impl SaturateFastOp<i16, isize> {
             IS_MAX_IN_RANGE_FOR_NUMERIC_TYPE_2 || (!IS_MIN_IN_RANGE_FOR_NUMERIC_TYPE && is_value_negative_isize(value)),
         );
         if is_value_in_range_for_numeric_type::<
-            isize,
+            _,
             { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED },
             IsValueInRangeFastOp_3<i16, isize>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImpl<i16, isize>,
         >(value)
         {
@@ -292,10 +292,10 @@ impl SaturateFastOp<i8, i16> {
             IS_MAX_IN_RANGE_FOR_NUMERIC_TYPE_2 || (!IS_MIN_IN_RANGE_FOR_NUMERIC_TYPE && is_value_negative_i16(value)),
         );
         if is_value_in_range_for_numeric_type::<
-            i16,
+            _,
             { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED },
             IsValueInRangeFastOp_3<i8, i16>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImpl<i8, i16>,
         >(value)
         {
@@ -315,10 +315,10 @@ impl SaturateFastOp<u8, i16> {
             IS_MAX_IN_RANGE_FOR_NUMERIC_TYPE_2 || (!IS_MIN_IN_RANGE_FOR_NUMERIC_TYPE && is_value_negative_i16(value)),
         );
         if is_value_in_range_for_numeric_type::<
-            i16,
+            _,
             { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED_2 },
             IsValueInRangeFastOp_2<u8, i16>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImplUnsigned<u8, i16>,
         >(value)
         {
@@ -338,7 +338,7 @@ impl SaturateFastOp<u16, i32> {
             IS_MAX_IN_RANGE_FOR_NUMERIC_TYPE_2 || (!IS_MIN_IN_RANGE_FOR_NUMERIC_TYPE && is_value_negative_i32(value)),
         );
         if is_value_in_range_for_numeric_type::<
-            i32,
+            _,
             { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED_2 },
             IsValueInRangeFastOp_2<u16, i32>,
             { COMMON_MAX_U16 },

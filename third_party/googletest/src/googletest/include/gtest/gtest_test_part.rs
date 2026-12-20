@@ -29,7 +29,8 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-test-part.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use std::ptr;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -88,7 +89,7 @@ impl TestPartResult {
 
 rt::forward!(TestPartResult as NewWithZone<*const TestPartResult, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(TestPartResult as NewWithZone<*mut TestPartResult, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(TestPartResult as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TestPartResult as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 /// The possible outcomes of a test part (i.e. an assertion or an
 /// explicit SUCCEED(), FAIL(), or ADD_FAILURE()).
@@ -118,13 +119,13 @@ impl TestPartResult {
     ) -> Self {
         let mut this = Self {
             type_: a_type,
-            file_name: string::with_t(a_file_name, rt::zeroed!(allocator<i8>)),
+            file_name: string::with_string_view(a_file_name, rt::zeroed!(allocator<i8>)),
             line_number: a_line_number,
             summary: rt::room!(string),
             message: rt::room!(string),
         };
         Self::extract_summary(&raw mut this.summary, a_message);
-        this.message = string::with_t(a_message, rt::zeroed!(allocator<i8>));
+        this.message = string::with_string_view(a_message, rt::zeroed!(allocator<i8>));
         this
     }
 
@@ -137,9 +138,9 @@ impl TestPartResult {
     #[inline]
     pub unsafe fn file_name(this: *const Self) -> *const i8 {
         if string::empty(&raw const (*this).file_name) {
-            std::ptr::null::<i8>()
+            ptr::null()
         } else {
-            string::c_str(&raw const (*this).file_name)
+            string::c_str_i8(&raw const (*this).file_name)
         }
     }
 
@@ -150,11 +151,11 @@ impl TestPartResult {
 
     /// Gets the summary of the failure message.
     #[inline]
-    pub unsafe fn summary(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).summary) }
+    pub unsafe fn summary(this: *const Self) -> *const i8 { string::c_str_i8(&raw const (*this).summary) }
 
     /// Gets the message associated with the test part.
     #[inline]
-    pub unsafe fn message(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).message) }
+    pub unsafe fn message(this: *const Self) -> *const i8 { string::c_str_i8(&raw const (*this).message) }
 
     /// Returns true if and only if the test part was skipped.
     #[inline]
@@ -223,7 +224,7 @@ pub struct TestPartResultReporterInterfaceVtable {
 pub static TEST_PART_RESULT_REPORTER_INTERFACE_VTABLE: rt::Const<(rt::VTable<TestPartResultReporterInterfaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TestPartResultReporterInterfaceVtable {
             destroy: TestPartResultReporterInterface::destroy,
             delete: |p0| unsafe {
@@ -259,7 +260,7 @@ pub struct HasNewFatalFailureHelperVtable {
 pub static HAS_NEW_FATAL_FAILURE_HELPER_VTABLE: rt::Const<(rt::VTable<HasNewFatalFailureHelperVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: HasNewFatalFailureHelperVtable {
             destroy: HasNewFatalFailureHelper::destroy,
             delete: |p0| unsafe {

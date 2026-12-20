@@ -4,6 +4,7 @@
 //
 // From third_party/re2/src/re2/mimics_pcre.cc
 
+use std::ptr;
 use crate::imports::construct_with_file_and_severity;
 use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
 use crate::lib::absl::log::internal::log_message::LogMessage;
@@ -49,7 +50,7 @@ impl PCREWalker {
                 47,
                 LOG_DEBUG_FATAL,
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<30>(
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                 LogMessage::internal_stream(t.live()),
                 rt::literal(b"PCREWalker::ShortVisit called\0"),
             ));
@@ -76,7 +77,7 @@ impl rt::Destroy for PCREWalker {
 
 pub static PCRE_WALKER_VTABLE: rt::Const<(rt::VTable<PCREWalkerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PCREWalkerVtable {
         destroy: PCREWalker::destroy,
         delete: |p0| unsafe {
@@ -156,7 +157,7 @@ impl Regexp {
     /// Returns whether this regexp's behavior will mimic PCRE's exactly.
     pub unsafe fn mimics_pcre(this: *mut Self) -> bool {
         rt::scoped!(PCREWalker, w = PCREWalker::new());
-        RegexpWalker::<bool>::walk(&raw mut w.base, this, true)
+        RegexpWalker::walk(&raw mut w.base, this, true)
     }
 }
 
@@ -197,7 +198,7 @@ impl EmptyStringWalker {
                 131,
                 LOG_DEBUG_FATAL,
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<37>(
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                 LogMessage::internal_stream(t.live()),
                 rt::literal(b"EmptyStringWalker::ShortVisit called\0"),
             ));
@@ -225,7 +226,7 @@ impl rt::Destroy for EmptyStringWalker {
 pub static EMPTY_STRING_WALKER_VTABLE: rt::Const<(rt::VTable<EmptyStringWalkerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: EmptyStringWalkerVtable {
             destroy: EmptyStringWalker::destroy,
             delete: |p0| unsafe {
@@ -327,5 +328,5 @@ impl EmptyStringWalker {
 /// Returns whether re can match an empty string.
 pub unsafe fn can_be_empty_string(re: *mut Regexp) -> bool {
     rt::scoped!(EmptyStringWalker, w = EmptyStringWalker::new());
-    RegexpWalker::<bool>::walk(&raw mut w.base, re, true)
+    RegexpWalker::walk(&raw mut w.base, re, true)
 }

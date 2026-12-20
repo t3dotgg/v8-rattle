@@ -10,7 +10,7 @@
 
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits, FPType};
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_10;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_with_value_with_6_args;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::exact_add_fast2_sum;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_mul};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
@@ -91,12 +91,12 @@ pub unsafe fn sincos_eval_dyadic_float(
     sin_u: *mut DyadicFloat<128, 2>,
     cos_u: *mut DyadicFloat<128, 2>,
 ) {
-    let u_sq = quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(u, u);
+    let u_sq = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(u, u);
     // sin(u) ~ x - x^3/3! + x^5/5! - x^7/7! + x^9/9! - x^11/11! + x^13/13!
     // cos(u) ~ 1 - x^2/2 + x^4/4! - x^6/6! + x^8/8! - x^10/10! + x^12/12!
-    *sin_u = quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
+    *sin_u = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
         u,
-        &polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_10(
+        &polyeval_with_value_with_6_args(
             &raw const u_sq,
             &raw const (*SIN_COEFFS.p())[0],
             &raw const (*SIN_COEFFS.p())[1],
@@ -107,7 +107,7 @@ pub unsafe fn sincos_eval_dyadic_float(
             &raw const (*SIN_COEFFS.p())[6],
         ),
     );
-    *cos_u = polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_10(
+    *cos_u = polyeval_with_value_with_6_args(
         &raw const u_sq,
         &raw const (*COS_COEFFS.p())[0],
         &raw const (*COS_COEFFS.p())[1],

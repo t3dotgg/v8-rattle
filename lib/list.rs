@@ -10,10 +10,10 @@
 // From third_party/libc++/src/include/list
 
 use crate::imports::__libcpp_verbose_abort;
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::memory::{
     AllocatorElementOfImplCorpusTypeTupleElementOfImplCorpusType, ConstructAt, __allocation_guard,
-    __construct_at_ptr_ptr, __destroy_at, allocator, allocator_traits, default_delete, pointer_traits, shared_ptr,
+    __construct_at_with_2_args, __destroy_at, allocator, allocator_traits, default_delete, pointer_traits, shared_ptr,
     unique_ptr,
 };
 use crate::lib::tuple::tuple_4;
@@ -23,12 +23,15 @@ use crate::lib::vector::vector;
 use crate::src::base::iterator::Dec;
 use crate::src::base::lazy_instance::Construct;
 use crate::src::base::small_map::Inc;
-use crate::src::handles::handles::New;
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::codegen::compiler::New;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::maglev::maglev_known_node_aspects::Begin;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{Deref, Erase};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::cfg::Block;
 #[cfg(feature = "unittests")]
@@ -78,6 +81,8 @@ use crate::lib::functional::{__policy_func, __policy_storage};
 use crate::lib::memory::NewMove;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::utility::PairTask;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::Insert;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::code_assembler::CodeAssemblerLabel;
@@ -90,16 +95,13 @@ use crate::src::heap::heap::StrongRootAllocatorUsize;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::zone::zone_allocator::{RecyclingZoneAllocator, ZoneIntAllocator};
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{Erase, Insert};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __list_node_base<_Tp> {
     pub __prev: *mut __list_node_base<_Tp>,
     pub __next: *mut __list_node_base<_Tp>,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 pub type ListNodeBaseElementOfImplCorpusType =
@@ -113,9 +115,7 @@ impl<_Tp: Copy> __list_node_base<_Tp> {
     }
 
     #[inline]
-    pub unsafe fn new(__prev: *mut Self, __next: *mut Self) -> Self {
-        Self { __prev, __next, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new(__prev: *mut Self, __next: *mut Self) -> Self { Self { __prev, __next, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn __self(this: *mut Self) -> *mut Self {
@@ -144,7 +144,7 @@ impl<_Tp: Copy> __list_node<_Tp> {
 
     #[inline]
     pub unsafe fn new(__prev: *mut __list_node_base<_Tp>, __next: *mut __list_node_base<_Tp>) -> Self {
-        Self { base: __list_node_base::<_Tp>::new(__prev, __next), __value: rt::room::<_Tp>() }
+        Self { base: __list_node_base::new(__prev, __next), __value: rt::room::<_Tp>() }
     }
 
     #[inline]
@@ -162,7 +162,7 @@ impl __list_node<usize> {
         __prev: *mut __list_node_base<usize>,
         __next: *mut __list_node_base<usize>,
     ) -> Self {
-        Self { base: __list_node_base::<usize>::new(__prev, __next), __value: 0 }
+        Self { base: __list_node_base::new(__prev, __next), __value: 0 }
     }
 }
 
@@ -173,16 +173,16 @@ impl<_Tp: Copy> New<*mut __list_node_base<_Tp>, *mut __list_node_base<_Tp>> for 
     }
 }
 
-impl<_Tp: Copy> Destroy<(), (), (), 0, 0, 0> for __list_node<_Tp> {
+impl<_Tp: Copy> Dtor<(), (), (), 0, 0, 0> for __list_node<_Tp> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { __list_node::<_Tp>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { __list_node::<_Tp>::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __list_iterator<_Tp> {
     pub __ptr: *mut __list_node_base<_Tp>,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 pub type ListIteratorElementOfImplCorpusType =
@@ -190,18 +190,14 @@ pub type ListIteratorElementOfImplCorpusType =
 
 impl<_Tp: Copy> __list_iterator<_Tp> {
     #[inline]
-    pub unsafe fn new(__p: *mut __list_node_base<_Tp>) -> Self { Self { __ptr: __p, _of: std::marker::PhantomData } }
+    pub unsafe fn new(__p: *mut __list_node_base<_Tp>) -> Self { Self { __ptr: __p, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn deref(self) -> *mut _Tp {
-        __list_node::<_Tp>::__get_value(__list_node_base::<_Tp>::__as_node(self.__ptr))
-    }
+    pub unsafe fn deref(self) -> *mut _Tp { __list_node::__get_value(__list_node_base::__as_node(self.__ptr)) }
 
     #[inline]
     pub unsafe fn arrow(self) -> *mut _Tp {
-        pointer_traits::<*mut _Tp>::pointer_to(__list_node::<_Tp>::__get_value(__list_node_base::<_Tp>::__as_node(
-            self.__ptr,
-        )))
+        pointer_traits::<*mut _Tp>::pointer_to(__list_node::__get_value(__list_node_base::__as_node(self.__ptr)))
     }
 
     #[inline]
@@ -221,7 +217,12 @@ impl<_Tp: Copy> __list_iterator<_Tp> {
 pub unsafe fn eq<_Tp: Copy>(__x: __list_iterator<_Tp>, __y: __list_iterator<_Tp>) -> bool { __x.__ptr == __y.__ptr }
 
 #[inline]
-pub unsafe fn ne<_Tp: Copy>(__x: __list_iterator<_Tp>, __y: __list_iterator<_Tp>) -> bool { !eq::<_Tp>(__x, __y) }
+pub unsafe fn ne<_Tp: Copy>(__x: __list_iterator<_Tp>, __y: __list_iterator<_Tp>) -> bool { !eq(__x, __y) }
+
+impl<_Tp: Copy> Deref<*mut _Tp, 0> for __list_iterator<_Tp> {
+    #[inline(always)]
+    unsafe fn deref(this: Self) -> *mut _Tp { __list_iterator::<_Tp>::deref(this) }
+}
 
 impl<_Tp: Copy> Inc for __list_iterator<_Tp> {
     #[inline(always)]
@@ -237,7 +238,7 @@ impl<_Tp: Copy> Dec for __list_iterator<_Tp> {
 #[derive(Clone, Copy)]
 pub struct __list_const_iterator<_Tp> {
     pub __ptr: *mut __list_node_base<_Tp>,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 pub type ListConstIteratorElementOfImplCorpusType =
@@ -245,17 +246,15 @@ pub type ListConstIteratorElementOfImplCorpusType =
 
 impl<_Tp: Copy> __list_const_iterator<_Tp> {
     #[inline]
-    pub unsafe fn new(__p: *mut __list_node_base<_Tp>) -> Self { Self { __ptr: __p, _of: std::marker::PhantomData } }
+    pub unsafe fn new(__p: *mut __list_node_base<_Tp>) -> Self { Self { __ptr: __p, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from___list_iterator(__p: __list_iterator<_Tp>) -> Self {
-        Self { __ptr: __p.__ptr, _of: std::marker::PhantomData }
+        Self { __ptr: __p.__ptr, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn deref(self) -> *const _Tp {
-        __list_node::<_Tp>::__get_value(__list_node_base::<_Tp>::__as_node(self.__ptr))
-    }
+    pub unsafe fn deref(self) -> *const _Tp { __list_node::__get_value(__list_node_base::__as_node(self.__ptr)) }
 
     #[inline]
     pub unsafe fn inc(this: *mut Self) -> *mut Self {
@@ -277,7 +276,7 @@ pub unsafe fn ne_list_const_iterator<_Tp: Copy>(
     __x: __list_const_iterator<_Tp>,
     __y: __list_const_iterator<_Tp>,
 ) -> bool {
-    !eq_list_const_iterator::<_Tp>(__x, __y)
+    !eq_list_const_iterator(__x, __y)
 }
 
 #[repr(C)]
@@ -285,7 +284,7 @@ pub unsafe fn ne_list_const_iterator<_Tp: Copy>(
 pub struct __list_imp<_Tp, _Alloc> {
     pub __end: __list_node_base<_Tp>,
     pub __size: usize,
-    pub _of: std::marker::PhantomData<(_Tp, _Alloc)>,
+    pub _of: PhantomData<(_Tp, _Alloc)>,
 }
 
 #[repr(C)]
@@ -294,7 +293,7 @@ pub struct __list_imp_2<_Tp, _Alloc, T> {
     pub __end: __list_node_base<_Tp>,
     pub __size: usize,
     pub __node_alloc: T,
-    pub _of: std::marker::PhantomData<(_Tp, _Alloc)>,
+    pub _of: PhantomData<(_Tp, _Alloc)>,
 }
 
 #[cfg(feature = "unittests")]
@@ -369,12 +368,10 @@ impl<_Tp: Copy, _Alloc: Copy, T: Copy> __list_imp_2<_Tp, _Alloc, T> {
     pub unsafe fn empty(this: *const Self) -> bool { (*this).__size == 0 }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> __list_iterator<_Tp> { __list_iterator::<_Tp>::new((*this).__end.__next) }
+    pub unsafe fn begin(this: *mut Self) -> __list_iterator<_Tp> { __list_iterator::new((*this).__end.__next) }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> __list_iterator<_Tp> {
-        __list_iterator::<_Tp>::new(Self::__end_as_link(this))
-    }
+    pub unsafe fn end(this: *mut Self) -> __list_iterator<_Tp> { __list_iterator::new(Self::__end_as_link(this)) }
 
     #[inline]
     pub unsafe fn __unlink_nodes(__f: *mut __list_node_base<_Tp>, __l: *mut __list_node_base<_Tp>) {
@@ -387,7 +384,7 @@ impl<_Tp: Copy, _Alloc: Copy, T: Copy> __list_imp_2<_Tp, _Alloc, T> {
     where
         T: container_memory::New<_Alloc, _Tp>,
     {
-        __list_node_base::<_Tp>::construct(&raw mut (*this).__end);
+        __list_node_base::construct(&raw mut (*this).__end);
         (*this).__size = 0;
         (*this).__node_alloc = <T as container_memory::New<_Alloc, _Tp>>::new(__a);
     }
@@ -409,7 +406,7 @@ impl<_Tp: Copy, _Alloc: Copy, T: Copy> __list_imp_2<_Tp, _Alloc, T> {
             Self::__unlink_nodes(f, (*l).__prev);
             (*this).__size = 0;
             while f != l {
-                let np = __list_node_base::<_Tp>::__as_node(f);
+                let np = __list_node_base::__as_node(f);
                 f = (*f).__next;
                 <Self as DeleteNodeI32<_Tp>>::__delete_node(this, np);
             }
@@ -419,23 +416,19 @@ impl<_Tp: Copy, _Alloc: Copy, T: Copy> __list_imp_2<_Tp, _Alloc, T> {
 
 impl<_Tp: Copy> __list_imp<_Tp, allocator<_Tp>> {
     #[inline]
-    pub unsafe fn begin_mut(this: *mut Self) -> __list_iterator<_Tp> {
-        __list_iterator::<_Tp>::new((*this).__end.__next)
-    }
+    pub unsafe fn begin_mut(this: *mut Self) -> __list_iterator<_Tp> { __list_iterator::new((*this).__end.__next) }
 
     #[inline]
     pub unsafe fn begin(this: *const Self) -> __list_const_iterator<_Tp> {
-        __list_const_iterator::<_Tp>::new((*this).__end.__next)
+        __list_const_iterator::new((*this).__end.__next)
     }
 
     #[inline]
-    pub unsafe fn end_mut(this: *mut Self) -> __list_iterator<_Tp> {
-        __list_iterator::<_Tp>::new(Self::__end_as_link(this))
-    }
+    pub unsafe fn end_mut(this: *mut Self) -> __list_iterator<_Tp> { __list_iterator::new(Self::__end_as_link(this)) }
 
     #[inline]
     pub unsafe fn end(this: *const Self) -> __list_const_iterator<_Tp> {
-        __list_const_iterator::<_Tp>::new(Self::__end_as_link(this))
+        __list_const_iterator::new(Self::__end_as_link(this))
     }
 
     #[inline]
@@ -457,7 +450,7 @@ impl<_Tp: Copy> __list_imp<_Tp, allocator<_Tp>> {
     {
         rt::object!(
             guard = __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::construct_allocator(
-                allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
+                allocator::<__list_node<_Tp>> { _empty: 0, _of: PhantomData },
                 1
             )
         );
@@ -467,20 +460,14 @@ impl<_Tp: Copy> __list_imp<_Tp, allocator<_Tp>> {
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_ptr_ptr::<__list_node<_Tp>, *mut __list_node_base<_Tp>, *mut __list_node_base<_Tp>>(
-            __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__get(guard),
-            __prev,
-            __next,
-        );
+        __construct_at_with_2_args(__allocation_guard::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<allocator<__list_node<_Tp>>>::construct::<_Tp, T, (), false, (), (), false>(
-            allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
-            __list_node::<_Tp>::__get_value(
-                __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__get(guard),
-            ),
+        allocator_traits::construct_with_arg::<_, _, (), false, (), (), false>(
+            allocator::<__list_node<_Tp>> { _empty: 0, _of: PhantomData },
+            __list_node::__get_value(__allocation_guard::__get(guard)),
             __args,
         );
-        __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__release_ptr(guard)
+        __allocation_guard::__release_ptr(guard)
     }
 
     #[cfg(feature = "builtins")]
@@ -502,7 +489,7 @@ impl<_Tp: Copy> __list_imp<_Tp, allocator<_Tp>> {
     {
         rt::object!(
             guard = __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::construct_allocator(
-                allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
+                allocator::<__list_node<_Tp>> { _empty: 0, _of: PhantomData },
                 1
             )
         );
@@ -517,20 +504,14 @@ impl<_Tp: Copy> __list_imp<_Tp, allocator<_Tp>> {
             *mut __list_node_base<_Tp>,
             *mut *mut __list_node_base<_Tp>,
             *mut *mut __list_node_base<_Tp>,
-        >>::__construct_at(
-            __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__get(guard),
-            __prev,
-            __next,
-        );
+        >>::__construct_at(__allocation_guard::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<allocator<__list_node<_Tp>>>::construct_ref_3::<allocator<__list_node<_Tp>>, _Tp>(
-            allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
-            __list_node::<_Tp>::__get_value(
-                __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__get(guard),
-            ),
+        allocator_traits::<allocator<__list_node<_Tp>>>::construct_with_arg_ref(
+            allocator::<__list_node<_Tp>> { _empty: 0, _of: PhantomData },
+            __list_node::__get_value(__allocation_guard::__get(guard)),
             *__args,
         );
-        __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__release_ptr(guard)
+        __allocation_guard::__release_ptr(guard)
     }
 
     #[cfg(feature = "testing")]
@@ -552,7 +533,7 @@ impl<_Tp: Copy> __list_imp<_Tp, allocator<_Tp>> {
     {
         rt::object!(
             guard = __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::construct_allocator(
-                allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
+                allocator::<__list_node<_Tp>> { _empty: 0, _of: PhantomData },
                 1
             )
         );
@@ -567,20 +548,14 @@ impl<_Tp: Copy> __list_imp<_Tp, allocator<_Tp>> {
             *mut __list_node_base<_Tp>,
             *mut *mut __list_node_base<_Tp>,
             *mut *mut __list_node_base<_Tp>,
-        >>::__construct_at(
-            __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__get(guard),
-            __prev,
-            __next,
-        );
+        >>::__construct_at(__allocation_guard::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<allocator<__list_node<_Tp>>>::construct_ref_3::<allocator<__list_node<_Tp>>, _Tp>(
-            allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
-            __list_node::<_Tp>::__get_value(
-                __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__get(guard),
-            ),
+        allocator_traits::<allocator<__list_node<_Tp>>>::construct_with_arg_ref(
+            allocator::<__list_node<_Tp>> { _empty: 0, _of: PhantomData },
+            __list_node::__get_value(__allocation_guard::__get(guard)),
             *__args,
         );
-        __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__release_ptr(guard)
+        __allocation_guard::__release_ptr(guard)
     }
 
     #[cfg(feature = "unittests")]
@@ -596,7 +571,7 @@ impl<_Tp: Copy> __list_imp<_Tp, allocator<_Tp>> {
     {
         rt::object!(
             guard = __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::construct_allocator(
-                allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
+                allocator::<__list_node<_Tp>> { _empty: 0, _of: PhantomData },
                 1
             )
         );
@@ -606,20 +581,14 @@ impl<_Tp: Copy> __list_imp<_Tp, allocator<_Tp>> {
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_ptr_ptr::<__list_node<_Tp>, *mut __list_node_base<_Tp>, *mut __list_node_base<_Tp>>(
-            __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__get(guard),
-            __prev,
-            __next,
-        );
+        __construct_at_with_2_args(__allocation_guard::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<allocator<__list_node<_Tp>>>::construct_ref_6::<allocator<__list_node<_Tp>>, _Tp>(
-            allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
-            __list_node::<_Tp>::__get_value(
-                __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__get(guard),
-            ),
+        allocator_traits::<allocator<__list_node<_Tp>>>::construct_with_arg_ref_4(
+            allocator::<__list_node<_Tp>> { _empty: 0, _of: PhantomData },
+            __list_node::__get_value(__allocation_guard::__get(guard)),
             __args,
         );
-        __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__release_ptr(guard)
+        __allocation_guard::__release_ptr(guard)
     }
 
     #[cfg(feature = "unittests")]
@@ -635,7 +604,7 @@ impl<_Tp: Copy> __list_imp<_Tp, allocator<_Tp>> {
     {
         rt::object!(
             guard = __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::construct_allocator(
-                allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
+                allocator::<__list_node<_Tp>> { _empty: 0, _of: PhantomData },
                 1
             )
         );
@@ -645,20 +614,14 @@ impl<_Tp: Copy> __list_imp<_Tp, allocator<_Tp>> {
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_ptr_ptr::<__list_node<_Tp>, *mut __list_node_base<_Tp>, *mut __list_node_base<_Tp>>(
-            __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__get(guard),
-            __prev,
-            __next,
-        );
+        __construct_at_with_2_args(__allocation_guard::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<allocator<__list_node<_Tp>>>::construct_ref_4::<allocator<__list_node<_Tp>>, _Tp>(
-            allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
-            __list_node::<_Tp>::__get_value(
-                __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__get(guard),
-            ),
+        allocator_traits::<allocator<__list_node<_Tp>>>::construct_with_arg_ref_2(
+            allocator::<__list_node<_Tp>> { _empty: 0, _of: PhantomData },
+            __list_node::__get_value(__allocation_guard::__get(guard)),
             __args,
         );
-        __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__release_ptr(guard)
+        __allocation_guard::__release_ptr(guard)
     }
 
     #[cfg(feature = "unittests")]
@@ -671,11 +634,11 @@ impl<_Tp: Copy> __list_imp<_Tp, allocator<_Tp>> {
     ) -> *mut __list_node<_Tp>
     where
         __allocation_guard<allocator<__list_node<_Tp>>, __list_node<_Tp>>: rt::Destroy,
-        _Tp: ConstructMove<T, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         rt::object!(
             guard = __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::construct_allocator(
-                allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
+                allocator::<__list_node<_Tp>> { _empty: 0, _of: PhantomData },
                 1
             )
         );
@@ -685,50 +648,37 @@ impl<_Tp: Copy> __list_imp<_Tp, allocator<_Tp>> {
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_ptr_ptr::<__list_node<_Tp>, *mut __list_node_base<_Tp>, *mut __list_node_base<_Tp>>(
-            __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__get(guard),
-            __prev,
-            __next,
-        );
+        __construct_at_with_2_args(__allocation_guard::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<allocator<__list_node<_Tp>>>::construct_ref_5::<allocator<__list_node<_Tp>>, _Tp, T, 0>(
-            allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
-            __list_node::<_Tp>::__get_value(
-                __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__get(guard),
-            ),
+        allocator_traits::<allocator<__list_node<_Tp>>>::construct_with_arg_ref_3::<_, _, _, 0>(
+            allocator::<__list_node<_Tp>> { _empty: 0, _of: PhantomData },
+            __list_node::__get_value(__allocation_guard::__get(guard)),
             __args,
         );
-        __allocation_guard::<allocator<__list_node<_Tp>>, __list_node<_Tp>>::__release_ptr(guard)
+        __allocation_guard::__release_ptr(guard)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn __delete_node(this: *mut Self, __node: *mut __list_node<_Tp>)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         // For the same reason as above, we use the allocator's destroy() method for the value_type,
         // but not for the node itself.
-        allocator_traits::<allocator<__list_node<_Tp>>>::destroy::<_Tp, (), (), 0>(
-            allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
-            __list_node::<_Tp>::__get_value(__node),
+        allocator_traits::<allocator<__list_node<_Tp>>>::destroy::<_, (), (), 0>(
+            allocator::<__list_node<_Tp>> { _empty: 0, _of: PhantomData },
+            __list_node::__get_value(__node),
         );
         __destroy_at::<__list_node<_Tp>, (), (), 0>(__node);
-        allocator_traits::<allocator<__list_node<_Tp>>>::deallocate::<__list_node<_Tp>>(
-            &raw mut (*this).__end as *mut allocator<__list_node<_Tp>>,
-            __node,
-            1,
-        );
+        allocator_traits::deallocate(&raw mut (*this).__end as *mut allocator<__list_node<_Tp>>, __node, 1);
     }
 
     #[inline]
     pub unsafe fn __delete_node_list_node_ptr(this: *mut Self, __node: *mut __list_node<_Tp>) {
         // For the same reason as above, we use the allocator's destroy() method for the value_type,
         // but not for the node itself.
-        allocator_traits::<allocator<__list_node<_Tp>>>::deallocate::<__list_node<_Tp>>(
-            &raw mut (*this).__end as *mut allocator<__list_node<_Tp>>,
-            __node,
-            1,
-        );
+        allocator_traits::deallocate(&raw mut (*this).__end as *mut allocator<__list_node<_Tp>>, __node, 1);
     }
 
     #[inline]
@@ -736,13 +686,13 @@ impl<_Tp: Copy> __list_imp<_Tp, allocator<_Tp>> {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        __list_node_base::<_Tp>::construct(&raw mut (*this).__end);
+        __list_node_base::construct(&raw mut (*this).__end);
         (*this).__size = 0;
     }
 
     #[inline]
     pub unsafe fn construct_from___list_node(this: *mut Self, __a: allocator<__list_node<_Tp>>) {
-        __list_node_base::<_Tp>::construct(&raw mut (*this).__end);
+        __list_node_base::construct(&raw mut (*this).__end);
         (*this).__size = 0;
     }
 
@@ -765,7 +715,7 @@ impl<_Tp: Copy> __list_imp<_Tp, allocator<_Tp>> {
             Self::__unlink_nodes(f, (*l).__prev);
             (*this).__size = 0;
             while f != l {
-                let np = __list_node_base::<_Tp>::__as_node(f);
+                let np = __list_node_base::__as_node(f);
                 f = (*f).__next;
                 <Self as DeleteNode<_Tp>>::__delete_node(this, np);
             }
@@ -779,7 +729,7 @@ impl<_Tp: Copy> __list_imp<_Tp, allocator<_Tp>> {
             Self::__unlink_nodes(f, (*l).__prev);
             (*this).__size = 0;
             while f != l {
-                let np = __list_node_base::<_Tp>::__as_node(f);
+                let np = __list_node_base::__as_node(f);
                 f = (*f).__next;
                 Self::__delete_node_list_node_ptr(this, np);
             }
@@ -821,20 +771,14 @@ impl<_Tp: Copy> __list_imp_2<_Tp, ZoneAllocator<_Tp>, ZoneAllocator<__list_node<
             *mut __list_node_base<_Tp>,
             *mut *mut __list_node_base<_Tp>,
             *mut *mut __list_node_base<_Tp>,
-        >>::__construct_at(
-            __allocation_guard::<ZoneAllocator<__list_node<_Tp>>, __list_node<_Tp>>::__get(guard),
-            __prev,
-            __next,
-        );
+        >>::__construct_at(__allocation_guard::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<ZoneAllocator<__list_node<_Tp>>>::construct_ref_3::<*mut ZoneAllocator<__list_node<_Tp>>, _Tp>(
+        allocator_traits::<ZoneAllocator<__list_node<_Tp>>>::construct_with_arg_ref(
             &raw mut (*this).__node_alloc,
-            __list_node::<_Tp>::__get_value(
-                __allocation_guard::<ZoneAllocator<__list_node<_Tp>>, __list_node<_Tp>>::__get(guard),
-            ),
+            __list_node::__get_value(__allocation_guard::__get(guard)),
             *__args,
         );
-        __allocation_guard::<ZoneAllocator<__list_node<_Tp>>, __list_node<_Tp>>::__release_ptr(guard)
+        __allocation_guard::__release_ptr(guard)
     }
 
     #[inline]
@@ -869,20 +813,14 @@ impl<_Tp: Copy> __list_imp_2<_Tp, ZoneAllocator<_Tp>, ZoneAllocator<__list_node<
             *mut __list_node_base<_Tp>,
             *mut *mut __list_node_base<_Tp>,
             *mut *mut __list_node_base<_Tp>,
-        >>::__construct_at(
-            __allocation_guard::<ZoneAllocator<__list_node<_Tp>>, __list_node<_Tp>>::__get(guard),
-            __prev,
-            __next,
-        );
+        >>::__construct_at(__allocation_guard::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<ZoneAllocator<__list_node<_Tp>>>::construct_ref_3::<*mut ZoneAllocator<__list_node<_Tp>>, _Tp>(
+        allocator_traits::<ZoneAllocator<__list_node<_Tp>>>::construct_with_arg_ref(
             &raw mut (*this).__node_alloc,
-            __list_node::<_Tp>::__get_value(
-                __allocation_guard::<ZoneAllocator<__list_node<_Tp>>, __list_node<_Tp>>::__get(guard),
-            ),
+            __list_node::__get_value(__allocation_guard::__get(guard)),
             *__args,
         );
-        __allocation_guard::<ZoneAllocator<__list_node<_Tp>>, __list_node<_Tp>>::__release_ptr(guard)
+        __allocation_guard::__release_ptr(guard)
     }
 
     pub unsafe fn destroy(this: *mut Self) { Self::clear(this); }
@@ -914,15 +852,11 @@ impl ListImpBFEntry {
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_ptr_ptr::<__list_node<BFEntry>, *mut __list_node_base<BFEntry>, *mut __list_node_base<BFEntry>>(
-            AllocationGuardBFEntry::__get(guard),
-            __prev,
-            __next,
-        );
+        __construct_at_with_2_args(AllocationGuardBFEntry::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<ZoneAllocator<__list_node<BFEntry>>>::construct::<T>(
+        allocator_traits::<ZoneAllocator<__list_node<BFEntry>>>::construct(
             &raw mut (*this).__node_alloc,
-            __list_node::<BFEntry>::__get_value(AllocationGuardBFEntry::__get(guard)),
+            __list_node::__get_value(AllocationGuardBFEntry::__get(guard)),
             *__args,
         );
         AllocationGuardBFEntry::__release_ptr(guard)
@@ -944,7 +878,7 @@ impl __list_imp<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>> {
     {
         rt::object!(
             guard = AllocationGuardThreadWithNewIsolate::construct_allocator(
-                allocator::<__list_node<ThreadWithNewIsolate>> { _empty: 0, _of: std::marker::PhantomData },
+                allocator::<__list_node<ThreadWithNewIsolate>> { _empty: 0, _of: PhantomData },
                 1
             )
         );
@@ -954,15 +888,11 @@ impl __list_imp<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>> {
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_ptr_ptr::<
-            __list_node<ThreadWithNewIsolate>,
-            *mut __list_node_base<ThreadWithNewIsolate>,
-            *mut __list_node_base<ThreadWithNewIsolate>,
-        >(AllocationGuardThreadWithNewIsolate::__get(guard), __prev, __next);
+        __construct_at_with_2_args(AllocationGuardThreadWithNewIsolate::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<allocator<__list_node<ThreadWithNewIsolate>>>::construct_test_body_closure::<_Args0>(
-            allocator::<__list_node<ThreadWithNewIsolate>> { _empty: 0, _of: std::marker::PhantomData },
-            __list_node::<ThreadWithNewIsolate>::__get_value(AllocationGuardThreadWithNewIsolate::__get(guard)),
+        allocator_traits::construct_test_body_closure(
+            allocator::<__list_node<ThreadWithNewIsolate>> { _empty: 0, _of: PhantomData },
+            __list_node::__get_value(AllocationGuardThreadWithNewIsolate::__get(guard)),
             __args,
         );
         AllocationGuardThreadWithNewIsolate::__release_ptr(guard)
@@ -1035,7 +965,7 @@ rt::forward!(__list_imp<TupleElementOfImplCorpusTypeVariantVariant, allocator<Tu
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy> CreateNode<TupleU8ListU8, T, U> for __list_imp<TupleU8ListU8, allocator<TupleU8ListU8>>
 where
-    TupleU8ListU8: ConstructMove<T, 0, (), (), (), (), (), (), (), (), (), ()>,
+    TupleU8ListU8: Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn __create_node(
@@ -1052,7 +982,7 @@ where
 impl<T: Copy, U: Copy> CreateNode<TupleElementOfImplCorpusTypeVariantList, T, U>
     for __list_imp<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>
 where
-    TupleElementOfImplCorpusTypeVariantList: ConstructMove<T, 0, (), (), (), (), (), (), (), (), (), ()>,
+    TupleElementOfImplCorpusTypeVariantList: Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn __create_node(
@@ -1068,7 +998,7 @@ where
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy> CreateNode<VariantVariant, T, U> for __list_imp<VariantVariant, allocator<VariantVariant>>
 where
-    VariantVariant: ConstructMove<T, 0, (), (), (), (), (), (), (), (), (), ()>,
+    VariantVariant: Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn __create_node(
@@ -1086,7 +1016,7 @@ rt::forward!(ListImpU32 as CreateNodeBfEntry<u32, u32, u32>: __create_node(this:
 #[cfg(feature = "v8")]
 rt::forward!(ListImpBytecodeLabel as CreateNodeBfEntry<BytecodeLabel, BytecodeLabel, BytecodeLabel>: __create_node(this: *mut Self, __prev: *mut __list_node_base<BytecodeLabel>, __next: *mut __list_node_base<BytecodeLabel>, __args: *mut BytecodeLabel) -> *mut __list_node<BytecodeLabel> = Self::__create_node);
 #[cfg(feature = "unittests")]
-rt::forward!(__list_imp<usize, StrongRootAllocatorUsize> as CreateNode<usize, *mut usize, usize>: __create_node(this: *mut Self, __prev: *mut __list_node_base<usize>, __next: *mut __list_node_base<usize>, __args: *mut usize) -> *mut __list_node<usize> = __list_imp::<usize, StrongRootAllocatorUsize>::__create_node);
+rt::forward!(__list_imp<usize, StrongRootAllocatorUsize> as CreateNode<usize, *mut usize, usize>: __create_node(this: *mut Self, __prev: *mut __list_node_base<usize>, __next: *mut __list_node_base<usize>, __args: *mut usize) -> *mut __list_node<usize> = Self::__create_node);
 #[cfg(feature = "v8")]
 rt::forward!(ListImpControlEquivalenceBracket as CreateNodeI32<ControlEquivalenceBracket, *const ControlEquivalenceBracket>: __create_node(this: *mut Self, __prev: *mut __list_node_base<ControlEquivalenceBracket>, __next: *mut __list_node_base<ControlEquivalenceBracket>, __args: *const ControlEquivalenceBracket) -> *mut __list_node<ControlEquivalenceBracket> = Self::__create_node_control_equivalence_bracket);
 
@@ -1104,9 +1034,9 @@ impl<T: Copy> CreateNodeBfEntry<BFEntry, *mut T, *mut *mut T> for ListImpBFEntry
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(__list_imp<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>> as CreateNodeEntryBuilder<DebugSideTableBuilderEntryBuilder, *const i32, i32, vector<EntryValue, allocator<EntryValue>>, *const i32, vector<EntryValue, allocator<EntryValue>>>: __create_node(this: *mut Self, __prev: *mut __list_node_base<DebugSideTableBuilderEntryBuilder>, __next: *mut __list_node_base<DebugSideTableBuilderEntryBuilder>, __args: *const i32, __args_2: *mut i32, __args_3: *mut vector<EntryValue, allocator<EntryValue>>) -> *mut __list_node<DebugSideTableBuilderEntryBuilder> = __list_imp::<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>>::__create_node_entry_builder);
+rt::forward!(__list_imp<DebugSideTableBuilderEntryBuilder, allocator<DebugSideTableBuilderEntryBuilder>> as CreateNodeEntryBuilder<DebugSideTableBuilderEntryBuilder, *const i32, i32, vector<EntryValue, allocator<EntryValue>>, *const i32, vector<EntryValue, allocator<EntryValue>>>: __create_node(this: *mut Self, __prev: *mut __list_node_base<DebugSideTableBuilderEntryBuilder>, __next: *mut __list_node_base<DebugSideTableBuilderEntryBuilder>, __args: *const i32, __args_2: *mut i32, __args_3: *mut vector<EntryValue, allocator<EntryValue>>) -> *mut __list_node<DebugSideTableBuilderEntryBuilder> = Self::__create_node_entry_builder);
 #[cfg(feature = "unittests")]
-rt::forward!(__list_imp<JumpTableRunner, allocator<JumpTableRunner>> as CreateNodeEntryBuilder<JumpTableRunner, *mut *mut Isolate, usize, i32, *mut Isolate, *mut i32>: __create_node(this: *mut Self, __prev: *mut __list_node_base<JumpTableRunner>, __next: *mut __list_node_base<JumpTableRunner>, __args: *mut *mut Isolate, __args_2: *mut usize, __args_3: *mut i32) -> *mut __list_node<JumpTableRunner> = __list_imp::<JumpTableRunner, allocator<JumpTableRunner>>::__create_node_jump_table_runner);
+rt::forward!(__list_imp<JumpTableRunner, allocator<JumpTableRunner>> as CreateNodeEntryBuilder<JumpTableRunner, *mut *mut Isolate, usize, i32, *mut Isolate, *mut i32>: __create_node(this: *mut Self, __prev: *mut __list_node_base<JumpTableRunner>, __next: *mut __list_node_base<JumpTableRunner>, __args: *mut *mut Isolate, __args_2: *mut usize, __args_3: *mut i32) -> *mut __list_node<JumpTableRunner> = Self::__create_node_jump_table_runner);
 #[cfg(feature = "unittests")]
 rt::forward!(__list_imp<CopyableAny, allocator<CopyableAny>> as DeleteNode<CopyableAny>: __delete_node(this: *mut Self, __node: *mut __list_node<CopyableAny>) = Self::__delete_node);
 #[cfg(feature = "v8")]
@@ -1133,9 +1063,9 @@ rt::forward!(__list_imp<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>> a
 #[cfg(feature = "unittests")]
 rt::forward!(ListImpI32 as DeleteNodeI32<i32>: __delete_node(this: *mut Self, __node: *mut __list_node<i32>) = Self::__delete_node);
 #[cfg(feature = "unittests")]
-rt::forward!(__list_imp<PairTask, allocator<PairTask>> as DeleteNode<PairTask>: __delete_node(this: *mut Self, __node: *mut __list_node<PairTask>) = __list_imp::<PairTask, allocator<PairTask>>::__delete_node_task);
+rt::forward!(__list_imp<PairTask, allocator<PairTask>> as DeleteNode<PairTask>: __delete_node(this: *mut Self, __node: *mut __list_node<PairTask>) = Self::__delete_node_task);
 #[cfg(feature = "unittests")]
-rt::forward!(__list_imp<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>> as DeleteNode<TupleElementOfImplCorpusTypeVariantList>: __delete_node(this: *mut Self, __node: *mut __list_node<TupleElementOfImplCorpusTypeVariantList>) = __list_imp::<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>::__delete_node_tuple);
+rt::forward!(__list_imp<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>> as DeleteNode<TupleElementOfImplCorpusTypeVariantList>: __delete_node(this: *mut Self, __node: *mut __list_node<TupleElementOfImplCorpusTypeVariantList>) = Self::__delete_node_tuple);
 #[cfg(feature = "v8")]
 rt::forward!(ListImpBFEntry as DeleteNodeI32<BFEntry>: __delete_node(this: *mut Self, __node: *mut __list_node<BFEntry>) = Self::__delete_node);
 
@@ -1151,7 +1081,7 @@ pub trait DeleteNodeI32<_Tp>: Sized {
 #[derive(Clone, Copy)]
 pub struct list<_Tp, _Alloc> {
     pub base: __list_imp<_Tp, _Alloc>,
-    pub _of: std::marker::PhantomData<(_Tp, _Alloc)>,
+    pub _of: PhantomData<(_Tp, _Alloc)>,
 }
 
 impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
@@ -1164,41 +1094,35 @@ impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __list_imp::<_Tp, allocator<_Tp>>::destroy_2(this as *mut __list_imp<_Tp, allocator<_Tp>>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { __list_imp::destroy_2(this as *mut __list_imp<_Tp, allocator<_Tp>>); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        __list_imp::<_Tp, allocator<_Tp>>::construct(this as *mut __list_imp<_Tp, allocator<_Tp>>);
-    }
+    pub unsafe fn construct(this: *mut Self) { __list_imp::construct(this as *mut __list_imp<_Tp, allocator<_Tp>>); }
 
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { (*this).base.__size }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool {
-        __list_imp::<_Tp, allocator<_Tp>>::empty(this as *const __list_imp<_Tp, allocator<_Tp>>)
-    }
+    pub unsafe fn empty(this: *const Self) -> bool { __list_imp::empty(this as *const __list_imp<_Tp, allocator<_Tp>>) }
 
     #[inline]
     pub unsafe fn begin_mut(this: *mut Self) -> __list_iterator<_Tp> {
-        __list_imp::<_Tp, allocator<_Tp>>::begin_mut(this as *mut __list_imp<_Tp, allocator<_Tp>>)
+        __list_imp::begin_mut(this as *mut __list_imp<_Tp, allocator<_Tp>>)
     }
 
     #[inline]
     pub unsafe fn begin(this: *const Self) -> __list_const_iterator<_Tp> {
-        __list_imp::<_Tp, allocator<_Tp>>::begin(this as *const __list_imp<_Tp, allocator<_Tp>>)
+        __list_imp::begin(this as *const __list_imp<_Tp, allocator<_Tp>>)
     }
 
     #[inline]
     pub unsafe fn end_mut(this: *mut Self) -> __list_iterator<_Tp> {
-        __list_imp::<_Tp, allocator<_Tp>>::end_mut(this as *mut __list_imp<_Tp, allocator<_Tp>>)
+        __list_imp::end_mut(this as *mut __list_imp<_Tp, allocator<_Tp>>)
     }
 
     #[inline]
     pub unsafe fn end(this: *const Self) -> __list_const_iterator<_Tp> {
-        __list_imp::<_Tp, allocator<_Tp>>::end(this as *const __list_imp<_Tp, allocator<_Tp>>)
+        __list_imp::end(this as *const __list_imp<_Tp, allocator<_Tp>>)
     }
 
     #[inline]
@@ -1210,7 +1134,7 @@ impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
                 c"list:828: libc++ Hardening assertion !empty() failed: list::front called on empty list\n".as_ptr()
             )
         );
-        __list_node::<_Tp>::__get_value(__list_node_base::<_Tp>::__as_node((*this).base.__end.__next))
+        __list_node::__get_value(__list_node_base::__as_node((*this).base.__end.__next))
     }
 
     #[inline]
@@ -1222,7 +1146,7 @@ impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
                 c"list:836: libc++ Hardening assertion !empty() failed: list::back called on empty list\n".as_ptr()
             )
         );
-        __list_node::<_Tp>::__get_value(__list_node_base::<_Tp>::__as_node((*this).base.__end.__prev))
+        __list_node::<_Tp>::__get_value(__list_node_base::__as_node((*this).base.__end.__prev))
     }
 
     #[inline]
@@ -1250,20 +1174,18 @@ impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
     where
         __list_imp<_Tp, allocator<_Tp>>: CreateNode<_Tp, *const _Tp, *const _Tp>,
     {
-        __list_imp::<_Tp, allocator<_Tp>>::construct_from___list_node(
+        __list_imp::construct_from___list_node(
             this as *mut __list_imp<_Tp, allocator<_Tp>>,
-            allocator_traits::<allocator<__list_node<_Tp>>>::select_on_container_copy_construction(allocator::<
-                __list_node<_Tp>,
-            > {
+            allocator_traits::select_on_container_copy_construction(allocator::<__list_node<_Tp>> {
                 _empty: 0,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             }),
         );
         let mut i = Self::begin(__c);
         let e = Self::end(__c);
-        while ne_list_const_iterator::<_Tp>(i, e) {
+        while ne_list_const_iterator(i, e) {
             Self::push_back_copy_2(this, i.deref());
-            __list_const_iterator::<_Tp>::inc(&raw mut i);
+            __list_const_iterator::inc(&raw mut i);
         }
     }
 
@@ -1278,26 +1200,24 @@ impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
                 *mut *mut __list_node_base<_Tp>,
             >,
     {
-        __list_imp::<_Tp, allocator<_Tp>>::construct_from___list_node(
+        __list_imp::construct_from___list_node(
             this as *mut __list_imp<_Tp, allocator<_Tp>>,
-            allocator_traits::<allocator<__list_node<_Tp>>>::select_on_container_copy_construction(allocator::<
-                __list_node<_Tp>,
-            > {
+            allocator_traits::select_on_container_copy_construction(allocator::<__list_node<_Tp>> {
                 _empty: 0,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             }),
         );
         let mut i = Self::begin(__c);
         let e = Self::end(__c);
-        while ne_list_const_iterator::<_Tp>(i, e) {
+        while ne_list_const_iterator(i, e) {
             Self::push_back_copy(this, i.deref());
-            __list_const_iterator::<_Tp>::inc(&raw mut i);
+            __list_const_iterator::inc(&raw mut i);
         }
     }
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, __c: *mut Self) {
-        __list_imp::<_Tp, allocator<_Tp>>::construct_from___list_node(
+        __list_imp::construct_from___list_node(
             this as *mut __list_imp<_Tp, allocator<_Tp>>,
             *(&raw mut (*__c).base.__end as *mut allocator<__list_node<_Tp>>),
         );
@@ -1318,7 +1238,7 @@ impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
         Self: Clear,
     {
         <Self as Clear>::clear(this);
-        __list_imp::<_Tp, allocator<_Tp>>::__move_assign_alloc(
+        __list_imp::__move_assign_alloc(
             this as *mut __list_imp<_Tp, allocator<_Tp>>,
             __c as *mut __list_imp<_Tp, allocator<_Tp>>,
         );
@@ -1331,11 +1251,11 @@ impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
     {
         let node = <__list_imp<_Tp, allocator<_Tp>> as CreateNode<_Tp, *const _Tp, *const _Tp>>::__create_node(
             this as *mut __list_imp<_Tp, allocator<_Tp>>,
-            /* prev = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
-            /* next = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* prev = */ ptr::null_mut(),
+            /* next = */ ptr::null_mut(),
             __x,
         );
-        let nl = __list_node::<_Tp>::__as_link(node);
+        let nl = __list_node::__as_link(node);
         Self::__link_nodes_at_back(this, nl, nl);
         (*this).base.__size = (*this).base.__size.wrapping_add(1);
     }
@@ -1353,11 +1273,11 @@ impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
     {
         let node = __list_imp::<_Tp, allocator<_Tp>>::__create_node_3(
             this as *mut __list_imp<_Tp, allocator<_Tp>>,
-            /* prev = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
-            /* next = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* prev = */ ptr::null_mut(),
+            /* next = */ ptr::null_mut(),
             __x,
         );
-        let nl = __list_node::<_Tp>::__as_link(node);
+        let nl = __list_node::__as_link(node);
         Self::__link_nodes_at_back(this, nl, nl);
         (*this).base.__size = (*this).base.__size.wrapping_add(1);
     }
@@ -1375,16 +1295,16 @@ impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
     {
         let node = __list_imp::<_Tp, allocator<_Tp>>::__create_node_move(
             this as *mut __list_imp<_Tp, allocator<_Tp>>,
-            /* prev = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
-            /* next = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* prev = */ ptr::null_mut(),
+            /* next = */ ptr::null_mut(),
             __x,
         );
-        let nl = __list_node::<_Tp>::__as_link(node);
+        let nl = __list_node::__as_link(node);
         Self::__link_nodes_at_back(this, nl, nl);
         (*this).base.__size = (*this).base.__size.wrapping_add(1);
     }
 
-    pub unsafe fn emplace_back<T: Copy, _Args1: Copy, U: Copy, _Args0: Copy, _Args2: Copy>(
+    pub unsafe fn emplace_back<_Args0: Copy, _Args1: Copy, _Args2: Copy, T: Copy, U: Copy>(
         this: *mut Self,
         __args: T,
         __args_2: *mut _Args1,
@@ -1393,11 +1313,11 @@ impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
     where
         __list_imp<_Tp, allocator<_Tp>>: CreateNodeEntryBuilder<_Tp, T, _Args1, U, _Args0, _Args2>,
     {
-        let node = <__list_imp<_Tp, allocator<_Tp>> as CreateNodeEntryBuilder<_Tp, T, _Args1, U, _Args0, _Args2>>::__create_node(this as *mut __list_imp<_Tp, allocator<_Tp>>, /* prev = */ std::ptr::null_mut::<__list_node_base<_Tp>>(), /* next = */ std::ptr::null_mut::<__list_node_base<_Tp>>(), __args, __args_2, __args_3);
-        let nl = __list_node::<_Tp>::__as_link(node);
+        let node = <__list_imp<_Tp, allocator<_Tp>> as CreateNodeEntryBuilder<_Tp, T, _Args1, U, _Args0, _Args2>>::__create_node(this as *mut __list_imp<_Tp, allocator<_Tp>>, /* prev = */ ptr::null_mut(), /* next = */ ptr::null_mut(), __args, __args_2, __args_3);
+        let nl = __list_node::__as_link(node);
         Self::__link_nodes_at_back(this, nl, nl);
         (*this).base.__size = (*this).base.__size.wrapping_add(1);
-        __list_node::<_Tp>::__get_value(node)
+        __list_node::__get_value(node)
     }
 
     pub unsafe fn insert(this: *mut Self, __p: __list_const_iterator<_Tp>, __x: *mut _Tp) -> __list_iterator<_Tp>
@@ -1406,11 +1326,11 @@ impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
     {
         let node = <__list_imp<_Tp, allocator<_Tp>> as CreateNode<_Tp, *mut _Tp, _Tp>>::__create_node(
             this as *mut __list_imp<_Tp, allocator<_Tp>>,
-            /* prev = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
-            /* next = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* prev = */ ptr::null_mut(),
+            /* next = */ ptr::null_mut(),
             __x,
         );
-        let nl = __list_node::<_Tp>::__as_link(node);
+        let nl = __list_node::__as_link(node);
         Self::__link_nodes(__p.__ptr, nl, nl);
         (*this).base.__size = (*this).base.__size.wrapping_add(1);
         __list_iterator::new(nl)
@@ -1429,19 +1349,20 @@ impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
     {
         let node = __list_imp::<_Tp, allocator<_Tp>>::__create_node_move(
             this as *mut __list_imp<_Tp, allocator<_Tp>>,
-            /* prev = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
-            /* next = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* prev = */ ptr::null_mut(),
+            /* next = */ ptr::null_mut(),
             __x,
         );
-        let nl = __list_node::<_Tp>::__as_link(node);
+        let nl = __list_node::__as_link(node);
         Self::__link_nodes(__p.__ptr, nl, nl);
         (*this).base.__size = (*this).base.__size.wrapping_add(1);
         __list_iterator::new(nl)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn pop_front(this: *mut Self)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         rt::check!(
             !Self::empty(this),
@@ -1456,7 +1377,7 @@ impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
         (*this).base.__size = (*this).base.__size.wrapping_sub(1);
         __list_imp::<_Tp, allocator<_Tp>>::__delete_node(
             this as *mut __list_imp<_Tp, allocator<_Tp>>,
-            __list_node_base::<_Tp>::__as_node(n),
+            __list_node_base::__as_node(n),
         );
     }
 
@@ -1464,27 +1385,27 @@ impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
     where
         __list_imp<_Tp, allocator<_Tp>>: DeleteNode<_Tp>,
     {
-        rt::check!(ne_list_const_iterator::<_Tp>(__p, __list_const_iterator::<_Tp>::from___list_iterator(Self::end_mut(this))), __libcpp_verbose_abort(c"%s".as_ptr(), c"list:1412: libc++ Hardening assertion __p != end() failed: list::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
+        rt::check!(ne_list_const_iterator(__p, __list_const_iterator::from___list_iterator(Self::end_mut(this))), __libcpp_verbose_abort(c"%s".as_ptr(), c"list:1412: libc++ Hardening assertion __p != end() failed: list::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
         let n = __p.__ptr;
         let r = (*n).__next;
         __list_imp::<_Tp, allocator<_Tp>>::__unlink_nodes(n, n);
         (*this).base.__size = (*this).base.__size.wrapping_sub(1);
         <__list_imp<_Tp, allocator<_Tp>> as DeleteNode<_Tp>>::__delete_node(
             this as *mut __list_imp<_Tp, allocator<_Tp>>,
-            __list_node_base::<_Tp>::__as_node(n),
+            __list_node_base::__as_node(n),
         );
         __list_iterator::new(r)
     }
 
     pub unsafe fn erase(this: *mut Self, __p: __list_const_iterator<_Tp>) -> __list_iterator<_Tp> {
-        rt::check!(ne_list_const_iterator::<_Tp>(__p, __list_const_iterator::<_Tp>::from___list_iterator(Self::end_mut(this))), __libcpp_verbose_abort(c"%s".as_ptr(), c"list:1412: libc++ Hardening assertion __p != end() failed: list::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
+        rt::check!(ne_list_const_iterator(__p, __list_const_iterator::from___list_iterator(Self::end_mut(this))), __libcpp_verbose_abort(c"%s".as_ptr(), c"list:1412: libc++ Hardening assertion __p != end() failed: list::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
         let n = __p.__ptr;
         let r = (*n).__next;
         __list_imp::<_Tp, allocator<_Tp>>::__unlink_nodes(n, n);
         (*this).base.__size = (*this).base.__size.wrapping_sub(1);
-        __list_imp::<_Tp, allocator<_Tp>>::__delete_node_list_node_ptr(
+        __list_imp::__delete_node_list_node_ptr(
             this as *mut __list_imp<_Tp, allocator<_Tp>>,
-            __list_node_base::<_Tp>::__as_node(n),
+            __list_node_base::__as_node(n),
         );
         __list_iterator::new(r)
     }
@@ -1501,7 +1422,7 @@ impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
         }
     }
 
-    pub unsafe fn splice_with_i(
+    pub unsafe fn splice_with___list_const_iterator(
         this: *mut Self,
         __p: __list_const_iterator<_Tp>,
         __c: *mut Self,
@@ -1521,7 +1442,7 @@ impl<_Tp: Copy> list<_Tp, allocator<_Tp>> {
 #[derive(Clone, Copy)]
 pub struct list_2<_Tp, _Alloc, T> {
     pub base: __list_imp_2<_Tp, _Alloc, T>,
-    pub _of: std::marker::PhantomData<(_Tp, _Alloc)>,
+    pub _of: PhantomData<(_Tp, _Alloc)>,
 }
 
 #[cfg(feature = "unittests")]
@@ -1546,12 +1467,12 @@ impl<_Tp: Copy, _Alloc: Copy, T: Copy> list_2<_Tp, _Alloc, T> {
 
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> __list_iterator<_Tp> {
-        __list_imp_2::<_Tp, _Alloc, T>::begin(this as *mut __list_imp_2<_Tp, _Alloc, T>)
+        __list_imp_2::begin(this as *mut __list_imp_2<_Tp, _Alloc, T>)
     }
 
     #[inline]
     pub unsafe fn end(this: *mut Self) -> __list_iterator<_Tp> {
-        __list_imp_2::<_Tp, _Alloc, T>::end(this as *mut __list_imp_2<_Tp, _Alloc, T>)
+        __list_imp_2::end(this as *mut __list_imp_2<_Tp, _Alloc, T>)
     }
 
     /// Link in nodes [__f, __l] at the back of the list
@@ -1561,7 +1482,7 @@ impl<_Tp: Copy, _Alloc: Copy, T: Copy> list_2<_Tp, _Alloc, T> {
         __f: *mut __list_node_base<_Tp>,
         __l: *mut __list_node_base<_Tp>,
     ) {
-        (*__l).__next = __list_imp_2::<_Tp, _Alloc, T>::__end_as_link(this as *const __list_imp_2<_Tp, _Alloc, T>);
+        (*__l).__next = __list_imp_2::__end_as_link(this as *const __list_imp_2<_Tp, _Alloc, T>);
         (*__f).__prev = (*this).base.__end.__prev;
         (*(*__f).__prev).__next = __f;
         (*this).base.__end.__prev = __l;
@@ -1573,11 +1494,11 @@ impl<_Tp: Copy, _Alloc: Copy, T: Copy> list_2<_Tp, _Alloc, T> {
     {
         let node = <__list_imp_2<_Tp, _Alloc, T> as CreateNodeI32<_Tp, *const _Tp>>::__create_node(
             this as *mut __list_imp_2<_Tp, _Alloc, T>,
-            /* prev = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
-            /* next = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* prev = */ ptr::null_mut(),
+            /* next = */ ptr::null_mut(),
             __x,
         );
-        let nl = __list_node::<_Tp>::__as_link(node);
+        let nl = __list_node::__as_link(node);
         Self::__link_nodes_at_back(this, nl, nl);
         (*this).base.__size = (*this).base.__size.wrapping_add(1);
     }
@@ -1590,16 +1511,12 @@ pub type ListZoneIntAllocator = list_2<i32, ZoneIntAllocator, ZoneAllocator<__li
 impl<_Tp: Copy> list_2<_Tp, ZoneAllocator<_Tp>, ZoneAllocator<__list_node<_Tp>>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        __list_imp_2::<_Tp, ZoneAllocator<_Tp>, ZoneAllocator<__list_node<_Tp>>>::destroy(
-            this as *mut __list_imp_2<_Tp, ZoneAllocator<_Tp>, ZoneAllocator<__list_node<_Tp>>>,
-        );
+        __list_imp_2::destroy(this as *mut __list_imp_2<_Tp, ZoneAllocator<_Tp>, ZoneAllocator<__list_node<_Tp>>>);
     }
 
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool {
-        __list_imp_2::<_Tp, ZoneAllocator<_Tp>, ZoneAllocator<__list_node<_Tp>>>::empty(
-            this as *const __list_imp_2<_Tp, ZoneAllocator<_Tp>, ZoneAllocator<__list_node<_Tp>>>,
-        )
+        __list_imp_2::empty(this as *const __list_imp_2<_Tp, ZoneAllocator<_Tp>, ZoneAllocator<__list_node<_Tp>>>)
     }
 
     #[inline]
@@ -1611,7 +1528,7 @@ impl<_Tp: Copy> list_2<_Tp, ZoneAllocator<_Tp>, ZoneAllocator<__list_node<_Tp>>>
                 c"list:828: libc++ Hardening assertion !empty() failed: list::front called on empty list\n".as_ptr()
             )
         );
-        __list_node::<_Tp>::__get_value(__list_node_base::<_Tp>::__as_node((*this).base.__end.__next))
+        __list_node::__get_value(__list_node_base::__as_node((*this).base.__end.__next))
     }
 
     #[inline]
@@ -1623,10 +1540,10 @@ impl<_Tp: Copy> list_2<_Tp, ZoneAllocator<_Tp>, ZoneAllocator<__list_node<_Tp>>>
                 c"list:836: libc++ Hardening assertion !empty() failed: list::back called on empty list\n".as_ptr()
             )
         );
-        __list_node::<_Tp>::__get_value(__list_node_base::<_Tp>::__as_node((*this).base.__end.__prev))
+        __list_node::__get_value(__list_node_base::__as_node((*this).base.__end.__prev))
     }
 
-    pub unsafe fn emplace_back<T: Copy, _Args0: Copy>(this: *mut Self, __args: *mut T) -> *mut _Tp
+    pub unsafe fn emplace_back<_Args0: Copy, T: Copy>(this: *mut Self, __args: *mut T) -> *mut _Tp
     where
         __list_imp_2<_Tp, ZoneAllocator<_Tp>, ZoneAllocator<__list_node<_Tp>>>: CreateNodeBfEntry<_Tp, T, _Args0>,
     {
@@ -1636,14 +1553,14 @@ impl<_Tp: Copy> list_2<_Tp, ZoneAllocator<_Tp>, ZoneAllocator<__list_node<_Tp>>>
             _Args0,
         >>::__create_node(
             this as *mut __list_imp_2<_Tp, ZoneAllocator<_Tp>, ZoneAllocator<__list_node<_Tp>>>,
-            /* prev = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
-            /* next = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* prev = */ ptr::null_mut(),
+            /* next = */ ptr::null_mut(),
             __args,
         );
-        let nl = __list_node::<_Tp>::__as_link(node);
+        let nl = __list_node::__as_link(node);
         Self::__link_nodes_at_back(this, nl, nl);
         (*this).base.__size = (*this).base.__size.wrapping_add(1);
-        __list_node::<_Tp>::__get_value(node)
+        __list_node::__get_value(node)
     }
 }
 
@@ -1686,12 +1603,12 @@ pub type ListBFEntry = list_2<BFEntry, ZoneAllocator<BFEntry>, ZoneAllocator<__l
 pub type ListLookaround =
     list_2<*mut Lookaround, ZoneAllocator<*mut Lookaround>, ZoneAllocator<__list_node<*mut Lookaround>>>;
 
-impl<_Tp: Copy> Destroy<(), (), (), 0, 0, 0> for list<_Tp, allocator<_Tp>>
+impl<_Tp: Copy> Dtor<(), (), (), 0, 0, 0> for list<_Tp, allocator<_Tp>>
 where
     __list_imp<_Tp, allocator<_Tp>>: DeleteNode<_Tp>,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { list::<_Tp, allocator<_Tp>>::destroy_2(this) }
+    unsafe fn dtor(this: *mut Self) { list::<_Tp, allocator<_Tp>>::destroy_2(this) }
 }
 
 impl<_Tp: Copy> Construct for list<_Tp, allocator<_Tp>> {
@@ -1714,7 +1631,7 @@ rt::forward!(ListAsyncStackTrace as Clear: clear(this: *mut Self) = Self::clear)
 #[cfg(feature = "v8")]
 rt::forward!(list<MemoryMeasurementRequest, allocator<MemoryMeasurementRequest>> as Clear: clear(this: *mut Self) = Self::clear);
 #[cfg(feature = "torque_base")]
-rt::forward!(list<Block, allocator<Block>> as Clear: clear(this: *mut Self) = list::<Block, allocator<Block>>::clear_block);
+rt::forward!(list<Block, allocator<Block>> as Clear: clear(this: *mut Self) = Self::clear_block);
 
 impl<_Tp: Copy, _Alloc: Copy> list<_Tp, _Alloc> {
     #[inline]
@@ -1723,7 +1640,7 @@ impl<_Tp: Copy, _Alloc: Copy> list<_Tp, _Alloc> {
         __f: *mut __list_node_base<_Tp>,
         __l: *mut __list_node_base<_Tp>,
     ) {
-        (*__l).__next = __list_imp::<_Tp, _Alloc>::__end_as_link(this as *const __list_imp<_Tp, _Alloc>);
+        (*__l).__next = __list_imp::__end_as_link(this as *const __list_imp<_Tp, _Alloc>);
         (*__f).__prev = (*this).base.__end.__prev;
         (*(*__f).__prev).__next = __f;
         (*this).base.__end.__prev = __l;
@@ -1735,50 +1652,50 @@ impl<_Tp: Copy, _Alloc: Copy> list<_Tp, _Alloc> {
     {
         let node = <__list_imp<_Tp, _Alloc> as CreateNode<_Tp, *mut _Tp, _Tp>>::__create_node(
             this as *mut __list_imp<_Tp, _Alloc>,
-            /* prev = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
-            /* next = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* prev = */ ptr::null_mut(),
+            /* next = */ ptr::null_mut(),
             __x,
         );
-        let nl = __list_node::<_Tp>::__as_link(node);
+        let nl = __list_node::__as_link(node);
         Self::__link_nodes_at_back(this, nl, nl);
         (*this).base.__size = (*this).base.__size.wrapping_add(1);
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(list<CopyableAny, allocator<CopyableAny>> as ConstructMove<*const list<CopyableAny, allocator<CopyableAny>>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, __c: *const Self) = Self::construct_copy);
+rt::forward!(list<CopyableAny, allocator<CopyableAny>> as Ctor<*const list<CopyableAny, allocator<CopyableAny>>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, __c: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(ListElementOfImplCorpusType as ConstructMove<*const ListElementOfImplCorpusType, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, __c: *const Self) = Self::construct_copy);
+rt::forward!(ListElementOfImplCorpusType as Ctor<*const ListElementOfImplCorpusType, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, __c: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(list<TupleU8ListU8, allocator<TupleU8ListU8>> as ConstructMove<*const list<TupleU8ListU8, allocator<TupleU8ListU8>>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, __c: *const Self) = Self::construct_copy);
+rt::forward!(list<TupleU8ListU8, allocator<TupleU8ListU8>> as Ctor<*const list<TupleU8ListU8, allocator<TupleU8ListU8>>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, __c: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>> as ConstructMove<*const list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, __c: *const Self) = Self::construct_copy);
+rt::forward!(list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>> as Ctor<*const list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, __c: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>> as ConstructMove<*const list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, __c: *const Self) = Self::construct_copy);
+rt::forward!(list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>> as Ctor<*const list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, __c: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>> as ConstructMove<*const list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, __c: *const Self) = Self::construct_copy);
+rt::forward!(list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>> as Ctor<*const list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, __c: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>> as ConstructMove<*const list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, __c: *const Self) = Self::construct_copy);
+rt::forward!(list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>> as Ctor<*const list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, __c: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(list<VariantVariant, allocator<VariantVariant>> as ConstructMove<*const list<VariantVariant, allocator<VariantVariant>>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, __c: *const Self) = Self::construct_copy);
+rt::forward!(list<VariantVariant, allocator<VariantVariant>> as Ctor<*const list<VariantVariant, allocator<VariantVariant>>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, __c: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(list<ElementOfImplCorpusType, allocator<usize>> as ConstructMove<*const list<ElementOfImplCorpusType, allocator<usize>>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, __c: *const Self) = Self::construct_copy_2);
+rt::forward!(list<ElementOfImplCorpusType, allocator<usize>> as Ctor<*const list<ElementOfImplCorpusType, allocator<usize>>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, __c: *const Self) = Self::construct_copy_2);
 #[cfg(feature = "unittests")]
-rt::forward!(list<i32, allocator<i32>> as ConstructMove<*const list<i32, allocator<i32>>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, __c: *const Self) = Self::construct_copy_2);
+rt::forward!(list<i32, allocator<i32>> as Ctor<*const list<i32, allocator<i32>>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, __c: *const Self) = Self::construct_copy_2);
 #[cfg(feature = "unittests")]
-rt::forward!(list<TupleI8, allocator<TupleI8>> as ConstructMove<*const list<TupleI8, allocator<TupleI8>>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, __c: *const Self) = Self::construct_copy_2);
+rt::forward!(list<TupleI8, allocator<TupleI8>> as Ctor<*const list<TupleI8, allocator<TupleI8>>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, __c: *const Self) = Self::construct_copy_2);
 #[cfg(feature = "unittests")]
-rt::forward!(list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>> as ConstructMove<*const list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, __c: *const Self) = Self::construct_copy_2);
+rt::forward!(list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>> as Ctor<*const list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, __c: *const Self) = Self::construct_copy_2);
 #[cfg(feature = "unittests")]
-rt::forward!(list<TupleI8Variant, allocator<TupleI8Variant>> as ConstructMove<*const list<TupleI8Variant, allocator<TupleI8Variant>>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, __c: *const Self) = Self::construct_copy_2);
+rt::forward!(list<TupleI8Variant, allocator<TupleI8Variant>> as Ctor<*const list<TupleI8Variant, allocator<TupleI8Variant>>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, __c: *const Self) = Self::construct_copy_2);
 #[cfg(feature = "unittests")]
-rt::forward!(list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>> as ConstructMove<*const list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, __c: *const Self) = Self::construct_copy_2);
+rt::forward!(list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>> as Ctor<*const list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, __c: *const Self) = Self::construct_copy_2);
 
-impl<_Tp: Copy> ConstructMove<*mut list<_Tp, allocator<_Tp>>, 0, (), (), (), (), (), (), (), (), (), ()>
+impl<_Tp: Copy> Ctor<*mut list<_Tp, allocator<_Tp>>, 0, (), (), (), (), (), (), (), (), (), ()>
     for list<_Tp, allocator<_Tp>>
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, __c: *mut Self) { list::<_Tp, allocator<_Tp>>::construct_move(this, __c) }
+    unsafe fn ctor(this: *mut Self, __c: *mut Self) { list::<_Tp, allocator<_Tp>>::construct_move(this, __c) }
 }
 
 pub trait Clear: Sized {
@@ -1833,18 +1750,16 @@ impl list<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>> {
         _Args0: rt::Destroy + NewMove,
         __policy_func<unsafe fn(*const __policy_storage, *mut NewIsolateScope)>: ConstructTestBodyClosure_2<_Args0>,
     {
-        let node = __list_imp::<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>>::__create_node_test_body_closure::<
-            _Args0,
-        >(
+        let node = __list_imp::__create_node_test_body_closure(
             this as *mut __list_imp<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>>,
-            /* prev = */ std::ptr::null_mut::<__list_node_base<ThreadWithNewIsolate>>(),
-            /* next = */ std::ptr::null_mut::<__list_node_base<ThreadWithNewIsolate>>(),
+            /* prev = */ ptr::null_mut(),
+            /* next = */ ptr::null_mut(),
             __args,
         );
-        let nl = __list_node::<ThreadWithNewIsolate>::__as_link(node);
+        let nl = __list_node::__as_link(node);
         Self::__link_nodes_at_back(this, nl, nl);
         (*this).base.__size = (*this).base.__size.wrapping_add(1);
-        __list_node::<ThreadWithNewIsolate>::__get_value(node)
+        __list_node::__get_value(node)
     }
 }
 
@@ -1888,13 +1803,10 @@ rt::forward!(list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicS
 rt::forward!(list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>> as Erase<TupleElementOfImplCorpusTypeVariantList>: erase(this: *mut Self, __p: __list_const_iterator<TupleElementOfImplCorpusTypeVariantList>) -> __list_iterator<TupleElementOfImplCorpusTypeVariantList> = Self::erase_2);
 #[cfg(feature = "unittests")]
 rt::forward!(list<VariantVariant, allocator<VariantVariant>> as Erase<VariantVariant>: erase(this: *mut Self, __p: __list_const_iterator<VariantVariant>) -> __list_iterator<VariantVariant> = Self::erase_2);
-#[cfg(feature = "unittests")]
 rt::forward!(list<ElementOfImplCorpusType, allocator<usize>> as Erase<ElementOfImplCorpusType>: erase(this: *mut Self, __p: __list_const_iterator<ElementOfImplCorpusType>) -> __list_iterator<ElementOfImplCorpusType> = Self::erase);
-#[cfg(feature = "unittests")]
 rt::forward!(list<i32, allocator<i32>> as Erase<i32>: erase(this: *mut Self, __p: __list_const_iterator<i32>) -> __list_iterator<i32> = Self::erase);
 #[cfg(feature = "unittests")]
 rt::forward!(list<TupleI8, allocator<TupleI8>> as Erase<TupleI8>: erase(this: *mut Self, __p: __list_const_iterator<TupleI8>) -> __list_iterator<TupleI8> = Self::erase);
-#[cfg(feature = "unittests")]
 rt::forward!(ListElementOfImplCorpusType as Erase<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>: erase(this: *mut Self, __p: ListConstIteratorElementOfImplCorpusType) -> ListIteratorElementOfImplCorpusType = Self::erase);
 #[cfg(feature = "unittests")]
 rt::forward!(list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>> as Erase<TupleElementOfImplCorpusTypeU8>: erase(this: *mut Self, __p: __list_const_iterator<TupleElementOfImplCorpusTypeU8>) -> __list_iterator<TupleElementOfImplCorpusTypeU8> = Self::erase);
@@ -1906,3 +1818,9 @@ rt::forward!(list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfI
 rt::forward!(list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>> as Erase<TupleElementOfImplCorpusTypeVariantVariant>: erase(this: *mut Self, __p: __list_const_iterator<TupleElementOfImplCorpusTypeVariantVariant>) -> __list_iterator<TupleElementOfImplCorpusTypeVariantVariant> = Self::erase);
 #[cfg(feature = "unittests")]
 rt::forward!(list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>> as Erase<TupleU8ElementOfImplCorpusType>: erase(this: *mut Self, __p: __list_const_iterator<TupleU8ElementOfImplCorpusType>) -> __list_iterator<TupleU8ElementOfImplCorpusType> = Self::erase);
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/lib/list.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

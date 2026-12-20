@@ -4,8 +4,10 @@
 //
 // From src/compiler/functional-list.h
 
+use std::ptr;
 use crate::include::v8_maybe::New;
-use crate::src::base::logging::check_gt_3;
+use crate::src::base::logging::check_gt_2;
+use crate::src::compiler::node_aux_data;
 use crate::src::compiler::control_path_state::{Eq, Ne};
 use crate::src::compiler::loop_variable_optimizer::LoopVariableOptimizerConstraint;
 use crate::src::zone::zone::Zone;
@@ -67,7 +69,7 @@ impl<A: Copy> FunctionalListIterator<A> {
 
 impl<A: Copy> FunctionalList<A> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { elements: std::ptr::null_mut::<FunctionalListCons<A>>() } }
+    pub unsafe fn new() -> Self { Self { elements: ptr::null_mut() } }
 
     #[inline]
     pub unsafe fn eq(self, other: Self) -> bool
@@ -86,8 +88,8 @@ impl<A: Copy> FunctionalList<A> {
             if <A as Ne>::ne(it.deref(), other_it.deref()) {
                 return false;
             }
-            FunctionalListIterator::<A>::inc(&raw mut it);
-            FunctionalListIterator::<A>::inc(&raw mut other_it);
+            FunctionalListIterator::inc(&raw mut it);
+            FunctionalListIterator::inc(&raw mut other_it);
         }
     }
 
@@ -100,6 +102,7 @@ impl<A: Copy> FunctionalList<A> {
     }
 
     #[inline]
+    // DCHECK_GT(Size(), 0);
     pub unsafe fn front(self) -> *const A { &raw const (*self.elements).top }
 
     #[inline]
@@ -111,13 +114,13 @@ impl<A: Copy> FunctionalList<A> {
 
     #[inline]
     pub unsafe fn drop_front(this: *mut Self) {
-        check_gt_3!((*this).size(), 0, c"Size() > 0");
+        check_gt_2!((*this).size(), 0, c"Size() > 0");
         (*this).elements = (*(*this).elements).rest;
     }
 
     #[inline]
     pub unsafe fn push_front(this: *mut Self, a: A, zone: *mut Zone) {
-        (*this).elements = Zone::make::<FunctionalListCons<A>>(zone, FunctionalListCons::<A>::new(a, (*this).elements));
+        (*this).elements = Zone::make(zone, FunctionalListCons::new(a, (*this).elements));
     }
 
     /// If {hint} happens to be exactly what we want to allocate, avoid allocation
@@ -141,12 +144,10 @@ impl<A: Copy> FunctionalList<A> {
     pub unsafe fn size(self) -> usize { if !self.elements.is_null() { (*self.elements).size } else { 0 } }
 
     #[inline]
-    pub unsafe fn begin(self) -> FunctionalListIterator<A> { FunctionalListIterator::<A>::new(self.elements) }
+    pub unsafe fn begin(self) -> FunctionalListIterator<A> { FunctionalListIterator::new(self.elements) }
 
     #[inline]
-    pub unsafe fn end(self) -> FunctionalListIterator<A> {
-        FunctionalListIterator::<A>::new(std::ptr::null_mut::<FunctionalListCons<A>>())
-    }
+    pub unsafe fn end(self) -> FunctionalListIterator<A> { FunctionalListIterator::new(ptr::null_mut()) }
 }
 
 impl<T: Copy> FunctionalList<FunctionalList<T>> {
@@ -167,8 +168,8 @@ impl<T: Copy> FunctionalList<FunctionalList<T>> {
             if (*it.deref()).ne_functional_list(*other_it.deref()) {
                 return false;
             }
-            FunctionalListIterator::<FunctionalList<T>>::inc(&raw mut it);
-            FunctionalListIterator::<FunctionalList<T>>::inc(&raw mut other_it);
+            FunctionalListIterator::inc(&raw mut it);
+            FunctionalListIterator::inc(&raw mut other_it);
         }
     }
 
@@ -203,4 +204,12 @@ impl FunctionalList<LoopVariableOptimizerConstraint> {
 impl<A: Copy> New for FunctionalList<A> {
     #[inline(always)]
     unsafe fn new() -> Self { FunctionalList::<A>::new() }
+}
+
+impl<A: Copy> node_aux_data::Ne for FunctionalList<A>
+where
+    A: Ne,
+{
+    #[inline(always)]
+    unsafe fn ne(this: Self, other: Self) -> bool { FunctionalList::<A>::ne_functional_list(this, other) }
 }

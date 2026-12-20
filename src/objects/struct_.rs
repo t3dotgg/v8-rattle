@@ -10,7 +10,6 @@ use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{AccessorComponent, Object, WriteBarrierMode};
-use crate::src::objects::oddball::Null;
 use crate::src::objects::oddball_predicates::is_null_object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedObject, TaggedReadOnly, TaggedSmi};
@@ -95,8 +94,8 @@ impl Tuple2 {
         value2: TaggedObject,
     ) {
         Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).tuple2_map());
-        <TaggedMember<Object>>::construct_with_witness::<TaggedObject>(&raw mut (*this).value1, witness, value1);
-        <TaggedMember<Object>>::construct_with_witness::<TaggedObject>(&raw mut (*this).value2, witness, value2);
+        TaggedMember::construct_with_witness(&raw mut (*this).value1, witness, value1);
+        TaggedMember::construct_with_witness(&raw mut (*this).value2, witness, value2);
     }
 }
 
@@ -125,22 +124,17 @@ impl Tuple2 {
 
     #[inline]
     pub unsafe fn value1_with_relaxed_load_tag(this: *const Self, p1: RelaxedLoadTag) -> TaggedObject {
-        <TaggedMember<Object>>::relaxed_load::<TaggedObject>(&raw const (*this).value1)
+        TaggedMember::relaxed_load(&raw const (*this).value1)
     }
 
     #[inline]
     pub unsafe fn value1_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> TaggedObject {
-        <TaggedMember<Object>>::acquire_load::<TaggedObject>(&raw const (*this).value1)
+        TaggedMember::acquire_load(&raw const (*this).value1)
     }
 
     #[inline]
     pub unsafe fn set_value1(this: *mut Self, value: TaggedObject, p2: ReleaseStoreTag, mode: WriteBarrierMode) {
-        <TaggedMember<Object>>::release_store::<TaggedObject>(
-            &raw mut (*this).value1,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        TaggedMember::release_store(&raw mut (*this).value1, &raw mut (*this).base.base, value, mode);
     }
 
     #[inline]
@@ -148,17 +142,12 @@ impl Tuple2 {
 
     #[inline]
     pub unsafe fn value2_with_relaxed_load_tag(this: *const Self, p1: RelaxedLoadTag) -> TaggedObject {
-        <TaggedMember<Object>>::relaxed_load::<TaggedObject>(&raw const (*this).value2)
+        TaggedMember::relaxed_load(&raw const (*this).value2)
     }
 
     #[inline]
     pub unsafe fn set_value2(this: *mut Self, value: TaggedObject, p2: RelaxedStoreTag, mode: WriteBarrierMode) {
-        <TaggedMember<Object>>::relaxed_store::<TaggedObject>(
-            &raw mut (*this).value2,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        TaggedMember::relaxed_store(&raw mut (*this).value2, &raw mut (*this).base.base, value, mode);
     }
 }
 
@@ -166,11 +155,11 @@ impl AccessorPair {
     #[inline]
     pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness) {
         Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).accessor_pair_map());
-        <TaggedMember<Object>>::construct_from_read_only_2::<Null>(
+        TaggedMember::construct_from_read_only_2(
             &raw mut (*this).getter,
             AllocationWitness::roots(witness).null_value(),
         );
-        <TaggedMember<Object>>::construct_from_read_only_2::<Null>(
+        TaggedMember::construct_from_read_only_2(
             &raw mut (*this).setter,
             AllocationWitness::roots(witness).null_value(),
         );
@@ -204,7 +193,7 @@ impl AccessorPair {
 
     #[inline]
     pub unsafe fn getter_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> TaggedObject {
-        <TaggedMember<Object>>::acquire_load::<TaggedObject>(&raw const (*this).getter)
+        TaggedMember::acquire_load(&raw const (*this).getter)
     }
 
     #[inline]
@@ -214,12 +203,7 @@ impl AccessorPair {
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Object>>::release_store::<TaggedObject>(
-            &raw mut (*this).getter,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        TaggedMember::release_store(&raw mut (*this).getter, &raw mut (*this).base.base, value, mode);
     }
 
     #[inline]
@@ -232,7 +216,7 @@ impl AccessorPair {
 
     #[inline]
     pub unsafe fn setter_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> TaggedObject {
-        <TaggedMember<Object>>::acquire_load::<TaggedObject>(&raw const (*this).setter)
+        TaggedMember::acquire_load(&raw const (*this).setter)
     }
 
     #[inline]
@@ -242,12 +226,7 @@ impl AccessorPair {
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Object>>::release_store::<TaggedObject>(
-            &raw mut (*this).setter,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        TaggedMember::release_store(&raw mut (*this).setter, &raw mut (*this).base.base, value, mode);
     }
 
     /// Set both components, skipping arguments which are a JavaScript null.
@@ -293,16 +272,8 @@ impl ForInEnumeratorHolder {
         cache_length: TaggedSmi,
     ) {
         Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).for_in_enumerator_holder_map());
-        <TaggedMember<Map>>::construct_with_witness::<Tagged<Map>>(
-            &raw mut (*this).enum_cache_map,
-            witness,
-            enum_cache_map,
-        );
-        <TaggedMember<FixedArray>>::construct_with_witness::<Tagged<FixedArray>>(
-            &raw mut (*this).named_keys,
-            witness,
-            named_keys,
-        );
+        TaggedMember::construct_with_witness(&raw mut (*this).enum_cache_map, witness, enum_cache_map);
+        TaggedMember::construct_with_witness(&raw mut (*this).named_keys, witness, named_keys);
         <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).elements_length, elements_length);
         <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).cache_length, cache_length);
     }

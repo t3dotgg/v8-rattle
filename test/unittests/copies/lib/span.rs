@@ -9,6 +9,7 @@
 //
 // From third_party/libc++/src/include/span
 
+use std::marker::PhantomData;
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::iterator::{__wrap_iter, sub_wrap_iter_ptr_ptr};
 use crate::lib::memory::to_address;
@@ -21,10 +22,10 @@ impl span<i32> {
     pub unsafe fn with_first_i32(__first: __wrap_iter<*mut i32>, __last: __wrap_iter<*mut i32>) -> Self {
         let this = Self {
             __data: to_address::<*mut i32>(__first),
-            __size: sub_wrap_iter_ptr_ptr::<i32>(__last, __first) as usize,
-            _of: std::marker::PhantomData,
+            __size: sub_wrap_iter_ptr_ptr(__last, __first) as usize,
+            _of: PhantomData,
         };
-        rt::check!(sub_wrap_iter_ptr_ptr::<i32>(__last, __first) >= 0, __libcpp_verbose_abort(c"%s".as_ptr(), c"span:448: libc++ Hardening assertion __last - __first >= 0 failed: invalid range in span's constructor (iterator, sentinel)\n".as_ptr()));
+        rt::check!(sub_wrap_iter_ptr_ptr(__last, __first) >= 0, __libcpp_verbose_abort(c"%s".as_ptr(), c"span:448: libc++ Hardening assertion __last - __first >= 0 failed: invalid range in span's constructor (iterator, sentinel)\n".as_ptr()));
         this
     }
 
@@ -37,12 +38,8 @@ impl span<i32> {
 
 impl span<u8, *const u8> {
     #[inline]
-    pub unsafe fn from_r_zone_buffer(__r: *mut ZoneBuffer) -> Self {
-        Self {
-            __data: DATA.call_ref::<ZoneBuffer, *mut u8>(__r),
-            __size: SIZE.call_t_ref::<ZoneBuffer>(__r),
-            _of: std::marker::PhantomData,
-        }
+    pub unsafe fn from_value_zone_buffer(__r: *mut ZoneBuffer) -> Self {
+        Self { __data: DATA.call_ref::<_, *mut u8>(__r), __size: SIZE.call_value_ref(__r), _of: PhantomData }
     }
 }
 

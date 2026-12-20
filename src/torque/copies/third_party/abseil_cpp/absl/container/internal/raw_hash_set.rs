@@ -219,22 +219,13 @@ pub static R_P_ITEM: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
 });
 
 impl RawHashSetIteratorHash<NodeHashSetPolicy, hash<Item>, *mut Item> {
-    /// PRECONDITION: not an end() iterator.
-    #[inline]
-    pub unsafe fn deref(this: *const Self) -> *const Item {
-        Self::assert_is_full(this, c"operator*()".as_ptr());
-        (*this).unchecked_deref_item()
-    }
-
     /// Dereferences the iterator without ABSL Hardening iterator invalidation
     /// checks.
     #[inline]
     pub unsafe fn unchecked_deref_item(self) -> *const Item {
-        common_policy_traits::<NodeHashSetPolicy>::element::<
-            *mut Item,
-            Item,
-            node_slot_policy<*mut Item, NodeHashSetPolicy>,
-        >(self.slot)
+        common_policy_traits::<NodeHashSetPolicy>::element::<_, Item, node_slot_policy<*mut Item, NodeHashSetPolicy>>(
+            self.slot,
+        )
     }
 }
 
@@ -247,10 +238,7 @@ impl EmplaceDecomposable<RawHashSetHash<NodeHashSetPolicy, hash<Item>>> {
             RawHashSetHash::<NodeHashSetPolicy, hash<Item>>::emplace_at((*this).s, res.first, args);
         }
         PairRawHashSetIteratorBool_18::with_u1(
-            RawHashSetHash::<NodeHashSetPolicy, hash<Item>>::non_iterable_iterator_at_slot::<*mut Item>(
-                (*this).s,
-                res.first,
-            ),
+            RawHashSetHash::non_iterable_iterator_at_slot((*this).s, res.first),
             res.second,
         )
     }
@@ -279,18 +267,17 @@ impl RawHashSetHash<NodeHashSetPolicy, hash<Item>> {
     #[inline]
     pub unsafe fn emplace(this: *mut Self, args: *const Item) -> PairRawHashSetIteratorBool_18 {
         hash_policy_traits::<NodeHashSetPolicy>::apply::<
-            *mut EmplaceDecomposable<RawHashSetHash<NodeHashSetPolicy, hash<Item>>>,
-            *const Item,
-            PairRawHashSetIteratorBool_18,
-            NodeHashSetPolicy,
             EmplaceDecomposable<RawHashSetHash<NodeHashSetPolicy, hash<Item>>>,
             Item,
+            *mut EmplaceDecomposable<RawHashSetHash<NodeHashSetPolicy, hash<Item>>>,
+            _,
+            _,
+            NodeHashSetPolicy,
             (),
-            (),
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
         >(&mut EmplaceDecomposable::<RawHashSetHash<NodeHashSetPolicy, hash<Item>>> { s: this }, args)
     }
 
@@ -309,13 +296,13 @@ impl RawHashSetHash<NodeHashSetPolicy, hash<Item>> {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, slot: *mut *mut Item, args: *const Item) {
-        let mut alloc_: allocator<Item> = allocator::<Item>::new::<i8>(*Self::char_alloc_ref(this));
+        let mut alloc_: allocator<Item> = allocator::<Item>::new(*Self::char_alloc_ref(this));
         common_policy_traits::<NodeHashSetPolicy>::construct::<
-            allocator<Item>,
-            *mut Item,
-            *const Item,
-            node_slot_policy<*mut Item, NodeHashSetPolicy>,
+            _,
             Item,
+            _,
+            _,
+            node_slot_policy<*mut Item, NodeHashSetPolicy>,
         >(&raw mut alloc_, slot, args);
     }
 
@@ -328,13 +315,13 @@ impl RawHashSetHash<NodeHashSetPolicy, hash<Item>> {
     ) -> RawHashSetIteratorHash<NodeHashSetPolicy, hash<Item>, *mut Item> {
         if Self::empty_when_small(this)
             || !Self::equal_to::<
-                *const Item,
-                *mut Item,
                 Item,
+                _,
+                *mut Item,
                 equal_to<Item>,
                 Item,
-                node_slot_policy<*mut Item, NodeHashSetPolicy>,
                 NodeHashSetPolicy,
+                node_slot_policy<*mut Item, NodeHashSetPolicy>,
             >(this, key, Self::single_slot::<*mut Item>(this))
         {
             Self::end::<*mut Item>(this)
@@ -363,15 +350,15 @@ impl RawHashSetHash<NodeHashSetPolicy, hash<Item>> {
             let mut match_: BitMask<u32, 16> = g.match_(h2);
             if match_.base.to_bool() {
                 loop {
-                    let offset: usize = probe_seq::offset_with_i(&raw const seq, match_.deref() as usize);
+                    let offset: usize = probe_seq::offset_with_usize(&raw const seq, match_.deref() as usize);
                     if Self::equal_to::<
-                        *const Item,
-                        *mut Item,
                         Item,
+                        _,
+                        _,
                         equal_to<Item>,
                         Item,
-                        node_slot_policy<*mut Item, NodeHashSetPolicy>,
                         NodeHashSetPolicy,
+                        node_slot_policy<*mut Item, NodeHashSetPolicy>,
                     >(this, key, slot_array.add(offset))
                     {
                         return Self::iterator_at_ptr::<*mut Item>(
@@ -402,16 +389,16 @@ impl RawHashSetHash<NodeHashSetPolicy, hash<Item>> {
             }
             true
         } else if Self::equal_to::<
-            *const Item,
-            *mut Item,
             Item,
+            _,
+            _,
             equal_to<Item>,
             Item,
-            node_slot_policy<*mut Item, NodeHashSetPolicy>,
             NodeHashSetPolicy,
+            node_slot_policy<*mut Item, NodeHashSetPolicy>,
         >(this, key, slot)
         {
-            return pair::<*mut *mut Item, bool>::with_u1(slot, false);
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -448,15 +435,15 @@ impl RawHashSetHash<NodeHashSetPolicy, hash<Item>> {
             let mut match_: BitMask<u32, 16> = g.match_(h2);
             if match_.base.to_bool() {
                 loop {
-                    let slot = slot_array.add(probe_seq::offset_with_i(&raw const seq, match_.deref() as usize));
+                    let slot = slot_array.add(probe_seq::offset_with_usize(&raw const seq, match_.deref() as usize));
                     if Self::equal_to::<
-                        *const Item,
-                        *mut Item,
                         Item,
+                        _,
+                        _,
                         equal_to<Item>,
                         Item,
-                        node_slot_policy<*mut Item, NodeHashSetPolicy>,
                         NodeHashSetPolicy,
+                        node_slot_policy<*mut Item, NodeHashSetPolicy>,
                     >(this, key, slot)
                     {
                         return pair::with_u1(slot, false);
@@ -476,7 +463,7 @@ impl RawHashSetHash<NodeHashSetPolicy, hash<Item>> {
                         hash,
                         mask_empty,
                         target_group_offset,
-                        FunctionRef::<unsafe fn(usize, usize) -> usize>::new::<*mut HashKeyItem, HashKeyItem>(&mut {
+                        FunctionRef::new::<HashKeyItem, *mut HashKeyItem>(&mut {
                             let mut v = rt::room!(HashKeyItem);
                             _ = *Self::hash_ref_mut(this);
                             v.key = key;
@@ -574,7 +561,7 @@ impl RawHashSetHash<NodeHashSetPolicy, hash<Item>> {
                     // TODO(b/382423690): try to avoid entire hash calculation since we need
                     // only one new bit of h1.
                     let hash: usize = Self::hash_of_ptr::<
-                        *mut Item,
+                        _,
                         Item,
                         NodeHashSetPolicy,
                         node_slot_policy<*mut Item, NodeHashSetPolicy>,
@@ -589,7 +576,7 @@ impl RawHashSetHash<NodeHashSetPolicy, hash<Item>> {
                     }
                     *new_ctrl.add(new_index) = h2(hash) as ctrl_t;
                     let new_slot = new_slots.add(new_index);
-                    Self::transfer::<Item>(set, new_slot, old_slot);
+                    Self::transfer(set, new_slot, old_slot);
                 }
                 <BitMask<u32, 16>>::inc(&raw mut begin);
             }
@@ -607,17 +594,17 @@ impl RawHashSetUsize {
         args_2: tuple_1_2<*mut pair<usize, *mut Symbol>>,
         args_3: tuple_0,
     ) {
-        let mut alloc_: AllocatorUsizePairItem = AllocatorUsizePairItem::new::<i8>(*Self::char_alloc_ref(this));
+        let mut alloc_: AllocatorUsizePairItem = AllocatorUsizePairItem::new(*Self::char_alloc_ref(this));
         common_policy_traits::<NodeHashMapPolicy>::construct_tuple::<
-            AllocatorUsizePairItem,
-            *mut pair<pair<usize, *mut Symbol>, SetItem>,
-            piecewise_construct_t,
+            _,
             tuple_1_2<*mut pair<usize, *mut Symbol>>,
             tuple_0,
+            _,
+            _,
+            _,
+            _,
             NodeSlotPolicyUsize,
-            tuple_1_2<*mut pair<usize, *mut Symbol>>,
-            tuple_0,
-            (),
+            _,
         >(&raw mut alloc_, slot, args, args_2, args_3);
     }
 
@@ -636,12 +623,12 @@ impl RawHashSetUsize {
             true
         } else if Self::equal_to::<
             pair<usize, *mut Symbol>,
-            *mut pair<pair<usize, *mut Symbol>, SetItem>,
-            pair<usize, *mut Symbol>,
+            _,
+            _,
             equal_to<pair<usize, *mut Symbol>>,
             pair<pair<usize, *mut Symbol>, SetItem>,
-            NodeSlotPolicyUsize,
             NodeHashMapPolicy,
+            NodeSlotPolicyUsize,
         >(this, *key, slot)
         {
             return PairUsizePairPtr::with_u1(slot, false);
@@ -684,15 +671,15 @@ impl RawHashSetUsize {
             let mut match_: BitMask<u32, 16> = g.match_(h2);
             if match_.base.to_bool() {
                 loop {
-                    let slot = slot_array.add(probe_seq::offset_with_i(&raw const seq, match_.deref() as usize));
+                    let slot = slot_array.add(probe_seq::offset_with_usize(&raw const seq, match_.deref() as usize));
                     if Self::equal_to::<
                         pair<usize, *mut Symbol>,
-                        *mut pair<pair<usize, *mut Symbol>, SetItem>,
-                        pair<usize, *mut Symbol>,
+                        _,
+                        _,
                         equal_to<pair<usize, *mut Symbol>>,
                         pair<pair<usize, *mut Symbol>, SetItem>,
-                        NodeSlotPolicyUsize,
                         NodeHashMapPolicy,
+                        NodeSlotPolicyUsize,
                     >(this, key, slot)
                     {
                         return PairUsizePairPtr::with_u1(slot, false);
@@ -712,14 +699,12 @@ impl RawHashSetUsize {
                         hash,
                         mask_empty,
                         target_group_offset,
-                        FunctionRef::<unsafe fn(usize, usize) -> usize>::new::<*mut HashKeyUsizePair, HashKeyUsizePair>(
-                            &mut {
-                                let mut v = rt::room!(HashKeyUsizePair);
-                                _ = *Self::hash_ref_mut(this);
-                                v.key = key;
-                                v
-                            },
-                        ),
+                        FunctionRef::new::<HashKeyUsizePair, *mut HashKeyUsizePair>(&mut {
+                            let mut v = rt::room!(HashKeyUsizePair);
+                            _ = *Self::hash_ref_mut(this);
+                            v.key = key;
+                            v
+                        }),
                     )
                 } else {
                     prepare_insert_large(
@@ -809,7 +794,7 @@ impl RawHashSetUsize {
                     // TODO(b/382423690): try to avoid entire hash calculation since we need
                     // only one new bit of h1.
                     let hash: usize = Self::hash_of_ptr::<
-                        *mut pair<pair<usize, *mut Symbol>, SetItem>,
+                        _,
                         pair<pair<usize, *mut Symbol>, SetItem>,
                         NodeHashMapPolicy,
                         NodeSlotPolicyUsize,
@@ -824,7 +809,7 @@ impl RawHashSetUsize {
                     }
                     *new_ctrl.add(new_index) = h2(hash) as ctrl_t;
                     let new_slot = new_slots.add(new_index);
-                    Self::transfer::<pair<pair<usize, *mut Symbol>, SetItem>>(set, new_slot, old_slot);
+                    Self::transfer(set, new_slot, old_slot);
                 }
                 <BitMask<u32, 16>>::inc(&raw mut begin);
             }

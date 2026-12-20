@@ -7,6 +7,7 @@
 
 use super::*;
 use crate::imports::HIDDEN_NAME;
+use crate::include::cppgc::allocation::{Index, Index_2};
 use crate::include::cppgc::internal::finalizer_trait::{
     FINALIZER_TRAIT_CALLBACK_CHANNEL_WRAPPER, FINALIZER_TRAIT_CALLBACK_CPP_GC_MANAGED_WRAPPER,
     FINALIZER_TRAIT_CALLBACK_EXTERNAL_STRING_RESOURCE_WRAPPER, FINALIZER_TRAIT_CALLBACK_MICROTASK_QUEUE,
@@ -14,7 +15,7 @@ use crate::include::cppgc::internal::finalizer_trait::{
     FINALIZER_TRAIT_CALLBACK_WASM_MEMORY_MAP_DESCRIPTOR,
 };
 use crate::include::cppgc::internal::name_trait::HeapObjectNameForUnnamedObject;
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, __atomic_base, atomic};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -61,34 +62,100 @@ impl EnsureGCInfoIndexTrait {
     /// Acquires a new GC info object and updates `registered_index` with the index
     /// that identifies that new info accordingly.
     #[inline(always)]
-    pub unsafe fn ensure_index_2<T: Copy>(registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16
-    where
-        EnsureGCInfoIndexTraitDispatchTrue<T>: Call_2,
-    {
-        <EnsureGCInfoIndexTraitDispatchTrue<T> as Call_2>::call(
-            &mut EnsureGCInfoIndexTraitDispatchTrue::<T> { _empty: 0, _of: std::marker::PhantomData },
+    pub unsafe fn ensure_index_g_ced_buffer(registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 {
+        EnsureGCInfoIndexTraitDispatch::<GCedBuffer>::call_g_ced_buffer(
+            &mut EnsureGCInfoIndexTraitDispatch::<GCedBuffer> { _empty: 0, _of: PhantomData },
             registered_index,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn ensure_index<T: Copy>(registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16
-    where
-        EnsureGCInfoIndexTraitDispatch<T>: Call,
-    {
-        <EnsureGCInfoIndexTraitDispatch<T> as Call>::call(
-            &mut EnsureGCInfoIndexTraitDispatch::<T> { _empty: 0, _of: std::marker::PhantomData },
+    pub unsafe fn ensure_index_cpp_gc_managed_wrapper(registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 {
+        EnsureGCInfoIndexTraitDispatchTrue::<CppGCManagedWrapper>::call_cpp_gc_managed_wrapper(
+            &mut EnsureGCInfoIndexTraitDispatchTrue::<CppGCManagedWrapper> { _empty: 0, _of: PhantomData },
             registered_index,
         )
     }
-}
 
-pub trait Call_2: Sized {
-    unsafe fn call(this: *mut Self, registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16;
-}
+    #[inline(always)]
+    pub unsafe fn ensure_index_embedder_data_slot_wrapper(
+        registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>,
+    ) -> u16 {
+        EnsureGCInfoIndexTraitDispatch::<EmbedderDataSlotWrapper>::call_embedder_data_slot_wrapper(
+            &mut EnsureGCInfoIndexTraitDispatch::<EmbedderDataSlotWrapper> { _empty: 0, _of: PhantomData },
+            registered_index,
+        )
+    }
 
-pub trait Call: Sized {
-    unsafe fn call(this: *mut Self, registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16;
+    #[inline(always)]
+    pub unsafe fn ensure_index_external_string_resource_wrapper(
+        registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>,
+    ) -> u16 {
+        EnsureGCInfoIndexTraitDispatchTrue::<ExternalStringResourceWrapper>::call_external_string_resource_wrapper(
+            &mut EnsureGCInfoIndexTraitDispatchTrue::<ExternalStringResourceWrapper> { _empty: 0, _of: PhantomData },
+            registered_index,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn ensure_index_microtask_queue(registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 {
+        EnsureGCInfoIndexTraitDispatchTrue::<MicrotaskQueue>::call_microtask_queue(
+            &mut EnsureGCInfoIndexTraitDispatchTrue::<MicrotaskQueue> { _empty: 0, _of: PhantomData },
+            registered_index,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn ensure_index_wasm_memory_map_descriptor(
+        registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>,
+    ) -> u16 {
+        EnsureGCInfoIndexTraitDispatchTrue::<WasmMemoryMapDescriptor>::call_wasm_memory_map_descriptor(
+            &mut EnsureGCInfoIndexTraitDispatchTrue::<WasmMemoryMapDescriptor> { _empty: 0, _of: PhantomData },
+            registered_index,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn ensure_index_channel_wrapper(registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 {
+        EnsureGCInfoIndexTraitDispatchTrue::<ChannelWrapper>::call_channel_wrapper(
+            &mut EnsureGCInfoIndexTraitDispatchTrue::<ChannelWrapper> { _empty: 0, _of: PhantomData },
+            registered_index,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn ensure_index_task_info(registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 {
+        EnsureGCInfoIndexTraitDispatchTrue::<TaskInfo>::call_task_info(
+            &mut EnsureGCInfoIndexTraitDispatchTrue::<TaskInfo> { _empty: 0, _of: PhantomData },
+            registered_index,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn ensure_index_command_line_api_data(registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 {
+        EnsureGCInfoIndexTraitDispatch::<CommandLineAPIData>::call_command_line_api_data(
+            &mut EnsureGCInfoIndexTraitDispatch::<CommandLineAPIData> { _empty: 0, _of: PhantomData },
+            registered_index,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn ensure_index_command_line_api_scope_data(
+        registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>,
+    ) -> u16 {
+        EnsureGCInfoIndexTraitDispatch::<CommandLineAPIScopeData>::call_command_line_api_scope_data(
+            &mut EnsureGCInfoIndexTraitDispatch::<CommandLineAPIScopeData> { _empty: 0, _of: PhantomData },
+            registered_index,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn ensure_index_v8_console(registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 {
+        EnsureGCInfoIndexTraitDispatchTrue::<V8Console>::call_v8_console(
+            &mut EnsureGCInfoIndexTraitDispatchTrue::<V8Console> { _empty: 0, _of: PhantomData },
+            registered_index,
+        )
+    }
 }
 
 /// ------------------------------------------------------- //
@@ -98,22 +165,8 @@ pub trait Call: Sized {
 #[derive(Clone, Copy)]
 pub struct EnsureGCInfoIndexTraitDispatchTrue<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
-
-rt::forward!(EnsureGCInfoIndexTraitDispatchTrue<CppGCManagedWrapper> as Call_2: call(this: *mut Self, registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 = EnsureGCInfoIndexTraitDispatchTrue::<CppGCManagedWrapper>::call_cpp_gc_managed_wrapper);
-
-rt::forward!(EnsureGCInfoIndexTraitDispatchTrue<ExternalStringResourceWrapper> as Call_2: call(this: *mut Self, registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 = EnsureGCInfoIndexTraitDispatchTrue::<ExternalStringResourceWrapper>::call_external_string_resource_wrapper);
-
-rt::forward!(EnsureGCInfoIndexTraitDispatchTrue<MicrotaskQueue> as Call_2: call(this: *mut Self, registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 = EnsureGCInfoIndexTraitDispatchTrue::<MicrotaskQueue>::call_microtask_queue);
-
-rt::forward!(EnsureGCInfoIndexTraitDispatchTrue<WasmMemoryMapDescriptor> as Call_2: call(this: *mut Self, registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 = EnsureGCInfoIndexTraitDispatchTrue::<WasmMemoryMapDescriptor>::call_wasm_memory_map_descriptor);
-
-rt::forward!(EnsureGCInfoIndexTraitDispatchTrue<ChannelWrapper> as Call_2: call(this: *mut Self, registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 = EnsureGCInfoIndexTraitDispatchTrue::<ChannelWrapper>::call_channel_wrapper);
-
-rt::forward!(EnsureGCInfoIndexTraitDispatchTrue<TaskInfo> as Call_2: call(this: *mut Self, registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 = EnsureGCInfoIndexTraitDispatchTrue::<TaskInfo>::call_task_info);
-
-rt::forward!(EnsureGCInfoIndexTraitDispatchTrue<V8Console> as Call_2: call(this: *mut Self, registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 = EnsureGCInfoIndexTraitDispatchTrue::<V8Console>::call_v8_console);
 
 impl EnsureGCInfoIndexTraitDispatchTrue<CppGCManagedWrapper> {
     #[inline(always)]
@@ -274,16 +327,8 @@ impl EnsureGCInfoIndexTraitDispatchTrue<V8Console> {
 #[derive(Clone, Copy)]
 pub struct EnsureGCInfoIndexTraitDispatch<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
-
-rt::forward!(EnsureGCInfoIndexTraitDispatch<GCedBuffer> as Call: call(this: *mut Self, registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 = EnsureGCInfoIndexTraitDispatch::<GCedBuffer>::call_g_ced_buffer);
-
-rt::forward!(EnsureGCInfoIndexTraitDispatch<EmbedderDataSlotWrapper> as Call: call(this: *mut Self, registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 = EnsureGCInfoIndexTraitDispatch::<EmbedderDataSlotWrapper>::call_embedder_data_slot_wrapper);
-
-rt::forward!(EnsureGCInfoIndexTraitDispatch<CommandLineAPIData> as Call: call(this: *mut Self, registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 = EnsureGCInfoIndexTraitDispatch::<CommandLineAPIData>::call_command_line_api_data);
-
-rt::forward!(EnsureGCInfoIndexTraitDispatch<CommandLineAPIScopeData> as Call: call(this: *mut Self, registered_index: *mut atomic<u16, AtomicBaseTrue<u16>>) -> u16 = EnsureGCInfoIndexTraitDispatch::<CommandLineAPIScopeData>::call_command_line_api_scope_data);
 
 impl EnsureGCInfoIndexTraitDispatch<GCedBuffer> {
     #[inline(always)]
@@ -354,35 +399,156 @@ impl EnsureGCInfoIndexTraitDispatch<CommandLineAPIScopeData> {
     }
 }
 
-impl<T: Copy> GCInfoTrait<T> {
+impl GCInfoTrait<GCedBuffer> {
     #[inline(always)]
-    pub unsafe fn index_2() -> u16
-    where
-        T: RegisteredIndex_2,
-        EnsureGCInfoIndexTraitDispatchTrue<T>: Call_2,
-    {
-        let mut index = __atomic_base::<u16, __cxx_atomic_base_impl<u16>>::load(
-            &raw const (*<T as RegisteredIndex_2>::value().p()).base.base,
-            MEMORY_ORDER_ACQUIRE,
-        );
+    pub unsafe fn index() -> u16 {
+        let mut index =
+            __atomic_base::load(&raw const (*REGISTERED_INDEX_G_CED_BUFFER.p()).base.base, MEMORY_ORDER_ACQUIRE);
         if index == 0 {
-            index = EnsureGCInfoIndexTrait::ensure_index_2::<T>(<T as RegisteredIndex_2>::value().p());
+            index = EnsureGCInfoIndexTrait::ensure_index_g_ced_buffer(REGISTERED_INDEX_G_CED_BUFFER.p());
         }
         index
     }
+}
 
+impl GCInfoTrait<CppGCManagedWrapper> {
     #[inline(always)]
-    pub unsafe fn index() -> u16
-    where
-        T: RegisteredIndex,
-        EnsureGCInfoIndexTraitDispatch<T>: Call,
-    {
-        let mut index = __atomic_base::<u16, __cxx_atomic_base_impl<u16>>::load(
-            &raw const (*<T as RegisteredIndex>::value().p()).base.base,
+    pub unsafe fn index() -> u16 {
+        let mut index = __atomic_base::load(
+            &raw const (*REGISTERED_INDEX_CPP_GC_MANAGED_WRAPPER.p()).base.base,
             MEMORY_ORDER_ACQUIRE,
         );
         if index == 0 {
-            index = EnsureGCInfoIndexTrait::ensure_index::<T>(<T as RegisteredIndex>::value().p());
+            index = EnsureGCInfoIndexTrait::ensure_index_cpp_gc_managed_wrapper(
+                REGISTERED_INDEX_CPP_GC_MANAGED_WRAPPER.p(),
+            );
+        }
+        index
+    }
+}
+
+impl GCInfoTrait<EmbedderDataSlotWrapper> {
+    #[inline(always)]
+    pub unsafe fn index() -> u16 {
+        let mut index = __atomic_base::load(
+            &raw const (*REGISTERED_INDEX_EMBEDDER_DATA_SLOT_WRAPPER.p()).base.base,
+            MEMORY_ORDER_ACQUIRE,
+        );
+        if index == 0 {
+            index = EnsureGCInfoIndexTrait::ensure_index_embedder_data_slot_wrapper(
+                REGISTERED_INDEX_EMBEDDER_DATA_SLOT_WRAPPER.p(),
+            );
+        }
+        index
+    }
+}
+
+impl GCInfoTrait<ExternalStringResourceWrapper> {
+    #[inline(always)]
+    pub unsafe fn index() -> u16 {
+        let mut index = __atomic_base::load(
+            &raw const (*REGISTERED_INDEX_EXTERNAL_STRING_RESOURCE_WRAPPER.p()).base.base,
+            MEMORY_ORDER_ACQUIRE,
+        );
+        if index == 0 {
+            index = EnsureGCInfoIndexTrait::ensure_index_external_string_resource_wrapper(
+                REGISTERED_INDEX_EXTERNAL_STRING_RESOURCE_WRAPPER.p(),
+            );
+        }
+        index
+    }
+}
+
+impl GCInfoTrait<MicrotaskQueue> {
+    #[inline(always)]
+    pub unsafe fn index() -> u16 {
+        let mut index =
+            __atomic_base::load(&raw const (*REGISTERED_INDEX_MICROTASK_QUEUE.p()).base.base, MEMORY_ORDER_ACQUIRE);
+        if index == 0 {
+            index = EnsureGCInfoIndexTrait::ensure_index_microtask_queue(REGISTERED_INDEX_MICROTASK_QUEUE.p());
+        }
+        index
+    }
+}
+
+impl GCInfoTrait<WasmMemoryMapDescriptor> {
+    #[inline(always)]
+    pub unsafe fn index() -> u16 {
+        let mut index = __atomic_base::load(
+            &raw const (*REGISTERED_INDEX_WASM_MEMORY_MAP_DESCRIPTOR.p()).base.base,
+            MEMORY_ORDER_ACQUIRE,
+        );
+        if index == 0 {
+            index = EnsureGCInfoIndexTrait::ensure_index_wasm_memory_map_descriptor(
+                REGISTERED_INDEX_WASM_MEMORY_MAP_DESCRIPTOR.p(),
+            );
+        }
+        index
+    }
+}
+
+impl GCInfoTrait<ChannelWrapper> {
+    #[inline(always)]
+    pub unsafe fn index() -> u16 {
+        let mut index =
+            __atomic_base::load(&raw const (*REGISTERED_INDEX_CHANNEL_WRAPPER.p()).base.base, MEMORY_ORDER_ACQUIRE);
+        if index == 0 {
+            index = EnsureGCInfoIndexTrait::ensure_index_channel_wrapper(REGISTERED_INDEX_CHANNEL_WRAPPER.p());
+        }
+        index
+    }
+}
+
+impl GCInfoTrait<TaskInfo> {
+    #[inline(always)]
+    pub unsafe fn index() -> u16 {
+        let mut index =
+            __atomic_base::load(&raw const (*REGISTERED_INDEX_TASK_INFO.p()).base.base, MEMORY_ORDER_ACQUIRE);
+        if index == 0 {
+            index = EnsureGCInfoIndexTrait::ensure_index_task_info(REGISTERED_INDEX_TASK_INFO.p());
+        }
+        index
+    }
+}
+
+impl GCInfoTrait<CommandLineAPIData> {
+    #[inline(always)]
+    pub unsafe fn index() -> u16 {
+        let mut index = __atomic_base::load(
+            &raw const (*REGISTERED_INDEX_COMMAND_LINE_API_DATA.p()).base.base,
+            MEMORY_ORDER_ACQUIRE,
+        );
+        if index == 0 {
+            index =
+                EnsureGCInfoIndexTrait::ensure_index_command_line_api_data(REGISTERED_INDEX_COMMAND_LINE_API_DATA.p());
+        }
+        index
+    }
+}
+
+impl GCInfoTrait<CommandLineAPIScopeData> {
+    #[inline(always)]
+    pub unsafe fn index() -> u16 {
+        let mut index = __atomic_base::load(
+            &raw const (*REGISTERED_INDEX_COMMAND_LINE_API_SCOPE_DATA.p()).base.base,
+            MEMORY_ORDER_ACQUIRE,
+        );
+        if index == 0 {
+            index = EnsureGCInfoIndexTrait::ensure_index_command_line_api_scope_data(
+                REGISTERED_INDEX_COMMAND_LINE_API_SCOPE_DATA.p(),
+            );
+        }
+        index
+    }
+}
+
+impl GCInfoTrait<V8Console> {
+    #[inline(always)]
+    pub unsafe fn index() -> u16 {
+        let mut index =
+            __atomic_base::load(&raw const (*REGISTERED_INDEX_V8_CONSOLE.p()).base.base, MEMORY_ORDER_ACQUIRE);
+        if index == 0 {
+            index = EnsureGCInfoIndexTrait::ensure_index_v8_console(REGISTERED_INDEX_V8_CONSOLE.p());
         }
         index
     }
@@ -415,32 +581,24 @@ pub static REGISTERED_INDEX_WASM_MEMORY_MAP_DESCRIPTOR: rt::Global<atomic<u16, A
 
 pub static REGISTERED_INDEX_COMMAND_LINE_API_DATA: rt::Global<atomic<u16, AtomicBaseTrue<u16>>> = rt::Global::zeroed();
 
-pub trait RegisteredIndex: Sized {
-    unsafe fn value() -> &'static rt::Global<atomic<u16, AtomicBaseTrue<u16>>>;
-}
+rt::forward!(GCInfoTrait<GCedBuffer> as Index: index() -> u16 = Self::index);
 
-pub trait RegisteredIndex_2: Sized {
-    unsafe fn value() -> &'static rt::Global<atomic<u16, AtomicBaseTrue<u16>>>;
-}
+rt::forward!(GCInfoTrait<CppGCManagedWrapper> as Index: index() -> u16 = Self::index);
 
-rt::forward!(TaskInfo as RegisteredIndex_2: value() -> &'static rt::Global<atomic<u16, AtomicBaseTrue<u16>>> = &REGISTERED_INDEX_TASK_INFO);
+rt::forward!(GCInfoTrait<EmbedderDataSlotWrapper> as Index: index() -> u16 = Self::index);
 
-rt::forward!(ChannelWrapper as RegisteredIndex_2: value() -> &'static rt::Global<atomic<u16, AtomicBaseTrue<u16>>> = &REGISTERED_INDEX_CHANNEL_WRAPPER);
+rt::forward!(GCInfoTrait<ExternalStringResourceWrapper> as Index: index() -> u16 = Self::index);
 
-rt::forward!(EmbedderDataSlotWrapper as RegisteredIndex: value() -> &'static rt::Global<atomic<u16, AtomicBaseTrue<u16>>> = &REGISTERED_INDEX_EMBEDDER_DATA_SLOT_WRAPPER);
+rt::forward!(GCInfoTrait<MicrotaskQueue> as Index: index() -> u16 = Self::index);
 
-rt::forward!(GCedBuffer as RegisteredIndex: value() -> &'static rt::Global<atomic<u16, AtomicBaseTrue<u16>>> = &REGISTERED_INDEX_G_CED_BUFFER);
+rt::forward!(GCInfoTrait<WasmMemoryMapDescriptor> as Index: index() -> u16 = Self::index);
 
-rt::forward!(MicrotaskQueue as RegisteredIndex_2: value() -> &'static rt::Global<atomic<u16, AtomicBaseTrue<u16>>> = &REGISTERED_INDEX_MICROTASK_QUEUE);
+rt::forward!(GCInfoTrait<ChannelWrapper> as Index: index() -> u16 = Self::index);
 
-rt::forward!(V8Console as RegisteredIndex_2: value() -> &'static rt::Global<atomic<u16, AtomicBaseTrue<u16>>> = &REGISTERED_INDEX_V8_CONSOLE);
+rt::forward!(GCInfoTrait<TaskInfo> as Index: index() -> u16 = Self::index);
 
-rt::forward!(CommandLineAPIScopeData as RegisteredIndex: value() -> &'static rt::Global<atomic<u16, AtomicBaseTrue<u16>>> = &REGISTERED_INDEX_COMMAND_LINE_API_SCOPE_DATA);
+rt::forward!(GCInfoTrait<CommandLineAPIData> as Index: index() -> u16 = Self::index);
 
-rt::forward!(CppGCManagedWrapper as RegisteredIndex_2: value() -> &'static rt::Global<atomic<u16, AtomicBaseTrue<u16>>> = &REGISTERED_INDEX_CPP_GC_MANAGED_WRAPPER);
+rt::forward!(GCInfoTrait<CommandLineAPIScopeData> as Index: index() -> u16 = Self::index);
 
-rt::forward!(ExternalStringResourceWrapper as RegisteredIndex_2: value() -> &'static rt::Global<atomic<u16, AtomicBaseTrue<u16>>> = &REGISTERED_INDEX_EXTERNAL_STRING_RESOURCE_WRAPPER);
-
-rt::forward!(WasmMemoryMapDescriptor as RegisteredIndex_2: value() -> &'static rt::Global<atomic<u16, AtomicBaseTrue<u16>>> = &REGISTERED_INDEX_WASM_MEMORY_MAP_DESCRIPTOR);
-
-rt::forward!(CommandLineAPIData as RegisteredIndex: value() -> &'static rt::Global<atomic<u16, AtomicBaseTrue<u16>>> = &REGISTERED_INDEX_COMMAND_LINE_API_DATA);
+rt::forward!(GCInfoTrait<V8Console> as Index_2: index() -> u16 = Self::index);

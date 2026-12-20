@@ -4,9 +4,10 @@
 //
 // From src/logging/counters-scopes.h
 
+use std::ptr;
 use crate::include::v8_callbacks::LogEventStatus;
-use crate::include::v8_maybe::Destroy;
-use crate::lib::memory::NewWith3T;
+use crate::include::v8_maybe::Dtor;
+use crate::lib::memory::NewWith3Values;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::execution::isolate::Isolate;
@@ -25,10 +26,14 @@ impl BaseTimedHistogramScope {
     pub unsafe fn new(histogram: *mut TimedHistogram) -> Self { Self { timer: ElapsedTimer::new(), histogram } }
 
     #[inline]
-    pub unsafe fn start_internal(this: *mut Self) { ElapsedTimer::start(&raw mut (*this).timer); }
+    pub unsafe fn start_internal(this: *mut Self) {
+        // DCHECK(histogram->ToggleRunningState(true));
+        ElapsedTimer::start(&raw mut (*this).timer);
+    }
 
     #[inline]
     pub unsafe fn stop_internal(this: *mut Self) -> TimeDelta {
+        // DCHECK(histogram->ToggleRunningState(false));
         let elapsed = ElapsedTimer::elapsed(&raw const (*this).timer);
         TimedHistogram::add_timed_sample((*this).histogram, elapsed);
         ElapsedTimer::stop(&raw mut (*this).timer);
@@ -116,7 +121,7 @@ impl rt::Destroy for TimedHistogramScope {
     unsafe fn destroy(this: *mut TimedHistogramScope) { TimedHistogramScope::destroy(this) }
 }
 
-rt::forward!(TimedHistogramScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TimedHistogramScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -161,8 +166,8 @@ impl OptionalTimedHistogramScope {
     }
 }
 
-rt::forward!(OptionalTimedHistogramScope as NewWith3T<*mut TimedHistogram, *mut Isolate, OptionalTimedHistogramScopeMode, (), ()>: new(histogram: *mut TimedHistogram, isolate: *mut Isolate, mode: OptionalTimedHistogramScopeMode) -> Self = Self::new);
-rt::forward!(OptionalTimedHistogramScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(OptionalTimedHistogramScope as NewWith3Values<*mut TimedHistogram, *mut Isolate, OptionalTimedHistogramScopeMode, (), ()>: new(histogram: *mut TimedHistogram, isolate: *mut Isolate, mode: OptionalTimedHistogramScopeMode) -> Self = Self::new);
+rt::forward!(OptionalTimedHistogramScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 /// Helper class for scoping a TimedHistogram, where the histogram is selected at
 /// stop time rather than start time.
@@ -176,8 +181,7 @@ pub struct LazyTimedHistogramScope {
 impl LazyTimedHistogramScope {
     #[inline]
     pub unsafe fn new(result_in_microseconds: *mut isize) -> Self {
-        let mut this =
-            Self { base: BaseTimedHistogramScope::new(std::ptr::null_mut::<TimedHistogram>()), result_in_microseconds };
+        let mut this = Self { base: BaseTimedHistogramScope::new(ptr::null_mut()), result_in_microseconds };
         ElapsedTimer::start(&raw mut this.base.timer);
         this
     }
@@ -192,7 +196,10 @@ impl LazyTimedHistogramScope {
     }
 
     #[inline]
-    pub unsafe fn set_histogram(this: *mut Self, histogram: *mut TimedHistogram) { (*this).base.histogram = histogram; }
+    pub unsafe fn set_histogram(this: *mut Self, histogram: *mut TimedHistogram) {
+        // DCHECK_IMPLIES(histogram->enabled(), histogram->ToggleRunningState(true));
+        (*this).base.histogram = histogram;
+    }
 }
 
 impl rt::Destroy for LazyTimedHistogramScope {
@@ -268,11 +275,13 @@ impl NestedTimedHistogramScope {
 
     #[inline]
     pub unsafe fn pause(this: *mut Self, now: TimeTicks) {
+        rt::dcheck!(Histogram::enabled((*this).base.histogram as *mut Histogram));
         ElapsedTimer::pause_with_now(&raw mut (*this).base.timer, now);
     }
 
     #[inline]
     pub unsafe fn resume(this: *mut Self, now: TimeTicks) {
+        rt::dcheck!(Histogram::enabled((*this).base.histogram as *mut Histogram));
         ElapsedTimer::resume_with_now(&raw mut (*this).base.timer, now);
     }
 
@@ -308,9 +317,8 @@ pub struct PauseNestedTimedHistogramScope {
 impl PauseNestedTimedHistogramScope {
     #[inline]
     pub unsafe fn new(histogram: *mut NestedTimedHistogram) -> Self {
-        let mut this = Self { histogram, previous_scope: std::ptr::null_mut::<NestedTimedHistogramScope>() };
-        this.previous_scope =
-            NestedTimedHistogram::enter(this.histogram, std::ptr::null_mut::<NestedTimedHistogramScope>());
+        let mut this = Self { histogram, previous_scope: ptr::null_mut() };
+        this.previous_scope = NestedTimedHistogram::enter(this.histogram, ptr::null_mut());
         if Self::is_enabled(&raw const this) {
             NestedTimedHistogramScope::pause(this.previous_scope, TimeTicks::now());
         }

@@ -5,7 +5,7 @@
 // From include/libplatform/v8-tracing.h
 
 use crate::include::v8_platform;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_platform::{ConvertableToTraceFormat, TraceStateObserver};
 use crate::lib::atomic::AtomicBool;
 use crate::lib::memory::{allocator, default_delete, unique_ptr};
@@ -13,6 +13,7 @@ use crate::lib::string::string;
 use crate::lib::unordered_set::UnorderedSetTraceStateObserver;
 use crate::lib::vector::vector;
 use crate::src::base::platform::mutex::Mutex;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -73,7 +74,7 @@ impl TraceObject {
             rt::len(&raw const (*this).arg_convertables),
             |e_1| *e_1 = unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::new(),
         );
-        (*this).parameter_copy_storage = std::ptr::null_mut::<i8>();
+        (*this).parameter_copy_storage = ptr::null_mut();
     }
 
     #[inline]
@@ -182,7 +183,7 @@ pub struct TraceWriterVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static TRACE_WRITER_VTABLE: rt::Const<(rt::VTable<TraceWriterVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TraceWriterVtable {
         destroy: TraceWriter::destroy,
         delete: |p0| unsafe {
@@ -212,7 +213,7 @@ impl TraceBufferChunk {
     }
 }
 
-rt::forward!(TraceBufferChunk as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TraceBufferChunk as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl TraceBufferChunk {
     #[inline]
@@ -266,7 +267,7 @@ pub struct TraceBufferVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static TRACE_BUFFER_VTABLE: rt::Const<(rt::VTable<TraceBufferVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TraceBufferVtable {
         destroy: TraceBuffer::destroy,
         delete: |p0| unsafe {
@@ -323,21 +324,15 @@ impl TraceConfig {
 
 impl TraceConfig {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).included_categories);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy_2(&raw mut (*this).included_categories); }
 }
 
-rt::forward!(TraceConfig as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TraceConfig as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl TraceConfig {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            record_mode: TraceRecordMode::RECORD_UNTIL_FULL,
-            bits: 0,
-            included_categories: vector::<string, allocator<string>>::new(),
-        }
+        Self { record_mode: TraceRecordMode::RECORD_UNTIL_FULL, bits: 0, included_categories: vector::new() }
     }
 
     #[inline]
@@ -429,7 +424,7 @@ pub struct TracingControllerVtable {
 pub static TRACING_CONTROLLER_VTABLE: rt::Const<(rt::VTable<TracingControllerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TracingControllerVtable {
             destroy: TracingController::destroy,
             delete: |p0| unsafe {

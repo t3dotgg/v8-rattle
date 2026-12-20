@@ -4,7 +4,10 @@
 //
 // From src/diagnostics/basic-block-profiler.cc, src/diagnostics/basic-block-profiler.h
 
-use crate::include::v8_maybe::Destroy;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
+use crate::lib::algorithm::{__unwrap_iter_impl, all_of, sort_with_comp_2};
+use crate::lib::iterator::__wrap_iter;
 use crate::lib::list::{ListBasicBlockProfilerData, __list_iterator, ne};
 use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, unique_ptr};
 use crate::lib::ostream::{ostream, print_i8, print_str};
@@ -23,7 +26,6 @@ use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::builtins::profile_data_reader::{BLOCK_COUNTER_MARKER, BLOCK_HINT_MARKER, BUILTIN_HASH_MARKER};
 use crate::src::common::globals::AllocationType;
-use crate::src::copies::lib::algorithm::{all_of, sort_with_comp_usize};
 use crate::src::copies::lib::memory::make_unique_basic_block_profiler_data;
 use crate::src::copies::lib::vector::VectorBool;
 use crate::src::execution::isolate::Isolate;
@@ -40,7 +42,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::pod_array::{PodArray, PodArrayBase};
 use crate::src::objects::shared_function_info::OnHeapBasicBlockProfilerData;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::objects::tagged::Tagged;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -62,22 +64,21 @@ impl BasicBlockProfilerData {
         string::destroy(&raw mut (*this).schedule);
         string::destroy(&raw mut (*this).function_name);
         VectorI32PairI32::destroy(&raw mut (*this).branches);
-        vector::<u32, allocator<u32>>::destroy(&raw mut (*this).counts);
-        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).block_ids);
+        vector::destroy(&raw mut (*this).counts);
+        vector::destroy(&raw mut (*this).block_ids);
     }
 }
 
-rt::forward!(BasicBlockProfilerData as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(BasicBlockProfilerData as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl BasicBlockProfilerData {
     #[inline]
-    pub unsafe fn n_blocks(this: *const Self) -> usize {
-        vector::<i32, allocator<i32>>::size(&raw const (*this).block_ids)
-    }
+    // DCHECK_EQ(block_ids.size(), counts.size());
+    pub unsafe fn n_blocks(this: *const Self) -> usize { vector::size(&raw const (*this).block_ids) }
 
     #[inline]
     pub unsafe fn counts(this: *const Self) -> *const u32 {
-        vector::<u32, allocator<u32>>::index(&raw const (*this).counts, 0)
+        vector::<u32, allocator<u32>>::index_u32(&raw const (*this).counts, 0)
     }
 }
 
@@ -153,8 +154,8 @@ pub static BUILTINS_CALL_GRAPH_GET_OBJECT_GUARD: rt::StaticGuard = rt::StaticGua
 
 impl BasicBlockProfilerData {
     pub unsafe fn construct(this: *mut Self, n_blocks: usize) {
-        (*this).block_ids = vector::<i32, allocator<i32>>::with_n(n_blocks);
-        (*this).counts = vector::<u32, allocator<u32>>::with_n_and_x(n_blocks, &0);
+        (*this).block_ids = vector::with_n(n_blocks);
+        (*this).counts = vector::with_n_and_value_2(n_blocks, &0);
         (*this).branches = VectorI32PairI32::new();
         (*this).function_name = string::new();
         (*this).schedule = string::new();
@@ -184,7 +185,8 @@ impl BasicBlockProfilerData {
     }
 
     pub unsafe fn set_block_id(this: *mut Self, offset: usize, id: i32) {
-        *vector::<i32, allocator<i32>>::index_mut(&raw mut (*this).block_ids, offset) = id;
+        rt::dcheck!(offset < Self::n_blocks(this));
+        *vector::index_mut(&raw mut (*this).block_ids, offset) = id;
     }
 
     pub unsafe fn set_hash(this: *mut Self, hash: i32) { (*this).hash = hash; }
@@ -192,13 +194,13 @@ impl BasicBlockProfilerData {
     pub unsafe fn reset_counts(this: *mut Self) {
         let mut i: usize = 0;
         while i < Self::n_blocks(this) {
-            *vector::<u32, allocator<u32>>::index_mut(&raw mut (*this).counts, i) = 0;
+            *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut (*this).counts, i) = 0;
             i += 1;
         }
     }
 
     pub unsafe fn add_branch(this: *mut Self, true_block_id: i32, false_block_id: i32) {
-        VectorI32PairI32::emplace_back::<i32, i32, *mut i32, *mut i32>(
+        VectorI32PairI32::emplace_back_with_2_args::<*mut i32, *mut i32, i32, i32>(
             &raw mut (*this).branches,
             true_block_id,
             false_block_id,
@@ -217,9 +219,9 @@ impl BasicBlockProfiler {
 }
 
 pub unsafe fn copy_string_to_js_heap(source: *const string, isolate: *mut Isolate) -> DirectHandle<String> {
-    DirectHandle::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+    DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        string::c_str(source),
+        string::c_str_i8(source),
         AllocationType::Old,
     ))
 }
@@ -230,8 +232,8 @@ impl BasicBlockProfilerData {
         js_heap_data: DirectHandle<OnHeapBasicBlockProfilerData>,
         isolate: *mut Isolate,
     ) {
-        (*this).block_ids = vector::<i32, allocator<i32>>::new();
-        (*this).counts = vector::<u32, allocator<u32>>::new();
+        (*this).block_ids = vector::new();
+        (*this).counts = vector::new();
         (*this).branches = VectorI32PairI32::new();
         (*this).function_name = string::new();
         (*this).schedule = string::new();
@@ -244,8 +246,8 @@ impl BasicBlockProfilerData {
         this: *mut Self,
         js_heap_data: Tagged<OnHeapBasicBlockProfilerData>,
     ) {
-        (*this).block_ids = vector::<i32, allocator<i32>>::new();
-        (*this).counts = vector::<u32, allocator<u32>>::new();
+        (*this).block_ids = vector::new();
+        (*this).counts = vector::new();
         (*this).branches = VectorI32PairI32::new();
         (*this).function_name = string::new();
         (*this).schedule = string::new();
@@ -270,47 +272,40 @@ impl BasicBlockProfilerData {
             String::to_std_string(t.p(), OnHeapBasicBlockProfilerData::code(js_heap_data.arrow()).arrow());
             string::assign_move(&raw mut (*this).code, t.live());
         }
-        let counts = cast::<Tagged<ByteArray>, Tagged<FixedUInt32Array>, FixedUInt32Array, ByteArray>(
+        let counts = cast::<FixedUInt32Array, ByteArray, _, Tagged<FixedUInt32Array>>(
             OnHeapBasicBlockProfilerData::counts(js_heap_data.arrow()),
         );
         let counts_len =
             *SafeHeapObjectSize::value_move(&mut FixedUInt32Array::length::<FixedArrayBase>(counts.arrow()));
         for i in 0..counts_len {
-            vector::<u32, allocator<u32>>::push_back_move(
+            vector::<u32, allocator<u32>>::push_back_u32(
                 &raw mut (*this).counts,
                 FixedUInt32Array::get(counts.arrow(), i),
             );
         }
-        let block_ids = cast::<Tagged<ByteArray>, Tagged<FixedInt32Array>, FixedInt32Array, ByteArray>(
+        let block_ids = cast::<FixedInt32Array, ByteArray, _, Tagged<FixedInt32Array>>(
             OnHeapBasicBlockProfilerData::block_ids(js_heap_data.arrow()),
         );
         let blocks_ids_len =
             *SafeHeapObjectSize::value_move(&mut FixedInt32Array::length::<FixedArrayBase>(block_ids.arrow()));
         for i in 0..blocks_ids_len {
-            vector::<i32, allocator<i32>>::push_back_move(
-                &raw mut (*this).block_ids,
-                FixedInt32Array::get(block_ids.arrow(), i),
-            );
+            vector::push_back(&raw mut (*this).block_ids, FixedInt32Array::get(block_ids.arrow(), i));
         }
-        let branches = cast::<Tagged<ByteArray>, Tagged<PodArray<pair<i32, i32>>>, PodArray<pair<i32, i32>>, ByteArray>(
+        let branches = cast::<PodArray<pair<i32, i32>>, ByteArray, _, Tagged<PodArray<pair<i32, i32>>>>(
             OnHeapBasicBlockProfilerData::branches(js_heap_data.arrow()),
         );
-        let branches_len =
-            *SafeHeapObjectSize::value_move(&mut PodArrayBase::<pair<i32, i32>, ByteArray>::length::<FixedArrayBase>(
-                branches.arrow() as *const PodArrayBase<pair<i32, i32>, ByteArray>,
-            ));
+        let branches_len = *SafeHeapObjectSize::value_move(&mut PodArrayBase::length::<FixedArrayBase>(
+            branches.arrow() as *const PodArrayBase<pair<i32, i32>, ByteArray>,
+        ));
         for i in 0..branches_len {
-            VectorI32PairI32::push_back_move(
+            VectorI32PairI32::push_back(
                 &raw mut (*this).branches,
-                PodArrayBase::<pair<i32, i32>, ByteArray>::get(
-                    branches.arrow() as *mut PodArrayBase<pair<i32, i32>, ByteArray>,
-                    i,
-                ),
+                PodArrayBase::get(branches.arrow() as *mut PodArrayBase<pair<i32, i32>, ByteArray>, i),
             );
         }
         check_eq_3!(
-            vector::<i32, allocator<i32>>::size(&raw const (*this).block_ids),
-            vector::<u32, allocator<u32>>::size(&raw const (*this).counts),
+            vector::size(&raw const (*this).block_ids),
+            vector::<u32, allocator<u32>>::size_u32(&raw const (*this).counts),
             c"block_ids_.size() == counts_.size()"
         );
         (*this).hash = OnHeapBasicBlockProfilerData::hash(js_heap_data.arrow()).value();
@@ -324,38 +319,28 @@ impl BasicBlockProfilerData {
         isolate: *mut Isolate,
     ) -> DirectHandle<OnHeapBasicBlockProfilerData> {
         let blocks_count = Self::n_blocks(this) as u32;
-        let block_ids = DirectHandle::<FixedInt32Array>::from_handle(FixedInt32Array::make(
-            isolate,
-            blocks_count,
-            &mut AllocationType::Old,
-        ));
+        let block_ids =
+            DirectHandle::from_handle(FixedInt32Array::make(isolate, blocks_count, &mut AllocationType::Old));
         for i in 0..blocks_count {
             FixedInt32Array::set(
                 block_ids.arrow().arrow().arrow(),
                 i,
-                *vector::<i32, allocator<i32>>::index_mut(&raw mut (*this).block_ids, i as usize),
+                *vector::index_mut(&raw mut (*this).block_ids, i as usize),
             );
         }
-        let counts = DirectHandle::<FixedUInt32Array>::from_handle(FixedUInt32Array::make(
-            isolate,
-            blocks_count,
-            &mut AllocationType::Old,
-        ));
+        let counts = DirectHandle::from_handle(FixedUInt32Array::make(isolate, blocks_count, &mut AllocationType::Old));
         for i in 0..blocks_count {
             FixedUInt32Array::set(
                 counts.arrow().arrow().arrow(),
                 i,
-                *vector::<u32, allocator<u32>>::index_mut(&raw mut (*this).counts, i as usize),
+                *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut (*this).counts, i as usize),
             );
         }
         let branches_size = VectorI32PairI32::size(&raw const (*this).branches) as u32;
-        let branches = DirectHandle::<PodArray<pair<i32, i32>>>::from_handle(PodArray::<pair<i32, i32>>::make(
-            isolate,
-            branches_size,
-            AllocationType::Old,
-        ));
+        let branches =
+            DirectHandle::from_handle(PodArray::<pair<i32, i32>>::make(isolate, branches_size, AllocationType::Old));
         for i in 0..branches_size {
-            PodArrayBase::<pair<i32, i32>, ByteArray>::set(
+            PodArrayBase::set(
                 branches.arrow().arrow().arrow() as *mut PodArrayBase<pair<i32, i32>, ByteArray>,
                 i,
                 VectorI32PairI32::index_mut(&raw mut (*this).branches, i as usize),
@@ -382,39 +367,28 @@ impl BasicBlockProfiler {
     pub unsafe fn reset_counts(this: *mut Self, isolate: *mut Isolate) {
         let mut begin = ListBasicBlockProfilerData::begin_mut(&raw mut (*this).data_list);
         let end = ListBasicBlockProfilerData::end_mut(&raw mut (*this).data_list);
-        while ne::<unique_ptr<BasicBlockProfilerData, default_delete<BasicBlockProfilerData>>>(begin, end) {
+        while ne(begin, end) {
             let data =
                 begin.deref() as *const unique_ptr<BasicBlockProfilerData, default_delete<BasicBlockProfilerData>>;
             BasicBlockProfilerData::reset_counts((*data).arrow());
-            __list_iterator::<unique_ptr<BasicBlockProfilerData, default_delete<BasicBlockProfilerData>>>::inc(
-                &raw mut begin,
-            );
+            __list_iterator::inc(&raw mut begin);
         }
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let list = DirectHandle::<ArrayList>::with_object(
-            Heap::basic_block_profiling_data(Isolate::heap_mut(isolate)),
-            isolate,
-        );
+        let list = DirectHandle::with_object(Heap::basic_block_profiling_data(Isolate::heap_mut(isolate)), isolate);
         let list_length = *SafeHeapObjectSize::value_move(&mut ArrayList::ulength(list.arrow().arrow().arrow()));
         for i in 0..list_length {
-            let counts =
-                DirectHandle::<FixedUInt32Array>::with_object(
-                    cast::<Tagged<ByteArray>, Tagged<FixedUInt32Array>, FixedUInt32Array, ByteArray>(
-                        OnHeapBasicBlockProfilerData::counts(
-                            cast::<
-                                TaggedObject,
-                                Tagged<OnHeapBasicBlockProfilerData>,
-                                OnHeapBasicBlockProfilerData,
-                                Object,
-                            >(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
-                                list.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
-                                i,
-                            ))
-                            .arrow(),
+            let counts = DirectHandle::with_object(
+                cast::<FixedUInt32Array, ByteArray, _, Tagged<FixedUInt32Array>>(OnHeapBasicBlockProfilerData::counts(
+                    cast::<OnHeapBasicBlockProfilerData, Object, _, Tagged<OnHeapBasicBlockProfilerData>>(
+                        TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                            list.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
+                            i,
                         ),
-                    ),
-                    isolate,
-                );
+                    )
+                    .arrow(),
+                )),
+                isolate,
+            );
             let counts_len = *SafeHeapObjectSize::value_move(&mut FixedUInt32Array::length::<FixedArrayBase>(
                 counts.arrow().arrow().arrow(),
             ));
@@ -435,26 +409,21 @@ impl BasicBlockProfiler {
         print_i8(print_str(os, c"---- Start Profiling Data ----".as_ptr()), b'\n' as i8);
         let mut begin = ListBasicBlockProfilerData::begin_mut(&raw mut (*this).data_list);
         let end = ListBasicBlockProfilerData::end_mut(&raw mut (*this).data_list);
-        while ne::<unique_ptr<BasicBlockProfilerData, default_delete<BasicBlockProfilerData>>>(begin, end) {
+        while ne(begin, end) {
             let data =
                 begin.deref() as *const unique_ptr<BasicBlockProfilerData, default_delete<BasicBlockProfilerData>>;
             print_basic_block_profiler_data(os, (*data).deref());
-            __list_iterator::<unique_ptr<BasicBlockProfilerData, default_delete<BasicBlockProfilerData>>>::inc(
-                &raw mut begin,
-            );
+            __list_iterator::inc(&raw mut begin);
         }
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let list = DirectHandle::<ArrayList>::with_object(
-            Heap::basic_block_profiling_data(Isolate::heap_mut(isolate)),
-            isolate,
-        );
+        let list = DirectHandle::with_object(Heap::basic_block_profiling_data(Isolate::heap_mut(isolate)), isolate);
         let list_length = *SafeHeapObjectSize::value_move(&mut ArrayList::ulength(list.arrow().arrow().arrow()));
         rt::scoped!(UnorderedSetString, builtin_names = UnorderedSetString::new());
         for i in 0..list_length {
             rt::object!(
                 data = BasicBlockProfilerData::construct_with_js_heap_data(
-                    direct_handle_tagged::<Tagged<OnHeapBasicBlockProfilerData>, OnHeapBasicBlockProfilerData>(
-                        cast::<TaggedObject, Tagged<OnHeapBasicBlockProfilerData>, OnHeapBasicBlockProfilerData, Object>(
+                    direct_handle_tagged::<OnHeapBasicBlockProfilerData, Tagged<OnHeapBasicBlockProfilerData>>(
+                        cast::<OnHeapBasicBlockProfilerData, Object, _, Tagged<OnHeapBasicBlockProfilerData>>(
                             TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
                                 list.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                                 i
@@ -469,7 +438,7 @@ impl BasicBlockProfiler {
             // Ensure that all builtin names are unique; otherwise profile-guided
             // optimization might get confused.
             check!(
-                UnorderedSetString::insert_copy_2(&raw mut builtin_names, &raw const (*data).function_name).second,
+                UnorderedSetString::insert_copy_string(&raw mut builtin_names, &raw const (*data).function_name).second,
                 c"builtin_names.insert(data.function_name_).second"
             );
         }
@@ -478,17 +447,14 @@ impl BasicBlockProfiler {
 
     pub unsafe fn log(this: *mut Self, isolate: *mut Isolate, os: *mut ostream) {
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let list = DirectHandle::<ArrayList>::with_object(
-            Heap::basic_block_profiling_data(Isolate::heap_mut(isolate)),
-            isolate,
-        );
+        let list = DirectHandle::with_object(Heap::basic_block_profiling_data(Isolate::heap_mut(isolate)), isolate);
         let list_length = *SafeHeapObjectSize::value_move(&mut ArrayList::ulength(list.arrow().arrow().arrow()));
         rt::scoped!(UnorderedSetString, builtin_names = UnorderedSetString::new());
         for i in 0..list_length {
             rt::object!(
                 data = BasicBlockProfilerData::construct_with_js_heap_data(
-                    direct_handle_tagged::<Tagged<OnHeapBasicBlockProfilerData>, OnHeapBasicBlockProfilerData>(
-                        cast::<TaggedObject, Tagged<OnHeapBasicBlockProfilerData>, OnHeapBasicBlockProfilerData, Object>(
+                    direct_handle_tagged::<OnHeapBasicBlockProfilerData, Tagged<OnHeapBasicBlockProfilerData>>(
+                        cast::<OnHeapBasicBlockProfilerData, Object, _, Tagged<OnHeapBasicBlockProfilerData>>(
                             TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
                                 list.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                                 i
@@ -503,7 +469,7 @@ impl BasicBlockProfiler {
             // Ensure that all builtin names are unique; otherwise profile-guided
             // optimization might get confused.
             check!(
-                UnorderedSetString::insert_copy_2(&raw mut builtin_names, &raw const (*data).function_name).second,
+                UnorderedSetString::insert_copy_string(&raw mut builtin_names, &raw const (*data).function_name).second,
                 c"builtin_names.insert(data.function_name_).second"
             );
         }
@@ -514,14 +480,13 @@ impl BasicBlockProfiler {
         let list_length = *SafeHeapObjectSize::value_move(&mut ArrayList::ulength(list.arrow()));
         let mut total: u32 = 0;
         for i in 0..list_length {
-            let profiler_data =
-                cast::<TaggedObject, Tagged<OnHeapBasicBlockProfilerData>, OnHeapBasicBlockProfilerData, Object>(
-                    TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
-                        list.arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
-                        i,
-                    ),
-                );
-            let counts = cast::<Tagged<ByteArray>, Tagged<FixedUInt32Array>, FixedUInt32Array, ByteArray>(
+            let profiler_data = cast::<OnHeapBasicBlockProfilerData, Object, _, Tagged<OnHeapBasicBlockProfilerData>>(
+                TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                    list.arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
+                    i,
+                ),
+            );
+            let counts = cast::<FixedUInt32Array, ByteArray, _, Tagged<FixedUInt32Array>>(
                 OnHeapBasicBlockProfilerData::counts(profiler_data.arrow()),
             );
             total = total.wrapping_add(*SafeHeapObjectSize::value_move(
@@ -540,14 +505,13 @@ impl BasicBlockProfiler {
         let list_length = *SafeHeapObjectSize::value_move(&mut ArrayList::ulength(list.arrow()));
         let mut block_index: u32 = 0;
         for i in 0..list_length {
-            let profiler_data =
-                cast::<TaggedObject, Tagged<OnHeapBasicBlockProfilerData>, OnHeapBasicBlockProfilerData, Object>(
-                    TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
-                        list.arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
-                        i,
-                    ),
-                );
-            let counts = cast::<Tagged<ByteArray>, Tagged<FixedUInt32Array>, FixedUInt32Array, ByteArray>(
+            let profiler_data = cast::<OnHeapBasicBlockProfilerData, Object, _, Tagged<OnHeapBasicBlockProfilerData>>(
+                TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                    list.arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
+                    i,
+                ),
+            );
+            let counts = cast::<FixedUInt32Array, ByteArray, _, Tagged<FixedUInt32Array>>(
                 OnHeapBasicBlockProfilerData::counts(profiler_data.arrow()),
             );
             let counts_len =
@@ -573,14 +537,13 @@ impl BasicBlockProfiler {
         let _out = rt::guard(ret);
         let list_length = *SafeHeapObjectSize::value_move(&mut ArrayList::ulength(list.arrow()));
         for i in 0..list_length {
-            let profiler_data =
-                cast::<TaggedObject, Tagged<OnHeapBasicBlockProfilerData>, OnHeapBasicBlockProfilerData, Object>(
-                    TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
-                        list.arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
-                        i,
-                    ),
-                );
-            let counts = cast::<Tagged<ByteArray>, Tagged<FixedUInt32Array>, FixedUInt32Array, ByteArray>(
+            let profiler_data = cast::<OnHeapBasicBlockProfilerData, Object, _, Tagged<OnHeapBasicBlockProfilerData>>(
+                TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                    list.arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
+                    i,
+                ),
+            );
+            let counts = cast::<FixedUInt32Array, ByteArray, _, Tagged<FixedUInt32Array>>(
                 OnHeapBasicBlockProfilerData::counts(profiler_data.arrow()),
             );
             let counts_len =
@@ -601,7 +564,7 @@ impl BasicBlockProfilerData {
         let mut any_nonzero_counter = false;
         let mut i: usize = 0;
         while i < Self::n_blocks(this) {
-            if *vector::<u32, allocator<u32>>::index_mut(&raw mut (*this).counts, i) > 0 {
+            if *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut (*this).counts, i) > 0 {
                 any_nonzero_counter = true;
                 print_i8(
                     ostream::shl_u32(
@@ -613,15 +576,15 @@ impl BasicBlockProfilerData {
                                             print_str(os, BLOCK_COUNTER_MARKER.p() as *const i8),
                                             LOG_NEXT.p() as *const i8,
                                         ),
-                                        string::c_str(&raw const (*this).function_name),
+                                        string::c_str_i8(&raw const (*this).function_name),
                                     ),
                                     LOG_NEXT.p() as *const i8,
                                 ),
-                                *vector::<i32, allocator<i32>>::index_mut(&raw mut (*this).block_ids, i),
+                                *vector::index_mut(&raw mut (*this).block_ids, i),
                             ),
                             LOG_NEXT.p() as *const i8,
                         ),
-                        *vector::<u32, allocator<u32>>::index_mut(&raw mut (*this).counts, i),
+                        *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut (*this).counts, i),
                     ),
                     b'\n' as i8,
                 );
@@ -641,7 +604,7 @@ impl BasicBlockProfilerData {
                                             print_str(os, BLOCK_HINT_MARKER.p() as *const i8),
                                             LOG_NEXT.p() as *const i8,
                                         ),
-                                        string::c_str(&raw const (*this).function_name),
+                                        string::c_str_i8(&raw const (*this).function_name),
                                     ),
                                     LOG_NEXT.p() as *const i8,
                                 ),
@@ -660,7 +623,7 @@ impl BasicBlockProfilerData {
                     print_str(
                         print_str(
                             print_str(print_str(os, BUILTIN_HASH_MARKER.p() as *const i8), LOG_NEXT.p() as *const i8),
-                            string::c_str(&raw const (*this).function_name),
+                            string::c_str_i8(&raw const (*this).function_name),
                         ),
                         LOG_NEXT.p() as *const i8,
                     ),
@@ -675,9 +638,9 @@ impl BasicBlockProfilerData {
 pub static LOG_NEXT: rt::Const<[i8; 2]> = rt::Const::new(rt::chars(b"\t"));
 
 pub unsafe fn print_basic_block_profiler_data(os: *mut ostream, d: *const BasicBlockProfilerData) -> *mut ostream {
-    if all_of(
-        vector::<u32, allocator<u32>>::cbegin(&raw const (*d).counts),
-        vector::<u32, allocator<u32>>::cend(&raw const (*d).counts),
+    if all_of::<_, u32, u32>(
+        vector::cbegin(&raw const (*d).counts),
+        vector::cend(&raw const (*d).counts),
         |count: u32| count == 0,
     ) {
         // No data was collected for this function.
@@ -685,33 +648,38 @@ pub unsafe fn print_basic_block_profiler_data(os: *mut ostream, d: *const BasicB
     }
     let mut name: *const i8 = c"unknown function".as_ptr();
     if !string::empty(&raw const (*d).function_name) {
-        name = string::c_str(&raw const (*d).function_name);
+        name = string::c_str_i8(&raw const (*d).function_name);
     }
     if !string::empty(&raw const (*d).schedule) {
         print_i8(
             print_str(
                 ostream::shl_u32(
                     print_str(print_str(print_str(os, c"schedule for ".as_ptr()), name), c" (B0 entered ".as_ptr()),
-                    *vector::<u32, allocator<u32>>::index(&raw const (*d).counts, 0),
+                    *vector::<u32, allocator<u32>>::index_u32(&raw const (*d).counts, 0),
                 ),
                 c" times)".as_ptr(),
             ),
             b'\n' as i8,
         );
-        print_i8(print_str(os, string::c_str(&raw const (*d).schedule)), b'\n' as i8);
+        print_i8(print_str(os, string::c_str_i8(&raw const (*d).schedule)), b'\n' as i8);
     }
     print_i8(print_str(print_str(print_str(os, c"block counts for ".as_ptr()), name), c":".as_ptr()), b'\n' as i8);
     rt::scoped!(VectorUsizePairU32, pairs = VectorUsizePairU32::new());
     VectorUsizePairU32::reserve(&raw mut pairs, BasicBlockProfilerData::n_blocks(d));
     let mut i: usize = 0;
     while i < BasicBlockProfilerData::n_blocks(d) {
-        VectorUsizePairU32::push_back_move(
+        VectorUsizePairU32::push_back(
             &raw mut pairs,
-            make_pair::<usize, u32>(i, *vector::<u32, allocator<u32>>::index(&raw const (*d).counts, i)),
+            make_pair(i, *vector::<u32, allocator<u32>>::index_u32(&raw const (*d).counts, i)),
         );
         i = i.wrapping_add(1);
     }
-    sort_with_comp_usize(
+    sort_with_comp_2::<
+        _,
+        pair<usize, u32>,
+        *mut pair<usize, u32>,
+        __unwrap_iter_impl<__wrap_iter<*mut pair<usize, u32>>>,
+    >(
         VectorUsizePairU32::begin_mut(&raw mut pairs),
         VectorUsizePairU32::end_mut(&raw mut pairs),
         |left: pair<usize, u32>, right: pair<usize, u32>| -> bool {
@@ -737,7 +705,7 @@ pub unsafe fn print_basic_block_profiler_data(os: *mut ostream, d: *const BasicB
     }
     print_i8(os, b'\n' as i8);
     if !string::empty(&raw const (*d).code) {
-        print_i8(print_str(os, string::c_str(&raw const (*d).code)), b'\n' as i8);
+        print_i8(print_str(os, string::c_str_i8(&raw const (*d).code)), b'\n' as i8);
     }
     os
 }
@@ -753,26 +721,19 @@ rt::forward!(BuiltinsCallGraph as Construct: construct(this: *mut Self) = Self::
 
 impl BuiltinsCallGraph {
     pub unsafe fn add_builtin_call(this: *mut Self, mut caller: Builtin, mut callee: Builtin, mut block_id: i32) {
-        if UnorderedMapI32UnorderedMap::count_builtin(&raw const (*this).builtin_call_map, &raw const caller) == 0 {
-            UnorderedMapI32UnorderedMap::emplace_unordered_map(
+        if UnorderedMapI32UnorderedMap::count_2(&raw const (*this).builtin_call_map, &raw const caller) == 0 {
+            UnorderedMapI32UnorderedMap::emplace_move_ref(
                 &raw mut (*this).builtin_call_map,
                 &raw mut caller,
                 &mut rt::scoped(UnorderedMapBuiltin::new()).0,
             );
         }
-        let callees = UnorderedMapI32UnorderedMap::at_mut_builtin(&raw mut (*this).builtin_call_map, &raw const caller);
-        if UnorderedMapBuiltin::count(callees, &raw const block_id) == 0 {
+        let callees = UnorderedMapI32UnorderedMap::at_mut(&raw mut (*this).builtin_call_map, &raw const caller);
+        if UnorderedMapBuiltin::count_2(callees, &raw const block_id) == 0 {
             {
                 rt::temp!(t, SetI32Allocator);
                 SetI32Allocator::construct(t.p());
-                UnorderedMapBuiltin::emplace::<
-                    *mut i32,
-                    *mut SetI32Allocator,
-                    *mut i32,
-                    SetI32Allocator,
-                    *mut i32,
-                    *mut SetI32Allocator,
-                >(callees, &raw mut block_id, t.live());
+                UnorderedMapBuiltin::emplace_move_ref(callees, &raw mut block_id, t.live());
             }
         }
         let block_callees = UnorderedMapBuiltin::at_mut(callees, &raw const block_id);
@@ -782,9 +743,9 @@ impl BuiltinsCallGraph {
     }
 
     pub unsafe fn get_builtin_callees(this: *mut Self, builtin: Builtin) -> *const UnorderedMapBuiltin {
-        if UnorderedMapI32UnorderedMap::count_builtin(&raw const (*this).builtin_call_map, &raw const builtin) == 0 {
-            return std::ptr::null::<UnorderedMapBuiltin>();
+        if UnorderedMapI32UnorderedMap::count_2(&raw const (*this).builtin_call_map, &raw const builtin) == 0 {
+            return ptr::null();
         }
-        UnorderedMapI32UnorderedMap::at_mut_builtin(&raw mut (*this).builtin_call_map, &raw const builtin)
+        UnorderedMapI32UnorderedMap::at_mut(&raw mut (*this).builtin_call_map, &raw const builtin)
     }
 }

@@ -4,6 +4,7 @@
 //
 // From test/unittests/interpreter/bytecode-array-iterator-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrBytecodeArrayIteratorTestIteratesBytecodeArrayTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::src::ast::ast_value_factory::AstValueFactory;
@@ -21,14 +22,13 @@ use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::feedback_vector::FeedbackVectorSpec;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::TaggedSmi;
 use crate::src::parsing::token::TokenValue;
 use crate::src::runtime::runtime::FunctionId;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_bytecode_array_iterator_test;
 use crate::test_::unittests::interpreter::bytecode_utils::BytecodeUtils;
 use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolateAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq_3, expect_eq_4,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -69,7 +69,7 @@ pub struct BytecodeArrayIteratorTestVtable {
 pub static BYTECODE_ARRAY_ITERATOR_TEST_VTABLE: rt::Const<(rt::VTable<BytecodeArrayIteratorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BytecodeArrayIteratorTestVtable {
             destroy: BytecodeArrayIteratorTest::destroy,
             delete: |p0| unsafe {
@@ -148,7 +148,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         let mut offset: i32 = 0;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaConstant".as_ptr(),
@@ -175,7 +175,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -229,7 +229,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Object::NumberValue(*iterator.GetConstantForOperand(0, isolate()))".as_ptr(),
                 c"heap_num_0".as_ptr(),
@@ -266,7 +266,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
@@ -293,7 +293,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -350,7 +350,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaConstant".as_ptr(),
@@ -377,7 +377,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -431,7 +431,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Object::NumberValue(*iterator.GetConstantForOperand(0, isolate()))".as_ptr(),
                 c"heap_num_1".as_ptr(),
@@ -468,7 +468,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
@@ -495,7 +495,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -552,7 +552,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaZero".as_ptr(),
@@ -579,7 +579,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -636,7 +636,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
@@ -663,7 +663,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -720,7 +720,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaSmi".as_ptr(),
@@ -747,7 +747,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -801,7 +801,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TaggedSmi, TaggedSmi>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Smi::FromInt(iterator.GetImmediateOperand(0))".as_ptr(),
                 c"smi_0".as_ptr(),
@@ -831,7 +831,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar0".as_ptr(),
@@ -858,7 +858,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -915,7 +915,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaSmi".as_ptr(),
@@ -942,7 +942,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -996,7 +996,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TaggedSmi, TaggedSmi>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Smi::FromInt(iterator.GetImmediateOperand(0))".as_ptr(),
                 c"smi_1".as_ptr(),
@@ -1027,7 +1027,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
@@ -1054,7 +1054,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -1108,7 +1108,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
@@ -1165,7 +1165,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdar".as_ptr(),
@@ -1192,7 +1192,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -1246,7 +1246,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -1276,7 +1276,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kAdd".as_ptr(),
@@ -1303,7 +1303,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -1357,7 +1357,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -1414,7 +1414,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
@@ -1441,7 +1441,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -1495,7 +1495,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
@@ -1552,7 +1552,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kGetNamedProperty".as_ptr(),
@@ -1577,14 +1577,33 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
                 }
             }
         }
-        expect_eq_3!(
-            a,
-            &BytecodeArrayIterator::current_offset(iterator),
-            &raw const offset,
-            c"iterator.current_offset()",
-            c"offset",
-            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc"
-        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare(
+                &raw mut gtest_ar,
+                c"iterator.current_offset()".as_ptr(),
+                c"offset".as_ptr(),
+                &BytecodeArrayIterator::current_offset(iterator),
+                &raw const offset,
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
+                        185,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_operand_scale(
@@ -1614,7 +1633,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_16.index()".as_ptr(),
@@ -1698,7 +1717,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kAdd".as_ptr(),
@@ -1725,7 +1744,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -1779,7 +1798,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -1836,7 +1855,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kStar".as_ptr(),
@@ -1863,7 +1882,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -1915,14 +1934,33 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
                 }
             }
         }
-        expect_eq_4!(
-            a,
-            &BytecodeArrayIterator::get_register_operand(iterator, 0).index(),
-            &param.index(),
-            c"iterator.GetRegisterOperand(0).index()",
-            c"param.index()",
-            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc"
-        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare(
+                &raw mut gtest_ar,
+                c"iterator.GetRegisterOperand(0).index()".as_ptr(),
+                c"param.index()".as_ptr(),
+                &BytecodeArrayIterator::get_register_operand(iterator, 0).index(),
+                &param.index(),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
+                        206,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_u32(
@@ -1955,7 +1993,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kCallRuntimeForPair".as_ptr(),
@@ -1982,7 +2020,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -2036,7 +2074,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FunctionId, FunctionId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRuntimeIdOperand(0)".as_ptr(),
                 c"Runtime::kLoadLookupSlotForCall".as_ptr(),
@@ -2063,7 +2101,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(1).index()".as_ptr(),
                 c"param.index()".as_ptr(),
@@ -2144,7 +2182,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(3).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -2201,7 +2239,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kForInPrepare".as_ptr(),
@@ -2228,7 +2266,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -2282,7 +2320,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(0).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -2366,7 +2404,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kCallRuntime".as_ptr(),
@@ -2393,7 +2431,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -2447,7 +2485,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FunctionId, FunctionId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRuntimeIdOperand(0)".as_ptr(),
                 c"Runtime::kLoadIC_Miss".as_ptr(),
@@ -2474,7 +2512,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.GetRegisterOperand(1).index()".as_ptr(),
                 c"reg_0.index()".as_ptr(),
@@ -2531,7 +2569,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kDebugger".as_ptr(),
@@ -2558,7 +2596,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -2615,7 +2653,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kLdaGlobal".as_ptr(),
@@ -2642,7 +2680,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -2696,7 +2734,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode_size()".as_ptr(),
                 c"3".as_ptr(),
@@ -2752,7 +2790,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         BytecodeArrayIterator::advance(iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Bytecode, Bytecode>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_bytecode()".as_ptr(),
                 c"Bytecode::kReturn".as_ptr(),
@@ -2779,7 +2817,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"iterator.current_offset()".as_ptr(),
                 c"offset".as_ptr(),
@@ -2841,7 +2879,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeArrayIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratesBytecodeArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_bytecode_array_iterator_test(), SuiteApiResolver::<BytecodeArrayIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(), 26), SuiteApiResolver::<BytecodeArrayIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(), 26), UniquePtrBytecodeArrayIteratorTestIteratesBytecodeArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeArrayIteratorTestIteratesBytecodeArrayTest>, UniquePtrBytecodeArrayIteratorTestIteratesBytecodeArrayTest>(TestFactoryImpl::<BytecodeArrayIteratorTestIteratesBytecodeArrayTest>::new_bytecode_array_iterator_test_iterates_bytecode_array_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeArrayIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratesBytecodeArray".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_bytecode_array_iterator_test(), SuiteApiResolver::<BytecodeArrayIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(), 26), SuiteApiResolver::<BytecodeArrayIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(), 26), UniquePtrBytecodeArrayIteratorTestIteratesBytecodeArrayTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeArrayIteratorTestIteratesBytecodeArrayTest>(TestFactoryImpl::<BytecodeArrayIteratorTestIteratesBytecodeArrayTest>::new_bytecode_array_iterator_test_iterates_bytecode_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2873,7 +2911,7 @@ pub static BYTECODE_ARRAY_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_TEST_VTABLE: rt:
     rt::VTable<BytecodeArrayIteratorTestIteratesBytecodeArrayTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeArrayIteratorTestIteratesBytecodeArrayTestVtable {
         destroy: BytecodeArrayIteratorTestIteratesBytecodeArrayTest::destroy,
         delete: |p0| unsafe {

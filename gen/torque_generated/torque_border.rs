@@ -1,5 +1,6 @@
 // From gen/torque_generated/torque-border.cc, gen/torque_generated/torque-border.h
 
+use std::ptr;
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::csa_types::{
@@ -58,7 +59,6 @@ use crate::src::builtins::copies::lib::source_location::{
 };
 use crate::src::builtins::copies::src::codegen::tnode;
 use crate::src::builtins::copies::src::codegen::tnode::MACHINE_REPRESENTATION_OF_VALUE;
-use crate::src::builtins::copies::src::objects::union::{UnionFunctionTemplateInfo, UnionHoleContext};
 use crate::src::builtins::torque_runtime::{LazyFunction, LazyNode, ToInt128, ToLiteral};
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::code_stub_assembler::{
@@ -73,11 +73,13 @@ use crate::src::codegen::interface_descriptors::{
 };
 use crate::src::codegen::signature::FunctionSig;
 use crate::src::codegen::tnode::{
-    BoolT, CppHeapPointerT, ExternalPointerT, Float16RawBitsT, Float32T, Float64T, I8x16T, Int16T, Int32T, Int64T,
-    IntPtrT, IntegralT, MACHINE_REPRESENTATION_OF_VALUE_2, MACHINE_REPRESENTATION_OF_VALUE_3, MachineRepresentationOf,
-    MachineRepresentationOf_3, RawPtrT, TNode, TNodeBigInt, TNodeCell, TNodeFixedArray, TNodeFixedArrayBase,
-    TNodeHeapObject, TNodeJSReceiverTheHole, TNodeJSReceiverTuple2, TrustedPointerHandleT, Uint16T, Uint32T, Uint64T,
-    Uint8T, UintPtrT, Word32T, Word64T, WordT,
+    BoolT, CppHeapPointerT, ExternalPointerT, Float32T, Float64T, Int16T, Int32T, Int64T, IntPtrT,
+    MACHINE_REPRESENTATION_OF_VALUE_2, MACHINE_REPRESENTATION_OF_VALUE_3, MachineRepresentationOf,
+    MachineRepresentationOf_3, MachineTypeOf, MachineTypeOfHeapObject, MachineTypeOfObject, MachineTypeOfSmi,
+    MachineTypeOfUnion, MachineTypeOfUnionBigInt, MachineTypeOfUnionCell, MachineTypeOfUnionFixedArrayBase,
+    MachineTypeOfUnionHeapObject, MachineTypeOf_2, RawPtrT, TNode, TNodeBigInt, TNodeCell, TNodeFixedArray,
+    TNodeFixedArrayBase, TNodeHeapObject, TNodeJSReceiverTheHole, TNodeJSReceiverTuple2, TrustedPointerHandleT,
+    Uint16T, Uint32T, Uint8T, UintPtrT, Word64T, WordT,
 };
 use crate::src::common::globals::{
     AllocationAlignment, AllocationSiteMode, BITS_PER_BYTE, CallFeedbackContent, ContextMode, DOUBLE_SIZE,
@@ -118,7 +120,7 @@ use crate::src::objects::debug_objects::{
     StackTraceInfo,
 };
 use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache};
-use crate::src::objects::dictionary::{NameDictionary, NumberDictionary};
+use crate::src::objects::dictionary::NameDictionary;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::embedder_data_array::EmbedderDataArray;
 use crate::src::objects::feedback_cell::FeedbackCell;
@@ -133,7 +135,7 @@ use crate::src::objects::foreign::{Foreign, TrustedForeign};
 use crate::src::objects::hash_table::{NameToIndexHashTable, ObjectHashTable};
 use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::hole::{PromiseHole, TdzHole, TheHole};
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::instance_type::{
     InstanceType, LAST_STRING_TYPE, kConsStringTag, kExternalStringTag, kSeqStringTag, kSlicedStringTag, kThinStringTag,
 };
@@ -196,7 +198,7 @@ use crate::src::objects::microtask::{AsyncResumeTask, CallableTask, CallbackTask
 use crate::src::objects::module::{JSModuleNamespace, Module, ScriptOrModule};
 use crate::src::objects::name::{HashFieldType, Name, PrivateSymbolKind, Symbol};
 use crate::src::objects::objects::{Object, OnNonExistent, VARIABLE_SIZE_SENTINEL, WriteBarrierMode};
-use crate::src::objects::oddball::{Boolean, False, Null, Oddball, True, Undefined};
+use crate::src::objects::oddball::{Boolean, Null, Oddball, Undefined};
 use crate::src::objects::ordered_hash_table::{
     OrderedHashMap, OrderedHashSet, OrderedHashTable, SmallOrderedHashMap, SmallOrderedHashSet,
     SmallOrderedNameDictionary,
@@ -222,8 +224,8 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::sort_state::SortState;
 use crate::src::objects::source_text_module::{ModuleRequest, SourceTextModule, SourceTextModuleInfoEntry};
 use crate::src::objects::string::{
-    ConsString, ExternalOneByteString, ExternalString, ExternalTwoByteString, InternalizedString, SeqOneByteString,
-    SeqTwoByteString, SlicedString, String, ThinString, TrimMode,
+    ConsString, ExternalString, InternalizedString, SeqOneByteString, SeqTwoByteString, SlicedString, String,
+    ThinString, TrimMode,
 };
 use crate::src::objects::struct_::ForInEnumeratorHolder;
 use crate::src::objects::swiss_hash_table_helpers::{DELETED, EMPTY, GroupPortableImpl, GroupSse2Impl, H2_BITS};
@@ -246,10 +248,10 @@ use crate::src::objects::turboshaft_types::{
     TurboshaftWord32SetType, TurboshaftWord64RangeType, TurboshaftWord64SetType,
 };
 use crate::src::objects::union::{
-    JSAny, JSAnyNotSmi, JSCallable, JSObjectOrUndefined, JSPrototype, MaybeObject, Number, Numeric, Union, Union3,
-    Union4, UnionBooleanAccessorInfo, UnionHeapNumberFixedArray, UnionHeapNumberFunctionTemplateInfo, UnionHeapObject,
+    JSAny, JSCallable, JSObjectOrUndefined, JSPrototype, MaybeObject, Number, Union, Union3, Union4,
+    UnionBooleanAccessorInfo, UnionHeapNumberFixedArray, UnionHeapNumberFunctionTemplateInfo, UnionHeapObject,
     UnionHoleBigInt, UnionJSObject, UnionJSProxyUndefined, UnionJSReceiverSmi, UnionJSReceiverSourceTextModule,
-    UnionJSReceiverString, UnionJSReceiverSymbol, UnionNull, UnionSmi,
+    UnionJSReceiverString, UnionJSReceiverSymbol, UnionSmi,
 };
 use crate::src::roots::roots::RootIndex;
 use crate::src::runtime::runtime::FunctionId;
@@ -264,9 +266,9 @@ use crate::src::wasm::wasm_linkage::{
 use crate::src::wasm::wasm_objects::{
     WasmArray, WasmCapiFunctionData, WasmContinuationObject, WasmCustomMap, WasmCustomMapWrapper, WasmExceptionTag,
     WasmExportedFunctionData, WasmFastApiCallData, WasmFuncRef, WasmFunctionData, WasmGlobalObject, WasmImportData,
-    WasmInstanceObject, WasmInternalFunction, WasmMemoryObject, WasmModuleObject, WasmNull, WasmResumeData,
-    WasmStackObject, WasmStringViewIter, WasmStruct, WasmSuspenderObject, WasmSuspendingObject, WasmTableObject,
-    WasmTagObject, WasmTrustedInstanceData, WasmTypeInfo,
+    WasmInstanceObject, WasmInternalFunction, WasmMemoryObject, WasmModuleObject, WasmResumeData, WasmStackObject,
+    WasmStringViewIter, WasmStruct, WasmSuspenderObject, WasmSuspendingObject, WasmTableObject, WasmTagObject,
+    WasmTypeInfo,
 };
 use rt::offset_of;
 
@@ -3343,10 +3345,10 @@ pub unsafe fn AddToSetTable(
     CollectionsBuiltinsAssembler::construct(t.p(), state_);
     CollectionsBuiltinsAssembler::add_to_set_table(
         t.live(),
-        TNode::<Object>::from_t_node_context(TNode::<Context>::unchecked_cast(p_0)),
-        TNode::<OrderedHashSet>::unchecked_cast(p_1),
-        TNode::<JSAny>::unchecked_cast(p_2),
-        TNode::<String>::unchecked_cast(p_3),
+        TNode::from_t_node_context(TNode::unchecked_cast(p_0)),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
     )
     .to_node_ptr()
 }
@@ -3363,11 +3365,11 @@ pub unsafe fn AddValueToKeyedGroup(
     CollectionsBuiltinsAssembler::construct(t.p(), state_);
     CollectionsBuiltinsAssembler::add_value_to_keyed_group(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<OrderedHashMap>::unchecked_cast(p_1),
-        TNode::<JSAny>::unchecked_cast(p_2),
-        TNode::<Object>::unchecked_cast(p_3),
-        TNode::<String>::unchecked_cast(p_4),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_4),
     )
     .to_node_ptr()
 }
@@ -3383,9 +3385,9 @@ pub unsafe fn AdvanceStringIndex(
     RegExpBuiltinsAssembler::construct(t.p(), state_);
     RegExpBuiltinsAssembler::advance_string_index(
         t.live(),
-        TNode::<String>::unchecked_cast(p_0),
-        TNode::<Number>::unchecked_cast(p_1),
-        TNode::<BoolT>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
         p_3,
     )
     .to_node_ptr()
@@ -3401,9 +3403,9 @@ pub unsafe fn AdvanceStringIndexFast(
     RegExpBuiltinsAssembler::construct(t.p(), state_);
     RegExpBuiltinsAssembler::advance_string_index_fast(
         t.live(),
-        TNode::<String>::unchecked_cast(p_0),
-        TNode::<Smi>::unchecked_cast(p_1),
-        TNode::<BoolT>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -3418,9 +3420,9 @@ pub unsafe fn AdvanceStringIndexSlow(
     RegExpBuiltinsAssembler::construct(t.p(), state_);
     RegExpBuiltinsAssembler::advance_string_index_slow(
         t.live(),
-        TNode::<String>::unchecked_cast(p_0),
-        TNode::<Number>::unchecked_cast(p_1),
-        TNode::<BoolT>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -3430,7 +3432,7 @@ pub unsafe fn Allocate(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut 
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate(
         t.live(),
-        TNode::<IntPtrT>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
     )
     .to_node_ptr()
@@ -3439,13 +3441,13 @@ pub unsafe fn Allocate(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut 
 pub unsafe fn AllocateBigInt(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::allocate_bigint(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::allocate_bigint(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn AllocateBuffer(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::allocate_buffer(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::allocate_buffer(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn AllocateByteArray(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -3453,7 +3455,7 @@ pub unsafe fn AllocateByteArray(state_: *mut CodeAssemblerState, p_0: *mut Node)
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate_byte_array(
         t.live(),
-        TNode::<UintPtrT>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
     )
     .to_node_ptr()
@@ -3462,14 +3464,13 @@ pub unsafe fn AllocateByteArray(state_: *mut CodeAssemblerState, p_0: *mut Node)
 pub unsafe fn AllocateContextCell(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::allocate_context_cell(t.live(), TNode::<Object>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::allocate_context_cell(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn AllocateEmptyOnHeapBuffer(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, TypedArrayBuiltinsAssembler);
     TypedArrayBuiltinsAssembler::construct(t.p(), state_);
-    TypedArrayBuiltinsAssembler::allocate_empty_on_heap_buffer(t.live(), TNode::<Context>::unchecked_cast(p_0))
-        .to_node_ptr()
+    TypedArrayBuiltinsAssembler::allocate_empty_on_heap_buffer(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn AllocateFixedArray(state_: *mut CodeAssemblerState, p_0: isize, p_1: *mut Node) -> *mut Node {
@@ -3478,9 +3479,9 @@ pub unsafe fn AllocateFixedArray(state_: *mut CodeAssemblerState, p_0: isize, p_
     CodeStubAssembler::allocate_fixed_array_int_ptr_t(
         t.live(),
         ElementsKind::from_raw(p_0 as u8),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_1),
         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
-        optional::<TNode<Map>>::from_nullopt_t(NULLOPT),
+        optional::from_nullopt_t(NULLOPT),
     )
     .to_node_ptr()
 }
@@ -3490,7 +3491,7 @@ pub unsafe fn AllocateFixedArrayWithHoles(state_: *mut CodeAssemblerState, p_0: 
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate_fixed_array_with_holes(
         t.live(),
-        TNode::<IntPtrT>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
     )
     .to_node_ptr()
@@ -3501,7 +3502,7 @@ pub unsafe fn AllocateFixedArrayWithHoles_2(state_: *mut CodeAssemblerState, p_0
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate_fixed_array_with_holes(
         t.live(),
-        TNode::<IntPtrT>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::from_raw(p_1 as u8)),
     )
     .to_node_ptr()
@@ -3518,9 +3519,9 @@ pub unsafe fn AllocateFixedArray_3(
     CodeStubAssembler::allocate_fixed_array_int_ptr_t(
         t.live(),
         ElementsKind::from_raw(p_0 as u8),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_1),
         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::from_raw(p_2 as u8)),
-        optional::<TNode<Map>>::from_nullopt_t(NULLOPT),
+        optional::from_nullopt_t(NULLOPT),
     )
     .to_node_ptr()
 }
@@ -3530,7 +3531,7 @@ pub unsafe fn AllocateFixedDoubleArrayWithHoles(state_: *mut CodeAssemblerState,
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate_fixed_double_array_with_holes(
         t.live(),
-        TNode::<IntPtrT>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
     )
     .to_node_ptr()
@@ -3539,7 +3540,7 @@ pub unsafe fn AllocateFixedDoubleArrayWithHoles(state_: *mut CodeAssemblerState,
 pub unsafe fn AllocateHeapNumberWithValue(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::allocate_heap_number_with_value(t.live(), TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::allocate_heap_number_with_value(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn AllocateJSArray(
@@ -3552,10 +3553,10 @@ pub unsafe fn AllocateJSArray(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate_js_array_map(
         t.live(),
-        TNode::<Map>::unchecked_cast(p_0),
-        TNode::<FixedArrayBase>::unchecked_cast(p_1),
-        TNode::<Smi>::unchecked_cast(p_2),
-        optional::<TNode<AllocationSite>>::from_nullopt_t(NULLOPT),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        optional::from_nullopt_t(NULLOPT),
         JSArray::HEADER_SIZE,
     )
     .to_node_ptr()
@@ -3574,11 +3575,11 @@ pub unsafe fn AllocateJSArrayFolded(
     CodeStubAssembler::allocate_js_array_folded(
         t.live(),
         ElementsKind::from_raw(p_0 as u8),
-        TNode::<Map>::unchecked_cast(p_1),
-        TNode::<Smi>::unchecked_cast(p_2),
-        TNode::<Smi>::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
         p_4,
-        optional::<TNode<AllocationSite>>::from_nullopt_t(NULLOPT),
+        optional::from_nullopt_t(NULLOPT),
     )
     .to_node_ptr()
 }
@@ -3595,9 +3596,9 @@ pub unsafe fn AllocateJSArray_constexpr_ElementsKind_Map_Smi(
     CodeStubAssembler::allocate_js_array(
         t.live(),
         ElementsKind::from_raw(p_0 as u8),
-        TNode::<Map>::unchecked_cast(p_1),
-        TNode::<Smi>::unchecked_cast(p_2),
-        TNode::<Smi>::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
     )
     .to_node_ptr()
@@ -3615,9 +3616,9 @@ pub unsafe fn AllocateJSArray_constexpr_ElementsKind_Map_intptr_Smi(
     CodeStubAssembler::allocate_js_array_int_ptr_t(
         t.live(),
         ElementsKind::from_raw(p_0 as u8),
-        TNode::<Map>::unchecked_cast(p_1),
-        TNode::<IntPtrT>::unchecked_cast(p_2),
-        TNode::<Smi>::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
     )
     .to_node_ptr()
@@ -3633,9 +3634,9 @@ pub unsafe fn AllocateJSIteratorResult(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate_js_iterator_result(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
-        TNode::<Boolean>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -3645,9 +3646,9 @@ pub unsafe fn AllocateJSObjectFromMap(state_: *mut CodeAssemblerState, p_0: *mut
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate_js_object_from_map(
         t.live(),
-        TNode::<Map>::unchecked_cast(p_0),
-        optional::<TNode<HeapObject>>::from_nullopt_t(NULLOPT),
-        optional::<TNode<FixedArray>>::from_nullopt_t(NULLOPT),
+        TNode::unchecked_cast(p_0),
+        optional::from_nullopt_t(NULLOPT),
+        optional::from_nullopt_t(NULLOPT),
         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
         SlackTrackingMode::NoSlackTracking,
     )
@@ -3659,12 +3660,11 @@ pub unsafe fn AllocateJSObjectFromMap_2(state_: *mut CodeAssemblerState, p_0: *m
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate_js_object_from_map(
         t.live(),
-        TNode::<Map>::unchecked_cast(p_0),
-        optional::<TNode<HeapObject>>::from_v_3::<
-            TNodeFixedArray,
-            Union4<FixedArray, NameDictionary, PropertyArray, SwissNameDictionary>,
-        >(TNodeFixedArray::unchecked_cast(p_1)),
-        optional::<TNode<FixedArray>>::from_nullopt_t(NULLOPT),
+        TNode::unchecked_cast(p_0),
+        optional::from_value_3::<_, Union4<FixedArray, NameDictionary, PropertyArray, SwissNameDictionary>>(
+            TNodeFixedArray::unchecked_cast(p_1),
+        ),
+        optional::from_nullopt_t(NULLOPT),
         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
         SlackTrackingMode::NoSlackTracking,
     )
@@ -3683,12 +3683,11 @@ pub unsafe fn AllocateJSObjectFromMap_5(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate_js_object_from_map(
         t.live(),
-        TNode::<Map>::unchecked_cast(p_0),
-        optional::<TNode<HeapObject>>::from_v_3::<
-            TNodeFixedArray,
-            Union4<FixedArray, NameDictionary, PropertyArray, SwissNameDictionary>,
-        >(TNodeFixedArray::unchecked_cast(p_1)),
-        optional::<TNode<FixedArray>>::from_v(TNode::<FixedArray>::unchecked_cast(p_2)),
+        TNode::unchecked_cast(p_0),
+        optional::from_value_3::<_, Union4<FixedArray, NameDictionary, PropertyArray, SwissNameDictionary>>(
+            TNodeFixedArray::unchecked_cast(p_1),
+        ),
+        optional::from_value(TNode::<FixedArray>::unchecked_cast(p_2)),
         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::from_raw(p_3 as u8)),
         SlackTrackingMode::from_raw(p_4 as u32),
     )
@@ -3698,7 +3697,7 @@ pub unsafe fn AllocateJSObjectFromMap_5(
 pub unsafe fn AllocateJSPromise(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, PromiseBuiltinsAssembler);
     PromiseBuiltinsAssembler::construct(t.p(), state_);
-    PromiseBuiltinsAssembler::allocate_js_promise(t.live(), TNode::<Context>::unchecked_cast(p_0)).to_node_ptr()
+    PromiseBuiltinsAssembler::allocate_js_promise(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn AllocateNameDictionary(state_: *mut CodeAssemblerState, p_0: isize) -> *mut Node {
@@ -3712,7 +3711,7 @@ pub unsafe fn AllocateNameDictionary_intptr(state_: *mut CodeAssemblerState, p_0
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate_name_dictionary_int_ptr_t(
         t.live(),
-        TNode::<IntPtrT>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
     )
     .to_node_ptr()
@@ -3741,10 +3740,10 @@ pub unsafe fn AllocatePromiseWithResolversResult(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate_promise_with_resolvers_result(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_3)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_2)),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_3)),
     )
     .to_node_ptr()
 }
@@ -3752,8 +3751,7 @@ pub unsafe fn AllocatePromiseWithResolversResult(
 pub unsafe fn AllocatePropertyDescriptorObject(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::allocate_property_descriptor_object(t.live(), TNode::<Context>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeStubAssembler::allocate_property_descriptor_object(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn AllocateProxy(
@@ -3767,10 +3765,10 @@ pub unsafe fn AllocateProxy(
     ProxiesCodeStubAssembler::construct(t.p(), state_);
     ProxiesCodeStubAssembler::allocate_proxy(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSReceiver>::unchecked_cast(p_1),
-        TNode::<JSReceiver>::unchecked_cast(p_2),
-        TNode::<Int32T>::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
     )
     .to_node_ptr()
 }
@@ -3784,8 +3782,8 @@ pub unsafe fn AllocateProxyRevokeFunction(
     ProxiesCodeStubAssembler::construct(t.p(), state_);
     ProxiesCodeStubAssembler::allocate_proxy_revoke_function(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSProxy>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -3793,7 +3791,7 @@ pub unsafe fn AllocateProxyRevokeFunction(
 pub unsafe fn AllocateRawBigInt(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::allocate_raw_bigint(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::allocate_raw_bigint(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn AllocateRootFunctionWithContext(
@@ -3807,8 +3805,8 @@ pub unsafe fn AllocateRootFunctionWithContext(
     CodeStubAssembler::allocate_root_function_with_context(
         t.live(),
         p_0,
-        TNode::<Context>::unchecked_cast(p_1),
-        TNode::<NativeContext>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -3816,20 +3814,19 @@ pub unsafe fn AllocateRootFunctionWithContext(
 pub unsafe fn AllocateSharedHeapNumberWithValue(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::allocate_shared_heap_number_with_value(t.live(), TNode::<Float64T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeStubAssembler::allocate_shared_heap_number_with_value(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn AllocateZeroedFixedArray(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::allocate_zeroed_fixed_array(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::allocate_zeroed_fixed_array(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn AllocateZeroedFixedDoubleArray(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::allocate_zeroed_fixed_double_array(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::allocate_zeroed_fixed_double_array(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Allocate_constexpr_AllocationFlag(
@@ -3841,7 +3838,7 @@ pub unsafe fn Allocate_constexpr_AllocationFlag(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate(
         t.live(),
-        TNode::<IntPtrT>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::from_raw(p_1 as u8)),
     )
     .to_node_ptr()
@@ -3862,18 +3859,13 @@ pub unsafe fn ArrayBufferWasmMemorySymbol(state_: *mut CodeAssemblerState) -> *m
 pub unsafe fn ArrayCreate(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::array_create(
-        t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Number>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::array_create(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn ArrayListElements(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::array_list_elements(t.live(), TNode::<ArrayList>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::array_list_elements(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ArraySpeciesCreate(
@@ -3886,9 +3878,9 @@ pub unsafe fn ArraySpeciesCreate(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::array_species_create(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
-        TNode::<Number>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -3896,19 +3888,19 @@ pub unsafe fn ArraySpeciesCreate(
 pub unsafe fn AsyncIteratorSymbolConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Symbol>::from_t_node_read_only(CodeStubAssembler::async_iterator_symbol_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::async_iterator_symbol_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn BIntToIntPtr(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::b_int_to_int_ptr(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::b_int_to_int_ptr(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn BIntToSmi(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::b_int_to_smi(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::b_int_to_smi(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn BasicLoadNumberDictionaryElement(
@@ -3922,8 +3914,8 @@ pub unsafe fn BasicLoadNumberDictionaryElement(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::basic_load_number_dictionary_element(
         t.live(),
-        TNode::<NumberDictionary>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
         p_2,
         p_3,
     )
@@ -3934,7 +3926,7 @@ pub unsafe fn BigIntToRawBytes(state_: *mut CodeAssemblerState, p_0: *mut Node, 
     let result: TorqueStructInt64AsInt32Pair = {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::bigint_to_raw_bytes(t.live(), TNode::<BigInt>::unchecked_cast(p_0))
+        CodeStubAssembler::bigint_to_raw_bytes(t.live(), TNode::unchecked_cast(p_0))
     };
     *to.add(0) = result.low.to_node_ptr();
     *to.add(1) = result.high.to_node_ptr();
@@ -3943,14 +3935,13 @@ pub unsafe fn BigIntToRawBytes(state_: *mut CodeAssemblerState, p_0: *mut Node, 
 pub unsafe fn BitcastFloat16ToUint32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::bitcast_float16_to_uint32(t.live(), TNode::<Float16RawBitsT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::bitcast_float16_to_uint32(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn BitcastFloat32ToInt32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::bitcast_float32_to_int32(t.live() as *mut CodeAssembler, TNode::<Float32T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeAssembler::bitcast_float32_to_int32(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn BitcastInt32ToFloat32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -3958,7 +3949,7 @@ pub unsafe fn BitcastInt32ToFloat32(state_: *mut CodeAssemblerState, p_0: *mut N
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::bitcast_int32_to_float32(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_0)),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -3968,7 +3959,7 @@ pub unsafe fn BitcastInt32ToFloat32_int32(state_: *mut CodeAssemblerState, p_0: 
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::bitcast_int32_to_float32(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_0)),
+        TNode::from_t_node_int32_t(TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -3976,14 +3967,13 @@ pub unsafe fn BitcastInt32ToFloat32_int32(state_: *mut CodeAssemblerState, p_0: 
 pub unsafe fn BitcastTaggedToWord(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::bitcast_tagged_to_word(t.live() as *mut CodeAssembler, TNode::<Object>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeAssembler::bitcast_tagged_to_word(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn BitcastUint32ToFloat16(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::bitcast_uint32_to_float16(t.live(), TNode::<Uint32T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::bitcast_uint32_to_float16(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn BitcastWordToTaggedSigned(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -3991,7 +3981,7 @@ pub unsafe fn BitcastWordToTaggedSigned(state_: *mut CodeAssemblerState, p_0: *m
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::bitcast_word_to_tagged_signed(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_int_ptr_t(TNode::<IntPtrT>::unchecked_cast(p_0)),
+        TNode::from_t_node_int_ptr_t(TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -4001,7 +3991,7 @@ pub unsafe fn BitcastWordToTaggedSigned_uintptr(state_: *mut CodeAssemblerState,
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::bitcast_word_to_tagged_signed(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_uint_ptr_t(TNode::<UintPtrT>::unchecked_cast(p_0)),
+        TNode::from_t_node_uint_ptr_t(TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -4011,8 +4001,8 @@ pub unsafe fn BitwiseOp(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *m
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::bitwise_op(
         t.live(),
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_0)),
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_1)),
+        TNode::from_t_node_int32_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_int32_t(TNode::unchecked_cast(p_1)),
         Operation::from_raw(p_2 as u8),
     )
     .to_node_ptr()
@@ -4036,8 +4026,8 @@ pub unsafe fn BranchIfFastRegExpForMatch(
         RegExpBuiltinsAssembler::construct(t.p(), state_);
         RegExpBuiltinsAssembler::branch_if_fast_regexp_for_match(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<HeapObject>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
             p_2,
             p_3,
         );
@@ -4056,8 +4046,8 @@ pub unsafe fn BranchIfFastRegExpForSearch(
         RegExpBuiltinsAssembler::construct(t.p(), state_);
         RegExpBuiltinsAssembler::branch_if_fast_regexp_for_search(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<HeapObject>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
             p_2,
             p_3,
         );
@@ -4076,8 +4066,8 @@ pub unsafe fn BranchIfFastRegExp_Permissive(
         RegExpBuiltinsAssembler::construct(t.p(), state_);
         RegExpBuiltinsAssembler::branch_if_fast_regexp_permissive(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<HeapObject>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
             p_2,
             p_3,
         );
@@ -4096,8 +4086,8 @@ pub unsafe fn BranchIfFastRegExp_Strict(
         RegExpBuiltinsAssembler::construct(t.p(), state_);
         RegExpBuiltinsAssembler::branch_if_fast_regexp_strict(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<HeapObject>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
             p_2,
             p_3,
         );
@@ -4113,7 +4103,7 @@ pub unsafe fn BranchIfFloat64IsNaN(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::branch_if_float64_is_nan(t.live(), TNode::<Float64T>::unchecked_cast(p_0), p_1, p_2);
+        CodeStubAssembler::branch_if_float64_is_nan(t.live(), TNode::unchecked_cast(p_0), p_1, p_2);
     }
 }
 
@@ -4129,8 +4119,8 @@ pub unsafe fn BranchIfNumberEqual(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::branch_if_number_equal(
             t.live(),
-            TNode::<Number>::unchecked_cast(p_0),
-            TNode::<Number>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
             p_2,
             p_3,
         );
@@ -4149,8 +4139,8 @@ pub unsafe fn BranchIfNumberLessThan(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::branch_if_number_less_than(
             t.live(),
-            TNode::<Number>::unchecked_cast(p_0),
-            TNode::<Number>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
             p_2,
             p_3,
         );
@@ -4169,8 +4159,8 @@ pub unsafe fn BranchIfNumberLessThanOrEqual(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::branch_if_number_less_than_or_equal(
             t.live(),
-            TNode::<Number>::unchecked_cast(p_0),
-            TNode::<Number>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
             p_2,
             p_3,
         );
@@ -4189,8 +4179,8 @@ pub unsafe fn BranchIfRegExpResult(
         RegExpBuiltinsAssembler::construct(t.p(), state_);
         RegExpBuiltinsAssembler::branch_if_regexp_result(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<Object>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
             p_2,
             p_3,
         );
@@ -4209,8 +4199,8 @@ pub unsafe fn BranchIfSameValue(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::branch_if_same_value(
             t.live(),
-            TNode::<Object>::from_t_node_bigint_union_object(TNode::<UnionFunctionTemplateInfo>::unchecked_cast(p_0)),
-            TNode::<Object>::from_t_node_bigint_union_object(TNode::<UnionFunctionTemplateInfo>::unchecked_cast(p_1)),
+            TNode::<Object>::from_t_node_bigint_union_object(TNode::unchecked_cast(p_0)),
+            TNode::<Object>::from_t_node_bigint_union_object(TNode::unchecked_cast(p_1)),
             p_2,
             p_3,
             SameValueMode::Full,
@@ -4229,7 +4219,7 @@ pub unsafe fn BranchIfToBooleanIsTrue(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::branch_if_to_boolean_is_true(
             t.live(),
-            TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_0)),
+            TNode::from_t_node_js_any(TNode::unchecked_cast(p_0)),
             p_1,
             p_2,
         );
@@ -4248,7 +4238,7 @@ pub unsafe fn BranchIfToBooleanIsTrue_2(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::branch_if_to_boolean_is_true_bool(
             t.live(),
-            TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_0)),
+            TNode::from_t_node_js_any(TNode::unchecked_cast(p_0)),
             p_1,
             p_2,
             p_3,
@@ -4269,8 +4259,8 @@ pub unsafe fn BuildAppendJSArray(
         CodeStubAssembler::build_append_js_array(
             t.live(),
             ElementsKind::from_raw(p_0 as u8),
-            TNode::<JSArray>::unchecked_cast(p_1),
-            TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
+            TNode::unchecked_cast(p_1),
+            TNode::from_t_node_js_any(TNode::unchecked_cast(p_2)),
             p_3,
         );
     }
@@ -4279,24 +4269,23 @@ pub unsafe fn BuildAppendJSArray(
 pub unsafe fn CalculateNewElementsCapacity(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::calculate_new_elements_capacity::<Smi>(t.live(), TNode::<Smi>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::calculate_new_elements_capacity(t.live(), TNode::<Smi>::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn CalculateNewElementsCapacity_intptr(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::calculate_new_elements_capacity::<IntPtrT>(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeStubAssembler::calculate_new_elements_capacity(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Call(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node, p_2: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::call_js_any_2::<JSAny>(
+    CodeStubAssembler::call_js_any_2(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         TNode::<JSAny>::unchecked_cast(p_1),
-        TNode::<JSAny>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -4314,11 +4303,11 @@ pub unsafe fn CallCCopyFastNumberJSArrayElementsToTypedArray(
         TypedArrayBuiltinsAssembler::construct(t.p(), state_);
         TypedArrayBuiltinsAssembler::call_c_copy_fast_number_js_array_elements_to_typed_array(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<JSArray>::unchecked_cast(p_1),
-            TNode::<JSTypedArray>::unchecked_cast(p_2),
-            TNode::<UintPtrT>::unchecked_cast(p_3),
-            TNode::<UintPtrT>::unchecked_cast(p_4),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_4),
         );
     }
 }
@@ -4335,10 +4324,10 @@ pub unsafe fn CallCCopyTypedArrayElementsSlice(
         TypedArrayBuiltinsAssembler::construct(t.p(), state_);
         TypedArrayBuiltinsAssembler::call_c_copy_typed_array_elements_slice(
             t.live(),
-            TNode::<JSTypedArray>::unchecked_cast(p_0),
-            TNode::<JSTypedArray>::unchecked_cast(p_1),
-            TNode::<UintPtrT>::unchecked_cast(p_2),
-            TNode::<UintPtrT>::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
         );
     }
 }
@@ -4355,10 +4344,10 @@ pub unsafe fn CallCCopyTypedArrayElementsToTypedArray(
         TypedArrayBuiltinsAssembler::construct(t.p(), state_);
         TypedArrayBuiltinsAssembler::call_c_copy_typed_array_elements_to_typed_array(
             t.live(),
-            TNode::<JSTypedArray>::unchecked_cast(p_0),
-            TNode::<JSTypedArray>::unchecked_cast(p_1),
-            TNode::<UintPtrT>::unchecked_cast(p_2),
-            TNode::<UintPtrT>::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
         );
     }
 }
@@ -4369,9 +4358,9 @@ pub unsafe fn CallCMemcpy(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: 
         TypedArrayBuiltinsAssembler::construct(t.p(), state_);
         TypedArrayBuiltinsAssembler::call_c_memcpy(
             t.live(),
-            TNode::<RawPtrT>::unchecked_cast(p_0),
-            TNode::<RawPtrT>::unchecked_cast(p_1),
-            TNode::<UintPtrT>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -4382,9 +4371,9 @@ pub unsafe fn CallCMemmove(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1:
         TypedArrayBuiltinsAssembler::construct(t.p(), state_);
         TypedArrayBuiltinsAssembler::call_c_memmove(
             t.live(),
-            TNode::<RawPtrT>::unchecked_cast(p_0),
-            TNode::<RawPtrT>::unchecked_cast(p_1),
-            TNode::<UintPtrT>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -4395,9 +4384,9 @@ pub unsafe fn CallCMemset(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: 
         TypedArrayBuiltinsAssembler::construct(t.p(), state_);
         TypedArrayBuiltinsAssembler::call_c_memset(
             t.live(),
-            TNode::<RawPtrT>::unchecked_cast(p_0),
-            TNode::<IntPtrT>::unchecked_cast(p_1),
-            TNode::<UintPtrT>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -4408,9 +4397,9 @@ pub unsafe fn CallCRelaxedMemcpy(state_: *mut CodeAssemblerState, p_0: *mut Node
         TypedArrayBuiltinsAssembler::construct(t.p(), state_);
         TypedArrayBuiltinsAssembler::call_c_relaxed_memcpy(
             t.live(),
-            TNode::<RawPtrT>::unchecked_cast(p_0),
-            TNode::<RawPtrT>::unchecked_cast(p_1),
-            TNode::<UintPtrT>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -4421,9 +4410,9 @@ pub unsafe fn CallCRelaxedMemmove(state_: *mut CodeAssemblerState, p_0: *mut Nod
         TypedArrayBuiltinsAssembler::construct(t.p(), state_);
         TypedArrayBuiltinsAssembler::call_c_relaxed_memmove(
             t.live(),
-            TNode::<RawPtrT>::unchecked_cast(p_0),
-            TNode::<RawPtrT>::unchecked_cast(p_1),
-            TNode::<UintPtrT>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -4439,10 +4428,10 @@ pub unsafe fn CallJSArrayArrayJoinConcatToSequentialString(
     ArrayBuiltinsAssembler::construct(t.p(), state_);
     ArrayBuiltinsAssembler::call_js_array_array_join_concat_to_sequential_string(
         t.live(),
-        TNode::<FixedArray>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-        TNode::<String>::unchecked_cast(p_2),
-        TNode::<String>::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
     )
     .to_node_ptr()
 }
@@ -4456,11 +4445,11 @@ pub unsafe fn Call_4(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::call_js_any_js_any::<JSAny, JSAny>(
+    CodeStubAssembler::call_js_any_with_arg(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         TNode::<JSAny>::unchecked_cast(p_1),
-        TNode::<JSAny>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_2),
         TNode::<JSAny>::unchecked_cast(p_3),
     )
     .to_node_ptr()
@@ -4476,11 +4465,11 @@ pub unsafe fn Call_5(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::call_js_any_t_node::<JSAny, JSAny>(
+    CodeStubAssembler::call_js_any_with_2_args(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         TNode::<JSAny>::unchecked_cast(p_1),
-        TNode::<JSAny>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_2),
         TNode::<JSAny>::unchecked_cast(p_3),
         TNode::<JSAny>::unchecked_cast(p_4),
     )
@@ -4498,11 +4487,11 @@ pub unsafe fn Call_6(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::call_js_any_context::<JSAny, JSAny, JSAny, JSAny>(
+    CodeStubAssembler::call_js_any_with_3_args(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         TNode::<JSAny>::unchecked_cast(p_1),
-        TNode::<JSAny>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_2),
         TNode::<JSAny>::unchecked_cast(p_3),
         TNode::<JSAny>::unchecked_cast(p_4),
         TNode::<JSAny>::unchecked_cast(p_5),
@@ -4522,11 +4511,11 @@ pub unsafe fn Call_7(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::call_js_any_t_node_js_any::<JSAny>(
+    CodeStubAssembler::call_js_any_with_4_args(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSAny>::unchecked_cast(p_1),
-        TNode::<JSAny>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
         TNode::<JSAny>::unchecked_cast(p_3),
         TNode::<JSAny>::unchecked_cast(p_4),
         TNode::<JSAny>::unchecked_cast(p_5),
@@ -4538,60 +4527,55 @@ pub unsafe fn Call_7(
 pub unsafe fn ChangeBoolToInt32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::change_bool_to_int32(t.live(), TNode::<BoolT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::change_bool_to_int32(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ChangeFloat16ToFloat64(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::change_float16_to_float64(t.live(), TNode::<Float16RawBitsT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::change_float16_to_float64(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ChangeFloat32ToFloat64(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::change_float32_to_float64(t.live() as *mut CodeAssembler, TNode::<Float32T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeAssembler::change_float32_to_float64(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ChangeFloat32ToTagged(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::change_float32_to_tagged(t.live(), TNode::<Float32T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::change_float32_to_tagged(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ChangeFloat64ToIntPtr(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::change_float64_to_int_ptr(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeAssembler::change_float64_to_int_ptr(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ChangeFloat64ToTagged(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::change_float64_to_tagged(t.live(), TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::change_float64_to_tagged(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ChangeFloat64ToUintPtr(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::change_float64_to_uint_ptr(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeAssembler::change_float64_to_uint_ptr(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ChangeInt32ToFloat64(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::change_int32_to_float64(t.live() as *mut CodeAssembler, TNode::<Int32T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeAssembler::change_int32_to_float64(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ChangeInt32ToInt64(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::change_int32_to_int64(t.live() as *mut CodeAssembler, TNode::<Int32T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeAssembler::change_int32_to_int64(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ChangeInt32ToIntPtr(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -4599,7 +4583,7 @@ pub unsafe fn ChangeInt32ToIntPtr(state_: *mut CodeAssemblerState, p_0: *mut Nod
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::change_int32_to_int_ptr(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_0)),
+        TNode::from_t_node_int32_t(TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -4607,24 +4591,20 @@ pub unsafe fn ChangeInt32ToIntPtr(state_: *mut CodeAssemblerState, p_0: *mut Nod
 pub unsafe fn ChangeInt32ToTagged(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::change_int32_to_tagged(t.live(), TNode::<Int32T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::change_int32_to_tagged(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ChangeNumberToFloat64(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::change_number_to_float64(t.live(), TNode::<Number>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::change_number_to_float64(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ChangeTaggedNonSmiToInt32(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::change_tagged_non_smi_to_int32(
-        t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<HeapObject>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::change_tagged_non_smi_to_int32(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn ChangeTaggedToFloat64(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -4632,8 +4612,8 @@ pub unsafe fn ChangeTaggedToFloat64(state_: *mut CodeAssemblerState, p_0: *mut N
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::change_tagged_to_float64(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -4641,7 +4621,7 @@ pub unsafe fn ChangeTaggedToFloat64(state_: *mut CodeAssemblerState, p_0: *mut N
 pub unsafe fn ChangeUint32ToTagged(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::change_uint32_to_tagged(t.live(), TNode::<Uint32T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::change_uint32_to_tagged(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ChangeUint32ToUint64(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -4649,7 +4629,7 @@ pub unsafe fn ChangeUint32ToUint64(state_: *mut CodeAssemblerState, p_0: *mut No
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::change_uint32_to_uint64(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_0)),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -4659,7 +4639,7 @@ pub unsafe fn ChangeUint32ToWord(state_: *mut CodeAssemblerState, p_0: *mut Node
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::change_uint32_to_word(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_0)),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -4667,21 +4647,19 @@ pub unsafe fn ChangeUint32ToWord(state_: *mut CodeAssemblerState, p_0: *mut Node
 pub unsafe fn ChangeUint64ToFloat64(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::change_uint64_to_float64(t.live() as *mut CodeAssembler, TNode::<Uint64T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeAssembler::change_uint64_to_float64(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ChangeUintPtrToFloat64(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::change_uint_ptr_to_float64(t.live() as *mut CodeAssembler, TNode::<UintPtrT>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeAssembler::change_uint_ptr_to_float64(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ChangeUintPtrToTagged(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::change_uint_ptr_to_tagged(t.live(), TNode::<UintPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::change_uint_ptr_to_tagged(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn CheckDeleteTrapResult(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node, p_2: *mut Node) {
@@ -4690,9 +4668,9 @@ pub unsafe fn CheckDeleteTrapResult(state_: *mut CodeAssemblerState, p_0: *mut N
         ProxiesCodeStubAssembler::construct(t.p(), state_);
         ProxiesCodeStubAssembler::check_delete_trap_result(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<JSReceiver>::unchecked_cast(p_1),
-            TNode::<Name>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -4710,10 +4688,10 @@ pub unsafe fn CheckGetSetTrapResult(
         ProxiesCodeStubAssembler::construct(t.p(), state_);
         ProxiesCodeStubAssembler::check_get_set_trap_result(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<JSReceiver>::unchecked_cast(p_1),
-            TNode::<Name>::unchecked_cast(p_2),
-            TNode::<Object>::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
             int31_t::new(p_4 as i32),
         );
     }
@@ -4725,9 +4703,9 @@ pub unsafe fn CheckHasTrapResult(state_: *mut CodeAssemblerState, p_0: *mut Node
         ProxiesCodeStubAssembler::construct(t.p(), state_);
         ProxiesCodeStubAssembler::check_has_trap_result(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<JSReceiver>::unchecked_cast(p_1),
-            TNode::<Name>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -4737,8 +4715,8 @@ pub unsafe fn CheckHolderValidity(state_: *mut CodeAssemblerState, p_0: *mut Nod
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::check_holder_validity(
         t.live(),
-        TNode::<HeapObject>::from_t_node_bigint_union_heap_object(TNode::<UnionJSReceiverSymbol>::unchecked_cast(p_0)),
-        TNode::<ForInEnumeratorHolder>::unchecked_cast(p_1),
+        TNode::<HeapObject>::from_t_node_bigint_union_heap_object(TNode::unchecked_cast(p_0)),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -6399,7 +6377,7 @@ pub unsafe fn ClearTrustedPointerField(state_: *mut CodeAssemblerState, p_0: *mu
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::clear_trusted_pointer_field(
             t.live(),
-            TNode::<HeapObject>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             int31_t::new(p_1 as i32).to_i32(),
         );
     }
@@ -6410,8 +6388,8 @@ pub unsafe fn CloneFixedArray(state_: *mut CodeAssemblerState, p_0: *mut Node, p
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::clone_fixed_array(
         t.live(),
-        TNode::<FixedArrayBase>::unchecked_cast(p_0),
-        Flags::<i32, i32, i32>::from_flag(p_1 as ExtractFixedArrayFlag),
+        TNode::unchecked_cast(p_0),
+        Flags::from_flag(p_1 as ExtractFixedArrayFlag),
     )
     .to_node_ptr()
 }
@@ -6433,13 +6411,13 @@ pub unsafe fn Comment(state_: *mut CodeAssemblerState, p_0: *const i8) {
 pub unsafe fn ConsOneByteStringMapConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Map>::from_t_node_read_only(CodeStubAssembler::cons_one_byte_string_map_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::cons_one_byte_string_map_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn ConsTwoByteStringMapConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Map>::from_t_node_read_only(CodeStubAssembler::cons_two_byte_string_map_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::cons_two_byte_string_map_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn ConstexprBoolNot(state_: *mut CodeAssemblerState, p_0: bool) -> bool {
@@ -6617,12 +6595,8 @@ pub unsafe fn ConstexprWordNot(state_: *mut CodeAssemblerState, p_0: isize) -> i
 pub unsafe fn Construct(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::construct_context_2(
-        t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSReceiver>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::construct_context_2(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn ConstructNewResultFromMatchInfo(
@@ -6637,11 +6611,11 @@ pub unsafe fn ConstructNewResultFromMatchInfo(
     RegExpBuiltinsAssembler::construct(t.p(), state_);
     TNode::<JSArray>::from_t_node_js_regexp_result(RegExpBuiltinsAssembler::construct_new_result_from_match_info(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSRegExp>::unchecked_cast(p_1),
-        TNode::<RegExpMatchInfo>::unchecked_cast(p_2),
-        TNode::<String>::unchecked_cast(p_3),
-        TNode::<Number>::unchecked_cast(p_4),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_4),
     ))
     .to_node_ptr()
 }
@@ -6654,10 +6628,10 @@ pub unsafe fn Construct_3(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::construct_context::<JSAny>(
+    CodeStubAssembler::construct_context(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSReceiver>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
         TNode::<JSAny>::unchecked_cast(p_2),
     )
     .to_node_ptr()
@@ -6674,10 +6648,10 @@ pub unsafe fn Construct_4(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::construct_context_context(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSReceiver>::unchecked_cast(p_1),
-        TNode::<JSAny>::unchecked_cast(p_2),
-        TNode::<JSAny>::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
     )
     .to_node_ptr()
 }
@@ -6694,11 +6668,11 @@ pub unsafe fn Construct_5(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::construct_context_js_any(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSReceiver>::unchecked_cast(p_1),
-        TNode::<JSAny>::unchecked_cast(p_2),
-        TNode::<JSAny>::unchecked_cast(p_3),
-        TNode::<JSAny>::unchecked_cast(p_4),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_4),
     )
     .to_node_ptr()
 }
@@ -6725,11 +6699,11 @@ pub unsafe fn CopyElements(
         CodeStubAssembler::copy_elements(
             t.live(),
             ElementsKind::from_raw(p_0 as u8),
-            TNode::<FixedArrayBase>::unchecked_cast(p_1),
-            TNode::<IntPtrT>::unchecked_cast(p_2),
-            TNode::<FixedArrayBase>::unchecked_cast(p_3),
-            TNode::<IntPtrT>::unchecked_cast(p_4),
-            TNode::<IntPtrT>::unchecked_cast(p_5),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_4),
+            TNode::unchecked_cast(p_5),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
@@ -6738,11 +6712,8 @@ pub unsafe fn CopyElements(
 pub unsafe fn CountTrailingZeros32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::count_trailing_zeros32(
-        t.live(),
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_0)),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::count_trailing_zeros32(t.live(), TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_0)))
+        .to_node_ptr()
 }
 
 pub unsafe fn CountTrailingZeros64(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -6750,7 +6721,7 @@ pub unsafe fn CountTrailingZeros64(state_: *mut CodeAssemblerState, p_0: *mut No
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::count_trailing_zeros64(
         t.live(),
-        TNode::<Word64T>::from_t_node_uint64_t(TNode::<Uint64T>::unchecked_cast(p_0)),
+        TNode::<Word64T>::from_t_node_uint64_t(TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -6766,9 +6737,9 @@ pub unsafe fn CppAbsoluteAddAndCanonicalize(
         BigIntBuiltinsAssembler::construct(t.p(), state_);
         BigIntBuiltinsAssembler::cpp_absolute_add_and_canonicalize(
             t.live(),
-            TNode::<BigInt>::unchecked_cast(p_0),
-            TNode::<BigInt>::unchecked_cast(p_1),
-            TNode::<BigInt>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -6783,9 +6754,9 @@ pub unsafe fn CppAbsoluteDivAndCanonicalize(
     BigIntBuiltinsAssembler::construct(t.p(), state_);
     BigIntBuiltinsAssembler::cpp_absolute_div_and_canonicalize(
         t.live(),
-        TNode::<BigInt>::unchecked_cast(p_0),
-        TNode::<BigInt>::unchecked_cast(p_1),
-        TNode::<BigInt>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -6800,9 +6771,9 @@ pub unsafe fn CppAbsoluteModAndCanonicalize(
     BigIntBuiltinsAssembler::construct(t.p(), state_);
     BigIntBuiltinsAssembler::cpp_absolute_mod_and_canonicalize(
         t.live(),
-        TNode::<BigInt>::unchecked_cast(p_0),
-        TNode::<BigInt>::unchecked_cast(p_1),
-        TNode::<BigInt>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -6817,9 +6788,9 @@ pub unsafe fn CppAbsoluteMulAndCanonicalize(
     BigIntBuiltinsAssembler::construct(t.p(), state_);
     BigIntBuiltinsAssembler::cpp_absolute_mul_and_canonicalize(
         t.live(),
-        TNode::<BigInt>::unchecked_cast(p_0),
-        TNode::<BigInt>::unchecked_cast(p_1),
-        TNode::<BigInt>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -6835,9 +6806,9 @@ pub unsafe fn CppAbsoluteSubAndCanonicalize(
         BigIntBuiltinsAssembler::construct(t.p(), state_);
         BigIntBuiltinsAssembler::cpp_absolute_sub_and_canonicalize(
             t.live(),
-            TNode::<BigInt>::unchecked_cast(p_0),
-            TNode::<BigInt>::unchecked_cast(p_1),
-            TNode::<BigInt>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -6853,9 +6824,9 @@ pub unsafe fn CppBitwiseAndNegNegAndCanonicalize(
         BigIntBuiltinsAssembler::construct(t.p(), state_);
         BigIntBuiltinsAssembler::cpp_bitwise_and_neg_neg_and_canonicalize(
             t.live(),
-            TNode::<BigInt>::unchecked_cast(p_0),
-            TNode::<BigInt>::unchecked_cast(p_1),
-            TNode::<BigInt>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -6871,9 +6842,9 @@ pub unsafe fn CppBitwiseAndPosNegAndCanonicalize(
         BigIntBuiltinsAssembler::construct(t.p(), state_);
         BigIntBuiltinsAssembler::cpp_bitwise_and_pos_neg_and_canonicalize(
             t.live(),
-            TNode::<BigInt>::unchecked_cast(p_0),
-            TNode::<BigInt>::unchecked_cast(p_1),
-            TNode::<BigInt>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -6889,9 +6860,9 @@ pub unsafe fn CppBitwiseAndPosPosAndCanonicalize(
         BigIntBuiltinsAssembler::construct(t.p(), state_);
         BigIntBuiltinsAssembler::cpp_bitwise_and_pos_pos_and_canonicalize(
             t.live(),
-            TNode::<BigInt>::unchecked_cast(p_0),
-            TNode::<BigInt>::unchecked_cast(p_1),
-            TNode::<BigInt>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -6907,9 +6878,9 @@ pub unsafe fn CppBitwiseOrNegNegAndCanonicalize(
         BigIntBuiltinsAssembler::construct(t.p(), state_);
         BigIntBuiltinsAssembler::cpp_bitwise_or_neg_neg_and_canonicalize(
             t.live(),
-            TNode::<BigInt>::unchecked_cast(p_0),
-            TNode::<BigInt>::unchecked_cast(p_1),
-            TNode::<BigInt>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -6925,9 +6896,9 @@ pub unsafe fn CppBitwiseOrPosNegAndCanonicalize(
         BigIntBuiltinsAssembler::construct(t.p(), state_);
         BigIntBuiltinsAssembler::cpp_bitwise_or_pos_neg_and_canonicalize(
             t.live(),
-            TNode::<BigInt>::unchecked_cast(p_0),
-            TNode::<BigInt>::unchecked_cast(p_1),
-            TNode::<BigInt>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -6943,9 +6914,9 @@ pub unsafe fn CppBitwiseOrPosPosAndCanonicalize(
         BigIntBuiltinsAssembler::construct(t.p(), state_);
         BigIntBuiltinsAssembler::cpp_bitwise_or_pos_pos_and_canonicalize(
             t.live(),
-            TNode::<BigInt>::unchecked_cast(p_0),
-            TNode::<BigInt>::unchecked_cast(p_1),
-            TNode::<BigInt>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -6961,9 +6932,9 @@ pub unsafe fn CppBitwiseXorNegNegAndCanonicalize(
         BigIntBuiltinsAssembler::construct(t.p(), state_);
         BigIntBuiltinsAssembler::cpp_bitwise_xor_neg_neg_and_canonicalize(
             t.live(),
-            TNode::<BigInt>::unchecked_cast(p_0),
-            TNode::<BigInt>::unchecked_cast(p_1),
-            TNode::<BigInt>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -6979,9 +6950,9 @@ pub unsafe fn CppBitwiseXorPosNegAndCanonicalize(
         BigIntBuiltinsAssembler::construct(t.p(), state_);
         BigIntBuiltinsAssembler::cpp_bitwise_xor_pos_neg_and_canonicalize(
             t.live(),
-            TNode::<BigInt>::unchecked_cast(p_0),
-            TNode::<BigInt>::unchecked_cast(p_1),
-            TNode::<BigInt>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -6997,9 +6968,9 @@ pub unsafe fn CppBitwiseXorPosPosAndCanonicalize(
         BigIntBuiltinsAssembler::construct(t.p(), state_);
         BigIntBuiltinsAssembler::cpp_bitwise_xor_pos_pos_and_canonicalize(
             t.live(),
-            TNode::<BigInt>::unchecked_cast(p_0),
-            TNode::<BigInt>::unchecked_cast(p_1),
-            TNode::<BigInt>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -7015,9 +6986,9 @@ pub unsafe fn CppLeftShiftAndCanonicalize(
         BigIntBuiltinsAssembler::construct(t.p(), state_);
         BigIntBuiltinsAssembler::cpp_left_shift_and_canonicalize(
             t.live(),
-            TNode::<BigInt>::unchecked_cast(p_0),
-            TNode::<BigInt>::unchecked_cast(p_1),
-            TNode::<IntPtrT>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -7034,10 +7005,10 @@ pub unsafe fn CppRightShiftAndCanonicalize(
         BigIntBuiltinsAssembler::construct(t.p(), state_);
         BigIntBuiltinsAssembler::cpp_right_shift_and_canonicalize(
             t.live(),
-            TNode::<BigInt>::unchecked_cast(p_0),
-            TNode::<BigInt>::unchecked_cast(p_1),
-            TNode::<IntPtrT>::unchecked_cast(p_2),
-            TNode::<Uint32T>::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
         );
     }
 }
@@ -7052,9 +7023,9 @@ pub unsafe fn CppRightShiftResultLength(
     BigIntBuiltinsAssembler::construct(t.p(), state_);
     BigIntBuiltinsAssembler::cpp_right_shift_result_length(
         t.live(),
-        TNode::<BigInt>::unchecked_cast(p_0),
-        TNode::<Uint32T>::unchecked_cast(p_1),
-        TNode::<IntPtrT>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -7068,8 +7039,8 @@ pub unsafe fn CreateAllocationSiteInFeedbackVector(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::create_allocation_site_in_feedback_vector(
         t.live(),
-        TNode::<FeedbackVector>::unchecked_cast(p_0),
-        TNode::<UintPtrT>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -7081,12 +7052,8 @@ pub unsafe fn CreateAsyncFromSyncIterator(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::create_async_from_sync_iterator(
-        t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSAny>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::create_async_from_sync_iterator(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn CreateEmptyArrayLiteral(
@@ -7099,9 +7066,9 @@ pub unsafe fn CreateEmptyArrayLiteral(
     ConstructorBuiltinsAssembler::construct(t.p(), state_);
     TNode::<HeapObject>::from_t_node_js_array(ConstructorBuiltinsAssembler::create_empty_array_literal(
         t.live(),
-        TNode::<FeedbackVector>::unchecked_cast(p_0),
-        TNode::<TaggedIndex>::unchecked_cast(p_1),
-        TNode::<Context>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
     ))
     .to_node_ptr()
 }
@@ -7109,8 +7076,7 @@ pub unsafe fn CreateEmptyArrayLiteral(
 pub unsafe fn CreateEmptyObjectLiteral(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, ConstructorBuiltinsAssembler);
     ConstructorBuiltinsAssembler::construct(t.p(), state_);
-    ConstructorBuiltinsAssembler::create_empty_object_literal(t.live(), TNode::<Context>::unchecked_cast(p_0))
-        .to_node_ptr()
+    ConstructorBuiltinsAssembler::create_empty_object_literal(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn CreateRegExpLiteral(
@@ -7125,11 +7091,11 @@ pub unsafe fn CreateRegExpLiteral(
     ConstructorBuiltinsAssembler::construct(t.p(), state_);
     ConstructorBuiltinsAssembler::create_regexp_literal(
         t.live(),
-        TNode::<HeapObject>::unchecked_cast(p_0),
-        TNode::<TaggedIndex>::unchecked_cast(p_1),
-        TNode::<Object>::unchecked_cast(p_2),
-        TNode::<Smi>::unchecked_cast(p_3),
-        TNode::<Context>::unchecked_cast(p_4),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_4),
     )
     .to_node_ptr()
 }
@@ -7146,11 +7112,11 @@ pub unsafe fn CreateRegExpStringIterator(
     RegExpMatchAllAssembler::construct(t.p(), state_);
     RegExpMatchAllAssembler::create_regexp_string_iterator(
         t.live(),
-        TNode::<NativeContext>::unchecked_cast(p_0),
-        TNode::<JSAny>::unchecked_cast(p_1),
-        TNode::<String>::unchecked_cast(p_2),
-        TNode::<BoolT>::unchecked_cast(p_3),
-        TNode::<BoolT>::unchecked_cast(p_4),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_4),
     )
     .to_node_ptr()
 }
@@ -7167,9 +7133,9 @@ pub unsafe fn CreateShallowArrayLiteral(
     ConstructorBuiltinsAssembler::construct(t.p(), state_);
     TNode::<HeapObject>::from_t_node_js_array(ConstructorBuiltinsAssembler::create_shallow_array_literal(
         t.live(),
-        TNode::<FeedbackVector>::unchecked_cast(p_0),
-        TNode::<TaggedIndex>::unchecked_cast(p_1),
-        TNode::<Context>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
         AllocationSiteMode::from_raw(p_3 as u32),
         p_4,
     ))
@@ -7186,8 +7152,8 @@ pub unsafe fn CreateShallowObjectLiteral(
     ConstructorBuiltinsAssembler::construct(t.p(), state_);
     ConstructorBuiltinsAssembler::create_shallow_object_literal(
         t.live(),
-        TNode::<FeedbackVector>::unchecked_cast(p_0),
-        TNode::<TaggedIndex>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
         p_2,
     )
     .to_node_ptr()
@@ -7196,15 +7162,13 @@ pub unsafe fn CreateShallowObjectLiteral(
 pub unsafe fn DataViewDecodeBigIntLength(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, DataViewBuiltinsAssembler);
     DataViewBuiltinsAssembler::construct(t.p(), state_);
-    DataViewBuiltinsAssembler::data_view_decode_bigint_length(t.live(), TNode::<BigInt>::unchecked_cast(p_0))
-        .to_node_ptr()
+    DataViewBuiltinsAssembler::data_view_decode_bigint_length(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn DataViewDecodeBigIntSign(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, DataViewBuiltinsAssembler);
     DataViewBuiltinsAssembler::construct(t.p(), state_);
-    DataViewBuiltinsAssembler::data_view_decode_bigint_sign(t.live(), TNode::<BigInt>::unchecked_cast(p_0))
-        .to_node_ptr()
+    DataViewBuiltinsAssembler::data_view_decode_bigint_sign(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn DataViewElementSize(state_: *mut CodeAssemblerState, p_0: isize) -> isize {
@@ -7231,9 +7195,9 @@ pub unsafe fn DeleteFromSetTable(
     CollectionsBuiltinsAssembler::construct(t.p(), state_);
     CollectionsBuiltinsAssembler::delete_from_set_table(
         t.live(),
-        TNode::<Object>::from_t_node_context(TNode::<Context>::unchecked_cast(p_0)),
-        TNode::<OrderedHashSet>::unchecked_cast(p_1),
-        TNode::<JSAny>::unchecked_cast(p_2),
+        TNode::from_t_node_context(TNode::unchecked_cast(p_0)),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
         p_3,
     )
     .to_node_ptr()
@@ -7256,30 +7220,26 @@ pub unsafe fn ElementsKindEqual_ElementsKind_ElementsKind(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::elements_kind_equal(
-        t.live(),
-        TNode::<Int32T>::unchecked_cast(p_0),
-        TNode::<Int32T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::elements_kind_equal(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn EmptyByteArrayConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<ByteArray>::from_t_node_read_only(CodeStubAssembler::empty_byte_array_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::empty_byte_array_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn EmptyFixedArrayConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<FixedArray>::from_t_node_read_only(CodeStubAssembler::empty_fixed_array_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::empty_fixed_array_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn EmptyScopeInfoConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<ScopeInfo>::from_t_node_read_only(CodeStubAssembler::empty_scope_info_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::empty_scope_info_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn EmptyStringConstant(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -7297,13 +7257,8 @@ pub unsafe fn EnsureArrayPushable(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::ensure_array_pushable(
-        t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Map>::unchecked_cast(p_1),
-        p_2,
-    )
-    .to_node_ptr()
+    CodeStubAssembler::ensure_array_pushable(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1), p_2)
+        .to_node_ptr()
 }
 
 pub unsafe fn Equal(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node, p_2: *mut Node) -> *mut Node {
@@ -7311,10 +7266,10 @@ pub unsafe fn Equal(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut N
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::equal(
         t.live(),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_0)),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
-        TNode::<Context>::unchecked_cast(p_2),
-        std::ptr::null_mut::<TypedCodeAssemblerVariable<Smi>>(),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_2),
+        ptr::null_mut(),
     )
     .to_node_ptr()
 }
@@ -7338,7 +7293,7 @@ pub unsafe fn ExternalOneByteStringGetChars(state_: *mut CodeAssemblerState, p_0
     CodeStubAssembler::construct(t.p(), state_);
     TNode::<RawPtrT>::from_t_node_uint8_t_raw_ptr(CodeStubAssembler::external_one_byte_string_get_chars(
         t.live(),
-        TNode::<ExternalOneByteString>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
     ))
     .to_node_ptr()
 }
@@ -7348,7 +7303,7 @@ pub unsafe fn ExternalTwoByteStringGetChars(state_: *mut CodeAssemblerState, p_0
     CodeStubAssembler::construct(t.p(), state_);
     TNode::<RawPtrT>::from_t_node_uint16_t_raw_ptr(CodeStubAssembler::external_two_byte_string_get_chars(
         t.live(),
-        TNode::<ExternalTwoByteString>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
     ))
     .to_node_ptr()
 }
@@ -7356,37 +7311,32 @@ pub unsafe fn ExternalTwoByteStringGetChars(state_: *mut CodeAssemblerState, p_0
 pub unsafe fn FalseConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<False>::from_t_node_read_only(CodeStubAssembler::false_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::false_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn FastFlagGetter(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: isize) -> *mut Node {
     rt::temp!(t, RegExpBuiltinsAssembler);
     RegExpBuiltinsAssembler::construct(t.p(), state_);
-    RegExpBuiltinsAssembler::fast_flag_getter(
-        t.live(),
-        TNode::<JSRegExp>::unchecked_cast(p_0),
-        JSRegExpFlag::from_raw(p_1 as u32),
-    )
-    .to_node_ptr()
+    RegExpBuiltinsAssembler::fast_flag_getter(t.live(), TNode::unchecked_cast(p_0), JSRegExpFlag::from_raw(p_1 as u32))
+        .to_node_ptr()
 }
 
 pub unsafe fn FastFlagGetterGlobal(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, RegExpBuiltinsAssembler);
     RegExpBuiltinsAssembler::construct(t.p(), state_);
-    RegExpBuiltinsAssembler::fast_flag_getter_global(t.live(), TNode::<JSRegExp>::unchecked_cast(p_0)).to_node_ptr()
+    RegExpBuiltinsAssembler::fast_flag_getter_global(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn FastFlagGetterUnicode(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, RegExpBuiltinsAssembler);
     RegExpBuiltinsAssembler::construct(t.p(), state_);
-    RegExpBuiltinsAssembler::fast_flag_getter_unicode(t.live(), TNode::<JSRegExp>::unchecked_cast(p_0)).to_node_ptr()
+    RegExpBuiltinsAssembler::fast_flag_getter_unicode(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn FastFlagGetterUnicodeSets(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, RegExpBuiltinsAssembler);
     RegExpBuiltinsAssembler::construct(t.p(), state_);
-    RegExpBuiltinsAssembler::fast_flag_getter_unicode_sets(t.live(), TNode::<JSRegExp>::unchecked_cast(p_0))
-        .to_node_ptr()
+    RegExpBuiltinsAssembler::fast_flag_getter_unicode_sets(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn FastIterableToList(
@@ -7399,8 +7349,8 @@ pub unsafe fn FastIterableToList(
     IteratorBuiltinsAssembler::construct(t.p(), state_);
     IteratorBuiltinsAssembler::fast_iterable_to_list(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSAny>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
         p_2,
     )
     .to_node_ptr()
@@ -7409,13 +7359,13 @@ pub unsafe fn FastIterableToList(
 pub unsafe fn FastLoadLastIndex(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, RegExpBuiltinsAssembler);
     RegExpBuiltinsAssembler::construct(t.p(), state_);
-    RegExpBuiltinsAssembler::fast_load_last_index(t.live(), TNode::<JSRegExp>::unchecked_cast(p_0)).to_node_ptr()
+    RegExpBuiltinsAssembler::fast_load_last_index(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn FastLoadLastIndex_FastJSRegExp(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, RegExpBuiltinsAssembler);
     RegExpBuiltinsAssembler::construct(t.p(), state_);
-    RegExpBuiltinsAssembler::fast_load_last_index(t.live(), TNode::<JSRegExp>::unchecked_cast(p_0)).to_node_ptr()
+    RegExpBuiltinsAssembler::fast_load_last_index(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn FastNewFunctionContext(
@@ -7430,9 +7380,9 @@ pub unsafe fn FastNewFunctionContext(
     ConstructorBuiltinsAssembler::construct(t.p(), state_);
     ConstructorBuiltinsAssembler::fast_new_function_context(
         t.live(),
-        TNode::<ScopeInfo>::unchecked_cast(p_0),
-        TNode::<Uint32T>::unchecked_cast(p_1),
-        TNode::<Context>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
         ScopeType::from_raw(p_3 as u8),
         ContextMode::from_raw(p_4 as i32),
     )
@@ -7449,9 +7399,9 @@ pub unsafe fn FastNewObject(
     ConstructorBuiltinsAssembler::construct(t.p(), state_);
     ConstructorBuiltinsAssembler::fast_new_object(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSFunction>::unchecked_cast(p_1),
-        TNode::<JSReceiver>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -7462,8 +7412,8 @@ pub unsafe fn FastStoreLastIndex(state_: *mut CodeAssemblerState, p_0: *mut Node
         RegExpBuiltinsAssembler::construct(t.p(), state_);
         RegExpBuiltinsAssembler::fast_store_last_index(
             t.live(),
-            TNode::<JSRegExp>::unchecked_cast(p_0),
-            TNode::<Smi>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
         );
     }
 }
@@ -7474,8 +7424,8 @@ pub unsafe fn FastStoreLastIndex_FastJSRegExp(state_: *mut CodeAssemblerState, p
         RegExpBuiltinsAssembler::construct(t.p(), state_);
         RegExpBuiltinsAssembler::fast_store_last_index(
             t.live(),
-            TNode::<JSRegExp>::unchecked_cast(p_0),
-            TNode::<Smi>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
         );
     }
 }
@@ -7492,8 +7442,8 @@ pub unsafe fn FillEntireFixedArrayWithSmiZero(
         CodeStubAssembler::fill_entire_fixed_array_with_smi_zero(
             t.live(),
             ElementsKind::from_raw(p_0 as u8),
-            TNode::<FixedArray>::unchecked_cast(p_1),
-            TNode::<IntPtrT>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -7511,9 +7461,9 @@ pub unsafe fn FillFixedArrayWithSmiZero(
         CodeStubAssembler::fill_fixed_array_with_smi_zero(
             t.live(),
             ElementsKind::from_raw(p_0 as u8),
-            TNode::<FixedArray>::unchecked_cast(p_1),
-            TNode::<IntPtrT>::unchecked_cast(p_2),
-            TNode::<IntPtrT>::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
         );
     }
 }
@@ -7529,9 +7479,9 @@ pub unsafe fn FillFixedDoubleArrayWithZero(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::fill_fixed_double_array_with_zero(
             t.live(),
-            TNode::<FixedDoubleArray>::unchecked_cast(p_0),
-            TNode::<IntPtrT>::unchecked_cast(p_1),
-            TNode::<IntPtrT>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -7539,31 +7489,26 @@ pub unsafe fn FillFixedDoubleArrayWithZero(
 pub unsafe fn FixedArrayMapConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Map>::from_t_node_read_only(CodeStubAssembler::fixed_array_map_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::fixed_array_map_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn FixedCOWArrayMapConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Map>::from_t_node_read_only(CodeStubAssembler::fixed_cow_array_map_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::fixed_cow_array_map_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn FixedDoubleArrayMapConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Map>::from_t_node_read_only(CodeStubAssembler::fixed_double_array_map_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::fixed_double_array_map_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn FlagsGetter(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node, p_2: bool) -> *mut Node {
     rt::temp!(t, RegExpBuiltinsAssembler);
     RegExpBuiltinsAssembler::construct(t.p(), state_);
-    RegExpBuiltinsAssembler::flags_getter(
-        t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSAny>::unchecked_cast(p_1),
-        p_2,
-    )
-    .to_node_ptr()
+    RegExpBuiltinsAssembler::flags_getter(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1), p_2)
+        .to_node_ptr()
 }
 
 pub unsafe fn Float32Constant(state_: *mut CodeAssemblerState, p_0: f64) -> *mut Node {
@@ -7575,30 +7520,26 @@ pub unsafe fn Float32Constant(state_: *mut CodeAssemblerState, p_0: f64) -> *mut
 pub unsafe fn Float64Abs(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_abs(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_abs(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Acos(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_acos(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_acos(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Acosh(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_acosh(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_acosh(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Add(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_add(
-        t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Float64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::float64_add(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Float64AlmostEqual(
@@ -7609,60 +7550,51 @@ pub unsafe fn Float64AlmostEqual(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::float64_almost_equal(
-        t.live(),
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Float64T>::unchecked_cast(p_1),
-        p_2,
-    )
-    .to_node_ptr()
+    CodeStubAssembler::float64_almost_equal(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1), p_2)
+        .to_node_ptr()
 }
 
 pub unsafe fn Float64Asin(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_asin(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_asin(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Asinh(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_asinh(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_asinh(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Atan(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_atan(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_atan(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Atan2(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_atan2(
-        t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Float64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::float64_atan2(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Float64Atanh(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_atanh(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_atanh(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Cbrt(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_cbrt(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_cbrt(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Ceil(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::float64_ceil(t.live(), TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::float64_ceil(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Constant(state_: *mut CodeAssemblerState, p_0: isize) -> *mut Node {
@@ -7680,67 +7612,57 @@ pub unsafe fn Float64Constant_constexpr_float64(state_: *mut CodeAssemblerState,
 pub unsafe fn Float64Cos(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_cos(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_cos(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Cosh(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_cosh(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_cosh(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Div(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_div(
-        t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Float64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::float64_div(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Float64Equal(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_equal(
-        t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Float64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::float64_equal(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Float64Exp(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_exp(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_exp(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Expm1(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_expm1(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_expm1(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64ExtractHighWord32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_extract_high_word32(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeAssembler::float64_extract_high_word32(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64ExtractLowWord32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_extract_low_word32(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeAssembler::float64_extract_low_word32(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Floor(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::float64_floor(t.live(), TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::float64_floor(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64GreaterThan(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -7748,8 +7670,8 @@ pub unsafe fn Float64GreaterThan(state_: *mut CodeAssemblerState, p_0: *mut Node
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::float64_greater_than(
         t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Float64T>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -7759,8 +7681,8 @@ pub unsafe fn Float64GreaterThanOrEqual(state_: *mut CodeAssemblerState, p_0: *m
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::float64_greater_than_or_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Float64T>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -7770,8 +7692,8 @@ pub unsafe fn Float64InsertHighWord32(state_: *mut CodeAssemblerState, p_0: *mut
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::float64_insert_high_word32(
         t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -7781,8 +7703,8 @@ pub unsafe fn Float64InsertLowWord32(state_: *mut CodeAssemblerState, p_0: *mut 
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::float64_insert_low_word32(
         t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -7792,8 +7714,8 @@ pub unsafe fn Float64LessThan(state_: *mut CodeAssemblerState, p_0: *mut Node, p
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::float64_less_than(
         t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Float64T>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -7803,8 +7725,8 @@ pub unsafe fn Float64LessThanOrEqual(state_: *mut CodeAssemblerState, p_0: *mut 
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::float64_less_than_or_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Float64T>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -7812,69 +7734,53 @@ pub unsafe fn Float64LessThanOrEqual(state_: *mut CodeAssemblerState, p_0: *mut 
 pub unsafe fn Float64Log(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_log(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_log(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Log10(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_log10(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_log10(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Log1p(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_log1p(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_log1p(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Log2(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_log2(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_log2(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Max(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_max(
-        t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Float64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::float64_max(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Float64Min(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_min(
-        t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Float64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::float64_min(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Float64Mod(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_mod(
-        t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Float64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::float64_mod(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Float64Mul(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_mul(
-        t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Float64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::float64_mul(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Float64NotEqual(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -7882,8 +7788,8 @@ pub unsafe fn Float64NotEqual(state_: *mut CodeAssemblerState, p_0: *mut Node, p
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::float64_not_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Float64T>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -7891,78 +7797,69 @@ pub unsafe fn Float64NotEqual(state_: *mut CodeAssemblerState, p_0: *mut Node, p
 pub unsafe fn Float64Pow(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_pow(
-        t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Float64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::float64_pow(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Float64Round(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::float64_round(t.live(), TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::float64_round(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64SilenceNaN(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_silence_nan(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeAssembler::float64_silence_nan(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Sin(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_sin(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_sin(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Sinh(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_sinh(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_sinh(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Sqrt(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_sqrt(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_sqrt(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Sub(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_sub(
-        t.live() as *mut CodeAssembler,
-        TNode::<Float64T>::unchecked_cast(p_0),
-        TNode::<Float64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::float64_sub(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Float64Tan(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_tan(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_tan(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Tanh(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::float64_tanh(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::float64_tanh(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64ToString(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::float64_to_string(t.live(), TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::float64_to_string(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Float64Trunc(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::float64_trunc(t.live(), TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::float64_trunc(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ForOfNextHelper(
@@ -7977,11 +7874,11 @@ pub unsafe fn ForOfNextHelper(
     CodeStubAssembler::construct(t.p(), state_);
     TNode::<UnionHoleBigInt>::from_t_node_smi_union_smi_t_node(CodeStubAssembler::for_of_next_helper(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::unchecked_cast(p_1),
-        TNode::<Object>::unchecked_cast(p_2),
-        TNode::<Union<FeedbackVector, Undefined>>::unchecked_cast(p_3),
-        TNode::<UintPtrT>::unchecked_cast(p_4),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_4),
     ))
     .to_node_ptr()
 }
@@ -7991,8 +7888,8 @@ pub unsafe fn FromPropertyDescriptor(state_: *mut CodeAssemblerState, p_0: *mut 
     ObjectBuiltinsAssembler::construct(t.p(), state_);
     TNode::<JSAny>::from_t_node_undefined_union(ObjectBuiltinsAssembler::from_property_descriptor_object(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
     ))
     .to_node_ptr()
 }
@@ -8002,10 +7899,8 @@ pub unsafe fn GCUnsafeReferenceToRawPtr(state_: *mut CodeAssemblerState, p_0: *m
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::gc_unsafe_reference_to_raw_ptr(
         t.live(),
-        TNode::<Object>::from_t_node_heap_object_union_object(TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(
-            p_0,
-        )),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
+        TNode::<Object>::from_t_node_heap_object_union_object(TNode::unchecked_cast(p_0)),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -8022,9 +7917,9 @@ pub unsafe fn Generate_BitwiseBinaryOp(
     BinaryOpAssembler::generate_bitwise_binary_op(
         t.live(),
         Operation::from_raw(p_0 as u8),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
-        TNode::<Context>::unchecked_cast(p_3),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_2)),
+        TNode::unchecked_cast(p_3),
     )
     .to_node_ptr()
 }
@@ -8042,12 +7937,12 @@ pub unsafe fn GetArgumentValue(
     CodeStubAssembler::get_argument_value(
         t.live(),
         TorqueStructArguments {
-            frame: TNode::<RawPtrT>::unchecked_cast(p_0),
-            base: TNode::<RawPtrT>::unchecked_cast(p_1),
-            length: TNode::<IntPtrT>::unchecked_cast(p_2),
-            actual_count: TNode::<IntPtrT>::unchecked_cast(p_3),
+            frame: TNode::unchecked_cast(p_0),
+            base: TNode::unchecked_cast(p_1),
+            length: TNode::unchecked_cast(p_2),
+            actual_count: TNode::unchecked_cast(p_3),
         },
-        TNode::<IntPtrT>::unchecked_cast(p_4),
+        TNode::unchecked_cast(p_4),
     )
     .to_node_ptr()
 }
@@ -9722,9 +9617,9 @@ pub unsafe fn GetCompatibleReceiver(
     CallOrConstructBuiltinsAssembler::construct(t.p(), state_);
     CallOrConstructBuiltinsAssembler::get_compatible_receiver(
         t.live(),
-        TNode::<JSReceiver>::unchecked_cast(p_0),
-        TNode::<HeapObject>::unchecked_cast(p_1),
-        TNode::<Context>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -9738,7 +9633,7 @@ pub unsafe fn GetContinuationPreservedEmbedderData(state_: *mut CodeAssemblerSta
 pub unsafe fn GetCoverageInfo(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::get_coverage_info(t.live(), TNode::<SharedFunctionInfo>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::get_coverage_info(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn GetDefaultConstructor(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -9746,8 +9641,8 @@ pub unsafe fn GetDefaultConstructor(state_: *mut CodeAssemblerState, p_0: *mut N
     TypedArrayBuiltinsAssembler::construct(t.p(), state_);
     TypedArrayBuiltinsAssembler::get_default_constructor(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSTypedArray>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -9758,8 +9653,8 @@ pub unsafe fn GetFrameArguments(state_: *mut CodeAssemblerState, p_0: *mut Node,
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::get_frame_arguments(
             t.live(),
-            TNode::<RawPtrT>::unchecked_cast(p_0),
-            TNode::<IntPtrT>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
             FrameArgumentsArgcType::CountExcludesReceiver,
         )
     };
@@ -9778,7 +9673,7 @@ pub unsafe fn GetHeapObjectAssumeWeak(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
         t.live(),
-        TNode::<MaybeObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_0)),
+        TNode::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_0)),
         p_1,
     )
     .to_node_ptr()
@@ -9787,7 +9682,7 @@ pub unsafe fn GetHeapObjectAssumeWeak(
 pub unsafe fn GetImportMetaObject(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::get_import_meta_object(t.live(), TNode::<Context>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::get_import_meta_object(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn GetInterestingProperty(
@@ -9801,9 +9696,9 @@ pub unsafe fn GetInterestingProperty(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::get_interesting_property(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSReceiver>::unchecked_cast(p_1),
-        TNode::<Name>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
         p_3,
     )
     .to_node_ptr()
@@ -9813,11 +9708,7 @@ pub unsafe fn GetIterator(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: 
     let result: TorqueStructIteratorRecord = {
         rt::temp!(t, IteratorBuiltinsAssembler);
         IteratorBuiltinsAssembler::construct(t.p(), state_);
-        IteratorBuiltinsAssembler::get_iterator(
-            t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<JSAny>::unchecked_cast(p_1),
-        )
+        IteratorBuiltinsAssembler::get_iterator(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
     };
     *to.add(0) = result.object.to_node_ptr();
     *to.add(1) = result.next.to_node_ptr();
@@ -9826,12 +9717,8 @@ pub unsafe fn GetIterator(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: 
 pub unsafe fn GetIteratorMethod(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, IteratorBuiltinsAssembler);
     IteratorBuiltinsAssembler::construct(t.p(), state_);
-    IteratorBuiltinsAssembler::get_iterator_method(
-        t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSAny>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    IteratorBuiltinsAssembler::get_iterator_method(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn GetIterator_3(
@@ -9846,9 +9733,9 @@ pub unsafe fn GetIterator_3(
         IteratorBuiltinsAssembler::construct(t.p(), state_);
         IteratorBuiltinsAssembler::get_iterator_with_method(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<JSAny>::unchecked_cast(p_1),
-            TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::from_t_node_js_any(TNode::unchecked_cast(p_2)),
         )
     };
     *to.add(0) = result.object.to_node_ptr();
@@ -9858,11 +9745,7 @@ pub unsafe fn GetIterator_3(
 pub unsafe fn GetNumberDictionaryNumberOfElements(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::get_number_dictionary_number_of_elements(
-        t.live(),
-        TNode::<NumberDictionary>::unchecked_cast(p_0),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::get_number_dictionary_number_of_elements(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn GetPendingMessage(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -9884,9 +9767,9 @@ pub unsafe fn GetProperty(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::get_property_object(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSAny>::unchecked_cast(p_1),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_2)),
     )
     .to_node_ptr()
 }
@@ -9910,11 +9793,11 @@ pub unsafe fn GetSubstitution(
     StringBuiltinsAssembler::construct(t.p(), state_);
     StringBuiltinsAssembler::get_substitution(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<String>::unchecked_cast(p_1),
-        TNode::<Smi>::unchecked_cast(p_2),
-        TNode::<Smi>::unchecked_cast(p_3),
-        TNode::<String>::unchecked_cast(p_4),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_4),
     )
     .to_node_ptr()
 }
@@ -9922,19 +9805,15 @@ pub unsafe fn GetSubstitution(
 pub unsafe fn GetTypedArrayBuffer(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::get_typed_array_buffer(
-        t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSTypedArray>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::get_typed_array_buffer(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn GetTypedArrayElementsInfo(state_: *mut CodeAssemblerState, p_0: *mut Node, to: *mut *mut Node) {
     let result: TorqueStructTypedArrayElementsInfo = {
         rt::temp!(t, TypedArrayBuiltinsAssembler);
         TypedArrayBuiltinsAssembler::construct(t.p(), state_);
-        TypedArrayBuiltinsAssembler::get_typed_array_elements_info(t.live(), TNode::<JSTypedArray>::unchecked_cast(p_0))
+        TypedArrayBuiltinsAssembler::get_typed_array_elements_info(t.live(), TNode::unchecked_cast(p_0))
     };
     *to.add(0) = result.size_log2.to_node_ptr();
     *to.add(1) = result.kind.to_node_ptr();
@@ -9944,7 +9823,7 @@ pub unsafe fn GetTypedArrayElementsInfo_Map(state_: *mut CodeAssemblerState, p_0
     let result: TorqueStructTypedArrayElementsInfo = {
         rt::temp!(t, TypedArrayBuiltinsAssembler);
         TypedArrayBuiltinsAssembler::construct(t.p(), state_);
-        TypedArrayBuiltinsAssembler::get_typed_array_elements_info_map(t.live(), TNode::<Map>::unchecked_cast(p_0))
+        TypedArrayBuiltinsAssembler::get_typed_array_elements_info_map(t.live(), TNode::unchecked_cast(p_0))
     };
     *to.add(0) = result.size_log2.to_node_ptr();
     *to.add(1) = result.kind.to_node_ptr();
@@ -9956,7 +9835,7 @@ pub unsafe fn GotoIfCannotBeHeldWeakly(state_: *mut CodeAssemblerState, p_0: *mu
         WeakCollectionsBuiltinsAssembler::construct(t.p(), state_);
         BaseCollectionsAssembler::goto_if_cannot_be_held_weakly(
             t.live() as *mut BaseCollectionsAssembler,
-            TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_0)),
+            TNode::from_t_node_js_any(TNode::unchecked_cast(p_0)),
             p_1,
         );
     }
@@ -9998,9 +9877,9 @@ pub unsafe fn HasProperty_Inline(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::has_property_inline(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSReceiver>::unchecked_cast(p_1),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_2)),
     )
     .to_node_ptr()
 }
@@ -10019,7 +9898,7 @@ pub unsafe fn HasUnpairedSurrogate(
 ) -> *mut Node {
     rt::temp!(t, StringBuiltinsAssembler);
     StringBuiltinsAssembler::construct(t.p(), state_);
-    StringBuiltinsAssembler::has_unpaired_surrogate(t.live(), TNode::<String>::unchecked_cast(p_0), p_1).to_node_ptr()
+    StringBuiltinsAssembler::has_unpaired_surrogate(t.live(), TNode::unchecked_cast(p_0), p_1).to_node_ptr()
 }
 
 pub unsafe fn HeapObjectToCallable(
@@ -10029,7 +9908,7 @@ pub unsafe fn HeapObjectToCallable(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::heap_object_to_callable(t.live(), TNode::<HeapObject>::unchecked_cast(p_0), p_1).to_node_ptr()
+    CodeStubAssembler::heap_object_to_callable(t.live(), TNode::unchecked_cast(p_0), p_1).to_node_ptr()
 }
 
 pub unsafe fn HeapObjectToConstructor(
@@ -10039,47 +9918,39 @@ pub unsafe fn HeapObjectToConstructor(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::heap_object_to_constructor(t.live(), TNode::<HeapObject>::unchecked_cast(p_0), p_1).to_node_ptr()
+    CodeStubAssembler::heap_object_to_constructor(t.live(), TNode::unchecked_cast(p_0), p_1).to_node_ptr()
 }
 
 pub unsafe fn I8x16BitMask(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::i8x16_bit_mask(t.live() as *mut CodeAssembler, TNode::<I8x16T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::i8x16_bit_mask(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn I8x16Eq(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::i8x16_eq(
-        t.live() as *mut CodeAssembler,
-        TNode::<I8x16T>::unchecked_cast(p_0),
-        TNode::<I8x16T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::i8x16_eq(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn I8x16Splat(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::i8x16_splat(t.live() as *mut CodeAssembler, TNode::<Int32T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::i8x16_splat(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn InSharedSpace(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, WasmBuiltinsAssembler);
     WasmBuiltinsAssembler::construct(t.p(), state_);
-    WasmBuiltinsAssembler::in_shared_space(t.live(), TNode::<HeapObject>::unchecked_cast(p_0)).to_node_ptr()
+    WasmBuiltinsAssembler::in_shared_space(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IncrementCallCount(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) {
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::increment_call_count(
-            t.live(),
-            TNode::<FeedbackVector>::unchecked_cast(p_0),
-            TNode::<UintPtrT>::unchecked_cast(p_1),
-        );
+        CodeStubAssembler::increment_call_count(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1));
     }
 }
 
@@ -10093,19 +9964,14 @@ pub unsafe fn InfinityStringConstant(state_: *mut CodeAssemblerState) -> *mut No
 pub unsafe fn InitializeAndMaybeRefillMathRandom(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::initialize_and_maybe_refill_math_random(t.live(), TNode::<NativeContext>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeStubAssembler::initialize_and_maybe_refill_math_random(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Int32Add(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::int32_add(
-        t.live() as *mut CodeAssembler,
-        TNode::<Int32T>::unchecked_cast(p_0),
-        TNode::<Int32T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::int32_add(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Int32Constant(state_: *mut CodeAssemblerState, p_0: isize) -> *mut Node {
@@ -10123,12 +9989,8 @@ pub unsafe fn Int32Constant_constexpr_int32(state_: *mut CodeAssemblerState, p_0
 pub unsafe fn Int32Div(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::int32_div(
-        t.live() as *mut CodeAssembler,
-        TNode::<Int32T>::unchecked_cast(p_0),
-        TNode::<Int32T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::int32_div(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Int32GreaterThan(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -10136,8 +9998,8 @@ pub unsafe fn Int32GreaterThan(state_: *mut CodeAssemblerState, p_0: *mut Node, 
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::int32_greater_than(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_0)),
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_1)),
+        TNode::from_t_node_int32_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_int32_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -10147,8 +10009,8 @@ pub unsafe fn Int32GreaterThanOrEqual(state_: *mut CodeAssemblerState, p_0: *mut
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::int32_greater_than_or_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_0)),
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_1)),
+        TNode::from_t_node_int32_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_int32_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -10158,8 +10020,8 @@ pub unsafe fn Int32LessThan(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::int32_less_than(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_0)),
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_1)),
+        TNode::from_t_node_int32_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_int32_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -10169,8 +10031,8 @@ pub unsafe fn Int32LessThanOrEqual(state_: *mut CodeAssemblerState, p_0: *mut No
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::int32_less_than_or_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_0)),
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_1)),
+        TNode::from_t_node_int32_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_int32_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -10178,34 +10040,22 @@ pub unsafe fn Int32LessThanOrEqual(state_: *mut CodeAssemblerState, p_0: *mut No
 pub unsafe fn Int32Mod(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::int32_mod(
-        t.live() as *mut CodeAssembler,
-        TNode::<Int32T>::unchecked_cast(p_0),
-        TNode::<Int32T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::int32_mod(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Int32Mul(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::int32_mul(
-        t.live() as *mut CodeAssembler,
-        TNode::<Int32T>::unchecked_cast(p_0),
-        TNode::<Int32T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::int32_mul(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Int32Sub_int32_int32(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::int32_sub(
-        t.live() as *mut CodeAssembler,
-        TNode::<Int32T>::unchecked_cast(p_0),
-        TNode::<Int32T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::int32_sub(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Int32TrueConstant(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -10223,12 +10073,8 @@ pub unsafe fn Int64Constant(state_: *mut CodeAssemblerState, p_0: isize) -> *mut
 pub unsafe fn IntPtrAdd(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::int_ptr_add(
-        t.live() as *mut CodeAssembler,
-        TNode::<IntPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::int_ptr_add(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn IntPtrConstant(state_: *mut CodeAssemblerState, p_0: isize) -> *mut Node {
@@ -10260,12 +10106,8 @@ pub unsafe fn IntPtrConstant_constexpr_intptr(state_: *mut CodeAssemblerState, p
 pub unsafe fn IntPtrDiv(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::int_ptr_div(
-        t.live() as *mut CodeAssembler,
-        TNode::<IntPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::int_ptr_div(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn IntPtrGreaterThan(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -10273,8 +10115,8 @@ pub unsafe fn IntPtrGreaterThan(state_: *mut CodeAssemblerState, p_0: *mut Node,
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::int_ptr_greater_than(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_int_ptr_t(TNode::<IntPtrT>::unchecked_cast(p_0)),
-        TNode::<WordT>::from_t_node_int_ptr_t(TNode::<IntPtrT>::unchecked_cast(p_1)),
+        TNode::from_t_node_int_ptr_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_int_ptr_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -10284,8 +10126,8 @@ pub unsafe fn IntPtrGreaterThanOrEqual(state_: *mut CodeAssemblerState, p_0: *mu
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::int_ptr_greater_than_or_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_int_ptr_t(TNode::<IntPtrT>::unchecked_cast(p_0)),
-        TNode::<WordT>::from_t_node_int_ptr_t(TNode::<IntPtrT>::unchecked_cast(p_1)),
+        TNode::from_t_node_int_ptr_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_int_ptr_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -10295,8 +10137,8 @@ pub unsafe fn IntPtrLessThan(state_: *mut CodeAssemblerState, p_0: *mut Node, p_
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::int_ptr_less_than(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_int_ptr_t(TNode::<IntPtrT>::unchecked_cast(p_0)),
-        TNode::<WordT>::from_t_node_int_ptr_t(TNode::<IntPtrT>::unchecked_cast(p_1)),
+        TNode::from_t_node_int_ptr_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_int_ptr_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -10306,8 +10148,8 @@ pub unsafe fn IntPtrLessThanOrEqual(state_: *mut CodeAssemblerState, p_0: *mut N
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::int_ptr_less_than_or_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_int_ptr_t(TNode::<IntPtrT>::unchecked_cast(p_0)),
-        TNode::<WordT>::from_t_node_int_ptr_t(TNode::<IntPtrT>::unchecked_cast(p_1)),
+        TNode::from_t_node_int_ptr_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_int_ptr_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -10315,74 +10157,52 @@ pub unsafe fn IntPtrLessThanOrEqual(state_: *mut CodeAssemblerState, p_0: *mut N
 pub unsafe fn IntPtrMax(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::int_ptr_max(
-        t.live(),
-        TNode::<IntPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::int_ptr_max(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn IntPtrMin(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::int_ptr_min(
-        t.live(),
-        TNode::<IntPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::int_ptr_min(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn IntPtrMod(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::int_ptr_mod(
-        t.live() as *mut CodeAssembler,
-        TNode::<IntPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::int_ptr_mod(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn IntPtrMul(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::int_ptr_mul(
-        t.live() as *mut CodeAssembler,
-        TNode::<IntPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::int_ptr_mul(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn IntPtrRoundUpToPowerOfTwo32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::int_ptr_round_up_to_power_of_two32(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::int_ptr_round_up_to_power_of_two32(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IntPtrSub(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::int_ptr_sub(
-        t.live() as *mut CodeAssembler,
-        TNode::<IntPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::int_ptr_sub(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn IntPtrToBInt(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::int_ptr_to_b_int(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::int_ptr_to_b_int(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IntPtrToTaggedIndex(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::int_ptr_to_tagged_index(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::int_ptr_to_tagged_index(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IntegerLiteral_ca_Is64_0x7FFFFFFFFFFFFFFF_0x7FFFFFFF(state_: *mut CodeAssemblerState) -> i128 {
@@ -10452,19 +10272,19 @@ pub unsafe fn IsArraySpeciesProtectorCellInvalid(state_: *mut CodeAssemblerState
 pub unsafe fn IsBigInt(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_bigint(t.live(), TNode::<HeapObject>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_bigint(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsBigInt64ElementsKind(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, TypedArrayBuiltinsAssembler);
     TypedArrayBuiltinsAssembler::construct(t.p(), state_);
-    TypedArrayBuiltinsAssembler::is_bigint64_elements_kind(t.live(), TNode::<Int32T>::unchecked_cast(p_0)).to_node_ptr()
+    TypedArrayBuiltinsAssembler::is_bigint64_elements_kind(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsConstructor(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_constructor(t.live(), TNode::<HeapObject>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_constructor(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsDebugActive(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -10476,8 +10296,7 @@ pub unsafe fn IsDebugActive(state_: *mut CodeAssemblerState) -> *mut Node {
 pub unsafe fn IsDictionaryMap(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, ConstructorBuiltinsAssembler);
     ConstructorBuiltinsAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_dictionary_map(t.live() as *mut CodeStubAssembler, TNode::<Map>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeStubAssembler::is_dictionary_map(t.live() as *mut CodeStubAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsDoubleElementsKind(state_: *mut CodeAssemblerState, p_0: isize) -> bool {
@@ -10489,7 +10308,7 @@ pub unsafe fn IsDoubleElementsKind(state_: *mut CodeAssemblerState, p_0: isize) 
 pub unsafe fn IsDoubleElementsKind_ElementsKind(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_double_elements_kind_int32_t(t.live(), TNode::<Int32T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_double_elements_kind_int32_t(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsDoubleHole(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -10497,8 +10316,8 @@ pub unsafe fn IsDoubleHole(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1:
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_double_hole(
         t.live(),
-        TNode::<Object>::from_t_node_heap_object(TNode::<HeapObject>::unchecked_cast(p_0)),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
+        TNode::from_t_node_heap_object(TNode::unchecked_cast(p_0)),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -10508,8 +10327,8 @@ pub unsafe fn IsDoubleUndefined(state_: *mut CodeAssemblerState, p_0: *mut Node,
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_double_undefined_object(
         t.live(),
-        TNode::<Object>::from_t_node_heap_object(TNode::<HeapObject>::unchecked_cast(p_0)),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
+        TNode::from_t_node_heap_object(TNode::unchecked_cast(p_0)),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -10519,7 +10338,7 @@ pub unsafe fn IsElementsKindGreaterThan(state_: *mut CodeAssemblerState, p_0: *m
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_elements_kind_greater_than(
         t.live(),
-        TNode::<Int32T>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         ElementsKind::from_raw(p_1 as u8),
     )
     .to_node_ptr()
@@ -10534,7 +10353,7 @@ pub unsafe fn IsElementsKindGreaterThanOrEqual(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_elements_kind_greater_than_or_equal(
         t.live(),
-        TNode::<Int32T>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         ElementsKind::from_raw(p_1 as u8),
     )
     .to_node_ptr()
@@ -10550,7 +10369,7 @@ pub unsafe fn IsElementsKindInRange(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_elements_kind_in_range(
         t.live(),
-        TNode::<Int32T>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         ElementsKind::from_raw(p_1 as u8),
         ElementsKind::from_raw(p_2 as u8),
     )
@@ -10562,7 +10381,7 @@ pub unsafe fn IsElementsKindLessThanOrEqual(state_: *mut CodeAssemblerState, p_0
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_elements_kind_less_than_or_equal(
         t.live(),
-        TNode::<Int32T>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         ElementsKind::from_raw(p_1 as u8),
     )
     .to_node_ptr()
@@ -10571,13 +10390,13 @@ pub unsafe fn IsElementsKindLessThanOrEqual(state_: *mut CodeAssemblerState, p_0
 pub unsafe fn IsEmptyDependentCode(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_empty_dependent_code(t.live(), TNode::<Object>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_empty_dependent_code(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsExtensibleMap(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_extensible_map(t.live(), TNode::<Map>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_extensible_map(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsFalse(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -10585,7 +10404,7 @@ pub unsafe fn IsFalse(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut N
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_false(
         t.live(),
-        TNode::<Object>::from_t_node_boolean(TNode::<Boolean>::unchecked_cast(p_0)),
+        TNode::from_t_node_boolean(TNode::unchecked_cast(p_0)),
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1581_VALUE.p() }),
     )
     .to_node_ptr()
@@ -10594,12 +10413,8 @@ pub unsafe fn IsFalse(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut N
 pub unsafe fn IsFastAliasedArgumentsMap(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_fast_aliased_arguments_map(
-        t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Map>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::is_fast_aliased_arguments_map(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn IsFastElementsKind(state_: *mut CodeAssemblerState, p_0: isize) -> bool {
@@ -10611,14 +10426,13 @@ pub unsafe fn IsFastElementsKind(state_: *mut CodeAssemblerState, p_0: isize) ->
 pub unsafe fn IsFastElementsKind_ElementsKind(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_fast_elements_kind_int32_t(t.live(), TNode::<Int32T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_fast_elements_kind_int32_t(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsFastPackedElementsKind_ElementsKind(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_fast_packed_elements_kind_int32_t(t.live(), TNode::<Int32T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeStubAssembler::is_fast_packed_elements_kind_int32_t(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsFastRegExpNoPrototype(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -10626,8 +10440,8 @@ pub unsafe fn IsFastRegExpNoPrototype(state_: *mut CodeAssemblerState, p_0: *mut
     RegExpBuiltinsAssembler::construct(t.p(), state_);
     RegExpBuiltinsAssembler::is_fast_regexp_no_prototype(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -10635,13 +10449,13 @@ pub unsafe fn IsFastRegExpNoPrototype(state_: *mut CodeAssemblerState, p_0: *mut
 pub unsafe fn IsFastSmiElementsKind(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_fast_smi_elements_kind(t.live(), TNode::<Int32T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_fast_smi_elements_kind(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsFastSmiOrTaggedElementsKind(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_fast_smi_or_tagged_elements_kind(t.live(), TNode::<Int32T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_fast_smi_or_tagged_elements_kind(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsHoleyElementsKind(state_: *mut CodeAssemblerState, p_0: isize) -> bool {
@@ -10653,7 +10467,7 @@ pub unsafe fn IsHoleyElementsKind(state_: *mut CodeAssemblerState, p_0: isize) -
 pub unsafe fn IsHoleyFastElementsKind(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_holey_fast_elements_kind(t.live(), TNode::<Int32T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_holey_fast_elements_kind(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsIntPtrAbsWithOverflowSupported(state_: *mut CodeAssemblerState) -> bool {
@@ -10665,14 +10479,13 @@ pub unsafe fn IsIntPtrAbsWithOverflowSupported(state_: *mut CodeAssemblerState) 
 pub unsafe fn IsInteger(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_integer(t.live(), TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_0)))
-        .to_node_ptr()
+    CodeStubAssembler::is_integer(t.live(), TNode::from_t_node_js_any(TNode::unchecked_cast(p_0))).to_node_ptr()
 }
 
 pub unsafe fn IsInteger_HeapNumber(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_integer_heap_number(t.live(), TNode::<HeapNumber>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_integer_heap_number(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsIsConcatSpreadableProtectorCellInvalid(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -10684,11 +10497,8 @@ pub unsafe fn IsIsConcatSpreadableProtectorCellInvalid(state_: *mut CodeAssemble
 pub unsafe fn IsIsolatePromiseHookEnabled(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, PromiseBuiltinsAssembler);
     PromiseBuiltinsAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_isolate_promise_hook_enabled(
-        t.live() as *mut CodeStubAssembler,
-        TNode::<Uint32T>::unchecked_cast(p_0),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::is_isolate_promise_hook_enabled(t.live() as *mut CodeStubAssembler, TNode::unchecked_cast(p_0))
+        .to_node_ptr()
 }
 
 pub unsafe fn IsIsolatePromiseHookEnabledOrDebugIsActiveOrHasAsyncEventDelegate(
@@ -10710,7 +10520,7 @@ pub unsafe fn IsIsolatePromiseHookEnabledOrDebugIsActiveOrHasAsyncEventDelegate_
     PromiseBuiltinsAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_isolate_promise_hook_enabled_or_debug_is_active_or_has_async_event_delegate_with_flags(
         t.live() as *mut CodeStubAssembler,
-        TNode::<Uint32T>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
     )
     .to_node_ptr()
 }
@@ -10726,7 +10536,7 @@ pub unsafe fn IsJSArrayBufferViewDetachedOrOutOfBounds(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::is_js_array_buffer_view_detached_or_out_of_bounds(
             t.live(),
-            TNode::<JSArrayBufferView>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             p_1,
             p_2,
         );
@@ -10745,7 +10555,7 @@ pub unsafe fn IsJSArrayBufferViewValid(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::is_js_array_buffer_view_valid(
             t.live(),
-            TNode::<JSArrayBufferView>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             TypedArrayAccessMode::from_raw(p_1 as i32),
             p_2,
             p_3,
@@ -10756,13 +10566,13 @@ pub unsafe fn IsJSArrayBufferViewValid(
 pub unsafe fn IsJSArrayMap(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_js_array_map(t.live(), TNode::<Map>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_js_array_map(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsJSPromiseMap(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_js_promise_map(t.live(), TNode::<Map>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_js_promise_map(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsMapIteratorProtectorCellInvalid(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -10780,13 +10590,13 @@ pub unsafe fn IsNoElementsProtectorCellInvalid(state_: *mut CodeAssemblerState) 
 pub unsafe fn IsNullOrUndefined(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_null_or_undefined(t.live(), TNode::<Object>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_null_or_undefined(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsOneByteStringMap(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_one_byte_string_map(t.live(), TNode::<Map>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_one_byte_string_map(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsPromiseResolveProtectorCellInvalid(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -10816,8 +10626,8 @@ pub unsafe fn IsPrototypeInitialArrayPrototype(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_prototype_initial_array_prototype(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Map>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -10831,8 +10641,8 @@ pub unsafe fn IsPrototypeTypedArrayPrototype(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_prototype_typed_array_prototype(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Map>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -10840,17 +10650,14 @@ pub unsafe fn IsPrototypeTypedArrayPrototype(
 pub unsafe fn IsSafeInteger(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_safe_integer(t.live(), TNode::<Object>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_safe_integer(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsSequentialString(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_sequential_string(
-        t.live(),
-        TNode::<HeapObject>::from_t_node_string(TNode::<String>::unchecked_cast(p_0)),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::is_sequential_string(t.live(), TNode::from_t_node_string(TNode::unchecked_cast(p_0)))
+        .to_node_ptr()
 }
 
 pub unsafe fn IsSetIteratorProtectorCellInvalid(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -10862,23 +10669,15 @@ pub unsafe fn IsSetIteratorProtectorCellInvalid(state_: *mut CodeAssemblerState)
 pub unsafe fn IsSloppyArgumentsMap(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_sloppy_arguments_map(
-        t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Map>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::is_sloppy_arguments_map(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn IsSlowAliasedArgumentsMap(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_slow_aliased_arguments_map(
-        t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Map>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::is_slow_aliased_arguments_map(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn IsSmiElementsKind(state_: *mut CodeAssemblerState, p_0: isize) -> bool {
@@ -10892,7 +10691,7 @@ pub unsafe fn IsSpecialReceiverInstanceType(state_: *mut CodeAssemblerState, p_0
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_special_receiver_instance_type(
         t.live(),
-        TNode::<Int32T>::from_t_node_uint16_t(TNode::<Uint16T>::unchecked_cast(p_0)),
+        TNode::from_t_node_uint16_t(TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -10900,18 +10699,14 @@ pub unsafe fn IsSpecialReceiverInstanceType(state_: *mut CodeAssemblerState, p_0
 pub unsafe fn IsStrictArgumentsMap(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_strict_arguments_map(
-        t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Map>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::is_strict_arguments_map(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn IsString(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_string(t.live(), TNode::<HeapObject>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_string(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsTrackArrayBufferViewsEnabled(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -10929,7 +10724,7 @@ pub unsafe fn IsTypedArraySpeciesProtectorCellInvalid(state_: *mut CodeAssembler
 pub unsafe fn IsUint8ElementsKind(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, TypedArrayBuiltinsAssembler);
     TypedArrayBuiltinsAssembler::construct(t.p(), state_);
-    TypedArrayBuiltinsAssembler::is_uint8_elements_kind(t.live(), TNode::<Int32T>::unchecked_cast(p_0)).to_node_ptr()
+    TypedArrayBuiltinsAssembler::is_uint8_elements_kind(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsUndefined(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -10937,7 +10732,7 @@ pub unsafe fn IsUndefined(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *m
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_undefined(
         t.live(),
-        TNode::<Object>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1066_VALUE.p() }),
     )
     .to_node_ptr()
@@ -10948,7 +10743,7 @@ pub unsafe fn IsUndefinedContextCell(state_: *mut CodeAssemblerState, p_0: *mut 
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_undefined_context_cell(
         t.live(),
-        TNode::<Object>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1808_VALUE.p() }),
     )
     .to_node_ptr()
@@ -10957,7 +10752,7 @@ pub unsafe fn IsUndefinedContextCell(state_: *mut CodeAssemblerState, p_0: *mut 
 pub unsafe fn IsValidPositiveSmi(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_valid_positive_smi(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::is_valid_positive_smi(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn IsWeakOrCleared(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -10965,7 +10760,7 @@ pub unsafe fn IsWeakOrCleared(state_: *mut CodeAssemblerState, p_0: *mut Node) -
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_weak_or_cleared(
         t.live(),
-        TNode::<MaybeObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_0)),
+        TNode::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -10975,8 +10770,8 @@ pub unsafe fn IsWeakReferenceToObject(state_: *mut CodeAssemblerState, p_0: *mut
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_weak_reference_to_object(
         t.live(),
-        TNode::<MaybeObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_0)),
-        TNode::<Object>::unchecked_cast(p_1),
+        TNode::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_0)),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -10991,9 +10786,9 @@ pub unsafe fn IterableToList(
     IteratorBuiltinsAssembler::construct(t.p(), state_);
     IteratorBuiltinsAssembler::iterable_to_list(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSAny>::unchecked_cast(p_1),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_2)),
     )
     .to_node_ptr()
 }
@@ -11010,9 +10805,9 @@ pub unsafe fn IteratorComplete_3(
         IteratorBuiltinsAssembler::construct(t.p(), state_);
         IteratorBuiltinsAssembler::iterator_complete(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<JSAnyNotSmi>::from_t_node_js_receiver(TNode::<JSReceiver>::unchecked_cast(p_1)),
-            optional::<TNode<Map>>::from_v(TNode::<Map>::unchecked_cast(p_2)),
+            TNode::unchecked_cast(p_0),
+            TNode::from_t_node_js_receiver(TNode::unchecked_cast(p_1)),
+            optional::from_value(TNode::<Map>::unchecked_cast(p_2)),
             p_3,
         );
     }
@@ -11029,13 +10824,10 @@ pub unsafe fn IteratorStep(
     IteratorBuiltinsAssembler::construct(t.p(), state_);
     IteratorBuiltinsAssembler::iterator_step_code_assembler_label(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        &TorqueStructIteratorRecord {
-            object: TNode::<JSReceiver>::unchecked_cast(p_1),
-            next: TNode::<JSAny>::unchecked_cast(p_2),
-        },
+        TNode::unchecked_cast(p_0),
+        &TorqueStructIteratorRecord { object: TNode::unchecked_cast(p_1), next: TNode::unchecked_cast(p_2) },
         p_3,
-        optional::<TNode<Map>>::from_nullopt_t(NULLOPT),
+        optional::from_nullopt_t(NULLOPT),
     )
     .to_node_ptr()
 }
@@ -11052,12 +10844,9 @@ pub unsafe fn IteratorStep_3(
     IteratorBuiltinsAssembler::construct(t.p(), state_);
     IteratorBuiltinsAssembler::iterator_step(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        &TorqueStructIteratorRecord {
-            object: TNode::<JSReceiver>::unchecked_cast(p_1),
-            next: TNode::<JSAny>::unchecked_cast(p_2),
-        },
-        optional::<TNode<Map>>::from_v(TNode::<Map>::unchecked_cast(p_3)),
+        TNode::unchecked_cast(p_0),
+        &TorqueStructIteratorRecord { object: TNode::unchecked_cast(p_1), next: TNode::unchecked_cast(p_2) },
+        optional::from_value(TNode::<Map>::unchecked_cast(p_3)),
         p_4,
     )
     .to_node_ptr()
@@ -11073,7 +10862,7 @@ pub unsafe fn IteratorStringConstant(state_: *mut CodeAssemblerState) -> *mut No
 pub unsafe fn IteratorSymbolConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Symbol>::from_t_node_read_only(CodeStubAssembler::iterator_symbol_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::iterator_symbol_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn IteratorValue(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -11081,9 +10870,9 @@ pub unsafe fn IteratorValue(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1
     IteratorBuiltinsAssembler::construct(t.p(), state_);
     IteratorBuiltinsAssembler::iterator_value(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSReceiver>::unchecked_cast(p_1),
-        optional::<TNode<Map>>::from_nullopt_t(NULLOPT),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        optional::from_nullopt_t(NULLOPT),
     )
     .to_node_ptr()
 }
@@ -11098,9 +10887,9 @@ pub unsafe fn IteratorValue_3(
     IteratorBuiltinsAssembler::construct(t.p(), state_);
     IteratorBuiltinsAssembler::iterator_value(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSReceiver>::unchecked_cast(p_1),
-        optional::<TNode<Map>>::from_v(TNode::<Map>::unchecked_cast(p_2)),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        optional::from_value(TNode::<Map>::unchecked_cast(p_2)),
     )
     .to_node_ptr()
 }
@@ -11108,7 +10897,7 @@ pub unsafe fn IteratorValue_3(
 pub unsafe fn JSAnyIsNotPrimitiveMap(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::js_any_is_not_primitive_map(t.live(), TNode::<Map>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::js_any_is_not_primitive_map(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn KeysStringConstant(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -11128,42 +10917,38 @@ pub unsafe fn LengthStringConstant(state_: *mut CodeAssemblerState) -> *mut Node
 pub unsafe fn LoadBigIntDigit(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_bigint_digit_int_ptr_t(
-        t.live(),
-        TNode::<BigInt>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::load_bigint_digit_int_ptr_t(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn LoadBufferIntptr(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: isize) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_buffer_intptr(t.live(), TNode::<RawPtrT>::unchecked_cast(p_0), p_1 as i32).to_node_ptr()
+    CodeStubAssembler::load_buffer_intptr(t.live(), TNode::unchecked_cast(p_0), p_1 as i32).to_node_ptr()
 }
 
 pub unsafe fn LoadBufferObject(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: isize) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_buffer_object(t.live(), TNode::<RawPtrT>::unchecked_cast(p_0), p_1 as i32).to_node_ptr()
+    CodeStubAssembler::load_buffer_object(t.live(), TNode::unchecked_cast(p_0), p_1 as i32).to_node_ptr()
 }
 
 pub unsafe fn LoadBufferPointer(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: isize) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_buffer_pointer(t.live(), TNode::<RawPtrT>::unchecked_cast(p_0), p_1 as i32).to_node_ptr()
+    CodeStubAssembler::load_buffer_pointer(t.live(), TNode::unchecked_cast(p_0), p_1 as i32).to_node_ptr()
 }
 
 pub unsafe fn LoadConstructorOrBackPointer(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_constructor_or_back_pointer(t.live(), TNode::<Map>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::load_constructor_or_back_pointer(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadContextCellInt32Value(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_context_cell_int32_value(t.live(), TNode::<ContextCell>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::load_context_cell_int32_value(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadContextFromBaseline(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -11175,11 +10960,7 @@ pub unsafe fn LoadContextFromBaseline(state_: *mut CodeAssemblerState) -> *mut N
 pub unsafe fn LoadContextFromInstanceData(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, WasmBuiltinsAssembler);
     WasmBuiltinsAssembler::construct(t.p(), state_);
-    WasmBuiltinsAssembler::load_context_from_instance_data(
-        t.live(),
-        TNode::<WasmTrustedInstanceData>::unchecked_cast(p_0),
-    )
-    .to_node_ptr()
+    WasmBuiltinsAssembler::load_context_from_instance_data(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadContextFromWasmOrJsFrame(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -11191,11 +10972,8 @@ pub unsafe fn LoadContextFromWasmOrJsFrame(state_: *mut CodeAssemblerState) -> *
 pub unsafe fn LoadElementsKind(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_elements_kind(
-        t.live(),
-        TNode::<HeapObject>::from_t_node_js_typed_array(TNode::<JSTypedArray>::unchecked_cast(p_0)),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::load_elements_kind(t.live(), TNode::from_t_node_js_typed_array(TNode::unchecked_cast(p_0)))
+        .to_node_ptr()
 }
 
 pub unsafe fn LoadExternalStringResourceDataPtr_ExternalOneByteString(
@@ -11206,9 +10984,7 @@ pub unsafe fn LoadExternalStringResourceDataPtr_ExternalOneByteString(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::load_external_string_resource_data_ptr(
         t.live(),
-        TNode::<ExternalString>::from_t_node_external_one_byte_string(TNode::<ExternalOneByteString>::unchecked_cast(
-            p_0,
-        )),
+        TNode::<ExternalString>::from_t_node_external_one_byte_string(TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -11221,9 +10997,7 @@ pub unsafe fn LoadExternalStringResourceDataPtr_ExternalTwoByteString(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::load_external_string_resource_data_ptr(
         t.live(),
-        TNode::<ExternalString>::from_t_node_external_two_byte_string(TNode::<ExternalTwoByteString>::unchecked_cast(
-            p_0,
-        )),
+        TNode::<ExternalString>::from_t_node_external_two_byte_string(TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -11231,13 +11005,13 @@ pub unsafe fn LoadExternalStringResourceDataPtr_ExternalTwoByteString(
 pub unsafe fn LoadFastJSArrayLength(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_fast_js_array_length(t.live(), TNode::<JSArray>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::load_fast_js_array_length(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadFastJSArrayLength_FastJSArrayForRead(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_fast_js_array_length(t.live(), TNode::<JSArray>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::load_fast_js_array_length(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadFeedbackVectorFromBaseline(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -11249,9 +11023,9 @@ pub unsafe fn LoadFeedbackVectorFromBaseline(state_: *mut CodeAssemblerState) ->
 pub unsafe fn LoadFeedbackVectorSlot(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNodeHeapObject::from_t_node_maybe_object(CodeStubAssembler::load_feedback_vector_slot::<UintPtrT>(
+    TNodeHeapObject::from_t_node_maybe_object(CodeStubAssembler::load_feedback_vector_slot(
         t.live(),
-        TNode::<FeedbackVector>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         TNode::<UintPtrT>::unchecked_cast(p_1),
         0,
     ))
@@ -11266,9 +11040,9 @@ pub unsafe fn LoadFeedbackVectorSlot_3(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNodeHeapObject::from_t_node_maybe_object(CodeStubAssembler::load_feedback_vector_slot::<UintPtrT>(
+    TNodeHeapObject::from_t_node_maybe_object(CodeStubAssembler::load_feedback_vector_slot(
         t.live(),
-        TNode::<FeedbackVector>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         TNode::<UintPtrT>::unchecked_cast(p_1),
         p_2 as i32,
     ))
@@ -11278,9 +11052,9 @@ pub unsafe fn LoadFeedbackVectorSlot_3(
 pub unsafe fn LoadFixedArrayElement(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_fixed_array_element_t_node::<IntPtrT>(
+    CodeStubAssembler::load_fixed_array_element_t_node(
         t.live(),
-        TNode::<FixedArray>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         TNode::<IntPtrT>::unchecked_cast(p_1),
         0,
         CheckBounds::Always,
@@ -11298,8 +11072,8 @@ pub unsafe fn LoadFixedTypedArrayElementAsTagged(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::load_fixed_typed_array_element_as_tagged(
         t.live(),
-        TNode::<RawPtrT>::unchecked_cast(p_0),
-        TNode::<UintPtrT>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
         ElementsKind::from_raw(p_2 as u8),
     )
     .to_node_ptr()
@@ -11314,21 +11088,13 @@ pub unsafe fn LoadFramePointer(state_: *mut CodeAssemblerState) -> *mut Node {
 pub unsafe fn LoadFuncRefsFromInstanceData(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, WasmBuiltinsAssembler);
     WasmBuiltinsAssembler::construct(t.p(), state_);
-    WasmBuiltinsAssembler::load_func_refs_from_instance_data(
-        t.live(),
-        TNode::<WasmTrustedInstanceData>::unchecked_cast(p_0),
-    )
-    .to_node_ptr()
+    WasmBuiltinsAssembler::load_func_refs_from_instance_data(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadImplicitArgFromWasmInternalFunction(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_implicit_arg_from_wasm_internal_function(
-        t.live(),
-        TNode::<WasmInternalFunction>::unchecked_cast(p_0),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::load_implicit_arg_from_wasm_internal_function(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadInstanceDataFromFrame(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -11342,8 +11108,8 @@ pub unsafe fn LoadInt8(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mu
     DataViewBuiltinsAssembler::construct(t.p(), state_);
     TNode::<Int32T>::from_t_node_int8_t(DataViewBuiltinsAssembler::load_int8(
         t.live(),
-        TNode::<RawPtrT>::unchecked_cast(p_0),
-        TNode::<UintPtrT>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     ))
     .to_node_ptr()
 }
@@ -11351,36 +11117,31 @@ pub unsafe fn LoadInt8(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mu
 pub unsafe fn LoadJSArrayBufferBackingStorePtr(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_js_array_buffer_backing_store_ptr(t.live(), TNode::<JSArrayBuffer>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeStubAssembler::load_js_array_buffer_backing_store_ptr(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadJSArrayBufferByteLength(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_js_array_buffer_byte_length(t.live(), TNode::<JSArrayBuffer>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeStubAssembler::load_js_array_buffer_byte_length(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadJSArrayBufferMaxByteLength(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_js_array_buffer_max_byte_length(t.live(), TNode::<JSArrayBuffer>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeStubAssembler::load_js_array_buffer_max_byte_length(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadJSArrayBufferViewByteLength(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_js_array_buffer_view_byte_length(t.live(), TNode::<JSArrayBufferView>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeStubAssembler::load_js_array_buffer_view_byte_length(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadJSArrayBufferViewByteOffset(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_js_array_buffer_view_byte_offset(t.live(), TNode::<JSArrayBufferView>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeStubAssembler::load_js_array_buffer_view_byte_offset(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadJSArrayElementsMap(state_: *mut CodeAssemblerState, p_0: isize, p_1: *mut Node) -> *mut Node {
@@ -11389,7 +11150,7 @@ pub unsafe fn LoadJSArrayElementsMap(state_: *mut CodeAssemblerState, p_0: isize
     CodeStubAssembler::load_js_array_elements_map_elements_kind(
         t.live(),
         ElementsKind::from_raw(p_0 as u8),
-        TNode::<NativeContext>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -11401,22 +11162,15 @@ pub unsafe fn LoadJSArrayElementsMap_ElementsKind(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_js_array_elements_map(
-        t.live(),
-        TNode::<Int32T>::unchecked_cast(p_0),
-        TNode::<NativeContext>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::load_js_array_elements_map(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn LoadJSFunctionPrototypeOrInitialMap(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
     TNodeJSReceiverTheHole::from_t_node_js_receiver_union_t_node(
-        CodeStubAssembler::load_js_function_prototype_or_initial_map(
-            t.live(),
-            TNode::<JSFunction>::unchecked_cast(p_0),
-        ),
+        CodeStubAssembler::load_js_function_prototype_or_initial_map(t.live(), TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -11428,14 +11182,13 @@ pub unsafe fn LoadJSReceiverIdentityHash(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_js_receiver_identity_hash(t.live(), TNode::<JSReceiver>::unchecked_cast(p_0), p_1)
-        .to_node_ptr()
+    CodeStubAssembler::load_js_receiver_identity_hash(t.live(), TNode::unchecked_cast(p_0), p_1).to_node_ptr()
 }
 
 pub unsafe fn LoadJSTypedArrayDataPtr(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_js_typed_array_data_ptr(t.live(), TNode::<JSTypedArray>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::load_js_typed_array_data_ptr(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadJSTypedArrayLength(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -11443,8 +11196,8 @@ pub unsafe fn LoadJSTypedArrayLength(state_: *mut CodeAssemblerState, p_0: *mut 
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::load_js_typed_array_length(
         t.live(),
-        TNode::<JSTypedArray>::unchecked_cast(p_0),
-        optional::<TNode<Int32T>>::from_nullopt_t(NULLOPT),
+        TNode::unchecked_cast(p_0),
+        optional::from_nullopt_t(NULLOPT),
     )
     .to_node_ptr()
 }
@@ -11459,10 +11212,10 @@ pub unsafe fn LoadJSTypedArrayLengthAndValidate(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::load_js_typed_array_length_and_validate(
         t.live(),
-        TNode::<JSTypedArray>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         TypedArrayAccessMode::from_raw(p_1 as i32),
         p_2,
-        optional::<TNode<Int32T>>::from_nullopt_t(NULLOPT),
+        optional::from_nullopt_t(NULLOPT),
     )
     .to_node_ptr()
 }
@@ -11470,14 +11223,14 @@ pub unsafe fn LoadJSTypedArrayLengthAndValidate(
 pub unsafe fn LoadMapElementsKind(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_map_elements_kind(t.live(), TNode::<Map>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::load_map_elements_kind(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadMathRandomState(state_: *mut CodeAssemblerState, p_0: *mut Node, to: *mut *mut Node) {
     let result: TorqueStructXorShift128State = {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::load_math_random_state(t.live(), TNode::<ByteArray>::unchecked_cast(p_0))
+        CodeStubAssembler::load_math_random_state(t.live(), TNode::unchecked_cast(p_0))
     };
     *to.add(0) = result.s0.to_node_ptr();
     *to.add(1) = result.s1.to_node_ptr();
@@ -11486,19 +11239,19 @@ pub unsafe fn LoadMathRandomState(state_: *mut CodeAssemblerState, p_0: *mut Nod
 pub unsafe fn LoadNameHashAssumeComputed(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_name_hash_assume_computed(t.live(), TNode::<Name>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::load_name_hash_assume_computed(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadNativeContext(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_native_context(t.live(), TNode::<Context>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::load_native_context(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadObjectField(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: isize) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_object_field(t.live(), TNode::<HeapObject>::unchecked_cast(p_0), p_1 as i32).to_node_ptr()
+    CodeStubAssembler::load_object_field(t.live(), TNode::unchecked_cast(p_0), p_1 as i32).to_node_ptr()
 }
 
 pub unsafe fn LoadParentFramePointer(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -11514,12 +11267,9 @@ pub unsafe fn LoadReference_ArrayList(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_array_list(
+    CodeStubAssembler::load_reference::<ArrayList, MachineTypeOf_2<ArrayList>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11527,12 +11277,9 @@ pub unsafe fn LoadReference_ArrayList(
 pub unsafe fn LoadReference_BoolT(state_: *mut CodeAssemblerState, object: *mut Node, offset: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_bool_t(
+    CodeStubAssembler::load_reference_2::<BoolT, MachineTypeOf<BoolT>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11544,12 +11291,9 @@ pub unsafe fn LoadReference_Boolean(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_boolean(
+    CodeStubAssembler::load_reference::<Boolean, MachineTypeOf_2<Boolean>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11561,12 +11305,9 @@ pub unsafe fn LoadReference_ByteArray(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_byte_array(
+    CodeStubAssembler::load_reference::<ByteArray, MachineTypeOf_2<ByteArray>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11578,12 +11319,9 @@ pub unsafe fn LoadReference_BytecodeWrapper(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_bytecode_wrapper(
+    CodeStubAssembler::load_reference::<BytecodeWrapper, MachineTypeOf_2<BytecodeWrapper>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11591,12 +11329,9 @@ pub unsafe fn LoadReference_BytecodeWrapper(
 pub unsafe fn LoadReference_Cell(state_: *mut CodeAssemblerState, object: *mut Node, offset: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_cell(
+    CodeStubAssembler::load_reference::<Cell, MachineTypeOf_2<Cell>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11608,12 +11343,9 @@ pub unsafe fn LoadReference_ClosureFeedbackCellArray(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_closure_feedback_cell_array(
+    CodeStubAssembler::load_reference::<ClosureFeedbackCellArray, MachineTypeOf_2<ClosureFeedbackCellArray>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11625,12 +11357,9 @@ pub unsafe fn LoadReference_Context(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_context(
+    CodeStubAssembler::load_reference::<Context, MachineTypeOf_2<Context>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11642,12 +11371,9 @@ pub unsafe fn LoadReference_CppGCManagedBase(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_cpp_gc_managed_base(
+    CodeStubAssembler::load_reference::<CppGCManagedBase, MachineTypeOf_2<CppGCManagedBase>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11659,12 +11385,9 @@ pub unsafe fn LoadReference_CppHeapPointerT(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_cpp_heap_pointer_t(
+    CodeStubAssembler::load_reference_2::<CppHeapPointerT, MachineTypeOf<CppHeapPointerT>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11676,12 +11399,9 @@ pub unsafe fn LoadReference_EnumCache(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_enum_cache(
+    CodeStubAssembler::load_reference::<EnumCache, MachineTypeOf_2<EnumCache>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11693,12 +11413,9 @@ pub unsafe fn LoadReference_ExternalPointerT(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_external_pointer_t(
+    CodeStubAssembler::load_reference_2::<ExternalPointerT, MachineTypeOf<ExternalPointerT>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11710,12 +11427,9 @@ pub unsafe fn LoadReference_FeedbackCell(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_feedback_cell(
+    CodeStubAssembler::load_reference::<FeedbackCell, MachineTypeOf_2<FeedbackCell>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11727,12 +11441,9 @@ pub unsafe fn LoadReference_FixedArray(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_fixed_array(
+    CodeStubAssembler::load_reference::<FixedArray, MachineTypeOf_2<FixedArray>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11744,12 +11455,9 @@ pub unsafe fn LoadReference_FixedArrayBase(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_fixed_array_base(
+    CodeStubAssembler::load_reference::<FixedArrayBase, MachineTypeOf_2<FixedArrayBase>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11761,12 +11469,9 @@ pub unsafe fn LoadReference_Float32T(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_float32_t(
+    CodeStubAssembler::load_reference_2::<Float32T, MachineTypeOf<Float32T>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11778,12 +11483,9 @@ pub unsafe fn LoadReference_Float64T(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_float64_t(
+    CodeStubAssembler::load_reference_2::<Float64T, MachineTypeOf<Float64T>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11795,12 +11497,9 @@ pub unsafe fn LoadReference_Foreign(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_foreign(
+    CodeStubAssembler::load_reference::<Foreign, MachineTypeOf_2<Foreign>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11812,12 +11511,9 @@ pub unsafe fn LoadReference_HeapObject(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_heap_object(
+    CodeStubAssembler::load_reference::<HeapObject, MachineTypeOfHeapObject>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11825,12 +11521,9 @@ pub unsafe fn LoadReference_HeapObject(
 pub unsafe fn LoadReference_Int16T(state_: *mut CodeAssemblerState, object: *mut Node, offset: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_int16_t(
+    CodeStubAssembler::load_reference_2::<Int16T, MachineTypeOf<Int16T>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11838,12 +11531,9 @@ pub unsafe fn LoadReference_Int16T(state_: *mut CodeAssemblerState, object: *mut
 pub unsafe fn LoadReference_Int32T(state_: *mut CodeAssemblerState, object: *mut Node, offset: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_int32_t(
+    CodeStubAssembler::load_reference_2::<Int32T, MachineTypeOf<Int32T>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11851,12 +11541,9 @@ pub unsafe fn LoadReference_Int32T(state_: *mut CodeAssemblerState, object: *mut
 pub unsafe fn LoadReference_Int64T(state_: *mut CodeAssemblerState, object: *mut Node, offset: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_int64_t(
+    CodeStubAssembler::load_reference_2::<Int64T, MachineTypeOf<Int64T>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11868,12 +11555,9 @@ pub unsafe fn LoadReference_IntPtrT(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_int_ptr_t(
+    CodeStubAssembler::load_reference_2::<IntPtrT, MachineTypeOf<IntPtrT>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11885,12 +11569,9 @@ pub unsafe fn LoadReference_InterceptorInfo(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_interceptor_info(
+    CodeStubAssembler::load_reference::<InterceptorInfo, MachineTypeOf_2<InterceptorInfo>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11902,12 +11583,9 @@ pub unsafe fn LoadReference_InternalizedString(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_internalized_string(
+    CodeStubAssembler::load_reference::<InternalizedString, MachineTypeOf_2<InternalizedString>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11915,12 +11593,9 @@ pub unsafe fn LoadReference_InternalizedString(
 pub unsafe fn LoadReference_JSAny(state_: *mut CodeAssemblerState, object: *mut Node, offset: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_any(
+    CodeStubAssembler::load_reference::<JSAny, MachineTypeOfUnion<JSAny>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11932,12 +11607,9 @@ pub unsafe fn LoadReference_JSArray(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_array(
+    CodeStubAssembler::load_reference::<JSArray, MachineTypeOf_2<JSArray>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11949,12 +11621,9 @@ pub unsafe fn LoadReference_JSArrayBuffer(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_array_buffer(
+    CodeStubAssembler::load_reference::<JSArrayBuffer, MachineTypeOf_2<JSArrayBuffer>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11966,12 +11635,9 @@ pub unsafe fn LoadReference_JSFinalizationRegistry(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_finalization_registry(
+    CodeStubAssembler::load_reference::<JSFinalizationRegistry, MachineTypeOf_2<JSFinalizationRegistry>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -11983,12 +11649,9 @@ pub unsafe fn LoadReference_JSFunction(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_function(
+    CodeStubAssembler::load_reference::<JSFunction, MachineTypeOf_2<JSFunction>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12000,12 +11663,9 @@ pub unsafe fn LoadReference_JSGeneratorObject(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_generator_object(
+    CodeStubAssembler::load_reference::<JSGeneratorObject, MachineTypeOf_2<JSGeneratorObject>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12017,12 +11677,9 @@ pub unsafe fn LoadReference_JSGlobalProxy(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_global_proxy(
+    CodeStubAssembler::load_reference::<JSGlobalProxy, MachineTypeOf_2<JSGlobalProxy>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12034,12 +11691,9 @@ pub unsafe fn LoadReference_JSObject(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_object(
+    CodeStubAssembler::load_reference::<JSObject, MachineTypeOf_2<JSObject>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12051,12 +11705,9 @@ pub unsafe fn LoadReference_JSPromise(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_promise(
+    CodeStubAssembler::load_reference::<JSPromise, MachineTypeOf_2<JSPromise>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12068,12 +11719,9 @@ pub unsafe fn LoadReference_JSReceiver(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_receiver(
+    CodeStubAssembler::load_reference::<JSReceiver, MachineTypeOf_2<JSReceiver>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12081,12 +11729,9 @@ pub unsafe fn LoadReference_JSReceiver(
 pub unsafe fn LoadReference_Map(state_: *mut CodeAssemblerState, object: *mut Node, offset: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_map(
+    CodeStubAssembler::load_reference::<Map, MachineTypeOf_2<Map>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12098,12 +11743,9 @@ pub unsafe fn LoadReference_MaybeObject(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference::<MaybeObject>(
+    CodeStubAssembler::load_reference_2::<MaybeObject, MachineTypeOfUnion<MaybeObject>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12111,12 +11753,9 @@ pub unsafe fn LoadReference_MaybeObject(
 pub unsafe fn LoadReference_Module(state_: *mut CodeAssemblerState, object: *mut Node, offset: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_module(
+    CodeStubAssembler::load_reference::<Module, MachineTypeOf_2<Module>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12124,12 +11763,9 @@ pub unsafe fn LoadReference_Module(state_: *mut CodeAssemblerState, object: *mut
 pub unsafe fn LoadReference_Name(state_: *mut CodeAssemblerState, object: *mut Node, offset: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_name(
+    CodeStubAssembler::load_reference::<Name, MachineTypeOf_2<Name>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12141,12 +11777,9 @@ pub unsafe fn LoadReference_NameToIndexHashTable(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_name_to_index_hash_table(
+    CodeStubAssembler::load_reference::<NameToIndexHashTable, MachineTypeOf_2<NameToIndexHashTable>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12158,12 +11791,9 @@ pub unsafe fn LoadReference_NativeContext(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_native_context(
+    CodeStubAssembler::load_reference::<NativeContext, MachineTypeOf_2<NativeContext>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12171,12 +11801,9 @@ pub unsafe fn LoadReference_NativeContext(
 pub unsafe fn LoadReference_Number(state_: *mut CodeAssemblerState, object: *mut Node, offset: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_number(
+    CodeStubAssembler::load_reference::<Number, MachineTypeOfUnion<Number>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12184,12 +11811,9 @@ pub unsafe fn LoadReference_Number(state_: *mut CodeAssemblerState, object: *mut
 pub unsafe fn LoadReference_Object(state_: *mut CodeAssemblerState, object: *mut Node, offset: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_object(
+    CodeStubAssembler::load_reference::<Object, MachineTypeOfObject>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12201,12 +11825,9 @@ pub unsafe fn LoadReference_ObjectBoilerplateDescription(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_object_boilerplate_description(
+    CodeStubAssembler::load_reference::<ObjectBoilerplateDescription, MachineTypeOf_2<ObjectBoilerplateDescription>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12218,12 +11839,9 @@ pub unsafe fn LoadReference_ObjectHashTable(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_object_hash_table(
+    CodeStubAssembler::load_reference::<ObjectHashTable, MachineTypeOf_2<ObjectHashTable>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12235,12 +11853,9 @@ pub unsafe fn LoadReference_PreparseData(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_preparse_data(
+    CodeStubAssembler::load_reference::<PreparseData, MachineTypeOf_2<PreparseData>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12252,12 +11867,9 @@ pub unsafe fn LoadReference_PromiseCapability(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_promise_capability(
+    CodeStubAssembler::load_reference::<PromiseCapability, MachineTypeOf_2<PromiseCapability>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12269,12 +11881,9 @@ pub unsafe fn LoadReference_RawPtrT(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_raw_ptr_t(
+    CodeStubAssembler::load_reference_2::<RawPtrT, MachineTypeOf<RawPtrT>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12286,12 +11895,9 @@ pub unsafe fn LoadReference_RegExpDataWrapper(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_regexp_data_wrapper(
+    CodeStubAssembler::load_reference::<RegExpDataWrapper, MachineTypeOf_2<RegExpDataWrapper>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12303,12 +11909,9 @@ pub unsafe fn LoadReference_RegExpMatchInfo(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_regexp_match_info(
+    CodeStubAssembler::load_reference::<RegExpMatchInfo, MachineTypeOf_2<RegExpMatchInfo>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12320,12 +11923,9 @@ pub unsafe fn LoadReference_ScopeInfo(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_scope_info(
+    CodeStubAssembler::load_reference::<ScopeInfo, MachineTypeOf_2<ScopeInfo>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12333,12 +11933,9 @@ pub unsafe fn LoadReference_ScopeInfo(
 pub unsafe fn LoadReference_Script(state_: *mut CodeAssemblerState, object: *mut Node, offset: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_script(
+    CodeStubAssembler::load_reference::<Script, MachineTypeOf_2<Script>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12350,12 +11947,9 @@ pub unsafe fn LoadReference_SharedFunctionInfo(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_shared_function_info(
+    CodeStubAssembler::load_reference::<SharedFunctionInfo, MachineTypeOf_2<SharedFunctionInfo>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12363,12 +11957,9 @@ pub unsafe fn LoadReference_SharedFunctionInfo(
 pub unsafe fn LoadReference_Smi(state_: *mut CodeAssemblerState, object: *mut Node, offset: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_smi(
+    CodeStubAssembler::load_reference::<Smi, MachineTypeOfSmi>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12380,12 +11971,9 @@ pub unsafe fn LoadReference_StackTraceInfo(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_stack_trace_info(
+    CodeStubAssembler::load_reference::<StackTraceInfo, MachineTypeOf_2<StackTraceInfo>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12393,12 +11981,9 @@ pub unsafe fn LoadReference_StackTraceInfo(
 pub unsafe fn LoadReference_String(state_: *mut CodeAssemblerState, object: *mut Node, offset: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_string(
+    CodeStubAssembler::load_reference::<String, MachineTypeOf_2<String>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12410,12 +11995,9 @@ pub unsafe fn LoadReference_TrustedPointerT(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_trusted_pointer_handle_t(
+    CodeStubAssembler::load_reference_2::<TrustedPointerHandleT, MachineTypeOf<TrustedPointerHandleT>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12427,12 +12009,9 @@ pub unsafe fn LoadReference_TurbofanType(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_turbofan_type(
+    CodeStubAssembler::load_reference::<TurbofanType, MachineTypeOf_2<TurbofanType>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12444,12 +12023,9 @@ pub unsafe fn LoadReference_Uint16T(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_uint16_t(
+    CodeStubAssembler::load_reference_2::<Uint16T, MachineTypeOf<Uint16T>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12461,12 +12037,9 @@ pub unsafe fn LoadReference_Uint32T(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_uint32_t(
+    CodeStubAssembler::load_reference_2::<Uint32T, MachineTypeOf<Uint32T>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12474,12 +12047,9 @@ pub unsafe fn LoadReference_Uint32T(
 pub unsafe fn LoadReference_Uint8T(state_: *mut CodeAssemblerState, object: *mut Node, offset: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_uint8_t(
+    CodeStubAssembler::load_reference_2::<Uint8T, MachineTypeOf<Uint8T>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12491,12 +12061,9 @@ pub unsafe fn LoadReference_UintPtrT(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_uint_ptr_t(
+    CodeStubAssembler::load_reference_2::<UintPtrT, MachineTypeOf<UintPtrT>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12508,12 +12075,12 @@ pub unsafe fn LoadReference_Union_AccessCheckInfo_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_access_check_info(
+    CodeStubAssembler::load_reference::<
+        Union<AccessCheckInfo, Undefined>,
+        MachineTypeOfUnion<Union<AccessCheckInfo, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12525,12 +12092,9 @@ pub unsafe fn LoadReference_Union_AccessorInfo_AccessorPair_BigInt_Boolean_Class
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference::<UnionBooleanAccessorInfo>(
+    CodeStubAssembler::load_reference_2::<UnionBooleanAccessorInfo, MachineTypeOfUnion<UnionBooleanAccessorInfo>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12542,12 +12106,9 @@ pub unsafe fn LoadReference_Union_ArrayList_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_array_list_union(
+    CodeStubAssembler::load_reference::<Union<ArrayList, Undefined>, MachineTypeOfUnion<Union<ArrayList, Undefined>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12559,12 +12120,12 @@ pub unsafe fn LoadReference_Union_AsyncGeneratorRequest_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_async_generator_request(
+    CodeStubAssembler::load_reference::<
+        Union<AsyncGeneratorRequest, Undefined>,
+        MachineTypeOfUnion<Union<AsyncGeneratorRequest, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12576,12 +12137,9 @@ pub unsafe fn LoadReference_Union_BigInt_Boolean_FixedArray_HeapNumber_JSReceive
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_bigint(
+    CodeStubAssembler::load_reference::<UnionHeapNumberFixedArray, MachineTypeOfUnion<UnionHeapNumberFixedArray>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12593,12 +12151,12 @@ pub unsafe fn LoadReference_Union_BigInt_Boolean_FunctionTemplateInfo_HeapNumber
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_bigint_2(
+    CodeStubAssembler::load_reference::<
+        UnionHeapNumberFunctionTemplateInfo,
+        MachineTypeOfUnion<UnionHeapNumberFunctionTemplateInfo>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12610,12 +12168,9 @@ pub unsafe fn LoadReference_Union_BigInt_Boolean_HeapNumber_JSReceiver_Null_Prom
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_bigint_3(
+    CodeStubAssembler::load_reference::<UnionJSReceiverSmi, MachineTypeOfUnion<UnionJSReceiverSmi>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12627,12 +12182,12 @@ pub unsafe fn LoadReference_Union_BigInt_Boolean_HeapNumber_JSReceiver_Null_Smi_
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_bigint_4(
+    CodeStubAssembler::load_reference::<
+        UnionJSReceiverSourceTextModule,
+        MachineTypeOfUnion<UnionJSReceiverSourceTextModule>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12644,12 +12199,9 @@ pub unsafe fn LoadReference_Union_BigInt_Boolean_HeapNumber_JSReceiver_Null_Smi_
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_bigint_5(
+    CodeStubAssembler::load_reference::<UnionJSReceiverString, MachineTypeOfUnion<UnionJSReceiverString>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12661,12 +12213,9 @@ pub unsafe fn LoadReference_Union_BigInt_HeapNumber_Smi_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_bigint_6(
+    CodeStubAssembler::load_reference::<Union4<BigInt, HeapNumber, Smi, Undefined>, MachineTypeOfUnionBigInt>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12678,12 +12227,12 @@ pub unsafe fn LoadReference_Union_BreakPoint_FixedArray_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_break_point(
+    CodeStubAssembler::load_reference::<
+        Union3<BreakPoint, FixedArray, Undefined>,
+        MachineTypeOfUnion<Union3<BreakPoint, FixedArray, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12695,12 +12244,9 @@ pub unsafe fn LoadReference_Union_ByteArray_FixedArray(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_byte_array_union(
+    CodeStubAssembler::load_reference::<Union<ByteArray, FixedArray>, MachineTypeOfUnion<Union<ByteArray, FixedArray>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12712,12 +12258,9 @@ pub unsafe fn LoadReference_Union_ByteArray_Smi(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_byte_array_union_2(
+    CodeStubAssembler::load_reference::<Union<ByteArray, Smi>, MachineTypeOfUnion<Union<ByteArray, Smi>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12729,12 +12272,9 @@ pub unsafe fn LoadReference_Union_Cell_Smi(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_cell_union(
+    CodeStubAssembler::load_reference::<Union<Cell, Smi>, MachineTypeOfUnion<Union<Cell, Smi>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12746,12 +12286,9 @@ pub unsafe fn LoadReference_Union_Cell_Smi_Weak_HeapObject(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference::<Union3<Cell, Smi, Weak<HeapObject>>>(
+    CodeStubAssembler::load_reference_2::<Union3<Cell, Smi, Weak<HeapObject>>, MachineTypeOfUnionCell>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12763,12 +12300,9 @@ pub unsafe fn LoadReference_Union_Cell_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_cell_union_2(
+    CodeStubAssembler::load_reference::<Union<Cell, Undefined>, MachineTypeOfUnion<Union<Cell, Undefined>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12780,12 +12314,12 @@ pub unsafe fn LoadReference_Union_ClosureFeedbackCellArray_FeedbackVector_Undefi
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_closure_feedback_cell_array_union(
+    CodeStubAssembler::load_reference::<
+        Union3<ClosureFeedbackCellArray, FeedbackVector, Undefined>,
+        MachineTypeOfUnion<Union3<ClosureFeedbackCellArray, FeedbackVector, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12797,12 +12331,9 @@ pub unsafe fn LoadReference_Union_Code_Smi(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_code(
+    CodeStubAssembler::load_reference::<Union<Code, Smi>, MachineTypeOfUnion<Union<Code, Smi>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12814,12 +12345,12 @@ pub unsafe fn LoadReference_Union_CoverageInfo_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_coverage_info(
+    CodeStubAssembler::load_reference::<
+        Union<CoverageInfo, Undefined>,
+        MachineTypeOfUnion<Union<CoverageInfo, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12831,12 +12362,9 @@ pub unsafe fn LoadReference_Union_CppGCManagedBase_Smi(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_cpp_gc_managed_base_union(
+    CodeStubAssembler::load_reference::<Union<CppGCManagedBase, Smi>, MachineTypeOfUnion<Union<CppGCManagedBase, Smi>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12848,12 +12376,12 @@ pub unsafe fn LoadReference_Union_DescriptorArray_WasmStruct(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_descriptor_array(
+    CodeStubAssembler::load_reference::<
+        Union<DescriptorArray, WasmStruct>,
+        MachineTypeOfUnion<Union<DescriptorArray, WasmStruct>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12865,12 +12393,12 @@ pub unsafe fn LoadReference_Union_FeedbackMetadata_ScopeInfo_TheHole(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_feedback_metadata(
+    CodeStubAssembler::load_reference::<
+        Union3<FeedbackMetadata, ScopeInfo, TheHole>,
+        MachineTypeOfUnion<Union3<FeedbackMetadata, ScopeInfo, TheHole>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12882,12 +12410,12 @@ pub unsafe fn LoadReference_Union_FixedArrayBase_PropertyArray_Smi_SwissNameDict
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_fixed_array_base_union(
+    CodeStubAssembler::load_reference::<
+        Union4<FixedArrayBase, PropertyArray, Smi, SwissNameDictionary>,
+        MachineTypeOfUnionFixedArrayBase,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12899,12 +12427,12 @@ pub unsafe fn LoadReference_Union_FixedArray_SharedFunctionInfo_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_fixed_array_union(
+    CodeStubAssembler::load_reference::<
+        Union3<FixedArray, SharedFunctionInfo, Undefined>,
+        MachineTypeOfUnion<Union3<FixedArray, SharedFunctionInfo, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12916,12 +12444,9 @@ pub unsafe fn LoadReference_Union_FixedArray_Smi(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_fixed_array_union_3(
+    CodeStubAssembler::load_reference::<Union<FixedArray, Smi>, MachineTypeOfUnion<Union<FixedArray, Smi>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12933,12 +12458,12 @@ pub unsafe fn LoadReference_Union_FixedArray_Smi_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_fixed_array_union_2(
+    CodeStubAssembler::load_reference::<
+        Union3<FixedArray, Smi, Undefined>,
+        MachineTypeOfUnion<Union3<FixedArray, Smi, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12950,12 +12475,9 @@ pub unsafe fn LoadReference_Union_FixedArray_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_fixed_array_union_4(
+    CodeStubAssembler::load_reference::<Union<FixedArray, Undefined>, MachineTypeOfUnion<Union<FixedArray, Undefined>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12967,12 +12489,12 @@ pub unsafe fn LoadReference_Union_FixedDoubleArray_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_fixed_double_array(
+    CodeStubAssembler::load_reference::<
+        Union<FixedDoubleArray, Undefined>,
+        MachineTypeOfUnion<Union<FixedDoubleArray, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -12984,12 +12506,12 @@ pub unsafe fn LoadReference_Union_Foreign_Smi_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_foreign_union(
+    CodeStubAssembler::load_reference::<
+        Union3<Foreign, Smi, Undefined>,
+        MachineTypeOfUnion<Union3<Foreign, Smi, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13001,12 +12523,12 @@ pub unsafe fn LoadReference_Union_FunctionTemplateInfo_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_function_template_info(
+    CodeStubAssembler::load_reference::<
+        Union<FunctionTemplateInfo, Undefined>,
+        MachineTypeOfUnion<Union<FunctionTemplateInfo, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13018,12 +12540,12 @@ pub unsafe fn LoadReference_Union_FunctionTemplateRareData_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_function_template_rare_data(
+    CodeStubAssembler::load_reference::<
+        Union<FunctionTemplateRareData, Undefined>,
+        MachineTypeOfUnion<Union<FunctionTemplateRareData, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13035,12 +12557,9 @@ pub unsafe fn LoadReference_Union_HeapNumber_Smi(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_heap_number(
+    CodeStubAssembler::load_reference::<Union<HeapNumber, Smi>, MachineTypeOfUnion<Union<HeapNumber, Smi>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13052,12 +12571,9 @@ pub unsafe fn LoadReference_Union_HeapObject_Smi_Weak_HeapObject(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference::<Union3<HeapObject, Smi, Weak<HeapObject>>>(
+    CodeStubAssembler::load_reference_2::<Union3<HeapObject, Smi, Weak<HeapObject>>, MachineTypeOfUnionHeapObject>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13069,12 +12585,12 @@ pub unsafe fn LoadReference_Union_InterceptorInfo_Smi_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_interceptor_info_union(
+    CodeStubAssembler::load_reference::<
+        Union3<InterceptorInfo, Smi, Undefined>,
+        MachineTypeOfUnion<Union3<InterceptorInfo, Smi, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13086,12 +12602,12 @@ pub unsafe fn LoadReference_Union_InterceptorInfo_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_interceptor_info_union_2(
+    CodeStubAssembler::load_reference::<
+        Union<InterceptorInfo, Undefined>,
+        MachineTypeOfUnion<Union<InterceptorInfo, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13103,12 +12619,12 @@ pub unsafe fn LoadReference_Union_JSArrayBuffer_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_array_buffer_union(
+    CodeStubAssembler::load_reference::<
+        Union<JSArrayBuffer, Undefined>,
+        MachineTypeOfUnion<Union<JSArrayBuffer, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13120,12 +12636,9 @@ pub unsafe fn LoadReference_Union_JSBoundFunction_JSFunction_JSGeneratorObject_J
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_bound_function(
+    CodeStubAssembler::load_reference::<UnionJSObject, MachineTypeOfUnion<UnionJSObject>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13137,12 +12650,9 @@ pub unsafe fn LoadReference_Union_JSBoundFunction_JSFunction_JSObject_JSProxy_JS
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_callable(
+    CodeStubAssembler::load_reference::<JSCallable, MachineTypeOfUnion<JSCallable>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13154,12 +12664,9 @@ pub unsafe fn LoadReference_Union_JSBoundFunction_JSFunction_JSObject_JSProxy_JS
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_bound_function_2(
+    CodeStubAssembler::load_reference::<UnionJSProxyUndefined, MachineTypeOfUnion<UnionJSProxyUndefined>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13171,12 +12678,12 @@ pub unsafe fn LoadReference_Union_JSFinalizationRegistry_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_finalization_registry_union(
+    CodeStubAssembler::load_reference::<
+        Union<JSFinalizationRegistry, Undefined>,
+        MachineTypeOfUnion<Union<JSFinalizationRegistry, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13188,12 +12695,12 @@ pub unsafe fn LoadReference_Union_JSFunction_JSGeneratorObject_SharedFunctionInf
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_function_union(
+    CodeStubAssembler::load_reference::<
+        Union3<JSFunction, JSGeneratorObject, SharedFunctionInfo>,
+        MachineTypeOfUnion<Union3<JSFunction, JSGeneratorObject, SharedFunctionInfo>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13205,12 +12712,9 @@ pub unsafe fn LoadReference_Union_JSFunction_Smi(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_function_union_2(
+    CodeStubAssembler::load_reference::<Union<JSFunction, Smi>, MachineTypeOfUnion<Union<JSFunction, Smi>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13222,12 +12726,9 @@ pub unsafe fn LoadReference_Union_JSFunction_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_function_union_3(
+    CodeStubAssembler::load_reference::<Union<JSFunction, Undefined>, MachineTypeOfUnion<Union<JSFunction, Undefined>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13239,12 +12740,12 @@ pub unsafe fn LoadReference_Union_JSModuleNamespace_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_module_namespace(
+    CodeStubAssembler::load_reference::<
+        Union<JSModuleNamespace, Undefined>,
+        MachineTypeOfUnion<Union<JSModuleNamespace, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13256,12 +12757,9 @@ pub unsafe fn LoadReference_Union_JSObject_TheHole(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_object_union(
+    CodeStubAssembler::load_reference::<Union<JSObject, TheHole>, MachineTypeOfUnion<Union<JSObject, TheHole>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13273,12 +12771,9 @@ pub unsafe fn LoadReference_Union_JSObject_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_object_or_undefined(
+    CodeStubAssembler::load_reference::<JSObjectOrUndefined, MachineTypeOfUnion<JSObjectOrUndefined>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13290,12 +12785,12 @@ pub unsafe fn LoadReference_Union_JSPromise_PromiseCapability_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_promise_union(
+    CodeStubAssembler::load_reference::<
+        Union3<JSPromise, PromiseCapability, Undefined>,
+        MachineTypeOfUnion<Union3<JSPromise, PromiseCapability, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13307,12 +12802,9 @@ pub unsafe fn LoadReference_Union_JSPromise_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_promise_union_2(
+    CodeStubAssembler::load_reference::<Union<JSPromise, Undefined>, MachineTypeOfUnion<Union<JSPromise, Undefined>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13324,12 +12816,9 @@ pub unsafe fn LoadReference_Union_JSProxy_Null(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_proxy(
+    CodeStubAssembler::load_reference::<Union<JSProxy, Null>, MachineTypeOfUnion<Union<JSProxy, Null>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13341,12 +12830,9 @@ pub unsafe fn LoadReference_Union_JSReceiver_Null(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_prototype(
+    CodeStubAssembler::load_reference::<JSPrototype, MachineTypeOfUnion<JSPrototype>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13358,12 +12844,12 @@ pub unsafe fn LoadReference_Union_JSReceiver_Symbol_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_receiver_union(
+    CodeStubAssembler::load_reference::<
+        Union3<JSReceiver, Symbol, Undefined>,
+        MachineTypeOfUnion<Union3<JSReceiver, Symbol, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13375,12 +12861,9 @@ pub unsafe fn LoadReference_Union_JSReceiver_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_js_receiver_union_2(
+    CodeStubAssembler::load_reference::<Union<JSReceiver, Undefined>, MachineTypeOfUnion<Union<JSReceiver, Undefined>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13392,12 +12875,9 @@ pub unsafe fn LoadReference_Union_LoadHandler_Smi(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_load_handler(
+    CodeStubAssembler::load_reference::<Union<LoadHandler, Smi>, MachineTypeOfUnion<Union<LoadHandler, Smi>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13409,12 +12889,9 @@ pub unsafe fn LoadReference_Union_Map_PrototypeInfo_PrototypeSharedClosureInfo_S
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference::<UnionSmi>(
+    CodeStubAssembler::load_reference_2::<UnionSmi, MachineTypeOfUnion<UnionSmi>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13426,12 +12903,9 @@ pub unsafe fn LoadReference_Union_Map_WeakArrayList(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_map_union(
+    CodeStubAssembler::load_reference::<Union<Map, WeakArrayList>, MachineTypeOfUnion<Union<Map, WeakArrayList>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13443,12 +12917,9 @@ pub unsafe fn LoadReference_Union_Name_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_name_union(
+    CodeStubAssembler::load_reference::<Union<Name, Undefined>, MachineTypeOfUnion<Union<Name, Undefined>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13460,12 +12931,12 @@ pub unsafe fn LoadReference_Union_Null_WasmCustomMapWrapper(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_null(
+    CodeStubAssembler::load_reference::<
+        Union<Null, WasmCustomMapWrapper>,
+        MachineTypeOfUnion<Union<Null, WasmCustomMapWrapper>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13477,12 +12948,12 @@ pub unsafe fn LoadReference_Union_Null_Weak_HeapObject(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference::<Union<Null, Weak<HeapObject>>>(
+    CodeStubAssembler::load_reference_2::<
+        Union<Null, Weak<HeapObject>>,
+        MachineTypeOfUnion<Union<Null, Weak<HeapObject>>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13494,12 +12965,12 @@ pub unsafe fn LoadReference_Union_ObjectTemplateInfo_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_object_template_info(
+    CodeStubAssembler::load_reference::<
+        Union<ObjectTemplateInfo, Undefined>,
+        MachineTypeOfUnion<Union<ObjectTemplateInfo, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13511,12 +12982,9 @@ pub unsafe fn LoadReference_Union_PromiseReaction_Smi(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_promise_reaction(
+    CodeStubAssembler::load_reference::<Union<PromiseReaction, Smi>, MachineTypeOfUnion<Union<PromiseReaction, Smi>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13528,12 +12996,12 @@ pub unsafe fn LoadReference_Union_PrototypeSharedClosureInfo_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_prototype_shared_closure_info(
+    CodeStubAssembler::load_reference::<
+        Union<PrototypeSharedClosureInfo, Undefined>,
+        MachineTypeOfUnion<Union<PrototypeSharedClosureInfo, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13545,12 +13013,12 @@ pub unsafe fn LoadReference_Union_ScopeInfo_Smi_String(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_scope_info_union(
+    CodeStubAssembler::load_reference::<
+        Union3<ScopeInfo, Smi, String>,
+        MachineTypeOfUnion<Union3<ScopeInfo, Smi, String>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13562,12 +13030,9 @@ pub unsafe fn LoadReference_Union_ScopeInfo_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_scope_info_union_2(
+    CodeStubAssembler::load_reference::<Union<ScopeInfo, Undefined>, MachineTypeOfUnion<Union<ScopeInfo, Undefined>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13579,12 +13044,12 @@ pub unsafe fn LoadReference_Union_Script_SharedFunctionInfo(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_script_union(
+    CodeStubAssembler::load_reference::<
+        Union<Script, SharedFunctionInfo>,
+        MachineTypeOfUnion<Union<Script, SharedFunctionInfo>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13596,12 +13061,9 @@ pub unsafe fn LoadReference_Union_Script_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_script_union_2(
+    CodeStubAssembler::load_reference::<Union<Script, Undefined>, MachineTypeOfUnion<Union<Script, Undefined>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13613,12 +13075,12 @@ pub unsafe fn LoadReference_Union_SharedFunctionInfo_Smi(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_shared_function_info_union(
+    CodeStubAssembler::load_reference::<
+        Union<SharedFunctionInfo, Smi>,
+        MachineTypeOfUnion<Union<SharedFunctionInfo, Smi>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13630,12 +13092,12 @@ pub unsafe fn LoadReference_Union_SharedFunctionInfo_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_shared_function_info_union_2(
+    CodeStubAssembler::load_reference::<
+        Union<SharedFunctionInfo, Undefined>,
+        MachineTypeOfUnion<Union<SharedFunctionInfo, Undefined>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13647,12 +13109,9 @@ pub unsafe fn LoadReference_Union_Smi_TheHole(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_smi_union(
+    CodeStubAssembler::load_reference::<Union<Smi, TheHole>, MachineTypeOfUnion<Union<Smi, TheHole>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13664,12 +13123,9 @@ pub unsafe fn LoadReference_Union_Smi_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_smi_union_2(
+    CodeStubAssembler::load_reference::<Union<Smi, Undefined>, MachineTypeOfUnion<Union<Smi, Undefined>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13681,12 +13137,9 @@ pub unsafe fn LoadReference_Union_Smi_WeakArrayList(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_smi_union_3(
+    CodeStubAssembler::load_reference::<Union<Smi, WeakArrayList>, MachineTypeOfUnion<Union<Smi, WeakArrayList>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13698,12 +13151,12 @@ pub unsafe fn LoadReference_Union_SourceTextModule_TheHole(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_source_text_module(
+    CodeStubAssembler::load_reference::<
+        Union<SourceTextModule, TheHole>,
+        MachineTypeOfUnion<Union<SourceTextModule, TheHole>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13715,12 +13168,12 @@ pub unsafe fn LoadReference_Union_StackTraceInfo_TheHole(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_stack_trace_info_union(
+    CodeStubAssembler::load_reference::<
+        Union<StackTraceInfo, TheHole>,
+        MachineTypeOfUnion<Union<StackTraceInfo, TheHole>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13732,12 +13185,9 @@ pub unsafe fn LoadReference_Union_String_Undefined(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_string_union(
+    CodeStubAssembler::load_reference::<Union<String, Undefined>, MachineTypeOfUnion<Union<String, Undefined>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13749,12 +13199,12 @@ pub unsafe fn LoadReference_Union_Undefined_WeakArrayList(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_undefined(
+    CodeStubAssembler::load_reference::<
+        Union<Undefined, WeakArrayList>,
+        MachineTypeOfUnion<Union<Undefined, WeakArrayList>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13766,12 +13216,9 @@ pub unsafe fn LoadReference_Union_Undefined_WeakCell(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_undefined_2(
+    CodeStubAssembler::load_reference::<Union<Undefined, WeakCell>, MachineTypeOfUnion<Union<Undefined, WeakCell>>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13783,12 +13230,12 @@ pub unsafe fn LoadReference_Union_WeakArrayList_WeakFixedArray(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_weak_array_list_union(
+    CodeStubAssembler::load_reference::<
+        Union<WeakArrayList, WeakFixedArray>,
+        MachineTypeOfUnion<Union<WeakArrayList, WeakFixedArray>>,
+    >(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13800,12 +13247,9 @@ pub unsafe fn LoadReference_WasmCustomMap(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_wasm_custom_map(
+    CodeStubAssembler::load_reference::<WasmCustomMap, MachineTypeOf_2<WasmCustomMap>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13817,12 +13261,9 @@ pub unsafe fn LoadReference_WasmFuncRef(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_wasm_func_ref(
+    CodeStubAssembler::load_reference::<WasmFuncRef, MachineTypeOf_2<WasmFuncRef>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13834,12 +13275,9 @@ pub unsafe fn LoadReference_WasmModuleObject(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_wasm_module_object(
+    CodeStubAssembler::load_reference::<WasmModuleObject, MachineTypeOf_2<WasmModuleObject>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13851,12 +13289,9 @@ pub unsafe fn LoadReference_WasmStackObject(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_wasm_stack_object(
+    CodeStubAssembler::load_reference::<WasmStackObject, MachineTypeOf_2<WasmStackObject>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13868,12 +13303,9 @@ pub unsafe fn LoadReference_WeakArrayList(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference_weak_array_list(
+    CodeStubAssembler::load_reference::<WeakArrayList, MachineTypeOf_2<WeakArrayList>>(
         t.live(),
-        CodeStubAssemblerReference {
-            object: TNode::<Object>::unchecked_cast(object),
-            offset: TNode::<IntPtrT>::unchecked_cast(offset),
-        },
+        CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
     )
     .to_node_ptr()
 }
@@ -13883,7 +13315,7 @@ pub unsafe fn LoadRegExpDataFromObject(state_: *mut CodeAssemblerState, p_0: *mu
     RegExpBuiltinsAssembler::construct(t.p(), state_);
     RegExpBuiltinsAssembler::load_regexp_data_from_object(
         t.live(),
-        TNode::<HeapObject>::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_0),
         int31_t::new(p_1 as i32).to_i32(),
     )
     .to_node_ptr()
@@ -13895,42 +13327,38 @@ pub unsafe fn LoadSharedFunctionInfoWasmExportedFunctionData(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_shared_function_info_wasm_exported_function_data(
-        t.live(),
-        TNode::<SharedFunctionInfo>::unchecked_cast(p_0),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::load_shared_function_info_wasm_exported_function_data(t.live(), TNode::unchecked_cast(p_0))
+        .to_node_ptr()
 }
 
 pub unsafe fn LoadSimd128(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_simd128(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::load_simd128(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadSlowObjectWithNullPrototypeMap(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_slow_object_with_null_prototype_map(t.live(), TNode::<NativeContext>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeStubAssembler::load_slow_object_with_null_prototype_map(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadStringLengthAsSmi(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_string_length_as_smi(t.live(), TNode::<String>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::load_string_length_as_smi(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadStringLengthAsWord(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_string_length_as_word(t.live(), TNode::<String>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::load_string_length_as_word(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadStringLengthAsWord32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_string_length_as_word32(t.live(), TNode::<String>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::load_string_length_as_word32(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadSurrogatePairAt(
@@ -13944,9 +13372,9 @@ pub unsafe fn LoadSurrogatePairAt(
     StringBuiltinsAssembler::construct(t.p(), state_);
     StringBuiltinsAssembler::load_surrogate_pair_at(
         t.live(),
-        TNode::<String>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-        TNode::<IntPtrT>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
         UnicodeEncoding::from_raw(p_3 as u8),
     )
     .to_node_ptr()
@@ -13955,40 +13383,26 @@ pub unsafe fn LoadSurrogatePairAt(
 pub unsafe fn LoadSwissNameDictionaryCtrlTableGroup(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_swiss_name_dictionary_ctrl_table_group(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeStubAssembler::load_swiss_name_dictionary_ctrl_table_group(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadSwissNameDictionaryKey(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_swiss_name_dictionary_key(
-        t.live(),
-        TNode::<SwissNameDictionary>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::load_swiss_name_dictionary_key(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn LoadTablesFromInstanceData(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, WasmBuiltinsAssembler);
     WasmBuiltinsAssembler::construct(t.p(), state_);
-    WasmBuiltinsAssembler::load_tables_from_instance_data(
-        t.live(),
-        TNode::<WasmTrustedInstanceData>::unchecked_cast(p_0),
-    )
-    .to_node_ptr()
+    WasmBuiltinsAssembler::load_tables_from_instance_data(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadUint64Ptr(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_uint64_ptr(
-        t.live(),
-        TNode::<RawPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::load_uint64_ptr(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn LoadUint8(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -13996,8 +13410,8 @@ pub unsafe fn LoadUint8(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *m
     DataViewBuiltinsAssembler::construct(t.p(), state_);
     TNode::<Uint32T>::from_t_node_uint8_t(DataViewBuiltinsAssembler::load_uint8(
         t.live(),
-        TNode::<RawPtrT>::unchecked_cast(p_0),
-        TNode::<UintPtrT>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     ))
     .to_node_ptr()
 }
@@ -14005,12 +13419,7 @@ pub unsafe fn LoadUint8(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *m
 pub unsafe fn LoadUint8Ptr(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_uint8_ptr(
-        t.live(),
-        TNode::<RawPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::load_uint8_ptr(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn LoadVariableLengthJSArrayBufferViewByteLength(
@@ -14024,8 +13433,8 @@ pub unsafe fn LoadVariableLengthJSArrayBufferViewByteLength(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::load_variable_length_js_array_buffer_view_byte_length(
         t.live(),
-        TNode::<JSArrayBufferView>::unchecked_cast(p_0),
-        TNode::<JSArrayBuffer>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
         TypedArrayAccessMode::from_raw(p_2 as i32),
         p_3,
     )
@@ -14035,18 +13444,14 @@ pub unsafe fn LoadVariableLengthJSArrayBufferViewByteLength(
 pub unsafe fn LoadWasmInternalFunctionFromFuncRef(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_wasm_internal_function_from_func_ref(t.live(), TNode::<WasmFuncRef>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeStubAssembler::load_wasm_internal_function_from_func_ref(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn LoadWasmInternalFunctionFromFunctionData(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_wasm_internal_function_from_function_data(
-        t.live(),
-        TNode::<WasmFunctionData>::unchecked_cast(p_0),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::load_wasm_internal_function_from_function_data(t.live(), TNode::unchecked_cast(p_0))
+        .to_node_ptr()
 }
 
 pub unsafe fn LoadWasmRefFromSlot(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -14054,10 +13459,8 @@ pub unsafe fn LoadWasmRefFromSlot(state_: *mut CodeAssemblerState, p_0: *mut Nod
     WasmBuiltinsAssembler::construct(t.p(), state_);
     WasmBuiltinsAssembler::load_wasm_ref_from_slot(
         t.live(),
-        TNode::<Object>::from_t_node_heap_object_union_object(TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(
-            p_0,
-        )),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
+        TNode::<Object>::from_t_node_heap_object_union_object(TNode::unchecked_cast(p_0)),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -14071,19 +13474,19 @@ pub unsafe fn Log10OffsetTable(state_: *mut CodeAssemblerState) -> *mut Node {
 pub unsafe fn MakeWeak(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::make_weak(t.live(), TNode::<HeapObject>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::make_weak(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn MatchSymbolConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Symbol>::from_t_node_read_only(CodeStubAssembler::match_symbol_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::match_symbol_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn MegamorphicSymbolConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Symbol>::from_t_node_read_only(CodeStubAssembler::megamorphic_symbol_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::megamorphic_symbol_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn MessageStringConstant(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -14116,10 +13519,10 @@ pub unsafe fn MoveElements(
         CodeStubAssembler::move_elements(
             t.live(),
             ElementsKind::from_raw(p_0 as u8),
-            TNode::<FixedArrayBase>::unchecked_cast(p_1),
-            TNode::<IntPtrT>::unchecked_cast(p_2),
-            TNode::<IntPtrT>::unchecked_cast(p_3),
-            TNode::<IntPtrT>::unchecked_cast(p_4),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_4),
         );
     }
 }
@@ -14141,7 +13544,7 @@ pub unsafe fn NameStringConstant(state_: *mut CodeAssemblerState) -> *mut Node {
 pub unsafe fn NanConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<HeapNumber>::from_t_node_read_only(CodeStubAssembler::nan_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::nan_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn NeedsAnyPromiseHooks(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -14161,11 +13564,11 @@ pub unsafe fn NextKeyIndexPair(
         rt::temp!(t, CollectionsBuiltinsAssembler);
         CollectionsBuiltinsAssembler::construct(t.p(), state_);
         CollectionsBuiltinsAssembler::next_key_index_pair::<
-            OrderedHashSet,
+            _,
             1,
             { OrderedHashSet::PREFIX_SIZE },
             { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
-        >(t.live(), TNode::<OrderedHashSet>::unchecked_cast(p_0), TNode::<IntPtrT>::unchecked_cast(p_1), p_2)
+        >(t.live(), TNode::<OrderedHashSet>::unchecked_cast(p_0), TNode::unchecked_cast(p_1), p_2)
     };
     *to.add(0) = result.key.to_node_ptr();
     *to.add(1) = result.index.to_node_ptr();
@@ -14184,15 +13587,15 @@ pub unsafe fn NextKeyIndexPairUnmodifiedTable(
         rt::temp!(t, CollectionsBuiltinsAssembler);
         CollectionsBuiltinsAssembler::construct(t.p(), state_);
         CollectionsBuiltinsAssembler::next_key_index_pair_unmodified_table::<
-            OrderedHashSet,
+            _,
             { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
             1,
         >(
             t.live(),
             TNode::<OrderedHashSet>::unchecked_cast(p_0),
-            TNode::<Int32T>::unchecked_cast(p_1),
-            TNode::<Int32T>::unchecked_cast(p_2),
-            TNode::<IntPtrT>::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
             p_4,
         )
     };
@@ -14214,10 +13617,10 @@ pub unsafe fn NextKeyValueIndexTupleUnmodifiedTable(
         CollectionsBuiltinsAssembler::construct(t.p(), state_);
         CollectionsBuiltinsAssembler::next_key_value_index_tuple_unmodified_table(
             t.live(),
-            TNode::<OrderedHashMap>::unchecked_cast(p_0),
-            TNode::<Int32T>::unchecked_cast(p_1),
-            TNode::<Int32T>::unchecked_cast(p_2),
-            TNode::<IntPtrT>::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
             p_4,
         )
     };
@@ -14244,8 +13647,8 @@ pub unsafe fn NonNumberToNumber(state_: *mut CodeAssemblerState, p_0: *mut Node,
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::non_number_to_number(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<HeapObject>::from_t_node_bigint_union_heap_object_2(TNode::<UnionNull>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::<HeapObject>::from_t_node_bigint_union_heap_object_2(TNode::unchecked_cast(p_1)),
         BigIntHandling::Throw,
     )
     .to_node_ptr()
@@ -14256,8 +13659,8 @@ pub unsafe fn NonNumberToNumeric(state_: *mut CodeAssemblerState, p_0: *mut Node
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::non_number_to_numeric(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<HeapObject>::from_t_node_bigint_union_heap_object_2(TNode::<UnionNull>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::<HeapObject>::from_t_node_bigint_union_heap_object_2(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -14265,20 +13668,19 @@ pub unsafe fn NonNumberToNumeric(state_: *mut CodeAssemblerState, p_0: *mut Node
 pub unsafe fn NormalizeNumberKey(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CollectionsBuiltinsAssembler);
     CollectionsBuiltinsAssembler::construct(t.p(), state_);
-    CollectionsBuiltinsAssembler::normalize_number_key(t.live(), TNode::<JSAny>::unchecked_cast(p_0)).to_node_ptr()
+    CollectionsBuiltinsAssembler::normalize_number_key(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn NullConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Null>::from_t_node_read_only(CodeStubAssembler::null_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::null_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn NumberAdd(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::number_add(t.live(), TNode::<Number>::unchecked_cast(p_0), TNode::<Number>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::number_add(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn NumberConstant(state_: *mut CodeAssemblerState, p_0: f64) -> *mut Node {
@@ -14290,15 +13692,13 @@ pub unsafe fn NumberConstant(state_: *mut CodeAssemblerState, p_0: f64) -> *mut 
 pub unsafe fn NumberMax(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::number_max(t.live(), TNode::<Number>::unchecked_cast(p_0), TNode::<Number>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::number_max(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn NumberMin(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::number_min(t.live(), TNode::<Number>::unchecked_cast(p_0), TNode::<Number>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::number_min(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn NumberStringConstant(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -14311,14 +13711,13 @@ pub unsafe fn NumberStringConstant(state_: *mut CodeAssemblerState) -> *mut Node
 pub unsafe fn NumberSub(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::number_sub(t.live(), TNode::<Number>::unchecked_cast(p_0), TNode::<Number>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::number_sub(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn NumberToString(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::number_to_string(t.live(), TNode::<Number>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::number_to_string(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn OrdinaryHasInstance(
@@ -14331,9 +13730,9 @@ pub unsafe fn OrdinaryHasInstance(
     CodeStubAssembler::construct(t.p(), state_);
     TNode::<JSAny>::from_t_node_boolean(CodeStubAssembler::ordinary_has_instance(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::unchecked_cast(p_1),
-        TNode::<Object>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
     ))
     .to_node_ptr()
 }
@@ -14349,8 +13748,8 @@ pub unsafe fn PartiallyValidateTypedArrayMaybeOOB(
     TypedArrayBuiltinsAssembler::construct(t.p(), state_);
     TypedArrayBuiltinsAssembler::partially_validate_typed_array_maybe_oob(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
         p_2,
         TypedArrayAccessMode::from_raw(p_3 as i32),
     )
@@ -14361,7 +13760,7 @@ pub unsafe fn PerformStackCheck(state_: *mut CodeAssemblerState, p_0: *mut Node)
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::perform_stack_check(t.live(), TNode::<Context>::unchecked_cast(p_0));
+        CodeStubAssembler::perform_stack_check(t.live(), TNode::unchecked_cast(p_0));
     }
 }
 
@@ -14385,10 +13784,7 @@ pub unsafe fn PrintErr_Object(state_: *mut CodeAssemblerState, p_0: *mut Node) {
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::print_err(
-            t.live(),
-            TNode::<MaybeObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_0)),
-        );
+        CodeStubAssembler::print_err(t.live(), TNode::from_t_node_object(TNode::unchecked_cast(p_0)));
     }
 }
 
@@ -14396,7 +13792,7 @@ pub unsafe fn PrintStringSimple(state_: *mut CodeAssemblerState, p_0: *mut Node)
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::print_string_simple(t.live(), TNode::<String>::unchecked_cast(p_0));
+        CodeStubAssembler::print_string_simple(t.live(), TNode::unchecked_cast(p_0));
     }
 }
 
@@ -14404,11 +13800,7 @@ pub unsafe fn Print_String_Object(state_: *mut CodeAssemblerState, p_0: *mut Nod
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::print_string(
-            t.live(),
-            TNode::<String>::unchecked_cast(p_0),
-            TNode::<Object>::unchecked_cast(p_1),
-        );
+        CodeStubAssembler::print_string(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1));
     }
 }
 
@@ -14416,11 +13808,7 @@ pub unsafe fn Print_String_float32(state_: *mut CodeAssemblerState, p_0: *mut No
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::print_string_float32_t(
-            t.live(),
-            TNode::<String>::unchecked_cast(p_0),
-            TNode::<Float32T>::unchecked_cast(p_1),
-        );
+        CodeStubAssembler::print_string_float32_t(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1));
     }
 }
 
@@ -14428,11 +13816,7 @@ pub unsafe fn Print_String_float64(state_: *mut CodeAssemblerState, p_0: *mut No
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::print_string_float64_t(
-            t.live(),
-            TNode::<String>::unchecked_cast(p_0),
-            TNode::<Float64T>::unchecked_cast(p_1),
-        );
+        CodeStubAssembler::print_string_float64_t(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1));
     }
 }
 
@@ -14440,11 +13824,7 @@ pub unsafe fn Print_String_uint32(state_: *mut CodeAssemblerState, p_0: *mut Nod
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::print_string_uint32_t(
-            t.live(),
-            TNode::<String>::unchecked_cast(p_0),
-            TNode::<Uint32T>::unchecked_cast(p_1),
-        );
+        CodeStubAssembler::print_string_uint32_t(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1));
     }
 }
 
@@ -14452,11 +13832,7 @@ pub unsafe fn Print_String_uint64(state_: *mut CodeAssemblerState, p_0: *mut Nod
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::print_string_uint64_t(
-            t.live(),
-            TNode::<String>::unchecked_cast(p_0),
-            TNode::<Uint64T>::unchecked_cast(p_1),
-        );
+        CodeStubAssembler::print_string_uint64_t(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1));
     }
 }
 
@@ -14467,7 +13843,7 @@ pub unsafe fn Print_constexpr_string_Object(state_: *mut CodeAssemblerState, p_0
         CodeStubAssembler::print_str_with_tagged_value(
             t.live(),
             p_0,
-            TNode::<MaybeObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_1)),
+            TNode::from_t_node_object(TNode::unchecked_cast(p_1)),
         );
     }
 }
@@ -14476,7 +13852,7 @@ pub unsafe fn Print_float32(state_: *mut CodeAssemblerState, p_0: *const i8, p_1
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::print_str_with_value_float32_t(t.live(), p_0, TNode::<Float32T>::unchecked_cast(p_1));
+        CodeStubAssembler::print_str_with_value_float32_t(t.live(), p_0, TNode::unchecked_cast(p_1));
     }
 }
 
@@ -14484,7 +13860,7 @@ pub unsafe fn Print_float64(state_: *mut CodeAssemblerState, p_0: *const i8, p_1
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::print_str_with_value_float64_t(t.live(), p_0, TNode::<Float64T>::unchecked_cast(p_1));
+        CodeStubAssembler::print_str_with_value_float64_t(t.live(), p_0, TNode::unchecked_cast(p_1));
     }
 }
 
@@ -14492,7 +13868,7 @@ pub unsafe fn Print_uint32(state_: *mut CodeAssemblerState, p_0: *const i8, p_1:
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::print_str_with_value(t.live(), p_0, TNode::<Uint32T>::unchecked_cast(p_1));
+        CodeStubAssembler::print_str_with_value(t.live(), p_0, TNode::unchecked_cast(p_1));
     }
 }
 
@@ -14500,41 +13876,39 @@ pub unsafe fn Print_uint64(state_: *mut CodeAssemblerState, p_0: *const i8, p_1:
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::print_str_with_value_uint64_t(t.live(), p_0, TNode::<Uint64T>::unchecked_cast(p_1));
+        CodeStubAssembler::print_str_with_value_uint64_t(t.live(), p_0, TNode::unchecked_cast(p_1));
     }
 }
 
 pub unsafe fn PromiseCapabilityMapConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Map>::from_t_node_read_only(CodeStubAssembler::promise_capability_map_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::promise_capability_map_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn PromiseForwardingHandlerSymbolConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Symbol>::from_t_node_read_only(CodeStubAssembler::promise_forwarding_handler_symbol_constant(t.live()))
-        .to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::promise_forwarding_handler_symbol_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn PromiseFulfillReactionJobTaskMapConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Map>::from_t_node_read_only(CodeStubAssembler::promise_fulfill_reaction_job_task_map_constant(t.live()))
+    TNode::from_t_node_read_only(CodeStubAssembler::promise_fulfill_reaction_job_task_map_constant(t.live()))
         .to_node_ptr()
 }
 
 pub unsafe fn PromiseHandledBySymbolConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Symbol>::from_t_node_read_only(CodeStubAssembler::promise_handled_by_symbol_constant(t.live()))
-        .to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::promise_handled_by_symbol_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn PromiseHoleConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<PromiseHole>::from_t_node_read_only(CodeStubAssembler::promise_hole_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::promise_hole_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn PromiseHookFlags(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -14546,20 +13920,20 @@ pub unsafe fn PromiseHookFlags(state_: *mut CodeAssemblerState) -> *mut Node {
 pub unsafe fn PromiseReactionMapConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Map>::from_t_node_read_only(CodeStubAssembler::promise_reaction_map_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::promise_reaction_map_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn PromiseRejectReactionJobTaskMapConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Map>::from_t_node_read_only(CodeStubAssembler::promise_reject_reaction_job_task_map_constant(t.live()))
+    TNode::from_t_node_read_only(CodeStubAssembler::promise_reject_reaction_job_task_map_constant(t.live()))
         .to_node_ptr()
 }
 
 pub unsafe fn PromiseResolveThenableJobTaskMapConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Map>::from_t_node_read_only(CodeStubAssembler::promise_resolve_thenable_job_task_map_constant(t.live()))
+    TNode::from_t_node_read_only(CodeStubAssembler::promise_resolve_thenable_job_task_map_constant(t.live()))
         .to_node_ptr()
 }
 
@@ -14573,24 +13947,20 @@ pub unsafe fn PrototypeChainInvalidConstant(state_: *mut CodeAssemblerState) -> 
 pub unsafe fn RawPtrAdd(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::raw_ptr_add(
-        t.live() as *mut CodeAssembler,
-        TNode::<RawPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::raw_ptr_add(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn ReadBigIntLength(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, BigIntBuiltinsAssembler);
     BigIntBuiltinsAssembler::construct(t.p(), state_);
-    BigIntBuiltinsAssembler::read_bigint_length(t.live(), TNode::<BigInt>::unchecked_cast(p_0)).to_node_ptr()
+    BigIntBuiltinsAssembler::read_bigint_length(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ReadBigIntSign(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, BigIntBuiltinsAssembler);
     BigIntBuiltinsAssembler::construct(t.p(), state_);
-    BigIntBuiltinsAssembler::read_bigint_sign(t.live(), TNode::<BigInt>::unchecked_cast(p_0)).to_node_ptr()
+    BigIntBuiltinsAssembler::read_bigint_sign(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn RegExpExecInternal_Single(
@@ -14605,10 +13975,10 @@ pub unsafe fn RegExpExecInternal_Single(
     RegExpBuiltinsAssembler::construct(t.p(), state_);
     RegExpBuiltinsAssembler::regexp_exec_internal_single(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSRegExp>::unchecked_cast(p_1),
-        TNode::<String>::unchecked_cast(p_2),
-        TNode::<Number>::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
         p_4,
     )
     .to_node_ptr()
@@ -14625,10 +13995,10 @@ pub unsafe fn RegExpMatchGlobal(
     RegExpBuiltinsAssembler::construct(t.p(), state_);
     TNode::<JSAny>::from_t_node_null_union_js_any(RegExpBuiltinsAssembler::regexp_match_global(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSRegExp>::unchecked_cast(p_1),
-        TNode::<String>::unchecked_cast(p_2),
-        TNode::<RegExpData>::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
     ))
     .to_node_ptr()
 }
@@ -14644,10 +14014,10 @@ pub unsafe fn RegExpPrototypeSplitBody(
     RegExpBuiltinsAssembler::construct(t.p(), state_);
     RegExpBuiltinsAssembler::regexp_prototype_split_body(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSRegExp>::unchecked_cast(p_1),
-        TNode::<String>::unchecked_cast(p_2),
-        TNode::<Smi>::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
     )
     .to_node_ptr()
 }
@@ -14664,11 +14034,11 @@ pub unsafe fn RegExpReplaceGlobalSimpleString(
     RegExpBuiltinsAssembler::construct(t.p(), state_);
     RegExpBuiltinsAssembler::regexp_replace_global_simple_string(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSRegExp>::unchecked_cast(p_1),
-        TNode::<String>::unchecked_cast(p_2),
-        TNode::<RegExpData>::unchecked_cast(p_3),
-        TNode::<String>::unchecked_cast(p_4),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_4),
     )
     .to_node_ptr()
 }
@@ -14685,10 +14055,10 @@ pub unsafe fn RelationalComparison(
     CodeStubAssembler::relational_comparison(
         t.live(),
         Operation::from_raw(p_0 as u8),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
-        TNode::<Context>::unchecked_cast(p_3),
-        std::ptr::null_mut::<TypedCodeAssemblerVariable<Smi>>(),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_2)),
+        TNode::unchecked_cast(p_3),
+        ptr::null_mut(),
     )
     .to_node_ptr()
 }
@@ -14696,7 +14066,7 @@ pub unsafe fn RelationalComparison(
 pub unsafe fn ReplaceSymbolConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Symbol>::from_t_node_read_only(CodeStubAssembler::replace_symbol_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::replace_symbol_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn ReplaceUnpairedSurrogates(
@@ -14710,8 +14080,8 @@ pub unsafe fn ReplaceUnpairedSurrogates(
         StringBuiltinsAssembler::construct(t.p(), state_);
         StringBuiltinsAssembler::replace_unpaired_surrogates(
             t.live(),
-            TNode::<String>::unchecked_cast(p_0),
-            TNode::<String>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
             p_2,
         );
     }
@@ -14723,8 +14093,8 @@ pub unsafe fn ReportFeedbackUpdate(state_: *mut CodeAssemblerState, p_0: *mut No
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::report_feedback_update(
             t.live(),
-            TNode::<FeedbackVector>::unchecked_cast(p_0),
-            TNode::<UintPtrT>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
             p_2,
         );
     }
@@ -14741,7 +14111,7 @@ pub unsafe fn Retain(state_: *mut CodeAssemblerState, p_0: *mut Node) {
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeAssembler::retain(t.live() as *mut CodeAssembler, TNode::<Object>::unchecked_cast(p_0));
+        CodeAssembler::retain(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0));
     }
 }
 
@@ -14755,8 +14125,7 @@ pub unsafe fn ReturnStringConstant(state_: *mut CodeAssemblerState) -> *mut Node
 pub unsafe fn RoundInt32ToFloat32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::round_int32_to_float32(t.live() as *mut CodeAssembler, TNode::<Int32T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeAssembler::round_int32_to_float32(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn RunLazy(state_: *mut CodeAssemblerState, p_0: *const LazyNode) -> *mut Node {
@@ -14764,7 +14133,7 @@ pub unsafe fn RunLazy(state_: *mut CodeAssemblerState, p_0: *const LazyNode) -> 
     rt::temp!(t_2, function_2<TNode<Smi>>);
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::run_lazy::<Smi>(t.live(), {
-        function_2::<TNode<Smi>>::construct::<RunLazy_Lambda>(t_2.p(), RunLazy_Lambda { p_0 });
+        function_2::<TNode<Smi>>::construct(t_2.p(), RunLazy_Lambda { p_0 });
         t_2.live()
     })
     .to_node_ptr()
@@ -14779,18 +14148,18 @@ pub struct RunLazy_Lambda {
 impl RunLazy_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Smi> {
-        TNode::<Smi>::unchecked_cast(rt::known((*(*this).p_0).run)((*this).p_0))
+        TNode::unchecked_cast(rt::known((*(*this).p_0).run)((*this).p_0))
     }
 }
 
-rt::forward!(RunLazy_Lambda as type_traits::Call<TNode<Smi>, 0, (), ()>: call(this: *const Self) -> TNode<Smi> = Self::call);
+rt::forward!(RunLazy_Lambda as type_traits::Call<TNode<Smi>, 0>: call(this: *const Self) -> TNode<Smi> = Self::call);
 
 pub unsafe fn RunLazy_Lazy_JSAny(state_: *mut CodeAssemblerState, p_0: *const LazyNode) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     rt::temp!(t_2, function_2<TNode<JSAny>>);
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::run_lazy::<JSAny>(t.live(), {
-        function_2::<TNode<JSAny>>::construct::<RunLazy_Lazy_JSAny_Lambda>(t_2.p(), RunLazy_Lazy_JSAny_Lambda { p_0 });
+        function_2::<TNode<JSAny>>::construct(t_2.p(), RunLazy_Lazy_JSAny_Lambda { p_0 });
         t_2.live()
     })
     .to_node_ptr()
@@ -14805,11 +14174,11 @@ pub struct RunLazy_Lazy_JSAny_Lambda {
 impl RunLazy_Lazy_JSAny_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<JSAny> {
-        TNode::<JSAny>::unchecked_cast(rt::known((*(*this).p_0).run)((*this).p_0))
+        TNode::unchecked_cast(rt::known((*(*this).p_0).run)((*this).p_0))
     }
 }
 
-rt::forward!(RunLazy_Lazy_JSAny_Lambda as type_traits::Call<TNode<JSAny>, 0, (), ()>: call(this: *const Self) -> TNode<JSAny> = Self::call);
+rt::forward!(RunLazy_Lazy_JSAny_Lambda as type_traits::Call<TNode<JSAny>, 0>: call(this: *const Self) -> TNode<JSAny> = Self::call);
 
 pub unsafe fn SearchOneByteInOneByteString(
     state_: *mut CodeAssemblerState,
@@ -14822,10 +14191,10 @@ pub unsafe fn SearchOneByteInOneByteString(
     StringBuiltinsAssembler::construct(t.p(), state_);
     StringBuiltinsAssembler::search_one_byte_in_one_byte_string(
         t.live(),
-        TNode::<RawPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-        TNode::<RawPtrT>::unchecked_cast(p_2),
-        TNode::<IntPtrT>::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
     )
     .to_node_ptr()
 }
@@ -14842,11 +14211,11 @@ pub unsafe fn SearchOneByteStringInOneByteString(
     StringBuiltinsAssembler::construct(t.p(), state_);
     StringBuiltinsAssembler::search_one_byte_string_in_one_byte_string(
         t.live(),
-        TNode::<RawPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-        TNode::<RawPtrT>::unchecked_cast(p_2),
-        TNode::<IntPtrT>::unchecked_cast(p_3),
-        TNode::<IntPtrT>::unchecked_cast(p_4),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_4),
     )
     .to_node_ptr()
 }
@@ -14863,11 +14232,11 @@ pub unsafe fn SearchOneByteStringInTwoByteString(
     StringBuiltinsAssembler::construct(t.p(), state_);
     StringBuiltinsAssembler::search_one_byte_string_in_two_byte_string(
         t.live(),
-        TNode::<RawPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-        TNode::<RawPtrT>::unchecked_cast(p_2),
-        TNode::<IntPtrT>::unchecked_cast(p_3),
-        TNode::<IntPtrT>::unchecked_cast(p_4),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_4),
     )
     .to_node_ptr()
 }
@@ -14875,7 +14244,7 @@ pub unsafe fn SearchOneByteStringInTwoByteString(
 pub unsafe fn SearchSymbolConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Symbol>::from_t_node_read_only(CodeStubAssembler::search_symbol_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::search_symbol_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn SearchTwoByteStringInOneByteString(
@@ -14890,11 +14259,11 @@ pub unsafe fn SearchTwoByteStringInOneByteString(
     StringBuiltinsAssembler::construct(t.p(), state_);
     StringBuiltinsAssembler::search_two_byte_string_in_one_byte_string(
         t.live(),
-        TNode::<RawPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-        TNode::<RawPtrT>::unchecked_cast(p_2),
-        TNode::<IntPtrT>::unchecked_cast(p_3),
-        TNode::<IntPtrT>::unchecked_cast(p_4),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_4),
     )
     .to_node_ptr()
 }
@@ -14911,11 +14280,11 @@ pub unsafe fn SearchTwoByteStringInTwoByteString(
     StringBuiltinsAssembler::construct(t.p(), state_);
     StringBuiltinsAssembler::search_two_byte_string_in_two_byte_string(
         t.live(),
-        TNode::<RawPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-        TNode::<RawPtrT>::unchecked_cast(p_2),
-        TNode::<IntPtrT>::unchecked_cast(p_3),
-        TNode::<IntPtrT>::unchecked_cast(p_4),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_4),
     )
     .to_node_ptr()
 }
@@ -14923,26 +14292,26 @@ pub unsafe fn SearchTwoByteStringInTwoByteString(
 pub unsafe fn SelectBooleanConstant(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::select_boolean_constant(t.live(), TNode::<BoolT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::select_boolean_constant(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn SeqOneByteStringMapConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Map>::from_t_node_read_only(CodeStubAssembler::seq_one_byte_string_map_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::seq_one_byte_string_map_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn SeqTwoByteStringMapConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Map>::from_t_node_read_only(CodeStubAssembler::seq_two_byte_string_map_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::seq_two_byte_string_map_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn SetContinuationPreservedEmbedderData(state_: *mut CodeAssemblerState, p_0: *mut Node) {
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::set_continuation_preserved_embedder_data(t.live(), TNode::<Object>::unchecked_cast(p_0));
+        CodeStubAssembler::set_continuation_preserved_embedder_data(t.live(), TNode::unchecked_cast(p_0));
     }
 }
 
@@ -14957,9 +14326,9 @@ pub unsafe fn SetJSTypedArrayOffHeapDataPtr(
         TypedArrayBuiltinsAssembler::construct(t.p(), state_);
         TypedArrayBuiltinsAssembler::set_js_typed_array_off_heap_data_ptr(
             t.live(),
-            TNode::<JSTypedArray>::unchecked_cast(p_0),
-            TNode::<RawPtrT>::unchecked_cast(p_1),
-            TNode::<UintPtrT>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -14975,9 +14344,9 @@ pub unsafe fn SetJSTypedArrayOnHeapDataPtr(
         TypedArrayBuiltinsAssembler::construct(t.p(), state_);
         TypedArrayBuiltinsAssembler::set_js_typed_array_on_heap_data_ptr(
             t.live(),
-            TNode::<JSTypedArray>::unchecked_cast(p_0),
-            TNode::<ByteArray>::unchecked_cast(p_1),
-            TNode::<UintPtrT>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -14988,9 +14357,7 @@ pub unsafe fn SetPendingMessage(state_: *mut CodeAssemblerState, p_0: *mut Node)
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::set_pending_message(
             t.live(),
-            TNode::<Union<TheHole, JSMessageObject>>::from_t_node_js_message_object(TNode::<
-                Union<JSMessageObject, TheHole>,
-            >::unchecked_cast(p_0)),
+            TNode::<Union<TheHole, JSMessageObject>>::from_t_node_js_message_object(TNode::unchecked_cast(p_0)),
         );
     }
 }
@@ -15001,9 +14368,9 @@ pub unsafe fn SetPropertyLength(state_: *mut CodeAssemblerState, p_0: *mut Node,
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::set_property_length(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<JSAny>::unchecked_cast(p_1),
-            TNode::<Number>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -15019,10 +14386,10 @@ pub unsafe fn SetPropertyStrict(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::set_property_strict(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSAny>::unchecked_cast(p_1),
-        TNode::<Object>::unchecked_cast(p_2),
-        TNode::<Object>::unchecked_cast(p_3),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_3),
     )
     .to_node_ptr()
 }
@@ -15031,10 +14398,7 @@ pub unsafe fn SetupTypedArrayEmbedderFields(state_: *mut CodeAssemblerState, p_0
     {
         rt::temp!(t, TypedArrayBuiltinsAssembler);
         TypedArrayBuiltinsAssembler::construct(t.p(), state_);
-        TypedArrayBuiltinsAssembler::setup_typed_array_embedder_fields(
-            t.live(),
-            TNode::<JSTypedArray>::unchecked_cast(p_0),
-        );
+        TypedArrayBuiltinsAssembler::setup_typed_array_embedder_fields(t.live(), TNode::unchecked_cast(p_0));
     }
 }
 
@@ -15043,7 +14407,7 @@ pub unsafe fn Signed(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut No
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::signed_word64_t(
         t.live() as *mut CodeAssembler,
-        TNode::<Word64T>::from_t_node_uint64_t(TNode::<Uint64T>::unchecked_cast(p_0)),
+        TNode::<Word64T>::from_t_node_uint64_t(TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -15053,7 +14417,7 @@ pub unsafe fn Signed_RawPtr(state_: *mut CodeAssemblerState, p_0: *mut Node) -> 
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::signed_word_t(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_raw_ptr_t(TNode::<RawPtrT>::unchecked_cast(p_0)),
+        TNode::<WordT>::from_t_node_raw_ptr_t(TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -15061,11 +14425,8 @@ pub unsafe fn Signed_RawPtr(state_: *mut CodeAssemblerState, p_0: *mut Node) -> 
 pub unsafe fn Signed_uint32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::signed(
-        t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_0)),
-    )
-    .to_node_ptr()
+    CodeAssembler::signed(t.live() as *mut CodeAssembler, TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_0)))
+        .to_node_ptr()
 }
 
 pub unsafe fn Signed_uintptr(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -15073,7 +14434,7 @@ pub unsafe fn Signed_uintptr(state_: *mut CodeAssemblerState, p_0: *mut Node) ->
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::signed_word_t(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_uint_ptr_t(TNode::<UintPtrT>::unchecked_cast(p_0)),
+        TNode::from_t_node_uint_ptr_t(TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -15094,12 +14455,8 @@ pub unsafe fn SizeStringConstant(state_: *mut CodeAssemblerState) -> *mut Node {
 pub unsafe fn SlowLoadLastIndex(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, RegExpBuiltinsAssembler);
     RegExpBuiltinsAssembler::construct(t.p(), state_);
-    RegExpBuiltinsAssembler::slow_load_last_index(
-        t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSAny>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    RegExpBuiltinsAssembler::slow_load_last_index(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn SlowStoreLastIndex(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node, p_2: *mut Node) {
@@ -15108,9 +14465,9 @@ pub unsafe fn SlowStoreLastIndex(state_: *mut CodeAssemblerState, p_0: *mut Node
         RegExpBuiltinsAssembler::construct(t.p(), state_);
         RegExpBuiltinsAssembler::slow_store_last_index(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<JSAny>::unchecked_cast(p_1),
-            TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::from_t_node_js_any(TNode::unchecked_cast(p_2)),
         );
     }
 }
@@ -15118,22 +14475,19 @@ pub unsafe fn SlowStoreLastIndex(state_: *mut CodeAssemblerState, p_0: *mut Node
 pub unsafe fn SmiAbove(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_above(t.live(), TNode::<Smi>::unchecked_cast(p_0), TNode::<Smi>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::smi_above(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn SmiAdd(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_add(t.live(), TNode::<Smi>::unchecked_cast(p_0), TNode::<Smi>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::smi_add(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn SmiAnd(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_and(t.live(), TNode::<Smi>::unchecked_cast(p_0), TNode::<Smi>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::smi_and(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn SmiConstant(state_: *mut CodeAssemblerState, p_0: isize) -> *mut Node {
@@ -15171,183 +14525,154 @@ pub unsafe fn SmiConstant_constexpr_bool(state_: *mut CodeAssemblerState, p_0: b
 pub unsafe fn SmiEqual(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_equal(t.live(), TNode::<Smi>::unchecked_cast(p_0), TNode::<Smi>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::smi_equal(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn SmiFromInt32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_from_int32(t.live(), TNode::<Int32T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::smi_from_int32(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn SmiFromIntPtr(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_from_int_ptr(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::smi_from_int_ptr(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn SmiFromUint32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_from_uint32(t.live(), TNode::<Uint32T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::smi_from_uint32(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn SmiGreaterThan(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_greater_than(t.live(), TNode::<Smi>::unchecked_cast(p_0), TNode::<Smi>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::smi_greater_than(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn SmiGreaterThanOrEqual(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_greater_than_or_equal(
-        t.live(),
-        TNode::<Smi>::unchecked_cast(p_0),
-        TNode::<Smi>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::smi_greater_than_or_equal(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn SmiLessThan(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_less_than(t.live(), TNode::<Smi>::unchecked_cast(p_0), TNode::<Smi>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::smi_less_than(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn SmiLessThanOrEqual(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_less_than_or_equal(
-        t.live(),
-        TNode::<Smi>::unchecked_cast(p_0),
-        TNode::<Smi>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::smi_less_than_or_equal(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn SmiLexicographicCompare(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_lexicographic_compare(
-        t.live(),
-        TNode::<Smi>::unchecked_cast(p_0),
-        TNode::<Smi>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::smi_lexicographic_compare(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn SmiMax(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_max(t.live(), TNode::<Smi>::unchecked_cast(p_0), TNode::<Smi>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::smi_max(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn SmiMin(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_min(t.live(), TNode::<Smi>::unchecked_cast(p_0), TNode::<Smi>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::smi_min(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn SmiMod(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_mod(t.live(), TNode::<Smi>::unchecked_cast(p_0), TNode::<Smi>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::smi_mod(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn SmiMul(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_mul(t.live(), TNode::<Smi>::unchecked_cast(p_0), TNode::<Smi>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::smi_mul(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn SmiNotEqual(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_not_equal(t.live(), TNode::<Smi>::unchecked_cast(p_0), TNode::<Smi>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::smi_not_equal(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn SmiOr(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_or(t.live(), TNode::<Smi>::unchecked_cast(p_0), TNode::<Smi>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::smi_or(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn SmiSar(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: isize) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_sar(t.live(), TNode::<Smi>::unchecked_cast(p_0), int31_t::new(p_1 as i32).to_i32())
-        .to_node_ptr()
+    CodeStubAssembler::smi_sar(t.live(), TNode::unchecked_cast(p_0), int31_t::new(p_1 as i32).to_i32()).to_node_ptr()
 }
 
 pub unsafe fn SmiShl(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: isize) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_shl(t.live(), TNode::<Smi>::unchecked_cast(p_0), int31_t::new(p_1 as i32).to_i32())
-        .to_node_ptr()
+    CodeStubAssembler::smi_shl(t.live(), TNode::unchecked_cast(p_0), int31_t::new(p_1 as i32).to_i32()).to_node_ptr()
 }
 
 pub unsafe fn SmiSub(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_sub(t.live(), TNode::<Smi>::unchecked_cast(p_0), TNode::<Smi>::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::smi_sub(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn SmiTag(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_tag(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::smi_tag(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn SmiToBInt(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_to_b_int(t.live(), TNode::<Smi>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::smi_to_b_int(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn SmiToFloat64(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_to_float64(t.live(), TNode::<Smi>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::smi_to_float64(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn SmiToInt32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_to_int32(t.live(), TNode::<Smi>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::smi_to_int32(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn SmiToString(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_to_string(
-        t.live(),
-        TNode::<Smi>::unchecked_cast(p_0),
-        std::ptr::null_mut::<CodeAssemblerLabel>(),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::smi_to_string(t.live(), TNode::unchecked_cast(p_0), ptr::null_mut()).to_node_ptr()
 }
 
 pub unsafe fn SmiUntag(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::smi_untag(t.live(), TNode::<Smi>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::smi_untag(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn SortStateMapConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Map>::from_t_node_read_only(CodeStubAssembler::sort_state_map_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::sort_state_map_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn SpeciesConstructor(
@@ -15360,9 +14685,9 @@ pub unsafe fn SpeciesConstructor(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::species_constructor(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSAny>::unchecked_cast(p_1),
-        TNode::<JSReceiver>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -15383,7 +14708,7 @@ pub unsafe fn StaticAssert(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1:
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeAssembler::static_assert(t.live() as *mut CodeAssembler, TNode::<BoolT>::unchecked_cast(p_0), p_1);
+        CodeAssembler::static_assert(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), p_1);
     }
 }
 
@@ -15393,9 +14718,9 @@ pub unsafe fn StoreBigIntDigit(state_: *mut CodeAssemblerState, p_0: *mut Node, 
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_bigint_digit_int_ptr_t(
             t.live(),
-            TNode::<BigInt>::unchecked_cast(p_0),
-            TNode::<IntPtrT>::unchecked_cast(p_1),
-            TNode::<UintPtrT>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -15406,8 +14731,8 @@ pub unsafe fn StoreContextCellInt32Value(state_: *mut CodeAssemblerState, p_0: *
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_context_cell_int32_value(
             t.live(),
-            TNode::<ContextCell>::unchecked_cast(p_0),
-            TNode::<Int32T>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
         );
     }
 }
@@ -15416,11 +14741,7 @@ pub unsafe fn StoreDoubleHole(state_: *mut CodeAssemblerState, p_0: *mut Node, p
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_double_hole(
-            t.live(),
-            TNode::<HeapObject>::unchecked_cast(p_0),
-            TNode::<IntPtrT>::unchecked_cast(p_1),
-        );
+        CodeStubAssembler::store_double_hole(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1));
     }
 }
 
@@ -15428,11 +14749,7 @@ pub unsafe fn StoreDoubleUndefined(state_: *mut CodeAssemblerState, p_0: *mut No
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_double_undefined(
-            t.live(),
-            TNode::<HeapObject>::unchecked_cast(p_0),
-            TNode::<IntPtrT>::unchecked_cast(p_1),
-        );
+        CodeStubAssembler::store_double_undefined(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1));
     }
 }
 
@@ -15442,9 +14759,9 @@ pub unsafe fn StoreFeedbackVectorSlot(state_: *mut CodeAssemblerState, p_0: *mut
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_feedback_vector_slot(
             t.live(),
-            TNode::<FeedbackVector>::unchecked_cast(p_0),
-            TNode::<UintPtrT>::unchecked_cast(p_1),
-            TNode::<UnionHeapObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_2)),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_2)),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
             0,
         );
@@ -15464,9 +14781,9 @@ pub unsafe fn StoreFeedbackVectorSlot_5(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_feedback_vector_slot(
             t.live(),
-            TNode::<FeedbackVector>::unchecked_cast(p_0),
-            TNode::<UintPtrT>::unchecked_cast(p_1),
-            TNode::<UnionHeapObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_2)),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_2)),
             WriteBarrierMode::from_raw(p_3 as u32),
             p_4 as i32,
         );
@@ -15482,11 +14799,11 @@ pub unsafe fn StoreFixedArrayElement_Object(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_fixed_array_element_t_node_object::<IntPtrT>(
+        CodeStubAssembler::store_fixed_array_element_t_node_object(
             t.live(),
-            TNode::<FixedArray>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             TNode::<IntPtrT>::unchecked_cast(p_1),
-            TNode::<Object>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_2),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
             0,
             CheckBounds::Always,
@@ -15503,11 +14820,11 @@ pub unsafe fn StoreFixedArrayElement_Smi(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_fixed_array_element_t_node::<Smi>(
+        CodeStubAssembler::store_fixed_array_element_t_node(
             t.live(),
-            TNode::<FixedArray>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             TNode::<Smi>::unchecked_cast(p_1),
-            TNode::<Smi>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_2),
             0,
         );
     }
@@ -15523,11 +14840,11 @@ pub unsafe fn StoreFixedArrayElement_Smi_Object_constexpr_WriteBarrierMode(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_fixed_array_element_t_node_object::<Smi>(
+        CodeStubAssembler::store_fixed_array_element_t_node_object(
             t.live(),
-            TNode::<FixedArray>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             TNode::<Smi>::unchecked_cast(p_1),
-            TNode::<Object>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_2),
             WriteBarrierMode::from_raw(p_3 as u32),
             0,
             CheckBounds::Always,
@@ -15544,11 +14861,11 @@ pub unsafe fn StoreFixedDoubleArrayElement_Smi(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_fixed_double_array_element::<Smi>(
+        CodeStubAssembler::store_fixed_double_array_element(
             t.live(),
-            TNode::<FixedDoubleArray>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             TNode::<Smi>::unchecked_cast(p_1),
-            TNode::<Float64T>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_2),
             CheckBounds::Always,
         );
     }
@@ -15558,9 +14875,9 @@ pub unsafe fn StoreFixedDoubleArrayUndefined(state_: *mut CodeAssemblerState, p_
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_fixed_double_array_undefined::<Smi>(
+        CodeStubAssembler::store_fixed_double_array_undefined(
             t.live(),
-            TNode::<FixedDoubleArray>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             TNode::<Smi>::unchecked_cast(p_1),
         );
     }
@@ -15572,8 +14889,8 @@ pub unsafe fn StoreFullTaggedNoWriteBarrier(state_: *mut CodeAssemblerState, p_0
         CodeStubAssembler::construct(t.p(), state_);
         CodeAssembler::store_full_tagged_no_write_barrier(
             t.live() as *mut CodeAssembler,
-            TNode::<RawPtrT>::unchecked_cast(p_0),
-            TNode::<Object>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
         );
     }
 }
@@ -15584,8 +14901,8 @@ pub unsafe fn StoreJSArrayBufferViewByteLength(state_: *mut CodeAssemblerState, 
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_js_array_buffer_view_byte_length(
             t.live(),
-            TNode::<JSArrayBufferView>::unchecked_cast(p_0),
-            TNode::<UintPtrT>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
         );
     }
 }
@@ -15596,8 +14913,8 @@ pub unsafe fn StoreJSArrayBufferViewByteOffset(state_: *mut CodeAssemblerState, 
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_js_array_buffer_view_byte_offset(
             t.live(),
-            TNode::<JSArrayBufferView>::unchecked_cast(p_0),
-            TNode::<UintPtrT>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
         );
     }
 }
@@ -15608,7 +14925,7 @@ pub unsafe fn StoreJSFunctionPrototypeOrInitialMap(state_: *mut CodeAssemblerSta
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_js_function_prototype_or_initial_map(
             t.live(),
-            TNode::<JSFunction>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             TNodeJSReceiverTuple2::from_t_node_js_receiver_union(TNodeJSReceiverTheHole::unchecked_cast(p_1)),
         );
     }
@@ -15627,10 +14944,10 @@ pub unsafe fn StoreJSTypedArrayElementFromNumeric(
         TypedArrayBuiltinsAssembler::construct(t.p(), state_);
         TypedArrayBuiltinsAssembler::store_js_typed_array_element_from_numeric(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<JSTypedArray>::unchecked_cast(p_1),
-            TNode::<UintPtrT>::unchecked_cast(p_2),
-            TNode::<Numeric>::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
             ElementsKind::from_raw(p_4 as u8),
         );
     }
@@ -15650,10 +14967,10 @@ pub unsafe fn StoreJSTypedArrayElementFromTagged(
         TypedArrayBuiltinsAssembler::construct(t.p(), state_);
         TypedArrayBuiltinsAssembler::store_js_typed_array_element_from_tagged(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<JSTypedArray>::unchecked_cast(p_1),
-            TNode::<UintPtrT>::unchecked_cast(p_2),
-            TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_3)),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::from_t_node_js_any(TNode::unchecked_cast(p_3)),
             ElementsKind::from_raw(p_4 as u8),
             p_5,
         );
@@ -15666,11 +14983,8 @@ pub unsafe fn StoreMathRandomState(state_: *mut CodeAssemblerState, p_0: *mut No
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_math_random_state(
             t.live(),
-            TNode::<ByteArray>::unchecked_cast(p_0),
-            TorqueStructXorShift128State {
-                s0: TNode::<Uint64T>::unchecked_cast(p_1),
-                s1: TNode::<Uint64T>::unchecked_cast(p_2),
-            },
+            TNode::unchecked_cast(p_0),
+            TorqueStructXorShift128State { s0: TNode::unchecked_cast(p_1), s1: TNode::unchecked_cast(p_2) },
         );
     }
 }
@@ -15685,15 +14999,12 @@ pub unsafe fn StoreReference_ArrayList(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            ArrayList,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<ArrayList>::unchecked_cast(value),
         );
     }
@@ -15708,12 +15019,9 @@ pub unsafe fn StoreReference_BoolT(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_reference_2::<BoolT, { MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
+        CodeStubAssembler::store_reference_2::<_, { MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<BoolT>::unchecked_cast(value),
         );
     }
@@ -15729,15 +15037,12 @@ pub unsafe fn StoreReference_Boolean(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Boolean,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Boolean>::unchecked_cast(value),
         );
     }
@@ -15753,15 +15058,12 @@ pub unsafe fn StoreReference_ByteArray(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            ByteArray,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<ByteArray>::unchecked_cast(value),
         );
     }
@@ -15777,15 +15079,12 @@ pub unsafe fn StoreReference_BytecodeWrapper(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            BytecodeWrapper,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<BytecodeWrapper>::unchecked_cast(value),
         );
     }
@@ -15801,15 +15100,12 @@ pub unsafe fn StoreReference_Cell(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Cell,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Cell>::unchecked_cast(value),
         );
     }
@@ -15825,15 +15121,12 @@ pub unsafe fn StoreReference_ClosureFeedbackCellArray(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            ClosureFeedbackCellArray,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<ClosureFeedbackCellArray>::unchecked_cast(value),
         );
     }
@@ -15849,15 +15142,12 @@ pub unsafe fn StoreReference_Context(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Context,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Context>::unchecked_cast(value),
         );
     }
@@ -15873,15 +15163,12 @@ pub unsafe fn StoreReference_CppGCManagedBase(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            CppGCManagedBase,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<CppGCManagedBase>::unchecked_cast(value),
         );
     }
@@ -15896,12 +15183,9 @@ pub unsafe fn StoreReference_CppHeapPointerT(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_reference_2::<CppHeapPointerT, { MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
+        CodeStubAssembler::store_reference_2::<_, { MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<CppHeapPointerT>::unchecked_cast(value),
         );
     }
@@ -15917,15 +15201,12 @@ pub unsafe fn StoreReference_EnumCache(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            EnumCache,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<EnumCache>::unchecked_cast(value),
         );
     }
@@ -15940,12 +15221,9 @@ pub unsafe fn StoreReference_ExternalPointerT(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_reference_2::<ExternalPointerT, { MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
+        CodeStubAssembler::store_reference_2::<_, { MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<ExternalPointerT>::unchecked_cast(value),
         );
     }
@@ -15961,15 +15239,12 @@ pub unsafe fn StoreReference_FeedbackCell(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            FeedbackCell,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<FeedbackCell>::unchecked_cast(value),
         );
     }
@@ -15985,15 +15260,12 @@ pub unsafe fn StoreReference_FixedArray(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            FixedArray,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<FixedArray>::unchecked_cast(value),
         );
     }
@@ -16009,15 +15281,12 @@ pub unsafe fn StoreReference_FixedArrayBase(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            FixedArrayBase,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<FixedArrayBase>::unchecked_cast(value),
         );
     }
@@ -16032,12 +15301,9 @@ pub unsafe fn StoreReference_Float32T(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_reference_2::<Float32T, { MachineRepresentationOf_3::<Float32T>::VALUE as u8 }>(
+        CodeStubAssembler::store_reference_2::<_, { MachineRepresentationOf_3::<Float32T>::VALUE as u8 }>(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Float32T>::unchecked_cast(value),
         );
     }
@@ -16052,12 +15318,9 @@ pub unsafe fn StoreReference_Float64T(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_reference_2::<Float64T, { MachineRepresentationOf_3::<Float64T>::VALUE as u8 }>(
+        CodeStubAssembler::store_reference_2::<_, { MachineRepresentationOf_3::<Float64T>::VALUE as u8 }>(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Float64T>::unchecked_cast(value),
         );
     }
@@ -16073,15 +15336,12 @@ pub unsafe fn StoreReference_Foreign(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Foreign,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Foreign>::unchecked_cast(value),
         );
     }
@@ -16097,15 +15357,12 @@ pub unsafe fn StoreReference_HeapObject(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            HeapObject,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<HeapObject>::unchecked_cast(value),
         );
     }
@@ -16120,12 +15377,9 @@ pub unsafe fn StoreReference_Int16T(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_reference_2::<Int16T, { tnode::MACHINE_REPRESENTATION_OF_VALUE_2 as u8 }>(
+        CodeStubAssembler::store_reference_2::<_, { tnode::MACHINE_REPRESENTATION_OF_VALUE_2 as u8 }>(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Int16T>::unchecked_cast(value),
         );
     }
@@ -16140,12 +15394,9 @@ pub unsafe fn StoreReference_Int32T(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_reference_2::<Int32T, { MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
+        CodeStubAssembler::store_reference_2::<_, { MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Int32T>::unchecked_cast(value),
         );
     }
@@ -16160,15 +15411,9 @@ pub unsafe fn StoreReference_IntPtrT(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_reference_2::<
-            IntPtrT,
-            { crate::src::codegen::tnode::MACHINE_REPRESENTATION_OF_VALUE as u8 },
-        >(
+        CodeStubAssembler::store_reference_2::<_, { crate::src::codegen::tnode::MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<IntPtrT>::unchecked_cast(value),
         );
     }
@@ -16184,15 +15429,12 @@ pub unsafe fn StoreReference_InterceptorInfo(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            InterceptorInfo,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<InterceptorInfo>::unchecked_cast(value),
         );
     }
@@ -16208,15 +15450,12 @@ pub unsafe fn StoreReference_InternalizedString(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            InternalizedString,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<InternalizedString>::unchecked_cast(value),
         );
     }
@@ -16232,15 +15471,12 @@ pub unsafe fn StoreReference_JSAny(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            JSAny,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<JSAny>::unchecked_cast(value),
         );
     }
@@ -16256,15 +15492,12 @@ pub unsafe fn StoreReference_JSArray(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            JSArray,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<JSArray>::unchecked_cast(value),
         );
     }
@@ -16280,15 +15513,12 @@ pub unsafe fn StoreReference_JSArrayBuffer(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            JSArrayBuffer,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<JSArrayBuffer>::unchecked_cast(value),
         );
     }
@@ -16304,15 +15534,12 @@ pub unsafe fn StoreReference_JSFinalizationRegistry(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            JSFinalizationRegistry,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<JSFinalizationRegistry>::unchecked_cast(value),
         );
     }
@@ -16328,15 +15555,12 @@ pub unsafe fn StoreReference_JSFunction(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            JSFunction,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<JSFunction>::unchecked_cast(value),
         );
     }
@@ -16352,15 +15576,12 @@ pub unsafe fn StoreReference_JSGeneratorObject(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            JSGeneratorObject,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<JSGeneratorObject>::unchecked_cast(value),
         );
     }
@@ -16376,15 +15597,12 @@ pub unsafe fn StoreReference_JSGlobalProxy(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            JSGlobalProxy,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<JSGlobalProxy>::unchecked_cast(value),
         );
     }
@@ -16400,15 +15618,12 @@ pub unsafe fn StoreReference_JSObject(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            JSObject,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<JSObject>::unchecked_cast(value),
         );
     }
@@ -16424,15 +15639,12 @@ pub unsafe fn StoreReference_JSPromise(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            JSPromise,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<JSPromise>::unchecked_cast(value),
         );
     }
@@ -16448,15 +15660,12 @@ pub unsafe fn StoreReference_JSReceiver(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            JSReceiver,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<JSReceiver>::unchecked_cast(value),
         );
     }
@@ -16472,15 +15681,12 @@ pub unsafe fn StoreReference_Map(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Map,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Map as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Map>::unchecked_cast(value),
         );
     }
@@ -16496,15 +15702,12 @@ pub unsafe fn StoreReference_MaybeObject(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            MaybeObject,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<MaybeObject>::unchecked_cast(value),
         );
     }
@@ -16520,15 +15723,12 @@ pub unsafe fn StoreReference_Module(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Module,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Module>::unchecked_cast(value),
         );
     }
@@ -16544,15 +15744,12 @@ pub unsafe fn StoreReference_Name(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Name,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Name>::unchecked_cast(value),
         );
     }
@@ -16568,15 +15765,12 @@ pub unsafe fn StoreReference_NameToIndexHashTable(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            NameToIndexHashTable,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<NameToIndexHashTable>::unchecked_cast(value),
         );
     }
@@ -16592,15 +15786,12 @@ pub unsafe fn StoreReference_NativeContext(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            NativeContext,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<NativeContext>::unchecked_cast(value),
         );
     }
@@ -16616,15 +15807,12 @@ pub unsafe fn StoreReference_Number(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Number,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Number>::unchecked_cast(value),
         );
     }
@@ -16640,15 +15828,12 @@ pub unsafe fn StoreReference_Object(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Object,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Object>::unchecked_cast(value),
         );
     }
@@ -16664,15 +15849,12 @@ pub unsafe fn StoreReference_ObjectBoilerplateDescription(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            ObjectBoilerplateDescription,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<ObjectBoilerplateDescription>::unchecked_cast(value),
         );
     }
@@ -16688,15 +15870,12 @@ pub unsafe fn StoreReference_ObjectHashTable(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            ObjectHashTable,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<ObjectHashTable>::unchecked_cast(value),
         );
     }
@@ -16712,15 +15891,12 @@ pub unsafe fn StoreReference_PreparseData(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            PreparseData,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<PreparseData>::unchecked_cast(value),
         );
     }
@@ -16735,15 +15911,9 @@ pub unsafe fn StoreReference_RawPtrT(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_reference_2::<
-            RawPtrT,
-            { crate::src::codegen::tnode::MACHINE_REPRESENTATION_OF_VALUE as u8 },
-        >(
+        CodeStubAssembler::store_reference_2::<_, { crate::src::codegen::tnode::MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<RawPtrT>::unchecked_cast(value),
         );
     }
@@ -16759,15 +15929,12 @@ pub unsafe fn StoreReference_RegExpDataWrapper(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            RegExpDataWrapper,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<RegExpDataWrapper>::unchecked_cast(value),
         );
     }
@@ -16783,15 +15950,12 @@ pub unsafe fn StoreReference_Script(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Script,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Script>::unchecked_cast(value),
         );
     }
@@ -16807,15 +15971,12 @@ pub unsafe fn StoreReference_SharedFunctionInfo(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            SharedFunctionInfo,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<SharedFunctionInfo>::unchecked_cast(value),
         );
     }
@@ -16831,15 +15992,12 @@ pub unsafe fn StoreReference_Smi(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Smi,
+            _,
             { MachineRepresentationOf::<Smi>::VALUE as u8 },
             { StoreToObjectWriteBarrier::None as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Smi>::unchecked_cast(value),
         );
     }
@@ -16855,15 +16013,12 @@ pub unsafe fn StoreReference_StackTraceInfo(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            StackTraceInfo,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<StackTraceInfo>::unchecked_cast(value),
         );
     }
@@ -16879,15 +16034,12 @@ pub unsafe fn StoreReference_String(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            String,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<String>::unchecked_cast(value),
         );
     }
@@ -16902,12 +16054,9 @@ pub unsafe fn StoreReference_TrustedPointerT(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_reference_2::<TrustedPointerHandleT, { MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
+        CodeStubAssembler::store_reference_2::<_, { MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<TrustedPointerHandleT>::unchecked_cast(value),
         );
     }
@@ -16923,15 +16072,12 @@ pub unsafe fn StoreReference_TurbofanType(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            TurbofanType,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<TurbofanType>::unchecked_cast(value),
         );
     }
@@ -16946,12 +16092,9 @@ pub unsafe fn StoreReference_Uint16T(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_reference_2::<Uint16T, { tnode::MACHINE_REPRESENTATION_OF_VALUE_2 as u8 }>(
+        CodeStubAssembler::store_reference_2::<_, { tnode::MACHINE_REPRESENTATION_OF_VALUE_2 as u8 }>(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Uint16T>::unchecked_cast(value),
         );
     }
@@ -16966,12 +16109,9 @@ pub unsafe fn StoreReference_Uint32T(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_reference_2::<Uint32T, { MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
+        CodeStubAssembler::store_reference_2::<_, { MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Uint32T>::unchecked_cast(value),
         );
     }
@@ -16986,12 +16126,9 @@ pub unsafe fn StoreReference_Uint8T(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_reference_2::<Uint8T, { MachineRepresentationOf_3::<Uint8T>::VALUE as u8 }>(
+        CodeStubAssembler::store_reference_2::<_, { MachineRepresentationOf_3::<Uint8T>::VALUE as u8 }>(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Uint8T>::unchecked_cast(value),
         );
     }
@@ -17006,15 +16143,9 @@ pub unsafe fn StoreReference_UintPtrT(
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::store_reference_2::<
-            UintPtrT,
-            { crate::src::codegen::tnode::MACHINE_REPRESENTATION_OF_VALUE as u8 },
-        >(
+        CodeStubAssembler::store_reference_2::<_, { crate::src::codegen::tnode::MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<UintPtrT>::unchecked_cast(value),
         );
     }
@@ -17030,15 +16161,12 @@ pub unsafe fn StoreReference_Union_AccessCheckInfo_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<AccessCheckInfo, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<AccessCheckInfo, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17054,15 +16182,12 @@ pub unsafe fn StoreReference_Union_ArrayList_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<ArrayList, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<ArrayList, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17078,15 +16203,12 @@ pub unsafe fn StoreReference_Union_AsyncGeneratorRequest_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<AsyncGeneratorRequest, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<AsyncGeneratorRequest, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17102,15 +16224,12 @@ pub unsafe fn StoreReference_Union_BigInt_Boolean_FixedArray_HeapNumber_JSReceiv
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionHeapNumberFixedArray,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<UnionHeapNumberFixedArray>::unchecked_cast(value),
         );
     }
@@ -17126,15 +16245,12 @@ pub unsafe fn StoreReference_Union_BigInt_Boolean_FunctionTemplateInfo_HeapNumbe
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionHeapNumberFunctionTemplateInfo,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<UnionHeapNumberFunctionTemplateInfo>::unchecked_cast(value),
         );
     }
@@ -17150,15 +16266,12 @@ pub unsafe fn StoreReference_Union_BigInt_Boolean_HeapNumber_JSReceiver_Null_Pro
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionJSReceiverSmi,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<UnionJSReceiverSmi>::unchecked_cast(value),
         );
     }
@@ -17174,15 +16287,12 @@ pub unsafe fn StoreReference_Union_BigInt_Boolean_HeapNumber_JSReceiver_Null_Smi
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionJSReceiverSourceTextModule,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<UnionJSReceiverSourceTextModule>::unchecked_cast(value),
         );
     }
@@ -17198,15 +16308,12 @@ pub unsafe fn StoreReference_Union_BigInt_Boolean_HeapNumber_JSReceiver_Null_Smi
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionJSReceiverString,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<UnionJSReceiverString>::unchecked_cast(value),
         );
     }
@@ -17222,15 +16329,12 @@ pub unsafe fn StoreReference_Union_BigInt_HeapNumber_Smi_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union4<BigInt, HeapNumber, Smi, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNodeBigInt::unchecked_cast(value),
         );
     }
@@ -17246,15 +16350,12 @@ pub unsafe fn StoreReference_Union_BreakPoint_FixedArray_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union3<BreakPoint, FixedArray, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union3<BreakPoint, FixedArray, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17270,15 +16371,12 @@ pub unsafe fn StoreReference_Union_ByteArray_FixedArray(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<ByteArray, FixedArray>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<ByteArray, FixedArray>>::unchecked_cast(value),
         );
     }
@@ -17294,15 +16392,12 @@ pub unsafe fn StoreReference_Union_ByteArray_Smi(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<ByteArray, Smi>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<ByteArray, Smi>>::unchecked_cast(value),
         );
     }
@@ -17318,15 +16413,12 @@ pub unsafe fn StoreReference_Union_Cell_Smi(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<Cell, Smi>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<Cell, Smi>>::unchecked_cast(value),
         );
     }
@@ -17342,15 +16434,12 @@ pub unsafe fn StoreReference_Union_Cell_Smi_Weak_HeapObject(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union3<Cell, Smi, Weak<HeapObject>>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNodeCell::unchecked_cast(value),
         );
     }
@@ -17366,15 +16455,12 @@ pub unsafe fn StoreReference_Union_Cell_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<Cell, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<Cell, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17390,15 +16476,12 @@ pub unsafe fn StoreReference_Union_ClosureFeedbackCellArray_FeedbackVector_Undef
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union3<ClosureFeedbackCellArray, FeedbackVector, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union3<ClosureFeedbackCellArray, FeedbackVector, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17414,15 +16497,12 @@ pub unsafe fn StoreReference_Union_Code_Smi(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<Code, Smi>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<Code, Smi>>::unchecked_cast(value),
         );
     }
@@ -17438,15 +16518,12 @@ pub unsafe fn StoreReference_Union_CoverageInfo_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<CoverageInfo, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<CoverageInfo, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17462,15 +16539,12 @@ pub unsafe fn StoreReference_Union_CppGCManagedBase_Smi(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<CppGCManagedBase, Smi>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<CppGCManagedBase, Smi>>::unchecked_cast(value),
         );
     }
@@ -17486,15 +16560,12 @@ pub unsafe fn StoreReference_Union_DescriptorArray_WasmStruct(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<DescriptorArray, WasmStruct>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<DescriptorArray, WasmStruct>>::unchecked_cast(value),
         );
     }
@@ -17510,15 +16581,12 @@ pub unsafe fn StoreReference_Union_FeedbackMetadata_ScopeInfo_TheHole(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union3<FeedbackMetadata, ScopeInfo, TheHole>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union3<FeedbackMetadata, ScopeInfo, TheHole>>::unchecked_cast(value),
         );
     }
@@ -17534,15 +16602,12 @@ pub unsafe fn StoreReference_Union_FixedArrayBase_PropertyArray_Smi_SwissNameDic
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union4<FixedArrayBase, PropertyArray, Smi, SwissNameDictionary>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNodeFixedArrayBase::unchecked_cast(value),
         );
     }
@@ -17558,15 +16623,12 @@ pub unsafe fn StoreReference_Union_FixedArray_SharedFunctionInfo_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union3<FixedArray, SharedFunctionInfo, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union3<FixedArray, SharedFunctionInfo, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17582,15 +16644,12 @@ pub unsafe fn StoreReference_Union_FixedArray_Smi(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<FixedArray, Smi>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<FixedArray, Smi>>::unchecked_cast(value),
         );
     }
@@ -17606,15 +16665,12 @@ pub unsafe fn StoreReference_Union_FixedArray_Smi_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union3<FixedArray, Smi, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union3<FixedArray, Smi, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17630,15 +16686,12 @@ pub unsafe fn StoreReference_Union_FixedArray_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<FixedArray, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<FixedArray, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17654,15 +16707,12 @@ pub unsafe fn StoreReference_Union_Foreign_Smi_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union3<Foreign, Smi, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union3<Foreign, Smi, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17678,15 +16728,12 @@ pub unsafe fn StoreReference_Union_FunctionTemplateInfo_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<FunctionTemplateInfo, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<FunctionTemplateInfo, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17702,15 +16749,12 @@ pub unsafe fn StoreReference_Union_FunctionTemplateRareData_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<FunctionTemplateRareData, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<FunctionTemplateRareData, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17726,15 +16770,12 @@ pub unsafe fn StoreReference_Union_HeapNumber_Smi(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<HeapNumber, Smi>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<HeapNumber, Smi>>::unchecked_cast(value),
         );
     }
@@ -17750,15 +16791,12 @@ pub unsafe fn StoreReference_Union_HeapObject_Smi_Weak_HeapObject(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union3<HeapObject, Smi, Weak<HeapObject>>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNodeHeapObject::unchecked_cast(value),
         );
     }
@@ -17774,15 +16812,12 @@ pub unsafe fn StoreReference_Union_InterceptorInfo_Smi_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union3<InterceptorInfo, Smi, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union3<InterceptorInfo, Smi, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17798,15 +16833,12 @@ pub unsafe fn StoreReference_Union_InterceptorInfo_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<InterceptorInfo, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<InterceptorInfo, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17822,15 +16854,12 @@ pub unsafe fn StoreReference_Union_JSArrayBuffer_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<JSArrayBuffer, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<JSArrayBuffer, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17846,15 +16875,12 @@ pub unsafe fn StoreReference_Union_JSBoundFunction_JSFunction_JSGeneratorObject_
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionJSObject,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<UnionJSObject>::unchecked_cast(value),
         );
     }
@@ -17870,15 +16896,12 @@ pub unsafe fn StoreReference_Union_JSBoundFunction_JSFunction_JSObject_JSProxy_J
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            JSCallable,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<JSCallable>::unchecked_cast(value),
         );
     }
@@ -17894,15 +16917,12 @@ pub unsafe fn StoreReference_Union_JSBoundFunction_JSFunction_JSObject_JSProxy_J
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionJSProxyUndefined,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<UnionJSProxyUndefined>::unchecked_cast(value),
         );
     }
@@ -17918,15 +16938,12 @@ pub unsafe fn StoreReference_Union_JSFinalizationRegistry_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<JSFinalizationRegistry, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<JSFinalizationRegistry, Undefined>>::unchecked_cast(value),
         );
     }
@@ -17942,15 +16959,12 @@ pub unsafe fn StoreReference_Union_JSFunction_JSGeneratorObject_SharedFunctionIn
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union3<JSFunction, JSGeneratorObject, SharedFunctionInfo>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union3<JSFunction, JSGeneratorObject, SharedFunctionInfo>>::unchecked_cast(value),
         );
     }
@@ -17966,15 +16980,12 @@ pub unsafe fn StoreReference_Union_JSFunction_Smi(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<JSFunction, Smi>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<JSFunction, Smi>>::unchecked_cast(value),
         );
     }
@@ -17990,15 +17001,12 @@ pub unsafe fn StoreReference_Union_JSFunction_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<JSFunction, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<JSFunction, Undefined>>::unchecked_cast(value),
         );
     }
@@ -18014,15 +17022,12 @@ pub unsafe fn StoreReference_Union_JSModuleNamespace_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<JSModuleNamespace, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<JSModuleNamespace, Undefined>>::unchecked_cast(value),
         );
     }
@@ -18038,15 +17043,12 @@ pub unsafe fn StoreReference_Union_JSObject_TheHole(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<JSObject, TheHole>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<JSObject, TheHole>>::unchecked_cast(value),
         );
     }
@@ -18062,15 +17064,12 @@ pub unsafe fn StoreReference_Union_JSObject_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            JSObjectOrUndefined,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<JSObjectOrUndefined>::unchecked_cast(value),
         );
     }
@@ -18086,15 +17085,12 @@ pub unsafe fn StoreReference_Union_JSPromise_PromiseCapability_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union3<JSPromise, PromiseCapability, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union3<JSPromise, PromiseCapability, Undefined>>::unchecked_cast(value),
         );
     }
@@ -18110,15 +17106,12 @@ pub unsafe fn StoreReference_Union_JSPromise_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<JSPromise, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<JSPromise, Undefined>>::unchecked_cast(value),
         );
     }
@@ -18134,15 +17127,12 @@ pub unsafe fn StoreReference_Union_JSProxy_Null(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<JSProxy, Null>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<JSProxy, Null>>::unchecked_cast(value),
         );
     }
@@ -18158,15 +17148,12 @@ pub unsafe fn StoreReference_Union_JSReceiver_Null(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            JSPrototype,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<JSPrototype>::unchecked_cast(value),
         );
     }
@@ -18182,15 +17169,12 @@ pub unsafe fn StoreReference_Union_JSReceiver_Symbol_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union3<JSReceiver, Symbol, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union3<JSReceiver, Symbol, Undefined>>::unchecked_cast(value),
         );
     }
@@ -18206,15 +17190,12 @@ pub unsafe fn StoreReference_Union_JSReceiver_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<JSReceiver, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<JSReceiver, Undefined>>::unchecked_cast(value),
         );
     }
@@ -18230,15 +17211,12 @@ pub unsafe fn StoreReference_Union_LoadHandler_Smi(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<LoadHandler, Smi>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<LoadHandler, Smi>>::unchecked_cast(value),
         );
     }
@@ -18254,15 +17232,12 @@ pub unsafe fn StoreReference_Union_Map_PrototypeInfo_PrototypeSharedClosureInfo_
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionSmi,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<UnionSmi>::unchecked_cast(value),
         );
     }
@@ -18278,15 +17253,12 @@ pub unsafe fn StoreReference_Union_Map_WeakArrayList(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<Map, WeakArrayList>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<Map, WeakArrayList>>::unchecked_cast(value),
         );
     }
@@ -18302,15 +17274,12 @@ pub unsafe fn StoreReference_Union_Null_WasmCustomMapWrapper(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<Null, WasmCustomMapWrapper>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<Null, WasmCustomMapWrapper>>::unchecked_cast(value),
         );
     }
@@ -18326,15 +17295,12 @@ pub unsafe fn StoreReference_Union_Null_Weak_HeapObject(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<Null, Weak<HeapObject>>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<Null, Weak<HeapObject>>>::unchecked_cast(value),
         );
     }
@@ -18350,15 +17316,12 @@ pub unsafe fn StoreReference_Union_ObjectTemplateInfo_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<ObjectTemplateInfo, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<ObjectTemplateInfo, Undefined>>::unchecked_cast(value),
         );
     }
@@ -18374,15 +17337,12 @@ pub unsafe fn StoreReference_Union_PromiseReaction_Smi(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<PromiseReaction, Smi>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<PromiseReaction, Smi>>::unchecked_cast(value),
         );
     }
@@ -18398,15 +17358,12 @@ pub unsafe fn StoreReference_Union_PrototypeSharedClosureInfo_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<PrototypeSharedClosureInfo, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<PrototypeSharedClosureInfo, Undefined>>::unchecked_cast(value),
         );
     }
@@ -18422,15 +17379,12 @@ pub unsafe fn StoreReference_Union_ScopeInfo_Smi_String(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union3<ScopeInfo, Smi, String>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union3<ScopeInfo, Smi, String>>::unchecked_cast(value),
         );
     }
@@ -18446,15 +17400,12 @@ pub unsafe fn StoreReference_Union_ScopeInfo_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<ScopeInfo, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<ScopeInfo, Undefined>>::unchecked_cast(value),
         );
     }
@@ -18470,15 +17421,12 @@ pub unsafe fn StoreReference_Union_Script_SharedFunctionInfo(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<Script, SharedFunctionInfo>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<Script, SharedFunctionInfo>>::unchecked_cast(value),
         );
     }
@@ -18494,15 +17442,12 @@ pub unsafe fn StoreReference_Union_Script_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<Script, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<Script, Undefined>>::unchecked_cast(value),
         );
     }
@@ -18518,15 +17463,12 @@ pub unsafe fn StoreReference_Union_SharedFunctionInfo_Smi(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<SharedFunctionInfo, Smi>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<SharedFunctionInfo, Smi>>::unchecked_cast(value),
         );
     }
@@ -18542,15 +17484,12 @@ pub unsafe fn StoreReference_Union_SharedFunctionInfo_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<SharedFunctionInfo, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<SharedFunctionInfo, Undefined>>::unchecked_cast(value),
         );
     }
@@ -18566,15 +17505,12 @@ pub unsafe fn StoreReference_Union_Smi_TheHole(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<Smi, TheHole>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<Smi, TheHole>>::unchecked_cast(value),
         );
     }
@@ -18590,15 +17526,12 @@ pub unsafe fn StoreReference_Union_Smi_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<Smi, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<Smi, Undefined>>::unchecked_cast(value),
         );
     }
@@ -18614,15 +17547,12 @@ pub unsafe fn StoreReference_Union_Smi_WeakArrayList(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<Smi, WeakArrayList>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<Smi, WeakArrayList>>::unchecked_cast(value),
         );
     }
@@ -18638,15 +17568,12 @@ pub unsafe fn StoreReference_Union_SourceTextModule_TheHole(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<SourceTextModule, TheHole>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<SourceTextModule, TheHole>>::unchecked_cast(value),
         );
     }
@@ -18662,15 +17589,12 @@ pub unsafe fn StoreReference_Union_StackTraceInfo_TheHole(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<StackTraceInfo, TheHole>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<StackTraceInfo, TheHole>>::unchecked_cast(value),
         );
     }
@@ -18686,15 +17610,12 @@ pub unsafe fn StoreReference_Union_String_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<String, Undefined>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<String, Undefined>>::unchecked_cast(value),
         );
     }
@@ -18710,15 +17631,12 @@ pub unsafe fn StoreReference_Union_Undefined_WeakArrayList(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<Undefined, WeakArrayList>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<Undefined, WeakArrayList>>::unchecked_cast(value),
         );
     }
@@ -18734,15 +17652,12 @@ pub unsafe fn StoreReference_Union_Undefined_WeakCell(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<Undefined, WeakCell>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<Undefined, WeakCell>>::unchecked_cast(value),
         );
     }
@@ -18758,15 +17673,12 @@ pub unsafe fn StoreReference_Union_WeakArrayList_WeakFixedArray(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<WeakArrayList, WeakFixedArray>,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<Union<WeakArrayList, WeakFixedArray>>::unchecked_cast(value),
         );
     }
@@ -18782,15 +17694,12 @@ pub unsafe fn StoreReference_WasmCustomMap(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            WasmCustomMap,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<WasmCustomMap>::unchecked_cast(value),
         );
     }
@@ -18806,15 +17715,12 @@ pub unsafe fn StoreReference_WasmFuncRef(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            WasmFuncRef,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<WasmFuncRef>::unchecked_cast(value),
         );
     }
@@ -18830,15 +17736,12 @@ pub unsafe fn StoreReference_WasmModuleObject(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            WasmModuleObject,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<WasmModuleObject>::unchecked_cast(value),
         );
     }
@@ -18854,15 +17757,12 @@ pub unsafe fn StoreReference_WasmStackObject(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            WasmStackObject,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<WasmStackObject>::unchecked_cast(value),
         );
     }
@@ -18878,15 +17778,12 @@ pub unsafe fn StoreReference_WeakArrayList(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            WeakArrayList,
+            _,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
             t.live(),
-            CodeStubAssemblerReference {
-                object: TNode::<Object>::unchecked_cast(object),
-                offset: TNode::<IntPtrT>::unchecked_cast(offset),
-            },
+            CodeStubAssemblerReference { object: TNode::unchecked_cast(object), offset: TNode::unchecked_cast(offset) },
             TNode::<WeakArrayList>::unchecked_cast(value),
         );
     }
@@ -18904,10 +17801,10 @@ pub unsafe fn StoreSwissNameDictionaryEnumToEntryMapping(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_swiss_name_dictionary_enum_to_entry_mapping(
             t.live(),
-            TNode::<SwissNameDictionary>::unchecked_cast(p_0),
-            TNode::<IntPtrT>::unchecked_cast(p_1),
-            TNode::<IntPtrT>::unchecked_cast(p_2),
-            TNode::<Int32T>::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
         );
     }
 }
@@ -18924,10 +17821,10 @@ pub unsafe fn StoreSwissNameDictionaryKeyAndValue(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_swiss_name_dictionary_key_and_value(
             t.live(),
-            TNode::<SwissNameDictionary>::unchecked_cast(p_0),
-            TNode::<IntPtrT>::unchecked_cast(p_1),
-            TNode::<Object>::unchecked_cast(p_2),
-            TNode::<Object>::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
         );
     }
 }
@@ -18944,10 +17841,10 @@ pub unsafe fn StoreSwissNameDictionaryPropertyDetails(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_swiss_name_dictionary_property_details(
             t.live(),
-            TNode::<SwissNameDictionary>::unchecked_cast(p_0),
-            TNode::<IntPtrT>::unchecked_cast(p_1),
-            TNode::<IntPtrT>::unchecked_cast(p_2),
-            TNode::<Uint8T>::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
         );
     }
 }
@@ -18962,9 +17859,9 @@ pub unsafe fn StoreWeakReferenceInFeedbackVector(
     CodeStubAssembler::construct(t.p(), state_);
     TNodeHeapObject::from_t_node_maybe_object(CodeStubAssembler::store_weak_reference_in_feedback_vector(
         t.live(),
-        TNode::<FeedbackVector>::unchecked_cast(p_0),
-        TNode::<UintPtrT>::unchecked_cast(p_1),
-        TNode::<HeapObject>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
         0,
     ))
     .to_node_ptr()
@@ -18976,9 +17873,9 @@ pub unsafe fn StoreWord8(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *
         DataViewBuiltinsAssembler::construct(t.p(), state_);
         DataViewBuiltinsAssembler::store_word8(
             t.live(),
-            TNode::<RawPtrT>::unchecked_cast(p_0),
-            TNode::<UintPtrT>::unchecked_cast(p_1),
-            TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_2)),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_2)),
         );
     }
 }
@@ -18988,9 +17885,9 @@ pub unsafe fn StrictEqual(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: 
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::strict_equal(
         t.live(),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_0)),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
-        std::ptr::null_mut::<TypedCodeAssemblerVariable<Smi>>(),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
+        ptr::null_mut(),
     )
     .to_node_ptr()
 }
@@ -18998,12 +17895,8 @@ pub unsafe fn StrictEqual(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: 
 pub unsafe fn StringCharCodeAt(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::string_char_code_at(
-        t.live(),
-        TNode::<String>::unchecked_cast(p_0),
-        TNode::<UintPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::string_char_code_at(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn StringConstant(state_: *mut CodeAssemblerState, p_0: *const i8) -> *mut Node {
@@ -19015,20 +17908,19 @@ pub unsafe fn StringConstant(state_: *mut CodeAssemblerState, p_0: *const i8) ->
 pub unsafe fn StringFromSingleCharCode(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::string_from_single_char_code(t.live(), TNode::<Uint8T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::string_from_single_char_code(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn StringFromSingleCharCode_char16(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::string_from_single_char_code_uint16_t(t.live(), TNode::<Uint16T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeStubAssembler::string_from_single_char_code_uint16_t(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn StringFromSingleUTF16EncodedCodePoint(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, StringBuiltinsAssembler);
     StringBuiltinsAssembler::construct(t.p(), state_);
-    StringBuiltinsAssembler::string_from_single_utf16_encoded_code_point(t.live(), TNode::<Int32T>::unchecked_cast(p_0))
+    StringBuiltinsAssembler::string_from_single_utf16_encoded_code_point(t.live(), TNode::unchecked_cast(p_0))
         .to_node_ptr()
 }
 
@@ -19042,13 +17934,13 @@ pub unsafe fn StringStringConstant(state_: *mut CodeAssemblerState) -> *mut Node
 pub unsafe fn StringToFloat64(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, WasmBuiltinsAssembler);
     WasmBuiltinsAssembler::construct(t.p(), state_);
-    WasmBuiltinsAssembler::string_to_float64(t.live(), TNode::<String>::unchecked_cast(p_0)).to_node_ptr()
+    WasmBuiltinsAssembler::string_to_float64(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn StringToNumber(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::string_to_number(t.live(), TNode::<String>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::string_to_number(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn StringWriteToFlatOneByte(
@@ -19063,10 +17955,10 @@ pub unsafe fn StringWriteToFlatOneByte(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::string_write_to_flat_one_byte(
             t.live(),
-            TNode::<String>::unchecked_cast(p_0),
-            TNode::<RawPtrT>::unchecked_cast(p_1),
-            TNode::<Int32T>::unchecked_cast(p_2),
-            TNode::<Int32T>::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
         );
     }
 }
@@ -19083,10 +17975,10 @@ pub unsafe fn StringWriteToFlatTwoByte(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::string_write_to_flat_two_byte(
             t.live(),
-            TNode::<String>::unchecked_cast(p_0),
-            TNode::<RawPtrT>::unchecked_cast(p_1),
-            TNode::<Int32T>::unchecked_cast(p_2),
-            TNode::<Int32T>::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
         );
     }
 }
@@ -19096,9 +17988,9 @@ pub unsafe fn SubString(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *m
     StringBuiltinsAssembler::construct(t.p(), state_);
     StringBuiltinsAssembler::sub_string(
         t.live(),
-        TNode::<String>::unchecked_cast(p_0),
-        TNode::<UintPtrT>::unchecked_cast(p_1),
-        TNode::<UintPtrT>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -19121,9 +18013,9 @@ pub unsafe fn SwissNameDictionaryIncreaseElementCountOrBailout(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::swiss_name_dictionary_increase_element_count_or_bailout(
         t.live(),
-        TNode::<ByteArray>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-        TNode::<Uint32T>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
         p_3,
     )
     .to_node_ptr()
@@ -19141,10 +18033,10 @@ pub unsafe fn SwissNameDictionarySetCtrl(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::swiss_name_dictionary_set_ctrl(
             t.live(),
-            TNode::<SwissNameDictionary>::unchecked_cast(p_0),
-            TNode::<IntPtrT>::unchecked_cast(p_1),
-            TNode::<IntPtrT>::unchecked_cast(p_2),
-            TNode::<Uint8T>::unchecked_cast(p_3),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_3),
         );
     }
 }
@@ -19158,8 +18050,8 @@ pub unsafe fn SwissNameDictionaryUpdateCountsForDeletion(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::swiss_name_dictionary_update_counts_for_deletion(
         t.live(),
-        TNode::<ByteArray>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -19168,10 +18060,7 @@ pub unsafe fn SwitchFromTheCentralStack(state_: *mut CodeAssemblerState, p_0: *m
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeAssembler::switch_from_the_central_stack(
-            t.live() as *mut CodeAssembler,
-            TNode::<RawPtrT>::unchecked_cast(p_0),
-        );
+        CodeAssembler::switch_from_the_central_stack(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0));
     }
 }
 
@@ -19191,9 +18080,9 @@ pub unsafe fn TableHasKey(
     CollectionsBuiltinsAssembler::construct(t.p(), state_);
     CollectionsBuiltinsAssembler::table_has_key_ordered_hash_set(
         t.live(),
-        TNode::<Object>::from_t_node_context(TNode::<Context>::unchecked_cast(p_0)),
-        TNode::<OrderedHashSet>::unchecked_cast(p_1),
-        TNode::<JSAny>::unchecked_cast(p_2),
+        TNode::from_t_node_context(TNode::unchecked_cast(p_0)),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -19208,9 +18097,9 @@ pub unsafe fn TableHasKey_OrderedHashMap(
     CollectionsBuiltinsAssembler::construct(t.p(), state_);
     CollectionsBuiltinsAssembler::table_has_key(
         t.live(),
-        TNode::<Object>::from_t_node_context(TNode::<Context>::unchecked_cast(p_0)),
-        TNode::<OrderedHashMap>::unchecked_cast(p_1),
-        TNode::<JSAny>::unchecked_cast(p_2),
+        TNode::from_t_node_context(TNode::unchecked_cast(p_0)),
+        TNode::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -19220,8 +18109,8 @@ pub unsafe fn TaggedEqual(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: 
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_equal(
         t.live(),
-        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::<UnionHoleContext>::unchecked_cast(p_0)),
-        TNode::<UnionHeapObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_1)),
+        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_object(TNode::unchecked_cast(p_1)),
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1492_VALUE.p() }),
     )
     .to_node_ptr()
@@ -19236,8 +18125,8 @@ pub unsafe fn TaggedEqual_MaybeObject_MaybeObject(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_equal(
         t.live(),
-        TNode::<UnionHeapObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_0)),
-        TNode::<UnionHeapObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_1)),
+        TNode::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_0)),
+        TNode::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_1)),
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_916_VALUE.p() }),
     )
     .to_node_ptr()
@@ -19252,8 +18141,8 @@ pub unsafe fn TaggedEqual_Object_TaggedWithIdentity(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_equal(
         t.live(),
-        TNode::<UnionHeapObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_0)),
-        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::<UnionHoleContext>::unchecked_cast(p_1)),
+        TNode::from_t_node_object(TNode::unchecked_cast(p_0)),
+        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::unchecked_cast(p_1)),
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_591_VALUE.p() }),
     )
     .to_node_ptr()
@@ -19268,8 +18157,8 @@ pub unsafe fn TaggedEqual_TaggedWithIdentity(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_equal(
         t.live(),
-        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::<UnionHoleContext>::unchecked_cast(p_0)),
-        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::<UnionHoleContext>::unchecked_cast(p_1)),
+        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::unchecked_cast(p_0)),
+        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::unchecked_cast(p_1)),
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1013_VALUE.p() }),
     )
     .to_node_ptr()
@@ -19278,39 +18167,31 @@ pub unsafe fn TaggedEqual_TaggedWithIdentity(
 pub unsafe fn TaggedIndexToIntPtr(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::tagged_index_to_int_ptr(t.live(), TNode::<TaggedIndex>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::tagged_index_to_int_ptr(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn TaggedIndexToSmi(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::tagged_index_to_smi(t.live(), TNode::<TaggedIndex>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::tagged_index_to_smi(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn TaggedIsNotSmi(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::tagged_is_not_smi(
-        t.live(),
-        TNode::<MaybeObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_0)),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::tagged_is_not_smi(t.live(), TNode::from_t_node_object(TNode::unchecked_cast(p_0))).to_node_ptr()
 }
 
 pub unsafe fn TaggedIsPositiveSmi(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::tagged_is_positive_smi(t.live(), TNode::<Object>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::tagged_is_positive_smi(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn TaggedIsSmi(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::tagged_is_smi(
-        t.live(),
-        TNode::<MaybeObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_0)),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::tagged_is_smi(t.live(), TNode::from_t_node_object(TNode::unchecked_cast(p_0))).to_node_ptr()
 }
 
 pub unsafe fn TaggedNotEqual(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -19318,8 +18199,8 @@ pub unsafe fn TaggedNotEqual(state_: *mut CodeAssemblerState, p_0: *mut Node, p_
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_not_equal(
         t.live(),
-        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::<UnionHoleContext>::unchecked_cast(p_0)),
-        TNode::<UnionHeapObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_1)),
+        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_object(TNode::unchecked_cast(p_1)),
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_314_VALUE.p() }),
     )
     .to_node_ptr()
@@ -19334,8 +18215,8 @@ pub unsafe fn TaggedNotEqual_MaybeObject_MaybeObject(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_not_equal(
         t.live(),
-        TNode::<UnionHeapObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_0)),
-        TNode::<UnionHeapObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_1)),
+        TNode::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_0)),
+        TNode::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_1)),
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1856_VALUE.p() }),
     )
     .to_node_ptr()
@@ -19350,8 +18231,8 @@ pub unsafe fn TaggedNotEqual_Object_TaggedWithIdentity(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_not_equal(
         t.live(),
-        TNode::<UnionHeapObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_0)),
-        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::<UnionHoleContext>::unchecked_cast(p_1)),
+        TNode::from_t_node_object(TNode::unchecked_cast(p_0)),
+        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::unchecked_cast(p_1)),
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1069_VALUE.p() }),
     )
     .to_node_ptr()
@@ -19366,8 +18247,8 @@ pub unsafe fn TaggedNotEqual_TaggedWithIdentity(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_not_equal(
         t.live(),
-        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::<UnionHoleContext>::unchecked_cast(p_0)),
-        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::<UnionHoleContext>::unchecked_cast(p_1)),
+        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::unchecked_cast(p_0)),
+        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::unchecked_cast(p_1)),
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1779_VALUE.p() }),
     )
     .to_node_ptr()
@@ -19380,7 +18261,7 @@ pub unsafe fn TaggedToDirectString(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::tagged_to_direct_string(t.live(), TNode::<Object>::unchecked_cast(p_0), p_1).to_node_ptr()
+    CodeStubAssembler::tagged_to_direct_string(t.live(), TNode::unchecked_cast(p_0), p_1).to_node_ptr()
 }
 
 pub unsafe fn TaggedToHeapObject(
@@ -19390,7 +18271,7 @@ pub unsafe fn TaggedToHeapObject(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::tagged_to_heap_object(t.live(), TNode::<Object>::unchecked_cast(p_0), p_1).to_node_ptr()
+    CodeStubAssembler::tagged_to_heap_object(t.live(), TNode::unchecked_cast(p_0), p_1).to_node_ptr()
 }
 
 pub unsafe fn TaggedToPositiveSmi(
@@ -19400,33 +18281,33 @@ pub unsafe fn TaggedToPositiveSmi(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::tagged_to_positive_smi(t.live(), TNode::<Object>::unchecked_cast(p_0), p_1).to_node_ptr()
+    CodeStubAssembler::tagged_to_positive_smi(t.live(), TNode::unchecked_cast(p_0), p_1).to_node_ptr()
 }
 
 pub unsafe fn TaggedToSmi(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut CodeAssemblerLabel) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::tagged_to_smi(t.live(), TNode::<Object>::unchecked_cast(p_0), p_1).to_node_ptr()
+    CodeStubAssembler::tagged_to_smi(t.live(), TNode::unchecked_cast(p_0), p_1).to_node_ptr()
 }
 
 pub unsafe fn TdzHoleConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<TdzHole>::from_t_node_read_only(CodeStubAssembler::tdz_hole_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::tdz_hole_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn TerminateExecution(state_: *mut CodeAssemblerState, p_0: *mut Node) {
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::terminate_execution(t.live(), TNode::<Context>::unchecked_cast(p_0));
+        CodeStubAssembler::terminate_execution(t.live(), TNode::unchecked_cast(p_0));
     }
 }
 
 pub unsafe fn TheHoleConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<TheHole>::from_t_node_read_only(CodeStubAssembler::the_hole_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::the_hole_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn ThenStringConstant(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -19448,8 +18329,8 @@ pub unsafe fn ThrowIfNotJSReceiver(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::throw_if_not_js_receiver(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+            TNode::unchecked_cast(p_0),
+            TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
             MessageTemplate::from_raw(p_2 as i32),
             p_3,
         );
@@ -19462,11 +18343,11 @@ pub unsafe fn ThrowRangeError(state_: *mut CodeAssemblerState, p_0: *mut Node, p
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::throw_range_error(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             MessageTemplate::from_raw(p_1 as i32),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
     }
 }
@@ -19477,11 +18358,11 @@ pub unsafe fn ThrowRangeError_3(state_: *mut CodeAssemblerState, p_0: *mut Node,
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::throw_range_error(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             MessageTemplate::from_raw(p_1 as i32),
-            optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_2)),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            optional::from_value(TNode::<Object>::unchecked_cast(p_2)),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
     }
 }
@@ -19498,11 +18379,11 @@ pub unsafe fn ThrowRangeError_4(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::throw_range_error(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             MessageTemplate::from_raw(p_1 as i32),
-            optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_2)),
-            optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_3)),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            optional::from_value(TNode::<Object>::unchecked_cast(p_2)),
+            optional::from_value(TNode::<Object>::unchecked_cast(p_3)),
+            optional::from_nullopt_t(NULLOPT),
         );
     }
 }
@@ -19513,10 +18394,10 @@ pub unsafe fn ThrowTypeError(state_: *mut CodeAssemblerState, p_0: *mut Node, p_
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::throw_type_error(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             MessageTemplate::from_raw(p_1 as i32),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
         );
     }
 }
@@ -19533,11 +18414,11 @@ pub unsafe fn ThrowTypeError_4(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::throw_type_error_object(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             MessageTemplate::from_raw(p_1 as i32),
-            optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_2)),
-            optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_3)),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            optional::from_value(TNode::<Object>::unchecked_cast(p_2)),
+            optional::from_value(TNode::<Object>::unchecked_cast(p_3)),
+            optional::from_nullopt_t(NULLOPT),
         );
     }
 }
@@ -19555,11 +18436,11 @@ pub unsafe fn ThrowTypeError_5(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::throw_type_error_object(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             MessageTemplate::from_raw(p_1 as i32),
-            optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_2)),
-            optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_3)),
-            optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_4)),
+            optional::from_value(TNode::<Object>::unchecked_cast(p_2)),
+            optional::from_value(TNode::<Object>::unchecked_cast(p_3)),
+            optional::from_value(TNode::<Object>::unchecked_cast(p_4)),
         );
     }
 }
@@ -19570,11 +18451,11 @@ pub unsafe fn ThrowTypeError_Object(state_: *mut CodeAssemblerState, p_0: *mut N
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::throw_type_error_object(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             MessageTemplate::from_raw(p_1 as i32),
-            optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_2)),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            optional::from_value(TNode::<Object>::unchecked_cast(p_2)),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
     }
 }
@@ -19590,10 +18471,10 @@ pub unsafe fn ThrowTypeError_constexpr_string(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::throw_type_error(
             t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_0),
             MessageTemplate::from_raw(p_1 as i32),
             p_2,
-            std::ptr::null::<i8>(),
+            ptr::null(),
         );
     }
 }
@@ -19603,8 +18484,8 @@ pub unsafe fn ToBigInt(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mu
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::to_bigint(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -19614,8 +18495,8 @@ pub unsafe fn ToLength_Inline(state_: *mut CodeAssemblerState, p_0: *mut Node, p
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::to_length_inline(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -19625,8 +18506,8 @@ pub unsafe fn ToNumber(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mu
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::to_number(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
         BigIntHandling::Throw,
     )
     .to_node_ptr()
@@ -19637,8 +18518,8 @@ pub unsafe fn ToNumber_3(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::to_number(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
         BigIntHandling::from_raw(p_2 as i32),
     )
     .to_node_ptr()
@@ -19649,8 +18530,8 @@ pub unsafe fn ToNumber_Inline(state_: *mut CodeAssemblerState, p_0: *mut Node, p
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::to_number_inline(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -19660,8 +18541,8 @@ pub unsafe fn ToObject_Inline(state_: *mut CodeAssemblerState, p_0: *mut Node, p
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::to_object_inline(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -19669,7 +18550,7 @@ pub unsafe fn ToObject_Inline(state_: *mut CodeAssemblerState, p_0: *mut Node, p
 pub unsafe fn ToPrimitiveSymbolConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Symbol>::from_t_node_read_only(CodeStubAssembler::to_primitive_symbol_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::to_primitive_symbol_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn ToStringStringConstant(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -19682,7 +18563,7 @@ pub unsafe fn ToStringStringConstant(state_: *mut CodeAssemblerState) -> *mut No
 pub unsafe fn ToStringTagSymbolConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Symbol>::from_t_node_read_only(CodeStubAssembler::to_string_tag_symbol_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::to_string_tag_symbol_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn ToString_Inline(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -19690,8 +18571,8 @@ pub unsafe fn ToString_Inline(state_: *mut CodeAssemblerState, p_0: *mut Node, p
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::to_string_inline(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -19706,9 +18587,9 @@ pub unsafe fn ToThisString(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::to_this_string_string(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
-        TNode::<String>::unchecked_cast(p_2),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -19724,8 +18605,8 @@ pub unsafe fn ToThisValue(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::to_this_value(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<JSAny>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
         PrimitiveType::from_raw(p_2 as i32),
         p_3,
     )
@@ -19743,8 +18624,8 @@ pub unsafe fn TransitionOrderedHashSetNoUpdate(
         CollectionsBuiltinsAssembler::construct(t.p(), state_);
         CollectionsBuiltinsAssembler::transition_ordered_hash_set_no_update(
             t.live(),
-            TNode::<OrderedHashSet>::unchecked_cast(p_0),
-            TNode::<IntPtrT>::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
         )
     };
     *to.add(0) = result.table.to_node_ptr();
@@ -19754,53 +18635,49 @@ pub unsafe fn TransitionOrderedHashSetNoUpdate(
 pub unsafe fn TrueConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<True>::from_t_node_read_only(CodeStubAssembler::true_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::true_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn TruncateFloat64ToFloat16(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::truncate_float64_to_float16(t.live(), TNode::<Float64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::truncate_float64_to_float16(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn TruncateFloat64ToFloat32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::truncate_float64_to_float32(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeAssembler::truncate_float64_to_float32(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn TruncateFloat64ToWord32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::truncate_float64_to_word32(t.live() as *mut CodeAssembler, TNode::<Float64T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeAssembler::truncate_float64_to_word32(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn TruncateHeapNumberValueToWord32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::truncate_heap_number_value_to_word32(t.live(), TNode::<HeapNumber>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeStubAssembler::truncate_heap_number_value_to_word32(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn TruncateInt64ToInt32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::truncate_int64_to_int32(t.live() as *mut CodeAssembler, TNode::<Int64T>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CodeAssembler::truncate_int64_to_int32(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn TruncateIntPtrToInt32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::truncate_int_ptr_to_int32(t.live(), TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::truncate_int_ptr_to_int32(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn TruncateNumberToWord32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::truncate_number_to_word32(t.live(), TNode::<Number>::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::truncate_number_to_word32(t.live(), TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn TruncateTaggedToFloat64(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -19808,8 +18685,8 @@ pub unsafe fn TruncateTaggedToFloat64(state_: *mut CodeAssemblerState, p_0: *mut
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::truncate_tagged_to_float64(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -19821,7 +18698,7 @@ pub unsafe fn TryFloat64ToInt32(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::try_float64_to_int32(t.live(), TNode::<Float64T>::unchecked_cast(p_0), p_1).to_node_ptr()
+    CodeStubAssembler::try_float64_to_int32(t.live(), TNode::unchecked_cast(p_0), p_1).to_node_ptr()
 }
 
 pub unsafe fn TryInt32Mul(
@@ -19832,13 +18709,8 @@ pub unsafe fn TryInt32Mul(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::try_int32_mul(
-        t.live(),
-        TNode::<Int32T>::unchecked_cast(p_0),
-        TNode::<Int32T>::unchecked_cast(p_1),
-        p_2,
-    )
-    .to_node_ptr()
+    CodeStubAssembler::try_int32_mul(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1), p_2)
+        .to_node_ptr()
 }
 
 pub unsafe fn TryIntPtrAdd(
@@ -19849,13 +18721,8 @@ pub unsafe fn TryIntPtrAdd(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::try_int_ptr_add(
-        t.live(),
-        TNode::<IntPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-        p_2,
-    )
-    .to_node_ptr()
+    CodeStubAssembler::try_int_ptr_add(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1), p_2)
+        .to_node_ptr()
 }
 
 pub unsafe fn TryMatchPreallocatedNumberString(
@@ -19865,14 +18732,13 @@ pub unsafe fn TryMatchPreallocatedNumberString(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::try_match_preallocated_number_string(t.live(), TNode::<Int32T>::unchecked_cast(p_0), p_1)
-        .to_node_ptr()
+    CodeStubAssembler::try_match_preallocated_number_string(t.live(), TNode::unchecked_cast(p_0), p_1).to_node_ptr()
 }
 
 pub unsafe fn TrySmiAbs(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut CodeAssemblerLabel) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::try_smi_abs(t.live(), TNode::<Smi>::unchecked_cast(p_0), p_1).to_node_ptr()
+    CodeStubAssembler::try_smi_abs(t.live(), TNode::unchecked_cast(p_0), p_1).to_node_ptr()
 }
 
 pub unsafe fn TrySmiAdd(
@@ -19883,8 +18749,7 @@ pub unsafe fn TrySmiAdd(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::try_smi_add(t.live(), TNode::<Smi>::unchecked_cast(p_0), TNode::<Smi>::unchecked_cast(p_1), p_2)
-        .to_node_ptr()
+    CodeStubAssembler::try_smi_add(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1), p_2).to_node_ptr()
 }
 
 pub unsafe fn TrySmiSub(
@@ -19895,8 +18760,7 @@ pub unsafe fn TrySmiSub(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::try_smi_sub(t.live(), TNode::<Smi>::unchecked_cast(p_0), TNode::<Smi>::unchecked_cast(p_1), p_2)
-        .to_node_ptr()
+    CodeStubAssembler::try_smi_sub(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1), p_2).to_node_ptr()
 }
 
 pub unsafe fn Uint16Constant(state_: *mut CodeAssemblerState, p_0: isize) -> *mut Node {
@@ -19908,23 +18772,15 @@ pub unsafe fn Uint16Constant(state_: *mut CodeAssemblerState, p_0: isize) -> *mu
 pub unsafe fn Uint32Add(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::uint32_add(
-        t.live() as *mut CodeAssembler,
-        TNode::<Uint32T>::unchecked_cast(p_0),
-        TNode::<Uint32T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::uint32_add(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Uint32Div(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::uint32_div(
-        t.live() as *mut CodeAssembler,
-        TNode::<Uint32T>::unchecked_cast(p_0),
-        TNode::<Uint32T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::uint32_div(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Uint32GreaterThan(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -19932,8 +18788,8 @@ pub unsafe fn Uint32GreaterThan(state_: *mut CodeAssemblerState, p_0: *mut Node,
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::uint32_greater_than(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_0)),
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_1)),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -19943,8 +18799,8 @@ pub unsafe fn Uint32GreaterThanOrEqual(state_: *mut CodeAssemblerState, p_0: *mu
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::uint32_greater_than_or_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_0)),
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_1)),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -19954,8 +18810,8 @@ pub unsafe fn Uint32LessThan(state_: *mut CodeAssemblerState, p_0: *mut Node, p_
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::uint32_less_than(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_0)),
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_1)),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -19965,8 +18821,8 @@ pub unsafe fn Uint32LessThanOrEqual(state_: *mut CodeAssemblerState, p_0: *mut N
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::uint32_less_than_or_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_0)),
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_1)),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -19974,45 +18830,29 @@ pub unsafe fn Uint32LessThanOrEqual(state_: *mut CodeAssemblerState, p_0: *mut N
 pub unsafe fn Uint32Mod(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::uint32_mod(
-        t.live() as *mut CodeAssembler,
-        TNode::<Uint32T>::unchecked_cast(p_0),
-        TNode::<Uint32T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::uint32_mod(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Uint32Mul(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::uint32_mul(
-        t.live() as *mut CodeAssembler,
-        TNode::<Uint32T>::unchecked_cast(p_0),
-        TNode::<Uint32T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::uint32_mul(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Uint32Sub(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::uint32_sub(
-        t.live() as *mut CodeAssembler,
-        TNode::<Uint32T>::unchecked_cast(p_0),
-        TNode::<Uint32T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::uint32_sub(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Uint64Add(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::uint64_add(
-        t.live() as *mut CodeAssembler,
-        TNode::<Uint64T>::unchecked_cast(p_0),
-        TNode::<Uint64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::uint64_add(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Uint64Constant(state_: *mut CodeAssemblerState, p_0: isize) -> *mut Node {
@@ -20024,34 +18864,22 @@ pub unsafe fn Uint64Constant(state_: *mut CodeAssemblerState, p_0: isize) -> *mu
 pub unsafe fn Uint64Mul(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::uint64_mul(
-        t.live() as *mut CodeAssembler,
-        TNode::<Uint64T>::unchecked_cast(p_0),
-        TNode::<Uint64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::uint64_mul(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Uint64Sub(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::uint64_sub(
-        t.live() as *mut CodeAssembler,
-        TNode::<Uint64T>::unchecked_cast(p_0),
-        TNode::<Uint64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::uint64_sub(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn UintPtrAdd(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::uint_ptr_add(
-        t.live() as *mut CodeAssembler,
-        TNode::<UintPtrT>::unchecked_cast(p_0),
-        TNode::<UintPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::uint_ptr_add(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn UintPtrGreaterThan(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -20059,8 +18887,8 @@ pub unsafe fn UintPtrGreaterThan(state_: *mut CodeAssemblerState, p_0: *mut Node
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::uint_ptr_greater_than(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_uint_ptr_t(TNode::<UintPtrT>::unchecked_cast(p_0)),
-        TNode::<WordT>::from_t_node_uint_ptr_t(TNode::<UintPtrT>::unchecked_cast(p_1)),
+        TNode::from_t_node_uint_ptr_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_uint_ptr_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20070,8 +18898,8 @@ pub unsafe fn UintPtrGreaterThanOrEqual(state_: *mut CodeAssemblerState, p_0: *m
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::uint_ptr_greater_than_or_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_uint_ptr_t(TNode::<UintPtrT>::unchecked_cast(p_0)),
-        TNode::<WordT>::from_t_node_uint_ptr_t(TNode::<UintPtrT>::unchecked_cast(p_1)),
+        TNode::from_t_node_uint_ptr_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_uint_ptr_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20081,8 +18909,8 @@ pub unsafe fn UintPtrLessThan(state_: *mut CodeAssemblerState, p_0: *mut Node, p
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::uint_ptr_less_than(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_uint_ptr_t(TNode::<UintPtrT>::unchecked_cast(p_0)),
-        TNode::<WordT>::from_t_node_uint_ptr_t(TNode::<UintPtrT>::unchecked_cast(p_1)),
+        TNode::from_t_node_uint_ptr_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_uint_ptr_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20092,8 +18920,8 @@ pub unsafe fn UintPtrLessThanOrEqual(state_: *mut CodeAssemblerState, p_0: *mut 
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::uint_ptr_less_than_or_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_uint_ptr_t(TNode::<UintPtrT>::unchecked_cast(p_0)),
-        TNode::<WordT>::from_t_node_uint_ptr_t(TNode::<UintPtrT>::unchecked_cast(p_1)),
+        TNode::from_t_node_uint_ptr_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_uint_ptr_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20101,42 +18929,32 @@ pub unsafe fn UintPtrLessThanOrEqual(state_: *mut CodeAssemblerState, p_0: *mut 
 pub unsafe fn UintPtrMin(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::uint_ptr_min(
-        t.live(),
-        TNode::<UintPtrT>::unchecked_cast(p_0),
-        TNode::<UintPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::uint_ptr_min(t.live(), TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1)).to_node_ptr()
 }
 
 pub unsafe fn UintPtrSub(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::uint_ptr_sub(
-        t.live() as *mut CodeAssembler,
-        TNode::<UintPtrT>::unchecked_cast(p_0),
-        TNode::<UintPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::uint_ptr_sub(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn UndefinedConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Undefined>::from_t_node_read_only(CodeStubAssembler::undefined_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::undefined_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn UndefinedContextCellConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<ContextCell>::from_t_node_read_only(CodeStubAssembler::undefined_context_cell_constant(t.live()))
-        .to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::undefined_context_cell_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn UninitializedSymbolConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Symbol>::from_t_node_read_only(CodeStubAssembler::uninitialized_symbol_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::uninitialized_symbol_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn UniqueIntPtrConstant(state_: *mut CodeAssemblerState, p_0: isize) -> *mut Node {
@@ -20156,9 +18974,9 @@ pub unsafe fn UnsafeStoreValueInOrderedHashMapEntry(
         CollectionsBuiltinsAssembler::construct(t.p(), state_);
         CollectionsBuiltinsAssembler::unsafe_store_value_in_ordered_hash_map_entry(
             t.live(),
-            TNode::<OrderedHashMap>::unchecked_cast(p_0),
-            TNode::<Object>::unchecked_cast(p_1),
-            TNode::<IntPtrT>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -20168,7 +18986,7 @@ pub unsafe fn Unsigned_RawPtr(state_: *mut CodeAssemblerState, p_0: *mut Node) -
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::unsigned_word_t(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_raw_ptr_t(TNode::<RawPtrT>::unchecked_cast(p_0)),
+        TNode::<WordT>::from_t_node_raw_ptr_t(TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -20176,11 +18994,8 @@ pub unsafe fn Unsigned_RawPtr(state_: *mut CodeAssemblerState, p_0: *mut Node) -
 pub unsafe fn Unsigned_int32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::unsigned(
-        t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_0)),
-    )
-    .to_node_ptr()
+    CodeAssembler::unsigned(t.live() as *mut CodeAssembler, TNode::from_t_node_int32_t(TNode::unchecked_cast(p_0)))
+        .to_node_ptr()
 }
 
 pub unsafe fn Unsigned_intptr(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -20188,7 +19003,7 @@ pub unsafe fn Unsigned_intptr(state_: *mut CodeAssemblerState, p_0: *mut Node) -
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::unsigned_word_t(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_int_ptr_t(TNode::<IntPtrT>::unchecked_cast(p_0)),
+        TNode::from_t_node_int_ptr_t(TNode::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -20205,11 +19020,9 @@ pub unsafe fn UpdateFeedback(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::update_feedback_heap_object(
             t.live(),
-            TNode::<Smi>::unchecked_cast(p_0),
-            TNode::<HeapObject>::from_t_node_feedback_vector_union(
-                TNode::<Union<FeedbackVector, Undefined>>::unchecked_cast(p_1),
-            ),
-            TNode::<UintPtrT>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::from_t_node_feedback_vector_union(TNode::unchecked_cast(p_1)),
+            TNode::unchecked_cast(p_2),
             UpdateFeedbackMode::from_raw(p_3 as i32),
         );
     }
@@ -20236,8 +19049,8 @@ pub unsafe fn ValidateTypedArrayAndGetLength(
     TypedArrayBuiltinsAssembler::construct(t.p(), state_);
     TypedArrayBuiltinsAssembler::validate_typed_array_and_get_length(
         t.live(),
-        TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_js_any(TNode::unchecked_cast(p_1)),
         p_2,
         TypedArrayAccessMode::from_raw(p_3 as i32),
     )
@@ -20254,20 +19067,19 @@ pub unsafe fn ValueOfStringConstant(state_: *mut CodeAssemblerState) -> *mut Nod
 pub unsafe fn WasmCrossInstanceCallSymbolConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Symbol>::from_t_node_read_only(CodeStubAssembler::wasm_cross_instance_call_symbol_constant(t.live()))
-        .to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::wasm_cross_instance_call_symbol_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn WasmNullConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<WasmNull>::from_t_node_read_only(CodeStubAssembler::wasm_null_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::wasm_null_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn WasmStringViewIterMapConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<Map>::from_t_node_read_only(CodeStubAssembler::wasm_string_view_iter_map_constant(t.live())).to_node_ptr()
+    TNode::from_t_node_read_only(CodeStubAssembler::wasm_string_view_iter_map_constant(t.live())).to_node_ptr()
 }
 
 pub unsafe fn WasmToJSWrapperFixedSlotCount(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -20279,12 +19091,8 @@ pub unsafe fn WasmToJSWrapperFixedSlotCount(state_: *mut CodeAssemblerState) -> 
 pub unsafe fn Word32And(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::word32_and(
-        t.live() as *mut CodeAssembler,
-        TNode::<Int32T>::unchecked_cast(p_0),
-        TNode::<Int32T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::word32_and(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Word32And_bool_bool(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -20292,8 +19100,8 @@ pub unsafe fn Word32And_bool_bool(state_: *mut CodeAssemblerState, p_0: *mut Nod
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word32_and_bool_t(
         t.live() as *mut CodeAssembler,
-        TNode::<BoolT>::unchecked_cast(p_0),
-        TNode::<BoolT>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -20303,8 +19111,8 @@ pub unsafe fn Word32And_uint32_uint32(state_: *mut CodeAssemblerState, p_0: *mut
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word32_and_uint32_t(
         t.live() as *mut CodeAssembler,
-        TNode::<Uint32T>::unchecked_cast(p_0),
-        TNode::<Uint32T>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -20312,21 +19120,15 @@ pub unsafe fn Word32And_uint32_uint32(state_: *mut CodeAssemblerState, p_0: *mut
 pub unsafe fn Word32BinaryNot(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::word32_binary_not(
-        t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node(TNode::<BoolT>::unchecked_cast(p_0)),
-    )
-    .to_node_ptr()
+    CodeAssembler::word32_binary_not(t.live() as *mut CodeAssembler, TNode::from_t_node(TNode::unchecked_cast(p_0)))
+        .to_node_ptr()
 }
 
 pub unsafe fn Word32Clz(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::word32_clz(
-        t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_0)),
-    )
-    .to_node_ptr()
+    CodeAssembler::word32_clz(t.live() as *mut CodeAssembler, TNode::from_t_node_int32_t(TNode::unchecked_cast(p_0)))
+        .to_node_ptr()
 }
 
 pub unsafe fn Word32Equal(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -20334,8 +19136,8 @@ pub unsafe fn Word32Equal(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: 
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word32_equal_word32_t(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_0)),
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_1)),
+        TNode::from_t_node_int32_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_int32_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20345,8 +19147,8 @@ pub unsafe fn Word32Equal_bool_bool(state_: *mut CodeAssemblerState, p_0: *mut N
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word32_equal_word32_t(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node(TNode::<BoolT>::unchecked_cast(p_0)),
-        TNode::<Word32T>::from_t_node(TNode::<BoolT>::unchecked_cast(p_1)),
+        TNode::from_t_node(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20356,8 +19158,8 @@ pub unsafe fn Word32Equal_uint32_uint32(state_: *mut CodeAssemblerState, p_0: *m
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word32_equal_word32_t(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_0)),
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_1)),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20367,8 +19169,8 @@ pub unsafe fn Word32NotEqual(state_: *mut CodeAssemblerState, p_0: *mut Node, p_
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word32_not_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_0)),
-        TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_1)),
+        TNode::from_t_node_int32_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_int32_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20378,8 +19180,8 @@ pub unsafe fn Word32NotEqual_bool_bool(state_: *mut CodeAssemblerState, p_0: *mu
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word32_not_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node(TNode::<BoolT>::unchecked_cast(p_0)),
-        TNode::<Word32T>::from_t_node(TNode::<BoolT>::unchecked_cast(p_1)),
+        TNode::from_t_node(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20393,8 +19195,8 @@ pub unsafe fn Word32NotEqual_uint32_uint32(
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word32_not_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_0)),
-        TNode::<Word32T>::from_t_node_uint32_t(TNode::<Uint32T>::unchecked_cast(p_1)),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_uint32_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20402,12 +19204,8 @@ pub unsafe fn Word32NotEqual_uint32_uint32(
 pub unsafe fn Word32Or(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::word32_or(
-        t.live() as *mut CodeAssembler,
-        TNode::<Int32T>::unchecked_cast(p_0),
-        TNode::<Int32T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::word32_or(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Word32Or_bool_bool(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -20415,8 +19213,8 @@ pub unsafe fn Word32Or_bool_bool(state_: *mut CodeAssemblerState, p_0: *mut Node
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word32_or_bool_t(
         t.live() as *mut CodeAssembler,
-        TNode::<BoolT>::unchecked_cast(p_0),
-        TNode::<BoolT>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -20426,8 +19224,8 @@ pub unsafe fn Word32Or_uint32_uint32(state_: *mut CodeAssemblerState, p_0: *mut 
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word32_or_uint32_t(
         t.live() as *mut CodeAssembler,
-        TNode::<Uint32T>::unchecked_cast(p_0),
-        TNode::<Uint32T>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -20435,23 +19233,15 @@ pub unsafe fn Word32Or_uint32_uint32(state_: *mut CodeAssemblerState, p_0: *mut 
 pub unsafe fn Word32Sar(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::word32_sar(
-        t.live() as *mut CodeAssembler,
-        TNode::<Int32T>::unchecked_cast(p_0),
-        TNode::<Int32T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::word32_sar(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Word32Shl(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::word32_shl(
-        t.live() as *mut CodeAssembler,
-        TNode::<Int32T>::unchecked_cast(p_0),
-        TNode::<Int32T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::word32_shl(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Word32Shl_uint32_uint32(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -20459,8 +19249,8 @@ pub unsafe fn Word32Shl_uint32_uint32(state_: *mut CodeAssemblerState, p_0: *mut
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word32_shl_uint32_t(
         t.live() as *mut CodeAssembler,
-        TNode::<Uint32T>::unchecked_cast(p_0),
-        TNode::<Uint32T>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -20468,23 +19258,15 @@ pub unsafe fn Word32Shl_uint32_uint32(state_: *mut CodeAssemblerState, p_0: *mut
 pub unsafe fn Word32Shr(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::word32_shr(
-        t.live() as *mut CodeAssembler,
-        TNode::<Uint32T>::unchecked_cast(p_0),
-        TNode::<Uint32T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::word32_shr(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Word64And(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::word64_and(
-        t.live() as *mut CodeAssembler,
-        TNode::<Uint64T>::unchecked_cast(p_0),
-        TNode::<Uint64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::word64_and(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Word64Equal_uint64_uint64(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -20492,8 +19274,8 @@ pub unsafe fn Word64Equal_uint64_uint64(state_: *mut CodeAssemblerState, p_0: *m
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word64_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<Word64T>::from_t_node_uint64_t(TNode::<Uint64T>::unchecked_cast(p_0)),
-        TNode::<Word64T>::from_t_node_uint64_t(TNode::<Uint64T>::unchecked_cast(p_1)),
+        TNode::<Word64T>::from_t_node_uint64_t(TNode::unchecked_cast(p_0)),
+        TNode::<Word64T>::from_t_node_uint64_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20501,7 +19283,7 @@ pub unsafe fn Word64Equal_uint64_uint64(state_: *mut CodeAssemblerState, p_0: *m
 pub unsafe fn Word64Not(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::word64_not(t.live() as *mut CodeAssembler, TNode::<Uint64T>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::word64_not(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn Word64NotEqual_uint64_uint64(
@@ -20513,8 +19295,8 @@ pub unsafe fn Word64NotEqual_uint64_uint64(
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word64_not_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<Word64T>::from_t_node_uint64_t(TNode::<Uint64T>::unchecked_cast(p_0)),
-        TNode::<Word64T>::from_t_node_uint64_t(TNode::<Uint64T>::unchecked_cast(p_1)),
+        TNode::<Word64T>::from_t_node_uint64_t(TNode::unchecked_cast(p_0)),
+        TNode::<Word64T>::from_t_node_uint64_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20522,23 +19304,15 @@ pub unsafe fn Word64NotEqual_uint64_uint64(
 pub unsafe fn Word64Sar(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::word64_sar(
-        t.live() as *mut CodeAssembler,
-        TNode::<Int64T>::unchecked_cast(p_0),
-        TNode::<Int64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::word64_sar(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Word64Shl_uint64_uint64(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::word64_shl(
-        t.live() as *mut CodeAssembler,
-        TNode::<Uint64T>::unchecked_cast(p_0),
-        TNode::<Uint64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::word64_shl(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn Word64Shr(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -20546,8 +19320,8 @@ pub unsafe fn Word64Shr(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *m
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word64_shr_uint64_t(
         t.live() as *mut CodeAssembler,
-        TNode::<Uint64T>::unchecked_cast(p_0),
-        TNode::<Uint64T>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -20555,23 +19329,15 @@ pub unsafe fn Word64Shr(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *m
 pub unsafe fn Word64Xor_uint64_uint64(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::word64_xor(
-        t.live() as *mut CodeAssembler,
-        TNode::<Uint64T>::unchecked_cast(p_0),
-        TNode::<Uint64T>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::word64_xor(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn WordAnd(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::word_and(
-        t.live() as *mut CodeAssembler,
-        TNode::<IntPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::word_and(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn WordAnd_uintptr_uintptr(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -20579,8 +19345,8 @@ pub unsafe fn WordAnd_uintptr_uintptr(state_: *mut CodeAssemblerState, p_0: *mut
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word_and_uint_ptr_t(
         t.live() as *mut CodeAssembler,
-        TNode::<UintPtrT>::unchecked_cast(p_0),
-        TNode::<UintPtrT>::unchecked_cast(p_1),
+        TNode::unchecked_cast(p_0),
+        TNode::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -20590,8 +19356,8 @@ pub unsafe fn WordEqual_intptr_intptr(state_: *mut CodeAssemblerState, p_0: *mut
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_int_ptr_t(TNode::<IntPtrT>::unchecked_cast(p_0)),
-        TNode::<WordT>::from_t_node_int_ptr_t(TNode::<IntPtrT>::unchecked_cast(p_1)),
+        TNode::from_t_node_int_ptr_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_int_ptr_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20601,8 +19367,8 @@ pub unsafe fn WordEqual_uintptr_uintptr(state_: *mut CodeAssemblerState, p_0: *m
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_uint_ptr_t(TNode::<UintPtrT>::unchecked_cast(p_0)),
-        TNode::<WordT>::from_t_node_uint_ptr_t(TNode::<UintPtrT>::unchecked_cast(p_1)),
+        TNode::from_t_node_uint_ptr_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_uint_ptr_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20610,7 +19376,7 @@ pub unsafe fn WordEqual_uintptr_uintptr(state_: *mut CodeAssemblerState, p_0: *m
 pub unsafe fn WordNot(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::word_not(t.live() as *mut CodeAssembler, TNode::<IntPtrT>::unchecked_cast(p_0)).to_node_ptr()
+    CodeAssembler::word_not(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn WordNotEqual_intptr_intptr(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -20618,8 +19384,8 @@ pub unsafe fn WordNotEqual_intptr_intptr(state_: *mut CodeAssemblerState, p_0: *
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word_not_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_int_ptr_t(TNode::<IntPtrT>::unchecked_cast(p_0)),
-        TNode::<WordT>::from_t_node_int_ptr_t(TNode::<IntPtrT>::unchecked_cast(p_1)),
+        TNode::from_t_node_int_ptr_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_int_ptr_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20633,8 +19399,8 @@ pub unsafe fn WordNotEqual_uintptr_uintptr(
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word_not_equal(
         t.live() as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_uint_ptr_t(TNode::<UintPtrT>::unchecked_cast(p_0)),
-        TNode::<WordT>::from_t_node_uint_ptr_t(TNode::<UintPtrT>::unchecked_cast(p_1)),
+        TNode::from_t_node_uint_ptr_t(TNode::unchecked_cast(p_0)),
+        TNode::from_t_node_uint_ptr_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20642,12 +19408,8 @@ pub unsafe fn WordNotEqual_uintptr_uintptr(
 pub unsafe fn WordOr(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::word_or(
-        t.live() as *mut CodeAssembler,
-        TNode::<IntPtrT>::unchecked_cast(p_0),
-        TNode::<IntPtrT>::unchecked_cast(p_1),
-    )
-    .to_node_ptr()
+    CodeAssembler::word_or(t.live() as *mut CodeAssembler, TNode::unchecked_cast(p_0), TNode::unchecked_cast(p_1))
+        .to_node_ptr()
 }
 
 pub unsafe fn WordSar(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -20655,8 +19417,8 @@ pub unsafe fn WordSar(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word_sar(
         t.live() as *mut CodeAssembler,
-        TNode::<IntPtrT>::unchecked_cast(p_0),
-        TNode::<IntegralT>::from_t_node_int_ptr_t(TNode::<IntPtrT>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_int_ptr_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20666,8 +19428,8 @@ pub unsafe fn WordShl(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word_shl(
         t.live() as *mut CodeAssembler,
-        TNode::<IntPtrT>::unchecked_cast(p_0),
-        TNode::<IntegralT>::from_t_node_int_ptr_t(TNode::<IntPtrT>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_int_ptr_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20677,8 +19439,8 @@ pub unsafe fn WordShl_uintptr_uintptr(state_: *mut CodeAssemblerState, p_0: *mut
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word_shl_uint_ptr_t(
         t.live() as *mut CodeAssembler,
-        TNode::<UintPtrT>::unchecked_cast(p_0),
-        TNode::<IntegralT>::from_t_node_uint_ptr_t(TNode::<UintPtrT>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_uint_ptr_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20688,8 +19450,8 @@ pub unsafe fn WordShr(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut
     CodeStubAssembler::construct(t.p(), state_);
     CodeAssembler::word_shr(
         t.live() as *mut CodeAssembler,
-        TNode::<UintPtrT>::unchecked_cast(p_0),
-        TNode::<IntegralT>::from_t_node_uint_ptr_t(TNode::<UintPtrT>::unchecked_cast(p_1)),
+        TNode::unchecked_cast(p_0),
+        TNode::from_t_node_uint_ptr_t(TNode::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20705,9 +19467,9 @@ pub unsafe fn WriteBigIntSignAndLength(
         BigIntBuiltinsAssembler::construct(t.p(), state_);
         BigIntBuiltinsAssembler::write_bigint_sign_and_length(
             t.live(),
-            TNode::<BigInt>::unchecked_cast(p_0),
-            TNode::<Uint32T>::unchecked_cast(p_1),
-            TNode::<IntPtrT>::unchecked_cast(p_2),
+            TNode::unchecked_cast(p_0),
+            TNode::unchecked_cast(p_1),
+            TNode::unchecked_cast(p_2),
         );
     }
 }
@@ -20716,7 +19478,7 @@ pub unsafe fn ZeroOutEmbedderOffsets(state_: *mut CodeAssemblerState, p_0: *mut 
     {
         rt::temp!(t, PromiseBuiltinsAssembler);
         PromiseBuiltinsAssembler::construct(t.p(), state_);
-        PromiseBuiltinsAssembler::zero_out_embedder_offsets(t.live(), TNode::<JSPromise>::unchecked_cast(p_0));
+        PromiseBuiltinsAssembler::zero_out_embedder_offsets(t.live(), TNode::unchecked_cast(p_0));
     }
 }
 
@@ -20729,7 +19491,7 @@ pub unsafe fn ZeroStringConstant(state_: *mut CodeAssemblerState) -> *mut Node {
 
 pub unsafe fn const_char_nullptr(state_: *mut CodeAssemblerState) -> *const i8 {
     let _ca_ = rt::scoped(CodeAssembler::new(state_));
-    std::ptr::null::<i8>()
+    ptr::null()
 }
 
 pub unsafe fn objectStringConstant(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -21103,10 +19865,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             label_may_have_side_effects,
             &raw mut nodes as *mut *mut Node,
         );
-        TorqueStructKeyValuePair {
-            key: TNode::<JSAny>::unchecked_cast(nodes[0]),
-            value: TNode::<JSAny>::unchecked_cast(nodes[1]),
-        }
+        TorqueStructKeyValuePair { key: TNode::unchecked_cast(nodes[0]), value: TNode::unchecked_cast(nodes[1]) }
     }
 
     /// https://crsrc.org/c/v8/src/builtins/collections.tq?l=251&c=1
@@ -21122,10 +19881,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             p_1.to_node_ptr(),
             &raw mut nodes as *mut *mut Node,
         );
-        TorqueStructKeyValuePair {
-            key: TNode::<JSAny>::unchecked_cast(nodes[0]),
-            value: TNode::<JSAny>::unchecked_cast(nodes[1]),
-        }
+        TorqueStructKeyValuePair { key: TNode::unchecked_cast(nodes[0]), value: TNode::unchecked_cast(nodes[1]) }
     }
 
     /// https://crsrc.org/c/v8/src/builtins/frames.tq?l=134&c=1
@@ -21145,11 +19901,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::CollectCallFeedback_1(
             (*this).state,
             p_0.to_node_ptr(),
-            LazyFunction::<JSAny>::get(
-                &mut rt::scoped(LazyFunction::<JSAny>::new(
-                    &mut rt::scoped(function_2::<TNode<JSAny>>::new_copy(p_1)).0,
-                ))
-                .0,
+            LazyFunction::get(
+                &mut rt::scoped(LazyFunction::<JSAny>::new(&mut rt::scoped(function_2::new_copy(p_1)).0)).0,
             ),
             p_2.to_node_ptr(),
             p_3.to_node_ptr(),
@@ -21238,10 +19991,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             p_1.next.to_node_ptr(),
             &raw mut nodes as *mut *mut Node,
         );
-        TorqueStructIteratorRecord {
-            object: TNode::<JSReceiver>::unchecked_cast(nodes[0]),
-            next: TNode::<JSAny>::unchecked_cast(nodes[1]),
-        }
+        TorqueStructIteratorRecord { object: TNode::unchecked_cast(nodes[0]), next: TNode::unchecked_cast(nodes[1]) }
     }
 
     /// https://crsrc.org/c/v8/src/builtins/iterator.tq?l=184&c=1
@@ -21347,9 +20097,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructPromiseResolvingFunctions {
-            resolve: TNode::<JSFunction>::unchecked_cast(nodes[0]),
-            reject: TNode::<JSFunction>::unchecked_cast(nodes[1]),
-            context: TNode::<Context>::unchecked_cast(nodes[2]),
+            resolve: TNode::unchecked_cast(nodes[0]),
+            reject: TNode::unchecked_cast(nodes[1]),
+            context: TNode::unchecked_cast(nodes[2]),
         }
     }
 
@@ -22473,9 +21223,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
         let mut nodes = rt::room!([*mut Node; 3]);
         crate::torque_generated::TestStruct2_0_to((*this).state, p_0.to_node_ptr(), &raw mut nodes as *mut *mut Node);
         TorqueStructTestStructA0 {
-            indexes: TNode::<FixedArray>::unchecked_cast(nodes[0]),
-            i: TNode::<Smi>::unchecked_cast(nodes[1]),
-            k: TNode::<Number>::unchecked_cast(nodes[2]),
+            indexes: TNode::unchecked_cast(nodes[0]),
+            i: TNode::unchecked_cast(nodes[1]),
+            k: TNode::unchecked_cast(nodes[2]),
         }
     }
 
@@ -22484,9 +21234,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
         let mut nodes = rt::room!([*mut Node; 3]);
         crate::torque_generated::TestStruct3_0_to((*this).state, p_0.to_node_ptr(), &raw mut nodes as *mut *mut Node);
         TorqueStructTestStructA0 {
-            indexes: TNode::<FixedArray>::unchecked_cast(nodes[0]),
-            i: TNode::<Smi>::unchecked_cast(nodes[1]),
-            k: TNode::<Number>::unchecked_cast(nodes[2]),
+            indexes: TNode::unchecked_cast(nodes[0]),
+            i: TNode::unchecked_cast(nodes[1]),
+            k: TNode::unchecked_cast(nodes[2]),
         }
     }
 
@@ -22496,14 +21246,14 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::TestStruct4_0_to((*this).state, p_0.to_node_ptr(), nodes as *mut *mut Node);
         TorqueStructTestStructC0 {
             x: TorqueStructTestStructA0 {
-                indexes: TNode::<FixedArray>::unchecked_cast((*nodes)[0]),
-                i: TNode::<Smi>::unchecked_cast((*nodes)[1]),
-                k: TNode::<Number>::unchecked_cast((*nodes)[2]),
+                indexes: TNode::unchecked_cast((*nodes)[0]),
+                i: TNode::unchecked_cast((*nodes)[1]),
+                k: TNode::unchecked_cast((*nodes)[2]),
             },
             y: TorqueStructTestStructA0 {
-                indexes: TNode::<FixedArray>::unchecked_cast((*nodes)[3]),
-                i: TNode::<Smi>::unchecked_cast((*nodes)[4]),
-                k: TNode::<Number>::unchecked_cast((*nodes)[5]),
+                indexes: TNode::unchecked_cast((*nodes)[3]),
+                i: TNode::unchecked_cast((*nodes)[4]),
+                k: TNode::unchecked_cast((*nodes)[5]),
             },
         }
     }
@@ -22691,12 +21441,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::TestGenericStruct2_0_to((*this).state, &raw mut nodes as *mut *mut Node);
         TorqueStructTestTupleTestTupleIntptrSmiTestTupleSmiIntptr0 {
             fst: TorqueStructTestTupleIntptrSmi0 {
-                fst: TNode::<IntPtrT>::unchecked_cast(nodes[0]),
-                snd: TNode::<Smi>::unchecked_cast(nodes[1]),
+                fst: TNode::unchecked_cast(nodes[0]),
+                snd: TNode::unchecked_cast(nodes[1]),
             },
             snd: TorqueStructTestTupleSmiIntptr0 {
-                fst: TNode::<Smi>::unchecked_cast(nodes[2]),
-                snd: TNode::<IntPtrT>::unchecked_cast(nodes[3]),
+                fst: TNode::unchecked_cast(nodes[2]),
+                snd: TNode::unchecked_cast(nodes[3]),
             },
         }
     }
@@ -22774,8 +21524,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn TestRunLazyTwice(this: *mut Self, p_0: *mut function_2<TNode<Smi>>) -> TNode<Smi> {
         TNode::unchecked_cast(crate::torque_generated::TestRunLazyTwice_0(
             (*this).state,
-            LazyFunction::<Smi>::get(
-                &mut rt::scoped(LazyFunction::<Smi>::new(&mut rt::scoped(function_2::<TNode<Smi>>::new_copy(p_0)).0)).0,
+            LazyFunction::get(
+                &mut rt::scoped(LazyFunction::<Smi>::new(&mut rt::scoped(function_2::new_copy(p_0)).0)).0,
             ),
         ))
     }
@@ -22833,11 +21583,11 @@ impl TorqueGeneratedExportedMacrosAssembler {
         rt::local!(nodes, [*mut Node; 5]);
         crate::torque_generated::WasmToJSWrapper_0_to((*this).state, p_0.to_node_ptr(), nodes as *mut *mut Node);
         TorqueStructWasmToJSResult {
-            pop_count: TNode::<IntPtrT>::unchecked_cast((*nodes)[0]),
-            result0: TNode::<IntPtrT>::unchecked_cast((*nodes)[1]),
-            result1: TNode::<IntPtrT>::unchecked_cast((*nodes)[2]),
-            result2: TNode::<Float64T>::unchecked_cast((*nodes)[3]),
-            result3: TNode::<Float64T>::unchecked_cast((*nodes)[4]),
+            pop_count: TNode::unchecked_cast((*nodes)[0]),
+            result0: TNode::unchecked_cast((*nodes)[1]),
+            result1: TNode::unchecked_cast((*nodes)[2]),
+            result2: TNode::unchecked_cast((*nodes)[3]),
+            result3: TNode::unchecked_cast((*nodes)[4]),
         }
     }
 
@@ -22863,9 +21613,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceObjectMutableReferenceObject0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -23019,9 +21769,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceObjectMutableReferenceObject0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -23148,9 +21898,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceMaybeObjectMutableReferenceMaybeObject0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -24646,9 +23396,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceSmiORTheHoleMutableReferenceSmiORTheHole0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -24821,9 +23571,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceMaybeObjectMutableReferenceMaybeObject0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -25017,9 +23767,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint8MutableReferenceUint8_0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -25123,9 +23873,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceContextMutableReferenceContext0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -25229,10 +23979,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             p_0.to_node_ptr(),
             &raw mut nodes as *mut *mut Node,
         );
-        TorqueStructPositionInfo0 {
-            start: TNode::<Smi>::unchecked_cast(nodes[0]),
-            end: TNode::<Smi>::unchecked_cast(nodes[1]),
-        }
+        TorqueStructPositionInfo0 { start: TNode::unchecked_cast(nodes[0]), end: TNode::unchecked_cast(nodes[1]) }
     }
 
     /// https://crsrc.org/c/v8/src/objects/scope-info.tq?l=133&c=3
@@ -25257,9 +24004,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceFloat64OrUndefinedOrHoleMutableReferenceFloat64OrUndefinedOrHole0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -25276,9 +24023,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint8MutableReferenceUint8_0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -25366,9 +24113,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceSmiMutableReferenceSmi0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -25590,9 +24337,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceCoverageInfoSlotMutableReferenceCoverageInfoSlot0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -25861,9 +24608,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceDescriptorEntryMutableReferenceDescriptorEntry0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -25937,9 +24684,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceFeedbackCellMutableReferenceFeedbackCell0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -26122,9 +24869,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceMaybeObjectMutableReferenceMaybeObject0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -26217,9 +24964,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceObjectMutableReferenceObject0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -26264,9 +25011,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceProtectedPointerSmiORTrustedObjectMutableReferenceProtectedPointerSmiORTrustedObject0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -26311,9 +25058,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceMaybeObjectMutableReferenceMaybeObject0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -26358,9 +25105,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceMaybeObjectMutableReferenceMaybeObject0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -26401,7 +25148,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             p_0.to_node_ptr(),
             &raw mut nodes as *mut *mut Node,
         );
-        TorqueStructSliceProtectedPointerSmiORTrustedObjectORWeakTrustedObjectMutableReferenceProtectedPointerSmiORTrustedObjectORWeakTrustedObject0 { object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]), offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]), length: TNode::<IntPtrT>::unchecked_cast(nodes[2]), unsafe_marker: TorqueStructUnsafe0 { _empty: 0 } }
+        TorqueStructSliceProtectedPointerSmiORTrustedObjectORWeakTrustedObjectMutableReferenceProtectedPointerSmiORTrustedObjectORWeakTrustedObject0 { object: TNode::unchecked_cast(nodes[0]), offset: TNode::unchecked_cast(nodes[1]), length: TNode::unchecked_cast(nodes[2]), unsafe_marker: TorqueStructUnsafe0 { _empty: 0 } }
     }
 
     /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=39&c=3
@@ -26459,9 +25206,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceObjectMutableReferenceObject0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -26502,9 +25249,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint8MutableReferenceUint8_0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -27307,9 +26054,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint8MutableReferenceUint8_0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -27435,10 +26182,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             p_0.to_node_ptr(),
             &raw mut nodes as *mut *mut Node,
         );
-        TorqueStructIteratorRecord {
-            object: TNode::<JSReceiver>::unchecked_cast(nodes[0]),
-            next: TNode::<JSAny>::unchecked_cast(nodes[1]),
-        }
+        TorqueStructIteratorRecord { object: TNode::unchecked_cast(nodes[0]), next: TNode::unchecked_cast(nodes[1]) }
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=23&c=3
@@ -27644,10 +26388,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             p_0.to_node_ptr(),
             &raw mut nodes as *mut *mut Node,
         );
-        TorqueStructIteratorRecord {
-            object: TNode::<JSReceiver>::unchecked_cast(nodes[0]),
-            next: TNode::<JSAny>::unchecked_cast(nodes[1]),
-        }
+        TorqueStructIteratorRecord { object: TNode::unchecked_cast(nodes[0]), next: TNode::unchecked_cast(nodes[1]) }
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=52&c=3
@@ -28175,10 +26916,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             p_0.to_node_ptr(),
             &raw mut nodes as *mut *mut Node,
         );
-        TorqueStructIteratorRecord {
-            object: TNode::<JSReceiver>::unchecked_cast(nodes[0]),
-            next: TNode::<JSAny>::unchecked_cast(nodes[1]),
-        }
+        TorqueStructIteratorRecord { object: TNode::unchecked_cast(nodes[0]), next: TNode::unchecked_cast(nodes[1]) }
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=221&c=3
@@ -28383,9 +27121,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint32MutableReferenceUint32_0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -28966,9 +27704,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceObjectMutableReferenceObject0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -29690,9 +28428,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint8MutableReferenceUint8_0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -29796,9 +28534,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint8MutableReferenceUint8_0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -29926,9 +28664,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint8MutableReferenceUint8_0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -30573,9 +29311,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceZeroORLoadHandlerMutableReferenceZeroORLoadHandler0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -31988,9 +30726,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceChar8ConstReferenceChar8_0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -32020,9 +30758,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceChar16ConstReferenceChar16_0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -32808,9 +31546,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint32MutableReferenceUint32_0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -32962,9 +31700,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint32MutableReferenceUint32_0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -33116,9 +31854,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceFloat64MutableReferenceFloat64_0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }
@@ -35420,9 +34158,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceObjectMutableReferenceObject0 {
-            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
-            offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
-            length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
+            object: TNode::unchecked_cast(nodes[0]),
+            offset: TNode::unchecked_cast(nodes[1]),
+            length: TNode::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
         }
     }

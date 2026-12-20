@@ -3,7 +3,7 @@
 use crate::imports::{
     temporal_rs_owned_relative_to_from_utf16_with_provider, temporal_rs_owned_relative_to_from_utf8_with_provider,
 };
-use crate::include::v8_maybe::{AssignMove, Destroy, New, NewWithZone};
+use crate::include::v8_maybe::{Dtor, New, NewWithZone, OpAssign};
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::string_view::{string_view, u16string_view};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Provider::Provider;
@@ -31,33 +31,34 @@ pub struct OwnedRelativeTo {
 
 impl OwnedRelativeTo {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { date: unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate>>::new(), zoned: unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime>>::new() }
-    }
+    pub unsafe fn new() -> Self { Self { date: unique_ptr::new(), zoned: unique_ptr::new() } }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { date: unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate>>::new_move(&raw mut (*other).date), zoned: unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime>>::new_move(&raw mut (*other).zoned) }
+        Self {
+            date: unique_ptr::new_move(&raw mut (*other).date),
+            zoned: unique_ptr::new_move(&raw mut (*other).zoned),
+        }
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate>>::assign_move_unique_ptr_3(&raw mut (*this).date, &raw mut (*other).date);
-        unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime>>::assign_move_unique_ptr_3(&raw mut (*this).zoned, &raw mut (*other).zoned);
+        unique_ptr::assign_move_unique_ptr_3(&raw mut (*this).date, &raw mut (*other).date);
+        unique_ptr::assign_move_unique_ptr_3(&raw mut (*this).zoned, &raw mut (*other).zoned);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime>>::destroy_5(&raw mut (*this).zoned);
-        unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate>>::destroy_5(&raw mut (*this).date);
+        unique_ptr::destroy_5(&raw mut (*this).zoned);
+        unique_ptr::destroy_5(&raw mut (*this).date);
     }
 }
 
 rt::forward!(OwnedRelativeTo as New: new() -> Self = Self::new);
 rt::forward!(OwnedRelativeTo as NewWithZone<*mut OwnedRelativeTo, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(OwnedRelativeTo as AssignMove<*mut OwnedRelativeTo, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(OwnedRelativeTo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(OwnedRelativeTo as OpAssign<*mut OwnedRelativeTo, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(OwnedRelativeTo as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for OwnedRelativeTo {
     #[inline(always)]
@@ -104,7 +105,7 @@ impl OwnedRelativeTo {
         *ret = {
             if result.is_ok {
                 <result<Self, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<Self>::new(&mut rt::scoped(Self::from_ffi(*result.ok())).0)).0,
+                    &mut rt::scoped(Ok::new(&mut rt::scoped(Self::from_ffi(*result.ok())).0)).0,
                 )
             } else {
                 <result<Self, TemporalError>>::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
@@ -127,7 +128,7 @@ impl OwnedRelativeTo {
         *ret = {
             if result.is_ok {
                 <result<Self, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<Self>::new(&mut rt::scoped(Self::from_ffi(*result.ok())).0)).0,
+                    &mut rt::scoped(Ok::new(&mut rt::scoped(Self::from_ffi(*result.ok())).0)).0,
                 )
             } else {
                 <result<Self, TemporalError>>::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
@@ -141,6 +142,6 @@ impl OwnedRelativeTo {
     pub unsafe fn from_ffi(c_struct: CapiOwnedRelativeTo) -> Self {
         // .date =
         // .zoned =
-        Self { date: unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate>>::with_p(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate::from_ffi(c_struct.date)), zoned: unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime>>::with_p(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::from_ffi(c_struct.zoned)) }
+        Self { date: unique_ptr::with_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate::from_ffi(c_struct.date)), zoned: unique_ptr::with_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::from_ffi(c_struct.zoned)) }
     }
 }

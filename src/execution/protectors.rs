@@ -13,9 +13,9 @@ use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::Object;
 use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::objects::tagged::Tagged;
 use crate::src::roots::roots::RootIndex;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -30,7 +30,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_array_buffer_detaching_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::ArrayBufferDetachingProtector,
         ));
@@ -40,7 +40,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_array_buffer_mutable_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::ArrayBufferMutableProtector,
         ));
@@ -50,7 +50,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_array_iterator_lookup_chain_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::ArrayIteratorProtector,
         ));
@@ -60,7 +60,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_array_species_lookup_chain_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::ArraySpeciesProtector,
         ));
@@ -70,7 +70,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_is_concat_spreadable_lookup_chain_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::IsConcatSpreadableProtector,
         ));
@@ -80,7 +80,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_map_iterator_lookup_chain_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::MapIteratorProtector,
         ));
@@ -90,17 +90,15 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_mega_dom_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
-            isolate,
-            RootIndex::MegaDOMProtector,
-        ));
+        let cell =
+            cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(isolate, RootIndex::MegaDOMProtector));
         is_smi_object(PropertyCell::value(cell.arrow()))
             && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
     }
 
     #[inline]
     pub unsafe fn is_no_date_time_configuration_change_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::NoDateTimeConfigurationChangeProtector,
         ));
@@ -110,7 +108,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_no_elements_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::NoElementsProtector,
         ));
@@ -120,7 +118,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_no_profiling_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::NoProfilingProtector,
         ));
@@ -130,7 +128,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_no_undetectable_objects_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::NoUndetectableObjectsProtector,
         ));
@@ -140,7 +138,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_number_string_not_regexp_like_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::NumberStringNotRegexpLikeProtector,
         ));
@@ -150,7 +148,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_promise_hook_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::PromiseHookProtector,
         ));
@@ -160,7 +158,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_promise_resolve_lookup_chain_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::PromiseResolveProtector,
         ));
@@ -170,7 +168,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_promise_species_lookup_chain_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::PromiseSpeciesProtector,
         ));
@@ -180,7 +178,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_promise_then_lookup_chain_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::PromiseThenProtector,
         ));
@@ -190,7 +188,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_regexp_species_lookup_chain_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::RegExpSpeciesProtector,
         ));
@@ -200,7 +198,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_set_iterator_lookup_chain_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::SetIteratorProtector,
         ));
@@ -210,7 +208,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_string_iterator_lookup_chain_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::StringIteratorProtector,
         ));
@@ -220,7 +218,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_string_length_overflow_lookup_chain_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::StringLengthProtector,
         ));
@@ -230,7 +228,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_string_wrapper_to_primitive_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::StringWrapperToPrimitiveProtector,
         ));
@@ -240,7 +238,7 @@ impl Protectors {
 
     #[inline]
     pub unsafe fn is_typed_array_species_lookup_chain_intact(isolate: *mut Isolate) -> bool {
-        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+        let cell = cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(Isolate::root(
             isolate,
             RootIndex::TypedArraySpeciesProtector,
         ));
@@ -250,13 +248,17 @@ impl Protectors {
 }
 
 pub unsafe fn trace_protector_invalidation(protector_name: *const i8) {
-    // TODO(jgruber): Remove the print_f once tracing can output to stdout.
-    print_f(c"Invalidating protector cell %s\n".as_ptr(), rt::va!(protector_name));
+    // DCHECK(v8_flags.trace_protector_invalidation);
+    // DCHECK(v8_flags.trace_protector_invalidation);
+    // TODO(jgruber): Remove the PrintF once tracing can output to stdout.
+    printf(c"Invalidating protector cell %s\n".as_ptr(), rt::va!(protector_name));
 }
 
 impl Protectors {
     pub unsafe fn invalidate_array_buffer_detaching(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_array_buffer_detaching_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"ArrayBufferDetaching".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedArrayBufferDetachingProtector);
@@ -264,10 +266,13 @@ impl Protectors {
             Factory::array_buffer_detaching_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_array_buffer_detaching_intact(isolate));
     }
 
     pub unsafe fn invalidate_array_buffer_mutable(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_array_buffer_mutable_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"ArrayBufferMutable".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedArrayBufferMutableProtector);
@@ -275,10 +280,13 @@ impl Protectors {
             Factory::array_buffer_mutable_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_array_buffer_mutable_intact(isolate));
     }
 
     pub unsafe fn invalidate_array_iterator_lookup_chain(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_array_iterator_lookup_chain_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"ArrayIteratorLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedArrayIteratorLookupChainProtector);
@@ -286,10 +294,13 @@ impl Protectors {
             Factory::array_iterator_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_array_iterator_lookup_chain_intact(isolate));
     }
 
     pub unsafe fn invalidate_array_species_lookup_chain(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_array_species_lookup_chain_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"ArraySpeciesLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedArraySpeciesLookupChainProtector);
@@ -297,10 +308,13 @@ impl Protectors {
             Factory::array_species_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_array_species_lookup_chain_intact(isolate));
     }
 
     pub unsafe fn invalidate_is_concat_spreadable_lookup_chain(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_is_concat_spreadable_lookup_chain_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"IsConcatSpreadableLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedIsConcatSpreadableLookupChainProtector);
@@ -308,10 +322,13 @@ impl Protectors {
             Factory::is_concat_spreadable_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_is_concat_spreadable_lookup_chain_intact(isolate));
     }
 
     pub unsafe fn invalidate_map_iterator_lookup_chain(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_map_iterator_lookup_chain_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"MapIteratorLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedMapIteratorLookupChainProtector);
@@ -319,10 +336,13 @@ impl Protectors {
             Factory::map_iterator_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_map_iterator_lookup_chain_intact(isolate));
     }
 
     pub unsafe fn invalidate_mega_dom(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_mega_dom_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"MegaDOM".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedMegaDOMProtector);
@@ -330,10 +350,13 @@ impl Protectors {
             Factory::mega_dom_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_mega_dom_intact(isolate));
     }
 
     pub unsafe fn invalidate_no_date_time_configuration_change(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_no_date_time_configuration_change_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"NoDateTimeConfigurationChange".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedNoDateTimeConfigurationChangeProtector);
@@ -341,10 +364,13 @@ impl Protectors {
             Factory::no_date_time_configuration_change_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_no_date_time_configuration_change_intact(isolate));
     }
 
     pub unsafe fn invalidate_no_elements(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_no_elements_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"NoElements".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedNoElementsProtector);
@@ -352,10 +378,13 @@ impl Protectors {
             Factory::no_elements_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_no_elements_intact(isolate));
     }
 
     pub unsafe fn invalidate_no_profiling(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_no_profiling_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"NoProfiling".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedNoProfilingProtector);
@@ -363,10 +392,13 @@ impl Protectors {
             Factory::no_profiling_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_no_profiling_intact(isolate));
     }
 
     pub unsafe fn invalidate_no_undetectable_objects(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_no_undetectable_objects_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"NoUndetectableObjects".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedNoUndetectableObjectsProtector);
@@ -374,10 +406,13 @@ impl Protectors {
             Factory::no_undetectable_objects_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_no_undetectable_objects_intact(isolate));
     }
 
     pub unsafe fn invalidate_number_string_not_regexp_like(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_number_string_not_regexp_like_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"NumberStringNotRegexpLike".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedNumberStringNotRegexpLikeProtector);
@@ -385,10 +420,13 @@ impl Protectors {
             Factory::number_string_not_regexp_like_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_number_string_not_regexp_like_intact(isolate));
     }
 
     pub unsafe fn invalidate_promise_hook(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_promise_hook_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"PromiseHook".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedPromiseHookProtector);
@@ -396,10 +434,13 @@ impl Protectors {
             Factory::promise_hook_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_promise_hook_intact(isolate));
     }
 
     pub unsafe fn invalidate_promise_resolve_lookup_chain(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_promise_resolve_lookup_chain_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"PromiseResolveLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedPromiseResolveLookupChainProtector);
@@ -407,10 +448,13 @@ impl Protectors {
             Factory::promise_resolve_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_promise_resolve_lookup_chain_intact(isolate));
     }
 
     pub unsafe fn invalidate_promise_species_lookup_chain(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_promise_species_lookup_chain_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"PromiseSpeciesLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedPromiseSpeciesLookupChainProtector);
@@ -418,10 +462,13 @@ impl Protectors {
             Factory::promise_species_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_promise_species_lookup_chain_intact(isolate));
     }
 
     pub unsafe fn invalidate_promise_then_lookup_chain(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_promise_then_lookup_chain_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"PromiseThenLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedPromiseThenLookupChainProtector);
@@ -429,10 +476,13 @@ impl Protectors {
             Factory::promise_then_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_promise_then_lookup_chain_intact(isolate));
     }
 
     pub unsafe fn invalidate_regexp_species_lookup_chain(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_regexp_species_lookup_chain_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"RegExpSpeciesLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedRegExpSpeciesLookupChainProtector);
@@ -440,10 +490,13 @@ impl Protectors {
             Factory::regexp_species_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_regexp_species_lookup_chain_intact(isolate));
     }
 
     pub unsafe fn invalidate_set_iterator_lookup_chain(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_set_iterator_lookup_chain_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"SetIteratorLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedSetIteratorLookupChainProtector);
@@ -451,10 +504,13 @@ impl Protectors {
             Factory::set_iterator_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_set_iterator_lookup_chain_intact(isolate));
     }
 
     pub unsafe fn invalidate_string_iterator_lookup_chain(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_string_iterator_lookup_chain_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"StringIteratorLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedStringIteratorLookupChainProtector);
@@ -462,10 +518,13 @@ impl Protectors {
             Factory::string_iterator_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_string_iterator_lookup_chain_intact(isolate));
     }
 
     pub unsafe fn invalidate_string_length_overflow_lookup_chain(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_string_length_overflow_lookup_chain_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"StringLengthOverflowLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedStringLengthOverflowLookupChainProtector);
@@ -473,10 +532,13 @@ impl Protectors {
             Factory::string_length_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_string_length_overflow_lookup_chain_intact(isolate));
     }
 
     pub unsafe fn invalidate_string_wrapper_to_primitive(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_string_wrapper_to_primitive_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"StringWrapperToPrimitive".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedStringWrapperToPrimitiveProtector);
@@ -484,10 +546,13 @@ impl Protectors {
             Factory::string_wrapper_to_primitive_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_string_wrapper_to_primitive_intact(isolate));
     }
 
     pub unsafe fn invalidate_typed_array_species_lookup_chain(isolate: *mut Isolate) {
-        if V8_FLAGS.trace_protector_invalidation.to_bool() {
+        // DCHECK(is_smi(isolate->factory()->cell()->value()));
+        rt::dcheck!(Self::is_typed_array_species_lookup_chain_intact(isolate));
+        if V8_FLAGS.trace_protector_invalidation.to_value() {
             trace_protector_invalidation(c"TypedArraySpeciesLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedTypedArraySpeciesLookupChainProtector);
@@ -495,5 +560,6 @@ impl Protectors {
             Factory::typed_array_species_protector(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         );
+        rt::dcheck!(!Self::is_typed_array_species_lookup_chain_intact(isolate));
     }
 }

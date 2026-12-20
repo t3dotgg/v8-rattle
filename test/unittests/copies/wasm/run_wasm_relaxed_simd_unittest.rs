@@ -75,14 +75,10 @@ pub static QFMA_ARRAY_F32: rt::Const<[FMOperation<f32>; 5]> = rt::Const::new([
 ]);
 
 #[inline]
-pub unsafe fn qfma_vector_f64() -> ConstVector<FMOperation<f64>> {
-    array_vector_const::<FMOperation<f64>, 5>(QFMA_ARRAY_F64.p())
-}
+pub unsafe fn qfma_vector_f64() -> ConstVector<FMOperation<f64>> { array_vector_const::<_, 5>(QFMA_ARRAY_F64.p()) }
 
 #[inline]
-pub unsafe fn qfma_vector_f32() -> ConstVector<FMOperation<f32>> {
-    array_vector_const::<FMOperation<f32>, 5>(QFMA_ARRAY_F32.p())
-}
+pub unsafe fn qfma_vector_f32() -> ConstVector<FMOperation<f32>> { array_vector_const::<_, 5>(QFMA_ARRAY_F32.p()) }
 
 /// Fused Multiply-Subtract performs -(a * b) + c.
 pub static QFMS_ARRAY_F64: rt::Const<[FMOperation<f64>; 5]> = rt::Const::new([
@@ -138,21 +134,17 @@ pub static QFMS_ARRAY_F32: rt::Const<[FMOperation<f32>; 5]> = rt::Const::new([
 ]);
 
 #[inline]
-pub unsafe fn qfms_vector_f64() -> ConstVector<FMOperation<f64>> {
-    array_vector_const::<FMOperation<f64>, 5>(QFMS_ARRAY_F64.p())
-}
+pub unsafe fn qfms_vector_f64() -> ConstVector<FMOperation<f64>> { array_vector_const::<_, 5>(QFMS_ARRAY_F64.p()) }
 
 #[inline]
-pub unsafe fn qfms_vector_f32() -> ConstVector<FMOperation<f32>> {
-    array_vector_const::<FMOperation<f32>, 5>(QFMS_ARRAY_F32.p())
-}
+pub unsafe fn qfms_vector_f32() -> ConstVector<FMOperation<f32>> { array_vector_const::<_, 5>(QFMS_ARRAY_F32.p()) }
 
 /// Helper to convert an array of T into an array of uint8_t to be used a v128
 /// constants.
 pub unsafe fn as_uint8(src: *const u8) -> array<u8, 16> {
     rt::local!(arr, array<u8, 16>);
     for i in 0..16usize {
-        write_little_endian_value_ptr::<u8>(array::<u8, 16>::index_mut(arr, 0).add(i), *src.add(i));
+        write_little_endian_value_ptr(array::index_mut(arr, 0).add(i), *src.add(i));
     }
     *arr
 }
@@ -177,60 +169,60 @@ pub unsafe fn relaxed_lane_select_test(
             SIMD_PREFIX as u8,
             (extract_prefixed_opcode_bytes(EXPR_S128_CONST) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             ((extract_prefixed_opcode_bytes(EXPR_S128_CONST) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *array::<u8, 16>::index_mut(&raw mut lhs, 0),
-            *array::<u8, 16>::index_mut(&raw mut lhs, 1),
-            *array::<u8, 16>::index_mut(&raw mut lhs, 2),
-            *array::<u8, 16>::index_mut(&raw mut lhs, 3),
-            *array::<u8, 16>::index_mut(&raw mut lhs, 4),
-            *array::<u8, 16>::index_mut(&raw mut lhs, 5),
-            *array::<u8, 16>::index_mut(&raw mut lhs, 6),
-            *array::<u8, 16>::index_mut(&raw mut lhs, 7),
-            *array::<u8, 16>::index_mut(&raw mut lhs, 8),
-            *array::<u8, 16>::index_mut(&raw mut lhs, 9),
-            *array::<u8, 16>::index_mut(&raw mut lhs, 10),
-            *array::<u8, 16>::index_mut(&raw mut lhs, 11),
-            *array::<u8, 16>::index_mut(&raw mut lhs, 12),
-            *array::<u8, 16>::index_mut(&raw mut lhs, 13),
-            *array::<u8, 16>::index_mut(&raw mut lhs, 14),
-            *array::<u8, 16>::index_mut(&raw mut lhs, 15),
+            *array::index_mut(&raw mut lhs, 0),
+            *array::index_mut(&raw mut lhs, 1),
+            *array::index_mut(&raw mut lhs, 2),
+            *array::index_mut(&raw mut lhs, 3),
+            *array::index_mut(&raw mut lhs, 4),
+            *array::index_mut(&raw mut lhs, 5),
+            *array::index_mut(&raw mut lhs, 6),
+            *array::index_mut(&raw mut lhs, 7),
+            *array::index_mut(&raw mut lhs, 8),
+            *array::index_mut(&raw mut lhs, 9),
+            *array::index_mut(&raw mut lhs, 10),
+            *array::index_mut(&raw mut lhs, 11),
+            *array::index_mut(&raw mut lhs, 12),
+            *array::index_mut(&raw mut lhs, 13),
+            *array::index_mut(&raw mut lhs, 14),
+            *array::index_mut(&raw mut lhs, 15),
             SIMD_PREFIX as u8,
             (extract_prefixed_opcode_bytes(EXPR_S128_CONST) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             ((extract_prefixed_opcode_bytes(EXPR_S128_CONST) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *array::<u8, 16>::index_mut(&raw mut rhs, 0),
-            *array::<u8, 16>::index_mut(&raw mut rhs, 1),
-            *array::<u8, 16>::index_mut(&raw mut rhs, 2),
-            *array::<u8, 16>::index_mut(&raw mut rhs, 3),
-            *array::<u8, 16>::index_mut(&raw mut rhs, 4),
-            *array::<u8, 16>::index_mut(&raw mut rhs, 5),
-            *array::<u8, 16>::index_mut(&raw mut rhs, 6),
-            *array::<u8, 16>::index_mut(&raw mut rhs, 7),
-            *array::<u8, 16>::index_mut(&raw mut rhs, 8),
-            *array::<u8, 16>::index_mut(&raw mut rhs, 9),
-            *array::<u8, 16>::index_mut(&raw mut rhs, 10),
-            *array::<u8, 16>::index_mut(&raw mut rhs, 11),
-            *array::<u8, 16>::index_mut(&raw mut rhs, 12),
-            *array::<u8, 16>::index_mut(&raw mut rhs, 13),
-            *array::<u8, 16>::index_mut(&raw mut rhs, 14),
-            *array::<u8, 16>::index_mut(&raw mut rhs, 15),
+            *array::index_mut(&raw mut rhs, 0),
+            *array::index_mut(&raw mut rhs, 1),
+            *array::index_mut(&raw mut rhs, 2),
+            *array::index_mut(&raw mut rhs, 3),
+            *array::index_mut(&raw mut rhs, 4),
+            *array::index_mut(&raw mut rhs, 5),
+            *array::index_mut(&raw mut rhs, 6),
+            *array::index_mut(&raw mut rhs, 7),
+            *array::index_mut(&raw mut rhs, 8),
+            *array::index_mut(&raw mut rhs, 9),
+            *array::index_mut(&raw mut rhs, 10),
+            *array::index_mut(&raw mut rhs, 11),
+            *array::index_mut(&raw mut rhs, 12),
+            *array::index_mut(&raw mut rhs, 13),
+            *array::index_mut(&raw mut rhs, 14),
+            *array::index_mut(&raw mut rhs, 15),
             SIMD_PREFIX as u8,
             (extract_prefixed_opcode_bytes(EXPR_S128_CONST) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             ((extract_prefixed_opcode_bytes(EXPR_S128_CONST) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            *array::<u8, 16>::index_mut(&raw mut mask, 0),
-            *array::<u8, 16>::index_mut(&raw mut mask, 1),
-            *array::<u8, 16>::index_mut(&raw mut mask, 2),
-            *array::<u8, 16>::index_mut(&raw mut mask, 3),
-            *array::<u8, 16>::index_mut(&raw mut mask, 4),
-            *array::<u8, 16>::index_mut(&raw mut mask, 5),
-            *array::<u8, 16>::index_mut(&raw mut mask, 6),
-            *array::<u8, 16>::index_mut(&raw mut mask, 7),
-            *array::<u8, 16>::index_mut(&raw mut mask, 8),
-            *array::<u8, 16>::index_mut(&raw mut mask, 9),
-            *array::<u8, 16>::index_mut(&raw mut mask, 10),
-            *array::<u8, 16>::index_mut(&raw mut mask, 11),
-            *array::<u8, 16>::index_mut(&raw mut mask, 12),
-            *array::<u8, 16>::index_mut(&raw mut mask, 13),
-            *array::<u8, 16>::index_mut(&raw mut mask, 14),
-            *array::<u8, 16>::index_mut(&raw mut mask, 15),
+            *array::index_mut(&raw mut mask, 0),
+            *array::index_mut(&raw mut mask, 1),
+            *array::index_mut(&raw mut mask, 2),
+            *array::index_mut(&raw mut mask, 3),
+            *array::index_mut(&raw mut mask, 4),
+            *array::index_mut(&raw mut mask, 5),
+            *array::index_mut(&raw mut mask, 6),
+            *array::index_mut(&raw mut mask, 7),
+            *array::index_mut(&raw mut mask, 8),
+            *array::index_mut(&raw mut mask, 9),
+            *array::index_mut(&raw mut mask, 10),
+            *array::index_mut(&raw mut mask, 11),
+            *array::index_mut(&raw mut mask, 12),
+            *array::index_mut(&raw mut mask, 13),
+            *array::index_mut(&raw mut mask, 14),
+            *array::index_mut(&raw mut mask, 15),
             SIMD_PREFIX as u8,
             (extract_prefixed_opcode_bytes(laneselect) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             ((extract_prefixed_opcode_bytes(laneselect) as i32 >> 7) & ((1 << 7) - 1)) as u8,

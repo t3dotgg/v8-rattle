@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/js-heap-broker-base.h
 
+use std::ptr;
 use crate::lib::memory::{default_delete, eq_unique_ptr, make_unique, unique_ptr};
 use crate::lib::optional::OptionalPersistentHandlesScope;
 use crate::src::base::logging::v8_fatal;
@@ -26,20 +27,13 @@ pub struct CanonicalHandles {
 
 impl CanonicalHandles {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>::destroy::<(), (), ()>(
-            &raw mut (*this).canonical_handles,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).canonical_handles); }
 
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, zone: *mut Zone) -> Self {
         Self {
             isolate,
-            canonical_handles: make_unique::<
-                CanonicalHandlesMap,
-                unique_ptr<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>,
-            >(CanonicalHandlesMap::new(
+            canonical_handles: make_unique(CanonicalHandlesMap::new(
                 Isolate::heap_mut(isolate),
                 ZoneAllocationPolicy::with_zone(zone),
             )),
@@ -49,10 +43,7 @@ impl CanonicalHandles {
     #[inline]
     pub unsafe fn create<T: Copy>(this: *mut Self, object: Tagged<T>) -> Handle<T> {
         rt::check!(
-            !eq_unique_ptr::<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>(
-                (*this).canonical_handles,
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            !eq_unique_ptr((*this).canonical_handles, ptr::null_mut()),
             v8_fatal,
             c"(canonical_handles_) != nullptr"
         );
@@ -61,21 +52,20 @@ impl CanonicalHandles {
             TaggedObject::from_tagged_impl(object.base.base),
         );
         if !find_result.already_exists {
-            *find_result.entry = Handle::<T>::with_object(object, (*this).isolate).base.location();
+            *find_result.entry = Handle::with_object(object, (*this).isolate).base.location();
         }
         Handle::with_location(*find_result.entry)
     }
 
     #[inline]
     pub unsafe fn create_handle<T: Copy>(this: *mut Self, handle: Handle<T>) -> Handle<T> {
-        Self::create::<T>(this, handle.deref())
+        Self::create(this, handle.deref())
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(canonical_handles);
     pub unsafe fn detach(this: *mut Self) -> unique_ptr<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>> {
-        unique_ptr::<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>::new_move(
-            &raw mut (*this).canonical_handles,
-        )
+        unique_ptr::new_move(&raw mut (*this).canonical_handles)
     }
 }
 
@@ -99,14 +89,12 @@ impl JSHeapBrokerTestBase {
         JSHeapBroker::construct(&raw mut (*this).broker, isolate, zone);
         (*this).broker_scope = JSHeapBrokerScopeForTesting::new(
             &raw mut (*this).broker,
-            make_unique::<CanonicalHandlesMap, unique_ptr<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>>(
-                CanonicalHandlesMap::new(Isolate::heap_mut(isolate), ZoneAllocationPolicy::with_zone(zone)),
-            ),
+            make_unique(CanonicalHandlesMap::new(Isolate::heap_mut(isolate), ZoneAllocationPolicy::with_zone(zone))),
         );
         _ = CurrentHeapBrokerScope::new(&raw mut (*this).broker);
         (*this).persistent_scope = OptionalPersistentHandlesScope::new();
         if !PersistentHandlesScope::is_active(isolate) {
-            OptionalPersistentHandlesScope::emplace_3::<Isolate>(&raw mut (*this).persistent_scope, &raw mut isolate);
+            OptionalPersistentHandlesScope::emplace_with_arg_2(&raw mut (*this).persistent_scope, &raw mut isolate);
         }
     }
 
@@ -123,7 +111,7 @@ impl JSHeapBrokerTestBase {
         _ = CurrentHeapBrokerScope::new(&raw mut (*this).broker);
         (*this).persistent_scope = OptionalPersistentHandlesScope::new();
         if !PersistentHandlesScope::is_active(isolate) {
-            OptionalPersistentHandlesScope::emplace_3::<Isolate>(&raw mut (*this).persistent_scope, &raw mut isolate);
+            OptionalPersistentHandlesScope::emplace_with_arg_2(&raw mut (*this).persistent_scope, &raw mut isolate);
         }
     }
 
@@ -144,7 +132,7 @@ impl JSHeapBrokerTestBase {
     pub unsafe fn broker(this: *mut Self) -> *mut JSHeapBroker { &raw mut (*this).broker }
 
     #[inline]
-    pub unsafe fn canonical_handle<T: Copy, T_2: Copy>(this: *mut Self, object: T) -> Handle<T_2>
+    pub unsafe fn canonical_handle<T_2: Copy, T: Copy>(this: *mut Self, object: T) -> Handle<T_2>
     where
         JSHeapBroker: CanonicalPersistentHandle<T, T_2>,
     {

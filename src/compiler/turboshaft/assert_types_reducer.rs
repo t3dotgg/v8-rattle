@@ -12,11 +12,11 @@ use crate::src::base::strong_alias::CanThrow;
 use crate::src::base::vector::Vector;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerAssertTypesReducer, AssemblerData, AssemblerOpInterfaceAssertTypesReducer, EmitProjectionReducer,
+    AssemblerAssertTypesReducer, AssemblerData, AssemblerOpInterfaceAssertTypesReducer, EmitProjectionReducer, New,
     OutputsRep,
 };
 use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy};
-use crate::src::compiler::turboshaft::index::{ConstOrV, LazyFrameState, OpIndex, V, Word32, Word64};
+use crate::src::compiler::turboshaft::index::{ConstOrV, OpIndex, V, Word64};
 use crate::src::compiler::turboshaft::operations::OperationT;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::representations::{RegisterRepresentation, RegisterRepresentationEnum};
@@ -49,9 +49,7 @@ pub struct AssertTypesReducer {
 impl AssertTypesReducer {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        UniformReducerAdapter::<
-            EmitProjectionReducer<ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>>,
-        >::construct::<(), (), AssemblerAssertTypesReducer, (), (), AssemblerAssertTypesReducer, ()>(
+        UniformReducerAdapter::construct::<(), (), AssemblerAssertTypesReducer, (), (), AssemblerAssertTypesReducer, ()>(
             this as *mut UniformReducerAdapter<
                 EmitProjectionReducer<
                     ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
@@ -65,9 +63,7 @@ impl AssertTypesReducer {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniformReducerAdapter::<
-            EmitProjectionReducer<ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>>,
-        >::destroy(
+        UniformReducerAdapter::destroy(
             this as *mut UniformReducerAdapter<
                 EmitProjectionReducer<
                     ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
@@ -91,7 +87,7 @@ impl AssertTypesReducer {
         operation: *const Op,
     ) -> OpIndex
     where
-        Continuation: ReduceInputGraph<Op, T, (), (), (), (), (), (), (), (), (), (), ()>
+        Continuation: ReduceInputGraph<Op, T, (), (), (), (), (), (), ()>
             + New<
                 EmitProjectionReducer<
                     ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
@@ -99,24 +95,23 @@ impl AssertTypesReducer {
             >,
         Op: OutputsRep,
     {
-        let og_index =
-            <Continuation as ReduceInputGraph<Op, T, (), (), (), (), (), (), (), (), (), (), ()>>::reduce_input_graph(
-                &mut <Continuation as New<
-                    EmitProjectionReducer<
-                        ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
-                    >,
-                >>::new(
-                    this as *mut EmitProjectionReducer<
-                        ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
-                    >,
-                ),
-                ig_index,
-                operation,
-            );
+        let og_index = <Continuation as ReduceInputGraph<Op, T, (), (), (), (), (), (), ()>>::reduce_input_graph(
+            &mut <Continuation as New<
+                EmitProjectionReducer<
+                    ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
+                >,
+            >>::new(
+                this as *mut EmitProjectionReducer<
+                    ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
+                >,
+            ),
+            ig_index,
+            operation,
+        );
         if !og_index.valid() {
             return og_index;
         }
-        if !can_be_typed::<Op>(operation) {
+        if !can_be_typed(operation) {
             return og_index;
         }
         // Unfortunately, we cannot insert assertions after block terminators, so we
@@ -125,6 +120,7 @@ impl AssertTypesReducer {
             return og_index;
         }
         let reps = <Op as OutputsRep>::outputs_rep(operation);
+        // DCHECK_GT(reps.size(), 0);
         if reps.size() == 1 {
             let type_ = TypeInferenceReducer::<AssemblerOpInterfaceAssertTypesReducer>::get_input_graph_type(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -142,14 +138,14 @@ impl AssertTypesReducer {
         operation: *const Op,
     ) -> OpIndex
     where
-        Continuation: ReduceInputGraphLoadRootRegisterOp<Op>
+        Continuation: ReduceInputGraphConstantOp<Op>
             + New<
                 EmitProjectionReducer<
                     ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
                 >,
             >,
     {
-        let og_index = <Continuation as ReduceInputGraphLoadRootRegisterOp<Op>>::reduce_input_graph(
+        let og_index = <Continuation as ReduceInputGraphConstantOp<Op>>::reduce_input_graph(
             &mut <Continuation as New<
                 EmitProjectionReducer<
                     ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
@@ -175,6 +171,7 @@ impl AssertTypesReducer {
         if !(*this).type_assertions_allowed {
             return;
         }
+        // DCHECK(!type.is_invalid());
         if Type::is_none(type_) {
             AssemblerOpInterfaceAssertTypesReducer::unreachable_assert_types_reducer(rt::base_after::<
                 AssemblerData,
@@ -194,32 +191,36 @@ impl AssertTypesReducer {
             let op_id = Smi::from_int(original_value.id() as i32);
             // Add expected type and operation id.
             let expected_type = Type::allocate_on_heap(type_, Self::factory(this));
-            <SmallVector<OpIndex, 6>>::push_back(
+            SmallVector::push_back(
                 actual_value_indices,
-                AssemblerOpInterfaceAssertTypesReducer::heap_constant_handle_2::<TurboshaftType>(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    expected_type,
-                )
+                AssemblerOpInterfaceAssertTypesReducer::heap_constant_3::<
+                    TurboshaftType,
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
+                    >,
+                    (),
+                    (),
+                >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), expected_type)
                 .base,
             );
-            <SmallVector<OpIndex, 6>>::push_back(
+            SmallVector::push_back(
                 actual_value_indices,
                 AssemblerOpInterfaceAssertTypesReducer::smi_constant_4::<
                     EmitProjectionReducer<
                         ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
                     >,
-                    TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+                    (),
                     (),
                 >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op_id)
                 .base,
             );
-            <SmallVector<OpIndex, 6>>::push_back(
+            SmallVector::push_back(
                 actual_value_indices,
                 AssemblerOpInterfaceAssertTypesReducer::smi_constant_4::<
                     EmitProjectionReducer<
                         ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
                     >,
-                    TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
+                    (),
                     (),
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)), Self::no_context_constant(this)
@@ -229,21 +230,19 @@ impl AssertTypesReducer {
             AssemblerOpInterfaceAssertTypesReducer::call_builtin_builtin(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 builtin,
-                V::<LazyFrameState>::from_op_index(OpIndex::invalid()),
-                Vector::<OpIndex>::with_data(
-                    <SmallVector<OpIndex, 6>>::data_mut(actual_value_indices),
-                    <SmallVector<OpIndex, 6>>::size(actual_value_indices),
-                ),
+                V::from_op_index(OpIndex::invalid()),
+                Vector::with_data(SmallVector::data_mut(actual_value_indices), SmallVector::size(actual_value_indices)),
                 CanThrow::new(false),
                 (*this).isolate,
             );
         };
         match rep.value() {
             RegisterRepresentationEnum::Word32 => {
+                // DCHECK(type.is_word32());
                 rt::object!(SmallVector<OpIndex, 6>, actual_value_indices = <SmallVector<OpIndex, 6>>::construct_with_init::<{ <SmallVector<OpIndex, 6>>::INLINE_SIZE }>(initializer_list::of(&[value]), rt::zeroed!(allocator<OpIndex>)));
                 {
                     rt::temp!(t, SmallVector<OpIndex, 6>);
-                    <SmallVector<OpIndex, 6>>::construct_move::<{ <SmallVector<OpIndex, 6>>::INLINE_SIZE }, 24>(
+                    SmallVector::construct_move::<{ <SmallVector<OpIndex, 6>>::INLINE_SIZE }, 24>(
                         t.p(),
                         actual_value_indices,
                     );
@@ -251,13 +250,14 @@ impl AssertTypesReducer {
                 }
             }
             RegisterRepresentationEnum::Word64 => {
+                // DCHECK(type.is_word64());
                 let value_high = AssemblerOpInterfaceAssertTypesReducer::truncate_word64_to_word32(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word64, usize>::from_v(
                         AssemblerOpInterfaceAssertTypesReducer::word64_shift_right_logical(
                             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                             ConstOrV::<Word64, usize>::from_op_index(value),
-                            ConstOrV::<Word32, u32>::new(32),
+                            ConstOrV::new(32),
                         ),
                     ),
                 )
@@ -270,7 +270,7 @@ impl AssertTypesReducer {
                 rt::object!(SmallVector<OpIndex, 6>, actual_value_indices = <SmallVector<OpIndex, 6>>::construct_with_init::<{ <SmallVector<OpIndex, 6>>::INLINE_SIZE }>(initializer_list::of(&[value_high, value_low]), rt::zeroed!(allocator<OpIndex>)));
                 {
                     rt::temp!(t, SmallVector<OpIndex, 6>);
-                    <SmallVector<OpIndex, 6>>::construct_move::<{ <SmallVector<OpIndex, 6>>::INLINE_SIZE }, 24>(
+                    SmallVector::construct_move::<{ <SmallVector<OpIndex, 6>>::INLINE_SIZE }, 24>(
                         t.p(),
                         actual_value_indices,
                     );
@@ -278,10 +278,11 @@ impl AssertTypesReducer {
                 }
             }
             RegisterRepresentationEnum::Float32 => {
+                // DCHECK(type.is_float32());
                 rt::object!(SmallVector<OpIndex, 6>, actual_value_indices = <SmallVector<OpIndex, 6>>::construct_with_init::<{ <SmallVector<OpIndex, 6>>::INLINE_SIZE }>(initializer_list::of(&[value]), rt::zeroed!(allocator<OpIndex>)));
                 {
                     rt::temp!(t, SmallVector<OpIndex, 6>);
-                    <SmallVector<OpIndex, 6>>::construct_move::<{ <SmallVector<OpIndex, 6>>::INLINE_SIZE }, 24>(
+                    SmallVector::construct_move::<{ <SmallVector<OpIndex, 6>>::INLINE_SIZE }, 24>(
                         t.p(),
                         actual_value_indices,
                     );
@@ -289,10 +290,11 @@ impl AssertTypesReducer {
                 }
             }
             RegisterRepresentationEnum::Float64 => {
+                // DCHECK(type.is_float64());
                 rt::object!(SmallVector<OpIndex, 6>, actual_value_indices = <SmallVector<OpIndex, 6>>::construct_with_init::<{ <SmallVector<OpIndex, 6>>::INLINE_SIZE }>(initializer_list::of(&[value]), rt::zeroed!(allocator<OpIndex>)));
                 {
                     rt::temp!(t, SmallVector<OpIndex, 6>);
-                    <SmallVector<OpIndex, 6>>::construct_move::<{ <SmallVector<OpIndex, 6>>::INLINE_SIZE }, 24>(
+                    SmallVector::construct_move::<{ <SmallVector<OpIndex, 6>>::INLINE_SIZE }, 24>(
                         t.p(),
                         actual_value_indices,
                     );
@@ -315,19 +317,14 @@ impl AssertTypesReducer {
 rt::forward!(AssertTypesReducer as Construct<(), (), (), (), (), (), (), (), (), ()>: construct(this: *mut Self) = Self::construct);
 rt::forward!(AssertTypesReducer as Destroy: destroy(this: *mut Self) = Self::destroy);
 
-pub trait New<Next>: Sized {
-    unsafe fn new(_this: *mut Next) -> Self;
-}
-
-pub trait ReduceInputGraph<T, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5, T2_6>: Sized {
+pub trait ReduceInputGraph<T, U, V, W, X, Y, Z, T2, T2_2>: Sized {
     unsafe fn reduce_input_graph(this: *mut Self, ig_index: OpIndex, operation: *const T) -> OpIndex;
 }
 
-pub trait ReduceInputGraphLoadRootRegisterOp<T>: Sized {
+pub trait ReduceInputGraphConstantOp<T>: Sized {
     unsafe fn reduce_input_graph(this: *mut Self, ig_index: OpIndex, operation: *const T) -> OpIndex;
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<Op: Copy, Continuation: Copy, const N: u8, T: Copy>
     ReduceInputGraphOperation<
         Op,
@@ -359,13 +356,9 @@ impl<Op: Copy, Continuation: Copy, const N: u8, T: Copy>
         (),
         (),
         (),
-        (),
-        (),
-        (),
-        (),
     > for AssertTypesReducer
 where
-    Continuation: ReduceInputGraph<Op, T, (), (), (), (), (), (), (), (), (), (), ()>
+    Continuation: ReduceInputGraph<Op, T, (), (), (), (), (), (), ()>
         + New<EmitProjectionReducer<ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>>>,
     Op: OutputsRep,
 {
@@ -374,9 +367,3 @@ where
         AssertTypesReducer::reduce_input_graph_operation_2::<Op, Continuation, N, T>(this, ig_index, operation)
     }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../../embed/src/compiler/turboshaft/assert_types_reducer.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

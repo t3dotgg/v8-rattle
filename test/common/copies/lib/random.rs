@@ -81,7 +81,7 @@ impl __independent_bits_engine<Mt19937, usize> {
                     break;
                 }
             }
-            if (*this).__w0 < w_rt - 1 {
+            if (*this).__w0 < w_rt.wrapping_sub(1) {
                 sp = sp.wrapping_shl((*this).__w0.wrapping_add(1) as u32);
             } else {
                 sp = 0;

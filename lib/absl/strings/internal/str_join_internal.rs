@@ -18,9 +18,9 @@
 use crate::imports::internal_log_function;
 use crate::lib::absl::algorithm::container::c_copy;
 use crate::lib::absl::base::internal::atomic_hook::AtomicHook;
-use crate::lib::absl::base::log_severity::{LogSeverity, log_severity};
+use crate::lib::absl::base::log_severity::log_severity;
 use crate::lib::absl::strings::resize_and_overwrite::string_resize_and_overwrite;
-use crate::lib::iterator::{__wrap_iter, begin_2, end_2, eq_wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::iterator::{__wrap_iter, begin_3, end_3, eq_wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -60,14 +60,14 @@ pub unsafe fn join_algorithm(
 ) {
     *ret = string::new();
     let _result = rt::guard(ret);
-    if !eq_wrap_iter_wrap_iter::<string>(start, end) {
+    if !eq_wrap_iter_wrap_iter(start, end) {
         // Sums size
         let start_value = start.deref();
         // Use uint64_t to prevent size_t overflow. We assume it is not possible for
         // in memory strings to overflow a uint64_t.
         let mut result_size = string::size(start_value);
         let mut it = start;
-        while !eq_wrap_iter_wrap_iter::<string>(*__wrap_iter::<*const string>::inc(&raw mut it), end) {
+        while !eq_wrap_iter_wrap_iter(*__wrap_iter::<*const string>::inc(&raw mut it), end) {
             result_size = result_size.wrapping_add(sep.size());
             result_size = result_size.wrapping_add(string::size(it.deref()));
         }
@@ -76,16 +76,18 @@ pub unsafe fn join_algorithm(
             if !(result_size <= max_size) {
                 rt::scoped!(
                     string,
-                    death_message =
-                        string::with_s(c"Check result_size <= kMaxSize failed: ".as_ptr(), rt::zeroed!(allocator<i8>))
+                    death_message = string::with_value(
+                        c"Check result_size <= kMaxSize failed: ".as_ptr(),
+                        rt::zeroed!(allocator<i8>)
+                    )
                 );
                 string::add_assign(
                     &raw mut death_message,
-                    &rt::scoped(string::with_s(c"size_t overflow".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"size_t overflow".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 );
                 let absl_raw_log_internal_filename: *const i8 =
                     c"../../third_party/abseil-cpp/absl/strings/internal/str_join_internal.h".as_ptr();
-                AtomicHook::<Option<unsafe fn(LogSeverity, *const i8, i32, *const string)>>::call(
+                AtomicHook::call(
                     internal_log_function.p(),
                     &mut log_severity::FATAL,
                     &raw const absl_raw_log_internal_filename,
@@ -99,16 +101,16 @@ pub unsafe fn join_algorithm(
                 let end = &raw mut end;
                 move |mut result_buf: *mut i8, result_buf_size: usize| -> usize {
                     // Joins strings
-                    result_buf = c_copy::<*const string, string>(start_value, result_buf);
+                    result_buf = c_copy::<string, _>(start_value, result_buf);
                     let mut it = *start;
                     while !{
                         let p = __wrap_iter::<*const string>::inc(&raw mut it) as *const __wrap_iter<*const string>;
                         let p_2 = end as *const __wrap_iter<*const string>;
-                        eq_wrap_iter_wrap_iter::<string>(*p, *p_2)
+                        eq_wrap_iter_wrap_iter(*p, *p_2)
                     } {
-                        result_buf = c_copy::<string_view, string_view>(sep, result_buf);
+                        result_buf = c_copy(sep, result_buf);
                         let value = it.deref();
-                        result_buf = c_copy::<*const string, string>(value, result_buf);
+                        result_buf = c_copy::<string, _>(value, result_buf);
                     }
                     result_buf_size
                 }
@@ -127,14 +129,14 @@ pub unsafe fn join_algorithm_2(
 ) {
     *ret = string::new();
     let _result = rt::guard(ret);
-    if !eq_wrap_iter::<string>(start, end) {
+    if !eq_wrap_iter(start, end) {
         // Sums size
         let start_value = start.deref();
         // Use uint64_t to prevent size_t overflow. We assume it is not possible for
         // in memory strings to overflow a uint64_t.
         let mut result_size = string::size(start_value);
         let mut it = start;
-        while !eq_wrap_iter::<string>(*__wrap_iter::<*mut string>::inc(&raw mut it), end) {
+        while !eq_wrap_iter(*__wrap_iter::<*mut string>::inc(&raw mut it), end) {
             result_size = result_size.wrapping_add(sep.size());
             result_size = result_size.wrapping_add(string::size(it.deref()));
         }
@@ -143,16 +145,18 @@ pub unsafe fn join_algorithm_2(
             if !(result_size <= max_size) {
                 rt::scoped!(
                     string,
-                    death_message =
-                        string::with_s(c"Check result_size <= kMaxSize failed: ".as_ptr(), rt::zeroed!(allocator<i8>))
+                    death_message = string::with_value(
+                        c"Check result_size <= kMaxSize failed: ".as_ptr(),
+                        rt::zeroed!(allocator<i8>)
+                    )
                 );
                 string::add_assign(
                     &raw mut death_message,
-                    &rt::scoped(string::with_s(c"size_t overflow".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"size_t overflow".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 );
                 let absl_raw_log_internal_filename: *const i8 =
                     c"../../third_party/abseil-cpp/absl/strings/internal/str_join_internal.h".as_ptr();
-                AtomicHook::<Option<unsafe fn(LogSeverity, *const i8, i32, *const string)>>::call(
+                AtomicHook::call(
                     internal_log_function.p(),
                     &mut log_severity::FATAL,
                     &raw const absl_raw_log_internal_filename,
@@ -166,16 +170,16 @@ pub unsafe fn join_algorithm_2(
                 let end = &raw mut end;
                 move |mut result_buf: *mut i8, result_buf_size: usize| -> usize {
                     // Joins strings
-                    result_buf = c_copy::<*const string, string>(start_value, result_buf);
+                    result_buf = c_copy::<string, *const string>(start_value, result_buf);
                     let mut it = *start;
                     while !{
                         let p = __wrap_iter::<*mut string>::inc(&raw mut it) as *const __wrap_iter<*mut string>;
                         let p_2 = end as *const __wrap_iter<*mut string>;
-                        eq_wrap_iter::<string>(*p, *p_2)
+                        eq_wrap_iter(*p, *p_2)
                     } {
-                        result_buf = c_copy::<string_view, string_view>(sep, result_buf);
+                        result_buf = c_copy(sep, result_buf);
                         let value = it.deref();
-                        result_buf = c_copy::<*const string, string>(value, result_buf);
+                        result_buf = c_copy::<string, *const string>(value, result_buf);
                     }
                     result_buf_size
                 }
@@ -211,10 +215,5 @@ pub unsafe fn join_range_ptr<T: Copy>(
 }
 
 pub unsafe fn join_range(ret: *mut string, range: *const vector<string, allocator<string>>, separator: string_view) {
-    join_range_ptr::<*const string>(
-        ret,
-        begin_2::<vector<string, allocator<string>>, __wrap_iter<*const string>>(range),
-        end_2::<vector<string, allocator<string>>, __wrap_iter<*const string>>(range),
-        separator,
-    );
+    join_range_ptr::<*const string>(ret, begin_3(range), end_3(range), separator);
 }

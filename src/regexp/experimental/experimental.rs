@@ -7,7 +7,7 @@
 use crate::lib::optional::optional;
 use crate::lib::ostream::{ostream, shl, shl_4};
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::{check_3, v8_fatal};
+use crate::src::base::logging::{check_3, cmp_eq_impl_i32, v8_fatal};
 use crate::src::base::numerics::safe_conversions::checked_cast_u32_usize;
 use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vector::Vector;
@@ -25,7 +25,7 @@ use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase, TrustedByteArray};
 use crate::src::objects::js_regexp::{IrRegExpData, JSRegExp, RegExpData};
 use crate::src::objects::objects::{CastTraitsIrRegExpData, Object};
-use crate::src::objects::string::String;
+use crate::src::objects::string::{ConsString, String};
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::regexp::experimental::experimental_bytecode::Instruction;
@@ -39,10 +39,8 @@ use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 use crate::src::zone::zone_list::ZoneList;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::base::logging::cmp_eq_impl_i32;
-#[cfg(feature = "libv8.so")]
-use crate::src::copies::base::logging::cmp_eq_impl_i32;
+#[cfg(feature = "dchecks")]
+use crate::{src::regexp::regexp_error::Error};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -78,14 +76,16 @@ impl ExperimentalRegExp {
         flags: Flags<i32, i32, i32>,
         capture_count: i32,
     ) -> bool {
+        // DCHECK(v8_flags.enable_experimental_regexp_engine ||
+        //     v8_flags.enable_experimental_regexp_engine_on_excessive_backtracks);
         let can_be_handled = ExperimentalCompiler::can_be_handled(tree, flags, capture_count);
-        if !can_be_handled && V8_FLAGS.trace_experimental_regexp_engine.to_bool() {
+        if !can_be_handled && V8_FLAGS.trace_experimental_regexp_engine.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
                 ostream::shl(
-                    shl_4::<StdoutStream, DirectHandle<String>, String>(
-                        shl::<StdoutStream, 47>(
+                    shl_4(
+                        shl::<StdoutStream, _>(
                             t.live(),
                             rt::literal(b"Pattern not supported by experimental engine: \0"),
                         ),
@@ -107,13 +107,14 @@ impl ExperimentalRegExp {
         capture_count: i32,
         named_captures: *mut ZoneVector<*mut Capture>,
     ) {
-        if V8_FLAGS.trace_experimental_regexp_engine.to_bool() {
+        // DCHECK(v8_flags.enable_experimental_regexp_engine);
+        if V8_FLAGS.trace_experimental_regexp_engine.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
                 ostream::shl(
                     shl_string(
-                        shl::<StdoutStream, 34>(t.live(), rt::literal(b"Initializing experimental regexp \0")),
+                        shl::<StdoutStream, _>(t.live(), rt::literal(b"Initializing experimental regexp \0")),
                         original_source.deref(),
                     ) as *mut ostream,
                     Some(endl),
@@ -132,6 +133,8 @@ impl ExperimentalRegExp {
         );
     }
 
+    // DCHECK(v8_flags.enable_experimental_regexp_engine);
+    // DCHECK_EQ(re_data->type_tag(), RegExpData::Type::EXPERIMENTAL);
     pub unsafe fn is_compiled(re_data: DirectHandle<IrRegExpData>, isolate: *mut Isolate) -> bool {
         IrRegExpData::has_bytecode(re_data.arrow().arrow().arrow(), IS_LATIN1)
     }
@@ -141,7 +144,7 @@ pub const IS_LATIN1: bool = true;
 
 pub unsafe fn vector_to_byte_array(isolate: *mut Isolate, data: Vector<Instruction>) -> DirectHandle<TrustedByteArray> {
     let byte_length = checked_cast_u32_usize(size_of::<Instruction>().wrapping_mul(data.size()));
-    let byte_array = DirectHandle::<TrustedByteArray>::from_handle(FactoryBase::<Factory>::new_trusted_byte_array(
+    let byte_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_trusted_byte_array(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         byte_length,
         AllocationType::Trusted,
@@ -162,18 +165,20 @@ pub unsafe fn compile_impl(
     re_data: DirectHandle<IrRegExpData>,
 ) -> MaybeDirectHandle<TrustedByteArray> {
     rt::object!(zone = Zone::construct(Isolate::allocator(isolate), c"CompileImpl".as_ptr()));
-    let original_source = DirectHandle::<String>::with_object(
+    let original_source = DirectHandle::with_object(
         RegExpData::original_source(re_data.arrow().arrow().arrow() as *const RegExpData),
         isolate,
     );
     // Parse and compile the regexp source.
     let mut parse_result = CompileData::new();
+    rt::dcheck!(!Isolate::has_exception(isolate));
     let flags = JSRegExp::as_regexp_flags(RegExpData::flags(re_data.arrow().arrow().arrow() as *const RegExpData));
     let parse_success =
         Parser::parse_regexp_from_heap_string(isolate, zone, original_source, flags, &raw mut parse_result);
     if !parse_success {
         // The pattern was already parsed successfully during initialization, so
         // the only way parsing can fail now is because of stack overflow.
+        rt::dcheck!(matches!(parse_result.error, Error::StackOverflow));
         RegExp::throw_regexp_exception(
             isolate,
             DirectHandle::<RegExpData>::from_direct_handle_ir_regexp_data(re_data),
@@ -192,22 +197,24 @@ pub unsafe fn compile_impl(
             zone
         )
     );
-    MaybeDirectHandle::from_direct_handle(vector_to_byte_array(isolate, ZoneList::<Instruction>::to_vector(bytecode)))
+    MaybeDirectHandle::from_direct_handle(vector_to_byte_array(isolate, ZoneList::to_vector(bytecode)))
 }
 
 impl ExperimentalRegExp {
     pub unsafe fn compile(isolate: *mut Isolate, re_data: DirectHandle<IrRegExpData>) -> bool {
-        let original_source = DirectHandle::<String>::with_object(
+        // DCHECK(v8_flags.enable_experimental_regexp_engine);
+        // DCHECK_EQ(re_data->type_tag(), RegExpData::Type::EXPERIMENTAL);
+        let original_source = DirectHandle::with_object(
             RegExpData::original_source(re_data.arrow().arrow().arrow() as *const RegExpData),
             isolate,
         );
-        if V8_FLAGS.trace_experimental_regexp_engine.to_bool() {
+        if V8_FLAGS.trace_experimental_regexp_engine.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
                 ostream::shl(
                     shl_string(
-                        shl::<StdoutStream, 31>(t.live(), rt::literal(b"Compiling experimental regexp \0")),
+                        shl::<StdoutStream, _>(t.live(), rt::literal(b"Compiling experimental regexp \0")),
                         original_source.deref(),
                     ) as *mut ostream,
                     Some(endl),
@@ -216,6 +223,7 @@ impl ExperimentalRegExp {
         }
         let mut bytecode = DirectHandle::<TrustedByteArray>::new();
         if !compile_impl(isolate, re_data).to_handle(&raw mut bytecode) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return false;
         }
         IrRegExpData::set_bytecode_for_experimental(re_data.arrow().arrow().arrow(), isolate, bytecode.deref());
@@ -231,6 +239,7 @@ pub unsafe fn as_instruction_sequence(raw_bytes: Tagged<TrustedByteArray>) -> Ve
         raw_bytes.arrow() as *const TrustedFixedArrayBase
     ));
     let inst_num = (raw_bytes_len as usize / size_of::<Instruction>()) as u32;
+    rt::dcheck!(size_of::<Instruction>() * inst_num as usize == raw_bytes_len as usize);
     Vector::with_data(inst_begin, inst_num as usize)
 }
 
@@ -246,6 +255,7 @@ pub unsafe fn exec_raw_impl(
 ) -> i32 {
     // TODO(cbruni): remove once gcmole is fixed.
     let register_count_per_match = JSRegExp::registers_for_capture_count(capture_count);
+    // DCHECK(subject->is_flat());
     rt::object!(zone = Zone::construct(Isolate::allocator(isolate), c"ExecRawImpl".as_ptr()));
     let result = ExperimentalRegExpInterpreter::find_matches(
         isolate,
@@ -273,13 +283,13 @@ impl ExperimentalRegExp {
         subject_index: i32,
     ) -> i32 {
         check_3!(V8_FLAGS.enable_experimental_regexp_engine, c"v8_flags.enable_experimental_regexp_engine");
-        if V8_FLAGS.trace_experimental_regexp_engine.to_bool() {
+        if V8_FLAGS.trace_experimental_regexp_engine.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
                 ostream::shl(
                     shl_string(
-                        shl::<StdoutStream, 31>(t.live(), rt::literal(b"Executing experimental regexp \0")),
+                        shl::<StdoutStream, _>(t.live(), rt::literal(b"Executing experimental regexp \0")),
                         RegExpData::original_source(regexp_data.arrow() as *const RegExpData),
                     ) as *mut ostream,
                     Some(endl),
@@ -316,16 +326,19 @@ impl ExperimentalRegExp {
         regexp_data: usize,
     ) -> i32 {
         // TODO(422992937): investigate running the interpreter in sandboxed mode.
+        // DCHECK(v8_flags.enable_experimental_regexp_engine);
+        rt::dcheck!(!isolate.is_null());
+        rt::dcheck!(!output_registers.is_null());
+        rt::dcheck!(matches!(call_origin, RegExpCallOrigin::FromJs));
         rt::object!(no_js = DisallowJavascriptExecution::construct_with_isolate(isolate));
-        let subject_string = cast::<TaggedObject, Tagged<String>, String, Object>(TaggedObject::with_o(subject));
-        let regexp_data_obj = sbx_cast::<TrustedObject, IrRegExpData, CastTraitsIrRegExpData>(trusted_cast::<
-            TaggedObject,
-            Tagged<TrustedObject>,
-            TrustedObject,
-            Object,
-        >(
-            TaggedObject::with_o(regexp_data),
-        ));
+        let subject_string = cast::<String, Object, _, Tagged<String>>(TaggedObject::with_usize(subject));
+        let regexp_data_obj =
+            sbx_cast::<IrRegExpData, _, CastTraitsIrRegExpData>(trusted_cast::<
+                TrustedObject,
+                Object,
+                _,
+                Tagged<TrustedObject>,
+            >(TaggedObject::with_usize(regexp_data)));
         Self::exec_raw(
             isolate,
             RegExpCallOrigin::FromJs,
@@ -345,10 +358,15 @@ impl ExperimentalRegExp {
         result_offsets_vector: *mut i32,
         result_offsets_vector_length: u32,
     ) -> optional<i32> {
+        // DCHECK(v8_flags.enable_experimental_regexp_engine);
+        // DCHECK_EQ(regexp_data->type_tag(), RegExpData::Type::EXPERIMENTAL);
         if !Self::is_compiled(regexp_data, isolate) && !Self::compile(isolate, regexp_data) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return optional::<i32>::new_2();
         }
-        subject = String::flatten_isolate_string_direct_handle(isolate, subject, AllocationType::Young);
+        rt::dcheck!(Self::is_compiled(regexp_data, isolate));
+        subject = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, subject, AllocationType::Young);
+        // DCHECK_GE(result_offsets_vector_length, JSRegExp::registers_for_capture_count(regexp_data->capture_count()));
         loop {
             'next: {
                 let num_matches = Self::exec_raw(
@@ -361,14 +379,18 @@ impl ExperimentalRegExp {
                     index,
                 );
                 if num_matches > 0 {
-                    return optional::from_v(num_matches);
+                    // DCHECK_LE(num_matches * JSRegExp::registers_for_capture_count(regexp_data->capture_count()),
+                    //     result_offsets_vector_length);
+                    return optional::from_value(num_matches);
                 } else if num_matches == 0 {
-                    return optional::from_v(num_matches);
+                    return optional::from_value(num_matches);
                 } else {
+                    rt::dcheck!(num_matches < 0);
                     if num_matches == RegExp::INTERNAL_REGEXP_RETRY {
                         // Re-run execution.
                         break 'next;
                     }
+                    rt::dcheck!(Isolate::has_exception(isolate));
                     return optional::<i32>::new_2();
                 }
             }
@@ -387,16 +409,13 @@ impl ExperimentalRegExp {
             V8_FLAGS.enable_experimental_regexp_engine_on_excessive_backtracks,
             c"v8_flags.enable_experimental_regexp_engine_on_excessive_backtracks"
         );
-        if V8_FLAGS.trace_experimental_regexp_engine.to_bool() {
+        if V8_FLAGS.trace_experimental_regexp_engine.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
                 ostream::shl(
                     shl_string(
-                        shl::<StdoutStream, 44>(
-                            t.live(),
-                            rt::literal(b"Experimental execution (oneshot) of regexp \0"),
-                        ),
+                        shl::<StdoutStream, _>(t.live(), rt::literal(b"Experimental execution (oneshot) of regexp \0")),
                         RegExpData::original_source(regexp_data.arrow().arrow().arrow() as *const RegExpData),
                     ) as *mut ostream,
                     Some(endl),
@@ -429,6 +448,7 @@ impl ExperimentalRegExp {
         result_offsets_vector: *mut i32,
         result_offsets_vector_length: u32,
     ) -> optional<i32> {
+        // DCHECK(v8_flags.enable_experimental_regexp_engine_on_excessive_backtracks);
         loop {
             'next: {
                 let num_matches = Self::oneshot_exec_raw(
@@ -440,14 +460,18 @@ impl ExperimentalRegExp {
                     subject_index,
                 );
                 if num_matches > 0 {
-                    return optional::from_v(num_matches);
+                    // DCHECK_LE(num_matches * JSRegExp::registers_for_capture_count(regexp_data->capture_count()),
+                    //     result_offsets_vector_length);
+                    return optional::from_value(num_matches);
                 } else if num_matches == 0 {
-                    return optional::from_v(num_matches);
+                    return optional::from_value(num_matches);
                 } else {
+                    rt::dcheck!(num_matches < 0);
                     if num_matches == RegExp::INTERNAL_REGEXP_RETRY {
                         // Re-run execution.
                         break 'next;
                     }
+                    rt::dcheck!(Isolate::has_exception(isolate));
                     return optional::<i32>::new_2();
                 }
             }

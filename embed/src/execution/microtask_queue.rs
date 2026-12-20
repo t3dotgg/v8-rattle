@@ -6,8 +6,6 @@
 // What libv8.so has in another form than src/execution/microtask_queue.rs, or alone.
 
 use super::*;
-use crate::include::cppgc::allocation::make_garbage_collected_7;
-use crate::include::cppgc::trace_trait::Trace;
 use crate::include::v8_platform::TracingControllerVtable;
 use crate::lib::utility::PairFn_3;
 
@@ -119,7 +117,7 @@ unsafe extern "C" fn microtask_queue_vtable_get_microtasks_policy(p0: *const Mic
 
 pub static MICROTASK_QUEUE_VTABLE: rt::Const<(rt::VTable<MicrotaskQueueVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MicrotaskQueueVtable {
         destroy: microtask_queue_vtable_destroy,
         delete: microtask_queue_vtable_delete,
@@ -139,24 +137,6 @@ pub static MICROTASK_QUEUE_VTABLE: rt::Const<(rt::VTable<MicrotaskQueueVtable>,)
 },));
 
 impl MicrotaskQueue {
-    pub unsafe fn set_up_default_microtask_queue(isolate: *mut isolate::Isolate) {
-        let handle = CppHeap::get_allocation_handle(Heap::cpp_heap(isolate::Isolate::heap_mut(isolate)));
-        let microtask_queue = make_garbage_collected_7::<Self>(handle);
-        isolate::Isolate::register_microtask_queue(isolate, microtask_queue);
-        isolate::Isolate::set_default_microtask_queue(isolate, microtask_queue);
-    }
-
-    pub unsafe fn make(isolate: *mut isolate::Isolate) -> *mut Self {
-        let handle = CppHeap::get_allocation_handle(Heap::cpp_heap(isolate::Isolate::heap_mut(isolate)));
-        let microtask_queue = make_garbage_collected_7::<Self>(handle);
-        isolate::Isolate::register_microtask_queue(isolate, microtask_queue);
-        microtask_queue
-    }
-}
-
-rt::forward!(MicrotaskQueue as Trace: trace(this: *const Self, visitor: *mut Visitor) = Self::trace);
-
-impl MicrotaskQueue {
     pub unsafe fn enqueue_microtask_isolate_fn(
         this: *mut Self,
         v8_isolate: *mut Isolate,
@@ -167,18 +147,18 @@ impl MicrotaskQueue {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let microtask = Factory::new_callback_task(
             isolate::Isolate::factory(isolate),
-            DirectHandle::<Foreign>::from_handle(Factory::new_foreign::<{ MICROTASK_CALLBACK_TAG }>(
+            DirectHandle::from_handle(Factory::new_foreign::<{ MICROTASK_CALLBACK_TAG }>(
                 isolate::Isolate::factory(isolate),
                 rt::fn_address(callback),
                 AllocationType::Young,
             )),
-            DirectHandle::<Object>::from_handle_foreign(Factory::new_foreign::<{ MICROTASK_CALLBACK_DATA_TAG }>(
+            DirectHandle::from_handle_foreign(Factory::new_foreign::<{ MICROTASK_CALLBACK_DATA_TAG }>(
                 isolate::Isolate::factory(isolate),
                 data as usize,
                 AllocationType::Young,
             )),
         );
-        Self::enqueue_microtask(this, <Tagged<Microtask>>::from_tagged::<CallbackTask>(microtask.deref()));
+        Self::enqueue_microtask(this, Tagged::from_tagged(microtask.deref()));
     }
 
     pub unsafe fn enqueue_microtask_isolate_fn_data(
@@ -191,14 +171,14 @@ impl MicrotaskQueue {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let microtask = Factory::new_callback_task(
             isolate::Isolate::factory(isolate),
-            DirectHandle::<Foreign>::from_handle(Factory::new_foreign::<{ MICROTASK_CALLBACK_TAG }>(
+            DirectHandle::from_handle(Factory::new_foreign::<{ MICROTASK_CALLBACK_TAG }>(
                 isolate::Isolate::factory(isolate),
                 rt::fn_address(callback),
                 AllocationType::Young,
             )),
-            Utils::open_direct_handle_data(Local::<Data>::deref(&raw const data)),
+            Utils::open_direct_handle_data(Local::deref(&raw const data)),
         );
-        Self::enqueue_microtask(this, <Tagged<Microtask>>::from_tagged::<CallbackTask>(microtask.deref()));
+        Self::enqueue_microtask(this, Tagged::from_tagged(microtask.deref()));
     }
 }
 
@@ -266,12 +246,9 @@ impl MicrotaskQueue {
                             *(*this).ring_buffer.offset(rt::rem((*this).start.wrapping_add(i), (*this).capacity));
                         rt::scoped!(
                             MicrotaskAttribution,
-                            parts =
-                                extract_microtask_attribution(
-                                    cast::<TaggedObject, Tagged<Microtask>, Microtask, Object>(TaggedObject::with_o(
-                                        raw_task
-                                    ))
-                                )
+                            parts = extract_microtask_attribution(cast::<Microtask, Object, _, _>(
+                                TaggedObject::with_usize(raw_task)
+                            ))
                         );
                     }
                     i += 1;
@@ -288,7 +265,7 @@ impl MicrotaskQueue {
             if !(*this).ring_buffer.is_null() {
                 rt::operator_delete_array((*this).ring_buffer as *mut rt::c_void);
             }
-            (*this).ring_buffer = std::ptr::null_mut::<usize>();
+            (*this).ring_buffer = ptr::null_mut();
             (*this).capacity = 0;
             (*this).size = 0;
             (*this).start = 0;
@@ -325,18 +302,12 @@ impl MicrotaskQueue {
             PairFn_3::<Option<unsafe extern "C" fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>::with_u1(
                 callback, data,
             );
-        let pos = find_wrap_iter_3::<
-            *mut PairFn_3<Option<unsafe extern "C" fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>,
-            PairFn_3<Option<unsafe extern "C" fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>,
-        >(
+        let pos = find_wrap_iter_3(
             VectorFn_3::begin_mut(microtasks_completed_callbacks),
             VectorFn_3::end_mut(microtasks_completed_callbacks),
             &raw const callback_with_data,
         );
-        if !eq_wrap_iter::<PairFn_3<Option<unsafe extern "C" fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>>(
-            pos,
-            VectorFn_3::end_mut(microtasks_completed_callbacks),
-        ) {
+        if !eq_wrap_iter(pos, VectorFn_3::end_mut(microtasks_completed_callbacks)) {
             return;
         }
         VectorFn_3::push_back_copy(microtasks_completed_callbacks, callback_with_data);
@@ -365,20 +336,14 @@ impl MicrotaskQueue {
             PairFn_3::<Option<unsafe extern "C" fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>::with_u1(
                 callback, data,
             );
-        let pos = find_wrap_iter_3::<
-            *mut PairFn_3<Option<unsafe extern "C" fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>,
-            PairFn_3<Option<unsafe extern "C" fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>,
-        >(
+        let pos = find_wrap_iter_3(
             VectorFn_3::begin_mut(microtasks_completed_callbacks),
             VectorFn_3::end_mut(microtasks_completed_callbacks),
             &raw const callback_with_data,
         );
-        if eq_wrap_iter::<PairFn_3<Option<unsafe extern "C" fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>>(
-            pos,
-            VectorFn_3::end_mut(microtasks_completed_callbacks),
-        ) {
+        if eq_wrap_iter(pos, VectorFn_3::end_mut(microtasks_completed_callbacks)) {
             return;
         }
-        VectorFn_3::erase_pair(microtasks_completed_callbacks, __wrap_iter::<*const PairFn_3<Option<unsafe extern "C" fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>>::from_ptr(pos));
+        VectorFn_3::erase_pair(microtasks_completed_callbacks, __wrap_iter::from_ptr(pos));
     }
 }

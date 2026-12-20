@@ -17,6 +17,7 @@ use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::{fgets, fread};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
+use crate::src::base::flags::Eq;
 use crate::src::base::hashing::{HashValueWithId, hash, hash32, hash64};
 use crate::src::base::macros::round_up_usize;
 use crate::src::base::memory::read_unaligned_value_str;
@@ -33,6 +34,8 @@ use crate::src::init::v8::V8;
 use crate::src::objects::string::{CompareCharsEqual, StringCharacterStream};
 use crate::src::strings::char_predicates::is_decimal_digit;
 use crate::src::utils::allocation::{delete_array, new_array};
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::utils::utils::{
     add_long_i16, add_long_i32, add_long_u16, add_long_u32, multiply_long_i16, multiply_long_i32, multiply_long_u16,
@@ -47,6 +50,7 @@ use crate::include::v8_platform::Platform;
 // General helper functions
 
 pub unsafe fn arithmetic_shift_right(x: i32, shift: i32) -> i32 {
+    // DCHECK_LE(0, shift);
     if x < 0 {
         // Right shift of signed values is implementation defined. Simulate a
         // true arithmetic right shift by adding leading sign bits.
@@ -188,12 +192,12 @@ pub unsafe fn compute_address_hash(address: usize) -> u32 { smi_hash32((address 
 #[derive(Clone, Copy)]
 pub struct SetOncePointer<T, U = *const T> {
     pub pointer: U,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl SetOncePointer<Operator> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { pointer: std::ptr::null::<Operator>(), _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { pointer: ptr::null(), _of: PhantomData } }
 
     #[inline]
     pub unsafe fn is_set(self) -> bool { !self.pointer.is_null() }
@@ -201,7 +205,7 @@ impl SetOncePointer<Operator> {
 
 impl SetOncePointer<Node, *mut Node> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { pointer: std::ptr::null_mut::<Node>(), _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { pointer: ptr::null_mut(), _of: PhantomData } }
 
     #[inline]
     pub unsafe fn is_set(self) -> bool { !self.pointer.is_null() }
@@ -209,14 +213,19 @@ impl SetOncePointer<Node, *mut Node> {
 
 impl<T: Copy, U: Copy> SetOncePointer<T, U> {
     #[inline]
+    // DCHECK_NOT_NULL(pointer);
     pub unsafe fn get(self) -> U { self.pointer }
 
     #[inline]
-    pub unsafe fn set(this: *mut Self, value: U) { (*this).pointer = value; }
+    pub unsafe fn set(this: *mut Self, value: U) {
+        // DCHECK(pointer == nullptr && value != nullptr);
+        (*this).pointer = value;
+    }
 }
 
 #[inline(always)]
 pub unsafe fn simd_mem_equal_with_order(lhs: *const u8, rhs: *const u8, count: usize, order: usize) -> bool {
+    // DCHECK_GE(order, 5);
     if order == 5 {
         // count: [17, 32]
         // Utilize more simd registers for better pipelining.
@@ -323,6 +332,7 @@ pub unsafe fn compare_one_and_two_byte_chars_fallback(
     two_byte: *const u16,
     length: usize,
 ) -> bool {
+    rt::dcheck!(length < 8);
     if length >= SWAR_CHUNK_SIZE {
         return widen_four_bytes_to_u64(one_byte) == read_unaligned_value_str::<usize>(two_byte as *const u8)
             && widen_four_bytes_to_u64(one_byte.add(length).offset((SWAR_CHUNK_SIZE as isize).wrapping_neg()))
@@ -558,14 +568,17 @@ where
 /// Check number width.
 #[inline]
 pub unsafe fn is_intn(x: isize, n: u32) -> bool {
+    rt::dcheck!(0 < n && n < 64);
     let limit: isize = 1isize.wrapping_shl(n.wrapping_sub(1));
     limit.wrapping_neg() <= x && x < limit
 }
 
 #[inline]
+// DCHECK((0 < n) && (n < (sizeof(x) * BITS_PER_BYTE)));
 pub unsafe fn is_uintn(x: isize, n: u32) -> bool { x.wrapping_shr(n) == 0 }
 
 #[inline]
+// DCHECK((0 < n) && (n < (sizeof(x) * BITS_PER_BYTE)));
 pub unsafe fn truncate_to_intn(x: u8, n: u32) -> u8 { x & (1i32.wrapping_shl(n) as u8).wrapping_sub(1) }
 
 #[inline]
@@ -630,6 +643,7 @@ impl FeedbackSlot {
     pub const INVALID_SLOT: i32 = -1;
 }
 
+rt::forward!(FeedbackSlot as Eq<FeedbackSlot>: eq(this: Self, that: Self) -> bool = Self::eq);
 rt::forward!(FeedbackSlot as HashValueWithId: hash_value(slot: Self) -> usize = hash_value);
 
 #[repr(C)]
@@ -737,6 +751,7 @@ impl rt::Destroy for TimedScope {
 }
 
 pub unsafe fn try_add_array_index_char_u8(index: *mut u32, c: u8) -> bool {
+    // DCHECK(is_decimal_digit(c));
     let d = c as i32 - b'0' as i32;
     // The maximum index is 4294967294; for the computation below to not
     // exceed that, the previous index value must be <= 429496729 if d <= 4,
@@ -750,6 +765,7 @@ pub unsafe fn try_add_array_index_char_u8(index: *mut u32, c: u8) -> bool {
 }
 
 pub unsafe fn try_add_array_index_char_u32(index: *mut u32, c: u32) -> bool {
+    // DCHECK(is_decimal_digit(c));
     let d = c.wrapping_sub(b'0' as u32) as i32;
     // The maximum index is 4294967294; for the computation below to not
     // exceed that, the previous index value must be <= 429496729 if d <= 4,
@@ -763,6 +779,7 @@ pub unsafe fn try_add_array_index_char_u32(index: *mut u32, c: u32) -> bool {
 }
 
 pub unsafe fn try_add_array_index_char_u16(index: *mut u32, c: u16) -> bool {
+    // DCHECK(is_decimal_digit(c));
     let d = c as i32 - b'0' as i32;
     // The maximum index is 4294967294; for the computation below to not
     // exceed that, the previous index value must be <= 429496729 if d <= 4,
@@ -776,6 +793,7 @@ pub unsafe fn try_add_array_index_char_u16(index: *mut u32, c: u16) -> bool {
 }
 
 pub unsafe fn try_add_integer_index_char(index: *mut usize, c: u32) -> bool {
+    // DCHECK(is_decimal_digit(c));
     let d = c.wrapping_sub(b'0' as u32) as i32;
     *index = (*index).wrapping_mul(10).wrapping_add(d as usize);
     *index <= MAX_SAFE_INTEGER_UINT64
@@ -815,6 +833,7 @@ where
             return false;
         }
         if size_of::<u32>() == 8 {
+            // DCHECK_EQ(kToIntegerIndex, mode);
             if !try_add_integer_index_char(&raw mut result as *mut usize, c) {
                 return false;
             }
@@ -851,6 +870,7 @@ pub unsafe fn string_to_index_string_character_stream(stream: *mut StringCharact
             return false;
         }
         if size_of::<usize>() == 8 {
+            // DCHECK_EQ(kToIntegerIndex, mode);
             if !try_add_integer_index_char(&raw mut result, c) {
                 return false;
             }
@@ -874,14 +894,14 @@ pub unsafe fn print_bytecode_offset(os: *mut ostream, id: BytecodeOffset) -> *mu
 }
 
 #[cfg(not(feature = "libv8.so"))]
-pub unsafe fn print_f(format: *const i8, va_: rt::Varargs) {
+pub unsafe fn printf(format: *const i8, va_: rt::Varargs) {
     let mut arguments = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut arguments as *mut rt::VaList, va_);
     OS::v_print(format, &raw mut arguments as *mut __va_list_tag);
 }
 
 #[cfg(not(feature = "libv8.so"))]
-pub unsafe fn print_f_io_file(out: *mut IOFILE, format: *const i8, va_: rt::Varargs) {
+pub unsafe fn printf_io_file(out: *mut IOFILE, format: *const i8, va_: rt::Varargs) {
     let mut arguments = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut arguments as *mut rt::VaList, va_);
     OS::vf_print(out, format, &raw mut arguments as *mut __va_list_tag);
@@ -908,7 +928,7 @@ pub unsafe fn print_isolate(isolate: *mut rt::c_void, format: *const i8, va_: rt
 /// Read a line of characters after printing the prompt to stdout. The resulting
 /// char* needs to be disposed off with delete_array by the caller.
 pub unsafe fn read_line(prompt: *const i8) -> *mut i8 {
-    let mut result: *mut i8 = std::ptr::null_mut::<i8>();
+    let mut result: *mut i8 = ptr::null_mut();
     rt::local!(line_buf, [i8; 256]);
     let mut offset: usize = 0;
     let mut keep_going = true;
@@ -918,9 +938,9 @@ pub unsafe fn read_line(prompt: *const i8) -> *mut i8 {
         if fgets(line_buf as *mut i8, rt::len(line_buf) as i32, *stdin.p()).is_null() {
             // fgets got an error. Just give up.
             if !result.is_null() {
-                delete_array::<i8>(result);
+                delete_array(result);
             }
-            return std::ptr::null_mut::<i8>();
+            return ptr::null_mut();
         }
         let mut len: usize = rt::strlen(line_buf as *const i8);
         if len > 1 && *(line_buf as *mut i8).add(len - 2) == 92 && *(line_buf as *mut i8).add(len - 1) as u8 == b'\n' {
@@ -944,13 +964,14 @@ pub unsafe fn read_line(prompt: *const i8) -> *mut i8 {
             // Copy the existing input into the new array and set the new
             // array as the result.
             rt::memcpy(new_result as *mut rt::c_void, result as *const rt::c_void, offset * CHAR_SIZE as usize);
-            delete_array::<i8>(result);
+            delete_array(result);
             result = new_result;
         }
         // Copy the newly read line into the result.
         rt::memcpy(result.add(offset) as *mut rt::c_void, line_buf as *const rt::c_void, len * CHAR_SIZE as usize);
         offset = offset.wrapping_add(len);
     }
+    rt::dcheck!(!result.is_null());
     *result.add(offset) = 0;
     result
 }
@@ -967,17 +988,17 @@ pub unsafe fn read_chars_from_file_io_file(
             OS::print_error(c"Cannot read from file %s.\n".as_ptr(), rt::va!(filename));
         }
         *exists = false;
-        *ret = vector::<i8, allocator<i8>>::new();
+        *ret = vector::new();
         return;
     }
     // Get the size of the file and rewind it.
     let size = ftell(file);
     rewind(file);
-    rt::scoped!(vector<i8, allocator<i8>>, result = vector::<i8, allocator<i8>>::with_n_usize(size as usize));
+    rt::scoped!(vector<i8, allocator<i8>>, result = vector::<i8, allocator<i8>>::with_n(size as usize));
     let mut i: isize = 0;
     while i < size && feof(file) == 0 {
         let read = fread(
-            vector::<i8, allocator<i8>>::data_mut(&raw mut result).offset(i) as *mut rt::c_void,
+            vector::data_mut(&raw mut result).offset(i) as *mut rt::c_void,
             1,
             size.wrapping_sub(i) as usize,
             file,
@@ -985,13 +1006,13 @@ pub unsafe fn read_chars_from_file_io_file(
         if read != size.wrapping_sub(i) && ferror(file) != 0 {
             fclose(file);
             *exists = false;
-            *ret = vector::<i8, allocator<i8>>::new();
+            *ret = vector::new();
             return;
         }
         i = i.wrapping_add(read);
     }
     *exists = true;
-    *ret = vector::<i8, allocator<i8>>::new_move(&raw mut result);
+    *ret = vector::new_move(&raw mut result);
 }
 
 pub unsafe fn read_chars_from_file(
@@ -1010,15 +1031,11 @@ pub unsafe fn read_chars_from_file(
 }
 
 pub unsafe fn vector_to_string(ret: *mut string, chars: *const vector<i8, allocator<i8>>) {
-    if vector::<i8, allocator<i8>>::empty(chars) {
+    if vector::empty(chars) {
         *ret = string::new();
         return;
     }
-    *ret = string::with_first::<__wrap_iter<*const i8>, ()>(
-        vector::<i8, allocator<i8>>::begin(chars),
-        vector::<i8, allocator<i8>>::end(chars),
-        rt::zeroed!(allocator<i8>),
-    );
+    *ret = string::with_first::<_, ()>(vector::begin(chars), vector::end(chars), rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn write_chars_to_file(mut str_: *const i8, size: i32, f: *mut IOFILE) -> i32 {
@@ -1113,7 +1130,7 @@ pub unsafe fn passes_filter(name: string_view, filter: string_view) -> bool {
         __wrap_iter::<*const i8>::inc(&raw mut filter_it);
         positive_filter = false;
     }
-    if eq_wrap_iter_wrap_iter::<i8>(filter_it, filter.end()) {
+    if eq_wrap_iter_wrap_iter(filter_it, filter.end()) {
         return !name.empty();
     }
     if *filter_it.deref() as u8 == b'*' {
@@ -1134,8 +1151,8 @@ pub unsafe fn passes_filter(name: string_view, filter: string_view) -> bool {
         return !positive_filter;
     }
     let res = mismatch(filter_it, filter.end(), name.begin(), name.end());
-    if eq_wrap_iter_wrap_iter::<i8>(res.first, filter.end()) {
-        if eq_wrap_iter_wrap_iter::<i8>(res.second, name.end()) {
+    if eq_wrap_iter_wrap_iter(res.first, filter.end()) {
+        if eq_wrap_iter_wrap_iter(res.second, name.end()) {
             // The strings match, so {name} passes if we have a {positive_filter}.
             return positive_filter;
         }

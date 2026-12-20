@@ -4,10 +4,10 @@
 //
 // From src/compiler/loop-variable-optimizer.cc, src/compiler/loop-variable-optimizer.h
 
+use std::ptr;
 use crate::lib::map::{MapInductionVariable, MapIteratorInductionVariable, ne};
 use crate::lib::ostream::{ostream, shl, shl_2, shl_3};
 use crate::lib::queue::queue;
-use crate::lib::tree::TreeNodeInductionVariable;
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::control_path_state::Ne;
@@ -23,9 +23,11 @@ use crate::src::compiler::turbofan_types::Type;
 use crate::src::copies::lib::ostream::endl;
 use crate::src::flags::flags::FlagValues;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{NodeDeque, ZoneMap, ZoneQueue, ZoneVector};
+#[cfg(feature = "dchecks")]
+use crate::{src::compiler::common_operator::phi_representation_of};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -105,8 +107,8 @@ impl InductionVariable {
             arith,
             increment,
             init_value,
-            lower_bounds: ZoneVector::<InductionVariableBound>::new(zone),
-            upper_bounds: ZoneVector::<InductionVariableBound>::new(zone),
+            lower_bounds: ZoneVector::new(zone),
+            upper_bounds: ZoneVector::new(zone),
             arithmetic_type,
         }
     }
@@ -127,9 +129,7 @@ pub struct LoopVariableOptimizer {
 
 impl LoopVariableOptimizer {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <ZoneMap<i32, *mut InductionVariable>>::destroy(&raw mut (*this).induction_vars);
-    }
+    pub unsafe fn destroy(this: *mut Self) { ZoneMap::destroy(&raw mut (*this).induction_vars); }
 }
 
 #[repr(C)]
@@ -177,12 +177,9 @@ impl LoopVariableOptimizer {
         (*this).graph = graph;
         (*this).common = common;
         (*this).zone = zone;
-        (*this).limits = NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::with_initial_size(
-            TFGraph::node_count(graph),
-            zone,
-        );
-        (*this).reduced = NodeAuxData::<bool>::with_initial_size_bool(TFGraph::node_count(graph), zone);
-        <ZoneMap<i32, *mut InductionVariable>>::construct(&raw mut (*this).induction_vars, zone);
+        (*this).limits = NodeAuxData::with_initial_size(TFGraph::node_count(graph), zone);
+        (*this).reduced = NodeAuxData::with_initial_size(TFGraph::node_count(graph), zone);
+        ZoneMap::construct(&raw mut (*this).induction_vars, zone);
     }
 
     pub unsafe fn run(this: *mut Self) {
@@ -193,6 +190,7 @@ impl LoopVariableOptimizer {
             let node = *queue::<*mut Node, NodeDeque>::front(&raw mut queue.base);
             queue::<*mut Node, NodeDeque>::pop::<64>(&raw mut queue.base);
             NodeMarker::<bool>::set(queued, node, false);
+            // DCHECK(!reduced.Get(node));
             let mut all_inputs_visited = true;
             let inputs_end: i32 = if matches!(Node::opcode(node), IrOpcodeValue::Loop) {
                 (*this).first_backedge
@@ -200,7 +198,7 @@ impl LoopVariableOptimizer {
                 Operator::control_input_count(Node::op(node))
             };
             for i in 0..inputs_end {
-                if !NodeAuxData::<bool>::get(&raw const (*this).reduced, NodeProperties::get_control_input(node, i)) {
+                if !NodeAuxData::get(&raw const (*this).reduced, NodeProperties::get_control_input(node, i)) {
                     all_inputs_visited = false;
                     break;
                 }
@@ -209,7 +207,7 @@ impl LoopVariableOptimizer {
                 continue;
             }
             Self::visit_node(this, node);
-            NodeAuxData::<bool>::set(&raw mut (*this).reduced, node, &true);
+            NodeAuxData::set(&raw mut (*this).reduced, node, &true);
             // Queue control outputs.
             let range = Node::use_edges(node);
             let mut begin = range.begin();
@@ -235,17 +233,17 @@ impl LoopVariableOptimizer {
 
 impl InductionVariable {
     pub unsafe fn add_upper_bound(this: *mut Self, bound: *mut Node, kind: ConstraintKind) {
-        if FlagValues::TRACE_TURBO_LOOP.to_bool() {
+        if FlagValues::TRACE_TURBO_LOOP.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
                 ostream::shl(
-                    shl_3::<StdoutStream, *const Node>(
-                        shl::<StdoutStream, 4>(
-                            shl_2::<StdoutStream, u32>(
-                                shl::<StdoutStream, 8>(
-                                    shl_2::<StdoutStream, u32>(
-                                        shl::<StdoutStream, 21>(t.live(), rt::literal(b"New upper bound for \0")),
+                    shl_3::<_, *const Node>(
+                        shl(
+                            shl_2(
+                                shl(
+                                    shl_2(
+                                        shl::<StdoutStream, _>(t.live(), rt::literal(b"New upper bound for \0")),
                                         Node::id(Self::phi(this)),
                                     ),
                                     rt::literal(b" (loop \0"),
@@ -260,23 +258,20 @@ impl InductionVariable {
                 );
             }
         }
-        ZoneVector::<InductionVariableBound>::push_back(
-            &raw mut (*this).upper_bounds,
-            &mut InductionVariableBound::new(bound, kind),
-        );
+        ZoneVector::push_back(&raw mut (*this).upper_bounds, &mut InductionVariableBound::new(bound, kind));
     }
 
     pub unsafe fn add_lower_bound(this: *mut Self, bound: *mut Node, kind: ConstraintKind) {
-        if FlagValues::TRACE_TURBO_LOOP.to_bool() {
+        if FlagValues::TRACE_TURBO_LOOP.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                shl_3::<StdoutStream, *const Node>(
-                    shl::<StdoutStream, 4>(
-                        shl_2::<StdoutStream, u32>(
-                            shl::<StdoutStream, 8>(
-                                shl_2::<StdoutStream, u32>(
-                                    shl::<StdoutStream, 21>(t.live(), rt::literal(b"New lower bound for \0")),
+                shl_3::<_, *const Node>(
+                    shl(
+                        shl_2(
+                            shl(
+                                shl_2(
+                                    shl::<StdoutStream, _>(t.live(), rt::literal(b"New lower bound for \0")),
                                     Node::id(Self::phi(this)),
                                 ),
                                 rt::literal(b" (loop \0"),
@@ -289,10 +284,7 @@ impl InductionVariable {
                 );
             }
         }
-        ZoneVector::<InductionVariableBound>::push_back(
-            &raw mut (*this).lower_bounds,
-            &mut InductionVariableBound::new(bound, kind),
-        );
+        ZoneVector::push_back(&raw mut (*this).lower_bounds, &mut InductionVariableBound::new(bound, kind));
     }
 }
 
@@ -303,8 +295,7 @@ impl LoopVariableOptimizer {
         }
         // Go through the constraints, and update the induction variables in
         // this loop if they are involved in the constraint.
-        let range =
-            NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::get(&raw const (*this).limits, from);
+        let range = NodeAuxData::get(&raw const (*this).limits, from);
         let mut begin = range.begin();
         let end = range.end();
         while begin.ne(end) {
@@ -312,14 +303,11 @@ impl LoopVariableOptimizer {
             if matches!(Node::opcode(constraint.left), IrOpcodeValue::Phi)
                 && NodeProperties::get_control_input(constraint.left, 0) == loop_
             {
-                let var = MapInductionVariable::find_mut_3(
+                let var = MapInductionVariable::find_mut(
                     &raw mut (*this).induction_vars.base,
                     &(Node::id(constraint.left) as i32),
                 );
-                if ne::<i32, *mut InductionVariable, TreeNodeInductionVariable>(
-                    var,
-                    MapInductionVariable::end_mut(&raw mut (*this).induction_vars.base),
-                ) {
+                if ne(var, MapInductionVariable::end_mut(&raw mut (*this).induction_vars.base)) {
                     InductionVariable::add_upper_bound(
                         (*MapIteratorInductionVariable::arrow(&raw const var)).second,
                         constraint.right,
@@ -330,14 +318,11 @@ impl LoopVariableOptimizer {
             if matches!(Node::opcode(constraint.right), IrOpcodeValue::Phi)
                 && NodeProperties::get_control_input(constraint.right, 0) == loop_
             {
-                let var = MapInductionVariable::find_mut_3(
+                let var = MapInductionVariable::find_mut(
                     &raw mut (*this).induction_vars.base,
                     &(Node::id(constraint.right) as i32),
                 );
-                if ne::<i32, *mut InductionVariable, TreeNodeInductionVariable>(
-                    var,
-                    MapInductionVariable::end_mut(&raw mut (*this).induction_vars.base),
-                ) {
+                if ne(var, MapInductionVariable::end_mut(&raw mut (*this).induction_vars.base)) {
                     InductionVariable::add_lower_bound(
                         (*MapIteratorInductionVariable::arrow(&raw const var)).second,
                         constraint.left,
@@ -345,7 +330,7 @@ impl LoopVariableOptimizer {
                     );
                 }
             }
-            FunctionalListIterator::<LoopVariableOptimizerConstraint>::inc(&raw mut begin);
+            FunctionalListIterator::inc(&raw mut begin);
         }
     }
 
@@ -377,26 +362,16 @@ impl LoopVariableOptimizer {
 
     pub unsafe fn visit_merge(this: *mut Self, node: *mut Node) {
         // Merge the limits of all incoming edges.
-        let mut merged = NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::get(
-            &raw const (*this).limits,
-            Node::input_at(node, 0),
-        );
+        let mut merged = NodeAuxData::get(&raw const (*this).limits, Node::input_at(node, 0));
         let mut i: i32 = 1;
         while i < Node::input_count(node) {
             FunctionalList::<LoopVariableOptimizerConstraint>::reset_to_common_ancestor(
                 &raw mut merged,
-                NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::get(
-                    &raw const (*this).limits,
-                    Node::input_at(node, i),
-                ),
+                NodeAuxData::get(&raw const (*this).limits, Node::input_at(node, i)),
             );
             i += 1;
         }
-        NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::set(
-            &raw mut (*this).limits,
-            node,
-            &raw const merged,
-        );
+        NodeAuxData::set(&raw mut (*this).limits, node, &raw const merged);
     }
 
     pub unsafe fn visit_loop(this: *mut Self, node: *mut Node) {
@@ -408,8 +383,7 @@ impl LoopVariableOptimizer {
     pub unsafe fn visit_if(this: *mut Self, node: *mut Node, polarity: bool) {
         let branch = Node::input_at(node, 0);
         let cond = Node::input_at(branch, 0);
-        let mut limits =
-            NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::get(&raw const (*this).limits, branch);
+        let mut limits = NodeAuxData::get(&raw const (*this).limits, branch);
         // Normalize to less than comparison.
         match Node::opcode(cond) {
             IrOpcodeValue::JSLessThan | IrOpcodeValue::NumberLessThan | IrOpcodeValue::SpeculativeNumberLessThan => {
@@ -428,11 +402,7 @@ impl LoopVariableOptimizer {
             }
             _ => {}
         }
-        NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::set(
-            &raw mut (*this).limits,
-            node,
-            &raw const limits,
-        );
+        NodeAuxData::set(&raw mut (*this).limits, node, &raw const limits);
     }
 
     pub unsafe fn add_cmp_to_limits(
@@ -447,7 +417,7 @@ impl LoopVariableOptimizer {
         if !Self::find_induction_variable(this, left).is_null() || !Self::find_induction_variable(this, right).is_null()
         {
             if polarity {
-                FunctionalList::<LoopVariableOptimizerConstraint>::push_front(
+                FunctionalList::push_front(
                     limits,
                     LoopVariableOptimizerConstraint { left, kind, right },
                     Self::zone(this),
@@ -458,7 +428,7 @@ impl LoopVariableOptimizer {
                 } else {
                     ConstraintKind::Strict
                 };
-                FunctionalList::<LoopVariableOptimizerConstraint>::push_front(
+                FunctionalList::push_front(
                     limits,
                     LoopVariableOptimizerConstraint { left: right, kind, right: left },
                     Self::zone(this),
@@ -468,11 +438,7 @@ impl LoopVariableOptimizer {
     }
 
     pub unsafe fn visit_start(this: *mut Self, node: *mut Node) {
-        NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::set(
-            &raw mut (*this).limits,
-            node,
-            &FunctionalList::<LoopVariableOptimizerConstraint>::new(),
-        );
+        NodeAuxData::set(&raw mut (*this).limits, node, &FunctionalList::<LoopVariableOptimizerConstraint>::new());
     }
 
     pub unsafe fn visit_loop_exit(this: *mut Self, node: *mut Node) {
@@ -480,33 +446,30 @@ impl LoopVariableOptimizer {
     }
 
     pub unsafe fn visit_other_control(this: *mut Self, node: *mut Node) {
+        rt::dcheck!(1 == Operator::control_input_count(Node::op(node)));
         Self::take_conditions_from_first_control(this, node);
     }
 
     pub unsafe fn take_conditions_from_first_control(this: *mut Self, node: *mut Node) {
-        NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::set(
+        NodeAuxData::set(
             &raw mut (*this).limits,
             node,
-            &NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::get(
-                &raw const (*this).limits,
-                NodeProperties::get_control_input(node, 0),
-            ),
+            &NodeAuxData::get(&raw const (*this).limits, NodeProperties::get_control_input(node, 0)),
         );
     }
 
     pub unsafe fn find_induction_variable(this: *mut Self, node: *mut Node) -> *const InductionVariable {
-        let var = MapInductionVariable::find_mut_3(&raw mut (*this).induction_vars.base, &(Node::id(node) as i32));
-        if ne::<i32, *mut InductionVariable, TreeNodeInductionVariable>(
-            var,
-            MapInductionVariable::end_mut(&raw mut (*this).induction_vars.base),
-        ) {
+        let var = MapInductionVariable::find_mut(&raw mut (*this).induction_vars.base, &(Node::id(node) as i32));
+        if ne(var, MapInductionVariable::end_mut(&raw mut (*this).induction_vars.base)) {
             return (*MapIteratorInductionVariable::arrow(&raw const var)).second;
         }
-        std::ptr::null::<InductionVariable>()
+        ptr::null()
     }
 
     pub unsafe fn try_get_induction_variable(this: *mut Self, phi: *mut Node) -> *mut InductionVariable {
+        rt::dcheck!(2 == Operator::value_input_count(Node::op(phi)));
         let loop_ = NodeProperties::get_control_input(phi, 0);
+        rt::dcheck!(matches!(Node::opcode(loop_), IrOpcodeValue::Loop));
         let initial = Node::input_at(phi, 0);
         let arith = Node::input_at(phi, 1);
         let mut arithmetic_type = ArithmeticType::Addition;
@@ -525,7 +488,7 @@ impl LoopVariableOptimizer {
         {
             arithmetic_type = ArithmeticType::Subtraction;
         } else {
-            return std::ptr::null_mut::<InductionVariable>();
+            return ptr::null_mut();
         }
         // We allow a few additional conversions on the lhs of the arithmetic
         // operation. This needs to be kept in sync with the corresponding code in
@@ -539,24 +502,25 @@ impl LoopVariableOptimizer {
             input = Node::input_at(input, 0);
         }
         if input != phi {
-            return std::ptr::null_mut::<InductionVariable>();
+            return ptr::null_mut();
         }
-        let mut effect_phi: *mut Node = std::ptr::null_mut::<Node>();
+        let mut effect_phi: *mut Node = ptr::null_mut();
         let range = Node::uses(loop_);
         let mut begin = range.begin();
         let end = range.end();
         while begin.ne(end) {
             let use_ = begin.deref();
             if matches!(Node::opcode(use_), IrOpcodeValue::EffectPhi) {
+                rt::dcheck!(effect_phi.is_null());
                 effect_phi = use_;
             }
             UsesConstIterator::inc(&raw mut begin);
         }
         if effect_phi.is_null() {
-            return std::ptr::null_mut::<InductionVariable>();
+            return ptr::null_mut();
         }
         let incr = Node::input_at(arith, 1);
-        Zone::make::<InductionVariable>(
+        Zone::make(
             Self::zone(this),
             InductionVariable::new(phi, effect_phi, arith, incr, initial, Self::zone(this), arithmetic_type),
         )
@@ -566,8 +530,8 @@ impl LoopVariableOptimizer {
         if Operator::control_input_count(Node::op(loop_)) != 2 {
             return;
         }
-        if FlagValues::TRACE_TURBO_LOOP.to_bool() {
-            print_f(c"Loop variables for loop %i:".as_ptr(), rt::va!(Node::id(loop_)));
+        if FlagValues::TRACE_TURBO_LOOP.to_value() {
+            printf(c"Loop variables for loop %i:".as_ptr(), rt::va!(Node::id(loop_)));
         }
         let range = Node::use_edges(loop_);
         let mut begin = range.begin();
@@ -580,29 +544,33 @@ impl LoopVariableOptimizer {
                 if !induction_var.is_null() {
                     *MapInductionVariable::index(&raw mut (*this).induction_vars.base, &mut (Node::id(phi) as i32)) =
                         induction_var;
-                    if FlagValues::TRACE_TURBO_LOOP.to_bool() {
-                        print_f(c" %i".as_ptr(), rt::va!(Node::id(InductionVariable::phi(induction_var))));
+                    if FlagValues::TRACE_TURBO_LOOP.to_value() {
+                        printf(c" %i".as_ptr(), rt::va!(Node::id(InductionVariable::phi(induction_var))));
                     }
                 }
             }
             UseEdgesIterator::inc(&raw mut begin);
         }
-        if FlagValues::TRACE_TURBO_LOOP.to_bool() {
-            print_f(c"\n".as_ptr(), rt::va!());
+        if FlagValues::TRACE_TURBO_LOOP.to_value() {
+            printf(c"\n".as_ptr(), rt::va!());
         }
     }
 
     pub unsafe fn change_to_induction_variable_phis(this: *mut Self) {
         let mut begin = MapInductionVariable::begin_mut(&raw mut (*this).induction_vars.base);
         let end = MapInductionVariable::end_mut(&raw mut (*this).induction_vars.base);
-        while ne::<i32, *mut InductionVariable, TreeNodeInductionVariable>(begin, end) {
+        while ne(begin, end) {
             'next: {
                 let entry = *MapIteratorInductionVariable::deref(&raw const begin);
                 // It only make sense to analyze the induction variables if
                 // there is a bound.
                 let induction_var = entry.second;
-                if ZoneVector::<InductionVariableBound>::empty(InductionVariable::upper_bounds(induction_var))
-                    && ZoneVector::<InductionVariableBound>::empty(InductionVariable::lower_bounds(induction_var))
+                rt::dcheck!(matches!(
+                    phi_representation_of(Node::op(InductionVariable::phi(induction_var))),
+                    MachineRepresentation::Tagged
+                ));
+                if ZoneVector::empty(InductionVariable::upper_bounds(induction_var))
+                    && ZoneVector::empty(InductionVariable::lower_bounds(induction_var))
                 {
                     break 'next;
                 }
@@ -615,10 +583,7 @@ impl LoopVariableOptimizer {
                 );
                 // Insert the bound inputs to the value inputs.
                 let range = InductionVariable::lower_bounds(induction_var);
-                for bound in rt::values(
-                    ZoneVector::<InductionVariableBound>::begin(range),
-                    ZoneVector::<InductionVariableBound>::end(range),
-                ) {
+                for bound in rt::values(ZoneVector::begin(range), ZoneVector::end(range)) {
                     Node::insert_input(
                         InductionVariable::phi(induction_var),
                         TFGraph::zone(Self::graph(this)),
@@ -627,10 +592,7 @@ impl LoopVariableOptimizer {
                     );
                 }
                 let range_2 = InductionVariable::upper_bounds(induction_var);
-                for bound in rt::values(
-                    ZoneVector::<InductionVariableBound>::begin(range_2),
-                    ZoneVector::<InductionVariableBound>::end(range_2),
-                ) {
+                for bound in rt::values(ZoneVector::begin(range_2), ZoneVector::end(range_2)) {
                     Node::insert_input(
                         InductionVariable::phi(induction_var),
                         TFGraph::zone(Self::graph(this)),
@@ -653,13 +615,14 @@ impl LoopVariableOptimizer {
     pub unsafe fn change_to_phis_and_insert_guards(this: *mut Self) {
         let mut begin = MapInductionVariable::begin_mut(&raw mut (*this).induction_vars.base);
         let end = MapInductionVariable::end_mut(&raw mut (*this).induction_vars.base);
-        while ne::<i32, *mut InductionVariable, TreeNodeInductionVariable>(begin, end) {
+        while ne(begin, end) {
             let entry = *MapIteratorInductionVariable::deref(&raw const begin);
             let induction_var = entry.second;
             if matches!(Node::opcode(InductionVariable::phi(induction_var)), IrOpcodeValue::InductionVariablePhi) {
                 // Turn the induction variable phi back to normal phi.
                 let value_count: i32 = 2;
                 let control = NodeProperties::get_control_input(InductionVariable::phi(induction_var), 0);
+                rt::dcheck!(value_count == Operator::control_input_count(Node::op(control)));
                 Node::trim_input_count(InductionVariable::phi(induction_var), value_count + 1);
                 Node::replace_input(InductionVariable::phi(induction_var), value_count, control);
                 NodeProperties::change_op(
@@ -676,7 +639,7 @@ impl LoopVariableOptimizer {
                     let backedge_control = Node::input_at(loop_, 1);
                     let backedge_effect =
                         NodeProperties::get_effect_input(InductionVariable::effect_phi(induction_var), 1);
-                    let rename = TFGraph::new_node_node_node_operator_3(
+                    let rename = TFGraph::new_node_with_3_nodes(
                         Self::graph(this),
                         CommonOperatorBuilder::type_guard(Self::common(this), phi_type),
                         backedge_value,

@@ -7,6 +7,7 @@
 //
 // From src/base/numerics/checked_math_impl.h
 
+use std::marker::PhantomData;
 use crate::src::base::numerics::checked_math;
 use crate::src::base::numerics::checked_math::New;
 use crate::src::base::numerics::safe_conversions::{IS_SUPPORTED, IsValueInRangeFastOp, is_value_in_range_for_numeric_type};
@@ -19,7 +20,7 @@ use crate::src::base::numerics::safe_math_clang_gcc_impl::{CheckedAddFastOp, Che
 #[derive(Clone, Copy)]
 pub struct CheckedAddOp<U> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<U>,
+    pub _of: PhantomData<U>,
 }
 
 impl<U: Copy> CheckedAddOp<U> {
@@ -48,7 +49,7 @@ where
 #[derive(Clone, Copy)]
 pub struct CheckedMulOp<T, U> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(T, U)>,
+    pub _of: PhantomData<(T, U)>,
 }
 
 impl<T: Copy, U: Copy> CheckedMulOp<T, U> {
@@ -120,10 +121,10 @@ impl CheckedNumericState<i32> {
         let mut this = Self {
             is_valid: is_valid
                 && is_value_in_range_for_numeric_type::<
-                    i32,
+                    _,
                     { IS_SUPPORTED },
                     IsValueInRangeFastOp<i32, i32>,
-                    0,
+                    _,
                     DstRangeRelationToSrcRangeImpl_2<i32, { IntegerRepresentation::Signed as i32 }>,
                 >(value),
             value: 0,
@@ -139,10 +140,10 @@ impl CheckedNumericState<u32> {
         let mut this = Self {
             is_valid: is_valid
                 && is_value_in_range_for_numeric_type::<
-                    u32,
+                    _,
                     { IS_SUPPORTED },
                     IsValueInRangeFastOp<u32, u32>,
-                    0,
+                    _,
                     DstRangeRelationToSrcRangeImpl_2<u32, { IntegerRepresentation::Unsigned as i32 }>,
                 >(value),
             value: 0,
@@ -158,10 +159,10 @@ impl CheckedNumericState<usize> {
         let mut this = Self {
             is_valid: is_valid
                 && is_value_in_range_for_numeric_type::<
-                    usize,
+                    _,
                     { IS_SUPPORTED },
                     IsValueInRangeFastOp<usize, usize>,
-                    0,
+                    _,
                     DstRangeRelationToSrcRangeImpl_2<usize, { IntegerRepresentation::Unsigned as i32 }>,
                 >(value),
             value: 0,
@@ -183,6 +184,6 @@ impl<T: Copy> CheckedNumericState<T> {
     pub unsafe fn well_defined_conversion_or_zero(value: T, is_valid: bool) -> T { value }
 }
 
-rt::forward!(CheckedNumericState<i32> as New<i32>: new(value: i32, is_valid: bool) -> Self = CheckedNumericState::<i32>::new);
-rt::forward!(CheckedNumericState<u32> as New<u32>: new(value: u32, is_valid: bool) -> Self = CheckedNumericState::<u32>::new);
-rt::forward!(CheckedNumericState<usize> as New<usize>: new(value: usize, is_valid: bool) -> Self = CheckedNumericState::<usize>::new);
+rt::forward!(CheckedNumericState<i32> as New<i32>: new(value: i32, is_valid: bool) -> Self = Self::new);
+rt::forward!(CheckedNumericState<u32> as New<u32>: new(value: u32, is_valid: bool) -> Self = Self::new);
+rt::forward!(CheckedNumericState<usize> as New<usize>: new(value: usize, is_valid: bool) -> Self = Self::new);

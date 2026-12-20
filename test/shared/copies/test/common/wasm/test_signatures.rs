@@ -15,15 +15,15 @@ impl TestSignatures {
         param_types: IndependentValueType,
         param_types_2: IndependentValueType,
     ) {
-        FixedSizeSignature0::<ValueType>::params_value_type(ret, param_types, param_types_2);
+        FixedSizeSignature0::<ValueType>::params_0(ret, param_types, param_types_2);
     }
 
     #[inline]
     pub unsafe fn make_sig1_return_2(ret: *mut FixedSizeSignature<ValueType, 1, 0, 1>, return_type: ValueType) {
         {
             let mut t = rt::room!(FixedSizeSignature<ValueType, 1, 0, 1>);
-            FixedSizeSignature0::<ValueType>::returns(&raw mut t, return_type);
-            FixedSizeSignature::<ValueType, 1, 0, 1>::params_0(ret, &raw mut t);
+            FixedSizeSignature0::returns(&raw mut t, return_type);
+            FixedSizeSignature::<ValueType, 1, 0, 1>::params(ret, &raw mut t);
         }
     }
 
@@ -36,8 +36,13 @@ impl TestSignatures {
     ) {
         {
             let mut t = rt::room!(FixedSizeSignature<ValueType, 1, 0, 1>);
-            FixedSizeSignature0::<ValueType>::returns(&raw mut t, return_type);
-            FixedSizeSignature::<ValueType, 1, 0, 1>::params_value_type(ret, &raw mut t, param_types, param_types_2);
+            FixedSizeSignature0::returns(&raw mut t, return_type);
+            FixedSizeSignature::<ValueType, 1, 0, 1>::params_with_2_param_types(
+                ret,
+                &raw mut t,
+                param_types,
+                param_types_2,
+            );
         }
     }
 }

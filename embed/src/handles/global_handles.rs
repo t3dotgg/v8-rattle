@@ -94,8 +94,7 @@ impl GlobalHandles {
 
 impl PendingPhantomCallback {
     pub unsafe fn invoke(this: *mut Self, isolate: *mut Isolate, type_: InvocationType) {
-        let mut callback_addr: *mut Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)> =
-            std::ptr::null_mut::<Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)>>();
+        let mut callback_addr: *mut Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)> = ptr::null_mut();
         if matches!(type_, InvocationType::FirstPass) {
             callback_addr = &raw mut (*this).callback;
         }

@@ -27,17 +27,16 @@
 //
 // From test/unittests/logging/trace-extension.cc, test/unittests/logging/trace-extension.h
 
-use crate::include::v8_data::Data;
+use std::ptr;
 use crate::include::v8_exception::ExceptionContext;
 use crate::include::v8_extension::Extension;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_internal::{SMI_VALUE_SIZE, ValueHelper};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local};
 use crate::include::v8_object::SideEffectType;
 use crate::include::v8_primitive::{NewStringType, String};
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate};
 use crate::include::v8_unwinder::{RegisterState, StateTag};
 use crate::include::v8_value::Value;
 use crate::lib::memory::Delete;
@@ -76,7 +75,7 @@ impl TraceExtension {
             c"v8/trace".as_ptr(),
             *TRACE_EXTENSION_SOURCE.p(),
             0,
-            std::ptr::null_mut::<*const i8>(),
+            ptr::null_mut(),
             -1,
         );
         (*this).base.vptr = rt::table!(TRACE_EXTENSION_VTABLE);
@@ -93,7 +92,7 @@ pub struct TraceExtensionVtable {
 
 pub static TRACE_EXTENSION_VTABLE: rt::Const<(rt::VTable<TraceExtensionVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TraceExtensionVtable {
         destroy: TraceExtension::destroy,
         delete: |p0| unsafe {
@@ -117,8 +116,8 @@ impl TraceExtension {
         name: Local<String>,
     ) -> Local<FunctionTemplate> {
         if Value::strict_equals(
-            Local::<String>::arrow(&raw const name) as *const Value,
-            Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<6, 6>(
+            Local::arrow(&raw const name) as *const Value,
+            Local::from_local(String::new_from_utf8_literal_with_type::<6, _>(
                 isolate,
                 rt::literal(b"trace\0"),
                 NewStringType::Normal,
@@ -127,19 +126,19 @@ impl TraceExtension {
             return FunctionTemplate::make(
                 isolate,
                 Some(Self::trace),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
             );
         } else if Value::strict_equals(
-            Local::<String>::arrow(&raw const name) as *const Value,
-            Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<9, 9>(
+            Local::arrow(&raw const name) as *const Value,
+            Local::from_local(String::new_from_utf8_literal_with_type::<9, _>(
                 isolate,
                 rt::literal(b"js_trace\0"),
                 NewStringType::Normal,
@@ -148,19 +147,19 @@ impl TraceExtension {
             return FunctionTemplate::make(
                 isolate,
                 Some(Self::js_trace),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
             );
         } else if Value::strict_equals(
-            Local::<String>::arrow(&raw const name) as *const Value,
-            Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<12, 12>(
+            Local::arrow(&raw const name) as *const Value,
+            Local::from_local(String::new_from_utf8_literal_with_type::<12, _>(
                 isolate,
                 rt::literal(b"js_entry_sp\0"),
                 NewStringType::Normal,
@@ -169,19 +168,19 @@ impl TraceExtension {
             return FunctionTemplate::make(
                 isolate,
                 Some(Self::js_entry_sp),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
             );
         } else if Value::strict_equals(
-            Local::<String>::arrow(&raw const name) as *const Value,
-            Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<19, 19>(
+            Local::arrow(&raw const name) as *const Value,
+            Local::from_local(String::new_from_utf8_literal_with_type::<19, _>(
                 isolate,
                 rt::literal(b"js_entry_sp_level2\0"),
                 NewStringType::Normal,
@@ -190,12 +189,12 @@ impl TraceExtension {
             return FunctionTemplate::make(
                 isolate,
                 Some(Self::js_entry_sp_level2),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -211,22 +210,16 @@ impl TraceExtension {
         rt::check!(_cmp, v8_fatal, c"2 == info.Length()");
         check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
         let smi_value_mask: usize = (1 << (SMI_VALUE_SIZE - 1)) - 1;
-        let low_bits =
-            TaggedSmi::with_ptr(ValueHelper::value_as_address::<Value>(Local::<Value>::deref(&FunctionCallbackInfo::<
-                Value,
-            >::index(
-                info, 0
-            ))))
-            .value() as usize
-                & smi_value_mask;
-        let high_bits =
-            TaggedSmi::with_ptr(ValueHelper::value_as_address::<Value>(Local::<Value>::deref(&FunctionCallbackInfo::<
-                Value,
-            >::index(
-                info, 1
-            ))))
-            .value() as usize
-                & smi_value_mask;
+        let low_bits = TaggedSmi::with_ptr(ValueHelper::value_as_address(Local::deref(
+            &FunctionCallbackInfo::<Value>::index(info, 0),
+        )))
+        .value() as usize
+            & smi_value_mask;
+        let high_bits = TaggedSmi::with_ptr(ValueHelper::value_as_address(Local::deref(
+            &FunctionCallbackInfo::<Value>::index(info, 1),
+        )))
+        .value() as usize
+            & smi_value_mask;
         let fp = (high_bits << (SMI_VALUE_SIZE - 1)) | low_bits;
         rt::printf(c"Trace: %p\n".as_ptr(), rt::va!(fp as *mut rt::c_void));
         fp
@@ -258,7 +251,7 @@ impl TraceExtension {
             true,
             TimeDelta::new(),
             optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
         );
     }
 
@@ -268,12 +261,7 @@ impl TraceExtension {
         let _state = rt::scoped(VMState::<{ StateTag::EXTERNAL as u16 }>::new(isolate));
         let address: usize = rt::fn_address(Self::trace as unsafe fn(*const FunctionCallbackInfo<Value>));
         rt::object!(
-            call_scope = ExternalCallbackScope::construct(
-                isolate,
-                address,
-                ExceptionContext::Unknown,
-                std::ptr::null::<rt::c_void>()
-            )
+            call_scope = ExternalCallbackScope::construct(isolate, address, ExceptionContext::Unknown, ptr::null())
         );
         Self::do_trace(Self::get_fp(info));
     }
@@ -296,12 +284,7 @@ impl TraceExtension {
         let _state = rt::scoped(VMState::<{ StateTag::EXTERNAL as u16 }>::new(isolate));
         let address: usize = rt::fn_address(Self::js_trace as unsafe fn(*const FunctionCallbackInfo<Value>));
         rt::object!(
-            call_scope = ExternalCallbackScope::construct(
-                isolate,
-                address,
-                ExceptionContext::Unknown,
-                std::ptr::null::<rt::c_void>()
-            )
+            call_scope = ExternalCallbackScope::construct(isolate, address, ExceptionContext::Unknown, ptr::null())
         );
         do_trace_hide_c_entry_fp_address(isolate, Self::get_fp(info));
     }

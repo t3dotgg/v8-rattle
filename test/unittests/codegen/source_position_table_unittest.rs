@@ -4,6 +4,7 @@
 //
 // From test/unittests/codegen/source-position-table-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrSourcePositionTableTestEncodeAscendingNegativeTest,
     UniquePtrSourcePositionTableTestEncodeAscendingPositiveTest, UniquePtrSourcePositionTableTestEncodeExpressionTest,
@@ -85,7 +86,7 @@ pub struct SourcePositionTableTestVtable {
 pub static SOURCE_POSITION_TABLE_TEST_VTABLE: rt::Const<(rt::VTable<SourcePositionTableTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SourcePositionTableTestVtable {
             destroy: SourcePositionTableTest::destroy,
             delete: |p0| unsafe {
@@ -144,7 +145,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EncodeStatement".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 34)).0, get_type_id_source_position_table_test(), SuiteApiResolver::<SourcePositionTableTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 34), SuiteApiResolver::<SourcePositionTableTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 34), UniquePtrSourcePositionTableTestEncodeStatementTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SourcePositionTableTestEncodeStatementTest>, UniquePtrSourcePositionTableTestEncodeStatementTest>(TestFactoryImpl::<SourcePositionTableTestEncodeStatementTest>::new_source_position_table_test_encode_statement_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EncodeStatement".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 34)).0, get_type_id_source_position_table_test(), SuiteApiResolver::<SourcePositionTableTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 34), SuiteApiResolver::<SourcePositionTableTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 34), UniquePtrSourcePositionTableTestEncodeStatementTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSourcePositionTableTestEncodeStatementTest>(TestFactoryImpl::<SourcePositionTableTestEncodeStatementTest>::new_source_position_table_test_encode_statement_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -174,7 +175,7 @@ pub static SOURCE_POSITION_TABLE_TEST_ENCODE_STATEMENT_TEST_VTABLE: rt::Const<(
     rt::VTable<SourcePositionTableTestEncodeStatementTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SourcePositionTableTestEncodeStatementTestVtable {
         destroy: SourcePositionTableTestEncodeStatementTest::destroy,
         delete: |p0| unsafe {
@@ -239,40 +240,7 @@ pub static SOURCE_POSITION_TABLE_TEST_ENCODE_STATEMENT_DUPLICATES_TEST_TEST_INFO
 
 pub unsafe fn start_source_position_table_test_encode_statement_duplicates_test_test_info() {
     *SOURCE_POSITION_TABLE_TEST_ENCODE_STATEMENT_DUPLICATES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"EncodeStatementDuplicates".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                44,
-            ))
-            .0,
-            get_type_id_source_position_table_test(),
-            SuiteApiResolver::<SourcePositionTableTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
-                44,
-            ),
-            SuiteApiResolver::<SourcePositionTableTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
-                44,
-            ),
-            UniquePtrSourcePositionTableTestEncodeStatementDuplicatesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SourcePositionTableTestEncodeStatementDuplicatesTest>,
-                    UniquePtrSourcePositionTableTestEncodeStatementDuplicatesTest,
-                >(TestFactoryImpl::<
-                    SourcePositionTableTestEncodeStatementDuplicatesTest,
-                >::new_source_position_table_test_encode_statement_duplicates_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EncodeStatementDuplicates".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 44)).0, get_type_id_source_position_table_test(), SuiteApiResolver::<SourcePositionTableTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 44), SuiteApiResolver::<SourcePositionTableTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 44), UniquePtrSourcePositionTableTestEncodeStatementDuplicatesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSourcePositionTableTestEncodeStatementDuplicatesTest>(TestFactoryImpl::<SourcePositionTableTestEncodeStatementDuplicatesTest>::new_source_position_table_test_encode_statement_duplicates_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -304,7 +272,7 @@ pub static SOURCE_POSITION_TABLE_TEST_ENCODE_STATEMENT_DUPLICATES_TEST_VTABLE: r
     rt::VTable<SourcePositionTableTestEncodeStatementDuplicatesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SourcePositionTableTestEncodeStatementDuplicatesTestVtable {
         destroy: SourcePositionTableTestEncodeStatementDuplicatesTest::destroy,
         delete: |p0| unsafe {
@@ -356,7 +324,7 @@ pub static SOURCE_POSITION_TABLE_TEST_ENCODE_EXPRESSION_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_source_position_table_test_encode_expression_test_test_info() {
     *SOURCE_POSITION_TABLE_TEST_ENCODE_EXPRESSION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EncodeExpression".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_source_position_table_test(), SuiteApiResolver::<SourcePositionTableTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 55), SuiteApiResolver::<SourcePositionTableTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 55), UniquePtrSourcePositionTableTestEncodeExpressionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SourcePositionTableTestEncodeExpressionTest>, UniquePtrSourcePositionTableTestEncodeExpressionTest>(TestFactoryImpl::<SourcePositionTableTestEncodeExpressionTest>::new_source_position_table_test_encode_expression_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EncodeExpression".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_source_position_table_test(), SuiteApiResolver::<SourcePositionTableTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 55), SuiteApiResolver::<SourcePositionTableTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 55), UniquePtrSourcePositionTableTestEncodeExpressionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSourcePositionTableTestEncodeExpressionTest>(TestFactoryImpl::<SourcePositionTableTestEncodeExpressionTest>::new_source_position_table_test_encode_expression_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -386,7 +354,7 @@ pub static SOURCE_POSITION_TABLE_TEST_ENCODE_EXPRESSION_TEST_VTABLE: rt::Const<(
     rt::VTable<SourcePositionTableTestEncodeExpressionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SourcePositionTableTestEncodeExpressionTestVtable {
         destroy: SourcePositionTableTestEncodeExpressionTest::destroy,
         delete: |p0| unsafe {
@@ -450,7 +418,7 @@ pub static SOURCE_POSITION_TABLE_TEST_ENCODE_ASCENDING_POSITIVE_TEST_TEST_INFO: 
 
 pub unsafe fn start_source_position_table_test_encode_ascending_positive_test_test_info() {
     *SOURCE_POSITION_TABLE_TEST_ENCODE_ASCENDING_POSITIVE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EncodeAscendingPositive".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_type_id_source_position_table_test(), SuiteApiResolver::<SourcePositionTableTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 62), SuiteApiResolver::<SourcePositionTableTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 62), UniquePtrSourcePositionTableTestEncodeAscendingPositiveTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SourcePositionTableTestEncodeAscendingPositiveTest>, UniquePtrSourcePositionTableTestEncodeAscendingPositiveTest>(TestFactoryImpl::<SourcePositionTableTestEncodeAscendingPositiveTest>::new_source_position_table_test_encode_ascending_positive_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EncodeAscendingPositive".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_type_id_source_position_table_test(), SuiteApiResolver::<SourcePositionTableTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 62), SuiteApiResolver::<SourcePositionTableTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 62), UniquePtrSourcePositionTableTestEncodeAscendingPositiveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSourcePositionTableTestEncodeAscendingPositiveTest>(TestFactoryImpl::<SourcePositionTableTestEncodeAscendingPositiveTest>::new_source_position_table_test_encode_ascending_positive_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -480,7 +448,7 @@ pub static SOURCE_POSITION_TABLE_TEST_ENCODE_ASCENDING_POSITIVE_TEST_VTABLE: rt:
     rt::VTable<SourcePositionTableTestEncodeAscendingPositiveTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SourcePositionTableTestEncodeAscendingPositiveTestVtable {
         destroy: SourcePositionTableTestEncodeAscendingPositiveTest::destroy,
         delete: |p0| unsafe {
@@ -545,7 +513,7 @@ pub static SOURCE_POSITION_TABLE_TEST_ENCODE_ASCENDING_NEGATIVE_TEST_TEST_INFO: 
 
 pub unsafe fn start_source_position_table_test_encode_ascending_negative_test_test_info() {
     *SOURCE_POSITION_TABLE_TEST_ENCODE_ASCENDING_NEGATIVE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EncodeAscendingNegative".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_type_id_source_position_table_test(), SuiteApiResolver::<SourcePositionTableTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 78), SuiteApiResolver::<SourcePositionTableTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 78), UniquePtrSourcePositionTableTestEncodeAscendingNegativeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SourcePositionTableTestEncodeAscendingNegativeTest>, UniquePtrSourcePositionTableTestEncodeAscendingNegativeTest>(TestFactoryImpl::<SourcePositionTableTestEncodeAscendingNegativeTest>::new_source_position_table_test_encode_ascending_negative_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EncodeAscendingNegative".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_type_id_source_position_table_test(), SuiteApiResolver::<SourcePositionTableTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 78), SuiteApiResolver::<SourcePositionTableTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(), 78), UniquePtrSourcePositionTableTestEncodeAscendingNegativeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSourcePositionTableTestEncodeAscendingNegativeTest>(TestFactoryImpl::<SourcePositionTableTestEncodeAscendingNegativeTest>::new_source_position_table_test_encode_ascending_negative_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -575,7 +543,7 @@ pub static SOURCE_POSITION_TABLE_TEST_ENCODE_ASCENDING_NEGATIVE_TEST_VTABLE: rt:
     rt::VTable<SourcePositionTableTestEncodeAscendingNegativeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SourcePositionTableTestEncodeAscendingNegativeTestVtable {
         destroy: SourcePositionTableTestEncodeAscendingNegativeTest::destroy,
         delete: |p0| unsafe {

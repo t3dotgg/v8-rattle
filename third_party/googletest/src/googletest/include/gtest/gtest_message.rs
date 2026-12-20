@@ -34,8 +34,8 @@ use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
 use crate::src::base::logging::Shl;
-use crate::src::base::string_format::PrintArrayType;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::base::string_format::OpShl;
+use crate::src::compiler::operator;
 use crate::third_party::googletest::src::googlemock::src::gmock::StreamableToString;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result;
 
@@ -83,7 +83,7 @@ impl Message {
     pub unsafe fn new_copy(msg: *const Self) -> Self {
         let p = rt::operator_new(size_of::<stringstream>()) as *mut stringstream;
         stringstream::construct(p);
-        let this = Self { ss: unique_ptr::<stringstream, default_delete<stringstream>>::with_p(p) };
+        let this = Self { ss: unique_ptr::with_ptr(p) };
         // NOLINT
         {
             rt::temp!(t, string);
@@ -101,7 +101,7 @@ impl Message {
     #[inline]
     pub unsafe fn shl_3<T: Copy, U: Copy>(this: *mut Self, val: T) -> *mut Self
     where
-        *mut ostream: PrintArrayType<T, U>,
+        *mut ostream: OpShl<T, U>,
     {
         // Some libraries overload << for STL containers.  These
         // overloads are defined in the global namespace instead of ::std.
@@ -117,10 +117,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        <*mut ostream as PrintArrayType<T, U>>::print_array_type(
-            ((*this).ss.deref() as *mut u8).add(16) as *mut ostream,
-            val,
-        );
+        <*mut ostream as OpShl<T, U>>::op_shl(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -170,7 +167,7 @@ impl Message {
     #[inline]
     pub unsafe fn shl_2<T: Copy>(this: *mut Self, val: T) -> *mut Self
     where
-        *mut ostream: PrintOpcode<T>,
+        *mut ostream: operator::OpShl<T>,
     {
         // Some libraries overload << for STL containers.  These
         // overloads are defined in the global namespace instead of ::std.
@@ -186,7 +183,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        <*mut ostream as PrintOpcode<T>>::print_opcode(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val);
+        <*mut ostream as operator::OpShl<T>>::op_shl(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -284,7 +281,7 @@ pub unsafe fn print_message(os: *mut ostream, sb: *const Message) -> *mut ostrea
     print_string(os, t.live())
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const Message>: print_opcode(os: Self, sb: *const Message) -> Self = print_message);
+rt::forward!(*mut ostream as operator::OpShl<*const Message>: op_shl(os: Self, sb: *const Message) -> Self = print_message);
 
 /// Converts a streamable value to an std::string.  A NULL pointer is
 /// converted to "(null)".  When the input value is a ::string,
@@ -305,7 +302,7 @@ where
     {
         rt::temp!(t, Message);
         Message::construct(t.p());
-        Message::get_string(ret, Message::shl::<T>(t.live(), *streamable));
+        Message::get_string(ret, Message::shl(t.live(), *streamable));
     }
 }
 

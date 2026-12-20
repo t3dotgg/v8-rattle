@@ -4,12 +4,12 @@
 //
 // From src/heap/heap-layout-tracer.cc, src/heap/heap-layout-tracer.h
 
+use std::ptr;
 use crate::imports::cout;
 use crate::include::v8_callbacks::{
     GCCallbackFlags, GCType, GC_TYPE_MARK_SWEEP_COMPACT, GC_TYPE_MINOR_MARK_SWEEP, GC_TYPE_SCAVENGE,
 };
 use crate::include::v8_isolate::Isolate;
-use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::vector::vector;
 use crate::src::base::strong_alias::GCEpoch;
@@ -24,9 +24,9 @@ use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::new_spaces::{PagedNewSpace, SemiSpace, SemiSpaceNewSpace};
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::paged_spaces::OldGenerationMemoryChunkIterator;
-use crate::src::heap::read_only_spaces::{ReadOnlyPage, ReadOnlySpace};
+use crate::src::heap::read_only_spaces::ReadOnlySpace;
 use crate::src::heap::spaces::{ConstPageIterator, PageIterator};
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -54,8 +54,8 @@ impl HeapLayoutTracer {
     ) {
         let heap = isolate::Isolate::heap_mut(isolate as *mut isolate::Isolate);
         // gc_count will increase after this callback, manually add 1.
-        print_f(c"Before GC:%d,".as_ptr(), rt::va!((*GCEpoch::value_move(&mut Heap::gc_count(heap))).wrapping_add(1)));
-        print_f(c"collector_name:%s\n".as_ptr(), rt::va!(type_to_collector_name(gc_type)));
+        printf(c"Before GC:%d,".as_ptr(), rt::va!((*GCEpoch::value_move(&mut Heap::gc_count(heap))).wrapping_add(1)));
+        printf(c"collector_name:%s\n".as_ptr(), rt::va!(type_to_collector_name(gc_type)));
         Self::print_heap_layout(cout.p(), heap);
     }
 
@@ -66,8 +66,8 @@ impl HeapLayoutTracer {
         data: *mut rt::c_void,
     ) {
         let heap = isolate::Isolate::heap_mut(isolate as *mut isolate::Isolate);
-        print_f(c"After GC:%d,".as_ptr(), rt::va!(*GCEpoch::value_move(&mut Heap::gc_count(heap))));
-        print_f(c"collector_name:%s\n".as_ptr(), rt::va!(type_to_collector_name(gc_type)));
+        printf(c"After GC:%d,".as_ptr(), rt::va!(*GCEpoch::value_move(&mut Heap::gc_count(heap))));
+        printf(c"collector_name:%s\n".as_ptr(), rt::va!(type_to_collector_name(gc_type)));
         Self::print_heap_layout(cout.p(), heap);
     }
 
@@ -121,7 +121,7 @@ impl HeapLayoutTracer {
     }
 
     pub unsafe fn print_heap_layout(os: *mut ostream, heap: *mut Heap) {
-        if V8_FLAGS.minor_ms.to_bool() {
+        if V8_FLAGS.minor_ms.to_value() {
             let range = Heap::paged_new_space(heap);
             let mut begin = PagedNewSpace::begin_mut(range);
             let end = PagedNewSpace::end_mut(range);
@@ -150,7 +150,7 @@ impl HeapLayoutTracer {
             }
         }
         let mut it = OldGenerationMemoryChunkIterator::new(heap);
-        let mut chunk = std::ptr::null_mut::<MutablePage>();
+        let mut chunk = ptr::null_mut::<MutablePage>();
         while !({
             chunk = OldGenerationMemoryChunkIterator::next(&raw mut it);
             chunk
@@ -164,10 +164,7 @@ impl HeapLayoutTracer {
             );
         }
         let range = ReadOnlySpace::pages(Heap::read_only_space(heap));
-        for page in rt::values(
-            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::begin(range).__i,
-            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::end(range).__i,
-        ) {
+        for page in rt::values(vector::begin(range).__i, vector::end(range).__i) {
             Self::print_memory_chunk(os, page as *const BasePage, c"ro_space".as_ptr());
         }
     }

@@ -78,9 +78,9 @@ pub unsafe fn tanh_small_accurate_128(x: f64) -> f64 {
     let m_x2: BigInt<128, 2> = {
         let mut t = rt::room!(BigInt<64, 1>);
         let mut t_2 = rt::room!(BigInt<64, 1>);
-        BigInt::<64, 1>::construct_from_v_usize::<{ BigInt::<64, 1>::WORD_COUNT }>(&raw mut t, mant_x);
-        BigInt::<64, 1>::construct_from_v_usize::<{ BigInt::<64, 1>::WORD_COUNT }>(&raw mut t_2, mant_x);
-        BigInt::<64, 1>::ful_mul::<128, 2>(&raw mut t, &raw mut t_2)
+        BigInt::construct_from_value_usize::<{ BigInt::<64, 1>::WORD_COUNT }>(&raw mut t, mant_x);
+        BigInt::construct_from_value_usize::<{ BigInt::<64, 1>::WORD_COUNT }>(&raw mut t_2, mant_x);
+        BigInt::ful_mul::<128, 2>(&raw mut t, &raw mut t_2)
     }; // lsb = 2^-126
     // Since Frac128(m_x2.val) represents m_x^2 / 4 (lsb = 2^-128) and m_x_frac
     // represents m_x / 2 (lsb = 2^-127), their Frac128 product (>> 128)
@@ -105,14 +105,14 @@ pub unsafe fn tanh_small_accurate_128(x: f64) -> f64 {
     }
     {
         let mut t = rt::room!(Frac64);
-        Frac64::construct(&raw mut t, *array::<2>::index(&raw const (*TANH_SMALL_W_128.p())[8].base.val, 0));
+        Frac64::construct(&raw mut t, *array::index(&raw const (*TANH_SMALL_W_128.p())[8].base.val, 0));
         p_lo = Frac64::sub(&raw mut t, Frac64::mul(&raw const p_lo, w_hi));
     }
     // Low-degree alternating Horner steps (k = 7..0) in 128-bit fixed-point:
     rt::local!(
         p = Frac128::construct_from_usize(&[
-            *array::<1>::index_mut(&raw mut p_lo.base.val, 0),
-            *array::<2>::index(&raw const (*TANH_SMALL_W_128.p())[8].base.val, 1)
+            *array::index_mut(&raw mut p_lo.base.val, 0),
+            *array::index(&raw const (*TANH_SMALL_W_128.p())[8].base.val, 1)
         ])
     ); // lsb = 2^-128
     let mut i: i32 = 7;
@@ -132,8 +132,10 @@ pub unsafe fn tanh_small_accurate_128(x: f64) -> f64 {
     // Subtract |x|^3 * P(w) from |x| and round to double in the current rounding
     // mode (DFloat128 normalizes x_m if the leading bit shifts to bit 126):
     let x_m = (*m_x_frac).base.sub(&mut { y_m.base }); // lsb = 2^(exp_x - 127)
-    rt::local!(r = DyadicFloat::<128, 2>::construct_with_s(xbits.base.base.base.sign(), exp_x.wrapping_sub(127), x_m));
-    DyadicFloat::<128, 2>::to_f64(r)
+    rt::local!(
+        r = DyadicFloat::<128, 2>::construct_with_sign(xbits.base.base.base.sign(), exp_x.wrapping_sub(127), x_m)
+    );
+    DyadicFloat::to_value(r)
 }
 
 /// Compute tanh(x) = (e^(2x) - 1) / (e^(2x) + 1) in 128-bit precision using
@@ -159,18 +161,18 @@ pub unsafe fn tanh_accurate_128(x: f64) -> f64 {
     //   p = mant_x * LOG2_E_192.log2_b has lsb = 2^(exp_x - 253).
     let mut p: BigInt<256, 4> = {
         let mut t = rt::room!(BigInt<64, 1>);
-        BigInt::<64, 1>::construct_from_v_usize::<{ BigInt::<64, 1>::WORD_COUNT }>(&raw mut t, mant_x);
-        BigInt::<192, 3>::ful_mul::<256, 4>(&raw const (*LOG2_E_192.p()).log2_b, &raw mut t)
+        BigInt::construct_from_value_usize::<{ BigInt::<64, 1>::WORD_COUNT }>(&raw mut t, mant_x);
+        BigInt::ful_mul::<256, 4>(&raw const (*LOG2_E_192.p()).log2_b, &raw mut t)
     };
     // Since p.val[3] has lsb = 2^(exp_x - 61), the 2^-4 bit of z is at bit
     // shr = 57 - exp_x (in [53, 60]) of p.val[3]:
     let shr: i32 = 57i32.wrapping_sub(exp_x); // in [53, 60]
     let shl = exp_x.wrapping_add(7); // in [4, 11], with shr + shl = 64
-    let k_p = (*array::<4>::index_mut(&raw mut p.val, 3)).wrapping_shr(shr as u32) as i32; // floor(z * 2^4)
-    let u_lo = (*array::<4>::index_mut(&raw mut p.val, 2)).wrapping_shl(shl as u32)
-        | (*array::<4>::index_mut(&raw mut p.val, 1)).wrapping_shr(shr as u32);
-    let u_hi = (*array::<4>::index_mut(&raw mut p.val, 3)).wrapping_shl(shl as u32)
-        | (*array::<4>::index_mut(&raw mut p.val, 2)).wrapping_shr(shr as u32);
+    let k_p = (*array::index_mut(&raw mut p.val, 3)).wrapping_shr(shr as u32) as i32; // floor(z * 2^4)
+    let u_lo = (*array::index_mut(&raw mut p.val, 2)).wrapping_shl(shl as u32)
+        | (*array::index_mut(&raw mut p.val, 1)).wrapping_shr(shr as u32);
+    let u_hi = (*array::index_mut(&raw mut p.val, 3)).wrapping_shl(shl as u32)
+        | (*array::index_mut(&raw mut p.val, 2)).wrapping_shr(shr as u32);
     // Scale (u_lo, u_hi) from lsb = 2^-132 to u in [0, 2^-4) with lsb = 2^-128:
     let u: Frac128 = {
         let mut t = rt::room!(Frac128);
@@ -193,7 +195,7 @@ pub unsafe fn tanh_accurate_128(x: f64) -> f64 {
     let mut den = m_half.add(*one_neg_hi); // lsb = 2^-126
     // Normalize den to d_norm in (1, 2) with lsb = 2^-127 (shift_d is 0 if
     // m_final + 2^-hi_p >= 2, or 1 if m_final + 2^-hi_p < 2):
-    let shift_d = (*array::<2>::index_mut(&raw mut den.base.val, 1) >> 63 == 0) as u32;
+    let shift_d = (*array::index_mut(&raw mut den.base.val, 1) >> 63 == 0) as u32;
     let mut d_norm = den.shl(shift_d as usize); // in (1, 2), lsb = 2^-127
     let n_norm = num.shl(shift_d as usize); // in (0.12, d_norm), lsb = 2^-127
     // Compute 126-bit reciprocal r2 ~ 1 / d_norm (lsb = 2^-128) via two
@@ -204,7 +206,7 @@ pub unsafe fn tanh_accurate_128(x: f64) -> f64 {
     // Convert (1.0 / d_d) * 2^62 in [2^61, 2^62] via signed int64_t and shift
     // left by 2 to avoid spurious FE_INVALID on x86-64 double-to-uint64_t
     // conversions of values >= 2^63:
-    let d_hi_53 = ((*array::<2>::index_mut(&raw mut d_norm.base.val, 1) >> 11) + 1) as isize;
+    let d_hi_53 = ((*array::index_mut(&raw mut d_norm.base.val, 1) >> 11) + 1) as isize;
     let d_d = d_hi_53 as f64 * 2.220446049250313e-16;
     let r0_d: f64 = 1.0 / d_d * 4.611686018427388e18;
     let r0_hi = (rt::f64_to_isize(r0_d) as usize) << 2;
@@ -216,6 +218,6 @@ pub unsafe fn tanh_accurate_128(x: f64) -> f64 {
     // Quotient q = n_norm * r2 ~ num / den = tanh(|x|) in (0.12, 1) with
     // lsb = 2^-127:
     let q = Frac128::mul(&raw const n_norm, r2); // lsb = 2^-127
-    rt::local!(r = DyadicFloat::<128, 2>::construct_with_s(xbits.base.base.base.sign(), -127, q.base));
-    DyadicFloat::<128, 2>::to_f64(r)
+    rt::local!(r = DyadicFloat::<128, 2>::construct_with_sign(xbits.base.base.base.sign(), -127, q.base));
+    DyadicFloat::to_value(r)
 }

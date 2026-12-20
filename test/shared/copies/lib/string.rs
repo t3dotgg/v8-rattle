@@ -29,11 +29,11 @@ pub unsafe fn __constexpr_memchr(__str: *mut i8, __value: i8, __count: usize) ->
 impl string {
     #[inline]
     pub unsafe fn rbegin_mut(this: *mut Self) -> reverse_iterator<__wrap_iter<*mut i8>> {
-        reverse_iterator::<__wrap_iter<*mut i8>>::new(Self::end_mut(this))
+        reverse_iterator::new(Self::end_mut(this))
     }
 
     #[inline]
     pub unsafe fn rend(this: *mut Self) -> reverse_iterator<__wrap_iter<*mut i8>> {
-        reverse_iterator::<__wrap_iter<*mut i8>>::new(Self::begin_mut(this))
+        reverse_iterator::new(Self::begin_mut(this))
     }
 }

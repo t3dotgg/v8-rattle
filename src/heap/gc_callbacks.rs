@@ -7,15 +7,16 @@
 
 use crate::include::v8_callbacks::{GCCallbackFlags, GCType};
 use crate::include::v8_isolate::Isolate;
+use crate::lib::algorithm::find_if_wrap_iter;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
 use crate::src::base::small_vector::SmallVector;
-use crate::src::copies::lib::algorithm::{find_if_callback_data, find_if_callback_data_2};
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::objects::visitors::RootVisitor;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::{NewWith3T, NewWithIsolateAndState};
+use crate::lib::memory::{NewWith3Values, NewWithIsolateAndState};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -25,14 +26,10 @@ pub struct GCCallbacks {
 
 impl GCCallbacks {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { callbacks: vector::<GCCallbacksCallbackData, allocator<GCCallbacksCallbackData>>::new() }
-    }
+    pub unsafe fn new() -> Self { Self { callbacks: vector::new() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<GCCallbacksCallbackData, allocator<GCCallbacksCallbackData>>::destroy(&raw mut (*this).callbacks);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).callbacks); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -68,11 +65,13 @@ impl GCCallbacks {
         gc_type: GCType,
         data: *mut rt::c_void,
     ) {
-        vector::<GCCallbacksCallbackData, allocator<GCCallbacksCallbackData>>::emplace_back_ref_ref::<
+        rt::dcheck!(callback.is_some());
+        // DCHECK_EQ(callbacks.end(), find_callback(callback, data));
+        vector::emplace_back_ref_ref::<
             Option<unsafe fn(*mut Isolate, GCType, GCCallbackFlags, *mut rt::c_void)>,
-            *mut Isolate,
-            GCType,
-            *mut rt::c_void,
+            _,
+            _,
+            _,
         >(&raw mut (*this).callbacks, callback, isolate, gc_type, data);
     }
 
@@ -84,21 +83,19 @@ impl GCCallbacks {
         data: *mut rt::c_void,
     ) {
         let it = Self::find_callback(this, callback, data);
-        *it.deref() = *vector::<GCCallbacksCallbackData, allocator<GCCallbacksCallbackData>>::back_mut(
-            &raw mut (*this).callbacks,
-        );
-        vector::<GCCallbacksCallbackData, allocator<GCCallbacksCallbackData>>::pop_back(&raw mut (*this).callbacks);
+        // DCHECK_NE(callbacks.end(), it);
+        *it.deref() = *vector::back_mut(&raw mut (*this).callbacks);
+        vector::pop_back(&raw mut (*this).callbacks);
     }
 
     #[inline]
     pub unsafe fn invoke(this: *const Self, gc_type: GCType, gc_callback_flags: GCCallbackFlags) {
-        for callback_data in rt::each(
-            vector::<GCCallbacksCallbackData, allocator<GCCallbacksCallbackData>>::begin(&raw const (*this).callbacks)
-                .__i,
-            vector::<GCCallbacksCallbackData, allocator<GCCallbacksCallbackData>>::end(&raw const (*this).callbacks)
-                .__i,
-        ) {
+        for callback_data in
+            rt::each(vector::begin(&raw const (*this).callbacks).__i, vector::end(&raw const (*this).callbacks).__i)
+        {
             if (gc_type & (*callback_data).gc_type) as i32 != 0 {
+                // DCHECK(!AllowJavascriptExecution::is_allowed(isolate));
+                // DCHECK(!AllowJSObjectModification::is_allowed(isolate));
                 rt::known((*callback_data).callback)(
                     (*callback_data).isolate,
                     gc_type,
@@ -110,9 +107,7 @@ impl GCCallbacks {
     }
 
     #[inline]
-    pub unsafe fn is_empty(this: *const Self) -> bool {
-        vector::<GCCallbacksCallbackData, allocator<GCCallbacksCallbackData>>::empty(&raw const (*this).callbacks)
-    }
+    pub unsafe fn is_empty(this: *const Self) -> bool { vector::empty(&raw const (*this).callbacks) }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
@@ -121,11 +116,9 @@ impl GCCallbacks {
         callback: Option<unsafe fn(*mut Isolate, GCType, GCCallbackFlags, *mut rt::c_void)>,
         data: *mut rt::c_void,
     ) -> __wrap_iter<*mut GCCallbacksCallbackData> {
-        find_if_callback_data(
-            vector::<GCCallbacksCallbackData, allocator<GCCallbacksCallbackData>>::begin_mut(
-                &raw mut (*this).callbacks,
-            ),
-            vector::<GCCallbacksCallbackData, allocator<GCCallbacksCallbackData>>::end_mut(&raw mut (*this).callbacks),
+        find_if_wrap_iter(
+            vector::begin_mut(&raw mut (*this).callbacks),
+            vector::end_mut(&raw mut (*this).callbacks),
             move |callback_data: *mut GCCallbacksCallbackData| {
                 rt::fn_address((*callback_data).callback) == rt::fn_address(callback)
                     && (*callback_data).user_data == data
@@ -193,7 +186,7 @@ pub struct GCRootsProviderVtable {
 
 pub static GC_ROOTS_PROVIDER_VTABLE: rt::Const<(rt::VTable<GCRootsProviderVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCRootsProviderVtable {
         destroy: GCRootsProvider::destroy,
         delete: |p0| unsafe {
@@ -213,19 +206,10 @@ pub struct GCCallbacksInSafepoint {
 
 impl GCCallbacksInSafepoint {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            callbacks: vector::<GCCallbacksInSafepointCallbackData, allocator<GCCallbacksInSafepointCallbackData>>::new(
-            ),
-        }
-    }
+    pub unsafe fn new() -> Self { Self { callbacks: vector::new() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<GCCallbacksInSafepointCallbackData, allocator<GCCallbacksInSafepointCallbackData>>::destroy(
-            &raw mut (*this).callbacks,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).callbacks); }
 }
 
 pub type GCCallbacksInSafepointGCType = u32;
@@ -265,40 +249,30 @@ impl GCCallbacksInSafepoint {
         data: *mut rt::c_void,
         gc_type: GCCallbacksInSafepointGCType,
     ) {
-        vector::<GCCallbacksInSafepointCallbackData, allocator<GCCallbacksInSafepointCallbackData>>::emplace_back_5::<
-            Option<unsafe fn(*mut rt::c_void)>,
-            *mut rt::c_void,
-            GCCallbacksInSafepointGCType,
-        >(&raw mut (*this).callbacks, callback, data, gc_type);
+        rt::dcheck!(callback.is_some());
+        // DCHECK_EQ(callbacks.end(), find_callback(callback, data));
+        vector::emplace_back_with_3_args::<Option<unsafe fn(*mut rt::c_void)>, _, _>(
+            &raw mut (*this).callbacks,
+            callback,
+            data,
+            gc_type,
+        );
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn remove(this: *mut Self, callback: Option<unsafe fn(*mut rt::c_void)>, data: *mut rt::c_void) {
         let it = Self::find_callback(this, callback, data);
-        GCCallbacksInSafepointCallbackData::assign(
-            it.deref(),
-            vector::<GCCallbacksInSafepointCallbackData, allocator<GCCallbacksInSafepointCallbackData>>::back_mut(
-                &raw mut (*this).callbacks,
-            ),
-        );
-        vector::<GCCallbacksInSafepointCallbackData, allocator<GCCallbacksInSafepointCallbackData>>::pop_back(
-            &raw mut (*this).callbacks,
-        );
+        // DCHECK_NE(callbacks.end(), it);
+        GCCallbacksInSafepointCallbackData::assign(it.deref(), vector::back_mut(&raw mut (*this).callbacks));
+        vector::pop_back(&raw mut (*this).callbacks);
     }
 
     #[inline]
     pub unsafe fn invoke(this: *const Self, gc_type: GCCallbacksInSafepointGCType) {
-        for callback_data in rt::each(
-            vector::<GCCallbacksInSafepointCallbackData, allocator<GCCallbacksInSafepointCallbackData>>::begin(
-                &raw const (*this).callbacks,
-            )
-            .__i,
-            vector::<GCCallbacksInSafepointCallbackData, allocator<GCCallbacksInSafepointCallbackData>>::end(
-                &raw const (*this).callbacks,
-            )
-            .__i,
-        ) {
+        for callback_data in
+            rt::each(vector::begin(&raw const (*this).callbacks).__i, vector::end(&raw const (*this).callbacks).__i)
+        {
             if ((*callback_data).gc_type & gc_type) as i32 != 0 {
                 rt::known((*callback_data).callback)((*callback_data).user_data);
             }
@@ -324,13 +298,9 @@ impl GCCallbacksInSafepoint {
         callback: Option<unsafe fn(*mut rt::c_void)>,
         data: *mut rt::c_void,
     ) -> __wrap_iter<*mut GCCallbacksInSafepointCallbackData> {
-        find_if_callback_data_2(
-            vector::<GCCallbacksInSafepointCallbackData, allocator<GCCallbacksInSafepointCallbackData>>::begin_mut(
-                &raw mut (*this).callbacks,
-            ),
-            vector::<GCCallbacksInSafepointCallbackData, allocator<GCCallbacksInSafepointCallbackData>>::end_mut(
-                &raw mut (*this).callbacks,
-            ),
+        find_if_wrap_iter(
+            vector::begin_mut(&raw mut (*this).callbacks),
+            vector::end_mut(&raw mut (*this).callbacks),
             move |callback_data: *mut GCCallbacksInSafepointCallbackData| {
                 rt::fn_address((*callback_data).callback) == rt::fn_address(callback)
                     && (*callback_data).user_data == data
@@ -340,7 +310,7 @@ impl GCCallbacksInSafepoint {
 }
 
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(GCCallbacksInSafepointCallbackData as NewWith3T<Option<unsafe fn(*mut rt::c_void)>, *mut rt::c_void, GCCallbacksInSafepointGCType, (), ()>: new(callback: Option<unsafe fn(*mut rt::c_void)>, user_data: *mut rt::c_void, gc_type: GCCallbacksInSafepointGCType) -> Self = Self::new);
+rt::forward!(GCCallbacksInSafepointCallbackData as NewWith3Values<Option<unsafe fn(*mut rt::c_void)>, *mut rt::c_void, GCCallbacksInSafepointGCType, (), ()>: new(callback: Option<unsafe fn(*mut rt::c_void)>, user_data: *mut rt::c_void, gc_type: GCCallbacksInSafepointGCType) -> Self = Self::new);
 
 /// GCRootsProviderScope registers a C++ object implementing the GCRootsProvider
 /// with the current thread (=LocalHeap/LocalIsolate) for the duration of the
@@ -363,13 +333,14 @@ impl GCRootsProviderScope {
     #[inline(always)]
     pub unsafe fn new(local_heap: *mut LocalHeap, provider: *mut GCRootsProvider) -> Self {
         let this = Self { local_heap };
-        <SmallVector<*mut GCRootsProvider, 4>>::push_back(&raw mut (*this.local_heap).roots_providers, provider);
+        SmallVector::push_back(&raw mut (*this.local_heap).roots_providers, provider);
         this
     }
 
     #[inline(always)]
     pub unsafe fn destroy(this: *mut Self) {
-        <SmallVector<*mut GCRootsProvider, 4>>::pop_back(&raw mut (*(*this).local_heap).roots_providers, 1);
+        // DCHECK_EQ(provider, local_heap->roots_providers.back());
+        SmallVector::pop_back(&raw mut (*(*this).local_heap).roots_providers, 1);
     }
 }
 

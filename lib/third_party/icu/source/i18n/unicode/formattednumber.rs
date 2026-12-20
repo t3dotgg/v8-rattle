@@ -3,6 +3,7 @@
 //
 // From third_party/icu/source/i18n/unicode/formattednumber.h
 
+use std::ptr;
 use crate::imports::{dispose_19, formatted_number_vtable};
 use crate::include::v8_maybe::New;
 use crate::lib::third_party::icu::source::common::unicode::appendable::Appendable;
@@ -32,11 +33,8 @@ impl FormattedNumber {
     /// @stable ICU 64
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self {
-            base: FormattedValue::new(),
-            f_data: std::ptr::null_mut::<UFormattedNumberData>(),
-            f_error_code: U_INVALID_STATE_ERROR,
-        };
+        let mut this =
+            Self { base: FormattedValue::new(), f_data: ptr::null_mut(), f_error_code: U_INVALID_STATE_ERROR };
         this.base.vptr = (formatted_number_vtable.p() as *const usize).add(2) as *const rt::Table;
         this
     }

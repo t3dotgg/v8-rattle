@@ -19,6 +19,7 @@ use crate::lib::absl::strings::cord::Cord;
 use crate::lib::atomic::{AtomicBaseFn, CxxAtomicImplFn, __cxx_atomic_base_impl};
 use crate::lib::optional::OptionalStringBasicString;
 use crate::lib::string_view::string_view;
+use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::atomic::AtomicPtr;
 
@@ -41,9 +42,9 @@ pub static STORAGE: rt::Global<
                                     >::dummy_function,
                                 ),
                         },
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
     default_fn: Some(

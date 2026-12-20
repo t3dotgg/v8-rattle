@@ -17,55 +17,54 @@ pub unsafe extern "C" fn lazy_initialize_global_this_temporal_c(p0: usize, p1: *
 
 impl Genesis {
     pub unsafe fn initialize_global_harmony_temporal(this: *mut Self) {
-        if !V8_FLAGS.harmony_temporal.to_bool() {
+        if !V8_FLAGS.harmony_temporal.to_value() {
             return;
         }
         // The Temporal object is set up lazily upon first access.
-        let global = DirectHandle::<JSGlobalObject>::with_object(
+        let global = DirectHandle::with_object(
             NativeContext::global_object(Self::native_context(this).arrow().arrow().arrow()),
             Self::isolate(this),
         );
-        let name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let name = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Self::factory(this),
             string_view::of(c"Temporal"),
         ));
         let accessor = Accessors::make_accessor(
             Self::isolate(this),
-            DirectHandle::<Name>::from_direct_handle(name),
+            DirectHandle::from_direct_handle(name),
             Some(lazy_initialize_global_this_temporal_c),
             None,
         );
         AccessorInfo::set_replace_on_access(accessor.arrow().arrow().arrow(), true);
         JSObject::set_accessor(
-            DirectHandle::<JSObject>::from_direct_handle_js_global_object(global),
-            DirectHandle::<Name>::from_direct_handle(name),
+            DirectHandle::from_direct_handle_js_global_object(global),
+            DirectHandle::from_direct_handle(name),
             accessor,
             DONT_ENUM,
         )
         .check();
         // Likewise Date.toTemporalInstant.
-        let date_func = DirectHandle::<JSFunction>::with_object(
+        let date_func = DirectHandle::with_object(
             Context::date_function(Self::native_context(this).arrow().arrow().arrow() as *const Context),
             Self::isolate(this),
         );
-        let date_prototype = DirectHandle::<JSObject>::with_object(
-            cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(JSFunction::instance_prototype(
+        let date_prototype = DirectHandle::with_object(
+            cast::<JSObject, JSReceiver, _, Tagged<JSObject>>(JSFunction::instance_prototype(
                 date_func.arrow().arrow().arrow(),
             )),
             Self::isolate(this),
         );
-        let name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let name = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Self::factory(this),
             string_view::of(c"toTemporalInstant"),
         ));
         let accessor = Accessors::make_accessor(
             Self::isolate(this),
-            DirectHandle::<Name>::from_direct_handle(name),
+            DirectHandle::from_direct_handle(name),
             Some(lazy_initialize_date_to_temporal_instant_c),
             None,
         );
         AccessorInfo::set_replace_on_access(accessor.arrow().arrow().arrow(), true);
-        JSObject::set_accessor(date_prototype, DirectHandle::<Name>::from_direct_handle(name), accessor, DONT_ENUM)
-            .check();
+        JSObject::set_accessor(date_prototype, DirectHandle::from_direct_handle(name), accessor, DONT_ENUM).check();
     }
 }

@@ -4,7 +4,7 @@
 //
 // From src/parsing/import-attributes.cc, src/parsing/import-attributes.h
 
-use crate::lib::utility::CallWithLhsAndLhs;
+use crate::lib::utility::CallWithLhsAndLhsAstModuleRequest;
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::zone::zone::{ConstructWithZone, Zone};
 use crate::src::zone::zone_containers::ZoneMapAstRawString;
@@ -36,4 +36,4 @@ impl ImportAttributesKeyComparer {
     }
 }
 
-rt::forward!(ImportAttributesKeyComparer as CallWithLhsAndLhs<AstRawString>: call(this: *const Self, lhs: *const AstRawString, rhs: *const AstRawString) -> bool = Self::call);
+rt::forward!(ImportAttributesKeyComparer as CallWithLhsAndLhsAstModuleRequest<AstRawString>: call(this: *const Self, lhs: *const AstRawString, rhs: *const AstRawString) -> bool = Self::call);

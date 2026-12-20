@@ -4,6 +4,7 @@
 //
 // From src/heap/base-space.h
 
+use std::ptr;
 use crate::lib::atomic::{AtomicBaseTrue, __atomic_base, __cxx_atomic_base_impl, atomic};
 use crate::src::common::globals::AllocationSpace;
 use crate::src::heap::heap::Heap;
@@ -23,6 +24,7 @@ pub struct BaseSpace {
 
 impl BaseSpace {
     #[inline]
+    // DCHECK_NOT_NULL(heap);
     pub unsafe fn heap(this: *const Self) -> *mut Heap { (*this).heap }
 
     #[inline]
@@ -52,12 +54,7 @@ impl BaseSpace {
 
     #[inline]
     pub unsafe fn new(heap: *mut Heap, id: AllocationSpace) -> Self {
-        Self {
-            vptr: rt::table!(BASE_SPACE_VTABLE),
-            heap,
-            id,
-            committed: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
-        }
+        Self { vptr: rt::table!(BASE_SPACE_VTABLE), heap, id, committed: atomic::from_value(0) }
     }
 
     #[inline]
@@ -65,11 +62,25 @@ impl BaseSpace {
 
     #[inline]
     pub unsafe fn account_committed(this: *mut Self, bytes: usize) {
+        rt::dcheck!(
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).committed.base.base)
+                .wrapping_add(bytes)
+                >= __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(
+                    &raw const (*this).committed.base.base
+                )
+        );
         AtomicBaseTrue::<usize>::add_assign(&raw mut (*this).committed.base, bytes);
     }
 
     #[inline]
     pub unsafe fn account_uncommitted(this: *mut Self, bytes: usize) {
+        rt::dcheck!(
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).committed.base.base)
+                >= __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(
+                    &raw const (*this).committed.base.base
+                )
+                .wrapping_sub(bytes)
+        );
         AtomicBaseTrue::<usize>::sub_assign(&raw mut (*this).committed.base, bytes);
     }
 }
@@ -86,7 +97,7 @@ pub struct BaseSpaceVtable {
 
 pub static BASE_SPACE_VTABLE: rt::Const<(rt::VTable<BaseSpaceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BaseSpaceVtable {
         committed_memory: BaseSpace::committed_memory,
         committed_physical_memory: |p0| rt::pure_virtual(),

@@ -7,16 +7,9 @@
 // What libv8.so has in another form than src/objects/string.rs, or alone.
 
 use super::*;
-use crate::include::cppgc::allocation::{New_2_2, make_garbage_collected_2_2};
 use crate::include::v8_primitive::{
     ExternalOneByteStringResourceVtable, ExternalStringResourceBaseVtable, ExternalStringResourceVtable,
 };
-
-rt::forward!(ExternalStringResourceWrapper as New_2_2: new() -> Self = Self::new);
-
-rt::forward!(OneByteStringKey as New<u8>: new(raw_hash_field: i32, chars: ConstVector<u8>, convert: bool) -> Self = Self::new);
-
-rt::forward!(TwoByteStringKey as New<u16>: new(raw_hash_field: i32, chars: ConstVector<u16>, convert: bool) -> Self = Self::new);
 
 impl ExternalString {
     /// Update the pointer cache to the external character array.
@@ -53,7 +46,7 @@ impl ExternalString {
         } else {
             ExternalPointerMember::store(
                 &raw mut (*this).resource_data,
-                IsolateForSandbox::new::<Isolate>(isolate),
+                IsolateForSandbox::new(isolate),
                 ((**(resource as *const *const ExternalOneByteStringResourceVtable)).data)(resource) as usize,
             );
         }
@@ -74,7 +67,7 @@ impl ExternalString {
         } else {
             ExternalPointerMember::store(
                 &raw mut (*this).resource_data,
-                IsolateForSandbox::new::<Isolate>(isolate),
+                IsolateForSandbox::new(isolate),
                 ((**(resource as *const *const ExternalStringResourceVtable)).data)(resource) as usize,
             );
         }
@@ -129,7 +122,7 @@ impl String {
         if Name::is_internalized_forwarding_index(raw_hash) {
             let forwarding_index =
                 BitField::<u32, 4, 28, u32>::decode::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(raw_hash) as i32;
-            if !StringForwardingTable::try_update_external_resource::<ExternalOneByteStringResource, true>(
+            if !StringForwardingTable::try_update_external_resource::<_, true>(
                 Isolate::string_forwarding_table(isolate),
                 forwarding_index,
                 resource,
@@ -159,13 +152,12 @@ impl String {
             resource as *mut ExternalStringResourceBase,
             isolate as *mut v8_isolate::Isolate,
         );
-        let forwarding_index =
-            StringForwardingTable::add_external_resource_and_hash::<ExternalOneByteStringResource, true>(
-                Isolate::string_forwarding_table(isolate),
-                <Tagged<Self>>::from_ptr(this),
-                resource,
-                raw_hash,
-            );
+        let forwarding_index = StringForwardingTable::add_external_resource_and_hash::<_, true>(
+            Isolate::string_forwarding_table(isolate),
+            Tagged::from_ptr(this),
+            resource,
+            raw_hash,
+        );
         Name::set_raw_hash_field_with_release_store_tag(
             this as *mut Name,
             Name::create_external_forwarding_index(forwarding_index as u32),
@@ -186,7 +178,7 @@ impl String {
         if Name::is_internalized_forwarding_index(raw_hash) {
             let forwarding_index =
                 BitField::<u32, 4, 28, u32>::decode::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(raw_hash) as i32;
-            if !StringForwardingTable::try_update_external_resource::<ExternalStringResource, false>(
+            if !StringForwardingTable::try_update_external_resource::<_, false>(
                 Isolate::string_forwarding_table(isolate),
                 forwarding_index,
                 resource,
@@ -216,9 +208,9 @@ impl String {
             resource as *mut ExternalStringResourceBase,
             isolate as *mut v8_isolate::Isolate,
         );
-        let forwarding_index = StringForwardingTable::add_external_resource_and_hash::<ExternalStringResource, false>(
+        let forwarding_index = StringForwardingTable::add_external_resource_and_hash::<_, false>(
             Isolate::string_forwarding_table(isolate),
-            <Tagged<Self>>::from_ptr(this),
+            Tagged::from_ptr(this),
             resource,
             raw_hash,
         );
@@ -259,7 +251,7 @@ impl String {
         }
         let is_internalized =
             is_heap_object::<InternalizedString, CastTraitsInternalizedString>(&raw const (*this).base.base.base);
-        let has_pointers = StringShape::new(<Tagged<Self>>::from_ptr(this)).is_indirect();
+        let has_pointers = StringShape::new(Tagged::from_ptr(this)).is_indirect();
         rt::object!(
             mutex_guard = MutexGuardIf::construct(Isolate::internalized_string_access(isolate), is_internalized)
         );
@@ -269,7 +261,7 @@ impl String {
         // resort to an uncached external string instead, omitting the field caching
         // the address of the backing store.  When we encounter uncached external
         // strings in generated code, we need to bailout to runtime.
-        let new_map = compute_external_string_map_no_is_one_byte(isolate, <Tagged<Self>>::from_ptr(this), size);
+        let new_map = compute_external_string_map_no_is_one_byte(isolate, Tagged::from_ptr(this), size);
         // Byte size of the external String object.
         let new_size = HeapObject::size_from_map(&raw const (*this).base.base.base, new_map);
         if has_pointers {
@@ -302,11 +294,11 @@ impl String {
         // We are storing the new map using release store after creating a filler in
         // the notify_object_size_change call for the left-over space to avoid races with
         // the sweeper thread.
-        HeapObject::set_map_isolate::<Isolate>(&raw mut (*this).base.base.base, isolate, new_map, RELEASE_STORE);
-        let self_ = cast_ptr::<Self, ExternalTwoByteString, Tagged<Self>>(this, SourceLocation::current_if_debug());
+        HeapObject::set_map_isolate(&raw mut (*this).base.base.base, isolate, new_map, RELEASE_STORE);
+        let self_ = cast_ptr::<ExternalTwoByteString, _, Tagged<Self>>(this, SourceLocation::current_if_debug());
         ExternalStringResourceWrapper::set_resource(wrapper, resource as *mut ExternalStringResourceBase);
         ExternalString::set_resource_wrapper(self_.arrow() as *mut ExternalString, isolate, wrapper);
-        Heap::register_external_string(Isolate::heap_mut(isolate), <Tagged<Self>>::from_ptr(this));
+        Heap::register_external_string(Isolate::heap_mut(isolate), Tagged::from_ptr(this));
         // Force regeneration of the hash value.
         if is_internalized {
             Name::ensure_hash(self_.arrow() as *mut Name);
@@ -340,7 +332,7 @@ impl String {
         }
         let is_internalized =
             is_heap_object::<InternalizedString, CastTraitsInternalizedString>(&raw const (*this).base.base.base);
-        let has_pointers = StringShape::new(<Tagged<Self>>::from_ptr(this)).is_indirect();
+        let has_pointers = StringShape::new(Tagged::from_ptr(this)).is_indirect();
         rt::object!(
             mutex_guard = MutexGuardIf::construct(Isolate::internalized_string_access(isolate), is_internalized)
         );
@@ -350,7 +342,7 @@ impl String {
         // resort to an uncached external string instead, omitting the field caching
         // the address of the backing store.  When we encounter uncached external
         // strings in generated code, we need to bailout to runtime.
-        let new_map = compute_external_string_map_is_one_byte(isolate, <Tagged<Self>>::from_ptr(this), size);
+        let new_map = compute_external_string_map_is_one_byte(isolate, Tagged::from_ptr(this), size);
         if !HeapLayout::in_any_large_space(TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base)) {
             // Byte size of the external String object.
             let new_size = HeapObject::size_from_map(&raw const (*this).base.base.base, new_map);
@@ -383,26 +375,16 @@ impl String {
         // We are storing the new map using release store after creating a filler in
         // the notify_object_size_change call for the left-over space to avoid races with
         // the sweeper thread.
-        HeapObject::set_map_isolate::<Isolate>(&raw mut (*this).base.base.base, isolate, new_map, RELEASE_STORE);
-        let self_ = cast_ptr::<Self, ExternalOneByteString, Tagged<Self>>(this, SourceLocation::current_if_debug());
+        HeapObject::set_map_isolate(&raw mut (*this).base.base.base, isolate, new_map, RELEASE_STORE);
+        let self_ = cast_ptr::<ExternalOneByteString, _, Tagged<Self>>(this, SourceLocation::current_if_debug());
         ExternalStringResourceWrapper::set_resource(wrapper, resource as *mut ExternalStringResourceBase);
         ExternalString::set_resource_wrapper(self_.arrow() as *mut ExternalString, isolate, wrapper);
-        Heap::register_external_string(Isolate::heap_mut(isolate), <Tagged<Self>>::from_ptr(this));
+        Heap::register_external_string(Isolate::heap_mut(isolate), Tagged::from_ptr(this));
         // Force regeneration of the hash value.
         if is_internalized {
             Name::ensure_hash(self_.arrow() as *mut Name);
         }
         true
-    }
-}
-
-impl ExternalStringResourceWrapper {
-    /// Allocates a wrapper that doesn't own a resource yet.
-    pub unsafe fn make(isolate: *mut Isolate) -> *mut Self {
-        // The inline API fast paths rely on this layout.
-        const { assert!(offset_of!(Self, resource) == Internals::EXTERNAL_STRING_RESOURCE_WRAPPER_RESOURCE_OFFSET as usize) };
-        const { assert!(size_of::<*mut ExternalStringResourceBase>() == size_of::<usize>()) };
-        make_garbage_collected_2_2::<Self>(CppHeap::get_allocation_handle(Heap::cpp_heap(Isolate::heap_mut(isolate))))
     }
 }
 

@@ -45,7 +45,7 @@ rt::forward!(PropertyCell as DependentCode_2: dependent_code(this: *const Self) 
 impl PropertyCell {
     #[inline]
     pub unsafe fn set_dependent_code(this: *mut Self, value: Tagged<DependentCode>, mode: WriteBarrierMode) {
-        <TaggedMember<DependentCode>>::store(&raw mut (*this).dependent_code, this as *mut HeapObject, value, mode);
+        TaggedMember::store(&raw mut (*this).dependent_code, this as *mut HeapObject, value, mode);
     }
 
     /// [name]: the name of the global property.
@@ -54,7 +54,7 @@ impl PropertyCell {
 
     #[inline]
     pub unsafe fn set_name(this: *mut Self, value: Tagged<Name>, mode: WriteBarrierMode) {
-        <TaggedMember<Name>>::store(&raw mut (*this).name, this as *mut HeapObject, value, mode);
+        TaggedMember::store(&raw mut (*this).name, this as *mut HeapObject, value, mode);
     }
 
     /// [property_details]: details of the global property.
@@ -97,7 +97,7 @@ impl PropertyCell {
 
     #[inline]
     pub unsafe fn value_with_tag(this: *const Self, tag: AcquireLoadTag) -> TaggedObject {
-        <TaggedMember<Object>>::acquire_load::<TaggedObject>(&raw const (*this).value)
+        TaggedMember::acquire_load(&raw const (*this).value)
     }
 
     #[inline]
@@ -107,28 +107,22 @@ impl PropertyCell {
         tag: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Object>>::release_store::<TaggedObject>(
-            &raw mut (*this).value,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+        TaggedMember::release_store(&raw mut (*this).value, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
     pub unsafe fn property_details(this: *const Self) -> PropertyDetails {
-        PropertyDetails::from_smi(cast::<TaggedSmi, TaggedSmi, Smi, Smi>(Self::property_details_raw(this)))
+        PropertyDetails::from_smi(cast::<Smi, Smi, _, _>(Self::property_details_raw(this)))
     }
 
     #[inline]
     pub unsafe fn property_details_with_tag(this: *const Self, tag: AcquireLoadTag) -> PropertyDetails {
-        PropertyDetails::from_smi(cast::<TaggedSmi, TaggedSmi, Smi, Smi>(Self::property_details_raw_with_tag(
-            this, tag,
-        )))
+        PropertyDetails::from_smi(cast::<Smi, Smi, _, _>(Self::property_details_raw_with_tag(this, tag)))
     }
 
     #[inline]
     pub unsafe fn update_property_details_except_cell_type(this: *mut Self, details: PropertyDetails) {
+        rt::dcheck!(Self::check_data_is_compatible(details, Self::value(this)));
         let old_details = Self::property_details(this);
         let _cmp = cmp_eq_impl_property_cell_type(old_details.cell_type(), details.cell_type());
         rt::check!(_cmp, v8_fatal, c"old_details.cell_type() == details.cell_type()");
@@ -145,10 +139,10 @@ impl PropertyCell {
         if !old_details.is_read_only() && details.is_read_only() {
             // TODO(11527): pass Isolate as an argument.
             let isolate = Isolate::Current();
-            DependentCode::deoptimize_dependency_groups_tagged::<Self>(
+            DependentCode::deoptimize_dependency_groups_tagged(
                 isolate,
-                <Tagged<Self>>::from_ptr(this),
-                Flags::<u32, u32, u32>::from_flag(DependentCode::PROPERTY_CELL_CHANGED_GROUP),
+                Tagged::from_ptr(this),
+                Flags::from_flag(DependentCode::PROPERTY_CELL_CHANGED_GROUP),
             );
         }
     }
@@ -157,6 +151,7 @@ impl PropertyCell {
     /// For global properties:
     #[inline]
     pub unsafe fn transition(this: *mut Self, new_details: PropertyDetails, new_value: DirectHandle<Object>) {
+        // DCHECK(CanTransitionTo(new_details, *new_value));
         // This code must be in sync with its counterpart in
         // PropertyCellData::Serialize.
         let mut transition_marker = new_details;

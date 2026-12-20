@@ -4,11 +4,12 @@
 //
 // From test/unittests/heap/cppgc/test-platform.cc, test/unittests/heap/cppgc/test-platform.h
 
+use std::ptr;
 use crate::include::v8_platform;
 use crate::include::cppgc::default_platform::{DefaultPlatform, NO_ISOLATE};
 use crate::include::cppgc::platform::Platform;
 use crate::include::libplatform::libplatform::{IdleTaskSupport, MessageLoopBehavior};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_platform::{JobHandle, JobTask, PageAllocator, TaskPriority, TaskRunner, TracingController};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::memory::{default_delete, shared_ptr, unique_ptr};
@@ -31,7 +32,7 @@ impl TestPlatform {
     pub unsafe fn destroy(this: *mut Self) { DefaultPlatform::destroy(this as *mut DefaultPlatform); }
 }
 
-rt::forward!(TestPlatform as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::dyn_destroy);
+rt::forward!(TestPlatform as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::dyn_destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -69,7 +70,7 @@ impl rt::Destroy for TestPlatform {
 
 pub static TEST_PLATFORM_VTABLE: rt::Const<(rt::VTable<TestPlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestPlatformVtable {
         destroy: TestPlatform::destroy,
         delete: |p0| unsafe {
@@ -95,11 +96,8 @@ impl TestPlatform {
         mut tracing_controller: unique_ptr<TracingController, default_delete<TracingController>>,
     ) {
         let _tracing_controller = rt::guard(&raw mut tracing_controller);
-        *(this as *mut DefaultPlatform) = DefaultPlatform::new(
-            0,
-            IdleTaskSupport::Enabled,
-            unique_ptr::<TracingController, default_delete<TracingController>>::new_move(&raw mut tracing_controller),
-        );
+        *(this as *mut DefaultPlatform) =
+            DefaultPlatform::new(0, IdleTaskSupport::Enabled, unique_ptr::new_move(&raw mut tracing_controller));
         (*this).base.base.vptr = rt::table!(TEST_PLATFORM_VTABLE);
         (*this).disabled_background_tasks = 0;
     }
@@ -111,12 +109,12 @@ impl TestPlatform {
     ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
         let _job_task = rt::guard(&raw mut job_task);
         if Self::are_background_tasks_disabled(this) {
-            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
         }
         v8_platform::Platform::post_job(
             (*this).base.v8_platform.arrow(),
             priority,
-            unique_ptr::<JobTask, default_delete<JobTask>>::new_move(&raw mut job_task),
+            unique_ptr::new_move(&raw mut job_task),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_VALUE.p() }),
         )
     }

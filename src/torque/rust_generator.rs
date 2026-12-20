@@ -4,9 +4,12 @@
 //
 // From src/torque/rust-generator.cc, src/torque/rust-generator.h
 
+use std::ptr;
 use crate::copies::lib::istream::{getline_with_dlm, istream};
-use crate::include::v8_maybe::Destroy;
-use crate::lib::algorithm::{CallWithContext, count_if, none_of_wrap_iter, replace};
+use crate::include::v8_maybe::Dtor;
+use crate::lib::algorithm::{
+    CallWithContext, UnwrapIterImplFalse, count_if_ptr___wrap_iter, none_of_wrap_iter, replace, reverse_ptr___wrap_iter,
+};
 use crate::lib::ctype::{isalnum, isdigit};
 use crate::lib::hash_table::{HashNodeStringBasicStringString, __hash_const_iterator};
 use crate::lib::initializer_list::initializer_list;
@@ -23,10 +26,11 @@ use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::set::{SetCppInclude, SetStringString};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
-    add, add_copy, add_copy_copy, add_copy_copy_str, add_str, add_str_copy, add_str_string, eq_str, string,
+    BasicStringShortI8, CharTraitsI8, add, add_str, add_str_copy, add_string, add_string_copy, add_string_string,
+    add_string_string_copy, eq_str, string,
 };
 use crate::lib::string_view::string_view;
-use crate::lib::tree::{TreeNodeStringConst, __tree_const_iterator, __tree_node, ne_tree_const_iterator};
+use crate::lib::tree::{__tree_const_iterator, __tree_node, ne_tree_const_iterator};
 use crate::lib::type_traits::CallWithSeed;
 use crate::lib::unordered_map::{UnorderedMapStringBasicStringString, __hash_map_const_iterator, eq_hash_const_iterator};
 use crate::lib::unordered_set::UnorderedSetString;
@@ -35,13 +39,12 @@ use crate::lib::vector::{
     LabelDeclarationVector, NameVector, TypeVector, VectorDeclarable, VectorStringPairString, VectorStringVector,
     vector,
 };
-use crate::opaque::ValueTypeExternMacro;
 use crate::src::base::contextual::{Construct, ContextualVariable, ContextualVariableScope};
 use crate::src::base::iterator::{iterator_range, reversed};
 use crate::src::base::logging::check;
 use crate::src::numbers::integer_literal::IntegerLiteral;
 use crate::src::torque::cfg::{Block, ControlFlowGraph};
-use crate::src::torque::copies::lib::algorithm::{reverse, stable_sort};
+use crate::src::torque::copies::lib::algorithm::stable_sort;
 use crate::src::torque::copies::lib::string_view::eq;
 use crate::src::torque::declarable::{
     Builtin, BuiltinKind, Callable, Declarable, ExternMacro, Macro, NamespaceConstant, TorqueMacro, Value,
@@ -63,9 +66,9 @@ use crate::src::torque::types::{
     is_pointer_size_integral_type, lower_type, lowered_slot_count,
 };
 use crate::src::torque::utils::{
-    BottomOffset, Call, IncludeGuardScope, NamespaceScope, Stack, camelify_string, print_comma_separated_list_string,
-    print_comma_separated_list_with_transform, print_comma_separated_list_with_transform_string, report_error,
-    report_error_5, report_error_i8_6, string_literal_quote,
+    BottomOffset, IncludeGuardScope, NamespaceScope, Stack, camelify_string, print_comma_separated_list_string,
+    print_comma_separated_list_with_transform, report_error_i8_i8, report_error_with_2_args, report_error_with_arg,
+    string_literal_quote,
 };
 use crate::third_party::libc__::src::src::string::{to_string, to_string_usize};
 use rt::offset_of;
@@ -95,7 +98,7 @@ impl RustGenerator {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(RUST_GENERATOR_VTABLE);
         stringstream::destroy(&raw mut (*this).declarations);
-        vector::<string, allocator<string>>::destroy_4(&raw mut (*this).nodes);
+        vector::destroy_4(&raw mut (*this).nodes);
         string::destroy(&raw mut (*this).indent);
         TorqueCodeGenerator::destroy(this as *mut TorqueCodeGenerator);
     }
@@ -111,9 +114,9 @@ impl RustGenerator {
 
         (*this).base.vptr = rt::table!(RUST_GENERATOR_VTABLE);
         (*this).linkage = linkage;
-        (*this).indent = string::with_s(c"    ".as_ptr(), rt::zeroed!(allocator<i8>));
+        (*this).indent = string::with_value(c"    ".as_ptr(), rt::zeroed!(allocator<i8>));
 
-        (*this).nodes = vector::<string, allocator<string>>::new();
+        (*this).nodes = vector::new();
 
         stringstream::construct(&raw mut (*this).declarations);
     }
@@ -230,7 +233,7 @@ impl RustBorder {
 }
 
 rt::forward!(RustBorder as Construct: construct(this: *mut Self) = Self::construct);
-rt::forward!(RustBorder as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(RustBorder as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for RustBorder {
     #[inline(always)]
@@ -295,9 +298,9 @@ pub unsafe fn split_types(ret: *mut vector<string, allocator<string>>, list: *co
             depth = depth.wrapping_sub(1);
         }
         if c as u8 == b',' && depth == 0 {
-            vector::<string, allocator<string>>::emplace_back_string_basic_string(ret);
-        } else if c as u8 != b' ' || !string::empty(vector::<string, allocator<string>>::back_mut(ret)) {
-            string::add_assign_i8(vector::<string, allocator<string>>::back_mut(ret), c);
+            vector::<string, allocator<string>>::emplace_back_string_basic_string_string_allocator(ret);
+        } else if c as u8 != b' ' || !string::empty(vector::<string, allocator<string>>::back_mut_string(ret)) {
+            string::add_assign_i8(vector::<string, allocator<string>>::back_mut_string(ret), c);
         }
     }
     core::mem::forget(_parts);
@@ -306,7 +309,7 @@ pub unsafe fn split_types(ret: *mut vector<string, allocator<string>>, list: *co
 /// C++'s PhiMachineRepresentationOf<T>, without the `k`.
 pub unsafe fn representation_of(ret: *mut string, type_: *const string) {
     if string::starts_with_str(type_, c"Weak<".as_ptr()) {
-        *ret = string::with_s(c"Tagged".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c"Tagged".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     if string::starts_with_str(type_, c"Union<".as_ptr()) {
@@ -320,10 +323,7 @@ pub unsafe fn representation_of(ret: *mut string, type_: *const string) {
                 });
             }
             let _range = rt::guard(range);
-            for part in rt::each(
-                vector::<string, allocator<string>>::begin_mut(range).__i,
-                vector::<string, allocator<string>>::end_mut(range).__i,
-            ) {
+            for part in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                 if {
                     rt::temp!(t, string);
                     !eq_str(
@@ -334,25 +334,25 @@ pub unsafe fn representation_of(ret: *mut string, type_: *const string) {
                         c"TaggedPointer".as_ptr(),
                     )
                 } {
-                    *ret = string::with_s(c"Tagged".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *ret = string::with_value(c"Tagged".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
             }
         }
-        *ret = string::with_s(c"TaggedPointer".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c"TaggedPointer".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     for at_2 in rt::each_in(REPRESENTATION_OF_REPRESENTATIONS.p()) {
         let parts = at_2;
         let name = &raw const (*parts).first;
         let representation = &raw const (*parts).second;
-        if eq(*name, string::to_string_view(type_)) {
-            *ret = string::with_s(*representation, rt::zeroed!(allocator<i8>));
+        if eq(*name, string::to_basic_string_view(type_)) {
+            *ret = string::with_value(*representation, rt::zeroed!(allocator<i8>));
             return;
         }
     }
     // All others are heap objects.
-    *ret = string::with_s(c"TaggedPointer".as_ptr(), rt::zeroed!(allocator<i8>));
+    *ret = string::with_value(c"TaggedPointer".as_ptr(), rt::zeroed!(allocator<i8>));
 }
 
 pub static REPRESENTATION_OF_REPRESENTATIONS: rt::Const<[pair<string_view, *const i8>; 31]> = rt::Const::new([
@@ -404,13 +404,13 @@ pub unsafe fn phi(ret: *mut string, representation: *const string, node: *const 
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
-        add_str_string(
+        add_string(
             ret,
             {
-                add_copy(
+                add_string_string_copy(
                     t_3.p(),
                     {
-                        add_str_string(
+                        add_string(
                             t_2.p(),
                             {
                                 add_str_copy(t.p(), c"phi(Rep::".as_ptr(), representation);
@@ -454,30 +454,27 @@ pub unsafe fn field_names(ret: *mut vector<string, allocator<string>>, type_: *c
     let mut struct_type: optional<*const StructType> = Type::struct_supertype(type_);
     if !struct_type.to_bool() {
         *ret = {
-            vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(
+            vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
                 initializer_list::<string>::of(&rt::scoped([string::new_copy(name)]).0),
             )
         };
         return;
     }
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _names = rt::guard(ret);
-    let range: *const vector<Field, allocator<Field>> = rt::ok!(AggregateType::fields(
-        *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const AggregateType
-    ));
-    for field in
-        rt::each(vector::<Field, allocator<Field>>::begin(range).__i, vector::<Field, allocator<Field>>::end(range).__i)
-    {
+    let range: *const vector<Field, allocator<Field>> =
+        rt::ok!(AggregateType::fields(*optional::deref_mut(&raw mut struct_type) as *const AggregateType));
+    for field in rt::each(vector::begin(range).__i, vector::end(range).__i) {
         {
             rt::local!(range_2, vector<string, allocator<string>>);
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
                 rt::ok!(field_names(range_2, (*field).name_and_type.type_, {
-                    add_copy(
+                    add_string_string_copy(
                         t_2.p(),
                         {
-                            add_copy_copy_str(t.p(), name, c"_".as_ptr());
+                            add_string_copy(t.p(), name, c"_".as_ptr());
                             t.live()
                         },
                         &raw const (*field).name_and_type.name,
@@ -486,11 +483,8 @@ pub unsafe fn field_names(ret: *mut vector<string, allocator<string>>, type_: *c
                 }));
             }
             let _range = rt::guard(range_2);
-            for it in rt::each(
-                vector::<string, allocator<string>>::begin_mut(range_2).__i,
-                vector::<string, allocator<string>>::end_mut(range_2).__i,
-            ) {
-                vector::<string, allocator<string>>::push_back_move_5(ret, it);
+            for it in rt::each(vector::begin_mut(range_2).__i, vector::end_mut(range_2).__i) {
+                vector::push_back_move_4(ret, it);
             }
         }
     }
@@ -503,8 +497,8 @@ pub unsafe fn parameters_of(
     parameter_names: *const NameVector,
 ) {
     *ret = {
-        VectorStringPairString::from_initializer_list_string(initializer_list::<pair<string, string>>::of(
-            &rt::scoped([pair::<string, string>::with_u1_i8_array_i8::<7, 24>(
+        VectorStringPairString::from_initializer_list_string_pair(initializer_list::<pair<string, string>>::of(
+            &rt::scoped([pair::<string, string>::with_u1_i8_array_i8(
                 rt::literal(b"state_\0"),
                 rt::literal(b"*mut CodeAssemblerState\0"),
             )])
@@ -533,15 +527,12 @@ pub unsafe fn parameters_of(
                 rt::local!(range, vector<string, allocator<string>>);
                 rt::ok!(field_names(range, type_, &raw const name));
                 let _range = rt::guard(range);
-                for it in rt::each(
-                    vector::<string, allocator<string>>::begin_mut(range).__i,
-                    vector::<string, allocator<string>>::end_mut(range).__i,
-                ) {
+                for it in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                     {
                         rt::temp!(t, string);
                         rt::temp!(t_2, pair<string, string>);
-                        VectorStringPairString::push_back_string_string(ret, {
-                            *t_2.p() = pair::<string, string>::with_u1_move_3::<*mut string>(it, {
+                        VectorStringPairString::push_back_string_pair_string(ret, {
+                            *t_2.p() = pair::with_u1_move_3(it, {
                                 rt::ok!(RustBorder::type_name(t.p(), type_));
                                 t.live()
                             });
@@ -560,7 +551,7 @@ pub unsafe fn parameters_of(
         let mut name = rt::room!(string);
         add_str_copy(&raw mut name, c"label_".as_ptr(), &raw const (*(*label).name).value);
         let _name = rt::guard(&raw mut name);
-        VectorStringPairString::push_back_string_string(
+        VectorStringPairString::push_back_string_pair_string(
             ret,
             &mut rt::scoped(pair::<string, string>::with_u1_string_i8::<*const string, 24>(
                 &raw const name,
@@ -575,13 +566,13 @@ pub unsafe fn parameters_of(
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
                 rt::temp!(t_4, pair<string, string>);
-                VectorStringPairString::push_back_string_string(ret, {
+                VectorStringPairString::push_back_string_pair_string(ret, {
                     *t_4.p() = pair::<string, string>::with_u1_string_i8::<*mut string, 27>(
                         {
-                            add(
+                            add_string_string(
                                 t_3.p(),
                                 {
-                                    add_copy_copy_str(t.p(), &raw const name, c"_parameter_".as_ptr());
+                                    add_string_copy(t.p(), &raw const name, c"_parameter_".as_ptr());
                                     t.live()
                                 },
                                 {
@@ -610,7 +601,7 @@ pub unsafe fn write_function_head(
     return_type: *const Type,
 ) {
     print_str(print_string(print_str(out, c"pub unsafe fn ".as_ptr()), name), c"(".as_ptr());
-    print_comma_separated_list_with_transform_string(out, parameters, &mut WriteFunctionHeadClosure { _empty: 0 });
+    print_comma_separated_list_with_transform(out, parameters, &mut WriteFunctionHeadClosure { _empty: 0 });
     print_str(out, c")".as_ptr());
     if !Type::is_void_or_never(return_type) {
         let count: usize = rt::ok!(lowered_slot_count(return_type));
@@ -640,10 +631,10 @@ impl WriteFunctionHeadClosure {
     pub unsafe fn call(ret: *mut string, this: *const Self, it: *const pair<string, string>) {
         {
             rt::temp!(t, string);
-            add_copy(
+            add_string_string_copy(
                 ret,
                 {
-                    add_copy_copy_str(t.p(), &raw const (*it).first, c": ".as_ptr());
+                    add_string_copy(t.p(), &raw const (*it).first, c": ".as_ptr());
                     t.live()
                 },
                 &raw const (*it).second,
@@ -661,21 +652,12 @@ pub unsafe fn write_result(out: *mut ostream, result: *const VisitResult, values
     rt::scoped!(vector<string, allocator<string>>, nodes = vector::<string, allocator<string>>::new());
     let mut i: BottomOffset = (*VisitResult::stack_range(result)).begin();
     while i.lt((*VisitResult::stack_range(result)).end()) {
-        vector::<string, allocator<string>>::push_back_copy_string_basic_string(
-            &raw mut nodes,
-            Stack::<string>::peek(values, i),
-        );
+        vector::<string, allocator<string>>::push_back_copy_string_basic_string(&raw mut nodes, Stack::peek(values, i));
         BottomOffset::inc(&raw mut i);
     }
-    if vector::<string, allocator<string>>::size(&raw const nodes) == 1 {
-        print_str(
-            print_string(
-                print_str(out, *INDENT.p()),
-                vector::<string, allocator<string>>::index_mut(&raw mut nodes, 0),
-            ),
-            c"\n".as_ptr(),
-        );
-    } else if !vector::<string, allocator<string>>::empty(&raw const nodes) {
+    if vector::size(&raw const nodes) == 1 {
+        print_str(print_string(print_str(out, *INDENT.p()), vector::index_mut(&raw mut nodes, 0)), c"\n".as_ptr());
+    } else if !vector::empty(&raw const nodes) {
         {
             rt::temp!(t, string);
             print_str(
@@ -692,9 +674,9 @@ pub unsafe fn write_result(out: *mut ostream, result: *const VisitResult, values
 /// A name for a constant that C++ knows by the expression `cpp`. It must not be
 /// a name that this expression, or another one, uses itself.
 pub unsafe fn name_of_constant(ret: *mut string, cpp: *const string) {
-    rt::scoped!(string, cast = string::with_s(c"static_cast<".as_ptr(), rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, cast = string::with_value(c"static_cast<".as_ptr(), rt::zeroed!(allocator<i8>)));
     rt::scoped!(string, text = string::new_copy(cpp));
-    if string::starts_with(&raw const text, string::to_string_view(&raw const cast)) {
+    if string::starts_with(&raw const text, string::to_basic_string_view(&raw const cast)) {
         {
             rt::temp!(t, string);
             string::assign_move(&raw mut text, {
@@ -707,7 +689,7 @@ pub unsafe fn name_of_constant(ret: *mut string, cpp: *const string) {
     name_for(name, &raw const text);
     let _name = rt::guard(name);
     if crate::lib::string::eq(name, cpp) {
-        add_copy_copy_str(ret, name, c"_".as_ptr());
+        add_string_copy(ret, name, c"_".as_ptr());
         return;
     }
     if isdigit(*string::index(name, 0) as u8 as i32) != 0 {
@@ -774,7 +756,7 @@ impl RustGenerator {
                             t.live()
                         },
                         {
-                            *t_2.p() = Stack::<string>::new();
+                            *t_2.p() = Stack::new();
                             t_2.live()
                         }
                     ));
@@ -805,7 +787,7 @@ impl RustGenerator {
         rt::ok!(write_function_head(out, Callable::external_name(macro_ as *const Callable), parameters, return_type));
         print_str(print_str(out, *INDENT.p()), c"let ca_ = Assembler::of_macro(state_);\n".as_ptr());
         rt::scoped!(Stack<string>, nodes = Stack::<string>::new());
-        for at_1 in rt::each(Stack::<string>::begin(cpp_parameters), Stack::<string>::end(cpp_parameters)) {
+        for at_1 in rt::each(Stack::begin(cpp_parameters), Stack::<string>::end(cpp_parameters)) {
             rt::scoped!(string, name = string::new_copy(at_1));
             replace(string::begin_mut(&raw mut name), string::end_mut(&raw mut name), &(b'.' as i8), &(b'_' as i8));
             Stack::<string>::push(&raw mut nodes, &mut rt::scoped(string::new_move(&raw mut name)).0);
@@ -821,7 +803,7 @@ impl RustGenerator {
                     t.live()
                 },
                 {
-                    *t_2.p() = Stack::<string>::new_move(&raw mut nodes);
+                    *t_2.p() = Stack::new_move(&raw mut nodes);
                     t_2.live()
                 }
             ));
@@ -841,9 +823,9 @@ impl RustGenerator {
             return;
         }
         // C++ can call this one. It can't return an array.
-        VectorStringPairString::push_back_string_string(
+        VectorStringPairString::push_back_string_pair_string(
             parameters,
-            &mut rt::scoped(pair::<string, string>::with_u1_i8_array_i8::<3, 10>(
+            &mut rt::scoped(pair::<string, string>::with_u1_i8_array_i8(
                 rt::literal(b"to\0"),
                 rt::literal(b"*mut Node\0"),
             ))
@@ -854,7 +836,7 @@ impl RustGenerator {
             rt::ok!(write_function_head(
                 out,
                 {
-                    add_copy_copy_str(t.p(), Callable::external_name(macro_ as *const Callable), c"_to".as_ptr());
+                    add_string_copy(t.p(), Callable::external_name(macro_ as *const Callable), c"_to".as_ptr());
                     t.live()
                 },
                 parameters,
@@ -870,7 +852,7 @@ impl RustGenerator {
                 &raw const (*it).first,
             );
         }
-        vector::<string, allocator<string>>::pop_back_2(&raw mut arguments);
+        vector::pop_back_2(&raw mut arguments);
         {
             rt::temp!(t, string);
             print_str(
@@ -998,10 +980,10 @@ impl RustGenerator {
                         rt::temp!(t_2, string);
                         rt::temp!(t_3, string);
                         Stack::<string>::push(&raw mut parameters, {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    *t_2.p() = string::with_s(c"arguments.".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    *t_2.p() = string::with_value(c"arguments.".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_2.live()
                                 },
                                 field,
@@ -1031,15 +1013,15 @@ impl RustGenerator {
                         rt::temp!(t_6, string);
                         rt::temp!(t_7, string);
                         string::assign_move(&raw mut value, {
-                            add_str_string(
+                            add_string(
                                 t_7.p(),
                                 {
                                     add_str(t_6.p(), c"ca_.parameter(".as_ptr(), {
                                         rt::ok!(RustBorder::enumerator(t_5.p(), {
-                                            add(
+                                            add_string_string(
                                                 t_4.p(),
                                                 {
-                                                    add_str_string(
+                                                    add_string(
                                                         t_2.p(),
                                                         {
                                                             add_str_copy(t.p(), c"Builtin_".as_ptr(), name);
@@ -1078,7 +1060,7 @@ impl RustGenerator {
                         rt::temp!(t_2, string);
                         rt::temp!(t_3, string);
                         string::assign_move(&raw mut value, {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
                                     add_str(t_2.p(), c"ca_.parameter(".as_ptr(), {
@@ -1099,6 +1081,7 @@ impl RustGenerator {
                 } else if is_implicit && eq_str(parameter, c"target".as_ptr()) {
                     string::assign_str_2(&raw mut value, c"ca_.js_target()".as_ptr());
                 } else if is_implicit {
+                    rt::dcheck!(eq_str(parameter, c"receiver".as_ptr()));
                     string::assign_str_2(
                         &raw mut value,
                         if Builtin::is_var_args_java_script(builtin) {
@@ -1113,7 +1096,7 @@ impl RustGenerator {
                         rt::temp!(t_2, string);
                         rt::temp!(t_3, string);
                         string::assign_move(&raw mut value, {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
                                     add_str(t_2.p(), c"ca_.parameter(".as_ptr(), {
@@ -1147,7 +1130,7 @@ impl RustGenerator {
                                 print_str(
                                     print_string(
                                         print_str(print_str(out, *INDENT.p()), c"let ".as_ptr()),
-                                        Stack::<string>::top(&raw const parameters),
+                                        Stack::top(&raw const parameters),
                                     ),
                                     c" = ".as_ptr(),
                                 ),
@@ -1179,7 +1162,7 @@ impl RustGenerator {
                         print_str(
                             print_string(print_str(print_str(out, *INDENT.p()), c"ca_.call_runtime(".as_ptr()), {
                                 rt::ok!(RustBorder::enumerator(t_2.p(), {
-                                    *t.p() = string::with_s(
+                                    *t.p() = string::with_value(
                                         c"Runtime::kIncrementUseCounter".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     );
@@ -1211,11 +1194,11 @@ impl RustGenerator {
             rt::ok!(Self::emit_graph(
                 t_3.p(),
                 {
-                    Self::construct(t.p(), cfg, out, optional::<BuiltinKind>::from_v(Builtin::kind(builtin)));
+                    Self::construct(t.p(), cfg, out, optional::<BuiltinKind>::from_value(Builtin::kind(builtin)));
                     t.live()
                 },
                 {
-                    *t_2.p() = Stack::<string>::new_move(&raw mut parameters);
+                    *t_2.p() = Stack::new_move(&raw mut parameters);
                     t_2.live()
                 }
             ));
@@ -1248,11 +1231,11 @@ impl RustGenerator {
         parameters: *mut Stack<string>,
     ) {
         let mut i = BottomOffset { offset: 0 };
-        while i.lt(Stack::<string>::above_top(parameters)) {
+        while i.lt(Stack::above_top(parameters)) {
             TorqueCodeGenerator::set_definition_variable(
                 this as *mut TorqueCodeGenerator,
                 &DefinitionLocation::parameter(i.offset),
-                Stack::<string>::peek(parameters, i),
+                Stack::peek(parameters, i),
             );
             BottomOffset::inc(&raw mut i);
         }
@@ -1260,9 +1243,9 @@ impl RustGenerator {
         rt::scoped!(vector<string, allocator<string>>, names = vector::<string, allocator<string>>::new());
         rt::scoped!(vector<string, allocator<string>>, kinds = vector::<string, allocator<string>>::new());
         let range: *const vector<*mut Block, allocator<*mut Block>> = ControlFlowGraph::blocks((*this).base.cfg);
-        let mut begin: __wrap_iter<*const *mut Block> = vector::<*mut Block, allocator<*mut Block>>::begin(range);
-        let end: __wrap_iter<*const *mut Block> = vector::<*mut Block, allocator<*mut Block>>::end(range);
-        while !eq_wrap_iter_wrap_iter::<*mut Block>(begin, end) {
+        let mut begin: __wrap_iter<*const *mut Block> = vector::begin(range);
+        let end: __wrap_iter<*const *mut Block> = vector::end(range);
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             'next: {
                 let block = *begin.deref() as *const Block;
                 if Block::is_dead(block) {
@@ -1281,7 +1264,7 @@ impl RustGenerator {
                 }
                 {
                     rt::temp!(t, string);
-                    vector::<string, allocator<string>>::push_back_move_5(&raw mut names, {
+                    vector::push_back_move_4(&raw mut names, {
                         TorqueCodeGenerator::block_name(t.p(), this as *mut TorqueCodeGenerator, block);
                         t.live()
                     });
@@ -1295,7 +1278,7 @@ impl RustGenerator {
                         if !Block::is_deferred(block) {
                             *t.p() = string::new_copy(count);
                         } else if phis == 0 {
-                            *t.p() = string::with_s(c"D".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t.p() = string::with_value(c"D".as_ptr(), rt::zeroed!(allocator<i8>));
                         } else {
                             add_str_copy(t.p(), c"D | ".as_ptr(), count);
                         }
@@ -1331,9 +1314,9 @@ impl RustGenerator {
             parameters,
         );
         let range_2: *const vector<*mut Block, allocator<*mut Block>> = ControlFlowGraph::blocks((*this).base.cfg);
-        let mut begin_2: __wrap_iter<*const *mut Block> = vector::<*mut Block, allocator<*mut Block>>::begin(range_2);
-        let end_2: __wrap_iter<*const *mut Block> = vector::<*mut Block, allocator<*mut Block>>::end(range_2);
-        while !eq_wrap_iter_wrap_iter::<*mut Block>(begin_2, end_2) {
+        let mut begin_2: __wrap_iter<*const *mut Block> = vector::begin(range_2);
+        let end_2: __wrap_iter<*const *mut Block> = vector::end(range_2);
+        while !eq_wrap_iter_wrap_iter(begin_2, end_2) {
             'next: {
                 let block = *begin_2.deref() as *const Block;
                 if ControlFlowGraph::end((*this).base.cfg).to_bool()
@@ -1345,16 +1328,12 @@ impl RustGenerator {
                 if Block::is_dead(block) {
                     break 'next;
                 }
-                rt::ok!(Self::emit_block_with_declarations(
-                    this,
-                    block,
-                    std::ptr::null_mut::<optional_2<Stack<string>, OptionalMoveBaseStringStack>>()
-                ));
+                rt::ok!(Self::emit_block_with_declarations(this, block, ptr::null_mut()));
             }
             __wrap_iter::<*const *mut Block>::inc(&raw mut begin_2);
         }
         if ControlFlowGraph::end((*this).base.cfg).to_bool() {
-            *ret = optional_2::<Stack<string>, OptionalMoveBaseStringStack>::new();
+            *ret = optional_2::new();
             let _values = rt::guard(ret);
             rt::ok!(Self::emit_block_with_declarations(
                 this,
@@ -1364,7 +1343,7 @@ impl RustGenerator {
             core::mem::forget(_values);
             return;
         }
-        *ret = optional_2::<Stack<string>, OptionalMoveBaseStringStack>::from_nullopt_t(NULLOPT);
+        *ret = optional_2::from_nullopt_t(NULLOPT);
     }
 
     /// The declarations of a block come before it, since later blocks use its nodes.
@@ -1384,7 +1363,7 @@ impl RustGenerator {
         if !values.is_null() {
             {
                 rt::temp!(t, Stack<string>);
-                optional_2::<Stack<string>, OptionalMoveBaseStringStack>::assign_v_2::<*mut Stack<string>>(values, {
+                optional_2::assign_value_2::<*mut Stack<string>>(values, {
                     rt::ok!(Self::emit_block(t.p(), this, block, /* is_last= */ true));
                     t.live()
                 });
@@ -1399,17 +1378,17 @@ impl RustGenerator {
             print_str(Self::line(this), c"}\n".as_ptr());
         }
         (*this).base.out = old_out;
-        if vector::<string, allocator<string>>::size(&raw const (*this).nodes) == 1 {
+        if vector::size(&raw const (*this).nodes) == 1 {
             print_str(
                 print_string(
                     print_str(Self::line(this), c"let mut ".as_ptr()),
-                    vector::<string, allocator<string>>::index_mut(&raw mut (*this).nodes, 0),
+                    vector::index_mut(&raw mut (*this).nodes, 0),
                 ),
                 c" = NONE;\n".as_ptr(),
             );
-        } else if !vector::<string, allocator<string>>::empty(&raw const (*this).nodes) {
+        } else if !vector::empty(&raw const (*this).nodes) {
             print_str(Self::line(this), c"let [".as_ptr());
-            print_comma_separated_list_with_transform::<string, EmitBlockWithDeclarationsClosure>(
+            print_comma_separated_list_with_transform(
                 TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                 &raw const (*this).nodes,
                 &mut EmitBlockWithDeclarationsClosure { _empty: 0 },
@@ -1417,12 +1396,12 @@ impl RustGenerator {
             print_str(
                 ostream::shl_usize(
                     print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"] = [NONE; ".as_ptr()),
-                    vector::<string, allocator<string>>::size(&raw const (*this).nodes),
+                    vector::size(&raw const (*this).nodes),
                 ),
                 c"];\n".as_ptr(),
             );
         }
-        vector::<string, allocator<string>>::clear_5(&raw mut (*this).nodes);
+        vector::clear_5(&raw mut (*this).nodes);
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
@@ -1437,9 +1416,9 @@ impl RustGenerator {
                 },
             );
         }
-        stringstream::str_with_s(
+        stringstream::str_with_string(
             &raw mut (*this).declarations,
-            &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 }
@@ -1457,11 +1436,9 @@ impl EmitBlockWithDeclarationsClosure {
     }
 }
 
-rt::forward!(EmitBlockWithDeclarationsClosure as Call<string>: call(ret: *mut string, this: *const Self, it: *const string) = Self::call);
-
 impl RustGenerator {
     pub unsafe fn emit_block(ret: *mut Stack<string>, this: *mut Self, block: *const Block, is_last: bool) {
-        *ret = Stack::<string>::new();
+        *ret = Stack::new();
         let _stack = rt::guard(ret);
         rt::scoped!(vector<string, allocator<string>>, phis = vector::<string, allocator<string>>::new());
         let mut i = BottomOffset { offset: 0 };
@@ -1479,7 +1456,7 @@ impl RustGenerator {
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
-                    vector::<string, allocator<string>>::push_back_move_5(&raw mut phis, {
+                    vector::push_back_move_4(&raw mut phis, {
                         phi(
                             t_2.p(),
                             {
@@ -1489,7 +1466,7 @@ impl RustGenerator {
                                 ));
                                 t.live()
                             },
-                            Stack::<string>::top(ret),
+                            Stack::top(ret),
                         );
                         t_2.live()
                     });
@@ -1545,10 +1522,7 @@ impl RustGenerator {
             string::add_assign_2(&raw mut (*this).indent, *INDENT.p());
         }
         let range: *const vector<Instruction, allocator<Instruction>> = Block::instructions(block);
-        for instruction in rt::each(
-            vector::<Instruction, allocator<Instruction>>::begin(range).__i,
-            vector::<Instruction, allocator<Instruction>>::end(range).__i,
-        ) {
+        for instruction in rt::each(vector::begin(range).__i, vector::end(range).__i) {
             rt::ok!(TorqueCodeGenerator::emit_instruction_instruction(
                 this as *mut TorqueCodeGenerator,
                 instruction,
@@ -1595,12 +1569,12 @@ impl RustGenerator {
     pub unsafe fn define_node(ret: *mut string, this: *mut Self, location: *const DefinitionLocation) {
         {
             rt::temp!(t, string);
-            vector::<string, allocator<string>>::push_back_move_5(&raw mut (*this).nodes, {
+            vector::push_back_move_4(&raw mut (*this).nodes, {
                 TorqueCodeGenerator::definition_to_variable(t.p(), this as *mut TorqueCodeGenerator, location);
                 t.live()
             });
         }
-        *ret = string::new_copy(vector::<string, allocator<string>>::back_mut(&raw mut (*this).nodes));
+        *ret = string::new_copy(vector::<string, allocator<string>>::back_mut_string(&raw mut (*this).nodes));
     }
 }
 
@@ -1617,13 +1591,13 @@ impl RustGenerator {
     ) where
         T: GetValueDefinition,
     {
-        *ret = vector::<string, allocator<string>>::new();
+        *ret = vector::new();
         let _names = rt::guard(ret);
         for i in 0..count {
             {
                 let mut t = rt::room!(DefinitionLocation);
                 rt::temp!(t_2, string);
-                vector::<string, allocator<string>>::push_back_move_5(ret, {
+                vector::push_back_move_4(ret, {
                     Self::define_node(t_2.p(), this, {
                         t = <T as GetValueDefinition>::get_value_definition(instruction, i);
                         &raw const t
@@ -1636,18 +1610,18 @@ impl RustGenerator {
     }
 
     pub unsafe fn assignment(ret: *mut string, results: *const vector<string, allocator<string>>) {
-        if vector::<string, allocator<string>>::empty(results) {
-            *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        if vector::empty(results) {
+            *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        if vector::<string, allocator<string>>::size(results) == 1 {
-            add_copy_copy_str(ret, vector::<string, allocator<string>>::index(results, 0), c" = ".as_ptr());
+        if vector::size(results) == 1 {
+            add_string_copy(ret, vector::index(results, 0), c" = ".as_ptr());
             return;
         }
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_str_string(
+            add_string(
                 ret,
                 {
                     add_str(t_2.p(), c"[".as_ptr(), {
@@ -1668,36 +1642,39 @@ impl RustGenerator {
         constexpr_arguments: *mut vector<string, allocator<string>>,
         stack: *mut Stack<string>,
     ) {
-        *ret = vector::<string, allocator<string>>::new();
+        *ret = vector::new();
         let _args = rt::guard(ret);
         let range: iterator_range<reverse_iterator<__wrap_iter<*const *const Type>>> =
-            reversed::<*const TypeVector, reverse_iterator<__wrap_iter<*const *const Type>>, TypeVector>(
-                parameter_types,
-            );
+            reversed::<_, __wrap_iter<*const *const Type>, _>(parameter_types);
         let mut begin: reverse_iterator<__wrap_iter<*const *const Type>> = range.begin();
         let end: reverse_iterator<__wrap_iter<*const *const Type>> = range.end();
-        while ne_wrap_iter::<*const *const Type>(begin, end) {
-            let type_ = *begin.deref();
+        while ne_wrap_iter(begin, end) {
+            let type_ = *begin.deref_2::<*const *const Type, 0>();
             if Type::dyn_is_constexpr(type_) {
-                vector::<string, allocator<string>>::push_back_move_5(
+                vector::push_back_move_4(
                     ret,
-                    vector::<string, allocator<string>>::back_mut(constexpr_arguments),
+                    vector::<string, allocator<string>>::back_mut_string(constexpr_arguments),
                 );
-                vector::<string, allocator<string>>::pop_back_2(constexpr_arguments);
+                vector::pop_back_2(constexpr_arguments);
             } else {
                 let mut nodes = rt::room!(vector<string, allocator<string>>);
                 Stack::<string>::pop_many(&raw mut nodes, stack, rt::ok!(lowered_slot_count(type_)));
                 let _nodes = rt::guard(&raw mut nodes);
-                vector::<string, allocator<string>>::insert_copy_with_last_string_reverse_iterator(
+                vector::insert_copy_with_last_ptr::<
+                    reverse_iterator<__wrap_iter<*mut string>>,
+                    _,
+                    UnwrapIterImplFalse<reverse_iterator<__wrap_iter<*mut string>>>,
+                    __wrap_iter<*mut string>,
+                >(
                     ret,
-                    __wrap_iter::<*const string>::from_ptr(vector::<string, allocator<string>>::end_mut(ret)),
-                    vector::<string, allocator<string>>::rbegin_mut(&raw mut nodes),
-                    vector::<string, allocator<string>>::rend_mut(&raw mut nodes),
+                    __wrap_iter::<*const string>::from_ptr(vector::end_mut(ret)),
+                    vector::rbegin_mut(&raw mut nodes),
+                    vector::rend_mut(&raw mut nodes),
                 );
             }
-            reverse_iterator::<__wrap_iter<*const *const Type>>::inc_2(&raw mut begin);
+            reverse_iterator::inc(&raw mut begin);
         }
-        reverse(vector::<string, allocator<string>>::begin_mut(ret), vector::<string, allocator<string>>::end_mut(ret));
+        reverse_ptr___wrap_iter::<string>(vector::begin_mut(ret), vector::end_mut(ret));
         core::mem::forget(_args);
     }
 
@@ -1709,7 +1686,7 @@ impl RustGenerator {
         let mut call = rt::room!(string);
         {
             rt::temp!(t, string);
-            add_str_string(
+            add_string(
                 &raw mut call,
                 {
                     rt::ok!(Self::macro_name(t.p(), macro_));
@@ -1719,10 +1696,7 @@ impl RustGenerator {
             );
         }
         let _call = rt::guard(&raw mut call);
-        for argument in rt::each(
-            vector::<string, allocator<string>>::begin(arguments).__i,
-            vector::<string, allocator<string>>::end(arguments).__i,
-        ) {
+        for argument in rt::each(vector::begin(arguments).__i, vector::end(arguments).__i) {
             {
                 rt::temp!(t, string);
                 string::add_assign(&raw mut call, {
@@ -1731,7 +1705,7 @@ impl RustGenerator {
                 });
             }
         }
-        add_copy_copy_str(ret, &raw const call, c")".as_ptr());
+        add_string_copy(ret, &raw const call, c")".as_ptr());
     }
 
     /// A call of a macro, as a statement.
@@ -1748,13 +1722,11 @@ impl RustGenerator {
                 t.live()
             });
         }
-        if vector::<string, allocator<string>>::size(results) > 1
-            && Declarable::is_extern_macro(macro_ as *const Declarable)
-        {
+        if vector::size(results) > 1 && Declarable::is_extern_macro(macro_ as *const Declarable) {
             // C++ can't return an array.
-            vector::<string, allocator<string>>::push_back_move_5(
+            vector::push_back_move_4(
                 arguments,
-                &mut rt::scoped(string::with_s(c"to".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"to".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             {
                 rt::temp!(t, string);
@@ -1791,26 +1763,21 @@ impl RustGenerator {
         more: *const vector<string, allocator<string>>,
     ) {
         let definitions: *const Stack<DefinitionLocation> = Block::input_definitions(destination);
-        *ret = vector::<string, allocator<string>>::new();
+        // DCHECK_EQ(stack.Size() + more.size(), definitions.Size());
+        *ret = vector::new();
         let _inputs = rt::guard(ret);
         let mut i = BottomOffset { offset: 0 };
-        while i.lt(Stack::<DefinitionLocation>::above_top(definitions)) {
+        while i.lt(Stack::above_top(definitions)) {
             'next: {
-                if !DefinitionLocation::is_phi_from_block(
-                    Stack::<DefinitionLocation>::peek(definitions, i),
-                    destination,
-                ) {
+                if !DefinitionLocation::is_phi_from_block(Stack::peek(definitions, i), destination) {
                     break 'next;
                 }
                 vector::<string, allocator<string>>::push_back_copy_string_basic_string(
                     ret,
-                    if i.lt(Stack::<string>::above_top(stack)) {
-                        Stack::<string>::peek(stack, i)
+                    if i.lt(Stack::above_top(stack)) {
+                        Stack::peek(stack, i)
                     } else {
-                        vector::<string, allocator<string>>::index(
-                            more,
-                            i.offset.wrapping_sub(Stack::<string>::size(stack)),
-                        )
+                        vector::index(more, i.offset.wrapping_sub(Stack::size(stack)))
                     },
                 );
             }
@@ -1857,7 +1824,7 @@ impl RustGenerator {
         catch_block: optional<*mut Block>,
     ) {
         if !catch_block.to_bool() {
-            *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         TorqueCodeGenerator::fresh_catch_name(ret, this as *mut TorqueCodeGenerator);
@@ -1886,6 +1853,7 @@ impl RustGenerator {
         if !catch_block.to_bool() {
             return;
         }
+        // DCHECK(exception_object_definition);
         string::resize(&raw mut (*this).indent, string::size(&raw const (*this).indent).wrapping_sub(4));
         print_str(Self::line(this), c"}\n".as_ptr());
         print_str(
@@ -1904,7 +1872,7 @@ impl RustGenerator {
             );
         }
         rt::local!(exception, string);
-        Self::define_node(exception, this, optional::<DefinitionLocation>::deref_2(exception_object_definition));
+        Self::define_node(exception, this, optional::deref_2(exception_object_definition));
         let _exception = rt::guard(exception);
         print_str(
             print_string(
@@ -1915,9 +1883,9 @@ impl RustGenerator {
         );
         Self::emit_goto(
             this,
-            *optional::<*mut Block>::deref_mut(&raw mut catch_block),
+            *optional::deref_mut(&raw mut catch_block),
             stack,
-            &rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(
+            &rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
                 initializer_list::<string>::of(&rt::scoped([string::new_copy(exception)]).0),
             ))
             .0,
@@ -1940,11 +1908,14 @@ impl RustGenerator {
         instruction: *const PushUninitializedInstruction,
         stack: *mut Stack<string>,
     ) {
-        Stack::<string>::push(stack, &mut rt::scoped(string::with_s(c"NONE".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+        Stack::<string>::push(
+            stack,
+            &mut rt::scoped(string::with_value(c"NONE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         TorqueCodeGenerator::set_definition_variable(
             this as *mut TorqueCodeGenerator,
             &PushUninitializedInstruction::get_value_definition(instruction),
-            &rt::scoped(string::with_s(c"NONE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"NONE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 
@@ -1957,7 +1928,7 @@ impl RustGenerator {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_str_string(
+            add_string(
                 &raw mut value,
                 {
                     add_str(t_2.p(), c"ca_.smi_constant(".as_ptr(), {
@@ -1984,7 +1955,7 @@ impl RustGenerator {
         stack: *mut Stack<string>,
     ) {
         let mut results = rt::room!(vector<string, allocator<string>>);
-        Self::define_nodes::<NamespaceConstantInstruction>(
+        Self::define_nodes(
             &raw mut results,
             this,
             instruction,
@@ -2020,20 +1991,12 @@ impl RustGenerator {
             args,
             this,
             parameter_types,
-            &mut rt::scoped(vector::<string, allocator<string>>::new_copy_3(
-                &raw const (*instruction).constexpr_arguments
-            ))
-            .0,
+            &mut rt::scoped(vector::new_copy_3(&raw const (*instruction).constexpr_arguments)).0,
             stack
         ));
         let _args = rt::guard(args);
         let mut results = rt::room!(vector<string, allocator<string>>);
-        Self::define_nodes::<CallIntrinsicInstruction>(
-            &raw mut results,
-            this,
-            instruction,
-            rt::ok!(lowered_slot_count(return_type)),
-        );
+        Self::define_nodes(&raw mut results, this, instruction, rt::ok!(lowered_slot_count(return_type)));
         let _results = rt::guard(&raw mut results);
         Stack::<string>::push_many(stack, &raw const results);
         {
@@ -2052,10 +2015,10 @@ impl RustGenerator {
                 rt::temp!(t_2, string);
                 print_str(
                     print_string(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), {
-                        if vector::<string, allocator<string>>::size(args) == 1 {
-                            *t_2.p() = string::new_copy(vector::<string, allocator<string>>::index(args, 0));
+                        if vector::size(args) == 1 {
+                            *t_2.p() = string::new_copy(vector::index(args, 0));
                         } else {
-                            add_str_string(
+                            add_string(
                                 t_2.p(),
                                 {
                                     add_str(t_3.p(), c"[".as_ptr(), {
@@ -2094,14 +2057,15 @@ impl RustGenerator {
                         RustBorder::typed_function(
                             t_3.p(),
                             {
-                                *t.p() = string::with_s(c"GetClassMapConstant".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *t.p() =
+                                    string::with_value(c"GetClassMapConstant".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t.live()
                             },
                             {
                                 *t_2.p() = if is_known {
                                     string::new_copy(AggregateType::name(class_type as *const AggregateType))
                                 } else {
-                                    string::with_s(c"void".as_ptr(), rt::zeroed!(allocator<i8>))
+                                    string::with_value(c"void".as_ptr(), rt::zeroed!(allocator<i8>))
                                 };
                                 t_2.live()
                             },
@@ -2116,7 +2080,7 @@ impl RustGenerator {
                 EmitInstructionStruct {
                     type_: rt::ok!(TypeOracle::get_smi_type()),
                     function: c"smi".as_ptr(),
-                    constexpr_type: std::ptr::null::<Type>(),
+                    constexpr_type: ptr::null(),
                 },
                 EmitInstructionStruct {
                     type_: rt::ok!(TypeOracle::get_number_type()),
@@ -2126,42 +2090,42 @@ impl RustGenerator {
                 EmitInstructionStruct {
                     type_: rt::ok!(TypeOracle::get_string_type()),
                     function: c"string".as_ptr(),
-                    constexpr_type: std::ptr::null::<Type>(),
+                    constexpr_type: ptr::null(),
                 },
                 EmitInstructionStruct {
                     type_: rt::ok!(TypeOracle::get_int_ptr_type()),
                     function: c"int_ptr".as_ptr(),
-                    constexpr_type: std::ptr::null::<Type>(),
+                    constexpr_type: ptr::null(),
                 },
                 EmitInstructionStruct {
                     type_: rt::ok!(TypeOracle::get_uint_ptr_type()),
                     function: c"uint_ptr".as_ptr(),
-                    constexpr_type: std::ptr::null::<Type>(),
+                    constexpr_type: ptr::null(),
                 },
                 EmitInstructionStruct {
                     type_: rt::ok!(TypeOracle::get_int32_type()),
                     function: c"int32".as_ptr(),
-                    constexpr_type: std::ptr::null::<Type>(),
+                    constexpr_type: ptr::null(),
                 },
                 EmitInstructionStruct {
                     type_: rt::ok!(TypeOracle::get_uint8_type()),
                     function: c"uint32".as_ptr(),
-                    constexpr_type: std::ptr::null::<Type>(),
+                    constexpr_type: ptr::null(),
                 },
                 EmitInstructionStruct {
                     type_: rt::ok!(TypeOracle::get_uint32_type()),
                     function: c"uint32".as_ptr(),
-                    constexpr_type: std::ptr::null::<Type>(),
+                    constexpr_type: ptr::null(),
                 },
                 EmitInstructionStruct {
                     type_: rt::ok!(TypeOracle::get_int64_type()),
                     function: c"int64".as_ptr(),
-                    constexpr_type: std::ptr::null::<Type>(),
+                    constexpr_type: ptr::null(),
                 },
                 EmitInstructionStruct {
                     type_: rt::ok!(TypeOracle::get_uint64_type()),
                     function: c"uint64".as_ptr(),
-                    constexpr_type: std::ptr::null::<Type>(),
+                    constexpr_type: ptr::null(),
                 },
                 EmitInstructionStruct {
                     type_: rt::ok!(TypeOracle::get_bool_type()),
@@ -2193,10 +2157,10 @@ impl RustGenerator {
                                         t.p(),
                                         (*kind).constexpr_type,
                                         *TypeVector::index(parameter_types, 0),
-                                        vector::<string, allocator<string>>::index(args, 0)
+                                        vector::index(args, 0)
                                     ));
                                 } else {
-                                    *t.p() = string::new_copy(vector::<string, allocator<string>>::index(args, 0));
+                                    *t.p() = string::new_copy(vector::index(args, 0));
                                 }
                                 t.live()
                             },
@@ -2207,17 +2171,14 @@ impl RustGenerator {
                 return;
             }
             {
-                report_error_5::<[i8; 45], Type>(
-                    rt::literal(b"%FromConstexpr does not support return type \0"),
-                    return_type,
-                );
+                report_error_with_2_args(rt::literal(b"%FromConstexpr does not support return type \0"), return_type);
                 return rt::nothing();
             };
         } else {
             {
                 rt::temp!(t, string);
                 {
-                    report_error::<*mut string, string>({
+                    report_error_with_arg::<string, *mut string>({
                         add_str_copy(t.p(), c"no built in intrinsic with name ".as_ptr(), name);
                         t.live()
                     });
@@ -2248,21 +2209,13 @@ impl RustGenerator {
             args,
             this,
             &raw const (*signature).parameter_types.types,
-            &mut rt::scoped(vector::<string, allocator<string>>::new_copy_3(
-                &raw const (*instruction).constexpr_arguments
-            ))
-            .0,
+            &mut rt::scoped(vector::new_copy_3(&raw const (*instruction).constexpr_arguments)).0,
             stack
         ));
         let _args = rt::guard(args);
         rt::scoped!(Stack<string>, pre_call_stack = Stack::<string>::new_copy_string(stack));
         let mut results = rt::room!(vector<string, allocator<string>>);
-        Self::define_nodes::<CallCsaMacroInstruction>(
-            &raw mut results,
-            this,
-            instruction,
-            rt::ok!(lowered_slot_count((*signature).return_type)),
-        );
+        Self::define_nodes(&raw mut results, this, instruction, rt::ok!(lowered_slot_count((*signature).return_type)));
         let _results = rt::guard(&raw mut results);
         Stack::<string>::push_many(stack, &raw const results);
         rt::local!(catch_name, string);
@@ -2271,7 +2224,7 @@ impl RustGenerator {
         rt::ok!(Self::emit_macro_call(
             this,
             (*instruction).macro_,
-            &mut rt::scoped(vector::<string, allocator<string>>::new_move(args)).0,
+            &mut rt::scoped(vector::new_move(args)).0,
             &raw const results
         ));
         Self::post_callable_exception_preparation(
@@ -2296,16 +2249,13 @@ impl RustGenerator {
             args,
             this,
             &raw const (*signature).parameter_types.types,
-            &mut rt::scoped(vector::<string, allocator<string>>::new_copy_3(
-                &raw const (*instruction).constexpr_arguments
-            ))
-            .0,
+            &mut rt::scoped(vector::new_copy_3(&raw const (*instruction).constexpr_arguments)).0,
             stack
         ));
         let _args = rt::guard(args);
         rt::scoped!(Stack<string>, pre_call_stack = Stack::<string>::new_copy_string(stack));
         let mut results = rt::room!(vector<string, allocator<string>>);
-        Self::define_nodes::<CallCsaMacroAndBranchInstruction>(
+        Self::define_nodes(
             &raw mut results,
             this,
             instruction,
@@ -2315,22 +2265,23 @@ impl RustGenerator {
         rt::scoped!(vector<string, allocator<string>>, label_names = vector::<string, allocator<string>>::new());
         rt::scoped!(VectorStringVector, label_values = VectorStringVector::new());
         let labels = &raw const (*signature).labels;
+        // DCHECK_EQ(labels.size(), instruction.label_blocks.size());
         let mut i: usize = 0;
         while i < LabelDeclarationVector::size(labels) {
             {
                 rt::temp!(t, string);
-                vector::<string, allocator<string>>::push_back_move_5(&raw mut label_names, {
+                vector::push_back_move_4(&raw mut label_names, {
                     TorqueCodeGenerator::fresh_label_name(t.p(), this as *mut TorqueCodeGenerator);
                     t.live()
                 });
             }
-            VectorStringVector::push_back_move_5(
+            VectorStringVector::push_back_move_4(
                 &raw mut label_values,
                 &mut rt::scoped(vector::<string, allocator<string>>::new()).0,
             );
             vector::<string, allocator<string>>::push_back_copy_string_basic_string(
                 args,
-                vector::<string, allocator<string>>::index_mut(&raw mut label_names, i),
+                vector::index_mut(&raw mut label_names, i),
             );
             let mut j: usize = 0;
             while j < TypeVector::size(&raw const (*LabelDeclarationVector::index(labels, i)).types) {
@@ -2340,10 +2291,10 @@ impl RustGenerator {
                     let _variable = rt::guard(&raw mut variable);
                     {
                         rt::temp!(t, string);
-                        vector::<string, allocator<string>>::push_back_move_5(
+                        vector::<string, allocator<string>>::push_back_move_4(
                             VectorStringVector::index_mut(&raw mut label_values, i),
                             {
-                                add_copy_copy_str(t.p(), &raw const variable, c".value()".as_ptr());
+                                add_string_copy(t.p(), &raw const variable, c".value()".as_ptr());
                                 t.live()
                             },
                         );
@@ -2351,7 +2302,7 @@ impl RustGenerator {
                     TorqueCodeGenerator::set_definition_variable(
                         this as *mut TorqueCodeGenerator,
                         &rt::ok!(CallCsaMacroAndBranchInstruction::get_label_value_definition(instruction, i, j)),
-                        vector::<string, allocator<string>>::back_mut(VectorStringVector::index_mut(
+                        vector::<string, allocator<string>>::back_mut_string(VectorStringVector::index_mut(
                             &raw mut label_values,
                             i,
                         )),
@@ -2393,8 +2344,8 @@ impl RustGenerator {
                     }
                     {
                         rt::temp!(t, string);
-                        vector::<string, allocator<string>>::push_back_move_5(args, {
-                            add_copy_copy_str(t.p(), &raw const variable, c".p()".as_ptr());
+                        vector::push_back_move_4(args, {
+                            add_string_copy(t.p(), &raw const variable, c".p()".as_ptr());
                             t.live()
                         });
                     }
@@ -2402,10 +2353,7 @@ impl RustGenerator {
                 j += 1;
             }
             print_str(
-                print_string(
-                    print_str(Self::line(this), c"let ".as_ptr()),
-                    vector::<string, allocator<string>>::index_mut(&raw mut label_names, i),
-                ),
+                print_string(print_str(Self::line(this), c"let ".as_ptr()), vector::index_mut(&raw mut label_names, i)),
                 c" = ca_.label();\n".as_ptr(),
             );
             i += 1;
@@ -2416,7 +2364,7 @@ impl RustGenerator {
         rt::ok!(Self::emit_macro_call(
             this,
             (*instruction).macro_,
-            &mut rt::scoped(vector::<string, allocator<string>>::new_move(args)).0,
+            &mut rt::scoped(vector::new_move(args)).0,
             &raw const results
         ));
         Self::post_callable_exception_preparation(
@@ -2430,24 +2378,24 @@ impl RustGenerator {
         if (*instruction).return_continuation.to_bool() {
             Self::emit_goto(
                 this,
-                *optional::<*mut Block>::deref(&raw const (*instruction).return_continuation),
+                *optional::deref(&raw const (*instruction).return_continuation),
                 stack,
                 &raw const results,
             );
         }
         let mut i: usize = 0;
-        while i < vector::<string, allocator<string>>::size(&raw const label_names) {
+        while i < vector::size(&raw const label_names) {
             print_str(
                 print_string(
                     print_str(Self::line(this), c"if ca_.bind_label(".as_ptr()),
-                    vector::<string, allocator<string>>::index_mut(&raw mut label_names, i),
+                    vector::index_mut(&raw mut label_names, i),
                 ),
                 c") {\n".as_ptr(),
             );
             string::add_assign_2(&raw mut (*this).indent, *INDENT.p());
             Self::emit_goto(
                 this,
-                *vector::<*mut Block, allocator<*mut Block>>::index(&raw const (*instruction).label_blocks, i),
+                *vector::index(&raw const (*instruction).label_blocks, i),
                 stack,
                 VectorStringVector::index_mut(&raw mut label_values, i),
             );
@@ -2467,10 +2415,7 @@ impl RustGenerator {
             args,
             this,
             &raw const (*Callable::signature((*instruction).macro_ as *const Callable)).parameter_types.types,
-            &mut rt::scoped(vector::<string, allocator<string>>::new_copy_3(
-                &raw const (*instruction).constexpr_arguments
-            ))
-            .0,
+            &mut rt::scoped(vector::new_copy_3(&raw const (*instruction).constexpr_arguments)).0,
             stack
         ));
         let _args = rt::guard(args);
@@ -2522,10 +2467,8 @@ impl RustGenerator {
         if !rt::ok!(Signature::has_context_parameter(Callable::signature((*instruction).builtin as *const Callable))) {
             vector::<string, allocator<string>>::insert_string(
                 &raw mut arguments,
-                __wrap_iter::<*const string>::from_ptr(vector::<string, allocator<string>>::begin_mut(
-                    &raw mut arguments,
-                )),
-                &mut rt::scoped(string::with_s(c"NONE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                __wrap_iter::from_ptr(vector::begin_mut(&raw mut arguments)),
+                &mut rt::scoped(string::with_value(c"NONE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
         }
         let mut call = rt::room!(string);
@@ -2535,13 +2478,13 @@ impl RustGenerator {
             rt::temp!(t_2, string);
             rt::temp!(t_4, string);
             rt::temp!(t_5, string);
-            add_str_string(
+            add_string(
                 &raw mut call,
                 {
-                    add(
+                    add_string_string(
                         t_5.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_2.p(),
                                 {
                                     add_str(t_3.p(), c"(".as_ptr(), {
@@ -2589,29 +2532,21 @@ impl RustGenerator {
         ));
         let _result_types = rt::guard(result_types);
         let mut results = rt::room!(vector<string, allocator<string>>);
-        Self::define_nodes::<CallBuiltinInstruction>(
-            &raw mut results,
-            this,
-            instruction,
-            TypeVector::size(result_types),
-        );
+        Self::define_nodes(&raw mut results, this, instruction, TypeVector::size(result_types));
         let _results = rt::guard(&raw mut results);
         rt::local!(catch_name, string);
         Self::pre_callable_exception_preparation(catch_name, this, (*instruction).catch_block);
         let _catch_name = rt::guard(catch_name);
         rt::scoped!(Stack<string>, pre_call_stack = Stack::<string>::new_copy_string(stack));
         Stack::<string>::push_many(stack, &raw const results);
-        match vector::<string, allocator<string>>::size(&raw const results) {
+        match vector::size(&raw const results) {
             0 => {
                 print_string(print_str(Self::line(this), c"ca_.call_builtin_void".as_ptr()), &raw const call);
             }
             1 => {
                 print_string(
                     print_str(
-                        print_string(
-                            Self::line(this),
-                            vector::<string, allocator<string>>::index(&raw const results, 0),
-                        ),
+                        print_string(Self::line(this), vector::index(&raw const results, 0)),
                         c" = ca_.call_builtin".as_ptr(),
                     ),
                     &raw const call,
@@ -2622,17 +2557,13 @@ impl RustGenerator {
                 let mut pair = rt::room!(string);
                 {
                     rt::temp!(t, string);
-                    add_copy(
+                    add_string_string_copy(
                         &raw mut pair,
                         {
-                            add_copy_copy_str(
-                                t.p(),
-                                vector::<string, allocator<string>>::index(&raw const results, 0),
-                                c"_and_".as_ptr(),
-                            );
+                            add_string_copy(t.p(), vector::index(&raw const results, 0), c"_and_".as_ptr());
                             t.live()
                         },
-                        vector::<string, allocator<string>>::index(&raw const results, 1),
+                        vector::index(&raw const results, 1),
                     );
                 }
                 let _pair = rt::guard(&raw mut pair);
@@ -2644,16 +2575,13 @@ impl RustGenerator {
                     &raw const call,
                 );
                 let mut i: usize = 0;
-                while i < vector::<string, allocator<string>>::size(&raw const results) {
+                while i < vector::size(&raw const results) {
                     print_str(
                         print_string(
                             print_str(
                                 ostream::shl_usize(
                                     print_str(
-                                        print_string(
-                                            Self::line(this),
-                                            vector::<string, allocator<string>>::index(&raw const results, i),
-                                        ),
+                                        print_string(Self::line(this), vector::index(&raw const results, i)),
                                         c" = ca_.projection(".as_ptr(),
                                     ),
                                     i,
@@ -2696,10 +2624,8 @@ impl RustGenerator {
         if !rt::ok!(BuiltinPointerType::has_context_parameter((*instruction).type_)) {
             vector::<string, allocator<string>>::insert_string(
                 &raw mut arguments,
-                __wrap_iter::<*const string>::from_ptr(vector::<string, allocator<string>>::begin_mut(
-                    &raw mut arguments,
-                )),
-                &mut rt::scoped(string::with_s(c"NONE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                __wrap_iter::from_ptr(vector::begin_mut(&raw mut arguments)),
+                &mut rt::scoped(string::with_value(c"NONE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
         }
         rt::local!(result, string);
@@ -2764,13 +2690,13 @@ impl RustGenerator {
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
             rt::temp!(t_2, string);
-            add_str_string(
+            add_string(
                 &raw mut call,
                 {
-                    add(
+                    add_string_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
                                     add_str_copy(t.p(), c"(".as_ptr(), id);
@@ -2796,7 +2722,7 @@ impl RustGenerator {
             return;
         }
         let mut results = rt::room!(vector<string, allocator<string>>);
-        Self::define_nodes::<CallRuntimeInstruction>(
+        Self::define_nodes(
             &raw mut results,
             this,
             instruction,
@@ -2880,7 +2806,7 @@ impl RustGenerator {
                                     {
                                         join(t_2.p(), {
                                             Self::phi_inputs(t_3.p(), (*instruction).if_true, stack, {
-                                                *t_7.p() = vector::<string, allocator<string>>::new();
+                                                *t_7.p() = vector::new();
                                                 t_7.live()
                                             });
                                             t_3.live()
@@ -2904,7 +2830,7 @@ impl RustGenerator {
                     {
                         join(t_5.p(), {
                             Self::phi_inputs(t_6.p(), (*instruction).if_false, stack, {
-                                *t_8.p() = vector::<string, allocator<string>>::new();
+                                *t_8.p() = vector::new();
                                 t_8.live()
                             });
                             t_6.live()
@@ -2960,15 +2886,11 @@ impl RustGenerator {
         stack: *mut Stack<string>,
     ) {
         let range: iterator_range<reverse_iterator<__wrap_iter<*const string>>> =
-            reversed::<
-                *const vector<string, allocator<string>>,
-                reverse_iterator<__wrap_iter<*const string>>,
-                vector<string, allocator<string>>,
-            >(&raw const (*instruction).variable_names);
+            reversed::<_, __wrap_iter<*const string>, _>(&raw const (*instruction).variable_names);
         let mut begin: reverse_iterator<__wrap_iter<*const string>> = range.begin();
         let end: reverse_iterator<__wrap_iter<*const string>> = range.end();
-        while ne_wrap_iter::<*const string>(begin, end) {
-            let variable: *const string = begin.deref();
+        while ne_wrap_iter(begin, end) {
+            let variable: *const string = begin.deref_2::<*const string, 0>();
             {
                 rt::temp!(t, string);
                 print_str(
@@ -2985,7 +2907,7 @@ impl RustGenerator {
                     c");\n".as_ptr(),
                 );
             }
-            reverse_iterator::<__wrap_iter<*const string>>::inc_2(&raw mut begin);
+            reverse_iterator::inc(&raw mut begin);
         }
         print_str(
             print_string(
@@ -3010,7 +2932,7 @@ impl RustGenerator {
             });
         }
         let _values = rt::guard(values);
-        if matches!(*optional::<BuiltinKind>::deref_mut(&raw mut (*this).linkage), BuiltinKind::VarArgsJavaScript) {
+        if matches!(*optional::deref_mut(&raw mut (*this).linkage), BuiltinKind::VarArgsJavaScript) {
             print_str(
                 print_string(print_str(Self::line(this), c"arguments.pop_and_return(".as_ptr()), values),
                 c");\n".as_ptr(),
@@ -3101,7 +3023,7 @@ impl RustGenerator {
         TorqueCodeGenerator::set_definition_variable(
             this as *mut TorqueCodeGenerator,
             &UnsafeCastInstruction::get_value_definition(instruction),
-            Stack::<string>::top(stack),
+            Stack::top(stack),
         );
     }
 
@@ -3139,8 +3061,10 @@ impl RustGenerator {
                                     RustBorder::typed_function(
                                         t_3.p(),
                                         {
-                                            *t.p() =
-                                                string::with_s(c"LoadReference".as_ptr(), rt::zeroed!(allocator<i8>));
+                                            *t.p() = string::with_value(
+                                                c"LoadReference".as_ptr(),
+                                                rt::zeroed!(allocator<i8>),
+                                            );
                                             t.live()
                                         },
                                         {
@@ -3201,7 +3125,7 @@ impl RustGenerator {
                                             RustBorder::typed_function(
                                                 t_3.p(),
                                                 {
-                                                    *t.p() = string::with_s(
+                                                    *t.p() = string::with_value(
                                                         c"StoreReference".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
                                                     );
@@ -3270,10 +3194,10 @@ impl BitFieldPlace {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            add(
+            add_string_string(
                 &raw mut this.text,
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             to_string(
@@ -3328,7 +3252,7 @@ impl RustGenerator {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
                 string::assign_move(&raw mut word, {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str_copy(t.p(), c"ca_.bitcast_smi_to_word(".as_ptr(), &raw const word);
@@ -3396,7 +3320,7 @@ impl RustGenerator {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
                 string::assign_move(&raw mut word, {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str_copy(t.p(), c"ca_.bitcast_smi_to_word(".as_ptr(), &raw const word);
@@ -3420,37 +3344,37 @@ impl RustGenerator {
             rt::temp!(t_5, string);
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
-            add_str_string(
+            add_string(
                 &raw mut update,
                 {
-                    add_str_string(
+                    add_string(
                         t_3.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_4.p(),
                                 {
-                                    add_copy(
+                                    add_string_string_copy(
                                         t_5.p(),
                                         {
-                                            add_str_string(
+                                            add_string(
                                                 t_6.p(),
                                                 {
-                                                    add_copy(
+                                                    add_string_string_copy(
                                                         t_7.p(),
                                                         {
-                                                            add_str_string(
+                                                            add_string(
                                                                 t_8.p(),
                                                                 {
-                                                                    add_copy(
+                                                                    add_string_string_copy(
                                                                         t_9.p(),
                                                                         {
-                                                                            add_str_string(
+                                                                            add_string(
                                                                                 t_10.p(),
                                                                                 {
-                                                                                    add_str_string(
+                                                                                    add_string(
                                                                                         t_2.p(),
                                                                                         {
-                                                                                            *t.p() = string::with_s(
+                                                                                            *t.p() = string::with_value(
                                                                                                 c"ca_.".as_ptr(),
                                                                                                 rt::zeroed!(
                                                                                                     allocator<i8>
@@ -3515,7 +3439,7 @@ impl RustGenerator {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
                 string::assign_move(&raw mut update, {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str_copy(t.p(), c"ca_.bitcast_word_to_smi(".as_ptr(), &raw const update);
@@ -3561,12 +3485,10 @@ pub struct BorderSignature {
 
 impl BorderSignature {
     #[inline]
-    pub unsafe fn new() -> Self { Self { parameters: vector::<string, allocator<string>>::new(), count: 0 } }
+    pub unsafe fn new() -> Self { Self { parameters: vector::new(), count: 0 } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<string, allocator<string>>::destroy_4(&raw mut (*this).parameters);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy_4(&raw mut (*this).parameters); }
 
     /// Adds the parameters for one of C++'s, and returns the value of that.
     #[inline]
@@ -3581,11 +3503,11 @@ impl BorderSignature {
                         t_3.p(),
                         this,
                         {
-                            *t.p() = string::with_s(rt::ok!(c_type_type(type_)), rt::zeroed!(allocator<i8>));
+                            *t.p() = string::with_value(rt::ok!(c_type_type(type_)), rt::zeroed!(allocator<i8>));
                             t.live()
                         },
                         {
-                            *t_2.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t_2.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                             t_2.live()
                         },
                     );
@@ -3600,15 +3522,16 @@ impl BorderSignature {
             Self::add(
                 &raw mut name,
                 this,
-                &rt::scoped(string::with_s(c"const torque_runtime::LazyNode*".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(
+                    c"const torque_runtime::LazyNode*".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             let _name = rt::guard(&raw mut name);
             rt::local!(type_name, string);
-            rt::ok!(Type::get_generated_t_node_type_name(
-                type_name,
-                *optional::<*const Type>::deref_mut(&raw mut result)
-            ));
+            rt::ok!(Type::get_generated_t_node_type_name(type_name, *optional::deref_mut(&raw mut result)));
             let _type_name = rt::guard(type_name);
             {
                 rt::temp!(t, string);
@@ -3618,25 +3541,25 @@ impl BorderSignature {
                 rt::temp!(t_6, string);
                 rt::temp!(t_5, string);
                 rt::temp!(t_4, string);
-                add_str_string(
+                add_string(
                     ret,
                     {
-                        add_copy(
+                        add_string_string_copy(
                             t_4.p(),
                             {
-                                add_str_string(
+                                add_string(
                                     t_5.p(),
                                     {
-                                        add_copy(
+                                        add_string_string_copy(
                                             t_6.p(),
                                             {
-                                                add_str_string(
+                                                add_string(
                                                     t_7.p(),
                                                     {
-                                                        add_copy(
+                                                        add_string_string_copy(
                                                             t_3.p(),
                                                             {
-                                                                add_str_string(
+                                                                add_string(
                                                                     t_2.p(),
                                                                     {
                                                                         add_str_copy(
@@ -3679,16 +3602,11 @@ impl BorderSignature {
         if struct_type.to_bool() {
             rt::scoped!(vector<string, allocator<string>>, fields = vector::<string, allocator<string>>::new());
             let range: *const vector<Field, allocator<Field>> =
-                rt::ok!(AggregateType::fields(
-                    *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const AggregateType
-                ));
-            for field in rt::each(
-                vector::<Field, allocator<Field>>::begin(range).__i,
-                vector::<Field, allocator<Field>>::end(range).__i,
-            ) {
+                rt::ok!(AggregateType::fields(*optional::deref_mut(&raw mut struct_type) as *const AggregateType));
+            for field in rt::each(vector::begin(range).__i, vector::end(range).__i) {
                 {
                     rt::temp!(t, string);
-                    vector::<string, allocator<string>>::push_back_move_5(&raw mut fields, {
+                    vector::push_back_move_4(&raw mut fields, {
                         rt::ok!(Self::add_parameter(t.p(), this, (*field).name_and_type.type_));
                         t.live()
                     });
@@ -3699,19 +3617,18 @@ impl BorderSignature {
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
                 rt::temp!(t_4, string);
-                add_str_string(
+                add_string(
                     ret,
                     {
-                        add(
+                        add_string_string(
                             t_4.p(),
                             {
-                                add_str_string(
+                                add_string(
                                     t_2.p(),
                                     {
                                         rt::ok!(Type::get_generated_type_name(
                                             t.p(),
-                                            *optional::<*const StructType>::deref_mut(&raw mut struct_type)
-                                                as *const Type
+                                            *optional::deref_mut(&raw mut struct_type) as *const Type
                                         ));
                                         t.live()
                                     },
@@ -3740,11 +3657,11 @@ impl BorderSignature {
                     t_3.p(),
                     this,
                     {
-                        *t.p() = string::with_s(*NODE.p(), rt::zeroed!(allocator<i8>));
+                        *t.p() = string::with_value(*NODE.p(), rt::zeroed!(allocator<i8>));
                         t.live()
                     },
                     {
-                        *t_2.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                        *t_2.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                 );
@@ -3764,17 +3681,19 @@ impl BorderSignature {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
-                vector::<string, allocator<string>>::push_back_move_5(arguments, {
+                vector::push_back_move_4(arguments, {
                     Self::add(
                         t_3.p(),
                         this,
                         {
-                            *t.p() =
-                                string::with_s(c"compiler::CodeAssemblerLabel*".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t.p() = string::with_value(
+                                c"compiler::CodeAssemblerLabel*".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t.live()
                         },
                         {
-                            *t_2.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t_2.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                             t_2.live()
                         },
                     );
@@ -3794,14 +3713,14 @@ impl BorderSignature {
                     rt::temp!(t_8, string);
                     rt::temp!(t_5, string);
                     rt::temp!(t_4, string);
-                    vector::<string, allocator<string>>::push_back_move_5(arguments, {
-                        add_str_string(
+                    vector::push_back_move_4(arguments, {
+                        add_string(
                             t_4.p(),
                             {
-                                add(
+                                add_string_string(
                                     t_5.p(),
                                     {
-                                        add_str_string(
+                                        add_string(
                                             t_3.p(),
                                             {
                                                 add_str(
@@ -3823,7 +3742,7 @@ impl BorderSignature {
                                             t_8.p(),
                                             this,
                                             {
-                                                *t_6.p() = string::with_s(
+                                                *t_6.p() = string::with_value(
                                                     c"compiler::CodeAssemblerVariable*".as_ptr(),
                                                     rt::zeroed!(allocator<i8>),
                                                 );
@@ -3831,7 +3750,7 @@ impl BorderSignature {
                                             },
                                             {
                                                 *t_7.p() =
-                                                    string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                                                    string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                                                 t_7.live()
                                             },
                                         );
@@ -3871,11 +3790,11 @@ impl BorderSignature {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            vector::<string, allocator<string>>::push_back_move_5(&raw mut (*this).parameters, {
-                add_copy(
+            vector::push_back_move_4(&raw mut (*this).parameters, {
+                add_string_string_copy(
                     t_2.p(),
                     {
-                        add_copy_copy_str(t.p(), type_, c" ".as_ptr());
+                        add_string_copy(t.p(), type_, c" ".as_ptr());
                         t.live()
                     },
                     name,
@@ -3892,12 +3811,12 @@ impl BorderSignature {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            add_str_string(
+            add_string(
                 ret,
                 {
                     add_str(t_3.p(), c"(compiler::CodeAssemblerState* state_".as_ptr(), {
-                        if vector::<string, allocator<string>>::empty(&raw const (*this).parameters) {
-                            *t_2.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                        if vector::empty(&raw const (*this).parameters) {
+                            *t_2.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                         } else {
                             add_str(t_2.p(), c", ".as_ptr(), {
                                 join(t.p(), &raw const (*this).parameters);
@@ -3920,13 +3839,13 @@ impl BorderSignature {
             rt::temp!(t_3, string);
             rt::temp!(t_2, string);
             rt::temp!(t_4, string);
-            add_str_string(
+            add_string(
                 ret,
                 {
-                    add_copy(
+                    add_string_string_copy(
                         t_4.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_2.p(),
                                 {
                                     add_str(t_3.p(), c"TNode<".as_ptr(), {
@@ -3960,7 +3879,7 @@ impl BorderSignature {
         if eq_str(name, c"int31_t".as_ptr()) {
             {
                 rt::temp!(t, string);
-                add_str_string(
+                add_string(
                     ret,
                     {
                         add_str_copy(t.p(), c"int31_t(static_cast<int>(".as_ptr(), value);
@@ -3974,7 +3893,7 @@ impl BorderSignature {
         if matches!(rt::ok!(kind_of(type_)), ConstexprKind::Literal) {
             {
                 rt::temp!(t, string);
-                add_str_string(
+                add_string(
                     ret,
                     {
                         add_str_copy(t.p(), c"torque_runtime::ToLiteral(".as_ptr(), value);
@@ -3989,13 +3908,13 @@ impl BorderSignature {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            add_str_string(
+            add_string(
                 ret,
                 {
-                    add_copy(
+                    add_string_string_copy(
                         t_3.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_2.p(),
                                 {
                                     add_str_copy(t.p(), c"static_cast<".as_ptr(), name);
@@ -4019,7 +3938,7 @@ impl BorderSignature {
         match kind {
             ConstexprKind::Integer => {
                 rt::temp!(t, string);
-                add_str_string(
+                add_string(
                     ret,
                     {
                         add_str_copy(t.p(), c"static_cast<intptr_t>(".as_ptr(), value);
@@ -4030,7 +3949,7 @@ impl BorderSignature {
             }
             ConstexprKind::Literal => {
                 rt::temp!(t, string);
-                add_str_string(
+                add_string(
                     ret,
                     {
                         add_str_copy(t.p(), c"torque_runtime::ToInt128(".as_ptr(), value);
@@ -4061,30 +3980,27 @@ pub unsafe fn nodes_of(ret: *mut vector<string, allocator<string>>, type_: *cons
     let mut struct_type: optional<*const StructType> = Type::struct_supertype(type_);
     if !struct_type.to_bool() {
         *ret = {
-            vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(
+            vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
                 initializer_list::<string>::of(&rt::scoped([string::new_copy(value)]).0),
             )
         };
         return;
     }
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _nodes = rt::guard(ret);
-    let range: *const vector<Field, allocator<Field>> = rt::ok!(AggregateType::fields(
-        *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const AggregateType
-    ));
-    for field in
-        rt::each(vector::<Field, allocator<Field>>::begin(range).__i, vector::<Field, allocator<Field>>::end(range).__i)
-    {
+    let range: *const vector<Field, allocator<Field>> =
+        rt::ok!(AggregateType::fields(*optional::deref_mut(&raw mut struct_type) as *const AggregateType));
+    for field in rt::each(vector::begin(range).__i, vector::end(range).__i) {
         {
             rt::local!(range_2, vector<string, allocator<string>>);
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
                 rt::ok!(nodes_of(range_2, (*field).name_and_type.type_, {
-                    add_copy(
+                    add_string_string_copy(
                         t_2.p(),
                         {
-                            add_copy_copy_str(t.p(), value, c".".as_ptr());
+                            add_string_copy(t.p(), value, c".".as_ptr());
                             t.live()
                         },
                         &raw const (*field).name_and_type.name,
@@ -4093,11 +4009,8 @@ pub unsafe fn nodes_of(ret: *mut vector<string, allocator<string>>, type_: *cons
                 }));
             }
             let _range = rt::guard(range_2);
-            for node in rt::each(
-                vector::<string, allocator<string>>::begin_mut(range_2).__i,
-                vector::<string, allocator<string>>::end_mut(range_2).__i,
-            ) {
-                vector::<string, allocator<string>>::push_back_move_5(ret, node);
+            for node in rt::each(vector::begin_mut(range_2).__i, vector::end_mut(range_2).__i) {
+                vector::push_back_move_4(ret, node);
             }
         }
     }
@@ -4113,7 +4026,7 @@ pub unsafe fn struct_of(ret: *mut string, type_: *const Type, next: *mut usize) 
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
             rt::ok!(BorderSignature::typed(ret, type_, {
-                add_str_string(
+                add_string(
                     t_3.p(),
                     {
                         add_str(t_2.p(), c"nodes[".as_ptr(), {
@@ -4134,15 +4047,12 @@ pub unsafe fn struct_of(ret: *mut string, type_: *const Type, next: *mut usize) 
         return;
     }
     rt::scoped!(vector<string, allocator<string>>, fields = vector::<string, allocator<string>>::new());
-    let range: *const vector<Field, allocator<Field>> = rt::ok!(AggregateType::fields(
-        *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const AggregateType
-    ));
-    for field in
-        rt::each(vector::<Field, allocator<Field>>::begin(range).__i, vector::<Field, allocator<Field>>::end(range).__i)
-    {
+    let range: *const vector<Field, allocator<Field>> =
+        rt::ok!(AggregateType::fields(*optional::deref_mut(&raw mut struct_type) as *const AggregateType));
+    for field in rt::each(vector::begin(range).__i, vector::end(range).__i) {
         {
             rt::temp!(t, string);
-            vector::<string, allocator<string>>::push_back_move_5(&raw mut fields, {
+            vector::push_back_move_4(&raw mut fields, {
                 rt::ok!(struct_of(t.p(), (*field).name_and_type.type_, next));
                 t.live()
             });
@@ -4153,18 +4063,18 @@ pub unsafe fn struct_of(ret: *mut string, type_: *const Type, next: *mut usize) 
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
         rt::temp!(t_4, string);
-        add_str_string(
+        add_string(
             ret,
             {
-                add(
+                add_string_string(
                     t_4.p(),
                     {
-                        add_str_string(
+                        add_string(
                             t_2.p(),
                             {
                                 rt::ok!(Type::get_generated_type_name(
                                     t.p(),
-                                    *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const Type
+                                    *optional::deref_mut(&raw mut struct_type) as *const Type
                                 ));
                                 t.live()
                             },
@@ -4193,7 +4103,7 @@ pub unsafe fn extern_macro_function(ret: *mut string, name: *const string, macro
     for type_ in rt::values(TypeVector::begin(range).__i, TypeVector::end(range).__i) {
         {
             rt::temp!(t, string);
-            vector::<string, allocator<string>>::push_back_move_5(&raw mut arguments, {
+            vector::push_back_move_4(&raw mut arguments, {
                 rt::ok!(BorderSignature::add_parameter(t.p(), &raw mut border, type_));
                 t.live()
             });
@@ -4207,19 +4117,19 @@ pub unsafe fn extern_macro_function(ret: *mut string, name: *const string, macro
         rt::temp!(t_3, string);
         rt::temp!(t_5, string);
         rt::temp!(t_2, string);
-        add_str_string(
+        add_string(
             &raw mut call,
             {
-                add(
+                add_string_string(
                     t_2.p(),
                     {
-                        add_str_string(
+                        add_string(
                             t_3.p(),
                             {
-                                add_copy(
+                                add_string_string_copy(
                                     t_4.p(),
                                     {
-                                        add_copy_copy_str(
+                                        add_string_copy(
                                             t.p(),
                                             ExternMacro::external_assembler_name(macro_),
                                             c"(state_).".as_ptr(),
@@ -4315,10 +4225,10 @@ pub unsafe fn extern_macro_function(ret: *mut string, name: *const string, macro
             rt::ok!(nodes_of(
                 nodes,
                 type_,
-                &rt::scoped(string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                &rt::scoped(string::with_value(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0
             ));
             let _nodes = rt::guard(nodes);
-            if vector::<string, allocator<string>>::size(nodes) > 1 {
+            if vector::size(nodes) > 1 {
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
@@ -4327,11 +4237,11 @@ pub unsafe fn extern_macro_function(ret: *mut string, name: *const string, macro
                         t_3.p(),
                         &raw mut border,
                         {
-                            *t.p() = string::with_s(c"compiler::Node**".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t.p() = string::with_value(c"compiler::Node**".as_ptr(), rt::zeroed!(allocator<i8>));
                             t.live()
                         },
                         {
-                            *t_2.p() = string::with_s(c"to".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t_2.p() = string::with_value(c"to".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_2.live()
                         },
                     );
@@ -4352,11 +4262,7 @@ pub unsafe fn extern_macro_function(ret: *mut string, name: *const string, macro
                                                 print_str(
                                                     (cc as *mut u8).add(offset_of!(stringstream, vptr_16))
                                                         as *mut ostream,
-                                                    if vector::<string, allocator<string>>::size(nodes) == 1 {
-                                                        *NODE.p()
-                                                    } else {
-                                                        c"void".as_ptr()
-                                                    },
+                                                    if vector::size(nodes) == 1 { *NODE.p() } else { c"void".as_ptr() },
                                                 ),
                                                 c" ".as_ptr(),
                                             ),
@@ -4372,7 +4278,7 @@ pub unsafe fn extern_macro_function(ret: *mut string, name: *const string, macro
                                 {
                                     rt::ok!(Type::get_generated_type_name(
                                         t_2.p(),
-                                        *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const Type
+                                        *optional::deref_mut(&raw mut struct_type) as *const Type
                                     ));
                                     t_2.live()
                                 },
@@ -4384,20 +4290,20 @@ pub unsafe fn extern_macro_function(ret: *mut string, name: *const string, macro
                     c";\n".as_ptr(),
                 );
             }
-            if vector::<string, allocator<string>>::size(nodes) == 1 {
+            if vector::size(nodes) == 1 {
                 print_str(
                     print_string(
                         print_str(
                             (cc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c"  return ".as_ptr(),
                         ),
-                        vector::<string, allocator<string>>::index(nodes, 0),
+                        vector::index(nodes, 0),
                     ),
                     c";\n".as_ptr(),
                 );
             } else {
                 let mut i: usize = 0;
-                while i < vector::<string, allocator<string>>::size(nodes) {
+                while i < vector::size(nodes) {
                     print_str(
                         print_string(
                             print_str(
@@ -4410,7 +4316,7 @@ pub unsafe fn extern_macro_function(ret: *mut string, name: *const string, macro
                                 ),
                                 c"] = ".as_ptr(),
                             ),
-                            vector::<string, allocator<string>>::index(nodes, i),
+                            vector::index(nodes, i),
                         ),
                         c";\n".as_ptr(),
                     );
@@ -4475,13 +4381,13 @@ pub unsafe fn typed_function_definition(
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
-        add_str_string(
+        add_string(
             &raw mut callee,
             {
-                add_copy(
+                add_string_string_copy(
                     t_3.p(),
                     {
-                        add_str_string(
+                        add_string(
                             t_2.p(),
                             {
                                 add_str_copy(t.p(), c"CodeStubAssembler(state_).".as_ptr(), name);
@@ -4499,14 +4405,16 @@ pub unsafe fn typed_function_definition(
         );
     }
     let _callee = rt::guard(&raw mut callee);
-    rt::scoped!(string, reference = string::with_s(c"CodeStubAssembler::Reference{TNode<Object>::UncheckedCast(object), TNode<IntPtrT>::UncheckedCast(offset)}".as_ptr(), rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, reference = string::with_value(c"CodeStubAssembler::Reference{TNode<Object>::UncheckedCast(object), TNode<IntPtrT>::UncheckedCast(offset)}".as_ptr(), rt::zeroed!(allocator<i8>)));
     rt::scoped!(
         string,
-        place =
-            string::with_s(c", compiler::Node* object, compiler::Node* offset".as_ptr(), rt::zeroed!(allocator<i8>))
+        place = string::with_value(
+            c", compiler::Node* object, compiler::Node* offset".as_ptr(),
+            rt::zeroed!(allocator<i8>)
+        )
     );
     let mut head = rt::room!(string);
-    add_copy_copy_str(&raw mut head, full_name, c"(compiler::CodeAssemblerState* state_".as_ptr());
+    add_string_copy(&raw mut head, full_name, c"(compiler::CodeAssemblerState* state_".as_ptr());
     let _head = rt::guard(&raw mut head);
     if eq_str(name, c"LoadReference".as_ptr()) {
         {
@@ -4518,31 +4426,31 @@ pub unsafe fn typed_function_definition(
             rt::temp!(t_6, string);
             rt::temp!(t_5, string);
             rt::temp!(t_4, string);
-            add_str_string(
+            add_string(
                 ret,
                 {
-                    add_copy(
+                    add_string_string_copy(
                         t_4.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_5.p(),
                                 {
-                                    add_copy(
+                                    add_string_string_copy(
                                         t_6.p(),
                                         {
-                                            add_str_string(
+                                            add_string(
                                                 t_7.p(),
                                                 {
-                                                    add_copy(
+                                                    add_string_string_copy(
                                                         t_8.p(),
                                                         {
-                                                            add_copy(
+                                                            add_string_string_copy(
                                                                 t_3.p(),
                                                                 {
-                                                                    add_str_string(
+                                                                    add_string(
                                                                         t_2.p(),
                                                                         {
-                                                                            *t.p() = string::with_s(
+                                                                            *t.p() = string::with_value(
                                                                                 *NODE.p(),
                                                                                 rt::zeroed!(allocator<i8>),
                                                                             );
@@ -4591,28 +4499,28 @@ pub unsafe fn typed_function_definition(
             rt::temp!(t_6, string);
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
-            add_str_string(
+            add_string(
                 ret,
                 {
-                    add_copy(
+                    add_string_string_copy(
                         t_8.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_7.p(),
                                 {
-                                    add_copy(
+                                    add_string_string_copy(
                                         t_6.p(),
                                         {
-                                            add_str_string(
+                                            add_string(
                                                 t_5.p(),
                                                 {
-                                                    add_copy(
+                                                    add_string_string_copy(
                                                         t_4.p(),
                                                         {
-                                                            add_str_string(
+                                                            add_string(
                                                                 t_3.p(),
                                                                 {
-                                                                    add_copy(
+                                                                    add_string_string_copy(
                                                                         t_2.p(),
                                                                         {
                                                                             add_str_copy(
@@ -4661,25 +4569,25 @@ pub unsafe fn typed_function_definition(
         rt::temp!(t_3, string);
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
-        add_str_string(
+        add_string(
             ret,
             {
-                add_copy(
+                add_string_string_copy(
                     t_5.p(),
                     {
-                        add_str_string(
+                        add_string(
                             t_4.p(),
                             {
-                                add_copy(
+                                add_string_string_copy(
                                     t_3.p(),
                                     {
-                                        add_str_string(
+                                        add_string(
                                             t_2.p(),
                                             {
                                                 *t.p() = if eq_str(name, c"ClassHasMapConstant".as_ptr()) {
-                                                    string::with_s(c"bool".as_ptr(), rt::zeroed!(allocator<i8>))
+                                                    string::with_value(c"bool".as_ptr(), rt::zeroed!(allocator<i8>))
                                                 } else {
-                                                    string::with_s(*NODE.p(), rt::zeroed!(allocator<i8>))
+                                                    string::with_value(*NODE.p(), rt::zeroed!(allocator<i8>))
                                                 };
                                                 t.live()
                                             },
@@ -4713,25 +4621,25 @@ pub unsafe fn constant_definition(ret: *mut string, kind: ConstexprKind, name: *
         rt::temp!(t_2, string);
         rt::temp!(t_6, string);
         rt::temp!(t_7, string);
-        add_str_string(
+        add_string(
             ret,
             {
-                add(
+                add_string_string(
                     t_7.p(),
                     {
-                        add_str_string(
+                        add_string(
                             t_2.p(),
                             {
-                                add_copy(
+                                add_string_string_copy(
                                     t_3.p(),
                                     {
-                                        add_str_string(
+                                        add_string(
                                             t_4.p(),
                                             {
-                                                add_str_string(
+                                                add_string(
                                                     t_5.p(),
                                                     {
-                                                        *t.p() = string::with_s(
+                                                        *t.p() = string::with_value(
                                                             c"constexpr ".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
                                                         );
@@ -4774,16 +4682,16 @@ pub unsafe fn constant_function(ret: *mut string, kind: ConstexprKind, name: *co
         rt::temp!(t_2, string);
         rt::temp!(t_5, string);
         rt::temp!(t_6, string);
-        add_str_string(
+        add_string(
             ret,
             {
-                add(
+                add_string_string(
                     t_6.p(),
                     {
-                        add_str_string(t_2.p(), {
-                    add_copy(t_3.p(), {
-                        add_str_string(t_4.p(), {
-                            *t.p() = string::with_s(c_type(kind), rt::zeroed!(allocator<i8>));
+                        add_string(t_2.p(), {
+                    add_string_string_copy(t_3.p(), {
+                        add_string(t_4.p(), {
+                            *t.p() = string::with_value(c_type(kind), rt::zeroed!(allocator<i8>));
                             t.live()
                         }, c" ".as_ptr());
                         t_4.live()
@@ -4809,9 +4717,9 @@ pub unsafe fn constant_function(ret: *mut string, kind: ConstexprKind, name: *co
 pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro) {
     let signature: *const Signature = Callable::signature(macro_ as *const Callable);
     // `declared`: the Rust function, as C++ sees it.
-    rt::scoped!(vector<string, allocator<string>>, declared = vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(initializer_list::<string>::of(&rt::scoped([string::with_s(c"compiler::CodeAssemblerState*".as_ptr(), rt::zeroed!(allocator<i8>))]).0)));
+    rt::scoped!(vector<string, allocator<string>>, declared = vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<string>::of(&rt::scoped([string::with_value(c"compiler::CodeAssemblerState*".as_ptr(), rt::zeroed!(allocator<i8>))]).0)));
     rt::scoped!(vector<string, allocator<string>>, parameters = vector::<string, allocator<string>>::new());
-    rt::scoped!(vector<string, allocator<string>>, arguments = vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(initializer_list::<string>::of(&rt::scoped([string::with_s(c"state_".as_ptr(), rt::zeroed!(allocator<i8>))]).0)));
+    rt::scoped!(vector<string, allocator<string>>, arguments = vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<string>::of(&rt::scoped([string::with_value(c"state_".as_ptr(), rt::zeroed!(allocator<i8>))]).0)));
     let mut i: usize = 0;
     while i < TypeVector::size(Signature::types(signature)) {
         {
@@ -4830,11 +4738,11 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
                     rt::temp!(t, string);
                     rt::temp!(t_3, string);
                     rt::temp!(t_2, string);
-                    vector::<string, allocator<string>>::push_back_move_5(&raw mut parameters, {
-                        add_copy(
+                    vector::push_back_move_4(&raw mut parameters, {
+                        add_string_string_copy(
                             t_2.p(),
                             {
-                                add_str_string(
+                                add_string(
                                     t_3.p(),
                                     {
                                         rt::ok!(Type::tagglified_cpp_type_name(t.p(), type_));
@@ -4849,13 +4757,13 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
                         t_2.live()
                     });
                 }
-                vector::<string, allocator<string>>::push_back_move_5(
+                vector::push_back_move_4(
                     &raw mut declared,
-                    &mut rt::scoped(string::with_s(rt::ok!(c_type_type(type_)), rt::zeroed!(allocator<i8>))).0,
+                    &mut rt::scoped(string::with_value(rt::ok!(c_type_type(type_)), rt::zeroed!(allocator<i8>))).0,
                 );
                 {
                     rt::temp!(t, string);
-                    vector::<string, allocator<string>>::push_back_move_5(&raw mut arguments, {
+                    vector::push_back_move_4(&raw mut arguments, {
                         rt::ok!(BorderSignature::to_rust_type(t.p(), type_, &raw const name));
                         t.live()
                     });
@@ -4864,20 +4772,17 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
                 let mut result: optional<*const Type> = rt::ok!(match_lazy(type_));
                 if result.to_bool() {
                     rt::local!(type_name, string);
-                    rt::ok!(Type::get_generated_t_node_type_name(
-                        type_name,
-                        *optional::<*const Type>::deref_mut(&raw mut result)
-                    ));
+                    rt::ok!(Type::get_generated_t_node_type_name(type_name, *optional::deref_mut(&raw mut result)));
                     let _type_name = rt::guard(type_name);
                     {
                         rt::temp!(t, string);
                         rt::temp!(t_2, string);
                         rt::temp!(t_3, string);
-                        vector::<string, allocator<string>>::push_back_move_5(&raw mut parameters, {
-                            add_copy(
+                        vector::push_back_move_4(&raw mut parameters, {
+                            add_string_string_copy(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_2.p(),
                                         {
                                             rt::ok!(Type::get_generated_type_name(t.p(), type_));
@@ -4892,9 +4797,9 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
                             t_3.live()
                         });
                     }
-                    vector::<string, allocator<string>>::push_back_move_5(
+                    vector::push_back_move_4(
                         &raw mut declared,
-                        &mut rt::scoped(string::with_s(
+                        &mut rt::scoped(string::with_value(
                             c"const torque_runtime::LazyNode*".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         ))
@@ -4906,14 +4811,14 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
                         rt::temp!(t_2, string);
                         rt::temp!(t_3, string);
                         rt::temp!(t_4, string);
-                        vector::<string, allocator<string>>::push_back_move_5(&raw mut arguments, {
-                            add_str_string(
+                        vector::push_back_move_4(&raw mut arguments, {
+                            add_string(
                                 t_4.p(),
                                 {
-                                    add_copy(
+                                    add_string_string_copy(
                                         t_3.p(),
                                         {
-                                            add_str_string(
+                                            add_string(
                                                 t_2.p(),
                                                 {
                                                     add_str_copy(
@@ -4941,11 +4846,11 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
                         rt::temp!(t, string);
                         rt::temp!(t_2, string);
                         rt::temp!(t_3, string);
-                        vector::<string, allocator<string>>::push_back_move_5(&raw mut parameters, {
-                            add_copy(
+                        vector::push_back_move_4(&raw mut parameters, {
+                            add_string_string_copy(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_2.p(),
                                         {
                                             rt::ok!(Type::get_generated_type_name(t.p(), type_));
@@ -4964,13 +4869,10 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
                         rt::local!(range, vector<string, allocator<string>>);
                         rt::ok!(nodes_of(range, type_, &raw const name));
                         let _range = rt::guard(range);
-                        for node in rt::each(
-                            vector::<string, allocator<string>>::begin_mut(range).__i,
-                            vector::<string, allocator<string>>::end_mut(range).__i,
-                        ) {
-                            vector::<string, allocator<string>>::push_back_move_5(
+                        for node in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+                            vector::push_back_move_4(
                                 &raw mut declared,
-                                &mut rt::scoped(string::with_s(*NODE.p(), rt::zeroed!(allocator<i8>))).0,
+                                &mut rt::scoped(string::with_value(*NODE.p(), rt::zeroed!(allocator<i8>))).0,
                             );
                             vector::<string, allocator<string>>::push_back_copy_string_basic_string(
                                 &raw mut arguments,
@@ -4992,14 +4894,15 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
         let _name = rt::guard(&raw mut name);
         {
             rt::temp!(t, string);
-            vector::<string, allocator<string>>::push_back_move_5(&raw mut parameters, {
+            vector::push_back_move_4(&raw mut parameters, {
                 add_str_copy(t.p(), c"compiler::CodeAssemblerLabel* ".as_ptr(), &raw const name);
                 t.live()
             });
         }
-        vector::<string, allocator<string>>::push_back_move_5(
+        vector::push_back_move_4(
             &raw mut declared,
-            &mut rt::scoped(string::with_s(c"compiler::CodeAssemblerLabel*".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"compiler::CodeAssemblerLabel*".as_ptr(), rt::zeroed!(allocator<i8>)))
+                .0,
         );
         vector::<string, allocator<string>>::push_back_copy_string_basic_string(&raw mut arguments, &raw const name);
         let mut i: usize = 0;
@@ -5009,10 +4912,10 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
-                    add(
+                    add_string_string(
                         &raw mut variable,
                         {
-                            add_copy_copy_str(t.p(), &raw const name, c"_parameter_".as_ptr());
+                            add_string_copy(t.p(), &raw const name, c"_parameter_".as_ptr());
                             t.live()
                         },
                         {
@@ -5027,11 +4930,11 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
                     rt::temp!(t_2, string);
                     rt::temp!(t_3, string);
                     rt::temp!(t_4, string);
-                    vector::<string, allocator<string>>::push_back_move_5(&raw mut parameters, {
-                        add_copy(
+                    vector::push_back_move_4(&raw mut parameters, {
+                        add_string_string_copy(
                             t_4.p(),
                             {
-                                add_str_string(
+                                add_string(
                                     t_3.p(),
                                     {
                                         add_str(t_2.p(), c"compiler::TypedCodeAssemblerVariable<".as_ptr(), {
@@ -5052,9 +4955,9 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
                         t_4.live()
                     });
                 }
-                vector::<string, allocator<string>>::push_back_move_5(
+                vector::push_back_move_4(
                     &raw mut declared,
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"compiler::CodeAssemblerVariable*".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -5070,8 +4973,8 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
     }
     let type_ = (*signature).return_type;
     rt::scoped!(string, rust_name = string::new_copy(Callable::external_name(macro_ as *const Callable)));
-    rt::scoped!(string, rust_type = string::with_s(c"void".as_ptr(), rt::zeroed!(allocator<i8>)));
-    rt::scoped!(string, return_type = string::with_s(c"void".as_ptr(), rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, rust_type = string::with_value(c"void".as_ptr(), rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, return_type = string::with_value(c"void".as_ptr(), rt::zeroed!(allocator<i8>)));
     rt::scoped!(string, body = string::new());
     if Type::is_void_or_never(type_) {
         {
@@ -5081,13 +4984,13 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
             rt::temp!(t_4, string);
             rt::temp!(t_5, string);
             string::assign_move(&raw mut body, {
-                add_str_string(
+                add_string(
                     t_5.p(),
                     {
-                        add(
+                        add_string_string(
                             t_4.p(),
                             {
-                                add_str_string(
+                                add_string(
                                     t_2.p(),
                                     {
                                         add_str_copy(t.p(), c"  torque_rust::".as_ptr(), &raw const rust_name);
@@ -5128,18 +5031,18 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
             string::assign_move(&raw mut body, {
-                add_str_string(
+                add_string(
                     t_8.p(),
                     {
                         add_str(t_7.p(), c"  return ".as_ptr(), {
                             rt::ok!(BorderSignature::from_rust(t_6.p(), type_, {
-                                add_str_string(
+                                add_string(
                                     t_5.p(),
                                     {
-                                        add(
+                                        add_string_string(
                                             t_4.p(),
                                             {
-                                                add_str_string(
+                                                add_string(
                                                     t_2.p(),
                                                     {
                                                         add_str_copy(
@@ -5186,13 +5089,13 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
         let _lowered = rt::guard(lowered);
         if TypeVector::size(lowered) > 1 {
             string::add_assign_2(&raw mut rust_name, c"_to".as_ptr());
-            vector::<string, allocator<string>>::push_back_move_5(
+            vector::push_back_move_4(
                 &raw mut declared,
-                &mut rt::scoped(string::with_s(c"compiler::Node**".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"compiler::Node**".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
-            vector::<string, allocator<string>>::push_back_move_5(
+            vector::push_back_move_4(
                 &raw mut arguments,
-                &mut rt::scoped(string::with_s(c"nodes".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"nodes".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             {
                 rt::temp!(t, string);
@@ -5204,19 +5107,19 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
                 rt::temp!(t_7, string);
                 rt::temp!(t_8, string);
                 string::assign_move(&raw mut body, {
-                    add_str_string(
+                    add_string(
                         t_8.p(),
                         {
-                            add(
+                            add_string_string(
                                 t_7.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_5.p(),
                                         {
-                                            add_copy(
+                                            add_string_string_copy(
                                                 t_4.p(),
                                                 {
-                                                    add_str_string(
+                                                    add_string(
                                                         t_3.p(),
                                                         {
                                                             add_str(t_2.p(), c"  compiler::Node* nodes[".as_ptr(), {
@@ -5255,7 +5158,7 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
                 string::add_assign(&raw mut body, {
-                    add_str_string(
+                    add_string(
                         t_3.p(),
                         {
                             add_str(t_2.p(), c"  return ".as_ptr(), {
@@ -5282,19 +5185,19 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
                 rt::temp!(t_7, string);
                 rt::temp!(t_8, string);
                 string::assign_move(&raw mut body, {
-                    add_str_string(
+                    add_string(
                         t_8.p(),
                         {
-                            add(
+                            add_string_string(
                                 t_7.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_5.p(),
                                         {
-                                            add(
+                                            add_string_string(
                                                 t_4.p(),
                                                 {
-                                                    add_str_string(
+                                                    add_string(
                                                         t_2.p(),
                                                         {
                                                             add_str_copy(
@@ -5343,18 +5246,18 @@ pub unsafe fn write_exported_macro(cc: *mut ostream, macro_: *const TorqueMacro)
                 rt::temp!(t_7, string);
                 rt::temp!(t_8, string);
                 string::assign_move(&raw mut body, {
-                    add_str_string(
+                    add_string(
                         t_8.p(),
                         {
                             add_str(t_7.p(), c"  return ".as_ptr(), {
                                 rt::ok!(BorderSignature::typed(t_6.p(), type_, {
-                                    add_str_string(
+                                    add_string(
                                         t_5.p(),
                                         {
-                                            add(
+                                            add_string_string(
                                                 t_4.p(),
                                                 {
-                                                    add_str_string(
+                                                    add_string(
                                                         t_2.p(),
                                                         {
                                                             add_str_copy(
@@ -5451,7 +5354,7 @@ impl RustBorder {
 
     pub unsafe fn type_name(ret: *mut string, type_: *const Type) {
         if !Type::dyn_is_constexpr(type_) {
-            *ret = string::with_s(
+            *ret = string::with_value(
                 if rt::ok!(match_lazy(type_)).to_bool() { rt::literal(b"Lazy\0") } else { rt::literal(b"Node\0") }
                     as *const i8,
                 rt::zeroed!(allocator<i8>),
@@ -5460,19 +5363,19 @@ impl RustBorder {
         }
         match rt::ok!(kind_of(type_)) {
             ConstexprKind::Integer => {
-                *ret = string::with_s(c"isize".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret = string::with_value(c"isize".as_ptr(), rt::zeroed!(allocator<i8>));
             }
             ConstexprKind::Literal => {
-                *ret = string::with_s(c"i128".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret = string::with_value(c"i128".as_ptr(), rt::zeroed!(allocator<i8>));
             }
             ConstexprKind::Bool => {
-                *ret = string::with_s(c"bool".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret = string::with_value(c"bool".as_ptr(), rt::zeroed!(allocator<i8>));
             }
             ConstexprKind::Float => {
-                *ret = string::with_s(c"f64".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret = string::with_value(c"f64".as_ptr(), rt::zeroed!(allocator<i8>));
             }
             ConstexprKind::String => {
-                *ret = string::with_s(c"Str".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret = string::with_value(c"Str".as_ptr(), rt::zeroed!(allocator<i8>));
             }
         }
     }
@@ -5511,7 +5414,7 @@ impl RustBorder {
                 }
                 let _definition = rt::guard(&raw mut definition);
                 let pair { first: it, second: is_new } =
-                    MapStringBasicStringString::insert::<UniquePtrStringValueTypeString>(
+                    MapStringBasicStringString::insert_string::<UniquePtrStringValueTypeString>(
                         if is_function { &raw mut (*border).functions } else { &raw mut (*border).constants },
                         &mut rt::scoped(pair::<string, string>::with_u1_string_ref_string_ref(
                             &raw mut name,
@@ -5532,10 +5435,10 @@ impl RustBorder {
                     rt::temp!(t_4, string);
                     rt::temp!(t_2, string);
                     string::assign_move(&raw mut name, {
-                        add(
+                        add_string_string(
                             t_2.p(),
                             {
-                                add_copy_copy_str(t_3.p(), base_name, c"_".as_ptr());
+                                add_string_copy(t_3.p(), base_name, c"_".as_ptr());
                                 t_3.live()
                             },
                             {
@@ -5551,7 +5454,7 @@ impl RustBorder {
         }
         {
             rt::temp!(t, string);
-            add_str_string(
+            add_string(
                 ret,
                 {
                     add_str_copy(t.p(), c"border::".as_ptr(), &raw const name);
@@ -5597,7 +5500,7 @@ impl RustBorder {
     pub unsafe fn string_literal(ret: *mut string, quoted: *const string) {
         {
             rt::temp!(t, string);
-            add_str_string(
+            add_string(
                 ret,
                 {
                     add_str_copy(t.p(), c"c".as_ptr(), quoted);
@@ -5625,7 +5528,7 @@ impl RustBorder {
         match kind {
             ConstexprKind::Integer => {
                 rt::temp!(t, string);
-                add_str_string(
+                add_string(
                     ret,
                     {
                         add_str_copy(t.p(), c"(".as_ptr(), rust);
@@ -5636,7 +5539,7 @@ impl RustBorder {
             }
             ConstexprKind::Literal => {
                 rt::temp!(t, string);
-                add_str_string(
+                add_string(
                     ret,
                     {
                         add_str_copy(t.p(), c"(".as_ptr(), rust);
@@ -5647,7 +5550,7 @@ impl RustBorder {
             }
             ConstexprKind::Bool => {
                 rt::temp!(t, string);
-                add_str_string(
+                add_string(
                     ret,
                     {
                         add_str_copy(t.p(), c"(".as_ptr(), rust);
@@ -5658,7 +5561,7 @@ impl RustBorder {
             }
             ConstexprKind::Float => {
                 rt::temp!(t, string);
-                add_str_string(
+                add_string(
                     ret,
                     {
                         add_str_copy(t.p(), c"(".as_ptr(), rust);
@@ -5669,11 +5572,7 @@ impl RustBorder {
             }
             ConstexprKind::String => {
                 {
-                    report_error_i8_6::<16, Type, 13>(
-                        rt::literal(b"cannot convert \0"),
-                        from,
-                        rt::literal(b" to a string\0"),
-                    );
+                    report_error_i8_i8(rt::literal(b"cannot convert \0"), from, rt::literal(b" to a string\0"));
                     return rt::nothing();
                 };
             }
@@ -5692,7 +5591,7 @@ impl RustBorder {
                 rt::temp!(t, string);
                 eq(
                     *name,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         rt::ok!(Type::dyn_get_constexpr_generated_type_name(t.p(), to));
                         t.live()
                     }),
@@ -5702,13 +5601,13 @@ impl RustBorder {
                     rt::temp!(t, string);
                     rt::temp!(t_3, string);
                     rt::temp!(t_2, string);
-                    add_str_string(
+                    add_string(
                         ret,
                         {
-                            add_str_string(
+                            add_string(
                                 t_2.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_3.p(),
                                         {
                                             add_str_copy(t.p(), c"(".as_ptr(), converted);
@@ -5763,32 +5662,24 @@ pub unsafe fn name_overloads(
         vector<*const ExternMacro, allocator<*const ExternMacro>>,
         overloads = vector::<*const ExternMacro, allocator<*const ExternMacro>>::new()
     );
-    for mut macro_ in rt::values(
-        vector::<*const ExternMacro, allocator<*const ExternMacro>>::begin_mut(macros).__i,
-        vector::<*const ExternMacro, allocator<*const ExternMacro>>::end_mut(macros).__i,
-    ) {
-        if none_of_wrap_iter::<*mut *const ExternMacro, NameOverloadsClosure_4>(
-            vector::<*const ExternMacro, allocator<*const ExternMacro>>::begin_mut(&raw mut overloads),
-            vector::<*const ExternMacro, allocator<*const ExternMacro>>::end_mut(&raw mut overloads),
+    for mut macro_ in rt::values(vector::begin_mut(macros).__i, vector::end_mut(macros).__i) {
+        if none_of_wrap_iter::<_, *mut *const ExternMacro>(
+            vector::begin_mut(&raw mut overloads),
+            vector::end_mut(&raw mut overloads),
             NameOverloadsClosure_4 { are_same: &raw mut are_same, macro_: &raw mut macro_ },
         ) {
-            vector::<*const ExternMacro, allocator<*const ExternMacro>>::push_back_copy_5(&raw mut overloads, macro_);
+            vector::push_back_copy_4(&raw mut overloads, macro_);
         }
     }
     stable_sort(
-        vector::<*const ExternMacro, allocator<*const ExternMacro>>::begin_mut(&raw mut overloads),
-        vector::<*const ExternMacro, allocator<*const ExternMacro>>::end_mut(&raw mut overloads),
+        vector::begin_mut(&raw mut overloads),
+        vector::end_mut(&raw mut overloads),
         NameOverloadsClosure { types: &raw mut types },
     );
-    let first: *const TypeVector = NameOverloadsClosure_3::call(
-        &raw const types,
-        *vector::<*const ExternMacro, allocator<*const ExternMacro>>::index_mut(&raw mut overloads, 0),
-    );
+    let first: *const TypeVector =
+        NameOverloadsClosure_3::call(&raw const types, *vector::index_mut(&raw mut overloads, 0));
     rt::scoped!(UnorderedSetString, taken = UnorderedSetString::new());
-    for overload in rt::values(
-        vector::<*const ExternMacro, allocator<*const ExternMacro>>::begin_mut(&raw mut overloads).__i,
-        vector::<*const ExternMacro, allocator<*const ExternMacro>>::end_mut(&raw mut overloads).__i,
-    ) {
+    for overload in rt::values(vector::begin_mut(&raw mut overloads).__i, vector::end_mut(&raw mut overloads).__i) {
         let own: *const TypeVector = NameOverloadsClosure_3::call(&raw const types, overload);
         rt::scoped!(string, other_types = string::new());
         rt::scoped!(string, all_types = string::new());
@@ -5812,9 +5703,9 @@ pub unsafe fn name_overloads(
             }
             i += 1;
         }
-        let is_only_one_of_its_size = count_if::<*const ExternMacro, NameOverloadsClosure_2>(
-            vector::<*const ExternMacro, allocator<*const ExternMacro>>::begin_mut(&raw mut overloads),
-            vector::<*const ExternMacro, allocator<*const ExternMacro>>::end_mut(&raw mut overloads),
+        let is_only_one_of_its_size = count_if_ptr___wrap_iter::<_, *const ExternMacro>(
+            vector::begin_mut(&raw mut overloads),
+            vector::end_mut(&raw mut overloads),
             NameOverloadsClosure_2 { types: &raw mut types, own },
         ) == 1;
         rt::scoped!(string, full_name = string::new());
@@ -5827,13 +5718,7 @@ pub unsafe fn name_overloads(
                 initializer_list::<string>::of({
                     {
                         let a = t.p() as *mut string;
-                        if is_only_one_of_its_size
-                            && overload
-                                != *vector::<*const ExternMacro, allocator<*const ExternMacro>>::index_mut(
-                                    &raw mut overloads,
-                                    0,
-                                )
-                        {
+                        if is_only_one_of_its_size && overload != *vector::index_mut(&raw mut overloads, 0) {
                             add_str(a, c"_".as_ptr(), {
                                 to_string_usize(t_2.p(), TypeVector::size(own));
                                 t_2.live()
@@ -5844,10 +5729,10 @@ pub unsafe fn name_overloads(
                         let _part = rt::part(a);
                         *a.add(1) = string::new_copy(&raw const all_types);
                         let _part_2 = rt::part(a.add(1));
-                        add(
+                        add_string_string(
                             a.add(2),
                             {
-                                add_copy_copy_str(t_3.p(), &raw const all_types, c"_to".as_ptr());
+                                add_string_copy(t_3.p(), &raw const all_types, c"_to".as_ptr());
                                 t_3.live()
                             },
                             {
@@ -5867,7 +5752,7 @@ pub unsafe fn name_overloads(
                 {
                     rt::temp!(t_2, string);
                     string::assign_move(&raw mut full_name, {
-                        add_copy_copy(t_2.p(), name, what);
+                        add(t_2.p(), name, what);
                         t_2.live()
                     });
                 }
@@ -5876,13 +5761,10 @@ pub unsafe fn name_overloads(
                 }
             }
         }
-        for macro_ in rt::values(
-            vector::<*const ExternMacro, allocator<*const ExternMacro>>::begin_mut(macros).__i,
-            vector::<*const ExternMacro, allocator<*const ExternMacro>>::end_mut(macros).__i,
-        ) {
+        for macro_ in rt::values(vector::begin_mut(macros).__i, vector::end_mut(macros).__i) {
             if NameOverloadsClosure_5::call(&raw const are_same, macro_, overload) {
                 string::assign_str_str_2(
-                    MapStringBasicStringExternMacro::index_copy_3(names, &raw const macro_),
+                    MapStringBasicStringExternMacro::index_copy_4(names, &raw const macro_),
                     &raw const full_name,
                 );
             }
@@ -6006,7 +5888,7 @@ impl RustBorder {
             for declarable in rt::each(VectorDeclarable::begin(range).__i, VectorDeclarable::end(range).__i) {
                 let it: *mut ExternMacro = ExternMacro::dynamic_cast_mut((*declarable).get());
                 if !it.is_null() {
-                    vector::<*const ExternMacro, allocator<*const ExternMacro>>::push_back_copy_5(
+                    vector::<*const ExternMacro, allocator<*const ExternMacro>>::push_back_copy_4(
                         MapExternMacro::index_copy_string(overloads, Callable::external_name(it as *const Callable)),
                         it,
                     );
@@ -6014,12 +5896,7 @@ impl RustBorder {
             }
             let mut begin: MapIteratorExternMacro = MapExternMacro::begin_mut(overloads);
             let end: MapIteratorExternMacro = MapExternMacro::end_mut(overloads);
-            while ne::<
-                string,
-                vector<*const ExternMacro, allocator<*const ExternMacro>>,
-                __tree_node<ValueTypeExternMacro, PairStringBasicStringExternMacro>,
-            >(begin, end)
-            {
+            while ne(begin, end) {
                 let parts: *mut PairStringBasicStringExternMacro = MapIteratorExternMacro::deref(&raw const begin);
                 let name = &raw const (*parts).first;
                 let macros = &raw mut (*parts).second;
@@ -6027,15 +5904,17 @@ impl RustBorder {
                 MapIteratorExternMacro::inc(&raw mut begin);
             }
         }
-        let name = MapStringBasicStringExternMacro::at_k(&raw mut (*border).extern_macro_names, &raw const macro_)
-            as *const string;
+        let name = MapStringBasicStringExternMacro::at_value_extern_macro(
+            &raw mut (*border).extern_macro_names,
+            &raw const macro_,
+        ) as *const string;
         if !MapStringBasicStringString::contains(&raw const (*border).functions, name) {
             {
                 rt::temp!(t, string);
                 rt::ok!(extern_macro_function(t.p(), name, macro_));
                 let a = t.live();
                 string::assign_move(
-                    MapStringBasicStringString::index_copy_string_basic_string_string(
+                    MapStringBasicStringString::index_copy_string_basic_string_basic_string(
                         &raw mut (*border).functions,
                         name,
                     ),
@@ -6051,10 +5930,10 @@ impl RustBorder {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add(
+            add_string_string(
                 &raw mut full_name,
                 {
-                    add_copy_copy_str(t.p(), name, c"_".as_ptr());
+                    add_string_copy(t.p(), name, c"_".as_ptr());
                     t.live()
                 },
                 {
@@ -6069,7 +5948,7 @@ impl RustBorder {
             typed_function_definition(t.p(), &raw const full_name, name, type_);
             let a = t.live();
             string::assign_move(
-                MapStringBasicStringString::index_copy_string_basic_string_string(
+                MapStringBasicStringString::index_copy_string_basic_string_basic_string(
                     &raw mut (*ContextualVariable::<Self, Self>::get()).functions,
                     &raw const full_name,
                 ),
@@ -6096,10 +5975,10 @@ pub unsafe fn module_path(ret: *mut vector<string, allocator<string>>, source: S
         }
     }
     replace(string::begin_mut(path), string::end_mut(path), &(b'-' as i8), &(b'_' as i8));
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _parts = rt::guard(ret);
     rt::local!(s, stringstream);
-    stringstream::construct_with_s_copy(s, path, ios_base::IN | ios_base::OUT);
+    stringstream::construct_with_string_copy(s, path, ios_base::IN | ios_base::OUT);
     let _s = rt::guard(s);
     {
         rt::scoped!(string, part = string::new());
@@ -6116,51 +5995,51 @@ pub unsafe fn module_path(ret: *mut vector<string, allocator<string>>, source: S
                         initializer_list::<string>::of({
                             {
                                 let a = t.p() as *mut string;
-                                *a = string::with_s(c"async".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a = string::with_value(c"async".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(1) = string::with_s(c"await".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(1) = string::with_value(c"await".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(2) = string::with_s(c"crate".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(2) = string::with_value(c"crate".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(3) = string::with_s(c"dyn".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(3) = string::with_value(c"dyn".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(4) = string::with_s(c"enum".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(4) = string::with_value(c"enum".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(5) = string::with_s(c"fn".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(5) = string::with_value(c"fn".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(6) = string::with_s(c"impl".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(6) = string::with_value(c"impl".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(7) = string::with_s(c"in".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(7) = string::with_value(c"in".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(8) = string::with_s(c"loop".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(8) = string::with_value(c"loop".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(9) = string::with_s(c"match".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(9) = string::with_value(c"match".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(10) = string::with_s(c"mod".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(10) = string::with_value(c"mod".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(11) = string::with_s(c"move".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(11) = string::with_value(c"move".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(12) = string::with_s(c"mut".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(12) = string::with_value(c"mut".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(13) = string::with_s(c"pub".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(13) = string::with_value(c"pub".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(14) = string::with_s(c"ref".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(14) = string::with_value(c"ref".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(15) = string::with_s(c"self".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(15) = string::with_value(c"self".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(16) = string::with_s(c"static".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(16) = string::with_value(c"static".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(17) = string::with_s(c"struct".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(17) = string::with_value(c"struct".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(18) = string::with_s(c"super".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(18) = string::with_value(c"super".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(19) = string::with_s(c"trait".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(19) = string::with_value(c"trait".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(20) = string::with_s(c"unsafe".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(20) = string::with_value(c"unsafe".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(21) = string::with_s(c"use".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(21) = string::with_value(c"use".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                *a.add(22) = string::with_s(c"where".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(22) = string::with_value(c"where".as_ptr(), rt::zeroed!(allocator<i8>));
                             }
                             t.live()
                         }),
@@ -6171,9 +6050,9 @@ pub unsafe fn module_path(ret: *mut vector<string, allocator<string>>, source: S
             }
             {
                 rt::temp!(t, string);
-                vector::<string, allocator<string>>::push_back_move_5(ret, {
+                vector::push_back_move_4(ret, {
                     if UnorderedSetString::contains_string(MODULE_PATH_KEYWORDS.p(), &raw const part) {
-                        add_copy_copy_str(t.p(), &raw const part, c"_".as_ptr());
+                        add_string_copy(t.p(), &raw const part, c"_".as_ptr());
                     } else {
                         *t.p() = string::new_copy(&raw const part);
                     }
@@ -6203,17 +6082,17 @@ pub unsafe fn joined(
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             string::add_assign(ret, {
-                add_copy_copy(
+                add::<i8, CharTraitsI8, BasicStringShortI8>(
                     t_2.p(),
                     {
                         *t.p() = if i != 0 {
                             string::new_copy(separator)
                         } else {
-                            string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))
+                            string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))
                         };
                         t.live()
                     },
-                    vector::<string, allocator<string>>::index(parts, i),
+                    vector::index(parts, i),
                 );
                 t_2.live()
             });
@@ -6236,10 +6115,10 @@ impl RustBorder {
             rt::temp!(t_4, string);
             rt::temp!(t_6, string);
             rt::temp!(t_5, string);
-            add_copy(
+            add_string_string_copy(
                 t_3.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str_copy(
@@ -6258,11 +6137,11 @@ impl RustBorder {
             let a = t_3.live();
             string::assign_move(
                 MapStringBasicStringString::index_string(&raw mut (*border).files, {
-                    add_str_string(
+                    add_string(
                         t_5.p(),
                         {
-                            joined(t_6.p(), path, vector::<string, allocator<string>>::size(path), {
-                                *t_4.p() = string::with_s(c"/".as_ptr(), rt::zeroed!(allocator<i8>));
+                            joined(t_6.p(), path, vector::size(path), {
+                                *t_4.p() = string::with_value(c"/".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_4.live()
                             });
                             t_6.live()
@@ -6275,7 +6154,7 @@ impl RustBorder {
             );
         }
         // Its place in the tree of modules.
-        let mut i: usize = vector::<string, allocator<string>>::size(path);
+        let mut i: usize = vector::size(path);
         while {
             let v = i;
             i = v.wrapping_sub(1);
@@ -6287,11 +6166,11 @@ impl RustBorder {
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
                 MapStringBasicStringString::index_string(&raw mut (*border).files, {
-                    add_str_string(
+                    add_string(
                         t_3.p(),
                         {
                             joined(t_2.p(), path, i, {
-                                *t.p() = string::with_s(c"/".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *t.p() = string::with_value(c"/".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t.live()
                             });
                             t_2.live()
@@ -6304,10 +6183,10 @@ impl RustBorder {
             let mut declaration = rt::room!(string);
             {
                 rt::temp!(t, string);
-                add_str_string(
+                add_string(
                     &raw mut declaration,
                     {
-                        add_str_copy(t.p(), c"pub mod ".as_ptr(), vector::<string, allocator<string>>::index(path, i));
+                        add_str_copy(t.p(), c"pub mod ".as_ptr(), vector::index(path, i));
                         t.live()
                     },
                     c";\n".as_ptr(),
@@ -6325,12 +6204,12 @@ impl RustBorder {
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
             rt::temp!(t_5, string);
-            add_str_string(
+            add_string(
                 t_4.p(),
                 {
                     add_str(t_3.p(), c"pub use ".as_ptr(), {
-                        joined(t_2.p(), path, vector::<string, allocator<string>>::size(path), {
-                            *t.p() = string::with_s(c"::".as_ptr(), rt::zeroed!(allocator<i8>));
+                        joined(t_2.p(), path, vector::size(path), {
+                            *t.p() = string::with_value(c"::".as_ptr(), rt::zeroed!(allocator<i8>));
                             t.live()
                         });
                         t_2.live()
@@ -6342,13 +6221,13 @@ impl RustBorder {
             let a = t_4.live() as *const string;
             string::add_assign(
                 MapStringBasicStringString::index_string(&raw mut (*border).files, {
-                    *t_5.p() = string::with_s(c"mod.rs".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_5.p() = string::with_value(c"mod.rs".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 }),
                 a,
             );
         }
-        rt::scoped!(string, prefix = string::with_s(c"border::".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, prefix = string::with_value(c"border::".as_ptr(), rt::zeroed!(allocator<i8>)));
         let mut at: usize = string::find(code, &raw const prefix, 0);
         while at != usize::MAX {
             at = at.wrapping_add(string::size(&raw const prefix));
@@ -6358,7 +6237,7 @@ impl RustBorder {
             }
             {
                 rt::temp!(t, string);
-                SetStringString::insert(&raw mut (*border).used, {
+                SetStringString::insert_string(&raw mut (*border).used, {
                     string::substr(t.p(), code, at, end.wrapping_sub(at));
                     t.live()
                 });
@@ -6393,15 +6272,15 @@ pub unsafe fn write_rust_list(out: *mut ostream, name: *const string, lines: *co
 /// implementation-visitor.cc and MachineTypeOf<> in tnode.h have it.
 pub unsafe fn machine_type_name(ret: *mut string, type_: *const Type) {
     if Type::dyn_is_subtype_of(type_, rt::ok!(TypeOracle::get_smi_type())) {
-        *ret = string::with_s(c"TaggedSigned".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c"TaggedSigned".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     if Type::dyn_is_subtype_of(type_, rt::ok!(TypeOracle::get_heap_object_type())) {
-        *ret = string::with_s(c"TaggedPointer".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c"TaggedPointer".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     if Type::dyn_is_subtype_of(type_, rt::ok!(TypeOracle::get_tagged_type())) {
-        *ret = string::with_s(c"AnyTagged".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c"AnyTagged".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     if MACHINE_TYPE_NAME_UNTAGGED_GUARD.begin() {
@@ -6412,87 +6291,87 @@ pub unsafe fn machine_type_name(ret: *mut string, type_: *const Type) {
                 initializer_list::<pair<string, string>>::of({
                     {
                         let a = t.p() as *mut pair<string, string>;
-                        *a = pair::<string, string>::with_u1_i8_array_i8::<6, 6>(
+                        *a = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"BoolT\0"),
                             rt::literal(b"Int32\0"),
                         );
 
-                        *a.add(1) = pair::<string, string>::with_u1_i8_array_i8::<6, 5>(
+                        *a.add(1) = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"Int8T\0"),
                             rt::literal(b"Int8\0"),
                         );
 
-                        *a.add(2) = pair::<string, string>::with_u1_i8_array_i8::<7, 6>(
+                        *a.add(2) = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"Uint8T\0"),
                             rt::literal(b"Uint8\0"),
                         );
 
-                        *a.add(3) = pair::<string, string>::with_u1_i8_array_i8::<7, 6>(
+                        *a.add(3) = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"Int16T\0"),
                             rt::literal(b"Int16\0"),
                         );
 
-                        *a.add(4) = pair::<string, string>::with_u1_i8_array_i8::<8, 7>(
+                        *a.add(4) = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"Uint16T\0"),
                             rt::literal(b"Uint16\0"),
                         );
 
-                        *a.add(5) = pair::<string, string>::with_u1_i8_array_i8::<7, 6>(
+                        *a.add(5) = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"Int32T\0"),
                             rt::literal(b"Int32\0"),
                         );
 
-                        *a.add(6) = pair::<string, string>::with_u1_i8_array_i8::<8, 7>(
+                        *a.add(6) = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"Uint32T\0"),
                             rt::literal(b"Uint32\0"),
                         );
 
-                        *a.add(7) = pair::<string, string>::with_u1_i8_array_i8::<7, 6>(
+                        *a.add(7) = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"Int64T\0"),
                             rt::literal(b"Int64\0"),
                         );
 
-                        *a.add(8) = pair::<string, string>::with_u1_i8_array_i8::<8, 7>(
+                        *a.add(8) = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"Uint64T\0"),
                             rt::literal(b"Uint64\0"),
                         );
 
-                        *a.add(9) = pair::<string, string>::with_u1_i8_array_i8::<21, 6>(
+                        *a.add(9) = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"AdditiveSafeIntegerT\0"),
                             rt::literal(b"Int64\0"),
                         );
 
-                        *a.add(10) = pair::<string, string>::with_u1_i8_array_i8::<8, 7>(
+                        *a.add(10) = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"IntPtrT\0"),
                             rt::literal(b"IntPtr\0"),
                         );
 
-                        *a.add(11) = pair::<string, string>::with_u1_i8_array_i8::<9, 8>(
+                        *a.add(11) = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"UintPtrT\0"),
                             rt::literal(b"UintPtr\0"),
                         );
 
-                        *a.add(12) = pair::<string, string>::with_u1_i8_array_i8::<8, 8>(
+                        *a.add(12) = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"RawPtrT\0"),
                             rt::literal(b"Pointer\0"),
                         );
 
-                        *a.add(13) = pair::<string, string>::with_u1_i8_array_i8::<16, 7>(
+                        *a.add(13) = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"Float16RawBitsT\0"),
                             rt::literal(b"Uint16\0"),
                         );
 
-                        *a.add(14) = pair::<string, string>::with_u1_i8_array_i8::<9, 8>(
+                        *a.add(14) = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"Float32T\0"),
                             rt::literal(b"Float32\0"),
                         );
 
-                        *a.add(15) = pair::<string, string>::with_u1_i8_array_i8::<9, 8>(
+                        *a.add(15) = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"Float64T\0"),
                             rt::literal(b"Float64\0"),
                         );
 
-                        *a.add(16) = pair::<string, string>::with_u1_i8_array_i8::<9, 8>(
+                        *a.add(16) = pair::<string, string>::with_u1_i8_array_i8(
                             rt::literal(b"Simd128T\0"),
                             rt::literal(b"Simd128\0"),
                         );
@@ -6506,17 +6385,14 @@ pub unsafe fn machine_type_name(ret: *mut string, type_: *const Type) {
     }
     let it: __hash_map_const_iterator<__hash_const_iterator<*mut HashNodeStringBasicStringString>> = {
         rt::temp!(t, string);
-        UnorderedMapStringBasicStringString::find_string(MACHINE_TYPE_NAME_UNTAGGED.p(), {
+        UnorderedMapStringBasicStringString::find_4(MACHINE_TYPE_NAME_UNTAGGED.p(), {
             rt::ok!(Type::get_generated_t_node_type_name(t.p(), type_));
             t.live()
         })
     };
-    if eq_hash_const_iterator::<string, string>(
-        it,
-        UnorderedMapStringBasicStringString::end(MACHINE_TYPE_NAME_UNTAGGED.p()),
-    ) {
+    if eq_hash_const_iterator(it, UnorderedMapStringBasicStringString::end(MACHINE_TYPE_NAME_UNTAGGED.p())) {
         {
-            report_error_5::<[i8; 48], Type>(rt::literal(b"no MachineType in Rust for a parameter of type \0"), type_);
+            report_error_with_2_args(rt::literal(b"no MachineType in Rust for a parameter of type \0"), type_);
             return rt::nothing();
         };
     }
@@ -6537,9 +6413,9 @@ pub unsafe fn builtin_lists(ret: *mut string) {
     stringstream::construct(descriptors);
     let _descriptors = rt::guard(descriptors);
     let mut line = rt::room!(string);
-    add_str_string(
+    add_string(
         &raw mut line,
-        &mut rt::scoped(string::with_s(*INDENT.p(), rt::zeroed!(allocator<i8>))).0,
+        &mut rt::scoped(string::with_value(*INDENT.p(), rt::zeroed!(allocator<i8>))).0,
         *INDENT.p(),
     );
     let _k_line = rt::guard(&raw mut line);
@@ -6667,7 +6543,7 @@ pub unsafe fn builtin_lists(ret: *mut string) {
         write_rust_list(
             (out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             {
-                *t.p() = string::with_s(c"torque_list".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_value(c"torque_list".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             },
             {
@@ -6682,7 +6558,7 @@ pub unsafe fn builtin_lists(ret: *mut string) {
         write_rust_list(
             (out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             {
-                *t.p() = string::with_s(c"torque_descriptor_list".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_value(c"torque_descriptor_list".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             },
             {
@@ -6713,7 +6589,7 @@ impl RustBorder {
             IncludeGuardScope::construct(
                 include_guard,
                 (h as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                &mut rt::scoped(string::with_s(c"torque-border.h".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"torque-border.h".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             let _include_guard = rt::guard(include_guard);
             {
@@ -6722,11 +6598,8 @@ impl RustBorder {
                     SetCppInclude::begin(range);
                 let end: __tree_const_iterator<CppInclude, *mut __tree_node<CppInclude, CppInclude>> =
                     SetCppInclude::end(range);
-                while ne_tree_const_iterator::<CppInclude, __tree_node<CppInclude, CppInclude>>(begin, end) {
-                    let include: *const CppInclude = __tree_const_iterator::<
-                        CppInclude,
-                        *mut __tree_node<CppInclude, CppInclude>,
-                    >::deref::<CppInclude>(&raw const begin);
+                while ne_tree_const_iterator(begin, end) {
+                    let include: *const CppInclude = __tree_const_iterator::deref::<CppInclude>(&raw const begin);
                     if CppInclude::csa_selected(include) {
                         {
                             rt::temp!(t, string);
@@ -6745,7 +6618,7 @@ impl RustBorder {
                             );
                         }
                     }
-                    __tree_const_iterator::<CppInclude, *mut __tree_node<CppInclude, CppInclude>>::inc(&raw mut begin);
+                    __tree_const_iterator::inc(&raw mut begin);
                 }
             }
             print_str((h as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"#include \"src/builtins/torque-runtime.h\"\n#include \"src/codegen/code-stub-assembler-inl.h\"\n#include \"torque-generated/csa-types.h\"\n#include \"torque-generated/exported-macros-assembler.h\"\n\n".as_ptr());
@@ -6755,9 +6628,9 @@ impl RustBorder {
                 (h as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 initializer_list::<string>::of(
                     &rt::scoped([
-                        string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(c"torque_border".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"torque_border".as_ptr(), rt::zeroed!(allocator<i8>)),
                     ])
                     .0,
                 ),
@@ -6766,7 +6639,7 @@ impl RustBorder {
             let mut begin: MapIteratorStringConst =
                 MapStringBasicStringString::begin_mut_3(&raw mut (*border).constants);
             let end: MapIteratorStringConst = MapStringBasicStringString::end_mut_2(&raw mut (*border).constants);
-            while ne::<string, string, TreeNodeStringConst>(begin, end) {
+            while ne(begin, end) {
                 let parts = MapIteratorStringConst::deref(&raw const begin) as *const pair<string, string>;
                 let name = &raw const (*parts).first;
                 let definition = &raw const (*parts).second;
@@ -6784,9 +6657,9 @@ impl RustBorder {
                 (cc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 initializer_list::<string>::of(
                     &rt::scoped([
-                        string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(c"torque_border".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"torque_border".as_ptr(), rt::zeroed!(allocator<i8>)),
                     ])
                     .0,
                 ),
@@ -6795,7 +6668,7 @@ impl RustBorder {
             let mut begin: MapIteratorStringConst =
                 MapStringBasicStringString::begin_mut_3(&raw mut (*border).functions);
             let end: MapIteratorStringConst = MapStringBasicStringString::end_mut_2(&raw mut (*border).functions);
-            while ne::<string, string, TreeNodeStringConst>(begin, end) {
+            while ne(begin, end) {
                 let parts = MapIteratorStringConst::deref(&raw const begin) as *const pair<string, string>;
                 let name = &raw const (*parts).first;
                 let definition = &raw const (*parts).second;
@@ -6812,8 +6685,8 @@ impl RustBorder {
                 (cc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 initializer_list::<string>::of(
                     &rt::scoped([
-                        string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
                     ])
                     .0,
                 ),
@@ -6836,7 +6709,7 @@ impl RustBorder {
                 }
             }
         }
-        MapStringBasicStringString::construct_copy(ret, &raw const (*border).files);
+        MapStringBasicStringString::construct_copy_string(ret, &raw const (*border).files);
         let _files = rt::guard(ret);
         {
             rt::temp!(t, string);
@@ -6845,7 +6718,7 @@ impl RustBorder {
             let a = t.live();
             string::assign_move(
                 MapStringBasicStringString::index_string(ret, {
-                    *t_2.p() = string::with_s(c"torque_builtins.rs".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"torque_builtins.rs".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -6858,7 +6731,7 @@ impl RustBorder {
             let a = t.live();
             string::assign_move(
                 MapStringBasicStringString::index_string(ret, {
-                    *t_2.p() = string::with_s(c"torque-border.h".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"torque-border.h".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,
@@ -6871,7 +6744,7 @@ impl RustBorder {
             let a = t.live();
             string::assign_move(
                 MapStringBasicStringString::index_string(ret, {
-                    *t_2.p() = string::with_s(c"torque-border.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"torque-border.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
                 a,

@@ -17,6 +17,7 @@ use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::cppgc_internal::object_view::ObjectView;
 use crate::src::heap::cppgc_internal::page_memory::PageBackend;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::trace_trait::{GetTraceDescriptor, TraceTraitImpl};
 
@@ -46,7 +47,7 @@ impl VisitorBase {
     where
         TraceTraitImpl<T>: GetTraceDescriptor,
     {
-        Visitor::trace_impl::<T>(visitor, t);
+        Visitor::trace_impl(visitor, t);
     }
 
     #[inline]
@@ -102,7 +103,7 @@ pub struct VisitorBaseVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static VISITOR_BASE_VTABLE: rt::Const<(rt::VTable<VisitorBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorBaseVtable {
         destroy: VisitorBase::destroy,
         delete: |p0| unsafe {
@@ -168,7 +169,7 @@ pub struct RootVisitorBaseVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static ROOT_VISITOR_BASE_VTABLE: rt::Const<(rt::VTable<RootVisitorBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RootVisitorBaseVtable {
         destroy: RootVisitorBase::destroy,
         delete: |p0| unsafe {
@@ -245,7 +246,7 @@ pub struct ConservativeTracingVisitorVtable {
 pub static CONSERVATIVE_TRACING_VISITOR_VTABLE: rt::Const<(rt::VTable<ConservativeTracingVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConservativeTracingVisitorVtable {
             destroy: ConservativeTracingVisitor::destroy,
             delete: |p0| unsafe {
@@ -273,10 +274,10 @@ impl ConservativeTracingVisitor {
 
     pub unsafe fn trace_conservatively(this: *mut Self, header: *const HeapObjectHeader) {
         let mut object_view = rt::room!(ObjectView<{ AccessMode::NonAtomic as u8 }>);
-        ObjectView::<{ AccessMode::NonAtomic as u8 }>::construct(&raw mut object_view, header);
+        ObjectView::construct(&raw mut object_view, header);
         let word = ObjectView::<{ AccessMode::NonAtomic as u8 }>::start(&raw const object_view) as *mut usize;
         let mut i: usize = 0;
-        while i < ObjectView::<{ AccessMode::NonAtomic as u8 }>::size(&raw const object_view) / size_of::<usize>() {
+        while i < ObjectView::size(&raw const object_view) / size_of::<usize>() {
             'next: {
                 let maybe_full_ptr = *word.add(i);
                 // |object| may be uninitialized by design or just contain padding bytes.
@@ -312,6 +313,7 @@ impl ConservativeTracingVisitor {
         if page.is_null() {
             return;
         }
+        rt::dcheck!((*this).heap == BasePage::heap(page));
         let header =
             BasePage::try_object_header_from_inner_address(page, address as *const rt::c_void) as *mut HeapObjectHeader;
         if header.is_null() {

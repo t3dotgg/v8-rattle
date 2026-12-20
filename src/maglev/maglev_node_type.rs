@@ -9,7 +9,7 @@ use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::logging::unreachable;
 use crate::src::compiler::heap_refs::{HeapObjectRef, HoleType, MapRef, ObjectRef};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::copies::base::bits::{clear_lsb, count_trailing_zeros_non_zero_u32};
 
 pub type NodeType = u32;
@@ -80,15 +80,21 @@ pub enum NodeTypeIsVariant {
 }
 
 #[inline]
+// DCHECK(!node_type_is_never_standalone(left));
+// DCHECK(!node_type_is_never_standalone(right));
 pub unsafe fn intersect_type(left: NodeType, right: NodeType) -> NodeType { left & right }
 
 #[inline]
+// DCHECK(!node_type_is_never_standalone(left));
+// DCHECK(!node_type_is_never_standalone(right));
 pub unsafe fn union_type(left: NodeType, right: NodeType) -> NodeType { left | right }
 
 /// TODO(jgruber): Switch the default value back to kDefault once
 /// BranchResult/BuildBranchIfFoo can signal an Abort.
 #[inline]
 pub unsafe fn node_type_is(type_: NodeType, to_check: NodeType, variant: NodeTypeIsVariant) -> bool {
+    rt::dcheck!(!node_type_is_never_standalone(type_));
+    rt::dcheck!(!node_type_is_never_standalone(to_check));
     let right = to_check;
     (type_ & !right) == 0
 }
@@ -97,6 +103,8 @@ pub unsafe fn node_type_is(type_: NodeType, to_check: NodeType, variant: NodeTyp
 /// it can lead to confusing results.
 #[inline]
 pub unsafe fn node_type_can_be(type_: NodeType, to_check: NodeType) -> bool {
+    rt::dcheck!(!node_type_is_never_standalone(type_));
+    rt::dcheck!(!node_type_is_never_standalone(to_check));
     let right = to_check;
     (type_ & right) != 0
 }
@@ -154,6 +162,7 @@ pub unsafe fn static_type_for_map(map: MapRef, broker: *mut JSHeapBroker) -> Nod
     if MapRef::is_undefined_map(&raw const map, broker) {
         return node_type::UNDEFINED;
     }
+    rt::dcheck!(!MapRef::is_oddball_map(&raw const map));
     if MapRef::is_context_map(&raw const map) {
         return node_type::CONTEXT;
     }
@@ -187,6 +196,7 @@ pub unsafe fn static_type_for_constant(broker: *mut JSHeapBroker, ref_: ObjectRe
         return node_type::OTHER_HEAP_OBJECT;
     }
     let type_ = static_type_for_map(HeapObjectRef::map(&ObjectRef::as_heap_object(&raw const ref_), broker), broker);
+    rt::dcheck!(!is_empty_node_type(type_));
     type_
 }
 
@@ -237,6 +247,7 @@ pub unsafe fn is_instance_of_leaf_node_type(map: MapRef, type_: NodeType, broker
 }
 
 pub unsafe fn is_instance_of_node_type(map: MapRef, type_: NodeType, broker: *mut JSHeapBroker) -> bool {
+    rt::dcheck!(!node_type_is_never_standalone(type_));
     // Early return for any heap object.
     if node_type_is(node_type::ANY_HEAP_OBJECT, type_, NodeTypeIsVariant::AllowNone) {
         // Unknown types will be handled here too.
@@ -436,4 +447,4 @@ pub unsafe fn print_node_type(out: *mut ostream, type_: *const NodeType) -> *mut
     out
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const NodeType>: print_opcode(out: Self, type_: *const NodeType) -> Self = print_node_type);
+rt::forward!(*mut ostream as OpShl<*const NodeType>: op_shl(out: Self, type_: *const NodeType) -> Self = print_node_type);

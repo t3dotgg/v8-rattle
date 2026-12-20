@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-math.cc
 
+use std::ptr;
 use crate::lib::optional::optional;
 use crate::lib::tuple::get_xsum_result;
 use crate::src::base::vector::vector_of_array_ref;
@@ -14,7 +15,6 @@ use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::globals::{AllocationType, MAX_SAFE_INTEGER_UINT64};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
@@ -23,6 +23,8 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::is_null_or_undefined;
 use crate::src::objects::tagged::TaggedObject;
 use crate::src::roots::roots::ReadOnlyRoots;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_context_heap_object};
 
 pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -33,10 +35,10 @@ pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, isolate: *mu
         return Isolate::throw(
             isolate_2,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string(
+                Factory::new_type_error_with_args_string_handle(
                     Isolate::factory(isolate_2),
                     MessageTemplate::CalledOnNullOrUndefined,
-                    FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    FactoryBase::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Math.sumPrecise".as_ptr(),
                         AllocationType::Young,
@@ -46,7 +48,7 @@ pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, isolate: *mu
                 .base
                 .base,
             ),
-            std::ptr::null_mut::<MessageLocation>(),
+            ptr::null_mut(),
             false,
         );
     }
@@ -65,6 +67,7 @@ pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, isolate: *mu
         }
     };
     let double_visitor = move |val: f64| -> bool {
+        rt::dcheck!(!only_ints);
         Xsum::add_for_sum_precise(xsum, val);
         true
     };
@@ -73,7 +76,7 @@ pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, isolate: *mu
         move |val: DirectHandle<Object>| -> bool {
             if !is_number(val.deref_object()) {
                 let mut error_args: [DirectHandle<Object>; 2] = [
-                    DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    DirectHandle::<Object>::from_handle_string(FactoryBase::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Iterator value".as_ptr(),
                         AllocationType::Young,
@@ -83,22 +86,22 @@ pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, isolate: *mu
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_type_error_with_args_object_2(
+                        Factory::new_type_error_with_args_object(
                             Isolate::factory(isolate),
                             MessageTemplate::IsNotNumber,
-                            vector_of_array_ref::<DirectHandle<Object>, 2>(&raw mut error_args)
-                                .to_object_direct_handle_vector(),
+                            vector_of_array_ref(&raw mut error_args).to_vector(),
                         )
                         .deref()
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 *only_ints = false;
                 return false;
             }
+            rt::dcheck!(!*only_ints);
             Xsum::add_for_sum_precise(xsum, Object::number_value_object(val.deref_object()));
             true
         }
@@ -106,12 +109,12 @@ pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, isolate: *mu
     let mut max_count: usize = 0;
     if iterable_for_each_no_allow_js_execution(
         isolate,
-        DirectHandle::<Object>::from_handle(items),
+        DirectHandle::from_handle(items),
         int_visitor,
         double_visitor,
         generic_visitor,
         &raw mut max_count,
-        optional::<usize>::from_v_2(MAX_SAFE_INTEGER_UINT64),
+        optional::from_value_2(MAX_SAFE_INTEGER_UINT64),
     )
     .is_null()
     {
@@ -130,7 +133,7 @@ pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, isolate: *mu
                         .base
                         .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
@@ -143,7 +146,7 @@ pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, isolate: *mu
         .base;
     }
     let mut res = Xsum::get_sum_precise(xsum);
-    match *get_xsum_result::<XsumResult, 0>(&raw mut res) {
+    match *get_xsum_result::<XsumResult, _>(&raw mut res) {
         XsumResult::MinusZero => {
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).minus_zero_value().base.base.base)
         }
@@ -169,7 +172,7 @@ pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, isolate: *mu
         XsumResult::Finite => {
             FactoryBase::<Factory>::new_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                *get_xsum_result::<f64, 1>(&raw mut res),
+                *get_xsum_result::<f64, _>(&raw mut res),
             )
             .deref_2()
             .base
@@ -179,6 +182,7 @@ pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, isolate: *mu
 
 impl CppBuiltin {
     pub unsafe fn MathSumPrecise(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_math_sum_precise(args, isolate).base.ptr()
     }

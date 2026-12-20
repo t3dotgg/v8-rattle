@@ -4,6 +4,7 @@
 //
 // From third_party/inspector_protocol/crdtp/serializable_test.cc
 
+use std::ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{UniquePtrSerializableTestYieldsContentsTest, allocator, make_unique};
@@ -12,13 +13,14 @@ use crate::lib::tuple::{TupleI32I32I32, tuple};
 use crate::lib::vector::vector;
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::elements_are_i32;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    ElementsAreMatcher, PredicateFormatterFromMatcher, PredicateFormatterFromMatcherI32, elements_are_2,
+    ElementsAreMatcher, PredicateFormatterFromMatcher, PredicateFormatterFromMatcherI32, elements_are_with_6_matchers,
     make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
@@ -43,25 +45,24 @@ impl SimpleExample {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(SIMPLE_EXAMPLE_VTABLE);
-        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).contents);
+        vector::destroy(&raw mut (*this).contents);
         Serializable::destroy(this as *mut Serializable);
     }
 
     #[inline]
     pub unsafe fn new(contents: *const vector<u8, allocator<u8>>) -> Self {
-        let mut this =
-            Self { base: Serializable::new(), contents: vector::<u8, allocator<u8>>::new_copy_vector(contents) };
+        let mut this = Self { base: Serializable::new(), contents: vector::new_copy(contents) };
         this.base.vptr = rt::table!(SIMPLE_EXAMPLE_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn append_serialized(this: *const Self, out: *mut vector<u8, allocator<u8>>) {
-        vector::<u8, allocator<u8>>::insert_copy_with_last_str_wrap_iter_2(
+        vector::insert_copy_with_last_2(
             out,
-            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(out)),
-            vector::<u8, allocator<u8>>::begin(&raw const (*this).contents),
-            vector::<u8, allocator<u8>>::end(&raw const (*this).contents),
+            __wrap_iter::from_ptr(vector::end_mut(out)),
+            vector::begin(&raw const (*this).contents),
+            vector::end(&raw const (*this).contents),
         );
     }
 }
@@ -81,7 +82,7 @@ impl rt::Destroy for SimpleExample {
 
 pub static SIMPLE_EXAMPLE_VTABLE: rt::Const<(rt::VTable<SimpleExampleVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimpleExampleVtable {
         append_serialized: SimpleExample::append_serialized,
         destroy: SimpleExample::destroy,
@@ -100,7 +101,7 @@ pub struct SerializableTestYieldsContentsTest {
 
 impl SerializableTestYieldsContentsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(vector<u8, allocator<u8>>, contents = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[1, 2, 3])));
+        rt::scoped!(vector<u8, allocator<u8>>, contents = vector::from_initializer_list(initializer_list::<u8>::of(&[1, 2, 3])));
         rt::scoped!(SimpleExample, foo = SimpleExample::new(&raw const contents));
         SimpleExample::append_serialized(&raw const foo, &raw mut contents); // Yields contents by appending.
         {
@@ -108,13 +109,12 @@ impl SerializableTestYieldsContentsTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32I32>>::call::<
                 vector<u8, allocator<u8>>,
                 ElementsAreMatcher<TupleI32I32I32>,
+                Matcher<*const u8, u8>,
                 6,
-                (),
+                u8,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32I32>>(elements_are_2::<i32>(
-                    1, 2, 3, 1, 2, 3,
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_6_matchers::<i32>(1, 2, 3, 1, 2, 3)),
                 c"contents".as_ptr(),
                 &raw const contents,
             );
@@ -144,13 +144,12 @@ impl SerializableTestYieldsContentsTest {
                 PredicateFormatterFromMatcherI32::call::<
                     vector<u8, allocator<u8>>,
                     ElementsAreMatcher<tuple<i32, i32, i32>>,
+                    Matcher<*const u8, u8>,
                     3,
-                    (),
+                    u8,
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32, i32, i32>>>(
-                        elements_are_i32(1, 2, 3),
-                    ),
+                    &make_predicate_formatter_from_matcher_2(elements_are_i32(1, 2, 3)),
                     c"foo.Serialize()".as_ptr(),
                     {
                         Serializable::serialize(t.p(), &raw const foo.base);
@@ -184,12 +183,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SerializableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SerializableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"YieldsContents".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/serializable_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -207,10 +206,7 @@ pub unsafe fn start_test_info() {
                 32,
             ),
             UniquePtrSerializableTestYieldsContentsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SerializableTestYieldsContentsTest>,
-                    UniquePtrSerializableTestYieldsContentsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSerializableTestYieldsContentsTest>(
                     TestFactoryImpl::<SerializableTestYieldsContentsTest>::new_serializable_test_yields_contents_test(),
                 ))
                 .0,
@@ -245,7 +241,7 @@ pub static SERIALIZABLE_TEST_YIELDS_CONTENTS_TEST_VTABLE: rt::Const<(
     rt::VTable<SerializableTestYieldsContentsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SerializableTestYieldsContentsTestVtable {
         destroy: SerializableTestYieldsContentsTest::destroy,
         delete: |p0| unsafe {

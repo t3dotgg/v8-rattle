@@ -32,10 +32,16 @@ pub unsafe fn add_trace_event_impl(
     );
     let _arg_convertables = rt::guard(&raw mut arg_convertables);
     if num_args > 0 && *arg_types.add(0) == 8 {
-        unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::reset_convertable_to_trace_format(&raw mut arg_convertables[0], *arg_values.add(0) as *mut ConvertableToTraceFormat);
+        unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::reset_ptr::<(), (), ()>(
+            &raw mut arg_convertables[0],
+            *arg_values.add(0) as *mut ConvertableToTraceFormat,
+        );
     }
     if num_args > 1 && *arg_types.add(1) == 8 {
-        unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::reset_convertable_to_trace_format(&raw mut arg_convertables[1], *arg_values.add(1) as *mut ConvertableToTraceFormat);
+        unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::reset_ptr::<(), (), ()>(
+            &raw mut arg_convertables[1],
+            *arg_values.add(1) as *mut ConvertableToTraceFormat,
+        );
     }
     let controller = TraceEventHelper::get_tracing_controller();
     ((**(controller as *const *const TracingControllerVtable)).add_trace_event)(
@@ -81,10 +87,16 @@ pub unsafe fn add_trace_event_with_timestamp_impl(
     );
     let _arg_convertables = rt::guard(&raw mut arg_convertables);
     if num_args > 0 && *arg_types.add(0) == 8 {
-        unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::reset_convertable_to_trace_format(&raw mut arg_convertables[0], *arg_values.add(0) as *mut ConvertableToTraceFormat);
+        unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::reset_ptr::<(), (), ()>(
+            &raw mut arg_convertables[0],
+            *arg_values.add(0) as *mut ConvertableToTraceFormat,
+        );
     }
     if num_args > 1 && *arg_types.add(1) == 8 {
-        unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::reset_convertable_to_trace_format(&raw mut arg_convertables[1], *arg_values.add(1) as *mut ConvertableToTraceFormat);
+        unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::reset_ptr::<(), (), ()>(
+            &raw mut arg_convertables[1],
+            *arg_values.add(1) as *mut ConvertableToTraceFormat,
+        );
     }
     let controller = TraceEventHelper::get_tracing_controller();
     ((**(controller as *const *const TracingControllerVtable)).add_trace_event_with_timestamp)(

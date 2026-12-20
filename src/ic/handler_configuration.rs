@@ -5,6 +5,7 @@
 //
 // From src/ic/handler-configuration-inl.h, src/ic/handler-configuration.cc, src/ic/handler-configuration.h
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_16, BIT_FIELD_SHIFT_17, BIT_FIELD_SHIFT_18, BIT_FIELD_SHIFT_19, BIT_FIELD_SHIFT_20,
@@ -35,7 +36,6 @@ use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::js_proxy::JSProxy;
 use crate::src::objects::map::{Map, is_primitive_map};
 use crate::src::objects::objects::{Object, WriteBarrierMode};
-use crate::src::objects::oddball::Null;
 use crate::src::objects::property_details::{PropertyConstness, Representation, RepresentationKind};
 use crate::src::objects::prototype_info::{CachedHandlerIndex, PrototypeInfo};
 use crate::src::objects::smi::Smi;
@@ -45,6 +45,8 @@ use crate::src::objects::tagged::{
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{MaybeObject, Union};
 use crate::src::roots::roots::ReadOnlyRoots;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::elements_kind::is_holey_elements_kind};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -177,14 +179,14 @@ impl LoadHandler {
                 { BIT_FIELD_SHIFT_7 },
             >(encoding, BitField::<u32, 7, 23, u32>::MAX)
         };
-        handle::<TaggedSmi, Smi>(Smi::from_int(encoding as i32), isolate)
+        handle::<Smi, TaggedSmi>(Smi::from_int(encoding as i32), isolate)
     }
 
     /// Creates a Smi-handler for loading a property from a global object.
     #[inline]
     pub unsafe fn load_global(isolate: *mut Isolate) -> Handle<Smi> {
         let config = <BitField<LoadHandlerKind, 0, 4>>::encode(LoadHandlerKind::Global) as i32;
-        handle::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        handle::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 
     /// Creates a Smi-handler for loading a property from an object with an
@@ -202,13 +204,13 @@ impl LoadHandler {
     #[inline]
     pub unsafe fn load_slow(isolate: *mut Isolate) -> Handle<Smi> {
         let config = <BitField<LoadHandlerKind, 0, 4>>::encode(LoadHandlerKind::Slow) as i32;
-        handle::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        handle::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 
     /// Generic stub.
     #[inline]
     pub unsafe fn load_generic_with_isolate(isolate: *mut Isolate) -> Handle<Smi> {
-        handle::<TaggedSmi, Smi>(Self::load_generic(), isolate)
+        handle::<Smi, TaggedSmi>(Self::load_generic(), isolate)
     }
 
     #[inline]
@@ -240,7 +242,7 @@ impl LoadHandler {
         is_double: bool,
         descriptor_index: InternalIndex,
     ) -> Handle<Smi> {
-        handle::<TaggedSmi, Smi>(
+        handle::<Smi, TaggedSmi>(
             Self::load_field_i32(offset_in_words, is_in_object, is_double, descriptor_index),
             isolate,
         )
@@ -273,21 +275,21 @@ impl LoadHandler {
     #[inline]
     pub unsafe fn load_constant_from_prototype(isolate: *mut Isolate) -> Handle<Smi> {
         let config = <BitField<LoadHandlerKind, 0, 4>>::encode(LoadHandlerKind::ConstantFromPrototype) as i32;
-        handle::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        handle::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 
     /// Creates a Smi-handler for calling a getter on a fast object.
     #[inline]
     pub unsafe fn load_accessor_from_prototype(isolate: *mut Isolate) -> DirectHandle<Smi> {
         let config = <BitField<LoadHandlerKind, 0, 4>>::encode(LoadHandlerKind::AccessorFromPrototype) as i32;
-        direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        direct_handle_tagged::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 
     /// Creates a Smi-handler for calling a getter on a proxy.
     #[inline]
     pub unsafe fn load_proxy(isolate: *mut Isolate) -> Handle<Smi> {
         let config = <BitField<LoadHandlerKind, 0, 4>>::encode(LoadHandlerKind::Proxy) as i32;
-        handle::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        handle::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 
     #[inline]
@@ -299,13 +301,11 @@ impl LoadHandler {
             return false;
         }
         let mut data_handler = <Tagged<DataHandler>>::new();
-        if try_cast::<TaggedHeapObject, Tagged<DataHandler>, DataHandler, HeapObject, (), (), (), (), (), (), false>(
-            heap_object,
-            &raw mut data_handler,
-        ) {
+        if try_cast::<DataHandler, _, _, _, _, _, _, _, _, _, _>(heap_object, &raw mut data_handler) {
             if DataHandler::data_field_count(data_handler.arrow()) != Self::PROXY_DATA_FIELD_COUNT {
                 return false;
             }
+            // DCHECK_EQ(KindBits::decode(Cast<Smi>(data_handler->smi_handler()).value()), Kind::Proxy);
             return true;
         }
         false
@@ -318,14 +318,14 @@ impl LoadHandler {
             | BitField::<u32, 6, 10, u32>::encode::<{ BitField::<u32, 6, 10, u32>::MAX }, { BIT_FIELD_SHIFT_6 }>(
                 descriptor.as_int() as u32,
             )) as i32;
-        handle::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        handle::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 
     /// Creates a Smi-handler for calling a native getter on a fast object.
     #[inline]
     pub unsafe fn load_api_getter(isolate: *mut Isolate) -> Handle<Smi> {
         let config = <BitField<LoadHandlerKind, 0, 4>>::encode(LoadHandlerKind::ApiGetter) as i32;
-        handle::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        handle::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 
     /// Creates a Smi-handler for loading a Module export.
@@ -337,7 +337,7 @@ impl LoadHandler {
             | BitField::<u32, 6, 25, u32>::encode::<{ BitField::<u32, 6, 25, u32>::MAX }, { BIT_FIELD_SHIFT_6 }>(
                 index as u32,
             )) as i32;
-        handle::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        handle::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 
     /// Creates a Smi-handler for loading a non-existent property. Works only as
@@ -345,7 +345,7 @@ impl LoadHandler {
     #[inline]
     pub unsafe fn load_non_existent(isolate: *mut Isolate) -> Handle<Smi> {
         let config = <BitField<LoadHandlerKind, 0, 4>>::encode(LoadHandlerKind::NonExistent) as i32;
-        handle::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        handle::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 
     /// Creates a Smi-handler for loading an element.
@@ -356,12 +356,13 @@ impl LoadHandler {
         is_js_array: bool,
         load_mode: KeyedAccessLoadMode,
     ) -> Handle<Smi> {
+        rt::dcheck!(!load_mode_handles_holes(load_mode) || is_holey_elements_kind(elements_kind));
         let config = (<BitField<LoadHandlerKind, 0, 4>>::encode(LoadHandlerKind::Element)
             | <BitField<bool, 6, 1>>::encode::<{ BIT_FIELD_SHIFT_6 }>(load_mode_handles_oob(load_mode))
             | <BitField<ElementsKind, 9, 8>>::encode::<{ BIT_FIELD_SHIFT_9 }>(elements_kind)
             | <BitField<bool, 8, 1>>::encode::<{ BIT_FIELD_SHIFT_8 }>(load_mode_handles_holes(load_mode))
             | <BitField<bool, 7, 1>>::encode::<{ BIT_FIELD_SHIFT_7 }>(is_js_array)) as i32;
-        handle::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        handle::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 
     #[inline]
@@ -375,7 +376,7 @@ impl LoadHandler {
             | <BitField<ElementsKind, 9, 8>>::encode::<{ BIT_FIELD_SHIFT_9 }>(kind_after_transition)
             | <BitField<bool, 8, 1>>::encode::<{ BIT_FIELD_SHIFT_8 }>(load_mode_handles_holes(load_mode))
             | <BitField<bool, 7, 1>>::encode::<{ BIT_FIELD_SHIFT_7 }>(true)) as i32;
-        handle::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        handle::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 
     /// Creates a Smi-handler for loading from a String.
@@ -384,7 +385,7 @@ impl LoadHandler {
         let config = (<BitField<LoadHandlerKind, 0, 4>>::encode(LoadHandlerKind::IndexedString)
             | <BitField<bool, 6, 1>>::encode::<{ BIT_FIELD_SHIFT_6 }>(load_mode_handles_oob(load_mode)))
             as i32;
-        handle::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        handle::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 }
 
@@ -393,14 +394,14 @@ impl StoreHandler {
     #[inline]
     pub unsafe fn store_global_proxy(isolate: *mut Isolate) -> DirectHandle<Smi> {
         let config = <BitField<StoreHandlerKind, 0, 4>>::encode(StoreHandlerKind::GlobalProxy) as i32;
-        direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        direct_handle_tagged::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 
     /// Creates a Smi-handler for storing a property to a slow object.
     #[inline]
     pub unsafe fn store_normal(isolate: *mut Isolate) -> Handle<Smi> {
         let config = <BitField<StoreHandlerKind, 0, 4>>::encode(StoreHandlerKind::Normal) as i32;
-        handle::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        handle::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 
     /// Creates a Smi-handler for storing a property to an object with an
@@ -460,19 +461,19 @@ impl StoreHandler {
         mode: KeyedAccessStoreMode,
     ) -> DirectHandle<Code> {
         match mode {
-            KeyedAccessStoreMode::InBounds => DirectHandle::<Code>::from_handle(Builtins::code_handle(
+            KeyedAccessStoreMode::InBounds => DirectHandle::from_handle(Builtins::code_handle(
                 Isolate::builtins(isolate),
                 builtin::ElementsTransitionAndStore_InBounds,
             )),
-            KeyedAccessStoreMode::GrowAndHandleCOW => DirectHandle::<Code>::from_handle(Builtins::code_handle(
+            KeyedAccessStoreMode::GrowAndHandleCOW => DirectHandle::from_handle(Builtins::code_handle(
                 Isolate::builtins(isolate),
                 builtin::ElementsTransitionAndStore_NoTransitionGrowAndHandleCOW,
             )),
-            KeyedAccessStoreMode::IgnoreTypedArrayOOB => DirectHandle::<Code>::from_handle(Builtins::code_handle(
+            KeyedAccessStoreMode::IgnoreTypedArrayOOB => DirectHandle::from_handle(Builtins::code_handle(
                 Isolate::builtins(isolate),
                 builtin::ElementsTransitionAndStore_NoTransitionIgnoreTypedArrayOOB,
             )),
-            KeyedAccessStoreMode::HandleCOW => DirectHandle::<Code>::from_handle(Builtins::code_handle(
+            KeyedAccessStoreMode::HandleCOW => DirectHandle::from_handle(Builtins::code_handle(
                 Isolate::builtins(isolate),
                 builtin::ElementsTransitionAndStore_NoTransitionHandleCOW,
             )),
@@ -490,12 +491,12 @@ impl StoreHandler {
 
     #[inline]
     pub unsafe fn store_slow_isolate(isolate: *mut Isolate, store_mode: KeyedAccessStoreMode) -> Handle<Smi> {
-        handle::<TaggedSmi, Smi>(Self::store_slow(store_mode), isolate)
+        handle::<Smi, TaggedSmi>(Self::store_slow(store_mode), isolate)
     }
 
     #[inline]
     pub unsafe fn store_generic_with_isolate(isolate: *mut Isolate) -> Handle<Smi> {
-        handle::<TaggedSmi, Smi>(Self::store_generic(), isolate)
+        handle::<Smi, TaggedSmi>(Self::store_generic(), isolate)
     }
 
     #[inline]
@@ -506,7 +507,7 @@ impl StoreHandler {
     /// Creates a Smi-handler for storing a property on a proxy.
     #[inline]
     pub unsafe fn store_proxy_with_isolate(isolate: *mut Isolate) -> Handle<Smi> {
-        handle::<TaggedSmi, Smi>(Self::store_proxy(), isolate)
+        handle::<Smi, TaggedSmi>(Self::store_proxy(), isolate)
     }
 
     #[inline]
@@ -523,6 +524,8 @@ impl StoreHandler {
         field_index: FieldIndex,
         representation: Representation,
     ) -> Handle<Smi> {
+        rt::dcheck!(!representation.is_none());
+        rt::dcheck!(matches!(kind, StoreHandlerKind::Field | StoreHandlerKind::ConstField));
         let config = (<BitField<StoreHandlerKind, 0, 4>>::encode(kind)
             | <BitField<bool, 16, 1>>::encode::<{ BIT_FIELD_SHIFT_16 }>(field_index.is_inobject())
             | <BitField<RepresentationKind, 17, 3>>::encode(representation.kind())
@@ -532,7 +535,7 @@ impl StoreHandler {
             | BitField::<u32, 20, 11, u32>::encode::<{ BitField::<u32, 20, 11, u32>::MAX }, { BIT_FIELD_SHIFT_20 }>(
                 field_index.offset_in_words() as u32,
             )) as i32;
-        handle::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        handle::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 
     /// Creates a Smi-handler for storing a field to fast object.
@@ -559,21 +562,21 @@ impl StoreHandler {
             | BitField::<u32, 6, 10, u32>::encode::<{ BitField::<u32, 6, 10, u32>::MAX }, { BIT_FIELD_SHIFT_6 }>(
                 descriptor.as_int() as u32,
             )) as i32;
-        handle::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        handle::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 
     /// Creates a Smi-handler for calling a setter on a fast object.
     #[inline]
     pub unsafe fn store_accessor_from_prototype(isolate: *mut Isolate) -> DirectHandle<Smi> {
         let config = <BitField<StoreHandlerKind, 0, 4>>::encode(StoreHandlerKind::AccessorFromPrototype) as i32;
-        direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        direct_handle_tagged::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 
     /// Creates a Smi-handler for calling a native setter on a fast object.
     #[inline]
     pub unsafe fn store_api_setter(isolate: *mut Isolate) -> DirectHandle<Smi> {
         let config = <BitField<StoreHandlerKind, 0, 4>>::encode(StoreHandlerKind::ApiSetter) as i32;
-        direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(config), isolate)
+        direct_handle_tagged::<Smi, TaggedSmi>(Smi::from_int(config), isolate)
     }
 }
 
@@ -601,9 +604,11 @@ pub unsafe fn init_prototype_checks_impl<ICHandler: Copy>(
     // Holder-is-lookup-start-object case itself does not add entries unless
     // there is an optional data2 value provided.
 
+    // DCHECK_IMPLIES(is_js_global_object_map(*lookup_start_object_map), lookup_start_object_map->is_prototype_map());
     if is_primitive_map(lookup_start_object_map.deref())
         || Map::is_access_check_needed(lookup_start_object_map.arrow().arrow().arrow())
     {
+        // DCHECK(!is_js_global_object_map(*lookup_start_object_map));
         // The validity cell check for primitive and global proxy receivers does
         // not guarantee that certain native context ever had access to other
         // native context. However, a handler created for one native context could
@@ -638,9 +643,11 @@ pub unsafe fn init_prototype_checks_impl_fill_handler<ICHandler: Copy>(
     // Holder-is-lookup-start-object case itself does not add entries unless
     // there is an optional data2 value provided.
 
+    // DCHECK_IMPLIES(is_js_global_object_map(*lookup_start_object_map), lookup_start_object_map->is_prototype_map());
     if is_primitive_map(lookup_start_object_map.deref())
         || Map::is_access_check_needed(lookup_start_object_map.arrow().arrow().arrow())
     {
+        // DCHECK(!is_js_global_object_map(*lookup_start_object_map));
         // The validity cell check for primitive and global proxy receivers does
         // not guarantee that certain native context ever had access to other
         // native context. However, a handler created for one native context could
@@ -666,6 +673,7 @@ pub unsafe fn init_prototype_checks_impl_fill_handler<ICHandler: Copy>(
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
+            // DCHECK_EQ(2, data_size);
             DataHandler::set_data3(
                 handler.arrow().arrow().arrow() as *mut DataHandler,
                 maybe_data2.deref(),
@@ -688,7 +696,8 @@ pub unsafe fn get_handler_data_size<ICHandler: Copy>(
     data1: MaybeObjectDirectHandle,
     maybe_data2: MaybeObjectDirectHandle,
 ) -> i32 {
-    init_prototype_checks_impl::<ICHandler>(
+    // DCHECK_NOT_NULL(smi_handler);
+    init_prototype_checks_impl(
         isolate,
         DirectHandle::<ICHandler>::new(),
         smi_handler,
@@ -705,10 +714,10 @@ pub unsafe fn init_prototype_checks<ICHandler: Copy>(
     data1: MaybeObjectDirectHandle,
     maybe_data2: MaybeObjectDirectHandle,
 ) {
-    init_prototype_checks_impl_fill_handler::<ICHandler>(
+    init_prototype_checks_impl_fill_handler(
         isolate,
         handler,
-        std::ptr::null_mut::<TaggedSmi>(),
+        ptr::null_mut(),
         lookup_start_object_map,
         data1,
         maybe_data2,
@@ -727,21 +736,22 @@ impl LoadHandler {
         maybe_data2: MaybeObjectDirectHandle,
     ) -> Handle<Self> {
         let data1: MaybeObjectDirectHandle = if maybe_data1.is_null() {
-            MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_js_receiver(holder))
+            MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_js_receiver(holder))
         } else {
             maybe_data1
         };
         let data_size =
             get_handler_data_size::<Self>(isolate, &raw mut smi_handler, lookup_start_object_map, data1, maybe_data2);
-        let validity_cell =
-            DirectHandle::<Union<Smi, Cell>>::from_handle(Map::get_or_create_prototype_chain_validity_cell(
-                lookup_start_object_map,
-                isolate,
-                std::ptr::null_mut::<DirectHandle<PrototypeInfo>>(),
-            ));
+        let validity_cell = DirectHandle::from_handle(Map::get_or_create_prototype_chain_validity_cell(
+            lookup_start_object_map,
+            isolate,
+            ptr::null_mut(),
+        ));
         // There must be a validity cell in case access check is needed.
         // ICs support access checks only for JSGlobalProxy objects and they are
         // guaranteed to have validity cell.
+        // DCHECK_IMPLIES(*validity_cell == Map::NO_VALIDITY_CELL_SENTINEL,
+        //     !DoAccessCheckOnLookupStartObjectBits::decode(smi_handler.value()));
         let handler = Factory::new_load_handler(Isolate::factory(isolate), data_size, AllocationType::Old);
         DataHandler::set_smi_handler(handler.arrow().arrow() as *mut DataHandler, smi_handler);
         DataHandler::set_validity_cell(
@@ -749,13 +759,7 @@ impl LoadHandler {
             validity_cell.deref_2(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        init_prototype_checks::<Self>(
-            isolate,
-            direct_handle::<Self>(handler),
-            lookup_start_object_map,
-            data1,
-            maybe_data2,
-        );
+        init_prototype_checks(isolate, direct_handle(handler), lookup_start_object_map, data1, maybe_data2);
         handler
     }
 
@@ -765,10 +769,9 @@ impl LoadHandler {
     ) -> Handle<Object> {
         let mut smi_handler =
             Smi::from_int(<BitField<LoadHandlerKind, 0, 4>>::encode(LoadHandlerKind::NonExistent) as i32);
-        let data1 =
-            MaybeObjectDirectHandle::with_object(DirectHandle::<Object>::from_handle_null(
-                FactoryBase::<Factory>::null_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-            ));
+        let data1 = MaybeObjectDirectHandle::with_object(DirectHandle::from_handle_null(
+            FactoryBase::<Factory>::null_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ));
         let data_size = get_handler_data_size::<Self>(
             isolate,
             &raw mut smi_handler,
@@ -777,19 +780,24 @@ impl LoadHandler {
             MaybeObjectDirectHandle::new(),
         );
         let mut prototype_info = DirectHandle::<PrototypeInfo>::new();
-        let validity_cell = DirectHandle::<Union<Smi, Cell>>::from_handle(
-            Map::get_or_create_prototype_chain_validity_cell(lookup_start_object_map, isolate, &raw mut prototype_info),
-        );
+        let validity_cell = DirectHandle::from_handle(Map::get_or_create_prototype_chain_validity_cell(
+            lookup_start_object_map,
+            isolate,
+            &raw mut prototype_info,
+        ));
         // There must be a validity cell in case access check is needed.
         // ICs support access checks only for JSGlobalProxy objects and they are
         // guaranteed to have validity cell.
+        // DCHECK_IMPLIES(*validity_cell == Map::NO_VALIDITY_CELL_SENTINEL,
+        //     !DoAccessCheckOnLookupStartObjectBits::decode(smi_handler.value()));
         // Try to fetch cached handler if it was already created.
         let handler_index: i32;
         if validity_cell.deref_2().base.base.eq(Map::NO_VALIDITY_CELL_SENTINEL.base) {
+            rt::dcheck!(1 == data_size);
             // Lookup on lookup start object isn't supported in case of a simple smi
             // handler.
             if !<BitField<bool, 5, 1>>::decode::<{ <BitField<bool, 5, 1>>::MASK_BOOL }>(smi_handler.value() as u32) {
-                return Handle::from_handle::<Smi>(handle::<TaggedSmi, Smi>(smi_handler, isolate));
+                return Handle::from_handle(handle::<Smi, TaggedSmi>(smi_handler, isolate));
             }
             // Handlers with Smi validity cells are not cacheable.
             handler_index = -1;
@@ -803,6 +811,7 @@ impl LoadHandler {
                 if (config as u32 & <BitField<bool, 5, 1>>::MASK_BOOL) != 0 {
                     handler_index = CachedHandlerIndex::LoadNonExistentHandlerWithLookupOnReceiver as i32;
                 } else {
+                    rt::dcheck!((config as u32 & <BitField<bool, 4, 1>>::MASK_BOOL) != 0);
                     // This is a less often used version, we don't cache it.
                     handler_index = -1;
                 }
@@ -812,13 +821,11 @@ impl LoadHandler {
             if handler_index >= 0 {
                 let maybe_handler =
                     PrototypeInfo::cached_handler(prototype_info.arrow().arrow().arrow(), handler_index);
-                if !HeapObject::is_smi::<Union<Smi, Self>>(maybe_handler) {
-                    let handler =
-                        cast::<TaggedUnion<Union<Smi, Self>, TaggedObject>, Tagged<Self>, Self, Union<Smi, Self>>(
-                            maybe_handler,
-                        );
+                if !HeapObject::is_smi(maybe_handler) {
+                    let handler = cast::<Self, Union<Smi, Self>, _, Tagged<Self>>(maybe_handler);
                     // Handler's validity cell must be the up-to-date one.
-                    return Handle::from_handle::<Self>(handle::<Tagged<Self>, Self>(handler, isolate));
+                    // DCHECK_EQ(handler->validity_cell(), *validity_cell);
+                    return Handle::from_handle(handle::<Self, Tagged<Self>>(handler, isolate));
                 }
                 // Proceed with allocating a handler and caching it in prototype info.
             }
@@ -830,9 +837,9 @@ impl LoadHandler {
             validity_cell.deref_2(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        init_prototype_checks::<Self>(
+        init_prototype_checks(
             isolate,
-            direct_handle::<Self>(handler),
+            direct_handle(handler),
             lookup_start_object_map,
             data1,
             MaybeObjectDirectHandle::new(),
@@ -841,11 +848,11 @@ impl LoadHandler {
             PrototypeInfo::set_cached_handler(
                 prototype_info.arrow().arrow().arrow(),
                 handler_index,
-                TaggedUnion::<Union<Smi, Self>, TaggedObject>::from_tagged::<Self>(handler.deref()),
+                TaggedUnion::from_tagged(handler.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
-        Handle::from_handle::<Self>(handler)
+        Handle::from_handle(handler)
     }
 
     pub unsafe fn load_proxy_fast(
@@ -861,31 +868,27 @@ impl LoadHandler {
         DataHandler::set_smi_handler(handler.arrow().arrow() as *mut DataHandler, smi_handler.deref_smi());
         DataHandler::set_validity_cell(
             handler.arrow().arrow() as *mut DataHandler,
-            TaggedUnion::<Union<Smi, Cell>, TaggedObject>::from_tagged_smi(Map::NO_VALIDITY_CELL_SENTINEL),
+            TaggedUnion::from_tagged_smi(Map::NO_VALIDITY_CELL_SENTINEL),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         // data1: target map
-        DataHandler::set_data1(handler.arrow().arrow() as *mut DataHandler, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object_weak(make_weak_heap_object(cast::<Tagged<Map>, TaggedHeapObject, HeapObject, Map>(target_map.deref()))), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        DataHandler::set_data1(handler.arrow().arrow() as *mut DataHandler, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object_weak(make_weak_heap_object(cast::<HeapObject, Map, _, _>(target_map.deref()))), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         // LoadIC
         // data2: handler map
-        DataHandler::set_data2(handler.arrow().arrow() as *mut DataHandler, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object_weak(make_weak_heap_object(cast::<Tagged<Map>, TaggedHeapObject, HeapObject, Map>(handler_map.deref()))), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        DataHandler::set_data2(handler.arrow().arrow() as *mut DataHandler, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object_weak(make_weak_heap_object(cast::<HeapObject, Map, _, _>(handler_map.deref()))), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         // data3: smi handler
         DataHandler::set_data3(
             handler.arrow().arrow() as *mut DataHandler,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
-                get_smi_handler.deref_smi(),
-            ),
+            TaggedUnion::from_tagged_smi(get_smi_handler.deref_smi()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         // CallIC
         // data4: trap method
-        DataHandler::set_data4(handler.arrow().arrow() as *mut DataHandler, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object_weak(make_weak_heap_object(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(trap_method.deref_object()))), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        DataHandler::set_data4(handler.arrow().arrow() as *mut DataHandler, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object_weak(make_weak_heap_object(cast::<HeapObject, Object, _, _>(trap_method.deref_object()))), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         // data5: counter
         DataHandler::set_data5(
             handler.arrow().arrow() as *mut DataHandler,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
-                Smi::zero(),
-            ),
+            TaggedUnion::from_tagged_smi(Smi::zero()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         handler
@@ -904,12 +907,10 @@ impl DataHandler {
             return false;
         }
         if LoadHandler::is_fast_proxy_handler((*a).deref()) && LoadHandler::is_fast_proxy_handler((*b).deref()) {
-            let handler_a = cast::<TaggedHeapObject, Tagged<Self>, Self, HeapObject>(
-                (*a).deref().base.get_heap_object_assume_strong(),
-            );
-            let handler_b = cast::<TaggedHeapObject, Tagged<Self>, Self, HeapObject>(
-                (*b).deref().base.get_heap_object_assume_strong(),
-            );
+            let handler_a =
+                cast::<Self, HeapObject, _, Tagged<Self>>((*a).deref().base.get_heap_object_assume_strong());
+            let handler_b =
+                cast::<Self, HeapObject, _, Tagged<Self>>((*b).deref().base.get_heap_object_assume_strong());
             // Compare all data fields except for the counter, which does not affect
             // the behavior of the handler. Update this when changing the layout of
             // fast proxy handlers (see load_proxy_fast above).
@@ -950,12 +951,11 @@ impl LoadHandler {
             // Validity cell in required for access check (it caches the respective
             // NativeContext) and it's required for the non-masking case to guard
             // against modifications of the whole prototype chain.
-            validity_cell =
-                DirectHandle::<Union<Smi, Cell>>::from_handle(Map::get_or_create_prototype_chain_validity_cell(
-                    lookup_start_object_map,
-                    isolate,
-                    std::ptr::null_mut::<DirectHandle<PrototypeInfo>>(),
-                ));
+            validity_cell = DirectHandle::from_handle(Map::get_or_create_prototype_chain_validity_cell(
+                lookup_start_object_map,
+                isolate,
+                ptr::null_mut(),
+            ));
         }
         let data_size: i32 = 2; // null (holder) + interceptor_info.
         let handler = Factory::new_load_handler(Isolate::factory(isolate), data_size, AllocationType::Old);
@@ -971,16 +971,12 @@ impl LoadHandler {
         );
         DataHandler::set_data1(
             handler.arrow().arrow() as *mut DataHandler,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
-                Null,
-            >(make_weak_null(ReadOnlyRoots::from_isolate(isolate).null_value())),
+            TaggedUnion::from_tagged_weak(make_weak_null(ReadOnlyRoots::from_isolate(isolate).null_value())),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         DataHandler::set_data2(
             handler.arrow().arrow() as *mut DataHandler,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged::<
-                InterceptorInfo,
-            >(interceptor_info.deref()),
+            TaggedUnion::from_tagged(interceptor_info.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         handler
@@ -1036,12 +1032,11 @@ impl StoreHandler {
         let code = Self::elements_transition_and_store_builtin(isolate, store_mode);
         let mut validity_cell = DirectHandle::<Union<Smi, Cell>>::new();
         if !prev_validity_cell.to_handle(&raw mut validity_cell) {
-            validity_cell =
-                DirectHandle::<Union<Smi, Cell>>::from_handle(Map::get_or_create_prototype_chain_validity_cell(
-                    receiver_map,
-                    isolate,
-                    std::ptr::null_mut::<DirectHandle<PrototypeInfo>>(),
-                ));
+            validity_cell = DirectHandle::from_handle(Map::get_or_create_prototype_chain_validity_cell(
+                receiver_map,
+                isolate,
+                ptr::null_mut(),
+            ));
         }
         let handler = Factory::new_store_handler(Isolate::factory(isolate), 1);
         DataHandler::set_smi_handler_code(handler.arrow().arrow() as *mut DataHandler, code.deref());
@@ -1052,24 +1047,24 @@ impl StoreHandler {
         );
         DataHandler::set_data1(
             handler.arrow().arrow() as *mut DataHandler,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
-                Map,
-            >(make_weak::<Map>(transition.deref())),
+            TaggedUnion::from_tagged_weak(make_weak(transition.deref())),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        Handle::from_handle::<Self>(handler)
+        Handle::from_handle(handler)
     }
 
     /// Create a store transition handler which doesn't check prototype chain.
     pub unsafe fn store_own_transition(isolate: *mut Isolate, transition_map: Handle<Map>) -> MaybeObjectHandle {
         let is_dictionary_map = Map::is_dictionary_map(transition_map.arrow().arrow());
         // Declarative handlers don't support access checks.
+        // DCHECK(!transition_map->is_access_check_needed());
         // store_own_transition does not involve any prototype checks.
         if is_dictionary_map {
+            // DCHECK(!is_js_global_object_map(*transition_map));
             let config = <BitField<StoreHandlerKind, 0, 4>>::encode(StoreHandlerKind::Normal) as i32;
             MaybeObjectHandle::with_object_tagged(TaggedObject::from_tagged_impl(Smi::from_int(config).base), isolate)
         } else {
-            MaybeObjectHandle::weak(Handle::<Object>::from_handle::<Map>(transition_map))
+            MaybeObjectHandle::weak(Handle::from_handle(transition_map))
         }
     }
 
@@ -1078,18 +1073,20 @@ impl StoreHandler {
         let is_dictionary_map = Map::is_dictionary_map(transition_map.arrow().arrow());
         // We should not create transition handlers for fast prototype maps
         // because they are not reusable anyway.
+        // DCHECK_IMPLIES(transition_map->is_prototype_map(), is_dictionary_map);
         // Declarative handlers don't support access checks.
+        // DCHECK(!transition_map->is_access_check_needed());
         // Get validity cell value if it is necessary for the handler.
         let mut validity_cell = DirectHandle::<Union<Smi, Cell>>::new();
         if is_dictionary_map || !Map::is_prototype_validity_cell_valid(transition_map.arrow().arrow()) {
-            validity_cell =
-                DirectHandle::<Union<Smi, Cell>>::from_handle(Map::get_or_create_prototype_chain_validity_cell(
-                    DirectHandle::<Map>::from_handle(transition_map),
-                    isolate,
-                    std::ptr::null_mut::<DirectHandle<PrototypeInfo>>(),
-                ));
+            validity_cell = DirectHandle::from_handle(Map::get_or_create_prototype_chain_validity_cell(
+                DirectHandle::from_handle(transition_map),
+                isolate,
+                ptr::null_mut(),
+            ));
         }
         if is_dictionary_map {
+            // DCHECK(!is_js_global_object_map(*transition_map));
             let handler = Factory::new_store_handler(Isolate::factory(isolate), 0);
             // Store normal with enabled lookup on receiver.
             let config = (<BitField<StoreHandlerKind, 0, 4>>::encode(StoreHandlerKind::Normal)
@@ -1100,7 +1097,7 @@ impl StoreHandler {
                 validity_cell.deref_2(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            MaybeObjectHandle::with_object(Handle::<Object>::from_handle::<Self>(handler))
+            MaybeObjectHandle::with_object(Handle::from_handle(handler))
         } else {
             // Ensure the transition map contains a valid prototype validity cell.
             if !validity_cell.is_null() {
@@ -1111,7 +1108,7 @@ impl StoreHandler {
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
-            MaybeObjectHandle::weak(Handle::<Object>::from_handle::<Map>(transition_map))
+            MaybeObjectHandle::weak(Handle::from_handle(transition_map))
         }
     }
 
@@ -1124,20 +1121,21 @@ impl StoreHandler {
         maybe_data2: MaybeObjectDirectHandle,
     ) -> Handle<Object> {
         let data1: MaybeObjectDirectHandle = if maybe_data1.is_null() {
-            MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_js_receiver(holder))
+            MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_js_receiver(holder))
         } else {
             maybe_data1
         };
         let data_size = get_handler_data_size::<Self>(isolate, &raw mut smi_handler, receiver_map, data1, maybe_data2);
-        let validity_cell =
-            DirectHandle::<Union<Smi, Cell>>::from_handle(Map::get_or_create_prototype_chain_validity_cell(
-                receiver_map,
-                isolate,
-                std::ptr::null_mut::<DirectHandle<PrototypeInfo>>(),
-            ));
+        let validity_cell = DirectHandle::from_handle(Map::get_or_create_prototype_chain_validity_cell(
+            receiver_map,
+            isolate,
+            ptr::null_mut(),
+        ));
         // There must be a validity cell in case access check is needed.
         // ICs support access checks only for JSGlobalProxy objects and they are
         // guaranteed to have validity cell.
+        // DCHECK_IMPLIES(*validity_cell == Map::NO_VALIDITY_CELL_SENTINEL,
+        //     !DoAccessCheckOnLookupStartObjectBits::decode(smi_handler.value()));
         let handler = Factory::new_store_handler(Isolate::factory(isolate), data_size);
         DataHandler::set_smi_handler(handler.arrow().arrow() as *mut DataHandler, smi_handler);
         DataHandler::set_validity_cell(
@@ -1145,8 +1143,8 @@ impl StoreHandler {
             validity_cell.deref_2(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        init_prototype_checks::<Self>(isolate, direct_handle::<Self>(handler), receiver_map, data1, maybe_data2);
-        Handle::from_handle::<Self>(handler)
+        init_prototype_checks(isolate, direct_handle(handler), receiver_map, data1, maybe_data2);
+        Handle::from_handle(handler)
     }
 
     /// Creates handler for storing a property to receiver object with an
@@ -1174,12 +1172,11 @@ impl StoreHandler {
             // Validity cell in required for access check (it caches the respective
             // NativeContext) and it's required for the non-masking case to guard
             // against modifications of the whole prototype chain.
-            validity_cell =
-                DirectHandle::<Union<Smi, Cell>>::from_handle(Map::get_or_create_prototype_chain_validity_cell(
-                    lookup_start_object_map,
-                    isolate,
-                    std::ptr::null_mut::<DirectHandle<PrototypeInfo>>(),
-                ));
+            validity_cell = DirectHandle::from_handle(Map::get_or_create_prototype_chain_validity_cell(
+                lookup_start_object_map,
+                isolate,
+                ptr::null_mut(),
+            ));
         }
         let data_size: i32 = 2; // null (holder) + interceptor_info.
         let handler = Factory::new_store_handler(Isolate::factory(isolate), data_size);
@@ -1195,16 +1192,12 @@ impl StoreHandler {
         );
         DataHandler::set_data1(
             handler.arrow().arrow() as *mut DataHandler,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
-                Null,
-            >(make_weak_null(ReadOnlyRoots::from_isolate(isolate).null_value())),
+            TaggedUnion::from_tagged_weak(make_weak_null(ReadOnlyRoots::from_isolate(isolate).null_value())),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         DataHandler::set_data2(
             handler.arrow().arrow() as *mut DataHandler,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged::<
-                InterceptorInfo,
-            >(interceptor_info.deref()),
+            TaggedUnion::from_tagged(interceptor_info.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         handler
@@ -1217,15 +1210,15 @@ impl StoreHandler {
         receiver: DirectHandle<JSReceiver>,
     ) -> Handle<Object> {
         let smi_handler = Self::store_proxy_with_isolate(isolate);
-        if receiver.is_identical_to::<JSProxy>(proxy) {
-            return Handle::from_handle::<Smi>(smi_handler);
+        if receiver.is_identical_to(proxy) {
+            return Handle::from_handle(smi_handler);
         }
         Self::store_through_prototype(
             isolate,
             receiver_map,
-            DirectHandle::<JSReceiver>::from_handle_js_proxy(proxy),
+            DirectHandle::from_handle_js_proxy(proxy),
             smi_handler.deref_smi(),
-            MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_handle_js_proxy(proxy)),
+            MaybeObjectDirectHandle::weak(DirectHandle::from_handle_js_proxy(proxy)),
             MaybeObjectDirectHandle::new(),
         )
     }

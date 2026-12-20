@@ -4,22 +4,21 @@
 //
 // From test/unittests/heap/cppgc-js/traced-reference-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::allocation::{ConstructWithIsolate, make_garbage_collected_5};
 use crate::include::cppgc::heap::HeapSweepingType;
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::prefinalizer::PrefinalizerRegistration;
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::include::cppgc::visitor::Visitor;
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
+use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_cppgc::{JSVisitor, TraceTraitTracedReference};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::Object;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_traced_handle::{TracedReference, TracedReferenceBase};
 use crate::include::v8_value::Value;
 use crate::lib::atomic::{AtomicBool, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
@@ -53,7 +52,6 @@ use crate::src::heap::marking_state::MarkingState;
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_objects::JSReceiver;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
 use crate::test_::unittests::copies::lib::memory::make_unique_0_object;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_object;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
@@ -87,44 +85,36 @@ pub struct TracedReferenceTestResetFromLocalTest {
 impl TracedReferenceTestResetFromLocalTest {
     pub unsafe fn test_body(this: *mut Self) {
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         let mut ref_ = TracedReference::<Object>::new();
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ref_.base.base.base.is_empty()),
+                        assertion_result: AssertionResult::from_bool_2(ref_.base.base.base.is_empty()),
                         expected_result: true
                     }
                 );
@@ -140,7 +130,7 @@ impl TracedReferenceTestResetFromLocalTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             37,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -183,9 +173,9 @@ impl TracedReferenceTestResetFromLocalTest {
                     }
                 }
             }
-            TracedReference::<Object>::reset(
+            TracedReference::reset(
                 &raw mut ref_,
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 &raw const local,
@@ -194,7 +184,7 @@ impl TracedReferenceTestResetFromLocalTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ref_.base.base.base.is_empty()),
+                        assertion_result: AssertionResult::from_bool_2(ref_.base.base.base.is_empty()),
                         expected_result: false
                     }
                 );
@@ -210,7 +200,7 @@ impl TracedReferenceTestResetFromLocalTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             40,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -227,7 +217,7 @@ impl TracedReferenceTestResetFromLocalTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<TracedReference<Object>, Local<Object>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"ref".as_ptr(),
                     c"local".as_ptr(),
@@ -260,7 +250,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ResetFromLocal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 29)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 29), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 29), UniquePtrTracedReferenceTestResetFromLocalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TracedReferenceTestResetFromLocalTest>, UniquePtrTracedReferenceTestResetFromLocalTest>(TestFactoryImpl::<TracedReferenceTestResetFromLocalTest>::new_traced_reference_test_reset_from_local_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ResetFromLocal".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 29)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 29), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 29), UniquePtrTracedReferenceTestResetFromLocalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestResetFromLocalTest>(TestFactoryImpl::<TracedReferenceTestResetFromLocalTest>::new_traced_reference_test_reset_from_local_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -290,7 +280,7 @@ pub static TRACED_REFERENCE_TEST_RESET_FROM_LOCAL_TEST_VTABLE: rt::Const<(
     rt::VTable<TracedReferenceTestResetFromLocalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedReferenceTestResetFromLocalTestVtable {
         destroy: TracedReferenceTestResetFromLocalTest::destroy,
         delete: |p0| unsafe {
@@ -313,41 +303,33 @@ pub struct TracedReferenceTestConstructFromLocalTest {
 impl TracedReferenceTestConstructFromLocalTest {
     pub unsafe fn test_body(this: *mut Self) {
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             rt::local!(
                 ref_ = TracedReference::<Object>::construct_with_isolate(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -360,7 +342,7 @@ impl TracedReferenceTestConstructFromLocalTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool((*ref_).base.base.base.is_empty()),
+                        assertion_result: AssertionResult::from_bool_2((*ref_).base.base.base.is_empty()),
                         expected_result: false
                     }
                 );
@@ -376,7 +358,7 @@ impl TracedReferenceTestConstructFromLocalTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             53,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -393,13 +375,7 @@ impl TracedReferenceTestConstructFromLocalTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<TracedReference<Object>, Local<Object>>(
-                    &raw mut gtest_ar,
-                    c"ref".as_ptr(),
-                    c"local".as_ptr(),
-                    ref_,
-                    &raw const local,
-                );
+                EqHelper::compare(&raw mut gtest_ar, c"ref".as_ptr(), c"local".as_ptr(), ref_, &raw const local);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -426,7 +402,7 @@ pub static TRACED_REFERENCE_TEST_CONSTRUCT_FROM_LOCAL_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_traced_reference_test_construct_from_local_test_test_info() {
     *TRACED_REFERENCE_TEST_CONSTRUCT_FROM_LOCAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstructFromLocal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 45)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 45), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 45), UniquePtrTracedReferenceTestConstructFromLocalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TracedReferenceTestConstructFromLocalTest>, UniquePtrTracedReferenceTestConstructFromLocalTest>(TestFactoryImpl::<TracedReferenceTestConstructFromLocalTest>::new_traced_reference_test_construct_from_local_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstructFromLocal".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 45)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 45), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 45), UniquePtrTracedReferenceTestConstructFromLocalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestConstructFromLocalTest>(TestFactoryImpl::<TracedReferenceTestConstructFromLocalTest>::new_traced_reference_test_construct_from_local_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -456,7 +432,7 @@ pub static TRACED_REFERENCE_TEST_CONSTRUCT_FROM_LOCAL_TEST_VTABLE: rt::Const<(
     rt::VTable<TracedReferenceTestConstructFromLocalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedReferenceTestConstructFromLocalTestVtable {
         destroy: TracedReferenceTestConstructFromLocalTest::destroy,
         delete: |p0| unsafe {
@@ -479,41 +455,33 @@ pub struct TracedReferenceTestResetTest {
 impl TracedReferenceTestResetTest {
     pub unsafe fn test_body(this: *mut Self) {
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             rt::local!(
                 ref_ = TracedReference::<Object>::construct_with_isolate(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -526,7 +494,7 @@ impl TracedReferenceTestResetTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool((*ref_).base.base.base.is_empty()),
+                        assertion_result: AssertionResult::from_bool_2((*ref_).base.base.base.is_empty()),
                         expected_result: false
                     }
                 );
@@ -542,7 +510,7 @@ impl TracedReferenceTestResetTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             66,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -559,13 +527,7 @@ impl TracedReferenceTestResetTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<TracedReference<Object>, Local<Object>>(
-                    &raw mut gtest_ar,
-                    c"ref".as_ptr(),
-                    c"local".as_ptr(),
-                    ref_,
-                    &raw const local,
-                );
+                EqHelper::compare(&raw mut gtest_ar, c"ref".as_ptr(), c"local".as_ptr(), ref_, &raw const local);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -589,7 +551,7 @@ impl TracedReferenceTestResetTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool((*ref_).base.base.base.is_empty()),
+                        assertion_result: AssertionResult::from_bool_2((*ref_).base.base.base.is_empty()),
                         expected_result: true
                     }
                 );
@@ -605,7 +567,7 @@ impl TracedReferenceTestResetTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             69,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -650,12 +612,12 @@ pub static TRACED_REFERENCE_TEST_RESET_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_traced_reference_test_reset_test_test_info() {
     *TRACED_REFERENCE_TEST_RESET_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Reset".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -673,10 +635,7 @@ pub unsafe fn start_traced_reference_test_reset_test_test_info() {
                 58,
             ),
             UniquePtrTracedReferenceTestResetTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TracedReferenceTestResetTest>,
-                    UniquePtrTracedReferenceTestResetTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestResetTest>(
                     TestFactoryImpl::<TracedReferenceTestResetTest>::new_traced_reference_test_reset_test(),
                 ))
                 .0,
@@ -710,7 +669,7 @@ pub struct TracedReferenceTestResetTestVtable {
 pub static TRACED_REFERENCE_TEST_RESET_TEST_VTABLE: rt::Const<(rt::VTable<TracedReferenceTestResetTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TracedReferenceTestResetTestVtable {
             destroy: TracedReferenceTestResetTest::destroy,
             delete: |p0| unsafe {
@@ -733,41 +692,33 @@ pub struct TracedReferenceTestCopyTest {
 impl TracedReferenceTestCopyTest {
     pub unsafe fn test_body(this: *mut Self) {
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             rt::local!(
                 ref_ = TracedReference::<Object>::construct_with_isolate(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -780,13 +731,7 @@ impl TracedReferenceTestCopyTest {
             rt::local!(ref_copy2 = TracedReference::<Object>::construct_copy(ref_));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<TracedReference<Object>, Local<Object>>(
-                    &raw mut gtest_ar,
-                    c"ref".as_ptr(),
-                    c"local".as_ptr(),
-                    ref_,
-                    &raw const local,
-                );
+                EqHelper::compare(&raw mut gtest_ar, c"ref".as_ptr(), c"local".as_ptr(), ref_, &raw const local);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -807,7 +752,7 @@ impl TracedReferenceTestCopyTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<TracedReference<Object>, Local<Object>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"ref_copy1".as_ptr(),
                     c"local".as_ptr(),
@@ -834,7 +779,7 @@ impl TracedReferenceTestCopyTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<TracedReference<Object>, Local<Object>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"ref_copy2".as_ptr(),
                     c"local".as_ptr(),
@@ -868,12 +813,12 @@ pub static TRACED_REFERENCE_TEST_COPY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_traced_reference_test_copy_test_test_info() {
     *TRACED_REFERENCE_TEST_COPY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Copy".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -891,10 +836,7 @@ pub unsafe fn start_traced_reference_test_copy_test_test_info() {
                 74,
             ),
             UniquePtrTracedReferenceTestCopyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TracedReferenceTestCopyTest>,
-                    UniquePtrTracedReferenceTestCopyTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestCopyTest>(
                     TestFactoryImpl::<TracedReferenceTestCopyTest>::new_traced_reference_test_copy_test(),
                 ))
                 .0,
@@ -928,7 +870,7 @@ pub struct TracedReferenceTestCopyTestVtable {
 pub static TRACED_REFERENCE_TEST_COPY_TEST_VTABLE: rt::Const<(rt::VTable<TracedReferenceTestCopyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TracedReferenceTestCopyTestVtable {
             destroy: TracedReferenceTestCopyTest::destroy,
             delete: |p0| unsafe {
@@ -951,41 +893,33 @@ pub struct TracedReferenceTestCopyHeterogenousTest {
 impl TracedReferenceTestCopyHeterogenousTest {
     pub unsafe fn test_body(this: *mut Self) {
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             rt::local!(
                 ref_ = TracedReference::<Object>::construct_with_isolate(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -998,13 +932,7 @@ impl TracedReferenceTestCopyHeterogenousTest {
             rt::local!(ref_copy2 = TracedReference::<Value>::construct_from_copy(ref_));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<TracedReference<Object>, Local<Object>>(
-                    &raw mut gtest_ar,
-                    c"ref".as_ptr(),
-                    c"local".as_ptr(),
-                    ref_,
-                    &raw const local,
-                );
+                EqHelper::compare(&raw mut gtest_ar, c"ref".as_ptr(), c"local".as_ptr(), ref_, &raw const local);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1025,7 +953,7 @@ impl TracedReferenceTestCopyHeterogenousTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<TracedReference<Value>, Local<Object>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"ref_copy1".as_ptr(),
                     c"local".as_ptr(),
@@ -1052,7 +980,7 @@ impl TracedReferenceTestCopyHeterogenousTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<TracedReference<Value>, Local<Object>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"ref_copy2".as_ptr(),
                     c"local".as_ptr(),
@@ -1085,7 +1013,7 @@ pub static TRACED_REFERENCE_TEST_COPY_HETEROGENOUS_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_traced_reference_test_copy_heterogenous_test_test_info() {
     *TRACED_REFERENCE_TEST_COPY_HETEROGENOUS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CopyHeterogenous".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 90)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 90), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 90), UniquePtrTracedReferenceTestCopyHeterogenousTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TracedReferenceTestCopyHeterogenousTest>, UniquePtrTracedReferenceTestCopyHeterogenousTest>(TestFactoryImpl::<TracedReferenceTestCopyHeterogenousTest>::new_traced_reference_test_copy_heterogenous_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CopyHeterogenous".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 90)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 90), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 90), UniquePtrTracedReferenceTestCopyHeterogenousTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestCopyHeterogenousTest>(TestFactoryImpl::<TracedReferenceTestCopyHeterogenousTest>::new_traced_reference_test_copy_heterogenous_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1115,7 +1043,7 @@ pub static TRACED_REFERENCE_TEST_COPY_HETEROGENOUS_TEST_VTABLE: rt::Const<(
     rt::VTable<TracedReferenceTestCopyHeterogenousTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedReferenceTestCopyHeterogenousTestVtable {
         destroy: TracedReferenceTestCopyHeterogenousTest::destroy,
         delete: |p0| unsafe {
@@ -1138,41 +1066,33 @@ pub struct TracedReferenceTestMoveTest {
 impl TracedReferenceTestMoveTest {
     pub unsafe fn test_body(this: *mut Self) {
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             rt::local!(
                 ref_ = TracedReference::<Object>::construct_with_isolate(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -1187,7 +1107,7 @@ impl TracedReferenceTestMoveTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool((*ref_).base.base.base.is_empty()),
+                        assertion_result: AssertionResult::from_bool_2((*ref_).base.base.base.is_empty()),
                         expected_result: true
                     }
                 );
@@ -1203,7 +1123,7 @@ impl TracedReferenceTestMoveTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             116,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1222,7 +1142,7 @@ impl TracedReferenceTestMoveTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool((*ref_moved1).base.base.base.is_empty()),
+                        assertion_result: AssertionResult::from_bool_2((*ref_moved1).base.base.base.is_empty()),
                         expected_result: true
                     }
                 );
@@ -1238,7 +1158,7 @@ impl TracedReferenceTestMoveTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             117,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1255,7 +1175,7 @@ impl TracedReferenceTestMoveTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<TracedReference<Object>, Local<Object>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"ref_moved2".as_ptr(),
                     c"local".as_ptr(),
@@ -1289,12 +1209,12 @@ pub static TRACED_REFERENCE_TEST_MOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_traced_reference_test_move_test_test_info() {
     *TRACED_REFERENCE_TEST_MOVE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Move".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1312,10 +1232,7 @@ pub unsafe fn start_traced_reference_test_move_test_test_info() {
                 106,
             ),
             UniquePtrTracedReferenceTestMoveTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TracedReferenceTestMoveTest>,
-                    UniquePtrTracedReferenceTestMoveTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestMoveTest>(
                     TestFactoryImpl::<TracedReferenceTestMoveTest>::new_traced_reference_test_move_test(),
                 ))
                 .0,
@@ -1349,7 +1266,7 @@ pub struct TracedReferenceTestMoveTestVtable {
 pub static TRACED_REFERENCE_TEST_MOVE_TEST_VTABLE: rt::Const<(rt::VTable<TracedReferenceTestMoveTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TracedReferenceTestMoveTestVtable {
             destroy: TracedReferenceTestMoveTest::destroy,
             delete: |p0| unsafe {
@@ -1372,41 +1289,33 @@ pub struct TracedReferenceTestMoveHeterogenousTest {
 impl TracedReferenceTestMoveHeterogenousTest {
     pub unsafe fn test_body(this: *mut Self) {
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             rt::local!(
                 ref1 = TracedReference::<Object>::construct_with_isolate(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -1418,7 +1327,7 @@ impl TracedReferenceTestMoveHeterogenousTest {
             rt::local!(ref_moved1 = TracedReference::<Value>::construct(ref1));
             rt::local!(
                 ref2 = TracedReference::<Object>::construct_with_isolate(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -1432,7 +1341,7 @@ impl TracedReferenceTestMoveHeterogenousTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool((*ref1).base.base.base.is_empty()),
+                        assertion_result: AssertionResult::from_bool_2((*ref1).base.base.base.is_empty()),
                         expected_result: true
                     }
                 );
@@ -1448,7 +1357,7 @@ impl TracedReferenceTestMoveHeterogenousTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             133,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1465,7 +1374,7 @@ impl TracedReferenceTestMoveHeterogenousTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<TracedReference<Value>, Local<Object>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"ref_moved1".as_ptr(),
                     c"local".as_ptr(),
@@ -1497,7 +1406,7 @@ impl TracedReferenceTestMoveHeterogenousTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<TracedReference<Object>, Local<Object>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"ref_moved2".as_ptr(),
                     c"local".as_ptr(),
@@ -1530,7 +1439,7 @@ pub static TRACED_REFERENCE_TEST_MOVE_HETEROGENOUS_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_traced_reference_test_move_heterogenous_test_test_info() {
     *TRACED_REFERENCE_TEST_MOVE_HETEROGENOUS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoveHeterogenous".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 122)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 122), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 122), UniquePtrTracedReferenceTestMoveHeterogenousTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TracedReferenceTestMoveHeterogenousTest>, UniquePtrTracedReferenceTestMoveHeterogenousTest>(TestFactoryImpl::<TracedReferenceTestMoveHeterogenousTest>::new_traced_reference_test_move_heterogenous_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoveHeterogenous".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 122)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 122), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 122), UniquePtrTracedReferenceTestMoveHeterogenousTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestMoveHeterogenousTest>(TestFactoryImpl::<TracedReferenceTestMoveHeterogenousTest>::new_traced_reference_test_move_heterogenous_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1560,7 +1469,7 @@ pub static TRACED_REFERENCE_TEST_MOVE_HETEROGENOUS_TEST_VTABLE: rt::Const<(
     rt::VTable<TracedReferenceTestMoveHeterogenousTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedReferenceTestMoveHeterogenousTestVtable {
         destroy: TracedReferenceTestMoveHeterogenousTest::destroy,
         delete: |p0| unsafe {
@@ -1583,41 +1492,33 @@ pub struct TracedReferenceTestEqualityTest {
 impl TracedReferenceTestEqualityTest {
     pub unsafe fn test_body(this: *mut Self) {
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local1 = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local1 = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             rt::local!(
                 ref1 = TracedReference::<Object>::construct_with_isolate(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -1628,7 +1529,7 @@ impl TracedReferenceTestEqualityTest {
             );
             rt::local!(
                 ref2 = TracedReference::<Object>::construct_with_isolate(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -1639,13 +1540,7 @@ impl TracedReferenceTestEqualityTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<TracedReference<Object>, TracedReference<Object>>(
-                    &raw mut gtest_ar,
-                    c"ref1".as_ptr(),
-                    c"ref2".as_ptr(),
-                    ref1,
-                    ref2,
-                );
+                EqHelper::compare(&raw mut gtest_ar, c"ref1".as_ptr(), c"ref2".as_ptr(), ref1, ref2);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1666,13 +1561,7 @@ impl TracedReferenceTestEqualityTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<TracedReference<Object>, TracedReference<Object>>(
-                    &raw mut gtest_ar,
-                    c"ref2".as_ptr(),
-                    c"ref1".as_ptr(),
-                    ref2,
-                    ref1,
-                );
+                EqHelper::compare(&raw mut gtest_ar, c"ref2".as_ptr(), c"ref1".as_ptr(), ref2, ref1);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1691,22 +1580,17 @@ impl TracedReferenceTestEqualityTest {
                     }
                 }
             }
-            let local2 = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local2 = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             rt::local!(
                 ref3 = TracedReference::<Object>::construct_with_isolate(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -1717,13 +1601,7 @@ impl TracedReferenceTestEqualityTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_traced_reference::<Object, Object>(
-                    &raw mut gtest_ar,
-                    c"ref2".as_ptr(),
-                    c"ref3".as_ptr(),
-                    ref2,
-                    ref3,
-                );
+                cmp_helper_ne_traced_reference(&raw mut gtest_ar, c"ref2".as_ptr(), c"ref3".as_ptr(), ref2, ref3);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1744,13 +1622,7 @@ impl TracedReferenceTestEqualityTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_traced_reference::<Object, Object>(
-                    &raw mut gtest_ar,
-                    c"ref3".as_ptr(),
-                    c"ref2".as_ptr(),
-                    ref3,
-                    ref2,
-                );
+                cmp_helper_ne_traced_reference(&raw mut gtest_ar, c"ref3".as_ptr(), c"ref2".as_ptr(), ref3, ref2);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1778,12 +1650,12 @@ pub static TRACED_REFERENCE_TEST_EQUALITY_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_traced_reference_test_equality_test_test_info() {
     *TRACED_REFERENCE_TEST_EQUALITY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Equality".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1801,10 +1673,7 @@ pub unsafe fn start_traced_reference_test_equality_test_test_info() {
                 140,
             ),
             UniquePtrTracedReferenceTestEqualityTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TracedReferenceTestEqualityTest>,
-                    UniquePtrTracedReferenceTestEqualityTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestEqualityTest>(
                     TestFactoryImpl::<TracedReferenceTestEqualityTest>::new_traced_reference_test_equality_test(),
                 ))
                 .0,
@@ -1838,7 +1707,7 @@ pub struct TracedReferenceTestEqualityTestVtable {
 pub static TRACED_REFERENCE_TEST_EQUALITY_TEST_VTABLE: rt::Const<(rt::VTable<TracedReferenceTestEqualityTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TracedReferenceTestEqualityTestVtable {
             destroy: TracedReferenceTestEqualityTest::destroy,
             delete: |p0| unsafe {
@@ -1861,41 +1730,33 @@ pub struct TracedReferenceTestEqualityHeterogenousTest {
 impl TracedReferenceTestEqualityHeterogenousTest {
     pub unsafe fn test_body(this: *mut Self) {
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local1 = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local1 = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             rt::local!(
                 ref1 = TracedReference::<Object>::construct_with_isolate(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -1906,7 +1767,7 @@ impl TracedReferenceTestEqualityHeterogenousTest {
             );
             rt::local!(
                 ref2 = TracedReference::<Value>::construct_with_isolate_object(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -1917,13 +1778,7 @@ impl TracedReferenceTestEqualityHeterogenousTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<TracedReference<Object>, TracedReference<Value>>(
-                    &raw mut gtest_ar,
-                    c"ref1".as_ptr(),
-                    c"ref2".as_ptr(),
-                    ref1,
-                    ref2,
-                );
+                EqHelper::compare(&raw mut gtest_ar, c"ref1".as_ptr(), c"ref2".as_ptr(), ref1, ref2);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1944,13 +1799,7 @@ impl TracedReferenceTestEqualityHeterogenousTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<TracedReference<Value>, TracedReference<Object>>(
-                    &raw mut gtest_ar,
-                    c"ref2".as_ptr(),
-                    c"ref1".as_ptr(),
-                    ref2,
-                    ref1,
-                );
+                EqHelper::compare(&raw mut gtest_ar, c"ref2".as_ptr(), c"ref1".as_ptr(), ref2, ref1);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1969,22 +1818,17 @@ impl TracedReferenceTestEqualityHeterogenousTest {
                     }
                 }
             }
-            let local2 = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local2 = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             rt::local!(
                 ref3 = TracedReference::<Object>::construct_with_isolate(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -1995,13 +1839,7 @@ impl TracedReferenceTestEqualityHeterogenousTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_traced_reference::<Value, Object>(
-                    &raw mut gtest_ar,
-                    c"ref2".as_ptr(),
-                    c"ref3".as_ptr(),
-                    ref2,
-                    ref3,
-                );
+                cmp_helper_ne_traced_reference(&raw mut gtest_ar, c"ref2".as_ptr(), c"ref3".as_ptr(), ref2, ref3);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -2022,13 +1860,7 @@ impl TracedReferenceTestEqualityHeterogenousTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_traced_reference::<Object, Value>(
-                    &raw mut gtest_ar,
-                    c"ref3".as_ptr(),
-                    c"ref2".as_ptr(),
-                    ref3,
-                    ref2,
-                );
+                cmp_helper_ne_traced_reference(&raw mut gtest_ar, c"ref3".as_ptr(), c"ref2".as_ptr(), ref3, ref2);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -2055,7 +1887,7 @@ pub static TRACED_REFERENCE_TEST_EQUALITY_HETEROGENOUS_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_traced_reference_test_equality_heterogenous_test_test_info() {
     *TRACED_REFERENCE_TEST_EQUALITY_HETEROGENOUS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EqualityHeterogenous".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 159)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 159), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 159), UniquePtrTracedReferenceTestEqualityHeterogenousTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TracedReferenceTestEqualityHeterogenousTest>, UniquePtrTracedReferenceTestEqualityHeterogenousTest>(TestFactoryImpl::<TracedReferenceTestEqualityHeterogenousTest>::new_traced_reference_test_equality_heterogenous_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EqualityHeterogenous".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 159)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 159), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 159), UniquePtrTracedReferenceTestEqualityHeterogenousTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestEqualityHeterogenousTest>(TestFactoryImpl::<TracedReferenceTestEqualityHeterogenousTest>::new_traced_reference_test_equality_heterogenous_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2085,7 +1917,7 @@ pub static TRACED_REFERENCE_TEST_EQUALITY_HETEROGENOUS_TEST_VTABLE: rt::Const<(
     rt::VTable<TracedReferenceTestEqualityHeterogenousTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedReferenceTestEqualityHeterogenousTestVtable {
         destroy: TracedReferenceTestEqualityHeterogenousTest::destroy,
         delete: |p0| unsafe {
@@ -2123,7 +1955,7 @@ impl JSVisitorForTesting {
     pub unsafe fn visit(this: *mut Self, ref_: *const TracedReferenceBase) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TracedReferenceBase, Local<Object>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"ref".as_ptr(),
                 c"expected_object_".as_ptr(),
@@ -2208,7 +2040,7 @@ pub struct JSVisitorForTestingVtable {
 pub static JS_VISITOR_FOR_TESTING_VTABLE: rt::Const<(rt::VTable<JSVisitorForTestingVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JSVisitorForTestingVtable {
             destroy: JSVisitorForTesting::destroy,
             delete: |p0| unsafe {
@@ -2246,41 +2078,33 @@ pub struct TracedReferenceTestTracedReferenceTraceTest {
 impl TracedReferenceTestTracedReferenceTraceTest {
     pub unsafe fn test_body(this: *mut Self) {
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             rt::local!(
                 js_member = TracedReference::<Object>::construct_with_isolate(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -2292,13 +2116,13 @@ impl TracedReferenceTestTracedReferenceTraceTest {
             let mut visitor = JSVisitorForTesting::new(local);
             // Cast to cppgc::Visitor to ensure that we dispatch through the base
             // visitor and use traits.
-            Visitor::trace_object::<TracedReference<Object>, TraceTraitTracedReference<TracedReference<Object>>>(
+            Visitor::trace_object::<_, TraceTraitTracedReference<TracedReference<Object>>>(
                 &raw mut visitor.base.base,
                 js_member,
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"1u".as_ptr(),
                     c"visitor.visit_count()".as_ptr(),
@@ -2331,7 +2155,7 @@ pub static TRACED_REFERENCE_TEST_TRACED_REFERENCE_TRACE_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_traced_reference_test_traced_reference_trace_test_test_info() {
     *TRACED_REFERENCE_TEST_TRACED_REFERENCE_TRACE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TracedReferenceTrace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 201)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 201), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 201), UniquePtrTracedReferenceTestTracedReferenceTraceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TracedReferenceTestTracedReferenceTraceTest>, UniquePtrTracedReferenceTestTracedReferenceTraceTest>(TestFactoryImpl::<TracedReferenceTestTracedReferenceTraceTest>::new_traced_reference_test_traced_reference_trace_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TracedReferenceTrace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 201)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 201), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 201), UniquePtrTracedReferenceTestTracedReferenceTraceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestTracedReferenceTraceTest>(TestFactoryImpl::<TracedReferenceTestTracedReferenceTraceTest>::new_traced_reference_test_traced_reference_trace_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2361,7 +2185,7 @@ pub static TRACED_REFERENCE_TEST_TRACED_REFERENCE_TRACE_TEST_VTABLE: rt::Const<(
     rt::VTable<TracedReferenceTestTracedReferenceTraceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedReferenceTestTracedReferenceTraceTestVtable {
         destroy: TracedReferenceTestTracedReferenceTraceTest::destroy,
         delete: |p0| unsafe {
@@ -2383,15 +2207,14 @@ pub struct TracedReferenceTestNoWriteBarrierOnConstructionTest {
 
 impl TracedReferenceTestNoWriteBarrierOnConstructionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             {
                 rt::temp!(t, Message);
                 rt::temp!(t_2, AssertHelper);
                 Message::construct(t.p());
-                let a = Message::shl_i8_array::<48>(
-                    t.live(),
-                    rt::literal(b"Write barrier tests require incremental marking\0"),
-                ) as *const Message;
+                let a =
+                    Message::shl_i8_array(t.live(), rt::literal(b"Write barrier tests require incremental marking\0"))
+                        as *const Message;
                 AssertHelper::construct(
                     t_2.p(),
                     TestPartResultType::Skip,
@@ -2404,42 +2227,32 @@ impl TracedReferenceTestNoWriteBarrierOnConstructionTest {
             return;
         }
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, true);
-            let state = MarkingState::new(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            let state = MarkingState::new(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >,
@@ -2448,13 +2261,13 @@ impl TracedReferenceTestNoWriteBarrierOnConstructionTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(state.base.is_unmarked(cast::<
-                            Tagged<JSReceiver>,
-                            TaggedHeapObject,
+                        assertion_result: AssertionResult::from_bool_2(state.base.is_unmarked(cast::<
                             HeapObject,
                             JSReceiver,
+                            _,
+                            _,
                         >(
-                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const local)).deref()
+                            Utils::open_direct_handle_object(Local::deref(&raw const local)).deref()
                         ))),
                         expected_result: true
                     }
@@ -2471,7 +2284,7 @@ impl TracedReferenceTestNoWriteBarrierOnConstructionTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             231,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2490,7 +2303,7 @@ impl TracedReferenceTestNoWriteBarrierOnConstructionTest {
             rt::scoped!(
                 UniquePtrObjectTracedReference,
                 ref_ = make_unique_0_object(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -2503,13 +2316,13 @@ impl TracedReferenceTestNoWriteBarrierOnConstructionTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(state.base.is_unmarked(cast::<
-                            Tagged<JSReceiver>,
-                            TaggedHeapObject,
+                        assertion_result: AssertionResult::from_bool_2(state.base.is_unmarked(cast::<
                             HeapObject,
                             JSReceiver,
+                            _,
+                            _,
                         >(
-                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const local)).deref()
+                            Utils::open_direct_handle_object(Local::deref(&raw const local)).deref()
                         ))),
                         expected_result: true
                     }
@@ -2526,7 +2339,7 @@ impl TracedReferenceTestNoWriteBarrierOnConstructionTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             236,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2550,40 +2363,7 @@ pub static TRACED_REFERENCE_TEST_NO_WRITE_BARRIER_ON_CONSTRUCTION_TEST_TEST_INFO
 
 pub unsafe fn start_traced_reference_test_no_write_barrier_on_construction_test_test_info() {
     *TRACED_REFERENCE_TEST_NO_WRITE_BARRIER_ON_CONSTRUCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NoWriteBarrierOnConstruction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                217,
-            ))
-            .0,
-            get_type_id_test_with_heap_internals(),
-            SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
-                217,
-            ),
-            SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
-                217,
-            ),
-            UniquePtrTracedReferenceTestNoWriteBarrierOnConstructionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TracedReferenceTestNoWriteBarrierOnConstructionTest>,
-                    UniquePtrTracedReferenceTestNoWriteBarrierOnConstructionTest,
-                >(TestFactoryImpl::<
-                    TracedReferenceTestNoWriteBarrierOnConstructionTest,
-                >::new_traced_reference_test_no_write_barrier_on_construction_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoWriteBarrierOnConstruction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 217)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 217), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 217), UniquePtrTracedReferenceTestNoWriteBarrierOnConstructionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestNoWriteBarrierOnConstructionTest>(TestFactoryImpl::<TracedReferenceTestNoWriteBarrierOnConstructionTest>::new_traced_reference_test_no_write_barrier_on_construction_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2615,7 +2395,7 @@ pub static TRACED_REFERENCE_TEST_NO_WRITE_BARRIER_ON_CONSTRUCTION_TEST_VTABLE: r
     rt::VTable<TracedReferenceTestNoWriteBarrierOnConstructionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedReferenceTestNoWriteBarrierOnConstructionTestVtable {
         destroy: TracedReferenceTestNoWriteBarrierOnConstructionTest::destroy,
         delete: |p0| unsafe {
@@ -2637,15 +2417,14 @@ pub struct TracedReferenceTestWriteBarrierForOnHeapResetTest {
 
 impl TracedReferenceTestWriteBarrierForOnHeapResetTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             {
                 rt::temp!(t, Message);
                 rt::temp!(t_2, AssertHelper);
                 Message::construct(t.p());
-                let a = Message::shl_i8_array::<48>(
-                    t.live(),
-                    rt::literal(b"Write barrier tests require incremental marking\0"),
-                ) as *const Message;
+                let a =
+                    Message::shl_i8_array(t.live(), rt::literal(b"Write barrier tests require incremental marking\0"))
+                        as *const Message;
                 AssertHelper::construct(
                     t_2.p(),
                     TestPartResultType::Skip,
@@ -2658,48 +2437,36 @@ impl TracedReferenceTestWriteBarrierForOnHeapResetTest {
             return;
         }
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             rt::scoped!(
                 UniquePtrObjectTracedReference,
-                ref_ = make_unique::<TracedReference<Object>, UniquePtrObjectTracedReference>(
-                    TracedReference::<Object>::new()
-                )
+                ref_ = make_unique::<_, UniquePtrObjectTracedReference>(TracedReference::<Object>::new())
             );
             TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, true);
-            let state = MarkingState::new(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            let state = MarkingState::new(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >,
@@ -2708,13 +2475,13 @@ impl TracedReferenceTestWriteBarrierForOnHeapResetTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(state.base.is_unmarked(cast::<
-                            Tagged<JSReceiver>,
-                            TaggedHeapObject,
+                        assertion_result: AssertionResult::from_bool_2(state.base.is_unmarked(cast::<
                             HeapObject,
                             JSReceiver,
+                            _,
+                            _,
                         >(
-                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const local)).deref()
+                            Utils::open_direct_handle_object(Local::deref(&raw const local)).deref()
                         ))),
                         expected_result: true
                     }
@@ -2731,7 +2498,7 @@ impl TracedReferenceTestWriteBarrierForOnHeapResetTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             255,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2747,9 +2514,9 @@ impl TracedReferenceTestWriteBarrierForOnHeapResetTest {
                     return;
                 }
             }
-            TracedReference::<Object>::reset(
+            TracedReference::reset(
                 ref_.arrow(),
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 &raw const local,
@@ -2758,13 +2525,13 @@ impl TracedReferenceTestWriteBarrierForOnHeapResetTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(state.base.is_unmarked(cast::<
-                            Tagged<JSReceiver>,
-                            TaggedHeapObject,
+                        assertion_result: AssertionResult::from_bool_2(state.base.is_unmarked(cast::<
                             HeapObject,
                             JSReceiver,
+                            _,
+                            _,
                         >(
-                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const local)).deref()
+                            Utils::open_direct_handle_object(Local::deref(&raw const local)).deref()
                         ))),
                         expected_result: false
                     }
@@ -2781,7 +2548,7 @@ impl TracedReferenceTestWriteBarrierForOnHeapResetTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             258,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2805,7 +2572,7 @@ pub static TRACED_REFERENCE_TEST_WRITE_BARRIER_FOR_ON_HEAP_RESET_TEST_TEST_INFO:
 
 pub unsafe fn start_traced_reference_test_write_barrier_for_on_heap_reset_test_test_info() {
     *TRACED_REFERENCE_TEST_WRITE_BARRIER_FOR_ON_HEAP_RESET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WriteBarrierForOnHeapReset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 240)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 240), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 240), UniquePtrTracedReferenceTestWriteBarrierForOnHeapResetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TracedReferenceTestWriteBarrierForOnHeapResetTest>, UniquePtrTracedReferenceTestWriteBarrierForOnHeapResetTest>(TestFactoryImpl::<TracedReferenceTestWriteBarrierForOnHeapResetTest>::new_traced_reference_test_write_barrier_for_on_heap_reset_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WriteBarrierForOnHeapReset".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 240)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 240), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 240), UniquePtrTracedReferenceTestWriteBarrierForOnHeapResetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestWriteBarrierForOnHeapResetTest>(TestFactoryImpl::<TracedReferenceTestWriteBarrierForOnHeapResetTest>::new_traced_reference_test_write_barrier_for_on_heap_reset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2836,7 +2603,7 @@ pub static TRACED_REFERENCE_TEST_WRITE_BARRIER_FOR_ON_HEAP_RESET_TEST_VTABLE: rt
     rt::VTable<TracedReferenceTestWriteBarrierForOnHeapResetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedReferenceTestWriteBarrierForOnHeapResetTestVtable {
         destroy: TracedReferenceTestWriteBarrierForOnHeapResetTest::destroy,
         delete: |p0| unsafe {
@@ -2858,15 +2625,14 @@ pub struct TracedReferenceTestWriteBarrierForOnStackResetTest {
 
 impl TracedReferenceTestWriteBarrierForOnStackResetTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             {
                 rt::temp!(t, Message);
                 rt::temp!(t_2, AssertHelper);
                 Message::construct(t.p());
-                let a = Message::shl_i8_array::<48>(
-                    t.live(),
-                    rt::literal(b"Write barrier tests require incremental marking\0"),
-                ) as *const Message;
+                let a =
+                    Message::shl_i8_array(t.live(), rt::literal(b"Write barrier tests require incremental marking\0"))
+                        as *const Message;
                 AssertHelper::construct(
                     t_2.p(),
                     TestPartResultType::Skip,
@@ -2879,43 +2645,33 @@ impl TracedReferenceTestWriteBarrierForOnStackResetTest {
             return;
         }
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             let mut ref_ = TracedReference::<Object>::new();
             TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, true);
-            let state = MarkingState::new(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            let state = MarkingState::new(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >,
@@ -2924,13 +2680,13 @@ impl TracedReferenceTestWriteBarrierForOnStackResetTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(state.base.is_unmarked(cast::<
-                            Tagged<JSReceiver>,
-                            TaggedHeapObject,
+                        assertion_result: AssertionResult::from_bool_2(state.base.is_unmarked(cast::<
                             HeapObject,
                             JSReceiver,
+                            _,
+                            _,
                         >(
-                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const local)).deref()
+                            Utils::open_direct_handle_object(Local::deref(&raw const local)).deref()
                         ))),
                         expected_result: true
                     }
@@ -2947,7 +2703,7 @@ impl TracedReferenceTestWriteBarrierForOnStackResetTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             277,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2963,9 +2719,9 @@ impl TracedReferenceTestWriteBarrierForOnStackResetTest {
                     return;
                 }
             }
-            TracedReference::<Object>::reset(
+            TracedReference::reset(
                 &raw mut ref_,
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 &raw const local,
@@ -2974,13 +2730,13 @@ impl TracedReferenceTestWriteBarrierForOnStackResetTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(state.base.is_unmarked(cast::<
-                            Tagged<JSReceiver>,
-                            TaggedHeapObject,
+                        assertion_result: AssertionResult::from_bool_2(state.base.is_unmarked(cast::<
                             HeapObject,
                             JSReceiver,
+                            _,
+                            _,
                         >(
-                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const local)).deref()
+                            Utils::open_direct_handle_object(Local::deref(&raw const local)).deref()
                         ))),
                         expected_result: false
                     }
@@ -2997,7 +2753,7 @@ impl TracedReferenceTestWriteBarrierForOnStackResetTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             280,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3021,7 +2777,7 @@ pub static TRACED_REFERENCE_TEST_WRITE_BARRIER_FOR_ON_STACK_RESET_TEST_TEST_INFO
 
 pub unsafe fn start_traced_reference_test_write_barrier_for_on_stack_reset_test_test_info() {
     *TRACED_REFERENCE_TEST_WRITE_BARRIER_FOR_ON_STACK_RESET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WriteBarrierForOnStackReset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 262)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 262), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 262), UniquePtrTracedReferenceTestWriteBarrierForOnStackResetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TracedReferenceTestWriteBarrierForOnStackResetTest>, UniquePtrTracedReferenceTestWriteBarrierForOnStackResetTest>(TestFactoryImpl::<TracedReferenceTestWriteBarrierForOnStackResetTest>::new_traced_reference_test_write_barrier_for_on_stack_reset_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WriteBarrierForOnStackReset".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 262)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 262), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 262), UniquePtrTracedReferenceTestWriteBarrierForOnStackResetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestWriteBarrierForOnStackResetTest>(TestFactoryImpl::<TracedReferenceTestWriteBarrierForOnStackResetTest>::new_traced_reference_test_write_barrier_for_on_stack_reset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3052,7 +2808,7 @@ pub static TRACED_REFERENCE_TEST_WRITE_BARRIER_FOR_ON_STACK_RESET_TEST_VTABLE: r
     rt::VTable<TracedReferenceTestWriteBarrierForOnStackResetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedReferenceTestWriteBarrierForOnStackResetTestVtable {
         destroy: TracedReferenceTestWriteBarrierForOnStackResetTest::destroy,
         delete: |p0| unsafe {
@@ -3074,15 +2830,14 @@ pub struct TracedReferenceTestWriteBarrierOnHeapCopyTest {
 
 impl TracedReferenceTestWriteBarrierOnHeapCopyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             {
                 rt::temp!(t, Message);
                 rt::temp!(t_2, AssertHelper);
                 Message::construct(t.p());
-                let a = Message::shl_i8_array::<48>(
-                    t.live(),
-                    rt::literal(b"Write barrier tests require incremental marking\0"),
-                ) as *const Message;
+                let a =
+                    Message::shl_i8_array(t.live(), rt::literal(b"Write barrier tests require incremental marking\0"))
+                        as *const Message;
                 AssertHelper::construct(
                     t_2.p(),
                     TestPartResultType::Skip,
@@ -3095,42 +2850,34 @@ impl TracedReferenceTestWriteBarrierOnHeapCopyTest {
             return;
         }
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             rt::scoped!(
                 UniquePtrObjectTracedReference,
                 ref_from = make_unique_0_object(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -3141,15 +2888,10 @@ impl TracedReferenceTestWriteBarrierOnHeapCopyTest {
             );
             rt::scoped!(
                 UniquePtrObjectTracedReference,
-                ref_to = make_unique::<TracedReference<Object>, UniquePtrObjectTracedReference>(TracedReference::<
-                    Object,
-                >::new(
-                ))
+                ref_to = make_unique::<_, UniquePtrObjectTracedReference>(TracedReference::<Object>::new())
             );
             TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, true);
-            let state = MarkingState::new(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            let state = MarkingState::new(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >,
@@ -3158,13 +2900,13 @@ impl TracedReferenceTestWriteBarrierOnHeapCopyTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(state.base.is_unmarked(cast::<
-                            Tagged<JSReceiver>,
-                            TaggedHeapObject,
+                        assertion_result: AssertionResult::from_bool_2(state.base.is_unmarked(cast::<
                             HeapObject,
                             JSReceiver,
+                            _,
+                            _,
                         >(
-                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const local)).deref()
+                            Utils::open_direct_handle_object(Local::deref(&raw const local)).deref()
                         ))),
                         expected_result: true
                     }
@@ -3181,7 +2923,7 @@ impl TracedReferenceTestWriteBarrierOnHeapCopyTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             301,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3197,12 +2939,12 @@ impl TracedReferenceTestWriteBarrierOnHeapCopyTest {
                     return;
                 }
             }
-            TracedReference::<Object>::assign_rhs(ref_to.deref(), ref_from.deref());
+            TracedReference::assign_rhs(ref_to.deref(), ref_from.deref());
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(!(*ref_from.arrow()).base.base.base.is_empty()),
+                        assertion_result: AssertionResult::from_bool_2(!(*ref_from.arrow()).base.base.base.is_empty()),
                         expected_result: true
                     }
                 );
@@ -3218,7 +2960,7 @@ impl TracedReferenceTestWriteBarrierOnHeapCopyTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             303,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3237,13 +2979,13 @@ impl TracedReferenceTestWriteBarrierOnHeapCopyTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(state.base.is_unmarked(cast::<
-                            Tagged<JSReceiver>,
-                            TaggedHeapObject,
+                        assertion_result: AssertionResult::from_bool_2(state.base.is_unmarked(cast::<
                             HeapObject,
                             JSReceiver,
+                            _,
+                            _,
                         >(
-                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const local)).deref()
+                            Utils::open_direct_handle_object(Local::deref(&raw const local)).deref()
                         ))),
                         expected_result: false
                     }
@@ -3260,7 +3002,7 @@ impl TracedReferenceTestWriteBarrierOnHeapCopyTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             305,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3284,7 +3026,7 @@ pub static TRACED_REFERENCE_TEST_WRITE_BARRIER_ON_HEAP_COPY_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_traced_reference_test_write_barrier_on_heap_copy_test_test_info() {
     *TRACED_REFERENCE_TEST_WRITE_BARRIER_ON_HEAP_COPY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WriteBarrierOnHeapCopy".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 284)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 284), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 284), UniquePtrTracedReferenceTestWriteBarrierOnHeapCopyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TracedReferenceTestWriteBarrierOnHeapCopyTest>, UniquePtrTracedReferenceTestWriteBarrierOnHeapCopyTest>(TestFactoryImpl::<TracedReferenceTestWriteBarrierOnHeapCopyTest>::new_traced_reference_test_write_barrier_on_heap_copy_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WriteBarrierOnHeapCopy".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 284)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 284), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 284), UniquePtrTracedReferenceTestWriteBarrierOnHeapCopyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestWriteBarrierOnHeapCopyTest>(TestFactoryImpl::<TracedReferenceTestWriteBarrierOnHeapCopyTest>::new_traced_reference_test_write_barrier_on_heap_copy_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3314,7 +3056,7 @@ pub static TRACED_REFERENCE_TEST_WRITE_BARRIER_ON_HEAP_COPY_TEST_VTABLE: rt::Con
     rt::VTable<TracedReferenceTestWriteBarrierOnHeapCopyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedReferenceTestWriteBarrierOnHeapCopyTestVtable {
         destroy: TracedReferenceTestWriteBarrierOnHeapCopyTest::destroy,
         delete: |p0| unsafe {
@@ -3336,15 +3078,14 @@ pub struct TracedReferenceTestWriteBarrierForOnStackCopyTest {
 
 impl TracedReferenceTestWriteBarrierForOnStackCopyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             {
                 rt::temp!(t, Message);
                 rt::temp!(t_2, AssertHelper);
                 Message::construct(t.p());
-                let a = Message::shl_i8_array::<48>(
-                    t.live(),
-                    rt::literal(b"Write barrier tests require incremental marking\0"),
-                ) as *const Message;
+                let a =
+                    Message::shl_i8_array(t.live(), rt::literal(b"Write barrier tests require incremental marking\0"))
+                        as *const Message;
                 AssertHelper::construct(
                     t_2.p(),
                     TestPartResultType::Skip,
@@ -3357,42 +3098,34 @@ impl TracedReferenceTestWriteBarrierForOnStackCopyTest {
             return;
         }
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             rt::scoped!(
                 UniquePtrObjectTracedReference,
                 ref_from = make_unique_0_object(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -3403,9 +3136,7 @@ impl TracedReferenceTestWriteBarrierForOnStackCopyTest {
             );
             let mut ref_to = TracedReference::<Object>::new();
             TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, true);
-            let state = MarkingState::new(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            let state = MarkingState::new(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >,
@@ -3414,13 +3145,13 @@ impl TracedReferenceTestWriteBarrierForOnStackCopyTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(state.base.is_unmarked(cast::<
-                            Tagged<JSReceiver>,
-                            TaggedHeapObject,
+                        assertion_result: AssertionResult::from_bool_2(state.base.is_unmarked(cast::<
                             HeapObject,
                             JSReceiver,
+                            _,
+                            _,
                         >(
-                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const local)).deref()
+                            Utils::open_direct_handle_object(Local::deref(&raw const local)).deref()
                         ))),
                         expected_result: true
                     }
@@ -3437,7 +3168,7 @@ impl TracedReferenceTestWriteBarrierForOnStackCopyTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             326,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3453,12 +3184,12 @@ impl TracedReferenceTestWriteBarrierForOnStackCopyTest {
                     return;
                 }
             }
-            TracedReference::<Object>::assign_rhs(&raw mut ref_to, ref_from.deref());
+            TracedReference::assign_rhs(&raw mut ref_to, ref_from.deref());
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(!(*ref_from.arrow()).base.base.base.is_empty()),
+                        assertion_result: AssertionResult::from_bool_2(!(*ref_from.arrow()).base.base.base.is_empty()),
                         expected_result: true
                     }
                 );
@@ -3474,7 +3205,7 @@ impl TracedReferenceTestWriteBarrierForOnStackCopyTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             328,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3493,13 +3224,13 @@ impl TracedReferenceTestWriteBarrierForOnStackCopyTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(state.base.is_unmarked(cast::<
-                            Tagged<JSReceiver>,
-                            TaggedHeapObject,
+                        assertion_result: AssertionResult::from_bool_2(state.base.is_unmarked(cast::<
                             HeapObject,
                             JSReceiver,
+                            _,
+                            _,
                         >(
-                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const local)).deref()
+                            Utils::open_direct_handle_object(Local::deref(&raw const local)).deref()
                         ))),
                         expected_result: false
                     }
@@ -3516,7 +3247,7 @@ impl TracedReferenceTestWriteBarrierForOnStackCopyTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             330,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3540,7 +3271,7 @@ pub static TRACED_REFERENCE_TEST_WRITE_BARRIER_FOR_ON_STACK_COPY_TEST_TEST_INFO:
 
 pub unsafe fn start_traced_reference_test_write_barrier_for_on_stack_copy_test_test_info() {
     *TRACED_REFERENCE_TEST_WRITE_BARRIER_FOR_ON_STACK_COPY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WriteBarrierForOnStackCopy".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 309)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 309), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 309), UniquePtrTracedReferenceTestWriteBarrierForOnStackCopyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TracedReferenceTestWriteBarrierForOnStackCopyTest>, UniquePtrTracedReferenceTestWriteBarrierForOnStackCopyTest>(TestFactoryImpl::<TracedReferenceTestWriteBarrierForOnStackCopyTest>::new_traced_reference_test_write_barrier_for_on_stack_copy_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WriteBarrierForOnStackCopy".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 309)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 309), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 309), UniquePtrTracedReferenceTestWriteBarrierForOnStackCopyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestWriteBarrierForOnStackCopyTest>(TestFactoryImpl::<TracedReferenceTestWriteBarrierForOnStackCopyTest>::new_traced_reference_test_write_barrier_for_on_stack_copy_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3571,7 +3302,7 @@ pub static TRACED_REFERENCE_TEST_WRITE_BARRIER_FOR_ON_STACK_COPY_TEST_VTABLE: rt
     rt::VTable<TracedReferenceTestWriteBarrierForOnStackCopyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedReferenceTestWriteBarrierForOnStackCopyTestVtable {
         destroy: TracedReferenceTestWriteBarrierForOnStackCopyTest::destroy,
         delete: |p0| unsafe {
@@ -3593,15 +3324,14 @@ pub struct TracedReferenceTestWriteBarrierForOnHeapMoveTest {
 
 impl TracedReferenceTestWriteBarrierForOnHeapMoveTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             {
                 rt::temp!(t, Message);
                 rt::temp!(t_2, AssertHelper);
                 Message::construct(t.p());
-                let a = Message::shl_i8_array::<48>(
-                    t.live(),
-                    rt::literal(b"Write barrier tests require incremental marking\0"),
-                ) as *const Message;
+                let a =
+                    Message::shl_i8_array(t.live(), rt::literal(b"Write barrier tests require incremental marking\0"))
+                        as *const Message;
                 AssertHelper::construct(
                     t_2.p(),
                     TestPartResultType::Skip,
@@ -3614,42 +3344,34 @@ impl TracedReferenceTestWriteBarrierForOnHeapMoveTest {
             return;
         }
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             rt::scoped!(
                 UniquePtrObjectTracedReference,
                 ref_from = make_unique_0_object(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -3660,15 +3382,10 @@ impl TracedReferenceTestWriteBarrierForOnHeapMoveTest {
             );
             rt::scoped!(
                 UniquePtrObjectTracedReference,
-                ref_to = make_unique::<TracedReference<Object>, UniquePtrObjectTracedReference>(TracedReference::<
-                    Object,
-                >::new(
-                ))
+                ref_to = make_unique::<_, UniquePtrObjectTracedReference>(TracedReference::<Object>::new())
             );
             TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, true);
-            let state = MarkingState::new(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            let state = MarkingState::new(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >,
@@ -3677,13 +3394,13 @@ impl TracedReferenceTestWriteBarrierForOnHeapMoveTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(state.base.is_unmarked(cast::<
-                            Tagged<JSReceiver>,
-                            TaggedHeapObject,
+                        assertion_result: AssertionResult::from_bool_2(state.base.is_unmarked(cast::<
                             HeapObject,
                             JSReceiver,
+                            _,
+                            _,
                         >(
-                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const local)).deref()
+                            Utils::open_direct_handle_object(Local::deref(&raw const local)).deref()
                         ))),
                         expected_result: true
                     }
@@ -3700,7 +3417,7 @@ impl TracedReferenceTestWriteBarrierForOnHeapMoveTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             351,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3716,12 +3433,12 @@ impl TracedReferenceTestWriteBarrierForOnHeapMoveTest {
                     return;
                 }
             }
-            TracedReference::<Object>::assign_move(ref_to.deref(), ref_from.deref());
+            TracedReference::assign_move(ref_to.deref(), ref_from.deref());
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool((*ref_from.arrow()).base.base.base.is_empty()),
+                        assertion_result: AssertionResult::from_bool_2((*ref_from.arrow()).base.base.base.is_empty()),
                         expected_result: true
                     }
                 );
@@ -3737,7 +3454,7 @@ impl TracedReferenceTestWriteBarrierForOnHeapMoveTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             353,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3757,13 +3474,13 @@ impl TracedReferenceTestWriteBarrierForOnHeapMoveTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(state.base.is_unmarked(cast::<
-                            Tagged<JSReceiver>,
-                            TaggedHeapObject,
+                        assertion_result: AssertionResult::from_bool_2(state.base.is_unmarked(cast::<
                             HeapObject,
                             JSReceiver,
+                            _,
+                            _,
                         >(
-                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const local)).deref()
+                            Utils::open_direct_handle_object(Local::deref(&raw const local)).deref()
                         ))),
                         expected_result: false
                     }
@@ -3780,7 +3497,7 @@ impl TracedReferenceTestWriteBarrierForOnHeapMoveTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             355,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3804,7 +3521,7 @@ pub static TRACED_REFERENCE_TEST_WRITE_BARRIER_FOR_ON_HEAP_MOVE_TEST_TEST_INFO: 
 
 pub unsafe fn start_traced_reference_test_write_barrier_for_on_heap_move_test_test_info() {
     *TRACED_REFERENCE_TEST_WRITE_BARRIER_FOR_ON_HEAP_MOVE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WriteBarrierForOnHeapMove".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 334)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 334), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 334), UniquePtrTracedReferenceTestWriteBarrierForOnHeapMoveTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TracedReferenceTestWriteBarrierForOnHeapMoveTest>, UniquePtrTracedReferenceTestWriteBarrierForOnHeapMoveTest>(TestFactoryImpl::<TracedReferenceTestWriteBarrierForOnHeapMoveTest>::new_traced_reference_test_write_barrier_for_on_heap_move_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WriteBarrierForOnHeapMove".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 334)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 334), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 334), UniquePtrTracedReferenceTestWriteBarrierForOnHeapMoveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestWriteBarrierForOnHeapMoveTest>(TestFactoryImpl::<TracedReferenceTestWriteBarrierForOnHeapMoveTest>::new_traced_reference_test_write_barrier_for_on_heap_move_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3834,7 +3551,7 @@ pub static TRACED_REFERENCE_TEST_WRITE_BARRIER_FOR_ON_HEAP_MOVE_TEST_VTABLE: rt:
     rt::VTable<TracedReferenceTestWriteBarrierForOnHeapMoveTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedReferenceTestWriteBarrierForOnHeapMoveTestVtable {
         destroy: TracedReferenceTestWriteBarrierForOnHeapMoveTest::destroy,
         delete: |p0| unsafe {
@@ -3856,15 +3573,14 @@ pub struct TracedReferenceTestWriteBarrierForOnStackMoveTest {
 
 impl TracedReferenceTestWriteBarrierForOnStackMoveTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             {
                 rt::temp!(t, Message);
                 rt::temp!(t_2, AssertHelper);
                 Message::construct(t.p());
-                let a = Message::shl_i8_array::<48>(
-                    t.live(),
-                    rt::literal(b"Write barrier tests require incremental marking\0"),
-                ) as *const Message;
+                let a =
+                    Message::shl_i8_array(t.live(), rt::literal(b"Write barrier tests require incremental marking\0"))
+                        as *const Message;
                 AssertHelper::construct(
                     t_2.p(),
                     TestPartResultType::Skip,
@@ -3877,42 +3593,34 @@ impl TracedReferenceTestWriteBarrierForOnStackMoveTest {
             return;
         }
         let context = Context::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let local = Local::<Object>::make(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            let local = Local::make(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
             rt::scoped!(
                 UniquePtrObjectTracedReference,
                 ref_from = make_unique_0_object(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    WithIsolateMixin::v8_isolate(
                         this as *const WithIsolateMixin<
                             WithCppHeap<TestWithPlatform>,
                             { CountersMode::NoCounters as u32 },
@@ -3923,9 +3631,7 @@ impl TracedReferenceTestWriteBarrierForOnStackMoveTest {
             );
             let mut ref_to = TracedReference::<Object>::new();
             TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, true);
-            let state = MarkingState::new(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            let state = MarkingState::new(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >,
@@ -3934,13 +3640,13 @@ impl TracedReferenceTestWriteBarrierForOnStackMoveTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(state.base.is_unmarked(cast::<
-                            Tagged<JSReceiver>,
-                            TaggedHeapObject,
+                        assertion_result: AssertionResult::from_bool_2(state.base.is_unmarked(cast::<
                             HeapObject,
                             JSReceiver,
+                            _,
+                            _,
                         >(
-                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const local)).deref()
+                            Utils::open_direct_handle_object(Local::deref(&raw const local)).deref()
                         ))),
                         expected_result: true
                     }
@@ -3957,7 +3663,7 @@ impl TracedReferenceTestWriteBarrierForOnStackMoveTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             376,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3973,12 +3679,12 @@ impl TracedReferenceTestWriteBarrierForOnStackMoveTest {
                     return;
                 }
             }
-            TracedReference::<Object>::assign_move(&raw mut ref_to, ref_from.deref());
+            TracedReference::assign_move(&raw mut ref_to, ref_from.deref());
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool((*ref_from.arrow()).base.base.base.is_empty()),
+                        assertion_result: AssertionResult::from_bool_2((*ref_from.arrow()).base.base.base.is_empty()),
                         expected_result: true
                     }
                 );
@@ -3994,7 +3700,7 @@ impl TracedReferenceTestWriteBarrierForOnStackMoveTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             378,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4014,13 +3720,13 @@ impl TracedReferenceTestWriteBarrierForOnStackMoveTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(state.base.is_unmarked(cast::<
-                            Tagged<JSReceiver>,
-                            TaggedHeapObject,
+                        assertion_result: AssertionResult::from_bool_2(state.base.is_unmarked(cast::<
                             HeapObject,
                             JSReceiver,
+                            _,
+                            _,
                         >(
-                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const local)).deref()
+                            Utils::open_direct_handle_object(Local::deref(&raw const local)).deref()
                         ))),
                         expected_result: false
                     }
@@ -4037,7 +3743,7 @@ impl TracedReferenceTestWriteBarrierForOnStackMoveTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                             380,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4061,7 +3767,7 @@ pub static TRACED_REFERENCE_TEST_WRITE_BARRIER_FOR_ON_STACK_MOVE_TEST_TEST_INFO:
 
 pub unsafe fn start_traced_reference_test_write_barrier_for_on_stack_move_test_test_info() {
     *TRACED_REFERENCE_TEST_WRITE_BARRIER_FOR_ON_STACK_MOVE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WriteBarrierForOnStackMove".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 359)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 359), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 359), UniquePtrTracedReferenceTestWriteBarrierForOnStackMoveTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TracedReferenceTestWriteBarrierForOnStackMoveTest>, UniquePtrTracedReferenceTestWriteBarrierForOnStackMoveTest>(TestFactoryImpl::<TracedReferenceTestWriteBarrierForOnStackMoveTest>::new_traced_reference_test_write_barrier_for_on_stack_move_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WriteBarrierForOnStackMove".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 359)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 359), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 359), UniquePtrTracedReferenceTestWriteBarrierForOnStackMoveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceTestWriteBarrierForOnStackMoveTest>(TestFactoryImpl::<TracedReferenceTestWriteBarrierForOnStackMoveTest>::new_traced_reference_test_write_barrier_for_on_stack_move_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4092,7 +3798,7 @@ pub static TRACED_REFERENCE_TEST_WRITE_BARRIER_FOR_ON_STACK_MOVE_TEST_VTABLE: rt
     rt::VTable<TracedReferenceTestWriteBarrierForOnStackMoveTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedReferenceTestWriteBarrierForOnStackMoveTestVtable {
         destroy: TracedReferenceTestWriteBarrierForOnStackMoveTest::destroy,
         delete: |p0| unsafe {
@@ -4119,7 +3825,7 @@ impl ResettingPreFinalizer {
     #[inline]
     pub unsafe fn invoke_pre_finalizer(liveness_broker: *const LivenessBroker, object: *mut rt::c_void) -> bool {
         let self_ = object as *mut Self;
-        if LivenessBroker::is_heap_object_alive_resetting_pre_finalizer(liveness_broker, self_) {
+        if LivenessBroker::is_heap_object_alive(liveness_broker, self_) {
             return false;
         }
         Self::dispose(self_);
@@ -4133,12 +3839,12 @@ impl ResettingPreFinalizer {
             this as *mut rt::c_void,
             Some(Self::invoke_pre_finalizer),
         );
-        TracedReference::<Object>::construct_with_isolate(&raw mut (*this).ref_, isolate, object);
+        TracedReference::construct_with_isolate(&raw mut (*this).ref_, isolate, object);
     }
 
     #[inline]
     pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::trace_object::<TracedReference<Object>, TraceTraitTracedReference<TracedReference<Object>>>(
+        Visitor::trace_object::<_, TraceTraitTracedReference<TracedReference<Object>>>(
             visitor,
             &raw const (*this).ref_,
         );
@@ -4170,59 +3876,41 @@ impl TracedReferencePreFinalizerTestPreFinalizerResetDoesNotDoubleFreeNodeTest {
         // node dying in the next GC, and hence would become the free list head.
         UnifiedHeapTest::collect_garbage_without_embedder_stack(this as *mut UnifiedHeapTest, HeapSweepingType::Atomic);
         {
-            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-                WithCppHeap<TestWithPlatform>,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+            let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
             // Deliberately not rooted: it must be dead by the next GC.
             make_garbage_collected_5::<
-                *mut *mut Isolate,
-                *mut Local<Object>,
                 ResettingPreFinalizer,
                 *mut Isolate,
                 Local<Object>,
+                *mut *mut Isolate,
+                *mut Local<Object>,
             >(
                 UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest),
-                &mut WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                &mut WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
-                &mut Object::make(
-                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    ),
-                ),
+                &mut Object::make(WithIsolateMixin::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                )),
             );
         }
         UnifiedHeapTest::collect_garbage_without_embedder_stack(this as *mut UnifiedHeapTest, HeapSweepingType::Atomic);
-        let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            WithCppHeap<TestWithPlatform>,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _handles = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
-        let first = Object::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            ),
-        );
-        let second = Object::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            ),
-        );
+        let first = Object::make(WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        ));
+        let second = Object::make(WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        ));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Local::<Object>::ne(
-                        &raw const first,
-                        &raw const second
-                    )),
+                    assertion_result: AssertionResult::from_bool_2(Local::ne(&raw const first, &raw const second)),
                     expected_result: true
                 }
             );
@@ -4238,7 +3926,7 @@ impl TracedReferencePreFinalizerTestPreFinalizerResetDoesNotDoubleFreeNodeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc"),
                         435,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4256,7 +3944,7 @@ impl TracedReferencePreFinalizerTestPreFinalizerResetDoesNotDoubleFreeNodeTest {
         }
         rt::local!(
             ref1 = TracedReference::<Object>::construct_with_isolate(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
                 ),
                 first
@@ -4264,7 +3952,7 @@ impl TracedReferencePreFinalizerTestPreFinalizerResetDoesNotDoubleFreeNodeTest {
         );
         rt::local!(
             ref2 = TracedReference::<Object>::construct_with_isolate(
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
                 ),
                 second
@@ -4274,13 +3962,7 @@ impl TracedReferencePreFinalizerTestPreFinalizerResetDoesNotDoubleFreeNodeTest {
         // free, creating `ref2` reused `ref1`'s node and overwrote its object.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TracedReference<Object>, Local<Object>>(
-                &raw mut gtest_ar,
-                c"ref1".as_ptr(),
-                c"first".as_ptr(),
-                ref1,
-                &raw const first,
-            );
+            EqHelper::compare(&raw mut gtest_ar, c"ref1".as_ptr(), c"first".as_ptr(), ref1, &raw const first);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -4301,13 +3983,7 @@ impl TracedReferencePreFinalizerTestPreFinalizerResetDoesNotDoubleFreeNodeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_traced_reference::<Object, Object>(
-                &raw mut gtest_ar,
-                c"ref1".as_ptr(),
-                c"ref2".as_ptr(),
-                ref1,
-                ref2,
-            );
+            cmp_helper_ne_traced_reference(&raw mut gtest_ar, c"ref1".as_ptr(), c"ref2".as_ptr(), ref1, ref2);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -4335,7 +4011,7 @@ pub static TRACED_REFERENCE_PRE_FINALIZER_TEST_PRE_FINALIZER_RESET_DOES_NOT_DOUB
 
 pub unsafe fn start_traced_reference_pre_finalizer_test_pre_finalizer_reset_does_not_double_free_node_test_test_info() {
     *TRACED_REFERENCE_PRE_FINALIZER_TEST_PRE_FINALIZER_RESET_DOES_NOT_DOUBLE_FREE_NODE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TracedReferencePreFinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PreFinalizerResetDoesNotDoubleFreeNode".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 418)).0, get_type_id_unified_heap_test(), SuiteApiResolver::<UnifiedHeapTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 418), SuiteApiResolver::<UnifiedHeapTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 418), UniquePtrTracedReferencePreFinalizerTestPreFinalizerResetDoesNotDoubleFreeNodeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TracedReferencePreFinalizerTestPreFinalizerResetDoesNotDoubleFreeNodeTest>, UniquePtrTracedReferencePreFinalizerTestPreFinalizerResetDoesNotDoubleFreeNodeTest>(TestFactoryImpl::<TracedReferencePreFinalizerTestPreFinalizerResetDoesNotDoubleFreeNodeTest>::new_traced_reference_pre_finalizer_test_pre_finalizer_reset_does_not_double_free_node_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedReferencePreFinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PreFinalizerResetDoesNotDoubleFreeNode".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 418)).0, get_type_id_unified_heap_test(), SuiteApiResolver::<UnifiedHeapTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 418), SuiteApiResolver::<UnifiedHeapTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 418), UniquePtrTracedReferencePreFinalizerTestPreFinalizerResetDoesNotDoubleFreeNodeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedReferencePreFinalizerTestPreFinalizerResetDoesNotDoubleFreeNodeTest>(TestFactoryImpl::<TracedReferencePreFinalizerTestPreFinalizerResetDoesNotDoubleFreeNodeTest>::new_traced_reference_pre_finalizer_test_pre_finalizer_reset_does_not_double_free_node_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4376,7 +4052,7 @@ pub static TRACED_REFERENCE_PRE_FINALIZER_TEST_PRE_FINALIZER_RESET_DOES_NOT_DOUB
     rt::VTable<TracedReferencePreFinalizerTestPreFinalizerResetDoesNotDoubleFreeNodeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedReferencePreFinalizerTestPreFinalizerResetDoesNotDoubleFreeNodeTestVtable {
         destroy: TracedReferencePreFinalizerTestPreFinalizerResetDoesNotDoubleFreeNodeTest::destroy,
         delete: |p0| unsafe {
@@ -4419,7 +4095,7 @@ impl ConcurrentMarkerThread {
 
     #[inline]
     pub unsafe fn run(this: *mut Self) {
-        while !__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+        while !__atomic_base::load(
             (*this).stop as *const __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
             MEMORY_ORDER_RELAXED,
         ) {
@@ -4427,10 +4103,7 @@ impl ConcurrentMarkerThread {
                 VectorObjectTracedReference::begin((*this).refs).__i,
                 VectorObjectTracedReference::end((*this).refs).__i,
             ) {
-                Visitor::trace_object::<TracedReference<Object>, TraceTraitTracedReference<TracedReference<Object>>>(
-                    (*this).visitor,
-                    ref_,
-                );
+                Visitor::trace_object::<_, TraceTraitTracedReference<TracedReference<Object>>>((*this).visitor, ref_);
             }
         }
     }
@@ -4454,7 +4127,7 @@ impl rt::Destroy for ConcurrentMarkerThread {
 pub static CONCURRENT_MARKER_THREAD_VTABLE: rt::Const<(rt::VTable<ConcurrentMarkerThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentMarkerThreadVtable {
             destroy: ConcurrentMarkerThread::destroy,
             delete: |p0| unsafe {
@@ -4476,29 +4149,24 @@ pub struct TracedReferenceUnifiedHeapTestRegress40059554Test {
 impl TracedReferenceUnifiedHeapTestRegress40059554Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Regression test: https://crbug.com/40059554
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            WithCppHeap<TestWithPlatform>,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
-        let obj = Object::make(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            ),
-        );
+        let obj = Object::make(WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        ));
         rt::scoped!(VectorObjectTracedReference, refs = VectorObjectTracedReference::with_n(NUM_HANDLES));
         // Populate TracedNodeBlock free lists with zapped nodes.
         for ref_ in rt::each(
             VectorObjectTracedReference::begin_mut(&raw mut refs).__i,
             VectorObjectTracedReference::end_mut(&raw mut refs).__i,
         ) {
-            TracedReference::<Object>::reset(
+            TracedReference::reset(
                 ref_,
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 &raw const obj,
@@ -4508,10 +4176,10 @@ impl TracedReferenceUnifiedHeapTestRegress40059554Test {
             VectorObjectTracedReference::begin_mut(&raw mut refs).__i,
             VectorObjectTracedReference::end_mut(&raw mut refs).__i,
         ) {
-            TracedReferenceBase::reset(&raw mut (*ref_).base.base);
+            TracedReferenceBase::reset(ref_ as *mut TracedReferenceBase);
         }
         TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, false);
-        let mut stop = AtomicBool::from_d(false);
+        let mut stop = AtomicBool::from_value(false);
         rt::object!(
             marker_thread = ConcurrentMarkerThread::construct(
                 MarkerBase::visitor(HeapBase::marker(CppHeap::as_base(UnifiedHeapTest::cpp_heap(
@@ -4528,9 +4196,9 @@ impl TracedReferenceUnifiedHeapTestRegress40059554Test {
             VectorObjectTracedReference::begin_mut(&raw mut refs).__i,
             VectorObjectTracedReference::end_mut(&raw mut refs).__i,
         ) {
-            TracedReference::<Object>::reset(
+            TracedReference::reset(
                 ref_,
-                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 &raw const obj,
@@ -4538,13 +4206,13 @@ impl TracedReferenceUnifiedHeapTestRegress40059554Test {
         }
         // Anything below this point is just cleanup. The crash would have already
         // ocurred before the concurrent thread is stopped.
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(&raw mut stop.base, true, MEMORY_ORDER_RELAXED);
+        __atomic_base::store(&raw mut stop.base, true, MEMORY_ORDER_RELAXED);
         Thread::join(marker_thread as *mut Thread);
         for ref_ in rt::each(
             VectorObjectTracedReference::begin_mut(&raw mut refs).__i,
             VectorObjectTracedReference::end_mut(&raw mut refs).__i,
         ) {
-            TracedReferenceBase::reset(&raw mut (*ref_).base.base);
+            TracedReferenceBase::reset(ref_ as *mut TracedReferenceBase);
         }
     }
 }
@@ -4554,7 +4222,7 @@ pub static TRACED_REFERENCE_UNIFIED_HEAP_TEST_REGRESS40059554_TEST_TEST_INFO: rt
 
 pub unsafe fn start_traced_reference_unified_heap_test_regress40059554_test_test_info() {
     *TRACED_REFERENCE_UNIFIED_HEAP_TEST_REGRESS40059554_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TracedReferenceUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Regress40059554".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 517)).0, get_type_id_unified_heap_test(), SuiteApiResolver::<UnifiedHeapTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 517), SuiteApiResolver::<UnifiedHeapTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 517), UniquePtrTracedReferenceUnifiedHeapTestRegress40059554Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TracedReferenceUnifiedHeapTestRegress40059554Test>, UniquePtrTracedReferenceUnifiedHeapTestRegress40059554Test>(TestFactoryImpl::<TracedReferenceUnifiedHeapTestRegress40059554Test>::new_traced_reference_unified_heap_test_regress40059554_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TracedReferenceUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Regress40059554".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 517)).0, get_type_id_unified_heap_test(), SuiteApiResolver::<UnifiedHeapTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 517), SuiteApiResolver::<UnifiedHeapTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(), 517), UniquePtrTracedReferenceUnifiedHeapTestRegress40059554Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTracedReferenceUnifiedHeapTestRegress40059554Test>(TestFactoryImpl::<TracedReferenceUnifiedHeapTestRegress40059554Test>::new_traced_reference_unified_heap_test_regress40059554_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4586,7 +4254,7 @@ pub static TRACED_REFERENCE_UNIFIED_HEAP_TEST_REGRESS40059554_TEST_VTABLE: rt::C
     rt::VTable<TracedReferenceUnifiedHeapTestRegress40059554TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TracedReferenceUnifiedHeapTestRegress40059554TestVtable {
         destroy: TracedReferenceUnifiedHeapTestRegress40059554Test::destroy,
         delete: |p0| unsafe {

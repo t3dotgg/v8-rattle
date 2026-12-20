@@ -4,15 +4,16 @@
 //
 // From experimental/redline/base/flags.cc, experimental/redline/base/flags.h
 
+use std::ptr;
 use crate::experimental::redline::base::log::fatal;
 use crate::imports::{__errno_location, strtod, strtoll};
 use crate::lib::tree;
 use crate::lib::map::{MapConstIteratorStringConst, MapStringConst, eq_tree_const_iterator, ne_tree_const_iterator};
-use crate::lib::memory::allocator;
+use crate::lib::memory::{UniquePtrStringValueTypeString, allocator};
 use crate::lib::set::SetStringVoid;
 use crate::lib::string::{eq_str, string};
 use crate::lib::string_view::string_view;
-use crate::lib::tree::{TreeNodeStringConst, __tree_node};
+use crate::lib::tree::__tree_node;
 use crate::lib::vector::vector;
 
 /// A deliberately small command line parser. Every redline command accepts
@@ -34,16 +35,13 @@ impl Flags {
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
         MapStringConst::assign_move(&raw mut (*this).values, &raw mut (*other).values);
         SetStringVoid::assign_move_string(&raw mut (*this).queried, &raw mut (*other).queried);
-        vector::<string, allocator<string>>::assign_move_move(
-            &raw mut (*this).positional,
-            &raw mut (*other).positional,
-        );
+        vector::assign_move_move(&raw mut (*this).positional, &raw mut (*other).positional);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).positional);
+        vector::destroy_2(&raw mut (*this).positional);
         SetStringVoid::destroy_3(&raw mut (*this).queried);
         MapStringConst::destroy_5(&raw mut (*this).values);
     }
@@ -52,7 +50,7 @@ impl Flags {
     pub unsafe fn construct(this: *mut Self) {
         MapStringConst::construct(&raw mut (*this).values);
         SetStringVoid::construct(&raw mut (*this).queried);
-        (*this).positional = vector::<string, allocator<string>>::new();
+        (*this).positional = vector::new();
     }
 
     #[inline]
@@ -72,7 +70,7 @@ pub unsafe fn parse_int64(text: string_view, out: *mut isize) -> bool {
     if text.empty() {
         return false;
     }
-    rt::scoped!(string, buffer = string::with_t(text, rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, buffer = string::with_string_view(text, rt::zeroed!(allocator<i8>)));
     let mut multiplier: isize = 1;
     let last = *string::back_mut(&raw mut buffer);
     if last as u8 == b'k' || last as u8 == b'K' {
@@ -89,8 +87,8 @@ pub unsafe fn parse_int64(text: string_view, out: *mut isize) -> bool {
         return false;
     }
     *__errno_location() = 0;
-    let mut end: *mut i8 = std::ptr::null_mut::<i8>();
-    let value = strtoll(string::c_str(&raw const buffer), &raw mut end, 0);
+    let mut end: *mut i8 = ptr::null_mut();
+    let value = strtoll(string::c_str_i8(&raw const buffer), &raw mut end, 0);
     if *__errno_location() != 0 || end.is_null() || *end != 0 {
         return false;
     }
@@ -105,9 +103,9 @@ impl Flags {
         let _flags = rt::guard(ret);
         let mut only_positional = false;
         for i in start_index..argc {
-            let mut arg = string_view::from_s(*argv.offset(i as isize));
+            let mut arg = string_view::from_value(*argv.offset(i as isize));
             if only_positional || !arg.starts_with_str_2(c"--".as_ptr()) {
-                vector::<string, allocator<string>>::emplace_back_17(&raw mut (*ret).positional, &raw mut arg);
+                vector::<string, allocator<string>>::emplace_back_with_arg_7(&raw mut (*ret).positional, &raw mut arg);
                 continue;
             }
             if crate::lib::string_view::eq(arg, string_view::of(c"--")) {
@@ -120,24 +118,37 @@ impl Flags {
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
-                    *t.p() = string::with_t(arg.substr_i8(eq + 1, usize::MAX), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_string_view(
+                        arg.substr_i8(eq.wrapping_add(1), usize::MAX),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     let a = t.live();
-                    *t_2.p() = string::with_t(arg.substr_i8(0, eq), rt::zeroed!(allocator<i8>));
-                    string::assign_move(MapStringConst::index(&raw mut (*ret).values, t_2.live()), a);
+                    *t_2.p() = string::with_string_view(arg.substr_i8(0, eq), rt::zeroed!(allocator<i8>));
+                    string::assign_move(
+                        MapStringConst::index::<UniquePtrStringValueTypeString, *mut string, ()>(
+                            &raw mut (*ret).values,
+                            t_2.live(),
+                        ),
+                        a,
+                    );
                 }
             } else if arg.size() > 3 && arg.starts_with_str_2(c"no-".as_ptr()) {
                 string::assign_str_2(
-                    MapStringConst::index(
+                    MapStringConst::index::<UniquePtrStringValueTypeString, *mut string, ()>(
                         &raw mut (*ret).values,
-                        &mut rt::scoped(string::with_t(arg.substr_i8(3, usize::MAX), rt::zeroed!(allocator<i8>))).0,
+                        &mut rt::scoped(string::with_string_view(
+                            arg.substr_i8(3, usize::MAX),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
                     ),
                     c"false".as_ptr(),
                 );
             } else {
                 string::assign_str_2(
-                    MapStringConst::index(
+                    MapStringConst::index::<UniquePtrStringValueTypeString, *mut string, ()>(
                         &raw mut (*ret).values,
-                        &mut rt::scoped(string::with_t(arg, rt::zeroed!(allocator<i8>))).0,
+                        &mut rt::scoped(string::with_string_view(arg, rt::zeroed!(allocator<i8>))).0,
                     ),
                     c"true".as_ptr(),
                 );
@@ -148,19 +159,16 @@ impl Flags {
 
     pub unsafe fn has(this: *const Self, mut name: string_view) -> bool {
         SetStringVoid::emplace(&raw mut (*(this as *mut Self)).queried, &raw mut name);
-        ne_tree_const_iterator::<string, string, TreeNodeStringConst>(
-            MapStringConst::find_less::<string_view>(&raw const (*this).values, &raw const name),
+        ne_tree_const_iterator(
+            MapStringConst::find_less(&raw const (*this).values, &raw const name),
             MapStringConst::end_2(&raw const (*this).values),
         )
     }
 
     pub unsafe fn get_string(ret: *mut string, this: *const Self, mut name: string_view, default_value: *mut string) {
         SetStringVoid::emplace(&raw mut (*(this as *mut Self)).queried, &raw mut name);
-        let it = MapStringConst::find_less::<string_view>(&raw const (*this).values, &raw const name);
-        if eq_tree_const_iterator::<string, string, TreeNodeStringConst>(
-            it,
-            MapStringConst::end_2(&raw const (*this).values),
-        ) {
+        let it = MapStringConst::find_less(&raw const (*this).values, &raw const name);
+        if eq_tree_const_iterator(it, MapStringConst::end_2(&raw const (*this).values)) {
             *ret = string::new_move(default_value);
             return;
         }
@@ -169,23 +177,20 @@ impl Flags {
 
     pub unsafe fn get_int(this: *const Self, mut name: string_view, default_value: isize) -> isize {
         SetStringVoid::emplace(&raw mut (*(this as *mut Self)).queried, &raw mut name);
-        let it = MapStringConst::find_less::<string_view>(&raw const (*this).values, &raw const name);
-        if eq_tree_const_iterator::<string, string, TreeNodeStringConst>(
-            it,
-            MapStringConst::end_2(&raw const (*this).values),
-        ) {
+        let it = MapStringConst::find_less(&raw const (*this).values, &raw const name);
+        if eq_tree_const_iterator(it, MapStringConst::end_2(&raw const (*this).values)) {
             return default_value;
         }
         let mut value: isize = 0;
         if !parse_int64(
-            string::to_string_view(&raw const (*MapConstIteratorStringConst::arrow(&raw const it)).second),
+            string::to_basic_string_view(&raw const (*MapConstIteratorStringConst::arrow(&raw const it)).second),
             &raw mut value,
         ) {
             fatal(
                 c"Flag --%s expects an integer, got '%s'".as_ptr(),
                 rt::va!(
-                    string::c_str(&rt::scoped(string::with_t(name, rt::zeroed!(allocator<i8>))).0),
-                    string::c_str(&raw const (*MapConstIteratorStringConst::arrow(&raw const it)).second)
+                    string::c_str_i8(&rt::scoped(string::with_string_view(name, rt::zeroed!(allocator<i8>))).0),
+                    string::c_str_i8(&raw const (*MapConstIteratorStringConst::arrow(&raw const it)).second)
                 ),
             );
         }
@@ -194,16 +199,15 @@ impl Flags {
 
     pub unsafe fn get_double(this: *const Self, mut name: string_view, default_value: f64) -> f64 {
         SetStringVoid::emplace(&raw mut (*(this as *mut Self)).queried, &raw mut name);
-        let it = MapStringConst::find_less::<string_view>(&raw const (*this).values, &raw const name);
-        if eq_tree_const_iterator::<string, string, TreeNodeStringConst>(
-            it,
-            MapStringConst::end_2(&raw const (*this).values),
-        ) {
+        let it = MapStringConst::find_less(&raw const (*this).values, &raw const name);
+        if eq_tree_const_iterator(it, MapStringConst::end_2(&raw const (*this).values)) {
             return default_value;
         }
-        let mut end: *mut i8 = std::ptr::null_mut::<i8>();
-        let value =
-            strtod(string::c_str(&raw const (*MapConstIteratorStringConst::arrow(&raw const it)).second), &raw mut end);
+        let mut end: *mut i8 = ptr::null_mut();
+        let value = strtod(
+            string::c_str_i8(&raw const (*MapConstIteratorStringConst::arrow(&raw const it)).second),
+            &raw mut end,
+        );
         if end.is_null()
             || *end != 0
             || string::empty(&raw const (*MapConstIteratorStringConst::arrow(&raw const it)).second)
@@ -211,8 +215,8 @@ impl Flags {
             fatal(
                 c"Flag --%s expects a number, got '%s'".as_ptr(),
                 rt::va!(
-                    string::c_str(&rt::scoped(string::with_t(name, rt::zeroed!(allocator<i8>))).0),
-                    string::c_str(&raw const (*MapConstIteratorStringConst::arrow(&raw const it)).second)
+                    string::c_str_i8(&rt::scoped(string::with_string_view(name, rt::zeroed!(allocator<i8>))).0),
+                    string::c_str_i8(&raw const (*MapConstIteratorStringConst::arrow(&raw const it)).second)
                 ),
             );
         }
@@ -221,11 +225,8 @@ impl Flags {
 
     pub unsafe fn get_bool(this: *const Self, mut name: string_view, default_value: bool) -> bool {
         SetStringVoid::emplace(&raw mut (*(this as *mut Self)).queried, &raw mut name);
-        let it = MapStringConst::find_less::<string_view>(&raw const (*this).values, &raw const name);
-        if eq_tree_const_iterator::<string, string, TreeNodeStringConst>(
-            it,
-            MapStringConst::end_2(&raw const (*this).values),
-        ) {
+        let it = MapStringConst::find_less(&raw const (*this).values, &raw const name);
+        if eq_tree_const_iterator(it, MapStringConst::end_2(&raw const (*this).values)) {
             return default_value;
         }
         let v = &raw const (*MapConstIteratorStringConst::arrow(&raw const it)).second;
@@ -245,7 +246,10 @@ impl Flags {
         }
         fatal(
             c"Flag --%s expects a boolean, got '%s'".as_ptr(),
-            rt::va!(string::c_str(&rt::scoped(string::with_t(name, rt::zeroed!(allocator<i8>))).0), string::c_str(v)),
+            rt::va!(
+                string::c_str_i8(&rt::scoped(string::with_string_view(name, rt::zeroed!(allocator<i8>))).0),
+                string::c_str_i8(v)
+            ),
         )
     }
 
@@ -256,14 +260,14 @@ impl Flags {
         name: string_view,
         separator: i8,
     ) {
-        *ret = vector::<string, allocator<string>>::new();
+        *ret = vector::new();
         let _result = rt::guard(ret);
         rt::object!(
             string,
             value = Self::get_string(
                 this,
                 name,
-                &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+                &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
             )
         );
         let mut start: usize = 0;
@@ -276,7 +280,7 @@ impl Flags {
                 {
                     rt::temp!(t, string);
                     string::substr(t.p(), value, start, end.wrapping_sub(start));
-                    vector::<string, allocator<string>>::push_back(ret, t.live());
+                    vector::<string, allocator<string>>::push_back_string_basic_string(ret, t.live());
                 }
             }
             start = end.wrapping_add(1);
@@ -286,15 +290,18 @@ impl Flags {
 
     /// Flags that were given but never queried through one of the getters.
     pub unsafe fn unused_flags(ret: *mut vector<string, allocator<string>>, this: *const Self) {
-        *ret = vector::<string, allocator<string>>::new();
+        *ret = vector::new();
         let _unused = rt::guard(ret);
         let mut begin = MapStringConst::begin(&raw const (*this).values);
         let end = MapStringConst::end_2(&raw const (*this).values);
-        while ne_tree_const_iterator::<string, string, TreeNodeStringConst>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             let parts = MapConstIteratorStringConst::deref(&raw const begin);
             let name = &raw const (*parts).first;
-            if tree::eq_tree_const_iterator::<string, __tree_node<string, string>>(
-                SetStringVoid::find_mut_string(&raw mut (*(this as *mut Self)).queried, name),
+            if tree::eq_tree_const_iterator(
+                SetStringVoid::find_mut::<__tree_node<string, string>, (), ()>(
+                    &raw mut (*(this as *mut Self)).queried,
+                    name,
+                ),
                 SetStringVoid::end_mut(&raw mut (*(this as *mut Self)).queried),
             ) {
                 vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, name);
@@ -310,7 +317,7 @@ impl Flags {
         let _result = rt::guard(ret);
         let mut begin = MapStringConst::begin(&raw const (*this).values);
         let end = MapStringConst::end_2(&raw const (*this).values);
-        while ne_tree_const_iterator::<string, string, TreeNodeStringConst>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             let parts = MapConstIteratorStringConst::deref(&raw const begin);
             let name = &raw const (*parts).first;
             let value = &raw const (*parts).second;
@@ -323,10 +330,9 @@ impl Flags {
             string::add_assign(ret, value);
             MapConstIteratorStringConst::inc(&raw mut begin);
         }
-        for p in rt::each(
-            vector::<string, allocator<string>>::begin(&raw const (*this).positional).__i,
-            vector::<string, allocator<string>>::end(&raw const (*this).positional).__i,
-        ) {
+        for p in
+            rt::each(vector::begin(&raw const (*this).positional).__i, vector::end(&raw const (*this).positional).__i)
+        {
             if !string::empty(ret) {
                 string::add_assign_i8(ret, b' ' as i8);
             }

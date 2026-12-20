@@ -4,8 +4,9 @@
 //
 // From src/objects/value-serializer.cc, src/objects/value-serializer.h
 
+use std::ptr;
 use crate::instance_types;
-use crate::include::{v8_isolate, v8_object, v8_wasm};
+use crate::include::{v8_isolate, v8_object};
 use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_data::Data;
 use crate::include::v8_internal::SMI_VALUE_SIZE;
@@ -43,7 +44,7 @@ use crate::src::copies::base::logging::cmp_lt_impl_lhs_u32_usize;
 use crate::src::copies::base::macros::is_aligned_usize_i32;
 use crate::src::copies::include::v8_maybe::{nothing_bool, nothing_f64, nothing_i32, nothing_should_throw};
 use crate::src::execution::isolate::{Isolate, maybe_return, maybe_return_null, stack_check};
-use crate::src::execution::messages::{ErrorUtils, FrameSkipMode, MessageFormatter, MessageLocation, StackTraceCollection};
+use crate::src::execution::messages::{ErrorUtils, FrameSkipMode, MessageFormatter, StackTraceCollection};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::global_handles::GlobalHandles;
 use crate::src::handles::handles::{DirectHandle, DirectHandleVector, Handle, HandleScope, direct_handle_tagged};
@@ -76,9 +77,7 @@ use crate::src::objects::hole::Hole;
 use crate::src::objects::instance_type::{is_js_receiver, is_js_typed_array, is_name, is_string};
 use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::js_array::JSArray;
-use crate::src::objects::js_array_buffer::{
-    JSArrayBuffer, JSArrayBufferView, JSDataViewOrRabGsabDataView, JSRabGsabDataView, JSTypedArray,
-};
+use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSRabGsabDataView, JSTypedArray};
 use crate::src::objects::js_collection::{JSCollection, JSMap, JSSet};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{AccessorInfoHandling, JSDate, JSObject, JSPrimitiveWrapper, JSReceiver};
@@ -93,16 +92,16 @@ use crate::src::objects::object_predicates::{is_number, is_smi_object};
 use crate::src::objects::objects::{
     EnforceDefineSemantics, Object, WriteBarrierMode, is_callable_heap_object, is_special_receiver_instance_type,
 };
-use crate::src::objects::oddball::{False, Null, Oddball, True, Undefined};
+use crate::src::objects::oddball::{Oddball, Undefined};
 use crate::src::objects::oddball_predicates::{is_false_object, is_the_hole_object, is_true_object, is_undefined_object};
 use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet, OrderedHashTable};
 use crate::src::objects::property_descriptor::PropertyDescriptor;
 use crate::src::objects::property_details::{DONT_ENUM, ENUMERABLE_STRINGS, FROZEN, NONE, PropertyLocation};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{FlatContent, InternalizedString, SeqTwoByteString, String};
-use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::string::{ConsString, FlatContent, SeqTwoByteString, String};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::transitions::TransitionsAccessor;
-use crate::src::objects::union::{JSAny, Number, Union};
+use crate::src::objects::union::{JSAny, Union};
 use crate::src::regexp::regexp::RegExp;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -112,6 +111,11 @@ use crate::src::wasm::wasm_limits::{SPEC_MAX_MEMORY32_PAGES, SPEC_MAX_MEMORY64_P
 use crate::src::wasm::wasm_module::AddressType;
 use crate::src::wasm::wasm_objects::{WasmMemoryObject, WasmModuleObject};
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::objects::heap_object::is_symbol, src::objects::object_predicates::is_heap_object,
+    src::objects::object_predicates::is_shared, src::objects::property_details::PropertyKind,
+};
 
 /// Writes V8 objects in a binary format that allows the objects to be cloned
 /// according to the HTML structured clone algorithm.
@@ -428,12 +432,7 @@ impl ValueSerializer {
         isolate: *mut Isolate,
         share_immutable_array_buffer: SharedImmutableArrayBufferMode,
     ) {
-        Self::construct_with_delegate(
-            this,
-            isolate,
-            std::ptr::null_mut::<ValueSerializerDelegate>(),
-            share_immutable_array_buffer,
-        );
+        Self::construct_with_delegate(this, isolate, ptr::null_mut(), share_immutable_array_buffer);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -445,7 +444,7 @@ impl ValueSerializer {
     ) {
         (*this).isolate = isolate;
         (*this).delegate = delegate;
-        (*this).buffer = std::ptr::null_mut::<u8>();
+        (*this).buffer = ptr::null_mut();
         (*this).buffer_size = 0;
         (*this).buffer_capacity = 0;
         (*this).has_custom_host_objects = false;
@@ -461,7 +460,7 @@ impl ValueSerializer {
             Isolate::heap_mut(isolate),
             ZoneAllocationPolicy::with_zone(&raw mut (*this).zone),
         );
-        (*this).shared_object_conveyor = std::ptr::null_mut::<SharedObjectConveyorHandles>();
+        (*this).shared_object_conveyor = ptr::null_mut();
         (*this).share_immutable_array_buffer = share_immutable_array_buffer;
         (*this).shared_immutable_backing_stores = VectorBackingStore_2::new();
         if !(*this).delegate.is_null() {
@@ -473,6 +472,9 @@ impl ValueSerializer {
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK_IMPLIES(!buffer && !out_of_memory && share_immutable_array_buffer ==
+        //     v8::ValueSerializer::SharedImmutableArrayBufferMode::kEnabled &&
+        //     v8_flags.js_postmessage_share_immutable_arraybuffer, shared_immutable_backing_stores.empty());
         if !(*this).buffer.is_null() {
             if !(*this).delegate.is_null() {
                 ValueSerializerDelegate::dyn_free_buffer_memory((*this).delegate, (*this).buffer as *mut rt::c_void);
@@ -608,15 +610,15 @@ impl ValueSerializer {
         let bitfield = BigInt::get_bitfield_for_serialization(bigint.arrow());
         let bytelength = BigInt::digits_byte_length_for_bitfield(bitfield);
         Self::write_varint_u32(this, bitfield);
-        let mut dest = std::ptr::null_mut::<u8>();
-        if Maybe::<*mut u8>::to(&Self::reserve_raw_bytes(this, bytelength), &raw mut dest) {
+        let mut dest = ptr::null_mut::<u8>();
+        if Maybe::to(&Self::reserve_raw_bytes(this, bytelength), &raw mut dest) {
             BigInt::serialize_digits(bigint.arrow(), dest, bytelength);
         }
     }
 
     pub unsafe fn write_raw_bytes(this: *mut Self, source: *const rt::c_void, length: usize) {
-        let mut dest = std::ptr::null_mut::<u8>();
-        if Maybe::<*mut u8>::to(&Self::reserve_raw_bytes(this, length), &raw mut dest) && length > 0 {
+        let mut dest = ptr::null_mut::<u8>();
+        if Maybe::to(&Self::reserve_raw_bytes(this, length), &raw mut dest) && length > 0 {
             rt::memcpy(dest as *mut rt::c_void, source, length);
         }
     }
@@ -626,17 +628,18 @@ impl ValueSerializer {
         let new_size = old_size.wrapping_add(bytes);
         if new_size > (*this).buffer_capacity {
             let mut ok = false;
-            if !Maybe::<bool>::to(&Self::expand_buffer(this, new_size), &raw mut ok) {
-                return nothing_8::<u8>();
+            if !Maybe::to(&Self::expand_buffer(this, new_size), &raw mut ok) {
+                return nothing_8();
             }
         }
         (*this).buffer_size = new_size;
-        just::<*mut u8>((*this).buffer.add(old_size))
+        just((*this).buffer.add(old_size))
     }
 
     #[cfg(not(feature = "libv8.so"))]
     /// Managing allocations of the internal buffer.
     pub unsafe fn expand_buffer(this: *mut Self, required_capacity: usize) -> Maybe<bool> {
+        rt::dcheck!(required_capacity > (*this).buffer_capacity);
         let requested_capacity = required_capacity.max((*this).buffer_capacity.wrapping_mul(2)).wrapping_add(64);
         let mut provided_capacity: usize = 0;
         let new_buffer: *mut rt::c_void;
@@ -652,9 +655,10 @@ impl ValueSerializer {
             provided_capacity = requested_capacity;
         }
         if !new_buffer.is_null() {
+            rt::dcheck!(provided_capacity >= requested_capacity);
             (*this).buffer = new_buffer as *mut u8;
             (*this).buffer_capacity = provided_capacity;
-            just::<bool>(true)
+            just(true)
         } else {
             (*this).out_of_memory = true;
             nothing_bool()
@@ -662,8 +666,8 @@ impl ValueSerializer {
     }
 
     pub unsafe fn write_byte(this: *mut Self, value: u8) {
-        let mut dest = std::ptr::null_mut::<u8>();
-        if Maybe::<*mut u8>::to(&Self::reserve_raw_bytes(this, size_of::<u8>()), &raw mut dest) {
+        let mut dest = ptr::null_mut::<u8>();
+        if Maybe::to(&Self::reserve_raw_bytes(this, size_of::<u8>()), &raw mut dest) {
             *dest = value;
         }
     }
@@ -677,8 +681,8 @@ impl ValueSerializer {
     /// Returns the buffer, allocated via the delegate, and its size.
     /// Caller assumes ownership of the buffer.
     pub unsafe fn release(this: *mut Self) -> pair<*mut u8, usize> {
-        let result = make_pair::<*mut u8, usize>((*this).buffer, (*this).buffer_size);
-        (*this).buffer = std::ptr::null_mut::<u8>();
+        let result = make_pair((*this).buffer, (*this).buffer_size);
+        (*this).buffer = ptr::null_mut();
         (*this).buffer_size = 0;
         (*this).buffer_capacity = 0;
         result
@@ -688,9 +692,11 @@ impl ValueSerializer {
     /// Pass the corresponding JSArrayBuffer in the deserializing context to
     /// ValueDeserializer::transfer_array_buffer.
     pub unsafe fn transfer_array_buffer(this: *mut Self, transfer_id: u32, array_buffer: DirectHandle<JSArrayBuffer>) {
-        IdentityMapZoneAllocationPolicy::<u32>::insert(
+        // DCHECK(!array_buffer_transfer_map.Find(array_buffer));
+        // DCHECK(!array_buffer->is_shared());
+        IdentityMapZoneAllocationPolicy::insert(
             &raw mut (*this).array_buffer_transfer_map,
-            DirectHandle::<Object>::from_direct_handle_js_array_buffer(array_buffer),
+            DirectHandle::from_direct_handle_js_array_buffer(array_buffer),
             transfer_id,
         );
     }
@@ -704,30 +710,24 @@ impl ValueSerializer {
             return Self::throw_if_out_of_memory(this);
         }
         if is_smi_object(object.deref_object()) {
-            Self::write_smi(this, cast::<TaggedObject, TaggedSmi, Smi, Object>(object.deref_object()));
+            Self::write_smi(this, cast::<Smi, Object, _, _>(object.deref_object()));
             return Self::throw_if_out_of_memory(this);
         }
+        rt::dcheck!(is_heap_object(object.deref_object()));
         let instance_type = Map::instance_type(
-            HeapObject::map(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object.deref_object()).arrow())
-                .arrow(),
+            HeapObject::map(cast::<HeapObject, Object, _, TaggedHeapObject>(object.deref_object()).arrow()).arrow(),
         );
         match instance_type {
             instance_types::ODDBALL_TYPE => {
-                Self::write_oddball(
-                    this,
-                    cast::<TaggedObject, Tagged<Oddball>, Oddball, Object>(object.deref_object()),
-                );
+                Self::write_oddball(this, cast::<Oddball, Object, _, _>(object.deref_object()));
                 Self::throw_if_out_of_memory(this)
             }
             instance_types::HEAP_NUMBER_TYPE => {
-                Self::write_heap_number(
-                    this,
-                    cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(object.deref_object()),
-                );
+                Self::write_heap_number(this, cast::<HeapNumber, Object, _, _>(object.deref_object()));
                 Self::throw_if_out_of_memory(this)
             }
             instance_types::BIGINT_TYPE => {
-                Self::write_bigint(this, cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(object.deref_object()));
+                Self::write_bigint(this, cast::<BigInt, Object, _, _>(object.deref_object()));
                 Self::throw_if_out_of_memory(this)
             }
             instance_types::JS_TYPED_ARRAY_TYPE
@@ -738,72 +738,52 @@ impl ValueSerializer {
                 // happen before we assign object IDs.
                 // TODO(jbroman): It may be possible to avoid materializing a typed
                 // array's buffer here.
-                let view =
-                    cast::<DirectHandle<Object>, DirectHandle<JSArrayBufferView>, JSArrayBufferView, Object>(object);
-                if IdentityMapZoneAllocationPolicy::<u32>::find(
+                let view = cast::<JSArrayBufferView, Object, _, DirectHandle<JSArrayBufferView>>(object);
+                if IdentityMapZoneAllocationPolicy::find(
                     &raw const (*this).id_map,
-                    DirectHandle::<Object>::from_direct_handle_js_array_buffer_view(view),
+                    DirectHandle::from_direct_handle_js_array_buffer_view(view),
                 )
                 .is_null()
                     && !(*this).treat_array_buffer_views_as_host_objects
                 {
                     let buffer: DirectHandle<JSArrayBuffer> = if is_js_typed_array(instance_type) {
-                        DirectHandle::<JSArrayBuffer>::from_handle(JSTypedArray::get_buffer(
-                            cast::<
-                                DirectHandle<JSArrayBufferView>,
-                                DirectHandle<JSTypedArray>,
-                                JSTypedArray,
-                                JSArrayBufferView,
-                            >(view)
-                            .arrow()
-                            .arrow()
-                            .arrow(),
+                        DirectHandle::from_handle(JSTypedArray::get_buffer(
+                            cast::<JSTypedArray, JSArrayBufferView, _, DirectHandle<JSTypedArray>>(view)
+                                .arrow()
+                                .arrow()
+                                .arrow(),
                             (*this).isolate,
                         ))
                     } else {
-                        direct_handle_tagged::<Tagged<JSArrayBuffer>, JSArrayBuffer>(
-                            cast::<Tagged<JSArrayBuffer>, Tagged<JSArrayBuffer>, JSArrayBuffer, JSArrayBuffer>(
-                                JSArrayBufferView::buffer(view.arrow().arrow().arrow()),
-                            ),
+                        direct_handle_tagged::<JSArrayBuffer, Tagged<JSArrayBuffer>>(
+                            cast::<JSArrayBuffer, JSArrayBuffer, _, Tagged<JSArrayBuffer>>(JSArrayBufferView::buffer(
+                                view.arrow().arrow().arrow(),
+                            )),
                             (*this).isolate,
                         )
                     };
-                    if !Self::write_js_receiver(
-                        this,
-                        DirectHandle::<JSReceiver>::from_direct_handle_js_array_buffer(buffer),
-                    )
-                    .from_maybe(&false)
+                    if !Self::write_js_receiver(this, DirectHandle::from_direct_handle_js_array_buffer(buffer))
+                        .from_maybe(&false)
                     {
                         return nothing_bool();
                     }
                 }
-                Self::write_js_receiver(this, DirectHandle::<JSReceiver>::from_direct_handle_js_array_buffer_view(view))
+                Self::write_js_receiver(this, DirectHandle::from_direct_handle_js_array_buffer_view(view))
             }
             instance_types::WASM_CUSTOM_MAP_TYPE => {
                 // Like WASM_STRUCT_TYPE in write_js_receiver: possibly shared, otherwise
                 // not serializable.
-                if HeapLayout::in_any_shared_space(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                    object.deref_object(),
-                )) {
-                    return Self::write_shared_object(
-                        this,
-                        cast::<DirectHandle<Object>, DirectHandle<HeapObject>, HeapObject, Object>(object),
-                    );
+                if HeapLayout::in_any_shared_space(cast::<HeapObject, Object, _, _>(object.deref_object())) {
+                    return Self::write_shared_object(this, cast::<HeapObject, Object, _, _>(object));
                 }
                 Self::throw_data_clone_error_with_arg0(this, MessageTemplate::DataCloneError, object)
             }
             _ => {
                 if is_string(instance_type) {
-                    Self::write_string(
-                        this,
-                        cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(object),
-                    );
+                    Self::write_string(this, cast::<String, Object, _, _>(object));
                     Self::throw_if_out_of_memory(this)
                 } else if is_js_receiver(instance_type) {
-                    Self::write_js_receiver(
-                        this,
-                        cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(object),
-                    )
+                    Self::write_js_receiver(this, cast::<JSReceiver, Object, _, _>(object))
                 } else {
                     Self::throw_data_clone_error_with_arg0(this, MessageTemplate::DataCloneError, object)
                 }
@@ -840,10 +820,11 @@ impl ValueSerializer {
     }
 
     pub unsafe fn write_string(this: *mut Self, mut string: DirectHandle<String>) {
-        string = String::flatten_isolate_string_direct_handle((*this).isolate, string, AllocationType::Young);
+        string = String::flatten_isolate::<_, DirectHandle<ConsString>>((*this).isolate, string, AllocationType::Young);
         let no_gc = DisallowGarbageCollection::new();
         let mut flat = rt::room!(FlatContent);
         String::get_flat_content(&raw mut flat, string.arrow().arrow().arrow(), &raw const no_gc);
+        // DCHECK(flat.is_flat());
         if FlatContent::is_one_byte(&raw const flat) {
             let chars = FlatContent::to_one_byte_vector(&raw const flat);
             Self::write_tag(this, serialization_tag::ONE_BYTE_STRING);
@@ -864,9 +845,9 @@ impl ValueSerializer {
 
     pub unsafe fn write_js_receiver(this: *mut Self, receiver: DirectHandle<JSReceiver>) -> Maybe<bool> {
         // If the object has already been serialized, just write its ID.
-        let find_result = IdentityMapZoneAllocationPolicy::<u32>::find_or_insert(
+        let find_result = IdentityMapZoneAllocationPolicy::find_or_insert(
             &raw mut (*this).id_map,
-            DirectHandle::<Object>::from_direct_handle_js_receiver(receiver),
+            DirectHandle::from_direct_handle_js_receiver(receiver),
         );
         if find_result.already_exists {
             Self::write_tag(this, serialization_tag::OBJECT_REFERENCE);
@@ -889,7 +870,7 @@ impl ValueSerializer {
             return Self::throw_data_clone_error_with_arg0(
                 this,
                 MessageTemplate::DataCloneError,
-                DirectHandle::<Object>::from_direct_handle_js_receiver(receiver),
+                DirectHandle::from_direct_handle_js_receiver(receiver),
             );
         }
         // If we are at the end of the stack, abort. This function may recurse.
@@ -897,10 +878,7 @@ impl ValueSerializer {
         let _scope = rt::scoped(HandleScope::new((*this).isolate));
         match instance_type {
             instance_types::JS_ARRAY_TYPE => {
-                return Self::write_js_array(
-                    this,
-                    cast::<DirectHandle<JSReceiver>, DirectHandle<JSArray>, JSArray, JSReceiver>(receiver),
-                );
+                return Self::write_js_array(this, cast::<JSArray, JSReceiver, _, _>(receiver));
             }
             instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE
             | instance_types::JS_ITERATOR_PROTOTYPE_TYPE
@@ -914,63 +892,35 @@ impl ValueSerializer {
             | instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE
             | instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE
             | instance_types::JS_API_OBJECT_TYPE => {
-                let js_object =
-                    cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(receiver);
+                let js_object = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(receiver);
                 let is_host_object = Self::is_host_object(this, js_object);
                 if is_host_object.is_nothing() {
                     return is_host_object;
                 }
-                if Maybe::<bool>::from_just(&raw const is_host_object) {
+                if Maybe::from_just(&raw const is_host_object) {
                     return Self::write_host_object(this, js_object);
                 } else {
                     return Self::write_js_object(this, js_object);
                 }
             }
             instance_types::JS_SPECIAL_API_OBJECT_TYPE => {
-                return Self::write_host_object(
-                    this,
-                    cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(receiver),
-                );
+                return Self::write_host_object(this, cast::<JSObject, JSReceiver, _, _>(receiver));
             }
             instance_types::JS_DATE_TYPE => {
-                Self::write_js_date(
-                    this,
-                    cast::<Tagged<JSReceiver>, Tagged<JSDate>, JSDate, JSReceiver>(receiver.deref()),
-                );
+                Self::write_js_date(this, cast::<JSDate, JSReceiver, _, _>(receiver.deref()));
                 return Self::throw_if_out_of_memory(this);
             }
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE => {
-                return Self::write_js_primitive_wrapper(
-                    this,
-                    cast::<DirectHandle<JSReceiver>, DirectHandle<JSPrimitiveWrapper>, JSPrimitiveWrapper, JSReceiver>(
-                        receiver,
-                    ),
-                );
+                return Self::write_js_primitive_wrapper(this, cast::<JSPrimitiveWrapper, JSReceiver, _, _>(receiver));
             }
             instance_types::JS_REG_EXP_TYPE => {
-                Self::write_js_regexp(
-                    this,
-                    cast::<DirectHandle<JSReceiver>, DirectHandle<JSRegExp>, JSRegExp, JSReceiver>(receiver),
-                );
+                Self::write_js_regexp(this, cast::<JSRegExp, JSReceiver, _, _>(receiver));
                 return Self::throw_if_out_of_memory(this);
             }
-            instance_types::JS_MAP_TYPE => {
-                return Self::write_js_map(
-                    this,
-                    cast::<DirectHandle<JSReceiver>, DirectHandle<JSMap>, JSMap, JSReceiver>(receiver),
-                );
-            }
-            instance_types::JS_SET_TYPE => {
-                return Self::write_js_set(
-                    this,
-                    cast::<DirectHandle<JSReceiver>, DirectHandle<JSSet>, JSSet, JSReceiver>(receiver),
-                );
-            }
+            instance_types::JS_MAP_TYPE => return Self::write_js_map(this, cast::<JSMap, JSReceiver, _, _>(receiver)),
+            instance_types::JS_SET_TYPE => return Self::write_js_set(this, cast::<JSSet, JSReceiver, _, _>(receiver)),
             instance_types::JS_ARRAY_BUFFER_TYPE => {
-                return Self::write_js_array_buffer(
-                    this,
-                    cast::<DirectHandle<JSReceiver>, DirectHandle<JSArrayBuffer>, JSArrayBuffer, JSReceiver>(receiver),
-                );
+                return Self::write_js_array_buffer(this, cast::<JSArrayBuffer, JSReceiver, _, _>(receiver));
             }
             instance_types::JS_DETACHED_TYPED_ARRAY_TYPE => {
                 return Self::throw_data_clone_error(this, MessageTemplate::DataCloneErrorDetachedArrayBuffer);
@@ -980,44 +930,29 @@ impl ValueSerializer {
             | instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE => {
                 return Self::write_js_array_buffer_view(
                     this,
-                    cast::<Tagged<JSReceiver>, Tagged<JSArrayBufferView>, JSArrayBufferView, JSReceiver>(
-                        receiver.deref(),
-                    ),
+                    cast::<JSArrayBufferView, JSReceiver, _, _>(receiver.deref()),
                 );
             }
             instance_types::JS_ERROR_TYPE => {
-                let js_error = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(receiver);
+                let js_error = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(receiver);
                 let is_host_object = Self::is_host_object(this, js_error);
                 if is_host_object.is_nothing() {
                     return is_host_object;
                 }
-                if Maybe::<bool>::from_just(&raw const is_host_object) {
+                if Maybe::from_just(&raw const is_host_object) {
                     return Self::write_host_object(this, js_error);
                 }
                 return Self::write_js_error(this, js_error);
             }
             instance_types::WASM_MODULE_OBJECT_TYPE => {
-                return Self::write_wasm_module(
-                    this,
-                    cast::<DirectHandle<JSReceiver>, DirectHandle<WasmModuleObject>, WasmModuleObject, JSReceiver>(
-                        receiver,
-                    ),
-                );
+                return Self::write_wasm_module(this, cast::<WasmModuleObject, JSReceiver, _, _>(receiver));
             }
             instance_types::WASM_MEMORY_OBJECT_TYPE => {
-                return Self::write_wasm_memory(
-                    this,
-                    cast::<DirectHandle<JSReceiver>, DirectHandle<WasmMemoryObject>, WasmMemoryObject, JSReceiver>(
-                        receiver,
-                    ),
-                );
+                return Self::write_wasm_memory(this, cast::<WasmMemoryObject, JSReceiver, _, _>(receiver));
             }
             instance_types::WASM_STRUCT_TYPE | instance_types::WASM_ARRAY_TYPE => {
                 if HeapLayout::in_any_shared_space(receiver.deref().base) {
-                    return Self::write_shared_object(
-                        this,
-                        DirectHandle::<HeapObject>::from_direct_handle_js_receiver(receiver),
-                    );
+                    return Self::write_shared_object(this, DirectHandle::from_direct_handle_js_receiver(receiver));
                 }
             }
             _ => {}
@@ -1025,11 +960,12 @@ impl ValueSerializer {
         Self::throw_data_clone_error_with_arg0(
             this,
             MessageTemplate::DataCloneError,
-            DirectHandle::<Object>::from_direct_handle_js_receiver(receiver),
+            DirectHandle::from_direct_handle_js_receiver(receiver),
         )
     }
 
     pub unsafe fn write_js_object(this: *mut Self, object: DirectHandle<JSObject>) -> Maybe<bool> {
+        // DCHECK(!is_custom_elements_receiver_map(object->map()));
         let can_serialize_fast = JSReceiver::has_fast_properties(object.arrow().arrow().arrow() as *const JSReceiver)
             && *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 JSObject::elements(object.arrow().arrow().arrow()).arrow(),
@@ -1037,7 +973,7 @@ impl ValueSerializer {
         if !can_serialize_fast {
             return Self::write_js_object_slow(this, object);
         }
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
             (*this).isolate,
         );
@@ -1052,7 +988,7 @@ impl ValueSerializer {
         while begin.ne(end) {
             'next: {
                 let i = InternalIndex::deref(&raw mut begin);
-                let key = DirectHandle::<Name>::with_object(
+                let key = DirectHandle::with_object(
                     DescriptorArray::get_key(Map::instance_descriptors(map.arrow().arrow().arrow()).arrow(), i),
                     (*this).isolate,
                 );
@@ -1073,10 +1009,11 @@ impl ValueSerializer {
                             .ne(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).base.base);
                 }
                 if !map_changed && matches!(details.location(), PropertyLocation::Field) {
+                    rt::dcheck!(matches!(details.kind(), PropertyKind::Data));
                     let field_index = FieldIndex::for_details(map.deref(), details);
                     value = DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
-                        TaggedUnion<JSAny, TaggedObject>,
                         JSAny,
+                        TaggedUnion<JSAny, TaggedObject>,
                     >(
                         JSObject::raw_fast_property_at(object.arrow().arrow().arrow(), field_index),
                         (*this).isolate,
@@ -1100,7 +1037,7 @@ impl ValueSerializer {
                         return nothing_bool();
                     }
                 }
-                if !Self::write_object(this, DirectHandle::<Object>::from_direct_handle_name(key)).from_maybe(&false)
+                if !Self::write_object(this, DirectHandle::from_direct_handle_name(key)).from_maybe(&false)
                     || !Self::write_object(this, value).from_maybe(&false)
                 {
                     return nothing_bool();
@@ -1120,7 +1057,7 @@ impl ValueSerializer {
         let mut properties_written: u32 = 0;
         if !KeyAccumulator::get_keys_isolate(
             (*this).isolate,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(object),
+            DirectHandle::from_direct_handle_js_object(object),
             KeyCollectionMode::OwnOnly,
             ENUMERABLE_STRINGS,
             GetKeysConversion::KeepNumbers,
@@ -1128,10 +1065,7 @@ impl ValueSerializer {
             false,
         )
         .to_handle_direct_handle(&raw mut keys)
-            || !Maybe::<u32>::to(
-                &Self::write_js_object_properties_slow(this, object, keys),
-                &raw mut properties_written,
-            )
+            || !Maybe::to(&Self::write_js_object_properties_slow(this, object, keys), &raw mut properties_written)
         {
             return nothing_bool();
         }
@@ -1143,6 +1077,7 @@ impl ValueSerializer {
     pub unsafe fn write_js_array(this: *mut Self, array: DirectHandle<JSArray>) -> Maybe<bool> {
         let mut length: u32 = 0;
         Object::to_array_length(JSArray::length(array.arrow().arrow().arrow()).base, &raw mut length);
+        // DCHECK(valid_length);
         // To keep things simple, for now we decide between dense and sparse
         // serialization based on elements kind. A more principled heuristic could
         // count the elements, but would need to take care to note which indices
@@ -1151,6 +1086,7 @@ impl ValueSerializer {
         let should_serialize_densely = JSObject::has_fast_elements(array.arrow().arrow().arrow() as *const JSObject)
             && !JSObject::has_holey_elements(array.arrow().arrow().arrow() as *const JSObject);
         if should_serialize_densely {
+            rt::dcheck!(length <= FixedArray::MAX_LENGTH);
             Self::write_tag(this, serialization_tag::BEGIN_DENSE_JS_ARRAY);
             Self::write_varint_u32(this, length);
             let mut i: u32 = 0;
@@ -1158,14 +1094,14 @@ impl ValueSerializer {
             // structure of the elements changing.
             match JSObject::get_elements_kind(array.arrow().arrow().arrow() as *const JSObject) {
                 ElementsKind::PACKED_SMI_ELEMENTS => {
-                    let elements = cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(
-                        JSObject::elements(array.arrow().arrow().arrow() as *const JSObject),
-                    );
+                    let elements = cast::<FixedArray, FixedArrayBase, _, Tagged<FixedArray>>(JSObject::elements(
+                        array.arrow().arrow().arrow() as *const JSObject,
+                    ));
                     i = 0;
                     while i < length {
                         Self::write_smi(
                             this,
-                            cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+                            cast::<Smi, Object, _, _>(<TaggedArrayBase<FixedArray, Object>>::get(
                                 elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             )),
@@ -1179,10 +1115,9 @@ impl ValueSerializer {
                     if length == 0 {
                         break 'switch;
                     }
-                    let elements =
-                        cast::<Tagged<FixedArrayBase>, Tagged<FixedDoubleArray>, FixedDoubleArray, FixedArrayBase>(
-                            JSObject::elements(array.arrow().arrow().arrow() as *const JSObject),
-                        );
+                    let elements = cast::<FixedDoubleArray, FixedArrayBase, _, Tagged<FixedDoubleArray>>(
+                        JSObject::elements(array.arrow().arrow().arrow() as *const JSObject),
+                    );
                     i = 0;
                     while i < length {
                         Self::write_tag(this, serialization_tag::DOUBLE);
@@ -1207,9 +1142,9 @@ impl ValueSerializer {
                         }
                         let mut element = DirectHandle::<Object>::with_object_object(
                             <TaggedArrayBase<FixedArray, Object>>::get(
-                                cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(
-                                    JSObject::elements(array.arrow().arrow().arrow() as *const JSObject),
-                                )
+                                cast::<FixedArray, FixedArrayBase, _, Tagged<FixedArray>>(JSObject::elements(
+                                    array.arrow().arrow().arrow() as *const JSObject,
+                                ))
                                 .arrow() as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             ),
@@ -1257,7 +1192,7 @@ impl ValueSerializer {
             let mut keys = DirectHandle::<FixedArray>::new();
             if !KeyAccumulator::get_keys_isolate(
                 (*this).isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_array(array),
+                DirectHandle::from_direct_handle_js_array(array),
                 KeyCollectionMode::OwnOnly,
                 ENUMERABLE_STRINGS,
                 GetKeysConversion::KeepNumbers,
@@ -1269,12 +1204,8 @@ impl ValueSerializer {
                 return nothing_bool();
             }
             let mut properties_written: u32 = 0;
-            if !Maybe::<u32>::to(
-                &Self::write_js_object_properties_slow(
-                    this,
-                    DirectHandle::<JSObject>::from_direct_handle_js_array(array),
-                    keys,
-                ),
+            if !Maybe::to(
+                &Self::write_js_object_properties_slow(this, DirectHandle::from_direct_handle_js_array(array), keys),
                 &raw mut properties_written,
             ) {
                 return nothing_bool();
@@ -1289,7 +1220,7 @@ impl ValueSerializer {
             let mut properties_written: u32 = 0;
             if !KeyAccumulator::get_keys_isolate(
                 (*this).isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_array(array),
+                DirectHandle::from_direct_handle_js_array(array),
                 KeyCollectionMode::OwnOnly,
                 ENUMERABLE_STRINGS,
                 GetKeysConversion::KeepNumbers,
@@ -1297,10 +1228,10 @@ impl ValueSerializer {
                 false,
             )
             .to_handle_direct_handle(&raw mut keys)
-                || !Maybe::<u32>::to(
+                || !Maybe::to(
                     &Self::write_js_object_properties_slow(
                         this,
-                        DirectHandle::<JSObject>::from_direct_handle_js_array(array),
+                        DirectHandle::from_direct_handle_js_array(array),
                         keys,
                     ),
                     &raw mut properties_written,
@@ -1331,21 +1262,22 @@ impl ValueSerializer {
             Self::write_double(this, Object::number_value_object(inner_value));
         } else if is_bigint(inner_value) {
             Self::write_tag(this, serialization_tag::BIGINT_OBJECT);
-            Self::write_bigint_contents(this, cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(inner_value));
+            Self::write_bigint_contents(this, cast::<BigInt, Object, _, _>(inner_value));
         } else if heap_object::is_string(inner_value) {
             Self::write_tag(this, serialization_tag::STRING_OBJECT);
             Self::write_string(
                 this,
-                direct_handle_tagged::<Tagged<String>, String>(
-                    cast::<TaggedObject, Tagged<String>, String, Object>(inner_value),
+                direct_handle_tagged::<String, Tagged<String>>(
+                    cast::<String, Object, _, Tagged<String>>(inner_value),
                     (*this).isolate,
                 ),
             );
         } else {
+            rt::dcheck!(is_symbol(inner_value));
             return Self::throw_data_clone_error_with_arg0(
                 this,
                 MessageTemplate::DataCloneError,
-                DirectHandle::<Object>::from_direct_handle_js_primitive_wrapper(value),
+                DirectHandle::from_direct_handle_js_primitive_wrapper(value),
             );
         }
         Self::throw_if_out_of_memory(this)
@@ -1355,18 +1287,18 @@ impl ValueSerializer {
         Self::write_tag(this, serialization_tag::REGEXP);
         Self::write_string(
             this,
-            direct_handle_tagged::<Tagged<String>, String>(
-                JSRegExp::source(regexp.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+            direct_handle_tagged::<String, Tagged<String>>(
+                JSRegExp::source(regexp.arrow().arrow().arrow(), IsolateForSandbox::new((*this).isolate)),
                 (*this).isolate,
             ),
         );
-        Self::write_varint_u32(this, JSRegExp::flags(regexp.arrow().arrow().arrow()).to_u32());
+        Self::write_varint_u32(this, JSRegExp::flags(regexp.arrow().arrow().arrow()).to_mask_type());
     }
 
     pub unsafe fn write_js_map(this: *mut Self, js_map: DirectHandle<JSMap>) -> Maybe<bool> {
         // First copy the key-value pairs, since getters could mutate them.
-        let table = DirectHandle::<OrderedHashMap>::with_object(
-            cast::<TaggedObject, Tagged<OrderedHashMap>, OrderedHashMap, Object>(JSCollection::table(
+        let table = DirectHandle::with_object(
+            cast::<OrderedHashMap, Object, _, Tagged<OrderedHashMap>>(JSCollection::table(
                 js_map.arrow().arrow().arrow() as *const JSCollection,
             )),
             (*this).isolate,
@@ -1375,7 +1307,7 @@ impl ValueSerializer {
             table.arrow().arrow().arrow() as *const OrderedHashTable<OrderedHashMap, 2>
         )
         .wrapping_mul(2);
-        let entries = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let entries = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             length as u32,
             AllocationType::Young,
@@ -1387,17 +1319,17 @@ impl ValueSerializer {
             ReadOnlyRoots::from_isolate((*this).isolate).hash_table_hole_value(),
         );
         let mut result_index: i32 = 0;
-        let mut range = OrderedHashTable::<OrderedHashMap, 2>::iterate_entries(
-            raw_table.arrow() as *mut OrderedHashTable<OrderedHashMap, 2>
-        );
+        let mut range =
+            OrderedHashTable::iterate_entries(raw_table.arrow() as *mut OrderedHashTable<OrderedHashMap, 2>);
         let mut begin = InternalIndexRange::begin(&raw mut range);
         let end = InternalIndexRange::end(&raw mut range);
         while begin.ne(end) {
             'next: {
                 let entry = InternalIndex::deref(&raw mut begin);
-                let key = OrderedHashTable::<OrderedHashMap, 2>::key_at::<
-                    { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
-                >(raw_table.arrow() as *mut OrderedHashTable<OrderedHashMap, 2>, entry);
+                let key = OrderedHashTable::key_at::<{ OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE }>(
+                    raw_table.arrow() as *mut OrderedHashTable<OrderedHashMap, 2>,
+                    entry,
+                );
                 if key.base.eq(hash_table_hole.base.base) {
                     break 'next;
                 }
@@ -1418,12 +1350,13 @@ impl ValueSerializer {
             }
             InternalIndex::inc(&raw mut begin);
         }
+        rt::dcheck!(result_index == length);
         // Then write it out.
         Self::write_tag(this, serialization_tag::BEGIN_JS_MAP);
         for i in 0..length {
             if !Self::write_object(
                 this,
-                direct_handle_tagged::<TaggedObject, Object>(
+                direct_handle_tagged::<Object, TaggedObject>(
                     <TaggedArrayBase<FixedArray, Object>>::get(
                         entries.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i as u32,
@@ -1443,8 +1376,8 @@ impl ValueSerializer {
 
     pub unsafe fn write_js_set(this: *mut Self, js_set: DirectHandle<JSSet>) -> Maybe<bool> {
         // First copy the element pointers, since getters could mutate them.
-        let table = DirectHandle::<OrderedHashSet>::with_object(
-            cast::<TaggedObject, Tagged<OrderedHashSet>, OrderedHashSet, Object>(JSCollection::table(
+        let table = DirectHandle::with_object(
+            cast::<OrderedHashSet, Object, _, Tagged<OrderedHashSet>>(JSCollection::table(
                 js_set.arrow().arrow().arrow() as *const JSCollection,
             )),
             (*this).isolate,
@@ -1452,7 +1385,7 @@ impl ValueSerializer {
         let length = OrderedHashTable::<OrderedHashSet, 1>::number_of_elements(
             table.arrow().arrow().arrow() as *const OrderedHashTable<OrderedHashSet, 1>
         );
-        let entries = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let entries = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             length as u32,
             AllocationType::Young,
@@ -1464,17 +1397,17 @@ impl ValueSerializer {
             ReadOnlyRoots::from_isolate((*this).isolate).hash_table_hole_value(),
         );
         let mut result_index: i32 = 0;
-        let mut range = OrderedHashTable::<OrderedHashSet, 1>::iterate_entries(
-            raw_table.arrow() as *mut OrderedHashTable<OrderedHashSet, 1>
-        );
+        let mut range =
+            OrderedHashTable::iterate_entries(raw_table.arrow() as *mut OrderedHashTable<OrderedHashSet, 1>);
         let mut begin = InternalIndexRange::begin(&raw mut range);
         let end = InternalIndexRange::end(&raw mut range);
         while begin.ne(end) {
             'next: {
                 let entry = InternalIndex::deref(&raw mut begin);
-                let key = OrderedHashTable::<OrderedHashSet, 1>::key_at::<
-                    { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
-                >(raw_table.arrow() as *mut OrderedHashTable<OrderedHashSet, 1>, entry);
+                let key = OrderedHashTable::key_at::<{ OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE }>(
+                    raw_table.arrow() as *mut OrderedHashTable<OrderedHashSet, 1>,
+                    entry,
+                );
                 if key.base.eq(hash_table_hole.base.base) {
                     break 'next;
                 }
@@ -1488,12 +1421,13 @@ impl ValueSerializer {
             }
             InternalIndex::inc(&raw mut begin);
         }
+        rt::dcheck!(result_index == length);
         // Then write it out.
         Self::write_tag(this, serialization_tag::BEGIN_JS_SET);
         for i in 0..length {
             if !Self::write_object(
                 this,
-                direct_handle_tagged::<TaggedObject, Object>(
+                direct_handle_tagged::<Object, TaggedObject>(
                     <TaggedArrayBase<FixedArray, Object>>::get(
                         entries.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i as u32,
@@ -1513,12 +1447,12 @@ impl ValueSerializer {
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn write_js_array_buffer(this: *mut Self, array_buffer: DirectHandle<JSArrayBuffer>) -> Maybe<bool> {
-        if *SharedFlag::to_bool(&JSArrayBuffer::is_shared(array_buffer.arrow().arrow().arrow())) {
+        if *SharedFlag::to_ref(&JSArrayBuffer::is_shared(array_buffer.arrow().arrow().arrow())) {
             if (*this).delegate.is_null() {
                 return Self::throw_data_clone_error_with_arg0(
                     this,
                     MessageTemplate::DataCloneError,
-                    DirectHandle::<Object>::from_direct_handle_js_array_buffer(array_buffer),
+                    DirectHandle::from_direct_handle_js_array_buffer(array_buffer),
                 );
             }
             let v8_isolate = (*this).isolate as *mut v8_isolate::Isolate;
@@ -1532,7 +1466,7 @@ impl ValueSerializer {
                 return nothing_bool();
             }
             Self::write_tag(this, serialization_tag::SHARED_ARRAY_BUFFER);
-            Self::write_varint_u32(this, Maybe::<u32>::from_just(&raw const index));
+            Self::write_varint_u32(this, Maybe::from_just(&raw const index));
             // SharedArrayBuffers that are actually WebAssembly memories need special
             // handling because they have metadata that may diverge from their
             // BackingStore's.
@@ -1546,28 +1480,22 @@ impl ValueSerializer {
                 backing_store = JSArrayBuffer::get_backing_store(array_buffer.arrow().arrow().arrow())
             );
             if backing_store.to_bool() && BackingStore::is_wasm_memory(backing_store.arrow()) {
-                if *ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(array_buffer.arrow().arrow().arrow())) {
+                // DCHECK_EQ(backing_store->is_resizable_by_js().value(), !backing_store->is_shared() &&
+                //     array_buffer->is_resizable_by_js());
+                if *ResizableFlag::to_ref(&JSArrayBuffer::is_resizable_by_js(array_buffer.arrow().arrow().arrow())) {
                     let memory = Object::get_property_isolate(
                         (*this).isolate,
-                        DirectHandle::<JSAny>::from_direct_handle_js_array_buffer(array_buffer),
-                        DirectHandle::<Name>::from_handle_symbol(
-                            FactoryBase::<Factory>::array_buffer_wasm_memory_symbol::<Isolate>(Isolate::factory(
-                                (*this).isolate,
-                            )
-                                as *mut FactoryBase<Factory>),
-                        ),
+                        DirectHandle::from_direct_handle_js_array_buffer(array_buffer),
+                        DirectHandle::from_handle_symbol(FactoryBase::array_buffer_wasm_memory_symbol::<Isolate>(
+                            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+                        )),
                     )
                     .to_handle_checked();
                     check!(is_wasm_memory_object(memory.deref_object()), c"IsWasmMemoryObject(*memory)");
                     Self::write_varint_u8(this, wasm_memory_array_buffer_tag::RESIZABLE);
                     if !Self::write_js_receiver(
                         this,
-                        DirectHandle::<JSReceiver>::from_handle(cast::<
-                            Handle<Object>,
-                            Handle<JSReceiver>,
-                            JSReceiver,
-                            Object,
-                        >(memory)),
+                        DirectHandle::from_handle(cast::<JSReceiver, Object, _, Handle<JSReceiver>>(memory)),
                     )
                     .from_maybe(&false)
                     {
@@ -1580,9 +1508,9 @@ impl ValueSerializer {
             }
             return Self::throw_if_out_of_memory(this);
         }
-        let transfer_entry = IdentityMapZoneAllocationPolicy::<u32>::find(
+        let transfer_entry = IdentityMapZoneAllocationPolicy::find(
             &raw const (*this).array_buffer_transfer_map,
-            DirectHandle::<Object>::from_direct_handle_js_array_buffer(array_buffer),
+            DirectHandle::from_direct_handle_js_array_buffer(array_buffer),
         );
         if !transfer_entry.is_null() {
             Self::write_tag(this, serialization_tag::ARRAY_BUFFER_TRANSFER);
@@ -1597,11 +1525,11 @@ impl ValueSerializer {
             return Self::throw_data_clone_error_with_arg0(
                 this,
                 MessageTemplate::DataCloneError,
-                DirectHandle::<Object>::from_direct_handle_js_array_buffer(array_buffer),
+                DirectHandle::from_direct_handle_js_array_buffer(array_buffer),
             );
         }
         let is_resizable = JSArrayBuffer::is_resizable_by_js(array_buffer.arrow().arrow().arrow());
-        if *ResizableFlag::to_bool(&raw const is_resizable) {
+        if *ResizableFlag::to_ref(&raw const is_resizable) {
             Self::write_tag(this, serialization_tag::RESIZABLE_ARRAY_BUFFER);
             Self::write_varint_usize(this, byte_length);
             Self::write_varint_usize(this, JSArrayBuffer::max_byte_length(array_buffer.arrow().arrow().arrow()));
@@ -1614,30 +1542,31 @@ impl ValueSerializer {
         }
         if JSArrayBuffer::is_immutable(array_buffer.arrow().arrow().arrow()) {
             if matches!((*this).share_immutable_array_buffer, SharedImmutableArrayBufferMode::Enabled)
-                && V8_FLAGS.js_postmessage_share_immutable_arraybuffer.to_bool()
+                && V8_FLAGS.js_postmessage_share_immutable_arraybuffer.to_value()
             {
                 rt::scoped!(
                     shared_ptr<BackingStore>,
                     backing_store = JSArrayBuffer::get_backing_store(array_buffer.arrow().arrow().arrow())
                 );
+                // DCHECK_IMPLIES(!backing_store, byte_length == 0);
                 if backing_store.to_bool() {
-                    let it = find_wrap_iter_3::<*mut shared_ptr<BackingStore>, shared_ptr<BackingStore>>(
+                    let it = find_wrap_iter_3(
                         VectorBackingStore_2::begin_mut(&raw mut (*this).shared_immutable_backing_stores),
                         VectorBackingStore_2::end_mut(&raw mut (*this).shared_immutable_backing_stores),
                         &raw const backing_store,
                     );
                     let id: u32;
-                    if !eq_wrap_iter::<shared_ptr<BackingStore>>(
+                    if !eq_wrap_iter(
                         it,
                         VectorBackingStore_2::end_mut(&raw mut (*this).shared_immutable_backing_stores),
                     ) {
-                        id = sub_wrap_iter_ptr_ptr::<shared_ptr<BackingStore>>(
+                        id = sub_wrap_iter_ptr_ptr(
                             it,
                             VectorBackingStore_2::begin_mut(&raw mut (*this).shared_immutable_backing_stores),
                         ) as u32;
                     } else {
                         id = VectorBackingStore_2::size(&raw const (*this).shared_immutable_backing_stores) as u32;
-                        VectorBackingStore_2::push_back_copy_8(
+                        VectorBackingStore_2::push_back_copy_7(
                             &raw mut (*this).shared_immutable_backing_stores,
                             &raw const backing_store,
                         );
@@ -1660,34 +1589,28 @@ impl ValueSerializer {
         if (*this).treat_array_buffer_views_as_host_objects {
             return Self::write_host_object(
                 this,
-                DirectHandle::<JSObject>::from_direct_handle_js_array_buffer_view(direct_handle_tagged::<
-                    Tagged<JSArrayBufferView>,
+                DirectHandle::from_direct_handle_js_array_buffer_view(direct_handle_tagged::<
                     JSArrayBufferView,
-                >(
-                    view, (*this).isolate
-                )),
+                    Tagged<JSArrayBufferView>,
+                >(view, (*this).isolate)),
             );
         }
         Self::write_tag(this, serialization_tag::ARRAY_BUFFER_VIEW);
         let mut tag = array_buffer_view_tag::INT8_ARRAY;
         if is_js_typed_array_heap_object(view.base) {
             if JSTypedArray::is_out_of_bounds(
-                cast::<Tagged<JSArrayBufferView>, Tagged<JSTypedArray>, JSTypedArray, JSArrayBufferView>(view).arrow(),
+                cast::<JSTypedArray, JSArrayBufferView, _, Tagged<JSTypedArray>>(view).arrow(),
             ) {
                 return Self::throw_data_clone_error_with_arg0(
                     this,
                     MessageTemplate::DataCloneError,
-                    DirectHandle::<Object>::from_direct_handle_js_array_buffer_view(direct_handle_tagged::<
-                        Tagged<JSArrayBufferView>,
+                    DirectHandle::from_direct_handle_js_array_buffer_view(direct_handle_tagged::<
                         JSArrayBufferView,
-                    >(
-                        view, (*this).isolate
-                    )),
+                        Tagged<JSArrayBufferView>,
+                    >(view, (*this).isolate)),
                 );
             }
-            match JSTypedArray::type_(
-                cast::<Tagged<JSArrayBufferView>, Tagged<JSTypedArray>, JSTypedArray, JSArrayBufferView>(view).arrow(),
-            ) {
+            match JSTypedArray::type_(cast::<JSTypedArray, JSArrayBufferView, _, Tagged<JSTypedArray>>(view).arrow()) {
                 EXTERNAL_UINT8_ARRAY => {
                     tag = array_buffer_view_tag::UINT8_ARRAY;
                 }
@@ -1727,23 +1650,19 @@ impl ValueSerializer {
                 _ => {}
             }
         } else {
+            // DCHECK(is_js_data_view_or_rab_gsab_data_view(view));
             if is_js_rab_gsab_data_view_heap_object(view.base)
                 && JSRabGsabDataView::is_out_of_bounds(
-                    cast::<Tagged<JSArrayBufferView>, Tagged<JSRabGsabDataView>, JSRabGsabDataView, JSArrayBufferView>(
-                        view,
-                    )
-                    .arrow(),
+                    cast::<JSRabGsabDataView, JSArrayBufferView, _, Tagged<JSRabGsabDataView>>(view).arrow(),
                 )
             {
                 return Self::throw_data_clone_error_with_arg0(
                     this,
                     MessageTemplate::DataCloneError,
-                    DirectHandle::<Object>::from_direct_handle_js_array_buffer_view(direct_handle_tagged::<
-                        Tagged<JSArrayBufferView>,
+                    DirectHandle::from_direct_handle_js_array_buffer_view(direct_handle_tagged::<
                         JSArrayBufferView,
-                    >(
-                        view, (*this).isolate
-                    )),
+                        Tagged<JSArrayBufferView>,
+                    >(view, (*this).isolate)),
                 );
             }
             tag = array_buffer_view_tag::DATA_VIEW;
@@ -1765,27 +1684,29 @@ impl ValueSerializer {
         let mut message_desc = PropertyDescriptor::new();
         let message_found = JSReceiver::get_own_property_descriptor_isolate(
             (*this).isolate,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(error),
-            DirectHandle::<Object>::from_handle_internalized_string(FactoryBase::<Factory>::message_string::<Isolate>(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::from_direct_handle_js_object(error),
+            DirectHandle::from_handle_internalized_string(FactoryBase::message_string::<Isolate>(Isolate::factory(
+                (*this).isolate,
+            )
+                as *mut FactoryBase<Factory>)),
             &raw mut message_desc,
         );
         maybe_return!(message_found, nothing_bool());
         let mut cause_desc = PropertyDescriptor::new();
         let cause_found = JSReceiver::get_own_property_descriptor_isolate(
             (*this).isolate,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(error),
-            DirectHandle::<Object>::from_handle_internalized_string(FactoryBase::<Factory>::cause_string::<Isolate>(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::from_direct_handle_js_object(error),
+            DirectHandle::from_handle_internalized_string(FactoryBase::cause_string::<Isolate>(Isolate::factory(
+                (*this).isolate,
+            )
+                as *mut FactoryBase<Factory>)),
             &raw mut cause_desc,
         );
         Self::write_tag(this, serialization_tag::ERROR);
         let mut name_object = DirectHandle::<Object>::new();
         if !JSReceiver::get_property_str(
             (*this).isolate,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(error),
+            DirectHandle::from_direct_handle_js_object(error),
             c"name".as_ptr(),
         )
         .to_handle_direct_handle(&raw mut name_object)
@@ -1793,7 +1714,9 @@ impl ValueSerializer {
             return nothing_bool();
         }
         let mut name = DirectHandle::<String>::new();
-        if !Object::to_string_object_direct_handle((*this).isolate, name_object).to_handle(&raw mut name) {
+        if !Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>((*this).isolate, name_object)
+            .to_handle(&raw mut name)
+        {
             return nothing_bool();
         }
         if String::is_one_byte_equal_to(name.arrow().arrow().arrow(), string_view::of(c"EvalError")) {
@@ -1812,12 +1735,13 @@ impl ValueSerializer {
             // The default prototype in the deserialization side is Error.prototype, so
             // we don't have to do anything here.
         }
-        if Maybe::<bool>::from_just(&raw const message_found)
-            && PropertyDescriptor::is_data_descriptor(&raw mut message_desc)
-        {
+        if Maybe::from_just(&raw const message_found) && PropertyDescriptor::is_data_descriptor(&raw mut message_desc) {
             let mut message = DirectHandle::<String>::new();
-            if !Object::to_string_js_any_handle((*this).isolate, PropertyDescriptor::value(&raw const message_desc))
-                .to_handle_direct_handle(&raw mut message)
+            if !Object::to_string_js_any::<_, MaybeHandle<String>, _, Handle<Object>>(
+                (*this).isolate,
+                PropertyDescriptor::value(&raw const message_desc),
+            )
+            .to_handle_direct_handle(&raw mut message)
             {
                 return nothing_bool();
             }
@@ -1826,10 +1750,11 @@ impl ValueSerializer {
         }
         if !Object::get_property_isolate(
             (*this).isolate,
-            DirectHandle::<JSAny>::from_direct_handle_js_object(error),
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::stack_string::<Isolate>(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::from_direct_handle_js_object(error),
+            DirectHandle::from_handle_internalized_string(FactoryBase::stack_string::<Isolate>(Isolate::factory(
+                (*this).isolate,
+            )
+                as *mut FactoryBase<Factory>)),
         )
         .to_handle_direct_handle(&raw mut stack)
         {
@@ -1837,13 +1762,11 @@ impl ValueSerializer {
         }
         if heap_object::is_string(stack.deref_object()) {
             Self::write_varint_u8(this, error_tag::STACK);
-            Self::write_string(this, cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(stack));
+            Self::write_string(this, cast::<String, Object, _, _>(stack));
         }
         // The {cause} can self-reference the error. We add at the end, so that we can
         // create the Error first when deserializing.
-        if Maybe::<bool>::from_just(&raw const cause_found)
-            && PropertyDescriptor::is_data_descriptor(&raw mut cause_desc)
-        {
+        if Maybe::from_just(&raw const cause_found) && PropertyDescriptor::is_data_descriptor(&raw mut cause_desc) {
             let cause = DirectHandle::<Object>::from_handle_js_any(PropertyDescriptor::value(&raw const cause_desc));
             Self::write_varint_u8(this, error_tag::CAUSE);
             if !Self::write_object(this, cause).from_maybe(&false) {
@@ -1873,21 +1796,21 @@ impl ValueSerializer {
             return nothing_bool();
         }
         let mut id: u32 = 0;
-        if Maybe::<u32>::to(&raw const transfer_id, &raw mut id) {
+        if Maybe::to(&raw const transfer_id, &raw mut id) {
             Self::write_tag(this, serialization_tag::WASM_MODULE_TRANSFER);
             Self::write_varint_u32(this, id);
-            return just::<bool>(true);
+            return just(true);
         }
         Self::throw_if_out_of_memory(this)
     }
 
     pub unsafe fn write_wasm_memory(this: *mut Self, object: DirectHandle<WasmMemoryObject>) -> Maybe<bool> {
         let shared_ab = WasmMemoryObject::get_array_buffer((*this).isolate, object);
-        if !*SharedFlag::to_bool(&JSArrayBuffer::is_shared(shared_ab.arrow().arrow().arrow())) {
+        if !*SharedFlag::to_ref(&JSArrayBuffer::is_shared(shared_ab.arrow().arrow().arrow())) {
             return Self::throw_data_clone_error_with_arg0(
                 this,
                 MessageTemplate::DataCloneError,
-                DirectHandle::<Object>::from_direct_handle_wasm_memory_object(object),
+                DirectHandle::from_direct_handle_wasm_memory_object(object),
             );
         }
         Self::write_tag(this, serialization_tag::WASM_MEMORY_TRANSFER);
@@ -1896,7 +1819,7 @@ impl ValueSerializer {
             this,
             if WasmMemoryObject::is_memory64(object.arrow().arrow().arrow()) { 1i32 } else { 0i32 } as u8,
         );
-        Self::write_js_receiver(this, DirectHandle::<JSReceiver>::from_direct_handle_js_array_buffer(shared_ab))
+        Self::write_js_receiver(this, DirectHandle::from_direct_handle_js_array_buffer(shared_ab))
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -1908,6 +1831,7 @@ impl ValueSerializer {
                 DirectHandle::<Object>::from_direct_handle_heap_object(object),
             );
         }
+        rt::dcheck!(is_shared(TaggedObject::from_tagged_impl(object.deref_heap_object().base)));
         // The first time a shared object is serialized, a new conveyor is made. This
         // conveyor is used for every shared object in this serialization and
         // subsequent deserialization sessions. The embedder owns the lifetime of the
@@ -1917,7 +1841,7 @@ impl ValueSerializer {
             rt::object!(v8_conveyor = SharedValueConveyor::construct(v8_isolate));
             (*this).shared_object_conveyor = (*v8_conveyor).private.get();
             if !ValueSerializerDelegate::dyn_adopt_shared_value_conveyor((*this).delegate, v8_isolate, v8_conveyor) {
-                (*this).shared_object_conveyor = std::ptr::null_mut::<SharedObjectConveyorHandles>();
+                (*this).shared_object_conveyor = ptr::null_mut();
                 let isolate = (*this).isolate;
                 if Isolate::has_exception(isolate) {
                     return nothing_bool();
@@ -1940,9 +1864,9 @@ impl ValueSerializer {
             Isolate::throw(
                 (*this).isolate,
                 TaggedObject::from_tagged_impl(
-                    Factory::new_error_js_function::<DirectHandle<JSObject>, JSObject>(
+                    Factory::new_error_js_function(
                         Isolate::factory((*this).isolate),
-                        DirectHandle::<JSFunction>::from_handle(Isolate::error_function((*this).isolate)),
+                        DirectHandle::from_handle(Isolate::error_function((*this).isolate)),
                         MessageTemplate::DataCloneError,
                         object,
                     )
@@ -1950,7 +1874,7 @@ impl ValueSerializer {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
@@ -1961,6 +1885,8 @@ impl ValueSerializer {
         if Isolate::has_exception(isolate) {
             return nothing_bool();
         }
+        // DCHECK(!result.is_nothing());
+        // DCHECK(result.to_checked());
         Self::throw_if_out_of_memory(this)
     }
 
@@ -1984,7 +1910,10 @@ impl ValueSerializer {
                 ),
                 (*this).isolate,
             );
-            rt::local!(PropertyKey, lookup_key = PropertyKey::construct::<Object>((*this).isolate, key));
+            rt::local!(
+                PropertyKey,
+                lookup_key = PropertyKey::construct_direct_handle_2::<Object>((*this).isolate, key)
+            );
             rt::local!(
                 it = LookupIterator::construct_with_key(
                     (*this).isolate,
@@ -2008,18 +1937,19 @@ impl ValueSerializer {
             }
             properties_written = properties_written.wrapping_add(1);
         }
-        just_copy::<u32>(properties_written)
+        just_copy(properties_written)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn is_host_object(this: *mut Self, js_object: DirectHandle<JSObject>) -> Maybe<bool> {
         if !(*this).has_custom_host_objects {
-            return just::<bool>(
+            return just(
                 JSObject::get_embedder_field_count_with_map(HeapObject::map(
                     js_object.arrow().arrow().arrow() as *const HeapObject
                 )) != 0,
             );
         }
+        rt::dcheck!(!(*this).delegate.is_null());
         let v8_isolate = (*this).isolate as *mut v8_isolate::Isolate;
         let result = ValueSerializerDelegate::dyn_is_host_object(
             (*this).delegate,
@@ -2030,6 +1960,7 @@ impl ValueSerializer {
         if Isolate::has_exception(isolate) {
             return nothing_bool();
         }
+        // DCHECK(!result.is_nothing());
         if (*this).out_of_memory {
             return Self::throw_if_out_of_memory(this);
         }
@@ -2040,14 +1971,14 @@ impl ValueSerializer {
         if (*this).out_of_memory {
             return Self::throw_data_clone_error(this, MessageTemplate::DataCloneErrorOutOfMemory);
         }
-        just::<bool>(true)
+        just(true)
     }
 
     /// Asks the delegate to handle an error that occurred during data cloning, by
     /// throwing an exception appropriate for the host.
     #[inline(never)]
     pub unsafe fn throw_data_clone_error(this: *mut Self, template_index: MessageTemplate) -> Maybe<bool> {
-        Self::throw_data_clone_error_with_arg0(this, template_index, DirectHandle::<Object>::new())
+        Self::throw_data_clone_error_with_arg0(this, template_index, DirectHandle::new())
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -2066,9 +1997,7 @@ impl ValueSerializer {
                     ConstVector::<DirectHandle<Object>>::new()
                 } else {
                     t = [arg0];
-                    vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::<DirectHandle<Object>>::of(
-                        &raw const t,
-                    ))
+                    vector_of_initializer_list(initializer_list::<DirectHandle<Object>>::of(&raw const t))
                 },
             )
         };
@@ -2078,17 +2007,17 @@ impl ValueSerializer {
             Isolate::throw(
                 (*this).isolate,
                 TaggedObject::from_tagged_impl(
-                    Factory::new_error_js_function_string_2(
+                    Factory::new_error_js_function_string(
                         Isolate::factory((*this).isolate),
-                        DirectHandle::<JSFunction>::from_handle(Isolate::error_function((*this).isolate)),
+                        DirectHandle::from_handle(Isolate::error_function((*this).isolate)),
                         message,
-                        DirectHandle::<Object>::new(),
+                        DirectHandle::new(),
                     )
                     .deref()
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
         }
@@ -2111,37 +2040,38 @@ impl ValueDeserializer {
         (*this).next_id = 0;
         (*this).version_13_broken_data_mode = false;
         (*this).suppress_deserialization_errors = false;
-        (*this).id_map = Handle::<FixedArray>::from_handle::<ReadOnly<FixedArray>>(GlobalHandles::create_fixed_array(
+        (*this).id_map = Handle::from_handle(GlobalHandles::create_fixed_array(
             Isolate::global_handles(isolate),
             ReadOnlyRoots::from_isolate((*this).isolate).empty_fixed_array(),
         ));
-        (*this).array_buffer_transfer_map = MaybeHandle::<SimpleNumberDictionary>::new();
-        (*this).shared_object_conveyor = std::ptr::null::<SharedObjectConveyorHandles>();
+        (*this).array_buffer_transfer_map = MaybeHandle::new();
+        (*this).shared_object_conveyor = ptr::null();
         (*this).shared_immutable_backing_stores = VectorBackingStore_2::new();
     }
 
     pub unsafe fn construct_str(this: *mut Self, isolate: *mut Isolate, data: *const u8, size: usize) {
         (*this).isolate = isolate;
-        (*this).delegate = std::ptr::null_mut::<ValueDeserializerDelegate>();
+        (*this).delegate = ptr::null_mut();
         (*this).position = data;
         (*this).end = data.add(size);
         (*this).version = 0;
         (*this).next_id = 0;
         (*this).version_13_broken_data_mode = false;
         (*this).suppress_deserialization_errors = false;
-        (*this).id_map = Handle::<FixedArray>::from_handle::<ReadOnly<FixedArray>>(GlobalHandles::create_fixed_array(
+        (*this).id_map = Handle::from_handle(GlobalHandles::create_fixed_array(
             Isolate::global_handles(isolate),
             ReadOnlyRoots::from_isolate((*this).isolate).empty_fixed_array(),
         ));
-        (*this).array_buffer_transfer_map = MaybeHandle::<SimpleNumberDictionary>::new();
-        (*this).shared_object_conveyor = std::ptr::null::<SharedObjectConveyorHandles>();
+        (*this).array_buffer_transfer_map = MaybeHandle::new();
+        (*this).shared_object_conveyor = ptr::null();
         (*this).shared_immutable_backing_stores = VectorBackingStore_2::new();
     }
 
     pub unsafe fn destroy(this: *mut Self) {
+        rt::dcheck!((*this).position <= (*this).end);
         GlobalHandles::destroy_with_location((*this).id_map.base.location());
         let mut transfer_map_handle = Handle::<Object>::new();
-        if (*this).array_buffer_transfer_map.to_handle_2::<Object>(&raw mut transfer_map_handle) {
+        if (*this).array_buffer_transfer_map.to_handle_2(&raw mut transfer_map_handle) {
             GlobalHandles::destroy_with_location(transfer_map_handle.base.location());
         }
         VectorBackingStore_2::destroy_2(&raw mut (*this).shared_immutable_backing_stores);
@@ -2150,8 +2080,8 @@ impl ValueDeserializer {
     /// Runs version detection logic, which may fail if the format is invalid.
     pub unsafe fn read_header(this: *mut Self) -> Maybe<bool> {
         if (*this).position < (*this).end && *(*this).position == serialization_tag::VERSION {
-            Maybe::<u8>::to_checked(&Self::read_tag(this));
-            if !Maybe::<u32>::to(&Self::read_varint_loop_u32(this), &raw mut (*this).version)
+            Maybe::to_checked(&Self::read_tag(this));
+            if !Maybe::to(&Self::read_varint_loop_u32(this), &raw mut (*this).version)
                 || (*this).version > LATEST_VERSION
             {
                 Isolate::throw(
@@ -2165,13 +2095,13 @@ impl ValueDeserializer {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return nothing_bool();
             }
         }
-        just::<bool>(true)
+        just(true)
     }
 
     /// Reading the wire format.
@@ -2188,11 +2118,12 @@ impl ValueDeserializer {
                 break;
             }
         }
-        just_copy::<SerializationTag>(tag)
+        just_copy(tag)
     }
 
     pub unsafe fn consume_tag(this: *mut Self, peeked_tag: SerializationTag) {
-        Maybe::<u8>::to_checked(&Self::read_tag(this));
+        Maybe::to_checked(&Self::read_tag(this));
+        // DCHECK(actual_tag == peeked_tag);
     }
 
     pub unsafe fn read_tag(this: *mut Self) -> Maybe<u8> {
@@ -2207,7 +2138,7 @@ impl ValueDeserializer {
                 break;
             }
         }
-        just_copy::<SerializationTag>(tag)
+        just_copy(tag)
     }
 
     #[inline(always)]
@@ -2232,7 +2163,10 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= byte;
-                return just_copy::<u8>(value);
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                return just_copy(value);
             } else {
                 value |= byte & 0x7F;
             }
@@ -2242,7 +2176,10 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= byte << 7;
-                return just_copy::<u8>(value);
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                return just_copy(value);
             } else {
                 value |= (byte & 0x7F) << 7;
             }
@@ -2252,7 +2189,10 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= ((byte as i32) << 14) as u8;
-                return just_copy::<u8>(value);
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                return just_copy(value);
             } else {
                 value |= (((byte & 0x7F) as i32) << 14) as u8;
             }
@@ -2262,7 +2202,10 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= ((byte as i32) << 21) as u8;
-                return just_copy::<u8>(value);
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                return just_copy(value);
             } else {
                 value |= (((byte & 0x7F) as i32) << 21) as u8;
             }
@@ -2272,12 +2215,18 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= ((byte as i32) << 28) as u8;
-                return just_copy::<u8>(value);
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                return just_copy(value);
             } else {
                 value |= (((byte & 0x7F) as i32) << 28) as u8;
             }
         }
-        just_copy::<u8>(value)
+        // EXIT_DCHECK();
+        // EXIT_DCHECK();
+        // EXIT_DCHECK();
+        just_copy(value)
     }
 
     #[inline(always)]
@@ -2302,7 +2251,10 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= byte as u32;
-                return just_copy::<u32>(value);
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                return just_copy(value);
             } else {
                 value |= (byte & 0x7F) as u32;
             }
@@ -2312,7 +2264,10 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= (byte as u32) << 7;
-                return just_copy::<u32>(value);
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                return just_copy(value);
             } else {
                 value |= ((byte & 0x7F) as u32) << 7;
             }
@@ -2322,7 +2277,10 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= (byte as u32) << 14;
-                return just_copy::<u32>(value);
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                return just_copy(value);
             } else {
                 value |= ((byte & 0x7F) as u32) << 14;
             }
@@ -2332,7 +2290,10 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= (byte as u32) << 21;
-                return just_copy::<u32>(value);
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                return just_copy(value);
             } else {
                 value |= ((byte & 0x7F) as u32) << 21;
             }
@@ -2342,12 +2303,18 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= (byte as u32) << 28;
-                return just_copy::<u32>(value);
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                return just_copy(value);
             } else {
                 value |= ((byte & 0x7F) as u32) << 28;
             }
         }
-        just_copy::<u32>(value)
+        // EXIT_DCHECK();
+        // EXIT_DCHECK();
+        // EXIT_DCHECK();
+        just_copy(value)
     }
 
     #[inline(always)]
@@ -2372,7 +2339,10 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= byte as usize;
-                return just_copy::<usize>(value);
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                return just_copy(value);
             } else {
                 value |= (byte & 0x7F) as usize;
             }
@@ -2382,7 +2352,10 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= (byte as usize) << 7;
-                return just_copy::<usize>(value);
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                return just_copy(value);
             } else {
                 value |= ((byte & 0x7F) as usize) << 7;
             }
@@ -2392,7 +2365,10 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= (byte as usize) << 14;
-                return just_copy::<usize>(value);
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                return just_copy(value);
             } else {
                 value |= ((byte & 0x7F) as usize) << 14;
             }
@@ -2402,7 +2378,10 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= (byte as usize) << 21;
-                return just_copy::<usize>(value);
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                return just_copy(value);
             } else {
                 value |= ((byte & 0x7F) as usize) << 21;
             }
@@ -2412,12 +2391,18 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= (byte as usize) << 28;
-                return just_copy::<usize>(value);
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                // EXIT_DCHECK();
+                return just_copy(value);
             } else {
                 value |= ((byte & 0x7F) as usize) << 28;
             }
         }
-        just_copy::<usize>(value)
+        // EXIT_DCHECK();
+        // EXIT_DCHECK();
+        // EXIT_DCHECK();
+        just_copy(value)
     }
 
     #[inline(never)]
@@ -2432,17 +2417,17 @@ impl ValueDeserializer {
             let byte = *(*this).position;
             has_another_byte = (byte & 0x80) != 0;
             if (shift as usize) < size_of::<u8>() * 8 {
-                value |= (((byte & 0x7F) as i32) << shift) as u8;
-                shift += 7;
+                value |= ((byte & 0x7F) as i32).wrapping_shl(shift) as u8;
+                shift = shift.wrapping_add(7);
             } else {
-                return just_copy::<u8>(value);
+                return just_copy(value);
             }
             (*this).position = (*this).position.add(1);
             if !has_another_byte {
                 break;
             }
         }
-        just_copy::<u8>(value)
+        just_copy(value)
     }
 
     #[inline(never)]
@@ -2457,17 +2442,17 @@ impl ValueDeserializer {
             let byte = *(*this).position;
             has_another_byte = (byte & 0x80) != 0;
             if (shift as usize) < size_of::<u32>() * 8 {
-                value |= ((byte & 0x7F) as u32) << shift;
-                shift += 7;
+                value |= ((byte & 0x7F) as u32).wrapping_shl(shift);
+                shift = shift.wrapping_add(7);
             } else {
-                return just_copy::<u32>(value);
+                return just_copy(value);
             }
             (*this).position = (*this).position.add(1);
             if !has_another_byte {
                 break;
             }
         }
-        just_copy::<u32>(value)
+        just_copy(value)
     }
 
     #[inline(never)]
@@ -2482,17 +2467,17 @@ impl ValueDeserializer {
             let byte = *(*this).position;
             has_another_byte = (byte & 0x80) != 0;
             if (shift as usize) < size_of::<usize>() * 8 {
-                value |= ((byte & 0x7F) as usize) << shift;
-                shift += 7;
+                value |= ((byte & 0x7F) as usize).wrapping_shl(shift);
+                shift = shift.wrapping_add(7);
             } else {
-                return just_copy::<usize>(value);
+                return just_copy(value);
             }
             (*this).position = (*this).position.add(1);
             if !has_another_byte {
                 break;
             }
         }
-        just_copy::<usize>(value)
+        just_copy(value)
     }
 
     pub unsafe fn read_zig_zag(this: *mut Self) -> Maybe<i32> {
@@ -2500,10 +2485,10 @@ impl ValueDeserializer {
         // encoded as 0, -1 as 1, 1 as 2, -2 as 3, and so on).
         // See also https://developers.google.com/protocol-buffers/docs/encoding
         let mut unsigned_value: u32 = 0;
-        if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut unsigned_value) {
+        if !Maybe::to(&Self::read_varint_u32(this), &raw mut unsigned_value) {
             return nothing_i32();
         }
-        just::<i32>((unsigned_value >> 1) as i32 ^ -((unsigned_value & 1) as i32))
+        just((unsigned_value >> 1) as i32 ^ -((unsigned_value & 1) as i32))
     }
 
     pub unsafe fn read_double(this: *mut Self) -> Maybe<f64> {
@@ -2516,16 +2501,16 @@ impl ValueDeserializer {
         if isnan_f64(value) {
             value = f64::NAN;
         }
-        just_copy::<f64>(value)
+        just_copy(value)
     }
 
     pub unsafe fn read_raw_bytes(this: *mut Self, size: usize) -> Maybe<ConstVector<u8>> {
         if size > rt::ptr_diff((*this).end, (*this).position) as usize {
-            return nothing::<ConstVector<u8>>();
+            return nothing();
         }
         let start = (*this).position;
         (*this).position = (*this).position.add(size);
-        just::<ConstVector<u8>>(ConstVector::<u8>::with_data(start, size))
+        just(ConstVector::with_data(start, size))
     }
 
     pub unsafe fn read_raw_two_bytes(this: *mut Self, size: usize) -> Maybe<ConstVector<u16>> {
@@ -2533,11 +2518,11 @@ impl ValueDeserializer {
             || size > rt::ptr_diff((*this).end, (*this).position) as usize
             || size % size_of::<u16>() != 0
         {
-            return nothing::<ConstVector<u16>>();
+            return nothing();
         }
         let start = (*this).position as *const u16;
         (*this).position = (*this).position.add(size);
-        just::<ConstVector<u16>>(ConstVector::<u16>::with_data(start, size / size_of::<u16>()))
+        just(ConstVector::with_data(start, size / size_of::<u16>()))
     }
 
     pub unsafe fn read_byte(this: *mut Self, value: *mut u8) -> bool {
@@ -2552,17 +2537,17 @@ impl ValueDeserializer {
     /// Publicly exposed wire format writing methods.
     /// These are intended for use within the delegate's write_host_object method.
     pub unsafe fn read_uint32(this: *mut Self, value: *mut u32) -> bool {
-        Maybe::<u32>::to(&Self::read_varint_u32(this), value)
+        Maybe::to(&Self::read_varint_u32(this), value)
     }
 
     pub unsafe fn read_uint64(this: *mut Self, value: *mut usize) -> bool {
-        Maybe::<usize>::to(&Self::read_varint_usize(this), value)
+        Maybe::to(&Self::read_varint_usize(this), value)
     }
 
     /// Read value as uint64_t and check that it fits into size_t.
     pub unsafe fn read_size_t(this: *mut Self, value: *mut usize) -> bool {
         let mut value64: usize = 0;
-        if !Maybe::<usize>::to(&Self::read_varint_usize(this), &raw mut value64) || value64 > usize::MAX {
+        if !Maybe::to(&Self::read_varint_usize(this), &raw mut value64) || value64 > usize::MAX {
             return false;
         }
         *value = value64;
@@ -2570,7 +2555,7 @@ impl ValueDeserializer {
     }
 
     pub unsafe fn read_double_with_value(this: *mut Self, value: *mut f64) -> bool {
-        Maybe::<f64>::to(&Self::read_double(this), value)
+        Maybe::to(&Self::read_double(this), value)
     }
 
     pub unsafe fn read_raw_bytes_with_data(this: *mut Self, length: usize, data: *mut *const rt::c_void) -> bool {
@@ -2586,9 +2571,7 @@ impl ValueDeserializer {
     /// ValueSerializer::transfer_array_buffer.
     pub unsafe fn transfer_array_buffer(this: *mut Self, transfer_id: u32, array_buffer: DirectHandle<JSArrayBuffer>) {
         if (*this).array_buffer_transfer_map.base.is_null() {
-            (*this).array_buffer_transfer_map = MaybeHandle::<SimpleNumberDictionary>::from_handle::<
-                SimpleNumberDictionary,
-            >(GlobalHandles::create::<SimpleNumberDictionary>(
+            (*this).array_buffer_transfer_map = MaybeHandle::from_handle(GlobalHandles::create(
                 Isolate::global_handles((*this).isolate),
                 HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::make(
                     (*this).isolate,
@@ -2600,17 +2583,15 @@ impl ValueDeserializer {
             ));
         }
         let dictionary = (*this).array_buffer_transfer_map.to_handle_checked();
-        let new_dictionary = DirectHandle::<SimpleNumberDictionary>::from_handle(SimpleNumberDictionary::set(
+        let new_dictionary = DirectHandle::from_handle(SimpleNumberDictionary::set(
             (*this).isolate,
             dictionary,
             transfer_id,
-            DirectHandle::<Object>::from_direct_handle_js_array_buffer(array_buffer),
+            DirectHandle::from_direct_handle_js_array_buffer(array_buffer),
         ));
-        if !new_dictionary.is_identical_to::<SimpleNumberDictionary>(dictionary) {
+        if !new_dictionary.is_identical_to(dictionary) {
             GlobalHandles::destroy_with_location(dictionary.base.location());
-            (*this).array_buffer_transfer_map = MaybeHandle::<SimpleNumberDictionary>::from_handle::<
-                SimpleNumberDictionary,
-            >(GlobalHandles::create::<SimpleNumberDictionary>(
+            (*this).array_buffer_transfer_map = MaybeHandle::from_handle(GlobalHandles::create(
                 Isolate::global_handles((*this).isolate),
                 new_dictionary.deref(),
             ));
@@ -2645,7 +2626,7 @@ impl ValueDeserializer {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
         }
@@ -2663,16 +2644,14 @@ impl ValueDeserializer {
         let mut tag: SerializationTag = 0;
         if result.to_handle(&raw mut object)
             && is_js_array_buffer(object.deref_object())
-            && Maybe::<u8>::to(&Self::peek_tag(this), &raw mut tag)
+            && Maybe::to(&Self::peek_tag(this), &raw mut tag)
             && tag == serialization_tag::ARRAY_BUFFER_VIEW
         {
             Self::consume_tag(this, serialization_tag::ARRAY_BUFFER_VIEW);
-            result = MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSArrayBufferView>(
-                Self::read_js_array_buffer_view(
-                    this,
-                    cast::<DirectHandle<Object>, DirectHandle<JSArrayBuffer>, JSArrayBuffer, Object>(object),
-                ),
-            );
+            result = MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_js_array_buffer_view(
+                this,
+                cast::<JSArrayBuffer, Object, _, _>(object),
+            ));
         }
         if result.is_null() && !(*this).suppress_deserialization_errors && !Isolate::has_exception((*this).isolate) {
             Isolate::throw(
@@ -2686,7 +2665,7 @@ impl ValueDeserializer {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
         }
@@ -2697,7 +2676,7 @@ impl ValueDeserializer {
     /// "stack machine".
     pub unsafe fn read_object_internal(this: *mut Self) -> MaybeDirectHandle<Object> {
         let mut tag: SerializationTag = 0;
-        if !Maybe::<u8>::to(&Self::read_tag(this), &raw mut tag) {
+        if !Maybe::to(&Self::read_tag(this), &raw mut tag) {
             return MaybeDirectHandle::new();
         }
         let on = tag;
@@ -2709,26 +2688,26 @@ impl ValueDeserializer {
                 }
                 Self::read_object(this)
             }
-            serialization_tag::UNDEFINED => MaybeDirectHandle::<Object>::from_handle::<Undefined>(
+            serialization_tag::UNDEFINED => MaybeDirectHandle::<Object>::from_handle(
                 FactoryBase::<Factory>::undefined_value(Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>),
             ),
-            serialization_tag::NULL => MaybeDirectHandle::<Object>::from_handle::<Null>(
-                FactoryBase::<Factory>::null_value(Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>),
-            ),
-            serialization_tag::TRUE => MaybeDirectHandle::<Object>::from_handle::<True>(
-                FactoryBase::<Factory>::true_value(Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>),
-            ),
-            serialization_tag::FALSE => MaybeDirectHandle::<Object>::from_handle::<False>(
-                FactoryBase::<Factory>::false_value(Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>),
-            ),
+            serialization_tag::NULL => MaybeDirectHandle::<Object>::from_handle(FactoryBase::<Factory>::null_value(
+                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+            )),
+            serialization_tag::TRUE => MaybeDirectHandle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
+                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+            )),
+            serialization_tag::FALSE => MaybeDirectHandle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
+                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+            )),
             serialization_tag::INT32 => {
                 let number = Self::read_zig_zag(this);
                 if number.is_nothing() {
                     return MaybeDirectHandle::new();
                 }
-                MaybeDirectHandle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                MaybeDirectHandle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_int(
                     Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                    Maybe::<i32>::from_just(&raw const number),
+                    Maybe::from_just(&raw const number),
                 ))
             }
             serialization_tag::UINT32 => {
@@ -2736,12 +2715,12 @@ impl ValueDeserializer {
                 if number.is_nothing() {
                     return MaybeDirectHandle::new();
                 }
-                MaybeDirectHandle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_uint::<
-                    Isolate,
+                MaybeDirectHandle::<Object>::from_handle(FactoryBase::<Factory>::new_number_from_uint::<
                     { AllocationType::Young as u8 },
+                    Isolate,
                 >(
                     Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                    Maybe::<u32>::from_just(&raw const number),
+                    Maybe::from_just(&raw const number),
                 ))
             }
             serialization_tag::DOUBLE => {
@@ -2749,60 +2728,56 @@ impl ValueDeserializer {
                 if number.is_nothing() {
                     return MaybeDirectHandle::new();
                 }
-                MaybeDirectHandle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+                MaybeDirectHandle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
                     Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                    Maybe::<f64>::from_just(&raw const number),
+                    Maybe::from_just(&raw const number),
                 ))
             }
-            serialization_tag::BIGINT => {
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<BigInt>(Self::read_bigint(this))
-            }
-            serialization_tag::UTF8_STRING => MaybeDirectHandle::<Object>::from_maybe_direct_handle::<String>(
+            serialization_tag::BIGINT => MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_bigint(this)),
+            serialization_tag::UTF8_STRING => MaybeDirectHandle::<Object>::from_maybe_direct_handle(
                 Self::read_utf8_string(this, AllocationType::Young),
             ),
-            serialization_tag::ONE_BYTE_STRING => MaybeDirectHandle::<Object>::from_maybe_direct_handle::<String>(
+            serialization_tag::ONE_BYTE_STRING => MaybeDirectHandle::<Object>::from_maybe_direct_handle(
                 Self::read_one_byte_string(this, AllocationType::Young),
             ),
-            serialization_tag::TWO_BYTE_STRING => MaybeDirectHandle::<Object>::from_maybe_direct_handle::<String>(
+            serialization_tag::TWO_BYTE_STRING => MaybeDirectHandle::<Object>::from_maybe_direct_handle(
                 Self::read_two_byte_string(this, AllocationType::Young),
             ),
             serialization_tag::OBJECT_REFERENCE => {
                 let mut id: u32 = 0;
-                if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut id) {
+                if !Maybe::to(&Self::read_varint_u32(this), &raw mut id) {
                     return MaybeDirectHandle::new();
                 }
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSReceiver>(Self::get_object_with_id(this, id))
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::get_object_with_id(this, id))
             }
             serialization_tag::BEGIN_JS_OBJECT => {
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSObject>(Self::read_js_object(this))
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_js_object(this))
             }
             serialization_tag::BEGIN_SPARSE_JS_ARRAY => {
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSArray>(Self::read_sparse_js_array(this))
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_sparse_js_array(this))
             }
             serialization_tag::BEGIN_DENSE_JS_ARRAY => {
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSArray>(Self::read_dense_js_array(this))
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_dense_js_array(this))
             }
-            serialization_tag::DATE => {
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSDate>(Self::read_js_date(this))
-            }
+            serialization_tag::DATE => MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_js_date(this)),
             serialization_tag::TRUE_OBJECT
             | serialization_tag::FALSE_OBJECT
             | serialization_tag::NUMBER_OBJECT
             | serialization_tag::BIGINT_OBJECT
-            | serialization_tag::STRING_OBJECT => MaybeDirectHandle::<Object>::from_maybe_direct_handle::<
-                JSPrimitiveWrapper,
-            >(Self::read_js_primitive_wrapper(this, tag)),
+            | serialization_tag::STRING_OBJECT => {
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_js_primitive_wrapper(this, tag))
+            }
             serialization_tag::REGEXP => {
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSRegExp>(Self::read_js_regexp(this))
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_js_regexp(this))
             }
             serialization_tag::BEGIN_JS_MAP => {
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSMap>(Self::read_js_map(this))
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_js_map(this))
             }
             serialization_tag::BEGIN_JS_SET => {
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSSet>(Self::read_js_set(this))
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_js_set(this))
             }
             serialization_tag::ARRAY_BUFFER => {
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSArrayBuffer>(Self::read_js_array_buffer(
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_js_array_buffer(
                     this,
                     SharedFlag::new(false),
                     ResizableFlag::new(false),
@@ -2810,7 +2785,7 @@ impl ValueDeserializer {
                 ))
             }
             serialization_tag::RESIZABLE_ARRAY_BUFFER => {
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSArrayBuffer>(Self::read_js_array_buffer(
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_js_array_buffer(
                     this,
                     SharedFlag::new(false),
                     ResizableFlag::new(true),
@@ -2818,7 +2793,7 @@ impl ValueDeserializer {
                 ))
             }
             serialization_tag::IMMUTABLE_ARRAY_BUFFER => {
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSArrayBuffer>(Self::read_js_array_buffer(
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_js_array_buffer(
                     this,
                     SharedFlag::new(false),
                     ResizableFlag::new(false),
@@ -2826,15 +2801,13 @@ impl ValueDeserializer {
                 ))
             }
             serialization_tag::SHARED_IMMUTABLE_ARRAY_BUFFER => {
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSArrayBuffer>(
-                    Self::read_shared_immutable_js_array_buffer(this),
-                )
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_shared_immutable_js_array_buffer(this))
             }
-            serialization_tag::ARRAY_BUFFER_TRANSFER => MaybeDirectHandle::<Object>::from_maybe_direct_handle::<
-                JSArrayBuffer,
-            >(Self::read_transferred_js_array_buffer(this)),
+            serialization_tag::ARRAY_BUFFER_TRANSFER => {
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_transferred_js_array_buffer(this))
+            }
             serialization_tag::SHARED_ARRAY_BUFFER => {
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSArrayBuffer>(Self::read_js_array_buffer(
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_js_array_buffer(
                     this,
                     SharedFlag::new(true),
                     ResizableFlag::new(false),
@@ -2843,27 +2816,25 @@ impl ValueDeserializer {
             }
             serialization_tag::ERROR => Self::read_js_error(this),
             serialization_tag::WASM_MODULE_TRANSFER => {
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSObject>(Self::read_wasm_module_transfer(this))
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_wasm_module_transfer(this))
             }
             serialization_tag::WASM_MEMORY_TRANSFER => {
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<WasmMemoryObject>(Self::read_wasm_memory(this))
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_wasm_memory(this))
             }
             serialization_tag::HOST_OBJECT => {
-                MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSObject>(Self::read_host_object(this))
+                MaybeDirectHandle::<Object>::from_maybe_direct_handle(Self::read_host_object(this))
             }
             _ => {
                 if on == serialization_tag::SHARED_OBJECT {
                     if (*this).version >= 15 {
-                        return MaybeDirectHandle::from_maybe_direct_handle::<HeapObject>(Self::read_shared_object(
-                            this,
-                        ));
+                        return MaybeDirectHandle::from_maybe_direct_handle(Self::read_shared_object(this));
                     }
                 }
                 // Before there was an explicit tag for host objects, all unknown tags
                 // were delegated to the host.
                 if (*this).version < 13 {
                     (*this).position = (*this).position.sub(1);
-                    return MaybeDirectHandle::from_maybe_direct_handle::<JSObject>(Self::read_host_object(this));
+                    return MaybeDirectHandle::from_maybe_direct_handle(Self::read_host_object(this));
                 }
                 MaybeDirectHandle::<Object>::new()
             }
@@ -2881,21 +2852,19 @@ impl ValueDeserializer {
         if !Self::read_object(this).to_handle(&raw mut object) || !heap_object::is_string(object.deref_object()) {
             return MaybeDirectHandle::new();
         }
-        MaybeDirectHandle::from_direct_handle(cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(
-            object,
-        ))
+        MaybeDirectHandle::from_direct_handle(cast::<String, Object, _, DirectHandle<String>>(object))
     }
 
     /// Reading V8 objects of specific kinds.
     /// The tag is assumed to have already been read.
     pub unsafe fn read_bigint(this: *mut Self) -> MaybeDirectHandle<BigInt> {
         let mut bitfield: u32 = 0;
-        if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut bitfield) {
+        if !Maybe::to(&Self::read_varint_u32(this), &raw mut bitfield) {
             return MaybeDirectHandle::new();
         }
         let bytelength = BigInt::digits_byte_length_for_bitfield(bitfield);
         let mut digits_storage = ConstVector::<u8>::new();
-        if !Maybe::<ConstVector<u8>>::to_ptr(&Self::read_raw_bytes(this, bytelength), &raw mut digits_storage) {
+        if !Maybe::to_ptr(&Self::read_raw_bytes(this, bytelength), &raw mut digits_storage) {
             return MaybeDirectHandle::new();
         }
         BigInt::from_serialized_digits((*this).isolate, bitfield, digits_storage)
@@ -2903,12 +2872,12 @@ impl ValueDeserializer {
 
     pub unsafe fn read_utf8_string(this: *mut Self, allocation: AllocationType) -> MaybeDirectHandle<String> {
         let mut utf8_length: u32 = 0;
-        if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut utf8_length) {
+        if !Maybe::to(&Self::read_varint_u32(this), &raw mut utf8_length) {
             return MaybeDirectHandle::new();
         }
         // utf8_length is checked in read_raw_bytes.
         let mut utf8_bytes = ConstVector::<u8>::new();
-        if !Maybe::<ConstVector<u8>>::to_ptr(&Self::read_raw_bytes(this, utf8_length as usize), &raw mut utf8_bytes) {
+        if !Maybe::to_ptr(&Self::read_raw_bytes(this, utf8_length as usize), &raw mut utf8_bytes) {
             return MaybeDirectHandle::new();
         }
         MaybeDirectHandle::from_maybe_handle(Factory::new_string_from_utf8_u8(
@@ -2922,11 +2891,11 @@ impl ValueDeserializer {
     pub unsafe fn read_one_byte_string(this: *mut Self, allocation: AllocationType) -> MaybeDirectHandle<String> {
         let mut byte_length: u32 = 0;
         let mut bytes = ConstVector::<u8>::new();
-        if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut byte_length) {
+        if !Maybe::to(&Self::read_varint_u32(this), &raw mut byte_length) {
             return MaybeDirectHandle::new();
         }
         // byte_length is checked in read_raw_bytes.
-        if !Maybe::<ConstVector<u8>>::to_ptr(&Self::read_raw_bytes(this, byte_length as usize), &raw mut bytes) {
+        if !Maybe::to_ptr(&Self::read_raw_bytes(this, byte_length as usize), &raw mut bytes) {
             return MaybeDirectHandle::new();
         }
         MaybeDirectHandle::from_maybe_handle(FactoryBase::<Factory>::new_string_from_one_byte(
@@ -2939,24 +2908,24 @@ impl ValueDeserializer {
     pub unsafe fn read_two_byte_string(this: *mut Self, allocation: AllocationType) -> MaybeDirectHandle<String> {
         let mut byte_length: u32 = 0;
         let mut bytes = ConstVector::<u8>::new();
-        if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut byte_length) {
+        if !Maybe::to(&Self::read_varint_u32(this), &raw mut byte_length) {
             return MaybeDirectHandle::new();
         }
         // byte_length is checked in read_raw_bytes.
         if byte_length as usize % size_of::<u16>() != 0
-            || !Maybe::<ConstVector<u8>>::to_ptr(&Self::read_raw_bytes(this, byte_length as usize), &raw mut bytes)
+            || !Maybe::to_ptr(&Self::read_raw_bytes(this, byte_length as usize), &raw mut bytes)
         {
             return MaybeDirectHandle::new();
         }
         // Allocate an uninitialized string so that we can do a raw memcpy into the
         // string on the heap (regardless of alignment).
         if byte_length == 0 {
-            return MaybeDirectHandle::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
+            return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::empty_string(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             ));
         }
         let mut string = DirectHandle::<SeqTwoByteString>::new();
-        if !FactoryBase::<Factory>::new_raw_two_byte_string(
+        if !FactoryBase::new_raw_two_byte_string(
             Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             (byte_length as usize / size_of::<u16>()) as u32,
             allocation,
@@ -2983,24 +2952,25 @@ impl ValueDeserializer {
         let id = (*this).next_id;
         (*this).next_id = id.wrapping_add(1);
         rt::scoped!(HandleScope, scope = HandleScope::new((*this).isolate));
-        let object = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+        let object = DirectHandle::from_handle(Factory::new_js_object(
             Isolate::factory((*this).isolate),
-            DirectHandle::<JSFunction>::from_handle(Isolate::object_function((*this).isolate)),
+            DirectHandle::from_handle(Isolate::object_function((*this).isolate)),
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        Self::add_object_with_id(this, id, DirectHandle::<JSReceiver>::from_direct_handle_js_object(object));
+        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_object(object));
         let mut num_properties: u32 = 0;
         let mut expected_num_properties: u32 = 0;
-        if !Maybe::<u32>::to(
+        if !Maybe::to(
             &Self::read_js_object_properties(this, object, serialization_tag::END_JS_OBJECT, true),
             &raw mut num_properties,
-        ) || !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut expected_num_properties)
+        ) || !Maybe::to(&Self::read_varint_u32(this), &raw mut expected_num_properties)
             || num_properties != expected_num_properties
         {
             return MaybeDirectHandle::new();
         }
-        MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape_direct_handle::<JSObject>(
+        rt::dcheck!(Self::has_object_with_id(this, id));
+        MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape::<_, Tagged<JSObject>>(
             &raw mut scope,
             object,
         ))
@@ -3010,39 +2980,40 @@ impl ValueDeserializer {
         // If we are at the end of the stack, abort. This function may recurse.
         stack_check!((*this).isolate, MaybeDirectHandle::<JSArray>::new());
         let mut length: u32 = 0;
-        if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut length) {
+        if !Maybe::to(&Self::read_varint_u32(this), &raw mut length) {
             return MaybeDirectHandle::new();
         }
         let id = (*this).next_id;
         (*this).next_id = id.wrapping_add(1);
         rt::scoped!(HandleScope, scope = HandleScope::new((*this).isolate));
-        let array = DirectHandle::<JSArray>::from_handle(Factory::new_js_array(
+        let array = DirectHandle::from_handle(Factory::new_js_array(
             Isolate::factory((*this).isolate),
             0,
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             AllocationType::Young,
         ));
         maybe_return!(JSArray::set_length_isolate((*this).isolate, array, length), MaybeDirectHandle::<JSArray>::new());
-        Self::add_object_with_id(this, id, DirectHandle::<JSReceiver>::from_direct_handle_js_array(array));
+        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_array(array));
         let mut num_properties: u32 = 0;
         let mut expected_num_properties: u32 = 0;
         let mut expected_length: u32 = 0;
-        if !Maybe::<u32>::to(
+        if !Maybe::to(
             &Self::read_js_object_properties(
                 this,
-                DirectHandle::<JSObject>::from_direct_handle_js_array(array),
+                DirectHandle::from_direct_handle_js_array(array),
                 serialization_tag::END_SPARSE_JS_ARRAY,
                 false,
             ),
             &raw mut num_properties,
-        ) || !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut expected_num_properties)
-            || !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut expected_length)
+        ) || !Maybe::to(&Self::read_varint_u32(this), &raw mut expected_num_properties)
+            || !Maybe::to(&Self::read_varint_u32(this), &raw mut expected_length)
             || num_properties != expected_num_properties
             || length != expected_length
         {
             return MaybeDirectHandle::new();
         }
-        MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape_direct_handle::<JSArray>(
+        rt::dcheck!(Self::has_object_with_id(this, id));
+        MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape::<_, Tagged<JSArray>>(
             &raw mut scope,
             array,
         ))
@@ -3055,7 +3026,7 @@ impl ValueDeserializer {
         // V8. As an additional sanity check, since each entry will take at least one
         // byte to encode, if there are fewer bytes than that we can also fail fast.
         let mut length: u32 = 0;
-        if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut length)
+        if !Maybe::to(&Self::read_varint_u32(this), &raw mut length)
             || length > FixedArray::MAX_LENGTH
             || length as usize > rt::ptr_diff((*this).end, (*this).position) as usize
         {
@@ -3064,7 +3035,7 @@ impl ValueDeserializer {
         let id = (*this).next_id;
         (*this).next_id = id.wrapping_add(1);
         rt::scoped!(HandleScope, scope = HandleScope::new((*this).isolate));
-        let array = DirectHandle::<JSArray>::from_handle(Factory::new_js_array_elements_kind(
+        let array = DirectHandle::from_handle(Factory::new_js_array_elements_kind(
             Isolate::factory((*this).isolate),
             ElementsKind::HOLEY_ELEMENTS,
             length,
@@ -3072,9 +3043,9 @@ impl ValueDeserializer {
             ArrayStorageAllocationMode::INITIALIZE_ARRAY_ELEMENTS_WITH_HOLE,
             AllocationType::Young,
         ));
-        Self::add_object_with_id(this, id, DirectHandle::<JSReceiver>::from_direct_handle_js_array(array));
-        let elements = DirectHandle::<FixedArray>::with_object(
-            cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(JSObject::elements(
+        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_array(array));
+        let elements = DirectHandle::with_object(
+            cast::<FixedArray, FixedArrayBase, _, Tagged<FixedArray>>(JSObject::elements(
                 array.arrow().arrow().arrow() as *const JSObject,
             )),
             (*this).isolate,
@@ -3086,7 +3057,7 @@ impl ValueDeserializer {
         while i < length {
             'next: {
                 let mut tag: SerializationTag = 0;
-                if Maybe::<u8>::to(&Self::peek_tag(this), &raw mut tag) && tag == serialization_tag::THE_HOLE {
+                if Maybe::to(&Self::peek_tag(this), &raw mut tag) && tag == serialization_tag::THE_HOLE {
                     Self::consume_tag(this, serialization_tag::THE_HOLE);
                     break 'next;
                 }
@@ -3116,22 +3087,23 @@ impl ValueDeserializer {
         let mut num_properties: u32 = 0;
         let mut expected_num_properties: u32 = 0;
         let mut expected_length: u32 = 0;
-        if !Maybe::<u32>::to(
+        if !Maybe::to(
             &Self::read_js_object_properties(
                 this,
-                DirectHandle::<JSObject>::from_direct_handle_js_array(array),
+                DirectHandle::from_direct_handle_js_array(array),
                 serialization_tag::END_DENSE_JS_ARRAY,
                 false,
             ),
             &raw mut num_properties,
-        ) || !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut expected_num_properties)
-            || !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut expected_length)
+        ) || !Maybe::to(&Self::read_varint_u32(this), &raw mut expected_num_properties)
+            || !Maybe::to(&Self::read_varint_u32(this), &raw mut expected_length)
             || num_properties != expected_num_properties
             || length != expected_length
         {
             return MaybeDirectHandle::new();
         }
-        MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape_direct_handle::<JSArray>(
+        rt::dcheck!(Self::has_object_with_id(this, id));
+        MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape::<_, Tagged<JSArray>>(
             &raw mut scope,
             array,
         ))
@@ -3139,7 +3111,7 @@ impl ValueDeserializer {
 
     pub unsafe fn read_js_date(this: *mut Self) -> MaybeDirectHandle<JSDate> {
         let mut value = 0.0f64;
-        if !Maybe::<f64>::to(&Self::read_double(this), &raw mut value) {
+        if !Maybe::to(&Self::read_double(this), &raw mut value) {
             return MaybeDirectHandle::new();
         }
         let id = (*this).next_id;
@@ -3147,8 +3119,8 @@ impl ValueDeserializer {
         let mut date = DirectHandle::<JSDate>::new();
         if !JSDate::make(
             (*this).isolate,
-            DirectHandle::<JSFunction>::from_handle(Isolate::date_function((*this).isolate)),
-            DirectHandle::<JSReceiver>::from_handle_js_function(Isolate::date_function((*this).isolate)),
+            DirectHandle::from_handle(Isolate::date_function((*this).isolate)),
+            DirectHandle::from_handle_js_function(Isolate::date_function((*this).isolate)),
             value,
         )
         .to_handle(&raw mut date)
@@ -3168,68 +3140,55 @@ impl ValueDeserializer {
         let value: DirectHandle<JSPrimitiveWrapper>;
         match tag {
             serialization_tag::TRUE_OBJECT => {
-                value = DirectHandle::<JSPrimitiveWrapper>::from_handle(cast::<
-                    Handle<JSObject>,
-                    Handle<JSPrimitiveWrapper>,
-                    JSPrimitiveWrapper,
-                    JSObject,
-                >(Factory::new_js_object(
-                    Isolate::factory((*this).isolate),
-                    DirectHandle::<JSFunction>::from_handle(Isolate::boolean_function((*this).isolate)),
-                    AllocationType::Young,
-                    NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-                )));
+                value = DirectHandle::from_handle(cast::<JSPrimitiveWrapper, JSObject, _, Handle<JSPrimitiveWrapper>>(
+                    Factory::new_js_object(
+                        Isolate::factory((*this).isolate),
+                        DirectHandle::from_handle(Isolate::boolean_function((*this).isolate)),
+                        AllocationType::Young,
+                        NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+                    ),
+                ));
                 JSPrimitiveWrapper::set_value(
                     value.arrow().arrow().arrow(),
-                    TaggedUnion::<JSAny, TaggedObject>::from_tagged_read_only::<True>(
-                        ReadOnlyRoots::from_isolate((*this).isolate).true_value(),
-                    ),
+                    TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate((*this).isolate).true_value()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
             serialization_tag::FALSE_OBJECT => {
-                value = DirectHandle::<JSPrimitiveWrapper>::from_handle(cast::<
-                    Handle<JSObject>,
-                    Handle<JSPrimitiveWrapper>,
-                    JSPrimitiveWrapper,
-                    JSObject,
-                >(Factory::new_js_object(
-                    Isolate::factory((*this).isolate),
-                    DirectHandle::<JSFunction>::from_handle(Isolate::boolean_function((*this).isolate)),
-                    AllocationType::Young,
-                    NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-                )));
+                value = DirectHandle::from_handle(cast::<JSPrimitiveWrapper, JSObject, _, Handle<JSPrimitiveWrapper>>(
+                    Factory::new_js_object(
+                        Isolate::factory((*this).isolate),
+                        DirectHandle::from_handle(Isolate::boolean_function((*this).isolate)),
+                        AllocationType::Young,
+                        NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+                    ),
+                ));
                 JSPrimitiveWrapper::set_value(
                     value.arrow().arrow().arrow(),
-                    TaggedUnion::<JSAny, TaggedObject>::from_tagged_read_only::<False>(
-                        ReadOnlyRoots::from_isolate((*this).isolate).false_value(),
-                    ),
+                    TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate((*this).isolate).false_value()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
             serialization_tag::NUMBER_OBJECT => {
                 let mut number = 0.0f64;
-                if !Maybe::<f64>::to(&Self::read_double(this), &raw mut number) {
+                if !Maybe::to(&Self::read_double(this), &raw mut number) {
                     return MaybeDirectHandle::new();
                 }
-                value = DirectHandle::<JSPrimitiveWrapper>::from_handle(cast::<
-                    Handle<JSObject>,
-                    Handle<JSPrimitiveWrapper>,
-                    JSPrimitiveWrapper,
-                    JSObject,
-                >(Factory::new_js_object(
-                    Isolate::factory((*this).isolate),
-                    DirectHandle::<JSFunction>::from_handle(Isolate::number_function((*this).isolate)),
-                    AllocationType::Young,
-                    NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-                )));
-                let number_object = DirectHandle::<Number>::from_handle(FactoryBase::<Factory>::new_number_young(
+                value = DirectHandle::from_handle(cast::<JSPrimitiveWrapper, JSObject, _, Handle<JSPrimitiveWrapper>>(
+                    Factory::new_js_object(
+                        Isolate::factory((*this).isolate),
+                        DirectHandle::from_handle(Isolate::number_function((*this).isolate)),
+                        AllocationType::Young,
+                        NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+                    ),
+                ));
+                let number_object = DirectHandle::from_handle(FactoryBase::<Factory>::new_number_young(
                     Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
                     number,
                 ));
                 JSPrimitiveWrapper::set_value(
                     value.arrow().arrow().arrow(),
-                    TaggedUnion::<JSAny, TaggedObject>::from_tagged_union::<Number>(number_object.deref_2()),
+                    TaggedUnion::from_tagged_union(number_object.deref_2()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
@@ -3238,20 +3197,17 @@ impl ValueDeserializer {
                 if !Self::read_bigint(this).to_handle(&raw mut bigint) {
                     return MaybeDirectHandle::new();
                 }
-                value = DirectHandle::<JSPrimitiveWrapper>::from_handle(cast::<
-                    Handle<JSObject>,
-                    Handle<JSPrimitiveWrapper>,
-                    JSPrimitiveWrapper,
-                    JSObject,
-                >(Factory::new_js_object(
-                    Isolate::factory((*this).isolate),
-                    DirectHandle::<JSFunction>::from_handle(Isolate::bigint_function((*this).isolate)),
-                    AllocationType::Young,
-                    NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-                )));
+                value = DirectHandle::from_handle(cast::<JSPrimitiveWrapper, JSObject, _, Handle<JSPrimitiveWrapper>>(
+                    Factory::new_js_object(
+                        Isolate::factory((*this).isolate),
+                        DirectHandle::from_handle(Isolate::bigint_function((*this).isolate)),
+                        AllocationType::Young,
+                        NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+                    ),
+                ));
                 JSPrimitiveWrapper::set_value(
                     value.arrow().arrow().arrow(),
-                    TaggedUnion::<JSAny, TaggedObject>::from_tagged::<BigInt>(bigint.deref()),
+                    TaggedUnion::from_tagged(bigint.deref()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
@@ -3260,20 +3216,17 @@ impl ValueDeserializer {
                 if !Self::read_string(this).to_handle(&raw mut string) {
                     return MaybeDirectHandle::new();
                 }
-                value = DirectHandle::<JSPrimitiveWrapper>::from_handle(cast::<
-                    Handle<JSObject>,
-                    Handle<JSPrimitiveWrapper>,
-                    JSPrimitiveWrapper,
-                    JSObject,
-                >(Factory::new_js_object(
-                    Isolate::factory((*this).isolate),
-                    DirectHandle::<JSFunction>::from_handle(Isolate::string_function((*this).isolate)),
-                    AllocationType::Young,
-                    NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-                )));
+                value = DirectHandle::from_handle(cast::<JSPrimitiveWrapper, JSObject, _, Handle<JSPrimitiveWrapper>>(
+                    Factory::new_js_object(
+                        Isolate::factory((*this).isolate),
+                        DirectHandle::from_handle(Isolate::string_function((*this).isolate)),
+                        AllocationType::Young,
+                        NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+                    ),
+                ));
                 JSPrimitiveWrapper::set_value(
                     value.arrow().arrow().arrow(),
-                    TaggedUnion::<JSAny, TaggedObject>::from_tagged::<String>(string.deref()),
+                    TaggedUnion::from_tagged(string.deref()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
@@ -3281,7 +3234,7 @@ impl ValueDeserializer {
                 unreachable!();
             }
         }
-        Self::add_object_with_id(this, id, DirectHandle::<JSReceiver>::from_direct_handle_js_primitive_wrapper(value));
+        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_primitive_wrapper(value));
         MaybeDirectHandle::from_direct_handle(value)
     }
 
@@ -3292,29 +3245,24 @@ impl ValueDeserializer {
         let mut raw_flags: u32 = 0;
         let mut regexp = DirectHandle::<JSRegExp>::new();
         if !Self::read_string(this).to_handle(&raw mut pattern)
-            || !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut raw_flags)
+            || !Maybe::to(&Self::read_varint_u32(this), &raw mut raw_flags)
         {
             return MaybeDirectHandle::new();
         }
         // Ensure the deserialized flags are valid.
         let mut bad_flags_mask: u32 = u32::MAX << JSRegExp::FLAG_COUNT;
         // Linear is accepted only with the appropriate flag.
-        if !V8_FLAGS.enable_experimental_regexp_engine.to_bool() {
+        if !V8_FLAGS.enable_experimental_regexp_engine.to_value() {
             bad_flags_mask |= JSRegExpFlag::Linear as u32;
         }
         if (raw_flags & bad_flags_mask) != 0
-            || !RegExp::verify_flags(Flags::<i32, i32, i32>::with_mask(raw_flags as i32))
-            || !JSRegExp::make(
-                (*this).isolate,
-                pattern,
-                <Flags<JSRegExpFlag, u32>>::with_mask(raw_flags),
-                JSRegExp::NO_BACKTRACK_LIMIT,
-            )
-            .to_handle(&raw mut regexp)
+            || !RegExp::verify_flags(Flags::with_mask(raw_flags as i32))
+            || !JSRegExp::make((*this).isolate, pattern, Flags::with_mask(raw_flags), JSRegExp::NO_BACKTRACK_LIMIT)
+                .to_handle(&raw mut regexp)
         {
             return MaybeDirectHandle::new();
         }
-        Self::add_object_with_id(this, id, DirectHandle::<JSReceiver>::from_direct_handle_js_regexp(regexp));
+        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_regexp(regexp));
         MaybeDirectHandle::from_direct_handle(regexp)
     }
 }
@@ -3326,14 +3274,12 @@ pub unsafe fn canonicalize_collection_key(isolate: *mut Isolate, key: DirectHand
         // (compared by pointer equality).
         return DirectHandle::from_direct_handle(Factory::internalize_string_direct_handle_string(
             Isolate::factory(isolate),
-            cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(key),
+            cast::<String, Object, _, _>(key),
         ));
     }
     check!(
         !is_heap_number(key.deref_object())
-            || HeapNumber::value(
-                cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(key.deref_object()).arrow()
-            ) != 0.0,
+            || HeapNumber::value(cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(key.deref_object()).arrow()) != 0.0,
         c"!IsHeapNumber(*key) || Cast<HeapNumber>(*key)->value() != 0.0"
     );
     key
@@ -3347,7 +3293,7 @@ impl ValueDeserializer {
         let id = (*this).next_id;
         (*this).next_id = id.wrapping_add(1);
         let map = Factory::new_js_map(Isolate::factory((*this).isolate));
-        Self::add_object_with_id(this, id, DirectHandle::<JSReceiver>::from_direct_handle_js_map(map));
+        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_map(map));
         // We can populate the table directly because:
         // 1) The resulting object is not observable until deserialization is over, so
         //    we do not need to deal with live iterators.
@@ -3357,7 +3303,7 @@ impl ValueDeserializer {
         let mut length: u32 = 0;
         loop {
             let mut tag: SerializationTag = 0;
-            if !Maybe::<u8>::to(&Self::peek_tag(this), &raw mut tag) {
+            if !Maybe::to(&Self::peek_tag(this), &raw mut tag) {
                 return MaybeDirectHandle::new();
             }
             if tag == serialization_tag::END_JS_MAP {
@@ -3371,8 +3317,8 @@ impl ValueDeserializer {
                 return MaybeDirectHandle::new();
             }
             key = canonicalize_collection_key((*this).isolate, key);
-            let mut table = Handle::<OrderedHashMap>::with_object(
-                cast::<TaggedObject, Tagged<OrderedHashMap>, OrderedHashMap, Object>(JSCollection::table(
+            let mut table = Handle::with_object(
+                cast::<OrderedHashMap, Object, _, Tagged<OrderedHashMap>>(JSCollection::table(
                     map.arrow().arrow().arrow() as *const JSCollection,
                 )),
                 (*this).isolate,
@@ -3388,10 +3334,11 @@ impl ValueDeserializer {
             length = length.wrapping_add(2);
         }
         let mut expected_length: u32 = 0;
-        if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut expected_length) || length != expected_length {
+        if !Maybe::to(&Self::read_varint_u32(this), &raw mut expected_length) || length != expected_length {
             return MaybeDirectHandle::new();
         }
-        MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape_direct_handle::<JSMap>(&raw mut scope, map))
+        rt::dcheck!(Self::has_object_with_id(this, id));
+        MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape::<_, Tagged<JSMap>>(&raw mut scope, map))
     }
 
     pub unsafe fn read_js_set(this: *mut Self) -> MaybeDirectHandle<JSSet> {
@@ -3401,7 +3348,7 @@ impl ValueDeserializer {
         let id = (*this).next_id;
         (*this).next_id = id.wrapping_add(1);
         let set = Factory::new_js_set(Isolate::factory((*this).isolate));
-        Self::add_object_with_id(this, id, DirectHandle::<JSReceiver>::from_direct_handle_js_set(set));
+        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_set(set));
         // We can populate the table directly because:
         // 1) The resulting object is not observable until deserialization is over, so
         //    we do not need to deal with live iterators.
@@ -3411,7 +3358,7 @@ impl ValueDeserializer {
         let mut length: u32 = 0;
         loop {
             let mut tag: SerializationTag = 0;
-            if !Maybe::<u8>::to(&Self::peek_tag(this), &raw mut tag) {
+            if !Maybe::to(&Self::peek_tag(this), &raw mut tag) {
                 return MaybeDirectHandle::new();
             }
             if tag == serialization_tag::END_JS_SET {
@@ -3424,13 +3371,15 @@ impl ValueDeserializer {
                 return MaybeDirectHandle::new();
             }
             key = canonicalize_collection_key((*this).isolate, key);
-            let mut table = DirectHandle::<OrderedHashSet>::with_object(
-                cast::<TaggedObject, Tagged<OrderedHashSet>, OrderedHashSet, Object>(JSCollection::table(
+            let mut table = DirectHandle::with_object(
+                cast::<OrderedHashSet, Object, _, Tagged<OrderedHashSet>>(JSCollection::table(
                     set.arrow().arrow().arrow() as *const JSCollection,
                 )),
                 (*this).isolate,
             );
-            if !OrderedHashSet::add_direct_handle((*this).isolate, table, key).to_handle(&raw mut table) {
+            if !OrderedHashSet::add::<_, MaybeDirectHandle<OrderedHashSet>>((*this).isolate, table, key)
+                .to_handle(&raw mut table)
+            {
                 return MaybeDirectHandle::new();
             }
             JSCollection::set_table(
@@ -3441,10 +3390,11 @@ impl ValueDeserializer {
             length = length.wrapping_add(1);
         }
         let mut expected_length: u32 = 0;
-        if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut expected_length) || length != expected_length {
+        if !Maybe::to(&Self::read_varint_u32(this), &raw mut expected_length) || length != expected_length {
             return MaybeDirectHandle::new();
         }
-        MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape_direct_handle::<JSSet>(&raw mut scope, set))
+        rt::dcheck!(Self::has_object_with_id(this, id));
+        MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape::<_, Tagged<JSSet>>(&raw mut scope, set))
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -3456,12 +3406,12 @@ impl ValueDeserializer {
     ) -> MaybeDirectHandle<JSArrayBuffer> {
         let id = (*this).next_id;
         (*this).next_id = id.wrapping_add(1);
-        if *SharedFlag::to_bool(&raw const is_shared) {
+        if *SharedFlag::to_ref(&raw const is_shared) {
             let mut clone_id: u32 = 0;
             let mut sab_value = Local::<SharedArrayBuffer>::new();
-            if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut clone_id)
+            if !Maybe::to(&Self::read_varint_u32(this), &raw mut clone_id)
                 || (*this).delegate.is_null()
-                || !MaybeLocal::<SharedArrayBuffer>::to_local(
+                || !MaybeLocal::to_local(
                     &ValueDeserializerDelegate::dyn_get_shared_array_buffer_from_id(
                         (*this).delegate,
                         (*this).isolate as *mut v8_isolate::Isolate,
@@ -3476,13 +3426,9 @@ impl ValueDeserializer {
                 }
                 return MaybeDirectHandle::new();
             }
-            let mut array_buffer =
-                Utils::open_direct_handle_shared_array_buffer(Local::<SharedArrayBuffer>::deref(&raw const sab_value));
-            Self::add_object_with_id(
-                this,
-                id,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_array_buffer(array_buffer),
-            );
+            let mut array_buffer = Utils::open_direct_handle_shared_array_buffer(Local::deref(&raw const sab_value));
+            // DCHECK_EQ(is_shared, array_buffer->is_shared());
+            Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_array_buffer(array_buffer));
             rt::scoped!(
                 shared_ptr<BackingStore>,
                 backing_store = JSArrayBuffer::get_backing_store(array_buffer.arrow().arrow().arrow())
@@ -3490,13 +3436,13 @@ impl ValueDeserializer {
             if backing_store.to_bool() && BackingStore::is_wasm_memory(backing_store.arrow()) {
                 JSReceiver::set_integrity_level(
                     (*this).isolate,
-                    DirectHandle::<JSReceiver>::from_direct_handle_js_array_buffer(array_buffer),
+                    DirectHandle::from_direct_handle_js_array_buffer(array_buffer),
                     FROZEN,
                     ShouldThrow::DontThrow,
                 )
                 .check();
                 let mut resizable_subtag: u8 = 0;
-                if !Maybe::<u8>::to(&Self::read_varint_u8(this), &raw mut resizable_subtag) {
+                if !Maybe::to(&Self::read_varint_u8(this), &raw mut resizable_subtag) {
                     return MaybeDirectHandle::new();
                 }
                 if resizable_subtag == wasm_memory_array_buffer_tag::RESIZABLE {
@@ -3519,29 +3465,25 @@ impl ValueDeserializer {
                     // toFixedLengthBuffer()), we must fix up max_byte_length and establish
                     // the link to the WasmMemoryObject here.
                     WasmMemoryObject::fix_up_resizable_array_buffer(
-                        cast::<TaggedObject, Tagged<WasmMemoryObject>, WasmMemoryObject, Object>(
-                            wasm_memory_obj.deref_object(),
-                        )
-                        .arrow(),
+                        cast::<WasmMemoryObject, Object, _, Tagged<WasmMemoryObject>>(wasm_memory_obj.deref_object())
+                            .arrow(),
                         array_buffer.deref(),
                     );
                     Object::set_property_isolate(
                         (*this).isolate,
-                        DirectHandle::<JSAny>::from_direct_handle_js_array_buffer(array_buffer),
-                        DirectHandle::<Name>::from_handle_symbol(
-                            FactoryBase::<Factory>::array_buffer_wasm_memory_symbol::<Isolate>(Isolate::factory(
-                                (*this).isolate,
-                            )
-                                as *mut FactoryBase<Factory>),
-                        ),
+                        DirectHandle::from_direct_handle_js_array_buffer(array_buffer),
+                        DirectHandle::from_handle_symbol(FactoryBase::array_buffer_wasm_memory_symbol::<Isolate>(
+                            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+                        )),
                         wasm_memory_obj,
                         StoreOrigin::MaybeKeyed,
                         nothing_should_throw(),
                     )
                     .check();
                 } else if resizable_subtag == wasm_memory_array_buffer_tag::FIXED_LENGTH {
+                    // DCHECK(!array_buffer->is_resizable_by_js());
                     let mut byte_length: usize = 0;
-                    if !Maybe::<usize>::to(&Self::read_varint_usize(this), &raw mut byte_length) {
+                    if !Maybe::to(&Self::read_varint_usize(this), &raw mut byte_length) {
                         return MaybeDirectHandle::new();
                     }
                     if byte_length > JSArrayBuffer::byte_length(array_buffer.arrow().arrow().arrow()) {
@@ -3560,7 +3502,7 @@ impl ValueDeserializer {
             return MaybeDirectHandle::new();
         }
         let mut max_byte_length = byte_length;
-        if *ResizableFlag::to_bool(&raw const is_resizable) {
+        if *ResizableFlag::to_ref(&raw const is_resizable) {
             if !Self::read_size_t(this, &raw mut max_byte_length) {
                 return MaybeDirectHandle::new();
             }
@@ -3571,20 +3513,18 @@ impl ValueDeserializer {
         if byte_length > rt::ptr_diff((*this).end, (*this).position) as usize {
             return MaybeDirectHandle::new();
         }
-        let result = MaybeDirectHandle::<JSArrayBuffer>::from_maybe_handle(
-            Factory::new_js_array_buffer_and_backing_store_usize(
-                Isolate::factory((*this).isolate),
-                byte_length,
-                max_byte_length,
-                InitializedFlag::new(false),
-                if *ResizableFlag::to_bool(&raw const is_resizable) {
-                    ResizableFlag::new(true)
-                } else {
-                    ResizableFlag::new(false)
-                },
-                AllocationType::Young,
-            ),
-        );
+        let result = MaybeDirectHandle::from_maybe_handle(Factory::new_js_array_buffer_and_backing_store_usize(
+            Isolate::factory((*this).isolate),
+            byte_length,
+            max_byte_length,
+            InitializedFlag::new(false),
+            if *ResizableFlag::to_ref(&raw const is_resizable) {
+                ResizableFlag::new(true)
+            } else {
+                ResizableFlag::new(false)
+            },
+            AllocationType::Young,
+        ));
         let mut array_buffer = DirectHandle::<JSArrayBuffer>::new();
         if !result.to_handle(&raw mut array_buffer) {
             return result;
@@ -3600,11 +3540,7 @@ impl ValueDeserializer {
             );
         }
         (*this).position = (*this).position.add(byte_length);
-        Self::add_object_with_id(
-            this,
-            id,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_array_buffer(array_buffer),
-        );
+        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_array_buffer(array_buffer));
         MaybeDirectHandle::from_direct_handle(array_buffer)
     }
 
@@ -3613,13 +3549,15 @@ impl ValueDeserializer {
         (*this).next_id = id.wrapping_add(1);
         let mut transfer_id: u32 = 0;
         let mut transfer_map = DirectHandle::<SimpleNumberDictionary>::new();
-        if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut transfer_id)
+        if !Maybe::to(&Self::read_varint_u32(this), &raw mut transfer_id)
             || !(*this).array_buffer_transfer_map.to_handle_direct_handle(&raw mut transfer_map)
         {
             return MaybeDirectHandle::new();
         }
-        let index = HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::find_entry::<
-            u32,
+        let index = HashTable::find_entry::<
+            _,
+            { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ELEMENTS_START_INDEX },
             { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK },
             NumberDictionaryBaseShape,
             NumberDictionaryBaseShape,
@@ -3631,11 +3569,10 @@ impl ValueDeserializer {
         if index.is_not_found() {
             return MaybeDirectHandle::new();
         }
-        let array_buffer = DirectHandle::<JSArrayBuffer>::with_object(
-            cast::<TaggedObject, Tagged<JSArrayBuffer>, JSArrayBuffer, Object>(Dictionary::<
-                SimpleNumberDictionary,
-                SimpleNumberDictionaryShape,
-            >::value_at::<
+        let array_buffer = DirectHandle::with_object(
+            cast::<JSArrayBuffer, Object, _, Tagged<JSArrayBuffer>>(Dictionary::value_at::<
+                { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ELEMENTS_START_INDEX },
                 { SimpleNumberDictionary::ENTRY_VALUE_INDEX },
             >(
                 transfer_map.arrow().arrow().arrow()
@@ -3644,11 +3581,7 @@ impl ValueDeserializer {
             )),
             (*this).isolate,
         );
-        Self::add_object_with_id(
-            this,
-            id,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_array_buffer(array_buffer),
-        );
+        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_array_buffer(array_buffer));
         MaybeDirectHandle::from_direct_handle(array_buffer)
     }
 
@@ -3656,7 +3589,7 @@ impl ValueDeserializer {
         let id = (*this).next_id;
         (*this).next_id = id.wrapping_add(1);
         let mut backing_store_id: u32 = 0;
-        if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut backing_store_id) {
+        if !Maybe::to(&Self::read_varint_u32(this), &raw mut backing_store_id) {
             return MaybeDirectHandle::new();
         }
         if backing_store_id as usize >= VectorBackingStore_2::size(&raw const (*this).shared_immutable_backing_stores) {
@@ -3664,7 +3597,7 @@ impl ValueDeserializer {
         }
         rt::scoped!(
             shared_ptr<BackingStore>,
-            backing_store = <shared_ptr<BackingStore>>::new_copy(*VectorBackingStore_2::index_mut(
+            backing_store = shared_ptr::new_copy(*VectorBackingStore_2::index_mut(
                 &raw mut (*this).shared_immutable_backing_stores,
                 backing_store_id as usize
             ))
@@ -3673,20 +3606,16 @@ impl ValueDeserializer {
             return MaybeDirectHandle::new();
         }
         check!(
-            !*ResizableFlag::to_bool(&BackingStore::is_resizable_by_js(backing_store.arrow())),
+            !*ResizableFlag::to_ref(&BackingStore::is_resizable_by_js(backing_store.arrow())),
             c"!backing_store->is_resizable_by_js()"
         );
-        let array_buffer = DirectHandle::<JSArrayBuffer>::from_handle(Factory::new_js_array_buffer(
+        let array_buffer = DirectHandle::from_handle(Factory::new_js_array_buffer(
             Isolate::factory((*this).isolate),
             <shared_ptr<BackingStore>>::new_move(&raw mut backing_store),
             AllocationType::Young,
         ));
         JSArrayBuffer::make_immutable(array_buffer.arrow().arrow().arrow(), (*this).isolate);
-        Self::add_object_with_id(
-            this,
-            id,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_array_buffer(array_buffer),
-        );
+        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_array_buffer(array_buffer));
         MaybeDirectHandle::from_direct_handle(array_buffer)
     }
 
@@ -3699,7 +3628,7 @@ impl ValueDeserializer {
         let mut byte_offset: usize = 0;
         let mut byte_length: usize = 0;
         let mut flags: u32 = 0;
-        if !Maybe::<u8>::to(&Self::read_varint_u8(this), &raw mut tag)
+        if !Maybe::to(&Self::read_varint_u8(this), &raw mut tag)
             || !Self::read_size_t(this, &raw mut byte_offset)
             || !Self::read_size_t(this, &raw mut byte_length)
             || byte_offset > buffer_byte_length
@@ -3708,7 +3637,7 @@ impl ValueDeserializer {
             return MaybeDirectHandle::new();
         }
         let should_read_flags = (*this).version >= 14 || (*this).version_13_broken_data_mode;
-        if should_read_flags && !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut flags) {
+        if should_read_flags && !Maybe::to(&Self::read_varint_u32(this), &raw mut flags) {
             return MaybeDirectHandle::new();
         }
         let id = (*this).next_id;
@@ -3728,15 +3657,13 @@ impl ValueDeserializer {
                 ) {
                     return MaybeDirectHandle::new();
                 }
-                let data_view = DirectHandle::<JSDataViewOrRabGsabDataView>::from_handle(
-                    Factory::new_js_data_view_or_rab_gsab_data_view(
-                        Isolate::factory((*this).isolate),
-                        buffer,
-                        byte_offset,
-                        byte_length,
-                        is_length_tracking,
-                    ),
-                );
+                let data_view = DirectHandle::from_handle(Factory::new_js_data_view_or_rab_gsab_data_view(
+                    Isolate::factory((*this).isolate),
+                    buffer,
+                    byte_offset,
+                    byte_length,
+                    is_length_tracking,
+                ));
                 check_eq_4!(
                     is_backed_by_rab,
                     JSArrayBufferView::is_backed_by_rab(data_view.arrow().arrow().arrow() as *const JSArrayBufferView),
@@ -3820,7 +3747,7 @@ impl ValueDeserializer {
         ) {
             return MaybeDirectHandle::new();
         }
-        let typed_array = DirectHandle::<JSTypedArray>::from_handle(Factory::new_js_typed_array(
+        let typed_array = DirectHandle::from_handle(Factory::new_js_typed_array(
             Isolate::factory((*this).isolate),
             external_array_type,
             buffer,
@@ -3838,7 +3765,7 @@ impl ValueDeserializer {
             JSArrayBufferView::is_backed_by_rab(typed_array.arrow().arrow().arrow() as *const JSArrayBufferView),
             c"is_backed_by_rab == typed_array->is_backed_by_rab()"
         );
-        Self::add_object_with_id(this, id, DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array));
+        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_typed_array(typed_array));
         MaybeDirectHandle::from_direct_handle_js_typed_array(typed_array)
     }
 
@@ -3855,17 +3782,17 @@ impl ValueDeserializer {
         // serialized_flags doesn't contain spurious 1-bits.
 
         if *is_backed_by_rab || *is_length_tracking {
-            if !*ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(buffer.arrow())) {
+            if !*ResizableFlag::to_ref(&JSArrayBuffer::is_resizable_by_js(buffer.arrow())) {
                 return false;
             }
-            if *is_backed_by_rab && *SharedFlag::to_bool(&JSArrayBuffer::is_shared(buffer.arrow())) {
+            if *is_backed_by_rab && *SharedFlag::to_ref(&JSArrayBuffer::is_shared(buffer.arrow())) {
                 return false;
             }
         }
         // The RAB-ness of the buffer and the TA's "is_backed_by_rab" need to be in
         // sync.
-        if *ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(buffer.arrow()))
-            && !*SharedFlag::to_bool(&JSArrayBuffer::is_shared(buffer.arrow()))
+        if *ResizableFlag::to_ref(&JSArrayBuffer::is_resizable_by_js(buffer.arrow()))
+            && !*SharedFlag::to_ref(&JSArrayBuffer::is_shared(buffer.arrow()))
             && !*is_backed_by_rab
         {
             return false;
@@ -3882,34 +3809,33 @@ impl ValueDeserializer {
         let constructor: DirectHandle<JSFunction>;
         match tag {
             error_tag::EVAL_ERROR_PROTOTYPE => {
-                constructor = DirectHandle::<JSFunction>::from_handle(Isolate::eval_error_function((*this).isolate));
+                constructor = DirectHandle::from_handle(Isolate::eval_error_function((*this).isolate));
                 read_next_error_tag!(this, tag);
             }
             error_tag::RANGE_ERROR_PROTOTYPE => {
-                constructor = DirectHandle::<JSFunction>::from_handle(Isolate::range_error_function((*this).isolate));
+                constructor = DirectHandle::from_handle(Isolate::range_error_function((*this).isolate));
                 read_next_error_tag!(this, tag);
             }
             error_tag::REFERENCE_ERROR_PROTOTYPE => {
-                constructor =
-                    DirectHandle::<JSFunction>::from_handle(Isolate::reference_error_function((*this).isolate));
+                constructor = DirectHandle::from_handle(Isolate::reference_error_function((*this).isolate));
                 read_next_error_tag!(this, tag);
             }
             error_tag::SYNTAX_ERROR_PROTOTYPE => {
-                constructor = DirectHandle::<JSFunction>::from_handle(Isolate::syntax_error_function((*this).isolate));
+                constructor = DirectHandle::from_handle(Isolate::syntax_error_function((*this).isolate));
                 read_next_error_tag!(this, tag);
             }
             error_tag::TYPE_ERROR_PROTOTYPE => {
-                constructor = DirectHandle::<JSFunction>::from_handle(Isolate::type_error_function((*this).isolate));
+                constructor = DirectHandle::from_handle(Isolate::type_error_function((*this).isolate));
                 read_next_error_tag!(this, tag);
             }
             error_tag::URI_ERROR_PROTOTYPE => {
-                constructor = DirectHandle::<JSFunction>::from_handle(Isolate::uri_error_function((*this).isolate));
+                constructor = DirectHandle::from_handle(Isolate::uri_error_function((*this).isolate));
                 read_next_error_tag!(this, tag);
             }
             _ => {
                 // The default prototype in the deserialization side is Error.prototype,
                 // so we don't have to do anything here.
-                constructor = DirectHandle::<JSFunction>::from_handle(Isolate::error_function((*this).isolate));
+                constructor = DirectHandle::from_handle(Isolate::error_function((*this).isolate));
             }
         }
         // Check for message property.
@@ -3919,7 +3845,7 @@ impl ValueDeserializer {
         if tag == error_tag::MESSAGE {
             let mut message_string = DirectHandle::<String>::new();
             if !Self::read_string(this).to_handle(&raw mut message_string) {
-                return MaybeDirectHandle::from_maybe_direct_handle::<JSObject>(MaybeDirectHandle::<JSObject>::new());
+                return MaybeDirectHandle::from_maybe_direct_handle(MaybeDirectHandle::<JSObject>::new());
             }
             message = DirectHandle::<Object>::from_direct_handle(message_string);
             read_next_error_tag!(this, tag);
@@ -3931,7 +3857,7 @@ impl ValueDeserializer {
         if tag == error_tag::STACK {
             let mut stack_string = DirectHandle::<String>::new();
             if !Self::read_string(this).to_handle(&raw mut stack_string) {
-                return MaybeDirectHandle::from_maybe_direct_handle::<JSObject>(MaybeDirectHandle::<JSObject>::new());
+                return MaybeDirectHandle::from_maybe_direct_handle(MaybeDirectHandle::<JSObject>::new());
             }
             stack = DirectHandle::<Union<Undefined, String>>::from_direct_handle(stack_string);
             read_next_error_tag!(this, tag);
@@ -3945,7 +3871,7 @@ impl ValueDeserializer {
         if !ErrorUtils::construct_with_mode(
             (*this).isolate,
             constructor,
-            DirectHandle::<Object>::from_direct_handle_js_function(constructor),
+            DirectHandle::from_direct_handle_js_function(constructor),
             message,
             undefined_options,
             FrameSkipMode::SKIP_NONE,
@@ -3961,19 +3887,19 @@ impl ValueDeserializer {
             error,
             DirectHandle::<JSAny>::from_direct_handle_undefined_union(stack),
         );
-        Self::add_object_with_id(this, id, DirectHandle::<JSReceiver>::from_direct_handle_js_object(error));
+        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_object(error));
         // Add cause property if needed.
         if tag == error_tag::CAUSE {
             let mut cause = DirectHandle::<Object>::new();
             if !Self::read_object(this).to_handle(&raw mut cause) {
-                return MaybeDirectHandle::from_maybe_direct_handle::<JSObject>(MaybeDirectHandle::<JSObject>::new());
+                return MaybeDirectHandle::from_maybe_direct_handle(MaybeDirectHandle::<JSObject>::new());
             }
             let cause_string =
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::cause_string::<Isolate>(
+                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::cause_string::<Isolate>(
                     Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
                 ));
             if JSObject::set_own_property_ignore_attributes(error, cause_string, cause, DONT_ENUM).is_null() {
-                return MaybeDirectHandle::from_maybe_direct_handle::<JSObject>(MaybeDirectHandle::<JSObject>::new());
+                return MaybeDirectHandle::from_maybe_direct_handle(MaybeDirectHandle::<JSObject>::new());
             }
             read_next_error_tag!(this, tag);
         }
@@ -3986,15 +3912,14 @@ impl ValueDeserializer {
 
 macro_rules! read_next_error_tag {
     ($this:expr, $tag:expr) => {
-        if !crate::include::v8_maybe::Maybe::<u8>::to(
+        if !crate::include::v8_maybe::Maybe::to(
             &crate::src::objects::value_serializer::ValueDeserializer::read_varint_u8($this),
             &raw mut $tag,
         ) {
-            return crate::src::handles::maybe_handles::MaybeDirectHandle::from_maybe_direct_handle::<
-                crate::src::objects::js_objects::JSObject,
-            >(crate::src::handles::maybe_handles::MaybeDirectHandle::<
-                crate::src::objects::js_objects::JSObject,
-            >::new());
+            return crate::src::handles::maybe_handles::MaybeDirectHandle::from_maybe_direct_handle(
+                crate::src::handles::maybe_handles::MaybeDirectHandle::<crate::src::objects::js_objects::JSObject>::new(
+                ),
+            );
         }
     };
 }
@@ -4005,9 +3930,9 @@ impl ValueDeserializer {
     pub unsafe fn read_wasm_module_transfer(this: *mut Self) -> MaybeDirectHandle<JSObject> {
         let mut transfer_id: u32 = 0;
         let mut module_value = Local::<Value>::new();
-        if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut transfer_id)
+        if !Maybe::to(&Self::read_varint_u32(this), &raw mut transfer_id)
             || (*this).delegate.is_null()
-            || !MaybeLocal::<v8_wasm::WasmModuleObject>::to_local_2::<Value>(
+            || !MaybeLocal::to_local_2(
                 &ValueDeserializerDelegate::dyn_get_wasm_module_from_id(
                     (*this).delegate,
                     (*this).isolate as *mut v8_isolate::Isolate,
@@ -4024,10 +3949,11 @@ impl ValueDeserializer {
         }
         let id = (*this).next_id;
         (*this).next_id = id.wrapping_add(1);
-        let module = cast::<DirectHandle<Object>, DirectHandle<JSObject>, JSObject, Object>(
-            Utils::open_direct_handle_data(Local::<Value>::deref(&raw const module_value) as *const Data),
-        );
-        Self::add_object_with_id(this, id, DirectHandle::<JSReceiver>::from_direct_handle_js_object(module));
+        let module = cast::<JSObject, Object, _, DirectHandle<JSObject>>(Utils::open_direct_handle_data(Local::deref(
+            &raw const module_value,
+        )
+            as *const Data));
+        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_object(module));
         MaybeDirectHandle::from_direct_handle(module)
     }
 
@@ -4035,7 +3961,7 @@ impl ValueDeserializer {
         let id = (*this).next_id;
         (*this).next_id = id.wrapping_add(1);
         let mut maximum_pages: i32 = 0;
-        if !Maybe::<i32>::to(&Self::read_zig_zag(this), &raw mut maximum_pages) {
+        if !Maybe::<i32>::to_i32(&Self::read_zig_zag(this), &raw mut maximum_pages) {
             return MaybeDirectHandle::new();
         }
         let mut memory64_byte: u8 = 0;
@@ -4065,13 +3991,13 @@ impl ValueDeserializer {
         // backing store
         let result = WasmMemoryObject::make(
             (*this).isolate,
-            MaybeDirectHandle::<JSArrayBuffer>::new(),
-            <shared_ptr<BackingStore>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            MaybeDirectHandle::new(),
+            <shared_ptr<BackingStore>>::from_mutrtcvoid(ptr::null_mut()),
             maximum_pages,
             address_type,
-            MaybeDirectHandle::<Map>::new(),
+            MaybeDirectHandle::new(),
         );
-        Self::add_object_with_id(this, id, DirectHandle::<JSReceiver>::from_direct_handle_wasm_memory_object(result));
+        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_wasm_memory_object(result));
         // Now read the AB.
         let mut buffer_object = DirectHandle::<Object>::new();
         if !Self::read_object_internal(this).to_handle(&raw mut buffer_object) {
@@ -4080,8 +4006,8 @@ impl ValueDeserializer {
         if !is_js_array_buffer(buffer_object.deref_object()) {
             return MaybeDirectHandle::new();
         }
-        let buffer = cast::<DirectHandle<Object>, DirectHandle<JSArrayBuffer>, JSArrayBuffer, Object>(buffer_object);
-        if !*SharedFlag::to_bool(&JSArrayBuffer::is_shared(buffer.arrow().arrow().arrow())) {
+        let buffer = cast::<JSArrayBuffer, Object, _, DirectHandle<JSArrayBuffer>>(buffer_object);
+        if !*SharedFlag::to_ref(&JSArrayBuffer::is_shared(buffer.arrow().arrow().arrow())) {
             return MaybeDirectHandle::new();
         }
         // If the memory was grown in the meantime, the JSArrayBuffer we just read
@@ -4095,9 +4021,9 @@ impl ValueDeserializer {
             backing_store = JSArrayBuffer::get_backing_store(buffer.arrow().arrow().arrow())
         );
         // Update the managed backing store first.
-        CppGCManaged::<BackingStore>::set_managed_object::<{ TypeIdForManaged::<BackingStore>::VALUE as u32 }>(
+        CppGCManaged::set_managed_object::<{ TypeIdForManaged::<BackingStore>::VALUE as u32 }>(
             WasmMemoryObject::managed_backing_store(result.arrow().arrow().arrow()).arrow(),
-            <shared_ptr<BackingStore>>::new_copy(backing_store),
+            shared_ptr::new_copy(backing_store),
             (*this).isolate,
             BackingStore::byte_length(backing_store.arrow(), MEMORY_ORDER_RELAXED),
         );
@@ -4108,7 +4034,7 @@ impl ValueDeserializer {
         // broadcast and refresh the buffer on the next access.
         GlobalBackingStoreRegistry::add_shared_wasm_memory_object(
             (*this).isolate,
-            <shared_ptr<BackingStore>>::new_copy(backing_store),
+            shared_ptr::new_copy(backing_store),
             result,
         );
         if JSArrayBuffer::get_byte_length(buffer.arrow().arrow().arrow())
@@ -4133,20 +4059,22 @@ pub unsafe fn throw_deserialization_exception_if_none_pending(isolate: *mut Isol
                     .base
                     .base,
             ),
-            std::ptr::null_mut::<MessageLocation>(),
+            ptr::null_mut(),
             false,
         );
     }
+    rt::dcheck!(Isolate::has_exception(isolate));
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl ValueDeserializer {
     pub unsafe fn read_shared_object(this: *mut Self) -> MaybeDirectHandle<HeapObject> {
         stack_check!((*this).isolate, MaybeDirectHandle::<HeapObject>::new());
+        rt::dcheck!((*this).version >= 15);
         let id = (*this).next_id;
         (*this).next_id = id.wrapping_add(1);
         let mut shared_object_id: u32 = 0;
-        if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut shared_object_id) {
+        if !Maybe::to(&Self::read_varint_u32(this), &raw mut shared_object_id) {
             let isolate = (*this).isolate;
             if Isolate::has_exception(isolate) {
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
@@ -4175,11 +4103,8 @@ impl ValueDeserializer {
             SharedObjectConveyorHandles::get_persisted((*this).shared_object_conveyor, shared_object_id),
             (*this).isolate,
         );
-        Self::add_object_with_id(
-            this,
-            id,
-            cast::<DirectHandle<HeapObject>, DirectHandle<JSReceiver>, JSReceiver, HeapObject>(shared_object),
-        );
+        rt::dcheck!(is_shared(TaggedObject::from_tagged_impl(shared_object.deref_heap_object().base)));
+        Self::add_object_with_id(this, id, cast::<JSReceiver, HeapObject, _, _>(shared_object));
         MaybeDirectHandle::from_direct_handle(shared_object)
     }
 
@@ -4192,7 +4117,7 @@ impl ValueDeserializer {
         (*this).next_id = id.wrapping_add(1);
         let v8_isolate = (*this).isolate as *mut v8_isolate::Isolate;
         let mut object = Local::<v8_object::Object>::new();
-        if !MaybeLocal::<v8_object::Object>::to_local(
+        if !MaybeLocal::to_local(
             &ValueDeserializerDelegate::dyn_read_host_object((*this).delegate, v8_isolate),
             &raw mut object,
         ) {
@@ -4202,10 +4127,10 @@ impl ValueDeserializer {
             }
             return MaybeDirectHandle::new();
         }
-        let js_object = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(
-            Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(&raw const object)),
-        );
-        Self::add_object_with_id(this, id, DirectHandle::<JSReceiver>::from_direct_handle_js_object(js_object));
+        let js_object = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(Utils::open_direct_handle_object(
+            Local::deref(&raw const object),
+        ));
+        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_object(js_object));
         MaybeDirectHandle::from_direct_handle(js_object)
     }
 }
@@ -4219,6 +4144,7 @@ pub unsafe fn commit_properties(
     properties: ConstVector<DirectHandle<Object>>,
 ) {
     JSObject::allocate_storage_for_map(isolate, object, map);
+    // DCHECK(!object->map()->is_dictionary_map());
     let descriptors =
         Map::instance_descriptors(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow());
     let mut range = InternalIndexRange::new(properties.size());
@@ -4241,9 +4167,8 @@ pub unsafe fn is_valid_object_key(value: TaggedObject, isolate: *mut Isolate) ->
     if is_smi_object(value) {
         return true;
     }
-    let instance_type = Map::instance_type(
-        HeapObject::map(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(value).arrow()).arrow(),
-    );
+    let instance_type =
+        Map::instance_type(HeapObject::map(cast::<HeapObject, Object, _, TaggedHeapObject>(value).arrow()).arrow());
     is_name(instance_type) || instance_type::is_heap_number(instance_type)
 }
 
@@ -4260,31 +4185,26 @@ impl ValueDeserializer {
         // Fast path (following map transitions).
         if can_use_transitions {
             let mut transitioning = true;
-            let mut map = DirectHandle::<Map>::with_object(
+            let mut map = DirectHandle::with_object(
                 HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
                 (*this).isolate,
             );
+            // DCHECK(!map->is_dictionary_map());
+            // DCHECK_EQ(0, map->instance_descriptors()->number_of_descriptors());
             rt::scoped!(DirectHandleVector<Object>, properties = DirectHandleVector::<Object>::new((*this).isolate));
-            DirectHandleVector::<Object>::reserve(&raw mut properties, 8);
+            DirectHandleVector::reserve(&raw mut properties, 8);
             while transitioning {
                 // If there are no more properties, finish.
                 let mut tag: SerializationTag = 0;
-                if !Maybe::<u8>::to(&Self::peek_tag(this), &raw mut tag) {
+                if !Maybe::to(&Self::peek_tag(this), &raw mut tag) {
                     return nothing_2();
                 }
                 if tag == end_tag {
                     Self::consume_tag(this, end_tag);
-                    commit_properties(
-                        (*this).isolate,
-                        object,
-                        map,
-                        vector_of::<DirectHandleVector<Object>, DirectHandle<Object>>(&raw mut properties)
-                            .to_object_direct_handle_vector(),
-                    );
-                    let _cmp =
-                        cmp_lt_impl_lhs_u32_usize(DirectHandleVector::<Object>::size(&raw const properties), u32::MAX);
+                    commit_properties((*this).isolate, object, map, vector_of(&raw mut properties).to_vector());
+                    let _cmp = cmp_lt_impl_lhs_u32_usize(DirectHandleVector::size(&raw const properties), u32::MAX);
                     rt::check!(_cmp, v8_fatal, c"properties.size() < std::numeric_limits<uint32_t>::max()");
-                    return just::<u32>(DirectHandleVector::<Object>::size(&raw const properties) as u32);
+                    return just(DirectHandleVector::size(&raw const properties) as u32);
                 }
                 // Determine the key to be used and the target map to transition to, if
                 // possible. Transitioning may abort if the key is not a string, or if no
@@ -4294,8 +4214,8 @@ impl ValueDeserializer {
                 let mut transition_was_found = false;
                 let start_position = (*this).position;
                 let mut byte_length: u32 = 0;
-                if !Maybe::<u8>::to(&Self::read_tag(this), &raw mut tag)
-                    || !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut byte_length)
+                if !Maybe::to(&Self::read_tag(this), &raw mut tag)
+                    || !Maybe::to(&Self::read_varint_u32(this), &raw mut byte_length)
                 {
                     return nothing_2();
                 }
@@ -4303,24 +4223,18 @@ impl ValueDeserializer {
                 let mut transitions = TransitionsAccessor::new((*this).isolate, map.deref(), false);
                 if tag == serialization_tag::ONE_BYTE_STRING {
                     let mut key_chars = ConstVector::<u8>::new();
-                    if Maybe::<ConstVector<u8>>::to_ptr(
-                        &Self::read_raw_bytes(this, byte_length as usize),
-                        &raw mut key_chars,
-                    ) {
+                    if Maybe::to_ptr(&Self::read_raw_bytes(this, byte_length as usize), &raw mut key_chars) {
                         pair::<DirectHandle<String>, DirectHandle<Map>>::assign_move_(
                             &raw mut expected_transition,
-                            &mut TransitionsAccessor::expected_transition::<u8>(&raw mut transitions, key_chars),
+                            &mut TransitionsAccessor::expected_transition(&raw mut transitions, key_chars),
                         );
                     }
                 } else if tag == serialization_tag::TWO_BYTE_STRING {
                     let mut key_chars = ConstVector::<u16>::new();
-                    if Maybe::<ConstVector<u16>>::to_ptr(
-                        &Self::read_raw_two_bytes(this, byte_length as usize),
-                        &raw mut key_chars,
-                    ) {
+                    if Maybe::to_ptr(&Self::read_raw_two_bytes(this, byte_length as usize), &raw mut key_chars) {
                         pair::<DirectHandle<String>, DirectHandle<Map>>::assign_move_(
                             &raw mut expected_transition,
-                            &mut TransitionsAccessor::expected_transition::<u16>(&raw mut transitions, key_chars),
+                            &mut TransitionsAccessor::expected_transition(&raw mut transitions, key_chars),
                         );
                     }
                 } else if tag == serialization_tag::UTF8_STRING {
@@ -4329,15 +4243,12 @@ impl ValueDeserializer {
                     // length, so an ASCII string cannot exceed String::MAX_LENGTH.
                     // Non-ASCII or overly long strings fall back to ReadObject() below.
                     if byte_length <= String::MAX_LENGTH
-                        && Maybe::<ConstVector<u8>>::to_ptr(
-                            &Self::read_raw_bytes(this, byte_length as usize),
-                            &raw mut key_chars,
-                        )
+                        && Maybe::to_ptr(&Self::read_raw_bytes(this, byte_length as usize), &raw mut key_chars)
                         && String::is_ascii_2(key_chars.begin(), byte_length)
                     {
                         pair::<DirectHandle<String>, DirectHandle<Map>>::assign_move_(
                             &raw mut expected_transition,
-                            &mut TransitionsAccessor::expected_transition::<u8>(&raw mut transitions, key_chars),
+                            &mut TransitionsAccessor::expected_transition(&raw mut transitions, key_chars),
                         );
                     }
                 }
@@ -4357,13 +4268,13 @@ impl ValueDeserializer {
                         key = DirectHandle::<Object>::from_direct_handle(
                             Factory::internalize_string_direct_handle_string(
                                 Isolate::factory((*this).isolate),
-                                cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(key),
+                                cast::<String, Object, _, _>(key),
                             ),
                         );
                         // Don't reuse |transitions| because it could be stale.
                         transitioning = TransitionsAccessor::find_transition_to_field(
                             &mut TransitionsAccessor::new((*this).isolate, map.deref(), false),
-                            cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(key),
+                            cast::<String, Object, _, _>(key),
                         )
                         .to_handle_direct_handle(&raw mut target);
                     } else {
@@ -4383,7 +4294,7 @@ impl ValueDeserializer {
                     // ensure we are working with the up-to-date version.
                     target = Map::update((*this).isolate, target);
                     if !Map::is_dictionary_map(target.arrow().arrow().arrow()) {
-                        let descriptor = InternalIndex::new(DirectHandleVector::<Object>::size(&raw const properties));
+                        let descriptor = InternalIndex::new(DirectHandleVector::size(&raw const properties));
                         let details = DescriptorArray::get_details(
                             Map::instance_descriptors(target.arrow().arrow().arrow()).arrow(),
                             descriptor,
@@ -4413,7 +4324,8 @@ impl ValueDeserializer {
                                     value_type,
                                 );
                             }
-                            DirectHandleVector::<Object>::push_back(&raw mut properties, value);
+                            // DCHECK(FieldType::now_contains(target->instance_descriptors()->get_field_type(descriptor), value));
+                            DirectHandleVector::push_back(&raw mut properties, value);
                             map = target;
                             continue;
                         }
@@ -4422,20 +4334,17 @@ impl ValueDeserializer {
                 }
                 // Fell out of transitioning fast path. Commit the properties gathered so
                 // far, and then start setting properties slowly instead.
-                let _cmp =
-                    cmp_lt_impl_lhs_u32_usize(DirectHandleVector::<Object>::size(&raw const properties), u32::MAX);
+                rt::dcheck!(!transitioning);
+                let _cmp = cmp_lt_impl_lhs_u32_usize(DirectHandleVector::size(&raw const properties), u32::MAX);
                 rt::check!(_cmp, v8_fatal, c"properties.size() < std::numeric_limits<uint32_t>::max()");
                 check!(!Map::is_dictionary_map(map.arrow().arrow().arrow()), c"!map->is_dictionary_map()");
-                commit_properties(
-                    (*this).isolate,
-                    object,
-                    map,
-                    vector_of::<DirectHandleVector<Object>, DirectHandle<Object>>(&raw mut properties)
-                        .to_object_direct_handle_vector(),
-                );
-                num_properties = DirectHandleVector::<Object>::size(&raw const properties) as u32;
+                commit_properties((*this).isolate, object, map, vector_of(&raw mut properties).to_vector());
+                num_properties = DirectHandleVector::size(&raw const properties) as u32;
                 // We checked earlier that is_valid_object_key(key).
-                rt::local!(PropertyKey, lookup_key = PropertyKey::construct::<Object>((*this).isolate, key));
+                rt::local!(
+                    PropertyKey,
+                    lookup_key = PropertyKey::construct_direct_handle_2::<Object>((*this).isolate, key)
+                );
                 rt::local!(
                     it = LookupIterator::construct_with_key(
                         (*this).isolate,
@@ -4461,17 +4370,19 @@ impl ValueDeserializer {
             // At this point, transitioning should be done, but at least one property
             // should have been written (in the zero-property case, there is an early
             // return).
+            rt::dcheck!(!transitioning);
+            rt::dcheck!(num_properties >= 1);
         }
         // Slow path.
         loop {
             {
                 let mut tag: SerializationTag = 0;
-                if !Maybe::<u8>::to(&Self::peek_tag(this), &raw mut tag) {
+                if !Maybe::to(&Self::peek_tag(this), &raw mut tag) {
                     return nothing_2();
                 }
                 if tag == end_tag {
                     Self::consume_tag(this, end_tag);
-                    return just_copy::<u32>(num_properties);
+                    return just_copy(num_properties);
                 }
                 let mut key = DirectHandle::<Object>::new();
                 if !Self::read_object(this).to_handle(&raw mut key)
@@ -4484,7 +4395,10 @@ impl ValueDeserializer {
                     return nothing_2();
                 }
                 // We checked earlier that is_valid_object_key(key).
-                rt::local!(PropertyKey, lookup_key = PropertyKey::construct::<Object>((*this).isolate, key));
+                rt::local!(
+                    PropertyKey,
+                    lookup_key = PropertyKey::construct_direct_handle_2::<Object>((*this).isolate, key)
+                );
                 rt::local!(
                     it = LookupIterator::construct_with_key(
                         (*this).isolate,
@@ -4535,24 +4449,25 @@ impl ValueDeserializer {
         if is_the_hole_object(value) {
             return MaybeDirectHandle::new();
         }
-        MaybeDirectHandle::from_direct_handle(DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(value),
+        rt::dcheck!(heap_object::is_js_receiver(value));
+        MaybeDirectHandle::from_direct_handle(DirectHandle::with_object(
+            cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(value),
             (*this).isolate,
         ))
     }
 
     pub unsafe fn add_object_with_id(this: *mut Self, id: u32, object: DirectHandle<JSReceiver>) {
-        let new_array = DirectHandle::<FixedArray>::from_handle(FixedArray::set_and_grow_handle(
+        rt::dcheck!(!Self::has_object_with_id(this, id));
+        let new_array = DirectHandle::from_handle(FixedArray::set_and_grow_handle(
             (*this).isolate,
             (*this).id_map,
             id,
-            DirectHandle::<Object>::from_direct_handle_js_receiver(object),
+            DirectHandle::from_direct_handle_js_receiver(object),
         ));
         // If the dictionary was reallocated, update the global handle.
-        if !new_array.is_identical_to::<FixedArray>((*this).id_map) {
+        if !new_array.is_identical_to((*this).id_map) {
             GlobalHandles::destroy_with_location((*this).id_map.base.location());
-            (*this).id_map =
-                GlobalHandles::create::<FixedArray>(Isolate::global_handles((*this).isolate), new_array.deref());
+            (*this).id_map = GlobalHandles::create(Isolate::global_handles((*this).isolate), new_array.deref());
         }
     }
 }
@@ -4571,7 +4486,7 @@ pub unsafe fn set_properties_from_key_value_pairs(
                 return nothing_bool();
             }
             let value = *data.offset((i + 1) as isize);
-            rt::local!(PropertyKey, lookup_key = PropertyKey::construct::<Object>(isolate, key));
+            rt::local!(PropertyKey, lookup_key = PropertyKey::construct_direct_handle_2::<Object>(isolate, key));
             rt::local!(
                 it = LookupIterator::construct_with_key(
                     isolate,
@@ -4595,7 +4510,7 @@ pub unsafe fn set_properties_from_key_value_pairs(
         }
         i = i.wrapping_add(2);
     }
-    just::<bool>(true)
+    just(true)
 }
 
 impl ValueDeserializer {
@@ -4605,11 +4520,12 @@ impl ValueDeserializer {
     /// reference deduplication, and instead relied on a "stack" model for
     /// deserializing, with the contents of objects and arrays provided first.
     pub unsafe fn read_object_using_entire_buffer_for_legacy_format(this: *mut Self) -> MaybeDirectHandle<Object> {
+        rt::dcheck!((*this).version == 0);
         rt::scoped!(HandleScope, scope = HandleScope::new((*this).isolate));
         rt::scoped!(DirectHandleVector<Object>, stack = DirectHandleVector::<Object>::new((*this).isolate));
         while (*this).position < (*this).end {
             let mut tag: SerializationTag = 0;
-            if !Maybe::<u8>::to(&Self::peek_tag(this), &raw mut tag) {
+            if !Maybe::to(&Self::peek_tag(this), &raw mut tag) {
                 break;
             }
             let mut new_object = DirectHandle::<Object>::new();
@@ -4619,8 +4535,8 @@ impl ValueDeserializer {
                     // JS Object: Read the last 2*n values from the stack and use them as
                     // key-value pairs.
                     let mut num_properties: u32 = 0;
-                    if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut num_properties)
-                        || DirectHandleVector::<Object>::size(&raw const stack) / 2 < num_properties as usize
+                    if !Maybe::to(&Self::read_varint_u32(this), &raw mut num_properties)
+                        || DirectHandleVector::size(&raw const stack) / 2 < num_properties as usize
                     {
                         Isolate::throw(
                             (*this).isolate,
@@ -4633,16 +4549,16 @@ impl ValueDeserializer {
                                 .base
                                 .base,
                             ),
-                            std::ptr::null_mut::<MessageLocation>(),
+                            ptr::null_mut(),
                             false,
                         );
                         return MaybeDirectHandle::new();
                     }
                     let begin_properties =
-                        DirectHandleVector::<Object>::size(&raw const stack).wrapping_sub(2 * num_properties as usize);
-                    let js_object = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+                        DirectHandleVector::size(&raw const stack).wrapping_sub(2 * num_properties as usize);
+                    let js_object = DirectHandle::from_handle(Factory::new_js_object(
                         Isolate::factory((*this).isolate),
-                        DirectHandle::<JSFunction>::from_handle(Isolate::object_function((*this).isolate)),
+                        DirectHandle::from_handle(Isolate::object_function((*this).isolate)),
                         AllocationType::Young,
                         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
                     ));
@@ -4650,7 +4566,7 @@ impl ValueDeserializer {
                         && !set_properties_from_key_value_pairs(
                             (*this).isolate,
                             js_object,
-                            DirectHandleVector::<Object>::index_mut(&raw mut stack, begin_properties),
+                            DirectHandleVector::index_mut(&raw mut stack, begin_properties),
                             num_properties,
                         )
                         .from_maybe(&false)
@@ -4658,7 +4574,7 @@ impl ValueDeserializer {
                         throw_deserialization_exception_if_none_pending((*this).isolate);
                         return MaybeDirectHandle::new();
                     }
-                    DirectHandleVector::<Object>::resize(&raw mut stack, begin_properties);
+                    DirectHandleVector::resize(&raw mut stack, begin_properties);
                     new_object = DirectHandle::<Object>::from_direct_handle_js_object(js_object);
                 }
                 serialization_tag::END_SPARSE_JS_ARRAY => {
@@ -4666,9 +4582,9 @@ impl ValueDeserializer {
                     // Sparse JS Array: Read the last 2*|num_properties| from the stack.
                     let mut num_properties: u32 = 0;
                     let mut length: u32 = 0;
-                    if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut num_properties)
-                        || !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut length)
-                        || DirectHandleVector::<Object>::size(&raw const stack) / 2 < num_properties as usize
+                    if !Maybe::to(&Self::read_varint_u32(this), &raw mut num_properties)
+                        || !Maybe::to(&Self::read_varint_u32(this), &raw mut length)
+                        || DirectHandleVector::size(&raw const stack) / 2 < num_properties as usize
                     {
                         Isolate::throw(
                             (*this).isolate,
@@ -4681,12 +4597,12 @@ impl ValueDeserializer {
                                 .base
                                 .base,
                             ),
-                            std::ptr::null_mut::<MessageLocation>(),
+                            ptr::null_mut(),
                             false,
                         );
                         return MaybeDirectHandle::new();
                     }
-                    let js_array = DirectHandle::<JSArray>::from_handle(Factory::new_js_array(
+                    let js_array = DirectHandle::from_handle(Factory::new_js_array(
                         Isolate::factory((*this).isolate),
                         0,
                         ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
@@ -4694,12 +4610,12 @@ impl ValueDeserializer {
                     ));
                     maybe_return_null!(JSArray::set_length_isolate((*this).isolate, js_array, length));
                     let begin_properties =
-                        DirectHandleVector::<Object>::size(&raw const stack).wrapping_sub(2 * num_properties as usize);
+                        DirectHandleVector::size(&raw const stack).wrapping_sub(2 * num_properties as usize);
                     if num_properties != 0
                         && !set_properties_from_key_value_pairs(
                             (*this).isolate,
-                            DirectHandle::<JSObject>::from_direct_handle_js_array(js_array),
-                            DirectHandleVector::<Object>::index_mut(&raw mut stack, begin_properties),
+                            DirectHandle::from_direct_handle_js_array(js_array),
+                            DirectHandleVector::index_mut(&raw mut stack, begin_properties),
                             num_properties,
                         )
                         .from_maybe(&false)
@@ -4707,7 +4623,7 @@ impl ValueDeserializer {
                         throw_deserialization_exception_if_none_pending((*this).isolate);
                         return MaybeDirectHandle::new();
                     }
-                    DirectHandleVector::<Object>::resize(&raw mut stack, begin_properties);
+                    DirectHandleVector::resize(&raw mut stack, begin_properties);
                     new_object = DirectHandle::<Object>::from_direct_handle_js_array(js_array);
                 }
                 serialization_tag::END_DENSE_JS_ARRAY => {
@@ -4723,7 +4639,7 @@ impl ValueDeserializer {
                             .base
                             .base,
                         ),
-                        std::ptr::null_mut::<MessageLocation>(),
+                        ptr::null_mut(),
                         false,
                     );
                     return MaybeDirectHandle::new();
@@ -4734,10 +4650,10 @@ impl ValueDeserializer {
                     }
                 }
             }
-            DirectHandleVector::<Object>::push_back(&raw mut stack, new_object);
+            DirectHandleVector::push_back(&raw mut stack, new_object);
         }
         (*this).position = (*this).end;
-        if DirectHandleVector::<Object>::size(&raw const stack) != 1 {
+        if DirectHandleVector::size(&raw const stack) != 1 {
             Isolate::throw(
                 (*this).isolate,
                 TaggedObject::from_tagged_impl(
@@ -4749,14 +4665,14 @@ impl ValueDeserializer {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return MaybeDirectHandle::new();
         }
-        MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape_object_direct_handle(
+        MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape::<_, TaggedObject>(
             &raw mut scope,
-            *DirectHandleVector::<Object>::index_mut(&raw mut stack, 0),
+            *DirectHandleVector::index_mut(&raw mut stack, 0),
         ))
     }
 }

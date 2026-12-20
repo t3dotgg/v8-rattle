@@ -161,6 +161,13 @@ impl HandlerTable {
         const { assert!(4 < Self::RETURN_ENTRY_SIZE as usize * size_of::<i32>(), "allowed padding") };
         // For return address encoding, maximum padding is 4; otherwise, there should
         // be no padding.
+        rt::dcheck!(
+            if matches!(encoding_mode, EncodingMode::ReturnAddressBasedEncoding) { 4i32 } else { 0i32 } as i128
+                >= rt::rem(
+                    handler_table_size as usize,
+                    (Self::entry_size_from_mode(encoding_mode) as usize).wrapping_mul(size_of::<i32>())
+                ) as i128
+        );
     }
 
     /// Gets entry size based on mode.
@@ -173,16 +180,22 @@ impl HandlerTable {
 
     /// Getters for handler table based on ranges.
     pub unsafe fn get_range_start(this: *const Self, index: u32) -> i32 {
+        // DCHECK_EQ(RangeBasedEncoding, mode);
+        rt::dcheck!(index < Self::number_of_range_entries(this));
         let offset = index.wrapping_mul(Self::RANGE_ENTRY_SIZE as u32) + Self::RANGE_START_INDEX as u32;
         *memory::<i32>((*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>()))
     }
 
     pub unsafe fn get_range_end(this: *const Self, index: u32) -> i32 {
+        // DCHECK_EQ(RangeBasedEncoding, mode);
+        rt::dcheck!(index < Self::number_of_range_entries(this));
         let offset = index.wrapping_mul(Self::RANGE_ENTRY_SIZE as u32).wrapping_add(Self::RANGE_END_INDEX as u32);
         *memory::<i32>((*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>()))
     }
 
     pub unsafe fn get_range_handler_bitfield(this: *const Self, index: u32) -> i32 {
+        // DCHECK_EQ(RangeBasedEncoding, mode);
+        rt::dcheck!(index < Self::number_of_range_entries(this));
         let offset = index.wrapping_mul(Self::RANGE_ENTRY_SIZE as u32).wrapping_add(Self::RANGE_HANDLER_INDEX as u32);
         relaxed_load_i32(memory::<i32>((*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>())))
     }
@@ -194,6 +207,8 @@ impl HandlerTable {
     }
 
     pub unsafe fn get_range_data(this: *const Self, index: u32) -> i32 {
+        // DCHECK_EQ(RangeBasedEncoding, mode);
+        rt::dcheck!(index < Self::number_of_range_entries(this));
         let offset = index.wrapping_mul(Self::RANGE_ENTRY_SIZE as u32).wrapping_add(Self::RANGE_DATA_INDEX as u32);
         *memory::<i32>((*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>()))
     }
@@ -210,6 +225,8 @@ impl HandlerTable {
     }
 
     pub unsafe fn mark_handler_used(this: *mut Self, index: u32) {
+        // DCHECK_EQ(RangeBasedEncoding, mode);
+        rt::dcheck!(index < Self::number_of_range_entries(this));
         let offset = index.wrapping_mul(Self::RANGE_ENTRY_SIZE as u32).wrapping_add(Self::RANGE_HANDLER_INDEX as u32);
         let mem = memory::<i32>((*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>()));
         relaxed_store_i32(
@@ -223,11 +240,15 @@ impl HandlerTable {
 
     /// Getters for handler table based on return addresses.
     pub unsafe fn get_return_offset(this: *const Self, index: u32) -> i32 {
+        // DCHECK_EQ(ReturnAddressBasedEncoding, mode);
+        rt::dcheck!(index < Self::number_of_return_entries(this));
         let offset = index.wrapping_mul(Self::RETURN_ENTRY_SIZE as u32) + Self::RETURN_OFFSET_INDEX as u32;
         *memory::<i32>((*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>()))
     }
 
     pub unsafe fn get_return_handler(this: *const Self, index: u32) -> i32 {
+        // DCHECK_EQ(ReturnAddressBasedEncoding, mode);
+        rt::dcheck!(index < Self::number_of_return_entries(this));
         let offset = index.wrapping_mul(Self::RETURN_ENTRY_SIZE as u32).wrapping_add(Self::RETURN_HANDLER_INDEX as u32);
         <BitField<i32, 4, 28>>::decode::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(*memory::<i32>(
             (*this).raw_encoded_data.wrapping_add(offset as usize * size_of::<i32>()),
@@ -290,8 +311,10 @@ impl HandlerTable {
     }
 
     /// Returns the number of entries in the table.
+    // DCHECK_EQ(RangeBasedEncoding, mode);
     pub unsafe fn number_of_range_entries(this: *const Self) -> u32 { (*this).number_of_entries }
 
+    // DCHECK_EQ(ReturnAddressBasedEncoding, mode);
     pub unsafe fn number_of_return_entries(this: *const Self) -> u32 { (*this).number_of_entries }
 
     /// Lookup handler in a table based on ranges. The {pc_offset} is an offset to
@@ -310,6 +333,8 @@ impl HandlerTable {
                 if start_offset > pc_offset {
                     break 'outer;
                 }
+                // DCHECK_GE(start_offset, innermost_start);
+                // DCHECK_LT(end_offset, innermost_end);
                 innermost_handler = i as i32;
             }
             i += 1;
@@ -323,7 +348,7 @@ impl HandlerTable {
         // about. This is not technically a full random access iterator by the spec.
         let begin = LookupReturnIterator::new(this, 0);
         let end = LookupReturnIterator::new(this, Self::number_of_return_entries(this));
-        let result = lower_bound::<LookupReturnIterator, i32>(begin, end, &raw const pc_offset);
+        let result = lower_bound(begin, end, &raw const pc_offset);
         if result.ne(end) && result.deref() == pc_offset {
             return Self::get_return_handler(this, result.index);
         }
@@ -366,6 +391,7 @@ impl LookupReturnIterator {
     }
 
     #[inline]
+    // DCHECK_GE(index, other.index);
     pub unsafe fn sub(self, other: Self) -> isize { self.index.wrapping_sub(other.index) as isize }
 }
 

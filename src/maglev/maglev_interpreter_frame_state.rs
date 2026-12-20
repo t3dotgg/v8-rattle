@@ -4,17 +4,17 @@
 //
 // From src/maglev/maglev-interpreter-frame-state.cc, src/maglev/maglev-interpreter-frame-state.h
 
+use std::ptr;
 use crate::imports::cout;
 use crate::include::v8_internal::SMI_MAX_VALUE;
-use crate::lib::algorithm::any_of_2;
+use crate::lib::algorithm::any_of_3;
 use crate::lib::functional::function_2;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{eq_unique_ptr, unique_ptr};
 use crate::lib::optional::NULLOPT;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::set::{SetInlinedAllocation, SetPropertyKey, SetValueNodeTuple, SetValueNodeZoneAllocator};
-use crate::lib::string::{CharTraitsI8, string};
-use crate::lib::tree::{__tree_const_iterator, __tree_node};
+use crate::lib::string::string;
 use crate::lib::tuple::get_value_node;
 use crate::lib::type_traits::CallWithArgsAndArgs;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BitField};
@@ -48,6 +48,7 @@ use crate::src::maglev::maglev_node_type::{
     NodeType, NodeTypeIsVariant, intersect_type, is_empty_node_type, node_type, node_type_is, node_type_is_smi,
     union_type,
 };
+use crate::src::maglev::maglev_regalloc::{ForEachDoubleRegister, ForEachGeneralRegister};
 use crate::src::maglev::maglev_regalloc_data::{ALLOCATABLE_DOUBLE_REGISTER_COUNT, ALLOCATABLE_GENERAL_REGISTER_COUNT};
 use crate::src::maglev::maglev_register_frame_array::RegisterFrameArray;
 use crate::src::maglev::maglev_tracer::{TraceColor, TraceLogger, TraceVirtualObjects, Tracer};
@@ -65,11 +66,7 @@ pub struct InterpreterFrameState {
 
 impl InterpreterFrameState {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::destroy::<(), (), ()>(
-            &raw mut (*this).known_node_aspects,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).known_node_aspects); }
 
     #[inline]
     pub unsafe fn new(
@@ -79,32 +76,43 @@ impl InterpreterFrameState {
         let _known_node_aspects = rt::guard(&raw mut known_node_aspects);
         let mut this = Self {
             frame: RegisterFrameArray::<*mut ValueNode>::new(info),
-            known_node_aspects: unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::new_move(
-                &raw mut known_node_aspects,
-            ),
+            known_node_aspects: unique_ptr::new_move(&raw mut known_node_aspects),
         };
-        *RegisterFrameArray::<*mut ValueNode>::index_mut(&raw mut this.frame, Register::virtual_accumulator()) =
-            std::ptr::null_mut::<ValueNode>();
+        *RegisterFrameArray::index_mut(&raw mut this.frame, Register::virtual_accumulator()) = ptr::null_mut();
         this
     }
 
     #[inline]
     pub unsafe fn set_accumulator(this: *mut Self, value: *mut ValueNode) {
         // Conversions should be stored in known_node_aspects/NodeInfo.
-        *RegisterFrameArray::<*mut ValueNode>::index_mut(&raw mut (*this).frame, Register::virtual_accumulator()) =
+        *RegisterFrameArray::index_mut(&raw mut (*this).frame, Register::virtual_accumulator()) =
             ValueNode::unwrap(value);
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(frame[interpreter::Register::virtual_accumulator()]);
+    // DCHECK(!frame[interpreter::Register::virtual_accumulator()]->is_conversion());
     pub unsafe fn accumulator(self) -> *mut ValueNode { *self.frame.index(Register::virtual_accumulator()) }
 
     #[inline]
     pub unsafe fn set(this: *mut Self, reg: Register, value: *mut ValueNode) {
+        rt::dcheck!(
+            !reg.is_parameter()
+                || (reg.eq(Register::current_context())
+                    || reg.eq(Register::function_closure())
+                    || reg.eq(Register::virtual_accumulator())
+                    || reg.to_parameter_index() >= 0)
+        );
         // Conversions should be stored in known_node_aspects/NodeInfo.
-        *RegisterFrameArray::<*mut ValueNode>::index_mut(&raw mut (*this).frame, reg) = ValueNode::unwrap(value);
+        *RegisterFrameArray::index_mut(&raw mut (*this).frame, reg) = ValueNode::unwrap(value);
     }
 
     #[inline]
+    // DCHECK_IMPLIES(reg.is_parameter(), reg == interpreter::Register::current_context() || reg ==
+    //     interpreter::Register::function_closure() || reg == interpreter::Register::virtual_accumulator() ||
+    //     reg.to_parameter_index() >= 0);
+    // DCHECK_NOT_NULL(frame[reg]);
+    // DCHECK(!frame[reg]->is_conversion());
     pub unsafe fn get(self, reg: Register) -> *mut ValueNode { *self.frame.index(reg) }
 
     #[inline]
@@ -119,18 +127,17 @@ impl InterpreterFrameState {
         mut known_node_aspects: unique_ptr<KnownNodeAspects, KnownNodeAspectsDeleter>,
     ) {
         let _known_node_aspects = rt::guard(&raw mut known_node_aspects);
-        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
-            &raw mut (*this).known_node_aspects,
-            &raw mut known_node_aspects,
-        );
+        // DCHECK_NOT_NULL(known_node_aspects);
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).known_node_aspects, &raw mut known_node_aspects);
     }
 
     #[inline]
     pub unsafe fn take_known_node_aspects(this: *mut Self) -> unique_ptr<KnownNodeAspects, KnownNodeAspectsDeleter> {
-        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::new_move(&raw mut (*this).known_node_aspects)
+        unique_ptr::new_move(&raw mut (*this).known_node_aspects)
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(known_node_aspects);
     pub unsafe fn virtual_objects(self) -> *const VirtualObjectList {
         KnownNodeAspects::virtual_objects_mut(self.known_node_aspects.arrow())
     }
@@ -430,11 +437,13 @@ impl CompactInterpreterFrameState {
     pub unsafe fn liveness(this: *const Self) -> *const BytecodeLivenessState { (*this).liveness }
 
     #[inline]
+    // DCHECK(liveness->accumulator_is_live());
     pub unsafe fn accumulator_mut(this: *mut Self, info: *const MaglevCompilationUnit) -> *mut *mut ValueNode {
         (*this).live_registers_and_accumulator.add(Self::size(this, info).wrapping_sub(1))
     }
 
     #[inline]
+    // DCHECK(liveness->accumulator_is_live());
     pub unsafe fn accumulator(this: *const Self, info: *const MaglevCompilationUnit) -> *mut *mut ValueNode {
         (*this).live_registers_and_accumulator.add(Self::size(this, info).wrapping_sub(1))
     }
@@ -451,6 +460,7 @@ impl CompactInterpreterFrameState {
 
     #[inline]
     pub unsafe fn get_value_of(this: *const Self, reg: Register, info: *const MaglevCompilationUnit) -> *mut ValueNode {
+        rt::dcheck!(reg.is_valid());
         if reg.eq(Register::current_context()) {
             return *Self::context(this, info);
         }
@@ -458,6 +468,7 @@ impl CompactInterpreterFrameState {
             return *Self::accumulator(this, info);
         }
         if reg.is_parameter() {
+            rt::dcheck!(reg.to_parameter_index() < MaglevCompilationUnit::parameter_count(info) as i32);
             return *(*this).live_registers_and_accumulator.offset(reg.to_parameter_index() as isize);
         }
         let mut live_reg: i32 = 0;
@@ -476,7 +487,7 @@ impl CompactInterpreterFrameState {
             BytecodeLivenessStateIterator::inc(&raw mut begin);
         }
         // No value in this frame state.
-        std::ptr::null_mut::<ValueNode>()
+        ptr::null_mut()
     }
 
     #[inline]
@@ -550,11 +561,11 @@ impl MergePointRegisterState {
         let range = MaglevAssembler::get_allocatable_registers();
         let mut begin = range.begin();
         let end = range.end();
-        while RegListBaseIterator::<register_x64::Register>::ne(&raw mut begin, end) {
-            let reg = RegListBaseIterator::<register_x64::Register>::deref(&raw mut begin);
+        while RegListBaseIterator::ne(&raw mut begin, end) {
+            let reg = RegListBaseIterator::deref(&raw mut begin);
             f(reg, *current_value);
             current_value = current_value.add(1);
-            RegListBaseIterator::<register_x64::Register>::inc(&raw mut begin);
+            RegListBaseIterator::inc(&raw mut begin);
         }
     }
 
@@ -567,11 +578,11 @@ impl MergePointRegisterState {
         let range = MaglevAssembler::get_allocatable_registers();
         let mut begin = range.begin();
         let end = range.end();
-        while RegListBaseIterator::<register_x64::Register>::ne(&raw mut begin, end) {
-            let reg = RegListBaseIterator::<register_x64::Register>::deref(&raw mut begin);
+        while RegListBaseIterator::ne(&raw mut begin, end) {
+            let reg = RegListBaseIterator::deref(&raw mut begin);
             f(reg, current_value);
             current_value = current_value.add(1);
-            RegListBaseIterator::<register_x64::Register>::inc(&raw mut begin);
+            RegListBaseIterator::inc(&raw mut begin);
         }
     }
 
@@ -581,11 +592,11 @@ impl MergePointRegisterState {
         let range = MaglevAssembler::get_allocatable_double_registers();
         let mut begin = range.begin();
         let end = range.end();
-        while RegListBaseIterator::<XMMRegister>::ne(&raw mut begin, end) {
-            let reg = RegListBaseIterator::<XMMRegister>::deref(&raw mut begin);
+        while RegListBaseIterator::ne(&raw mut begin, end) {
+            let reg = RegListBaseIterator::deref(&raw mut begin);
             f(reg, *current_value);
             current_value = current_value.add(1);
-            RegListBaseIterator::<XMMRegister>::inc(&raw mut begin);
+            RegListBaseIterator::inc(&raw mut begin);
         }
     }
 
@@ -595,11 +606,11 @@ impl MergePointRegisterState {
         let range = MaglevAssembler::get_allocatable_double_registers();
         let mut begin = range.begin();
         let end = range.end();
-        while RegListBaseIterator::<XMMRegister>::ne(&raw mut begin, end) {
-            let reg = RegListBaseIterator::<XMMRegister>::deref(&raw mut begin);
+        while RegListBaseIterator::ne(&raw mut begin, end) {
+            let reg = RegListBaseIterator::deref(&raw mut begin);
             f(reg, current_value);
             current_value = current_value.add(1);
-            RegListBaseIterator::<XMMRegister>::inc(&raw mut begin);
+            RegListBaseIterator::inc(&raw mut begin);
         }
     }
 
@@ -609,11 +620,11 @@ impl MergePointRegisterState {
         let range = MaglevAssembler::get_allocatable_registers();
         let mut begin = range.begin();
         let end = range.end();
-        while RegListBaseIterator::<register_x64::Register>::ne(&raw mut begin, end) {
-            let reg = RegListBaseIterator::<register_x64::Register>::deref(&raw mut begin);
-            ProcessClosure::call::<register_x64::Register>(f, reg, *current_value);
+        while RegListBaseIterator::ne(&raw mut begin, end) {
+            let reg = RegListBaseIterator::deref(&raw mut begin);
+            ProcessClosure::call(f, reg, *current_value);
             current_value = current_value.add(1);
-            RegListBaseIterator::<register_x64::Register>::inc(&raw mut begin);
+            RegListBaseIterator::inc(&raw mut begin);
         }
     }
 
@@ -623,12 +634,43 @@ impl MergePointRegisterState {
         let range = MaglevAssembler::get_allocatable_double_registers();
         let mut begin = range.begin();
         let end = range.end();
-        while RegListBaseIterator::<XMMRegister>::ne(&raw mut begin, end) {
-            let reg = RegListBaseIterator::<XMMRegister>::deref(&raw mut begin);
-            ProcessClosure::call::<XMMRegister>(f, reg, *current_value);
+        while RegListBaseIterator::ne(&raw mut begin, end) {
+            let reg = RegListBaseIterator::deref(&raw mut begin);
+            ProcessClosure::call(f, reg, *current_value);
             current_value = current_value.add(1);
-            RegListBaseIterator::<XMMRegister>::inc(&raw mut begin);
+            RegListBaseIterator::inc(&raw mut begin);
         }
+    }
+}
+
+impl ForEachGeneralRegister<RegisterState> for MergePointRegisterState {
+    #[inline(always)]
+    unsafe fn for_each_general_register(this: *mut Self, f: impl Fn(register_x64::Register, RegisterState) + Copy) {
+        MergePointRegisterState::for_each_general_register_closure(this, f)
+    }
+}
+
+impl ForEachGeneralRegister<*mut RegisterState> for MergePointRegisterState {
+    #[inline(always)]
+    unsafe fn for_each_general_register(
+        this: *mut Self,
+        f: impl Fn(register_x64::Register, *mut RegisterState) + Copy,
+    ) {
+        MergePointRegisterState::for_each_general_register(this, f)
+    }
+}
+
+impl ForEachDoubleRegister<RegisterState> for MergePointRegisterState {
+    #[inline(always)]
+    unsafe fn for_each_double_register(this: *mut Self, f: impl Fn(XMMRegister, RegisterState) + Copy) {
+        MergePointRegisterState::for_each_double_register_closure(this, f)
+    }
+}
+
+impl ForEachDoubleRegister<*mut RegisterState> for MergePointRegisterState {
+    #[inline(always)]
+    unsafe fn for_each_double_register(this: *mut Self, f: impl Fn(XMMRegister, *mut RegisterState) + Copy) {
+        MergePointRegisterState::for_each_double_register(this, f)
     }
 }
 
@@ -691,9 +733,9 @@ impl MergePointInterpreterFrameStateAlternatives {
             tagged_alternative: if !node_info.is_null() {
                 AlternativeNodes::tagged(NodeInfo::alternative(node_info))
             } else {
-                std::ptr::null_mut::<ValueNode>()
+                ptr::null_mut()
             },
-            next: std::ptr::null_mut::<Self>(),
+            next: ptr::null_mut(),
         }
     }
 
@@ -729,8 +771,11 @@ impl MergePointInterpreterFrameState {
     /// deopt).
     #[inline]
     pub unsafe fn merge_dead(this: *mut Self, compilation_unit: *const MaglevCompilationUnit, num: u32) {
+        rt::dcheck!((*this).predecessor_count >= num);
+        rt::dcheck!((*this).predecessors_so_far < (*this).predecessor_count);
         Self::reduce_phi_predecessor_count(this, num);
         (*this).predecessor_count = (*this).predecessor_count.wrapping_sub(num);
+        rt::dcheck!((*this).predecessors_so_far <= (*this).predecessor_count);
     }
 
     /// Merges a dead loop framestate (e.g. one where the block containing the
@@ -738,6 +783,8 @@ impl MergePointInterpreterFrameState {
     #[inline]
     pub unsafe fn merge_dead_loop(this: *mut Self, compilation_unit: *const MaglevCompilationUnit) {
         // This should be the last predecessor we try to merge.
+        rt::dcheck!((*this).predecessors_so_far == (*this).predecessor_count.wrapping_sub(1));
+        rt::dcheck!(Self::is_unmerged_loop(this));
         Self::merge_dead(this, compilation_unit, 1);
         // This means that this is no longer a loop.
         Self::clear_is_loop(this);
@@ -746,6 +793,7 @@ impl MergePointInterpreterFrameState {
     /// Clears dead loop state, after all merges have already be done.
     #[inline]
     pub unsafe fn turn_loop_into_regular_block(this: *mut Self) {
+        rt::dcheck!(Self::is_loop(this));
         (*this).predecessor_count = (*this).predecessor_count.wrapping_sub(1);
         (*this).predecessors_so_far = (*this).predecessors_so_far.wrapping_sub(1);
         Self::reduce_phi_predecessor_count(this, 1);
@@ -755,8 +803,9 @@ impl MergePointInterpreterFrameState {
     /// Returns and clears the known node aspects on this state. Expects to only
     /// ever be called once, when starting a basic block with this state.
     #[inline]
+    // DCHECK_NOT_NULL(known_node_aspects);
     pub unsafe fn take_known_node_aspects(this: *mut Self) -> unique_ptr<KnownNodeAspects, KnownNodeAspectsDeleter> {
-        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::new_move(&raw mut (*this).known_node_aspects)
+        unique_ptr::new_move(&raw mut (*this).known_node_aspects)
     }
 
     #[inline]
@@ -768,14 +817,14 @@ impl MergePointInterpreterFrameState {
     pub unsafe fn clear_known_node_aspects(this: *mut Self) {
         unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::reset(
             &raw mut (*this).known_node_aspects,
-            std::ptr::null_mut::<KnownNodeAspects>(),
+            ptr::null_mut(),
         );
     }
 
     #[inline]
     pub unsafe fn merge_node_aspects(this: *mut Self, zone: *mut Zone, known_node_aspects: *const KnownNodeAspects) {
         if !(*this).known_node_aspects.to_bool() {
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).known_node_aspects,
                 &mut rt::scoped(KnownNodeAspects::clone(known_node_aspects)).0,
             );
@@ -791,12 +840,11 @@ impl MergePointInterpreterFrameState {
         mut known_node_aspects: unique_ptr<KnownNodeAspects, KnownNodeAspectsDeleter>,
     ) {
         let _known_node_aspects = rt::guard(&raw mut known_node_aspects);
+        // DCHECK_NOT_NULL(known_node_aspects);
         if !(*this).known_node_aspects.to_bool() {
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
-                &raw mut (*this).known_node_aspects,
-                &raw mut known_node_aspects,
-            );
+            unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).known_node_aspects, &raw mut known_node_aspects);
         } else {
+            // DCHECK_NE(known_node_aspects.get(), known_node_aspects.get());
             KnownNodeAspects::merge((*this).known_node_aspects.arrow(), known_node_aspects.deref(), zone);
         }
     }
@@ -810,15 +858,18 @@ impl MergePointInterpreterFrameState {
     pub unsafe fn has_register_state(this: *const Self) -> bool { !(*this).register_state.is_null() }
 
     #[inline]
+    // DCHECK_NOT_NULL(register_state);
     pub unsafe fn register_state(this: *mut Self) -> *mut MergePointRegisterState { (*this).register_state }
 
     #[inline]
     pub unsafe fn set_register_state(this: *mut Self, register_state: *mut MergePointRegisterState) {
+        rt::dcheck!((*this).register_state.is_null());
+        rt::dcheck!(!register_state.is_null());
         (*this).register_state = register_state;
     }
 
     #[inline]
-    pub unsafe fn has_phi(this: *const Self) -> bool { !<ThreadedListBase<Phi>>::is_empty(&raw const (*this).phis) }
+    pub unsafe fn has_phi(this: *const Self) -> bool { !ThreadedListBase::is_empty(&raw const (*this).phis) }
 
     #[inline]
     pub unsafe fn phis(this: *mut Self) -> *mut ThreadedListBase<Phi> { &raw mut (*this).phis }
@@ -829,14 +880,14 @@ impl MergePointInterpreterFrameState {
     #[inline]
     pub unsafe fn take_phis_from(this: *mut Self, from: *mut Self) {
         let range = Self::phis(from);
-        let mut begin = <ThreadedListBase<Phi>>::begin_mut(range);
-        let end = <ThreadedListBase<Phi>>::end_mut(range);
+        let mut begin = ThreadedListBase::begin_mut(range);
+        let end = ThreadedListBase::end_mut(range);
         while !begin.eq(end) {
-            let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin);
+            let phi = *ThreadedListBaseIterator::deref(&raw mut begin);
             (*phi).merge_state = this;
-            <ThreadedListBaseIterator<Phi>>::inc(&raw mut begin);
+            ThreadedListBaseIterator::inc(&raw mut begin);
         }
-        <ThreadedListBase<Phi>>::append(&raw mut (*this).phis, Self::phis(from));
+        ThreadedListBase::append(&raw mut (*this).phis, Self::phis(from));
     }
 
     #[inline]
@@ -846,12 +897,16 @@ impl MergePointInterpreterFrameState {
     pub unsafe fn predecessors_so_far(this: *const Self) -> u32 { (*this).predecessors_so_far }
 
     #[inline]
+    // DCHECK_LE(predecessors_so_far, predecessor_count);
+    // DCHECK_LT(i, predecessors_so_far);
     pub unsafe fn predecessor_at(this: *const Self, i: i32) -> *mut BasicBlock {
         *(*this).predecessors.offset(i as isize)
     }
 
     #[inline]
     pub unsafe fn set_predecessor_at(this: *mut Self, i: i32, val: *mut BasicBlock) {
+        rt::dcheck!((*this).predecessors_so_far <= (*this).predecessor_count);
+        rt::dcheck!((i as i128) < (*this).predecessors_so_far as i128);
         *(*this).predecessors.offset(i as isize) = val;
     }
 
@@ -861,6 +916,7 @@ impl MergePointInterpreterFrameState {
     }
 
     #[inline]
+    // DCHECK(is_exception_handler());
     pub unsafe fn exception_handler_was_used(this: *const Self) -> bool {
         matches!(Self::basic_block_type(this), BasicBlockType::ExceptionHandlerStart)
     }
@@ -875,6 +931,7 @@ impl MergePointInterpreterFrameState {
     pub unsafe fn is_unmerged_loop(this: *const Self) -> bool {
         // If this is a loop and not all predecessors are set, then the loop isn't
         // merged yet.
+        rt::dcheck!(!Self::is_loop(this) || (*this).predecessor_count > 0);
         Self::is_loop(this) && (*this).predecessors_so_far < (*this).predecessor_count
     }
 
@@ -886,6 +943,7 @@ impl MergePointInterpreterFrameState {
     #[inline]
     pub unsafe fn is_resumable_loop(this: *const Self) -> bool {
         let res = <BitField<bool, 2, 1>>::decode::<{ <BitField<bool, 2, 1>>::MASK_BOOL }>((*this).bitfield);
+        rt::dcheck!(!res || Self::is_loop(this));
         res
     }
 
@@ -896,6 +954,8 @@ impl MergePointInterpreterFrameState {
 
     #[inline]
     pub unsafe fn set_is_loop_with_peeled_iteration(this: *mut Self) {
+        rt::dcheck!(Self::is_loop(this));
+        rt::dcheck!(!Self::is_resumable_loop(this));
         (*this).bitfield = <BitField<bool, 3, 1>>::update::<
             { <BitField<bool, 3, 1>>::MASK_BOOL },
             { BIT_FIELD_SHIFT_3 },
@@ -910,19 +970,26 @@ impl MergePointInterpreterFrameState {
     pub unsafe fn unit(this: *const Self) -> *const MaglevCompilationUnit { (*this).unit }
 
     #[inline]
+    // DCHECK(is_exception_handler());
     pub unsafe fn catch_block_context_register(this: *const Self) -> Register {
         *(*this).catch_block_context_register_value()
     }
 
     #[inline]
     pub unsafe fn new_exception_phi(this: *mut Self, zone: *mut Zone, mut reg: Register) -> *mut ValueNode {
-        let result = NodeBase::make_usize_usize_3::<*mut Self, Register, Phi, { NodeBase::OPCODE_OF_PHI as u16 }>(
-            zone,
+        rt::dcheck!((*this).predecessor_count == 0);
+        rt::dcheck!((*this).predecessors.is_null());
+        let result = NodeBase::make_usize_with_2_args::<
+            Phi,
+            *mut Self,
+            *mut Register,
+            *mut *mut Self,
+            _,
             0,
-            &mut { this },
-            &raw mut reg,
-        );
-        <ThreadedListBase<Phi>>::add(&raw mut (*this).phis, result);
+            { NodeBase::OPCODE_OF_PHI as u16 },
+            NodeBase,
+        >(zone, 0, &mut { this }, &raw mut reg);
+        ThreadedListBase::add(&raw mut (*this).phis, result);
         result as *mut ValueNode
     }
 }
@@ -969,6 +1036,7 @@ impl LoopMergePointInterpreterFrameState {
     pub unsafe fn backedge_deopt_frame(this: *const Self) -> *mut DeoptFrame { (*this).backedge_deopt_frame }
 
     #[inline]
+    // DCHECK_NOT_NULL(backedge_known_node_aspects);
     pub unsafe fn backedge_known_node_aspects(this: *const Self) -> *mut KnownNodeAspects {
         (*this).backedge_known_node_aspects.get()
     }
@@ -977,7 +1045,7 @@ impl LoopMergePointInterpreterFrameState {
     pub unsafe fn clear_backedge_known_node_aspects(this: *mut Self) {
         unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::reset(
             &raw mut (*this).backedge_known_node_aspects,
-            std::ptr::null_mut::<KnownNodeAspects>(),
+            ptr::null_mut(),
         );
     }
 
@@ -1002,17 +1070,16 @@ impl LoopMergePointInterpreterFrameState {
             liveness,
             ContextScopeInfo::from_nullopt_t(NULLOPT),
         );
-        (*this).loop_effects = std::ptr::null::<LoopEffects>();
-        (*this).backedge_known_node_aspects = unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::from_mutrtcvoid(
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        (*this).loop_effects = ptr::null();
+        (*this).backedge_known_node_aspects = unique_ptr::from_mutrtcvoid(ptr::null_mut());
         (*this).loop_header_effect_epoch = KnownNodeAspects::EFFECT_EPOCH_OVERFLOW;
-        (*this).backedge_deopt_frame = std::ptr::null_mut::<DeoptFrame>();
+        (*this).backedge_deopt_frame = ptr::null_mut();
     }
 }
 
 impl MergePointInterpreterFrameState {
     #[inline]
+    // DCHECK(is_loop());
     pub unsafe fn as_loop_header(this: *mut Self) -> *mut LoopMergePointInterpreterFrameState {
         this as *mut LoopMergePointInterpreterFrameState
     }
@@ -1057,10 +1124,10 @@ pub struct LoopEffects {
 impl LoopEffects {
     #[inline]
     pub unsafe fn construct(this: *mut Self, loop_header: i32, zone: *mut Zone) {
-        <ZoneSet<TupleValueNode>>::construct(&raw mut (*this).context_slot_written, zone);
-        <ZoneSet<*mut ValueNode>>::construct(&raw mut (*this).objects_written, zone);
-        <ZoneSet<PropertyKey>>::construct(&raw mut (*this).keys_cleared, zone);
-        <ZoneSet<*mut InlinedAllocation>>::construct(&raw mut (*this).allocations, zone);
+        ZoneSet::construct(&raw mut (*this).context_slot_written, zone);
+        ZoneSet::construct(&raw mut (*this).objects_written, zone);
+        ZoneSet::construct(&raw mut (*this).keys_cleared, zone);
+        ZoneSet::construct(&raw mut (*this).allocations, zone);
         (*this).unstable_aspects_cleared = false;
         (*this).elements_kind_transitioned = false;
         (*this).may_have_aliasing_contexts = false;
@@ -1068,10 +1135,7 @@ impl LoopEffects {
 
     #[inline]
     pub unsafe fn writes_context_slot_offset(this: *const Self, offset: i32) -> bool {
-        any_of_2::<
-            __tree_const_iterator<TupleValueNode, *mut __tree_node<TupleValueNode, TupleValueNode>>,
-            WritesContextSlotOffsetClosure,
-        >(
+        any_of_3(
             SetValueNodeTuple::begin(&raw const (*this).context_slot_written.base),
             SetValueNodeTuple::end(&raw const (*this).context_slot_written.base),
             WritesContextSlotOffsetClosure { offset },
@@ -1088,7 +1152,7 @@ pub struct WritesContextSlotOffsetClosure {
 impl WritesContextSlotOffsetClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, key: *const TupleValueNode) -> bool {
-        *get_value_node::<i32, 1>(key) == (*this).offset
+        *get_value_node::<i32, _>(key) == (*this).offset
     }
 }
 
@@ -1104,33 +1168,22 @@ impl LoopEffects {
         if !(*this).may_have_aliasing_contexts {
             (*this).may_have_aliasing_contexts = (*other).may_have_aliasing_contexts;
         }
-        SetValueNodeTuple::insert_copy_with_last::<
-            __tree_const_iterator<TupleValueNode, *mut __tree_node<TupleValueNode, TupleValueNode>>,
-        >(
+        SetValueNodeTuple::insert_copy_with_last_tree_const_iterator::<()>(
             &raw mut (*this).context_slot_written.base,
             SetValueNodeTuple::begin(&raw const (*other).context_slot_written.base),
             SetValueNodeTuple::end(&raw const (*other).context_slot_written.base),
         );
-        SetValueNodeZoneAllocator::insert_copy_with_last::<
-            __tree_const_iterator<*mut ValueNode, *mut __tree_node<*mut ValueNode, *mut ValueNode>>,
-        >(
+        SetValueNodeZoneAllocator::insert_copy_with_last(
             &raw mut (*this).objects_written.base,
             SetValueNodeZoneAllocator::begin(&raw const (*other).objects_written.base),
             SetValueNodeZoneAllocator::end(&raw const (*other).objects_written.base),
         );
-        SetPropertyKey::insert_copy_with_last::<
-            __tree_const_iterator<PropertyKey, *mut __tree_node<PropertyKey, PropertyKey>>,
-        >(
+        SetPropertyKey::insert_copy_with_last(
             &raw mut (*this).keys_cleared.base,
             SetPropertyKey::begin(&raw const (*other).keys_cleared.base),
             SetPropertyKey::end(&raw const (*other).keys_cleared.base),
         );
-        SetInlinedAllocation::insert_copy_with_last::<
-            __tree_const_iterator<
-                *mut InlinedAllocation,
-                *mut __tree_node<*mut InlinedAllocation, *mut InlinedAllocation>,
-            >,
-        >(
+        SetInlinedAllocation::insert_copy_with_last(
             &raw mut (*this).allocations.base,
             SetInlinedAllocation::begin(&raw const (*other).allocations.base),
             SetInlinedAllocation::end(&raw const (*other).allocations.base),
@@ -1148,7 +1201,7 @@ impl InterpreterFrameState {
         preserve_known_node_aspects: bool,
     ) {
         let info = MaglevCompilationUnit::info(unit) as *const MaglevCompilationInfo;
-        if V8_FLAGS.trace_maglev_graph_building.to_bool() && MaglevCompilationInfo::is_tracing_enabled(info) {
+        if V8_FLAGS.trace_maglev_graph_building.to_value() && MaglevCompilationInfo::is_tracing_enabled(info) {
             {
                 rt::temp!(t, Tracer);
                 rt::temp!(t_2, TraceLogger);
@@ -1156,9 +1209,9 @@ impl InterpreterFrameState {
                     *t.p() = Tracer::new(info);
                     t.live()
                 });
-                TraceLogger::shl_ptr::<MergePointInterpreterFrameState>(
-                    TraceLogger::shl_i8::<33>(
-                        TraceLogger::shl_2::<TraceColor>(t_2.live(), TraceColor::INFO),
+                TraceLogger::shl_ptr(
+                    TraceLogger::shl_i8(
+                        TraceLogger::shl_2(t_2.live(), TraceColor::INFO),
                         rt::literal(b"Copying frame state from merge @\0"),
                     ),
                     state,
@@ -1175,29 +1228,27 @@ impl InterpreterFrameState {
         if !MaglevCompilationUnit::is_dummy(unit) {
             let mut reg: i32 = 0;
             while reg < MaglevCompilationUnit::register_count(unit) {
-                *RegisterFrameArray::<*mut ValueNode>::index_mut(&raw mut (*this).frame, Register::new(reg)) =
-                    std::ptr::null_mut::<ValueNode>();
+                *RegisterFrameArray::index_mut(&raw mut (*this).frame, Register::new(reg)) = ptr::null_mut();
                 reg += 1;
             }
-            *RegisterFrameArray::<*mut ValueNode>::index_mut(&raw mut (*this).frame, Register::virtual_accumulator()) =
-                std::ptr::null_mut::<ValueNode>();
+            *RegisterFrameArray::index_mut(&raw mut (*this).frame, Register::virtual_accumulator()) = ptr::null_mut();
         }
         CompactInterpreterFrameState::for_each_value(
             MergePointInterpreterFrameState::frame_state(state),
             unit,
             move |value: *mut ValueNode, reg: Register| {
-                *RegisterFrameArray::<*mut ValueNode>::index_mut(&raw mut (*this).frame, reg) = value;
+                *RegisterFrameArray::index_mut(&raw mut (*this).frame, reg) = value;
             },
         );
         if preserve_known_node_aspects {
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).known_node_aspects,
                 &mut rt::scoped(MergePointInterpreterFrameState::clone_known_node_aspects(state)).0,
             );
         } else {
             // Move "what we know" across without copying -- we can safely mutate it
             // now, as we won't be entering this merge point again.
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).known_node_aspects,
                 &mut rt::scoped(MergePointInterpreterFrameState::take_known_node_aspects(state)).0,
             );
@@ -1236,12 +1287,10 @@ impl MergePointInterpreterFrameState {
                 // Initialise the alternatives list and cache the alternative
                 // representations of the node.
                 let per_predecessor_alternatives = (*merge_state).per_predecessor_alternatives.offset(*i as isize);
-                <ThreadedListBase<MergePointInterpreterFrameStateAlternatives>>::construct(
+                ThreadedListBase::construct(per_predecessor_alternatives);
+                ThreadedListBase::add(
                     per_predecessor_alternatives,
-                );
-                <ThreadedListBase<MergePointInterpreterFrameStateAlternatives>>::add(
-                    per_predecessor_alternatives,
-                    Zone::make::<MergePointInterpreterFrameStateAlternatives>(
+                    Zone::make(
                         MaglevCompilationUnit::zone(info),
                         MergePointInterpreterFrameStateAlternatives::new(KnownNodeAspects::try_get_info_for(
                             (*state).known_node_aspects(),
@@ -1253,7 +1302,7 @@ impl MergePointInterpreterFrameState {
             },
         );
         *(*merge_state).predecessors.add(0) = predecessor;
-        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*merge_state).known_node_aspects,
             &mut rt::scoped(KnownNodeAspects::clone((*state).known_node_aspects())).0,
         );
@@ -1262,7 +1311,7 @@ impl MergePointInterpreterFrameState {
     }
 
     pub unsafe fn set_context_scope_info(this: *mut Self, scope_info: ContextScopeInfo) {
-        if V8_FLAGS.trace_maglev_scope_info.to_bool() {
+        if V8_FLAGS.trace_maglev_scope_info.to_value() {
             if scope_info.has_value() {
                 print_str(
                     ostream::shl_i32(
@@ -1340,7 +1389,7 @@ impl MergePointInterpreterFrameState {
             //  enter via the OSR loop header from the interpreter). Therefore, all
             //  resume blocks are dead and not built, and we don't need to treat loops
             //  as resumable (which would unnecessarily clear registers).
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*state).base.known_node_aspects,
                 &mut rt::scoped(KnownNodeAspects::make(Graph::kna_pool(graph))).0,
             );
@@ -1354,25 +1403,22 @@ impl MergePointInterpreterFrameState {
             frame_state,
             info,
             move |entry: *mut *mut ValueNode, reg: Register| {
-                *entry = std::ptr::null_mut::<ValueNode>();
+                *entry = ptr::null_mut();
                 if BytecodeLoopAssignments::contains_parameter(assignments, reg.to_parameter_index()) {
                     *entry = Self::new_loop_phi(state as *mut Self, MaglevCompilationUnit::zone(info), reg);
                 } else if Self::is_resumable_loop(state as *const Self) {
                     // Copy initial values out of the graph parameters. Resumable loops
                     // are never inlined, so those are the function's own parameters.
-                    *entry = *ZoneVector::<*mut ValueNode>::index_mut(
-                        Graph::parameters(graph),
-                        reg.to_parameter_index() as usize,
-                    );
+                    rt::dcheck!(!is_inline);
+                    *entry = *ZoneVector::index_mut(Graph::parameters(graph), reg.to_parameter_index() as usize);
                     // Initialise the alternatives list for this value.
-                    <ThreadedListBase<MergePointInterpreterFrameStateAlternatives>>::construct(
-                        (*state).base.per_predecessor_alternatives.offset(*i as isize),
-                    );
+                    ThreadedListBase::construct((*state).base.per_predecessor_alternatives.offset(*i as isize));
+                    // DCHECK(entry->Is<InitialValue>());
                 }
                 *i = (*i).wrapping_add(1);
             },
         );
-        *CompactInterpreterFrameState::context_mut(frame_state, info) = std::ptr::null_mut::<ValueNode>();
+        *CompactInterpreterFrameState::context_mut(frame_state, info) = ptr::null_mut();
         if Self::is_resumable_loop(state as *const Self) {
             // While contexts are always the same at specific locations, resumable loops
             // do have different nodes to set the context across resume points. Create a
@@ -1385,12 +1431,13 @@ impl MergePointInterpreterFrameState {
             frame_state,
             info,
             move |entry: *mut *mut ValueNode, reg: Register| {
-                *entry = std::ptr::null_mut::<ValueNode>();
+                *entry = ptr::null_mut();
                 if BytecodeLoopAssignments::contains_local(assignments, reg.index()) {
                     *entry = Self::new_loop_phi(state as *mut Self, MaglevCompilationUnit::zone(info), reg);
                 }
             },
         );
+        rt::dcheck!(!BytecodeLivenessState::accumulator_is_live(CompactInterpreterFrameState::liveness(frame_state)));
         state
     }
 
@@ -1400,6 +1447,7 @@ impl MergePointInterpreterFrameState {
         predecessors: *mut *mut BasicBlock,
         predecessor_count: i32,
     ) -> *mut Self {
+        rt::dcheck!(predecessor_count >= 1);
         let state = Zone::make_merge_point_interpreter_frame_state(
             MaglevCompilationUnit::zone(info),
             info,
@@ -1418,11 +1466,8 @@ impl MergePointInterpreterFrameState {
                 *dst = CompactInterpreterFrameState::get_value_of(&raw const (*template_state).frame_state, reg, info);
             },
         );
-        if !eq_unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>(
-            (*template_state).known_node_aspects,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
+        if !eq_unique_ptr((*template_state).known_node_aspects, ptr::null_mut()) {
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*state).known_node_aspects,
                 &mut rt::scoped(KnownNodeAspects::clone((*template_state).known_node_aspects.arrow())).0,
             );
@@ -1446,7 +1491,7 @@ impl MergePointInterpreterFrameState {
             handler_offset,
             0,
             0,
-            std::ptr::null_mut::<*mut BasicBlock>(),
+            ptr::null_mut(),
             if was_used { BasicBlockType::ExceptionHandlerStart } else { BasicBlockType::UnusedExceptionHandlerStart },
             liveness,
             context_scope_info,
@@ -1464,7 +1509,7 @@ impl MergePointInterpreterFrameState {
             frame_state,
             unit,
             |entry: *mut *mut ValueNode, reg: Register| {
-                *entry = std::ptr::null_mut::<ValueNode>();
+                *entry = ptr::null_mut();
             },
         );
         *(*state).catch_block_context_register_value() = context_register;
@@ -1489,22 +1534,20 @@ impl MergePointInterpreterFrameState {
             | <BitField<bool, 4, 1>>::encode::<{ BIT_FIELD_SHIFT_4 }>(MaglevCompilationUnit::is_inline(info));
         (*this).merge_offset = merge_offset;
         (*this).predecessors = predecessors;
-        <ThreadedListBase<Phi>>::construct(&raw mut (*this).phis);
+        ThreadedListBase::construct(&raw mut (*this).phis);
         (*this).frame_state = CompactInterpreterFrameState::new(info, liveness);
-        (*this).known_node_aspects = unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::from_mutrtcvoid(
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        (*this).known_node_aspects = unique_ptr::from_mutrtcvoid(ptr::null_mut());
         (*this).context_scope_info = context_scope_info;
         (*this).per_predecessor_alternatives =
             if matches!(type_, BasicBlockType::ExceptionHandlerStart | BasicBlockType::UnusedExceptionHandlerStart) {
-                std::ptr::null_mut::<ThreadedListBase<MergePointInterpreterFrameStateAlternatives>>()
+                ptr::null_mut()
             } else {
                 Zone::allocate_array::<ThreadedListBase<MergePointInterpreterFrameStateAlternatives>>(
                     MaglevCompilationUnit::zone(info),
                     CompactInterpreterFrameState::size(&raw const (*this).frame_state, info),
                 )
             };
-        (*this).register_state = std::ptr::null_mut::<MergePointRegisterState>();
+        (*this).register_state = ptr::null_mut();
     }
 }
 
@@ -1522,10 +1565,10 @@ pub unsafe fn print_before_merge(
     rt::object!(logger = TraceLogger::construct(&rt::scoped(Tracer::new(Graph::compilation_info(graph))).0));
     {
         rt::temp!(t, string);
-        TraceLogger::shl_i8::<2>(
+        TraceLogger::shl_i8(
             TraceLogger::shl_2::<*const PrintNodeLabel>(
-                TraceLogger::shl_i8::<3>(
-                    TraceLogger::shl_string(TraceLogger::shl_i8::<3>(logger, rt::literal(b"  \0")), {
+                TraceLogger::shl_i8(
+                    TraceLogger::shl_string(TraceLogger::shl_i8(logger, rt::literal(b"  \0")), {
                         Register::to_string(t.p(), &raw const reg);
                         t.live()
                     }),
@@ -1541,16 +1584,16 @@ pub unsafe fn print_before_merge(
         if !cur_info.is_null() {
             TraceLogger::shl_2::<*const NodeType>(logger, &NodeInfo::type_(cur_info));
             if NodeInfo::possible_maps_are_known(cur_info) {
-                TraceLogger::shl::<usize>(
-                    TraceLogger::shl_i8::<2>(logger, rt::literal(b" \0")),
+                TraceLogger::shl(
+                    TraceLogger::shl_i8(logger, rt::literal(b" \0")),
                     (*NodeInfo::possible_maps(cur_info)).size(),
                 );
             }
         }
     }
-    TraceLogger::shl_i8::<2>(
+    TraceLogger::shl_i8(
         TraceLogger::shl_2::<*const PrintNodeLabel>(
-            TraceLogger::shl_i8::<6>(logger, rt::literal(b"> <- \0")),
+            TraceLogger::shl_i8(logger, rt::literal(b"> <- \0")),
             &PrintNodeLabel::new(&raw const (*unmerged_value).base.base),
         ),
         rt::literal(b"<\0"),
@@ -1560,14 +1603,14 @@ pub unsafe fn print_before_merge(
         if !in_info.is_null() {
             TraceLogger::shl_2::<*const NodeType>(logger, &NodeInfo::type_(in_info));
             if NodeInfo::possible_maps_are_known(in_info) {
-                TraceLogger::shl::<usize>(
-                    TraceLogger::shl_i8::<2>(logger, rt::literal(b" \0")),
+                TraceLogger::shl(
+                    TraceLogger::shl_i8(logger, rt::literal(b" \0")),
                     (*NodeInfo::possible_maps(in_info)).size(),
                 );
             }
         }
     }
-    TraceLogger::shl_i8::<2>(logger, rt::literal(b">\0"));
+    TraceLogger::shl_i8(logger, rt::literal(b">\0"));
 }
 
 pub unsafe fn print_after_merge(
@@ -1580,11 +1623,11 @@ pub unsafe fn print_after_merge(
         return;
     }
     rt::object!(logger = TraceLogger::construct(&rt::scoped(Tracer::new(Graph::compilation_info(graph))).0));
-    TraceLogger::shl_i8::<2>(
+    TraceLogger::shl_i8(
         TraceLogger::shl_2::<*const PrintNode>(
-            TraceLogger::shl_i8::<3>(
+            TraceLogger::shl_i8(
                 TraceLogger::shl_2::<*const PrintNodeLabel>(
-                    TraceLogger::shl_i8::<5>(logger, rt::literal(b" => \0")),
+                    TraceLogger::shl_i8(logger, rt::literal(b" => \0")),
                     &PrintNodeLabel::new(&raw const (*merged_value).base.base),
                 ),
                 rt::literal(b": \0"),
@@ -1598,14 +1641,14 @@ pub unsafe fn print_after_merge(
         if !out_info.is_null() {
             TraceLogger::shl_2::<*const NodeType>(logger, &NodeInfo::type_(out_info));
             if NodeInfo::possible_maps_are_known(out_info) {
-                TraceLogger::shl::<usize>(
-                    TraceLogger::shl_i8::<2>(logger, rt::literal(b" \0")),
+                TraceLogger::shl(
+                    TraceLogger::shl_i8(logger, rt::literal(b" \0")),
                     (*NodeInfo::possible_maps(out_info)).size(),
                 );
             }
         }
     }
-    TraceLogger::shl_i8::<2>(logger, rt::literal(b">\0"));
+    TraceLogger::shl_i8(logger, rt::literal(b">\0"));
 }
 
 impl MergePointInterpreterFrameState {
@@ -1659,10 +1702,16 @@ impl MergePointInterpreterFrameState {
         optimistic_initial_state: bool,
         loop_effects: *mut LoopEffects,
     ) {
+        rt::dcheck!(Self::is_unmerged_loop(this));
         (*this).context_scope_info = context_scope_info;
+        // DCHECK_IMPLIES(optimistic_initial_state, v8_flags.maglev_optimistic_peeled_loops);
+        rt::dcheck!((*this).predecessor_count > 1);
+        rt::dcheck!((*this).predecessors_so_far == 0);
         *(*this).predecessors.offset((*this).predecessors_so_far as isize) = predecessor;
         // DCHECK_NULL(known_node_aspects);
-        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
+        rt::dcheck!(Self::is_unmerged_loop(this));
+        rt::dcheck!((*this).predecessors_so_far == 0);
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).known_node_aspects,
             &mut rt::scoped(KnownNodeAspects::clone_for_loop_header(
                 InterpreterFrameState::known_node_aspects_mut(unmerged),
@@ -1676,7 +1725,7 @@ impl MergePointInterpreterFrameState {
             (*this).known_node_aspects.deref(),
         );
         let info = MaglevCompilationUnit::info(compilation_unit) as *const MaglevCompilationInfo;
-        if V8_FLAGS.trace_maglev_graph_building.to_bool() && MaglevCompilationInfo::is_tracing_enabled(info) {
+        if V8_FLAGS.trace_maglev_graph_building.to_value() && MaglevCompilationInfo::is_tracing_enabled(info) {
             {
                 rt::temp!(t, Tracer);
                 rt::temp!(t_2, TraceLogger);
@@ -1684,10 +1733,10 @@ impl MergePointInterpreterFrameState {
                     *t.p() = Tracer::new(info);
                     t.live()
                 });
-                TraceLogger::shl_i8::<14>(
-                    TraceLogger::shl_3::<*const i8, CharTraitsI8>(
-                        TraceLogger::shl_i8::<14>(
-                            TraceLogger::shl_2::<TraceColor>(t_2.live(), TraceColor::INFO),
+                TraceLogger::shl_i8(
+                    TraceLogger::shl_3::<*const i8, _>(
+                        TraceLogger::shl_i8(
+                            TraceLogger::shl_2(t_2.live(), TraceColor::INFO),
                             rt::literal(b"Initializing \0"),
                         ),
                         if optimistic_initial_state { c"optimistic ".as_ptr() } else { rt::EMPTY.as_ptr() },
@@ -1701,12 +1750,12 @@ impl MergePointInterpreterFrameState {
     }
 
     pub unsafe fn initialize_with_basic_block(this: *mut Self, block: *mut BasicBlock) {
-        let mut begin = <ThreadedListBase<Phi>>::begin_mut(&raw mut (*this).phis);
-        let end = <ThreadedListBase<Phi>>::end_mut(&raw mut (*this).phis);
+        let mut begin = ThreadedListBase::begin_mut(&raw mut (*this).phis);
+        let end = ThreadedListBase::end_mut(&raw mut (*this).phis);
         while !begin.eq(end) {
-            let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin);
+            let phi = *ThreadedListBaseIterator::deref(&raw mut begin);
             NodeBase::set_owner(&raw mut (*phi).base.base, block);
-            <ThreadedListBaseIterator<Phi>>::inc(&raw mut begin);
+            ThreadedListBaseIterator::inc(&raw mut begin);
         }
     }
 
@@ -1721,16 +1770,14 @@ impl MergePointInterpreterFrameState {
         predecessor: *mut BasicBlock,
         context_scope_info: ContextScopeInfo,
     ) {
+        rt::dcheck!((*this).predecessor_count > 1);
         check_lt_2!(
             (*this).predecessors_so_far,
             (*this).predecessor_count,
             c"predecessors_so_far_ < predecessor_count_"
         );
         *(*this).predecessors.offset((*this).predecessors_so_far as isize) = predecessor;
-        if eq_unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>(
-            (*this).known_node_aspects,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if eq_unique_ptr((*this).known_node_aspects, ptr::null_mut()) {
             Self::initialize_loop(
                 this,
                 graph,
@@ -1740,7 +1787,7 @@ impl MergePointInterpreterFrameState {
                 predecessor,
                 context_scope_info,
                 false,
-                std::ptr::null_mut::<LoopEffects>(),
+                ptr::null_mut(),
             );
             return;
         }
@@ -1760,10 +1807,7 @@ impl MergePointInterpreterFrameState {
                     *t.p() = Tracer::new(Graph::compilation_info(graph));
                     t.live()
                 });
-                TraceLogger::shl_i8::<11>(
-                    TraceLogger::shl_2::<TraceColor>(t_2.live(), TraceColor::INFO),
-                    rt::literal(b"Merging...\0"),
-                );
+                TraceLogger::shl_i8(TraceLogger::shl_2(t_2.live(), TraceColor::INFO), rt::literal(b"Merging...\0"));
             }
             Self::print_virtual_objects(this, Graph::compilation_info(graph), *(*unmerged).virtual_objects());
         }
@@ -1777,6 +1821,7 @@ impl MergePointInterpreterFrameState {
             /* optimistic_loop_phis= */ false,
         );
         (*this).predecessors_so_far = (*this).predecessors_so_far.wrapping_add(1);
+        rt::dcheck!((*this).predecessors_so_far <= (*this).predecessor_count);
     }
 }
 
@@ -1793,12 +1838,14 @@ impl LoopMergePointInterpreterFrameState {
         backedge_deopt_frame: *mut DeoptFrame,
     ) {
         // This should be the last predecessor we try to merge.
+        rt::dcheck!((*this).base.predecessors_so_far == (*this).base.predecessor_count.wrapping_sub(1));
+        rt::dcheck!(MergePointInterpreterFrameState::is_unmerged_loop(this as *const MergePointInterpreterFrameState));
         *(*this).base.predecessors.offset((*this).base.predecessor_count.wrapping_sub(1) as isize) = loop_end_block;
         if !MergePointInterpreterFrameState::is_resumable_loop(this as *const MergePointInterpreterFrameState)
             && (MaglevCompilationInfo::is_turbolev(Graph::compilation_info(graph))
                 || (*MaglevCompilationInfo::flags(Graph::compilation_info(graph))).is_non_eager_inlining_enabled)
         {
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).backedge_known_node_aspects,
                 &mut rt::scoped(KnownNodeAspects::clone(InterpreterFrameState::known_node_aspects_mut(loop_end_state)))
                     .0,
@@ -1806,7 +1853,7 @@ impl LoopMergePointInterpreterFrameState {
         }
         (*this).backedge_deopt_frame = backedge_deopt_frame;
         let info = MaglevCompilationUnit::info(compilation_unit) as *const MaglevCompilationInfo;
-        if V8_FLAGS.trace_maglev_graph_building.to_bool() && MaglevCompilationInfo::is_tracing_enabled(info) {
+        if V8_FLAGS.trace_maglev_graph_building.to_value() && MaglevCompilationInfo::is_tracing_enabled(info) {
             {
                 rt::temp!(t, Tracer);
                 rt::temp!(t_2, TraceLogger);
@@ -1814,8 +1861,8 @@ impl LoopMergePointInterpreterFrameState {
                     *t.p() = Tracer::new(info);
                     t.live()
                 });
-                TraceLogger::shl_i8::<25>(
-                    TraceLogger::shl_2::<TraceColor>(t_2.live(), TraceColor::INFO),
+                TraceLogger::shl_i8(
+                    TraceLogger::shl_2(t_2.live(), TraceColor::INFO),
                     rt::literal(b"Merging loop backedge...\0"),
                 );
             }
@@ -1845,10 +1892,13 @@ impl LoopMergePointInterpreterFrameState {
             },
         );
         (*this).base.predecessors_so_far = (*this).base.predecessors_so_far.wrapping_add(1);
+        rt::dcheck!((*this).base.predecessors_so_far == (*this).base.predecessor_count);
         // Non-optimistic loops already transferred known_node_aspects to the loop
         // header block via take_known_node_aspects() in process_merge_point.
+        // DCHECK_NULL(known_node_aspects);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Merges a frame-state that might not be mergable, in which case we need to
     /// re-compile the loop again. Calls FinishBlock only if the merge succeeded.
     pub unsafe fn try_merge_loop(
@@ -1862,13 +1912,17 @@ impl LoopMergePointInterpreterFrameState {
         backedge_deopt_frame: *mut DeoptFrame,
     ) -> bool {
         // This should be the last predecessor we try to merge.
+        rt::dcheck!((*this).base.predecessors_so_far == (*this).base.predecessor_count.wrapping_sub(1));
+        rt::dcheck!(MergePointInterpreterFrameState::is_unmerged_loop(this as *const MergePointInterpreterFrameState));
+        // DCHECK_NOT_NULL(known_node_aspects);
+        // DCHECK(v8_flags.maglev_optimistic_peeled_loops);
         // TODO(olivf): This could be done faster by consulting loop_effects
         if !KnownNodeAspects::is_compatible_with_loop_header(
             InterpreterFrameState::known_node_aspects_mut(loop_end_state),
             (*this).base.known_node_aspects.deref(),
         ) {
             let info = MaglevCompilationUnit::info(compilation_unit) as *const MaglevCompilationInfo;
-            if V8_FLAGS.trace_maglev_graph_building.to_bool() && MaglevCompilationInfo::is_tracing_enabled(info) {
+            if V8_FLAGS.trace_maglev_graph_building.to_value() && MaglevCompilationInfo::is_tracing_enabled(info) {
                 {
                     rt::temp!(t, Tracer);
                     rt::temp!(t_2, TraceLogger);
@@ -1876,8 +1930,8 @@ impl LoopMergePointInterpreterFrameState {
                         *t.p() = Tracer::new(info);
                         t.live()
                     });
-                    TraceLogger::shl_i8::<41>(
-                        TraceLogger::shl_2::<TraceColor>(t_2.live(), TraceColor::Red),
+                    TraceLogger::shl_i8(
+                        TraceLogger::shl_2(t_2.live(), TraceColor::Red),
                         rt::literal(b"Merging failed, peeling loop instead... \0"),
                     );
                 }
@@ -1911,7 +1965,7 @@ impl LoopMergePointInterpreterFrameState {
                     );
                     // TODO(428667907): Ideally we should bail out early for the kNone type.
                     if !node_type_is(new_type, old_type, NodeTypeIsVariant::AllowNone) {
-                        if V8_FLAGS.trace_maglev_loop_speeling.to_bool() {
+                        if V8_FLAGS.trace_maglev_loop_speeling.to_value() {
                             {
                                 rt::temp!(t, Tracer);
                                 rt::temp!(t_2, TraceLogger);
@@ -1919,15 +1973,12 @@ impl LoopMergePointInterpreterFrameState {
                                     *t.p() = Tracer::new(MaglevCompilationUnit::info(compilation_unit));
                                     t.live()
                                 });
-                                TraceLogger::shl::<i32>(
-                                    TraceLogger::shl_i8::<7>(
-                                        TraceLogger::shl_2::<*const NodeType>(
-                                            TraceLogger::shl_i8::<7>(
-                                                TraceLogger::shl_2::<*const NodeType>(
-                                                    TraceLogger::shl_i8::<14>(
-                                                        t_2.live(),
-                                                        rt::literal(b"Cannot merge \0"),
-                                                    ),
+                                TraceLogger::shl(
+                                    TraceLogger::shl_i8(
+                                        TraceLogger::shl_2(
+                                            TraceLogger::shl_i8(
+                                                TraceLogger::shl_2(
+                                                    TraceLogger::shl_i8(t_2.live(), rt::literal(b"Cannot merge \0")),
                                                     &raw const new_type,
                                                 ),
                                                 rt::literal(b" into \0"),
@@ -1952,19 +2003,19 @@ impl LoopMergePointInterpreterFrameState {
             && (MaglevCompilationInfo::is_turbolev(Graph::compilation_info(graph))
                 || (*MaglevCompilationInfo::flags(Graph::compilation_info(graph))).is_non_eager_inlining_enabled)
         {
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).backedge_known_node_aspects,
                 &mut rt::scoped(KnownNodeAspects::clone(InterpreterFrameState::known_node_aspects_mut(loop_end_state)))
                     .0,
             );
         }
         (*this).backedge_deopt_frame = backedge_deopt_frame;
-        let loop_end_block = function_2::<*mut BasicBlock>::call(finish_block);
+        let loop_end_block = function_2::call(finish_block);
         let input = (*this).base.predecessor_count.wrapping_sub(1) as i32;
         BasicBlock::set_predecessor_id(loop_end_block, input);
         *(*this).base.predecessors.offset(input as isize) = loop_end_block;
         let info = MaglevCompilationUnit::info(compilation_unit) as *const MaglevCompilationInfo;
-        if V8_FLAGS.trace_maglev_graph_building.to_bool() && MaglevCompilationInfo::is_tracing_enabled(info) {
+        if V8_FLAGS.trace_maglev_graph_building.to_value() && MaglevCompilationInfo::is_tracing_enabled(info) {
             {
                 rt::temp!(t, Tracer);
                 rt::temp!(t_2, TraceLogger);
@@ -1972,8 +2023,8 @@ impl LoopMergePointInterpreterFrameState {
                     *t.p() = Tracer::new(info);
                     t.live()
                 });
-                TraceLogger::shl_i8::<49>(
-                    TraceLogger::shl_2::<TraceColor>(t_2.live(), TraceColor::Red),
+                TraceLogger::shl_i8(
+                    TraceLogger::shl_2(t_2.live(), TraceColor::Red),
                     rt::literal(b"Next peeling not needed due to compatible state.\0"),
                 );
             }
@@ -2003,6 +2054,7 @@ impl LoopMergePointInterpreterFrameState {
             },
         );
         (*this).base.predecessors_so_far = (*this).base.predecessors_so_far.wrapping_add(1);
+        rt::dcheck!((*this).base.predecessors_so_far == (*this).base.predecessor_count);
         MergePointInterpreterFrameState::clear_known_node_aspects(this as *mut MergePointInterpreterFrameState);
         true
     }
@@ -2021,8 +2073,10 @@ impl MergePointInterpreterFrameState {
     ) {
         // We don't count total predecessors on exception handlers, but we do want to
         // special case the first predecessor so we do count predecessors_so_far
+        rt::dcheck!((*this).predecessor_count == 0);
+        rt::dcheck!(Self::is_exception_handler(this));
         let info = MaglevCompilationUnit::info(handler_unit) as *const MaglevCompilationInfo;
-        if V8_FLAGS.trace_maglev_graph_building.to_bool() && MaglevCompilationInfo::is_tracing_enabled(info) {
+        if V8_FLAGS.trace_maglev_graph_building.to_value() && MaglevCompilationInfo::is_tracing_enabled(info) {
             {
                 rt::temp!(t, Tracer);
                 rt::temp!(t_2, TraceLogger);
@@ -2030,9 +2084,9 @@ impl MergePointInterpreterFrameState {
                     *t.p() = Tracer::new(info);
                     t.live()
                 });
-                TraceLogger::shl_ptr::<Self>(
-                    TraceLogger::shl_i8::<33>(
-                        TraceLogger::shl_2::<TraceColor>(t_2.live(), TraceColor::INFO),
+                TraceLogger::shl_ptr(
+                    TraceLogger::shl_i8(
+                        TraceLogger::shl_2(t_2.live(), TraceColor::INFO),
                         rt::literal(b"Merging into exception handler @\0"),
                     ),
                     this,
@@ -2040,11 +2094,9 @@ impl MergePointInterpreterFrameState {
             }
         }
         Self::print_virtual_objects(this, info, *KnownNodeAspects::virtual_objects(known_node_aspects));
-        if eq_unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>(
-            (*this).known_node_aspects,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
+        if eq_unique_ptr((*this).known_node_aspects, ptr::null_mut()) {
+            rt::dcheck!((*this).predecessors_so_far == 0);
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).known_node_aspects,
                 &mut rt::scoped(KnownNodeAspects::clone(known_node_aspects)).0,
             );
@@ -2070,7 +2122,7 @@ impl MergePointInterpreterFrameState {
                     known_node_aspects,
                     *value,
                     (*handler_frame).get(reg),
-                    std::ptr::null_mut::<ThreadedListBase<MergePointInterpreterFrameStateAlternatives>>(),
+                    ptr::null_mut(),
                     false,
                 );
                 print_after_merge(graph, is_tracing, *value, (*this).known_node_aspects.get());
@@ -2095,7 +2147,7 @@ impl MergePointInterpreterFrameState {
                     known_node_aspects,
                     *value,
                     (*handler_frame).get(reg),
-                    std::ptr::null_mut::<ThreadedListBase<MergePointInterpreterFrameStateAlternatives>>(),
+                    ptr::null_mut(),
                     false,
                 );
                 print_after_merge(graph, is_tracing, *value, (*this).known_node_aspects.get());
@@ -2121,7 +2173,7 @@ impl MergePointInterpreterFrameState {
             known_node_aspects,
             *context,
             (*handler_frame).get(*(*this).catch_block_context_register_value()),
-            std::ptr::null_mut::<ThreadedListBase<MergePointInterpreterFrameStateAlternatives>>(),
+            ptr::null_mut(),
             false,
         );
         print_after_merge(graph, is_tracing, *context, (*this).known_node_aspects.get());
@@ -2135,9 +2187,11 @@ pub unsafe fn from_int32_to_tagged(
     value: *mut ValueNode,
     predecessor: *mut BasicBlock,
 ) -> *mut ValueNode {
+    rt::dcheck!(ValueNode::is_int32(value));
+    rt::dcheck!(!NodeBase::is_conversion(&raw const (*value).base.base));
     if NodeBase::is::<{ NodeBase::OPCODE_OF_INT32_CONSTANT as u16 }>(&raw const (*value).base.base) {
         let constant = Int32Constant::value(NodeBase::cast_mut::<Int32Constant>(&raw mut (*value).base.base));
-        if Smi::is_valid::<i32>(constant) {
+        if Smi::is_valid(constant) {
             return &raw mut (*Graph::get_smi_constant(graph, constant)).base.base.base.base;
         }
     }
@@ -2148,18 +2202,24 @@ pub unsafe fn from_int32_to_tagged(
             )
         {
             const { assert!(String::MAX_LENGTH <= SMI_MAX_VALUE as u32, "String length must fit into a Smi") };
-            NodeBase::make::<UnsafeSmiTagInt32>(Graph::zone(graph), initializer_list::of(&[value])) as *mut ValueNode
+            NodeBase::make::<UnsafeSmiTagInt32, 0, { NodeBase::OPCODE_OF_UNSAFE_SMI_TAG_INT32 as u16 }>(
+                Graph::zone(graph),
+                initializer_list::of(&[value]),
+            ) as *mut ValueNode
         } else if node_type_is_smi(node_type, NodeTypeIsVariant::AllowNone) {
             // For known Smis, we can tag without a check.
-            NodeBase::make::<UnsafeSmiTagInt32>(Graph::zone(graph), initializer_list::of(&[value])) as *mut ValueNode
+            NodeBase::make::<UnsafeSmiTagInt32, 0, { NodeBase::OPCODE_OF_UNSAFE_SMI_TAG_INT32 as u16 }>(
+                Graph::zone(graph),
+                initializer_list::of(&[value]),
+            ) as *mut ValueNode
         } else {
-            NodeBase::make_number_conversion_mode::<Int32ToNumber>(
+            NodeBase::make_number_conversion_mode::<Int32ToNumber, { NodeBase::OPCODE_OF_INT32_TO_NUMBER as u16 }>(
                 Graph::zone(graph),
                 initializer_list::of(&[value]),
                 &mut NumberConversionMode::CanonicalizeSmi,
             ) as *mut ValueNode
         };
-    ZoneVector::<*mut Node>::push_back(BasicBlock::nodes(predecessor), &mut (tagged as *mut Node));
+    ZoneVector::push_back(BasicBlock::nodes(predecessor), &mut (tagged as *mut Node));
     NodeBase::set_owner(&raw mut (*tagged).base.base, predecessor);
     if Graph::has_graph_labeller(graph) {
         MaglevGraphLabeller::register_node(Graph::graph_labeller(graph), &raw const (*tagged).base.base);
@@ -2173,12 +2233,20 @@ pub unsafe fn from_uint32_to_tagged(
     value: *mut ValueNode,
     predecessor: *mut BasicBlock,
 ) -> *mut ValueNode {
+    rt::dcheck!(ValueNode::is_uint32(value));
+    rt::dcheck!(!NodeBase::is_conversion(&raw const (*value).base.base));
     let tagged: *mut ValueNode = if node_type_is_smi(node_type, NodeTypeIsVariant::AllowNone) {
-        NodeBase::make::<UnsafeSmiTagUint32>(Graph::zone(graph), initializer_list::of(&[value])) as *mut ValueNode
+        NodeBase::make::<UnsafeSmiTagUint32, 0, { NodeBase::OPCODE_OF_UNSAFE_SMI_TAG_UINT32 as u16 }>(
+            Graph::zone(graph),
+            initializer_list::of(&[value]),
+        ) as *mut ValueNode
     } else {
-        NodeBase::make::<Uint32ToNumber>(Graph::zone(graph), initializer_list::of(&[value])) as *mut ValueNode
+        NodeBase::make::<Uint32ToNumber, 8, { NodeBase::OPCODE_OF_UINT32_TO_NUMBER as u16 }>(
+            Graph::zone(graph),
+            initializer_list::of(&[value]),
+        ) as *mut ValueNode
     };
-    ZoneVector::<*mut Node>::push_back(BasicBlock::nodes(predecessor), &mut (tagged as *mut Node));
+    ZoneVector::push_back(BasicBlock::nodes(predecessor), &mut (tagged as *mut Node));
     NodeBase::set_owner(&raw mut (*tagged).base.base, predecessor);
     if Graph::has_graph_labeller(graph) {
         MaglevGraphLabeller::register_node(Graph::graph_labeller(graph), &raw const (*tagged).base.base);
@@ -2192,8 +2260,16 @@ pub unsafe fn from_int_ptr_to_tagged(
     value: *mut ValueNode,
     predecessor: *mut BasicBlock,
 ) -> *mut ValueNode {
-    let tagged = NodeBase::make::<IntPtrToNumber>(Graph::zone(graph), initializer_list::of(&[value])) as *mut ValueNode;
-    ZoneVector::<*mut Node>::push_back(BasicBlock::nodes(predecessor), &mut (tagged as *mut Node));
+    rt::dcheck!(matches!(
+        NodeBase::properties(&raw const (*value).base.base).value_representation(),
+        ValueRepresentation::IntPtr
+    ));
+    rt::dcheck!(!NodeBase::is_conversion(&raw const (*value).base.base));
+    let tagged = NodeBase::make::<IntPtrToNumber, 8, { NodeBase::OPCODE_OF_INT_PTR_TO_NUMBER as u16 }>(
+        Graph::zone(graph),
+        initializer_list::of(&[value]),
+    ) as *mut ValueNode;
+    ZoneVector::push_back(BasicBlock::nodes(predecessor), &mut (tagged as *mut Node));
     NodeBase::set_owner(&raw mut (*tagged).base.base, predecessor);
     if Graph::has_graph_labeller(graph) {
         MaglevGraphLabeller::register_node(Graph::graph_labeller(graph), &raw const (*tagged).base.base);
@@ -2207,13 +2283,15 @@ pub unsafe fn from_float64_to_tagged(
     value: *mut ValueNode,
     predecessor: *mut BasicBlock,
 ) -> *mut ValueNode {
+    rt::dcheck!(ValueNode::is_float64(value));
+    rt::dcheck!(!NodeBase::is_conversion(&raw const (*value).base.base));
     // Create a tagged version, and insert it at the end of the predecessor.
-    let tagged = NodeBase::make_number_conversion_mode::<Float64ToTagged>(
-        Graph::zone(graph),
-        initializer_list::of(&[value]),
-        &mut NumberConversionMode::CanonicalizeSmi,
-    ) as *mut ValueNode;
-    ZoneVector::<*mut Node>::push_back(BasicBlock::nodes(predecessor), &mut (tagged as *mut Node));
+    let tagged = NodeBase::make_number_conversion_mode::<
+        Float64ToTagged,
+        { NodeBase::OPCODE_OF_FLOAT64_TO_TAGGED as u16 },
+    >(Graph::zone(graph), initializer_list::of(&[value]), &mut NumberConversionMode::CanonicalizeSmi)
+        as *mut ValueNode;
+    ZoneVector::push_back(BasicBlock::nodes(predecessor), &mut (tagged as *mut Node));
     NodeBase::set_owner(&raw mut (*tagged).base.base, predecessor);
     if Graph::has_graph_labeller(graph) {
         MaglevGraphLabeller::register_node(Graph::graph_labeller(graph), &raw const (*tagged).base.base);
@@ -2227,13 +2305,15 @@ pub unsafe fn from_holey_float64_to_tagged(
     value: *mut ValueNode,
     predecessor: *mut BasicBlock,
 ) -> *mut ValueNode {
+    rt::dcheck!(ValueNode::is_holey_float64(value));
+    rt::dcheck!(!NodeBase::is_conversion(&raw const (*value).base.base));
     // Create a tagged version, and insert it at the end of the predecessor.
-    let tagged = NodeBase::make_number_conversion_mode::<HoleyFloat64ToTagged>(
-        Graph::zone(graph),
-        initializer_list::of(&[value]),
-        &mut NumberConversionMode::CanonicalizeSmi,
-    ) as *mut ValueNode;
-    ZoneVector::<*mut Node>::push_back(BasicBlock::nodes(predecessor), &mut (tagged as *mut Node));
+    let tagged = NodeBase::make_number_conversion_mode::<
+        HoleyFloat64ToTagged,
+        { NodeBase::OPCODE_OF_HOLEY_FLOAT64_TO_TAGGED as u16 },
+    >(Graph::zone(graph), initializer_list::of(&[value]), &mut NumberConversionMode::CanonicalizeSmi)
+        as *mut ValueNode;
+    ZoneVector::push_back(BasicBlock::nodes(predecessor), &mut (tagged as *mut Node));
     NodeBase::set_owner(&raw mut (*tagged).base.base, predecessor);
     if Graph::has_graph_labeller(graph) {
         MaglevGraphLabeller::register_node(Graph::graph_labeller(graph), &raw const (*tagged).base.base);
@@ -2306,15 +2386,15 @@ impl MergePointInterpreterFrameState {
         // If the merged node is null, this is a pre-created loop header merge
         // frame will null values for anything that isn't a loop Phi.
         if merged.is_null() {
+            rt::dcheck!(Self::is_exception_handler(this) || Self::is_unmerged_loop(this));
+            rt::dcheck!((*this).predecessors_so_far == 0);
             // Initialise the alternatives list and cache the alternative
             // representations of the node.
             if !per_predecessor_alternatives.is_null() {
-                <ThreadedListBase<MergePointInterpreterFrameStateAlternatives>>::construct(
+                ThreadedListBase::construct(per_predecessor_alternatives);
+                ThreadedListBase::add(
                     per_predecessor_alternatives,
-                );
-                <ThreadedListBase<MergePointInterpreterFrameStateAlternatives>>::add(
-                    per_predecessor_alternatives,
-                    Zone::make::<MergePointInterpreterFrameStateAlternatives>(
+                    Zone::make(
                         Graph::zone(graph),
                         MergePointInterpreterFrameStateAlternatives::new(KnownNodeAspects::try_get_info_for(
                             unmerged_aspects,
@@ -2322,10 +2402,12 @@ impl MergePointInterpreterFrameState {
                         )),
                     ),
                 );
+                // DCHECK(is_exception_handler());
             }
             return unmerged;
         }
         let update_loop_phi_type = move |result: *mut Phi, unmerged_type: NodeType| {
+            rt::dcheck!(Phi::is_loop_phi(result));
             if (*this).predecessors_so_far == 0 {
                 // For loop Phis, `type` is always Unknown until the backedge has been
                 // bound, so there is no point in updating it here.
@@ -2363,7 +2445,9 @@ impl MergePointInterpreterFrameState {
         if !result.is_null() && Phi::merge_state_mut(result) == this {
             // It's possible that merged == unmerged at this point since loop-phis are
             // not dropped if they are only assigned to themselves in the loop.
+            rt::dcheck!(Phi::owner(result).eq(owner));
             // Don't set inputs on exception phis.
+            rt::dcheck!(Phi::is_exception_phi(result) == Self::is_exception_handler(this));
             if Self::is_exception_handler(this) {
                 // If an inlined allocation flows to an exception phi, we should consider
                 // as an use.
@@ -2390,9 +2474,10 @@ impl MergePointInterpreterFrameState {
         if merged == unmerged {
             // Cache the alternative representations of the unmerged node.
             if !per_predecessor_alternatives.is_null() {
-                <ThreadedListBase<MergePointInterpreterFrameStateAlternatives>>::add(
+                // DCHECK_EQ(per_predecessor_alternatives->length_for_test(), predecessors_so_far);
+                ThreadedListBase::add(
                     per_predecessor_alternatives,
-                    Zone::make::<MergePointInterpreterFrameStateAlternatives>(
+                    Zone::make(
                         Graph::zone(graph),
                         MergePointInterpreterFrameStateAlternatives::new(KnownNodeAspects::try_get_info_for(
                             unmerged_aspects,
@@ -2400,6 +2485,7 @@ impl MergePointInterpreterFrameState {
                         )),
                     ),
                 );
+                // DCHECK(is_exception_handler());
             }
             return merged;
         }
@@ -2407,6 +2493,8 @@ impl MergePointInterpreterFrameState {
         // create Phis for it. The exception is resumable functions and OSR, where the
         // context should be statically known but we lose that static information
         // across the resume / OSR entry.
+        // DCHECK_IMPLIES(owner == interpreter::Register::current_context() || (is_exception_handler() && owner ==
+        //     catch_block_context_register()), graph->MayNeedContextPhis());
         // Up to this point all predecessors had the same value for this interpreter
         // frame slot. Now that we find a distinct value, insert a copy of the first
         // value for each predecessor seen so far, in addition to the new value.
@@ -2427,13 +2515,17 @@ impl MergePointInterpreterFrameState {
             }
             return Self::new_exception_phi(this, Graph::zone(graph), owner);
         }
-        result = NodeBase::make_usize_usize_3::<*mut Self, Register, Phi, { NodeBase::OPCODE_OF_PHI as u16 }>(
-            Graph::zone(graph),
-            (*this).predecessor_count as usize,
-            &mut { this },
-            &raw mut owner,
-        );
-        if V8_FLAGS.trace_maglev_graph_building.to_bool() {
+        result = NodeBase::make_usize_with_2_args::<
+            Phi,
+            *mut Self,
+            *mut Register,
+            *mut *mut Self,
+            _,
+            0,
+            { NodeBase::OPCODE_OF_PHI as u16 },
+            NodeBase,
+        >(Graph::zone(graph), (*this).predecessor_count as usize, &mut { this }, &raw mut owner);
+        if V8_FLAGS.trace_maglev_graph_building.to_value() {
             let mut i: u32 = 0;
             while i < (*this).predecessor_count {
                 NodeBase::initialize_input_null(&raw mut (*result).base.base, i as i32);
@@ -2443,23 +2535,19 @@ impl MergePointInterpreterFrameState {
         let merged_type = ValueNode::get_static_type(merged, Graph::broker(graph));
         let mut type_ = intersect_type(
             merged_type,
-            Self::alternative_type(
-                this,
-                <ThreadedListBase<MergePointInterpreterFrameStateAlternatives>>::first(per_predecessor_alternatives),
-            ),
+            Self::alternative_type(this, ThreadedListBase::first(per_predecessor_alternatives)),
         );
         let is_tagged = ValueNode::is_tagged(merged);
         let mut i: i32 = 0;
-        let mut begin =
-            <ThreadedListBase<MergePointInterpreterFrameStateAlternatives>>::begin_mut(per_predecessor_alternatives);
-        let end =
-            <ThreadedListBase<MergePointInterpreterFrameStateAlternatives>>::end_mut(per_predecessor_alternatives);
+        let mut begin = ThreadedListBase::begin_mut(per_predecessor_alternatives);
+        let end = ThreadedListBase::end_mut(per_predecessor_alternatives);
         while !begin.eq(end) {
-            let alt = *<ThreadedListBaseIterator<MergePointInterpreterFrameStateAlternatives>>::deref(&raw mut begin)
-                as *const MergePointInterpreterFrameStateAlternatives;
+            let alt =
+                *ThreadedListBaseIterator::deref(&raw mut begin) as *const MergePointInterpreterFrameStateAlternatives;
             let mut tagged: *mut ValueNode =
                 if is_tagged { merged } else { MergePointInterpreterFrameStateAlternatives::tagged_alternative(alt) };
             if tagged.is_null() {
+                rt::dcheck!(!alt.is_null());
                 tagged = non_tagged_to_tagged(
                     graph,
                     MergePointInterpreterFrameStateAlternatives::node_type(alt),
@@ -2470,8 +2558,9 @@ impl MergePointInterpreterFrameState {
             NodeBase::set_input(&raw mut (*result).base.base, i, tagged);
             type_ = union_type(type_, intersect_type(merged_type, Self::alternative_type(this, alt)));
             i = i.wrapping_add(1);
-            <ThreadedListBaseIterator<MergePointInterpreterFrameStateAlternatives>>::inc(&raw mut begin);
+            ThreadedListBaseIterator::inc(&raw mut begin);
         }
+        rt::dcheck!(i as i128 == (*this).predecessors_so_far as i128);
         // Note: it's better to call GetType on {unmerged} before updating it with
         // ensure_tagged, since untagged nodes have a higher chance of having a
         // StaticType.
@@ -2484,11 +2573,12 @@ impl MergePointInterpreterFrameState {
         );
         NodeBase::set_input(&raw mut (*result).base.base, (*this).predecessors_so_far as i32, unmerged);
         if Phi::is_loop_phi(result) {
+            rt::dcheck!(Phi::is_unmerged_loop_phi(result));
             update_loop_phi_type(result, type_);
         } else {
             Phi::set_type(result, union_type(type_, unmerged_type));
         }
-        <ThreadedListBase<Phi>>::add(&raw mut (*this).phis, result);
+        ThreadedListBase::add(&raw mut (*this).phis, result);
         result as *mut ValueNode
     }
 
@@ -2506,6 +2596,7 @@ impl MergePointInterpreterFrameState {
             // Not a loop phi, we don't have to do anything.
             return;
         }
+        rt::dcheck!(Phi::owner(result).eq(owner));
         let unmerged_type = KnownNodeAspects::get_type_unchecked(unmerged_aspects, Graph::broker(graph), unmerged);
         unmerged = ensure_tagged(
             graph,
@@ -2518,6 +2609,7 @@ impl MergePointInterpreterFrameState {
         // We've just merged the backedge, which means that future uses of this Phi
         // will be after the loop, so we can now promote `post_loop_type` to the
         // regular `type`.
+        rt::dcheck!((*this).predecessors_so_far == (*this).predecessor_count.wrapping_sub(1));
         Phi::promote_post_loop_type(result);
         let unmerged_phi =
             NodeBase::try_cast_mut::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>(&raw mut (*unmerged).base.base);
@@ -2536,29 +2628,34 @@ impl MergePointInterpreterFrameState {
     }
 
     pub unsafe fn new_loop_phi(this: *mut Self, zone: *mut Zone, mut reg: Register) -> *mut ValueNode {
+        rt::dcheck!((*this).predecessors_so_far == 0);
         // Create a new loop phi, which for now is empty.
-        let result = NodeBase::make_usize_usize_3::<*mut Self, Register, Phi, { NodeBase::OPCODE_OF_PHI as u16 }>(
-            zone,
-            (*this).predecessor_count as usize,
-            &mut { this },
-            &raw mut reg,
-        );
-        if V8_FLAGS.trace_maglev_graph_building.to_bool() {
+        let result = NodeBase::make_usize_with_2_args::<
+            Phi,
+            *mut Self,
+            *mut Register,
+            *mut *mut Self,
+            _,
+            0,
+            { NodeBase::OPCODE_OF_PHI as u16 },
+            NodeBase,
+        >(zone, (*this).predecessor_count as usize, &mut { this }, &raw mut reg);
+        if V8_FLAGS.trace_maglev_graph_building.to_value() {
             let mut i: u32 = 0;
             while i < (*this).predecessor_count {
                 NodeBase::initialize_input_null(&raw mut (*result).base.base, i as i32);
                 i += 1;
             }
         }
-        <ThreadedListBase<Phi>>::add(&raw mut (*this).phis, result);
+        ThreadedListBase::add(&raw mut (*this).phis, result);
         result as *mut ValueNode
     }
 
     pub unsafe fn reduce_phi_predecessor_count(this: *mut Self, num: u32) {
-        let mut begin = <ThreadedListBase<Phi>>::begin_mut(&raw mut (*this).phis);
-        let end = <ThreadedListBase<Phi>>::end_mut(&raw mut (*this).phis);
+        let mut begin = ThreadedListBase::begin_mut(&raw mut (*this).phis);
+        let end = ThreadedListBase::end_mut(&raw mut (*this).phis);
         while !begin.eq(end) {
-            let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin);
+            let phi = *ThreadedListBaseIterator::deref(&raw mut begin);
             NodeBase::reduce_input_count(&raw mut (*phi).base.base, num as i32);
             if (*this).predecessors_so_far == (*this).predecessor_count.wrapping_sub(1)
                 && (*this).predecessor_count > 1
@@ -2566,15 +2663,18 @@ impl MergePointInterpreterFrameState {
             {
                 Phi::promote_post_loop_type(phi);
             }
-            <ThreadedListBaseIterator<Phi>>::inc(&raw mut begin);
+            ThreadedListBaseIterator::inc(&raw mut begin);
         }
     }
 
     pub unsafe fn is_unreachable_by_forward_edge(this: *const Self) -> bool {
+        rt::dcheck!((*this).predecessors_so_far == (*this).predecessor_count);
+        // DCHECK_IMPLIES(is_loop(), predecessor_at(predecessor_count - 1)->control_node()->Is<JumpLoop>());
         match (*this).predecessor_count {
             0 => {
                 // This happens after the back-edge of a resumable loop died at which
                 // point we mark it non-looping.
+                rt::dcheck!(!Self::is_loop(this));
                 true
             }
             1 => Self::is_loop(this),
@@ -2594,6 +2694,8 @@ impl MergePointInterpreterFrameState {
 
     pub unsafe fn remove_predecessor_at(this: *mut Self, predecessor_id: i32) {
         // Only call this function if we have already process all merge points.
+        rt::dcheck!((*this).predecessors_so_far == (*this).predecessor_count);
+        rt::dcheck!((*this).predecessor_count > 0);
         // Shift predecessors by 1.
         let mut i = predecessor_id as u32;
         while i < (*this).predecessor_count.wrapping_sub(1) {
@@ -2602,16 +2704,20 @@ impl MergePointInterpreterFrameState {
             let control = BasicBlock::control_node(*(*this).predecessors.offset(i as isize));
             let unconditional_control = NodeBase::try_cast_mut_unconditional_control_node(control as *mut NodeBase);
             if !unconditional_control.is_null() {
+                rt::dcheck!(UnconditionalControlNode::predecessor_id(unconditional_control) as i128 == (i + 1) as i128);
                 UnconditionalControlNode::set_predecessor_id(unconditional_control, i as i32);
             }
             i += 1;
         }
         // Remove Phi input of index predecessor_id.
         let range = Self::phis(this);
-        let mut begin = <ThreadedListBase<Phi>>::begin_mut(range);
-        let end = <ThreadedListBase<Phi>>::end_mut(range);
+        let mut begin = ThreadedListBase::begin_mut(range);
+        let end = ThreadedListBase::end_mut(range);
         while !begin.eq(end) {
-            let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin);
+            let phi = *ThreadedListBaseIterator::deref(&raw mut begin);
+            rt::dcheck!(
+                NodeBase::input_count(&raw const (*phi).base.base) as i128 == (*this).predecessor_count as i128
+            );
             if !NodeBase::input_mut(&raw mut (*phi).base.base, predecessor_id).node().is_null() {
                 Input::clear(&mut NodeBase::input_mut(&raw mut (*phi).base.base, predecessor_id));
             }
@@ -2623,7 +2729,7 @@ impl MergePointInterpreterFrameState {
                 i += 1;
             }
             NodeBase::reduce_input_count(&raw mut (*phi).base.base, 1);
-            <ThreadedListBaseIterator<Phi>>::inc(&raw mut begin);
+            ThreadedListBaseIterator::inc(&raw mut begin);
         }
         (*this).predecessor_count = (*this).predecessor_count.wrapping_sub(1);
         (*this).predecessors_so_far = (*this).predecessors_so_far.wrapping_sub(1);
@@ -2634,7 +2740,7 @@ impl MergePointInterpreterFrameState {
         info: *const MaglevCompilationInfo,
         from_ifs: VirtualObjectList,
     ) {
-        if V8_FLAGS.trace_maglev_graph_building.to_bool() && MaglevCompilationInfo::is_tracing_enabled(info) {
+        if V8_FLAGS.trace_maglev_graph_building.to_value() && MaglevCompilationInfo::is_tracing_enabled(info) {
             {
                 rt::temp!(t, Tracer);
                 rt::temp!(t_2, TraceLogger);
@@ -2643,8 +2749,8 @@ impl MergePointInterpreterFrameState {
                     t.live()
                 });
                 TraceLogger::shl_trace_virtual_objects(
-                    TraceLogger::shl_i8::<16>(
-                        TraceLogger::shl_2::<TraceColor>(t_2.live(), TraceColor::INFO),
+                    TraceLogger::shl_i8(
+                        TraceLogger::shl_2(t_2.live(), TraceColor::INFO),
                         rt::literal(b"  - VOs (IFS): \0"),
                     ),
                     &{
@@ -2656,7 +2762,7 @@ impl MergePointInterpreterFrameState {
             }
         }
         if (*this).known_node_aspects.to_bool() {
-            if V8_FLAGS.trace_maglev_graph_building.to_bool() && MaglevCompilationInfo::is_tracing_enabled(info) {
+            if V8_FLAGS.trace_maglev_graph_building.to_value() && MaglevCompilationInfo::is_tracing_enabled(info) {
                 {
                     rt::temp!(t, Tracer);
                     rt::temp!(t_2, TraceLogger);
@@ -2665,8 +2771,8 @@ impl MergePointInterpreterFrameState {
                         t.live()
                     });
                     TraceLogger::shl_trace_virtual_objects(
-                        TraceLogger::shl_i8::<18>(
-                            TraceLogger::shl_2::<TraceColor>(t_2.live(), TraceColor::INFO),
+                        TraceLogger::shl_i8(
+                            TraceLogger::shl_2(t_2.live(), TraceColor::INFO),
                             rt::literal(b"  - VOs (merge): \0"),
                         ),
                         &{
@@ -2681,3 +2787,9 @@ impl MergePointInterpreterFrameState {
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/maglev/maglev_interpreter_frame_state.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

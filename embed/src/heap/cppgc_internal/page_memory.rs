@@ -29,7 +29,7 @@ pub unsafe fn try_unprotect(allocator: *mut PageAllocator, memory_region: *const
 pub unsafe fn reserve_memory_region(allocator: *mut PageAllocator, allocation_size: usize) -> optional<MemoryRegion> {
     let region_memory: *mut rt::c_void = ((**(allocator as *const *const PageAllocatorVtable)).allocate_pages)(
         allocator,
-        std::ptr::null_mut::<rt::c_void>(),
+        ptr::null_mut(),
         allocation_size,
         PAGE_SIZE,
         PageAllocatorPermission::NoAccess as u32,
@@ -38,7 +38,7 @@ pub unsafe fn reserve_memory_region(allocator: *mut PageAllocator, allocation_si
         return optional::from_nullopt_t(NULLOPT);
     }
     let reserved_region = MemoryRegion::new(region_memory as *mut u8, allocation_size);
-    optional::from_v(reserved_region)
+    optional::from_value(reserved_region)
 }
 
 pub unsafe fn free_memory_region(allocator: *mut PageAllocator, reserved_region: MemoryRegion) {
@@ -61,12 +61,12 @@ pub unsafe fn create_large_page_memory_region(
             ((**(allocator as *const *const PageAllocatorVtable)).allocate_page_size)(allocator) as isize,
         ),
     );
-    if !optional::<MemoryRegion>::to_bool_2(&raw const region) {
+    if !optional::to_bool_2(&raw const region) {
         return unique_ptr::new();
     }
     let p = rt::operator_new(size_of::<PageMemoryRegion>()) as *mut PageMemoryRegion;
-    PageMemoryRegion::construct(p, allocator, *optional::<MemoryRegion>::deref_2(&raw const region));
-    let mut result = unique_ptr::<PageMemoryRegion, default_delete<PageMemoryRegion>>::with_p(p);
+    PageMemoryRegion::construct(p, allocator, *optional::deref_2(&raw const region));
+    let mut result = unique_ptr::<PageMemoryRegion, default_delete<PageMemoryRegion>>::with_ptr(p);
     let _result = rt::guard(&raw mut result);
     core::mem::forget(_result);
     result

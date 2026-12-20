@@ -95,6 +95,7 @@ impl LinkageAllocator {
 
     #[inline]
     pub unsafe fn next_gp_reg(this: *mut Self) -> i32 {
+        rt::dcheck!((*this).gp_offset < (*this).gp_count);
         (*(*this).gp_regs.offset({
             let v = (*this).gp_offset;
             (*this).gp_offset = v.wrapping_add(1);
@@ -106,6 +107,7 @@ impl LinkageAllocator {
 
     #[inline]
     pub unsafe fn next_fp_reg(this: *mut Self, rep: MachineRepresentation) -> i32 {
+        rt::dcheck!(Self::can_allocate_fp(this, rep));
         (*(*this).fp_regs.offset({
             let v = (*this).fp_offset;
             (*this).fp_offset = v.wrapping_add(1);
@@ -120,6 +122,7 @@ impl LinkageAllocator {
 
     #[inline]
     pub unsafe fn next_simd128_reg(this: *mut Self) -> i32 {
+        rt::dcheck!((*this).simd128_offset < (*this).simd128_count);
         (*(*this).simd128_regs.offset({
             let v = (*this).simd128_offset;
             (*this).simd128_offset = v.wrapping_add(1);

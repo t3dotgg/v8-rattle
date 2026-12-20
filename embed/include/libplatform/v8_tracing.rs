@@ -31,7 +31,7 @@ unsafe extern "C" fn trace_writer_vtable_flush(p0: *mut TraceWriter) { rt::pure_
 
 pub static TRACE_WRITER_VTABLE: rt::Const<(rt::VTable<TraceWriterVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TraceWriterVtable {
         destroy: trace_writer_vtable_destroy,
         delete: trace_writer_vtable_delete,
@@ -69,7 +69,7 @@ unsafe extern "C" fn trace_buffer_vtable_flush(p0: *mut TraceBuffer) -> bool { r
 
 pub static TRACE_BUFFER_VTABLE: rt::Const<(rt::VTable<TraceBufferVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TraceBufferVtable {
         destroy: trace_buffer_vtable_destroy,
         delete: trace_buffer_vtable_delete,
@@ -208,7 +208,7 @@ unsafe extern "C" fn tracing_controller_vtable_current_cpu_timestamp_microsecond
 pub static TRACING_CONTROLLER_VTABLE: rt::Const<(rt::VTable<TracingControllerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TracingControllerVtable {
             destroy: tracing_controller_vtable_destroy,
             delete: tracing_controller_vtable_delete,

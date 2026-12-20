@@ -25,7 +25,7 @@ impl IntegerLiteral {
         if !self.is_representable_as_i32() {
             return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        optional::from_v(self.to_i32())
+        optional::from_value(self.to_i32())
     }
 
     #[inline]
@@ -33,7 +33,7 @@ impl IntegerLiteral {
         if !self.is_representable_as_usize() {
             return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        optional::from_v(self.to_usize())
+        optional::from_value(self.to_usize())
     }
 
     #[inline]

@@ -6143,7 +6143,7 @@ unsafe fn start_statics() {
         crate::test_::unittests::utils::utils_unittest::start_utils_test_is_in_bounds_test_test_info();
         crate::test_::unittests::utils::utils_unittest::start_utils_test_utils1_test_test_info();
         crate::test_::unittests::utils::utils_unittest::start_utils_test_bit_set_computer_test_test_info();
-        crate::test_::unittests::utils::utils_unittest::start_utils_test_sn_print_f_test_test_info();
+        crate::test_::unittests::utils::utils_unittest::start_utils_test_snprintf_test_test_info();
         crate::test_::unittests::utils::utils_unittest::start_utils_test_mem_move_test_test_info();
         crate::test_::unittests::utils::utils_unittest::start_utils_test_collector_test_test_info();
         crate::test_::unittests::utils::utils_unittest::start_utils_test_sequence_collector_test_test_info();

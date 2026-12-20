@@ -16,9 +16,7 @@
 
 use crate::lib::absl::base::log_severity::LogSeverity;
 use crate::lib::absl::strings::cord::Cord;
-use crate::lib::atomic::{
-    AtomicBaseFn, AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, __atomic_base, __cxx_atomic_base_impl,
-};
+use crate::lib::atomic::{AtomicBaseFn, AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, __atomic_base};
 use crate::lib::memory::allocator;
 use crate::lib::optional::OptionalStringBasicString;
 use crate::lib::string::string;
@@ -106,7 +104,7 @@ impl AtomicHook<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *c
         fn_: Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
     ) -> bool {
         let mut expected = (*this).default_fn;
-        let store_succeeded = AtomicBaseFn::compare_exchange_strong_with_f(
+        let store_succeeded = AtomicBaseFn::compare_exchange_strong_with_memory_order(
             &raw mut (*this).hook.base,
             &raw mut expected,
             fn_,
@@ -133,7 +131,7 @@ impl AtomicHook<Option<unsafe fn(LogSeverity, *const i8, i32, *const string)>> {
             *args,
             *args_2,
             *args_3,
-            &rt::scoped(string::with_s(*args_4, rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(*args_4, rt::zeroed!(allocator<i8>))).0,
         );
     }
 
@@ -161,10 +159,7 @@ impl<T: Copy> AtomicHook<Option<T>> {
     /// Return the stored value, or dummy_function if no value has been stored.
     #[inline]
     pub unsafe fn do_load(this: *const Self) -> Option<T> {
-        __atomic_base::<Option<T>, __cxx_atomic_base_impl<Option<T>>>::load(
-            &raw const (*this).hook.base,
-            MEMORY_ORDER_ACQUIRE,
-        )
+        __atomic_base::load(&raw const (*this).hook.base, MEMORY_ORDER_ACQUIRE)
     }
 }
 

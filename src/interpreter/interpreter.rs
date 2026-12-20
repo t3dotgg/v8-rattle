@@ -29,7 +29,7 @@ use crate::src::gen_::intl_wasm::bytecodes_builtins_list::{
     ILLEGAL_BYTECODE_HANDLER_ENCODING, NUMBER_OF_BYTECODE_HANDLERS, NUMBER_OF_WIDE_BYTECODE_HANDLERS,
     WIDE_BYTECODE_TO_BUILTINS_MAPPING,
 };
-use crate::src::handles::handles::{DirectHandle, Handle, print_property_cell};
+use crate::src::handles::handles::{DirectHandle, Handle, print_shared_function_info_direct_handle};
 use crate::src::heap::factory_base;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::{
@@ -54,35 +54,33 @@ use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString};
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedSmi};
+use crate::src::objects::tagged::{Tagged, TaggedSmi};
 use crate::src::objects::trusted_object::ExposedTrustedObject;
 use crate::src::parsing::parse_info::ParseInfo;
 use crate::src::sandbox::isolate::ForSandbox;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::ast::ast;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::ast::ast::{
-    ArrayLiteralBoilerplateBuilder, BuildBoilerplateDescription, GetTemplateObject, NullValue, ToBoolean,
-    UndefinedValue, UninitializedValue,
+    ArrayLiteralBoilerplateBuilder, BuildBoilerplateDescription, GetTemplateObject, NullValue, UndefinedValue,
+    UninitializedValue,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::ast::modules::NewFixedArray;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::codegen::compiler;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::codegen::compiler::{CreateAndSetUncompiledData, Serialize};
+use crate::src::codegen::compiler::{CreateAndSetUncompiledData, New, Serialize};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::common::globals::AllocationType;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::handles::handles::New;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::factory_base::{
-    GetAndIncNextUniqueSfiId, IndirectHandle, InitAndPublish, MakeWithIsolateAndBoilerplate, NewHeapNumber,
+    FalseValue, GetAndIncNextUniqueSfiId, IndirectHandle, InitAndPublish, MakeWithIsolateAndBoilerplate, NewHeapNumber,
+    TrueValue,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::interpreter::bytecode_generator;
@@ -150,7 +148,7 @@ pub struct InterpreterVtable {
 
 pub static INTERPRETER_VTABLE: rt::Const<(rt::VTable<InterpreterVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InterpreterVtable {
         destroy: Interpreter::destroy,
         delete: |p0| unsafe {
@@ -202,7 +200,7 @@ pub struct InterpreterCompilationJobVtable {
 pub static INTERPRETER_COMPILATION_JOB_VTABLE: rt::Const<(rt::VTable<InterpreterCompilationJobVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: InterpreterCompilationJobVtable {
             destroy: InterpreterCompilationJob::destroy,
             delete: |p0| unsafe {
@@ -274,6 +272,8 @@ impl Interpreter {
         operand_scale: OperandScale,
         handler: Tagged<Code>,
     ) {
+        // DCHECK(!handler->has_instruction_stream());
+        // DCHECK(handler->kind() == CodeKind::BYTECODE_HANDLER);
         let index = Self::get_dispatch_table_index(bytecode, operand_scale);
         *(&raw mut (*this).dispatch_table as *mut usize).add(index) = Code::instruction_start(handler.arrow());
     }
@@ -290,7 +290,7 @@ impl Interpreter {
 pub const ENTRIES_PER_OPERAND_SCALE: usize = (1u32 << BITS_PER_BYTE) as usize;
 
 pub unsafe fn maybe_print_ast(parse_info: *mut ParseInfo, compilation_info: *mut UnoptimizedCompilationInfo) {
-    if !FlagValues::PRINT_AST.to_bool() {
+    if !FlagValues::PRINT_AST.to_value() {
         return;
     }
     rt::object!(os = StdoutStream::construct());
@@ -305,15 +305,15 @@ pub unsafe fn maybe_print_ast(parse_info: *mut ParseInfo, compilation_info: *mut
 }
 
 pub unsafe fn should_print_bytecode(shared: DirectHandle<SharedFunctionInfo>) -> bool {
-    if !V8_FLAGS.print_bytecode.to_bool() {
+    if !V8_FLAGS.print_bytecode.to_value() {
         return false;
     }
     // Checks whether function passed the filter.
     if SharedFunctionInfo::is_toplevel(shared.arrow().arrow().arrow()) {
-        let filter = string_view::from_s(V8_FLAGS.print_bytecode_filter.to_str());
+        let filter = string_view::from_value(V8_FLAGS.print_bytecode_filter.to_value());
         filter.empty() || (filter.length() == 1 && *filter.index(0) as u8 == b'*')
     } else {
-        SharedFunctionInfo::passes_filter(shared.arrow().arrow().arrow(), V8_FLAGS.print_bytecode_filter.to_str())
+        SharedFunctionInfo::passes_filter(shared.arrow().arrow().arrow(), V8_FLAGS.print_bytecode_filter.to_value())
     }
 }
 
@@ -361,10 +361,7 @@ impl InterpreterCompilationJob {
             UnoptimizedCompilationJob::parse_info(this as *const UnoptimizedCompilationJob),
             UnoptimizedCompilationJob::compilation_info(this as *const UnoptimizedCompilationJob),
         );
-        LocalIsolate::park_if_on_background_and_execute::<ExecuteJobImplClosure>(
-            (*this).local_isolate,
-            ExecuteJobImplClosure { this_: this },
-        );
+        LocalIsolate::park_if_on_background_and_execute((*this).local_isolate, ExecuteJobImplClosure { this_: this });
         if BytecodeGenerator::has_stack_overflow(Self::generator(this)) {
             return CompilationJobStatus::FAILED;
         }
@@ -434,7 +431,8 @@ impl InterpreterCompilationJob {
             + NewRawStringWithMap<SeqTwoByteString>
             + NewHeapNumber<{ AllocationType::Old as u8 }>
             + NewNumber
-            + ToBoolean
+            + TrueValue
+            + FalseValue
             + NullValue
             + UndefinedValue
             + TheHoleValue
@@ -446,7 +444,7 @@ impl InterpreterCompilationJob {
             + NanValue,
         IsolateT: ast_value_factory::Factory<T> + ForSandbox + GetAndIncNextUniqueSfiId + BigintProcessor + RootsTable,
         Handle<SharedFunctionInfo>: New<Tagged<SharedFunctionInfo>, *mut IsolateT>,
-        DirectHandle<UncompiledData>: compiler::New<Tagged<UncompiledData>, IsolateT>,
+        DirectHandle<UncompiledData>: New<Tagged<UncompiledData>, *mut IsolateT>,
         Tagged<String>: modules::Handle<IsolateT, String>,
         ProducedPreparseData: Serialize<IsolateT>,
         ExposedTrustedObject: InitAndPublish<IsolateT> + InitDontPublish<IsolateT>,
@@ -476,7 +474,7 @@ impl InterpreterCompilationJob {
                 Self::generator(this),
                 isolate,
                 <Tagged<Script> as modules::Handle<IsolateT, Script>>::handle(
-                    cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+                    cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                         shared_info.arrow().arrow().arrow(),
                     )),
                     isolate,
@@ -513,7 +511,7 @@ impl InterpreterCompilationJob {
             rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name = FunctionLiteral::get_debug_name(UnoptimizedCompilationInfo::literal(UnoptimizedCompilationJob::compilation_info(this as *const UnoptimizedCompilationJob))));
             ostream::shl(
                 print_str(
-                    print_property_cell::<SharedFunctionInfo>(
+                    print_shared_function_info_direct_handle(
                         print_str(
                             print_str(
                                 print_str(os as *mut ostream, c"[generated bytecode for function: ".as_ptr()),
@@ -553,10 +551,7 @@ impl Interpreter {
         eager_inner_literals: *mut vector<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>,
         local_isolate: *mut LocalIsolate,
     ) -> unique_ptr<UnoptimizedCompilationJob, default_delete<UnoptimizedCompilationJob>> {
-        unique_ptr::<UnoptimizedCompilationJob, default_delete<UnoptimizedCompilationJob>>::from_unique_ptr::<
-            unique_ptr<InterpreterCompilationJob, default_delete<InterpreterCompilationJob>>,
-            InterpreterCompilationJob,
-        >(
+        unique_ptr::<UnoptimizedCompilationJob, default_delete<UnoptimizedCompilationJob>>::from_unique_ptr(
             &mut rt::scoped(make_unique_interpreter_compilation_job(
                 parse_info,
                 literal,
@@ -578,15 +573,14 @@ impl Interpreter {
         allocator: *mut AccountingAllocator,
         local_isolate: *mut LocalIsolate,
     ) -> unique_ptr<UnoptimizedCompilationJob, default_delete<UnoptimizedCompilationJob>> {
-        rt::scoped!(unique_ptr<InterpreterCompilationJob, default_delete<InterpreterCompilationJob>>, job = make_unique_interpreter_compilation_job(parse_info, literal, Handle::<Script>::new(), allocator, std::ptr::null_mut::<vector<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>>(), local_isolate));
+        rt::scoped!(unique_ptr<InterpreterCompilationJob, default_delete<InterpreterCompilationJob>>, job = make_unique_interpreter_compilation_job(parse_info, literal, Handle::new(), allocator, ptr::null_mut(), local_isolate));
         UnoptimizedCompilationInfo::set_bytecode_array(
             UnoptimizedCompilationJob::compilation_info(job.arrow() as *const UnoptimizedCompilationJob),
             existing_bytecode,
         );
-        unique_ptr::<UnoptimizedCompilationJob, default_delete<UnoptimizedCompilationJob>>::from_unique_ptr::<
-            unique_ptr<InterpreterCompilationJob, default_delete<InterpreterCompilationJob>>,
-            InterpreterCompilationJob,
-        >(&raw mut job)
+        unique_ptr::<UnoptimizedCompilationJob, default_delete<UnoptimizedCompilationJob>>::from_unique_ptr(
+            &raw mut job,
+        )
     }
 
     pub unsafe fn for_each_bytecode(this: *mut Self, f: *const function_2) {
@@ -606,10 +600,12 @@ impl Interpreter {
         let builtins = Isolate::builtins((*this).isolate);
         // Set the interpreter entry trampoline entry point now that builtins are
         // initialized.
-        let code = DirectHandle::<Code>::from_handle(Builtins::code_handle(
+        let code = DirectHandle::from_handle(Builtins::code_handle(
             Isolate::builtins((*this).isolate),
             builtin::InterpreterEntryTrampoline,
         ));
+        // DCHECK(builtins->is_initialized());
+        // DCHECK(!code->has_instruction_stream());
         (*this).interpreter_entry_trampoline_instruction_start = Code::instruction_start(code.arrow().arrow().arrow());
         // Initialize the dispatch table with pointers to IllegalHandler.
         // This way, if we ever run into a situation where an invalid/unknown opcode
@@ -627,6 +623,7 @@ impl Interpreter {
             function_2::construct(t.p(), InitializeClosure { this_: this, builtins });
             Self::for_each_bytecode(this, t.live());
         }
+        rt::dcheck!(Self::is_dispatch_table_initialized(this));
     }
 }
 

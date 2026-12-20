@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/operator-unittest.cc
 
+use std::ptr;
 use crate::imports::strcmp;
 use crate::lib::memory::{
     UniquePtrArray_2, UniquePtrOperatorTestOperatorCountsOrderTest,
@@ -117,7 +118,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOperator_Mnemonic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 24)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 24), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 24), UniquePtrOperatorTestTestOperatorMnemonicTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OperatorTestTestOperatorMnemonicTest>, UniquePtrOperatorTestTestOperatorMnemonicTest>(TestFactoryImpl::<OperatorTestTestOperatorMnemonicTest>::new_operator_test_test_operator_mnemonic_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOperator_Mnemonic".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 24)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 24), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 24), UniquePtrOperatorTestTestOperatorMnemonicTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOperatorTestTestOperatorMnemonicTest>(TestFactoryImpl::<OperatorTestTestOperatorMnemonicTest>::new_operator_test_test_operator_mnemonic_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -147,7 +148,7 @@ pub static OPERATOR_TEST_TEST_OPERATOR_MNEMONIC_TEST_VTABLE: rt::Const<(
     rt::VTable<OperatorTestTestOperatorMnemonicTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OperatorTestTestOperatorMnemonicTestVtable {
         destroy: OperatorTestTestOperatorMnemonicTest::destroy,
         delete: |p0| unsafe {
@@ -205,12 +206,12 @@ pub static OPERATOR_TEST_TEST_OPERATOR_HASH_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_operator_test_test_operator_hash_test_test_info() {
     *OPERATOR_TEST_TEST_OPERATOR_HASH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TestOperator_Hash".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -228,10 +229,7 @@ pub unsafe fn start_operator_test_test_operator_hash_test_test_info() {
                 38,
             ),
             UniquePtrOperatorTestTestOperatorHashTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OperatorTestTestOperatorHashTest>,
-                    UniquePtrOperatorTestTestOperatorHashTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrOperatorTestTestOperatorHashTest>(
                     TestFactoryImpl::<OperatorTestTestOperatorHashTest>::new_operator_test_test_operator_hash_test(),
                 ))
                 .0,
@@ -266,7 +264,7 @@ pub static OPERATOR_TEST_TEST_OPERATOR_HASH_TEST_VTABLE: rt::Const<(
     rt::VTable<OperatorTestTestOperatorHashTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OperatorTestTestOperatorHashTestVtable {
         destroy: OperatorTestTestOperatorHashTest::destroy,
         delete: |p0| unsafe {
@@ -364,12 +362,12 @@ pub static OPERATOR_TEST_TEST_OPERATOR_EQUALS_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_operator_test_test_operator_equals_test_test_info() {
     *OPERATOR_TEST_TEST_OPERATOR_EQUALS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TestOperator_Equals".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -387,10 +385,7 @@ pub unsafe fn start_operator_test_test_operator_equals_test_test_info() {
                 46,
             ),
             UniquePtrOperatorTestTestOperatorEqualsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OperatorTestTestOperatorEqualsTest>,
-                    UniquePtrOperatorTestTestOperatorEqualsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrOperatorTestTestOperatorEqualsTest>(
                     TestFactoryImpl::<OperatorTestTestOperatorEqualsTest>::new_operator_test_test_operator_equals_test(
                     ),
                 ))
@@ -426,7 +421,7 @@ pub static OPERATOR_TEST_TEST_OPERATOR_EQUALS_TEST_VTABLE: rt::Const<(
     rt::VTable<OperatorTestTestOperatorEqualsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OperatorTestTestOperatorEqualsTestVtable {
         destroy: OperatorTestTestOperatorEqualsTest::destroy,
         delete: |p0| unsafe {
@@ -446,7 +441,7 @@ pub unsafe fn operator_to_string(op: *mut Operator) -> UniquePtrArray_2<[i8; 0],
     {
         rt::temp!(t, string);
         ostringstream::str(t.p(), os);
-        UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(str_dup(string::c_str(t.live())))
+        UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(str_dup(string::c_str_i8(t.live())))
     }
 }
 
@@ -538,12 +533,12 @@ pub static OPERATOR_TEST_TEST_OPERATOR_PRINT_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_operator_test_test_operator_print_test_test_info() {
     *OPERATOR_TEST_TEST_OPERATOR_PRINT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TestOperator_Print".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -561,10 +556,7 @@ pub unsafe fn start_operator_test_test_operator_print_test_test_info() {
                 80,
             ),
             UniquePtrOperatorTestTestOperatorPrintTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OperatorTestTestOperatorPrintTest>,
-                    UniquePtrOperatorTestTestOperatorPrintTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrOperatorTestTestOperatorPrintTest>(
                     TestFactoryImpl::<OperatorTestTestOperatorPrintTest>::new_operator_test_test_operator_print_test(),
                 ))
                 .0,
@@ -599,7 +591,7 @@ pub static OPERATOR_TEST_TEST_OPERATOR_PRINT_TEST_VTABLE: rt::Const<(
     rt::VTable<OperatorTestTestOperatorPrintTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OperatorTestTestOperatorPrintTestVtable {
         destroy: OperatorTestTestOperatorPrintTest::destroy,
         delete: |p0| unsafe {
@@ -700,7 +692,7 @@ pub static OPERATOR_TEST_TEST_OPERATOR1INT_HASH_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_operator_test_test_operator1int_hash_test_test_info() {
     *OPERATOR_TEST_TEST_OPERATOR1INT_HASH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOperator1int_Hash".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 94)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 94), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 94), UniquePtrOperatorTestTestOperator1intHashTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OperatorTestTestOperator1intHashTest>, UniquePtrOperatorTestTestOperator1intHashTest>(TestFactoryImpl::<OperatorTestTestOperator1intHashTest>::new_operator_test_test_operator1int_hash_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOperator1int_Hash".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 94)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 94), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 94), UniquePtrOperatorTestTestOperator1intHashTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOperatorTestTestOperator1intHashTest>(TestFactoryImpl::<OperatorTestTestOperator1intHashTest>::new_operator_test_test_operator1int_hash_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -730,7 +722,7 @@ pub static OPERATOR_TEST_TEST_OPERATOR1INT_HASH_TEST_VTABLE: rt::Const<(
     rt::VTable<OperatorTestTestOperator1intHashTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OperatorTestTestOperator1intHashTestVtable {
         destroy: OperatorTestTestOperator1intHashTest::destroy,
         delete: |p0| unsafe {
@@ -856,7 +848,7 @@ pub static OPERATOR_TEST_TEST_OPERATOR1INT_EQUALS_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_operator_test_test_operator1int_equals_test_test_info() {
     *OPERATOR_TEST_TEST_OPERATOR1INT_EQUALS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOperator1int_Equals".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 107)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 107), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 107), UniquePtrOperatorTestTestOperator1intEqualsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OperatorTestTestOperator1intEqualsTest>, UniquePtrOperatorTestTestOperator1intEqualsTest>(TestFactoryImpl::<OperatorTestTestOperator1intEqualsTest>::new_operator_test_test_operator1int_equals_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOperator1int_Equals".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 107)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 107), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 107), UniquePtrOperatorTestTestOperator1intEqualsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOperatorTestTestOperator1intEqualsTest>(TestFactoryImpl::<OperatorTestTestOperator1intEqualsTest>::new_operator_test_test_operator1int_equals_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -886,7 +878,7 @@ pub static OPERATOR_TEST_TEST_OPERATOR1INT_EQUALS_TEST_VTABLE: rt::Const<(
     rt::VTable<OperatorTestTestOperator1intEqualsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OperatorTestTestOperator1intEqualsTestVtable {
         destroy: OperatorTestTestOperator1intEqualsTest::destroy,
         delete: |p0| unsafe {
@@ -995,7 +987,7 @@ pub static OPERATOR_TEST_TEST_OPERATOR1INT_PRINT_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_operator_test_test_operator1int_print_test_test_info() {
     *OPERATOR_TEST_TEST_OPERATOR1INT_PRINT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOperator1int_Print".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 147), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 147), UniquePtrOperatorTestTestOperator1intPrintTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OperatorTestTestOperator1intPrintTest>, UniquePtrOperatorTestTestOperator1intPrintTest>(TestFactoryImpl::<OperatorTestTestOperator1intPrintTest>::new_operator_test_test_operator1int_print_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOperator1int_Print".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 147), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 147), UniquePtrOperatorTestTestOperator1intPrintTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOperatorTestTestOperator1intPrintTest>(TestFactoryImpl::<OperatorTestTestOperator1intPrintTest>::new_operator_test_test_operator1int_print_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1025,7 +1017,7 @@ pub static OPERATOR_TEST_TEST_OPERATOR1INT_PRINT_TEST_VTABLE: rt::Const<(
     rt::VTable<OperatorTestTestOperator1intPrintTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OperatorTestTestOperator1intPrintTestVtable {
         destroy: OperatorTestTestOperator1intPrintTest::destroy,
         delete: |p0| unsafe {
@@ -1125,7 +1117,7 @@ pub static OPERATOR_TEST_TEST_OPERATOR1DOUBLE_HASH_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_operator_test_test_operator1double_hash_test_test_info() {
     *OPERATOR_TEST_TEST_OPERATOR1DOUBLE_HASH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOperator1double_Hash".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 161)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 161), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 161), UniquePtrOperatorTestTestOperator1doubleHashTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OperatorTestTestOperator1doubleHashTest>, UniquePtrOperatorTestTestOperator1doubleHashTest>(TestFactoryImpl::<OperatorTestTestOperator1doubleHashTest>::new_operator_test_test_operator1double_hash_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOperator1double_Hash".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 161)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 161), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 161), UniquePtrOperatorTestTestOperator1doubleHashTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOperatorTestTestOperator1doubleHashTest>(TestFactoryImpl::<OperatorTestTestOperator1doubleHashTest>::new_operator_test_test_operator1double_hash_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1155,7 +1147,7 @@ pub static OPERATOR_TEST_TEST_OPERATOR1DOUBLE_HASH_TEST_VTABLE: rt::Const<(
     rt::VTable<OperatorTestTestOperator1doubleHashTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OperatorTestTestOperator1doubleHashTestVtable {
         destroy: OperatorTestTestOperator1doubleHashTest::destroy,
         delete: |p0| unsafe {
@@ -1222,7 +1214,7 @@ pub static OPERATOR_TEST_TEST_OPERATOR1DOUBLE_PRINT_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_operator_test_test_operator1double_print_test_test_info() {
     *OPERATOR_TEST_TEST_OPERATOR1DOUBLE_PRINT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOperator1doublePrint".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 174)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 174), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 174), UniquePtrOperatorTestTestOperator1doublePrintTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OperatorTestTestOperator1doublePrintTest>, UniquePtrOperatorTestTestOperator1doublePrintTest>(TestFactoryImpl::<OperatorTestTestOperator1doublePrintTest>::new_operator_test_test_operator1double_print_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOperator1doublePrint".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 174)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 174), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 174), UniquePtrOperatorTestTestOperator1doublePrintTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOperatorTestTestOperator1doublePrintTest>(TestFactoryImpl::<OperatorTestTestOperator1doublePrintTest>::new_operator_test_test_operator1double_print_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1252,7 +1244,7 @@ pub static OPERATOR_TEST_TEST_OPERATOR1DOUBLE_PRINT_TEST_VTABLE: rt::Const<(
     rt::VTable<OperatorTestTestOperator1doublePrintTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OperatorTestTestOperator1doublePrintTestVtable {
         destroy: OperatorTestTestOperator1doublePrintTest::destroy,
         delete: |p0| unsafe {
@@ -1507,7 +1499,7 @@ pub static OPERATOR_TEST_TEST_OPERATOR1DOUBLE_EQUALS_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_operator_test_test_operator1double_equals_test_test_info() {
     *OPERATOR_TEST_TEST_OPERATOR1DOUBLE_EQUALS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOperator1double_Equals".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 182)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 182), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 182), UniquePtrOperatorTestTestOperator1doubleEqualsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OperatorTestTestOperator1doubleEqualsTest>, UniquePtrOperatorTestTestOperator1doubleEqualsTest>(TestFactoryImpl::<OperatorTestTestOperator1doubleEqualsTest>::new_operator_test_test_operator1double_equals_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOperator1double_Equals".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 182)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 182), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 182), UniquePtrOperatorTestTestOperator1doubleEqualsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOperatorTestTestOperator1doubleEqualsTest>(TestFactoryImpl::<OperatorTestTestOperator1doubleEqualsTest>::new_operator_test_test_operator1double_equals_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1537,7 +1529,7 @@ pub static OPERATOR_TEST_TEST_OPERATOR1DOUBLE_EQUALS_TEST_VTABLE: rt::Const<(
     rt::VTable<OperatorTestTestOperator1doubleEqualsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OperatorTestTestOperator1doubleEqualsTestVtable {
         destroy: OperatorTestTestOperator1doubleEqualsTest::destroy,
         delete: |p0| unsafe {
@@ -1592,7 +1584,7 @@ pub static OPERATOR_TEST_TEST_OP_PARAMETER_OPERATOR1DOUBLE_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_operator_test_test_op_parameter_operator1double_test_test_info() {
     *OPERATOR_TEST_TEST_OP_PARAMETER_OPERATOR1DOUBLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOpParameter_Operator1double".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 235)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 235), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 235), UniquePtrOperatorTestTestOpParameterOperator1doubleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OperatorTestTestOpParameterOperator1doubleTest>, UniquePtrOperatorTestTestOpParameterOperator1doubleTest>(TestFactoryImpl::<OperatorTestTestOpParameterOperator1doubleTest>::new_operator_test_test_op_parameter_operator1double_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOpParameter_Operator1double".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 235)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 235), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 235), UniquePtrOperatorTestTestOpParameterOperator1doubleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOperatorTestTestOpParameterOperator1doubleTest>(TestFactoryImpl::<OperatorTestTestOpParameterOperator1doubleTest>::new_operator_test_test_op_parameter_operator1double_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1622,7 +1614,7 @@ pub static OPERATOR_TEST_TEST_OP_PARAMETER_OPERATOR1DOUBLE_TEST_VTABLE: rt::Cons
     rt::VTable<OperatorTestTestOpParameterOperator1doubleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OperatorTestTestOpParameterOperator1doubleTestVtable {
         destroy: OperatorTestTestOpParameterOperator1doubleTest::destroy,
         delete: |p0| unsafe {
@@ -1678,7 +1670,7 @@ pub static OPERATOR_TEST_TEST_OP_PARAMETER_OPERATOR1FLOAT_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_operator_test_test_op_parameter_operator1float_test_test_info() {
     *OPERATOR_TEST_TEST_OP_PARAMETER_OPERATOR1FLOAT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOpParameter_Operator1float".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 244)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 244), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 244), UniquePtrOperatorTestTestOpParameterOperator1floatTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OperatorTestTestOpParameterOperator1floatTest>, UniquePtrOperatorTestTestOpParameterOperator1floatTest>(TestFactoryImpl::<OperatorTestTestOpParameterOperator1floatTest>::new_operator_test_test_op_parameter_operator1float_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOpParameter_Operator1float".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 244)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 244), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 244), UniquePtrOperatorTestTestOpParameterOperator1floatTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOperatorTestTestOpParameterOperator1floatTest>(TestFactoryImpl::<OperatorTestTestOpParameterOperator1floatTest>::new_operator_test_test_op_parameter_operator1float_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1708,7 +1700,7 @@ pub static OPERATOR_TEST_TEST_OP_PARAMETER_OPERATOR1FLOAT_TEST_VTABLE: rt::Const
     rt::VTable<OperatorTestTestOpParameterOperator1floatTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OperatorTestTestOpParameterOperator1floatTestVtable {
         destroy: OperatorTestTestOpParameterOperator1floatTest::destroy,
         delete: |p0| unsafe {
@@ -1764,7 +1756,7 @@ pub static OPERATOR_TEST_TEST_OP_PARAMETER_OPERATOR1INT_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_operator_test_test_op_parameter_operator1int_test_test_info() {
     *OPERATOR_TEST_TEST_OP_PARAMETER_OPERATOR1INT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOpParameter_Operator1int".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 256)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 256), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 256), UniquePtrOperatorTestTestOpParameterOperator1intTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OperatorTestTestOpParameterOperator1intTest>, UniquePtrOperatorTestTestOpParameterOperator1intTest>(TestFactoryImpl::<OperatorTestTestOpParameterOperator1intTest>::new_operator_test_test_op_parameter_operator1int_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestOpParameter_Operator1int".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 256)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 256), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 256), UniquePtrOperatorTestTestOpParameterOperator1intTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOperatorTestTestOpParameterOperator1intTest>(TestFactoryImpl::<OperatorTestTestOpParameterOperator1intTest>::new_operator_test_test_op_parameter_operator1int_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1794,7 +1786,7 @@ pub static OPERATOR_TEST_TEST_OP_PARAMETER_OPERATOR1INT_TEST_VTABLE: rt::Const<(
     rt::VTable<OperatorTestTestOpParameterOperator1intTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OperatorTestTestOpParameterOperator1intTestVtable {
         destroy: OperatorTestTestOpParameterOperator1intTest::destroy,
         delete: |p0| unsafe {
@@ -1842,7 +1834,7 @@ pub static OPERATOR_TEST_OPERATOR_COUNTS_ORDER_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_operator_test_operator_counts_order_test_test_info() {
     *OPERATOR_TEST_OPERATOR_COUNTS_ORDER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Operator_CountsOrder".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 265)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 265), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 265), UniquePtrOperatorTestOperatorCountsOrderTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OperatorTestOperatorCountsOrderTest>, UniquePtrOperatorTestOperatorCountsOrderTest>(TestFactoryImpl::<OperatorTestOperatorCountsOrderTest>::new_operator_test_operator_counts_order_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Operator_CountsOrder".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 265)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 265), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(), 265), UniquePtrOperatorTestOperatorCountsOrderTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOperatorTestOperatorCountsOrderTest>(TestFactoryImpl::<OperatorTestOperatorCountsOrderTest>::new_operator_test_operator_counts_order_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1872,7 +1864,7 @@ pub static OPERATOR_TEST_OPERATOR_COUNTS_ORDER_TEST_VTABLE: rt::Const<(
     rt::VTable<OperatorTestOperatorCountsOrderTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OperatorTestOperatorCountsOrderTestVtable {
         destroy: OperatorTestOperatorCountsOrderTest::destroy,
         delete: |p0| unsafe {

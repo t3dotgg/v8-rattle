@@ -4,6 +4,7 @@
 //
 // From src/d8/d8-test.cc
 
+use std::ptr;
 use crate::imports::strcmp;
 use crate::include::v8_array_buffer::{ArrayBufferBase, ArrayBufferView, BackingStore};
 use crate::include::v8_container::Array;
@@ -34,8 +35,8 @@ use crate::include::v8_fast_api_calls::{
     CFunctionBuilderWithFunctionUsizeCTypeInfoBuilderBoolFastApiCallbackOptions,
     CFunctionBuilderWithFunctionUsizeCTypeInfoBuilderBoolNone, CFunctionBuilderWithFunctionUsizeCTypeInfoBuilderUsize,
     CFunctionBuilderWithFunctionVoidCTypeInfoBuilder, CFunctionBuilderWithFunctionVoidPtrFastApiCallbackOptions,
-    CTypeInfoBuilder, CTypeInfoBuilderNone, CTypeInfoFlags, FAST_API_POINTER_TAG, FastApiCallbackOptions,
-    FastOneByteString, Int64Representation,
+    CTypeInfoBuilder, CTypeInfoBuilderNone, FAST_API_POINTER_TAG, FastApiCallbackOptions, FastOneByteString,
+    Int64Representation, c_type_info_flags,
 };
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo, ReturnValue};
@@ -44,14 +45,12 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::{EMBEDDER_DATA_TYPE_TAG_DEFAULT, NONE, Object, SideEffectType};
-use crate::include::v8_primitive::{
-    BigInt, Integer, Name, NewStringType, Number, Primitive, String, Utf8Value, null, undefined,
-};
+use crate::include::v8_primitive::{BigInt, Integer, Name, NewStringType, Number, String, Utf8Value, null, undefined};
 use crate::include::v8_template::{
     ConstructorBehavior, FunctionTemplate, IndexedPropertyHandlerConfiguration, Intercepted,
     NamedPropertyHandlerConfiguration, ObjectTemplate, Signature, Template, property_handler_flags,
 };
-use crate::include::v8_typed_array::{TypedArray, Uint8Array};
+use crate::include::v8_typed_array::TypedArray;
 use crate::include::v8_value::Value;
 use crate::include::v8_wasm::WasmMemoryObject;
 use crate::lib::algorithm::clamp;
@@ -73,12 +72,14 @@ use crate::src::copies::base::logging::{cmp_eq_impl_isize, cmp_eq_impl_isize_3, 
 use crate::src::d8::copies::include::v8_fast_api_calls::CFunctionBuilderWithFunctionObject;
 use crate::src::d8::d8::{PerIsolateData, Shell};
 use crate::src::flags::flags::V8_FLAGS;
+#[cfg(feature = "dchecks")]
+use crate::{src::api::api::validate_callback_info_value};
 
 macro_rules! check_self_or_throw_fast_options {
     ($return_value:expr, $self:expr, $options:expr) => {
         if $self.is_null() {
             let _handle_scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new((*$options).isolate));
-            crate::include::v8_isolate::Isolate::throw_error::<64, 64>(
+            crate::include::v8_isolate::Isolate::throw_error::<64, _>(
                 (*$options).isolate,
                 rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
@@ -88,7 +89,7 @@ macro_rules! check_self_or_throw_fast_options {
     ($_handle_scope:ident, $return_value:expr, $self:expr, $options:expr) => {
         if $self.is_null() {
             let $_handle_scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new((*$options).isolate));
-            crate::include::v8_isolate::Isolate::throw_error::<64, 64>(
+            crate::include::v8_isolate::Isolate::throw_error::<64, _>(
                 (*$options).isolate,
                 rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
@@ -101,7 +102,7 @@ pub(crate) use check_self_or_throw_fast_options;
 macro_rules! check_self_or_throw_slow {
     ($self:expr, $info:expr) => {
         if $self.is_null() {
-            crate::include::v8_isolate::Isolate::throw_error::<64, 64>(crate::include::v8_function_callback::FunctionCallbackInfo::<crate::include::v8_value::Value>::get_isolate($info), rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"));
+            crate::include::v8_isolate::Isolate::throw_error::<64, _>(crate::include::v8_function_callback::FunctionCallbackInfo::<crate::include::v8_value::Value>::get_isolate($info), rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"));
             return;
         }
     };
@@ -131,7 +132,7 @@ impl FastCApiObject {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Isolate::get_current_context(isolate);
         rt::object!(context_scope = ContextScope::construct(context));
-        Isolate::throw_error::<29, 29>(isolate, rt::literal(b"Exception from fast callback\0"));
+        Isolate::throw_error::<29, _>(isolate, rt::literal(b"Exception from fast callback\0"));
         0
     }
 
@@ -141,10 +142,11 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn throw_fallback_slow_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
-        Isolate::throw_error::<29, 29>(
+        Isolate::throw_error::<29, _>(
             FunctionCallbackInfo::<Value>::get_isolate(info),
             rt::literal(b"Exception from slow callback\0"),
         );
@@ -160,27 +162,24 @@ impl FastCApiObject {
         let self_ = Self::unwrap_object(receiver);
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::is_uint8_array(Local::<Object>::arrow(&raw const out) as *const Value) {
-            Isolate::throw_error::<66, 66>(
+        if !Value::is_uint8_array(Local::arrow(&raw const out) as *const Value) {
+            Isolate::throw_error::<66, _>(
                 (*options).isolate,
                 rt::literal(b"Invalid parameter, the second parameter has to be a a Uint8Array.\0"),
             );
             return;
         }
         let array = out.as_uint8_array();
-        if TypedArray::length(Local::<Uint8Array>::arrow(&raw const array) as *mut TypedArray)
-            < (*source).length as usize
-        {
-            Isolate::throw_error::<51, 51>(
+        if TypedArray::length(Local::arrow(&raw const array) as *mut TypedArray) < (*source).length as usize {
+            Isolate::throw_error::<51, _>(
                 (*options).isolate,
                 rt::literal(b"Invalid parameter, destination array is too small.\0"),
             );
             return;
         }
-        let memory =
-            ArrayBufferBase::data(Local::<ArrayBufferBase>::arrow(&ArrayBufferView::get_buffer(
-                Local::<Uint8Array>::arrow(&raw const array) as *mut ArrayBufferView,
-            ))) as *mut u8;
+        let memory = ArrayBufferBase::data(Local::arrow(&ArrayBufferView::get_buffer(
+            Local::arrow(&raw const array) as *mut ArrayBufferView
+        ))) as *mut u8;
         rt::memcpy(memory as *mut rt::c_void, (*source).data as *const rt::c_void, (*source).length as usize);
     }
 
@@ -269,58 +268,58 @@ impl FastCApiObject {
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut sum: f64 = 0.0;
         if FunctionCallbackInfo::<Value>::length(info) > 0
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            sum += Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+            sum += Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 Isolate::get_current_context(isolate),
             )) as f64;
         }
         if FunctionCallbackInfo::<Value>::length(info) > 1
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            sum += Maybe::<u32>::from_just_move(&mut Value::uint32_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
+            sum += Maybe::from_just_move(&mut Value::uint32_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 Isolate::get_current_context(isolate),
             )) as f64;
         }
         if FunctionCallbackInfo::<Value>::length(info) > 2
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
         {
-            sum += Maybe::<isize>::from_just_move(&mut Value::integer_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)),
+            sum += Maybe::from_just_move(&mut Value::integer_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)),
                 Isolate::get_current_context(isolate),
             )) as f64;
         }
         if FunctionCallbackInfo::<Value>::length(info) > 3
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)))
         {
-            sum += Maybe::<isize>::from_just_move(&mut Value::integer_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)),
+            sum += Maybe::from_just_move(&mut Value::integer_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)),
                 Isolate::get_current_context(isolate),
             )) as f64;
         }
         if FunctionCallbackInfo::<Value>::length(info) > 4
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)))
         {
-            sum += Maybe::<f64>::from_just_move(&mut Value::number_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)),
+            sum += Maybe::from_just_move(&mut Value::number_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)),
                 Isolate::get_current_context(isolate),
             ));
         } else {
             sum += f64::NAN;
         }
         if FunctionCallbackInfo::<Value>::length(info) > 5
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 5)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 5)))
         {
-            sum += Maybe::<f64>::from_just_move(&mut Value::number_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 5)),
+            sum += Maybe::from_just_move(&mut Value::number_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 5)),
                 Isolate::get_current_context(isolate),
             ));
         } else {
             sum += f64::NAN;
         }
-        ReturnValue::<Value>::set_local::<Number>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Number::make_f64(isolate, sum),
         );
@@ -328,16 +327,16 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn add_all_sequence_js_array_helper(isolate: *mut Isolate, seq_arg: Local<Array>) -> f64 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             // TODO(418936518): The code below may trigger deopt. Once deopt support
             // for fast API calls with return values is supported, remove this early
             // return here again.
             return 0.0;
         }
         let mut sum: f64 = 0.0;
-        let length = Array::length(Local::<Array>::arrow(&raw const seq_arg));
+        let length = Array::length(Local::arrow(&raw const seq_arg));
         if length > 1024 {
-            Isolate::throw_error::<53, 53>(
+            Isolate::throw_error::<53, _>(
                 isolate,
                 rt::literal(b"Invalid length of array, must be between 0 and 1024.\0"),
             );
@@ -345,26 +344,24 @@ impl FastCApiObject {
         }
         for i in 0..length {
             let mut maybe_element = Object::get(
-                Local::<Array>::arrow(&raw const seq_arg) as *mut Object,
+                Local::arrow(&raw const seq_arg) as *mut Object,
                 Isolate::get_current_context(isolate),
-                Local::<Value>::from_local_integer(Integer::new_from_unsigned(isolate, i)),
+                Local::from_local_integer(Integer::new_from_unsigned(isolate, i)),
             );
             if maybe_element.is_empty() {
                 return sum;
             }
-            let element = MaybeLocal::<Value>::to_local_checked(&raw mut maybe_element);
-            if Value::is_number(Local::<Value>::arrow(&raw const element)) {
-                let value = Number::value(Local::<Number>::arrow(&MaybeLocal::<Number>::to_local_checked(
-                    &mut Value::to_number(
-                        Local::<Value>::arrow(&raw const element),
-                        Isolate::get_current_context(isolate),
-                    ),
-                )));
+            let element = MaybeLocal::<Value>::to_local_checked_value(&raw mut maybe_element);
+            if Value::is_number(Local::arrow(&raw const element)) {
+                let value = Number::value(Local::arrow(&MaybeLocal::to_local_checked(&mut Value::to_number(
+                    Local::arrow(&raw const element),
+                    Isolate::get_current_context(isolate),
+                ))));
                 sum += value;
-            } else if Value::is_undefined(Local::<Value>::arrow(&raw const element)) {
+            } else if Value::is_undefined(Local::arrow(&raw const element)) {
                 // Hole: ignore the element.
             } else {
-                Isolate::throw_error::<35, 35>(isolate, rt::literal(b"unexpected element type in JSArray\0"));
+                Isolate::throw_error::<35, _>(isolate, rt::literal(b"unexpected element type in JSArray\0"));
                 return sum;
             }
         }
@@ -377,28 +374,24 @@ impl FastCApiObject {
         seq_arg: Local<Object>,
         options: *mut FastApiCallbackOptions,
     ) -> f64 {
-        if Value::is_uint32_array(Local::<Object>::arrow(&raw const seq_arg) as *const Value) {
-            return Self::add_all_typed_array_fast_callback_u32(
-                receiver,
-                Local::<Value>::from_local_object(seq_arg),
-                options,
-            );
+        if Value::is_uint32_array(Local::arrow(&raw const seq_arg) as *const Value) {
+            return Self::add_all_typed_array_fast_callback_u32(receiver, Local::from_local_object(seq_arg), options);
         }
         let self_ = Self::unwrap_object(receiver);
         check_self_or_throw_fast_options!(_handle_scope, 0.0, self_, options);
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::is_array(Local::<Object>::arrow(&raw const seq_arg) as *const Value) {
-            Isolate::throw_error::<50, 50>(
+        if !Value::is_array(Local::arrow(&raw const seq_arg) as *const Value) {
+            Isolate::throw_error::<50, _>(
                 (*options).isolate,
                 rt::literal(b"This method expects an array as a first argument.\0"),
             );
             return 0.0;
         }
         let array = seq_arg.as_array();
-        let length = Array::length(Local::<Array>::arrow(&raw const array));
+        let length = Array::length(Local::arrow(&raw const array));
         if length > 1024 {
-            Isolate::throw_error::<53, 53>(
+            Isolate::throw_error::<53, _>(
                 (*options).isolate,
                 rt::literal(b"Invalid length of array, must be between 0 and 1024.\0"),
             );
@@ -409,6 +402,7 @@ impl FastCApiObject {
         if !result {
             return Self::add_all_sequence_js_array_helper((*options).isolate, array);
         }
+        // DCHECK_EQ(array->Length(), length);
         let mut sum: f64 = 0.0;
         for i in 0..length {
             sum += *(buffer as *mut f64).offset(i as isize);
@@ -422,42 +416,40 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn add_all_sequence_slow_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         if FunctionCallbackInfo::<Value>::length(info) < 1 {
             (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
-            Isolate::throw_error::<42, 42>(isolate, rt::literal(b"This method expects at least 1 arguments.\0"));
+            Isolate::throw_error::<42, _>(isolate, rt::literal(b"This method expects at least 1 arguments.\0"));
             return;
         }
-        if Value::is_typed_array(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
+        if Value::is_typed_array(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
             Self::add_all_typed_array_slow_callback(info);
             return;
         }
-        if Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
+        if Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
             Self::add_all_slow_callback(info);
             return;
         }
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
-        if Value::is_undefined(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
+        if Value::is_undefined(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
             let dummy_result: f64 = 0.0;
-            ReturnValue::<Value>::set_local::<Number>(
+            ReturnValue::set_local(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 Number::make_f64(isolate, dummy_result),
             );
             return;
         }
-        if !Value::is_array(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
-            Isolate::throw_error::<50, 50>(
-                isolate,
-                rt::literal(b"This method expects an array as a first argument.\0"),
-            );
+        if !Value::is_array(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
+            Isolate::throw_error::<50, _>(isolate, rt::literal(b"This method expects an array as a first argument.\0"));
             return;
         }
         let seq_arg = FunctionCallbackInfo::<Value>::index(info, 0).as_array();
         let sum = Self::add_all_sequence_js_array_helper(isolate, seq_arg);
-        ReturnValue::<Value>::set_local::<Number>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Number::make_f64(isolate, sum),
         );
@@ -473,20 +465,20 @@ impl FastCApiObject {
         check_self_or_throw_fast_options!(_handle_scope, 0.0, self_, options);
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::is_typed_array(Local::<Value>::arrow(&raw const typed_array_arg)) {
-            Isolate::throw_error::<54, 54>(
+        if !Value::is_typed_array(Local::arrow(&raw const typed_array_arg)) {
+            Isolate::throw_error::<54, _>(
                 (*options).isolate,
                 rt::literal(b"This method expects a TypedArray as a first argument.\0"),
             );
             return 0.0;
         }
-        let memory =
-            ArrayBufferBase::data(Local::<ArrayBufferBase>::arrow(&ArrayBufferView::get_buffer(
-                Local::<TypedArray>::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView,
-            ))) as *mut f64;
-        let length = ArrayBufferView::byte_length(
-            Local::<TypedArray>::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView
-        ) / size_of::<f64>();
+        let memory = ArrayBufferBase::data(Local::arrow(&ArrayBufferView::get_buffer(Local::arrow(
+            &typed_array_arg.as_typed_array(),
+        )
+            as *mut ArrayBufferView))) as *mut f64;
+        let length =
+            ArrayBufferView::byte_length(Local::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView)
+                / size_of::<f64>();
         let mut sum: f64 = 0.0;
         for i in 0..length {
             sum += *memory.add(i);
@@ -512,20 +504,20 @@ impl FastCApiObject {
         check_self_or_throw_fast_options!(_handle_scope, 0.0, self_, options);
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::is_typed_array(Local::<Value>::arrow(&raw const typed_array_arg)) {
-            Isolate::throw_error::<54, 54>(
+        if !Value::is_typed_array(Local::arrow(&raw const typed_array_arg)) {
+            Isolate::throw_error::<54, _>(
                 (*options).isolate,
                 rt::literal(b"This method expects a TypedArray as a first argument.\0"),
             );
             return 0.0;
         }
-        let memory =
-            ArrayBufferBase::data(Local::<ArrayBufferBase>::arrow(&ArrayBufferView::get_buffer(
-                Local::<TypedArray>::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView,
-            ))) as *mut f32;
-        let length = ArrayBufferView::byte_length(
-            Local::<TypedArray>::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView
-        ) / size_of::<f32>();
+        let memory = ArrayBufferBase::data(Local::arrow(&ArrayBufferView::get_buffer(Local::arrow(
+            &typed_array_arg.as_typed_array(),
+        )
+            as *mut ArrayBufferView))) as *mut f32;
+        let length =
+            ArrayBufferView::byte_length(Local::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView)
+                / size_of::<f32>();
         let mut sum: f64 = 0.0;
         for i in 0..length {
             sum += *memory.add(i) as f64;
@@ -551,20 +543,20 @@ impl FastCApiObject {
         check_self_or_throw_fast_options!(_handle_scope, 0.0, self_, options);
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::is_typed_array(Local::<Value>::arrow(&raw const typed_array_arg)) {
-            Isolate::throw_error::<54, 54>(
+        if !Value::is_typed_array(Local::arrow(&raw const typed_array_arg)) {
+            Isolate::throw_error::<54, _>(
                 (*options).isolate,
                 rt::literal(b"This method expects a TypedArray as a first argument.\0"),
             );
             return 0.0;
         }
-        let memory =
-            ArrayBufferBase::data(Local::<ArrayBufferBase>::arrow(&ArrayBufferView::get_buffer(
-                Local::<TypedArray>::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView,
-            ))) as *mut i32;
-        let length = ArrayBufferView::byte_length(
-            Local::<TypedArray>::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView
-        ) / size_of::<i32>();
+        let memory = ArrayBufferBase::data(Local::arrow(&ArrayBufferView::get_buffer(Local::arrow(
+            &typed_array_arg.as_typed_array(),
+        )
+            as *mut ArrayBufferView))) as *mut i32;
+        let length =
+            ArrayBufferView::byte_length(Local::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView)
+                / size_of::<i32>();
         let mut sum: f64 = 0.0;
         for i in 0..length {
             sum += *memory.add(i) as f64;
@@ -590,20 +582,20 @@ impl FastCApiObject {
         check_self_or_throw_fast_options!(_handle_scope, 0.0, self_, options);
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::is_typed_array(Local::<Value>::arrow(&raw const typed_array_arg)) {
-            Isolate::throw_error::<54, 54>(
+        if !Value::is_typed_array(Local::arrow(&raw const typed_array_arg)) {
+            Isolate::throw_error::<54, _>(
                 (*options).isolate,
                 rt::literal(b"This method expects a TypedArray as a first argument.\0"),
             );
             return 0.0;
         }
-        let memory =
-            ArrayBufferBase::data(Local::<ArrayBufferBase>::arrow(&ArrayBufferView::get_buffer(
-                Local::<TypedArray>::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView,
-            ))) as *mut isize;
-        let length = ArrayBufferView::byte_length(
-            Local::<TypedArray>::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView
-        ) / size_of::<isize>();
+        let memory = ArrayBufferBase::data(Local::arrow(&ArrayBufferView::get_buffer(Local::arrow(
+            &typed_array_arg.as_typed_array(),
+        )
+            as *mut ArrayBufferView))) as *mut isize;
+        let length =
+            ArrayBufferView::byte_length(Local::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView)
+                / size_of::<isize>();
         let mut sum: f64 = 0.0;
         for i in 0..length {
             sum += *memory.add(i) as f64;
@@ -629,20 +621,19 @@ impl FastCApiObject {
         check_self_or_throw_fast_options!(_handle_scope, 0.0, self_, options);
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::is_typed_array(Local::<Value>::arrow(&raw const typed_array_arg)) {
-            Isolate::throw_error::<54, 54>(
+        if !Value::is_typed_array(Local::arrow(&raw const typed_array_arg)) {
+            Isolate::throw_error::<54, _>(
                 (*options).isolate,
                 rt::literal(b"This method expects a TypedArray as a first argument.\0"),
             );
             return 0.0;
         }
-        let memory =
-            ArrayBufferBase::data(Local::<ArrayBufferBase>::arrow(&ArrayBufferView::get_buffer(
-                Local::<TypedArray>::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView,
-            ))) as *mut u8;
-        let length = ArrayBufferView::byte_length(
-            Local::<TypedArray>::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView
-        );
+        let memory = ArrayBufferBase::data(Local::arrow(&ArrayBufferView::get_buffer(Local::arrow(
+            &typed_array_arg.as_typed_array(),
+        )
+            as *mut ArrayBufferView))) as *mut u8;
+        let length =
+            ArrayBufferView::byte_length(Local::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView);
         let mut sum: f64 = 0.0;
         for i in 0..length {
             sum += *memory.add(i) as f64;
@@ -668,20 +659,20 @@ impl FastCApiObject {
         check_self_or_throw_fast_options!(_handle_scope, 0.0, self_, options);
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::is_typed_array(Local::<Value>::arrow(&raw const typed_array_arg)) {
-            Isolate::throw_error::<54, 54>(
+        if !Value::is_typed_array(Local::arrow(&raw const typed_array_arg)) {
+            Isolate::throw_error::<54, _>(
                 (*options).isolate,
                 rt::literal(b"This method expects a TypedArray as a first argument.\0"),
             );
             return 0.0;
         }
-        let memory =
-            ArrayBufferBase::data(Local::<ArrayBufferBase>::arrow(&ArrayBufferView::get_buffer(
-                Local::<TypedArray>::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView,
-            ))) as *mut u32;
-        let length = ArrayBufferView::byte_length(
-            Local::<TypedArray>::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView
-        ) / size_of::<u32>();
+        let memory = ArrayBufferBase::data(Local::arrow(&ArrayBufferView::get_buffer(Local::arrow(
+            &typed_array_arg.as_typed_array(),
+        )
+            as *mut ArrayBufferView))) as *mut u32;
+        let length =
+            ArrayBufferView::byte_length(Local::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView)
+                / size_of::<u32>();
         let mut sum: f64 = 0.0;
         for i in 0..length {
             sum += *memory.add(i) as f64;
@@ -707,20 +698,20 @@ impl FastCApiObject {
         check_self_or_throw_fast_options!(_handle_scope, 0.0, self_, options);
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::is_typed_array(Local::<Value>::arrow(&raw const typed_array_arg)) {
-            Isolate::throw_error::<54, 54>(
+        if !Value::is_typed_array(Local::arrow(&raw const typed_array_arg)) {
+            Isolate::throw_error::<54, _>(
                 (*options).isolate,
                 rt::literal(b"This method expects a TypedArray as a first argument.\0"),
             );
             return 0.0;
         }
-        let memory =
-            ArrayBufferBase::data(Local::<ArrayBufferBase>::arrow(&ArrayBufferView::get_buffer(
-                Local::<TypedArray>::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView,
-            ))) as *mut usize;
-        let length = ArrayBufferView::byte_length(
-            Local::<TypedArray>::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView
-        ) / size_of::<usize>();
+        let memory = ArrayBufferBase::data(Local::arrow(&ArrayBufferView::get_buffer(Local::arrow(
+            &typed_array_arg.as_typed_array(),
+        )
+            as *mut ArrayBufferView))) as *mut usize;
+        let length =
+            ArrayBufferView::byte_length(Local::arrow(&typed_array_arg.as_typed_array()) as *mut ArrayBufferView)
+                / size_of::<usize>();
         let mut sum: f64 = 0.0;
         for i in 0..length {
             sum += *memory.add(i) as f64;
@@ -738,85 +729,78 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn add_all_typed_array_slow_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         if FunctionCallbackInfo::<Value>::length(info) < 1 {
-            Isolate::throw_error::<42, 42>(isolate, rt::literal(b"This method expects at least 1 arguments.\0"));
+            Isolate::throw_error::<42, _>(isolate, rt::literal(b"This method expects at least 1 arguments.\0"));
             return;
         }
-        if !Value::is_typed_array(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
-            Isolate::throw_error::<55, 55>(
+        if !Value::is_typed_array(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
+            Isolate::throw_error::<55, _>(
                 isolate,
                 rt::literal(b"This method expects a TypedArray as a second argument.\0"),
             );
             return;
         }
         let typed_array_arg = FunctionCallbackInfo::<Value>::index(info, 0).as_typed_array();
-        let length = TypedArray::length(Local::<TypedArray>::arrow(&raw const typed_array_arg));
+        let length = TypedArray::length(Local::arrow(&raw const typed_array_arg));
         let data = BackingStore::data(
-            rt::scoped(ArrayBufferBase::get_backing_store(Local::<ArrayBufferBase>::arrow(
-                &ArrayBufferView::get_buffer(
-                    Local::<TypedArray>::arrow(&raw const typed_array_arg) as *mut ArrayBufferView
-                ),
-            )))
+            rt::scoped(ArrayBufferBase::get_backing_store(Local::arrow(&ArrayBufferView::get_buffer(Local::arrow(
+                &raw const typed_array_arg,
+            )
+                as *mut ArrayBufferView))))
             .0
             .arrow(),
         );
-        if Value::is_uint8_array(Local::<TypedArray>::arrow(&raw const typed_array_arg) as *const Value)
-            || Value::is_int32_array(Local::<TypedArray>::arrow(&raw const typed_array_arg) as *const Value)
-            || Value::is_uint32_array(Local::<TypedArray>::arrow(&raw const typed_array_arg) as *const Value)
-            || Value::is_bigint64_array(Local::<TypedArray>::arrow(&raw const typed_array_arg) as *const Value)
-            || Value::is_big_uint64_array(Local::<TypedArray>::arrow(&raw const typed_array_arg) as *const Value)
+        if Value::is_uint8_array(Local::arrow(&raw const typed_array_arg) as *const Value)
+            || Value::is_int32_array(Local::arrow(&raw const typed_array_arg) as *const Value)
+            || Value::is_uint32_array(Local::arrow(&raw const typed_array_arg) as *const Value)
+            || Value::is_bigint64_array(Local::arrow(&raw const typed_array_arg) as *const Value)
+            || Value::is_big_uint64_array(Local::arrow(&raw const typed_array_arg) as *const Value)
         {
             let mut sum: isize = 0;
             let mut i: u32 = 0;
             while (i as usize) < length {
-                if Value::is_uint8_array(Local::<TypedArray>::arrow(&raw const typed_array_arg) as *const Value) {
+                if Value::is_uint8_array(Local::arrow(&raw const typed_array_arg) as *const Value) {
                     sum = sum.wrapping_add(*(data as *mut u8).offset(i as isize) as isize);
-                } else if Value::is_int32_array(Local::<TypedArray>::arrow(&raw const typed_array_arg) as *const Value)
-                {
+                } else if Value::is_int32_array(Local::arrow(&raw const typed_array_arg) as *const Value) {
                     sum = sum.wrapping_add(*(data as *mut i32).offset(i as isize) as isize);
-                } else if Value::is_uint32_array(Local::<TypedArray>::arrow(&raw const typed_array_arg) as *const Value)
-                {
+                } else if Value::is_uint32_array(Local::arrow(&raw const typed_array_arg) as *const Value) {
                     sum = sum.wrapping_add(*(data as *mut u32).offset(i as isize) as isize);
-                } else if Value::is_bigint64_array(
-                    Local::<TypedArray>::arrow(&raw const typed_array_arg) as *const Value
-                ) {
+                } else if Value::is_bigint64_array(Local::arrow(&raw const typed_array_arg) as *const Value) {
                     sum = sum.wrapping_add(*(data as *mut isize).offset(i as isize));
-                } else if Value::is_big_uint64_array(
-                    Local::<TypedArray>::arrow(&raw const typed_array_arg) as *const Value
-                ) {
+                } else if Value::is_big_uint64_array(Local::arrow(&raw const typed_array_arg) as *const Value) {
                     sum = sum.wrapping_add(*(data as *mut usize).offset(i as isize) as isize);
                 }
                 i = i.wrapping_add(1);
             }
-            ReturnValue::<Value>::set_local::<Number>(
+            ReturnValue::set_local(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 Number::make_f64(isolate, sum as f64),
             );
-        } else if Value::is_float32_array(Local::<TypedArray>::arrow(&raw const typed_array_arg) as *const Value)
-            || Value::is_float64_array(Local::<TypedArray>::arrow(&raw const typed_array_arg) as *const Value)
+        } else if Value::is_float32_array(Local::arrow(&raw const typed_array_arg) as *const Value)
+            || Value::is_float64_array(Local::arrow(&raw const typed_array_arg) as *const Value)
         {
             let mut sum: f64 = 0.0;
             let mut i: u32 = 0;
             while (i as usize) < length {
-                if Value::is_float32_array(Local::<TypedArray>::arrow(&raw const typed_array_arg) as *const Value) {
+                if Value::is_float32_array(Local::arrow(&raw const typed_array_arg) as *const Value) {
                     sum += *(data as *mut f32).offset(i as isize) as f64;
-                } else if Value::is_float64_array(Local::<TypedArray>::arrow(&raw const typed_array_arg) as *const Value)
-                {
+                } else if Value::is_float64_array(Local::arrow(&raw const typed_array_arg) as *const Value) {
                     sum += *(data as *mut f64).offset(i as isize);
                 }
                 i = i.wrapping_add(1);
             }
-            ReturnValue::<Value>::set_local::<Number>(
+            ReturnValue::set_local(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 Number::make_f64(isolate, sum),
             );
         } else {
-            Isolate::throw_error::<34, 34>(isolate, rt::literal(b"TypedArray type is not supported.\0"));
+            Isolate::throw_error::<34, _>(isolate, rt::literal(b"TypedArray type is not supported.\0"));
             return;
         }
     }
@@ -845,6 +829,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn add32_bit_int_slow_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
@@ -852,22 +837,22 @@ impl FastCApiObject {
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut sum: f64 = 0.0;
         if FunctionCallbackInfo::<Value>::length(info) > 0
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            sum += Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+            sum += Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 Isolate::get_current_context(isolate),
             )) as f64;
         }
         if FunctionCallbackInfo::<Value>::length(info) > 1
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            sum += Maybe::<u32>::from_just_move(&mut Value::uint32_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
+            sum += Maybe::from_just_move(&mut Value::uint32_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 Isolate::get_current_context(isolate),
             )) as f64;
         }
-        ReturnValue::<Value>::set_local::<Number>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Number::make_f64(isolate, sum),
         );
@@ -992,6 +977,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn add_all32_bit_int_slow_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
@@ -1000,70 +986,70 @@ impl FastCApiObject {
         let context = Isolate::get_current_context(isolate);
         let mut sum: f64 = 0.0;
         if FunctionCallbackInfo::<Value>::length(info) > 0
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            sum += Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+            sum += Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 context,
             )) as f64;
         }
         if FunctionCallbackInfo::<Value>::length(info) > 1
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            sum += Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
+            sum += Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 context,
             )) as f64;
         }
         if FunctionCallbackInfo::<Value>::length(info) > 2
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
         {
-            sum += Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)),
+            sum += Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)),
                 context,
             )) as f64;
         }
         if FunctionCallbackInfo::<Value>::length(info) > 3
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)))
         {
-            sum += Maybe::<u32>::from_just_move(&mut Value::uint32_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)),
+            sum += Maybe::from_just_move(&mut Value::uint32_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)),
                 context,
             )) as f64;
         }
         if FunctionCallbackInfo::<Value>::length(info) > 4
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)))
         {
-            sum += Maybe::<u32>::from_just_move(&mut Value::uint32_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)),
+            sum += Maybe::from_just_move(&mut Value::uint32_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)),
                 context,
             )) as f64;
         }
         if FunctionCallbackInfo::<Value>::length(info) > 5
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 5)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 5)))
         {
-            sum += Maybe::<u32>::from_just_move(&mut Value::uint32_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 5)),
+            sum += Maybe::from_just_move(&mut Value::uint32_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 5)),
                 context,
             )) as f64;
         }
         if FunctionCallbackInfo::<Value>::length(info) > 7
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 6)))
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 7)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 6)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 7)))
         {
             // info[6] and info[7] only get handled together, because we want to
             // have functions in the list of overloads with 6 parameters and with 8
             // parameters, but not with 7 parameters.
-            sum += Maybe::<u32>::from_just_move(&mut Value::uint32_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 6)),
+            sum += Maybe::from_just_move(&mut Value::uint32_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 6)),
                 context,
             )) as f64;
-            sum += Maybe::<u32>::from_just_move(&mut Value::uint32_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 7)),
+            sum += Maybe::from_just_move(&mut Value::uint32_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 7)),
                 context,
             )) as f64;
         }
-        ReturnValue::<Value>::set_local::<Number>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Number::make_f64(isolate, sum),
         );
@@ -1097,6 +1083,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn add_all_annotate_slow_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
@@ -1104,38 +1091,38 @@ impl FastCApiObject {
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut sum: f64 = 0.0;
         if FunctionCallbackInfo::<Value>::length(info) > 1
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            sum += Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
+            sum += Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 Isolate::get_current_context(isolate),
             )) as f64;
         }
         if FunctionCallbackInfo::<Value>::length(info) > 2
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
         {
-            sum += Maybe::<u32>::from_just_move(&mut Value::uint32_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)),
+            sum += Maybe::from_just_move(&mut Value::uint32_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)),
                 Isolate::get_current_context(isolate),
             )) as f64;
         }
         if FunctionCallbackInfo::<Value>::length(info) > 3
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)))
         {
-            sum += Maybe::<isize>::from_just_move(&mut Value::integer_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)),
+            sum += Maybe::from_just_move(&mut Value::integer_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)),
                 Isolate::get_current_context(isolate),
             )) as f64;
         }
         if FunctionCallbackInfo::<Value>::length(info) > 4
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)))
         {
-            sum += Maybe::<isize>::from_just_move(&mut Value::integer_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)),
+            sum += Maybe::from_just_move(&mut Value::integer_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)),
                 Isolate::get_current_context(isolate),
             )) as f64;
         }
-        ReturnValue::<Value>::set_local::<Number>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Number::make_f64(isolate, sum),
         );
@@ -1152,10 +1139,10 @@ impl FastCApiObject {
         check_not_null!(self_, c"(self) != nullptr");
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
         if !is_value_in_range_for_numeric_type::<
-            f64,
+            _,
             { IS_SUPPORTED },
             IsValueInRangeFastOp<i32, f64>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImpl<i32, f64>,
         >(real_arg)
         {
@@ -1184,10 +1171,10 @@ impl FastCApiObject {
         check_not_null!(self_, c"(self) != nullptr");
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
         if !is_value_in_range_for_numeric_type::<
-            f64,
+            _,
             { IS_SUPPORTED },
             IsValueInRangeFastOp<isize, f64>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImpl<isize, f64>,
         >(real_arg)
         {
@@ -1216,10 +1203,10 @@ impl FastCApiObject {
         check_not_null!(self_, c"(self) != nullptr");
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
         if !is_value_in_range_for_numeric_type::<
-            f64,
+            _,
             { IS_SUPPORTED },
             IsValueInRangeFastOp<u32, f64>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImplUnsigned<u32, f64>,
         >(real_arg)
         {
@@ -1248,10 +1235,10 @@ impl FastCApiObject {
         check_not_null!(self_, c"(self) != nullptr");
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
         if !is_value_in_range_for_numeric_type::<
-            f64,
+            _,
             { IS_SUPPORTED },
             IsValueInRangeFastOp<usize, f64>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImplUnsigned<usize, f64>,
         >(real_arg)
         {
@@ -1271,6 +1258,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn enforce_range_compare_slow_callback_i32(info: *const FunctionCallbackInfo<Value>) {
+        // DCHECK(i::validate_callback_info(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
@@ -1278,10 +1266,10 @@ impl FastCApiObject {
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut real_arg: f64 = 0.0;
         if FunctionCallbackInfo::<Value>::length(info) > 0
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            real_arg = Maybe::<f64>::from_just_move(&mut Value::number_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+            real_arg = Maybe::from_just_move(&mut Value::number_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 Isolate::get_current_context(isolate),
             ));
         }
@@ -1289,38 +1277,38 @@ impl FastCApiObject {
         // converted to double, so 2^64 would be considered within uint64 range even
         // though it's not. For int64 the same happens with 2^63.
         let in_range = is_value_in_range_for_numeric_type::<
-            f64,
+            _,
             { IS_SUPPORTED },
             IsValueInRangeFastOp<i32, f64>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImpl<i32, f64>,
         >(real_arg);
         if in_range {
             let mut checked_arg: i32 = 0;
             if FunctionCallbackInfo::<Value>::length(info) > 1
-                && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
+                && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
             {
-                let checked_arg_as_double = Maybe::<f64>::from_just_move(&mut Value::number_value(
-                    Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
+                let checked_arg_as_double = Maybe::from_just_move(&mut Value::number_value(
+                    Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                     Isolate::get_current_context(isolate),
                 ));
                 if is_value_in_range_for_numeric_type::<
-                    f64,
+                    _,
                     { IS_SUPPORTED },
                     IsValueInRangeFastOp<i32, f64>,
-                    0,
+                    _,
                     DstRangeRelationToSrcRangeImpl<i32, f64>,
                 >(checked_arg_as_double)
                 {
                     checked_arg = rt::f64_to_i32(checked_arg_as_double);
                 }
             }
-            ReturnValue::<Value>::set_bool(
+            ReturnValue::set_bool(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 rt::f64_to_i32(real_arg) == checked_arg,
             );
         } else {
-            Isolate::throw_error::<23, 23>(
+            Isolate::throw_error::<23, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Argument out of range.\0"),
             );
@@ -1329,6 +1317,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn enforce_range_compare_slow_callback_isize(info: *const FunctionCallbackInfo<Value>) {
+        // DCHECK(i::validate_callback_info(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
@@ -1336,10 +1325,10 @@ impl FastCApiObject {
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut real_arg: f64 = 0.0;
         if FunctionCallbackInfo::<Value>::length(info) > 0
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            real_arg = Maybe::<f64>::from_just_move(&mut Value::number_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+            real_arg = Maybe::from_just_move(&mut Value::number_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 Isolate::get_current_context(isolate),
             ));
         }
@@ -1347,38 +1336,38 @@ impl FastCApiObject {
         // converted to double, so 2^64 would be considered within uint64 range even
         // though it's not. For int64 the same happens with 2^63.
         let in_range = is_value_in_range_for_numeric_type::<
-            f64,
+            _,
             { IS_SUPPORTED },
             IsValueInRangeFastOp<isize, f64>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImpl<isize, f64>,
         >(real_arg);
         if in_range {
             let mut checked_arg: isize = 0;
             if FunctionCallbackInfo::<Value>::length(info) > 1
-                && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
+                && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
             {
-                let checked_arg_as_double = Maybe::<f64>::from_just_move(&mut Value::number_value(
-                    Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
+                let checked_arg_as_double = Maybe::from_just_move(&mut Value::number_value(
+                    Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                     Isolate::get_current_context(isolate),
                 ));
                 if is_value_in_range_for_numeric_type::<
-                    f64,
+                    _,
                     { IS_SUPPORTED },
                     IsValueInRangeFastOp<isize, f64>,
-                    0,
+                    _,
                     DstRangeRelationToSrcRangeImpl<isize, f64>,
                 >(checked_arg_as_double)
                 {
                     checked_arg = rt::f64_to_isize(checked_arg_as_double);
                 }
             }
-            ReturnValue::<Value>::set_bool(
+            ReturnValue::set_bool(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 rt::f64_to_isize(real_arg) == checked_arg,
             );
         } else {
-            Isolate::throw_error::<23, 23>(
+            Isolate::throw_error::<23, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Argument out of range.\0"),
             );
@@ -1387,6 +1376,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn enforce_range_compare_slow_callback_u32(info: *const FunctionCallbackInfo<Value>) {
+        // DCHECK(i::validate_callback_info(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
@@ -1394,10 +1384,10 @@ impl FastCApiObject {
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut real_arg: f64 = 0.0;
         if FunctionCallbackInfo::<Value>::length(info) > 0
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            real_arg = Maybe::<f64>::from_just_move(&mut Value::number_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+            real_arg = Maybe::from_just_move(&mut Value::number_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 Isolate::get_current_context(isolate),
             ));
         }
@@ -1405,38 +1395,38 @@ impl FastCApiObject {
         // converted to double, so 2^64 would be considered within uint64 range even
         // though it's not. For int64 the same happens with 2^63.
         let in_range = is_value_in_range_for_numeric_type::<
-            f64,
+            _,
             { IS_SUPPORTED },
             IsValueInRangeFastOp<u32, f64>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImplUnsigned<u32, f64>,
         >(real_arg);
         if in_range {
             let mut checked_arg: u32 = 0;
             if FunctionCallbackInfo::<Value>::length(info) > 1
-                && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
+                && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
             {
-                let checked_arg_as_double = Maybe::<f64>::from_just_move(&mut Value::number_value(
-                    Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
+                let checked_arg_as_double = Maybe::from_just_move(&mut Value::number_value(
+                    Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                     Isolate::get_current_context(isolate),
                 ));
                 if is_value_in_range_for_numeric_type::<
-                    f64,
+                    _,
                     { IS_SUPPORTED },
                     IsValueInRangeFastOp<u32, f64>,
-                    0,
+                    _,
                     DstRangeRelationToSrcRangeImplUnsigned<u32, f64>,
                 >(checked_arg_as_double)
                 {
                     checked_arg = rt::f64_to_u32(checked_arg_as_double);
                 }
             }
-            ReturnValue::<Value>::set_bool(
+            ReturnValue::set_bool(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 rt::f64_to_u32(real_arg) == checked_arg,
             );
         } else {
-            Isolate::throw_error::<23, 23>(
+            Isolate::throw_error::<23, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Argument out of range.\0"),
             );
@@ -1445,6 +1435,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn enforce_range_compare_slow_callback_usize(info: *const FunctionCallbackInfo<Value>) {
+        // DCHECK(i::validate_callback_info(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
@@ -1452,10 +1443,10 @@ impl FastCApiObject {
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut real_arg: f64 = 0.0;
         if FunctionCallbackInfo::<Value>::length(info) > 0
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            real_arg = Maybe::<f64>::from_just_move(&mut Value::number_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+            real_arg = Maybe::from_just_move(&mut Value::number_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 Isolate::get_current_context(isolate),
             ));
         }
@@ -1463,38 +1454,38 @@ impl FastCApiObject {
         // converted to double, so 2^64 would be considered within uint64 range even
         // though it's not. For int64 the same happens with 2^63.
         let in_range = is_value_in_range_for_numeric_type::<
-            f64,
+            _,
             { IS_SUPPORTED },
             IsValueInRangeFastOp<usize, f64>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImplUnsigned<usize, f64>,
         >(real_arg);
         if in_range {
             let mut checked_arg: usize = 0;
             if FunctionCallbackInfo::<Value>::length(info) > 1
-                && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
+                && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
             {
-                let checked_arg_as_double = Maybe::<f64>::from_just_move(&mut Value::number_value(
-                    Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
+                let checked_arg_as_double = Maybe::from_just_move(&mut Value::number_value(
+                    Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                     Isolate::get_current_context(isolate),
                 ));
                 if is_value_in_range_for_numeric_type::<
-                    f64,
+                    _,
                     { IS_SUPPORTED },
                     IsValueInRangeFastOp<usize, f64>,
-                    0,
+                    _,
                     DstRangeRelationToSrcRangeImplUnsigned<usize, f64>,
                 >(checked_arg_as_double)
                 {
                     checked_arg = rt::f64_to_usize(checked_arg_as_double);
                 }
             }
-            ReturnValue::<Value>::set_bool(
+            ReturnValue::set_bool(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 rt::f64_to_usize(real_arg) == checked_arg,
             );
         } else {
-            Isolate::throw_error::<23, 23>(
+            Isolate::throw_error::<23, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Argument out of range.\0"),
             );
@@ -1503,7 +1494,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn clamp_compare_compute_i32(in_range: bool, real_arg: f64, mut checked_arg: i32) -> f64 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return checked_arg as f64;
         }
         if !in_range {
@@ -1546,7 +1537,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn clamp_compare_compute_isize(in_range: bool, real_arg: f64, mut checked_arg: isize) -> f64 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return checked_arg as f64;
         }
         if !in_range {
@@ -1593,7 +1584,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn clamp_compare_compute_u32(in_range: bool, real_arg: f64, mut checked_arg: u32) -> f64 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return checked_arg as f64;
         }
         if !in_range {
@@ -1637,7 +1628,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn clamp_compare_compute_usize(in_range: bool, real_arg: f64, mut checked_arg: usize) -> f64 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return checked_arg as f64;
         }
         if !in_range {
@@ -1704,7 +1695,7 @@ impl FastCApiObject {
         p3: i32,
         p4: *mut FastApiCallbackOptions,
     ) -> f64 {
-        Self::clamp_compare::<i32>(rt::same_bytes(p0), p1, p2, p3, p4)
+        Self::clamp_compare(rt::same_bytes(p0), p1, p2, p3, p4)
     }
 
     pub unsafe fn clamp_compare_plain_isize(
@@ -1714,7 +1705,7 @@ impl FastCApiObject {
         p3: isize,
         p4: *mut FastApiCallbackOptions,
     ) -> f64 {
-        Self::clamp_compare::<isize>(rt::same_bytes(p0), p1, p2, p3, p4)
+        Self::clamp_compare(rt::same_bytes(p0), p1, p2, p3, p4)
     }
 
     pub unsafe fn clamp_compare_plain_u32(
@@ -1724,7 +1715,7 @@ impl FastCApiObject {
         p3: u32,
         p4: *mut FastApiCallbackOptions,
     ) -> f64 {
-        Self::clamp_compare::<u32>(rt::same_bytes(p0), p1, p2, p3, p4)
+        Self::clamp_compare(rt::same_bytes(p0), p1, p2, p3, p4)
     }
 
     pub unsafe fn clamp_compare_plain_usize(
@@ -1734,45 +1725,45 @@ impl FastCApiObject {
         p3: usize,
         p4: *mut FastApiCallbackOptions,
     ) -> f64 {
-        Self::clamp_compare::<usize>(rt::same_bytes(p0), p1, p2, p3, p4)
+        Self::clamp_compare(rt::same_bytes(p0), p1, p2, p3, p4)
     }
 
     #[inline]
     pub unsafe fn clamp_compare_slow_callback_i32(info: *const FunctionCallbackInfo<Value>) {
+        // DCHECK(i::validate_callback_info(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
         let mut real_arg: f64 = 0.0;
         if FunctionCallbackInfo::<Value>::length(info) > 1
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            real_arg = Maybe::<f64>::from_just_move(&mut Value::number_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
+            real_arg = Maybe::from_just_move(&mut Value::number_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 Isolate::get_current_context(isolate),
             ));
         }
         let mut checked_arg_dbl: f64 = f64::MAX;
         if FunctionCallbackInfo::<Value>::length(info) > 2
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
         {
-            checked_arg_dbl =
-                Number::value(Local::<Number>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2).as_number()));
+            checked_arg_dbl = Number::value(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 2).as_number()));
         }
-        let in_range = Value::is_boolean(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
-            && Value::boolean_value(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)), isolate)
+        let in_range = Value::is_boolean(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            && Value::boolean_value(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)), isolate)
             && is_value_in_range_for_numeric_type::<
-                f64,
+                _,
                 { IS_SUPPORTED },
                 IsValueInRangeFastOp<i32, f64>,
-                0,
+                _,
                 DstRangeRelationToSrcRangeImpl<i32, f64>,
             >(real_arg)
             && is_value_in_range_for_numeric_type::<
-                f64,
+                _,
                 { IS_SUPPORTED },
                 IsValueInRangeFastOp<i32, f64>,
-                0,
+                _,
                 DstRangeRelationToSrcRangeImpl<i32, f64>,
             >(checked_arg_dbl);
         let mut checked_arg: i32 = i32::MAX;
@@ -1781,7 +1772,7 @@ impl FastCApiObject {
                 checked_arg = rt::f64_to_i32(checked_arg_dbl);
             }
             let result = Self::clamp_compare_compute_i32(in_range, real_arg, checked_arg);
-            ReturnValue::<Value>::set_local::<Number>(
+            ReturnValue::set_local(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 Number::make_f64(isolate, result),
             );
@@ -1797,9 +1788,9 @@ impl FastCApiObject {
                 if upper_bound as f64 > MAX_SAFE_INTEGER {
                     upper_bound = rt::f64_to_i32(MAX_SAFE_INTEGER);
                 }
-                rt::f64_to_i32(*clamp::<f64>(&raw const real_arg, &(lower_bound as f64), &(upper_bound as f64)))
+                rt::f64_to_i32(*clamp(&raw const real_arg, &(lower_bound as f64), &(upper_bound as f64)))
             };
-            ReturnValue::<Value>::set_local::<Number>(
+            ReturnValue::set_local(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 Number::make_i32(isolate, clamped),
             );
@@ -1808,40 +1799,40 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn clamp_compare_slow_callback_isize(info: *const FunctionCallbackInfo<Value>) {
+        // DCHECK(i::validate_callback_info(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
         let mut real_arg: f64 = 0.0;
         if FunctionCallbackInfo::<Value>::length(info) > 1
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            real_arg = Maybe::<f64>::from_just_move(&mut Value::number_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
+            real_arg = Maybe::from_just_move(&mut Value::number_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 Isolate::get_current_context(isolate),
             ));
         }
         let mut checked_arg_dbl: f64 = f64::MAX;
         if FunctionCallbackInfo::<Value>::length(info) > 2
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
         {
-            checked_arg_dbl =
-                Number::value(Local::<Number>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2).as_number()));
+            checked_arg_dbl = Number::value(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 2).as_number()));
         }
-        let in_range = Value::is_boolean(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
-            && Value::boolean_value(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)), isolate)
+        let in_range = Value::is_boolean(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            && Value::boolean_value(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)), isolate)
             && is_value_in_range_for_numeric_type::<
-                f64,
+                _,
                 { IS_SUPPORTED },
                 IsValueInRangeFastOp<isize, f64>,
-                0,
+                _,
                 DstRangeRelationToSrcRangeImpl<isize, f64>,
             >(real_arg)
             && is_value_in_range_for_numeric_type::<
-                f64,
+                _,
                 { IS_SUPPORTED },
                 IsValueInRangeFastOp<isize, f64>,
-                0,
+                _,
                 DstRangeRelationToSrcRangeImpl<isize, f64>,
             >(checked_arg_dbl);
         let mut checked_arg: isize = isize::MAX;
@@ -1850,7 +1841,7 @@ impl FastCApiObject {
                 checked_arg = rt::f64_to_isize(checked_arg_dbl);
             }
             let result = Self::clamp_compare_compute_isize(in_range, real_arg, checked_arg);
-            ReturnValue::<Value>::set_local::<Number>(
+            ReturnValue::set_local(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 Number::make_f64(isolate, result),
             );
@@ -1866,9 +1857,9 @@ impl FastCApiObject {
                 if upper_bound as f64 > MAX_SAFE_INTEGER {
                     upper_bound = rt::f64_to_isize(MAX_SAFE_INTEGER);
                 }
-                rt::f64_to_isize(*clamp::<f64>(&raw const real_arg, &(lower_bound as f64), &(upper_bound as f64)))
+                rt::f64_to_isize(*clamp(&raw const real_arg, &(lower_bound as f64), &(upper_bound as f64)))
             };
-            ReturnValue::<Value>::set_local::<Number>(
+            ReturnValue::set_local(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 Number::make_f64(isolate, clamped as f64),
             );
@@ -1877,40 +1868,40 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn clamp_compare_slow_callback_u32(info: *const FunctionCallbackInfo<Value>) {
+        // DCHECK(i::validate_callback_info(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
         let mut real_arg: f64 = 0.0;
         if FunctionCallbackInfo::<Value>::length(info) > 1
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            real_arg = Maybe::<f64>::from_just_move(&mut Value::number_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
+            real_arg = Maybe::from_just_move(&mut Value::number_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 Isolate::get_current_context(isolate),
             ));
         }
         let mut checked_arg_dbl: f64 = f64::MAX;
         if FunctionCallbackInfo::<Value>::length(info) > 2
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
         {
-            checked_arg_dbl =
-                Number::value(Local::<Number>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2).as_number()));
+            checked_arg_dbl = Number::value(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 2).as_number()));
         }
-        let in_range = Value::is_boolean(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
-            && Value::boolean_value(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)), isolate)
+        let in_range = Value::is_boolean(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            && Value::boolean_value(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)), isolate)
             && is_value_in_range_for_numeric_type::<
-                f64,
+                _,
                 { IS_SUPPORTED },
                 IsValueInRangeFastOp<u32, f64>,
-                0,
+                _,
                 DstRangeRelationToSrcRangeImplUnsigned<u32, f64>,
             >(real_arg)
             && is_value_in_range_for_numeric_type::<
-                f64,
+                _,
                 { IS_SUPPORTED },
                 IsValueInRangeFastOp<u32, f64>,
-                0,
+                _,
                 DstRangeRelationToSrcRangeImplUnsigned<u32, f64>,
             >(checked_arg_dbl);
         let mut checked_arg: u32 = u32::MAX;
@@ -1919,7 +1910,7 @@ impl FastCApiObject {
                 checked_arg = rt::f64_to_u32(checked_arg_dbl);
             }
             let result = Self::clamp_compare_compute_u32(in_range, real_arg, checked_arg);
-            ReturnValue::<Value>::set_local::<Number>(
+            ReturnValue::set_local(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 Number::make_f64(isolate, result),
             );
@@ -1935,9 +1926,9 @@ impl FastCApiObject {
                 if upper_bound as f64 > MAX_SAFE_INTEGER {
                     upper_bound = rt::f64_to_u32(MAX_SAFE_INTEGER);
                 }
-                rt::f64_to_u32(*clamp::<f64>(&raw const real_arg, &(lower_bound as f64), &(upper_bound as f64)))
+                rt::f64_to_u32(*clamp(&raw const real_arg, &(lower_bound as f64), &(upper_bound as f64)))
             };
-            ReturnValue::<Value>::set_local::<Number>(
+            ReturnValue::set_local(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 Number::make_u32(isolate, clamped),
             );
@@ -1946,40 +1937,40 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn clamp_compare_slow_callback_usize(info: *const FunctionCallbackInfo<Value>) {
+        // DCHECK(i::validate_callback_info(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
         let mut real_arg: f64 = 0.0;
         if FunctionCallbackInfo::<Value>::length(info) > 1
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            real_arg = Maybe::<f64>::from_just_move(&mut Value::number_value(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
+            real_arg = Maybe::from_just_move(&mut Value::number_value(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 Isolate::get_current_context(isolate),
             ));
         }
         let mut checked_arg_dbl: f64 = f64::MAX;
         if FunctionCallbackInfo::<Value>::length(info) > 2
-            && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
+            && Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
         {
-            checked_arg_dbl =
-                Number::value(Local::<Number>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2).as_number()));
+            checked_arg_dbl = Number::value(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 2).as_number()));
         }
-        let in_range = Value::is_boolean(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
-            && Value::boolean_value(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)), isolate)
+        let in_range = Value::is_boolean(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            && Value::boolean_value(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)), isolate)
             && is_value_in_range_for_numeric_type::<
-                f64,
+                _,
                 { IS_SUPPORTED },
                 IsValueInRangeFastOp<usize, f64>,
-                0,
+                _,
                 DstRangeRelationToSrcRangeImplUnsigned<usize, f64>,
             >(real_arg)
             && is_value_in_range_for_numeric_type::<
-                f64,
+                _,
                 { IS_SUPPORTED },
                 IsValueInRangeFastOp<usize, f64>,
-                0,
+                _,
                 DstRangeRelationToSrcRangeImplUnsigned<usize, f64>,
             >(checked_arg_dbl);
         let mut checked_arg: usize = usize::MAX;
@@ -1988,7 +1979,7 @@ impl FastCApiObject {
                 checked_arg = rt::f64_to_usize(checked_arg_dbl);
             }
             let result = Self::clamp_compare_compute_usize(in_range, real_arg, checked_arg);
-            ReturnValue::<Value>::set_local::<Number>(
+            ReturnValue::set_local(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 Number::make_f64(isolate, result),
             );
@@ -2004,9 +1995,9 @@ impl FastCApiObject {
                 if upper_bound as f64 > MAX_SAFE_INTEGER {
                     upper_bound = rt::f64_to_usize(MAX_SAFE_INTEGER);
                 }
-                rt::f64_to_usize(*clamp::<f64>(&raw const real_arg, &(lower_bound as f64), &(upper_bound as f64)))
+                rt::f64_to_usize(*clamp(&raw const real_arg, &(lower_bound as f64), &(upper_bound as f64)))
             };
-            ReturnValue::<Value>::set_local::<Number>(
+            ReturnValue::set_local(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 Number::make_f64(isolate, clamped as f64),
             );
@@ -2047,45 +2038,47 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn check_restricted_float32_slow_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         if FunctionCallbackInfo::<Value>::length(info) < 1
-            || !Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            || !Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            Isolate::throw_error::<27, 27>(isolate, rt::literal(b"Argument must be a number.\0"));
+            Isolate::throw_error::<27, _>(isolate, rt::literal(b"Argument must be a number.\0"));
             return;
         }
-        let param = Maybe::<f64>::from_just_move(&mut Value::number_value(
-            Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+        let param = Maybe::from_just_move(&mut Value::number_value(
+            Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
             Isolate::get_current_context(isolate),
         )) as f32;
         if !isfinite(param) {
-            Isolate::throw_error::<34, 34>(isolate, rt::literal(b"Argument must be a finite number.\0"));
+            Isolate::throw_error::<34, _>(isolate, rt::literal(b"Argument must be a finite number.\0"));
         }
     }
 
     #[inline]
     pub unsafe fn check_restricted_float64_slow_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         if FunctionCallbackInfo::<Value>::length(info) < 1
-            || !Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            || !Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            Isolate::throw_error::<27, 27>(isolate, rt::literal(b"Argument must be a number.\0"));
+            Isolate::throw_error::<27, _>(isolate, rt::literal(b"Argument must be a number.\0"));
             return;
         }
-        let param = Maybe::<f64>::from_just_move(&mut Value::number_value(
-            Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+        let param = Maybe::from_just_move(&mut Value::number_value(
+            Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
             Isolate::get_current_context(isolate),
         ));
         if !isfinite_f64(param) {
-            Isolate::throw_error::<34, 34>(isolate, rt::literal(b"Argument must be a finite number.\0"));
+            Isolate::throw_error::<34, _>(isolate, rt::literal(b"Argument must be a finite number.\0"));
         }
     }
 
@@ -2098,7 +2091,7 @@ impl FastCApiObject {
         let self_ = Self::unwrap_object(receiver);
         check_self_or_throw_fast_options!(_handle_scope, false, self_, options);
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
-        if !Value::is_object(Local::<Value>::arrow(&raw const arg)) {
+        if !Value::is_object(Local::arrow(&raw const arg)) {
             return false;
         }
         let object = arg.as_();
@@ -2108,8 +2101,8 @@ impl FastCApiObject {
         let isolate = (*options).isolate;
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         FunctionTemplate::is_leaf_template_for_api_object(
-            Local::<FunctionTemplate>::arrow(&PerIsolateData::get_test_api_object_ctor(PerIsolateData::get(isolate))),
-            Local::<Value>::from_local_object(object),
+            Local::arrow(&PerIsolateData::get_test_api_object_ctor(PerIsolateData::get(isolate))),
+            Local::from_local_object(object),
         )
     }
 
@@ -2123,6 +2116,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn is_fast_c_api_object_slow_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
@@ -2130,26 +2124,26 @@ impl FastCApiObject {
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut result = false;
         if FunctionCallbackInfo::<Value>::length(info) < 1 {
-            Isolate::throw_error::<54, 54>(
+            Isolate::throw_error::<54, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"is_valid_api_object should be called with an argument\0"),
             );
             return;
         }
-        if Value::is_object(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
+        if Value::is_object(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
             let object = FunctionCallbackInfo::<Value>::index(info, 0).as_();
             if !Self::is_valid_api_object(object) {
                 result = false;
             } else {
                 result = FunctionTemplate::is_leaf_template_for_api_object(
-                    Local::<FunctionTemplate>::arrow(&PerIsolateData::get_test_api_object_ctor(PerIsolateData::get(
+                    Local::arrow(&PerIsolateData::get_test_api_object_ctor(PerIsolateData::get(
                         FunctionCallbackInfo::<Value>::get_isolate(info),
                     ))),
-                    Local::<Value>::from_local_object(object),
+                    Local::from_local_object(object),
                 );
             }
         }
-        ReturnValue::<Value>::set_bool(&mut FunctionCallbackInfo::<Value>::get_return_value(info), result);
+        ReturnValue::set_bool(&mut FunctionCallbackInfo::<Value>::get_return_value(info), result);
     }
 
     #[inline]
@@ -2161,7 +2155,7 @@ impl FastCApiObject {
         let self_ = Self::unwrap_object(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::throw_error::<64, 64>(
+            Isolate::throw_error::<64, _>(
                 (*options).isolate,
                 rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
@@ -2169,8 +2163,8 @@ impl FastCApiObject {
         }
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-        use_2!(Use::new::<MaybeLocal<Number>>(&mut Value::to_number(
-            Local::<Object>::arrow(&raw const arg) as *const Value,
+        use_2!(Use::new(&mut Value::to_number(
+            Local::arrow(&raw const arg) as *const Value,
             Isolate::get_current_context((*options).isolate)
         )));
     }
@@ -2181,20 +2175,21 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn call_to_number_slow_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         if FunctionCallbackInfo::<Value>::length(info) < 1 {
-            Isolate::throw_error::<54, 54>(
+            Isolate::throw_error::<54, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"is_valid_api_object should be called with an argument\0"),
             );
             return;
         }
-        use_2!(Use::new::<MaybeLocal<Number>>(&mut Value::to_number(
-            Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+        use_2!(Use::new(&mut Value::to_number(
+            Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
             Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info))
         )));
     }
@@ -2208,44 +2203,43 @@ impl FastCApiObject {
         let self_ = Self::unwrap_object(receiver);
         check_self_or_throw_fast_options!(_handle_scope, false, self_, options);
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return true;
         }
         let isolate = Isolate::get_current();
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Isolate::get_current_context(isolate);
-        let mem_string = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        let mem_string = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             isolate,
             c"wasm_memory".as_ptr(),
             NewStringType::Normal,
             -1,
         ));
         let mut mem = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(
-            &Object::get(Local::<Object>::arrow(&raw const receiver), context, Local::<Value>::from_local(mem_string)),
+        if !MaybeLocal::to_local(
+            &Object::get(Local::arrow(&raw const receiver), context, Local::from_local(mem_string)),
             &raw mut mem,
         ) {
-            Isolate::throw_error::<78, 78>(
+            Isolate::throw_error::<78, _>(
                 isolate,
                 rt::literal(b"wasm_memory was used when the WebAssembly.Memory was not set on the receiver.\0"),
             );
             return true;
         }
-        if !Value::is_wasm_memory_object(Local::<Value>::arrow(&raw const mem)) {
-            Isolate::throw_error::<57, 57>(
+        if !Value::is_wasm_memory_object(Local::arrow(&raw const mem)) {
+            Isolate::throw_error::<57, _>(
                 isolate,
                 rt::literal(b"wasm_memory property is not a WebAssembly.Memory object.\0"),
             );
             return true;
         }
         let wasm_memory = mem.as_wasm_memory_object();
-        let buffer = WasmMemoryObject::get_buffer(Local::<WasmMemoryObject>::arrow(&raw const wasm_memory));
-        if address as usize >= ArrayBufferBase::byte_length(Local::<ArrayBufferBase>::arrow(&raw const buffer)) {
-            Isolate::throw_error::<39, 39>(isolate, rt::literal(b"Address out of bounds for Wasm memory.\0"));
+        let buffer = WasmMemoryObject::get_buffer(Local::arrow(&raw const wasm_memory));
+        if address as usize >= ArrayBufferBase::byte_length(Local::arrow(&raw const buffer)) {
+            Isolate::throw_error::<39, _>(isolate, rt::literal(b"Address out of bounds for Wasm memory.\0"));
             return true;
         }
-        *(ArrayBufferBase::data(Local::<ArrayBufferBase>::arrow(&raw const buffer)) as *mut u8)
-            .offset(address as isize) = 42;
+        *(ArrayBufferBase::data(Local::arrow(&raw const buffer)) as *mut u8).offset(address as isize) = 42;
         true
     }
 
@@ -2255,10 +2249,11 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn test_wasm_memory_slow_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
-        Isolate::throw_error::<32, 32>(
+        Isolate::throw_error::<32, _>(
             FunctionCallbackInfo::<Value>::get_isolate(info),
             rt::literal(b"should be unreachable from wasm\0"),
         );
@@ -2266,11 +2261,12 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn assert_is_external(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         let value = FunctionCallbackInfo::<Value>::index(info, 0);
-        if !Value::is_external(Local::<Value>::arrow(&raw const value)) {
-            Isolate::throw_error::<25, 25>(
+        if !Value::is_external(Local::arrow(&raw const value)) {
+            Isolate::throw_error::<25, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Did not get an external.\0"),
             );
@@ -2283,10 +2279,10 @@ impl FastCApiObject {
         options: *mut FastApiCallbackOptions,
     ) -> *mut rt::c_void {
         let self_ = Self::unwrap_object(receiver);
-        check_self_or_throw_fast_options!(std::ptr::null_mut::<rt::c_void>(), self_, options);
+        check_self_or_throw_fast_options!(ptr::null_mut(), self_, options);
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
-        if V8_FLAGS.fuzzing.to_bool() {
-            return std::ptr::null_mut::<rt::c_void>();
+        if V8_FLAGS.fuzzing.to_value() {
+            return ptr::null_mut();
         }
         self_ as *mut rt::c_void
     }
@@ -2297,18 +2293,16 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn get_pointer_slow_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
-        if V8_FLAGS.fuzzing.to_bool() {
-            ReturnValue::<Value>::set_local::<Primitive>(
-                &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-                null(isolate),
-            );
+        if V8_FLAGS.fuzzing.to_value() {
+            ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), null(isolate));
             return;
         }
-        ReturnValue::<Value>::set_local::<External>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             External::make(isolate, self_ as *mut rt::c_void, FAST_API_POINTER_TAG),
         );
@@ -2320,9 +2314,9 @@ impl FastCApiObject {
         options: *mut FastApiCallbackOptions,
     ) -> *mut rt::c_void {
         let self_ = Self::unwrap_object(receiver);
-        check_self_or_throw_fast_options!(std::ptr::null_mut::<rt::c_void>(), self_, options);
+        check_self_or_throw_fast_options!(ptr::null_mut(), self_, options);
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
-        std::ptr::null_mut::<rt::c_void>()
+        ptr::null_mut()
     }
 
     pub unsafe fn get_null_pointer_fast_callback_plain(p0: usize, p1: *mut FastApiCallbackOptions) -> *mut rt::c_void {
@@ -2331,14 +2325,12 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn get_null_pointer_slow_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
-        ReturnValue::<Value>::set_local::<Primitive>(
-            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            null(isolate),
-        );
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), null(isolate));
     }
 
     #[inline]
@@ -2348,7 +2340,7 @@ impl FastCApiObject {
         options: *mut FastApiCallbackOptions,
     ) -> *mut rt::c_void {
         let self_ = Self::unwrap_object(receiver);
-        check_self_or_throw_fast_options!(std::ptr::null_mut::<rt::c_void>(), self_, options);
+        check_self_or_throw_fast_options!(ptr::null_mut(), self_, options);
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
         pointer
     }
@@ -2363,36 +2355,31 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn pass_pointer_slow_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
         if FunctionCallbackInfo::<Value>::length(info) != 1 {
-            Isolate::throw_error::<43, 43>(
+            Isolate::throw_error::<43, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Invalid number of arguments, expected one.\0"),
             );
             return;
         }
         let maybe_external = FunctionCallbackInfo::<Value>::index(info, 0).as__2();
-        if Value::is_null(Local::<Value>::arrow(&raw const maybe_external)) {
-            ReturnValue::<Value>::set_local::<Value>(
-                &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-                maybe_external,
-            );
+        if Value::is_null(Local::arrow(&raw const maybe_external)) {
+            ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), maybe_external);
             return;
         }
-        if !Value::is_external(Local::<Value>::arrow(&raw const maybe_external)) {
-            Isolate::throw_error::<25, 25>(
+        if !Value::is_external(Local::arrow(&raw const maybe_external)) {
+            Isolate::throw_error::<25, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Did not get an external.\0"),
             );
             return;
         }
         let external = FunctionCallbackInfo::<Value>::index(info, 0).as_external();
-        ReturnValue::<Value>::set_local::<External>(
-            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            external,
-        );
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), external);
     }
 
     #[inline]
@@ -2419,11 +2406,12 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn compare_pointers_slow_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
         if FunctionCallbackInfo::<Value>::length(info) != 2 {
-            Isolate::throw_error::<43, 43>(
+            Isolate::throw_error::<43, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Invalid number of arguments, expected two.\0"),
             );
@@ -2431,32 +2419,29 @@ impl FastCApiObject {
         }
         let value_a = FunctionCallbackInfo::<Value>::index(info, 0);
         let value_b = FunctionCallbackInfo::<Value>::index(info, 1);
-        let pointer_a: *mut rt::c_void = if Value::is_null(Local::<Value>::arrow(&raw const value_a)) {
-            std::ptr::null_mut::<rt::c_void>()
-        } else if Value::is_external(Local::<Value>::arrow(&raw const value_a)) {
-            External::value(Local::<External>::arrow(&value_a.as_external()), FAST_API_POINTER_TAG)
+        let pointer_a: *mut rt::c_void = if Value::is_null(Local::arrow(&raw const value_a)) {
+            ptr::null_mut()
+        } else if Value::is_external(Local::arrow(&raw const value_a)) {
+            External::value(Local::arrow(&value_a.as_external()), FAST_API_POINTER_TAG)
         } else {
-            Isolate::throw_error::<44, 44>(
+            Isolate::throw_error::<44, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Did not get an external as first parameter.\0"),
             );
             return;
         };
-        let pointer_b: *mut rt::c_void = if Value::is_null(Local::<Value>::arrow(&raw const value_b)) {
-            std::ptr::null_mut::<rt::c_void>()
-        } else if Value::is_external(Local::<Value>::arrow(&raw const value_b)) {
-            External::value(Local::<External>::arrow(&value_b.as_external()), FAST_API_POINTER_TAG)
+        let pointer_b: *mut rt::c_void = if Value::is_null(Local::arrow(&raw const value_b)) {
+            ptr::null_mut()
+        } else if Value::is_external(Local::arrow(&raw const value_b)) {
+            External::value(Local::arrow(&value_b.as_external()), FAST_API_POINTER_TAG)
         } else {
-            Isolate::throw_error::<45, 45>(
+            Isolate::throw_error::<45, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Did not get an external as second parameter.\0"),
             );
             return;
         };
-        ReturnValue::<Value>::set_bool(
-            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            pointer_a == pointer_b,
-        );
+        ReturnValue::set_bool(&mut FunctionCallbackInfo::<Value>::get_return_value(info), pointer_a == pointer_b);
     }
 
     #[inline]
@@ -2484,10 +2469,10 @@ impl FastCApiObject {
     #[inline]
     pub unsafe fn convert_isize(value: f64, out_result: *mut isize) -> bool {
         if !is_value_in_range_for_numeric_type::<
-            f64,
+            _,
             { IS_SUPPORTED },
             IsValueInRangeFastOp<isize, f64>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImpl<isize, f64>,
         >(value)
         {
@@ -2500,10 +2485,10 @@ impl FastCApiObject {
     #[inline]
     pub unsafe fn convert_usize(value: f64, out_result: *mut usize) -> bool {
         if !is_value_in_range_for_numeric_type::<
-            f64,
+            _,
             { IS_SUPPORTED },
             IsValueInRangeFastOp<usize, f64>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImplUnsigned<usize, f64>,
         >(value)
         {
@@ -2520,7 +2505,7 @@ impl FastCApiObject {
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
         if FunctionCallbackInfo::<Value>::length(info) != 2 {
-            Isolate::throw_error::<43, 43>(
+            Isolate::throw_error::<43, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Invalid number of arguments, expected two.\0"),
             );
@@ -2528,37 +2513,37 @@ impl FastCApiObject {
         }
         let value_a = FunctionCallbackInfo::<Value>::index(info, 0);
         let value_b = FunctionCallbackInfo::<Value>::index(info, 1);
-        if !Value::is_number(Local::<Value>::arrow(&raw const value_a)) {
-            Isolate::throw_error::<41, 41>(
+        if !Value::is_number(Local::arrow(&raw const value_a)) {
+            Isolate::throw_error::<41, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Did not get a number as first parameter.\0"),
             );
             return;
         }
         let mut a: isize = 0;
-        if !Self::convert_isize(Number::value(Local::<Number>::arrow(&value_a.as_number())), &raw mut a) {
-            Isolate::throw_error::<38, 38>(
+        if !Self::convert_isize(Number::value(Local::arrow(&value_a.as_number())), &raw mut a) {
+            Isolate::throw_error::<38, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"First number is out of int64_t range.\0"),
             );
             return;
         }
-        if !Value::is_number(Local::<Value>::arrow(&raw const value_b)) {
-            Isolate::throw_error::<42, 42>(
+        if !Value::is_number(Local::arrow(&raw const value_b)) {
+            Isolate::throw_error::<42, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Did not get a number as second parameter.\0"),
             );
             return;
         }
         let mut b: isize = 0;
-        if !Self::convert_isize(Number::value(Local::<Number>::arrow(&value_b.as_number())), &raw mut b) {
-            Isolate::throw_error::<39, 39>(
+        if !Self::convert_isize(Number::value(Local::arrow(&value_b.as_number())), &raw mut b) {
+            Isolate::throw_error::<39, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Second number is out of int64_t range.\0"),
             );
             return;
         }
-        ReturnValue::<Value>::set_local::<Number>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Number::make_f64(isolate, a.wrapping_add(b) as f64),
         );
@@ -2571,7 +2556,7 @@ impl FastCApiObject {
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
         if FunctionCallbackInfo::<Value>::length(info) != 2 {
-            Isolate::throw_error::<43, 43>(
+            Isolate::throw_error::<43, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Invalid number of arguments, expected two.\0"),
             );
@@ -2579,25 +2564,25 @@ impl FastCApiObject {
         }
         let value_a = FunctionCallbackInfo::<Value>::index(info, 0);
         let value_b = FunctionCallbackInfo::<Value>::index(info, 1);
-        let a: isize = if Value::is_bigint(Local::<Value>::arrow(&raw const value_a)) {
-            BigInt::int64_value(Local::<BigInt>::arrow(&value_a.as_bigint()), std::ptr::null_mut::<bool>())
+        let a: isize = if Value::is_bigint(Local::arrow(&raw const value_a)) {
+            BigInt::int64_value(Local::arrow(&value_a.as_bigint()), ptr::null_mut())
         } else {
-            Isolate::throw_error::<41, 41>(
+            Isolate::throw_error::<41, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Did not get a BigInt as first parameter.\0"),
             );
             return;
         };
-        let b: isize = if Value::is_bigint(Local::<Value>::arrow(&raw const value_b)) {
-            BigInt::int64_value(Local::<BigInt>::arrow(&value_b.as_bigint()), std::ptr::null_mut::<bool>())
+        let b: isize = if Value::is_bigint(Local::arrow(&raw const value_b)) {
+            BigInt::int64_value(Local::arrow(&value_b.as_bigint()), ptr::null_mut())
         } else {
-            Isolate::throw_error::<42, 42>(
+            Isolate::throw_error::<42, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Did not get a BigInt as second parameter.\0"),
             );
             return;
         };
-        ReturnValue::<Value>::set_local::<BigInt>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             BigInt::make(isolate, a.wrapping_add(b)),
         );
@@ -2637,7 +2622,7 @@ impl FastCApiObject {
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
         if FunctionCallbackInfo::<Value>::length(info) != 2 {
-            Isolate::throw_error::<43, 43>(
+            Isolate::throw_error::<43, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Invalid number of arguments, expected two.\0"),
             );
@@ -2645,37 +2630,37 @@ impl FastCApiObject {
         }
         let value_a = FunctionCallbackInfo::<Value>::index(info, 0);
         let value_b = FunctionCallbackInfo::<Value>::index(info, 1);
-        if !Value::is_number(Local::<Value>::arrow(&raw const value_a)) {
-            Isolate::throw_error::<41, 41>(
+        if !Value::is_number(Local::arrow(&raw const value_a)) {
+            Isolate::throw_error::<41, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Did not get a number as first parameter.\0"),
             );
             return;
         }
         let mut a: usize = 0;
-        if !Self::convert_usize(Number::value(Local::<Number>::arrow(&value_a.as_number())), &raw mut a) {
-            Isolate::throw_error::<39, 39>(
+        if !Self::convert_usize(Number::value(Local::arrow(&value_a.as_number())), &raw mut a) {
+            Isolate::throw_error::<39, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"First number is out of uint64_t range.\0"),
             );
             return;
         }
-        if !Value::is_number(Local::<Value>::arrow(&raw const value_b)) {
-            Isolate::throw_error::<42, 42>(
+        if !Value::is_number(Local::arrow(&raw const value_b)) {
+            Isolate::throw_error::<42, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Did not get a number as second parameter.\0"),
             );
             return;
         }
         let mut b: usize = 0;
-        if !Self::convert_usize(Number::value(Local::<Number>::arrow(&value_b.as_number())), &raw mut b) {
-            Isolate::throw_error::<40, 40>(
+        if !Self::convert_usize(Number::value(Local::arrow(&value_b.as_number())), &raw mut b) {
+            Isolate::throw_error::<40, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Second number is out of uint64_t range.\0"),
             );
             return;
         }
-        ReturnValue::<Value>::set_local::<Number>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Number::make_f64(isolate, a.wrapping_add(b) as f64),
         );
@@ -2688,7 +2673,7 @@ impl FastCApiObject {
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
         if FunctionCallbackInfo::<Value>::length(info) != 2 {
-            Isolate::throw_error::<43, 43>(
+            Isolate::throw_error::<43, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Invalid number of arguments, expected two.\0"),
             );
@@ -2696,25 +2681,25 @@ impl FastCApiObject {
         }
         let value_a = FunctionCallbackInfo::<Value>::index(info, 0);
         let value_b = FunctionCallbackInfo::<Value>::index(info, 1);
-        let a: usize = if Value::is_bigint(Local::<Value>::arrow(&raw const value_a)) {
-            BigInt::uint64_value(Local::<BigInt>::arrow(&value_a.as_bigint()), std::ptr::null_mut::<bool>())
+        let a: usize = if Value::is_bigint(Local::arrow(&raw const value_a)) {
+            BigInt::uint64_value(Local::arrow(&value_a.as_bigint()), ptr::null_mut())
         } else {
-            Isolate::throw_error::<41, 41>(
+            Isolate::throw_error::<41, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Did not get a BigInt as first parameter.\0"),
             );
             return;
         };
-        let b: usize = if Value::is_bigint(Local::<Value>::arrow(&raw const value_b)) {
-            BigInt::uint64_value(Local::<BigInt>::arrow(&value_b.as_bigint()), std::ptr::null_mut::<bool>())
+        let b: usize = if Value::is_bigint(Local::arrow(&raw const value_b)) {
+            BigInt::uint64_value(Local::arrow(&value_b.as_bigint()), ptr::null_mut())
         } else {
-            Isolate::throw_error::<42, 42>(
+            Isolate::throw_error::<42, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"Did not get a BigInt as second parameter.\0"),
             );
             return;
         };
-        ReturnValue::<Value>::set_local::<BigInt>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             BigInt::new_from_unsigned(isolate, a.wrapping_add(b)),
         );
@@ -2724,10 +2709,7 @@ impl FastCApiObject {
     pub unsafe fn attribute_getter_slow_callback(info: *const FunctionCallbackInfo<Value>) {
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
-        ReturnValue::<Value>::set_i32(
-            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            (*self_).attribute_value,
-        );
+        ReturnValue::set_i32(&mut FunctionCallbackInfo::<Value>::get_return_value(info), (*self_).attribute_value);
     }
 
     #[inline]
@@ -2747,27 +2729,27 @@ impl FastCApiObject {
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
         if FunctionCallbackInfo::<Value>::length(info) < 1
-            || !Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            || !Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            Isolate::throw_error::<47, 47>(
+            Isolate::throw_error::<47, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"The attribute requires a number as a new value\0"),
             );
             return;
         }
-        let double_val = Maybe::<f64>::from_just_move(&mut Value::number_value(
-            Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+        let double_val = Maybe::from_just_move(&mut Value::number_value(
+            Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
             Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info)),
         ));
         if !is_value_in_range_for_numeric_type::<
-            f64,
+            _,
             { IS_SUPPORTED },
             IsValueInRangeFastOp<i32, f64>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImpl<i32, f64>,
         >(double_val)
         {
-            Isolate::throw_error::<49, 49>(
+            Isolate::throw_error::<49, _>(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"New value of attribute is not within int32 range\0"),
             );
@@ -2785,7 +2767,7 @@ impl FastCApiObject {
         let self_ = Self::unwrap_object(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::throw_error::<64, 64>(
+            Isolate::throw_error::<64, _>(
                 (*options).isolate,
                 rt::literal(b"This method is not defined on objects inheriting from FastCAPI.\0"),
             );
@@ -2803,7 +2785,7 @@ impl FastCApiObject {
     pub unsafe fn fast_call_count_with_info(info: *const FunctionCallbackInfo<Value>) {
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
-        ReturnValue::<Value>::set_local::<Number>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Number::make_i32(FunctionCallbackInfo::<Value>::get_isolate(info), (*self_).fast_call_count()),
         );
@@ -2811,9 +2793,10 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn slow_call_count_with_info(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
-        ReturnValue::<Value>::set_local::<Number>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Number::make_i32(FunctionCallbackInfo::<Value>::get_isolate(info), (*self_).slow_call_count()),
         );
@@ -2821,10 +2804,11 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn reset_counts_with_info(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         Self::reset_counts(self_);
-        ReturnValue::<Value>::set_local::<Primitive>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             undefined(FunctionCallbackInfo::<Value>::get_isolate(info)),
         );
@@ -2832,12 +2816,10 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn supports_fp_params(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
-        ReturnValue::<Value>::set_bool(
-            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            (*self_).supports_fp_params,
-        );
+        ReturnValue::set_bool(&mut FunctionCallbackInfo::<Value>::get_return_value(info), (*self_).supports_fp_params);
     }
 
     #[inline]
@@ -2856,12 +2838,11 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn is_valid_api_object(object: Local<Object>) -> bool {
-        if Value::is_int32(Local::<Object>::arrow(&raw const object) as *const Value) {
+        if Value::is_int32(Local::arrow(&raw const object) as *const Value) {
             return false;
         }
-        let instance_type = Internals::get_instance_type(ValueHelper::value_as_address::<Object>(
-            Local::<Object>::deref(&raw const object),
-        ));
+        let instance_type =
+            Internals::get_instance_type(ValueHelper::value_as_address(Local::deref(&raw const object)));
         is_in_range(
             instance_type,
             crate::instance_types::api::kFirstJSApiObjectType,
@@ -2872,13 +2853,13 @@ impl FastCApiObject {
     #[inline]
     pub unsafe fn unwrap_object(object: Local<Object>) -> *mut Self {
         if !Self::is_valid_api_object(object) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
-        if Object::internal_field_count(Local::<Object>::arrow(&raw const object)) <= Self::V8_WRAPPER_OBJECT_INDEX {
-            return std::ptr::null_mut::<Self>();
+        if Object::internal_field_count(Local::arrow(&raw const object)) <= Self::V8_WRAPPER_OBJECT_INDEX {
+            return ptr::null_mut();
         }
         let wrapped = Object::get_aligned_pointer_from_internal_field(
-            Local::<Object>::arrow(&raw const object),
+            Local::arrow(&raw const object),
             Self::V8_WRAPPER_OBJECT_INDEX,
             FAST_C_API_TAG,
         ) as *mut Self;
@@ -2905,8 +2886,9 @@ impl FastCApiObject {
 }
 
 pub unsafe fn create_fast_capi_object(info: *const FunctionCallbackInfo<Value>) {
+    rt::dcheck!(validate_callback_info_value(info));
     if !FunctionCallbackInfo::<Value>::is_construct_call(info) {
-        Isolate::throw_error::<46, 46>(
+        Isolate::throw_error::<46, _>(
             FunctionCallbackInfo::<Value>::get_isolate(info),
             rt::literal(b"FastCAPI helper must be constructed with new.\0"),
         );
@@ -2914,38 +2896,38 @@ pub unsafe fn create_fast_capi_object(info: *const FunctionCallbackInfo<Value>) 
     }
     let api_object = FunctionCallbackInfo::<Value>::this_(info);
     Object::set_aligned_pointer_in_internal_field(
-        Local::<Object>::arrow(&raw const api_object),
+        Local::arrow(&raw const api_object),
         FastCApiObject::V8_WRAPPER_OBJECT_INDEX,
         FAST_C_API_OBJECT.p() as *mut rt::c_void,
         FAST_C_API_TAG,
     );
     Object::set_accessor_property(
-        Local::<Object>::arrow(&raw const api_object),
-        Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<19, 19>(
+        Local::arrow(&raw const api_object),
+        Local::from_local(String::new_from_utf8_literal_with_type::<19, _>(
             FunctionCallbackInfo::<Value>::get_isolate(info),
             rt::literal(b"supports_fp_params\0"),
             NewStringType::Normal,
         )),
-        MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&FunctionTemplate::make(
+        MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&FunctionTemplate::make(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 Some(FastCApiObject::supports_fp_params),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
             )),
-            MaybeLocal::<Context>::to_local_checked(&mut Object::get_creation_context_with_isolate(
-                Local::<Object>::arrow(&raw const api_object),
+            MaybeLocal::to_local_checked(&mut Object::get_creation_context_with_isolate(
+                Local::arrow(&raw const api_object),
                 FunctionCallbackInfo::<Value>::get_isolate(info),
             )),
         )),
-        Local::<Function>::new(),
+        Local::new(),
         NONE,
     );
 }
@@ -2955,12 +2937,12 @@ impl Shell {
         let api_obj_ctor = FunctionTemplate::make(
             isolate,
             Some(create_fast_capi_object),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
@@ -2975,16 +2957,14 @@ impl Shell {
             THROW_NO_FALLBACK_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"throw_no_fallback".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::throw_fallback_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
-                Local::<Signature>::new(),
+                Local::<Data>::from_local_value(Local::new()),
+                Local::new(),
                 1,
                 ConstructorBehavior::Throw,
                 SideEffectType::HasSideEffect,
@@ -3004,15 +2984,13 @@ impl Shell {
             COPY_STR_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"copy_string".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::copy_string_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3025,22 +3003,20 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_C_FUNC_GUARD.begin() {
-            *ADD_ALL_C_FUNC.p() = CFunction::make_5::<u32, isize, usize, f32, f64, f64>(
+            *ADD_ALL_C_FUNC.p() = CFunction::make_5::<u32, _, _, _, _, _>(
                 Some(FastCApiObject::add_all_fast_callback_plain),
                 Int64Representation::Number,
             );
             ADD_ALL_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"add_all".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::add_all_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3073,10 +3049,8 @@ impl Shell {
             FAST_GETTER_GUARD.end();
         }
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
-            Local::<Name>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
+            Local::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                 isolate,
                 c"fast_attribute".as_ptr(),
                 NewStringType::Normal,
@@ -3085,7 +3059,7 @@ impl Shell {
             FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::attribute_getter_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3098,7 +3072,7 @@ impl Shell {
             FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::attribute_setter_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3115,7 +3089,7 @@ impl Shell {
                 unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64,
                 f64,
                 Local<Object>,
-                false,
+                _,
             >(
                 Some(FastCApiObject::add_all_sequence_fast_callback_plain),
                 Int64Representation::Number,
@@ -3123,15 +3097,13 @@ impl Shell {
             ADD_ALL_SEQ_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"add_all_sequence".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::add_all_sequence_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3144,27 +3116,21 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_UINT8_TYPED_ARRAY_C_FUNC_GUARD.begin() {
-            *ADD_ALL_UINT8_TYPED_ARRAY_C_FUNC.p() = CFunction::make_2::<
-                unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64,
-                f64,
-                Local<Value>,
-                false,
-            >(
-                Some(FastCApiObject::add_all_typed_array_fast_callback_plain_u8),
-                Int64Representation::Number,
-            );
+            *ADD_ALL_UINT8_TYPED_ARRAY_C_FUNC.p() =
+                CFunction::make_2::<unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64, f64, Local<Value>, _>(
+                    Some(FastCApiObject::add_all_typed_array_fast_callback_plain_u8),
+                    Int64Representation::Number,
+                );
             ADD_ALL_UINT8_TYPED_ARRAY_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"add_all_uint8_typed_array".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::add_all_typed_array_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3177,27 +3143,21 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_INT32_TYPED_ARRAY_C_FUNC_GUARD.begin() {
-            *ADD_ALL_INT32_TYPED_ARRAY_C_FUNC.p() = CFunction::make_2::<
-                unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64,
-                f64,
-                Local<Value>,
-                false,
-            >(
-                Some(FastCApiObject::add_all_typed_array_fast_callback_plain_i32),
-                Int64Representation::Number,
-            );
+            *ADD_ALL_INT32_TYPED_ARRAY_C_FUNC.p() =
+                CFunction::make_2::<unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64, f64, Local<Value>, _>(
+                    Some(FastCApiObject::add_all_typed_array_fast_callback_plain_i32),
+                    Int64Representation::Number,
+                );
             ADD_ALL_INT32_TYPED_ARRAY_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"add_all_int32_typed_array".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::add_all_typed_array_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3210,27 +3170,21 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_INT64_TYPED_ARRAY_C_FUNC_GUARD.begin() {
-            *ADD_ALL_INT64_TYPED_ARRAY_C_FUNC.p() = CFunction::make_2::<
-                unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64,
-                f64,
-                Local<Value>,
-                false,
-            >(
-                Some(FastCApiObject::add_all_typed_array_fast_callback_plain_isize),
-                Int64Representation::Number,
-            );
+            *ADD_ALL_INT64_TYPED_ARRAY_C_FUNC.p() =
+                CFunction::make_2::<unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64, f64, Local<Value>, _>(
+                    Some(FastCApiObject::add_all_typed_array_fast_callback_plain_isize),
+                    Int64Representation::Number,
+                );
             ADD_ALL_INT64_TYPED_ARRAY_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"add_all_int64_typed_array".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::add_all_typed_array_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3243,27 +3197,21 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_UINT64_TYPED_ARRAY_C_FUNC_GUARD.begin() {
-            *ADD_ALL_UINT64_TYPED_ARRAY_C_FUNC.p() = CFunction::make_2::<
-                unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64,
-                f64,
-                Local<Value>,
-                false,
-            >(
-                Some(FastCApiObject::add_all_typed_array_fast_callback_plain_usize),
-                Int64Representation::Number,
-            );
+            *ADD_ALL_UINT64_TYPED_ARRAY_C_FUNC.p() =
+                CFunction::make_2::<unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64, f64, Local<Value>, _>(
+                    Some(FastCApiObject::add_all_typed_array_fast_callback_plain_usize),
+                    Int64Representation::Number,
+                );
             ADD_ALL_UINT64_TYPED_ARRAY_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"add_all_uint64_typed_array".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::add_all_typed_array_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3276,27 +3224,21 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_UINT32_TYPED_ARRAY_C_FUNC_GUARD.begin() {
-            *ADD_ALL_UINT32_TYPED_ARRAY_C_FUNC.p() = CFunction::make_2::<
-                unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64,
-                f64,
-                Local<Value>,
-                false,
-            >(
-                Some(FastCApiObject::add_all_typed_array_fast_callback_plain_u32),
-                Int64Representation::Number,
-            );
+            *ADD_ALL_UINT32_TYPED_ARRAY_C_FUNC.p() =
+                CFunction::make_2::<unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64, f64, Local<Value>, _>(
+                    Some(FastCApiObject::add_all_typed_array_fast_callback_plain_u32),
+                    Int64Representation::Number,
+                );
             ADD_ALL_UINT32_TYPED_ARRAY_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"add_all_uint32_typed_array".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::add_all_typed_array_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3309,27 +3251,21 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_FLOAT32_TYPED_ARRAY_C_FUNC_GUARD.begin() {
-            *ADD_ALL_FLOAT32_TYPED_ARRAY_C_FUNC.p() = CFunction::make_2::<
-                unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64,
-                f64,
-                Local<Value>,
-                false,
-            >(
-                Some(FastCApiObject::add_all_typed_array_fast_callback_plain_f32),
-                Int64Representation::Number,
-            );
+            *ADD_ALL_FLOAT32_TYPED_ARRAY_C_FUNC.p() =
+                CFunction::make_2::<unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64, f64, Local<Value>, _>(
+                    Some(FastCApiObject::add_all_typed_array_fast_callback_plain_f32),
+                    Int64Representation::Number,
+                );
             ADD_ALL_FLOAT32_TYPED_ARRAY_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"add_all_float32_typed_array".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::add_all_typed_array_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3342,23 +3278,21 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_NO_OPTIONS_C_FUNC_GUARD.begin() {
-            *ADD_ALL_NO_OPTIONS_C_FUNC.p() = CFunction::make_4::<u32, isize, usize, f32, f64, f64>(
+            *ADD_ALL_NO_OPTIONS_C_FUNC.p() = CFunction::make_4::<u32, _, _, _, _, _>(
                 Some(FastCApiObject::add_all_fast_callback_no_options_plain),
                 Int64Representation::BigInt,
             );
             ADD_ALL_NO_OPTIONS_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"add_all_no_options".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::add_all_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
-                Local::<Signature>::new(),
+                Local::<Data>::from_local_value(Local::new()),
+                Local::new(),
                 1,
                 ConstructorBehavior::Throw,
                 SideEffectType::HasSideEffect,
@@ -3370,27 +3304,21 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_FLOAT64_TYPED_ARRAY_C_FUNC_GUARD.begin() {
-            *ADD_ALL_FLOAT64_TYPED_ARRAY_C_FUNC.p() = CFunction::make_2::<
-                unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64,
-                f64,
-                Local<Value>,
-                false,
-            >(
-                Some(FastCApiObject::add_all_typed_array_fast_callback_plain_f64),
-                Int64Representation::Number,
-            );
+            *ADD_ALL_FLOAT64_TYPED_ARRAY_C_FUNC.p() =
+                CFunction::make_2::<unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64, f64, Local<Value>, _>(
+                    Some(FastCApiObject::add_all_typed_array_fast_callback_plain_f64),
+                    Int64Representation::Number,
+                );
             ADD_ALL_FLOAT64_TYPED_ARRAY_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"add_all_float64_typed_array".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::add_all_typed_array_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3407,15 +3335,13 @@ impl Shell {
             ADD_ALL_OVERLOADS_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"add_all_overload".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::new_with_c_function_overloads(
                 isolate,
                 Some(FastCApiObject::add_all_sequence_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3432,18 +3358,17 @@ impl Shell {
             ADD_ALL_32BIT_INT_8ARGS_C_FUNC_GUARD.end();
         }
         if ADD_ALL_32BIT_INT_6ARGS_C_FUNC_GUARD.begin() {
-            *ADD_ALL_32BIT_INT_6ARGS_C_FUNC.p() = CFunction::make_5::<i32, i32, u32, u32, u32, i32>(
+            *ADD_ALL_32BIT_INT_6ARGS_C_FUNC.p() = CFunction::make_5::<i32, _, _, _, _, _>(
                 Some(FastCApiObject::add_all32_bit_int_fast_callback_6_args_plain),
                 Int64Representation::Number,
             );
             ADD_ALL_32BIT_INT_6ARGS_C_FUNC_GUARD.end();
         }
         if ADD_ALL_32BIT_INT_5ARGS_C_FUNC_GUARD.begin() {
-            *ADD_ALL_32BIT_INT_5ARGS_C_FUNC.p() =
-                CFunction::make_4::<i32, i32, u32, u32, *mut FastApiCallbackOptions, i32>(
-                    Some(FastCApiObject::add_all32_bit_int_fast_callback_5_args_plain),
-                    Int64Representation::Number,
-                );
+            *ADD_ALL_32BIT_INT_5ARGS_C_FUNC.p() = CFunction::make_4::<i32, _, _, _, _, _>(
+                Some(FastCApiObject::add_all32_bit_int_fast_callback_5_args_plain),
+                Int64Representation::Number,
+            );
             ADD_ALL_32BIT_INT_5ARGS_C_FUNC_GUARD.end();
         }
         if C_FUNCTION_OVERLOADS_GUARD.begin() {
@@ -3451,15 +3376,13 @@ impl Shell {
             C_FUNCTION_OVERLOADS_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"overloaded_add_all_32bit_int".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::new_with_c_function_overloads(
                 isolate,
                 Some(FastCApiObject::add_all32_bit_int_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3469,15 +3392,13 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"overloaded_add_all_8args".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::add_all32_bit_int_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3490,16 +3411,14 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"overloaded_add_all_32bit_int_no_sig".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::new_with_c_function_overloads(
                 isolate,
                 Some(FastCApiObject::add_all32_bit_int_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
-                Local::<Signature>::new(),
+                Local::<Data>::from_local_value(Local::new()),
+                Local::new(),
                 1,
                 ConstructorBehavior::Throw,
                 SideEffectType::HasSideEffect,
@@ -3516,15 +3435,13 @@ impl Shell {
             ADD_32BIT_INT_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"add_32bit_int".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::add32_bit_int_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3544,15 +3461,13 @@ impl Shell {
             ADD_ALL_ANNOTATE_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"add_all_annotate_enforce_range".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::add_all_annotate_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3579,15 +3494,13 @@ impl Shell {
             ENFORCE_RANGE_COMPARE_I32_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"enforce_range_compare_i32".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::enforce_range_compare_slow_callback_i32),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3612,15 +3525,13 @@ impl Shell {
             ENFORCE_RANGE_COMPARE_U32_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"enforce_range_compare_u32".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::enforce_range_compare_slow_callback_u32),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3646,15 +3557,13 @@ impl Shell {
             ENFORCE_RANGE_COMPARE_I64_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"enforce_range_compare_i64".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::enforce_range_compare_slow_callback_isize),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3680,15 +3589,13 @@ impl Shell {
             ENFORCE_RANGE_COMPARE_U64_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"enforce_range_compare_u64".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::enforce_range_compare_slow_callback_usize),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3704,29 +3611,24 @@ impl Shell {
 
         // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if CLAMP_COMPARE_I32_C_FUNC_GUARD.begin() {
-            *CLAMP_COMPARE_I32_C_FUNC.p() =
-                CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<
-                    CTypeInfoBuilderNone<i32, { CTypeInfoFlags::ClampBit as u8 }>,
-                >::build(
-                    &mut CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<CTypeInfoBuilder<i32>>::arg(
-                        &mut CFunctionBuilder::fn_bool::<i32>(
-                            &mut CFunctionBuilder::new(),
-                            Some(FastCApiObject::clamp_compare_plain_i32),
-                        ),
-                    ),
-                );
+            *CLAMP_COMPARE_I32_C_FUNC.p() = CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<
+                CTypeInfoBuilderNone<i32, { c_type_info_flags::CLAMP_BIT }>,
+            >::build(
+                &mut CFunctionBuilderWithFunctionF64CTypeInfoBuilder::arg(&mut CFunctionBuilder::fn_bool::<i32>(
+                    &mut CFunctionBuilder::new(),
+                    Some(FastCApiObject::clamp_compare_plain_i32),
+                )),
+            );
             CLAMP_COMPARE_I32_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"clamp_compare_i32".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::clamp_compare_slow_callback_i32),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3740,29 +3642,24 @@ impl Shell {
         );
         // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if CLAMP_COMPARE_U32_C_FUNC_GUARD.begin() {
-            *CLAMP_COMPARE_U32_C_FUNC.p() =
-                CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<
-                    CTypeInfoBuilderNone<u32, { CTypeInfoFlags::ClampBit as u8 }>,
-                >::build(
-                    &mut CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<CTypeInfoBuilder<u32>>::arg(
-                        &mut CFunctionBuilder::fn_bool::<u32>(
-                            &mut CFunctionBuilder::new(),
-                            Some(FastCApiObject::clamp_compare_plain_u32),
-                        ),
-                    ),
-                );
+            *CLAMP_COMPARE_U32_C_FUNC.p() = CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<
+                CTypeInfoBuilderNone<u32, { c_type_info_flags::CLAMP_BIT }>,
+            >::build(
+                &mut CFunctionBuilderWithFunctionF64CTypeInfoBuilder::arg(&mut CFunctionBuilder::fn_bool::<u32>(
+                    &mut CFunctionBuilder::new(),
+                    Some(FastCApiObject::clamp_compare_plain_u32),
+                )),
+            );
             CLAMP_COMPARE_U32_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"clamp_compare_u32".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::clamp_compare_slow_callback_u32),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3776,29 +3673,24 @@ impl Shell {
         );
         // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if CLAMP_COMPARE_I64_C_FUNC_GUARD.begin() {
-            *CLAMP_COMPARE_I64_C_FUNC.p() =
-                CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<
-                    CTypeInfoBuilderNone<isize, { CTypeInfoFlags::ClampBit as u8 }>,
-                >::build(
-                    &mut CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<CTypeInfoBuilder<isize>>::arg(
-                        &mut CFunctionBuilder::fn_bool::<isize>(
-                            &mut CFunctionBuilder::new(),
-                            Some(FastCApiObject::clamp_compare_plain_isize),
-                        ),
-                    ),
-                );
+            *CLAMP_COMPARE_I64_C_FUNC.p() = CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<
+                CTypeInfoBuilderNone<isize, { c_type_info_flags::CLAMP_BIT }>,
+            >::build(
+                &mut CFunctionBuilderWithFunctionF64CTypeInfoBuilder::arg(&mut CFunctionBuilder::fn_bool::<isize>(
+                    &mut CFunctionBuilder::new(),
+                    Some(FastCApiObject::clamp_compare_plain_isize),
+                )),
+            );
             CLAMP_COMPARE_I64_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"clamp_compare_i64".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::clamp_compare_slow_callback_isize),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3812,29 +3704,24 @@ impl Shell {
         );
         // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if CLAMP_COMPARE_U64_C_FUNC_GUARD.begin() {
-            *CLAMP_COMPARE_U64_C_FUNC.p() =
-                CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<
-                    CTypeInfoBuilderNone<usize, { CTypeInfoFlags::ClampBit as u8 }>,
-                >::build(
-                    &mut CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<CTypeInfoBuilder<usize>>::arg(
-                        &mut CFunctionBuilder::fn_bool::<usize>(
-                            &mut CFunctionBuilder::new(),
-                            Some(FastCApiObject::clamp_compare_plain_usize),
-                        ),
-                    ),
-                );
+            *CLAMP_COMPARE_U64_C_FUNC.p() = CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<
+                CTypeInfoBuilderNone<usize, { c_type_info_flags::CLAMP_BIT }>,
+            >::build(
+                &mut CFunctionBuilderWithFunctionF64CTypeInfoBuilder::arg(&mut CFunctionBuilder::fn_bool::<usize>(
+                    &mut CFunctionBuilder::new(),
+                    Some(FastCApiObject::clamp_compare_plain_usize),
+                )),
+            );
             CLAMP_COMPARE_U64_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"clamp_compare_u64".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::clamp_compare_slow_callback_usize),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3854,9 +3741,9 @@ impl Shell {
                 CFunctionBuilderWithFunctionFastApiCallbackOptionsF32Void::build_f32_number(
                     &mut CFunctionBuilderWithFunctionFastApiCallbackOptionsF32Void_2::arg(
                         &mut CFunctionBuilder::fn_fast_api_callback_options::<
-                            unsafe fn(usize, f32, *mut FastApiCallbackOptions),
                             (),
                             f32,
+                            unsafe fn(usize, f32, *mut FastApiCallbackOptions),
                             false,
                         >(
                             &mut CFunctionBuilder::new(),
@@ -3867,15 +3754,13 @@ impl Shell {
             CHECK_RESTRICTED_FLOAT32_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"check_restricted_float32".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::check_restricted_float32_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3893,9 +3778,9 @@ impl Shell {
                 CFunctionBuilderWithFunctionFastApiCallbackOptionsF64Void::build_f64_number(
                     &mut CFunctionBuilderWithFunctionFastApiCallbackOptionsF64Void_2::arg(
                         &mut CFunctionBuilder::fn_fast_api_callback_options::<
-                            unsafe fn(usize, f64, *mut FastApiCallbackOptions),
                             (),
                             f64,
+                            unsafe fn(usize, f64, *mut FastApiCallbackOptions),
                             false,
                         >(
                             &mut CFunctionBuilder::new(),
@@ -3906,15 +3791,13 @@ impl Shell {
             CHECK_RESTRICTED_FLOAT64_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"check_restricted_float64".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::check_restricted_float64_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3937,15 +3820,13 @@ impl Shell {
             IS_VALID_API_OBJECT_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"is_fast_c_api_object".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::is_fast_c_api_object_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3966,15 +3847,13 @@ impl Shell {
             CALL_TO_NUMBER_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"call_to_number".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::call_to_number_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -3997,16 +3876,14 @@ impl Shell {
             TEST_WASM_MEMORY_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"test_wasm_memory".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::test_wasm_memory_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
-                Local::<Signature>::new(),
+                Local::<Data>::from_local_value(Local::new()),
+                Local::new(),
                 1,
                 ConstructorBehavior::Throw,
                 SideEffectType::HasSideEffect,
@@ -4018,20 +3895,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"assert_is_external".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::assert_is_external),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -4047,15 +3922,13 @@ impl Shell {
             GET_POINTER_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"get_pointer".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::get_pointer_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -4078,15 +3951,13 @@ impl Shell {
             GET_NULL_POINTER_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"get_null_pointer".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::get_null_pointer_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -4107,15 +3978,13 @@ impl Shell {
             PASS_POINTER_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"pass_pointer".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::pass_pointer_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -4138,15 +4007,13 @@ impl Shell {
             COMPARE_POINTERS_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"compare_pointers".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::compare_pointers_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -4171,15 +4038,13 @@ impl Shell {
             SUM_INT64_AS_NUMBER_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"sum_int64_as_number".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::sum_int64_as_number_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -4204,15 +4069,13 @@ impl Shell {
             SUM_INT64_AS_BIGINT_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"sum_int64_as_bigint".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::sum_int64_as_bigint_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -4237,15 +4100,13 @@ impl Shell {
             SUM_UINT64_AS_NUMBER_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"sum_uint64_as_number".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::sum_uint64_as_number_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -4270,15 +4131,13 @@ impl Shell {
             SUM_UINT64_AS_BIGINT_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"sum_uint64_as_bigint".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::sum_uint64_as_bigint_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -4291,20 +4150,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"fast_call_count".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::fast_call_count_with_info),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
                 SideEffectType::HasNoSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -4312,20 +4169,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"slow_call_count".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::slow_call_count_with_info),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
                 SideEffectType::HasNoSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -4333,20 +4188,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"reset_counts".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::reset_counts_with_info),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -4358,7 +4211,7 @@ impl Shell {
             *ADD_ALL_32BIT_INT_5ARGS_ENFORCE_RANGE_C_FUNC.p() =
                 CFunctionBuilderWithFunctionI32CTypeInfoBuilderObjectNone::build_none(
                     &mut CFunctionBuilderWithFunctionI32CTypeInfoBuilderObjectFastApiCallbackOptions::arg::<
-                        CTypeInfoBuilderNone<u32, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
+                        CTypeInfoBuilderNone<u32, { c_type_info_flags::ENFORCE_RANGE_BIT }>,
                     >(&mut CFunctionBuilderWithFunctionI32CTypeInfoBuilderObject::arg::<
                         CTypeInfoBuilder<u32>,
                     >(
@@ -4371,15 +4224,13 @@ impl Shell {
             ADD_ALL_32BIT_INT_5ARGS_ENFORCE_RANGE_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const api_obj_ctor))) as *mut Template,
             isolate,
             c"add_all_5args_enforce_range".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(FastCApiObject::add_all32_bit_int_slow_callback),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 signature,
                 1,
                 ConstructorBehavior::Throw,
@@ -4392,9 +4243,7 @@ impl Shell {
             NONE,
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const api_obj_ctor,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const api_obj_ctor))),
             FastCApiObject::V8_WRAPPER_OBJECT_INDEX + 1,
         );
         api_obj_ctor
@@ -4581,7 +4430,7 @@ pub static ADD_ALL_32BIT_INT_5ARGS_ENFORCE_RANGE_C_FUNC_GUARD: rt::StaticGuard =
 
 pub unsafe fn create_leaf_interface_object(info: *const FunctionCallbackInfo<Value>) {
     if !FunctionCallbackInfo::<Value>::is_construct_call(info) {
-        Isolate::throw_error::<55, 55>(
+        Isolate::throw_error::<55, _>(
             FunctionCallbackInfo::<Value>::get_isolate(info),
             rt::literal(b"LeafInterfaceType helper must be constructed with new.\0"),
         );
@@ -4593,19 +4442,19 @@ impl Shell {
         let leaf_object_ctor = FunctionTemplate::make(
             isolate,
             Some(create_leaf_interface_object),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const leaf_object_ctor),
-            String::new_from_utf8_literal_with_type::<18, 18>(
+            Local::arrow(&raw const leaf_object_ctor),
+            String::new_from_utf8_literal_with_type::<18, _>(
                 isolate,
                 rt::literal(b"LeafInterfaceType\0"),
                 NewStringType::Normal,
@@ -4621,27 +4470,26 @@ pub unsafe fn d8_intercept_callback_plain(p0: usize, p1: *const PropertyCallback
 
 pub unsafe fn d8_intercept_callback(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
     let isolate = PropertyCallbackInfo::<Value>::get_isolate(info);
-    let data = PropertyCallbackInfo::<Value>::data_v2::<{ PropertyCallbackInfo::<Value>::CALLBACK_INFO_INDEX }>(info)
-        .as_value();
-    if !Value::is_function(Local::<Value>::arrow(&raw const data)) {
-        Isolate::throw_error::<40, 40>(isolate, rt::literal(b"Interceptor callback must be a function\0"));
+    let data = PropertyCallbackInfo::data_v2::<{ PropertyCallbackInfo::<Value>::CALLBACK_INFO_INDEX }>(info).as_value();
+    if !Value::is_function(Local::arrow(&raw const data)) {
+        Isolate::throw_error::<40, _>(isolate, rt::literal(b"Interceptor callback must be a function\0"));
         return Intercepted::Yes;
     }
     let context = Isolate::get_current_context(isolate);
     let fn_ = data.as_function();
     let mut argv: [Local<Value>; 1] = [Local::<Value>::from_local_name(property)];
     let mut ret_ = Local::<Value>::new();
-    if MaybeLocal::<Value>::to_local(
+    if MaybeLocal::to_local(
         &Function::call(
-            Local::<Function>::arrow(&raw const fn_),
+            Local::arrow(&raw const fn_),
             context,
-            Local::<Value>::from_local_object(PropertyCallbackInfo::<Value>::holder(info)),
+            Local::from_local_object(PropertyCallbackInfo::<Value>::holder_value(info)),
             1,
             &raw mut argv as *mut Local<Value>,
         ),
         &raw mut ret_,
     ) {
-        ReturnValue::<Value>::set_local::<Value>(&mut PropertyCallbackInfo::<Value>::get_return_value(info), ret_);
+        ReturnValue::set_local(&mut PropertyCallbackInfo::<Value>::get_return_value(info), ret_);
     }
     // TODO(leszeks): Add a mechanism to allow not intercepting.
     Intercepted::Yes
@@ -4668,15 +4516,15 @@ impl AccessPolicy {
 }
 
 pub unsafe fn parse_access_policy(isolate: *mut Isolate, val: Local<Value>, policy: *mut AccessPolicy) -> bool {
-    if Value::is_boolean(Local::<Value>::arrow(&raw const val)) {
-        *policy = if Value::boolean_value(Local::<Value>::arrow(&raw const val), isolate) {
+    if Value::is_boolean(Local::arrow(&raw const val)) {
+        *policy = if Value::boolean_value(Local::arrow(&raw const val), isolate) {
             AccessPolicy::Allow
         } else {
             AccessPolicy::Deny
         };
         return true;
     }
-    if Value::is_string(Local::<Value>::arrow(&raw const val)) {
+    if Value::is_string(Local::arrow(&raw const val)) {
         rt::object!(str_ = Utf8Value::construct(isolate, val));
         if strcmp(Utf8Value::deref_mut(str_), c"same-context".as_ptr()) == 0 {
             *policy = AccessPolicy::SameContext;
@@ -4687,7 +4535,7 @@ pub unsafe fn parse_access_policy(isolate: *mut Isolate, val: Local<Value>, poli
             return true;
         }
     }
-    Isolate::throw_error::<81, 81>(
+    Isolate::throw_error::<81, _>(
         isolate,
         rt::literal(b"Invalid access policy: expected true, false, \"same-context\", or \"security-token\"\0"),
     );
@@ -4699,11 +4547,11 @@ pub unsafe fn d8_access_check(
     accessed_object: Local<Object>,
     data: Local<Value>,
 ) -> bool {
-    if Object::internal_field_count(Local::<Object>::arrow(&raw const accessed_object)) == 0 {
+    if Object::internal_field_count(Local::arrow(&raw const accessed_object)) == 0 {
         return true;
     }
     let policy = AccessPolicy::from_raw(Object::get_aligned_pointer_from_internal_field(
-        Local::<Object>::arrow(&raw const accessed_object),
+        Local::arrow(&raw const accessed_object),
         0,
         EMBEDDER_DATA_TYPE_TAG_DEFAULT,
     ) as usize);
@@ -4713,26 +4561,24 @@ pub unsafe fn d8_access_check(
         AccessPolicy::SameContext => {
             let isolate = Isolate::get_current();
             let mut creation_context = Local::<Context>::new();
-            if MaybeLocal::<Context>::to_local(
-                &Object::get_creation_context_with_isolate(Local::<Object>::arrow(&raw const accessed_object), isolate),
+            if MaybeLocal::to_local(
+                &Object::get_creation_context_with_isolate(Local::arrow(&raw const accessed_object), isolate),
                 &raw mut creation_context,
             ) {
-                return Local::<Context>::eq::<Context>(&raw const accessing_context, &raw const creation_context);
+                return Local::eq(&raw const accessing_context, &raw const creation_context);
             }
             false
         }
         AccessPolicy::SecurityToken => {
             let isolate = Isolate::get_current();
             let mut creation_context = Local::<Context>::new();
-            if MaybeLocal::<Context>::to_local(
-                &Object::get_creation_context_with_isolate(Local::<Object>::arrow(&raw const accessed_object), isolate),
+            if MaybeLocal::to_local(
+                &Object::get_creation_context_with_isolate(Local::arrow(&raw const accessed_object), isolate),
                 &raw mut creation_context,
             ) {
                 return Value::strict_equals(
-                    Local::<Value>::arrow(&Context::get_security_token(Local::<Context>::arrow(
-                        &raw const accessing_context,
-                    ))),
-                    Context::get_security_token(Local::<Context>::arrow(&raw const creation_context)),
+                    Local::arrow(&Context::get_security_token(Local::arrow(&raw const accessing_context))),
+                    Context::get_security_token(Local::arrow(&raw const creation_context)),
                 );
             }
             false
@@ -4748,28 +4594,28 @@ impl Shell {
     pub unsafe fn create_interceptor_object(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         if FunctionCallbackInfo::<Value>::length(info) == 0
-            || !Value::is_function(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            || !Value::is_function(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            Isolate::throw_error::<49, 49>(isolate, rt::literal(b"Usage: d8.test.createInterceptorObject(function)\0"));
+            Isolate::throw_error::<49, _>(isolate, rt::literal(b"Usage: d8.test.createInterceptorObject(function)\0"));
             return;
         }
         let context = Isolate::get_current_context(isolate);
         let ctor = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let templ = FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const ctor));
+        let templ = FunctionTemplate::instance_template(Local::arrow(&raw const ctor));
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+            Local::arrow(&raw const templ),
             &NamedPropertyHandlerConfiguration::new(
                 Some(d8_intercept_callback_plain),
                 None,
@@ -4781,26 +4627,21 @@ impl Shell {
             ),
         );
         let mut fn_ = Local::<Function>::new();
-        if !MaybeLocal::<Function>::to_local(
-            &FunctionTemplate::get_function(Local::<FunctionTemplate>::arrow(&raw const ctor), context),
-            &raw mut fn_,
-        ) {
+        if !MaybeLocal::to_local(&FunctionTemplate::get_function(Local::arrow(&raw const ctor), context), &raw mut fn_)
+        {
             return;
         }
         let mut instance = Local::<Object>::new();
-        if !MaybeLocal::<Object>::to_local(
-            &Function::new_instance(Local::<Function>::arrow(&raw const fn_), context),
-            &raw mut instance,
-        ) {
+        if !MaybeLocal::to_local(&Function::new_instance(Local::arrow(&raw const fn_), context), &raw mut instance) {
             return;
         }
-        ReturnValue::<Value>::set_local::<Object>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), instance);
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), instance);
     }
 
     pub unsafe fn create_access_checked_object(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         if FunctionCallbackInfo::<Value>::length(info) == 0 {
-            Isolate::throw_error::<49, 49>(isolate, rt::literal(b"Usage: d8.test.createAccessCheckedObject(policy)\0"));
+            Isolate::throw_error::<49, _>(isolate, rt::literal(b"Usage: d8.test.createAccessCheckedObject(policy)\0"));
             return;
         }
         let mut policy = AccessPolicy::Deny;
@@ -4811,52 +4652,47 @@ impl Shell {
         let ctor = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let templ = FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const ctor));
-        ObjectTemplate::set_internal_field_count(Local::<ObjectTemplate>::arrow(&raw const templ), 1);
+        let templ = FunctionTemplate::instance_template(Local::arrow(&raw const ctor));
+        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const templ), 1);
         ObjectTemplate::set_access_check_callback(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+            Local::arrow(&raw const templ),
             Some(d8_access_check_plain),
-            Local::<Value>::new(),
+            Local::new(),
         );
         let mut fn_ = Local::<Function>::new();
-        if !MaybeLocal::<Function>::to_local(
-            &FunctionTemplate::get_function(Local::<FunctionTemplate>::arrow(&raw const ctor), context),
-            &raw mut fn_,
-        ) {
+        if !MaybeLocal::to_local(&FunctionTemplate::get_function(Local::arrow(&raw const ctor), context), &raw mut fn_)
+        {
             return;
         }
         let mut instance = Local::<Object>::new();
-        if !MaybeLocal::<Object>::to_local(
-            &Function::new_instance(Local::<Function>::arrow(&raw const fn_), context),
-            &raw mut instance,
-        ) {
+        if !MaybeLocal::to_local(&Function::new_instance(Local::arrow(&raw const fn_), context), &raw mut instance) {
             return;
         }
         Object::set_aligned_pointer_in_internal_field(
-            Local::<Object>::arrow(&raw const instance),
+            Local::arrow(&raw const instance),
             0,
             policy as usize as *mut rt::c_void,
             EMBEDDER_DATA_TYPE_TAG_DEFAULT,
         );
-        ReturnValue::<Value>::set_local::<Object>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), instance);
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), instance);
     }
 
     pub unsafe fn create_access_checked_interceptor_object(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         if FunctionCallbackInfo::<Value>::length(info) < 2
-            || !Value::is_function(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
+            || !Value::is_function(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            Isolate::throw_error::<70, 70>(
+            Isolate::throw_error::<70, _>(
                 isolate,
                 rt::literal(b"Usage: d8.test.createAccessCheckedInterceptorObject(policy, function)\0"),
             );
@@ -4870,20 +4706,20 @@ impl Shell {
         let ctor = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let templ = FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const ctor));
-        ObjectTemplate::set_internal_field_count(Local::<ObjectTemplate>::arrow(&raw const templ), 1);
+        let templ = FunctionTemplate::instance_template(Local::arrow(&raw const ctor));
+        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const templ), 1);
         ObjectTemplate::set_access_check_callback_and_handler(
-            Local::<ObjectTemplate>::arrow(&raw const templ),
+            Local::arrow(&raw const templ),
             Some(d8_access_check_plain),
             &NamedPropertyHandlerConfiguration::new(
                 Some(d8_intercept_callback_plain),
@@ -4900,45 +4736,40 @@ impl Shell {
                 None,
                 None,
                 None,
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::NONE,
             ),
-            Local::<Value>::new(),
+            Local::new(),
         );
         let mut fn_ = Local::<Function>::new();
-        if !MaybeLocal::<Function>::to_local(
-            &FunctionTemplate::get_function(Local::<FunctionTemplate>::arrow(&raw const ctor), context),
-            &raw mut fn_,
-        ) {
+        if !MaybeLocal::to_local(&FunctionTemplate::get_function(Local::arrow(&raw const ctor), context), &raw mut fn_)
+        {
             return;
         }
         let mut instance = Local::<Object>::new();
-        if !MaybeLocal::<Object>::to_local(
-            &Function::new_instance(Local::<Function>::arrow(&raw const fn_), context),
-            &raw mut instance,
-        ) {
+        if !MaybeLocal::to_local(&Function::new_instance(Local::arrow(&raw const fn_), context), &raw mut instance) {
             return;
         }
         Object::set_aligned_pointer_in_internal_field(
-            Local::<Object>::arrow(&raw const instance),
+            Local::arrow(&raw const instance),
             0,
             policy as usize as *mut rt::c_void,
             EMBEDDER_DATA_TYPE_TAG_DEFAULT,
         );
-        ReturnValue::<Value>::set_local::<Object>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), instance);
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), instance);
     }
 
     pub unsafe fn set_access_policy(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         if FunctionCallbackInfo::<Value>::length(info) < 2
-            || !Value::is_object(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            || !Value::is_object(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            Isolate::throw_error::<47, 47>(isolate, rt::literal(b"Usage: d8.test.setAccessPolicy(object, policy)\0"));
+            Isolate::throw_error::<47, _>(isolate, rt::literal(b"Usage: d8.test.setAccessPolicy(object, policy)\0"));
             return;
         }
         let obj = FunctionCallbackInfo::<Value>::index(info, 0).as_();
-        if Object::internal_field_count(Local::<Object>::arrow(&raw const obj)) == 0 {
-            Isolate::throw_error::<38, 38>(isolate, rt::literal(b"Object does not support access checks\0"));
+        if Object::internal_field_count(Local::arrow(&raw const obj)) == 0 {
+            Isolate::throw_error::<38, _>(isolate, rt::literal(b"Object does not support access checks\0"));
             return;
         }
         let mut policy = AccessPolicy::Deny;
@@ -4946,7 +4777,7 @@ impl Shell {
             return;
         }
         Object::set_aligned_pointer_in_internal_field(
-            Local::<Object>::arrow(&raw const obj),
+            Local::arrow(&raw const obj),
             0,
             policy as usize as *mut rt::c_void,
             EMBEDDER_DATA_TYPE_TAG_DEFAULT,

@@ -176,7 +176,7 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     // Extract exponent field of x.
 
     // Use the highest 7 fractional bits of m_x as the index for look up tables.
-    let idx_x = (x_mant >> (FPLayoutIEEE754Binary64::FRACTION_LEN - 7)) as u32;
+    let idx_x = x_mant.wrapping_shr((FPLayoutIEEE754Binary64::FRACTION_LEN - 7) as u32) as u32;
     // Add the hidden bit to the mantissa.
     // 1 <= m_x < 2
     let m_x = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::from_usize(x_mant | 0x3ff0_0000_0000_0000);
@@ -361,8 +361,8 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     let hi = hm_i >> 6;
     let mut exp2_hi: f64 = 1.0;
     if !is_denorm {
-        let exp2_hi_i = (((hi + FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS) as usize)
-            << FPLayoutIEEE754Binary64::FRACTION_LEN) as isize;
+        let exp2_hi_i = (hi.wrapping_add(FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS) as usize)
+            .wrapping_shl(FPLayoutIEEE754Binary64::FRACTION_LEN as u32) as isize;
         exp2_hi = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
             f64,
             { FPType::IEEE754_Binary64 as i32 },
@@ -449,12 +449,12 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
                     rt::local!(exact_f128, DyadicFloat<128, 2>);
                     {
                         let mut t = rt::room!(BigInt<128, 2>);
-                        DyadicFloat::<128, 2>::construct_with_s(
+                        DyadicFloat::<128, 2>::construct_with_sign(
                             exact_f128,
                             if is_neg { Sign::NEG } else { Sign::POS },
                             exact_exp.wrapping_add(l).wrapping_sub(128),
                             (*{
-                                BigInt::<128, 2>::construct_from_v_usize::<{ BigInt::<128, 2>::WORD_COUNT }>(
+                                BigInt::construct_from_value_usize::<{ BigInt::<128, 2>::WORD_COUNT }>(
                                     &raw mut t, exact_m,
                                 );
                                 &raw mut t
@@ -462,8 +462,8 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
                             .shl(128i32.wrapping_sub(l) as usize),
                         );
                     }
-                    DyadicFloat::<128, 2>::normalize(exact_f128);
-                    return DyadicFloat::<128, 2>::to_f64(exact_f128);
+                    DyadicFloat::normalize(exact_f128);
+                    return DyadicFloat::to_value(exact_f128);
                 }
             }
             // Otherwise, the denormal or zero result is inexact, so we signal the

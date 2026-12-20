@@ -10,7 +10,6 @@ use crate::include::v8_local_handle::MaybeLocal;
 use crate::include::v8_platform::{Platform, Task, TaskRunner, TraceStateObserver};
 use crate::include::v8_profiler::{
     CpuProfileSource, CpuProfilingLoggingMode, CpuProfilingMode, CpuProfilingNamingMode, CpuProfilingOptions,
-    DiscardedSamplesDelegate,
 };
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::memory::{default_delete, make_unique, unique_ptr};
@@ -26,6 +25,7 @@ use crate::src::tracing::trace_event::{
     ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS, ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS,
     TraceEventHelper,
 };
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_platform::TracingController;
 #[cfg(not(feature = "libv8.so"))]
@@ -61,7 +61,7 @@ pub struct TracingCpuProfilerImplVtable {
 pub static TRACING_CPU_PROFILER_IMPL_VTABLE: rt::Const<(rt::VTable<TracingCpuProfilerImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TracingCpuProfilerImplVtable {
             destroy: TracingCpuProfilerImpl::destroy,
             delete: |p0| unsafe {
@@ -82,7 +82,7 @@ impl TracingCpuProfilerImpl {
         *(this as *mut TraceStateObserver) = TraceStateObserver::new();
         (*this).base.vptr = rt::table!(TRACING_CPU_PROFILER_IMPL_VTABLE);
         (*this).isolate = isolate;
-        (*this).profiler = unique_ptr::<CpuProfiler, default_delete<CpuProfiler>>::new();
+        (*this).profiler = unique_ptr::new();
         (*this).profiling_enabled = false;
         Mutex::construct(&raw mut (*this).mutex);
         TracingController::dyn_add_trace_state_observer(
@@ -188,7 +188,7 @@ pub struct RunInterruptsTaskVtable {
 pub static RUN_INTERRUPTS_TASK_VTABLE: rt::Const<(rt::VTable<RunInterruptsTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunInterruptsTaskVtable {
             destroy: RunInterruptsTask::destroy,
             delete: |p0| unsafe {
@@ -224,14 +224,10 @@ impl TracingCpuProfilerImpl {
             ))
             .0
             .arrow(),
-            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<
-                unique_ptr<RunInterruptsTask, default_delete<RunInterruptsTask>>,
-                RunInterruptsTask,
-            >(
-                &mut rt::scoped(make_unique::<
-                    RunInterruptsTask,
-                    unique_ptr<RunInterruptsTask, default_delete<RunInterruptsTask>>,
-                >(RunInterruptsTask::new((*this).isolate)))
+            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(
+                &mut rt::scoped(make_unique::<_, unique_ptr<RunInterruptsTask, default_delete<RunInterruptsTask>>>(
+                    RunInterruptsTask::new((*this).isolate),
+                ))
                 .0,
             ),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_127_VALUE.p() }),
@@ -274,9 +270,7 @@ impl TracingCpuProfilerImpl {
                     CpuProfilingOptions::construct_move(t.p(), options);
                     t.live()
                 },
-                unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             );
         }
     }
@@ -287,10 +281,7 @@ impl TracingCpuProfilerImpl {
             return;
         }
         CpuProfiler::stop_profiling((*this).profiler.arrow(), rt::EMPTY.as_ptr());
-        unique_ptr::<CpuProfiler, default_delete<CpuProfiler>>::reset::<()>(
-            &raw mut (*this).profiler,
-            std::ptr::null_mut::<CpuProfiler>(),
-        );
+        unique_ptr::<CpuProfiler, default_delete<CpuProfiler>>::reset::<()>(&raw mut (*this).profiler, ptr::null_mut());
     }
 }
 

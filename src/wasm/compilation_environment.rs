@@ -5,7 +5,8 @@
 //
 // From src/wasm/compilation-environment-inl.h, src/wasm/compilation-environment.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use std::ptr;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::memory::{Delete, OperatorDelete_2, shared_ptr};
 use crate::lib::optional::optional;
 use crate::src::base::vector::ConstVector;
@@ -33,7 +34,7 @@ impl CompilationEnv {
         Self {
             module: (*other).module,
             enabled_features: (*other).enabled_features,
-            fast_api_data: shared_ptr::<[FastApiData; 0], *mut FastApiData>::new_copy((*other).fast_api_data),
+            fast_api_data: shared_ptr::new_copy((*other).fast_api_data),
             module_coverage_data: <shared_ptr<WasmModuleCoverageData>>::new_move(
                 &raw mut (*other).module_coverage_data,
             ),
@@ -42,13 +43,13 @@ impl CompilationEnv {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <shared_ptr<WasmModuleCoverageData>>::destroy(&raw mut (*this).module_coverage_data);
-        shared_ptr::<[FastApiData; 0], *mut FastApiData>::destroy(&raw mut (*this).fast_api_data);
+        shared_ptr::destroy(&raw mut (*this).module_coverage_data);
+        shared_ptr::destroy(&raw mut (*this).fast_api_data);
     }
 }
 
 rt::forward!(CompilationEnv as NewWithZone<*mut CompilationEnv, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(CompilationEnv as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CompilationEnv as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl CompilationEnv {
     #[inline]
@@ -113,7 +114,7 @@ pub struct WireBytesStorageVtable {
 
 pub static WIRE_BYTES_STORAGE_VTABLE: rt::Const<(rt::VTable<WireBytesStorageVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WireBytesStorageVtable {
         destroy: WireBytesStorage::destroy,
         delete: |p0| unsafe {
@@ -218,7 +219,7 @@ pub struct CompilationEventCallbackVtable {
 pub static COMPILATION_EVENT_CALLBACK_VTABLE: rt::Const<(rt::VTable<CompilationEventCallbackVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CompilationEventCallbackVtable {
             destroy: CompilationEventCallback::destroy,
             delete: |p0| unsafe {
@@ -260,8 +261,8 @@ impl CompilationEnv {
         Self::new(
             NativeModule::module(native_module),
             NativeModule::enabled_features(native_module),
-            shared_ptr::<[FastApiData; 0], *mut FastApiData>::new_copy(*NativeModule::fast_api_data(native_module)),
-            <shared_ptr<WasmModuleCoverageData>>::new_copy(*NativeModule::coverage_data(native_module)),
+            shared_ptr::new_copy(*NativeModule::fast_api_data(native_module)),
+            shared_ptr::new_copy(*NativeModule::coverage_data(native_module)),
         )
     }
 }

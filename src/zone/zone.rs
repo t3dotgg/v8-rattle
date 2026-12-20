@@ -5,11 +5,12 @@
 // From src/zone/zone.cc, src/zone/zone.h
 
 use crate::include::v8_internal::{CppHeapPointerTagRange, KB};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::atomic::{AtomicBaseTrue, __atomic_base, __cxx_atomic_base_impl, atomic};
 use crate::lib::functional::{equal_to, function};
 use crate::lib::memory::{
-    New, allocator, uninitialized_copy, uninitialized_fill_n, uninitialized_value_construct_n, unique_ptr,
+    New, UninitializedCopy, allocator, uninitialized_copy, uninitialized_fill_n, uninitialized_value_construct_n,
+    unique_ptr,
 };
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
@@ -24,12 +25,12 @@ use crate::src::ast::scopes::{ClassScope, DeclarationScope, ModuleScope, Scope};
 use crate::src::ast::variables::Variable;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::flags::{BytecodeGraphBuilderFlags, Flags};
-use crate::src::base::hashing::hash;
+use crate::src::base::hashing::{Begin, End, hash};
 use crate::src::base::hashmap::AllocateArray;
 use crate::src::base::logging::{check, check_lt_3, check_not_null, unreachable};
 use crate::src::base::macros::round_up_usize;
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListTraits};
-use crate::src::base::vector::{ConstVector, Vector};
+use crate::src::base::vector::Vector;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
@@ -71,6 +72,7 @@ use crate::src::compiler::escape_analysis::{EffectGraphReducer, EscapeAnalysisTr
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::frame::Frame;
 use crate::src::compiler::frame_states::{FrameStateType, OutputFrameStateCombine};
+use crate::src::compiler::graph_assembler::Size;
 use crate::src::compiler::heap_refs::{
     ContextRef, FeedbackCellRef, FunctionTemplateInfoRef, HeapObjectRef, MapRef, NameRef, ObjectData, ObjectDataKind,
     ObjectRef, OptionalBytecodeArrayRef, OptionalHeapObjectRef, OptionalJSFunctionRef, OptionalObjectRef,
@@ -100,7 +102,6 @@ use crate::src::compiler::simplified_lowering_verifier::SimplifiedLoweringVerifi
 use crate::src::compiler::simplified_operator::{AssertNotNullOperator, SimplifiedOperatorBuilder};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::HeapConstantType;
-use crate::src::compiler::turboshaft::deopt_data::FrameStateDataInstr;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, GraphOrigin};
 use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::string_escape_analysis_reducer::{
@@ -178,10 +179,13 @@ use crate::src::zone::zone_containers::{
 };
 use crate::src::zone::zone_list::ZoneList;
 use crate::src::zone::zone_segment::Segment;
+use std::ptr;
 #[cfg(feature = "tests")]
 use crate::test_::common::node_observer_tester::CreationObserver;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::functional::{ConstructGenJitOptimizeClosure, __policy_func, __policy_storage};
+#[cfg(feature = "dchecks")]
+use crate::{lib::atomic::MEMORY_ORDER_SEQ_CST, src::base::macros::is_aligned, src::base::macros::round_down_usize};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -298,7 +302,7 @@ impl Zone {
     }
 
     #[inline]
-    pub unsafe fn make_ptr<T: Copy, T_2: Copy>(this: *mut Self, other: T) -> *mut T_2
+    pub unsafe fn make_ptr<T_2: Copy, T: Copy>(this: *mut Self, other: T) -> *mut T_2
     where
         T_2: ConstructWithOther<T>,
     {
@@ -316,7 +320,7 @@ impl Zone {
     ) -> *mut ZoneUnorderedSet<*mut T, hash<*mut T>, equal_to<*mut T>> {
         let memory = Self::allocate(this, size_of::<ZoneUnorderedSet<*mut T, hash<*mut T>, equal_to<*mut T>>>());
         let p = memory as *mut ZoneUnorderedSet<*mut T, hash<*mut T>, equal_to<*mut T>>;
-        ZoneUnorderedSet::<*mut T, hash<*mut T>, equal_to<*mut T>>::construct(p, zone, bucket_count);
+        ZoneUnorderedSet::construct(p, zone, bucket_count);
         p
     }
 
@@ -332,7 +336,7 @@ impl Zone {
     }
 
     #[inline]
-    pub unsafe fn make_js_heap_broker<T: Copy, T_2: Copy>(
+    pub unsafe fn make_js_heap_broker<T_2: Copy, T: Copy>(
         this: *mut Self,
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
@@ -350,7 +354,7 @@ impl Zone {
     }
 
     #[inline]
-    pub unsafe fn make_feedback_slot_kind_2<T: Copy, T_2: Copy>(
+    pub unsafe fn make_feedback_slot_kind_2<T_2: Copy, T: Copy>(
         this: *mut Self,
         p1: T,
         p2: FeedbackSlotKind,
@@ -382,7 +386,7 @@ impl Zone {
     }
 
     #[inline]
-    pub unsafe fn make_abstract_state<T: Copy, T_2: Copy>(
+    pub unsafe fn make_abstract_state<T_2: Copy, T: Copy>(
         this: *mut Self,
         mutable_state: T,
         immutable_state: T,
@@ -559,22 +563,7 @@ impl Zone {
         Self::allocate(this, length.wrapping_mul(size_of::<T>())) as *mut T
     }
 
-    #[inline]
-    pub unsafe fn allocate_array_2<T: Copy>(this: *mut Self, length: usize) -> *mut T {
-        // Defense-in-depth: ensure that the multiplication does not overflow as
-        // that would result in a too-small allocation and (likely) memory
-        // corruption afterwards.
-        check_lt_3!(length, usize::MAX / size_of::<T>(), c"length < std::numeric_limits<size_t>::max() / sizeof(T)");
-        Self::allocate(this, length * size_of::<T>()) as *mut T
-    }
-
     /// Allocates a Vector with 'length' uninitialized entries.
-    #[inline]
-    pub unsafe fn allocate_vector_2<T: Copy>(this: *mut Self, length: usize) -> Vector<T> {
-        let new_array = Self::allocate_array_2::<T>(this, length);
-        Vector::with_data(new_array, length)
-    }
-
     #[inline]
     pub unsafe fn allocate_vector<T: Copy>(this: *mut Self, length: usize) -> Vector<T> {
         let new_array = Self::allocate_array::<T>(this, length);
@@ -588,22 +577,19 @@ impl Zone {
         T: New,
     {
         let new_array = Self::allocate_array::<T>(this, length);
-        uninitialized_value_construct_n::<T>(new_array, length);
+        uninitialized_value_construct_n(new_array, length);
         Vector::with_data(new_array, length)
     }
 
     #[inline]
-    pub unsafe fn clone_vector_const<T: Copy>(this: *mut Self, v: ConstVector<T>) -> Vector<T> {
-        let new_array = Self::allocate_array::<T>(this, v.size());
-        uninitialized_copy::<*const T, T>(v.begin(), v.end(), new_array);
-        Vector::with_data(new_array, v.size())
-    }
-
-    #[inline]
-    pub unsafe fn clone_vector<T: Copy>(this: *mut Self, v: Vector<T>) -> Vector<T> {
-        let new_array = Self::allocate_array::<T>(this, v.size());
-        uninitialized_copy::<*mut T, T>(v.begin(), v.end(), new_array);
-        Vector::with_data(new_array, v.size())
+    pub unsafe fn clone_vector<T_2: Copy, T: Copy, U: Copy>(this: *mut Self, v: T) -> Vector<T_2>
+    where
+        T: Size + Begin<U> + End<U>,
+        U: UninitializedCopy<T_2, *mut T_2>,
+    {
+        let new_array = Self::allocate_array::<T_2>(this, <T as Size>::size(v));
+        uninitialized_copy(<T as Begin<U>>::begin(v), <T as End<U>>::end(v), new_array);
+        Vector::with_data(new_array, <T as Size>::size(v))
     }
 
     #[inline]
@@ -2261,7 +2247,7 @@ impl Zone {
         let p = memory as *mut MaglevCallerDetails;
         (*p).arguments = *args;
         (*p).deopt_frame = *args_2;
-        (*p).known_node_aspects = unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::new_move(args_3);
+        (*p).known_node_aspects = unique_ptr::new_move(args_3);
         (*p).loop_effects = *args_4;
         <ZoneUnorderedMap<TupleValueNode, *mut maglev_ir::Node, hash<TupleValueNode>>>::construct_copy(
             &raw mut (*p).unobserved_context_slot_stores,
@@ -2583,19 +2569,9 @@ impl Zone {
         length: usize,
         value: NodeRangesBlockState,
     ) -> Vector<NodeRangesBlockState> {
-        let new_array = Self::allocate_array_2::<NodeRangesBlockState>(this, length);
-        uninitialized_fill_n::<NodeRangesBlockState, usize>(new_array, length, &raw const value);
+        let new_array = Self::allocate_array::<NodeRangesBlockState>(this, length);
+        uninitialized_fill_n(new_array, length, &raw const value);
         Vector::with_data(new_array, length)
-    }
-
-    #[inline]
-    pub unsafe fn clone_vector_frame_state_data_instr(
-        this: *mut Self,
-        v: Vector<FrameStateDataInstr>,
-    ) -> Vector<FrameStateDataInstr> {
-        let new_array = Self::allocate_array_2::<FrameStateDataInstr>(this, v.size());
-        uninitialized_copy::<*mut FrameStateDataInstr, FrameStateDataInstr>(v.begin(), v.end(), new_array);
-        Vector::with_data(new_array, v.size())
     }
 
     /// Return array of 'length' elements back to Zone. These bytes can be reused
@@ -2658,6 +2634,9 @@ impl Zone {
 
     #[inline(always)]
     pub unsafe fn allocate_unchecked(this: *mut Self, size: usize) -> *mut rt::c_void {
+        rt::dcheck!((*this).position <= (*this).limit);
+        rt::dcheck!(size <= (*this).limit.wrapping_sub((*this).position));
+        rt::dcheck!(0 == (*this).position % Self::ALIGNMENT_IN_BYTES);
         let result = (*this).position as *mut rt::c_void;
         (*this).position = (*this).position.wrapping_add(size);
         result
@@ -2848,7 +2827,7 @@ pub struct ZoneAllocationPolicy {
 impl ZoneAllocationPolicy {
     /// Creates unusable allocation policy.
     #[inline]
-    pub unsafe fn new() -> Self { Self { zone: std::ptr::null_mut::<Zone>() } }
+    pub unsafe fn new() -> Self { Self { zone: ptr::null_mut() } }
 
     #[inline]
     pub unsafe fn with_zone(zone: *mut Zone) -> Self { Self { zone } }
@@ -2873,21 +2852,29 @@ pub const A_SAN_REDZONE_BYTES: usize = 0;
 
 impl Zone {
     pub unsafe fn construct(this: *mut Self, allocator: *mut AccountingAllocator, name: *const i8) {
-        (*this).allocation_size = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
-        (*this).segment_bytes_allocated = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).allocation_size = atomic::from_value(0);
+        (*this).segment_bytes_allocated = atomic::from_value(0);
         (*this).position = 0;
         (*this).limit = 0;
         (*this).allocator = allocator;
-        (*this).segment_head = std::ptr::null_mut::<Segment>();
+        (*this).segment_head = ptr::null_mut();
         (*this).name = name;
         (*this).sealed = false;
         AccountingAllocator::trace_zone_creation((*this).allocator, this);
     }
 
-    pub unsafe fn destroy(this: *mut Self) { Self::delete_all(this); }
+    pub unsafe fn destroy(this: *mut Self) {
+        Self::delete_all(this);
+        rt::dcheck!(
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
+                &raw const (*this).segment_bytes_allocated.base.base,
+                MEMORY_ORDER_SEQ_CST
+            ) == 0
+        );
+    }
 }
 
-rt::forward!(Zone as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Zone as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Zone {
     pub unsafe fn asan_new(this: *mut Self, mut size: usize) -> *mut rt::c_void {
@@ -2896,12 +2883,16 @@ impl Zone {
         size = round_up_usize(size, Self::ALIGNMENT_IN_BYTES as isize);
         // Check if the requested size is available without expanding.
         let size_with_redzone = size + A_SAN_REDZONE_BYTES;
+        rt::dcheck!((*this).position <= (*this).limit);
         if size_with_redzone > (*this).limit.wrapping_sub((*this).position) {
             Self::expand(this, size_with_redzone);
         }
+        rt::dcheck!(size_with_redzone <= (*this).limit.wrapping_sub((*this).position));
         let result = (*this).position;
         (*this).position = (*this).position.wrapping_add(size_with_redzone);
+        // DCHECK_EQ(redzone_position + A_SAN_REDZONE_BYTES, position);
         // Check that the result has the proper alignment and return it.
+        rt::dcheck!(is_aligned(result, Self::ALIGNMENT_IN_BYTES));
         result as *mut rt::c_void
     }
 
@@ -2923,7 +2914,7 @@ impl Zone {
                 Segment::end((*this).segment_head).wrapping_sub(Segment::start((*this).segment_head)),
             );
         }
-        Segment::set_next(keep, std::ptr::null_mut::<Segment>());
+        Segment::set_next(keep, ptr::null_mut());
         Self::delete_all(this);
         AccountingAllocator::trace_zone_creation((*this).allocator, this);
         // Un-poison the kept segment content so we can zap and reuse it.
@@ -2931,6 +2922,12 @@ impl Zone {
         (*this).segment_head = keep;
         (*this).position = round_up_usize(Segment::start(keep), Self::ALIGNMENT_IN_BYTES as isize);
         (*this).limit = Segment::end(keep);
+        rt::dcheck!(Self::allocation_size(this) < Self::ALIGNMENT_IN_BYTES);
+        rt::dcheck!(
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(
+                &raw const (*this).segment_bytes_allocated.base.base
+            ) == Segment::total_size(keep)
+        );
     }
 
     pub unsafe fn snapshot(this: *const Self) -> ZoneSnapshot {
@@ -2945,11 +2942,8 @@ impl Zone {
             // Commit the allocation_size of segment_head and disconnect the segments
             // list from the zone in order to ensure that tracing accounting allocator
             // will observe value including memory from the head segment.
-            atomic::<usize, AtomicBaseTrue<usize>>::assign(
-                &raw mut (*this).allocation_size,
-                Self::allocation_size(this),
-            );
-            (*this).segment_head = std::ptr::null_mut::<Segment>();
+            atomic::assign(&raw mut (*this).allocation_size, Self::allocation_size(this));
+            (*this).segment_head = ptr::null_mut();
         }
         AccountingAllocator::trace_zone_destruction((*this).allocator, this);
         // Traverse the chained list of segments and return them all to the allocator.
@@ -2964,7 +2958,7 @@ impl Zone {
         }
         (*this).limit = 0;
         (*this).position = 0;
-        atomic::<usize, AtomicBaseTrue<usize>>::assign(&raw mut (*this).allocation_size, 0);
+        atomic::assign(&raw mut (*this).allocation_size, 0);
     }
 
     /// Releases the current segment without performing any local bookkeeping
@@ -2980,6 +2974,8 @@ impl Zone {
     pub unsafe fn expand(this: *mut Self, size: usize) {
         // Make sure the requested size is already properly aligned and that
         // there isn't enough room in the Zone to satisfy the request.
+        rt::dcheck!(size == round_down_usize(size, Self::ALIGNMENT_IN_BYTES as isize));
+        rt::dcheck!((*this).limit.wrapping_sub((*this).position) < size);
         // Compute the new segment size. We use a 'high water mark'
         // strategy, where we increase the segment size every time we expand
         // except that we employ a maximum segment size when we delete. This
@@ -2994,7 +2990,7 @@ impl Zone {
         let min_new_size = SEGMENT_OVERHEAD.wrapping_add(size);
         // Guard against integer overflow.
         if new_size_no_overhead < size || new_size < SEGMENT_OVERHEAD {
-            V8::fatal_process_out_of_memory(std::ptr::null_mut::<Isolate>(), c"Zone".as_ptr(), NO_OOM_DETAILS.p());
+            V8::fatal_process_out_of_memory(ptr::null_mut(), c"Zone".as_ptr(), NO_OOM_DETAILS.p());
         }
         if new_size < Self::MINIMUM_SEGMENT_SIZE {
             new_size = Self::MINIMUM_SEGMENT_SIZE;
@@ -3006,12 +3002,13 @@ impl Zone {
             new_size = min_new_size.max(Self::MAXIMUM_SEGMENT_SIZE);
         }
         if new_size > 2147483647 {
-            V8::fatal_process_out_of_memory(std::ptr::null_mut::<Isolate>(), c"Zone".as_ptr(), NO_OOM_DETAILS.p());
+            V8::fatal_process_out_of_memory(ptr::null_mut(), c"Zone".as_ptr(), NO_OOM_DETAILS.p());
         }
         let segment = AccountingAllocator::allocate_segment((*this).allocator, new_size);
         if segment.is_null() {
-            V8::fatal_process_out_of_memory(std::ptr::null_mut::<Isolate>(), c"Zone".as_ptr(), NO_OOM_DETAILS.p());
+            V8::fatal_process_out_of_memory(ptr::null_mut(), c"Zone".as_ptr(), NO_OOM_DETAILS.p());
         }
+        rt::dcheck!(Segment::total_size(segment) >= new_size);
         AtomicBaseTrue::<usize>::add_assign(
             &raw mut (*this).segment_bytes_allocated.base,
             Segment::total_size(segment),
@@ -3021,12 +3018,14 @@ impl Zone {
         // Commit the allocation_size of segment_head if any, in order to ensure
         // that tracing accounting allocator will observe value including memory
         // from the previous head segment.
-        atomic::<usize, AtomicBaseTrue<usize>>::assign(&raw mut (*this).allocation_size, Self::allocation_size(this));
+        atomic::assign(&raw mut (*this).allocation_size, Self::allocation_size(this));
         (*this).segment_head = segment;
         AccountingAllocator::trace_allocate_segment((*this).allocator, segment);
         // Recompute 'top' and 'limit' based on the new segment.
         (*this).position = round_up_usize(Segment::start(segment), Self::ALIGNMENT_IN_BYTES as isize);
         (*this).limit = Segment::end(segment);
+        rt::dcheck!((*this).position <= (*this).limit);
+        rt::dcheck!(size <= (*this).limit.wrapping_sub((*this).position));
     }
 }
 
@@ -3069,14 +3068,13 @@ impl ZoneSnapshot {
         // Un-poison the trailing segment content so we can reuse or zap it later.
         if !(*this).segment_head.is_null() {
             let start = (*this).position as *mut rt::c_void;
+            rt::dcheck!(start >= Segment::start(current) as *mut rt::c_void);
+            rt::dcheck!(start <= Segment::end(current) as *mut rt::c_void);
             Segment::end(current).wrapping_sub(start as usize);
         }
         // Reset the Zone to the stored state.
-        atomic::<usize, AtomicBaseTrue<usize>>::assign(&raw mut (*zone).allocation_size, (*this).allocation_size);
-        atomic::<usize, AtomicBaseTrue<usize>>::assign(
-            &raw mut (*zone).segment_bytes_allocated,
-            (*this).segment_bytes_allocated,
-        );
+        atomic::assign(&raw mut (*zone).allocation_size, (*this).allocation_size);
+        atomic::assign(&raw mut (*zone).segment_bytes_allocated, (*this).segment_bytes_allocated);
         (*zone).position = (*this).position;
         (*zone).limit = (*this).limit;
         (*zone).segment_head = (*this).segment_head;

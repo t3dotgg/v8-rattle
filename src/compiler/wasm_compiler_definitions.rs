@@ -5,34 +5,36 @@
 //
 // From src/compiler/wasm-compiler-definitions.cc, src/compiler/wasm-compiler-definitions.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::lib::array::array;
-use crate::lib::optional::{OptionalDestructBaseTrue, __optional_storage_base, optional};
+use crate::lib::optional::{__optional_storage_base, optional};
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::span::span;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::src::base::flags::Flags;
-use crate::src::base::hashing::{HashValueWithP, hash_combine_5};
+use crate::src::base::hashing::{HashValueWithCreateArrayParameters, hash_combine_with_3_args_2};
 use crate::src::base::logging::unreachable;
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::base::strong_alias::EnforceBoundsCheck;
 use crate::src::codegen::interface_descriptors::{StaticCallInterfaceDescriptor, WasmFXResumeDescriptor};
 use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::reglist_base::RegListBase;
-use crate::src::codegen::signature::{LocationSignature, Signature, SignatureBuilder};
+use crate::src::codegen::signature::{FunctionSig, LocationSignature, MachineSignature, Signature, SignatureBuilder};
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::common::globals::{INVALID_WASM_SIGNATURE_HASH, kDontAdaptArgumentsSentinel};
 use crate::src::compiler::common_operator::{TrapId, trap_id};
 use crate::src::compiler::linkage::{CallDescriptor, CallDescriptorFlag, CallDescriptorKind};
-use crate::src::compiler::operator::{OperatorProperty, PrintOpcode};
+use crate::src::compiler::operator::{OpShl, OperatorProperty};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::sandbox::code_entrypoint_tag::{INVALID_ENTRYPOINT_TAG, WASM_ENTRYPOINT_TAG};
 use crate::src::wasm::compilation_environment::WireBytesStorage;
-use crate::src::wasm::signature_hashing::SignatureHasher;
-use crate::src::wasm::value_type::{HeapType, ValueType, ValueTypeBase};
-use crate::src::wasm::wasm_module::{LazilyGeneratedNames, ModuleWireBytes, TypeDefinition, WasmModule};
+use crate::src::wasm::signature_hashing::{SignatureHasher, iterate_signature_impl};
+use crate::src::wasm::value_type::{CanonicalValueType, HeapType, ValueType, ValueTypeBase};
+use crate::src::wasm::wasm_module::{LazilyGeneratedNames, TypeDefinition, WasmModule};
 use crate::src::wasm::wasm_opcodes::TrapReason;
 use crate::src::zone::zone::Zone;
 
@@ -87,18 +89,18 @@ pub unsafe fn print_wasm_type_check_config(os: *mut ostream, p: *const WasmTypeC
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const WasmTypeCheckConfig>: print_opcode(os: Self, p: *const WasmTypeCheckConfig) -> Self = print_wasm_type_check_config);
+rt::forward!(*mut ostream as OpShl<*const WasmTypeCheckConfig>: op_shl(os: Self, p: *const WasmTypeCheckConfig) -> Self = print_wasm_type_check_config);
 
 #[inline(always)]
 pub unsafe fn hash_value(p: *const WasmTypeCheckConfig) -> usize {
-    hash_combine_5::<u32, u32, SubtypeCheckExactness>(
+    hash_combine_with_3_args_2::<u32, u32, SubtypeCheckExactness, SubtypeCheckExactness>(
         (*p).from.base.raw_bit_field(),
         &(*p).to.base.raw_bit_field(),
         &raw const (*p).exactness,
     )
 }
 
-rt::forward!(*const WasmTypeCheckConfig as HashValueWithP: hash_value(p: Self) -> usize = hash_value);
+rt::forward!(*const WasmTypeCheckConfig as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value);
 
 pub const CHAR_WIDTH_BAILOUT_SENTINEL: i32 = 3;
 
@@ -109,10 +111,9 @@ pub enum NullCheckStrategy {
     TrapHandler,
 }
 
-pub const NEEDS_BOUNDS_CHECK: EnforceBoundsCheck = EnforceBoundsCheck { value: true, _of: std::marker::PhantomData };
+pub const NEEDS_BOUNDS_CHECK: EnforceBoundsCheck = EnforceBoundsCheck { value: true, _of: PhantomData };
 
-pub const CAN_OMIT_BOUNDS_CHECK: EnforceBoundsCheck =
-    EnforceBoundsCheck { value: false, _of: std::marker::PhantomData };
+pub const CAN_OMIT_BOUNDS_CHECK: EnforceBoundsCheck = EnforceBoundsCheck { value: false, _of: PhantomData };
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -166,13 +167,40 @@ where
     let extra_params: i32 = if extra_callable_param { 2 } else { 1 };
     let mut locations = SignatureBuilder::<LocationSignature, LinkageLocation>::new(
         zone,
-        Signature::<T>::return_count(sig),
-        Signature::<T>::parameter_count(sig).wrapping_add(extra_params as usize),
+        Signature::return_count(sig),
+        Signature::parameter_count(sig).wrapping_add(extra_params as usize),
     );
     // untagged_parameter_slots
     // untagged_return_slots
-    <*const Signature<T> as IterateSignatureImpl<SignatureBuilder<LocationSignature, LinkageLocation>>>::iterate_signature_impl(sig, extra_callable_param, &raw mut locations, std::ptr::null_mut::<i32>(), parameter_slots, std::ptr::null_mut::<i32>(), return_slots);
-    SignatureBuilder::<LocationSignature, LinkageLocation>::get(&raw const locations)
+    <*const Signature<T> as IterateSignatureImpl<SignatureBuilder<LocationSignature, LinkageLocation>>>::iterate_signature_impl(sig, extra_callable_param, &raw mut locations, ptr::null_mut(), parameter_slots, ptr::null_mut(), return_slots);
+    SignatureBuilder::get(&raw const locations)
+}
+
+pub unsafe fn build_locations_value_type(
+    zone: *mut Zone,
+    sig: *const FunctionSig,
+    extra_callable_param: bool,
+    parameter_slots: *mut i32,
+    return_slots: *mut i32,
+) -> *mut LocationSignature {
+    let extra_params: i32 = if extra_callable_param { 2 } else { 1 };
+    let mut locations = SignatureBuilder::<LocationSignature, LinkageLocation>::new(
+        zone,
+        FunctionSig::return_count(sig),
+        FunctionSig::parameter_count_value_type(sig).wrapping_add(extra_params as usize),
+    );
+    // untagged_parameter_slots
+    // untagged_return_slots
+    iterate_signature_impl(
+        sig,
+        extra_callable_param,
+        &raw mut locations,
+        ptr::null_mut(),
+        parameter_slots,
+        ptr::null_mut(),
+        return_slots,
+    );
+    SignatureBuilder::get(&raw const locations)
 }
 
 pub trait IterateSignatureImpl<ResultCollector>: Sized {
@@ -187,6 +215,10 @@ pub trait IterateSignatureImpl<ResultCollector>: Sized {
     );
 }
 
+rt::forward!(*mut Zone as BuildLocations<MachineType>: build_locations(zone: Self, sig: *const MachineSignature, extra_callable_param: bool, parameter_slots: *mut i32, return_slots: *mut i32) -> *mut LocationSignature = build_locations::<MachineType>);
+rt::forward!(*mut Zone as BuildLocations<CanonicalValueType>: build_locations(zone: Self, sig: *const Signature<CanonicalValueType>, extra_callable_param: bool, parameter_slots: *mut i32, return_slots: *mut i32) -> *mut LocationSignature = build_locations::<CanonicalValueType>);
+rt::forward!(*mut Zone as BuildLocations<ValueType>: build_locations(zone: Self, sig: *const FunctionSig, extra_callable_param: bool, parameter_slots: *mut i32, return_slots: *mut i32) -> *mut LocationSignature = build_locations_value_type);
+
 pub unsafe fn get_exactness(module: *const WasmModule, target: HeapType) -> SubtypeCheckExactness {
     // For exact target types, an exact match is needed for correctness;
     // for final target types, it's a performance optimization.
@@ -194,6 +226,7 @@ pub unsafe fn get_exactness(module: *const WasmModule, target: HeapType) -> Subt
     // supertype instead of the object's map.
     // See Liftoff's {subtype_check()} for detailed explanation.
     if !target.base.has_index() {
+        rt::dcheck!(!target.base.is_exact()); // The spec only allows exact index types.
         return SubtypeCheckExactness::MayBeSubtype;
     }
     let type_ = WasmModule::type_(module, target.ref_index());
@@ -215,44 +248,37 @@ pub unsafe fn get_debug_name(
 ) -> string_view {
     let mut module_bytes = WireBytesStorage::get_module_bytes(wire_bytes);
     // V8_ENABLE_WASM_SIMD256_REVEC
-    if __optional_storage_base::<ModuleWireBytes, OptionalDestructBaseTrue<ModuleWireBytes>>::has_value_2(
-        &raw const module_bytes.base.base.base.base.base,
-    ) && (V8_FLAGS.trace_turbo.to_bool()
-        || V8_FLAGS.trace_turbo_scheduled.to_bool()
-        || V8_FLAGS.trace_turbo_graph.to_bool()
-        || V8_FLAGS.print_wasm_code.to_bool()
-        || V8_FLAGS.trace_wasm_revectorize.to_bool())
+    if __optional_storage_base::has_value_2(&raw const module_bytes.base.base.base.base.base)
+        && (V8_FLAGS.trace_turbo.to_value()
+            || V8_FLAGS.trace_turbo_scheduled.to_value()
+            || V8_FLAGS.trace_turbo_graph.to_value()
+            || V8_FLAGS.print_wasm_code.to_value()
+            || V8_FLAGS.trace_wasm_revectorize.to_value())
     {
         let name = LazilyGeneratedNames::lookup_function_name(
             &raw mut (*(module as *mut WasmModule)).lazily_generated_names,
-            *optional::<ModuleWireBytes>::value_mut_2(&raw mut module_bytes),
+            *optional::value_mut_2(&raw mut module_bytes),
             index as u32,
         );
         if !name.is_empty() {
             let name_len = name.length() as i32;
-            let index_name = Zone::allocate_array_2::<i8>(zone, name_len as usize);
+            let index_name = Zone::allocate_array::<i8>(zone, name_len as usize);
             rt::memcpy(
                 index_name as *mut rt::c_void,
-                (*optional::<ModuleWireBytes>::arrow_mut(&raw mut module_bytes)).start().offset(name.offset() as isize)
+                (*optional::arrow_mut(&raw mut module_bytes)).start().offset(name.offset() as isize)
                     as *const rt::c_void,
                 name_len as usize,
             );
-            return string_view::with_s(index_name, name_len as usize);
+            return string_view::with_value(index_name, name_len as usize);
         }
     }
     rt::local!(name_vector, array<i8, 24>);
-    let name_len = sn_print_f(
-        <span<i8>>::from_array_mut::<array<i8, 24>, 24>(name_vector),
-        c"wasm-function#%d".as_ptr(),
-        rt::va!(index),
-    );
-    let index_name = Zone::allocate_array_2::<i8>(zone, name_len as usize);
-    rt::memcpy(
-        index_name as *mut rt::c_void,
-        array::<i8, 24>::data_mut(name_vector) as *const rt::c_void,
-        name_len as usize,
-    );
-    string_view::with_s(index_name, name_len as usize)
+    let name_len =
+        snprintf(<span<i8>>::from_array_mut::<24, _>(name_vector), c"wasm-function#%d".as_ptr(), rt::va!(index));
+    // DCHECK(name_len > 0 && static_cast<size_t>(name_len) < name_vector.size());
+    let index_name = Zone::allocate_array::<i8>(zone, name_len as usize);
+    rt::memcpy(index_name as *mut rt::c_void, array::data_mut(name_vector) as *const rt::c_void, name_len as usize);
+    string_view::with_value(index_name, name_len as usize)
 }
 
 pub unsafe fn get_trap_id_for_trap(reason: TrapReason) -> TrapId {
@@ -418,7 +444,7 @@ pub unsafe fn get_continuation_resume_descriptor(zone: *mut Zone) -> *mut CallDe
         INVALID_ENTRYPOINT_TAG,
         target_type,
         target_loc,
-        SignatureBuilder::<LocationSignature, LinkageLocation>::get(&raw const locations),
+        SignatureBuilder::get(&raw const locations),
         0,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(
             /* properties */ OperatorProperty::NoProperties,
@@ -427,7 +453,7 @@ pub unsafe fn get_continuation_resume_descriptor(zone: *mut Zone) -> *mut CallDe
         callee_save_fp_registers,
         <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(/* flags */ CallDescriptorFlag::NoFlags),
         c"wasm-resume".as_ptr(),
-        RegListBase::<Register>::new(),
+        RegListBase::new(),
         0,
         0,
         kDontAdaptArgumentsSentinel,
@@ -442,8 +468,8 @@ pub unsafe fn get_wasm_call_descriptor<T: Copy>(
     need_frame_state: bool,
 ) -> *mut CallDescriptor
 where
-    *const Signature<T>: IterateSignatureImpl<SignatureBuilder<LocationSignature, LinkageLocation>>
-        + IterateSignatureImpl<SignatureHasher>,
+    *mut Zone: BuildLocations<T>,
+    *const Signature<T>: IterateSignatureImpl<SignatureHasher>,
 {
     if matches!(call_kind, WasmCallKind::WasmContinuation) {
         return get_continuation_resume_descriptor(zone);
@@ -453,8 +479,13 @@ where
     let extra_callable_param = matches!(call_kind, WasmCallKind::WasmImportWrapper | WasmCallKind::WasmCapiFunction);
     let mut parameter_slots: i32 = 0;
     let mut return_slots: i32 = 0;
-    let location_sig =
-        build_locations::<T>(zone, fsig, extra_callable_param, &raw mut parameter_slots, &raw mut return_slots);
+    let location_sig = <*mut Zone as BuildLocations<T>>::build_locations(
+        zone,
+        fsig,
+        extra_callable_param,
+        &raw mut parameter_slots,
+        &raw mut return_slots,
+    );
     let callee_save_registers = RegListBase::<Register>::new();
     let callee_save_fp_registers = RegListBase::<XMMRegister>::new();
     // The target for wasm calls is always a code object.
@@ -514,11 +545,21 @@ where
         callee_save_fp_registers,
         flags,
         c"wasm-call".as_ptr(),
-        RegListBase::<Register>::new(),
+        RegListBase::new(),
         return_slots as usize,
         signature_hash,
         kDontAdaptArgumentsSentinel,
     )
+}
+
+pub trait BuildLocations<T>: Sized {
+    unsafe fn build_locations(
+        zone: *mut Zone,
+        sig: *const Signature<T>,
+        extra_callable_param: bool,
+        parameter_slots: *mut i32,
+        return_slots: *mut i32,
+    ) -> *mut LocationSignature;
 }
 
 pub unsafe fn print_check_for_null(os: *mut ostream, null_check: CheckForNull) -> *mut ostream {
@@ -532,4 +573,4 @@ pub unsafe fn print_check_for_null(os: *mut ostream, null_check: CheckForNull) -
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<CheckForNull>: print_opcode(os: Self, null_check: CheckForNull) -> Self = print_check_for_null);
+rt::forward!(*mut ostream as OpShl<CheckForNull>: op_shl(os: Self, null_check: CheckForNull) -> Self = print_check_for_null);

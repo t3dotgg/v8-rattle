@@ -4,9 +4,9 @@
 //
 // From test/unittests/heap/weak-references-unittest.cc
 
+use std::ptr;
 use crate::instance_types;
 use crate::include::v8_persistent_handle::Global;
-use crate::include::v8_value::Value;
 use crate::lib::memory::{
     UniquePtrWeakReferencesTestEmptyWeakArrayTest,
     UniquePtrWeakReferencesTestObjectWithClearedWeakReferencePromotedTest,
@@ -22,7 +22,7 @@ use crate::lib::memory::{
     allocator, default_delete, make_unique, unique_ptr,
 };
 use crate::lib::string::string;
-use crate::lib::variant::{UnionZone, __traits_2, variant_2};
+use crate::lib::variant::{UnionZone, __traits, variant_2};
 use crate::src::api::api::Utils;
 use crate::src::base::logging;
 use crate::src::base::logging::{
@@ -46,14 +46,12 @@ use crate::src::heap::memory_allocator::MemoryAllocator;
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::ic::handler_configuration::LoadHandler;
 use crate::src::objects::casting::cast;
-use crate::src::objects::cell::Cell;
-use crate::src::objects::code::{Code, CodeWrapper};
+use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::data_handler::DataHandler;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::fixed_array::{
-    DEFAULT_MODE, FixedArray, TaggedArrayBase, TaggedArrayBaseProtectedWeakFixedArray, TrustedFixedArray,
-    WeakArrayList, WeakFixedArray,
+    DEFAULT_MODE, FixedArray, TaggedArrayBase, TaggedArrayBaseProtectedWeakFixedArray, WeakArrayList, WeakFixedArray,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{
@@ -61,7 +59,6 @@ use crate::src::objects::heap_object::{
     is_weak_fixed_array_heap_object,
 };
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::map::Map;
 use crate::src::objects::maybe_object::CLEARED_WEAK_VALUE;
 use crate::src::objects::object_predicates::is_smi;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
@@ -71,7 +68,7 @@ use crate::src::objects::tagged::{
     Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionTrustedObject, make_weak,
 };
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::{MaybeObject, Union};
+use crate::src::objects::union::MaybeObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
@@ -99,14 +96,12 @@ pub unsafe fn create_load_handler_for_test(factory: *mut Factory, allocation: Al
     DataHandler::set_smi_handler(result.arrow().arrow() as *mut DataHandler, Smi::zero());
     DataHandler::set_validity_cell(
         result.arrow().arrow() as *mut DataHandler,
-        TaggedUnion::<Union<Smi, Cell>, TaggedObject>::from_tagged_smi(Smi::zero()),
+        TaggedUnion::from_tagged_smi(Smi::zero()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     DataHandler::set_data1(
         result.arrow().arrow() as *mut DataHandler,
-        TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
-            Smi::zero(),
-        ),
+        TaggedUnion::from_tagged_smi(Smi::zero()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     result
@@ -121,9 +116,7 @@ pub struct WeakReferencesTestWeakReferencesBasicTest {
 impl WeakReferencesTestWeakReferencesBasicTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
@@ -140,7 +133,7 @@ impl WeakReferencesTestWeakReferencesBasicTest {
             ),
             AllocationType::Young,
         );
-        if !FlagValues::SINGLE_GENERATION.to_bool() {
+        if !FlagValues::SINGLE_GENERATION.to_value() {
             check!(HeapLayout::in_young_generation_heap_object(lh.deref().base), c"HeapLayout::InYoungGeneration(*lh)");
         }
         let code_object = DataHandler::data1(lh.arrow().arrow() as *const DataHandler);
@@ -150,9 +143,7 @@ impl WeakReferencesTestWeakReferencesBasicTest {
         let _cmp = cmp_eq_impl_maybe_object(code_object, DataHandler::data1(lh.arrow().arrow() as *const DataHandler));
         rt::check!(_cmp, v8_fatal, c"code_object == lh->data1()");
         {
-            let _inner_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            let _inner_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >,
@@ -160,12 +151,10 @@ impl WeakReferencesTestWeakReferencesBasicTest {
             // Create a new Code.
             rt::object!(
                 assm = Assembler::construct_zone(
-                    &variant_2::<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>::new::<
+                    &variant_2::<__traits<*mut Zone, *mut AccountingAllocator>, UnionZone>::new::<
+                        _,
                         *mut AccountingAllocator,
-                        *mut AccountingAllocator,
-                    >(Isolate::allocator(WithIsolateScopeMixin::<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >::i_isolate(
+                    >(Isolate::allocator(WithIsolateScopeMixin::i_isolate(
                         this as *const WithIsolateScopeMixin<
                             WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                         >
@@ -180,7 +169,7 @@ impl WeakReferencesTestWeakReferencesBasicTest {
                         generating_embedded_builtin: false,
                         code_range_base: 0,
                         collect_win64_unwind_info: false,
-                        emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                        emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                         is_wasm: false
                     },
                     unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new()
@@ -190,9 +179,7 @@ impl WeakReferencesTestWeakReferencesBasicTest {
             let mut desc = CodeDesc::new();
             Assembler::get_code_isolate(
                 assm,
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >,
@@ -202,9 +189,7 @@ impl WeakReferencesTestWeakReferencesBasicTest {
             let code: Handle<Code> = {
                 rt::local!(
                     t = CodeBuilder::construct(
-                        WithIsolateScopeMixin::<
-                            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                        >::i_isolate(
+                        WithIsolateScopeMixin::i_isolate(
                             this as *const WithIsolateScopeMixin<
                                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                             >
@@ -219,7 +204,11 @@ impl WeakReferencesTestWeakReferencesBasicTest {
             // We cannot store the Code object itself into the tagged field as it will
             // be located outside of the main pointer compression cage when the sandbox
             // is enabled. So instead we use the Code's wrapper object.
-            DataHandler::set_data1(lh.arrow().arrow() as *mut DataHandler, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<CodeWrapper>(make_weak::<CodeWrapper>(Code::wrapper(code.arrow().arrow()))), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+            DataHandler::set_data1(
+                lh.arrow().arrow() as *mut DataHandler,
+                TaggedUnion::from_tagged_weak(make_weak(Code::wrapper(code.arrow().arrow()))),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
+            );
             let mut code_wrapper_heap_object = TaggedHeapObject::new();
             check!(
                 DataHandler::data1(lh.arrow().arrow() as *const DataHandler)
@@ -227,10 +216,7 @@ impl WeakReferencesTestWeakReferencesBasicTest {
                     .get_heap_object_if_weak_weak(&raw mut code_wrapper_heap_object),
                 c"lh->data1().GetHeapObjectIfWeak(&code_wrapper_heap_object)"
             );
-            let _cmp = cmp_eq_impl_tagged_heap_object::<CodeWrapper>(
-                Code::wrapper(code.arrow().arrow()),
-                code_wrapper_heap_object,
-            );
+            let _cmp = cmp_eq_impl_tagged_heap_object(Code::wrapper(code.arrow().arrow()), code_wrapper_heap_object);
             rt::check!(_cmp, v8_fatal, c"code->wrapper() == code_wrapper_heap_object");
             TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
             check!(
@@ -239,10 +225,7 @@ impl WeakReferencesTestWeakReferencesBasicTest {
                     .get_heap_object_if_weak_weak(&raw mut code_wrapper_heap_object),
                 c"lh->data1().GetHeapObjectIfWeak(&code_wrapper_heap_object)"
             );
-            let _cmp = cmp_eq_impl_tagged_heap_object::<CodeWrapper>(
-                Code::wrapper(code.arrow().arrow()),
-                code_wrapper_heap_object,
-            );
+            let _cmp = cmp_eq_impl_tagged_heap_object(Code::wrapper(code.arrow().arrow()), code_wrapper_heap_object);
             rt::check!(_cmp, v8_fatal, c"code->wrapper() == code_wrapper_heap_object");
         }
         TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
@@ -257,7 +240,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakReferencesBasic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 38)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 38), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 38), UniquePtrWeakReferencesTestWeakReferencesBasicTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakReferencesTestWeakReferencesBasicTest>, UniquePtrWeakReferencesTestWeakReferencesBasicTest>(TestFactoryImpl::<WeakReferencesTestWeakReferencesBasicTest>::new_weak_references_test_weak_references_basic_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakReferencesBasic".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 38)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 38), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 38), UniquePtrWeakReferencesTestWeakReferencesBasicTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestWeakReferencesBasicTest>(TestFactoryImpl::<WeakReferencesTestWeakReferencesBasicTest>::new_weak_references_test_weak_references_basic_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -291,7 +274,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_REFERENCES_BASIC_TEST_VTABLE: rt::Const<(
     rt::VTable<WeakReferencesTestWeakReferencesBasicTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestWeakReferencesBasicTestVtable {
         destroy: WeakReferencesTestWeakReferencesBasicTest::destroy,
         delete: |p0| unsafe {
@@ -316,9 +299,7 @@ impl WeakReferencesTestWeakReferencesOldToOldTest {
         // Like WeakReferencesBasic, but the updated weak slot is in the old space,
         // and referring to an old space object.
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
@@ -326,7 +307,7 @@ impl WeakReferencesTestWeakReferencesOldToOldTest {
         );
         let _manual_evacuation_candidate_selection_scope =
             rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
-        let lh = DirectHandle::<LoadHandler>::from_handle(create_load_handler_for_test(
+        let lh = DirectHandle::from_handle(create_load_handler_for_test(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
@@ -340,7 +321,7 @@ impl WeakReferencesTestWeakReferencesOldToOldTest {
             c"heap()->InOldSpace(*lh)"
         );
         // Create a new FixedArray which the LoadHandler will point to.
-        let fixed_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let fixed_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ) as *mut FactoryBase<Factory>,
@@ -357,9 +338,7 @@ impl WeakReferencesTestWeakReferencesOldToOldTest {
         );
         DataHandler::set_data1(
             lh.arrow().arrow().arrow() as *mut DataHandler,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
-                FixedArray,
-            >(make_weak::<FixedArray>(fixed_array.deref())),
+            TaggedUnion::from_tagged_weak(make_weak(fixed_array.deref())),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         let page_before_gc = NormalPage::from_heap_object(fixed_array.deref().base);
@@ -379,7 +358,7 @@ impl WeakReferencesTestWeakReferencesOldToOldTest {
                 .get_heap_object_if_weak_weak(&raw mut heap_object),
             c"lh->data1().GetHeapObjectIfWeak(&heap_object)"
         );
-        let _cmp = cmp_eq_impl_heap_object::<FixedArray>(heap_object, fixed_array.deref());
+        let _cmp = cmp_eq_impl_heap_object(heap_object, fixed_array.deref());
         rt::check!(_cmp, v8_fatal, c"heap_object == *fixed_array");
     }
 }
@@ -388,7 +367,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_REFERENCES_OLD_TO_OLD_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_weak_references_test_weak_references_old_to_old_test_test_info() {
     *WEAK_REFERENCES_TEST_WEAK_REFERENCES_OLD_TO_OLD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakReferencesOldToOld".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 82)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 82), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 82), UniquePtrWeakReferencesTestWeakReferencesOldToOldTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakReferencesTestWeakReferencesOldToOldTest>, UniquePtrWeakReferencesTestWeakReferencesOldToOldTest>(TestFactoryImpl::<WeakReferencesTestWeakReferencesOldToOldTest>::new_weak_references_test_weak_references_old_to_old_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakReferencesOldToOld".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 82)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 82), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 82), UniquePtrWeakReferencesTestWeakReferencesOldToOldTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestWeakReferencesOldToOldTest>(TestFactoryImpl::<WeakReferencesTestWeakReferencesOldToOldTest>::new_weak_references_test_weak_references_old_to_old_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -422,7 +401,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_REFERENCES_OLD_TO_OLD_TEST_VTABLE: rt::Cons
     rt::VTable<WeakReferencesTestWeakReferencesOldToOldTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestWeakReferencesOldToOldTestVtable {
         destroy: WeakReferencesTestWeakReferencesOldToOldTest::destroy,
         delete: |p0| unsafe {
@@ -446,19 +425,17 @@ impl WeakReferencesTestWeakReferencesOldToNewTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Like WeakReferencesBasic, but the updated weak slot is in the old space,
         // and referring to an new space object.
-        if FlagValues::SINGLE_GENERATION.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
             ))
         );
-        let lh = DirectHandle::<LoadHandler>::from_handle(create_load_handler_for_test(
+        let lh = DirectHandle::from_handle(create_load_handler_for_test(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
@@ -472,7 +449,7 @@ impl WeakReferencesTestWeakReferencesOldToNewTest {
             c"heap()->InOldSpace(*lh)"
         );
         // Create a new FixedArray which the LoadHandler will point to.
-        let fixed_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let fixed_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ) as *mut FactoryBase<Factory>,
@@ -486,9 +463,7 @@ impl WeakReferencesTestWeakReferencesOldToNewTest {
         );
         DataHandler::set_data1(
             lh.arrow().arrow().arrow() as *mut DataHandler,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
-                FixedArray,
-            >(make_weak::<FixedArray>(fixed_array.deref())),
+            TaggedUnion::from_tagged_weak(make_weak(fixed_array.deref())),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
@@ -499,7 +474,7 @@ impl WeakReferencesTestWeakReferencesOldToNewTest {
                 .get_heap_object_if_weak_weak(&raw mut heap_object),
             c"lh->data1().GetHeapObjectIfWeak(&heap_object)"
         );
-        let _cmp = cmp_eq_impl_heap_object::<FixedArray>(heap_object, fixed_array.deref());
+        let _cmp = cmp_eq_impl_heap_object(heap_object, fixed_array.deref());
         rt::check!(_cmp, v8_fatal, c"heap_object == *fixed_array");
     }
 }
@@ -508,7 +483,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_REFERENCES_OLD_TO_NEW_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_weak_references_test_weak_references_old_to_new_test_test_info() {
     *WEAK_REFERENCES_TEST_WEAK_REFERENCES_OLD_TO_NEW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakReferencesOldToNew".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 109)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 109), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 109), UniquePtrWeakReferencesTestWeakReferencesOldToNewTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakReferencesTestWeakReferencesOldToNewTest>, UniquePtrWeakReferencesTestWeakReferencesOldToNewTest>(TestFactoryImpl::<WeakReferencesTestWeakReferencesOldToNewTest>::new_weak_references_test_weak_references_old_to_new_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakReferencesOldToNew".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 109)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 109), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 109), UniquePtrWeakReferencesTestWeakReferencesOldToNewTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestWeakReferencesOldToNewTest>(TestFactoryImpl::<WeakReferencesTestWeakReferencesOldToNewTest>::new_weak_references_test_weak_references_old_to_new_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -542,7 +517,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_REFERENCES_OLD_TO_NEW_TEST_VTABLE: rt::Cons
     rt::VTable<WeakReferencesTestWeakReferencesOldToNewTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestWeakReferencesOldToNewTestVtable {
         destroy: WeakReferencesTestWeakReferencesOldToNewTest::destroy,
         delete: |p0| unsafe {
@@ -564,21 +539,19 @@ pub struct WeakReferencesTestWeakReferencesOldToNewScavengedTest {
 
 impl WeakReferencesTestWeakReferencesOldToNewScavengedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::SINGLE_GENERATION.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
         // Like WeakReferencesBasic, but the updated weak slot is in the old space,
         // and referring to an new space object, which is then scavenged.
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
             ))
         );
-        let lh = DirectHandle::<LoadHandler>::from_handle(create_load_handler_for_test(
+        let lh = DirectHandle::from_handle(create_load_handler_for_test(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
@@ -592,7 +565,7 @@ impl WeakReferencesTestWeakReferencesOldToNewScavengedTest {
             c"heap()->InOldSpace(*lh)"
         );
         // Create a new FixedArray which the LoadHandler will point to.
-        let fixed_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let fixed_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ) as *mut FactoryBase<Factory>,
@@ -606,9 +579,7 @@ impl WeakReferencesTestWeakReferencesOldToNewScavengedTest {
         );
         DataHandler::set_data1(
             lh.arrow().arrow().arrow() as *mut DataHandler,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
-                FixedArray,
-            >(make_weak::<FixedArray>(fixed_array.deref())),
+            TaggedUnion::from_tagged_weak(make_weak(fixed_array.deref())),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         TestWithHeapInternals::invoke_minor_gc(this as *mut TestWithHeapInternals);
@@ -619,7 +590,7 @@ impl WeakReferencesTestWeakReferencesOldToNewScavengedTest {
                 .get_heap_object_if_weak_weak(&raw mut heap_object),
             c"lh->data1().GetHeapObjectIfWeak(&heap_object)"
         );
-        let _cmp = cmp_eq_impl_heap_object::<FixedArray>(heap_object, fixed_array.deref());
+        let _cmp = cmp_eq_impl_heap_object(heap_object, fixed_array.deref());
         rt::check!(_cmp, v8_fatal, c"heap_object == *fixed_array");
     }
 }
@@ -629,40 +600,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_REFERENCES_OLD_TO_NEW_SCAVENGED_TEST_TEST_I
 
 pub unsafe fn start_weak_references_test_weak_references_old_to_new_scavenged_test_test_info() {
     *WEAK_REFERENCES_TEST_WEAK_REFERENCES_OLD_TO_NEW_SCAVENGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"WeakReferencesOldToNewScavenged".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                131,
-            ))
-            .0,
-            get_type_id_test_with_heap_internals_and_context(),
-            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(),
-                131,
-            ),
-            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(),
-                131,
-            ),
-            UniquePtrWeakReferencesTestWeakReferencesOldToNewScavengedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WeakReferencesTestWeakReferencesOldToNewScavengedTest>,
-                    UniquePtrWeakReferencesTestWeakReferencesOldToNewScavengedTest,
-                >(TestFactoryImpl::<
-                    WeakReferencesTestWeakReferencesOldToNewScavengedTest,
-                >::new_weak_references_test_weak_references_old_to_new_scavenged_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakReferencesOldToNewScavenged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 131)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 131), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 131), UniquePtrWeakReferencesTestWeakReferencesOldToNewScavengedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestWeakReferencesOldToNewScavengedTest>(TestFactoryImpl::<WeakReferencesTestWeakReferencesOldToNewScavengedTest>::new_weak_references_test_weak_references_old_to_new_scavenged_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -698,7 +636,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_REFERENCES_OLD_TO_NEW_SCAVENGED_TEST_VTABLE
     rt::VTable<WeakReferencesTestWeakReferencesOldToNewScavengedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestWeakReferencesOldToNewScavengedTestVtable {
         destroy: WeakReferencesTestWeakReferencesOldToNewScavengedTest::destroy,
         delete: |p0| unsafe {
@@ -723,9 +661,7 @@ impl WeakReferencesTestWeakReferencesOldToClearedTest {
         // Like WeakReferencesBasic, but the updated weak slot is in the old space,
         // and is cleared.
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
@@ -733,7 +669,7 @@ impl WeakReferencesTestWeakReferencesOldToClearedTest {
         );
         let _manual_evacuation_candidate_selection_scope =
             rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
-        let lh = DirectHandle::<LoadHandler>::from_handle(create_load_handler_for_test(
+        let lh = DirectHandle::from_handle(create_load_handler_for_test(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
@@ -746,7 +682,11 @@ impl WeakReferencesTestWeakReferencesOldToClearedTest {
             ),
             c"heap()->InOldSpace(*lh)"
         );
-        DataHandler::set_data1(lh.arrow().arrow().arrow() as *mut DataHandler, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        DataHandler::set_data1(
+            lh.arrow().arrow().arrow() as *mut DataHandler,
+            TaggedUnion::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
+        );
         TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         check!(
             DataHandler::data1(lh.arrow().arrow().arrow() as *const DataHandler).base.is_cleared_weak(),
@@ -760,7 +700,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_REFERENCES_OLD_TO_CLEARED_TEST_TEST_INFO: r
 
 pub unsafe fn start_weak_references_test_weak_references_old_to_cleared_test_test_info() {
     *WEAK_REFERENCES_TEST_WEAK_REFERENCES_OLD_TO_CLEARED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakReferencesOldToCleared".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 153)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 153), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 153), UniquePtrWeakReferencesTestWeakReferencesOldToClearedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakReferencesTestWeakReferencesOldToClearedTest>, UniquePtrWeakReferencesTestWeakReferencesOldToClearedTest>(TestFactoryImpl::<WeakReferencesTestWeakReferencesOldToClearedTest>::new_weak_references_test_weak_references_old_to_cleared_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakReferencesOldToCleared".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 153)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 153), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 153), UniquePtrWeakReferencesTestWeakReferencesOldToClearedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestWeakReferencesOldToClearedTest>(TestFactoryImpl::<WeakReferencesTestWeakReferencesOldToClearedTest>::new_weak_references_test_weak_references_old_to_cleared_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -794,7 +734,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_REFERENCES_OLD_TO_CLEARED_TEST_VTABLE: rt::
     rt::VTable<WeakReferencesTestWeakReferencesOldToClearedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestWeakReferencesOldToClearedTestVtable {
         destroy: WeakReferencesTestWeakReferencesOldToClearedTest::destroy,
         delete: |p0| unsafe {
@@ -816,27 +756,23 @@ pub struct WeakReferencesTestObjectWithWeakFieldDiesTest {
 
 impl WeakReferencesTestObjectWithWeakFieldDiesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
             ))
         );
         {
-            let _outer_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            let _outer_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >,
             )));
-            let lh = DirectHandle::<LoadHandler>::from_handle(create_load_handler_for_test(
+            let lh = DirectHandle::from_handle(create_load_handler_for_test(
                 WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                     this as *const WithInternalIsolateMixinWithCppHeap,
                 ),
@@ -844,15 +780,13 @@ impl WeakReferencesTestObjectWithWeakFieldDiesTest {
             ));
             check!(is_new_object_in_correct_generation(lh.deref().base), c"IsNewObjectInCorrectGeneration(*lh)");
             {
-                let _inner_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                let _inner_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >,
                 )));
                 // Create a new FixedArray which the LoadHandler will point to.
-                let fixed_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                let fixed_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
                     WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                         this as *const WithInternalIsolateMixinWithCppHeap,
                     ) as *mut FactoryBase<Factory>,
@@ -864,7 +798,11 @@ impl WeakReferencesTestObjectWithWeakFieldDiesTest {
                     is_new_object_in_correct_generation(fixed_array.deref().base),
                     c"IsNewObjectInCorrectGeneration(*fixed_array)"
                 );
-                DataHandler::set_data1(lh.arrow().arrow().arrow() as *mut DataHandler, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<FixedArray>(make_weak::<FixedArray>(fixed_array.deref())), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+                DataHandler::set_data1(
+                    lh.arrow().arrow().arrow() as *mut DataHandler,
+                    TaggedUnion::from_tagged_weak(make_weak(fixed_array.deref())),
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                );
                 // inner_scope will go out of scope, so when marking the next time,
                 // *fixed_array will stay white.
             }
@@ -884,7 +822,7 @@ pub static WEAK_REFERENCES_TEST_OBJECT_WITH_WEAK_FIELD_DIES_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_weak_references_test_object_with_weak_field_dies_test_test_info() {
     *WEAK_REFERENCES_TEST_OBJECT_WITH_WEAK_FIELD_DIES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectWithWeakFieldDies".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 169)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 169), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 169), UniquePtrWeakReferencesTestObjectWithWeakFieldDiesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakReferencesTestObjectWithWeakFieldDiesTest>, UniquePtrWeakReferencesTestObjectWithWeakFieldDiesTest>(TestFactoryImpl::<WeakReferencesTestObjectWithWeakFieldDiesTest>::new_weak_references_test_object_with_weak_field_dies_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectWithWeakFieldDies".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 169)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 169), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 169), UniquePtrWeakReferencesTestObjectWithWeakFieldDiesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestObjectWithWeakFieldDiesTest>(TestFactoryImpl::<WeakReferencesTestObjectWithWeakFieldDiesTest>::new_weak_references_test_object_with_weak_field_dies_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -918,7 +856,7 @@ pub static WEAK_REFERENCES_TEST_OBJECT_WITH_WEAK_FIELD_DIES_TEST_VTABLE: rt::Con
     rt::VTable<WeakReferencesTestObjectWithWeakFieldDiesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestObjectWithWeakFieldDiesTestVtable {
         destroy: WeakReferencesTestObjectWithWeakFieldDiesTest::destroy,
         delete: |p0| unsafe {
@@ -940,19 +878,17 @@ pub struct WeakReferencesTestObjectWithWeakReferencePromotedTest {
 
 impl WeakReferencesTestObjectWithWeakReferencePromotedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::SINGLE_GENERATION.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
             ))
         );
-        let lh = DirectHandle::<LoadHandler>::from_handle(create_load_handler_for_test(
+        let lh = DirectHandle::from_handle(create_load_handler_for_test(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
@@ -960,7 +896,7 @@ impl WeakReferencesTestObjectWithWeakReferencePromotedTest {
         ));
         check!(HeapLayout::in_young_generation_heap_object(lh.deref().base), c"HeapLayout::InYoungGeneration(*lh)");
         // Create a new FixedArray which the LoadHandler will point to.
-        let fixed_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let fixed_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ) as *mut FactoryBase<Factory>,
@@ -974,9 +910,7 @@ impl WeakReferencesTestObjectWithWeakReferencePromotedTest {
         );
         DataHandler::set_data1(
             lh.arrow().arrow().arrow() as *mut DataHandler,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
-                FixedArray,
-            >(make_weak::<FixedArray>(fixed_array.deref())),
+            TaggedUnion::from_tagged_weak(make_weak(fixed_array.deref())),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         TestWithHeapInternals::empty_new_space_using_gc(this as *mut TestWithHeapInternals);
@@ -1001,7 +935,7 @@ impl WeakReferencesTestObjectWithWeakReferencePromotedTest {
                 .get_heap_object_if_weak_weak(&raw mut heap_object),
             c"lh->data1().GetHeapObjectIfWeak(&heap_object)"
         );
-        let _cmp = cmp_eq_impl_heap_object::<FixedArray>(heap_object, fixed_array.deref());
+        let _cmp = cmp_eq_impl_heap_object(heap_object, fixed_array.deref());
         rt::check!(_cmp, v8_fatal, c"heap_object == *fixed_array");
     }
 }
@@ -1011,40 +945,7 @@ pub static WEAK_REFERENCES_TEST_OBJECT_WITH_WEAK_REFERENCE_PROMOTED_TEST_TEST_IN
 
 pub unsafe fn start_weak_references_test_object_with_weak_reference_promoted_test_test_info() {
     *WEAK_REFERENCES_TEST_OBJECT_WITH_WEAK_REFERENCE_PROMOTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ObjectWithWeakReferencePromoted".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                201,
-            ))
-            .0,
-            get_type_id_test_with_heap_internals_and_context(),
-            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(),
-                201,
-            ),
-            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(),
-                201,
-            ),
-            UniquePtrWeakReferencesTestObjectWithWeakReferencePromotedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WeakReferencesTestObjectWithWeakReferencePromotedTest>,
-                    UniquePtrWeakReferencesTestObjectWithWeakReferencePromotedTest,
-                >(TestFactoryImpl::<
-                    WeakReferencesTestObjectWithWeakReferencePromotedTest,
-                >::new_weak_references_test_object_with_weak_reference_promoted_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectWithWeakReferencePromoted".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 201)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 201), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 201), UniquePtrWeakReferencesTestObjectWithWeakReferencePromotedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestObjectWithWeakReferencePromotedTest>(TestFactoryImpl::<WeakReferencesTestObjectWithWeakReferencePromotedTest>::new_weak_references_test_object_with_weak_reference_promoted_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1080,7 +981,7 @@ pub static WEAK_REFERENCES_TEST_OBJECT_WITH_WEAK_REFERENCE_PROMOTED_TEST_VTABLE:
     rt::VTable<WeakReferencesTestObjectWithWeakReferencePromotedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestObjectWithWeakReferencePromotedTestVtable {
         destroy: WeakReferencesTestObjectWithWeakReferencePromotedTest::destroy,
         delete: |p0| unsafe {
@@ -1102,26 +1003,28 @@ pub struct WeakReferencesTestObjectWithClearedWeakReferencePromotedTest {
 
 impl WeakReferencesTestObjectWithClearedWeakReferencePromotedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::SINGLE_GENERATION.to_bool() || V8_FLAGS.stress_incremental_marking.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() || V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
             ))
         );
-        let lh = DirectHandle::<LoadHandler>::from_handle(create_load_handler_for_test(
+        let lh = DirectHandle::from_handle(create_load_handler_for_test(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
             AllocationType::Young,
         ));
         check!(HeapLayout::in_young_generation_heap_object(lh.deref().base), c"HeapLayout::InYoungGeneration(*lh)");
-        DataHandler::set_data1(lh.arrow().arrow().arrow() as *mut DataHandler, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        DataHandler::set_data1(
+            lh.arrow().arrow().arrow() as *mut DataHandler,
+            TaggedUnion::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
+        );
         TestWithHeapInternals::empty_new_space_using_gc(this as *mut TestWithHeapInternals);
         check!(
             Heap::in_old_space(
@@ -1147,42 +1050,7 @@ pub static WEAK_REFERENCES_TEST_OBJECT_WITH_CLEARED_WEAK_REFERENCE_PROMOTED_TEST
 
 pub unsafe fn start_weak_references_test_object_with_cleared_weak_reference_promoted_test_test_info() {
     *WEAK_REFERENCES_TEST_OBJECT_WITH_CLEARED_WEAK_REFERENCE_PROMOTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ObjectWithClearedWeakReferencePromoted".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                222,
-            ))
-            .0,
-            get_type_id_test_with_heap_internals_and_context(),
-            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(),
-                222,
-            ),
-            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(),
-                222,
-            ),
-            UniquePtrWeakReferencesTestObjectWithClearedWeakReferencePromotedTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<WeakReferencesTestObjectWithClearedWeakReferencePromotedTest>,
-                        UniquePtrWeakReferencesTestObjectWithClearedWeakReferencePromotedTest,
-                    >(TestFactoryImpl::<
-                        WeakReferencesTestObjectWithClearedWeakReferencePromotedTest,
-                    >::new_weak_references_test_object_with_cleared_weak_reference_promoted_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectWithClearedWeakReferencePromoted".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 222)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 222), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 222), UniquePtrWeakReferencesTestObjectWithClearedWeakReferencePromotedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestObjectWithClearedWeakReferencePromotedTest>(TestFactoryImpl::<WeakReferencesTestObjectWithClearedWeakReferencePromotedTest>::new_weak_references_test_object_with_cleared_weak_reference_promoted_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1219,7 +1087,7 @@ pub static WEAK_REFERENCES_TEST_OBJECT_WITH_CLEARED_WEAK_REFERENCE_PROMOTED_TEST
     rt::VTable<WeakReferencesTestObjectWithClearedWeakReferencePromotedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestObjectWithClearedWeakReferencePromotedTestVtable {
         destroy: WeakReferencesTestObjectWithClearedWeakReferencePromotedTest::destroy,
         delete: |p0| unsafe {
@@ -1241,41 +1109,37 @@ pub struct WeakReferencesTestWeakReferenceWriteBarrierTest {
 
 impl WeakReferencesTestWeakReferenceWriteBarrierTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
             ))
         );
-        let lh = DirectHandle::<LoadHandler>::from_handle(create_load_handler_for_test(
+        let lh = DirectHandle::from_handle(create_load_handler_for_test(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
             AllocationType::Young,
         ));
         check!(is_new_object_in_correct_generation(lh.deref().base), c"IsNewObjectInCorrectGeneration(*lh)");
-        let _global_lh = rt::scoped(Global::<Value>::with_isolate(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let _global_lh = rt::scoped(Global::with_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             Utils::to_local_object(DirectHandle::<Object>::from_direct_handle_load_handler(lh)),
         ));
         {
-            let _inner_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            let _inner_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >,
             )));
             // Create a new FixedArray which the LoadHandler will point to.
-            let fixed_array1 = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            let fixed_array1 = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
                 WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                     this as *const WithInternalIsolateMixinWithCppHeap,
                 ) as *mut FactoryBase<Factory>,
@@ -1287,9 +1151,13 @@ impl WeakReferencesTestWeakReferenceWriteBarrierTest {
                 is_new_object_in_correct_generation(fixed_array1.deref().base),
                 c"IsNewObjectInCorrectGeneration(*fixed_array1)"
             );
-            DataHandler::set_data1(lh.arrow().arrow().arrow() as *mut DataHandler, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<FixedArray>(make_weak::<FixedArray>(fixed_array1.deref())), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+            DataHandler::set_data1(
+                lh.arrow().arrow().arrow() as *mut DataHandler,
+                TaggedUnion::from_tagged_weak(make_weak(fixed_array1.deref())),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
+            );
             TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, true);
-            let fixed_array2 = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            let fixed_array2 = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
                 WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                     this as *const WithInternalIsolateMixinWithCppHeap,
                 ) as *mut FactoryBase<Factory>,
@@ -1302,7 +1170,11 @@ impl WeakReferencesTestWeakReferenceWriteBarrierTest {
                 c"IsNewObjectInCorrectGeneration(*fixed_array2)"
             );
             // This write will trigger the write barrier.
-            DataHandler::set_data1(lh.arrow().arrow().arrow() as *mut DataHandler, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<FixedArray>(make_weak::<FixedArray>(fixed_array2.deref())), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+            DataHandler::set_data1(
+                lh.arrow().arrow().arrow() as *mut DataHandler,
+                TaggedUnion::from_tagged_weak(make_weak(fixed_array2.deref())),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
+            );
         }
         TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         // Check that the write barrier treated the weak reference as strong.
@@ -1318,7 +1190,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_REFERENCE_WRITE_BARRIER_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_weak_references_test_weak_reference_write_barrier_test_test_info() {
     *WEAK_REFERENCES_TEST_WEAK_REFERENCE_WRITE_BARRIER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakReferenceWriteBarrier".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 239)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 239), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 239), UniquePtrWeakReferencesTestWeakReferenceWriteBarrierTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakReferencesTestWeakReferenceWriteBarrierTest>, UniquePtrWeakReferencesTestWeakReferenceWriteBarrierTest>(TestFactoryImpl::<WeakReferencesTestWeakReferenceWriteBarrierTest>::new_weak_references_test_weak_reference_write_barrier_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakReferenceWriteBarrier".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 239)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 239), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 239), UniquePtrWeakReferencesTestWeakReferenceWriteBarrierTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestWeakReferenceWriteBarrierTest>(TestFactoryImpl::<WeakReferencesTestWeakReferenceWriteBarrierTest>::new_weak_references_test_weak_reference_write_barrier_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1352,7 +1224,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_REFERENCE_WRITE_BARRIER_TEST_VTABLE: rt::Co
     rt::VTable<WeakReferencesTestWeakReferenceWriteBarrierTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestWeakReferenceWriteBarrierTestVtable {
         destroy: WeakReferencesTestWeakReferenceWriteBarrierTest::destroy,
         delete: |p0| unsafe {
@@ -1374,12 +1246,11 @@ pub struct WeakReferencesTestEmptyWeakArrayTest {
 
 impl WeakReferencesTestEmptyWeakArrayTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let array =
-            DirectHandle::<WeakFixedArray>::from_handle(FactoryBase::<Factory>::empty_weak_fixed_array::<Isolate>(
-                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ) as *mut FactoryBase<Factory>,
-            ));
+        let array = DirectHandle::from_handle(FactoryBase::empty_weak_fixed_array::<Isolate>(
+            WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
+                this as *const WithInternalIsolateMixinWithCppHeap,
+            ) as *mut FactoryBase<Factory>,
+        ));
         check!(is_weak_fixed_array_heap_object(array.deref().base), c"IsWeakFixedArray(*array)");
         check!(!is_fixed_array_heap_object(array.deref().base), c"!IsFixedArray(*array)");
         check_eq_2!(
@@ -1396,7 +1267,7 @@ pub static WEAK_REFERENCES_TEST_EMPTY_WEAK_ARRAY_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_weak_references_test_empty_weak_array_test_test_info() {
     *WEAK_REFERENCES_TEST_EMPTY_WEAK_ARRAY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EmptyWeakArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 273)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 273), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 273), UniquePtrWeakReferencesTestEmptyWeakArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakReferencesTestEmptyWeakArrayTest>, UniquePtrWeakReferencesTestEmptyWeakArrayTest>(TestFactoryImpl::<WeakReferencesTestEmptyWeakArrayTest>::new_weak_references_test_empty_weak_array_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EmptyWeakArray".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 273)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 273), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 273), UniquePtrWeakReferencesTestEmptyWeakArrayTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestEmptyWeakArrayTest>(TestFactoryImpl::<WeakReferencesTestEmptyWeakArrayTest>::new_weak_references_test_empty_weak_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1430,7 +1301,7 @@ pub static WEAK_REFERENCES_TEST_EMPTY_WEAK_ARRAY_TEST_VTABLE: rt::Const<(
     rt::VTable<WeakReferencesTestEmptyWeakArrayTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestEmptyWeakArrayTestVtable {
         destroy: WeakReferencesTestEmptyWeakArrayTest::destroy,
         delete: |p0| unsafe {
@@ -1452,13 +1323,11 @@ pub struct WeakReferencesTestWeakArraysBasicTest {
 
 impl WeakReferencesTestWeakArraysBasicTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::SINGLE_GENERATION.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
@@ -1503,9 +1372,7 @@ impl WeakReferencesTestWeakArraysBasicTest {
         let saved: Handle<HeapObject> = {
             rt::scoped!(
                 HandleScope,
-                inner_scope = HandleScope::new(WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                inner_scope = HandleScope::new(WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >
@@ -1563,18 +1430,31 @@ impl WeakReferencesTestWeakArraysBasicTest {
                 0,
                 Smi::from_int(2019),
             );
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(array.arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, 0, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<FixedArray>(make_weak::<FixedArray>(index0.deref())), DEFAULT_MODE);
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(array.arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, 1, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<FixedArray>(make_weak::<FixedArray>(index1.deref())), DEFAULT_MODE);
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
+                array.arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
+                0,
+                TaggedUnion::from_tagged_weak(make_weak(index0.deref())),
+                DEFAULT_MODE,
+            );
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
+                array.arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
+                1,
+                TaggedUnion::from_tagged_weak(make_weak(index1.deref())),
+                DEFAULT_MODE,
+            );
             <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
                 array.arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 2,
-                TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged::<
-                    FixedArray,
-                >(index2.deref()),
+                TaggedUnion::from_tagged(index2.deref()),
                 DEFAULT_MODE,
             );
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(array.arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, 3, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<FixedArray>(make_weak::<FixedArray>(index3.deref())), DEFAULT_MODE);
-            Handle::<HeapObject>::from_handle::<FixedArray>(HandleScope::close_and_escape::<FixedArray>(
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
+                array.arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
+                3,
+                TaggedUnion::from_tagged_weak(make_weak(index3.deref())),
+                DEFAULT_MODE,
+            );
+            Handle::<HeapObject>::from_handle(HandleScope::close_and_escape::<_, Tagged<FixedArray>>(
                 &raw mut inner_scope,
                 index1,
             ))
@@ -1597,8 +1477,8 @@ impl WeakReferencesTestWeakArraysBasicTest {
             c"array->get(0).GetHeapObjectIfWeak(&heap_object)"
         );
         check_eq!(
-            cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
-                cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(heap_object).arrow()
+            cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
+                cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(heap_object).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 0
             ))
@@ -1616,8 +1496,8 @@ impl WeakReferencesTestWeakArraysBasicTest {
             c"array->get(1).GetHeapObjectIfWeak(&heap_object)"
         );
         check_eq!(
-            cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
-                cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(heap_object).arrow()
+            cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
+                cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(heap_object).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 0
             ))
@@ -1627,8 +1507,8 @@ impl WeakReferencesTestWeakArraysBasicTest {
         );
         check!(<TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(array.arrow().arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>, 2).base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK }>(&raw mut heap_object), c"array->get(2).GetHeapObjectIfStrong(&heap_object)");
         check_eq!(
-            cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
-                cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(heap_object).arrow()
+            cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
+                cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(heap_object).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 0
             ))
@@ -1646,8 +1526,8 @@ impl WeakReferencesTestWeakArraysBasicTest {
             c"array->get(3).GetHeapObjectIfWeak(&heap_object)"
         );
         check_eq!(
-            cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
-                cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(heap_object).arrow()
+            cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
+                cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(heap_object).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 0
             ))
@@ -1682,8 +1562,8 @@ impl WeakReferencesTestWeakArraysBasicTest {
             c"array->get(1).GetHeapObjectIfWeak(&heap_object)"
         );
         check_eq!(
-            cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
-                cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(heap_object).arrow()
+            cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
+                cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(heap_object).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 0
             ))
@@ -1693,8 +1573,8 @@ impl WeakReferencesTestWeakArraysBasicTest {
         );
         check!(<TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(array.arrow().arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>, 2).base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK }>(&raw mut heap_object), c"array->get(2).GetHeapObjectIfStrong(&heap_object)");
         check_eq!(
-            cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
-                cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(heap_object).arrow()
+            cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
+                cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(heap_object).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 0
             ))
@@ -1718,7 +1598,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_ARRAYS_BASIC_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_weak_references_test_weak_arrays_basic_test_test_info() {
     *WEAK_REFERENCES_TEST_WEAK_ARRAYS_BASIC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakArraysBasic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 280)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 280), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 280), UniquePtrWeakReferencesTestWeakArraysBasicTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakReferencesTestWeakArraysBasicTest>, UniquePtrWeakReferencesTestWeakArraysBasicTest>(TestFactoryImpl::<WeakReferencesTestWeakArraysBasicTest>::new_weak_references_test_weak_arrays_basic_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakArraysBasic".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 280)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 280), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 280), UniquePtrWeakReferencesTestWeakArraysBasicTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestWeakArraysBasicTest>(TestFactoryImpl::<WeakReferencesTestWeakArraysBasicTest>::new_weak_references_test_weak_arrays_basic_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1752,7 +1632,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_ARRAYS_BASIC_TEST_VTABLE: rt::Const<(
     rt::VTable<WeakReferencesTestWeakArraysBasicTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestWeakArraysBasicTestVtable {
         destroy: WeakReferencesTestWeakArraysBasicTest::destroy,
         delete: |p0| unsafe {
@@ -1774,13 +1654,11 @@ pub struct WeakReferencesTestWeakArrayListBasicTest {
 
 impl WeakReferencesTestWeakArrayListBasicTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::SINGLE_GENERATION.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
@@ -1791,20 +1669,17 @@ impl WeakReferencesTestWeakArrayListBasicTest {
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
             )
         );
-        let mut array =
-            Handle::<WeakArrayList>::with_object(
-                <Tagged<WeakArrayList>>::from_tagged_read_only(
-                    ReadOnlyRoots::from_heap(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
-                        .empty_weak_array_list(),
-                ),
-                WithIsolateScopeMixin::<
+        let mut array = Handle::with_object(
+            Tagged::from_tagged_read_only(
+                ReadOnlyRoots::from_heap(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
+                    .empty_weak_array_list(),
+            ),
+            WithIsolateScopeMixin::i_isolate(
+                this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >,
-                ),
-            );
+                >,
+            ),
+        );
         check!(is_weak_array_list_heap_object(array.deref().base), c"IsWeakArrayList(*array)");
         check!(!is_fixed_array_heap_object(array.deref().base), c"!IsFixedArray(*array)");
         check!(!is_weak_fixed_array_heap_object(array.deref().base), c"!IsWeakFixedArray(*array)");
@@ -1813,7 +1688,7 @@ impl WeakReferencesTestWeakArrayListBasicTest {
             0,
             c"array->length().value() == 0u"
         );
-        let index2 = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let index2 = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ) as *mut FactoryBase<Factory>,
@@ -1829,15 +1704,13 @@ impl WeakReferencesTestWeakArrayListBasicTest {
         {
             rt::scoped!(
                 HandleScope,
-                inner_scope = HandleScope::new(WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                inner_scope = HandleScope::new(WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >
                 ))
             );
-            let index0 = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            let index0 = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
                 WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                     this as *const WithInternalIsolateMixinWithCppHeap,
                 ) as *mut FactoryBase<Factory>,
@@ -1850,7 +1723,7 @@ impl WeakReferencesTestWeakArrayListBasicTest {
                 0,
                 Smi::from_int(2016),
             );
-            let index4 = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            let index4 = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
                 WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                     this as *const WithInternalIsolateMixinWithCppHeap,
                 ) as *mut FactoryBase<Factory>,
@@ -1863,7 +1736,7 @@ impl WeakReferencesTestWeakArrayListBasicTest {
                 0,
                 Smi::from_int(2018),
             );
-            let index6 = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            let index6 = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
                 WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                     this as *const WithInternalIsolateMixinWithCppHeap,
                 ) as *mut FactoryBase<Factory>,
@@ -1877,20 +1750,16 @@ impl WeakReferencesTestWeakArrayListBasicTest {
                 Smi::from_int(2019),
             );
             array = WeakArrayList::add_to_end(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >,
                 ),
                 array,
-                MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_fixed_array(index0)),
+                MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_fixed_array(index0)),
             );
             array = WeakArrayList::add_to_end(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >,
@@ -1898,9 +1767,7 @@ impl WeakReferencesTestWeakArrayListBasicTest {
                 array,
                 MaybeObjectDirectHandle::with_object_tagged_smi(
                     Smi::from_int(1),
-                    WithIsolateScopeMixin::<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >::i_isolate(
+                    WithIsolateScopeMixin::i_isolate(
                         this as *const WithIsolateScopeMixin<
                             WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                         >,
@@ -1913,20 +1780,16 @@ impl WeakReferencesTestWeakArrayListBasicTest {
                 c"array->length().value() == 2u"
             );
             array = WeakArrayList::add_to_end(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >,
                 ),
                 array,
-                MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_fixed_array(index2)),
+                MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_fixed_array(index2)),
             );
             array = WeakArrayList::add_to_end(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >,
@@ -1934,9 +1797,7 @@ impl WeakReferencesTestWeakArrayListBasicTest {
                 array,
                 MaybeObjectDirectHandle::with_object_tagged_smi(
                     Smi::from_int(3),
-                    WithIsolateScopeMixin::<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >::i_isolate(
+                    WithIsolateScopeMixin::i_isolate(
                         this as *const WithIsolateScopeMixin<
                             WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                         >,
@@ -1949,20 +1810,16 @@ impl WeakReferencesTestWeakArrayListBasicTest {
                 c"array->length().value() == 4u"
             );
             array = WeakArrayList::add_to_end(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >,
                 ),
                 array,
-                MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_fixed_array(index4)),
+                MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_fixed_array(index4)),
             );
             array = WeakArrayList::add_to_end(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >,
@@ -1970,9 +1827,7 @@ impl WeakReferencesTestWeakArrayListBasicTest {
                 array,
                 MaybeObjectDirectHandle::with_object_tagged_smi(
                     Smi::from_int(5),
-                    WithIsolateScopeMixin::<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >::i_isolate(
+                    WithIsolateScopeMixin::i_isolate(
                         this as *const WithIsolateScopeMixin<
                             WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                         >,
@@ -1985,20 +1840,16 @@ impl WeakReferencesTestWeakArrayListBasicTest {
                 c"array->length().value() == 6u"
             );
             array = WeakArrayList::add_to_end(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >,
                 ),
                 array,
-                MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_fixed_array(index6)),
+                MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_fixed_array(index6)),
             );
             array = WeakArrayList::add_to_end(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >,
@@ -2006,9 +1857,7 @@ impl WeakReferencesTestWeakArrayListBasicTest {
                 array,
                 MaybeObjectDirectHandle::with_object_tagged_smi(
                     Smi::from_int(7),
-                    WithIsolateScopeMixin::<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >::i_isolate(
+                    WithIsolateScopeMixin::i_isolate(
                         this as *const WithIsolateScopeMixin<
                             WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                         >,
@@ -2021,12 +1870,12 @@ impl WeakReferencesTestWeakArrayListBasicTest {
                 c"array->length().value() == 8u"
             );
             check!(is_new_object_in_correct_generation(array.deref().base), c"IsNewObjectInCorrectGeneration(*array)");
-            let _cmp = logging::cmp_eq_impl_maybe_object::<FixedArray>(
+            let _cmp = logging::cmp_eq_impl_maybe_object(
                 TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::get(
                     array.arrow().arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
                     0,
                 ),
-                make_weak::<FixedArray>(index0.deref()),
+                make_weak(index0.deref()),
             );
             rt::check!(_cmp, v8_fatal, c"array->get(0) == MakeWeak(*index0)");
             check_eq!(
@@ -2040,12 +1889,12 @@ impl WeakReferencesTestWeakArrayListBasicTest {
                 1,
                 c"array->get(1).ToSmi().value() == 1"
             );
-            let _cmp = logging::cmp_eq_impl_maybe_object::<FixedArray>(
+            let _cmp = logging::cmp_eq_impl_maybe_object(
                 TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::get(
                     array.arrow().arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
                     2,
                 ),
-                make_weak::<FixedArray>(index2.deref()),
+                make_weak(index2.deref()),
             );
             rt::check!(_cmp, v8_fatal, c"array->get(2) == MakeWeak(*index2)");
             check_eq!(
@@ -2059,12 +1908,12 @@ impl WeakReferencesTestWeakArrayListBasicTest {
                 3,
                 c"array->get(3).ToSmi().value() == 3"
             );
-            let _cmp = logging::cmp_eq_impl_maybe_object::<FixedArray>(
+            let _cmp = logging::cmp_eq_impl_maybe_object(
                 TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::get(
                     array.arrow().arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
                     4,
                 ),
-                make_weak::<FixedArray>(index4.deref()),
+                make_weak(index4.deref()),
             );
             rt::check!(_cmp, v8_fatal, c"array->get(4) == MakeWeak(*index4)");
             check_eq!(
@@ -2078,15 +1927,15 @@ impl WeakReferencesTestWeakArrayListBasicTest {
                 5,
                 c"array->get(5).ToSmi().value() == 5"
             );
-            let _cmp = logging::cmp_eq_impl_maybe_object::<FixedArray>(
+            let _cmp = logging::cmp_eq_impl_maybe_object(
                 TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::get(
                     array.arrow().arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
                     6,
                 ),
-                make_weak::<FixedArray>(index6.deref()),
+                make_weak(index6.deref()),
             );
             rt::check!(_cmp, v8_fatal, c"array->get(6) == MakeWeak(*index6)");
-            array = HandleScope::close_and_escape::<WeakArrayList>(&raw mut inner_scope, array);
+            array = HandleScope::close_and_escape::<_, Tagged<WeakArrayList>>(&raw mut inner_scope, array);
         }
         // The references are only cleared by the mark-compact (scavenger treats weak
         // references as strong). Thus we need to GC until the array reaches old
@@ -2111,8 +1960,8 @@ impl WeakReferencesTestWeakArrayListBasicTest {
             c"array->get(0).GetHeapObjectIfWeak(&heap_object)"
         );
         check_eq!(
-            cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
-                cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(heap_object).arrow()
+            cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
+                cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(heap_object).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 0
             ))
@@ -2141,8 +1990,8 @@ impl WeakReferencesTestWeakArrayListBasicTest {
             c"array->get(2).GetHeapObjectIfWeak(&heap_object)"
         );
         check_eq!(
-            cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
-                cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(heap_object).arrow()
+            cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
+                cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(heap_object).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 0
             ))
@@ -2171,8 +2020,8 @@ impl WeakReferencesTestWeakArrayListBasicTest {
             c"array->get(4).GetHeapObjectIfWeak(&heap_object)"
         );
         check_eq!(
-            cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
-                cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(heap_object).arrow()
+            cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
+                cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(heap_object).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 0
             ))
@@ -2201,8 +2050,8 @@ impl WeakReferencesTestWeakArrayListBasicTest {
             c"array->get(6).GetHeapObjectIfWeak(&heap_object)"
         );
         check_eq!(
-            cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
-                cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(heap_object).arrow()
+            cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
+                cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(heap_object).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 0
             ))
@@ -2264,8 +2113,8 @@ impl WeakReferencesTestWeakArrayListBasicTest {
             c"array->get(2).GetHeapObjectIfWeak(&heap_object)"
         );
         check_eq!(
-            cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
-                cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(heap_object).arrow()
+            cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
+                cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(heap_object).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 0
             ))
@@ -2331,7 +2180,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_ARRAY_LIST_BASIC_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_weak_references_test_weak_array_list_basic_test_test_info() {
     *WEAK_REFERENCES_TEST_WEAK_ARRAY_LIST_BASIC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakArrayListBasic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 347)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 347), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 347), UniquePtrWeakReferencesTestWeakArrayListBasicTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakReferencesTestWeakArrayListBasicTest>, UniquePtrWeakReferencesTestWeakArrayListBasicTest>(TestFactoryImpl::<WeakReferencesTestWeakArrayListBasicTest>::new_weak_references_test_weak_array_list_basic_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakArrayListBasic".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 347)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 347), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 347), UniquePtrWeakReferencesTestWeakArrayListBasicTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestWeakArrayListBasicTest>(TestFactoryImpl::<WeakReferencesTestWeakArrayListBasicTest>::new_weak_references_test_weak_array_list_basic_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2365,7 +2214,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_ARRAY_LIST_BASIC_TEST_VTABLE: rt::Const<(
     rt::VTable<WeakReferencesTestWeakArrayListBasicTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestWeakArrayListBasicTestVtable {
         destroy: WeakReferencesTestWeakArrayListBasicTest::destroy,
         delete: |p0| unsafe {
@@ -2388,29 +2237,24 @@ pub struct WeakReferencesTestWeakArrayListRemoveTest {
 impl WeakReferencesTestWeakArrayListRemoveTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
             ))
         );
-        let mut array =
-            Handle::<WeakArrayList>::with_object(
-                <Tagged<WeakArrayList>>::from_tagged_read_only(
-                    ReadOnlyRoots::from_heap(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
-                        .empty_weak_array_list(),
-                ),
-                WithIsolateScopeMixin::<
+        let mut array = Handle::with_object(
+            Tagged::from_tagged_read_only(
+                ReadOnlyRoots::from_heap(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
+                    .empty_weak_array_list(),
+            ),
+            WithIsolateScopeMixin::i_isolate(
+                this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >,
-                ),
-            );
-        let elem0 = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                >,
+            ),
+        );
+        let elem0 = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ) as *mut FactoryBase<Factory>,
@@ -2418,7 +2262,7 @@ impl WeakReferencesTestWeakArrayListRemoveTest {
             AllocationType::Young,
             AllocationHint::new(),
         ));
-        let elem1 = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let elem1 = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ) as *mut FactoryBase<Factory>,
@@ -2426,7 +2270,7 @@ impl WeakReferencesTestWeakArrayListRemoveTest {
             AllocationType::Young,
             AllocationHint::new(),
         ));
-        let elem2 = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let elem2 = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ) as *mut FactoryBase<Factory>,
@@ -2434,75 +2278,66 @@ impl WeakReferencesTestWeakArrayListRemoveTest {
             AllocationType::Young,
             AllocationHint::new(),
         ));
-        array =
-            WeakArrayList::add_to_end(
-                WithIsolateScopeMixin::<
+        array = WeakArrayList::add_to_end(
+            WithIsolateScopeMixin::i_isolate(
+                this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >,
-                ),
-                array,
-                MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_fixed_array(elem0)),
-            );
-        array =
-            WeakArrayList::add_to_end(
-                WithIsolateScopeMixin::<
+                >,
+            ),
+            array,
+            MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_fixed_array(elem0)),
+        );
+        array = WeakArrayList::add_to_end(
+            WithIsolateScopeMixin::i_isolate(
+                this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >,
-                ),
-                array,
-                MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_fixed_array(elem1)),
-            );
-        array =
-            WeakArrayList::add_to_end(
-                WithIsolateScopeMixin::<
+                >,
+            ),
+            array,
+            MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_fixed_array(elem1)),
+        );
+        array = WeakArrayList::add_to_end(
+            WithIsolateScopeMixin::i_isolate(
+                this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >,
-                ),
-                array,
-                MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_fixed_array(elem2)),
-            );
+                >,
+            ),
+            array,
+            MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_fixed_array(elem2)),
+        );
         check_eq_2!(
             *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(array.arrow().arrow())),
             3,
             c"array->length().value() == 3u"
         );
-        let _cmp = logging::cmp_eq_impl_maybe_object::<FixedArray>(
+        let _cmp = logging::cmp_eq_impl_maybe_object(
             TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::get(
                 array.arrow().arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
                 0,
             ),
-            make_weak::<FixedArray>(elem0.deref()),
+            make_weak(elem0.deref()),
         );
         rt::check!(_cmp, v8_fatal, c"array->get(0) == MakeWeak(*elem0)");
-        let _cmp = logging::cmp_eq_impl_maybe_object::<FixedArray>(
+        let _cmp = logging::cmp_eq_impl_maybe_object(
             TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::get(
                 array.arrow().arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
                 1,
             ),
-            make_weak::<FixedArray>(elem1.deref()),
+            make_weak(elem1.deref()),
         );
         rt::check!(_cmp, v8_fatal, c"array->get(1) == MakeWeak(*elem1)");
-        let _cmp = logging::cmp_eq_impl_maybe_object::<FixedArray>(
+        let _cmp = logging::cmp_eq_impl_maybe_object(
             TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::get(
                 array.arrow().arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
                 2,
             ),
-            make_weak::<FixedArray>(elem2.deref()),
+            make_weak(elem2.deref()),
         );
         rt::check!(_cmp, v8_fatal, c"array->get(2) == MakeWeak(*elem2)");
         check!(
             WeakArrayList::remove_one(
                 array.arrow().arrow(),
-                MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_fixed_array(elem1))
+                MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_fixed_array(elem1))
             ),
             c"array->RemoveOne(MaybeObjectDirectHandle::Weak(elem1))"
         );
@@ -2511,26 +2346,26 @@ impl WeakReferencesTestWeakArrayListRemoveTest {
             2,
             c"array->length().value() == 2u"
         );
-        let _cmp = logging::cmp_eq_impl_maybe_object::<FixedArray>(
+        let _cmp = logging::cmp_eq_impl_maybe_object(
             TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::get(
                 array.arrow().arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
                 0,
             ),
-            make_weak::<FixedArray>(elem0.deref()),
+            make_weak(elem0.deref()),
         );
         rt::check!(_cmp, v8_fatal, c"array->get(0) == MakeWeak(*elem0)");
-        let _cmp = logging::cmp_eq_impl_maybe_object::<FixedArray>(
+        let _cmp = logging::cmp_eq_impl_maybe_object(
             TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::get(
                 array.arrow().arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
                 1,
             ),
-            make_weak::<FixedArray>(elem2.deref()),
+            make_weak(elem2.deref()),
         );
         rt::check!(_cmp, v8_fatal, c"array->get(1) == MakeWeak(*elem2)");
         check!(
             !WeakArrayList::remove_one(
                 array.arrow().arrow(),
-                MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_fixed_array(elem1))
+                MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_fixed_array(elem1))
             ),
             c"!array->RemoveOne(MaybeObjectDirectHandle::Weak(elem1))"
         );
@@ -2539,26 +2374,26 @@ impl WeakReferencesTestWeakArrayListRemoveTest {
             2,
             c"array->length().value() == 2u"
         );
-        let _cmp = logging::cmp_eq_impl_maybe_object::<FixedArray>(
+        let _cmp = logging::cmp_eq_impl_maybe_object(
             TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::get(
                 array.arrow().arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
                 0,
             ),
-            make_weak::<FixedArray>(elem0.deref()),
+            make_weak(elem0.deref()),
         );
         rt::check!(_cmp, v8_fatal, c"array->get(0) == MakeWeak(*elem0)");
-        let _cmp = logging::cmp_eq_impl_maybe_object::<FixedArray>(
+        let _cmp = logging::cmp_eq_impl_maybe_object(
             TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::get(
                 array.arrow().arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
                 1,
             ),
-            make_weak::<FixedArray>(elem2.deref()),
+            make_weak(elem2.deref()),
         );
         rt::check!(_cmp, v8_fatal, c"array->get(1) == MakeWeak(*elem2)");
         check!(
             WeakArrayList::remove_one(
                 array.arrow().arrow(),
-                MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_fixed_array(elem0))
+                MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_fixed_array(elem0))
             ),
             c"array->RemoveOne(MaybeObjectDirectHandle::Weak(elem0))"
         );
@@ -2567,18 +2402,18 @@ impl WeakReferencesTestWeakArrayListRemoveTest {
             1,
             c"array->length().value() == 1u"
         );
-        let _cmp = logging::cmp_eq_impl_maybe_object::<FixedArray>(
+        let _cmp = logging::cmp_eq_impl_maybe_object(
             TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::get(
                 array.arrow().arrow() as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
                 0,
             ),
-            make_weak::<FixedArray>(elem2.deref()),
+            make_weak(elem2.deref()),
         );
         rt::check!(_cmp, v8_fatal, c"array->get(0) == MakeWeak(*elem2)");
         check!(
             WeakArrayList::remove_one(
                 array.arrow().arrow(),
-                MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_fixed_array(elem2))
+                MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_fixed_array(elem2))
             ),
             c"array->RemoveOne(MaybeObjectDirectHandle::Weak(elem2))"
         );
@@ -2594,7 +2429,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_ARRAY_LIST_REMOVE_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_weak_references_test_weak_array_list_remove_test_test_info() {
     *WEAK_REFERENCES_TEST_WEAK_ARRAY_LIST_REMOVE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakArrayListRemove".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 457)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 457), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 457), UniquePtrWeakReferencesTestWeakArrayListRemoveTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakReferencesTestWeakArrayListRemoveTest>, UniquePtrWeakReferencesTestWeakArrayListRemoveTest>(TestFactoryImpl::<WeakReferencesTestWeakArrayListRemoveTest>::new_weak_references_test_weak_array_list_remove_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakArrayListRemove".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 457)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 457), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 457), UniquePtrWeakReferencesTestWeakArrayListRemoveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestWeakArrayListRemoveTest>(TestFactoryImpl::<WeakReferencesTestWeakArrayListRemoveTest>::new_weak_references_test_weak_array_list_remove_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2628,7 +2463,7 @@ pub static WEAK_REFERENCES_TEST_WEAK_ARRAY_LIST_REMOVE_TEST_VTABLE: rt::Const<(
     rt::VTable<WeakReferencesTestWeakArrayListRemoveTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestWeakArrayListRemoveTestVtable {
         destroy: WeakReferencesTestWeakArrayListRemoveTest::destroy,
         delete: |p0| unsafe {
@@ -2651,9 +2486,7 @@ pub struct WeakReferencesTestProtectedWeakFixedArrayTest {
 impl WeakReferencesTestProtectedWeakFixedArrayTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
@@ -2682,77 +2515,62 @@ impl WeakReferencesTestProtectedWeakFixedArrayTest {
         TaggedArrayBaseProtectedWeakFixedArray::set_value(
             array.arrow().arrow() as *mut TaggedArrayBaseProtectedWeakFixedArray,
             1,
-            TaggedUnionTrustedObject::from_tagged_weak::<TrustedFixedArray>(make_weak::<TrustedFixedArray>(
-                elem1.deref(),
-            )),
+            TaggedUnionTrustedObject::from_tagged_weak(make_weak(elem1.deref())),
             DEFAULT_MODE,
         );
         TaggedArrayBaseProtectedWeakFixedArray::set_value(
             array.arrow().arrow() as *mut TaggedArrayBaseProtectedWeakFixedArray,
             3,
-            TaggedUnionTrustedObject::from_tagged_weak::<TrustedFixedArray>(make_weak::<TrustedFixedArray>(
-                elem3.deref(),
-            )),
+            TaggedUnionTrustedObject::from_tagged_weak(make_weak(elem3.deref())),
             DEFAULT_MODE,
         );
         {
-            let _inner_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            let _inner_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >,
             )));
-            let elem0 =
-                DirectHandle::<TrustedFixedArray>::from_handle(FactoryBase::<Factory>::new_trusted_fixed_array(
-                    WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                        this as *const WithInternalIsolateMixinWithCppHeap,
-                    ) as *mut FactoryBase<Factory>,
-                    1,
-                    AllocationType::Trusted,
-                ));
-            let elem2 =
-                DirectHandle::<TrustedFixedArray>::from_handle(FactoryBase::<Factory>::new_trusted_fixed_array(
-                    WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                        this as *const WithInternalIsolateMixinWithCppHeap,
-                    ) as *mut FactoryBase<Factory>,
-                    1,
-                    AllocationType::Trusted,
-                ));
-            let elem4 =
-                DirectHandle::<TrustedFixedArray>::from_handle(FactoryBase::<Factory>::new_trusted_fixed_array(
-                    WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                        this as *const WithInternalIsolateMixinWithCppHeap,
-                    ) as *mut FactoryBase<Factory>,
-                    1,
-                    AllocationType::Trusted,
-                ));
+            let elem0 = DirectHandle::from_handle(FactoryBase::<Factory>::new_trusted_fixed_array(
+                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
+                    this as *const WithInternalIsolateMixinWithCppHeap,
+                ) as *mut FactoryBase<Factory>,
+                1,
+                AllocationType::Trusted,
+            ));
+            let elem2 = DirectHandle::from_handle(FactoryBase::<Factory>::new_trusted_fixed_array(
+                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
+                    this as *const WithInternalIsolateMixinWithCppHeap,
+                ) as *mut FactoryBase<Factory>,
+                1,
+                AllocationType::Trusted,
+            ));
+            let elem4 = DirectHandle::from_handle(FactoryBase::<Factory>::new_trusted_fixed_array(
+                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
+                    this as *const WithInternalIsolateMixinWithCppHeap,
+                ) as *mut FactoryBase<Factory>,
+                1,
+                AllocationType::Trusted,
+            ));
             TaggedArrayBaseProtectedWeakFixedArray::set_value(
                 array.arrow().arrow() as *mut TaggedArrayBaseProtectedWeakFixedArray,
                 0,
-                TaggedUnionTrustedObject::from_tagged_weak::<TrustedFixedArray>(make_weak::<TrustedFixedArray>(
-                    elem0.deref(),
-                )),
+                TaggedUnionTrustedObject::from_tagged_weak(make_weak(elem0.deref())),
                 DEFAULT_MODE,
             );
             TaggedArrayBaseProtectedWeakFixedArray::set_value(
                 array.arrow().arrow() as *mut TaggedArrayBaseProtectedWeakFixedArray,
                 2,
-                TaggedUnionTrustedObject::from_tagged_weak::<TrustedFixedArray>(make_weak::<TrustedFixedArray>(
-                    elem2.deref(),
-                )),
+                TaggedUnionTrustedObject::from_tagged_weak(make_weak(elem2.deref())),
                 DEFAULT_MODE,
             );
             TaggedArrayBaseProtectedWeakFixedArray::set_value(
                 array.arrow().arrow() as *mut TaggedArrayBaseProtectedWeakFixedArray,
                 4,
-                TaggedUnionTrustedObject::from_tagged_weak::<TrustedFixedArray>(make_weak::<TrustedFixedArray>(
-                    elem4.deref(),
-                )),
+                TaggedUnionTrustedObject::from_tagged_weak(make_weak(elem4.deref())),
                 DEFAULT_MODE,
             );
             TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
-            let _cmp = cmp_eq_impl_heap_object::<TrustedFixedArray>(
+            let _cmp = cmp_eq_impl_heap_object(
                 TaggedArrayBaseProtectedWeakFixedArray::get(
                     array.arrow().arrow() as *const TaggedArrayBaseProtectedWeakFixedArray,
                     0,
@@ -2762,7 +2580,7 @@ impl WeakReferencesTestProtectedWeakFixedArrayTest {
                 elem0.deref(),
             );
             rt::check!(_cmp, v8_fatal, c"array->get(0).GetHeapObjectAssumeWeak() == *elem0");
-            let _cmp = cmp_eq_impl_heap_object::<TrustedFixedArray>(
+            let _cmp = cmp_eq_impl_heap_object(
                 TaggedArrayBaseProtectedWeakFixedArray::get(
                     array.arrow().arrow() as *const TaggedArrayBaseProtectedWeakFixedArray,
                     1,
@@ -2772,7 +2590,7 @@ impl WeakReferencesTestProtectedWeakFixedArrayTest {
                 elem1.deref(),
             );
             rt::check!(_cmp, v8_fatal, c"array->get(1).GetHeapObjectAssumeWeak() == *elem1");
-            let _cmp = cmp_eq_impl_heap_object::<TrustedFixedArray>(
+            let _cmp = cmp_eq_impl_heap_object(
                 TaggedArrayBaseProtectedWeakFixedArray::get(
                     array.arrow().arrow() as *const TaggedArrayBaseProtectedWeakFixedArray,
                     2,
@@ -2782,7 +2600,7 @@ impl WeakReferencesTestProtectedWeakFixedArrayTest {
                 elem2.deref(),
             );
             rt::check!(_cmp, v8_fatal, c"array->get(2).GetHeapObjectAssumeWeak() == *elem2");
-            let _cmp = cmp_eq_impl_heap_object::<TrustedFixedArray>(
+            let _cmp = cmp_eq_impl_heap_object(
                 TaggedArrayBaseProtectedWeakFixedArray::get(
                     array.arrow().arrow() as *const TaggedArrayBaseProtectedWeakFixedArray,
                     3,
@@ -2792,7 +2610,7 @@ impl WeakReferencesTestProtectedWeakFixedArrayTest {
                 elem3.deref(),
             );
             rt::check!(_cmp, v8_fatal, c"array->get(3).GetHeapObjectAssumeWeak() == *elem3");
-            let _cmp = cmp_eq_impl_heap_object::<TrustedFixedArray>(
+            let _cmp = cmp_eq_impl_heap_object(
                 TaggedArrayBaseProtectedWeakFixedArray::get(
                     array.arrow().arrow() as *const TaggedArrayBaseProtectedWeakFixedArray,
                     4,
@@ -2818,7 +2636,7 @@ impl WeakReferencesTestProtectedWeakFixedArrayTest {
             .is_cleared_weak(),
             c"array->get(0).IsCleared()"
         );
-        let _cmp = cmp_eq_impl_heap_object::<TrustedFixedArray>(
+        let _cmp = cmp_eq_impl_heap_object(
             TaggedArrayBaseProtectedWeakFixedArray::get(
                 array.arrow().arrow() as *const TaggedArrayBaseProtectedWeakFixedArray,
                 1,
@@ -2837,7 +2655,7 @@ impl WeakReferencesTestProtectedWeakFixedArrayTest {
             .is_cleared_weak(),
             c"array->get(2).IsCleared()"
         );
-        let _cmp = cmp_eq_impl_heap_object::<TrustedFixedArray>(
+        let _cmp = cmp_eq_impl_heap_object(
             TaggedArrayBaseProtectedWeakFixedArray::get(
                 array.arrow().arrow() as *const TaggedArrayBaseProtectedWeakFixedArray,
                 3,
@@ -2863,7 +2681,7 @@ pub static WEAK_REFERENCES_TEST_PROTECTED_WEAK_FIXED_ARRAY_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_weak_references_test_protected_weak_fixed_array_test_test_info() {
     *WEAK_REFERENCES_TEST_PROTECTED_WEAK_FIXED_ARRAY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProtectedWeakFixedArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 501)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 501), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 501), UniquePtrWeakReferencesTestProtectedWeakFixedArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakReferencesTestProtectedWeakFixedArrayTest>, UniquePtrWeakReferencesTestProtectedWeakFixedArrayTest>(TestFactoryImpl::<WeakReferencesTestProtectedWeakFixedArrayTest>::new_weak_references_test_protected_weak_fixed_array_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProtectedWeakFixedArray".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 501)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 501), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 501), UniquePtrWeakReferencesTestProtectedWeakFixedArrayTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestProtectedWeakFixedArrayTest>(TestFactoryImpl::<WeakReferencesTestProtectedWeakFixedArrayTest>::new_weak_references_test_protected_weak_fixed_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2897,7 +2715,7 @@ pub static WEAK_REFERENCES_TEST_PROTECTED_WEAK_FIXED_ARRAY_TEST_VTABLE: rt::Cons
     rt::VTable<WeakReferencesTestProtectedWeakFixedArrayTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestProtectedWeakFixedArrayTestVtable {
         destroy: WeakReferencesTestProtectedWeakFixedArrayTest::destroy,
         delete: |p0| unsafe {
@@ -2919,7 +2737,7 @@ pub struct WeakReferencesTestRegress7768Test {
 
 impl WeakReferencesTestRegress7768Test {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
         rt::object!(
@@ -2927,9 +2745,7 @@ impl WeakReferencesTestRegress7768Test {
         );
         rt::object!(no_turbo_inlining = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).turbo_inlining, false));
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
@@ -2952,7 +2768,7 @@ impl WeakReferencesTestRegress7768Test {
         TestWithHeapInternals::invoke_minor_gc(this as *mut TestWithHeapInternals);
         // Make sure the memory where it's stored is invalidated, so that we'll crash
         // if we try to access it.
-        if !V8_FLAGS.minor_ms.to_bool() {
+        if !V8_FLAGS.minor_ms.to_value() {
             Heap::reduce_new_space_size_for_testing(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         }
         MemoryAllocator::release_pooled_chunks_immediately(Heap::memory_allocator_mut(TestWithHeapInternals::heap(
@@ -2968,12 +2784,12 @@ pub static WEAK_REFERENCES_TEST_REGRESS7768_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_weak_references_test_regress7768_test_test_info() {
     *WEAK_REFERENCES_TEST_REGRESS7768_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Regress7768".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2991,10 +2807,7 @@ pub unsafe fn start_weak_references_test_regress7768_test_test_info() {
                 537,
             ),
             UniquePtrWeakReferencesTestRegress7768Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WeakReferencesTestRegress7768Test>,
-                    UniquePtrWeakReferencesTestRegress7768Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestRegress7768Test>(
                     TestFactoryImpl::<WeakReferencesTestRegress7768Test>::new_weak_references_test_regress7768_test(),
                 ))
                 .0,
@@ -3033,7 +2846,7 @@ pub static WEAK_REFERENCES_TEST_REGRESS7768_TEST_VTABLE: rt::Const<(
     rt::VTable<WeakReferencesTestRegress7768TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestRegress7768TestVtable {
         destroy: WeakReferencesTestRegress7768Test::destroy,
         delete: |p0| unsafe {
@@ -3055,23 +2868,20 @@ pub struct WeakReferencesTestPrototypeUsersBasicTest {
 
 impl WeakReferencesTestPrototypeUsersBasicTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut array =
-            Handle::<WeakArrayList>::with_object(
-                <Tagged<WeakArrayList>>::from_tagged_read_only(
-                    ReadOnlyRoots::from_heap(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
-                        .empty_weak_array_list(),
-                ),
-                WithIsolateScopeMixin::<
+        let mut array = Handle::with_object(
+            Tagged::from_tagged_read_only(
+                ReadOnlyRoots::from_heap(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
+                    .empty_weak_array_list(),
+            ),
+            WithIsolateScopeMixin::i_isolate(
+                this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >,
-                ),
-            );
+                >,
+            ),
+        );
         // Add some objects into the array.
         let mut index: i32 = -1;
-        let map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
+        let map = DirectHandle::from_handle(Factory::new_contextful_map_for_current_context(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
@@ -3081,20 +2891,17 @@ impl WeakReferencesTestPrototypeUsersBasicTest {
             0,
             AllocationType::Map,
         ));
-        array =
-            PrototypeUsers::add(
-                WithIsolateScopeMixin::<
+        array = PrototypeUsers::add(
+            WithIsolateScopeMixin::i_isolate(
+                this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >,
-                ),
-                array,
-                map,
-                &raw mut index,
-            );
-        let _cmp = cmp_eq_impl_i32_lhs::<u32>(
+                >,
+            ),
+            array,
+            map,
+            &raw mut index,
+        );
+        let _cmp = cmp_eq_impl_i32_lhs(
             *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(array.arrow().arrow())),
             index.wrapping_add(1),
         );
@@ -3106,7 +2913,7 @@ impl WeakReferencesTestPrototypeUsersBasicTest {
         let mut last_index = index;
         let mut old_capacity = *SafeHeapObjectSize::value_move(&mut WeakArrayList::capacity(array.arrow().arrow()));
         while !WeakArrayList::is_full(array.arrow().arrow()) {
-            let map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
+            let map = DirectHandle::from_handle(Factory::new_contextful_map_for_current_context(
                 WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                     this as *const WithInternalIsolateMixinWithCppHeap,
                 ),
@@ -3117,9 +2924,7 @@ impl WeakReferencesTestPrototypeUsersBasicTest {
                 AllocationType::Map,
             ));
             array = PrototypeUsers::add(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >,
@@ -3129,7 +2934,7 @@ impl WeakReferencesTestPrototypeUsersBasicTest {
                 &raw mut index,
             );
             check_eq!(index, last_index.wrapping_add(1), c"index == last_index + 1");
-            let _cmp = cmp_eq_impl_i32_lhs::<u32>(
+            let _cmp = cmp_eq_impl_i32_lhs(
                 *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(array.arrow().arrow())),
                 index.wrapping_add(1),
             );
@@ -3137,7 +2942,7 @@ impl WeakReferencesTestPrototypeUsersBasicTest {
             last_index = index;
         }
         // The next addition will fill the empty slot.
-        let map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
+        let map = DirectHandle::from_handle(Factory::new_contextful_map_for_current_context(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
@@ -3147,22 +2952,19 @@ impl WeakReferencesTestPrototypeUsersBasicTest {
             0,
             AllocationType::Map,
         ));
-        array =
-            PrototypeUsers::add(
-                WithIsolateScopeMixin::<
+        array = PrototypeUsers::add(
+            WithIsolateScopeMixin::i_isolate(
+                this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >,
-                ),
-                array,
-                map,
-                &raw mut index,
-            );
+                >,
+            ),
+            array,
+            map,
+            &raw mut index,
+        );
         check_eq!(index, empty_index, c"index == empty_index");
         // The next addition will make the array grow again.
-        let map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
+        let map = DirectHandle::from_handle(Factory::new_contextful_map_for_current_context(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
@@ -3172,20 +2974,17 @@ impl WeakReferencesTestPrototypeUsersBasicTest {
             0,
             AllocationType::Map,
         ));
-        array =
-            PrototypeUsers::add(
-                WithIsolateScopeMixin::<
+        array = PrototypeUsers::add(
+            WithIsolateScopeMixin::i_isolate(
+                this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >,
-                ),
-                array,
-                map,
-                &raw mut index,
-            );
-        let _cmp = cmp_eq_impl_i32_lhs::<u32>(
+                >,
+            ),
+            array,
+            map,
+            &raw mut index,
+        );
+        let _cmp = cmp_eq_impl_i32_lhs(
             *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(array.arrow().arrow())),
             index.wrapping_add(1),
         );
@@ -3204,7 +3003,7 @@ impl WeakReferencesTestPrototypeUsersBasicTest {
         // Fill the array (still adding to the end)
         old_capacity = *SafeHeapObjectSize::value_move(&mut WeakArrayList::capacity(array.arrow().arrow()));
         while !WeakArrayList::is_full(array.arrow().arrow()) {
-            let map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
+            let map = DirectHandle::from_handle(Factory::new_contextful_map_for_current_context(
                 WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                     this as *const WithInternalIsolateMixinWithCppHeap,
                 ),
@@ -3215,9 +3014,7 @@ impl WeakReferencesTestPrototypeUsersBasicTest {
                 AllocationType::Map,
             ));
             array = PrototypeUsers::add(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >,
@@ -3227,7 +3024,7 @@ impl WeakReferencesTestPrototypeUsersBasicTest {
                 &raw mut index,
             );
             check_eq!(index, last_index.wrapping_add(1), c"index == last_index + 1");
-            let _cmp = cmp_eq_impl_i32_lhs::<u32>(
+            let _cmp = cmp_eq_impl_i32_lhs(
                 *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(array.arrow().arrow())),
                 index.wrapping_add(1),
             );
@@ -3235,7 +3032,7 @@ impl WeakReferencesTestPrototypeUsersBasicTest {
             last_index = index;
         }
         // Make sure we use the empty slots in (reverse) order.
-        let map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
+        let map = DirectHandle::from_handle(Factory::new_contextful_map_for_current_context(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
@@ -3245,21 +3042,18 @@ impl WeakReferencesTestPrototypeUsersBasicTest {
             0,
             AllocationType::Map,
         ));
-        array =
-            PrototypeUsers::add(
-                WithIsolateScopeMixin::<
+        array = PrototypeUsers::add(
+            WithIsolateScopeMixin::i_isolate(
+                this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >,
-                ),
-                array,
-                map,
-                &raw mut index,
-            );
+                >,
+            ),
+            array,
+            map,
+            &raw mut index,
+        );
         check_eq!(index, empty_index2, c"index == empty_index2");
-        let map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
+        let map = DirectHandle::from_handle(Factory::new_contextful_map_for_current_context(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
@@ -3269,19 +3063,16 @@ impl WeakReferencesTestPrototypeUsersBasicTest {
             0,
             AllocationType::Map,
         ));
-        array =
-            PrototypeUsers::add(
-                WithIsolateScopeMixin::<
+        array = PrototypeUsers::add(
+            WithIsolateScopeMixin::i_isolate(
+                this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >,
-                ),
-                array,
-                map,
-                &raw mut index,
-            );
+                >,
+            ),
+            array,
+            map,
+            &raw mut index,
+        );
         check_eq!(index, empty_index1, c"index == empty_index1");
     }
 }
@@ -3290,7 +3081,7 @@ pub static WEAK_REFERENCES_TEST_PROTOTYPE_USERS_BASIC_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_weak_references_test_prototype_users_basic_test_test_info() {
     *WEAK_REFERENCES_TEST_PROTOTYPE_USERS_BASIC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrototypeUsersBasic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 578)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 578), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 578), UniquePtrWeakReferencesTestPrototypeUsersBasicTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakReferencesTestPrototypeUsersBasicTest>, UniquePtrWeakReferencesTestPrototypeUsersBasicTest>(TestFactoryImpl::<WeakReferencesTestPrototypeUsersBasicTest>::new_weak_references_test_prototype_users_basic_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrototypeUsersBasic".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 578)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 578), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 578), UniquePtrWeakReferencesTestPrototypeUsersBasicTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestPrototypeUsersBasicTest>(TestFactoryImpl::<WeakReferencesTestPrototypeUsersBasicTest>::new_weak_references_test_prototype_users_basic_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3324,7 +3115,7 @@ pub static WEAK_REFERENCES_TEST_PROTOTYPE_USERS_BASIC_TEST_VTABLE: rt::Const<(
     rt::VTable<WeakReferencesTestPrototypeUsersBasicTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestPrototypeUsersBasicTestVtable {
         destroy: WeakReferencesTestPrototypeUsersBasicTest::destroy,
         delete: |p0| unsafe {
@@ -3359,9 +3150,7 @@ pub struct WeakReferencesTestPrototypeUsersCompactedTest {
 impl WeakReferencesTestPrototypeUsersCompactedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
@@ -3372,23 +3161,20 @@ impl WeakReferencesTestPrototypeUsersCompactedTest {
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
             )
         );
-        let mut array =
-            Handle::<WeakArrayList>::with_object(
-                <Tagged<WeakArrayList>>::from_tagged_read_only(
-                    ReadOnlyRoots::from_heap(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
-                        .empty_weak_array_list(),
-                ),
-                WithIsolateScopeMixin::<
+        let mut array = Handle::with_object(
+            Tagged::from_tagged_read_only(
+                ReadOnlyRoots::from_heap(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
+                    .empty_weak_array_list(),
+            ),
+            WithIsolateScopeMixin::i_isolate(
+                this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >,
-                ),
-            );
+                >,
+            ),
+        );
         // Add some objects into the array.
         let mut index: i32 = -1;
-        let map_cleared_by_user = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
+        let map_cleared_by_user = DirectHandle::from_handle(Factory::new_contextful_map_for_current_context(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
@@ -3398,21 +3184,18 @@ impl WeakReferencesTestPrototypeUsersCompactedTest {
             0,
             AllocationType::Map,
         ));
-        array =
-            PrototypeUsers::add(
-                WithIsolateScopeMixin::<
+        array = PrototypeUsers::add(
+            WithIsolateScopeMixin::i_isolate(
+                this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >,
-                ),
-                array,
-                map_cleared_by_user,
-                &raw mut index,
-            );
+                >,
+            ),
+            array,
+            map_cleared_by_user,
+            &raw mut index,
+        );
         check_eq!(index, 1, c"index == 1");
-        let live_map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
+        let live_map = DirectHandle::from_handle(Factory::new_contextful_map_for_current_context(
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
@@ -3422,32 +3205,27 @@ impl WeakReferencesTestPrototypeUsersCompactedTest {
             0,
             AllocationType::Map,
         ));
-        array =
-            PrototypeUsers::add(
-                WithIsolateScopeMixin::<
+        array = PrototypeUsers::add(
+            WithIsolateScopeMixin::i_isolate(
+                this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >,
-                ),
-                array,
-                live_map,
-                &raw mut index,
-            );
+                >,
+            ),
+            array,
+            live_map,
+            &raw mut index,
+        );
         check_eq!(index, 2, c"index == 2");
         {
             rt::scoped!(
                 HandleScope,
-                inner_scope = HandleScope::new(WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                inner_scope = HandleScope::new(WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >
                 ))
             );
-            let soon_dead_map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
+            let soon_dead_map = DirectHandle::from_handle(Factory::new_contextful_map_for_current_context(
                 WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                     this as *const WithInternalIsolateMixinWithCppHeap,
                 ),
@@ -3458,9 +3236,7 @@ impl WeakReferencesTestPrototypeUsersCompactedTest {
                 AllocationType::Map,
             ));
             array = PrototypeUsers::add(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >,
@@ -3470,7 +3246,7 @@ impl WeakReferencesTestPrototypeUsersCompactedTest {
                 &raw mut index,
             );
             check_eq!(index, 3, c"index == 3");
-            array = HandleScope::close_and_escape::<WeakArrayList>(&raw mut inner_scope, array);
+            array = HandleScope::close_and_escape::<_, Tagged<WeakArrayList>>(&raw mut inner_scope, array);
         }
         PrototypeUsers::mark_slot_empty(array.deref(), 1);
         TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
@@ -3483,23 +3259,23 @@ impl WeakReferencesTestPrototypeUsersCompactedTest {
             .is_cleared_weak(),
             c"array->get(3).IsCleared()"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<u32>(
+        let _cmp = cmp_eq_impl_i32_lhs(
             *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(array.arrow().arrow())),
             3 + PrototypeUsers::FIRST_INDEX,
         );
         rt::check!(_cmp, v8_fatal, c"array->length().value() == 3 + PrototypeUsers::kFirstIndex");
         let new_array = PrototypeUsers::compact(
-            DirectHandle::<WeakArrayList>::from_handle(array),
+            DirectHandle::from_handle(array),
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             Some(test_compact_callback_plain),
             AllocationType::Young,
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<u32>(
+        let _cmp = cmp_eq_impl_i32_lhs(
             *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(new_array.arrow())),
             1 + PrototypeUsers::FIRST_INDEX,
         );
         rt::check!(_cmp, v8_fatal, c"new_array->length().value() == 1 + PrototypeUsers::kFirstIndex");
-        let _cmp = cmp_eq_impl_heap_object::<Map>(*SAVED_HEAP_OBJECT.p(), live_map.deref());
+        let _cmp = cmp_eq_impl_heap_object(*SAVED_HEAP_OBJECT.p(), live_map.deref());
         rt::check!(_cmp, v8_fatal, c"saved_heap_object == *live_map");
     }
 }
@@ -3508,7 +3284,7 @@ pub static WEAK_REFERENCES_TEST_PROTOTYPE_USERS_COMPACTED_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_weak_references_test_prototype_users_compacted_test_test_info() {
     *WEAK_REFERENCES_TEST_PROTOTYPE_USERS_COMPACTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrototypeUsersCompacted".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 671)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 671), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 671), UniquePtrWeakReferencesTestPrototypeUsersCompactedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakReferencesTestPrototypeUsersCompactedTest>, UniquePtrWeakReferencesTestPrototypeUsersCompactedTest>(TestFactoryImpl::<WeakReferencesTestPrototypeUsersCompactedTest>::new_weak_references_test_prototype_users_compacted_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrototypeUsersCompacted".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 671)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 671), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/weak-references-unittest.cc".as_ptr(), 671), UniquePtrWeakReferencesTestPrototypeUsersCompactedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakReferencesTestPrototypeUsersCompactedTest>(TestFactoryImpl::<WeakReferencesTestPrototypeUsersCompactedTest>::new_weak_references_test_prototype_users_compacted_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3542,7 +3318,7 @@ pub static WEAK_REFERENCES_TEST_PROTOTYPE_USERS_COMPACTED_TEST_VTABLE: rt::Const
     rt::VTable<WeakReferencesTestPrototypeUsersCompactedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakReferencesTestPrototypeUsersCompactedTestVtable {
         destroy: WeakReferencesTestPrototypeUsersCompactedTest::destroy,
         delete: |p0| unsafe {

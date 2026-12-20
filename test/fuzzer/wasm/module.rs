@@ -13,13 +13,11 @@ use crate::include::v8_local_handle::HandleScope;
 use crate::lib::string_view::string_view;
 use crate::src::base::macros::{Use, use_2};
 use crate::src::base::unique_array::{UniqueArray, unique_copy_of};
-use crate::src::base::vector::ConstVector;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::src::handles::handles;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
-use crate::src::objects::map::Map;
 use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
 use crate::src::wasm::wasm_module::ModuleWireBytes;
@@ -88,21 +86,21 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
             &raw mut thrower,
             {
                 UniqueArray::<u8, *const u8>::construct_2(t_2.p(), {
-                    unique_copy_of::<u8, ConstVector<u8>, ConstVector<u8>>(t_3.p(), wire_bytes.module_bytes());
+                    unique_copy_of(t_3.p(), wire_bytes.module_bytes());
                     t_3.live()
                 });
                 t_2.live()
             },
             string_view::new(),
-            MaybeDirectHandle::<Map>::new(),
+            MaybeDirectHandle::new(),
         )
         .to_handle(&raw mut module_object)
     };
-    if V8_FLAGS.wasm_fuzzer_gen_test.to_bool() {
+    if V8_FLAGS.wasm_fuzzer_gen_test.to_value() {
         generate_test_case(i_isolate, wire_bytes, compiles);
     }
     if compiles {
-        use_2!(Use::new::<i32>(&mut execute_against_reference(
+        use_2!(Use::new(&mut execute_against_reference(
             i_isolate,
             module_object,
             DEFAULT_MAX_FUZZER_EXECUTED_INSTRUCTIONS

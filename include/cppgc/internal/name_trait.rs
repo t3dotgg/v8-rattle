@@ -13,6 +13,7 @@ use crate::src::objects::embedder_data_slot::EmbedderDataSlotWrapper;
 use crate::src::objects::managed::CppGCManagedWrapper;
 use crate::src::objects::string::ExternalStringResourceWrapper;
 use crate::src::wasm::wasm_memory_map_descriptor::WasmMemoryMapDescriptor;
+use std::marker::PhantomData;
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::copies::include::cppgc::internal::name_trait;
 #[cfg(feature = "cctest")]
@@ -1075,7 +1076,7 @@ pub struct NameTraitBase {
 #[derive(Clone, Copy)]
 pub struct NameTrait<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> NameTrait<T> {

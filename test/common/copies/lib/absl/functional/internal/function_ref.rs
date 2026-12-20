@@ -14,10 +14,10 @@
 //
 // From third_party/abseil-cpp/absl/functional/internal/function_ref.h
 
-use crate::lib::absl::functional::internal::function_ref::invoke_object_ref;
+use crate::lib::absl::functional::internal::function_ref::invoke_object_ref_void_ptr;
 use crate::src::heap::local_heap::ExecuteWhileParkedClosure;
 use crate::test_::inspector::task_runner::GetNextClosure;
 
 pub unsafe fn invoke_object_plain(p0: usize) {
-    invoke_object_ref::<ExecuteWhileParkedClosure<GetNextClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteWhileParkedClosure<GetNextClosure>>(rt::same_bytes(p0))
 }

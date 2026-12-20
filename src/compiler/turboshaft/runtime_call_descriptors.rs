@@ -7,10 +7,9 @@
 use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strong_alias::{CanThrow, LazyDeoptOnThrow};
-use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
 use crate::src::compiler::operator::OperatorProperty;
-use crate::src::compiler::turboshaft::assembler::{Create, Create_2};
+use crate::src::compiler::turboshaft::assembler::{HasEffects_3, HasEffects_4};
 use crate::src::compiler::turboshaft::call_descriptors_util::{CollectArguments, IndexTag, IndexTag0};
 use crate::src::compiler::turboshaft::index::{OpIndex, V};
 use crate::src::compiler::turboshaft::operations::{EffectDimensions, OpEffects, TSCallDescriptor};
@@ -26,6 +25,8 @@ use crate::src::objects::string::String;
 use crate::src::objects::union::Number;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::zone::zone::Zone;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::turboshaft::index::OptionalV;
 
@@ -33,7 +34,7 @@ use crate::src::compiler::turboshaft::index::OptionalV;
 #[derive(Clone, Copy)]
 pub struct RuntimeDescriptor<Derived> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Derived>,
+    pub _of: PhantomData<Derived>,
 }
 
 /// Default effects are can_call_anything to be as safe as possible. Individual
@@ -46,1021 +47,37 @@ pub const DESCRIPTOR_EFFECTS: OpEffects = OpEffects {
     unused_padding_2: 0,
 };
 
-impl RuntimeDescriptor<RuntimeAbort> {
+impl<Derived: Copy> RuntimeDescriptor<Derived> {
     #[inline]
-    pub unsafe fn create(
+    pub unsafe fn create<const N: i32, const M: bool>(
         actual_argument_count: usize,
         zone: *mut Zone,
         lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
+    ) -> *const TSCallDescriptor
+    where
+        Derived: HasProperties,
+    {
+        // DCHECK_IMPLIES(lazy_deopt_on_throw, Derived::kCanTriggerLazyDeopt);
         let descriptor = Linkage::get_runtime_call_descriptor(
             zone,
-            RuntimeAbort::FUNCTION,
+            FunctionId::from_raw(N),
             actual_argument_count as i32,
-            RuntimeAbort::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if RuntimeAbort::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
+            <Derived as HasProperties>::value(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(if M && caller_can_deopt {
+                CallDescriptorFlag::NeedsFrameState
+            } else {
+                CallDescriptorFlag::NoFlags
+            }),
             LazyDeoptOnThrow::new(false),
         );
         let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(RuntimeAbort::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0 {
+            if bitand_4(<Derived as HasProperties>::value(), OperatorProperty::NoThrow).to_mask_type() != 0 {
                 CanThrow::new(false)
             } else {
                 CanThrow::new(true)
             };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<ArrayIsArray> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            ArrayIsArray::FUNCTION,
-            actual_argument_count as i32,
-            ArrayIsArray::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if ArrayIsArray::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(ArrayIsArray::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0 {
-                CanThrow::new(false)
-            } else {
-                CanThrow::new(true)
-            };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<DateCurrentTime> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            DateCurrentTime::FUNCTION,
-            actual_argument_count as i32,
-            DateCurrentTime::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if DateCurrentTime::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(DateCurrentTime::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0 {
-                CanThrow::new(false)
-            } else {
-                CanThrow::new(true)
-            };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<HandleNoHeapWritesInterrupts> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            HandleNoHeapWritesInterrupts::FUNCTION,
-            actual_argument_count as i32,
-            HandleNoHeapWritesInterrupts::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if HandleNoHeapWritesInterrupts::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(HandleNoHeapWritesInterrupts::PROPERTIES, OperatorProperty::NoThrow)
-                .to_u8()
-                != 0
-            {
-                CanThrow::new(false)
-            } else {
-                CanThrow::new(true)
-            };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<RuntimeHasInPrototypeChain> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            RuntimeHasInPrototypeChain::FUNCTION,
-            actual_argument_count as i32,
-            RuntimeHasInPrototypeChain::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if RuntimeHasInPrototypeChain::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(RuntimeHasInPrototypeChain::PROPERTIES, OperatorProperty::NoThrow)
-                .to_u8()
-                != 0
-            {
-                CanThrow::new(false)
-            } else {
-                CanThrow::new(true)
-            };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<RuntimeMajorGCForCompilerTesting> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            RuntimeMajorGCForCompilerTesting::FUNCTION,
-            actual_argument_count as i32,
-            RuntimeMajorGCForCompilerTesting::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if RuntimeMajorGCForCompilerTesting::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
-            RuntimeMajorGCForCompilerTesting::PROPERTIES,
-            OperatorProperty::NoThrow,
-        )
-        .to_u8()
-            != 0
-        {
-            CanThrow::new(false)
-        } else {
-            CanThrow::new(true)
-        };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<NewClosure> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            NewClosure::FUNCTION,
-            actual_argument_count as i32,
-            NewClosure::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if NewClosure::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(NewClosure::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0 {
-                CanThrow::new(false)
-            } else {
-                CanThrow::new(true)
-            };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<PropagateException> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            PropagateException::FUNCTION,
-            actual_argument_count as i32,
-            PropagateException::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if PropagateException::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(PropagateException::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0
-            {
-                CanThrow::new(false)
-            } else {
-                CanThrow::new(true)
-            };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<RuntimeStackGuard> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            RuntimeStackGuard::FUNCTION,
-            actual_argument_count as i32,
-            RuntimeStackGuard::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if RuntimeStackGuard::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
-            RuntimeStackGuard::PROPERTIES,
-            OperatorProperty::NoThrow,
-        )
-        .to_u8()
-            != 0
-        {
-            CanThrow::new(false)
-        } else {
-            CanThrow::new(true)
-        };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<StackGuardWithGap> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            StackGuardWithGap::FUNCTION,
-            actual_argument_count as i32,
-            StackGuardWithGap::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if StackGuardWithGap::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
-            StackGuardWithGap::PROPERTIES,
-            OperatorProperty::NoThrow,
-        )
-        .to_u8()
-            != 0
-        {
-            CanThrow::new(false)
-        } else {
-            CanThrow::new(true)
-        };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<StringCharCodeAt> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            StringCharCodeAt::FUNCTION,
-            actual_argument_count as i32,
-            StringCharCodeAt::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if StringCharCodeAt::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(StringCharCodeAt::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0 {
-                CanThrow::new(false)
-            } else {
-                CanThrow::new(true)
-            };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<StringToUpperCaseIntl> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            StringToUpperCaseIntl::FUNCTION,
-            actual_argument_count as i32,
-            StringToUpperCaseIntl::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if StringToUpperCaseIntl::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(StringToUpperCaseIntl::PROPERTIES, OperatorProperty::NoThrow).to_u8()
-                != 0
-            {
-                CanThrow::new(false)
-            } else {
-                CanThrow::new(true)
-            };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<SymbolDescriptiveString> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            SymbolDescriptiveString::FUNCTION,
-            actual_argument_count as i32,
-            SymbolDescriptiveString::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if SymbolDescriptiveString::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(SymbolDescriptiveString::PROPERTIES, OperatorProperty::NoThrow).to_u8()
-                != 0
-            {
-                CanThrow::new(false)
-            } else {
-                CanThrow::new(true)
-            };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<TerminateExecution> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            TerminateExecution::FUNCTION,
-            actual_argument_count as i32,
-            TerminateExecution::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if TerminateExecution::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(TerminateExecution::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0
-            {
-                CanThrow::new(false)
-            } else {
-                CanThrow::new(true)
-            };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<ThrowAccessedUninitializedVariable> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            ThrowAccessedUninitializedVariable::FUNCTION,
-            actual_argument_count as i32,
-            ThrowAccessedUninitializedVariable::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if ThrowAccessedUninitializedVariable::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
-            ThrowAccessedUninitializedVariable::PROPERTIES,
-            OperatorProperty::NoThrow,
-        )
-        .to_u8()
-            != 0
-        {
-            CanThrow::new(false)
-        } else {
-            CanThrow::new(true)
-        };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<ThrowCalledNonCallable> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            ThrowCalledNonCallable::FUNCTION,
-            actual_argument_count as i32,
-            ThrowCalledNonCallable::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if ThrowCalledNonCallable::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(ThrowCalledNonCallable::PROPERTIES, OperatorProperty::NoThrow).to_u8()
-                != 0
-            {
-                CanThrow::new(false)
-            } else {
-                CanThrow::new(true)
-            };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<ThrowConstructorReturnedNonObject> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            ThrowConstructorReturnedNonObject::FUNCTION,
-            actual_argument_count as i32,
-            ThrowConstructorReturnedNonObject::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if ThrowConstructorReturnedNonObject::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
-            ThrowConstructorReturnedNonObject::PROPERTIES,
-            OperatorProperty::NoThrow,
-        )
-        .to_u8()
-            != 0
-        {
-            CanThrow::new(false)
-        } else {
-            CanThrow::new(true)
-        };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<ThrowInvalidStringLength> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            ThrowInvalidStringLength::FUNCTION,
-            actual_argument_count as i32,
-            ThrowInvalidStringLength::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if ThrowInvalidStringLength::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
-            ThrowInvalidStringLength::PROPERTIES,
-            OperatorProperty::NoThrow,
-        )
-        .to_u8()
-            != 0
-        {
-            CanThrow::new(false)
-        } else {
-            CanThrow::new(true)
-        };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<ThrowNotSuperConstructor> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            ThrowNotSuperConstructor::FUNCTION,
-            actual_argument_count as i32,
-            ThrowNotSuperConstructor::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if ThrowNotSuperConstructor::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
-            ThrowNotSuperConstructor::PROPERTIES,
-            OperatorProperty::NoThrow,
-        )
-        .to_u8()
-            != 0
-        {
-            CanThrow::new(false)
-        } else {
-            CanThrow::new(true)
-        };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<ThrowSuperAlreadyCalledError> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            ThrowSuperAlreadyCalledError::FUNCTION,
-            actual_argument_count as i32,
-            ThrowSuperAlreadyCalledError::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if ThrowSuperAlreadyCalledError::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(ThrowSuperAlreadyCalledError::PROPERTIES, OperatorProperty::NoThrow)
-                .to_u8()
-                != 0
-            {
-                CanThrow::new(false)
-            } else {
-                CanThrow::new(true)
-            };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<ThrowSuperNotCalled> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            ThrowSuperNotCalled::FUNCTION,
-            actual_argument_count as i32,
-            ThrowSuperNotCalled::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if ThrowSuperNotCalled::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
-            ThrowSuperNotCalled::PROPERTIES,
-            OperatorProperty::NoThrow,
-        )
-        .to_u8()
-            != 0
-        {
-            CanThrow::new(false)
-        } else {
-            CanThrow::new(true)
-        };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<RuntimeTransitionElementsKind> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            RuntimeTransitionElementsKind::FUNCTION,
-            actual_argument_count as i32,
-            RuntimeTransitionElementsKind::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if RuntimeTransitionElementsKind::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(RuntimeTransitionElementsKind::PROPERTIES, OperatorProperty::NoThrow)
-                .to_u8()
-                != 0
-            {
-                CanThrow::new(false)
-            } else {
-                CanThrow::new(true)
-            };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<TryMigrateInstance> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            TryMigrateInstance::FUNCTION,
-            actual_argument_count as i32,
-            TryMigrateInstance::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if TryMigrateInstance::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(TryMigrateInstance::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0
-            {
-                CanThrow::new(false)
-            } else {
-                CanThrow::new(true)
-            };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<TryMigrateInstanceAndMarkMapAsMigrationTarget> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            TryMigrateInstanceAndMarkMapAsMigrationTarget::FUNCTION,
-            actual_argument_count as i32,
-            TryMigrateInstanceAndMarkMapAsMigrationTarget::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if TryMigrateInstanceAndMarkMapAsMigrationTarget::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
-            TryMigrateInstanceAndMarkMapAsMigrationTarget::PROPERTIES,
-            OperatorProperty::NoThrow,
-        )
-        .to_u8()
-            != 0
-        {
-            CanThrow::new(false)
-        } else {
-            CanThrow::new(true)
-        };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl RuntimeDescriptor<WasmExternConvertAny> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            WasmExternConvertAny::FUNCTION,
-            actual_argument_count as i32,
-            WasmExternConvertAny::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if WasmExternConvertAny::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(WasmExternConvertAny::PROPERTIES, OperatorProperty::NoThrow).to_u8()
-                != 0
-            {
-                CanThrow::new(false)
-            } else {
-                CanThrow::new(true)
-            };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
+        TSCallDescriptor::create(descriptor, can_throw, lazy_deopt_on_throw, zone, ptr::null())
     }
 }
 
@@ -1095,7 +112,7 @@ impl AbortArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
     }
 }
 
@@ -1105,7 +122,7 @@ impl RuntimeAbort {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1152,7 +169,7 @@ impl RuntimeBigIntUnaryOp {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1167,7 +184,7 @@ impl DateCurrentTime {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1183,7 +200,7 @@ impl RuntimeStackGuard {
 
     /// TODO(nicohartmann@): Verify this.
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1217,7 +234,7 @@ impl StackGuardWithGapArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
     }
 }
 
@@ -1228,7 +245,7 @@ impl StackGuardWithGap {
 
     /// TODO(nicohartmann@): Verify this.
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1243,7 +260,7 @@ impl HandleNoHeapWritesInterrupts {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoWrite as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoWrite as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1258,7 +275,7 @@ impl PropagateException {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1293,7 +310,7 @@ impl ReThrow {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoThrow as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoThrow as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1328,7 +345,7 @@ impl StringCharCodeAtArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
         Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
@@ -1350,7 +367,7 @@ impl StringCharCodeAtArguments {
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
     }
 }
 
@@ -1360,7 +377,7 @@ impl StringCharCodeAt {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1394,7 +411,7 @@ impl StringToUpperCaseIntlArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
     }
 }
 
@@ -1404,7 +421,7 @@ impl StringToUpperCaseIntl {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: 28, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: 28, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1438,7 +455,7 @@ impl SymbolDescriptiveStringArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
     }
 }
 
@@ -1448,7 +465,7 @@ impl SymbolDescriptiveString {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1465,7 +482,7 @@ impl TerminateExecution {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1500,7 +517,7 @@ impl TransitionElementsKindArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
         Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
@@ -1522,7 +539,7 @@ impl TransitionElementsKindArguments {
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
     }
 }
 
@@ -1532,7 +549,7 @@ impl RuntimeTransitionElementsKind {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1566,7 +583,7 @@ impl TryMigrateInstanceArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
     }
 }
 
@@ -1576,7 +593,7 @@ impl TryMigrateInstance {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1610,7 +627,7 @@ impl TryMigrateInstanceAndMarkMapAsMigrationTargetArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
     }
 }
 
@@ -1620,7 +637,7 @@ impl TryMigrateInstanceAndMarkMapAsMigrationTarget {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1654,7 +671,7 @@ impl ThrowAccessedUninitializedVariableArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
     }
 }
 
@@ -1664,7 +681,7 @@ impl ThrowAccessedUninitializedVariable {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1679,7 +696,7 @@ impl ThrowConstructorReturnedNonObject {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1714,7 +731,7 @@ impl ThrowNotSuperConstructorArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
         Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
@@ -1736,7 +753,7 @@ impl ThrowNotSuperConstructorArguments {
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
     }
 }
 
@@ -1746,7 +763,7 @@ impl ThrowNotSuperConstructor {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1761,7 +778,7 @@ impl ThrowSuperAlreadyCalledError {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1776,7 +793,7 @@ impl ThrowSuperNotCalled {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1810,7 +827,7 @@ impl ThrowCalledNonCallableArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
     }
 }
 
@@ -1820,7 +837,7 @@ impl ThrowCalledNonCallable {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1835,7 +852,7 @@ impl ThrowInvalidStringLength {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1903,7 +920,7 @@ impl ThrowTypeError {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -1938,7 +955,7 @@ impl NewClosureArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
         Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
@@ -1960,7 +977,7 @@ impl NewClosureArguments {
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
     }
 }
 
@@ -1970,7 +987,7 @@ impl NewClosure {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoThrow as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoThrow as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -2005,7 +1022,7 @@ impl HasInPrototypeChainArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
         Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
@@ -2027,7 +1044,7 @@ impl HasInPrototypeChainArguments {
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
     }
 }
 
@@ -2037,7 +1054,7 @@ impl RuntimeHasInPrototypeChain {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -2054,7 +1071,7 @@ impl RuntimeMajorGCForCompilerTesting {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Foldable as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Foldable as u8, _of: PhantomData };
 
     pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 16 },
@@ -2095,7 +1112,7 @@ impl ArrayIsArrayArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
     }
 }
 
@@ -2106,7 +1123,7 @@ impl ArrayIsArray {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -2140,7 +1157,7 @@ impl WasmExternConvertAnyArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
     }
 }
 
@@ -2150,7 +1167,7 @@ impl WasmExternConvertAny {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
     pub const PROPERTIES: Flags<OperatorProperty, u8> =
-        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: PhantomData };
 
     pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 21 },
@@ -2160,53 +1177,85 @@ impl WasmExternConvertAny {
     };
 }
 
-rt::forward!(RuntimeDescriptor<RuntimeAbort> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<RuntimeAbort>::create);
-rt::forward!(RuntimeDescriptor<ArrayIsArray> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ArrayIsArray>::create);
-#[cfg(feature = "builtins")]
-rt::forward!(RuntimeDescriptor<RuntimeBigIntUnaryOp> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<RuntimeBigIntUnaryOp>::create);
-rt::forward!(RuntimeDescriptor<DateCurrentTime> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<DateCurrentTime>::create);
-rt::forward!(RuntimeDescriptor<HandleNoHeapWritesInterrupts> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<HandleNoHeapWritesInterrupts>::create);
-rt::forward!(RuntimeDescriptor<RuntimeHasInPrototypeChain> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<RuntimeHasInPrototypeChain>::create);
-rt::forward!(RuntimeDescriptor<NewClosure> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<NewClosure>::create);
-rt::forward!(RuntimeDescriptor<PropagateException> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<PropagateException>::create);
-#[cfg(feature = "builtins")]
-rt::forward!(RuntimeDescriptor<ReThrow> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ReThrow>::create);
-rt::forward!(RuntimeDescriptor<RuntimeStackGuard> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<RuntimeStackGuard>::create);
-rt::forward!(RuntimeDescriptor<StackGuardWithGap> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<StackGuardWithGap>::create);
-rt::forward!(RuntimeDescriptor<StringCharCodeAt> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<StringCharCodeAt>::create);
-rt::forward!(RuntimeDescriptor<StringToUpperCaseIntl> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<StringToUpperCaseIntl>::create);
-rt::forward!(RuntimeDescriptor<SymbolDescriptiveString> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<SymbolDescriptiveString>::create);
-rt::forward!(RuntimeDescriptor<TerminateExecution> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<TerminateExecution>::create);
-rt::forward!(RuntimeDescriptor<ThrowAccessedUninitializedVariable> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ThrowAccessedUninitializedVariable>::create);
-rt::forward!(RuntimeDescriptor<ThrowCalledNonCallable> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ThrowCalledNonCallable>::create);
-rt::forward!(RuntimeDescriptor<ThrowConstructorReturnedNonObject> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ThrowConstructorReturnedNonObject>::create);
-rt::forward!(RuntimeDescriptor<ThrowInvalidStringLength> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ThrowInvalidStringLength>::create);
-rt::forward!(RuntimeDescriptor<ThrowNotSuperConstructor> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ThrowNotSuperConstructor>::create);
-rt::forward!(RuntimeDescriptor<ThrowSuperAlreadyCalledError> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ThrowSuperAlreadyCalledError>::create);
-rt::forward!(RuntimeDescriptor<ThrowSuperNotCalled> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ThrowSuperNotCalled>::create);
-#[cfg(feature = "unittests")]
-rt::forward!(RuntimeDescriptor<ThrowTypeError> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ThrowTypeError>::create);
-rt::forward!(RuntimeDescriptor<RuntimeTransitionElementsKind> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<RuntimeTransitionElementsKind>::create);
-rt::forward!(RuntimeDescriptor<TryMigrateInstance> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<TryMigrateInstance>::create);
-rt::forward!(RuntimeDescriptor<TryMigrateInstanceAndMarkMapAsMigrationTarget> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<TryMigrateInstanceAndMarkMapAsMigrationTarget>::create);
+rt::forward!(RuntimeDescriptor<RuntimeAbort> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<ArrayIsArray> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<RuntimeBigIntUnaryOp> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<DateCurrentTime> as HasEffects_4: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<HandleNoHeapWritesInterrupts> as HasEffects_4: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<RuntimeHasInPrototypeChain> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<NewClosure> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<PropagateException> as HasEffects_4: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<ReThrow> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<RuntimeStackGuard> as HasEffects_4: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<StackGuardWithGap> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<StringCharCodeAt> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<StringToUpperCaseIntl> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<SymbolDescriptiveString> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<TerminateExecution> as HasEffects_4: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<ThrowAccessedUninitializedVariable> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<ThrowCalledNonCallable> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<ThrowConstructorReturnedNonObject> as HasEffects_4: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<ThrowInvalidStringLength> as HasEffects_4: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<ThrowNotSuperConstructor> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<ThrowSuperAlreadyCalledError> as HasEffects_4: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<ThrowSuperNotCalled> as HasEffects_4: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<ThrowTypeError> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<RuntimeTransitionElementsKind> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<TryMigrateInstance> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+rt::forward!(RuntimeDescriptor<TryMigrateInstanceAndMarkMapAsMigrationTarget> as HasEffects_3: value() -> OpEffects = const DESCRIPTOR_EFFECTS);
+
+pub trait HasProperties: Sized {
+    unsafe fn value() -> Flags<OperatorProperty, u8>;
+}
+
 rt::forward!(AbortArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(RuntimeAbort as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 #[cfg(feature = "builtins")]
 rt::forward!(BigIntUnaryOpArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(RuntimeBigIntUnaryOp as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
+rt::forward!(DateCurrentTime as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
+rt::forward!(RuntimeStackGuard as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(StackGuardWithGapArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(StackGuardWithGap as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
+rt::forward!(HandleNoHeapWritesInterrupts as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
+rt::forward!(PropagateException as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 #[cfg(feature = "builtins")]
 rt::forward!(ReThrowArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(ReThrow as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(StringCharCodeAtArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(StringCharCodeAt as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(StringToUpperCaseIntlArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(StringToUpperCaseIntl as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(SymbolDescriptiveStringArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(SymbolDescriptiveString as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
+rt::forward!(TerminateExecution as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(TransitionElementsKindArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(RuntimeTransitionElementsKind as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(TryMigrateInstanceArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(TryMigrateInstance as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(TryMigrateInstanceAndMarkMapAsMigrationTargetArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(TryMigrateInstanceAndMarkMapAsMigrationTarget as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(ThrowAccessedUninitializedVariableArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(ThrowAccessedUninitializedVariable as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
+rt::forward!(ThrowConstructorReturnedNonObject as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(ThrowNotSuperConstructorArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(ThrowNotSuperConstructor as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
+rt::forward!(ThrowSuperAlreadyCalledError as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
+rt::forward!(ThrowSuperNotCalled as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(ThrowCalledNonCallableArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(ThrowCalledNonCallable as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
+rt::forward!(ThrowInvalidStringLength as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 #[cfg(feature = "unittests")]
 rt::forward!(ThrowTypeErrorArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(ThrowTypeError as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(NewClosureArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(NewClosure as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(HasInPrototypeChainArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(RuntimeHasInPrototypeChain as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
+rt::forward!(RuntimeMajorGCForCompilerTesting as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
+rt::forward!(RuntimeMajorGCForCompilerTesting as HasEffects_4: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(ArrayIsArrayArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(ArrayIsArray as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(WasmExternConvertAnyArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(WasmExternConvertAny as HasProperties: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
+rt::forward!(WasmExternConvertAny as HasEffects_3: value() -> OpEffects = const Self::EFFECTS);

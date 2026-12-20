@@ -45,7 +45,7 @@ impl PointerAuthentication {
     pub unsafe fn move_signed_pc(p1: *mut Isolate, pc: usize, p3: usize, p4: usize) -> usize {
         // Only used by wasm deoptimizations and growable stacks.
         check!(
-            V8_FLAGS.wasm_deopt.to_bool() || V8_FLAGS.wasm_growable_stacks.to_bool(),
+            V8_FLAGS.wasm_deopt.to_value() || V8_FLAGS.wasm_growable_stacks.to_value(),
             c"v8_flags.wasm_deopt || v8_flags.wasm_growable_stacks"
         );
         pc

@@ -4,6 +4,7 @@
 //
 // From src/numbers/conversions-inl.h, src/numbers/conversions.cc, src/numbers/conversions.h
 
+use std::ptr;
 use crate::include::v8_internal::MAX_SAFE_BUFFER_SIZE_FOR_SANDBOX;
 use crate::lib::algorithm::fill_n;
 use crate::lib::math::{fpclassify, isfinite_f64, isnan_f64};
@@ -42,7 +43,7 @@ use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{FlatContent, SharedStringAccessGuardIfNeeded, String};
+use crate::src::objects::string::{ConsString, FlatContent, SharedStringAccessGuardIfNeeded, String};
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::sandbox::sandbox_malloc::sandbox_alloc_array;
 use crate::src::strings::char_predicates::{is_decimal_digit, is_white_space_or_line_terminator};
@@ -145,6 +146,8 @@ pub unsafe fn fast_d2_i_checked(x: f64) -> i32 {
 /// The result is undefined if x is infinite or NaN, or if the rounded
 /// integer value is outside the range of type int.
 #[inline]
+// DCHECK(x <= INT_MAX);
+// DCHECK(x >= INT_MIN);
 pub unsafe fn fast_d2_i(x: f64) -> i32 { rt::f64_to_i32(x) }
 
 #[inline]
@@ -177,7 +180,7 @@ pub const DOUBLE_TO_STRING_MIN_BUFFER_SIZE: i32 = 100;
 
 #[inline]
 pub unsafe fn is_minus_zero(value: f64) -> bool {
-    bit_cast::<f64, isize>(&raw const value) == bit_cast::<f64, isize>(&-0.0)
+    bit_cast::<isize, _>(&raw const value) == bit_cast::<isize, f64>(&-0.0)
 }
 
 // Include the non-inl header before the rest of the headers.
@@ -216,7 +219,7 @@ pub unsafe fn fast_d2_ui(mut x: f64) -> u32 {
 /// Adopted from https://gist.github.com/rygorous/2156668
 #[inline]
 pub unsafe fn double_to_float16(value: f64) -> u16 {
-    let mut in_ = bit_cast::<f64, usize>(&raw const value);
+    let mut in_ = bit_cast::<usize, _>(&raw const value);
     // Take the absolute value of the input.
     let sign = in_ & FP64_SIGN_MASK;
     in_ ^= sign;
@@ -231,9 +234,8 @@ pub unsafe fn double_to_float16(value: f64) -> u16 {
             // Result is a denormal or zero. Use the magic value and FP addition to
             // align 10 mantissa bits at the bottom of the float. Depends on FP
             // addition being round-to-nearest-even.
-            let temp =
-                bit_cast::<usize, f64>(&raw const in_) + bit_cast::<usize, f64>(FP64_TO16_DENORMAL_MAGIC_STATIC.p());
-            bit_cast::<f64, usize>(&raw const temp).wrapping_sub(FP64_TO16_DENORMAL_MAGIC) as u16
+            let temp = bit_cast::<f64, _>(&raw const in_) + bit_cast::<f64, usize>(FP64_TO16_DENORMAL_MAGIC_STATIC.p());
+            bit_cast::<usize, _>(&raw const temp).wrapping_sub(FP64_TO16_DENORMAL_MAGIC) as u16
         } else {
             // Result is not a denormal.
 
@@ -374,6 +376,7 @@ pub unsafe fn double_to_smi_integer(value: f64, smi_int_value: *mut i32) -> bool
         return false;
     }
     *smi_int_value = fast_d2_i(value);
+    // DCHECK(Smi::is_valid(*smi_int_value));
     true
 }
 
@@ -427,7 +430,7 @@ pub unsafe fn double_to_uint32_if_equal_to_self(value: f64, uint32_value: *mut u
     // exponent and remaining significand bits are valid, and only then check the
     // value in the bottom 32 bits.
 
-    let result = bit_cast::<f64, usize>(&raw const shifted_value);
+    let result = bit_cast::<usize, _>(&raw const shifted_value);
     if result >> 32 == valid_top_bits as usize {
         *uint32_value = (result & bottom_bit_mask) as u32;
         return fast_ui2_d((result & bottom_bit_mask) as u32) == value;
@@ -440,7 +443,7 @@ pub unsafe fn number_to_int32(number: TaggedObject) -> i32 {
     if is_smi_object(number) {
         return Smi::to_int(number);
     }
-    double_to_int32(HeapNumber::value(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(number).arrow()))
+    double_to_int32(HeapNumber::value(cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(number).arrow()))
 }
 
 #[inline]
@@ -448,7 +451,7 @@ pub unsafe fn number_to_uint32(number: TaggedObject) -> u32 {
     if is_smi_object(number) {
         return Smi::to_int(number) as u32;
     }
-    double_to_uint32(HeapNumber::value(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(number).arrow()))
+    double_to_uint32(HeapNumber::value(cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(number).arrow()))
 }
 
 /// Convert from Number object to C integer.
@@ -461,7 +464,7 @@ pub unsafe fn positive_number_to_uint32(number: TaggedObject) -> u32 {
         }
         return value as u32;
     }
-    let value = HeapNumber::value(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(number).arrow());
+    let value = HeapNumber::value(cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(number).arrow());
     // Catch all values smaller than 1 and use the double-negation trick for NANs.
     if !(value >= 1.0) {
         return 0;
@@ -478,7 +481,7 @@ pub unsafe fn number_to_int64(number: TaggedObject) -> isize {
     if is_smi_object(number) {
         return Smi::to_int(number) as isize;
     }
-    let d = HeapNumber::value(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(number).arrow());
+    let d = HeapNumber::value(cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(number).arrow());
     if isnan_f64(d) {
         return 0;
     }
@@ -500,7 +503,7 @@ pub unsafe fn positive_number_to_uint64(number: TaggedObject) -> usize {
         }
         return value as usize;
     }
-    let value = HeapNumber::value(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(number).arrow());
+    let value = HeapNumber::value(cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(number).arrow());
     // Catch all values smaller than 1 and use the double-negation trick for NANs.
     if !(value >= 1.0) {
         return 0;
@@ -518,13 +521,14 @@ pub unsafe fn try_number_to_size(number: TaggedObject, result: *mut usize) -> bo
     // the function can be used concurrently.
     if is_smi_object(number) {
         let value = Smi::to_int(number);
+        rt::dcheck!(Smi::MAX_VALUE as u32 as usize <= usize::MAX);
         if value >= 0 {
             *result = value as usize;
             return true;
         }
         false
     } else {
-        let value = HeapNumber::value(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(number).arrow());
+        let value = HeapNumber::value(cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(number).arrow());
         // If value is compared directly to the limit, the limit will be
         // casted to a double and could end up as limit + 1,
         // because a double might not have enough mantissa bits for it.
@@ -567,6 +571,7 @@ pub static RADIX100_TABLE: rt::Const<[i8; 200]> = rt::Const::new(rt::chars(b"000
 pub static RADIX100_HEAD_TABLE: rt::Const<[i8; 200]> = rt::Const::new(rt::chars(b"\0\01\02\03\04\05\06\07\08\09\0101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899"));
 
 pub unsafe fn convert2_digits(n: u8, buffer: *mut i8) {
+    rt::dcheck!((n as usize) < rt::len(RADIX100_TABLE.p()) / 2);
     mem_copy(
         buffer as *mut rt::c_void,
         (RADIX100_TABLE.p() as *const i8).offset((n as i32 * 2) as isize) as *const rt::c_void,
@@ -576,7 +581,9 @@ pub unsafe fn convert2_digits(n: u8, buffer: *mut i8) {
 
 /// Returns count of digits written.
 pub unsafe fn convert_head_digits(n: u8, buffer: *mut i8) -> u8 {
+    rt::dcheck!((n as usize) < rt::len(RADIX100_HEAD_TABLE.p()) / 2);
     let digit_count = (1 + (n >= 10) as i32) as u8;
+    rt::dcheck!(digit_count <= 2);
     mem_copy(
         buffer as *mut rt::c_void,
         (RADIX100_HEAD_TABLE.p() as *const i8).offset((n as i32 * 2) as isize) as *const rt::c_void,
@@ -609,6 +616,7 @@ pub unsafe fn convert_up_to9_digits(n: u32, mut buffer: *mut i8) -> u8 {
         let mut prod = (n as usize).wrapping_mul(1441151882);
         prod >>= 25;
         let head_digit = (prod >> 32) as u8;
+        rt::dcheck!(head_digit < 10);
         *buffer = (b'0' as i8).wrapping_add(head_digit as i8);
         // Print remaining 8 digits.
         prod = (prod & CONVERT_UP_TO9_DIGITS_UINT32_MASK as usize) * 100;
@@ -672,6 +680,7 @@ pub const CONVERT_UP_TO9_DIGITS_UINT32_MASK: u32 = MAX_UINT32;
 
 /// Returns count of digits written.
 pub unsafe fn significand_to_chars(n: usize, buffer: *mut i8) -> u8 {
+    rt::dcheck!(n < 99999999999999999); // Only supports up to 17 digits
     if n >= 100_000_000 {
         // If we have at least 9 digits, split into 2 blocks. The second one always
         // has exactly 8 digits.
@@ -699,7 +708,7 @@ pub struct SimpleStringBuilder {
 impl SimpleStringBuilder {
     #[inline]
     pub unsafe fn new(buffer: *mut i8, size: usize) -> Self {
-        Self { buffer: Vector::<i8>::with_data(buffer, size), cursor: buffer }
+        Self { buffer: Vector::with_data(buffer, size), cursor: buffer }
     }
 
     #[inline]
@@ -711,6 +720,7 @@ impl SimpleStringBuilder {
 
     /// Get the current position in the builder.
     #[inline]
+    // DCHECK(!is_finalized());
     pub unsafe fn position(this: *const Self) -> usize { rt::ptr_diff((*this).cursor, (*this).buffer.begin()) as usize }
 
     /// Add a single character to the builder. It is not allowed to add
@@ -718,6 +728,9 @@ impl SimpleStringBuilder {
     /// instead.
     #[inline(always)]
     pub unsafe fn add_character(this: *mut Self, c: i8) {
+        rt::dcheck!(c != 0);
+        rt::dcheck!(!Self::is_finalized(this));
+        // DCHECK_LT(position(), buffer.size());
         let v = (*this).cursor;
         (*this).cursor = v.add(1);
         *v = c;
@@ -725,7 +738,10 @@ impl SimpleStringBuilder {
 
     /// Add an entire string to the builder. 'len' must be equal to strlen().
     #[inline(always)]
-    pub unsafe fn add_string(this: *mut Self, s: *const i8, len: usize) { Self::add_substring(this, s, len); }
+    pub unsafe fn add_string(this: *mut Self, s: *const i8, len: usize) {
+        // DCHECK_EQ(len, strlen(s));
+        Self::add_substring(this, s, len);
+    }
 
     /// Add a string literal to the builder.
     #[inline(always)]
@@ -737,6 +753,9 @@ impl SimpleStringBuilder {
     /// builder. The input string must have enough characters.
     #[inline(always)]
     pub unsafe fn add_substring(this: *mut Self, s: *const i8, n: usize) {
+        rt::dcheck!(!Self::is_finalized(this));
+        // DCHECK_LE(position() + n, buffer.size());
+        // DCHECK_LE(n, strlen(s));
         mem_copy((*this).cursor as *mut rt::c_void, s as *const rt::c_void, n * CHAR_SIZE as usize);
         (*this).cursor = (*this).cursor.add(n);
     }
@@ -745,25 +764,33 @@ impl SimpleStringBuilder {
     /// nothing is added to the builder.
     #[inline(always)]
     pub unsafe fn add_padding(this: *mut Self, c: i8, count: i32) {
-        (*this).cursor = fill_n::<*mut i8, i32, i8>((*this).cursor, count, &raw const c);
+        rt::dcheck!(!Self::is_finalized(this));
+        // DCHECK_LE(position() + std::max(0, count), buffer.size());
+        (*this).cursor = fill_n((*this).cursor, count, &raw const c);
     }
 
     /// Add the decimal representation of the value. The value is expected to be
     /// a positive integer with at most 3 digits.
     #[inline(always)]
     pub unsafe fn add_exponent(this: *mut Self, value: i32) {
+        rt::dcheck!(!Self::is_finalized(this));
+        rt::dcheck!(value >= 0);
+        rt::dcheck!(value <= 999);
         if value >= 100 {
             // d1 = value / 10; d2 = value % 10;
             // 6554 = ceil(2^16 / 10)
             let d1 = (value as u32).wrapping_mul(6554) >> 16;
             let d2 = (value as u32).wrapping_sub(10 * d1);
+            // DCHECK_LT(position() + 2, buffer.length());
             convert2_digits(d1 as u8, (*this).cursor);
             (*this).cursor = (*this).cursor.add(2);
             Self::add_character(this, (b'0' as u32).wrapping_add(d2) as i8);
         } else if value >= 10 {
+            // DCHECK_LT(position() + 2, buffer.length());
             convert2_digits(value as u8, (*this).cursor);
             (*this).cursor = (*this).cursor.add(2);
         } else {
+            rt::dcheck!(value < 10);
             Self::add_character(this, (b'0' as i32 + value) as i8);
         }
     }
@@ -772,8 +799,11 @@ impl SimpleStringBuilder {
     /// content. Returns a pointer one past the last character.
     #[inline]
     pub unsafe fn finalize(this: *mut Self) -> *mut i8 {
+        rt::dcheck!(!Self::is_finalized(this));
+        // DCHECK_LE(position(), buffer.size());
         let ret_ = (*this).cursor;
-        (*this).cursor = std::ptr::null_mut::<i8>();
+        (*this).cursor = ptr::null_mut();
+        rt::dcheck!(Self::is_finalized(this));
         ret_
     }
 
@@ -787,7 +817,7 @@ impl rt::Destroy for SimpleStringBuilder {
 }
 
 #[inline]
-pub unsafe fn junk_string_value() -> f64 { bit_cast::<usize, f64>(QUIET_NAN_MASK_STATIC.p()) }
+pub unsafe fn junk_string_value() -> f64 { bit_cast::<_, usize>(QUIET_NAN_MASK_STATIC.p()) }
 
 #[inline]
 pub unsafe fn signed_zero(negative: bool) -> f64 { if negative { uint64_to_double(Double::SIGN_MASK) } else { 0.0 } }
@@ -800,6 +830,7 @@ pub unsafe fn is_digit(x: i32, radix: i32) -> bool {
 }
 
 pub unsafe fn sub_string_equals_u8(current: *mut *const u8, end: *const u8, mut substring: *const i8) -> bool {
+    // DCHECK(**current == *substring);
     substring = substring.add(1);
     while *substring != 0 {
         *current = (*current).add(1);
@@ -813,6 +844,7 @@ pub unsafe fn sub_string_equals_u8(current: *mut *const u8, end: *const u8, mut 
 }
 
 pub unsafe fn sub_string_equals_u16(current: *mut *const u16, end: *const u16, mut substring: *const i8) -> bool {
+    // DCHECK(**current == *substring);
     substring = substring.add(1);
     while *substring != 0 {
         *current = (*current).add(1);
@@ -860,6 +892,7 @@ pub unsafe fn internal_string_to_int_double<const RADIX_LOG_2: i32>(
     allow_trailing_junk: bool,
 ) -> f64 {
     let mut current = start;
+    // DCHECK_NE(current, end);
     // Skip leading 0s.
     while *current == b'0' {
         current = current.add(1);
@@ -914,7 +947,7 @@ pub unsafe fn internal_string_to_int_double<const RADIX_LOG_2: i32>(
                 }
                 zero_tail = zero_tail && *current == b'0';
                 if exponent <= max_exponent {
-                    exponent += RADIX_LOG_2;
+                    exponent = exponent.wrapping_add(RADIX_LOG_2);
                 }
             }
             if !allow_trailing_junk && advance_to_nonspace_u8(&raw mut current, end) {
@@ -942,6 +975,8 @@ pub unsafe fn internal_string_to_int_double<const RADIX_LOG_2: i32>(
             break;
         }
     }
+    // DCHECK(number < (int64_t{1} << 53));
+    // DCHECK(static_cast<int64_t>(static_cast<double>(number)) == number);
     if exponent == 0 {
         if negative {
             if number == 0 {
@@ -951,6 +986,7 @@ pub unsafe fn internal_string_to_int_double<const RADIX_LOG_2: i32>(
         }
         return number as f64;
     }
+    // DCHECK_NE(number, 0);
     rt::math::ldexp(if negative { number.wrapping_neg() } else { number } as f64, exponent)
 }
 
@@ -961,6 +997,7 @@ pub unsafe fn internal_string_to_int_double_u16<const RADIX_LOG_2: i32>(
     allow_trailing_junk: bool,
 ) -> f64 {
     let mut current = start;
+    // DCHECK_NE(current, end);
     // Skip leading 0s.
     while *current == b'0' as u16 {
         current = current.add(1);
@@ -1015,7 +1052,7 @@ pub unsafe fn internal_string_to_int_double_u16<const RADIX_LOG_2: i32>(
                 }
                 zero_tail = zero_tail && *current == b'0' as u16;
                 if exponent <= max_exponent {
-                    exponent += RADIX_LOG_2;
+                    exponent = exponent.wrapping_add(RADIX_LOG_2);
                 }
             }
             if !allow_trailing_junk && advance_to_nonspace_u16(&raw mut current, end) {
@@ -1043,6 +1080,8 @@ pub unsafe fn internal_string_to_int_double_u16<const RADIX_LOG_2: i32>(
             break;
         }
     }
+    // DCHECK(number < (int64_t{1} << 53));
+    // DCHECK(static_cast<int64_t>(static_cast<double>(number)) == number);
     if exponent == 0 {
         if negative {
             if number == 0 {
@@ -1052,6 +1091,7 @@ pub unsafe fn internal_string_to_int_double_u16<const RADIX_LOG_2: i32>(
         }
         return number as f64;
     }
+    // DCHECK_NE(number, 0);
     rt::math::ldexp(if negative { number.wrapping_neg() } else { number } as f64, exponent)
 }
 
@@ -1114,8 +1154,8 @@ impl StringToIntHelper {
     pub unsafe fn construct_with_radix(this: *mut Self, subject: DirectHandle<String>, radix: i32) {
         (*this).vptr = rt::table!(STRING_TO_INT_HELPER_VTABLE);
         (*this).subject = subject;
-        (*this).raw_one_byte_subject = std::ptr::null::<u8>();
-        (*this).raw_two_byte_subject = std::ptr::null::<u16>();
+        (*this).raw_one_byte_subject = ptr::null();
+        (*this).raw_two_byte_subject = ptr::null();
         (*this).radix = radix;
         (*this).cursor = 0;
         (*this).length = 0;
@@ -1124,6 +1164,7 @@ impl StringToIntHelper {
         (*this).allow_binary_and_octal_prefixes = false;
         (*this).allow_trailing_junk = true;
         (*this).state = State::Running;
+        // DCHECK(subject->is_flat());
     }
 
     /// Used for the NumberParseInt operation
@@ -1131,9 +1172,9 @@ impl StringToIntHelper {
     pub unsafe fn with_radix(subject: *const u8, radix: i32, length: usize) -> Self {
         Self {
             vptr: rt::table!(STRING_TO_INT_HELPER_VTABLE),
-            subject: DirectHandle::<String>::new(),
+            subject: DirectHandle::new(),
             raw_one_byte_subject: subject,
-            raw_two_byte_subject: std::ptr::null::<u16>(),
+            raw_two_byte_subject: ptr::null(),
             radix,
             cursor: 0,
             length,
@@ -1149,8 +1190,8 @@ impl StringToIntHelper {
     pub unsafe fn new_u16(subject: *const u16, radix: i32, length: usize) -> Self {
         Self {
             vptr: rt::table!(STRING_TO_INT_HELPER_VTABLE),
-            subject: DirectHandle::<String>::new(),
-            raw_one_byte_subject: std::ptr::null::<u8>(),
+            subject: DirectHandle::new(),
+            raw_one_byte_subject: ptr::null(),
             raw_two_byte_subject: subject,
             radix,
             cursor: 0,
@@ -1168,8 +1209,8 @@ impl StringToIntHelper {
     pub unsafe fn construct(this: *mut Self, subject: DirectHandle<String>) {
         (*this).vptr = rt::table!(STRING_TO_INT_HELPER_VTABLE);
         (*this).subject = subject;
-        (*this).raw_one_byte_subject = std::ptr::null::<u8>();
-        (*this).raw_two_byte_subject = std::ptr::null::<u16>();
+        (*this).raw_one_byte_subject = ptr::null();
+        (*this).raw_two_byte_subject = ptr::null();
         (*this).radix = 0;
         (*this).cursor = 0;
         (*this).length = 0;
@@ -1178,6 +1219,7 @@ impl StringToIntHelper {
         (*this).allow_binary_and_octal_prefixes = false;
         (*this).allow_trailing_junk = true;
         (*this).state = State::Running;
+        // DCHECK(subject->is_flat());
     }
 
     /// Used for parsing BigInt literals, where the input is a Zone-allocated
@@ -1186,9 +1228,9 @@ impl StringToIntHelper {
     pub unsafe fn new(subject: *const u8, length: usize) -> Self {
         Self {
             vptr: rt::table!(STRING_TO_INT_HELPER_VTABLE),
-            subject: DirectHandle::<String>::new(),
+            subject: DirectHandle::new(),
             raw_one_byte_subject: subject,
-            raw_two_byte_subject: std::ptr::null::<u16>(),
+            raw_two_byte_subject: ptr::null(),
             radix: 0,
             cursor: 0,
             length,
@@ -1294,7 +1336,7 @@ pub struct StringToIntHelperVtable {
 pub static STRING_TO_INT_HELPER_VTABLE: rt::Const<(rt::VTable<StringToIntHelperVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringToIntHelperVtable {
             destroy: StringToIntHelper::destroy,
             delete: |p0| unsafe {
@@ -1422,6 +1464,7 @@ impl StringToIntHelper {
             Self::set_state(this, State::Junk);
             return;
         }
+        // DCHECK(radix >= 2 && radix <= 36);
         (*this).cursor = rt::ptr_diff(current, start) as usize;
     }
 
@@ -1524,6 +1567,7 @@ impl StringToIntHelper {
             Self::set_state(this, State::Junk);
             return;
         }
+        // DCHECK(radix >= 2 && radix <= 36);
         (*this).cursor = rt::ptr_diff(current, start) as usize;
     }
 }
@@ -1579,7 +1623,7 @@ impl NumberParseIntHelper {
             return;
         }
         if is_power_of_two_i32(StringToIntHelper::radix(this as *mut StringToIntHelper)) {
-            (*this).result = Self::handle_power_of_two_case::<Char>(this, current, end);
+            (*this).result = Self::handle_power_of_two_case(this, current, end);
             StringToIntHelper::set_state(this as *mut StringToIntHelper, State::Done);
             return;
         }
@@ -1634,10 +1678,10 @@ impl NumberParseIntHelper {
     }
 
     #[inline]
-    pub unsafe fn parse_one_byte(this: *mut Self, start: *const u8) { Self::parse_internal::<u8>(this, start); }
+    pub unsafe fn parse_one_byte(this: *mut Self, start: *const u8) { Self::parse_internal(this, start); }
 
     #[inline]
-    pub unsafe fn parse_two_byte(this: *mut Self, start: *const u16) { Self::parse_internal::<u16>(this, start); }
+    pub unsafe fn parse_two_byte(this: *mut Self, start: *const u16) { Self::parse_internal(this, start); }
 
     #[inline]
     pub unsafe fn get_result(this: *mut Self) -> f64 {
@@ -1659,6 +1703,8 @@ impl NumberParseIntHelper {
 
     #[inline]
     pub unsafe fn handle_base_ten_case_u8(this: *mut Self, current: *const u8, end: *const u8) {
+        // DCHECK_LT(current, end);
+        // DCHECK(isDigit(*current, 10));
         // fast_float takes a char/char16_t instead of a uint8_t/uint16_t. Cast the
         // pointers to match.
         let current_uc = current as *const i8;
@@ -1667,12 +1713,15 @@ impl NumberParseIntHelper {
         // fast_float never matches a fractional part (since the integer loop stops
         // at a non-digit, which cannot be '0'), while chars_format::fixed disables
         // exponent parsing.
-        from_chars_advanced_const::<i8>(current_uc, end_uc, &raw mut (*this).result, HANDLE_BASE_TEN_CASE_OPTIONS_U8);
+        from_chars_advanced_const(current_uc, end_uc, &raw mut (*this).result, HANDLE_BASE_TEN_CASE_OPTIONS_U8);
+        // DCHECK_GT(ret.ptr, current_uc);
         StringToIntHelper::set_state(this as *mut StringToIntHelper, State::Done);
     }
 
     #[inline]
     pub unsafe fn handle_base_ten_case_u16(this: *mut Self, current: *const u16, end: *const u16) {
+        // DCHECK_LT(current, end);
+        // DCHECK(isDigit(*current, 10));
         // fast_float takes a char/char16_t instead of a uint8_t/uint16_t. Cast the
         // pointers to match.
         let current_uc = current;
@@ -1681,7 +1730,8 @@ impl NumberParseIntHelper {
         // fast_float never matches a fractional part (since the integer loop stops
         // at a non-digit, which cannot be '0'), while chars_format::fixed disables
         // exponent parsing.
-        from_chars_advanced_const::<u16>(current_uc, end_uc, &raw mut (*this).result, HANDLE_BASE_TEN_CASE_OPTIONS_U16);
+        from_chars_advanced_const(current_uc, end_uc, &raw mut (*this).result, HANDLE_BASE_TEN_CASE_OPTIONS_U16);
+        // DCHECK_GT(ret.ptr, current_uc);
         StringToIntHelper::set_state(this as *mut StringToIntHelper, State::Done);
     }
 }
@@ -1708,7 +1758,7 @@ pub struct NumberParseIntHelperVtable {
 pub static NUMBER_PARSE_INT_HELPER_VTABLE: rt::Const<(rt::VTable<NumberParseIntHelperVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberParseIntHelperVtable {
             destroy: NumberParseIntHelper::destroy,
             delete: |p0| unsafe {
@@ -1785,6 +1835,7 @@ impl NumberParseIntHelper {
                 part =
                     part.wrapping_mul(StringToIntHelper::radix(this as *mut StringToIntHelper) as u32).wrapping_add(d);
                 multiplier = m;
+                // DCHECK(multiplier > part);
                 current = current.add(1);
                 if current == end {
                     done = true;
@@ -1854,6 +1905,7 @@ impl NumberParseIntHelper {
                 part =
                     part.wrapping_mul(StringToIntHelper::radix(this as *mut StringToIntHelper) as u32).wrapping_add(d);
                 multiplier = m;
+                // DCHECK(multiplier > part);
                 current = current.add(1);
                 if current == end {
                     done = true;
@@ -1939,8 +1991,7 @@ pub unsafe fn internal_string_to_double_u8(
     // pointers to match.
     let current_uc = current as *const i8;
     let end_uc = end as *const i8;
-    let ret_ =
-        from_chars_advanced_const::<i8>(current_uc, end_uc, &raw mut value, INTERNAL_STRING_TO_DOUBLE_OPTIONS_U8);
+    let ret_ = from_chars_advanced_const(current_uc, end_uc, &raw mut value, INTERNAL_STRING_TO_DOUBLE_OPTIONS_U8);
     if ret_.ptr == end_uc {
         return value;
     }
@@ -1952,6 +2003,8 @@ pub unsafe fn internal_string_to_double_u8(
         return value;
     }
     // Failed to parse any number -- handle ±Infinity before giving up.
+    // DCHECK_EQ(ret.ptr, current_uc);
+    // DCHECK_NE(current, end);
     let on = *current;
     match on {
         b'+' | 73 => {
@@ -2053,8 +2106,7 @@ pub unsafe fn internal_string_to_double_u16(
     // pointers to match.
     let current_uc = current;
     let end_uc = end;
-    let ret_ =
-        from_chars_advanced_const::<u16>(current_uc, end_uc, &raw mut value, INTERNAL_STRING_TO_DOUBLE_OPTIONS_U16);
+    let ret_ = from_chars_advanced_const(current_uc, end_uc, &raw mut value, INTERNAL_STRING_TO_DOUBLE_OPTIONS_U16);
     if ret_.ptr == end_uc {
         return value;
     }
@@ -2066,6 +2118,8 @@ pub unsafe fn internal_string_to_double_u16(
         return value;
     }
     // Failed to parse any number -- handle ±Infinity before giving up.
+    // DCHECK_EQ(ret.ptr, current_uc);
+    // DCHECK_NE(current, end);
     let on = *current;
     match on {
         43 /* '+' */ | 73 => {
@@ -2134,18 +2188,24 @@ pub unsafe fn string_to_double_u16(str_: ConstVector<u16>, flags: ConversionFlag
 
 /// Converts a binary string (of the form `0b[0-1]*`) into a double value
 /// according to https://tc39.es/ecma262/#sec-numericvalue
+// DCHECK_EQ(str[0], '0');
+// DCHECK_EQ(tolower(str[1]), 'b');
 pub unsafe fn binary_string_to_double(str_: ConstVector<u8>) -> f64 {
     internal_string_to_int_double::<1>(str_.begin().add(2), str_.end(), false, false)
 }
 
 /// Converts an octal string (of the form `0o[0-8]*`) into a double value
 /// according to https://tc39.es/ecma262/#sec-numericvalue
+// DCHECK_EQ(str[0], '0');
+// DCHECK_EQ(tolower(str[1]), 'o');
 pub unsafe fn octal_string_to_double(str_: ConstVector<u8>) -> f64 {
     internal_string_to_int_double::<3>(str_.begin().add(2), str_.end(), false, false)
 }
 
 /// Converts a hex string (of the form `0x[0-9a-f]*`) into a double value
 /// according to https://tc39.es/ecma262/#sec-numericvalue
+// DCHECK_EQ(str[0], '0');
+// DCHECK_EQ(tolower(str[1]), 'x');
 pub unsafe fn hex_string_to_double(str_: ConstVector<u8>) -> f64 {
     internal_string_to_int_double::<4>(str_.begin().add(2), str_.end(), false, false)
 }
@@ -2206,10 +2266,10 @@ impl StringToBigIntHelper<Isolate> {
     }
 
     #[inline]
-    pub unsafe fn parse_one_byte(this: *mut Self, start: *const u8) { Self::parse_internal::<u8>(this, start); }
+    pub unsafe fn parse_one_byte(this: *mut Self, start: *const u8) { Self::parse_internal(this, start); }
 
     #[inline]
-    pub unsafe fn parse_two_byte(this: *mut Self, start: *const u16) { Self::parse_internal::<u16>(this, start); }
+    pub unsafe fn parse_two_byte(this: *mut Self, start: *const u16) { Self::parse_internal(this, start); }
 }
 
 impl StringToBigIntHelper<LocalIsolate> {
@@ -2234,30 +2294,32 @@ impl StringToBigIntHelper<LocalIsolate> {
     }
 
     #[inline]
-    pub unsafe fn parse_one_byte(this: *mut Self, start: *const u8) { Self::parse_internal::<u8>(this, start); }
+    pub unsafe fn parse_one_byte(this: *mut Self, start: *const u8) { Self::parse_internal(this, start); }
 
     #[inline]
-    pub unsafe fn parse_two_byte(this: *mut Self, start: *const u16) { Self::parse_internal::<u16>(this, start); }
+    pub unsafe fn parse_two_byte(this: *mut Self, start: *const u16) { Self::parse_internal(this, start); }
 
     /// Used for converting BigInt literals. The scanner has already checked
     /// that the literal is valid and not too big, so this always succeeds.
     #[inline]
     pub unsafe fn decimal_string(this: *mut Self, processor: *mut Processor) -> pair<SandboxChars, u32> {
+        // DCHECK_EQ(behavior, Behavior::Literal);
         StringToIntHelper::parse_int(this as *mut StringToIntHelper);
         if matches!(StringToIntHelper::state(this as *mut StringToIntHelper), State::Zero) {
             // Input may have been "0x0" or similar.
-            rt::scoped!(SandboxChars, out = SandboxChars::with_p(sandbox_alloc_array(1)));
+            rt::scoped!(SandboxChars, out = SandboxChars::with_ptr(sandbox_alloc_array(1)));
             *out.get() = b'0';
             return pair::<SandboxChars, u32>::with_u1_sandbox_chars(&raw mut out, &mut 1);
         }
+        // DCHECK_EQ(state(), State::Done);
         let num_digits = FromStringAccumulator::result_length(&raw mut (*this).accumulator);
         let stack_storage_size = FromStringAccumulator::STACK_PARTS;
         rt::local!(stack_storage, [usize; 8]);
-        rt::scoped!(UniquePtrArray<PlatformDeleter, usize>, sandbox_storage = UniquePtrArray::<PlatformDeleter, usize>::with_mutrtcvoid(std::ptr::null_mut::<rt::c_void>(), PlatformDeleter::new(Processor::platform(processor))));
+        rt::scoped!(UniquePtrArray<PlatformDeleter, usize>, sandbox_storage = UniquePtrArray::<PlatformDeleter, usize>::with_mutrtcvoid(ptr::null_mut(), PlatformDeleter::new(Processor::platform(processor))));
         let digit_storage: *mut usize = if num_digits <= stack_storage_size {
             stack_storage as *mut usize
         } else {
-            UniquePtrArray::<PlatformDeleter, usize>::reset_with_ptr(
+            UniquePtrArray::reset_with_ptr_ptr(
                 &raw mut sandbox_storage,
                 Platform::allocate(Processor::platform(processor), num_digits as usize),
             );
@@ -2265,11 +2327,13 @@ impl StringToBigIntHelper<LocalIsolate> {
         };
         let mut digits = RWDigits::new(digit_storage, num_digits);
         let mut status = Processor::from_string(processor, digits, &raw mut (*this).accumulator);
+        // DCHECK_EQ(status, bigint::Status::kOk);
         let mut num_chars = to_string_result_length(digits.base, 10, false);
-        rt::scoped!(SandboxChars, out = SandboxChars::with_p(sandbox_alloc_array(num_chars as usize)));
+        rt::scoped!(SandboxChars, out = SandboxChars::with_ptr(sandbox_alloc_array(num_chars as usize)));
         let chars = out.get() as *mut i8;
         status = Processor::to_string(processor, chars, &raw mut num_chars, &raw mut digits.base, 10, false);
-        pair::<SandboxChars, u32>::with_u1_5::<*mut SandboxChars>(&raw mut out, &raw mut num_chars)
+        // DCHECK_EQ(status, bigint::Status::kOk);
+        pair::with_u1_5(&raw mut out, &raw mut num_chars)
     }
 }
 
@@ -2304,9 +2368,9 @@ impl<IsolateT: Copy> StringToBigIntHelper<IsolateT> {
             }
         }
         match StringToIntHelper::state(this as *mut StringToIntHelper) {
-            State::Junk | State::Error => return MaybeHandle::<BigInt>::new(),
+            State::Junk | State::Error => return MaybeHandle::new(),
             State::Zero => {
-                return MaybeHandle::<BigInt>::from_handle::<BigInt>(BigInt::zero::<IsolateT, T>(
+                return MaybeHandle::from_handle(BigInt::zero::<IsolateT, T>(
                     Self::isolate(this),
                     Self::allocation_type(this),
                 ));
@@ -2384,7 +2448,7 @@ impl rt::Destroy for StringToBigIntHelper<Isolate> {
 pub static STRING_TO_BIGINT_HELPER_ISOLATE_VTABLE: rt::Const<(rt::VTable<StringToBigIntHelperVtable<Isolate>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringToBigIntHelperVtable::<Isolate> {
             destroy: StringToBigIntHelper::<Isolate>::destroy,
             delete: |p0| unsafe {
@@ -2407,7 +2471,7 @@ pub static STRING_TO_BIGINT_HELPER_LOCAL_ISOLATE_VTABLE: rt::Const<(
     rt::VTable<StringToBigIntHelperVtable<LocalIsolate>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringToBigIntHelperVtable::<LocalIsolate> {
         destroy: StringToBigIntHelper::<LocalIsolate>::destroy,
         delete: |p0| unsafe {
@@ -2419,8 +2483,8 @@ pub static STRING_TO_BIGINT_HELPER_LOCAL_ISOLATE_VTABLE: rt::Const<(
     },
 },));
 
-rt::forward!(StringToBigIntHelper<Isolate> as Construct<Isolate>: construct(this: *mut Self, isolate: *mut Isolate, string: *const u8, length: usize) = StringToBigIntHelper::<Isolate>::construct_isolate);
-rt::forward!(StringToBigIntHelper<LocalIsolate> as Construct<LocalIsolate>: construct(this: *mut Self, isolate: *mut LocalIsolate, string: *const u8, length: usize) = StringToBigIntHelper::<LocalIsolate>::construct_isolate);
+rt::forward!(StringToBigIntHelper<Isolate> as Construct<Isolate>: construct(this: *mut Self, isolate: *mut Isolate, string: *const u8, length: usize) = Self::construct_isolate);
+rt::forward!(StringToBigIntHelper<LocalIsolate> as Construct<LocalIsolate>: construct(this: *mut Self, isolate: *mut LocalIsolate, string: *const u8, length: usize) = Self::construct_isolate);
 
 pub trait Parse<T, CharIt>: Sized {
     unsafe fn parse(this: *mut FromStringAccumulator, start: CharIt, end: CharIt, radix: usize) -> CharIt;
@@ -2433,7 +2497,7 @@ pub trait AdvanceToNonspace<Char>: Sized {
 /// This follows https://tc39.es/proposal-bigint/#sec-string-to-bigint
 /// semantics: "" => 0n.
 pub unsafe fn string_to_bigint(isolate: *mut Isolate, mut string: DirectHandle<String>) -> MaybeHandle<BigInt> {
-    string = String::flatten_isolate_string_direct_handle(isolate, string, AllocationType::Young);
+    string = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, string, AllocationType::Young);
     rt::object!(helper = StringToBigIntHelper::<Isolate>::construct(isolate, string));
     StringToBigIntHelper::<Isolate>::get_result::<factory::Factory>(helper)
 }
@@ -2580,6 +2644,8 @@ pub unsafe fn int_to_string_view(mut n: i32, buffer: Vector<i8>) -> string_view 
 /// Additional number to string conversions for the number type.
 pub unsafe fn double_to_fixed_string_view(value: f64, f: i32, buffer: Vector<i8>) -> string_view {
     let first_non_fixed: f64 = 1e21;
+    rt::dcheck!(f >= 0);
+    rt::dcheck!(f <= MAX_FRACTION_DIGITS);
     let mut negative = false;
     let mut abs_value = value;
     if value < 0.0 {
@@ -2601,7 +2667,7 @@ pub unsafe fn double_to_fixed_string_view(value: f64, f: i32, buffer: Vector<i8>
         value,
         DtoaMode::DTOA_FIXED,
         f,
-        <span<i8>>::from_arr::<122>(decimal_rep),
+        <span<i8>>::from_arr(decimal_rep),
         &raw mut sign,
         &raw mut decimal_rep_length,
         &raw mut decimal_point,
@@ -2620,13 +2686,13 @@ pub unsafe fn double_to_fixed_string_view(value: f64, f: i32, buffer: Vector<i8>
     let rep_length = zero_prefix_length.wrapping_add(decimal_rep_length).wrapping_add(zero_postfix_length) as u32;
     // TODO(pthier): Get rid of this intermediate string builder.
     let mut rep_buffer = rt::room!(UniqueArray<i8>);
-    <UniqueArray<i8>>::new_for_overwrite(&raw mut rep_buffer, rep_length.wrapping_add(1) as usize);
+    UniqueArray::new_for_overwrite(&raw mut rep_buffer, rep_length.wrapping_add(1) as usize);
     let _rep_buffer = rt::guard(&raw mut rep_buffer);
     rt::scoped!(
         SimpleStringBuilder,
         rep_builder = SimpleStringBuilder::new(
-            <UniqueArray<i8>>::begin(&raw const rep_buffer),
-            <UniqueArray<i8>>::size(&raw const rep_buffer)
+            <UniqueArray<i8>>::begin_i8(&raw const rep_buffer),
+            UniqueArray::size(&raw const rep_buffer)
         )
     );
     SimpleStringBuilder::add_padding(&raw mut rep_builder, b'0' as i8, zero_prefix_length);
@@ -2643,14 +2709,14 @@ pub unsafe fn double_to_fixed_string_view(value: f64, f: i32, buffer: Vector<i8>
     }
     SimpleStringBuilder::add_substring(
         &raw mut builder,
-        <UniqueArray<i8>>::begin(&raw const rep_buffer),
+        <UniqueArray<i8>>::begin_i8(&raw const rep_buffer),
         decimal_point as usize,
     );
     if f > 0 {
         SimpleStringBuilder::add_character(&raw mut builder, b'.' as i8);
         SimpleStringBuilder::add_substring(
             &raw mut builder,
-            <UniqueArray<i8>>::begin(&raw const rep_buffer).offset(decimal_point as isize),
+            <UniqueArray<i8>>::begin_i8(&raw const rep_buffer).offset(decimal_point as isize),
             f as usize,
         );
     }
@@ -2677,6 +2743,8 @@ pub unsafe fn create_exponential_representation(
     SimpleStringBuilder::add_character(&raw mut builder, *decimal_rep.add(0));
     if significant_digits != 1 {
         SimpleStringBuilder::add_character(&raw mut builder, b'.' as i8);
+        rt::dcheck!(rep_length as i128 == rt::strlen(decimal_rep) as i128);
+        rt::dcheck!(significant_digits >= rep_length);
         SimpleStringBuilder::add_string(&raw mut builder, decimal_rep.add(1), rep_length.wrapping_sub(1) as usize);
         SimpleStringBuilder::add_padding(&raw mut builder, b'0' as i8, significant_digits.wrapping_sub(rep_length));
     }
@@ -2688,6 +2756,7 @@ pub unsafe fn create_exponential_representation(
 
 pub unsafe fn double_to_exponential_string_view(mut value: f64, mut f: i32, buffer: Vector<i8>) -> string_view {
     // f might be -1 to signal that f was undefined in JavaScript.
+    rt::dcheck!(f >= -1 && f <= MAX_FRACTION_DIGITS);
     let mut negative = false;
     if value < 0.0 {
         value = -value;
@@ -2701,6 +2770,7 @@ pub unsafe fn double_to_exponential_string_view(mut value: f64, mut f: i32, buff
     // And we have to add one character for the null-terminator.
     // Make sure that the buffer is big enough, even if we fall back to the
     // shortest representation (which happens when f equals -1).
+    rt::dcheck!(BASE10_MAXIMAL_LENGTH <= MAX_FRACTION_DIGITS + 1);
     rt::local!(decimal_rep, [i8; (MAX_FRACTION_DIGITS + 1 + 1) as usize]);
     let mut decimal_rep_length: i32 = 0;
     if f == -1 {
@@ -2708,7 +2778,7 @@ pub unsafe fn double_to_exponential_string_view(mut value: f64, mut f: i32, buff
             value,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_arr::<102>(decimal_rep),
+            <span<i8>>::from_arr(decimal_rep),
             &raw mut sign,
             &raw mut decimal_rep_length,
             &raw mut decimal_point,
@@ -2719,12 +2789,14 @@ pub unsafe fn double_to_exponential_string_view(mut value: f64, mut f: i32, buff
             value,
             DtoaMode::DTOA_PRECISION,
             f.wrapping_add(1),
-            <span<i8>>::from_arr::<102>(decimal_rep),
+            <span<i8>>::from_arr(decimal_rep),
             &raw mut sign,
             &raw mut decimal_rep_length,
             &raw mut decimal_point,
         );
     }
+    rt::dcheck!(decimal_rep_length > 0);
+    rt::dcheck!(decimal_rep_length <= f.wrapping_add(1));
     let exponent = decimal_point.wrapping_sub(1);
     create_exponential_representation(
         decimal_rep as *mut i8,
@@ -2737,6 +2809,7 @@ pub unsafe fn double_to_exponential_string_view(mut value: f64, mut f: i32, buff
 }
 
 pub unsafe fn double_to_precision_string_view(mut value: f64, p: i32, buffer: Vector<i8>) -> string_view {
+    // DCHECK(p >= kMinimalDigits && p <= MAX_FRACTION_DIGITS);
     let mut negative = false;
     if value < 0.0 {
         value = -value;
@@ -2752,11 +2825,12 @@ pub unsafe fn double_to_precision_string_view(mut value: f64, p: i32, buffer: Ve
         value,
         DtoaMode::DTOA_PRECISION,
         p,
-        <span<i8>>::from_arr::<101>(decimal_rep),
+        <span<i8>>::from_arr(decimal_rep),
         &raw mut sign,
         &raw mut decimal_rep_length,
         &raw mut decimal_point,
     );
+    rt::dcheck!(decimal_rep_length <= p);
     let exponent = decimal_point.wrapping_sub(1);
     let result: string_view = if exponent < -6 || exponent >= p {
         create_exponential_representation(decimal_rep as *mut i8, decimal_rep_length, exponent, negative, p, buffer)
@@ -2783,7 +2857,12 @@ pub unsafe fn double_to_precision_string_view(mut value: f64, p: i32, buffer: Ve
                 SimpleStringBuilder::add_character(&raw mut builder, b'.' as i8);
                 let extra: i32 = if negative { 2 } else { 1 };
                 if decimal_rep_length > decimal_point {
+                    rt::dcheck!(
+                        decimal_rep_length.wrapping_sub(decimal_point) as i128
+                            == rt::strlen((decimal_rep as *mut i8).offset(decimal_point as isize)) as i128
+                    );
                     let len = decimal_rep_length.wrapping_sub(decimal_point);
+                    rt::dcheck!(SimpleStringBuilder::position(&raw const builder) <= MAX_INT as usize);
                     let n = len.min(
                         p.wrapping_sub((SimpleStringBuilder::position(&raw const builder) as i32).wrapping_sub(extra)),
                     ) as usize;
@@ -2807,6 +2886,7 @@ pub unsafe fn double_to_precision_string_view(mut value: f64, p: i32, buffer: Ve
 
 pub unsafe fn double_to_radix_string_view(mut value: f64, radix: i32, buffer: Vector<i8>) -> string_view {
     // We don't expect to see zero here (callers should handle it).
+    rt::dcheck!(0.0 != value);
     // Certain invalid inputs will cause this function to corrupt memory (write
     // out-of-bounds of the given buffer), so defend against that with CHECKs.
     check!(radix >= 2 && radix <= 36, c"radix >= 2 && radix <= 36");
@@ -2824,6 +2904,7 @@ pub unsafe fn double_to_radix_string_view(mut value: f64, radix: i32, buffer: Ve
     // We only compute fractional digits up to the input double's precision.
     let mut delta: f64 = 0.5 * (Double::new(value).next_double() - value);
     delta = rt::max(Double::new(0.0).next_double(), delta);
+    rt::dcheck!(delta > 0.0);
     if fraction >= delta {
         // Insert decimal point.
         let v = fraction_cursor;
@@ -2893,7 +2974,9 @@ pub unsafe fn double_to_radix_string_view(mut value: f64, radix: i32, buffer: Ve
         integer_cursor = integer_cursor.wrapping_sub(1);
         *buffer.index(integer_cursor) = b'-' as i8;
     }
-    string_view::with_s(buffer.begin().add(integer_cursor), fraction_cursor.wrapping_sub(integer_cursor))
+    rt::dcheck!(integer_cursor <= (1u32 << 31) as usize); // Didn't underflow.
+    rt::dcheck!(fraction_cursor > integer_cursor);
+    string_view::with_value(buffer.begin().add(integer_cursor), fraction_cursor.wrapping_sub(integer_cursor))
 }
 
 /// Character array used for conversion.
@@ -2907,14 +2990,16 @@ pub unsafe fn string_to_double_isolate(
     flag: ConversionFlag,
     empty_string_val: f64,
 ) -> f64 {
-    let flattened = String::flatten_isolate_string_direct_handle(isolate, string, AllocationType::Young);
+    let flattened = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, string, AllocationType::Young);
     flat_string_to_double(flattened.deref(), flag, empty_string_val)
 }
 
 pub unsafe fn flat_string_to_double(string: Tagged<String>, flag: ConversionFlag, empty_string_val: f64) -> f64 {
     let no_gc = DisallowGarbageCollection::new();
+    // DCHECK(string->is_flat());
     let mut flat = rt::room!(FlatContent);
     String::get_flat_content(&raw mut flat, string.arrow(), &raw const no_gc);
+    // DCHECK(flat.is_flat());
     if FlatContent::is_one_byte(&raw const flat) {
         string_to_double_u8(FlatContent::to_one_byte_vector(&raw const flat), flag, empty_string_val)
     } else {
@@ -2933,9 +3018,9 @@ pub unsafe fn try_string_to_double(
     }
     rt::scoped!(UniquePtrArray_2<[u16; 0], *mut u16>, buffer = make_unique_with_n::<u16>(max_length_for_conversion as usize));
     rt::object!(access_guard = SharedStringAccessGuardIfNeeded::construct(isolate));
-    String::write_to_flat_with_access_guard::<u16>(object.deref(), buffer.get(), 0, length, access_guard);
-    let v = ConstVector::<u16>::with_data(buffer.get(), length as usize);
-    optional::from_v(string_to_double_u16(v, ConversionFlag::ALLOW_NON_DECIMAL_PREFIX, 0.0))
+    String::write_to_flat_with_access_guard(object.deref(), buffer.get(), 0, length, access_guard);
+    let v = ConstVector::with_data(buffer.get(), length as usize);
+    optional::from_value(string_to_double_u16(v, ConversionFlag::ALLOW_NON_DECIMAL_PREFIX, 0.0))
 }
 
 pub unsafe fn try_string_to_int(isolate: *mut LocalIsolate, object: DirectHandle<String>, radix: i32) -> optional<f64> {
@@ -2947,19 +3032,20 @@ pub unsafe fn try_string_to_int(isolate: *mut LocalIsolate, object: DirectHandle
     if String::is_one_byte_representation_underneath(object.deref()) {
         rt::local!(buffer, [u8; 20]);
         rt::object!(access_guard = SharedStringAccessGuardIfNeeded::construct(isolate));
-        String::write_to_flat_with_access_guard::<u8>(object.deref(), buffer as *mut u8, 0, length, access_guard);
+        String::write_to_flat_with_access_guard(object.deref(), buffer as *mut u8, 0, length, access_guard);
         let mut helper = NumberParseIntHelper::new_str(buffer as *const u8, radix, length as usize);
-        optional::<f64>::from_v(NumberParseIntHelper::get_result(&raw mut helper))
+        optional::from_value(NumberParseIntHelper::get_result(&raw mut helper))
     } else {
         rt::local!(buffer, [u16; 20]);
         rt::object!(access_guard = SharedStringAccessGuardIfNeeded::construct(isolate));
-        String::write_to_flat_with_access_guard::<u16>(object.deref(), buffer as *mut u16, 0, length, access_guard);
+        String::write_to_flat_with_access_guard(object.deref(), buffer as *mut u16, 0, length, access_guard);
         let mut helper = NumberParseIntHelper::new_u16(buffer as *const u16, radix, length as usize);
-        optional::<f64>::from_v(NumberParseIntHelper::get_result(&raw mut helper))
+        optional::from_value(NumberParseIntHelper::get_result(&raw mut helper))
     }
 }
 
 pub unsafe fn is_special_index(string: Tagged<String>) -> bool {
+    rt::dcheck!(!SharedStringAccessGuardIfNeeded::is_needed_string_bool(string, true));
     let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
     SharedStringAccessGuardIfNeeded::not_needed(&raw mut access_guard);
     let _access_guard = rt::guard(&raw mut access_guard);
@@ -2977,7 +3063,7 @@ pub unsafe fn is_special_index_with_access_guard(
         return false;
     }
     rt::local!(buffer, [u16; 24]);
-    String::write_to_flat_with_access_guard::<u16>(string, buffer as *mut u16, 0, length, access_guard);
+    String::write_to_flat_with_access_guard(string, buffer as *mut u16, 0, length, access_guard);
     // If the first char is not a digit or a '-' or we can't match 'NaN' or
     // '(-)Infinity', bailout immediately.
     let mut offset: u32 = 0;
@@ -3021,14 +3107,14 @@ pub unsafe fn is_special_index_with_access_guard(
         }
     }
     // Slow path: test DoubleToString(string_to_double(string)) == string.
-    let vector = ConstVector::<u16>::with_data(buffer as *const u16, length as usize);
+    let vector = ConstVector::with_data(buffer as *const u16, length as usize);
     let d = string_to_double_u16(vector, ConversionFlag::NO_CONVERSION_FLAG, 0.0);
     if isnan_f64(d) {
         return false;
     }
     // Compute reverse string.
     rt::local!(reverse_buffer, [i8; 25]); // Result will be /0 terminated.
-    let reverse_vector = Vector::<i8>::with_data(reverse_buffer as *mut i8, rt::len(reverse_buffer));
+    let reverse_vector = Vector::with_data(reverse_buffer as *mut i8, rt::len(reverse_buffer));
     let reverse_string = double_to_string_view(d, reverse_vector);
     if reverse_string.length() != length as usize {
         return false;

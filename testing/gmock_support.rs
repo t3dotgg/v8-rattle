@@ -4,6 +4,8 @@
 //
 // From testing/gmock-support.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::strcmp;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
@@ -14,7 +16,7 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::math::isnan_f64;
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str, print_string};
-use crate::lib::string::{add, add_str_string, string};
+use crate::lib::string::{add_string, add_string_string, string};
 use crate::lib::tuple::{tuple_1, tuple_1_3};
 use crate::lib::vector::vector;
 use crate::src::compiler::node::Node;
@@ -23,8 +25,10 @@ use crate::test_::common::copies::third_party::googletest::src::googletest::incl
 };
 use crate::test_::unittests::copies::lib::tuple::{TupleF32, TupleF64};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::NewWithU;
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{MatcherBaseImpl, NewWithGmockP0};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::NewWithScopesClosure;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    MatcherBaseImpl, New, NewWithGmockP0,
+};
 use crate::third_party::googletest::src::googlemock::src::gmock_matchers::format_matcher_description;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     DescribeTo, MatchResultListener, Matcher, MatcherDescriberInterface, MatcherInterface, make_matcher,
@@ -42,7 +46,7 @@ pub struct Capture {
 
 impl Capture {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value: std::ptr::null_mut::<Node>(), has_value: false } }
+    pub unsafe fn new() -> Self { Self { value: ptr::null_mut(), has_value: false } }
 
     #[inline]
     pub unsafe fn value(this: *const Self) -> *const *mut Node { &raw const (*this).value }
@@ -52,6 +56,7 @@ impl Capture {
 
     #[inline]
     pub unsafe fn set_value(this: *mut Self, value: *mut Node) {
+        // DCHECK(!has_value());
         (*this).value = value;
         (*this).has_value = true;
     }
@@ -96,7 +101,7 @@ impl CaptureEqMatcher {
         }
         if value != *Capture::value((*this).capture) {
             MatchResultListener::shl_node(
-                MatchResultListener::shl_i8::<23>(listener, rt::literal(b"which is not equal to \0")),
+                MatchResultListener::shl_i8(listener, rt::literal(b"which is not equal to \0")),
                 Capture::value((*this).capture),
             );
             return false;
@@ -117,7 +122,7 @@ pub struct CaptureEqMatcherVtable {
 
 pub static CAPTURE_EQ_MATCHER_VTABLE: rt::Const<(rt::VTable<CaptureEqMatcherVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CaptureEqMatcherVtable {
         destroy: CaptureEqMatcher::destroy,
         delete: |p0| unsafe {
@@ -137,7 +142,7 @@ pub static CAPTURE_EQ_MATCHER_VTABLE: rt::Const<(rt::VTable<CaptureEqMatcherVtab
 #[inline]
 pub unsafe fn bit_eq<x_type: Copy, T: Copy>(gmock_p0: x_type) -> BitEqMatcherP<x_type, T>
 where
-    T: NewWithU<x_type, x_type>,
+    T: NewWithScopesClosure<x_type, x_type>,
 {
     // Creates a polymorphic matcher that matches anything whose bit representation
     // is equal to that of {x}.
@@ -148,16 +153,16 @@ where
 #[derive(Clone, Copy)]
 pub struct BitEqMatcherP<x_type, T = TupleF32> {
     pub base: MatcherBaseImpl<BitEqMatcherP<x_type, T>, T>,
-    pub _of: std::marker::PhantomData<x_type>,
+    pub _of: PhantomData<x_type>,
 }
 
 impl<x_type: Copy, T: Copy> BitEqMatcherP<x_type, T> {
     #[inline]
     pub unsafe fn new(p1: x_type) -> Self
     where
-        T: NewWithU<x_type, x_type>,
+        T: NewWithScopesClosure<x_type, x_type>,
     {
-        Self { base: MatcherBaseImpl::<BitEqMatcherP<x_type, T>, T>::new::<x_type>(p1), _of: std::marker::PhantomData }
+        Self { base: MatcherBaseImpl::<BitEqMatcherP<x_type, T>, T>::new::<x_type>(p1), _of: PhantomData }
     }
 }
 
@@ -184,8 +189,7 @@ impl BitEqMatcherPGmockImpl<f64, *const f64> {
 
     #[inline]
     pub unsafe fn new(gmock_p0: f64) -> Self {
-        let mut this =
-            Self { base: MatcherInterface::<*const f64>::new_f64(), x: gmock_p0, _of: std::marker::PhantomData };
+        let mut this = Self { base: MatcherInterface::<*const f64>::new_f64(), x: gmock_p0, _of: PhantomData };
         this.base.base.vptr = rt::table!(BIT_EQ_MATCHER_P_GMOCK_IMPL_F64_VTABLE);
         this
     }
@@ -215,8 +219,7 @@ impl BitEqMatcherPGmockImpl<f64, f64> {
 
     #[inline]
     pub unsafe fn new(gmock_p0: f64) -> Self {
-        let mut this =
-            Self { base: MatcherInterface::<*const f64>::new_f64(), x: gmock_p0, _of: std::marker::PhantomData };
+        let mut this = Self { base: MatcherInterface::<*const f64>::new_f64(), x: gmock_p0, _of: PhantomData };
         this.base.base.vptr = rt::table!(BIT_EQ_MATCHER_P_GMOCK_IMPL_F64_2_VTABLE);
         this
     }
@@ -254,13 +257,13 @@ impl BitEqMatcherPGmockImpl<f32, f32> {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
-            add(
+            add_string_string(
                 t_4.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            *t.p() = string::with_s(
+                            *t.p() = string::with_value(
                                 if negation { c"isn't".as_ptr() } else { c"is".as_ptr() },
                                 rt::zeroed!(allocator<i8>),
                             );
@@ -290,14 +293,11 @@ impl BitEqMatcherPGmockImpl<f32, f32> {
                 negation,
                 c"BitEq".as_ptr(),
                 {
-                    *t.p() =
-                        vector::<*const i8, allocator<*const i8>>::from_initializer_list(
-                            initializer_list::<*const i8>::of(&[c"x".as_ptr()]),
-                        );
+                    *t.p() = vector::from_initializer_list(initializer_list::<*const i8>::of(&[c"x".as_ptr()]));
                     t.live()
                 },
                 {
-                    universal_terse_print_tuple_fields_to_strings::<TupleF32, f32>(t_3.p(), {
+                    universal_terse_print_tuple_fields_to_strings::<TupleF32, _>(t_3.p(), {
                         t_2 = TupleF32::from_copy((*this).x);
                         &raw const t_2
                     });
@@ -309,8 +309,7 @@ impl BitEqMatcherPGmockImpl<f32, f32> {
 
     #[inline]
     pub unsafe fn new(gmock_p0: f32) -> Self {
-        let mut this =
-            Self { base: MatcherInterface::<*const f32>::new_f32(), x: gmock_p0, _of: std::marker::PhantomData };
+        let mut this = Self { base: MatcherInterface::<*const f32>::new_f32(), x: gmock_p0, _of: PhantomData };
         this.base.base.vptr = rt::table!(BIT_EQ_MATCHER_P_GMOCK_IMPL_F32_VTABLE);
         this
     }
@@ -338,10 +337,10 @@ impl<arg_type: Copy> FormatDescription for BitEqMatcherPGmockImpl<f64, arg_type>
     }
 }
 
-rt::forward!(BitEqMatcherPGmockImpl<f64, *const f64> as NewWithGmockP0<f64>: new(gmock_p0: f64) -> Self = BitEqMatcherPGmockImpl::<f64, *const f64>::new);
-rt::forward!(BitEqMatcherPGmockImpl<f64, f64> as NewWithGmockP0<f64>: new(gmock_p0: f64) -> Self = BitEqMatcherPGmockImpl::<f64, f64>::new);
-rt::forward!(BitEqMatcherPGmockImpl<f32, f32> as FormatDescription: format_description(ret: *mut string, this: *const Self, negation: bool) = BitEqMatcherPGmockImpl::<f32, f32>::format_description);
-rt::forward!(BitEqMatcherPGmockImpl<f32, f32> as NewWithGmockP0<f32>: new(gmock_p0: f32) -> Self = BitEqMatcherPGmockImpl::<f32, f32>::new);
+rt::forward!(BitEqMatcherPGmockImpl<f64, *const f64> as NewWithGmockP0<f64>: new(gmock_p0: f64) -> Self = Self::new);
+rt::forward!(BitEqMatcherPGmockImpl<f64, f64> as NewWithGmockP0<f64>: new(gmock_p0: f64) -> Self = Self::new);
+rt::forward!(BitEqMatcherPGmockImpl<f32, f32> as FormatDescription: format_description(ret: *mut string, this: *const Self, negation: bool) = Self::format_description);
+rt::forward!(BitEqMatcherPGmockImpl<f32, f32> as NewWithGmockP0<f32>: new(gmock_p0: f32) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -350,7 +349,7 @@ pub struct BitEqMatcherPGmockImpl<x_type, arg_type> {
     /// Creates a polymorphic matcher that matches anything whose bit representation
     /// is equal to that of {x}.
     pub x: x_type,
-    pub _of: std::marker::PhantomData<arg_type>,
+    pub _of: PhantomData<arg_type>,
 }
 
 impl<x_type: Copy, arg_type: Copy> BitEqMatcherPGmockImpl<x_type, arg_type> {
@@ -394,13 +393,13 @@ impl<arg_type: Copy> BitEqMatcherPGmockImpl<f64, arg_type> {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
-            add(
+            add_string_string(
                 t_4.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            *t.p() = string::with_s(
+                            *t.p() = string::with_value(
                                 if negation { c"isn't".as_ptr() } else { c"is".as_ptr() },
                                 rt::zeroed!(allocator<i8>),
                             );
@@ -430,14 +429,11 @@ impl<arg_type: Copy> BitEqMatcherPGmockImpl<f64, arg_type> {
                 negation,
                 c"BitEq".as_ptr(),
                 {
-                    *t.p() =
-                        vector::<*const i8, allocator<*const i8>>::from_initializer_list(
-                            initializer_list::<*const i8>::of(&[c"x".as_ptr()]),
-                        );
+                    *t.p() = vector::from_initializer_list(initializer_list::<*const i8>::of(&[c"x".as_ptr()]));
                     t.live()
                 },
                 {
-                    universal_terse_print_tuple_fields_to_strings::<TupleF64, f64>(t_3.p(), {
+                    universal_terse_print_tuple_fields_to_strings::<TupleF64, _>(t_3.p(), {
                         t_2 = TupleF64::new((*this).x);
                         &raw const t_2
                     });
@@ -457,14 +453,14 @@ pub struct BitEqMatcherPGmockImplVtable<x_type, arg_type> {
     pub describe_negation_to: unsafe fn(*const BitEqMatcherPGmockImpl<x_type, arg_type>, *mut ostream),
     pub match_and_explain:
         unsafe fn(*const BitEqMatcherPGmockImpl<x_type, arg_type>, *const x_type, *mut MatchResultListener) -> bool,
-    pub _of: std::marker::PhantomData<arg_type>,
+    pub _of: PhantomData<arg_type>,
 }
 
 pub static BIT_EQ_MATCHER_P_GMOCK_IMPL_F64_VTABLE: rt::Const<(
     rt::VTable<BitEqMatcherPGmockImplVtable<f64, *const f64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BitEqMatcherPGmockImplVtable::<f64, *const f64> {
         destroy: BitEqMatcherPGmockImpl::<f64, *const f64>::destroy,
         delete: |p0| unsafe {
@@ -474,14 +470,14 @@ pub static BIT_EQ_MATCHER_P_GMOCK_IMPL_F64_VTABLE: rt::Const<(
         describe_to: BitEqMatcherPGmockImpl::<f64, *const f64>::describe_to_by_pointer,
         describe_negation_to: BitEqMatcherPGmockImpl::<f64, *const f64>::describe_negation_to_by_pointer,
         match_and_explain: BitEqMatcherPGmockImpl::<f64, *const f64>::match_and_explain,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static BIT_EQ_MATCHER_P_GMOCK_IMPL_F64_2_VTABLE: rt::Const<(rt::VTable<BitEqMatcherPGmockImplVtable<f64, f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BitEqMatcherPGmockImplVtable::<f64, f64> {
             destroy: BitEqMatcherPGmockImpl::<f64, f64>::destroy,
             delete: |p0| unsafe {
@@ -491,14 +487,14 @@ pub static BIT_EQ_MATCHER_P_GMOCK_IMPL_F64_2_VTABLE: rt::Const<(rt::VTable<BitEq
             describe_to: BitEqMatcherPGmockImpl::<f64, f64>::describe_to_by_pointer,
             describe_negation_to: BitEqMatcherPGmockImpl::<f64, f64>::describe_negation_to_by_pointer,
             match_and_explain: BitEqMatcherPGmockImpl::<f64, f64>::match_and_explain,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static BIT_EQ_MATCHER_P_GMOCK_IMPL_F32_VTABLE: rt::Const<(rt::VTable<BitEqMatcherPGmockImplVtable<f32, f32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BitEqMatcherPGmockImplVtable::<f32, f32> {
             destroy: BitEqMatcherPGmockImpl::<f32, f32>::destroy,
             delete: |p0| unsafe {
@@ -508,7 +504,7 @@ pub static BIT_EQ_MATCHER_P_GMOCK_IMPL_F32_VTABLE: rt::Const<(rt::VTable<BitEqMa
             describe_to: BitEqMatcherPGmockImpl::<f32, f32>::describe_to_by_pointer,
             describe_negation_to: BitEqMatcherPGmockImpl::<f32, f32>::describe_negation_to_by_pointer,
             match_and_explain: BitEqMatcherPGmockImpl::<f32, f32>::match_and_explain,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -527,7 +523,7 @@ pub struct IsInt32MatcherP {
 
 impl IsInt32MatcherP {
     #[inline]
-    pub unsafe fn new(p1: i32) -> Self { Self { base: <MatcherBaseImpl<Self>>::new::<i32>(p1) } }
+    pub unsafe fn new(p1: i32) -> Self { Self { base: MatcherBaseImpl::new(p1) } }
 }
 
 impl IsInt32MatcherPGmockImpl {
@@ -536,9 +532,9 @@ impl IsInt32MatcherPGmockImpl {
         arg: *const Local<Value>,
         result_listener: *mut MatchResultListener,
     ) -> bool {
-        Value::is_int32(Local::<Value>::arrow(arg))
-            && Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(arg),
+        Value::is_int32(Local::arrow(arg))
+            && Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(arg),
                 Isolate::get_current_context(Isolate::get_current()),
             )) == (*this).expected
     }
@@ -572,13 +568,13 @@ impl IsInt32MatcherPGmockImpl {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
-            add(
+            add_string_string(
                 t_4.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            *t.p() = string::with_s(
+                            *t.p() = string::with_value(
                                 if negation { c"isn't".as_ptr() } else { c"is".as_ptr() },
                                 rt::zeroed!(allocator<i8>),
                             );
@@ -589,7 +585,7 @@ impl IsInt32MatcherPGmockImpl {
                     t_2.live()
                 },
                 {
-                    print_to_string_2::<i32>(t_3.p(), &raw const (*this).expected);
+                    print_to_string_3(t_3.p(), &raw const (*this).expected);
                     t_3.live()
                 },
             );
@@ -608,14 +604,11 @@ impl IsInt32MatcherPGmockImpl {
                 negation,
                 c"IsInt32".as_ptr(),
                 {
-                    *t.p() =
-                        vector::<*const i8, allocator<*const i8>>::from_initializer_list(
-                            initializer_list::<*const i8>::of(&[c"expected".as_ptr()]),
-                        );
+                    *t.p() = vector::from_initializer_list(initializer_list::<*const i8>::of(&[c"expected".as_ptr()]));
                     t.live()
                 },
                 {
-                    universal_terse_print_tuple_fields_to_strings::<tuple_1_3, i32>(t_3.p(), {
+                    universal_terse_print_tuple_fields_to_strings::<tuple_1_3, _>(t_3.p(), {
                         t_2 = tuple_1_3::new((*this).expected);
                         &raw const t_2
                     });
@@ -662,7 +655,7 @@ pub struct IsInt32MatcherPGmockImplVtable {
 pub static IS_INT32_MATCHER_P_GMOCK_IMPL_VTABLE: rt::Const<(rt::VTable<IsInt32MatcherPGmockImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IsInt32MatcherPGmockImplVtable {
             destroy: IsInt32MatcherPGmockImpl::destroy,
             delete: |p0| unsafe {
@@ -690,9 +683,7 @@ pub struct IsStringMatcherP {
 
 impl IsStringMatcherP {
     #[inline]
-    pub unsafe fn new(p1: *const i8) -> Self {
-        Self { base: MatcherBaseImpl::<Self, tuple_1<*const i8>>::new::<*const i8>(p1) }
-    }
+    pub unsafe fn new(p1: *const i8) -> Self { Self { base: MatcherBaseImpl::new(p1) } }
 }
 
 impl IsStringMatcherPGmockImpl {
@@ -701,7 +692,7 @@ impl IsStringMatcherPGmockImpl {
         arg: *const Local<Value>,
         result_listener: *mut MatchResultListener,
     ) -> bool {
-        if !Value::is_string(Local::<Value>::arrow(arg)) {
+        if !Value::is_string(Local::arrow(arg)) {
             return false;
         }
         rt::object!(utf8 = Utf8Value::construct(Isolate::get_current(), *arg));
@@ -737,13 +728,13 @@ impl IsStringMatcherPGmockImpl {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
-            add(
+            add_string_string(
                 t_4.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            *t.p() = string::with_s(
+                            *t.p() = string::with_value(
                                 if negation { c"isn't".as_ptr() } else { c"is".as_ptr() },
                                 rt::zeroed!(allocator<i8>),
                             );
@@ -754,7 +745,7 @@ impl IsStringMatcherPGmockImpl {
                     t_2.live()
                 },
                 {
-                    print_to_string_3::<*const i8, UniversalTersePrinterStr, ()>(t_3.p(), &raw const (*this).expected);
+                    print_to_string_2::<_, UniversalTersePrinterStr, _>(t_3.p(), &raw const (*this).expected);
                     t_3.live()
                 },
             );
@@ -773,15 +764,12 @@ impl IsStringMatcherPGmockImpl {
                 negation,
                 c"IsString".as_ptr(),
                 {
-                    *t.p() =
-                        vector::<*const i8, allocator<*const i8>>::from_initializer_list(
-                            initializer_list::<*const i8>::of(&[c"expected".as_ptr()]),
-                        );
+                    *t.p() = vector::from_initializer_list(initializer_list::<*const i8>::of(&[c"expected".as_ptr()]));
                     t.live()
                 },
                 {
                     gtest_printers::universal_terse_print_tuple_fields_to_strings(t_3.p(), {
-                        t_2 = tuple_1::<*const i8>::from_copy((*this).expected);
+                        t_2 = tuple_1::from_copy((*this).expected);
                         &raw const t_2
                     });
                     t_3.live()
@@ -825,7 +813,7 @@ pub struct IsStringMatcherPGmockImplVtable {
 pub static IS_STRING_MATCHER_P_GMOCK_IMPL_VTABLE: rt::Const<(rt::VTable<IsStringMatcherPGmockImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IsStringMatcherPGmockImplVtable {
             destroy: IsStringMatcherPGmockImpl::destroy,
             delete: |p0| unsafe {
@@ -857,7 +845,7 @@ impl IsUndefinedMatcherGmockImpl {
         arg: *const Local<Value>,
         result_listener: *mut MatchResultListener,
     ) -> bool {
-        Value::is_undefined(Local::<Value>::arrow(arg))
+        Value::is_undefined(Local::arrow(arg))
     }
 
     #[inline]
@@ -884,9 +872,9 @@ impl IsUndefinedMatcherGmockImpl {
     pub unsafe fn format_description(ret: *mut string, this: *const Self, negation: bool) {
         // Creates a polymorphic matcher that matches JSValue to Undefined.
         let mut gmock_description = rt::room!(string);
-        add_str_string(
+        add_string(
             &raw mut gmock_description,
-            &mut rt::scoped(string::with_s(
+            &mut rt::scoped(string::with_value(
                 if negation { c"isn't".as_ptr() } else { c"is".as_ptr() },
                 rt::zeroed!(allocator<i8>),
             ))
@@ -920,6 +908,8 @@ impl IsUndefinedMatcherGmockImpl {
     }
 }
 
+rt::forward!(IsUndefinedMatcherGmockImpl as New: new() -> Self = Self::new);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsUndefinedMatcherGmockImpl {
@@ -940,7 +930,7 @@ pub struct IsUndefinedMatcherGmockImplVtable {
 pub static IS_UNDEFINED_MATCHER_GMOCK_IMPL_VTABLE: rt::Const<(rt::VTable<IsUndefinedMatcherGmockImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IsUndefinedMatcherGmockImplVtable {
             destroy: IsUndefinedMatcherGmockImpl::destroy,
             delete: |p0| unsafe {
@@ -957,7 +947,7 @@ pub static IS_UNDEFINED_MATCHER_GMOCK_IMPL_VTABLE: rt::Const<(rt::VTable<IsUndef
 /// is unset, and once set, compares the value for equality with the argument.
 #[inline]
 pub unsafe fn capture_eq(ret: *mut Matcher<*mut Node>, capture: *mut Capture) {
-    make_matcher::<*mut Node>(
+    make_matcher(
         ret,
         rt::new_at(
             rt::operator_new(size_of::<CaptureEqMatcher>()) as *mut CaptureEqMatcher,
@@ -998,7 +988,7 @@ impl IsNaNMatcherGmockImpl<*const f64> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: MatcherInterface::<*const f64>::new_f64(), _of: std::marker::PhantomData };
+        let mut this = Self { base: MatcherInterface::<*const f64>::new_f64(), _of: PhantomData };
         this.base.base.vptr = rt::table!(IS_NAN_MATCHER_GMOCK_IMPL_VTABLE);
         this
     }
@@ -1028,7 +1018,7 @@ impl IsNaNMatcherGmockImpl<f64> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: MatcherInterface::<*const f64>::new_f64(), _of: std::marker::PhantomData };
+        let mut this = Self { base: MatcherInterface::<*const f64>::new_f64(), _of: PhantomData };
         this.base.base.vptr = rt::table!(IS_NAN_MATCHER_GMOCK_IMPL_2_VTABLE);
         this
     }
@@ -1039,11 +1029,14 @@ impl IsNaNMatcherGmockImpl<f64> {
     }
 }
 
+rt::forward!(IsNaNMatcherGmockImpl<*const f64> as New: new() -> Self = Self::new);
+rt::forward!(IsNaNMatcherGmockImpl<f64> as New: new() -> Self = Self::new);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsNaNMatcherGmockImpl<arg_type> {
     pub base: MatcherInterface<*const f64>,
-    pub _of: std::marker::PhantomData<arg_type>,
+    pub _of: PhantomData<arg_type>,
 }
 
 impl<arg_type: Copy> IsNaNMatcherGmockImpl<arg_type> {
@@ -1071,9 +1064,9 @@ impl<arg_type: Copy> IsNaNMatcherGmockImpl<arg_type> {
     pub unsafe fn format_description(ret: *mut string, this: *const Self, negation: bool) {
         // Creates a polymorphic matcher that matches any floating point NaN value.
         let mut gmock_description = rt::room!(string);
-        add_str_string(
+        add_string(
             &raw mut gmock_description,
-            &mut rt::scoped(string::with_s(
+            &mut rt::scoped(string::with_value(
                 if negation { c"isn't".as_ptr() } else { c"is".as_ptr() },
                 rt::zeroed!(allocator<i8>),
             ))
@@ -1104,13 +1097,13 @@ pub struct IsNaNMatcherGmockImplVtable<arg_type> {
     pub describe_negation_to: unsafe fn(*const IsNaNMatcherGmockImpl<arg_type>, *mut ostream),
     pub match_and_explain:
         unsafe fn(*const IsNaNMatcherGmockImpl<arg_type>, *const f64, *mut MatchResultListener) -> bool,
-    pub _of: std::marker::PhantomData<arg_type>,
+    pub _of: PhantomData<arg_type>,
 }
 
 pub static IS_NAN_MATCHER_GMOCK_IMPL_VTABLE: rt::Const<(rt::VTable<IsNaNMatcherGmockImplVtable<*const f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IsNaNMatcherGmockImplVtable::<*const f64> {
             destroy: IsNaNMatcherGmockImpl::<*const f64>::destroy,
             delete: |p0| unsafe {
@@ -1120,14 +1113,14 @@ pub static IS_NAN_MATCHER_GMOCK_IMPL_VTABLE: rt::Const<(rt::VTable<IsNaNMatcherG
             describe_to: IsNaNMatcherGmockImpl::<*const f64>::describe_to_by_pointer,
             describe_negation_to: IsNaNMatcherGmockImpl::<*const f64>::describe_negation_to_by_pointer,
             match_and_explain: IsNaNMatcherGmockImpl::<*const f64>::match_and_explain,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static IS_NAN_MATCHER_GMOCK_IMPL_2_VTABLE: rt::Const<(rt::VTable<IsNaNMatcherGmockImplVtable<f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IsNaNMatcherGmockImplVtable::<f64> {
             destroy: IsNaNMatcherGmockImpl::<f64>::destroy,
             delete: |p0| unsafe {
@@ -1137,6 +1130,6 @@ pub static IS_NAN_MATCHER_GMOCK_IMPL_2_VTABLE: rt::Const<(rt::VTable<IsNaNMatche
             describe_to: IsNaNMatcherGmockImpl::<f64>::describe_to_by_pointer,
             describe_negation_to: IsNaNMatcherGmockImpl::<f64>::describe_negation_to_by_pointer,
             match_and_explain: IsNaNMatcherGmockImpl::<f64>::match_and_explain,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));

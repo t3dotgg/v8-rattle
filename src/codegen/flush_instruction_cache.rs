@@ -16,7 +16,7 @@ pub unsafe fn flush_instruction_cache_void(start: *mut rt::c_void, size: usize) 
     if size == 0 {
         return;
     }
-    if V8_FLAGS.jitless.to_bool() {
+    if V8_FLAGS.jitless.to_value() {
         return;
     }
     CpuFeatures::flush_i_cache(start, size);

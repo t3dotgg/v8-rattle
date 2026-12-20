@@ -4,6 +4,8 @@
 //
 // From test/unittests/compiler/common-operator-unittest.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrCommonOperatorTestBeginRegionTest, UniquePtrCommonOperatorTestBranchTest,
     UniquePtrCommonOperatorTestDeoptimizeParametersTest, UniquePtrCommonOperatorTestEndTest,
@@ -15,7 +17,7 @@ use crate::lib::memory::{
 };
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::string::string;
-use crate::lib::tuple::{TupleImplUsize, TupleParamGenerator, make_tuple_move};
+use crate::lib::tuple::{TupleImplUsize, TupleParamGenerator, make_tuple};
 use crate::src::base::flags::Flags;
 use crate::src::base::hashing::{BitEqualToF32, BitEqualToF64};
 use crate::src::base::logging::check;
@@ -33,15 +35,13 @@ use crate::src::compiler::frame_states::{
 };
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
 use crate::src::compiler::operator::{
-    OpEqualTo, OpEqualToF32, OpEqualToF64, OpHash, OpHashF32, OpHashF64, Operator, OperatorProperty, PrintOpcode,
+    OpEqualTo, OpEqualToF32, OpEqualToF64, OpHash, OpHashF32, OpHashF64, OpShl, Operator, OperatorProperty,
     op_parameter,
 };
 use crate::src::compiler::operator_properties::OperatorProperties;
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 use crate::src::handles::handles::Handle;
-use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::feedback_vector::FeedbackVector;
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::utils::{BytecodeOffset, FeedbackSlot};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -91,7 +91,7 @@ pub unsafe fn print_shared_operator(os: *mut ostream, fop: *const SharedOperator
     print_str(os, IrOpcode::mnemonic((*fop).opcode))
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const SharedOperator>: print_opcode(os: Self, fop: *const SharedOperator) -> Self = print_shared_operator);
+rt::forward!(*mut ostream as OpShl<*const SharedOperator>: op_shl(os: Self, fop: *const SharedOperator) -> Self = print_shared_operator);
 
 pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 7]> = rt::Const::new([
     SharedOperator {
@@ -99,10 +99,7 @@ pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 7]> = rt::Const::new([
             CommonOperatorBuilder::dead as unsafe fn(*mut CommonOperatorBuilder) -> *const Operator,
         ),
         opcode: IrOpcodeValue::Dead,
-        properties: Flags::<OperatorProperty, u8, u8> {
-            mask: OperatorProperty::Foldable as u8,
-            _of: std::marker::PhantomData,
-        },
+        properties: Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Foldable as u8, _of: PhantomData },
         value_input_count: 0,
         effect_input_count: 0,
         control_input_count: 0,
@@ -115,10 +112,7 @@ pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 7]> = rt::Const::new([
             CommonOperatorBuilder::if_true as unsafe fn(*mut CommonOperatorBuilder) -> *const Operator,
         ),
         opcode: IrOpcodeValue::IfTrue,
-        properties: Flags::<OperatorProperty, u8, u8> {
-            mask: OperatorProperty::Kontrol as u8,
-            _of: std::marker::PhantomData,
-        },
+        properties: Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Kontrol as u8, _of: PhantomData },
         value_input_count: 0,
         effect_input_count: 0,
         control_input_count: 1,
@@ -131,10 +125,7 @@ pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 7]> = rt::Const::new([
             CommonOperatorBuilder::if_false as unsafe fn(*mut CommonOperatorBuilder) -> *const Operator,
         ),
         opcode: IrOpcodeValue::IfFalse,
-        properties: Flags::<OperatorProperty, u8, u8> {
-            mask: OperatorProperty::Kontrol as u8,
-            _of: std::marker::PhantomData,
-        },
+        properties: Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Kontrol as u8, _of: PhantomData },
         value_input_count: 0,
         effect_input_count: 0,
         control_input_count: 1,
@@ -147,10 +138,7 @@ pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 7]> = rt::Const::new([
             CommonOperatorBuilder::if_success as unsafe fn(*mut CommonOperatorBuilder) -> *const Operator,
         ),
         opcode: IrOpcodeValue::IfSuccess,
-        properties: Flags::<OperatorProperty, u8, u8> {
-            mask: OperatorProperty::Kontrol as u8,
-            _of: std::marker::PhantomData,
-        },
+        properties: Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Kontrol as u8, _of: PhantomData },
         value_input_count: 0,
         effect_input_count: 0,
         control_input_count: 1,
@@ -163,10 +151,7 @@ pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 7]> = rt::Const::new([
             CommonOperatorBuilder::if_exception as unsafe fn(*mut CommonOperatorBuilder) -> *const Operator,
         ),
         opcode: IrOpcodeValue::IfException,
-        properties: Flags::<OperatorProperty, u8, u8> {
-            mask: OperatorProperty::Kontrol as u8,
-            _of: std::marker::PhantomData,
-        },
+        properties: Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Kontrol as u8, _of: PhantomData },
         value_input_count: 0,
         effect_input_count: 1,
         control_input_count: 1,
@@ -179,10 +164,7 @@ pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 7]> = rt::Const::new([
             CommonOperatorBuilder::throw as unsafe fn(*mut CommonOperatorBuilder) -> *const Operator,
         ),
         opcode: IrOpcodeValue::Throw,
-        properties: Flags::<OperatorProperty, u8, u8> {
-            mask: OperatorProperty::Kontrol as u8,
-            _of: std::marker::PhantomData,
-        },
+        properties: Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Kontrol as u8, _of: PhantomData },
         value_input_count: 0,
         effect_input_count: 1,
         control_input_count: 1,
@@ -195,10 +177,7 @@ pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 7]> = rt::Const::new([
             CommonOperatorBuilder::terminate as unsafe fn(*mut CommonOperatorBuilder) -> *const Operator,
         ),
         opcode: IrOpcodeValue::Terminate,
-        properties: Flags::<OperatorProperty, u8, u8> {
-            mask: OperatorProperty::Kontrol as u8,
-            _of: std::marker::PhantomData,
-        },
+        properties: Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Kontrol as u8, _of: PhantomData },
         value_input_count: 0,
         effect_input_count: 1,
         control_input_count: 1,
@@ -249,7 +228,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CommonSharedOperatorTestVtable {
             destroy: CommonSharedOperatorTest::destroy,
             delete: |p0| unsafe {
@@ -264,7 +243,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(CommonSharedOperatorTest, base_with_param_interface) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<SharedOperator> {
             destroy: |p0| unsafe {
                 CommonSharedOperatorTest::destroy(
@@ -282,7 +261,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_VTABLE: rt::Const<(
                         as *mut rt::c_void,
                 );
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -344,12 +323,12 @@ impl CommonSharedOperatorTestInstancesAreGloballySharedTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<CommonSharedOperatorTest, SharedOperator>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_common_shared_operator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -366,7 +345,7 @@ impl CommonSharedOperatorTestInstancesAreGloballySharedTest {
                 TestMetaFactory::<Self, SharedOperator>::new(),
             ) as *mut TestMetaFactoryBase<SharedOperator>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -406,7 +385,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CommonSharedOperatorTestInstancesAreGloballySharedTestVtable {
             destroy: CommonSharedOperatorTestInstancesAreGloballySharedTest::destroy,
             delete: |p0| unsafe {
@@ -424,7 +403,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE
             CommonSharedOperatorTestInstancesAreGloballySharedTest,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<SharedOperator> {
             destroy: |p0| unsafe {
                 CommonSharedOperatorTestInstancesAreGloballySharedTest::destroy((p0 as *mut u8).sub(offset_of!(
@@ -444,7 +423,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -465,7 +444,7 @@ impl CommonSharedOperatorTestNumberOfInputsAndOutputsTest {
             );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"sop.value_input_count".as_ptr(),
                 c"op->ValueInputCount()".as_ptr(),
@@ -492,7 +471,7 @@ impl CommonSharedOperatorTestNumberOfInputsAndOutputsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"sop.effect_input_count".as_ptr(),
                 c"op->EffectInputCount()".as_ptr(),
@@ -519,7 +498,7 @@ impl CommonSharedOperatorTestNumberOfInputsAndOutputsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"sop.control_input_count".as_ptr(),
                 c"op->ControlInputCount()".as_ptr(),
@@ -546,7 +525,7 @@ impl CommonSharedOperatorTestNumberOfInputsAndOutputsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"sop.value_input_count + sop.effect_input_count + sop.control_input_count".as_ptr(),
                 c"OperatorProperties::GetTotalInputCount(op)".as_ptr(),
@@ -576,7 +555,7 @@ impl CommonSharedOperatorTestNumberOfInputsAndOutputsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"sop.value_output_count".as_ptr(),
                 c"op->ValueOutputCount()".as_ptr(),
@@ -603,7 +582,7 @@ impl CommonSharedOperatorTestNumberOfInputsAndOutputsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"sop.effect_output_count".as_ptr(),
                 c"op->EffectOutputCount()".as_ptr(),
@@ -630,7 +609,7 @@ impl CommonSharedOperatorTestNumberOfInputsAndOutputsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"sop.control_output_count".as_ptr(),
                 c"op->ControlOutputCount()".as_ptr(),
@@ -672,12 +651,12 @@ impl CommonSharedOperatorTestNumberOfInputsAndOutputsTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<CommonSharedOperatorTest, SharedOperator>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_common_shared_operator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -694,7 +673,7 @@ impl CommonSharedOperatorTestNumberOfInputsAndOutputsTest {
                 TestMetaFactory::<Self, SharedOperator>::new(),
             ) as *mut TestMetaFactoryBase<SharedOperator>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -734,7 +713,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE:
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CommonSharedOperatorTestNumberOfInputsAndOutputsTestVtable {
             destroy: CommonSharedOperatorTestNumberOfInputsAndOutputsTest::destroy,
             delete: |p0| unsafe {
@@ -752,7 +731,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE:
             CommonSharedOperatorTestNumberOfInputsAndOutputsTest,
             base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<SharedOperator> {
             destroy: |p0| unsafe {
                 CommonSharedOperatorTestNumberOfInputsAndOutputsTest::destroy((p0 as *mut u8).sub(offset_of!(
@@ -772,7 +751,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE:
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -793,7 +772,7 @@ impl CommonSharedOperatorTestOpcodeIsCorrectTest {
             );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<IrOpcodeValue, u16>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"sop.opcode".as_ptr(),
                 c"op->opcode()".as_ptr(),
@@ -835,12 +814,12 @@ impl CommonSharedOperatorTestOpcodeIsCorrectTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<CommonSharedOperatorTest, SharedOperator>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_common_shared_operator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -857,7 +836,7 @@ impl CommonSharedOperatorTestOpcodeIsCorrectTest {
                 TestMetaFactory::<Self, SharedOperator>::new(),
             ) as *mut TestMetaFactoryBase<SharedOperator>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -895,7 +874,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE: rt::Const<
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CommonSharedOperatorTestOpcodeIsCorrectTestVtable {
             destroy: CommonSharedOperatorTestOpcodeIsCorrectTest::destroy,
             delete: |p0| unsafe {
@@ -911,7 +890,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE: rt::Const<
     rt::VTable {
         offset_to_top: -(offset_of!(CommonSharedOperatorTestOpcodeIsCorrectTest, base.base_with_param_interface)
             as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<SharedOperator> {
             destroy: |p0| unsafe {
                 CommonSharedOperatorTestOpcodeIsCorrectTest::destroy(
@@ -932,7 +911,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE: rt::Const<
                         as *mut rt::c_void,
                 );
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -953,7 +932,7 @@ impl CommonSharedOperatorTestPropertiesTest {
             );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Flags<OperatorProperty, u8>, Flags<OperatorProperty, u8>>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"sop.properties".as_ptr(),
                 c"op->properties()".as_ptr(),
@@ -994,12 +973,12 @@ impl CommonSharedOperatorTestPropertiesTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<CommonSharedOperatorTest, SharedOperator>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_common_shared_operator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -1016,7 +995,7 @@ impl CommonSharedOperatorTestPropertiesTest {
                 TestMetaFactory::<Self, SharedOperator>::new(),
             ) as *mut TestMetaFactoryBase<SharedOperator>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1053,7 +1032,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CommonSharedOperatorTestPropertiesTestVtable {
             destroy: CommonSharedOperatorTestPropertiesTest::destroy,
             delete: |p0| unsafe {
@@ -1068,7 +1047,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(CommonSharedOperatorTestPropertiesTest, base.base_with_param_interface) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<SharedOperator> {
             destroy: |p0| unsafe {
                 CommonSharedOperatorTestPropertiesTest::destroy(
@@ -1089,7 +1068,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE: rt::Const<(
                         as *mut rt::c_void,
                 );
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -1103,32 +1082,29 @@ pub unsafe fn gtest_common_operator_test_common_shared_operator_test_eval_genera
         {
             rt::temp!(t_2, ParamGenerator<SharedOperator>);
             values_in::<SharedOperator, 7>(t_2.p(), SHARED_OPERATORS.p());
-            make_tuple_move::<
-                TupleParamGenerator<TupleImplUsize<ParamGenerator<SharedOperator>>>,
-                ParamGenerator<SharedOperator>,
-            >(&raw mut t, t_2.live());
+            make_tuple(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
-    default_param_name::<SharedOperator>(ret, info);
+    default_param_name(ret, info);
 }
 
 pub unsafe fn gtest_common_operator_test_common_shared_operator_test_eval_generator_(
     ret: *mut ParamGenerator<SharedOperator>,
 ) {
-    values_in::<SharedOperator, 7>(ret, SHARED_OPERATORS.p());
+    values_in::<_, 7>(ret, SHARED_OPERATORS.p());
 }
 
 pub static GTEST_COMMON_OPERATOR_TEST_COMMON_SHARED_OPERATOR_TEST_DUMMY: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_gtest_common_operator_test_common_shared_operator_test_dummy() {
     *GTEST_COMMON_OPERATOR_TEST_COMMON_SHARED_OPERATOR_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::<CommonSharedOperatorTest, SharedOperator>::add_test_suite_instantiation(
+        ParameterizedTestSuiteInfo::add_test_suite_instantiation(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_common_shared_operator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -1137,7 +1113,7 @@ pub unsafe fn start_gtest_common_operator_test_common_shared_operator_test_dummy
                 ))
                 .0,
             ),
-            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             Some(gtest_common_operator_test_common_shared_operator_test_eval_generator_),
             Some(gtest_common_operator_test_common_shared_operator_test_eval_generate_name_),
             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
@@ -1185,7 +1161,7 @@ pub struct CommonOperatorTestVtable {
 pub static COMMON_OPERATOR_TEST_VTABLE: rt::Const<(rt::VTable<CommonOperatorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CommonOperatorTestVtable {
             destroy: CommonOperatorTest::destroy,
             delete: |p0| unsafe {
@@ -1343,9 +1319,9 @@ impl CommonOperatorTestEndTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             172,
-                            Message::shl::<usize>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<12>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -1366,7 +1342,7 @@ impl CommonOperatorTestEndTest {
                         );
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<IrOpcodeValue, u16>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"IrOpcode::kEnd".as_ptr(),
                                 c"op->opcode()".as_ptr(),
@@ -1393,7 +1369,7 @@ impl CommonOperatorTestEndTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<OperatorProperty, Flags<OperatorProperty, u8>>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"Operator::kKontrol".as_ptr(),
                                 c"op->properties()".as_ptr(),
@@ -1420,7 +1396,7 @@ impl CommonOperatorTestEndTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->ValueInputCount()".as_ptr(),
@@ -1447,7 +1423,7 @@ impl CommonOperatorTestEndTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->EffectInputCount()".as_ptr(),
@@ -1474,7 +1450,7 @@ impl CommonOperatorTestEndTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<usize, u32>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"input_count".as_ptr(),
                                 c"static_cast<uint32_t>(op->ControlInputCount())".as_ptr(),
@@ -1501,7 +1477,7 @@ impl CommonOperatorTestEndTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<usize, u32>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"input_count".as_ptr(),
                                 c"static_cast<uint32_t>( OperatorProperties::GetTotalInputCount(op))".as_ptr(),
@@ -1528,7 +1504,7 @@ impl CommonOperatorTestEndTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->ValueOutputCount()".as_ptr(),
@@ -1555,7 +1531,7 @@ impl CommonOperatorTestEndTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->EffectOutputCount()".as_ptr(),
@@ -1582,7 +1558,7 @@ impl CommonOperatorTestEndTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->ControlOutputCount()".as_ptr(),
@@ -1620,12 +1596,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"End".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1643,11 +1619,8 @@ pub unsafe fn start_test_info() {
                 171,
             ),
             UniquePtrCommonOperatorTestEndTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CommonOperatorTestEndTest>,
-                    UniquePtrCommonOperatorTestEndTest,
-                >(
-                    TestFactoryImpl::<CommonOperatorTestEndTest>::new_common_operator_test_end_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorTestEndTest>(
+                    TestFactoryImpl::<CommonOperatorTestEndTest>::new_common_operator_test_end_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1680,7 +1653,7 @@ pub struct CommonOperatorTestEndTestVtable {
 pub static COMMON_OPERATOR_TEST_END_TEST_VTABLE: rt::Const<(rt::VTable<CommonOperatorTestEndTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CommonOperatorTestEndTestVtable {
             destroy: CommonOperatorTestEndTest::destroy,
             delete: |p0| unsafe {
@@ -1713,9 +1686,9 @@ impl CommonOperatorTestReturnTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             189,
-                            Message::shl::<i32>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<12>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -1736,7 +1709,7 @@ impl CommonOperatorTestReturnTest {
                         );
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<IrOpcodeValue, u16>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"IrOpcode::kReturn".as_ptr(),
                                 c"op->opcode()".as_ptr(),
@@ -1763,7 +1736,7 @@ impl CommonOperatorTestReturnTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<OperatorProperty, Flags<OperatorProperty, u8>>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"Operator::kNoThrow".as_ptr(),
                                 c"op->properties()".as_ptr(),
@@ -1790,7 +1763,7 @@ impl CommonOperatorTestReturnTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"input_count + 1".as_ptr(),
                                 c"op->ValueInputCount()".as_ptr(),
@@ -1817,7 +1790,7 @@ impl CommonOperatorTestReturnTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"1".as_ptr(),
                                 c"op->EffectInputCount()".as_ptr(),
@@ -1844,7 +1817,7 @@ impl CommonOperatorTestReturnTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"1".as_ptr(),
                                 c"op->ControlInputCount()".as_ptr(),
@@ -1871,7 +1844,7 @@ impl CommonOperatorTestReturnTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"3 + input_count".as_ptr(),
                                 c"OperatorProperties::GetTotalInputCount(op)".as_ptr(),
@@ -1898,7 +1871,7 @@ impl CommonOperatorTestReturnTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->ValueOutputCount()".as_ptr(),
@@ -1925,7 +1898,7 @@ impl CommonOperatorTestReturnTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->EffectOutputCount()".as_ptr(),
@@ -1952,7 +1925,7 @@ impl CommonOperatorTestReturnTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"1".as_ptr(),
                                 c"op->ControlOutputCount()".as_ptr(),
@@ -1990,12 +1963,12 @@ pub static COMMON_OPERATOR_TEST_RETURN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_common_operator_test_return_test_test_info() {
     *COMMON_OPERATOR_TEST_RETURN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Return".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2013,10 +1986,7 @@ pub unsafe fn start_common_operator_test_return_test_test_info() {
                 188,
             ),
             UniquePtrCommonOperatorTestReturnTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CommonOperatorTestReturnTest>,
-                    UniquePtrCommonOperatorTestReturnTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorTestReturnTest>(
                     TestFactoryImpl::<CommonOperatorTestReturnTest>::new_common_operator_test_return_test(),
                 ))
                 .0,
@@ -2050,7 +2020,7 @@ pub struct CommonOperatorTestReturnTestVtable {
 pub static COMMON_OPERATOR_TEST_RETURN_TEST_VTABLE: rt::Const<(rt::VTable<CommonOperatorTestReturnTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CommonOperatorTestReturnTestVtable {
             destroy: CommonOperatorTestReturnTest::destroy,
             delete: |p0| unsafe {
@@ -2083,9 +2053,9 @@ impl CommonOperatorTestBranchTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             205,
-                            Message::shl_2::<BranchHint>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<5>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -2107,7 +2077,7 @@ impl CommonOperatorTestBranchTest {
                         );
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<IrOpcodeValue, u16>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"IrOpcode::kBranch".as_ptr(),
                                 c"op->opcode()".as_ptr(),
@@ -2134,7 +2104,7 @@ impl CommonOperatorTestBranchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<OperatorProperty, Flags<OperatorProperty, u8>>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"Operator::kKontrol".as_ptr(),
                                 c"op->properties()".as_ptr(),
@@ -2161,7 +2131,7 @@ impl CommonOperatorTestBranchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<BranchHint, BranchHint>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"hint".as_ptr(),
                                 c"BranchHintOf(op)".as_ptr(),
@@ -2188,7 +2158,7 @@ impl CommonOperatorTestBranchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"1".as_ptr(),
                                 c"op->ValueInputCount()".as_ptr(),
@@ -2215,7 +2185,7 @@ impl CommonOperatorTestBranchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->EffectInputCount()".as_ptr(),
@@ -2242,7 +2212,7 @@ impl CommonOperatorTestBranchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"1".as_ptr(),
                                 c"op->ControlInputCount()".as_ptr(),
@@ -2269,7 +2239,7 @@ impl CommonOperatorTestBranchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"2".as_ptr(),
                                 c"OperatorProperties::GetTotalInputCount(op)".as_ptr(),
@@ -2296,7 +2266,7 @@ impl CommonOperatorTestBranchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->ValueOutputCount()".as_ptr(),
@@ -2323,7 +2293,7 @@ impl CommonOperatorTestBranchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->EffectOutputCount()".as_ptr(),
@@ -2350,7 +2320,7 @@ impl CommonOperatorTestBranchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"2".as_ptr(),
                                 c"op->ControlOutputCount()".as_ptr(),
@@ -2388,12 +2358,12 @@ pub static COMMON_OPERATOR_TEST_BRANCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_common_operator_test_branch_test_test_info() {
     *COMMON_OPERATOR_TEST_BRANCH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Branch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2411,10 +2381,7 @@ pub unsafe fn start_common_operator_test_branch_test_test_info() {
                 204,
             ),
             UniquePtrCommonOperatorTestBranchTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CommonOperatorTestBranchTest>,
-                    UniquePtrCommonOperatorTestBranchTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorTestBranchTest>(
                     TestFactoryImpl::<CommonOperatorTestBranchTest>::new_common_operator_test_branch_test(),
                 ))
                 .0,
@@ -2448,7 +2415,7 @@ pub struct CommonOperatorTestBranchTestVtable {
 pub static COMMON_OPERATOR_TEST_BRANCH_TEST_VTABLE: rt::Const<(rt::VTable<CommonOperatorTestBranchTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CommonOperatorTestBranchTestVtable {
             destroy: CommonOperatorTestBranchTest::destroy,
             delete: |p0| unsafe {
@@ -2481,9 +2448,9 @@ impl CommonOperatorTestSwitchTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             222,
-                            Message::shl::<usize>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<6>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -2504,7 +2471,7 @@ impl CommonOperatorTestSwitchTest {
                         );
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<IrOpcodeValue, u16>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"IrOpcode::kSwitch".as_ptr(),
                                 c"op->opcode()".as_ptr(),
@@ -2531,7 +2498,7 @@ impl CommonOperatorTestSwitchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<OperatorProperty, Flags<OperatorProperty, u8>>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"Operator::kKontrol".as_ptr(),
                                 c"op->properties()".as_ptr(),
@@ -2558,7 +2525,7 @@ impl CommonOperatorTestSwitchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"1".as_ptr(),
                                 c"op->ValueInputCount()".as_ptr(),
@@ -2585,7 +2552,7 @@ impl CommonOperatorTestSwitchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->EffectInputCount()".as_ptr(),
@@ -2612,7 +2579,7 @@ impl CommonOperatorTestSwitchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"1".as_ptr(),
                                 c"op->ControlInputCount()".as_ptr(),
@@ -2639,7 +2606,7 @@ impl CommonOperatorTestSwitchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"2".as_ptr(),
                                 c"OperatorProperties::GetTotalInputCount(op)".as_ptr(),
@@ -2666,7 +2633,7 @@ impl CommonOperatorTestSwitchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->ValueOutputCount()".as_ptr(),
@@ -2693,7 +2660,7 @@ impl CommonOperatorTestSwitchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->EffectOutputCount()".as_ptr(),
@@ -2720,7 +2687,7 @@ impl CommonOperatorTestSwitchTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"static_cast<int>(cases)".as_ptr(),
                                 c"op->ControlOutputCount()".as_ptr(),
@@ -2758,12 +2725,12 @@ pub static COMMON_OPERATOR_TEST_SWITCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_common_operator_test_switch_test_test_info() {
     *COMMON_OPERATOR_TEST_SWITCH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Switch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2781,10 +2748,7 @@ pub unsafe fn start_common_operator_test_switch_test_test_info() {
                 221,
             ),
             UniquePtrCommonOperatorTestSwitchTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CommonOperatorTestSwitchTest>,
-                    UniquePtrCommonOperatorTestSwitchTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorTestSwitchTest>(
                     TestFactoryImpl::<CommonOperatorTestSwitchTest>::new_common_operator_test_switch_test(),
                 ))
                 .0,
@@ -2818,7 +2782,7 @@ pub struct CommonOperatorTestSwitchTestVtable {
 pub static COMMON_OPERATOR_TEST_SWITCH_TEST_VTABLE: rt::Const<(rt::VTable<CommonOperatorTestSwitchTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CommonOperatorTestSwitchTestVtable {
             destroy: CommonOperatorTestSwitchTest::destroy,
             delete: |p0| unsafe {
@@ -2851,9 +2815,9 @@ impl CommonOperatorTestIfValueTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             238,
-                            Message::shl::<i32>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<6>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -2879,9 +2843,9 @@ impl CommonOperatorTestIfValueTest {
                                             gtest_trace_2,
                                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                             239,
-                                            Message::shl::<i32>(
-                                                Message::shl_i8_array::<4>(
-                                                    Message::shl_i8_array::<6>(
+                                            Message::shl(
+                                                Message::shl_i8_array(
+                                                    Message::shl_i8_array(
                                                         {
                                                             Message::construct(t.p());
                                                             t.live()
@@ -2904,7 +2868,7 @@ impl CommonOperatorTestIfValueTest {
                                         );
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<IrOpcodeValue, u16>(
+                                            EqHelper::compare(
                                                 &raw mut gtest_ar,
                                                 c"IrOpcode::kIfValue".as_ptr(),
                                                 c"op->opcode()".as_ptr(),
@@ -2932,7 +2896,7 @@ impl CommonOperatorTestIfValueTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<OperatorProperty, Flags<OperatorProperty, u8>>(
+                                            EqHelper::compare(
                                                 &raw mut gtest_ar,
                                                 c"Operator::kKontrol".as_ptr(),
                                                 c"op->properties()".as_ptr(),
@@ -2988,7 +2952,7 @@ impl CommonOperatorTestIfValueTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<i32, i32>(
+                                            EqHelper::compare::<i32, _>(
                                                 &raw mut gtest_ar,
                                                 c"0".as_ptr(),
                                                 c"op->ValueInputCount()".as_ptr(),
@@ -3016,7 +2980,7 @@ impl CommonOperatorTestIfValueTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<i32, i32>(
+                                            EqHelper::compare::<i32, _>(
                                                 &raw mut gtest_ar,
                                                 c"0".as_ptr(),
                                                 c"op->EffectInputCount()".as_ptr(),
@@ -3044,7 +3008,7 @@ impl CommonOperatorTestIfValueTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<i32, i32>(
+                                            EqHelper::compare::<i32, _>(
                                                 &raw mut gtest_ar,
                                                 c"1".as_ptr(),
                                                 c"op->ControlInputCount()".as_ptr(),
@@ -3072,7 +3036,7 @@ impl CommonOperatorTestIfValueTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<i32, i32>(
+                                            EqHelper::compare::<i32, _>(
                                                 &raw mut gtest_ar,
                                                 c"1".as_ptr(),
                                                 c"OperatorProperties::GetTotalInputCount(op)".as_ptr(),
@@ -3100,7 +3064,7 @@ impl CommonOperatorTestIfValueTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<i32, i32>(
+                                            EqHelper::compare::<i32, _>(
                                                 &raw mut gtest_ar,
                                                 c"0".as_ptr(),
                                                 c"op->ValueOutputCount()".as_ptr(),
@@ -3128,7 +3092,7 @@ impl CommonOperatorTestIfValueTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<i32, i32>(
+                                            EqHelper::compare::<i32, _>(
                                                 &raw mut gtest_ar,
                                                 c"0".as_ptr(),
                                                 c"op->EffectOutputCount()".as_ptr(),
@@ -3156,7 +3120,7 @@ impl CommonOperatorTestIfValueTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<i32, i32>(
+                                            EqHelper::compare::<i32, _>(
                                                 &raw mut gtest_ar,
                                                 c"1".as_ptr(),
                                                 c"op->ControlOutputCount()".as_ptr(),
@@ -3222,12 +3186,12 @@ pub static COMMON_OPERATOR_TEST_IF_VALUE_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_common_operator_test_if_value_test_test_info() {
     *COMMON_OPERATOR_TEST_IF_VALUE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IfValue".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3245,10 +3209,7 @@ pub unsafe fn start_common_operator_test_if_value_test_test_info() {
                 237,
             ),
             UniquePtrCommonOperatorTestIfValueTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CommonOperatorTestIfValueTest>,
-                    UniquePtrCommonOperatorTestIfValueTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorTestIfValueTest>(
                     TestFactoryImpl::<CommonOperatorTestIfValueTest>::new_common_operator_test_if_value_test(),
                 ))
                 .0,
@@ -3282,7 +3243,7 @@ pub struct CommonOperatorTestIfValueTestVtable {
 pub static COMMON_OPERATOR_TEST_IF_VALUE_TEST_VTABLE: rt::Const<(rt::VTable<CommonOperatorTestIfValueTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CommonOperatorTestIfValueTestVtable {
             destroy: CommonOperatorTestIfValueTest::destroy,
             delete: |p0| unsafe {
@@ -3315,9 +3276,9 @@ impl CommonOperatorTestSelectTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             270,
-                            Message::shl_2::<MachineRepresentation>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<4>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -3343,9 +3304,9 @@ impl CommonOperatorTestSelectTest {
                                             gtest_trace_2,
                                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                             271,
-                                            Message::shl_2::<BranchHint>(
-                                                Message::shl_i8_array::<4>(
-                                                    Message::shl_i8_array::<5>(
+                                            Message::shl_2(
+                                                Message::shl_i8_array(
+                                                    Message::shl_i8_array(
                                                         {
                                                             Message::construct(t.p());
                                                             t.live()
@@ -3368,7 +3329,7 @@ impl CommonOperatorTestSelectTest {
                                         );
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<IrOpcodeValue, u16>(
+                                            EqHelper::compare(
                                                 &raw mut gtest_ar,
                                                 c"IrOpcode::kSelect".as_ptr(),
                                                 c"op->opcode()".as_ptr(),
@@ -3396,7 +3357,7 @@ impl CommonOperatorTestSelectTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<OperatorProperty, Flags<OperatorProperty, u8>>(
+                                            EqHelper::compare(
                                                 &raw mut gtest_ar,
                                                 c"Operator::kPure".as_ptr(),
                                                 c"op->properties()".as_ptr(),
@@ -3424,7 +3385,7 @@ impl CommonOperatorTestSelectTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<MachineRepresentation, MachineRepresentation>(
+                                            EqHelper::compare(
                                                 &raw mut gtest_ar,
                                                 c"rep".as_ptr(),
                                                 c"SelectParametersOf(op).representation()".as_ptr(),
@@ -3452,7 +3413,7 @@ impl CommonOperatorTestSelectTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<BranchHint, BranchHint>(
+                                            EqHelper::compare(
                                                 &raw mut gtest_ar,
                                                 c"hint".as_ptr(),
                                                 c"SelectParametersOf(op).hint()".as_ptr(),
@@ -3480,7 +3441,7 @@ impl CommonOperatorTestSelectTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<i32, i32>(
+                                            EqHelper::compare::<i32, _>(
                                                 &raw mut gtest_ar,
                                                 c"3".as_ptr(),
                                                 c"op->ValueInputCount()".as_ptr(),
@@ -3508,7 +3469,7 @@ impl CommonOperatorTestSelectTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<i32, i32>(
+                                            EqHelper::compare::<i32, _>(
                                                 &raw mut gtest_ar,
                                                 c"0".as_ptr(),
                                                 c"op->EffectInputCount()".as_ptr(),
@@ -3536,7 +3497,7 @@ impl CommonOperatorTestSelectTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<i32, i32>(
+                                            EqHelper::compare::<i32, _>(
                                                 &raw mut gtest_ar,
                                                 c"0".as_ptr(),
                                                 c"op->ControlInputCount()".as_ptr(),
@@ -3564,7 +3525,7 @@ impl CommonOperatorTestSelectTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<i32, i32>(
+                                            EqHelper::compare::<i32, _>(
                                                 &raw mut gtest_ar,
                                                 c"3".as_ptr(),
                                                 c"OperatorProperties::GetTotalInputCount(op)".as_ptr(),
@@ -3592,7 +3553,7 @@ impl CommonOperatorTestSelectTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<i32, i32>(
+                                            EqHelper::compare::<i32, _>(
                                                 &raw mut gtest_ar,
                                                 c"1".as_ptr(),
                                                 c"op->ValueOutputCount()".as_ptr(),
@@ -3620,7 +3581,7 @@ impl CommonOperatorTestSelectTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<i32, i32>(
+                                            EqHelper::compare::<i32, _>(
                                                 &raw mut gtest_ar,
                                                 c"0".as_ptr(),
                                                 c"op->EffectOutputCount()".as_ptr(),
@@ -3648,7 +3609,7 @@ impl CommonOperatorTestSelectTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<i32, i32>(
+                                            EqHelper::compare::<i32, _>(
                                                 &raw mut gtest_ar,
                                                 c"0".as_ptr(),
                                                 c"op->ControlOutputCount()".as_ptr(),
@@ -3692,12 +3653,12 @@ pub static COMMON_OPERATOR_TEST_SELECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_common_operator_test_select_test_test_info() {
     *COMMON_OPERATOR_TEST_SELECT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Select".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3715,10 +3676,7 @@ pub unsafe fn start_common_operator_test_select_test_test_info() {
                 262,
             ),
             UniquePtrCommonOperatorTestSelectTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CommonOperatorTestSelectTest>,
-                    UniquePtrCommonOperatorTestSelectTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorTestSelectTest>(
                     TestFactoryImpl::<CommonOperatorTestSelectTest>::new_common_operator_test_select_test(),
                 ))
                 .0,
@@ -3763,7 +3721,7 @@ pub struct CommonOperatorTestSelectTestVtable {
 pub static COMMON_OPERATOR_TEST_SELECT_TEST_VTABLE: rt::Const<(rt::VTable<CommonOperatorTestSelectTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CommonOperatorTestSelectTestVtable {
             destroy: CommonOperatorTestSelectTest::destroy,
             delete: |p0| unsafe {
@@ -3796,9 +3754,9 @@ impl CommonOperatorTestFloat32ConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             290,
-                            Message::shl::<f32>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<6>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -3848,7 +3806,7 @@ impl CommonOperatorTestFloat32ConstantTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->ValueInputCount()".as_ptr(),
@@ -3875,7 +3833,7 @@ impl CommonOperatorTestFloat32ConstantTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"OperatorProperties::GetTotalInputCount(op)".as_ptr(),
@@ -3902,7 +3860,7 @@ impl CommonOperatorTestFloat32ConstantTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->ControlOutputCount()".as_ptr(),
@@ -3929,7 +3887,7 @@ impl CommonOperatorTestFloat32ConstantTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->EffectOutputCount()".as_ptr(),
@@ -3956,7 +3914,7 @@ impl CommonOperatorTestFloat32ConstantTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"1".as_ptr(),
                                 c"op->ValueOutputCount()".as_ptr(),
@@ -3997,9 +3955,9 @@ impl CommonOperatorTestFloat32ConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             299,
-                            Message::shl::<f32>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<3>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -4025,9 +3983,9 @@ impl CommonOperatorTestFloat32ConstantTest {
                                             gtest_trace_2,
                                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                             300,
-                                            Message::shl::<f32>(
-                                                Message::shl_i8_array::<4>(
-                                                    Message::shl_i8_array::<3>(
+                                            Message::shl(
+                                                Message::shl_i8_array(
+                                                    Message::shl_i8_array(
                                                         {
                                                             Message::construct(t.p());
                                                             t.live()
@@ -4052,13 +4010,13 @@ impl CommonOperatorTestFloat32ConstantTest {
                                         );
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<bool, bool>(
+                                            EqHelper::compare(
                                                 &raw mut gtest_ar,
                                                 c"base::bit_cast<uint32_t>(v1) == base::bit_cast<uint32_t>(v2)"
                                                     .as_ptr(),
                                                 c"op1->Equals(op2)".as_ptr(),
-                                                &(bit_cast::<f32, u32>(&raw const v1)
-                                                    == bit_cast::<f32, u32>(&raw const v2)),
+                                                &(bit_cast::<u32, _>(&raw const v1)
+                                                    == bit_cast::<u32, _>(&raw const v2)),
                                                 &Operator::dyn_equals(op1, op2),
                                             );
                                             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4097,7 +4055,7 @@ pub static COMMON_OPERATOR_TEST_FLOAT32_CONSTANT_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_common_operator_test_float32_constant_test_test_info() {
     *COMMON_OPERATOR_TEST_FLOAT32_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float32Constant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 289)).0, get_type_id_common_operator_test(), SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 289), SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 289), UniquePtrCommonOperatorTestFloat32ConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorTestFloat32ConstantTest>, UniquePtrCommonOperatorTestFloat32ConstantTest>(TestFactoryImpl::<CommonOperatorTestFloat32ConstantTest>::new_common_operator_test_float32_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float32Constant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 289)).0, get_type_id_common_operator_test(), SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 289), SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 289), UniquePtrCommonOperatorTestFloat32ConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorTestFloat32ConstantTest>(TestFactoryImpl::<CommonOperatorTestFloat32ConstantTest>::new_common_operator_test_float32_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4127,7 +4085,7 @@ pub static COMMON_OPERATOR_TEST_FLOAT32_CONSTANT_TEST_VTABLE: rt::Const<(
     rt::VTable<CommonOperatorTestFloat32ConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorTestFloat32ConstantTestVtable {
         destroy: CommonOperatorTestFloat32ConstantTest::destroy,
         delete: |p0| unsafe {
@@ -4161,9 +4119,9 @@ impl CommonOperatorTestFloat64ConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             311,
-                            Message::shl::<f64>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<6>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -4213,7 +4171,7 @@ impl CommonOperatorTestFloat64ConstantTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->ValueInputCount()".as_ptr(),
@@ -4240,7 +4198,7 @@ impl CommonOperatorTestFloat64ConstantTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"OperatorProperties::GetTotalInputCount(op)".as_ptr(),
@@ -4267,7 +4225,7 @@ impl CommonOperatorTestFloat64ConstantTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->ControlOutputCount()".as_ptr(),
@@ -4294,7 +4252,7 @@ impl CommonOperatorTestFloat64ConstantTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->EffectOutputCount()".as_ptr(),
@@ -4321,7 +4279,7 @@ impl CommonOperatorTestFloat64ConstantTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"1".as_ptr(),
                                 c"op->ValueOutputCount()".as_ptr(),
@@ -4363,9 +4321,9 @@ impl CommonOperatorTestFloat64ConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             321,
-                            Message::shl::<f64>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<3>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -4392,9 +4350,9 @@ impl CommonOperatorTestFloat64ConstantTest {
                                             gtest_trace_2,
                                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                             322,
-                                            Message::shl::<f64>(
-                                                Message::shl_i8_array::<4>(
-                                                    Message::shl_i8_array::<3>(
+                                            Message::shl(
+                                                Message::shl_i8_array(
+                                                    Message::shl_i8_array(
                                                         {
                                                             Message::construct(t.p());
                                                             t.live()
@@ -4419,13 +4377,13 @@ impl CommonOperatorTestFloat64ConstantTest {
                                         );
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<bool, bool>(
+                                            EqHelper::compare(
                                                 &raw mut gtest_ar,
                                                 c"base::bit_cast<uint64_t>(v1) == base::bit_cast<uint64_t>(v2)"
                                                     .as_ptr(),
                                                 c"op1->Equals(op2)".as_ptr(),
-                                                &(bit_cast::<f64, usize>(&raw const v1)
-                                                    == bit_cast::<f64, usize>(&raw const v2)),
+                                                &(bit_cast::<usize, _>(&raw const v1)
+                                                    == bit_cast::<usize, _>(&raw const v2)),
                                                 &Operator::dyn_equals(op1, op2),
                                             );
                                             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4464,7 +4422,7 @@ pub static COMMON_OPERATOR_TEST_FLOAT64_CONSTANT_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_common_operator_test_float64_constant_test_test_info() {
     *COMMON_OPERATOR_TEST_FLOAT64_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64Constant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 310)).0, get_type_id_common_operator_test(), SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 310), SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 310), UniquePtrCommonOperatorTestFloat64ConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorTestFloat64ConstantTest>, UniquePtrCommonOperatorTestFloat64ConstantTest>(TestFactoryImpl::<CommonOperatorTestFloat64ConstantTest>::new_common_operator_test_float64_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64Constant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 310)).0, get_type_id_common_operator_test(), SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 310), SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 310), UniquePtrCommonOperatorTestFloat64ConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorTestFloat64ConstantTest>(TestFactoryImpl::<CommonOperatorTestFloat64ConstantTest>::new_common_operator_test_float64_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4494,7 +4452,7 @@ pub static COMMON_OPERATOR_TEST_FLOAT64_CONSTANT_TEST_VTABLE: rt::Const<(
     rt::VTable<CommonOperatorTestFloat64ConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorTestFloat64ConstantTestVtable {
         destroy: CommonOperatorTestFloat64ConstantTest::destroy,
         delete: |p0| unsafe {
@@ -4528,9 +4486,9 @@ impl CommonOperatorTestNumberConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             333,
-                            Message::shl::<f64>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<6>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -4580,7 +4538,7 @@ impl CommonOperatorTestNumberConstantTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->ValueInputCount()".as_ptr(),
@@ -4607,7 +4565,7 @@ impl CommonOperatorTestNumberConstantTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"OperatorProperties::GetTotalInputCount(op)".as_ptr(),
@@ -4634,7 +4592,7 @@ impl CommonOperatorTestNumberConstantTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->ControlOutputCount()".as_ptr(),
@@ -4661,7 +4619,7 @@ impl CommonOperatorTestNumberConstantTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"0".as_ptr(),
                                 c"op->EffectOutputCount()".as_ptr(),
@@ -4688,7 +4646,7 @@ impl CommonOperatorTestNumberConstantTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, i32>(
+                            EqHelper::compare::<i32, _>(
                                 &raw mut gtest_ar,
                                 c"1".as_ptr(),
                                 c"op->ValueOutputCount()".as_ptr(),
@@ -4730,9 +4688,9 @@ impl CommonOperatorTestNumberConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             342,
-                            Message::shl::<f64>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<3>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -4759,9 +4717,9 @@ impl CommonOperatorTestNumberConstantTest {
                                             gtest_trace_2,
                                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                             343,
-                                            Message::shl::<f64>(
-                                                Message::shl_i8_array::<4>(
-                                                    Message::shl_i8_array::<3>(
+                                            Message::shl(
+                                                Message::shl_i8_array(
+                                                    Message::shl_i8_array(
                                                         {
                                                             Message::construct(t.p());
                                                             t.live()
@@ -4786,13 +4744,13 @@ impl CommonOperatorTestNumberConstantTest {
                                         );
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<bool, bool>(
+                                            EqHelper::compare(
                                                 &raw mut gtest_ar,
                                                 c"base::bit_cast<uint64_t>(v1) == base::bit_cast<uint64_t>(v2)"
                                                     .as_ptr(),
                                                 c"op1->Equals(op2)".as_ptr(),
-                                                &(bit_cast::<f64, usize>(&raw const v1)
-                                                    == bit_cast::<f64, usize>(&raw const v2)),
+                                                &(bit_cast::<usize, _>(&raw const v1)
+                                                    == bit_cast::<usize, _>(&raw const v2)),
                                                 &Operator::dyn_equals(op1, op2),
                                             );
                                             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4831,7 +4789,7 @@ pub static COMMON_OPERATOR_TEST_NUMBER_CONSTANT_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_common_operator_test_number_constant_test_test_info() {
     *COMMON_OPERATOR_TEST_NUMBER_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NumberConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 332)).0, get_type_id_common_operator_test(), SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 332), SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 332), UniquePtrCommonOperatorTestNumberConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorTestNumberConstantTest>, UniquePtrCommonOperatorTestNumberConstantTest>(TestFactoryImpl::<CommonOperatorTestNumberConstantTest>::new_common_operator_test_number_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NumberConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 332)).0, get_type_id_common_operator_test(), SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 332), SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 332), UniquePtrCommonOperatorTestNumberConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorTestNumberConstantTest>(TestFactoryImpl::<CommonOperatorTestNumberConstantTest>::new_common_operator_test_number_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4861,7 +4819,7 @@ pub static COMMON_OPERATOR_TEST_NUMBER_CONSTANT_TEST_VTABLE: rt::Const<(
     rt::VTable<CommonOperatorTestNumberConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorTestNumberConstantTestVtable {
         destroy: CommonOperatorTestNumberConstantTest::destroy,
         delete: |p0| unsafe {
@@ -4889,7 +4847,7 @@ impl CommonOperatorTestBeginRegionTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"op->EffectInputCount()".as_ptr(),
@@ -4916,7 +4874,7 @@ impl CommonOperatorTestBeginRegionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"OperatorProperties::GetTotalInputCount(op)".as_ptr(),
@@ -4943,7 +4901,7 @@ impl CommonOperatorTestBeginRegionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"op->ControlOutputCount()".as_ptr(),
@@ -4970,7 +4928,7 @@ impl CommonOperatorTestBeginRegionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"op->EffectOutputCount()".as_ptr(),
@@ -4997,7 +4955,7 @@ impl CommonOperatorTestBeginRegionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"op->ValueOutputCount()".as_ptr(),
@@ -5028,7 +4986,7 @@ impl CommonOperatorTestBeginRegionTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"op->EffectInputCount()".as_ptr(),
@@ -5055,7 +5013,7 @@ impl CommonOperatorTestBeginRegionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"OperatorProperties::GetTotalInputCount(op)".as_ptr(),
@@ -5082,7 +5040,7 @@ impl CommonOperatorTestBeginRegionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"op->ControlOutputCount()".as_ptr(),
@@ -5109,7 +5067,7 @@ impl CommonOperatorTestBeginRegionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"op->EffectOutputCount()".as_ptr(),
@@ -5136,7 +5094,7 @@ impl CommonOperatorTestBeginRegionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"op->ValueOutputCount()".as_ptr(),
@@ -5169,12 +5127,12 @@ pub static COMMON_OPERATOR_TEST_BEGIN_REGION_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_common_operator_test_begin_region_test_test_info() {
     *COMMON_OPERATOR_TEST_BEGIN_REGION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BeginRegion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5192,10 +5150,7 @@ pub unsafe fn start_common_operator_test_begin_region_test_test_info() {
                 353,
             ),
             UniquePtrCommonOperatorTestBeginRegionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CommonOperatorTestBeginRegionTest>,
-                    UniquePtrCommonOperatorTestBeginRegionTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorTestBeginRegionTest>(
                     TestFactoryImpl::<CommonOperatorTestBeginRegionTest>::new_common_operator_test_begin_region_test(),
                 ))
                 .0,
@@ -5230,7 +5185,7 @@ pub static COMMON_OPERATOR_TEST_BEGIN_REGION_TEST_VTABLE: rt::Const<(
     rt::VTable<CommonOperatorTestBeginRegionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorTestBeginRegionTestVtable {
         destroy: CommonOperatorTestBeginRegionTest::destroy,
         delete: |p0| unsafe {
@@ -5255,7 +5210,7 @@ impl CommonOperatorTestFinishRegionTest {
         let op = CommonOperatorBuilder::finish_region(CommonOperatorTest::common(this as *mut CommonOperatorTest));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"op->ValueInputCount()".as_ptr(),
@@ -5282,7 +5237,7 @@ impl CommonOperatorTestFinishRegionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"op->EffectInputCount()".as_ptr(),
@@ -5309,7 +5264,7 @@ impl CommonOperatorTestFinishRegionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"OperatorProperties::GetTotalInputCount(op)".as_ptr(),
@@ -5336,7 +5291,7 @@ impl CommonOperatorTestFinishRegionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"op->ControlOutputCount()".as_ptr(),
@@ -5363,7 +5318,7 @@ impl CommonOperatorTestFinishRegionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"op->EffectOutputCount()".as_ptr(),
@@ -5390,7 +5345,7 @@ impl CommonOperatorTestFinishRegionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"op->ValueOutputCount()".as_ptr(),
@@ -5423,12 +5378,12 @@ pub static COMMON_OPERATOR_TEST_FINISH_REGION_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_common_operator_test_finish_region_test_test_info() {
     *COMMON_OPERATOR_TEST_FINISH_REGION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FinishRegion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5446,10 +5401,7 @@ pub unsafe fn start_common_operator_test_finish_region_test_test_info() {
                 374,
             ),
             UniquePtrCommonOperatorTestFinishRegionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CommonOperatorTestFinishRegionTest>,
-                    UniquePtrCommonOperatorTestFinishRegionTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorTestFinishRegionTest>(
                     TestFactoryImpl::<CommonOperatorTestFinishRegionTest>::new_common_operator_test_finish_region_test(
                     ),
                 ))
@@ -5485,7 +5437,7 @@ pub static COMMON_OPERATOR_TEST_FINISH_REGION_TEST_VTABLE: rt::Const<(
     rt::VTable<CommonOperatorTestFinishRegionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorTestFinishRegionTestVtable {
         destroy: CommonOperatorTestFinishRegionTest::destroy,
         delete: |p0| unsafe {
@@ -5521,9 +5473,9 @@ impl CommonOperatorTestProjectionTest {
                                 gtest_trace,
                                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                 385,
-                                Message::shl::<usize>(
-                                    Message::shl_i8_array::<4>(
-                                        Message::shl_i8_array::<6>(
+                                Message::shl(
+                                    Message::shl_i8_array(
+                                        Message::shl_i8_array(
                                             {
                                                 Message::construct(t.p());
                                                 t.live()
@@ -5544,7 +5496,7 @@ impl CommonOperatorTestProjectionTest {
                             );
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<usize, usize>(
+                                EqHelper::compare(
                                     &raw mut gtest_ar,
                                     c"index".as_ptr(),
                                     c"ProjectionIndexOf(op)".as_ptr(),
@@ -5571,7 +5523,7 @@ impl CommonOperatorTestProjectionTest {
                             }
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<i32, i32>(
+                                EqHelper::compare::<i32, _>(
                                     &raw mut gtest_ar,
                                     c"1".as_ptr(),
                                     c"op->ValueInputCount()".as_ptr(),
@@ -5598,7 +5550,7 @@ impl CommonOperatorTestProjectionTest {
                             }
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<i32, i32>(
+                                EqHelper::compare::<i32, _>(
                                     &raw mut gtest_ar,
                                     c"1".as_ptr(),
                                     c"op->ControlInputCount()".as_ptr(),
@@ -5625,7 +5577,7 @@ impl CommonOperatorTestProjectionTest {
                             }
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<i32, i32>(
+                                EqHelper::compare::<i32, _>(
                                     &raw mut gtest_ar,
                                     c"2".as_ptr(),
                                     c"OperatorProperties::GetTotalInputCount(op)".as_ptr(),
@@ -5652,7 +5604,7 @@ impl CommonOperatorTestProjectionTest {
                             }
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<i32, i32>(
+                                EqHelper::compare::<i32, _>(
                                     &raw mut gtest_ar,
                                     c"0".as_ptr(),
                                     c"op->ControlOutputCount()".as_ptr(),
@@ -5679,7 +5631,7 @@ impl CommonOperatorTestProjectionTest {
                             }
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<i32, i32>(
+                                EqHelper::compare::<i32, _>(
                                     &raw mut gtest_ar,
                                     c"0".as_ptr(),
                                     c"op->EffectOutputCount()".as_ptr(),
@@ -5706,7 +5658,7 @@ impl CommonOperatorTestProjectionTest {
                             }
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<i32, i32>(
+                                EqHelper::compare::<i32, _>(
                                     &raw mut gtest_ar,
                                     c"1".as_ptr(),
                                     c"op->ValueOutputCount()".as_ptr(),
@@ -5746,12 +5698,12 @@ pub static COMMON_OPERATOR_TEST_PROJECTION_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_common_operator_test_projection_test_test_info() {
     *COMMON_OPERATOR_TEST_PROJECTION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Projection".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5769,10 +5721,7 @@ pub unsafe fn start_common_operator_test_projection_test_test_info() {
                 384,
             ),
             UniquePtrCommonOperatorTestProjectionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CommonOperatorTestProjectionTest>,
-                    UniquePtrCommonOperatorTestProjectionTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorTestProjectionTest>(
                     TestFactoryImpl::<CommonOperatorTestProjectionTest>::new_common_operator_test_projection_test(),
                 ))
                 .0,
@@ -5807,7 +5756,7 @@ pub static COMMON_OPERATOR_TEST_PROJECTION_TEST_VTABLE: rt::Const<(
     rt::VTable<CommonOperatorTestProjectionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorTestProjectionTestVtable {
         destroy: CommonOperatorTestProjectionTest::destroy,
         delete: |p0| unsafe {
@@ -5864,7 +5813,7 @@ impl CommonOperatorTestDeoptimizeParametersTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"hash_value(p1)".as_ptr(),
                 c"hash_value(p2)".as_ptr(),
@@ -6004,7 +5953,7 @@ pub static COMMON_OPERATOR_TEST_DEOPTIMIZE_PARAMETERS_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_common_operator_test_deoptimize_parameters_test_test_info() {
     *COMMON_OPERATOR_TEST_DEOPTIMIZE_PARAMETERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeParameters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 397)).0, get_type_id_common_operator_test(), SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 397), SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 397), UniquePtrCommonOperatorTestDeoptimizeParametersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorTestDeoptimizeParametersTest>, UniquePtrCommonOperatorTestDeoptimizeParametersTest>(TestFactoryImpl::<CommonOperatorTestDeoptimizeParametersTest>::new_common_operator_test_deoptimize_parameters_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeParameters".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 397)).0, get_type_id_common_operator_test(), SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 397), SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 397), UniquePtrCommonOperatorTestDeoptimizeParametersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorTestDeoptimizeParametersTest>(TestFactoryImpl::<CommonOperatorTestDeoptimizeParametersTest>::new_common_operator_test_deoptimize_parameters_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6034,7 +5983,7 @@ pub static COMMON_OPERATOR_TEST_DEOPTIMIZE_PARAMETERS_TEST_VTABLE: rt::Const<(
     rt::VTable<CommonOperatorTestDeoptimizeParametersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorTestDeoptimizeParametersTestVtable {
         destroy: CommonOperatorTestDeoptimizeParametersTest::destroy,
         delete: |p0| unsafe {
@@ -6062,8 +6011,8 @@ impl CommonOperatorTestFrameStateInfoTest {
             0,
             0,
             0,
-            Handle::<SharedFunctionInfo>::new(),
-            Handle::<BytecodeArray>::new(),
+            Handle::new(),
+            Handle::new(),
         );
         let function_info2 = CommonOperatorBuilder::create_frame_state_function_info(
             CommonOperatorTest::common(this as *mut CommonOperatorTest),
@@ -6071,8 +6020,8 @@ impl CommonOperatorTestFrameStateInfoTest {
             0,
             0,
             0,
-            Handle::<SharedFunctionInfo>::new(),
-            Handle::<BytecodeArray>::new(),
+            Handle::new(),
+            Handle::new(),
         );
         let function_info3 = CommonOperatorBuilder::create_frame_state_function_info(
             CommonOperatorTest::common(this as *mut CommonOperatorTest),
@@ -6080,8 +6029,8 @@ impl CommonOperatorTestFrameStateInfoTest {
             1,
             0,
             0,
-            Handle::<SharedFunctionInfo>::new(),
-            Handle::<BytecodeArray>::new(),
+            Handle::new(),
+            Handle::new(),
         );
         let state1 = FrameStateInfo::new(BytecodeOffset::new(1), OutputFrameStateCombine::ignore(), function_info1);
         let state2 = FrameStateInfo::new(BytecodeOffset::new(1), OutputFrameStateCombine::ignore(), function_info1);
@@ -6117,7 +6066,7 @@ impl CommonOperatorTestFrameStateInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"hash_value(state1)".as_ptr(),
                 c"hash_value(state2)".as_ptr(),
@@ -6225,7 +6174,7 @@ impl CommonOperatorTestFrameStateInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"hash_value(state1)".as_ptr(),
                 c"hash_value(state5)".as_ptr(),
@@ -6257,7 +6206,7 @@ pub static COMMON_OPERATOR_TEST_FRAME_STATE_INFO_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_common_operator_test_frame_state_info_test_test_info() {
     *COMMON_OPERATOR_TEST_FRAME_STATE_INFO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FrameStateInfo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 412)).0, get_type_id_common_operator_test(), SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 412), SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 412), UniquePtrCommonOperatorTestFrameStateInfoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorTestFrameStateInfoTest>, UniquePtrCommonOperatorTestFrameStateInfoTest>(TestFactoryImpl::<CommonOperatorTestFrameStateInfoTest>::new_common_operator_test_frame_state_info_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FrameStateInfo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 412)).0, get_type_id_common_operator_test(), SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 412), SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 412), UniquePtrCommonOperatorTestFrameStateInfoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorTestFrameStateInfoTest>(TestFactoryImpl::<CommonOperatorTestFrameStateInfoTest>::new_common_operator_test_frame_state_info_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6287,7 +6236,7 @@ pub static COMMON_OPERATOR_TEST_FRAME_STATE_INFO_TEST_VTABLE: rt::Const<(
     rt::VTable<CommonOperatorTestFrameStateInfoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorTestFrameStateInfoTestVtable {
         destroy: CommonOperatorTestFrameStateInfoTest::destroy,
         delete: |p0| unsafe {

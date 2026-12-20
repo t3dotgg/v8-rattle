@@ -5,14 +5,16 @@
 //
 // From src/compiler/simplified-operator.cc, src/compiler/simplified-operator.h
 
+use std::ptr;
 use crate::include::v8_fast_api_calls::CFunctionInfo;
 use crate::include::v8_internal::{ExternalPointerTag, HEAP_OBJECT_TAG};
 use crate::lib::ostream::{ostream, print_str, print_u8};
 use crate::src::base::flags;
 use crate::src::base::flags::{BytecodeGraphBuilderFlags, CheckMapsFlags, Flags, bitand_4, bitor_3};
 use crate::src::base::hashing::{
-    HashValueWithId, HashValueWithP, HashValueWithTransition, hash_combine, hash_combine_2, hash_combine_4,
-    hash_combine_5, hash_combine_6, hash_combine_7, hash_combine_i32, hash_combine_i32_3, hash_combine_i32_i32,
+    HashValueWithCreateArrayParameters, HashValueWithId, HashValueWithTransition, hash_combine_2, hash_combine_3,
+    hash_combine_i32, hash_combine_with_2_args, hash_combine_with_2_args_2, hash_combine_with_2_args_3,
+    hash_combine_with_2_args_4, hash_combine_with_2_args_5, hash_combine_with_3_args_2, hash_combine_with_4_args,
 };
 use crate::src::base::lazy_instance::{Construct_2, LeakyObject};
 use crate::src::base::logging::{check, check_not_null, unreachable, v8_fatal};
@@ -21,8 +23,8 @@ use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::machine_type::{MachineType, print_machine_type};
 use crate::src::codegen::tnode::TNode;
 use crate::src::common::globals::{
-    AllocationType, CollectionKind, ConvertReceiverMode, CreateArgumentsType, ExternalArrayType,
-    HeapObjectReferenceType, SilenceNanMode, print_allocation_type, print_create_arguments_type,
+    AllocationType, CollectionKind, ConvertReceiverMode, CreateArgumentsType, ExternalArrayType, SilenceNanMode,
+    print_allocation_type, print_create_arguments_type,
 };
 use crate::src::compiler::{feedback_source, heap_refs, operator};
 use crate::src::compiler::common_operator::{TrapId, print_trap_id};
@@ -36,16 +38,17 @@ use crate::src::compiler::node::{Node, NodeWrapper};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::{
-    OpEqualTo, OpEqualToHandle, OpHash, OpHashHandle, Operator, Operator1, OperatorProperty, PrintOpcode,
-    PrintVerbosity, op_parameter,
+    OpEqualTo, OpEqualToHandle, OpHash, OpHashHandle, OpShl, Operator, Operator1, OperatorProperty, PrintVerbosity,
+    op_parameter,
 };
 use crate::src::compiler::turbofan_types::{Type, print_type};
-use crate::src::compiler::turboshaft::operations::PrintJsPrimitiveKind;
+use crate::src::compiler::turboshaft::operations::OpShlJsPrimitiveKind;
 use crate::src::compiler::wasm_compiler_definitions::{CheckForNull, WasmTypeCheckConfig};
 use crate::src::compiler::write_barrier_kind::{WriteBarrierKind, print_write_barrier_kind};
 use crate::src::copies::base::hashing::{
-    hash_combine_bool, hash_combine_map_ref, hash_combine_usize_name_ref,
-    hash_combine_usize_weak_homomorphic_fixed_array_ref,
+    hash_combine_bool_name_ref, hash_combine_bool_usize, hash_combine_check_maps_flags, hash_combine_const_field_info,
+    hash_combine_map_ref, hash_combine_map_ref_2, hash_combine_map_ref_zone_compact_set, hash_combine_type,
+    hash_combine_u8_map_ref,
 };
 use crate::src::deoptimizer::deoptimize_reason::{DeoptimizeReason, print_deoptimize_reason};
 use crate::src::handles::handles::Handle;
@@ -61,6 +64,8 @@ use crate::src::wasm::value_type::{ModuleTypeIndex, ValueType, print_value_type}
 use crate::src::zone::zone_compact_set;
 use crate::src::zone::zone::{ConstructWithFeedback, ConstructWithType, ConstructWithZone, Zone, ZoneObject};
 use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSetConstIterator, print_map_ref};
+#[cfg(feature = "dchecks")]
+use crate::{include::v8_internal::is64};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -212,6 +217,18 @@ impl FieldAccess {
         (*this).is_bounded_size_access = false;
         (*this).is_immutable = is_immutable;
         (*this).shared_base = shared_base;
+        rt::dcheck!(offset >= 0);
+        // DCHECK_IMPLIES(machine_type.is_map_word(), offset == offsetof(HeapObject, map) && base_is_tagged !=
+        //     UntaggedBase);
+        rt::dcheck!(
+            !machine_type.IsMapWord()
+                || matches!(
+                    write_barrier_kind,
+                    WriteBarrierKind::MapWriteBarrier
+                        | WriteBarrierKind::NoWriteBarrier
+                        | WriteBarrierKind::AssertNoWriteBarrier
+                )
+        );
         (*this).creator_mnemonic = creator_mnemonic;
     }
 
@@ -304,7 +321,7 @@ pub mod check_bounds_flag {
 
 #[inline]
 pub unsafe fn bitor(lhs: CheckBoundsFlag, rhs: CheckBoundsFlag) -> BytecodeGraphBuilderFlags {
-    flags::bitor::<CheckBoundsFlag, u8>(BytecodeGraphBuilderFlags::from_flag(lhs), rhs)
+    flags::bitor(BytecodeGraphBuilderFlags::from_flag(lhs), rhs)
 }
 
 #[repr(C)]
@@ -427,7 +444,7 @@ pub enum CheckMapsFlag {
 
 #[inline]
 pub unsafe fn bitor_check_maps_flag(lhs: CheckMapsFlag, rhs: CheckMapsFlag) -> CheckMapsFlags {
-    flags::bitor::<CheckMapsFlag, u8>(CheckMapsFlags::from_flag_check_maps_flag(lhs), rhs)
+    flags::bitor(CheckMapsFlags::from_flag_check_maps_flag(lhs), rhs)
 }
 
 /// A descriptor for map checks. The {feedback} parameter is optional.
@@ -688,6 +705,8 @@ pub struct SpeculativeBigIntAsNParameters {
 
 impl SpeculativeBigIntAsNParameters {
     #[inline]
+    // DCHECK_GE(bits, 0);
+    // DCHECK_LE(bits, 64);
     pub unsafe fn new(bits: i32, feedback: FeedbackSource) -> Self { Self { bits, feedback } }
 
     #[inline]
@@ -849,6 +868,7 @@ pub struct FastApiCallNode {
 
 impl FastApiCallNode {
     #[inline]
+    // DCHECK_EQ(IrOpcode::FastApiCall, node->opcode());
     pub unsafe fn new(node: *mut Node) -> Self {
         Self {
             base: SimplifiedNodeWrapperBase::new(node),
@@ -871,10 +891,7 @@ impl FastApiCallNode {
 
     #[inline]
     pub unsafe fn callback_data(self) -> TNode<Object> {
-        TNode::<Object>::unchecked_cast(NodeProperties::get_value_input(
-            self.base.base.node(),
-            self.callback_data_index(),
-        ))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), self.callback_data_index()))
     }
 
     /// Context passed to slow fallback.
@@ -887,7 +904,7 @@ impl FastApiCallNode {
 
     #[inline]
     pub unsafe fn context(self) -> TNode<Object> {
-        TNode::<Object>::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), self.context_index()))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), self.context_index()))
     }
 
     /// Besides actual C arguments (which already include receiver), fast_api_call
@@ -939,11 +956,9 @@ impl FastApiCallNode {
     }
 
     #[inline]
+    // DCHECK_LT(i, slow_call_argument_count());
     pub unsafe fn slow_call_argument(self, i: i32) -> TNode<Object> {
-        TNode::<Object>::unchecked_cast(NodeProperties::get_value_input(
-            self.base.base.node(),
-            self.slow_call_argument_index(i),
-        ))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), self.slow_call_argument_index(i)))
     }
 }
 
@@ -963,8 +978,8 @@ pub unsafe fn print_const_field_info(os: *mut ostream, const_field_info: *const 
         print_str(
             print_brief(
                 print_str(os, c"const (field owner: ".as_ptr()),
-                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                    MapRef::object(ArrowOperatorHelper::<MapRef>::arrow(&mut (*const_field_info).owner_map.arrow()))
+                &Brief::new(
+                    MapRef::object(ArrowOperatorHelper::arrow(&mut (*const_field_info).owner_map.arrow()))
                         .deref()
                         .base
                         .base,
@@ -978,14 +993,14 @@ pub unsafe fn print_const_field_info(os: *mut ostream, const_field_info: *const 
 }
 
 pub unsafe fn eq(lhs: *const ConstFieldInfo, rhs: *const ConstFieldInfo) -> bool {
-    heap_refs::eq::<MapRef>((*lhs).owner_map, (*rhs).owner_map)
+    heap_refs::eq((*lhs).owner_map, (*rhs).owner_map)
 }
 
 pub unsafe fn hash_value_const_field_info(const_field_info: *const ConstFieldInfo) -> usize {
     heap_refs::hash_value((*const_field_info).owner_map)
 }
 
-rt::forward!(*const ConstFieldInfo as HashValueWithP: hash_value(const_field_info: Self) -> usize = hash_value_const_field_info);
+rt::forward!(*const ConstFieldInfo as HashValueWithCreateArrayParameters: hash_value(const_field_info: Self) -> usize = hash_value_const_field_info);
 
 pub unsafe fn eq_field_access(lhs: *const FieldAccess, rhs: *const FieldAccess) -> bool {
     // On purpose we don't include the write barrier kind here, as this method is
@@ -993,7 +1008,7 @@ pub unsafe fn eq_field_access(lhs: *const FieldAccess, rhs: *const FieldAccess) 
     // write barrier mode.
     (*lhs).base_is_tagged == (*rhs).base_is_tagged
         && (*lhs).offset == (*rhs).offset
-        && heap_refs::eq::<MapRef>((*lhs).map, (*rhs).map)
+        && heap_refs::eq((*lhs).map, (*rhs).map)
         && (*lhs).machine_type.eq((*rhs).machine_type)
         && eq(&raw const (*lhs).const_field_info, &raw const (*rhs).const_field_info)
         && (*lhs).is_store_in_literal == (*rhs).is_store_in_literal
@@ -1003,7 +1018,7 @@ pub unsafe fn hash_value_field_access(access: *const FieldAccess) -> usize {
     // On purpose we don't include the write barrier kind here, as this method is
     // really only relevant for eliminating loads and they don't care about the
     // write barrier mode.
-    hash_combine_bool(
+    hash_combine_const_field_info(
         (*access).base_is_tagged,
         &raw const (*access).offset,
         &raw const (*access).machine_type,
@@ -1012,7 +1027,7 @@ pub unsafe fn hash_value_field_access(access: *const FieldAccess) -> usize {
     )
 }
 
-rt::forward!(*const FieldAccess as HashValueWithP: hash_value(access: Self) -> usize = hash_value_field_access);
+rt::forward!(*const FieldAccess as HashValueWithCreateArrayParameters: hash_value(access: Self) -> usize = hash_value_field_access);
 
 pub unsafe fn print_field_access(os: *mut ostream, access: *const FieldAccess) -> *mut ostream {
     print_str(os, c"[".as_ptr());
@@ -1052,7 +1067,7 @@ pub unsafe fn print_field_access(os: *mut ostream, access: *const FieldAccess) -
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const FieldAccess>: print_opcode(os: Self, access: *const FieldAccess) -> Self = print_field_access);
+rt::forward!(*mut ostream as OpShl<*const FieldAccess>: op_shl(os: Self, access: *const FieldAccess) -> Self = print_field_access);
 
 impl Operator1<FieldAccess> {
     // For most parameter types, we have only a verbose way to print them, namely
@@ -1083,14 +1098,14 @@ pub unsafe fn hash_value_element_access(access: *const ElementAccess) -> usize {
     // On purpose we don't include the write barrier kind here, as this method is
     // really only relevant for eliminating loads and they don't care about the
     // write barrier mode.
-    hash_combine_i32::<BaseTaggedness, MachineType>(
+    hash_combine_2::<BaseTaggedness, MachineType>(
         (*access).base_is_tagged,
         &raw const (*access).header_size,
         &raw const (*access).machine_type,
     )
 }
 
-rt::forward!(*const ElementAccess as HashValueWithP: hash_value(access: Self) -> usize = hash_value_element_access);
+rt::forward!(*const ElementAccess as HashValueWithCreateArrayParameters: hash_value(access: Self) -> usize = hash_value_element_access);
 
 pub unsafe fn print_element_access(os: *mut ostream, access: *const ElementAccess) -> *mut ostream {
     print_write_barrier_kind(
@@ -1118,20 +1133,20 @@ pub unsafe fn print_element_access(os: *mut ostream, access: *const ElementAcces
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const ElementAccess>: print_opcode(os: Self, access: *const ElementAccess) -> Self = print_element_access);
+rt::forward!(*mut ostream as OpShl<*const ElementAccess>: op_shl(os: Self, access: *const ElementAccess) -> Self = print_element_access);
 
 pub unsafe fn eq_object_access(lhs: *const ObjectAccess, rhs: *const ObjectAccess) -> bool {
     (*lhs).machine_type.eq((*rhs).machine_type) && (*lhs).write_barrier_kind == (*rhs).write_barrier_kind
 }
 
 pub unsafe fn hash_value_object_access(access: *const ObjectAccess) -> usize {
-    hash_combine::<MachineType, WriteBarrierKind, MachineType, WriteBarrierKind>(
+    hash_combine_with_2_args::<MachineType, WriteBarrierKind, WriteBarrierKind>(
         (*access).machine_type,
         (*access).write_barrier_kind,
     )
 }
 
-rt::forward!(*const ObjectAccess as HashValueWithP: hash_value(access: Self) -> usize = hash_value_object_access);
+rt::forward!(*const ObjectAccess as HashValueWithCreateArrayParameters: hash_value(access: Self) -> usize = hash_value_object_access);
 
 pub unsafe fn print_object_access(os: *mut ostream, access: *const ObjectAccess) -> *mut ostream {
     print_write_barrier_kind(
@@ -1141,7 +1156,7 @@ pub unsafe fn print_object_access(os: *mut ostream, access: *const ObjectAccess)
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const ObjectAccess>: print_opcode(os: Self, access: *const ObjectAccess) -> Self = print_object_access);
+rt::forward!(*mut ostream as OpShl<*const ObjectAccess>: op_shl(os: Self, access: *const ObjectAccess) -> Self = print_object_access);
 
 pub unsafe fn eq_wasm_field_info(lhs: *const WasmFieldInfo, rhs: *const WasmFieldInfo) -> bool {
     (*lhs).field_index == (*rhs).field_index
@@ -1151,7 +1166,7 @@ pub unsafe fn eq_wasm_field_info(lhs: *const WasmFieldInfo, rhs: *const WasmFiel
 }
 
 pub unsafe fn hash_value_wasm_field_info(info: *const WasmFieldInfo) -> usize {
-    hash_combine_4::<i32, *const *const StructType, *const bool, CheckForNull, *const StructType, bool>(
+    hash_combine_with_4_args::<i32, *const StructType, bool, CheckForNull, *const *const StructType, *const bool>(
         (*info).field_index,
         &raw const (*info).type_,
         &raw const (*info).is_signed,
@@ -1159,7 +1174,7 @@ pub unsafe fn hash_value_wasm_field_info(info: *const WasmFieldInfo) -> usize {
     )
 }
 
-rt::forward!(*const WasmFieldInfo as HashValueWithP: hash_value(info: Self) -> usize = hash_value_wasm_field_info);
+rt::forward!(*const WasmFieldInfo as HashValueWithCreateArrayParameters: hash_value(info: Self) -> usize = hash_value_wasm_field_info);
 
 pub unsafe fn print_wasm_field_info(os: *mut ostream, info: *const WasmFieldInfo) -> *mut ostream {
     print_str(
@@ -1178,41 +1193,51 @@ pub unsafe fn print_wasm_field_info(os: *mut ostream, info: *const WasmFieldInfo
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const WasmFieldInfo>: print_opcode(os: Self, info: *const WasmFieldInfo) -> Self = print_wasm_field_info);
+rt::forward!(*mut ostream as OpShl<*const WasmFieldInfo>: op_shl(os: Self, info: *const WasmFieldInfo) -> Self = print_wasm_field_info);
 
 pub unsafe fn eq_wasm_element_info(lhs: *const WasmElementInfo, rhs: *const WasmElementInfo) -> bool {
     (*lhs).type_ == (*rhs).type_ && (*lhs).is_signed == (*rhs).is_signed
 }
 
 pub unsafe fn hash_value_wasm_element_info(info: *const WasmElementInfo) -> usize {
-    hash_combine_7::<*const ArrayType, bool, *const ArrayType>((*info).type_, &raw const (*info).is_signed)
+    hash_combine_with_2_args_3::<*const ArrayType, bool, ArrayType>((*info).type_, &raw const (*info).is_signed)
 }
 
-rt::forward!(*const WasmElementInfo as HashValueWithP: hash_value(info: Self) -> usize = hash_value_wasm_element_info);
+rt::forward!(*const WasmElementInfo as HashValueWithCreateArrayParameters: hash_value(info: Self) -> usize = hash_value_wasm_element_info);
 
 pub unsafe fn print_wasm_element_info(os: *mut ostream, info: *const WasmElementInfo) -> *mut ostream {
     print_str(os, if (*info).is_signed { c"signed".as_ptr() } else { c"unsigned".as_ptr() })
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const WasmElementInfo>: print_opcode(os: Self, info: *const WasmElementInfo) -> Self = print_wasm_element_info);
+rt::forward!(*mut ostream as OpShl<*const WasmElementInfo>: op_shl(os: Self, info: *const WasmElementInfo) -> Self = print_wasm_element_info);
 
+// DCHECK_NOT_NULL(op);
+// DCHECK(op->opcode() == IrOpcode::LoadField || op->opcode() == IrOpcode::StoreField);
 pub unsafe fn field_access_of(op: *const Operator) -> *const FieldAccess {
     op_parameter::<FieldAccess, OpEqualTo<FieldAccess>, OpHash<FieldAccess>>(op)
 }
 
+// DCHECK_NOT_NULL(op);
+// DCHECK(op->opcode() == IrOpcode::LoadElement || op->opcode() == IrOpcode::StoreElement);
 pub unsafe fn element_access_of(op: *const Operator) -> *const ElementAccess {
     op_parameter::<ElementAccess, OpEqualTo<ElementAccess>, OpHash<ElementAccess>>(op)
 }
 
+// DCHECK_NOT_NULL(op);
+// DCHECK(op->opcode() == IrOpcode::LoadFromObject || op->opcode() == IrOpcode::LoadImmutableFromObject ||
+//     op->opcode() == IrOpcode::StoreToObject || op->opcode() == IrOpcode::InitializeImmutableInObject);
 pub unsafe fn object_access_of(op: *const Operator) -> *const ObjectAccess {
     op_parameter::<ObjectAccess, OpEqualTo<ObjectAccess>, OpHash<ObjectAccess>>(op)
 }
 
+// DCHECK(op->opcode() == IrOpcode::LoadTypedElement || op->opcode() == IrOpcode::LoadDataViewElement ||
+//     op->opcode() == IrOpcode::StoreTypedElement || op->opcode() == IrOpcode::StoreDataViewElement);
 pub unsafe fn external_array_type_of(op: *const Operator) -> ExternalArrayType {
     *op_parameter::<ExternalArrayType, OpEqualTo<u32>, OpHash<u32>>(op)
 }
 
 /// The ConvertReceiverMode is used as parameter by ConvertReceiver operators.
+// DCHECK_EQ(IrOpcode::ConvertReceiver, op->opcode());
 pub unsafe fn convert_receiver_mode_of(op: *const Operator) -> ConvertReceiverMode {
     *op_parameter::<ConvertReceiverMode, OpEqualTo<ConvertReceiverMode>, OpHash<ConvertReceiverMode>>(op)
 }
@@ -1228,6 +1253,7 @@ pub unsafe fn print_check_float64_hole_mode(os: *mut ostream, mode: CheckFloat64
     }
 }
 
+// DCHECK_EQ(IrOpcode::CheckFloat64Hole, op->opcode());
 pub unsafe fn check_float64_hole_parameters_of(op: *const Operator) -> *const CheckFloat64HoleParameters {
     op_parameter::<CheckFloat64HoleParameters, OpEqualTo<CheckFloat64HoleParameters>, OpHash<CheckFloat64HoleParameters>>(
         op,
@@ -1244,17 +1270,17 @@ pub unsafe fn print_check_float64_hole_parameters(
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const CheckFloat64HoleParameters>: print_opcode(os: Self, params: *const CheckFloat64HoleParameters) -> Self = print_check_float64_hole_parameters);
+rt::forward!(*mut ostream as OpShl<*const CheckFloat64HoleParameters>: op_shl(os: Self, params: *const CheckFloat64HoleParameters) -> Self = print_check_float64_hole_parameters);
 
 pub unsafe fn hash_value_check_float64_hole_parameters(params: *const CheckFloat64HoleParameters) -> usize {
     let feedback_hash = rt::room!(FeedbackSourceHash);
-    hash_combine_7::<CheckFloat64HoleMode, usize, CheckFloat64HoleMode>(
+    hash_combine_with_2_args_2::<CheckFloat64HoleMode, usize>(
         CheckFloat64HoleParameters::mode(params),
         &feedback_hash.call(CheckFloat64HoleParameters::feedback(params)),
     )
 }
 
-rt::forward!(*const CheckFloat64HoleParameters as HashValueWithP: hash_value(params: Self) -> usize = hash_value_check_float64_hole_parameters);
+rt::forward!(*const CheckFloat64HoleParameters as HashValueWithCreateArrayParameters: hash_value(params: Self) -> usize = hash_value_check_float64_hole_parameters);
 
 pub unsafe fn eq_check_float64_hole_parameters(
     lhs: *const CheckFloat64HoleParameters,
@@ -1268,14 +1294,16 @@ pub unsafe fn ne(lhs: *const CheckFloat64HoleParameters, rhs: *const CheckFloat6
     !eq_check_float64_hole_parameters(lhs, rhs)
 }
 
+// DCHECK(op->opcode() == IrOpcode::ChangeFloat64ToTagged || op->opcode() ==
+//     IrOpcode::ChangeFloat64OrUndefinedToTagged || op->opcode() == IrOpcode::CheckedInt32Mul);
 pub unsafe fn check_minus_zero_mode_of(op: *const Operator) -> CheckForMinusZeroMode {
     *op_parameter::<CheckForMinusZeroMode, OpEqualTo<CheckForMinusZeroMode>, OpHash<CheckForMinusZeroMode>>(op)
 }
 
 pub unsafe fn print_check_maps_flags(os: *mut ostream, flags: CheckMapsFlags) -> *mut ostream {
-    if bitand_4::<CheckMapsFlag, u8>(flags, CheckMapsFlag::TryMigrateInstance).to_u8() != 0 {
+    if bitand_4(flags, CheckMapsFlag::TryMigrateInstance).to_mask_type() != 0 {
         print_str(os, c"TryMigrateInstance".as_ptr())
-    } else if bitand_4::<CheckMapsFlag, u8>(flags, CheckMapsFlag::TryMigrateInstanceAndDeopt).to_u8() != 0 {
+    } else if bitand_4(flags, CheckMapsFlag::TryMigrateInstanceAndDeopt).to_mask_type() != 0 {
         print_str(os, c"TryMigrateInstanceAndDeopt".as_ptr())
     } else {
         print_str(os, c"None".as_ptr())
@@ -1293,10 +1321,10 @@ pub unsafe fn hash_value_check_maps_parameters(p: *const CheckMapsParameters) ->
     let a = CheckMapsParameters::flags(p);
     let p_2 = CheckMapsParameters::maps(p);
     let a_2 = feedback_hash.call(CheckMapsParameters::feedback(p));
-    hash_combine_6::<CheckMapsFlags, ZoneCompactSet<MapRef>, usize>(a, *p_2, a_2)
+    hash_combine_check_maps_flags(a, *p_2, a_2)
 }
 
-rt::forward!(*const CheckMapsParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_check_maps_parameters);
+rt::forward!(*const CheckMapsParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_check_maps_parameters);
 
 pub unsafe fn print_check_maps_parameters(os: *mut ostream, p: *const CheckMapsParameters) -> *mut ostream {
     print_feedback_source(
@@ -1311,8 +1339,9 @@ pub unsafe fn print_check_maps_parameters(os: *mut ostream, p: *const CheckMapsP
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const CheckMapsParameters>: print_opcode(os: Self, p: *const CheckMapsParameters) -> Self = print_check_maps_parameters);
+rt::forward!(*mut ostream as OpShl<*const CheckMapsParameters>: op_shl(os: Self, p: *const CheckMapsParameters) -> Self = print_check_maps_parameters);
 
+// DCHECK_EQ(IrOpcode::CheckMaps, op->opcode());
 pub unsafe fn check_maps_parameters_of(op: *const Operator) -> *const CheckMapsParameters {
     op_parameter::<CheckMapsParameters, OpEqualTo<CheckMapsParameters>, OpHash<CheckMapsParameters>>(op)
 }
@@ -1335,7 +1364,7 @@ pub unsafe fn eq_load_dictionary_field_parameters(
 
 pub unsafe fn hash_value_load_dictionary_field_parameters(p: *const LoadDictionaryFieldParameters) -> usize {
     let feedback_hash = rt::room!(FeedbackSourceHash);
-    hash_combine_usize_name_ref(
+    hash_combine_bool_usize(
         LoadDictionaryFieldParameters::dictionary_index(p).raw_value(),
         &LoadDictionaryFieldParameters::name(p),
         &feedback_hash.call(LoadDictionaryFieldParameters::feedback(p)),
@@ -1343,7 +1372,7 @@ pub unsafe fn hash_value_load_dictionary_field_parameters(p: *const LoadDictiona
     )
 }
 
-rt::forward!(*const LoadDictionaryFieldParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_load_dictionary_field_parameters);
+rt::forward!(*const LoadDictionaryFieldParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_load_dictionary_field_parameters);
 
 pub unsafe fn print_load_dictionary_field_parameters(
     os: *mut ostream,
@@ -1370,8 +1399,9 @@ pub unsafe fn print_load_dictionary_field_parameters(
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const LoadDictionaryFieldParameters>: print_opcode(os: Self, p: *const LoadDictionaryFieldParameters) -> Self = print_load_dictionary_field_parameters);
+rt::forward!(*mut ostream as OpShl<*const LoadDictionaryFieldParameters>: op_shl(os: Self, p: *const LoadDictionaryFieldParameters) -> Self = print_load_dictionary_field_parameters);
 
+// DCHECK_EQ(IrOpcode::LoadDictionaryField, op->opcode());
 pub unsafe fn load_dictionary_field_parameters_of(op: *const Operator) -> *const LoadDictionaryFieldParameters {
     op_parameter::<
         LoadDictionaryFieldParameters,
@@ -1396,7 +1426,7 @@ pub unsafe fn eq_check_homomorphic_parameters(
 
 pub unsafe fn hash_value_check_homomorphic_parameters(p: *const CheckHomomorphicParameters) -> usize {
     let feedback_hash = rt::room!(FeedbackSourceHash);
-    hash_combine_usize_weak_homomorphic_fixed_array_ref(
+    hash_combine_bool_name_ref(
         &CheckHomomorphicParameters::name(p),
         &CheckHomomorphicParameters::homomorphic_array(p),
         &CheckHomomorphicParameters::handler_value(p),
@@ -1405,7 +1435,7 @@ pub unsafe fn hash_value_check_homomorphic_parameters(p: *const CheckHomomorphic
     )
 }
 
-rt::forward!(*const CheckHomomorphicParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_check_homomorphic_parameters);
+rt::forward!(*const CheckHomomorphicParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_check_homomorphic_parameters);
 
 pub unsafe fn print_check_homomorphic_parameters(
     os: *mut ostream,
@@ -1438,8 +1468,9 @@ pub unsafe fn print_check_homomorphic_parameters(
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const CheckHomomorphicParameters>: print_opcode(os: Self, p: *const CheckHomomorphicParameters) -> Self = print_check_homomorphic_parameters);
+rt::forward!(*mut ostream as OpShl<*const CheckHomomorphicParameters>: op_shl(os: Self, p: *const CheckHomomorphicParameters) -> Self = print_check_homomorphic_parameters);
 
+// DCHECK_EQ(IrOpcode::CheckHomomorphic, op->opcode());
 pub unsafe fn check_homomorphic_parameters_of(op: *const Operator) -> *const CheckHomomorphicParameters {
     op_parameter::<CheckHomomorphicParameters, OpEqualTo<CheckHomomorphicParameters>, OpHash<CheckHomomorphicParameters>>(
         op,
@@ -1447,10 +1478,12 @@ pub unsafe fn check_homomorphic_parameters_of(op: *const Operator) -> *const Che
 }
 
 /// Parameters for compare_maps operator.
+// DCHECK_EQ(IrOpcode::CompareMaps, op->opcode());
 pub unsafe fn compare_maps_parameters_of(op: *const Operator) -> *const ZoneCompactSet<MapRef> {
     op_parameter::<ZoneCompactSet<MapRef>, OpEqualTo<ZoneCompactSet<MapRef>>, OpHash<ZoneCompactSet<MapRef>>>(op)
 }
 
+// DCHECK_EQ(IrOpcode::MapGuard, op->opcode());
 pub unsafe fn map_guard_maps_of(op: *const Operator) -> *const ZoneCompactSet<MapRef> {
     op_parameter::<ZoneCompactSet<MapRef>, OpEqualTo<ZoneCompactSet<MapRef>>, OpHash<ZoneCompactSet<MapRef>>>(op)
 }
@@ -1468,7 +1501,7 @@ pub unsafe fn print_check_tagged_input_mode(os: *mut ostream, mode: CheckTaggedI
     }
 }
 
-rt::forward!(*mut ostream as PrintOpcode<CheckTaggedInputMode>: print_opcode(os: Self, mode: CheckTaggedInputMode) -> Self = print_check_tagged_input_mode);
+rt::forward!(*mut ostream as OpShl<CheckTaggedInputMode>: op_shl(os: Self, mode: CheckTaggedInputMode) -> Self = print_check_tagged_input_mode);
 
 pub unsafe fn print_grow_fast_elements_mode(os: *mut ostream, mode: GrowFastElementsMode) -> *mut ostream {
     match mode {
@@ -1477,7 +1510,7 @@ pub unsafe fn print_grow_fast_elements_mode(os: *mut ostream, mode: GrowFastElem
     }
 }
 
-rt::forward!(*mut ostream as PrintJsPrimitiveKind<GrowFastElementsMode>: print_js_primitive_kind(os: Self, mode: GrowFastElementsMode) -> Self = print_grow_fast_elements_mode);
+rt::forward!(*mut ostream as OpShlJsPrimitiveKind<GrowFastElementsMode>: op_shl(os: Self, mode: GrowFastElementsMode) -> Self = print_grow_fast_elements_mode);
 
 pub unsafe fn eq_grow_fast_elements_parameters(
     lhs: *const GrowFastElementsParameters,
@@ -1490,13 +1523,13 @@ pub unsafe fn eq_grow_fast_elements_parameters(
 #[inline]
 pub unsafe fn hash_value_grow_fast_elements_parameters(params: *const GrowFastElementsParameters) -> usize {
     let feedback_hash = rt::room!(FeedbackSourceHash);
-    hash_combine::<GrowFastElementsMode, usize, GrowFastElementsMode, usize>(
+    hash_combine_with_2_args::<GrowFastElementsMode, usize, usize>(
         GrowFastElementsParameters::mode(params),
         feedback_hash.call(GrowFastElementsParameters::feedback(params)),
     )
 }
 
-rt::forward!(*const GrowFastElementsParameters as HashValueWithP: hash_value(params: Self) -> usize = hash_value_grow_fast_elements_parameters);
+rt::forward!(*const GrowFastElementsParameters as HashValueWithCreateArrayParameters: hash_value(params: Self) -> usize = hash_value_grow_fast_elements_parameters);
 
 pub unsafe fn print_grow_fast_elements_parameters(
     os: *mut ostream,
@@ -1508,8 +1541,9 @@ pub unsafe fn print_grow_fast_elements_parameters(
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const GrowFastElementsParameters>: print_opcode(os: Self, params: *const GrowFastElementsParameters) -> Self = print_grow_fast_elements_parameters);
+rt::forward!(*mut ostream as OpShl<*const GrowFastElementsParameters>: op_shl(os: Self, params: *const GrowFastElementsParameters) -> Self = print_grow_fast_elements_parameters);
 
+// DCHECK_EQ(IrOpcode::MaybeGrowFastElements, op->opcode());
 pub unsafe fn grow_fast_elements_parameters_of(op: *const Operator) -> *const GrowFastElementsParameters {
     op_parameter::<GrowFastElementsParameters, OpEqualTo<GrowFastElementsParameters>, OpHash<GrowFastElementsParameters>>(
         op,
@@ -1539,7 +1573,7 @@ pub unsafe fn eq_elements_transition_with_multiple_sources(
 }
 
 pub unsafe fn hash_value_elements_transition(transition: ElementsTransition) -> usize {
-    hash_combine_map_ref(
+    hash_combine_u8_map_ref(
         ElementsTransition::mode(&raw const transition) as u8,
         &ElementsTransition::source(&raw const transition),
         &ElementsTransition::target(&raw const transition),
@@ -1551,7 +1585,7 @@ rt::forward!(ElementsTransition as HashValueWithTransition: hash_value(transitio
 pub unsafe fn hash_value_elements_transition_with_multiple_sources(
     transition: ElementsTransitionWithMultipleSources,
 ) -> usize {
-    hash_combine_7::<*const MapRef, ZoneCompactSet<MapRef>, MapRef>(
+    hash_combine_map_ref_zone_compact_set(
         &ElementsTransitionWithMultipleSources::target(&raw const transition),
         ElementsTransitionWithMultipleSources::sources(&raw const transition),
     )
@@ -1565,34 +1599,26 @@ pub unsafe fn print_elements_transition(os: *mut ostream, transition: ElementsTr
             print_str(
                 print_brief(
                     print_str(os, c"fast-transition from ".as_ptr()),
-                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                        MapRef::object(&ElementsTransition::source(&raw const transition)).deref().base.base,
-                    ),
+                    &Brief::new(MapRef::object(&ElementsTransition::source(&raw const transition)).deref().base.base),
                 ),
                 c" to ".as_ptr(),
             ),
-            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                MapRef::object(&ElementsTransition::target(&raw const transition)).deref().base.base,
-            ),
+            &Brief::new(MapRef::object(&ElementsTransition::target(&raw const transition)).deref().base.base),
         ),
         ElementsTransitionMode::SlowTransition => print_brief(
             print_str(
                 print_brief(
                     print_str(os, c"slow-transition from ".as_ptr()),
-                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                        MapRef::object(&ElementsTransition::source(&raw const transition)).deref().base.base,
-                    ),
+                    &Brief::new(MapRef::object(&ElementsTransition::source(&raw const transition)).deref().base.base),
                 ),
                 c" to ".as_ptr(),
             ),
-            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                MapRef::object(&ElementsTransition::target(&raw const transition)).deref().base.base,
-            ),
+            &Brief::new(MapRef::object(&ElementsTransition::target(&raw const transition)).deref().base.base),
         ),
     }
 }
 
-rt::forward!(*mut ostream as PrintOpcode<ElementsTransition>: print_opcode(os: Self, transition: ElementsTransition) -> Self = print_elements_transition);
+rt::forward!(*mut ostream as OpShl<ElementsTransition>: op_shl(os: Self, transition: ElementsTransition) -> Self = print_elements_transition);
 
 pub unsafe fn print_elements_transition_with_multiple_sources(
     os: *mut ostream,
@@ -1609,29 +1635,26 @@ pub unsafe fn print_elements_transition_with_multiple_sources(
             print_str(os, c", ".as_ptr());
         }
         first = false;
-        print_brief(
-            os,
-            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                MapRef::object(&raw const source).deref().base.base,
-            ),
-        );
+        print_brief(os, &Brief::new(MapRef::object(&raw const source).deref().base.base));
         ZoneCompactSetConstIterator::inc(&raw mut begin);
     }
     print_brief(
         print_str(os, c") to ".as_ptr()),
-        &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
+        &Brief::new(
             MapRef::object(&ElementsTransitionWithMultipleSources::target(&raw const transition)).deref().base.base,
         ),
     );
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<ElementsTransitionWithMultipleSources>: print_opcode(os: Self, transition: ElementsTransitionWithMultipleSources) -> Self = print_elements_transition_with_multiple_sources);
+rt::forward!(*mut ostream as OpShl<ElementsTransitionWithMultipleSources>: op_shl(os: Self, transition: ElementsTransitionWithMultipleSources) -> Self = print_elements_transition_with_multiple_sources);
 
+// DCHECK_EQ(IrOpcode::TransitionElementsKind, op->opcode());
 pub unsafe fn elements_transition_of(op: *const Operator) -> *const ElementsTransition {
     op_parameter::<ElementsTransition, OpEqualTo<ElementsTransition>, OpHash<ElementsTransition>>(op)
 }
 
+// DCHECK_EQ(IrOpcode::TransitionElementsKindOrCheckMap, op->opcode());
 pub unsafe fn elements_transition_with_multiple_sources_of(
     op: *const Operator,
 ) -> *const ElementsTransitionWithMultipleSources {
@@ -1671,7 +1694,7 @@ pub unsafe fn eq_transition_and_store_element_parameters(
 pub unsafe fn hash_value_transition_and_store_element_parameters(
     parameters: TransitionAndStoreElementParameters,
 ) -> usize {
-    hash_combine::<*const MapRef, *const MapRef, MapRef, MapRef>(&parameters.fast_map(), &parameters.double_map())
+    hash_combine_map_ref_2(&parameters.fast_map(), &parameters.double_map())
 }
 
 rt::forward!(TransitionAndStoreElementParameters as HashValueWithId: hash_value(parameters: Self) -> usize = hash_value_transition_and_store_element_parameters);
@@ -1684,19 +1707,15 @@ pub unsafe fn print_transition_and_store_element_parameters(
         print_str(
             print_brief(
                 print_str(os, c"fast-map".as_ptr()),
-                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                    MapRef::object(&parameters.fast_map()).deref().base.base,
-                ),
+                &Brief::new(MapRef::object(&parameters.fast_map()).deref().base.base),
             ),
             c" double-map".as_ptr(),
         ),
-        &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-            MapRef::object(&parameters.double_map()).deref().base.base,
-        ),
+        &Brief::new(MapRef::object(&parameters.double_map()).deref().base.base),
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<TransitionAndStoreElementParameters>: print_opcode(os: Self, parameters: TransitionAndStoreElementParameters) -> Self = print_transition_and_store_element_parameters);
+rt::forward!(*mut ostream as OpShl<TransitionAndStoreElementParameters>: op_shl(os: Self, parameters: TransitionAndStoreElementParameters) -> Self = print_transition_and_store_element_parameters);
 
 /// Parameters for the transition_and_store_non_number_element opcode.
 #[repr(C)]
@@ -1727,7 +1746,7 @@ pub unsafe fn eq_transition_and_store_non_number_element_parameters(
 pub unsafe fn hash_value_transition_and_store_non_number_element_parameters(
     parameters: TransitionAndStoreNonNumberElementParameters,
 ) -> usize {
-    hash_combine_7::<*const MapRef, Type, MapRef>(&parameters.fast_map(), &parameters.value_type())
+    hash_combine_type(&parameters.fast_map(), &parameters.value_type())
 }
 
 rt::forward!(TransitionAndStoreNonNumberElementParameters as HashValueWithId: hash_value(parameters: Self) -> usize = hash_value_transition_and_store_non_number_element_parameters);
@@ -1738,13 +1757,11 @@ pub unsafe fn print_transition_and_store_non_number_element_parameters(
 ) -> *mut ostream {
     print_brief(
         print_str(print_type(os, parameters.value_type()), c", fast-map".as_ptr()),
-        &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-            MapRef::object(&parameters.fast_map()).deref().base.base,
-        ),
+        &Brief::new(MapRef::object(&parameters.fast_map()).deref().base.base),
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<TransitionAndStoreNonNumberElementParameters>: print_opcode(os: Self, parameters: TransitionAndStoreNonNumberElementParameters) -> Self = print_transition_and_store_non_number_element_parameters);
+rt::forward!(*mut ostream as OpShl<TransitionAndStoreNonNumberElementParameters>: op_shl(os: Self, parameters: TransitionAndStoreNonNumberElementParameters) -> Self = print_transition_and_store_non_number_element_parameters);
 
 /// Parameters for the transition_and_store_number_element opcode.
 #[repr(C)]
@@ -1770,7 +1787,7 @@ pub unsafe fn eq_transition_and_store_number_element_parameters(
 pub unsafe fn hash_value_transition_and_store_number_element_parameters(
     parameters: TransitionAndStoreNumberElementParameters,
 ) -> usize {
-    hash_combine_2::<*const MapRef, MapRef>(&parameters.double_map())
+    hash_combine_map_ref(&parameters.double_map())
 }
 
 rt::forward!(TransitionAndStoreNumberElementParameters as HashValueWithId: hash_value(parameters: Self) -> usize = hash_value_transition_and_store_number_element_parameters);
@@ -1781,13 +1798,11 @@ pub unsafe fn print_transition_and_store_number_element_parameters(
 ) -> *mut ostream {
     print_brief(
         print_str(os, c"double-map".as_ptr()),
-        &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-            MapRef::object(&parameters.double_map()).deref().base.base,
-        ),
+        &Brief::new(MapRef::object(&parameters.double_map()).deref().base.base),
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<TransitionAndStoreNumberElementParameters>: print_opcode(os: Self, parameters: TransitionAndStoreNumberElementParameters) -> Self = print_transition_and_store_number_element_parameters);
+rt::forward!(*mut ostream as OpShl<TransitionAndStoreNumberElementParameters>: op_shl(os: Self, parameters: TransitionAndStoreNumberElementParameters) -> Self = print_transition_and_store_number_element_parameters);
 
 /// Parameters for transition_and_store_element, or
 /// transition_and_store_non_number_element, or
@@ -1812,6 +1827,7 @@ pub unsafe fn double_map_parameter_of(op: *const Operator) -> MapRef {
 }
 
 /// Parameters for transition_and_store_non_number_element.
+// DCHECK_EQ(IrOpcode::TransitionAndStoreNonNumberElement, op->opcode());
 pub unsafe fn value_type_parameter_of(op: *const Operator) -> Type {
     (*op_parameter::<
         TransitionAndStoreNonNumberElementParameters,
@@ -1847,7 +1863,7 @@ pub unsafe fn print_bigint_operation_hint(os: *mut ostream, hint: BigIntOperatio
     }
 }
 
-rt::forward!(*mut ostream as PrintOpcode<BigIntOperationHint>: print_opcode(os: Self, hint: BigIntOperationHint) -> Self = print_bigint_operation_hint);
+rt::forward!(*mut ostream as OpShl<BigIntOperationHint>: op_shl(os: Self, hint: BigIntOperationHint) -> Self = print_bigint_operation_hint);
 
 pub unsafe fn hash_value_bigint_operation_hint(hint: BigIntOperationHint) -> usize { hint as usize }
 
@@ -1864,19 +1880,48 @@ pub unsafe fn print_number_operation_hint(os: *mut ostream, hint: NumberOperatio
     }
 }
 
-rt::forward!(*mut ostream as PrintOpcode<NumberOperationHint>: print_opcode(os: Self, hint: NumberOperationHint) -> Self = print_number_operation_hint);
+rt::forward!(*mut ostream as OpShl<NumberOperationHint>: op_shl(os: Self, hint: NumberOperationHint) -> Self = print_number_operation_hint);
 
 pub unsafe fn hash_value_number_operation_hint(hint: NumberOperationHint) -> usize { hint as usize }
 
 rt::forward!(NumberOperationHint as HashValueWithId: hash_value(hint: Self) -> usize = hash_value_number_operation_hint);
 
+// DCHECK(op->opcode() == IrOpcode::SpeculativeNumberAdd || op->opcode() ==
+//     IrOpcode::SpeculativeNumberSubtract || op->opcode() == IrOpcode::SpeculativeNumberMultiply ||
+//     op->opcode() == IrOpcode::SpeculativeNumberPow || op->opcode() == IrOpcode::SpeculativeNumberDivide ||
+//     op->opcode() == IrOpcode::SpeculativeNumberModulus || op->opcode() ==
+//     IrOpcode::SpeculativeNumberShiftLeft || op->opcode() == IrOpcode::SpeculativeNumberShiftRight ||
+//     op->opcode() == IrOpcode::SpeculativeNumberShiftRightLogical || op->opcode() ==
+//     IrOpcode::SpeculativeNumberBitwiseAnd || op->opcode() == IrOpcode::SpeculativeNumberBitwiseOr ||
+//     op->opcode() == IrOpcode::SpeculativeNumberBitwiseXor || op->opcode() ==
+//     IrOpcode::SpeculativeNumberEqual || op->opcode() == IrOpcode::SpeculativeNumberLessThan ||
+//     op->opcode() == IrOpcode::SpeculativeNumberLessThanOrEqual || op->opcode() ==
+//     IrOpcode::SpeculativeAdditiveSafeIntegerAdd || op->opcode() ==
+//     IrOpcode::SpeculativeAdditiveSafeIntegerSubtract || op->opcode() ==
+//     IrOpcode::SpeculativeSmallIntegerAdd || op->opcode() == IrOpcode::SpeculativeSmallIntegerSubtract);
 pub unsafe fn number_operation_hint_of(op: *const Operator) -> NumberOperationHint {
     *op_parameter::<NumberOperationHint, OpEqualTo<NumberOperationHint>, OpHash<NumberOperationHint>>(op)
 }
 
 pub unsafe fn bigint_operation_hint_of(op: *const Operator) -> BigIntOperationHint {
     // TODO(panq): Expand the DCHECK when more BigInt operations are supported.
+    rt::dcheck!(
+        Operator::opcode(op) as i32 == IrOpcodeValue::SpeculativeBigIntAdd as i32
+            || Operator::opcode(op) as i32 == IrOpcodeValue::SpeculativeBigIntSubtract as i32
+            || Operator::opcode(op) as i32 == IrOpcodeValue::SpeculativeBigIntMultiply as i32
+            || Operator::opcode(op) as i32 == IrOpcodeValue::SpeculativeBigIntDivide as i32
+            || Operator::opcode(op) as i32 == IrOpcodeValue::SpeculativeBigIntModulus as i32
+            || Operator::opcode(op) as i32 == IrOpcodeValue::SpeculativeBigIntBitwiseAnd as i32
+            || Operator::opcode(op) as i32 == IrOpcodeValue::SpeculativeBigIntBitwiseOr as i32
+            || Operator::opcode(op) as i32 == IrOpcodeValue::SpeculativeBigIntBitwiseXor as i32
+            || Operator::opcode(op) as i32 == IrOpcodeValue::SpeculativeBigIntShiftLeft as i32
+            || Operator::opcode(op) as i32 == IrOpcodeValue::SpeculativeBigIntShiftRight as i32
+            || Operator::opcode(op) as i32 == IrOpcodeValue::SpeculativeBigIntEqual as i32
+            || Operator::opcode(op) as i32 == IrOpcodeValue::SpeculativeBigIntLessThan as i32
+            || Operator::opcode(op) as i32 == IrOpcodeValue::SpeculativeBigIntLessThanOrEqual as i32
+    );
     let hint = *op_parameter::<BigIntOperationHint, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(op);
+    rt::dcheck!(!matches!(hint, BigIntOperationHint::BigInt64) || is64());
     hint
 }
 
@@ -1890,13 +1935,13 @@ pub unsafe fn eq_number_operation_parameters(
 
 pub unsafe fn hash_value_number_operation_parameters(p: *const NumberOperationParameters) -> usize {
     let feedback_hash = rt::room!(FeedbackSourceHash);
-    hash_combine_7::<NumberOperationHint, usize, NumberOperationHint>(
+    hash_combine_with_2_args_2::<NumberOperationHint, usize>(
         NumberOperationParameters::hint(p),
         &feedback_hash.call(NumberOperationParameters::feedback(p)),
     )
 }
 
-rt::forward!(*const NumberOperationParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_number_operation_parameters);
+rt::forward!(*const NumberOperationParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_number_operation_parameters);
 
 pub unsafe fn print_number_operation_parameters(os: *mut ostream, p: *const NumberOperationParameters) -> *mut ostream {
     print_feedback_source(
@@ -1905,8 +1950,9 @@ pub unsafe fn print_number_operation_parameters(os: *mut ostream, p: *const Numb
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const NumberOperationParameters>: print_opcode(os: Self, p: *const NumberOperationParameters) -> Self = print_number_operation_parameters);
+rt::forward!(*mut ostream as OpShl<*const NumberOperationParameters>: op_shl(os: Self, p: *const NumberOperationParameters) -> Self = print_number_operation_parameters);
 
+// DCHECK_EQ(IrOpcode::SpeculativeToNumber, op->opcode());
 pub unsafe fn number_operation_parameters_of(op: *const Operator) -> *const NumberOperationParameters {
     op_parameter::<NumberOperationParameters, OpEqualTo<NumberOperationParameters>, OpHash<NumberOperationParameters>>(
         op,
@@ -1923,13 +1969,13 @@ pub unsafe fn eq_bigint_operation_parameters(
 
 pub unsafe fn hash_value_bigint_operation_parameters(p: *const BigIntOperationParameters) -> usize {
     let feedback_hash = rt::room!(FeedbackSourceHash);
-    hash_combine_7::<BigIntOperationHint, usize, BigIntOperationHint>(
+    hash_combine_with_2_args_2::<BigIntOperationHint, usize>(
         BigIntOperationParameters::hint(p),
         &feedback_hash.call(BigIntOperationParameters::feedback(p)),
     )
 }
 
-rt::forward!(*const BigIntOperationParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_bigint_operation_parameters);
+rt::forward!(*const BigIntOperationParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_bigint_operation_parameters);
 
 pub unsafe fn print_bigint_operation_parameters(os: *mut ostream, p: *const BigIntOperationParameters) -> *mut ostream {
     print_feedback_source(
@@ -1938,8 +1984,9 @@ pub unsafe fn print_bigint_operation_parameters(os: *mut ostream, p: *const BigI
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const BigIntOperationParameters>: print_opcode(os: Self, p: *const BigIntOperationParameters) -> Self = print_bigint_operation_parameters);
+rt::forward!(*mut ostream as OpShl<*const BigIntOperationParameters>: op_shl(os: Self, p: *const BigIntOperationParameters) -> Self = print_bigint_operation_parameters);
 
+// DCHECK_EQ(IrOpcode::SpeculativeToBigInt, op->opcode());
 pub unsafe fn bigint_operation_parameters_of(op: *const Operator) -> *const BigIntOperationParameters {
     op_parameter::<BigIntOperationParameters, OpEqualTo<BigIntOperationParameters>, OpHash<BigIntOperationParameters>>(
         op,
@@ -1959,13 +2006,13 @@ pub unsafe fn eq_speculative_bigint_as_n_parameters(
 
 pub unsafe fn hash_value_speculative_bigint_as_n_parameters(p: *const SpeculativeBigIntAsNParameters) -> usize {
     let feedback_hash = rt::room!(FeedbackSourceHash);
-    hash_combine_i32_i32::<usize>(
+    hash_combine_i32::<usize>(
         SpeculativeBigIntAsNParameters::bits(p),
         &feedback_hash.call(SpeculativeBigIntAsNParameters::feedback(p)),
     )
 }
 
-rt::forward!(*const SpeculativeBigIntAsNParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_speculative_bigint_as_n_parameters);
+rt::forward!(*const SpeculativeBigIntAsNParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_speculative_bigint_as_n_parameters);
 
 pub unsafe fn print_speculative_bigint_as_n_parameters(
     os: *mut ostream,
@@ -1977,8 +2024,10 @@ pub unsafe fn print_speculative_bigint_as_n_parameters(
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const SpeculativeBigIntAsNParameters>: print_opcode(os: Self, p: *const SpeculativeBigIntAsNParameters) -> Self = print_speculative_bigint_as_n_parameters);
+rt::forward!(*mut ostream as OpShl<*const SpeculativeBigIntAsNParameters>: op_shl(os: Self, p: *const SpeculativeBigIntAsNParameters) -> Self = print_speculative_bigint_as_n_parameters);
 
+// DCHECK(op->opcode() == IrOpcode::SpeculativeBigIntAsUintN || op->opcode() ==
+//     IrOpcode::SpeculativeBigIntAsIntN);
 pub unsafe fn speculative_bigint_as_n_parameters_of(op: *const Operator) -> *const SpeculativeBigIntAsNParameters {
     op_parameter::<
         SpeculativeBigIntAsNParameters,
@@ -1988,7 +2037,7 @@ pub unsafe fn speculative_bigint_as_n_parameters_of(op: *const Operator) -> *con
 }
 
 pub unsafe fn hash_value_allocate_parameters(info: AllocateParameters) -> usize {
-    hash_combine_i32_3::<Type>(info.type_(), info.allocation_type() as i32)
+    hash_combine_3::<Type>(info.type_(), info.allocation_type() as i32)
 }
 
 rt::forward!(AllocateParameters as HashValueWithId: hash_value(info: Self) -> usize = hash_value_allocate_parameters);
@@ -1997,12 +2046,13 @@ pub unsafe fn print_allocate_parameters(os: *mut ostream, info: AllocateParamete
     print_allocation_type(print_str(print_type(os, info.type_()), c", ".as_ptr()), info.allocation_type())
 }
 
-rt::forward!(*mut ostream as PrintOpcode<AllocateParameters>: print_opcode(os: Self, info: AllocateParameters) -> Self = print_allocate_parameters);
+rt::forward!(*mut ostream as OpShl<AllocateParameters>: op_shl(os: Self, info: AllocateParameters) -> Self = print_allocate_parameters);
 
 pub unsafe fn eq_allocate_parameters(lhs: *const AllocateParameters, rhs: *const AllocateParameters) -> bool {
     (*lhs).allocation_type() == (*rhs).allocation_type() && (*lhs).type_().eq((*rhs).type_())
 }
 
+// DCHECK(op->opcode() == IrOpcode::Allocate || op->opcode() == IrOpcode::AllocateRaw);
 pub unsafe fn allocate_parameters_of(op: *const Operator) -> *const AllocateParameters {
     op_parameter::<AllocateParameters, OpEqualTo<AllocateParameters>, OpHash<AllocateParameters>>(op)
 }
@@ -2011,16 +2061,21 @@ pub unsafe fn allocation_type_of(op: *const Operator) -> AllocationType {
     (*allocate_parameters_of(op)).allocation_type()
 }
 
+// DCHECK_EQ(IrOpcode::Allocate, op->opcode());
 pub unsafe fn allocate_type_of(op: *const Operator) -> Type { (*allocate_parameters_of(op)).type_() }
 
+// DCHECK_EQ(IrOpcode::RuntimeAbort, op->opcode());
 pub unsafe fn abort_reason_of(op: *const Operator) -> AbortReason {
     AbortReason::from_raw(*op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(op) as u8)
 }
 
+// DCHECK_EQ(IrOpcode::NumberSilenceNaN, op->opcode());
 pub unsafe fn silence_nan_mode_of(op: *const Operator) -> SilenceNanMode {
     *op_parameter::<SilenceNanMode, OpEqualTo<SilenceNanMode>, OpHash<SilenceNanMode>>(op)
 }
 
+// DCHECK(op->opcode() == IrOpcode::CheckedTruncateTaggedToWord32 || op->opcode() ==
+//     IrOpcode::CheckedTaggedToFloat64);
 pub unsafe fn check_tagged_input_parameters_of(op: *const Operator) -> *const CheckTaggedInputParameters {
     op_parameter::<CheckTaggedInputParameters, OpEqualTo<CheckTaggedInputParameters>, OpHash<CheckTaggedInputParameters>>(
         op,
@@ -2037,17 +2092,17 @@ pub unsafe fn print_check_tagged_input_parameters(
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const CheckTaggedInputParameters>: print_opcode(os: Self, params: *const CheckTaggedInputParameters) -> Self = print_check_tagged_input_parameters);
+rt::forward!(*mut ostream as OpShl<*const CheckTaggedInputParameters>: op_shl(os: Self, params: *const CheckTaggedInputParameters) -> Self = print_check_tagged_input_parameters);
 
 pub unsafe fn hash_value_check_tagged_input_parameters(params: *const CheckTaggedInputParameters) -> usize {
     let feedback_hash = rt::room!(FeedbackSourceHash);
-    hash_combine_7::<CheckTaggedInputMode, usize, CheckTaggedInputMode>(
+    hash_combine_with_2_args_2::<CheckTaggedInputMode, usize>(
         CheckTaggedInputParameters::mode(params),
         &feedback_hash.call(CheckTaggedInputParameters::feedback(params)),
     )
 }
 
-rt::forward!(*const CheckTaggedInputParameters as HashValueWithP: hash_value(params: Self) -> usize = hash_value_check_tagged_input_parameters);
+rt::forward!(*const CheckTaggedInputParameters as HashValueWithCreateArrayParameters: hash_value(params: Self) -> usize = hash_value_check_tagged_input_parameters);
 
 pub unsafe fn eq_check_tagged_input_parameters(
     lhs: *const CheckTaggedInputParameters,
@@ -2057,6 +2112,11 @@ pub unsafe fn eq_check_tagged_input_parameters(
         && feedback_source::eq(*CheckTaggedInputParameters::feedback(lhs), *CheckTaggedInputParameters::feedback(rhs))
 }
 
+// DCHECK(op->opcode() == IrOpcode::CheckedTaggedToInt32 || op->opcode() == IrOpcode::CheckedTaggedToUint64
+//     || op->opcode() == IrOpcode::CheckedTaggedToAdditiveSafeInteger || op->opcode() ==
+//     IrOpcode::CheckedTaggedToInt64 || op->opcode() == IrOpcode::CheckedFloat64ToInt32 || op->opcode() ==
+//     IrOpcode::CheckedFloat64ToUint64 || op->opcode() == IrOpcode::CheckedFloat64ToAdditiveSafeInteger ||
+//     op->opcode() == IrOpcode::CheckedFloat64ToInt64);
 pub unsafe fn check_minus_zero_parameters_of(op: *const Operator) -> *const CheckMinusZeroParameters {
     op_parameter::<CheckMinusZeroParameters, OpEqualTo<CheckMinusZeroParameters>, OpHash<CheckMinusZeroParameters>>(op)
 }
@@ -2071,17 +2131,17 @@ pub unsafe fn print_check_minus_zero_parameters(
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const CheckMinusZeroParameters>: print_opcode(os: Self, params: *const CheckMinusZeroParameters) -> Self = print_check_minus_zero_parameters);
+rt::forward!(*mut ostream as OpShl<*const CheckMinusZeroParameters>: op_shl(os: Self, params: *const CheckMinusZeroParameters) -> Self = print_check_minus_zero_parameters);
 
 pub unsafe fn hash_value_check_minus_zero_parameters(params: *const CheckMinusZeroParameters) -> usize {
     let feedback_hash = rt::room!(FeedbackSourceHash);
-    hash_combine::<CheckForMinusZeroMode, usize, CheckForMinusZeroMode, usize>(
+    hash_combine_with_2_args::<CheckForMinusZeroMode, usize, usize>(
         CheckMinusZeroParameters::mode(params),
         feedback_hash.call(CheckMinusZeroParameters::feedback(params)),
     )
 }
 
-rt::forward!(*const CheckMinusZeroParameters as HashValueWithP: hash_value(params: Self) -> usize = hash_value_check_minus_zero_parameters);
+rt::forward!(*const CheckMinusZeroParameters as HashValueWithCreateArrayParameters: hash_value(params: Self) -> usize = hash_value_check_minus_zero_parameters);
 
 pub unsafe fn eq_check_minus_zero_parameters(
     lhs: *const CheckMinusZeroParameters,
@@ -2098,13 +2158,13 @@ pub unsafe fn print_assert_not_null_parameters(
     print_trap_id(print_str(print_value_type(os, (*params).type_), c", ".as_ptr()), (*params).trap_id)
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const AssertNotNullParameters>: print_opcode(os: Self, params: *const AssertNotNullParameters) -> Self = print_assert_not_null_parameters);
+rt::forward!(*mut ostream as OpShl<*const AssertNotNullParameters>: op_shl(os: Self, params: *const AssertNotNullParameters) -> Self = print_assert_not_null_parameters);
 
 pub unsafe fn hash_value_assert_not_null_parameters(params: *const AssertNotNullParameters) -> usize {
-    hash_combine::<ValueType, TrapId, ValueType, TrapId>((*params).type_, (*params).trap_id)
+    hash_combine_with_2_args_5::<ValueType, TrapId, TrapId, ValueType>((*params).type_, (*params).trap_id)
 }
 
-rt::forward!(*const AssertNotNullParameters as HashValueWithP: hash_value(params: Self) -> usize = hash_value_assert_not_null_parameters);
+rt::forward!(*const AssertNotNullParameters as HashValueWithCreateArrayParameters: hash_value(params: Self) -> usize = hash_value_assert_not_null_parameters);
 
 pub unsafe fn eq_assert_not_null_parameters(
     lhs: *const AssertNotNullParameters,
@@ -2955,7 +3015,7 @@ impl SimplifiedOperatorGlobalCache {
         CheckBoundsOperator::construct(
             &raw mut (*this).check_bounds_aborting_and_converting,
             FeedbackSource::new(),
-            bitor_3::<CheckBoundsFlag>(
+            bitor_3(
                 BytecodeGraphBuilderFlags::from_flag(check_bounds_flag::ABORT_ON_OUT_OF_BOUNDS),
                 BytecodeGraphBuilderFlags::from_flag(check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO),
             ),
@@ -2963,8 +3023,8 @@ impl SimplifiedOperatorGlobalCache {
         CheckBoundsOperator::construct(
             &raw mut (*this).check_bounds_aborting_and_converting_and_allow64_bit_bounds,
             FeedbackSource::new(),
-            bitor_3::<CheckBoundsFlag>(
-                bitor_3::<CheckBoundsFlag>(
+            bitor_3(
+                bitor_3(
                     BytecodeGraphBuilderFlags::from_flag(check_bounds_flag::ABORT_ON_OUT_OF_BOUNDS),
                     BytecodeGraphBuilderFlags::from_flag(check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO),
                 ),
@@ -13694,7 +13754,7 @@ impl WasmArrayInitializeLengthOperator {
         Operator::construct(
             this as *mut Operator,
             IrOpcodeValue::WasmArrayInitializeLength as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoThrow, OperatorProperty::NoRead),
                 OperatorProperty::NoDeopt,
             ),
@@ -16872,7 +16932,7 @@ impl GetContinuationPreservedEmbedderDataOperator {
         Operator::construct(
             this as *mut Operator,
             IrOpcodeValue::GetContinuationPreservedEmbedderData as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoThrow, OperatorProperty::NoDeopt),
                 OperatorProperty::NoWrite,
             ),
@@ -16910,7 +16970,7 @@ impl SetContinuationPreservedEmbedderDataOperator {
         Operator::construct(
             this as *mut Operator,
             IrOpcodeValue::SetContinuationPreservedEmbedderData as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoThrow, OperatorProperty::NoDeopt),
                 OperatorProperty::NoRead,
             ),
@@ -17609,7 +17669,7 @@ impl Unsigned32DivideOperator {
 pub static BIGINT_EQUAL_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntEqualOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BigIntEqualOperatorVtable {
             destroy: BigIntEqualOperator::destroy,
             delete: |p0| unsafe {
@@ -17627,7 +17687,7 @@ pub static BIGINT_EQUAL_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntEqualOperat
 pub static BIGINT_LESS_THAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntLessThanOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BigIntLessThanOperatorVtable {
             destroy: BigIntLessThanOperator::destroy,
             delete: |p0| unsafe {
@@ -17645,7 +17705,7 @@ pub static BIGINT_LESS_THAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntLessTha
 pub static BIGINT_LESS_THAN_OR_EQUAL_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntLessThanOrEqualOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BigIntLessThanOrEqualOperatorVtable {
             destroy: BigIntLessThanOrEqualOperator::destroy,
             delete: |p0| unsafe {
@@ -17663,7 +17723,7 @@ pub static BIGINT_LESS_THAN_OR_EQUAL_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigI
 pub static BIGINT_NEGATE_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntNegateOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BigIntNegateOperatorVtable {
             destroy: BigIntNegateOperator::destroy,
             delete: |p0| unsafe {
@@ -17681,7 +17741,7 @@ pub static BIGINT_NEGATE_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntNegateOper
 pub static BOOLEAN_NOT_OPERATOR_VTABLE: rt::Const<(rt::VTable<BooleanNotOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BooleanNotOperatorVtable {
             destroy: BooleanNotOperator::destroy,
             delete: |p0| unsafe {
@@ -17699,7 +17759,7 @@ pub static BOOLEAN_NOT_OPERATOR_VTABLE: rt::Const<(rt::VTable<BooleanNotOperator
 pub static CHANGE_BIT_TO_TAGGED_OPERATOR_VTABLE: rt::Const<(rt::VTable<ChangeBitToTaggedOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ChangeBitToTaggedOperatorVtable {
             destroy: ChangeBitToTaggedOperator::destroy,
             delete: |p0| unsafe {
@@ -17718,7 +17778,7 @@ pub static CHANGE_FLOAT64_HOLE_TO_TAGGED_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<ChangeFloat64HoleToTaggedOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ChangeFloat64HoleToTaggedOperatorVtable {
         destroy: ChangeFloat64HoleToTaggedOperator::destroy,
         delete: |p0| unsafe {
@@ -17737,7 +17797,7 @@ pub static CHANGE_FLOAT64_OR_UNDEFINED_OR_HOLE_TO_TAGGED_OPERATOR_VTABLE: rt::Co
     rt::VTable<ChangeFloat64OrUndefinedOrHoleToTaggedOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ChangeFloat64OrUndefinedOrHoleToTaggedOperatorVtable {
         destroy: ChangeFloat64OrUndefinedOrHoleToTaggedOperator::destroy,
         delete: |p0| unsafe {
@@ -17759,7 +17819,7 @@ pub static CHANGE_FLOAT64_TO_TAGGED_POINTER_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<ChangeFloat64ToTaggedPointerOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ChangeFloat64ToTaggedPointerOperatorVtable {
         destroy: ChangeFloat64ToTaggedPointerOperator::destroy,
         delete: |p0| unsafe {
@@ -17778,7 +17838,7 @@ pub static CHANGE_INT31_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<ChangeInt31ToTaggedSignedOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ChangeInt31ToTaggedSignedOperatorVtable {
         destroy: ChangeInt31ToTaggedSignedOperator::destroy,
         delete: |p0| unsafe {
@@ -17796,7 +17856,7 @@ pub static CHANGE_INT31_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
 pub static CHANGE_INT32_TO_TAGGED_OPERATOR_VTABLE: rt::Const<(rt::VTable<ChangeInt32ToTaggedOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ChangeInt32ToTaggedOperatorVtable {
             destroy: ChangeInt32ToTaggedOperator::destroy,
             delete: |p0| unsafe {
@@ -17814,7 +17874,7 @@ pub static CHANGE_INT32_TO_TAGGED_OPERATOR_VTABLE: rt::Const<(rt::VTable<ChangeI
 pub static CHANGE_INT64_TO_BIGINT_OPERATOR_VTABLE: rt::Const<(rt::VTable<ChangeInt64ToBigIntOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ChangeInt64ToBigIntOperatorVtable {
             destroy: ChangeInt64ToBigIntOperator::destroy,
             delete: |p0| unsafe {
@@ -17832,7 +17892,7 @@ pub static CHANGE_INT64_TO_BIGINT_OPERATOR_VTABLE: rt::Const<(rt::VTable<ChangeI
 pub static CHANGE_INT64_TO_TAGGED_OPERATOR_VTABLE: rt::Const<(rt::VTable<ChangeInt64ToTaggedOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ChangeInt64ToTaggedOperatorVtable {
             destroy: ChangeInt64ToTaggedOperator::destroy,
             delete: |p0| unsafe {
@@ -17851,7 +17911,7 @@ pub static CHANGE_NUMBER_OR_HOLE_TO_FLOAT64_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<ChangeNumberOrHoleToFloat64OperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ChangeNumberOrHoleToFloat64OperatorVtable {
         destroy: ChangeNumberOrHoleToFloat64Operator::destroy,
         delete: |p0| unsafe {
@@ -17870,7 +17930,7 @@ pub static CHANGE_SMI_OR_HOLE_TO_FLOAT64_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<ChangeSmiOrHoleToFloat64OperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ChangeSmiOrHoleToFloat64OperatorVtable {
         destroy: ChangeSmiOrHoleToFloat64Operator::destroy,
         delete: |p0| unsafe {
@@ -17889,7 +17949,7 @@ pub static CHANGE_TAGGED_SIGNED_TO_INT32_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<ChangeTaggedSignedToInt32OperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ChangeTaggedSignedToInt32OperatorVtable {
         destroy: ChangeTaggedSignedToInt32Operator::destroy,
         delete: |p0| unsafe {
@@ -17908,7 +17968,7 @@ pub static CHANGE_TAGGED_SIGNED_TO_INT64_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<ChangeTaggedSignedToInt64OperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ChangeTaggedSignedToInt64OperatorVtable {
         destroy: ChangeTaggedSignedToInt64Operator::destroy,
         delete: |p0| unsafe {
@@ -17926,7 +17986,7 @@ pub static CHANGE_TAGGED_SIGNED_TO_INT64_OPERATOR_VTABLE: rt::Const<(
 pub static CHANGE_TAGGED_TO_BIT_OPERATOR_VTABLE: rt::Const<(rt::VTable<ChangeTaggedToBitOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ChangeTaggedToBitOperatorVtable {
             destroy: ChangeTaggedToBitOperator::destroy,
             delete: |p0| unsafe {
@@ -17944,7 +18004,7 @@ pub static CHANGE_TAGGED_TO_BIT_OPERATOR_VTABLE: rt::Const<(rt::VTable<ChangeTag
 pub static CHANGE_TAGGED_TO_FLOAT64_OPERATOR_VTABLE: rt::Const<(rt::VTable<ChangeTaggedToFloat64OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ChangeTaggedToFloat64OperatorVtable {
             destroy: ChangeTaggedToFloat64Operator::destroy,
             delete: |p0| unsafe {
@@ -17962,7 +18022,7 @@ pub static CHANGE_TAGGED_TO_FLOAT64_OPERATOR_VTABLE: rt::Const<(rt::VTable<Chang
 pub static CHANGE_TAGGED_TO_INT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<ChangeTaggedToInt32OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ChangeTaggedToInt32OperatorVtable {
             destroy: ChangeTaggedToInt32Operator::destroy,
             delete: |p0| unsafe {
@@ -17980,7 +18040,7 @@ pub static CHANGE_TAGGED_TO_INT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<ChangeT
 pub static CHANGE_TAGGED_TO_INT64_OPERATOR_VTABLE: rt::Const<(rt::VTable<ChangeTaggedToInt64OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ChangeTaggedToInt64OperatorVtable {
             destroy: ChangeTaggedToInt64Operator::destroy,
             delete: |p0| unsafe {
@@ -17999,7 +18059,7 @@ pub static CHANGE_TAGGED_TO_TAGGED_POINTER_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<ChangeTaggedToTaggedPointerOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ChangeTaggedToTaggedPointerOperatorVtable {
         destroy: ChangeTaggedToTaggedPointerOperator::destroy,
         delete: |p0| unsafe {
@@ -18018,7 +18078,7 @@ pub static CHANGE_TAGGED_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<ChangeTaggedToTaggedSignedOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ChangeTaggedToTaggedSignedOperatorVtable {
         destroy: ChangeTaggedToTaggedSignedOperator::destroy,
         delete: |p0| unsafe {
@@ -18036,7 +18096,7 @@ pub static CHANGE_TAGGED_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
 pub static CHANGE_TAGGED_TO_UINT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<ChangeTaggedToUint32OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ChangeTaggedToUint32OperatorVtable {
             destroy: ChangeTaggedToUint32Operator::destroy,
             delete: |p0| unsafe {
@@ -18054,7 +18114,7 @@ pub static CHANGE_TAGGED_TO_UINT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<Change
 pub static CHANGE_UINT32_TO_TAGGED_OPERATOR_VTABLE: rt::Const<(rt::VTable<ChangeUint32ToTaggedOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ChangeUint32ToTaggedOperatorVtable {
             destroy: ChangeUint32ToTaggedOperator::destroy,
             delete: |p0| unsafe {
@@ -18072,7 +18132,7 @@ pub static CHANGE_UINT32_TO_TAGGED_OPERATOR_VTABLE: rt::Const<(rt::VTable<Change
 pub static CHANGE_UINT64_TO_BIGINT_OPERATOR_VTABLE: rt::Const<(rt::VTable<ChangeUint64ToBigIntOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ChangeUint64ToBigIntOperatorVtable {
             destroy: ChangeUint64ToBigIntOperator::destroy,
             delete: |p0| unsafe {
@@ -18090,7 +18150,7 @@ pub static CHANGE_UINT64_TO_BIGINT_OPERATOR_VTABLE: rt::Const<(rt::VTable<Change
 pub static CHANGE_UINT64_TO_TAGGED_OPERATOR_VTABLE: rt::Const<(rt::VTable<ChangeUint64ToTaggedOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ChangeUint64ToTaggedOperatorVtable {
             destroy: ChangeUint64ToTaggedOperator::destroy,
             delete: |p0| unsafe {
@@ -18109,7 +18169,7 @@ pub static CONVERT_TAGGED_HOLE_TO_UNDEFINED_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<ConvertTaggedHoleToUndefinedOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConvertTaggedHoleToUndefinedOperatorVtable {
         destroy: ConvertTaggedHoleToUndefinedOperator::destroy,
         delete: |p0| unsafe {
@@ -18128,7 +18188,7 @@ pub static INTEGRAL32_OR_MINUS_ZERO_TO_BIGINT_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<Integral32OrMinusZeroToBigIntOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Integral32OrMinusZeroToBigIntOperatorVtable {
         destroy: Integral32OrMinusZeroToBigIntOperator::destroy,
         delete: |p0| unsafe {
@@ -18146,7 +18206,7 @@ pub static INTEGRAL32_OR_MINUS_ZERO_TO_BIGINT_OPERATOR_VTABLE: rt::Const<(
 pub static NEW_CONS_STRING_OPERATOR_VTABLE: rt::Const<(rt::VTable<NewConsStringOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NewConsStringOperatorVtable {
             destroy: NewConsStringOperator::destroy,
             delete: |p0| unsafe {
@@ -18164,7 +18224,7 @@ pub static NEW_CONS_STRING_OPERATOR_VTABLE: rt::Const<(rt::VTable<NewConsStringO
 pub static NUMBER_ABS_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAbsOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberAbsOperatorVtable {
             destroy: NumberAbsOperator::destroy,
             delete: |p0| unsafe {
@@ -18182,7 +18242,7 @@ pub static NUMBER_ABS_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAbsOperatorVt
 pub static NUMBER_ACOS_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAcosOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberAcosOperatorVtable {
             destroy: NumberAcosOperator::destroy,
             delete: |p0| unsafe {
@@ -18200,7 +18260,7 @@ pub static NUMBER_ACOS_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAcosOperator
 pub static NUMBER_ACOSH_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAcoshOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberAcoshOperatorVtable {
             destroy: NumberAcoshOperator::destroy,
             delete: |p0| unsafe {
@@ -18218,7 +18278,7 @@ pub static NUMBER_ACOSH_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAcoshOperat
 pub static NUMBER_ADD_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAddOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberAddOperatorVtable {
             destroy: NumberAddOperator::destroy,
             delete: |p0| unsafe {
@@ -18236,7 +18296,7 @@ pub static NUMBER_ADD_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAddOperatorVt
 pub static NUMBER_ASIN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAsinOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberAsinOperatorVtable {
             destroy: NumberAsinOperator::destroy,
             delete: |p0| unsafe {
@@ -18254,7 +18314,7 @@ pub static NUMBER_ASIN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAsinOperator
 pub static NUMBER_ASINH_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAsinhOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberAsinhOperatorVtable {
             destroy: NumberAsinhOperator::destroy,
             delete: |p0| unsafe {
@@ -18272,7 +18332,7 @@ pub static NUMBER_ASINH_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAsinhOperat
 pub static NUMBER_ATAN2_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAtan2OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberAtan2OperatorVtable {
             destroy: NumberAtan2Operator::destroy,
             delete: |p0| unsafe {
@@ -18290,7 +18350,7 @@ pub static NUMBER_ATAN2_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAtan2Operat
 pub static NUMBER_ATAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAtanOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberAtanOperatorVtable {
             destroy: NumberAtanOperator::destroy,
             delete: |p0| unsafe {
@@ -18308,7 +18368,7 @@ pub static NUMBER_ATAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAtanOperator
 pub static NUMBER_ATANH_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAtanhOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberAtanhOperatorVtable {
             destroy: NumberAtanhOperator::destroy,
             delete: |p0| unsafe {
@@ -18326,7 +18386,7 @@ pub static NUMBER_ATANH_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberAtanhOperat
 pub static NUMBER_BITWISE_AND_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberBitwiseAndOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberBitwiseAndOperatorVtable {
             destroy: NumberBitwiseAndOperator::destroy,
             delete: |p0| unsafe {
@@ -18344,7 +18404,7 @@ pub static NUMBER_BITWISE_AND_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberBitwi
 pub static NUMBER_BITWISE_OR_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberBitwiseOrOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberBitwiseOrOperatorVtable {
             destroy: NumberBitwiseOrOperator::destroy,
             delete: |p0| unsafe {
@@ -18362,7 +18422,7 @@ pub static NUMBER_BITWISE_OR_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberBitwis
 pub static NUMBER_BITWISE_XOR_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberBitwiseXorOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberBitwiseXorOperatorVtable {
             destroy: NumberBitwiseXorOperator::destroy,
             delete: |p0| unsafe {
@@ -18380,7 +18440,7 @@ pub static NUMBER_BITWISE_XOR_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberBitwi
 pub static NUMBER_CBRT_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberCbrtOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberCbrtOperatorVtable {
             destroy: NumberCbrtOperator::destroy,
             delete: |p0| unsafe {
@@ -18398,7 +18458,7 @@ pub static NUMBER_CBRT_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberCbrtOperator
 pub static NUMBER_CEIL_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberCeilOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberCeilOperatorVtable {
             destroy: NumberCeilOperator::destroy,
             delete: |p0| unsafe {
@@ -18416,7 +18476,7 @@ pub static NUMBER_CEIL_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberCeilOperator
 pub static NUMBER_CLZ32_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberClz32OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberClz32OperatorVtable {
             destroy: NumberClz32Operator::destroy,
             delete: |p0| unsafe {
@@ -18434,7 +18494,7 @@ pub static NUMBER_CLZ32_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberClz32Operat
 pub static NUMBER_COS_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberCosOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberCosOperatorVtable {
             destroy: NumberCosOperator::destroy,
             delete: |p0| unsafe {
@@ -18452,7 +18512,7 @@ pub static NUMBER_COS_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberCosOperatorVt
 pub static NUMBER_COSH_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberCoshOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberCoshOperatorVtable {
             destroy: NumberCoshOperator::destroy,
             delete: |p0| unsafe {
@@ -18470,7 +18530,7 @@ pub static NUMBER_COSH_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberCoshOperator
 pub static NUMBER_DIVIDE_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberDivideOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberDivideOperatorVtable {
             destroy: NumberDivideOperator::destroy,
             delete: |p0| unsafe {
@@ -18488,7 +18548,7 @@ pub static NUMBER_DIVIDE_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberDivideOper
 pub static NUMBER_EQUAL_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberEqualOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberEqualOperatorVtable {
             destroy: NumberEqualOperator::destroy,
             delete: |p0| unsafe {
@@ -18506,7 +18566,7 @@ pub static NUMBER_EQUAL_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberEqualOperat
 pub static NUMBER_EXP_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberExpOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberExpOperatorVtable {
             destroy: NumberExpOperator::destroy,
             delete: |p0| unsafe {
@@ -18524,7 +18584,7 @@ pub static NUMBER_EXP_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberExpOperatorVt
 pub static NUMBER_EXPM1_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberExpm1OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberExpm1OperatorVtable {
             destroy: NumberExpm1Operator::destroy,
             delete: |p0| unsafe {
@@ -18542,7 +18602,7 @@ pub static NUMBER_EXPM1_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberExpm1Operat
 pub static NUMBER_FLOOR_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberFloorOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberFloorOperatorVtable {
             destroy: NumberFloorOperator::destroy,
             delete: |p0| unsafe {
@@ -18560,7 +18620,7 @@ pub static NUMBER_FLOOR_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberFloorOperat
 pub static NUMBER_FROUND_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberFroundOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberFroundOperatorVtable {
             destroy: NumberFroundOperator::destroy,
             delete: |p0| unsafe {
@@ -18578,7 +18638,7 @@ pub static NUMBER_FROUND_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberFroundOper
 pub static NUMBER_IMUL_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberImulOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberImulOperatorVtable {
             destroy: NumberImulOperator::destroy,
             delete: |p0| unsafe {
@@ -18596,7 +18656,7 @@ pub static NUMBER_IMUL_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberImulOperator
 pub static NUMBER_IS_FINITE_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberIsFiniteOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberIsFiniteOperatorVtable {
             destroy: NumberIsFiniteOperator::destroy,
             delete: |p0| unsafe {
@@ -18614,7 +18674,7 @@ pub static NUMBER_IS_FINITE_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberIsFinit
 pub static NUMBER_IS_FLOAT64_HOLE_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberIsFloat64HoleOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberIsFloat64HoleOperatorVtable {
             destroy: NumberIsFloat64HoleOperator::destroy,
             delete: |p0| unsafe {
@@ -18632,7 +18692,7 @@ pub static NUMBER_IS_FLOAT64_HOLE_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberI
 pub static NUMBER_IS_INTEGER_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberIsIntegerOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberIsIntegerOperatorVtable {
             destroy: NumberIsIntegerOperator::destroy,
             delete: |p0| unsafe {
@@ -18650,7 +18710,7 @@ pub static NUMBER_IS_INTEGER_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberIsInte
 pub static NUMBER_IS_MINUS_ZERO_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberIsMinusZeroOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberIsMinusZeroOperatorVtable {
             destroy: NumberIsMinusZeroOperator::destroy,
             delete: |p0| unsafe {
@@ -18668,7 +18728,7 @@ pub static NUMBER_IS_MINUS_ZERO_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberIsM
 pub static NUMBER_IS_NAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberIsNaNOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberIsNaNOperatorVtable {
             destroy: NumberIsNaNOperator::destroy,
             delete: |p0| unsafe {
@@ -18686,7 +18746,7 @@ pub static NUMBER_IS_NAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberIsNaNOpera
 pub static NUMBER_IS_SAFE_INTEGER_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberIsSafeIntegerOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberIsSafeIntegerOperatorVtable {
             destroy: NumberIsSafeIntegerOperator::destroy,
             delete: |p0| unsafe {
@@ -18704,7 +18764,7 @@ pub static NUMBER_IS_SAFE_INTEGER_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberI
 pub static NUMBER_LESS_THAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberLessThanOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberLessThanOperatorVtable {
             destroy: NumberLessThanOperator::destroy,
             delete: |p0| unsafe {
@@ -18722,7 +18782,7 @@ pub static NUMBER_LESS_THAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberLessTha
 pub static NUMBER_LESS_THAN_OR_EQUAL_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberLessThanOrEqualOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberLessThanOrEqualOperatorVtable {
             destroy: NumberLessThanOrEqualOperator::destroy,
             delete: |p0| unsafe {
@@ -18740,7 +18800,7 @@ pub static NUMBER_LESS_THAN_OR_EQUAL_OPERATOR_VTABLE: rt::Const<(rt::VTable<Numb
 pub static NUMBER_LOG10_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberLog10OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberLog10OperatorVtable {
             destroy: NumberLog10Operator::destroy,
             delete: |p0| unsafe {
@@ -18758,7 +18818,7 @@ pub static NUMBER_LOG10_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberLog10Operat
 pub static NUMBER_LOG1P_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberLog1pOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberLog1pOperatorVtable {
             destroy: NumberLog1pOperator::destroy,
             delete: |p0| unsafe {
@@ -18776,7 +18836,7 @@ pub static NUMBER_LOG1P_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberLog1pOperat
 pub static NUMBER_LOG2_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberLog2OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberLog2OperatorVtable {
             destroy: NumberLog2Operator::destroy,
             delete: |p0| unsafe {
@@ -18794,7 +18854,7 @@ pub static NUMBER_LOG2_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberLog2Operator
 pub static NUMBER_LOG_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberLogOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberLogOperatorVtable {
             destroy: NumberLogOperator::destroy,
             delete: |p0| unsafe {
@@ -18812,7 +18872,7 @@ pub static NUMBER_LOG_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberLogOperatorVt
 pub static NUMBER_MAX_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberMaxOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberMaxOperatorVtable {
             destroy: NumberMaxOperator::destroy,
             delete: |p0| unsafe {
@@ -18830,7 +18890,7 @@ pub static NUMBER_MAX_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberMaxOperatorVt
 pub static NUMBER_MIN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberMinOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberMinOperatorVtable {
             destroy: NumberMinOperator::destroy,
             delete: |p0| unsafe {
@@ -18848,7 +18908,7 @@ pub static NUMBER_MIN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberMinOperatorVt
 pub static NUMBER_MODULUS_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberModulusOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberModulusOperatorVtable {
             destroy: NumberModulusOperator::destroy,
             delete: |p0| unsafe {
@@ -18866,7 +18926,7 @@ pub static NUMBER_MODULUS_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberModulusOp
 pub static NUMBER_MULTIPLY_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberMultiplyOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberMultiplyOperatorVtable {
             destroy: NumberMultiplyOperator::destroy,
             delete: |p0| unsafe {
@@ -18884,7 +18944,7 @@ pub static NUMBER_MULTIPLY_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberMultiply
 pub static NUMBER_POW_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberPowOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberPowOperatorVtable {
             destroy: NumberPowOperator::destroy,
             delete: |p0| unsafe {
@@ -18902,7 +18962,7 @@ pub static NUMBER_POW_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberPowOperatorVt
 pub static NUMBER_ROUND_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberRoundOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberRoundOperatorVtable {
             destroy: NumberRoundOperator::destroy,
             delete: |p0| unsafe {
@@ -18920,7 +18980,7 @@ pub static NUMBER_ROUND_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberRoundOperat
 pub static NUMBER_SAME_VALUE_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberSameValueOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberSameValueOperatorVtable {
             destroy: NumberSameValueOperator::destroy,
             delete: |p0| unsafe {
@@ -18938,7 +18998,7 @@ pub static NUMBER_SAME_VALUE_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberSameVa
 pub static NUMBER_SHIFT_LEFT_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberShiftLeftOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberShiftLeftOperatorVtable {
             destroy: NumberShiftLeftOperator::destroy,
             delete: |p0| unsafe {
@@ -18956,7 +19016,7 @@ pub static NUMBER_SHIFT_LEFT_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberShiftL
 pub static NUMBER_SHIFT_RIGHT_LOGICAL_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberShiftRightLogicalOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberShiftRightLogicalOperatorVtable {
             destroy: NumberShiftRightLogicalOperator::destroy,
             delete: |p0| unsafe {
@@ -18974,7 +19034,7 @@ pub static NUMBER_SHIFT_RIGHT_LOGICAL_OPERATOR_VTABLE: rt::Const<(rt::VTable<Num
 pub static NUMBER_SHIFT_RIGHT_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberShiftRightOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberShiftRightOperatorVtable {
             destroy: NumberShiftRightOperator::destroy,
             delete: |p0| unsafe {
@@ -18992,7 +19052,7 @@ pub static NUMBER_SHIFT_RIGHT_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberShift
 pub static NUMBER_SIGN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberSignOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberSignOperatorVtable {
             destroy: NumberSignOperator::destroy,
             delete: |p0| unsafe {
@@ -19010,7 +19070,7 @@ pub static NUMBER_SIGN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberSignOperator
 pub static NUMBER_SIN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberSinOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberSinOperatorVtable {
             destroy: NumberSinOperator::destroy,
             delete: |p0| unsafe {
@@ -19028,7 +19088,7 @@ pub static NUMBER_SIN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberSinOperatorVt
 pub static NUMBER_SINH_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberSinhOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberSinhOperatorVtable {
             destroy: NumberSinhOperator::destroy,
             delete: |p0| unsafe {
@@ -19046,7 +19106,7 @@ pub static NUMBER_SINH_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberSinhOperator
 pub static NUMBER_SQRT_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberSqrtOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberSqrtOperatorVtable {
             destroy: NumberSqrtOperator::destroy,
             delete: |p0| unsafe {
@@ -19064,7 +19124,7 @@ pub static NUMBER_SQRT_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberSqrtOperator
 pub static NUMBER_SUBTRACT_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberSubtractOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberSubtractOperatorVtable {
             destroy: NumberSubtractOperator::destroy,
             delete: |p0| unsafe {
@@ -19082,7 +19142,7 @@ pub static NUMBER_SUBTRACT_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberSubtract
 pub static NUMBER_TAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberTanOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberTanOperatorVtable {
             destroy: NumberTanOperator::destroy,
             delete: |p0| unsafe {
@@ -19100,7 +19160,7 @@ pub static NUMBER_TAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberTanOperatorVt
 pub static NUMBER_TANH_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberTanhOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberTanhOperatorVtable {
             destroy: NumberTanhOperator::destroy,
             delete: |p0| unsafe {
@@ -19118,7 +19178,7 @@ pub static NUMBER_TANH_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberTanhOperator
 pub static NUMBER_TO_BOOLEAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberToBooleanOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberToBooleanOperatorVtable {
             destroy: NumberToBooleanOperator::destroy,
             delete: |p0| unsafe {
@@ -19136,7 +19196,7 @@ pub static NUMBER_TO_BOOLEAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberToBool
 pub static NUMBER_TO_INT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberToInt32OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberToInt32OperatorVtable {
             destroy: NumberToInt32Operator::destroy,
             delete: |p0| unsafe {
@@ -19154,7 +19214,7 @@ pub static NUMBER_TO_INT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberToInt32O
 pub static NUMBER_TO_STRING_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberToStringOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberToStringOperatorVtable {
             destroy: NumberToStringOperator::destroy,
             delete: |p0| unsafe {
@@ -19172,7 +19232,7 @@ pub static NUMBER_TO_STRING_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberToStrin
 pub static NUMBER_TO_UINT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberToUint32OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberToUint32OperatorVtable {
             destroy: NumberToUint32Operator::destroy,
             delete: |p0| unsafe {
@@ -19190,7 +19250,7 @@ pub static NUMBER_TO_UINT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberToUint3
 pub static NUMBER_TO_UINT8_CLAMPED_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberToUint8ClampedOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberToUint8ClampedOperatorVtable {
             destroy: NumberToUint8ClampedOperator::destroy,
             delete: |p0| unsafe {
@@ -19208,7 +19268,7 @@ pub static NUMBER_TO_UINT8_CLAMPED_OPERATOR_VTABLE: rt::Const<(rt::VTable<Number
 pub static NUMBER_TRUNC_OPERATOR_VTABLE: rt::Const<(rt::VTable<NumberTruncOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NumberTruncOperatorVtable {
             destroy: NumberTruncOperator::destroy,
             delete: |p0| unsafe {
@@ -19227,7 +19287,7 @@ pub static OBJECT_IS_ARRAY_BUFFER_VIEW_OPERATOR_VTABLE: rt::Const<
     (rt::VTable<ObjectIsArrayBufferViewOperatorVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectIsArrayBufferViewOperatorVtable {
         destroy: ObjectIsArrayBufferViewOperator::destroy,
         delete: |p0| unsafe {
@@ -19245,7 +19305,7 @@ pub static OBJECT_IS_ARRAY_BUFFER_VIEW_OPERATOR_VTABLE: rt::Const<
 pub static OBJECT_IS_BIGINT_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsBigIntOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectIsBigIntOperatorVtable {
             destroy: ObjectIsBigIntOperator::destroy,
             delete: |p0| unsafe {
@@ -19263,7 +19323,7 @@ pub static OBJECT_IS_BIGINT_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsBigIn
 pub static OBJECT_IS_CALLABLE_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsCallableOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectIsCallableOperatorVtable {
             destroy: ObjectIsCallableOperator::destroy,
             delete: |p0| unsafe {
@@ -19281,7 +19341,7 @@ pub static OBJECT_IS_CALLABLE_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsCal
 pub static OBJECT_IS_CONSTRUCTOR_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsConstructorOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectIsConstructorOperatorVtable {
             destroy: ObjectIsConstructorOperator::destroy,
             delete: |p0| unsafe {
@@ -19300,7 +19360,7 @@ pub static OBJECT_IS_DETECTABLE_CALLABLE_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<ObjectIsDetectableCallableOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectIsDetectableCallableOperatorVtable {
         destroy: ObjectIsDetectableCallableOperator::destroy,
         delete: |p0| unsafe {
@@ -19318,7 +19378,7 @@ pub static OBJECT_IS_DETECTABLE_CALLABLE_OPERATOR_VTABLE: rt::Const<(
 pub static OBJECT_IS_FINITE_NUMBER_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsFiniteNumberOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectIsFiniteNumberOperatorVtable {
             destroy: ObjectIsFiniteNumberOperator::destroy,
             delete: |p0| unsafe {
@@ -19336,7 +19396,7 @@ pub static OBJECT_IS_FINITE_NUMBER_OPERATOR_VTABLE: rt::Const<(rt::VTable<Object
 pub static OBJECT_IS_INTEGER_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsIntegerOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectIsIntegerOperatorVtable {
             destroy: ObjectIsIntegerOperator::destroy,
             delete: |p0| unsafe {
@@ -19354,7 +19414,7 @@ pub static OBJECT_IS_INTEGER_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsInte
 pub static OBJECT_IS_MINUS_ZERO_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsMinusZeroOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectIsMinusZeroOperatorVtable {
             destroy: ObjectIsMinusZeroOperator::destroy,
             delete: |p0| unsafe {
@@ -19372,7 +19432,7 @@ pub static OBJECT_IS_MINUS_ZERO_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsM
 pub static OBJECT_IS_NAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsNaNOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectIsNaNOperatorVtable {
             destroy: ObjectIsNaNOperator::destroy,
             delete: |p0| unsafe {
@@ -19390,7 +19450,7 @@ pub static OBJECT_IS_NAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsNaNOpera
 pub static OBJECT_IS_NON_CALLABLE_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsNonCallableOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectIsNonCallableOperatorVtable {
             destroy: ObjectIsNonCallableOperator::destroy,
             delete: |p0| unsafe {
@@ -19408,7 +19468,7 @@ pub static OBJECT_IS_NON_CALLABLE_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectI
 pub static OBJECT_IS_NUMBER_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsNumberOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectIsNumberOperatorVtable {
             destroy: ObjectIsNumberOperator::destroy,
             delete: |p0| unsafe {
@@ -19426,7 +19486,7 @@ pub static OBJECT_IS_NUMBER_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsNumbe
 pub static OBJECT_IS_RECEIVER_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsReceiverOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectIsReceiverOperatorVtable {
             destroy: ObjectIsReceiverOperator::destroy,
             delete: |p0| unsafe {
@@ -19444,7 +19504,7 @@ pub static OBJECT_IS_RECEIVER_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsRec
 pub static OBJECT_IS_SAFE_INTEGER_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsSafeIntegerOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectIsSafeIntegerOperatorVtable {
             destroy: ObjectIsSafeIntegerOperator::destroy,
             delete: |p0| unsafe {
@@ -19462,7 +19522,7 @@ pub static OBJECT_IS_SAFE_INTEGER_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectI
 pub static OBJECT_IS_SMI_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsSmiOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectIsSmiOperatorVtable {
             destroy: ObjectIsSmiOperator::destroy,
             delete: |p0| unsafe {
@@ -19480,7 +19540,7 @@ pub static OBJECT_IS_SMI_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsSmiOpera
 pub static OBJECT_IS_STRING_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsStringOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectIsStringOperatorVtable {
             destroy: ObjectIsStringOperator::destroy,
             delete: |p0| unsafe {
@@ -19498,7 +19558,7 @@ pub static OBJECT_IS_STRING_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsStrin
 pub static OBJECT_IS_SYMBOL_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsSymbolOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectIsSymbolOperatorVtable {
             destroy: ObjectIsSymbolOperator::destroy,
             delete: |p0| unsafe {
@@ -19516,7 +19576,7 @@ pub static OBJECT_IS_SYMBOL_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsSymbo
 pub static OBJECT_IS_UNDETECTABLE_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsUndetectableOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectIsUndetectableOperatorVtable {
             destroy: ObjectIsUndetectableOperator::destroy,
             delete: |p0| unsafe {
@@ -19534,7 +19594,7 @@ pub static OBJECT_IS_UNDETECTABLE_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectI
 pub static PLAIN_PRIMITIVE_TO_FLOAT64_OPERATOR_VTABLE: rt::Const<(rt::VTable<PlainPrimitiveToFloat64OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PlainPrimitiveToFloat64OperatorVtable {
             destroy: PlainPrimitiveToFloat64Operator::destroy,
             delete: |p0| unsafe {
@@ -19552,7 +19612,7 @@ pub static PLAIN_PRIMITIVE_TO_FLOAT64_OPERATOR_VTABLE: rt::Const<(rt::VTable<Pla
 pub static PLAIN_PRIMITIVE_TO_NUMBER_OPERATOR_VTABLE: rt::Const<(rt::VTable<PlainPrimitiveToNumberOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PlainPrimitiveToNumberOperatorVtable {
             destroy: PlainPrimitiveToNumberOperator::destroy,
             delete: |p0| unsafe {
@@ -19570,7 +19630,7 @@ pub static PLAIN_PRIMITIVE_TO_NUMBER_OPERATOR_VTABLE: rt::Const<(rt::VTable<Plai
 pub static PLAIN_PRIMITIVE_TO_WORD32_OPERATOR_VTABLE: rt::Const<(rt::VTable<PlainPrimitiveToWord32OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PlainPrimitiveToWord32OperatorVtable {
             destroy: PlainPrimitiveToWord32Operator::destroy,
             delete: |p0| unsafe {
@@ -19588,7 +19648,7 @@ pub static PLAIN_PRIMITIVE_TO_WORD32_OPERATOR_VTABLE: rt::Const<(rt::VTable<Plai
 pub static REFERENCE_EQUAL_OPERATOR_VTABLE: rt::Const<(rt::VTable<ReferenceEqualOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ReferenceEqualOperatorVtable {
             destroy: ReferenceEqualOperator::destroy,
             delete: |p0| unsafe {
@@ -19606,7 +19666,7 @@ pub static REFERENCE_EQUAL_OPERATOR_VTABLE: rt::Const<(rt::VTable<ReferenceEqual
 pub static SAME_VALUE_NUMBERS_ONLY_OPERATOR_VTABLE: rt::Const<(rt::VTable<SameValueNumbersOnlyOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SameValueNumbersOnlyOperatorVtable {
             destroy: SameValueNumbersOnlyOperator::destroy,
             delete: |p0| unsafe {
@@ -19624,7 +19684,7 @@ pub static SAME_VALUE_NUMBERS_ONLY_OPERATOR_VTABLE: rt::Const<(rt::VTable<SameVa
 pub static SAME_VALUE_OPERATOR_VTABLE: rt::Const<(rt::VTable<SameValueOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SameValueOperatorVtable {
             destroy: SameValueOperator::destroy,
             delete: |p0| unsafe {
@@ -19642,7 +19702,7 @@ pub static SAME_VALUE_OPERATOR_VTABLE: rt::Const<(rt::VTable<SameValueOperatorVt
 pub static STRING_CONCAT_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringConcatOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringConcatOperatorVtable {
             destroy: StringConcatOperator::destroy,
             delete: |p0| unsafe {
@@ -19660,7 +19720,7 @@ pub static STRING_CONCAT_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringConcatOper
 pub static STRING_EQUAL_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringEqualOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringEqualOperatorVtable {
             destroy: StringEqualOperator::destroy,
             delete: |p0| unsafe {
@@ -19679,7 +19739,7 @@ pub static STRING_FROM_SINGLE_CHAR_CODE_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<StringFromSingleCharCodeOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringFromSingleCharCodeOperatorVtable {
         destroy: StringFromSingleCharCodeOperator::destroy,
         delete: |p0| unsafe {
@@ -19698,7 +19758,7 @@ pub static STRING_FROM_SINGLE_CODE_POINT_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<StringFromSingleCodePointOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringFromSingleCodePointOperatorVtable {
         destroy: StringFromSingleCodePointOperator::destroy,
         delete: |p0| unsafe {
@@ -19716,7 +19776,7 @@ pub static STRING_FROM_SINGLE_CODE_POINT_OPERATOR_VTABLE: rt::Const<(
 pub static STRING_INDEX_OF_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringIndexOfOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringIndexOfOperatorVtable {
             destroy: StringIndexOfOperator::destroy,
             delete: |p0| unsafe {
@@ -19734,7 +19794,7 @@ pub static STRING_INDEX_OF_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringIndexOfO
 pub static STRING_LENGTH_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringLengthOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringLengthOperatorVtable {
             destroy: StringLengthOperator::destroy,
             delete: |p0| unsafe {
@@ -19752,7 +19812,7 @@ pub static STRING_LENGTH_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringLengthOper
 pub static STRING_LESS_THAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringLessThanOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringLessThanOperatorVtable {
             destroy: StringLessThanOperator::destroy,
             delete: |p0| unsafe {
@@ -19770,7 +19830,7 @@ pub static STRING_LESS_THAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringLessTha
 pub static STRING_LESS_THAN_OR_EQUAL_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringLessThanOrEqualOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringLessThanOrEqualOperatorVtable {
             destroy: StringLessThanOrEqualOperator::destroy,
             delete: |p0| unsafe {
@@ -19789,7 +19849,7 @@ pub static STRING_OR_ODDBALL_STRICT_EQUAL_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<StringOrOddballStrictEqualOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringOrOddballStrictEqualOperatorVtable {
         destroy: StringOrOddballStrictEqualOperator::destroy,
         delete: |p0| unsafe {
@@ -19807,7 +19867,7 @@ pub static STRING_OR_ODDBALL_STRICT_EQUAL_OPERATOR_VTABLE: rt::Const<(
 pub static STRING_TO_NUMBER_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringToNumberOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringToNumberOperatorVtable {
             destroy: StringToNumberOperator::destroy,
             delete: |p0| unsafe {
@@ -19825,7 +19885,7 @@ pub static STRING_TO_NUMBER_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringToNumbe
 pub static STRING_WRAPPER_LENGTH_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringWrapperLengthOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringWrapperLengthOperatorVtable {
             destroy: StringWrapperLengthOperator::destroy,
             delete: |p0| unsafe {
@@ -19843,7 +19903,7 @@ pub static STRING_WRAPPER_LENGTH_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringWr
 pub static TO_BOOLEAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToBooleanOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ToBooleanOperatorVtable {
             destroy: ToBooleanOperator::destroy,
             delete: |p0| unsafe {
@@ -19861,7 +19921,7 @@ pub static TO_BOOLEAN_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToBooleanOperatorVt
 pub static TRUNCATE_BIGINT_TO_WORD64_OPERATOR_VTABLE: rt::Const<(rt::VTable<TruncateBigIntToWord64OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TruncateBigIntToWord64OperatorVtable {
             destroy: TruncateBigIntToWord64Operator::destroy,
             delete: |p0| unsafe {
@@ -19880,7 +19940,7 @@ pub static TRUNCATE_NUMBER_OR_ODDBALL_OR_HOLE_TO_WORD32_OPERATOR_VTABLE: rt::Con
     rt::VTable<TruncateNumberOrOddballOrHoleToWord32OperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TruncateNumberOrOddballOrHoleToWord32OperatorVtable {
         destroy: TruncateNumberOrOddballOrHoleToWord32Operator::destroy,
         delete: |p0| unsafe {
@@ -19902,7 +19962,7 @@ pub static TRUNCATE_NUMBER_OR_ODDBALL_TO_WORD32_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<TruncateNumberOrOddballToWord32OperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TruncateNumberOrOddballToWord32OperatorVtable {
         destroy: TruncateNumberOrOddballToWord32Operator::destroy,
         delete: |p0| unsafe {
@@ -19921,7 +19981,7 @@ pub static TRUNCATE_SMI_OR_HOLE_TO_WORD32_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<TruncateSmiOrHoleToWord32OperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TruncateSmiOrHoleToWord32OperatorVtable {
         destroy: TruncateSmiOrHoleToWord32Operator::destroy,
         delete: |p0| unsafe {
@@ -19940,7 +20000,7 @@ pub static TRUNCATE_TAGGED_POINTER_TO_BIT_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<TruncateTaggedPointerToBitOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TruncateTaggedPointerToBitOperatorVtable {
         destroy: TruncateTaggedPointerToBitOperator::destroy,
         delete: |p0| unsafe {
@@ -19958,7 +20018,7 @@ pub static TRUNCATE_TAGGED_POINTER_TO_BIT_OPERATOR_VTABLE: rt::Const<(
 pub static TRUNCATE_TAGGED_TO_BIT_OPERATOR_VTABLE: rt::Const<(rt::VTable<TruncateTaggedToBitOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TruncateTaggedToBitOperatorVtable {
             destroy: TruncateTaggedToBitOperator::destroy,
             delete: |p0| unsafe {
@@ -19976,7 +20036,7 @@ pub static TRUNCATE_TAGGED_TO_BIT_OPERATOR_VTABLE: rt::Const<(rt::VTable<Truncat
 pub static TRUNCATE_TAGGED_TO_FLOAT64_OPERATOR_VTABLE: rt::Const<(rt::VTable<TruncateTaggedToFloat64OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TruncateTaggedToFloat64OperatorVtable {
             destroy: TruncateTaggedToFloat64Operator::destroy,
             delete: |p0| unsafe {
@@ -19995,7 +20055,7 @@ pub static TRUNCATE_TAGGED_TO_FLOAT64_PRESERVE_UNDEFINED_OPERATOR_VTABLE: rt::Co
     rt::VTable<TruncateTaggedToFloat64PreserveUndefinedOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TruncateTaggedToFloat64PreserveUndefinedOperatorVtable {
         destroy: TruncateTaggedToFloat64PreserveUndefinedOperator::destroy,
         delete: |p0| unsafe {
@@ -20015,7 +20075,7 @@ pub static TRUNCATE_TAGGED_TO_FLOAT64_PRESERVE_UNDEFINED_OPERATOR_VTABLE: rt::Co
 
 pub static TYPE_OF_OPERATOR_VTABLE: rt::Const<(rt::VTable<TypeOfOperatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypeOfOperatorVtable {
         destroy: TypeOfOperator::destroy,
         delete: |p0| unsafe {
@@ -20033,7 +20093,7 @@ pub static TYPE_OF_OPERATOR_VTABLE: rt::Const<(rt::VTable<TypeOfOperatorVtable>,
 pub static UNSIGNED32_DIVIDE_OPERATOR_VTABLE: rt::Const<(rt::VTable<Unsigned32DivideOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Unsigned32DivideOperatorVtable {
             destroy: Unsigned32DivideOperator::destroy,
             delete: |p0| unsafe {
@@ -20136,7 +20196,7 @@ impl StringSubstringOperator {
 pub static BIGINT_ADD_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntAddOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BigIntAddOperatorVtable {
             destroy: BigIntAddOperator::destroy,
             delete: |p0| unsafe {
@@ -20154,7 +20214,7 @@ pub static BIGINT_ADD_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntAddOperatorVt
 pub static BIGINT_BITWISE_AND_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntBitwiseAndOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BigIntBitwiseAndOperatorVtable {
             destroy: BigIntBitwiseAndOperator::destroy,
             delete: |p0| unsafe {
@@ -20172,7 +20232,7 @@ pub static BIGINT_BITWISE_AND_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntBitwi
 pub static BIGINT_BITWISE_OR_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntBitwiseOrOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BigIntBitwiseOrOperatorVtable {
             destroy: BigIntBitwiseOrOperator::destroy,
             delete: |p0| unsafe {
@@ -20190,7 +20250,7 @@ pub static BIGINT_BITWISE_OR_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntBitwis
 pub static BIGINT_BITWISE_XOR_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntBitwiseXorOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BigIntBitwiseXorOperatorVtable {
             destroy: BigIntBitwiseXorOperator::destroy,
             delete: |p0| unsafe {
@@ -20208,7 +20268,7 @@ pub static BIGINT_BITWISE_XOR_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntBitwi
 pub static BIGINT_DIVIDE_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntDivideOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BigIntDivideOperatorVtable {
             destroy: BigIntDivideOperator::destroy,
             delete: |p0| unsafe {
@@ -20226,7 +20286,7 @@ pub static BIGINT_DIVIDE_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntDivideOper
 pub static BIGINT_MODULUS_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntModulusOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BigIntModulusOperatorVtable {
             destroy: BigIntModulusOperator::destroy,
             delete: |p0| unsafe {
@@ -20244,7 +20304,7 @@ pub static BIGINT_MODULUS_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntModulusOp
 pub static BIGINT_MULTIPLY_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntMultiplyOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BigIntMultiplyOperatorVtable {
             destroy: BigIntMultiplyOperator::destroy,
             delete: |p0| unsafe {
@@ -20262,7 +20322,7 @@ pub static BIGINT_MULTIPLY_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntMultiply
 pub static BIGINT_SHIFT_LEFT_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntShiftLeftOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BigIntShiftLeftOperatorVtable {
             destroy: BigIntShiftLeftOperator::destroy,
             delete: |p0| unsafe {
@@ -20280,7 +20340,7 @@ pub static BIGINT_SHIFT_LEFT_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntShiftL
 pub static BIGINT_SHIFT_RIGHT_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntShiftRightOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BigIntShiftRightOperatorVtable {
             destroy: BigIntShiftRightOperator::destroy,
             delete: |p0| unsafe {
@@ -20298,7 +20358,7 @@ pub static BIGINT_SHIFT_RIGHT_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntShift
 pub static BIGINT_SUBTRACT_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntSubtractOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BigIntSubtractOperatorVtable {
             destroy: BigIntSubtractOperator::destroy,
             delete: |p0| unsafe {
@@ -20315,7 +20375,7 @@ pub static BIGINT_SUBTRACT_OPERATOR_VTABLE: rt::Const<(rt::VTable<BigIntSubtract
 
 pub static DATE_NOW_OPERATOR_VTABLE: rt::Const<(rt::VTable<DateNowOperatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DateNowOperatorVtable {
         destroy: DateNowOperator::destroy,
         delete: |p0| unsafe {
@@ -20333,7 +20393,7 @@ pub static DATE_NOW_OPERATOR_VTABLE: rt::Const<(rt::VTable<DateNowOperatorVtable
 pub static DOUBLE_ARRAY_MAX_OPERATOR_VTABLE: rt::Const<(rt::VTable<DoubleArrayMaxOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DoubleArrayMaxOperatorVtable {
             destroy: DoubleArrayMaxOperator::destroy,
             delete: |p0| unsafe {
@@ -20351,7 +20411,7 @@ pub static DOUBLE_ARRAY_MAX_OPERATOR_VTABLE: rt::Const<(rt::VTable<DoubleArrayMa
 pub static DOUBLE_ARRAY_MIN_OPERATOR_VTABLE: rt::Const<(rt::VTable<DoubleArrayMinOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DoubleArrayMinOperatorVtable {
             destroy: DoubleArrayMinOperator::destroy,
             delete: |p0| unsafe {
@@ -20369,7 +20429,7 @@ pub static DOUBLE_ARRAY_MIN_OPERATOR_VTABLE: rt::Const<(rt::VTable<DoubleArrayMi
 pub static STRING_CHAR_CODE_AT_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringCharCodeAtOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringCharCodeAtOperatorVtable {
             destroy: StringCharCodeAtOperator::destroy,
             delete: |p0| unsafe {
@@ -20387,7 +20447,7 @@ pub static STRING_CHAR_CODE_AT_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringChar
 pub static STRING_CODE_POINT_AT_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringCodePointAtOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringCodePointAtOperatorVtable {
             destroy: StringCodePointAtOperator::destroy,
             delete: |p0| unsafe {
@@ -20405,7 +20465,7 @@ pub static STRING_CODE_POINT_AT_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringCod
 pub static STRING_FROM_CODE_POINT_AT_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringFromCodePointAtOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringFromCodePointAtOperatorVtable {
             destroy: StringFromCodePointAtOperator::destroy,
             delete: |p0| unsafe {
@@ -20423,7 +20483,7 @@ pub static STRING_FROM_CODE_POINT_AT_OPERATOR_VTABLE: rt::Const<(rt::VTable<Stri
 pub static STRING_SUBSTRING_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringSubstringOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringSubstringOperatorVtable {
             destroy: StringSubstringOperator::destroy,
             delete: |p0| unsafe {
@@ -20547,7 +20607,7 @@ pub static CHECK_EQUALS_INTERNALIZED_STRING_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<CheckEqualsInternalizedStringOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckEqualsInternalizedStringOperatorVtable {
         destroy: CheckEqualsInternalizedStringOperator::destroy,
         delete: |p0| unsafe {
@@ -20565,7 +20625,7 @@ pub static CHECK_EQUALS_INTERNALIZED_STRING_OPERATOR_VTABLE: rt::Const<(
 pub static CHECK_EQUALS_SYMBOL_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckEqualsSymbolOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckEqualsSymbolOperatorVtable {
             destroy: CheckEqualsSymbolOperator::destroy,
             delete: |p0| unsafe {
@@ -20583,7 +20643,7 @@ pub static CHECK_EQUALS_SYMBOL_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckEqual
 pub static CHECK_HEAP_OBJECT_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckHeapObjectOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckHeapObjectOperatorVtable {
             destroy: CheckHeapObjectOperator::destroy,
             delete: |p0| unsafe {
@@ -20601,7 +20661,7 @@ pub static CHECK_HEAP_OBJECT_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckHeapObj
 pub static CHECK_INTERNALIZED_STRING_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckInternalizedStringOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckInternalizedStringOperatorVtable {
             destroy: CheckInternalizedStringOperator::destroy,
             delete: |p0| unsafe {
@@ -20619,7 +20679,7 @@ pub static CHECK_INTERNALIZED_STRING_OPERATOR_VTABLE: rt::Const<(rt::VTable<Chec
 pub static CHECK_NOT_TAGGED_HOLE_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckNotTaggedHoleOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckNotTaggedHoleOperatorVtable {
             destroy: CheckNotTaggedHoleOperator::destroy,
             delete: |p0| unsafe {
@@ -20637,7 +20697,7 @@ pub static CHECK_NOT_TAGGED_HOLE_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckNot
 pub static CHECK_RECEIVER_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckReceiverOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckReceiverOperatorVtable {
             destroy: CheckReceiverOperator::destroy,
             delete: |p0| unsafe {
@@ -20656,7 +20716,7 @@ pub static CHECK_RECEIVER_OR_NULL_OR_UNDEFINED_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<CheckReceiverOrNullOrUndefinedOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckReceiverOrNullOrUndefinedOperatorVtable {
         destroy: CheckReceiverOrNullOrUndefinedOperator::destroy,
         delete: |p0| unsafe {
@@ -20674,7 +20734,7 @@ pub static CHECK_RECEIVER_OR_NULL_OR_UNDEFINED_OPERATOR_VTABLE: rt::Const<(
 pub static CHECK_SYMBOL_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckSymbolOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckSymbolOperatorVtable {
             destroy: CheckSymbolOperator::destroy,
             delete: |p0| unsafe {
@@ -20693,7 +20753,7 @@ pub static CHECKED_ADDITIVE_SAFE_INTEGER_ADD_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<CheckedAdditiveSafeIntegerAddOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckedAdditiveSafeIntegerAddOperatorVtable {
         destroy: CheckedAdditiveSafeIntegerAddOperator::destroy,
         delete: |p0| unsafe {
@@ -20712,7 +20772,7 @@ pub static CHECKED_ADDITIVE_SAFE_INTEGER_SUB_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<CheckedAdditiveSafeIntegerSubOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckedAdditiveSafeIntegerSubOperatorVtable {
         destroy: CheckedAdditiveSafeIntegerSubOperator::destroy,
         delete: |p0| unsafe {
@@ -20730,7 +20790,7 @@ pub static CHECKED_ADDITIVE_SAFE_INTEGER_SUB_OPERATOR_VTABLE: rt::Const<(
 pub static CHECKED_INT32_ADD_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt32AddOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedInt32AddOperatorVtable {
             destroy: CheckedInt32AddOperator::destroy,
             delete: |p0| unsafe {
@@ -20748,7 +20808,7 @@ pub static CHECKED_INT32_ADD_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt32
 pub static CHECKED_INT32_DIV_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt32DivOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedInt32DivOperatorVtable {
             destroy: CheckedInt32DivOperator::destroy,
             delete: |p0| unsafe {
@@ -20766,7 +20826,7 @@ pub static CHECKED_INT32_DIV_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt32
 pub static CHECKED_INT32_MOD_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt32ModOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedInt32ModOperatorVtable {
             destroy: CheckedInt32ModOperator::destroy,
             delete: |p0| unsafe {
@@ -20784,7 +20844,7 @@ pub static CHECKED_INT32_MOD_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt32
 pub static CHECKED_INT32_SUB_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt32SubOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedInt32SubOperatorVtable {
             destroy: CheckedInt32SubOperator::destroy,
             delete: |p0| unsafe {
@@ -20802,7 +20862,7 @@ pub static CHECKED_INT32_SUB_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt32
 pub static CHECKED_INT64_ADD_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt64AddOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedInt64AddOperatorVtable {
             destroy: CheckedInt64AddOperator::destroy,
             delete: |p0| unsafe {
@@ -20820,7 +20880,7 @@ pub static CHECKED_INT64_ADD_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt64
 pub static CHECKED_INT64_DIV_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt64DivOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedInt64DivOperatorVtable {
             destroy: CheckedInt64DivOperator::destroy,
             delete: |p0| unsafe {
@@ -20838,7 +20898,7 @@ pub static CHECKED_INT64_DIV_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt64
 pub static CHECKED_INT64_MOD_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt64ModOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedInt64ModOperatorVtable {
             destroy: CheckedInt64ModOperator::destroy,
             delete: |p0| unsafe {
@@ -20856,7 +20916,7 @@ pub static CHECKED_INT64_MOD_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt64
 pub static CHECKED_INT64_MUL_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt64MulOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedInt64MulOperatorVtable {
             destroy: CheckedInt64MulOperator::destroy,
             delete: |p0| unsafe {
@@ -20874,7 +20934,7 @@ pub static CHECKED_INT64_MUL_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt64
 pub static CHECKED_INT64_SUB_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt64SubOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedInt64SubOperatorVtable {
             destroy: CheckedInt64SubOperator::destroy,
             delete: |p0| unsafe {
@@ -20892,7 +20952,7 @@ pub static CHECKED_INT64_SUB_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt64
 pub static CHECKED_UINT32_DIV_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedUint32DivOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedUint32DivOperatorVtable {
             destroy: CheckedUint32DivOperator::destroy,
             delete: |p0| unsafe {
@@ -20910,7 +20970,7 @@ pub static CHECKED_UINT32_DIV_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedUint
 pub static CHECKED_UINT32_MOD_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedUint32ModOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedUint32ModOperatorVtable {
             destroy: CheckedUint32ModOperator::destroy,
             delete: |p0| unsafe {
@@ -21096,7 +21156,7 @@ impl CheckedUint64ToTaggedSignedOperator {
 pub static CHECK_BIGINT_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckBigIntOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckBigIntOperatorVtable {
             destroy: CheckBigIntOperator::destroy,
             delete: |p0| unsafe {
@@ -21110,14 +21170,14 @@ pub static CHECK_BIGINT_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckBigIntOperat
                 <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -21129,7 +21189,7 @@ pub static CHECK_BIGINT_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckBigIntOperat
 pub static CHECK_NUMBER_FITS_INT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckNumberFitsInt32OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckNumberFitsInt32OperatorVtable {
             destroy: CheckNumberFitsInt32Operator::destroy,
             delete: |p0| unsafe {
@@ -21143,14 +21203,14 @@ pub static CHECK_NUMBER_FITS_INT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckN
                 <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -21162,7 +21222,7 @@ pub static CHECK_NUMBER_FITS_INT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckN
 pub static CHECK_NUMBER_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckNumberOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckNumberOperatorVtable {
             destroy: CheckNumberOperator::destroy,
             delete: |p0| unsafe {
@@ -21176,14 +21236,14 @@ pub static CHECK_NUMBER_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckNumberOperat
                 <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -21195,7 +21255,7 @@ pub static CHECK_NUMBER_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckNumberOperat
 pub static CHECK_NUMBER_OR_UNDEFINED_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckNumberOrUndefinedOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckNumberOrUndefinedOperatorVtable {
             destroy: CheckNumberOrUndefinedOperator::destroy,
             delete: |p0| unsafe {
@@ -21209,14 +21269,14 @@ pub static CHECK_NUMBER_OR_UNDEFINED_OPERATOR_VTABLE: rt::Const<(rt::VTable<Chec
                 <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -21227,7 +21287,7 @@ pub static CHECK_NUMBER_OR_UNDEFINED_OPERATOR_VTABLE: rt::Const<(rt::VTable<Chec
 
 pub static CHECK_SMI_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckSmiOperatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckSmiOperatorVtable {
         destroy: CheckSmiOperator::destroy,
         delete: |p0| unsafe {
@@ -21241,14 +21301,10 @@ pub static CHECK_SMI_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckSmiOperatorVtab
             <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_to_impl_ostream(
-                p0 as *const Operator1<CheckParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckParameters>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -21260,7 +21316,7 @@ pub static CHECK_SMI_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckSmiOperatorVtab
 pub static CHECK_STRING_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckStringOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckStringOperatorVtable {
             destroy: CheckStringOperator::destroy,
             delete: |p0| unsafe {
@@ -21274,14 +21330,14 @@ pub static CHECK_STRING_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckStringOperat
                 <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -21293,7 +21349,7 @@ pub static CHECK_STRING_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckStringOperat
 pub static CHECK_STRING_OR_ODDBALL_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckStringOrOddballOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckStringOrOddballOperatorVtable {
             destroy: CheckStringOrOddballOperator::destroy,
             delete: |p0| unsafe {
@@ -21307,14 +21363,14 @@ pub static CHECK_STRING_OR_ODDBALL_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckS
                 <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -21327,7 +21383,7 @@ pub static CHECK_STRING_OR_STRING_WRAPPER_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<CheckStringOrStringWrapperOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckStringOrStringWrapperOperatorVtable {
         destroy: CheckStringOrStringWrapperOperator::destroy,
         delete: |p0| unsafe {
@@ -21341,14 +21397,10 @@ pub static CHECK_STRING_OR_STRING_WRAPPER_OPERATOR_VTABLE: rt::Const<(
             <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_to_impl_ostream(
-                p0 as *const Operator1<CheckParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckParameters>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -21360,7 +21412,7 @@ pub static CHECK_STRING_OR_STRING_WRAPPER_OPERATOR_VTABLE: rt::Const<(
 pub static CHECKED_BIGINT_TO_BIGINT64_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedBigIntToBigInt64OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedBigIntToBigInt64OperatorVtable {
             destroy: CheckedBigIntToBigInt64Operator::destroy,
             delete: |p0| unsafe {
@@ -21374,14 +21426,14 @@ pub static CHECKED_BIGINT_TO_BIGINT64_OPERATOR_VTABLE: rt::Const<(rt::VTable<Che
                 <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -21394,7 +21446,7 @@ pub static CHECKED_INT32_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<CheckedInt32ToTaggedSignedOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckedInt32ToTaggedSignedOperatorVtable {
         destroy: CheckedInt32ToTaggedSignedOperator::destroy,
         delete: |p0| unsafe {
@@ -21408,14 +21460,10 @@ pub static CHECKED_INT32_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
             <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_to_impl_ostream(
-                p0 as *const Operator1<CheckParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckParameters>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -21427,7 +21475,7 @@ pub static CHECKED_INT32_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
 pub static CHECKED_INT32_TO_UINT64_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt32ToUint64OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedInt32ToUint64OperatorVtable {
             destroy: CheckedInt32ToUint64Operator::destroy,
             delete: |p0| unsafe {
@@ -21441,14 +21489,14 @@ pub static CHECKED_INT32_TO_UINT64_OPERATOR_VTABLE: rt::Const<(rt::VTable<Checke
                 <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -21461,7 +21509,7 @@ pub static CHECKED_INT64_TO_ADDITIVE_SAFE_INTEGER_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<CheckedInt64ToAdditiveSafeIntegerOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckedInt64ToAdditiveSafeIntegerOperatorVtable {
         destroy: CheckedInt64ToAdditiveSafeIntegerOperator::destroy,
         delete: |p0| unsafe {
@@ -21475,14 +21523,10 @@ pub static CHECKED_INT64_TO_ADDITIVE_SAFE_INTEGER_OPERATOR_VTABLE: rt::Const<(
             <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_to_impl_ostream(
-                p0 as *const Operator1<CheckParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckParameters>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -21494,7 +21538,7 @@ pub static CHECKED_INT64_TO_ADDITIVE_SAFE_INTEGER_OPERATOR_VTABLE: rt::Const<(
 pub static CHECKED_INT64_TO_INT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt64ToInt32OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedInt64ToInt32OperatorVtable {
             destroy: CheckedInt64ToInt32Operator::destroy,
             delete: |p0| unsafe {
@@ -21508,14 +21552,14 @@ pub static CHECKED_INT64_TO_INT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<Checked
                 <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -21528,7 +21572,7 @@ pub static CHECKED_INT64_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<CheckedInt64ToTaggedSignedOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckedInt64ToTaggedSignedOperatorVtable {
         destroy: CheckedInt64ToTaggedSignedOperator::destroy,
         delete: |p0| unsafe {
@@ -21542,14 +21586,10 @@ pub static CHECKED_INT64_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
             <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_to_impl_ostream(
-                p0 as *const Operator1<CheckParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckParameters>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -21561,7 +21601,7 @@ pub static CHECKED_INT64_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
 pub static CHECKED_INT64_TO_UINT64_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedInt64ToUint64OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedInt64ToUint64OperatorVtable {
             destroy: CheckedInt64ToUint64Operator::destroy,
             delete: |p0| unsafe {
@@ -21575,14 +21615,14 @@ pub static CHECKED_INT64_TO_UINT64_OPERATOR_VTABLE: rt::Const<(rt::VTable<Checke
                 <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -21595,7 +21635,7 @@ pub static CHECKED_TAGGED_SIGNED_TO_INT32_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<CheckedTaggedSignedToInt32OperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckedTaggedSignedToInt32OperatorVtable {
         destroy: CheckedTaggedSignedToInt32Operator::destroy,
         delete: |p0| unsafe {
@@ -21609,14 +21649,10 @@ pub static CHECKED_TAGGED_SIGNED_TO_INT32_OPERATOR_VTABLE: rt::Const<(
             <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_to_impl_ostream(
-                p0 as *const Operator1<CheckParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckParameters>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -21629,7 +21665,7 @@ pub static CHECKED_TAGGED_TO_ARRAY_INDEX_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<CheckedTaggedToArrayIndexOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckedTaggedToArrayIndexOperatorVtable {
         destroy: CheckedTaggedToArrayIndexOperator::destroy,
         delete: |p0| unsafe {
@@ -21643,14 +21679,10 @@ pub static CHECKED_TAGGED_TO_ARRAY_INDEX_OPERATOR_VTABLE: rt::Const<(
             <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_to_impl_ostream(
-                p0 as *const Operator1<CheckParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckParameters>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -21663,7 +21695,7 @@ pub static CHECKED_TAGGED_TO_TAGGED_POINTER_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<CheckedTaggedToTaggedPointerOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckedTaggedToTaggedPointerOperatorVtable {
         destroy: CheckedTaggedToTaggedPointerOperator::destroy,
         delete: |p0| unsafe {
@@ -21677,14 +21709,10 @@ pub static CHECKED_TAGGED_TO_TAGGED_POINTER_OPERATOR_VTABLE: rt::Const<(
             <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_to_impl_ostream(
-                p0 as *const Operator1<CheckParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckParameters>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -21697,7 +21725,7 @@ pub static CHECKED_TAGGED_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<CheckedTaggedToTaggedSignedOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckedTaggedToTaggedSignedOperatorVtable {
         destroy: CheckedTaggedToTaggedSignedOperator::destroy,
         delete: |p0| unsafe {
@@ -21711,14 +21739,10 @@ pub static CHECKED_TAGGED_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
             <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_to_impl_ostream(
-                p0 as *const Operator1<CheckParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckParameters>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -21730,7 +21754,7 @@ pub static CHECKED_TAGGED_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
 pub static CHECKED_UINT32_TO_INT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedUint32ToInt32OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedUint32ToInt32OperatorVtable {
             destroy: CheckedUint32ToInt32Operator::destroy,
             delete: |p0| unsafe {
@@ -21744,14 +21768,14 @@ pub static CHECKED_UINT32_TO_INT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<Checke
                 <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -21764,7 +21788,7 @@ pub static CHECKED_UINT32_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<CheckedUint32ToTaggedSignedOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckedUint32ToTaggedSignedOperatorVtable {
         destroy: CheckedUint32ToTaggedSignedOperator::destroy,
         delete: |p0| unsafe {
@@ -21778,14 +21802,10 @@ pub static CHECKED_UINT32_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
             <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_to_impl_ostream(
-                p0 as *const Operator1<CheckParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckParameters>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -21797,7 +21817,7 @@ pub static CHECKED_UINT32_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
 pub static CHECKED_UINT64_TO_INT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedUint64ToInt32OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedUint64ToInt32OperatorVtable {
             destroy: CheckedUint64ToInt32Operator::destroy,
             delete: |p0| unsafe {
@@ -21811,14 +21831,14 @@ pub static CHECKED_UINT64_TO_INT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<Checke
                 <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -21830,7 +21850,7 @@ pub static CHECKED_UINT64_TO_INT32_OPERATOR_VTABLE: rt::Const<(rt::VTable<Checke
 pub static CHECKED_UINT64_TO_INT64_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedUint64ToInt64OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedUint64ToInt64OperatorVtable {
             destroy: CheckedUint64ToInt64Operator::destroy,
             delete: |p0| unsafe {
@@ -21844,14 +21864,14 @@ pub static CHECKED_UINT64_TO_INT64_OPERATOR_VTABLE: rt::Const<(rt::VTable<Checke
                 <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -21864,7 +21884,7 @@ pub static CHECKED_UINT64_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<CheckedUint64ToTaggedSignedOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckedUint64ToTaggedSignedOperatorVtable {
         destroy: CheckedUint64ToTaggedSignedOperator::destroy,
         delete: |p0| unsafe {
@@ -21878,14 +21898,10 @@ pub static CHECKED_UINT64_TO_TAGGED_SIGNED_OPERATOR_VTABLE: rt::Const<(
             <Operator1<CheckParameters>>::hash_code_check_parameters(p0 as *const Operator1<CheckParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_to_impl_ostream(
-                p0 as *const Operator1<CheckParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckParameters>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -21915,7 +21931,7 @@ impl CheckedUint64BoundsOperator {
 pub static CHECKED_UINT32_BOUNDS_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedUint32BoundsOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedUint32BoundsOperatorVtable {
             destroy: CheckedUint32BoundsOperator::destroy,
             delete: |p0| unsafe {
@@ -21934,14 +21950,14 @@ pub static CHECKED_UINT32_BOUNDS_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedU
                 )
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckBoundsParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckBoundsParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckBoundsParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckBoundsParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -21953,7 +21969,7 @@ pub static CHECKED_UINT32_BOUNDS_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedU
 pub static CHECKED_UINT64_BOUNDS_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedUint64BoundsOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckedUint64BoundsOperatorVtable {
             destroy: CheckedUint64BoundsOperator::destroy,
             delete: |p0| unsafe {
@@ -21972,14 +21988,14 @@ pub static CHECKED_UINT64_BOUNDS_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckedU
                 )
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckBoundsParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckBoundsParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckBoundsParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckBoundsParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -22000,7 +22016,7 @@ impl CheckBoundsOperator {
 pub static CHECK_BOUNDS_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckBoundsOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckBoundsOperatorVtable {
             destroy: CheckBoundsOperator::destroy,
             delete: |p0| unsafe {
@@ -22019,14 +22035,14 @@ pub static CHECK_BOUNDS_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckBoundsOperat
                 )
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckBoundsParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckBoundsParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckBoundsParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckBoundsParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -22039,7 +22055,7 @@ pub static CHECK_IF_OPERATOR_ARRAY_BUFFER_WAS_DETACHED_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::ArrayBufferWasDetached as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::ArrayBufferWasDetached as u8 }> {
         destroy:
             CheckIfOperator::<{ DeoptimizeReason::ArrayBufferWasDetached as u8 }>::destroy_array_buffer_was_detached,
@@ -22059,14 +22075,14 @@ pub static CHECK_IF_OPERATOR_ARRAY_BUFFER_WAS_DETACHED_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -22079,7 +22095,7 @@ pub static CHECK_IF_OPERATOR_ARRAY_LENGTH_CHANGED_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::ArrayLengthChanged as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::ArrayLengthChanged as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::ArrayLengthChanged as u8 }>::destroy_array_length_changed,
         delete: |p0| unsafe {
@@ -22096,14 +22112,14 @@ pub static CHECK_IF_OPERATOR_ARRAY_LENGTH_CHANGED_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -22116,7 +22132,7 @@ pub static CHECK_IF_OPERATOR_BIGINT_TOO_BIG_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::BigIntTooBig as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::BigIntTooBig as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::BigIntTooBig as u8 }>::destroy_bigint_too_big,
         delete: |p0| unsafe {
@@ -22133,14 +22149,14 @@ pub static CHECK_IF_OPERATOR_BIGINT_TOO_BIG_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -22153,7 +22169,7 @@ pub static CHECK_IF_OPERATOR_COULD_NOT_GROW_ELEMENTS_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::CouldNotGrowElements as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::CouldNotGrowElements as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::CouldNotGrowElements as u8 }>::destroy_could_not_grow_elements,
         delete: |p0| unsafe {
@@ -22170,14 +22186,14 @@ pub static CHECK_IF_OPERATOR_COULD_NOT_GROW_ELEMENTS_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -22190,7 +22206,7 @@ pub static CHECK_IF_OPERATOR_COW_ARRAY_ELEMENTS_CHANGED_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::CowArrayElementsChanged as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::CowArrayElementsChanged as u8 }> {
         destroy:
             CheckIfOperator::<{ DeoptimizeReason::CowArrayElementsChanged as u8 }>::destroy_cow_array_elements_changed,
@@ -22210,14 +22226,14 @@ pub static CHECK_IF_OPERATOR_COW_ARRAY_ELEMENTS_CHANGED_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -22230,7 +22246,7 @@ pub static CHECK_IF_OPERATOR_DEOPTIMIZE_NOW_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::DeoptimizeNow as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::DeoptimizeNow as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::DeoptimizeNow as u8 }>::destroy_deoptimize_now,
         delete: |p0| unsafe {
@@ -22247,14 +22263,14 @@ pub static CHECK_IF_OPERATOR_DEOPTIMIZE_NOW_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -22267,7 +22283,7 @@ pub static CHECK_IF_OPERATOR_DIVISION_BY_ZERO_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::DivisionByZero as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::DivisionByZero as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::DivisionByZero as u8 }>::destroy_division_by_zero,
         delete: |p0| unsafe {
@@ -22284,14 +22300,14 @@ pub static CHECK_IF_OPERATOR_DIVISION_BY_ZERO_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -22301,17 +22317,17 @@ pub static CHECK_IF_OPERATOR_DIVISION_BY_ZERO_VTABLE: rt::Const<(
 },));
 
 pub static CHECK_IF_OPERATOR_GREATER_THAN_MAX_FAST_ELEMENT_ARRAY_VTABLE: rt::Const<(rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::GreaterThanMaxFastElementArray as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::GreaterThanMaxFastElementArray as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::GreaterThanMaxFastElementArray as u8 }>::destroy_greater_than_max_fast_element_array, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::GreaterThanMaxFastElementArray as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::GreaterThanMaxFastElementArray as u8 }>::destroy_greater_than_max_fast_element_array, delete: |p0| unsafe {
         CheckIfOperator::<{ DeoptimizeReason::GreaterThanMaxFastElementArray as u8 }>::destroy_greater_than_max_fast_element_array(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckIfOperator<{ DeoptimizeReason::GreaterThanMaxFastElementArray as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECK_IF_OPERATOR_HOLE_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::Hole as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::Hole as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::Hole as u8 }>::destroy_hole,
         delete: |p0| unsafe {
@@ -22328,14 +22344,14 @@ pub static CHECK_IF_OPERATOR_HOLE_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -22348,7 +22364,7 @@ pub static CHECK_IF_OPERATOR_HOLE_OR_UNDEFINED_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::HoleOrUndefined as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::HoleOrUndefined as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::HoleOrUndefined as u8 }>::destroy_hole_or_undefined,
         delete: |p0| unsafe {
@@ -22365,14 +22381,14 @@ pub static CHECK_IF_OPERATOR_HOLE_OR_UNDEFINED_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -22385,7 +22401,7 @@ pub static CHECK_IF_OPERATOR_INSTANCE_MIGRATION_FAILED_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::InstanceMigrationFailed as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InstanceMigrationFailed as u8 }> {
         destroy:
             CheckIfOperator::<{ DeoptimizeReason::InstanceMigrationFailed as u8 }>::destroy_instance_migration_failed,
@@ -22405,14 +22421,14 @@ pub static CHECK_IF_OPERATOR_INSTANCE_MIGRATION_FAILED_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -22422,10 +22438,10 @@ pub static CHECK_IF_OPERATOR_INSTANCE_MIGRATION_FAILED_VTABLE: rt::Const<(
 },));
 
 pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_ARRAY_LITERAL_VTABLE: rt::Const<(rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::InsufficientTypeFeedbackForArrayLiteral as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForArrayLiteral as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForArrayLiteral as u8 }>::destroy_insufficient_type_feedback_for_array_literal, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForArrayLiteral as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForArrayLiteral as u8 }>::destroy_insufficient_type_feedback_for_array_literal, delete: |p0| unsafe {
         CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForArrayLiteral as u8 }>::destroy_insufficient_type_feedback_for_array_literal(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckIfOperator<{ DeoptimizeReason::InsufficientTypeFeedbackForArrayLiteral as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_BINARY_OPERATION_VTABLE: rt::Const<(
@@ -22435,7 +22451,7 @@ pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_BINARY_OPERATION_VTA
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForBinaryOperation as u8 }> {
                         destroy: CheckIfOperator::<
@@ -22464,14 +22480,14 @@ pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_BINARY_OPERATION_VTA
                             )
                         },
                         print_to_impl: |p0, p1, p2| unsafe {
-                            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+                            Operator1::print_to_impl_ostream(
                                 p0 as *const Operator1<CheckIfParameters>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
                             )
                         },
                         print_parameter: |p0, p1, p2| unsafe {
-                            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+                            Operator1::print_parameter_ostream(
                                 p0 as *const Operator1<CheckIfParameters>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
@@ -22483,10 +22499,10 @@ pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_BINARY_OPERATION_VTA
     );
 
 pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_CALL_VTABLE: rt::Const<(rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::InsufficientTypeFeedbackForCall as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForCall as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForCall as u8 }>::destroy_insufficient_type_feedback_for_call, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForCall as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForCall as u8 }>::destroy_insufficient_type_feedback_for_call, delete: |p0| unsafe {
         CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForCall as u8 }>::destroy_insufficient_type_feedback_for_call(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckIfOperator<{ DeoptimizeReason::InsufficientTypeFeedbackForCall as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_COMPARE_OPERATION_VTABLE: rt::Const<(
@@ -22496,7 +22512,7 @@ pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_COMPARE_OPERATION_VT
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForCompareOperation as u8 }> {
                         destroy: CheckIfOperator::<
@@ -22525,14 +22541,14 @@ pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_COMPARE_OPERATION_VT
                             )
                         },
                         print_to_impl: |p0, p1, p2| unsafe {
-                            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+                            Operator1::print_to_impl_ostream(
                                 p0 as *const Operator1<CheckIfParameters>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
                             )
                         },
                         print_parameter: |p0, p1, p2| unsafe {
-                            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+                            Operator1::print_parameter_ostream(
                                 p0 as *const Operator1<CheckIfParameters>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
@@ -22544,17 +22560,17 @@ pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_COMPARE_OPERATION_VT
     );
 
 pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_CONSTRUCT_VTABLE: rt::Const<(rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::InsufficientTypeFeedbackForConstruct as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForConstruct as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForConstruct as u8 }>::destroy_insufficient_type_feedback_for_construct, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForConstruct as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForConstruct as u8 }>::destroy_insufficient_type_feedback_for_construct, delete: |p0| unsafe {
         CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForConstruct as u8 }>::destroy_insufficient_type_feedback_for_construct(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckIfOperator<{ DeoptimizeReason::InsufficientTypeFeedbackForConstruct as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_FOR_IN_VTABLE: rt::Const<(rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::InsufficientTypeFeedbackForForIn as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForForIn as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForForIn as u8 }>::destroy_insufficient_type_feedback_for_for_in, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForForIn as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForForIn as u8 }>::destroy_insufficient_type_feedback_for_for_in, delete: |p0| unsafe {
         CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForForIn as u8 }>::destroy_insufficient_type_feedback_for_for_in(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckIfOperator<{ DeoptimizeReason::InsufficientTypeFeedbackForForIn as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_GENERIC_GLOBAL_ACCESS_VTABLE: rt::Const<(
@@ -22563,7 +22579,7 @@ pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_GENERIC_GLOBAL_ACCES
     (
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots:
                 CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericGlobalAccess as u8 }> {
                     destroy: CheckIfOperator::<
@@ -22592,14 +22608,14 @@ pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_GENERIC_GLOBAL_ACCES
                         )
                     },
                     print_to_impl: |p0, p1, p2| unsafe {
-                        <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+                        Operator1::print_to_impl_ostream(
                             p0 as *const Operator1<CheckIfParameters>,
                             p1,
                             PrintVerbosity::from_raw(p2),
                         )
                     },
                     print_parameter: |p0, p1, p2| unsafe {
-                        <Operator1<CheckIfParameters>>::print_parameter_ostream(
+                        Operator1::print_parameter_ostream(
                             p0 as *const Operator1<CheckIfParameters>,
                             p1,
                             PrintVerbosity::from_raw(p2),
@@ -22617,7 +22633,7 @@ pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_GENERIC_KEYED_ACCESS
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericKeyedAccess as u8 }> {
                         destroy: CheckIfOperator::<
@@ -22646,14 +22662,14 @@ pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_GENERIC_KEYED_ACCESS
                             )
                         },
                         print_to_impl: |p0, p1, p2| unsafe {
-                            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+                            Operator1::print_to_impl_ostream(
                                 p0 as *const Operator1<CheckIfParameters>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
                             )
                         },
                         print_parameter: |p0, p1, p2| unsafe {
-                            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+                            Operator1::print_parameter_ostream(
                                 p0 as *const Operator1<CheckIfParameters>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
@@ -22671,7 +22687,7 @@ pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_GENERIC_NAMED_ACCESS
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericNamedAccess as u8 }> {
                         destroy: CheckIfOperator::<
@@ -22700,14 +22716,14 @@ pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_GENERIC_NAMED_ACCESS
                             )
                         },
                         print_to_impl: |p0, p1, p2| unsafe {
-                            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+                            Operator1::print_to_impl_ostream(
                                 p0 as *const Operator1<CheckIfParameters>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
                             )
                         },
                         print_parameter: |p0, p1, p2| unsafe {
-                            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+                            Operator1::print_parameter_ostream(
                                 p0 as *const Operator1<CheckIfParameters>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
@@ -22719,38 +22735,38 @@ pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_GENERIC_NAMED_ACCESS
     );
 
 pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_INSTANCE_OF_VTABLE: rt::Const<(rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::InsufficientTypeFeedbackForInstanceOf as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForInstanceOf as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForInstanceOf as u8 }>::destroy_insufficient_type_feedback_for_instance_of, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForInstanceOf as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForInstanceOf as u8 }>::destroy_insufficient_type_feedback_for_instance_of, delete: |p0| unsafe {
         CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForInstanceOf as u8 }>::destroy_insufficient_type_feedback_for_instance_of(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckIfOperator<{ DeoptimizeReason::InsufficientTypeFeedbackForInstanceOf as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_OBJECT_LITERAL_VTABLE: rt::Const<(rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::InsufficientTypeFeedbackForObjectLiteral as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForObjectLiteral as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForObjectLiteral as u8 }>::destroy_insufficient_type_feedback_for_object_literal, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForObjectLiteral as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForObjectLiteral as u8 }>::destroy_insufficient_type_feedback_for_object_literal, delete: |p0| unsafe {
         CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForObjectLiteral as u8 }>::destroy_insufficient_type_feedback_for_object_literal(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckIfOperator<{ DeoptimizeReason::InsufficientTypeFeedbackForObjectLiteral as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_TYPE_OF_VTABLE: rt::Const<(rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::InsufficientTypeFeedbackForTypeOf as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForTypeOf as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForTypeOf as u8 }>::destroy_insufficient_type_feedback_for_type_of, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForTypeOf as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForTypeOf as u8 }>::destroy_insufficient_type_feedback_for_type_of, delete: |p0| unsafe {
         CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForTypeOf as u8 }>::destroy_insufficient_type_feedback_for_type_of(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckIfOperator<{ DeoptimizeReason::InsufficientTypeFeedbackForTypeOf as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECK_IF_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_UNARY_OPERATION_VTABLE: rt::Const<(rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::InsufficientTypeFeedbackForUnaryOperation as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForUnaryOperation as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForUnaryOperation as u8 }>::destroy_insufficient_type_feedback_for_unary_operation, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForUnaryOperation as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForUnaryOperation as u8 }>::destroy_insufficient_type_feedback_for_unary_operation, delete: |p0| unsafe {
         CheckIfOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForUnaryOperation as u8 }>::destroy_insufficient_type_feedback_for_unary_operation(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckIfOperator<{ DeoptimizeReason::InsufficientTypeFeedbackForUnaryOperation as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECK_IF_OPERATOR_KEYED_ACCESS_CHANGED_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::KeyedAccessChanged as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::KeyedAccessChanged as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::KeyedAccessChanged as u8 }>::destroy_keyed_access_changed,
         delete: |p0| unsafe {
@@ -22767,14 +22783,14 @@ pub static CHECK_IF_OPERATOR_KEYED_ACCESS_CHANGED_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -22787,7 +22803,7 @@ pub static CHECK_IF_OPERATOR_LOOP_SPECULATION_FAILED_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::LoopSpeculationFailed as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::LoopSpeculationFailed as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::LoopSpeculationFailed as u8 }>::destroy_loop_speculation_failed,
         delete: |p0| unsafe {
@@ -22804,14 +22820,14 @@ pub static CHECK_IF_OPERATOR_LOOP_SPECULATION_FAILED_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -22824,7 +22840,7 @@ pub static CHECK_IF_OPERATOR_LOST_PRECISION_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::LostPrecision as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::LostPrecision as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::LostPrecision as u8 }>::destroy_lost_precision,
         delete: |p0| unsafe {
@@ -22841,14 +22857,14 @@ pub static CHECK_IF_OPERATOR_LOST_PRECISION_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -22861,7 +22877,7 @@ pub static CHECK_IF_OPERATOR_LOST_PRECISION_OR_NAN_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::LostPrecisionOrNaN as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::LostPrecisionOrNaN as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::LostPrecisionOrNaN as u8 }>::destroy_lost_precision_or_nan,
         delete: |p0| unsafe {
@@ -22878,14 +22894,14 @@ pub static CHECK_IF_OPERATOR_LOST_PRECISION_OR_NAN_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -22898,7 +22914,7 @@ pub static CHECK_IF_OPERATOR_MINUS_ZERO_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::MinusZero as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::MinusZero as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::MinusZero as u8 }>::destroy_minus_zero,
         delete: |p0| unsafe {
@@ -22915,14 +22931,14 @@ pub static CHECK_IF_OPERATOR_MINUS_ZERO_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -22935,7 +22951,7 @@ pub static CHECK_IF_OPERATOR_NO_INITIAL_ELEMENT_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NoInitialElement as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NoInitialElement as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::NoInitialElement as u8 }>::destroy_no_initial_element,
         delete: |p0| unsafe {
@@ -22952,14 +22968,14 @@ pub static CHECK_IF_OPERATOR_NO_INITIAL_ELEMENT_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -22972,7 +22988,7 @@ pub static CHECK_IF_OPERATOR_NOT_A_BIGINT64_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotABigInt64 as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotABigInt64 as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::NotABigInt64 as u8 }>::destroy_not_a_bigint64,
         delete: |p0| unsafe {
@@ -22989,14 +23005,14 @@ pub static CHECK_IF_OPERATOR_NOT_A_BIGINT64_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23009,7 +23025,7 @@ pub static CHECK_IF_OPERATOR_NOT_A_BIGINT_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotABigInt as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotABigInt as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::NotABigInt as u8 }>::destroy_not_a_bigint,
         delete: |p0| unsafe {
@@ -23026,14 +23042,14 @@ pub static CHECK_IF_OPERATOR_NOT_A_BIGINT_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23046,7 +23062,7 @@ pub static CHECK_IF_OPERATOR_NOT_A_HEAP_NUMBER_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotAHeapNumber as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotAHeapNumber as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::NotAHeapNumber as u8 }>::destroy_not_a_heap_number,
         delete: |p0| unsafe {
@@ -23063,14 +23079,14 @@ pub static CHECK_IF_OPERATOR_NOT_A_HEAP_NUMBER_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23083,7 +23099,7 @@ pub static CHECK_IF_OPERATOR_NOT_A_JAVA_SCRIPT_OBJECT_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotAJavaScriptObject as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotAJavaScriptObject as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::NotAJavaScriptObject as u8 }>::destroy_not_a_java_script_object,
         delete: |p0| unsafe {
@@ -23100,14 +23116,14 @@ pub static CHECK_IF_OPERATOR_NOT_A_JAVA_SCRIPT_OBJECT_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23117,17 +23133,17 @@ pub static CHECK_IF_OPERATOR_NOT_A_JAVA_SCRIPT_OBJECT_VTABLE: rt::Const<(
 },));
 
 pub static CHECK_IF_OPERATOR_NOT_A_JAVA_SCRIPT_OBJECT_OR_NULL_OR_UNDEFINED_VTABLE: rt::Const<(rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotAJavaScriptObjectOrNullOrUndefined as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotAJavaScriptObjectOrNullOrUndefined as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::NotAJavaScriptObjectOrNullOrUndefined as u8 }>::destroy_not_a_java_script_object_or_null_or_undefined, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotAJavaScriptObjectOrNullOrUndefined as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::NotAJavaScriptObjectOrNullOrUndefined as u8 }>::destroy_not_a_java_script_object_or_null_or_undefined, delete: |p0| unsafe {
         CheckIfOperator::<{ DeoptimizeReason::NotAJavaScriptObjectOrNullOrUndefined as u8 }>::destroy_not_a_java_script_object_or_null_or_undefined(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckIfOperator<{ DeoptimizeReason::NotAJavaScriptObjectOrNullOrUndefined as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECK_IF_OPERATOR_NOT_A_NUMBER_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotANumber as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotANumber as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::NotANumber as u8 }>::destroy_not_a_number,
         delete: |p0| unsafe {
@@ -23144,14 +23160,14 @@ pub static CHECK_IF_OPERATOR_NOT_A_NUMBER_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23164,7 +23180,7 @@ pub static CHECK_IF_OPERATOR_NOT_A_NUMBER_OR_BOOLEAN_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotANumberOrBoolean as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotANumberOrBoolean as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::NotANumberOrBoolean as u8 }>::destroy_not_a_number_or_boolean,
         delete: |p0| unsafe {
@@ -23181,14 +23197,14 @@ pub static CHECK_IF_OPERATOR_NOT_A_NUMBER_OR_BOOLEAN_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23201,7 +23217,7 @@ pub static CHECK_IF_OPERATOR_NOT_A_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotANumberOrOddball as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotANumberOrOddball as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::NotANumberOrOddball as u8 }>::destroy_not_a_number_or_oddball,
         delete: |p0| unsafe {
@@ -23218,14 +23234,14 @@ pub static CHECK_IF_OPERATOR_NOT_A_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23238,7 +23254,7 @@ pub static CHECK_IF_OPERATOR_NOT_A_NUMBER_OR_UNDEFINED_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotANumberOrUndefined as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotANumberOrUndefined as u8 }> {
         destroy:
             CheckIfOperator::<{ DeoptimizeReason::NotANumberOrUndefined as u8 }>::destroy_not_a_number_or_undefined,
@@ -23256,14 +23272,14 @@ pub static CHECK_IF_OPERATOR_NOT_A_NUMBER_OR_UNDEFINED_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23276,7 +23292,7 @@ pub static CHECK_IF_OPERATOR_NOT_A_SMI_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotASmi as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotASmi as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::NotASmi as u8 }>::destroy_not_a_smi,
         delete: |p0| unsafe {
@@ -23293,14 +23309,14 @@ pub static CHECK_IF_OPERATOR_NOT_A_SMI_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23313,7 +23329,7 @@ pub static CHECK_IF_OPERATOR_NOT_A_STRING_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotAString as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotAString as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::NotAString as u8 }>::destroy_not_a_string,
         delete: |p0| unsafe {
@@ -23330,14 +23346,14 @@ pub static CHECK_IF_OPERATOR_NOT_A_STRING_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23350,7 +23366,7 @@ pub static CHECK_IF_OPERATOR_NOT_A_STRING_OR_ODDBALL_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotAStringOrOddball as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotAStringOrOddball as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::NotAStringOrOddball as u8 }>::destroy_not_a_string_or_oddball,
         delete: |p0| unsafe {
@@ -23367,14 +23383,14 @@ pub static CHECK_IF_OPERATOR_NOT_A_STRING_OR_ODDBALL_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23384,17 +23400,17 @@ pub static CHECK_IF_OPERATOR_NOT_A_STRING_OR_ODDBALL_VTABLE: rt::Const<(
 },));
 
 pub static CHECK_IF_OPERATOR_NOT_A_STRING_OR_STRING_WRAPPER_VTABLE: rt::Const<(rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotAStringOrStringWrapper as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotAStringOrStringWrapper as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::NotAStringOrStringWrapper as u8 }>::destroy_not_a_string_or_string_wrapper, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotAStringOrStringWrapper as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::NotAStringOrStringWrapper as u8 }>::destroy_not_a_string_or_string_wrapper, delete: |p0| unsafe {
         CheckIfOperator::<{ DeoptimizeReason::NotAStringOrStringWrapper as u8 }>::destroy_not_a_string_or_string_wrapper(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckIfOperator<{ DeoptimizeReason::NotAStringOrStringWrapper as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECK_IF_OPERATOR_NOT_A_SYMBOL_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotASymbol as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotASymbol as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::NotASymbol as u8 }>::destroy_not_a_symbol,
         delete: |p0| unsafe {
@@ -23411,14 +23427,14 @@ pub static CHECK_IF_OPERATOR_NOT_A_SYMBOL_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23431,7 +23447,7 @@ pub static CHECK_IF_OPERATOR_NOT_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotAdditiveSafeInteger as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotAdditiveSafeInteger as u8 }> {
         destroy:
             CheckIfOperator::<{ DeoptimizeReason::NotAdditiveSafeInteger as u8 }>::destroy_not_additive_safe_integer,
@@ -23451,14 +23467,14 @@ pub static CHECK_IF_OPERATOR_NOT_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23471,7 +23487,7 @@ pub static CHECK_IF_OPERATOR_NOT_AN_ARRAY_INDEX_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotAnArrayIndex as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotAnArrayIndex as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::NotAnArrayIndex as u8 }>::destroy_not_an_array_index,
         delete: |p0| unsafe {
@@ -23488,14 +23504,14 @@ pub static CHECK_IF_OPERATOR_NOT_AN_ARRAY_INDEX_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23508,7 +23524,7 @@ pub static CHECK_IF_OPERATOR_NOT_DETECTABLE_RECEIVER_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotDetectableReceiver as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotDetectableReceiver as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::NotDetectableReceiver as u8 }>::destroy_not_detectable_receiver,
         delete: |p0| unsafe {
@@ -23525,14 +23541,14 @@ pub static CHECK_IF_OPERATOR_NOT_DETECTABLE_RECEIVER_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23545,7 +23561,7 @@ pub static CHECK_IF_OPERATOR_NOT_INT32_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotInt32 as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotInt32 as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::NotInt32 as u8 }>::destroy_not_int32,
         delete: |p0| unsafe {
@@ -23562,14 +23578,14 @@ pub static CHECK_IF_OPERATOR_NOT_INT32_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23582,7 +23598,7 @@ pub static CHECK_IF_OPERATOR_NOT_UINT32_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::NotUint32 as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::NotUint32 as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::NotUint32 as u8 }>::destroy_not_uint32,
         delete: |p0| unsafe {
@@ -23599,14 +23615,14 @@ pub static CHECK_IF_OPERATOR_NOT_UINT32_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23619,7 +23635,7 @@ pub static CHECK_IF_OPERATOR_OSR_EARLY_EXIT_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::OSREarlyExit as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::OSREarlyExit as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::OSREarlyExit as u8 }>::destroy_osr_early_exit,
         delete: |p0| unsafe {
@@ -23636,14 +23652,14 @@ pub static CHECK_IF_OPERATOR_OSR_EARLY_EXIT_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23656,7 +23672,7 @@ pub static CHECK_IF_OPERATOR_OUT_OF_BOUNDS_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::OutOfBounds as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::OutOfBounds as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::OutOfBounds as u8 }>::destroy_out_of_bounds,
         delete: |p0| unsafe {
@@ -23673,14 +23689,14 @@ pub static CHECK_IF_OPERATOR_OUT_OF_BOUNDS_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23693,7 +23709,7 @@ pub static CHECK_IF_OPERATOR_OVERFLOW_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::Overflow as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::Overflow as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::Overflow as u8 }>::destroy_overflow,
         delete: |p0| unsafe {
@@ -23710,14 +23726,14 @@ pub static CHECK_IF_OPERATOR_OVERFLOW_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23727,17 +23743,17 @@ pub static CHECK_IF_OPERATOR_OVERFLOW_VTABLE: rt::Const<(
 },));
 
 pub static CHECK_IF_OPERATOR_PREPARE_FOR_ON_STACK_REPLACEMENT_VTABLE: rt::Const<(rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::PrepareForOnStackReplacement as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::PrepareForOnStackReplacement as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::PrepareForOnStackReplacement as u8 }>::destroy_prepare_for_on_stack_replacement, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::PrepareForOnStackReplacement as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::PrepareForOnStackReplacement as u8 }>::destroy_prepare_for_on_stack_replacement, delete: |p0| unsafe {
         CheckIfOperator::<{ DeoptimizeReason::PrepareForOnStackReplacement as u8 }>::destroy_prepare_for_on_stack_replacement(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckIfOperator<{ DeoptimizeReason::PrepareForOnStackReplacement as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECK_IF_OPERATOR_SMI_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::Smi as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::Smi as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::Smi as u8 }>::destroy_smi,
         delete: |p0| unsafe {
@@ -23754,14 +23770,14 @@ pub static CHECK_IF_OPERATOR_SMI_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23774,7 +23790,7 @@ pub static CHECK_IF_OPERATOR_STORE_TO_CONSTANT_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::StoreToConstant as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::StoreToConstant as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::StoreToConstant as u8 }>::destroy_store_to_constant,
         delete: |p0| unsafe {
@@ -23791,14 +23807,14 @@ pub static CHECK_IF_OPERATOR_STORE_TO_CONSTANT_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23811,7 +23827,7 @@ pub static CHECK_IF_OPERATOR_STRING_TOO_LARGE_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::StringTooLarge as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::StringTooLarge as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::StringTooLarge as u8 }>::destroy_string_too_large,
         delete: |p0| unsafe {
@@ -23828,14 +23844,14 @@ pub static CHECK_IF_OPERATOR_STRING_TOO_LARGE_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23845,17 +23861,17 @@ pub static CHECK_IF_OPERATOR_STRING_TOO_LARGE_VTABLE: rt::Const<(
 },));
 
 pub static CHECK_IF_OPERATOR_UNEXPECTED_CONTEXT_EXTENSION_VTABLE: rt::Const<(rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::UnexpectedContextExtension as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::UnexpectedContextExtension as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::UnexpectedContextExtension as u8 }>::destroy_unexpected_context_extension, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckIfOperatorVtable::<{ DeoptimizeReason::UnexpectedContextExtension as u8 }> { destroy: CheckIfOperator::<{ DeoptimizeReason::UnexpectedContextExtension as u8 }>::destroy_unexpected_context_extension, delete: |p0| unsafe {
         CheckIfOperator::<{ DeoptimizeReason::UnexpectedContextExtension as u8 }>::destroy_unexpected_context_extension(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckIfOperator<{ DeoptimizeReason::UnexpectedContextExtension as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckIfParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckIfParameters>>::equals_check_if_parameters(p0 as *const Operator1<CheckIfParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckIfParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECK_IF_OPERATOR_UNKNOWN_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::Unknown as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::Unknown as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::Unknown as u8 }>::destroy_unknown,
         delete: |p0| unsafe {
@@ -23872,14 +23888,14 @@ pub static CHECK_IF_OPERATOR_UNKNOWN_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23892,7 +23908,7 @@ pub static CHECK_IF_OPERATOR_VALUE_MISMATCH_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::ValueMismatch as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::ValueMismatch as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::ValueMismatch as u8 }>::destroy_value_mismatch,
         delete: |p0| unsafe {
@@ -23909,14 +23925,14 @@ pub static CHECK_IF_OPERATOR_VALUE_MISMATCH_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23929,7 +23945,7 @@ pub static CHECK_IF_OPERATOR_WRONG_CALL_TARGET_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::WrongCallTarget as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::WrongCallTarget as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::WrongCallTarget as u8 }>::destroy_wrong_call_target,
         delete: |p0| unsafe {
@@ -23946,14 +23962,14 @@ pub static CHECK_IF_OPERATOR_WRONG_CALL_TARGET_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -23966,7 +23982,7 @@ pub static CHECK_IF_OPERATOR_WRONG_CONSTRUCTOR_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::WrongConstructor as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::WrongConstructor as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::WrongConstructor as u8 }>::destroy_wrong_constructor,
         delete: |p0| unsafe {
@@ -23983,14 +23999,14 @@ pub static CHECK_IF_OPERATOR_WRONG_CONSTRUCTOR_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -24003,7 +24019,7 @@ pub static CHECK_IF_OPERATOR_WRONG_ENUM_INDICES_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::WrongEnumIndices as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::WrongEnumIndices as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::WrongEnumIndices as u8 }>::destroy_wrong_enum_indices,
         delete: |p0| unsafe {
@@ -24020,14 +24036,14 @@ pub static CHECK_IF_OPERATOR_WRONG_ENUM_INDICES_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -24040,7 +24056,7 @@ pub static CHECK_IF_OPERATOR_WRONG_FEEDBACK_CELL_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::WrongFeedbackCell as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::WrongFeedbackCell as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::WrongFeedbackCell as u8 }>::destroy_wrong_feedback_cell,
         delete: |p0| unsafe {
@@ -24057,14 +24073,14 @@ pub static CHECK_IF_OPERATOR_WRONG_FEEDBACK_CELL_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -24077,7 +24093,7 @@ pub static CHECK_IF_OPERATOR_WRONG_INSTANCE_TYPE_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::WrongInstanceType as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::WrongInstanceType as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::WrongInstanceType as u8 }>::destroy_wrong_instance_type,
         delete: |p0| unsafe {
@@ -24094,14 +24110,14 @@ pub static CHECK_IF_OPERATOR_WRONG_INSTANCE_TYPE_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -24114,7 +24130,7 @@ pub static CHECK_IF_OPERATOR_WRONG_MAP_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::WrongMap as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::WrongMap as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::WrongMap as u8 }>::destroy_wrong_map,
         delete: |p0| unsafe {
@@ -24131,14 +24147,14 @@ pub static CHECK_IF_OPERATOR_WRONG_MAP_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -24151,7 +24167,7 @@ pub static CHECK_IF_OPERATOR_WRONG_MAP_DYNAMIC_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::WrongMapDynamic as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::WrongMapDynamic as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::WrongMapDynamic as u8 }>::destroy_wrong_map_dynamic,
         delete: |p0| unsafe {
@@ -24168,14 +24184,14 @@ pub static CHECK_IF_OPERATOR_WRONG_MAP_DYNAMIC_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -24188,7 +24204,7 @@ pub static CHECK_IF_OPERATOR_WRONG_NAME_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::WrongName as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::WrongName as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::WrongName as u8 }>::destroy_wrong_name,
         delete: |p0| unsafe {
@@ -24205,14 +24221,14 @@ pub static CHECK_IF_OPERATOR_WRONG_NAME_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -24225,7 +24241,7 @@ pub static CHECK_IF_OPERATOR_WRONG_VALUE_VTABLE: rt::Const<(
     rt::VTable<CheckIfOperatorVtable<{ DeoptimizeReason::WrongValue as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckIfOperatorVtable::<{ DeoptimizeReason::WrongValue as u8 }> {
         destroy: CheckIfOperator::<{ DeoptimizeReason::WrongValue as u8 }>::destroy_wrong_value,
         delete: |p0| unsafe {
@@ -24242,14 +24258,14 @@ pub static CHECK_IF_OPERATOR_WRONG_VALUE_VTABLE: rt::Const<(
             <Operator1<CheckIfParameters>>::hash_code_check_if_parameters(p0 as *const Operator1<CheckIfParameters>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckIfParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -24267,7 +24283,7 @@ pub static FIND_ORDERED_HASH_MAP_ENTRY_OPERATOR_VTABLE: rt::Const<
     (rt::VTable<FindOrderedHashMapEntryOperatorVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FindOrderedHashMapEntryOperatorVtable {
         destroy: FindOrderedHashMapEntryOperator::destroy,
         delete: |p0| unsafe {
@@ -24291,7 +24307,7 @@ pub static FIND_ORDERED_HASH_MAP_ENTRY_FOR_INT32_KEY_OPERATOR_VTABLE: rt::Const<
     rt::VTable<FindOrderedHashMapEntryForInt32KeyOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FindOrderedHashMapEntryForInt32KeyOperatorVtable {
         destroy: FindOrderedHashMapEntryForInt32KeyOperator::destroy,
         delete: |p0| unsafe {
@@ -24315,7 +24331,7 @@ pub static FIND_ORDERED_HASH_SET_ENTRY_OPERATOR_VTABLE: rt::Const<
     (rt::VTable<FindOrderedHashSetEntryOperatorVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FindOrderedHashSetEntryOperatorVtable {
         destroy: FindOrderedHashSetEntryOperator::destroy,
         delete: |p0| unsafe {
@@ -24338,7 +24354,7 @@ impl WeakCollectionGetOperator {
 pub static WEAK_COLLECTION_GET_OPERATOR_VTABLE: rt::Const<(rt::VTable<WeakCollectionGetOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakCollectionGetOperatorVtable {
             destroy: WeakCollectionGetOperator::destroy,
             delete: |p0| unsafe {
@@ -24354,17 +24370,17 @@ pub static WEAK_COLLECTION_GET_OPERATOR_VTABLE: rt::Const<(rt::VTable<WeakCollec
     },));
 
 pub static CHANGE_FLOAT64_TO_TAGGED_OPERATOR_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(rt::VTable<ChangeFloat64ToTaggedOperatorVtable<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ChangeFloat64ToTaggedOperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> { destroy: ChangeFloat64ToTaggedOperator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: ChangeFloat64ToTaggedOperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> { destroy: ChangeFloat64ToTaggedOperator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero, delete: |p0| unsafe {
         ChangeFloat64ToTaggedOperator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ChangeFloat64ToTaggedOperator<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckForMinusZeroMode>>::equals_check_for_minus_zero_mode(p0 as *const Operator1<CheckForMinusZeroMode>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckForMinusZeroMode>>::hash_code_check_for_minus_zero_mode(p0 as *const Operator1<CheckForMinusZeroMode>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckForMinusZeroMode>>::print_to_impl(p0 as *const Operator1<CheckForMinusZeroMode>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckForMinusZeroMode>>::print_parameter(p0 as *const Operator1<CheckForMinusZeroMode>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckForMinusZeroMode>>::equals_check_for_minus_zero_mode(p0 as *const Operator1<CheckForMinusZeroMode>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckForMinusZeroMode>>::hash_code_check_for_minus_zero_mode(p0 as *const Operator1<CheckForMinusZeroMode>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<CheckForMinusZeroMode>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<CheckForMinusZeroMode>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHANGE_FLOAT64_TO_TAGGED_OPERATOR_DONT_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(rt::VTable<ChangeFloat64ToTaggedOperatorVtable<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ChangeFloat64ToTaggedOperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> { destroy: ChangeFloat64ToTaggedOperator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: ChangeFloat64ToTaggedOperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> { destroy: ChangeFloat64ToTaggedOperator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero, delete: |p0| unsafe {
         ChangeFloat64ToTaggedOperator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ChangeFloat64ToTaggedOperator<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckForMinusZeroMode>>::equals_check_for_minus_zero_mode(p0 as *const Operator1<CheckForMinusZeroMode>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckForMinusZeroMode>>::hash_code_check_for_minus_zero_mode(p0 as *const Operator1<CheckForMinusZeroMode>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckForMinusZeroMode>>::print_to_impl(p0 as *const Operator1<CheckForMinusZeroMode>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckForMinusZeroMode>>::print_parameter(p0 as *const Operator1<CheckForMinusZeroMode>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckForMinusZeroMode>>::equals_check_for_minus_zero_mode(p0 as *const Operator1<CheckForMinusZeroMode>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckForMinusZeroMode>>::hash_code_check_for_minus_zero_mode(p0 as *const Operator1<CheckForMinusZeroMode>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<CheckForMinusZeroMode>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<CheckForMinusZeroMode>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHANGE_FLOAT64_OR_UNDEFINED_TO_TAGGED_OPERATOR_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(
@@ -24373,7 +24389,7 @@ pub static CHANGE_FLOAT64_OR_UNDEFINED_TO_TAGGED_OPERATOR_CHECK_FOR_MINUS_ZERO_V
     (
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots:
                 ChangeFloat64OrUndefinedToTaggedOperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> {
                     destroy: ChangeFloat64OrUndefinedToTaggedOperator::<
@@ -24402,14 +24418,14 @@ pub static CHANGE_FLOAT64_OR_UNDEFINED_TO_TAGGED_OPERATOR_CHECK_FOR_MINUS_ZERO_V
                         )
                     },
                     print_to_impl: |p0, p1, p2| unsafe {
-                        <Operator1<CheckForMinusZeroMode>>::print_to_impl(
+                        Operator1::print_to_impl(
                             p0 as *const Operator1<CheckForMinusZeroMode>,
                             p1,
                             PrintVerbosity::from_raw(p2),
                         )
                     },
                     print_parameter: |p0, p1, p2| unsafe {
-                        <Operator1<CheckForMinusZeroMode>>::print_parameter(
+                        Operator1::print_parameter(
                             p0 as *const Operator1<CheckForMinusZeroMode>,
                             p1,
                             PrintVerbosity::from_raw(p2),
@@ -24425,7 +24441,7 @@ pub static CHANGE_FLOAT64_OR_UNDEFINED_TO_TAGGED_OPERATOR_DONT_CHECK_FOR_MINUS_Z
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots:
             ChangeFloat64OrUndefinedToTaggedOperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> {
                 destroy: ChangeFloat64OrUndefinedToTaggedOperator::<
@@ -24454,14 +24470,14 @@ pub static CHANGE_FLOAT64_OR_UNDEFINED_TO_TAGGED_OPERATOR_DONT_CHECK_FOR_MINUS_Z
                     )
                 },
                 print_to_impl: |p0, p1, p2| unsafe {
-                    <Operator1<CheckForMinusZeroMode>>::print_to_impl(
+                    Operator1::print_to_impl(
                         p0 as *const Operator1<CheckForMinusZeroMode>,
                         p1,
                         PrintVerbosity::from_raw(p2),
                     )
                 },
                 print_parameter: |p0, p1, p2| unsafe {
-                    <Operator1<CheckForMinusZeroMode>>::print_parameter(
+                    Operator1::print_parameter(
                         p0 as *const Operator1<CheckForMinusZeroMode>,
                         p1,
                         PrintVerbosity::from_raw(p2),
@@ -24475,7 +24491,7 @@ pub static CHECKED_INT32_MUL_OPERATOR_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(
     rt::VTable<CheckedInt32MulOperatorVtable<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckedInt32MulOperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> {
         destroy:
             CheckedInt32MulOperator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero,
@@ -24500,41 +24516,33 @@ pub static CHECKED_INT32_MUL_OPERATOR_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckForMinusZeroMode>>::print_to_impl(
-                p0 as *const Operator1<CheckForMinusZeroMode>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<CheckForMinusZeroMode>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckForMinusZeroMode>>::print_parameter(
-                p0 as *const Operator1<CheckForMinusZeroMode>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<CheckForMinusZeroMode>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static CHECKED_INT32_MUL_OPERATOR_DONT_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(rt::VTable<CheckedInt32MulOperatorVtable<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckedInt32MulOperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> { destroy: CheckedInt32MulOperator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckedInt32MulOperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> { destroy: CheckedInt32MulOperator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero, delete: |p0| unsafe {
         CheckedInt32MulOperator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckedInt32MulOperator<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckForMinusZeroMode>>::equals_check_for_minus_zero_mode(p0 as *const Operator1<CheckForMinusZeroMode>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckForMinusZeroMode>>::hash_code_check_for_minus_zero_mode(p0 as *const Operator1<CheckForMinusZeroMode>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckForMinusZeroMode>>::print_to_impl(p0 as *const Operator1<CheckForMinusZeroMode>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckForMinusZeroMode>>::print_parameter(p0 as *const Operator1<CheckForMinusZeroMode>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckForMinusZeroMode>>::equals_check_for_minus_zero_mode(p0 as *const Operator1<CheckForMinusZeroMode>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckForMinusZeroMode>>::hash_code_check_for_minus_zero_mode(p0 as *const Operator1<CheckForMinusZeroMode>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<CheckForMinusZeroMode>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<CheckForMinusZeroMode>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECKED_FLOAT64_TO_INT32_OPERATOR_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(rt::VTable<CheckedFloat64ToInt32OperatorVtable<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckedFloat64ToInt32OperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> { destroy: CheckedFloat64ToInt32Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckedFloat64ToInt32OperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> { destroy: CheckedFloat64ToInt32Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero, delete: |p0| unsafe {
         CheckedFloat64ToInt32Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckedFloat64ToInt32Operator<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECKED_FLOAT64_TO_INT32_OPERATOR_DONT_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(rt::VTable<CheckedFloat64ToInt32OperatorVtable<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckedFloat64ToInt32OperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> { destroy: CheckedFloat64ToInt32Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckedFloat64ToInt32OperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> { destroy: CheckedFloat64ToInt32Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero, delete: |p0| unsafe {
         CheckedFloat64ToInt32Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckedFloat64ToInt32Operator<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECKED_FLOAT64_TO_ADDITIVE_SAFE_INTEGER_OPERATOR_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(
@@ -24542,7 +24550,7 @@ pub static CHECKED_FLOAT64_TO_ADDITIVE_SAFE_INTEGER_OPERATOR_CHECK_FOR_MINUS_ZER
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots:
             CheckedFloat64ToAdditiveSafeIntegerOperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> {
                 destroy: CheckedFloat64ToAdditiveSafeIntegerOperator::<
@@ -24571,14 +24579,14 @@ pub static CHECKED_FLOAT64_TO_ADDITIVE_SAFE_INTEGER_OPERATOR_CHECK_FOR_MINUS_ZER
                     )
                 },
                 print_to_impl: |p0, p1, p2| unsafe {
-                    <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(
+                    Operator1::print_to_impl_ostream(
                         p0 as *const Operator1<CheckMinusZeroParameters>,
                         p1,
                         PrintVerbosity::from_raw(p2),
                     )
                 },
                 print_parameter: |p0, p1, p2| unsafe {
-                    <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(
+                    Operator1::print_parameter_ostream(
                         p0 as *const Operator1<CheckMinusZeroParameters>,
                         p1,
                         PrintVerbosity::from_raw(p2),
@@ -24594,7 +24602,7 @@ pub static CHECKED_FLOAT64_TO_ADDITIVE_SAFE_INTEGER_OPERATOR_DONT_CHECK_FOR_MINU
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots:
         CheckedFloat64ToAdditiveSafeIntegerOperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> {
             destroy: CheckedFloat64ToAdditiveSafeIntegerOperator::<
@@ -24623,14 +24631,14 @@ pub static CHECKED_FLOAT64_TO_ADDITIVE_SAFE_INTEGER_OPERATOR_DONT_CHECK_FOR_MINU
                 )
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<CheckMinusZeroParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<CheckMinusZeroParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -24640,45 +24648,45 @@ pub static CHECKED_FLOAT64_TO_ADDITIVE_SAFE_INTEGER_OPERATOR_DONT_CHECK_FOR_MINU
 },));
 
 pub static CHECKED_FLOAT64_TO_INT64_OPERATOR_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(rt::VTable<CheckedFloat64ToInt64OperatorVtable<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckedFloat64ToInt64OperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> { destroy: CheckedFloat64ToInt64Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckedFloat64ToInt64OperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> { destroy: CheckedFloat64ToInt64Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero, delete: |p0| unsafe {
         CheckedFloat64ToInt64Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckedFloat64ToInt64Operator<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECKED_FLOAT64_TO_INT64_OPERATOR_DONT_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(rt::VTable<CheckedFloat64ToInt64OperatorVtable<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckedFloat64ToInt64OperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> { destroy: CheckedFloat64ToInt64Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckedFloat64ToInt64OperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> { destroy: CheckedFloat64ToInt64Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero, delete: |p0| unsafe {
         CheckedFloat64ToInt64Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckedFloat64ToInt64Operator<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECKED_FLOAT64_TO_UINT64_OPERATOR_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(rt::VTable<CheckedFloat64ToUint64OperatorVtable<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckedFloat64ToUint64OperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> { destroy: CheckedFloat64ToUint64Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckedFloat64ToUint64OperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> { destroy: CheckedFloat64ToUint64Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero, delete: |p0| unsafe {
         CheckedFloat64ToUint64Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckedFloat64ToUint64Operator<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECKED_FLOAT64_TO_UINT64_OPERATOR_DONT_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(rt::VTable<CheckedFloat64ToUint64OperatorVtable<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckedFloat64ToUint64OperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> { destroy: CheckedFloat64ToUint64Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckedFloat64ToUint64OperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> { destroy: CheckedFloat64ToUint64Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero, delete: |p0| unsafe {
         CheckedFloat64ToUint64Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckedFloat64ToUint64Operator<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECKED_TAGGED_TO_INT32_OPERATOR_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(rt::VTable<CheckedTaggedToInt32OperatorVtable<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckedTaggedToInt32OperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> { destroy: CheckedTaggedToInt32Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckedTaggedToInt32OperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> { destroy: CheckedTaggedToInt32Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero, delete: |p0| unsafe {
         CheckedTaggedToInt32Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckedTaggedToInt32Operator<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECKED_TAGGED_TO_INT32_OPERATOR_DONT_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(rt::VTable<CheckedTaggedToInt32OperatorVtable<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckedTaggedToInt32OperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> { destroy: CheckedTaggedToInt32Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckedTaggedToInt32OperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> { destroy: CheckedTaggedToInt32Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero, delete: |p0| unsafe {
         CheckedTaggedToInt32Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckedTaggedToInt32Operator<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECKED_TAGGED_TO_ADDITIVE_SAFE_INTEGER_OPERATOR_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(
@@ -24687,7 +24695,7 @@ pub static CHECKED_TAGGED_TO_ADDITIVE_SAFE_INTEGER_OPERATOR_CHECK_FOR_MINUS_ZERO
     (
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots:
                 CheckedTaggedToAdditiveSafeIntegerOperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> {
                     destroy: CheckedTaggedToAdditiveSafeIntegerOperator::<
@@ -24716,14 +24724,14 @@ pub static CHECKED_TAGGED_TO_ADDITIVE_SAFE_INTEGER_OPERATOR_CHECK_FOR_MINUS_ZERO
                         )
                     },
                     print_to_impl: |p0, p1, p2| unsafe {
-                        <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(
+                        Operator1::print_to_impl_ostream(
                             p0 as *const Operator1<CheckMinusZeroParameters>,
                             p1,
                             PrintVerbosity::from_raw(p2),
                         )
                     },
                     print_parameter: |p0, p1, p2| unsafe {
-                        <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(
+                        Operator1::print_parameter_ostream(
                             p0 as *const Operator1<CheckMinusZeroParameters>,
                             p1,
                             PrintVerbosity::from_raw(p2),
@@ -24741,7 +24749,7 @@ pub static CHECKED_TAGGED_TO_ADDITIVE_SAFE_INTEGER_OPERATOR_DONT_CHECK_FOR_MINUS
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots:
             CheckedTaggedToAdditiveSafeIntegerOperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> {
                 destroy: CheckedTaggedToAdditiveSafeIntegerOperator::<
@@ -24770,14 +24778,14 @@ pub static CHECKED_TAGGED_TO_ADDITIVE_SAFE_INTEGER_OPERATOR_DONT_CHECK_FOR_MINUS
                     )
                 },
                 print_to_impl: |p0, p1, p2| unsafe {
-                    <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(
+                    Operator1::print_to_impl_ostream(
                         p0 as *const Operator1<CheckMinusZeroParameters>,
                         p1,
                         PrintVerbosity::from_raw(p2),
                     )
                 },
                 print_parameter: |p0, p1, p2| unsafe {
-                    <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(
+                    Operator1::print_parameter_ostream(
                         p0 as *const Operator1<CheckMinusZeroParameters>,
                         p1,
                         PrintVerbosity::from_raw(p2),
@@ -24788,38 +24796,38 @@ pub static CHECKED_TAGGED_TO_ADDITIVE_SAFE_INTEGER_OPERATOR_DONT_CHECK_FOR_MINUS
 ));
 
 pub static CHECKED_TAGGED_TO_INT64_OPERATOR_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(rt::VTable<CheckedTaggedToInt64OperatorVtable<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckedTaggedToInt64OperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> { destroy: CheckedTaggedToInt64Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckedTaggedToInt64OperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> { destroy: CheckedTaggedToInt64Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero, delete: |p0| unsafe {
         CheckedTaggedToInt64Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckedTaggedToInt64Operator<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECKED_TAGGED_TO_INT64_OPERATOR_DONT_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(rt::VTable<CheckedTaggedToInt64OperatorVtable<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckedTaggedToInt64OperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> { destroy: CheckedTaggedToInt64Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckedTaggedToInt64OperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> { destroy: CheckedTaggedToInt64Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero, delete: |p0| unsafe {
         CheckedTaggedToInt64Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckedTaggedToInt64Operator<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECKED_TAGGED_TO_UINT64_OPERATOR_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(rt::VTable<CheckedTaggedToUint64OperatorVtable<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckedTaggedToUint64OperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> { destroy: CheckedTaggedToUint64Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckedTaggedToUint64OperatorVtable::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }> { destroy: CheckedTaggedToUint64Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero, delete: |p0| unsafe {
         CheckedTaggedToUint64Operator::<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>::destroy_check_for_minus_zero(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckedTaggedToUint64Operator<{ CheckForMinusZeroMode::CheckForMinusZero as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECKED_TAGGED_TO_UINT64_OPERATOR_DONT_CHECK_FOR_MINUS_ZERO_VTABLE: rt::Const<(rt::VTable<CheckedTaggedToUint64OperatorVtable<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckedTaggedToUint64OperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> { destroy: CheckedTaggedToUint64Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckedTaggedToUint64OperatorVtable::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }> { destroy: CheckedTaggedToUint64Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero, delete: |p0| unsafe {
         CheckedTaggedToUint64Operator::<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>::destroy_dont_check_for_minus_zero(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckedTaggedToUint64Operator<{ CheckForMinusZeroMode::DontCheckForMinusZero as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters(p0 as *const Operator1<CheckMinusZeroParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckMinusZeroParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CHECKED_TAGGED_TO_FLOAT64_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<CheckedTaggedToFloat64OperatorVtable<{ CheckTaggedInputMode::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckedTaggedToFloat64OperatorVtable::<{ CheckTaggedInputMode::Number as u8 }> {
         destroy: CheckedTaggedToFloat64Operator::<{ CheckTaggedInputMode::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -24841,14 +24849,14 @@ pub static CHECKED_TAGGED_TO_FLOAT64_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckTaggedInputParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckTaggedInputParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -24861,7 +24869,7 @@ pub static CHECKED_TAGGED_TO_FLOAT64_OPERATOR_NUMBER_OR_BOOLEAN_VTABLE: rt::Cons
     rt::VTable<CheckedTaggedToFloat64OperatorVtable<{ CheckTaggedInputMode::NumberOrBoolean as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckedTaggedToFloat64OperatorVtable::<{ CheckTaggedInputMode::NumberOrBoolean as u8 }> {
         destroy:
             CheckedTaggedToFloat64Operator::<{ CheckTaggedInputMode::NumberOrBoolean as u8 }>::destroy_number_or_boolean,
@@ -24884,14 +24892,14 @@ pub static CHECKED_TAGGED_TO_FLOAT64_OPERATOR_NUMBER_OR_BOOLEAN_VTABLE: rt::Cons
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckTaggedInputParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckTaggedInputParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -24904,7 +24912,7 @@ pub static CHECKED_TAGGED_TO_FLOAT64_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Cons
     rt::VTable<CheckedTaggedToFloat64OperatorVtable<{ CheckTaggedInputMode::NumberOrOddball as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckedTaggedToFloat64OperatorVtable::<{ CheckTaggedInputMode::NumberOrOddball as u8 }> {
         destroy:
             CheckedTaggedToFloat64Operator::<{ CheckTaggedInputMode::NumberOrOddball as u8 }>::destroy_number_or_oddball,
@@ -24927,14 +24935,14 @@ pub static CHECKED_TAGGED_TO_FLOAT64_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Cons
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckTaggedInputParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckTaggedInputParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -24950,7 +24958,7 @@ pub static CHECKED_TRUNCATE_TAGGED_TO_WORD32_OPERATOR_ADDITIVE_SAFE_INTEGER_VTAB
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     CheckedTruncateTaggedToWord32OperatorVtable::<{ CheckTaggedInputMode::AdditiveSafeInteger as u8 }> {
                         destroy: CheckedTruncateTaggedToWord32Operator::<
@@ -24979,14 +24987,14 @@ pub static CHECKED_TRUNCATE_TAGGED_TO_WORD32_OPERATOR_ADDITIVE_SAFE_INTEGER_VTAB
                             )
                         },
                         print_to_impl: |p0, p1, p2| unsafe {
-                            <Operator1<CheckTaggedInputParameters>>::print_to_impl_ostream(
+                            Operator1::print_to_impl_ostream(
                                 p0 as *const Operator1<CheckTaggedInputParameters>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
                             )
                         },
                         print_parameter: |p0, p1, p2| unsafe {
-                            <Operator1<CheckTaggedInputParameters>>::print_parameter_ostream(
+                            Operator1::print_parameter_ostream(
                                 p0 as *const Operator1<CheckTaggedInputParameters>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
@@ -25001,7 +25009,7 @@ pub static CHECKED_TRUNCATE_TAGGED_TO_WORD32_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<CheckedTruncateTaggedToWord32OperatorVtable<{ CheckTaggedInputMode::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckedTruncateTaggedToWord32OperatorVtable::<{ CheckTaggedInputMode::Number as u8 }> {
         destroy: CheckedTruncateTaggedToWord32Operator::<{ CheckTaggedInputMode::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -25023,14 +25031,14 @@ pub static CHECKED_TRUNCATE_TAGGED_TO_WORD32_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckTaggedInputParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckTaggedInputParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -25040,17 +25048,17 @@ pub static CHECKED_TRUNCATE_TAGGED_TO_WORD32_OPERATOR_NUMBER_VTABLE: rt::Const<(
 },));
 
 pub static CHECKED_TRUNCATE_TAGGED_TO_WORD32_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(rt::VTable<CheckedTruncateTaggedToWord32OperatorVtable<{ CheckTaggedInputMode::NumberOrOddball as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CheckedTruncateTaggedToWord32OperatorVtable::<{ CheckTaggedInputMode::NumberOrOddball as u8 }> { destroy: CheckedTruncateTaggedToWord32Operator::<{ CheckTaggedInputMode::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: CheckedTruncateTaggedToWord32OperatorVtable::<{ CheckTaggedInputMode::NumberOrOddball as u8 }> { destroy: CheckedTruncateTaggedToWord32Operator::<{ CheckTaggedInputMode::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
         CheckedTruncateTaggedToWord32Operator::<{ CheckTaggedInputMode::NumberOrOddball as u8 }>::destroy_number_or_oddball(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckedTruncateTaggedToWord32Operator<{ CheckTaggedInputMode::NumberOrOddball as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<CheckTaggedInputParameters>>::equals_check_tagged_input_parameters(p0 as *const Operator1<CheckTaggedInputParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckTaggedInputParameters>>::hash_code_check_tagged_input_parameters(p0 as *const Operator1<CheckTaggedInputParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<CheckTaggedInputParameters>>::print_to_impl_ostream(p0 as *const Operator1<CheckTaggedInputParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<CheckTaggedInputParameters>>::print_parameter_ostream(p0 as *const Operator1<CheckTaggedInputParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<CheckTaggedInputParameters>>::equals_check_tagged_input_parameters(p0 as *const Operator1<CheckTaggedInputParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<CheckTaggedInputParameters>>::hash_code_check_tagged_input_parameters(p0 as *const Operator1<CheckTaggedInputParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<CheckTaggedInputParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<CheckTaggedInputParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static CONVERT_RECEIVER_OPERATOR_ANY_VTABLE: rt::Const<(
     rt::VTable<ConvertReceiverOperatorVtable<{ ConvertReceiverMode::Any as u32 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConvertReceiverOperatorVtable::<{ ConvertReceiverMode::Any as u32 }> {
         destroy: ConvertReceiverOperator::<{ ConvertReceiverMode::Any as u32 }>::destroy_any,
         delete: |p0| unsafe {
@@ -25072,18 +25080,10 @@ pub static CONVERT_RECEIVER_OPERATOR_ANY_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<ConvertReceiverMode>>::print_to_impl(
-                p0 as *const Operator1<ConvertReceiverMode>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<ConvertReceiverMode>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<ConvertReceiverMode>>::print_parameter(
-                p0 as *const Operator1<ConvertReceiverMode>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<ConvertReceiverMode>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -25092,7 +25092,7 @@ pub static CONVERT_RECEIVER_OPERATOR_NOT_NULL_OR_UNDEFINED_VTABLE: rt::Const<(
     rt::VTable<ConvertReceiverOperatorVtable<{ ConvertReceiverMode::NotNullOrUndefined as u32 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConvertReceiverOperatorVtable::<{ ConvertReceiverMode::NotNullOrUndefined as u32 }> {
         destroy:
             ConvertReceiverOperator::<{ ConvertReceiverMode::NotNullOrUndefined as u32 }>::destroy_not_null_or_undefined,
@@ -25115,18 +25115,10 @@ pub static CONVERT_RECEIVER_OPERATOR_NOT_NULL_OR_UNDEFINED_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<ConvertReceiverMode>>::print_to_impl(
-                p0 as *const Operator1<ConvertReceiverMode>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<ConvertReceiverMode>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<ConvertReceiverMode>>::print_parameter(
-                p0 as *const Operator1<ConvertReceiverMode>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<ConvertReceiverMode>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -25135,7 +25127,7 @@ pub static CONVERT_RECEIVER_OPERATOR_NULL_OR_UNDEFINED_VTABLE: rt::Const<(
     rt::VTable<ConvertReceiverOperatorVtable<{ ConvertReceiverMode::NullOrUndefined as u32 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConvertReceiverOperatorVtable::<{ ConvertReceiverMode::NullOrUndefined as u32 }> {
         destroy: ConvertReceiverOperator::<{ ConvertReceiverMode::NullOrUndefined as u32 }>::destroy_null_or_undefined,
         delete: |p0| unsafe {
@@ -25157,18 +25149,10 @@ pub static CONVERT_RECEIVER_OPERATOR_NULL_OR_UNDEFINED_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<ConvertReceiverMode>>::print_to_impl(
-                p0 as *const Operator1<ConvertReceiverMode>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<ConvertReceiverMode>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<ConvertReceiverMode>>::print_parameter(
-                p0 as *const Operator1<ConvertReceiverMode>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<ConvertReceiverMode>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -25177,7 +25161,7 @@ pub static CHECK_FLOAT64_HOLE_NAN_OPERATOR_ALLOW_RETURN_HOLE_VTABLE: rt::Const<(
     rt::VTable<CheckFloat64HoleNaNOperatorVtable<{ CheckFloat64HoleMode::AllowReturnHole as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckFloat64HoleNaNOperatorVtable::<{ CheckFloat64HoleMode::AllowReturnHole as u8 }> {
         destroy:
             CheckFloat64HoleNaNOperator::<{ CheckFloat64HoleMode::AllowReturnHole as u8 }>::destroy_allow_return_hole,
@@ -25202,14 +25186,14 @@ pub static CHECK_FLOAT64_HOLE_NAN_OPERATOR_ALLOW_RETURN_HOLE_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckFloat64HoleParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckFloat64HoleParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckFloat64HoleParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckFloat64HoleParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -25222,7 +25206,7 @@ pub static CHECK_FLOAT64_HOLE_NAN_OPERATOR_NEVER_RETURN_HOLE_VTABLE: rt::Const<(
     rt::VTable<CheckFloat64HoleNaNOperatorVtable<{ CheckFloat64HoleMode::NeverReturnHole as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckFloat64HoleNaNOperatorVtable::<{ CheckFloat64HoleMode::NeverReturnHole as u8 }> {
         destroy:
             CheckFloat64HoleNaNOperator::<{ CheckFloat64HoleMode::NeverReturnHole as u8 }>::destroy_never_return_hole,
@@ -25247,14 +25231,14 @@ pub static CHECK_FLOAT64_HOLE_NAN_OPERATOR_NEVER_RETURN_HOLE_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckFloat64HoleParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<CheckFloat64HoleParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckFloat64HoleParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<CheckFloat64HoleParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -25272,7 +25256,7 @@ pub static ENSURE_WRITABLE_FAST_ELEMENTS_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<EnsureWritableFastElementsOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: EnsureWritableFastElementsOperatorVtable {
         destroy: EnsureWritableFastElementsOperator::destroy,
         delete: |p0| unsafe {
@@ -25291,7 +25275,7 @@ pub static GROW_FAST_ELEMENTS_OPERATOR_DOUBLE_ELEMENTS_VTABLE: rt::Const<(
     rt::VTable<GrowFastElementsOperatorVtable<{ GrowFastElementsMode::DoubleElements as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GrowFastElementsOperatorVtable::<{ GrowFastElementsMode::DoubleElements as u8 }> {
         destroy: GrowFastElementsOperator::<{ GrowFastElementsMode::DoubleElements as u8 }>::destroy_double_elements,
         delete: |p0| unsafe {
@@ -25313,14 +25297,14 @@ pub static GROW_FAST_ELEMENTS_OPERATOR_DOUBLE_ELEMENTS_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<GrowFastElementsParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<GrowFastElementsParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<GrowFastElementsParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<GrowFastElementsParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -25330,10 +25314,10 @@ pub static GROW_FAST_ELEMENTS_OPERATOR_DOUBLE_ELEMENTS_VTABLE: rt::Const<(
 },));
 
 pub static GROW_FAST_ELEMENTS_OPERATOR_SMI_OR_OBJECT_ELEMENTS_VTABLE: rt::Const<(rt::VTable<GrowFastElementsOperatorVtable<{ GrowFastElementsMode::SmiOrObjectElements as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: GrowFastElementsOperatorVtable::<{ GrowFastElementsMode::SmiOrObjectElements as u8 }> { destroy: GrowFastElementsOperator::<{ GrowFastElementsMode::SmiOrObjectElements as u8 }>::destroy_smi_or_object_elements, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: GrowFastElementsOperatorVtable::<{ GrowFastElementsMode::SmiOrObjectElements as u8 }> { destroy: GrowFastElementsOperator::<{ GrowFastElementsMode::SmiOrObjectElements as u8 }>::destroy_smi_or_object_elements, delete: |p0| unsafe {
         GrowFastElementsOperator::<{ GrowFastElementsMode::SmiOrObjectElements as u8 }>::destroy_smi_or_object_elements(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<GrowFastElementsOperator<{ GrowFastElementsMode::SmiOrObjectElements as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<GrowFastElementsParameters>>::equals_grow_fast_elements_parameters(p0 as *const Operator1<GrowFastElementsParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<GrowFastElementsParameters>>::hash_code_grow_fast_elements_parameters(p0 as *const Operator1<GrowFastElementsParameters>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<GrowFastElementsParameters>>::print_to_impl_ostream(p0 as *const Operator1<GrowFastElementsParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<GrowFastElementsParameters>>::print_parameter_ostream(p0 as *const Operator1<GrowFastElementsParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<GrowFastElementsParameters>>::equals_grow_fast_elements_parameters(p0 as *const Operator1<GrowFastElementsParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<GrowFastElementsParameters>>::hash_code_grow_fast_elements_parameters(p0 as *const Operator1<GrowFastElementsParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<GrowFastElementsParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<GrowFastElementsParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 impl LoadFieldByIndexOperator {
@@ -25344,7 +25328,7 @@ impl LoadFieldByIndexOperator {
 pub static LOAD_FIELD_BY_INDEX_OPERATOR_VTABLE: rt::Const<(rt::VTable<LoadFieldByIndexOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoadFieldByIndexOperatorVtable {
             destroy: LoadFieldByIndexOperator::destroy,
             delete: |p0| unsafe {
@@ -25367,7 +25351,7 @@ impl LoadStackArgumentOperator {
 pub static LOAD_STACK_ARGUMENT_OPERATOR_VTABLE: rt::Const<(rt::VTable<LoadStackArgumentOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoadStackArgumentOperatorVtable {
             destroy: LoadStackArgumentOperator::destroy,
             delete: |p0| unsafe {
@@ -25390,7 +25374,7 @@ impl WasmArrayLengthOperator {
 pub static WASM_ARRAY_LENGTH_OPERATOR_VTABLE: rt::Const<(rt::VTable<WasmArrayLengthOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmArrayLengthOperatorVtable {
             destroy: WasmArrayLengthOperator::destroy,
             delete: |p0| unsafe {
@@ -25400,18 +25384,10 @@ pub static WASM_ARRAY_LENGTH_OPERATOR_VTABLE: rt::Const<(rt::VTable<WasmArrayLen
             equals: |p0, p1| unsafe { <Operator1<bool>>::equals_bool(p0 as *const Operator1<bool>, p1) },
             hash_code: |p0| unsafe { <Operator1<bool>>::hash_code_bool(p0 as *const Operator1<bool>) },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<bool>>::print_to_impl_ostream_2(
-                    p0 as *const Operator1<bool>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Operator1::print_to_impl_ostream_2(p0 as *const Operator1<bool>, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<bool>>::print_parameter_ostream_2(
-                    p0 as *const Operator1<bool>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Operator1::print_parameter_ostream_2(p0 as *const Operator1<bool>, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -25425,7 +25401,7 @@ pub static WASM_ARRAY_INITIALIZE_LENGTH_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<WasmArrayInitializeLengthOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmArrayInitializeLengthOperatorVtable {
         destroy: WasmArrayInitializeLengthOperator::destroy,
         delete: |p0| unsafe {
@@ -25448,7 +25424,7 @@ impl StringAsWtf16Operator {
 pub static STRING_AS_WTF16_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringAsWtf16OperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringAsWtf16OperatorVtable {
             destroy: StringAsWtf16Operator::destroy,
             delete: |p0| unsafe {
@@ -25472,7 +25448,7 @@ pub static STRING_PREPARE_FOR_GET_CODEUNIT_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<StringPrepareForGetCodeunitOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringPrepareForGetCodeunitOperatorVtable {
         destroy: StringPrepareForGetCodeunitOperator::destroy,
         delete: |p0| unsafe {
@@ -25495,7 +25471,7 @@ impl StringToLowerCaseIntlOperator {
 pub static STRING_TO_LOWER_CASE_INTL_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringToLowerCaseIntlOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringToLowerCaseIntlOperatorVtable {
             destroy: StringToLowerCaseIntlOperator::destroy,
             delete: |p0| unsafe {
@@ -25518,7 +25494,7 @@ impl StringToUpperCaseIntlOperator {
 pub static STRING_TO_UPPER_CASE_INTL_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringToUpperCaseIntlOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringToUpperCaseIntlOperatorVtable {
             destroy: StringToUpperCaseIntlOperator::destroy,
             delete: |p0| unsafe {
@@ -25541,7 +25517,7 @@ impl StringLocaleCompareIntlOperator {
 pub static STRING_LOCALE_COMPARE_INTL_OPERATOR_VTABLE: rt::Const<(rt::VTable<StringLocaleCompareIntlOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringLocaleCompareIntlOperatorVtable {
             destroy: StringLocaleCompareIntlOperator::destroy,
             delete: |p0| unsafe {
@@ -25562,7 +25538,7 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_ADD_OPERATOR_ADDITIVE_SAFE_INTEGER_
     (
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots:
                 SpeculativeAdditiveSafeIntegerAddOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> {
                     destroy: SpeculativeAdditiveSafeIntegerAddOperator::<
@@ -25591,14 +25567,14 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_ADD_OPERATOR_ADDITIVE_SAFE_INTEGER_
                         )
                     },
                     print_to_impl: |p0, p1, p2| unsafe {
-                        <Operator1<NumberOperationHint>>::print_to_impl(
+                        Operator1::print_to_impl(
                             p0 as *const Operator1<NumberOperationHint>,
                             p1,
                             PrintVerbosity::from_raw(p2),
                         )
                     },
                     print_parameter: |p0, p1, p2| unsafe {
-                        <Operator1<NumberOperationHint>>::print_parameter(
+                        Operator1::print_parameter(
                             p0 as *const Operator1<NumberOperationHint>,
                             p1,
                             PrintVerbosity::from_raw(p2),
@@ -25613,7 +25589,7 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_ADD_OPERATOR_NUMBER_VTABLE: rt::Con
     rt::VTable<SpeculativeAdditiveSafeIntegerAddOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeAdditiveSafeIntegerAddOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeAdditiveSafeIntegerAddOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -25635,18 +25611,10 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_ADD_OPERATOR_NUMBER_VTABLE: rt::Con
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -25658,7 +25626,7 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_ADD_OPERATOR_NUMBER_OR_ODDBALL_VTAB
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     SpeculativeAdditiveSafeIntegerAddOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> {
                         destroy: SpeculativeAdditiveSafeIntegerAddOperator::<
@@ -25687,14 +25655,14 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_ADD_OPERATOR_NUMBER_OR_ODDBALL_VTAB
                             )
                         },
                         print_to_impl: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_to_impl(
+                            Operator1::print_to_impl(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
                             )
                         },
                         print_parameter: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_parameter(
+                            Operator1::print_parameter(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
@@ -25706,10 +25674,10 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_ADD_OPERATOR_NUMBER_OR_ODDBALL_VTAB
     );
 
 pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_ADD_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(rt::VTable<SpeculativeAdditiveSafeIntegerAddOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeAdditiveSafeIntegerAddOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> { destroy: SpeculativeAdditiveSafeIntegerAddOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeAdditiveSafeIntegerAddOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> { destroy: SpeculativeAdditiveSafeIntegerAddOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small, delete: |p0| unsafe {
         SpeculativeAdditiveSafeIntegerAddOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeAdditiveSafeIntegerAddOperator<{ NumberOperationHint::SignedSmall as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_ADD_OPERATOR_SIGNED_SMALL_INPUTS_VTABLE: rt::Const<(
@@ -25718,7 +25686,7 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_ADD_OPERATOR_SIGNED_SMALL_INPUTS_VT
     (
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots:
                 SpeculativeAdditiveSafeIntegerAddOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> {
                     destroy: SpeculativeAdditiveSafeIntegerAddOperator::<
@@ -25747,14 +25715,14 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_ADD_OPERATOR_SIGNED_SMALL_INPUTS_VT
                         )
                     },
                     print_to_impl: |p0, p1, p2| unsafe {
-                        <Operator1<NumberOperationHint>>::print_to_impl(
+                        Operator1::print_to_impl(
                             p0 as *const Operator1<NumberOperationHint>,
                             p1,
                             PrintVerbosity::from_raw(p2),
                         )
                     },
                     print_parameter: |p0, p1, p2| unsafe {
-                        <Operator1<NumberOperationHint>>::print_parameter(
+                        Operator1::print_parameter(
                             p0 as *const Operator1<NumberOperationHint>,
                             p1,
                             PrintVerbosity::from_raw(p2),
@@ -25772,7 +25740,7 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_SUBTRACT_OPERATOR_ADDITIVE_SAFE_INT
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots:
             SpeculativeAdditiveSafeIntegerSubtractOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> {
                 destroy: SpeculativeAdditiveSafeIntegerSubtractOperator::<
@@ -25801,14 +25769,14 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_SUBTRACT_OPERATOR_ADDITIVE_SAFE_INT
                     )
                 },
                 print_to_impl: |p0, p1, p2| unsafe {
-                    <Operator1<NumberOperationHint>>::print_to_impl(
+                    Operator1::print_to_impl(
                         p0 as *const Operator1<NumberOperationHint>,
                         p1,
                         PrintVerbosity::from_raw(p2),
                     )
                 },
                 print_parameter: |p0, p1, p2| unsafe {
-                    <Operator1<NumberOperationHint>>::print_parameter(
+                    Operator1::print_parameter(
                         p0 as *const Operator1<NumberOperationHint>,
                         p1,
                         PrintVerbosity::from_raw(p2),
@@ -25822,7 +25790,7 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_SUBTRACT_OPERATOR_NUMBER_VTABLE: rt
     rt::VTable<SpeculativeAdditiveSafeIntegerSubtractOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeAdditiveSafeIntegerSubtractOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy:
             SpeculativeAdditiveSafeIntegerSubtractOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
@@ -25845,18 +25813,10 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_SUBTRACT_OPERATOR_NUMBER_VTABLE: rt
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -25867,7 +25827,7 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_SUBTRACT_OPERATOR_NUMBER_OR_ODDBALL
     (
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots:
                 SpeculativeAdditiveSafeIntegerSubtractOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> {
                     destroy: SpeculativeAdditiveSafeIntegerSubtractOperator::<
@@ -25896,14 +25856,14 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_SUBTRACT_OPERATOR_NUMBER_OR_ODDBALL
                         )
                     },
                     print_to_impl: |p0, p1, p2| unsafe {
-                        <Operator1<NumberOperationHint>>::print_to_impl(
+                        Operator1::print_to_impl(
                             p0 as *const Operator1<NumberOperationHint>,
                             p1,
                             PrintVerbosity::from_raw(p2),
                         )
                     },
                     print_parameter: |p0, p1, p2| unsafe {
-                        <Operator1<NumberOperationHint>>::print_parameter(
+                        Operator1::print_parameter(
                             p0 as *const Operator1<NumberOperationHint>,
                             p1,
                             PrintVerbosity::from_raw(p2),
@@ -25921,7 +25881,7 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_SUBTRACT_OPERATOR_SIGNED_SMALL_VTAB
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     SpeculativeAdditiveSafeIntegerSubtractOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
                         destroy: SpeculativeAdditiveSafeIntegerSubtractOperator::<
@@ -25950,14 +25910,14 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_SUBTRACT_OPERATOR_SIGNED_SMALL_VTAB
                             )
                         },
                         print_to_impl: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_to_impl(
+                            Operator1::print_to_impl(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
                             )
                         },
                         print_parameter: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_parameter(
+                            Operator1::print_parameter(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
@@ -25973,7 +25933,7 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_SUBTRACT_OPERATOR_SIGNED_SMALL_INPU
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots:
             SpeculativeAdditiveSafeIntegerSubtractOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> {
                 destroy: SpeculativeAdditiveSafeIntegerSubtractOperator::<
@@ -26002,14 +25962,14 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_SUBTRACT_OPERATOR_SIGNED_SMALL_INPU
                     )
                 },
                 print_to_impl: |p0, p1, p2| unsafe {
-                    <Operator1<NumberOperationHint>>::print_to_impl(
+                    Operator1::print_to_impl(
                         p0 as *const Operator1<NumberOperationHint>,
                         p1,
                         PrintVerbosity::from_raw(p2),
                     )
                 },
                 print_parameter: |p0, p1, p2| unsafe {
-                    <Operator1<NumberOperationHint>>::print_parameter(
+                    Operator1::print_parameter(
                         p0 as *const Operator1<NumberOperationHint>,
                         p1,
                         PrintVerbosity::from_raw(p2),
@@ -26020,17 +25980,17 @@ pub static SPECULATIVE_ADDITIVE_SAFE_INTEGER_SUBTRACT_OPERATOR_SIGNED_SMALL_INPU
 ));
 
 pub static SPECULATIVE_NUMBER_ADD_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberAddOperatorVtable<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberAddOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberAddOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberAddOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberAddOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
         SpeculativeNumberAddOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberAddOperator<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_ADD_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberAddOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberAddOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeNumberAddOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -26052,18 +26012,10 @@ pub static SPECULATIVE_NUMBER_ADD_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -26072,7 +26024,7 @@ pub static SPECULATIVE_NUMBER_ADD_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberAddOperatorVtable<{ NumberOperationHint::NumberOrOddball as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberAddOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> {
         destroy:
             SpeculativeNumberAddOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball,
@@ -26097,18 +26049,10 @@ pub static SPECULATIVE_NUMBER_ADD_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -26117,7 +26061,7 @@ pub static SPECULATIVE_NUMBER_ADD_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberAddOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberAddOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy: SpeculativeNumberAddOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
         delete: |p0| unsafe {
@@ -26139,27 +26083,19 @@ pub static SPECULATIVE_NUMBER_ADD_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_ADD_OPERATOR_SIGNED_SMALL_INPUTS_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberAddOperatorVtable<{ NumberOperationHint::SignedSmallInputs as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberAddOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberAddOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberAddOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberAddOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
         SpeculativeNumberAddOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberAddOperator<{ NumberOperationHint::SignedSmallInputs as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_BITWISE_AND_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(
@@ -26169,7 +26105,7 @@ pub static SPECULATIVE_NUMBER_BITWISE_AND_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE:
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     SpeculativeNumberBitwiseAndOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> {
                         destroy: SpeculativeNumberBitwiseAndOperator::<
@@ -26198,14 +26134,14 @@ pub static SPECULATIVE_NUMBER_BITWISE_AND_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE:
                             )
                         },
                         print_to_impl: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_to_impl(
+                            Operator1::print_to_impl(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
                             )
                         },
                         print_parameter: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_parameter(
+                            Operator1::print_parameter(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
@@ -26220,7 +26156,7 @@ pub static SPECULATIVE_NUMBER_BITWISE_AND_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberBitwiseAndOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberBitwiseAndOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeNumberBitwiseAndOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -26242,34 +26178,26 @@ pub static SPECULATIVE_NUMBER_BITWISE_AND_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_BITWISE_AND_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberBitwiseAndOperatorVtable<{ NumberOperationHint::NumberOrOddball as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberBitwiseAndOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberBitwiseAndOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberBitwiseAndOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberBitwiseAndOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
         SpeculativeNumberBitwiseAndOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberBitwiseAndOperator<{ NumberOperationHint::NumberOrOddball as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_BITWISE_AND_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberBitwiseAndOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberBitwiseAndOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy:
             SpeculativeNumberBitwiseAndOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
@@ -26292,41 +26220,33 @@ pub static SPECULATIVE_NUMBER_BITWISE_AND_OPERATOR_SIGNED_SMALL_VTABLE: rt::Cons
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_BITWISE_AND_OPERATOR_SIGNED_SMALL_INPUTS_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberBitwiseAndOperatorVtable<{ NumberOperationHint::SignedSmallInputs as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberBitwiseAndOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberBitwiseAndOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberBitwiseAndOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberBitwiseAndOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
         SpeculativeNumberBitwiseAndOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberBitwiseAndOperator<{ NumberOperationHint::SignedSmallInputs as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_BITWISE_OR_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberBitwiseOrOperatorVtable<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberBitwiseOrOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberBitwiseOrOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberBitwiseOrOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberBitwiseOrOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
         SpeculativeNumberBitwiseOrOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberBitwiseOrOperator<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_BITWISE_OR_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberBitwiseOrOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberBitwiseOrOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeNumberBitwiseOrOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -26348,34 +26268,26 @@ pub static SPECULATIVE_NUMBER_BITWISE_OR_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_BITWISE_OR_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberBitwiseOrOperatorVtable<{ NumberOperationHint::NumberOrOddball as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberBitwiseOrOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberBitwiseOrOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberBitwiseOrOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberBitwiseOrOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
         SpeculativeNumberBitwiseOrOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberBitwiseOrOperator<{ NumberOperationHint::NumberOrOddball as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_BITWISE_OR_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberBitwiseOrOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberBitwiseOrOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy: SpeculativeNumberBitwiseOrOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
         delete: |p0| unsafe {
@@ -26397,27 +26309,19 @@ pub static SPECULATIVE_NUMBER_BITWISE_OR_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_BITWISE_OR_OPERATOR_SIGNED_SMALL_INPUTS_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberBitwiseOrOperatorVtable<{ NumberOperationHint::SignedSmallInputs as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberBitwiseOrOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberBitwiseOrOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberBitwiseOrOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberBitwiseOrOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
         SpeculativeNumberBitwiseOrOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberBitwiseOrOperator<{ NumberOperationHint::SignedSmallInputs as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_BITWISE_XOR_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(
@@ -26427,7 +26331,7 @@ pub static SPECULATIVE_NUMBER_BITWISE_XOR_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE:
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     SpeculativeNumberBitwiseXorOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> {
                         destroy: SpeculativeNumberBitwiseXorOperator::<
@@ -26456,14 +26360,14 @@ pub static SPECULATIVE_NUMBER_BITWISE_XOR_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE:
                             )
                         },
                         print_to_impl: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_to_impl(
+                            Operator1::print_to_impl(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
                             )
                         },
                         print_parameter: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_parameter(
+                            Operator1::print_parameter(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
@@ -26478,7 +26382,7 @@ pub static SPECULATIVE_NUMBER_BITWISE_XOR_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberBitwiseXorOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberBitwiseXorOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeNumberBitwiseXorOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -26500,34 +26404,26 @@ pub static SPECULATIVE_NUMBER_BITWISE_XOR_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_BITWISE_XOR_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberBitwiseXorOperatorVtable<{ NumberOperationHint::NumberOrOddball as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberBitwiseXorOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberBitwiseXorOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberBitwiseXorOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberBitwiseXorOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
         SpeculativeNumberBitwiseXorOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberBitwiseXorOperator<{ NumberOperationHint::NumberOrOddball as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_BITWISE_XOR_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberBitwiseXorOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberBitwiseXorOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy:
             SpeculativeNumberBitwiseXorOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
@@ -26550,41 +26446,33 @@ pub static SPECULATIVE_NUMBER_BITWISE_XOR_OPERATOR_SIGNED_SMALL_VTABLE: rt::Cons
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_BITWISE_XOR_OPERATOR_SIGNED_SMALL_INPUTS_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberBitwiseXorOperatorVtable<{ NumberOperationHint::SignedSmallInputs as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberBitwiseXorOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberBitwiseXorOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberBitwiseXorOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberBitwiseXorOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
         SpeculativeNumberBitwiseXorOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberBitwiseXorOperator<{ NumberOperationHint::SignedSmallInputs as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_DIVIDE_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberDivideOperatorVtable<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberDivideOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberDivideOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberDivideOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberDivideOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
         SpeculativeNumberDivideOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberDivideOperator<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_DIVIDE_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberDivideOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberDivideOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeNumberDivideOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -26606,18 +26494,10 @@ pub static SPECULATIVE_NUMBER_DIVIDE_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -26626,7 +26506,7 @@ pub static SPECULATIVE_NUMBER_DIVIDE_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Cons
     rt::VTable<SpeculativeNumberDivideOperatorVtable<{ NumberOperationHint::NumberOrOddball as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberDivideOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> {
         destroy:
             SpeculativeNumberDivideOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball,
@@ -26649,18 +26529,10 @@ pub static SPECULATIVE_NUMBER_DIVIDE_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Cons
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -26669,7 +26541,7 @@ pub static SPECULATIVE_NUMBER_DIVIDE_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberDivideOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberDivideOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy: SpeculativeNumberDivideOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
         delete: |p0| unsafe {
@@ -26691,41 +26563,33 @@ pub static SPECULATIVE_NUMBER_DIVIDE_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_DIVIDE_OPERATOR_SIGNED_SMALL_INPUTS_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberDivideOperatorVtable<{ NumberOperationHint::SignedSmallInputs as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberDivideOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberDivideOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberDivideOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberDivideOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
         SpeculativeNumberDivideOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberDivideOperator<{ NumberOperationHint::SignedSmallInputs as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_EQUAL_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberEqualOperatorVtable<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberEqualOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberEqualOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberEqualOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberEqualOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
         SpeculativeNumberEqualOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberEqualOperator<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_EQUAL_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberEqualOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberEqualOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeNumberEqualOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -26747,18 +26611,10 @@ pub static SPECULATIVE_NUMBER_EQUAL_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -26767,7 +26623,7 @@ pub static SPECULATIVE_NUMBER_EQUAL_OPERATOR_NUMBER_OR_BOOLEAN_VTABLE: rt::Const
     rt::VTable<SpeculativeNumberEqualOperatorVtable<{ NumberOperationHint::NumberOrBoolean as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberEqualOperatorVtable::<{ NumberOperationHint::NumberOrBoolean as u8 }> {
         destroy:
             SpeculativeNumberEqualOperator::<{ NumberOperationHint::NumberOrBoolean as u8 }>::destroy_number_or_boolean,
@@ -26792,18 +26648,10 @@ pub static SPECULATIVE_NUMBER_EQUAL_OPERATOR_NUMBER_OR_BOOLEAN_VTABLE: rt::Const
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -26812,7 +26660,7 @@ pub static SPECULATIVE_NUMBER_EQUAL_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const
     rt::VTable<SpeculativeNumberEqualOperatorVtable<{ NumberOperationHint::NumberOrOddball as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberEqualOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> {
         destroy:
             SpeculativeNumberEqualOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball,
@@ -26837,18 +26685,10 @@ pub static SPECULATIVE_NUMBER_EQUAL_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -26857,7 +26697,7 @@ pub static SPECULATIVE_NUMBER_EQUAL_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberEqualOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberEqualOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy: SpeculativeNumberEqualOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
         delete: |p0| unsafe {
@@ -26879,41 +26719,33 @@ pub static SPECULATIVE_NUMBER_EQUAL_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_EQUAL_OPERATOR_SIGNED_SMALL_INPUTS_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberEqualOperatorVtable<{ NumberOperationHint::SignedSmallInputs as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberEqualOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberEqualOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberEqualOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberEqualOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
         SpeculativeNumberEqualOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberEqualOperator<{ NumberOperationHint::SignedSmallInputs as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_LESS_THAN_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberLessThanOperatorVtable<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberLessThanOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberLessThanOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberLessThanOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberLessThanOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
         SpeculativeNumberLessThanOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberLessThanOperator<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_LESS_THAN_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberLessThanOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberLessThanOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeNumberLessThanOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -26935,34 +26767,26 @@ pub static SPECULATIVE_NUMBER_LESS_THAN_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_LESS_THAN_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberLessThanOperatorVtable<{ NumberOperationHint::NumberOrOddball as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberLessThanOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberLessThanOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberLessThanOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberLessThanOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
         SpeculativeNumberLessThanOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberLessThanOperator<{ NumberOperationHint::NumberOrOddball as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_LESS_THAN_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberLessThanOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberLessThanOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy: SpeculativeNumberLessThanOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
         delete: |p0| unsafe {
@@ -26984,27 +26808,19 @@ pub static SPECULATIVE_NUMBER_LESS_THAN_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_LESS_THAN_OPERATOR_SIGNED_SMALL_INPUTS_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberLessThanOperatorVtable<{ NumberOperationHint::SignedSmallInputs as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberLessThanOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberLessThanOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberLessThanOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberLessThanOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
         SpeculativeNumberLessThanOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberLessThanOperator<{ NumberOperationHint::SignedSmallInputs as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(
@@ -27013,7 +26829,7 @@ pub static SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_OPERATOR_ADDITIVE_SAFE_INTEGER_
     (
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots:
                 SpeculativeNumberLessThanOrEqualOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> {
                     destroy: SpeculativeNumberLessThanOrEqualOperator::<
@@ -27042,14 +26858,14 @@ pub static SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_OPERATOR_ADDITIVE_SAFE_INTEGER_
                         )
                     },
                     print_to_impl: |p0, p1, p2| unsafe {
-                        <Operator1<NumberOperationHint>>::print_to_impl(
+                        Operator1::print_to_impl(
                             p0 as *const Operator1<NumberOperationHint>,
                             p1,
                             PrintVerbosity::from_raw(p2),
                         )
                     },
                     print_parameter: |p0, p1, p2| unsafe {
-                        <Operator1<NumberOperationHint>>::print_parameter(
+                        Operator1::print_parameter(
                             p0 as *const Operator1<NumberOperationHint>,
                             p1,
                             PrintVerbosity::from_raw(p2),
@@ -27064,7 +26880,7 @@ pub static SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_OPERATOR_NUMBER_VTABLE: rt::Con
     rt::VTable<SpeculativeNumberLessThanOrEqualOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberLessThanOrEqualOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeNumberLessThanOrEqualOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -27086,18 +26902,10 @@ pub static SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_OPERATOR_NUMBER_VTABLE: rt::Con
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -27109,7 +26917,7 @@ pub static SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_OPERATOR_NUMBER_OR_ODDBALL_VTAB
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     SpeculativeNumberLessThanOrEqualOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> {
                         destroy: SpeculativeNumberLessThanOrEqualOperator::<
@@ -27138,14 +26946,14 @@ pub static SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_OPERATOR_NUMBER_OR_ODDBALL_VTAB
                             )
                         },
                         print_to_impl: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_to_impl(
+                            Operator1::print_to_impl(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
                             )
                         },
                         print_parameter: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_parameter(
+                            Operator1::print_parameter(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
@@ -27160,7 +26968,7 @@ pub static SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_OPERATOR_SIGNED_SMALL_VTABLE: r
     rt::VTable<SpeculativeNumberLessThanOrEqualOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberLessThanOrEqualOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy:
             SpeculativeNumberLessThanOrEqualOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
@@ -27183,18 +26991,10 @@ pub static SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_OPERATOR_SIGNED_SMALL_VTABLE: r
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -27206,7 +27006,7 @@ pub static SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_OPERATOR_SIGNED_SMALL_INPUTS_VT
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     SpeculativeNumberLessThanOrEqualOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> {
                         destroy: SpeculativeNumberLessThanOrEqualOperator::<
@@ -27235,14 +27035,14 @@ pub static SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_OPERATOR_SIGNED_SMALL_INPUTS_VT
                             )
                         },
                         print_to_impl: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_to_impl(
+                            Operator1::print_to_impl(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
                             )
                         },
                         print_parameter: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_parameter(
+                            Operator1::print_parameter(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
@@ -27254,17 +27054,17 @@ pub static SPECULATIVE_NUMBER_LESS_THAN_OR_EQUAL_OPERATOR_SIGNED_SMALL_INPUTS_VT
     );
 
 pub static SPECULATIVE_NUMBER_MODULUS_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberModulusOperatorVtable<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberModulusOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberModulusOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberModulusOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberModulusOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
         SpeculativeNumberModulusOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberModulusOperator<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_MODULUS_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberModulusOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberModulusOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeNumberModulusOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -27286,34 +27086,26 @@ pub static SPECULATIVE_NUMBER_MODULUS_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_MODULUS_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberModulusOperatorVtable<{ NumberOperationHint::NumberOrOddball as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberModulusOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberModulusOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberModulusOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberModulusOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
         SpeculativeNumberModulusOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberModulusOperator<{ NumberOperationHint::NumberOrOddball as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_MODULUS_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberModulusOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberModulusOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy: SpeculativeNumberModulusOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
         delete: |p0| unsafe {
@@ -27335,41 +27127,33 @@ pub static SPECULATIVE_NUMBER_MODULUS_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_MODULUS_OPERATOR_SIGNED_SMALL_INPUTS_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberModulusOperatorVtable<{ NumberOperationHint::SignedSmallInputs as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberModulusOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberModulusOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberModulusOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberModulusOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
         SpeculativeNumberModulusOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberModulusOperator<{ NumberOperationHint::SignedSmallInputs as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_MULTIPLY_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberMultiplyOperatorVtable<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberMultiplyOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberMultiplyOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberMultiplyOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberMultiplyOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
         SpeculativeNumberMultiplyOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberMultiplyOperator<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_MULTIPLY_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberMultiplyOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberMultiplyOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeNumberMultiplyOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -27391,34 +27175,26 @@ pub static SPECULATIVE_NUMBER_MULTIPLY_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_MULTIPLY_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberMultiplyOperatorVtable<{ NumberOperationHint::NumberOrOddball as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberMultiplyOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberMultiplyOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberMultiplyOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberMultiplyOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
         SpeculativeNumberMultiplyOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberMultiplyOperator<{ NumberOperationHint::NumberOrOddball as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_MULTIPLY_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberMultiplyOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberMultiplyOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy: SpeculativeNumberMultiplyOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
         delete: |p0| unsafe {
@@ -27440,41 +27216,33 @@ pub static SPECULATIVE_NUMBER_MULTIPLY_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_MULTIPLY_OPERATOR_SIGNED_SMALL_INPUTS_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberMultiplyOperatorVtable<{ NumberOperationHint::SignedSmallInputs as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberMultiplyOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberMultiplyOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberMultiplyOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberMultiplyOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
         SpeculativeNumberMultiplyOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberMultiplyOperator<{ NumberOperationHint::SignedSmallInputs as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_POW_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberPowOperatorVtable<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberPowOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberPowOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberPowOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberPowOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
         SpeculativeNumberPowOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberPowOperator<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_POW_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberPowOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberPowOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeNumberPowOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -27496,18 +27264,10 @@ pub static SPECULATIVE_NUMBER_POW_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -27516,7 +27276,7 @@ pub static SPECULATIVE_NUMBER_POW_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberPowOperatorVtable<{ NumberOperationHint::NumberOrOddball as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberPowOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> {
         destroy:
             SpeculativeNumberPowOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball,
@@ -27541,18 +27301,10 @@ pub static SPECULATIVE_NUMBER_POW_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -27561,7 +27313,7 @@ pub static SPECULATIVE_NUMBER_POW_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberPowOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberPowOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy: SpeculativeNumberPowOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
         delete: |p0| unsafe {
@@ -27583,41 +27335,33 @@ pub static SPECULATIVE_NUMBER_POW_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_POW_OPERATOR_SIGNED_SMALL_INPUTS_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberPowOperatorVtable<{ NumberOperationHint::SignedSmallInputs as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberPowOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberPowOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberPowOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberPowOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
         SpeculativeNumberPowOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberPowOperator<{ NumberOperationHint::SignedSmallInputs as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_SHIFT_LEFT_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberShiftLeftOperatorVtable<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberShiftLeftOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberShiftLeftOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberShiftLeftOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberShiftLeftOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
         SpeculativeNumberShiftLeftOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberShiftLeftOperator<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_SHIFT_LEFT_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberShiftLeftOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberShiftLeftOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeNumberShiftLeftOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -27639,34 +27383,26 @@ pub static SPECULATIVE_NUMBER_SHIFT_LEFT_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_SHIFT_LEFT_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberShiftLeftOperatorVtable<{ NumberOperationHint::NumberOrOddball as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberShiftLeftOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberShiftLeftOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberShiftLeftOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberShiftLeftOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
         SpeculativeNumberShiftLeftOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberShiftLeftOperator<{ NumberOperationHint::NumberOrOddball as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_SHIFT_LEFT_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberShiftLeftOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberShiftLeftOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy: SpeculativeNumberShiftLeftOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
         delete: |p0| unsafe {
@@ -27688,27 +27424,19 @@ pub static SPECULATIVE_NUMBER_SHIFT_LEFT_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_SHIFT_LEFT_OPERATOR_SIGNED_SMALL_INPUTS_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberShiftLeftOperatorVtable<{ NumberOperationHint::SignedSmallInputs as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberShiftLeftOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberShiftLeftOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberShiftLeftOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberShiftLeftOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
         SpeculativeNumberShiftLeftOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberShiftLeftOperator<{ NumberOperationHint::SignedSmallInputs as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGICAL_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(
@@ -27717,7 +27445,7 @@ pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGICAL_OPERATOR_ADDITIVE_SAFE_INTEGER
     (
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots:
                 SpeculativeNumberShiftRightLogicalOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> {
                     destroy: SpeculativeNumberShiftRightLogicalOperator::<
@@ -27746,14 +27474,14 @@ pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGICAL_OPERATOR_ADDITIVE_SAFE_INTEGER
                         )
                     },
                     print_to_impl: |p0, p1, p2| unsafe {
-                        <Operator1<NumberOperationHint>>::print_to_impl(
+                        Operator1::print_to_impl(
                             p0 as *const Operator1<NumberOperationHint>,
                             p1,
                             PrintVerbosity::from_raw(p2),
                         )
                     },
                     print_parameter: |p0, p1, p2| unsafe {
-                        <Operator1<NumberOperationHint>>::print_parameter(
+                        Operator1::print_parameter(
                             p0 as *const Operator1<NumberOperationHint>,
                             p1,
                             PrintVerbosity::from_raw(p2),
@@ -27768,7 +27496,7 @@ pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGICAL_OPERATOR_NUMBER_VTABLE: rt::Co
     rt::VTable<SpeculativeNumberShiftRightLogicalOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberShiftRightLogicalOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeNumberShiftRightLogicalOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -27790,18 +27518,10 @@ pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGICAL_OPERATOR_NUMBER_VTABLE: rt::Co
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -27813,7 +27533,7 @@ pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGICAL_OPERATOR_NUMBER_OR_ODDBALL_VTA
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     SpeculativeNumberShiftRightLogicalOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> {
                         destroy: SpeculativeNumberShiftRightLogicalOperator::<
@@ -27842,14 +27562,14 @@ pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGICAL_OPERATOR_NUMBER_OR_ODDBALL_VTA
                             )
                         },
                         print_to_impl: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_to_impl(
+                            Operator1::print_to_impl(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
                             )
                         },
                         print_parameter: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_parameter(
+                            Operator1::print_parameter(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
@@ -27861,10 +27581,10 @@ pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGICAL_OPERATOR_NUMBER_OR_ODDBALL_VTA
     );
 
 pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGICAL_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberShiftRightLogicalOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberShiftRightLogicalOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> { destroy: SpeculativeNumberShiftRightLogicalOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberShiftRightLogicalOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> { destroy: SpeculativeNumberShiftRightLogicalOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small, delete: |p0| unsafe {
         SpeculativeNumberShiftRightLogicalOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberShiftRightLogicalOperator<{ NumberOperationHint::SignedSmall as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGICAL_OPERATOR_SIGNED_SMALL_INPUTS_VTABLE: rt::Const<(
@@ -27873,7 +27593,7 @@ pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGICAL_OPERATOR_SIGNED_SMALL_INPUTS_V
     (
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots:
                 SpeculativeNumberShiftRightLogicalOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> {
                     destroy: SpeculativeNumberShiftRightLogicalOperator::<
@@ -27902,14 +27622,14 @@ pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_LOGICAL_OPERATOR_SIGNED_SMALL_INPUTS_V
                         )
                     },
                     print_to_impl: |p0, p1, p2| unsafe {
-                        <Operator1<NumberOperationHint>>::print_to_impl(
+                        Operator1::print_to_impl(
                             p0 as *const Operator1<NumberOperationHint>,
                             p1,
                             PrintVerbosity::from_raw(p2),
                         )
                     },
                     print_parameter: |p0, p1, p2| unsafe {
-                        <Operator1<NumberOperationHint>>::print_parameter(
+                        Operator1::print_parameter(
                             p0 as *const Operator1<NumberOperationHint>,
                             p1,
                             PrintVerbosity::from_raw(p2),
@@ -27927,7 +27647,7 @@ pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE:
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     SpeculativeNumberShiftRightOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> {
                         destroy: SpeculativeNumberShiftRightOperator::<
@@ -27956,14 +27676,14 @@ pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE:
                             )
                         },
                         print_to_impl: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_to_impl(
+                            Operator1::print_to_impl(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
                             )
                         },
                         print_parameter: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_parameter(
+                            Operator1::print_parameter(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
@@ -27978,7 +27698,7 @@ pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberShiftRightOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberShiftRightOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeNumberShiftRightOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -28000,34 +27720,26 @@ pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberShiftRightOperatorVtable<{ NumberOperationHint::NumberOrOddball as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberShiftRightOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberShiftRightOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberShiftRightOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberShiftRightOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
         SpeculativeNumberShiftRightOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberShiftRightOperator<{ NumberOperationHint::NumberOrOddball as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberShiftRightOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberShiftRightOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy:
             SpeculativeNumberShiftRightOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
@@ -28050,41 +27762,33 @@ pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_OPERATOR_SIGNED_SMALL_VTABLE: rt::Cons
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_SHIFT_RIGHT_OPERATOR_SIGNED_SMALL_INPUTS_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberShiftRightOperatorVtable<{ NumberOperationHint::SignedSmallInputs as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberShiftRightOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberShiftRightOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberShiftRightOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberShiftRightOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
         SpeculativeNumberShiftRightOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberShiftRightOperator<{ NumberOperationHint::SignedSmallInputs as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_SUBTRACT_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberSubtractOperatorVtable<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberSubtractOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberSubtractOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberSubtractOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeNumberSubtractOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
         SpeculativeNumberSubtractOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberSubtractOperator<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_SUBTRACT_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberSubtractOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberSubtractOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeNumberSubtractOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -28106,34 +27810,26 @@ pub static SPECULATIVE_NUMBER_SUBTRACT_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_SUBTRACT_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberSubtractOperatorVtable<{ NumberOperationHint::NumberOrOddball as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberSubtractOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberSubtractOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberSubtractOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeNumberSubtractOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
         SpeculativeNumberSubtractOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberSubtractOperator<{ NumberOperationHint::NumberOrOddball as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_NUMBER_SUBTRACT_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeNumberSubtractOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeNumberSubtractOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy: SpeculativeNumberSubtractOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
         delete: |p0| unsafe {
@@ -28155,41 +27851,33 @@ pub static SPECULATIVE_NUMBER_SUBTRACT_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_NUMBER_SUBTRACT_OPERATOR_SIGNED_SMALL_INPUTS_VTABLE: rt::Const<(rt::VTable<SpeculativeNumberSubtractOperatorVtable<{ NumberOperationHint::SignedSmallInputs as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeNumberSubtractOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberSubtractOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeNumberSubtractOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeNumberSubtractOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
         SpeculativeNumberSubtractOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeNumberSubtractOperator<{ NumberOperationHint::SignedSmallInputs as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_SMALL_INTEGER_ADD_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(rt::VTable<SpeculativeSmallIntegerAddOperatorVtable<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeSmallIntegerAddOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeSmallIntegerAddOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeSmallIntegerAddOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> { destroy: SpeculativeSmallIntegerAddOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer, delete: |p0| unsafe {
         SpeculativeSmallIntegerAddOperator::<{ NumberOperationHint::AdditiveSafeInteger as u8 }>::destroy_additive_safe_integer(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeSmallIntegerAddOperator<{ NumberOperationHint::AdditiveSafeInteger as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_SMALL_INTEGER_ADD_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<SpeculativeSmallIntegerAddOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeSmallIntegerAddOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeSmallIntegerAddOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -28211,34 +27899,26 @@ pub static SPECULATIVE_SMALL_INTEGER_ADD_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_SMALL_INTEGER_ADD_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(rt::VTable<SpeculativeSmallIntegerAddOperatorVtable<{ NumberOperationHint::NumberOrOddball as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeSmallIntegerAddOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeSmallIntegerAddOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeSmallIntegerAddOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> { destroy: SpeculativeSmallIntegerAddOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball, delete: |p0| unsafe {
         SpeculativeSmallIntegerAddOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeSmallIntegerAddOperator<{ NumberOperationHint::NumberOrOddball as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_SMALL_INTEGER_ADD_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeSmallIntegerAddOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeSmallIntegerAddOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy: SpeculativeSmallIntegerAddOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
         delete: |p0| unsafe {
@@ -28260,27 +27940,19 @@ pub static SPECULATIVE_SMALL_INTEGER_ADD_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 pub static SPECULATIVE_SMALL_INTEGER_ADD_OPERATOR_SIGNED_SMALL_INPUTS_VTABLE: rt::Const<(rt::VTable<SpeculativeSmallIntegerAddOperatorVtable<{ NumberOperationHint::SignedSmallInputs as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SpeculativeSmallIntegerAddOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeSmallIntegerAddOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: SpeculativeSmallIntegerAddOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> { destroy: SpeculativeSmallIntegerAddOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs, delete: |p0| unsafe {
         SpeculativeSmallIntegerAddOperator::<{ NumberOperationHint::SignedSmallInputs as u8 }>::destroy_signed_small_inputs(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SpeculativeSmallIntegerAddOperator<{ NumberOperationHint::SignedSmallInputs as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<NumberOperationHint>>::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
+    }, equals: |p0, p1| unsafe { <Operator1<NumberOperationHint>>::equals_number_operation_hint(p0 as *const Operator1<NumberOperationHint>, p1) }, hash_code: |p0| unsafe { <Operator1<NumberOperationHint>>::hash_code_number_operation_hint(p0 as *const Operator1<NumberOperationHint>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2)) } } },
 ));
 
 pub static SPECULATIVE_SMALL_INTEGER_SUBTRACT_OPERATOR_ADDITIVE_SAFE_INTEGER_VTABLE: rt::Const<(
@@ -28289,7 +27961,7 @@ pub static SPECULATIVE_SMALL_INTEGER_SUBTRACT_OPERATOR_ADDITIVE_SAFE_INTEGER_VTA
     (
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots:
                 SpeculativeSmallIntegerSubtractOperatorVtable::<{ NumberOperationHint::AdditiveSafeInteger as u8 }> {
                     destroy: SpeculativeSmallIntegerSubtractOperator::<
@@ -28318,14 +27990,14 @@ pub static SPECULATIVE_SMALL_INTEGER_SUBTRACT_OPERATOR_ADDITIVE_SAFE_INTEGER_VTA
                         )
                     },
                     print_to_impl: |p0, p1, p2| unsafe {
-                        <Operator1<NumberOperationHint>>::print_to_impl(
+                        Operator1::print_to_impl(
                             p0 as *const Operator1<NumberOperationHint>,
                             p1,
                             PrintVerbosity::from_raw(p2),
                         )
                     },
                     print_parameter: |p0, p1, p2| unsafe {
-                        <Operator1<NumberOperationHint>>::print_parameter(
+                        Operator1::print_parameter(
                             p0 as *const Operator1<NumberOperationHint>,
                             p1,
                             PrintVerbosity::from_raw(p2),
@@ -28340,7 +28012,7 @@ pub static SPECULATIVE_SMALL_INTEGER_SUBTRACT_OPERATOR_NUMBER_VTABLE: rt::Const<
     rt::VTable<SpeculativeSmallIntegerSubtractOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeSmallIntegerSubtractOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeSmallIntegerSubtractOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -28362,18 +28034,10 @@ pub static SPECULATIVE_SMALL_INTEGER_SUBTRACT_OPERATOR_NUMBER_VTABLE: rt::Const<
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -28385,7 +28049,7 @@ pub static SPECULATIVE_SMALL_INTEGER_SUBTRACT_OPERATOR_NUMBER_OR_ODDBALL_VTABLE:
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     SpeculativeSmallIntegerSubtractOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> {
                         destroy: SpeculativeSmallIntegerSubtractOperator::<
@@ -28414,14 +28078,14 @@ pub static SPECULATIVE_SMALL_INTEGER_SUBTRACT_OPERATOR_NUMBER_OR_ODDBALL_VTABLE:
                             )
                         },
                         print_to_impl: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_to_impl(
+                            Operator1::print_to_impl(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
                             )
                         },
                         print_parameter: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_parameter(
+                            Operator1::print_parameter(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
@@ -28436,7 +28100,7 @@ pub static SPECULATIVE_SMALL_INTEGER_SUBTRACT_OPERATOR_SIGNED_SMALL_VTABLE: rt::
     rt::VTable<SpeculativeSmallIntegerSubtractOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeSmallIntegerSubtractOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy:
             SpeculativeSmallIntegerSubtractOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
@@ -28461,18 +28125,10 @@ pub static SPECULATIVE_SMALL_INTEGER_SUBTRACT_OPERATOR_SIGNED_SMALL_VTABLE: rt::
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_to_impl(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationHint>>::print_parameter(
-                p0 as *const Operator1<NumberOperationHint>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<NumberOperationHint>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -28484,7 +28140,7 @@ pub static SPECULATIVE_SMALL_INTEGER_SUBTRACT_OPERATOR_SIGNED_SMALL_INPUTS_VTABL
         (
             rt::VTable {
                 offset_to_top: 0,
-                type_info: std::ptr::null(),
+                type_info: ptr::null(),
                 slots:
                     SpeculativeSmallIntegerSubtractOperatorVtable::<{ NumberOperationHint::SignedSmallInputs as u8 }> {
                         destroy: SpeculativeSmallIntegerSubtractOperator::<
@@ -28513,14 +28169,14 @@ pub static SPECULATIVE_SMALL_INTEGER_SUBTRACT_OPERATOR_SIGNED_SMALL_INPUTS_VTABL
                             )
                         },
                         print_to_impl: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_to_impl(
+                            Operator1::print_to_impl(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
                             )
                         },
                         print_parameter: |p0, p1, p2| unsafe {
-                            <Operator1<NumberOperationHint>>::print_parameter(
+                            Operator1::print_parameter(
                                 p0 as *const Operator1<NumberOperationHint>,
                                 p1,
                                 PrintVerbosity::from_raw(p2),
@@ -28535,7 +28191,7 @@ pub static SPECULATIVE_TO_NUMBER_OPERATOR_NUMBER_VTABLE: rt::Const<(
     rt::VTable<SpeculativeToNumberOperatorVtable<{ NumberOperationHint::Number as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeToNumberOperatorVtable::<{ NumberOperationHint::Number as u8 }> {
         destroy: SpeculativeToNumberOperator::<{ NumberOperationHint::Number as u8 }>::destroy_number,
         delete: |p0| unsafe {
@@ -28557,14 +28213,14 @@ pub static SPECULATIVE_TO_NUMBER_OPERATOR_NUMBER_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<NumberOperationParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<NumberOperationParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -28577,7 +28233,7 @@ pub static SPECULATIVE_TO_NUMBER_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeToNumberOperatorVtable<{ NumberOperationHint::NumberOrOddball as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeToNumberOperatorVtable::<{ NumberOperationHint::NumberOrOddball as u8 }> {
         destroy:
             SpeculativeToNumberOperator::<{ NumberOperationHint::NumberOrOddball as u8 }>::destroy_number_or_oddball,
@@ -28602,14 +28258,14 @@ pub static SPECULATIVE_TO_NUMBER_OPERATOR_NUMBER_OR_ODDBALL_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<NumberOperationParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<NumberOperationParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -28622,7 +28278,7 @@ pub static SPECULATIVE_TO_NUMBER_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
     rt::VTable<SpeculativeToNumberOperatorVtable<{ NumberOperationHint::SignedSmall as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeToNumberOperatorVtable::<{ NumberOperationHint::SignedSmall as u8 }> {
         destroy: SpeculativeToNumberOperator::<{ NumberOperationHint::SignedSmall as u8 }>::destroy_signed_small,
         delete: |p0| unsafe {
@@ -28644,14 +28300,14 @@ pub static SPECULATIVE_TO_NUMBER_OPERATOR_SIGNED_SMALL_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<NumberOperationParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<NumberOperationParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -28664,7 +28320,7 @@ pub static SPECULATIVE_TO_BIGINT_OPERATOR_BIGINT64_VTABLE: rt::Const<(
     rt::VTable<SpeculativeToBigIntOperatorVtable<{ BigIntOperationHint::BigInt64 as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeToBigIntOperatorVtable::<{ BigIntOperationHint::BigInt64 as u8 }> {
         destroy: SpeculativeToBigIntOperator::<{ BigIntOperationHint::BigInt64 as u8 }>::destroy_bigint64,
         delete: |p0| unsafe {
@@ -28686,14 +28342,14 @@ pub static SPECULATIVE_TO_BIGINT_OPERATOR_BIGINT64_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<BigIntOperationParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<BigIntOperationParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<BigIntOperationParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<BigIntOperationParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -28706,7 +28362,7 @@ pub static SPECULATIVE_TO_BIGINT_OPERATOR_BIGINT_VTABLE: rt::Const<(
     rt::VTable<SpeculativeToBigIntOperatorVtable<{ BigIntOperationHint::BigInt as u8 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SpeculativeToBigIntOperatorVtable::<{ BigIntOperationHint::BigInt as u8 }> {
         destroy: SpeculativeToBigIntOperator::<{ BigIntOperationHint::BigInt as u8 }>::destroy_bigint,
         delete: |p0| unsafe {
@@ -28728,14 +28384,14 @@ pub static SPECULATIVE_TO_BIGINT_OPERATOR_BIGINT_VTABLE: rt::Const<(
             )
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<BigIntOperationParameters>>::print_to_impl_ostream(
+            Operator1::print_to_impl_ostream(
                 p0 as *const Operator1<BigIntOperationParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
             )
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<BigIntOperationParameters>>::print_parameter_ostream(
+            Operator1::print_parameter_ostream(
                 p0 as *const Operator1<BigIntOperationParameters>,
                 p1,
                 PrintVerbosity::from_raw(p2),
@@ -28748,7 +28404,7 @@ pub static NUMBER_SILENCE_NAN_OPERATOR_PRESERVE_UNDEFINED_VTABLE: rt::Const<(
     rt::VTable<NumberSilenceNanOperatorVtable<{ SilenceNanMode::PreserveUndefined as i32 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NumberSilenceNanOperatorVtable::<{ SilenceNanMode::PreserveUndefined as i32 }> {
         destroy: NumberSilenceNanOperator::<{ SilenceNanMode::PreserveUndefined as i32 }>::destroy_preserve_undefined,
         delete: |p0| unsafe {
@@ -28765,18 +28421,10 @@ pub static NUMBER_SILENCE_NAN_OPERATOR_PRESERVE_UNDEFINED_VTABLE: rt::Const<(
             <Operator1<SilenceNanMode>>::hash_code_silence_nan_mode(p0 as *const Operator1<SilenceNanMode>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<SilenceNanMode>>::print_to_impl(
-                p0 as *const Operator1<SilenceNanMode>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<SilenceNanMode>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<SilenceNanMode>>::print_parameter(
-                p0 as *const Operator1<SilenceNanMode>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<SilenceNanMode>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -28785,7 +28433,7 @@ pub static NUMBER_SILENCE_NAN_OPERATOR_SILENCE_UNDEFINED_VTABLE: rt::Const<(
     rt::VTable<NumberSilenceNanOperatorVtable<{ SilenceNanMode::SilenceUndefined as i32 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NumberSilenceNanOperatorVtable::<{ SilenceNanMode::SilenceUndefined as i32 }> {
         destroy: NumberSilenceNanOperator::<{ SilenceNanMode::SilenceUndefined as i32 }>::destroy_silence_undefined,
         delete: |p0| unsafe {
@@ -28802,18 +28450,10 @@ pub static NUMBER_SILENCE_NAN_OPERATOR_SILENCE_UNDEFINED_VTABLE: rt::Const<(
             <Operator1<SilenceNanMode>>::hash_code_silence_nan_mode(p0 as *const Operator1<SilenceNanMode>)
         },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<SilenceNanMode>>::print_to_impl(
-                p0 as *const Operator1<SilenceNanMode>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_to_impl(p0 as *const Operator1<SilenceNanMode>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<SilenceNanMode>>::print_parameter(
-                p0 as *const Operator1<SilenceNanMode>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter(p0 as *const Operator1<SilenceNanMode>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -28827,7 +28467,7 @@ pub static GET_CONTINUATION_PRESERVED_EMBEDDER_DATA_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<GetContinuationPreservedEmbedderDataOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GetContinuationPreservedEmbedderDataOperatorVtable {
         destroy: GetContinuationPreservedEmbedderDataOperator::destroy,
         delete: |p0| unsafe {
@@ -28854,7 +28494,7 @@ pub static SET_CONTINUATION_PRESERVED_EMBEDDER_DATA_OPERATOR_VTABLE: rt::Const<(
     rt::VTable<SetContinuationPreservedEmbedderDataOperatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SetContinuationPreservedEmbedderDataOperatorVtable {
         destroy: SetContinuationPreservedEmbedderDataOperator::destroy,
         delete: |p0| unsafe {
@@ -29614,11 +29254,7 @@ impl SimplifiedOperatorBuilder {
         feedback: *const FeedbackSource,
         is_super: bool,
     ) -> *const Operator {
-        Zone::make_operator1::<
-            LoadDictionaryFieldParameters,
-            OpEqualTo<LoadDictionaryFieldParameters>,
-            OpHash<LoadDictionaryFieldParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<LoadDictionaryFieldParameters>, OpHash<LoadDictionaryFieldParameters>>(
             Self::zone(this),
             IrOpcodeValue::LoadDictionaryField as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
@@ -29649,7 +29285,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).check_bigint.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckBigInt as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29668,7 +29304,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).check_number.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckNumber as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29687,7 +29323,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).check_number_fits_int32.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckNumberFitsInt32 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29706,7 +29342,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).check_number_or_undefined.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckNumberOrUndefined as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29725,7 +29361,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).check_smi.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckSmi as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29744,7 +29380,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).check_string.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckString as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29763,7 +29399,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).check_string_or_oddball.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckStringOrOddball as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29782,7 +29418,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).check_string_or_string_wrapper.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckStringOrStringWrapper as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29801,7 +29437,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).checked_bigint_to_bigint64.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedBigIntToBigInt64 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29820,7 +29456,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).checked_int32_to_tagged_signed.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedInt32ToTaggedSigned as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29839,7 +29475,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).checked_int32_to_uint64.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedInt32ToUint64 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29861,7 +29497,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).checked_int64_to_additive_safe_integer.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedInt64ToAdditiveSafeInteger as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29880,7 +29516,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).checked_int64_to_int32.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedInt64ToInt32 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29899,7 +29535,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).checked_int64_to_tagged_signed.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedInt64ToTaggedSigned as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29918,7 +29554,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).checked_int64_to_uint64.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedInt64ToUint64 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29937,7 +29573,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).checked_tagged_signed_to_int32.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedTaggedSignedToInt32 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29956,7 +29592,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).checked_tagged_to_array_index.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedTaggedToArrayIndex as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29978,7 +29614,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).checked_tagged_to_tagged_pointer.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedTaggedToTaggedPointer as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -29997,7 +29633,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).checked_tagged_to_tagged_signed.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedTaggedToTaggedSigned as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -30016,7 +29652,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).checked_uint32_to_int32.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedUint32ToInt32 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -30035,7 +29671,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).checked_uint32_to_tagged_signed.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedUint32ToTaggedSigned as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -30054,7 +29690,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).checked_uint64_to_int32.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedUint64ToInt32 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -30073,7 +29709,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).checked_uint64_to_int64.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedUint64ToInt64 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -30092,7 +29728,7 @@ impl SimplifiedOperatorBuilder {
         if !(*feedback).is_valid() {
             return &raw const (*(*this).cache).checked_uint64_to_tagged_signed.base.base;
         }
-        Zone::make_operator1::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckParameters>, OpHash<CheckParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedUint64ToTaggedSigned as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -30112,8 +29748,9 @@ impl SimplifiedOperatorBuilder {
         feedback: *const FeedbackSource,
         flags: BytecodeGraphBuilderFlags,
     ) -> *const Operator {
+        // DCHECK(!(flags & CheckBoundsFlag::CONVERT_STRING_AND_MINUS_ZERO));
         if !(*feedback).is_valid() {
-            if bitand_4::<CheckBoundsFlag, u8>(flags, check_bounds_flag::ABORT_ON_OUT_OF_BOUNDS).to_u8() != 0 {
+            if bitand_4(flags, check_bounds_flag::ABORT_ON_OUT_OF_BOUNDS).to_mask_type() != 0 {
                 return &raw const (*(*this).cache).checked_uint32_bounds_aborting.base.base;
             } else {
                 return &raw const (*(*this).cache).checked_uint32_bounds.base.base;
@@ -30127,8 +29764,9 @@ impl SimplifiedOperatorBuilder {
         feedback: *const FeedbackSource,
         flags: BytecodeGraphBuilderFlags,
     ) -> *const Operator {
+        // DCHECK(!(flags & CheckBoundsFlag::CONVERT_STRING_AND_MINUS_ZERO));
         if !(*feedback).is_valid() {
-            if bitand_4::<CheckBoundsFlag, u8>(flags, check_bounds_flag::ABORT_ON_OUT_OF_BOUNDS).to_u8() != 0 {
+            if bitand_4(flags, check_bounds_flag::ABORT_ON_OUT_OF_BOUNDS).to_mask_type() != 0 {
                 return &raw const (*(*this).cache).checked_uint64_bounds_aborting.base.base;
             } else {
                 return &raw const (*(*this).cache).checked_uint64_bounds.base.base;
@@ -30144,10 +29782,9 @@ impl SimplifiedOperatorBuilder {
         flags: BytecodeGraphBuilderFlags,
     ) -> *const Operator {
         if !(*feedback).is_valid() {
-            if bitand_4::<CheckBoundsFlag, u8>(flags, check_bounds_flag::ABORT_ON_OUT_OF_BOUNDS).to_u8() != 0 {
-                if bitand_4::<CheckBoundsFlag, u8>(flags, check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO).to_u8() != 0
-                {
-                    if bitand_4::<CheckBoundsFlag, u8>(flags, check_bounds_flag::ALLOW64_BIT_BOUNDS).to_u8() != 0 {
+            if bitand_4(flags, check_bounds_flag::ABORT_ON_OUT_OF_BOUNDS).to_mask_type() != 0 {
+                if bitand_4(flags, check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO).to_mask_type() != 0 {
+                    if bitand_4(flags, check_bounds_flag::ALLOW64_BIT_BOUNDS).to_mask_type() != 0 {
                         return &raw const (*(*this).cache)
                             .check_bounds_aborting_and_converting_and_allow64_bit_bounds
                             .base
@@ -30155,20 +29792,18 @@ impl SimplifiedOperatorBuilder {
                     } else {
                         return &raw const (*(*this).cache).check_bounds_aborting_and_converting.base.base;
                     }
-                } else if bitand_4::<CheckBoundsFlag, u8>(flags, check_bounds_flag::ALLOW64_BIT_BOUNDS).to_u8() != 0 {
+                } else if bitand_4(flags, check_bounds_flag::ALLOW64_BIT_BOUNDS).to_mask_type() != 0 {
                     return &raw const (*(*this).cache).check_bounds_aborting_and_allow64_bit_bounds.base.base;
                 } else {
                     return &raw const (*(*this).cache).check_bounds_aborting.base.base;
                 }
-            } else if bitand_4::<CheckBoundsFlag, u8>(flags, check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO).to_u8()
-                != 0
-            {
-                if bitand_4::<CheckBoundsFlag, u8>(flags, check_bounds_flag::ALLOW64_BIT_BOUNDS).to_u8() != 0 {
+            } else if bitand_4(flags, check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO).to_mask_type() != 0 {
+                if bitand_4(flags, check_bounds_flag::ALLOW64_BIT_BOUNDS).to_mask_type() != 0 {
                     return &raw const (*(*this).cache).check_bounds_converting_and_allow64_bit_bounds.base.base;
                 } else {
                     return &raw const (*(*this).cache).check_bounds_converting.base.base;
                 }
-            } else if bitand_4::<CheckBoundsFlag, u8>(flags, check_bounds_flag::ALLOW64_BIT_BOUNDS).to_u8() != 0 {
+            } else if bitand_4(flags, check_bounds_flag::ALLOW64_BIT_BOUNDS).to_mask_type() != 0 {
                 return &raw const (*(*this).cache).check_bounds_allow64_bit_bounds.base.base;
             } else {
                 return &raw const (*(*this).cache).check_bounds.base.base;
@@ -30229,7 +29864,7 @@ impl SimplifiedOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<i32, OpEqualTo<i32>, OpHash<i32>>(
+        Zone::make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
             Self::zone(this),
             IrOpcodeValue::RuntimeAbort as u16,
             operator::bitor(OperatorProperty::NoThrow, /* flags */ OperatorProperty::NoDeopt),
@@ -30250,11 +29885,7 @@ impl SimplifiedOperatorBuilder {
         feedback: *const FeedbackSource,
     ) -> *const Operator {
         check!(0 <= bits && bits <= 64, c"0 <= bits && bits <= 64");
-        Zone::make_operator1::<
-            SpeculativeBigIntAsNParameters,
-            OpEqualTo<SpeculativeBigIntAsNParameters>,
-            OpHash<SpeculativeBigIntAsNParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<SpeculativeBigIntAsNParameters>, OpHash<SpeculativeBigIntAsNParameters>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeBigIntAsIntN as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
@@ -30275,11 +29906,7 @@ impl SimplifiedOperatorBuilder {
         feedback: *const FeedbackSource,
     ) -> *const Operator {
         check!(0 <= bits && bits <= 64, c"0 <= bits && bits <= 64");
-        Zone::make_operator1::<
-            SpeculativeBigIntAsNParameters,
-            OpEqualTo<SpeculativeBigIntAsNParameters>,
-            OpHash<SpeculativeBigIntAsNParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<SpeculativeBigIntAsNParameters>, OpHash<SpeculativeBigIntAsNParameters>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeBigIntAsUintN as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
@@ -30296,7 +29923,8 @@ impl SimplifiedOperatorBuilder {
 
     /// Abort if the value input does not inhabit the given type
     pub unsafe fn assert_type(this: *mut Self, type_: Type) -> *const Operator {
-        Zone::make_operator1::<Type, OpEqualTo<Type>, OpHash<Type>>(
+        rt::dcheck!(Type::can_be_asserted(&raw const type_));
+        Zone::make_operator1::<_, OpEqualTo<Type>, OpHash<Type>>(
             Self::zone(this),
             IrOpcodeValue::AssertType as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable),
@@ -30344,7 +29972,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn wasm_type_check(this: *mut Self, config: WasmTypeCheckConfig) -> *const Operator {
-        Zone::make_operator1::<WasmTypeCheckConfig, OpEqualTo<WasmTypeCheckConfig>, OpHash<WasmTypeCheckConfig>>(
+        Zone::make_operator1::<_, OpEqualTo<WasmTypeCheckConfig>, OpHash<WasmTypeCheckConfig>>(
             (*this).zone,
             IrOpcodeValue::WasmTypeCheck as u16,
             operator::bitor(OperatorProperty::Eliminatable, OperatorProperty::Idempotent),
@@ -30360,7 +29988,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn wasm_type_check_abstract(this: *mut Self, config: WasmTypeCheckConfig) -> *const Operator {
-        Zone::make_operator1::<WasmTypeCheckConfig, OpEqualTo<WasmTypeCheckConfig>, OpHash<WasmTypeCheckConfig>>(
+        Zone::make_operator1::<_, OpEqualTo<WasmTypeCheckConfig>, OpHash<WasmTypeCheckConfig>>(
             (*this).zone,
             IrOpcodeValue::WasmTypeCheckAbstract as u16,
             operator::bitor(OperatorProperty::Eliminatable, OperatorProperty::Idempotent),
@@ -30376,10 +30004,10 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn wasm_type_cast(this: *mut Self, config: WasmTypeCheckConfig) -> *const Operator {
-        Zone::make_operator1::<WasmTypeCheckConfig, OpEqualTo<WasmTypeCheckConfig>, OpHash<WasmTypeCheckConfig>>(
+        Zone::make_operator1::<_, OpEqualTo<WasmTypeCheckConfig>, OpHash<WasmTypeCheckConfig>>(
             (*this).zone,
             IrOpcodeValue::WasmTypeCast as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoWrite, OperatorProperty::NoThrow),
                 OperatorProperty::Idempotent,
             ),
@@ -30395,10 +30023,10 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn wasm_type_cast_abstract(this: *mut Self, config: WasmTypeCheckConfig) -> *const Operator {
-        Zone::make_operator1::<WasmTypeCheckConfig, OpEqualTo<WasmTypeCheckConfig>, OpHash<WasmTypeCheckConfig>>(
+        Zone::make_operator1::<_, OpEqualTo<WasmTypeCheckConfig>, OpHash<WasmTypeCheckConfig>>(
             (*this).zone,
             IrOpcodeValue::WasmTypeCastAbstract as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoWrite, OperatorProperty::NoThrow),
                 OperatorProperty::Idempotent,
             ),
@@ -30414,7 +30042,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn rtt_canon(this: *mut Self, index: ModuleTypeIndex) -> *const Operator {
-        Zone::make_operator1::<i32, OpEqualTo<i32>, OpHash<i32>>(
+        Zone::make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
             Self::zone(this),
             IrOpcodeValue::RttCanon as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Pure),
@@ -30476,7 +30104,7 @@ pub struct IsNullOperatorVtable {
 
 pub static IS_NULL_OPERATOR_VTABLE: rt::Const<(rt::VTable<IsNullOperatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IsNullOperatorVtable {
         destroy: IsNullOperator::destroy,
         delete: |p0| unsafe {
@@ -30486,10 +30114,10 @@ pub static IS_NULL_OPERATOR_VTABLE: rt::Const<(rt::VTable<IsNullOperatorVtable>,
         equals: |p0, p1| unsafe { <Operator1<ValueType>>::equals_value_type(p0 as *const Operator1<ValueType>, p1) },
         hash_code: |p0| unsafe { <Operator1<ValueType>>::hash_code_value_type(p0 as *const Operator1<ValueType>) },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<ValueType>>::print_to_impl(p0 as *const Operator1<ValueType>, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_to_impl(p0 as *const Operator1<ValueType>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<ValueType>>::print_parameter(p0 as *const Operator1<ValueType>, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter(p0 as *const Operator1<ValueType>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -30541,7 +30169,7 @@ pub struct IsNotNullOperatorVtable {
 pub static IS_NOT_NULL_OPERATOR_VTABLE: rt::Const<(rt::VTable<IsNotNullOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IsNotNullOperatorVtable {
             destroy: IsNotNullOperator::destroy,
             delete: |p0| unsafe {
@@ -30553,18 +30181,10 @@ pub static IS_NOT_NULL_OPERATOR_VTABLE: rt::Const<(rt::VTable<IsNotNullOperatorV
             },
             hash_code: |p0| unsafe { <Operator1<ValueType>>::hash_code_value_type(p0 as *const Operator1<ValueType>) },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ValueType>>::print_to_impl(
-                    p0 as *const Operator1<ValueType>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Operator1::print_to_impl(p0 as *const Operator1<ValueType>, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ValueType>>::print_parameter(
-                    p0 as *const Operator1<ValueType>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Operator1::print_parameter(p0 as *const Operator1<ValueType>, p1, PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -30615,7 +30235,7 @@ pub struct NullOperatorVtable {
 
 pub static NULL_OPERATOR_VTABLE: rt::Const<(rt::VTable<NullOperatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NullOperatorVtable {
         destroy: NullOperator::destroy,
         delete: |p0| unsafe {
@@ -30625,10 +30245,10 @@ pub static NULL_OPERATOR_VTABLE: rt::Const<(rt::VTable<NullOperatorVtable>,)> = 
         equals: |p0, p1| unsafe { <Operator1<ValueType>>::equals_value_type(p0 as *const Operator1<ValueType>, p1) },
         hash_code: |p0| unsafe { <Operator1<ValueType>>::hash_code_value_type(p0 as *const Operator1<ValueType>) },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<ValueType>>::print_to_impl(p0 as *const Operator1<ValueType>, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_to_impl(p0 as *const Operator1<ValueType>, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<ValueType>>::print_parameter(p0 as *const Operator1<ValueType>, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter(p0 as *const Operator1<ValueType>, p1, PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -30654,7 +30274,7 @@ impl AssertNotNullOperator {
         <Operator1<AssertNotNullParameters>>::construct_assert_not_null_parameters(
             this as *mut Operator1<AssertNotNullParameters>,
             IrOpcodeValue::AssertNotNull as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoWrite, OperatorProperty::NoThrow),
                 OperatorProperty::Idempotent,
             ),
@@ -30685,7 +30305,7 @@ pub struct AssertNotNullOperatorVtable {
 pub static ASSERT_NOT_NULL_OPERATOR_VTABLE: rt::Const<(rt::VTable<AssertNotNullOperatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AssertNotNullOperatorVtable {
             destroy: AssertNotNullOperator::destroy,
             delete: |p0| unsafe {
@@ -30704,14 +30324,14 @@ pub static ASSERT_NOT_NULL_OPERATOR_VTABLE: rt::Const<(rt::VTable<AssertNotNullO
                 )
             },
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<AssertNotNullParameters>>::print_to_impl_ostream(
+                Operator1::print_to_impl_ostream(
                     p0 as *const Operator1<AssertNotNullParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
                 )
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<AssertNotNullParameters>>::print_parameter_ostream(
+                Operator1::print_parameter_ostream(
                     p0 as *const Operator1<AssertNotNullParameters>,
                     p1,
                     PrintVerbosity::from_raw(p2),
@@ -30782,7 +30402,7 @@ impl SimplifiedOperatorBuilder {
         is_signed: bool,
         null_check: CheckForNull,
     ) -> *const Operator {
-        Zone::make_operator1::<WasmFieldInfo, OpEqualTo<WasmFieldInfo>, OpHash<WasmFieldInfo>>(
+        Zone::make_operator1::<_, OpEqualTo<WasmFieldInfo>, OpHash<WasmFieldInfo>>(
             Self::zone(this),
             IrOpcodeValue::WasmStructGet as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable),
@@ -30804,10 +30424,10 @@ impl SimplifiedOperatorBuilder {
         null_check: CheckForNull,
     ) -> *const Operator {
         // unused
-        Zone::make_operator1::<WasmFieldInfo, OpEqualTo<WasmFieldInfo>, OpHash<WasmFieldInfo>>(
+        Zone::make_operator1::<_, OpEqualTo<WasmFieldInfo>, OpHash<WasmFieldInfo>>(
             Self::zone(this),
             IrOpcodeValue::WasmStructSet as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
                 OperatorProperty::NoRead,
             ),
@@ -30823,7 +30443,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn wasm_array_get(this: *mut Self, type_: *const ArrayType, is_signed: bool) -> *const Operator {
-        Zone::make_operator1::<WasmElementInfo, OpEqualTo<WasmElementInfo>, OpHash<WasmElementInfo>>(
+        Zone::make_operator1::<_, OpEqualTo<WasmElementInfo>, OpHash<WasmElementInfo>>(
             Self::zone(this),
             IrOpcodeValue::WasmArrayGet as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable),
@@ -30839,10 +30459,10 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn wasm_array_set(this: *mut Self, type_: *const ArrayType) -> *const Operator {
-        Zone::make_operator1::<*const ArrayType, OpEqualTo<*const ArrayType>, OpHash<*const ArrayType>>(
+        Zone::make_operator1::<_, OpEqualTo<*const ArrayType>, OpHash<*const ArrayType>>(
             Self::zone(this),
             IrOpcodeValue::WasmArraySet as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
                 OperatorProperty::NoRead,
             ),
@@ -31064,7 +30684,7 @@ impl SimplifiedOperatorBuilder {
                 DeoptimizeReason::WrongValue => return &raw const (*(*this).cache).check_if_wrong_value.base.base,
             }
         }
-        Zone::make_operator1::<CheckIfParameters, OpEqualTo<CheckIfParameters>, OpHash<CheckIfParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckIfParameters>, OpHash<CheckIfParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckIf as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31139,11 +30759,7 @@ impl SimplifiedOperatorBuilder {
                 }
             }
         }
-        Zone::make_operator1::<
-            CheckMinusZeroParameters,
-            OpEqualTo<CheckMinusZeroParameters>,
-            OpHash<CheckMinusZeroParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<CheckMinusZeroParameters>, OpHash<CheckMinusZeroParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedFloat64ToInt32 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31179,11 +30795,7 @@ impl SimplifiedOperatorBuilder {
                 }
             }
         }
-        Zone::make_operator1::<
-            CheckMinusZeroParameters,
-            OpEqualTo<CheckMinusZeroParameters>,
-            OpHash<CheckMinusZeroParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<CheckMinusZeroParameters>, OpHash<CheckMinusZeroParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedFloat64ToAdditiveSafeInteger as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31216,11 +30828,7 @@ impl SimplifiedOperatorBuilder {
                 }
             }
         }
-        Zone::make_operator1::<
-            CheckMinusZeroParameters,
-            OpEqualTo<CheckMinusZeroParameters>,
-            OpHash<CheckMinusZeroParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<CheckMinusZeroParameters>, OpHash<CheckMinusZeroParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedFloat64ToInt64 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31256,11 +30864,7 @@ impl SimplifiedOperatorBuilder {
                 }
             }
         }
-        Zone::make_operator1::<
-            CheckMinusZeroParameters,
-            OpEqualTo<CheckMinusZeroParameters>,
-            OpHash<CheckMinusZeroParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<CheckMinusZeroParameters>, OpHash<CheckMinusZeroParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedFloat64ToUint64 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31293,11 +30897,7 @@ impl SimplifiedOperatorBuilder {
                 }
             }
         }
-        Zone::make_operator1::<
-            CheckMinusZeroParameters,
-            OpEqualTo<CheckMinusZeroParameters>,
-            OpHash<CheckMinusZeroParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<CheckMinusZeroParameters>, OpHash<CheckMinusZeroParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedTaggedToInt32 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31333,11 +30933,7 @@ impl SimplifiedOperatorBuilder {
                 }
             }
         }
-        Zone::make_operator1::<
-            CheckMinusZeroParameters,
-            OpEqualTo<CheckMinusZeroParameters>,
-            OpHash<CheckMinusZeroParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<CheckMinusZeroParameters>, OpHash<CheckMinusZeroParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedTaggedToAdditiveSafeInteger as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31370,11 +30966,7 @@ impl SimplifiedOperatorBuilder {
                 }
             }
         }
-        Zone::make_operator1::<
-            CheckMinusZeroParameters,
-            OpEqualTo<CheckMinusZeroParameters>,
-            OpHash<CheckMinusZeroParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<CheckMinusZeroParameters>, OpHash<CheckMinusZeroParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedTaggedToInt64 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31407,11 +30999,7 @@ impl SimplifiedOperatorBuilder {
                 }
             }
         }
-        Zone::make_operator1::<
-            CheckMinusZeroParameters,
-            OpEqualTo<CheckMinusZeroParameters>,
-            OpHash<CheckMinusZeroParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<CheckMinusZeroParameters>, OpHash<CheckMinusZeroParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedTaggedToUint64 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31447,11 +31035,7 @@ impl SimplifiedOperatorBuilder {
                 }
             }
         }
-        Zone::make_operator1::<
-            CheckTaggedInputParameters,
-            OpEqualTo<CheckTaggedInputParameters>,
-            OpHash<CheckTaggedInputParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<CheckTaggedInputParameters>, OpHash<CheckTaggedInputParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedTaggedToFloat64 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31494,11 +31078,7 @@ impl SimplifiedOperatorBuilder {
                 }
             }
         }
-        Zone::make_operator1::<
-            CheckTaggedInputParameters,
-            OpEqualTo<CheckTaggedInputParameters>,
-            OpHash<CheckTaggedInputParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<CheckTaggedInputParameters>, OpHash<CheckTaggedInputParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckedTruncateTaggedToWord32 as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31521,10 +31101,10 @@ impl SimplifiedOperatorBuilder {
     ) -> *const Operator {
         let parameters = CheckMapsParameters::new(flags, maps, *feedback);
         let mut operator_props = <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoThrow);
-        if bitand_4::<CheckMapsFlag, u8>(flags, CheckMapsFlag::TryMigrateInstance).not()
-            && bitand_4::<CheckMapsFlag, u8>(flags, CheckMapsFlag::TryMigrateInstanceAndDeopt).not()
+        if bitand_4(flags, CheckMapsFlag::TryMigrateInstance).not()
+            && bitand_4(flags, CheckMapsFlag::TryMigrateInstanceAndDeopt).not()
         {
-            <Flags<OperatorProperty, u8>>::bitor_assign(&raw mut operator_props, OperatorProperty::NoWrite);
+            Flags::bitor_assign(&raw mut operator_props, OperatorProperty::NoWrite);
         }
         // --
         // opcode
@@ -31532,7 +31112,7 @@ impl SimplifiedOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<CheckMapsParameters, OpEqualTo<CheckMapsParameters>, OpHash<CheckMapsParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<CheckMapsParameters>, OpHash<CheckMapsParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckMaps as u16,
             operator_props,
@@ -31564,11 +31144,7 @@ impl SimplifiedOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<
-            CheckHomomorphicParameters,
-            OpEqualTo<CheckHomomorphicParameters>,
-            OpHash<CheckHomomorphicParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<CheckHomomorphicParameters>, OpHash<CheckHomomorphicParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckHomomorphic as u16,
             operator_props,
@@ -31584,11 +31160,12 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn map_guard(this: *mut Self, maps: ZoneCompactSet<MapRef>) -> *const Operator {
+        rt::dcheck!(0 < maps.size());
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<ZoneCompactSet<MapRef>, OpEqualTo<ZoneCompactSet<MapRef>>, OpHash<ZoneCompactSet<MapRef>>>(
+        Zone::make_operator1::<_, OpEqualTo<ZoneCompactSet<MapRef>>, OpHash<ZoneCompactSet<MapRef>>>(
             Self::zone(this),
             IrOpcodeValue::MapGuard as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(
@@ -31606,12 +31183,13 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn compare_maps(this: *mut Self, maps: ZoneCompactSet<MapRef>) -> *const Operator {
+        rt::dcheck!(0 < maps.size());
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<ZoneCompactSet<MapRef>, OpEqualTo<ZoneCompactSet<MapRef>>, OpHash<ZoneCompactSet<MapRef>>>(
+        Zone::make_operator1::<_, OpEqualTo<ZoneCompactSet<MapRef>>, OpHash<ZoneCompactSet<MapRef>>>(
             Self::zone(this),
             IrOpcodeValue::CompareMaps as u16,
             operator::bitor(OperatorProperty::NoThrow, /* flags */ OperatorProperty::NoWrite),
@@ -31653,11 +31231,7 @@ impl SimplifiedOperatorBuilder {
                 }
             }
         }
-        Zone::make_operator1::<
-            CheckFloat64HoleParameters,
-            OpEqualTo<CheckFloat64HoleParameters>,
-            OpHash<CheckFloat64HoleParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<CheckFloat64HoleParameters>, OpHash<CheckFloat64HoleParameters>>(
             Self::zone(this),
             IrOpcodeValue::CheckFloat64Hole as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31673,7 +31247,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn speculative_bigint_add(this: *mut Self, hint: BigIntOperationHint) -> *const Operator {
-        Zone::make_operator1::<BigIntOperationHint, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
+        Zone::make_operator1::<_, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeBigIntAdd as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31689,7 +31263,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn speculative_bigint_bitwise_and(this: *mut Self, hint: BigIntOperationHint) -> *const Operator {
-        Zone::make_operator1::<BigIntOperationHint, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
+        Zone::make_operator1::<_, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeBigIntBitwiseAnd as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31705,7 +31279,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn speculative_bigint_bitwise_or(this: *mut Self, hint: BigIntOperationHint) -> *const Operator {
-        Zone::make_operator1::<BigIntOperationHint, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
+        Zone::make_operator1::<_, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeBigIntBitwiseOr as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31721,7 +31295,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn speculative_bigint_bitwise_xor(this: *mut Self, hint: BigIntOperationHint) -> *const Operator {
-        Zone::make_operator1::<BigIntOperationHint, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
+        Zone::make_operator1::<_, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeBigIntBitwiseXor as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31737,7 +31311,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn speculative_bigint_divide(this: *mut Self, hint: BigIntOperationHint) -> *const Operator {
-        Zone::make_operator1::<BigIntOperationHint, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
+        Zone::make_operator1::<_, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeBigIntDivide as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31753,7 +31327,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn speculative_bigint_modulus(this: *mut Self, hint: BigIntOperationHint) -> *const Operator {
-        Zone::make_operator1::<BigIntOperationHint, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
+        Zone::make_operator1::<_, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeBigIntModulus as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31769,7 +31343,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn speculative_bigint_multiply(this: *mut Self, hint: BigIntOperationHint) -> *const Operator {
-        Zone::make_operator1::<BigIntOperationHint, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
+        Zone::make_operator1::<_, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeBigIntMultiply as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31785,7 +31359,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn speculative_bigint_shift_left(this: *mut Self, hint: BigIntOperationHint) -> *const Operator {
-        Zone::make_operator1::<BigIntOperationHint, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
+        Zone::make_operator1::<_, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeBigIntShiftLeft as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31801,7 +31375,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn speculative_bigint_shift_right(this: *mut Self, hint: BigIntOperationHint) -> *const Operator {
-        Zone::make_operator1::<BigIntOperationHint, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
+        Zone::make_operator1::<_, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeBigIntShiftRight as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31817,7 +31391,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn speculative_bigint_subtract(this: *mut Self, hint: BigIntOperationHint) -> *const Operator {
-        Zone::make_operator1::<BigIntOperationHint, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
+        Zone::make_operator1::<_, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeBigIntSubtract as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31833,7 +31407,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn speculative_bigint_equal(this: *mut Self, hint: BigIntOperationHint) -> *const Operator {
-        Zone::make_operator1::<BigIntOperationHint, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
+        Zone::make_operator1::<_, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeBigIntEqual as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31849,7 +31423,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn speculative_bigint_less_than(this: *mut Self, hint: BigIntOperationHint) -> *const Operator {
-        Zone::make_operator1::<BigIntOperationHint, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
+        Zone::make_operator1::<_, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeBigIntLessThan as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31865,7 +31439,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn speculative_bigint_less_than_or_equal(this: *mut Self, hint: BigIntOperationHint) -> *const Operator {
-        Zone::make_operator1::<BigIntOperationHint, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
+        Zone::make_operator1::<_, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeBigIntLessThanOrEqual as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31881,7 +31455,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn speculative_bigint_negate(this: *mut Self, hint: BigIntOperationHint) -> *const Operator {
-        Zone::make_operator1::<BigIntOperationHint, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
+        Zone::make_operator1::<_, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeBigIntNegate as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31911,11 +31485,7 @@ impl SimplifiedOperatorBuilder {
                 }
             }
         }
-        Zone::make_operator1::<
-            BigIntOperationParameters,
-            OpEqualTo<BigIntOperationParameters>,
-            OpHash<BigIntOperationParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<BigIntOperationParameters>, OpHash<BigIntOperationParameters>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeToBigInt as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -31936,11 +31506,7 @@ impl SimplifiedOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<
-            Handle<FeedbackCell>,
-            OpEqualToHandle<Handle<FeedbackCell>>,
-            OpHashHandle<Handle<FeedbackCell>>,
-        >(
+        Zone::make_operator1::<_, OpEqualToHandle<Handle<FeedbackCell>>, OpHashHandle<Handle<FeedbackCell>>>(
             Self::zone(this),
             IrOpcodeValue::CheckClosure as u16,
             operator::bitor(OperatorProperty::NoThrow, /* flags */ OperatorProperty::NoWrite),
@@ -31957,6 +31523,7 @@ impl SimplifiedOperatorBuilder {
 }
 
 /// Parameter for check_closure node.
+// DCHECK(IrOpcode::CheckClosure == op->opcode());
 pub unsafe fn feedback_cell_of(op: *const Operator) -> Handle<FeedbackCell> {
     *op_parameter::<Handle<FeedbackCell>, OpEqualToHandle<Handle<FeedbackCell>>, OpHashHandle<Handle<FeedbackCell>>>(op)
 }
@@ -31985,11 +31552,7 @@ impl SimplifiedOperatorBuilder {
                 }
             }
         }
-        Zone::make_operator1::<
-            NumberOperationParameters,
-            OpEqualTo<NumberOperationParameters>,
-            OpHash<NumberOperationParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<NumberOperationParameters>, OpHash<NumberOperationParameters>>(
             Self::zone(this),
             IrOpcodeValue::SpeculativeToNumber as u16,
             operator::bitor(OperatorProperty::Foldable, OperatorProperty::NoThrow),
@@ -32030,11 +31593,7 @@ impl SimplifiedOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<
-            GrowFastElementsParameters,
-            OpEqualTo<GrowFastElementsParameters>,
-            OpHash<GrowFastElementsParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<GrowFastElementsParameters>, OpHash<GrowFastElementsParameters>>(
             Self::zone(this),
             IrOpcodeValue::MaybeGrowFastElements as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::NoThrow),
@@ -32056,7 +31615,7 @@ impl SimplifiedOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<ElementsTransition, OpEqualTo<ElementsTransition>, OpHash<ElementsTransition>>(
+        Zone::make_operator1::<_, OpEqualTo<ElementsTransition>, OpHash<ElementsTransition>>(
             Self::zone(this),
             IrOpcodeValue::TransitionElementsKind as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::NoThrow),
@@ -32081,7 +31640,7 @@ impl SimplifiedOperatorBuilder {
         // counts
         // parameter
         Zone::make_operator1::<
-            ElementsTransitionWithMultipleSources,
+            _,
             OpEqualTo<ElementsTransitionWithMultipleSources>,
             OpHash<ElementsTransitionWithMultipleSources>,
         >(
@@ -32124,7 +31683,7 @@ impl SimplifiedOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<i32, OpEqualTo<i32>, OpHash<i32>>(
+        Zone::make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
             Self::zone(this),
             IrOpcodeValue::RestLength as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
@@ -32145,10 +31704,10 @@ impl SimplifiedOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<ElementsKind, OpEqualTo<ElementsKind>, OpHash<ElementsKind>>(
+        Zone::make_operator1::<_, OpEqualTo<ElementsKind>, OpHash<ElementsKind>>(
             Self::zone(this),
             IrOpcodeValue::TypedArrayLength as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoWrite, OperatorProperty::NoThrow),
                 /* flags */ OperatorProperty::NoDeopt,
             ),
@@ -32164,6 +31723,7 @@ impl SimplifiedOperatorBuilder {
     }
 }
 
+// DCHECK(op->opcode() == IrOpcode::ArgumentsLength || op->opcode() == IrOpcode::RestLength);
 pub unsafe fn formal_parameter_count_of(op: *const Operator) -> i32 {
     *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(op)
 }
@@ -32177,13 +31737,13 @@ pub unsafe fn hash_value_check_parameters(p: *const CheckParameters) -> usize {
     feedback_hash.call(CheckParameters::feedback(p))
 }
 
-rt::forward!(*const CheckParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_check_parameters);
+rt::forward!(*const CheckParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_check_parameters);
 
 pub unsafe fn print_check_parameters(os: *mut ostream, p: *const CheckParameters) -> *mut ostream {
     print_feedback_source(os, CheckParameters::feedback(p))
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const CheckParameters>: print_opcode(os: Self, p: *const CheckParameters) -> Self = print_check_parameters);
+rt::forward!(*mut ostream as OpShl<*const CheckParameters>: op_shl(os: Self, p: *const CheckParameters) -> Self = print_check_parameters);
 
 pub unsafe fn check_parameters_of(op: *const Operator) -> *const CheckParameters {
     if Operator::opcode(op) as i32 == IrOpcodeValue::CheckBounds as i32
@@ -32232,24 +31792,26 @@ pub unsafe fn eq_check_bounds_parameters(lhs: *const CheckBoundsParameters, rhs:
 }
 
 pub unsafe fn hash_value_check_bounds_parameters(p: *const CheckBoundsParameters) -> usize {
-    hash_combine_7::<usize, BytecodeGraphBuilderFlags, usize>(
+    hash_combine_with_2_args_2::<usize, BytecodeGraphBuilderFlags>(
         hash_value_check_parameters(CheckBoundsParameters::check_parameters(p)),
         &CheckBoundsParameters::flags(p),
     )
 }
 
-rt::forward!(*const CheckBoundsParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_check_bounds_parameters);
+rt::forward!(*const CheckBoundsParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_check_bounds_parameters);
 
 pub unsafe fn print_check_bounds_parameters(os: *mut ostream, p: *const CheckBoundsParameters) -> *mut ostream {
     print_u8(
         print_str(print_check_parameters(os, CheckBoundsParameters::check_parameters(p)), c", ".as_ptr()),
-        CheckBoundsParameters::flags(p).to_u8(),
+        CheckBoundsParameters::flags(p).to_mask_type(),
     );
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const CheckBoundsParameters>: print_opcode(os: Self, p: *const CheckBoundsParameters) -> Self = print_check_bounds_parameters);
+rt::forward!(*mut ostream as OpShl<*const CheckBoundsParameters>: op_shl(os: Self, p: *const CheckBoundsParameters) -> Self = print_check_bounds_parameters);
 
+// DCHECK(op->opcode() == IrOpcode::CheckBounds || op->opcode() == IrOpcode::CheckedUint32Bounds ||
+//     op->opcode() == IrOpcode::CheckedUint64Bounds);
 pub unsafe fn check_bounds_parameters_of(op: *const Operator) -> *const CheckBoundsParameters {
     op_parameter::<CheckBoundsParameters, OpEqualTo<CheckBoundsParameters>, OpHash<CheckBoundsParameters>>(op)
 }
@@ -32261,13 +31823,13 @@ pub unsafe fn eq_check_if_parameters(lhs: *const CheckIfParameters, rhs: *const 
 
 pub unsafe fn hash_value_check_if_parameters(p: *const CheckIfParameters) -> usize {
     let feedback_hash = rt::room!(FeedbackSourceHash);
-    hash_combine_7::<DeoptimizeReason, usize, DeoptimizeReason>(
+    hash_combine_with_2_args_2::<DeoptimizeReason, usize>(
         CheckIfParameters::reason(p),
         &feedback_hash.call(CheckIfParameters::feedback(p)),
     )
 }
 
-rt::forward!(*const CheckIfParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_check_if_parameters);
+rt::forward!(*const CheckIfParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_check_if_parameters);
 
 pub unsafe fn print_check_if_parameters(os: *mut ostream, p: *const CheckIfParameters) -> *mut ostream {
     print_feedback_source(
@@ -32276,13 +31838,14 @@ pub unsafe fn print_check_if_parameters(os: *mut ostream, p: *const CheckIfParam
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const CheckIfParameters>: print_opcode(os: Self, p: *const CheckIfParameters) -> Self = print_check_if_parameters);
+rt::forward!(*mut ostream as OpShl<*const CheckIfParameters>: op_shl(os: Self, p: *const CheckIfParameters) -> Self = print_check_if_parameters);
 
 pub unsafe fn check_if_parameters_of(op: *const Operator) -> *const CheckIfParameters {
     check!(Operator::opcode(op) as i32 == IrOpcodeValue::CheckIf as i32, c"op->opcode() == IrOpcode::kCheckIf");
     op_parameter::<CheckIfParameters, OpEqualTo<CheckIfParameters>, OpHash<CheckIfParameters>>(op)
 }
 
+// DCHECK_EQ(IrOpcode::FastApiCall, op->opcode());
 pub unsafe fn fast_api_call_parameters_of(op: *const Operator) -> *const FastApiCallParameters {
     op_parameter::<FastApiCallParameters, OpEqualTo<FastApiCallParameters>, OpHash<FastApiCallParameters>>(op)
 }
@@ -32302,20 +31865,22 @@ pub unsafe fn print_fast_api_call_parameters(os: *mut ostream, p: *const FastApi
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const FastApiCallParameters>: print_opcode(os: Self, p: *const FastApiCallParameters) -> Self = print_fast_api_call_parameters);
+rt::forward!(*mut ostream as OpShl<*const FastApiCallParameters>: op_shl(os: Self, p: *const FastApiCallParameters) -> Self = print_fast_api_call_parameters);
 
 pub unsafe fn hash_value_fast_api_call_parameters(p: *const FastApiCallParameters) -> usize {
     let c_function = FastApiCallParameters::c_function(p);
-    let hash =
-        hash_combine_7::<usize, *const CFunctionInfo, usize>(c_function.address, &raw const c_function.signature);
-    hash_combine_5::<usize, usize, *mut CallDescriptor>(
+    let hash = hash_combine_with_2_args_4::<usize, *const CFunctionInfo, CFunctionInfo>(
+        c_function.address,
+        &raw const c_function.signature,
+    );
+    hash_combine_with_3_args_2::<usize, usize, *mut CallDescriptor, CallDescriptor>(
         hash,
         &rt::zeroed!(FeedbackSourceHash).call(FastApiCallParameters::feedback(p)),
         &FastApiCallParameters::descriptor(p),
     )
 }
 
-rt::forward!(*const FastApiCallParameters as HashValueWithP: hash_value(p: Self) -> usize = hash_value_fast_api_call_parameters);
+rt::forward!(*const FastApiCallParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_fast_api_call_parameters);
 
 pub unsafe fn eq_fast_api_call_parameters(
     lhs: *const FastApiCallParameters,
@@ -32376,11 +31941,7 @@ impl SimplifiedOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<
-            NewArgumentsElementsParameters,
-            OpEqualTo<NewArgumentsElementsParameters>,
-            OpHash<NewArgumentsElementsParameters>,
-        >(
+        Zone::make_operator1::<_, OpEqualTo<NewArgumentsElementsParameters>, OpHash<NewArgumentsElementsParameters>>(
             Self::zone(this),
             IrOpcodeValue::NewArgumentsElements as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Eliminatable),
@@ -32406,10 +31967,10 @@ pub unsafe fn eq_new_arguments_elements_parameters(
 
 #[inline]
 pub unsafe fn hash_value_new_arguments_elements_parameters(params: *const NewArgumentsElementsParameters) -> usize {
-    hash_combine_i32_3::<CreateArgumentsType>((*params).arguments_type(), (*params).formal_parameter_count())
+    hash_combine_3::<CreateArgumentsType>((*params).arguments_type(), (*params).formal_parameter_count())
 }
 
-rt::forward!(*const NewArgumentsElementsParameters as HashValueWithP: hash_value(params: Self) -> usize = hash_value_new_arguments_elements_parameters);
+rt::forward!(*const NewArgumentsElementsParameters as HashValueWithCreateArrayParameters: hash_value(params: Self) -> usize = hash_value_new_arguments_elements_parameters);
 
 pub unsafe fn print_new_arguments_elements_parameters(
     os: *mut ostream,
@@ -32421,8 +31982,9 @@ pub unsafe fn print_new_arguments_elements_parameters(
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const NewArgumentsElementsParameters>: print_opcode(os: Self, params: *const NewArgumentsElementsParameters) -> Self = print_new_arguments_elements_parameters);
+rt::forward!(*mut ostream as OpShl<*const NewArgumentsElementsParameters>: op_shl(os: Self, params: *const NewArgumentsElementsParameters) -> Self = print_new_arguments_elements_parameters);
 
+// DCHECK_EQ(IrOpcode::NewArgumentsElements, op->opcode());
 pub unsafe fn new_arguments_elements_parameters_of(op: *const Operator) -> *const NewArgumentsElementsParameters {
     op_parameter::<
         NewArgumentsElementsParameters,
@@ -32433,7 +31995,7 @@ pub unsafe fn new_arguments_elements_parameters_of(op: *const Operator) -> *cons
 
 impl SimplifiedOperatorBuilder {
     pub unsafe fn allocate(this: *mut Self, type_: Type, allocation: AllocationType) -> *const Operator {
-        Zone::make_operator1::<AllocateParameters, OpEqualTo<AllocateParameters>, OpHash<AllocateParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<AllocateParameters>, OpHash<AllocateParameters>>(
             Self::zone(this),
             IrOpcodeValue::Allocate as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable),
@@ -32449,7 +32011,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn allocate_raw(this: *mut Self, type_: Type, allocation: AllocationType) -> *const Operator {
-        Zone::make_operator1::<AllocateParameters, OpEqualTo<AllocateParameters>, OpHash<AllocateParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<AllocateParameters>, OpHash<AllocateParameters>>(
             Self::zone(this),
             IrOpcodeValue::AllocateRaw as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable),
@@ -32874,10 +32436,10 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn initialize_immutable_in_object(this: *mut Self, access: *const ObjectAccess) -> *const Operator {
-        Zone::make_operator1::<ObjectAccess, OpEqualTo<ObjectAccess>, OpHash<ObjectAccess>>(
+        Zone::make_operator1::<_, OpEqualTo<ObjectAccess>, OpHash<ObjectAccess>>(
             Self::zone(this),
             IrOpcodeValue::InitializeImmutableInObject as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
                 OperatorProperty::NoRead,
             ),
@@ -32897,7 +32459,7 @@ impl SimplifiedOperatorBuilder {
         Zone::make_external_array_type(
             Self::zone(this),
             IrOpcodeValue::LoadDataViewElement as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
                 OperatorProperty::NoWrite,
             ),
@@ -32913,10 +32475,10 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn load_element(this: *mut Self, access: *const ElementAccess) -> *const Operator {
-        Zone::make_operator1::<ElementAccess, OpEqualTo<ElementAccess>, OpHash<ElementAccess>>(
+        Zone::make_operator1::<_, OpEqualTo<ElementAccess>, OpHash<ElementAccess>>(
             Self::zone(this),
             IrOpcodeValue::LoadElement as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
                 OperatorProperty::NoWrite,
             ),
@@ -32932,10 +32494,10 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn load_field(this: *mut Self, access: *const FieldAccess) -> *const Operator {
-        Zone::make_operator1::<FieldAccess, OpEqualTo<FieldAccess>, OpHash<FieldAccess>>(
+        Zone::make_operator1::<_, OpEqualTo<FieldAccess>, OpHash<FieldAccess>>(
             Self::zone(this),
             IrOpcodeValue::LoadField as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
                 OperatorProperty::NoWrite,
             ),
@@ -32951,10 +32513,10 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn load_from_object(this: *mut Self, access: *const ObjectAccess) -> *const Operator {
-        Zone::make_operator1::<ObjectAccess, OpEqualTo<ObjectAccess>, OpHash<ObjectAccess>>(
+        Zone::make_operator1::<_, OpEqualTo<ObjectAccess>, OpHash<ObjectAccess>>(
             Self::zone(this),
             IrOpcodeValue::LoadFromObject as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
                 OperatorProperty::NoWrite,
             ),
@@ -32970,10 +32532,10 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn load_immutable_from_object(this: *mut Self, access: *const ObjectAccess) -> *const Operator {
-        Zone::make_operator1::<ObjectAccess, OpEqualTo<ObjectAccess>, OpHash<ObjectAccess>>(
+        Zone::make_operator1::<_, OpEqualTo<ObjectAccess>, OpHash<ObjectAccess>>(
             Self::zone(this),
             IrOpcodeValue::LoadImmutableFromObject as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
                 OperatorProperty::NoWrite,
             ),
@@ -32992,7 +32554,7 @@ impl SimplifiedOperatorBuilder {
         Zone::make_external_array_type(
             Self::zone(this),
             IrOpcodeValue::LoadTypedElement as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
                 OperatorProperty::NoWrite,
             ),
@@ -33011,7 +32573,7 @@ impl SimplifiedOperatorBuilder {
         Zone::make_external_array_type(
             Self::zone(this),
             IrOpcodeValue::StoreDataViewElement as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
                 OperatorProperty::NoRead,
             ),
@@ -33027,10 +32589,10 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn store_element(this: *mut Self, access: *const ElementAccess) -> *const Operator {
-        Zone::make_operator1::<ElementAccess, OpEqualTo<ElementAccess>, OpHash<ElementAccess>>(
+        Zone::make_operator1::<_, OpEqualTo<ElementAccess>, OpHash<ElementAccess>>(
             Self::zone(this),
             IrOpcodeValue::StoreElement as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
                 OperatorProperty::NoRead,
             ),
@@ -33046,10 +32608,10 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn store_to_object(this: *mut Self, access: *const ObjectAccess) -> *const Operator {
-        Zone::make_operator1::<ObjectAccess, OpEqualTo<ObjectAccess>, OpHash<ObjectAccess>>(
+        Zone::make_operator1::<_, OpEqualTo<ObjectAccess>, OpHash<ObjectAccess>>(
             Self::zone(this),
             IrOpcodeValue::StoreToObject as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
                 OperatorProperty::NoRead,
             ),
@@ -33068,7 +32630,7 @@ impl SimplifiedOperatorBuilder {
         Zone::make_external_array_type(
             Self::zone(this),
             IrOpcodeValue::StoreTypedElement as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
                 OperatorProperty::NoRead,
             ),
@@ -33090,10 +32652,10 @@ impl SimplifiedOperatorBuilder {
     ) -> *const Operator {
         let mut store_access = *access;
         store_access.maybe_initializing_or_transitioning_store = maybe_initializing_or_transitioning;
-        Zone::make_operator1::<FieldAccess, OpEqualTo<FieldAccess>, OpHash<FieldAccess>>(
+        Zone::make_operator1::<_, OpEqualTo<FieldAccess>, OpHash<FieldAccess>>(
             Self::zone(this),
             IrOpcodeValue::StoreField as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
                 OperatorProperty::NoRead,
             ),
@@ -33135,7 +32697,7 @@ impl SimplifiedOperatorBuilder {
         Zone::make_operator(
             Self::zone(this),
             IrOpcodeValue::StoreMessage as u16,
-            flags::bitor::<OperatorProperty, u8>(
+            flags::bitor(
                 operator::bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
                 OperatorProperty::NoRead,
             ),
@@ -33162,7 +32724,7 @@ impl SimplifiedOperatorBuilder {
     ) -> *const Operator {
         let parameters = TransitionAndStoreElementParameters::new(double_map, fast_map);
         Zone::make_operator1::<
-            TransitionAndStoreElementParameters,
+            _,
             OpEqualTo<TransitionAndStoreElementParameters>,
             OpHash<TransitionAndStoreElementParameters>,
         >(
@@ -33200,7 +32762,7 @@ impl SimplifiedOperatorBuilder {
     pub unsafe fn transition_and_store_number_element(this: *mut Self, double_map: MapRef) -> *const Operator {
         let parameters = TransitionAndStoreNumberElementParameters::new(double_map);
         Zone::make_operator1::<
-            TransitionAndStoreNumberElementParameters,
+            _,
             OpEqualTo<TransitionAndStoreNumberElementParameters>,
             OpHash<TransitionAndStoreNumberElementParameters>,
         >(
@@ -33226,7 +32788,7 @@ impl SimplifiedOperatorBuilder {
     ) -> *const Operator {
         let parameters = TransitionAndStoreNonNumberElementParameters::new(fast_map, value_type);
         Zone::make_operator1::<
-            TransitionAndStoreNonNumberElementParameters,
+            _,
             OpEqualTo<TransitionAndStoreNonNumberElementParameters>,
             OpHash<TransitionAndStoreNonNumberElementParameters>,
         >(
@@ -33258,7 +32820,7 @@ impl SimplifiedOperatorBuilder {
         // plus JS arguments (including receiver).
         let slow_arg_count = CallDescriptor::parameter_count(descriptor) as i32;
         let value_input_count = FastApiCallNode::arity_for_argc(c_arg_count, slow_arg_count);
-        Zone::make_operator1::<FastApiCallParameters, OpEqualTo<FastApiCallParameters>, OpHash<FastApiCallParameters>>(
+        Zone::make_operator1::<_, OpEqualTo<FastApiCallParameters>, OpHash<FastApiCallParameters>>(
             Self::zone(this),
             IrOpcodeValue::FastApiCall as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),

@@ -4,6 +4,7 @@
 //
 // From include/v8-object.h
 
+use std::ptr;
 use crate::include::cppgc::garbage_collected::GarbageCollected;
 use crate::include::cppgc::name_provider::NameProvider;
 use crate::include::cppgc::visitor::Visitor;
@@ -188,9 +189,7 @@ pub struct ObjectWrappable {
 
 impl ObjectWrappable {
     #[inline]
-    pub unsafe fn get_wrapper_type_info(this: *const Self) -> *const ObjectWrapperTypeInfo {
-        std::ptr::null::<ObjectWrapperTypeInfo>()
-    }
+    pub unsafe fn get_wrapper_type_info(this: *const Self) -> *const ObjectWrapperTypeInfo { ptr::null() }
 
     #[inline]
     pub unsafe fn get_human_readable_name(this: *const Self) -> *const i8 { c"internal".as_ptr() }
@@ -247,7 +246,7 @@ impl ObjectWrappable {
 #[cfg(not(feature = "libv8.so"))]
 pub static OBJECT_WRAPPABLE_VTABLE: rt::Const<(rt::VTable<ObjectWrappableVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectWrappableVtable {
         destroy: ObjectWrappable::destroy,
         delete: |p0| unsafe {
@@ -273,7 +272,7 @@ impl Object {
     /// using this method has already been set with set_internal_field() before.
     #[inline(always)]
     pub unsafe fn get_internal_field(this: *mut Self, index: i32) -> Local<Data> {
-        let obj = ValueHelper::value_as_address::<Self>(this);
+        let obj = ValueHelper::value_as_address(this);
         // Fast path: If the object is a plain JSObject, which is the common case, we
         // know where to find the internal fields and can return the value directly.
         let instance_type = Internals::get_instance_type(obj);
@@ -319,16 +318,16 @@ impl Object {
     /// \returns the C++ wrappable instance, or nullptr if the JS object has never
     /// been wrapped.
     #[inline(always)]
-    pub unsafe fn unwrap_2<T: Copy, const TAG: u16>(isolate: *mut Isolate, wrapper: *const Local<Self>) -> *mut T {
+    pub unsafe fn unwrap_2<const TAG: u16, T: Copy>(isolate: *mut Isolate, wrapper: *const Local<Self>) -> *mut T {
         let tag_range = CppHeapPointerTagRange::with_last(TAG, TAG);
-        let obj = ValueHelper::value_as_address::<Self>(Local::<Self>::deref(wrapper));
+        let obj = ValueHelper::value_as_address(Local::deref(wrapper));
         read_cpp_heap_pointer_field::<T>(isolate, obj, Internals::JS_OBJECT_HEADER_SIZE, tag_range)
     }
 
     #[inline(always)]
-    pub unsafe fn unwrap<T: Copy, const TAG: u16>(isolate: *mut Isolate, wrapper: *const Local<Self>) -> *mut T {
+    pub unsafe fn unwrap<const TAG: u16, T: Copy>(isolate: *mut Isolate, wrapper: *const Local<Self>) -> *mut T {
         let tag_range = CppHeapPointerTagRange::with_last(TAG, TAG);
-        let obj = ValueHelper::value_as_address::<Self>(Local::<Self>::deref(wrapper));
+        let obj = ValueHelper::value_as_address(Local::deref(wrapper));
         read_cpp_heap_pointer_field::<T>(isolate, obj, Internals::JS_OBJECT_HEADER_SIZE, tag_range)
     }
 
@@ -345,7 +344,7 @@ impl Object {
         wrapper: *const Local<Self>,
         wrappable: *mut ObjectWrappable,
     ) {
-        let obj = ValueHelper::value_as_address::<Self>(Local::<Self>::deref(wrapper));
+        let obj = ValueHelper::value_as_address(Local::deref(wrapper));
         Self::wrap_usize(isolate, obj, TAG, wrappable as *mut rt::c_void);
     }
 

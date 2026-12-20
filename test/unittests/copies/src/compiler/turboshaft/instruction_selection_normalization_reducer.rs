@@ -41,23 +41,23 @@ impl
         if WordBinopOp::is_commutative_with_kind(kind) {
             if !Self::is_simple_constant::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(
                 this,
-                V::<Any>::from_v::<Word>(right),
+                V::from_v(right),
             ) && Self::is_simple_constant::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(
                 this,
-                V::<Any>::from_v::<Word>(left),
+                V::from_v(left),
             ) {
-                swap_mut::<V<Word>>(&raw mut left, &raw mut right);
+                swap_mut(&raw mut left, &raw mut right);
             } else if !Self::is_complex_constant::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(
                 this,
-                V::<Any>::from_v::<Word>(right),
+                V::from_v(right),
             ) && Self::is_complex_constant::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(
                 this,
-                V::<Any>::from_v::<Word>(left),
+                V::from_v(left),
             ) {
-                swap_mut::<V<Word>>(&raw mut left, &raw mut right);
+                swap_mut(&raw mut left, &raw mut right);
             }
         }
-        if eq::<WordBinopOpKind>(
+        if eq(
             kind,
             any_of::<tuple_2_2<*const WordBinopOpKind, *const WordBinopOpKind>>::new(
                 &WordBinopOpKind::Add,
@@ -68,7 +68,7 @@ impl
                 .add(size_of::<AssemblerData>())
                 as *const AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor,
         ))
-        .match_integral_zero(V::<Any>::from_v::<Word>(right))
+        .match_integral_zero(V::from_v(right))
         {
             return left;
         }
@@ -80,7 +80,7 @@ impl
                     .add(size_of::<AssemblerData>())
                     as *const AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor,
             ))
-            .match_power_of_two_word_constant(V::<Any>::from_v::<Word>(right), &raw mut cst, rep)
+            .match_power_of_two_word_constant(V::from_v(right), &raw mut cst, rep)
                 && cst < rep.base.base.bit_width() as isize
             {
                 return AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor::shift_left(
@@ -88,14 +88,14 @@ impl
                         AssemblerInstructionSelectionNormalizationReducerGraphVisitor,
                     >(this)),
                     left,
-                    ConstOrV::<Word32, u32>::new(which_power_of_two_isize(cst) as u32),
+                    ConstOrV::new(which_power_of_two_isize(cst) as u32),
                     rep,
                 );
             }
         }
         V::from_op_index(UniformReducerAdapter::<
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor,
-        >::reduce_word_binop_3::<V<Word>>(
+        >::reduce_word_binop_3::<V<Word>, AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(
             this as *mut UniformReducerAdapter<
                 AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor,
             >,
@@ -118,18 +118,22 @@ impl
             if !Self::is_simple_constant::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this, right)
                 && Self::is_simple_constant::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this, left)
             {
-                swap_mut::<V<Any>>(&raw mut left, &raw mut right);
+                swap_mut(&raw mut left, &raw mut right);
             } else if !Self::is_complex_constant::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(
                 this, right,
             ) && Self::is_complex_constant::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(
                 this, left,
             ) {
-                swap_mut::<V<Any>>(&raw mut left, &raw mut right);
+                swap_mut(&raw mut left, &raw mut right);
             }
         }
         V::from_op_index(UniformReducerAdapter::<
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor,
-        >::reduce_comparison_3::<V<Any>, RegisterRepresentation>(
+        >::reduce_comparison_3::<
+            V<Any>,
+            RegisterRepresentation,
+            AssemblerInstructionSelectionNormalizationReducerGraphVisitor,
+        >(
             this as *mut UniformReducerAdapter<
                 AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor,
             >,
@@ -154,7 +158,10 @@ impl
         }
         V::from_op_index(UniformReducerAdapter::<
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor,
-        >::reduce_simd128_binop_2::<V<Simd128>>(
+        >::reduce_simd128_binop_2::<
+            V<Simd128>,
+            AssemblerInstructionSelectionNormalizationReducerGraphVisitor,
+        >(
             this as *mut UniformReducerAdapter<
                 AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor,
             >,
@@ -184,23 +191,23 @@ impl
         if WordBinopOp::is_commutative_with_kind(kind) {
             if !Self::is_simple_constant::<
                 AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            >(this, V::<Any>::from_v::<Word>(right))
+            >(this, V::from_v(right))
                 && Self::is_simple_constant::<
                     AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-                >(this, V::<Any>::from_v::<Word>(left))
+                >(this, V::from_v(left))
             {
-                swap_mut::<V<Word>>(&raw mut left, &raw mut right);
+                swap_mut(&raw mut left, &raw mut right);
             } else if !Self::is_complex_constant::<
                 AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            >(this, V::<Any>::from_v::<Word>(right))
+            >(this, V::from_v(right))
                 && Self::is_complex_constant::<
                     AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-                >(this, V::<Any>::from_v::<Word>(left))
+                >(this, V::from_v(left))
             {
-                swap_mut::<V<Word>>(&raw mut left, &raw mut right);
+                swap_mut(&raw mut left, &raw mut right);
             }
         }
-        if eq::<WordBinopOpKind>(
+        if eq(
             kind,
             any_of::<tuple_2_2<*const WordBinopOpKind, *const WordBinopOpKind>>::new(
                 &WordBinopOpKind::Add,
@@ -212,20 +219,23 @@ impl
                 .add(size_of::<AssemblerData>())
                 as *const AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
         ))
-        .match_integral_zero(V::<Any>::from_v::<Word>(right))
+        .match_integral_zero(V::from_v(right))
         {
             return left;
         }
         // Transforming multiplications by power of two constants into shifts
         if matches!(kind, WordBinopOpKind::Mul) {
             let mut cst: isize = 0;
-            if (*AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::matcher((Self::asm::<AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>(this) as *const u8).add(size_of::<AssemblerData>()) as *const AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer)).match_power_of_two_word_constant(V::<Any>::from_v::<Word>(right), &raw mut cst, rep) && cst < rep.base.base.bit_width() as isize {
-                return AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::shift_left(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>(this)), left, ConstOrV::<Word32, u32>::new(which_power_of_two_isize(cst) as u32), rep);
+            if (*AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::matcher((Self::asm::<AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>(this) as *const u8).add(size_of::<AssemblerData>()) as *const AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer)).match_power_of_two_word_constant(V::from_v(right), &raw mut cst, rep) && cst < rep.base.base.bit_width() as isize {
+                return AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::shift_left(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>(this)), left, ConstOrV::new(which_power_of_two_isize(cst) as u32), rep);
             }
         }
         V::from_op_index(UniformReducerAdapter::<
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        >::reduce_word_binop_3::<V<Word>>(
+        >::reduce_word_binop_3::<
+            V<Word>,
+            AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
+        >(
             this as *mut UniformReducerAdapter<
                 AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
             >,
@@ -252,7 +262,7 @@ impl
                     AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
                 >(this, left)
             {
-                swap_mut::<V<Any>>(&raw mut left, &raw mut right);
+                swap_mut(&raw mut left, &raw mut right);
             } else if !Self::is_complex_constant::<
                 AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
             >(this, right)
@@ -260,12 +270,16 @@ impl
                     AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
                 >(this, left)
             {
-                swap_mut::<V<Any>>(&raw mut left, &raw mut right);
+                swap_mut(&raw mut left, &raw mut right);
             }
         }
         V::from_op_index(UniformReducerAdapter::<
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        >::reduce_comparison_3::<V<Any>, RegisterRepresentation>(
+        >::reduce_comparison_3::<
+            V<Any>,
+            RegisterRepresentation,
+            AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
+        >(
             this as *mut UniformReducerAdapter<
                 AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
             >,
@@ -290,7 +304,10 @@ impl
         }
         V::from_op_index(UniformReducerAdapter::<
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        >::reduce_simd128_binop_2::<V<Simd128>>(
+        >::reduce_simd128_binop_2::<
+            V<Simd128>,
+            AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
+        >(
             this as *mut UniformReducerAdapter<
                 AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
             >,

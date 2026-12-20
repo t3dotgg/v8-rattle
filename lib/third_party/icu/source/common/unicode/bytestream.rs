@@ -18,6 +18,7 @@
 //
 // From third_party/icu/source/common/unicode/bytestream.h
 
+use std::ptr;
 use crate::imports::{byte_sink_vtable, dispose_4, flush_2, get_append_buffer, operator_delete};
 use crate::lib::string::string;
 
@@ -128,7 +129,7 @@ unsafe extern "C" fn string_byte_sink_vtable_get_append_buffer(
 unsafe extern "C" fn string_byte_sink_vtable_flush(p0: *mut StringByteSink) { flush_2(p0 as *mut ByteSink) }
 pub static STRING_BYTE_SINK_VTABLE: rt::Const<(rt::VTable<StringByteSinkVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringByteSinkVtable {
         destroy: string_byte_sink_vtable_destroy,
         delete: string_byte_sink_vtable_delete,

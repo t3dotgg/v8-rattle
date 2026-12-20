@@ -4,8 +4,8 @@
 //
 // From src/heap/cppgc-js/cpp-marking-state.h
 
-use crate::include::cppgc::trace_trait::TraceDescriptor;
-use crate::include::v8_maybe::Destroy;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::{NewWithNativeModule, default_delete, unique_ptr};
 use crate::src::heap::base::worklist::WorklistLocal;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
@@ -20,22 +20,16 @@ pub struct CppMarkingState {
 
 impl CppMarkingState {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<MarkingStateBase, default_delete<MarkingStateBase>>::destroy::<(), (), ()>(
-            &raw mut (*this).owned_marking_state,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).owned_marking_state); }
 }
 
-rt::forward!(CppMarkingState as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CppMarkingState as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl CppMarkingState {
     #[inline]
     pub unsafe fn new(main_thread_marking_state: *mut MarkingStateBase) -> Self {
         Self {
-            owned_marking_state: unique_ptr::<MarkingStateBase, default_delete<MarkingStateBase>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            owned_marking_state: unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             marking_state: main_thread_marking_state,
         }
     }
@@ -46,10 +40,8 @@ impl CppMarkingState {
     ) -> Self {
         let _concurrent_marking_state = rt::guard(&raw mut concurrent_marking_state);
         let mut this = Self {
-            owned_marking_state: unique_ptr::<MarkingStateBase, default_delete<MarkingStateBase>>::new_move(
-                &raw mut concurrent_marking_state,
-            ),
-            marking_state: std::ptr::null_mut::<MarkingStateBase>(),
+            owned_marking_state: unique_ptr::new_move(&raw mut concurrent_marking_state),
+            marking_state: ptr::null_mut(),
         };
         this.marking_state = this.owned_marking_state.deref();
         this
@@ -65,7 +57,7 @@ impl CppMarkingState {
 
     #[inline]
     pub unsafe fn is_local_empty(this: *const Self) -> bool {
-        WorklistLocal::<TraceDescriptor, 512>::is_local_empty(MarkingStateBase::marking_worklist((*this).marking_state))
+        WorklistLocal::is_local_empty(MarkingStateBase::marking_worklist((*this).marking_state))
     }
 }
 

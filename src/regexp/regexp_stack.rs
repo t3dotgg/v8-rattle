@@ -4,6 +4,7 @@
 //
 // From src/regexp/regexp-stack.cc, src/regexp/regexp-stack.h
 
+use std::ptr;
 use crate::include::v8_internal::{KB, MB, NULL_ADDRESS};
 use crate::src::base::logging::v8_fatal;
 use crate::src::common::globals::INT32_SIZE;
@@ -70,10 +71,10 @@ pub struct StackThreadLocal {
 impl StackThreadLocal {
     #[inline]
     pub unsafe fn construct(this: *mut Self, regexp_stack: *mut Stack) {
-        (*this).memory = std::ptr::null_mut::<u8>();
-        (*this).memory_top = std::ptr::null_mut::<u8>();
+        (*this).memory = ptr::null_mut();
+        (*this).memory_top = ptr::null_mut();
         (*this).memory_size = 0;
-        (*this).stack_pointer = std::ptr::null_mut::<u8>();
+        (*this).stack_pointer = ptr::null_mut();
         (*this).limit = NULL_ADDRESS;
         (*this).owns_memory = false;
         Self::reset_to_static_stack(this, regexp_stack);
@@ -148,6 +149,7 @@ impl Stack {
     pub unsafe fn sp_top_delta(this: *const Self) -> isize {
         let result = ((*this).thread_local.stack_pointer as usize as isize)
             .wrapping_sub((*this).thread_local.memory_top as usize as isize);
+        rt::dcheck!(result <= 0);
         result
     }
 
@@ -166,6 +168,7 @@ impl StackScope {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).regexp_stack = Isolate::regexp_stack(isolate);
         (*this).old_sp_top_delta = Stack::sp_top_delta((*this).regexp_stack);
+        // DCHECK(regexp_stack->is_valid());
     }
 
     /// Releases the stack if it has grown.
@@ -206,6 +209,7 @@ impl Stack {
             // pointing at a fixed-location backing store, whereas the static stack is
             // tied to a Stack instance.
             Self::ensure_capacity(this, (*this).thread_local.memory_size.wrapping_add(1));
+            rt::dcheck!((*this).thread_local.owns_memory);
         }
         mem_copy(to as *mut rt::c_void, &raw mut (*this).thread_local as *const rt::c_void, Self::THREAD_LOCAL_SIZE);
         {
@@ -238,10 +242,10 @@ impl StackThreadLocal {
         Self::delete_dynamic_stack(this);
         // This stack may not be used after being freed. Just reset to invalid values
         // to ensure we don't accidentally use old memory areas.
-        (*this).memory = std::ptr::null_mut::<u8>();
-        (*this).memory_top = std::ptr::null_mut::<u8>();
+        (*this).memory = ptr::null_mut();
+        (*this).memory_top = ptr::null_mut();
         (*this).memory_size = 0;
-        (*this).stack_pointer = std::ptr::null_mut::<u8>();
+        (*this).stack_pointer = ptr::null_mut();
         (*this).limit = Stack::MEMORY_TOP;
     }
 
@@ -254,7 +258,7 @@ impl StackThreadLocal {
     /// If a dynamic stack is used, delete its memory.
     pub unsafe fn delete_dynamic_stack(this: *mut Self) {
         if (*this).owns_memory {
-            delete_array::<u8>((*this).memory);
+            delete_array((*this).memory);
         }
     }
 }

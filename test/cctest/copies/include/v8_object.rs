@@ -67,7 +67,7 @@ impl Object {
         index: i32,
         tag: CppHeapPointerTag,
     ) -> *mut TestGarbagedCollectedData {
-        let obj = ValueHelper::value_as_address::<Self>(this);
+        let obj = ValueHelper::value_as_address(this);
         // Fast path: If the object is a plain JSObject, which is the common case, we
         // know where to find the internal fields and can return the value directly.
         let instance_type = Internals::get_instance_type(obj);

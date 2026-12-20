@@ -31,7 +31,7 @@ unsafe extern "C" fn module_caching_interface_vtable_set_cached_compiled_module_
 pub static MODULE_CACHING_INTERFACE_VTABLE: rt::Const<(rt::VTable<ModuleCachingInterfaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ModuleCachingInterfaceVtable {
             get_wire_bytes: module_caching_interface_vtable_get_wire_bytes,
             set_cached_compiled_module_bytes: module_caching_interface_vtable_set_cached_compiled_module_bytes,

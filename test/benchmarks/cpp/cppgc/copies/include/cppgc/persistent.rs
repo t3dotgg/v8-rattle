@@ -33,7 +33,7 @@ impl BasicPersistent<TreeNode, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_tree_node(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<TreeNode>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -57,6 +57,6 @@ impl BasicPersistent<Holder, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_holder(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<Holder>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }

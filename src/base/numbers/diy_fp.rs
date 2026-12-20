@@ -40,14 +40,18 @@ impl DiyFp {
     pub unsafe fn new() -> Self { Self { f: 0, e: 0 } }
 
     #[inline]
-    pub unsafe fn with_f(f: usize, e: i32) -> Self { Self { f, e } }
+    pub unsafe fn with_usize(f: usize, e: i32) -> Self { Self { f, e } }
 
     /// this = this - other.
     /// The exponents of both numbers must be the same and the significand of this
     /// must be bigger than the significand of other.
     /// The result will not be normalized.
     #[inline]
-    pub unsafe fn subtract(this: *mut Self, other: Self) { (*this).f = (*this).f.wrapping_sub(other.f); }
+    pub unsafe fn subtract(this: *mut Self, other: Self) {
+        rt::dcheck!((*this).e == other.e);
+        rt::dcheck!((*this).f >= other.f);
+        (*this).f = (*this).f.wrapping_sub(other.f);
+    }
 
     /// Returns a - b.
     /// The exponents of both numbers must be the same and this must be bigger
@@ -68,11 +72,12 @@ impl DiyFp {
         let mul = int128::mul(Uint128::from_usize(a.f), Uint128::from_usize(b.f));
         let hi = uint128_high64(mul);
         let lo = uint128_low64(mul);
-        Self::with_f(hi.wrapping_add(lo >> 63), a.e.wrapping_add(b.e).wrapping_add(64))
+        Self::with_usize(hi.wrapping_add(lo >> 63), a.e.wrapping_add(b.e).wrapping_add(64))
     }
 
     #[inline]
     pub unsafe fn normalize(this: *mut Self) {
+        rt::dcheck!((*this).f != 0);
         let mut f = (*this).f;
         let mut e = (*this).e;
         // This method is mainly called for normalizing boundaries. In general
@@ -91,7 +96,7 @@ impl DiyFp {
     }
 
     #[inline]
-    pub unsafe fn normalize_with_a(a: Self) -> Self {
+    pub unsafe fn normalize_with_diy_fp(a: Self) -> Self {
         let mut result = a;
         Self::normalize(&raw mut result);
         result

@@ -4,6 +4,7 @@
 //
 // From src/baseline/baseline-assembler-inl.h, src/baseline/baseline-assembler.h
 
+use std::ptr;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::source_location::{SOURCE_LOCATION_IMPL_746_VALUE, source_location};
 use crate::lib::string_view::string_view;
@@ -44,9 +45,7 @@ pub enum CompressionMode {
 
 impl BaselineAssembler {
     #[inline]
-    pub unsafe fn new(masm: *mut MacroAssembler) -> Self {
-        Self { masm, scratch_register_scope: std::ptr::null_mut::<ScratchRegisterScope>() }
-    }
+    pub unsafe fn new(masm: *mut MacroAssembler) -> Self { Self { masm, scratch_register_scope: ptr::null_mut() } }
 
     #[inline]
     pub unsafe fn masm(this: *mut Self) -> *mut MacroAssembler { (*this).masm }
@@ -66,12 +65,12 @@ impl BaselineAssembler {
 
     #[inline(always)]
     pub unsafe fn record_comment(this: *mut Self, string: *const i8) {
-        if !FlagValues::CODE_COMMENTS.to_bool() {
+        if !FlagValues::CODE_COMMENTS.to_value() {
             return;
         }
         AssemblerBase::record_comment(
             (*this).masm as *mut AssemblerBase,
-            string_view::from_s(string),
+            string_view::from_value(string),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_746_VALUE.p() }),
         );
     }

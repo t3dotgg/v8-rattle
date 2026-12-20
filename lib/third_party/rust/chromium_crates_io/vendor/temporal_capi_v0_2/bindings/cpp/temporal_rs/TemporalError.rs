@@ -29,7 +29,7 @@ impl TemporalError {
         Self {
             kind: TemporalRsErrorKind::from_ffi(c_struct.kind),
             msg: if c_struct.msg.is_ok {
-                optional::<string_view>::from_v(string_view::with_s(c_struct.msg.ok.data, c_struct.msg.ok.len))
+                optional::from_value(string_view::with_value(c_struct.msg.ok.data, c_struct.msg.ok.len))
             } else {
                 optional::<string_view>::from_nullopt_t(NULLOPT)
             },

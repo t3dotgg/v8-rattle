@@ -13,6 +13,8 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::heap_object::{is_js_receiver, is_wasm_module_object};
 use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::TaggedObject;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_context_heap_object};
 
 impl CppBuiltin {
     /// https://tc39.es/proposal-source-phase-imports/#sec-get-%abstractmodulesource%.prototype.@@tostringtag
@@ -22,6 +24,7 @@ impl CppBuiltin {
         isolate: *mut Isolate,
     ) -> usize {
         // https://tc39.es/proposal-source-phase-imports/#sec-get-%abstractmodulesource%.prototype.@@tostringtag
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_abstract_module_source_to_string_tag(args, isolate).base.ptr()
     }
@@ -54,12 +57,10 @@ pub unsafe fn builtin_impl_abstract_module_source_to_string_tag(
     // slot, the string "WebAssembly.Module" is always returned.
     if is_wasm_module_object(receiver.deref_object()) {
         return TaggedObject::from_tagged_impl(
-            FactoryBase::<Factory>::web_assembly_module_string::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            )
-            .deref()
-            .base
-            .base,
+            FactoryBase::web_assembly_module_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
+                .deref()
+                .base
+                .base,
         );
     }
     // TODO(42204365): Implement host hook.

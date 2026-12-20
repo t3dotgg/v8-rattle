@@ -16,6 +16,8 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::tagged_field::TaggedMember;
+#[cfg(feature = "dchecks")]
+use crate::{src::copies::base::macros::is_aligned_isize_isize};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -45,6 +47,8 @@ impl FreeSpace {
     #[inline]
     pub unsafe fn set_size(writable_free_space: *const WritableFreeSpace, size: i32, tag: RelaxedStoreTag) {
         // For size <= 2 * TAGGED_SIZE, we expect to use one/two pointer filler maps.
+        rt::dcheck!(size > 2 * TAGGED_SIZE);
+        rt::dcheck!(size % TAGGED_SIZE == 0);
         WritableFreeSpace::write_header_slot::<4, 4>(writable_free_space, Smi::from_int(size / TAGGED_SIZE), tag);
     }
 
@@ -54,15 +58,16 @@ impl FreeSpace {
     /// Accessors for the next field.
     #[inline]
     pub unsafe fn next(this: *const Self) -> Tagged<Self> {
+        // DCHECK(is_valid(Isolate::Current()->heap()));
         let diff_to_next = <TaggedMember<Smi>>::relaxed_load_smi(&raw const (*this).next).value() as isize;
         if diff_to_next == 0 {
-            return <Tagged<Self>>::new();
+            return Tagged::new();
         }
         let next_ptr = HeapObject::ptr(this as *const HeapObject)
             .wrapping_add(diff_to_next.wrapping_mul(OBJECT_ALIGNMENT) as usize);
-        let next = unchecked_cast::<Tagged<Self>>(TaggedObject::with_o(next_ptr));
+        let next = unchecked_cast::<Tagged<Self>>(TaggedObject::with_usize(next_ptr));
         // A FreeSpace can only point to another FreeSpace object on the same page.
-        let _cmp = cmp_eq_impl_ptr_5::<MemoryChunk>(
+        let _cmp = cmp_eq_impl_ptr_5(
             MemoryChunk::from_address(HeapObject::ptr(this as *const HeapObject)),
             MemoryChunk::from_address(next.base.base.ptr()),
         );
@@ -77,11 +82,13 @@ impl FreeSpace {
         writable_free_space: *const WritableFreeSpace,
         next: Tagged<Self>,
     ) {
+        // DCHECK(is_valid(heap));
         if next.base.is_null() {
             WritableFreeSpace::write_header_slot::<8, 8>(writable_free_space, Smi::zero(), RELAXED_STORE);
             return;
         }
         let diff_to_next = next.base.base.ptr().wrapping_sub(HeapObject::ptr(this as *const HeapObject)) as isize;
+        rt::dcheck!(is_aligned_isize_isize(diff_to_next, OBJECT_ALIGNMENT));
         WritableFreeSpace::write_header_slot::<8, 8>(
             writable_free_space,
             Smi::from_intptr(diff_to_next / OBJECT_ALIGNMENT),

@@ -54,17 +54,17 @@ impl ProtocolPromiseHandler {
             return;
         }
         let mut resolver = Local::<PromiseResolver>::new();
-        let mut promise: Local<Promise> = if Value::is_promise(Local::<Value>::arrow(&raw const value)) {
+        let mut promise: Local<Promise> = if Value::is_promise(Local::arrow(&raw const value)) {
             // If value is a promise, we can chain the handlers directly onto `value`.
             value.as_promise()
         } else {
             // Otherwise we do `Promise.resolve(value)`.
             check!(!repl_mode, c"!replMode");
-            if !MaybeLocal::<PromiseResolver>::to_local(&PromiseResolver::make(context), &raw mut resolver) {
+            if !MaybeLocal::to_local(&PromiseResolver::make(context), &raw mut resolver) {
                 {
                     rt::temp!(t, DispatchResponse);
                     EvaluateCallback::send_failure_evaluate_callback(
-                        weak_ptr::<EvaluateCallback>::new_copy(callback),
+                        weak_ptr::new_copy(callback),
                         InjectedScriptScope::injected_script(scope as *const InjectedScriptScope),
                         {
                             DispatchResponse::internal_error(t.p());
@@ -74,13 +74,11 @@ impl ProtocolPromiseHandler {
                 }
                 return;
             }
-            if !PromiseResolver::resolve(Local::<PromiseResolver>::arrow(&raw const resolver), context, value)
-                .from_maybe(&false)
-            {
+            if !PromiseResolver::resolve(Local::arrow(&raw const resolver), context, value).from_maybe(&false) {
                 {
                     rt::temp!(t, DispatchResponse);
                     EvaluateCallback::send_failure_evaluate_callback(
-                        weak_ptr::<EvaluateCallback>::new_copy(callback),
+                        weak_ptr::new_copy(callback),
                         InjectedScriptScope::injected_script(scope as *const InjectedScriptScope),
                         {
                             DispatchResponse::internal_error(t.p());
@@ -90,7 +88,7 @@ impl ProtocolPromiseHandler {
                 }
                 return;
             }
-            PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const resolver))
+            PromiseResolver::get_promise(Local::arrow(&raw const resolver))
         };
         let inspector = V8InspectorSessionImpl::inspector(session);
         let handler_id = PromiseHandlerTracker::create(
@@ -104,24 +102,24 @@ impl ProtocolPromiseHandler {
             &raw mut promise,
         );
         let data = Number::make_f64(V8InspectorImpl::isolate(inspector), handler_id as f64);
-        let then_callback_function = MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+        let then_callback_function = MaybeLocal::to_local_checked(&mut Function::make(
             context,
             Some(Self::then_callback_c),
-            Local::<Data>::from_local_number(data),
+            Local::from_local_number(data),
             0,
             ConstructorBehavior::Throw,
             SideEffectType::HasSideEffect,
         ));
-        let catch_callback_function = MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+        let catch_callback_function = MaybeLocal::to_local_checked(&mut Function::make(
             context,
             Some(Self::catch_callback_c),
-            Local::<Data>::from_local_number(data),
+            Local::from_local_number(data),
             0,
             ConstructorBehavior::Throw,
             SideEffectType::HasSideEffect,
         ));
         if Promise::then_with_on_rejected(
-            Local::<Promise>::arrow(&raw const promise),
+            Local::arrow(&raw const promise),
             context,
             then_callback_function,
             catch_callback_function,
@@ -139,7 +137,7 @@ impl ProtocolPromiseHandler {
             {
                 rt::temp!(t, DispatchResponse);
                 EvaluateCallback::send_failure_evaluate_callback(
-                    weak_ptr::<EvaluateCallback>::new_copy(callback),
+                    weak_ptr::new_copy(callback),
                     InjectedScriptScope::injected_script(scope as *const InjectedScriptScope),
                     {
                         DispatchResponse::internal_error(t.p());
@@ -158,7 +156,7 @@ impl ProtocolPromiseHandler {
     pub unsafe fn make_weak(this: *mut Self, id: isize) {
         if (*this).m_is_active
             || (*this).m_evaluation_result.base.base.is_empty()
-            || PersistentBase::<Promise>::is_weak(&raw const (*this).m_evaluation_result.base)
+            || PersistentBase::is_weak(&raw const (*this).m_evaluation_result.base)
         {
             return;
         }
@@ -171,22 +169,12 @@ impl ProtocolPromiseHandler {
     }
 
     #[inline]
-    pub unsafe fn cleanup(data: *const WeakCallbackInfo<isize>) {
-        let id = WeakCallbackInfo::<isize>::get_parameter(data) as usize as isize;
-        let handler_tracker = V8InspectorImpl::promise_handler_tracker(get_inspector(
-            WeakCallbackInfo::<isize>::get_isolate(data),
-        ) as *mut V8InspectorImpl);
-        // {discard} deletes the {ProtocolPromiseHandler} which resets the handle.
-        PromiseHandlerTracker::discard(handler_tracker, id, DiscardReason::PromiseCollected);
-    }
-
-    #[inline]
     pub unsafe fn catch_callback_local(this: *mut Self, result: Local<Value>) {
         (*this).m_is_active = true;
         // Hold strongly onto m_evaluationResult now to prevent `cleanup` from
         // running in case any code below triggers GC.
-        if PersistentBase::<Promise>::is_weak(&raw const (*this).m_evaluation_result.base) {
-            PersistentBase::<Promise>::clear_weak(&raw mut (*this).m_evaluation_result.base);
+        if PersistentBase::is_weak(&raw const (*this).m_evaluation_result.base) {
+            PersistentBase::clear_weak(&raw mut (*this).m_evaluation_result.base);
         }
         let session =
             V8InspectorImpl::session_by_id((*this).m_inspector, (*this).m_context_group_id, (*this).m_session_id);
@@ -214,7 +202,7 @@ impl ProtocolPromiseHandler {
         }
         if !DispatchResponse::is_success(response) {
             EvaluateCallback::send_failure_evaluate_callback(
-                weak_ptr::<EvaluateCallback>::new_copy((*this).m_callback),
+                weak_ptr::new_copy((*this).m_callback),
                 InjectedScriptScope::injected_script(scope as *const InjectedScriptScope),
                 response,
             );
@@ -224,16 +212,13 @@ impl ProtocolPromiseHandler {
         let maybe_message: MaybeLocal<Message> = if (*this).m_evaluation_result.base.base.is_empty() {
             MaybeLocal::<Message>::new()
         } else {
-            get_message_from_promise(PersistentBase::<Promise>::get(
-                &raw const (*this).m_evaluation_result.base,
-                isolate,
-            ))
+            get_message_from_promise(PersistentBase::get(&raw const (*this).m_evaluation_result.base, isolate))
         };
         let mut message = Local::<Message>::new();
         // In case a MessageObject was attached to the rejected promise, we
         // construct the exception details from the message object. Otherwise
         // we try to capture a fresh stack trace.
-        if MaybeLocal::<Message>::to_local(&raw const maybe_message, &raw mut message) {
+        if MaybeLocal::to_local(&raw const maybe_message, &raw mut message) {
             let exception = result;
             let object = V8InspectorImpl::client(V8InspectorSessionImpl::inspector(session));
             ((**(object as *const *const V8InspectorClientVtable)).dispatch_error)(
@@ -257,29 +242,26 @@ impl ProtocolPromiseHandler {
             }
             if !DispatchResponse::is_success(response) {
                 EvaluateCallback::send_failure_evaluate_callback(
-                    weak_ptr::<EvaluateCallback>::new_copy((*this).m_callback),
+                    weak_ptr::new_copy((*this).m_callback),
                     InjectedScriptScope::injected_script(scope as *const InjectedScriptScope),
                     response,
                 );
                 return;
             }
             EvaluateCallback::send_success_evaluate_callback(
-                weak_ptr::<EvaluateCallback>::new_copy((*this).m_callback),
+                weak_ptr::new_copy((*this).m_callback),
                 InjectedScriptScope::injected_script(scope as *const InjectedScriptScope),
-                unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new_move(&raw mut wrapped_value),
-                unique_ptr::<ExceptionDetails, default_delete<ExceptionDetails>>::new_move(&raw mut exception_details),
+                unique_ptr::new_move(&raw mut wrapped_value),
+                unique_ptr::new_move(&raw mut exception_details),
             );
             return;
         }
         rt::scoped!(String16, message_string = String16::new());
         rt::scoped!(unique_ptr<V8StackTraceImpl, default_delete<V8StackTraceImpl>>, stack = unique_ptr::<V8StackTraceImpl, default_delete<V8StackTraceImpl>>::new());
-        if Value::is_native_error(Local::<Value>::arrow(&raw const result)) {
+        if Value::is_native_error(Local::arrow(&raw const result)) {
             let mut detail = Local::<String>::new();
-            if MaybeLocal::<String>::to_local(
-                &Value::to_detail_string(
-                    Local::<Value>::arrow(&raw const result),
-                    Isolate::get_current_context(isolate),
-                ),
+            if MaybeLocal::to_local(
+                &Value::to_detail_string(Local::arrow(&raw const result), Isolate::get_current_context(isolate)),
                 &raw mut detail,
             ) {
                 {
@@ -294,7 +276,7 @@ impl ProtocolPromiseHandler {
             }
             let stack_trace = Exception::get_stack_trace(result);
             if !stack_trace.base.base.is_empty() {
-                unique_ptr::<V8StackTraceImpl, default_delete<V8StackTraceImpl>>::assign_move_v8_stack_trace_impl(
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut stack,
                     &mut rt::scoped(V8Debugger::create_stack_trace(
                         V8InspectorImpl::debugger((*this).m_inspector),
@@ -305,7 +287,7 @@ impl ProtocolPromiseHandler {
             }
         }
         if !stack.to_bool() {
-            unique_ptr::<V8StackTraceImpl, default_delete<V8StackTraceImpl>>::assign_move_v8_stack_trace_impl(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut stack,
                 &mut rt::scoped(V8Debugger::capture_stack_trace(V8InspectorImpl::debugger((*this).m_inspector), true))
                     .0,
@@ -349,7 +331,7 @@ impl ProtocolPromiseHandler {
         }
         if !DispatchResponse::is_success(response) {
             EvaluateCallback::send_failure_evaluate_callback(
-                weak_ptr::<EvaluateCallback>::new_copy((*this).m_callback),
+                weak_ptr::new_copy((*this).m_callback),
                 InjectedScriptScope::injected_script(scope as *const InjectedScriptScope),
                 response,
             );
@@ -382,10 +364,10 @@ impl ProtocolPromiseHandler {
             }
         }
         EvaluateCallback::send_success_evaluate_callback(
-            weak_ptr::<EvaluateCallback>::new_copy((*this).m_callback),
+            weak_ptr::new_copy((*this).m_callback),
             InjectedScriptScope::injected_script(scope as *const InjectedScriptScope),
-            unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new_move(&raw mut wrapped_value),
-            unique_ptr::<ExceptionDetails, default_delete<ExceptionDetails>>::new_move(&raw mut exception_details),
+            unique_ptr::new_move(&raw mut wrapped_value),
+            unique_ptr::new_move(&raw mut exception_details),
         );
     }
 }
@@ -404,11 +386,11 @@ impl InjectedScript {
     ) {
         let mut result_value = Local::<Value>::new();
         if !TryCatch::has_caught(try_catch) {
-            if !MaybeLocal::<Value>::to_local(&raw const maybe_result_value, &raw mut result_value) {
+            if !MaybeLocal::to_local(&raw const maybe_result_value, &raw mut result_value) {
                 if !TryCatch::can_continue(try_catch) {
                     DispatchResponse::server_error(
                         ret,
-                        &mut rt::scoped(string::with_s(
+                        &mut rt::scoped(string::with_value(
                             c"Execution was terminated".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         ))
@@ -426,7 +408,7 @@ impl InjectedScript {
                     side_effect_check_scope = OptionalSideEffectCheckScope::new()
                 );
                 if throw_on_side_effect {
-                    OptionalSideEffectCheckScope::emplace_3::<Isolate>(
+                    OptionalSideEffectCheckScope::emplace_with_arg_2(
                         &raw mut side_effect_check_scope,
                         &mut InspectedContext::isolate((*this).m_context),
                     );
@@ -443,12 +425,12 @@ impl InjectedScript {
                     String16::construct_from_str(t.p(), c"console".as_ptr());
                     String16::eq(object_group, t.live())
                 } {
-                    PersistentBase::<Value>::reset_with_isolate(
+                    PersistentBase::reset_with_isolate(
                         &raw mut (*this).m_last_evaluation_result.base,
                         InspectedContext::isolate((*this).m_context),
                         &raw const result_value,
                     );
-                    PersistentBase::<Value>::annotate_strong_retainer(
+                    PersistentBase::annotate_strong_retainer(
                         &raw mut (*this).m_last_evaluation_result.base,
                         GLOBAL_HANDLE_LABEL.p() as *const i8,
                     );
@@ -464,7 +446,7 @@ impl InjectedScript {
         if TryCatch::has_terminated(try_catch) || !TryCatch::can_continue(try_catch) {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             return;
         }
@@ -497,13 +479,13 @@ impl InjectedScript {
                         exception,
                         object_group,
                         {
-                            if Value::is_native_error(Local::<Value>::arrow(&raw const exception)) {
+                            if Value::is_native_error(Local::arrow(&raw const exception)) {
                                 WrapOptions::construct_move(t_3.p(), {
                                     *t.p() = WrapOptions {
                                         mode: WrapMode::IdOnly,
                                         serialization_options: WrapSerializationOptions {
                                             max_depth: MAX_INT,
-                                            additional_parameters: Global::<Object>::new(),
+                                            additional_parameters: Global::new(),
                                         },
                                     };
                                     t.live()
@@ -514,7 +496,7 @@ impl InjectedScript {
                                         mode: WrapMode::Preview,
                                         serialization_options: WrapSerializationOptions {
                                             max_depth: MAX_INT,
-                                            additional_parameters: Global::<Object>::new(),
+                                            additional_parameters: Global::new(),
                                         },
                                     };
                                     t_2.live()
@@ -548,7 +530,7 @@ impl InjectedScript {
                                         mode: WrapMode::IdOnly,
                                         serialization_options: WrapSerializationOptions {
                                             max_depth: MAX_INT,
-                                            additional_parameters: Global::<Object>::new(),
+                                            additional_parameters: Global::new(),
                                         },
                                     };
                                     t.live()
@@ -569,7 +551,7 @@ impl InjectedScript {
                 if TryCatch::has_terminated(side_effect_try_catch) || !TryCatch::can_continue(side_effect_try_catch) {
                     DispatchResponse::server_error(
                         ret,
-                        &mut rt::scoped(string::with_s(
+                        &mut rt::scoped(string::with_value(
                             c"Execution was terminated".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         ))
@@ -592,13 +574,13 @@ impl InjectedScript {
                     exception,
                     object_group,
                     {
-                        if Value::is_native_error(Local::<Value>::arrow(&raw const exception)) {
+                        if Value::is_native_error(Local::arrow(&raw const exception)) {
                             WrapOptions::construct_move(t_3.p(), {
                                 *t.p() = WrapOptions {
                                     mode: WrapMode::IdOnly,
                                     serialization_options: WrapSerializationOptions {
                                         max_depth: MAX_INT,
-                                        additional_parameters: Global::<Object>::new(),
+                                        additional_parameters: Global::new(),
                                     },
                                 };
                                 t.live()
@@ -609,7 +591,7 @@ impl InjectedScript {
                                     mode: WrapMode::Preview,
                                     serialization_options: WrapSerializationOptions {
                                         max_depth: MAX_INT,
-                                        additional_parameters: Global::<Object>::new(),
+                                        additional_parameters: Global::new(),
                                     },
                                 };
                                 t_2.live()
@@ -676,39 +658,7 @@ impl InjectedScriptScope {
         );
         TryCatch::destroy(&raw mut (*this).m_try_catch);
         HandleScope::destroy(&raw mut (*this).m_handle_scope);
-        <shared_ptr<InspectedContext>>::destroy(&raw mut (*this).m_inspected_context);
-        <shared_ptr<InjectedScript>>::destroy(&raw mut (*this).m_injected_script);
-    }
-}
-
-impl InjectedScript {
-    pub unsafe fn bind_object(ret: *mut String16, this: *mut Self, value: Local<Value>, group_name: *const String16) {
-        if (*this).m_last_bound_object_id <= 0 {
-            (*this).m_last_bound_object_id = 1;
-        }
-        let id = (*this).m_last_bound_object_id;
-        (*this).m_last_bound_object_id = id.wrapping_add(1);
-        PersistentBase::<Value>::reset_with_isolate(
-            UnorderedMapValueGlobal::index_copy(&raw mut (*this).m_id_to_wrapped_object, &raw const id)
-                as *mut PersistentBase<Value>,
-            InspectedContext::isolate((*this).m_context),
-            &raw const value,
-        );
-        PersistentBase::<Value>::annotate_strong_retainer(
-            UnorderedMapValueGlobal::index_copy(&raw mut (*this).m_id_to_wrapped_object, &raw const id)
-                as *mut PersistentBase<Value>,
-            GLOBAL_HANDLE_LABEL.p() as *const i8,
-        );
-        if !String16::is_empty(group_name) && id > 0 {
-            String16::assign(
-                UnorderedMapString16::index_copy_2(&raw mut (*this).m_id_to_object_group_name, &raw const id),
-                group_name,
-            );
-            vector::<i32, allocator<i32>>::push_back_copy(
-                UnorderedMapI32VectorString16::index_copy(&raw mut (*this).m_name_to_object_group, group_name),
-                id,
-            );
-        }
-        RemoteObjectId::serialize(ret, Self::isolate_id(this), InspectedContext::context_id((*this).m_context), id);
+        shared_ptr::destroy(&raw mut (*this).m_inspected_context);
+        shared_ptr::destroy(&raw mut (*this).m_injected_script);
     }
 }

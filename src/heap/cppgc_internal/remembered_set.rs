@@ -4,16 +4,17 @@
 //
 // From src/heap/cppgc-internal/remembered-set.cc, src/heap/cppgc-internal/remembered-set.h
 
+use std::ptr;
 use crate::include::cppgc::internal::member_storage::CompressedPointer;
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::sentinel_pointer::SENTINEL_POINTER;
 use crate::include::cppgc::visitor::Visitor;
-use crate::lib::functional::LessVoid;
+use crate::lib::algorithm::copy_if;
 use crate::lib::iterator::inserter;
+use crate::lib::memory::allocator;
 use crate::lib::set::{SetHeapObjectHeader, SetVoid, SetWeakCallbackItem};
 use crate::lib::tree::{__tree_const_iterator, __tree_node, ne_tree_const_iterator};
-use crate::lib::utility::__lazy_synth_three_way_comparator_2;
-use crate::src::copies::lib::algorithm::copy_if_heap_object_header;
+use crate::src::base::small_map::Call;
 use crate::src::heap::base::basic_slot_set::{BasicSlotSet, BasicSlotSetAccessMode, EmptyBucketMode, SlotCallbackResult};
 use crate::src::heap::cppgc_internal::gc_info_table::GlobalGCInfoTable;
 use crate::src::heap::cppgc_internal::globals::AccessMode;
@@ -105,6 +106,8 @@ impl OldToNewRememberedSet {
     pub const COMPARE_PARAMETER: OldToNewRememberedSetStruct = OldToNewRememberedSetStruct { _empty: 0 };
 }
 
+rt::forward!(OldToNewRememberedSetStruct as Call<WeakCallbackItem, WeakCallbackItem>: call(this: Self, lhs: WeakCallbackItem, rhs: WeakCallbackItem) -> bool = Self::call);
+
 pub unsafe fn erase_from_set(set: *mut SetVoid, begin: *mut rt::c_void, end: *mut rt::c_void) {
     // TODO(1029379): The 2 binary walks can be optimized with a custom algorithm.
     let from = SetVoid::lower_bound(set, &raw const begin);
@@ -120,8 +123,11 @@ pub unsafe fn invalidate_compressed_remembered_slots(
     end: *mut rt::c_void,
     remembered_slots_for_verification: *mut SetVoid,
 ) {
+    rt::dcheck!(begin < end);
     let page = BasePage::from_inner_address_mut(heap, begin);
+    rt::dcheck!(!page.is_null());
     // The input range must reside within the same page.
+    rt::dcheck!(page == BasePage::from_inner_address_mut(heap, (end as usize).wrapping_sub(1) as *mut rt::c_void));
     let slot_set = BasePage::slot_set(page);
     if slot_set.is_null() {
         return;
@@ -130,10 +136,7 @@ pub unsafe fn invalidate_compressed_remembered_slots(
     let page_start = page as usize;
     let ubegin = begin as usize;
     let uend = end as usize;
-    BasicSlotSet::<4>::remove_range::<
-        { BasicSlotSet::<4>::BITS_PER_BUCKET },
-        { BasicSlotSet::<4>::BITS_PER_BUCKET_LOG2 },
-    >(
+    BasicSlotSet::remove_range::<{ BasicSlotSet::<4>::BITS_PER_BUCKET }, { BasicSlotSet::<4>::BITS_PER_BUCKET_LOG2 }>(
         slot_set as *mut BasicSlotSet<4>,
         ubegin.wrapping_sub(page_start),
         uend.wrapping_sub(page_start),
@@ -172,7 +175,7 @@ pub unsafe fn visit_slot_compressed(
     }
     let value = CompressedPointer::decompress(*(slot as *mut u32));
     // Slot could be updated to nullptr or SENTINEL_POINTER by the mutator.
-    if value == SENTINEL_POINTER.to_void_ptr() || value.is_null() {
+    if value == SENTINEL_POINTER.to_ptr::<rt::c_void>() || value.is_null() {
         return;
     }
     MutatorMarkingState::dynamically_mark_address(marking_state, value as *const u8);
@@ -198,7 +201,7 @@ pub unsafe fn visit_slot_uncompressed(
     }
     let value = *(slot as *mut *mut rt::c_void);
     // Slot could be updated to nullptr or SENTINEL_POINTER by the mutator.
-    if value == SENTINEL_POINTER.to_void_ptr() || value.is_null() {
+    if value == SENTINEL_POINTER.to_ptr::<rt::c_void>() || value.is_null() {
         return;
     }
     MutatorMarkingState::dynamically_mark_address(marking_state, value as *const u8);
@@ -224,7 +227,7 @@ impl CompressedSlotVisitor {
         Self {
             heap,
             marking_state,
-            current_page: std::ptr::null_mut::<BasePage>(),
+            current_page: ptr::null_mut(),
             remembered_slots_for_verification: slots_for_verification,
             objects_visited: 0,
         }
@@ -232,12 +235,13 @@ impl CompressedSlotVisitor {
 
     #[inline]
     pub unsafe fn run(this: *mut Self) -> usize {
-        HeapVisitor::<Self>::traverse(this as *mut HeapVisitor<Self>, HeapBase::raw_heap_mut((*this).heap));
+        HeapVisitor::traverse(this as *mut HeapVisitor<Self>, HeapBase::raw_heap_mut((*this).heap));
         (*this).objects_visited
     }
 
     #[inline]
     pub unsafe fn visit_compressed_slot(this: *mut Self, slot: *mut u8) -> SlotCallbackResult {
+        rt::dcheck!(!(*this).current_page.is_null());
         visit_slot_compressed(
             (*this).heap,
             (*this).current_page,
@@ -251,15 +255,13 @@ impl CompressedSlotVisitor {
 
     #[inline]
     pub unsafe fn visit_slot_set(this: *mut Self, slot_set: *mut SlotSet) {
+        rt::dcheck!(!(*this).current_page.is_null());
         if slot_set.is_null() {
             return;
         }
         let page_start = (*this).current_page as usize;
         let buckets_size = BasicSlotSet::<4>::buckets_for_size(BasePage::allocated_size((*this).current_page));
-        BasicSlotSet::<4>::iterate::<
-            { BasicSlotSet::<4>::BITS_PER_BUCKET_LOG2 },
-            { BasicSlotSetAccessMode::ATOMIC as u8 },
-        >(
+        BasicSlotSet::iterate::<{ BasicSlotSetAccessMode::ATOMIC as u8 }, { BasicSlotSet::<4>::BITS_PER_BUCKET_LOG2 }>(
             slot_set as *mut BasicSlotSet<4>,
             page_start,
             0,
@@ -299,7 +301,7 @@ impl SlotRemover {
 
     #[inline]
     pub unsafe fn run(this: *mut Self) {
-        HeapVisitor::<Self>::traverse(this as *mut HeapVisitor<Self>, HeapBase::raw_heap_mut((*this).heap));
+        HeapVisitor::traverse(this as *mut HeapVisitor<Self>, HeapBase::raw_heap_mut((*this).heap));
     }
 
     #[inline]
@@ -331,12 +333,10 @@ pub unsafe fn visit_remembered_slots(
     objects_visited = objects_visited.wrapping_add(v);
     let mut begin = SetVoid::begin(remembered_uncompressed_slots);
     let end = SetVoid::end(remembered_uncompressed_slots);
-    while ne_tree_const_iterator::<*mut rt::c_void, __tree_node<*mut rt::c_void, *mut rt::c_void>>(begin, end) {
-        let uncompressed_slot = *__tree_const_iterator::<
-            *mut rt::c_void,
-            *mut __tree_node<*mut rt::c_void, *mut rt::c_void>,
-        >::deref::<*mut rt::c_void>(&raw const begin);
+    while ne_tree_const_iterator(begin, end) {
+        let uncompressed_slot = *__tree_const_iterator::deref::<*mut rt::c_void>(&raw const begin);
         let page = BasePage::from_inner_address_mut(heap, uncompressed_slot);
+        rt::dcheck!(!page.is_null());
         visit_slot_uncompressed(
             heap,
             page,
@@ -345,10 +345,9 @@ pub unsafe fn visit_remembered_slots(
             remembered_slots_for_verification,
         );
         objects_visited = objects_visited.wrapping_add(1);
-        __tree_const_iterator::<*mut rt::c_void, *mut __tree_node<*mut rt::c_void, *mut rt::c_void>>::inc(
-            &raw mut begin,
-        );
+        __tree_const_iterator::inc(&raw mut begin);
     }
+    // DCHECK_EQ(remembered_slots_for_verification.size(), objects_visited);
 }
 
 /// Visits source objects that were recorded in the generational barrier for
@@ -359,14 +358,10 @@ pub unsafe fn visit_remembered_source_objects(
 ) {
     let mut begin = SetHeapObjectHeader::begin(remembered_source_objects);
     let end = SetHeapObjectHeader::end(remembered_source_objects);
-    while ne_tree_const_iterator::<*mut HeapObjectHeader, __tree_node<*mut HeapObjectHeader, *mut HeapObjectHeader>>(
-        begin, end,
-    ) {
+    while ne_tree_const_iterator(begin, end) {
         'next: {
-            let source_hoh = *__tree_const_iterator::<
-                *mut HeapObjectHeader,
-                *mut __tree_node<*mut HeapObjectHeader, *mut HeapObjectHeader>,
-            >::deref::<*mut HeapObjectHeader>(&raw const begin);
+            let source_hoh = *__tree_const_iterator::deref::<*mut HeapObjectHeader>(&raw const begin);
+            rt::dcheck!(!source_hoh.is_null());
             // The age checking in the generational barrier is imprecise, since a card
             // may have mixed young/old objects. Check here precisely if the object is
             // old.
@@ -380,7 +375,7 @@ pub unsafe fn visit_remembered_source_objects(
             // Process eagerly to avoid reaccounting.
             rt::known(trace_callback)(visitor, HeapObjectHeader::object_start(source_hoh) as *const rt::c_void);
         }
-        __tree_const_iterator::<*mut HeapObjectHeader, *mut __tree_node<*mut HeapObjectHeader, *mut HeapObjectHeader>>::inc(&raw mut begin);
+        __tree_const_iterator::inc(&raw mut begin);
     }
 }
 
@@ -394,14 +389,11 @@ pub unsafe fn revisit_in_construction_objects(
 ) {
     let mut begin = SetHeapObjectHeader::begin_mut(remembered_in_construction_objects);
     let end = SetHeapObjectHeader::end_mut(remembered_in_construction_objects);
-    while ne_tree_const_iterator::<*mut HeapObjectHeader, __tree_node<*mut HeapObjectHeader, *mut HeapObjectHeader>>(
-        begin, end,
-    ) {
-        let hoh = *__tree_const_iterator::<
-            *mut HeapObjectHeader,
-            *mut __tree_node<*mut HeapObjectHeader, *mut HeapObjectHeader>,
-        >::deref::<*mut HeapObjectHeader>(&raw const begin);
+    while ne_tree_const_iterator(begin, end) {
+        let hoh = *__tree_const_iterator::deref::<*mut HeapObjectHeader>(&raw const begin);
+        rt::dcheck!(!hoh.is_null());
         // The object must be marked on previous GC.
+        // DCHECK(hoh->IsMarked());
         if HeapObjectHeader::is_in_construction::<{ AccessMode::NonAtomic as u8 }>(hoh) {
             ConservativeTracingVisitor::trace_conservatively(conservative_visitor, hoh);
         } else {
@@ -412,45 +404,46 @@ pub unsafe fn revisit_in_construction_objects(
             .trace;
             rt::known(trace_callback)(visitor, HeapObjectHeader::object_start(hoh) as *const rt::c_void);
         }
-        __tree_const_iterator::<*mut HeapObjectHeader, *mut __tree_node<*mut HeapObjectHeader, *mut HeapObjectHeader>>::inc(&raw mut begin);
+        __tree_const_iterator::inc(&raw mut begin);
     }
 }
 
 impl OldToNewRememberedSet {
     pub unsafe fn add_slot(this: *mut Self, slot: *mut rt::c_void) {
+        // DCHECK(heap.generational_gc_supported());
         let source_page = BasePage::from_inner_address_mut((*this).heap, slot);
+        rt::dcheck!(!source_page.is_null());
         let slot_set = BasePage::get_or_allocate_slot_set(source_page);
         let slot_offset = (slot as usize).wrapping_sub(source_page as usize);
         BasicSlotSet::<4>::insert_non_atomic(slot_set as *mut BasicSlotSet<4>, slot_offset);
     }
 
     pub unsafe fn add_uncompressed_slot(this: *mut Self, uncompressed_slot: *mut rt::c_void) {
-        SetVoid::insert_copy_void(&raw mut (*this).remembered_uncompressed_slots, &raw const uncompressed_slot);
+        // DCHECK(heap.generational_gc_supported());
+        SetVoid::insert_copy_3(&raw mut (*this).remembered_uncompressed_slots, &raw const uncompressed_slot);
     }
 
     pub unsafe fn add_source_object(this: *mut Self, hoh: *mut HeapObjectHeader) {
-        SetHeapObjectHeader::insert_heap_object_header(&raw mut (*this).remembered_source_objects, &mut { hoh });
+        // DCHECK(heap.generational_gc_supported());
+        SetHeapObjectHeader::insert_move(&raw mut (*this).remembered_source_objects, &mut { hoh });
     }
 
     pub unsafe fn add_weak_callback(this: *mut Self, item: WeakCallbackItem) {
+        // DCHECK(heap.generational_gc_supported());
         // TODO(1029379): weak_callbacks are also executed for weak collections.
         // Consider splitting weak-callbacks in custom weak callbacks and ones for
         // collections.
-        SetWeakCallbackItem::insert_copy_weak_callback_item(
-            &raw mut (*this).remembered_weak_callbacks,
-            &raw const item,
-        );
+        SetWeakCallbackItem::insert_copy_3(&raw mut (*this).remembered_weak_callbacks, &raw const item);
     }
 
     /// Remembers an in-construction object to be retraced on the next minor GC.
     pub unsafe fn add_in_construction_object_to_be_retraced(this: *mut Self, hoh: *mut HeapObjectHeader) {
-        SetHeapObjectHeader::insert_heap_object_header(
-            &raw mut (*this).remembered_in_construction_objects.current,
-            &mut { hoh },
-        );
+        // DCHECK(heap.generational_gc_supported());
+        SetHeapObjectHeader::insert_move(&raw mut (*this).remembered_in_construction_objects.current, &mut { hoh });
     }
 
     pub unsafe fn invalidate_remembered_slots_in_range(this: *mut Self, begin: *mut rt::c_void, end: *mut rt::c_void) {
+        // DCHECK(heap.generational_gc_supported());
         invalidate_compressed_remembered_slots(
             (*this).heap,
             begin,
@@ -466,10 +459,11 @@ impl OldToNewRememberedSet {
     }
 
     pub unsafe fn invalidate_remembered_source_object(this: *mut Self, header: *mut HeapObjectHeader) {
-        SetHeapObjectHeader::erase_k_2::<LessVoid, __lazy_synth_three_way_comparator_2<LessVoid, *mut HeapObjectHeader>>(
-            &raw mut (*this).remembered_source_objects,
-            &{ header },
-        );
+        // DCHECK(heap.generational_gc_supported());
+        SetHeapObjectHeader::erase_value::<
+            __tree_node<*mut HeapObjectHeader, *mut HeapObjectHeader>,
+            allocator<__tree_node<*mut HeapObjectHeader, *mut HeapObjectHeader>>,
+        >(&raw mut (*this).remembered_source_objects, &{ header });
     }
 
     pub unsafe fn visit(
@@ -478,6 +472,7 @@ impl OldToNewRememberedSet {
         conservative_visitor: *mut ConservativeTracingVisitor,
         marking_state: *mut MutatorMarkingState,
     ) {
+        // DCHECK(heap.generational_gc_supported());
         visit_remembered_slots(
             (*this).heap,
             marking_state,
@@ -493,25 +488,23 @@ impl OldToNewRememberedSet {
     }
 
     pub unsafe fn execute_custom_callbacks(this: *mut Self, broker: LivenessBroker) {
+        // DCHECK(heap.generational_gc_supported());
         let mut begin = SetWeakCallbackItem::begin_mut(&raw mut (*this).remembered_weak_callbacks);
         let end = SetWeakCallbackItem::end_mut(&raw mut (*this).remembered_weak_callbacks);
-        while ne_tree_const_iterator::<WeakCallbackItem, __tree_node<WeakCallbackItem, WeakCallbackItem>>(begin, end) {
-            let callback = __tree_const_iterator::<
-                WeakCallbackItem,
-                *mut __tree_node<WeakCallbackItem, WeakCallbackItem>,
-            >::deref::<WeakCallbackItem>(&raw const begin);
+        while ne_tree_const_iterator(begin, end) {
+            let callback = __tree_const_iterator::deref::<WeakCallbackItem>(&raw const begin);
             rt::known((*callback).callback)(&raw const broker, (*callback).parameter);
-            __tree_const_iterator::<WeakCallbackItem, *mut __tree_node<WeakCallbackItem, WeakCallbackItem>>::inc(
-                &raw mut begin,
-            );
+            __tree_const_iterator::inc(&raw mut begin);
         }
     }
 
     pub unsafe fn release_custom_callbacks(this: *mut Self) {
+        // DCHECK(heap.generational_gc_supported());
         SetWeakCallbackItem::clear_2(&raw mut (*this).remembered_weak_callbacks);
     }
 
     pub unsafe fn reset(this: *mut Self) {
+        // DCHECK(heap.generational_gc_supported());
         let mut slot_remover = SlotRemover::new((*this).heap);
         SlotRemover::run(&raw mut slot_remover);
         SetVoid::clear_2(&raw mut (*this).remembered_uncompressed_slots);
@@ -532,16 +525,10 @@ impl RememberedInConstructionObjects {
     pub unsafe fn reset(this: *mut Self) {
         // Make sure to keep the still-in-construction objects in the remembered set,
         // as otherwise, being marked, the marker won't be able to observe them.
-        copy_if_heap_object_header(
+        copy_if(
             SetHeapObjectHeader::begin_mut(&raw mut (*this).previous),
             SetHeapObjectHeader::end_mut(&raw mut (*this).previous),
-            inserter::<
-                SetHeapObjectHeader,
-                __tree_const_iterator<
-                    *mut HeapObjectHeader,
-                    *mut __tree_node<*mut HeapObjectHeader, *mut HeapObjectHeader>,
-                >,
-            >(&raw mut (*this).current, SetHeapObjectHeader::begin_mut(&raw mut (*this).current)),
+            inserter(&raw mut (*this).current, SetHeapObjectHeader::begin_mut(&raw mut (*this).current)),
             |h: *const HeapObjectHeader| HeapObjectHeader::is_in_construction::<{ AccessMode::NonAtomic as u8 }>(h),
         );
         SetHeapObjectHeader::assign_move(&raw mut (*this).previous, &raw mut (*this).current);

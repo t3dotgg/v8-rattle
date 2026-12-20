@@ -19,13 +19,13 @@ use crate::src::torque::source_positions::SourceFileMap;
 
 pub unsafe fn wrapped_main(argc: i32, argv: *mut *const i8) -> i32 {
     rt::local!(log_scope, ContextualVariableScope<Logger, Logger>);
-    ContextualVariableScope::<Logger, Logger>::construct_4(log_scope);
+    ContextualVariableScope::construct_4(log_scope);
     let _log_scope = rt::guard(log_scope);
     rt::local!(files_scope, ContextualVariableScopeTorqueFileList);
     ContextualVariableScopeTorqueFileList::construct_3(files_scope);
     let _files_scope = rt::guard(files_scope);
     rt::local!(server_data_scope, ContextualVariableScope<LanguageServerData, LanguageServerData>);
-    ContextualVariableScope::<LanguageServerData, LanguageServerData>::construct_2(server_data_scope);
+    ContextualVariableScope::construct_2(server_data_scope);
     let _server_data_scope = rt::guard(server_data_scope);
     rt::local!(source_file_map_scope, ContextualVariableScope<SourceFileMap, SourceFileMap>);
     ContextualVariableScope::<SourceFileMap, SourceFileMap>::construct(
@@ -40,7 +40,7 @@ pub unsafe fn wrapped_main(argc: i32, argv: *mut *const i8) -> i32 {
     while i < argc {
         if strcmp(c"-l".as_ptr(), *argv.offset(i as isize)) == 0 {
             i += 1;
-            Logger::enable(&mut rt::scoped(string::with_s(*argv.offset(i as isize), rt::zeroed!(allocator<i8>))).0);
+            Logger::enable(&mut rt::scoped(string::with_value(*argv.offset(i as isize), rt::zeroed!(allocator<i8>))).0);
             break;
         }
         i = i.wrapping_add(1);

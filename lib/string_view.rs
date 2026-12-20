@@ -9,21 +9,25 @@
 //
 // From third_party/libc++/src/include/string_view
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::__libcpp_verbose_abort;
 use crate::include::v8_maybe::{New, NewWithZone};
 use crate::lib::format;
 use crate::lib::compare::strong_ordering;
-use crate::lib::iterator::__wrap_iter;
+use crate::lib::iterator::{Data, __wrap_iter};
 use crate::lib::stdexcept::{__throw_out_of_range, __throw_out_of_range_2};
 use crate::lib::string::{CharTraitsI32, CharTraitsI8, CharTraitsU16, CharTraitsU32, CharTraitsU8, Compare};
 use crate::lib::utility::Cmp;
-use crate::src::handles::handles;
-use crate::third_party::googletest::src::googletest::src::gtest_printers::Length;
+use crate::src::base::hashing::{Begin, End};
+use crate::src::codegen::compiler;
+use crate::src::compiler::graph_assembler::Size;
+use crate::test_::unittests::parser::scanner_streams_unittest::Length;
 
 /// TODO: This is a workaround for some vendors to carry a downstream diff to accept `nullptr` in
 ///       string_view constructors. This can be refactored when this exact form isn't needed anymore.
 #[inline]
-pub unsafe fn __char_traits_length_checked<T: Copy, _Traits: Copy>(__s: *const T) -> usize
+pub unsafe fn __char_traits_length_checked<_Traits: Copy, T: Copy>(__s: *const T) -> usize
 where
     _Traits: Length<T>,
 {
@@ -43,16 +47,12 @@ impl string_view {
     // All of the text.
     #[inline(always)]
     pub const fn of(text: &std::ffi::CStr) -> Self {
-        Self {
-            __data: text.as_ptr() as *const i8,
-            __size: text.to_bytes_with_nul().len() - 1,
-            _of: std::marker::PhantomData,
-        }
+        Self { __data: text.as_ptr() as *const i8, __size: text.to_bytes_with_nul().len() - 1, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_s_i8(__s: *const i8) -> Self {
-        Self { __data: __s, __size: __char_traits_length_checked_i8(__s), _of: std::marker::PhantomData }
+    pub unsafe fn from_value_i8(__s: *const i8) -> Self {
+        Self { __data: __s, __size: __char_traits_length_checked_i8(__s), _of: PhantomData }
     }
 
     #[inline]
@@ -109,7 +109,7 @@ impl string_view {
     }
 
     #[inline]
-    pub unsafe fn ends_with_str(self, __s: *const i8) -> bool { self.ends_with(Self::from_s(__s)) }
+    pub unsafe fn ends_with_str(self, __s: *const i8) -> bool { self.ends_with(Self::from_value(__s)) }
 }
 
 #[repr(C)]
@@ -117,7 +117,7 @@ impl string_view {
 pub struct basic_string_view<_CharT, _Traits> {
     pub __data: *const _CharT,
     pub __size: usize,
-    pub _of: std::marker::PhantomData<_Traits>,
+    pub _of: PhantomData<_Traits>,
 }
 
 pub type string_view = basic_string_view<i8, CharTraitsI8>;
@@ -134,18 +134,17 @@ pub type wstring_view = basic_string_view<i32, CharTraitsI32>;
 #[derive(Clone, Copy)]
 pub struct __assume_valid<_CharT, _Traits = CharTraitsI8> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(_CharT, _Traits)>,
+    pub _of: PhantomData<(_CharT, _Traits)>,
 }
 
 impl string_view {
     /// [string.view.cons], construct/copy
     #[inline]
-    pub unsafe fn new() -> Self { Self { __data: std::ptr::null::<i8>(), __size: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { __data: ptr::null(), __size: 0, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn with_begin(__begin: *mut i8, __end: *mut i8) -> Self {
-        let this =
-            Self { __data: __begin, __size: rt::ptr_diff(__end, __begin) as usize, _of: std::marker::PhantomData };
+        let this = Self { __data: __begin, __size: rt::ptr_diff(__end, __begin) as usize, _of: PhantomData };
         rt::check!(rt::ptr_diff(__end, __begin) >= 0, __libcpp_verbose_abort(c"%s".as_ptr(), c"string_view:343: libc++ Hardening assertion (__end - __begin) >= 0 failed: std::string_view::string_view(iterator, sentinel) received invalid range\n".as_ptr()));
         this
     }
@@ -158,12 +157,10 @@ impl string_view {
     pub unsafe fn end(self) -> __wrap_iter<*const i8> { self.cend() }
 
     #[inline]
-    pub unsafe fn cbegin(self) -> __wrap_iter<*const i8> { __wrap_iter::<*const i8>::with_x(self.__data) }
+    pub unsafe fn cbegin(self) -> __wrap_iter<*const i8> { __wrap_iter::with_value(self.__data) }
 
     #[inline]
-    pub unsafe fn cend(self) -> __wrap_iter<*const i8> {
-        __wrap_iter::<*const i8>::with_x(self.__data.add(self.__size))
-    }
+    pub unsafe fn cend(self) -> __wrap_iter<*const i8> { __wrap_iter::with_value(self.__data.add(self.__size)) }
 
     #[inline]
     pub unsafe fn empty(self) -> bool { self.__size == 0 }
@@ -186,8 +183,8 @@ impl string_view {
 
 impl<_CharT: Copy, _Traits: Copy> basic_string_view<_CharT, _Traits> {
     #[inline]
-    pub unsafe fn with_s(__s: *const _CharT, __len: usize) -> Self {
-        let this = Self { __data: __s, __size: __len, _of: std::marker::PhantomData };
+    pub unsafe fn with_value(__s: *const _CharT, __len: usize) -> Self {
+        let this = Self { __data: __s, __size: __len, _of: PhantomData };
         // Allocations must fit in `ptrdiff_t` for pointer arithmetic to work. If `__len` exceeds it, the input
         // range could not have been valid. Most likely the caller underflowed some arithmetic and inadvertently
         // passed in a negative length.
@@ -197,15 +194,11 @@ impl<_CharT: Copy, _Traits: Copy> basic_string_view<_CharT, _Traits> {
     }
 
     #[inline]
-    pub unsafe fn from_s(__s: *const _CharT) -> Self
+    pub unsafe fn from_value(__s: *const _CharT) -> Self
     where
         _Traits: Length<_CharT>,
     {
-        Self {
-            __data: __s,
-            __size: __char_traits_length_checked::<_CharT, _Traits>(__s),
-            _of: std::marker::PhantomData,
-        }
+        Self { __data: __s, __size: __char_traits_length_checked::<_Traits, _>(__s), _of: PhantomData }
     }
 
     /// [string.view.capacity], capacity
@@ -262,7 +255,7 @@ impl<_CharT: Copy, _Traits: Copy> basic_string_view<_CharT, _Traits> {
     /// usually cannot eliminate the redundant checks because it does not know class invariants.
     #[inline]
     pub unsafe fn with___assume_valid(p1: __assume_valid<_CharT, _Traits>, __s: *const _CharT, __len: usize) -> Self {
-        Self { __data: __s, __size: __len, _of: std::marker::PhantomData }
+        Self { __data: __s, __size: __len, _of: PhantomData }
     }
 }
 
@@ -290,9 +283,11 @@ impl New for string_view {
     unsafe fn new() -> Self { string_view::new() }
 }
 
-impl<_CharT: Copy, _Traits: Copy> handles::New<*const _CharT, usize> for basic_string_view<_CharT, _Traits> {
+impl<_CharT: Copy, _Traits: Copy> compiler::New<*const _CharT, usize> for basic_string_view<_CharT, _Traits> {
     #[inline(always)]
-    unsafe fn new(__s: *const _CharT, __len: usize) -> Self { basic_string_view::<_CharT, _Traits>::with_s(__s, __len) }
+    unsafe fn new(__s: *const _CharT, __len: usize) -> Self {
+        basic_string_view::<_CharT, _Traits>::with_value(__s, __len)
+    }
 }
 
 impl format::New<*mut i8> for string_view {
@@ -313,7 +308,27 @@ where
     _Traits: Length<_CharT>,
 {
     #[inline(always)]
-    unsafe fn new(__s: *const _CharT) -> Self { basic_string_view::<_CharT, _Traits>::from_s(__s) }
+    unsafe fn new(__s: *const _CharT) -> Self { basic_string_view::<_CharT, _Traits>::from_value(__s) }
+}
+
+impl Begin<__wrap_iter<*const i8>> for string_view {
+    #[inline(always)]
+    unsafe fn begin(this: Self) -> __wrap_iter<*const i8> { string_view::begin(this) }
+}
+
+impl End<__wrap_iter<*const i8>> for string_view {
+    #[inline(always)]
+    unsafe fn end(this: Self) -> __wrap_iter<*const i8> { string_view::end(this) }
+}
+
+impl<_CharT: Copy, _Traits: Copy> Size for basic_string_view<_CharT, _Traits> {
+    #[inline(always)]
+    unsafe fn size(this: Self) -> usize { basic_string_view::<_CharT, _Traits>::size(this) }
+}
+
+impl<_CharT: Copy, _Traits: Copy> Data<*const _CharT> for basic_string_view<_CharT, _Traits> {
+    #[inline(always)]
+    unsafe fn data(this: Self) -> *const _CharT { basic_string_view::<_CharT, _Traits>::data(this) }
 }
 
 // [string.view.comparison]

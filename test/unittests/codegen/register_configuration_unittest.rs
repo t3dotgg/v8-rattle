@@ -4,6 +4,7 @@
 //
 // From test/unittests/codegen/register-configuration-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrRegisterConfigurationUnitTestBasicPropertiesTest,
     UniquePtrRegisterConfigurationUnitTestCombineAliasingTest, allocator, make_unique,
@@ -15,8 +16,8 @@ use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::common::globals::AliasingKind;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_register_configuration_unit_test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false, expect_true, expect_true_2,
-    expect_true_3, expect_true_4,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq_2, expect_eq_4, expect_false,
+    expect_true, expect_true_2, expect_true_3, expect_true_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -67,7 +68,7 @@ pub struct RegisterConfigurationUnitTestVtable {
 pub static REGISTER_CONFIGURATION_UNIT_TEST_VTABLE: rt::Const<(rt::VTable<RegisterConfigurationUnitTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RegisterConfigurationUnitTestVtable {
             destroy: RegisterConfigurationUnitTest::destroy,
             delete: |p0| unsafe {
@@ -108,12 +109,12 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
                 0,
                 &raw mut general_codes as *const i32,
                 &raw mut double_codes as *const i32,
-                std::ptr::null::<i32>()
+                ptr::null()
             )
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.num_general_registers()".as_ptr(),
                 c"kNumGeneralRegs".as_ptr(),
@@ -138,63 +139,23 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
                 }
             }
         }
+        expect_eq_2!(
+            &RegisterConfiguration::num_double_registers(test),
+            &raw const num_double_regs,
+            c"test.num_double_registers()",
+            c"kNumDoubleRegs",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc"
+        );
+        expect_eq_4!(
+            &RegisterConfiguration::num_allocatable_general_registers(test),
+            &raw const num_allocatable_general_regs,
+            c"test.num_allocatable_general_registers()",
+            c"kNumAllocatableGeneralRegs",
+            c"../../test/unittests/codegen/register-configuration-unittest.cc"
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"test.num_double_registers()".as_ptr(),
-                c"kNumDoubleRegs".as_ptr(),
-                &RegisterConfiguration::num_double_registers(test),
-                &raw const num_double_regs,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        35,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"test.num_allocatable_general_registers()".as_ptr(),
-                c"kNumAllocatableGeneralRegs".as_ptr(),
-                &RegisterConfiguration::num_allocatable_general_registers(test),
-                &raw const num_allocatable_general_regs,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                        37,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.num_allocatable_double_registers()".as_ptr(),
                 c"kNumAllocatableDoubleRegs".as_ptr(),
@@ -221,7 +182,7 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.num_allocatable_float_registers()".as_ptr(),
                 c"kNumAllocatableDoubleRegs".as_ptr(),
@@ -248,7 +209,7 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.num_allocatable_simd128_registers()".as_ptr(),
                 c"kNumAllocatableDoubleRegs".as_ptr(),
@@ -275,7 +236,7 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.num_allocatable_simd256_registers()".as_ptr(),
                 c"kNumAllocatableDoubleRegs".as_ptr(),
@@ -302,7 +263,7 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"test.allocatable_general_codes_mask()".as_ptr(),
                 c"(1 << general_codes[0]) | (1 << general_codes[1])".as_ptr(),
@@ -329,7 +290,7 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.GetAllocatableGeneralCode(0)".as_ptr(),
                 c"general_codes[0]".as_ptr(),
@@ -356,7 +317,7 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.GetAllocatableGeneralCode(1)".as_ptr(),
                 c"general_codes[1]".as_ptr(),
@@ -383,7 +344,7 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"test.allocatable_double_codes_mask()".as_ptr(),
                 c"(1 << double_codes[0]) | (1 << double_codes[1])".as_ptr(),
@@ -410,7 +371,7 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.GetAllocatableFloatCode(0)".as_ptr(),
                 c"double_codes[0]".as_ptr(),
@@ -437,7 +398,7 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.GetAllocatableDoubleCode(0)".as_ptr(),
                 c"double_codes[0]".as_ptr(),
@@ -464,7 +425,7 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.GetAllocatableSimd128Code(0)".as_ptr(),
                 c"double_codes[0]".as_ptr(),
@@ -491,7 +452,7 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.GetAllocatableFloatCode(1)".as_ptr(),
                 c"double_codes[1]".as_ptr(),
@@ -518,7 +479,7 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.GetAllocatableDoubleCode(1)".as_ptr(),
                 c"double_codes[1]".as_ptr(),
@@ -545,7 +506,7 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.GetAllocatableSimd128Code(1)".as_ptr(),
                 c"double_codes[1]".as_ptr(),
@@ -577,7 +538,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterConfigurationUnitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BasicProperties".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 21)).0, get_type_id_register_configuration_unit_test(), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), 21), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), 21), UniquePtrRegisterConfigurationUnitTestBasicPropertiesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterConfigurationUnitTestBasicPropertiesTest>, UniquePtrRegisterConfigurationUnitTestBasicPropertiesTest>(TestFactoryImpl::<RegisterConfigurationUnitTestBasicPropertiesTest>::new_register_configuration_unit_test_basic_properties_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterConfigurationUnitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BasicProperties".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 21)).0, get_type_id_register_configuration_unit_test(), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), 21), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), 21), UniquePtrRegisterConfigurationUnitTestBasicPropertiesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterConfigurationUnitTestBasicPropertiesTest>(TestFactoryImpl::<RegisterConfigurationUnitTestBasicPropertiesTest>::new_register_configuration_unit_test_basic_properties_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -609,7 +570,7 @@ pub static REGISTER_CONFIGURATION_UNIT_TEST_BASIC_PROPERTIES_TEST_VTABLE: rt::Co
     rt::VTable<RegisterConfigurationUnitTestBasicPropertiesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RegisterConfigurationUnitTestBasicPropertiesTestVtable {
         destroy: RegisterConfigurationUnitTestBasicPropertiesTest::destroy,
         delete: |p0| unsafe {
@@ -650,13 +611,13 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                 0,
                 &raw mut general_codes as *const i32,
                 &raw mut double_codes as *const i32,
-                std::ptr::null::<i32>()
+                ptr::null()
             )
         );
         // There are 3 allocatable double regs, but only 2 can alias float regs.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"test.num_allocatable_float_registers()".as_ptr(),
                 c"4".as_ptr(),
@@ -684,7 +645,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         // Test that float registers combine in pairs to form double registers.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.GetAllocatableFloatCode(0)".as_ptr(),
                 c"double_codes[0] * 2".as_ptr(),
@@ -711,7 +672,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.GetAllocatableFloatCode(1)".as_ptr(),
                 c"double_codes[0] * 2 + 1".as_ptr(),
@@ -738,7 +699,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.GetAllocatableFloatCode(2)".as_ptr(),
                 c"double_codes[1] * 2".as_ptr(),
@@ -765,7 +726,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.GetAllocatableFloatCode(3)".as_ptr(),
                 c"double_codes[1] * 2 + 1".as_ptr(),
@@ -793,7 +754,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         // There are 3 allocatable double regs, but only 2 pair to form 1 SIMD reg.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"test.num_allocatable_simd128_registers()".as_ptr(),
                 c"1".as_ptr(),
@@ -821,7 +782,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         // Test that even-odd pairs of double regs combine to form a SIMD reg.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"test.GetAllocatableSimd128Code(0)".as_ptr(),
                 c"double_codes[0] / 2".as_ptr(),
@@ -851,7 +812,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT32, 0, FLOAT32, 0
                     )),
                     expected_result: true
@@ -869,7 +830,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         90,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -888,7 +849,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT64, 0, FLOAT64, 0
                     )),
                     expected_result: true
@@ -906,7 +867,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         91,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -925,7 +886,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, SIMD128, 0, SIMD128, 0
                     )),
                     expected_result: true
@@ -943,7 +904,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         92,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -963,7 +924,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT32, 1, FLOAT32, 0
                     )),
                     expected_result: false
@@ -981,7 +942,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         94,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1000,7 +961,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT64, 1, FLOAT64, 0
                     )),
                     expected_result: false
@@ -1018,7 +979,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         95,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1037,7 +998,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, SIMD128, 1, SIMD128, 0
                     )),
                     expected_result: false
@@ -1055,7 +1016,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         96,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1076,7 +1037,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT32, 0, FLOAT64, 0
                     )),
                     expected_result: true
@@ -1094,7 +1055,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         99,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1113,7 +1074,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT32, 1, FLOAT64, 0
                     )),
                     expected_result: true
@@ -1131,7 +1092,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         100,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1150,7 +1111,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT32, 0, SIMD128, 0
                     )),
                     expected_result: true
@@ -1168,7 +1129,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         101,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1187,7 +1148,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT32, 1, SIMD128, 0
                     )),
                     expected_result: true
@@ -1205,7 +1166,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         102,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1224,7 +1185,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT32, 2, SIMD128, 0
                     )),
                     expected_result: true
@@ -1242,7 +1203,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         103,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1261,7 +1222,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT32, 3, SIMD128, 0
                     )),
                     expected_result: true
@@ -1279,7 +1240,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         104,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1298,7 +1259,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT64, 0, FLOAT32, 0
                     )),
                     expected_result: true
@@ -1316,7 +1277,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         105,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1342,7 +1303,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, SIMD128, 0, FLOAT32, 0
                     )),
                     expected_result: true
@@ -1360,7 +1321,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         107,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1379,7 +1340,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, SIMD128, 0, FLOAT32, 1
                     )),
                     expected_result: true
@@ -1397,7 +1358,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         108,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1416,7 +1377,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, SIMD128, 0, FLOAT32, 2
                     )),
                     expected_result: true
@@ -1434,7 +1395,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         109,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1453,7 +1414,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, SIMD128, 0, FLOAT32, 3
                     )),
                     expected_result: true
@@ -1471,7 +1432,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         110,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1490,7 +1451,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT32, 0, FLOAT64, 1
                     )),
                     expected_result: false
@@ -1508,7 +1469,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         112,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1527,7 +1488,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT32, 1, FLOAT64, 1
                     )),
                     expected_result: false
@@ -1545,7 +1506,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         113,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1564,7 +1525,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT32, 0, SIMD128, 1
                     )),
                     expected_result: false
@@ -1582,7 +1543,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         114,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1601,7 +1562,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT32, 1, SIMD128, 1
                     )),
                     expected_result: false
@@ -1619,7 +1580,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         115,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1638,7 +1599,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT64, 0, SIMD128, 1
                     )),
                     expected_result: false
@@ -1656,7 +1617,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         116,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1682,7 +1643,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT64, 0, FLOAT32, 1
                     )),
                     expected_result: true
@@ -1700,7 +1661,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         119,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1719,7 +1680,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, FLOAT64, 1, FLOAT32, 2
                     )),
                     expected_result: true
@@ -1737,7 +1698,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         120,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1777,7 +1738,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, SIMD128, 0, FLOAT64, 1
                     )),
                     expected_result: true
@@ -1795,7 +1756,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         125,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1814,7 +1775,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, SIMD128, 1, FLOAT64, 2
                     )),
                     expected_result: true
@@ -1832,7 +1793,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         126,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1851,7 +1812,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, SIMD128, 1, FLOAT64, 3
                     )),
                     expected_result: true
@@ -1869,7 +1830,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         127,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1888,7 +1849,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, SIMD128, 2, FLOAT64, 4
                     )),
                     expected_result: true
@@ -1906,7 +1867,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         128,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1925,7 +1886,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
+                    assertion_result: AssertionResult::from_bool_2(RegisterConfiguration::are_aliases(
                         test, SIMD128, 2, FLOAT64, 5
                     )),
                     expected_result: true
@@ -1943,7 +1904,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         129,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1961,7 +1922,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         let mut alias_base_index: i32 = -1;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"test.GetAliases(kFloat32, 0, kFloat32, &alias_base_index)".as_ptr(),
                 c"1".as_ptr(),
@@ -1988,7 +1949,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"alias_base_index".as_ptr(),
                 c"0".as_ptr(),
@@ -2015,7 +1976,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"test.GetAliases(kFloat64, 1, kFloat64, &alias_base_index)".as_ptr(),
                 c"1".as_ptr(),
@@ -2042,7 +2003,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"alias_base_index".as_ptr(),
                 c"1".as_ptr(),
@@ -2069,7 +2030,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"test.GetAliases(kFloat32, 0, kFloat64, &alias_base_index)".as_ptr(),
                 c"1".as_ptr(),
@@ -2096,7 +2057,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"alias_base_index".as_ptr(),
                 c"0".as_ptr(),
@@ -2123,7 +2084,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"test.GetAliases(kFloat32, 1, kFloat64, &alias_base_index)".as_ptr(),
                 c"1".as_ptr(),
@@ -2150,7 +2111,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"test.GetAliases(kFloat32, 2, kFloat64, &alias_base_index)".as_ptr(),
                 c"1".as_ptr(),
@@ -2177,7 +2138,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"alias_base_index".as_ptr(),
                 c"1".as_ptr(),
@@ -2204,7 +2165,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"test.GetAliases(kFloat32, 3, kFloat64, &alias_base_index)".as_ptr(),
                 c"1".as_ptr(),
@@ -2231,7 +2192,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"alias_base_index".as_ptr(),
                 c"1".as_ptr(),
@@ -2258,7 +2219,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"test.GetAliases(kFloat64, 0, kFloat32, &alias_base_index)".as_ptr(),
                 c"2".as_ptr(),
@@ -2285,7 +2246,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"alias_base_index".as_ptr(),
                 c"0".as_ptr(),
@@ -2312,7 +2273,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"test.GetAliases(kFloat64, 1, kFloat32, &alias_base_index)".as_ptr(),
                 c"2".as_ptr(),
@@ -2339,7 +2300,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"alias_base_index".as_ptr(),
                 c"2".as_ptr(),
@@ -2367,7 +2328,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         // Non-allocatable codes still alias.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"test.GetAliases(kFloat64, 2, kFloat32, &alias_base_index)".as_ptr(),
                 c"2".as_ptr(),
@@ -2394,7 +2355,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"alias_base_index".as_ptr(),
                 c"4".as_ptr(),
@@ -2422,7 +2383,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         // High numbered double and simd regs don't alias nonexistent float registers.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"test.GetAliases(kFloat64, RegisterConfiguration::kMaxFPRegisters / 2, kFloat32, &alias_base_index)"
                     .as_ptr(),
@@ -2456,7 +2417,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"test.GetAliases(kFloat64, RegisterConfiguration::kMaxFPRegisters / 2 + 1, kFloat32, &alias_base_index)".as_ptr(), c"0".as_ptr(), &RegisterConfiguration::get_aliases(test, FLOAT64, RegisterConfiguration::MAX_FP_REGISTERS / 2 + 1, FLOAT32, &raw mut alias_base_index), &0);
+            EqHelper::compare::<_, i32>(&raw mut gtest_ar, c"test.GetAliases(kFloat64, RegisterConfiguration::kMaxFPRegisters / 2 + 1, kFloat32, &alias_base_index)".as_ptr(), c"0".as_ptr(), &RegisterConfiguration::get_aliases(test, FLOAT64, RegisterConfiguration::MAX_FP_REGISTERS / 2 + 1, FLOAT32, &raw mut alias_base_index), &0);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2477,7 +2438,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"test.GetAliases(kFloat64, RegisterConfiguration::kMaxFPRegisters - 1, kFloat32, &alias_base_index)"
                     .as_ptr(),
@@ -2517,7 +2478,7 @@ pub static REGISTER_CONFIGURATION_UNIT_TEST_COMBINE_ALIASING_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_register_configuration_unit_test_combine_aliasing_test_test_info() {
     *REGISTER_CONFIGURATION_UNIT_TEST_COMBINE_ALIASING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterConfigurationUnitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineAliasing".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 61)).0, get_type_id_register_configuration_unit_test(), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), 61), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), 61), UniquePtrRegisterConfigurationUnitTestCombineAliasingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterConfigurationUnitTestCombineAliasingTest>, UniquePtrRegisterConfigurationUnitTestCombineAliasingTest>(TestFactoryImpl::<RegisterConfigurationUnitTestCombineAliasingTest>::new_register_configuration_unit_test_combine_aliasing_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterConfigurationUnitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineAliasing".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 61)).0, get_type_id_register_configuration_unit_test(), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), 61), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), 61), UniquePtrRegisterConfigurationUnitTestCombineAliasingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterConfigurationUnitTestCombineAliasingTest>(TestFactoryImpl::<RegisterConfigurationUnitTestCombineAliasingTest>::new_register_configuration_unit_test_combine_aliasing_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2549,7 +2510,7 @@ pub static REGISTER_CONFIGURATION_UNIT_TEST_COMBINE_ALIASING_TEST_VTABLE: rt::Co
     rt::VTable<RegisterConfigurationUnitTestCombineAliasingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RegisterConfigurationUnitTestCombineAliasingTestVtable {
         destroy: RegisterConfigurationUnitTestCombineAliasingTest::destroy,
         delete: |p0| unsafe {

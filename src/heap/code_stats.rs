@@ -27,19 +27,18 @@ impl CodeStatistics {
     /// Record code statistics.
     pub unsafe fn record_code_and_metadata_statistics(object: TaggedHeapObject, isolate: *mut Isolate) {
         if is_script_heap_object(object) {
-            let script = cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(object);
+            let script = cast::<Script, HeapObject, _, Tagged<Script>>(object);
             // Log the size of external source code.
             let source = TaggedObject::from_tagged_impl(Script::source(script.arrow()).base.base);
             if is_external_string(source) {
-                let external_source_string =
-                    cast::<TaggedObject, Tagged<ExternalString>, ExternalString, Object>(source);
+                let external_source_string = cast::<ExternalString, Object, _, Tagged<ExternalString>>(source);
                 let mut size = Isolate::external_script_source_size(isolate);
                 size = size.wrapping_add(ExternalString::external_payload_size(external_source_string.arrow()));
                 Isolate::set_external_script_source_size(isolate, size);
             }
         } else if is_abstract_code(object) {
             // Record code+metadata statistics.
-            let abstract_code = cast::<TaggedHeapObject, Tagged<AbstractCode>, AbstractCode, HeapObject>(object);
+            let abstract_code = cast::<AbstractCode, HeapObject, _, Tagged<AbstractCode>>(object);
             let mut size = AbstractCode::size_including_metadata(abstract_code.arrow());
             if is_code_heap_object(abstract_code.base) {
                 size = size.wrapping_add(Isolate::code_and_metadata_size(isolate));

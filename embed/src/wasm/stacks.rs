@@ -17,22 +17,22 @@ impl StackMemory {
         (*this).jmpbuf = JumpBuffer::new();
         (*this).central_stack_sp = NULL_ADDRESS;
         (*this).stack_switch_info = StackSwitchInfo::new();
-        (*this).first_segment = std::ptr::null_mut::<StackMemoryStackSegment>();
-        (*this).active_segment = std::ptr::null_mut::<StackMemoryStackSegment>();
-        (*this).current_cont = <Tagged<WasmContinuationObject>>::new();
-        (*this).func_ref = <Tagged<WasmFuncRef>>::new();
-        (*this).stack_obj = <Tagged<WasmStackObject>>::new();
-        (*this).param_types = ConstVector::<CanonicalValueType>::new();
+        (*this).first_segment = ptr::null_mut();
+        (*this).active_segment = ptr::null_mut();
+        (*this).current_cont = Tagged::new();
+        (*this).func_ref = Tagged::new();
+        (*this).stack_obj = Tagged::new();
+        (*this).param_types = ConstVector::new();
         (*this).arg_buffer = NULL_ADDRESS;
         (*this).num_bound_args = 0;
         (*this).signature_id = CanonicalTypeIndex { base: TypeIndex { index: INVALID_CANONICAL_INDEX } };
-        (*this).wasm_code = std::ptr::null_mut::<WasmCode>();
+        (*this).wasm_code = ptr::null_mut();
         (*this).contains_only_old_pointers = false;
-        (*this).id = AtomicBaseTrue::<i32>::fetch_add(NEXT_ID.p() as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_SEQ_CST);
-        let js_stack_size_kb = V8_FLAGS.wasm_stack_switching_stack_size.to_i32() as usize;
+        (*this).id = AtomicBaseTrue::fetch_add(NEXT_ID.p() as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_SEQ_CST);
+        let js_stack_size_kb = V8_FLAGS.wasm_stack_switching_stack_size.to_value() as usize;
         // v8_flags.stack_size is a size of the central stack and maximum
         // size of a secondary stack to grow.
-        let size_limit = V8_FLAGS.stack_size.to_i32() as usize;
+        let size_limit = V8_FLAGS.stack_size.to_value() as usize;
         let allocator = get_platform_page_allocator();
         let page_size: usize = ((**(allocator as *const *const PageAllocatorVtable)).allocate_page_size)(allocator);
         let initial_size = size_limit
@@ -44,8 +44,8 @@ impl StackMemory {
         (*this).active_segment = (*this).first_segment;
         (*this).size = (*(*this).first_segment).size;
         (*this).limit = (*(*this).first_segment).limit;
-        if FlagValues::TRACE_WASM_STACK_SWITCHING.to_bool() {
-            print_f(
+        if FlagValues::TRACE_WASM_STACK_SWITCHING.to_value() {
+            printf(
                 c"Allocate stack #%d (limit: %p, base: %p, size: %zu)\n".as_ptr(),
                 rt::va!((*this).id, (*this).limit, (*this).limit.add((*this).size), (*this).size),
             );
@@ -55,8 +55,8 @@ impl StackMemory {
 
 impl StackMemoryStackSegment {
     pub unsafe fn construct(this: *mut Self, pages: usize) {
-        (*this).next_segment = std::ptr::null_mut::<Self>();
-        (*this).prev_segment = std::ptr::null_mut::<Self>();
+        (*this).next_segment = ptr::null_mut();
+        (*this).prev_segment = ptr::null_mut();
         (*this).parent_frame_fp = 0;
         let allocator = get_platform_page_allocator();
         let page_size: usize = ((**(allocator as *const *const PageAllocatorVtable)).allocate_page_size)(allocator);
@@ -64,7 +64,7 @@ impl StackMemoryStackSegment {
         // Reserve one guard page before and after the stack memory.
         (*this).limit = ((**(allocator as *const *const PageAllocatorVtable)).allocate_pages)(
             allocator,
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
             (*this).size.wrapping_add(2usize.wrapping_mul(page_size)),
             ((**(allocator as *const *const PageAllocatorVtable)).allocate_page_size)(allocator),
             PageAllocatorPermission::NoAccess as u32,
@@ -78,7 +78,7 @@ impl StackMemoryStackSegment {
             )
         {
             V8::fatal_process_out_of_memory(
-                std::ptr::null_mut::<Isolate>(),
+                ptr::null_mut(),
                 c"StackMemory::StackSegment::StackSegment".as_ptr(),
                 NO_OOM_DETAILS.p(),
             );
@@ -94,11 +94,7 @@ impl StackMemoryStackSegment {
             (*this).limit.offset((page_size as isize).wrapping_neg()) as *mut rt::c_void,
             (*this).size.wrapping_add(2usize.wrapping_mul(page_size)),
         ) {
-            V8::fatal_process_out_of_memory(
-                std::ptr::null_mut::<Isolate>(),
-                c"Decommit stack memory".as_ptr(),
-                NO_OOM_DETAILS.p(),
-            );
+            V8::fatal_process_out_of_memory(ptr::null_mut(), c"Decommit stack memory".as_ptr(), NO_OOM_DETAILS.p());
         }
     }
 }
@@ -124,16 +120,17 @@ impl StackMemory {
         } else {
             let allocator = get_platform_page_allocator();
             let page_size: usize = ((**(allocator as *const *const PageAllocatorVtable)).allocate_page_size)(allocator);
-            let size_limit = round_up_x_i32(V8_FLAGS.stack_size.to_i32().wrapping_mul(KB), page_size as isize) as usize;
+            let size_limit =
+                round_up_value_i32(V8_FLAGS.stack_size.to_value().wrapping_mul(KB), page_size as isize) as usize;
             let room_to_grow = round_down_usize(size_limit.wrapping_sub((*this).size), page_size as isize);
             min_size = round_up_usize(min_size, page_size as isize);
             if room_to_grow < min_size {
-                if FlagValues::TRACE_WASM_STACK_SWITCHING.to_bool() {
-                    print_f(c"Stack #%d reached the grow limit %zu bytes\n".as_ptr(), rt::va!((*this).id, size_limit));
+                if FlagValues::TRACE_WASM_STACK_SWITCHING.to_value() {
+                    printf(c"Stack #%d reached the grow limit %zu bytes\n".as_ptr(), rt::va!((*this).id, size_limit));
                 }
                 return false;
             }
-            let new_size = *clamp::<usize>(
+            let new_size = *clamp(
                 &2usize.wrapping_mul((*(*this).active_segment).size),
                 &raw const min_size,
                 &raw const room_to_grow,
@@ -146,8 +143,8 @@ impl StackMemory {
         }
         (*(*this).active_segment).parent_frame_fp = parent_frame_fp;
         (*this).size = (*this).size.wrapping_add((*(*this).active_segment).size);
-        if FlagValues::TRACE_WASM_STACK_SWITCHING.to_bool() {
-            print_f(
+        if FlagValues::TRACE_WASM_STACK_SWITCHING.to_value() {
+            printf(
                 c"Grow stack #%d by %zu bytes (limit: %p, base: %p)\n".as_ptr(),
                 rt::va!(
                     (*this).id,

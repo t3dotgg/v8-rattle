@@ -9,17 +9,20 @@
 //
 // From src/heap/object-stats.cc, src/heap/object-stats.h
 
+use std::ptr;
 use crate::instance_types;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
+use crate::lib::algorithm::{__unwrap_iter_impl, sort_with_comp_2};
+use crate::lib::functional::__hash_impl;
 use crate::lib::hash_table::{eq_hash_const_iterator, ne_hash_const_iterator};
+use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::sstream::stringstream;
 use crate::lib::unordered_map::{UnorderedMapJSObjectFieldStats, eq};
 use crate::lib::unordered_set::{UnorderedSetKeyEqualSafe, UnorderedSetUsize};
-use crate::lib::utility::{make_pair, pair};
+use crate::lib::utility::make_pair;
 use crate::lib::vector::vector;
-use crate::opaque::GCEpochTag;
 use crate::src::base::lazy_instance::LazyMutex;
 use crate::src::base::logging::{check_lt_3, cmp_eq_impl_i32_lhs, cmp_le_impl, v8_fatal};
 use crate::src::base::platform::mutex::MutexGuard;
@@ -33,7 +36,6 @@ use crate::src::common::globals::{
 };
 use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, TrustedSpaceCompressionScheme, V8HeapCompressionScheme};
 use crate::src::copies::base::bits::count_leading_zeros_usize;
-use crate::src::copies::lib::algorithm::sort_with_comp_object_data;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::heap::combined_heap::CombinedHeapObjectIterator;
@@ -101,9 +103,11 @@ use crate::src::objects::visitors::{ObjectVisitor, ObjectVisitorWithCageBases};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::memcopy::mem_copy;
-use crate::src::utils::ostreams::{print_collection, print_i32};
-use crate::src::utils::utils::print_f;
+use crate::src::utils::ostreams::{print_collection, print_usize};
+use crate::src::utils::utils::printf;
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_fixed_array};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -134,13 +138,13 @@ pub struct ObjectStats {
 impl ObjectStats {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>::destroy(&raw mut (*this).objects_code);
-        vector::<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>::destroy(&raw mut (*this).objects_trusted);
-        vector::<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>::destroy(&raw mut (*this).objects_main);
+        vector::destroy(&raw mut (*this).objects_code);
+        vector::destroy(&raw mut (*this).objects_trusted);
+        vector::destroy(&raw mut (*this).objects_main);
     }
 }
 
-rt::forward!(ObjectStats as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ObjectStats as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -249,9 +253,9 @@ impl ObjectStats {
     #[inline]
     pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
         (*this).heap = heap;
-        (*this).objects_main = vector::<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>::new();
-        (*this).objects_trusted = vector::<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>::new();
-        (*this).objects_code = vector::<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>::new();
+        (*this).objects_main = vector::new();
+        (*this).objects_trusted = vector::new();
+        (*this).objects_code = vector::new();
         Self::clear_object_stats(this, true);
     }
 
@@ -296,6 +300,9 @@ pub struct ObjectStatsCollector {
 
 impl ObjectStatsCollector {
     #[inline]
+    // DCHECK_NOT_NULL(heap);
+    // DCHECK_NOT_NULL(live);
+    // DCHECK_NOT_NULL(dead);
     pub unsafe fn new(heap: *mut Heap, live: *mut ObjectStats, dead: *mut ObjectStats) -> Self {
         Self { heap, live, dead }
     }
@@ -387,11 +394,13 @@ impl FieldStatsCollector {
         visit_object(Heap::isolate((*this).heap), host, this as *mut ObjectVisitor);
         let mut tagged_fields_count_in_object = (*(*this).tagged_fields_count).wrapping_sub(old_pointer_fields_count);
         let object_size_in_words = HeapObject::size(host.arrow()) / TAGGED_SIZE;
+        rt::dcheck!(tagged_fields_count_in_object as i128 <= object_size_in_words as i128);
         let mut raw_fields_count_in_object =
             (object_size_in_words as usize).wrapping_sub(tagged_fields_count_in_object);
         if is_js_object_heap_object(host) {
             let field_stats = Self::get_inobject_field_stats(this, HeapObject::map(host.arrow()));
             // Embedder fields are already included into pointer words.
+            rt::dcheck!(field_stats.embedded_fields_count() as usize <= tagged_fields_count_in_object);
             tagged_fields_count_in_object =
                 tagged_fields_count_in_object.wrapping_sub(field_stats.embedded_fields_count() as usize);
             *(*this).tagged_fields_count =
@@ -406,21 +415,23 @@ impl FieldStatsCollector {
             *(*this).inobject_smi_fields_count =
                 (*(*this).inobject_smi_fields_count).wrapping_add(field_stats.smi_fields_count() as usize);
         } else if is_heap_number_heap_object(host) {
+            rt::dcheck!((DOUBLE_SIZE / TAGGED_SIZE) as usize <= raw_fields_count_in_object);
             raw_fields_count_in_object = raw_fields_count_in_object.wrapping_sub((DOUBLE_SIZE / TAGGED_SIZE) as usize);
             *(*this).boxed_double_fields_count = (*(*this).boxed_double_fields_count).wrapping_add(1);
         } else if is_seq_string_heap_object(host) {
             let string_data = (String::length_with_acquire_load_tag(
-                cast::<TaggedHeapObject, Tagged<SeqString>, SeqString, HeapObject>(host).arrow() as *const String,
+                cast::<SeqString, HeapObject, _, Tagged<SeqString>>(host).arrow() as *const String,
                 ACQUIRE_LOAD,
             )
             .wrapping_mul(if String::is_one_byte_representation(
-                cast::<TaggedHeapObject, Tagged<String>, String, HeapObject>(host).arrow(),
+                cast::<String, HeapObject, _, Tagged<String>>(host).arrow(),
             ) {
                 1i32
             } else {
                 2i32
             } as u32)
                 / TAGGED_SIZE as u32) as i32;
+            rt::dcheck!(string_data as i128 <= raw_fields_count_in_object as i128);
             raw_fields_count_in_object = raw_fields_count_in_object.wrapping_sub(string_data as usize);
             *(*this).string_data_count = (*(*this).string_data_count).wrapping_add(string_data as usize);
         }
@@ -503,7 +514,7 @@ pub struct FieldStatsCollectorVtable {
 pub static FIELD_STATS_COLLECTOR_VTABLE: rt::Const<(rt::VTable<FieldStatsCollectorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FieldStatsCollectorVtable {
             destroy: FieldStatsCollector::destroy,
             delete: |p0| unsafe {
@@ -620,11 +631,8 @@ pub static FIELD_STATS_COLLECTOR_VTABLE: rt::Const<(rt::VTable<FieldStatsCollect
 
 impl FieldStatsCollector {
     pub unsafe fn get_inobject_field_stats(this: *mut Self, map: Tagged<Map>) -> JSObjectFieldStats {
-        let iter = UnorderedMapJSObjectFieldStats::find_mut(&raw mut (*this).field_stats_cache, &raw const map);
-        if !eq::<Tagged<Map>, JSObjectFieldStats>(
-            iter,
-            UnorderedMapJSObjectFieldStats::end_mut(&raw mut (*this).field_stats_cache),
-        ) {
+        let iter = UnorderedMapJSObjectFieldStats::find_mut_2(&raw mut (*this).field_stats_cache, &raw const map);
+        if !eq(iter, UnorderedMapJSObjectFieldStats::end_mut(&raw mut (*this).field_stats_cache)) {
             return (*iter.arrow()).second;
         }
         // Iterate descriptor array and calculate stats.
@@ -651,10 +659,7 @@ impl FieldStatsCollector {
                 InternalIndex::inc(&raw mut begin);
             }
         }
-        UnorderedMapJSObjectFieldStats::insert_x::<pair<Tagged<Map>, JSObjectFieldStats>>(
-            &raw mut (*this).field_stats_cache,
-            &mut make_pair::<Tagged<Map>, JSObjectFieldStats>(map, stats),
-        );
+        UnorderedMapJSObjectFieldStats::insert_value_2(&raw mut (*this).field_stats_cache, &mut make_pair(map, stats));
         stats
     }
 }
@@ -704,9 +709,9 @@ impl ObjectStats {
         (*this).boxed_double_fields_count = 0;
         (*this).string_data_count = 0;
         (*this).raw_fields_count = 0;
-        vector::<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>::clear(&raw mut (*this).objects_main);
-        vector::<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>::clear(&raw mut (*this).objects_trusted);
-        vector::<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>::clear(&raw mut (*this).objects_code);
+        vector::clear(&raw mut (*this).objects_main);
+        vector::clear(&raw mut (*this).objects_trusted);
+        vector::clear(&raw mut (*this).objects_code);
     }
 }
 
@@ -715,27 +720,27 @@ impl ObjectStats {
 /// 100KB larger.
 #[inline(never)]
 pub unsafe fn print_json_array(array: *mut usize, len: i32) {
-    print_f(c"[ ".as_ptr(), rt::va!());
+    printf(c"[ ".as_ptr(), rt::va!());
     for i in 0..len {
-        print_f(c"%zu".as_ptr(), rt::va!(*array.offset(i as isize)));
+        printf(c"%zu".as_ptr(), rt::va!(*array.offset(i as isize)));
         if i != len - 1 {
-            print_f(c", ".as_ptr(), rt::va!());
+            printf(c", ".as_ptr(), rt::va!());
         }
     }
-    print_f(c" ]".as_ptr(), rt::va!());
+    printf(c" ]".as_ptr(), rt::va!());
 }
 
 #[inline(never)]
 pub unsafe fn dump_json_array(stream: *mut stringstream, array: *mut usize, len: i32) {
-    print_i32::<usize>(
+    print_usize(
         (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-        &print_collection::<Vector<usize>, *mut usize, Vector<usize>>(Vector::<usize>::with_data(array, len as usize)),
+        &print_collection(Vector::with_data(array, len as usize)),
     );
 }
 
 impl ObjectStats {
     pub unsafe fn print_key_and_id(this: *mut Self, key: *const i8, mut gc_count: GCEpoch) {
-        print_f(
+        printf(
             c"\"isolate\": \"%p\", \"id\": %d, \"key\": \"%s\", ".as_ptr(),
             rt::va!(Self::isolate(this) as *mut rt::c_void, *GCEpoch::value_mut(&raw mut gc_count), key),
         );
@@ -751,84 +756,84 @@ impl ObjectStats {
         name: *const i8,
         index: i32,
     ) {
-        print_f(c"{ ".as_ptr(), rt::va!());
+        printf(c"{ ".as_ptr(), rt::va!());
         Self::print_key_and_id(this, key, gc_count);
-        print_f(c"\"type\": \"instance_type_data\", ".as_ptr(), rt::va!());
-        print_f(c"\"instance_type\": %d, ".as_ptr(), rt::va!(index));
-        print_f(c"\"instance_type_name\": \"%s\", ".as_ptr(), rt::va!(name));
-        print_f(
+        printf(c"\"type\": \"instance_type_data\", ".as_ptr(), rt::va!());
+        printf(c"\"instance_type\": %d, ".as_ptr(), rt::va!(index));
+        printf(c"\"instance_type_name\": \"%s\", ".as_ptr(), rt::va!(name));
+        printf(
             c"\"overall\": %zu, ".as_ptr(),
             rt::va!(*(&raw mut (*this).object_sizes as *mut usize).offset(index as isize)),
         );
-        print_f(
+        printf(
             c"\"count\": %zu, ".as_ptr(),
             rt::va!(*(&raw mut (*this).object_counts as *mut usize).offset(index as isize)),
         );
-        print_f(
+        printf(
             c"\"over_allocated\": %zu, ".as_ptr(),
             rt::va!(*(&raw mut (*this).over_allocated as *mut usize).offset(index as isize)),
         );
-        print_f(c"\"histogram\": ".as_ptr(), rt::va!());
+        printf(c"\"histogram\": ".as_ptr(), rt::va!());
         print_json_array(
             (&raw mut (*this).size_histogram[0]).offset(index as isize) as *mut usize,
             Self::NUMBER_OF_BUCKETS,
         );
-        print_f(c",".as_ptr(), rt::va!());
-        print_f(c"\"over_allocated_histogram\": ".as_ptr(), rt::va!());
+        printf(c",".as_ptr(), rt::va!());
+        printf(c"\"over_allocated_histogram\": ".as_ptr(), rt::va!());
         print_json_array(
             (&raw mut (*this).over_allocated_histogram[0]).offset(index as isize) as *mut usize,
             Self::NUMBER_OF_BUCKETS,
         );
-        print_f(c" }\n".as_ptr(), rt::va!());
+        printf(c" }\n".as_ptr(), rt::va!());
     }
 
     pub unsafe fn print_json(this: *mut Self, mut key: *const i8) {
         let time = Isolate::time_millis_since_init(Self::isolate(this));
         let mut gc_count = Heap::gc_count(Self::heap(this));
         // gc_descriptor
-        print_f(c"{ ".as_ptr(), rt::va!());
+        printf(c"{ ".as_ptr(), rt::va!());
         Self::print_key_and_id(this, key, gc_count);
-        print_f(c"\"type\": \"gc_descriptor\", \"time\": %f }\n".as_ptr(), rt::va!(time));
+        printf(c"\"type\": \"gc_descriptor\", \"time\": %f }\n".as_ptr(), rt::va!(time));
         // field_data
-        print_f(c"{ ".as_ptr(), rt::va!());
+        printf(c"{ ".as_ptr(), rt::va!());
         Self::print_key_and_id(this, key, gc_count);
-        print_f(c"\"type\": \"field_data\"".as_ptr(), rt::va!());
-        print_f(
+        printf(c"\"type\": \"field_data\"".as_ptr(), rt::va!());
+        printf(
             c", \"tagged_fields\": %zu".as_ptr(),
             rt::va!((*this).tagged_fields_count.wrapping_mul(TAGGED_SIZE as usize)),
         );
-        print_f(
+        printf(
             c", \"embedder_fields\": %zu".as_ptr(),
             rt::va!((*this).embedder_fields_count.wrapping_mul(EMBEDDER_DATA_SLOT_SIZE as usize)),
         );
-        print_f(
+        printf(
             c", \"inobject_smi_fields\": %zu".as_ptr(),
             rt::va!((*this).inobject_smi_fields_count.wrapping_mul(TAGGED_SIZE as usize)),
         );
-        print_f(
+        printf(
             c", \"boxed_double_fields\": %zu".as_ptr(),
             rt::va!((*this).boxed_double_fields_count.wrapping_mul(DOUBLE_SIZE as usize)),
         );
-        print_f(
+        printf(
             c", \"string_data\": %zu".as_ptr(),
             rt::va!((*this).string_data_count.wrapping_mul(TAGGED_SIZE as usize)),
         );
-        print_f(
+        printf(
             c", \"other_raw_fields\": %zu".as_ptr(),
             rt::va!((*this).raw_fields_count.wrapping_mul(SYSTEM_POINTER_SIZE as usize)),
         );
-        print_f(c" }\n".as_ptr(), rt::va!());
+        printf(c" }\n".as_ptr(), rt::va!());
         // bucket_sizes
-        print_f(c"{ ".as_ptr(), rt::va!());
+        printf(c"{ ".as_ptr(), rt::va!());
         Self::print_key_and_id(this, key, gc_count);
-        print_f(c"\"type\": \"bucket_sizes\", \"sizes\": [ ".as_ptr(), rt::va!());
+        printf(c"\"type\": \"bucket_sizes\", \"sizes\": [ ".as_ptr(), rt::va!());
         for i in 0..Self::NUMBER_OF_BUCKETS {
-            print_f(c"%d".as_ptr(), rt::va!(1i32 << (Self::FIRST_BUCKET_SHIFT + i)));
+            printf(c"%d".as_ptr(), rt::va!(1i32 << (Self::FIRST_BUCKET_SHIFT + i)));
             if i != Self::NUMBER_OF_BUCKETS - 1 {
-                print_f(c", ".as_ptr(), rt::va!());
+                printf(c", ".as_ptr(), rt::va!());
             }
         }
-        print_f(c" ] }\n".as_ptr(), rt::va!());
+        printf(c" ] }\n".as_ptr(), rt::va!());
         Self::print_instance_type_json(
             this,
             key,
@@ -3563,7 +3568,7 @@ impl ObjectStats {
             c"WEAK_NEW_SPACE_OBJECT_TO_CODE_TYPE".as_ptr(),
             Self::FIRST_VIRTUAL_TYPE + VirtualInstanceType::WEAK_NEW_SPACE_OBJECT_TO_CODE_TYPE as i32,
         );
-        if V8_FLAGS.trace_gc_object_stats_all_objects.to_bool() {
+        if V8_FLAGS.trace_gc_object_stats_all_objects.to_value() {
             let print_objects = PrintJSONClosure { this_: this, key: &raw mut key, gc_count: &raw mut gc_count };
             PrintJSONClosure::call(&raw const print_objects, c"main".as_ptr(), &raw mut (*this).objects_main);
             PrintJSONClosure::call(&raw const print_objects, c"trusted".as_ptr(), &raw mut (*this).objects_trusted);
@@ -3587,9 +3592,14 @@ impl PrintJSONClosure {
         cage: *const i8,
         objects: *mut vector<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>,
     ) {
-        sort_with_comp_object_data(
-            vector::<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>::begin_mut(objects),
-            vector::<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>::end_mut(objects),
+        sort_with_comp_2::<
+            _,
+            *const ObjectStatsObjectData,
+            *mut ObjectStatsObjectData,
+            __unwrap_iter_impl<__wrap_iter<*mut ObjectStatsObjectData>>,
+        >(
+            vector::begin_mut(objects),
+            vector::end_mut(objects),
             |a: *const ObjectStatsObjectData, b: *const ObjectStatsObjectData| -> bool {
                 // Sort by increasing address, increasing type, and decreasing
                 // size, in that order. Same address and increasing type will
@@ -3604,26 +3614,23 @@ impl PrintJSONClosure {
                 (*a).address < (*b).address
             },
         );
-        print_f(c"{ ".as_ptr(), rt::va!());
+        printf(c"{ ".as_ptr(), rt::va!());
         ObjectStats::print_key_and_id((*this).this_, *(*this).key, *(*this).gc_count);
-        print_f(c"\"type\": \"objects\", \"cage\": \"%s\", \"data\": [".as_ptr(), rt::va!(cage));
+        printf(c"\"type\": \"objects\", \"cage\": \"%s\", \"data\": [".as_ptr(), rt::va!(cage));
         let mut first = true;
         let mut prev_address: u32 = 0;
-        for data in rt::each(
-            vector::<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>::begin_mut(objects).__i,
-            vector::<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>::end_mut(objects).__i,
-        ) {
+        for data in rt::each(vector::begin_mut(objects).__i, vector::end_mut(objects).__i) {
             if (*data).address == prev_address {
                 continue;
             }
             if !first {
-                print_f(c",".as_ptr(), rt::va!());
+                printf(c",".as_ptr(), rt::va!());
             }
-            print_f(c"[%u, %zu, %d]".as_ptr(), rt::va!((*data).address, (*data).size, (*data).type_));
+            printf(c"[%u, %zu, %d]".as_ptr(), rt::va!((*data).address, (*data).size, (*data).type_));
             prev_address = (*data).address;
             first = false;
         }
-        print_f(c"] }\n".as_ptr(), rt::va!());
+        printf(c"] }\n".as_ptr(), rt::va!());
     }
 }
 
@@ -3713,7 +3720,7 @@ impl ObjectStats {
             c"\",".as_ptr(),
         );
         print_str(
-            print_gc_epoch::<GCEpochTag>(
+            print_gc_epoch(
                 print_str(
                     (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"\"id\":".as_ptr(),
@@ -6081,6 +6088,7 @@ impl ObjectStats {
     }
 }
 
+// DCHECK_GT(size, 0);
 pub unsafe fn log2_for_size(size: usize) -> i32 {
     (SIZET_SIZE * 8 - 1).wrapping_sub(count_leading_zeros_usize(size) as i32)
 }
@@ -6098,14 +6106,14 @@ impl ObjectStats {
     }
 
     pub unsafe fn record_object(this: *mut Self, mut obj: TaggedHeapObject, type_: i32, size: usize) {
-        if !V8_FLAGS.trace_gc_object_stats_all_objects.to_bool() {
+        if !V8_FLAGS.trace_gc_object_stats_all_objects.to_value() {
             return;
         }
         if obj.is_null() {
             return;
         }
-        if TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::is_in_main_cage_base(&raw mut obj.base) {
-            vector::<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>::emplace_back_move(
+        if TaggedImpl::is_in_main_cage_base(&raw mut obj.base) {
+            vector::emplace_back_4(
                 &raw mut (*this).objects_main,
                 &mut ObjectStatsObjectData {
                     address: V8HeapCompressionScheme::compress_object(obj.address()),
@@ -6113,10 +6121,8 @@ impl ObjectStats {
                     type_,
                 },
             );
-        } else if TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::is_in_trusted_cage_base(
-            &raw mut obj.base,
-        ) {
-            vector::<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>::emplace_back_move(
+        } else if TaggedImpl::is_in_trusted_cage_base(&raw mut obj.base) {
+            vector::emplace_back_4(
                 &raw mut (*this).objects_trusted,
                 &mut ObjectStatsObjectData {
                     address: TrustedSpaceCompressionScheme::compress_object(obj.address()),
@@ -6125,7 +6131,7 @@ impl ObjectStats {
                 },
             );
         } else {
-            vector::<ObjectStatsObjectData, allocator<ObjectStatsObjectData>>::emplace_back_move(
+            vector::emplace_back_4(
                 &raw mut (*this).objects_code,
                 &mut ObjectStatsObjectData {
                     address: ExternalCodeCompressionScheme::compress_object(obj.address()),
@@ -6167,6 +6173,7 @@ impl ObjectStats {
         size: usize,
         over_allocated: usize,
     ) {
+        rt::dcheck!(type_enum as i32 <= VirtualInstanceType::LAST_VIRTUAL_TYPE as i32);
         let type_ = Self::FIRST_VIRTUAL_TYPE.wrapping_add(type_enum as i32);
         let p = (&raw mut (*this).object_counts as *mut usize).offset(type_ as isize);
         *p = (*p).wrapping_add(1);
@@ -6274,13 +6281,10 @@ impl ObjectStatsCollectorImpl {
     /// objects dispatch to the low level ObjectStats::record_object_stats manually.
     pub unsafe fn should_record_object(this: *mut Self, obj: TaggedHeapObject, check_cow_array: CowMode) -> bool {
         if is_fixed_array_exact_heap_object(obj) {
-            let fixed_array = cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(obj);
+            let fixed_array = cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(obj);
             let cow_check = matches!(check_cow_array, CowMode::IgnoreCow)
-                || !Self::is_cow_array(this, <Tagged<FixedArrayBase>>::from_tagged::<FixedArray>(fixed_array));
-            return Self::can_record_fixed_array(
-                this,
-                <Tagged<FixedArrayBase>>::from_tagged::<FixedArray>(fixed_array),
-            ) && cow_check;
+                || !Self::is_cow_array(this, Tagged::from_tagged(fixed_array));
+            return Self::can_record_fixed_array(this, Tagged::from_tagged(fixed_array)) && cow_check;
         }
         if obj.base.safe_equals(ReadOnlyRoots::from_heap((*this).heap).empty_property_array().base.base.base) {
             return false;
@@ -6289,28 +6293,6 @@ impl ObjectStatsCollectorImpl {
     }
 
     /// For HashTable it is possible to compute over allocated memory.
-    pub unsafe fn record_hash_table_virtual_object_stats_global_dictionary(
-        this: *mut Self,
-        parent: TaggedHeapObject,
-        hash_table: Tagged<GlobalDictionary>,
-        type_: VirtualInstanceType,
-    ) {
-        let over_allocated = (HashTableBase::capacity(hash_table.arrow() as *const HashTableBase).wrapping_sub(
-            HashTableBase::number_of_elements(hash_table.arrow() as *const HashTableBase)
-                .wrapping_add(HashTableBase::number_of_deleted_elements(hash_table.arrow() as *const HashTableBase)),
-        ) * HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE as u32)
-            .wrapping_mul(TAGGED_SIZE as u32) as usize;
-        Self::record_virtual_object_stats(
-            this,
-            parent,
-            hash_table.base,
-            type_,
-            HeapObject::size(hash_table.arrow() as *const HeapObject) as usize,
-            over_allocated,
-            CowMode::CheckCow,
-        );
-    }
-
     pub unsafe fn record_hash_table_virtual_object_stats<Dictionary: Copy, const N: i32>(
         this: *mut Self,
         parent: TaggedHeapObject,
@@ -6416,11 +6398,11 @@ impl ObjectStatsCollectorImpl {
         if !Self::same_liveness(this, parent, obj) || !Self::should_record_object(this, obj, check_cow_array) {
             return false;
         }
-        if eq_hash_const_iterator::<TaggedHeapObject, TaggedHeapObject>(
-            UnorderedSetKeyEqualSafe::find_mut(&raw mut (*this).virtual_objects, &raw const obj),
+        if eq_hash_const_iterator(
+            UnorderedSetKeyEqualSafe::find_mut_heap_object(&raw mut (*this).virtual_objects, &raw const obj),
             UnorderedSetKeyEqualSafe::end_mut(&raw mut (*this).virtual_objects),
         ) {
-            UnorderedSetKeyEqualSafe::insert_copy(&raw mut (*this).virtual_objects, &raw const obj);
+            UnorderedSetKeyEqualSafe::insert_copy_heap_object(&raw mut (*this).virtual_objects, &raw const obj);
             ObjectStats::record_virtual_object_stats((*this).stats, obj, type_, size, over_allocated);
             return true;
         }
@@ -6433,11 +6415,14 @@ impl ObjectStatsCollectorImpl {
         type_: VirtualInstanceType,
         size: usize,
     ) {
-        if eq_hash_const_iterator::<usize, usize>(
-            UnorderedSetUsize::find_mut(&raw mut (*this).external_resources, &raw const resource),
+        if eq_hash_const_iterator(
+            UnorderedSetUsize::find_mut_2::<__hash_impl<usize>>(
+                &raw mut (*this).external_resources,
+                &raw const resource,
+            ),
             UnorderedSetUsize::end_mut(&raw mut (*this).external_resources),
         ) {
-            UnorderedSetUsize::insert_copy(&raw mut (*this).external_resources, &raw const resource);
+            UnorderedSetUsize::insert_copy_2(&raw mut (*this).external_resources, &raw const resource);
             ObjectStats::record_virtual_object_stats((*this).stats, TaggedHeapObject::new(), type_, size, 0);
         }
     }
@@ -6502,12 +6487,9 @@ impl ObjectStatsCollectorImpl {
             Self::record_simple_virtual_object_stats(
                 this,
                 fti.base,
-                cast::<
-                    TaggedUnion<Union<Undefined, FunctionTemplateInfo>>,
-                    Tagged<FunctionTemplateInfo>,
-                    FunctionTemplateInfo,
-                    Union<Undefined, FunctionTemplateInfo>,
-                >(FunctionTemplateInfo::get_instance_call_handler(fti.arrow()))
+                cast::<FunctionTemplateInfo, Union<Undefined, FunctionTemplateInfo>, _, Tagged<FunctionTemplateInfo>>(
+                    FunctionTemplateInfo::get_instance_call_handler(fti.arrow()),
+                )
                 .base,
                 VirtualInstanceType::FUNCTION_TEMPLATE_INFO_ENTRIES_TYPE,
             );
@@ -6517,12 +6499,10 @@ impl ObjectStatsCollectorImpl {
     pub unsafe fn record_virtual_js_global_object_details(this: *mut Self, object: Tagged<JSGlobalObject>) {
         // Properties.
         let properties = JSGlobalObject::global_dictionary(object.arrow(), ACQUIRE_LOAD);
-        Self::record_hash_table_virtual_object_stats_global_dictionary(
-            this,
-            object.base,
-            properties,
-            VirtualInstanceType::GLOBAL_PROPERTIES_TYPE,
-        );
+        Self::record_hash_table_virtual_object_stats::<
+            _,
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+        >(this, object.base, properties, VirtualInstanceType::GLOBAL_PROPERTIES_TYPE);
         // Elements.
         let elements = JSObject::elements(object.arrow() as *const JSObject);
         Self::record_simple_virtual_object_stats(
@@ -6541,8 +6521,8 @@ impl ObjectStatsCollectorImpl {
         // Uncompiled JSFunction has a separate type.
         if is_js_function_heap_object(object.base)
             && !JSFunction::is_compiled(
-                cast::<Tagged<JSObject>, Tagged<JSFunction>, JSFunction, JSObject>(object).arrow(),
-                IsolateForSandbox::new::<Isolate>(Self::isolate(this)),
+                cast::<JSFunction, JSObject, _, Tagged<JSFunction>>(object).arrow(),
+                IsolateForSandbox::new(Self::isolate(this)),
             )
         {
             Self::record_simple_virtual_object_stats(
@@ -6576,7 +6556,7 @@ impl ObjectStatsCollectorImpl {
         } else {
             let properties = JSReceiver::property_dictionary(object.arrow() as *const JSReceiver);
             Self::record_hash_table_virtual_object_stats::<
-                NameDictionary,
+                _,
                 { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
             >(
                 this,
@@ -6593,12 +6573,12 @@ impl ObjectStatsCollectorImpl {
         let elements = JSObject::elements(object.arrow());
         if JSObject::has_dictionary_elements(object.arrow()) {
             Self::record_hash_table_virtual_object_stats::<
-                NumberDictionary,
+                _,
                 { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
             >(
                 this,
                 object.base,
-                cast::<Tagged<FixedArrayBase>, Tagged<NumberDictionary>, NumberDictionary, FixedArrayBase>(elements),
+                cast::<NumberDictionary, FixedArrayBase, _, Tagged<NumberDictionary>>(elements),
                 if is_js_array_heap_object(object.base) {
                     VirtualInstanceType::ARRAY_DICTIONARY_ELEMENTS_TYPE
                 } else {
@@ -6610,11 +6590,13 @@ impl ObjectStatsCollectorImpl {
                 let elements_object_size =
                     *SafeHeapObjectSize::value_move(&mut HeapObject::safe_size(elements.arrow() as *const HeapObject));
                 let elements_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(elements.arrow()));
+                rt::dcheck!(elements_object_size >= FixedArrayBase::HEADER_SIZE);
                 let element_size =
                     rt::div(elements_object_size.wrapping_sub(FixedArrayBase::HEADER_SIZE), elements_len) as usize;
                 let length: u32 = rt::f64_to_u32(Object::number_value(JSArray::length(
-                    cast::<Tagged<JSObject>, Tagged<JSArray>, JSArray, JSObject>(object).arrow(),
+                    cast::<JSArray, JSObject, _, Tagged<JSArray>>(object).arrow(),
                 )));
+                rt::dcheck!(elements_len >= length);
                 let over_allocated = elements_len.wrapping_sub(length) as usize * element_size;
                 Self::record_virtual_object_stats(
                     this,
@@ -6636,15 +6618,15 @@ impl ObjectStatsCollectorImpl {
         }
         // JSCollections.
         if is_js_collection(object.base) {
-            let maybe_table = JSCollection::table(
-                cast::<Tagged<JSObject>, Tagged<JSCollection>, JSCollection, JSObject>(object).arrow(),
-            );
+            let maybe_table =
+                JSCollection::table(cast::<JSCollection, JSObject, _, Tagged<JSCollection>>(object).arrow());
             if !is_undefined_object(maybe_table) {
+                rt::dcheck!(is_fixed_array(maybe_table));
                 // TODO(bmeurer): Properly compute over-allocation here.
                 Self::record_simple_virtual_object_stats(
                     this,
                     object.base,
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(maybe_table),
+                    cast::<HeapObject, Object, _, _>(maybe_table),
                     VirtualInstanceType::JS_COLLECTION_TABLE_TYPE,
                 );
             }
@@ -6660,10 +6642,10 @@ pub unsafe fn get_feedback_slot_type(
     if maybe_obj.base.is_cleared_weak() {
         return VirtualInstanceType::FEEDBACK_VECTOR_SLOT_OTHER_TYPE;
     }
-    let obj = maybe_obj.base.get_heap_object_or_smi_weak();
+    let obj = maybe_obj.base.get_heap_object_or_smi();
     match kind {
         FeedbackSlotKind::Call => {
-            if obj.base.eq(FactoryBase::<Factory>::uninitialized_symbol::<Isolate>(
+            if obj.base.eq(FactoryBase::uninitialized_symbol::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
             )
             .deref()
@@ -6679,7 +6661,7 @@ pub unsafe fn get_feedback_slot_type(
         | FeedbackSlotKind::LoadGlobalNotInsideTypeof
         | FeedbackSlotKind::LoadKeyed
         | FeedbackSlotKind::HasKeyed => {
-            if obj.base.eq(FactoryBase::<Factory>::uninitialized_symbol::<Isolate>(
+            if obj.base.eq(FactoryBase::uninitialized_symbol::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
             )
             .deref()
@@ -6697,7 +6679,7 @@ pub unsafe fn get_feedback_slot_type(
         | FeedbackSlotKind::StoreGlobalStrict
         | FeedbackSlotKind::SetKeyedSloppy
         | FeedbackSlotKind::SetKeyedStrict => {
-            if obj.base.eq(FactoryBase::<Factory>::uninitialized_symbol::<Isolate>(
+            if obj.base.eq(FactoryBase::uninitialized_symbol::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
             )
             .deref()
@@ -6715,15 +6697,15 @@ pub unsafe fn get_feedback_slot_type(
 
 impl ObjectStatsCollectorImpl {
     pub unsafe fn record_virtual_feedback_vector_details(this: *mut Self, vector: Tagged<FeedbackVector>) {
-        if ne_hash_const_iterator::<TaggedHeapObject, TaggedHeapObject>(
-            UnorderedSetKeyEqualSafe::find_mut(&raw mut (*this).virtual_objects, &raw const vector.base),
+        if ne_hash_const_iterator(
+            UnorderedSetKeyEqualSafe::find_mut_heap_object(&raw mut (*this).virtual_objects, &raw const vector.base),
             UnorderedSetKeyEqualSafe::end_mut(&raw mut (*this).virtual_objects),
         ) {
             return;
         }
         // Manually insert the feedback vector into the virtual object list, since
         // we're logging its component parts separately.
-        UnorderedSetKeyEqualSafe::insert_copy(&raw mut (*this).virtual_objects, &raw const vector.base);
+        UnorderedSetKeyEqualSafe::insert_copy_heap_object(&raw mut (*this).virtual_objects, &raw const vector.base);
         let mut calculated_size: usize = 0;
         // Log the feedback vector's header (fixed fields).
         let header_size =
@@ -6776,12 +6758,12 @@ impl ObjectStatsCollectorImpl {
                 i += 1;
             }
         }
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(calculated_size, HeapObject::size(vector.arrow() as *const HeapObject));
+        let _cmp = cmp_eq_impl_i32_lhs(calculated_size, HeapObject::size(vector.arrow() as *const HeapObject));
         rt::check!(_cmp, v8_fatal, c"calculated_size == vector->Size()");
     }
 
     pub unsafe fn record_virtual_fixed_array_details(this: *mut Self, array: Tagged<FixedArray>) {
-        if Self::is_cow_array(this, <Tagged<FixedArrayBase>>::from_tagged::<FixedArray>(array)) {
+        if Self::is_cow_array(this, Tagged::from_tagged(array)) {
             Self::record_virtual_object_stats(
                 this,
                 TaggedHeapObject::new(),
@@ -6810,78 +6792,49 @@ impl ObjectStatsCollectorImpl {
         match phase {
             ObjectStatsCollectorImplPhase::Phase0 => {
                 if is_allocation_site(instance_type) {
-                    Self::record_virtual_allocation_site_details(
-                        this,
-                        cast::<TaggedHeapObject, Tagged<AllocationSite>, AllocationSite, HeapObject>(obj),
-                    );
+                    Self::record_virtual_allocation_site_details(this, cast::<AllocationSite, HeapObject, _, _>(obj));
                 }
             }
             ObjectStatsCollectorImplPhase::Phase1 => {
                 if is_feedback_vector(instance_type) {
-                    Self::record_virtual_feedback_vector_details(
-                        this,
-                        cast::<TaggedHeapObject, Tagged<FeedbackVector>, FeedbackVector, HeapObject>(obj),
-                    );
+                    Self::record_virtual_feedback_vector_details(this, cast::<FeedbackVector, HeapObject, _, _>(obj));
                 } else if is_map(instance_type) {
-                    Self::record_virtual_map_details(this, cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(obj));
+                    Self::record_virtual_map_details(this, cast::<Map, HeapObject, _, _>(obj));
                 } else if is_bytecode_array(instance_type) {
                     Self::record_virtual_bytecode_array_details(
                         this,
-                        trusted_cast::<TaggedHeapObject, Tagged<BytecodeArray>, BytecodeArray, HeapObject>(obj),
+                        trusted_cast::<BytecodeArray, HeapObject, _, _>(obj),
                     );
                 } else if is_instruction_stream(instance_type) {
-                    Self::record_virtual_code_details(
-                        this,
-                        trusted_cast::<TaggedHeapObject, Tagged<InstructionStream>, InstructionStream, HeapObject>(obj),
-                    );
+                    Self::record_virtual_code_details(this, trusted_cast::<InstructionStream, HeapObject, _, _>(obj));
                 } else if is_function_template_info(instance_type) {
                     Self::record_virtual_function_template_info_details(
                         this,
-                        cast::<TaggedHeapObject, Tagged<FunctionTemplateInfo>, FunctionTemplateInfo, HeapObject>(obj),
+                        cast::<FunctionTemplateInfo, HeapObject, _, _>(obj),
                     );
                 } else if is_js_global_object(instance_type) {
-                    Self::record_virtual_js_global_object_details(
-                        this,
-                        cast::<TaggedHeapObject, Tagged<JSGlobalObject>, JSGlobalObject, HeapObject>(obj),
-                    );
+                    Self::record_virtual_js_global_object_details(this, cast::<JSGlobalObject, HeapObject, _, _>(obj));
                 } else if is_js_object(instance_type) {
                     // This phase needs to come after record_virtual_allocation_site_details
                     // to properly split among boilerplates.
-                    Self::record_virtual_js_object_details(
-                        this,
-                        cast::<TaggedHeapObject, Tagged<JSObject>, JSObject, HeapObject>(obj),
-                    );
+                    Self::record_virtual_js_object_details(this, cast::<JSObject, HeapObject, _, _>(obj));
                 } else if is_shared_function_info(instance_type) {
                     Self::record_virtual_shared_function_info_details(
                         this,
-                        cast::<TaggedHeapObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, HeapObject>(obj),
+                        cast::<SharedFunctionInfo, HeapObject, _, _>(obj),
                     );
                 } else if is_context(instance_type) {
-                    Self::record_virtual_context(
-                        this,
-                        cast::<TaggedHeapObject, Tagged<Context>, Context, HeapObject>(obj),
-                    );
+                    Self::record_virtual_context(this, cast::<Context, HeapObject, _, _>(obj));
                 } else if is_script(instance_type) {
-                    Self::record_virtual_script_details(
-                        this,
-                        cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(obj),
-                    );
+                    Self::record_virtual_script_details(this, cast::<Script, HeapObject, _, _>(obj));
                 } else if is_array_boilerplate_description(instance_type) {
                     Self::record_virtual_array_boilerplate_description(
                         this,
-                        cast::<
-                            TaggedHeapObject,
-                            Tagged<ArrayBoilerplateDescription>,
-                            ArrayBoilerplateDescription,
-                            HeapObject,
-                        >(obj),
+                        cast::<ArrayBoilerplateDescription, HeapObject, _, _>(obj),
                     );
                 } else if is_fixed_array_exact(instance_type) {
                     // Has to go last as it triggers too eagerly.
-                    Self::record_virtual_fixed_array_details(
-                        this,
-                        cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(obj),
-                    );
+                    Self::record_virtual_fixed_array_details(this, cast::<FixedArray, HeapObject, _, _>(obj));
                 }
             }
             ObjectStatsCollectorImplPhase::Phase2 => {
@@ -6889,10 +6842,7 @@ impl ObjectStatsCollectorImpl {
                 if is_external_string(instance_type) {
                     // This has to be in Phase2 to avoid conflicting with recording Script
                     // sources. We still want to run record_object_stats after though.
-                    Self::record_virtual_external_string_details(
-                        this,
-                        cast::<TaggedHeapObject, Tagged<ExternalString>, ExternalString, HeapObject>(obj),
-                    );
+                    Self::record_virtual_external_string_details(this, cast::<ExternalString, HeapObject, _, _>(obj));
                 } else if is_js_object(instance_type) {
                     over_allocated =
                         Map::instance_size(map.arrow()).wrapping_sub(Map::used_instance_size(map.arrow())) as usize;
@@ -6909,7 +6859,7 @@ impl ObjectStatsCollectorImpl {
                     // potentially wasted memory in the object.
                     Self::record_potential_descriptor_array_savings_stats(
                         this,
-                        cast::<TaggedHeapObject, Tagged<DescriptorArray>, DescriptorArray, HeapObject>(obj),
+                        cast::<DescriptorArray, HeapObject, _, _>(obj),
                     );
                 }
                 if matches!(collect_field_stats, CollectFieldStats::Yes) {
@@ -6961,10 +6911,7 @@ impl ObjectStatsCollectorImpl {
         Self::record_simple_virtual_object_stats(
             this,
             TaggedHeapObject::new(),
-            cast::<Tagged<WeakArrayList>, Tagged<WeakArrayList>, WeakArrayList, WeakArrayList>(Heap::script_list(
-                (*this).heap,
-            ))
-            .base,
+            cast::<WeakArrayList, WeakArrayList, _, Tagged<WeakArrayList>>(Heap::script_list((*this).heap)).base,
             VirtualInstanceType::SCRIPT_LIST_TYPE,
         );
     }
@@ -6976,8 +6923,8 @@ impl ObjectStatsCollectorImpl {
         size: usize,
         over_allocated: usize,
     ) -> bool {
-        if eq_hash_const_iterator::<TaggedHeapObject, TaggedHeapObject>(
-            UnorderedSetKeyEqualSafe::find_mut(&raw mut (*this).virtual_objects, &raw const obj),
+        if eq_hash_const_iterator(
+            UnorderedSetKeyEqualSafe::find_mut_heap_object(&raw mut (*this).virtual_objects, &raw const obj),
             UnorderedSetKeyEqualSafe::end_mut(&raw mut (*this).virtual_objects),
         ) {
             ObjectStats::record_object_stats((*this).stats, obj, type_, size, over_allocated);
@@ -7121,7 +7068,7 @@ impl ObjectStatsCollectorImpl {
                     Self::record_simple_virtual_object_stats(
                         this,
                         map.base,
-                        cast::<TaggedObject, Tagged<WeakArrayList>, WeakArrayList, Object>(users).base,
+                        cast::<WeakArrayList, Object, _, Tagged<WeakArrayList>>(users).base,
                         VirtualInstanceType::PROTOTYPE_USERS_TYPE,
                     );
                 }
@@ -7142,7 +7089,7 @@ impl ObjectStatsCollectorImpl {
             // The contents of external strings aren't on the heap, so we have to record
             // them manually. The on-heap String object is recorded independently in
             // the normal pass.
-            let string = cast::<TaggedObject, Tagged<ExternalString>, ExternalString, Object>(raw_source);
+            let string = cast::<ExternalString, Object, _, Tagged<ExternalString>>(raw_source);
             let resource = ExternalString::resource(string.arrow(), Self::isolate(this)) as usize;
             let off_heap_size = ExternalString::external_payload_size(string.arrow()) as usize;
             Self::record_external_resource_stats(
@@ -7156,7 +7103,7 @@ impl ObjectStatsCollectorImpl {
                 off_heap_size,
             );
         } else if is_string(raw_source) {
-            let source = cast::<TaggedObject, Tagged<String>, String, Object>(raw_source);
+            let source = cast::<String, Object, _, Tagged<String>>(raw_source);
             Self::record_simple_virtual_object_stats(
                 this,
                 script.base,
@@ -7226,7 +7173,7 @@ impl ObjectStatsCollectorImpl {
             return;
         }
         if is_fixed_array_exact_heap_object(object) {
-            let array = cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(object);
+            let array = cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(object);
             let array_len =
                 *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(array.arrow() as *const FixedArrayBase));
             for i in 0..array_len {
@@ -7240,7 +7187,7 @@ impl ObjectStatsCollectorImpl {
                 Self::record_virtual_objects_for_constant_pool_or_embedded_objects(
                     this,
                     array.base,
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(entry),
+                    cast::<HeapObject, Object, _, _>(entry),
                     type_,
                 );
             }
@@ -7269,7 +7216,7 @@ impl ObjectStatsCollectorImpl {
                 Self::record_virtual_objects_for_constant_pool_or_embedded_objects(
                     this,
                     constant_pool.base,
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(entry),
+                    cast::<HeapObject, Object, _, _>(entry),
                     VirtualInstanceType::EMBEDDED_OBJECT_TYPE,
                 );
             }
@@ -7336,7 +7283,7 @@ impl ObjectStatsCollectorImpl {
                 Self::record_simple_virtual_object_stats(
                     this,
                     istream.base,
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(source_position_table),
+                    cast::<HeapObject, Object, _, _>(source_position_table),
                     VirtualInstanceType::SOURCE_POSITION_TABLE_TYPE,
                 );
             }
@@ -7362,11 +7309,11 @@ impl ObjectStatsCollectorImpl {
         let mode_mask = RelocInfo::embedded_object_mode_mask();
         {
             rt::local!(it = RelocIterator::construct_with_code(code, mode_mask));
-            while !RelocIteratorBase::<RelocInfo>::done(it as *const RelocIteratorBase<RelocInfo>) {
+            while !RelocIteratorBase::done(it as *const RelocIteratorBase<RelocInfo>) {
                 'next: {
-                    let target = RelocInfo::target_object(RelocIteratorBase::<RelocInfo>::rinfo(
-                        it as *mut RelocIteratorBase<RelocInfo>,
-                    ));
+                    // DCHECK(RelocInfo::is_embedded_object_mode(it.rinfo()->rmode()));
+                    let target =
+                        RelocInfo::target_object(RelocIteratorBase::rinfo(it as *mut RelocIteratorBase<RelocInfo>));
                     if is_inaccessible(target) {
                         break 'next;
                     }
@@ -7374,12 +7321,12 @@ impl ObjectStatsCollectorImpl {
                         Self::record_virtual_objects_for_constant_pool_or_embedded_objects(
                             this,
                             istream.base,
-                            cast::<TaggedHeapObject, TaggedHeapObject, HeapObject, HeapObject>(target),
+                            cast::<HeapObject, HeapObject, _, _>(target),
                             VirtualInstanceType::EMBEDDED_OBJECT_TYPE,
                         );
                     }
                 }
-                RelocIteratorBase::<RelocInfo>::next(it as *mut RelocIteratorBase<RelocInfo>);
+                RelocIteratorBase::next(it as *mut RelocIteratorBase<RelocInfo>);
             }
         }
     }
@@ -7397,10 +7344,8 @@ impl ObjectStatsCollectorImpl {
                 Self::record_simple_virtual_object_stats(
                     this,
                     context.base,
-                    cast::<TaggedObject, Tagged<WeakArrayList>, WeakArrayList, Object>(Context::retained_maps(
-                        context.arrow(),
-                    ))
-                    .base,
+                    cast::<WeakArrayList, Object, _, Tagged<WeakArrayList>>(Context::retained_maps(context.arrow()))
+                        .base,
                     VirtualInstanceType::RETAINED_MAPS_TYPE,
                 );
             }

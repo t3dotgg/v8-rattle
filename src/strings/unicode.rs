@@ -281,10 +281,12 @@ impl Utf8 {
         state: *mut Utf8DfaDecoderState,
         buffer: *mut u32,
     ) -> u32 {
+        rt::dcheck!(!buffer.is_null());
         let old_state = *state;
         let next = **cursor;
         *cursor = (*cursor).add(1);
         if next as u32 <= Self::MAX_ONE_BYTE_CHAR && old_state == Utf8DfaDecoder::ACCEPT {
+            rt::dcheck!(0 == *buffer);
             return next as u32;
         }
         // So we're at the lead byte of a 2/3/4 sequence, or we're at a continuation
@@ -346,6 +348,7 @@ impl Utf8 {
             *str_.add(1) = (0x80 | (c & ENCODE_MASK as u32)) as i8;
             2
         } else if c <= Self::MAX_THREE_BYTE_CHAR {
+            rt::dcheck!(!Utf16::is_lead_surrogate(Utf16::NO_PREVIOUS_CHARACTER));
             if Utf16::is_surrogate_pair(previous, c as i32) {
                 let unmatched_size = Self::SIZE_OF_UNMATCHED_SURROGATE as i32;
                 return Self::encode(
@@ -399,6 +402,7 @@ impl Utf8 {
         } else if c <= Self::MAX_TWO_BYTE_CHAR {
             2
         } else if c <= Self::MAX_THREE_BYTE_CHAR {
+            rt::dcheck!(!Utf16::is_lead_surrogate(Utf16::NO_PREVIOUS_CHARACTER));
             if Utf16::is_surrogate_pair(previous, c as i32) {
                 return Self::SIZE_OF_UNMATCHED_SURROGATE - Self::BYTES_SAVED_BY_COMBINING_SURROGATES;
             }
@@ -437,9 +441,11 @@ impl Utf8 {
             if remaining_capacity < required_capacity {
                 // Not enough space left, so stop here.
                 if Utf16::is_surrogate_pair(last as i32, character as i32) {
+                    // DCHECK_GE(write_index, Utf8::SIZE_OF_UNMATCHED_SURROGATE);
                     // We're in the middle of a surrogate pair. Delete the first part again.
                     write_index = write_index.wrapping_sub(Self::SIZE_OF_UNMATCHED_SURROGATE as usize);
                     // We've already read at least one character which is a lead surrogate
+                    // DCHECK_NE(read_index, 0);
                     read_index = read_index.wrapping_sub(1);
                 }
                 break;
@@ -448,7 +454,9 @@ impl Utf8 {
             last = character as u16;
             read_index = read_index.wrapping_add(1);
         }
+        // DCHECK_LE(write_index, capacity);
         if write_null {
+            // DCHECK_LT(write_index, capacity);
             let v = write_index;
             write_index = v.wrapping_add(1);
             *buffer.add(v) = 0;
@@ -485,9 +493,11 @@ impl Utf8 {
             if remaining_capacity < required_capacity {
                 // Not enough space left, so stop here.
                 if Utf16::is_surrogate_pair(last as i32, character as i32) {
+                    // DCHECK_GE(write_index, Utf8::SIZE_OF_UNMATCHED_SURROGATE);
                     // We're in the middle of a surrogate pair. Delete the first part again.
                     write_index = write_index.wrapping_sub(Self::SIZE_OF_UNMATCHED_SURROGATE as usize);
                     // We've already read at least one character which is a lead surrogate
+                    // DCHECK_NE(read_index, 0);
                     read_index = read_index.wrapping_sub(1);
                 }
                 break;
@@ -508,7 +518,9 @@ impl Utf8 {
             last = character;
             read_index = read_index.wrapping_add(1);
         }
+        // DCHECK_LE(write_index, capacity);
         if write_null {
+            // DCHECK_LT(write_index, capacity);
             let v = write_index;
             write_index = v.wrapping_add(1);
             *buffer.add(v) = 0;
@@ -535,11 +547,12 @@ impl Utf8 {
         let src_s = src as *const i8;
         let dst_s = dest;
         let mut i: usize = 0;
+        rt::dcheck!(length >= 2 * n);
         while i <= length - 2 * n {
-            let v0 = load_u::<i8, 16>(d, src_s.add(i));
-            let v1 = load_u::<i8, 16>(d, src_s.add(i).add(n));
-            let combined = or::<i8, 16, u8>(v0, v1);
-            let is_ascii = all_true::<i8, 16, 65535>(d, ge(combined, zero::<i8, 16>(d)));
+            let v0 = load_u(d, src_s.add(i));
+            let v1 = load_u(d, src_s.add(i).add(n));
+            let combined = or::<_, _, u8>(v0, v1);
+            let is_ascii = all_true::<_, _, 65535>(d, ge(combined, zero(d)));
             if is_ascii {
                 store_u(v0, d, dst_s.add(i));
                 store_u(v1, d, dst_s.add(i).add(n));
@@ -559,6 +572,8 @@ impl Utf8 {
     /// This method decodes an UTF-8 value according to RFC 3629 and
     /// https://encoding.spec.whatwg.org/#utf-8-decoder .
     pub unsafe fn calculate_value(mut str_: *const u8, max_length: usize, cursor: *mut usize) -> u32 {
+        rt::dcheck!(max_length > 0);
+        rt::dcheck!(*str_.add(0) as u32 > Self::MAX_ONE_BYTE_CHAR);
         let mut state = Utf8DfaDecoder::ACCEPT;
         let mut buffer: u32 = 0;
         let mut t: u32 = 0;
@@ -580,6 +595,7 @@ impl Utf8 {
         if *state == Utf8DfaDecoder::ACCEPT {
             Self::BUFFER_EMPTY
         } else {
+            rt::dcheck!(*state > Utf8DfaDecoder::ACCEPT);
             *state = Utf8DfaDecoder::ACCEPT;
             Self::BAD_CHAR
         }

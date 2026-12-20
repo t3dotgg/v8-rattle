@@ -5,8 +5,10 @@
 // From src/base/address-region.h
 
 use crate::lib::ostream::{ostream, print_str};
-use crate::src::compiler::operator::PrintOpcode;
-use crate::src::handles::handles::New;
+use crate::src::base::flags::Eq;
+use crate::src::base::small_map::Call;
+use crate::src::codegen::compiler::New;
+use crate::src::compiler::operator::OpShl;
 
 /// Helper class representing an address region of certain size.
 #[repr(C)]
@@ -76,7 +78,9 @@ impl AddressRegion {
     pub unsafe fn eq(self, other: Self) -> bool { self.address == other.address && self.size == other.size }
 }
 
+rt::forward!(StartAddressLess as Call<AddressRegion, AddressRegion>: call(this: Self, a: AddressRegion, b: AddressRegion) -> bool = Self::call);
 rt::forward!(AddressRegion as New<usize, usize>: new(address: usize, size: usize) -> Self = Self::with_address);
+rt::forward!(AddressRegion as Eq<AddressRegion>: eq(this: Self, other: Self) -> bool = Self::eq);
 
 #[inline]
 pub unsafe fn print_address_region(out: *mut ostream, region: AddressRegion) -> *mut ostream {
@@ -92,4 +96,4 @@ pub unsafe fn print_address_region(out: *mut ostream, region: AddressRegion) -> 
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<AddressRegion>: print_opcode(out: Self, region: AddressRegion) -> Self = print_address_region);
+rt::forward!(*mut ostream as OpShl<AddressRegion>: op_shl(out: Self, region: AddressRegion) -> Self = print_address_region);

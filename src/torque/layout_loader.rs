@@ -4,9 +4,10 @@
 //
 // From src/torque/layout-loader.cc
 
+use std::ptr;
 use crate::copies::lib::istream::istream;
 use crate::lib::map;
-use crate::lib::algorithm::{__unwrap_iter_impl, none_of_wrap_iter, sort};
+use crate::lib::algorithm::none_of_wrap_iter;
 use crate::lib::ctype::isalnum;
 use crate::lib::fstream::ifstream;
 use crate::lib::initializer_list::initializer_list;
@@ -21,17 +22,17 @@ use crate::lib::map::{
 };
 use crate::lib::memory::{UniquePtrStringValueTypeString, allocator, unique_ptr_2};
 use crate::lib::optional::{
-    NULLOPT, OptionalDestructBaseTrue, OptionalStringBasicString, OptionalTorqueMessage, __optional_destruct_base,
-    __optional_storage_base, optional,
+    NULLOPT, OptionalStringBasicString, OptionalTorqueMessage, __optional_destruct_base, __optional_storage_base,
+    optional,
 };
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::sstream::stringstream;
 use crate::lib::stdlib::atoi;
-use crate::lib::string::{add, add_copy, add_copy_copy_str, add_str, add_str_string, eq, eq_str, string};
+use crate::lib::string::{
+    add_str, add_string, add_string_copy, add_string_string, add_string_string_copy, eq, eq_str, string,
+};
 use crate::lib::tree::{
-    TreeNodeBitFieldStructDeclaration, TreeNodeClassType, TreeNodeJsonObject, TreeNodeJsonValue,
-    TreeNodeSourceIdString, TreeNodeSourcePosition, TreeNodeStringConst, TreeNodeStringMapSourcePosition,
-    __tree_node_destructor,
+    TreeNodeBitFieldStructDeclaration, TreeNodeJsonObject, TreeNodeSourceIdString, __tree_node_destructor,
 };
 use crate::lib::type_traits::CallWithSeed;
 use crate::lib::utility::pair;
@@ -49,6 +50,7 @@ use crate::src::torque::ast::{
 };
 use crate::src::torque::constants::{ClassFlag, FieldSynchronization};
 use crate::src::torque::copies::lib::string_view;
+use crate::src::torque::copies::lib::algorithm::sort;
 use crate::src::torque::copies::lib::ostream::print_string_view;
 use crate::src::torque::copies::lib::tuple::{TupleUsizeString, get_usize};
 use crate::src::torque::global_context::TargetArchitecture;
@@ -59,10 +61,10 @@ use crate::src::torque::torque_parser::{parse_torque_expression, parse_torque_ty
 use crate::src::torque::type_oracle::TypeOracle;
 use crate::src::torque::types::{AggregateType, BitField, BitFieldStructType, ClassType, Field, Type, TypeBase};
 use crate::src::torque::utils::{
-    MessageBuilder, ResidueClass, TorqueMessage, camelify_string, error_2, error_3, error_4, error_i8, error_i8_3,
-    error_i8_6, error_ref, error_string, error_string_view, error_usize, report_error, report_error_2, report_error_3,
-    report_error_4, report_error_i8_2, report_error_i8_4, report_error_i8_5, report_error_string, report_error_usize,
-    snakeify_string,
+    MessageBuilder, ResidueClass, TorqueMessage, camelify_string, error, error_3, error_i8_2, error_ref, error_type_2,
+    error_usize, error_usize_string, error_with_4_args, error_with_6_args, error_with_8_args, report_error,
+    report_error_2, report_error_4, report_error_i8, report_error_string, report_error_usize_ref,
+    report_error_with_6_args, report_error_with_8_args, report_error_with_arg, snakeify_string,
 };
 use crate::third_party::libc__::src::src::string::{to_string, to_string_isize, to_string_usize};
 use rt::offset_of;
@@ -73,8 +75,8 @@ pub static SUPPORTED_SCHEMA_VERSION_STATIC: rt::Const<i32> = rt::Const::new(SUPP
 
 pub unsafe fn lookup(object: *const JsonObject, key: *const string) -> *const JsonValue {
     let it: MapConstIteratorJsonValue = JsonObject::find_string(object, key);
-    if eq_tree_const_iterator::<string, JsonValue, TreeNodeJsonValue>(it, JsonObject::end(object)) {
-        std::ptr::null::<JsonValue>()
+    if eq_tree_const_iterator(it, JsonObject::end(object)) {
+        ptr::null()
     } else {
         &raw const (*MapConstIteratorJsonValue::arrow(&raw const it)).second
     }
@@ -85,7 +87,7 @@ pub unsafe fn require(object: *const JsonObject, key: *const string, context: *c
     let value: *const JsonValue = lookup(object, key);
     if value.is_null() {
         {
-            report_error_i8_2::<14, *const string, 16, *const string, 2, *const string, *const string>(
+            report_error_i8::<*const string, *const string, _, _, _, _, _>(
                 rt::literal(b"layout JSON: \0"),
                 context,
                 rt::literal(b": missing key \"\0"),
@@ -109,7 +111,7 @@ pub unsafe fn require_size(object: *const JsonObject, key: *const string, contex
         || JsonValue::to_number(value) != rt::math::trunc(JsonValue::to_number(value))
     {
         {
-            report_error_i8_2::<14, *const string, 8, *const string, 32, *const string, *const string>(
+            report_error_i8::<*const string, *const string, _, _, _, _, _>(
                 rt::literal(b"layout JSON: \0"),
                 context,
                 rt::literal(b": key \"\0"),
@@ -126,7 +128,7 @@ pub unsafe fn require_string(object: *const JsonObject, key: *const string, cont
     let value: *const JsonValue = rt::ok!(require(object, key, context));
     if !JsonValue::is_string(value) {
         {
-            report_error_i8_2::<14, *const string, 8, *const string, 18, *const string, *const string>(
+            report_error_i8::<*const string, *const string, _, _, _, _, _>(
                 rt::literal(b"layout JSON: \0"),
                 context,
                 rt::literal(b": key \"\0"),
@@ -143,7 +145,7 @@ pub unsafe fn torque_class_name_from_cpp_name(ret: *mut string, cpp_name: *const
     let separator: usize = string::rfind_str(cpp_name, c"::".as_ptr(), usize::MAX);
     if separator == usize::MAX || separator.wrapping_add(2) == string::size(cpp_name) {
         {
-            report_error_i8_2::<14, *const string, 19, *const string, 25, *const string, *const string>(
+            report_error_i8::<*const string, *const string, _, _, _, _, _>(
                 rt::literal(b"layout JSON: \0"),
                 context,
                 rt::literal(b": C++ class name \"\0"),
@@ -174,7 +176,7 @@ pub unsafe fn torque_bit_field_struct_name(ret: *mut string, storage: *const Jso
         ret,
         &mut rt::scoped(string::new_copy(rt::ok!(require_string(
             storage,
-            &rt::scoped(string::with_s(c"name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             context
         ))))
         .0,
@@ -264,8 +266,10 @@ pub unsafe fn torque_bit_field_name(
 ) {
     rt::scoped!(
         string,
-        suffix =
-            string::with_s(if num_bits == 1 { c"Bit".as_ptr() } else { c"Bits".as_ptr() }, rt::zeroed!(allocator<i8>))
+        suffix = string::with_value(
+            if num_bits == 1 { c"Bit".as_ptr() } else { c"Bits".as_ptr() },
+            rt::zeroed!(allocator<i8>)
+        )
     );
     if string::size(cpp_name) <= string::size(&raw const suffix)
         || string::compare_usize(
@@ -276,7 +280,7 @@ pub unsafe fn torque_bit_field_name(
         ) != 0
     {
         {
-            report_error_usize::<14, 14, string, 6, 26, string, 2>(
+            report_error_usize_ref(
                 rt::literal(b"layout JSON: \0"),
                 context,
                 rt::literal(b": bit field \"\0"),
@@ -303,7 +307,7 @@ pub unsafe fn torque_bit_field_name(
         rt::temp!(t_2, string);
         !eq(
             {
-                add_copy(
+                add_string_string_copy(
                     t_2.p(),
                     {
                         camelify_string(t.p(), ret);
@@ -344,19 +348,19 @@ pub unsafe fn torque_bit_field_name(
 pub unsafe fn torque_type_name(ret: *mut string, cpp_name: *const string) {
     for entry in rt::each_in(PRIMITIVE_TYPE_NAMES.p()) {
         if eq_str(cpp_name, (*entry).cpp) {
-            *ret = string::with_s((*entry).torque, rt::zeroed!(allocator<i8>));
+            *ret = string::with_value((*entry).torque, rt::zeroed!(allocator<i8>));
             return;
         }
     }
     for entry in rt::each_in(CLASS_TEMPLATE_NAMES.p()) {
         if eq_str(cpp_name, (*entry).cpp) {
-            *ret = string::with_s((*entry).torque, rt::zeroed!(allocator<i8>));
+            *ret = string::with_value((*entry).torque, rt::zeroed!(allocator<i8>));
             return;
         }
     }
     for entry in rt::each_in(TAGGED_TYPE_NAMES.p()) {
         if eq_str(cpp_name, (*entry).cpp) {
-            *ret = string::with_s((*entry).torque, rt::zeroed!(allocator<i8>));
+            *ret = string::with_value((*entry).torque, rt::zeroed!(allocator<i8>));
             return;
         }
     }
@@ -366,14 +370,14 @@ pub unsafe fn torque_type_name(ret: *mut string, cpp_name: *const string) {
 /// Split a possibly namespace-qualified Torque type name into its qualification
 /// and its identifier.
 pub unsafe fn split_qualification(ret: *mut vector<string, allocator<string>>, name: *mut string) {
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _namespaces = rt::guard(ret);
     let mut start: usize = 0;
     let mut sep: usize = string::find_str(name, c"::".as_ptr(), 0);
     while sep != usize::MAX {
         {
             rt::temp!(t, string);
-            vector::<string, allocator<string>>::push_back_move_5(ret, {
+            vector::push_back_move_4(ret, {
                 string::substr(t.p(), name, start, sep.wrapping_sub(start));
                 t.live()
             });
@@ -381,7 +385,7 @@ pub unsafe fn split_qualification(ret: *mut vector<string, allocator<string>>, n
         start = sep.wrapping_add(2);
         sep = string::find_str(name, c"::".as_ptr(), start);
     }
-    if !vector::<string, allocator<string>>::empty(ret) {
+    if !vector::empty(ret) {
         {
             rt::temp!(t, string);
             string::assign_move(name, {
@@ -431,7 +435,7 @@ pub unsafe fn annotation_allowed_on(spec_: AnnotationSpec, on: AnnotationOn) -> 
     matches!(on, AnnotationOn::Tail)
         && matches!(spec_.on, AnnotationOn::Field)
         && !string_view::eq(
-            crate::lib::string_view::string_view::from_s_i8(spec_.name),
+            crate::lib::string_view::string_view::from_value_i8(spec_.name),
             crate::lib::string_view::string_view::of(c"V8_TQ_EXTENT_NAME"),
         )
 }
@@ -442,13 +446,13 @@ pub unsafe fn find_annotation(
     context: *const string,
 ) -> *const JsonObject {
     let list: *const JsonValue =
-        lookup(record, &rt::scoped(string::with_s(c"annotations".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+        lookup(record, &rt::scoped(string::with_value(c"annotations".as_ptr(), rt::zeroed!(allocator<i8>))).0);
     if list.is_null() {
-        return std::ptr::null::<JsonObject>();
+        return ptr::null();
     }
     if !JsonValue::is_array(list) {
         {
-            report_error_i8_5::<14, *const string, 32, *const string>(
+            report_error::<*const string, _, _, _>(
                 rt::literal(b"layout JSON: \0"),
                 context,
                 rt::literal(b": \"annotations\" is not an array\0"),
@@ -460,7 +464,7 @@ pub unsafe fn find_annotation(
     for entry in rt::each(JsonArray::begin(range).__i, JsonArray::end(range).__i) {
         if !JsonValue::is_object(entry) {
             {
-                report_error_i8_5::<14, *const string, 30, *const string>(
+                report_error::<*const string, _, _, _>(
                     rt::literal(b"layout JSON: \0"),
                     context,
                     rt::literal(b": annotation is not an object\0"),
@@ -471,16 +475,16 @@ pub unsafe fn find_annotation(
         let annotation: *const JsonObject = JsonValue::to_object(entry);
         if string_view::eq(
             name,
-            string::to_string_view(rt::ok!(require_string(
+            string::to_basic_string_view(rt::ok!(require_string(
                 annotation,
-                &rt::scoped(string::with_s(c"name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 context
             ))),
         ) {
             return annotation;
         }
     }
-    std::ptr::null::<JsonObject>()
+    ptr::null()
 }
 
 pub unsafe fn has_annotation(
@@ -498,11 +502,11 @@ pub unsafe fn annotation_argument(
 ) -> *const string {
     let annotation: *const JsonObject = rt::ok!(find_annotation(record, name, context));
     if annotation.is_null() {
-        return std::ptr::null::<string>();
+        return ptr::null();
     }
     rt::ok!(require_string(
         annotation,
-        &rt::scoped(string::with_s(c"arg".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(c"arg".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         context
     ))
 }
@@ -510,13 +514,13 @@ pub unsafe fn annotation_argument(
 /// Reject unknown and misplaced annotations instead of silently dropping them.
 pub unsafe fn validate_annotations(record: *const JsonObject, on: AnnotationOn, context: *const string) {
     let list: *const JsonValue =
-        lookup(record, &rt::scoped(string::with_s(c"annotations".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+        lookup(record, &rt::scoped(string::with_value(c"annotations".as_ptr(), rt::zeroed!(allocator<i8>))).0);
     if list.is_null() {
         return;
     }
     if !JsonValue::is_array(list) {
         {
-            report_error_i8_5::<14, *const string, 32, *const string>(
+            report_error::<*const string, _, _, _>(
                 rt::literal(b"layout JSON: \0"),
                 context,
                 rt::literal(b": \"annotations\" is not an array\0"),
@@ -528,7 +532,7 @@ pub unsafe fn validate_annotations(record: *const JsonObject, on: AnnotationOn, 
     for entry in rt::each(JsonArray::begin(range).__i, JsonArray::end(range).__i) {
         if !JsonValue::is_object(entry) {
             {
-                report_error_i8_5::<14, *const string, 30, *const string>(
+                report_error::<*const string, _, _, _>(
                     rt::literal(b"layout JSON: \0"),
                     context,
                     rt::literal(b": annotation is not an object\0"),
@@ -539,10 +543,10 @@ pub unsafe fn validate_annotations(record: *const JsonObject, on: AnnotationOn, 
         let annotation: *const JsonObject = JsonValue::to_object(entry);
         let name: *const string = rt::ok!(require_string(
             annotation,
-            &rt::scoped(string::with_s(c"name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             context
         ));
-        let mut spec_: *const AnnotationSpec = std::ptr::null::<AnnotationSpec>();
+        let mut spec_: *const AnnotationSpec = ptr::null();
         for candidate in rt::each_in(ANNOTATIONS.p()) {
             if eq_str(name, (*candidate).name) {
                 spec_ = candidate;
@@ -551,7 +555,7 @@ pub unsafe fn validate_annotations(record: *const JsonObject, on: AnnotationOn, 
         }
         if spec_.is_null() {
             {
-                report_error_4::<14, *const string, 22, *const string, *const string>(
+                report_error_4::<_, *const string, _, _, _>(
                     rt::literal(b"layout JSON: \0"),
                     context,
                     rt::literal(b": unknown annotation \0"),
@@ -562,7 +566,7 @@ pub unsafe fn validate_annotations(record: *const JsonObject, on: AnnotationOn, 
         }
         if !annotation_allowed_on(*spec_, on) {
             {
-                report_error_i8_2::<14, *const string, 3, *const string, 21, *const string, *const string>(
+                report_error_i8::<*const string, *const string, _, _, _, _, _>(
                     rt::literal(b"layout JSON: \0"),
                     context,
                     rt::literal(b": \0"),
@@ -573,10 +577,11 @@ pub unsafe fn validate_annotations(record: *const JsonObject, on: AnnotationOn, 
             };
         }
         let has_argument =
-            !lookup(annotation, &rt::scoped(string::with_s(c"arg".as_ptr(), rt::zeroed!(allocator<i8>))).0).is_null();
+            !lookup(annotation, &rt::scoped(string::with_value(c"arg".as_ptr(), rt::zeroed!(allocator<i8>))).0)
+                .is_null();
         if has_argument != (*spec_).takes_argument {
             {
-                report_error_i8_2::<14, *const string, 3, *const string, 19, *const string, *const string>(
+                report_error_i8::<*const string, *const string, _, _, _, _, 19>(
                     rt::literal(b"layout JSON: \0"),
                     context,
                     rt::literal(b": \0"),
@@ -596,8 +601,8 @@ pub unsafe fn validate_annotations(record: *const JsonObject, on: AnnotationOn, 
 pub unsafe fn torque_class_name(ret: *mut string, record: *const JsonObject) {
     let cpp_name: *const string = rt::ok!(require_string(
         record,
-        &rt::scoped(string::with_s(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        &rt::scoped(string::with_s(c"class".as_ptr(), rt::zeroed!(allocator<i8>))).0
+        &rt::scoped(string::with_value(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(c"class".as_ptr(), rt::zeroed!(allocator<i8>))).0
     ));
     rt::ok!(torque_class_name_from_cpp_name(ret, cpp_name, cpp_name));
 }
@@ -608,7 +613,7 @@ pub unsafe fn torque_field_name(ret: *mut string, record: *const JsonObject, con
     if !override_.is_null() {
         if string::empty(override_) {
             {
-                report_error_i8_5::<14, *const string, 22, *const string>(
+                report_error::<*const string, _, _, _>(
                     rt::literal(b"layout JSON: \0"),
                     context,
                     rt::literal(b": V8_TQ_NAME is empty\0"),
@@ -622,7 +627,7 @@ pub unsafe fn torque_field_name(ret: *mut string, record: *const JsonObject, con
     *ret = {
         string::new_copy(rt::ok!(require_string(
             record,
-            &rt::scoped(string::with_s(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             context
         )))
     };
@@ -632,7 +637,7 @@ pub unsafe fn torque_field_name(ret: *mut string, record: *const JsonObject, con
     }
     if string::empty(ret) {
         {
-            report_error_i8_5::<14, *const string, 46, *const string>(
+            report_error::<*const string, _, _, _>(
                 rt::literal(b"layout JSON: \0"),
                 context,
                 rt::literal(b": C++ field name maps to an empty Torque name\0"),
@@ -672,19 +677,19 @@ pub unsafe fn is_bit_field_kind(kind: *const string) -> bool {
 
 pub unsafe fn category_of_storage_kind(kind: *const string) -> optional<StorageCategory> {
     if eq_str(kind, c"tagged".as_ptr()) || eq_str(kind, c"smi_bitfield".as_ptr()) {
-        return optional::from_v(StorageCategory::Tagged);
+        return optional::from_value(StorageCategory::Tagged);
     }
     if eq_str(kind, c"protected_tagged".as_ptr()) {
-        return optional::from_v(StorageCategory::ProtectedTagged);
+        return optional::from_value(StorageCategory::ProtectedTagged);
     }
     if eq_str(kind, c"trusted_pointer".as_ptr()) {
-        return optional::from_v(StorageCategory::TrustedPointer);
+        return optional::from_value(StorageCategory::TrustedPointer);
     }
     if eq_str(kind, c"external_pointer".as_ptr()) {
-        return optional::from_v(StorageCategory::ExternalPointer);
+        return optional::from_value(StorageCategory::ExternalPointer);
     }
     if eq_str(kind, c"cpp_heap_pointer".as_ptr()) {
-        return optional::from_v(StorageCategory::CppHeapPointer);
+        return optional::from_value(StorageCategory::CppHeapPointer);
     }
     if eq_str(kind, c"int".as_ptr())
         || eq_str(kind, c"enum".as_ptr())
@@ -694,7 +699,7 @@ pub unsafe fn category_of_storage_kind(kind: *const string) -> optional<StorageC
         || eq_str(kind, c"bitfield".as_ptr())
         || eq_str(kind, c"js_dispatch_handle".as_ptr())
     {
-        return optional::from_v(StorageCategory::Scalar);
+        return optional::from_value(StorageCategory::Scalar);
     }
     optional::<StorageCategory>::from_nullopt_t_storage_category(NULLOPT)
 }
@@ -728,12 +733,11 @@ pub unsafe fn synchronization_name(synchronization: FieldSynchronization) -> cra
 }
 
 pub unsafe fn constant_index_extent(field: *const Field) -> optional<usize> {
-    if !optional::<ClassFieldIndexInfo>::to_bool_2(&raw const (*field).index) || !(*field).index_is_constant {
+    if !optional::to_bool_2(&raw const (*field).index) || !(*field).index_is_constant {
         return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
     }
-    let literal: *mut IntegerLiteralExpression = IntegerLiteralExpression::dynamic_cast(
-        (*optional::<ClassFieldIndexInfo>::arrow(&raw const (*field).index)).expr as *mut AstNode,
-    );
+    let literal: *mut IntegerLiteralExpression =
+        IntegerLiteralExpression::dynamic_cast((*optional::arrow(&raw const (*field).index)).expr as *mut AstNode);
     if literal.is_null() {
         return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
     }
@@ -749,8 +753,8 @@ pub unsafe fn type_expression_key(ret: *mut string, type_: *mut TypeExpression) 
             let _s = rt::guard(s);
             {
                 for ns in rt::each(
-                    vector::<string, allocator<string>>::begin_mut(&raw mut (*basic).namespace_qualification).__i,
-                    vector::<string, allocator<string>>::end_mut(&raw mut (*basic).namespace_qualification).__i,
+                    vector::begin_mut(&raw mut (*basic).namespace_qualification).__i,
+                    vector::end_mut(&raw mut (*basic).namespace_qualification).__i,
                 ) {
                     print_str(
                         print_string((s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, ns),
@@ -762,21 +766,13 @@ pub unsafe fn type_expression_key(ret: *mut string, type_: *mut TypeExpression) 
                 (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 &raw const (*(*basic).name).value,
             );
-            if !vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::empty(
-                &raw const (*basic).generic_arguments,
-            ) {
+            if !vector::empty(&raw const (*basic).generic_arguments) {
                 print_str((s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"<".as_ptr());
                 let mut first = true;
                 {
                     for argument in rt::values(
-                        vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::begin_mut(
-                            &raw mut (*basic).generic_arguments,
-                        )
-                        .__i,
-                        vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::end_mut(
-                            &raw mut (*basic).generic_arguments,
-                        )
-                        .__i,
+                        vector::begin_mut(&raw mut (*basic).generic_arguments).__i,
+                        vector::end_mut(&raw mut (*basic).generic_arguments).__i,
                     ) {
                         if !first {
                             print_str(
@@ -803,21 +799,18 @@ pub unsafe fn type_expression_key(ret: *mut string, type_: *mut TypeExpression) 
     if !UnionTypeExpression::dynamic_cast(type_ as *mut AstNode).is_null() {
         rt::scoped!(vector<string, allocator<string>>, members = vector::<string, allocator<string>>::new());
         rt::ok!(flatten_union(type_, &raw mut members));
-        sort::<__wrap_iter<*mut string>, *mut string, __unwrap_iter_impl<__wrap_iter<*mut string>>>(
-            vector::<string, allocator<string>>::begin_mut(&raw mut members),
-            vector::<string, allocator<string>>::end_mut(&raw mut members),
-        );
+        sort(vector::begin_mut(&raw mut members), vector::end_mut(&raw mut members));
         rt::local!(s, stringstream);
         stringstream::construct(s);
         let _s = rt::guard(s);
         let mut i: usize = 0;
-        while i < vector::<string, allocator<string>>::size(&raw const members) {
+        while i < vector::size(&raw const members) {
             if i > 0 {
                 print_str((s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"|".as_ptr());
             }
             print_string(
                 (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                vector::<string, allocator<string>>::index_mut(&raw mut members, i),
+                vector::index_mut(&raw mut members, i),
             );
             i += 1;
         }
@@ -825,7 +818,7 @@ pub unsafe fn type_expression_key(ret: *mut string, type_: *mut TypeExpression) 
         return;
     }
     {
-        report_error::<*const [i8; 109], *const [i8; 109]>(rt::literal(b"layout JSON: field type uses an expression form TypeExpressionKey does not support, so it cannot be compared\0"));
+        report_error_with_arg::<*const [i8; 109], _>(rt::literal(b"layout JSON: field type uses an expression form TypeExpressionKey does not support, so it cannot be compared\0"));
         return rt::nothing();
     }
 }
@@ -841,7 +834,7 @@ pub unsafe fn flatten_union(type_: *mut TypeExpression, members: *mut vector<str
     }
     {
         rt::temp!(t, string);
-        vector::<string, allocator<string>>::push_back_move_5(members, {
+        vector::push_back_move_4(members, {
             rt::ok!(type_expression_key(t.p(), type_));
             t.live()
         });
@@ -877,8 +870,8 @@ pub unsafe fn expression_key(ret: *mut string, expr: *mut Expression) {
         let _s = rt::guard(s);
         {
             for ns in rt::each(
-                vector::<string, allocator<string>>::begin_mut(&raw mut (*identifier).namespace_qualification).__i,
-                vector::<string, allocator<string>>::end_mut(&raw mut (*identifier).namespace_qualification).__i,
+                vector::begin_mut(&raw mut (*identifier).namespace_qualification).__i,
+                vector::end_mut(&raw mut (*identifier).namespace_qualification).__i,
             ) {
                 print_str(
                     print_string((s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, ns),
@@ -890,21 +883,13 @@ pub unsafe fn expression_key(ret: *mut string, expr: *mut Expression) {
             (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             &raw const (*(*identifier).name).value,
         );
-        if !vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::empty(
-            &raw const (*identifier).generic_arguments,
-        ) {
+        if !vector::empty(&raw const (*identifier).generic_arguments) {
             print_str((s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"<".as_ptr());
             let mut first = true;
             {
                 for argument in rt::values(
-                    vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::begin_mut(
-                        &raw mut (*identifier).generic_arguments,
-                    )
-                    .__i,
-                    vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::end_mut(
-                        &raw mut (*identifier).generic_arguments,
-                    )
-                    .__i,
+                    vector::begin_mut(&raw mut (*identifier).generic_arguments).__i,
+                    vector::end_mut(&raw mut (*identifier).generic_arguments).__i,
                 ) {
                     if !first {
                         print_str((s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c",".as_ptr());
@@ -930,10 +915,10 @@ pub unsafe fn expression_key(ret: *mut string, expr: *mut Expression) {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                add_copy(
+                add_string_string_copy(
                     ret,
                     {
-                        add_str_string(
+                        add_string(
                             t_2.p(),
                             {
                                 rt::ok!(expression_key(t.p(), (*access).object));
@@ -956,12 +941,10 @@ pub unsafe fn expression_key(ret: *mut string, expr: *mut Expression) {
         let _s = rt::guard(s);
         // Render binary operators, which parse as calls, in their source form.
         let callee = &raw const (*(*(*call).callee).name).value;
-        if vector::<*mut Expression, allocator<*mut Expression>>::size(&raw const (*call).arguments) == 2
-            && vector::<string, allocator<string>>::empty(&raw const (*(*call).callee).namespace_qualification)
-            && vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::empty(
-                &raw const (*(*call).callee).generic_arguments,
-            )
-            && none_of_wrap_iter::<*const i8, ExpressionKeyClosure>(
+        if vector::size(&raw const (*call).arguments) == 2
+            && vector::empty(&raw const (*(*call).callee).namespace_qualification)
+            && vector::empty(&raw const (*(*call).callee).generic_arguments)
+            && none_of_wrap_iter::<_, *const i8>(
                 string::begin(callee),
                 string::end(callee),
                 ExpressionKeyClosure { _empty: 0 },
@@ -983,10 +966,7 @@ pub unsafe fn expression_key(ret: *mut string, expr: *mut Expression) {
                                         {
                                             rt::ok!(expression_key(
                                                 t.p(),
-                                                *vector::<*mut Expression, allocator<*mut Expression>>::index_mut(
-                                                    &raw mut (*call).arguments,
-                                                    0
-                                                )
+                                                *vector::index_mut(&raw mut (*call).arguments, 0)
                                             ));
                                             t.live()
                                         },
@@ -998,13 +978,7 @@ pub unsafe fn expression_key(ret: *mut string, expr: *mut Expression) {
                             c" ".as_ptr(),
                         ),
                         {
-                            rt::ok!(expression_key(
-                                t_2.p(),
-                                *vector::<*mut Expression, allocator<*mut Expression>>::index_mut(
-                                    &raw mut (*call).arguments,
-                                    1
-                                )
-                            ));
+                            rt::ok!(expression_key(t_2.p(), *vector::index_mut(&raw mut (*call).arguments, 1)));
                             t_2.live()
                         },
                     ),
@@ -1027,8 +1001,8 @@ pub unsafe fn expression_key(ret: *mut string, expr: *mut Expression) {
         let mut first = true;
         {
             for argument in rt::values(
-                vector::<*mut Expression, allocator<*mut Expression>>::begin_mut(&raw mut (*call).arguments).__i,
-                vector::<*mut Expression, allocator<*mut Expression>>::end_mut(&raw mut (*call).arguments).__i,
+                vector::begin_mut(&raw mut (*call).arguments).__i,
+                vector::end_mut(&raw mut (*call).arguments).__i,
             ) {
                 if !first {
                     print_str((s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c",".as_ptr());
@@ -1058,19 +1032,19 @@ pub unsafe fn expression_key(ret: *mut string, expr: *mut Expression) {
             rt::temp!(t_6, string);
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
-            add_str_string(
+            add_string(
                 ret,
                 {
-                    add(
+                    add_string_string(
                         t_8.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_6.p(),
                                 {
-                                    add(
+                                    add_string_string(
                                         t_5.p(),
                                         {
-                                            add_str_string(
+                                            add_string(
                                                 t_3.p(),
                                                 {
                                                     add_str(t_2.p(), c"(".as_ptr(), {
@@ -1107,7 +1081,7 @@ pub unsafe fn expression_key(ret: *mut string, expr: *mut Expression) {
         return;
     }
     {
-        report_error::<*const [i8; 107], *const [i8; 107]>(rt::literal(b"layout JSON: array extent uses an expression form ExpressionKey does not support, so it cannot be compared\0"));
+        report_error_with_arg::<*const [i8; 107], _>(rt::literal(b"layout JSON: array extent uses an expression form ExpressionKey does not support, so it cannot be compared\0"));
         return rt::nothing();
     }
 }
@@ -1138,7 +1112,7 @@ pub unsafe fn index_key(ret: *mut string, index: *const ClassFieldIndexInfo) {
 pub unsafe fn torque_super_name(ret: *mut string, super_: *mut TypeExpression) {
     let basic: *mut BasicTypeExpression = BasicTypeExpression::dynamic_cast(super_ as *mut AstNode);
     *ret = if basic.is_null() {
-        string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))
+        string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))
     } else {
         string::new_copy(&raw const (*(*basic).name).value)
     };
@@ -1152,16 +1126,14 @@ pub unsafe fn field_key(ret: *mut string, field: *const ClassFieldExpression) {
         (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         &raw const (*(*field).name_and_type.name).value,
     );
-    if __optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::has_value_2(
-        &raw const (*field).index.base.base.base.base.base,
-    ) {
+    if __optional_storage_base::has_value_2(&raw const (*field).index.base.base.base.base.base) {
         {
             rt::temp!(t, string);
             print_str(
                 print_string(
                     print_str((s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"[".as_ptr()),
                     {
-                        rt::ok!(index_key(t.p(), optional::<ClassFieldIndexInfo>::deref_2(&raw const (*field).index)));
+                        rt::ok!(index_key(t.p(), optional::deref_2(&raw const (*field).index)));
                         t.live()
                     },
                 ),
@@ -1196,14 +1168,11 @@ pub unsafe fn field_key(ret: *mut string, field: *const ClassFieldExpression) {
 
 pub unsafe fn load_layout_document(ret: *mut JsonValue, layout_json_path: *const string) {
     rt::local!(stream, ifstream);
-    ifstream::construct_with_s_string(stream, layout_json_path, ios_base::IN);
+    ifstream::construct_with_value_string(stream, layout_json_path, ios_base::IN);
     let _stream = rt::guard(stream);
     if !ios::good(rt::virtual_base_const::<ifstream, ios>(stream, -3)) {
         {
-            report_error_i8_4::<26, *const string, *const string>(
-                rt::literal(b"cannot open layout JSON: \0"),
-                layout_json_path,
-            );
+            report_error_2::<*const string, _, _>(rt::literal(b"cannot open layout JSON: \0"), layout_json_path);
             return rt::nothing();
         };
     }
@@ -1222,7 +1191,7 @@ pub unsafe fn load_layout_document(ret: *mut JsonValue, layout_json_path: *const
         &raw const (*parse_result).error.base.base.base.base.base,
     ) {
         {
-            report_error_4::<13, *const string, 21, *mut string, *mut string>(
+            report_error_4::<_, *mut string, _, _, _>(
                 rt::literal(b"layout JSON \0"),
                 layout_json_path,
                 rt::literal(b" is not valid JSON: \0"),
@@ -1233,7 +1202,7 @@ pub unsafe fn load_layout_document(ret: *mut JsonValue, layout_json_path: *const
     }
     if !JsonValue::is_object(&raw const (*parse_result).value) {
         {
-            report_error_i8_5::<13, *const string, 21, *const string>(
+            report_error::<*const string, _, _, _>(
                 rt::literal(b"layout JSON \0"),
                 layout_json_path,
                 rt::literal(b": expected an object\0"),
@@ -1244,12 +1213,12 @@ pub unsafe fn load_layout_document(ret: *mut JsonValue, layout_json_path: *const
     let document = JsonValue::to_object_mut(&raw mut (*parse_result).value) as *const JsonObject;
     let version: *const JsonValue = rt::ok!(require(
         document,
-        &rt::scoped(string::with_s(c"schema_version".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        &rt::scoped(string::with_s(c"document".as_ptr(), rt::zeroed!(allocator<i8>))).0
+        &rt::scoped(string::with_value(c"schema_version".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(c"document".as_ptr(), rt::zeroed!(allocator<i8>))).0
     ));
     if !JsonValue::is_number(version) || JsonValue::to_number(version) != SUPPORTED_SCHEMA_VERSION as f64 {
         {
-            report_error_i8_2::<13, *const string, 40, *const i32, 2, *const string, *const i32>(
+            report_error_i8::<*const string, *const i32, _, _, _, *const i32, _>(
                 rt::literal(b"layout JSON \0"),
                 layout_json_path,
                 rt::literal(b": unsupported schema version (expected \0"),
@@ -1268,12 +1237,12 @@ pub unsafe fn load_layout_document(ret: *mut JsonValue, layout_json_path: *const
 pub unsafe fn verify_config(document_value: *const JsonValue, layout_json_path: *const string) {
     let config_value: *const JsonValue = rt::ok!(require(
         JsonValue::to_object(document_value),
-        &rt::scoped(string::with_s(c"config".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        &rt::scoped(string::with_s(c"document".as_ptr(), rt::zeroed!(allocator<i8>))).0
+        &rt::scoped(string::with_value(c"config".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(c"document".as_ptr(), rt::zeroed!(allocator<i8>))).0
     ));
     if !JsonValue::is_object(config_value) {
         {
-            report_error_i8_5::<13, *const string, 28, *const string>(
+            report_error::<*const string, _, _, _>(
                 rt::literal(b"layout JSON \0"),
                 layout_json_path,
                 rt::literal(b": \"config\" is not an object\0"),
@@ -1301,12 +1270,12 @@ pub unsafe fn verify_config(document_value: *const JsonValue, layout_json_path: 
     for expectation in rt::each_in(&raw const expectations) {
         let mut actual: usize = rt::ok!(require_size(
             config,
-            &rt::scoped(string::with_s((*expectation).key, rt::zeroed!(allocator<i8>))).0,
-            &rt::scoped(string::with_s(c"config".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &rt::scoped(string::with_value((*expectation).key, rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"config".as_ptr(), rt::zeroed!(allocator<i8>))).0
         ));
         if actual != (*expectation).expected {
             {
-                report_error_usize::<13, 21, *const i8, 2, 22, usize, 58>(
+                report_error_usize_ref(
                     rt::literal(b"layout JSON \0"),
                     layout_json_path,
                     rt::literal(b" was harvested with \0"),
@@ -1360,14 +1329,12 @@ pub unsafe fn index_records(ret: *mut RecordIndexes, document_value: *const Json
     let document: *const JsonObject = JsonValue::to_object(document_value);
     let classes: *const JsonValue = rt::ok!(require(
         document,
-        &rt::scoped(string::with_s(c"classes".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        &rt::scoped(string::with_s(c"document".as_ptr(), rt::zeroed!(allocator<i8>))).0
+        &rt::scoped(string::with_value(c"classes".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_value(c"document".as_ptr(), rt::zeroed!(allocator<i8>))).0
     ));
     if !JsonValue::is_array(classes) {
         {
-            report_error::<*const [i8; 39], *const [i8; 39]>(rt::literal(
-                b"layout JSON: \"classes\" is not an array\0",
-            ));
+            report_error_with_arg::<*const [i8; 39], _>(rt::literal(b"layout JSON: \"classes\" is not an array\0"));
             return rt::nothing();
         };
     }
@@ -1377,7 +1344,7 @@ pub unsafe fn index_records(ret: *mut RecordIndexes, document_value: *const Json
     for record in rt::each(JsonArray::begin(range).__i, JsonArray::end(range).__i) {
         if !JsonValue::is_object(record) {
             {
-                report_error::<*const [i8; 43], *const [i8; 43]>(rt::literal(
+                report_error_with_arg::<*const [i8; 43], _>(rt::literal(
                     b"layout JSON: class record is not an object\0",
                 ));
                 return rt::nothing();
@@ -1386,21 +1353,18 @@ pub unsafe fn index_records(ret: *mut RecordIndexes, document_value: *const Json
         let object: *const JsonObject = JsonValue::to_object(record);
         let cpp_name: *const string = rt::ok!(require_string(
             object,
-            &rt::scoped(string::with_s(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            &rt::scoped(string::with_s(c"class".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &rt::scoped(string::with_value(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"class".as_ptr(), rt::zeroed!(allocator<i8>))).0
         ));
-        if !MapJsonObject::emplace::<
-            *const string,
-            *mut *const JsonObject,
-            TreeNodeJsonObject,
-            *const string,
-            *const JsonObject,
-            (),
-        >(&raw mut (*ret).by_cpp_name, cpp_name, &mut { object })
+        if !MapJsonObject::emplace_2::<_, *const JsonObject, *mut *const JsonObject, ()>(
+            &raw mut (*ret).by_cpp_name,
+            cpp_name,
+            &mut { object },
+        )
         .second
         {
             {
-                report_error_i8_5::<42, *const string, 2, *const string>(
+                report_error::<*const string, _, _, _>(
                     rt::literal(b"layout JSON: duplicate C++ class record \"\0"),
                     cpp_name,
                     rt::literal(b"\"\0"),
@@ -1410,7 +1374,7 @@ pub unsafe fn index_records(ret: *mut RecordIndexes, document_value: *const Json
         }
         rt::ok!(validate_annotations(object, AnnotationOn::Class, cpp_name));
         let fields: *const JsonValue =
-            lookup(object, &rt::scoped(string::with_s(c"fields".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+            lookup(object, &rt::scoped(string::with_value(c"fields".as_ptr(), rt::zeroed!(allocator<i8>))).0);
         if !fields.is_null() && JsonValue::is_array(fields) {
             let range_2: *const JsonArray = JsonValue::to_array(fields);
             for field in rt::each(JsonArray::begin(range_2).__i, JsonArray::end(range_2).__i) {
@@ -1421,7 +1385,7 @@ pub unsafe fn index_records(ret: *mut RecordIndexes, document_value: *const Json
             }
         }
         let tail: *const JsonValue =
-            lookup(object, &rt::scoped(string::with_s(c"tail".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+            lookup(object, &rt::scoped(string::with_value(c"tail".as_ptr(), rt::zeroed!(allocator<i8>))).0);
         if !tail.is_null() && JsonValue::is_object(tail) {
             rt::ok!(validate_annotations(JsonValue::to_object(tail), AnnotationOn::Tail, cpp_name));
         }
@@ -1429,29 +1393,19 @@ pub unsafe fn index_records(ret: *mut RecordIndexes, document_value: *const Json
         rt::ok!(torque_class_name(torque_name, object));
         let _torque_name = rt::guard(torque_name);
         let pair { first: torque_it, second: torque_inserted } =
-            MapJsonObject::emplace::<
-                *mut string,
-                *mut *const JsonObject,
-                TreeNodeJsonObject,
-                *mut string,
+            MapJsonObject::emplace_2::<
+                _,
                 *const JsonObject,
+                *mut *const JsonObject,
                 unique_ptr_2<TreeNodeJsonObject, __tree_node_destructor<allocator<TreeNodeJsonObject>>>,
             >(&raw mut (*ret).by_torque_name, torque_name, &mut { object });
         if !torque_inserted {
             {
-                report_error_3::<
-                    *const [i8; 26],
-                    *const string,
-                    [i8; 6],
-                    string,
-                    *const [i8; 27],
-                    *mut string,
-                    *mut string,
-                >(
+                report_error_with_6_args::<_, *const string, _, *mut string, _, _, _>(
                     rt::literal(b"layout JSON: C++ classes \0"),
                     rt::ok!(require_string(
                         (*MapIteratorJsonObject::arrow(&raw const torque_it)).second,
-                        &rt::scoped(string::with_s(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                        &rt::scoped(string::with_value(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                         torque_name
                     )),
                     rt::literal(b" and \0"),
@@ -1473,7 +1427,7 @@ pub unsafe fn optional_bool(record: *const JsonObject, key: *const string, conte
     }
     if !JsonValue::is_bool(value) {
         {
-            report_error_i8_2::<14, *const string, 8, *const string, 19, *const string, *const string>(
+            report_error_i8::<*const string, *const string, _, _, _, _, _>(
                 rt::literal(b"layout JSON: \0"),
                 context,
                 rt::literal(b": key \"\0"),
@@ -1493,7 +1447,7 @@ pub unsafe fn read_synchronization(record: *const JsonObject, context: *const st
         rt::ok!(has_annotation(record, crate::lib::string_view::string_view::of(c"V8_TQ_ACQ_REL"), context));
     if relaxed && acq_rel {
         {
-            report_error_i8_5::<14, *const string, 53, *const string>(
+            report_error::<*const string, _, _, _>(
                 rt::literal(b"layout JSON: \0"),
                 context,
                 rt::literal(b": V8_TQ_RELAXED and V8_TQ_ACQ_REL on the same member\0"),
@@ -1512,13 +1466,13 @@ pub unsafe fn read_synchronization(record: *const JsonObject, context: *const st
 
 pub unsafe fn lookup_tail(record: *const JsonObject, name: *const string) -> *const JsonObject {
     let tail: *const JsonValue =
-        lookup(record, &rt::scoped(string::with_s(c"tail".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+        lookup(record, &rt::scoped(string::with_value(c"tail".as_ptr(), rt::zeroed!(allocator<i8>))).0);
     if tail.is_null() {
-        return std::ptr::null::<JsonObject>();
+        return ptr::null();
     }
     if !JsonValue::is_object(tail) {
         {
-            report_error_i8_5::<14, *const string, 26, *const string>(
+            report_error::<*const string, _, _, _>(
                 rt::literal(b"layout JSON: \0"),
                 name,
                 rt::literal(b": \"tail\" is not an object\0"),
@@ -1552,7 +1506,7 @@ pub unsafe fn get_tail_representation(
         rt::ok!(has_annotation(class_record, crate::lib::string_view::string_view::of(c"V8_TQ_NO_TAIL"), context));
     if has_length && no_tail {
         {
-            report_error_i8_5::<14, *const string, 52, *const string>(
+            report_error::<*const string, _, _, _>(
                 rt::literal(b"layout JSON: \0"),
                 context,
                 rt::literal(b": V8_TQ_TAIL_LENGTH and V8_TQ_NO_TAIL are exclusive\0"),
@@ -1563,7 +1517,7 @@ pub unsafe fn get_tail_representation(
     if tail_record.is_null() {
         if has_length || no_tail {
             {
-                report_error_i8_2::<14, *const string, 3, *mut *const i8, 33, *const string, *const i8>(
+                report_error_i8::<*const string, *const i8, _, _, _, *mut *const i8, _>(
                     rt::literal(b"layout JSON: \0"),
                     context,
                     rt::literal(b": \0"),
@@ -1592,16 +1546,13 @@ pub unsafe fn collapse_cpp_only_bases<BoundaryPredicate: Copy>(
 ) where
     BoundaryPredicate: Call,
 {
-    *ret =
-        vector::<*const JsonObject, allocator<*const JsonObject>>::from_initializer_list_ptr(initializer_list::of(&[
-            record,
-        ]));
+    *ret = vector::from_initializer_list_ptr(initializer_list::of(&[record]));
     let _groups = rt::guard(ret);
     let mut outermost = record;
     loop {
         let base: *const JsonValue = rt::ok!(require(
             outermost,
-            &rt::scoped(string::with_s(c"base".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"base".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             name
         ));
         if (*base).tag == JsonValue::IS_NULL {
@@ -1609,7 +1560,7 @@ pub unsafe fn collapse_cpp_only_bases<BoundaryPredicate: Copy>(
         }
         if !JsonValue::is_string(base) {
             {
-                report_error_i8_5::<14, *const string, 25, *const string>(
+                report_error::<*const string, _, _, _>(
                     rt::literal(b"layout JSON: \0"),
                     name,
                     rt::literal(b": \"base\" is not a string\0"),
@@ -1628,12 +1579,9 @@ pub unsafe fn collapse_cpp_only_bases<BoundaryPredicate: Copy>(
         }
         let parent_it: MapConstIteratorJsonObject =
             MapJsonObject::find_string(records_by_cpp_name, JsonValue::to_string(base));
-        if eq_tree_const_iterator::<string, *const JsonObject, TreeNodeJsonObject>(
-            parent_it,
-            MapJsonObject::end(records_by_cpp_name),
-        ) {
+        if eq_tree_const_iterator(parent_it, MapJsonObject::end(records_by_cpp_name)) {
             {
-                report_error_i8_2::<14, *const string, 12, *const string, 22, *const string, *const string>(
+                report_error_i8::<*const string, *const string, _, _, _, *const string, _>(
                     rt::literal(b"layout JSON: \0"),
                     name,
                     rt::literal(b": C++ base \0"),
@@ -1644,9 +1592,10 @@ pub unsafe fn collapse_cpp_only_bases<BoundaryPredicate: Copy>(
             };
         }
         outermost = (*MapConstIteratorJsonObject::arrow(&raw const parent_it)).second;
-        if !lookup(outermost, &rt::scoped(string::with_s(c"tail".as_ptr(), rt::zeroed!(allocator<i8>))).0).is_null() {
+        if !lookup(outermost, &rt::scoped(string::with_value(c"tail".as_ptr(), rt::zeroed!(allocator<i8>))).0).is_null()
+        {
             {
-                report_error_i8_2::<14, *const string, 12, *const string, 21, *const string, *const string>(
+                report_error_i8::<*const string, *const string, _, _, _, *const string, _>(
                     rt::literal(b"layout JSON: \0"),
                     name,
                     rt::literal(b": C++ base \0"),
@@ -1658,9 +1607,7 @@ pub unsafe fn collapse_cpp_only_bases<BoundaryPredicate: Copy>(
         }
         vector::<*const JsonObject, allocator<*const JsonObject>>::insert_copy_json_object(
             ret,
-            __wrap_iter::<*const *const JsonObject>::from_ptr(
-                vector::<*const JsonObject, allocator<*const JsonObject>>::begin_mut(ret),
-            ),
+            __wrap_iter::from_ptr(vector::begin_mut(ret)),
             &raw const outermost,
         );
     }
@@ -1672,11 +1619,14 @@ pub trait Call: Sized {
 }
 
 pub unsafe fn require_fields(group: *const JsonObject, name: *const string) -> *const JsonArray {
-    let fields_value: *const JsonValue =
-        rt::ok!(require(group, &rt::scoped(string::with_s(c"fields".as_ptr(), rt::zeroed!(allocator<i8>))).0, name));
+    let fields_value: *const JsonValue = rt::ok!(require(
+        group,
+        &rt::scoped(string::with_value(c"fields".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        name
+    ));
     if !JsonValue::is_array(fields_value) {
         {
-            report_error_i8_5::<14, *const string, 27, *const string>(
+            report_error::<*const string, _, _, _>(
                 rt::literal(b"layout JSON: \0"),
                 name,
                 rt::literal(b": \"fields\" is not an array\0"),
@@ -1690,7 +1640,7 @@ pub unsafe fn require_fields(group: *const JsonObject, name: *const string) -> *
 pub unsafe fn require_field_object(field: *const JsonValue, name: *const string) -> *const JsonObject {
     if !JsonValue::is_object(field) {
         {
-            report_error_i8_5::<14, *const string, 25, *const string>(
+            report_error::<*const string, _, _, _>(
                 rt::literal(b"layout JSON: \0"),
                 name,
                 rt::literal(b": field is not an object\0"),
@@ -1706,15 +1656,12 @@ pub unsafe fn collect_fields(
     groups: *const vector<*const JsonObject, allocator<*const JsonObject>>,
     name: *const string,
 ) {
-    *ret = vector::<*const JsonObject, allocator<*const JsonObject>>::new();
+    *ret = vector::new();
     let _fields = rt::guard(ret);
-    for group in rt::values(
-        vector::<*const JsonObject, allocator<*const JsonObject>>::begin(groups).__i,
-        vector::<*const JsonObject, allocator<*const JsonObject>>::end(groups).__i,
-    ) {
+    for group in rt::values(vector::begin(groups).__i, vector::end(groups).__i) {
         let range: *const JsonArray = rt::ok!(require_fields(group, name));
         for field in rt::each(JsonArray::begin(range).__i, JsonArray::end(range).__i) {
-            vector::<*const JsonObject, allocator<*const JsonObject>>::push_back_move_7(
+            vector::<*const JsonObject, allocator<*const JsonObject>>::push_back_move_6(
                 ret,
                 rt::ok!(require_field_object(field, name)),
             );
@@ -1749,11 +1696,8 @@ impl LayoutVerifier {
             rt::local!(range, vector<*const ClassType, allocator<*const ClassType>>);
             TypeOracle::get_classes(range);
             let _range = rt::guard(range);
-            for type_ in rt::values(
-                vector::<*const ClassType, allocator<*const ClassType>>::begin_mut(range).__i,
-                vector::<*const ClassType, allocator<*const ClassType>>::end_mut(range).__i,
-            ) {
-                *MapClassType::index_copy_string_2(
+            for type_ in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+                *MapClassType::index_copy_string_4(
                     &raw mut (*this).classes_by_name,
                     AggregateType::name(type_ as *const AggregateType),
                 ) = type_;
@@ -1769,7 +1713,7 @@ impl LayoutVerifier {
         MapJsonObject::assign_move_string(&raw mut (*this).records_by_cpp_name, &raw mut (*records).by_cpp_name);
         let mut begin: MapIteratorJsonObject = MapJsonObject::begin_mut(&raw mut (*this).records_by_cpp_name);
         let end: MapIteratorJsonObject = MapJsonObject::end_mut(&raw mut (*this).records_by_cpp_name);
-        while ne::<string, *const JsonObject, TreeNodeJsonObject>(begin, end) {
+        while ne(begin, end) {
             let entry = MapIteratorJsonObject::deref(&raw const begin) as *const pair<string, *const JsonObject>;
             rt::ok!(Self::verify_class(this, (*entry).second));
             MapIteratorJsonObject::inc(&raw mut begin);
@@ -1782,11 +1726,8 @@ impl LayoutVerifier {
         rt::ok!(torque_class_name(name, record));
         let _name = rt::guard(name);
         // The layout JSON also contains classes Torque does not know.
-        let it: MapIteratorClassType = MapClassType::find_mut_string_2(&raw mut (*this).classes_by_name, name);
-        if map::eq::<string, *const ClassType, TreeNodeClassType>(
-            it,
-            MapClassType::end_mut(&raw mut (*this).classes_by_name),
-        ) {
+        let it: MapIteratorClassType = MapClassType::find_mut_string(&raw mut (*this).classes_by_name, name);
+        if map::eq(it, MapClassType::end_mut(&raw mut (*this).classes_by_name)) {
             return;
         }
         let type_ = (*MapIteratorClassType::arrow(&raw const it)).second;
@@ -1799,7 +1740,7 @@ impl LayoutVerifier {
         }
         // Skip C++-only bases to find the base declared in Torque.
         let mut groups = rt::room!(vector<*const JsonObject, allocator<*const JsonObject>>);
-        rt::ok!(collapse_cpp_only_bases::<VerifyClassClosure>(
+        rt::ok!(collapse_cpp_only_bases(
             &raw mut groups,
             record,
             name,
@@ -1807,12 +1748,7 @@ impl LayoutVerifier {
             VerifyClassClosure { this_: this }
         ));
         let _groups = rt::guard(&raw mut groups);
-        rt::ok!(Self::verify_base(
-            this,
-            type_,
-            *vector::<*const JsonObject, allocator<*const JsonObject>>::front_mut(&raw mut groups),
-            name
-        ));
+        rt::ok!(Self::verify_base(this, type_, *vector::front_mut(&raw mut groups), name));
         rt::ok!(Self::verify_fields(this, type_, &raw const groups, record, name));
     }
 }
@@ -1839,15 +1775,18 @@ impl LayoutVerifier {
         name: *const string,
     ) {
         let super_: *const ClassType = ClassType::get_super_class(type_);
-        let base: *const JsonValue =
-            rt::ok!(require(record, &rt::scoped(string::with_s(c"base".as_ptr(), rt::zeroed!(allocator<i8>))).0, name));
+        let base: *const JsonValue = rt::ok!(require(
+            record,
+            &rt::scoped(string::with_value(c"base".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            name
+        ));
         if (*base).tag == JsonValue::IS_NULL {
             if !super_.is_null() {
                 {
                     rt::temp!(t, MessageBuilder);
                     MessageBuilder::position(
                         {
-                            error_4::<*const [i8; 7], *const string, *const [i8; 42], *const string, *const string>(
+                            error_with_4_args::<_, _, _, *const string, *const string>(
                                 t.p(),
                                 rt::literal(b"class \0"),
                                 name,
@@ -1864,7 +1803,7 @@ impl LayoutVerifier {
         }
         if !JsonValue::is_string(base) {
             {
-                report_error_i8_5::<14, *const string, 25, *const string>(
+                report_error::<*const string, _, _, _>(
                     rt::literal(b"layout JSON: \0"),
                     name,
                     rt::literal(b": \"base\" is not a string\0"),
@@ -1877,7 +1816,7 @@ impl LayoutVerifier {
                 rt::temp!(t, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_i8_3::<7, *const string, 23, *const string, 18, *const string, *const string>(
+                        error_i8_2::<*const string, *const string, _, _, _, *const string, _>(
                             t.p(),
                             rt::literal(b"class \0"),
                             name,
@@ -1900,16 +1839,7 @@ impl LayoutVerifier {
                 rt::temp!(t, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_3::<
-                            *const [i8; 7],
-                            *const string,
-                            [i8; 22],
-                            *const string,
-                            *const [i8; 18],
-                            *const string,
-                            *const string,
-                            *const string,
-                        >(
+                        error_with_6_args::<_, _, *const string, _, *const string, _, *const string, *const string>(
                             t.p(),
                             rt::literal(b"class \0"),
                             name,
@@ -1927,19 +1857,17 @@ impl LayoutVerifier {
         }
         let mut base_size: usize = rt::ok!(require_size(
             record,
-            &rt::scoped(string::with_s(c"base_size".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"base_size".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             name
         ));
         let mut super_size: optional<usize> = ResidueClass::single_value(&rt::ok!(ClassType::size(super_)));
-        if !super_size.base.base.base.base.base.has_value()
-            || *optional::<usize>::deref_mut(&raw mut super_size) != base_size
-        {
+        if !super_size.base.base.base.base.base.has_value() || *optional::deref_mut(&raw mut super_size) != base_size {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_usize::<7, 10, string, 6, 10, *mut string, 11, string>(
+                        error_usize::<string, _, _, string, _, _, *mut string, _>(
                             t_2.p(),
                             rt::literal(b"class \0"),
                             name,
@@ -1950,9 +1878,9 @@ impl LayoutVerifier {
                             rt::literal(b" in C++, \0"),
                             {
                                 if super_size.base.base.base.base.base.has_value() {
-                                    to_string_usize(t.p(), *optional::<usize>::deref_mut(&raw mut super_size));
+                                    to_string_usize(t.p(), *optional::deref_mut(&raw mut super_size));
                                 } else {
-                                    *t.p() = string::with_s(c"dynamic".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    *t.p() = string::with_value(c"dynamic".as_ptr(), rt::zeroed!(allocator<i8>));
                                 }
                                 t.live()
                             },
@@ -1986,24 +1914,14 @@ impl LayoutVerifier {
             rt::ok!(AggregateType::fields(type_ as *const AggregateType));
         if matches!(tail_representation, TailRepresentation::None | TailRepresentation::IndexedField) {
             let mut expected_count: usize =
-                vector::<*const JsonObject, allocator<*const JsonObject>>::size(json_fields)
-                    .wrapping_add(if tail_is_indexed_field { 1i32 } else { 0i32 } as usize);
-            if vector::<Field, allocator<Field>>::size(torque_fields) != expected_count {
+                vector::size(json_fields).wrapping_add(if tail_is_indexed_field { 1i32 } else { 0i32 } as usize);
+            if vector::size(torque_fields) != expected_count {
                 {
                     let mut t = rt::room!(usize);
                     rt::temp!(t_2, MessageBuilder);
                     MessageBuilder::position(
                         {
-                            error_3::<
-                                *const [i8; 7],
-                                *const string,
-                                [i8; 18],
-                                *mut usize,
-                                *const [i8; 23],
-                                *mut usize,
-                                *mut usize,
-                                usize,
-                            >(
+                            error_with_6_args::<_, _, *mut usize, _, usize, _, _, *mut usize>(
                                 t_2.p(),
                                 rt::literal(b"class \0"),
                                 name,
@@ -2011,7 +1929,7 @@ impl LayoutVerifier {
                                 &raw mut expected_count,
                                 rt::literal(b" field(s), Torque has \0"),
                                 {
-                                    t = vector::<Field, allocator<Field>>::size(torque_fields);
+                                    t = vector::size(torque_fields);
                                     &raw mut t
                                 },
                             );
@@ -2023,27 +1941,25 @@ impl LayoutVerifier {
                 return;
             }
         } else {
-            if vector::<Field, allocator<Field>>::size(torque_fields)
-                < vector::<*const JsonObject, allocator<*const JsonObject>>::size(json_fields)
-            {
+            if vector::size(torque_fields) < vector::size(json_fields) {
                 {
                     let mut t = rt::room!(usize);
                     let mut t_2 = rt::room!(usize);
                     rt::temp!(t_3, MessageBuilder);
                     MessageBuilder::position(
                         {
-                            error_i8::<7, *const string, 18, usize, 50, *mut usize, 10, usize, usize>(
+                            error_3::<_, usize, usize, _, _, usize, _, *mut usize, _>(
                                 t_3.p(),
                                 rt::literal(b"class \0"),
                                 name,
                                 rt::literal(b": C++ layout has \0"),
                                 {
-                                    t = vector::<*const JsonObject, allocator<*const JsonObject>>::size(json_fields);
+                                    t = vector::size(json_fields);
                                     &raw mut t
                                 },
                                 rt::literal(b" fixed field(s) before the tail, Torque has only \0"),
                                 {
-                                    t_2 = vector::<Field, allocator<Field>>::size(torque_fields);
+                                    t_2 = vector::size(torque_fields);
                                     &raw mut t_2
                                 },
                                 rt::literal(b" field(s)\0"),
@@ -2055,15 +1971,27 @@ impl LayoutVerifier {
                 }
                 return;
             }
-            let mut i: usize = vector::<*const JsonObject, allocator<*const JsonObject>>::size(json_fields);
-            while i < vector::<Field, allocator<Field>>::size(torque_fields) {
-                if !__optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::has_value_2(&raw const (*vector::<Field, allocator<Field>>::index(torque_fields, i)).index.base.base.base.base.base) {
+            let mut i: usize = vector::size(json_fields);
+            while i < vector::size(torque_fields) {
+                if !__optional_storage_base::has_value_2(
+                    &raw const (*vector::index(torque_fields, i)).index.base.base.base.base.base,
+                ) {
                     {
                         rt::temp!(t, MessageBuilder);
-                        MessageBuilder::position({
-                            error_i8_3::<7, *const string, 16, *const string, 50, *const string, *const string>(t.p(), rt::literal(b"class \0"), name, rt::literal(b": Torque field \0"), &raw const (*vector::<Field, allocator<Field>>::index(torque_fields, i)).name_and_type.name, rt::literal(b" is not indexed but lies in the C++ flexible tail\0"));
-                            t.live()
-                        }, (*vector::<Field, allocator<Field>>::index(torque_fields, i)).pos);
+                        MessageBuilder::position(
+                            {
+                                error_i8_2::<*const string, *const string, _, _, _, _, _>(
+                                    t.p(),
+                                    rt::literal(b"class \0"),
+                                    name,
+                                    rt::literal(b": Torque field \0"),
+                                    &raw const (*vector::index(torque_fields, i)).name_and_type.name,
+                                    rt::literal(b" is not indexed but lies in the C++ flexible tail\0"),
+                                );
+                                t.live()
+                            },
+                            (*vector::index(torque_fields, i)).pos,
+                        );
                     }
                     return;
                 }
@@ -2071,12 +1999,12 @@ impl LayoutVerifier {
             }
         }
         let mut i: usize = 0;
-        while i < vector::<*const JsonObject, allocator<*const JsonObject>>::size(json_fields) {
+        while i < vector::size(json_fields) {
             rt::ok!(Self::verify_field(
                 this,
                 name,
-                vector::<Field, allocator<Field>>::index(torque_fields, i),
-                *vector::<*const JsonObject, allocator<*const JsonObject>>::index_mut(json_fields, i)
+                vector::index(torque_fields, i),
+                *vector::index_mut(json_fields, i)
             ));
             i += 1;
         }
@@ -2084,14 +2012,14 @@ impl LayoutVerifier {
             rt::ok!(Self::verify_tail(
                 this,
                 name,
-                vector::<Field, allocator<Field>>::back(torque_fields),
+                vector::<Field, allocator<Field>>::back_field(torque_fields),
                 record,
                 tail_record
             ));
         }
         let mut size: usize = rt::ok!(require_size(
             record,
-            &rt::scoped(string::with_s(c"size".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"size".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             name
         ));
         let mut torque_size: optional<usize> = ResidueClass::single_value(&rt::ok!(ClassType::size(type_)));
@@ -2103,16 +2031,7 @@ impl LayoutVerifier {
                     rt::temp!(t_2, MessageBuilder);
                     MessageBuilder::position(
                         {
-                            error_3::<
-                                *const [i8; 7],
-                                *const string,
-                                [i8; 21],
-                                *mut usize,
-                                *const [i8; 25],
-                                *mut usize,
-                                *mut usize,
-                                usize,
-                            >(
+                            error_with_6_args::<_, _, *mut usize, _, usize, _, _, *mut usize>(
                                 t_2.p(),
                                 rt::literal(b"class \0"),
                                 name,
@@ -2131,21 +2050,19 @@ impl LayoutVerifier {
                 }
             }
         } else if torque_size.base.base.base.base.base.has_value() {
-            if *optional::<usize>::deref_mut(&raw mut torque_size) != size
-                || rt::ok!(ClassType::header_size(type_)) != size
-            {
+            if *optional::deref_mut(&raw mut torque_size) != size || rt::ok!(ClassType::header_size(type_)) != size {
                 {
                     rt::temp!(t, MessageBuilder);
                     MessageBuilder::position(
                         {
-                            error_i8::<7, *const string, 13, usize, 10, *mut usize, 11, *mut usize, *mut usize>(
+                            error_3::<_, *mut usize, *mut usize, _, _, _, _, *mut usize, _>(
                                 t.p(),
                                 rt::literal(b"class \0"),
                                 name,
                                 rt::literal(b": sizeof is \0"),
                                 &raw mut size,
                                 rt::literal(b" in C++, \0"),
-                                optional::<usize>::deref_mut(&raw mut torque_size),
+                                optional::deref_mut(&raw mut torque_size),
                                 rt::literal(b" in Torque\0"),
                             );
                             t.live()
@@ -2157,19 +2074,35 @@ impl LayoutVerifier {
         } else {
             // A named array extent can leave a fixed C++ layout dynamic in Torque.
             // Its element, offset, and total class size still constrain the field.
-            let last_is_named_const_array = !vector::<Field, allocator<Field>>::empty(torque_fields) && __optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::has_value_2(&raw const (*vector::<Field, allocator<Field>>::back(torque_fields)).index.base.base.base.base.base) && (*vector::<Field, allocator<Field>>::back(torque_fields)).index_is_constant && !constant_index_extent(vector::<Field, allocator<Field>>::back(torque_fields)).base.base.base.base.base.has_value();
-            let last_json: *const JsonObject =
-                if vector::<*const JsonObject, allocator<*const JsonObject>>::empty(json_fields) {
-                    std::ptr::null::<JsonObject>()
-                } else {
-                    *vector::<*const JsonObject, allocator<*const JsonObject>>::back_mut(json_fields)
-                };
+            let last_is_named_const_array = !vector::empty(torque_fields)
+                && __optional_storage_base::has_value_2(
+                    &raw const (*vector::<Field, allocator<Field>>::back_field(torque_fields))
+                        .index
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base,
+                )
+                && (*vector::<Field, allocator<Field>>::back_field(torque_fields)).index_is_constant
+                && !constant_index_extent(vector::<Field, allocator<Field>>::back_field(torque_fields))
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base
+                    .has_value();
+            let last_json: *const JsonObject = if vector::empty(json_fields) {
+                ptr::null()
+            } else {
+                *vector::<*const JsonObject, allocator<*const JsonObject>>::back_mut_json_object(json_fields)
+            };
             if !last_is_named_const_array || last_json.is_null() {
                 {
                     rt::temp!(t, MessageBuilder);
                     MessageBuilder::position(
                         {
-                            error_i8_6::<7, *const string, 58, *const string>(
+                            error::<*const string, _, _, _>(
                                 t.p(),
                                 rt::literal(b"class \0"),
                                 name,
@@ -2183,12 +2116,12 @@ impl LayoutVerifier {
             } else {
                 let mut last_offset: usize = rt::ok!(require_size(
                     last_json,
-                    &rt::scoped(string::with_s(c"offset".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"offset".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                     name
                 ));
                 let last_size: usize = rt::ok!(require_size(
                     last_json,
-                    &rt::scoped(string::with_s(c"size".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"size".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                     name
                 ));
                 if rt::ok!(ClassType::header_size(type_)) != last_offset || last_offset.wrapping_add(last_size) != size
@@ -2199,19 +2132,7 @@ impl LayoutVerifier {
                         rt::temp!(t_3, MessageBuilder);
                         MessageBuilder::position(
                             {
-                                error_ref::<
-                                    7,
-                                    65,
-                                    *mut usize,
-                                    5,
-                                    usize,
-                                    13,
-                                    [i8; 5],
-                                    *mut usize,
-                                    usize,
-                                    *mut usize,
-                                    usize,
-                                >(
+                                error_ref::<usize, *mut usize, usize, _, _, *mut usize, _, _, _, _, *mut usize>(
                                     t_3.p(),
                                     rt::literal(b"class \0"),
                                     name,
@@ -2257,19 +2178,19 @@ impl LayoutVerifier {
             rt::temp!(t_2, string);
             rt::temp!(t_4, string);
             rt::temp!(t_5, string);
-            add_str_string(
+            add_string(
                 &raw mut context,
                 {
-                    add_copy(
+                    add_string_string_copy(
                         t_5.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_2.p(),
                                 {
-                                    add_copy(
+                                    add_string_string_copy(
                                         t_3.p(),
                                         {
-                                            add_copy_copy_str(t.p(), class_name, c".".as_ptr());
+                                            add_string_copy(t.p(), class_name, c".".as_ptr());
                                             t.live()
                                         },
                                         name,
@@ -2283,7 +2204,7 @@ impl LayoutVerifier {
                         rt::ok!(require_string(
                             record,
                             {
-                                *t_4.p() = string::with_s(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *t_4.p() = string::with_value(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_4.live()
                             },
                             name
@@ -2300,7 +2221,7 @@ impl LayoutVerifier {
                 rt::temp!(t, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_i8_3::<7, *mut string, 19, *const string, 6, *mut string, *const string>(
+                        error_i8_2::<*mut string, *const string, _, _, _, _, _>(
                             t.p(),
                             rt::literal(b"field \0"),
                             &raw mut context,
@@ -2315,15 +2236,14 @@ impl LayoutVerifier {
             }
             return;
         }
-        if __optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::has_value_2(
-            &raw const (*field).index.base.base.base.base.base,
-        ) && !(*field).index_is_constant
+        if __optional_storage_base::has_value_2(&raw const (*field).index.base.base.base.base.base)
+            && !(*field).index_is_constant
         {
             {
                 rt::temp!(t, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_i8_6::<7, *mut string, 52, *mut string>(
+                        error::<*mut string, _, _, _>(
                             t.p(),
                             rt::literal(b"field \0"),
                             &raw mut context,
@@ -2338,18 +2258,18 @@ impl LayoutVerifier {
         }
         let mut offset: usize = rt::ok!(require_size(
             record,
-            &rt::scoped(string::with_s(c"offset".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"offset".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             &raw const context
         ));
         if !(*field).offset.base.base.base.base.base.has_value()
-            || *optional::<usize>::deref(&raw const (*field).offset) != offset
+            || *optional::deref(&raw const (*field).offset) != offset
         {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_i8::<7, *mut string, 13, usize, 10, *mut string, 11, *mut usize, string>(
+                        error_3::<_, *mut usize, string, _, _, _, _, *mut string, _>(
                             t_2.p(),
                             rt::literal(b"field \0"),
                             &raw mut context,
@@ -2358,9 +2278,9 @@ impl LayoutVerifier {
                             rt::literal(b" in C++, \0"),
                             {
                                 if (*field).offset.base.base.base.base.base.has_value() {
-                                    to_string_usize(t.p(), *optional::<usize>::deref(&raw const (*field).offset));
+                                    to_string_usize(t.p(), *optional::deref(&raw const (*field).offset));
                                 } else {
-                                    *t.p() = string::with_s(c"dynamic".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    *t.p() = string::with_value(c"dynamic".as_ptr(), rt::zeroed!(allocator<i8>));
                                 }
                                 t.live()
                             },
@@ -2374,40 +2294,80 @@ impl LayoutVerifier {
         }
         let mut size: usize = rt::ok!(require_size(
             record,
-            &rt::scoped(string::with_s(c"size".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"size".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             &raw const context
         ));
         let mut extent: usize = 1;
-        if !lookup(record, &rt::scoped(string::with_s(c"array_extent".as_ptr(), rt::zeroed!(allocator<i8>))).0).is_null() {
-            extent = rt::ok!(require_size(record, &rt::scoped(string::with_s(c"array_extent".as_ptr(), rt::zeroed!(allocator<i8>))).0, &raw const context));
-            if !__optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::has_value_2(&raw const (*field).index.base.base.base.base.base) || !(*field).index_is_constant {
+        if !lookup(record, &rt::scoped(string::with_value(c"array_extent".as_ptr(), rt::zeroed!(allocator<i8>))).0)
+            .is_null()
+        {
+            extent = rt::ok!(require_size(
+                record,
+                &rt::scoped(string::with_value(c"array_extent".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &raw const context
+            ));
+            if !__optional_storage_base::has_value_2(&raw const (*field).index.base.base.base.base.base)
+                || !(*field).index_is_constant
+            {
                 {
                     rt::temp!(t, MessageBuilder);
-                    MessageBuilder::position({
-                        error_i8_3::<7, *mut string, 6, *mut usize, 33, *mut string, *mut usize>(t.p(), rt::literal(b"field \0"), &raw mut context, rt::literal(b": a [\0"), &raw mut extent, rt::literal(b"] array in C++ but not in Torque\0"));
-                        t.live()
-                    }, (*field).pos);
+                    MessageBuilder::position(
+                        {
+                            error_i8_2::<*mut string, *mut usize, _, _, _, _, _>(
+                                t.p(),
+                                rt::literal(b"field \0"),
+                                &raw mut context,
+                                rt::literal(b": a [\0"),
+                                &raw mut extent,
+                                rt::literal(b"] array in C++ but not in Torque\0"),
+                            );
+                            t.live()
+                        },
+                        (*field).pos,
+                    );
                 }
             } else {
                 let mut torque_extent: optional<usize> = constant_index_extent(field);
-                if torque_extent.base.base.base.base.base.has_value() && *optional::<usize>::deref_mut(&raw mut torque_extent) != extent {
+                if torque_extent.base.base.base.base.base.has_value()
+                    && *optional::deref_mut(&raw mut torque_extent) != extent
+                {
                     // Torque does not expose the value of a named constant in this AST.
                     {
                         rt::temp!(t, MessageBuilder);
-                        MessageBuilder::position({
-                            error_i8::<7, *mut string, 6, usize, 18, *mut usize, 12, *mut usize, *mut usize>(t.p(), rt::literal(b"field \0"), &raw mut context, rt::literal(b": a [\0"), &raw mut extent, rt::literal(b"] array in C++, [\0"), optional::<usize>::deref_mut(&raw mut torque_extent), rt::literal(b"] in Torque\0"));
-                            t.live()
-                        }, (*field).pos);
+                        MessageBuilder::position(
+                            {
+                                error_3::<_, *mut usize, *mut usize, _, _, _, _, *mut usize, _>(
+                                    t.p(),
+                                    rt::literal(b"field \0"),
+                                    &raw mut context,
+                                    rt::literal(b": a [\0"),
+                                    &raw mut extent,
+                                    rt::literal(b"] array in C++, [\0"),
+                                    optional::deref_mut(&raw mut torque_extent),
+                                    rt::literal(b"] in Torque\0"),
+                                );
+                                t.live()
+                            },
+                            (*field).pos,
+                        );
                     }
                 }
             }
-        } else if __optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::has_value_2(&raw const (*field).index.base.base.base.base.base) {
+        } else if __optional_storage_base::has_value_2(&raw const (*field).index.base.base.base.base.base) {
             {
                 rt::temp!(t, MessageBuilder);
-                MessageBuilder::position({
-                    error_i8_6::<7, *mut string, 38, *mut string>(t.p(), rt::literal(b"field \0"), &raw mut context, rt::literal(b": indexed in Torque but scalar in C++\0"));
-                    t.live()
-                }, (*field).pos);
+                MessageBuilder::position(
+                    {
+                        error::<*mut string, _, _, _>(
+                            t.p(),
+                            rt::literal(b"field \0"),
+                            &raw mut context,
+                            rt::literal(b": indexed in Torque but scalar in C++\0"),
+                        );
+                        t.live()
+                    },
+                    (*field).pos,
+                );
             }
         }
         let element_size: usize = {
@@ -2423,7 +2383,7 @@ impl LayoutVerifier {
                 rt::temp!(t_2, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_i8::<7, *mut string, 3, usize, 18, *mut usize, 11, *mut usize, usize>(
+                        error_3::<_, *mut usize, usize, _, _, _, _, *mut usize, _>(
                             t_2.p(),
                             rt::literal(b"field \0"),
                             &raw mut context,
@@ -2447,7 +2407,7 @@ impl LayoutVerifier {
             &raw const context,
             field,
             record,
-            &rt::scoped(string::with_s(c"storage".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &rt::scoped(string::with_value(c"storage".as_ptr(), rt::zeroed!(allocator<i8>))).0
         ));
         rt::ok!(Self::verify_bit_fields(this, &raw const context, field, record));
         rt::ok!(Self::verify_flags(this, &raw const context, field, record));
@@ -2465,13 +2425,13 @@ impl LayoutVerifier {
         record: *const JsonObject,
     ) {
         let storage: *const JsonValue =
-            lookup(record, &rt::scoped(string::with_s(c"storage".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+            lookup(record, &rt::scoped(string::with_value(c"storage".as_ptr(), rt::zeroed!(allocator<i8>))).0);
         if storage.is_null() || !JsonValue::is_object(storage) {
             return;
         }
         let s: *const JsonObject = JsonValue::to_object(storage);
         let kind: *const JsonValue =
-            lookup(s, &rt::scoped(string::with_s(c"kind".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+            lookup(s, &rt::scoped(string::with_value(c"kind".as_ptr(), rt::zeroed!(allocator<i8>))).0);
         if kind.is_null() || !JsonValue::is_string(kind) || !is_bit_field_kind(JsonValue::to_string(kind)) {
             return;
         }
@@ -2482,7 +2442,7 @@ impl LayoutVerifier {
             let unwrapped: optional<*const Type> =
                 Type::match_unary_generic(struct_type, rt::ok!(TypeOracle::get_smi_tagged_generic()));
             struct_type =
-                optional::<*const Type>::value_or_type(&raw const unwrapped, &mut std::ptr::null_mut::<rt::c_void>());
+                optional::<*const Type>::value_or_type(&raw const unwrapped, &mut ptr::null_mut::<rt::c_void>());
         }
         let type_: *const BitFieldStructType = BitFieldStructType::dynamic_cast(struct_type as *const TypeBase);
         if type_.is_null() {
@@ -2492,7 +2452,7 @@ impl LayoutVerifier {
                 rt::temp!(t_3, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_i8::<7, *const string, 21, *const i8, 9, *mut string, 11, *const i8, string>(
+                        error_3::<_, *const i8, string, _, _, *const i8, _, *mut string, _>(
                             t_3.p(),
                             rt::literal(b"field \0"),
                             context,
@@ -2524,16 +2484,7 @@ impl LayoutVerifier {
                 rt::temp!(t_2, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_3::<
-                            *const [i8; 7],
-                            *const string,
-                            [i8; 30],
-                            *const string,
-                            *const [i8; 15],
-                            *const string,
-                            *const string,
-                            *const string,
-                        >(
+                        error_with_6_args::<_, _, *const string, _, *const string, _, *const string, *const string>(
                             t_2.p(),
                             rt::literal(b"field \0"),
                             context,
@@ -2541,7 +2492,7 @@ impl LayoutVerifier {
                             rt::ok!(require_string(
                                 s,
                                 {
-                                    *t.p() = string::with_s(c"name".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    *t.p() = string::with_value(c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t.live()
                                 },
                                 context
@@ -2556,11 +2507,14 @@ impl LayoutVerifier {
             }
             return;
         }
-        let bits: *const JsonValue =
-            rt::ok!(require(s, &rt::scoped(string::with_s(c"bits".as_ptr(), rt::zeroed!(allocator<i8>))).0, context));
+        let bits: *const JsonValue = rt::ok!(require(
+            s,
+            &rt::scoped(string::with_value(c"bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            context
+        ));
         if !JsonValue::is_array(bits) {
             {
-                report_error_i8_5::<14, *const string, 25, *const string>(
+                report_error::<*const string, _, _, _>(
                     rt::literal(b"layout JSON: \0"),
                     context,
                     rt::literal(b": \"bits\" is not an array\0"),
@@ -2569,23 +2523,14 @@ impl LayoutVerifier {
             };
         }
         let torque_bits: *const vector<BitField, allocator<BitField>> = BitFieldStructType::fields(type_);
-        if JsonArray::size(JsonValue::to_array(bits)) != vector::<BitField, allocator<BitField>>::size(torque_bits) {
+        if JsonArray::size(JsonValue::to_array(bits)) != vector::size(torque_bits) {
             {
                 let mut t = rt::room!(usize);
                 let mut t_2 = rt::room!(usize);
                 rt::temp!(t_3, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_3::<
-                            *const [i8; 7],
-                            *const string,
-                            [i8; 16],
-                            *mut usize,
-                            *const [i8; 27],
-                            *mut usize,
-                            usize,
-                            usize,
-                        >(
+                        error_with_6_args::<_, _, usize, _, usize, _, *mut usize, *mut usize>(
                             t_3.p(),
                             rt::literal(b"field \0"),
                             context,
@@ -2596,7 +2541,7 @@ impl LayoutVerifier {
                             },
                             rt::literal(b" bit field(s), Torque has \0"),
                             {
-                                t_2 = vector::<BitField, allocator<BitField>>::size(torque_bits);
+                                t_2 = vector::size(torque_bits);
                                 &raw mut t_2
                             },
                         );
@@ -2608,12 +2553,12 @@ impl LayoutVerifier {
             return;
         }
         let mut i: usize = 0;
-        while i < vector::<BitField, allocator<BitField>>::size(torque_bits) {
+        while i < vector::size(torque_bits) {
             'next: {
                 let bit: *const JsonValue = JsonArray::index(JsonValue::to_array(bits), i);
                 if !JsonValue::is_object(bit) {
                     {
-                        report_error_i8_5::<14, *const string, 29, *const string>(
+                        report_error::<*const string, _, _, _>(
                             rt::literal(b"layout JSON: \0"),
                             context,
                             rt::literal(b": bit field is not an object\0"),
@@ -2624,7 +2569,7 @@ impl LayoutVerifier {
                 let b: *const JsonObject = JsonValue::to_object(bit);
                 let mut num_bits: usize = rt::ok!(require_size(
                     b,
-                    &rt::scoped(string::with_s(c"num_bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"num_bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                     context
                 ));
                 rt::local!(name, string);
@@ -2632,29 +2577,20 @@ impl LayoutVerifier {
                     name,
                     rt::ok!(require_string(
                         b,
-                        &rt::scoped(string::with_s(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                        &rt::scoped(string::with_value(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                         context
                     )),
                     num_bits,
                     context
                 ));
                 let _name = rt::guard(name);
-                let torque_bit: *const BitField = vector::<BitField, allocator<BitField>>::index(torque_bits, i);
+                let torque_bit: *const BitField = vector::index(torque_bits, i);
                 if !eq(&raw const (*torque_bit).name_and_type.name, name) {
                     {
                         rt::temp!(t, MessageBuilder);
                         MessageBuilder::position(
                             {
-                                error_2::<
-                                    *const [i8; 7],
-                                    *const string,
-                                    [i8; 17],
-                                    *mut usize,
-                                    [i8; 5],
-                                    *mut string,
-                                    [i8; 19],
-                                    *const string,
-                                >(
+                                error_with_8_args(
                                     t.p(),
                                     rt::literal(b"field \0"),
                                     context,
@@ -2674,7 +2610,7 @@ impl LayoutVerifier {
                 }
                 let mut offset: usize = rt::ok!(require_size(
                     b,
-                    &rt::scoped(string::with_s(c"offset".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"offset".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                     context
                 ));
                 if (*torque_bit).offset as usize != offset || (*torque_bit).num_bits as usize != num_bits {
@@ -2682,7 +2618,7 @@ impl LayoutVerifier {
                         rt::temp!(t, MessageBuilder);
                         MessageBuilder::position(
                             {
-                                error_string(
+                                error_usize_string(
                                     t.p(),
                                     rt::literal(b"bit field \0"),
                                     context,
@@ -2727,19 +2663,19 @@ impl LayoutVerifier {
             rt::temp!(t_2, string);
             rt::temp!(t_4, string);
             rt::temp!(t_5, string);
-            add_str_string(
+            add_string(
                 &raw mut context,
                 {
-                    add_copy(
+                    add_string_string_copy(
                         t_5.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_2.p(),
                                 {
-                                    add_copy(
+                                    add_string_string_copy(
                                         t_3.p(),
                                         {
-                                            add_copy_copy_str(t.p(), class_name, c".".as_ptr());
+                                            add_string_copy(t.p(), class_name, c".".as_ptr());
                                             t.live()
                                         },
                                         name,
@@ -2753,7 +2689,7 @@ impl LayoutVerifier {
                         rt::ok!(require_string(
                             record,
                             {
-                                *t_4.p() = string::with_s(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *t_4.p() = string::with_value(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_4.live()
                             },
                             name
@@ -2770,7 +2706,7 @@ impl LayoutVerifier {
                 rt::temp!(t, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_i8_3::<6, *mut string, 19, *const string, 6, *mut string, *const string>(
+                        error_i8_2::<*mut string, *const string, _, _, _, _, _>(
                             t.p(),
                             rt::literal(b"tail \0"),
                             &raw mut context,
@@ -2785,15 +2721,14 @@ impl LayoutVerifier {
             }
             return;
         }
-        if !__optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::has_value_2(
-            &raw const (*field).index.base.base.base.base.base,
-        ) || (*field).index_is_constant
+        if !__optional_storage_base::has_value_2(&raw const (*field).index.base.base.base.base.base)
+            || (*field).index_is_constant
         {
             {
                 rt::temp!(t, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_i8_6::<6, *mut string, 60, *mut string>(
+                        error::<*mut string, _, _, _>(
                             t.p(),
                             rt::literal(b"tail \0"),
                             &raw mut context,
@@ -2808,18 +2743,18 @@ impl LayoutVerifier {
         }
         let mut offset: usize = rt::ok!(require_size(
             record,
-            &rt::scoped(string::with_s(c"offset".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"offset".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             &raw const context
         ));
         if !(*field).offset.base.base.base.base.base.has_value()
-            || *optional::<usize>::deref(&raw const (*field).offset) != offset
+            || *optional::deref(&raw const (*field).offset) != offset
         {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_i8::<6, *mut string, 13, usize, 10, *mut string, 11, *mut usize, string>(
+                        error_3::<_, *mut usize, string, _, _, _, _, *mut string, _>(
                             t_2.p(),
                             rt::literal(b"tail \0"),
                             &raw mut context,
@@ -2828,9 +2763,9 @@ impl LayoutVerifier {
                             rt::literal(b" in C++, \0"),
                             {
                                 if (*field).offset.base.base.base.base.base.has_value() {
-                                    to_string_usize(t.p(), *optional::<usize>::deref(&raw const (*field).offset));
+                                    to_string_usize(t.p(), *optional::deref(&raw const (*field).offset));
                                 } else {
-                                    *t.p() = string::with_s(c"dynamic offset".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    *t.p() = string::with_value(c"dynamic offset".as_ptr(), rt::zeroed!(allocator<i8>));
                                 }
                                 t.live()
                             },
@@ -2844,7 +2779,7 @@ impl LayoutVerifier {
         }
         let mut element_size: usize = rt::ok!(require_size(
             record,
-            &rt::scoped(string::with_s(c"element_size".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"element_size".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             &raw const context
         ));
         let mut torque_element_size: usize = {
@@ -2859,7 +2794,7 @@ impl LayoutVerifier {
                 rt::temp!(t, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_i8::<6, *mut string, 19, usize, 10, *mut usize, 11, *mut usize, *mut usize>(
+                        error_3::<_, *mut usize, *mut usize, _, _, _, _, _, _>(
                             t.p(),
                             rt::literal(b"tail \0"),
                             &raw mut context,
@@ -2891,14 +2826,14 @@ impl LayoutVerifier {
         rt::ok!(expression_key(expected_key, rt::ok!(parse_torque_expression(length))));
         let _expected_key = rt::guard(expected_key);
         rt::local!(torque_key, string);
-        rt::ok!(expression_key(torque_key, (*optional::<ClassFieldIndexInfo>::arrow(&raw const (*field).index)).expr));
+        rt::ok!(expression_key(torque_key, (*optional::arrow(&raw const (*field).index)).expr));
         let _torque_key = rt::guard(torque_key);
         if !eq(torque_key, expected_key) {
             {
                 rt::temp!(t, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_i8_3::<6, *mut string, 14, *const string, 54, *mut string, *const string>(
+                        error_i8_2::<*mut string, *const string, _, _, _, _, _>(
                             t.p(),
                             rt::literal(b"tail \0"),
                             &raw mut context,
@@ -2917,7 +2852,7 @@ impl LayoutVerifier {
             &raw const context,
             field,
             record,
-            &rt::scoped(string::with_s(c"element_storage".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &rt::scoped(string::with_value(c"element_storage".as_ptr(), rt::zeroed!(allocator<i8>))).0
         ));
     }
 
@@ -2932,7 +2867,7 @@ impl LayoutVerifier {
         let storage_value: *const JsonValue = rt::ok!(require(record, key, context));
         if !JsonValue::is_object(storage_value) {
             {
-                report_error_i8_2::<14, *const string, 4, *const string, 19, *const string, *const string>(
+                report_error_i8::<*const string, *const string, _, _, _, _, _>(
                     rt::literal(b"layout JSON: \0"),
                     context,
                     rt::literal(b": \"\0"),
@@ -2945,13 +2880,13 @@ impl LayoutVerifier {
         let storage: *const JsonObject = JsonValue::to_object(storage_value);
         let kind: *const string = rt::ok!(require_string(
             storage,
-            &rt::scoped(string::with_s(c"kind".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"kind".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             context
         ));
         let mut expected: optional<StorageCategory> = category_of_storage_kind(kind);
         if !expected.base.base.base.base.base.has_value() {
             {
-                report_error_i8_2::<14, *const string, 25, *const string, 2, *const string, *const string>(
+                report_error_i8::<*const string, *const string, _, _, _, _, _>(
                     rt::literal(b"layout JSON: \0"),
                     context,
                     rt::literal(b": unknown storage kind \"\0"),
@@ -2962,20 +2897,20 @@ impl LayoutVerifier {
             };
         }
         let actual: StorageCategory = rt::ok!(category_of_torque_type((*field).name_and_type.type_));
-        if actual != *optional::<StorageCategory>::deref_mut(&raw mut expected) {
+        if actual != *optional::deref_mut(&raw mut expected) {
             {
                 let mut t = rt::room!(crate::lib::string_view::string_view);
                 let mut t_2 = rt::room!(crate::lib::string_view::string_view);
                 rt::temp!(t_3, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        rt::ok!(error_string_view(
+                        rt::ok!(error_type_2(
                             t_3.p(),
                             rt::literal(b"field \0"),
                             context,
                             rt::literal(b": \0"),
                             {
-                                t = category_name(*optional::<StorageCategory>::deref_mut(&raw mut expected));
+                                t = category_name(*optional::deref_mut(&raw mut expected));
                                 &raw mut t
                             },
                             rt::literal(b" storage in C++, but the Torque type \0"),
@@ -3010,7 +2945,7 @@ impl LayoutVerifier {
                 rt::temp!(t_3, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_i8::<7, *const string, 3, *const i8, 10, *mut *const i8, 11, *const i8, *const i8>(
+                        error_3::<_, *const i8, *const i8, _, _, *const i8, _, *mut *const i8, _>(
                             t_3.p(),
                             rt::literal(b"field \0"),
                             context,
@@ -3040,16 +2975,16 @@ impl LayoutVerifier {
                 rt::temp!(t_3, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_i8::<
-                            7,
-                            *const string,
-                            22,
+                        error_3::<
+                            _,
                             crate::lib::string_view::string_view,
-                            10,
+                            crate::lib::string_view::string_view,
+                            _,
+                            _,
+                            crate::lib::string_view::string_view,
+                            _,
                             *mut crate::lib::string_view::string_view,
-                            11,
-                            crate::lib::string_view::string_view,
-                            crate::lib::string_view::string_view,
+                            _,
                         >(
                             t_3.p(),
                             rt::literal(b"field \0"),
@@ -3079,7 +3014,7 @@ impl LayoutVerifier {
                 rt::temp!(t, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_i8::<7, *const string, 43, bool, 15, *const bool, 2, *mut bool, *const bool>(
+                        error_3::<_, *mut bool, *const bool, _, _, _, _, _, _>(
                             t.p(),
                             rt::literal(b"field \0"),
                             context,
@@ -3124,14 +3059,14 @@ impl LayoutImporter {
         MapJsonObject::construct(&raw mut (*this).records_by_torque_name);
         MapStringMapSourcePosition::construct(&raw mut (*this).positions);
         MapBitFieldStructDeclaration::construct(&raw mut (*this).bit_field_structs);
-        (*this).new_bit_field_structs = vector::<*mut Declaration, allocator<*mut Declaration>>::new();
+        (*this).new_bit_field_structs = vector::new();
         MapSourceId::construct(&raw mut (*this).source_ids);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         MapSourceId::destroy_4(&raw mut (*this).source_ids);
-        vector::<*mut Declaration, allocator<*mut Declaration>>::destroy_3(&raw mut (*this).new_bit_field_structs);
+        vector::destroy_3(&raw mut (*this).new_bit_field_structs);
         MapBitFieldStructDeclaration::destroy_4(&raw mut (*this).bit_field_structs);
         MapStringMapSourcePosition::destroy_string(&raw mut (*this).positions);
         MapJsonObject::destroy_4(&raw mut (*this).records_by_torque_name);
@@ -3159,13 +3094,11 @@ impl LayoutImporter {
             Ast::declarations(ContextualVariable::<CurrentAst, Ast>::get());
         vector::<*mut Declaration, allocator<*mut Declaration>>::insert_copy_with_last_declaration(
             declarations,
-            __wrap_iter::<*const *mut Declaration>::from_ptr(
-                vector::<*mut Declaration, allocator<*mut Declaration>>::end_mut(declarations),
-            ),
-            vector::<*mut Declaration, allocator<*mut Declaration>>::begin_mut(&raw mut (*this).new_bit_field_structs),
-            vector::<*mut Declaration, allocator<*mut Declaration>>::end_mut(&raw mut (*this).new_bit_field_structs),
+            __wrap_iter::from_ptr(vector::end_mut(declarations)),
+            vector::begin_mut(&raw mut (*this).new_bit_field_structs),
+            vector::end_mut(&raw mut (*this).new_bit_field_structs),
         );
-        vector::<*mut Declaration, allocator<*mut Declaration>>::clear(&raw mut (*this).new_bit_field_structs);
+        vector::clear(&raw mut (*this).new_bit_field_structs);
     }
 
     /// Collect existing bitfield structs before importing the JSON declarations.
@@ -3176,10 +3109,7 @@ impl LayoutImporter {
         this: *mut Self,
         declarations: *const vector<*mut Declaration, allocator<*mut Declaration>>,
     ) {
-        for declaration in rt::values(
-            vector::<*mut Declaration, allocator<*mut Declaration>>::begin(declarations).__i,
-            vector::<*mut Declaration, allocator<*mut Declaration>>::end(declarations).__i,
-        ) {
+        for declaration in rt::values(vector::begin(declarations).__i, vector::end(declarations).__i) {
             let ns: *mut NamespaceDeclaration = NamespaceDeclaration::dynamic_cast(declaration as *mut AstNode);
             if !ns.is_null() {
                 Self::collect_bit_field_structs(this, &raw const (*ns).declarations);
@@ -3188,12 +3118,10 @@ impl LayoutImporter {
             let mut decl: *mut BitFieldStructDeclaration =
                 BitFieldStructDeclaration::dynamic_cast(declaration as *mut AstNode);
             if !decl.is_null() {
-                MapBitFieldStructDeclaration::emplace::<
-                    *mut string,
+                MapBitFieldStructDeclaration::emplace_2::<
+                    _,
                     *mut *mut BitFieldStructDeclaration,
-                    TreeNodeBitFieldStructDeclaration,
-                    *mut string,
-                    *mut *mut BitFieldStructDeclaration,
+                    _,
                     unique_ptr_2<
                         TreeNodeBitFieldStructDeclaration,
                         __tree_node_destructor<allocator<TreeNodeBitFieldStructDeclaration>>,
@@ -3213,7 +3141,7 @@ impl LayoutImporter {
         fallback: SourcePosition,
     ) {
         let fields: *const JsonValue =
-            lookup(record, &rt::scoped(string::with_s(c"fields".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+            lookup(record, &rt::scoped(string::with_value(c"fields".as_ptr(), rt::zeroed!(allocator<i8>))).0);
         if fields.is_null() || !JsonValue::is_array(fields) {
             return;
         }
@@ -3224,14 +3152,14 @@ impl LayoutImporter {
             }
             let storage: *const JsonValue = lookup(
                 JsonValue::to_object(field),
-                &rt::scoped(string::with_s(c"storage".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"storage".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             if storage.is_null() || !JsonValue::is_object(storage) {
                 continue;
             }
             let s: *const JsonObject = JsonValue::to_object(storage);
             let kind: *const JsonValue =
-                lookup(s, &rt::scoped(string::with_s(c"kind".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+                lookup(s, &rt::scoped(string::with_value(c"kind".as_ptr(), rt::zeroed!(allocator<i8>))).0);
             if kind.is_null() || !JsonValue::is_string(kind) || !is_bit_field_kind(JsonValue::to_string(kind)) {
                 continue;
             }
@@ -3243,17 +3171,14 @@ impl LayoutImporter {
                 cpp_name,
                 rt::ok!(require_string(
                     JsonValue::to_object(field),
-                    &rt::scoped(string::with_s(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                     cpp_name
                 )),
                 fallback,
             );
             let it: MapIteratorBitFieldStructDeclaration =
-                MapBitFieldStructDeclaration::find_mut_string_2(&raw mut (*this).bit_field_structs, name);
-            if map::eq::<string, *mut BitFieldStructDeclaration, TreeNodeBitFieldStructDeclaration>(
-                it,
-                MapBitFieldStructDeclaration::end_mut(&raw mut (*this).bit_field_structs),
-            ) {
+                MapBitFieldStructDeclaration::find_mut_string(&raw mut (*this).bit_field_structs, name);
+            if map::eq(it, MapBitFieldStructDeclaration::end_mut(&raw mut (*this).bit_field_structs)) {
                 rt::local!(position_scope, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
                 ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(
                     position_scope,
@@ -3265,13 +3190,13 @@ impl LayoutImporter {
                     rt::temp!(t_2, vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>);
                     rt::temp!(t_3, OptionalStringBasicString);
                     make_node::<
+                        BitFieldStructDeclaration,
                         *mut Identifier,
                         *mut TypeExpression,
-                        *mut vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>,
-                        *mut OptionalStringBasicString,
-                        BitFieldStructDeclaration,
                         vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>,
                         OptionalStringBasicString,
+                        *mut vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>,
+                        *mut OptionalStringBasicString,
                     >(
                         make_node_identifier_string({
                             *t.p() = string::new_copy(name);
@@ -3279,13 +3204,7 @@ impl LayoutImporter {
                         }),
                         rt::ok!(Self::bit_field_parent(this, cpp_name, s)),
                         {
-                            rt::ok!(Self::bit_field_entries(
-                                t_2.p(),
-                                this,
-                                cpp_name,
-                                s,
-                                std::ptr::null::<vector<SourcePosition, allocator<SourcePosition>>>()
-                            ));
+                            rt::ok!(Self::bit_field_entries(t_2.p(), this, cpp_name, s, ptr::null()));
                             t_2.live()
                         },
                         {
@@ -3294,18 +3213,12 @@ impl LayoutImporter {
                         },
                     )
                 };
-                MapBitFieldStructDeclaration::emplace::<
-                    *const string,
-                    *mut *mut BitFieldStructDeclaration,
-                    TreeNodeBitFieldStructDeclaration,
-                    *const string,
-                    *mut *mut BitFieldStructDeclaration,
-                    (),
-                >(&raw mut (*this).bit_field_structs, name, &raw mut decl);
-                vector::<*mut Declaration, allocator<*mut Declaration>>::push_back_move_7(
-                    &raw mut (*this).new_bit_field_structs,
-                    decl as *mut Declaration,
+                MapBitFieldStructDeclaration::emplace_2::<*const string, *mut *mut BitFieldStructDeclaration, _, ()>(
+                    &raw mut (*this).bit_field_structs,
+                    name,
+                    &raw mut decl,
                 );
+                vector::push_back_move_6(&raw mut (*this).new_bit_field_structs, decl as *mut Declaration);
                 continue;
             }
             // Declared in .tq, or already imported for another member: build at
@@ -3324,29 +3237,19 @@ impl LayoutImporter {
                 parent = rt::ok!(Self::bit_field_parent(this, cpp_name, s));
                 {
                     rt::temp!(t, vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>);
-                    vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::assign_move_move_2(
-                        &raw mut entries,
-                        {
-                            rt::ok!(Self::bit_field_entries(
-                                t.p(),
-                                this,
-                                cpp_name,
-                                s,
-                                std::ptr::null::<vector<SourcePosition, allocator<SourcePosition>>>()
-                            ));
-                            t.live()
-                        },
-                    );
+                    vector::assign_move_move_2(&raw mut entries, {
+                        rt::ok!(Self::bit_field_entries(t.p(), this, cpp_name, s, ptr::null()));
+                        t.live()
+                    });
                 }
             }
             if !rt::ok!(Self::bit_field_structs_equivalent(this, decl, parent, &raw const entries)) {
                 continue;
             }
             rt::scoped!(vector<SourcePosition, allocator<SourcePosition>>, torque_positions = vector::<SourcePosition, allocator<SourcePosition>>::new());
-            for f in rt::each(
-                vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::begin_mut(&raw mut (*decl).fields).__i,
-                vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::end_mut(&raw mut (*decl).fields).__i,
-            ) {
+            for f in
+                rt::each(vector::begin_mut(&raw mut (*decl).fields).__i, vector::end_mut(&raw mut (*decl).fields).__i)
+            {
                 vector::<SourcePosition, allocator<SourcePosition>>::push_back_copy_source_position(
                     &raw mut torque_positions,
                     &raw const (*(*f).name_and_type.name).base.pos,
@@ -3361,13 +3264,10 @@ impl LayoutImporter {
             (*decl).parent = rt::ok!(Self::bit_field_parent(this, cpp_name, s));
             {
                 rt::temp!(t, vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>);
-                vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::assign_move_move_2(
-                    &raw mut (*decl).fields,
-                    {
-                        rt::ok!(Self::bit_field_entries(t.p(), this, cpp_name, s, &raw const torque_positions));
-                        t.live()
-                    },
-                );
+                vector::assign_move_move_2(&raw mut (*decl).fields, {
+                    rt::ok!(Self::bit_field_entries(t.p(), this, cpp_name, s, &raw const torque_positions));
+                    t.live()
+                });
             }
         }
     }
@@ -3406,16 +3306,7 @@ impl LayoutImporter {
                 rt::temp!(t_3, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_3::<
-                            *const [i8; 17],
-                            *const string,
-                            [i8; 15],
-                            *mut string,
-                            *const [i8; 7],
-                            *mut string,
-                            string,
-                            string,
-                        >(
+                        error_with_6_args::<_, _, string, _, string, _, *mut string, *mut string>(
                             t_3.p(),
                             rt::literal(b"bitfield struct \0"),
                             name,
@@ -3437,38 +3328,25 @@ impl LayoutImporter {
             }
             return false;
         }
-        if vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::size(&raw const (*decl).fields)
-            != vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::size(built)
-        {
+        if vector::size(&raw const (*decl).fields) != vector::size(built) {
             {
                 let mut t = rt::room!(usize);
                 let mut t_2 = rt::room!(usize);
                 rt::temp!(t_3, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_3::<
-                            *const [i8; 17],
-                            *const string,
-                            [i8; 16],
-                            *mut usize,
-                            *const [i8; 16],
-                            *mut usize,
-                            usize,
-                            usize,
-                        >(
+                        error_with_6_args::<_, _, usize, _, usize, _, *mut usize, *mut usize>(
                             t_3.p(),
                             rt::literal(b"bitfield struct \0"),
                             name,
                             rt::literal(b": .tq declares \0"),
                             {
-                                t = vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::size(
-                                    &raw const (*decl).fields,
-                                );
+                                t = vector::size(&raw const (*decl).fields);
                                 &raw mut t
                             },
                             rt::literal(b" field(s), C++ \0"),
                             {
-                                t_2 = vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::size(built);
+                                t_2 = vector::size(built);
                                 &raw mut t_2
                             },
                         );
@@ -3482,55 +3360,30 @@ impl LayoutImporter {
         let mut equivalent = true;
         let mut offset: isize = 0;
         let mut i: usize = 0;
-        while i < vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::size(built) {
+        while i < vector::size(built) {
             {
-                offset = if (*vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::index(
-                    &raw const (*decl).fields,
-                    i,
-                ))
-                .offset
-                .to_bool()
-                {
-                    *optional::<i32>::deref(
-                        &raw const (*vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::index(
-                            &raw const (*decl).fields,
-                            i,
-                        ))
-                        .offset,
-                    ) as isize
+                offset = if (*vector::index(&raw const (*decl).fields, i)).offset.to_bool() {
+                    *optional::deref(&raw const (*vector::index(&raw const (*decl).fields, i)).offset) as isize
                 } else {
                     offset
                 };
                 let mut a = rt::room!(string);
-                rt::ok!(Self::bit_field_key(
-                    &raw mut a,
-                    vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::index(&raw const (*decl).fields, i),
-                    offset
-                ));
+                rt::ok!(Self::bit_field_key(&raw mut a, vector::index(&raw const (*decl).fields, i), offset));
                 let _a = rt::guard(&raw mut a);
                 let mut b = rt::room!(string);
                 rt::ok!(Self::bit_field_key(
                     &raw mut b,
-                    vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::index(built, i),
-                    *optional::<i32>::deref(
-                        &raw const (*vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::index(built, i))
-                            .offset
-                    ) as isize
+                    vector::index(built, i),
+                    *optional::deref(&raw const (*vector::index(built, i)).offset) as isize
                 ));
                 let _b = rt::guard(&raw mut b);
-                offset = offset.wrapping_add(
-                    (*vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::index(
-                        &raw const (*decl).fields,
-                        i,
-                    ))
-                    .num_bits as isize,
-                );
+                offset = offset.wrapping_add((*vector::index(&raw const (*decl).fields, i)).num_bits as isize);
                 if !eq(&raw const a, &raw const b) {
                     {
                         rt::temp!(t, MessageBuilder);
                         MessageBuilder::position(
                             {
-                                error_i8::<17, *const string, 14, string, 27, *mut string, 2, *mut string, *mut string>(
+                                error_3::<_, *mut string, *mut string, _, _, _, _, _, _>(
                                     t.p(),
                                     rt::literal(b"bitfield struct \0"),
                                     name,
@@ -3542,14 +3395,7 @@ impl LayoutImporter {
                                 );
                                 t.live()
                             },
-                            (*(*vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::index(
-                                &raw const (*decl).fields,
-                                i,
-                            ))
-                            .name_and_type
-                            .name)
-                                .base
-                                .pos,
+                            (*(*vector::index(&raw const (*decl).fields, i)).name_and_type.name).base.pos,
                         );
                     }
                     equivalent = false;
@@ -3571,22 +3417,22 @@ impl LayoutImporter {
             rt::temp!(t_2, string);
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
-            add(
+            add_string_string(
                 ret,
                 {
-                    add_str_string(
+                    add_string(
                         t_7.p(),
                         {
-                            add(
+                            add_string_string(
                                 t_2.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_3.p(),
                                         {
-                                            add(
+                                            add_string_string(
                                                 t_4.p(),
                                                 {
-                                                    add_copy_copy_str(
+                                                    add_string_copy(
                                                         t.p(),
                                                         &raw const (*(*field).name_and_type.name).value,
                                                         c": ".as_ptr(),
@@ -3633,15 +3479,15 @@ impl LayoutImporter {
         if eq_str(
             rt::ok!(require_string(
                 storage,
-                &rt::scoped(string::with_s(c"kind".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"kind".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 context
             )),
             c"smi_bitfield".as_ptr(),
         ) {
             return Self::named_type(
                 this,
-                &rt::scoped(string::with_s(c"uint31".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                std::ptr::null_mut::<TypeExpression>(),
+                &rt::scoped(string::with_value(c"uint31".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                ptr::null_mut(),
             );
         }
         {
@@ -3657,7 +3503,7 @@ impl LayoutImporter {
                             rt::ok!(require_size(
                                 storage,
                                 {
-                                    *t.p() = string::with_s(c"width".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    *t.p() = string::with_value(c"width".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t.live()
                                 },
                                 context
@@ -3668,7 +3514,7 @@ impl LayoutImporter {
                     });
                     t_3.live()
                 },
-                std::ptr::null_mut::<TypeExpression>(),
+                ptr::null_mut(),
             )
         }
     }
@@ -3685,12 +3531,12 @@ impl LayoutImporter {
     ) {
         let bits: *const JsonValue = rt::ok!(require(
             storage,
-            &rt::scoped(string::with_s(c"bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             context
         ));
         if !JsonValue::is_array(bits) || JsonArray::empty(JsonValue::to_array(bits)) {
             {
-                report_error_i8_5::<14, *const string, 26, *const string>(
+                report_error::<*const string, _, _, _>(
                     rt::literal(b"layout JSON: \0"),
                     context,
                     rt::literal(b": bitfield without fields\0"),
@@ -3698,13 +3544,13 @@ impl LayoutImporter {
                 return rt::nothing();
             };
         }
-        *ret = vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::new();
+        *ret = vector::new();
         let _fields = rt::guard(ret);
         let range: *const JsonArray = JsonValue::to_array(bits);
         for bit in rt::each(JsonArray::begin(range).__i, JsonArray::end(range).__i) {
             if !JsonValue::is_object(bit) {
                 {
-                    report_error_i8_5::<14, *const string, 29, *const string>(
+                    report_error::<*const string, _, _, _>(
                         rt::literal(b"layout JSON: \0"),
                         context,
                         rt::literal(b": bit field is not an object\0"),
@@ -3715,22 +3561,22 @@ impl LayoutImporter {
             let b: *const JsonObject = JsonValue::to_object(bit);
             let cpp_name: *const string = rt::ok!(require_string(
                 b,
-                &rt::scoped(string::with_s(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 context
             ));
             let num_bits: usize = rt::ok!(require_size(
                 b,
-                &rt::scoped(string::with_s(c"num_bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"num_bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 context
             ));
             let offset: usize = rt::ok!(require_size(
                 b,
-                &rt::scoped(string::with_s(c"offset".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"offset".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 context
             ));
             if offset > 64 || num_bits > 64 {
                 {
-                    report_error_i8_5::<14, *const string, 28, *const string>(
+                    report_error::<*const string, _, _, _>(
                         rt::literal(b"layout JSON: \0"),
                         context,
                         rt::literal(b": bit field exceeds 64 bits\0"),
@@ -3742,10 +3588,7 @@ impl LayoutImporter {
             ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct_from_source_position(
                 position_scope,
                 if !positions.is_null() {
-                    vector::<SourcePosition, allocator<SourcePosition>>::at_2(
-                        positions,
-                        vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::size(ret),
-                    )
+                    vector::at_usize(positions, vector::size(ret))
                 } else {
                     ContextualVariable::<CurrentSourcePosition, SourcePosition>::get()
                 },
@@ -3757,7 +3600,7 @@ impl LayoutImporter {
                 rt::temp!(t_5, string);
                 rt::temp!(t_3, string);
                 rt::temp!(t_2, string);
-                vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::push_back_move_9(
+                vector::push_back_move_8(
                     ret,
                     &mut BitFieldDeclaration {
                         name_and_type: NameAndTypeExpression {
@@ -3773,8 +3616,10 @@ impl LayoutImporter {
                                             *t_5.p() = string::new_copy(rt::ok!(require_string(
                                                 b,
                                                 {
-                                                    *t_4.p() =
-                                                        string::with_s(c"type".as_ptr(), rt::zeroed!(allocator<i8>));
+                                                    *t_4.p() = string::with_value(
+                                                        c"type".as_ptr(),
+                                                        rt::zeroed!(allocator<i8>),
+                                                    );
                                                     t_4.live()
                                                 },
                                                 context
@@ -3785,11 +3630,11 @@ impl LayoutImporter {
                                     });
                                     t_2.live()
                                 },
-                                std::ptr::null_mut::<TypeExpression>(),
+                                ptr::null_mut(),
                             ),
                         },
                         num_bits: num_bits as i32,
-                        offset: optional::<i32>::from_v(offset as i32),
+                        offset: optional::from_value(offset as i32),
                     },
                 );
             }
@@ -3805,12 +3650,12 @@ impl LayoutImporter {
         let _document_value = rt::guard(document_value);
         let classes: *const JsonValue = rt::ok!(require(
             JsonValue::to_object_mut(document_value),
-            &rt::scoped(string::with_s(c"classes".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            &rt::scoped(string::with_s(c"positions".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &rt::scoped(string::with_value(c"classes".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"positions".as_ptr(), rt::zeroed!(allocator<i8>))).0
         ));
         if !JsonValue::is_array(classes) {
             {
-                report_error::<*const [i8; 49], *const [i8; 49]>(rt::literal(
+                report_error_with_arg::<*const [i8; 49], _>(rt::literal(
                     b"layout JSON: positions \"classes\" is not an array\0",
                 ));
                 return rt::nothing();
@@ -3820,7 +3665,7 @@ impl LayoutImporter {
         for entry in rt::each(JsonArray::begin(range).__i, JsonArray::end(range).__i) {
             if !JsonValue::is_object(entry) {
                 {
-                    report_error::<*const [i8; 46], *const [i8; 46]>(rt::literal(
+                    report_error_with_arg::<*const [i8; 46], _>(rt::literal(
                         b"layout JSON: positions entry is not an object\0",
                     ));
                     return rt::nothing();
@@ -3829,17 +3674,17 @@ impl LayoutImporter {
             let object: *const JsonObject = JsonValue::to_object(entry);
             let cpp_name: *const string = rt::ok!(require_string(
                 object,
-                &rt::scoped(string::with_s(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &rt::scoped(string::with_s(c"positions".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                &rt::scoped(string::with_value(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"positions".as_ptr(), rt::zeroed!(allocator<i8>))).0
             ));
             let members: *const JsonValue = rt::ok!(require(
                 object,
-                &rt::scoped(string::with_s(c"members".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"members".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 cpp_name
             ));
             if !JsonValue::is_object(members) {
                 {
-                    report_error_i8_5::<14, *const string, 29, *const string>(
+                    report_error::<*const string, _, _, _>(
                         rt::literal(b"layout JSON: \0"),
                         cpp_name,
                         rt::literal(b": \"members\" is not an object\0"),
@@ -3848,17 +3693,17 @@ impl LayoutImporter {
                 };
             }
             let class_positions: *mut MapSourcePosition =
-                MapStringMapSourcePosition::index_copy_string_map(&raw mut (*this).positions, cpp_name);
+                MapStringMapSourcePosition::index_copy_string_basic_string_map(&raw mut (*this).positions, cpp_name);
             let range_2: *const JsonObject = JsonValue::to_object(members);
             let mut begin: MapConstIteratorJsonValue = JsonObject::begin(range_2);
             let end: MapConstIteratorJsonValue = JsonObject::end(range_2);
-            while ne_tree_const_iterator::<string, JsonValue, TreeNodeJsonValue>(begin, end) {
+            while ne_tree_const_iterator(begin, end) {
                 let parts: *const pair<string, JsonValue> = MapConstIteratorJsonValue::deref(&raw const begin);
                 let member = &raw const (*parts).first;
                 let value = &raw const (*parts).second;
                 if !JsonValue::is_string(value) {
                     {
-                        report_error_i8_2::<14, *const string, 2, *const string, 27, *const string, *const string>(
+                        report_error_i8::<*const string, *const string, _, _, _, _, _>(
                             rt::literal(b"layout JSON: \0"),
                             cpp_name,
                             rt::literal(b".\0"),
@@ -3868,15 +3713,10 @@ impl LayoutImporter {
                         return rt::nothing();
                     };
                 }
-                MapSourcePosition::emplace::<
-                    *const string,
-                    *mut SourcePosition,
-                    TreeNodeSourcePosition,
-                    *const string,
-                    SourcePosition,
-                    (),
-                >(
-                    class_positions, member, &mut rt::ok!(Self::parse_position(this, JsonValue::to_string(value)))
+                MapSourcePosition::emplace_2::<_, SourcePosition, *mut SourcePosition, ()>(
+                    class_positions,
+                    member,
+                    &mut rt::ok!(Self::parse_position(this, JsonValue::to_string(value))),
                 );
                 MapConstIteratorJsonValue::inc(&raw mut begin);
             }
@@ -3891,18 +3731,15 @@ impl LayoutImporter {
         fallback: SourcePosition,
     ) -> SourcePosition {
         let class_it: MapIteratorStringMap =
-            MapStringMapSourcePosition::find_mut_string_2(&raw mut (*this).positions, class_cpp_name);
-        if map::eq::<string, MapSourcePosition, TreeNodeStringMapSourcePosition>(
-            class_it,
-            MapStringMapSourcePosition::end_mut(&raw mut (*this).positions),
-        ) {
+            MapStringMapSourcePosition::find_mut_string(&raw mut (*this).positions, class_cpp_name);
+        if map::eq(class_it, MapStringMapSourcePosition::end_mut(&raw mut (*this).positions)) {
             return fallback;
         }
-        let member_it: MapIteratorSourcePosition = MapSourcePosition::find_mut_string_2(
+        let member_it: MapIteratorSourcePosition = MapSourcePosition::find_mut_string(
             &raw mut (*MapIteratorStringMap::arrow(&raw const class_it)).second,
             member_cpp_name,
         );
-        if map::eq::<string, SourcePosition, TreeNodeSourcePosition>(
+        if map::eq(
             member_it,
             MapSourcePosition::end_mut(&raw mut (*MapIteratorStringMap::arrow(&raw const class_it)).second),
         ) {
@@ -3913,10 +3750,7 @@ impl LayoutImporter {
 
     #[inline]
     pub unsafe fn import(this: *mut Self, declarations: *const vector<*mut Declaration, allocator<*mut Declaration>>) {
-        for declaration in rt::values(
-            vector::<*mut Declaration, allocator<*mut Declaration>>::begin(declarations).__i,
-            vector::<*mut Declaration, allocator<*mut Declaration>>::end(declarations).__i,
-        ) {
+        for declaration in rt::values(vector::begin(declarations).__i, vector::end(declarations).__i) {
             let ns: *mut NamespaceDeclaration = NamespaceDeclaration::dynamic_cast(declaration as *mut AstNode);
             if !ns.is_null() {
                 rt::ok!(Self::import(this, &raw const (*ns).declarations));
@@ -3926,7 +3760,7 @@ impl LayoutImporter {
             if decl.is_null() {
                 continue;
             }
-            if bitand_4::<ClassFlag, i32>((*decl).flags, ClassFlag::CppObjectLayoutDefinition).not() {
+            if bitand_4((*decl).flags, ClassFlag::CppObjectLayoutDefinition).not() {
                 continue;
             }
             rt::ok!(Self::import_class(this, decl));
@@ -3936,19 +3770,16 @@ impl LayoutImporter {
     #[inline]
     pub unsafe fn import_class(this: *mut Self, decl: *mut ClassDeclaration) {
         let name = &raw const (*(*decl).base.name).value;
-        let body_less = bitand_4::<ClassFlag, i32>((*decl).flags, ClassFlag::UndefinedLayout).to_i32() != 0;
-        let it: MapIteratorJsonObject = MapJsonObject::find_mut_string_2(&raw mut (*this).records_by_torque_name, name);
-        if map::eq::<string, *const JsonObject, TreeNodeJsonObject>(
-            it,
-            MapJsonObject::end_mut(&raw mut (*this).records_by_torque_name),
-        ) {
+        let body_less = bitand_4((*decl).flags, ClassFlag::UndefinedLayout).to_mask_type() != 0;
+        let it: MapIteratorJsonObject = MapJsonObject::find_mut_string(&raw mut (*this).records_by_torque_name, name);
+        if map::eq(it, MapJsonObject::end_mut(&raw mut (*this).records_by_torque_name)) {
             // Classes without a record, such as templates, keep their .tq fields.
             if body_less {
                 {
                     rt::temp!(t, MessageBuilder);
                     MessageBuilder::position(
                         {
-                            error_i8_6::<7, *const string, 115, *const string>(t.p(), rt::literal(b"class \0"), name, rt::literal(b" has no layout record; a @cppObjectLayoutDefinition class without a .tq body takes its fields from the layout JSON\0"));
+                            error::<*const string, _, _, _>(t.p(), rt::literal(b"class \0"), name, rt::literal(b" has no layout record; a @cppObjectLayoutDefinition class without a .tq body takes its fields from the layout JSON\0"));
                             t.live()
                         },
                         (*(decl as *mut AstNode)).pos,
@@ -3962,7 +3793,7 @@ impl LayoutImporter {
         torque_super_name(torque_base, (*decl).super_);
         let _torque_base = rt::guard(torque_base);
         let mut groups = rt::room!(vector<*const JsonObject, allocator<*const JsonObject>>);
-        rt::ok!(collapse_cpp_only_bases::<ImportClassClosure>(
+        rt::ok!(collapse_cpp_only_bases(
             &raw mut groups,
             record,
             name,
@@ -3972,16 +3803,13 @@ impl LayoutImporter {
         let _groups = rt::guard(&raw mut groups);
         // Members of C++-only bases belong to this class, including any bit field
         // groups among them.
-        for group in rt::values(
-            vector::<*const JsonObject, allocator<*const JsonObject>>::begin_mut(&raw mut groups).__i,
-            vector::<*const JsonObject, allocator<*const JsonObject>>::end_mut(&raw mut groups).__i,
-        ) {
+        for group in rt::values(vector::begin_mut(&raw mut groups).__i, vector::end_mut(&raw mut groups).__i) {
             rt::ok!(Self::import_bit_field_structs(
                 this,
                 group,
                 rt::ok!(require_string(
                     group,
-                    &rt::scoped(string::with_s(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                     name
                 )),
                 (*(decl as *mut AstNode)).pos
@@ -3995,7 +3823,7 @@ impl LayoutImporter {
             return;
         }
         if matches!(tail_representation, TailRepresentation::None) {
-            tail_record = std::ptr::null::<JsonObject>();
+            tail_record = ptr::null();
         }
         // Use C++ positions for diagnostics and strict comparison first.
         let mut fields = rt::room!(vector<ClassFieldExpression, allocator<ClassFieldExpression>>);
@@ -4008,7 +3836,7 @@ impl LayoutImporter {
             tail_record,
             tail_representation,
             (*(decl as *mut AstNode)).pos,
-            std::ptr::null::<vector<SourcePosition, allocator<SourcePosition>>>()
+            ptr::null()
         ));
         let _fields = rt::guard(&raw mut fields);
         // Replace a .tq field block only if the built fields are equivalent.
@@ -4018,21 +3846,17 @@ impl LayoutImporter {
         // Rebuild accepted fields at Torque positions so generated accessors stay
         // in the same compilation units as on the legacy path.
         rt::scoped!(vector<SourcePosition, allocator<SourcePosition>>, torque_positions = vector::<SourcePosition, allocator<SourcePosition>>::new());
-        vector::<SourcePosition, allocator<SourcePosition>>::reserve_5(
-            &raw mut torque_positions,
-            vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::size(&raw const fields),
-        );
+        vector::reserve_4(&raw mut torque_positions, vector::size(&raw const fields));
         if body_less {
-            vector::<SourcePosition, allocator<SourcePosition>>::resize_with_x_source_position(
+            vector::<SourcePosition, allocator<SourcePosition>>::resize_with_value_source_position(
                 &raw mut torque_positions,
-                vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::size(&raw const fields),
+                vector::size(&raw const fields),
                 &raw const (*(decl as *mut AstNode)).pos,
             );
         } else {
-            for field in rt::each(
-                vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::begin_mut(&raw mut (*decl).fields).__i,
-                vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::end_mut(&raw mut (*decl).fields).__i,
-            ) {
+            for field in
+                rt::each(vector::begin_mut(&raw mut (*decl).fields).__i, vector::end_mut(&raw mut (*decl).fields).__i)
+            {
                 vector::<SourcePosition, allocator<SourcePosition>>::push_back_copy_source_position(
                     &raw mut torque_positions,
                     &raw const (*(*field).name_and_type.name).base.pos,
@@ -4041,7 +3865,7 @@ impl LayoutImporter {
         }
         {
             rt::temp!(t, vector<ClassFieldExpression, allocator<ClassFieldExpression>>);
-            vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::assign_move_vector(&raw mut fields, {
+            vector::assign_move_vector(&raw mut fields, {
                 rt::ok!(Self::build_fields(
                     t.p(),
                     this,
@@ -4056,10 +3880,7 @@ impl LayoutImporter {
                 t.live()
             });
         }
-        vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::assign_move_vector(
-            &raw mut (*decl).fields,
-            &raw mut fields,
-        );
+        vector::assign_move_vector(&raw mut (*decl).fields, &raw mut fields);
         ClassFlags::bitand_assign_flags(
             &raw mut (*decl).flags,
             ClassFlags::from_flag_class_flag(ClassFlag::UndefinedLayout).bitnot(),
@@ -4091,7 +3912,7 @@ impl LayoutImporter {
         mut default_position: SourcePosition,
         mut positions: *const vector<SourcePosition, allocator<SourcePosition>>,
     ) {
-        *ret = vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::new();
+        *ret = vector::new();
         let _fields = rt::guard(ret);
         rt::local!(cpp_names_by_torque_name, MapStringBasicStringString);
         MapStringBasicStringString::construct(cpp_names_by_torque_name);
@@ -4105,13 +3926,10 @@ impl LayoutImporter {
             default_position: &raw mut default_position,
             class_record,
         };
-        for group in rt::values(
-            vector::<*const JsonObject, allocator<*const JsonObject>>::begin(groups).__i,
-            vector::<*const JsonObject, allocator<*const JsonObject>>::end(groups).__i,
-        ) {
+        for group in rt::values(vector::begin(groups).__i, vector::end(groups).__i) {
             let owner: *const string = rt::ok!(require_string(
                 group,
-                &rt::scoped(string::with_s(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 class_name
             ));
             let range: *const JsonArray = rt::ok!(require_fields(group, class_name));
@@ -4129,8 +3947,8 @@ impl LayoutImporter {
                 &raw const build,
                 tail_record,
                 rt::ok!(require_string(
-                    *vector::<*const JsonObject, allocator<*const JsonObject>>::back(groups),
-                    &rt::scoped(string::with_s(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    *vector::<*const JsonObject, allocator<*const JsonObject>>::back_json_object(groups),
+                    &rt::scoped(string::with_value(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                     class_name
                 )),
                 /* is_tail= */ true
@@ -4165,21 +3983,18 @@ impl BuildFieldsClosure {
         let _torque_name = rt::guard(torque_name);
         let cpp_name: *const string = rt::ok!(require_string(
             field_record,
-            &rt::scoped(string::with_s(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             (*this).class_name
         ));
         let pair { first: name_it, second: inserted } =
-            MapStringBasicStringString::emplace::<
-                *mut string,
-                *const string,
-                TreeNodeStringConst,
-                *mut string,
-                *const string,
-                UniquePtrStringValueTypeString,
-            >((*this).cpp_names_by_torque_name, torque_name, cpp_name);
+            MapStringBasicStringString::emplace_2::<_, *const string, _, UniquePtrStringValueTypeString>(
+                (*this).cpp_names_by_torque_name,
+                torque_name,
+                cpp_name,
+            );
         if !inserted {
             {
-                report_error_2::<*const [i8; 25], *mut string, [i8; 6], string, [i8; 11], string, [i8; 27], *mut string>(
+                report_error_with_8_args(
                     rt::literal(b"layout JSON: C++ fields \0"),
                     &raw mut (*MapIteratorStringConst::arrow(&raw const name_it)).second,
                     rt::literal(b" and \0"),
@@ -4193,16 +4008,13 @@ impl BuildFieldsClosure {
             };
         }
         let position: SourcePosition = if !(*(*this).positions).is_null() {
-            *vector::<SourcePosition, allocator<SourcePosition>>::at_2(
-                *(*this).positions,
-                vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::size((*this).fields),
-            )
+            *vector::at_usize(*(*this).positions, vector::size((*this).fields))
         } else {
             LayoutImporter::member_position((*this).this_, owner_cpp_name, cpp_name, *(*this).default_position)
         };
         {
             rt::temp!(t_2, ClassFieldExpression);
-            vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::push_back_move_8((*this).fields, {
+            vector::push_back_move_7((*this).fields, {
                 if is_tail {
                     rt::ok!(LayoutImporter::build_tail(
                         t_2.p(),
@@ -4235,49 +4047,34 @@ impl LayoutImporter {
         declared: *const vector<ClassFieldExpression, allocator<ClassFieldExpression>>,
         built: *const vector<ClassFieldExpression, allocator<ClassFieldExpression>>,
     ) -> bool {
-        if vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::size(declared)
-            != vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::size(built)
-        {
+        if vector::size(declared) != vector::size(built) {
             {
                 let mut t = rt::room!(usize);
                 let mut t_2 = rt::room!(usize);
                 rt::temp!(t_3, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        error_3::<
-                            *const [i8; 7],
-                            *const string,
-                            [i8; 16],
-                            *mut usize,
-                            *const [i8; 16],
-                            *mut usize,
-                            usize,
-                            usize,
-                        >(
+                        error_with_6_args::<_, _, usize, _, usize, _, *mut usize, *mut usize>(
                             t_3.p(),
                             rt::literal(b"class \0"),
                             class_name,
                             rt::literal(b": .tq declares \0"),
                             {
-                                t = vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::size(declared);
+                                t = vector::size(declared);
                                 &raw mut t
                             },
                             rt::literal(b" field(s), C++ \0"),
                             {
-                                t_2 = vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::size(built);
+                                t_2 = vector::size(built);
                                 &raw mut t_2
                             },
                         );
                         t_3.live()
                     },
-                    *if vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::empty(declared) {
+                    *if vector::empty(declared) {
                         ContextualVariable::<CurrentSourcePosition, SourcePosition>::get()
                     } else {
-                        &raw mut (*(*vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::front(declared))
-                            .name_and_type
-                            .name)
-                            .base
-                            .pos
+                        &raw mut (*(*vector::front(declared)).name_and_type.name).base.pos
                     },
                 );
             }
@@ -4285,34 +4082,27 @@ impl LayoutImporter {
         }
         let mut equivalent = true;
         let mut i: usize = 0;
-        while i < vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::size(declared) {
+        while i < vector::size(declared) {
             {
                 // Errors building comparison keys should point at this field.
                 rt::local!(position_scope, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
                 ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(
                     position_scope,
-                    &raw mut (*(*vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::index(declared, i))
-                        .name_and_type
-                        .name)
-                        .base
-                        .pos,
+                    &raw mut (*(*vector::index(declared, i)).name_and_type.name).base.pos,
                 );
                 let _position_scope = rt::guard(position_scope);
                 rt::local!(a, string);
-                rt::ok!(field_key(
-                    a,
-                    vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::index(declared, i)
-                ));
+                rt::ok!(field_key(a, vector::index(declared, i)));
                 let _a = rt::guard(a);
                 rt::local!(b, string);
-                rt::ok!(field_key(b, vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::index(built, i)));
+                rt::ok!(field_key(b, vector::index(built, i)));
                 let _b = rt::guard(b);
                 if !eq(a, b) {
                     {
                         rt::temp!(t, MessageBuilder);
                         MessageBuilder::position(
                             {
-                                error_i8::<7, *const string, 14, string, 27, *mut string, 2, *mut string, *mut string>(
+                                error_3::<_, *mut string, *mut string, _, _, _, _, _, _>(
                                     t.p(),
                                     rt::literal(b"class \0"),
                                     class_name,
@@ -4324,11 +4114,7 @@ impl LayoutImporter {
                                 );
                                 t.live()
                             },
-                            (*(*vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::index(declared, i))
-                                .name_and_type
-                                .name)
-                                .base
-                                .pos,
+                            (*(*vector::index(declared, i)).name_and_type.name).base.pos,
                         );
                     }
                     equivalent = false;
@@ -4353,10 +4139,10 @@ impl LayoutImporter {
         let mut context = rt::room!(string);
         {
             rt::temp!(t, string);
-            add_copy(
+            add_string_string_copy(
                 &raw mut context,
                 {
-                    add_copy_copy_str(t.p(), class_name, c".".as_ptr());
+                    add_string_copy(t.p(), class_name, c".".as_ptr());
                     t.live()
                 },
                 name,
@@ -4367,12 +4153,12 @@ impl LayoutImporter {
         ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(position_scope, &raw mut position);
         let _position_scope = rt::guard(position_scope);
         let mut index: optional<ClassFieldIndexInfo> = optional::<ClassFieldIndexInfo>::new();
-        if !lookup(record, &rt::scoped(string::with_s(c"array_extent".as_ptr(), rt::zeroed!(allocator<i8>))).0)
+        if !lookup(record, &rt::scoped(string::with_value(c"array_extent".as_ptr(), rt::zeroed!(allocator<i8>))).0)
             .is_null()
         {
             let extent: usize = rt::ok!(require_size(
                 record,
-                &rt::scoped(string::with_s(c"array_extent".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"array_extent".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 &raw const context
             ));
             let extent_name: *const string = rt::ok!(annotation_argument(
@@ -4386,7 +4172,7 @@ impl LayoutImporter {
             } else {
                 make_node_integer_literal_expression(IntegerLiteral::with_negative(false, extent)) as *mut Expression
             };
-            optional::<ClassFieldIndexInfo>::assign_v_class_field_index_info(
+            optional::<ClassFieldIndexInfo>::assign_value_class_field_index_info(
                 &raw mut index,
                 ClassFieldIndexInfo { expr: extent_expr, optional: false },
             );
@@ -4398,7 +4184,7 @@ impl LayoutImporter {
             if rt::ok!(require_size(
                 record,
                 {
-                    *t.p() = string::with_s(c"size".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"size".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 },
                 &raw const context
@@ -4407,14 +4193,14 @@ impl LayoutImporter {
                 Self::named_type(
                     this,
                     {
-                        *t_2.p() = string::with_s(c"void".as_ptr(), rt::zeroed!(allocator<i8>));
+                        *t_2.p() = string::with_value(c"void".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
-                    std::ptr::null_mut::<TypeExpression>(),
+                    ptr::null_mut(),
                 )
             } else {
                 rt::ok!(Self::build_field_type(this, &raw const context, record, {
-                    *t_3.p() = string::with_s(c"storage".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_3.p() = string::with_value(c"storage".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }))
             }
@@ -4465,10 +4251,10 @@ impl LayoutImporter {
         let mut context = rt::room!(string);
         {
             rt::temp!(t, string);
-            add_copy(
+            add_string_string_copy(
                 &raw mut context,
                 {
-                    add_copy_copy_str(t.p(), class_name, c".".as_ptr());
+                    add_string_copy(t.p(), class_name, c".".as_ptr());
                     t.live()
                 },
                 name,
@@ -4492,10 +4278,10 @@ impl LayoutImporter {
                         this,
                         &raw const context,
                         record,
-                        &rt::scoped(string::with_s(c"element_storage".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        &rt::scoped(string::with_value(c"element_storage".as_ptr(), rt::zeroed!(allocator<i8>))).0
                     )),
                 };
-                let part_2: optional<ClassFieldIndexInfo> = optional::<ClassFieldIndexInfo>::from_v(index);
+                let part_2: optional<ClassFieldIndexInfo> = optional::from_value(index);
                 let part_3 = rt::scoped(vector::<ConditionalAnnotation, allocator<ConditionalAnnotation>>::new());
                 let part_4: bool = rt::ok!(has_annotation(
                     record,
@@ -4530,7 +4316,7 @@ impl LayoutImporter {
         let value: *const JsonValue = rt::ok!(require(record, key, context));
         if !JsonValue::is_object(value) {
             {
-                report_error_i8_2::<14, *const string, 4, *const string, 19, *const string, *const string>(
+                report_error_i8::<*const string, *const string, _, _, _, _, _>(
                     rt::literal(b"layout JSON: \0"),
                     context,
                     rt::literal(b": \"\0"),
@@ -4554,22 +4340,16 @@ impl LayoutImporter {
             arguments = vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new()
         );
         if !argument.is_null() {
-            vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::push_back_copy_5(
-                &raw mut arguments,
-                argument,
-            );
+            vector::push_back_copy_4(&raw mut arguments, argument);
         }
         rt::scoped!(string, identifier = string::new_copy(name));
         rt::local!(namespaces, vector<string, allocator<string>>);
         split_qualification(namespaces, &raw mut identifier);
         let _namespaces = rt::guard(namespaces);
         make_node_identifier::<BasicTypeExpression>(
-            &mut rt::scoped(vector::<string, allocator<string>>::new_move(namespaces)).0,
+            &mut rt::scoped(vector::new_move(namespaces)).0,
             make_node_identifier_string(&mut rt::scoped(string::new_copy(&raw const identifier)).0),
-            &mut rt::scoped(vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new_move(
-                &raw mut arguments,
-            ))
-            .0,
+            &mut rt::scoped(vector::new_move(&raw mut arguments)).0,
         ) as *mut TypeExpression
     }
 
@@ -4582,7 +4362,7 @@ impl LayoutImporter {
     ) -> *mut TypeExpression {
         let kind: *const string = rt::ok!(require_string(
             storage,
-            &rt::scoped(string::with_s(c"kind".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"kind".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             context
         ));
         if eq_str(kind, c"tagged".as_ptr()) || eq_str(kind, c"unaligned".as_ptr()) {
@@ -4590,18 +4370,18 @@ impl LayoutImporter {
                 this,
                 context,
                 storage,
-                &rt::scoped(string::with_s(c"arg".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                &rt::scoped(string::with_value(c"arg".as_ptr(), rt::zeroed!(allocator<i8>))).0
             ));
         }
         if eq_str(kind, c"protected_tagged".as_ptr()) {
             return Self::named_type(
                 this,
-                &rt::scoped(string::with_s(c"ProtectedPointer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"ProtectedPointer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 rt::ok!(Self::build_type(
                     this,
                     context,
                     storage,
-                    &rt::scoped(string::with_s(c"arg".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                    &rt::scoped(string::with_value(c"arg".as_ptr(), rt::zeroed!(allocator<i8>))).0
                 )),
             );
         }
@@ -4613,7 +4393,7 @@ impl LayoutImporter {
                 rt::temp!(t_3, string);
                 rt::temp!(t_4, string);
                 if lookup(storage, {
-                    *t.p() = string::with_s(c"arg".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"arg".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 })
                 .is_null()
@@ -4621,20 +4401,20 @@ impl LayoutImporter {
                     Self::named_type(
                         this,
                         {
-                            *t_2.p() = string::with_s(c"TrustedPointer".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t_2.p() = string::with_value(c"TrustedPointer".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_2.live()
                         },
-                        std::ptr::null_mut::<TypeExpression>(),
+                        ptr::null_mut(),
                     )
                 } else {
                     Self::named_type(
                         this,
                         {
-                            *t_3.p() = string::with_s(c"TrustedPointer".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t_3.p() = string::with_value(c"TrustedPointer".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_3.live()
                         },
                         rt::ok!(Self::build_type(this, context, storage, {
-                            *t_4.p() = string::with_s(c"arg".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t_4.p() = string::with_value(c"arg".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         })),
                     )
@@ -4644,30 +4424,30 @@ impl LayoutImporter {
         if eq_str(kind, c"external_pointer".as_ptr()) {
             return Self::named_type(
                 this,
-                &rt::scoped(string::with_s(c"ExternalPointer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                std::ptr::null_mut::<TypeExpression>(),
+                &rt::scoped(string::with_value(c"ExternalPointer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                ptr::null_mut(),
             );
         }
         if eq_str(kind, c"cpp_heap_pointer".as_ptr()) {
             return Self::named_type(
                 this,
-                &rt::scoped(string::with_s(c"CppHeapPointer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                std::ptr::null_mut::<TypeExpression>(),
+                &rt::scoped(string::with_value(c"CppHeapPointer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                ptr::null_mut(),
             );
         }
         // Dispatch handles are typed int32 (see js-function.tq).
         if eq_str(kind, c"js_dispatch_handle".as_ptr()) {
             return Self::named_type(
                 this,
-                &rt::scoped(string::with_s(c"int32".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                std::ptr::null_mut::<TypeExpression>(),
+                &rt::scoped(string::with_value(c"int32".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                ptr::null_mut(),
             );
         }
         if eq_str(kind, c"bool".as_ptr()) {
             return Self::named_type(
                 this,
-                &rt::scoped(string::with_s(c"bool".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                std::ptr::null_mut::<TypeExpression>(),
+                &rt::scoped(string::with_value(c"bool".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                ptr::null_mut(),
             );
         }
         if eq_str(kind, c"bitfield".as_ptr()) {
@@ -4679,7 +4459,7 @@ impl LayoutImporter {
                         rt::ok!(torque_bit_field_struct_name(t.p(), storage, context));
                         t.live()
                     },
-                    std::ptr::null_mut::<TypeExpression>(),
+                    ptr::null_mut(),
                 )
             };
         }
@@ -4695,7 +4475,7 @@ impl LayoutImporter {
                             rt::ok!(require_string(
                                 storage,
                                 {
-                                    *t.p() = string::with_s(c"name".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    *t.p() = string::with_value(c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t.live()
                                 },
                                 context
@@ -4703,7 +4483,7 @@ impl LayoutImporter {
                         );
                         t_2.live()
                     },
-                    std::ptr::null_mut::<TypeExpression>(),
+                    ptr::null_mut(),
                 )
             };
         }
@@ -4714,7 +4494,7 @@ impl LayoutImporter {
                 Self::named_type(
                     this,
                     {
-                        *t.p() = string::with_s(c"SmiTagged".as_ptr(), rt::zeroed!(allocator<i8>));
+                        *t.p() = string::with_value(c"SmiTagged".as_ptr(), rt::zeroed!(allocator<i8>));
                         t.live()
                     },
                     Self::named_type(
@@ -4723,7 +4503,7 @@ impl LayoutImporter {
                             rt::ok!(torque_bit_field_struct_name(t_2.p(), storage, context));
                             t_2.live()
                         },
-                        std::ptr::null_mut::<TypeExpression>(),
+                        ptr::null_mut(),
                     ),
                 )
             };
@@ -4731,12 +4511,12 @@ impl LayoutImporter {
         if eq_str(kind, c"int".as_ptr()) {
             let alias: *const JsonValue = lookup(
                 storage,
-                &rt::scoped(string::with_s(c"pointer_width_alias".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"pointer_width_alias".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             if !alias.is_null() {
                 if !JsonValue::is_string(alias) {
                     {
-                        report_error_i8_5::<14, *const string, 40, *const string>(
+                        report_error::<*const string, _, _, _>(
                             rt::literal(b"layout JSON: \0"),
                             context,
                             rt::literal(b": \"pointer_width_alias\" is not a string\0"),
@@ -4752,18 +4532,18 @@ impl LayoutImporter {
                             torque_type_name(t.p(), JsonValue::to_string(alias));
                             t.live()
                         },
-                        std::ptr::null_mut::<TypeExpression>(),
+                        ptr::null_mut(),
                     )
                 };
             }
             let is_signed: bool = rt::ok!(optional_bool(
                 storage,
-                &rt::scoped(string::with_s(c"signed".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"signed".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 context
             ));
             let bits: usize = rt::ok!(require_size(
                 storage,
-                &rt::scoped(string::with_s(c"width".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"width".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 context
             ))
             .wrapping_mul(8);
@@ -4779,12 +4559,12 @@ impl LayoutImporter {
                         });
                         t_2.live()
                     },
-                    std::ptr::null_mut::<TypeExpression>(),
+                    ptr::null_mut(),
                 )
             };
         }
         {
-            report_error_i8_2::<14, *const string, 25, *const string, 2, *const string, *const string>(
+            report_error_i8::<*const string, *const string, _, _, _, _, _>(
                 rt::literal(b"layout JSON: \0"),
                 context,
                 rt::literal(b": unknown storage kind \"\0"),
@@ -4810,7 +4590,7 @@ impl LayoutImporter {
         let storage: *const JsonValue = rt::ok!(require(record, storage_key, context));
         if !JsonValue::is_object(storage) {
             {
-                report_error_i8_2::<14, *const string, 4, *const string, 19, *const string, *const string>(
+                report_error_i8::<*const string, *const string, _, _, _, _, _>(
                     rt::literal(b"layout JSON: \0"),
                     context,
                     rt::literal(b": \"\0"),
@@ -4834,17 +4614,17 @@ impl LayoutImporter {
         name: *const string,
         type_: *const JsonObject,
     ) -> *const i8 {
-        let mut base_name: *const i8 = std::ptr::null::<i8>();
+        let mut base_name: *const i8 = ptr::null();
         for entry in rt::each_in(CLASS_TEMPLATE_NAMES.p()) {
             if eq_str(name, (*entry).cpp) {
                 base_name = (*entry).torque;
             }
         }
         if base_name.is_null() {
-            return std::ptr::null::<i8>();
+            return ptr::null();
         }
         let args: *const JsonValue =
-            lookup(type_, &rt::scoped(string::with_s(c"args".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+            lookup(type_, &rt::scoped(string::with_value(c"args".as_ptr(), rt::zeroed!(allocator<i8>))).0);
         if args.is_null()
             || !JsonValue::is_array(args)
             || JsonArray::size(JsonValue::to_array(args)) != 1
@@ -4854,15 +4634,15 @@ impl LayoutImporter {
         }
         let payload: *const JsonObject = JsonValue::to_object(JsonArray::index(JsonValue::to_array(args), 0));
         let payload_name: *const JsonValue =
-            lookup(payload, &rt::scoped(string::with_s(c"name".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+            lookup(payload, &rt::scoped(string::with_value(c"name".as_ptr(), rt::zeroed!(allocator<i8>))).0);
         if payload_name.is_null() || !JsonValue::is_string(payload_name) {
             return base_name;
         }
         let mut key = rt::room!(string);
-        add_copy_copy_str(&raw mut key, name, c"<".as_ptr());
+        add_string_copy(&raw mut key, name, c"<".as_ptr());
         let _key = rt::guard(&raw mut key);
         let namespaces: *const JsonValue =
-            lookup(payload, &rt::scoped(string::with_s(c"namespaces".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+            lookup(payload, &rt::scoped(string::with_value(c"namespaces".as_ptr(), rt::zeroed!(allocator<i8>))).0);
         if !namespaces.is_null() {
             if JsonValue::is_array(namespaces) {
                 let range: *const JsonArray = JsonValue::to_array(namespaces);
@@ -4871,7 +4651,7 @@ impl LayoutImporter {
                         {
                             rt::temp!(t, string);
                             string::add_assign(&raw mut key, {
-                                add_copy_copy_str(t.p(), JsonValue::to_string(part), c"::".as_ptr());
+                                add_string_copy(t.p(), JsonValue::to_string(part), c"::".as_ptr());
                                 t.live()
                             });
                         }
@@ -4882,7 +4662,7 @@ impl LayoutImporter {
         {
             rt::temp!(t, string);
             string::add_assign(&raw mut key, {
-                add_copy_copy_str(t.p(), JsonValue::to_string(payload_name), c">".as_ptr());
+                add_string_copy(t.p(), JsonValue::to_string(payload_name), c">".as_ptr());
                 t.live()
             });
         }
@@ -4902,7 +4682,7 @@ impl LayoutImporter {
     ) -> *mut TypeExpression {
         let kind: *const string = rt::ok!(require_string(
             type_,
-            &rt::scoped(string::with_s(c"kind".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"kind".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             context
         ));
         if eq_str(kind, c"name".as_ptr()) {
@@ -4910,7 +4690,7 @@ impl LayoutImporter {
                 this,
                 rt::ok!(require_string(
                     type_,
-                    &rt::scoped(string::with_s(c"name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                     context
                 )),
                 type_,
@@ -4927,11 +4707,11 @@ impl LayoutImporter {
                 args = vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new()
             );
             let args_value: *const JsonValue =
-                lookup(type_, &rt::scoped(string::with_s(c"args".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+                lookup(type_, &rt::scoped(string::with_value(c"args".as_ptr(), rt::zeroed!(allocator<i8>))).0);
             if !args_value.is_null() {
                 if !JsonValue::is_array(args_value) {
                     {
-                        report_error_i8_5::<14, *const string, 30, *const string>(
+                        report_error::<*const string, _, _, _>(
                             rt::literal(b"layout JSON: \0"),
                             context,
                             rt::literal(b": type \"args\" is not an array\0"),
@@ -4943,7 +4723,7 @@ impl LayoutImporter {
                 for arg in rt::each(JsonArray::begin(range).__i, JsonArray::end(range).__i) {
                     if !JsonValue::is_object(arg) {
                         {
-                            report_error_i8_5::<14, *const string, 33, *const string>(
+                            report_error::<*const string, _, _, _>(
                                 rt::literal(b"layout JSON: \0"),
                                 context,
                                 rt::literal(b": type argument is not an object\0"),
@@ -4951,7 +4731,7 @@ impl LayoutImporter {
                             return rt::nothing();
                         };
                     }
-                    vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::push_back_move_7(
+                    vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::push_back_move_6(
                         &raw mut args,
                         rt::ok!(Self::build_type_expression(this, context, JsonValue::to_object(arg))),
                     );
@@ -4959,11 +4739,11 @@ impl LayoutImporter {
             }
             rt::scoped!(vector<string, allocator<string>>, namespaces = vector::<string, allocator<string>>::new());
             let namespaces_value: *const JsonValue =
-                lookup(type_, &rt::scoped(string::with_s(c"namespaces".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+                lookup(type_, &rt::scoped(string::with_value(c"namespaces".as_ptr(), rt::zeroed!(allocator<i8>))).0);
             if !namespaces_value.is_null() {
                 if !JsonValue::is_array(namespaces_value) {
                     {
-                        report_error_i8_5::<14, *const string, 36, *const string>(
+                        report_error::<*const string, _, _, _>(
                             rt::literal(b"layout JSON: \0"),
                             context,
                             rt::literal(b": type \"namespaces\" is not an array\0"),
@@ -4975,7 +4755,7 @@ impl LayoutImporter {
                 for part in rt::each(JsonArray::begin(range).__i, JsonArray::end(range).__i) {
                     if !JsonValue::is_string(part) {
                         {
-                            report_error_i8_5::<14, *const string, 33, *const string>(
+                            report_error::<*const string, _, _, _>(
                                 rt::literal(b"layout JSON: \0"),
                                 context,
                                 rt::literal(b": type namespace is not a string\0"),
@@ -4994,7 +4774,7 @@ impl LayoutImporter {
                 identifier,
                 rt::ok!(require_string(
                     type_,
-                    &rt::scoped(string::with_s(c"name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                     context
                 )),
             );
@@ -5003,29 +4783,25 @@ impl LayoutImporter {
                 rt::local!(range, vector<string, allocator<string>>);
                 split_qualification(range, identifier);
                 let _range = rt::guard(range);
-                for part in rt::each(
-                    vector::<string, allocator<string>>::begin_mut(range).__i,
-                    vector::<string, allocator<string>>::end_mut(range).__i,
-                ) {
-                    vector::<string, allocator<string>>::push_back_move_5(&raw mut namespaces, part);
+                for part in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+                    vector::push_back_move_4(&raw mut namespaces, part);
                 }
             }
             return make_node_identifier::<BasicTypeExpression>(
-                &mut rt::scoped(vector::<string, allocator<string>>::new_move(&raw mut namespaces)).0,
+                &mut rt::scoped(vector::new_move(&raw mut namespaces)).0,
                 make_node_identifier_string(&mut rt::scoped(string::new_copy(identifier)).0),
-                &mut rt::scoped(vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new_move(&raw mut args))
-                    .0,
+                &mut rt::scoped(vector::new_move(&raw mut args)).0,
             ) as *mut TypeExpression;
         }
         if eq_str(kind, c"union".as_ptr()) {
             let members: *const JsonValue = rt::ok!(require(
                 type_,
-                &rt::scoped(string::with_s(c"members".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"members".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 context
             ));
             if !JsonValue::is_array(members) || JsonArray::size(JsonValue::to_array(members)) < 2 {
                 {
-                    report_error_i8_5::<14, *const string, 23, *const string>(
+                    report_error::<*const string, _, _, _>(
                         rt::literal(b"layout JSON: \0"),
                         context,
                         rt::literal(b": malformed union type\0"),
@@ -5033,12 +4809,12 @@ impl LayoutImporter {
                     return rt::nothing();
                 };
             }
-            let mut result: *mut TypeExpression = std::ptr::null_mut::<TypeExpression>();
+            let mut result: *mut TypeExpression = ptr::null_mut();
             let range: *const JsonArray = JsonValue::to_array(members);
             for member in rt::each(JsonArray::begin(range).__i, JsonArray::end(range).__i) {
                 if !JsonValue::is_object(member) {
                     {
-                        report_error_i8_5::<14, *const string, 32, *const string>(
+                        report_error::<*const string, _, _, _>(
                             rt::literal(b"layout JSON: \0"),
                             context,
                             rt::literal(b": union member is not an object\0"),
@@ -5057,7 +4833,7 @@ impl LayoutImporter {
             return result;
         }
         {
-            report_error_i8_2::<14, *const string, 22, *const string, 2, *const string, *const string>(
+            report_error_i8::<*const string, *const string, _, _, _, _, _>(
                 rt::literal(b"layout JSON: \0"),
                 context,
                 rt::literal(b": unknown type kind \"\0"),
@@ -5079,7 +4855,7 @@ impl LayoutImporter {
         };
         if line_sep == usize::MAX {
             {
-                report_error_i8_5::<34, *const string, 2, *const string>(
+                report_error::<*const string, _, _, _>(
                     rt::literal(b"layout JSON: malformed position \"\0"),
                     position,
                     rt::literal(b"\"\0"),
@@ -5092,21 +4868,21 @@ impl LayoutImporter {
         let _path = rt::guard(&raw mut path);
         let line: i32 = {
             rt::temp!(t, string);
-            atoi(string::c_str({
-                string::substr(t.p(), position, line_sep + 1, usize::MAX);
+            atoi(string::c_str_i8({
+                string::substr(t.p(), position, line_sep.wrapping_add(1), usize::MAX);
                 t.live()
             }))
         };
         let column: i32 = {
             rt::temp!(t, string);
-            atoi(string::c_str({
+            atoi(string::c_str_i8({
                 string::substr(t.p(), position, column_sep.wrapping_add(1), usize::MAX);
                 t.live()
             }))
         };
         if line <= 0 || column <= 0 {
             {
-                report_error_i8_5::<34, *const string, 2, *const string>(
+                report_error::<*const string, _, _, _>(
                     rt::literal(b"layout JSON: malformed position \"\0"),
                     position,
                     rt::literal(b"\"\0"),
@@ -5114,14 +4890,12 @@ impl LayoutImporter {
                 return rt::nothing();
             };
         }
-        let mut it: MapIteratorSourceId = MapSourceId::find_mut_string_2(&raw mut (*this).source_ids, &raw const path);
-        if map::eq::<string, SourceId, TreeNodeSourceIdString>(it, MapSourceId::end_mut(&raw mut (*this).source_ids)) {
-            it = MapSourceId::emplace::<
-                *mut string,
-                *mut SourceId,
-                TreeNodeSourceIdString,
-                *mut string,
+        let mut it: MapIteratorSourceId = MapSourceId::find_mut_string(&raw mut (*this).source_ids, &raw const path);
+        if map::eq(it, MapSourceId::end_mut(&raw mut (*this).source_ids)) {
+            it = MapSourceId::emplace_2::<
+                _,
                 SourceId,
+                *mut SourceId,
                 unique_ptr_2<TreeNodeSourceIdString, __tree_node_destructor<allocator<TreeNodeSourceIdString>>>,
             >(
                 &raw mut (*this).source_ids,

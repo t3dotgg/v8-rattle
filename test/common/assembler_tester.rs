@@ -4,6 +4,7 @@
 //
 // From test/common/assembler-tester.h
 
+use std::ptr;
 use crate::include::v8_platform::{PageAllocatorAllocationHint, PageAllocatorPermission};
 use crate::lib::memory::{Delete, default_delete, unique_ptr};
 use crate::src::base::logging::{check, cmp_ge_impl_i32, fatal, v8_fatal};
@@ -39,7 +40,7 @@ impl TestingAssemblerBuffer {
         (*this).protection_reconfiguration_is_allowed = true;
         let page_size = allocate_page_size();
         let alloc_size = round_up_usize(requested, page_size as isize);
-        let _cmp = cmp_ge_impl_i32::<usize>(MAX_INT, alloc_size);
+        let _cmp = cmp_ge_impl_i32(MAX_INT, alloc_size);
         rt::check!(_cmp, v8_fatal, c"kMaxInt >= alloc_size");
         {
             rt::temp!(t, VirtualMemory);
@@ -152,7 +153,7 @@ pub struct TestingAssemblerBufferVtable {
 pub static TESTING_ASSEMBLER_BUFFER_VTABLE: rt::Const<(rt::VTable<TestingAssemblerBufferVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TestingAssemblerBufferVtable {
             destroy: TestingAssemblerBuffer::destroy,
             delete: |p0| unsafe {

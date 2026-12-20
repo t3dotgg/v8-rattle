@@ -10,18 +10,36 @@
 // From third_party/libc++/src/include/unordered_set
 
 use crate::lib::functional::equal_to;
-use crate::lib::hash_table::{HashTableU32, HashTableUsizeUsize, __hash_table};
+use crate::lib::hash_table::{HashTableCanonicalTypeIndex, __hash_table};
 use crate::lib::string::{HashBasicString, string};
 use crate::lib::unordered_set::{
     UnorderedSetCanonicalTypeIndex, UnorderedSetHeapEntry, UnorderedSetInlineCacheState, UnorderedSetOpIndexAllocator,
-    UnorderedSetStr, UnorderedSetString, UnorderedSetU32, UnorderedSetUsize,
+    UnorderedSetStr, UnorderedSetString,
 };
-use crate::src::maglev::maglev_node_type::NodeType;
+use crate::lib::utility::PairCanonicalTypeIndexHashConstIterator;
+use crate::src::wasm::value_type::CanonicalTypeIndex;
+
+impl UnorderedSetCanonicalTypeIndex {
+    #[inline]
+    pub unsafe fn insert_copy_canonical_type_index(
+        this: *mut Self,
+        __x: *const CanonicalTypeIndex,
+    ) -> PairCanonicalTypeIndexHashConstIterator {
+        PairCanonicalTypeIndexHashConstIterator::from_pair(
+            HashTableCanonicalTypeIndex::__emplace_unique_canonical_type_index(&raw mut (*this).__table, __x),
+        )
+    }
+}
 
 impl UnorderedSetString {
     #[inline]
+    pub unsafe fn erase_value_string(this: *mut Self, __k: *const string) -> usize {
+        <__hash_table<string, HashBasicString, equal_to<string>>>::__erase_unique_string(&raw mut (*this).__table, __k)
+    }
+
+    #[inline]
     pub unsafe fn reserve(this: *mut Self, __n: usize) {
-        <__hash_table<string, HashBasicString, equal_to<string>>>::__reserve_unique(&raw mut (*this).__table, __n);
+        __hash_table::__reserve_unique(&raw mut (*this).__table, __n);
     }
 }
 
@@ -48,28 +66,4 @@ impl rt::Destroy for UnorderedSetOpIndexAllocator {
 impl rt::Destroy for UnorderedSetCanonicalTypeIndex {
     #[inline(always)]
     unsafe fn destroy(this: *mut UnorderedSetCanonicalTypeIndex) { UnorderedSetCanonicalTypeIndex::destroy(this) }
-}
-
-impl UnorderedSetUsize {
-    #[inline]
-    pub unsafe fn insert_copy_with_last_usize(this: *mut Self, mut __first: *const usize, __last: *const usize) {
-        while __first != __last {
-            HashTableUsizeUsize::__emplace_unique::<usize>(&raw mut (*this).__table, __first);
-            __first = __first.add(1);
-        }
-    }
-}
-
-impl UnorderedSetU32 {
-    #[inline]
-    pub unsafe fn insert_copy_with_last_node_type(
-        this: *mut Self,
-        mut __first: *const NodeType,
-        __last: *const NodeType,
-    ) {
-        while __first != __last {
-            HashTableU32::__emplace_unique_node_type(&raw mut (*this).__table, __first);
-            __first = __first.add(1);
-        }
-    }
 }

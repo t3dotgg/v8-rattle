@@ -1,6 +1,6 @@
 // From third_party/fast_float/src/include/fast_float/bigint.h
 
-use crate::lib::algorithm::{copy_backward, copy_n_ptr, fill};
+use crate::lib::algorithm::{copy_backward, copy_n_usize, fill};
 use crate::src::copies::lib::algorithm::fill_usize;
 use crate::third_party::fast_float::src::include::fast_float::float_common::{cpp20_and_in_constexpr, leading_zeroes, span};
 
@@ -79,7 +79,7 @@ impl stackvec {
     #[inline]
     pub unsafe fn extend_unchecked(this: *mut Self, s: span<usize>) {
         let ptr = (&raw mut (*this).data as *mut usize).offset((*this).length as isize);
-        copy_n_ptr::<*const usize, usize, *const usize>(s.ptr, s.len(), ptr);
+        copy_n_usize(s.ptr, s.len(), ptr);
         Self::set_len(this, Self::len(this).wrapping_add(s.len()));
     }
 
@@ -103,7 +103,7 @@ impl stackvec {
             let count = new_len.wrapping_sub(Self::len(this));
             let first = (&raw mut (*this).data as *mut usize).add(Self::len(this));
             let last = first.add(count);
-            fill::<*mut usize, usize>(first, last, &raw const value);
+            fill(first, last, &raw const value);
             Self::set_len(this, new_len);
         } else {
             Self::set_len(this, new_len);
@@ -275,9 +275,9 @@ pub unsafe fn large_add_from(x: *mut stackvec, y: span<usize>, start: usize) -> 
 /// grade-school multiplication algorithm
 #[inline]
 pub unsafe fn long_mul(x: *mut stackvec, y: span<usize>) -> bool {
-    let xs = span::<usize>::with_ptr(&raw mut (*x).data as *const usize, stackvec::len(x));
+    let xs = span::with_ptr(&raw mut (*x).data as *const usize, stackvec::len(x));
     rt::local!(z = stackvec::construct_from_usize(xs));
-    let zs = span::<usize>::with_ptr(&raw mut (*z).data as *const usize, stackvec::len(z));
+    let zs = span::with_ptr(&raw mut (*z).data as *const usize, stackvec::len(z));
     if y.len() != 0 {
         let y0 = *y.index(0);
         if !small_mul(x, y0) {
@@ -295,7 +295,7 @@ pub unsafe fn long_mul(x: *mut stackvec, y: span<usize>) -> bool {
                 if !small_mul(zi, yi) {
                     return false;
                 }
-                let zis = span::<usize>::with_ptr(&raw mut (*zi).data as *const usize, stackvec::len(zi));
+                let zis = span::with_ptr(&raw mut (*zi).data as *const usize, stackvec::len(zi));
                 if !large_add_from(x, zis, index) {
                     return false;
                 }
@@ -477,7 +477,7 @@ impl bigint {
             // move limbs
             let dst = (&raw mut (*this).vec.data as *mut usize).add(n);
             let src = &raw mut (*this).vec.data as *const usize;
-            copy_backward::<*const usize, usize>(
+            copy_backward(
                 src,
                 src.add(stackvec::len(&raw const (*this).vec)),
                 dst.add(stackvec::len(&raw const (*this).vec)),
@@ -543,7 +543,7 @@ impl bigint {
     pub unsafe fn pow5(this: *mut Self, mut exp: u32) -> bool {
         // multiply by a power of 5
         let large_length: usize = rt::len(LARGE_POWER_OF_5.p());
-        let large = span::<usize>::with_ptr(LARGE_POWER_OF_5.p() as *const usize, large_length);
+        let large = span::with_ptr(LARGE_POWER_OF_5.p() as *const usize, large_length);
         while exp >= pow5_tables::LARGE_STEP {
             if !large_mul(&raw mut (*this).vec, large) {
                 return false;

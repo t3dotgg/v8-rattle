@@ -11,11 +11,6 @@ use crate::include::v8_platform::{JobDelegateVtable, JobHandleVtable};
 
 impl ArrayBufferSweeperSweepingState {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::destroy_job_handle(&raw mut (*this).job_handle);
-    }
-
-    #[inline]
     pub unsafe fn start_background_sweeping(this: *mut Self) {
         let object = (*this).job_handle.arrow();
         ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
@@ -52,7 +47,7 @@ unsafe extern "C" fn sweeping_job_vtable_get_max_concurrency(p0: *const Sweeping
 
 pub static SWEEPING_JOB_VTABLE: rt::Const<(rt::VTable<SweepingJobVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SweepingJobVtable {
         destroy: sweeping_job_vtable_destroy,
         delete: sweeping_job_vtable_delete,

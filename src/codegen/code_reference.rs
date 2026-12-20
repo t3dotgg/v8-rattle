@@ -4,6 +4,7 @@
 //
 // From src/codegen/code-reference.cc, src/codegen/code-reference.h
 
+use std::ptr;
 use crate::src::base::logging::v8_fatal;
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::handles::handles::Handle;
@@ -39,11 +40,11 @@ pub enum CodeReferenceKind {
 
 impl CodeReference {
     #[inline]
-    pub unsafe fn new() -> Self { Self { kind: CodeReferenceKind::NONE, null: std::ptr::null_mut::<rt::c_void>() } }
+    pub unsafe fn new() -> Self { Self { kind: CodeReferenceKind::NONE, null: ptr::null_mut() } }
 
     #[inline]
     pub unsafe fn with_code(code: Handle<Code>) -> Self {
-        let mut this = Self { kind: CodeReferenceKind::CODE, null: std::ptr::null_mut::<rt::c_void>() };
+        let mut this = Self { kind: CodeReferenceKind::CODE, null: ptr::null_mut() };
         *this.code() = code;
         this
     }
@@ -190,6 +191,7 @@ impl CodeDescOps {
 
 impl CodeReference {
     pub unsafe fn constant_pool(this: *const Self) -> usize {
+        // DCHECK(!is_null());
         match (*this).kind {
             CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.constant_pool(),
             CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.constant_pool(),
@@ -199,6 +201,7 @@ impl CodeReference {
     }
 
     pub unsafe fn instruction_start(this: *const Self) -> usize {
+        // DCHECK(!is_null());
         match (*this).kind {
             CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.instruction_start(),
             CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.instruction_start(),
@@ -208,6 +211,7 @@ impl CodeReference {
     }
 
     pub unsafe fn instruction_end(this: *const Self) -> usize {
+        // DCHECK(!is_null());
         match (*this).kind {
             CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.instruction_end(),
             CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.instruction_end(),
@@ -217,6 +221,7 @@ impl CodeReference {
     }
 
     pub unsafe fn instruction_size(this: *const Self) -> i32 {
+        // DCHECK(!is_null());
         match (*this).kind {
             CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.instruction_size(),
             CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.instruction_size(),
@@ -226,6 +231,7 @@ impl CodeReference {
     }
 
     pub unsafe fn relocation_start(this: *const Self) -> *const u8 {
+        // DCHECK(!is_null());
         match (*this).kind {
             CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.relocation_start(),
             CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.relocation_start(),
@@ -235,6 +241,7 @@ impl CodeReference {
     }
 
     pub unsafe fn relocation_end(this: *const Self) -> *const u8 {
+        // DCHECK(!is_null());
         match (*this).kind {
             CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.relocation_end(),
             CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.relocation_end(),
@@ -244,6 +251,7 @@ impl CodeReference {
     }
 
     pub unsafe fn relocation_size(this: *const Self) -> i32 {
+        // DCHECK(!is_null());
         match (*this).kind {
             CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.relocation_size(),
             CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.relocation_size(),
@@ -253,6 +261,7 @@ impl CodeReference {
     }
 
     pub unsafe fn code_comments(this: *const Self) -> usize {
+        // DCHECK(!is_null());
         match (*this).kind {
             CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.code_comments(),
             CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.code_comments(),
@@ -262,6 +271,7 @@ impl CodeReference {
     }
 
     pub unsafe fn code_comments_size(this: *const Self) -> i32 {
+        // DCHECK(!is_null());
         match (*this).kind {
             CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.code_comments_size(),
             CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.code_comments_size(),
@@ -271,6 +281,7 @@ impl CodeReference {
     }
 
     pub unsafe fn jump_table_info(this: *const Self) -> usize {
+        // DCHECK(!is_null());
         match (*this).kind {
             CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.jump_table_info(),
             CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.jump_table_info(),
@@ -280,6 +291,7 @@ impl CodeReference {
     }
 
     pub unsafe fn jump_table_info_size(this: *const Self) -> i32 {
+        // DCHECK(!is_null());
         match (*this).kind {
             CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.jump_table_info_size(),
             CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.jump_table_info_size(),

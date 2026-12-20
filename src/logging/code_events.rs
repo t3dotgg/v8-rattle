@@ -4,6 +4,7 @@
 //
 // From src/logging/code-events.h
 
+use std::ptr;
 use crate::lib::algorithm::find_wrap_iter;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::memory::allocator;
@@ -339,7 +340,7 @@ pub struct LogEventListenerVtable {
 
 pub static LOG_EVENT_LISTENER_VTABLE: rt::Const<(rt::VTable<LogEventListenerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LogEventListenerVtable {
         destroy: LogEventListener::destroy,
         delete: |p0| unsafe {
@@ -381,55 +382,43 @@ impl Logger {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         RecursiveMutex::destroy(&raw mut (*this).mutex);
-        vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::destroy(&raw mut (*this).listeners);
+        vector::destroy(&raw mut (*this).listeners);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).listeners = vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::new();
+        (*this).listeners = vector::new();
         RecursiveMutex::construct(&raw mut (*this).mutex);
     }
 
     #[inline]
     pub unsafe fn add_listener(this: *mut Self, listener: *mut LogEventListener) -> bool {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
-        let position = find_wrap_iter::<*mut *mut LogEventListener, *mut LogEventListener>(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners),
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners),
+        let position = find_wrap_iter(
+            vector::begin_mut(&raw mut (*this).listeners),
+            vector::end_mut(&raw mut (*this).listeners),
             &raw const listener,
         );
-        if !eq_wrap_iter::<*mut LogEventListener>(
-            position,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners),
-        ) {
+        if !eq_wrap_iter(position, vector::end_mut(&raw mut (*this).listeners)) {
             return false;
         }
         // Add the listener to the end and update the element
-        vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::push_back_copy(
-            &raw mut (*this).listeners,
-            listener,
-        );
+        vector::push_back_copy(&raw mut (*this).listeners, listener);
         true
     }
 
     #[inline]
     pub unsafe fn remove_listener(this: *mut Self, listener: *mut LogEventListener) -> bool {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
-        let position = find_wrap_iter::<*mut *mut LogEventListener, *mut LogEventListener>(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners),
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners),
+        let position = find_wrap_iter(
+            vector::begin_mut(&raw mut (*this).listeners),
+            vector::end_mut(&raw mut (*this).listeners),
             &raw const listener,
         );
-        if eq_wrap_iter::<*mut LogEventListener>(
-            position,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners),
-        ) {
+        if eq_wrap_iter(position, vector::end_mut(&raw mut (*this).listeners)) {
             return false;
         }
-        vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::erase_ptr(
-            &raw mut (*this).listeners,
-            __wrap_iter::<*const *mut LogEventListener>::from_ptr(position),
-        );
+        vector::erase_ptr(&raw mut (*this).listeners, __wrap_iter::from_ptr(position));
         true
     }
 
@@ -437,9 +426,8 @@ impl Logger {
     pub unsafe fn is_listening_to_code_events(this: *mut Self) -> bool {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             if LogEventListener::dyn_is_listening_to_code_events(listener) {
                 return true;
@@ -452,9 +440,8 @@ impl Logger {
     pub unsafe fn allows_code_compaction(this: *mut Self) -> bool {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             if !LogEventListener::dyn_allows_code_compaction(listener) {
                 return false;
@@ -472,9 +459,8 @@ impl Logger {
     ) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::code_create_event(listener, tag, code, comment);
         }
@@ -489,9 +475,8 @@ impl Logger {
     ) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::code_create_event_name(listener, tag, code, name);
         }
@@ -507,9 +492,8 @@ impl Logger {
     ) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::code_create_event_shared_function_info(listener, tag, code, shared, name);
         }
@@ -527,9 +511,8 @@ impl Logger {
     ) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::code_create_event_shared_function_info_with_line(
                 listener, tag, code, shared, source, line, column,
@@ -549,16 +532,15 @@ impl Logger {
     ) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::code_create_event_wasm_code(
                 listener,
                 tag,
                 code,
                 name,
-                string_view::from_s(source_url),
+                string_view::from_value(source_url),
                 code_offset,
                 script_id,
             );
@@ -569,9 +551,8 @@ impl Logger {
     pub unsafe fn callback_event(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::callback_event(listener, name, entry_point);
         }
@@ -581,9 +562,8 @@ impl Logger {
     pub unsafe fn getter_callback_event(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::getter_callback_event(listener, name, entry_point);
         }
@@ -593,9 +573,8 @@ impl Logger {
     pub unsafe fn setter_callback_event(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::setter_callback_event(listener, name, entry_point);
         }
@@ -610,9 +589,8 @@ impl Logger {
     ) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::regexp_code_create_event(listener, code, escaped_source, flags);
         }
@@ -622,9 +600,8 @@ impl Logger {
     pub unsafe fn code_move_event(this: *mut Self, from: Tagged<InstructionStream>, to: Tagged<InstructionStream>) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::code_move_event(listener, from, to);
         }
@@ -634,9 +611,8 @@ impl Logger {
     pub unsafe fn bytecode_move_event(this: *mut Self, from: Tagged<BytecodeArray>, to: Tagged<BytecodeArray>) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::bytecode_move_event(listener, from, to);
         }
@@ -646,9 +622,8 @@ impl Logger {
     pub unsafe fn native_context_move_event(this: *mut Self, from: usize, to: usize) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::native_context_move_event(listener, from, to);
         }
@@ -658,9 +633,8 @@ impl Logger {
     pub unsafe fn code_moving_gc_event(this: *mut Self) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::code_moving_gc_event(listener);
         }
@@ -674,9 +648,8 @@ impl Logger {
     ) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::code_disable_opt_event(listener, code, shared);
         }
@@ -692,9 +665,8 @@ impl Logger {
     ) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::code_deopt_event(listener, code, kind, pc, fp_to_sp_delta);
         }
@@ -709,9 +681,8 @@ impl Logger {
     ) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::code_dependency_change_event(listener, code, sfi, reason);
         }
@@ -721,9 +692,8 @@ impl Logger {
     pub unsafe fn weak_code_clear_event(this: *mut Self) {
         let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex));
         for listener in rt::values(
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::begin_mut(&raw mut (*this).listeners)
-                .__i,
-            vector::<*mut LogEventListener, allocator<*mut LogEventListener>>::end_mut(&raw mut (*this).listeners).__i,
+            vector::begin_mut(&raw mut (*this).listeners).__i,
+            vector::end_mut(&raw mut (*this).listeners).__i,
         ) {
             LogEventListener::weak_code_clear_event(listener);
         }

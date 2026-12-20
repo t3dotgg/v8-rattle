@@ -14,7 +14,8 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/domain.h
 
-use crate::include::v8_maybe::Destroy;
+use std::marker::PhantomData;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::absl::strings::str_format::FormatRawSink;
@@ -35,7 +36,7 @@ use crate::lib::tuple::{
 use crate::lib::vector::vector;
 use crate::src::base::flags::Flags;
 use crate::src::common::simd128::Simd128;
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::utils::boxed_float::Float32;
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::test_::unittests::copies::lib::tuple::{
@@ -64,7 +65,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{ArbitraryImpl, ArbitraryImplBool};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    CountNumberOfFields, GetValue, Init, MutateSelectedField, ParseCorpus_2, SerializeCorpus,
+    CountNumberOfFields, GetValue, Init, MutateSelectedField, ParseCorpus, SerializeCorpus,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::DomainBase;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
@@ -133,13 +134,13 @@ rt::forward!(GenericPrinter as PrintFormattedAggregateValue<CopyableAny, (), 0, 
 pub struct Domain<T> {
     /// The wrapped inner domain.
     pub inner: unique_ptr<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> Domain<T> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>::destroy::<
+        unique_ptr::destroy::<
             unique_ptr<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>,
             unsafe fn(*mut T, *mut TypedDomainConcept<T>, BitGenRef),
             unsafe fn(*mut T, *const TypedDomainConcept<T>, *const CopyableAny),
@@ -148,7 +149,7 @@ impl<T: Copy> Domain<T> {
 
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self) {
-        unique_ptr::<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>::destroy::<
+        unique_ptr::destroy::<
             unique_ptr<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>,
             unsafe fn(*mut TypedDomainConcept<T>, BitGenRef) -> T,
             unsafe fn(*const TypedDomainConcept<T>, *const CopyableAny) -> T,
@@ -171,12 +172,11 @@ impl<T: Copy> Domain<T> {
     {
         Self {
             inner: {
-                unique_ptr::<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>::from_unique_ptr::<
-                    unique_ptr<DomainModel<Inner, T>, default_delete<DomainModel<Inner, T>>>,
-                    DomainModel<Inner, T>,
-                >(&mut rt::scoped(make_unique_move::<Inner, T>(inner as *mut Inner)).0)
+                unique_ptr::<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>::from_unique_ptr(
+                    &mut rt::scoped(make_unique_move::<_, T>(inner as *mut Inner)).0,
+                )
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -185,7 +185,7 @@ impl<T: Copy> Domain<T> {
     where
         unique_ptr<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>: rt::Destroy,
     {
-        (*this).inner = unique_ptr::<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>::new();
+        (*this).inner = unique_ptr::new();
         Self::assign::<
             unsafe fn(*mut T, *mut TypedDomainConcept<T>, BitGenRef),
             unsafe fn(*mut T, *const TypedDomainConcept<T>, *const CopyableAny),
@@ -198,7 +198,7 @@ impl<T: Copy> Domain<T> {
         unique_ptr<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>: rt::Destroy,
         DomainModel<W, T>: TypedClone<T>,
     {
-        (*this).inner = unique_ptr::<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>::new();
+        (*this).inner = unique_ptr::new();
         Self::assign_2::<U, V, W>(this, other);
     }
 
@@ -207,7 +207,7 @@ impl<T: Copy> Domain<T> {
     where
         unique_ptr<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>: rt::Destroy,
     {
-        (*this).inner = unique_ptr::<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>::new();
+        (*this).inner = unique_ptr::new();
         Self::assign::<
             unsafe fn(*mut TypedDomainConcept<T>, BitGenRef) -> T,
             unsafe fn(*const TypedDomainConcept<T>, *const CopyableAny) -> T,
@@ -219,11 +219,7 @@ impl<T: Copy> Domain<T> {
     where
         unique_ptr<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>: rt::Destroy,
     {
-        unique_ptr::<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>::assign_move::<
-            unique_ptr<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>,
-            U,
-            V,
-        >(
+        unique_ptr::assign_move::<unique_ptr<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>, U, V>(
             &raw mut (*this).inner,
             &mut rt::scoped(TypedDomainConcept::<T>::typed_clone::<
                 unique_ptr<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>,
@@ -241,11 +237,7 @@ impl<T: Copy> Domain<T> {
         unique_ptr<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>: rt::Destroy,
         DomainModel<W, T>: TypedClone<T>,
     {
-        unique_ptr::<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>::assign_move::<
-            unique_ptr<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>,
-            U,
-            V,
-        >(
+        unique_ptr::assign_move::<unique_ptr<TypedDomainConcept<T>, default_delete<TypedDomainConcept<T>>>, U, V>(
             &raw mut (*this).inner,
             &mut rt::scoped(<DomainModel<W, T> as TypedClone<T>>::typed_clone(
                 (*other).inner.arrow() as *const DomainModel<W, T>
@@ -298,7 +290,7 @@ impl<T: Copy> Domain<T> {
                 (*this).inner.arrow() as *mut UntypedDomainConcept,
                 prng,
                 {
-                    InitTraversalContext::<UntypedDomainConcept>::passthrough::<Domain<T>>(t.p(), ctx);
+                    InitTraversalContext::<UntypedDomainConcept>::passthrough(t.p(), ctx);
                     t.live()
                 },
             );
@@ -321,7 +313,7 @@ impl<T: Copy> Domain<T> {
                 (*this).inner.arrow() as *mut DomainModel<U, T>,
                 prng,
                 {
-                    InitTraversalContext::<UntypedDomainConcept>::passthrough::<Domain<T>>(t.p(), ctx);
+                    InitTraversalContext::<UntypedDomainConcept>::passthrough(t.p(), ctx);
                     t.live()
                 },
             );
@@ -597,9 +589,9 @@ impl<T: Copy> Domain<T> {
     }
 }
 
-impl<T: Copy> Destroy<(), (), (), 0, 0, 0> for Domain<T> {
+impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for Domain<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Domain::<T>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { Domain::<T>::destroy(this) }
 }
 
 impl Domain<Value> {
@@ -611,12 +603,9 @@ impl Domain<Value> {
     {
         Self {
             inner: {
-                UniquePtrValueTypedDomainConcept::from_unique_ptr::<
-                    unique_ptr<DomainModel<Inner, Value>, default_delete<DomainModel<Inner, Value>>>,
-                    DomainModel<Inner, Value>,
-                >(
+                UniquePtrValueTypedDomainConcept::from_unique_ptr(
                     &mut rt::scoped(make_unique::<
-                        DomainModel<Inner, Value>,
+                        _,
                         unique_ptr<DomainModel<Inner, Value>, default_delete<DomainModel<Inner, Value>>>,
                     >(<DomainModel<Inner, Value> as New<Inner>>::new(
                         inner as *mut Inner,
@@ -624,7 +613,7 @@ impl Domain<Value> {
                     .0,
                 )
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -671,176 +660,152 @@ impl Domain<Value> {
 
 impl rt::Destroy for Domain<Value> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<Value>) { Domain::<Value>::destroy(this) }
+    unsafe fn destroy(this: *mut Domain<Value>) { Domain::destroy(this) }
 }
 
 impl rt::Destroy for Domain<TupleI32I32U8Allocator> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<TupleI32I32U8Allocator>) { Domain::<TupleI32I32U8Allocator>::destroy(this) }
+    unsafe fn destroy(this: *mut Domain<TupleI32I32U8Allocator>) { Domain::destroy(this) }
 }
 
 impl rt::Destroy for Domain<TupleI32I32U8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<TupleI32I32U8>) { Domain::<TupleI32I32U8>::destroy(this) }
+    unsafe fn destroy(this: *mut Domain<TupleI32I32U8>) { Domain::destroy(this) }
 }
 
 impl rt::Destroy for Domain<tuple_1_3> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<tuple_1_3>) { Domain::<tuple_1_3>::destroy_2(this) }
+    unsafe fn destroy(this: *mut Domain<tuple_1_3>) { Domain::destroy_2(this) }
 }
 
 impl rt::Destroy for Domain<TupleSimd128ArraySimd128> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<TupleSimd128ArraySimd128>) {
-        Domain::<TupleSimd128ArraySimd128>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut Domain<TupleSimd128ArraySimd128>) { Domain::destroy_2(this) }
 }
 
 impl rt::Destroy for Domain<TupleI32Set> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<TupleI32Set>) { Domain::<TupleI32Set>::destroy(this) }
+    unsafe fn destroy(this: *mut Domain<TupleI32Set>) { Domain::destroy(this) }
 }
 
 impl rt::Destroy for Domain<TupleStringBasicStringString> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<TupleStringBasicStringString>) {
-        Domain::<TupleStringBasicStringString>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Domain<TupleStringBasicStringString>) { Domain::destroy(this) }
 }
 
 impl rt::Destroy for Domain<TupleStringBasicStringFlagsU8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<TupleStringBasicStringFlagsU8>) {
-        Domain::<TupleStringBasicStringFlagsU8>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Domain<TupleStringBasicStringFlagsU8>) { Domain::destroy(this) }
 }
 
 impl rt::Destroy for Domain<TupleStringBasicStringFlagsU16> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<TupleStringBasicStringFlagsU16>) {
-        Domain::<TupleStringBasicStringFlagsU16>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Domain<TupleStringBasicStringFlagsU16>) { Domain::destroy(this) }
 }
 
 impl rt::Destroy for Domain<TupleStringBasicStringI8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<TupleStringBasicStringI8>) { Domain::<TupleStringBasicStringI8>::destroy(this) }
+    unsafe fn destroy(this: *mut Domain<TupleStringBasicStringI8>) { Domain::destroy(this) }
 }
 
 impl rt::Destroy for Domain<TupleI32VectorI32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<TupleI32VectorI32>) { Domain::<TupleI32VectorI32>::destroy(this) }
+    unsafe fn destroy(this: *mut Domain<TupleI32VectorI32>) { Domain::destroy(this) }
 }
 
 impl rt::Destroy for Domain<TupleModule> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<TupleModule>) { Domain::<TupleModule>::destroy(this) }
+    unsafe fn destroy(this: *mut Domain<TupleModule>) { Domain::destroy(this) }
 }
 
 impl rt::Destroy for Domain<TupleModuleGraphSpec> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<TupleModuleGraphSpec>) { Domain::<TupleModuleGraphSpec>::destroy(this) }
+    unsafe fn destroy(this: *mut Domain<TupleModuleGraphSpec>) { Domain::destroy(this) }
 }
 
 impl rt::Destroy for Domain<TupleWasmOpcodeBoolSimd128> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<TupleWasmOpcodeBoolSimd128>) {
-        Domain::<TupleWasmOpcodeBoolSimd128>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut Domain<TupleWasmOpcodeBoolSimd128>) { Domain::destroy_2(this) }
 }
 
 impl rt::Destroy for Domain<tuple<WasmOpcode, Float32, Float32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<tuple<WasmOpcode, Float32, Float32>>) {
-        Domain::<tuple<WasmOpcode, Float32, Float32>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut Domain<tuple<WasmOpcode, Float32, Float32>>) { Domain::destroy_2(this) }
 }
 
 impl rt::Destroy for Domain<TupleWasmOpcode> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<TupleWasmOpcode>) { Domain::<TupleWasmOpcode>::destroy_2(this) }
+    unsafe fn destroy(this: *mut Domain<TupleWasmOpcode>) { Domain::destroy_2(this) }
 }
 
 impl rt::Destroy for Domain<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>) {
-        Domain::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Domain<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>) { Domain::destroy(this) }
 }
 
 impl rt::Destroy for Domain<TupleWasmOpcodeSimd128Simd128> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<TupleWasmOpcodeSimd128Simd128>) {
-        Domain::<TupleWasmOpcodeSimd128Simd128>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut Domain<TupleWasmOpcodeSimd128Simd128>) { Domain::destroy_2(this) }
 }
 
 impl rt::Destroy for Domain<TupleWasmOpcodeWasmOpcodeSimd128> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<TupleWasmOpcodeWasmOpcodeSimd128>) {
-        Domain::<TupleWasmOpcodeWasmOpcodeSimd128>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut Domain<TupleWasmOpcodeWasmOpcodeSimd128>) { Domain::destroy_2(this) }
 }
 
 impl rt::Destroy for Domain<vector<u8, allocator<u8>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<vector<u8, allocator<u8>>>) {
-        Domain::<vector<u8, allocator<u8>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Domain<vector<u8, allocator<u8>>>) { Domain::destroy(this) }
 }
 
 impl rt::Destroy for Domain<vector<u16, allocator<u16>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<vector<u16, allocator<u16>>>) {
-        Domain::<vector<u16, allocator<u16>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Domain<vector<u16, allocator<u16>>>) { Domain::destroy(this) }
 }
 
 impl rt::Destroy for Domain<vector<FuzzBinopOp, allocator<FuzzBinopOp>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>) {
-        Domain::<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Domain<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>) { Domain::destroy(this) }
 }
 
 impl rt::Destroy for Domain<Flags<i32, i32, i32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<Flags<i32, i32, i32>>) { Domain::<Flags<i32, i32, i32>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut Domain<Flags<i32, i32, i32>>) { Domain::destroy_2(this) }
 }
 
 impl rt::Destroy for Domain<Float32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<Float32>) { Domain::<Float32>::destroy_2(this) }
+    unsafe fn destroy(this: *mut Domain<Float32>) { Domain::destroy_2(this) }
 }
 
 impl rt::Destroy for Domain<Simd128> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<Simd128>) { Domain::<Simd128>::destroy_2(this) }
+    unsafe fn destroy(this: *mut Domain<Simd128>) { Domain::destroy_2(this) }
 }
 
 impl rt::Destroy for Domain<FuzzBinopOp> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<FuzzBinopOp>) { Domain::<FuzzBinopOp>::destroy_2(this) }
+    unsafe fn destroy(this: *mut Domain<FuzzBinopOp>) { Domain::destroy_2(this) }
 }
 
 impl rt::Destroy for Domain<FuzzExtMulPairwiseTree> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<FuzzExtMulPairwiseTree>) { Domain::<FuzzExtMulPairwiseTree>::destroy_2(this) }
+    unsafe fn destroy(this: *mut Domain<FuzzExtMulPairwiseTree>) { Domain::destroy_2(this) }
 }
 
 impl rt::Destroy for Domain<Module> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<Module>) { Domain::<Module>::destroy(this) }
+    unsafe fn destroy(this: *mut Domain<Module>) { Domain::destroy(this) }
 }
 
 pub trait New<D>: Sized {
     unsafe fn new(domain: *mut D) -> Self;
 }
 
-rt::forward!(Domain<Value> as ConstructMove<*const Domain<Value>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_2);
-rt::forward!(Domain<TupleStringBasicStringI8> as ConstructMove<*const Domain<TupleStringBasicStringI8>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_2);
+rt::forward!(Domain<Value> as Ctor<*const Domain<Value>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_2);
+rt::forward!(Domain<TupleStringBasicStringI8> as Ctor<*const Domain<TupleStringBasicStringI8>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_2);
 
-impl<T: Copy> ConstructMove<*const Domain<vector<T, allocator<T>>>, 0, (), (), (), (), (), (), (), (), (), ()>
+impl<T: Copy> Ctor<*const Domain<vector<T, allocator<T>>>, 0, (), (), (), (), (), (), (), (), (), ()>
     for Domain<vector<T, allocator<T>>>
 where
     unique_ptr<
@@ -849,7 +814,7 @@ where
     >: rt::Destroy,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *const Self) {
+    unsafe fn ctor(this: *mut Self, other: *const Self) {
         Domain::<vector<T, allocator<T>>>::construct_copy_2(this, other)
     }
 }
@@ -869,7 +834,7 @@ impl<
     T2_5: Copy,
     T2_6: Copy,
     T2_7: Copy,
-> ConstructMove<*const Domain<tuple_4<T, U, V, W>>, 0, X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5, T2_6, T2_7>
+> Ctor<*const Domain<tuple_4<T, U, V, W>>, 0, X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5, T2_6, T2_7>
     for Domain<tuple_4<T, U, V, W>>
 where
     unique_ptr<TypedDomainConcept<tuple_4<T, U, V, W>>, default_delete<TypedDomainConcept<tuple_4<T, U, V, W>>>>:
@@ -888,7 +853,7 @@ where
     >: TypedClone<tuple_4<T, U, V, W>>,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *const Self) {
+    unsafe fn ctor(this: *mut Self, other: *const Self) {
         Domain::<tuple_4<T, U, V, W>>::construct_copy::<
             X,
             Y,
@@ -906,7 +871,7 @@ where
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy, T2_3: Copy, T2_4: Copy>
-    ConstructMove<*const Domain<tuple<T, U, V>>, 0, W, X, Y, Z, T2, T2_2, T2_3, T2_4, (), ()> for Domain<tuple<T, U, V>>
+    Ctor<*const Domain<tuple<T, U, V>>, 0, W, X, Y, Z, T2, T2_2, T2_3, T2_4, (), ()> for Domain<tuple<T, U, V>>
 where
     unique_ptr<TypedDomainConcept<tuple<T, U, V>>, default_delete<TypedDomainConcept<tuple<T, U, V>>>>: rt::Destroy,
     DomainModel<
@@ -915,7 +880,7 @@ where
     >: TypedClone<tuple<T, U, V>>,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *const Self) {
+    unsafe fn ctor(this: *mut Self, other: *const Self) {
         Domain::<tuple<T, U, V>>::construct_copy::<
             W,
             X,
@@ -924,21 +889,21 @@ where
     }
 }
 
-rt::forward!(Domain<tuple_1_3> as ConstructMove<*const Domain<tuple_1_3>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TypedDomainConcept<tuple_1_3>, BitGenRef) -> tuple_1_3, unsafe fn(*const TypedDomainConcept<tuple_1_3>, *const CopyableAny) -> tuple_1_3, AggregateOfImplI32>);
-rt::forward!(Domain<TupleI32Set> as ConstructMove<*const Domain<TupleI32Set>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TupleI32Set, *mut TypedDomainConcept<TupleI32Set>, BitGenRef), unsafe fn(*mut TupleI32Set, *const TypedDomainConcept<TupleI32Set>, *const CopyableAny), AggregateOfImplI32Set>);
-rt::forward!(Domain<TupleStringBasicStringString> as ConstructMove<*const Domain<TupleStringBasicStringString>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TupleStringBasicStringString, *mut TypedDomainConcept<TupleStringBasicStringString>, BitGenRef), unsafe fn(*mut TupleStringBasicStringString, *const TypedDomainConcept<TupleStringBasicStringString>, *const CopyableAny), AggregateOfImplStringStringSequenceContainerOfImpl>);
-rt::forward!(Domain<TupleI32VectorI32> as ConstructMove<*const Domain<TupleI32VectorI32>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TupleI32VectorI32, *mut TypedDomainConcept<TupleI32VectorI32>, BitGenRef), unsafe fn(*mut TupleI32VectorI32, *const TypedDomainConcept<TupleI32VectorI32>, *const CopyableAny), AggregateOfImplI32Vector>);
-rt::forward!(Domain<TupleModule> as ConstructMove<*const Domain<TupleModule>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TupleModule, *mut TypedDomainConcept<TupleModule>, BitGenRef), unsafe fn(*mut TupleModule, *const TypedDomainConcept<TupleModule>, *const CopyableAny), AggregateOfImplModule>);
-rt::forward!(Domain<TupleModuleGraphSpec> as ConstructMove<*const Domain<TupleModuleGraphSpec>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TupleModuleGraphSpec, *mut TypedDomainConcept<TupleModuleGraphSpec>, BitGenRef), unsafe fn(*mut TupleModuleGraphSpec, *const TypedDomainConcept<TupleModuleGraphSpec>, *const CopyableAny), AggregateOfImplModuleGraphSpec>);
-rt::forward!(Domain<TupleWasmOpcode> as ConstructMove<*const Domain<TupleWasmOpcode>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TypedDomainConcept<TupleWasmOpcode>, BitGenRef) -> TupleWasmOpcode, unsafe fn(*const TypedDomainConcept<TupleWasmOpcode>, *const CopyableAny) -> TupleWasmOpcode, AggregateOfImplWasmOpcode>);
-rt::forward!(Domain<TupleWasmOpcodeSimd128Simd128> as ConstructMove<*const Domain<TupleWasmOpcodeSimd128Simd128>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TypedDomainConcept<TupleWasmOpcodeSimd128Simd128>, BitGenRef) -> TupleWasmOpcodeSimd128Simd128, unsafe fn(*const TypedDomainConcept<TupleWasmOpcodeSimd128Simd128>, *const CopyableAny) -> TupleWasmOpcodeSimd128Simd128, AggregateOfImplWasmOpcodeElementOfImplSimd128>);
-rt::forward!(Domain<TupleWasmOpcodeWasmOpcodeSimd128> as ConstructMove<*const Domain<TupleWasmOpcodeWasmOpcodeSimd128>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TypedDomainConcept<TupleWasmOpcodeWasmOpcodeSimd128>, BitGenRef) -> TupleWasmOpcodeWasmOpcodeSimd128, unsafe fn(*const TypedDomainConcept<TupleWasmOpcodeWasmOpcodeSimd128>, *const CopyableAny) -> TupleWasmOpcodeWasmOpcodeSimd128, AggregateOfImplWasmOpcodeElementOfImplWasmOpcode>);
-rt::forward!(Domain<Float32> as ConstructMove<*const Domain<Float32>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TypedDomainConcept<Float32>, BitGenRef) -> Float32, unsafe fn(*const TypedDomainConcept<Float32>, *const CopyableAny) -> Float32, ReversibleMapImplArbitraryFloat32Closure>);
-rt::forward!(Domain<Simd128> as ConstructMove<*const Domain<Simd128>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TypedDomainConcept<Simd128>, BitGenRef) -> Simd128, unsafe fn(*const TypedDomainConcept<Simd128>, *const CopyableAny) -> Simd128, ReversibleMapImplArbitrarySimdClosure>);
-rt::forward!(Domain<FuzzBinopOp> as ConstructMove<*const Domain<FuzzBinopOp>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TypedDomainConcept<FuzzBinopOp>, BitGenRef) -> FuzzBinopOp, unsafe fn(*const TypedDomainConcept<FuzzBinopOp>, *const CopyableAny) -> FuzzBinopOp, MapImplI32InRangeImpl>);
-rt::forward!(Domain<Module> as ConstructMove<*const Domain<Module>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut Module, *mut TypedDomainConcept<Module>, BitGenRef), unsafe fn(*mut Module, *const TypedDomainConcept<Module>, *const CopyableAny), AggregateOfImplRecursionGroup>);
-rt::forward!(Domain<Flags<i32, i32, i32>> as ConstructMove<*const Domain<Flags<i32, i32, i32>>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_3);
-rt::forward!(Domain<FuzzExtMulPairwiseTree> as ConstructMove<*const Domain<FuzzExtMulPairwiseTree>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_3);
+rt::forward!(Domain<tuple_1_3> as Ctor<*const Domain<tuple_1_3>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TypedDomainConcept<tuple_1_3>, BitGenRef) -> tuple_1_3, unsafe fn(*const TypedDomainConcept<tuple_1_3>, *const CopyableAny) -> tuple_1_3, AggregateOfImplI32>);
+rt::forward!(Domain<TupleI32Set> as Ctor<*const Domain<TupleI32Set>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TupleI32Set, *mut TypedDomainConcept<TupleI32Set>, BitGenRef), unsafe fn(*mut TupleI32Set, *const TypedDomainConcept<TupleI32Set>, *const CopyableAny), AggregateOfImplI32Set>);
+rt::forward!(Domain<TupleStringBasicStringString> as Ctor<*const Domain<TupleStringBasicStringString>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TupleStringBasicStringString, *mut TypedDomainConcept<TupleStringBasicStringString>, BitGenRef), unsafe fn(*mut TupleStringBasicStringString, *const TypedDomainConcept<TupleStringBasicStringString>, *const CopyableAny), AggregateOfImplStringStringSequenceContainerOfImpl>);
+rt::forward!(Domain<TupleI32VectorI32> as Ctor<*const Domain<TupleI32VectorI32>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TupleI32VectorI32, *mut TypedDomainConcept<TupleI32VectorI32>, BitGenRef), unsafe fn(*mut TupleI32VectorI32, *const TypedDomainConcept<TupleI32VectorI32>, *const CopyableAny), AggregateOfImplI32Vector>);
+rt::forward!(Domain<TupleModule> as Ctor<*const Domain<TupleModule>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TupleModule, *mut TypedDomainConcept<TupleModule>, BitGenRef), unsafe fn(*mut TupleModule, *const TypedDomainConcept<TupleModule>, *const CopyableAny), AggregateOfImplModule>);
+rt::forward!(Domain<TupleModuleGraphSpec> as Ctor<*const Domain<TupleModuleGraphSpec>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TupleModuleGraphSpec, *mut TypedDomainConcept<TupleModuleGraphSpec>, BitGenRef), unsafe fn(*mut TupleModuleGraphSpec, *const TypedDomainConcept<TupleModuleGraphSpec>, *const CopyableAny), AggregateOfImplModuleGraphSpec>);
+rt::forward!(Domain<TupleWasmOpcode> as Ctor<*const Domain<TupleWasmOpcode>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TypedDomainConcept<TupleWasmOpcode>, BitGenRef) -> TupleWasmOpcode, unsafe fn(*const TypedDomainConcept<TupleWasmOpcode>, *const CopyableAny) -> TupleWasmOpcode, AggregateOfImplWasmOpcode>);
+rt::forward!(Domain<TupleWasmOpcodeSimd128Simd128> as Ctor<*const Domain<TupleWasmOpcodeSimd128Simd128>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TypedDomainConcept<TupleWasmOpcodeSimd128Simd128>, BitGenRef) -> TupleWasmOpcodeSimd128Simd128, unsafe fn(*const TypedDomainConcept<TupleWasmOpcodeSimd128Simd128>, *const CopyableAny) -> TupleWasmOpcodeSimd128Simd128, AggregateOfImplWasmOpcodeElementOfImplSimd128>);
+rt::forward!(Domain<TupleWasmOpcodeWasmOpcodeSimd128> as Ctor<*const Domain<TupleWasmOpcodeWasmOpcodeSimd128>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TypedDomainConcept<TupleWasmOpcodeWasmOpcodeSimd128>, BitGenRef) -> TupleWasmOpcodeWasmOpcodeSimd128, unsafe fn(*const TypedDomainConcept<TupleWasmOpcodeWasmOpcodeSimd128>, *const CopyableAny) -> TupleWasmOpcodeWasmOpcodeSimd128, AggregateOfImplWasmOpcodeElementOfImplWasmOpcode>);
+rt::forward!(Domain<Float32> as Ctor<*const Domain<Float32>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TypedDomainConcept<Float32>, BitGenRef) -> Float32, unsafe fn(*const TypedDomainConcept<Float32>, *const CopyableAny) -> Float32, ReversibleMapImplArbitraryFloat32Closure>);
+rt::forward!(Domain<Simd128> as Ctor<*const Domain<Simd128>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TypedDomainConcept<Simd128>, BitGenRef) -> Simd128, unsafe fn(*const TypedDomainConcept<Simd128>, *const CopyableAny) -> Simd128, ReversibleMapImplArbitrarySimdClosure>);
+rt::forward!(Domain<FuzzBinopOp> as Ctor<*const Domain<FuzzBinopOp>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut TypedDomainConcept<FuzzBinopOp>, BitGenRef) -> FuzzBinopOp, unsafe fn(*const TypedDomainConcept<FuzzBinopOp>, *const CopyableAny) -> FuzzBinopOp, MapImplI32InRangeImpl>);
+rt::forward!(Domain<Module> as Ctor<*const Domain<Module>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy::<unsafe fn(*mut Module, *mut TypedDomainConcept<Module>, BitGenRef), unsafe fn(*mut Module, *const TypedDomainConcept<Module>, *const CopyableAny), AggregateOfImplRecursionGroup>);
+rt::forward!(Domain<Flags<i32, i32, i32>> as Ctor<*const Domain<Flags<i32, i32, i32>>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_3);
+rt::forward!(Domain<FuzzExtMulPairwiseTree> as Ctor<*const Domain<FuzzExtMulPairwiseTree>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_3);
 
 pub trait TypedClone<T>: Sized {
     unsafe fn typed_clone(
@@ -1033,7 +998,7 @@ where
     }
 }
 
-rt::forward!(Domain<Module> as aggregate_of_impl::GetValue<Module, CopyableAny, ()>: get_value(ret: *mut Module, this: *const Self, corpus_value: *const CopyableAny) = Domain::<Module>::get_value_module);
+rt::forward!(Domain<Module> as aggregate_of_impl::GetValue<Module, *const CopyableAny, ()>: get_value(ret: *mut Module, this: *const Self, corpus_value: *const CopyableAny) = Self::get_value_module);
 
 pub trait TypedFromValue<T>: Sized {
     unsafe fn typed_from_value(ret: *mut OptionalCopyableAny, this: *const Self, v: *const T);
@@ -1102,21 +1067,21 @@ pub trait UntypedParseCorpus: Sized {
     unsafe fn untyped_parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject);
 }
 
-rt::forward!(Domain<Value> as ParseCorpus_2<CopyableAny, (), (), ()>: parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) = Self::parse_corpus_2);
+rt::forward!(Domain<Value> as ParseCorpus<CopyableAny, (), (), ()>: parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) = Self::parse_corpus_2);
 
-impl<T: Copy> ParseCorpus_2<CopyableAny, (), (), ()> for Domain<vector<T, allocator<T>>> {
+impl<T: Copy> ParseCorpus<CopyableAny, (), (), ()> for Domain<vector<T, allocator<T>>> {
     #[inline(always)]
     unsafe fn parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) {
         Domain::<vector<T, allocator<T>>>::parse_corpus_2(ret, this, obj)
     }
 }
 
-rt::forward!(Domain<Flags<i32, i32, i32>> as ParseCorpus_2<CopyableAny, (), (), ()>: parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) = Self::parse_corpus_2);
-rt::forward!(Domain<FuzzExtMulPairwiseTree> as ParseCorpus_2<CopyableAny, (), (), ()>: parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) = Self::parse_corpus_2);
-rt::forward!(Domain<Float32> as ParseCorpus_2<CopyableAny, (), (), ()>: parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) = Self::parse_corpus::<ReversibleMapImplArbitraryFloat32Closure>);
-rt::forward!(Domain<Simd128> as ParseCorpus_2<CopyableAny, (), (), ()>: parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) = Self::parse_corpus::<ReversibleMapImplArbitrarySimdClosure>);
-rt::forward!(Domain<FuzzBinopOp> as ParseCorpus_2<CopyableAny, (), (), ()>: parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) = Self::parse_corpus::<MapImplI32InRangeImpl>);
-rt::forward!(Domain<Module> as ParseCorpus_2<CopyableAny, (), (), ()>: parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) = Self::parse_corpus::<AggregateOfImplRecursionGroup>);
+rt::forward!(Domain<Flags<i32, i32, i32>> as ParseCorpus<CopyableAny, (), (), ()>: parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) = Self::parse_corpus_2);
+rt::forward!(Domain<FuzzExtMulPairwiseTree> as ParseCorpus<CopyableAny, (), (), ()>: parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) = Self::parse_corpus_2);
+rt::forward!(Domain<Float32> as ParseCorpus<CopyableAny, (), (), ()>: parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) = Self::parse_corpus::<ReversibleMapImplArbitraryFloat32Closure>);
+rt::forward!(Domain<Simd128> as ParseCorpus<CopyableAny, (), (), ()>: parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) = Self::parse_corpus::<ReversibleMapImplArbitrarySimdClosure>);
+rt::forward!(Domain<FuzzBinopOp> as ParseCorpus<CopyableAny, (), (), ()>: parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) = Self::parse_corpus::<MapImplI32InRangeImpl>);
+rt::forward!(Domain<Module> as ParseCorpus<CopyableAny, (), (), ()>: parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) = Self::parse_corpus::<AggregateOfImplRecursionGroup>);
 
 pub trait UntypedSerializeCorpus: Sized {
     unsafe fn untyped_serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const CopyableAny);
@@ -1198,9 +1163,9 @@ pub trait UntypedUpdateMemoryDictionary: Sized {
     );
 }
 
-rt::forward!(Domain<Value> as UpdateMemoryDictionary<CopyableAny, (), ()>: update_memory_dictionary(this: *mut Self, corpus_value: *const CopyableAny, cmp_tables: *const TablesOfRecentCompares) = Self::update_memory_dictionary);
+rt::forward!(Domain<Value> as UpdateMemoryDictionary<CopyableAny, (), (), 0, 0>: update_memory_dictionary(this: *mut Self, corpus_value: *const CopyableAny, cmp_tables: *const TablesOfRecentCompares) = Self::update_memory_dictionary);
 
-impl<T: Copy> UpdateMemoryDictionary<CopyableAny, (), ()> for Domain<vector<T, allocator<T>>> {
+impl<T: Copy> UpdateMemoryDictionary<CopyableAny, (), (), 0, 0> for Domain<vector<T, allocator<T>>> {
     #[inline(always)]
     unsafe fn update_memory_dictionary(
         this: *mut Self,
@@ -1211,16 +1176,16 @@ impl<T: Copy> UpdateMemoryDictionary<CopyableAny, (), ()> for Domain<vector<T, a
     }
 }
 
-rt::forward!(Domain<Flags<i32, i32, i32>> as UpdateMemoryDictionary<CopyableAny, (), ()>: update_memory_dictionary(this: *mut Self, corpus_value: *const CopyableAny, cmp_tables: *const TablesOfRecentCompares) = Self::update_memory_dictionary);
-rt::forward!(Domain<FuzzExtMulPairwiseTree> as UpdateMemoryDictionary<CopyableAny, (), ()>: update_memory_dictionary(this: *mut Self, corpus_value: *const CopyableAny, cmp_tables: *const TablesOfRecentCompares) = Self::update_memory_dictionary);
-rt::forward!(Domain<Float32> as UpdateMemoryDictionary<CopyableAny, (), ()>: update_memory_dictionary(this: *mut Self, corpus_value: *const CopyableAny, cmp_tables: *const TablesOfRecentCompares) = Self::update_memory_dictionary_2::<ArbitraryFloat32Closure, ArbitraryFloat32Closure_2, ArbitraryImpl<u32>, tuple_1_5, TupleU32ArbitraryImpl>);
-rt::forward!(Domain<Simd128> as UpdateMemoryDictionary<CopyableAny, (), ()>: update_memory_dictionary(this: *mut Self, corpus_value: *const CopyableAny, cmp_tables: *const TablesOfRecentCompares) = Self::update_memory_dictionary_2::<ArbitrarySimdClosure, ArbitrarySimdClosure_2, AggregateOfImplI32ArbitraryImpl, TupleArray<array<i32, 4>>, TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>>);
+rt::forward!(Domain<Flags<i32, i32, i32>> as UpdateMemoryDictionary<CopyableAny, (), (), 0, 0>: update_memory_dictionary(this: *mut Self, corpus_value: *const CopyableAny, cmp_tables: *const TablesOfRecentCompares) = Self::update_memory_dictionary);
+rt::forward!(Domain<FuzzExtMulPairwiseTree> as UpdateMemoryDictionary<CopyableAny, (), (), 0, 0>: update_memory_dictionary(this: *mut Self, corpus_value: *const CopyableAny, cmp_tables: *const TablesOfRecentCompares) = Self::update_memory_dictionary);
+rt::forward!(Domain<Float32> as UpdateMemoryDictionary<CopyableAny, (), (), 0, 0>: update_memory_dictionary(this: *mut Self, corpus_value: *const CopyableAny, cmp_tables: *const TablesOfRecentCompares) = Self::update_memory_dictionary_2::<ArbitraryFloat32Closure, ArbitraryFloat32Closure_2, ArbitraryImpl<u32>, tuple_1_5, TupleU32ArbitraryImpl>);
+rt::forward!(Domain<Simd128> as UpdateMemoryDictionary<CopyableAny, (), (), 0, 0>: update_memory_dictionary(this: *mut Self, corpus_value: *const CopyableAny, cmp_tables: *const TablesOfRecentCompares) = Self::update_memory_dictionary_2::<ArbitrarySimdClosure, ArbitrarySimdClosure_2, AggregateOfImplI32ArbitraryImpl, TupleArray<array<i32, 4>>, TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>>);
 
 pub trait UntypedCountNumberOfFields: Sized {
     unsafe fn untyped_count_number_of_fields(this: *mut Self, v: *mut CopyableAny) -> usize;
 }
 
-rt::forward!(Domain<Value> as CountNumberOfFields: count_number_of_fields(this: *mut Self, corpus_value: *mut CopyableAny) -> usize = Domain::<Value>::count_number_of_fields_value);
+rt::forward!(Domain<Value> as CountNumberOfFields: count_number_of_fields(this: *mut Self, corpus_value: *mut CopyableAny) -> usize = Self::count_number_of_fields_value);
 rt::forward!(Domain<FuzzBinopOp> as CountNumberOfFields: count_number_of_fields(this: *mut Self, corpus_value: *mut CopyableAny) -> usize = Self::count_number_of_fields::<MapImplI32InRangeImpl>);
 rt::forward!(Domain<Module> as CountNumberOfFields: count_number_of_fields(this: *mut Self, corpus_value: *mut CopyableAny) -> usize = Self::count_number_of_fields::<AggregateOfImplRecursionGroup>);
 
@@ -1235,7 +1200,7 @@ pub trait UntypedMutateSelectedField: Sized {
     ) -> usize;
 }
 
-rt::forward!(Domain<Value> as MutateSelectedField: mutate_selected_field(this: *mut Self, corpus_value: *mut CopyableAny, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool, selected_field_index: usize) -> usize = Domain::<Value>::mutate_selected_field_value);
+rt::forward!(Domain<Value> as MutateSelectedField: mutate_selected_field(this: *mut Self, corpus_value: *mut CopyableAny, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool, selected_field_index: usize) -> usize = Self::mutate_selected_field_value);
 rt::forward!(Domain<FuzzBinopOp> as MutateSelectedField: mutate_selected_field(this: *mut Self, corpus_value: *mut CopyableAny, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool, selected_field_index: usize) -> usize = Self::mutate_selected_field::<MapImplI32InRangeImpl>);
 rt::forward!(Domain<Module> as MutateSelectedField: mutate_selected_field(this: *mut Self, corpus_value: *mut CopyableAny, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool, selected_field_index: usize) -> usize = Self::mutate_selected_field::<AggregateOfImplRecursionGroup>);
 
@@ -1251,11 +1216,7 @@ pub struct UntypedDomain {
 
 impl UntypedDomain {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<UntypedDomainConcept, default_delete<UntypedDomainConcept>>::destroy::<(), (), ()>(
-            &raw mut (*this).inner,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).inner); }
 
     // No default constructor or move operations to avoid a null state.
 

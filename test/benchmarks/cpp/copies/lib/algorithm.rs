@@ -15,7 +15,7 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__algorithm/count_if.h, third_party/libc++/src/include/__algorithm/equal.h, third_party/libc++/src/include/__algorithm/fill_n.h, third_party/libc++/src/include/__algorithm/find_if.h, third_party/libc++/src/include/__algorithm/max_element.h, third_party/libc++/src/include/__algorithm/min_element.h, third_party/libc++/src/include/__algorithm/nth_element.h, third_party/libc++/src/include/__algorithm/sort.h, third_party/libc++/src/include/__algorithm/transform.h
+// From third_party/libc++/src/include/__algorithm/count_if.h, third_party/libc++/src/include/__algorithm/equal.h, third_party/libc++/src/include/__algorithm/fill_n.h, third_party/libc++/src/include/__algorithm/max_element.h, third_party/libc++/src/include/__algorithm/min_element.h, third_party/libc++/src/include/__algorithm/nth_element.h, third_party/libc++/src/include/__algorithm/sort.h, third_party/libc++/src/include/__algorithm/transform.h
 
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::algorithm;
@@ -26,10 +26,10 @@ use crate::lib::functional::__identity;
 use crate::lib::iterator::{
     __wrap_iter, back_insert_iterator, cmp_ptr, eq_wrap_iter, eq_wrap_iter_wrap_iter, sub_wrap_iter_ptr_ptr,
 };
-use crate::lib::memory::{__assume_valid_range, allocator};
-use crate::lib::type_traits::__invoke_identity;
+use crate::lib::memory::allocator;
+use crate::lib::type_traits::{__invoke, __invoke_with_3_args};
 use crate::lib::vector::vector;
-use crate::test_::benchmarks::cpp::copies::lib::type_traits::{__invoke_benchmark_reporter_run, __invoke_i8, __invoke_void};
+use crate::test_::benchmarks::cpp::copies::lib::type_traits::{__invoke_benchmark_reporter_run, __invoke_i8};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::BenchmarkReporterRun;
 
 #[inline]
@@ -40,26 +40,16 @@ pub unsafe fn __count_if(
     __proj: __identity,
 ) -> isize {
     let mut counter: isize = 0;
-    while !eq_wrap_iter_wrap_iter::<BenchmarkReporterRun>(__first, __last) {
+    while !eq_wrap_iter_wrap_iter(__first, __last) {
         if __invoke_benchmark_reporter_run(
             __pred,
-            __invoke_identity::<*const BenchmarkReporterRun>(__proj, __first.deref()),
+            __invoke::<*const BenchmarkReporterRun, _, _, _>(__proj, __first.deref()),
         ) {
             counter = counter.wrapping_add(1);
         }
         __wrap_iter::<*const BenchmarkReporterRun>::inc(&raw mut __first);
     }
     counter
-}
-
-#[inline]
-pub unsafe fn count_if(
-    __first: __wrap_iter<*const BenchmarkReporterRun>,
-    __last: __wrap_iter<*const BenchmarkReporterRun>,
-    __pred: impl Fn(*const BenchmarkReporterRun) -> bool + Copy,
-) -> isize {
-    let proj = rt::room!(__identity);
-    __count_if(__first, __last, __pred, proj)
 }
 
 #[inline]
@@ -74,8 +64,8 @@ pub unsafe fn __equal_iter_impl(
     while __first1 != __last1 {
         if !__invoke_i8(
             __pred,
-            *__invoke_identity::<*const i8>(__proj1, __first1),
-            *__invoke_identity::<*const i8>(__proj2, __first2),
+            *__invoke::<*const i8, _, _, _>(__proj1, __first1),
+            *__invoke::<*const i8, _, _, _>(__proj2, __first2),
         ) {
             return false;
         }
@@ -94,9 +84,9 @@ pub unsafe fn equal(
 ) -> bool {
     let proj = rt::room!(__identity);
     __equal_iter_impl(
-        __unwrap_iter_2::<__wrap_iter<*const i8>, *const i8, __unwrap_iter_impl<__wrap_iter<*const i8>>>(__first1),
-        __unwrap_iter_2::<__wrap_iter<*const i8>, *const i8, __unwrap_iter_impl<__wrap_iter<*const i8>>>(__last1),
-        __unwrap_iter_2::<__wrap_iter<*const i8>, *const i8, __unwrap_iter_impl<__wrap_iter<*const i8>>>(__first2),
+        __unwrap_iter_2::<_, __unwrap_iter_impl<__wrap_iter<*const i8>>, _>(__first1),
+        __unwrap_iter_2::<_, __unwrap_iter_impl<__wrap_iter<*const i8>>, _>(__last1),
+        __unwrap_iter_2::<_, __unwrap_iter_impl<__wrap_iter<*const i8>>, _>(__first2),
         __pred,
         proj,
         proj,
@@ -113,7 +103,7 @@ pub unsafe fn __fill_n(
 ) -> back_insert_iterator<vector<usize, allocator<usize>>> {
     while __n > 0 {
         back_insert_iterator::<vector<usize, allocator<usize>>>::assign_copy_usize(
-            back_insert_iterator::<vector<usize, allocator<usize>>>::deref(&raw mut __first),
+            back_insert_iterator::deref(&raw mut __first),
             *__value,
         );
         __n -= 1;
@@ -122,43 +112,14 @@ pub unsafe fn __fill_n(
 }
 
 #[inline]
-pub unsafe fn __find_if(
-    mut __first: __wrap_iter<*const BenchmarkReporterRun>,
-    mut __last: __wrap_iter<*const BenchmarkReporterRun>,
-    __pred: impl Fn(*const BenchmarkReporterRun) -> bool + Copy,
-    __proj: __identity,
-) -> __wrap_iter<*const BenchmarkReporterRun> {
-    __assume_valid_range::<*const BenchmarkReporterRun>(&raw mut __first, &raw mut __last);
-    while !eq_wrap_iter_wrap_iter::<BenchmarkReporterRun>(__first, __last) {
-        if __invoke_benchmark_reporter_run(
-            __pred,
-            __invoke_identity::<*const BenchmarkReporterRun>(__proj, __first.deref()),
-        ) {
-            break;
-        }
-        __wrap_iter::<*const BenchmarkReporterRun>::inc(&raw mut __first);
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn find_if(
-    __first: __wrap_iter<*const BenchmarkReporterRun>,
-    __last: __wrap_iter<*const BenchmarkReporterRun>,
-    __pred: impl Fn(*const BenchmarkReporterRun) -> bool + Copy,
-) -> __wrap_iter<*const BenchmarkReporterRun> {
-    __find_if(__first, __last, __pred, rt::zeroed!(__identity))
-}
-
-#[inline]
 pub unsafe fn __max_element(
     mut __first: __wrap_iter<*mut f64>,
     __last: __wrap_iter<*mut f64>,
     __comp: LessVoid,
 ) -> __wrap_iter<*mut f64> {
-    if !eq_wrap_iter::<f64>(__first, __last) {
+    if !eq_wrap_iter(__first, __last) {
         let mut i = __first;
-        while !eq_wrap_iter::<f64>(*__wrap_iter::<*mut f64>::inc(&raw mut i), __last) {
+        while !eq_wrap_iter(*__wrap_iter::<*mut f64>::inc(&raw mut i), __last) {
             if __comp.call_f64_f64(*__first.deref(), *i.deref()) {
                 __first = i;
             }
@@ -174,15 +135,15 @@ pub unsafe fn __min_element(
     __comp: LessVoid,
     __proj: __identity,
 ) -> __wrap_iter<*mut f64> {
-    if eq_wrap_iter::<f64>(__first, __last) {
+    if eq_wrap_iter(__first, __last) {
         return __first;
     }
     let mut i = __first;
-    while !eq_wrap_iter::<f64>(*__wrap_iter::<*mut f64>::inc(&raw mut i), __last) {
-        if __invoke_void(
+    while !eq_wrap_iter(*__wrap_iter::<*mut f64>::inc(&raw mut i), __last) {
+        if __invoke_with_3_args::<_, f64, f64, _, _, _>(
             __comp,
-            *__invoke_identity::<*mut f64>(__proj, i.deref()),
-            *__invoke_identity::<*mut f64>(__proj, __first.deref()),
+            *__invoke::<*mut f64, _, _, _>(__proj, i.deref()),
+            *__invoke::<*mut f64, _, _, _>(__proj, __first.deref()),
         ) {
             __first = i;
         }
@@ -201,7 +162,7 @@ pub unsafe fn __nth_element_find_guard(
     loop {
         let p = __i as *const __wrap_iter<*mut f64>;
         let p_2 = __wrap_iter::<*mut f64>::dec(__j) as *const __wrap_iter<*mut f64>;
-        if eq_wrap_iter::<f64>(*p, *p_2) {
+        if eq_wrap_iter(*p, *p_2) {
             return false;
         }
         if (*__comp).call_f64_f64(*(*__j).deref(), *__m.deref()) {
@@ -221,23 +182,23 @@ pub unsafe fn __nth_element(
     // _Compare is known to be a reference type
     let limit: isize = 7;
     loop {
-        if eq_wrap_iter::<f64>(__nth, __last) {
+        if eq_wrap_iter(__nth, __last) {
             return;
         }
-        let len = sub_wrap_iter_ptr_ptr::<f64>(__last, __first);
+        let len = sub_wrap_iter_ptr_ptr(__last, __first);
         match len {
             0 | 1 => return,
             2 => {
                 let p = (*__wrap_iter::<*mut f64>::dec(&raw mut __last)).deref() as *const f64;
                 let p_2 = __first.deref() as *const f64;
                 if (*__comp).call_f64_f64(*p, *p_2) {
-                    IterOpsClassicAlgPolicy::iter_swap::<__wrap_iter<*mut f64>>(__first, __last);
+                    IterOpsClassicAlgPolicy::iter_swap_ref(__first, __last);
                 }
                 return;
             }
             3 => {
                 let mut m = __first;
-                __sort3::<__wrap_iter<*mut f64>, LessVoid>(
+                __sort3(
                     __first,
                     *__wrap_iter::<*mut f64>::inc(&raw mut m),
                     *__wrap_iter::<*mut f64>::dec(&raw mut __last),
@@ -254,9 +215,7 @@ pub unsafe fn __nth_element(
         // __len > __limit >= 3
         let mut m = __first.add(len / 2);
         let mut lm1 = __last;
-        let mut n_swaps =
-            __sort3::<__wrap_iter<*mut f64>, LessVoid>(__first, m, *__wrap_iter::<*mut f64>::dec(&raw mut lm1), __comp)
-                as u32;
+        let mut n_swaps = __sort3(__first, m, *__wrap_iter::<*mut f64>::dec(&raw mut lm1), __comp) as u32;
         // *__m is median
         // partition [__first, __m) < *__m and *__m <= [__m, __last)
         // (this inhibits tossing elements equivalent to __m around unnecessarily)
@@ -269,7 +228,7 @@ pub unsafe fn __nth_element(
         if !(*__comp).call_f64_f64(*i.deref(), *m.deref()) {
             // *__first == *__m, *__first doesn't go in first part
             if __nth_element_find_guard(&raw mut i, &raw mut j, m, __comp) {
-                IterOpsClassicAlgPolicy::iter_swap::<__wrap_iter<*mut f64>>(i, j);
+                IterOpsClassicAlgPolicy::iter_swap_ref(i, j);
                 n_swaps = n_swaps.wrapping_add(1);
             } else {
                 // *__first == *__m, *__m <= all other elements
@@ -281,11 +240,11 @@ pub unsafe fn __nth_element(
                 if !(*__comp).call_f64_f64(*p, *p_2) {
                     // we need a guard if *__first == *(__last-1)
                     loop {
-                        if eq_wrap_iter::<f64>(i, j) {
+                        if eq_wrap_iter(i, j) {
                             // [__first, __last) all equivalent elements
                             return;
                         } else if (*__comp).call_f64_f64(*__first.deref(), *i.deref()) {
-                            IterOpsClassicAlgPolicy::iter_swap::<__wrap_iter<*mut f64>>(i, j);
+                            IterOpsClassicAlgPolicy::iter_swap_ref(i, j);
                             n_swaps = n_swaps.wrapping_add(1);
                             __wrap_iter::<*mut f64>::inc(&raw mut i);
                             break;
@@ -294,31 +253,31 @@ pub unsafe fn __nth_element(
                     }
                 }
                 // [__first, __i) == *__first and *__first < [__j, __last) and __j == __last - 1
-                if eq_wrap_iter::<f64>(i, j) {
+                if eq_wrap_iter(i, j) {
                     return;
                 }
                 loop {
                     while !(*__comp).call_f64_f64(*__first.deref(), *i.deref()) {
                         __wrap_iter::<*mut f64>::inc(&raw mut i);
-                        rt::check!(!eq_wrap_iter::<f64>(i, __last), __libcpp_verbose_abort(c"%s".as_ptr(), c"nth_element.h:122: libc++ Hardening assertion __i != __last failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
+                        rt::check!(!eq_wrap_iter(i, __last), __libcpp_verbose_abort(c"%s".as_ptr(), c"nth_element.h:122: libc++ Hardening assertion __i != __last failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                     }
                     loop {
-                        rt::check!(!eq_wrap_iter::<f64>(j, __first), __libcpp_verbose_abort(c"%s".as_ptr(), c"nth_element.h:127: libc++ Hardening assertion __j != __first failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
+                        rt::check!(!eq_wrap_iter(j, __first), __libcpp_verbose_abort(c"%s".as_ptr(), c"nth_element.h:127: libc++ Hardening assertion __j != __first failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                         __wrap_iter::<*mut f64>::dec(&raw mut j);
                         if !(*__comp).call_f64_f64(*__first.deref(), *j.deref()) {
                             break;
                         }
                     }
-                    if ge(cmp_ptr::<f64>(i, j), CmpUnspecifiedParam { _empty: 0 }) {
+                    if ge(cmp_ptr(i, j), CmpUnspecifiedParam { _empty: 0 }) {
                         break;
                     }
-                    IterOpsClassicAlgPolicy::iter_swap::<__wrap_iter<*mut f64>>(i, j);
+                    IterOpsClassicAlgPolicy::iter_swap_ref(i, j);
                     n_swaps = n_swaps.wrapping_add(1);
                     __wrap_iter::<*mut f64>::inc(&raw mut i);
                 }
                 // [__first, __i) == *__first and *__first < [__i, __last)
                 // The first part is sorted,
-                if lt_strong_ordering_2(cmp_ptr::<f64>(__nth, i), CmpUnspecifiedParam { _empty: 0 }) {
+                if lt_strong_ordering_2(cmp_ptr(__nth, i), CmpUnspecifiedParam { _empty: 0 }) {
                     return;
                 }
                 // __nth_element the second part
@@ -330,52 +289,52 @@ pub unsafe fn __nth_element(
         __wrap_iter::<*mut f64>::inc(&raw mut i);
         // j points beyond range to be tested, *__lm1 is known to be <= *__m
         // if not yet partitioned...
-        if lt_strong_ordering_2(cmp_ptr::<f64>(i, j), CmpUnspecifiedParam { _empty: 0 }) {
+        if lt_strong_ordering_2(cmp_ptr(i, j), CmpUnspecifiedParam { _empty: 0 }) {
             // known that *(__i - 1) < *__m
             loop {
                 // __m still guards upward moving __i
                 while (*__comp).call_f64_f64(*i.deref(), *m.deref()) {
                     __wrap_iter::<*mut f64>::inc(&raw mut i);
-                    rt::check!(!eq_wrap_iter::<f64>(i, __last), __libcpp_verbose_abort(c"%s".as_ptr(), c"nth_element.h:158: libc++ Hardening assertion __i != __last failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
+                    rt::check!(!eq_wrap_iter(i, __last), __libcpp_verbose_abort(c"%s".as_ptr(), c"nth_element.h:158: libc++ Hardening assertion __i != __last failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 }
                 // It is now known that a guard exists for downward moving __j
                 loop {
-                    rt::check!(!eq_wrap_iter::<f64>(j, __first), __libcpp_verbose_abort(c"%s".as_ptr(), c"nth_element.h:164: libc++ Hardening assertion __j != __first failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
+                    rt::check!(!eq_wrap_iter(j, __first), __libcpp_verbose_abort(c"%s".as_ptr(), c"nth_element.h:164: libc++ Hardening assertion __j != __first failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                     __wrap_iter::<*mut f64>::dec(&raw mut j);
                     if (*__comp).call_f64_f64(*j.deref(), *m.deref()) {
                         break;
                     }
                 }
-                if ge(cmp_ptr::<f64>(i, j), CmpUnspecifiedParam { _empty: 0 }) {
+                if ge(cmp_ptr(i, j), CmpUnspecifiedParam { _empty: 0 }) {
                     break;
                 }
-                IterOpsClassicAlgPolicy::iter_swap::<__wrap_iter<*mut f64>>(i, j);
+                IterOpsClassicAlgPolicy::iter_swap_ref(i, j);
                 n_swaps = n_swaps.wrapping_add(1);
                 // It is known that __m != __j
                 // If __m just moved, follow it
-                if eq_wrap_iter::<f64>(m, i) {
+                if eq_wrap_iter(m, i) {
                     m = j;
                 }
                 __wrap_iter::<*mut f64>::inc(&raw mut i);
             }
         }
         // [__first, __i) < *__m and *__m <= [__i, __last)
-        if !eq_wrap_iter::<f64>(i, m) && (*__comp).call_f64_f64(*m.deref(), *i.deref()) {
-            IterOpsClassicAlgPolicy::iter_swap::<__wrap_iter<*mut f64>>(i, m);
+        if !eq_wrap_iter(i, m) && (*__comp).call_f64_f64(*m.deref(), *i.deref()) {
+            IterOpsClassicAlgPolicy::iter_swap_ref(i, m);
             n_swaps = n_swaps.wrapping_add(1);
         }
         // [__first, __i) < *__i and *__i <= [__i+1, __last)
-        if eq_wrap_iter::<f64>(__nth, i) {
+        if eq_wrap_iter(__nth, i) {
             return;
         }
         if n_swaps == 0 {
             // We were given a perfectly partitioned sequence.  Coincidence?
-            if lt_strong_ordering_2(cmp_ptr::<f64>(__nth, i), CmpUnspecifiedParam { _empty: 0 }) {
+            if lt_strong_ordering_2(cmp_ptr(__nth, i), CmpUnspecifiedParam { _empty: 0 }) {
                 // Check for [__first, __i) already sorted
                 m = __first;
                 j = m;
                 loop {
-                    if eq_wrap_iter::<f64>(*__wrap_iter::<*mut f64>::inc(&raw mut j), i) {
+                    if eq_wrap_iter(*__wrap_iter::<*mut f64>::inc(&raw mut j), i) {
                         // [__first, __i) sorted
                         return;
                     }
@@ -390,7 +349,7 @@ pub unsafe fn __nth_element(
                 m = i;
                 j = m;
                 loop {
-                    if eq_wrap_iter::<f64>(*__wrap_iter::<*mut f64>::inc(&raw mut j), __last) {
+                    if eq_wrap_iter(*__wrap_iter::<*mut f64>::inc(&raw mut j), __last) {
                         // [__i, __last) sorted
                         return;
                     }
@@ -403,7 +362,7 @@ pub unsafe fn __nth_element(
             }
         }
         // __nth_element on range containing __nth
-        if lt_strong_ordering_2(cmp_ptr::<f64>(__nth, i), CmpUnspecifiedParam { _empty: 0 }) {
+        if lt_strong_ordering_2(cmp_ptr(__nth, i), CmpUnspecifiedParam { _empty: 0 }) {
             // std::__nth_element<_Compare>(__first, __nth, __i, __comp);
             __last = i;
         } else {
@@ -420,11 +379,11 @@ pub unsafe fn __nth_element_impl(
     __last: __wrap_iter<*mut f64>,
     __comp: *mut LessVoid,
 ) {
-    if eq_wrap_iter::<f64>(__nth, __last) {
+    if eq_wrap_iter(__nth, __last) {
         return;
     }
     __nth_element(__first, __nth, __last, __comp);
-    if !eq_wrap_iter::<f64>(__nth, __last) {
+    if !eq_wrap_iter(__nth, __last) {
         __debug_randomize_range(*__wrap_iter::<*mut f64>::inc(&raw mut __nth), __last);
     }
 }
@@ -483,10 +442,10 @@ pub unsafe fn __selection_sort(
 ) {
     let mut lm1 = __last;
     __wrap_iter::<*mut f64>::dec(&raw mut lm1);
-    while !eq_wrap_iter::<f64>(__first, lm1) {
-        let i = algorithm::__min_element::<__wrap_iter<*mut f64>>(__first, __last, *__comp);
-        if !eq_wrap_iter::<f64>(i, __first) {
-            IterOpsClassicAlgPolicy::iter_swap::<__wrap_iter<*mut f64>>(__first, i);
+    while !eq_wrap_iter(__first, lm1) {
+        let i = algorithm::__min_element(__first, __last, *__comp);
+        if !eq_wrap_iter(i, __first) {
+            IterOpsClassicAlgPolicy::iter_swap_ref(__first, i);
         }
         __wrap_iter::<*mut f64>::inc(&raw mut __first);
     }
@@ -499,7 +458,7 @@ pub unsafe fn transform(
     mut __result: __wrap_iter<*mut i8>,
     __op: impl Fn(i8) -> i8 + Copy,
 ) -> __wrap_iter<*mut i8> {
-    while !eq_wrap_iter::<i8>(__first, __last) {
+    while !eq_wrap_iter(__first, __last) {
         *__result.deref() = __op(*__first.deref());
         __wrap_iter::<*mut i8>::inc(&raw mut __first);
         __wrap_iter::<*mut i8>::inc(&raw mut __result);

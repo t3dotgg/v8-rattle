@@ -54,32 +54,32 @@ impl PartialTime {
         // .nanosecond =
         CapiPartialTime {
             hour: if (*this).hour.base.base.base.base.base.has_value() {
-                OptionU8 { ok: *optional::<u8>::value(&raw const (*this).hour), is_ok: true }
+                OptionU8 { ok: *optional::value(&raw const (*this).hour), is_ok: true }
             } else {
                 OptionU8 { ok: 0, is_ok: false }
             },
             minute: if (*this).minute.base.base.base.base.base.has_value() {
-                OptionU8 { ok: *optional::<u8>::value(&raw const (*this).minute), is_ok: true }
+                OptionU8 { ok: *optional::value(&raw const (*this).minute), is_ok: true }
             } else {
                 OptionU8 { ok: 0, is_ok: false }
             },
             second: if (*this).second.base.base.base.base.base.has_value() {
-                OptionU8 { ok: *optional::<u8>::value(&raw const (*this).second), is_ok: true }
+                OptionU8 { ok: *optional::value(&raw const (*this).second), is_ok: true }
             } else {
                 OptionU8 { ok: 0, is_ok: false }
             },
             millisecond: if (*this).millisecond.base.base.base.base.base.has_value() {
-                OptionU16 { ok: *optional::<u16>::value(&raw const (*this).millisecond), is_ok: true }
+                OptionU16 { ok: *optional::value(&raw const (*this).millisecond), is_ok: true }
             } else {
                 OptionU16 { ok: 0, is_ok: false }
             },
             microsecond: if (*this).microsecond.base.base.base.base.base.has_value() {
-                OptionU16 { ok: *optional::<u16>::value(&raw const (*this).microsecond), is_ok: true }
+                OptionU16 { ok: *optional::value(&raw const (*this).microsecond), is_ok: true }
             } else {
                 OptionU16 { ok: 0, is_ok: false }
             },
             nanosecond: if (*this).nanosecond.base.base.base.base.base.has_value() {
-                OptionU16 { ok: *optional::<u16>::value(&raw const (*this).nanosecond), is_ok: true }
+                OptionU16 { ok: *optional::value(&raw const (*this).nanosecond), is_ok: true }
             } else {
                 OptionU16 { ok: 0, is_ok: false }
             },

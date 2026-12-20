@@ -6,50 +6,35 @@
 // What libv8.so has in another form than src/base/region_allocator.rs, or alone.
 
 use super::*;
-#[cfg(feature = "v8")]
-use crate::src::copies::base::logging::cmp_ne_impl_u32;
+use crate::lib::functional::__policy_func;
 
-impl RegionAllocator {
-    /// Splits given |region| into two: one of |new_size| size and a new one
-    /// having the rest. The new region is returned.
-    pub unsafe fn split(
-        this: *mut Self,
-        region: *mut RegionAllocatorRegion,
-        new_size: usize,
-    ) -> *mut RegionAllocatorRegion {
-        let _cmp = cmp_ne_impl_u32::<usize>(new_size, 0);
-        rt::check!(_cmp, v8_fatal, c"new_size != 0");
-        check_gt_2!((*region).base.size(), new_size, c"region->size() > new_size");
-        if function_5::<*const __policy_storage, usize, usize>::to_bool(&raw const (*this).on_split) {
-            function_5::<*const __policy_storage, usize, usize>::call_2(
-                &raw const (*this).on_split,
-                (*region).base.begin(),
-                new_size,
-            );
-        }
-        // Create new region and put it to the lists after the |region|.
-        let state = RegionAllocatorRegion::state(region);
-        let new_region = rt::new_at(
-            rt::operator_new(size_of::<RegionAllocatorRegion>()) as *mut RegionAllocatorRegion,
-            RegionAllocatorRegion::new(
-                (*region).base.begin().wrapping_add(new_size),
-                (*region).base.size().wrapping_sub(new_size),
-                state,
-            ),
-        );
-        if matches!(state, RegionState::Free) {
-            // Remove region from the free list before updating it's size.
-            Self::free_list_remove_region(this, region);
-        }
-        AddressRegion::set_size(region as *mut AddressRegion, new_size);
-        SetRegionAllocatorRegionAddressEndOrder::insert_copy_region_allocator_region(
-            &raw mut (*this).all_regions,
-            &raw const new_region,
-        );
-        if matches!(state, RegionState::Free) {
-            Self::free_list_add_region(this, region);
-            Self::free_list_add_region(this, new_region);
-        }
-        new_region
-    }
+/// Helper class for managing used/free regions within [address, address+size)
+/// region. Minimum allocation unit is |page_size|. Requested allocation size
+/// is rounded up to |page_size|.
+/// The region allocation algorithm implements best-fit with coalescing strategy:
+/// it tries to find a smallest suitable free region upon allocation and tries
+/// to merge region with its neighbors upon freeing.
+///
+/// This class does not perform any actual region reservation.
+/// Not thread-safe.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocator {
+    /// The whole region.
+    pub whole_region: RegionAllocatorRegion,
+    /// Number of |page_size| in the whole region.
+    pub region_size_in_pages: usize,
+    /// If the free size is less than this value - stop trying to randomize the
+    /// allocation addresses.
+    pub max_load_for_randomization: usize,
+    /// Size of all free regions.
+    pub free_size: usize,
+    /// Minimum region size. Must be a pow of 2.
+    pub page_size: usize,
+    pub all_regions: SetRegionAllocatorRegionAddressEndOrder,
+    /// Free regions ordered by sizes and addresses.
+    pub free_regions: SetRegionAllocatorRegionSizeAddressOrder,
+    /// Callbacks called when regions are split or merged.
+    pub on_split: function_5<__policy_func<unsafe fn(*const __policy_storage, usize, usize)>>,
+    pub on_merge: function_5<__policy_func<unsafe fn(*const __policy_storage, usize, usize)>>,
 }

@@ -4,6 +4,8 @@
 //
 // From src/d8/d8.cc, src/d8/d8.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports;
 use crate::builtin::__va_list_tag;
 use crate::copies::lib::istream::{getline_with_dlm, istream};
@@ -13,7 +15,7 @@ use crate::imports::{
     init_configurable_pool, init_with_partition_options, mmap, mremap, munmap, open64, rewind, set_default,
     set_largest_cached_size, sigemptyset, stderr, stdin, stdout, strcmp, strerror, strncmp, write,
 };
-use crate::include::v8_initialization;
+use crate::include::{v8_initialization, v8_microtask_queue};
 use crate::include::cppgc::allocation::{CanContainMixins, make_garbage_collected_2};
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::libplatform::v8_tracing;
@@ -25,13 +27,12 @@ use crate::include::v8_array_buffer::{
 };
 use crate::include::v8_callbacks::{ModuleImportPhase, WasmAsyncSuccess};
 use crate::include::v8_container::Array;
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
+use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_cppgc::CppHeap;
 use crate::include::v8_data::{Data, FixedArray};
 use crate::include::v8_debug::StackTrace;
 use crate::include::v8_exception::{Exception, TryCatch};
 use crate::include::v8_external::{EXTERNAL_POINTER_TYPE_TAG_DEFAULT, External};
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo, ReturnValue};
 use crate::include::v8_inspector::{
@@ -45,10 +46,10 @@ use crate::include::v8_isolate::{
 };
 use crate::include::v8_json::JSON;
 use crate::include::v8_local_handle::{EscapableHandleScope, HandleScope, Local, LocalVector, MaybeLocal, SealHandleScope};
-use crate::include::v8_maybe::{Destroy, Maybe, NewWithZone, just};
+use crate::include::v8_maybe::{Dtor, Maybe, NewWithZone, just};
 use crate::include::v8_message::{Message, ScriptOrigin, ScriptOriginOptions};
 use crate::include::v8_microtask::MicrotasksPolicy;
-use crate::include::v8_microtask_queue::{MicrotaskQueue, MicrotasksScope, MicrotasksScopeType};
+use crate::include::v8_microtask_queue::{MicrotasksScope, MicrotasksScopeType};
 use crate::include::v8_object::{NONE, Object, READ_ONLY, SideEffectType};
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_platform::{
@@ -56,19 +57,19 @@ use crate::include::v8_platform::{
     VirtualAddressSpace,
 };
 use crate::include::v8_primitive::{
-    Boolean, ExternalOneByteStringResource, Integer, Name, NewStringType, Number, Primitive, PrimitiveArray, String,
-    Symbol, Utf8Value, WriteFlags, null, true_, undefined,
+    Boolean, ExternalOneByteStringResource, Integer, Name, NewStringType, Number, PrimitiveArray, String, Symbol,
+    Utf8Value, WriteFlags, null, true_, undefined,
 };
 use crate::include::v8_profiler::{
     CpuProfile, CpuProfileSource, CpuProfiler, CpuProfilingLoggingMode, CpuProfilingMode, CpuProfilingNamingMode,
-    CpuProfilingOptions, DiscardedSamplesDelegate,
+    CpuProfilingOptions,
 };
 use crate::include::v8_promise::{Promise, PromiseRejectEvent, PromiseRejectMessage, PromiseResolver, PromiseState};
 use crate::include::v8_sandbox::SandboxHardwareSupport;
 use crate::include::v8_script::{
-    BufferPolicy, CachedData, ConsumeCodeCacheTask, ExternalSourceStream, Module, ModuleRequest, NoCacheReason, Script,
-    ScriptCompiler, ScriptCompilerCompileOptions, ScriptCompilerSource, ScriptStreamingTask, ScriptType,
-    StreamedSource, StreamedSourceEncoding, UnboundScript,
+    BufferPolicy, CachedData, ExternalSourceStream, Module, ModuleRequest, NoCacheReason, Script, ScriptCompiler,
+    ScriptCompilerCompileOptions, ScriptCompilerSource, ScriptStreamingTask, ScriptType, StreamedSource,
+    StreamedSourceEncoding, UnboundScript,
 };
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
@@ -85,37 +86,38 @@ use crate::include::v8_value_serializer::{
 };
 use crate::include::v8_wasm::{CompiledWasmModule, WasmMemoryMapDescriptor, WasmModuleObject};
 use crate::lib::type_traits;
-use crate::lib::algorithm::{__unwrap_iter_impl, copy, find_wrap_iter_2, find_wrap_iter_4, replace, sort};
+use crate::lib::algorithm::{__unwrap_iter_impl, copy_2, find_wrap_iter_2, find_wrap_iter_4, replace, sort};
 use crate::lib::array::to_array;
 use crate::lib::atomic::{
     AtomicBaseTrue, AtomicBool, AtomicWorkerState, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base,
     __cxx_atomic_base_impl, __cxx_atomic_impl, atomic,
 };
-use crate::lib::bit_reference::__bit_reference;
 use crate::lib::compare::strong_ordering;
 use crate::lib::ctype::isspace;
 use crate::lib::fstream::{ifstream, ofstream};
 use crate::lib::functional::{equal_to, function_2};
 use crate::lib::hash_table::{
-    HashConstIteratorWorker, HashNodeStringBasicStringModule, __hash_const_iterator, __hash_iterator, __hash_node,
+    HashConstIteratorWorker, HashNodeStringBasicStringModule, __hash_const_iterator, __hash_iterator,
     ne_hash_const_iterator,
 };
 use crate::lib::iomanip::{print___iom_t6, setw};
 use crate::lib::ios::{ios, ios_base, left, right};
 use crate::lib::iterator::{WrapIterStringGlobal, __wrap_iter, eq_wrap_iter};
 use crate::lib::map::{
-    MapCachedData, MapConstIteratorContext, MapContextPair, MapFunction, MapIteratorCachedData, MapIteratorModule,
-    MapIteratorObject, MapIteratorU32U32, MapModuleStringPair, MapObject, MapU32U32, eq_tree_const_iterator, ne,
+    LazySynthThreeWayComparatorModuleTypeVoidModule, LazySynthThreeWayComparatorModuleTypeVoidObject, MapCachedData,
+    MapConstIteratorContext, MapContextPair, MapFunction, MapIteratorCachedData, MapIteratorModule, MapIteratorObject,
+    MapIteratorU32U32, MapModuleStringPair, MapObject, MapU32U32, eq_tree_const_iterator, ne,
 };
 use crate::lib::memory::{
-    ConstructWithIsolate_2, ConstructWithSandbox, Delete, NewWithIsolateAndToken, UniquePtrArray_2, allocator,
-    default_delete, enable_shared_from_this, make_shared, make_unique, make_unique_2, make_unique_with_args_ref,
-    make_unique_with_n, shared_ptr, unique_ptr,
+    ConstructWithIsolate_2, ConstructWithSandbox, Delete, NewWithIsolateAndToken, UniquePtrArray_2,
+    UniquePtrWorkerTreeNode, UniquePtrWorkerValueType, allocator, default_delete, enable_shared_from_this,
+    make_shared_with_arg, make_unique, make_unique_2, make_unique_with_args_ref, make_unique_with_n, shared_ptr,
+    unique_ptr,
 };
 use crate::lib::optional::{
-    NULLOPT, OptionalContextScope, OptionalDestructBaseTrue, OptionalMoveBaseI8UniqueArray, OptionalScriptOrigin,
-    OptionalSharedValueConveyor, OptionalStringBasicString, OptionalUtf8Value, __optional_destruct_base,
-    __optional_storage_base, optional, optional_2,
+    NULLOPT, OptionalContextScope, OptionalMoveBaseI8UniqueArray, OptionalScriptOrigin, OptionalSharedValueConveyor,
+    OptionalStringBasicString, OptionalUtf8Value, __optional_destruct_base, __optional_storage_base, optional,
+    optional_2,
 };
 use crate::lib::ostream::{ostream, print_str, print_string, print_string_view};
 use crate::lib::set::SetWorker;
@@ -123,7 +125,9 @@ use crate::lib::source_location::source_location;
 use crate::lib::span::span;
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::stdlib::atoi;
-use crate::lib::string::{CharTraitsI8, add_copy, add_copy_copy_str, add_str, add_str_copy, add_str_string, eq_str, string};
+use crate::lib::string::{
+    CharTraitsI8, add_str, add_str_copy, add_string, add_string_copy, add_string_string_copy, eq_str, string,
+};
 use crate::lib::string_view::string_view;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::utypes::U_ZERO_ERROR;
@@ -140,9 +144,8 @@ use crate::lib::unordered_map::{
 };
 use crate::lib::unordered_set::{UnorderedSetDynamicImportData, UnorderedSetUsize, UnorderedSetWorker};
 use crate::lib::utility::{
-    PairIsolateConstFunction, PairStringPairConstCachedData, PairStringPairConstModule, PairStringPairConstObject,
-    PairWorkerConst, make_pair_3, make_pair_global, make_pair_move_3, make_pair_string_pair, make_pair_string_ref,
-    pair,
+    PairStringPairConstModule, PairStringPairConstObject, PairWorkerConst, make_pair_3, make_pair_global,
+    make_pair_move_3, make_pair_string_pair, make_pair_string_ref, pair,
 };
 use crate::lib::vector::{
     VectorArrayBuffer, VectorBackingStore, VectorSerializationData, VectorSharedArrayBuffer, VectorStringPairCounter,
@@ -153,7 +156,7 @@ use crate::lib::x86_64_linux_gnu::bits::stdio2::{fgets, fread};
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
-use crate::opaque::{ValueTypeCachedData, ValueTypeContext, ValueTypeFunction, ValueTypeModuleString, ValueTypeObject};
+use crate::opaque::ValueTypeContext;
 use crate::src::api::api::Utils;
 use crate::src::base::atomicops::{acquire_load_isize, relaxed_load_i8, release_store_isize};
 use crate::src::base::hashing::Hasher;
@@ -180,6 +183,7 @@ use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vector::{ConstVector, Vector, vector_of_array_ref};
 use crate::src::baseline::bytecode_offset_iterator::BytecodeOffsetIterator;
 use crate::src::codegen::compilation_cache::CompilationCache;
+use crate::src::codegen::compiler::New;
 use crate::src::common::globals::{
     AllocationType, GarbageCollectionReason, MAX_INT, NativesFlag, REPLMode, construct_language_mode,
 };
@@ -189,12 +193,12 @@ use crate::src::copies::include::v8_maybe::nothing_bool;
 use crate::src::copies::lib::memory::make_unique_bytecode_offset_iterator;
 use crate::src::copies::lib::ostream::endl;
 use crate::src::copies::lib::sstream::istringstream;
-use crate::src::copies::lib::string::add_string_copy;
+use crate::src::copies::lib::string::add_copy;
 use crate::src::copies::lib::vector::VectorBool;
 use crate::src::d8::async_hooks_wrapper::AsyncHooks;
 use crate::src::d8::copies::lib::memory;
 use crate::src::d8::copies::lib::iterator::ostream_iterator;
-use crate::src::d8::copies::lib::memory::make_unique_args_on_message_from_worker_task;
+use crate::src::d8::copies::lib::memory::{make_shared, make_unique_args_on_message_from_worker_task};
 use crate::src::d8::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_3_VALUE, SOURCE_LOCATION_IMPL_4_VALUE, SOURCE_LOCATION_IMPL_5_VALUE,
     SOURCE_LOCATION_IMPL_6_VALUE, SOURCE_LOCATION_IMPL_7_VALUE, SOURCE_LOCATION_IMPL_8_VALUE,
@@ -216,21 +220,22 @@ use crate::src::debug::debug_interface::{
 };
 use crate::src::debug::interface_types::{ConsoleDelegate, CoverageMode, Location};
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
-use crate::src::execution::{isolate, local_isolate, microtask_queue};
+use crate::src::execution::{isolate, local_isolate};
 use crate::src::execution::execution::{Execution, MessageHandling};
 use crate::src::execution::isolate::{SaveAndSwitchContext, StackLimitCheck};
 use crate::src::execution::local_isolate::LocalIsolate;
+use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::execution::v8threads::ThreadManager;
 use crate::src::execution::vm_state::VMState;
 use crate::src::flags::flags::{ExitBehavior, FlagList, FlagValue, HelpOptions, V8_FLAGS};
-use crate::src::handles::handles::{DirectHandle, Handle, New, handle};
+use crate::src::handles::handles::{DirectHandle, Handle, handle};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::{EmbedderStackStateOrigin, EmbedderStackStateScope, Heap};
 use crate::src::heap::local_heap::{Call, LocalHeap};
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::heap::parked_scope::{ParkedMutexGuard, ParkedScope, ParkingSemaphore};
 use crate::src::init::v8::{NO_OOM_DETAILS, V8};
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
@@ -263,11 +268,10 @@ use crate::src::objects::js_function::{
 use crate::src::objects::js_objects::{JSGlobalProxy, JSReceiver};
 use crate::src::objects::lookup_cache::DescriptorLookupCache;
 use crate::src::objects::managed::{CppGCManaged, CppGCManagedPtr, TypeIdForManaged};
-use crate::src::objects::map::Map;
 use crate::src::objects::object_predicates::{is_heap_object, is_smi_object};
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged::{Tagged, TaggedUnion};
 use crate::src::objects::union::JSCallable;
 use crate::src::parsing::parse_info::{
     ParseInfo, ReusableUnoptimizedCompileState, UnoptimizedCompileFlags, UnoptimizedCompileState,
@@ -288,29 +292,33 @@ use crate::src::tracing::trace_event::{
     TraceEventHelper, TraceID,
 };
 use crate::src::utils::allocation::{allocate_page_size, str_dup};
-use crate::src::utils::utils::{print_f, read_file_io_file};
+use crate::src::utils::utils::{printf, read_file_io_file};
 use crate::src::wasm::wasm_objects;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
 use crate::src::wasm::wasm_js::WasmJs;
-use crate::src::wasm::wasm_module::WasmFunction;
 use crate::src::wasm::wasm_result::ErrorThrower;
 use crate::src::wasm::wasm_serialization::{WasmSerializer, deserialize_native_module};
 use crate::third_party::libc__::src::src::string::to_string;
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::api::api::validate_callback_info_boolean, src::api::api::validate_callback_info_value,
+    src::api::api::validate_callback_info_value_property_callback_info,
+};
 
 // For V8_ENABLE_HARDWARE_WATCHPOINT_SUPPORT.
 
 #[inline]
-pub unsafe fn throw_error<const N: usize, const N_2: i32>(
+pub unsafe fn throw_error<const N_2: i32, const N: usize>(
     isolate: *mut Isolate,
     message: *const [i8; N],
 ) -> Local<Value> {
     if Isolate::is_execution_terminating(isolate) {
         return Local::from_local_primitive(undefined(isolate));
     }
-    Isolate::throw_error::<N, N_2>(isolate, message)
+    Isolate::throw_error::<N_2, _>(isolate, message)
 }
 
 #[inline]
@@ -324,7 +332,7 @@ pub unsafe fn truncate_for_error_str(message: *const i8) -> string_view {
     let max_error_message_length: usize = 1024;
     let end = CharTraitsI8::find_2(message, max_error_message_length, 0);
     let length: usize = if !end.is_null() { rt::ptr_diff(end, message) as usize } else { max_error_message_length };
-    string_view::with_s(message, length)
+    string_view::with_value(message, length)
 }
 
 #[inline]
@@ -333,7 +341,7 @@ pub unsafe fn throw_error_string_view(isolate: *mut Isolate, mut message: string
         return Local::from_local_primitive(undefined(isolate));
     }
     message = truncate_for_error(message);
-    let exception = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+    let exception = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
         isolate,
         message.data(),
         NewStringType::Normal,
@@ -384,16 +392,13 @@ impl SafeUtf8Value {
         context: Local<Context>,
         value: Local<Value>,
     ) {
-        (*this).str_ = Local::<String>::new();
+        (*this).str_ = Local::new();
         (*this).utf8 = OptionalUtf8Value::new();
         if value.base.base.is_empty() {
             return;
         }
-        if MaybeLocal::<String>::to_local(
-            &Value::to_string(Local::<Value>::arrow(&raw const value), context),
-            &raw mut (*this).str_,
-        ) {
-            OptionalUtf8Value::emplace_0::<*mut Isolate, Local<String>, *mut *mut Isolate, *mut Local<String>>(
+        if MaybeLocal::to_local(&Value::to_string(Local::arrow(&raw const value), context), &raw mut (*this).str_) {
+            OptionalUtf8Value::emplace_with_2_args::<*mut *mut Isolate, *mut Local<String>, *mut Isolate, Local<String>>(
                 &raw mut (*this).utf8,
                 &raw mut isolate,
                 &raw mut (*this).str_,
@@ -416,7 +421,7 @@ impl SafeUtf8Value {
         if Self::is_valid(this) {
             Utf8Value::deref_mut(OptionalUtf8Value::deref_mut(&raw mut (*this).utf8))
         } else {
-            std::ptr::null_mut::<i8>()
+            ptr::null_mut()
         }
     }
 
@@ -459,8 +464,8 @@ impl Counter {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            count: atomic::<i32, AtomicBaseTrue<i32>>::new(),
-            sample_total: atomic::<i32, AtomicBaseTrue<i32>>::new(),
+            count: atomic::new(),
+            sample_total: atomic::new(),
             is_histogram: false,
             name: [0; Self::MAX_NAME_SIZE as usize],
         }
@@ -474,18 +479,12 @@ impl Counter {
 
     #[inline]
     pub unsafe fn count(this: *const Self) -> i32 {
-        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
-            &raw const (*this).count.base.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).count.base.base, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
     pub unsafe fn sample_total(this: *const Self) -> i32 {
-        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
-            &raw const (*this).sample_total.base.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).sample_total.base.base, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
@@ -548,9 +547,9 @@ impl SourceGroup {
     pub unsafe fn construct(this: *mut Self) {
         ParkingSemaphore::construct(&raw mut (*this).next_semaphore, 0);
         ParkingSemaphore::construct(&raw mut (*this).done_semaphore, 0);
-        (*this).thread = std::ptr::null_mut::<Thread>();
-        (*this).terminate = AtomicBool::from_d(false);
-        (*this).argv = std::ptr::null_mut::<*const i8>();
+        (*this).thread = ptr::null_mut();
+        (*this).terminate = AtomicBool::from_value(false);
+        (*this).argv = ptr::null_mut();
         (*this).begin_offset = 0;
         (*this).end_offset = 0;
     }
@@ -573,7 +572,7 @@ impl SourceGroupIsolateThread {
 pub static SOURCE_GROUP_ISOLATE_THREAD_VTABLE: rt::Const<(rt::VTable<SourceGroupIsolateThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SourceGroupIsolateThreadVtable {
             destroy: SourceGroupIsolateThread::destroy,
             delete: |p0| unsafe {
@@ -607,15 +606,15 @@ impl SerializationData {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         OptionalSharedValueConveyor::destroy(&raw mut (*this).shared_value_conveyor);
-        vector::<CompiledWasmModule, allocator<CompiledWasmModule>>::destroy_2(&raw mut (*this).compiled_wasm_modules);
+        vector::destroy_2(&raw mut (*this).compiled_wasm_modules);
         VectorBackingStore::destroy_2(&raw mut (*this).shared_immutable_backing_stores);
         VectorBackingStore::destroy_2(&raw mut (*this).sab_backing_stores);
         VectorBackingStore::destroy_2(&raw mut (*this).backing_stores);
-        unique_ptr::<u8, DataDeleter>::destroy::<(), (), ()>(&raw mut (*this).data);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).data);
     }
 }
 
-rt::forward!(SerializationData as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(SerializationData as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -632,12 +631,12 @@ impl SerializationData {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            data: unique_ptr::<u8, DataDeleter>::new(),
+            data: unique_ptr::new(),
             size: 0,
             backing_stores: VectorBackingStore::new(),
             sab_backing_stores: VectorBackingStore::new(),
             shared_immutable_backing_stores: VectorBackingStore::new(),
-            compiled_wasm_modules: vector::<CompiledWasmModule, allocator<CompiledWasmModule>>::new(),
+            compiled_wasm_modules: vector::new(),
             shared_value_conveyor: OptionalSharedValueConveyor::new(),
         }
     }
@@ -773,14 +772,14 @@ impl WorkerThread {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(WORKER_THREAD_VTABLE);
-        <shared_ptr<Worker>>::destroy(&raw mut (*this).worker);
+        shared_ptr::destroy(&raw mut (*this).worker);
         SandboxableThread::destroy(this as *mut SandboxableThread);
     }
 }
 
 pub static WORKER_THREAD_VTABLE: rt::Const<(rt::VTable<WorkerThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WorkerThreadVtable {
         destroy: WorkerThread::destroy,
         delete: |p0| unsafe {
@@ -802,27 +801,25 @@ pub struct Realm {
 impl Realm {
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        Global::<Context>::construct_move(&raw mut (*this).context, &raw mut (*other).context);
+        Global::construct_move(&raw mut (*this).context, &raw mut (*other).context);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Global::<Context>::destroy(&raw mut (*this).context); }
+    pub unsafe fn destroy(this: *mut Self) { Global::destroy(&raw mut (*this).context); }
 }
 
-rt::forward!(Realm as ConstructMove<*mut Realm, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(Realm as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Realm as Ctor<*mut Realm, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(Realm as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Realm {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, ctx: *const Global<Context>) -> Self {
-        Self {
-            context: Global::<Context>::with_isolate_persistent_base(isolate, ctx as *const PersistentBase<Context>),
-        }
+        Self { context: Global::with_isolate_persistent_base(isolate, ctx as *const PersistentBase<Context>) }
     }
 
     #[inline]
     pub unsafe fn new_local(isolate: *mut Isolate, ctx: Local<Context>) -> Self {
-        Self { context: Global::<Context>::with_isolate(isolate, ctx) }
+        Self { context: Global::with_isolate(isolate, ctx) }
     }
 }
 
@@ -982,93 +979,75 @@ pub struct ShellOptions {
 impl ShellOptions {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).can_block = DisallowReassignment::<bool, true>::new(c"can_block".as_ptr(), true);
+        (*this).can_block = DisallowReassignment::new(c"can_block".as_ptr(), true);
         (*this).d8_path = DisallowReassignment::<*const i8, false>::new(c"d8-path".as_ptr(), rt::EMPTY.as_ptr());
         (*this).cwd = {
             DisallowReassignment::<string, false>::new_string(
                 c"C".as_ptr(),
-                &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
             )
         };
         (*this).post_filtering_cwd_index = -1;
         (*this).fuzzilli_coverage_statistics =
-            DisallowReassignment::<bool, true>::new(c"fuzzilli-coverage-statistics".as_ptr(), false);
+            DisallowReassignment::new(c"fuzzilli-coverage-statistics".as_ptr(), false);
         (*this).fuzzilli_enable_builtins_coverage =
-            DisallowReassignment::<bool, true>::new(c"fuzzilli-enable-builtins-coverage".as_ptr(), false);
-        (*this).send_idle_notification =
-            DisallowReassignment::<bool, true>::new(c"send-idle-notification".as_ptr(), false);
-        (*this).invoke_weak_callbacks =
-            DisallowReassignment::<bool, true>::new(c"invoke-weak-callbacks".as_ptr(), false);
-        (*this).omit_quit = DisallowReassignment::<bool, true>::new(c"omit-quit".as_ptr(), false);
-        (*this).wait_for_background_tasks =
-            DisallowReassignment::<bool, true>::new(c"wait-for-background-tasks".as_ptr(), true);
-        (*this).simulate_errors = DisallowReassignment::<bool, true>::new(c"simulate-errors".as_ptr(), false);
-        (*this).stress_runs = DisallowReassignment::<i32, false>::new(c"stress-runs".as_ptr(), 1);
-        (*this).interactive_shell = DisallowReassignment::<bool, true>::new(c"shell".as_ptr(), false);
+            DisallowReassignment::new(c"fuzzilli-enable-builtins-coverage".as_ptr(), false);
+        (*this).send_idle_notification = DisallowReassignment::new(c"send-idle-notification".as_ptr(), false);
+        (*this).invoke_weak_callbacks = DisallowReassignment::new(c"invoke-weak-callbacks".as_ptr(), false);
+        (*this).omit_quit = DisallowReassignment::new(c"omit-quit".as_ptr(), false);
+        (*this).wait_for_background_tasks = DisallowReassignment::new(c"wait-for-background-tasks".as_ptr(), true);
+        (*this).simulate_errors = DisallowReassignment::new(c"simulate-errors".as_ptr(), false);
+        (*this).stress_runs = DisallowReassignment::new(c"stress-runs".as_ptr(), 1);
+        (*this).interactive_shell = DisallowReassignment::new(c"shell".as_ptr(), false);
         (*this).test_shell = false;
-        (*this).expected_to_throw = DisallowReassignment::<bool, true>::new(c"throws".as_ptr(), false);
-        (*this).no_fail = DisallowReassignment::<bool, true>::new(c"no-fail".as_ptr(), false);
-        (*this).dump_counters = DisallowReassignment::<bool, true>::new(c"dump-counters".as_ptr(), false);
-        (*this).dump_counters_nvp = DisallowReassignment::<bool, true>::new(c"dump-counters-nvp".as_ptr(), false);
-        (*this).dump_system_memory_stats =
-            DisallowReassignment::<bool, true>::new(c"dump-system-memory-stats".as_ptr(), false);
-        (*this).ignore_unhandled_promises =
-            DisallowReassignment::<bool, true>::new(c"ignore-unhandled-promises".as_ptr(), false);
-        (*this).enable_inspector = DisallowReassignment::<bool, true>::new(c"enable-inspector".as_ptr(), false);
+        (*this).expected_to_throw = DisallowReassignment::new(c"throws".as_ptr(), false);
+        (*this).no_fail = DisallowReassignment::new(c"no-fail".as_ptr(), false);
+        (*this).dump_counters = DisallowReassignment::new(c"dump-counters".as_ptr(), false);
+        (*this).dump_counters_nvp = DisallowReassignment::new(c"dump-counters-nvp".as_ptr(), false);
+        (*this).dump_system_memory_stats = DisallowReassignment::new(c"dump-system-memory-stats".as_ptr(), false);
+        (*this).ignore_unhandled_promises = DisallowReassignment::new(c"ignore-unhandled-promises".as_ptr(), false);
+        (*this).enable_inspector = DisallowReassignment::new(c"enable-inspector".as_ptr(), false);
         (*this).num_isolates = 1;
-        (*this).compile_options = DisallowReassignment::<ScriptCompilerCompileOptions, true>::new(
-            c"cache".as_ptr(),
-            ScriptCompiler::NO_COMPILE_OPTIONS,
-        );
-        (*this).code_cache_options =
-            DisallowReassignment::<CodeCacheOptions, true>::new(c"cache".as_ptr(), CodeCacheOptions::NoProduceCache);
-        (*this).streaming_compile = DisallowReassignment::<bool, true>::new(c"streaming-compile".as_ptr(), false);
-        (*this).isolate_sources = DisallowReassignment::<*mut SourceGroup, false>::new(
-            c"isolate-sources".as_ptr(),
-            std::ptr::null_mut::<SourceGroup>(),
-        );
-        (*this).icu_data_file =
-            DisallowReassignment::<*const i8, false>::new(c"icu-data-file".as_ptr(), std::ptr::null::<i8>());
-        (*this).icu_locale =
-            DisallowReassignment::<*const i8, false>::new(c"icu-locale".as_ptr(), std::ptr::null::<i8>());
-        (*this).snapshot_blob =
-            DisallowReassignment::<*const i8, false>::new(c"snapshot_blob".as_ptr(), std::ptr::null::<i8>());
-        (*this).trace_enabled = DisallowReassignment::<bool, true>::new(c"trace-enabled".as_ptr(), false);
-        (*this).trace_path =
-            DisallowReassignment::<*const i8, false>::new(c"trace-path".as_ptr(), std::ptr::null::<i8>());
-        (*this).trace_config =
-            DisallowReassignment::<*const i8, false>::new(c"trace-config".as_ptr(), std::ptr::null::<i8>());
-        (*this).lcov_file = DisallowReassignment::<*const i8, false>::new(c"lcov".as_ptr(), std::ptr::null::<i8>());
+        (*this).compile_options = DisallowReassignment::new(c"cache".as_ptr(), ScriptCompiler::NO_COMPILE_OPTIONS);
+        (*this).code_cache_options = DisallowReassignment::new(c"cache".as_ptr(), CodeCacheOptions::NoProduceCache);
+        (*this).streaming_compile = DisallowReassignment::new(c"streaming-compile".as_ptr(), false);
+        (*this).isolate_sources =
+            DisallowReassignment::<*mut SourceGroup, false>::new(c"isolate-sources".as_ptr(), ptr::null_mut());
+        (*this).icu_data_file = DisallowReassignment::<*const i8, false>::new(c"icu-data-file".as_ptr(), ptr::null());
+        (*this).icu_locale = DisallowReassignment::<*const i8, false>::new(c"icu-locale".as_ptr(), ptr::null());
+        (*this).snapshot_blob = DisallowReassignment::<*const i8, false>::new(c"snapshot_blob".as_ptr(), ptr::null());
+        (*this).trace_enabled = DisallowReassignment::new(c"trace-enabled".as_ptr(), false);
+        (*this).trace_path = DisallowReassignment::<*const i8, false>::new(c"trace-path".as_ptr(), ptr::null());
+        (*this).trace_config = DisallowReassignment::<*const i8, false>::new(c"trace-config".as_ptr(), ptr::null());
+        (*this).lcov_file = DisallowReassignment::<*const i8, false>::new(c"lcov".as_ptr(), ptr::null());
         (*this).scope_linux_perf_to_mark_measure =
-            DisallowReassignment::<bool, true>::new(c"scope-linux-perf-to-mark-measure".as_ptr(), false);
-        (*this).perf_ctl_fd = DisallowReassignment::<i32, false>::new(c"perf-ctl-fd".as_ptr(), -1);
-        (*this).perf_ack_fd = DisallowReassignment::<i32, false>::new(c"perf-ack-fd".as_ptr(), -1);
+            DisallowReassignment::new(c"scope-linux-perf-to-mark-measure".as_ptr(), false);
+        (*this).perf_ctl_fd = DisallowReassignment::new(c"perf-ctl-fd".as_ptr(), -1);
+        (*this).perf_ack_fd = DisallowReassignment::new(c"perf-ack-fd".as_ptr(), -1);
         (*this).disable_in_process_stack_traces =
-            DisallowReassignment::<bool, true>::new(c"disable-in-process-stack-traces".as_ptr(), false);
-        (*this).read_from_tcp_port = DisallowReassignment::<i32, false>::new(c"read-from-tcp-port".as_ptr(), -1);
-        (*this).enable_os_system = DisallowReassignment::<bool, true>::new(c"enable-os-system".as_ptr(), false);
-        (*this).apply_priority = DisallowReassignment::<bool, true>::new(c"apply-priority".as_ptr(), true);
-        (*this).thread_pool_size = DisallowReassignment::<i32, false>::new(c"thread-pool-size".as_ptr(), 0);
-        (*this).stress_delay_tasks = DisallowReassignment::<bool, true>::new(c"stress-delay-tasks".as_ptr(), false);
-        (*this).arguments = vector::<*const i8, allocator<*const i8>>::new();
-        (*this).include_arguments = DisallowReassignment::<bool, true>::new(c"arguments".as_ptr(), true);
-        (*this).cpu_profiler = DisallowReassignment::<bool, true>::new(c"cpu-profiler".as_ptr(), false);
-        (*this).cpu_profiler_print = DisallowReassignment::<bool, true>::new(c"cpu-profiler-print".as_ptr(), false);
+            DisallowReassignment::new(c"disable-in-process-stack-traces".as_ptr(), false);
+        (*this).read_from_tcp_port = DisallowReassignment::new(c"read-from-tcp-port".as_ptr(), -1);
+        (*this).enable_os_system = DisallowReassignment::new(c"enable-os-system".as_ptr(), false);
+        (*this).apply_priority = DisallowReassignment::new(c"apply-priority".as_ptr(), true);
+        (*this).thread_pool_size = DisallowReassignment::new(c"thread-pool-size".as_ptr(), 0);
+        (*this).stress_delay_tasks = DisallowReassignment::new(c"stress-delay-tasks".as_ptr(), false);
+        (*this).arguments = vector::new();
+        (*this).include_arguments = DisallowReassignment::new(c"arguments".as_ptr(), true);
+        (*this).cpu_profiler = DisallowReassignment::new(c"cpu-profiler".as_ptr(), false);
+        (*this).cpu_profiler_print = DisallowReassignment::new(c"cpu-profiler-print".as_ptr(), false);
         (*this).fuzzy_module_file_extensions =
-            DisallowReassignment::<bool, true>::new(c"fuzzy-module-file-extensions".as_ptr(), true);
+            DisallowReassignment::new(c"fuzzy-module-file-extensions".as_ptr(), true);
         (*this).enable_system_instrumentation =
-            DisallowReassignment::<bool, true>::new(c"enable-system-instrumentation".as_ptr(), false);
-        (*this).enable_etw_stack_walking =
-            DisallowReassignment::<bool, true>::new(c"enable-etw-stack-walking".as_ptr(), false);
-        (*this).stress_deserialize = DisallowReassignment::<bool, true>::new(c"stress-deserialize".as_ptr(), false);
-        (*this).compile_only = DisallowReassignment::<bool, true>::new(c"compile-only".as_ptr(), false);
-        (*this).repeat_compile = DisallowReassignment::<i32, false>::new(c"repeat-compile".as_ptr(), 1);
-        (*this).wasm_trap_handler = DisallowReassignment::<bool, true>::new(c"wasm-trap-handler".as_ptr(), true);
-        (*this).expose_fast_api = DisallowReassignment::<bool, true>::new(c"expose-fast-api".as_ptr(), false);
-        (*this).max_serializer_memory =
-            DisallowReassignment::<usize, false>::new(c"max-serializer-memory".as_ptr(), (1 * MB) as usize);
-        (*this).bundle = DisallowReassignment::<bool, true>::new(c"bundle".as_ptr(), false);
-        (*this).bundle_reprl = DisallowReassignment::<bool, true>::new(c"bundle-reprl".as_ptr(), false);
+            DisallowReassignment::new(c"enable-system-instrumentation".as_ptr(), false);
+        (*this).enable_etw_stack_walking = DisallowReassignment::new(c"enable-etw-stack-walking".as_ptr(), false);
+        (*this).stress_deserialize = DisallowReassignment::new(c"stress-deserialize".as_ptr(), false);
+        (*this).compile_only = DisallowReassignment::new(c"compile-only".as_ptr(), false);
+        (*this).repeat_compile = DisallowReassignment::new(c"repeat-compile".as_ptr(), 1);
+        (*this).wasm_trap_handler = DisallowReassignment::new(c"wasm-trap-handler".as_ptr(), true);
+        (*this).expose_fast_api = DisallowReassignment::new(c"expose-fast-api".as_ptr(), false);
+        (*this).max_serializer_memory = DisallowReassignment::new(c"max-serializer-memory".as_ptr(), (1 * MB) as usize);
+        (*this).bundle = DisallowReassignment::new(c"bundle".as_ptr(), false);
+        (*this).bundle_reprl = DisallowReassignment::new(c"bundle-reprl".as_ptr(), false);
     }
 }
 
@@ -1098,6 +1077,9 @@ impl<T: Copy, const ALLOW_IDENTICAL_ASSIGNMENT: bool> DisallowReassignment<T, AL
     pub unsafe fn new(name: *const i8, value: T) -> Self {
         Self { name, value, default_value: value, specified: false }
     }
+
+    #[inline]
+    pub unsafe fn to_value(this: *const Self) -> T { (*this).value }
 
     #[inline]
     pub unsafe fn overwrite(this: *mut Self, value: T) { (*this).value = value; }
@@ -1160,60 +1142,6 @@ impl DisallowReassignment<bool, true> {
     pub unsafe fn name(self) -> *const i8 { self.name }
 }
 
-impl DisallowReassignment<*const i8, false> {
-    #[inline]
-    pub unsafe fn to_str(this: *const Self) -> *const i8 { (*this).value }
-}
-
-impl DisallowReassignment<i32, false> {
-    #[inline]
-    pub unsafe fn to_i32(this: *const Self) -> i32 { (*this).value }
-}
-
-impl DisallowReassignment<usize, false> {
-    #[inline]
-    pub unsafe fn to_usize(this: *const Self) -> usize { (*this).value }
-}
-
-impl DisallowReassignment<ScriptCompilerCompileOptions, true> {
-    #[inline]
-    pub unsafe fn to_compile_options(this: *const Self) -> ScriptCompilerCompileOptions { (*this).value }
-
-    #[inline]
-    pub unsafe fn assign(this: *mut Self, value: ScriptCompilerCompileOptions) -> *mut Self {
-        if *CHECK_D8_FLAG_CONTRADICTIONS.p() {
-            if (*this).specified && (*this).value != value {
-                report_flag_error(c"Contradictory values for d8 flag --%s".as_ptr(), (*this).name);
-            }
-        }
-        (*this).value = value;
-        (*this).specified = true;
-        this
-    }
-}
-
-impl DisallowReassignment<CodeCacheOptions, true> {
-    #[inline]
-    pub unsafe fn to_code_cache_options(this: *const Self) -> CodeCacheOptions { (*this).value }
-
-    #[inline]
-    pub unsafe fn assign(this: *mut Self, value: CodeCacheOptions) -> *mut Self {
-        if *CHECK_D8_FLAG_CONTRADICTIONS.p() {
-            if (*this).specified && (*this).value != value {
-                report_flag_error(c"Contradictory values for d8 flag --%s".as_ptr(), (*this).name);
-            }
-        }
-        (*this).value = value;
-        (*this).specified = true;
-        this
-    }
-}
-
-impl DisallowReassignment<*mut SourceGroup, false> {
-    #[inline]
-    pub unsafe fn to_source_group_ptr(this: *const Self) -> *mut SourceGroup { (*this).value }
-}
-
 impl<T: Copy> DisallowReassignment<T, false> {
     #[inline]
     pub unsafe fn get(this: *const Self) -> T { (*this).value }
@@ -1237,16 +1165,43 @@ impl<T: Copy> DisallowReassignment<T, false> {
     pub unsafe fn name(this: *const Self) -> *const i8 { (*this).name }
 }
 
+impl DisallowReassignment<ScriptCompilerCompileOptions, true> {
+    #[inline]
+    pub unsafe fn assign(this: *mut Self, value: ScriptCompilerCompileOptions) -> *mut Self {
+        if *CHECK_D8_FLAG_CONTRADICTIONS.p() {
+            if (*this).specified && (*this).value != value {
+                report_flag_error(c"Contradictory values for d8 flag --%s".as_ptr(), (*this).name);
+            }
+        }
+        (*this).value = value;
+        (*this).specified = true;
+        this
+    }
+}
+
+impl DisallowReassignment<CodeCacheOptions, true> {
+    #[inline]
+    pub unsafe fn assign(this: *mut Self, value: CodeCacheOptions) -> *mut Self {
+        if *CHECK_D8_FLAG_CONTRADICTIONS.p() {
+            if (*this).specified && (*this).value != value {
+                report_flag_error(c"Contradictory values for d8 flag --%s".as_ptr(), (*this).name);
+            }
+        }
+        (*this).value = value;
+        (*this).specified = true;
+        this
+    }
+}
+
 impl ShellOptions {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        let p =
-            DisallowReassignment::<*mut SourceGroup, false>::to_source_group_ptr(&raw const (*this).isolate_sources);
+        let p = DisallowReassignment::to_value(&raw const (*this).isolate_sources);
         if !p.is_null() {
             rt::destroy_array(p, rt::array_count(p));
             rt::operator_delete_array(rt::array_room(p));
         }
-        vector::<*const i8, allocator<*const i8>>::destroy(&raw mut (*this).arguments);
+        vector::destroy(&raw mut (*this).arguments);
         DisallowReassignment::<string, false>::destroy(&raw mut (*this).cwd);
     }
 }
@@ -1296,14 +1251,10 @@ pub enum ShellSourceType {
 
 impl ShellSource {
     #[inline]
-    pub unsafe fn from_string(string: Local<String>) -> Self {
-        Self::new(ShellSourceType::String, string, std::ptr::null::<i8>())
-    }
+    pub unsafe fn from_string(string: Local<String>) -> Self { Self::new(ShellSourceType::String, string, ptr::null()) }
 
     #[inline]
-    pub unsafe fn from_file(filename: *const i8) -> Self {
-        Self::new(ShellSourceType::File, Local::<String>::new(), filename)
-    }
+    pub unsafe fn from_file(filename: *const i8) -> Self { Self::new(ShellSourceType::File, Local::new(), filename) }
 
     #[inline]
     pub unsafe fn type_(this: *const Self) -> ShellSourceType { (*this).type_ }
@@ -1327,7 +1278,7 @@ impl Shell {
 
     #[inline]
     pub unsafe fn set_script_executed() {
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+        __atomic_base::store(
             SCRIPT_EXECUTED.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
             true,
             MEMORY_ORDER_SEQ_CST,
@@ -1337,7 +1288,7 @@ impl Shell {
     #[inline]
     pub unsafe fn use_interactive_shell() -> bool {
         (SHELL_OPTIONS.interactive_shell.to_bool()
-            || !__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+            || !__atomic_base::load(
                 SCRIPT_EXECUTED.p() as *const __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
                 MEMORY_ORDER_SEQ_CST,
             ))
@@ -1347,7 +1298,7 @@ impl Shell {
     #[inline]
     pub unsafe fn update_script_size(size: i32) {
         if size > 0 {
-            __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+            __atomic_base::store(
                 VALID_FUZZ_SCRIPT.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
                 true,
                 MEMORY_ORDER_SEQ_CST,
@@ -1357,7 +1308,7 @@ impl Shell {
 
     #[inline]
     pub unsafe fn is_valid_fuzz_script() -> bool {
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+        __atomic_base::load(
             VALID_FUZZ_SCRIPT.p() as *const __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
             MEMORY_ORDER_SEQ_CST,
         )
@@ -1486,7 +1437,7 @@ pub struct MockArrayBufferAllocatorVtable {
 pub static MOCK_ARRAY_BUFFER_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<MockArrayBufferAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MockArrayBufferAllocatorVtable {
             destroy: MockArrayBufferAllocator::destroy,
             delete: |p0| unsafe {
@@ -1522,7 +1473,7 @@ impl MockArrayBufferAllocatorWithLimit {
         let mut this = Self {
             base: MockArrayBufferAllocator::new(allocator),
             limit: allocation_limit,
-            space_left: atomic::<usize, AtomicBaseTrue<usize>>::from_d(allocation_limit),
+            space_left: atomic::from_value(allocation_limit),
         };
         this.base.base.vptr = rt::table!(MOCK_ARRAY_BUFFER_ALLOCATOR_WITH_LIMIT_VTABLE);
         this
@@ -1533,7 +1484,7 @@ impl MockArrayBufferAllocatorWithLimit {
         if length
             > __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).space_left.base.base)
         {
-            return std::ptr::null_mut::<rt::c_void>();
+            return ptr::null_mut();
         }
         AtomicBaseTrue::<usize>::sub_assign(&raw mut (*this).space_left.base, length);
         MockArrayBufferAllocator::allocate(this as *mut MockArrayBufferAllocator, length)
@@ -1544,7 +1495,7 @@ impl MockArrayBufferAllocatorWithLimit {
         if length
             > __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).space_left.base.base)
         {
-            return std::ptr::null_mut::<rt::c_void>();
+            return ptr::null_mut();
         }
         AtomicBaseTrue::<usize>::sub_assign(&raw mut (*this).space_left.base, length);
         MockArrayBufferAllocator::allocate_uninitialized(this as *mut MockArrayBufferAllocator, length)
@@ -1576,7 +1527,7 @@ pub static MOCK_ARRAY_BUFFER_ALLOCATOR_WITH_LIMIT_VTABLE: rt::Const<(
     rt::VTable<MockArrayBufferAllocatorWithLimitVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MockArrayBufferAllocatorWithLimitVtable {
         destroy: MockArrayBufferAllocatorWithLimit::destroy,
         delete: |p0| unsafe {
@@ -1646,12 +1597,12 @@ impl MultiMappedAllocator {
         let prot: i32 = 1 | 2;
         // We have to specify MAP_SHARED to make {mremap} below do what we want.
         let flags: i32 = 1 | 0x20;
-        let real_alloc = mmap(std::ptr::null_mut::<rt::c_void>(), Self::CHUNK_SIZE, prot, flags, -1, 0);
+        let real_alloc = mmap(ptr::null_mut(), Self::CHUNK_SIZE, prot, flags, -1, 0);
         if real_alloc as usize as isize == -1 {
             // If we ran into some limit (physical or virtual memory, or number
             // of mappings, etc), return {nullptr}, which callers can handle.
             if *__errno_location() == 12 {
-                return std::ptr::null_mut::<rt::c_void>();
+                return ptr::null_mut();
             }
             // Other errors may be bugs which we want to learn about.
             v8_fatal(
@@ -1682,7 +1633,7 @@ impl MultiMappedAllocator {
             if *__errno_location() == 12 {
                 // Undo earlier, successful mappings.
                 munmap(real_alloc, Self::CHUNK_SIZE);
-                return std::ptr::null_mut::<rt::c_void>();
+                return ptr::null_mut();
             }
             v8_fatal(
                 c"mmap (virtual) failed with error %d: %s".as_ptr(),
@@ -1702,7 +1653,7 @@ impl MultiMappedAllocator {
                     // Undo earlier, successful mappings.
                     munmap(real_alloc, Self::CHUNK_SIZE);
                     VirtualAddressSpace::free_pages(vas, in_sandbox_page_reservation, rounded_length);
-                    return std::ptr::null_mut::<rt::c_void>();
+                    return ptr::null_mut();
                 }
                 v8_fatal(
                     c"mremap failed with error %d: %s".as_ptr(),
@@ -1712,7 +1663,7 @@ impl MultiMappedAllocator {
             to_map = to_map.wrapping_add(Self::CHUNK_SIZE);
         }
         let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).regions_mutex));
-        *UnorderedMapVoidVoid::index_copy_ptr_2::<()>(&raw mut (*this).regions, &raw const virtual_alloc) = real_alloc;
+        *UnorderedMapVoidVoid::index_copy(&raw mut (*this).regions, &raw const virtual_alloc) = real_alloc;
         virtual_alloc
     }
 
@@ -1723,12 +1674,12 @@ impl MultiMappedAllocator {
             return;
         }
         let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).regions_mutex));
-        let real_alloc = *UnorderedMapVoidVoid::index_copy_ptr_2::<()>(&raw mut (*this).regions, &raw const data);
+        let real_alloc = *UnorderedMapVoidVoid::index_copy(&raw mut (*this).regions, &raw const data);
         munmap(real_alloc, Self::CHUNK_SIZE);
         let rounded_length = round_up_usize(length, Self::CHUNK_SIZE as isize);
         let vas = Sandbox::address_space(Sandbox::current());
         VirtualAddressSpace::free_pages(vas, data as usize, rounded_length);
-        UnorderedMapVoidVoid::erase_k(&raw mut (*this).regions, &raw const data);
+        UnorderedMapVoidVoid::erase_value(&raw mut (*this).regions, &raw const data);
     }
 
     #[inline]
@@ -1760,7 +1711,7 @@ impl rt::Destroy for MultiMappedAllocator {
 pub static MULTI_MAPPED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<MultiMappedAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MultiMappedAllocatorVtable {
             destroy: MultiMappedAllocator::destroy,
             delete: |p0| unsafe {
@@ -1796,32 +1747,25 @@ pub unsafe fn try_get_value(
         return MaybeLocal::new();
     }
     Object::get(
-        Local::<Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         context,
-        Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&raw mut v8_str)),
+        Local::from_local(MaybeLocal::to_local_checked(&raw mut v8_str)),
     )
 }
 
 pub unsafe fn get_worker_from_internal_field(isolate: *mut Isolate, object: Local<Object>) -> CppGCManagedPtr<Worker> {
-    if Object::internal_field_count(Local::<Object>::arrow(&raw const object)) != 1 {
-        throw_error::<21, 21>(isolate, rt::literal(b"this is not a Worker\0"));
+    if Object::internal_field_count(Local::arrow(&raw const object)) != 1 {
+        throw_error::<21, _>(isolate, rt::literal(b"this is not a Worker\0"));
         return CppGCManagedPtr::new();
     }
-    let handle = Utils::open_direct_handle_data(Local::<Data>::deref(&Object::get_internal_field(
-        Local::<Object>::arrow(&raw const object),
-        0,
-    )));
+    let handle =
+        Utils::open_direct_handle_data(Local::deref(&Object::get_internal_field(Local::arrow(&raw const object), 0)));
     if is_smi_object(handle.deref_object()) {
-        throw_error::<53, 53>(isolate, rt::literal(b"Worker is defunct because main thread is terminating\0"));
+        throw_error::<53, _>(isolate, rt::literal(b"Worker is defunct because main thread is terminating\0"));
         return CppGCManagedPtr::new();
     }
-    let managed = cast::<
-        DirectHandle<objects::Object>,
-        DirectHandle<CppGCManaged<Worker>>,
-        CppGCManaged<Worker>,
-        objects::Object,
-    >(handle);
-    CppGCManaged::<Worker>::ptr::<{ TypeIdForManaged::<Worker>::VALUE as u32 }>(managed.arrow().arrow().arrow())
+    let managed = cast::<CppGCManaged<Worker>, objects::Object, _, DirectHandle<CppGCManaged<Worker>>>(handle);
+    CppGCManaged::ptr::<{ TypeIdForManaged::<Worker>::VALUE as u32 }>(managed.arrow().arrow().arrow())
 }
 
 pub unsafe fn get_thread_options(name: *const i8) -> ThreadOptions {
@@ -1914,7 +1858,7 @@ impl PAInSandboxAllocator {
         let result = Self::allocate_uninitialized(this, size);
         if result.is_null() {
             V8::fatal_process_out_of_memory(
-                std::ptr::null_mut::<isolate::Isolate>(),
+                ptr::null_mut(),
                 c"PAInSandboxAllocator::AllocateUninitializedOrCrash()".as_ptr(),
                 NO_OOM_DETAILS.p(),
             );
@@ -1960,7 +1904,7 @@ pub struct PAInSandboxAllocatorVtable {
 pub static PA_IN_SANDBOX_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PAInSandboxAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PAInSandboxAllocatorVtable {
             destroy: PAInSandboxAllocator::destroy,
             delete: |p0| unsafe {
@@ -1975,7 +1919,7 @@ pub static PA_IN_SANDBOX_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PAInSandboxAllo
     },));
 
 rt::forward!(PAInSandboxAllocator as ConstructWithSandbox: construct(this: *mut Self, sandbox: *mut Sandbox) = Self::construct);
-rt::forward!(PAInSandboxAllocator as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(PAInSandboxAllocator as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 pub static INCLUDED_CATEGORIES_PARAM: rt::Const<[i8; 20]> = rt::Const::new(rt::chars(b"included_categories"));
 
@@ -1993,13 +1937,13 @@ impl TraceConfigParser {
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::make(
             isolate,
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         let _inner_scope = rt::scoped(HandleScope::new(isolate));
@@ -2020,32 +1964,32 @@ impl TraceConfigParser {
         json_str: Vector<i8>,
     ) {
         if json_str.size() > String::MAX_LENGTH as usize {
-            Isolate::throw_error::<25, 25>(isolate, rt::literal(b"Trace config is too big.\0"));
+            Isolate::throw_error::<25, _>(isolate, rt::literal(b"Trace config is too big.\0"));
             return;
         }
         let length = checked_cast_i32_usize(json_str.size());
-        let source = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        let source = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             isolate,
             json_str.data(),
             NewStringType::Normal,
             length,
         ));
         let mut result = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(
+        if !MaybeLocal::to_local(
             &JSON::parse(context, source, OptionalScriptOrigin::from_nullopt_t(NULLOPT)),
             &raw mut result,
         ) {
             return;
         }
-        check!(Value::is_object(Local::<Value>::arrow(&raw const result)), c"result->IsObject()");
+        check!(Value::is_object(Local::arrow(&raw const result)), c"result->IsObject()");
         let mut trace_config_object = result.as_();
         // Try reading 'trace_config' property from a full chrome trace config.
         // https://chromium.googlesource.com/chromium/src/+/master/docs/memory-infra/memory_infra_startup_tracing.md#the-advanced-way
         let mut maybe_trace_config_object = Local::<Value>::new();
-        if MaybeLocal::<Value>::to_local(
+        if MaybeLocal::to_local(
             &try_get_value(isolate, context, trace_config_object, TRACE_CONFIG_PARAM.p() as *const i8),
             &raw mut maybe_trace_config_object,
-        ) && Value::is_object(Local::<Value>::arrow(&raw const maybe_trace_config_object))
+        ) && Value::is_object(Local::arrow(&raw const maybe_trace_config_object))
         {
             trace_config_object = maybe_trace_config_object.as_();
         }
@@ -2060,30 +2004,27 @@ impl TraceConfigParser {
         trace_config: *mut TraceConfig,
     ) -> i32 {
         let mut value = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(
+        if !MaybeLocal::to_local(
             &try_get_value(isolate, context, object, INCLUDED_CATEGORIES_PARAM.p() as *const i8),
             &raw mut value,
         ) {
             return 0;
         }
-        if Value::is_array(Local::<Value>::arrow(&raw const value)) {
+        if Value::is_array(Local::arrow(&raw const value)) {
             let v8_array = value.as_array();
             let mut i: i32 = 0;
-            let length = Array::length(Local::<Array>::arrow(&raw const v8_array)) as i32;
+            let length = Array::length(Local::arrow(&raw const v8_array)) as i32;
             while i < length {
                 {
                     let mut v = Local::<Value>::new();
-                    if !MaybeLocal::<Value>::to_local(
-                        &Object::get_u32(Local::<Array>::arrow(&raw const v8_array) as *mut Object, context, i as u32),
+                    if !MaybeLocal::to_local(
+                        &Object::get_u32(Local::arrow(&raw const v8_array) as *mut Object, context, i as u32),
                         &raw mut v,
                     ) {
                         return 0;
                     }
                     let mut str_val = Local::<String>::new();
-                    if !MaybeLocal::<String>::to_local(
-                        &Value::to_string(Local::<Value>::arrow(&raw const v), context),
-                        &raw mut str_val,
-                    ) {
+                    if !MaybeLocal::to_local(&Value::to_string(Local::arrow(&raw const v), context), &raw mut str_val) {
                         return 0;
                     }
                     rt::object!(str_ = Utf8Value::construct(isolate, Local::<Value>::from_local(str_val)));
@@ -2091,7 +2032,7 @@ impl TraceConfigParser {
                 }
                 i += 1;
             }
-            return Array::length(Local::<Array>::arrow(&raw const v8_array)) as i32;
+            return Array::length(Local::arrow(&raw const v8_array)) as i32;
         }
         0
     }
@@ -2113,7 +2054,7 @@ pub unsafe fn start_counter_mutex() {
     rt::at_exit!(COUNTER_MUTEX.p());
 }
 
-pub static COUNTERS_FILE: rt::Global<*mut MemoryMappedFile> = rt::Global::new(std::ptr::null_mut::<MemoryMappedFile>());
+pub static COUNTERS_FILE: rt::Global<*mut MemoryMappedFile> = rt::Global::new(ptr::null_mut());
 
 pub static LOCAL_COUNTERS: rt::Global<CounterCollection> = rt::Global::zeroed();
 
@@ -2225,15 +2166,12 @@ impl Shell {
                 LazyMutex::pointer::<8>(CACHED_CODE_MUTEX.p())
             )
         );
-        check!(Value::is_string(Local::<Value>::arrow(&raw const source)), c"source->IsString()");
+        check!(Value::is_string(Local::arrow(&raw const source)), c"source->IsString()");
         rt::object!(source_str = Utf8Value::construct(isolate, source));
+        rt::dcheck!(!Utf8Value::deref_mut(source_str).is_null());
         rt::scoped!(pair<string, ScriptType>, key = pair::<string, ScriptType>::with_u1_i8_ptr(Utf8Value::deref_mut(source_str), &raw mut type_));
         let entry = MapCachedData::find_mut_string_pair(CACHED_CODE_MAP.p(), &raw const key);
-        if ne::<
-            pair<string, ScriptType>,
-            unique_ptr<CachedData, default_delete<CachedData>>,
-            __tree_node<ValueTypeCachedData, PairStringPairConstCachedData>,
-        >(entry, MapCachedData::end_mut(CACHED_CODE_MAP.p()))
+        if ne(entry, MapCachedData::end_mut(CACHED_CODE_MAP.p()))
             && (*MapIteratorCachedData::arrow(&raw const entry)).second.to_bool()
         {
             let length = (*(*MapIteratorCachedData::arrow(&raw const entry)).second.arrow()).length;
@@ -2247,7 +2185,7 @@ impl Shell {
             CachedData::construct(cached_data, cache, length, BufferPolicy::BufferOwned);
             return cached_data;
         }
-        std::ptr::null_mut::<CachedData>()
+        ptr::null_mut()
     }
 
     pub unsafe fn store_in_code_cache(
@@ -2262,11 +2200,12 @@ impl Shell {
                 LazyMutex::pointer::<8>(CACHED_CODE_MUTEX.p())
             )
         );
-        check!(Value::is_string(Local::<Value>::arrow(&raw const source)), c"source->IsString()");
+        check!(Value::is_string(Local::arrow(&raw const source)), c"source->IsString()");
         if cache_data.is_null() {
             return;
         }
         rt::object!(source_str = Utf8Value::construct(isolate, source));
+        rt::dcheck!(!Utf8Value::deref_mut(source_str).is_null());
         let length = (*cache_data).length;
         let cache = rt::operator_new_array(rt::array_size::<u8>(length as usize, 0)) as *mut u8;
         rt::memcpy(cache as *mut rt::c_void, (*cache_data).data as *const rt::c_void, length as usize);
@@ -2275,10 +2214,10 @@ impl Shell {
             rt::temp!(t, unique_ptr<CachedData, default_delete<CachedData>>);
             let p = rt::operator_new(size_of::<CachedData>()) as *mut CachedData;
             CachedData::construct(p, cache, length, BufferPolicy::BufferOwned);
-            *t.p() = unique_ptr::<CachedData, default_delete<CachedData>>::with_p(p);
+            *t.p() = unique_ptr::with_ptr(p);
             let a = t.live();
-            unique_ptr::<CachedData, default_delete<CachedData>>::assign_move_unique_ptr(
-                MapCachedData::index_copy_cached_data(CACHED_CODE_MAP.p(), &raw const key),
+            unique_ptr::assign_move_unique_ptr(
+                MapCachedData::index_copy_string_pair(CACHED_CODE_MAP.p(), &raw const key),
                 a,
             );
         }
@@ -2290,7 +2229,7 @@ pub unsafe fn create_string_from_external_data(isolate: *mut Isolate, mut source
         string_view::remove_prefix(&raw mut source, 3);
     }
     let size = source.size() as i32;
-    if V8_FLAGS.use_external_strings.to_bool()
+    if V8_FLAGS.use_external_strings.to_value()
         && crate::src::objects::string::String::is_ascii(source.data(), size as u32)
     {
         let resource = rt::new_at(
@@ -2349,7 +2288,7 @@ pub struct CompileSourceStreamVtable {
 pub static COMPILE_SOURCE_STREAM_VTABLE: rt::Const<(rt::VTable<CompileSourceStreamVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CompileSourceStreamVtable {
             destroy: CompileSourceStream::destroy,
             delete: |p0| unsafe {
@@ -2380,7 +2319,7 @@ impl DummySourceStream {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         *(this as *mut *const rt::Table) = rt::table!(DUMMY_SOURCE_STREAM_VTABLE);
-        UniquePtrArray_2::<[u16; 0], *mut u16>::destroy(&raw mut (*this).source_buffer);
+        UniquePtrArray_2::destroy(&raw mut (*this).source_buffer);
         CompileSourceStream::destroy(this as *mut CompileSourceStream);
     }
 }
@@ -2398,13 +2337,13 @@ impl DummySourceStream {
             done: false,
         };
         *(&raw mut this as *mut *const rt::Table) = rt::table!(DUMMY_SOURCE_STREAM_VTABLE);
-        this.source_length = String::length(Local::<String>::arrow(&raw const source)) as u32;
-        UniquePtrArray_2::<[u16; 0], *mut u16>::assign_move(
+        this.source_length = String::length(Local::arrow(&raw const source)) as u32;
+        UniquePtrArray_2::assign_move(
             &raw mut this.source_buffer,
             &mut rt::scoped(make_unique_with_n::<u16>(this.source_length as usize)).0,
         );
         String::write(
-            Local::<String>::arrow(&raw const source),
+            Local::arrow(&raw const source),
             isolate,
             0,
             this.source_length,
@@ -2426,7 +2365,7 @@ impl DummySourceStream {
 
     #[inline]
     pub unsafe fn get_source_string(this: *mut Self, isolate: *mut Isolate) -> MaybeLocal<String> {
-        MaybeLocal::<String>::from_local((*this).source)
+        MaybeLocal::from_local((*this).source)
     }
 }
 
@@ -2442,7 +2381,7 @@ pub struct DummySourceStreamVtable {
 pub static DUMMY_SOURCE_STREAM_VTABLE: rt::Const<(rt::VTable<DummySourceStreamVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DummySourceStreamVtable {
             destroy: DummySourceStream::destroy,
             delete: |p0| unsafe {
@@ -2465,8 +2404,7 @@ pub struct FileSourceStream {
 impl FileSourceStream {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, filename: *const i8) -> Self {
-        let mut this =
-            Self { base: CompileSourceStream::new(), file: std::ptr::null_mut::<IOFILE>(), data: string::new() };
+        let mut this = Self { base: CompileSourceStream::new(), file: ptr::null_mut(), data: string::new() };
         *(&raw mut this as *mut *const rt::Table) = rt::table!(FILE_SOURCE_STREAM_VTABLE);
         this.file = fopen(filename, c"rb".as_ptr());
         if this.file.is_null() {
@@ -2516,7 +2454,7 @@ impl FileSourceStream {
 
     #[inline]
     pub unsafe fn get_source_string(this: *mut Self, isolate: *mut Isolate) -> MaybeLocal<String> {
-        create_string_from_external_data(isolate, string::to_string_view(&raw const (*this).data))
+        create_string_from_external_data(isolate, string::to_basic_string_view(&raw const (*this).data))
     }
 
     pub const CHUNK_SIZE: usize = 4096;
@@ -2533,7 +2471,7 @@ pub struct FileSourceStreamVtable {
 
 pub static FILE_SOURCE_STREAM_VTABLE: rt::Const<(rt::VTable<FileSourceStreamVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FileSourceStreamVtable {
         destroy: FileSourceStream::destroy,
         delete: |p0| unsafe {
@@ -2594,7 +2532,7 @@ impl rt::Destroy for StreamerThread {
 
 pub static STREAMER_THREAD_VTABLE: rt::Const<(rt::VTable<StreamerThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StreamerThreadVtable {
         destroy: StreamerThread::destroy,
         delete: |p0| unsafe {
@@ -2654,6 +2592,7 @@ impl ShellSource {
         if matches!((*this).type_, ShellSourceType::String) {
             return MaybeLocal::from_local((*this).string);
         }
+        rt::dcheck!(matches!((*this).type_, ShellSourceType::File));
         let result = Shell::read_file_isolate(isolate, (*this).filename, true);
         if result.is_empty() {
             let i_isolate = isolate as *mut isolate::Isolate;
@@ -2696,23 +2635,19 @@ impl Shell {
             rt::scoped!(unique_ptr<CompileSourceStream, default_delete<CompileSourceStream>>, source_stream = unique_ptr::<CompileSourceStream, default_delete<CompileSourceStream>>::new());
             let mut encoding = StreamedSourceEncoding::ONE_BYTE;
             if matches!(ShellSource::type_(source), ShellSourceType::String) {
-                unique_ptr::<CompileSourceStream, default_delete<CompileSourceStream>>::assign::<
-                    DummySourceStream,
-                    default_delete<DummySourceStream>,
-                >(
+                unique_ptr::assign(
                     &raw mut source_stream,
-                    &mut rt::scoped(make_unique::<
-                        DummySourceStream,
-                        unique_ptr<DummySourceStream, default_delete<DummySourceStream>>,
-                    >(DummySourceStream::new(
-                        isolate,
-                        ShellSource::string(source),
-                    )))
+                    &mut rt::scoped(
+                        make_unique::<_, unique_ptr<DummySourceStream, default_delete<DummySourceStream>>>(
+                            DummySourceStream::new(isolate, ShellSource::string(source)),
+                        ),
+                    )
                     .0,
                 );
                 encoding = StreamedSourceEncoding::TWO_BYTE;
             } else {
-                rt::scoped!(unique_ptr<FileSourceStream, default_delete<FileSourceStream>>, file_stream = make_unique::<FileSourceStream, unique_ptr<FileSourceStream, default_delete<FileSourceStream>>>(FileSourceStream::new(isolate, ShellSource::filename(source))));
+                // DCHECK_EQ(source.type(), Source::Type::File);
+                rt::scoped!(unique_ptr<FileSourceStream, default_delete<FileSourceStream>>, file_stream = make_unique::<_, unique_ptr<FileSourceStream, default_delete<FileSourceStream>>>(FileSourceStream::new(isolate, ShellSource::filename(source))));
                 if !FileSourceStream::is_valid(file_stream.arrow()) {
                     let i_isolate = isolate as *mut isolate::Isolate;
                     if isolate::Isolate::has_pending_message(i_isolate) {
@@ -2720,33 +2655,29 @@ impl Shell {
                     }
                     return MaybeLocal::new();
                 }
-                unique_ptr::<CompileSourceStream, default_delete<CompileSourceStream>>::assign::<
-                    FileSourceStream,
-                    default_delete<FileSourceStream>,
-                >(&raw mut source_stream, &raw mut file_stream);
+                unique_ptr::assign(&raw mut source_stream, &raw mut file_stream);
                 encoding = StreamedSourceEncoding::UTF8;
             }
             rt::object!(
                 streamed_source = StreamedSource::construct_external_source_stream(
-                    unique_ptr::<ExternalSourceStream, default_delete<ExternalSourceStream>>::from_unique_ptr::<
-                        unique_ptr<CompileSourceStream, default_delete<CompileSourceStream>>,
-                        CompileSourceStream,
-                    >(&raw mut source_stream),
+                    unique_ptr::<ExternalSourceStream, default_delete<ExternalSourceStream>>::from_unique_ptr(
+                        &raw mut source_stream
+                    ),
                     encoding
                 )
             );
-            rt::scoped!(unique_ptr<ScriptStreamingTask, default_delete<ScriptStreamingTask>>, streaming_task = unique_ptr::<ScriptStreamingTask, default_delete<ScriptStreamingTask>>::with_p(ScriptCompiler::start_streaming(isolate, streamed_source, ScriptType::from_raw(N), ScriptCompiler::NO_COMPILE_OPTIONS, None, std::ptr::null_mut::<rt::c_void>())));
+            rt::scoped!(unique_ptr<ScriptStreamingTask, default_delete<ScriptStreamingTask>>, streaming_task = unique_ptr::<ScriptStreamingTask, default_delete<ScriptStreamingTask>>::with_ptr(ScriptCompiler::start_streaming(isolate, streamed_source, ScriptType::from_raw(N), ScriptCompiler::NO_COMPILE_OPTIONS, None, ptr::null_mut())));
             if streaming_task.to_bool() {
                 StreamerThread::start_thread_for_task_and_join(streaming_task.get());
                 let stream = (*StreamedSource::impl_(streamed_source)).source_stream.get() as *mut CompileSourceStream;
                 let mut source_string = Local::<String>::new();
-                if !MaybeLocal::<String>::to_local(
+                if !MaybeLocal::to_local(
                     &CompileSourceStream::get_source_string(stream, isolate),
                     &raw mut source_string,
                 ) {
                     return MaybeLocal::new();
                 }
-                Self::update_script_size(String::length(Local::<String>::arrow(&raw const source_string)));
+                Self::update_script_size(String::length(Local::arrow(&raw const source_string)));
                 return <Local<Context> as CompileStreamed<T>>::compile_streamed(
                     context,
                     streamed_source,
@@ -2756,27 +2687,20 @@ impl Shell {
             }
         }
         let mut source_string = Local::<String>::new();
-        if !MaybeLocal::<String>::to_local(&ShellSource::convert_to_string(source, isolate), &raw mut source_string) {
+        if !MaybeLocal::to_local(&ShellSource::convert_to_string(source, isolate), &raw mut source_string) {
             return MaybeLocal::new();
         }
-        Self::update_script_size(String::length(Local::<String>::arrow(&raw const source_string)));
-        let mut cached_code: *mut CachedData = std::ptr::null_mut::<CachedData>();
-        if (DisallowReassignment::<ScriptCompilerCompileOptions, true>::to_compile_options(
-            &raw const (*SHELL_OPTIONS.p()).compile_options,
-        ) & ScriptCompiler::CONSUME_CODE_CACHE) as i32
+        Self::update_script_size(String::length(Local::arrow(&raw const source_string)));
+        let mut cached_code: *mut CachedData = ptr::null_mut();
+        if (DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).compile_options)
+            & ScriptCompiler::CONSUME_CODE_CACHE) as i32
             != 0
         {
-            cached_code =
-                Self::lookup_code_cache(isolate, Local::<Value>::from_local(source_string), ScriptType::from_raw(N));
+            cached_code = Self::lookup_code_cache(isolate, Local::from_local(source_string), ScriptType::from_raw(N));
         }
         rt::scoped!(
             ScriptCompilerSource,
-            script_source = ScriptCompilerSource::with_origin(
-                source_string,
-                origin,
-                cached_code,
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
-            )
+            script_source = ScriptCompilerSource::with_origin(source_string, origin, cached_code, ptr::null_mut())
         );
         let result = <Local<Context> as Compile<T>>::compile(
             context,
@@ -2805,7 +2729,7 @@ pub unsafe fn to_stl_string(ret: *mut string, isolate: *mut Isolate, v8_str: Loc
     rt::object!(utf8 = Utf8Value::construct(isolate, Local::<Value>::from_local(v8_str)));
     // Should not be able to fail since the input is a String.
     check_2!(Utf8Value::deref_mut(utf8), c"*utf8");
-    *ret = string::with_s(Utf8Value::deref_mut(utf8), rt::zeroed!(allocator<i8>));
+    *ret = string::with_value(Utf8Value::deref_mut(utf8), rt::zeroed!(allocator<i8>));
 }
 
 /// Per-context Module data, allowing sharing of module maps
@@ -2832,7 +2756,7 @@ pub struct ModuleEmbedderData {
 impl ModuleEmbedderData {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<MapIteratorModule, allocator<MapIteratorModule>>::destroy(&raw mut (*this).inserted_modules);
+        vector::destroy(&raw mut (*this).inserted_modules);
         VectorStringPairGlobal::destroy_6(&raw mut (*this).modules_pending_code_cache);
         string::destroy(&raw mut (*this).origin);
         UnorderedMapStringBasicStringModule::destroy(&raw mut (*this).module_to_specifier_map);
@@ -2841,7 +2765,7 @@ impl ModuleEmbedderData {
     }
 }
 
-rt::forward!(ModuleEmbedderData as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ModuleEmbedderData as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2855,7 +2779,7 @@ impl ModuleGlobalHash {
 
     #[inline]
     pub unsafe fn call(self, module: *const Global<Module>) -> usize {
-        Module::get_identity_hash(Local::<Module>::arrow(&PersistentBase::<Module>::get(
+        Module::get_identity_hash(Local::arrow(&PersistentBase::get(
             module as *const PersistentBase<Module>,
             self.isolate,
         ))) as usize
@@ -2878,21 +2802,18 @@ impl ModuleEmbedderData {
         );
         (*this).origin = string::new();
         (*this).modules_pending_code_cache = VectorStringPairGlobal::new();
-        (*this).inserted_modules = vector::<MapIteratorModule, allocator<MapIteratorModule>>::new();
+        (*this).inserted_modules = vector::new();
     }
 
     #[inline]
     pub unsafe fn get_module_specifier(ret: *mut string, this: *mut Self, module: Local<Module>) {
-        rt::scoped!(Global<Module>, global_module = Global::<Module>::with_isolate((*this).isolate, module));
+        rt::scoped!(Global<Module>, global_module = Global::with_isolate((*this).isolate, module));
         let specifier_it = UnorderedMapStringBasicStringModule::find(
             &raw mut (*this).module_to_specifier_map,
             &raw const global_module,
         );
         check!(
-            !eq::<Global<Module>, string>(
-                specifier_it,
-                UnorderedMapStringBasicStringModule::end(&raw mut (*this).module_to_specifier_map)
-            ),
+            !eq(specifier_it, UnorderedMapStringBasicStringModule::end(&raw mut (*this).module_to_specifier_map)),
             c"specifier_it != module_to_specifier_map.end()"
         );
         *ret = string::new_copy(&raw const (*specifier_it.arrow()).second);
@@ -2906,13 +2827,10 @@ impl ModuleEmbedderData {
         let module_it =
             MapModuleStringPair::find_mut_string_pair(&raw mut (*this).module_map, module_specifier_and_type);
         check!(
-            ne::<pair<string, ModuleType>, Global<Module>, __tree_node<ValueTypeModuleString, PairStringPairConstModule>>(
-                module_it,
-                MapModuleStringPair::end_mut(&raw mut (*this).module_map)
-            ),
+            ne(module_it, MapModuleStringPair::end_mut(&raw mut (*this).module_map)),
             c"module_it != module_map.end()"
         );
-        PersistentBase::<Module>::get(
+        PersistentBase::get(
             &raw mut (*MapIteratorModule::arrow(&raw const module_it)).second as *const PersistentBase<Module>,
             (*this).isolate,
         )
@@ -2926,13 +2844,10 @@ impl ModuleEmbedderData {
         let module_source_it =
             MapObject::find_mut_string_pair(&raw mut (*this).module_source_map, module_specifier_and_type);
         check!(
-            ne::<pair<string, ModuleType>, Global<Object>, __tree_node<ValueTypeObject, PairStringPairConstObject>>(
-                module_source_it,
-                MapObject::end_mut(&raw mut (*this).module_source_map)
-            ),
+            ne(module_source_it, MapObject::end_mut(&raw mut (*this).module_source_map)),
             c"module_source_it != module_source_map.end()"
         );
-        PersistentBase::<Object>::get(
+        PersistentBase::get(
             &raw mut (*MapIteratorObject::arrow(&raw const module_source_it)).second as *const PersistentBase<Object>,
             (*this).isolate,
         )
@@ -2947,20 +2862,19 @@ impl ModuleEmbedderData {
         let isolate = Isolate::get_current();
         let v8_assertion_entry_size: i32 = if has_positions { 3 } else { 2 };
         let mut i: i32 = 0;
-        while i < FixedArray::length(Local::<FixedArray>::arrow(&raw const import_attributes)) {
+        while i < FixedArray::length(Local::arrow(&raw const import_attributes)) {
             {
-                let v8_assertion_key =
-                    FixedArray::get(Local::<FixedArray>::arrow(&raw const import_attributes), i).as_string();
+                let v8_assertion_key = FixedArray::get(Local::arrow(&raw const import_attributes), i).as_string();
                 rt::object!(string, assertion_key = to_stl_string(isolate, v8_assertion_key));
                 if eq_str(assertion_key, c"type".as_ptr()) {
                     let v8_assertion_value =
-                        FixedArray::get(Local::<FixedArray>::arrow(&raw const import_attributes), i + 1).as_string();
+                        FixedArray::get(Local::arrow(&raw const import_attributes), i + 1).as_string();
                     rt::object!(string, assertion_value = to_stl_string(isolate, v8_assertion_value));
                     if eq_str(assertion_value, c"json".as_ptr()) {
                         return ModuleType::JSON;
-                    } else if eq_str(assertion_value, c"text".as_ptr()) && V8_FLAGS.js_import_text.to_bool() {
+                    } else if eq_str(assertion_value, c"text".as_ptr()) && V8_FLAGS.js_import_text.to_value() {
                         return ModuleType::Text;
-                    } else if eq_str(assertion_value, c"bytes".as_ptr()) && V8_FLAGS.js_import_bytes.to_bool() {
+                    } else if eq_str(assertion_value, c"bytes".as_ptr()) && V8_FLAGS.js_import_bytes.to_value() {
                         return ModuleType::Bytes;
                     } else {
                         // JSON, text, bytes, and WebAssembly are currently the only
@@ -2988,36 +2902,29 @@ pub const INSPECTOR_CLIENT_INDEX: Enum = 1;
 pub unsafe fn initialize_module_embedder_data(context: Local<Context>) -> CppGCManagedPtr<ModuleEmbedderData> {
     let i_isolate = isolate::Isolate::Current();
     let module_embedder_data_estimate = (4i32 * 1024) as usize; // module map.
-    let module_data_managed =
-        DirectHandle::<CppGCManaged<ModuleEmbedderData>>::from_handle(CppGCManaged::<ModuleEmbedderData>::create(
-            i_isolate,
-            module_embedder_data_estimate,
-            make_shared::<*mut Isolate, ModuleEmbedderData, *mut Isolate>(i_isolate as *mut Isolate),
-            AllocationType::Young,
-        ));
+    let module_data_managed = DirectHandle::from_handle(CppGCManaged::<ModuleEmbedderData>::create(
+        i_isolate,
+        module_embedder_data_estimate,
+        make_shared_with_arg(i_isolate as *mut Isolate),
+        AllocationType::Young,
+    ));
     let module_data = Local::<Data>::from_local_value(Utils::to_local_object(
         DirectHandle::<objects::Object>::from_direct_handle_module_embedder_data(module_data_managed),
     ));
-    Context::set_embedder_data_v3(
-        Local::<Context>::arrow(&raw const context),
-        MODULE_EMBEDDER_DATA_INDEX as i32,
-        module_data,
-    );
-    CppGCManaged::<ModuleEmbedderData>::ptr::<{ TypeIdForManaged::<ModuleEmbedderData>::VALUE as u32 }>(
+    Context::set_embedder_data_v3(Local::arrow(&raw const context), MODULE_EMBEDDER_DATA_INDEX as i32, module_data);
+    CppGCManaged::ptr::<{ TypeIdForManaged::<ModuleEmbedderData>::VALUE as u32 }>(
         module_data_managed.arrow().arrow().arrow(),
     )
 }
 
 pub unsafe fn get_module_data_from_context(context: Local<Context>) -> CppGCManagedPtr<ModuleEmbedderData> {
     let module_data =
-        Context::get_embedder_data_v2(Local::<Context>::arrow(&raw const context), MODULE_EMBEDDER_DATA_INDEX as i32);
-    let module_data_managed = cast::<
-        DirectHandle<objects::Object>,
-        DirectHandle<CppGCManaged<ModuleEmbedderData>>,
-        CppGCManaged<ModuleEmbedderData>,
-        objects::Object,
-    >(Utils::open_direct_handle::<Data, objects::Object>(module_data));
-    CppGCManaged::<ModuleEmbedderData>::ptr::<{ TypeIdForManaged::<ModuleEmbedderData>::VALUE as u32 }>(
+        Context::get_embedder_data_v2(Local::arrow(&raw const context), MODULE_EMBEDDER_DATA_INDEX as i32);
+    let module_data_managed =
+        cast::<CppGCManaged<ModuleEmbedderData>, objects::Object, _, DirectHandle<CppGCManaged<ModuleEmbedderData>>>(
+            Utils::open_direct_handle::<_, objects::Object>(module_data),
+        );
+    CppGCManaged::ptr::<{ TypeIdForManaged::<ModuleEmbedderData>::VALUE as u32 }>(
         module_data_managed.arrow().arrow().arrow(),
     )
 }
@@ -3029,17 +2936,12 @@ pub unsafe fn create_script_origin(
 ) -> ScriptOrigin {
     let options = PrimitiveArray::make(isolate, HOST_DEFINED_OPTIONS_LENGTH);
     PrimitiveArray::set(
-        Local::<PrimitiveArray>::arrow(&raw const options),
+        Local::arrow(&raw const options),
         isolate,
         0,
-        Local::<Primitive>::from_local_integer(Integer::make(isolate, HOST_DEFINED_OPTIONS_MAGIC_CONSTANT as i32)),
+        Local::from_local_integer(Integer::make(isolate, HOST_DEFINED_OPTIONS_MAGIC_CONSTANT as i32)),
     );
-    PrimitiveArray::set(
-        Local::<PrimitiveArray>::arrow(&raw const options),
-        isolate,
-        1,
-        Local::<Primitive>::from_local(resource_name),
-    );
+    PrimitiveArray::set(Local::arrow(&raw const options), isolate, 1, Local::from_local(resource_name));
     {
         rt::local!(
             v = ScriptOrigin::construct(
@@ -3064,19 +2966,16 @@ pub unsafe fn is_valid_host_defined_options(
     options: Local<Data>,
     resource_name: Local<Value>,
 ) -> bool {
-    if !Data::is_fixed_array(Local::<Data>::arrow(&raw const options)) {
+    if !Data::is_fixed_array(Local::arrow(&raw const options)) {
         return false;
     }
     let array = options.as_fixed_array();
-    if FixedArray::length(Local::<FixedArray>::arrow(&raw const array)) != HOST_DEFINED_OPTIONS_LENGTH {
+    if FixedArray::length(Local::arrow(&raw const array)) != HOST_DEFINED_OPTIONS_LENGTH {
         return false;
     }
     let mut magic: u32 = 0;
-    if !Maybe::<u32>::to(
-        &Value::uint32_value(
-            Local::<Value>::arrow(&FixedArray::get(Local::<FixedArray>::arrow(&raw const array), 0).as_value()),
-            context,
-        ),
+    if !Maybe::to(
+        &Value::uint32_value(Local::arrow(&FixedArray::get(Local::arrow(&raw const array), 0).as_value()), context),
         &raw mut magic,
     ) {
         return false;
@@ -3085,8 +2984,7 @@ pub unsafe fn is_valid_host_defined_options(
         return false;
     }
     Value::strict_equals(
-        Local::<String>::arrow(&FixedArray::get(Local::<FixedArray>::arrow(&raw const array), 1).as_string())
-            as *const Value,
+        Local::arrow(&FixedArray::get(Local::arrow(&raw const array), 1).as_string()) as *const Value,
         resource_name,
     )
 }
@@ -3111,9 +3009,9 @@ impl D8WasmAsyncResolvePromiseTask {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(D8_WASM_ASYNC_RESOLVE_PROMISE_TASK_VTABLE);
-        Global::<Value>::destroy(&raw mut (*this).result);
-        Global::<PromiseResolver>::destroy(&raw mut (*this).resolver);
-        Global::<Context>::destroy(&raw mut (*this).context);
+        Global::destroy(&raw mut (*this).result);
+        Global::destroy(&raw mut (*this).resolver);
+        Global::destroy(&raw mut (*this).context);
         Task::destroy(this as *mut Task);
     }
 }
@@ -3132,9 +3030,9 @@ impl D8WasmAsyncResolvePromiseTask {
         let mut this = Self {
             base: Task::new(),
             isolate,
-            context: Global::<Context>::with_isolate(isolate, context),
-            resolver: Global::<PromiseResolver>::with_isolate(isolate, resolver),
-            result: Global::<Value>::with_isolate(isolate, result),
+            context: Global::with_isolate(isolate, context),
+            resolver: Global::with_isolate(isolate, resolver),
+            result: Global::with_isolate(isolate, result),
             success,
         };
         this.base.vptr = rt::table!(D8_WASM_ASYNC_RESOLVE_PROMISE_TASK_VTABLE);
@@ -3144,21 +3042,21 @@ impl D8WasmAsyncResolvePromiseTask {
     #[inline]
     pub unsafe fn run(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new((*this).isolate));
-        let context = PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate);
+        let context = PersistentBase::get(&raw const (*this).context.base, (*this).isolate);
         rt::object!(context_scope = ContextScope::construct(context));
         rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::DoNotRunMicrotasks));
-        let resolver = PersistentBase::<PromiseResolver>::get(&raw const (*this).resolver.base, (*this).isolate);
-        let result = PersistentBase::<Value>::get(&raw const (*this).result.base, (*this).isolate);
+        let resolver = PersistentBase::get(&raw const (*this).resolver.base, (*this).isolate);
+        let result = PersistentBase::get(&raw const (*this).result.base, (*this).isolate);
         let ret_: Maybe<bool> = if matches!((*this).success, WasmAsyncSuccess::Success) {
-            PromiseResolver::resolve(Local::<PromiseResolver>::arrow(&raw const resolver), context, result)
+            PromiseResolver::resolve(Local::arrow(&raw const resolver), context, result)
         } else {
-            PromiseResolver::reject(Local::<PromiseResolver>::arrow(&raw const resolver), context, result)
+            PromiseResolver::reject(Local::arrow(&raw const resolver), context, result)
         };
         // It's guaranteed that no exceptions will be thrown by these
         // operations, but execution might be terminating.
         check!(
             (if ret_.is_just() {
-                Maybe::<bool>::from_just(&raw const ret_)
+                Maybe::from_just(&raw const ret_)
             } else {
                 Isolate::is_execution_terminating((*this).isolate)
             }),
@@ -3178,7 +3076,7 @@ pub struct D8WasmAsyncResolvePromiseTaskVtable {
 pub static D8_WASM_ASYNC_RESOLVE_PROMISE_TASK_VTABLE: rt::Const<(rt::VTable<D8WasmAsyncResolvePromiseTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: D8WasmAsyncResolvePromiseTaskVtable {
             destroy: D8WasmAsyncResolvePromiseTask::destroy,
             delete: |p0| unsafe {
@@ -3201,12 +3099,9 @@ pub unsafe fn d8_wasm_async_resolve_promise_callback(
     // the result promise.
     TaskRunner::post_task(
         rt::scoped(Platform::get_foreground_task_runner((*G_PLATFORM.p()).arrow(), isolate)).0.arrow(),
-        unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<
-            unique_ptr<D8WasmAsyncResolvePromiseTask, default_delete<D8WasmAsyncResolvePromiseTask>>,
-            D8WasmAsyncResolvePromiseTask,
-        >(
+        unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(
             &mut rt::scoped(make_unique::<
-                D8WasmAsyncResolvePromiseTask,
+                _,
                 unique_ptr<D8WasmAsyncResolvePromiseTask, default_delete<D8WasmAsyncResolvePromiseTask>>,
             >(D8WasmAsyncResolvePromiseTask::new(
                 isolate, context, resolver, result, success,
@@ -3278,60 +3173,51 @@ impl Shell {
         TryCatch::set_verbose(try_catch, matches!(report_exceptions, ReportExceptions::ReportExceptions));
         let _rethrow_scope = rt::scoped(RethrowIfNotReportingScope::new(try_catch, report_exceptions));
         let mut source_str = Local::<String>::new();
-        if V8_FLAGS.parse_only.to_bool()
+        if V8_FLAGS.parse_only.to_value()
             || matches!(
-                DisallowReassignment::<CodeCacheOptions, true>::to_code_cache_options(
-                    &raw const (*SHELL_OPTIONS.p()).code_cache_options
-                ),
+                DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).code_cache_options),
                 CodeCacheOptions::ProduceCache
             )
             || matches!(
-                DisallowReassignment::<CodeCacheOptions, true>::to_code_cache_options(
-                    &raw const (*SHELL_OPTIONS.p()).code_cache_options
-                ),
+                DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).code_cache_options),
                 CodeCacheOptions::ProduceCacheAfterExecute
             )
         {
-            if !MaybeLocal::<String>::to_local(&ShellSource::convert_to_string(source, isolate), &raw mut source_str) {
+            if !MaybeLocal::to_local(&ShellSource::convert_to_string(source, isolate), &raw mut source_str) {
                 return false;
             }
         }
-        if V8_FLAGS.parse_only.to_bool() {
+        if V8_FLAGS.parse_only.to_value() {
             let _state = rt::scoped(VMState::<{ StateTag::PARSER as u16 }>::new(i_isolate));
-            let str_ = Utils::open_direct_handle_string(Local::<String>::deref(&raw const source_str));
+            let str_ = Utils::open_direct_handle_string(Local::deref(&raw const source_str));
             // Set up ParseInfo.
             rt::scoped!(UnoptimizedCompileState, compile_state = UnoptimizedCompileState::new());
             rt::object!(reusable_state = ReusableUnoptimizedCompileState::construct(i_isolate));
             let mut flags = UnoptimizedCompileFlags::for_toplevel_compile(
                 i_isolate,
                 true,
-                construct_language_mode(V8_FLAGS.use_strict.to_bool()),
+                construct_language_mode(V8_FLAGS.use_strict.to_value()),
                 REPLMode::No,
                 ScriptType::Classic,
-                V8_FLAGS.lazy.to_bool(),
+                V8_FLAGS.lazy.to_value(),
             );
-            if (DisallowReassignment::<ScriptCompilerCompileOptions, true>::to_compile_options(
-                &raw const (*SHELL_OPTIONS.p()).compile_options,
-            ) & ScriptCompiler::EAGER_COMPILE) as i32
+            if (DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).compile_options)
+                & ScriptCompiler::EAGER_COMPILE) as i32
                 != 0
             {
                 UnoptimizedCompileFlags::set_is_eager(&raw mut flags, true);
             }
             rt::object!(parse_info = ParseInfo::construct(i_isolate, flags, &raw mut compile_state, reusable_state));
-            let mut script = ParseInfo::create_script::<isolate::Isolate, Factory>(
+            let mut script = ParseInfo::create_script(
                 parse_info,
                 i_isolate,
                 str_,
-                MaybeDirectHandle::<fixed_array::FixedArray>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                 ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
                 NativesFlag::NOT_NATIVES_CODE,
             );
-            if !parse_program(
-                parse_info,
-                DirectHandle::<script::Script>::from_handle(script),
-                i_isolate,
-                ReportStatisticsMode::new(true),
-            ) {
+            if !parse_program(parse_info, DirectHandle::from_handle(script), i_isolate, ReportStatisticsMode::new(true))
+            {
                 PendingCompilationErrorHandler::prepare_errors::<isolate::Isolate, Factory>(
                     ParseInfo::pending_error_handler(parse_info),
                     i_isolate,
@@ -3358,20 +3244,15 @@ impl Shell {
             return false;
         }
         let data = PerIsolateData::get(isolate);
-        let realm = Local::<Context>::make_persistent_base(
+        let realm = Local::make_persistent_base(
             isolate,
-            &raw const (*vector::<Realm, allocator<Realm>>::index_mut(
-                &raw mut (*data).realms,
-                (*data).realm_current as usize,
-            ))
-            .context
-            .base,
+            &raw const (*vector::index_mut(&raw mut (*data).realms, (*data).realm_current as usize)).context.base,
         );
         rt::object!(context_scope = ContextScope::construct(realm));
         let context = Isolate::get_current_context(isolate);
         let origin = create_script_origin(isolate, name, ScriptType::Classic);
         let mut i: i32 = 1;
-        while i < DisallowReassignment::<i32, false>::to_i32(&raw const (*SHELL_OPTIONS.p()).repeat_compile) {
+        while i < DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).repeat_compile) {
             {
                 let _handle_scope_for_compiling = rt::scoped(HandleScope::new(isolate));
                 if Self::compile_source::<Script, { ScriptType::Classic as i32 }>(
@@ -3388,7 +3269,7 @@ impl Shell {
             i += 1;
         }
         let mut script = Local::<Script>::new();
-        if !MaybeLocal::<Script>::to_local(
+        if !MaybeLocal::to_local(
             &Self::compile_source::<Script, { ScriptType::Classic as i32 }>(
                 isolate,
                 context,
@@ -3404,27 +3285,16 @@ impl Shell {
             rt::temp!(t, string);
             to_stl_string(t.p(), isolate, name);
             let a = t.live();
-            string::assign_move(
-                &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data)).origin,
-                a,
-            );
+            string::assign_move(&raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).origin, a);
         }
         if matches!(
-            DisallowReassignment::<CodeCacheOptions, true>::to_code_cache_options(
-                &raw const (*SHELL_OPTIONS.p()).code_cache_options
-            ),
+            DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).code_cache_options),
             CodeCacheOptions::ProduceCache
         ) {
             // Serialize and store it in memory for the next execution.
-            let cached_data = ScriptCompiler::create_code_cache(Script::get_unbound_script(Local::<Script>::arrow(
-                &raw const script,
-            )));
-            Self::store_in_code_cache(
-                isolate,
-                Local::<Value>::from_local(source_str),
-                cached_data,
-                ScriptType::Classic,
-            );
+            let cached_data =
+                ScriptCompiler::create_code_cache(Script::get_unbound_script(Local::arrow(&raw const script)));
+            Self::store_in_code_cache(isolate, Local::from_local(source_str), cached_data, ScriptType::Classic);
             if !cached_data.is_null() {
                 CachedData::destroy(cached_data);
                 rt::operator_delete(cached_data as *mut rt::c_void);
@@ -3433,30 +3303,24 @@ impl Shell {
         if SHELL_OPTIONS.compile_only.to_bool() {
             return true;
         }
-        if (DisallowReassignment::<ScriptCompilerCompileOptions, true>::to_compile_options(
-            &raw const (*SHELL_OPTIONS.p()).compile_options,
-        ) & ScriptCompiler::CONSUME_CODE_CACHE) as i32
+        if (DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).compile_options)
+            & ScriptCompiler::CONSUME_CODE_CACHE) as i32
             != 0
         {
-            let i_script = DirectHandle::<script::Script>::with_object(
-                cast::<TaggedHeapObject, Tagged<script::Script>, script::Script, HeapObject>(
-                    SharedFunctionInfo::script(
-                        JSFunction::shared(
-                            Utils::open_direct_handle_script(Local::<Script>::deref(&raw const script))
-                                .arrow()
-                                .arrow()
-                                .arrow(),
-                        )
-                        .arrow(),
-                    ),
-                ),
+            let i_script = DirectHandle::with_object(
+                cast::<script::Script, HeapObject, _, Tagged<script::Script>>(SharedFunctionInfo::script(
+                    JSFunction::shared(
+                        Utils::open_direct_handle_script(Local::deref(&raw const script)).arrow().arrow().arrow(),
+                    )
+                    .arrow(),
+                )),
                 i_isolate,
             );
             // TODO(cbruni, chromium:1244145): remove once context-allocated.
             script::Script::set_host_defined_options(
                 i_script.arrow().arrow().arrow(),
-                cast::<TaggedObject, Tagged<fixed_array::FixedArray>, fixed_array::FixedArray, objects::Object>(
-                    Utils::open_direct_handle_data(Local::<Data>::deref(&ScriptOrigin::get_host_defined_options(
+                cast::<fixed_array::FixedArray, objects::Object, _, _>(
+                    Utils::open_direct_handle_data(Local::deref(&ScriptOrigin::get_host_defined_options(
                         &raw const origin,
                     )))
                     .deref_object(),
@@ -3464,24 +3328,16 @@ impl Shell {
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
-        let maybe_result = Script::run(Local::<Script>::arrow(&raw const script), realm);
+        let maybe_result = Script::run(Local::arrow(&raw const script), realm);
         if matches!(
-            DisallowReassignment::<CodeCacheOptions, true>::to_code_cache_options(
-                &raw const (*SHELL_OPTIONS.p()).code_cache_options
-            ),
+            DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).code_cache_options),
             CodeCacheOptions::ProduceCacheAfterExecute
         ) && !Isolate::is_execution_terminating(isolate)
         {
             // Serialize and store it in memory for the next execution.
-            let cached_data = ScriptCompiler::create_code_cache(Script::get_unbound_script(Local::<Script>::arrow(
-                &raw const script,
-            )));
-            Self::store_in_code_cache(
-                isolate,
-                Local::<Value>::from_local(source_str),
-                cached_data,
-                ScriptType::Classic,
-            );
+            let cached_data =
+                ScriptCompiler::create_code_cache(Script::get_unbound_script(Local::arrow(&raw const script)));
+            Self::store_in_code_cache(isolate, Local::from_local(source_str), cached_data, ScriptType::Classic);
             if !cached_data.is_null() {
                 CachedData::destroy(cached_data);
                 rt::operator_delete(cached_data as *mut rt::c_void);
@@ -3489,7 +3345,7 @@ impl Shell {
         }
         (*data).realm_current = (*data).realm_switch;
         let mut result = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(&raw const maybe_result, &raw mut result) {
+        if !MaybeLocal::to_local(&raw const maybe_result, &raw mut result) {
             if TryCatch::has_terminated(try_catch) {
                 // Re-request terminate execution as it's been cleared, so
                 // Shell::finish_executing doesn't waste time draining all enqueued tasks
@@ -3497,13 +3353,10 @@ impl Shell {
                 Isolate::terminate_execution(isolate);
                 return true;
             }
+            rt::dcheck!(TryCatch::has_caught(try_catch));
             return false;
         } else if !out_result.is_null() {
-            PersistentBase::<Value>::reset_with_isolate(
-                out_result as *mut PersistentBase<Value>,
-                isolate,
-                &raw const result,
-            );
+            PersistentBase::reset_with_isolate(out_result as *mut PersistentBase<Value>, isolate, &raw const result);
         }
         // It's possible that a FinalizationRegistry cleanup task threw an error.
         !TryCatch::has_caught(try_catch)
@@ -3515,7 +3368,7 @@ pub unsafe fn is_absolute_path(path: *const string) -> bool { *string::index(pat
 pub unsafe fn get_working_directory(ret: *mut string) {
     rt::local!(curdir, [i8; 4096]);
     check_not_null!(getcwd(curdir as *mut i8, 4096), c"(getcwd(curdir, 4096)) != nullptr");
-    *ret = string::with_s(curdir as *const i8, rt::zeroed!(allocator<i8>));
+    *ret = string::with_value(curdir as *const i8, rt::zeroed!(allocator<i8>));
 }
 
 /// Returns the directory part of path, without the trailing '/'.
@@ -3525,6 +3378,7 @@ pub unsafe fn dir_name(ret: *mut string, path: *const string) {
         return;
     }
     let last_slash = string::find_last_of_i8(path, b'/' as i8, usize::MAX);
+    rt::dcheck!(last_slash != usize::MAX);
     string::substr(ret, path, 0, last_slash);
 }
 
@@ -3532,6 +3386,7 @@ pub unsafe fn dir_name(ret: *mut string, path: *const string) {
 /// normalization (eliding references to the current directory
 /// and replacing backslashes with slashes).
 pub unsafe fn normalize_path(ret: *mut string, path: *const string, dir_name: *const string) {
+    rt::dcheck!(!string::starts_with_str(path, DATA_URL_PREFIX.p() as *const i8));
     rt::scoped!(string, absolute_path = string::new());
     if is_absolute_path(path) {
         string::assign_str_str_2(&raw mut absolute_path, path);
@@ -3539,10 +3394,10 @@ pub unsafe fn normalize_path(ret: *mut string, path: *const string, dir_name: *c
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_copy(
+            add_string_string_copy(
                 t_2.p(),
                 {
-                    add_string_copy(t.p(), dir_name, b'/' as i8);
+                    add_copy(t.p(), dir_name, b'/' as i8);
                     t.live()
                 },
                 path,
@@ -3559,8 +3414,8 @@ pub unsafe fn normalize_path(ret: *mut string, path: *const string, dir_name: *c
         -3,
     )) {
         if eq_str(&raw const segment, c"..".as_ptr()) {
-            if !vector::<string, allocator<string>>::empty(&raw const segments) {
-                vector::<string, allocator<string>>::pop_back_2(&raw mut segments);
+            if !vector::<string, allocator<string>>::empty_string(&raw const segments) {
+                vector::<string, allocator<string>>::pop_back_string(&raw mut segments);
             }
         } else if !eq_str(&raw const segment, rt::EMPTY.as_ptr()) && !eq_str(&raw const segment, c".".as_ptr()) {
             vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
@@ -3572,15 +3427,15 @@ pub unsafe fn normalize_path(ret: *mut string, path: *const string, dir_name: *c
     // Join path segments.
     rt::object!(os = ostringstream::construct());
     print_str(os as *mut ostream, c"/".as_ptr());
-    if vector::<string, allocator<string>>::size(&raw const segments) > 1 {
-        copy::<__wrap_iter<*mut string>, ostream_iterator, ()>(
-            vector::<string, allocator<string>>::begin_mut(&raw mut segments),
-            vector::<string, allocator<string>>::end_mut(&raw mut segments).sub(1),
+    if vector::<string, allocator<string>>::size_string(&raw const segments) > 1 {
+        copy_2(
+            vector::begin_mut(&raw mut segments),
+            vector::end_mut(&raw mut segments).sub(1),
             ostream_iterator::new(os as *mut ostream, c"/".as_ptr()),
         );
-        print_string(os as *mut ostream, vector::<string, allocator<string>>::rbegin_mut(&raw mut segments).deref());
-    } else if vector::<string, allocator<string>>::size(&raw const segments) == 1 {
-        print_string(os as *mut ostream, vector::<string, allocator<string>>::index_mut(&raw mut segments, 0));
+        print_string(os as *mut ostream, vector::rbegin_mut(&raw mut segments).deref_2::<*mut string, 0>());
+    } else if vector::<string, allocator<string>>::size_string(&raw const segments) == 1 {
+        print_string(os as *mut ostream, vector::<string, allocator<string>>::index_mut_string(&raw mut segments, 0));
     }
     ostringstream::str(ret, os);
 }
@@ -3624,7 +3479,7 @@ pub unsafe fn resolve_module_callback(
     let mut referrer_specifier = rt::room!(string);
     ModuleEmbedderData::get_module_specifier(
         &raw mut referrer_specifier,
-        CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data),
+        CppGCManagedPtr::arrow_mut(&raw mut module_data),
         referrer,
     );
     let _referrer_specifier = rt::guard(&raw mut referrer_specifier);
@@ -3640,13 +3495,10 @@ pub unsafe fn resolve_module_callback(
         ModuleEmbedderData::module_type_from_import_specifier_and_attributes(stl_specifier, import_attributes, true);
     {
         rt::temp!(t, pair<string, ModuleType>);
-        MaybeLocal::<Module>::from_local(ModuleEmbedderData::get_module(
-            CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data),
-            {
-                make_pair_string_ref::<ModuleType>(t.p(), absolute_path, &raw mut module_type);
-                t.live()
-            },
-        ))
+        MaybeLocal::from_local(ModuleEmbedderData::get_module(CppGCManagedPtr::arrow_mut(&raw mut module_data), {
+            make_pair_string_ref(t.p(), absolute_path, &raw mut module_type);
+            t.live()
+        }))
     }
 }
 
@@ -3665,7 +3517,7 @@ pub unsafe fn resolve_module_source_callback(
     let mut referrer_specifier = rt::room!(string);
     ModuleEmbedderData::get_module_specifier(
         &raw mut referrer_specifier,
-        CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data),
+        CppGCManagedPtr::arrow_mut(&raw mut module_data),
         referrer,
     );
     let _referrer_specifier = rt::guard(&raw mut referrer_specifier);
@@ -3681,10 +3533,10 @@ pub unsafe fn resolve_module_source_callback(
         ModuleEmbedderData::module_type_from_import_specifier_and_attributes(stl_specifier, import_attributes, true);
     {
         rt::temp!(t, pair<string, ModuleType>);
-        MaybeLocal::<Object>::from_local(ModuleEmbedderData::get_module_source(
-            CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data),
+        MaybeLocal::from_local(ModuleEmbedderData::get_module_source(
+            CppGCManagedPtr::arrow_mut(&raw mut module_data),
             {
-                make_pair_string_ref::<ModuleType>(t.p(), absolute_path, &raw mut module_type);
+                make_pair_string_ref(t.p(), absolute_path, &raw mut module_type);
                 t.live()
             },
         ))
@@ -3710,7 +3562,7 @@ impl Shell {
             print_str(
                 print_string_view(
                     print_str(msg as *mut ostream, c"d8: Reading module from ".as_ptr()),
-                    truncate_for_error(string::to_string_view(module_specifier)),
+                    truncate_for_error(string::to_basic_string_view(module_specifier)),
                 ),
                 c" is not supported.".as_ptr(),
             );
@@ -3718,7 +3570,7 @@ impl Shell {
                 let mut referrer_specifier = rt::room!(string);
                 ModuleEmbedderData::get_module_specifier(
                     &raw mut referrer_specifier,
-                    CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data),
+                    CppGCManagedPtr::arrow_mut(&raw mut module_data),
                     referrer,
                 );
                 let _referrer_specifier = rt::guard(&raw mut referrer_specifier);
@@ -3730,18 +3582,18 @@ impl Shell {
             throw_error_string_view(isolate, ostringstream::view(msg));
             return MaybeLocal::new();
         }
-        rt::scoped!(unique_ptr<MemoryMappedFile, default_delete<MemoryMappedFile>>, file = Self::read_file_data(isolate, string::c_str(module_specifier), true));
+        rt::scoped!(unique_ptr<MemoryMappedFile, default_delete<MemoryMappedFile>>, file = Self::read_file_data(isolate, string::c_str_i8(module_specifier), true));
         if !file.to_bool() {
             rt::object!(msg = ostringstream::construct());
             print_string_view(
                 print_str(msg as *mut ostream, c"d8: Error reading module from ".as_ptr()),
-                truncate_for_error(string::to_string_view(module_specifier)),
+                truncate_for_error(string::to_basic_string_view(module_specifier)),
             );
             if !referrer.base.base.is_empty() {
                 let mut referrer_specifier = rt::room!(string);
                 ModuleEmbedderData::get_module_specifier(
                     &raw mut referrer_specifier,
-                    CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data),
+                    CppGCManagedPtr::arrow_mut(&raw mut module_data),
                     referrer,
                 );
                 let _referrer_specifier = rt::guard(&raw mut referrer_specifier);
@@ -3757,10 +3609,10 @@ impl Shell {
         let mut module_source = Local::<Object>::new();
         match module_type {
             ModuleType::WebAssembly => {
-                if !MaybeLocal::<WasmModuleObject>::to_local_2::<Object>(
+                if !MaybeLocal::to_local_2(
                     &WasmModuleObject::compile(
                         isolate,
-                        span::<u8, *const u8>::with_first_ptr(
+                        span::with_first_ptr(
                             PosixMemoryMappedFile::memory(file.arrow() as *const PosixMemoryMappedFile) as *mut u8,
                             PosixMemoryMappedFile::size(file.arrow() as *const PosixMemoryMappedFile),
                         ),
@@ -3778,12 +3630,12 @@ impl Shell {
                 throw_exception(
                     isolate,
                     Exception::syntax_error(
-                        String::new_from_utf8_literal_with_type::<43, 43>(
+                        String::new_from_utf8_literal_with_type::<43, _>(
                             isolate,
                             rt::literal(b"Module source can not be imported for type\0"),
                             NewStringType::Normal,
                         ),
-                        Local::<Value>::new(),
+                        Local::new(),
                     ),
                 );
                 return MaybeLocal::new();
@@ -3793,12 +3645,12 @@ impl Shell {
             rt::temp!(t, pair<string, ModuleType>);
             rt::temp!(t_3, Global<Object>);
             rt::temp!(t_2, PairStringPairConstObject);
-            !MapObject::insert_pair(&raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data)).module_source_map, {
+            !MapObject::insert_pair::<LazySynthThreeWayComparatorModuleTypeVoidObject, strong_ordering, ()>(&raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).module_source_map, {
                 make_pair_string_pair::<Object>(t_2.p(), {
-                    make_pair_3::<string, ModuleType, *const string>(t.p(), module_specifier, &raw mut module_type);
+                    make_pair_3::<string, _, _>(t.p(), module_specifier, &raw mut module_type);
                     t.live()
                 }, {
-                    *t_3.p() = Global::<Object>::with_isolate(isolate, module_source);
+                    *t_3.p() = Global::with_isolate(isolate, module_source);
                     t_3.live()
                 });
                 t_2.live()
@@ -3816,13 +3668,14 @@ impl Shell {
     ) -> MaybeLocal<Module> {
         let isolate = Isolate::get_current();
         if matches!(module_type, ModuleType::WebAssembly) {
-            throw_error::<67, 67>(
+            throw_error::<67, _>(
                 isolate,
                 rt::literal(b"d8: WebAssembly modules are only supported in source phase imports\0"),
             );
             return MaybeLocal::new();
         }
         rt::scoped!(CppGCManagedPtr<ModuleEmbedderData>, module_data = get_module_data_from_context(context));
+        // DCHECK_IMPLIES(referrer.IsEmpty(), module_data->inserted_modules.empty());
         let mut source_text = MaybeLocal::<String>::new();
         rt::scoped!(unique_ptr<MemoryMappedFile, default_delete<MemoryMappedFile>>, raw_file = unique_ptr::<MemoryMappedFile, default_delete<MemoryMappedFile>>::new());
         let mut found_in_bundle = false;
@@ -3834,10 +3687,10 @@ impl Shell {
                 )
             );
             let it = UnorderedMapStringBasicStringString::find_mut(BUNDLE_MODULE_FILES.p(), module_specifier);
-            if !eq::<string, string>(it, UnorderedMapStringBasicStringString::end_mut(BUNDLE_MODULE_FILES.p())) {
+            if !eq(it, UnorderedMapStringBasicStringString::end_mut(BUNDLE_MODULE_FILES.p())) {
                 source_text = String::new_from_utf8(
                     isolate,
-                    string::c_str(&raw const (*it.arrow()).second),
+                    string::c_str_i8(&raw const (*it.arrow()).second),
                     NewStringType::Normal,
                     -1,
                 );
@@ -3849,33 +3702,33 @@ impl Shell {
                 if string::length(module_specifier) <= String::MAX_LENGTH as usize {
                     source_text = String::new_from_utf8(
                         isolate,
-                        string::c_str(module_specifier).add(21),
+                        string::c_str_i8(module_specifier).add(21),
                         NewStringType::Normal,
                         -1,
                     );
                 }
             } else if is_absolute_path(module_specifier) {
                 if matches!(module_type, ModuleType::Bytes) {
-                    unique_ptr::<MemoryMappedFile, default_delete<MemoryMappedFile>>::assign_move::<(), (), ()>(
+                    unique_ptr::assign_move::<(), (), ()>(
                         &raw mut raw_file,
-                        &mut rt::scoped(Self::read_file_data(isolate, string::c_str(module_specifier), false)).0,
+                        &mut rt::scoped(Self::read_file_data(isolate, string::c_str_i8(module_specifier), false)).0,
                     );
                 } else {
-                    source_text = Self::read_file_isolate(isolate, string::c_str(module_specifier), false);
+                    source_text = Self::read_file_isolate(isolate, string::c_str_i8(module_specifier), false);
                     if source_text.is_empty() && SHELL_OPTIONS.fuzzy_module_file_extensions.to_bool() {
                         let mut fallback_file_name = rt::room!(string);
-                        add_copy_copy_str(&raw mut fallback_file_name, module_specifier, c".js".as_ptr());
+                        add_string_copy(&raw mut fallback_file_name, module_specifier, c".js".as_ptr());
                         let _fallback_file_name = rt::guard(&raw mut fallback_file_name);
                         source_text =
-                            Self::read_file_isolate(isolate, string::c_str(&raw const fallback_file_name), false);
+                            Self::read_file_isolate(isolate, string::c_str_i8(&raw const fallback_file_name), false);
                         if source_text.is_empty() {
                             {
                                 rt::temp!(t, string);
-                                add_copy_copy_str(t.p(), module_specifier, c".mjs".as_ptr());
+                                add_string_copy(t.p(), module_specifier, c".mjs".as_ptr());
                                 string::assign_move(&raw mut fallback_file_name, t.live());
                             }
                             source_text =
-                                Self::read_file_isolate(isolate, string::c_str(&raw const fallback_file_name), true);
+                                Self::read_file_isolate(isolate, string::c_str_i8(&raw const fallback_file_name), true);
                         }
                     }
                 }
@@ -3885,7 +3738,7 @@ impl Shell {
                 print_str(
                     print_string_view(
                         print_str(msg as *mut ostream, c"d8: Reading module from ".as_ptr()),
-                        truncate_for_error(string::to_string_view(module_specifier)),
+                        truncate_for_error(string::to_basic_string_view(module_specifier)),
                     ),
                     c" is not supported.".as_ptr(),
                 );
@@ -3893,7 +3746,7 @@ impl Shell {
                     let mut referrer_specifier = rt::room!(string);
                     ModuleEmbedderData::get_module_specifier(
                         &raw mut referrer_specifier,
-                        CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data),
+                        CppGCManagedPtr::arrow_mut(&raw mut module_data),
                         referrer,
                     );
                     let _referrer_specifier = rt::guard(&raw mut referrer_specifier);
@@ -3909,21 +3762,21 @@ impl Shell {
         let mut resource_name = Local::<String>::new();
         if (matches!(module_type, ModuleType::Bytes) && !raw_file.to_bool())
             || (!matches!(module_type, ModuleType::Bytes) && source_text.is_empty())
-            || !MaybeLocal::<String>::to_local(
-                &String::new_from_utf8(isolate, string::c_str(module_specifier), NewStringType::Normal, -1),
+            || !MaybeLocal::to_local(
+                &String::new_from_utf8(isolate, string::c_str_i8(module_specifier), NewStringType::Normal, -1),
                 &raw mut resource_name,
             )
         {
             rt::object!(msg = ostringstream::construct());
             print_string_view(
                 print_str(msg as *mut ostream, c"d8: Error reading module from ".as_ptr()),
-                truncate_for_error(string::to_string_view(module_specifier)),
+                truncate_for_error(string::to_basic_string_view(module_specifier)),
             );
             if !referrer.base.base.is_empty() {
                 let mut referrer_specifier = rt::room!(string);
                 ModuleEmbedderData::get_module_specifier(
                     &raw mut referrer_specifier,
-                    CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data),
+                    CppGCManagedPtr::arrow_mut(&raw mut module_data),
                     referrer,
                 );
                 let _referrer_specifier = rt::guard(&raw mut referrer_specifier);
@@ -3940,16 +3793,16 @@ impl Shell {
         let mut module = Local::<Module>::new();
         if matches!(module_type, ModuleType::JavaScript) {
             let _source = rt::scoped(ScriptCompilerSource::with_origin(
-                MaybeLocal::<String>::to_local_checked(&raw mut source_text),
+                MaybeLocal::to_local_checked(&raw mut source_text),
                 &raw const origin,
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             ));
-            if !MaybeLocal::<Module>::to_local(
+            if !MaybeLocal::to_local(
                 &Self::compile_source::<Module, { ScriptType::Module as i32 }>(
                     isolate,
                     context,
-                    &ShellSource::from_string(MaybeLocal::<String>::to_local_checked(&raw mut source_text)),
+                    &ShellSource::from_string(MaybeLocal::to_local_checked(&raw mut source_text)),
                     &raw const origin,
                 ),
                 &raw mut module,
@@ -3957,17 +3810,15 @@ impl Shell {
                 return MaybeLocal::new();
             }
             if matches!(
-                DisallowReassignment::<CodeCacheOptions, true>::to_code_cache_options(
-                    &raw const (*SHELL_OPTIONS.p()).code_cache_options
-                ),
+                DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).code_cache_options),
                 CodeCacheOptions::ProduceCache
             ) {
                 let cached_data = ScriptCompiler::create_code_cache_unbound_module_script(
-                    Module::get_unbound_module_script(Local::<Module>::arrow(&raw const module)),
+                    Module::get_unbound_module_script(Local::arrow(&raw const module)),
                 );
                 Self::store_in_code_cache(
                     isolate,
-                    Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&raw mut source_text)),
+                    Local::from_local(MaybeLocal::to_local_checked(&raw mut source_text)),
                     cached_data,
                     ScriptType::Module,
                 );
@@ -3976,56 +3827,48 @@ impl Shell {
                     rt::operator_delete(cached_data as *mut rt::c_void);
                 }
             } else if matches!(
-                DisallowReassignment::<CodeCacheOptions, true>::to_code_cache_options(
-                    &raw const (*SHELL_OPTIONS.p()).code_cache_options
-                ),
+                DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).code_cache_options),
                 CodeCacheOptions::ProduceCacheAfterExecute
             ) {
                 VectorStringPairGlobal::emplace_back_string(
-                    &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data))
-                        .modules_pending_code_cache,
-                    &mut rt::scoped(Global::<String>::with_isolate(
-                        isolate,
-                        MaybeLocal::<String>::to_local_checked(&raw mut source_text),
-                    ))
-                    .0,
-                    &mut rt::scoped(Global::<Module>::with_isolate(isolate, module)).0,
+                    &raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).modules_pending_code_cache,
+                    &mut rt::scoped(Global::with_isolate(isolate, MaybeLocal::to_local_checked(&raw mut source_text)))
+                        .0,
+                    &mut rt::scoped(Global::with_isolate(isolate, module)).0,
                 );
             }
         } else if matches!(module_type, ModuleType::JSON) {
             let mut parsed_json = Local::<Value>::new();
-            if !MaybeLocal::<Value>::to_local(
+            if !MaybeLocal::to_local(
                 &JSON::parse(
                     context,
-                    MaybeLocal::<String>::to_local_checked(&raw mut source_text),
+                    MaybeLocal::to_local_checked(&raw mut source_text),
                     OptionalScriptOrigin::from_nullopt_t(NULLOPT),
                 ),
                 &raw mut parsed_json,
             ) {
                 return MaybeLocal::new();
             }
-            let mut export_names =
-                to_array::<*mut [Local<String>; 1], Local<String>>(&mut [MaybeLocal::<String>::to_local_checked(
-                    &mut String::new_from_utf8(isolate, c"default".as_ptr(), NewStringType::Normal, -1),
-                )]);
+            let mut export_names = to_array::<_, *mut [Local<String>; 1]>(&mut [MaybeLocal::to_local_checked(
+                &mut String::new_from_utf8(isolate, c"default".as_ptr(), NewStringType::Normal, -1),
+            )]);
             module = Module::create_synthetic_module(
                 isolate,
                 resource_name,
-                &span::<Local<String>, *const Local<String>>::from_array_mut::<1>(&raw mut export_names),
+                &span::<Local<String>, *const Local<String>>::from_array_mut(&raw mut export_names),
                 Some(Self::json_module_evaluation_steps_plain),
                 Local::<Data>::from_local_value(parsed_json),
             );
         } else if matches!(module_type, ModuleType::Text) {
-            let mut export_names =
-                to_array::<*mut [Local<String>; 1], Local<String>>(&mut [MaybeLocal::<String>::to_local_checked(
-                    &mut String::new_from_utf8(isolate, c"default".as_ptr(), NewStringType::Normal, -1),
-                )]);
+            let mut export_names = to_array::<_, *mut [Local<String>; 1]>(&mut [MaybeLocal::to_local_checked(
+                &mut String::new_from_utf8(isolate, c"default".as_ptr(), NewStringType::Normal, -1),
+            )]);
             module = Module::create_synthetic_module(
                 isolate,
                 resource_name,
-                &span::<Local<String>, *const Local<String>>::from_array_mut::<1>(&raw mut export_names),
+                &span::<Local<String>, *const Local<String>>::from_array_mut(&raw mut export_names),
                 Some(Self::text_module_evaluation_steps_plain),
-                Local::<Data>::from_local(MaybeLocal::<String>::to_local_checked(&raw mut source_text)),
+                Local::from_local(MaybeLocal::to_local_checked(&raw mut source_text)),
             );
         } else if matches!(module_type, ModuleType::Bytes) {
             rt::check!(raw_file.to_bool(), v8_fatal, c"raw_file");
@@ -4038,7 +3881,7 @@ impl Shell {
                 rt::memcpy(
                     BackingStore::data(
                         rt::scoped(ArrayBufferBase::get_backing_store(
-                            Local::<ArrayBuffer>::arrow(&raw const buffer) as *mut ArrayBufferBase
+                            Local::arrow(&raw const buffer) as *mut ArrayBufferBase
                         ))
                         .0
                         .arrow(),
@@ -4047,23 +3890,22 @@ impl Shell {
                     PosixMemoryMappedFile::size(raw_file.arrow() as *const PosixMemoryMappedFile),
                 );
             }
-            let i_buffer = Utils::open_direct_handle_array_buffer(Local::<ArrayBuffer>::deref(&raw const buffer));
+            let i_buffer = Utils::open_direct_handle_array_buffer(Local::deref(&raw const buffer));
             JSArrayBuffer::make_immutable(i_buffer.arrow().arrow().arrow(), isolate as *mut isolate::Isolate);
             let uint8_array = Uint8Array::make(
-                Local::<ArrayBufferBase>::from_local_array_buffer(buffer),
+                Local::from_local_array_buffer(buffer),
                 0,
                 PosixMemoryMappedFile::size(raw_file.arrow() as *const PosixMemoryMappedFile),
             );
-            let mut export_names =
-                to_array::<*mut [Local<String>; 1], Local<String>>(&mut [MaybeLocal::<String>::to_local_checked(
-                    &mut String::new_from_utf8(isolate, c"default".as_ptr(), NewStringType::Normal, -1),
-                )]);
+            let mut export_names = to_array::<_, *mut [Local<String>; 1]>(&mut [MaybeLocal::to_local_checked(
+                &mut String::new_from_utf8(isolate, c"default".as_ptr(), NewStringType::Normal, -1),
+            )]);
             module = Module::create_synthetic_module(
                 isolate,
                 resource_name,
-                &span::<Local<String>, *const Local<String>>::from_array_mut::<1>(&raw mut export_names),
+                &span::<Local<String>, *const Local<String>>::from_array_mut(&raw mut export_names),
                 Some(Self::bytes_module_evaluation_steps_plain),
-                Local::<Data>::from_local_uint8_array(uint8_array),
+                Local::from_local_uint8_array(uint8_array),
             );
         } else {
             unreachable!();
@@ -4072,21 +3914,17 @@ impl Shell {
             rt::temp!(t, pair<string, ModuleType>);
             rt::temp!(t_2, Global<Module>);
             rt::temp!(t_3, PairStringPairConstModule);
-            MapModuleStringPair::insert_pair(
-                &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data)).module_map,
+            MapModuleStringPair::insert_pair::<LazySynthThreeWayComparatorModuleTypeVoidModule, strong_ordering, ()>(
+                &raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).module_map,
                 {
                     make_pair_string_pair::<Module>(
                         t_3.p(),
                         {
-                            make_pair_3::<string, ModuleType, *const string>(
-                                t.p(),
-                                module_specifier,
-                                &raw mut module_type,
-                            );
+                            make_pair_3::<string, _, _>(t.p(), module_specifier, &raw mut module_type);
                             t.live()
                         },
                         {
-                            *t_2.p() = Global::<Module>::with_isolate(isolate, module);
+                            *t_2.p() = Global::with_isolate(isolate, module);
                             t_2.live()
                         },
                     );
@@ -4095,8 +3933,8 @@ impl Shell {
             )
         };
         check!(module_map_inserted.second, c"module_map_inserted.second");
-        vector::<MapIteratorModule, allocator<MapIteratorModule>>::push_back_copy(
-            &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data)).inserted_modules,
+        vector::push_back_copy(
+            &raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).inserted_modules,
             module_map_inserted.first,
         );
         let module_to_specifier_map_inserted: pair<
@@ -4106,13 +3944,12 @@ impl Shell {
             rt::temp!(t, Global<Module>);
             rt::temp!(t_2, pair<Global<Module>, string>);
             UnorderedMapStringBasicStringModule::insert(
-                &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data))
-                    .module_to_specifier_map,
+                &raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).module_to_specifier_map,
                 {
-                    make_pair_move_3::<Global<Module>, string, *const string>(
+                    make_pair_move_3::<Global<Module>, string, _>(
                         t_2.p(),
                         {
-                            *t.p() = Global::<Module>::with_isolate(isolate, module);
+                            *t.p() = Global::with_isolate(isolate, module);
                             t.live()
                         },
                         module_specifier,
@@ -4123,49 +3960,40 @@ impl Shell {
         };
         check!(module_to_specifier_map_inserted.second, c"module_to_specifier_map_inserted.second");
         rt::object!(string, dir_name = self::dir_name(module_specifier));
-        let mut result = MaybeLocal::<Module>::from_local(module);
-        let module_requests = Module::get_module_requests(Local::<Module>::arrow(&raw const module));
+        let mut result = MaybeLocal::from_local(module);
+        let module_requests = Module::get_module_requests(Local::arrow(&raw const module));
         let mut i: i32 = 0;
-        let length = FixedArray::length(Local::<FixedArray>::arrow(&raw const module_requests));
+        let length = FixedArray::length(Local::arrow(&raw const module_requests));
         'outer: while i < length {
             'next: {
-                let module_request =
-                    FixedArray::get(Local::<FixedArray>::arrow(&raw const module_requests), i).as_module_request();
+                let module_request = FixedArray::get(Local::arrow(&raw const module_requests), i).as_module_request();
                 rt::object!(
                     string,
-                    specifier = to_stl_string(
-                        isolate,
-                        ModuleRequest::get_specifier(Local::<ModuleRequest>::arrow(&raw const module_request))
-                    )
+                    specifier =
+                        to_stl_string(isolate, ModuleRequest::get_specifier(Local::arrow(&raw const module_request)))
                 );
                 rt::object!(string, normalized_specifier = normalize_module_specifier(specifier, dir_name));
-                let import_attributes =
-                    ModuleRequest::get_import_attributes(Local::<ModuleRequest>::arrow(&raw const module_request));
+                let import_attributes = ModuleRequest::get_import_attributes(Local::arrow(&raw const module_request));
                 let mut request_module_type = ModuleEmbedderData::module_type_from_import_specifier_and_attributes(
                     normalized_specifier,
                     import_attributes,
                     true,
                 );
                 if matches!(request_module_type, ModuleType::Invalid) {
-                    throw_error::<33, 33>(isolate, rt::literal(b"Invalid module type was asserted\0"));
+                    throw_error::<33, _>(isolate, rt::literal(b"Invalid module type was asserted\0"));
                     result = MaybeLocal::<Module>::new();
                     break 'outer;
                 }
                 if matches!(
-                    ModuleRequest::get_phase(Local::<ModuleRequest>::arrow(&raw const module_request)),
+                    ModuleRequest::get_phase(Local::arrow(&raw const module_request)),
                     ModuleImportPhase::Source
                 ) {
                     if {
                         rt::temp!(t, pair<string, ModuleType>);
                         MapObject::count::<strong_ordering>(
-                            &raw const (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data))
-                                .module_source_map,
+                            &raw const (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).module_source_map,
                             {
-                                make_pair_string_ref::<ModuleType>(
-                                    t.p(),
-                                    normalized_specifier,
-                                    &raw mut request_module_type,
-                                );
+                                make_pair_string_ref(t.p(), normalized_specifier, &raw mut request_module_type);
                                 t.live()
                             },
                         ) != 0
@@ -4181,14 +4009,9 @@ impl Shell {
                     if {
                         rt::temp!(t, pair<string, ModuleType>);
                         MapModuleStringPair::count::<strong_ordering>(
-                            &raw const (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data))
-                                .module_map,
+                            &raw const (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).module_map,
                             {
-                                make_pair_string_ref::<ModuleType>(
-                                    t.p(),
-                                    normalized_specifier,
-                                    &raw mut request_module_type,
-                                );
+                                make_pair_string_ref(t.p(), normalized_specifier, &raw mut request_module_type);
                                 t.live()
                             },
                         ) != 0
@@ -4205,39 +4028,31 @@ impl Shell {
         }
         if referrer.base.base.is_empty() {
             if result.is_empty() {
-                let range =
-                    &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data)).inserted_modules;
-                for it in rt::values(
-                    vector::<MapIteratorModule, allocator<MapIteratorModule>>::begin_mut(range).__i,
-                    vector::<MapIteratorModule, allocator<MapIteratorModule>>::end_mut(range).__i,
-                ) {
+                let range = &raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).inserted_modules;
+                for it in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                     UnorderedMapStringBasicStringModule::erase(
-                        &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data))
-                            .module_to_specifier_map,
+                        &raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).module_to_specifier_map,
                         &raw const (*MapIteratorModule::arrow(&raw const it)).second,
                     );
                     MapModuleStringPair::erase_tree_iterator_string(
-                        &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data)).module_map,
+                        &raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).module_map,
                         it,
                     );
                 }
             }
-            vector::<MapIteratorModule, allocator<MapIteratorModule>>::clear(
-                &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data)).inserted_modules,
-            );
+            vector::clear(&raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).inserted_modules);
         }
         result
     }
 
     pub unsafe fn json_module_evaluation_steps(context: Local<Context>, module: Local<Module>) -> MaybeLocal<Promise> {
         let isolate = Isolate::get_current();
-        let json_value =
-            Module::get_synthetic_module_host_defined_options(Local::<Module>::arrow(&raw const module)).as_value();
+        let json_value = Module::get_synthetic_module_host_defined_options(Local::arrow(&raw const module)).as_value();
         rt::object!(try_catch = TryCatch::construct(isolate));
         let result = Module::set_synthetic_module_export(
-            Local::<Module>::arrow(&raw const module),
+            Local::arrow(&raw const module),
             isolate,
-            String::new_from_utf8_literal_with_type::<8, 8>(
+            String::new_from_utf8_literal_with_type::<8, _>(
                 isolate,
                 rt::literal(b"default\0"),
                 NewStringType::Internalized,
@@ -4247,27 +4062,26 @@ impl Shell {
         // Setting the default export should never fail.
         check!(!TryCatch::has_caught(try_catch), c"!try_catch.HasCaught()");
         check!(
-            !result.is_nothing() && Maybe::<bool>::from_just(&raw const result),
+            !result.is_nothing() && Maybe::from_just(&raw const result),
             c"!result.IsNothing() && result.FromJust()"
         );
-        let resolver = MaybeLocal::<PromiseResolver>::to_local_checked(&mut PromiseResolver::make(context));
-        Maybe::<bool>::to_checked(&PromiseResolver::resolve(
-            Local::<PromiseResolver>::arrow(&raw const resolver),
+        let resolver = MaybeLocal::to_local_checked(&mut PromiseResolver::make(context));
+        Maybe::to_checked(&PromiseResolver::resolve(
+            Local::arrow(&raw const resolver),
             context,
-            Local::<Value>::from_local_primitive(undefined(isolate)),
+            Local::from_local_primitive(undefined(isolate)),
         ));
-        MaybeLocal::from_local(PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const resolver)))
+        MaybeLocal::from_local(PromiseResolver::get_promise(Local::arrow(&raw const resolver)))
     }
 
     pub unsafe fn text_module_evaluation_steps(context: Local<Context>, module: Local<Module>) -> MaybeLocal<Promise> {
         let isolate = Isolate::get_current();
-        let text_value =
-            Module::get_synthetic_module_host_defined_options(Local::<Module>::arrow(&raw const module)).as_value();
+        let text_value = Module::get_synthetic_module_host_defined_options(Local::arrow(&raw const module)).as_value();
         rt::object!(try_catch = TryCatch::construct(isolate));
         let result = Module::set_synthetic_module_export(
-            Local::<Module>::arrow(&raw const module),
+            Local::arrow(&raw const module),
             isolate,
-            String::new_from_utf8_literal_with_type::<8, 8>(
+            String::new_from_utf8_literal_with_type::<8, _>(
                 isolate,
                 rt::literal(b"default\0"),
                 NewStringType::Internalized,
@@ -4277,27 +4091,26 @@ impl Shell {
         // Setting the default export should never fail.
         check!(!TryCatch::has_caught(try_catch), c"!try_catch.HasCaught()");
         check!(
-            !result.is_nothing() && Maybe::<bool>::from_just(&raw const result),
+            !result.is_nothing() && Maybe::from_just(&raw const result),
             c"!result.IsNothing() && result.FromJust()"
         );
-        let resolver = MaybeLocal::<PromiseResolver>::to_local_checked(&mut PromiseResolver::make(context));
-        Maybe::<bool>::to_checked(&PromiseResolver::resolve(
-            Local::<PromiseResolver>::arrow(&raw const resolver),
+        let resolver = MaybeLocal::to_local_checked(&mut PromiseResolver::make(context));
+        Maybe::to_checked(&PromiseResolver::resolve(
+            Local::arrow(&raw const resolver),
             context,
-            Local::<Value>::from_local_primitive(undefined(isolate)),
+            Local::from_local_primitive(undefined(isolate)),
         ));
-        MaybeLocal::from_local(PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const resolver)))
+        MaybeLocal::from_local(PromiseResolver::get_promise(Local::arrow(&raw const resolver)))
     }
 
     pub unsafe fn bytes_module_evaluation_steps(context: Local<Context>, module: Local<Module>) -> MaybeLocal<Promise> {
         let isolate = Isolate::get_current();
-        let bytes_value =
-            Module::get_synthetic_module_host_defined_options(Local::<Module>::arrow(&raw const module)).as_value();
+        let bytes_value = Module::get_synthetic_module_host_defined_options(Local::arrow(&raw const module)).as_value();
         rt::object!(try_catch = TryCatch::construct(isolate));
         let result = Module::set_synthetic_module_export(
-            Local::<Module>::arrow(&raw const module),
+            Local::arrow(&raw const module),
             isolate,
-            String::new_from_utf8_literal_with_type::<8, 8>(
+            String::new_from_utf8_literal_with_type::<8, _>(
                 isolate,
                 rt::literal(b"default\0"),
                 NewStringType::Internalized,
@@ -4307,16 +4120,16 @@ impl Shell {
         // Setting the default export should never fail.
         check!(!TryCatch::has_caught(try_catch), c"!try_catch.HasCaught()");
         check!(
-            !result.is_nothing() && Maybe::<bool>::from_just(&raw const result),
+            !result.is_nothing() && Maybe::from_just(&raw const result),
             c"!result.IsNothing() && result.FromJust()"
         );
-        let resolver = MaybeLocal::<PromiseResolver>::to_local_checked(&mut PromiseResolver::make(context));
-        Maybe::<bool>::to_checked(&PromiseResolver::resolve(
-            Local::<PromiseResolver>::arrow(&raw const resolver),
+        let resolver = MaybeLocal::to_local_checked(&mut PromiseResolver::make(context));
+        Maybe::to_checked(&PromiseResolver::resolve(
+            Local::arrow(&raw const resolver),
             context,
-            Local::<Value>::from_local_primitive(undefined(isolate)),
+            Local::from_local_primitive(undefined(isolate)),
         ));
-        MaybeLocal::from_local(PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const resolver)))
+        MaybeLocal::from_local(PromiseResolver::get_promise(Local::arrow(&raw const resolver)))
     }
 }
 
@@ -4337,11 +4150,11 @@ pub struct DynamicImportData {
 impl DynamicImportData {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        Global::<PromiseResolver>::destroy(&raw mut (*this).resolver);
-        Global::<FixedArray>::destroy(&raw mut (*this).import_attributes);
-        Global::<String>::destroy(&raw mut (*this).specifier);
-        Global::<Value>::destroy(&raw mut (*this).referrer);
-        Global::<Context>::destroy(&raw mut (*this).context);
+        Global::destroy(&raw mut (*this).resolver);
+        Global::destroy(&raw mut (*this).import_attributes);
+        Global::destroy(&raw mut (*this).specifier);
+        Global::destroy(&raw mut (*this).referrer);
+        Global::destroy(&raw mut (*this).context);
     }
 
     #[inline]
@@ -4356,37 +4169,21 @@ impl DynamicImportData {
         resolver_: Local<PromiseResolver>,
     ) {
         (*this).isolate = isolate_;
-        (*this).context = Global::<Context>::new();
-        (*this).referrer = Global::<Value>::new();
-        (*this).specifier = Global::<String>::new();
+        (*this).context = Global::new();
+        (*this).referrer = Global::new();
+        (*this).specifier = Global::new();
         (*this).phase = phase_;
-        (*this).import_attributes = Global::<FixedArray>::new();
-        (*this).resolver = Global::<PromiseResolver>::new();
-        PersistentBase::<Context>::reset_with_isolate(
-            &raw mut (*this).context.base,
-            (*this).isolate,
-            &raw const context_,
-        );
-        PersistentBase::<Value>::reset_with_isolate(
-            &raw mut (*this).referrer.base,
-            (*this).isolate,
-            &raw const referrer_,
-        );
-        PersistentBase::<String>::reset_with_isolate(
-            &raw mut (*this).specifier.base,
-            (*this).isolate,
-            &raw const specifier_,
-        );
-        PersistentBase::<FixedArray>::reset_with_isolate(
+        (*this).import_attributes = Global::new();
+        (*this).resolver = Global::new();
+        PersistentBase::reset_with_isolate(&raw mut (*this).context.base, (*this).isolate, &raw const context_);
+        PersistentBase::reset_with_isolate(&raw mut (*this).referrer.base, (*this).isolate, &raw const referrer_);
+        PersistentBase::reset_with_isolate(&raw mut (*this).specifier.base, (*this).isolate, &raw const specifier_);
+        PersistentBase::reset_with_isolate(
             &raw mut (*this).import_attributes.base,
             (*this).isolate,
             &raw const import_attributes_,
         );
-        PersistentBase::<PromiseResolver>::reset_with_isolate(
-            &raw mut (*this).resolver.base,
-            (*this).isolate,
-            &raw const resolver_,
-        );
+        PersistentBase::reset_with_isolate(&raw mut (*this).resolver.base, (*this).isolate, &raw const resolver_);
     }
 }
 
@@ -4399,63 +4196,52 @@ pub enum ModuleResolutionDataIndex {
 
 impl Shell {
     pub unsafe fn module_resolution_success_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let module_resolution_data = FunctionCallbackInfo::<Value>::data_v2(info).as_value().as_array();
         let context = Isolate::get_current_context(isolate);
-        let resolver = MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
-            Local::<Array>::arrow(&raw const module_resolution_data) as *mut Object,
+        let resolver = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get_u32(
+            Local::arrow(&raw const module_resolution_data) as *mut Object,
             context,
             ModuleResolutionDataIndex::Resolver as u32,
         ))
         .as_promise_resolver();
-        let namespace_or_source = MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
-            Local::<Array>::arrow(&raw const module_resolution_data) as *mut Object,
+        let namespace_or_source = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get_u32(
+            Local::arrow(&raw const module_resolution_data) as *mut Object,
             context,
             ModuleResolutionDataIndex::NamespaceOrSource as u32,
         ));
         let data = PerIsolateData::get(isolate);
-        let realm = PersistentBase::<Context>::get(
-            &raw const (*vector::<Realm, allocator<Realm>>::index_mut(
-                &raw mut (*data).realms,
-                (*data).realm_current as usize,
-            ))
-            .context
-            .base,
+        let realm = PersistentBase::get(
+            &raw const (*vector::index_mut(&raw mut (*data).realms, (*data).realm_current as usize)).context.base,
             isolate,
         );
         rt::object!(context_scope = ContextScope::construct(realm));
-        Maybe::<bool>::to_checked(&PromiseResolver::resolve(
-            Local::<PromiseResolver>::arrow(&raw const resolver),
-            realm,
-            namespace_or_source,
-        ));
+        Maybe::to_checked(&PromiseResolver::resolve(Local::arrow(&raw const resolver), realm, namespace_or_source));
     }
 
     pub unsafe fn module_resolution_failure_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let module_resolution_data = FunctionCallbackInfo::<Value>::data_v2(info).as_value().as_array();
         let context = Isolate::get_current_context(isolate);
-        let resolver = MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
-            Local::<Array>::arrow(&raw const module_resolution_data) as *mut Object,
+        let resolver = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get_u32(
+            Local::arrow(&raw const module_resolution_data) as *mut Object,
             context,
             ModuleResolutionDataIndex::Resolver as u32,
         ))
         .as_promise_resolver();
         let data = PerIsolateData::get(isolate);
-        let realm = PersistentBase::<Context>::get(
-            &raw const (*vector::<Realm, allocator<Realm>>::index_mut(
-                &raw mut (*data).realms,
-                (*data).realm_current as usize,
-            ))
-            .context
-            .base,
+        let realm = PersistentBase::get(
+            &raw const (*vector::index_mut(&raw mut (*data).realms, (*data).realm_current as usize)).context.base,
             isolate,
         );
         rt::object!(context_scope = ContextScope::construct(realm));
-        Maybe::<bool>::to_checked(&PromiseResolver::reject(
-            Local::<PromiseResolver>::arrow(&raw const resolver),
+        rt::dcheck!(FunctionCallbackInfo::<Value>::length(info) == 1);
+        Maybe::to_checked(&PromiseResolver::reject(
+            Local::arrow(&raw const resolver),
             realm,
             FunctionCallbackInfo::<Value>::index(info, 0),
         ));
@@ -4505,46 +4291,42 @@ impl Shell {
         let isolate = Isolate::get_current();
         let maybe_resolver = PromiseResolver::make(context);
         let mut resolver = Local::<PromiseResolver>::new();
-        if !MaybeLocal::<PromiseResolver>::to_local(&raw const maybe_resolver, &raw mut resolver) {
+        if !MaybeLocal::to_local(&raw const maybe_resolver, &raw mut resolver) {
             return MaybeLocal::new();
         }
-        if !Value::is_null(Local::<Value>::arrow(&raw const resource_name))
+        if !Value::is_null(Local::arrow(&raw const resource_name))
             && !is_valid_host_defined_options(context, host_defined_options, resource_name)
         {
-            Maybe::<bool>::to_checked(&PromiseResolver::reject(
-                Local::<PromiseResolver>::arrow(&raw const resolver),
+            Maybe::to_checked(&PromiseResolver::reject(
+                Local::arrow(&raw const resolver),
                 context,
                 Exception::type_error(
-                    String::new_from_utf8_literal_with_type::<29, 29>(
+                    String::new_from_utf8_literal_with_type::<29, _>(
                         isolate,
                         rt::literal(b"Invalid host defined options\0"),
                         NewStringType::Normal,
                     ),
-                    Local::<Value>::new(),
+                    Local::new(),
                 ),
             ));
-            return MaybeLocal::from_local(PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(
-                &raw const resolver,
-            )));
+            return MaybeLocal::from_local(PromiseResolver::get_promise(Local::arrow(&raw const resolver)));
         }
-        let microtask_queue = Context::get_microtask_queue(Local::<Context>::arrow(&raw const context));
+        let microtask_queue = Context::get_microtask_queue(Local::arrow(&raw const context));
         if microtask_queue.is_null() {
             // The context is detached, so we reject the import.
-            Maybe::<bool>::to_checked(&PromiseResolver::reject(
-                Local::<PromiseResolver>::arrow(&raw const resolver),
+            Maybe::to_checked(&PromiseResolver::reject(
+                Local::arrow(&raw const resolver),
                 context,
                 Exception::error(
-                    String::new_from_utf8_literal_with_type::<46, 46>(
+                    String::new_from_utf8_literal_with_type::<46, _>(
                         isolate,
                         rt::literal(b"Cannot import module from an inactive context\0"),
                         NewStringType::Normal,
                     ),
-                    Local::<Value>::new(),
+                    Local::new(),
                 ),
             ));
-            return MaybeLocal::from_local(PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(
-                &raw const resolver,
-            )));
+            return MaybeLocal::from_local(PromiseResolver::get_promise(Local::arrow(&raw const resolver)));
         }
         let data = rt::operator_new(size_of::<DynamicImportData>()) as *mut DynamicImportData;
         DynamicImportData::construct(
@@ -4558,17 +4340,17 @@ impl Shell {
             resolver,
         );
         PerIsolateData::add_dynamic_import_data(PerIsolateData::get(isolate), data);
-        microtask_queue::MicrotaskQueue::enqueue_microtask_isolate_fn_data(
-            microtask_queue as *mut microtask_queue::MicrotaskQueue,
+        MicrotaskQueue::enqueue_microtask_isolate_fn_data(
+            microtask_queue as *mut MicrotaskQueue,
             isolate,
             Some(Self::do_host_import_module_dynamically_plain),
-            Local::<Data>::from_local_external(External::make(
+            Local::from_local_external(External::make(
                 isolate,
                 data as *mut rt::c_void,
                 EXTERNAL_POINTER_TYPE_TAG_DEFAULT,
             )),
         );
-        MaybeLocal::from_local(PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const resolver)))
+        MaybeLocal::from_local(PromiseResolver::get_promise(Local::arrow(&raw const resolver)))
     }
 
     pub unsafe fn host_import_module_with_phase_dynamically_plain(
@@ -4600,26 +4382,26 @@ impl Shell {
         let mut specifier = rt::room!(string);
         ModuleEmbedderData::get_module_specifier(
             &raw mut specifier,
-            CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data),
+            CppGCManagedPtr::arrow_mut(&raw mut module_data),
             module,
         );
         let _specifier = rt::guard(&raw mut specifier);
-        let url_key = String::new_from_utf8_literal_with_type::<4, 4>(
+        let url_key = String::new_from_utf8_literal_with_type::<4, _>(
             isolate,
             rt::literal(b"url\0"),
             NewStringType::Internalized,
         );
-        let url = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        let url = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             isolate,
-            string::c_str(&raw const specifier),
+            string::c_str_i8(&raw const specifier),
             NewStringType::Normal,
             -1,
         ));
-        Maybe::<bool>::to_checked(&Object::create_data_property(
-            Local::<Object>::arrow(&raw const meta),
+        Maybe::to_checked(&Object::create_data_property(
+            Local::arrow(&raw const meta),
             context,
-            Local::<Name>::from_local(url_key),
-            Local::<Value>::from_local(url),
+            Local::from_local(url_key),
+            Local::from_local(url),
         ));
     }
 
@@ -4631,16 +4413,16 @@ impl Shell {
         let isolate = Isolate::get_current();
         let context = Context::make(
             isolate,
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         if context.base.base.is_empty() {
-            throw_error::<37, 37>(isolate, rt::literal(b"Failed to create ShadowRealm context\0"));
+            throw_error::<37, _>(isolate, rt::literal(b"Failed to create ShadowRealm context\0"));
             return MaybeLocal::new();
         }
         rt::scoped!(CppGCManagedPtr<ModuleEmbedderData>, shadow_realm_data = initialize_module_embedder_data(context));
@@ -4651,12 +4433,12 @@ impl Shell {
         // ShadowRealms are synchronously accessible and are always in the same origin
         // as the initiator context.
         Context::set_security_token(
-            Local::<Context>::arrow(&raw const context),
-            Context::get_security_token(Local::<Context>::arrow(&raw const initiator_context)),
+            Local::arrow(&raw const context),
+            Context::get_security_token(Local::arrow(&raw const initiator_context)),
         );
         string::assign_str_str_2(
-            &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut shadow_realm_data)).origin,
-            &raw const (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut initiator_data)).origin,
+            &raw mut (*CppGCManagedPtr::arrow_mut(&raw mut shadow_realm_data)).origin,
+            &raw const (*CppGCManagedPtr::arrow_mut(&raw mut initiator_data)).origin,
         );
         MaybeLocal::from_local(context)
     }
@@ -4680,8 +4462,8 @@ pub unsafe fn reject_promise_if_execution_is_not_terminating(
         // and microtasks.
         Isolate::terminate_execution(isolate);
     } else {
-        Maybe::<bool>::to_checked(&PromiseResolver::reject(
-            Local::<PromiseResolver>::arrow(&raw const resolver),
+        Maybe::to_checked(&PromiseResolver::reject(
+            Local::arrow(&raw const resolver),
             realm,
             TryCatch::exception(try_catch),
         ));
@@ -4697,26 +4479,26 @@ pub unsafe fn chain_dynamic_import_promise(
 ) -> Maybe<bool> {
     let module_resolution_data = Array::make(isolate, 0);
     if Object::set_prototype(
-        Local::<Array>::arrow(&raw const module_resolution_data) as *mut Object,
+        Local::arrow(&raw const module_resolution_data) as *mut Object,
         realm,
-        Local::<Value>::from_local_primitive(null(isolate)),
+        Local::from_local_primitive(null(isolate)),
     )
     .is_nothing()
     {
         return nothing_bool();
     }
     if Object::set_u32(
-        Local::<Array>::arrow(&raw const module_resolution_data) as *mut Object,
+        Local::arrow(&raw const module_resolution_data) as *mut Object,
         realm,
         ModuleResolutionDataIndex::Resolver as u32,
-        Local::<Value>::from_local_promise_resolver(resolver),
+        Local::from_local_promise_resolver(resolver),
     )
     .is_nothing()
     {
         return nothing_bool();
     }
     if Object::set_u32(
-        Local::<Array>::arrow(&raw const module_resolution_data) as *mut Object,
+        Local::arrow(&raw const module_resolution_data) as *mut Object,
         realm,
         ModuleResolutionDataIndex::NamespaceOrSource as u32,
         namespace_or_source,
@@ -4726,11 +4508,11 @@ pub unsafe fn chain_dynamic_import_promise(
         return nothing_bool();
     }
     let mut callback_success = Local::<Function>::new();
-    if !MaybeLocal::<Function>::to_local(
+    if !MaybeLocal::to_local(
         &Function::make(
             realm,
             Some(Shell::module_resolution_success_callback),
-            Local::<Data>::from_local_array(module_resolution_data),
+            Local::from_local_array(module_resolution_data),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
@@ -4740,11 +4522,11 @@ pub unsafe fn chain_dynamic_import_promise(
         return nothing_bool();
     }
     let mut callback_failure = Local::<Function>::new();
-    if !MaybeLocal::<Function>::to_local(
+    if !MaybeLocal::to_local(
         &Function::make(
             realm,
             Some(Shell::module_resolution_failure_callback),
-            Local::<Data>::from_local_array(module_resolution_data),
+            Local::from_local_array(module_resolution_data),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
@@ -4754,7 +4536,7 @@ pub unsafe fn chain_dynamic_import_promise(
         return nothing_bool();
     }
     if Promise::then_with_on_rejected(
-        Local::<Promise>::arrow(&raw const result_promise),
+        Local::arrow(&raw const result_promise),
         realm,
         callback_success,
         callback_failure,
@@ -4763,17 +4545,16 @@ pub unsafe fn chain_dynamic_import_promise(
     {
         return nothing_bool();
     }
-    just::<bool>(true)
+    just(true)
 }
 
 impl Shell {
     /// Data is of type DynamicImportData* wrapped in v8::External.
     pub unsafe fn do_host_import_module_dynamically(data: Local<Data>) {
         let current_isolate = isolate::Isolate::Current() as *mut Isolate;
-        let raw_data =
-            External::value(Local::<External>::arrow(&data.as_external()), EXTERNAL_POINTER_TYPE_TAG_DEFAULT);
+        let raw_data = External::value(Local::arrow(&data.as_external()), EXTERNAL_POINTER_TYPE_TAG_DEFAULT);
         let import_data = PerIsolateData::lookup_import_data(PerIsolateData::get(current_isolate), raw_data);
-        let _cmp = cmp_eq_impl_ptr_ptr::<Isolate>(current_isolate, (*import_data).isolate);
+        let _cmp = cmp_eq_impl_ptr_ptr(current_isolate, (*import_data).isolate);
         rt::check!(_cmp, v8_fatal, c"current_isolate == import_data->isolate");
         let isolate = (*import_data).isolate;
         rt::scoped!(Global<Context>, global_realm = Global::<Context>::new());
@@ -4784,19 +4565,14 @@ impl Shell {
         TryCatch::set_verbose(try_catch, true);
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            let realm = PersistentBase::<Context>::get(&raw const (*import_data).context.base, isolate);
-            let referrer = PersistentBase::<Value>::get(&raw const (*import_data).referrer.base, isolate);
-            let v8_specifier = PersistentBase::<String>::get(&raw const (*import_data).specifier.base, isolate);
+            let realm = PersistentBase::get(&raw const (*import_data).context.base, isolate);
+            let referrer = PersistentBase::get(&raw const (*import_data).referrer.base, isolate);
+            let v8_specifier = PersistentBase::get(&raw const (*import_data).specifier.base, isolate);
             let phase = (*import_data).phase;
-            let import_attributes =
-                PersistentBase::<FixedArray>::get(&raw const (*import_data).import_attributes.base, isolate);
-            let resolver = PersistentBase::<PromiseResolver>::get(&raw const (*import_data).resolver.base, isolate);
-            PersistentBase::<Context>::reset_with_isolate(&raw mut global_realm.base, isolate, &raw const realm);
-            PersistentBase::<PromiseResolver>::reset_with_isolate(
-                &raw mut global_resolver.base,
-                isolate,
-                &raw const resolver,
-            );
+            let import_attributes = PersistentBase::get(&raw const (*import_data).import_attributes.base, isolate);
+            let resolver = PersistentBase::get(&raw const (*import_data).resolver.base, isolate);
+            PersistentBase::reset_with_isolate(&raw mut global_realm.base, isolate, &raw const realm);
+            PersistentBase::reset_with_isolate(&raw mut global_resolver.base, isolate, &raw const resolver);
             PerIsolateData::delete_dynamic_import_data(PerIsolateData::get(isolate), import_data);
             rt::object!(context_scope = ContextScope::construct(realm));
             rt::object!(string, specifier = to_stl_string(isolate, v8_specifier));
@@ -4806,16 +4582,14 @@ impl Shell {
                 false,
             );
             if matches!(module_type, ModuleType::Invalid) {
-                throw_error::<33, 33>(isolate, rt::literal(b"Invalid module type was asserted\0"));
+                throw_error::<33, _>(isolate, rt::literal(b"Invalid module type was asserted\0"));
                 reject_promise_if_execution_is_not_terminating(isolate, realm, resolver, try_catch);
                 return;
             }
             rt::scoped!(CppGCManagedPtr<ModuleEmbedderData>, module_data = get_module_data_from_context(realm));
             let mut source_url = rt::room!(string);
-            if Value::is_null(Local::<Value>::arrow(&raw const referrer)) {
-                source_url = string::new_copy(
-                    &raw const (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data)).origin,
-                );
+            if Value::is_null(Local::arrow(&raw const referrer)) {
+                source_url = string::new_copy(&raw const (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).origin);
             } else {
                 to_stl_string(&raw mut source_url, isolate, referrer.as_string());
             }
@@ -4838,52 +4612,45 @@ impl Shell {
                     let module_it: MapIteratorObject = {
                         rt::temp!(t, pair<string, ModuleType>);
                         MapObject::find_mut_string_pair(
-                            &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data))
-                                .module_source_map,
+                            &raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).module_source_map,
                             {
-                                make_pair_string_ref::<ModuleType>(t.p(), absolute_path, &raw mut module_type);
+                                make_pair_string_ref(t.p(), absolute_path, &raw mut module_type);
                                 t.live()
                             },
                         )
                     };
-                    if ne::<
-                        pair<string, ModuleType>,
-                        Global<Object>,
-                        __tree_node<ValueTypeObject, PairStringPairConstObject>,
-                    >(
+                    if ne(
                         module_it,
                         MapObject::end_mut(
-                            &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data))
-                                .module_source_map,
+                            &raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).module_source_map,
                         ),
                     ) {
-                        module_source = PersistentBase::<Object>::get(
+                        module_source = PersistentBase::get(
                             &raw mut (*MapIteratorObject::arrow(&raw const module_it)).second
                                 as *const PersistentBase<Object>,
                             isolate,
                         );
-                    } else if !MaybeLocal::<Object>::to_local(
-                        &Self::fetch_module_source(Local::<Module>::new(), realm, absolute_path, module_type),
+                    } else if !MaybeLocal::to_local(
+                        &Self::fetch_module_source(Local::new(), realm, absolute_path, module_type),
                         &raw mut module_source,
                     ) {
                         break 'switch;
                     }
-                    let module_resolver =
-                        MaybeLocal::<PromiseResolver>::to_local_checked(&mut PromiseResolver::make(realm));
-                    Maybe::<bool>::to_checked(&PromiseResolver::resolve(
-                        Local::<PromiseResolver>::arrow(&raw const module_resolver),
+                    let module_resolver = MaybeLocal::to_local_checked(&mut PromiseResolver::make(realm));
+                    Maybe::to_checked(&PromiseResolver::resolve(
+                        Local::arrow(&raw const module_resolver),
                         realm,
-                        Local::<Value>::from_local_object(module_source),
+                        Local::from_local_object(module_source),
                     ));
-                    PersistentBase::<Value>::reset_with_isolate_2::<Object>(
+                    PersistentBase::reset_with_isolate_2(
                         &raw mut global_namespace_or_source.base,
                         isolate,
                         &raw const module_source,
                     );
-                    PersistentBase::<Promise>::reset_with_isolate(
+                    PersistentBase::reset_with_isolate(
                         &raw mut global_result_promise.base,
                         isolate,
-                        &PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const module_resolver)),
+                        &PromiseResolver::get_promise(Local::arrow(&raw const module_resolver)),
                     );
                 }
                 ModuleImportPhase::Defer | ModuleImportPhase::Evaluation => 'switch: {
@@ -4891,38 +4658,32 @@ impl Shell {
                     let module_it: MapIteratorModule = {
                         rt::temp!(t, pair<string, ModuleType>);
                         MapModuleStringPair::find_mut_string_pair(
-                            &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data))
-                                .module_map,
+                            &raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).module_map,
                             {
-                                make_pair_string_ref::<ModuleType>(t.p(), absolute_path, &raw mut module_type);
+                                make_pair_string_ref(t.p(), absolute_path, &raw mut module_type);
                                 t.live()
                             },
                         )
                     };
-                    if ne::<
-                        pair<string, ModuleType>,
-                        Global<Module>,
-                        __tree_node<ValueTypeModuleString, PairStringPairConstModule>,
-                    >(
+                    if ne(
                         module_it,
                         MapModuleStringPair::end_mut(
-                            &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data))
-                                .module_map,
+                            &raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).module_map,
                         ),
                     ) {
-                        root_module = PersistentBase::<Module>::get(
+                        root_module = PersistentBase::get(
                             &raw mut (*MapIteratorModule::arrow(&raw const module_it)).second
                                 as *const PersistentBase<Module>,
                             isolate,
                         );
-                    } else if !MaybeLocal::<Module>::to_local(
-                        &Self::fetch_module_tree(Local::<Module>::new(), realm, absolute_path, module_type),
+                    } else if !MaybeLocal::to_local(
+                        &Self::fetch_module_tree(Local::new(), realm, absolute_path, module_type),
                         &raw mut root_module,
                     ) {
                         break 'switch;
                     }
                     if Module::instantiate_module_2(
-                        Local::<Module>::arrow(&raw const root_module),
+                        Local::arrow(&raw const root_module),
                         realm,
                         Some(resolve_module_callback_plain),
                         Some(resolve_module_source_callback_plain),
@@ -4930,41 +4691,41 @@ impl Shell {
                     .from_maybe(&false)
                     {
                         if matches!(phase, ModuleImportPhase::Evaluation) {
-                            let mut maybe_result = MaybeLocal::<Value>::from_maybe_local::<Promise>(Module::evaluate(
-                                Local::<Module>::arrow(&raw const root_module),
+                            let mut maybe_result = MaybeLocal::from_maybe_local(Module::evaluate(
+                                Local::arrow(&raw const root_module),
                                 realm,
                             ));
                             if maybe_result.is_empty() {
                                 break 'switch;
                             }
-                            PersistentBase::<Promise>::reset_with_isolate(
+                            PersistentBase::reset_with_isolate(
                                 &raw mut global_result_promise.base,
                                 isolate,
-                                &MaybeLocal::<Value>::to_local_checked(&raw mut maybe_result).as_promise(),
+                                &MaybeLocal::<Value>::to_local_checked_value(&raw mut maybe_result).as_promise(),
                             );
-                            PersistentBase::<Value>::reset_with_isolate(
+                            PersistentBase::reset_with_isolate(
                                 &raw mut global_namespace_or_source.base,
                                 isolate,
-                                &Module::get_module_namespace(Local::<Module>::arrow(&raw const root_module), phase),
+                                &Module::get_module_namespace(Local::arrow(&raw const root_module), phase),
                             );
                         } else {
-                            let mut maybe_result =
-                                MaybeLocal::<Value>::from_maybe_local::<Promise>(Module::evaluate_for_import_defer(
-                                    Local::<Module>::arrow(&raw const root_module),
-                                    realm,
-                                ));
+                            rt::dcheck!(matches!(phase, ModuleImportPhase::Defer));
+                            let mut maybe_result = MaybeLocal::from_maybe_local(Module::evaluate_for_import_defer(
+                                Local::arrow(&raw const root_module),
+                                realm,
+                            ));
                             if maybe_result.is_empty() {
                                 break 'switch;
                             }
-                            PersistentBase::<Promise>::reset_with_isolate(
+                            PersistentBase::reset_with_isolate(
                                 &raw mut global_result_promise.base,
                                 isolate,
-                                &MaybeLocal::<Value>::to_local_checked(&raw mut maybe_result).as_promise(),
+                                &MaybeLocal::<Value>::to_local_checked_value(&raw mut maybe_result).as_promise(),
                             );
-                            PersistentBase::<Value>::reset_with_isolate(
+                            PersistentBase::reset_with_isolate(
                                 &raw mut global_namespace_or_source.base,
                                 isolate,
-                                &Module::get_module_namespace(Local::<Module>::arrow(&raw const root_module), phase),
+                                &Module::get_module_namespace(Local::arrow(&raw const root_module), phase),
                             );
                         }
                     }
@@ -4973,8 +4734,8 @@ impl Shell {
         }
         if global_result_promise.base.base.is_empty() {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            let realm = PersistentBase::<Context>::get(&raw const global_realm.base, isolate);
-            let resolver = PersistentBase::<PromiseResolver>::get(&raw const global_resolver.base, isolate);
+            let realm = PersistentBase::get(&raw const global_realm.base, isolate);
+            let resolver = PersistentBase::get(&raw const global_resolver.base, isolate);
             reject_promise_if_execution_is_not_terminating(isolate, realm, resolver, try_catch);
             return;
         }
@@ -4995,10 +4756,10 @@ impl Shell {
         }
         // Setup callbacks, and then chain them to the result promise.
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let realm = PersistentBase::<Context>::get(&raw const global_realm.base, isolate);
-        let resolver = PersistentBase::<PromiseResolver>::get(&raw const global_resolver.base, isolate);
-        let result_promise = PersistentBase::<Promise>::get(&raw const global_result_promise.base, isolate);
-        let namespace_or_source = PersistentBase::<Value>::get(&raw const global_namespace_or_source.base, isolate);
+        let realm = PersistentBase::get(&raw const global_realm.base, isolate);
+        let resolver = PersistentBase::get(&raw const global_resolver.base, isolate);
+        let result_promise = PersistentBase::get(&raw const global_result_promise.base, isolate);
+        let namespace_or_source = PersistentBase::get(&raw const global_namespace_or_source.base, isolate);
         rt::object!(context_scope = ContextScope::construct(realm));
         // Chaining the promise generally does not throw, but execution may be
         // terminating (e.g. when within a worker being terminated). Check the return
@@ -5010,47 +4771,33 @@ impl Shell {
 
     pub unsafe fn produce_module_code_cache_after_execute(isolate: *mut Isolate) {
         if !matches!(
-            DisallowReassignment::<CodeCacheOptions, true>::to_code_cache_options(
-                &raw const (*SHELL_OPTIONS.p()).code_cache_options
-            ),
+            DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).code_cache_options),
             CodeCacheOptions::ProduceCacheAfterExecute
         ) || Isolate::is_execution_terminating(isolate)
         {
             return;
         }
         let data = PerIsolateData::get(isolate);
-        let realm = PersistentBase::<Context>::get(
-            &raw const (*vector::<Realm, allocator<Realm>>::index_mut(
-                &raw mut (*data).realms,
-                (*data).realm_current as usize,
-            ))
-            .context
-            .base,
+        let realm = PersistentBase::get(
+            &raw const (*vector::index_mut(&raw mut (*data).realms, (*data).realm_current as usize)).context.base,
             isolate,
         );
         rt::object!(context_scope = ContextScope::construct(realm));
         rt::scoped!(CppGCManagedPtr<ModuleEmbedderData>, module_data = get_module_data_from_context(realm));
-        let range = &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data))
-            .modules_pending_code_cache;
+        let range = &raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).modules_pending_code_cache;
         let mut begin = VectorStringPairGlobal::begin_mut(range);
         let end = VectorStringPairGlobal::end_mut(range);
-        while !eq_wrap_iter::<pair<Global<String>, Global<Module>>>(begin, end) {
+        while !eq_wrap_iter(begin, end) {
             let parts = begin.deref() as *const pair<Global<String>, Global<Module>>;
             let source_str = &raw const (*parts).first;
             let mod_ = &raw const (*parts).second;
-            let m = PersistentBase::<Module>::get(mod_ as *const PersistentBase<Module>, isolate);
-            let cached_data =
-                ScriptCompiler::create_code_cache_unbound_module_script(Module::get_unbound_module_script(Local::<
-                    Module,
-                >::arrow(
-                    &raw const m,
-                )));
+            let m = PersistentBase::get(mod_ as *const PersistentBase<Module>, isolate);
+            let cached_data = ScriptCompiler::create_code_cache_unbound_module_script(
+                Module::get_unbound_module_script(Local::arrow(&raw const m)),
+            );
             Self::store_in_code_cache(
                 isolate,
-                Local::<Value>::from_local(PersistentBase::<String>::get(
-                    source_str as *const PersistentBase<String>,
-                    isolate,
-                )),
+                Local::from_local(PersistentBase::get(source_str as *const PersistentBase<String>, isolate)),
                 cached_data,
                 ScriptType::Module,
             );
@@ -5061,8 +4808,7 @@ impl Shell {
             WrapIterStringGlobal::inc(&raw mut begin);
         }
         VectorStringPairGlobal::clear_4(
-            &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data))
-                .modules_pending_code_cache,
+            &raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).modules_pending_code_cache,
         );
     }
 
@@ -5077,13 +4823,8 @@ impl Shell {
         rt::object!(try_catch = TryCatch::construct(isolate));
         {
             let data = PerIsolateData::get(isolate);
-            let realm = PersistentBase::<Context>::get(
-                &raw const (*vector::<Realm, allocator<Realm>>::index_mut(
-                    &raw mut (*data).realms,
-                    (*data).realm_current as usize,
-                ))
-                .context
-                .base,
+            let realm = PersistentBase::get(
+                &raw const (*vector::index_mut(&raw mut (*data).realms, (*data).realm_current as usize)).context.base,
                 isolate,
             );
             rt::object!(context_scope = ContextScope::construct(realm));
@@ -5091,7 +4832,7 @@ impl Shell {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                *t.p() = string::with_s(file_name, rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_value(file_name, rt::zeroed!(allocator<i8>));
                 normalize_module_specifier(absolute_path, t.live(), {
                     get_working_directory(t_2.p());
                     t_2.live()
@@ -5104,7 +4845,7 @@ impl Shell {
                 let mut t = rt::room!(ModuleType);
                 rt::temp!(t_2, pair<string, ModuleType>);
                 MapModuleStringPair::find_mut_string_pair(
-                    &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data)).module_map,
+                    &raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).module_map,
                     {
                         make_pair_string_ref::<ModuleType>(t_2.p(), absolute_path, {
                             t = ModuleType::JavaScript;
@@ -5114,42 +4855,32 @@ impl Shell {
                     },
                 )
             };
-            if ne::<
-                pair<string, ModuleType>,
-                Global<Module>,
-                __tree_node<ValueTypeModuleString, PairStringPairConstModule>,
-            >(
+            if ne(
                 module_it,
-                MapModuleStringPair::end_mut(
-                    &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data)).module_map,
-                ),
+                MapModuleStringPair::end_mut(&raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).module_map),
             ) {
-                root_module = PersistentBase::<Module>::get(
+                root_module = PersistentBase::get(
                     &raw mut (*MapIteratorModule::arrow(&raw const module_it)).second as *const PersistentBase<Module>,
                     isolate,
                 );
-            } else if !MaybeLocal::<Module>::to_local(
-                &Self::fetch_module_tree(Local::<Module>::new(), realm, absolute_path, ModuleType::JavaScript),
+            } else if !MaybeLocal::to_local(
+                &Self::fetch_module_tree(Local::new(), realm, absolute_path, ModuleType::JavaScript),
                 &raw mut root_module,
             ) {
                 check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
                 Self::report_exception(isolate, try_catch);
                 return false;
             }
-            PersistentBase::<Module>::reset_with_isolate(
-                &raw mut global_root_module.base,
-                isolate,
-                &raw const root_module,
-            );
+            PersistentBase::reset_with_isolate(&raw mut global_root_module.base, isolate, &raw const root_module);
             string::assign_str_str_2(
-                &raw mut (*CppGCManagedPtr::<ModuleEmbedderData>::arrow_mut(&raw mut module_data)).origin,
+                &raw mut (*CppGCManagedPtr::arrow_mut(&raw mut module_data)).origin,
                 absolute_path,
             );
             if SHELL_OPTIONS.compile_only.to_bool() {
                 return true;
             }
             if Module::instantiate_module_2(
-                Local::<Module>::arrow(&raw const root_module),
+                Local::arrow(&raw const root_module),
                 realm,
                 Some(resolve_module_callback_plain),
                 Some(resolve_module_source_callback_plain),
@@ -5157,11 +4888,11 @@ impl Shell {
             .from_maybe(&false)
             {
                 let mut result = Local::<Value>::new();
-                if MaybeLocal::<Promise>::to_local_2::<Value>(
-                    &Module::evaluate(Local::<Module>::arrow(&raw const root_module), realm),
+                if MaybeLocal::to_local_2(
+                    &Module::evaluate(Local::arrow(&raw const root_module), realm),
                     &raw mut result,
                 ) {
-                    PersistentBase::<Promise>::reset_with_isolate(
+                    PersistentBase::reset_with_isolate(
                         &raw mut global_result_promise.base,
                         isolate,
                         &result.as_promise(),
@@ -5179,6 +4910,7 @@ impl Shell {
         if !global_result_promise.base.base.is_empty() {
             Self::empty_message_queues(isolate);
         } else {
+            rt::dcheck!(TryCatch::has_caught(try_catch));
             Self::report_exception(isolate, try_catch);
             return false;
         }
@@ -5188,7 +4920,7 @@ impl Shell {
                 || (matches!(
                     Promise::state(ValueHelper::handle_as_value_global(&raw const global_result_promise)),
                     PromiseState::Pending
-                ) && microtask_queue::MicrotaskQueue::size(isolate::Isolate::default_microtask_queue(
+                ) && MicrotaskQueue::size(isolate::Isolate::default_microtask_queue(
                     isolate as *const isolate::Isolate,
                 )) > 0))
         {
@@ -5202,56 +4934,53 @@ impl Shell {
             return true;
         }
         {
-            let result_promise = PersistentBase::<Promise>::get(&raw const global_result_promise.base, isolate);
-            let mut root_module = PersistentBase::<Module>::get(&raw const global_root_module.base, isolate);
-            if matches!(Promise::state(Local::<Promise>::arrow(&raw const result_promise)), PromiseState::Rejected) {
+            let result_promise = PersistentBase::get(&raw const global_result_promise.base, isolate);
+            let mut root_module = PersistentBase::get(&raw const global_root_module.base, isolate);
+            if matches!(Promise::state(Local::arrow(&raw const result_promise)), PromiseState::Rejected) {
                 // If the exception has been caught by the promise pipeline, we rethrow
                 // here in order to report_exception.
                 // TODO(cbruni): Clean this up after we create a new API for the case
                 // where TLA is enabled.
                 if !TryCatch::has_caught(try_catch) {
-                    throw_exception(isolate, Promise::result(Local::<Promise>::arrow(&raw const result_promise)));
+                    throw_exception(isolate, Promise::result(Local::arrow(&raw const result_promise)));
+                    // DCHECK_EQ(try_catch.Exception(), result_promise->Result());
                 }
                 Self::report_exception(isolate, try_catch);
                 return false;
             }
             rt::object!(
                 pair<LocalVector<Module>, LocalVector<Message>>,
-                parts = Module::get_stalled_top_level_await_messages(
-                    Local::<Module>::arrow(&raw const root_module),
-                    isolate
-                )
+                parts = Module::get_stalled_top_level_await_messages(Local::arrow(&raw const root_module), isolate)
             );
             let stalled_messages = &raw mut (*parts).second;
-            if LocalVector::<Message>::size(stalled_messages) > 0 {
-                let message = *LocalVector::<Message>::index(stalled_messages, 0);
+            // DCHECK_EQ(stalled_modules.size(), stalled_messages.size());
+            if LocalVector::size(stalled_messages) > 0 {
+                let message = *LocalVector::index(stalled_messages, 0);
                 Self::report_exception_message(
                     isolate,
                     message,
-                    Exception::error(Message::get(Local::<Message>::arrow(&raw const message)), Local::<Value>::new()),
+                    Exception::error(Message::get(Local::arrow(&raw const message)), Local::new()),
                 );
                 return false;
             }
         }
         Self::produce_module_code_cache_after_execute(isolate);
+        rt::dcheck!(!TryCatch::has_caught(try_catch));
         true
     }
 
     /// Treat every line as a JSON value and parse it.
     pub unsafe fn load_json(isolate: *mut Isolate, file_name: *const i8) -> bool {
-        if string_view::from_s(file_name).starts_with_str_2(c"data:".as_ptr()) {
+        if string_view::from_value(file_name).starts_with_str_2(c"data:".as_ptr()) {
             rt::printf(c"d8: --json does not support data URLs\n".as_ptr(), rt::va!());
             OS::exit_process(1);
         }
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let isolate_data = PerIsolateData::get(isolate);
-        let realm = PersistentBase::<Context>::get(
-            &raw const (*vector::<Realm, allocator<Realm>>::index_mut(
-                &raw mut (*isolate_data).realms,
-                (*isolate_data).realm_current as usize,
-            ))
-            .context
-            .base,
+        let realm = PersistentBase::get(
+            &raw const (*vector::index_mut(&raw mut (*isolate_data).realms, (*isolate_data).realm_current as usize))
+                .context
+                .base,
             isolate,
         );
         rt::object!(context_scope = ContextScope::construct(realm));
@@ -5260,7 +4989,7 @@ impl Shell {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            *t.p() = string::with_s(file_name, rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_value(file_name, rt::zeroed!(allocator<i8>));
             normalize_path(absolute_path, t.live(), {
                 get_working_directory(t_2.p());
                 t_2.live()
@@ -5269,7 +4998,7 @@ impl Shell {
         let _absolute_path = rt::guard(absolute_path);
         rt::object!(
             optional_2<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>,
-            data = Self::read_chars(string::c_str(absolute_path))
+            data = Self::read_chars(string::c_str_i8(absolute_path))
         );
         if !optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::to_bool(data) {
             rt::printf(c"Error reading '%s'\n".as_ptr(), rt::va!(file_name));
@@ -5277,14 +5006,12 @@ impl Shell {
         }
         // TODO(C++23): Replace with std::ispanstream once Clang supports it.
         rt::object!(
-            stream = stringstream::construct_with_s(
-                &mut rt::scoped(string::with_s_and_n(
+            stream = stringstream::construct_with_string(
+                &mut rt::scoped(string::with_value_and_n(
                     <UniqueArray<i8>>::data(optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::arrow_mut_2(
                         data
                     )),
-                    <UniqueArray<i8>>::size(optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::arrow_mut_2(
-                        data
-                    )),
+                    UniqueArray::size(optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::arrow_mut_2(data)),
                     rt::zeroed!(allocator<i8>)
                 ))
                 .0,
@@ -5298,15 +5025,16 @@ impl Shell {
         )) {
             let mut r: i32 = 0;
             while r < Self::deserialization_run_count() {
-                let source = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+                let source = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                     isolate,
-                    string::c_str(&raw const line),
+                    string::c_str_i8(&raw const line),
                     NewStringType::Normal,
                     -1,
                 ));
                 let maybe_value = JSON::parse(realm, source, OptionalScriptOrigin::from_nullopt_t(NULLOPT));
                 let mut value = Local::<Value>::new();
-                if !MaybeLocal::<Value>::to_local(&raw const maybe_value, &raw mut value) {
+                if !MaybeLocal::to_local(&raw const maybe_value, &raw mut value) {
+                    rt::dcheck!(TryCatch::has_caught(try_catch));
                     Self::report_exception(isolate, try_catch);
                     return false;
                 }
@@ -5320,20 +5048,20 @@ impl Shell {
 impl PerIsolateData {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate = isolate;
-        (*this).realms = vector::<Realm, allocator<Realm>>::new();
-        (*this).realm_shared = Global::<Value>::new();
-        (*this).unhandled_promises = vector::<TuplePromise, allocator<TuplePromise>>::new();
-        (*this).realm_stack = vector::<i32, allocator<i32>>::new();
+        (*this).realms = vector::new();
+        (*this).realm_shared = Global::new();
+        (*this).unhandled_promises = vector::new();
+        (*this).realm_stack = vector::new();
         (*this).import_data = UnorderedSetDynamicImportData::new();
-        (*this).test_api_object_ctor = Global::<FunctionTemplate>::new();
-        (*this).dom_node_ctor = Global::<FunctionTemplate>::new();
-        (*this).leaf_interface_type_template = Global::<FunctionTemplate>::new();
-        (*this).global_template = Global::<ObjectTemplate>::new();
+        (*this).test_api_object_ctor = Global::new();
+        (*this).dom_node_ctor = Global::new();
+        (*this).leaf_interface_type_template = Global::new();
+        (*this).global_template = Global::new();
         SetWorker::construct(&raw mut (*this).registered_workers);
         MapContextPair::construct(&raw mut (*this).worker_message_callbacks);
         (*this).performance_mark_map = UnorderedMapF64::new();
         Isolate::set_data(isolate, 0, this as *mut rt::c_void);
-        if V8_FLAGS.expose_async_hooks.to_bool() {
+        if V8_FLAGS.expose_async_hooks.to_value() {
             let p = rt::operator_new(size_of::<AsyncHooks>()) as *mut AsyncHooks;
             AsyncHooks::construct(p, isolate);
             (*this).async_hooks_wrapper = p;
@@ -5342,8 +5070,8 @@ impl PerIsolateData {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        Isolate::set_data((*this).isolate, 0, std::ptr::null_mut::<rt::c_void>()); // Not really needed, just to be sure...
-        if V8_FLAGS.expose_async_hooks.to_bool() {
+        Isolate::set_data((*this).isolate, 0, ptr::null_mut()); // Not really needed, just to be sure...
+        if V8_FLAGS.expose_async_hooks.to_value() {
             if !(*this).async_hooks_wrapper.is_null() {
                 AsyncHooks::destroy((*this).async_hooks_wrapper);
                 rt::operator_delete((*this).async_hooks_wrapper as *mut rt::c_void);
@@ -5351,28 +5079,26 @@ impl PerIsolateData {
         }
         let mut begin = UnorderedSetDynamicImportData::begin_mut(&raw mut (*this).import_data);
         let end = UnorderedSetDynamicImportData::end_mut(&raw mut (*this).import_data);
-        while ne_hash_const_iterator::<*mut DynamicImportData, *mut DynamicImportData>(begin, end) {
+        while ne_hash_const_iterator(begin, end) {
             let data = *begin.deref();
             if !data.is_null() {
                 DynamicImportData::destroy(data);
                 rt::operator_delete(data as *mut rt::c_void);
             }
-            __hash_const_iterator::<*mut __hash_node<*mut DynamicImportData, *mut DynamicImportData>>::inc(
-                &raw mut begin,
-            );
+            __hash_const_iterator::inc(&raw mut begin);
         }
         UnorderedMapF64::destroy_5(&raw mut (*this).performance_mark_map);
         MapContextPair::destroy_context(&raw mut (*this).worker_message_callbacks);
         SetWorker::destroy_3(&raw mut (*this).registered_workers);
-        Global::<ObjectTemplate>::destroy(&raw mut (*this).global_template);
-        Global::<FunctionTemplate>::destroy(&raw mut (*this).leaf_interface_type_template);
-        Global::<FunctionTemplate>::destroy(&raw mut (*this).dom_node_ctor);
-        Global::<FunctionTemplate>::destroy(&raw mut (*this).test_api_object_ctor);
+        Global::destroy(&raw mut (*this).global_template);
+        Global::destroy(&raw mut (*this).leaf_interface_type_template);
+        Global::destroy(&raw mut (*this).dom_node_ctor);
+        Global::destroy(&raw mut (*this).test_api_object_ctor);
         UnorderedSetDynamicImportData::destroy(&raw mut (*this).import_data);
-        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).realm_stack);
+        vector::destroy(&raw mut (*this).realm_stack);
         vector::<TuplePromise, allocator<TuplePromise>>::destroy_5(&raw mut (*this).unhandled_promises);
-        Global::<Value>::destroy(&raw mut (*this).realm_shared);
-        vector::<Realm, allocator<Realm>>::destroy_2(&raw mut (*this).realms);
+        Global::destroy(&raw mut (*this).realm_shared);
+        vector::destroy_2(&raw mut (*this).realms);
     }
 
     pub unsafe fn remove_unhandled_promise(this: *mut Self, promise: Local<Promise>) {
@@ -5380,23 +5106,15 @@ impl PerIsolateData {
             return;
         }
         // Remove handled promises from the list
-        let mut it = vector::<TuplePromise, allocator<TuplePromise>>::begin_mut(&raw mut (*this).unhandled_promises);
-        while !eq_wrap_iter::<TuplePromise>(
-            it,
-            vector::<TuplePromise, allocator<TuplePromise>>::end_mut(&raw mut (*this).unhandled_promises),
-        ) {
-            let unhandled_promise = PersistentBase::<Promise>::get(
-                get_mut_0::<Global<Promise>, Global<Message>, Global<Value>>(it.deref())
-                    as *const PersistentBase<Promise>,
-                (*this).isolate,
-            );
-            if Local::<Promise>::eq::<Promise>(&raw const unhandled_promise, &raw const promise) {
+        rt::dcheck!(Isolate::get_current() == (*this).isolate);
+        let mut it = vector::begin_mut(&raw mut (*this).unhandled_promises);
+        while !eq_wrap_iter(it, vector::end_mut(&raw mut (*this).unhandled_promises)) {
+            let unhandled_promise =
+                PersistentBase::get(get_mut_0(it.deref()) as *const PersistentBase<Promise>, (*this).isolate);
+            if Local::eq(&raw const unhandled_promise, &raw const promise) {
                 vector::<TuplePromise, allocator<TuplePromise>>::erase_promise(
                     &raw mut (*this).unhandled_promises,
-                    __wrap_iter::<*const TuplePromise>::from_ptr(__wrap_iter::<*mut TuplePromise>::post_dec(
-                        &raw mut it,
-                        0,
-                    )),
+                    __wrap_iter::from_ptr(__wrap_iter::<*mut TuplePromise>::post_dec(&raw mut it, 0)),
                 );
             }
             __wrap_iter::<*mut TuplePromise>::inc(&raw mut it);
@@ -5412,18 +5130,19 @@ impl PerIsolateData {
         if (*this).ignore_unhandled_promises {
             return;
         }
-        vector::<TuplePromise, allocator<TuplePromise>>::emplace_back_6::<
-            *mut Global<Promise>,
-            *mut Global<Message>,
-            *mut Global<Value>,
+        rt::dcheck!(Isolate::get_current() == (*this).isolate);
+        vector::emplace_back_with_3_args_2::<
             Global<Promise>,
             Global<Message>,
             Global<Value>,
+            *mut Global<Promise>,
+            *mut Global<Message>,
+            *mut Global<Value>,
         >(
             &raw mut (*this).unhandled_promises,
-            &mut rt::scoped(Global::<Promise>::with_isolate((*this).isolate, promise)).0,
-            &mut rt::scoped(Global::<Message>::with_isolate((*this).isolate, message)).0,
-            &mut rt::scoped(Global::<Value>::with_isolate((*this).isolate, exception)).0,
+            &mut rt::scoped(Global::with_isolate((*this).isolate, promise)).0,
+            &mut rt::scoped(Global::with_isolate((*this).isolate, message)).0,
+            &mut rt::scoped(Global::with_isolate((*this).isolate, exception)).0,
         );
     }
 
@@ -5439,19 +5158,11 @@ impl PerIsolateData {
         let _scope = rt::scoped(HandleScope::new((*this).isolate));
         // Ignore promises that get added during error reporting.
         let mut i: usize = 0;
-        while i < vector::<TuplePromise, allocator<TuplePromise>>::size(&raw const (*this).unhandled_promises) {
-            let tuple =
-                vector::<TuplePromise, allocator<TuplePromise>>::index_mut(&raw mut (*this).unhandled_promises, i)
-                    as *const TuplePromise;
-            let message = PersistentBase::<Message>::get(
-                get_copy_1_tuple::<Global<Promise>, Global<Message>, Global<Value>>(tuple)
-                    as *const PersistentBase<Message>,
-                (*this).isolate,
-            );
-            let value = PersistentBase::<Value>::get(
-                get_copy_2_2::<Global<Promise>, Global<Message>, Global<Value>>(tuple) as *const PersistentBase<Value>,
-                (*this).isolate,
-            );
+        while i < vector::size(&raw const (*this).unhandled_promises) {
+            let tuple = vector::index_mut(&raw mut (*this).unhandled_promises, i) as *const TuplePromise;
+            let message =
+                PersistentBase::get(get_copy_1_tuple(tuple) as *const PersistentBase<Message>, (*this).isolate);
+            let value = PersistentBase::get(get_copy_2_2(tuple) as *const PersistentBase<Value>, (*this).isolate);
             Shell::report_exception_message((*this).isolate, message, value);
             i += 1;
         }
@@ -5477,7 +5188,7 @@ impl PerIsolateData {
             UnorderedSetDynamicImportData::find_mut(&raw mut (*this).import_data, &raw const data),
         );
         rt::check!(_cmp, v8_fatal, c"import_data_.end() != import_data_.find(data)");
-        UnorderedSetDynamicImportData::erase_k(&raw mut (*this).import_data, &raw const data);
+        UnorderedSetDynamicImportData::erase_value(&raw mut (*this).import_data, &raw const data);
         if !data.is_null() {
             DynamicImportData::destroy(data);
             rt::operator_delete(data as *mut rt::c_void);
@@ -5495,11 +5206,11 @@ impl PerIsolateData {
     }
 
     pub unsafe fn get_test_api_object_ctor(this: *const Self) -> Local<FunctionTemplate> {
-        PersistentBase::<FunctionTemplate>::get(&raw const (*this).test_api_object_ctor.base, (*this).isolate)
+        PersistentBase::get(&raw const (*this).test_api_object_ctor.base, (*this).isolate)
     }
 
     pub unsafe fn set_test_api_object_ctor(this: *mut Self, ctor: Local<FunctionTemplate>) {
-        PersistentBase::<FunctionTemplate>::reset_with_isolate(
+        PersistentBase::reset_with_isolate(
             &raw mut (*this).test_api_object_ctor.base,
             (*this).isolate,
             &raw const ctor,
@@ -5507,15 +5218,11 @@ impl PerIsolateData {
     }
 
     pub unsafe fn get_dom_node_ctor(this: *const Self) -> Local<FunctionTemplate> {
-        PersistentBase::<FunctionTemplate>::get(&raw const (*this).dom_node_ctor.base, (*this).isolate)
+        PersistentBase::get(&raw const (*this).dom_node_ctor.base, (*this).isolate)
     }
 
     pub unsafe fn set_dom_node_ctor(this: *mut Self, ctor: Local<FunctionTemplate>) {
-        PersistentBase::<FunctionTemplate>::reset_with_isolate(
-            &raw mut (*this).dom_node_ctor.base,
-            (*this).isolate,
-            &raw const ctor,
-        );
+        PersistentBase::reset_with_isolate(&raw mut (*this).dom_node_ctor.base, (*this).isolate, &raw const ctor);
     }
 
     pub unsafe fn has_running_subscribed_workers(this: *mut Self) -> bool {
@@ -5526,7 +5233,10 @@ impl PerIsolateData {
 
     pub unsafe fn register_worker(this: *mut Self, mut worker: shared_ptr<Worker>) {
         let _worker = rt::guard(&raw mut worker);
-        SetWorker::insert_worker(&raw mut (*this).registered_workers, &raw mut worker);
+        SetWorker::insert::<__tree_node<shared_ptr<Worker>, shared_ptr<Worker>>, (), (), UniquePtrWorkerTreeNode>(
+            &raw mut (*this).registered_workers,
+            &raw mut worker,
+        );
     }
 
     pub unsafe fn subscribe_worker_on_message(
@@ -5551,20 +5261,23 @@ impl PerIsolateData {
             make_pair_global::<Context, Function>(
                 t_3.p(),
                 {
-                    *t.p() = Global::<Context>::with_isolate((*this).isolate, context);
+                    *t.p() = Global::with_isolate((*this).isolate, context);
                     t.live()
                 },
                 {
-                    *t_2.p() = Global::<Function>::with_isolate((*this).isolate, callback);
+                    *t_2.p() = Global::with_isolate((*this).isolate, callback);
                     t_2.live()
                 },
             );
             MapContextPair::emplace::<
                 *const shared_ptr<Worker>,
+                pair<Global<Context>, Global<Function>>,
+                _,
                 *mut pair<Global<Context>, Global<Function>>,
                 __tree_node<ValueTypeContext, PairWorkerConst>,
-                *const shared_ptr<Worker>,
-                pair<Global<Context>, Global<Function>>,
+                (),
+                (),
+                UniquePtrWorkerValueType,
                 (),
             >(&raw mut (*this).worker_message_callbacks, worker, t_3.live());
         }
@@ -5575,21 +5288,16 @@ impl PerIsolateData {
         worker: *const shared_ptr<Worker>,
     ) -> pair<Local<Context>, Local<Function>> {
         let it = MapContextPair::find(&raw const (*this).worker_message_callbacks, worker);
-        if eq_tree_const_iterator::<
-            shared_ptr<Worker>,
-            pair<Global<Context>, Global<Function>>,
-            __tree_node<ValueTypeContext, PairWorkerConst>,
-        >(it, MapContextPair::end(&raw const (*this).worker_message_callbacks))
-        {
-            return pair::<Local<Context>, Local<Function>>::new();
+        if eq_tree_const_iterator(it, MapContextPair::end(&raw const (*this).worker_message_callbacks)) {
+            return pair::new();
         }
         pair::with_u1(
-            PersistentBase::<Context>::get(
+            PersistentBase::get(
                 &raw const (*MapConstIteratorContext::arrow(&raw const it)).second.first
                     as *const PersistentBase<Context>,
                 (*this).isolate,
             ),
-            PersistentBase::<Function>::get(
+            PersistentBase::<Function>::get_function(
                 &raw const (*MapConstIteratorContext::arrow(&raw const it)).second.second
                     as *const PersistentBase<Function>,
                 (*this).isolate,
@@ -5598,8 +5306,8 @@ impl PerIsolateData {
     }
 
     pub unsafe fn unregister_worker(this: *mut Self, worker: *const shared_ptr<Worker>) {
-        SetWorker::erase_k_worker(&raw mut (*this).registered_workers, worker);
-        MapContextPair::erase_k_worker(&raw mut (*this).worker_message_callbacks, worker);
+        SetWorker::erase_value_worker(&raw mut (*this).registered_workers, worker);
+        MapContextPair::erase_value_worker(&raw mut (*this).worker_message_callbacks, worker);
     }
 }
 
@@ -5609,18 +5317,16 @@ impl RealmScope {
         // Verify that we start with a clean microtask queue.
         let _cmp = cmp_eq_impl_isize_3(
             0,
-            microtask_queue::MicrotaskQueue::size(isolate::Isolate::default_microtask_queue(
-                isolate as *const isolate::Isolate,
-            )),
+            MicrotaskQueue::size(isolate::Isolate::default_microtask_queue(isolate as *const isolate::Isolate)),
         );
         rt::check!(_cmp, v8_fatal, c"0 == reinterpret_cast<i::Isolate*>(isolate) ->default_microtask_queue() ->size()");
         (*(*this).data).realm_current = 0;
         (*(*this).data).realm_switch = 0;
-        vector::<Realm, allocator<Realm>>::clear_2(&raw mut (*(*this).data).realms);
-        vector::<Realm, allocator<Realm>>::emplace_back_8::<
-            *mut Isolate,
-            *const Global<Context>,
+        vector::clear_2(&raw mut (*(*this).data).realms);
+        vector::<Realm, allocator<Realm>>::emplace_back_with_2_args_3::<
             *mut *mut Isolate,
+            *const Global<Context>,
+            *mut Isolate,
             *const Global<Context>,
         >(&raw mut (*(*this).data).realms, &raw mut (*(*this).data).isolate, context);
     }
@@ -5628,35 +5334,34 @@ impl RealmScope {
     pub unsafe fn destroy(this: *mut Self) {
         // Discard all pending microtasks to prevent them from leaking outside this
         // realm scope.
-        microtask_queue::MicrotaskQueue::clear_microtasks(isolate::Isolate::default_microtask_queue(
+        MicrotaskQueue::clear_microtasks(isolate::Isolate::default_microtask_queue(
             (*(*this).data).isolate as *const isolate::Isolate,
         ));
         // Drop realms to avoid keeping them alive.
-        vector::<Realm, allocator<Realm>>::clear_2(&raw mut (*(*this).data).realms);
+        vector::clear_2(&raw mut (*(*this).data).realms);
     }
 }
 
 impl ExplicitRealmScope {
     pub unsafe fn construct(this: *mut Self, data: *mut PerIsolateData, index: i32) {
         (*this).data = data;
-        (*this).realm = Local::<Context>::new();
+        (*this).realm = Local::new();
         (*this).index = index;
-        (*this).realm = Local::<Context>::make_persistent_base(
+        (*this).realm = Local::make_persistent_base(
             (*data).isolate,
-            &raw const (*vector::<Realm, allocator<Realm>>::index_mut(&raw mut (*data).realms, (*this).index as usize))
-                .context
-                .base,
+            &raw const (*vector::index_mut(&raw mut (*data).realms, (*this).index as usize)).context.base,
         );
-        Context::enter(Local::<Context>::arrow(&raw const (*this).realm));
+        Context::enter(Local::arrow(&raw const (*this).realm));
         (*this).previous_index = (*data).realm_current;
-        vector::<i32, allocator<i32>>::push_back_copy(&raw mut (*data).realm_stack, (*this).previous_index);
+        vector::push_back_copy(&raw mut (*data).realm_stack, (*this).previous_index);
         (*data).realm_switch = (*this).index;
         (*data).realm_current = (*data).realm_switch;
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<i32, allocator<i32>>::pop_back(&raw mut (*(*this).data).realm_stack);
-        Context::exit(Local::<Context>::arrow(&raw const (*this).realm));
+        // DCHECK_EQ(data->realm_stack.back(), previous_index);
+        vector::pop_back(&raw mut (*(*this).data).realm_stack);
+        Context::exit(Local::arrow(&raw const (*this).realm));
         let p = &raw mut (*(*this).data).realm_switch;
         *p = (*this).previous_index;
         (*(*this).data).realm_current = *p;
@@ -5667,9 +5372,9 @@ impl ExplicitRealmScope {
 
 impl PerIsolateData {
     pub unsafe fn realm_find(this: *mut Self, context: Local<Context>) -> i32 {
-        for i in 0..vector::<Realm, allocator<Realm>>::size(&raw const (*this).realms) {
-            if PersistentBase::<Context>::eq_local(
-                &raw const (*vector::<Realm, allocator<Realm>>::index_mut(&raw mut (*this).realms, i)).context.base,
+        for i in 0..vector::size(&raw const (*this).realms) {
+            if PersistentBase::eq_local(
+                &raw const (*vector::index_mut(&raw mut (*this).realms, i)).context.base,
                 &raw const context,
             ) {
                 return i as i32;
@@ -5685,25 +5390,21 @@ impl PerIsolateData {
     ) -> i32 {
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         if FunctionCallbackInfo::<Value>::length(info) < arg_offset
-            || !Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, arg_offset)))
+            || !Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, arg_offset)))
         {
-            throw_error::<17, 17>(isolate, rt::literal(b"Invalid argument\0"));
+            throw_error::<17, _>(isolate, rt::literal(b"Invalid argument\0"));
             return -1;
         }
         let index = Value::int32_value(
-            Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, arg_offset)),
+            Local::arrow(&FunctionCallbackInfo::<Value>::index(info, arg_offset)),
             Isolate::get_current_context(isolate),
         )
         .from_maybe(&-1);
         if index < 0
-            || index as usize >= vector::<Realm, allocator<Realm>>::size(&raw const (*this).realms)
-            || (*vector::<Realm, allocator<Realm>>::index_mut(&raw mut (*this).realms, index as usize))
-                .context
-                .base
-                .base
-                .is_empty()
+            || index as usize >= vector::size(&raw const (*this).realms)
+            || (*vector::index_mut(&raw mut (*this).realms, index as usize)).context.base.base.is_empty()
         {
-            throw_error::<20, 20>(isolate, rt::literal(b"Invalid realm index\0"));
+            throw_error::<20, _>(isolate, rt::literal(b"Invalid realm index\0"));
             return -1;
         }
         index
@@ -5715,7 +5416,7 @@ impl Shell {
     /// When v8_flags.predictable mode is enabled it returns result of
     /// v8::Platform::monotonically_increasing_time().
     pub unsafe fn get_timestamp() -> f64 {
-        if V8_FLAGS.predictable.to_bool() {
+        if V8_FLAGS.predictable.to_value() {
             Platform::monotonically_increasing_time((*G_PLATFORM.p()).arrow())
         } else {
             let delta = TimeTicks::now().base.sub(*INITIAL_TICKS.p());
@@ -5726,20 +5427,22 @@ impl Shell {
     pub unsafe fn get_tracing_timestamp_from_performance_timestamp(performance_timestamp: f64) -> usize {
         // Don't use this in --predictable mode, predictable timestamps don't
         // work well with tracing.
+        // DCHECK(!i::v8_flags.predictable);
         let delta = TimeDelta::from_milliseconds_d(performance_timestamp);
         // See TracingController::current_timestamp_microseconds().
         let internal_value = add_time_ticks(delta, *INITIAL_TICKS.p()).base.to_internal_value();
+        rt::dcheck!(internal_value >= 0);
         internal_value as usize
     }
 }
 
 pub unsafe fn send_perf_control_command(command: *const i8) -> bool {
-    if DisallowReassignment::<i32, false>::to_i32(&raw const (*SHELL_OPTIONS.p()).perf_ctl_fd) != -1
-        && DisallowReassignment::<i32, false>::to_i32(&raw const (*SHELL_OPTIONS.p()).perf_ack_fd) != -1
+    if DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).perf_ctl_fd) != -1
+        && DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).perf_ack_fd) != -1
     {
         let command_len: usize = rt::strlen(command);
         let mut ret_ = write(
-            DisallowReassignment::<i32, false>::to_i32(&raw const (*SHELL_OPTIONS.p()).perf_ctl_fd),
+            DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).perf_ctl_fd),
             command as *const rt::c_void,
             command_len,
         );
@@ -5753,7 +5456,7 @@ pub unsafe fn send_perf_control_command(command: *const i8) -> bool {
         }
         let mut ack: [i8; 6] = [0; 6];
         ret_ = read(
-            DisallowReassignment::<i32, false>::to_i32(&raw const (*SHELL_OPTIONS.p()).perf_ack_fd),
+            DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).perf_ack_fd),
             &raw mut ack as *mut rt::c_void,
             5,
         );
@@ -5777,6 +5480,7 @@ pub unsafe fn send_perf_control_command(command: *const i8) -> bool {
 impl Shell {
     /// performance.now() returns get_timestamp().
     pub unsafe fn performance_now(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         ReturnValue::<Value>::set_f64(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Self::get_timestamp(),
@@ -5786,13 +5490,14 @@ impl Shell {
     /// performance.mark() records and returns a PerformanceEntry with the current
     /// timestamp.
     pub unsafe fn performance_mark(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let data = PerIsolateData::get(isolate);
         let context = Isolate::get_current_context(isolate);
         if FunctionCallbackInfo::<Value>::length(info) < 1
-            || !Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            || !Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            throw_error::<24, 24>(isolate, rt::literal(b"Invalid 'name' argument\0"));
+            throw_error::<24, _>(isolate, rt::literal(b"Invalid 'name' argument\0"));
             return;
         }
         let name = FunctionCallbackInfo::<Value>::index(info, 0).as_string();
@@ -5801,19 +5506,19 @@ impl Shell {
             rt::object!(utf8_name = Utf8Value::construct(isolate, Local::<Value>::from_local(name)));
             *UnorderedMapF64::index_move(
                 &raw mut (*data).performance_mark_map,
-                &mut rt::scoped(string::with_s(Utf8Value::deref_mut(utf8_name), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(Utf8Value::deref_mut(utf8_name), rt::zeroed!(allocator<i8>))).0,
             ) = timestamp;
         }
         let performance_entry = Object::make(isolate);
         Object::define_own_property(
-            Local::<Object>::arrow(&raw const performance_entry),
+            Local::arrow(&raw const performance_entry),
             context,
-            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<10, 10>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<10, _>(
                 isolate,
                 rt::literal(b"entryType\0"),
                 NewStringType::Normal,
             )),
-            Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<5, 5>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<5, _>(
                 isolate,
                 rt::literal(b"mark\0"),
                 NewStringType::Normal,
@@ -5822,49 +5527,46 @@ impl Shell {
         )
         .check();
         Object::define_own_property(
-            Local::<Object>::arrow(&raw const performance_entry),
+            Local::arrow(&raw const performance_entry),
             context,
-            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<5, 5>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<5, _>(
                 isolate,
                 rt::literal(b"name\0"),
                 NewStringType::Normal,
             )),
-            Local::<Value>::from_local(name),
+            Local::from_local(name),
             READ_ONLY,
         )
         .check();
         Object::define_own_property(
-            Local::<Object>::arrow(&raw const performance_entry),
+            Local::arrow(&raw const performance_entry),
             context,
-            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<10, 10>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<10, _>(
                 isolate,
                 rt::literal(b"startTime\0"),
                 NewStringType::Normal,
             )),
-            Local::<Value>::from_local_number(Number::make_f64(isolate, timestamp)),
+            Local::from_local_number(Number::make_f64(isolate, timestamp)),
             READ_ONLY,
         )
         .check();
         Object::define_own_property(
-            Local::<Object>::arrow(&raw const performance_entry),
+            Local::arrow(&raw const performance_entry),
             context,
-            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<9, 9>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<9, _>(
                 isolate,
                 rt::literal(b"duration\0"),
                 NewStringType::Normal,
             )),
-            Local::<Value>::from_local_integer(Integer::make(isolate, 0)),
+            Local::from_local_integer(Integer::make(isolate, 0)),
             READ_ONLY,
         )
         .check();
-        ReturnValue::<Value>::set_local::<Object>(
-            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            performance_entry,
-        );
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), performance_entry);
         if SHELL_OPTIONS.scope_linux_perf_to_mark_measure.to_bool() {
             if !send_perf_control_command(c"enable".as_ptr()) {
-                DisallowReassignment::<i32, false>::overwrite(&raw mut (*SHELL_OPTIONS.p()).perf_ctl_fd, -1);
-                DisallowReassignment::<i32, false>::overwrite(&raw mut (*SHELL_OPTIONS.p()).perf_ack_fd, -1);
+                DisallowReassignment::overwrite(&raw mut (*SHELL_OPTIONS.p()).perf_ctl_fd, -1);
+                DisallowReassignment::overwrite(&raw mut (*SHELL_OPTIONS.p()).perf_ack_fd, -1);
             }
         }
     }
@@ -5872,16 +5574,16 @@ impl Shell {
     pub unsafe fn lookup_performance_mark(isolate: *mut Isolate, name: Local<String>, result: *mut f64) -> bool {
         rt::object!(utf8_name = Utf8Value::construct(isolate, Local::<Value>::from_local(name)));
         let data = PerIsolateData::get(isolate);
-        if !eq::<string, f64>(
+        if !eq(
             UnorderedMapF64::find_mut(
                 &raw mut (*data).performance_mark_map,
-                &rt::scoped(string::with_s(Utf8Value::deref_mut(utf8_name), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(Utf8Value::deref_mut(utf8_name), rt::zeroed!(allocator<i8>))).0,
             ),
             UnorderedMapF64::end_mut(&raw mut (*data).performance_mark_map),
         ) {
             *result = *UnorderedMapF64::index_move(
                 &raw mut (*data).performance_mark_map,
-                &mut rt::scoped(string::with_s(Utf8Value::deref_mut(utf8_name), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(Utf8Value::deref_mut(utf8_name), rt::zeroed!(allocator<i8>))).0,
             );
             return true;
         }
@@ -5894,7 +5596,7 @@ impl Shell {
         {
             rt::temp!(t, string);
             ostringstream::str(t.p(), msg);
-            throw_error_string_view(isolate, string::to_string_view(t.live()));
+            throw_error_string_view(isolate, string::to_basic_string_view(t.live()));
         }
         false
     }
@@ -5902,12 +5604,13 @@ impl Shell {
     /// performance.measure() records and returns a PerformanceEntry with a duration
     /// since a given mark, or since zero.
     pub unsafe fn performance_measure(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let context = Isolate::get_current_context(isolate);
         if FunctionCallbackInfo::<Value>::length(info) < 1
-            || !Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            || !Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            throw_error::<24, 24>(isolate, rt::literal(b"Invalid 'name' argument\0"));
+            throw_error::<24, _>(isolate, rt::literal(b"Invalid 'name' argument\0"));
             return;
         }
         let name = FunctionCallbackInfo::<Value>::index(info, 0).as_string();
@@ -5915,42 +5618,42 @@ impl Shell {
         let mut end_timestamp = Self::get_timestamp();
         if SHELL_OPTIONS.scope_linux_perf_to_mark_measure.to_bool() {
             if !send_perf_control_command(c"disable".as_ptr()) {
-                DisallowReassignment::<i32, false>::overwrite(&raw mut (*SHELL_OPTIONS.p()).perf_ctl_fd, -1);
-                DisallowReassignment::<i32, false>::overwrite(&raw mut (*SHELL_OPTIONS.p()).perf_ack_fd, -1);
+                DisallowReassignment::overwrite(&raw mut (*SHELL_OPTIONS.p()).perf_ctl_fd, -1);
+                DisallowReassignment::overwrite(&raw mut (*SHELL_OPTIONS.p()).perf_ack_fd, -1);
             }
         }
         let start_mark = FunctionCallbackInfo::<Value>::index(info, 1).as__2();
-        if Value::is_string(Local::<Value>::arrow(&raw const start_mark)) {
+        if Value::is_string(Local::arrow(&raw const start_mark)) {
             if !Self::lookup_performance_mark(isolate, start_mark.as_string(), &raw mut start_timestamp) {
                 return;
             }
             if FunctionCallbackInfo::<Value>::length(info) == 3 {
                 let end_mark = FunctionCallbackInfo::<Value>::index(info, 2).as__2();
-                if !Value::is_string(Local::<Value>::arrow(&raw const end_mark)) {
-                    throw_error::<27, 27>(isolate, rt::literal(b"Expect string as end mark.\0"));
+                if !Value::is_string(Local::arrow(&raw const end_mark)) {
+                    throw_error::<27, _>(isolate, rt::literal(b"Expect string as end mark.\0"));
                     return;
                 } else if !Self::lookup_performance_mark(isolate, end_mark.as_string(), &raw mut end_timestamp) {
                     return;
                 }
             }
-        } else if Value::is_undefined(Local::<Value>::arrow(&raw const start_mark)) {
+        } else if Value::is_undefined(Local::arrow(&raw const start_mark)) {
             // Just use the default start_timestamp = 0;
-        } else if !Value::is_object(Local::<Value>::arrow(&raw const start_mark)) {
-            throw_error::<44, 44>(isolate, rt::literal(b"Invalid 'startMark' argument: Not an Object\0"));
+        } else if !Value::is_object(Local::arrow(&raw const start_mark)) {
+            throw_error::<44, _>(isolate, rt::literal(b"Invalid 'startMark' argument: Not an Object\0"));
             return;
         } else if FunctionCallbackInfo::<Value>::length(info) > 2 {
-            throw_error::<19, 19>(isolate, rt::literal(b"Too many arguments\0"));
+            throw_error::<19, _>(isolate, rt::literal(b"Too many arguments\0"));
             return;
         } else {
             // Legacy d8 behavior, not spec-compliant, because we expect a
             // PerformanceMark-like object here, not the measureOptions argument
             // as per the spec.
             let mut start_time_field = Local::<Value>::new();
-            if !MaybeLocal::<Value>::to_local(
+            if !MaybeLocal::to_local(
                 &Object::get(
-                    Local::<Object>::arrow(&start_mark.as_()),
+                    Local::arrow(&start_mark.as_()),
                     context,
-                    Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<10, 10>(
+                    Local::from_local(String::new_from_utf8_literal_with_type::<10, _>(
                         isolate,
                         rt::literal(b"startTime\0"),
                         NewStringType::Normal,
@@ -5960,18 +5663,18 @@ impl Shell {
             ) {
                 return;
             }
-            if !Value::is_number(Local::<Value>::arrow(&raw const start_time_field)) {
-                throw_error::<59, 59>(
+            if !Value::is_number(Local::arrow(&raw const start_time_field)) {
+                throw_error::<59, _>(
                     isolate,
                     rt::literal(b"Invalid 'startMark' argument: No numeric 'startTime' field\0"),
                 );
                 return;
             }
-            start_timestamp = Number::value(Local::<Number>::arrow(&start_time_field.as_number()));
+            start_timestamp = Number::value(Local::arrow(&start_time_field.as_number()));
         }
         if SHELL_OPTIONS.trace_enabled.to_bool() {
             let hash = hash_combine(
-                Name::get_identity_hash(Local::<String>::arrow(&raw const name) as *mut Name),
+                Name::get_identity_hash(Local::arrow(&raw const name) as *mut Name),
                 &raw const start_timestamp,
                 &raw const end_timestamp,
             );
@@ -6041,14 +5744,14 @@ impl Shell {
         }
         let performance_entry = Object::make(isolate);
         Object::define_own_property(
-            Local::<Object>::arrow(&raw const performance_entry),
+            Local::arrow(&raw const performance_entry),
             context,
-            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<10, 10>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<10, _>(
                 isolate,
                 rt::literal(b"entryType\0"),
                 NewStringType::Normal,
             )),
-            Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<8, 8>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<8, _>(
                 isolate,
                 rt::literal(b"measure\0"),
                 NewStringType::Normal,
@@ -6057,45 +5760,42 @@ impl Shell {
         )
         .check();
         Object::define_own_property(
-            Local::<Object>::arrow(&raw const performance_entry),
+            Local::arrow(&raw const performance_entry),
             context,
-            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<5, 5>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<5, _>(
                 isolate,
                 rt::literal(b"name\0"),
                 NewStringType::Normal,
             )),
-            Local::<Value>::from_local(name),
+            Local::from_local(name),
             READ_ONLY,
         )
         .check();
         Object::define_own_property(
-            Local::<Object>::arrow(&raw const performance_entry),
+            Local::arrow(&raw const performance_entry),
             context,
-            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<10, 10>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<10, _>(
                 isolate,
                 rt::literal(b"startTime\0"),
                 NewStringType::Normal,
             )),
-            Local::<Value>::from_local_number(Number::make_f64(isolate, start_timestamp)),
+            Local::from_local_number(Number::make_f64(isolate, start_timestamp)),
             READ_ONLY,
         )
         .check();
         Object::define_own_property(
-            Local::<Object>::arrow(&raw const performance_entry),
+            Local::arrow(&raw const performance_entry),
             context,
-            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<9, 9>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<9, _>(
                 isolate,
                 rt::literal(b"duration\0"),
                 NewStringType::Normal,
             )),
-            Local::<Value>::from_local_number(Number::make_f64(isolate, end_timestamp - start_timestamp)),
+            Local::from_local_number(Number::make_f64(isolate, end_timestamp - start_timestamp)),
             READ_ONLY,
         )
         .check();
-        ReturnValue::<Value>::set_local::<Object>(
-            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            performance_entry,
-        );
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), performance_entry);
     }
 }
 
@@ -6107,11 +5807,12 @@ impl Shell {
     /// performance.measureMemory() implements JavaScript Memory API proposal.
     /// See https://github.com/ulan/javascript-agent-memory/blob/master/explainer.md.
     pub unsafe fn performance_measure_memory(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let mut mode = MeasureMemoryMode::Summary;
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let context = Isolate::get_current_context(isolate);
         if FunctionCallbackInfo::<Value>::length(info) >= 1
-            && Value::is_object(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            && Value::is_object(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
             let object = FunctionCallbackInfo::<Value>::index(info, 0).as_();
             let value = try_get_value(isolate, context, object, c"detailed".as_ptr()).from_maybe(Local::<Value>::new());
@@ -6119,27 +5820,27 @@ impl Shell {
                 // Exception was thrown and scheduled, so return from the callback.
                 return;
             }
-            if Value::is_boolean(Local::<Value>::arrow(&raw const value))
-                && Value::boolean_value(Local::<Value>::arrow(&raw const value), isolate)
+            if Value::is_boolean(Local::arrow(&raw const value))
+                && Value::boolean_value(Local::arrow(&raw const value), isolate)
             {
                 mode = MeasureMemoryMode::Detailed;
             }
         }
-        let promise_resolver = MaybeLocal::<PromiseResolver>::to_local_checked(&mut PromiseResolver::make(context));
+        let promise_resolver = MaybeLocal::to_local_checked(&mut PromiseResolver::make(context));
         Isolate::measure_memory(
             isolate,
             MeasureMemoryDelegate::default(isolate, context, promise_resolver, mode),
             MeasureMemoryExecution::Eager,
         );
-        ReturnValue::<Value>::set_local::<Promise>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const promise_resolver)),
+            PromiseResolver::get_promise(Local::arrow(&raw const promise_resolver)),
         );
     }
 
     /// Stub for differential fuzzing.
     pub unsafe fn performance_stub(info: *const FunctionCallbackInfo<Value>) {
-        ReturnValue::<Value>::set_local::<Primitive>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             undefined(FunctionCallbackInfo::<Value>::get_isolate(info)),
         );
@@ -6147,67 +5848,62 @@ impl Shell {
 
     /// Realm.current() returns the index of the currently active realm.
     pub unsafe fn realm_current(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let data = PerIsolateData::get(isolate);
         let index = PerIsolateData::realm_find(data, Isolate::get_entered_or_microtask_context(isolate));
         if index == -1 {
             return;
         }
-        ReturnValue::<Value>::set_i32(&mut FunctionCallbackInfo::<Value>::get_return_value(info), index);
+        ReturnValue::set_i32(&mut FunctionCallbackInfo::<Value>::get_return_value(info), index);
     }
 
     /// Realm.owner(o) returns the index of the realm that created o.
     pub unsafe fn realm_owner(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let data = PerIsolateData::get(isolate);
         if FunctionCallbackInfo::<Value>::length(info) < 1
-            || !Value::is_object(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            || !Value::is_object(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            throw_error::<17, 17>(isolate, rt::literal(b"Invalid argument\0"));
+            throw_error::<17, _>(isolate, rt::literal(b"Invalid argument\0"));
             return;
         }
-        let object = MaybeLocal::<Object>::to_local_checked(&mut Value::to_object(
-            Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+        let object = MaybeLocal::to_local_checked(&mut Value::to_object(
+            Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
             Isolate::get_current_context(isolate),
         ));
-        let i_object = Utils::open_direct_handle_object(Local::<Object>::deref(&raw const object));
+        let i_object = Utils::open_direct_handle_object(Local::deref(&raw const object));
         if is_js_global_proxy_heap_object(i_object.deref().base)
             && JSGlobalProxy::is_detached(
-                cast::<DirectHandle<JSReceiver>, DirectHandle<JSGlobalProxy>, JSGlobalProxy, JSReceiver>(i_object)
-                    .arrow()
-                    .arrow()
-                    .arrow(),
+                cast::<JSGlobalProxy, JSReceiver, _, DirectHandle<JSGlobalProxy>>(i_object).arrow().arrow().arrow(),
             )
         {
             return;
         }
         let mut creation_context = Local::<Context>::new();
-        if !MaybeLocal::<Context>::to_local(
-            &Object::get_creation_context_with_isolate(Local::<Object>::arrow(&raw const object), isolate),
+        if !MaybeLocal::to_local(
+            &Object::get_creation_context_with_isolate(Local::arrow(&raw const object), isolate),
             &raw mut creation_context,
         ) {
-            throw_error::<37, 37>(isolate, rt::literal(b"object doesn't have creation context\0"));
+            throw_error::<37, _>(isolate, rt::literal(b"object doesn't have creation context\0"));
             return;
         }
         let index = PerIsolateData::realm_find(data, creation_context);
         if index == -1 {
             return;
         }
-        ReturnValue::<Value>::set_i32(&mut FunctionCallbackInfo::<Value>::get_return_value(info), index);
+        ReturnValue::set_i32(&mut FunctionCallbackInfo::<Value>::get_return_value(info), index);
     }
 
     pub unsafe fn validate_realm_index(isolate: *mut Isolate, data: *mut PerIsolateData, index: i32) -> bool {
         if index >= 0
-            && (index as usize) < vector::<Realm, allocator<Realm>>::size(&raw const (*data).realms)
-            && !(*vector::<Realm, allocator<Realm>>::index_mut(&raw mut (*data).realms, index as usize))
-                .context
-                .base
-                .base
-                .is_empty()
+            && (index as usize) < vector::size(&raw const (*data).realms)
+            && !(*vector::index_mut(&raw mut (*data).realms, index as usize)).context.base.base.is_empty()
         {
             return true;
         }
-        throw_error::<20, 20>(isolate, rt::literal(b"Invalid realm index\0"));
+        throw_error::<20, _>(isolate, rt::literal(b"Invalid realm index\0"));
         false
     }
 
@@ -6219,19 +5915,19 @@ impl Shell {
         if index == PerIsolateData::MAIN_REALM_INDEX
             || index == (*data).realm_current
             || index == (*data).realm_switch
-            || !eq_wrap_iter::<i32>(
-                find_wrap_iter_4::<i32>(
-                    vector::<i32, allocator<i32>>::begin_mut(&raw mut (*data).realm_stack),
-                    vector::<i32, allocator<i32>>::end_mut(&raw mut (*data).realm_stack),
+            || !eq_wrap_iter(
+                find_wrap_iter_4(
+                    vector::begin_mut(&raw mut (*data).realm_stack),
+                    vector::end_mut(&raw mut (*data).realm_stack),
                     index,
                 ),
-                vector::<i32, allocator<i32>>::end_mut(&raw mut (*data).realm_stack),
+                vector::end_mut(&raw mut (*data).realm_stack),
             )
         {
             // We cannot dispose or navigate away from the main realm, the current
             // realm, the realm we are currently switching to, or any realm on the
             // stack.
-            throw_error::<20, 20>(isolate, rt::literal(b"Invalid realm index\0"));
+            throw_error::<20, _>(isolate, rt::literal(b"Invalid realm index\0"));
             return false;
         }
         Self::validate_realm_index(isolate, data, index)
@@ -6240,26 +5936,25 @@ impl Shell {
     /// Realm.global(i) returns the global object of realm i.
     /// (Note that properties of global objects cannot be read/written cross-realm.)
     pub unsafe fn realm_global(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let data = PerIsolateData::get(isolate);
         let index = PerIsolateData::realm_index_or_throw(data, info, 0);
         if index == -1 {
             return;
         }
-        let global = Context::global(Local::<Context>::arrow(&Local::<Context>::make_persistent_base(
+        let global = Context::global(Local::arrow(&Local::make_persistent_base(
             isolate,
-            &raw const (*vector::<Realm, allocator<Realm>>::index_mut(&raw mut (*data).realms, index as usize))
-                .context
-                .base,
+            &raw const (*vector::index_mut(&raw mut (*data).realms, index as usize)).context.base,
         )));
         // Sanity check that v8::Context::Global() returned global proxy.
         check!(
             is_js_global_proxy_heap_object(
-                Utils::open_direct_handle_object(Local::<Object>::deref(&raw const global)).deref().base
+                Utils::open_direct_handle_object(Local::deref(&raw const global)).deref().base
             ),
             c"IsJSGlobalProxy(*Utils::OpenDirectHandle(*global))"
         );
-        ReturnValue::<Value>::set_local::<Object>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), global);
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), global);
     }
 
     pub unsafe fn create_realm(
@@ -6268,6 +5963,7 @@ impl Shell {
         global_object: MaybeLocal<Value>,
         create_own_microtask_queue: bool,
     ) -> MaybeLocal<Context> {
+        rt::dcheck!(validate_callback_info_value(info));
         let global_handle_label: *const i8 = c"d8::realm".as_ptr();
         let mut isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         if Isolate::is_execution_terminating(isolate) {
@@ -6276,66 +5972,58 @@ impl Shell {
         rt::object!(try_catch = TryCatch::construct(isolate));
         let data = PerIsolateData::get(isolate);
         let global_template = Self::get_or_create_global_template(isolate);
-        let mut microtask_queue: *mut MicrotaskQueue = std::ptr::null_mut::<MicrotaskQueue>();
+        let mut microtask_queue: *mut v8_microtask_queue::MicrotaskQueue = ptr::null_mut();
         if create_own_microtask_queue {
-            microtask_queue = MicrotaskQueue::make(isolate, MicrotasksPolicy::Auto);
+            microtask_queue = v8_microtask_queue::MicrotaskQueue::make(isolate, MicrotasksPolicy::Auto);
         }
         let mut context = Context::make(
             isolate,
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::from_local(global_template),
+            ptr::null_mut(),
+            MaybeLocal::from_local(global_template),
             global_object,
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
             microtask_queue,
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         if context.base.base.is_empty() {
             return MaybeLocal::new();
         }
+        rt::dcheck!(!TryCatch::has_caught(try_catch));
         &mut rt::scoped(initialize_module_embedder_data(context)).0 as *mut CppGCManagedPtr<ModuleEmbedderData>;
         if index < 0 {
-            index = vector::<Realm, allocator<Realm>>::size(&raw const (*data).realms) as i32;
-            vector::<Realm, allocator<Realm>>::emplace_back_7::<
+            index = vector::size(&raw const (*data).realms) as i32;
+            vector::<Realm, allocator<Realm>>::emplace_back_with_2_args_2::<
+                *mut *mut Isolate,
+                *mut Local<Context>,
                 *mut Isolate,
                 Local<Context>,
-                *mut Isolate,
-                *mut Local<Context>,
             >(&raw mut (*data).realms, &raw mut isolate, &raw mut context);
         } else {
-            PersistentBase::<Context>::reset_with_isolate(
-                &raw mut (*vector::<Realm, allocator<Realm>>::index_mut(&raw mut (*data).realms, index as usize))
-                    .context
-                    .base,
+            PersistentBase::reset_with_isolate(
+                &raw mut (*vector::index_mut(&raw mut (*data).realms, index as usize)).context.base,
                 isolate,
                 &raw const context,
             );
         }
-        PersistentBase::<Context>::annotate_strong_retainer(
-            &raw mut (*vector::<Realm, allocator<Realm>>::index_mut(&raw mut (*data).realms, index as usize))
-                .context
-                .base,
+        PersistentBase::annotate_strong_retainer(
+            &raw mut (*vector::index_mut(&raw mut (*data).realms, index as usize)).context.base,
             global_handle_label,
         );
-        ReturnValue::<Value>::set_i32(&mut FunctionCallbackInfo::<Value>::get_return_value(info), index);
+        ReturnValue::set_i32(&mut FunctionCallbackInfo::<Value>::get_return_value(info), index);
         MaybeLocal::from_local(context)
     }
 
     pub unsafe fn dispose_realm(info: *const FunctionCallbackInfo<Value>, index: i32) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let data = PerIsolateData::get(isolate);
-        let context = PersistentBase::<Context>::get(
-            &raw const (*vector::<Realm, allocator<Realm>>::index_mut(&raw mut (*data).realms, index as usize))
-                .context
-                .base,
+        let context = PersistentBase::get(
+            &raw const (*vector::index_mut(&raw mut (*data).realms, index as usize)).context.base,
             isolate,
         );
-        PersistentBase::<Context>::reset(
-            &raw mut (*vector::<Realm, allocator<Realm>>::index_mut(&raw mut (*data).realms, index as usize))
-                .context
-                .base,
-        );
-        Context::detach_global(Local::<Context>::arrow(&raw const context));
+        PersistentBase::reset(&raw mut (*vector::index_mut(&raw mut (*data).realms, index as usize)).context.base);
+        Context::detach_global(Local::arrow(&raw const context));
         // context_disposed_notification expects the disposed context to be entered.
         rt::object!(scope = ContextScope::construct(context));
         Isolate::context_disposed_notification_context_dependants(isolate, ContextDependants::SomeDependants);
@@ -6344,6 +6032,7 @@ impl Shell {
     /// Realm.create() creates a new realm with a distinct security token
     /// and returns its index.
     pub unsafe fn realm_create(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         // Explicitly check for stack overflows. This method can call into JS
         // code via extensions, and will consume significant stack space before that,
         // so that stack check might come too late.
@@ -6354,18 +6043,18 @@ impl Shell {
         }
         let mut create_own_microtask_queue = false;
         if FunctionCallbackInfo::<Value>::length(info) > 0
-            && Value::is_object(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            && Value::is_object(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
             let realm_options = FunctionCallbackInfo::<Value>::index(info, 0).as_();
             let context = Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info));
             let mut value = Local::<Value>::new();
             rt::object!(try_catch = TryCatch::construct(FunctionCallbackInfo::<Value>::get_isolate(info)));
             TryCatch::set_verbose(try_catch, true);
-            if MaybeLocal::<Value>::to_local(
+            if MaybeLocal::to_local(
                 &Object::get(
-                    Local::<Object>::arrow(&raw const realm_options),
+                    Local::arrow(&raw const realm_options),
                     context,
-                    Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<27, 27>(
+                    Local::from_local(String::new_from_utf8_literal_with_type::<27, _>(
                         FunctionCallbackInfo::<Value>::get_isolate(info),
                         rt::literal(b"create_own_microtask_queue\0"),
                         NewStringType::Normal,
@@ -6374,17 +6063,18 @@ impl Shell {
                 &raw mut value,
             ) {
                 create_own_microtask_queue = Value::boolean_value(
-                    Local::<Value>::arrow(&raw const value),
+                    Local::arrow(&raw const value),
                     FunctionCallbackInfo::<Value>::get_isolate(info),
                 );
             }
         }
-        Self::create_realm(info, -1, MaybeLocal::<Value>::new(), create_own_microtask_queue);
+        Self::create_realm(info, -1, MaybeLocal::new(), create_own_microtask_queue);
     }
 
     /// Realm.createAllowCrossRealmAccess() creates a new realm with the same
     /// security token as the current realm.
     pub unsafe fn realm_create_allow_cross_realm_access(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         // Explicitly check for stack overflows. This method can call into JS
         // code via extensions, and will consume significant stack space before that,
         // so that stack check might come too late.
@@ -6394,13 +6084,10 @@ impl Shell {
             return;
         }
         let mut context = Local::<Context>::new();
-        if MaybeLocal::<Context>::to_local(
-            &Self::create_realm(info, -1, MaybeLocal::<Value>::new(), false),
-            &raw mut context,
-        ) {
+        if MaybeLocal::to_local(&Self::create_realm(info, -1, MaybeLocal::new(), false), &raw mut context) {
             Context::set_security_token(
-                Local::<Context>::arrow(&raw const context),
-                Context::get_security_token(Local::<Context>::arrow(&Isolate::get_entered_or_microtask_context(
+                Local::arrow(&raw const context),
+                Context::get_security_token(Local::arrow(&Isolate::get_entered_or_microtask_context(
                     FunctionCallbackInfo::<Value>::get_isolate(info),
                 ))),
             );
@@ -6410,6 +6097,7 @@ impl Shell {
     /// Realm.navigate(i) creates a new realm with a distinct security token
     /// in place of realm i. The old context is disposed.
     pub unsafe fn realm_navigate(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let data = PerIsolateData::get(isolate);
         let index = PerIsolateData::realm_index_or_throw(data, info, 0);
@@ -6421,22 +6109,21 @@ impl Shell {
         if !Self::validate_restricted_realm_index(isolate, data, index) {
             return;
         }
-        let context = Local::<Context>::make_persistent_base(
+        let context = Local::make_persistent_base(
             isolate,
-            &raw const (*vector::<Realm, allocator<Realm>>::index_mut(&raw mut (*data).realms, index as usize))
-                .context
-                .base,
+            &raw const (*vector::index_mut(&raw mut (*data).realms, index as usize)).context.base,
         );
-        let global = Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(&raw const context)));
+        let global = Local::<Value>::from_local_object(Context::global(Local::arrow(&raw const context)));
         check!(!global.base.base.is_empty(), c"!global.IsEmpty()");
         Self::dispose_realm(info, index);
-        Self::create_realm(info, index, MaybeLocal::<Value>::from_local(global), false);
+        Self::create_realm(info, index, MaybeLocal::from_local(global), false);
     }
 
     /// Realm.navigateSameOrigin(i) creates a new realm with the same security token
     /// in place of realm i. The old realm's context is left around in detached
     /// state.
     pub unsafe fn realm_navigate_same_origin(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let data = PerIsolateData::get(isolate);
         let index = PerIsolateData::realm_index_or_throw(data, info, 0);
@@ -6448,27 +6135,26 @@ impl Shell {
         if !Self::validate_restricted_realm_index(isolate, data, index) {
             return;
         }
-        let context = Local::<Context>::make_persistent_base(
+        let context = Local::make_persistent_base(
             isolate,
-            &raw const (*vector::<Realm, allocator<Realm>>::index_mut(&raw mut (*data).realms, index as usize))
-                .context
-                .base,
+            &raw const (*vector::index_mut(&raw mut (*data).realms, index as usize)).context.base,
         );
-        let global = Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(&raw const context)));
-        Context::detach_global(Local::<Context>::arrow(&raw const context));
+        let global = Local::<Value>::from_local_object(Context::global(Local::arrow(&raw const context)));
+        Context::detach_global(Local::arrow(&raw const context));
         check!(!global.base.base.is_empty(), c"!global.IsEmpty()");
-        let old_security_token = Context::get_security_token(Local::<Context>::arrow(&raw const context));
+        let old_security_token = Context::get_security_token(Local::arrow(&raw const context));
         let mut new_context = Local::<Context>::new();
-        if MaybeLocal::<Context>::to_local(
-            &Self::create_realm(info, index, MaybeLocal::<Value>::from_local(global), false),
+        if MaybeLocal::to_local(
+            &Self::create_realm(info, index, MaybeLocal::from_local(global), false),
             &raw mut new_context,
         ) {
-            Context::set_security_token(Local::<Context>::arrow(&raw const new_context), old_security_token);
+            Context::set_security_token(Local::arrow(&raw const new_context), old_security_token);
         }
     }
 
     /// Realm.detachGlobal(i) detaches the global objects of realm i from realm i.
     pub unsafe fn realm_detach_global(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let data = PerIsolateData::get(isolate);
         let index = PerIsolateData::realm_index_or_throw(data, info, 0);
@@ -6481,17 +6167,16 @@ impl Shell {
             return;
         }
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let realm = Local::<Context>::make_persistent_base(
+        let realm = Local::make_persistent_base(
             isolate,
-            &raw const (*vector::<Realm, allocator<Realm>>::index_mut(&raw mut (*data).realms, index as usize))
-                .context
-                .base,
+            &raw const (*vector::index_mut(&raw mut (*data).realms, index as usize)).context.base,
         );
-        Context::detach_global(Local::<Context>::arrow(&raw const realm));
+        Context::detach_global(Local::arrow(&raw const realm));
     }
 
     /// Realm.dispose(i) disposes the reference to the realm i.
     pub unsafe fn realm_dispose(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let data = PerIsolateData::get(isolate);
         let index = PerIsolateData::realm_index_or_throw(data, info, 0);
@@ -6508,6 +6193,7 @@ impl Shell {
 
     /// Realm.switch(i) switches to the realm i for consecutive interactive inputs.
     pub unsafe fn realm_switch(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let data = PerIsolateData::get(isolate);
         let index = PerIsolateData::realm_index_or_throw(data, info, 0);
@@ -6519,6 +6205,7 @@ impl Shell {
 
     /// Realm.eval(i, s) evaluates s in realm i and returns the result.
     pub unsafe fn realm_eval(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let data = PerIsolateData::get(isolate);
         let index = PerIsolateData::realm_index_or_throw(data, info, 0);
@@ -6526,23 +6213,23 @@ impl Shell {
             return;
         }
         if FunctionCallbackInfo::<Value>::length(info) < 2 {
-            throw_error::<17, 17>(isolate, rt::literal(b"Invalid argument\0"));
+            throw_error::<17, _>(isolate, rt::literal(b"Invalid argument\0"));
             return;
         }
         let mut source = Local::<String>::new();
-        if !MaybeLocal::<String>::to_local(&Self::read_source(info, 1, ShellCodeType::String), &raw mut source) {
+        if !MaybeLocal::to_local(&Self::read_source(info, 1, ShellCodeType::String), &raw mut source) {
             if isolate::Isolate::has_exception(isolate as *mut isolate::Isolate) {
                 return;
             }
             if !Self::validate_realm_index(isolate, data, index) {
                 return;
             }
-            throw_error::<17, 17>(isolate, rt::literal(b"Invalid argument\0"));
+            throw_error::<17, _>(isolate, rt::literal(b"Invalid argument\0"));
             return;
         }
         let origin = create_script_origin(
             isolate,
-            String::new_from_utf8_literal_with_type::<5, 5>(isolate, rt::literal(b"(d8)\0"), NewStringType::Normal),
+            String::new_from_utf8_literal_with_type::<5, _>(isolate, rt::literal(b"(d8)\0"), NewStringType::Normal),
             ScriptType::Classic,
         );
         if Isolate::is_execution_terminating(isolate) {
@@ -6553,15 +6240,11 @@ impl Shell {
         }
         rt::scoped!(
             ScriptCompilerSource,
-            script_source = ScriptCompilerSource::with_origin(
-                source,
-                &raw const origin,
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
-            )
+            script_source =
+                ScriptCompilerSource::with_origin(source, &raw const origin, ptr::null_mut(), ptr::null_mut())
         );
         let mut script = Local::<UnboundScript>::new();
-        if !MaybeLocal::<UnboundScript>::to_local(
+        if !MaybeLocal::to_local(
             &ScriptCompiler::compile_unbound_script(
                 isolate,
                 &raw mut script_source,
@@ -6575,11 +6258,9 @@ impl Shell {
         let mut result = Local::<Value>::new();
         {
             rt::object!(realm_scope = ExplicitRealmScope::construct(data, index));
-            if !MaybeLocal::<Value>::to_local(
+            if !MaybeLocal::to_local(
                 &Script::run(
-                    Local::<Script>::arrow(&UnboundScript::bind_to_current_context(Local::<UnboundScript>::arrow(
-                        &raw const script,
-                    ))),
+                    Local::arrow(&UnboundScript::bind_to_current_context(Local::arrow(&raw const script))),
                     ExplicitRealmScope::context(realm_scope),
                 ),
                 &raw mut result,
@@ -6587,7 +6268,7 @@ impl Shell {
                 return;
             }
         }
-        ReturnValue::<Value>::set_local::<Value>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), result);
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), result);
     }
 
     pub unsafe fn realm_shared_get_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
@@ -6596,6 +6277,7 @@ impl Shell {
 
     /// Realm.shared is an accessor for a single shared value across realms.
     pub unsafe fn realm_shared_get(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value_property_callback_info(info));
         let isolate = PropertyCallbackInfo::<Value>::get_isolate(info);
         let data = PerIsolateData::get(isolate);
         if (*data).realm_shared.base.base.is_empty() {
@@ -6616,28 +6298,30 @@ impl Shell {
         value: Local<Value>,
         info: *const PropertyCallbackInfo<Boolean>,
     ) {
+        rt::dcheck!(validate_callback_info_boolean(info));
         let isolate = PropertyCallbackInfo::<Boolean>::get_isolate(info);
         let data = PerIsolateData::get(isolate);
-        PersistentBase::<Value>::reset_with_isolate(&raw mut (*data).realm_shared.base, isolate, &raw const value);
+        PersistentBase::reset_with_isolate(&raw mut (*data).realm_shared.base, isolate, &raw const value);
     }
 
     pub unsafe fn log_get_and_stop(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let i_isolate = isolate as *mut isolate::Isolate;
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         rt::object!(string, file_name = V8FileLogger::file_name(isolate::Isolate::v8_file_logger(i_isolate)));
         if !LogFile::is_logging_to_temporary_file(&mut rt::scoped(string::new_copy(file_name)).0) {
-            throw_error::<50, 50>(isolate, rt::literal(b"Only capturing from temporary files is supported.\0"));
+            throw_error::<50, _>(isolate, rt::literal(b"Only capturing from temporary files is supported.\0"));
             return;
         }
         if !V8FileLogger::is_logging(isolate::Isolate::v8_file_logger(i_isolate)) {
-            throw_error::<21, 21>(isolate, rt::literal(b"Logging not enabled.\0"));
+            throw_error::<21, _>(isolate, rt::literal(b"Logging not enabled.\0"));
             return;
         }
         rt::scoped!(string, raw_log = string::new());
         let log_file = V8FileLogger::tear_down_and_get_log_file(isolate::Isolate::v8_file_logger(i_isolate));
         if log_file.is_null() {
-            throw_error::<25, 25>(isolate, rt::literal(b"Log file does not exist.\0"));
+            throw_error::<25, _>(isolate, rt::literal(b"Log file does not exist.\0"));
             return;
         }
         let mut exists = false;
@@ -6648,99 +6332,85 @@ impl Shell {
         }
         fclose(log_file);
         if !exists {
-            throw_error::<25, 25>(isolate, rt::literal(b"Unable to read log file.\0"));
+            throw_error::<25, _>(isolate, rt::literal(b"Unable to read log file.\0"));
             return;
         }
-        let result = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        let result = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             isolate,
-            string::c_str(&raw const raw_log),
+            string::c_str_i8(&raw const raw_log),
             NewStringType::Normal,
             string::size(&raw const raw_log) as i32,
         ));
-        ReturnValue::<Value>::set_local::<String>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), result);
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), result);
     }
 
     pub unsafe fn test_verify_source_positions(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         // Check if the argument is a valid function.
         if FunctionCallbackInfo::<Value>::length(info) != 1 {
-            throw_error::<38, 38>(isolate, rt::literal(b"Expected function as single argument.\0"));
+            throw_error::<38, _>(isolate, rt::literal(b"Expected function as single argument.\0"));
             return;
         }
-        let arg_handle = Utils::open_handle_data(
-            Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 0)) as *const Data
-        );
+        let arg_handle =
+            Utils::open_handle_data(Local::deref(&FunctionCallbackInfo::<Value>::index(info, 0)) as *const Data);
         if !is_heap_object(arg_handle.deref_object())
             || !is_js_function_or_bound_function_or_wrapped_function_heap_object(
-                cast::<Handle<objects::Object>, Handle<HeapObject>, HeapObject, objects::Object>(arg_handle)
-                    .deref_heap_object(),
+                cast::<HeapObject, objects::Object, _, Handle<HeapObject>>(arg_handle).deref_heap_object(),
             )
         {
-            throw_error::<38, 38>(isolate, rt::literal(b"Expected function as single argument.\0"));
+            throw_error::<38, _>(isolate, rt::literal(b"Expected function as single argument.\0"));
             return;
         }
         let i_isolate = isolate as *mut isolate::Isolate;
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut callable = cast::<
-            Handle<objects::Object>,
-            Handle<JSFunctionOrBoundFunctionOrWrappedFunction>,
             JSFunctionOrBoundFunctionOrWrappedFunction,
             objects::Object,
+            _,
+            Handle<JSFunctionOrBoundFunctionOrWrappedFunction>,
         >(arg_handle);
         while is_js_bound_function_heap_object(callable.deref().base)
             || is_js_wrapped_function_heap_object(callable.deref().base)
         {
             let target: TaggedUnion<JSCallable> = if is_js_bound_function_heap_object(callable.deref().base) {
                 JSBoundFunction::bound_target_function(
-                    cast::<
-                        Handle<JSFunctionOrBoundFunctionOrWrappedFunction>,
-                        Handle<JSBoundFunction>,
-                        JSBoundFunction,
-                        JSFunctionOrBoundFunctionOrWrappedFunction,
-                    >(callable)
+                    cast::<JSBoundFunction, JSFunctionOrBoundFunctionOrWrappedFunction, _, Handle<JSBoundFunction>>(
+                        callable,
+                    )
                     .arrow()
                     .arrow(),
                 )
             } else {
-                JSWrappedFunction::wrapped_target_function(
-                    cast::<
-                        Handle<JSFunctionOrBoundFunctionOrWrappedFunction>,
-                        Handle<JSWrappedFunction>,
-                        JSWrappedFunction,
-                        JSFunctionOrBoundFunctionOrWrappedFunction,
-                    >(callable)
-                    .arrow()
-                    .arrow(),
-                )
+                JSWrappedFunction::wrapped_target_function(cast::<JSWrappedFunction, JSFunctionOrBoundFunctionOrWrappedFunction, _, Handle<JSWrappedFunction>>(callable).arrow().arrow())
             };
             if !is_js_function_or_bound_function_or_wrapped_function_heap_object(target.base) {
-                throw_error::<29, 29>(isolate, rt::literal(b"Expected function as target.\0"));
+                throw_error::<29, _>(isolate, rt::literal(b"Expected function as target.\0"));
                 return;
             }
             callable = handle::<
-                Tagged<JSFunctionOrBoundFunctionOrWrappedFunction>,
                 JSFunctionOrBoundFunctionOrWrappedFunction,
+                Tagged<JSFunctionOrBoundFunctionOrWrappedFunction>,
             >(
                 cast::<
-                    TaggedUnion<JSCallable>,
-                    Tagged<JSFunctionOrBoundFunctionOrWrappedFunction>,
                     JSFunctionOrBoundFunctionOrWrappedFunction,
                     JSCallable,
+                    _,
+                    Tagged<JSFunctionOrBoundFunctionOrWrappedFunction>,
                 >(target),
                 i_isolate,
             );
         }
-        let function = DirectHandle::<JSFunction>::from_handle(cast::<
-            Handle<JSFunctionOrBoundFunctionOrWrappedFunction>,
-            Handle<JSFunction>,
+        let function = DirectHandle::from_handle(cast::<
             JSFunction,
             JSFunctionOrBoundFunctionOrWrappedFunction,
+            _,
+            Handle<JSFunction>,
         >(callable));
         if !SharedFunctionInfo::has_bytecode_array(JSFunction::shared(function.arrow().arrow().arrow()).arrow()) {
-            throw_error::<40, 40>(isolate, rt::literal(b"Function has no BytecodeArray attached.\0"));
+            throw_error::<40, _>(isolate, rt::literal(b"Function has no BytecodeArray attached.\0"));
             return;
         }
-        let bytecodes = handle::<Tagged<BytecodeArray>, BytecodeArray>(
+        let bytecodes = handle::<BytecodeArray, Tagged<BytecodeArray>>(
             SharedFunctionInfo::get_bytecode_array_isolate(
                 JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
                 i_isolate,
@@ -6753,7 +6423,7 @@ impl Shell {
         let mut bytecode_offsets = Handle::<TrustedByteArray>::new();
         rt::scoped!(unique_ptr<BytecodeOffsetIterator, default_delete<BytecodeOffsetIterator>>, offset_iterator = unique_ptr::<BytecodeOffsetIterator, default_delete<BytecodeOffsetIterator>>::new());
         if has_baseline {
-            bytecode_offsets = handle::<Tagged<TrustedByteArray>, TrustedByteArray>(
+            bytecode_offsets = handle::<TrustedByteArray, Tagged<TrustedByteArray>>(
                 Code::bytecode_offset_table(
                     SharedFunctionInfo::get_code(
                         JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
@@ -6763,11 +6433,13 @@ impl Shell {
                 ),
                 i_isolate,
             );
-            unique_ptr::<BytecodeOffsetIterator, default_delete<BytecodeOffsetIterator>>::assign_move_unique_ptr(
+            unique_ptr::assign_move_unique_ptr(
                 &raw mut offset_iterator,
                 &mut rt::scoped(make_unique_bytecode_offset_iterator(bytecode_offsets, bytecodes)).0,
             );
             // A freshly initiated BytecodeOffsetIterator points to the prologue.
+            // DCHECK_EQ(offset_iterator->current_pc_start_offset(), 0);
+            // DCHECK_EQ(offset_iterator->current_bytecode_offset(), i::FUNCTION_ENTRY_BYTECODE_OFFSET);
             BytecodeOffsetIterator::advance(offset_iterator.arrow());
         }
         while !BytecodeArrayIterator::done(bytecode_iterator) {
@@ -6775,7 +6447,7 @@ impl Shell {
                 if BytecodeOffsetIterator::current_bytecode_offset(offset_iterator.arrow())
                     != BytecodeArrayIterator::current_offset(bytecode_iterator)
                 {
-                    throw_error::<35, 35>(isolate, rt::literal(b"Baseline bytecode offset mismatch.\0"));
+                    throw_error::<35, _>(isolate, rt::literal(b"Baseline bytecode offset mismatch.\0"));
                     return;
                 }
                 // Check that we map every address to this bytecode correctly.
@@ -6788,7 +6460,7 @@ impl Shell {
                         if BytecodeOffsetIterator::current_bytecode_offset(pc_lookup)
                             != BytecodeArrayIterator::current_offset(bytecode_iterator)
                         {
-                            throw_error::<49, 49>(
+                            throw_error::<49, _>(
                                 isolate,
                                 rt::literal(b"Baseline bytecode offset mismatch for PC lookup.\0"),
                             );
@@ -6801,14 +6473,14 @@ impl Shell {
             BytecodeArrayIterator::advance(bytecode_iterator);
             if has_baseline && !BytecodeArrayIterator::done(bytecode_iterator) {
                 if BytecodeOffsetIterator::done(offset_iterator.arrow()) {
-                    throw_error::<48, 48>(isolate, rt::literal(b"Missing bytecode(s) in baseline offset mapping.\0"));
+                    throw_error::<48, _>(isolate, rt::literal(b"Missing bytecode(s) in baseline offset mapping.\0"));
                     return;
                 }
                 BytecodeOffsetIterator::advance(offset_iterator.arrow());
             }
         }
         if has_baseline && !BytecodeOffsetIterator::done(offset_iterator.arrow()) {
-            throw_error::<43, 43>(isolate, rt::literal(b"Excess offsets in baseline offset mapping.\0"));
+            throw_error::<43, _>(isolate, rt::literal(b"Excess offsets in baseline offset mapping.\0"));
         }
     }
 
@@ -6824,7 +6496,7 @@ impl Shell {
             PerIsolateData::get_async_hooks(PerIsolateData::get(FunctionCallbackInfo::<Value>::get_isolate(info))),
             info,
         );
-        ReturnValue::<Value>::set_local::<Object>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), wrap);
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), wrap);
     }
 
     /// async_hooks.executionAsyncId() returns the asyncId of the current execution
@@ -6832,7 +6504,7 @@ impl Shell {
     pub unsafe fn async_hooks_execution_async_id(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        ReturnValue::<Value>::set_local::<Number>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Number::make_f64(
                 isolate,
@@ -6844,7 +6516,7 @@ impl Shell {
     pub unsafe fn async_hooks_trigger_async_id(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        ReturnValue::<Value>::set_local::<Number>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Number::make_f64(
                 isolate,
@@ -6863,23 +6535,24 @@ impl Shell {
     }
 
     pub unsafe fn disable_debugger(info: *const FunctionCallbackInfo<Value>) {
-        set_debug_delegate(FunctionCallbackInfo::<Value>::get_isolate(info), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(FunctionCallbackInfo::<Value>::get_isolate(info), ptr::null_mut());
     }
 
     pub unsafe fn set_promise_hooks(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
             // Setting promise hooks dynamically has unexpected timing side-effects
             // with certain promise optimizations. We might not get all callbacks for
             // previously scheduled Promises or optimized code-paths that skip Promise
             // creation.
-            throw_error::<71, 71>(
+            throw_error::<71, _>(
                 isolate,
                 rt::literal(b"d8.promise.setHooks is disabled with --correctness-fuzzer-suppressions\0"),
             );
             return;
         }
-        throw_error::<97, 97>(
+        throw_error::<97, _>(
             isolate,
             rt::literal(
                 b"d8.promise.setHooks is disabled due to missing build flag v8_enabale_javascript_in_promise_hooks\0",
@@ -6888,6 +6561,7 @@ impl Shell {
     }
 
     pub unsafe fn serializer_serialize(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Isolate::get_current_context(isolate);
@@ -6896,7 +6570,7 @@ impl Shell {
         let mut i: i32 = 0;
         while i < FunctionCallbackInfo::<Value>::length(info) {
             let mut ok = false;
-            if !Maybe::<bool>::to(
+            if !Maybe::to(
                 &ValueSerializer::write_value(serializer, context, FunctionCallbackInfo::<Value>::index(info, i)),
                 &raw mut ok,
             ) {
@@ -6908,33 +6582,29 @@ impl Shell {
         let buffer = ArrayBuffer::make_usize(isolate, pair.second, BackingStoreInitializationMode::ZeroInitialized);
         rt::memcpy(
             BackingStore::data(
-                rt::scoped(ArrayBufferBase::get_backing_store(
-                    Local::<ArrayBuffer>::arrow(&raw const buffer) as *mut ArrayBufferBase
-                ))
-                .0
-                .arrow(),
+                rt::scoped(ArrayBufferBase::get_backing_store(Local::arrow(&raw const buffer) as *mut ArrayBufferBase))
+                    .0
+                    .arrow(),
             ),
             pair.first as *const rt::c_void,
             pair.second,
         );
         rt::free(pair.first as *mut rt::c_void);
-        ReturnValue::<Value>::set_local::<ArrayBuffer>(
-            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            buffer,
-        );
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), buffer);
     }
 
     pub unsafe fn serializer_deserialize(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Isolate::get_current_context(isolate);
-        if !Value::is_array_buffer(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
-            throw_error::<41, 41>(isolate, rt::literal(b"Can only deserialize from an ArrayBuffer\0"));
+        if !Value::is_array_buffer(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
+            throw_error::<41, _>(isolate, rt::literal(b"Can only deserialize from an ArrayBuffer\0"));
             return;
         }
         rt::scoped!(
             shared_ptr<BackingStore>,
-            backing_store = ArrayBufferBase::get_backing_store(Local::<ArrayBuffer>::arrow(
+            backing_store = ArrayBufferBase::get_backing_store(Local::arrow(
                 &FunctionCallbackInfo::<Value>::index(info, 0).as_array_buffer()
             ) as *mut ArrayBufferBase)
         );
@@ -6946,60 +6616,58 @@ impl Shell {
             )
         );
         let mut ok = false;
-        if !Maybe::<bool>::to(&ValueDeserializer::read_header(deserializer, context), &raw mut ok) {
+        if !Maybe::to(&ValueDeserializer::read_header(deserializer, context), &raw mut ok) {
             return;
         }
         let mut result = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(&ValueDeserializer::read_value(deserializer, context), &raw mut result) {
+        if !MaybeLocal::to_local(&ValueDeserializer::read_value(deserializer, context), &raw mut result) {
             return;
         }
-        ReturnValue::<Value>::set_local::<Value>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), result);
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), result);
     }
 
     pub unsafe fn wasm_serialize_module(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        if !Value::is_wasm_module_object(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
-            throw_error::<42, 42>(isolate, rt::literal(b"First argument must be a WasmModuleObject\0"));
+        if !Value::is_wasm_module_object(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
+            throw_error::<42, _>(isolate, rt::literal(b"First argument must be a WasmModuleObject\0"));
             return;
         }
-        let module_obj =
-            DirectHandle::<wasm_objects::WasmModuleObject>::from_handle(cast::<
-                Handle<objects::Object>,
-                Handle<wasm_objects::WasmModuleObject>,
-                wasm_objects::WasmModuleObject,
-                objects::Object,
-            >(Utils::open_handle_data(
-                Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 0)) as *const Data,
-            )));
+        let module_obj = DirectHandle::from_handle(cast::<
+            wasm_objects::WasmModuleObject,
+            objects::Object,
+            _,
+            Handle<wasm_objects::WasmModuleObject>,
+        >(Utils::open_handle_data(Local::deref(
+            &FunctionCallbackInfo::<Value>::index(info, 0),
+        ) as *const Data)));
         rt::scoped!(
             CppGCManagedPtr<NativeModule>,
             native_module = wasm_objects::WasmModuleObject::native_module(module_obj.arrow().arrow().arrow())
         );
-        rt::object!(
-            wasm_serializer = WasmSerializer::construct(CppGCManagedPtr::<NativeModule>::raw(&raw mut native_module))
-        );
+        // DCHECK(!native_module->compilation_state()->failed());
+        rt::object!(wasm_serializer = WasmSerializer::construct(CppGCManagedPtr::raw(&raw mut native_module)));
         // The content of the serialized byte buffer is nondeterministic (depends
         // e.g. on timing, but also on the platform and on enabled features).
         // Thus, return an empty array for correctness fuzzing.
-        let byte_length: usize = if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+        let byte_length: usize = if V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
             0
         } else {
             WasmSerializer::get_serialized_native_module_size(wasm_serializer)
         };
         let array_buffer =
             ArrayBuffer::make_usize(isolate, byte_length, BackingStoreInitializationMode::ZeroInitialized);
-        let byte_buffer = Vector::<u8>::with_data(
+        let byte_buffer = Vector::with_data(
             BackingStore::data(
                 rt::scoped(ArrayBufferBase::get_backing_store(
-                    Local::<ArrayBuffer>::arrow(&raw const array_buffer) as *mut ArrayBufferBase
+                    Local::arrow(&raw const array_buffer) as *mut ArrayBufferBase
                 ))
                 .0
                 .arrow(),
             ) as *mut u8,
             byte_length,
         );
-        if !V8_FLAGS.correctness_fuzzer_suppressions.to_bool()
+        if !V8_FLAGS.correctness_fuzzer_suppressions.to_value()
             && !WasmSerializer::serialize_native_module(wasm_serializer, byte_buffer)
         {
             check_3!(V8_FLAGS.fuzzing, c"i::v8_flags.fuzzing");
@@ -7010,33 +6678,29 @@ impl Shell {
         {
             let hash = (*Hasher::add_range_vector_2(
                 Hasher::add_range_vector(
-                    Hasher::add::<usize>(
+                    Hasher::add::<usize, usize, ()>(
                         &mut Hasher::new(),
-                        NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module))
-                            .size(),
+                        NativeModule::wire_bytes(CppGCManagedPtr::arrow_mut(&raw mut native_module)).size(),
                     ),
-                    NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module)),
+                    NativeModule::wire_bytes(CppGCManagedPtr::arrow_mut(&raw mut native_module)),
                 ),
                 byte_buffer,
             ))
             .hash();
             let _mutex_guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(WASM_SERIALIZED_BYTES_MUTEX.p())));
-            UnorderedSetUsize::insert_copy(WASM_SERIALIZED_BYTES_HASHES.p(), &raw const hash);
+            UnorderedSetUsize::insert_copy_2(WASM_SERIALIZED_BYTES_HASHES.p(), &raw const hash);
         }
-        ReturnValue::<Value>::set_local::<ArrayBuffer>(
-            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            array_buffer,
-        );
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), array_buffer);
     }
 
     pub unsafe fn wasm_deserialize_module(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-        if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+        if __atomic_base::exchange(
             PRINT_WARNING.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
             false,
             MEMORY_ORDER_RELAXED,
         ) {
-            print_f(
+            printf(
                 c"NOTE: d8.wasm.deserializeModule() is not safe against manipulated input. It's not VRP eligible.\n"
                     .as_ptr(),
                 rt::va!(),
@@ -7044,12 +6708,12 @@ impl Shell {
         }
         let i_isolate = isolate as *mut isolate::Isolate;
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        if !Value::is_array_buffer(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
-            throw_error::<38, 38>(isolate, rt::literal(b"First argument must be an ArrayBuffer\0"));
+        if !Value::is_array_buffer(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
+            throw_error::<38, _>(isolate, rt::literal(b"First argument must be an ArrayBuffer\0"));
             return;
         }
-        if !Value::is_typed_array(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1))) {
-            throw_error::<37, 37>(isolate, rt::literal(b"Second argument must be a TypedArray\0"));
+        if !Value::is_typed_array(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1))) {
+            throw_error::<37, _>(isolate, rt::literal(b"Second argument must be a TypedArray\0"));
             return;
         }
         let enabled_features = WasmEnabledFeatures::from_isolate(i_isolate);
@@ -7057,7 +6721,7 @@ impl Shell {
             CompileTimeImports,
             compile_time_imports = WasmJs::compile_time_imports_from_argument(
                 Utils::open_direct_handle_data(
-                    Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 2)) as *const Data
+                    Local::deref(&FunctionCallbackInfo::<Value>::index(info, 2)) as *const Data
                 ),
                 i_isolate,
                 enabled_features
@@ -7071,18 +6735,14 @@ impl Shell {
         let mut wire_bytes_view = FunctionCallbackInfo::<Value>::index(info, 1).as_array_buffer_view();
         // Note: These checks must be executed *after* evaluating compile time
         // imports, as that calls back into JS and can detach buffers.
-        if ArrayBufferBase::was_detached(
-            Local::<ArrayBuffer>::arrow(&raw const serialized_bytes_buffer) as *const ArrayBufferBase
-        ) {
-            throw_error::<27, 27>(isolate, rt::literal(b"First argument is detached\0"));
+        if ArrayBufferBase::was_detached(Local::arrow(&raw const serialized_bytes_buffer) as *const ArrayBufferBase) {
+            throw_error::<27, _>(isolate, rt::literal(b"First argument is detached\0"));
             return;
         }
-        if ArrayBufferBase::was_detached(Local::<ArrayBufferBase>::arrow(&ArrayBufferView::get_buffer(Local::<
-            ArrayBufferView,
-        >::arrow(
+        if ArrayBufferBase::was_detached(Local::arrow(&ArrayBufferView::get_buffer(Local::arrow(
             &raw const wire_bytes_view,
         )))) {
-            throw_error::<37, 37>(isolate, rt::literal(b"Second argument's buffer is detached\0"));
+            throw_error::<37, _>(isolate, rt::literal(b"Second argument's buffer is detached\0"));
             return;
         }
         // Make copies of the provided buffers, to avoid manipulation during
@@ -7094,14 +6754,14 @@ impl Shell {
             rt::temp!(t, UniqueArray<u8>);
             let wire_bytes_view = &raw mut wire_bytes_view;
             (move |ret: *mut UniqueArray<u8>| {
-                let length = ArrayBufferView::byte_length(Local::<ArrayBufferView>::arrow(wire_bytes_view));
-                <UniqueArray<u8>>::new_for_overwrite(ret, length);
+                let length = ArrayBufferView::byte_length(Local::arrow(wire_bytes_view));
+                UniqueArray::new_for_overwrite(ret, length);
                 let _vec = rt::guard(ret);
                 check_eq_3!(
                     length,
                     ArrayBufferView::copy_contents(
-                        Local::<ArrayBufferView>::arrow(wire_bytes_view),
-                        <UniqueArray<u8>>::data(ret) as *mut rt::c_void,
+                        Local::arrow(wire_bytes_view),
+                        UniqueArray::data(ret) as *mut rt::c_void,
                         length
                     ),
                     c"length == wire_bytes_view->CopyContents(vec.data(), length)"
@@ -7109,18 +6769,15 @@ impl Shell {
                 // `UniqueArray<uint8_t>` to `UniqueArray<const uint8_t>`.
                 core::mem::forget(_vec);
             })(t.p());
-            UniqueArray::<u8, *const u8>::construct_2(wire_bytes_vec, t.live());
+            UniqueArray::construct_2(wire_bytes_vec, t.live());
         }
         let _wire_bytes_vec = rt::guard(wire_bytes_vec);
         let mut serialized_bytes_vec = rt::room!(UniqueArray<u8>);
-        unique_copy_of_with_size::<u8>(
+        unique_copy_of_with_size(
             &raw mut serialized_bytes_vec,
-            ArrayBufferBase::data(
-                Local::<ArrayBuffer>::arrow(&raw const serialized_bytes_buffer) as *const ArrayBufferBase
-            ) as *const u8,
-            ArrayBufferBase::byte_length(
-                Local::<ArrayBuffer>::arrow(&raw const serialized_bytes_buffer) as *const ArrayBufferBase
-            ),
+            ArrayBufferBase::data(Local::arrow(&raw const serialized_bytes_buffer) as *const ArrayBufferBase)
+                as *const u8,
+            ArrayBufferBase::byte_length(Local::arrow(&raw const serialized_bytes_buffer) as *const ArrayBufferBase),
         );
         let _serialized_bytes_vec = rt::guard(&raw mut serialized_bytes_vec);
         // Check that we only try to deserialize bytes that we previously produced via
@@ -7131,15 +6788,15 @@ impl Shell {
         {
             let hash = (*Hasher::add_range_span_2(
                 Hasher::add_range_span(
-                    Hasher::add::<usize>(&mut Hasher::new(), UniqueArray::<u8, *const u8>::size(wire_bytes_vec)),
-                    UniqueArray::<u8, *const u8>::as_span(wire_bytes_vec),
+                    Hasher::add::<usize, usize, ()>(&mut Hasher::new(), UniqueArray::size(wire_bytes_vec)),
+                    UniqueArray::as_span(wire_bytes_vec),
                 ),
-                <UniqueArray<u8>>::as_span(&raw const serialized_bytes_vec),
+                <UniqueArray<u8>>::as_span_u8(&raw const serialized_bytes_vec),
             ))
             .hash();
             let _mutex_guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(WASM_SERIALIZED_BYTES_MUTEX.p())));
-            if UnorderedSetUsize::count(WASM_SERIALIZED_BYTES_HASHES.p(), &raw const hash) == 0 {
-                throw_error::<40, 40>(isolate, rt::literal(b"Trying to deserialize manipulated bytes\0"));
+            if UnorderedSetUsize::count_2(WASM_SERIALIZED_BYTES_HASHES.p(), &raw const hash) == 0 {
+                throw_error::<40, _>(isolate, rt::literal(b"Trying to deserialize manipulated bytes\0"));
                 return;
             }
         }
@@ -7147,8 +6804,8 @@ impl Shell {
         // For correctness fuzzing, the `serializeModule` function always returns an
         // empty buffer. We thus have to accept this empty buffer again here, and
         // compile the wire bytes directly.
-        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
-            check!(<UniqueArray<u8>>::empty(&raw const serialized_bytes_vec), c"serialized_bytes_vec.empty()");
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
+            check!(UniqueArray::empty(&raw const serialized_bytes_vec), c"serialized_bytes_vec.empty()");
             rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, c"d8.wasm.deserializeModule".as_ptr()));
             if {
                 rt::temp!(t, CompileTimeImports);
@@ -7163,11 +6820,11 @@ impl Shell {
                     },
                     &raw mut thrower,
                     {
-                        UniqueArray::<u8, *const u8>::construct(t_2.p(), wire_bytes_vec);
+                        UniqueArray::construct(t_2.p(), wire_bytes_vec);
                         t_2.live()
                     },
                     string_view::new(),
-                    MaybeDirectHandle::<Map>::new(),
+                    MaybeDirectHandle::new(),
                 )
                 .to_handle(&raw mut module_object)
             } {
@@ -7176,13 +6833,14 @@ impl Shell {
                 check!(ErrorThrower::error(&raw const thrower), c"thrower.error()");
                 return;
             }
+            rt::dcheck!(!ErrorThrower::error(&raw const thrower));
         } else {
             // Note that {wasm::deserialize_native_module} will allocate. We assume the
             // JSArrayBuffer backing store doesn't get relocated.
             if !deserialize_native_module(
                 i_isolate,
                 enabled_features,
-                ConstVector::<u8>::from_span_2(<UniqueArray<u8>>::as_span(&raw const serialized_bytes_vec)),
+                ConstVector::from_span_2(<UniqueArray<u8>>::as_span_u8(&raw const serialized_bytes_vec)),
                 wire_bytes_vec,
                 compile_time_imports,
                 string_view::new(),
@@ -7192,14 +6850,14 @@ impl Shell {
                 // Deserialization failed, probably because of mismatched compile time
                 // imports. Invalid wire bytes are unlikely because of the hash check
                 // above.
-                throw_error::<76, 76>(
+                throw_error::<76, _>(
                     isolate,
                     rt::literal(b"Deserialization failed, probably because of mismatched compile time imports\0"),
                 );
                 return;
             }
         }
-        ReturnValue::<Value>::set_local::<WasmModuleObject>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Utils::to_local_wasm_module_object(module_object),
         );
@@ -7210,19 +6868,20 @@ pub static PRINT_WARNING: rt::Global<AtomicBool> = rt::Global::new(AtomicBool {
     base: __atomic_base::<bool, __cxx_atomic_base_impl<bool>> {
         __a: __cxx_atomic_impl::<bool, __cxx_atomic_base_impl<bool>> {
             base: __cxx_atomic_base_impl::<bool> { __a_value: true },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
-    _of: std::marker::PhantomData,
+    _of: PhantomData,
 });
 
 impl Shell {
     pub unsafe fn profiler_set_on_profile_end_listener(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        if !Value::is_function(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
-            throw_error::<47, 47>(isolate, rt::literal(b"The OnProfileEnd listener has to be a function\0"));
+        if !Value::is_function(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
+            throw_error::<47, _>(isolate, rt::literal(b"The OnProfileEnd listener has to be a function\0"));
             return;
         }
         let _lock_guard = rt::scoped(MutexGuard::new(PROFILER_END_CALLBACK_LOCK.p()));
@@ -7233,20 +6892,17 @@ impl Shell {
             make_pair_global::<Function, Context>(
                 t_3.p(),
                 {
-                    *t.p() = Global::<Function>::with_isolate(
-                        isolate,
-                        FunctionCallbackInfo::<Value>::index(info, 0).as_function(),
-                    );
+                    *t.p() = Global::with_isolate(isolate, FunctionCallbackInfo::<Value>::index(info, 0).as_function());
                     t.live()
                 },
                 {
-                    *t_2.p() = Global::<Context>::with_isolate(isolate, Isolate::get_current_context(isolate));
+                    *t_2.p() = Global::with_isolate(isolate, Isolate::get_current_context(isolate));
                     t_2.live()
                 },
             );
             let a = t_3.live();
             pair::<Global<Function>, Global<Context>>::assign_move_function(
-                MapFunction::index_copy_function(PROFILER_END_CALLBACK.p(), &raw const isolate),
+                MapFunction::index_copy(PROFILER_END_CALLBACK.p(), &raw const isolate),
                 a,
             );
         }
@@ -7254,12 +6910,8 @@ impl Shell {
 
     pub unsafe fn has_on_profile_end_listener(isolate: *mut Isolate) -> bool {
         let _lock_guard = rt::scoped(MutexGuard::new(PROFILER_END_CALLBACK_LOCK.p()));
-        ne::<
-            *mut Isolate,
-            pair<Global<Function>, Global<Context>>,
-            __tree_node<ValueTypeFunction, PairIsolateConstFunction>,
-        >(
-            MapFunction::find_mut_2(PROFILER_END_CALLBACK.p(), &raw const isolate),
+        ne(
+            MapFunction::find_mut(PROFILER_END_CALLBACK.p(), &raw const isolate),
             MapFunction::end_mut(PROFILER_END_CALLBACK.p()),
         )
     }
@@ -7267,7 +6919,7 @@ impl Shell {
     pub unsafe fn reset_on_profile_end_listener(isolate: *mut Isolate) {
         {
             let _lock_guard = rt::scoped(MutexGuard::new(PROFILER_END_CALLBACK_LOCK.p()));
-            MapFunction::erase_k_isolate(PROFILER_END_CALLBACK.p(), &raw const isolate);
+            MapFunction::erase_value_isolate(PROFILER_END_CALLBACK.p(), &raw const isolate);
         }
         // If the inspector is enabled, then the installed console is not the
         // D8Console.
@@ -7291,7 +6943,7 @@ impl Shell {
         let i_isolate = isolate as *mut isolate::Isolate;
         DescriptorLookupCache::clear(isolate::Isolate::descriptor_lookup_cache(i_isolate));
         CompilationCache::clear(isolate::Isolate::compilation_cache(i_isolate));
-        isolate::Isolate::set_force_slow_path(i_isolate, V8_FLAGS.force_slow_path.to_bool());
+        isolate::Isolate::set_force_slow_path(i_isolate, V8_FLAGS.force_slow_path.to_value());
         Heap::reset_allocation_timeouts(isolate::Isolate::heap_mut(i_isolate));
         Self::reset_on_profile_end_listener(isolate);
     }
@@ -7312,27 +6964,24 @@ impl Shell {
 
     pub unsafe fn trigger_on_profile_end_listener(isolate: *mut Isolate, profile: *mut string) {
         check!(Self::has_on_profile_end_listener(isolate), c"HasOnProfileEndListener(isolate)");
-        let mut argv: [Local<Value>; 1] = [Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(
-            &mut String::new_from_utf8(isolate, string::c_str(profile), NewStringType::Normal, -1),
+        let mut argv: [Local<Value>; 1] = [Local::<Value>::from_local(MaybeLocal::to_local_checked(
+            &mut String::new_from_utf8(isolate, string::c_str_i8(profile), NewStringType::Normal, -1),
         ))];
         let callback: Local<Function>;
         let context: Local<Context>;
         {
             let _lock_guard = rt::scoped(MutexGuard::new(PROFILER_END_CALLBACK_LOCK.p()));
-            let callback_pair = MapFunction::index_copy_function(PROFILER_END_CALLBACK.p(), &raw const isolate);
-            callback = PersistentBase::<Function>::get(
+            let callback_pair = MapFunction::index_copy(PROFILER_END_CALLBACK.p(), &raw const isolate);
+            callback = PersistentBase::<Function>::get_function(
                 &raw mut (*callback_pair).first as *const PersistentBase<Function>,
                 isolate,
             );
-            context = PersistentBase::<Context>::get(
-                &raw mut (*callback_pair).second as *const PersistentBase<Context>,
-                isolate,
-            );
+            context = PersistentBase::get(&raw mut (*callback_pair).second as *const PersistentBase<Context>, isolate);
         }
         rt::object!(try_catch = TryCatch::construct(isolate));
         TryCatch::set_verbose(try_catch, true);
-        use_2!(Use::new::<MaybeLocal<Value>>(&mut Function::call(
-            Local::<Function>::arrow(&raw const callback),
+        use_2!(Use::new(&mut Function::call(
+            Local::arrow(&raw const callback),
             context,
             Local::<Value>::from_local_primitive(undefined(isolate)),
             1,
@@ -7354,11 +7003,11 @@ pub unsafe fn write_to_file(file: *mut IOFILE, info: *const FunctionCallbackInfo
             rt::object!(try_catch = TryCatch::construct(isolate));
             let mut arg = FunctionCallbackInfo::<Value>::index(info, i);
             let mut str_obj = Local::<String>::new();
-            if Value::is_symbol(Local::<Value>::arrow(&raw const arg)) {
-                arg = Symbol::description(Local::<Symbol>::arrow(&arg.as_symbol()), isolate);
+            if Value::is_symbol(Local::arrow(&raw const arg)) {
+                arg = Symbol::description(Local::arrow(&arg.as_symbol()), isolate);
             }
-            if !MaybeLocal::<String>::to_local(
-                &Value::to_string(Local::<Value>::arrow(&raw const arg), Isolate::get_current_context(isolate)),
+            if !MaybeLocal::to_local(
+                &Value::to_string(Local::arrow(&raw const arg), Isolate::get_current_context(isolate)),
                 &raw mut str_obj,
             ) {
                 TryCatch::re_throw(try_catch);
@@ -7377,6 +7026,7 @@ pub unsafe fn write_to_file(file: *mut IOFILE, info: *const FunctionCallbackInfo
 }
 
 pub unsafe fn write_and_flush(file: *mut IOFILE, info: *const FunctionCallbackInfo<Value>) {
+    rt::dcheck!(validate_callback_info_value(info));
     write_to_file(file, info, 0);
     rt::fprintf(file, c"\n".as_ptr(), rt::va!());
     fflush(file);
@@ -7399,6 +7049,7 @@ impl Shell {
     /// Otherwise, convert arguments to UTF-8 strings, and write them to the file,
     /// separated by space.
     pub unsafe fn write_file(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         rt::object!(file_name = SafeUtf8Value::construct(isolate, FunctionCallbackInfo::<Value>::index(info, 0)));
         if !SafeUtf8Value::to_bool(file_name) {
@@ -7406,38 +7057,34 @@ impl Shell {
         }
         let file: *mut IOFILE;
         if FunctionCallbackInfo::<Value>::length(info) == 2
-            && (Value::is_array_buffer(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
-                || Value::is_array_buffer_view(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1))))
+            && (Value::is_array_buffer(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
+                || Value::is_array_buffer_view(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1))))
         {
             file = fopen(SafeUtf8Value::deref(file_name), c"wb".as_ptr());
             if file.is_null() {
-                throw_error::<19, 19>(isolate, rt::literal(b"Error opening file\0"));
+                throw_error::<19, _>(isolate, rt::literal(b"Error opening file\0"));
                 return;
             }
             let data: *mut rt::c_void;
             let length: usize;
-            if Value::is_array_buffer(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1))) {
+            if Value::is_array_buffer(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1))) {
                 let buffer = Local::<ArrayBuffer>::cast(FunctionCallbackInfo::<Value>::index(info, 1));
-                length = ArrayBufferBase::byte_length(
-                    Local::<ArrayBuffer>::arrow(&raw const buffer) as *const ArrayBufferBase
-                );
-                data = ArrayBufferBase::data(Local::<ArrayBuffer>::arrow(&raw const buffer) as *const ArrayBufferBase);
+                length = ArrayBufferBase::byte_length(Local::arrow(&raw const buffer) as *const ArrayBufferBase);
+                data = ArrayBufferBase::data(Local::arrow(&raw const buffer) as *const ArrayBufferBase);
             } else {
                 let buffer_view = Local::<ArrayBufferView>::cast(FunctionCallbackInfo::<Value>::index(info, 1));
-                length = ArrayBufferView::byte_length(Local::<ArrayBufferView>::arrow(&raw const buffer_view));
-                data = (ArrayBufferBase::data(Local::<ArrayBufferBase>::arrow(&ArrayBufferView::get_buffer(Local::<
-                    ArrayBufferView,
-                >::arrow(
+                length = ArrayBufferView::byte_length(Local::arrow(&raw const buffer_view));
+                data = (ArrayBufferBase::data(Local::arrow(&ArrayBufferView::get_buffer(Local::arrow(
                     &raw const buffer_view,
                 )))) as *mut u8)
-                    .add(ArrayBufferView::byte_offset(Local::<ArrayBufferView>::arrow(&raw const buffer_view)))
+                    .add(ArrayBufferView::byte_offset(Local::arrow(&raw const buffer_view)))
                     as *mut rt::c_void;
             }
             fwrite(data, 1, length, file);
         } else {
             file = fopen(SafeUtf8Value::deref(file_name), c"w".as_ptr());
             if file.is_null() {
-                throw_error::<19, 19>(isolate, rt::literal(b"Error opening file\0"));
+                throw_error::<19, _>(isolate, rt::literal(b"Error opening file\0"));
                 return;
             }
             write_to_file(file, info, 1);
@@ -7446,6 +7093,7 @@ impl Shell {
     }
 
     pub unsafe fn read_file(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         rt::object!(file_name = SafeUtf8Value::construct(isolate, FunctionCallbackInfo::<Value>::index(info, 0)));
         if !SafeUtf8Value::to_bool(file_name) {
@@ -7462,25 +7110,26 @@ impl Shell {
             }
         }
         let mut source = Local::<String>::new();
-        if !MaybeLocal::<String>::to_local(
+        if !MaybeLocal::to_local(
             &Self::read_file_isolate(isolate, SafeUtf8Value::deref(file_name), true),
             &raw mut source,
         ) {
             return;
         }
-        ReturnValue::<Value>::set_local::<String>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), source);
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), source);
     }
 
     pub unsafe fn create_wasm_memory_map_descriptor(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         check_3!(V8_FLAGS.wasm_memory_control, c"i::v8_flags.wasm_memory_control");
+        rt::dcheck!(validate_callback_info_value(info));
         rt::object!(file_name = SafeUtf8Value::construct(isolate, FunctionCallbackInfo::<Value>::index(info, 0)));
         if !SafeUtf8Value::to_bool(file_name) {
             return;
         }
         let file_descriptor = open64(SafeUtf8Value::deref(file_name), 2);
         let wasm_fd = file_descriptor;
-        ReturnValue::<Value>::set_local::<WasmMemoryMapDescriptor>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             WasmMemoryMapDescriptor::make(isolate, wasm_fd),
         );
@@ -7498,11 +7147,11 @@ impl Shell {
             // If fgets gets an error, throw and give up.
             let input = fgets(buffer as *mut i8, BUFFER_SIZE, *stdin.p());
             if ferror(*stdin.p()) != 0 {
-                throw_error::<31, 31>(isolate, rt::literal(b"Error while reading from stdin\0"));
+                throw_error::<31, _>(isolate, rt::literal(b"Error while reading from stdin\0"));
                 return MaybeLocal::new();
             }
             if input.is_null() {
-                if String::length(Local::<String>::arrow(&raw const accumulator)) == 0 {
+                if String::length(Local::arrow(&raw const accumulator)) == 0 {
                     return MaybeLocal::new();
                 }
                 return MaybeLocal::from_local(accumulator);
@@ -7514,7 +7163,7 @@ impl Shell {
                 accumulator = String::concat(
                     isolate,
                     accumulator,
-                    MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+                    MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                         isolate,
                         buffer as *const i8,
                         NewStringType::Normal,
@@ -7526,7 +7175,7 @@ impl Shell {
                 accumulator = String::concat(
                     isolate,
                     accumulator,
-                    MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+                    MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                         isolate,
                         buffer as *const i8,
                         NewStringType::Normal,
@@ -7537,7 +7186,7 @@ impl Shell {
                 return MaybeLocal::from_local(String::concat(
                     isolate,
                     accumulator,
-                    MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+                    MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                         isolate,
                         buffer as *const i8,
                         NewStringType::Normal,
@@ -7546,7 +7195,7 @@ impl Shell {
                 ));
             }
             if accumulator.base.base.is_empty() {
-                throw_error::<22, 22>(isolate, rt::literal(b"String limit exceeded\0"));
+                throw_error::<22, _>(isolate, rt::literal(b"String limit exceeded\0"));
                 return MaybeLocal::new();
             }
         }
@@ -7557,6 +7206,7 @@ pub const BUFFER_SIZE: i32 = 256;
 
 impl Shell {
     pub unsafe fn execute_file(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let mut i: i32 = 0;
         while i < FunctionCallbackInfo::<Value>::length(info) {
@@ -7576,7 +7226,7 @@ impl Shell {
                     &ShellSource::from_file(SafeUtf8Value::deref(file_name)),
                     SafeUtf8Value::string(file_name),
                     ReportExceptions::NoReportExceptions,
-                    std::ptr::null_mut::<Global<Value>>(),
+                    ptr::null_mut(),
                 ) {
                     return;
                 }
@@ -7602,8 +7252,8 @@ impl SetTimeoutTask {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(SET_TIMEOUT_TASK_VTABLE);
-        Global::<Function>::destroy(&raw mut (*this).callback);
-        Global::<Context>::destroy(&raw mut (*this).context);
+        Global::destroy(&raw mut (*this).callback);
+        Global::destroy(&raw mut (*this).context);
         Task::destroy(this as *mut Task);
     }
 }
@@ -7616,8 +7266,8 @@ impl SetTimeoutTask {
         let mut this = Self {
             base: Task::new(),
             isolate,
-            context: Global::<Context>::with_isolate(isolate, context),
-            callback: Global::<Function>::with_isolate(isolate, callback),
+            context: Global::with_isolate(isolate, context),
+            callback: Global::with_isolate(isolate, callback),
         };
         this.base.vptr = rt::table!(SET_TIMEOUT_TASK_VTABLE);
         this
@@ -7626,15 +7276,15 @@ impl SetTimeoutTask {
     #[inline]
     pub unsafe fn run(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new((*this).isolate));
-        let context = PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate);
-        let callback = PersistentBase::<Function>::get(&raw const (*this).callback.base, (*this).isolate);
+        let context = PersistentBase::get(&raw const (*this).context.base, (*this).isolate);
+        let callback = PersistentBase::<Function>::get_function(&raw const (*this).callback.base, (*this).isolate);
         rt::object!(context_scope = ContextScope::construct(context));
-        use_2!(Use::new::<MaybeLocal<Value>>(&mut Function::call(
-            Local::<Function>::arrow(&raw const callback),
+        use_2!(Use::new(&mut Function::call(
+            Local::arrow(&raw const callback),
             context,
             Local::<Value>::from_local_primitive(undefined((*this).isolate)),
             0,
-            std::ptr::null_mut::<Local<Value>>()
+            ptr::null_mut()
         )));
     }
 }
@@ -7649,7 +7299,7 @@ pub struct SetTimeoutTaskVtable {
 
 pub static SET_TIMEOUT_TASK_VTABLE: rt::Const<(rt::VTable<SetTimeoutTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SetTimeoutTaskVtable {
         destroy: SetTimeoutTask::destroy,
         delete: |p0| unsafe {
@@ -7662,13 +7312,14 @@ pub static SET_TIMEOUT_TASK_VTABLE: rt::Const<(rt::VTable<SetTimeoutTaskVtable>,
 
 impl Shell {
     pub unsafe fn set_timeout(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-        ReturnValue::<Value>::set_local::<Number>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Number::make_i32(isolate, 0),
         );
         if FunctionCallbackInfo::<Value>::length(info) == 0
-            || !Value::is_function(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+            || !Value::is_function(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
             return;
         }
@@ -7676,14 +7327,10 @@ impl Shell {
         let context = Isolate::get_current_context(isolate);
         TaskRunner::post_task(
             rt::scoped(Platform::get_foreground_task_runner((*G_PLATFORM.p()).arrow(), isolate)).0.arrow(),
-            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<
-                unique_ptr<SetTimeoutTask, default_delete<SetTimeoutTask>>,
-                SetTimeoutTask,
-            >(
-                &mut rt::scoped(make_unique::<
-                    SetTimeoutTask,
-                    unique_ptr<SetTimeoutTask, default_delete<SetTimeoutTask>>,
-                >(SetTimeoutTask::new(isolate, context, callback)))
+            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(
+                &mut rt::scoped(make_unique::<_, unique_ptr<SetTimeoutTask, default_delete<SetTimeoutTask>>>(
+                    SetTimeoutTask::new(isolate, context, callback),
+                ))
                 .0,
             ),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_VALUE.p() }),
@@ -7693,10 +7340,12 @@ impl Shell {
     pub unsafe fn get_continuation_preserved_embedder_data(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let mut data = Isolate::get_continuation_preserved_embedder_data(isolate);
-        if !Data::is_value(Local::<Data>::arrow(&raw const data)) {
+        rt::dcheck!(!data.base.base.is_empty());
+        if !Data::is_value(Local::arrow(&raw const data)) {
             data = Local::<Data>::from_local_primitive(undefined(isolate));
         }
-        ReturnValue::<Value>::set_local::<Value>(
+        rt::dcheck!(!data.base.base.is_empty());
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Local::<Value>::cast_data(data),
         );
@@ -7704,9 +7353,9 @@ impl Shell {
 
     pub unsafe fn get_extras_binding_object(info: *const FunctionCallbackInfo<Value>) {
         let context = Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info));
-        ReturnValue::<Value>::set_local::<Object>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            Context::get_extras_binding_object(Local::<Context>::arrow(&raw const context)),
+            Context::get_extras_binding_object(Local::arrow(&raw const context)),
         );
     }
 
@@ -7720,29 +7369,24 @@ impl Shell {
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let i_isolate = isolate as *mut isolate::Isolate;
         if FunctionCallbackInfo::<Value>::length(info) > index
-            && Value::is_object(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, index)))
+            && Value::is_object(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, index)))
         {
             let object = FunctionCallbackInfo::<Value>::index(info, index).as_();
             let context = Isolate::get_current_context(isolate);
             let mut value = Local::<Value>::new();
-            if !MaybeLocal::<Value>::to_local(
-                &try_get_value(isolate, context, object, c"type".as_ptr()),
-                &raw mut value,
-            ) {
+            if !MaybeLocal::to_local(&try_get_value(isolate, context, object, c"type".as_ptr()), &raw mut value) {
                 if isolate::Isolate::has_exception(i_isolate) {
                     return false;
                 }
                 *code_type = ShellCodeType::None;
                 return true;
             }
-            if !Value::is_string(Local::<Value>::arrow(&raw const value)) {
+            if !Value::is_string(Local::arrow(&raw const value)) {
                 *code_type = ShellCodeType::Invalid;
                 return true;
             }
-            let worker_type_string = MaybeLocal::<String>::to_local_checked(&mut Value::to_string(
-                Local::<Value>::arrow(&raw const value),
-                context,
-            ));
+            let worker_type_string =
+                MaybeLocal::to_local_checked(&mut Value::to_string(Local::arrow(&raw const value), context));
             rt::object!(str_ = Utf8Value::construct(isolate, Local::<Value>::from_local(worker_type_string)));
             if strcmp(c"classic".as_ptr(), Utf8Value::deref_mut(str_)) == 0 {
                 *code_type = ShellCodeType::FileName;
@@ -7754,10 +7398,7 @@ impl Shell {
                 *code_type = ShellCodeType::Invalid;
             }
             if !arguments.is_null() {
-                if !MaybeLocal::<Value>::to_local(
-                    &try_get_value(isolate, context, object, c"arguments".as_ptr()),
-                    arguments,
-                ) {
+                if !MaybeLocal::to_local(&try_get_value(isolate, context, object, c"arguments".as_ptr()), arguments) {
                     if isolate::Isolate::has_exception(i_isolate) {
                         return false;
                     }
@@ -7776,80 +7417,75 @@ impl Shell {
         isolate: *mut Isolate,
     ) -> bool {
         let context = Isolate::get_current_context(isolate);
-        let maybe_function_string =
-            Function::function_proto_to_string(Local::<Function>::arrow(&raw const function), context);
+        let maybe_function_string = Function::function_proto_to_string(Local::arrow(&raw const function), context);
         let mut function_string = Local::<String>::new();
-        if !MaybeLocal::<String>::to_local(&raw const maybe_function_string, &raw mut function_string) {
-            throw_error::<37, 37>(isolate, rt::literal(b"Failed to convert function to string\0"));
+        if !MaybeLocal::to_local(&raw const maybe_function_string, &raw mut function_string) {
+            throw_error::<37, _>(isolate, rt::literal(b"Failed to convert function to string\0"));
             return false;
         }
-        *source = String::new_from_utf8_literal_with_type::<2, 2>(isolate, rt::literal(b"(\0"), NewStringType::Normal);
+        *source = String::new_from_utf8_literal_with_type::<2, _>(isolate, rt::literal(b"(\0"), NewStringType::Normal);
         *source = String::concat(isolate, *source, function_string);
         if (*source).base.base.is_empty() {
-            throw_error::<22, 22>(isolate, rt::literal(b"String limit exceeded\0"));
+            throw_error::<22, _>(isolate, rt::literal(b"String limit exceeded\0"));
             return false;
         }
         let middle =
-            String::new_from_utf8_literal_with_type::<3, 3>(isolate, rt::literal(b")(\0"), NewStringType::Normal);
+            String::new_from_utf8_literal_with_type::<3, _>(isolate, rt::literal(b")(\0"), NewStringType::Normal);
         *source = String::concat(isolate, *source, middle);
         if (*source).base.base.is_empty() {
-            throw_error::<22, 22>(isolate, rt::literal(b"String limit exceeded\0"));
+            throw_error::<22, _>(isolate, rt::literal(b"String limit exceeded\0"));
             return false;
         }
-        if !arguments.base.base.is_empty() && !Value::is_undefined(Local::<Value>::arrow(&raw const arguments)) {
-            if !Value::is_array(Local::<Value>::arrow(&raw const arguments)) {
-                throw_error::<29, 29>(isolate, rt::literal(b"'arguments' must be an array\0"));
+        if !arguments.base.base.is_empty() && !Value::is_undefined(Local::arrow(&raw const arguments)) {
+            if !Value::is_array(Local::arrow(&raw const arguments)) {
+                throw_error::<29, _>(isolate, rt::literal(b"'arguments' must be an array\0"));
                 return false;
             }
             let comma =
-                String::new_from_utf8_literal_with_type::<2, 2>(isolate, rt::literal(b",\0"), NewStringType::Normal);
+                String::new_from_utf8_literal_with_type::<2, _>(isolate, rt::literal(b",\0"), NewStringType::Normal);
             let array = arguments.as_array();
             let mut i: u32 = 0;
-            while i < Array::length(Local::<Array>::arrow(&raw const array)) {
+            while i < Array::length(Local::arrow(&raw const array)) {
                 if i > 0 {
                     *source = String::concat(isolate, *source, comma);
                     if (*source).base.base.is_empty() {
-                        throw_error::<22, 22>(isolate, rt::literal(b"String limit exceeded\0"));
+                        throw_error::<22, _>(isolate, rt::literal(b"String limit exceeded\0"));
                         return false;
                     }
                 }
-                let maybe_argument =
-                    Object::get_u32(Local::<Array>::arrow(&raw const array) as *mut Object, context, i);
+                let maybe_argument = Object::get_u32(Local::arrow(&raw const array) as *mut Object, context, i);
                 let mut argument = Local::<Value>::new();
-                if !MaybeLocal::<Value>::to_local(&raw const maybe_argument, &raw mut argument) {
-                    throw_error::<23, 23>(isolate, rt::literal(b"Failed to get argument\0"));
+                if !MaybeLocal::to_local(&raw const maybe_argument, &raw mut argument) {
+                    throw_error::<23, _>(isolate, rt::literal(b"Failed to get argument\0"));
                     return false;
                 }
-                if !Value::is_object(Local::<Value>::arrow(&raw const argument))
-                    && !Value::is_primitive(Local::<Value>::arrow(&raw const argument))
+                if !Value::is_object(Local::arrow(&raw const argument))
+                    && !Value::is_primitive(Local::arrow(&raw const argument))
                 {
-                    throw_error::<53, 53>(
+                    throw_error::<53, _>(
                         isolate,
                         rt::literal(b"Invalid argument, must be a JSON-serializable object\0"),
                     );
                     return false;
                 }
                 let mut argument_string = Local::<String>::new();
-                if !MaybeLocal::<String>::to_local(
-                    &JSON::stringify(context, argument, Local::<String>::new()),
-                    &raw mut argument_string,
-                ) {
-                    throw_error::<37, 37>(isolate, rt::literal(b"Failed to convert argument to string\0"));
+                if !MaybeLocal::to_local(&JSON::stringify(context, argument, Local::new()), &raw mut argument_string) {
+                    throw_error::<37, _>(isolate, rt::literal(b"Failed to convert argument to string\0"));
                     return false;
                 }
                 *source = String::concat(isolate, *source, argument_string);
                 if (*source).base.base.is_empty() {
-                    throw_error::<22, 22>(isolate, rt::literal(b"String limit exceeded\0"));
+                    throw_error::<22, _>(isolate, rt::literal(b"String limit exceeded\0"));
                     return false;
                 }
                 i += 1;
             }
         }
         let suffix =
-            String::new_from_utf8_literal_with_type::<2, 2>(isolate, rt::literal(b")\0"), NewStringType::Normal);
+            String::new_from_utf8_literal_with_type::<2, _>(isolate, rt::literal(b")\0"), NewStringType::Normal);
         *source = String::concat(isolate, *source, suffix);
         if (*source).base.base.is_empty() {
-            throw_error::<22, 22>(isolate, rt::literal(b"String limit exceeded\0"));
+            throw_error::<22, _>(isolate, rt::literal(b"String limit exceeded\0"));
             return false;
         }
         true
@@ -7875,7 +7511,7 @@ impl Shell {
         }
         match code_type {
             ShellCodeType::Function => {
-                if !Value::is_function(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, index))) {
+                if !Value::is_function(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, index))) {
                     return MaybeLocal::new();
                 }
                 // Source: ( function_to_string )( params )
@@ -7889,13 +7525,13 @@ impl Shell {
                 }
             }
             ShellCodeType::FileName => {
-                if !Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, index))) {
+                if !Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, index))) {
                     return MaybeLocal::new();
                 }
                 rt::object!(
                     filename = Utf8Value::construct(isolate, FunctionCallbackInfo::<Value>::index(info, index))
                 );
-                if !MaybeLocal::<String>::to_local(
+                if !MaybeLocal::to_local(
                     &Self::read_file_isolate(isolate, Utf8Value::deref_mut(filename), true),
                     &raw mut source,
                 ) {
@@ -7903,45 +7539,46 @@ impl Shell {
                 }
             }
             ShellCodeType::String => {
-                if !Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, index))) {
+                if !Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, index))) {
                     return MaybeLocal::new();
                 }
                 source = FunctionCallbackInfo::<Value>::index(info, index).as_string();
             }
-            ShellCodeType::None | ShellCodeType::Invalid => return MaybeLocal::<String>::new(),
+            ShellCodeType::None | ShellCodeType::Invalid => return MaybeLocal::new(),
         }
         MaybeLocal::from_local(source)
     }
 
     pub unsafe fn worker_new(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         if FunctionCallbackInfo::<Value>::length(info) < 1
-            || (!Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
-                && !Value::is_function(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))))
+            || (!Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+                && !Value::is_function(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))))
         {
-            throw_error::<44, 44>(isolate, rt::literal(b"1st argument must be a string or a function\0"));
+            throw_error::<44, _>(isolate, rt::literal(b"1st argument must be a string or a function\0"));
             return;
         }
         let mut source = Local::<String>::new();
-        if !MaybeLocal::<String>::to_local(&Self::read_source(info, 0, ShellCodeType::FileName), &raw mut source) {
+        if !MaybeLocal::to_local(&Self::read_source(info, 0, ShellCodeType::FileName), &raw mut source) {
             if isolate::Isolate::has_exception(isolate as *mut isolate::Isolate) {
                 return;
             }
-            throw_error::<17, 17>(isolate, rt::literal(b"Invalid argument\0"));
+            throw_error::<17, _>(isolate, rt::literal(b"Invalid argument\0"));
             return;
         }
         if !FunctionCallbackInfo::<Value>::is_construct_call(info) {
-            throw_error::<36, 36>(isolate, rt::literal(b"Worker must be constructed with new\0"));
+            throw_error::<36, _>(isolate, rt::literal(b"Worker must be constructed with new\0"));
             return;
         }
         // Initialize the embedder field to 0; if we return early without
         // creating a new Worker (because the main thread is terminating) we can
         // early-out from the instance calls.
         Object::set_internal_field(
-            Local::<Object>::arrow(&FunctionCallbackInfo::<Value>::this_(info)),
+            Local::arrow(&FunctionCallbackInfo::<Value>::this_(info)),
             0,
-            Local::<Data>::from_local_integer(Integer::make(isolate, 0)),
+            Local::from_local_integer(Integer::make(isolate, 0)),
         );
         {
             // Don't allow workers to create more workers if the main thread
@@ -7957,23 +7594,23 @@ impl Shell {
             }
             rt::object!(script = Utf8Value::construct(isolate, Local::<Value>::from_local(source)));
             if Utf8Value::deref_mut(script).is_null() || Utf8Value::length(script) > String::MAX_LENGTH as usize {
-                throw_error::<24, 24>(isolate, rt::literal(b"Can't get worker script\0"));
+                throw_error::<24, _>(isolate, rt::literal(b"Can't get worker script\0"));
                 return;
             }
             // The C++ worker object's lifetime is shared between the
             // CppGCManaged<Worker> object on the heap, which the JavaScript object
             // points to, and an internal std::shared_ptr in the worker thread itself.
-            rt::scoped!(shared_ptr<Worker>, worker = memory::make_shared(isolate, Utf8Value::deref_mut(script)));
+            rt::scoped!(shared_ptr<Worker>, worker = make_shared(isolate, Utf8Value::deref_mut(script)));
             let i_isolate = isolate as *mut isolate::Isolate;
             let worker_size_estimate = (4i32 * 1024 * 1024) as usize; // stack + heap.
             let managed = DirectHandle::<objects::Object>::from_handle_worker(CppGCManaged::<Worker>::create(
                 i_isolate,
                 worker_size_estimate,
-                <shared_ptr<Worker>>::new_copy(worker),
+                shared_ptr::new_copy(worker),
                 AllocationType::Young,
             ));
             Object::set_internal_field(
-                Local::<Object>::arrow(&FunctionCallbackInfo::<Value>::this_(info)),
+                Local::arrow(&FunctionCallbackInfo::<Value>::this_(info)),
                 0,
                 Local::<Data>::from_local_value(Utils::to_local_object(managed)),
             );
@@ -7982,26 +7619,27 @@ impl Shell {
             } else {
                 ThreadPriority::Default
             };
-            if !Worker::start_worker_thread(isolate, <shared_ptr<Worker>>::new_copy(worker), priority) {
-                throw_error::<19, 19>(isolate, rt::literal(b"Can't start thread\0"));
+            if !Worker::start_worker_thread(isolate, shared_ptr::new_copy(worker), priority) {
+                throw_error::<19, _>(isolate, rt::literal(b"Can't start thread\0"));
                 return;
             }
-            PerIsolateData::register_worker(PerIsolateData::get(isolate), <shared_ptr<Worker>>::new_copy(worker));
+            PerIsolateData::register_worker(PerIsolateData::get(isolate), shared_ptr::new_copy(worker));
         }
     }
 
     pub unsafe fn worker_post_message(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         if FunctionCallbackInfo::<Value>::length(info) < 1 {
-            throw_error::<17, 17>(isolate, rt::literal(b"Invalid argument\0"));
+            throw_error::<17, _>(isolate, rt::literal(b"Invalid argument\0"));
             return;
         }
         rt::scoped!(
             CppGCManagedPtr<Worker>,
             worker = get_worker_from_internal_field(isolate, FunctionCallbackInfo::<Value>::this_(info))
         );
-        if !CppGCManagedPtr::<Worker>::to_bool(&raw const worker) {
+        if !CppGCManagedPtr::to_bool(&raw const worker) {
             return;
         }
         let message = FunctionCallbackInfo::<Value>::index(info, 0);
@@ -8012,37 +7650,29 @@ impl Shell {
         };
         rt::scoped!(unique_ptr<SerializationData, default_delete<SerializationData>>, data = Self::serialize_value(isolate, message, transfer));
         if data.to_bool() {
-            Worker::post_message(
-                CppGCManagedPtr::<Worker>::arrow_mut(&raw mut worker),
-                unique_ptr::<SerializationData, default_delete<SerializationData>>::new_move(&raw mut data),
-            );
+            Worker::post_message(CppGCManagedPtr::arrow_mut(&raw mut worker), unique_ptr::new_move(&raw mut data));
         }
     }
 
     pub unsafe fn worker_get_message(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         rt::scoped!(
             CppGCManagedPtr<Worker>,
             worker = get_worker_from_internal_field(isolate, FunctionCallbackInfo::<Value>::this_(info))
         );
-        if !CppGCManagedPtr::<Worker>::to_bool(&raw const worker) {
+        if !CppGCManagedPtr::to_bool(&raw const worker) {
             return;
         }
-        rt::scoped!(unique_ptr<SerializationData, default_delete<SerializationData>>, data = Worker::get_message(CppGCManagedPtr::<Worker>::arrow_mut(&raw mut worker), isolate));
+        rt::scoped!(unique_ptr<SerializationData, default_delete<SerializationData>>, data = Worker::get_message(CppGCManagedPtr::arrow_mut(&raw mut worker), isolate));
         if data.to_bool() {
             let mut value = Local::<Value>::new();
-            if MaybeLocal::<Value>::to_local(
-                &Self::deserialize_value(
-                    isolate,
-                    unique_ptr::<SerializationData, default_delete<SerializationData>>::new_move(&raw mut data),
-                ),
+            if MaybeLocal::to_local(
+                &Self::deserialize_value(isolate, unique_ptr::new_move(&raw mut data)),
                 &raw mut value,
             ) {
-                ReturnValue::<Value>::set_local::<Value>(
-                    &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-                    value,
-                );
+                ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), value);
             }
         }
     }
@@ -8067,8 +7697,8 @@ impl OnMessageFromWorkerTask {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(ON_MESSAGE_FROM_WORKER_TASK_VTABLE);
         unique_ptr::<SerializationData, default_delete<SerializationData>>::destroy_2::<()>(&raw mut (*this).data);
-        Global::<Value>::destroy(&raw mut (*this).callback);
-        Global::<Context>::destroy(&raw mut (*this).context);
+        Global::destroy(&raw mut (*this).callback);
+        Global::destroy(&raw mut (*this).context);
         Task::destroy(this as *mut Task);
     }
 }
@@ -8087,9 +7717,9 @@ impl OnMessageFromWorkerTask {
         let mut this = Self {
             base: Task::new(),
             isolate,
-            context: Global::<Context>::with_isolate(isolate, context),
-            callback: Global::<Value>::with_isolate(isolate, callback),
-            data: unique_ptr::<SerializationData, default_delete<SerializationData>>::new_move(&raw mut data),
+            context: Global::with_isolate(isolate, context),
+            callback: Global::with_isolate(isolate, callback),
+            data: unique_ptr::new_move(&raw mut data),
         };
         this.base.vptr = rt::table!(ON_MESSAGE_FROM_WORKER_TASK_VTABLE);
         this
@@ -8098,31 +7728,29 @@ impl OnMessageFromWorkerTask {
     #[inline]
     pub unsafe fn run(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new((*this).isolate));
-        let context = PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate);
+        let context = PersistentBase::get(&raw const (*this).context.base, (*this).isolate);
         rt::object!(context_scope = ContextScope::construct(context));
         rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::DoNotRunMicrotasks));
-        let global = Context::global(Local::<Context>::arrow(&raw const context));
+        let global = Context::global(Local::arrow(&raw const context));
         // Get the message handler.
-        let onmessage = PersistentBase::<Value>::get(&raw const (*this).callback.base, (*this).isolate);
-        if !Value::is_function(Local::<Value>::arrow(&raw const onmessage)) {
+        let onmessage = PersistentBase::get(&raw const (*this).callback.base, (*this).isolate);
+        if !Value::is_function(Local::arrow(&raw const onmessage)) {
             return;
         }
         let onmessage_fun = onmessage.as_function();
         rt::object!(try_catch = TryCatch::construct((*this).isolate));
         TryCatch::set_verbose(try_catch, true);
         let mut value = Local::<Value>::new();
-        if MaybeLocal::<Value>::to_local(
-            &Shell::deserialize_value(
-                (*this).isolate,
-                unique_ptr::<SerializationData, default_delete<SerializationData>>::new_move(&raw mut (*this).data),
-            ),
+        if MaybeLocal::to_local(
+            &Shell::deserialize_value((*this).isolate, unique_ptr::new_move(&raw mut (*this).data)),
             &raw mut value,
         ) {
+            rt::dcheck!(!Isolate::is_execution_terminating((*this).isolate));
             let event = Object::make((*this).isolate);
-            Maybe::<bool>::to_checked(&Object::create_data_property(
-                Local::<Object>::arrow(&raw const event),
+            Maybe::to_checked(&Object::create_data_property(
+                Local::arrow(&raw const event),
                 context,
-                Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<5, 5>(
+                Local::from_local(String::new_from_utf8_literal_with_type::<5, _>(
                     (*this).isolate,
                     rt::literal(b"data\0"),
                     NewStringType::Internalized,
@@ -8131,9 +7759,9 @@ impl OnMessageFromWorkerTask {
             ));
             let mut argv: [Local<Value>; 1] = [Local::<Value>::from_local_object(event)];
             Function::call(
-                Local::<Function>::arrow(&raw const onmessage_fun),
+                Local::arrow(&raw const onmessage_fun),
                 context,
-                Local::<Value>::from_local_object(global),
+                Local::from_local_object(global),
                 1,
                 &raw mut argv as *mut Local<Value>,
             );
@@ -8152,7 +7780,7 @@ pub struct OnMessageFromWorkerTaskVtable {
 pub static ON_MESSAGE_FROM_WORKER_TASK_VTABLE: rt::Const<(rt::VTable<OnMessageFromWorkerTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OnMessageFromWorkerTaskVtable {
             destroy: OnMessageFromWorkerTask::destroy,
             delete: |p0| unsafe {
@@ -8184,7 +7812,7 @@ impl CheckMessageFromWorkerTask {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(CHECK_MESSAGE_FROM_WORKER_TASK_VTABLE);
-        <shared_ptr<Worker>>::destroy(&raw mut (*this).worker);
+        shared_ptr::destroy(&raw mut (*this).worker);
         Task::destroy(this as *mut Task);
     }
 }
@@ -8217,7 +7845,7 @@ impl CheckMessageFromWorkerTask {
             return;
         }
         rt::scoped!(unique_ptr<SerializationData, default_delete<SerializationData>>, result = unique_ptr::<SerializationData, default_delete<SerializationData>>::new());
-        while (*unique_ptr::<SerializationData, default_delete<SerializationData>>::assign_move_unique_ptr(
+        while (*unique_ptr::assign_move_unique_ptr(
             &raw mut result,
             &mut rt::scoped(Worker::try_get_message((*this).worker.arrow())).0,
         ))
@@ -8226,10 +7854,7 @@ impl CheckMessageFromWorkerTask {
             // Each onmessage callback call is posted as a separate task.
             TaskRunner::post_task(
                 rt::scoped(Platform::get_foreground_task_runner((*G_PLATFORM.p()).arrow(), (*this).isolate)).0.arrow(),
-                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<
-                    unique_ptr<OnMessageFromWorkerTask, default_delete<OnMessageFromWorkerTask>>,
-                    OnMessageFromWorkerTask,
-                >(
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(
                     &mut rt::scoped(make_unique_args_on_message_from_worker_task(
                         (*this).isolate,
                         callback_pair.first,
@@ -8255,7 +7880,7 @@ pub struct CheckMessageFromWorkerTaskVtable {
 pub static CHECK_MESSAGE_FROM_WORKER_TASK_VTABLE: rt::Const<(rt::VTable<CheckMessageFromWorkerTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckMessageFromWorkerTaskVtable {
             destroy: CheckMessageFromWorkerTask::destroy,
             delete: |p0| unsafe {
@@ -8287,7 +7912,7 @@ impl CleanUpWorkerTask {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(CLEAN_UP_WORKER_TASK_VTABLE);
-        <shared_ptr<Worker>>::destroy(&raw mut (*this).worker);
+        shared_ptr::destroy(&raw mut (*this).worker);
         Task::destroy(this as *mut Task);
     }
 }
@@ -8320,7 +7945,7 @@ pub struct CleanUpWorkerTaskVtable {
 pub static CLEAN_UP_WORKER_TASK_VTABLE: rt::Const<(rt::VTable<CleanUpWorkerTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CleanUpWorkerTaskVtable {
             destroy: CleanUpWorkerTask::destroy,
             delete: |p0| unsafe {
@@ -8335,80 +7960,81 @@ rt::forward!(CleanUpWorkerTask as NewWithIsolateAndToken<*mut Isolate, shared_pt
 
 impl Shell {
     pub unsafe fn worker_on_message_getter(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         rt::scoped!(
             CppGCManagedPtr<Worker>,
             worker = get_worker_from_internal_field(isolate, FunctionCallbackInfo::<Value>::this_(info))
         );
-        if !CppGCManagedPtr::<Worker>::to_bool(&raw const worker) {
+        if !CppGCManagedPtr::to_bool(&raw const worker) {
             return;
         }
         let callback = PerIsolateData::get_worker_on_message(
             PerIsolateData::get(isolate),
-            &rt::scoped(CppGCManagedPtr::<Worker>::as_shared_ptr_move(&raw mut worker)).0,
+            &rt::scoped(CppGCManagedPtr::as_shared_ptr_move(&raw mut worker)).0,
         )
         .second;
         if !callback.base.base.is_empty() {
-            ReturnValue::<Value>::set_local::<Function>(
-                &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-                callback,
-            );
+            ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), callback);
         }
     }
 
     pub unsafe fn worker_on_message_setter(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         if FunctionCallbackInfo::<Value>::length(info) < 1 {
-            throw_error::<17, 17>(isolate, rt::literal(b"Invalid argument\0"));
+            throw_error::<17, _>(isolate, rt::literal(b"Invalid argument\0"));
             return;
         }
         rt::scoped!(
             CppGCManagedPtr<Worker>,
             worker = get_worker_from_internal_field(isolate, FunctionCallbackInfo::<Value>::this_(info))
         );
-        if !CppGCManagedPtr::<Worker>::to_bool(&raw const worker) {
+        if !CppGCManagedPtr::to_bool(&raw const worker) {
             return;
         }
         let callback = FunctionCallbackInfo::<Value>::index(info, 0);
-        if !Value::is_function(Local::<Value>::arrow(&raw const callback)) {
+        if !Value::is_function(Local::arrow(&raw const callback)) {
             return;
         }
         PerIsolateData::subscribe_worker_on_message(
             PerIsolateData::get(isolate),
-            &rt::scoped(CppGCManagedPtr::<Worker>::as_shared_ptr_move(&raw mut worker)).0,
+            &rt::scoped(CppGCManagedPtr::as_shared_ptr_move(&raw mut worker)).0,
             Isolate::get_current_context(isolate),
-            Local::<Function>::cast(callback),
+            Local::cast(callback),
         );
     }
 
     pub unsafe fn worker_terminate(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         rt::scoped!(
             CppGCManagedPtr<Worker>,
             worker = get_worker_from_internal_field(isolate, FunctionCallbackInfo::<Value>::this_(info))
         );
-        if !CppGCManagedPtr::<Worker>::to_bool(&raw const worker) {
+        if !CppGCManagedPtr::to_bool(&raw const worker) {
             return;
         }
-        Worker::terminate(CppGCManagedPtr::<Worker>::arrow_mut(&raw mut worker));
+        Worker::terminate(CppGCManagedPtr::arrow_mut(&raw mut worker));
     }
 
     pub unsafe fn worker_terminate_and_wait(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         rt::scoped!(
             CppGCManagedPtr<Worker>,
             worker = get_worker_from_internal_field(isolate, FunctionCallbackInfo::<Value>::this_(info))
         );
-        if !CppGCManagedPtr::<Worker>::to_bool(&raw const worker) {
+        if !CppGCManagedPtr::to_bool(&raw const worker) {
             return;
         }
         LocalIsolate::execute_main_thread_while_parked_worker_terminate_and_wait_closure(
             isolate::Isolate::main_thread_local_isolate(isolate as *mut isolate::Isolate),
-            WorkerTerminateAndWaitClosure { worker: CppGCManagedPtr::<Worker>::new_move(&raw mut worker) },
+            WorkerTerminateAndWaitClosure { worker: CppGCManagedPtr::new_move(&raw mut worker) },
         );
     }
 }
@@ -8422,16 +8048,16 @@ pub struct WorkerTerminateAndWaitClosure {
 impl WorkerTerminateAndWaitClosure {
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { worker: CppGCManagedPtr::<Worker>::new_move(&raw mut (*other).worker) }
+        Self { worker: CppGCManagedPtr::new_move(&raw mut (*other).worker) }
     }
 
     #[inline]
     pub unsafe fn call(this: *mut Self, parked: *const ParkedScope) {
-        Worker::terminate_and_wait_for_thread(CppGCManagedPtr::<Worker>::arrow_mut(&raw mut (*this).worker), parked);
+        Worker::terminate_and_wait_for_thread(CppGCManagedPtr::arrow_mut(&raw mut (*this).worker), parked);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CppGCManagedPtr::<Worker>::destroy(&raw mut (*this).worker); }
+    pub unsafe fn destroy(this: *mut Self) { CppGCManagedPtr::destroy(&raw mut (*this).worker); }
 }
 
 impl rt::Destroy for WorkerTerminateAndWaitClosure {
@@ -8443,7 +8069,7 @@ impl Shell {
     pub unsafe fn quit_once(info: *mut FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let exit_code = Value::int32_value(
-            Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+            Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
             Isolate::get_current_context(isolate),
         )
         .from_maybe(&0);
@@ -8458,7 +8084,7 @@ impl Shell {
         // When disposing the shared space isolate, the workers (client isolates) need
         // to be terminated first.
         if isolate::Isolate::is_shared_space_isolate(i_isolate) {
-            LocalIsolate::execute_main_thread_while_parked::<QuitOnceClosure>(
+            LocalIsolate::execute_main_thread_while_parked(
                 isolate::Isolate::main_thread_local_isolate(i_isolate),
                 QuitOnceClosure { _empty: 0 },
             );
@@ -8487,7 +8113,7 @@ rt::forward!(QuitOnceClosure as Call: call(this: *const Self, parked: *const Par
 pub unsafe fn skip_termination_for_fuzzing() -> bool {
     // Triggering termination from JS can cause some non-determinism thus we
     // skip it for correctness fuzzing.
-    if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+    if V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
         return true;
     }
     // Termination also currently breaks Fuzzilli's REPRL mechanism as the
@@ -8507,6 +8133,7 @@ pub unsafe fn skip_termination_for_fuzzing() -> bool {
 
 impl Shell {
     pub unsafe fn terminate_now(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         if skip_termination_for_fuzzing() {
             return;
         }
@@ -8519,6 +8146,7 @@ impl Shell {
     }
 
     pub unsafe fn schedule_termination(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         if skip_termination_for_fuzzing() {
             return;
         }
@@ -8530,17 +8158,15 @@ impl Shell {
     }
 
     pub unsafe fn quit(info: *const FunctionCallbackInfo<Value>) {
-        call_once::<FunctionCallbackInfo<Value>>(
-            QUIT_ONCE.p(),
-            Some(Self::quit_once),
-            info as *mut FunctionCallbackInfo<Value>,
-        );
+        rt::dcheck!(validate_callback_info_value(info));
+        call_once(QUIT_ONCE.p(), Some(Self::quit_once), info as *mut FunctionCallbackInfo<Value>);
     }
 
     pub unsafe fn version(info: *const FunctionCallbackInfo<Value>) {
-        ReturnValue::<Value>::set_local::<String>(
+        rt::dcheck!(validate_callback_info_value(info));
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
                 v8_initialization::V8::get_version(),
                 NewStringType::Normal,
@@ -8558,10 +8184,7 @@ impl Shell {
         let mut context = Isolate::get_current_context(isolate);
         rt::scoped!(OptionalContextScope, context_scope = OptionalContextScope::new());
         if context.base.base.is_empty() {
-            context = Local::<Context>::make_persistent_base(
-                isolate,
-                EVALUATION_CONTEXT.p() as *const PersistentBase<Context>,
-            );
+            context = Local::make_persistent_base(isolate, EVALUATION_CONTEXT.p() as *const PersistentBase<Context>);
             OptionalContextScope::emplace_context(&raw mut context_scope, &raw mut context);
         }
         // Exception reporting shouldn't recursively trigger exception reporting, so
@@ -8574,16 +8197,16 @@ impl Shell {
         // TODO(leszeks): Really onerror should be an accessor that sets a proper
         // event handler, add this if we ever actually need it.
         let onerror_name =
-            String::new_from_utf8_literal_with_type::<8, 8>(isolate, rt::literal(b"onerror\0"), NewStringType::Normal);
+            String::new_from_utf8_literal_with_type::<8, _>(isolate, rt::literal(b"onerror\0"), NewStringType::Normal);
         let mut onerror = Local::<Value>::new();
-        if MaybeLocal::<Value>::to_local(
+        if MaybeLocal::to_local(
             &Object::get(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+                Local::arrow(&Context::global(Local::arrow(&raw const context))),
                 context,
-                Local::<Value>::from_local(onerror_name),
+                Local::from_local(onerror_name),
             ),
             &raw mut onerror,
-        ) && Value::is_function(Local::<Value>::arrow(&raw const onerror))
+        ) && Value::is_function(Local::arrow(&raw const onerror))
         {
             let fun = Local::<Function>::cast(onerror);
             let mut message_val = Local::<Value>::from_local_primitive(undefined(isolate));
@@ -8591,34 +8214,32 @@ impl Shell {
             let mut lineno_val = Local::<Value>::from_local_primitive(undefined(isolate));
             let mut colno_val = Local::<Value>::from_local_primitive(undefined(isolate));
             if !message.base.base.is_empty() {
-                message_val = Local::<Value>::from_local(Message::get(Local::<Message>::arrow(&raw const message)));
-                source_val = ScriptOrigin::resource_name(&Message::get_script_origin(Local::<Message>::arrow(
-                    &raw const message,
-                )));
+                message_val = Local::<Value>::from_local(Message::get(Local::arrow(&raw const message)));
+                source_val = ScriptOrigin::resource_name(&Message::get_script_origin(Local::arrow(&raw const message)));
                 lineno_val = Local::<Value>::from_local_integer(Integer::make(
                     isolate,
-                    Message::get_line_number(Local::<Message>::arrow(&raw const message), context).from_maybe(&0),
+                    Message::get_line_number(Local::arrow(&raw const message), context).from_maybe(&0),
                 ));
                 colno_val = Local::<Value>::from_local_integer(Integer::make(
                     isolate,
-                    Message::get_start_column_with_context(Local::<Message>::arrow(&raw const message), context)
+                    Message::get_start_column_with_context(Local::arrow(&raw const message), context)
                         .from_maybe(&0)
                         .wrapping_add(1),
                 ));
             }
             let mut args: [Local<Value>; 5] = [message_val, source_val, lineno_val, colno_val, exception_obj];
             let mut result = Local::<Value>::new();
-            if MaybeLocal::<Value>::to_local(
+            if MaybeLocal::to_local(
                 &Function::call(
-                    Local::<Function>::arrow(&raw const fun),
+                    Local::arrow(&raw const fun),
                     context,
-                    Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(&raw const context))),
+                    Local::from_local_object(Context::global(Local::arrow(&raw const context))),
                     5,
                     &raw mut args as *mut Local<Value>,
                 ),
                 &raw mut result,
             ) {
-                if Value::is_true(Local::<Value>::arrow(&raw const result)) {
+                if Value::is_true(Local::arrow(&raw const result)) {
                     return;
                 }
             }
@@ -8639,8 +8260,8 @@ impl Shell {
         // terminates execution (or throws); doing it here lets us bail before
         // re-entering V8 for the message conversions further down.
         let mut exception_str = Local::<String>::new();
-        if !MaybeLocal::<String>::to_local(
-            &Value::to_string(Local::<Value>::arrow(&raw const exception_obj), context),
+        if !MaybeLocal::to_local(
+            &Value::to_string(Local::arrow(&raw const exception_obj), context),
             &raw mut exception_str,
         ) {
             return;
@@ -8651,13 +8272,11 @@ impl Shell {
             // V8 didn't provide any extra information about this error; just
             // print the exception.
             rt::printf(c"%s\n".as_ptr(), rt::va!(exception_string));
-        } else if ScriptOrigin::options(&Message::get_script_origin(Local::<Message>::arrow(&raw const message)))
-            .is_wasm()
-        {
+        } else if ScriptOrigin::options(&Message::get_script_origin(Local::arrow(&raw const message))).is_wasm() {
             // Print wasm-function[(function index)]:(offset): (message).
-            let function_index = Message::get_wasm_function_index(Local::<Message>::arrow(&raw const message));
-            let offset = Maybe::<i32>::from_just_move(&mut Message::get_start_column_with_context(
-                Local::<Message>::arrow(&raw const message),
+            let function_index = Message::get_wasm_function_index(Local::arrow(&raw const message));
+            let offset = Maybe::from_just_move(&mut Message::get_start_column_with_context(
+                Local::arrow(&raw const message),
                 context,
             ));
             rt::printf(c"wasm-function[%d]:0x%x: %s\n".as_ptr(), rt::va!(function_index, offset, exception_string));
@@ -8666,18 +8285,15 @@ impl Shell {
             rt::object!(
                 filename = Utf8Value::construct(
                     isolate,
-                    ScriptOrigin::resource_name(&Message::get_script_origin(Local::<Message>::arrow(
-                        &raw const message
-                    )))
+                    ScriptOrigin::resource_name(&Message::get_script_origin(Local::arrow(&raw const message)))
                 )
             );
             let filename_string: *const i8 = to_c_string(filename);
-            let linenum =
-                Message::get_line_number(Local::<Message>::arrow(&raw const message), context).from_maybe(&-1);
+            let linenum = Message::get_line_number(Local::arrow(&raw const message), context).from_maybe(&-1);
             rt::printf(c"%s:%i: %s\n".as_ptr(), rt::va!(filename_string, linenum, exception_string));
             let mut sourceline = Local::<String>::new();
-            if MaybeLocal::<String>::to_local(
-                &Message::get_source_line(Local::<Message>::arrow(&raw const message), context),
+            if MaybeLocal::to_local(
+                &Message::get_source_line(Local::arrow(&raw const message), context),
                 &raw mut sourceline,
             ) {
                 // Print line of source code.
@@ -8685,15 +8301,15 @@ impl Shell {
                 let sourceline_string: *const i8 = to_c_string(sourcelinevalue);
                 rt::printf(c"%s\n".as_ptr(), rt::va!(sourceline_string));
                 // Print wavy underline (GetUnderline is deprecated).
-                let start = Maybe::<i32>::from_just_move(&mut Message::get_start_column_with_context(
-                    Local::<Message>::arrow(&raw const message),
+                let start = Maybe::from_just_move(&mut Message::get_start_column_with_context(
+                    Local::arrow(&raw const message),
                     context,
                 ));
                 for _ in 0..start {
                     rt::printf(c" ".as_ptr(), rt::va!());
                 }
-                let end = Maybe::<i32>::from_just_move(&mut Message::get_end_column_with_context(
-                    Local::<Message>::arrow(&raw const message),
+                let end = Maybe::from_just_move(&mut Message::get_end_column_with_context(
+                    Local::arrow(&raw const message),
                     context,
                 ));
                 for _ in start..end {
@@ -8703,10 +8319,10 @@ impl Shell {
             }
         }
         let mut stack_trace_string = Local::<Value>::new();
-        if MaybeLocal::<Value>::to_local(
+        if MaybeLocal::to_local(
             &TryCatch::stack_trace_with_exception(context, exception_obj),
             &raw mut stack_trace_string,
-        ) && Value::is_string(Local::<Value>::arrow(&raw const stack_trace_string))
+        ) && Value::is_string(Local::arrow(&raw const stack_trace_string))
         {
             rt::object!(
                 stack_trace = Utf8Value::construct(isolate, Local::<Value>::from_local(stack_trace_string.as_string()))
@@ -8739,8 +8355,8 @@ impl Counter {
     }
 
     pub unsafe fn add_sample(this: *mut Self, sample: i32) {
-        AtomicBaseTrue::<i32>::fetch_add(&raw mut (*this).count.base, 1, MEMORY_ORDER_RELAXED);
-        AtomicBaseTrue::<i32>::fetch_add(&raw mut (*this).sample_total.base, sample, MEMORY_ORDER_RELAXED);
+        AtomicBaseTrue::fetch_add(&raw mut (*this).count.base, 1, MEMORY_ORDER_RELAXED);
+        AtomicBaseTrue::fetch_add(&raw mut (*this).sample_total.base, sample, MEMORY_ORDER_RELAXED);
     }
 }
 
@@ -8757,7 +8373,7 @@ impl CounterCollection {
 
     pub unsafe fn get_next_counter(this: *mut Self) -> *mut Counter {
         if (*this).counters_in_use == Self::MAX_COUNTERS {
-            return std::ptr::null_mut::<Counter>();
+            return ptr::null_mut();
         }
         let v = (*this).counters_in_use;
         (*this).counters_in_use = v.wrapping_add(1);
@@ -8770,7 +8386,7 @@ impl Shell {
         *COUNTERS_FILE.p() =
             MemoryMappedFile::create(name, size_of::<CounterCollection>(), LOCAL_COUNTERS.p() as *mut rt::c_void);
         let memory: *mut rt::c_void = if (*COUNTERS_FILE.p()).is_null() {
-            std::ptr::null_mut::<rt::c_void>()
+            ptr::null_mut()
         } else {
             PosixMemoryMappedFile::memory(*COUNTERS_FILE.p() as *const PosixMemoryMappedFile)
         };
@@ -8782,12 +8398,14 @@ impl Shell {
     }
 
     pub unsafe fn get_counter(name: *const i8, is_histogram: bool) -> *mut Counter {
-        let mut counter: *mut Counter = std::ptr::null_mut::<Counter>();
+        let mut counter: *mut Counter = ptr::null_mut();
         {
             let _mutex_guard = rt::scoped(MutexGuard::new(COUNTER_MUTEX.p()));
-            let map_entry =
-                CounterMap::find_mut(*COUNTER_MAP.p(), &rt::scoped(string::with_s(name, rt::zeroed!(allocator<i8>))).0);
-            if !eq::<string, *mut Counter>(map_entry, CounterMap::end_mut(*COUNTER_MAP.p())) {
+            let map_entry = CounterMap::find_mut(
+                *COUNTER_MAP.p(),
+                &rt::scoped(string::with_value(name, rt::zeroed!(allocator<i8>))).0,
+            );
+            if !eq(map_entry, CounterMap::end_mut(*COUNTER_MAP.p())) {
                 counter = (*map_entry.arrow()).second;
             }
         }
@@ -8795,27 +8413,28 @@ impl Shell {
             let _mutex_guard = rt::scoped(MutexGuard::new(COUNTER_MUTEX.p()));
             counter = *CounterMap::index_move(
                 *COUNTER_MAP.p(),
-                &mut rt::scoped(string::with_s(name, rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(name, rt::zeroed!(allocator<i8>))).0,
             );
             if counter.is_null() {
                 counter = CounterCollection::get_next_counter(*SHELL_COUNTERS.p());
                 if counter.is_null() {
                     // Too many counters.
-                    return std::ptr::null_mut::<Counter>();
+                    return ptr::null_mut();
                 }
                 *CounterMap::index_move(
                     *COUNTER_MAP.p(),
-                    &mut rt::scoped(string::with_s(name, rt::zeroed!(allocator<i8>))).0,
+                    &mut rt::scoped(string::with_value(name, rt::zeroed!(allocator<i8>))).0,
                 ) = counter;
                 Counter::bind(counter, name, is_histogram);
             }
         }
+        rt::dcheck!(is_histogram == Counter::is_histogram(counter));
         counter
     }
 
     pub unsafe fn lookup_counter(name: *const i8) -> *mut i32 {
         let counter = Self::get_counter(name, false);
-        if !counter.is_null() { Counter::ptr(counter) } else { std::ptr::null_mut::<i32>() }
+        if !counter.is_null() { Counter::ptr(counter) } else { ptr::null_mut() }
     }
 
     pub unsafe fn create_histogram(name: *const i8, min: i32, max: i32, buckets: usize) -> *mut rt::c_void {
@@ -8829,16 +8448,15 @@ impl Shell {
 
     /// Turn a value into a human-readable string.
     pub unsafe fn stringify(isolate: *mut Isolate, value: Local<Value>) -> Local<String> {
-        let context =
-            Local::<Context>::make_persistent_base(isolate, EVALUATION_CONTEXT.p() as *const PersistentBase<Context>);
+        let context = Local::make_persistent_base(isolate, EVALUATION_CONTEXT.p() as *const PersistentBase<Context>);
         if STRINGIFY_FUNCTION.base.base.is_empty() {
-            let source = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            let source = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                 isolate,
                 *STRINGIFY_SOURCE.p(),
                 NewStringType::Normal,
                 -1,
             ));
-            let name = String::new_from_utf8_literal_with_type::<13, 13>(
+            let name = String::new_from_utf8_literal_with_type::<13, _>(
                 isolate,
                 rt::literal(b"d8-stringify\0"),
                 NewStringType::Normal,
@@ -8857,37 +8475,37 @@ impl Shell {
                     Local::<Data>::new()
                 )
             );
-            let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(context, source, origin));
-            PersistentBase::<Function>::reset_with_isolate(
+            let script = MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(context, source, origin));
+            PersistentBase::reset_with_isolate(
                 STRINGIFY_FUNCTION.p() as *mut PersistentBase<Function>,
                 isolate,
-                &MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-                    Local::<Script>::arrow(&raw const script),
+                &MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+                    Local::arrow(&raw const script),
                     context,
                 ))
                 .as_function(),
             );
         }
-        let fun =
-            Local::<Function>::make_persistent_base(isolate, STRINGIFY_FUNCTION.p() as *const PersistentBase<Function>);
+        let fun = Local::make_persistent_base(isolate, STRINGIFY_FUNCTION.p() as *const PersistentBase<Function>);
         let mut argv: [Local<Value>; 1] = [value];
         rt::object!(try_catch = TryCatch::construct(isolate));
         let mut result = Function::call(
-            Local::<Function>::arrow(&raw const fun),
+            Local::arrow(&raw const fun),
             context,
-            Local::<Value>::from_local_primitive(undefined(isolate)),
+            Local::from_local_primitive(undefined(isolate)),
             1,
             &raw mut argv as *mut Local<Value>,
         );
         if result.is_empty() {
             return String::empty(isolate);
         }
-        MaybeLocal::<Value>::to_local_checked(&raw mut result).as_string()
+        MaybeLocal::<Value>::to_local_checked_value(&raw mut result).as_string()
     }
 
     pub unsafe fn node_type_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-        ReturnValue::<Value>::set_local::<Number>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Number::make_i32(isolate, 1),
         );
@@ -8913,12 +8531,12 @@ pub unsafe fn new_dom_function_template(
     FunctionTemplate::make(
         isolate,
         None,
-        Local::<Data>::from_local_value(Local::<Value>::new()),
-        Local::<Signature>::new(),
+        Local::<Data>::from_local_value(Local::new()),
+        Local::new(),
         0,
         ConstructorBehavior::Allow,
         SideEffectType::HasSideEffect,
-        std::ptr::null::<CFunction>(),
+        ptr::null(),
         instance_type as u16,
         0,
         0,
@@ -8936,53 +8554,53 @@ impl Shell {
         event_target: Local<FunctionTemplate>,
     ) -> Local<FunctionTemplate> {
         let node = new_dom_function_template(isolate, JSApiInstanceType::Node);
-        FunctionTemplate::inherit(Local::<FunctionTemplate>::arrow(&raw const node), event_target);
+        FunctionTemplate::inherit(Local::arrow(&raw const node), event_target);
         let data = PerIsolateData::get(isolate);
         PerIsolateData::set_dom_node_ctor(data, node);
-        let proto_template = FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(&raw const node));
+        let proto_template = FunctionTemplate::prototype_template(Local::arrow(&raw const node));
         let signature = Signature::make(isolate, node);
         let node_type = FunctionTemplate::make(
             isolate,
             Some(Self::node_type_callback),
-            Local::<Data>::from_local_value(Local::<Value>::new()),
+            Local::<Data>::from_local_value(Local::new()),
             signature,
             0,
             ConstructorBehavior::Throw,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             JSApiInstanceType::GenericApiObject as u16,
             JSApiInstanceType::Element as u16,
             JSApiInstanceType::HTMLDivElement as u16,
         );
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const node_type), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const node_type), false);
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&raw const proto_template) as *mut Template,
-            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<9, 9>(
+            Local::arrow(&raw const proto_template) as *mut Template,
+            Local::from_local(String::new_from_utf8_literal_with_type::<9, _>(
                 isolate,
                 rt::literal(b"nodeType\0"),
                 NewStringType::Normal,
             )),
             node_type,
-            Local::<FunctionTemplate>::new(),
+            Local::new(),
             NONE,
         );
         let element = new_dom_function_template(isolate, JSApiInstanceType::Element);
-        FunctionTemplate::inherit(Local::<FunctionTemplate>::arrow(&raw const element), node);
+        FunctionTemplate::inherit(Local::arrow(&raw const element), node);
         let html_element = new_dom_function_template(isolate, JSApiInstanceType::HTMLElement);
-        FunctionTemplate::inherit(Local::<FunctionTemplate>::arrow(&raw const html_element), element);
+        FunctionTemplate::inherit(Local::arrow(&raw const html_element), element);
         let div_element = new_dom_function_template(isolate, JSApiInstanceType::HTMLDivElement);
-        FunctionTemplate::inherit(Local::<FunctionTemplate>::arrow(&raw const div_element), html_element);
+        FunctionTemplate::inherit(Local::arrow(&raw const div_element), html_element);
         div_element
     }
 
     /// Note: the result is cached per isolate (see get_or_create_global_template), so
     /// it must not depend on the context or on state that changes after startup.
     pub unsafe fn create_global_template(isolate: *mut Isolate) -> Local<ObjectTemplate> {
-        let global_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        let global_template = ObjectTemplate::make(isolate, Local::new());
         Template::set(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
-            Local::<Name>::from_local_symbol(Symbol::get_to_string_tag(isolate)),
-            Local::<Data>::from_local(String::new_from_utf8_literal_with_type::<7, 7>(
+            Local::arrow(&raw const global_template) as *mut Template,
+            Local::from_local_symbol(Symbol::get_to_string_tag(isolate)),
+            Local::from_local(String::new_from_utf8_literal_with_type::<7, _>(
                 isolate,
                 rt::literal(b"global\0"),
                 NewStringType::Normal,
@@ -8990,49 +8608,46 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::arrow(&raw const global_template) as *mut Template,
             isolate,
             c"onerror".as_ptr(),
-            Local::<Data>::from_local_primitive(null(isolate)),
+            Local::from_local_primitive(null(isolate)),
             NONE,
         );
         let version_func_template = FunctionTemplate::make(
             isolate,
             Some(Self::version),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        FunctionTemplate::set_accept_any_receiver(
-            Local::<FunctionTemplate>::arrow(&raw const version_func_template),
-            false,
-        );
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const version_func_template), false);
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::arrow(&raw const global_template) as *mut Template,
             isolate,
             c"version".as_ptr(),
             Local::<Data>::from_local_function_template(version_func_template),
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::arrow(&raw const global_template) as *mut Template,
             isolate,
             c"print".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::print),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9040,18 +8655,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::arrow(&raw const global_template) as *mut Template,
             isolate,
             c"printErr".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::print_err),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9059,38 +8674,38 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::arrow(&raw const global_template) as *mut Template,
             isolate,
             c"write".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::write_stdout),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
             )),
             NONE,
         );
-        if !V8_FLAGS.fuzzing.to_bool() {
+        if !V8_FLAGS.fuzzing.to_value() {
             Template::set_isolate(
-                Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+                Local::arrow(&raw const global_template) as *mut Template,
                 isolate,
                 c"writeFile".as_ptr(),
                 Local::<Data>::from_local_function_template(FunctionTemplate::make(
                     isolate,
                     Some(Self::write_file),
-                    Local::<Data>::new(),
-                    Local::<Signature>::new(),
+                    Local::new(),
+                    Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
-                    std::ptr::null::<CFunction>(),
+                    ptr::null(),
                     0,
                     0,
                     0,
@@ -9099,18 +8714,18 @@ impl Shell {
             );
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::arrow(&raw const global_template) as *mut Template,
             isolate,
             c"read".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::read_file),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9118,18 +8733,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::arrow(&raw const global_template) as *mut Template,
             isolate,
             c"readbuffer".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::read_buffer),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9137,18 +8752,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::arrow(&raw const global_template) as *mut Template,
             isolate,
             c"readline".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::read_line),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9156,18 +8771,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::arrow(&raw const global_template) as *mut Template,
             isolate,
             c"load".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::execute_file),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9175,18 +8790,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::arrow(&raw const global_template) as *mut Template,
             isolate,
             c"setTimeout".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::set_timeout),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9198,18 +8813,18 @@ impl Shell {
         // we can terminate cleanly then, so we need a way to hide 'quit'.
         if !SHELL_OPTIONS.omit_quit.to_bool() {
             Template::set_isolate(
-                Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+                Local::arrow(&raw const global_template) as *mut Template,
                 isolate,
                 c"quit".as_ptr(),
                 Local::<Data>::from_local_function_template(FunctionTemplate::make(
                     isolate,
                     Some(Self::quit),
-                    Local::<Data>::new(),
-                    Local::<Signature>::new(),
+                    Local::new(),
+                    Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
-                    std::ptr::null::<CFunction>(),
+                    ptr::null(),
                     0,
                     0,
                     0,
@@ -9218,49 +8833,49 @@ impl Shell {
             );
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::arrow(&raw const global_template) as *mut Template,
             isolate,
             c"Realm".as_ptr(),
-            Local::<Data>::from_local_object_template(Self::create_realm_template(isolate)),
+            Local::from_local_object_template(Self::create_realm_template(isolate)),
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::arrow(&raw const global_template) as *mut Template,
             isolate,
             c"performance".as_ptr(),
-            Local::<Data>::from_local_object_template(Self::create_performance_template(isolate)),
+            Local::from_local_object_template(Self::create_performance_template(isolate)),
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::arrow(&raw const global_template) as *mut Template,
             isolate,
             c"Worker".as_ptr(),
             Local::<Data>::from_local_function_template(Self::create_worker_template(isolate)),
             NONE,
         );
         // Prevent fuzzers from creating side effects.
-        if !V8_FLAGS.fuzzing.to_bool() {
+        if !V8_FLAGS.fuzzing.to_value() {
             Template::set_isolate(
-                Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+                Local::arrow(&raw const global_template) as *mut Template,
                 isolate,
                 c"os".as_ptr(),
-                Local::<Data>::from_local_object_template(Self::create_os_template(isolate)),
+                Local::from_local_object_template(Self::create_os_template(isolate)),
                 NONE,
             );
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::arrow(&raw const global_template) as *mut Template,
             isolate,
             c"d8".as_ptr(),
-            Local::<Data>::from_local_object_template(Self::create_d8_template(isolate)),
+            Local::from_local_object_template(Self::create_d8_template(isolate)),
             NONE,
         );
-        if V8_FLAGS.expose_async_hooks.to_bool() {
+        if V8_FLAGS.expose_async_hooks.to_value() {
             Template::set_isolate(
-                Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+                Local::arrow(&raw const global_template) as *mut Template,
                 isolate,
                 c"async_hooks".as_ptr(),
-                Local::<Data>::from_local_object_template(Self::create_async_hook_template(isolate)),
+                Local::from_local_object_template(Self::create_async_hook_template(isolate)),
                 NONE,
             );
         }
@@ -9276,21 +8891,22 @@ impl Shell {
         // set_dom_node_ctor), no matter in which context they were created.
         let data = PerIsolateData::get(isolate);
         if (*data).global_template.base.base.is_empty() {
-            PersistentBase::<ObjectTemplate>::reset_with_isolate(
+            PersistentBase::reset_with_isolate(
                 &raw mut (*data).global_template.base,
                 isolate,
                 &Self::create_global_template(isolate),
             );
         }
-        PersistentBase::<ObjectTemplate>::get(&raw const (*data).global_template.base, isolate)
+        PersistentBase::get(&raw const (*data).global_template.base, isolate)
     }
 
     /// os.chdir(dir) changes directory to the given directory.  Throws an
     /// exception/ on error.
     pub unsafe fn change_directory_callback(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         if FunctionCallbackInfo::<Value>::length(info) != 1 {
-            throw_error::<27, 27>(isolate, rt::literal(b"chdir() takes one argument\0"));
+            throw_error::<27, _>(isolate, rt::literal(b"chdir() takes one argument\0"));
             return;
         }
         rt::object!(directory = SafeUtf8Value::construct(isolate, FunctionCallbackInfo::<Value>::index(info, 0)));
@@ -9298,29 +8914,29 @@ impl Shell {
             return;
         }
         if !Self::change_working_directory(
-            &rt::scoped(string::with_s(SafeUtf8Value::deref(directory), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(SafeUtf8Value::deref(directory), rt::zeroed!(allocator<i8>))).0,
             /* print_error= */ false,
         ) {
-            throw_error::<39, 39>(isolate, rt::literal(b"os.chdir(): Failed to change directory\0"));
+            throw_error::<39, _>(isolate, rt::literal(b"os.chdir(): Failed to change directory\0"));
         }
     }
 
     pub unsafe fn create_os_template(isolate: *mut Isolate) -> Local<ObjectTemplate> {
-        let os_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        let os_template = ObjectTemplate::make(isolate, Local::new());
         Self::add_os_methods(isolate, os_template);
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const os_template) as *mut Template,
+            Local::arrow(&raw const os_template) as *mut Template,
             isolate,
             c"chdir".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::change_directory_callback),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9328,10 +8944,10 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const os_template) as *mut Template,
+            Local::arrow(&raw const os_template) as *mut Template,
             isolate,
             c"name".as_ptr(),
-            Local::<Data>::from_local(String::new_from_utf8_literal_with_type::<6, 6>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<6, _>(
                 isolate,
                 rt::literal(b"linux\0"),
                 NewStringType::Normal,
@@ -9339,12 +8955,12 @@ impl Shell {
             READ_ONLY,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const os_template) as *mut Template,
+            Local::arrow(&raw const os_template) as *mut Template,
             isolate,
             c"d8Path".as_ptr(),
-            Local::<Data>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            Local::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                 isolate,
-                DisallowReassignment::<*const i8, false>::to_str(&raw const (*SHELL_OPTIONS.p()).d8_path),
+                DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).d8_path),
                 NewStringType::Normal,
                 -1,
             ))),
@@ -9357,37 +8973,36 @@ impl Shell {
         let worker_fun_template = FunctionTemplate::make(
             isolate,
             Some(Self::worker_new),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         let worker_signature = Signature::make(isolate, worker_fun_template);
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const worker_fun_template),
-            String::new_from_utf8_literal_with_type::<7, 7>(isolate, rt::literal(b"Worker\0"), NewStringType::Normal),
+            Local::arrow(&raw const worker_fun_template),
+            String::new_from_utf8_literal_with_type::<7, _>(isolate, rt::literal(b"Worker\0"), NewStringType::Normal),
         );
-        FunctionTemplate::read_only_prototype(Local::<FunctionTemplate>::arrow(&raw const worker_fun_template));
+        FunctionTemplate::read_only_prototype(Local::arrow(&raw const worker_fun_template));
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const worker_fun_template,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const worker_fun_template)))
+                as *mut Template,
             isolate,
             c"terminate".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::worker_terminate),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 worker_signature,
                 0,
                 ConstructorBehavior::Throw,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9395,20 +9010,19 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const worker_fun_template,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const worker_fun_template)))
+                as *mut Template,
             isolate,
             c"terminateAndWait".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::worker_terminate_and_wait),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 worker_signature,
                 0,
                 ConstructorBehavior::Throw,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9416,20 +9030,19 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const worker_fun_template,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const worker_fun_template)))
+                as *mut Template,
             isolate,
             c"postMessage".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::worker_post_message),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 worker_signature,
                 0,
                 ConstructorBehavior::Throw,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9437,20 +9050,19 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const worker_fun_template,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const worker_fun_template)))
+                as *mut Template,
             isolate,
             c"getMessage".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::worker_get_message),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 worker_signature,
                 0,
                 ConstructorBehavior::Throw,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9458,10 +9070,9 @@ impl Shell {
             NONE,
         );
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-                &raw const worker_fun_template,
-            ))) as *mut Template,
-            Local::<Name>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const worker_fun_template)))
+                as *mut Template,
+            Local::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                 isolate,
                 c"onmessage".as_ptr(),
                 NewStringType::Internalized,
@@ -9470,12 +9081,12 @@ impl Shell {
             FunctionTemplate::make(
                 isolate,
                 Some(Self::worker_on_message_getter),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 worker_signature,
                 0,
                 ConstructorBehavior::Throw,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9483,12 +9094,12 @@ impl Shell {
             FunctionTemplate::make(
                 isolate,
                 Some(Self::worker_on_message_setter),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
+                Local::<Data>::from_local_value(Local::new()),
                 worker_signature,
                 0,
                 ConstructorBehavior::Throw,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9496,29 +9107,27 @@ impl Shell {
             NONE,
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const worker_fun_template,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const worker_fun_template))),
             1,
         );
         worker_fun_template
     }
 
     pub unsafe fn create_async_hook_template(isolate: *mut Isolate) -> Local<ObjectTemplate> {
-        let async_hooks_templ = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        let async_hooks_templ = ObjectTemplate::make(isolate, Local::new());
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const async_hooks_templ) as *mut Template,
+            Local::arrow(&raw const async_hooks_templ) as *mut Template,
             isolate,
             c"createHook".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::async_hooks_create_hook),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9526,18 +9135,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const async_hooks_templ) as *mut Template,
+            Local::arrow(&raw const async_hooks_templ) as *mut Template,
             isolate,
             c"executionAsyncId".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::async_hooks_execution_async_id),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9545,18 +9154,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const async_hooks_templ) as *mut Template,
+            Local::arrow(&raw const async_hooks_templ) as *mut Template,
             isolate,
             c"triggerAsyncId".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::async_hooks_trigger_async_id),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9567,22 +9176,22 @@ impl Shell {
     }
 
     pub unsafe fn create_performance_template(isolate: *mut Isolate) -> Local<ObjectTemplate> {
-        let performance_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+        let performance_template = ObjectTemplate::make(isolate, Local::new());
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
             // Stubs for differential fuzzing.
             Template::set_isolate(
-                Local::<ObjectTemplate>::arrow(&raw const performance_template) as *mut Template,
+                Local::arrow(&raw const performance_template) as *mut Template,
                 isolate,
                 c"now".as_ptr(),
                 Local::<Data>::from_local_function_template(FunctionTemplate::make(
                     isolate,
                     Some(Self::performance_stub),
-                    Local::<Data>::new(),
-                    Local::<Signature>::new(),
+                    Local::new(),
+                    Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
-                    std::ptr::null::<CFunction>(),
+                    ptr::null(),
                     0,
                     0,
                     0,
@@ -9590,18 +9199,18 @@ impl Shell {
                 NONE,
             );
             Template::set_isolate(
-                Local::<ObjectTemplate>::arrow(&raw const performance_template) as *mut Template,
+                Local::arrow(&raw const performance_template) as *mut Template,
                 isolate,
                 c"mark".as_ptr(),
                 Local::<Data>::from_local_function_template(FunctionTemplate::make(
                     isolate,
                     Some(Self::performance_stub),
-                    Local::<Data>::new(),
-                    Local::<Signature>::new(),
+                    Local::new(),
+                    Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
-                    std::ptr::null::<CFunction>(),
+                    ptr::null(),
                     0,
                     0,
                     0,
@@ -9609,18 +9218,18 @@ impl Shell {
                 NONE,
             );
             Template::set_isolate(
-                Local::<ObjectTemplate>::arrow(&raw const performance_template) as *mut Template,
+                Local::arrow(&raw const performance_template) as *mut Template,
                 isolate,
                 c"measure".as_ptr(),
                 Local::<Data>::from_local_function_template(FunctionTemplate::make(
                     isolate,
                     Some(Self::performance_stub),
-                    Local::<Data>::new(),
-                    Local::<Signature>::new(),
+                    Local::new(),
+                    Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
-                    std::ptr::null::<CFunction>(),
+                    ptr::null(),
                     0,
                     0,
                     0,
@@ -9628,18 +9237,18 @@ impl Shell {
                 NONE,
             );
             Template::set_isolate(
-                Local::<ObjectTemplate>::arrow(&raw const performance_template) as *mut Template,
+                Local::arrow(&raw const performance_template) as *mut Template,
                 isolate,
                 c"measureMemory".as_ptr(),
                 Local::<Data>::from_local_function_template(FunctionTemplate::make(
                     isolate,
                     Some(Self::performance_stub),
-                    Local::<Data>::new(),
-                    Local::<Signature>::new(),
+                    Local::new(),
+                    Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
-                    std::ptr::null::<CFunction>(),
+                    ptr::null(),
                     0,
                     0,
                     0,
@@ -9648,18 +9257,18 @@ impl Shell {
             );
         } else {
             Template::set_isolate(
-                Local::<ObjectTemplate>::arrow(&raw const performance_template) as *mut Template,
+                Local::arrow(&raw const performance_template) as *mut Template,
                 isolate,
                 c"now".as_ptr(),
                 Local::<Data>::from_local_function_template(FunctionTemplate::make(
                     isolate,
                     Some(Self::performance_now),
-                    Local::<Data>::new(),
-                    Local::<Signature>::new(),
+                    Local::new(),
+                    Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
-                    std::ptr::null::<CFunction>(),
+                    ptr::null(),
                     0,
                     0,
                     0,
@@ -9667,18 +9276,18 @@ impl Shell {
                 NONE,
             );
             Template::set_isolate(
-                Local::<ObjectTemplate>::arrow(&raw const performance_template) as *mut Template,
+                Local::arrow(&raw const performance_template) as *mut Template,
                 isolate,
                 c"mark".as_ptr(),
                 Local::<Data>::from_local_function_template(FunctionTemplate::make(
                     isolate,
                     Some(Self::performance_mark),
-                    Local::<Data>::new(),
-                    Local::<Signature>::new(),
+                    Local::new(),
+                    Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
-                    std::ptr::null::<CFunction>(),
+                    ptr::null(),
                     0,
                     0,
                     0,
@@ -9686,18 +9295,18 @@ impl Shell {
                 NONE,
             );
             Template::set_isolate(
-                Local::<ObjectTemplate>::arrow(&raw const performance_template) as *mut Template,
+                Local::arrow(&raw const performance_template) as *mut Template,
                 isolate,
                 c"measure".as_ptr(),
                 Local::<Data>::from_local_function_template(FunctionTemplate::make(
                     isolate,
                     Some(Self::performance_measure),
-                    Local::<Data>::new(),
-                    Local::<Signature>::new(),
+                    Local::new(),
+                    Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
-                    std::ptr::null::<CFunction>(),
+                    ptr::null(),
                     0,
                     0,
                     0,
@@ -9705,18 +9314,18 @@ impl Shell {
                 NONE,
             );
             Template::set_isolate(
-                Local::<ObjectTemplate>::arrow(&raw const performance_template) as *mut Template,
+                Local::arrow(&raw const performance_template) as *mut Template,
                 isolate,
                 c"measureMemory".as_ptr(),
                 Local::<Data>::from_local_function_template(FunctionTemplate::make(
                     isolate,
                     Some(Self::performance_measure_memory),
-                    Local::<Data>::new(),
-                    Local::<Signature>::new(),
+                    Local::new(),
+                    Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
-                    std::ptr::null::<CFunction>(),
+                    ptr::null(),
                     0,
                     0,
                     0,
@@ -9728,20 +9337,20 @@ impl Shell {
     }
 
     pub unsafe fn create_realm_template(isolate: *mut Isolate) -> Local<ObjectTemplate> {
-        let realm_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        let realm_template = ObjectTemplate::make(isolate, Local::new());
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const realm_template) as *mut Template,
+            Local::arrow(&raw const realm_template) as *mut Template,
             isolate,
             c"current".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::realm_current),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9749,18 +9358,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const realm_template) as *mut Template,
+            Local::arrow(&raw const realm_template) as *mut Template,
             isolate,
             c"owner".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::realm_owner),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9768,18 +9377,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const realm_template) as *mut Template,
+            Local::arrow(&raw const realm_template) as *mut Template,
             isolate,
             c"global".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::realm_global),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9787,18 +9396,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const realm_template) as *mut Template,
+            Local::arrow(&raw const realm_template) as *mut Template,
             isolate,
             c"create".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::realm_create),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9806,18 +9415,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const realm_template) as *mut Template,
+            Local::arrow(&raw const realm_template) as *mut Template,
             isolate,
             c"createAllowCrossRealmAccess".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::realm_create_allow_cross_realm_access),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9825,18 +9434,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const realm_template) as *mut Template,
+            Local::arrow(&raw const realm_template) as *mut Template,
             isolate,
             c"navigate".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::realm_navigate),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9844,18 +9453,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const realm_template) as *mut Template,
+            Local::arrow(&raw const realm_template) as *mut Template,
             isolate,
             c"navigateSameOrigin".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::realm_navigate_same_origin),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9863,18 +9472,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const realm_template) as *mut Template,
+            Local::arrow(&raw const realm_template) as *mut Template,
             isolate,
             c"detachGlobal".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::realm_detach_global),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9882,18 +9491,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const realm_template) as *mut Template,
+            Local::arrow(&raw const realm_template) as *mut Template,
             isolate,
             c"dispose".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::realm_dispose),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9901,18 +9510,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const realm_template) as *mut Template,
+            Local::arrow(&raw const realm_template) as *mut Template,
             isolate,
             c"switch".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::realm_switch),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9920,18 +9529,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const realm_template) as *mut Template,
+            Local::arrow(&raw const realm_template) as *mut Template,
             isolate,
             c"eval".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::realm_eval),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -9939,15 +9548,15 @@ impl Shell {
             NONE,
         );
         Template::set_native_data_property(
-            Local::<ObjectTemplate>::arrow(&raw const realm_template) as *mut Template,
-            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<7, 7>(
+            Local::arrow(&raw const realm_template) as *mut Template,
+            Local::from_local(String::new_from_utf8_literal_with_type::<7, _>(
                 isolate,
                 rt::literal(b"shared\0"),
                 NewStringType::Normal,
             )),
             Some(Self::realm_shared_get_plain),
             Some(Self::realm_shared_set_plain),
-            Local::<Data>::new(),
+            Local::new(),
             NONE,
             SideEffectType::HasSideEffect,
             SideEffectType::HasSideEffect,
@@ -9966,18 +9575,13 @@ pub unsafe fn return_lazy_template_function(info: *const PropertyCallbackInfo<Va
     // The holder is an instance of an ObjectTemplate, so it always has a
     // creation context.
     let context = Object::get_creation_context_checked_with_isolate(
-        Local::<Object>::arrow(&PropertyCallbackInfo::<Value>::holder(info)),
+        Local::arrow(&PropertyCallbackInfo::<Value>::holder_value(info)),
         isolate,
     );
     let mut function = Local::<Function>::new();
-    if MaybeLocal::<Function>::to_local(
-        &FunctionTemplate::get_function(Local::<FunctionTemplate>::arrow(&raw const templ), context),
-        &raw mut function,
-    ) {
-        ReturnValue::<Value>::set_local::<Function>(
-            &mut PropertyCallbackInfo::<Value>::get_return_value(info),
-            function,
-        );
+    if MaybeLocal::to_local(&FunctionTemplate::get_function(Local::arrow(&raw const templ), context), &raw mut function)
+    {
+        ReturnValue::set_local(&mut PropertyCallbackInfo::<Value>::get_return_value(info), function);
     }
 }
 
@@ -9996,31 +9600,31 @@ impl Shell {
     pub unsafe fn get_or_create_leaf_interface_type_template(isolate: *mut Isolate) -> Local<FunctionTemplate> {
         let data = PerIsolateData::get(isolate);
         if (*data).leaf_interface_type_template.base.base.is_empty() {
-            PersistentBase::<FunctionTemplate>::reset_with_isolate(
+            PersistentBase::reset_with_isolate(
                 &raw mut (*data).leaf_interface_type_template.base,
                 isolate,
                 &Self::create_leaf_interface_type_template(isolate),
             );
         }
-        PersistentBase::<FunctionTemplate>::get(&raw const (*data).leaf_interface_type_template.base, isolate)
+        PersistentBase::get(&raw const (*data).leaf_interface_type_template.base, isolate)
     }
 
     pub unsafe fn create_d8_template(isolate: *mut Isolate) -> Local<ObjectTemplate> {
-        let d8_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-        let file_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        let d8_template = ObjectTemplate::make(isolate, Local::new());
+        let file_template = ObjectTemplate::make(isolate, Local::new());
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const file_template) as *mut Template,
+            Local::arrow(&raw const file_template) as *mut Template,
             isolate,
             c"read".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::read_file),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10028,18 +9632,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const file_template) as *mut Template,
+            Local::arrow(&raw const file_template) as *mut Template,
             isolate,
             c"execute".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::execute_file),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10047,38 +9651,38 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const file_template) as *mut Template,
+            Local::arrow(&raw const file_template) as *mut Template,
             isolate,
             c"exists".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::file_exists),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
             )),
             NONE,
         );
-        if V8_FLAGS.wasm_memory_control.to_bool() {
+        if V8_FLAGS.wasm_memory_control.to_value() {
             Template::set_isolate(
-                Local::<ObjectTemplate>::arrow(&raw const file_template) as *mut Template,
+                Local::arrow(&raw const file_template) as *mut Template,
                 isolate,
                 c"create_wasm_memory_map_descriptor".as_ptr(),
                 Local::<Data>::from_local_function_template(FunctionTemplate::make(
                     isolate,
                     Some(Self::create_wasm_memory_map_descriptor),
-                    Local::<Data>::new(),
-                    Local::<Signature>::new(),
+                    Local::new(),
+                    Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
-                    std::ptr::null::<CFunction>(),
+                    ptr::null(),
                     0,
                     0,
                     0,
@@ -10087,26 +9691,26 @@ impl Shell {
             );
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const d8_template) as *mut Template,
+            Local::arrow(&raw const d8_template) as *mut Template,
             isolate,
             c"file".as_ptr(),
-            Local::<Data>::from_local_object_template(file_template),
+            Local::from_local_object_template(file_template),
             NONE,
         );
-        let log_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        let log_template = ObjectTemplate::make(isolate, Local::new());
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const log_template) as *mut Template,
+            Local::arrow(&raw const log_template) as *mut Template,
             isolate,
             c"getAndStop".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::log_get_and_stop),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10114,52 +9718,52 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const d8_template) as *mut Template,
+            Local::arrow(&raw const d8_template) as *mut Template,
             isolate,
             c"log".as_ptr(),
-            Local::<Data>::from_local_object_template(log_template),
+            Local::from_local_object_template(log_template),
             NONE,
         );
-        let dom_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        let dom_template = ObjectTemplate::make(isolate, Local::new());
         let event_target = Self::create_event_target_template(isolate);
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const dom_template) as *mut Template,
+            Local::arrow(&raw const dom_template) as *mut Template,
             isolate,
             c"EventTarget".as_ptr(),
             Local::<Data>::from_local_function_template(event_target),
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const dom_template) as *mut Template,
+            Local::arrow(&raw const dom_template) as *mut Template,
             isolate,
             c"Div".as_ptr(),
             Local::<Data>::from_local_function_template(Self::create_node_templates(isolate, event_target)),
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const d8_template) as *mut Template,
+            Local::arrow(&raw const d8_template) as *mut Template,
             isolate,
             c"dom".as_ptr(),
-            Local::<Data>::from_local_object_template(dom_template),
+            Local::from_local_object_template(dom_template),
             NONE,
         );
-        let test_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        let test_template = ObjectTemplate::make(isolate, Local::new());
         // For different runs of correctness fuzzing the bytecode of a function
         // might get flushed, resulting in spurious errors.
-        if !V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+        if !V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
             Template::set_isolate(
-                Local::<ObjectTemplate>::arrow(&raw const test_template) as *mut Template,
+                Local::arrow(&raw const test_template) as *mut Template,
                 isolate,
                 c"verifySourcePositions".as_ptr(),
                 Local::<Data>::from_local_function_template(FunctionTemplate::make(
                     isolate,
                     Some(Self::test_verify_source_positions),
-                    Local::<Data>::new(),
-                    Local::<Signature>::new(),
+                    Local::new(),
+                    Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
-                    std::ptr::null::<CFunction>(),
+                    ptr::null(),
                     0,
                     0,
                     0,
@@ -10171,15 +9775,15 @@ impl Shell {
         // without turbo_fast_api_calls, so we don't expose the fast_c_api
         // constructor when --correctness_fuzzer_suppressions is on.
         if SHELL_OPTIONS.expose_fast_api.to_bool()
-            && V8_FLAGS.turbo_fast_api_calls.to_bool()
-            && !V8_FLAGS.correctness_fuzzer_suppressions.to_bool()
+            && V8_FLAGS.turbo_fast_api_calls.to_value()
+            && !V8_FLAGS.correctness_fuzzer_suppressions.to_value()
         {
             // Instantiating these templates is fairly expensive compared to the rest
             // of the context setup, and most scripts do not use them, so they are
             // only instantiated on first access.
             Template::set_lazy_data_property(
-                Local::<ObjectTemplate>::arrow(&raw const test_template) as *mut Template,
-                Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<9, 9>(
+                Local::arrow(&raw const test_template) as *mut Template,
+                Local::from_local(String::new_from_utf8_literal_with_type::<9, _>(
                     isolate,
                     rt::literal(b"FastCAPI\0"),
                     NewStringType::Normal,
@@ -10191,14 +9795,14 @@ impl Shell {
                         Self::get_or_create_test_fast_c_api_template(PropertyCallbackInfo::<Value>::get_isolate(info)),
                     );
                 }),
-                Local::<Data>::new(),
+                Local::new(),
                 NONE,
                 SideEffectType::HasSideEffect,
                 SideEffectType::HasSideEffect,
             );
             Template::set_lazy_data_property(
-                Local::<ObjectTemplate>::arrow(&raw const test_template) as *mut Template,
-                Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<18, 18>(
+                Local::arrow(&raw const test_template) as *mut Template,
+                Local::from_local(String::new_from_utf8_literal_with_type::<18, _>(
                     isolate,
                     rt::literal(b"LeafInterfaceType\0"),
                     NewStringType::Normal,
@@ -10212,7 +9816,7 @@ impl Shell {
                         )),
                     );
                 }),
-                Local::<Data>::new(),
+                Local::new(),
                 NONE,
                 SideEffectType::HasSideEffect,
                 SideEffectType::HasSideEffect,
@@ -10221,18 +9825,18 @@ impl Shell {
         // Allows testing code paths that are triggered when Origin Trials are
         // added in the browser.
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const test_template) as *mut Template,
+            Local::arrow(&raw const test_template) as *mut Template,
             isolate,
             c"installConditionalFeatures".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::install_conditional_features),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10240,18 +9844,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const test_template) as *mut Template,
+            Local::arrow(&raw const test_template) as *mut Template,
             isolate,
             c"createInterceptorObject".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::create_interceptor_object),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10259,18 +9863,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const test_template) as *mut Template,
+            Local::arrow(&raw const test_template) as *mut Template,
             isolate,
             c"createAccessCheckedObject".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::create_access_checked_object),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10278,18 +9882,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const test_template) as *mut Template,
+            Local::arrow(&raw const test_template) as *mut Template,
             isolate,
             c"createAccessCheckedInterceptorObject".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::create_access_checked_interceptor_object),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10297,18 +9901,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const test_template) as *mut Template,
+            Local::arrow(&raw const test_template) as *mut Template,
             isolate,
             c"setAccessPolicy".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::set_access_policy),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10316,26 +9920,26 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const d8_template) as *mut Template,
+            Local::arrow(&raw const d8_template) as *mut Template,
             isolate,
             c"test".as_ptr(),
-            Local::<Data>::from_local_object_template(test_template),
+            Local::from_local_object_template(test_template),
             NONE,
         );
-        let promise_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        let promise_template = ObjectTemplate::make(isolate, Local::new());
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const promise_template) as *mut Template,
+            Local::arrow(&raw const promise_template) as *mut Template,
             isolate,
             c"setHooks".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::set_promise_hooks),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
-                Local::<Signature>::new(),
+                Local::<Data>::from_local_value(Local::new()),
+                Local::new(),
                 4,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10343,26 +9947,26 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const d8_template) as *mut Template,
+            Local::arrow(&raw const d8_template) as *mut Template,
             isolate,
             c"promise".as_ptr(),
-            Local::<Data>::from_local_object_template(promise_template),
+            Local::from_local_object_template(promise_template),
             NONE,
         );
-        let debugger_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        let debugger_template = ObjectTemplate::make(isolate, Local::new());
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const debugger_template) as *mut Template,
+            Local::arrow(&raw const debugger_template) as *mut Template,
             isolate,
             c"enable".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::enable_debugger),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
-                Local::<Signature>::new(),
+                Local::<Data>::from_local_value(Local::new()),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10370,18 +9974,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const debugger_template) as *mut Template,
+            Local::arrow(&raw const debugger_template) as *mut Template,
             isolate,
             c"disable".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::disable_debugger),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
-                Local::<Signature>::new(),
+                Local::<Data>::from_local_value(Local::new()),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10389,26 +9993,26 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const d8_template) as *mut Template,
+            Local::arrow(&raw const d8_template) as *mut Template,
             isolate,
             c"debugger".as_ptr(),
-            Local::<Data>::from_local_object_template(debugger_template),
+            Local::from_local_object_template(debugger_template),
             NONE,
         );
-        let serializer_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        let serializer_template = ObjectTemplate::make(isolate, Local::new());
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const serializer_template) as *mut Template,
+            Local::arrow(&raw const serializer_template) as *mut Template,
             isolate,
             c"serialize".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::serializer_serialize),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10416,18 +10020,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const serializer_template) as *mut Template,
+            Local::arrow(&raw const serializer_template) as *mut Template,
             isolate,
             c"deserialize".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::serializer_deserialize),
-                Local::<Data>::from_local_value(Local::<Value>::new()),
-                Local::<Signature>::new(),
+                Local::<Data>::from_local_value(Local::new()),
+                Local::new(),
                 1,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10435,26 +10039,26 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const d8_template) as *mut Template,
+            Local::arrow(&raw const d8_template) as *mut Template,
             isolate,
             c"serializer".as_ptr(),
-            Local::<Data>::from_local_object_template(serializer_template),
+            Local::from_local_object_template(serializer_template),
             NONE,
         );
-        let wasm_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        let wasm_template = ObjectTemplate::make(isolate, Local::new());
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const wasm_template) as *mut Template,
+            Local::arrow(&raw const wasm_template) as *mut Template,
             isolate,
             c"serializeModule".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::wasm_serialize_module),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10462,18 +10066,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const wasm_template) as *mut Template,
+            Local::arrow(&raw const wasm_template) as *mut Template,
             isolate,
             c"deserializeModule".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::wasm_deserialize_module),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10481,26 +10085,26 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const d8_template) as *mut Template,
+            Local::arrow(&raw const d8_template) as *mut Template,
             isolate,
             c"wasm".as_ptr(),
-            Local::<Data>::from_local_object_template(wasm_template),
+            Local::from_local_object_template(wasm_template),
             NONE,
         );
-        let profiler_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        let profiler_template = ObjectTemplate::make(isolate, Local::new());
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const profiler_template) as *mut Template,
+            Local::arrow(&raw const profiler_template) as *mut Template,
             isolate,
             c"setOnProfileEndListener".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::profiler_set_on_profile_end_listener),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10508,18 +10112,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const profiler_template) as *mut Template,
+            Local::arrow(&raw const profiler_template) as *mut Template,
             isolate,
             c"triggerSample".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::profiler_trigger_sample),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10527,57 +10131,57 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const d8_template) as *mut Template,
+            Local::arrow(&raw const d8_template) as *mut Template,
             isolate,
             c"profiler".as_ptr(),
-            Local::<Data>::from_local_object_template(profiler_template),
+            Local::from_local_object_template(profiler_template),
             NONE,
         );
-        let constants_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-        if !V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+        let constants_template = ObjectTemplate::make(isolate, Local::new());
+        if !V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
             // Don't expose these constants in differential-fuzzing builds as they
             // differ with lower-limits mode.
             Template::set(
-                Local::<ObjectTemplate>::arrow(&raw const constants_template) as *mut Template,
-                Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<22, 22>(
+                Local::arrow(&raw const constants_template) as *mut Template,
+                Local::from_local(String::new_from_utf8_literal_with_type::<22, _>(
                     isolate,
                     rt::literal(b"maxFixedArrayCapacity\0"),
                     NewStringType::Internalized,
                 )),
-                Local::<Data>::from_local_number(Number::make_u32(isolate, MAX_FIXED_ARRAY_CAPACITY)),
+                Local::from_local_number(Number::make_u32(isolate, MAX_FIXED_ARRAY_CAPACITY)),
                 NONE,
             );
             Template::set(
-                Local::<ObjectTemplate>::arrow(&raw const constants_template) as *mut Template,
-                Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<19, 19>(
+                Local::arrow(&raw const constants_template) as *mut Template,
+                Local::from_local(String::new_from_utf8_literal_with_type::<19, _>(
                     isolate,
                     rt::literal(b"maxFastArrayLength\0"),
                     NewStringType::Internalized,
                 )),
-                Local::<Data>::from_local_number(Number::make_u32(isolate, JSArray::MAX_FAST_ARRAY_LENGTH)),
+                Local::from_local_number(Number::make_u32(isolate, JSArray::MAX_FAST_ARRAY_LENGTH)),
                 NONE,
             );
         }
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const d8_template) as *mut Template,
+            Local::arrow(&raw const d8_template) as *mut Template,
             isolate,
             c"constants".as_ptr(),
-            Local::<Data>::from_local_object_template(constants_template),
+            Local::from_local_object_template(constants_template),
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const d8_template) as *mut Template,
+            Local::arrow(&raw const d8_template) as *mut Template,
             isolate,
             c"getContinuationPreservedEmbedderDataViaAPIForTesting".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::get_continuation_preserved_embedder_data),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10585,18 +10189,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const d8_template) as *mut Template,
+            Local::arrow(&raw const d8_template) as *mut Template,
             isolate,
             c"terminateNow".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::terminate_now),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10604,18 +10208,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const d8_template) as *mut Template,
+            Local::arrow(&raw const d8_template) as *mut Template,
             isolate,
             c"terminate".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::schedule_termination),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10623,18 +10227,18 @@ impl Shell {
             NONE,
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const d8_template) as *mut Template,
+            Local::arrow(&raw const d8_template) as *mut Template,
             isolate,
             c"getExtrasBindingObject".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::get_extras_binding_object),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -10643,18 +10247,18 @@ impl Shell {
         );
         if !SHELL_OPTIONS.omit_quit.to_bool() {
             Template::set_isolate(
-                Local::<ObjectTemplate>::arrow(&raw const d8_template) as *mut Template,
+                Local::arrow(&raw const d8_template) as *mut Template,
                 isolate,
                 c"quit".as_ptr(),
                 Local::<Data>::from_local_function_template(FunctionTemplate::make(
                     isolate,
                     Some(Self::quit),
-                    Local::<Data>::new(),
-                    Local::<Signature>::new(),
+                    Local::new(),
+                    Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
-                    std::ptr::null::<CFunction>(),
+                    ptr::null(),
                     0,
                     0,
                     0,
@@ -10668,7 +10272,7 @@ impl Shell {
 
 pub unsafe fn print_message_callback(message: Local<Message>, error: Local<Value>) {
     let isolate = Isolate::get_current();
-    match Message::error_level(Local::<Message>::arrow(&raw const message)) as MessageErrorLevel {
+    match Message::error_level(Local::arrow(&raw const message)) as MessageErrorLevel {
         Isolate::MESSAGE_WARNING | Isolate::MESSAGE_LOG | Isolate::MESSAGE_INFO | Isolate::MESSAGE_DEBUG => {}
         Isolate::MESSAGE_ERROR => {
             Shell::report_exception_message(isolate, message, error);
@@ -10687,23 +10291,19 @@ pub unsafe fn print_message_callback(message: Local<Message>, error: Local<Value
         }
     };
     rt::object!(
-        msg = Utf8Value::construct(
-            isolate,
-            Local::<Value>::from_local(Message::get(Local::<Message>::arrow(&raw const message)))
-        )
+        msg = Utf8Value::construct(isolate, Local::<Value>::from_local(Message::get(Local::arrow(&raw const message))))
     );
     let msg_string: *const i8 = to_c_string(msg);
     // Print (filename):(line number): (message).
     rt::object!(
         filename = Utf8Value::construct(
             isolate,
-            ScriptOrigin::resource_name(&Message::get_script_origin(Local::<Message>::arrow(&raw const message)))
+            ScriptOrigin::resource_name(&Message::get_script_origin(Local::arrow(&raw const message)))
         )
     );
     let filename_string: *const i8 = to_c_string(filename);
-    let maybeline =
-        Message::get_line_number(Local::<Message>::arrow(&raw const message), Isolate::get_current_context(isolate));
-    let linenum: i32 = if maybeline.is_just() { Maybe::<i32>::from_just(&raw const maybeline) } else { -1 };
+    let maybeline = Message::get_line_number(Local::arrow(&raw const message), Isolate::get_current_context(isolate));
+    let linenum: i32 = if maybeline.is_just() { Maybe::from_just(&raw const maybeline) } else { -1 };
     rt::printf(c"%s:%i: %s\n".as_ptr(), rt::va!(filename_string, linenum, msg_string));
 }
 
@@ -10732,21 +10332,21 @@ impl Shell {
         let mut exception = PromiseRejectMessage::get_value(&raw const data);
         let mut message = Local::<Message>::new();
         // Assume that all objects are stack-traces.
-        if Value::is_object(Local::<Value>::arrow(&raw const exception)) {
+        if Value::is_object(Local::arrow(&raw const exception)) {
             message = Exception::create_message(isolate, exception);
         }
-        if !Value::is_native_error(Local::<Value>::arrow(&raw const exception))
+        if !Value::is_native_error(Local::arrow(&raw const exception))
             && (message.base.base.is_empty()
-                || Message::get_stack_trace(Local::<Message>::arrow(&raw const message)).base.base.is_empty())
+                || Message::get_stack_trace(Local::arrow(&raw const message)).base.base.is_empty())
         {
             // If there is no real Error object, manually create a stack trace.
             exception = Exception::error(
-                String::new_from_utf8_literal_with_type::<19, 19>(
+                String::new_from_utf8_literal_with_type::<19, _>(
                     isolate,
                     rt::literal(b"Unhandled Promise.\0"),
                     NewStringType::Normal,
                 ),
-                Local::<Value>::new(),
+                Local::new(),
             );
             message = Exception::create_message(isolate, exception);
         }
@@ -10759,8 +10359,8 @@ impl Shell {
             let _mutex_guard = rt::scoped(MutexGuard::new(COUNTER_MUTEX.p()));
             CounterMap::clear(*COUNTER_MAP.p());
         }
-        if *V8_FLAGS.map_counters.to_str().add(0) != 0 {
-            Self::map_counters(isolate, V8_FLAGS.map_counters.to_str());
+        if *V8_FLAGS.map_counters.to_value().add(0) != 0 {
+            Self::map_counters(isolate, V8_FLAGS.map_counters.to_value());
         }
         Self::initialize_default_counters(isolate);
     }
@@ -10795,7 +10395,7 @@ impl Shell {
                 | Isolate::MESSAGE_INFO as i32
                 | Isolate::MESSAGE_DEBUG as i32
                 | Isolate::MESSAGE_LOG as i32,
-            Local::<Value>::new(),
+            Local::new(),
         );
         Isolate::set_host_import_module_dynamically_callback(isolate, Some(Self::host_import_module_dynamically_plain));
         Isolate::set_host_import_module_with_phase_dynamically_callback(
@@ -10819,7 +10419,7 @@ impl Shell {
             rt::fprintf(*stderr.p(), c"Error loading Wasm source map file '%s'\n".as_ptr(), rt::va!(path));
             return Local::new();
         }
-        MaybeLocal::<String>::to_local_checked(&raw mut result)
+        MaybeLocal::to_local_checked(&raw mut result)
     }
 
     pub unsafe fn create_evaluation_context(isolate: *mut Isolate) -> MaybeLocal<Context> {
@@ -10835,79 +10435,77 @@ impl Shell {
         rt::object!(handle_scope = EscapableHandleScope::construct(isolate));
         let context = Context::make(
             isolate,
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::from_local(global_template),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::from_local(global_template),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         if context.base.base.is_empty() {
+            rt::dcheck!(Isolate::is_execution_terminating(isolate));
             return MaybeLocal::new();
         }
-        if V8_FLAGS.perf_prof_annotate_wasm.to_bool() || V8_FLAGS.vtune_prof_annotate_wasm.to_bool() {
+        if V8_FLAGS.perf_prof_annotate_wasm.to_value() || V8_FLAGS.vtune_prof_annotate_wasm.to_value() {
             Isolate::set_wasm_load_source_map_callback(isolate, Some(Self::wasm_load_source_map_callback));
         }
         &mut rt::scoped(initialize_module_embedder_data(context)).0 as *mut CppGCManagedPtr<ModuleEmbedderData>;
         rt::object!(scope = ContextScope::construct(context));
         if SHELL_OPTIONS.include_arguments.to_bool() {
             let args = &raw const (*SHELL_OPTIONS.p()).arguments;
-            let size = vector::<*const i8, allocator<*const i8>>::size(args) as i32;
+            let size = vector::size(args) as i32;
             let array = Array::make(isolate, size);
             for i in 0..size {
-                let arg = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+                let arg = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                     isolate,
-                    *vector::<*const i8, allocator<*const i8>>::index(args, i as usize),
+                    *vector::index(args, i as usize),
                     NewStringType::Normal,
                     -1,
                 ));
                 let index = Number::make_i32(isolate, i);
-                Maybe::<bool>::from_just_move(&mut Object::set(
-                    Local::<Array>::arrow(&raw const array) as *mut Object,
+                Maybe::from_just_move(&mut Object::set(
+                    Local::arrow(&raw const array) as *mut Object,
                     context,
-                    Local::<Value>::from_local_number(index),
-                    Local::<Value>::from_local(arg),
+                    Local::from_local_number(index),
+                    Local::from_local(arg),
                 ));
             }
-            let name = String::new_from_utf8_literal_with_type::<10, 10>(
+            let name = String::new_from_utf8_literal_with_type::<10, _>(
                 isolate,
                 rt::literal(b"arguments\0"),
                 NewStringType::Internalized,
             );
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&raw const context))),
                 context,
-                Local::<Value>::from_local(name),
-                Local::<Value>::from_local_array(array),
+                Local::from_local(name),
+                Local::from_local_array(array),
             ));
         }
         // setup console global.
-        let name = String::new_from_utf8_literal_with_type::<8, 8>(
+        let name = String::new_from_utf8_literal_with_type::<8, _>(
             isolate,
             rt::literal(b"console\0"),
             NewStringType::Internalized,
         );
-        let console = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::get_extras_binding_object(Local::<Context>::arrow(&raw const context))),
+        let console = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::get_extras_binding_object(Local::arrow(&raw const context))),
             context,
-            Local::<Value>::from_local(name),
+            Local::from_local(name),
         ));
-        Maybe::<bool>::from_just_move(&mut Object::set(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+        Maybe::from_just_move(&mut Object::set(
+            Local::arrow(&Context::global(Local::arrow(&raw const context))),
             context,
-            Local::<Value>::from_local(name),
+            Local::from_local(name),
             console,
         ));
-        MaybeLocal::from_local(EscapableHandleScope::escape::<Context>(handle_scope, context))
+        MaybeLocal::from_local(EscapableHandleScope::escape(handle_scope, context))
     }
 }
 
 pub unsafe fn line_from_offset(script: Local<debug_interface::Script>, offset: i32) -> i32 {
-    let location = debug_interface::Script::get_source_location(
-        Local::<debug_interface::Script>::arrow(&raw const script),
-        offset,
-    );
+    let location = debug_interface::Script::get_source_location(Local::arrow(&raw const script), offset);
     Location::get_line_number(&raw const location)
 }
 
@@ -10918,20 +10516,20 @@ pub unsafe fn write_lcov_data_for_range(
     count: u32,
 ) {
     // Ensure space in the array.
-    vector::<u32, allocator<u32>>::resize_with_x(
+    vector::<u32, allocator<u32>>::resize_with_value_u32(
         lines,
-        (end_line.wrapping_add(1) as usize).max(vector::<u32, allocator<u32>>::size(lines)),
+        (end_line.wrapping_add(1) as usize).max(vector::<u32, allocator<u32>>::size_u32(lines)),
         &0,
     );
     // Boundary lines could be shared between two functions with different
     // invocation counts. Take the maximum.
-    *vector::<u32, allocator<u32>>::index_mut(lines, start_line as usize) =
-        (*vector::<u32, allocator<u32>>::index_mut(lines, start_line as usize)).max(count);
-    *vector::<u32, allocator<u32>>::index_mut(lines, end_line as usize) =
-        (*vector::<u32, allocator<u32>>::index_mut(lines, end_line as usize)).max(count);
+    *vector::<u32, allocator<u32>>::index_mut_u32(lines, start_line as usize) =
+        (*vector::<u32, allocator<u32>>::index_mut_u32(lines, start_line as usize)).max(count);
+    *vector::<u32, allocator<u32>>::index_mut_u32(lines, end_line as usize) =
+        (*vector::<u32, allocator<u32>>::index_mut_u32(lines, end_line as usize)).max(count);
     // Invocation counts for non-boundary lines are overwritten.
     for k in start_line.wrapping_add(1)..end_line {
-        *vector::<u32, allocator<u32>>::index_mut(lines, k as usize) = count;
+        *vector::<u32, allocator<u32>>::index_mut_u32(lines, k as usize) = count;
     }
 }
 
@@ -10965,7 +10563,7 @@ pub unsafe fn write_wasm_lcov_data(isolate: *mut Isolate, file: *const i8) {
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        *t.p() = string::with_s(file, rt::zeroed!(allocator<i8>));
+        *t.p() = string::with_value(file, rt::zeroed!(allocator<i8>));
         normalize_path(normalized_js_lcov_file, t.live(), {
             get_working_directory(t_2.p());
             t_2.live()
@@ -10977,30 +10575,29 @@ pub unsafe fn write_wasm_lcov_data(isolate: *mut Isolate, file: *const i8) {
     {
         rt::temp!(t, string);
         remove_extension(t.p(), normalized_js_lcov_file);
-        add_str_string(&raw mut wasm_lcov_file, t.live(), c"-wasm.lcov".as_ptr());
+        add_string(&raw mut wasm_lcov_file, t.live(), c"-wasm.lcov".as_ptr());
     }
     let _wasm_lcov_file = rt::guard(&raw mut wasm_lcov_file);
     if string::length(&raw const wasm_lcov_file) >= max_path {
         rt::fprintf(
             *stderr.p(),
             c"Invalid wasm-lcov filename '%s', the path is too long.\n".as_ptr(),
-            rt::va!(string::c_str(&raw const wasm_lcov_file)),
+            rt::va!(string::c_str_i8(&raw const wasm_lcov_file)),
         );
         return;
     }
-    rt::object!(sink = ofstream::construct_with_s(string::c_str(&raw const wasm_lcov_file), ios_base::APP));
+    rt::object!(sink = ofstream::construct_with_c_str(string::c_str_i8(&raw const wasm_lcov_file), ios_base::APP));
     let mut i_script: usize = 0;
     while i_script < Coverage::script_count(&raw const coverage) {
         {
             rt::scoped!(CoverageScriptData, script_data = Coverage::get_script_data(&raw const coverage, i_script));
             let script = CoverageScriptData::get_script(&raw const script_data);
-            let wasm_script =
-                Utils::open_direct_handle_script_2(Local::<debug_interface::Script>::deref(&raw const script));
+            let wasm_script = Utils::open_direct_handle_script_2(Local::deref(&raw const script));
             rt::scoped!(
                 CppGCManagedPtr<NativeModule>,
                 native_module = script::Script::wasm_native_module(wasm_script.arrow().arrow().arrow())
             );
-            let wasm_module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+            let wasm_module = NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module));
             let max_disasm_file_name_size: i32 = 33;
             rt::local!(disasm_file_name, [i8; 33]);
             rt::snprintf(
@@ -11012,33 +10609,38 @@ pub unsafe fn write_wasm_lcov_data(isolate: *mut Isolate, file: *const i8) {
             let mut disasm_file_path = rt::room!(string);
             {
                 rt::temp!(t, string);
-                add_copy_copy_str(t.p(), folder_path, c"/".as_ptr());
-                add_str_string(&raw mut disasm_file_path, t.live(), disasm_file_name as *const i8);
+                add_string_copy(t.p(), folder_path, c"/".as_ptr());
+                add_string(&raw mut disasm_file_path, t.live(), disasm_file_name as *const i8);
             }
             let _disasm_file_path = rt::guard(&raw mut disasm_file_path);
             if string::length(&raw const disasm_file_path) >= max_path {
                 rt::fprintf(
                     *stderr.p(),
                     c"Invalid wasm disassembly filename '%s', the path is too long.\n".as_ptr(),
-                    rt::va!(string::c_str(&raw const disasm_file_path)),
+                    rt::va!(string::c_str_i8(&raw const disasm_file_path)),
                 );
                 return;
             }
             rt::object!(
-                disasm_file = ofstream::construct_with_s(string::c_str(&raw const disasm_file_path), ios_base::OUT)
+                disasm_file =
+                    ofstream::construct_with_c_str(string::c_str_i8(&raw const disasm_file_path), ios_base::OUT)
             );
             rt::scoped!(vector<i32, allocator<i32>>, function_body_offsets = vector::<i32, allocator<i32>>::new());
             rt::object!(bytecode_disasm_offsets = MapU32U32::construct());
             let lines_count = NativeModule::disassemble_for_lcov(
-                CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module),
+                CppGCManagedPtr::arrow_mut(&raw mut native_module),
                 disasm_file as *mut ostream,
                 &raw mut function_body_offsets,
                 bytecode_disasm_offsets,
             );
             rt::scoped!(vector<u32, allocator<u32>>, lines = vector::<u32, allocator<u32>>::new());
-            vector::<u32, allocator<u32>>::resize(&raw mut lines, lines_count as usize);
+            vector::<u32, allocator<u32>>::resize_u32(&raw mut lines, lines_count as usize);
             print_str(sink as *mut ostream, c"SF:".as_ptr());
             ostream::shl(print_string(sink as *mut ostream, &raw const disasm_file_path), Some(endl));
+            rt::dcheck!(
+                CoverageScriptData::function_count(&raw const script_data)
+                    == (*wasm_module).num_declared_functions as usize
+            );
             let mut declared_function_index: usize = 0;
             while declared_function_index < (*wasm_module).num_declared_functions as usize {
                 {
@@ -11047,7 +10649,7 @@ pub unsafe fn write_wasm_lcov_data(isolate: *mut Isolate, file: *const i8) {
                         function_data =
                             CoverageScriptData::get_function_data(&raw const script_data, declared_function_index)
                     );
-                    let function = vector::<WasmFunction, allocator<WasmFunction>>::index(
+                    let function = vector::index(
                         &raw const (*wasm_module).functions,
                         (*wasm_module).num_imported_functions as usize + declared_function_index,
                     );
@@ -11057,13 +10659,12 @@ pub unsafe fn write_wasm_lcov_data(isolate: *mut Isolate, file: *const i8) {
                         // for each not imported function it contains the bytecode offset of the
                         // first instruction in the function, followed by the end offset.
                         let start_line =
-                            *MapU32U32::index_2(bytecode_disasm_offsets, &mut (*function).code.offset()) as i32;
-                        let first_instruction_offset = *vector::<i32, allocator<i32>>::index_mut(
-                            &raw mut function_body_offsets,
-                            declared_function_index * 2,
-                        ) as u32;
+                            *MapU32U32::index_3(bytecode_disasm_offsets, &mut (*function).code.offset()) as i32;
+                        let first_instruction_offset =
+                            *vector::index_mut(&raw mut function_body_offsets, declared_function_index * 2) as u32;
                         let first_instruction_line =
-                            *MapU32U32::index_copy(bytecode_disasm_offsets, &raw const first_instruction_offset) as i32;
+                            *MapU32U32::index_copy_2(bytecode_disasm_offsets, &raw const first_instruction_offset)
+                                as i32;
                         let block_count: u32 = if CoverageFunctionData::block_count(&raw const function_data) == 0 {
                             0
                         } else {
@@ -11073,7 +10674,7 @@ pub unsafe fn write_wasm_lcov_data(isolate: *mut Isolate, file: *const i8) {
                         };
                         let mut function_name = Local::<String>::new();
                         rt::object!(name_stream = stringstream::construct());
-                        if MaybeLocal::<String>::to_local(
+                        if MaybeLocal::to_local(
                             &CoverageFunctionData::name(&raw const function_data),
                             &raw mut function_name,
                         ) {
@@ -11127,6 +10728,7 @@ pub unsafe fn write_wasm_lcov_data(isolate: *mut Isolate, file: *const i8) {
                                 bytecode_disasm_offsets,
                                 &(start_offset as u32),
                             );
+                            // DCHECK_NE(it, bytecode_disasm_offsets.begin());
                             let start_line =
                                 (*MapIteratorU32U32::arrow(MapIteratorU32U32::dec(&raw mut it))).second as i32;
                             let end_offset = CoverageBlockData::end_offset(&raw const block_data)
@@ -11135,6 +10737,7 @@ pub unsafe fn write_wasm_lcov_data(isolate: *mut Isolate, file: *const i8) {
                                 bytecode_disasm_offsets,
                                 &(end_offset as u32),
                             );
+                            // DCHECK_NE(it, bytecode_disasm_offsets.begin());
                             let end_line =
                                 (*MapIteratorU32U32::arrow(MapIteratorU32U32::dec(&raw mut it))).second as i32;
                             write_lcov_data_for_range(
@@ -11151,14 +10754,14 @@ pub unsafe fn write_wasm_lcov_data(isolate: *mut Isolate, file: *const i8) {
             }
             // Write per-line coverage. LCOV uses 1-based line numbers.
             let mut j: usize = 0;
-            while j < vector::<u32, allocator<u32>>::size(&raw const lines) {
+            while j < vector::<u32, allocator<u32>>::size_u32(&raw const lines) {
                 ostream::shl(
                     ostream::shl_u32(
                         print_str(
                             ostream::shl_usize(print_str(sink as *mut ostream, c"DA:".as_ptr()), j + 1),
                             c",".as_ptr(),
                         ),
-                        *vector::<u32, allocator<u32>>::index_mut(&raw mut lines, j),
+                        *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut lines, j),
                     ),
                     Some(endl),
                 );
@@ -11168,7 +10771,7 @@ pub unsafe fn write_wasm_lcov_data(isolate: *mut Isolate, file: *const i8) {
         }
         i_script += 1;
     }
-    rt::printf(c"Wrote WebAssembly LCOV data to %s\n".as_ptr(), rt::va!(string::c_str(&raw const wasm_lcov_file)));
+    rt::printf(c"Wrote WebAssembly LCOV data to %s\n".as_ptr(), rt::va!(string::c_str_i8(&raw const wasm_lcov_file)));
 }
 
 impl Shell {
@@ -11178,12 +10781,12 @@ impl Shell {
         if file.is_null() {
             return;
         }
-        if V8_FLAGS.wasm_code_coverage.to_bool() {
+        if V8_FLAGS.wasm_code_coverage.to_value() {
             write_wasm_lcov_data(isolate, file);
         }
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         rt::scoped!(Coverage, coverage = Coverage::collect_precise(isolate));
-        rt::object!(sink = ofstream::construct_with_s(file, ios_base::APP));
+        rt::object!(sink = ofstream::construct_with_c_str(file, ios_base::APP));
         let mut i: usize = 0;
         while i < Coverage::script_count(&raw const coverage) {
             'next: {
@@ -11191,17 +10794,15 @@ impl Shell {
                 let script = CoverageScriptData::get_script(&raw const script_data);
                 // Skip unnamed scripts.
                 let mut name = Local::<String>::new();
-                if !MaybeLocal::<String>::to_local(
-                    &debug_interface::Script::name(Local::<debug_interface::Script>::arrow(&raw const script)),
-                    &raw mut name,
-                ) {
+                if !MaybeLocal::to_local(&debug_interface::Script::name(Local::arrow(&raw const script)), &raw mut name)
+                {
                     break 'next;
                 }
                 rt::object!(string, file_name = to_stl_string(isolate, name));
                 // Skip scripts not backed by a file.
                 if {
                     rt::temp!(t, ifstream);
-                    ifstream::construct_with_s_string(t.p(), file_name, ios_base::IN);
+                    ifstream::construct_with_value_string(t.p(), file_name, ios_base::IN);
                     !ios::good(rt::virtual_base_const::<ifstream, ios>(t.live(), -3))
                 } {
                     break 'next;
@@ -11227,11 +10828,11 @@ impl Shell {
                         // Write function stats.
                         {
                             let start = debug_interface::Script::get_source_location(
-                                Local::<debug_interface::Script>::arrow(&raw const script),
+                                Local::arrow(&raw const script),
                                 CoverageFunctionData::start_offset(&raw const function_data),
                             );
                             let end = debug_interface::Script::get_source_location(
-                                Local::<debug_interface::Script>::arrow(&raw const script),
+                                Local::arrow(&raw const script),
                                 CoverageFunctionData::end_offset(&raw const function_data),
                             );
                             let start_line = Location::get_line_number(&raw const start);
@@ -11239,7 +10840,7 @@ impl Shell {
                             let count = CoverageFunctionData::count(&raw const function_data);
                             let mut function_name = Local::<String>::new();
                             rt::object!(name_stream = stringstream::construct());
-                            if MaybeLocal::<String>::to_local(
+                            if MaybeLocal::to_local(
                                 &CoverageFunctionData::name(&raw const function_data),
                                 &raw mut function_name,
                             ) {
@@ -11310,14 +10911,14 @@ impl Shell {
                 }
                 // Write per-line coverage. LCOV uses 1-based line numbers.
                 let mut j: usize = 0;
-                while j < vector::<u32, allocator<u32>>::size(&raw const lines) {
+                while j < vector::<u32, allocator<u32>>::size_u32(&raw const lines) {
                     ostream::shl(
                         ostream::shl_u32(
                             print_str(
                                 ostream::shl_usize(print_str(sink as *mut ostream, c"DA:".as_ptr()), j + 1),
                                 c",".as_ptr(),
                             ),
-                            *vector::<u32, allocator<u32>>::index_mut(&raw mut lines, j),
+                            *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut lines, j),
                         ),
                         Some(endl),
                     );
@@ -11394,12 +10995,9 @@ impl Shell {
                 CounterMap::end_mut(*COUNTER_MAP.p())
             )
         );
-        sort::<
-            __wrap_iter<*mut pair<string, *mut Counter>>,
-            *mut pair<string, *mut Counter>,
-            __unwrap_iter_impl<__wrap_iter<*mut pair<string, *mut Counter>>>,
-        >(
-            VectorStringPairCounter::begin_mut(&raw mut counters), VectorStringPairCounter::end_mut(&raw mut counters)
+        sort::<_, *mut pair<string, *mut Counter>, _, __unwrap_iter_impl<__wrap_iter<*mut pair<string, *mut Counter>>>>(
+            VectorStringPairCounter::begin_mut(&raw mut counters),
+            VectorStringPairCounter::end_mut(&raw mut counters),
         );
         if SHELL_OPTIONS.dump_counters_nvp.to_bool() {
             // Dump counters as name-value pairs.
@@ -11561,14 +11159,11 @@ impl FuzzerMonitor {
     pub unsafe fn simulate_errors() {
         // Initialize a fresh RNG to not interfere with JS execution.
         rt::scoped!(unique_ptr<RandomNumberGenerator, default_delete<RandomNumberGenerator>>, rng = unique_ptr::<RandomNumberGenerator, default_delete<RandomNumberGenerator>>::new());
-        let seed = V8_FLAGS.random_seed.to_i32() as isize;
+        let seed = V8_FLAGS.random_seed.to_value() as isize;
         if seed != 0 {
-            unique_ptr::<RandomNumberGenerator, default_delete<RandomNumberGenerator>>::assign_move_unique_ptr_2(
-                &raw mut rng,
-                &mut rt::scoped(memory::make_unique(seed)).0,
-            );
+            unique_ptr::assign_move_unique_ptr_2(&raw mut rng, &mut rt::scoped(memory::make_unique(seed)).0);
         } else {
-            unique_ptr::<RandomNumberGenerator, default_delete<RandomNumberGenerator>>::assign_move_unique_ptr_2(
+            unique_ptr::assign_move_unique_ptr_2(
                 &raw mut rng,
                 &mut rt::scoped(make_unique_2::<RandomNumberGenerator>()).0,
             );
@@ -11601,6 +11196,7 @@ impl FuzzerMonitor {
     #[inline(never)]
     pub unsafe fn d_check() {
         // Caught in debug builds.
+        // DCHECK(kSimulatedDcheckError);
     }
 
     #[inline(never)]
@@ -11628,7 +11224,7 @@ impl FuzzerMonitor {
             VectorBool::destroy(storage);
             rt::operator_delete(storage as *mut rt::c_void);
         }
-        use_2!(Use::new::<__bit_reference<VectorBool>>(&mut VectorBool::at(storage, 1)));
+        use_2!(Use::new(&mut VectorBool::at(storage, 1)));
     }
 
     #[inline(never)]
@@ -11641,37 +11237,37 @@ impl FuzzerMonitor {
 
 impl Shell {
     pub unsafe fn read_chars(ret: *mut optional_2<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>, name: *const i8) {
-        if DisallowReassignment::<i32, false>::to_i32(&raw const (*SHELL_OPTIONS.p()).read_from_tcp_port) >= 0 {
+        if DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).read_from_tcp_port) >= 0 {
             Self::read_chars_from_tcp_port(ret, name);
             return;
         }
         let file = OS::f_open(name, c"rb".as_ptr());
         if file.is_null() {
-            *ret = optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::from_nullopt_t(NULLOPT);
+            *ret = optional_2::from_nullopt_t(NULLOPT);
             return;
         }
         fseek(file, 0, 2);
         let size = ftell(file) as usize;
         rewind(file);
         let mut chars = rt::room!(UniqueArray<i8>);
-        <UniqueArray<i8>>::new_for_overwrite(&raw mut chars, size);
+        UniqueArray::new_for_overwrite(&raw mut chars, size);
         let _chars = rt::guard(&raw mut chars);
         let mut i: usize = 0;
         while i < size {
             i = i.wrapping_add(fread(
-                <UniqueArray<i8>>::index(&raw const chars, i) as *mut rt::c_void,
+                UniqueArray::index(&raw const chars, i) as *mut rt::c_void,
                 1,
                 size.wrapping_sub(i),
                 file,
             ));
             if ferror(file) != 0 {
                 fclose(file);
-                *ret = optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::from_nullopt_t(NULLOPT);
+                *ret = optional_2::from_nullopt_t(NULLOPT);
                 return;
             }
         }
         fclose(file);
-        optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::construct_from_v_i8(ret, &raw mut chars);
+        optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::construct_from_value_i8(ret, &raw mut chars);
     }
 
     pub unsafe fn read_lines(isolate: *mut Isolate, name: *const i8) -> MaybeLocal<PrimitiveArray> {
@@ -11681,14 +11277,12 @@ impl Shell {
         }
         // TODO(C++23): Replace with std::ispanstream once Clang supports it.
         rt::object!(
-            stream = stringstream::construct_with_s(
-                &mut rt::scoped(string::with_s_and_n(
+            stream = stringstream::construct_with_string(
+                &mut rt::scoped(string::with_value_and_n(
                     <UniqueArray<i8>>::data(optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::arrow_mut_2(
                         data
                     )),
-                    <UniqueArray<i8>>::size(optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::arrow_mut_2(
-                        data
-                    )),
+                    UniqueArray::size(optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::arrow_mut_2(data)),
                     rt::zeroed!(allocator<i8>)
                 ))
                 .0,
@@ -11704,30 +11298,27 @@ impl Shell {
             vector::<string, allocator<string>>::emplace_back_string_ref(&raw mut lines, &raw mut line);
         }
         // Create a Local<PrimitiveArray> off the read lines.
-        let size = checked_cast_i32_usize(vector::<string, allocator<string>>::size(&raw const lines));
+        let size = checked_cast_i32_usize(vector::<string, allocator<string>>::size_string(&raw const lines));
         let exports = PrimitiveArray::make(isolate, size);
         for i in 0..size {
             let maybe_str = String::new_from_utf8(
                 isolate,
-                string::c_str(vector::<string, allocator<string>>::index_mut(&raw mut lines, i as usize)),
+                string::c_str_i8(vector::<string, allocator<string>>::index_mut_string(&raw mut lines, i as usize)),
                 NewStringType::Normal,
-                string::length(vector::<string, allocator<string>>::index_mut(&raw mut lines, i as usize)) as i32,
+                string::length(vector::<string, allocator<string>>::index_mut_string(&raw mut lines, i as usize))
+                    as i32,
             );
             let mut str_ = Local::<String>::new();
-            if !MaybeLocal::<String>::to_local(&raw const maybe_str, &raw mut str_) {
+            if !MaybeLocal::to_local(&raw const maybe_str, &raw mut str_) {
                 return MaybeLocal::new();
             }
-            PrimitiveArray::set(
-                Local::<PrimitiveArray>::arrow(&raw const exports),
-                isolate,
-                i,
-                Local::<Primitive>::from_local(str_),
-            );
+            PrimitiveArray::set(Local::arrow(&raw const exports), isolate, i, Local::from_local(str_));
         }
         MaybeLocal::from_local(exports)
     }
 
     pub unsafe fn read_buffer(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         rt::object!(filename = SafeUtf8Value::construct(isolate, FunctionCallbackInfo::<Value>::index(info, 0)));
         if !SafeUtf8Value::to_bool(filename) {
@@ -11743,7 +11334,10 @@ impl Shell {
                 print_str(
                     print_string_view(
                         print_str(error_msg as *mut ostream, c"Error reading file \"".as_ptr()),
-                        string_view::with_s(SafeUtf8Value::deref(filename), SafeUtf8Value::length(filename).min(50)),
+                        string_view::with_value(
+                            SafeUtf8Value::deref(filename),
+                            SafeUtf8Value::length(filename).min(50),
+                        ),
                     ),
                     if SafeUtf8Value::length(filename) > 50 { c"[...]".as_ptr() } else { rt::EMPTY.as_ptr() },
                 ),
@@ -11752,36 +11346,32 @@ impl Shell {
             {
                 rt::temp!(t, string);
                 ostringstream::str(t.p(), error_msg);
-                throw_error_string_view(isolate, string::to_string_view(t.live()));
+                throw_error_string_view(isolate, string::to_basic_string_view(t.live()));
             }
             return;
         }
         let buffer = ArrayBuffer::make_usize(
             isolate,
-            <UniqueArray<i8>>::size(optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::arrow_mut_2(data)),
+            UniqueArray::size(optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::arrow_mut_2(data)),
             BackingStoreInitializationMode::ZeroInitialized,
         );
         mem_copy(
             BackingStore::data(
-                rt::scoped(ArrayBufferBase::get_backing_store(
-                    Local::<ArrayBuffer>::arrow(&raw const buffer) as *mut ArrayBufferBase
-                ))
-                .0
-                .arrow(),
+                rt::scoped(ArrayBufferBase::get_backing_store(Local::arrow(&raw const buffer) as *mut ArrayBufferBase))
+                    .0
+                    .arrow(),
             ),
-            <UniqueArray<i8>>::data(optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::arrow_mut_2(data))
+            UniqueArray::data(optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::arrow_mut_2(data))
                 as *const rt::c_void,
-            <UniqueArray<i8>>::size(optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::arrow_mut_2(data)),
+            UniqueArray::size(optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::arrow_mut_2(data)),
         );
-        ReturnValue::<Value>::set_local::<ArrayBuffer>(
-            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            buffer,
-        );
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), buffer);
     }
 
     pub unsafe fn read_line(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let mut input = Local::<String>::new();
-        if !MaybeLocal::<String>::to_local(
+        if !MaybeLocal::to_local(
             &Self::read_from_stdin(FunctionCallbackInfo::<Value>::get_isolate(info)),
             &raw mut input,
         ) {
@@ -11789,7 +11379,7 @@ impl Shell {
             // value.
             check!(input.base.base.is_empty(), c"input.IsEmpty()");
         }
-        ReturnValue::<Value>::set_local::<String>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), input);
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), input);
     }
 
     /// Reads a file into a memory blob.
@@ -11798,7 +11388,7 @@ impl Shell {
         name: *const i8,
         should_throw: bool,
     ) -> unique_ptr<MemoryMappedFile, default_delete<MemoryMappedFile>> {
-        rt::scoped!(unique_ptr<MemoryMappedFile, default_delete<MemoryMappedFile>>, file = unique_ptr::<MemoryMappedFile, default_delete<MemoryMappedFile>>::with_p(MemoryMappedFile::open(name, FileMode::ReadOnly)));
+        rt::scoped!(unique_ptr<MemoryMappedFile, default_delete<MemoryMappedFile>>, file = unique_ptr::<MemoryMappedFile, default_delete<MemoryMappedFile>>::with_ptr(MemoryMappedFile::open(name, FileMode::ReadOnly)));
         if !file.to_bool() {
             if should_throw {
                 rt::object!(oss = ostringstream::construct());
@@ -11808,7 +11398,7 @@ impl Shell {
                 );
                 throw_error_string_view(isolate, ostringstream::view(oss));
             }
-            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
         }
         unique_ptr::new_move(&raw mut file)
     }
@@ -11826,24 +11416,24 @@ impl Shell {
         const { assert!(String::MAX_LENGTH <= MAX_INT) };
         let size = full_file_size as i32;
         let chars = PosixMemoryMappedFile::memory(file.arrow() as *const PosixMemoryMappedFile) as *mut i8;
-        create_string_from_external_data(isolate, string_view::with_s(chars, size as usize))
+        create_string_from_external_data(isolate, string_view::with_value(chars, size as usize))
     }
 
     /// Returns std::nullopt if the file cannot be read.
     /// Reads a file into a std::string.
     pub unsafe fn read_file_to_string(ret: *mut OptionalStringBasicString, name: *const i8) {
-        rt::scoped!(unique_ptr<MemoryMappedFile, default_delete<MemoryMappedFile>>, file = unique_ptr::<MemoryMappedFile, default_delete<MemoryMappedFile>>::with_p(MemoryMappedFile::open(name, FileMode::ReadOnly)));
+        rt::scoped!(unique_ptr<MemoryMappedFile, default_delete<MemoryMappedFile>>, file = unique_ptr::<MemoryMappedFile, default_delete<MemoryMappedFile>>::with_ptr(MemoryMappedFile::open(name, FileMode::ReadOnly)));
         if !file.to_bool() {
             *ret = OptionalStringBasicString::from_nullopt_t(NULLOPT);
             return;
         }
         if PosixMemoryMappedFile::size(file.arrow() as *const PosixMemoryMappedFile) == 0 {
-            *ret = { OptionalStringBasicString::from_v(&mut rt::scoped(string::new()).0) };
+            *ret = { OptionalStringBasicString::from_value(&mut rt::scoped(string::new()).0) };
             return;
         }
         *ret = {
-            OptionalStringBasicString::from_v(
-                &mut rt::scoped(string::with_s_and_n(
+            OptionalStringBasicString::from_value(
+                &mut rt::scoped(string::with_value_and_n(
                     PosixMemoryMappedFile::memory(file.arrow() as *const PosixMemoryMappedFile) as *const i8,
                     PosixMemoryMappedFile::size(file.arrow() as *const PosixMemoryMappedFile),
                     rt::zeroed!(allocator<i8>),
@@ -11866,13 +11456,10 @@ impl Shell {
         rt::scoped!(Global<Context>, context = Global::<Context>::new());
         {
             let _scope = rt::scoped(HandleScope::new(isolate));
-            PersistentBase::<Context>::reset_with_isolate(
+            PersistentBase::reset_with_isolate(
                 &raw mut context.base,
                 isolate,
-                &Local::<Context>::make_persistent_base(
-                    isolate,
-                    EVALUATION_CONTEXT.p() as *const PersistentBase<Context>,
-                ),
+                &Local::make_persistent_base(isolate, EVALUATION_CONTEXT.p() as *const PersistentBase<Context>),
             );
         }
         rt::object!(realm_scope = RealmScope::construct(isolate, &raw const context));
@@ -11883,15 +11470,14 @@ impl Shell {
             {
                 let _scope = rt::scoped(HandleScope::new(isolate));
                 rt::object!(
-                    context_scope =
-                        ContextScope::construct(PersistentBase::<Context>::get(&raw const context.base, isolate))
+                    context_scope = ContextScope::construct(PersistentBase::get(&raw const context.base, isolate))
                 );
                 rt::printf(c"d8> ".as_ptr(), rt::va!());
                 let mut input = Local::<String>::new();
-                if !MaybeLocal::<String>::to_local(&Self::read_from_stdin(isolate), &raw mut input) {
+                if !MaybeLocal::to_local(&Self::read_from_stdin(isolate), &raw mut input) {
                     break;
                 }
-                let name = String::new_from_utf8_literal_with_type::<5, 5>(
+                let name = String::new_from_utf8_literal_with_type::<5, _>(
                     isolate,
                     rt::literal(b"(d8)\0"),
                     NewStringType::Normal,
@@ -11911,12 +11497,11 @@ impl Shell {
             if success {
                 let _scope = rt::scoped(HandleScope::new(isolate));
                 rt::object!(
-                    context_scope =
-                        ContextScope::construct(PersistentBase::<Context>::get(&raw const context.base, isolate))
+                    context_scope = ContextScope::construct(PersistentBase::get(&raw const context.base, isolate))
                 );
-                let result = PersistentBase::<Value>::get(&raw const global_result.base, isolate);
+                let result = PersistentBase::get(&raw const global_result.base, isolate);
                 if SHELL_OPTIONS.test_shell {
-                    if !Value::is_undefined(Local::<Value>::arrow(&raw const result)) {
+                    if !Value::is_undefined(Local::arrow(&raw const result)) {
                         // If all went well and the result wasn't undefined then print
                         // the returned value.
                         rt::object!(str_ = Utf8Value::construct(isolate, result));
@@ -11960,18 +11545,14 @@ impl InspectorFrontend {
     pub unsafe fn construct(this: *mut Self, context: Local<Context>) {
         *(this as *mut V8InspectorChannel) = V8InspectorChannel::new();
         (*this).base.vptr = rt::table!(INSPECTOR_FRONTEND_VTABLE);
-        (*this).context = Global::<Context>::new();
+        (*this).context = Global::new();
         (*this).isolate = Isolate::get_current();
-        PersistentBase::<Context>::reset_with_isolate(
-            &raw mut (*this).context.base,
-            (*this).isolate,
-            &raw const context,
-        );
+        PersistentBase::reset_with_isolate(&raw mut (*this).context.base, (*this).isolate, &raw const context);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        Global::<Context>::destroy(&raw mut (*this).context);
+        Global::destroy(&raw mut (*this).context);
         V8InspectorChannel::destroy(this as *mut V8InspectorChannel);
     }
 
@@ -12001,7 +11582,7 @@ impl InspectorFrontend {
     pub unsafe fn send(this: *mut Self, string: *const StringView) {
         rt::object!(allow_script = AllowJavascriptExecutionScope::construct((*this).isolate));
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
-        let context = PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate);
+        let context = PersistentBase::get(&raw const (*this).context.base, (*this).isolate);
         rt::object!(context_scope = ContextScope::construct(context));
         if StringView::length(string) > String::MAX_LENGTH as usize {
             rt::fprintf(*stderr.p(), c"Response from inspector exceeds max string length.\n".as_ptr(), rt::va!());
@@ -12013,42 +11594,41 @@ impl InspectorFrontend {
         } else {
             String::new_from_two_byte((*this).isolate, StringView::characters16(string), NewStringType::Normal, length)
         });
-        let callback_name = String::new_from_utf8_literal_with_type::<8, 8>(
+        let callback_name = String::new_from_utf8_literal_with_type::<8, _>(
             (*this).isolate,
             rt::literal(b"receive\0"),
             NewStringType::Internalized,
         );
         rt::object!(try_catch = TryCatch::construct((*this).isolate));
         let mut callback = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(
+        if !MaybeLocal::to_local(
             &Object::get(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+                Local::arrow(&Context::global(Local::arrow(&raw const context))),
                 context,
-                Local::<Value>::from_local(callback_name),
+                Local::from_local(callback_name),
             ),
             &raw mut callback,
         ) {
             return;
         }
-        if Value::is_function(Local::<Value>::arrow(&raw const callback)) {
+        if Value::is_function(Local::arrow(&raw const callback)) {
             let i_isolate = (*this).isolate as *mut isolate::Isolate;
-            let i_callback = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const callback) as *const Data);
+            let i_callback = Utils::open_direct_handle_data(Local::deref(&raw const callback) as *const Data);
             let i_receiver =
                 DirectHandle::<objects::Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
                     isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
                 ));
             let mut i_args: [DirectHandle<objects::Object>; 1] = [DirectHandle::<objects::Object>::from_direct_handle(
-                Utils::open_direct_handle_string(Local::<String>::deref(&raw const message)),
+                Utils::open_direct_handle_string(Local::deref(&raw const message)),
             )];
             let mut maybe_exception = MaybeDirectHandle::<objects::Object>::new();
-            __ignore_type::assign::<MaybeDirectHandle<objects::Object>>(
+            __ignore_type::assign(
                 IGNORE_STATIC.p(),
                 &Execution::try_call(
                     i_isolate,
                     i_callback,
                     i_receiver,
-                    vector_of_array_ref::<DirectHandle<objects::Object>, 1>(&raw mut i_args)
-                        .to_object_direct_handle_vector(),
+                    vector_of_array_ref(&raw mut i_args).to_vector(),
                     MessageHandling::KeepPending,
                     &raw mut maybe_exception,
                 ),
@@ -12070,7 +11650,7 @@ pub struct InspectorFrontendVtable {
 pub static INSPECTOR_FRONTEND_VTABLE: rt::Const<(rt::VTable<InspectorFrontendVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: InspectorFrontendVtable {
             destroy: InspectorFrontend::destroy,
             delete: |p0| unsafe {
@@ -12105,28 +11685,28 @@ impl InspectorClient {
     ) {
         *(this as *mut V8InspectorClient) = V8InspectorClient::new();
         (*this).base.vptr = rt::table!(INSPECTOR_CLIENT_VTABLE);
-        (*this).channel = unique_ptr::<V8InspectorChannel, default_delete<V8InspectorChannel>>::new();
-        (*this).inspector = unique_ptr::<V8Inspector, default_delete<V8Inspector>>::new();
-        (*this).session = unique_ptr::<V8InspectorSession, default_delete<V8InspectorSession>>::new();
+        (*this).channel = unique_ptr::new();
+        (*this).inspector = unique_ptr::new();
+        (*this).session = unique_ptr::new();
         (*this).is_paused = false;
-        (*this).context = Global::<Context>::new();
-        (*this).isolate = std::ptr::null_mut::<Isolate>();
+        (*this).context = Global::new();
+        (*this).isolate = ptr::null_mut();
         if !connect {
             return;
         }
         (*this).isolate = isolate;
-        let context = PersistentBase::<Context>::get(global_context as *const PersistentBase<Context>, isolate);
+        let context = PersistentBase::get(global_context as *const PersistentBase<Context>, isolate);
         let p = rt::operator_new(size_of::<InspectorFrontend>()) as *mut InspectorFrontend;
         InspectorFrontend::construct(p, context);
         unique_ptr::<V8InspectorChannel, default_delete<V8InspectorChannel>>::reset_ptr::<(), (), ()>(
             &raw mut (*this).channel,
             p as *mut V8InspectorChannel,
         );
-        unique_ptr::<V8Inspector, default_delete<V8Inspector>>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).inspector,
             &mut rt::scoped(V8Inspector::create((*this).isolate, this as *mut V8InspectorClient)).0,
         );
-        unique_ptr::<V8InspectorSession, default_delete<V8InspectorSession>>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).session,
             &mut rt::scoped(V8InspectorImpl::connect(
                 (*this).inspector.arrow() as *mut V8InspectorImpl,
@@ -12139,7 +11719,7 @@ impl InspectorClient {
             .0,
         );
         Context::set_aligned_pointer_in_embedder_data_void(
-            Local::<Context>::arrow(&raw const context),
+            Local::arrow(&raw const context),
             INSPECTOR_CLIENT_INDEX as i32,
             this as *mut rt::c_void,
             INSPECTOR_CLIENT_TAG,
@@ -12148,39 +11728,38 @@ impl InspectorClient {
             (*this).inspector.arrow() as *mut V8InspectorImpl,
             &V8ContextInfo::new(context, Self::CONTEXT_GROUP_ID, StringView::new()),
         );
-        let function = Local::<Value>::from_local_function(MaybeLocal::<Function>::to_local_checked(
-            &mut FunctionTemplate::get_function(
-                Local::<FunctionTemplate>::arrow(&FunctionTemplate::make(
+        let function =
+            Local::<Value>::from_local_function(MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+                Local::arrow(&FunctionTemplate::make(
                     (*this).isolate,
                     Some(Self::send_inspector_message),
-                    Local::<Data>::new(),
-                    Local::<Signature>::new(),
+                    Local::new(),
+                    Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
-                    std::ptr::null::<CFunction>(),
+                    ptr::null(),
                     0,
                     0,
                     0,
                 )),
                 context,
-            ),
-        ));
-        let function_name = String::new_from_utf8_literal_with_type::<5, 5>(
+            )));
+        let function_name = String::new_from_utf8_literal_with_type::<5, _>(
             (*this).isolate,
             rt::literal(b"send\0"),
             NewStringType::Internalized,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(Local::arrow(&raw const context))),
                 context,
-                Local::<Value>::from_local(function_name),
+                Local::from_local(function_name),
                 function
             )),
             c"context->Global()->Set(context, function_name, function).FromJust()"
         );
-        PersistentBase::<Context>::reset_with_isolate_persistent_base(
+        PersistentBase::reset_with_isolate_persistent_base(
             &raw mut (*this).context.base,
             (*this).isolate,
             global_context as *const PersistentBase<Context>,
@@ -12200,22 +11779,18 @@ impl InspectorClient {
                 break 'body;
             }
             let _scope = rt::scoped(HandleScope::new((*this).isolate));
-            let context = PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate);
+            let context = PersistentBase::get(&raw const (*this).context.base, (*this).isolate);
             Context::set_aligned_pointer_in_embedder_data_v2_void(
-                Local::<Context>::arrow(&raw const context),
+                Local::arrow(&raw const context),
                 INSPECTOR_CLIENT_INDEX as i32,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 INSPECTOR_CLIENT_TAG,
             );
         }
-        Global::<Context>::destroy(&raw mut (*this).context);
-        unique_ptr::<V8InspectorSession, default_delete<V8InspectorSession>>::destroy::<(), (), ()>(
-            &raw mut (*this).session,
-        );
-        unique_ptr::<V8Inspector, default_delete<V8Inspector>>::destroy::<(), (), ()>(&raw mut (*this).inspector);
-        unique_ptr::<V8InspectorChannel, default_delete<V8InspectorChannel>>::destroy::<(), (), ()>(
-            &raw mut (*this).channel,
-        );
+        Global::destroy(&raw mut (*this).context);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).session);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).inspector);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).channel);
         V8InspectorClient::destroy(this as *mut V8InspectorClient);
     }
 
@@ -12224,24 +11799,24 @@ impl InspectorClient {
         rt::object!(allow_script = AllowJavascriptExecutionScope::construct((*this).isolate));
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
         rt::object!(try_catch = TryCatch::construct((*this).isolate));
-        let callback_name = String::new_from_utf8_literal_with_type::<23, 23>(
+        let callback_name = String::new_from_utf8_literal_with_type::<23, _>(
             (*this).isolate,
             rt::literal(b"handleInspectorMessage\0"),
             NewStringType::Internalized,
         );
-        let context = PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate);
+        let context = PersistentBase::get(&raw const (*this).context.base, (*this).isolate);
         let mut callback = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(
+        if !MaybeLocal::to_local(
             &Object::get(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+                Local::arrow(&Context::global(Local::arrow(&raw const context))),
                 context,
-                Local::<Value>::from_local(callback_name),
+                Local::from_local(callback_name),
             ),
             &raw mut callback,
         ) {
             return;
         }
-        if !Value::is_function(Local::<Value>::arrow(&raw const callback)) {
+        if !Value::is_function(Local::arrow(&raw const callback)) {
             return;
         }
         // Running the message loop below may trigger the execution of a stackless
@@ -12258,12 +11833,12 @@ impl InspectorClient {
         TryCatch::set_verbose(try_catch, true);
         (*this).is_paused = true;
         while (*this).is_paused {
-            use_!(Use::new::<MaybeLocal<Value>>(&mut Function::call(
-                Local::<Function>::arrow(&callback.as_function()),
+            use_!(Use::new(&mut Function::call(
+                Local::arrow(&callback.as_function()),
                 context,
                 Local::<Value>::from_local_primitive(undefined((*this).isolate)),
                 0,
-                std::ptr::null_mut::<Local<Value>>()
+                ptr::null_mut()
             )));
             if TryCatch::has_caught(try_catch) {
                 (*this).is_paused = false;
@@ -12277,34 +11852,30 @@ impl InspectorClient {
     #[inline]
     pub unsafe fn get_session(context: Local<Context>) -> *mut V8InspectorSession {
         let inspector_client = Context::get_aligned_pointer_from_embedder_data(
-            Local::<Context>::arrow(&raw const context),
+            Local::arrow(&raw const context),
             INSPECTOR_CLIENT_INDEX as i32,
             INSPECTOR_CLIENT_TAG,
         ) as *mut Self;
-        if !inspector_client.is_null() {
-            (*inspector_client).session.get()
-        } else {
-            std::ptr::null_mut::<V8InspectorSession>()
-        }
+        if !inspector_client.is_null() { (*inspector_client).session.get() } else { ptr::null_mut() }
     }
 
     #[inline]
+    // DCHECK(isolate);
+    // DCHECK_EQ(CONTEXT_GROUP_ID, group_id);
     pub unsafe fn ensure_default_context_in_group(this: *mut Self, group_id: i32) -> Local<Context> {
-        PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate)
+        PersistentBase::get(&raw const (*this).context.base, (*this).isolate)
     }
 
     #[inline]
     pub unsafe fn send_inspector_message(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Isolate::get_current_context(isolate);
-        ReturnValue::<Value>::set_local::<Primitive>(
-            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            undefined(isolate),
-        );
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), undefined(isolate));
         let mut message = Local::<String>::new();
-        if !MaybeLocal::<String>::to_local(
-            &Value::to_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)), context),
+        if !MaybeLocal::to_local(
+            &Value::to_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)), context),
             &raw mut message,
         ) {
             return;
@@ -12313,16 +11884,9 @@ impl InspectorClient {
         if session.is_null() {
             return;
         }
-        let length = String::length(Local::<String>::arrow(&raw const message)) as u32;
+        let length = String::length(Local::arrow(&raw const message)) as u32;
         rt::scoped!(UniquePtrArray_2<[u16; 0], *mut u16>, buffer = UniquePtrArray_2::<[u16; 0], *mut u16>::with_ptr(rt::operator_new_array(rt::array_size::<u16>(length as usize, 0)) as *mut u16));
-        String::write(
-            Local::<String>::arrow(&raw const message),
-            isolate,
-            0,
-            length,
-            buffer.get(),
-            WriteFlags::NONE as i32,
-        );
+        String::write(Local::arrow(&raw const message), isolate, 0, length, buffer.get(), WriteFlags::NONE as i32);
         let message_view = StringView::with_characters_u16(buffer.get(), length as usize);
         {
             rt::object!(seal_handle_scope = SealHandleScope::construct(isolate));
@@ -12332,10 +11896,7 @@ impl InspectorClient {
                 StringView::new(),
             );
         }
-        ReturnValue::<Value>::set_local::<Boolean>(
-            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            true_(isolate),
-        );
+        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), true_(isolate));
     }
 
     pub const CONTEXT_GROUP_ID: i32 = 1;
@@ -12414,7 +11975,7 @@ impl rt::Destroy for InspectorClient {
 
 pub static INSPECTOR_CLIENT_VTABLE: rt::Const<(rt::VTable<InspectorClientVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InspectorClientVtable {
         destroy: InspectorClient::destroy,
         delete: |p0| unsafe {
@@ -12516,7 +12077,7 @@ impl SourceGroup {
         if !(*this).thread.is_null() {
             Thread::delete((*this).thread);
         }
-        (*this).thread = std::ptr::null_mut::<Thread>();
+        (*this).thread = ptr::null_mut();
         ParkingSemaphore::destroy(&raw mut (*this).done_semaphore);
         ParkingSemaphore::destroy(&raw mut (*this).next_semaphore);
     }
@@ -12539,16 +12100,7 @@ pub unsafe fn add_bundle_module(isolate: *mut Isolate, name: *const string, cont
                 LazyMutex::pointer::<8>(BUNDLE_MODULE_FILES_MUTEX.p())
             )
         );
-        if UnorderedMapStringBasicStringString::emplace::<
-            *const string,
-            *const string,
-            *const string,
-            *const string,
-            *const string,
-            *const string,
-        >(BUNDLE_MODULE_FILES.p(), name, content)
-        .second
-        {
+        if UnorderedMapStringBasicStringString::emplace_string(BUNDLE_MODULE_FILES.p(), name, content).second {
             return true;
         }
     }
@@ -12586,7 +12138,7 @@ impl BundlePart {
 }
 
 rt::forward!(BundlePart as NewWithZone<*mut BundlePart, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(BundlePart as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(BundlePart as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for BundlePart {
     #[inline(always)]
@@ -12602,7 +12154,7 @@ pub unsafe fn split_bundle(content: *const string, parts: *mut vector<BundlePart
     // module).
     rt::scoped!(
         string,
-        marker_prefix = string::with_s(BUNDLE_MARKER_PREFIX.p() as *const i8, rt::zeroed!(allocator<i8>))
+        marker_prefix = string::with_value(BUNDLE_MARKER_PREFIX.p() as *const i8, rt::zeroed!(allocator<i8>))
     );
     let mut pos: usize = 0;
     // Skip whitespace and comments before the first marker.
@@ -12628,7 +12180,7 @@ pub unsafe fn split_bundle(content: *const string, parts: *mut vector<BundlePart
                 if pos == usize::MAX {
                     return false;
                 }
-                pos += 1;
+                pos = pos.wrapping_add(1);
                 continue;
             } else if *string::index(content, pos.wrapping_add(1)) as u8 == b'*' {
                 // Skip multi-line comment.
@@ -12670,7 +12222,7 @@ pub unsafe fn split_bundle(content: *const string, parts: *mut vector<BundlePart
             if !string::empty(&raw const header) && *string::back_mut(&raw mut header) == 13 {
                 string::pop_back(&raw mut header);
             }
-            pos = nl_pos + 1;
+            pos = nl_pos.wrapping_add(1);
         }
         // Find the next marker.
         let next_marker = string::find(content, &raw const marker_prefix, pos);
@@ -12680,7 +12232,7 @@ pub unsafe fn split_bundle(content: *const string, parts: *mut vector<BundlePart
             let v = t.p();
             (*v).header = string::new_move(&raw mut header);
             string::substr(&raw mut (*v).content, content, pos, part_end.wrapping_sub(pos));
-            vector::<BundlePart, allocator<BundlePart>>::push_back_move_6(parts, t.live());
+            vector::push_back_move_5(parts, t.live());
         }
         pos = part_end;
     }
@@ -12701,26 +12253,23 @@ pub unsafe fn try_execute_bundle(
     }
     rt::scoped!(
         string,
-        script_marker = string::with_s(BUNDLE_SCRIPT_MARKER.p() as *const i8, rt::zeroed!(allocator<i8>))
+        script_marker = string::with_value(BUNDLE_SCRIPT_MARKER.p() as *const i8, rt::zeroed!(allocator<i8>))
     );
     rt::scoped!(
         string,
-        module_marker_prefix = string::with_s(c"// JS_BUNDLE_MODULE:".as_ptr(), rt::zeroed!(allocator<i8>))
+        module_marker_prefix = string::with_value(c"// JS_BUNDLE_MODULE:".as_ptr(), rt::zeroed!(allocator<i8>))
     );
     rt::scoped!(
         string,
         entrypoint_marker_prefix =
-            string::with_s(c"// JS_BUNDLE_MODULE_ENTRYPOINT".as_ptr(), rt::zeroed!(allocator<i8>))
+            string::with_value(c"// JS_BUNDLE_MODULE_ENTRYPOINT".as_ptr(), rt::zeroed!(allocator<i8>))
     );
     rt::scoped!(vector<ExecutionItem, allocator<ExecutionItem>>, execution_order = vector::<ExecutionItem, allocator<ExecutionItem>>::new());
-    for part in rt::each(
-        vector::<BundlePart, allocator<BundlePart>>::begin_mut(&raw mut parts).__i,
-        vector::<BundlePart, allocator<BundlePart>>::end_mut(&raw mut parts).__i,
-    ) {
+    for part in rt::each(vector::begin_mut(&raw mut parts).__i, vector::end_mut(&raw mut parts).__i) {
         let header = &raw const (*part).header;
         let part_content = &raw const (*part).content;
         if crate::lib::string::eq(header, &raw const script_marker) {
-            vector::<ExecutionItem, allocator<ExecutionItem>>::push_back_move_6(
+            vector::push_back_move_5(
                 &raw mut execution_order,
                 &mut rt::scoped(ExecutionItem {
                     type_: ExecutionItemType::Script,
@@ -12728,7 +12277,7 @@ pub unsafe fn try_execute_bundle(
                 })
                 .0,
             );
-        } else if string::starts_with(header, string::to_string_view(&raw const module_marker_prefix)) {
+        } else if string::starts_with(header, string::to_basic_string_view(&raw const module_marker_prefix)) {
             let mut m_name = rt::room!(string);
             string::substr(&raw mut m_name, header, string::length(&raw const module_marker_prefix), usize::MAX);
             let _m_name = rt::guard(&raw mut m_name);
@@ -12743,7 +12292,7 @@ pub unsafe fn try_execute_bundle(
                 *out_success = false;
                 return true;
             }
-        } else if string::starts_with(header, string::to_string_view(&raw const entrypoint_marker_prefix)) {
+        } else if string::starts_with(header, string::to_basic_string_view(&raw const entrypoint_marker_prefix)) {
             rt::scoped!(string, m_name = string::new());
             if string::length(header) > string::length(&raw const entrypoint_marker_prefix)
                 && *string::index(header, string::length(&raw const entrypoint_marker_prefix)) as u8 == b':'
@@ -12763,7 +12312,7 @@ pub unsafe fn try_execute_bundle(
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
                     rt::temp!(t_3, string);
-                    add_str_string(
+                    add_string(
                         t_3.p(),
                         {
                             add_str(t_2.p(), c"entrypoint_".as_ptr(), {
@@ -12792,7 +12341,7 @@ pub unsafe fn try_execute_bundle(
                 *out_success = false;
                 return true;
             }
-            vector::<ExecutionItem, allocator<ExecutionItem>>::push_back_move_6(
+            vector::push_back_move_5(
                 &raw mut execution_order,
                 &mut rt::scoped(ExecutionItem {
                     type_: ExecutionItemType::ModuleEntrypoint,
@@ -12808,15 +12357,13 @@ pub unsafe fn try_execute_bundle(
         }
     }
     // Second pass: Execution
-    for item in rt::each(
-        vector::<ExecutionItem, allocator<ExecutionItem>>::begin_mut(&raw mut execution_order).__i,
-        vector::<ExecutionItem, allocator<ExecutionItem>>::end_mut(&raw mut execution_order).__i,
-    ) {
+    for item in rt::each(vector::begin_mut(&raw mut execution_order).__i, vector::end_mut(&raw mut execution_order).__i)
+    {
         Shell::set_script_executed();
         if matches!((*item).type_, ExecutionItemType::Script) {
-            let source = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            let source = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                 isolate,
-                string::c_str(&raw const (*item).content_or_name),
+                string::c_str_i8(&raw const (*item).content_or_name),
                 NewStringType::Normal,
                 -1,
             ));
@@ -12825,12 +12372,12 @@ pub unsafe fn try_execute_bundle(
                 &ShellSource::from_string(source),
                 file_name,
                 ReportExceptions::ReportExceptions,
-                std::ptr::null_mut::<Global<Value>>(),
+                ptr::null_mut(),
             ) {
                 *out_success = false;
             }
         } else if matches!((*item).type_, ExecutionItemType::ModuleEntrypoint) {
-            if !Shell::execute_module(isolate, string::c_str(&raw const (*item).content_or_name)) {
+            if !Shell::execute_module(isolate, string::c_str_i8(&raw const (*item).content_or_name)) {
                 *out_success = false;
             }
         }
@@ -12869,14 +12416,14 @@ impl rt::Destroy for ExecutionItem {
 }
 
 rt::forward!(ExecutionItem as NewWithZone<*mut ExecutionItem, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(ExecutionItem as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ExecutionItem as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl SourceGroup {
     /// For --bundle-reprl: reads the script parts of the bundle file of this
     /// group. Returns false and prints an error if the group does not have
     /// exactly one bundle file with only script parts.
     pub unsafe fn read_bundle_reprl_scripts(this: *mut Self, scripts: *mut vector<string, allocator<string>>) -> bool {
-        let mut file_name: *const i8 = std::ptr::null::<i8>();
+        let mut file_name: *const i8 = ptr::null();
         let mut i = (*this).begin_offset;
         while i < (*this).end_offset {
             'next: {
@@ -12917,18 +12464,15 @@ impl SourceGroup {
             rt::printf(c"Error: '%s' is not a bundle\n".as_ptr(), rt::va!(file_name));
             return false;
         }
-        for part in rt::each(
-            vector::<BundlePart, allocator<BundlePart>>::begin_mut(&raw mut parts).__i,
-            vector::<BundlePart, allocator<BundlePart>>::end_mut(&raw mut parts).__i,
-        ) {
+        for part in rt::each(vector::begin_mut(&raw mut parts).__i, vector::end_mut(&raw mut parts).__i) {
             if !eq_str(&raw const (*part).header, BUNDLE_SCRIPT_MARKER.p() as *const i8) {
                 rt::printf(
                     c"Error: --bundle-reprl supports only %s parts, not: %s\n".as_ptr(),
-                    rt::va!(BUNDLE_SCRIPT_MARKER.p() as *const i8, string::c_str(&raw const (*part).header)),
+                    rt::va!(BUNDLE_SCRIPT_MARKER.p() as *const i8, string::c_str_i8(&raw const (*part).header)),
                 );
                 return false;
             }
-            vector::<string, allocator<string>>::push_back(scripts, &raw mut (*part).content);
+            vector::<string, allocator<string>>::push_back_string_basic_string(scripts, &raw mut (*part).content);
         }
         true
     }
@@ -12955,12 +12499,12 @@ impl SourceGroup {
                 if strcmp(arg, c"-e".as_ptr()) == 0 && i.wrapping_add(1) < (*this).end_offset {
                     // Execute argument given to -e option directly.
                     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-                    let file_name = String::new_from_utf8_literal_with_type::<8, 8>(
+                    let file_name = String::new_from_utf8_literal_with_type::<8, _>(
                         isolate,
                         rt::literal(b"unnamed\0"),
                         NewStringType::Normal,
                     );
-                    let mut source = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+                    let mut source = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                         isolate,
                         *(*this).argv.offset(i.wrapping_add(1) as isize),
                         NewStringType::Normal,
@@ -12972,7 +12516,7 @@ impl SourceGroup {
                         &ShellSource::from_string(source),
                         file_name,
                         ReportExceptions::ReportExceptions,
-                        std::ptr::null_mut::<Global<Value>>(),
+                        ptr::null_mut(),
                     ) {
                         success = false;
                         break 'outer;
@@ -13012,25 +12556,21 @@ impl SourceGroup {
                 }
                 // Use all other arguments as names of files to load and run.
                 let _handle_scope = rt::scoped(HandleScope::new(isolate));
-                let file_name = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-                    isolate,
-                    arg,
-                    NewStringType::Normal,
-                    -1,
-                ));
+                let file_name =
+                    MaybeLocal::to_local_checked(&mut String::new_from_utf8(isolate, arg, NewStringType::Normal, -1));
                 if SHELL_OPTIONS.bundle.to_bool() {
                     let mut source = Local::<String>::new();
-                    if !MaybeLocal::<String>::to_local(&Shell::read_file_isolate(isolate, arg, true), &raw mut source) {
+                    if !MaybeLocal::to_local(&Shell::read_file_isolate(isolate, arg, true), &raw mut source) {
                         rt::printf(c"Error reading '%s'\n".as_ptr(), rt::va!(arg));
                         OS::exit_process(1);
                     }
                     Shell::set_script_executed();
-                    Shell::update_script_size(String::length(Local::<String>::arrow(&raw const source)));
+                    Shell::update_script_size(String::length(Local::arrow(&raw const source)));
                     let mut handled_as_bundle = false;
                     rt::object!(utf8 = Utf8Value::construct(isolate, Local::<Value>::from_local(source)));
                     rt::scoped!(
                         string,
-                        content = string::with_s_and_n(
+                        content = string::with_value_and_n(
                             Utf8Value::deref_mut(utf8),
                             Utf8Value::length(utf8),
                             rt::zeroed!(allocator<i8>)
@@ -13048,7 +12588,7 @@ impl SourceGroup {
                             &ShellSource::from_string(source),
                             file_name,
                             ReportExceptions::ReportExceptions,
-                            std::ptr::null_mut::<Global<Value>>(),
+                            ptr::null_mut(),
                         )
                     {
                         success = false;
@@ -13061,7 +12601,7 @@ impl SourceGroup {
                         &ShellSource::from_file(arg),
                         file_name,
                         ReportExceptions::ReportExceptions,
-                        std::ptr::null_mut::<Global<Value>>(),
+                        ptr::null_mut(),
                     ) {
                         success = false;
                         break 'outer;
@@ -13088,33 +12628,30 @@ impl SourceGroup {
         let mut isolate = Isolate::make(create_params);
         {
             let _isolate_scope = rt::scoped(IsolateScope::new(isolate));
-            let console = make_garbage_collected_2::<*mut Isolate, D8Console, { CanContainMixins::Yes as i32 }>(
+            let console = make_garbage_collected_2::<D8Console, _, { CanContainMixins::Yes as i32 }>(
                 CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate)),
                 &raw mut isolate,
             );
             Shell::initialize(isolate, console, false);
             rt::object!(data = PerIsolateData::construct(isolate));
             let mut i: i32 = 0;
-            while i < DisallowReassignment::<i32, false>::to_i32(&raw const (*SHELL_OPTIONS.p()).stress_runs) {
+            while i < DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).stress_runs) {
                 ParkingSemaphore::parked_wait_local_isolate(
                     &raw mut (*this).next_semaphore,
                     isolate::Isolate::main_thread_local_isolate(isolate as *mut isolate::Isolate),
                 );
-                if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(&raw const (*this).terminate.base) {
+                if __atomic_base::to_value(&raw const (*this).terminate.base) {
                     break;
                 }
                 {
                     rt::scoped!(Global<Context>, global_context = Global::<Context>::new());
                     let _scope = rt::scoped(HandleScope::new(isolate));
                     let mut context = Local::<Context>::new();
-                    if !MaybeLocal::<Context>::to_local(&Shell::create_evaluation_context(isolate), &raw mut context) {
+                    if !MaybeLocal::to_local(&Shell::create_evaluation_context(isolate), &raw mut context) {
+                        rt::dcheck!(Isolate::is_execution_terminating(isolate));
                         break;
                     }
-                    PersistentBase::<Context>::reset_with_isolate(
-                        &raw mut global_context.base,
-                        isolate,
-                        &raw const context,
-                    );
+                    PersistentBase::reset_with_isolate(&raw mut global_context.base, isolate, &raw const context);
                     rt::object!(realm_scope = RealmScope::construct(isolate, &raw const global_context));
                     rt::object!(
                         inspector_client = InspectorClient::construct(
@@ -13126,15 +12663,9 @@ impl SourceGroup {
                     // We cannot use a Context::Scope here, as it keeps a local handle to
                     // the context and SourceGroup::execute may execute a non-nestable
                     // task, e.g. a stackless GC.
-                    Context::enter(Local::<Context>::arrow(&PersistentBase::<Context>::get(
-                        &raw const global_context.base,
-                        isolate,
-                    )));
+                    Context::enter(Local::arrow(&PersistentBase::get(&raw const global_context.base, isolate)));
                     Self::execute(this, isolate);
-                    Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(
-                        &raw const global_context.base,
-                        isolate,
-                    )));
+                    Context::exit(Local::arrow(&PersistentBase::get(&raw const global_context.base, isolate)));
                     Shell::finish_executing(isolate, &raw const global_context);
                 }
                 Shell::collect_garbage(isolate);
@@ -13174,7 +12705,7 @@ impl SourceGroup {
         if !(*this).thread.is_null() {
             Thread::delete((*this).thread);
         }
-        (*this).thread = std::ptr::null_mut::<Thread>();
+        (*this).thread = ptr::null_mut();
     }
 }
 
@@ -13182,30 +12713,22 @@ impl SerializationDataQueue {
     pub unsafe fn enqueue(this: *mut Self, mut data: unique_ptr<SerializationData, default_delete<SerializationData>>) {
         let _data = rt::guard(&raw mut data);
         let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        VectorSerializationData::push_back(&raw mut (*this).data, &raw mut data);
+        VectorSerializationData::push_back_move(&raw mut (*this).data, &raw mut data);
     }
 
     pub unsafe fn dequeue(
         this: *mut Self,
         out_data: *mut unique_ptr<SerializationData, default_delete<SerializationData>>,
     ) -> bool {
-        unique_ptr::<SerializationData, default_delete<SerializationData>>::reset::<()>(
-            out_data,
-            std::ptr::null_mut::<SerializationData>(),
-        );
+        unique_ptr::<SerializationData, default_delete<SerializationData>>::reset::<()>(out_data, ptr::null_mut());
         let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if VectorSerializationData::empty(&raw const (*this).data) {
             return false;
         }
-        unique_ptr::<SerializationData, default_delete<SerializationData>>::assign_move_unique_ptr(
-            out_data,
-            VectorSerializationData::index_mut(&raw mut (*this).data, 0),
-        );
+        unique_ptr::assign_move_unique_ptr(out_data, VectorSerializationData::index_mut(&raw mut (*this).data, 0));
         VectorSerializationData::erase_unique_ptr(
             &raw mut (*this).data,
-            __wrap_iter::<*const unique_ptr<SerializationData, default_delete<SerializationData>>>::from_ptr(
-                VectorSerializationData::begin_mut(&raw mut (*this).data),
-            ),
+            __wrap_iter::from_ptr(VectorSerializationData::begin_mut(&raw mut (*this).data)),
         );
         true
     }
@@ -13223,68 +12746,53 @@ impl SerializationDataQueue {
 
 impl Worker {
     pub unsafe fn construct(this: *mut Self, parent_isolate: *mut Isolate, script: *const i8) {
-        *(this as *mut enable_shared_from_this<Self>) = enable_shared_from_this::<Self>::new();
+        *(this as *mut enable_shared_from_this<Self>) = enable_shared_from_this::new();
         ParkingSemaphore::construct(&raw mut (*this).out_semaphore, 0);
         SerializationDataQueue::construct(&raw mut (*this).out_queue);
-        (*this).thread = std::ptr::null_mut::<Thread>();
+        (*this).thread = ptr::null_mut();
         (*this).script = str_dup(script);
         (*this).state = AtomicWorkerState::new_worker_state();
         (*this).is_joined = false;
         ParkingSemaphore::construct(&raw mut (*this).started_semaphore, 0);
         (*this).task_runner = <shared_ptr<TaskRunner>>::new();
         Mutex::construct(&raw mut (*this).worker_mutex);
-        (*this).isolate = std::ptr::null_mut::<Isolate>();
+        (*this).isolate = ptr::null_mut();
         (*this).parent_isolate = parent_isolate;
         (*this).parent_task_runner = Platform::get_foreground_task_runner((*G_PLATFORM.p()).arrow(), parent_isolate);
-        (*this).context = Global::<Context>::new();
-        __atomic_base::<WorkerState, __cxx_atomic_base_impl<WorkerState>>::store(
-            &raw mut (*this).state.base,
-            WorkerState::Ready,
-            MEMORY_ORDER_SEQ_CST,
-        );
+        (*this).context = Global::new();
+        __atomic_base::store(&raw mut (*this).state.base, WorkerState::Ready, MEMORY_ORDER_SEQ_CST);
     }
 
     pub unsafe fn destroy(this: *mut Self) {
         check!(
-            matches!(
-                __atomic_base::<WorkerState, __cxx_atomic_base_impl<WorkerState>>::load(
-                    &raw const (*this).state.base,
-                    MEMORY_ORDER_SEQ_CST
-                ),
-                WorkerState::Terminated
-            ),
+            matches!(__atomic_base::load(&raw const (*this).state.base, MEMORY_ORDER_SEQ_CST), WorkerState::Terminated),
             c"state_.load() == State::kTerminated"
         );
+        rt::dcheck!((*this).isolate.is_null());
         if !(*this).thread.is_null() {
             Thread::delete((*this).thread);
         }
-        (*this).thread = std::ptr::null_mut::<Thread>();
+        (*this).thread = ptr::null_mut();
         if !(*this).script.is_null() {
             rt::operator_delete_array((*this).script as *mut rt::c_void);
         }
-        (*this).script = std::ptr::null_mut::<i8>();
-        Global::<Context>::destroy(&raw mut (*this).context);
-        <shared_ptr<TaskRunner>>::destroy(&raw mut (*this).parent_task_runner);
+        (*this).script = ptr::null_mut();
+        Global::destroy(&raw mut (*this).context);
+        shared_ptr::destroy(&raw mut (*this).parent_task_runner);
         Mutex::destroy(&raw mut (*this).worker_mutex);
-        <shared_ptr<TaskRunner>>::destroy(&raw mut (*this).task_runner);
+        shared_ptr::destroy(&raw mut (*this).task_runner);
         ParkingSemaphore::destroy(&raw mut (*this).started_semaphore);
         SerializationDataQueue::destroy(&raw mut (*this).out_queue);
         ParkingSemaphore::destroy(&raw mut (*this).out_semaphore);
-        enable_shared_from_this::<Self>::destroy(this as *mut enable_shared_from_this<Self>);
+        enable_shared_from_this::destroy(this as *mut enable_shared_from_this<Self>);
     }
 }
 
-rt::forward!(Worker as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Worker as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Worker {
     pub unsafe fn is_running(this: *const Self) -> bool {
-        matches!(
-            __atomic_base::<WorkerState, __cxx_atomic_base_impl<WorkerState>>::load(
-                &raw const (*this).state.base,
-                MEMORY_ORDER_SEQ_CST
-            ),
-            WorkerState::Running
-        )
+        matches!(__atomic_base::load(&raw const (*this).state.base, MEMORY_ORDER_SEQ_CST), WorkerState::Running)
     }
 
     /// Start running the given worker in another thread.
@@ -13296,7 +12804,7 @@ impl Worker {
         let _worker = rt::guard(&raw mut worker);
         let mut expected = WorkerState::Ready;
         check!(
-            __atomic_base::<WorkerState, __cxx_atomic_base_impl<WorkerState>>::compare_exchange_strong(
+            __atomic_base::compare_exchange_strong(
                 &raw mut (*worker.arrow()).state.base,
                 &raw mut expected,
                 WorkerState::PrepareRunning,
@@ -13305,7 +12813,7 @@ impl Worker {
             c"worker->state_.compare_exchange_strong(expected, State::kPrepareRunning)"
         );
         let thread = rt::operator_new(size_of::<WorkerThread>()) as *mut WorkerThread;
-        WorkerThread::construct(thread, <shared_ptr<Self>>::new_copy(worker), priority);
+        WorkerThread::construct(thread, shared_ptr::new_copy(worker), priority);
         (*worker.arrow()).thread = &raw mut (*thread).base.base;
         if !Thread::start(&raw mut (*thread).base.base) {
             // If starting the thread fails, we must clean up the thread object and
@@ -13313,12 +12821,8 @@ impl Worker {
             // WorkerThread) prevents the Worker shared_ptr from being freed, leaking
             // script and the Worker instance.
             // If starting succeeds, this cycle is resolved in WorkerThread::Run().
-            (*worker.arrow()).thread = std::ptr::null_mut::<Thread>();
-            __atomic_base::<WorkerState, __cxx_atomic_base_impl<WorkerState>>::store(
-                &raw mut (*worker.arrow()).state.base,
-                WorkerState::Terminated,
-                MEMORY_ORDER_SEQ_CST,
-            );
+            (*worker.arrow()).thread = ptr::null_mut();
+            __atomic_base::store(&raw mut (*worker.arrow()).state.base, WorkerState::Terminated, MEMORY_ORDER_SEQ_CST);
             if !thread.is_null() {
                 WorkerThread::delete(thread);
             }
@@ -13342,9 +12846,9 @@ impl WorkerThread {
         // and removes itself from the running set. Thereafter the only
         // remaining reference can be from a JavaScript object via a Managed.
         rt::scoped!(shared_ptr<Worker>, worker = <shared_ptr<Worker>>::new_move(&raw mut (*this).worker));
-        <shared_ptr<Worker>>::assign_move(
+        shared_ptr::assign_move(
             &raw mut (*this).worker,
-            &mut rt::scoped(<shared_ptr<Worker>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0,
+            &mut rt::scoped(<shared_ptr<Worker>>::from_mutrtcvoid(ptr::null_mut())).0,
         );
         Worker::execute_in_thread(worker.arrow());
         // Hand over our reference, so that it is dropped while holding the
@@ -13369,7 +12873,7 @@ impl ProcessMessageTask {
         (*this).base.base_cancelable.vptr = rt::table!(PROCESS_MESSAGE_TASK_VTABLE);
         (*this).base.base_task.vptr = rt::table!(PROCESS_MESSAGE_TASK_VTABLE, 1);
         unique_ptr::<SerializationData, default_delete<SerializationData>>::destroy_2::<()>(&raw mut (*this).data);
-        <shared_ptr<Worker>>::destroy(&raw mut (*this).worker);
+        shared_ptr::destroy(&raw mut (*this).worker);
         CancelableTask::destroy(this as *mut CancelableTask);
     }
 
@@ -13385,16 +12889,13 @@ impl ProcessMessageTask {
         CancelableTask::construct_from_cancelable_task_manager(this as *mut CancelableTask, task_manager);
         (*this).base.base_cancelable.vptr = rt::table!(PROCESS_MESSAGE_TASK_VTABLE);
         (*this).base.base_task.vptr = rt::table!(PROCESS_MESSAGE_TASK_VTABLE, 1);
-        (*this).worker = <shared_ptr<Worker>>::new_copy(worker);
-        (*this).data = unique_ptr::<SerializationData, default_delete<SerializationData>>::new_move(&raw mut data);
+        (*this).worker = shared_ptr::new_copy(worker);
+        (*this).data = unique_ptr::new_move(&raw mut data);
     }
 
     #[inline]
     pub unsafe fn run_internal(this: *mut Self) {
-        Worker::process_message(
-            (*this).worker.arrow(),
-            unique_ptr::<SerializationData, default_delete<SerializationData>>::new_move(&raw mut (*this).data),
-        );
+        Worker::process_message((*this).worker.arrow(), unique_ptr::new_move(&raw mut (*this).data));
     }
 }
 
@@ -13411,7 +12912,7 @@ pub static PROCESS_MESSAGE_TASK_VTABLE: rt::Const<(rt::VTable<ProcessMessageTask
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: ProcessMessageTaskVtable {
                 destroy: ProcessMessageTask::destroy,
                 delete: |p0| unsafe {
@@ -13424,7 +12925,7 @@ pub static PROCESS_MESSAGE_TASK_VTABLE: rt::Const<(rt::VTable<ProcessMessageTask
         },
         rt::VTable {
             offset_to_top: -(offset_of!(ProcessMessageTask, base.base_task) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: TaskVtable {
                 destroy: |p0| unsafe {
                     ProcessMessageTask::destroy(
@@ -13465,13 +12966,13 @@ impl Worker {
         ProcessMessageTask::construct(
             p,
             (*this).task_manager,
-            enable_shared_from_this::<Self>::shared_from_this(this as *mut enable_shared_from_this<Self>),
-            unique_ptr::<SerializationData, default_delete<SerializationData>>::new_move(&raw mut data),
+            enable_shared_from_this::shared_from_this(this as *mut enable_shared_from_this<Self>),
+            unique_ptr::new_move(&raw mut data),
         );
-        rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = unique_ptr::<Task, default_delete<Task>>::with_p(&raw mut (*p).base.base_task));
+        rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = unique_ptr::<Task, default_delete<Task>>::with_ptr(&raw mut (*p).base.base_task));
         TaskRunner::post_non_nestable_task(
             (*this).task_runner.arrow(),
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
+            unique_ptr::new_move(&raw mut task),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_8_VALUE.p() }),
         );
     }
@@ -13489,7 +12990,7 @@ impl TerminateTask {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base_cancelable.vptr = rt::table!(TERMINATE_TASK_VTABLE);
         (*this).base.base_task.vptr = rt::table!(TERMINATE_TASK_VTABLE, 1);
-        <shared_ptr<Worker>>::destroy(&raw mut (*this).worker);
+        shared_ptr::destroy(&raw mut (*this).worker);
         CancelableTask::destroy(this as *mut CancelableTask);
     }
 
@@ -13499,14 +13000,14 @@ impl TerminateTask {
         CancelableTask::construct_from_cancelable_task_manager(this as *mut CancelableTask, task_manager);
         (*this).base.base_cancelable.vptr = rt::table!(TERMINATE_TASK_VTABLE);
         (*this).base.base_task.vptr = rt::table!(TERMINATE_TASK_VTABLE, 1);
-        (*this).worker = <shared_ptr<Worker>>::new_copy(worker);
+        (*this).worker = shared_ptr::new_copy(worker);
     }
 
     #[inline]
     pub unsafe fn run_internal(this: *mut Self) {
         let mut expected = WorkerState::Terminating;
         check!(
-            __atomic_base::<WorkerState, __cxx_atomic_base_impl<WorkerState>>::compare_exchange_strong(
+            __atomic_base::compare_exchange_strong(
                 &raw mut (*(*this).worker.arrow()).state.base,
                 &raw mut expected,
                 WorkerState::Terminated,
@@ -13530,7 +13031,7 @@ pub static TERMINATE_TASK_VTABLE: rt::Const<(rt::VTable<TerminateTaskVtable>, rt
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: TerminateTaskVtable {
                 destroy: TerminateTask::destroy,
                 delete: |p0| unsafe {
@@ -13543,7 +13044,7 @@ pub static TERMINATE_TASK_VTABLE: rt::Const<(rt::VTable<TerminateTaskVtable>, rt
         },
         rt::VTable {
             offset_to_top: -(offset_of!(TerminateTask, base.base_task) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: TaskVtable {
                 destroy: |p0| unsafe {
                     TerminateTask::destroy(
@@ -13605,7 +13106,7 @@ impl Worker {
     pub unsafe fn try_get_message(this: *mut Self) -> unique_ptr<SerializationData, default_delete<SerializationData>> {
         rt::scoped!(unique_ptr<SerializationData, default_delete<SerializationData>>, result = unique_ptr::<SerializationData, default_delete<SerializationData>>::new());
         if !SerializationDataQueue::dequeue(&raw mut (*this).out_queue, &raw mut result) {
-            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
         }
         unique_ptr::new_move(&raw mut result)
     }
@@ -13631,7 +13132,7 @@ impl Worker {
     pub unsafe fn terminate(this: *mut Self) {
         let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).worker_mutex));
         let mut expected = WorkerState::Running;
-        if !__atomic_base::<WorkerState, __cxx_atomic_base_impl<WorkerState>>::compare_exchange_strong(
+        if !__atomic_base::compare_exchange_strong(
             &raw mut (*this).state.base,
             &raw mut expected,
             WorkerState::Terminating,
@@ -13643,12 +13144,12 @@ impl Worker {
         TerminateTask::construct(
             p,
             (*this).task_manager,
-            enable_shared_from_this::<Self>::shared_from_this(this as *mut enable_shared_from_this<Self>),
+            enable_shared_from_this::shared_from_this(this as *mut enable_shared_from_this<Self>),
         );
-        rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = unique_ptr::<Task, default_delete<Task>>::with_p(&raw mut (*p).base.base_task));
+        rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = unique_ptr::<Task, default_delete<Task>>::with_ptr(&raw mut (*p).base.base_task));
         TaskRunner::post_task(
             (*this).task_runner.arrow(),
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
+            unique_ptr::new_move(&raw mut task),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_5_VALUE.p() }),
         );
         // Also schedule an interrupt in case the worker is running code and never
@@ -13660,14 +13161,10 @@ impl Worker {
     /// Enters State::Terminated for the Worker and resets the task runner.
     pub unsafe fn enter_terminated_state(this: *mut Self) {
         let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).worker_mutex));
-        __atomic_base::<WorkerState, __cxx_atomic_base_impl<WorkerState>>::store(
-            &raw mut (*this).state.base,
-            WorkerState::Terminated,
-            MEMORY_ORDER_SEQ_CST,
-        );
+        __atomic_base::store(&raw mut (*this).state.base, WorkerState::Terminated, MEMORY_ORDER_SEQ_CST);
         check!(!Self::is_running(this), c"!is_running()");
-        <shared_ptr<TaskRunner>>::reset(&raw mut (*this).task_runner);
-        (*this).task_manager = std::ptr::null_mut::<CancelableTaskManager>();
+        shared_ptr::reset(&raw mut (*this).task_runner);
+        (*this).task_manager = ptr::null_mut();
     }
 
     pub unsafe fn process_message(
@@ -13678,23 +13175,24 @@ impl Worker {
         if !Self::is_running(this) {
             return;
         }
+        rt::dcheck!(!(*this).isolate.is_null());
         let _scope = rt::scoped(HandleScope::new((*this).isolate));
-        let context = PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate);
+        let context = PersistentBase::get(&raw const (*this).context.base, (*this).isolate);
         rt::object!(context_scope = ContextScope::construct(context));
-        let global = Context::global(Local::<Context>::arrow(&raw const context));
+        let global = Context::global(Local::arrow(&raw const context));
         // Get the message handler.
         let maybe_onmessage = Object::get(
-            Local::<Object>::arrow(&raw const global),
+            Local::arrow(&raw const global),
             context,
-            Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<10, 10>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<10, _>(
                 (*this).isolate,
                 rt::literal(b"onmessage\0"),
                 NewStringType::Internalized,
             )),
         );
         let mut onmessage = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(&raw const maybe_onmessage, &raw mut onmessage)
-            || !Value::is_function(Local::<Value>::arrow(&raw const onmessage))
+        if !MaybeLocal::to_local(&raw const maybe_onmessage, &raw mut onmessage)
+            || !Value::is_function(Local::arrow(&raw const onmessage))
         {
             return;
         }
@@ -13702,18 +13200,16 @@ impl Worker {
         rt::object!(try_catch = TryCatch::construct((*this).isolate));
         TryCatch::set_verbose(try_catch, true);
         let mut value = Local::<Value>::new();
-        if MaybeLocal::<Value>::to_local(
-            &Shell::deserialize_value(
-                (*this).isolate,
-                unique_ptr::<SerializationData, default_delete<SerializationData>>::new_move(&raw mut data),
-            ),
+        if MaybeLocal::to_local(
+            &Shell::deserialize_value((*this).isolate, unique_ptr::new_move(&raw mut data)),
             &raw mut value,
         ) {
+            rt::dcheck!(!Isolate::is_execution_terminating((*this).isolate));
             let event = Object::make((*this).isolate);
-            Maybe::<bool>::to_checked(&Object::create_data_property(
-                Local::<Object>::arrow(&raw const event),
+            Maybe::to_checked(&Object::create_data_property(
+                Local::arrow(&raw const event),
                 context,
-                Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<5, 5>(
+                Local::from_local(String::new_from_utf8_literal_with_type::<5, _>(
                     (*this).isolate,
                     rt::literal(b"data\0"),
                     NewStringType::Internalized,
@@ -13722,9 +13218,9 @@ impl Worker {
             ));
             let mut argv: [Local<Value>; 1] = [Local::<Value>::from_local_object(event)];
             Function::call(
-                Local::<Function>::arrow(&raw const onmessage_fun),
+                Local::arrow(&raw const onmessage_fun),
                 context,
-                Local::<Value>::from_local_object(global),
+                Local::from_local_object(global),
                 1,
                 &raw mut argv as *mut Local<Value>,
             );
@@ -13773,14 +13269,14 @@ impl Worker {
         (*this).isolate = Isolate::make(create_params);
         // Make the Worker instance available to the whole thread.
         Self::set_current_worker(this);
-        <shared_ptr<TaskRunner>>::assign_move(
+        shared_ptr::assign_move(
             &raw mut (*this).task_runner,
             &mut rt::scoped(Platform::get_foreground_task_runner(*G_DEFAULT_PLATFORM.p(), (*this).isolate)).0,
         );
         (*this).task_manager = isolate::Isolate::cancelable_task_manager((*this).isolate as *mut isolate::Isolate);
         let mut expected = WorkerState::PrepareRunning;
         check!(
-            __atomic_base::<WorkerState, __cxx_atomic_base_impl<WorkerState>>::compare_exchange_strong(
+            __atomic_base::compare_exchange_strong(
                 &raw mut (*this).state.base,
                 &raw mut expected,
                 WorkerState::Running,
@@ -13792,7 +13288,7 @@ impl Worker {
         Semaphore::signal(&raw mut (*this).started_semaphore.base);
         {
             let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
-            let console = make_garbage_collected_2::<*mut Isolate, D8Console, { CanContainMixins::Yes as i32 }>(
+            let console = make_garbage_collected_2::<D8Console, _, { CanContainMixins::Yes as i32 }>(
                 CppHeap::get_allocation_handle(Isolate::get_cpp_heap((*this).isolate)),
                 &raw mut (*this).isolate,
             );
@@ -13802,9 +13298,8 @@ impl Worker {
             {
                 let _scope = rt::scoped(HandleScope::new((*this).isolate));
                 let mut context = Local::<Context>::new();
-                if MaybeLocal::<Context>::to_local(&Shell::create_evaluation_context((*this).isolate), &raw mut context)
-                {
-                    PersistentBase::<Context>::reset_with_isolate(
+                if MaybeLocal::to_local(&Shell::create_evaluation_context((*this).isolate), &raw mut context) {
+                    PersistentBase::reset_with_isolate(
                         &raw mut (*this).context.base,
                         (*this).isolate,
                         &raw const context,
@@ -13817,10 +13312,9 @@ impl Worker {
                     rt::object!(realm_scope = RealmScope::construct((*this).isolate, &raw const (*this).context));
                     let mut success: bool = {
                         let _scope = rt::scoped(HandleScope::new((*this).isolate));
-                        let mut context =
-                            PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate);
+                        let mut context = PersistentBase::get(&raw const (*this).context.base, (*this).isolate);
                         rt::object!(context_scope = ContextScope::construct(context));
-                        let global = Context::global(Local::<Context>::arrow(&raw const context));
+                        let global = Context::global(Local::arrow(&raw const context));
                         let this_value = Local::<Value>::from_local_external(External::make(
                             (*this).isolate,
                             this as *mut rt::c_void,
@@ -13830,105 +13324,99 @@ impl Worker {
                             (*this).isolate,
                             Some(Self::post_message_out),
                             Local::<Data>::from_local_value(this_value),
-                            Local::<Signature>::new(),
+                            Local::new(),
                             0,
                             ConstructorBehavior::Allow,
                             SideEffectType::HasSideEffect,
-                            std::ptr::null::<CFunction>(),
+                            ptr::null(),
                             0,
                             0,
                             0,
                         );
                         let mut postmessage_fun = Local::<Function>::new();
-                        if MaybeLocal::<Function>::to_local(
-                            &FunctionTemplate::get_function(
-                                Local::<FunctionTemplate>::arrow(&raw const postmessage_fun_template),
-                                context,
-                            ),
+                        if MaybeLocal::to_local(
+                            &FunctionTemplate::get_function(Local::arrow(&raw const postmessage_fun_template), context),
                             &raw mut postmessage_fun,
                         ) {
-                            Maybe::<bool>::from_just_move(&mut Object::set(
-                                Local::<Object>::arrow(&raw const global),
+                            Maybe::from_just_move(&mut Object::set(
+                                Local::arrow(&raw const global),
                                 context,
-                                Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<12, 12>(
+                                Local::from_local(String::new_from_utf8_literal_with_type::<12, _>(
                                     (*this).isolate,
                                     rt::literal(b"postMessage\0"),
                                     NewStringType::Internalized,
                                 )),
-                                Local::<Value>::from_local_function(postmessage_fun),
+                                Local::from_local_function(postmessage_fun),
                             ));
                         }
                         let close_fun_template = FunctionTemplate::make(
                             (*this).isolate,
                             Some(Self::close),
                             Local::<Data>::from_local_value(this_value),
-                            Local::<Signature>::new(),
+                            Local::new(),
                             0,
                             ConstructorBehavior::Allow,
                             SideEffectType::HasSideEffect,
-                            std::ptr::null::<CFunction>(),
+                            ptr::null(),
                             0,
                             0,
                             0,
                         );
                         let mut close_fun = Local::<Function>::new();
-                        if MaybeLocal::<Function>::to_local(
-                            &FunctionTemplate::get_function(
-                                Local::<FunctionTemplate>::arrow(&raw const close_fun_template),
-                                context,
-                            ),
+                        if MaybeLocal::to_local(
+                            &FunctionTemplate::get_function(Local::arrow(&raw const close_fun_template), context),
                             &raw mut close_fun,
                         ) {
-                            Maybe::<bool>::from_just_move(&mut Object::set(
-                                Local::<Object>::arrow(&raw const global),
+                            Maybe::from_just_move(&mut Object::set(
+                                Local::arrow(&raw const global),
                                 context,
-                                Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<6, 6>(
+                                Local::from_local(String::new_from_utf8_literal_with_type::<6, _>(
                                     (*this).isolate,
                                     rt::literal(b"close\0"),
                                     NewStringType::Internalized,
                                 )),
-                                Local::<Value>::from_local_function(close_fun),
+                                Local::from_local_function(close_fun),
                             ));
                         }
                         let import_scripts_fun_template = FunctionTemplate::make(
                             (*this).isolate,
                             Some(Self::import_scripts),
                             Local::<Data>::from_local_value(this_value),
-                            Local::<Signature>::new(),
+                            Local::new(),
                             0,
                             ConstructorBehavior::Allow,
                             SideEffectType::HasSideEffect,
-                            std::ptr::null::<CFunction>(),
+                            ptr::null(),
                             0,
                             0,
                             0,
                         );
                         let mut import_scripts_fun = Local::<Function>::new();
-                        if MaybeLocal::<Function>::to_local(
+                        if MaybeLocal::to_local(
                             &FunctionTemplate::get_function(
-                                Local::<FunctionTemplate>::arrow(&raw const import_scripts_fun_template),
+                                Local::arrow(&raw const import_scripts_fun_template),
                                 context,
                             ),
                             &raw mut import_scripts_fun,
                         ) {
-                            Maybe::<bool>::from_just_move(&mut Object::set(
-                                Local::<Object>::arrow(&raw const global),
+                            Maybe::from_just_move(&mut Object::set(
+                                Local::arrow(&raw const global),
                                 context,
-                                Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<14, 14>(
+                                Local::from_local(String::new_from_utf8_literal_with_type::<14, _>(
                                     (*this).isolate,
                                     rt::literal(b"importScripts\0"),
                                     NewStringType::Internalized,
                                 )),
-                                Local::<Value>::from_local_function(import_scripts_fun),
+                                Local::from_local_function(import_scripts_fun),
                             ));
                         }
                         // First run the script
-                        let file_name = String::new_from_utf8_literal_with_type::<8, 8>(
+                        let file_name = String::new_from_utf8_literal_with_type::<8, _>(
                             (*this).isolate,
                             rt::literal(b"unnamed\0"),
                             NewStringType::Normal,
                         );
-                        let source = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+                        let source = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                             (*this).isolate,
                             (*this).script,
                             NewStringType::Normal,
@@ -13939,7 +13427,7 @@ impl Worker {
                             &ShellSource::from_string(source),
                             file_name,
                             ReportExceptions::ReportExceptions,
-                            std::ptr::null_mut::<Global<Value>>(),
+                            ptr::null_mut(),
                         )
                     };
                     if !Shell::finish_executing((*this).isolate, &raw const (*this).context) {
@@ -13948,23 +13436,22 @@ impl Worker {
                     if success {
                         let handler_present: bool = {
                             let _scope = rt::scoped(HandleScope::new((*this).isolate));
-                            let mut context =
-                                PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate);
+                            let mut context = PersistentBase::get(&raw const (*this).context.base, (*this).isolate);
                             rt::object!(context_scope = ContextScope::construct(context));
-                            let global = Context::global(Local::<Context>::arrow(&raw const context));
+                            let global = Context::global(Local::arrow(&raw const context));
                             // Check that there's a message handler
                             let maybe_onmessage = Object::get(
-                                Local::<Object>::arrow(&raw const global),
+                                Local::arrow(&raw const global),
                                 context,
-                                Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<10, 10>(
+                                Local::from_local(String::new_from_utf8_literal_with_type::<10, _>(
                                     (*this).isolate,
                                     rt::literal(b"onmessage\0"),
                                     NewStringType::Internalized,
                                 )),
                             );
                             let mut onmessage = Local::<Value>::new();
-                            MaybeLocal::<Value>::to_local(&raw const maybe_onmessage, &raw mut onmessage)
-                                && Value::is_function(Local::<Value>::arrow(&raw const onmessage))
+                            MaybeLocal::to_local(&raw const maybe_onmessage, &raw mut onmessage)
+                                && Value::is_function(Local::arrow(&raw const onmessage))
                         };
                         if handler_present {
                             // Now wait for messages.
@@ -13976,18 +13463,13 @@ impl Worker {
             }
             Self::enter_terminated_state(this);
             Shell::reset_on_profile_end_listener((*this).isolate);
-            PersistentBase::<Context>::reset(&raw mut (*this).context.base);
+            PersistentBase::reset(&raw mut (*this).context.base);
             notify_isolate_shutdown(*G_DEFAULT_PLATFORM.p(), (*this).isolate);
         }
         Isolate::dispose((*this).isolate);
-        (*this).isolate = std::ptr::null_mut::<Isolate>();
+        (*this).isolate = ptr::null_mut();
         // Post nullptr to wake the thread waiting on get_message() if there is one.
-        SerializationDataQueue::enqueue(
-            &raw mut (*this).out_queue,
-            unique_ptr::<SerializationData, default_delete<SerializationData>>::from_mutrtcvoid(std::ptr::null_mut::<
-                rt::c_void,
-            >()),
-        );
+        SerializationDataQueue::enqueue(&raw mut (*this).out_queue, unique_ptr::from_mutrtcvoid(ptr::null_mut()));
         Semaphore::signal(&raw mut (*this).out_semaphore.base);
         // Also post an cleanup task to the parent isolate, so that it sees that this
         // worker is terminated and can clean it up in a thread-safe way.
@@ -13997,19 +13479,13 @@ impl Worker {
             TaskRunner::post_task(
                 (*this).parent_task_runner.arrow(),
                 unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<
-                    unique_ptr<CleanUpWorkerTask, default_delete<CleanUpWorkerTask>>,
                     CleanUpWorkerTask,
+                    unique_ptr<CleanUpWorkerTask, default_delete<CleanUpWorkerTask>>,
                 >({
                     let p = &raw mut (*this).parent_isolate;
-                    *t.p() =
-                        enable_shared_from_this::<Self>::shared_from_this(this as *mut enable_shared_from_this<Self>);
+                    *t.p() = enable_shared_from_this::shared_from_this(this as *mut enable_shared_from_this<Self>);
                     let a = t.live();
-                    *t_2.p() = make_unique_with_args_ref::<
-                        *mut Isolate,
-                        *mut shared_ptr<Self>,
-                        CleanUpWorkerTask,
-                        shared_ptr<Self>,
-                    >(*p, a);
+                    *t_2.p() = make_unique_with_args_ref::<_, _, _, shared_ptr<Self>>(*p, a);
                     t_2.live()
                 }),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_3_VALUE.p() }),
@@ -14018,10 +13494,11 @@ impl Worker {
     }
 
     pub unsafe fn post_message_out(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         if FunctionCallbackInfo::<Value>::length(info) < 1 {
-            throw_error::<17, 17>(isolate, rt::literal(b"Invalid argument\0"));
+            throw_error::<17, _>(isolate, rt::literal(b"Invalid argument\0"));
             return;
         }
         let message = FunctionCallbackInfo::<Value>::index(info, 0);
@@ -14032,12 +13509,10 @@ impl Worker {
         };
         rt::scoped!(unique_ptr<SerializationData, default_delete<SerializationData>>, data = Shell::serialize_value(isolate, message, transfer));
         if data.to_bool() {
+            // DCHECK(info.DataV2().As<Value>()->is_external());
             let this_value = FunctionCallbackInfo::<Value>::data_v2(info).as_external();
-            let worker = External::value(Local::<External>::arrow(&raw const this_value), WORKER_TAG) as *mut Self;
-            SerializationDataQueue::enqueue(
-                &raw mut (*worker).out_queue,
-                unique_ptr::<SerializationData, default_delete<SerializationData>>::new_move(&raw mut data),
-            );
+            let worker = External::value(Local::arrow(&raw const this_value), WORKER_TAG) as *mut Self;
+            SerializationDataQueue::enqueue(&raw mut (*worker).out_queue, unique_ptr::new_move(&raw mut data));
             Semaphore::signal(&raw mut (*worker).out_semaphore.base);
             {
                 rt::temp!(t, shared_ptr<Self>);
@@ -14045,20 +13520,14 @@ impl Worker {
                 TaskRunner::post_task(
                     (*worker).parent_task_runner.arrow(),
                     unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<
-                        unique_ptr<CheckMessageFromWorkerTask, default_delete<CheckMessageFromWorkerTask>>,
                         CheckMessageFromWorkerTask,
+                        unique_ptr<CheckMessageFromWorkerTask, default_delete<CheckMessageFromWorkerTask>>,
                     >({
                         let p = &raw mut (*worker).parent_isolate;
-                        *t.p() = enable_shared_from_this::<Self>::shared_from_this(
-                            worker as *mut enable_shared_from_this<Self>,
-                        );
+                        *t.p() =
+                            enable_shared_from_this::shared_from_this(worker as *mut enable_shared_from_this<Self>);
                         let a = t.live();
-                        *t_2.p() = make_unique_with_args_ref::<
-                            *mut Isolate,
-                            *mut shared_ptr<Self>,
-                            CheckMessageFromWorkerTask,
-                            shared_ptr<Self>,
-                        >(*p, a);
+                        *t_2.p() = make_unique_with_args_ref::<_, _, _, shared_ptr<Self>>(*p, a);
                         t_2.live()
                     }),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_4_VALUE.p() }),
@@ -14070,10 +13539,12 @@ impl Worker {
     pub unsafe fn import_scripts(info: *const FunctionCallbackInfo<Value>) { Shell::execute_file(info); }
 
     pub unsafe fn close(info: *const FunctionCallbackInfo<Value>) {
+        rt::dcheck!(validate_callback_info_value(info));
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
+        // DCHECK(info.DataV2().As<Value>()->is_external());
         let this_value = FunctionCallbackInfo::<Value>::data_v2(info).as_external();
-        let worker = External::value(Local::<External>::arrow(&raw const this_value), WORKER_TAG) as *mut Self;
+        let worker = External::value(Local::arrow(&raw const this_value), WORKER_TAG) as *mut Self;
         Self::terminate(worker);
     }
 }
@@ -14084,8 +13555,9 @@ impl Worker {
 /// `arg` after the matched flag name, or nullptr on mismatch.
 pub unsafe fn match_flag_prefix(mut arg: *mut i8, mut flag: *const i8) -> *mut i8 {
     if arg.is_null() || *arg.add(0) as u8 != b'-' {
-        return std::ptr::null_mut::<i8>();
+        return ptr::null_mut();
     }
+    rt::dcheck!(b'-' == *flag.add(0) as u8);
     flag = flag.add(1);
     arg = arg.add(1);
     let normalize_char = |ch: i8| if ch as u8 == b'_' { b'-' as i8 } else { ch };
@@ -14093,7 +13565,7 @@ pub unsafe fn match_flag_prefix(mut arg: *mut i8, mut flag: *const i8) -> *mut i
         flag = flag.add(1);
         // The "--" end-of-options separator requires a second '-'.
         if *flag == 0 {
-            return if *arg as u8 == b'-' { arg.add(1) } else { std::ptr::null_mut::<i8>() };
+            return if *arg as u8 == b'-' { arg.add(1) } else { ptr::null_mut() };
         }
         // Long flags ("--foo") accept both "-" and "--" prefixes in `arg`.
         if *arg as u8 == b'-' {
@@ -14113,10 +13585,12 @@ pub unsafe fn match_flag_prefix(mut arg: *mut i8, mut flag: *const i8) -> *mut i
             }
         }
     }
+    rt::dcheck!(0 != *flag);
     // Match the remaining characters, normalizing '_' in `arg` to '-'.
     while *flag != 0 {
+        rt::dcheck!(b'_' != *flag as u8);
         if normalize_char(*arg) != *flag {
-            return std::ptr::null_mut::<i8>();
+            return ptr::null_mut();
         }
         flag = flag.add(1);
         arg = arg.add(1);
@@ -14127,8 +13601,8 @@ pub unsafe fn match_flag_prefix(mut arg: *mut i8, mut flag: *const i8) -> *mut i
 pub unsafe fn flag_matches(flag: *const i8, arg: *mut *mut i8, keep_flag: KeepFlag) -> bool {
     let rest = match_flag_prefix(*arg, flag) as *const i8;
     if !rest.is_null() && *rest == 0 {
-        if !*KeepFlag::to_bool(&raw const keep_flag) {
-            *arg = std::ptr::null_mut::<i8>();
+        if !*KeepFlag::to_ref(&raw const keep_flag) {
+            *arg = ptr::null_mut();
         }
         return true;
     }
@@ -14148,26 +13622,26 @@ pub unsafe fn flag_with_arg_matches(
         // Match against --flag=value
         if *rest as u8 == b'=' {
             *flag_value = rest.add(1);
-            if !*KeepFlag::to_bool(&raw const keep_flag) {
-                *argv.offset(*i as isize) = std::ptr::null_mut::<i8>();
+            if !*KeepFlag::to_ref(&raw const keep_flag) {
+                *argv.offset(*i as isize) = ptr::null_mut();
             }
             return true;
         }
         // Match against --flag value
         if *rest == 0 {
             check_lt!(*i, argc.wrapping_sub(1), c"*i < argc - 1");
-            if !*KeepFlag::to_bool(&raw const keep_flag) {
-                *argv.offset(*i as isize) = std::ptr::null_mut::<i8>();
+            if !*KeepFlag::to_ref(&raw const keep_flag) {
+                *argv.offset(*i as isize) = ptr::null_mut();
             }
             *i = (*i).wrapping_add(1);
             *flag_value = *argv.offset(*i as isize);
-            if !*KeepFlag::to_bool(&raw const keep_flag) {
-                *argv.offset(*i as isize) = std::ptr::null_mut::<i8>();
+            if !*KeepFlag::to_ref(&raw const keep_flag) {
+                *argv.offset(*i as isize) = ptr::null_mut();
             }
             return true;
         }
     }
-    *flag_value = std::ptr::null_mut::<i8>();
+    *flag_value = ptr::null_mut();
     false
 }
 
@@ -14189,7 +13663,7 @@ impl Shell {
         let mut i: i32 = 0;
         'outer: while i < argc {
             'next: {
-                let mut flag_value: *mut i8 = std::ptr::null_mut::<i8>();
+                let mut flag_value: *mut i8 = ptr::null_mut();
                 if flag_matches(c"--".as_ptr(), argv.offset(i as isize), KeepFlag::new(false)) {
                     i = i.wrapping_add(1);
                     while i < argc {
@@ -14197,7 +13671,7 @@ impl Shell {
                             &raw mut (*SHELL_OPTIONS.p()).arguments,
                             *argv.offset(i as isize),
                         );
-                        *argv.offset(i as isize) = std::ptr::null_mut::<i8>();
+                        *argv.offset(i as isize) = ptr::null_mut();
                         i = i.wrapping_add(1);
                     }
                     break 'outer;
@@ -14350,11 +13824,11 @@ impl Shell {
                     }
                     DisallowReassignment::<string, false>::assign_string(
                         &raw mut (*SHELL_OPTIONS.p()).cwd,
-                        &mut rt::scoped(string::with_s(flag_value, rt::zeroed!(allocator<i8>))).0,
+                        &mut rt::scoped(string::with_value(flag_value, rt::zeroed!(allocator<i8>))).0,
                     );
                     if flag_value == *argv.offset(i as isize) {
                         // Clear the separate path arg to simplify late -C checks.
-                        *argv.offset(i as isize) = std::ptr::null_mut::<i8>();
+                        *argv.offset(i as isize) = ptr::null_mut();
                     }
                 } else if flag_matches(
                     c"--ignore-unhandled-promises".as_ptr(),
@@ -14646,6 +14120,7 @@ impl Shell {
                     argv.offset(i as isize),
                     KeepFlag::new(false),
                 ) {
+                    rt::dcheck!(SHELL_OPTIONS.fuzzy_module_file_extensions.to_bool());
                     DisallowReassignment::<bool, true>::assign(
                         &raw mut (*SHELL_OPTIONS.p()).fuzzy_module_file_extensions,
                         false,
@@ -14664,6 +14139,7 @@ impl Shell {
             }
             i = i.wrapping_add(1);
         }
+        rt::dcheck!(SHELL_OPTIONS.num_isolates != 0);
         let usage: *const i8 = c"Synopsis:\n  shell [options] [--shell] [<file>...]\n  d8 [options] [-e <string>] [--shell] [--module|] <file>...]\n\n  -e        execute a string in V8\n  --shell   run an interactive JavaScript shell\n  --module  execute a file as a JavaScript module\n  --version print V8 version and exit\n  -C        set the current working directory before executing subsequent files\n".as_ptr();
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).is_standalone_d8_shell, true);
         FlagList::set_flags_from_command_line(&raw mut argc, argv, true, HelpOptions::new(ExitBehavior::Exit, usage));
@@ -14677,44 +14153,23 @@ impl Shell {
             &raw const handle_unsafe_d8_flag,
             &raw mut (*SHELL_OPTIONS.p()).trace_enabled,
         );
-        ShellSetOptionsClosure::call::<*const i8>(
-            &raw const handle_unsafe_d8_flag,
-            &raw mut (*SHELL_OPTIONS.p()).trace_config,
-        );
-        ShellSetOptionsClosure::call::<*const i8>(
-            &raw const handle_unsafe_d8_flag,
-            &raw mut (*SHELL_OPTIONS.p()).trace_path,
-        );
+        ShellSetOptionsClosure::call(&raw const handle_unsafe_d8_flag, &raw mut (*SHELL_OPTIONS.p()).trace_config);
+        ShellSetOptionsClosure::call(&raw const handle_unsafe_d8_flag, &raw mut (*SHELL_OPTIONS.p()).trace_path);
         // Inspector security bugs must be shown through the embedder (i.e. Chrome,
         // or content_shell).
         ShellSetOptionsClosure::call_bool(
             &raw const handle_unsafe_d8_flag,
             &raw mut (*SHELL_OPTIONS.p()).enable_inspector,
         );
-        ShellSetOptionsClosure::call::<*const i8>(
-            &raw const handle_unsafe_d8_flag,
-            &raw mut (*SHELL_OPTIONS.p()).lcov_file,
-        );
+        ShellSetOptionsClosure::call(&raw const handle_unsafe_d8_flag, &raw mut (*SHELL_OPTIONS.p()).lcov_file);
         ShellSetOptionsClosure::call_bool(
             &raw const handle_unsafe_d8_flag,
             &raw mut (*SHELL_OPTIONS.p()).enable_os_system,
         );
-        ShellSetOptionsClosure::call::<*const i8>(
-            &raw const handle_unsafe_d8_flag,
-            &raw mut (*SHELL_OPTIONS.p()).snapshot_blob,
-        );
-        ShellSetOptionsClosure::call::<*const i8>(
-            &raw const handle_unsafe_d8_flag,
-            &raw mut (*SHELL_OPTIONS.p()).icu_data_file,
-        );
-        ShellSetOptionsClosure::call::<i32>(
-            &raw const handle_unsafe_d8_flag,
-            &raw mut (*SHELL_OPTIONS.p()).perf_ctl_fd,
-        );
-        ShellSetOptionsClosure::call::<i32>(
-            &raw const handle_unsafe_d8_flag,
-            &raw mut (*SHELL_OPTIONS.p()).perf_ack_fd,
-        );
+        ShellSetOptionsClosure::call(&raw const handle_unsafe_d8_flag, &raw mut (*SHELL_OPTIONS.p()).snapshot_blob);
+        ShellSetOptionsClosure::call(&raw const handle_unsafe_d8_flag, &raw mut (*SHELL_OPTIONS.p()).icu_data_file);
+        ShellSetOptionsClosure::call(&raw const handle_unsafe_d8_flag, &raw mut (*SHELL_OPTIONS.p()).perf_ctl_fd);
+        ShellSetOptionsClosure::call(&raw const handle_unsafe_d8_flag, &raw mut (*SHELL_OPTIONS.p()).perf_ack_fd);
         ShellSetOptionsClosure::call_bool(
             &raw const handle_unsafe_d8_flag,
             &raw mut (*SHELL_OPTIONS.p()).scope_linux_perf_to_mark_measure,
@@ -14739,8 +14194,8 @@ impl Shell {
             &raw mut (*SHELL_OPTIONS.p()).simulate_errors,
         );
         if SHELL_OPTIONS.scope_linux_perf_to_mark_measure.to_bool() {
-            if DisallowReassignment::<i32, false>::to_i32(&raw const (*SHELL_OPTIONS.p()).perf_ctl_fd) == -1
-                || DisallowReassignment::<i32, false>::to_i32(&raw const (*SHELL_OPTIONS.p()).perf_ack_fd) == -1
+            if DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).perf_ctl_fd) == -1
+                || DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).perf_ack_fd) == -1
             {
                 rt::fprintf(
                     *stderr.p(),
@@ -14756,22 +14211,20 @@ impl Shell {
         }
         if SHELL_OPTIONS.compile_only.to_bool()
             && matches!(
-                DisallowReassignment::<CodeCacheOptions, true>::to_code_cache_options(
-                    &raw const (*SHELL_OPTIONS.p()).code_cache_options
-                ),
+                DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).code_cache_options),
                 CodeCacheOptions::ProduceCacheAfterExecute
             )
         {
             rt::fprintf(*stderr.p(), c"Flag --compile-only is incompatible with --cache=after-execute:\n  --compile-only: Only parse and compile; do not execute.\n  --cache=after-execute: Execute first, then serialize and cache the post-execution state.\n".as_ptr(), rt::va!());
             return false;
         }
-        if V8_FLAGS.stress_snapshot.to_bool()
+        if V8_FLAGS.stress_snapshot.to_value()
             && SHELL_OPTIONS.expose_fast_api.to_bool()
             && *CHECK_D8_FLAG_CONTRADICTIONS.p()
         {
             fatal!(c"Flag --expose-fast-api is incompatible with --stress-snapshot.");
         }
-        if SHELL_OPTIONS.trace_enabled.to_bool() && V8_FLAGS.predictable.to_bool() {
+        if SHELL_OPTIONS.trace_enabled.to_bool() && V8_FLAGS.predictable.to_value() {
             if *CHECK_D8_FLAG_CONTRADICTIONS.p() {
                 fatal!(c"Flag --enable-tracing is incompatible with --predictable.");
             } else {
@@ -14801,9 +14254,7 @@ impl Shell {
         rt::construct_array(p, n, |e_4| SourceGroup::construct(e_4));
         DisallowReassignment::<*mut SourceGroup, false>::assign(&raw mut (*SHELL_OPTIONS.p()).isolate_sources, p);
         *G_NUM_ISOLATES_FOR_TESTING.p() = SHELL_OPTIONS.num_isolates;
-        let mut current = DisallowReassignment::<*mut SourceGroup, false>::to_source_group_ptr(
-            &raw const (*SHELL_OPTIONS.p()).isolate_sources,
-        );
+        let mut current = DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).isolate_sources);
         SourceGroup::begin(current, argv, 1);
         let mut i: i32 = 1;
         while i < argc {
@@ -14817,7 +14268,7 @@ impl Shell {
             } else if strcmp(str_, c"--module".as_ptr()) == 0 || strcmp(str_, c"--json".as_ptr()) == 0 {
                 // Pass on to SourceGroup, which understands these options.
             } else if strncmp(str_, c"--".as_ptr(), 2) == 0 {
-                if !V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+                if !V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
                     report_flag_warning(c"unknown flag %s.\nTry --help for options".as_ptr(), rt::va!(str_));
                 }
             } else if strcmp(str_, c"-e".as_ptr()) == 0 && i + 1 < argc {
@@ -14856,7 +14307,7 @@ impl ShellSetOptionsClosure {
                     c"resetting d8 flag --%s due to --disallow-unsafe-flags".as_ptr(),
                     rt::va!((*flag).name()),
                 );
-                DisallowReassignment::<bool, true>::reset(flag);
+                DisallowReassignment::reset(flag);
             }
         } else {
             FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).test_only_unsafe, true);
@@ -14879,7 +14330,7 @@ impl ShellSetOptionsClosure {
                     c"resetting d8 flag --%s due to --disallow-unsafe-flags".as_ptr(),
                     rt::va!(DisallowReassignment::<T, false>::name(flag)),
                 );
-                DisallowReassignment::<T, false>::reset(flag);
+                DisallowReassignment::reset(flag);
             }
         } else {
             FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).test_only_unsafe, true);
@@ -14910,7 +14361,7 @@ impl ShellSetOptionsClosure_2 {
                     c"resetting d8 flag --%s due to --disallow-developer-only-features".as_ptr(),
                     rt::va!((*flag).name()),
                 );
-                DisallowReassignment::<bool, true>::reset(flag);
+                DisallowReassignment::reset(flag);
             }
         } else {
             FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).developer_only_features, true);
@@ -14920,7 +14371,7 @@ impl ShellSetOptionsClosure_2 {
 
 pub unsafe fn wait_for_all_worker_and_isolate_threads(isolate: *mut Isolate) {
     let i_isolate = isolate as *mut isolate::Isolate;
-    LocalHeap::execute_main_thread_while_parked::<WaitForAllWorkerAndIsolateThreadsClosure>(
+    LocalHeap::execute_main_thread_while_parked(
         isolate::Isolate::main_thread_local_heap(i_isolate),
         WaitForAllWorkerAndIsolateThreadsClosure { _empty: 0 },
     );
@@ -14939,10 +14390,7 @@ impl WaitForAllWorkerAndIsolateThreadsClosure {
         while i < SHELL_OPTIONS.num_isolates {
             if !SHELL_OPTIONS.bundle.to_bool() {
                 SourceGroup::wait_for_thread(
-                    DisallowReassignment::<*mut SourceGroup, false>::to_source_group_ptr(
-                        &raw const (*SHELL_OPTIONS.p()).isolate_sources,
-                    )
-                    .offset(i as isize),
+                    DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).isolate_sources).offset(i as isize),
                     parked,
                 );
             }
@@ -14956,7 +14404,7 @@ rt::forward!(WaitForAllWorkerAndIsolateThreadsClosure as Call: call(this: *const
 
 pub unsafe fn join_all_worker_and_isolate_threads(isolate: *mut Isolate) {
     let i_isolate = isolate as *mut isolate::Isolate;
-    LocalHeap::execute_main_thread_while_parked::<JoinAllWorkerAndIsolateThreadsClosure>(
+    LocalHeap::execute_main_thread_while_parked(
         isolate::Isolate::main_thread_local_heap(i_isolate),
         JoinAllWorkerAndIsolateThreadsClosure { _empty: 0 },
     );
@@ -14975,10 +14423,7 @@ impl JoinAllWorkerAndIsolateThreadsClosure {
         while i < SHELL_OPTIONS.num_isolates {
             if !SHELL_OPTIONS.bundle.to_bool() {
                 SourceGroup::join_thread(
-                    DisallowReassignment::<*mut SourceGroup, false>::to_source_group_ptr(
-                        &raw const (*SHELL_OPTIONS.p()).isolate_sources,
-                    )
-                    .offset(i as isize),
+                    DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).isolate_sources).offset(i as isize),
                     parked,
                 );
             }
@@ -14999,17 +14444,14 @@ impl Shell {
         while i < SHELL_OPTIONS.num_isolates {
             if !SHELL_OPTIONS.bundle.to_bool() {
                 SourceGroup::start_execute_in_thread(
-                    DisallowReassignment::<*mut SourceGroup, false>::to_source_group_ptr(
-                        &raw const (*SHELL_OPTIONS.p()).isolate_sources,
-                    )
-                    .offset(i as isize),
+                    DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).isolate_sources).offset(i as isize),
                 );
             }
             i += 1;
         }
         // The Context object, created inside run_main_isolate, is used after the method
         // returns in some situations:
-        let keep_context_alive = last_run && (Self::use_interactive_shell() || V8_FLAGS.stress_snapshot.to_bool());
+        let keep_context_alive = last_run && (Self::use_interactive_shell() || V8_FLAGS.stress_snapshot.to_value());
         let mut success = Self::run_main_isolate(isolate, keep_context_alive, reprl_script);
         Self::collect_garbage(isolate);
         // Park the main thread here to prevent deadlocks in shared GCs when
@@ -15033,14 +14475,12 @@ impl Shell {
         *BUNDLE_ANON_MODULE_COUNTER.p() = 0;
         // Other threads have terminated, we can now run the artificial
         // serialize-deserialize pass (which destructively mutates heap state).
-        if success && last_run && V8_FLAGS.stress_snapshot.to_bool() {
+        if success && last_run && V8_FLAGS.stress_snapshot.to_value() {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            let context = Local::<Context>::make_persistent_base(
-                isolate,
-                EVALUATION_CONTEXT.p() as *const PersistentBase<Context>,
-            );
+            let context =
+                Local::make_persistent_base(isolate, EVALUATION_CONTEXT.p() as *const PersistentBase<Context>);
             let i_context = DirectHandle::<contexts::Context>::from_direct_handle_native_context(
-                Utils::open_direct_handle_context(Local::<Context>::deref(&raw const context)),
+                Utils::open_direct_handle_context(Local::deref(&raw const context)),
             );
             // Stop concurrent compiles before mutating the heap.
             if isolate::Isolate::concurrent_recompilation_enabled(i_isolate) {
@@ -15068,14 +14508,10 @@ impl Shell {
             Snapshot::clear_reconstructable_data_for_serialization(i_isolate, CLEAR_RECOMPILABLE_DATA);
             Snapshot::serialize_deserialize_and_verify_for_testing(i_isolate, i_context);
         }
-        if __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
-            &raw const (*UNHANDLED_PROMISE_REJECTIONS.p()).base.base,
-            MEMORY_ORDER_SEQ_CST,
-        ) > 0
-        {
+        if __atomic_base::load(&raw const (*UNHANDLED_PROMISE_REJECTIONS.p()).base.base, MEMORY_ORDER_SEQ_CST) > 0 {
             rt::printf(
                 c"%i pending unhandled Promise rejection(s) detected.\n".as_ptr(),
-                rt::va!(__atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+                rt::va!(__atomic_base::load(
                     &raw const (*UNHANDLED_PROMISE_REJECTIONS.p()).base.base,
                     MEMORY_ORDER_SEQ_CST
                 )),
@@ -15083,11 +14519,7 @@ impl Shell {
             success = false;
             // run_main may be executed multiple times, e.g. in REPRL mode, so we have to
             // reset this counter.
-            __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
-                &raw mut (*UNHANDLED_PROMISE_REJECTIONS.p()).base.base,
-                0,
-                MEMORY_ORDER_SEQ_CST,
-            );
+            __atomic_base::store(&raw mut (*UNHANDLED_PROMISE_REJECTIONS.p()).base.base, 0, MEMORY_ORDER_SEQ_CST);
         }
         // In order to finish successfully, success must be != expected_to_throw.
         if SHELL_OPTIONS.no_fail.to_bool() {
@@ -15095,7 +14527,7 @@ impl Shell {
         }
         // Fuzzers aren't expected to use --throws, but may pick it up from testcases.
         // In that case, just ignore the flag.
-        if V8_FLAGS.fuzzing.to_bool() && SHELL_OPTIONS.expected_to_throw.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() && SHELL_OPTIONS.expected_to_throw.to_bool() {
             return 0;
         }
         if success == SHELL_OPTIONS.expected_to_throw.to_bool() { 1 } else { 0 }
@@ -15112,10 +14544,7 @@ impl Shell {
     pub unsafe fn run_bundle_reprl(isolate: *mut Isolate) -> i32 {
         rt::scoped!(vector<string, allocator<string>>, scripts = vector::<string, allocator<string>>::new());
         let read_ok = SourceGroup::read_bundle_reprl_scripts(
-            DisallowReassignment::<*mut SourceGroup, false>::to_source_group_ptr(
-                &raw const (*SHELL_OPTIONS.p()).isolate_sources,
-            )
-            .add(0),
+            DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).isolate_sources).add(0),
             &raw mut scripts,
         );
         // Do not start the interactive shell, also when the bundle cannot be read.
@@ -15124,12 +14553,10 @@ impl Shell {
             return 1;
         }
         let mut result: i32 = 0;
-        for script in rt::each(
-            vector::<string, allocator<string>>::begin_mut(&raw mut scripts).__i,
-            vector::<string, allocator<string>>::end_mut(&raw mut scripts).__i,
-        ) {
+        for script in rt::each(vector::begin_mut(&raw mut scripts).__i, vector::end_mut(&raw mut scripts).__i) {
             Self::reset_isolate_state_for_reprl(isolate);
-            result = Self::run_main(isolate, /* last_run= */ true, optional::<string_view>::from_v_string(script));
+            result =
+                Self::run_main(isolate, /* last_run= */ true, optional::<string_view>::from_value_string(script));
         }
         result
     }
@@ -15142,12 +14569,12 @@ impl Shell {
             rt::printf(c"Error: bundle part too large (%zu bytes)\n".as_ptr(), rt::va!(script.size()));
             return false;
         }
-        let file_name = String::new_from_utf8_literal_with_type::<12, 12>(
+        let file_name = String::new_from_utf8_literal_with_type::<12, _>(
             isolate,
             rt::literal(b"fuzzcode.js\0"),
             NewStringType::Normal,
         );
-        let source = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        let source = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             isolate,
             script.data(),
             NewStringType::Normal,
@@ -15159,7 +14586,7 @@ impl Shell {
             &ShellSource::from_string(source),
             file_name,
             ReportExceptions::ReportExceptions,
-            std::ptr::null_mut::<Global<Value>>(),
+            ptr::null_mut(),
         )
     }
 
@@ -15168,21 +14595,23 @@ impl Shell {
         keep_context_alive: bool,
         mut reprl_script: optional<string_view>,
     ) -> bool {
-        if !DisallowReassignment::<*const i8, false>::to_str(&raw const (*SHELL_OPTIONS.p()).lcov_file).is_null() {
+        if !DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).lcov_file).is_null() {
             Coverage::select_mode(isolate, CoverageMode::BlockCount);
         }
         let _scope = rt::scoped(HandleScope::new(isolate));
         rt::scoped!(Global<Context>, global_context = Global::<Context>::new());
         let mut context = Local::<Context>::new();
-        if !MaybeLocal::<Context>::to_local(&Self::create_evaluation_context(isolate), &raw mut context) {
+        if !MaybeLocal::to_local(&Self::create_evaluation_context(isolate), &raw mut context) {
+            rt::dcheck!(Isolate::is_execution_terminating(isolate));
             // We must not exit early here in REPRL mode as that would cause the next
             // testcase sent by Fuzzilli to be skipped, which will desynchronize the
             // communication between d8 and Fuzzilli, leading to a crash.
+            rt::dcheck!(!*FUZZILLI_REPRL.p());
             return true;
         }
-        PersistentBase::<Context>::reset_with_isolate(&raw mut global_context.base, isolate, &raw const context);
+        PersistentBase::reset_with_isolate(&raw mut global_context.base, isolate, &raw const context);
         if keep_context_alive {
-            PersistentBase::<Context>::reset_with_isolate(
+            PersistentBase::reset_with_isolate(
                 EVALUATION_CONTEXT.p() as *mut PersistentBase<Context>,
                 isolate,
                 &raw const context,
@@ -15200,36 +14629,22 @@ impl Shell {
         // We cannot use a Context::Scope here, as it keeps a local handle to the
         // context and SourceGroup::execute may execute a non-nestable task, e.g. a
         // stackless GC.
-        Context::enter(Local::<Context>::arrow(&PersistentBase::<Context>::get(
-            &raw const global_context.base,
-            isolate,
-        )));
-        if __optional_storage_base::<string_view, OptionalDestructBaseTrue<string_view>>::has_value_2(
-            &raw const reprl_script.base.base.base.base.base,
-        ) {
-            if !Self::execute_reprl_script(isolate, *optional::<string_view>::deref_mut_2(&raw mut reprl_script)) {
+        Context::enter(Local::arrow(&PersistentBase::get(&raw const global_context.base, isolate)));
+        if __optional_storage_base::has_value_2(&raw const reprl_script.base.base.base.base.base) {
+            if !Self::execute_reprl_script(isolate, *optional::deref_mut_2(&raw mut reprl_script)) {
                 success = false;
             }
         } else if !SourceGroup::execute(
-            DisallowReassignment::<*mut SourceGroup, false>::to_source_group_ptr(
-                &raw const (*SHELL_OPTIONS.p()).isolate_sources,
-            )
-            .add(0),
+            DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).isolate_sources).add(0),
             isolate,
         ) {
             success = false;
         }
-        Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(
-            &raw const global_context.base,
-            isolate,
-        )));
+        Context::exit(Local::arrow(&PersistentBase::get(&raw const global_context.base, isolate)));
         if !Self::finish_executing(isolate, &raw const global_context) {
             success = false;
         }
-        Self::write_lcov_data(
-            isolate,
-            DisallowReassignment::<*const i8, false>::to_str(&raw const (*SHELL_OPTIONS.p()).lcov_file),
-        );
+        Self::write_lcov_data(isolate, DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).lcov_file));
         success
     }
 
@@ -15308,7 +14723,7 @@ pub unsafe fn process_messages(
         // task queue of the {PROCESS_GLOBAL_PREDICTABLE_PLATFORM_WORKER_TASK_QUEUE}
         // isolate. We execute all background tasks after running one foreground
         // task.
-        if V8_FLAGS.predictable.to_bool() {
+        if V8_FLAGS.predictable.to_value() {
             rt::object!(inner_try_catch = TryCatch::construct(isolate));
             TryCatch::set_verbose(inner_try_catch, true);
             while pump_message_loop(
@@ -15335,6 +14750,7 @@ pub unsafe fn process_messages(
             if Isolate::is_execution_terminating(isolate) {
                 return exit_with_success;
             }
+            rt::dcheck!(!TryCatch::has_caught(try_catch));
         }
     }
     if Platform::dyn_idle_tasks_enabled(*G_DEFAULT_PLATFORM.p(), isolate) {
@@ -15352,13 +14768,10 @@ pub unsafe fn process_messages(
 impl Shell {
     pub unsafe fn complete_message_loop(isolate: *mut Isolate) -> bool {
         let get_waiting_behaviour = ShellCompleteMessageLoopClosure { isolate };
-        if V8_FLAGS.predictable.to_bool() {
+        if V8_FLAGS.predictable.to_value() {
             let ran_tasks: bool = {
                 rt::temp!(t, function_2<u8>);
-                function_2::<u8>::construct::<ShellCompleteMessageLoopClosure_2>(
-                    t.p(),
-                    ShellCompleteMessageLoopClosure_2 { _empty: 0 },
-                );
+                function_2::<u8>::construct(t.p(), ShellCompleteMessageLoopClosure_2 { _empty: 0 });
                 process_messages(isolate, t.live(), false)
             };
             if matches!(
@@ -15373,7 +14786,7 @@ impl Shell {
         }
         {
             rt::temp!(t, function_2<u8>);
-            function_2::<u8>::construct::<ShellCompleteMessageLoopClosure>(t.p(), get_waiting_behaviour);
+            function_2::<u8>::construct(t.p(), get_waiting_behaviour);
             process_messages(isolate, t.live(), SHELL_OPTIONS.wait_for_background_tasks.to_bool())
         }
     }
@@ -15409,8 +14822,8 @@ impl ShellCompleteMessageLoopClosure_2 {
     pub unsafe fn call(this: *const Self) -> MessageLoopBehavior { MessageLoopBehavior::DoNotWait }
 }
 
-rt::forward!(ShellCompleteMessageLoopClosure as type_traits::Call<MessageLoopBehavior, 0, (), ()>: call(this: *const Self) -> MessageLoopBehavior = Self::call);
-rt::forward!(ShellCompleteMessageLoopClosure_2 as type_traits::Call<MessageLoopBehavior, 0, (), ()>: call(this: *const Self) -> MessageLoopBehavior = Self::call);
+rt::forward!(ShellCompleteMessageLoopClosure as type_traits::Call<MessageLoopBehavior, 0>: call(this: *const Self) -> MessageLoopBehavior = Self::call);
+rt::forward!(ShellCompleteMessageLoopClosure_2 as type_traits::Call<MessageLoopBehavior, 0>: call(this: *const Self) -> MessageLoopBehavior = Self::call);
 
 impl Shell {
     pub unsafe fn finish_executing(isolate: *mut Isolate, context: *const Global<Context>) -> bool {
@@ -15421,21 +14834,15 @@ impl Shell {
         // We cannot use a Context::Scope here, as it keeps a local handle to the
         // context and handle_unhandled_promise_rejections may execute a non-nestable
         // task, e.g. a stackless GC.
-        Context::enter(Local::<Context>::arrow(&PersistentBase::<Context>::get(
-            context as *const PersistentBase<Context>,
-            isolate,
-        )));
+        Context::enter(Local::arrow(&PersistentBase::get(context as *const PersistentBase<Context>, isolate)));
         let result = Self::handle_unhandled_promise_rejections(isolate);
-        Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(
-            context as *const PersistentBase<Context>,
-            isolate,
-        )));
+        Context::exit(Local::arrow(&PersistentBase::get(context as *const PersistentBase<Context>, isolate)));
         result
     }
 
     pub unsafe fn empty_message_queues(isolate: *mut Isolate) -> bool {
         rt::temp!(t, function_2<u8>);
-        function_2::<u8>::construct::<EmptyMessageQueuesClosure>(t.p(), EmptyMessageQueuesClosure { _empty: 0 });
+        function_2::<u8>::construct(t.p(), EmptyMessageQueuesClosure { _empty: 0 });
         process_messages(isolate, t.live(), false)
     }
 }
@@ -15451,7 +14858,7 @@ impl EmptyMessageQueuesClosure {
     pub unsafe fn call(this: *const Self) -> MessageLoopBehavior { MessageLoopBehavior::DoNotWait }
 }
 
-rt::forward!(EmptyMessageQueuesClosure as type_traits::Call<MessageLoopBehavior, 0, (), ()>: call(this: *const Self) -> MessageLoopBehavior = Self::call);
+rt::forward!(EmptyMessageQueuesClosure as type_traits::Call<MessageLoopBehavior, 0>: call(this: *const Self) -> MessageLoopBehavior = Self::call);
 
 impl Shell {
     pub unsafe fn handle_unhandled_promise_rejections(isolate: *mut Isolate) -> bool {
@@ -15460,13 +14867,10 @@ impl Shell {
         }
         let data = PerIsolateData::get(isolate);
         let count = PerIsolateData::handle_unhandled_promise_rejections(data);
-        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
+        __atomic_base::store(
             &raw mut (*UNHANDLED_PROMISE_REJECTIONS.p()).base.base,
-            __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
-                &raw const (*UNHANDLED_PROMISE_REJECTIONS.p()).base.base,
-                MEMORY_ORDER_SEQ_CST,
-            )
-            .wrapping_add(count),
+            __atomic_base::load(&raw const (*UNHANDLED_PROMISE_REJECTIONS.p()).base.base, MEMORY_ORDER_SEQ_CST)
+                .wrapping_add(count),
             MEMORY_ORDER_SEQ_CST,
         );
         count == 0
@@ -15512,7 +14916,7 @@ impl Serializer {
             this as *mut ValueSerializerDelegate,
             SharedImmutableArrayBufferMode::Enabled,
         );
-        (*this).data = unique_ptr::<SerializationData, default_delete<SerializationData>>::new();
+        (*this).data = unique_ptr::new();
         (*this).array_buffers = VectorArrayBuffer::new();
         (*this).shared_array_buffers = VectorSharedArrayBuffer::new();
         (*this).wasm_modules = VectorWasmModuleObjectGlobal::new();
@@ -15528,6 +14932,7 @@ impl Serializer {
         transfer: Local<Value>,
     ) -> Maybe<bool> {
         let mut ok = false;
+        // DCHECK(!data);
         unique_ptr::<SerializationData, default_delete<SerializationData>>::reset::<()>(
             &raw mut (*this).data,
             rt::new_at(
@@ -15535,18 +14940,18 @@ impl Serializer {
                 SerializationData::new(),
             ),
         );
-        if !Maybe::<bool>::to(&Self::prepare_transfer(this, context, transfer), &raw mut ok) {
+        if !Maybe::to(&Self::prepare_transfer(this, context, transfer), &raw mut ok) {
             return nothing_bool();
         }
         ValueSerializer::write_header(&raw mut (*this).serializer);
-        if !Maybe::<bool>::to(&ValueSerializer::write_value(&raw mut (*this).serializer, context, value), &raw mut ok) {
+        if !Maybe::to(&ValueSerializer::write_value(&raw mut (*this).serializer, context, value), &raw mut ok) {
             unique_ptr::<SerializationData, default_delete<SerializationData>>::reset::<()>(
                 &raw mut (*this).data,
-                std::ptr::null_mut::<SerializationData>(),
+                ptr::null_mut(),
             );
             return nothing_bool();
         }
-        if !Maybe::<bool>::to(&Self::finalize_transfer(this), &raw mut ok) {
+        if !Maybe::to(&Self::finalize_transfer(this), &raw mut ok) {
             return nothing_bool();
         }
         let pair = ValueSerializer::release(&raw mut (*this).serializer);
@@ -15558,18 +14963,18 @@ impl Serializer {
             let a = t.live();
             VectorBackingStore::assign_move_move(&raw mut (*(*this).data.arrow()).shared_immutable_backing_stores, a);
         }
-        just::<bool>(true)
+        just(true)
     }
 
     #[inline]
     pub unsafe fn release(this: *mut Self) -> unique_ptr<SerializationData, default_delete<SerializationData>> {
-        unique_ptr::<SerializationData, default_delete<SerializationData>>::new_move(&raw mut (*this).data)
+        unique_ptr::new_move(&raw mut (*this).data)
     }
 
     /// Implements ValueSerializer::Delegate.
     #[inline]
     pub unsafe fn throw_data_clone_error(this: *mut Self, message: Local<String>) {
-        throw_exception((*this).isolate, Exception::error(message, Local::<Value>::new()));
+        throw_exception((*this).isolate, Exception::error(message, Local::new()));
     }
 
     #[inline]
@@ -15578,30 +14983,31 @@ impl Serializer {
         isolate: *mut Isolate,
         mut shared_array_buffer: Local<SharedArrayBuffer>,
     ) -> Maybe<u32> {
+        // DCHECK_NOT_NULL(data);
         for index in 0..VectorSharedArrayBuffer::size(&raw const (*this).shared_array_buffers) {
-            if PersistentBase::<SharedArrayBuffer>::eq_local(
+            if PersistentBase::eq_local(
                 VectorSharedArrayBuffer::index_mut(&raw mut (*this).shared_array_buffers, index)
                     as *const PersistentBase<SharedArrayBuffer>,
                 &raw const shared_array_buffer,
             ) {
-                return just::<u32>(index as u32);
+                return just(index as u32);
             }
         }
         let index = VectorSharedArrayBuffer::size(&raw const (*this).shared_array_buffers);
-        VectorSharedArrayBuffer::emplace_back_7::<
+        VectorSharedArrayBuffer::emplace_back_with_2_args_2::<
+            *mut *mut Isolate,
+            *mut Local<SharedArrayBuffer>,
             *mut Isolate,
             Local<SharedArrayBuffer>,
-            *mut Isolate,
-            *mut Local<SharedArrayBuffer>,
         >(&raw mut (*this).shared_array_buffers, &raw mut (*this).isolate, &raw mut shared_array_buffer);
-        VectorBackingStore::push_back(
+        VectorBackingStore::push_back_move(
             &raw mut (*(*this).data.arrow()).sab_backing_stores,
-            &mut rt::scoped(ArrayBufferBase::get_backing_store(Local::<SharedArrayBuffer>::arrow(
-                &raw const shared_array_buffer,
-            ) as *mut ArrayBufferBase))
+            &mut rt::scoped(ArrayBufferBase::get_backing_store(
+                Local::arrow(&raw const shared_array_buffer) as *mut ArrayBufferBase
+            ))
             .0,
         );
-        just::<u32>(index as u32)
+        just(index as u32)
     }
 
     #[inline]
@@ -15610,33 +15016,31 @@ impl Serializer {
         isolate: *mut Isolate,
         mut module: Local<WasmModuleObject>,
     ) -> Maybe<u32> {
+        // DCHECK_NOT_NULL(data);
         for index in 0..VectorWasmModuleObjectGlobal::size(&raw const (*this).wasm_modules) {
-            if PersistentBase::<WasmModuleObject>::eq_local(
+            if PersistentBase::eq_local(
                 VectorWasmModuleObjectGlobal::index_mut(&raw mut (*this).wasm_modules, index)
                     as *const PersistentBase<WasmModuleObject>,
                 &raw const module,
             ) {
-                return just::<u32>(index as u32);
+                return just(index as u32);
             }
         }
         let index = VectorWasmModuleObjectGlobal::size(&raw const (*this).wasm_modules);
-        VectorWasmModuleObjectGlobal::emplace_back_7::<
+        VectorWasmModuleObjectGlobal::emplace_back_with_2_args_2::<
+            *mut *mut Isolate,
+            *mut Local<WasmModuleObject>,
             *mut Isolate,
             Local<WasmModuleObject>,
-            *mut Isolate,
-            *mut Local<WasmModuleObject>,
         >(&raw mut (*this).wasm_modules, &raw mut (*this).isolate, &raw mut module);
         {
             rt::temp!(t, CompiledWasmModule);
-            vector::<CompiledWasmModule, allocator<CompiledWasmModule>>::push_back_move_6(
-                &raw mut (*(*this).data.arrow()).compiled_wasm_modules,
-                {
-                    WasmModuleObject::get_compiled_module(t.p(), Local::<WasmModuleObject>::arrow(&raw const module));
-                    t.live()
-                },
-            );
+            vector::push_back_move_5(&raw mut (*(*this).data.arrow()).compiled_wasm_modules, {
+                WasmModuleObject::get_compiled_module(t.p(), Local::arrow(&raw const module));
+                t.live()
+            });
         }
-        just::<u32>(index as u32)
+        just(index as u32)
     }
 
     #[inline]
@@ -15650,9 +15054,9 @@ impl Serializer {
         // but this is fine for testing.
         (*this).current_memory_usage = (*this).current_memory_usage.wrapping_add(size);
         if (*this).current_memory_usage
-            > DisallowReassignment::<usize, false>::to_usize(&raw const (*SHELL_OPTIONS.p()).max_serializer_memory)
+            > DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).max_serializer_memory)
         {
-            return std::ptr::null_mut::<rt::c_void>();
+            return ptr::null_mut();
         }
         let result = realloc(old_buffer, size);
         *actual_size = if !result.is_null() { size } else { 0 };
@@ -15668,38 +15072,38 @@ impl Serializer {
         isolate: *mut Isolate,
         conveyor: *mut SharedValueConveyor,
     ) -> bool {
-        OptionalSharedValueConveyor::emplace_move_2(&raw mut (*(*this).data.arrow()).shared_value_conveyor, conveyor);
+        OptionalSharedValueConveyor::emplace_0(&raw mut (*(*this).data.arrow()).shared_value_conveyor, conveyor);
         true
     }
 
     #[inline]
     pub unsafe fn prepare_transfer(this: *mut Self, context: Local<Context>, transfer: Local<Value>) -> Maybe<bool> {
-        if Value::is_array(Local::<Value>::arrow(&raw const transfer)) {
+        if Value::is_array(Local::arrow(&raw const transfer)) {
             let transfer_array = transfer.as_array();
-            let length = Array::length(Local::<Array>::arrow(&raw const transfer_array));
+            let length = Array::length(Local::arrow(&raw const transfer_array));
             for i in 0..length {
                 let mut element = Local::<Value>::new();
-                if MaybeLocal::<Value>::to_local(
-                    &Object::get_u32(Local::<Array>::arrow(&raw const transfer_array) as *mut Object, context, i),
+                if MaybeLocal::to_local(
+                    &Object::get_u32(Local::arrow(&raw const transfer_array) as *mut Object, context, i),
                     &raw mut element,
                 ) {
-                    if !Value::is_array_buffer(Local::<Value>::arrow(&raw const element)) {
-                        throw_error::<47, 47>(
+                    if !Value::is_array_buffer(Local::arrow(&raw const element)) {
+                        throw_error::<47, _>(
                             (*this).isolate,
                             rt::literal(b"Transfer array elements must be an ArrayBuffer\0"),
                         );
                         return nothing_bool();
                     }
                     let mut array_buffer = element.as_array_buffer();
-                    if !eq_wrap_iter::<Global<ArrayBuffer>>(
-                        find_wrap_iter_2::<Global<ArrayBuffer>, Local<ArrayBuffer>>(
+                    if !eq_wrap_iter(
+                        find_wrap_iter_2(
                             VectorArrayBuffer::begin_mut(&raw mut (*this).array_buffers),
                             VectorArrayBuffer::end_mut(&raw mut (*this).array_buffers),
                             &raw const array_buffer,
                         ),
                         VectorArrayBuffer::end_mut(&raw mut (*this).array_buffers),
                     ) {
-                        throw_error::<56, 56>(
+                        throw_error::<56, _>(
                             (*this).isolate,
                             rt::literal(b"ArrayBuffer occurs in the transfer array more than once\0"),
                         );
@@ -15710,11 +15114,11 @@ impl Serializer {
                         VectorArrayBuffer::size(&raw const (*this).array_buffers) as u32,
                         array_buffer,
                     );
-                    VectorArrayBuffer::emplace_back_7::<
+                    VectorArrayBuffer::emplace_back_with_2_args_2::<
+                        *mut *mut Isolate,
+                        *mut Local<ArrayBuffer>,
                         *mut Isolate,
                         Local<ArrayBuffer>,
-                        *mut Isolate,
-                        *mut Local<ArrayBuffer>,
                     >(
                         &raw mut (*this).array_buffers, &raw mut (*this).isolate, &raw mut array_buffer
                     );
@@ -15722,11 +15126,11 @@ impl Serializer {
                     return nothing_bool();
                 }
             }
-            just::<bool>(true)
-        } else if Value::is_undefined(Local::<Value>::arrow(&raw const transfer)) {
-            just::<bool>(true)
+            just(true)
+        } else if Value::is_undefined(Local::arrow(&raw const transfer)) {
+            just(true)
         } else {
-            throw_error::<44, 44>((*this).isolate, rt::literal(b"Transfer list must be an Array or undefined\0"));
+            throw_error::<44, _>((*this).isolate, rt::literal(b"Transfer list must be an Array or undefined\0"));
             nothing_bool()
         }
     }
@@ -15737,14 +15141,10 @@ impl Serializer {
             VectorArrayBuffer::begin_mut(&raw mut (*this).array_buffers).__i,
             VectorArrayBuffer::end_mut(&raw mut (*this).array_buffers).__i,
         ) {
-            let array_buffer = Local::<ArrayBuffer>::make_persistent_base(
-                (*this).isolate,
-                global_array_buffer as *const PersistentBase<ArrayBuffer>,
-            );
-            if !ArrayBufferBase::is_detachable(
-                Local::<ArrayBuffer>::arrow(&raw const array_buffer) as *const ArrayBufferBase
-            ) {
-                throw_error::<59, 59>(
+            let array_buffer =
+                Local::make_persistent_base((*this).isolate, global_array_buffer as *const PersistentBase<ArrayBuffer>);
+            if !ArrayBufferBase::is_detachable(Local::arrow(&raw const array_buffer) as *const ArrayBufferBase) {
+                throw_error::<59, _>(
                     (*this).isolate,
                     rt::literal(b"ArrayBuffer is not detachable and could not be transferred\0"),
                 );
@@ -15752,18 +15152,15 @@ impl Serializer {
             }
             rt::scoped!(
                 shared_ptr<BackingStore>,
-                backing_store = ArrayBufferBase::get_backing_store(
-                    Local::<ArrayBuffer>::arrow(&raw const array_buffer) as *mut ArrayBufferBase
-                )
+                backing_store =
+                    ArrayBufferBase::get_backing_store(Local::arrow(&raw const array_buffer) as *mut ArrayBufferBase)
             );
-            VectorBackingStore::push_back(&raw mut (*(*this).data.arrow()).backing_stores, &raw mut backing_store);
-            if ArrayBuffer::detach_with_key(Local::<ArrayBuffer>::arrow(&raw const array_buffer), Local::<Value>::new())
-                .is_nothing()
-            {
+            VectorBackingStore::push_back_move(&raw mut (*(*this).data.arrow()).backing_stores, &raw mut backing_store);
+            if ArrayBuffer::detach_with_key(Local::arrow(&raw const array_buffer), Local::new()).is_nothing() {
                 return nothing_bool();
             }
         }
-        just::<bool>(true)
+        just(true)
     }
 }
 
@@ -15790,7 +15187,7 @@ impl rt::Destroy for Serializer {
 
 pub static SERIALIZER_VTABLE: rt::Const<(rt::VTable<SerializerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SerializerVtable {
         destroy: Serializer::destroy,
         delete: |p0| unsafe {
@@ -15854,11 +15251,11 @@ impl Deserializer {
             SerializationData::size(data.arrow()),
             this as *mut ValueDeserializerDelegate,
         );
-        (*this).data = unique_ptr::<SerializationData, default_delete<SerializationData>>::new_move(&raw mut data);
+        (*this).data = unique_ptr::new_move(&raw mut data);
         ValueDeserializer::set_supports_legacy_wire_format(&raw mut (*this).deserializer, true);
         ValueDeserializer::set_shared_immutable_backing_stores(
             &raw mut (*this).deserializer,
-            &mut rt::scoped(VectorBackingStore::new_copy_vector_6(SerializationData::shared_immutable_backing_stores(
+            &mut rt::scoped(VectorBackingStore::new_copy_vector_5(SerializationData::shared_immutable_backing_stores(
                 (*this).data.arrow(),
             )))
             .0,
@@ -15868,16 +15265,13 @@ impl Deserializer {
     #[inline]
     pub unsafe fn read_value(this: *mut Self, context: Local<Context>) -> MaybeLocal<Value> {
         let mut read_header = false;
-        if !Maybe::<bool>::to(
-            &ValueDeserializer::read_header(&raw mut (*this).deserializer, context),
-            &raw mut read_header,
-        ) {
+        if !Maybe::to(&ValueDeserializer::read_header(&raw mut (*this).deserializer, context), &raw mut read_header) {
             return MaybeLocal::new();
         }
         let mut index: u32 = 0;
         let range = SerializationData::backing_stores((*this).data.arrow());
         for backing_store in rt::each(VectorBackingStore::begin(range).__i, VectorBackingStore::end(range).__i) {
-            let array_buffer = ArrayBuffer::make((*this).isolate, <shared_ptr<BackingStore>>::new_copy(*backing_store));
+            let array_buffer = ArrayBuffer::make((*this).isolate, shared_ptr::new_copy(*backing_store));
             ValueDeserializer::transfer_array_buffer(&raw mut (*this).deserializer, index, array_buffer);
             index = index.wrapping_add(1);
         }
@@ -15890,10 +15284,11 @@ impl Deserializer {
         isolate: *mut Isolate,
         clone_id: u32,
     ) -> MaybeLocal<SharedArrayBuffer> {
+        // DCHECK_NOT_NULL(data);
         if (clone_id as usize) < VectorBackingStore::size(SerializationData::sab_backing_stores((*this).data.arrow())) {
             return MaybeLocal::from_local(SharedArrayBuffer::make(
                 (*this).isolate,
-                <shared_ptr<BackingStore>>::new_copy(*VectorBackingStore::at(
+                shared_ptr::new_copy(*VectorBackingStore::at(
                     SerializationData::sab_backing_stores((*this).data.arrow()),
                     clone_id as usize,
                 )),
@@ -15908,28 +15303,23 @@ impl Deserializer {
         isolate: *mut Isolate,
         transfer_id: u32,
     ) -> MaybeLocal<WasmModuleObject> {
-        if transfer_id as usize
-            >= vector::<CompiledWasmModule, allocator<CompiledWasmModule>>::size(
-                SerializationData::compiled_wasm_modules((*this).data.arrow()),
-            )
-        {
+        // DCHECK_NOT_NULL(data);
+        if transfer_id as usize >= vector::size(SerializationData::compiled_wasm_modules((*this).data.arrow())) {
             return MaybeLocal::new();
         }
         WasmModuleObject::from_compiled_module(
             (*this).isolate,
-            vector::<CompiledWasmModule, allocator<CompiledWasmModule>>::at(
-                SerializationData::compiled_wasm_modules((*this).data.arrow()),
-                transfer_id as usize,
-            ),
+            vector::at(SerializationData::compiled_wasm_modules((*this).data.arrow()), transfer_id as usize),
         )
     }
 
     #[inline]
     pub unsafe fn get_shared_value_conveyor(this: *mut Self, isolate: *mut Isolate) -> *const SharedValueConveyor {
+        // DCHECK_NOT_NULL(data);
         if OptionalSharedValueConveyor::to_bool(SerializationData::shared_value_conveyor((*this).data.arrow())) {
             return OptionalSharedValueConveyor::value(SerializationData::shared_value_conveyor((*this).data.arrow()));
         }
-        std::ptr::null::<SharedValueConveyor>()
+        ptr::null()
     }
 }
 
@@ -15952,7 +15342,7 @@ impl rt::Destroy for Deserializer {
 
 pub static DESERIALIZER_VTABLE: rt::Const<(rt::VTable<DeserializerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeserializerVtable {
         destroy: Deserializer::destroy,
         delete: |p0| unsafe {
@@ -15979,11 +15369,8 @@ impl Shell {
         rt::object!(serializer = Serializer::construct(isolate));
         let mut data = unique_ptr::<SerializationData, default_delete<SerializationData>>::new();
         let _data = rt::guard(&raw mut data);
-        if Maybe::<bool>::to(&Serializer::write_value(serializer, context, value, transfer), &raw mut ok) {
-            unique_ptr::<SerializationData, default_delete<SerializationData>>::assign_move_unique_ptr(
-                &raw mut data,
-                &mut rt::scoped(Serializer::release(serializer)).0,
-            );
+        if Maybe::to(&Serializer::write_value(serializer, context, value, transfer), &raw mut ok) {
+            unique_ptr::assign_move_unique_ptr(&raw mut data, &mut rt::scoped(Serializer::release(serializer)).0);
         }
         core::mem::forget(_data);
         data
@@ -15995,25 +15382,20 @@ impl Shell {
     ) -> MaybeLocal<Value> {
         let _data = rt::guard(&raw mut data);
         let context = Isolate::get_current_context(isolate);
-        rt::object!(
-            deserializer = Deserializer::construct(
-                isolate,
-                unique_ptr::<SerializationData, default_delete<SerializationData>>::new_move(&raw mut data)
-            )
-        );
+        rt::object!(deserializer = Deserializer::construct(isolate, unique_ptr::new_move(&raw mut data)));
         Deserializer::read_value(deserializer, context)
     }
 
     pub unsafe fn add_running_worker(mut worker: shared_ptr<Worker>) {
         let _worker = rt::guard(&raw mut worker);
         Mutex::assert_held(LazyMutex::pointer::<8>(WORKERS_MUTEX.p())); // caller should hold the mutex.
-        UnorderedSetWorker::insert_copy_2(RUNNING_WORKERS.p(), &raw const worker);
+        UnorderedSetWorker::insert_copy_shared_ptr(RUNNING_WORKERS.p(), &raw const worker);
     }
 
     pub unsafe fn remove_running_worker(mut worker: shared_ptr<Worker>) {
         let _worker = rt::guard(&raw mut worker);
         let _lock_guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(WORKERS_MUTEX.p())));
-        UnorderedSetWorker::erase_k(RUNNING_WORKERS.p(), &raw const worker);
+        UnorderedSetWorker::erase_value(RUNNING_WORKERS.p(), &raw const worker);
         // Drop the caller's reference while still holding the workers_mutex. If this
         // was the last reference, the Worker is destroyed here on the worker thread.
         // Doing this under the mutex ensures that the destruction (including freeing
@@ -16022,7 +15404,7 @@ impl Shell {
         // therefore before V8 is disposed. Otherwise, the worker would no longer be
         // in running_workers, so the main thread would not join its thread, and the
         // destruction could race with V8::Dispose().
-        <shared_ptr<Worker>>::reset(&raw mut worker);
+        shared_ptr::reset(&raw mut worker);
     }
 
     pub unsafe fn wait_for_running_workers(parked: *const ParkedScope) {
@@ -16037,13 +15419,14 @@ impl Shell {
         }
         let mut begin = UnorderedSetWorker::begin_mut(&raw mut workers_copy);
         let end = UnorderedSetWorker::end_mut(&raw mut workers_copy);
-        while ne_hash_const_iterator::<shared_ptr<Worker>, shared_ptr<Worker>>(begin, end) {
+        while ne_hash_const_iterator(begin, end) {
             let worker = begin.deref();
             Worker::terminate_and_wait_for_thread((*worker).arrow(), parked);
             HashConstIteratorWorker::inc(&raw mut begin);
         }
         // Now that all workers are terminated, we can re-enable Worker creation.
         let _lock_guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(WORKERS_MUTEX.p())));
+        // DCHECK(running_workers.empty());
         *ALLOW_NEW_WORKERS.p() = true;
     }
 }
@@ -16055,13 +15438,13 @@ pub unsafe fn d8_sigterm_handler(signal: i32, info: *mut siginfo_t, context: *mu
 }
 
 pub unsafe fn d8_install_sigterm_handler() {
-    check!(!V8_FLAGS.fuzzing.to_bool(), c"!i::v8_flags.fuzzing");
+    check!(!V8_FLAGS.fuzzing.to_value(), c"!i::v8_flags.fuzzing");
     rt::local!(sa, sigaction);
     *(*sa).__sigaction_handler.sa_sigaction() =
         rt::c_callback(Some(d8_sigterm_handler as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
     sigemptyset(&raw mut (*sa).sa_mask);
     (*sa).sa_flags = 0;
-    if rt::sigaction(15i32, sa as *const rt::c_void, std::ptr::null_mut::<rt::c_void>()) == -1 {
+    if rt::sigaction(15i32, sa as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == -1 {
         fatal!(c"Could not install SIGTERM handler");
     }
 }
@@ -16096,24 +15479,24 @@ impl Shell {
         if !Self::set_options(argc, argv) {
             return 1;
         }
-        if !V8_FLAGS.fuzzing.to_bool() {
+        if !V8_FLAGS.fuzzing.to_value() {
             d8_install_sigterm_handler();
         }
         if !v8_initialization::V8::initialize_icu_default_location(
             *argv.add(0),
-            DisallowReassignment::<*const i8, false>::to_str(&raw const (*SHELL_OPTIONS.p()).icu_data_file),
+            DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).icu_data_file),
         ) {
             rt::fprintf(*stderr.p(), c"%s: Failed to initialize ICU\n".as_ptr(), rt::va!(*argv.add(0)));
             return 1;
         }
-        if !DisallowReassignment::<*const i8, false>::to_str(&raw const (*SHELL_OPTIONS.p()).icu_locale).is_null() {
+        if !DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).icu_locale).is_null() {
             rt::object!(
                 Locale,
                 locale = construct_with_language(
-                    DisallowReassignment::<*const i8, false>::to_str(&raw const (*SHELL_OPTIONS.p()).icu_locale),
-                    std::ptr::null::<i8>(),
-                    std::ptr::null::<i8>(),
-                    std::ptr::null::<i8>()
+                    DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).icu_locale),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null()
                 )
             );
             let mut error_code = U_ZERO_ERROR;
@@ -16127,20 +15510,17 @@ impl Shell {
         };
         rt::object!(trace_file = ofstream::construct());
         rt::scoped!(unique_ptr<v8_tracing::TracingController, default_delete<v8_tracing::TracingController>>, tracing = unique_ptr::<v8_tracing::TracingController, default_delete<v8_tracing::TracingController>>::new());
-        if SHELL_OPTIONS.trace_enabled.to_bool() && !V8_FLAGS.predictable.to_bool() {
-            unique_ptr::<v8_tracing::TracingController, default_delete<v8_tracing::TracingController>>::assign_move::<
-                (),
-                (),
-                (),
-            >(&raw mut tracing, &mut rt::scoped(make_unique_2::<v8_tracing::TracingController>()).0);
+        if SHELL_OPTIONS.trace_enabled.to_bool() && !V8_FLAGS.predictable.to_value() {
+            unique_ptr::assign_move::<(), (), ()>(
+                &raw mut tracing,
+                &mut rt::scoped(make_unique_2::<v8_tracing::TracingController>()).0,
+            );
             if !SHELL_OPTIONS.enable_etw_stack_walking.to_bool() {
                 // Default to protobuf format when Perfetto is used and without json
                 // export.
                 let trace_path: *const i8 =
-                    if !DisallowReassignment::<*const i8, false>::to_str(&raw const (*SHELL_OPTIONS.p()).trace_path)
-                        .is_null()
-                    {
-                        DisallowReassignment::<*const i8, false>::to_str(&raw const (*SHELL_OPTIONS.p()).trace_path)
+                    if !DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).trace_path).is_null() {
+                        DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).trace_path)
                     } else {
                         c"v8_trace.json".as_ptr()
                     };
@@ -16153,7 +15533,7 @@ impl Shell {
                     return 1;
                 }
             }
-            let mut trace_buffer: *mut TraceBuffer = std::ptr::null_mut::<TraceBuffer>();
+            let mut trace_buffer: *mut TraceBuffer = ptr::null_mut();
             if trace_buffer.is_null() {
                 trace_buffer = TraceBuffer::create_trace_buffer_ring_buffer(
                     TraceBuffer::RING_BUFFER_CHUNKS,
@@ -16164,107 +15544,94 @@ impl Shell {
         }
         SandboxHardwareSupport::initialize_before_thread_creation();
         let tracing_controller = tracing.get();
-        if V8_FLAGS.single_threaded.to_bool() {
-            unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
+        if V8_FLAGS.single_threaded.to_value() {
+            unique_ptr::assign_move::<(), (), ()>(
                 G_PLATFORM.p(),
                 &mut rt::scoped(new_single_threaded_default_platform(
                     IdleTaskSupport::Enabled,
                     in_process_stack_dumping,
-                    unique_ptr::<TracingController, default_delete<TracingController>>::from_unique_ptr::<
-                        unique_ptr<v8_tracing::TracingController, default_delete<v8_tracing::TracingController>>,
-                        v8_tracing::TracingController,
-                    >(&raw mut tracing),
+                    unique_ptr::<TracingController, default_delete<TracingController>>::from_unique_ptr(
+                        &raw mut tracing,
+                    ),
                 ))
                 .0,
             );
         } else {
-            unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 G_PLATFORM.p(),
                 &mut rt::scoped(new_default_platform(
-                    DisallowReassignment::<i32, false>::to_i32(&raw const (*SHELL_OPTIONS.p()).thread_pool_size),
+                    DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).thread_pool_size),
                     IdleTaskSupport::Enabled,
                     in_process_stack_dumping,
-                    unique_ptr::<TracingController, default_delete<TracingController>>::from_unique_ptr::<
-                        unique_ptr<v8_tracing::TracingController, default_delete<v8_tracing::TracingController>>,
-                        v8_tracing::TracingController,
-                    >(&raw mut tracing),
+                    unique_ptr::<TracingController, default_delete<TracingController>>::from_unique_ptr(
+                        &raw mut tracing,
+                    ),
                     if SHELL_OPTIONS.apply_priority.to_bool() { PriorityMode::Apply } else { PriorityMode::DontApply },
                 ))
                 .0,
             );
         }
         *G_DEFAULT_PLATFORM.p() = (*G_PLATFORM.p()).get();
-        if V8_FLAGS.predictable.to_bool() {
-            unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
+        if V8_FLAGS.predictable.to_value() {
+            unique_ptr::assign_move::<(), (), ()>(
                 G_PLATFORM.p(),
-                &mut rt::scoped(make_predictable_platform(unique_ptr::<Platform, default_delete<Platform>>::new_move(
-                    G_PLATFORM.p(),
-                )))
-                .0,
+                &mut rt::scoped(make_predictable_platform(unique_ptr::new_move(G_PLATFORM.p()))).0,
             );
         }
         if SHELL_OPTIONS.stress_delay_tasks.to_bool() {
-            let mut random_seed = V8_FLAGS.fuzzer_random_seed.to_i32() as isize;
+            let mut random_seed = V8_FLAGS.fuzzer_random_seed.to_value() as isize;
             if random_seed == 0 {
-                random_seed = V8_FLAGS.random_seed.to_i32() as isize;
+                random_seed = V8_FLAGS.random_seed.to_value() as isize;
             }
             // If random_seed is still 0 here, the {DelayedTasksPlatform} will choose a
             // random seed.
-            unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 G_PLATFORM.p(),
-                &mut rt::scoped(make_delayed_tasks_platform(
-                    unique_ptr::<Platform, default_delete<Platform>>::new_move(G_PLATFORM.p()),
-                    random_seed,
-                ))
-                .0,
+                &mut rt::scoped(make_delayed_tasks_platform(unique_ptr::new_move(G_PLATFORM.p()), random_seed)).0,
             );
         }
         v8_initialization::V8::initialize_platform((*G_PLATFORM.p()).get());
         // Disable flag freezing if we are producing a code cache, because for that we
         // modify v8_flags.hash_seed (below).
         if !matches!(
-            DisallowReassignment::<CodeCacheOptions, true>::to_code_cache_options(
-                &raw const (*SHELL_OPTIONS.p()).code_cache_options
-            ),
+            DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).code_cache_options),
             CodeCacheOptions::NoProduceCache
         ) {
             FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).freeze_flags_after_init, false);
         }
         v8_initialization::V8::initialize();
-        if !DisallowReassignment::<*const i8, false>::to_str(&raw const (*SHELL_OPTIONS.p()).snapshot_blob).is_null() {
-            v8_initialization::V8::initialize_external_startup_data_from_file(
-                DisallowReassignment::<*const i8, false>::to_str(&raw const (*SHELL_OPTIONS.p()).snapshot_blob),
-            );
+        if !DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).snapshot_blob).is_null() {
+            v8_initialization::V8::initialize_external_startup_data_from_file(DisallowReassignment::to_value(
+                &raw const (*SHELL_OPTIONS.p()).snapshot_blob,
+            ));
         } else {
             v8_initialization::V8::initialize_external_startup_data(*argv.add(0));
         }
-        v8_initialization::V8::set_in_sandbox_allocator(
-            <shared_ptr<Allocator>>::from_shared_ptr::<PAInSandboxAllocator>(
-                &mut rt::scoped(make_shared::<*mut Sandbox, PAInSandboxAllocator, *mut Sandbox>(Sandbox::current())).0,
-            ),
-        );
+        v8_initialization::V8::set_in_sandbox_allocator(<shared_ptr<Allocator>>::from_shared_ptr(
+            &mut rt::scoped(make_shared_with_arg::<PAInSandboxAllocator, _, _>(Sandbox::current())).0,
+        ));
         let mut result: i32 = 0;
         rt::object!(CreateParams, create_params = get_default_isolate_create_params());
-        rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, default_allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_p(ArrayBufferAllocator::new_default_allocator()));
+        rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, default_allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_ptr(ArrayBufferAllocator::new_default_allocator()));
         let mut mock_arraybuffer_allocator = MockArrayBufferAllocator::new(default_allocator.get());
         let memory_limit =
-            V8_FLAGS.mock_arraybuffer_allocator_limit.to_usize().wrapping_mul(SHELL_OPTIONS.num_isolates as usize);
+            V8_FLAGS.mock_arraybuffer_allocator_limit.to_value().wrapping_mul(SHELL_OPTIONS.num_isolates as usize);
         let mut mock_arraybuffer_allocator_with_limit = MockArrayBufferAllocatorWithLimit::new(
             default_allocator.get(),
-            if memory_limit >= V8_FLAGS.mock_arraybuffer_allocator_limit.to_usize() {
+            if memory_limit >= V8_FLAGS.mock_arraybuffer_allocator_limit.to_value() {
                 memory_limit
             } else {
                 usize::MAX
             },
         );
         rt::object!(multi_mapped_mock_allocator = MultiMappedAllocator::construct(default_allocator.get()));
-        if V8_FLAGS.mock_arraybuffer_allocator.to_bool() {
+        if V8_FLAGS.mock_arraybuffer_allocator.to_value() {
             if memory_limit != 0 {
                 *ARRAY_BUFFER_ALLOCATOR.p() = &raw mut mock_arraybuffer_allocator_with_limit.base.base;
             } else {
                 *ARRAY_BUFFER_ALLOCATOR.p() = &raw mut mock_arraybuffer_allocator as *mut ArrayBufferAllocator;
             }
-        } else if V8_FLAGS.multi_mapped_mock_allocator.to_bool() {
+        } else if V8_FLAGS.multi_mapped_mock_allocator.to_value() {
             *ARRAY_BUFFER_ALLOCATOR.p() = multi_mapped_mock_allocator as *mut ArrayBufferAllocator;
         } else {
             *ARRAY_BUFFER_ALLOCATOR.p() = default_allocator.get();
@@ -16273,9 +15640,9 @@ impl Shell {
         *COUNTER_MAP.p() = rt::new_at(rt::operator_new(size_of::<CounterMap>()) as *mut CounterMap, CounterMap::new());
         if SHELL_OPTIONS.dump_counters.to_bool()
             || SHELL_OPTIONS.dump_counters_nvp.to_bool()
-            || V8_FLAGS.trace_number_string_cache.to_bool()
+            || V8_FLAGS.trace_number_string_cache.to_value()
             || TracingFlags::is_gc_stats_enabled()
-            || *V8_FLAGS.map_counters.to_str().add(0) != 0
+            || *V8_FLAGS.map_counters.to_value().add(0) != 0
         {
             (*create_params).counter_lookup_callback = Some(Self::lookup_counter);
             (*create_params).create_histogram_callback = Some(Self::create_histogram);
@@ -16293,7 +15660,7 @@ impl Shell {
                 fatal!(c"Could not register trap handler");
             }
         }
-        if V8_FLAGS.experimental.to_bool() {
+        if V8_FLAGS.experimental.to_value() {
             // This message is printed to stderr so that it is also visible in
             // Clusterfuzz reports.
             rt::fprintf(
@@ -16302,10 +15669,10 @@ impl Shell {
                 rt::va!(),
             );
         }
-        if V8_FLAGS.test_only_unsafe.to_bool() {
+        if V8_FLAGS.test_only_unsafe.to_value() {
             rt::fprintf(*stderr.p(), c"V8 is running with an unsupported configuration. Important subsystems are mocked or disabled, or unsupported features / modes are enabled. Bugs reported under this configuration will be considered invalid.\n".as_ptr(), rt::va!());
         }
-        if V8_FLAGS.developer_only_features.to_bool() {
+        if V8_FLAGS.developer_only_features.to_value() {
             rt::fprintf(
                 *stderr.p(),
                 c"V8 is running with developer-only features enabled. Stability and security will suffer.\n".as_ptr(),
@@ -16315,13 +15682,13 @@ impl Shell {
         let mut isolate = Isolate::make(create_params);
         {
             let _scope = rt::scoped(IsolateScope::new(isolate));
-            let console = make_garbage_collected_2::<*mut Isolate, D8Console, { CanContainMixins::Yes as i32 }>(
+            let console = make_garbage_collected_2::<D8Console, _, { CanContainMixins::Yes as i32 }>(
                 CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate)),
                 &raw mut isolate,
             );
             Self::initialize(isolate, console, true);
             rt::object!(data = PerIsolateData::construct(isolate));
-            if V8_FLAGS.sandbox_trap_fuzzing.to_bool() {
+            if V8_FLAGS.sandbox_trap_fuzzing.to_value() {
                 rt::printf(c"Trap-based sandbox fuzzing is not available on this platform.".as_ptr(), rt::va!());
                 OS::exit_process(1);
             }
@@ -16330,12 +15697,10 @@ impl Shell {
                 result = 0;
                 if SHELL_OPTIONS.trace_enabled.to_bool() {
                     let trace_config: *mut TraceConfig;
-                    if !DisallowReassignment::<*const i8, false>::to_str(&raw const (*SHELL_OPTIONS.p()).trace_config)
-                        .is_null()
-                    {
+                    if !DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).trace_config).is_null() {
                         rt::object!(
                             optional_2<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>,
-                            trace_config_json_str = Self::read_chars(DisallowReassignment::<*const i8, false>::to_str(
+                            trace_config_json_str = Self::read_chars(DisallowReassignment::to_value(
                                 &raw const (*SHELL_OPTIONS.p()).trace_config
                             ))
                         );
@@ -16343,15 +15708,13 @@ impl Shell {
                         {
                             rt::printf(
                                 c"Failed to read trace config from '%s'\n".as_ptr(),
-                                rt::va!(DisallowReassignment::<*const i8, false>::get(
-                                    &raw const (*SHELL_OPTIONS.p()).trace_config
-                                )),
+                                rt::va!(DisallowReassignment::get(&raw const (*SHELL_OPTIONS.p()).trace_config)),
                             );
                             OS::exit_process(1);
                         }
                         trace_config = create_trace_config_from_json(
                             isolate,
-                            Vector::<i8>::from_span(<UniqueArray<i8>>::as_span(optional_2::<
+                            Vector::from_span(UniqueArray::as_span(optional_2::<
                                 UniqueArray<i8>,
                                 OptionalMoveBaseI8UniqueArray,
                             >::arrow_mut_2(
@@ -16369,7 +15732,7 @@ impl Shell {
                     }
                     v8_tracing::TracingController::start_tracing(tracing_controller, trace_config);
                 }
-                let mut cpu_profiler = std::ptr::null_mut::<CpuProfiler>();
+                let mut cpu_profiler = ptr::null_mut::<CpuProfiler>();
                 if SHELL_OPTIONS.cpu_profiler.to_bool() {
                     cpu_profiler = CpuProfiler::make(
                         isolate,
@@ -16378,31 +15741,39 @@ impl Shell {
                     );
                     {
                         rt::temp!(t, CpuProfilingOptions);
-                        CpuProfiler::start_profiling_cpu_profiling_options(cpu_profiler, String::empty(isolate), {
-                            CpuProfilingOptions::construct(t.p(), CpuProfilingMode::LeafNodeLineNumbers, CpuProfilingOptions::NO_SAMPLE_LIMIT, 0, MaybeLocal::<Context>::new(), CpuProfileSource::Unspecified);
-                            t.live()
-                        }, unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()));
+                        CpuProfiler::start_profiling_cpu_profiling_options(
+                            cpu_profiler,
+                            String::empty(isolate),
+                            {
+                                CpuProfilingOptions::construct(
+                                    t.p(),
+                                    CpuProfilingMode::LeafNodeLineNumbers,
+                                    CpuProfilingOptions::NO_SAMPLE_LIMIT,
+                                    0,
+                                    MaybeLocal::new(),
+                                    CpuProfileSource::Unspecified,
+                                );
+                                t.live()
+                            },
+                            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
+                        );
                     }
                 }
-                if V8_FLAGS.stress_runs.to_i32() > 0 {
+                if V8_FLAGS.stress_runs.to_value() > 0 {
                     DisallowReassignment::<i32, false>::assign(
                         &raw mut (*SHELL_OPTIONS.p()).stress_runs,
-                        V8_FLAGS.stress_runs.to_i32(),
+                        V8_FLAGS.stress_runs.to_value(),
                     );
                     let mut i: i32 = 0;
-                    while i < DisallowReassignment::<i32, false>::to_i32(&raw const (*SHELL_OPTIONS.p()).stress_runs) {
+                    while i < DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).stress_runs) {
                         rt::printf(
                             c"============ Run %d/%d ============\n".as_ptr(),
-                            rt::va!(
-                                i + 1,
-                                DisallowReassignment::<i32, false>::get(&raw const (*SHELL_OPTIONS.p()).stress_runs)
-                            ),
+                            rt::va!(i + 1, DisallowReassignment::get(&raw const (*SHELL_OPTIONS.p()).stress_runs)),
                         );
                         let is_last_run = i
-                            == DisallowReassignment::<i32, false>::to_i32(&raw const (*SHELL_OPTIONS.p()).stress_runs)
+                            == DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).stress_runs)
                                 .wrapping_sub(1);
-                        let this_result =
-                            Self::run_main(isolate, is_last_run, optional::<string_view>::from_nullopt_t(NULLOPT));
+                        let this_result = Self::run_main(isolate, is_last_run, optional::from_nullopt_t(NULLOPT));
                         if this_result != 0 {
                             result = this_result;
                             if !is_last_run {
@@ -16413,45 +15784,37 @@ impl Shell {
                         i += 1;
                     }
                 } else if !matches!(
-                    DisallowReassignment::<CodeCacheOptions, true>::to_code_cache_options(
-                        &raw const (*SHELL_OPTIONS.p()).code_cache_options
-                    ),
+                    DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).code_cache_options),
                     CodeCacheOptions::NoProduceCache
                 ) {
                     // Park the main thread here in case the new isolate wants to perform
                     // a shared GC to prevent a deadlock.
-                    LocalIsolate::execute_main_thread_while_parked::<MainClosure>(
+                    LocalIsolate::execute_main_thread_while_parked(
                         isolate::Isolate::main_thread_local_isolate(isolate as *mut isolate::Isolate),
                         MainClosure { result: &raw mut result },
                     );
                     // Change the options to consume cache
-                    DisallowReassignment::<ScriptCompilerCompileOptions, true>::overwrite(
+                    // DCHECK(options.compile_options == v8::ScriptCompiler::EAGER_COMPILE || options.compile_options ==
+                    //     v8::ScriptCompiler::NO_COMPILE_OPTIONS);
+                    DisallowReassignment::overwrite(
                         &raw mut (*SHELL_OPTIONS.p()).compile_options,
                         ScriptCompiler::CONSUME_CODE_CACHE,
                     );
-                    DisallowReassignment::<CodeCacheOptions, true>::overwrite(
+                    DisallowReassignment::overwrite(
                         &raw mut (*SHELL_OPTIONS.p()).code_cache_options,
                         CodeCacheOptions::NoProduceCache,
                     );
                     rt::printf(c"============ Run: Consume code cache ============\n".as_ptr(), rt::va!());
                     // Second run to consume the cache in current isolate
-                    result = Self::run_main(
-                        isolate,
-                        /* last_run= */ true,
-                        optional::<string_view>::from_nullopt_t(NULLOPT),
-                    );
-                    DisallowReassignment::<ScriptCompilerCompileOptions, true>::overwrite(
+                    result = Self::run_main(isolate, /* last_run= */ true, optional::from_nullopt_t(NULLOPT));
+                    DisallowReassignment::overwrite(
                         &raw mut (*SHELL_OPTIONS.p()).compile_options,
                         ScriptCompiler::NO_COMPILE_OPTIONS,
                     );
                 } else if SHELL_OPTIONS.bundle_reprl.to_bool() && !*FUZZILLI_REPRL.p() {
                     result = Self::run_bundle_reprl(isolate);
                 } else {
-                    result = Self::run_main(
-                        isolate,
-                        /* last_run= */ true,
-                        optional::<string_view>::from_nullopt_t(NULLOPT),
-                    );
+                    result = Self::run_main(isolate, /* last_run= */ true, optional::from_nullopt_t(NULLOPT));
                 }
                 // Run interactive shell if explicitly requested or if no script has been
                 // executed, but never on --test
@@ -16473,8 +15836,8 @@ impl Shell {
             }
             // Shut down contexts and collect garbage.
             MapCachedData::clear_string(CACHED_CODE_MAP.p());
-            PersistentBase::<Context>::reset(EVALUATION_CONTEXT.p() as *mut PersistentBase<Context>);
-            PersistentBase::<Function>::reset(STRINGIFY_FUNCTION.p() as *mut PersistentBase<Function>);
+            PersistentBase::reset(EVALUATION_CONTEXT.p() as *mut PersistentBase<Context>);
+            PersistentBase::reset(STRINGIFY_FUNCTION.p() as *mut PersistentBase<Function>);
             Self::reset_on_profile_end_listener(isolate);
             Self::collect_garbage(isolate);
         }
@@ -16484,12 +15847,9 @@ impl Shell {
         if SHELL_OPTIONS.trace_enabled.to_bool() {
             v8_tracing::TracingController::stop_tracing(tracing_controller);
         }
-        *G_DEFAULT_PLATFORM.p() = std::ptr::null_mut::<Platform>();
-        unique_ptr::<Platform, default_delete<Platform>>::reset_ptr::<(), (), ()>(
-            G_PLATFORM.p(),
-            std::ptr::null_mut::<Platform>(),
-        );
-        *ARRAY_BUFFER_ALLOCATOR.p() = std::ptr::null_mut::<ArrayBufferAllocator>();
+        *G_DEFAULT_PLATFORM.p() = ptr::null_mut();
+        unique_ptr::<Platform, default_delete<Platform>>::reset_ptr::<(), (), ()>(G_PLATFORM.p(), ptr::null_mut());
+        *ARRAY_BUFFER_ALLOCATOR.p() = ptr::null_mut();
         result
     }
 }
@@ -16507,20 +15867,19 @@ impl MainClosure {
         // First run to produce the cache
         rt::object!(CreateParams, create_params2 = get_default_isolate_create_params());
         // Use a different hash seed.
-        FlagValue::<usize>::overwrite(&raw mut (*V8_FLAGS.p()).hash_seed, V8_FLAGS.hash_seed.to_usize() ^ 1337);
+        FlagValue::<usize>::overwrite(&raw mut (*V8_FLAGS.p()).hash_seed, V8_FLAGS.hash_seed.to_value() ^ 1337);
         let mut isolate2 = Isolate::make(create_params2);
         // Restore old hash seed.
-        FlagValue::<usize>::overwrite(&raw mut (*V8_FLAGS.p()).hash_seed, V8_FLAGS.hash_seed.to_usize() ^ 1337);
+        FlagValue::<usize>::overwrite(&raw mut (*V8_FLAGS.p()).hash_seed, V8_FLAGS.hash_seed.to_value() ^ 1337);
         {
             let _isolate_scope = rt::scoped(IsolateScope::new(isolate2));
-            let console2 = make_garbage_collected_2::<*mut Isolate, D8Console, { CanContainMixins::Yes as i32 }>(
+            let console2 = make_garbage_collected_2::<D8Console, _, { CanContainMixins::Yes as i32 }>(
                 CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate2)),
                 &raw mut isolate2,
             );
             Shell::initialize(isolate2, console2, true);
             rt::object!(data2 = PerIsolateData::construct(isolate2));
-            *(*this).result =
-                Shell::run_main(isolate2, /* last_run= */ false, optional::<string_view>::from_nullopt_t(NULLOPT));
+            *(*this).result = Shell::run_main(isolate2, /* last_run= */ false, optional::from_nullopt_t(NULLOPT));
             Shell::reset_on_profile_end_listener(isolate2);
         }
         // D8WasmAsyncResolvePromiseTask may be still in the runner at

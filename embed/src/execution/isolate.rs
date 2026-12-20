@@ -13,8 +13,9 @@ use crate::include::v8_platform::{AllocatorVtable, PlatformVtable};
 use crate::include::v8_weak_callback_info::WeakCallbackInfoVoid;
 use crate::lib::algorithm::find_fn;
 use crate::lib::atomic::AtomicPtrMemoryRange;
-use crate::lib::functional::function_8_2;
+use crate::lib::functional::{__policy_func, __policy_func_2_2, function_35};
 use crate::lib::iterator::{WrapIterFnPtr, eq_wrap_iter_fn};
+use crate::lib::tuple::TupleIsolateMove;
 use crate::lib::utility::PairFn_3;
 use crate::lib::vector::VectorFn_4;
 use crate::src::base::logging::unreachable;
@@ -295,10 +296,9 @@ pub struct Isolate {
     pub wasm_stacks: VectorStackMemory,
     pub wasm_orphaned_handle: *mut WasmOrphanedGlobalHandle,
     pub stack_pool: StackPool,
-    pub allocate_crash_key_string_callback:
-        function_8_2<unsafe extern "C" fn(*const __policy_storage, *const i8, i32) -> *mut rt::c_void>,
+    pub allocate_crash_key_string_callback: function_35,
     pub set_crash_key_string_callback:
-        function_8_2<unsafe extern "C" fn(*const __policy_storage, *mut rt::c_void, *mut string_view)>,
+        function_5<__policy_func_2_2<unsafe extern "C" fn(*const __policy_storage, *mut rt::c_void, *mut string_view)>>,
     pub wasm_revec_verifier_for_test: *mut WasmRevecVerifier,
     pub is_frozen: bool,
 }
@@ -587,13 +587,6 @@ pub struct SaveContext {
     pub topmost_script_having_context: Handle<Context>,
 }
 
-impl NullContextScope {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        SaveAndSwitchContext::construct(this as *mut SaveAndSwitchContext, isolate, <Tagged<Context>>::new());
-    }
-}
-
 impl Isolate {
     #[inline]
     pub unsafe fn set_context(this: *mut Self, context: Tagged<Context>) {
@@ -603,7 +596,7 @@ impl Isolate {
     /// Returns the current native context.
     #[inline]
     pub unsafe fn native_context(this: *mut Self) -> Handle<NativeContext> {
-        handle::<Tagged<NativeContext>, NativeContext>(Context::native_context(Self::context(this).arrow()), this)
+        handle::<NativeContext, Tagged<NativeContext>>(Context::native_context(Self::context(this).arrow()), this)
     }
 
     #[inline]
@@ -619,7 +612,7 @@ impl Isolate {
     #[inline]
     pub unsafe fn clear_topmost_script_having_context(this: *mut Self) {
         const { assert!(Context::NO_CONTEXT == 0) };
-        (*Self::thread_local_top_mut(this)).topmost_script_having_context = <Tagged<Context>>::new();
+        (*Self::thread_local_top_mut(this)).topmost_script_having_context = Tagged::new();
     }
 
     #[inline]
@@ -631,7 +624,7 @@ impl Isolate {
             // builtins or optimized code do not change the current VM state, so we
             // allow JS VM state too.
             let incumbent_context = Context::native_context(maybe_topmost_script_having_context.arrow());
-            return direct_handle_tagged::<Tagged<NativeContext>, NativeContext>(incumbent_context, this);
+            return direct_handle_tagged::<NativeContext, Tagged<NativeContext>>(incumbent_context, this);
         }
         Self::get_incumbent_context_slow(this)
     }
@@ -650,20 +643,20 @@ impl Isolate {
     /// a builtin object, or a JS global object.
     #[inline]
     pub unsafe fn global_object(this: *mut Self) -> Handle<JSGlobalObject> {
-        handle::<Tagged<JSGlobalObject>, JSGlobalObject>(Context::global_object(Self::context(this).arrow()), this)
+        handle::<JSGlobalObject, Tagged<JSGlobalObject>>(Context::global_object(Self::context(this).arrow()), this)
     }
 
     /// Returns the global proxy object of the current context.
     #[inline]
     pub unsafe fn global_proxy(this: *mut Self) -> Handle<JSGlobalProxy> {
-        handle::<Tagged<JSGlobalProxy>, JSGlobalProxy>(Context::global_proxy(Self::context(this).arrow()), this)
+        handle::<JSGlobalProxy, Tagged<JSGlobalProxy>>(Context::global_proxy(Self::context(this).arrow()), this)
     }
 }
 
 impl Isolate {
     #[inline]
     pub unsafe fn accessor_property_descriptor_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::accessor_property_descriptor_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -671,7 +664,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn aggregate_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::aggregate_error_function(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -679,31 +672,22 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn array_buffer_fun(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::array_buffer_fun(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::array_buffer_fun(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn array_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::array_function(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::array_function(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn async_function_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
-            Context::async_function_map(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::async_function_map(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn async_function_with_name_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::async_function_with_name_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -711,31 +695,22 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn bigint_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::bigint_function(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::bigint_function(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn block_context_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
-            Context::block_context_map(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::block_context_map(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn boolean_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::boolean_function(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::boolean_function(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn bound_function_with_constructor_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::bound_function_with_constructor_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -743,7 +718,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn bound_function_without_constructor_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::bound_function_without_constructor_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -751,31 +726,22 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn callsite_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::callsite_function(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::callsite_function(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn catch_context_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
-            Context::catch_context_map(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::catch_context_map(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn class_function_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
-            Context::class_function_map(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::class_function_map(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn context_extension_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::context_extension_function(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -783,7 +749,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn data_property_descriptor_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::data_property_descriptor_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -791,15 +757,12 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn date_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::date_function(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::date_function(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn debug_evaluate_context_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::debug_evaluate_context_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -807,39 +770,27 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn empty_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::empty_function(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::empty_function(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::error_function(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::error_function(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn error_to_string(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::error_to_string(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::error_to_string(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn eval_context_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
-            Context::eval_context_map(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::eval_context_map(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn eval_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::eval_error_function(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -847,7 +798,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn function_context_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::function_context_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -855,23 +806,17 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn function_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::function_function(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::function_function(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn function_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
-            Context::function_map(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::function_map(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn function_prototype_apply(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::function_prototype_apply(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -879,15 +824,12 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn function_to_string(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::function_to_string(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::function_to_string(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn function_with_name_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::function_with_name_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -895,7 +837,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn function_with_readonly_prototype_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::function_with_readonly_prototype_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -903,7 +845,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn function_without_prototype_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::function_without_prototype_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -911,7 +853,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn global_parse_float_fun(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::global_parse_float_fun(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -919,7 +861,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn global_parse_int_fun(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::global_parse_int_fun(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -927,7 +869,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn initial_array_prototype(this: *mut Self) -> Handle<JSObject> {
-        Handle::<JSObject>::with_object(
+        Handle::with_object(
             Context::initial_array_prototype(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -935,7 +877,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn initial_object_prototype(this: *mut Self) -> Handle<JSObject> {
-        Handle::<JSObject>::with_object(
+        Handle::with_object(
             Context::initial_object_prototype(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -943,7 +885,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn intl_date_time_format_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::intl_date_time_format_function(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -951,7 +893,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn intl_number_format_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::intl_number_format_function(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -959,7 +901,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn js_deferred_module_namespace_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::js_deferred_module_namespace_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -967,7 +909,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn js_module_namespace_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::js_module_namespace_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -975,76 +917,52 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn js_raw_json_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
-            Context::js_raw_json_map(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::js_raw_json_map(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn map_delete(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::map_delete(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::map_delete(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn map_get(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::map_get(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::map_get(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn map_has(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::map_has(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::map_has(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn map_set(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::map_set(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::map_set(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn meta_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(Context::meta_map(Self::raw_native_context(this).arrow() as *const Context), this)
+        Handle::with_object(Context::meta_map(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn module_context_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
-            Context::module_context_map(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::module_context_map(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn number_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::number_function(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::number_function(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn object_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::object_function(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::object_function(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn object_function_prototype(this: *mut Self) -> Handle<JSObject> {
-        Handle::<JSObject>::with_object(
+        Handle::with_object(
             Context::object_function_prototype(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1052,7 +970,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn object_function_prototype_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::object_function_prototype_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1060,15 +978,12 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn object_to_string(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::object_to_string(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::object_to_string(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn perform_promise_then(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::perform_promise_then(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1076,31 +991,22 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn promise_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::promise_function(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::promise_function(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn promise_resolve(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::promise_resolve(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::promise_resolve(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn proxy_callable_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
-            Context::proxy_callable_map(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::proxy_callable_map(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn proxy_constructor_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::proxy_constructor_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1108,12 +1014,12 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn proxy_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(Context::proxy_map(Self::raw_native_context(this).arrow() as *const Context), this)
+        Handle::with_object(Context::proxy_map(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn range_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::range_error_function(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1121,7 +1027,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn reference_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::reference_error_function(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1129,7 +1035,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn regexp_exec_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::regexp_exec_function(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1137,15 +1043,12 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn regexp_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::regexp_function(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::regexp_function(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn regexp_last_match_info(this: *mut Self) -> Handle<RegExpMatchInfo> {
-        Handle::<RegExpMatchInfo>::with_object(
+        Handle::with_object(
             Context::regexp_last_match_info(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1153,7 +1056,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn regexp_prototype_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::regexp_prototype_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1161,7 +1064,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn regexp_result_indices_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::regexp_result_indices_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1169,31 +1072,22 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn set_add(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::set_add(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::set_add(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn set_delete(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::set_delete(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::set_delete(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn set_has(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::set_has(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::set_has(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn shared_array_buffer_fun(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::shared_array_buffer_fun(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1201,7 +1095,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn sloppy_arguments_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::sloppy_arguments_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1209,7 +1103,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn slow_object_with_null_prototype_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::slow_object_with_null_prototype_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1217,7 +1111,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn slow_object_with_object_prototype_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::slow_object_with_object_prototype_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1225,7 +1119,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn strict_arguments_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::strict_arguments_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1233,15 +1127,12 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn string_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::string_function(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::string_function(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn syntax_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::syntax_error_function(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1249,7 +1140,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn type_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::type_error_function(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1257,7 +1148,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn typed_array_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::typed_array_function(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1265,7 +1156,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn typed_array_prototype(this: *mut Self) -> Handle<JSObject> {
-        Handle::<JSObject>::with_object(
+        Handle::with_object(
             Context::typed_array_prototype(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1273,15 +1164,12 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn uri_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
-            Context::uri_error_function(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::uri_error_function(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn wasm_compile_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::wasm_compile_error_function(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1289,15 +1177,12 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn wasm_debug_maps(this: *mut Self) -> Handle<FixedArray> {
-        Handle::<FixedArray>::with_object(
-            Context::wasm_debug_maps(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::wasm_debug_maps(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 
     #[inline]
     pub unsafe fn wasm_exported_function_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             Context::wasm_exported_function_map(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1305,7 +1190,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn wasm_link_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::wasm_link_error_function(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1313,7 +1198,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn wasm_module_constructor(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::wasm_module_constructor(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1321,7 +1206,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn wasm_runtime_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::wasm_runtime_error_function(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1329,7 +1214,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn wasm_suspend_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             Context::wasm_suspend_error_function(Self::raw_native_context(this).arrow() as *const Context),
             this,
         )
@@ -1337,10 +1222,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn with_context_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
-            Context::with_context_map(Self::raw_native_context(this).arrow() as *const Context),
-            this,
-        )
+        Handle::with_object(Context::with_context_map(Self::raw_native_context(this).arrow() as *const Context), this)
     }
 }
 
@@ -1351,21 +1233,6 @@ pub static CURRENT_EMBEDDED_BLOB_DATA: rt::Global<AtomicPtr<*const u8, __cxx_ato
     rt::Global::zeroed();
 
 impl Isolate {
-    pub unsafe fn iterate_with_thread_storage(
-        this: *mut Self,
-        v: *mut RootVisitor,
-        thread_storage: *mut i8,
-    ) -> *mut i8 {
-        let thread = thread_storage as *mut ThreadLocalTop;
-        Self::iterate_with_thread(this, v, thread);
-        // Normally, ThreadLocalTop::topmost_script_having_context is visited weakly
-        // but in order to simplify handling of frozen threads we just clear it.
-        // Otherwise, we'd need to traverse the thread_storage again just to find this
-        // one field.
-        (*thread).topmost_script_having_context = <Tagged<Context>>::new();
-        thread_storage.add(size_of::<ThreadLocalTop>())
-    }
-
     pub unsafe fn stack_trace_string(this: *mut Self) -> DirectHandle<String> {
         if (*this).stack_trace_nesting_level == 0 {
             (*this).stack_trace_nesting_level = (*this).stack_trace_nesting_level.wrapping_add(1);
@@ -1381,7 +1248,7 @@ impl Isolate {
                 AllowAllocation::new(true),
             );
             let stack_trace = StringStream::to_string(&raw mut accumulator, this);
-            (*this).incomplete_message = std::ptr::null_mut::<StringStream>();
+            (*this).incomplete_message = ptr::null_mut();
             (*this).stack_trace_nesting_level = 0;
             stack_trace
         } else if (*this).stack_trace_nesting_level == 1 {
@@ -1454,8 +1321,8 @@ pub unsafe fn try_get_async_generator(
 ) -> MaybeHandle<JSGeneratorObject> {
     let fulfill_handler = PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()).base;
     if is_js_generator_object_heap_object(fulfill_handler) {
-        return MaybeHandle::from_handle::<JSGeneratorObject>(handle::<Tagged<JSGeneratorObject>, JSGeneratorObject>(
-            cast::<TaggedHeapObject, Tagged<JSGeneratorObject>, JSGeneratorObject, HeapObject>(fulfill_handler),
+        return MaybeHandle::from_handle(handle::<JSGeneratorObject, Tagged<JSGeneratorObject>>(
+            cast::<JSGeneratorObject, HeapObject, _, Tagged<JSGeneratorObject>>(fulfill_handler),
             isolate,
         ));
     }
@@ -1464,16 +1331,13 @@ pub unsafe fn try_get_async_generator(
     if is_builtin_async_fulfill_handler(isolate, fulfill_handler) {
         // Now peek into the handlers' AwaitContext to get to
         // the JSGeneratorObject for the async function.
-        let context = JSFunction::context(
-            cast::<TaggedHeapObject, Tagged<JSFunction>, JSFunction, HeapObject>(fulfill_handler).arrow(),
-        );
-        let generator_object = Handle::<JSGeneratorObject>::with_object(
-            cast::<TaggedHeapObject, Tagged<JSGeneratorObject>, JSGeneratorObject, HeapObject>(Context::extension(
-                context.arrow(),
-            )),
+        let context =
+            JSFunction::context(cast::<JSFunction, HeapObject, _, Tagged<JSFunction>>(fulfill_handler).arrow());
+        let generator_object = Handle::with_object(
+            cast::<JSGeneratorObject, HeapObject, _, Tagged<JSGeneratorObject>>(Context::extension(context.arrow())),
             isolate,
         );
-        return MaybeHandle::from_handle::<JSGeneratorObject>(generator_object);
+        return MaybeHandle::from_handle(generator_object);
     }
     MaybeHandle::new()
 }
@@ -1490,14 +1354,14 @@ impl CallSiteBuilder {
             return;
         }
         let flags = CallSiteInfoFlag::IsAsync as i32 | CallSiteInfoFlag::IsSourcePositionComputed as i32;
-        let receiver = DirectHandle::<JSFunction>::with_object(
+        let receiver = DirectHandle::with_object(
             Context::promise_function(
                 JSFunction::native_context(combinator.arrow().arrow().arrow()).arrow() as *const Context
             ),
             (*this).isolate,
         );
-        let code = DirectHandle::<Code>::with_object(
-            JSFunction::code(combinator.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+        let code = DirectHandle::with_object(
+            JSFunction::code(combinator.arrow().arrow().arrow(), IsolateForSandbox::new((*this).isolate)),
             (*this).isolate,
         );
         // TODO(mmarchini) save Promises list from the Promise combinator
@@ -1505,17 +1369,14 @@ impl CallSiteBuilder {
         // We store the offset of the promise into the element function's
         // hash field for element callbacks.
         let promise_index = Smi::to_int(JSReceiver::get_identity_hash(
-            cast::<DirectHandle<JSFunction>, DirectHandle<JSReceiver>, JSReceiver, JSFunction>(element_function)
-                .arrow()
-                .arrow()
-                .arrow(),
+            cast::<JSReceiver, JSFunction, _, DirectHandle<JSReceiver>>(element_function).arrow().arrow().arrow(),
         ))
         .wrapping_sub(1);
         Self::append_frame(
             this,
-            DirectHandle::<UnionStringHole>::from_direct_handle_js_function(receiver),
-            DirectHandle::<Union<Smi, JSFunction>>::from_direct_handle_js_function(combinator),
-            DirectHandle::<Union3<Code, BytecodeArray, Undefined>>::from_direct_handle_code(code),
+            DirectHandle::from_direct_handle_js_function(receiver),
+            DirectHandle::from_direct_handle_js_function(combinator),
+            DirectHandle::from_direct_handle_code(code),
             promise_index,
             flags,
         );
@@ -1536,8 +1397,8 @@ pub unsafe fn capture_async_stack_trace_js_promise(
         if !is_promise_reaction(JSPromise::reactions(promise.arrow().arrow().arrow())) {
             return;
         }
-        let reaction = DirectHandle::<PromiseReaction>::with_object(
-            cast::<TaggedObject, Tagged<PromiseReaction>, PromiseReaction, Object>(JSPromise::reactions(
+        let reaction = DirectHandle::with_object(
+            cast::<PromiseReaction, Object, _, Tagged<PromiseReaction>>(JSPromise::reactions(
                 promise.arrow().arrow().arrow(),
             )),
             isolate,
@@ -1552,43 +1413,36 @@ pub unsafe fn capture_async_stack_trace_js_promise(
                 c"generator_object->is_suspended()"
             );
             // Append async frame corresponding to the {generator_object}.
-            CallSiteBuilder::append_async_frame(
-                builder,
-                DirectHandle::<JSGeneratorObject>::from_handle(generator_object),
-            );
+            CallSiteBuilder::append_async_frame(builder, DirectHandle::from_handle(generator_object));
             // Try to continue from here.
             if is_js_async_function_object(generator_object.deref().base) {
-                let async_function_object = cast::<
-                    Handle<JSGeneratorObject>,
-                    Handle<JSAsyncFunctionObject>,
-                    JSAsyncFunctionObject,
-                    JSGeneratorObject,
-                >(generator_object);
-                promise = direct_handle_tagged::<Tagged<JSPromise>, JSPromise>(
+                let async_function_object =
+                    cast::<JSAsyncFunctionObject, JSGeneratorObject, _, Handle<JSAsyncFunctionObject>>(
+                        generator_object,
+                    );
+                promise = direct_handle_tagged::<JSPromise, Tagged<JSPromise>>(
                     JSAsyncFunctionObject::promise(async_function_object.arrow().arrow()),
                     isolate,
                 );
             } else {
-                let async_generator_object = cast::<
-                    Handle<JSGeneratorObject>,
-                    Handle<JSAsyncGeneratorObject>,
-                    JSAsyncGeneratorObject,
-                    JSGeneratorObject,
-                >(generator_object);
+                let async_generator_object =
+                    cast::<JSAsyncGeneratorObject, JSGeneratorObject, _, Handle<JSAsyncGeneratorObject>>(
+                        generator_object,
+                    );
                 if is_undefined(JSAsyncGeneratorObject::queue(async_generator_object.arrow().arrow()).base) {
                     return;
                 }
-                let async_generator_request = DirectHandle::<AsyncGeneratorRequest>::with_object(
+                let async_generator_request = DirectHandle::with_object(
                     cast::<
-                        TaggedUnion<Union<AsyncGeneratorRequest, Undefined>>,
-                        Tagged<AsyncGeneratorRequest>,
                         AsyncGeneratorRequest,
                         Union<AsyncGeneratorRequest, Undefined>,
+                        _,
+                        Tagged<AsyncGeneratorRequest>,
                     >(JSAsyncGeneratorObject::queue(async_generator_object.arrow().arrow())),
                     isolate,
                 );
-                promise = direct_handle_tagged::<Tagged<JSPromise>, JSPromise>(
-                    cast::<Tagged<JSPromise>, Tagged<JSPromise>, JSPromise, JSPromise>(AsyncGeneratorRequest::promise(
+                promise = direct_handle_tagged::<JSPromise, Tagged<JSPromise>>(
+                    cast::<JSPromise, JSPromise, _, Tagged<JSPromise>>(AsyncGeneratorRequest::promise(
                         async_generator_request.arrow().arrow().arrow(),
                     )),
                     isolate,
@@ -1599,18 +1453,14 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()).base,
             builtin::PromiseAllResolveElementClosure,
         ) {
-            let function = DirectHandle::<JSFunction>::with_object(
-                cast::<
-                    TaggedUnion<UnionJSProxyJSGeneratorObject>,
-                    Tagged<JSFunction>,
-                    JSFunction,
-                    UnionJSProxyJSGeneratorObject,
-                >(PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow())),
+            let function = DirectHandle::with_object(
+                cast::<JSFunction, UnionJSProxyJSGeneratorObject, _, Tagged<JSFunction>>(
+                    PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()),
+                ),
                 isolate,
             );
-            let context =
-                DirectHandle::<Context>::with_object(JSFunction::context(function.arrow().arrow().arrow()), isolate);
-            let combinator = DirectHandle::<JSFunction>::with_object(
+            let context = DirectHandle::with_object(JSFunction::context(function.arrow().arrow().arrow()), isolate);
+            let combinator = DirectHandle::with_object(
                 Context::promise_all(Context::native_context(context.arrow().arrow().arrow()).arrow() as *const Context),
                 isolate,
             );
@@ -1624,8 +1474,8 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             // find the promise capability that's being resolved when all
             // the concurrent promises resolve.
             let index = PromiseBuiltins::PROMISE_ALL_RESOLVE_ELEMENT_CAPABILITY_SLOT as i32;
-            let capability = DirectHandle::<PromiseCapability>::with_object(
-                cast::<TaggedObject, Tagged<PromiseCapability>, PromiseCapability, Object>(Context::get_no_cell(
+            let capability = DirectHandle::with_object(
+                cast::<PromiseCapability, Object, _, Tagged<PromiseCapability>>(Context::get_no_cell(
                     context.arrow().arrow().arrow(),
                     index,
                 )),
@@ -1634,13 +1484,10 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             if !is_js_promise_heap_object(PromiseCapability::promise(capability.arrow().arrow().arrow()).base) {
                 return;
             }
-            promise = direct_handle_tagged::<Tagged<JSPromise>, JSPromise>(
-                cast::<
-                    TaggedUnion<Union<JSReceiver, Undefined>>,
-                    Tagged<JSPromise>,
-                    JSPromise,
-                    Union<JSReceiver, Undefined>,
-                >(PromiseCapability::promise(capability.arrow().arrow().arrow())),
+            promise = direct_handle_tagged::<JSPromise, Tagged<JSPromise>>(
+                cast::<JSPromise, Union<JSReceiver, Undefined>, _, Tagged<JSPromise>>(PromiseCapability::promise(
+                    capability.arrow().arrow().arrow(),
+                )),
                 isolate,
             );
         } else if is_builtin_function(
@@ -1648,18 +1495,14 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()).base,
             builtin::PromiseAllSettledResolveElementClosure,
         ) {
-            let function = DirectHandle::<JSFunction>::with_object(
-                cast::<
-                    TaggedUnion<UnionJSProxyJSGeneratorObject>,
-                    Tagged<JSFunction>,
-                    JSFunction,
-                    UnionJSProxyJSGeneratorObject,
-                >(PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow())),
+            let function = DirectHandle::with_object(
+                cast::<JSFunction, UnionJSProxyJSGeneratorObject, _, Tagged<JSFunction>>(
+                    PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()),
+                ),
                 isolate,
             );
-            let context =
-                DirectHandle::<Context>::with_object(JSFunction::context(function.arrow().arrow().arrow()), isolate);
-            let combinator = DirectHandle::<JSFunction>::with_object(
+            let context = DirectHandle::with_object(JSFunction::context(function.arrow().arrow().arrow()), isolate);
+            let combinator = DirectHandle::with_object(
                 Context::promise_all_settled(
                     Context::native_context(context.arrow().arrow().arrow()).arrow() as *const Context
                 ),
@@ -1675,8 +1518,8 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             // find the promise capability that's being resolved when all
             // the concurrent promises resolve.
             let index = PromiseBuiltins::PROMISE_ALL_RESOLVE_ELEMENT_CAPABILITY_SLOT as i32;
-            let capability = DirectHandle::<PromiseCapability>::with_object(
-                cast::<TaggedObject, Tagged<PromiseCapability>, PromiseCapability, Object>(Context::get_no_cell(
+            let capability = DirectHandle::with_object(
+                cast::<PromiseCapability, Object, _, Tagged<PromiseCapability>>(Context::get_no_cell(
                     context.arrow().arrow().arrow(),
                     index,
                 )),
@@ -1685,13 +1528,10 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             if !is_js_promise_heap_object(PromiseCapability::promise(capability.arrow().arrow().arrow()).base) {
                 return;
             }
-            promise = direct_handle_tagged::<Tagged<JSPromise>, JSPromise>(
-                cast::<
-                    TaggedUnion<Union<JSReceiver, Undefined>>,
-                    Tagged<JSPromise>,
-                    JSPromise,
-                    Union<JSReceiver, Undefined>,
-                >(PromiseCapability::promise(capability.arrow().arrow().arrow())),
+            promise = direct_handle_tagged::<JSPromise, Tagged<JSPromise>>(
+                cast::<JSPromise, Union<JSReceiver, Undefined>, _, Tagged<JSPromise>>(PromiseCapability::promise(
+                    capability.arrow().arrow().arrow(),
+                )),
                 isolate,
             );
         } else if is_builtin_function(
@@ -1699,18 +1539,14 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             PromiseReaction::reject_handler(reaction.arrow().arrow().arrow()).base,
             builtin::PromiseAnyRejectElementClosure,
         ) {
-            let function = DirectHandle::<JSFunction>::with_object(
-                cast::<
-                    TaggedUnion<UnionJSProxyJSGeneratorObject>,
-                    Tagged<JSFunction>,
-                    JSFunction,
-                    UnionJSProxyJSGeneratorObject,
-                >(PromiseReaction::reject_handler(reaction.arrow().arrow().arrow())),
+            let function = DirectHandle::with_object(
+                cast::<JSFunction, UnionJSProxyJSGeneratorObject, _, Tagged<JSFunction>>(
+                    PromiseReaction::reject_handler(reaction.arrow().arrow().arrow()),
+                ),
                 isolate,
             );
-            let context =
-                DirectHandle::<Context>::with_object(JSFunction::context(function.arrow().arrow().arrow()), isolate);
-            let combinator = DirectHandle::<JSFunction>::with_object(
+            let context = DirectHandle::with_object(JSFunction::context(function.arrow().arrow().arrow()), isolate);
+            let combinator = DirectHandle::with_object(
                 Context::promise_any(Context::native_context(context.arrow().arrow().arrow()).arrow() as *const Context),
                 isolate,
             );
@@ -1724,8 +1560,8 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             // find the promise capability that's being resolved when any of
             // the concurrent promises resolve.
             let index = PromiseBuiltins::PROMISE_ANY_REJECT_ELEMENT_CAPABILITY_SLOT as i32;
-            let capability = DirectHandle::<PromiseCapability>::with_object(
-                cast::<TaggedObject, Tagged<PromiseCapability>, PromiseCapability, Object>(Context::get_no_cell(
+            let capability = DirectHandle::with_object(
+                cast::<PromiseCapability, Object, _, Tagged<PromiseCapability>>(Context::get_no_cell(
                     context.arrow().arrow().arrow(),
                     index,
                 )),
@@ -1734,13 +1570,10 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             if !is_js_promise_heap_object(PromiseCapability::promise(capability.arrow().arrow().arrow()).base) {
                 return;
             }
-            promise = direct_handle_tagged::<Tagged<JSPromise>, JSPromise>(
-                cast::<
-                    TaggedUnion<Union<JSReceiver, Undefined>>,
-                    Tagged<JSPromise>,
-                    JSPromise,
-                    Union<JSReceiver, Undefined>,
-                >(PromiseCapability::promise(capability.arrow().arrow().arrow())),
+            promise = direct_handle_tagged::<JSPromise, Tagged<JSPromise>>(
+                cast::<JSPromise, Union<JSReceiver, Undefined>, _, Tagged<JSPromise>>(PromiseCapability::promise(
+                    capability.arrow().arrow().arrow(),
+                )),
                 isolate,
             );
         } else if is_builtin_function(
@@ -1748,23 +1581,19 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()).base,
             builtin::PromiseCapabilityDefaultResolve,
         ) {
-            let function = DirectHandle::<JSFunction>::with_object(
-                cast::<
-                    TaggedUnion<UnionJSProxyJSGeneratorObject>,
-                    Tagged<JSFunction>,
-                    JSFunction,
-                    UnionJSProxyJSGeneratorObject,
-                >(PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow())),
+            let function = DirectHandle::with_object(
+                cast::<JSFunction, UnionJSProxyJSGeneratorObject, _, Tagged<JSFunction>>(
+                    PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()),
+                ),
                 isolate,
             );
-            let context =
-                DirectHandle::<Context>::with_object(JSFunction::context(function.arrow().arrow().arrow()), isolate);
+            let context = DirectHandle::with_object(JSFunction::context(function.arrow().arrow().arrow()), isolate);
             let promise_or_undefined = Context::get_no_cell(
                 context.arrow().arrow().arrow(),
                 PromiseBuiltins::PROMISE_IF_NOT_RESOLVED_SLOT as i32,
             );
-            if !try_cast_object_direct_handle::<JSPromise, (), (), (), ()>(
-                direct_handle_tagged::<TaggedObject, Object>(promise_or_undefined, isolate),
+            if !try_cast_direct_handle::<_, _, TaggedObject, _, _, _, _>(
+                direct_handle_tagged::<Object, TaggedObject>(promise_or_undefined, isolate),
                 &raw mut promise,
             ) {
                 return;
@@ -1776,7 +1605,7 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             {
                 let _cmp = cmp_ne_impl_stack_memory(
                     WasmSuspenderObject::stack(suspender.arrow().arrow().arrow()),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                 );
                 rt::check!(_cmp, v8_fatal, c"suspender->stack() != nullptr");
                 let _cmp = cmp_eq_impl_stack_state(
@@ -1797,14 +1626,10 @@ pub unsafe fn capture_async_stack_trace_js_promise(
                             rt::local!(summaries, FrameSummaries);
                             CommonFrame::dyn_summarize(summaries, CommonFrame::cast(frame), AllowAllocation::new(true));
                             let _summaries = rt::guard(summaries);
-                            let range = reversed::<
-                                *mut SmallVector<FrameSummary, 3>,
-                                reverse_iterator<*mut FrameSummary>,
-                                SmallVector<FrameSummary, 3>,
-                            >(&raw mut (*summaries).frames);
+                            let range = reversed::<_, *mut FrameSummary, _>(&raw mut (*summaries).frames);
                             let mut begin = range.begin();
                             let end = range.end();
-                            while ne::<FrameSummary>(begin, end) {
+                            while ne_2(begin, end) {
                                 'next: {
                                     let summary = begin.deref();
                                     if !NativeContext::has_same_security_token_as(
@@ -1817,7 +1642,7 @@ pub unsafe fn capture_async_stack_trace_js_promise(
                                         return;
                                     }
                                 }
-                                reverse_iterator::<*mut FrameSummary>::inc(&raw mut begin);
+                                reverse_iterator::<*mut FrameSummary>::inc_2(&raw mut begin);
                             }
                         }
                         StackFrameIterator::advance(it);
@@ -1827,8 +1652,8 @@ pub unsafe fn capture_async_stack_trace_js_promise(
                     WasmSuspenderObject::promise(suspender.arrow().arrow().arrow()).base.base,
                 );
                 if is_js_promise(promise_obj) {
-                    promise = direct_handle_tagged::<Tagged<JSPromise>, JSPromise>(
-                        cast::<TaggedObject, Tagged<JSPromise>, JSPromise, Object>(promise_obj),
+                    promise = direct_handle_tagged::<JSPromise, Tagged<JSPromise>>(
+                        cast::<JSPromise, Object, _, Tagged<JSPromise>>(promise_obj),
                         isolate,
                     );
                 } else {
@@ -1843,26 +1668,19 @@ pub unsafe fn capture_async_stack_trace_js_promise(
                     isolate,
                 );
                 if is_js_promise_heap_object(promise_or_capability.deref_heap_object()) {
-                    promise = DirectHandle::<JSPromise>::from_handle(cast::<
-                        Handle<HeapObject>,
-                        Handle<JSPromise>,
-                        JSPromise,
-                        HeapObject,
-                    >(promise_or_capability));
-                } else if is_promise_capability_heap_object(promise_or_capability.deref_heap_object()) {
-                    let capability = cast::<Handle<HeapObject>, Handle<PromiseCapability>, PromiseCapability, HeapObject>(
+                    promise = DirectHandle::from_handle(cast::<JSPromise, HeapObject, _, Handle<JSPromise>>(
                         promise_or_capability,
-                    );
+                    ));
+                } else if is_promise_capability_heap_object(promise_or_capability.deref_heap_object()) {
+                    let capability =
+                        cast::<PromiseCapability, HeapObject, _, Handle<PromiseCapability>>(promise_or_capability);
                     if !is_js_promise_heap_object(PromiseCapability::promise(capability.arrow().arrow()).base) {
                         return;
                     }
-                    promise = direct_handle_tagged::<Tagged<JSPromise>, JSPromise>(
-                        cast::<
-                            TaggedUnion<Union<JSReceiver, Undefined>>,
-                            Tagged<JSPromise>,
-                            JSPromise,
-                            Union<JSReceiver, Undefined>,
-                        >(PromiseCapability::promise(capability.arrow().arrow())),
+                    promise = direct_handle_tagged::<JSPromise, Tagged<JSPromise>>(
+                        cast::<JSPromise, Union<JSReceiver, Undefined>, _, Tagged<JSPromise>>(
+                            PromiseCapability::promise(capability.arrow().arrow()),
+                        ),
                         isolate,
                     );
                 } else {
@@ -1879,21 +1697,19 @@ pub unsafe fn capture_async_stack_trace_js_promise(
 }
 
 pub unsafe fn try_get_current_task_promise(isolate: *mut Isolate) -> MaybeDirectHandle<JSPromise> {
-    let current_microtask =
-        Handle::<Object>::from_handle::<HeapObject>(Factory::current_microtask(Isolate::factory(isolate)));
+    let current_microtask = Handle::<Object>::from_handle(Factory::current_microtask(Isolate::factory(isolate)));
     if is_promise_reaction_job_task(current_microtask.deref_object()) {
         let promise_reaction_job_task =
-            cast::<Handle<Object>, Handle<PromiseReactionJobTask>, PromiseReactionJobTask, Object>(current_microtask);
+            cast::<PromiseReactionJobTask, Object, _, Handle<PromiseReactionJobTask>>(current_microtask);
         // Check if the {reaction} has one of the known async function or
         // async generator continuations as its fulfill handler.
         let mut generator_object = <Tagged<JSGeneratorObject>>::new();
         if is_js_generator_object_heap_object(
             PromiseReactionJobTask::handler(promise_reaction_job_task.arrow().arrow()).base,
         ) {
-            generator_object =
-                cast::<TaggedUnion<UnionJSFunction>, Tagged<JSGeneratorObject>, JSGeneratorObject, UnionJSFunction>(
-                    PromiseReactionJobTask::handler(promise_reaction_job_task.arrow().arrow()),
-                );
+            generator_object = cast::<JSGeneratorObject, UnionJSFunction, _, Tagged<JSGeneratorObject>>(
+                PromiseReactionJobTask::handler(promise_reaction_job_task.arrow().arrow()),
+            );
         } else if is_builtin_async_fulfill_handler(
             isolate,
             PromiseReactionJobTask::handler(promise_reaction_job_task.arrow().arrow()).base,
@@ -1904,46 +1720,42 @@ pub unsafe fn try_get_current_task_promise(isolate: *mut Isolate) -> MaybeDirect
             // Now peek into the handlers' AwaitContext to get to
             // the JSGeneratorObject for the async function.
             let context = JSFunction::context(
-                cast::<TaggedUnion<UnionJSFunction>, Tagged<JSFunction>, JSFunction, UnionJSFunction>(
-                    PromiseReactionJobTask::handler(promise_reaction_job_task.arrow().arrow()),
-                )
+                cast::<JSFunction, UnionJSFunction, _, Tagged<JSFunction>>(PromiseReactionJobTask::handler(
+                    promise_reaction_job_task.arrow().arrow(),
+                ))
                 .arrow(),
             );
-            generator_object = cast::<TaggedHeapObject, Tagged<JSGeneratorObject>, JSGeneratorObject, HeapObject>(
-                Context::extension(context.arrow()),
-            );
+            generator_object = cast::<JSGeneratorObject, HeapObject, _, Tagged<JSGeneratorObject>>(Context::extension(
+                context.arrow(),
+            ));
         }
         if !generator_object.base.is_null() {
             if JSGeneratorObject::is_executing(generator_object.arrow()) {
                 if is_js_async_function_object(generator_object.base) {
-                    let async_function_object = cast::<
-                        Tagged<JSGeneratorObject>,
-                        Tagged<JSAsyncFunctionObject>,
-                        JSAsyncFunctionObject,
-                        JSGeneratorObject,
-                    >(generator_object);
-                    let promise = DirectHandle::<JSPromise>::with_object(
+                    let async_function_object =
+                        cast::<JSAsyncFunctionObject, JSGeneratorObject, _, Tagged<JSAsyncFunctionObject>>(
+                            generator_object,
+                        );
+                    let promise = DirectHandle::with_object(
                         JSAsyncFunctionObject::promise(async_function_object.arrow()),
                         isolate,
                     );
                     return MaybeDirectHandle::from_direct_handle(promise);
                 } else {
-                    let async_generator_object = cast::<
-                        Tagged<JSGeneratorObject>,
-                        Tagged<JSAsyncGeneratorObject>,
-                        JSAsyncGeneratorObject,
-                        JSGeneratorObject,
-                    >(generator_object);
+                    let async_generator_object =
+                        cast::<JSAsyncGeneratorObject, JSGeneratorObject, _, Tagged<JSAsyncGeneratorObject>>(
+                            generator_object,
+                        );
                     let queue = TaggedObject::from_tagged_impl(
                         JSAsyncGeneratorObject::queue(async_generator_object.arrow()).base.base,
                     );
                     if !is_undefined_object(queue) {
                         let async_generator_request =
-                            cast::<TaggedObject, Tagged<AsyncGeneratorRequest>, AsyncGeneratorRequest, Object>(queue);
-                        let promise = DirectHandle::<JSPromise>::with_object(
-                            cast::<Tagged<JSPromise>, Tagged<JSPromise>, JSPromise, JSPromise>(
-                                AsyncGeneratorRequest::promise(async_generator_request.arrow()),
-                            ),
+                            cast::<AsyncGeneratorRequest, Object, _, Tagged<AsyncGeneratorRequest>>(queue);
+                        let promise = DirectHandle::with_object(
+                            cast::<JSPromise, JSPromise, _, Tagged<JSPromise>>(AsyncGeneratorRequest::promise(
+                                async_generator_request.arrow(),
+                            )),
                             isolate,
                         );
                         return MaybeDirectHandle::from_direct_handle(promise);
@@ -1959,13 +1771,10 @@ pub unsafe fn try_get_current_task_promise(isolate: *mut Isolate) -> MaybeDirect
             .to_handle(&raw mut suspender)
             {
                 // The {promise_reaction_job_task} belongs to a suspended Wasm stack
-                return MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<Tagged<JSPromise>, JSPromise>(
-                    cast::<
-                        TaggedUnion<Union<JSPromise, Undefined>>,
-                        Tagged<JSPromise>,
-                        JSPromise,
-                        Union<JSPromise, Undefined>,
-                    >(WasmSuspenderObject::promise(suspender.arrow().arrow().arrow())),
+                return MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<JSPromise, Tagged<JSPromise>>(
+                    cast::<JSPromise, Union<JSPromise, Undefined>, _, Tagged<JSPromise>>(WasmSuspenderObject::promise(
+                        suspender.arrow().arrow().arrow(),
+                    )),
                     isolate,
                 ));
             }
@@ -1978,47 +1787,36 @@ pub unsafe fn try_get_current_task_promise(isolate: *mut Isolate) -> MaybeDirect
                 isolate,
             );
             if is_js_promise_heap_object(promise_or_capability.deref_heap_object()) {
-                let promise = cast::<DirectHandle<HeapObject>, DirectHandle<JSPromise>, JSPromise, HeapObject>(
-                    promise_or_capability,
-                );
+                let promise = cast::<JSPromise, HeapObject, _, DirectHandle<JSPromise>>(promise_or_capability);
                 return MaybeDirectHandle::from_direct_handle(promise);
             }
         }
     } else if is_promise_resolve_thenable_job_task(current_microtask.deref_object()) {
         let promise_resolve_thenable_job_task =
-            cast::<Handle<Object>, Handle<PromiseResolveThenableJobTask>, PromiseResolveThenableJobTask, Object>(
-                current_microtask,
-            );
-        let promise = DirectHandle::<JSPromise>::with_object(
+            cast::<PromiseResolveThenableJobTask, Object, _, Handle<PromiseResolveThenableJobTask>>(current_microtask);
+        let promise = DirectHandle::with_object(
             PromiseResolveThenableJobTask::promise_to_resolve(promise_resolve_thenable_job_task.arrow().arrow()),
             isolate,
         );
         return MaybeDirectHandle::from_direct_handle(promise);
     } else if is_async_resume_task(current_microtask.deref_object()) {
-        let async_resume_task =
-            cast::<Handle<Object>, Handle<AsyncResumeTask>, AsyncResumeTask, Object>(current_microtask);
+        let async_resume_task = cast::<AsyncResumeTask, Object, _, Handle<AsyncResumeTask>>(current_microtask);
         let mut generator_object = AsyncResumeTask::generator(async_resume_task.arrow().arrow());
         if JSGeneratorObject::is_executing(generator_object.arrow()) {
             let kind = AsyncResumeTask::kind(async_resume_task.arrow().arrow());
             if kind == AsyncResumeTaskKind::AsyncFunctionAwait as i32 {
-                let async_function_object = cast::<
-                    Tagged<JSGeneratorObject>,
-                    Tagged<JSAsyncFunctionObject>,
-                    JSAsyncFunctionObject,
-                    JSGeneratorObject,
-                >(generator_object);
-                let promise = DirectHandle::<JSPromise>::with_object(
-                    JSAsyncFunctionObject::promise(async_function_object.arrow()),
-                    isolate,
-                );
+                let async_function_object =
+                    cast::<JSAsyncFunctionObject, JSGeneratorObject, _, Tagged<JSAsyncFunctionObject>>(
+                        generator_object,
+                    );
+                let promise =
+                    DirectHandle::with_object(JSAsyncFunctionObject::promise(async_function_object.arrow()), isolate);
                 return MaybeDirectHandle::from_direct_handle(promise);
             } else {
-                let async_generator_object = cast::<
-                    Tagged<JSGeneratorObject>,
-                    Tagged<JSAsyncGeneratorObject>,
-                    JSAsyncGeneratorObject,
-                    JSGeneratorObject,
-                >(generator_object);
+                let async_generator_object =
+                    cast::<JSAsyncGeneratorObject, JSGeneratorObject, _, Tagged<JSAsyncGeneratorObject>>(
+                        generator_object,
+                    );
                 let queue = TaggedObject::from_tagged_impl(
                     JSAsyncGeneratorObject::queue(async_generator_object.arrow()).base.base,
                 );
@@ -2034,9 +1832,9 @@ pub unsafe fn try_get_current_task_promise(isolate: *mut Isolate) -> MaybeDirect
                     return MaybeDirectHandle::new();
                 }
                 let async_generator_request =
-                    cast::<TaggedObject, Tagged<AsyncGeneratorRequest>, AsyncGeneratorRequest, Object>(queue);
-                let promise = DirectHandle::<JSPromise>::with_object(
-                    cast::<Tagged<JSPromise>, Tagged<JSPromise>, JSPromise, JSPromise>(AsyncGeneratorRequest::promise(
+                    cast::<AsyncGeneratorRequest, Object, _, Tagged<AsyncGeneratorRequest>>(queue);
+                let promise = DirectHandle::with_object(
+                    cast::<JSPromise, JSPromise, _, Tagged<JSPromise>>(AsyncGeneratorRequest::promise(
                         async_generator_request.arrow(),
                     )),
                     isolate,
@@ -2057,9 +1855,6 @@ pub struct CurrentScriptNameStackVisitor {
 
 impl CurrentScriptNameStackVisitor {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { isolate, name_or_url: Handle::<String>::new() } }
-
-    #[inline]
     pub unsafe fn visit(this: *mut Self, summary: *mut FrameSummary) -> bool {
         // Skip frames that aren't subject to debugging. Keep this in sync with
         // StackFrameBuilder::Visit so both visitors visit the same frames.
@@ -2067,7 +1862,7 @@ impl CurrentScriptNameStackVisitor {
             return true;
         }
         // Frames that are subject to debugging always have a valid script object.
-        let script = cast::<Handle<Object>, Handle<Script>, Script, Object>(FrameSummary::script(summary));
+        let script = cast::<Script, Object, _, Handle<Script>>(FrameSummary::script(summary));
         let name_or_url_obj = Handle::<Object>::with_object_object(
             Script::get_name_or_source_url(script.arrow().arrow()),
             (*this).isolate,
@@ -2075,7 +1870,7 @@ impl CurrentScriptNameStackVisitor {
         if !is_string(name_or_url_obj.deref_object()) {
             return true;
         }
-        let name_or_url = cast::<Handle<Object>, Handle<String>, String, Object>(name_or_url_obj);
+        let name_or_url = cast::<String, Object, _, Handle<String>>(name_or_url_obj);
         if String::length(name_or_url.arrow().arrow()) == 0 {
             return true;
         }
@@ -2085,7 +1880,7 @@ impl CurrentScriptNameStackVisitor {
 
     #[inline]
     pub unsafe fn current_script_name_or_source_url(self) -> DirectHandle<String> {
-        DirectHandle::<String>::from_handle(self.name_or_url)
+        DirectHandle::from_handle(self.name_or_url)
     }
 }
 
@@ -2097,9 +1892,9 @@ impl CurrentScriptIdsAndContextsStackVisitor {
         }
         // Frames that are subject to debugging always have a valid script object. A
         // valid script object should have a valid id.
-        let script_handle = cast::<Handle<Object>, Handle<Script>, Script, Object>(FrameSummary::script(summary));
+        let script_handle = cast::<Script, Object, _, Handle<Script>>(FrameSummary::script(summary));
         let script_id = Self::get_root_script_id(this, script_handle.deref());
-        let context = handle::<Tagged<NativeContext>, NativeContext>(
+        let context = handle::<NativeContext, Tagged<NativeContext>>(
             Context::native_context(FrameSummary::native_context(summary).arrow().arrow().arrow() as *const Context),
             (*this).isolate,
         );
@@ -2107,7 +1902,7 @@ impl CurrentScriptIdsAndContextsStackVisitor {
             return true;
         }
         (*(*this).frame_data.index((*this).cur_frame)).context =
-            Utils::to_local::<NativeContext, v8_context::Context>(context).as__2();
+            Utils::to_local::<_, v8_context::Context>(context).as__2();
         (*(*this).frame_data.index((*this).cur_frame)).id = script_id;
         (*this).cur_frame = (*this).cur_frame.wrapping_add(1);
         (*this).cur_frame < (*this).frame_data.size()
@@ -2123,18 +1918,17 @@ impl CurrentScriptDataStackVisitor {
         if !FrameSummary::is_subject_to_debugging(summary) {
             return true;
         }
-        let script_handle = cast::<Handle<Object>, Handle<Script>, Script, Object>(FrameSummary::script(summary));
+        let script_handle = cast::<Script, Object, _, Handle<Script>>(FrameSummary::script(summary));
         let script_id = Self::get_root_script_id(this, script_handle.deref());
-        let context = DirectHandle::<NativeContext>::from_handle(handle::<Tagged<NativeContext>, NativeContext>(
+        let context = DirectHandle::from_handle(handle::<NativeContext, Tagged<NativeContext>>(
             Context::native_context(FrameSummary::native_context(summary).arrow().arrow().arrow() as *const Context),
             (*this).isolate,
         ));
         if context.is_null() || script_id <= 0 {
             return true;
         }
-        (*(*this).frame_data.index((*this).cur_frame)).function = Utils::to_local::<JSFunction, Function>(
-            JavaScriptFrameSummary::function(FrameSummary::as_java_script(summary)),
-        );
+        (*(*this).frame_data.index((*this).cur_frame)).function =
+            Utils::to_local::<_, Function>(JavaScriptFrameSummary::function(FrameSummary::as_java_script(summary)));
         (*(*this).frame_data.index((*this).cur_frame)).context = Utils::to_local_native_context(context).as__2();
         (*(*this).frame_data.index((*this).cur_frame)).id = script_id;
         (*this).cur_frame = (*this).cur_frame.wrapping_add(1);
@@ -2148,43 +1942,32 @@ impl Isolate {
     /// trace.
     pub unsafe fn current_script_name_or_source_url(this: *mut Self) -> DirectHandle<String> {
         let mut visitor = CurrentScriptNameStackVisitor::new(this);
-        visit_stack::<CurrentScriptNameStackVisitor>(
-            this,
-            &raw mut visitor,
-            StackTrace::DETAILED,
-            AllowAllocation::new(true),
-        );
+        visit_stack(this, &raw mut visitor, StackTrace::DETAILED, AllowAllocation::new(true));
         visitor.current_script_name_or_source_url()
     }
 
     pub unsafe fn get_stack_trace_limit(this: *mut Self, isolate: *mut Self, result: *mut i32) -> bool {
-        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
             return false;
         }
         let error = DirectHandle::<JSObject>::from_handle_js_function(Self::error_function(isolate));
         let key = DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::stack_trace_limit_string::<Self>(
-                Self::factory(isolate) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::stack_trace_limit_string::<Self>(Self::factory(isolate) as *mut FactoryBase<Factory>),
         );
-        let stack_trace_limit = DirectHandle::<Object>::from_handle(JSReceiver::get_data_property_isolate(
+        let stack_trace_limit = DirectHandle::from_handle(JSReceiver::get_data_property_isolate(
             isolate,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(error),
-            DirectHandle::<Name>::from_direct_handle(key),
+            DirectHandle::from_direct_handle_js_object(error),
+            DirectHandle::from_direct_handle(key),
             AllowAllocation::new(true),
         ));
         if !is_number(stack_trace_limit.deref_object()) {
             return false;
         }
         // Ensure that limit is not negative.
-        *result = fast_d2_i_checked(Object::number_value(cast::<
-            TaggedObject,
-            TaggedUnion<Number, TaggedObject>,
-            Number,
-            Object,
-        >(stack_trace_limit.deref_object())))
-        .max(0);
-        if *result != V8_FLAGS.stack_trace_limit.to_i32() {
+        *result =
+            fast_d2_i_checked(Object::number_value(cast::<Number, Object, _, _>(stack_trace_limit.deref_object())))
+                .max(0);
+        if *result != V8_FLAGS.stack_trace_limit.to_value() {
             Self::count_usage(isolate, UseCounterFeature::ErrorStackTraceLimit);
         }
         true
@@ -2211,10 +1994,7 @@ impl MinimalStackPrinter {
             Self::print_script(this, script);
             let mut s = <Tagged<Script>>::new();
             if JavaScriptFrameSummary::are_source_positions_available(js_summary)
-                && try_cast::<TaggedObject, Tagged<Script>, Script, Object, (), (), (), (), (), (), false>(
-                    script.deref_object(),
-                    &raw mut s,
-                )
+                && try_cast::<Script, Object, _, _, _, _, _, _, _, _, _>(script.deref_object(), &raw mut s)
             {
                 let pos = JavaScriptFrameSummary::source_position(js_summary);
                 let line = Script::get_line_number(s.arrow(), pos).wrapping_add(1);
@@ -2243,7 +2023,7 @@ impl MinimalStackPrinter {
             Self::print_wasm_frame(
                 this,
                 WasmFrameSummary::function_index(wasm_summary) as i32,
-                Handle::<Object>::from_handle::<Script>(WasmFrameSummary::script(wasm_summary)),
+                Handle::from_handle(WasmFrameSummary::script(wasm_summary)),
                 WasmFrameSummary::source_position(wasm_summary),
             );
         } else if FrameSummary::is_wasm_inlined(summary) {
@@ -2251,7 +2031,7 @@ impl MinimalStackPrinter {
             Self::print_wasm_frame(
                 this,
                 WasmInlinedFrameSummary::function_index(wasm_inlined_summary) as i32,
-                Handle::<Object>::from_handle::<Script>(WasmInlinedFrameSummary::script(wasm_inlined_summary)),
+                Handle::from_handle(WasmInlinedFrameSummary::script(wasm_inlined_summary)),
                 WasmInlinedFrameSummary::source_position(wasm_inlined_summary),
             );
         }
@@ -2262,15 +2042,13 @@ impl MinimalStackPrinter {
     #[inline]
     pub unsafe fn print_script(this: *mut Self, script: Handle<Object>) {
         if is_script(script.deref_object()) {
-            let name_or_url = Script::get_name_or_source_url(
-                cast::<Handle<Object>, Handle<Script>, Script, Object>(script).arrow().arrow(),
-            );
+            let name_or_url =
+                Script::get_name_or_source_url(cast::<Script, Object, _, Handle<Script>>(script).arrow().arrow());
             if is_string(name_or_url) {
                 rt::object!(
                     string,
-                    current_name = String::to_std_string(
-                        cast::<TaggedObject, Tagged<String>, String, Object>(name_or_url).arrow()
-                    )
+                    current_name =
+                        String::to_std_string(cast::<String, Object, _, Tagged<String>>(name_or_url).arrow())
                 );
                 if eq(current_name, &raw const (*this).prev_script_name) {
                     print_str(
@@ -2364,7 +2142,7 @@ impl Isolate {
             RequestInvalidateNoProfilingProtectorClosure::to_fn(&RequestInvalidateNoProfilingProtectorClosure {
                 _empty: 0,
             }),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
         );
     }
 }
@@ -2378,7 +2156,7 @@ pub struct RequestInvalidateNoProfilingProtectorClosure {
 impl RequestInvalidateNoProfilingProtectorClosure {
     #[inline]
     pub unsafe fn __invoke(isolate: *mut v8_isolate::Isolate, p2: *mut rt::c_void) {
-        Self::call(std::ptr::null::<Self>(), isolate, p2);
+        Self::call(ptr::null(), isolate, p2);
     }
 
     pub unsafe extern "C" fn __invoke_c(p0: *mut v8_isolate::Isolate, p1: *mut rt::c_void) { Self::__invoke(p0, p1) }
@@ -2418,17 +2196,17 @@ pub unsafe fn report_bootstrapping_exception(exception: DirectHandle<Object>, lo
             c"Extension or internal compilation error: %s in %s at line %d.\n".as_ptr(),
             rt::va!(
                 rt::scoped(String::to_c_string(
-                    cast::<TaggedObject, Tagged<String>, String, Object>(exception.deref_object()).arrow(),
-                    std::ptr::null_mut::<usize>()
+                    cast::<String, Object, _, Tagged<String>>(exception.deref_object()).arrow(),
+                    ptr::null_mut()
                 ))
                 .0
                 .get(),
                 rt::scoped(String::to_c_string(
-                    cast::<TaggedObject, Tagged<String>, String, Object>(Script::name(
+                    cast::<String, Object, _, Tagged<String>>(Script::name(
                         MessageLocation::script(location).arrow().arrow()
                     ))
                     .arrow(),
-                    std::ptr::null_mut::<usize>()
+                    ptr::null_mut()
                 ))
                 .0
                 .get(),
@@ -2440,11 +2218,11 @@ pub unsafe fn report_bootstrapping_exception(exception: DirectHandle<Object>, lo
             c"Extension or internal compilation error in %s at line %d.\n".as_ptr(),
             rt::va!(
                 rt::scoped(String::to_c_string(
-                    cast::<TaggedObject, Tagged<String>, String, Object>(Script::name(
+                    cast::<String, Object, _, Tagged<String>>(Script::name(
                         MessageLocation::script(location).arrow().arrow()
                     ))
                     .arrow(),
-                    std::ptr::null_mut::<usize>()
+                    ptr::null_mut()
                 ))
                 .0
                 .get(),
@@ -2456,8 +2234,8 @@ pub unsafe fn report_bootstrapping_exception(exception: DirectHandle<Object>, lo
             c"Extension or internal compilation error: %s.\n".as_ptr(),
             rt::va!(
                 rt::scoped(String::to_c_string(
-                    cast::<TaggedObject, Tagged<String>, String, Object>(exception.deref_object()).arrow(),
-                    std::ptr::null_mut::<usize>()
+                    cast::<String, Object, _, Tagged<String>>(exception.deref_object()).arrow(),
+                    ptr::null_mut()
                 ))
                 .0
                 .get()
@@ -2490,28 +2268,27 @@ impl Isolate {
         check!(Self::is_on_central_stack(this), c"IsOnCentralStack()");
         let _scope = rt::scoped(HandleScope::new(this));
         let exception = DirectHandle::<Object>::with_object_object(raw_exception, this);
-        if V8_FLAGS.print_all_exceptions.to_bool() {
-            print_f(c"=========================================================\n".as_ptr(), rt::va!());
-            print_f(c"Exception thrown:\n".as_ptr(), rt::va!());
+        if V8_FLAGS.print_all_exceptions.to_value() {
+            printf(c"=========================================================\n".as_ptr(), rt::va!());
+            printf(c"Exception thrown:\n".as_ptr(), rt::va!());
             if !location.is_null() {
-                let script = DirectHandle::<Script>::from_handle(MessageLocation::script(location));
+                let script = DirectHandle::from_handle(MessageLocation::script(location));
                 let name = DirectHandle::<Object>::with_object_object(
                     Script::get_name_or_source_url(script.arrow().arrow().arrow()),
                     this,
                 );
-                print_f(c"at ".as_ptr(), rt::va!());
+                printf(c"at ".as_ptr(), rt::va!());
                 if is_string(name.deref_object())
-                    && String::length(cast::<TaggedObject, Tagged<String>, String, Object>(name.deref_object()).arrow())
-                        > 0
+                    && String::length(cast::<String, Object, _, Tagged<String>>(name.deref_object()).arrow()) > 0
                 {
                     String::print_on(
-                        cast::<TaggedObject, Tagged<String>, String, Object>(name.deref_object()).arrow(),
+                        cast::<String, Object, _, Tagged<String>>(name.deref_object()).arrow(),
                         *stdout.p(),
                     );
                 } else {
-                    print_f(c"<anonymous>".as_ptr(), rt::va!());
+                    printf(c"<anonymous>".as_ptr(), rt::va!());
                 }
-                print_f(
+                printf(
                     c", line %d\n".as_ptr(),
                     rt::va!(
                         Script::get_line_number(script.arrow().arrow().arrow(), MessageLocation::start_pos(location))
@@ -2520,9 +2297,9 @@ impl Isolate {
                 );
             }
             print(exception.deref_object());
-            print_f(c"Stack Trace:\n".as_ptr(), rt::va!());
+            printf(c"Stack Trace:\n".as_ptr(), rt::va!());
             Self::print_stack(this, *stdout.p(), PrintStackMode::PrintStackVerbose, AllowAllocation::new(true));
-            print_f(c"=========================================================\n".as_ptr(), rt::va!());
+            printf(c"=========================================================\n".as_ptr(), rt::va!());
         }
         // Determine whether a message needs to be created for the given exception
         // depending on the following criteria:
@@ -2546,7 +2323,7 @@ impl Isolate {
             let message = DirectHandle::<Object>::with_object_object(Self::pending_message(this), this);
             let mut maybe_exception = Debug::on_throw(Self::debug(this), exception, is_stack_overflow);
             if maybe_exception.base.base.base.base.base.has_value() {
-                return *optional::<TaggedObject>::deref_mut(&raw mut maybe_exception);
+                return *optional::deref_mut(&raw mut maybe_exception);
             }
             // Restore the message in case it was clobbered by debugger.
             Self::set_pending_message(this, message.deref_object());
@@ -2576,7 +2353,7 @@ impl Isolate {
             this,
             Self::top_exception_handler_type(this, exception.deref_object()),
         );
-        if V8_FLAGS.experimental_report_exceptions_from_callbacks.to_bool()
+        if V8_FLAGS.experimental_report_exceptions_from_callbacks.to_value()
             && (*this).exception_propagation_callback.is_some()
             && !rethrowing_message
             && !(*this).preprocessing_exception
@@ -2622,14 +2399,14 @@ impl Isolate {
             // must stay consistent with the thread local top (see crbug.com/406053619).
             let mut active_stack = IsolateData::active_stack(&raw mut (*this).isolate_data);
             if !active_stack.is_null() {
-                let mut parent: *mut StackMemory = std::ptr::null_mut::<StackMemory>();
+                let mut parent: *mut StackMemory = ptr::null_mut();
                 let mut suspender = IsolateData::active_suspender(Self::isolate_data_mut(this));
                 while active_stack != StackFrameIteratorBase::wasm_stack(iter as *const StackFrameIteratorBase) {
                     parent = (*StackMemory::jmpbuf(active_stack)).parent;
                     let _cmp = cmp_eq_impl_stack_state((*StackMemory::jmpbuf(parent)).state, StackState::Inactive);
                     rt::check!(_cmp, v8_fatal, c"parent->jmpbuf()->state == wasm::JumpBuffer::Inactive");
-                    if FlagValues::TRACE_WASM_STACK_SWITCHING.to_bool() {
-                        print_f(
+                    if FlagValues::TRACE_WASM_STACK_SWITCHING.to_value() {
+                        printf(
                             c"Switch from stack %d to %d (throw)\n".as_ptr(),
                             rt::va!(StackMemory::id(active_stack), StackMemory::id(parent)),
                         );
@@ -2640,7 +2417,7 @@ impl Isolate {
                     {
                         // Exception escapes the current suspender, unwind to the parent.
                         suspender = WasmSuspenderObject::parent(suspender.arrow());
-                        WasmSuspenderObject::set_stack(suspender.arrow(), std::ptr::null_mut::<StackMemory>());
+                        WasmSuspenderObject::set_stack(suspender.arrow(), ptr::null_mut());
                     }
                     Self::retire_wasm_stack(this, active_stack);
                     active_stack = parent;
@@ -2694,7 +2471,9 @@ impl Isolate {
         // over the stack and dispatching according to the frame type.
         let mut ignore_next_frame = false;
         {
-            rt::local!(iter = StackFrameIterator::construct_with_t(this, Self::thread_local_top_mut(this)));
+            rt::local!(
+                iter = StackFrameIterator::construct_with_thread_local_top(this, Self::thread_local_top_mut(this))
+            );
             loop {
                 'next: {
                     if ignore_next_frame {
@@ -2891,8 +2670,8 @@ impl Isolate {
                             let opt_frame = frame as *mut OptimizedJSFrame;
                             let mut offset = OptimizedJSFrame::lookup_exception_handler_in_table(
                                 opt_frame,
-                                std::ptr::null_mut::<i32>(),
-                                std::ptr::null_mut::<CatchPrediction>(),
+                                ptr::null_mut(),
+                                ptr::null_mut(),
                             );
                             if offset < 0 {
                                 break 'switch;
@@ -2976,7 +2755,7 @@ impl Isolate {
                             let mut offset = UnoptimizedJSFrame::lookup_exception_handler_in_table(
                                 js_frame,
                                 &raw mut context_reg,
-                                std::ptr::null_mut::<CatchPrediction>(),
+                                ptr::null_mut(),
                             );
                             if offset < 0 {
                                 break 'switch;
@@ -2993,7 +2772,7 @@ impl Isolate {
                             // position of the exception handler. The special builtin below will
                             // take care of continuing to dispatch at that position. Also restore
                             // the correct context for the handler from the interpreter register.
-                            let context = cast::<TaggedObject, Tagged<Context>, Context, Object>(
+                            let context = cast::<Context, Object, _, Tagged<Context>>(
                                 UnoptimizedJSFrame::read_interpreter_register(js_frame, context_reg),
                             );
                             if StackFrame::is_baseline(frame) {
@@ -3044,7 +2823,7 @@ impl Isolate {
                         StackFrame::BUILTIN => {
                             // For builtin frames we are guaranteed not to find a handler.
                             if catchable_by_js {
-                                check_eq!(-1, CommonFrameWithJSLinkage::lookup_exception_handler_in_table(BuiltinFrame::cast(frame) as *mut CommonFrameWithJSLinkage, std::ptr::null_mut::<i32>(), std::ptr::null_mut::<CatchPrediction>()), c"-1 == BuiltinFrame::cast(frame)->LookupExceptionHandlerInTable( nullptr, nullptr)");
+                                check_eq!(-1, CommonFrameWithJSLinkage::lookup_exception_handler_in_table(BuiltinFrame::cast(frame) as *mut CommonFrameWithJSLinkage, ptr::null_mut(), ptr::null_mut()), c"-1 == BuiltinFrame::cast(frame)->LookupExceptionHandlerInTable( nullptr, nullptr)");
                             }
                         }
                         StackFrame::INTERNAL => 'switch: {
@@ -3067,10 +2846,10 @@ impl Isolate {
                                 ))
                                 .code;
                                 check!(
-                                    !(*optional::<Tagged<GcSafeCode>>::arrow_mut_2(&raw mut result)).base.is_null(),
+                                    !(*optional::arrow_mut_2(&raw mut result)).base.is_null(),
                                     c"!result->is_null()"
                                 );
-                                let caller_code = *optional::<Tagged<GcSafeCode>>::value_mut(&raw mut result);
+                                let caller_code = *optional::value_mut(&raw mut result);
                                 let caller_offset = GcSafeCode::get_offset_from_instruction_start(
                                     caller_code.arrow(),
                                     this,
@@ -3081,12 +2860,9 @@ impl Isolate {
                                 // deoptimizer of the exception and just return the Deoptimization
                                 // Entry. Otherwise we iterate the stack further to find a handler.
                                 rt::local!(
-                                    table = HandlerTable::construct(trusted_cast::<
-                                        Tagged<GcSafeCode>,
-                                        Tagged<Code>,
-                                        Code,
-                                        GcSafeCode,
-                                    >(caller_code))
+                                    table = HandlerTable::construct(trusted_cast::<Code, GcSafeCode, _, Tagged<Code>>(
+                                        caller_code
+                                    ))
                                 );
                                 let handler_offset = HandlerTable::lookup_return(table, caller_offset);
                                 if handler_offset < 0 {
@@ -3177,7 +2953,7 @@ impl Isolate {
             this,
             FixedArray::MAX_LENGTH as i32,
             FrameSkipMode::SKIP_NONE,
-            Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+            Handle::from_handle(FactoryBase::<Factory>::undefined_value(
                 Self::factory(this) as *mut FactoryBase<Factory>
             )),
         );
@@ -3186,15 +2962,14 @@ impl Isolate {
             frames.arrow().arrow() as *const FixedArrayBase
         )) / CallSiteInfoFields::Count as u32;
         for i in 0..frame_count {
-            let frame =
-                CallSiteInfo::construct_from_raw_data(this, DirectHandle::<FixedArray>::from_handle(frames), i as i32);
+            let frame = CallSiteInfo::construct_from_raw_data(this, DirectHandle::from_handle(frames), i as i32);
             let mut include_frame = true;
             if should_include_frame_callback.is_some() {
                 let raw_script_name = CallSiteInfo::get_script_name_or_source_url(frame.arrow().arrow().arrow());
                 let v8_isolate = this as *mut v8_isolate::Isolate;
                 let script_name_local: Local<v8_primitive::String> = if is_string(raw_script_name) {
-                    let script_name = DirectHandle::<String>::from_handle(Handle::<String>::with_object(
-                        cast::<TaggedObject, Tagged<String>, String, Object>(raw_script_name),
+                    let script_name = DirectHandle::from_handle(Handle::with_object(
+                        cast::<String, Object, _, Tagged<String>>(raw_script_name),
                         this,
                     ));
                     Utils::to_local_string(script_name)
@@ -3225,7 +3000,7 @@ impl Isolate {
 pub unsafe fn walk_promise_tree_internal(
     isolate: *mut Isolate,
     promise: DirectHandle<JSPromise>,
-    callback: *const function<*const __policy_storage, *mut PromiseHandler>,
+    callback: *const function<__policy_func<unsafe fn(*const __policy_storage, *mut PromiseHandler)>>,
 ) -> bool {
     if !matches!(JSPromise::status(promise.arrow().arrow().arrow()), PromiseState::Pending) {
         // If a rejection reaches an exception that isn't pending, it will be
@@ -3237,7 +3012,7 @@ pub unsafe fn walk_promise_tree_internal(
     let mut current =
         DirectHandle::<Object>::with_object_object(JSPromise::reactions(promise.arrow().arrow().arrow()), isolate);
     while !is_smi_object(current.deref_object()) {
-        let reaction = cast::<DirectHandle<Object>, DirectHandle<PromiseReaction>, PromiseReaction, Object>(current);
+        let reaction = cast::<PromiseReaction, Object, _, DirectHandle<PromiseReaction>>(current);
         let mut promise_or_capability = DirectHandle::<HeapObject>::with_object_heap_object(
             PromiseReaction::promise_or_capability(reaction.arrow().arrow().arrow()).base,
             isolate,
@@ -3246,16 +3021,13 @@ pub unsafe fn walk_promise_tree_internal(
             if !is_js_promise_heap_object(promise_or_capability.deref_heap_object()) {
                 promise_or_capability =
                     DirectHandle::<HeapObject>::from_direct_handle_js_receiver_union(direct_handle_tagged::<
-                        TaggedUnion<Union<JSReceiver, Undefined>>,
                         Union<JSReceiver, Undefined>,
+                        TaggedUnion<Union<JSReceiver, Undefined>>,
                     >(
                         PromiseCapability::promise(
-                            cast::<
-                                DirectHandle<HeapObject>,
-                                DirectHandle<PromiseCapability>,
-                                PromiseCapability,
-                                HeapObject,
-                            >(promise_or_capability)
+                            cast::<PromiseCapability, HeapObject, _, DirectHandle<PromiseCapability>>(
+                                promise_or_capability,
+                            )
                             .arrow()
                             .arrow()
                             .arrow(),
@@ -3264,19 +3036,14 @@ pub unsafe fn walk_promise_tree_internal(
                     ));
             }
             if is_js_promise_heap_object(promise_or_capability.deref_heap_object()) {
-                let next_promise = cast::<DirectHandle<HeapObject>, DirectHandle<JSPromise>, JSPromise, HeapObject>(
-                    promise_or_capability,
-                );
+                let next_promise = cast::<JSPromise, HeapObject, _, DirectHandle<JSPromise>>(promise_or_capability);
                 let mut caught = false;
                 let mut reject_handler = DirectHandle::<JSReceiver>::new();
                 if !is_undefined(PromiseReaction::reject_handler(reaction.arrow().arrow().arrow()).base) {
-                    reject_handler = direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(
-                        cast::<
-                            TaggedUnion<UnionJSProxyJSGeneratorObject>,
-                            Tagged<JSReceiver>,
-                            JSReceiver,
-                            UnionJSProxyJSGeneratorObject,
-                        >(PromiseReaction::reject_handler(reaction.arrow().arrow().arrow())),
+                    reject_handler = direct_handle_tagged::<JSReceiver, Tagged<JSReceiver>>(
+                        cast::<JSReceiver, UnionJSProxyJSGeneratorObject, _, Tagged<JSReceiver>>(
+                            PromiseReaction::reject_handler(reaction.arrow().arrow().arrow()),
+                        ),
                         isolate,
                     );
                     if !receiver_is_forwarding_handler(isolate, reject_handler)
@@ -3291,7 +3058,7 @@ pub unsafe fn walk_promise_tree_internal(
                     caught = caught
                         || matches!(predict_exception_from_generator(async_function, isolate), CatchPrediction::CAUGHT);
                     // Look at the async function, not the individual handlers
-                    function::<*const __policy_storage, *mut PromiseHandler>::call(
+                    function::call_3(
                         callback,
                         PromiseHandler {
                             function_info: JSFunction::shared(
@@ -3303,38 +3070,28 @@ pub unsafe fn walk_promise_tree_internal(
                 } else {
                     // Not an async function, look at individual handlers
                     if !is_undefined(PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()).base) {
-                        let mut fulfill_handler = DirectHandle::<JSReceiver>::with_object(
-                            cast::<
-                                TaggedUnion<UnionJSProxyJSGeneratorObject>,
-                                Tagged<JSReceiver>,
-                                JSReceiver,
-                                UnionJSProxyJSGeneratorObject,
-                            >(PromiseReaction::fulfill_handler(
-                                reaction.arrow().arrow().arrow(),
-                            )),
+                        let mut fulfill_handler = DirectHandle::with_object(
+                            cast::<JSReceiver, UnionJSProxyJSGeneratorObject, _, Tagged<JSReceiver>>(
+                                PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()),
+                            ),
                             isolate,
                         );
                         if !receiver_is_forwarding_handler(isolate, fulfill_handler) {
                             if is_builtin_function(isolate, fulfill_handler.deref().base, builtin::PromiseThenFinally) {
                                 // If this is the finally handler, get the wrapped callback
                                 // from the context to use instead
-                                let context = DirectHandle::<Context>::with_object(
+                                let context = DirectHandle::with_object(
                                     JSFunction::context(
-                                        cast::<
-                                            TaggedUnion<UnionJSProxyJSGeneratorObject>,
-                                            Tagged<JSFunction>,
-                                            JSFunction,
-                                            UnionJSProxyJSGeneratorObject,
-                                        >(PromiseReaction::fulfill_handler(
-                                            reaction.arrow().arrow().arrow(),
-                                        ))
+                                        cast::<JSFunction, UnionJSProxyJSGeneratorObject, _, Tagged<JSFunction>>(
+                                            PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()),
+                                        )
                                         .arrow(),
                                     ),
                                     isolate,
                                 );
                                 let index = PromiseBuiltins::ON_FINALLY_SLOT as i32;
-                                fulfill_handler = direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(
-                                    cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(Context::get_no_cell(
+                                fulfill_handler = direct_handle_tagged::<JSReceiver, Tagged<JSReceiver>>(
+                                    cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(Context::get_no_cell(
                                         context.arrow().arrow().arrow(),
                                         index,
                                     )),
@@ -3342,16 +3099,13 @@ pub unsafe fn walk_promise_tree_internal(
                                 );
                             }
                             if is_js_function_heap_object(fulfill_handler.deref().base) {
-                                function::<*const __policy_storage, *mut PromiseHandler>::call(
+                                function::call_3(
                                     callback,
                                     PromiseHandler {
                                         function_info: JSFunction::shared(
-                                            cast::<
-                                                DirectHandle<JSReceiver>,
-                                                DirectHandle<JSFunction>,
-                                                JSFunction,
-                                                JSReceiver,
-                                            >(fulfill_handler)
+                                            cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(
+                                                fulfill_handler,
+                                            )
                                             .arrow()
                                             .arrow()
                                             .arrow(),
@@ -3366,19 +3120,14 @@ pub unsafe fn walk_promise_tree_internal(
                         // We've already checked that this isn't undefined or
                         // a forwarding handler
                         if is_js_function_heap_object(reject_handler.deref().base) {
-                            function::<*const __policy_storage, *mut PromiseHandler>::call(
+                            function::call_3(
                                 callback,
                                 PromiseHandler {
                                     function_info: JSFunction::shared(
-                                        cast::<
-                                            DirectHandle<JSReceiver>,
-                                            DirectHandle<JSFunction>,
-                                            JSFunction,
-                                            JSReceiver,
-                                        >(reject_handler)
-                                        .arrow()
-                                        .arrow()
-                                        .arrow(),
+                                        cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(reject_handler)
+                                            .arrow()
+                                            .arrow()
+                                            .arrow(),
                                     ),
                                     async_: true,
                                 },
@@ -3398,13 +3147,10 @@ pub unsafe fn walk_promise_tree_internal(
                 // If in the future we support Wasm exceptions or ignore listing in
                 // Wasm, we will need to iterate through these frames. For now, we
                 // only care about the resulting promise.
-                let next_promise = DirectHandle::<JSPromise>::with_object(
-                    cast::<
-                        TaggedUnion<Union<JSPromise, Undefined>>,
-                        Tagged<JSPromise>,
-                        JSPromise,
-                        Union<JSPromise, Undefined>,
-                    >(WasmSuspenderObject::promise(suspender.arrow().arrow().arrow())),
+                let next_promise = DirectHandle::with_object(
+                    cast::<JSPromise, Union<JSPromise, Undefined>, _, Tagged<JSPromise>>(WasmSuspenderObject::promise(
+                        suspender.arrow().arrow().arrow(),
+                    )),
                     isolate,
                 );
                 let mut caught = walk_promise_tree_internal(isolate, next_promise, callback);
@@ -3413,8 +3159,8 @@ pub unsafe fn walk_promise_tree_internal(
             }
         }
         current = DirectHandle::<Object>::from_direct_handle_smi_union_4(direct_handle_tagged::<
-            TaggedUnion<Union<Smi, PromiseReaction>, TaggedObject>,
             Union<Smi, PromiseReaction>,
+            TaggedUnion<Union<Smi, PromiseReaction>, TaggedObject>,
         >(
             PromiseReaction::next(reaction.arrow().arrow().arrow()),
             isolate,
@@ -3423,21 +3169,17 @@ pub unsafe fn walk_promise_tree_internal(
     let mut caught = any_caught && !any_uncaught;
     if !caught {
         // If there is an outer promise, follow that to see if it is caught.
-        let key = DirectHandle::<Symbol>::from_handle(FactoryBase::<Factory>::promise_handled_by_symbol::<Isolate>(
+        let key = DirectHandle::from_handle(FactoryBase::promise_handled_by_symbol::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
-        let outer_promise_obj = DirectHandle::<Object>::from_handle(JSReceiver::get_data_property_isolate(
+        let outer_promise_obj = DirectHandle::from_handle(JSReceiver::get_data_property_isolate(
             isolate,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_promise(promise),
-            DirectHandle::<Name>::from_direct_handle_symbol(key),
+            DirectHandle::from_direct_handle_js_promise(promise),
+            DirectHandle::from_direct_handle_symbol(key),
             AllowAllocation::new(true),
         ));
         if is_js_promise(outer_promise_obj.deref_object()) {
-            return walk_promise_tree_internal(
-                isolate,
-                cast::<DirectHandle<Object>, DirectHandle<JSPromise>, JSPromise, Object>(outer_promise_obj),
-                callback,
-            );
+            return walk_promise_tree_internal(isolate, cast::<JSPromise, Object, _, _>(outer_promise_obj), callback);
         }
     }
     caught
@@ -3445,15 +3187,14 @@ pub unsafe fn walk_promise_tree_internal(
 
 /// Requires the iterator to be on a get_named_property instruction
 pub unsafe fn get_promise_method(isolate: *mut Isolate, iterator: *const BytecodeArrayIterator) -> PromiseMethod {
-    let object =
-        DirectHandle::<Object>::from_handle(BytecodeArrayIterator::get_constant_for_operand(iterator, 1, isolate));
+    let object = DirectHandle::from_handle(BytecodeArrayIterator::get_constant_for_operand(iterator, 1, isolate));
     if !is_string(object.deref_object()) {
         return PromiseMethod::Invalid;
     }
-    let str_ = cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(object);
+    let str_ = cast::<String, Object, _, DirectHandle<String>>(object);
     if String::equals(
         str_.arrow().arrow().arrow(),
-        <Tagged<String>>::from_tagged_internalized_string(ReadOnlyRoots::from_isolate(isolate).then_string()),
+        Tagged::from_tagged_internalized_string(ReadOnlyRoots::from_isolate(isolate).then_string()),
     ) {
         PromiseMethod::Then
     } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
@@ -3472,6 +3213,150 @@ pub unsafe fn get_promise_method(isolate: *mut Isolate, iterator: *const Bytecod
 }
 
 impl Isolate {
+    /// Walks the call stack and promise tree and calls a callback on every
+    /// function an exception is likely to hit. Used in catch prediction.
+    /// Returns true if the exception is expected to be caught.
+    pub unsafe fn walk_call_stack_and_promise_tree(
+        this: *mut Self,
+        mut rejected_promise: MaybeDirectHandle<JSPromise>,
+        callback: *const function<__policy_func<unsafe fn(*const __policy_storage, *mut PromiseHandler)>>,
+    ) -> bool {
+        let mut is_promise_rejection = false;
+        let mut promise = DirectHandle::<JSPromise>::new();
+        if rejected_promise.to_handle(&raw mut promise) {
+            is_promise_rejection = true;
+            // If the promise has reactions, follow them and assume we are done. If
+            // it has no reactions, assume promise is returned up the call stack and
+            // trace accordingly. If the promise is not pending, it has no reactions
+            // and is probably the result of a call to Promise.reject().
+            if !matches!(JSPromise::status(promise.arrow().arrow().arrow()), PromiseState::Pending) {
+                // Ignore this promise; set to null
+                rejected_promise = MaybeDirectHandle::<JSPromise>::new();
+            } else if is_smi_object(JSPromise::reactions(promise.arrow().arrow().arrow())) {
+                // Also check that there is no outer promise
+                let key = DirectHandle::from_handle(FactoryBase::promise_handled_by_symbol::<Self>(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
+                ));
+                if !is_js_promise(
+                    JSReceiver::get_data_property_isolate(
+                        this,
+                        DirectHandle::from_direct_handle_js_promise(promise),
+                        DirectHandle::from_direct_handle_symbol(key),
+                        AllowAllocation::new(true),
+                    )
+                    .deref_object(),
+                ) {
+                    // Ignore this promise; set to null
+                    rejected_promise = MaybeDirectHandle::<JSPromise>::new();
+                }
+            }
+        }
+        if !is_promise_rejection
+            && matches!(
+                Self::top_exception_handler_type(this, TaggedObject::new()),
+                ExceptionHandlerType::ExternalTryCatch
+            )
+        {
+            // caught by external
+            return true;
+        }
+        // Search for an exception handler by performing a full walk over the stack.
+        {
+            rt::object!(iter = StackFrameSummaryIterator::construct(this));
+            while !StackFrameSummaryIterator::done(iter) {
+                let prediction = predict_exception_catch_at_frame(iter);
+                let mut caught: bool;
+                if rejected_promise.is_null() {
+                    match prediction {
+                        CatchType::NOT_CAUGHT => {
+                            // Uncaught unless this is a promise rejection and the code will call
+                            // .catch()
+                            caught = is_promise_rejection && calls_catch_method(iter);
+                        }
+                        CatchType::CAUGHT_BY_ASYNC_AWAIT => {
+                            // Uncaught unless this is a promise rejection and the code will call
+                            // .catch()
+                            caught = is_promise_rejection && calls_catch_method(iter);
+                            // Exceptions turn into promise rejections here
+                            is_promise_rejection = true;
+                        }
+                        CatchType::CAUGHT_BY_PROMISE => {
+                            // Exceptions turn into promise rejections here
+                            // TODO(leese): Perhaps we can handle the case where the reject method
+                            // is called in the promise constructor and it is still on the stack
+                            // by ignoring all try/catches on the stack until we get to the right
+                            // CAUGHT_BY_PROMISE?
+                            is_promise_rejection = true;
+                            caught = false;
+                        }
+                        CatchType::CAUGHT_BY_EXTERNAL => {
+                            caught = !is_promise_rejection;
+                        }
+                        CatchType::CAUGHT_BY_JAVASCRIPT => {
+                            caught = true;
+                            // Unless this is a promise rejection and the function is not async...
+                            let summary = StackFrameSummaryIterator::frame_summary(iter);
+                            if is_promise_rejection && FrameSummary::is_java_script(summary) {
+                                // If the catch happens in an async function, assume it will
+                                // await this promise. Alternately, if the code will call .catch,
+                                // assume it is on this promise.
+                                caught = is_async_function(SharedFunctionInfo::kind(
+                                    JSFunction::shared(
+                                        JavaScriptFrameSummary::function(FrameSummary::as_java_script(
+                                            StackFrameSummaryIterator::frame_summary(iter),
+                                        ))
+                                        .arrow()
+                                        .arrow(),
+                                    )
+                                    .arrow(),
+                                )) || calls_catch_method(iter);
+                            }
+                        }
+                    }
+                } else {
+                    // The frame that calls the reject handler will not catch that promise
+                    // regardless of what else it does. We will trace where this rejection
+                    // goes according to its reaction callbacks, but we first need to handle
+                    // the topmost debuggable frame just to ensure there is a debuggable
+                    // frame and to permit ignore listing there.
+                    caught = false;
+                }
+                if StackFrame::is_javascript(StackFrameSummaryIterator::frame(iter)) {
+                    let mut debuggable = false;
+                    let summary = StackFrameSummaryIterator::frame_summary(iter);
+                    if FrameSummary::is_java_script(summary) {
+                        let info = JSFunction::shared(
+                            JavaScriptFrameSummary::function(FrameSummary::as_java_script(summary)).arrow().arrow(),
+                        );
+                        if SharedFunctionInfo::is_subject_to_debugging(info.arrow()) {
+                            function::call_3(callback, PromiseHandler { function_info: info, async_: false });
+                            debuggable = true;
+                        }
+                    }
+                    // Ignore the rest of the call stack if this is a rejection and the
+                    // promise has handlers; we will trace where the rejection goes instead
+                    // of where it came from.
+                    if debuggable && !rejected_promise.is_null() {
+                        break;
+                    }
+                }
+                if caught {
+                    return true;
+                }
+                StackFrameSummaryIterator::advance(iter);
+            }
+        }
+        if rejected_promise.is_null() {
+            // Now follow promises if this is a promise reaction job.
+            rejected_promise = try_get_current_task_promise(this);
+        }
+        if rejected_promise.to_handle(&raw mut promise) {
+            return walk_promise_tree_internal(this, promise, callback);
+        }
+        // Nothing caught.
+        false
+    }
+
     pub unsafe fn set_abort_on_uncaught_exception_callback(
         this: *mut Self,
         callback: Option<unsafe extern "C" fn(*mut v8_isolate::Isolate) -> bool>,
@@ -3480,7 +3365,7 @@ impl Isolate {
     }
 
     pub unsafe fn install_conditional_features(this: *mut Self, context: DirectHandle<NativeContext>) {
-        let global = direct_handle_tagged::<Tagged<JSGlobalObject>, JSGlobalObject>(
+        let global = direct_handle_tagged::<JSGlobalObject, Tagged<JSGlobalObject>>(
             NativeContext::global_object(context.arrow().arrow().arrow()),
             this,
         );
@@ -3490,25 +3375,23 @@ impl Isolate {
             return;
         }
         let sab_name = DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::shared_array_buffer_string::<Self>(Self::factory(this) as *mut FactoryBase<Factory>),
+            FactoryBase::shared_array_buffer_string::<Self>(Self::factory(this) as *mut FactoryBase<Factory>),
         );
         if Self::is_shared_array_buffer_constructor_enabled(this, context) {
             if !JSObject::has_real_named_property(
                 this,
-                DirectHandle::<JSObject>::from_direct_handle_js_global_object(global),
-                DirectHandle::<Name>::from_direct_handle(sab_name),
+                DirectHandle::from_direct_handle_js_global_object(global),
+                DirectHandle::from_direct_handle(sab_name),
             )
             .from_maybe(&true)
             {
                 JSObject::add_property(
                     this,
-                    DirectHandle::<JSObject>::from_direct_handle_js_global_object(global),
-                    DirectHandle::<Name>::from_handle_internalized_string(
-                        FactoryBase::<Factory>::shared_array_buffer_string::<Self>(
-                            Self::factory(this) as *mut FactoryBase<Factory>
-                        ),
-                    ),
-                    DirectHandle::<Object>::from_handle_js_function(Self::shared_array_buffer_fun(this)),
+                    DirectHandle::from_direct_handle_js_global_object(global),
+                    DirectHandle::from_handle_internalized_string(FactoryBase::shared_array_buffer_string::<Self>(
+                        Self::factory(this) as *mut FactoryBase<Factory>,
+                    )),
+                    DirectHandle::from_handle_js_function(Self::shared_array_buffer_fun(this)),
                     DONT_ENUM,
                 );
             }
@@ -3533,7 +3416,7 @@ impl Isolate {
             && (top_backup_incumbent == 0
                 || StackFrame::fp(JavaScriptStackFrameIterator::frame(it) as *const StackFrame) < top_backup_incumbent)
         {
-            let context = cast::<TaggedObject, Tagged<Context>, Context, Object>(JavaScriptFrame::context(
+            let context = cast::<Context, Object, _, Tagged<Context>>(JavaScriptFrame::context(
                 JavaScriptStackFrameIterator::frame(it),
             ));
             // If the topmost_script_having_context is set then it must be correct.
@@ -3542,16 +3425,14 @@ impl Isolate {
         // 2nd candidate: the last Context::Scope's incumbent context if any.
         if !Self::top_backup_incumbent_scope(this).is_null() {
             let incumbent_context = (*Self::top_backup_incumbent_scope(this)).backup_incumbent_context;
-            return Utils::open_direct_handle_context(Local::<v8_context::Context>::deref(
-                &raw const incumbent_context,
-            ));
+            return Utils::open_direct_handle_context(Local::deref(&raw const incumbent_context));
         }
         // Last candidate: the entered context or microtask context.
         // Given that there is no other author function is running, there must be
         // no cross-context function running, then the incumbent realm must match
         // the entry realm.
         let entered_context = v8_isolate::Isolate::get_entered_or_microtask_context(this as *mut v8_isolate::Isolate);
-        Utils::open_direct_handle_context(Local::<v8_context::Context>::deref(&raw const entered_context))
+        Utils::open_direct_handle_context(Local::deref(&raw const entered_context))
     }
 }
 
@@ -3561,21 +3442,19 @@ impl Isolate {
         (*this).is_shared_space_isolate = false;
         (*this).isolate_group = isolate_group;
         Heap::construct(&raw mut (*this).heap);
-        (*this).read_only_heap = std::ptr::null_mut::<ReadOnlyHeap>();
-        (*this).string_table = unique_ptr::<StringTable, default_delete<StringTable>>::new();
-        (*this).string_forwarding_table =
-            unique_ptr::<StringForwardingTable, default_delete<StringForwardingTable>>::new();
+        (*this).read_only_heap = ptr::null_mut();
+        (*this).string_table = unique_ptr::new();
+        (*this).string_forwarding_table = unique_ptr::new();
         (*this).id =
-            AtomicBaseTrue::<i32>::fetch_add(ISOLATE_COUNTER.p() as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_RELAXED);
-        (*this).entry_stack = AtomicPtr::<*mut EntryStackItem, __cxx_atomic_base_impl<*mut EntryStackItem>>::from_d(
-            std::ptr::null_mut::<EntryStackItem>(),
-        );
+            AtomicBaseTrue::fetch_add(ISOLATE_COUNTER.p() as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_RELAXED);
+        (*this).entry_stack =
+            AtomicPtr::<*mut EntryStackItem, __cxx_atomic_base_impl<*mut EntryStackItem>>::from_value(ptr::null_mut());
         (*this).stack_trace_nesting_level = 0;
-        (*this).was_locker_ever_used = AtomicBool::from_d(false);
-        (*this).incomplete_message = std::ptr::null_mut::<StringStream>();
-        (*this).bootstrapper = std::ptr::null_mut::<Bootstrapper>();
-        (*this).tiering_manager = std::ptr::null_mut::<TieringManager>();
-        (*this).compilation_cache = std::ptr::null_mut::<CompilationCache>();
+        (*this).was_locker_ever_used = AtomicBool::from_value(false);
+        (*this).incomplete_message = ptr::null_mut();
+        (*this).bootstrapper = ptr::null_mut();
+        (*this).tiering_manager = ptr::null_mut();
+        (*this).compilation_cache = ptr::null_mut();
         (*this).async_counters = <shared_ptr<Counters>>::new();
         RecursiveMutex::construct(&raw mut (*this).break_access);
         Mutex::construct(&raw mut (*this).feedback_vector_access);
@@ -3584,47 +3463,47 @@ impl Isolate {
         Mutex::construct(&raw mut (*this).shared_function_info_access);
         Mutex::construct(&raw mut (*this).map_updater_access);
         Mutex::construct(&raw mut (*this).boilerplate_migration_access);
-        (*this).v8_file_logger = std::ptr::null_mut::<V8FileLogger>();
-        (*this).load_stub_cache = std::ptr::null_mut::<StubCache>();
-        (*this).store_stub_cache = std::ptr::null_mut::<StubCache>();
-        (*this).define_own_stub_cache = std::ptr::null_mut::<StubCache>();
-        (*this).has_stub_cache = std::ptr::null_mut::<StubCache>();
-        (*this).current_deoptimizer = std::ptr::null_mut::<Deoptimizer>();
+        (*this).v8_file_logger = ptr::null_mut();
+        (*this).load_stub_cache = ptr::null_mut();
+        (*this).store_stub_cache = ptr::null_mut();
+        (*this).define_own_stub_cache = ptr::null_mut();
+        (*this).has_stub_cache = ptr::null_mut();
+        (*this).current_deoptimizer = ptr::null_mut();
         (*this).deoptimizer_lazy_throw = false;
-        (*this).materialized_object_store = std::ptr::null_mut::<MaterializedObjectStore>();
+        (*this).materialized_object_store = ptr::null_mut();
         (*this).capture_stack_trace_for_uncaught_exceptions = false;
         (*this).stack_trace_for_uncaught_exceptions_frame_limit = 0;
         (*this).stack_trace_for_uncaught_exceptions_options = StackTrace::OVERVIEW;
-        (*this).descriptor_lookup_cache = std::ptr::null_mut::<DescriptorLookupCache>();
-        (*this).unicode_cache = std::ptr::null_mut::<UnicodeCache>();
+        (*this).descriptor_lookup_cache = ptr::null_mut();
+        (*this).unicode_cache = ptr::null_mut();
         let p = rt::operator_new(size_of::<TracingAccountingAllocator>()) as *mut TracingAccountingAllocator;
         TracingAccountingAllocator::construct(p, this);
         (*this).allocator = p as *mut AccountingAllocator;
-        (*this).inner_pointer_to_code_cache = std::ptr::null_mut::<InnerPointerToCodeCache>();
-        (*this).global_handles = std::ptr::null_mut::<GlobalHandles>();
+        (*this).inner_pointer_to_code_cache = ptr::null_mut();
+        (*this).global_handles = ptr::null_mut();
         TracedHandles::construct(&raw mut (*this).traced_handles, this);
-        (*this).eternal_handles = std::ptr::null_mut::<EternalHandles>();
-        (*this).thread_manager = std::ptr::null_mut::<ThreadManager>();
-        (*this).bigint_processor = std::ptr::null_mut::<Processor>();
+        (*this).eternal_handles = ptr::null_mut();
+        (*this).thread_manager = ptr::null_mut();
+        (*this).bigint_processor = ptr::null_mut();
         (*this).runtime_state = RuntimeState::new();
         (*this).builtins = Builtins::new(this);
-        (*this).builtins_effects_analyzer = std::ptr::null_mut::<BuiltinsEffectsAnalyzer>();
-        (*this).setup_delegate = std::ptr::null_mut::<SetupIsolateDelegate>();
-        (*this).num_active_deserializers = atomic::<i32, AtomicBaseTrue<i32>>::new();
-        (*this).regexp_stack = std::ptr::null_mut::<Stack>();
-        (*this).regexp_indices = vector::<i32, allocator<i32>>::new();
+        (*this).builtins_effects_analyzer = ptr::null_mut();
+        (*this).setup_delegate = ptr::null_mut();
+        (*this).num_active_deserializers = atomic::new();
+        (*this).regexp_stack = ptr::null_mut();
+        (*this).regexp_indices = vector::new();
         (*this).active_dynamic_regexp_result_vectors = UnorderedSetI32Ptr::new();
-        (*this).date_cache = std::ptr::null_mut::<DateCache>();
-        (*this).random_number_generator = std::ptr::null_mut::<RandomNumberGenerator>();
-        (*this).fuzzer_rng = std::ptr::null_mut::<RandomNumberGenerator>();
+        (*this).date_cache = ptr::null_mut();
+        (*this).random_number_generator = ptr::null_mut();
+        (*this).fuzzer_rng = ptr::null_mut();
         (*this).release_cpp_heap_callback = None;
         (*this).promise_hook = None;
         (*this).host_import_module_dynamically_callback = None;
         (*this).host_import_module_with_phase_dynamically_callback = None;
-        (*this).code_coverage_mode = AtomicCoverageMode::from_d(CoverageMode::BestEffort);
-        (*this).battery_saver_mode_enabled = AtomicBool::from_d(false);
-        (*this).memory_saver_mode_enabled = AtomicBool::from_d(false);
-        (*this).context_slot_not_assigned_is_unreliable = AtomicBool::from_d(false);
+        (*this).code_coverage_mode = AtomicCoverageMode::from_value(CoverageMode::BestEffort);
+        (*this).battery_saver_mode_enabled = AtomicBool::from_value(false);
+        (*this).memory_saver_mode_enabled = AtomicBool::from_value(false);
+        (*this).context_slot_not_assigned_is_unreliable = AtomicBool::from_value(false);
         (*this).host_initialize_import_meta_object_callback = None;
         (*this).host_create_shadow_realm_context_callback = None;
         (*this).default_locale = string::new();
@@ -3637,45 +3516,42 @@ impl Isolate {
         (*this).has_fatal_error = false;
         (*this).initialized_from_snapshot = false;
         (*this).is_short_builtin_calls_enabled = false;
-        (*this).priority = AtomicIsolatePriority::from_d(IsolatePriority::UserBlocking);
+        (*this).priority = AtomicIsolatePriority::from_value(IsolatePriority::UserBlocking);
         (*this).owns_shareable_data = true;
         (*this).log_object_relocation = false;
         (*this).code_cage_base = 0;
         (*this).time_millis_at_init = 0.0;
-        (*this).debug = std::ptr::null_mut::<Debug>();
+        (*this).debug = ptr::null_mut();
         let p_2 = rt::operator_new(size_of::<Logger>()) as *mut Logger;
         *p_2 = rt::zeroed!(Logger);
         Logger::construct(p_2);
         (*this).logger = p_2;
-        (*this).ast_string_constants = std::ptr::null::<AstStringConstants>();
-        (*this).interpreter = std::ptr::null_mut::<Interpreter>();
-        (*this).compiler_cache = std::ptr::null_mut::<PerIsolateCompilerCache>();
-        (*this).compiler_zone = std::ptr::null_mut::<Zone>();
-        (*this).lazy_compile_dispatcher =
-            unique_ptr::<LazyCompileDispatcher, default_delete<LazyCompileDispatcher>>::new();
-        (*this).baseline_batch_compiler = std::ptr::null_mut::<BaselineBatchCompiler>();
-        (*this).maglev_concurrent_dispatcher = std::ptr::null_mut::<MaglevConcurrentDispatcher>();
+        (*this).ast_string_constants = ptr::null();
+        (*this).interpreter = ptr::null_mut();
+        (*this).compiler_cache = ptr::null_mut();
+        (*this).compiler_zone = ptr::null_mut();
+        (*this).lazy_compile_dispatcher = unique_ptr::new();
+        (*this).baseline_batch_compiler = ptr::null_mut();
+        (*this).maglev_concurrent_dispatcher = ptr::null_mut();
         (*this).api_interrupts_queue = QueueFn::new();
         (*this).api_interrupt_depth = 0;
         (*this).string_stream_current_security_token = TaggedObject::new();
-        (*this).default_microtask_queue =
-            BasicPersistent::<MicrotaskQueue, StrongPersistentPolicy>::new(SourceLocation::current(source_location {
-                __ptr: SOURCE_LOCATION_IMPL_366_VALUE.p(),
-            }));
+        (*this).default_microtask_queue = BasicPersistent::new(SourceLocation::current(source_location {
+            __ptr: SOURCE_LOCATION_IMPL_366_VALUE.p(),
+        }));
         (*this).microtask_queues = VectorMicrotaskQueue::new();
-        (*this).detailed_source_positions_for_profiling = V8_FLAGS.detailed_line_info.to_bool();
+        (*this).detailed_source_positions_for_profiling = V8_FLAGS.detailed_line_info.to_value();
         (*this).preprocessing_exception = false;
-        (*this).optimizing_compile_dispatcher = std::ptr::null_mut::<OptimizingCompileDispatcher>();
+        (*this).optimizing_compile_dispatcher = ptr::null_mut();
         let p_3 = rt::operator_new(size_of::<PersistentHandlesList>()) as *mut PersistentHandlesList;
         PersistentHandlesList::construct(p_3);
-        (*this).persistent_handles_list =
-            unique_ptr::<PersistentHandlesList, default_delete<PersistentHandlesList>>::with_p(p_3);
+        (*this).persistent_handles_list = unique_ptr::with_ptr(p_3);
         (*this).force_slow_path = false;
         (*this).enable_ro_allocation_for_snapshot = false;
         (*this).initialized = false;
-        (*this).jitless = V8_FLAGS.jitless.to_bool();
-        (*this).next_optimization_id = atomic::<i32, AtomicBaseTrue<i32>>::from_d(0);
-        (*this).next_unique_sfi_id = atomic::<u32, AtomicBaseTrue<u32>>::from_d(0);
+        (*this).jitless = V8_FLAGS.jitless.to_value();
+        (*this).next_optimization_id = atomic::from_value(0);
+        (*this).next_unique_sfi_id = atomic::from_value(0);
         (*this).next_module_async_evaluation_ordinal = SourceTextModule::FIRST_ASYNC_EVALUATION_ORDINAL;
         (*this).before_call_entered_callbacks = VectorFn_4::new();
         (*this).call_completed_callbacks = VectorFn_4::new();
@@ -3687,14 +3563,14 @@ impl Isolate {
         (*this).recorder_context_id_map = UnorderedMapContext::new();
         (*this).last_long_task_stats_counter = 0;
         (*this).long_task_stats = LongTaskStats::new();
-        (*this).startup_object_cache = vector::<TaggedObject, allocator<TaggedObject>>::new();
-        (*this).shared_heap_object_cache = vector::<TaggedObject, allocator<TaggedObject>>::new();
-        (*this).builtins_constants_table_builder = std::ptr::null_mut::<BuiltinsConstantsTableBuilder>();
-        (*this).embedded_blob_code = std::ptr::null::<u8>();
+        (*this).startup_object_cache = vector::new();
+        (*this).shared_heap_object_cache = vector::new();
+        (*this).builtins_constants_table_builder = ptr::null_mut();
+        (*this).embedded_blob_code = ptr::null();
         (*this).embedded_blob_code_size = 0;
-        (*this).embedded_blob_data = std::ptr::null::<u8>();
+        (*this).embedded_blob_data = ptr::null();
         (*this).embedded_blob_data_size = 0;
-        (*this).array_buffer_allocator = std::ptr::null_mut::<ArrayBufferAllocator>();
+        (*this).array_buffer_allocator = ptr::null_mut();
         (*this).array_buffer_allocator_shared = <shared_ptr<ArrayBufferAllocator>>::new();
         (*this).array_buffer_max_size = 0;
         (*this).task_runner = <shared_ptr<TaskRunner>>::new();
@@ -3702,48 +3578,42 @@ impl Isolate {
         let p_4 = rt::operator_new(size_of::<CancelableTaskManager>()) as *mut CancelableTaskManager;
         CancelableTaskManager::construct(p_4);
         (*this).cancelable_task_manager = p_4;
-        (*this).console_delegate =
-            BasicPersistent::<ConsoleDelegate, StrongPersistentPolicy>::new(SourceLocation::current(source_location {
-                __ptr: SOURCE_LOCATION_IMPL_366_VALUE.p(),
-            }));
-        (*this).async_event_delegate = std::ptr::null_mut::<AsyncEventDelegate>();
+        (*this).console_delegate = BasicPersistent::new(SourceLocation::current(source_location {
+            __ptr: SOURCE_LOCATION_IMPL_366_VALUE.p(),
+        }));
+        (*this).async_event_delegate = ptr::null_mut();
         (*this).promise_hook_flags = 0;
         (*this).current_async_task_id = 0;
-        (*this).main_thread_local_isolate = unique_ptr::<LocalIsolate, default_delete<LocalIsolate>>::new();
+        (*this).main_thread_local_isolate = unique_ptr::new();
         (*this).abort_on_uncaught_exception_callback = None;
         (*this).allow_atomics_wait = true;
         Mutex::construct(&raw mut (*this).managed_ptr_destructors_mutex);
-        (*this).managed_ptr_destructors_head = std::ptr::null_mut::<ManagedPtrDestructor>();
-        (*this).shared_managed_ptr_destructors_head = std::ptr::null_mut::<ManagedPtrDestructor>();
+        (*this).managed_ptr_destructors_head = ptr::null_mut();
+        (*this).shared_managed_ptr_destructors_head = ptr::null_mut();
         (*this).elements_deletion_counter = 0;
-        (*this).tracing_cpu_profiler =
-            unique_ptr::<TracingCpuProfilerImpl, default_delete<TracingCpuProfilerImpl>>::new();
-        (*this).embedded_file_writer = std::ptr::null_mut::<EmbeddedFileWriterInterface>();
+        (*this).tracing_cpu_profiler = unique_ptr::new();
+        (*this).embedded_file_writer = ptr::null_mut();
         (*this).prepare_stack_trace_callback = None;
         Mutex::construct(&raw mut (*this).thread_data_table_mutex);
         (*this).thread_data_table = ThreadDataTable::new();
         (*this).shared_space_isolate = optional::<*mut Self>::new_2();
-        (*this).shared_external_pointer_space = std::ptr::null_mut::<ExternalPointerTableSpace>();
-        (*this).shared_trusted_pointer_space =
-            std::ptr::null_mut::<ExternalEntityTableSpace<TrustedPointerTableEntry, 67108864>>();
-        (*this).global_safepoint_prev_client_isolate = std::ptr::null_mut::<Self>();
-        (*this).global_safepoint_next_client_isolate = std::ptr::null_mut::<Self>();
-        (*this).code_pages =
-            AtomicPtrMemoryRange::from_d(std::ptr::null_mut::<vector<MemoryRange, allocator<MemoryRange>>>());
-        (*this).code_pages_buffer1 = vector::<MemoryRange, allocator<MemoryRange>>::new();
-        (*this).code_pages_buffer2 = vector::<MemoryRange, allocator<MemoryRange>>::new();
+        (*this).shared_external_pointer_space = ptr::null_mut();
+        (*this).shared_trusted_pointer_space = ptr::null_mut();
+        (*this).global_safepoint_prev_client_isolate = ptr::null_mut();
+        (*this).global_safepoint_next_client_isolate = ptr::null_mut();
+        (*this).code_pages = AtomicPtrMemoryRange::from_value(ptr::null_mut());
+        (*this).code_pages_buffer1 = vector::new();
+        (*this).code_pages_buffer2 = vector::new();
         Mutex::construct(&raw mut (*this).code_pages_mutex);
-        (*this).stack_size = V8_FLAGS.stack_size.to_i32().wrapping_mul(KB) as usize;
+        (*this).stack_size = V8_FLAGS.stack_size.to_value().wrapping_mul(KB) as usize;
         Mutex::construct(&raw mut (*this).wasm_shared_canonical_types_mutex);
-        (*this).wasm_code_look_up_cache = std::ptr::null_mut::<WasmCodeLookupCache>();
+        (*this).wasm_code_look_up_cache = ptr::null_mut();
         (*this).wasm_stacks = VectorStackMemory::new();
-        (*this).wasm_orphaned_handle = std::ptr::null_mut::<WasmOrphanedGlobalHandle>();
+        (*this).wasm_orphaned_handle = ptr::null_mut();
         (*this).stack_pool = StackPool::new();
-        (*this).allocate_crash_key_string_callback =
-            function_8_2::<unsafe extern "C" fn(*const __policy_storage, *const i8, i32) -> *mut rt::c_void>::new();
-        (*this).set_crash_key_string_callback =
-            function_8_2::<unsafe extern "C" fn(*const __policy_storage, *mut rt::c_void, *mut string_view)>::new();
-        (*this).wasm_revec_verifier_for_test = std::ptr::null_mut::<WasmRevecVerifier>();
+        (*this).allocate_crash_key_string_callback = function_35::new();
+        (*this).set_crash_key_string_callback = function_5::new();
+        (*this).wasm_revec_verifier_for_test = ptr::null_mut();
         (*this).is_frozen = false;
         Self::check_isolate_layout(this);
         // ThreadManager is initialized early to support locking an isolate
@@ -3754,7 +3624,7 @@ impl Isolate {
         HandleScopeData::initialize(Self::handle_scope_data(this));
         (*this).exception_behavior = None;
         (*this).oom_behavior = None;
-        (*this).oom_callback_data = std::ptr::null_mut::<rt::c_void>();
+        (*this).oom_callback_data = ptr::null_mut();
         (*this).event_logger = None;
         (*this).modify_code_gen_callback = None;
         (*this).dynamic_script_callback = None;
@@ -3770,16 +3640,16 @@ impl Isolate {
         (*this).wasm_custom_descriptors_enabled_callback = None;
         (*this).is_js_api_wrapper_native_error_callback = None;
         (*this).array_buffer_detach_callback = None;
-        (*this).relocatable_top = std::ptr::null_mut::<Relocatable>();
-        (*this).string_stream_debug_object_cache = std::ptr::null_mut::<VectorHeapObjectHandle>();
+        (*this).relocatable_top = ptr::null_mut();
+        (*this).string_stream_debug_object_cache = ptr::null_mut();
         (*this).string_stream_current_security_token = TaggedObject::new();
-        (*this).api_external_references = std::ptr::null::<isize>();
-        (*this).external_reference_map = std::ptr::null_mut::<AddressToIndexHashMap>();
-        (*this).root_index_map = std::ptr::null_mut::<HeapObjectToIndexHashMap>();
-        (*this).code_tracer = std::ptr::null_mut::<CodeTracer>();
+        (*this).api_external_references = ptr::null();
+        (*this).external_reference_map = ptr::null_mut();
+        (*this).root_index_map = ptr::null_mut();
+        (*this).code_tracer = ptr::null_mut();
         (*this).promise_reject_callback = None;
         (*this).exception_propagation_callback = None;
-        (*this).snapshot_blob = std::ptr::null::<StartupData>();
+        (*this).snapshot_blob = ptr::null();
         (*this).code_and_metadata_size = 0;
         (*this).bytecode_and_metadata_size = 0;
         (*this).external_script_source_size = 0;
@@ -3787,8 +3657,8 @@ impl Isolate {
         (*this).formatting_stack_trace = false;
         (*this).disable_bytecode_flushing = false;
         (*this).last_console_context_id = 0;
-        (*this).inspector = std::ptr::null_mut::<V8Inspector>();
-        (*this).node_observer = std::ptr::null_mut::<NodeObserver>();
+        (*this).inspector = ptr::null_mut();
+        (*this).node_observer = ptr::null_mut();
         (*this).javascript_execution_assert = true;
         (*this).javascript_execution_throws = true;
         (*this).javascript_execution_dump = true;
@@ -3834,7 +3704,7 @@ impl Isolate {
         // TODO(ahaas): The code of the landing pad does not have to be a builtin,
         // we could also just move it to the trap handler, and implement it e.g. with
         // inline assembly. It's not clear if that's worth it.
-        if Self::current_embedded_blob_code_size() != 0 && !FlagValues::WASM_JITLESS.to_bool() {
+        if Self::current_embedded_blob_code_size() != 0 && !FlagValues::WASM_JITLESS.to_value() {
             let landing_pad = Builtins::EmbeddedEntryOf(builtin::WasmTrapHandlerLandingPad);
             set_landing_pad(landing_pad);
         }
@@ -3842,450 +3712,151 @@ impl Isolate {
 }
 
 impl Isolate {
-    pub unsafe fn deinit(this: *mut Self) {
-        // All client isolates should already be detached when the shared heap isolate
-        // tears down.
-        if Self::is_shared_space_isolate(this) {
-            GlobalSafepoint::assert_no_clients_on_tear_down(Self::global_safepoint(this));
-        }
-        let safepoint = Self::global_safepoint(this);
-        if !safepoint.is_null() && this != GlobalSafepoint::shared_space_isolate(safepoint) {
-            let _ignore_gc_requests = rt::scoped(IgnoreLocalGCRequests::new(Self::heap_mut(this)));
-            LocalHeap::execute_main_thread_while_parked::<DeinitClosure>(
-                Self::main_thread_local_heap(this),
-                DeinitClosure { safepoint },
-            );
-        }
-        // We start with the heap tear down so that releasing managed objects does
-        // not cause a GC.
-        Heap::start_tear_down(&raw mut (*this).heap);
-        let _ignore_gc_requests = rt::scoped(IgnoreLocalGCRequests::new(Self::heap_mut(this)));
-        unique_ptr::<TracingCpuProfilerImpl, default_delete<TracingCpuProfilerImpl>>::reset_tracing_cpu_profiler_impl(
-            &raw mut (*this).tracing_cpu_profiler,
-            std::ptr::null_mut::<TracingCpuProfilerImpl>(),
-        );
-        if V8_FLAGS.stress_sampling_allocation_profiler.to_i32() > 0 {
-            HeapProfiler::stop_sampling_heap_profiler(Heap::heap_profiler(Self::heap_mut(this)));
-        }
-        Recorder::notify_isolate_disposal((*this).metrics_recorder.arrow());
-        UnorderedMapContext::clear(&raw mut (*this).recorder_context_id_map);
-        FutexEmulation::isolate_deinit(this);
-        Debug::unload(Self::debug(this));
-        WasmEngine::delete_compile_jobs_on_isolate(get_wasm_engine(), this);
-        BackingStore::remove_shared_wasm_memory_objects(this);
-        if Self::concurrent_recompilation_enabled(this) {
-            OptimizingCompileDispatcher::start_tear_down((*this).optimizing_compile_dispatcher);
-        }
-        if V8_FLAGS.print_deopt_stress.to_bool() {
-            print_f_io_file(
-                *stdout.p(),
-                c"=== Stress deopt counter: %lu\n".as_ptr(),
-                rt::va!((*this).isolate_data.stress_deopt_count),
-            );
-        }
-        // We must stop the logger before we tear down other components.
-        let sampler = V8FileLogger::sampler((*this).v8_file_logger);
-        if !sampler.is_null() && Sampler::is_active(sampler) {
-            Sampler::stop(sampler);
-        }
-        V8FileLogger::stop_profiler_thread((*this).v8_file_logger);
-        Self::free_thread_resources(this);
-        // Stop concurrent tasks before destroying resources since they might still
-        // use those.
-        CancelableTaskManager::cancel_and_wait(Self::cancelable_task_manager(this));
-        // Delete any remaining regexp::ResultVector instances.
-        let mut begin = UnorderedSetI32Ptr::begin_mut(&raw mut (*this).active_dynamic_regexp_result_vectors);
-        let end = UnorderedSetI32Ptr::end_mut(&raw mut (*this).active_dynamic_regexp_result_vectors);
-        while ne_hash_const_iterator::<*mut i32, *mut i32>(begin, end) {
-            let v = *begin.deref();
-            if !v.is_null() {
-                rt::operator_delete_array(v as *mut rt::c_void);
-            }
-            __hash_const_iterator::<*mut __hash_node<*mut i32, *mut i32>>::inc(&raw mut begin);
-        }
-        UnorderedSetI32Ptr::clear_2(&raw mut (*this).active_dynamic_regexp_result_vectors);
-        // Cancel all compiler tasks.
-
-        if !(*this).baseline_batch_compiler.is_null() {
-            BaselineBatchCompiler::destroy((*this).baseline_batch_compiler);
-            rt::operator_delete((*this).baseline_batch_compiler as *mut rt::c_void);
-        }
-        (*this).baseline_batch_compiler = std::ptr::null_mut::<BaselineBatchCompiler>();
-        if !(*this).maglev_concurrent_dispatcher.is_null() {
-            MaglevConcurrentDispatcher::destroy((*this).maglev_concurrent_dispatcher);
-            rt::operator_delete((*this).maglev_concurrent_dispatcher as *mut rt::c_void);
-        }
-        (*this).maglev_concurrent_dispatcher = std::ptr::null_mut::<MaglevConcurrentDispatcher>();
-        if (*this).lazy_compile_dispatcher.to_bool() {
-            LazyCompileDispatcher::abort_all((*this).lazy_compile_dispatcher.arrow());
-            unique_ptr::<LazyCompileDispatcher, default_delete<LazyCompileDispatcher>>::reset::<()>(
-                &raw mut (*this).lazy_compile_dispatcher,
-                std::ptr::null_mut::<LazyCompileDispatcher>(),
-            );
-        }
-        if Self::concurrent_recompilation_enabled(this) {
-            OptimizingCompileDispatcher::finish_tear_down((*this).optimizing_compile_dispatcher);
-            if !(*this).optimizing_compile_dispatcher.is_null() {
-                OptimizingCompileDispatcher::destroy((*this).optimizing_compile_dispatcher);
-                rt::operator_delete((*this).optimizing_compile_dispatcher as *mut rt::c_void);
-            }
-            (*this).optimizing_compile_dispatcher = std::ptr::null_mut::<OptimizingCompileDispatcher>();
-        }
-        // At this point there are no more background threads left in this isolate.
-        IsolateSafepoint::assert_main_thread_is_only_thread(Heap::safepoint(&raw mut (*this).heap));
-        // Tear down data that requires the shared heap before detaching.
-        Heap::tear_down_with_shared_heap(&raw mut (*this).heap);
-        Self::dump_and_reset_builtins_profile_data(this);
-        // Detach from the isolate group and then unlock the mutex.
-        let safepoint = Self::global_safepoint(this);
-        if !safepoint.is_null() && this != GlobalSafepoint::shared_space_isolate(safepoint) {
-            GlobalSafepoint::remove_client(safepoint, this);
-            RecursiveMutex::unlock(&raw mut (*safepoint).clients_mutex);
-        }
-        OptionalDestructBaseTrue::<*mut Self>::reset(
-            &raw mut (*this).shared_space_isolate.base.base.base.base.base.base,
-        );
-        // Since there are no other threads left, we can lock this mutex without any
-        // ceremony. This signals to the tear down code that we are in a safepoint.
-        let _safepoint =
-            rt::scoped(RecursiveMutexGuard::new(&raw mut (*Heap::safepoint(&raw mut (*this).heap)).local_heaps_mutex));
-        Self::release_shared_ptrs(this);
-        Builtins::TearDown(&raw mut (*this).builtins);
-        Bootstrapper::tear_down((*this).bootstrapper);
-        if !(*this).tiering_manager.is_null() {
-            if !(*this).tiering_manager.is_null() {
-                rt::operator_delete((*this).tiering_manager as *mut rt::c_void);
-            }
-            (*this).tiering_manager = std::ptr::null_mut::<TieringManager>();
-        }
-        // After all concurrent tasks are stopped, we know for sure that stats aren't
-        // updated anymore.
-        Self::dump_and_reset_stats(this);
-        // Contains zones that should be released to the page pool before the heap is
-        // torn down.
-        if !((*this).ast_string_constants as *mut AstStringConstants).is_null() {
-            AstStringConstants::destroy((*this).ast_string_constants as *mut AstStringConstants);
-            rt::operator_delete((*this).ast_string_constants as *mut rt::c_void);
-        }
-        (*this).ast_string_constants = std::ptr::null::<AstStringConstants>();
-        Heap::tear_down(&raw mut (*this).heap);
-        IsolateGroup::remove_isolate(Self::isolate_group(this), this);
-        if !(*this).inner_pointer_to_code_cache.is_null() {
-            InnerPointerToCodeCache::destroy((*this).inner_pointer_to_code_cache);
-            rt::operator_delete((*this).inner_pointer_to_code_cache as *mut rt::c_void);
-        }
-        (*this).inner_pointer_to_code_cache = std::ptr::null_mut::<InnerPointerToCodeCache>();
-        unique_ptr::<LocalIsolate, default_delete<LocalIsolate>>::reset::<()>(
-            &raw mut (*this).main_thread_local_isolate,
-            std::ptr::null_mut::<LocalIsolate>(),
-        );
-        let logfile = V8FileLogger::tear_down_and_get_log_file((*this).v8_file_logger);
-        if !logfile.is_null() {
-            fclose(logfile);
-        }
-        WasmEngine::remove_isolate(get_wasm_engine(), this);
-        if !(*this).wasm_code_look_up_cache.is_null() {
-            WasmCodeLookupCache::destroy((*this).wasm_code_look_up_cache);
-            rt::operator_delete((*this).wasm_code_look_up_cache as *mut rt::c_void);
-        }
-        (*this).wasm_code_look_up_cache = std::ptr::null_mut::<WasmCodeLookupCache>();
-        Self::tear_down_embedded_blob(this);
-        if !(*this).interpreter.is_null() {
-            Interpreter::delete((*this).interpreter);
-        }
-        (*this).interpreter = std::ptr::null_mut::<Interpreter>();
-        if !(*this).logger.is_null() {
-            Logger::destroy((*this).logger);
-            rt::operator_delete((*this).logger as *mut rt::c_void);
-        }
-        (*this).logger = std::ptr::null_mut::<Logger>();
-        if !(*this).root_index_map.is_null() {
-            HeapObjectToIndexHashMap::destroy((*this).root_index_map);
-            rt::operator_delete((*this).root_index_map as *mut rt::c_void);
-        }
-        (*this).root_index_map = std::ptr::null_mut::<HeapObjectToIndexHashMap>();
-        if !(*this).compiler_zone.is_null() {
-            Zone::destroy((*this).compiler_zone);
-            rt::operator_delete((*this).compiler_zone as *mut rt::c_void);
-        }
-        (*this).compiler_zone = std::ptr::null_mut::<Zone>();
-        (*this).compiler_cache = std::ptr::null_mut::<PerIsolateCompilerCache>();
-        Self::set_code_pages(this, std::ptr::null_mut::<vector<MemoryRange, allocator<MemoryRange>>>());
-        Self::clear_serializer_data(this);
-        if Self::owns_string_tables(this) {
-            StringForwardingTable::tear_down(Self::string_forwarding_table(this));
-        }
-        ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::tear_down_space(
-            &raw mut (*Self::external_pointer_table(this)).base.base,
-            Heap::young_external_pointer_space(Self::heap_mut(this))
-                as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
-        );
-        ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::tear_down_space(
-            &raw mut (*Self::external_pointer_table(this)).base.base,
-            Heap::old_external_pointer_space(Self::heap_mut(this))
-                as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
-        );
-        ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::detach_space_from_read_only_segments(
-            &raw mut (*Self::external_pointer_table(this)).base.base,
-            Heap::read_only_external_pointer_space(Self::heap_mut(this))
-                as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
-        );
-        ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::tear_down_space(
-            &raw mut (*Self::external_pointer_table(this)).base.base,
-            Heap::read_only_external_pointer_space(Self::heap_mut(this))
-                as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
-        );
-        ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::tear_down(
-            &raw mut (*Self::external_pointer_table(this)).base.base,
-        );
-        if Self::owns_shareable_data(this) {
-            ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::tear_down_space(
-                &raw mut (*Self::shared_external_pointer_table(this)).base.base,
-                Self::shared_external_pointer_space(this)
-                    as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
-            );
-            ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::tear_down(
-                &raw mut (*Self::shared_external_pointer_table(this)).base.base,
-            );
-            if !(*this).isolate_data.shared_external_pointer_table.is_null() {
-                rt::operator_delete((*this).isolate_data.shared_external_pointer_table as *mut rt::c_void);
-            }
-            (*this).isolate_data.shared_external_pointer_table = std::ptr::null_mut::<ExternalPointerTable>();
-            if !(*this).shared_external_pointer_space.is_null() {
-                ExternalPointerTableSpace::destroy((*this).shared_external_pointer_space);
-                rt::operator_delete((*this).shared_external_pointer_space as *mut rt::c_void);
-            }
-            (*this).shared_external_pointer_space = std::ptr::null_mut::<ExternalPointerTableSpace>();
-        }
-        ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::tear_down_space(
-            &raw mut (*Self::cpp_heap_pointer_table(this)).base.base,
-            Heap::cpp_heap_pointer_space(Self::heap_mut(this))
-                as *mut ExternalEntityTableSpace<CppHeapPointerTableEntry, 536870912>,
-        );
-        ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::tear_down(
-            &raw mut (*Self::cpp_heap_pointer_table(this)).base.base,
-        );
-        ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::tear_down_space(
-            Self::trusted_pointer_table(this) as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>,
-            Heap::trusted_pointer_space(Self::heap_mut(this)),
-        );
-        ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::detach_space_from_read_only_segments(
-            Self::trusted_pointer_table(this) as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>,
-            Heap::read_only_trusted_pointer_space(Self::heap_mut(this)),
-        );
-        ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::tear_down_space(
-            Self::trusted_pointer_table(this) as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>,
-            Heap::read_only_trusted_pointer_space(Self::heap_mut(this)),
-        );
-        ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::tear_down(
-            Self::trusted_pointer_table(this) as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>
-        );
-        if Self::owns_shareable_data(this) {
-            ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::tear_down_space(
-                Self::shared_trusted_pointer_table(this)
-                    as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>,
-                Self::shared_trusted_pointer_space(this),
-            );
-            ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::tear_down(Self::shared_trusted_pointer_table(
-                this,
-            )
-                as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>);
-            if !(*this).isolate_data.shared_trusted_pointer_table.is_null() {
-                rt::operator_delete((*this).isolate_data.shared_trusted_pointer_table as *mut rt::c_void);
-            }
-            (*this).isolate_data.shared_trusted_pointer_table = std::ptr::null_mut::<TrustedPointerTable>();
-            if !(*this).shared_trusted_pointer_space.is_null() {
-                ExternalEntityTableSpace::<TrustedPointerTableEntry, 67108864>::destroy(
-                    (*this).shared_trusted_pointer_space,
-                );
-                rt::operator_delete((*this).shared_trusted_pointer_space as *mut rt::c_void);
-            }
-            (*this).shared_trusted_pointer_space =
-                std::ptr::null_mut::<ExternalEntityTableSpace<TrustedPointerTableEntry, 67108864>>();
-        }
-        ExternalEntityTable::<JSDispatchEntry, 536870912>::tear_down_space(
-            Self::js_dispatch_table(this) as *mut ExternalEntityTable<JSDispatchEntry, 536870912>,
-            Heap::js_dispatch_table_space(Self::heap_mut(this)),
-        );
-        ExternalEntityTable::<JSDispatchEntry, 536870912>::detach_space_from_read_only_segments(
-            Self::js_dispatch_table(this) as *mut ExternalEntityTable<JSDispatchEntry, 536870912>,
-            Heap::read_only_js_dispatch_table_space(Self::heap_mut(this)),
-        );
-        ExternalEntityTable::<JSDispatchEntry, 536870912>::tear_down_space(
-            Self::js_dispatch_table(this) as *mut ExternalEntityTable<JSDispatchEntry, 536870912>,
-            Heap::read_only_js_dispatch_table_space(Self::heap_mut(this)),
-        );
-        ExternalEntityTable::<JSDispatchEntry, 536870912>::tear_down(
-            Self::js_dispatch_table(this) as *mut ExternalEntityTable<JSDispatchEntry, 536870912>
-        );
-        {
-            let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).thread_data_table_mutex));
-            ThreadDataTable::remove_all_threads(&raw mut (*this).thread_data_table);
-        }
-    }
-}
-
-impl Isolate {
     pub unsafe fn destroy(this: *mut Self) {
         // The entry stack must be empty when we get here.
-        let p =
-            __atomic_base::<*mut EntryStackItem, __cxx_atomic_base_impl<*mut EntryStackItem>>::to_entry_stack_item_ptr(
-                &raw const (*this).entry_stack.base,
-            );
+        let p = __atomic_base::to_value(&raw const (*this).entry_stack.base);
         if !p.is_null() {
             rt::operator_delete(p as *mut rt::c_void);
         }
         AtomicPtr::<*mut EntryStackItem, __cxx_atomic_base_impl<*mut EntryStackItem>>::assign(
             &raw mut (*this).entry_stack,
-            std::ptr::null_mut::<EntryStackItem>(),
+            ptr::null_mut(),
         );
         if !(*this).date_cache.is_null() {
             DateCache::delete((*this).date_cache);
         }
-        (*this).date_cache = std::ptr::null_mut::<DateCache>();
+        (*this).date_cache = ptr::null_mut();
         Stack::delete((*this).regexp_stack);
-        (*this).regexp_stack = std::ptr::null_mut::<Stack>();
+        (*this).regexp_stack = ptr::null_mut();
         if !(*this).descriptor_lookup_cache.is_null() {
             rt::operator_delete((*this).descriptor_lookup_cache as *mut rt::c_void);
         }
-        (*this).descriptor_lookup_cache = std::ptr::null_mut::<DescriptorLookupCache>();
+        (*this).descriptor_lookup_cache = ptr::null_mut();
         let p_2 = IsolateData::allocation_site_cache(&raw const (*this).isolate_data);
         if !p_2.is_null() {
             rt::operator_delete(p_2 as *mut rt::c_void);
         }
-        IsolateData::set_allocation_site_cache(
-            &raw mut (*this).isolate_data,
-            std::ptr::null_mut::<AllocationSiteCache>(),
-        );
+        IsolateData::set_allocation_site_cache(&raw mut (*this).isolate_data, ptr::null_mut());
         if !(*this).load_stub_cache.is_null() {
             rt::operator_delete((*this).load_stub_cache as *mut rt::c_void);
         }
-        (*this).load_stub_cache = std::ptr::null_mut::<StubCache>();
+        (*this).load_stub_cache = ptr::null_mut();
         if !(*this).store_stub_cache.is_null() {
             rt::operator_delete((*this).store_stub_cache as *mut rt::c_void);
         }
-        (*this).store_stub_cache = std::ptr::null_mut::<StubCache>();
+        (*this).store_stub_cache = ptr::null_mut();
         if !(*this).define_own_stub_cache.is_null() {
             rt::operator_delete((*this).define_own_stub_cache as *mut rt::c_void);
         }
-        (*this).define_own_stub_cache = std::ptr::null_mut::<StubCache>();
+        (*this).define_own_stub_cache = ptr::null_mut();
         if !(*this).has_stub_cache.is_null() {
             rt::operator_delete((*this).has_stub_cache as *mut rt::c_void);
         }
-        (*this).has_stub_cache = std::ptr::null_mut::<StubCache>();
+        (*this).has_stub_cache = ptr::null_mut();
         if !(*this).materialized_object_store.is_null() {
             MaterializedObjectStore::destroy((*this).materialized_object_store);
             rt::operator_delete((*this).materialized_object_store as *mut rt::c_void);
         }
-        (*this).materialized_object_store = std::ptr::null_mut::<MaterializedObjectStore>();
+        (*this).materialized_object_store = ptr::null_mut();
         if !(*this).v8_file_logger.is_null() {
             V8FileLogger::delete((*this).v8_file_logger);
         }
-        (*this).v8_file_logger = std::ptr::null_mut::<V8FileLogger>();
+        (*this).v8_file_logger = ptr::null_mut();
         let p_3 = Self::code_tracer(this);
         if !p_3.is_null() {
             CodeTracer::destroy(p_3);
             Malloced::operator_delete(p_3 as *mut rt::c_void);
         }
-        Self::set_code_tracer(this, std::ptr::null_mut::<CodeTracer>());
+        Self::set_code_tracer(this, ptr::null_mut());
         if !(*this).compilation_cache.is_null() {
             rt::operator_delete((*this).compilation_cache as *mut rt::c_void);
         }
-        (*this).compilation_cache = std::ptr::null_mut::<CompilationCache>();
+        (*this).compilation_cache = ptr::null_mut();
         if !(*this).bootstrapper.is_null() {
             rt::operator_delete((*this).bootstrapper as *mut rt::c_void);
         }
-        (*this).bootstrapper = std::ptr::null_mut::<Bootstrapper>();
+        (*this).bootstrapper = ptr::null_mut();
         if !(*this).thread_manager.is_null() {
             ThreadManager::destroy((*this).thread_manager);
             rt::operator_delete((*this).thread_manager as *mut rt::c_void);
         }
-        (*this).thread_manager = std::ptr::null_mut::<ThreadManager>();
+        (*this).thread_manager = ptr::null_mut();
         Processor::dispose((*this).bigint_processor);
         if !(*this).global_handles.is_null() {
             GlobalHandles::destroy((*this).global_handles);
             rt::operator_delete((*this).global_handles as *mut rt::c_void);
         }
-        (*this).global_handles = std::ptr::null_mut::<GlobalHandles>();
+        (*this).global_handles = ptr::null_mut();
         if !(*this).eternal_handles.is_null() {
             EternalHandles::destroy((*this).eternal_handles);
             rt::operator_delete((*this).eternal_handles as *mut rt::c_void);
         }
-        (*this).eternal_handles = std::ptr::null_mut::<EternalHandles>();
+        (*this).eternal_handles = ptr::null_mut();
         WasmEngine::free_all_orphaned_global_handles((*this).wasm_orphaned_handle);
         if !(*this).string_stream_debug_object_cache.is_null() {
             VectorHeapObjectHandle::destroy((*this).string_stream_debug_object_cache);
             rt::operator_delete((*this).string_stream_debug_object_cache as *mut rt::c_void);
         }
-        (*this).string_stream_debug_object_cache = std::ptr::null_mut::<VectorHeapObjectHandle>();
+        (*this).string_stream_debug_object_cache = ptr::null_mut();
         if !(*this).random_number_generator.is_null() {
             rt::operator_delete((*this).random_number_generator as *mut rt::c_void);
         }
-        (*this).random_number_generator = std::ptr::null_mut::<RandomNumberGenerator>();
+        (*this).random_number_generator = ptr::null_mut();
         if !(*this).fuzzer_rng.is_null() {
             rt::operator_delete((*this).fuzzer_rng as *mut rt::c_void);
         }
-        (*this).fuzzer_rng = std::ptr::null_mut::<RandomNumberGenerator>();
+        (*this).fuzzer_rng = ptr::null_mut();
         if !(*this).debug.is_null() {
             Debug::destroy((*this).debug);
             rt::operator_delete((*this).debug as *mut rt::c_void);
         }
-        (*this).debug = std::ptr::null_mut::<Debug>();
+        (*this).debug = ptr::null_mut();
         if !(*this).cancelable_task_manager.is_null() {
             CancelableTaskManager::destroy((*this).cancelable_task_manager);
             rt::operator_delete((*this).cancelable_task_manager as *mut rt::c_void);
         }
-        (*this).cancelable_task_manager = std::ptr::null_mut::<CancelableTaskManager>();
+        (*this).cancelable_task_manager = ptr::null_mut();
         if !(*this).allocator.is_null() {
             AccountingAllocator::delete((*this).allocator);
         }
-        (*this).allocator = std::ptr::null_mut::<AccountingAllocator>();
+        (*this).allocator = ptr::null_mut();
         // Assert that |default_microtask_queue| is the last MicrotaskQueue instance.
         Self::compact_microtask_queues(this);
-        BasicPersistent::<MicrotaskQueue, StrongPersistentPolicy>::assign_mutrtcvoid(
-            &raw mut (*this).default_microtask_queue,
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        BasicPersistent::assign_mutrtcvoid(&raw mut (*this).default_microtask_queue, ptr::null_mut());
         // isolate_group released in caller, to ensure that all member destructors
         // run before potentially unmapping the isolate's VirtualMemoryArea.
-        function_8_2::<unsafe extern "C" fn(*const __policy_storage, *mut rt::c_void, *mut string_view)>::destroy(
-            &raw mut (*this).set_crash_key_string_callback,
-        );
-        function_8_2::<unsafe extern "C" fn(*const __policy_storage, *const i8, i32) -> *mut rt::c_void>::destroy(
-            &raw mut (*this).allocate_crash_key_string_callback,
-        );
+        function_5::destroy(&raw mut (*this).set_crash_key_string_callback);
+        function_35::destroy(&raw mut (*this).allocate_crash_key_string_callback);
         StackPool::destroy(&raw mut (*this).stack_pool);
         VectorStackMemory::destroy_7(&raw mut (*this).wasm_stacks);
         Mutex::destroy(&raw mut (*this).wasm_shared_canonical_types_mutex);
         Mutex::destroy(&raw mut (*this).code_pages_mutex);
-        vector::<MemoryRange, allocator<MemoryRange>>::destroy(&raw mut (*this).code_pages_buffer2);
-        vector::<MemoryRange, allocator<MemoryRange>>::destroy(&raw mut (*this).code_pages_buffer1);
+        vector::destroy(&raw mut (*this).code_pages_buffer2);
+        vector::destroy(&raw mut (*this).code_pages_buffer1);
         ThreadDataTable::destroy(&raw mut (*this).thread_data_table);
         Mutex::destroy(&raw mut (*this).thread_data_table_mutex);
-        unique_ptr::<TracingCpuProfilerImpl, default_delete<TracingCpuProfilerImpl>>::destroy_tracing_cpu_profiler_impl(
-            &raw mut (*this).tracing_cpu_profiler,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).tracing_cpu_profiler);
         Mutex::destroy(&raw mut (*this).managed_ptr_destructors_mutex);
         unique_ptr::<LocalIsolate, default_delete<LocalIsolate>>::destroy_2::<()>(
             &raw mut (*this).main_thread_local_isolate,
         );
-        BasicPersistent::<ConsoleDelegate, StrongPersistentPolicy>::destroy(&raw mut (*this).console_delegate);
+        BasicPersistent::destroy(&raw mut (*this).console_delegate);
         FutexWaitListNode::destroy(&raw mut (*this).futex_wait_list_node);
-        <shared_ptr<TaskRunner>>::destroy(&raw mut (*this).task_runner);
-        <shared_ptr<ArrayBufferAllocator>>::destroy(&raw mut (*this).array_buffer_allocator_shared);
-        vector::<TaggedObject, allocator<TaggedObject>>::destroy(&raw mut (*this).shared_heap_object_cache);
-        vector::<TaggedObject, allocator<TaggedObject>>::destroy(&raw mut (*this).startup_object_cache);
+        shared_ptr::destroy(&raw mut (*this).task_runner);
+        shared_ptr::destroy(&raw mut (*this).array_buffer_allocator_shared);
+        vector::destroy(&raw mut (*this).shared_heap_object_cache);
+        vector::destroy(&raw mut (*this).startup_object_cache);
         UnorderedMapContext::destroy_2(&raw mut (*this).recorder_context_id_map);
-        <shared_ptr<Recorder>>::destroy(&raw mut (*this).metrics_recorder);
-        <shared_ptr<CompilationStatistics>>::destroy(&raw mut (*this).maglev_statistics);
-        <shared_ptr<CompilationStatistics>>::destroy(&raw mut (*this).turbo_statistics);
+        shared_ptr::destroy(&raw mut (*this).metrics_recorder);
+        shared_ptr::destroy(&raw mut (*this).maglev_statistics);
+        shared_ptr::destroy(&raw mut (*this).turbo_statistics);
         VectorFn_4::destroy(&raw mut (*this).call_completed_callbacks);
         VectorFn_4::destroy(&raw mut (*this).before_call_entered_callbacks);
         unique_ptr::<PersistentHandlesList, default_delete<PersistentHandlesList>>::destroy_2::<()>(
             &raw mut (*this).persistent_handles_list,
         );
         VectorMicrotaskQueue::destroy_2(&raw mut (*this).microtask_queues);
-        BasicPersistent::<MicrotaskQueue, StrongPersistentPolicy>::destroy(&raw mut (*this).default_microtask_queue);
+        BasicPersistent::destroy(&raw mut (*this).default_microtask_queue);
         QueueFn::destroy_2::<32, 32>(&raw mut (*this).api_interrupts_queue);
         unique_ptr::<LazyCompileDispatcher, default_delete<LazyCompileDispatcher>>::destroy_2::<()>(
             &raw mut (*this).lazy_compile_dispatcher,
@@ -4296,7 +3867,7 @@ impl Isolate {
         );
         string::destroy(&raw mut (*this).default_locale);
         UnorderedSetI32Ptr::destroy(&raw mut (*this).active_dynamic_regexp_result_vectors);
-        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).regexp_indices);
+        vector::destroy(&raw mut (*this).regexp_indices);
         RuntimeState::destroy(&raw mut (*this).runtime_state);
         TracedHandles::destroy(&raw mut (*this).traced_handles);
         Mutex::destroy(&raw mut (*this).boilerplate_migration_access);
@@ -4306,7 +3877,7 @@ impl Isolate {
         Mutex::destroy(&raw mut (*this).internalized_string_access);
         Mutex::destroy(&raw mut (*this).feedback_vector_access);
         RecursiveMutex::destroy(&raw mut (*this).break_access);
-        <shared_ptr<Counters>>::destroy(&raw mut (*this).async_counters);
+        shared_ptr::destroy(&raw mut (*this).async_counters);
         unique_ptr::<StringForwardingTable, default_delete<StringForwardingTable>>::destroy_2::<()>(
             &raw mut (*this).string_forwarding_table,
         );
@@ -4327,35 +3898,33 @@ impl Isolate {
         if !is_js_receiver(Self::exception(this)) {
             return;
         }
-        let exception = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(Self::exception(this)),
-            this,
-        );
+        let exception =
+            DirectHandle::with_object(cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(Self::exception(this)), this);
         let maybe_message = DirectHandle::<Object>::with_object_object(Self::pending_message(this), this);
         let property_name = DirectHandle::<String>::from_handle(
             if is_undefined(FunctionTemplateInfo::class_name(function.arrow().arrow().arrow()).base) {
-                Handle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
-                    Self::factory(this) as *mut FactoryBase<Factory>,
+                Handle::<String>::from_handle(FactoryBase::<Factory>::empty_string(
+                    Self::factory(this) as *mut FactoryBase<Factory>
                 ))
             } else {
-                Handle::<String>::with_object(
-                    cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-                        FunctionTemplateInfo::class_name(function.arrow().arrow().arrow()),
-                    ),
+                Handle::with_object(
+                    cast::<String, Union<String, Undefined>, _, Tagged<String>>(FunctionTemplateInfo::class_name(
+                        function.arrow().arrow().arrow(),
+                    )),
                     this,
                 )
             },
         );
         let interface_name = DirectHandle::<String>::from_handle(
             if is_undefined(FunctionTemplateInfo::interface_name(function.arrow().arrow().arrow()).base) {
-                Handle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
-                    Self::factory(this) as *mut FactoryBase<Factory>,
+                Handle::<String>::from_handle(FactoryBase::<Factory>::empty_string(
+                    Self::factory(this) as *mut FactoryBase<Factory>
                 ))
             } else {
-                Handle::<String>::with_object(
-                    cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-                        FunctionTemplateInfo::interface_name(function.arrow().arrow().arrow()),
-                    ),
+                Handle::with_object(
+                    cast::<String, Union<String, Undefined>, _, Tagged<String>>(FunctionTemplateInfo::interface_name(
+                        function.arrow().arrow().arrow(),
+                    )),
                     this,
                 )
             },
@@ -4394,16 +3963,11 @@ impl Isolate {
         if !is_js_receiver(Self::exception(this)) {
             return;
         }
-        let exception = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(Self::exception(this)),
-            this,
-        );
+        let exception =
+            DirectHandle::with_object(cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(Self::exception(this)), this);
         let maybe_message = DirectHandle::<Object>::with_object_object(Self::pending_message(this), this);
         let mut property_name = DirectHandle::<String>::new();
-        __ignore_type::assign::<bool>(
-            IGNORE_STATIC.p(),
-            &Name::to_function_name(this, name).to_handle(&raw mut property_name),
-        );
+        __ignore_type::assign(IGNORE_STATIC.p(), &Name::to_function_name(this, name).to_handle(&raw mut property_name));
         let interface_name = JSReceiver::get_constructor_name(this, holder);
         {
             let v8_isolate = this as *mut v8_isolate::Isolate;
@@ -4431,31 +3995,6 @@ impl Isolate {
         callback: Option<unsafe extern "C" fn(ExceptionPropagationMessage)>,
     ) {
         (*this).exception_propagation_callback = callback;
-    }
-}
-
-impl Isolate {
-    pub unsafe fn maybe_remap_embedded_builtins_into_code_range(this: *mut Self) {
-        if !Self::is_short_builtin_calls_enabled(this) || !Self::requires_code_range(this) {
-            return;
-        }
-        if Self::get_short_builtins_call_region().contains_address_region(*Heap::code_region(&raw mut (*this).heap)) {
-            // The embedded builtins are within the pc-relative reach from the code
-            // range, so there's no need to remap embedded builtins.
-            return;
-        }
-        check_not_null!((*this).embedded_blob_code, c"(embedded_blob_code_) != nullptr");
-        let _cmp = cmp_ne_impl_u32::<u32>((*this).embedded_blob_code_size, 0);
-        rt::check!(_cmp, v8_fatal, c"embedded_blob_code_size_ != 0");
-        (*this).embedded_blob_code = CodeRange::remap_embedded_builtins(
-            (*this).heap.code_range,
-            this,
-            (*this).embedded_blob_code,
-            (*this).embedded_blob_code_size as usize,
-        );
-        check_not_null!((*this).embedded_blob_code, c"(embedded_blob_code_) != nullptr");
-        // The un-embedded code blob is already a part of the registered code range
-        // so it's not necessary to register it again.
     }
 }
 
@@ -4513,11 +4052,11 @@ impl Isolate {
         // We either have both or none.
         let _enable_ro_allocation = rt::scoped(EnableRoAllocationForSnapshotScope::new(this));
         let mut timer = ElapsedTimer::new();
-        if create_heap_objects && V8_FLAGS.profile_deserialization.to_bool() {
+        if create_heap_objects && V8_FLAGS.profile_deserialization.to_value() {
             ElapsedTimer::start(&raw mut timer);
         }
         (*this).time_millis_at_init = Heap::monotonically_increasing_time_in_ms(&raw const (*this).heap);
-        <shared_ptr<TaskRunner>>::assign_move(
+        shared_ptr::assign_move(
             &raw mut (*this).task_runner,
             &mut rt::scoped(v8_platform::Platform::get_foreground_task_runner(
                 V8::get_current_platform(),
@@ -4532,7 +4071,7 @@ impl Isolate {
             true,
             c"is_shared_space_isolate() implies V8_CAN_CREATE_SHARED_HEAP_BOOL"
         );
-        (*this).force_slow_path = V8_FLAGS.force_slow_path.to_bool();
+        (*this).force_slow_path = V8_FLAGS.force_slow_path.to_value();
         (*this).has_fatal_error = false;
         // The initialization process does not handle memory exhaustion.
         let _always_allocate = rt::scoped(AlwaysAllocateScope::new(Self::heap_mut(this)));
@@ -4587,13 +4126,13 @@ impl Isolate {
             rt::operator_new(size_of::<BigIntPlatform>()) as *mut BigIntPlatform,
             BigIntPlatform::new(this),
         ) as *mut Platform);
-        if V8_FLAGS.lazy_compile_dispatcher.to_bool() {
-            unique_ptr::<LazyCompileDispatcher, default_delete<LazyCompileDispatcher>>::assign_move_unique_ptr(
+        if V8_FLAGS.lazy_compile_dispatcher.to_value() {
+            unique_ptr::assign_move_unique_ptr(
                 &raw mut (*this).lazy_compile_dispatcher,
                 &mut rt::scoped(make_unique_lazy_compile_dispatcher(
                     this,
                     V8::get_current_platform(),
-                    V8_FLAGS.stack_size.to_i32() as usize,
+                    V8_FLAGS.stack_size.to_value() as usize,
                 ))
                 .0,
             );
@@ -4606,10 +4145,7 @@ impl Isolate {
         (*this).maglev_concurrent_dispatcher = p_13;
         // Enable logging before setting up the heap
         V8FileLogger::set_up((*this).v8_file_logger, this);
-        <shared_ptr<Recorder>>::assign_move(
-            &raw mut (*this).metrics_recorder,
-            &mut rt::scoped(make_shared_recorder()).0,
-        );
+        shared_ptr::assign_move(&raw mut (*this).metrics_recorder, &mut rt::scoped(make_shared_recorder()).0);
         {
             // Ensure that the thread has a valid stack guard.  The v8::Locker object
             // will ensure this too, but we don't have to use lockers if we are only
@@ -4645,17 +4181,17 @@ impl Isolate {
         rt::scoped!(OptionalRecursiveMutexGuard, clients_guard = OptionalRecursiveMutexGuard::new());
         let safepoint = Self::global_safepoint(this);
         if !safepoint.is_null() && this != GlobalSafepoint::shared_space_isolate(safepoint) {
-            OptionalRecursiveMutexGuard::emplace::<RecursiveMutex>(
+            OptionalRecursiveMutexGuard::emplace_with_arg(
                 &raw mut clients_guard,
                 &mut &raw mut (*safepoint).clients_mutex,
             );
             GlobalSafepoint::append_client(safepoint, this);
         }
-        (*this).shared_space_isolate = optional::<*mut Self>::from_v_2(use_shared_space_isolate);
+        (*this).shared_space_isolate = optional::from_value_2(use_shared_space_isolate);
         (*this).isolate_data.is_shared_space_isolate_flag = Self::is_shared_space_isolate(this) as u8;
         (*this).isolate_data.uses_shared_heap_flag = Self::has_shared_space(this) as u8;
-        (*this).isolate_data.stress_deopt_count = V8_FLAGS.deopt_every_n_times.to_i32() as usize;
-        (*this).isolate_data.has_lazy_closures = V8_FLAGS.proto_assign_seq_lazy_func_opt.to_bool() as u8;
+        (*this).isolate_data.stress_deopt_count = V8_FLAGS.deopt_every_n_times.to_value() as usize;
+        (*this).isolate_data.has_lazy_closures = V8_FLAGS.proto_assign_seq_lazy_func_opt.to_value() as u8;
         if !use_shared_space_isolate.is_null()
             && !Self::is_shared_space_isolate(this)
             && IncrementalMarking::is_major_marking(Heap::incremental_marking(Self::heap_mut(use_shared_space_isolate)))
@@ -4678,12 +4214,12 @@ impl Isolate {
             IsolateData::external_reference_table(&raw mut (*this).isolate_data),
             IsolateGroup::external_ref_table(Self::isolate_group(this)),
         );
-        ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::initialize::<
+        ExternalEntityTable::initialize::<
             { ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::TAG_AND_MARK_BIT_MASK },
             { ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::NUM_READ_ONLY_SEGMENTS },
             { ExternalPointerTableEntry::IS_WRITE_PROTECTED },
         >(&raw mut (*Self::external_pointer_table(this)).base.base);
-        ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::attach_space_to_read_only_segments::<
+        ExternalEntityTable::attach_space_to_read_only_segments::<
             { SegmentedTable::<ExternalPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT },
             { ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::END_OF_READ_ONLY_INDEX },
         >(
@@ -4691,17 +4227,17 @@ impl Isolate {
             Heap::read_only_external_pointer_space(Self::heap_mut(this))
                 as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
         );
-        ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::initialize::<
+        ExternalEntityTable::initialize::<
             { ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::TAG_AND_MARK_BIT_MASK },
             { ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::NUM_READ_ONLY_SEGMENTS },
             { CppHeapPointerTableEntry::IS_WRITE_PROTECTED },
         >(&raw mut (*Self::cpp_heap_pointer_table(this)).base.base);
-        ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::initialize::<
+        ExternalEntityTable::initialize::<
             { ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::TAG_AND_MARK_BIT_MASK },
             { ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::NUM_READ_ONLY_SEGMENTS },
             { TrustedPointerTableEntry::IS_WRITE_PROTECTED },
         >(Self::trusted_pointer_table(this) as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>);
-        ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::attach_space_to_read_only_segments::<
+        ExternalEntityTable::attach_space_to_read_only_segments::<
             { SegmentedTable::<TrustedPointerTableEntry, 67108864>::ENTRIES_PER_SEGMENT },
             { ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::END_OF_READ_ONLY_INDEX },
         >(
@@ -4719,13 +4255,13 @@ impl Isolate {
         let current_data = Self::current_per_isolate_thread_data();
         Self::set_isolate_thread_locals(this, current_data);
         if Self::owns_string_tables(this) {
-            unique_ptr::<StringTable, default_delete<StringTable>>::assign_move_unique_ptr(
+            unique_ptr::assign_move_unique_ptr(
                 &raw mut (*this).string_table,
-                &mut rt::scoped(make_unique_isolate::<Self, StringTable>(this)).0,
+                &mut rt::scoped(make_unique_isolate::<StringTable, _>(this)).0,
             );
-            unique_ptr::<StringForwardingTable, default_delete<StringForwardingTable>>::assign_move_unique_ptr(
+            unique_ptr::assign_move_unique_ptr(
                 &raw mut (*this).string_forwarding_table,
-                &mut rt::scoped(make_unique_isolate::<Self, StringForwardingTable>(this)).0,
+                &mut rt::scoped(make_unique_isolate::<StringForwardingTable, _>(this)).0,
             );
         } else {
             // Only refer to shared string table after attaching to the shared isolate.
@@ -4765,7 +4301,7 @@ impl Isolate {
             ExternalCodeCompressionScheme::decompress_tagged(ExternalCodeCompressionScheme::compress_any(upper_bound)),
             c"upper_bound == ComprScheme::DecompressTagged( ComprScheme::CompressAny(upper_bound))"
         );
-        ExternalEntityTable::<JSDispatchEntry, 536870912>::initialize::<
+        ExternalEntityTable::initialize::<
             { ExternalEntityTable::<JSDispatchEntry, 536870912>::TAG_AND_MARK_BIT_MASK },
             { ExternalEntityTable::<JSDispatchEntry, 536870912>::NUM_READ_ONLY_SEGMENTS },
             { JSDispatchEntry::IS_WRITE_PROTECTED },
@@ -4780,7 +4316,7 @@ impl Isolate {
             *p_17 = rt::zeroed!(ExternalPointerTableSpace);
             ExternalPointerTableSpace::construct(p_17);
             (*this).shared_external_pointer_space = p_17;
-            ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::initialize::<
+            ExternalEntityTable::initialize::<
                 { ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::TAG_AND_MARK_BIT_MASK },
                 { ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::NUM_READ_ONLY_SEGMENTS },
                 { ExternalPointerTableEntry::IS_WRITE_PROTECTED },
@@ -4798,9 +4334,9 @@ impl Isolate {
             let p_17 = rt::operator_new(size_of::<ExternalEntityTableSpace<TrustedPointerTableEntry, 67108864>>())
                 as *mut ExternalEntityTableSpace<TrustedPointerTableEntry, 67108864>;
             *p_17 = rt::zeroed!(ExternalEntityTableSpace<TrustedPointerTableEntry, 67108864>);
-            ExternalEntityTableSpace::<TrustedPointerTableEntry, 67108864>::construct(p_17);
+            ExternalEntityTableSpace::construct(p_17);
             (*this).shared_trusted_pointer_space = p_17;
-            ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::initialize::<
+            ExternalEntityTable::initialize::<
                 { ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::TAG_AND_MARK_BIT_MASK },
                 { ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::NUM_READ_ONLY_SEGMENTS },
                 { TrustedPointerTableEntry::IS_WRITE_PROTECTED },
@@ -4816,7 +4352,7 @@ impl Isolate {
         // allocated black. Target code objects in the read-only dispatch table are
         // read-only code objects.
 
-        ExternalEntityTable::<JSDispatchEntry, 536870912>::attach_space_to_read_only_segments::<
+        ExternalEntityTable::attach_space_to_read_only_segments::<
             { SegmentedTable::<JSDispatchEntry, 536870912>::ENTRIES_PER_SEGMENT },
             { ExternalEntityTable::<JSDispatchEntry, 536870912>::END_OF_READ_ONLY_INDEX },
         >(
@@ -4827,7 +4363,7 @@ impl Isolate {
         // Initialize the central stack for JSPI/WasmFX:
         let mut stack = StackMemory::get_central_stack_view(this);
         (*StackMemory::jmpbuf(stack)).state = StackState::Active;
-        VectorStackMemory::emplace_back_14::<StackMemory, default_delete<StackMemory>, (), ()>(
+        VectorStackMemory::emplace_back_with_arg_5::<_, default_delete<StackMemory>, (), ()>(
             Self::wasm_stacks(this),
             &raw mut stack,
         );
@@ -4836,8 +4372,8 @@ impl Isolate {
             &raw mut (*this).isolate_data,
             (*VectorStackMemory::index_mut(Self::wasm_stacks(this), 0)).get(),
         );
-        if FlagValues::TRACE_WASM_STACK_SWITCHING.to_bool() {
-            print_f(
+        if FlagValues::TRACE_WASM_STACK_SWITCHING.to_value() {
+            printf(
                 c"Set up central stack object (limit: %p, base: %p)\n".as_ptr(),
                 rt::va!(StackMemory::jslimit(stack), StackMemory::base(stack) as *mut rt::c_void),
             );
@@ -4849,7 +4385,7 @@ impl Isolate {
                 SetupIsolateDelegate::new(),
             );
         }
-        if !V8_FLAGS.inline_new.to_bool() {
+        if !V8_FLAGS.inline_new.to_value() {
             Heap::disable_inline_allocation(&raw mut (*this).heap);
         }
         if !SetupIsolateDelegate::dyn_setup_heap((*this).setup_delegate, this, create_heap_objects) {
@@ -4857,11 +4393,11 @@ impl Isolate {
         }
         if create_heap_objects {
             // Terminate the startup and shared heap object caches so we can iterate.
-            vector::<TaggedObject, allocator<TaggedObject>>::push_back_move(
+            vector::push_back(
                 &raw mut (*this).startup_object_cache,
                 TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(this).undefined_value().base.base.base),
             );
-            vector::<TaggedObject, allocator<TaggedObject>>::push_back_move(
+            vector::push_back(
                 &raw mut (*this).shared_heap_object_cache,
                 TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(this).undefined_value().base.base.base),
             );
@@ -4871,7 +4407,7 @@ impl Isolate {
         // because it makes use of interrupts.
         let p_17 = rt::operator_new(size_of::<TracingCpuProfilerImpl>()) as *mut TracingCpuProfilerImpl;
         TracingCpuProfilerImpl::construct(p_17, this);
-        unique_ptr::<TracingCpuProfilerImpl, default_delete<TracingCpuProfilerImpl>>::reset_tracing_cpu_profiler_impl(
+        unique_ptr::<TracingCpuProfilerImpl, default_delete<TracingCpuProfilerImpl>>::reset_ptr::<(), (), ()>(
             &raw mut (*this).tracing_cpu_profiler,
             p_17,
         );
@@ -4881,7 +4417,7 @@ impl Isolate {
                 rt::operator_new(size_of::<BuiltinsConstantsTableBuilder>()) as *mut BuiltinsConstantsTableBuilder;
             BuiltinsConstantsTableBuilder::construct(p_18, this);
             (*this).builtins_constants_table_builder = p_18;
-            if V8_FLAGS.concurrent_builtin_generation.to_bool() {
+            if V8_FLAGS.concurrent_builtin_generation.to_value() {
                 let p_19 =
                     rt::operator_new(size_of::<OptimizingCompileDispatcher>()) as *mut OptimizingCompileDispatcher;
                 OptimizingCompileDispatcher::construct(
@@ -4893,31 +4429,31 @@ impl Isolate {
                 OptimizingCompileDispatcher::set_finalize((*this).optimizing_compile_dispatcher, false);
             }
             SetupIsolateDelegate::dyn_setup_builtins((*this).setup_delegate, this, true);
-            if V8_FLAGS.concurrent_builtin_generation.to_bool() {
+            if V8_FLAGS.concurrent_builtin_generation.to_value() {
                 if !(*this).optimizing_compile_dispatcher.is_null() {
                     OptimizingCompileDispatcher::destroy((*this).optimizing_compile_dispatcher);
                     rt::operator_delete((*this).optimizing_compile_dispatcher as *mut rt::c_void);
                 }
-                (*this).optimizing_compile_dispatcher = std::ptr::null_mut::<OptimizingCompileDispatcher>();
+                (*this).optimizing_compile_dispatcher = ptr::null_mut();
             }
             BuiltinsConstantsTableBuilder::finalize((*this).builtins_constants_table_builder);
             if !(*this).builtins_constants_table_builder.is_null() {
                 BuiltinsConstantsTableBuilder::destroy((*this).builtins_constants_table_builder);
                 rt::operator_delete((*this).builtins_constants_table_builder as *mut rt::c_void);
             }
-            (*this).builtins_constants_table_builder = std::ptr::null_mut::<BuiltinsConstantsTableBuilder>();
+            (*this).builtins_constants_table_builder = ptr::null_mut();
             Self::create_and_set_embedded_blob(this);
         } else {
             SetupIsolateDelegate::dyn_setup_builtins((*this).setup_delegate, this, false);
         }
-        if (V8_FLAGS.trace_turbo.to_bool()
-            || V8_FLAGS.trace_turbo_graph.to_bool()
-            || V8_FLAGS.turbo_profiling.to_bool()
-            || V8_FLAGS.print_turbolev_frontend.to_bool()
-            || V8_FLAGS.print_turbolev_inline_functions.to_bool())
-            && !V8_FLAGS.concurrent_turbo_tracing.to_bool()
+        if (V8_FLAGS.trace_turbo.to_value()
+            || V8_FLAGS.trace_turbo_graph.to_value()
+            || V8_FLAGS.turbo_profiling.to_value()
+            || V8_FLAGS.print_turbolev_frontend.to_value()
+            || V8_FLAGS.print_turbolev_inline_functions.to_value())
+            && !V8_FLAGS.concurrent_turbo_tracing.to_value()
         {
-            print_f(c"Concurrent recompilation has been disabled for tracing.\n".as_ptr(), rt::va!());
+            printf(c"Concurrent recompilation has been disabled for tracing.\n".as_ptr(), rt::va!());
         } else if OptimizingCompileDispatcher::enabled() {
             let p_18 = rt::operator_new(size_of::<OptimizingCompileDispatcher>()) as *mut OptimizingCompileDispatcher;
             OptimizingCompileDispatcher::construct(
@@ -4947,28 +4483,28 @@ impl Isolate {
         if !(*this).setup_delegate.is_null() {
             SetupIsolateDelegate::delete((*this).setup_delegate);
         }
-        (*this).setup_delegate = std::ptr::null_mut::<SetupIsolateDelegate>();
+        (*this).setup_delegate = ptr::null_mut();
         Builtins::InitializeIsolateDataTables(this);
         // Extra steps in the logger after the heap has been set up.
         V8FileLogger::late_setup((*this).v8_file_logger, this);
-        if FlagValues::PRINT_BUILTIN_CODE.to_bool() {
+        if FlagValues::PRINT_BUILTIN_CODE.to_value() {
             Builtins::PrintBuiltinCode(Self::builtins(this));
         }
-        if V8_FLAGS.print_builtin_size.to_bool() {
+        if V8_FLAGS.print_builtin_size.to_value() {
             Builtins::PrintBuiltinSize(Self::builtins(this));
         }
         // Finish initialization of ThreadLocal after deserialization is done.
         Self::clear_exception(this);
         Self::clear_pending_message(this);
         // Quiet the heap NaN if needed on target platform.
-        if V8_FLAGS.trace_turbo.to_bool() {
+        if V8_FLAGS.trace_turbo.to_value() {
             // Create an empty file.
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, ofstream);
-                ofstream::construct_with_s(
+                ofstream::construct_with_c_str(
                     t_2.p(),
-                    string::c_str({
+                    string::c_str_i8({
                         Self::get_turbo_cfg_file_name(t.p(), this);
                         t.live()
                     }),
@@ -4988,8 +4524,8 @@ impl Isolate {
             (*this).ast_string_constants = p_18;
         }
         (*this).initialized_from_snapshot = !create_heap_objects;
-        if V8_FLAGS.stress_sampling_allocation_profiler.to_i32() > 0 {
-            let sample_interval = V8_FLAGS.stress_sampling_allocation_profiler.to_i32() as usize;
+        if V8_FLAGS.stress_sampling_allocation_profiler.to_value() > 0 {
+            let sample_interval = V8_FLAGS.stress_sampling_allocation_profiler.to_value() as usize;
             let stack_depth: i32 = 128;
             let sampling_flags = v8_profiler::HeapProfiler::SAMPLING_FORCE_GC;
             HeapProfiler::start_sampling_heap_profiler(
@@ -5000,9 +4536,9 @@ impl Isolate {
                 None,
             );
         }
-        if create_heap_objects && V8_FLAGS.profile_deserialization.to_bool() {
+        if create_heap_objects && V8_FLAGS.profile_deserialization.to_value() {
             let ms = TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
-            print_f(c"[Initializing isolate from scratch took %0.3f ms]\n".as_ptr(), rt::va!(ms));
+            printf(c"[Initializing isolate from scratch took %0.3f ms]\n".as_ptr(), rt::va!(ms));
         }
         // A read-only heap deserialized from a snapshot was already protected when
         // it was set up. One created from scratch only has its holes now.
@@ -5017,66 +4553,6 @@ impl Isolate {
         }
         (*this).initialized = true;
         true
-    }
-
-    /// Initializes the current thread to run this Isolate.
-    /// Not thread-safe. Multiple threads should not Enter/Exit the same isolate
-    /// at the same time, this should be prevented using external locking.
-    pub unsafe fn enter(this: *mut Self) {
-        let mut current_isolate: *mut Self = std::ptr::null_mut::<Self>();
-        let current_data = Self::current_per_isolate_thread_data();
-        // Set the stack start for the main thread that enters the isolate.
-        Heap::set_stack_start(Self::heap_mut(this));
-        if !current_data.is_null() {
-            current_isolate = (*current_data).isolate;
-            if current_isolate == this {
-                let entry_stack =
-                    __atomic_base::<*mut EntryStackItem, __cxx_atomic_base_impl<*mut EntryStackItem>>::load(
-                        &raw const (*this).entry_stack.base,
-                        MEMORY_ORDER_SEQ_CST,
-                    );
-                // Same thread re-enters the isolate, no need to re-init anything.
-                (*entry_stack).entry_count = (*entry_stack).entry_count.wrapping_add(1);
-                return;
-            }
-        }
-        let data = Self::find_or_allocate_per_thread_data_for_this_thread(this);
-        let item = rt::new_at(rt::operator_new(size_of::<EntryStackItem>()) as *mut EntryStackItem, EntryStackItem::new(current_data, current_isolate, __atomic_base::<*mut EntryStackItem, __cxx_atomic_base_impl<*mut EntryStackItem>>::to_entry_stack_item_ptr(&raw const (*this).entry_stack.base)));
-        AtomicPtr::<*mut EntryStackItem, __cxx_atomic_base_impl<*mut EntryStackItem>>::assign(
-            &raw mut (*this).entry_stack,
-            item,
-        );
-        Self::set_isolate_thread_locals(this, data);
-        // In case it's the first time some thread enters the isolate.
-        Self::set_thread_id(this, PerIsolateThreadData::thread_id(data));
-    }
-
-    /// Exits the current thread. The previously entered Isolate is restored
-    /// for the thread.
-    /// Not thread-safe. Multiple threads should not Enter/Exit the same isolate
-    /// at the same time, this should be prevented using external locking.
-    pub unsafe fn exit(this: *mut Self) {
-        let current_entry_stack =
-            __atomic_base::<*mut EntryStackItem, __cxx_atomic_base_impl<*mut EntryStackItem>>::load(
-                &raw const (*this).entry_stack.base,
-                MEMORY_ORDER_SEQ_CST,
-            );
-        (*current_entry_stack).entry_count = (*current_entry_stack).entry_count.wrapping_sub(1);
-        if (*current_entry_stack).entry_count > 0 {
-            return;
-        }
-        // Pop the stack.
-        AtomicPtr::<*mut EntryStackItem, __cxx_atomic_base_impl<*mut EntryStackItem>>::assign(
-            &raw mut (*this).entry_stack,
-            (*current_entry_stack).previous_item,
-        );
-        let previous_thread_data = (*current_entry_stack).previous_thread_data;
-        let previous_isolate = (*current_entry_stack).previous_isolate;
-        if !current_entry_stack.is_null() {
-            rt::operator_delete(current_entry_stack as *mut rt::c_void);
-        }
-        // Reinit the current thread for the isolate it was running before this one.
-        Self::set_isolate_thread_locals(previous_isolate, previous_thread_data);
     }
 
     pub unsafe fn is_array_or_object_or_string_prototype(this: *mut Self, object: Tagged<JSObject>) -> KnownPrototype {
@@ -5120,12 +4596,14 @@ impl Isolate {
         name: Handle<String>,
         private_symbol: bool,
     ) -> DirectHandle<Symbol> {
-        let key = DirectHandle::<String>::from_handle(Factory::internalize_string_string(Self::factory(this), name));
-        let mut dictionary = cast::<Handle<Object>, Handle<RegisteredSymbolTable>, RegisteredSymbolTable, Object>(
+        let key = DirectHandle::from_handle(Factory::internalize_string_string(Self::factory(this), name));
+        let mut dictionary = cast::<RegisteredSymbolTable, Object, _, Handle<RegisteredSymbolTable>>(
             Self::root_handle(this, dictionary_index),
         );
-        let entry = HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::find_entry::<
-            DirectHandle<String>,
+        let entry = HashTable::find_entry::<
+            _,
+            { HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::ENTRY_SIZE },
+            { HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::ELEMENTS_START_INDEX },
             { RegisteredSymbolTableShape::MATCH_NEEDS_HOLE_CHECK },
             RegisteredSymbolTableShape,
             RegisteredSymbolTableShape,
@@ -5143,7 +4621,7 @@ impl Isolate {
             });
             Symbol::set_description(
                 symbol.arrow().arrow().arrow(),
-                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(key.deref()),
+                TaggedUnion::from_tagged(key.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             dictionary = RegisteredSymbolTable::add(this, dictionary, key, symbol);
@@ -5163,8 +4641,8 @@ impl Isolate {
                 }
             }
         } else {
-            symbol = DirectHandle::<Symbol>::with_object(
-                cast::<TaggedObject, Tagged<Symbol>, Symbol, Object>(RegisteredSymbolTable::value_at(
+            symbol = DirectHandle::with_object(
+                cast::<Symbol, Object, _, Tagged<Symbol>>(RegisteredSymbolTable::value_at(
                     dictionary.arrow().arrow(),
                     entry,
                 )),
@@ -5252,12 +4730,7 @@ impl Isolate {
             return;
         }
         // Fire callbacks.  Increase call depth to prevent recursive callbacks.
-        rt::object!(
-            suppress = SuppressMicrotaskExecutionScope::construct(
-                isolate,
-                std::ptr::null_mut::<v8_microtask_queue::MicrotaskQueue>()
-            )
-        );
+        rt::object!(suppress = SuppressMicrotaskExecutionScope::construct(isolate, ptr::null_mut()));
         rt::scoped!(VectorFn_4, callbacks = VectorFn_4::new_copy(&raw const (*this).call_completed_callbacks));
         for callback in
             rt::each(VectorFn_4::begin_mut(&raw mut callbacks).__i, VectorFn_4::end_mut(&raw mut callbacks).__i)
@@ -5273,22 +4746,16 @@ pub unsafe fn new_rejected_promise(
     exception: DirectHandle<Object>,
 ) -> MaybeDirectHandle<JSPromise> {
     let mut resolver = Local::<PromiseResolver>::new();
-    if !MaybeLocal::<PromiseResolver>::to_local(&PromiseResolver::make(api_context), &raw mut resolver) {
+    if !MaybeLocal::to_local(&PromiseResolver::make(api_context), &raw mut resolver) {
         return MaybeDirectHandle::<JSPromise>::new();
     }
-    if PromiseResolver::reject(
-        Local::<PromiseResolver>::arrow(&raw const resolver),
-        api_context,
-        Utils::to_local_object(exception),
-    )
-    .is_empty()
+    if PromiseResolver::reject(Local::arrow(&raw const resolver), api_context, Utils::to_local_object(exception))
+        .is_empty()
     {
         return MaybeDirectHandle::<JSPromise>::new();
     }
-    let promise = PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const resolver));
-    MaybeDirectHandle::from_direct_handle(Utils::open_direct_handle_promise(Local::<Promise>::deref(
-        &raw const promise,
-    )))
+    let promise = PromiseResolver::get_promise(Local::arrow(&raw const resolver));
+    MaybeDirectHandle::from_direct_handle(Utils::open_direct_handle_promise(Local::deref(&raw const promise)))
 }
 
 impl Isolate {
@@ -5299,7 +4766,7 @@ impl Isolate {
         phase: ModuleImportPhase,
         maybe_import_options_argument: MaybeDirectHandle<Object>,
     ) -> MaybeDirectHandle<JSPromise> {
-        let api_context = Utils::to_local::<NativeContext, v8_context::Context>(Self::native_context(this));
+        let api_context = Utils::to_local::<_, v8_context::Context>(Self::native_context(this));
         match phase {
             ModuleImportPhase::Defer | ModuleImportPhase::Evaluation => {
                 if (*this).host_import_module_dynamically_callback.is_none()
@@ -5308,7 +4775,7 @@ impl Isolate {
                     let exception = DirectHandle::<Object>::from_direct_handle_js_object(
                         Factory::new_error_js_function_js_function(
                             Self::factory(this),
-                            DirectHandle::<JSFunction>::from_handle(Self::error_function(this)),
+                            DirectHandle::from_handle(Self::error_function(this)),
                             MessageTemplate::Unsupported,
                         ),
                     );
@@ -5320,7 +4787,7 @@ impl Isolate {
                     let exception = DirectHandle::<Object>::from_direct_handle_js_object(
                         Factory::new_error_js_function_js_function(
                             Self::factory(this),
-                            DirectHandle::<JSFunction>::from_handle(Self::error_function(this)),
+                            DirectHandle::from_handle(Self::error_function(this)),
                             MessageTemplate::Unsupported,
                         ),
                     );
@@ -5330,7 +4797,7 @@ impl Isolate {
         }
         let mut specifier_str = DirectHandle::<String>::new();
         let maybe_specifier =
-            MaybeDirectHandle::<String>::from_maybe_handle(Object::to_string_object_handle(this, specifier));
+            MaybeDirectHandle::from_maybe_handle(Object::to_string::<_, MaybeHandle<String>, _>(this, specifier));
         if !maybe_specifier.to_handle(&raw mut specifier_str) {
             if Self::is_execution_terminating(this) {
                 return MaybeDirectHandle::new();
@@ -5354,57 +4821,58 @@ impl Isolate {
         let host_defined_options: DirectHandle<FixedArray>;
         let resource_name: DirectHandle<Object>;
         if maybe_referrer.is_null() {
-            host_defined_options = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::empty_fixed_array(
-                Self::factory(this) as *mut FactoryBase<Factory>,
-            ));
+            host_defined_options = DirectHandle::from_handle(FactoryBase::<Factory>::empty_fixed_array(Self::factory(
+                this,
+            )
+                as *mut FactoryBase<Factory>));
             resource_name = DirectHandle::<Object>::from_handle_null(FactoryBase::<Factory>::null_value(
                 Self::factory(this) as *mut FactoryBase<Factory>,
             ));
         } else {
             let referrer = maybe_referrer.to_handle_checked();
-            host_defined_options = direct_handle_tagged::<Tagged<FixedArray>, FixedArray>(
+            host_defined_options = direct_handle_tagged::<FixedArray, Tagged<FixedArray>>(
                 Script::host_defined_options(referrer.arrow().arrow().arrow()),
                 this,
             );
             resource_name =
-                direct_handle_tagged::<TaggedObject, Object>(Script::name(referrer.arrow().arrow().arrow()), this);
+                direct_handle_tagged::<Object, TaggedObject>(Script::name(referrer.arrow().arrow().arrow()), this);
         }
         match phase {
             ModuleImportPhase::Evaluation => {
                 // TODO(42204365): Deprecate host_import_module_dynamically_callback once
                 // host_import_module_with_phase_dynamically_callback is stable.
                 if (*this).host_import_module_with_phase_dynamically_callback.is_some() {
-                    if !MaybeLocal::<Promise>::to_local(
+                    if !MaybeLocal::to_local(
                         &rt::same_bytes::<_, MaybeLocal<Promise>>(rt::known(
                             (*this).host_import_module_with_phase_dynamically_callback,
                         )(
                             rt::same_bytes(api_context),
                             rt::same_bytes(Local::<Data>::from_local_value(Utils::to_local_object(
-                                DirectHandle::<Object>::from_direct_handle_fixed_array(host_defined_options),
+                                DirectHandle::from_direct_handle_fixed_array(host_defined_options),
                             ))),
                             rt::same_bytes(Utils::to_local_object(resource_name)),
                             rt::same_bytes(Utils::to_local_string(specifier_str)),
                             phase as i32,
                             rt::same_bytes(to_api_handle::<v8_data::FixedArray>(
-                                DirectHandle::<Object>::from_direct_handle_fixed_array(import_attributes_array),
+                                DirectHandle::from_direct_handle_fixed_array(import_attributes_array),
                             )),
                         )),
                         &raw mut promise,
                     ) {
                         return MaybeDirectHandle::<JSPromise>::new();
                     }
-                } else if !MaybeLocal::<Promise>::to_local(
+                } else if !MaybeLocal::to_local(
                     &rt::same_bytes::<_, MaybeLocal<Promise>>(rt::known(
                         (*this).host_import_module_dynamically_callback,
                     )(
                         rt::same_bytes(api_context),
                         rt::same_bytes(Local::<Data>::from_local_value(Utils::to_local_object(
-                            DirectHandle::<Object>::from_direct_handle_fixed_array(host_defined_options),
+                            DirectHandle::from_direct_handle_fixed_array(host_defined_options),
                         ))),
                         rt::same_bytes(Utils::to_local_object(resource_name)),
                         rt::same_bytes(Utils::to_local_string(specifier_str)),
                         rt::same_bytes(to_api_handle::<v8_data::FixedArray>(
-                            DirectHandle::<Object>::from_direct_handle_fixed_array(import_attributes_array),
+                            DirectHandle::from_direct_handle_fixed_array(import_attributes_array),
                         )),
                     )),
                     &raw mut promise,
@@ -5414,7 +4882,7 @@ impl Isolate {
             }
             ModuleImportPhase::Defer | ModuleImportPhase::Source => {
                 check!(
-                    V8_FLAGS.js_source_phase_imports.to_bool() || V8_FLAGS.js_defer_import_eval.to_bool(),
+                    V8_FLAGS.js_source_phase_imports.to_value() || V8_FLAGS.js_defer_import_eval.to_value(),
                     c"v8_flags.js_source_phase_imports || v8_flags.js_defer_import_eval"
                 );
                 rt::check!(
@@ -5422,19 +4890,19 @@ impl Isolate {
                     v8_fatal,
                     c"(host_import_module_with_phase_dynamically_callback_) != nullptr"
                 );
-                if !MaybeLocal::<Promise>::to_local(
+                if !MaybeLocal::to_local(
                     &rt::same_bytes::<_, MaybeLocal<Promise>>(rt::known(
                         (*this).host_import_module_with_phase_dynamically_callback,
                     )(
                         rt::same_bytes(api_context),
                         rt::same_bytes(Local::<Data>::from_local_value(Utils::to_local_object(
-                            DirectHandle::<Object>::from_direct_handle_fixed_array(host_defined_options),
+                            DirectHandle::from_direct_handle_fixed_array(host_defined_options),
                         ))),
                         rt::same_bytes(Utils::to_local_object(resource_name)),
                         rt::same_bytes(Utils::to_local_string(specifier_str)),
                         phase as i32,
                         rt::same_bytes(to_api_handle::<v8_data::FixedArray>(
-                            DirectHandle::<Object>::from_direct_handle_fixed_array(import_attributes_array),
+                            DirectHandle::from_direct_handle_fixed_array(import_attributes_array),
                         )),
                     )),
                     &raw mut promise,
@@ -5443,9 +4911,7 @@ impl Isolate {
                 }
             }
         }
-        MaybeDirectHandle::from_direct_handle(Utils::open_direct_handle_promise(Local::<Promise>::deref(
-            &raw const promise,
-        )))
+        MaybeDirectHandle::from_direct_handle(Utils::open_direct_handle_promise(Local::deref(&raw const promise)))
     }
 
     /// Helper function for run_host_import_module_dynamically_callback.
@@ -5459,9 +4925,9 @@ impl Isolate {
         this: *mut Self,
         maybe_import_options_argument: MaybeDirectHandle<Object>,
     ) -> MaybeDirectHandle<FixedArray> {
-        let mut import_attributes_array = DirectHandle::<FixedArray>::from_handle(
-            FactoryBase::<Factory>::empty_fixed_array(Self::factory(this) as *mut FactoryBase<Factory>),
-        );
+        let mut import_attributes_array = DirectHandle::from_handle(FactoryBase::<Factory>::empty_fixed_array(
+            Self::factory(this) as *mut FactoryBase<Factory>,
+        ));
         let mut import_options_argument = DirectHandle::<Object>::new();
         if !maybe_import_options_argument.to_handle(&raw mut import_options_argument)
             || is_undefined_object(import_options_argument.deref_object())
@@ -5479,18 +4945,18 @@ impl Isolate {
                         .base
                         .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return MaybeDirectHandle::new();
         }
         let import_options_argument_receiver =
-            cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(import_options_argument);
+            cast::<JSReceiver, Object, _, DirectHandle<JSReceiver>>(import_options_argument);
         let mut import_attributes_object = DirectHandle::<Object>::new();
-        if V8_FLAGS.harmony_import_attributes.to_bool() {
-            let with_key = DirectHandle::<Name>::from_handle_internalized_string(
-                FactoryBase::<Factory>::with_string::<Self>(Self::factory(this) as *mut FactoryBase<Factory>),
-            );
+        if V8_FLAGS.harmony_import_attributes.to_value() {
+            let with_key = DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::with_string::<Self>(
+                Self::factory(this) as *mut FactoryBase<Factory>,
+            ));
             if !JSReceiver::get_property(this, import_options_argument_receiver, with_key)
                 .to_handle_direct_handle(&raw mut import_attributes_object)
             {
@@ -5513,13 +4979,13 @@ impl Isolate {
                         .base
                         .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return MaybeDirectHandle::new();
         }
         let import_attributes_object_receiver =
-            cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(import_attributes_object);
+            cast::<JSReceiver, Object, _, DirectHandle<JSReceiver>>(import_attributes_object);
         let mut attribute_keys = DirectHandle::<FixedArray>::new();
         if !KeyAccumulator::get_keys_isolate(
             this,
@@ -5543,15 +5009,15 @@ impl Isolate {
         let attributes_keys_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             attribute_keys.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
-        import_attributes_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        import_attributes_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Self::factory(this) as *mut FactoryBase<Factory>,
             attributes_keys_len.wrapping_mul(attribute_entry_size_for_dynamic_import),
             AllocationType::Young,
             AllocationHint::new(),
         ));
         for i in 0..attributes_keys_len {
-            let attribute_key = DirectHandle::<String>::with_object(
-                cast::<TaggedObject, Tagged<String>, String, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+            let attribute_key = DirectHandle::with_object(
+                cast::<String, Object, _, Tagged<String>>(<TaggedArrayBase<FixedArray, Object>>::get(
                     attribute_keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 )),
@@ -5560,8 +5026,8 @@ impl Isolate {
             let mut attribute_value = DirectHandle::<Object>::new();
             if !Object::get_property_or_element(
                 this,
-                DirectHandle::<JSAny>::from_direct_handle_js_receiver(import_attributes_object_receiver),
-                DirectHandle::<Name>::from_direct_handle(attribute_key),
+                DirectHandle::from_direct_handle_js_receiver(import_attributes_object_receiver),
+                DirectHandle::from_direct_handle(attribute_key),
             )
             .to_handle_direct_handle(&raw mut attribute_value)
             {
@@ -5594,7 +5060,7 @@ impl Isolate {
                         .base
                         .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return MaybeDirectHandle::new();
@@ -5626,24 +5092,17 @@ impl Isolate {
         );
         let import_meta = Factory::new_js_object_with_null_proto(Self::factory(this));
         if (*this).host_initialize_import_meta_object_callback.is_some() {
-            let api_context = Utils::to_local::<NativeContext, v8_context::Context>(Self::native_context(this));
+            let api_context = Utils::to_local::<_, v8_context::Context>(Self::native_context(this));
             rt::known((*this).host_initialize_import_meta_object_callback)(
                 rt::same_bytes(api_context),
-                rt::same_bytes(Utils::to_local_module(cast::<
-                    DirectHandle<SourceTextModule>,
-                    DirectHandle<Module>,
-                    Module,
-                    SourceTextModule,
-                >(module))),
-                rt::same_bytes(Local::<v8_object::Object>::cast_2(Utils::to_local::<JSObject, v8_object::Object>(
-                    import_meta,
-                ))),
+                rt::same_bytes(Utils::to_local_module(cast::<Module, SourceTextModule, _, _>(module))),
+                rt::same_bytes(Local::cast_2(Utils::to_local::<_, v8_object::Object>(import_meta))),
             );
             if Self::has_exception(this) {
                 return MaybeHandle::new();
             }
         }
-        MaybeHandle::from_handle::<JSObject>(import_meta)
+        MaybeHandle::from_handle(import_meta)
     }
 
     pub unsafe fn set_host_initialize_import_meta_object_callback(
@@ -5665,15 +5124,15 @@ impl Isolate {
             let exception =
                 DirectHandle::<Object>::from_direct_handle_js_object(Factory::new_error_js_function_js_function(
                     Self::factory(this),
-                    DirectHandle::<JSFunction>::from_handle(Self::error_function(this)),
+                    DirectHandle::from_handle(Self::error_function(this)),
                     MessageTemplate::Unsupported,
                 ));
-            Self::throw(this, exception.deref_object(), std::ptr::null_mut::<MessageLocation>(), false);
+            Self::throw(this, exception.deref_object(), ptr::null_mut(), false);
             return MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE);
         }
-        let api_context = Utils::to_local::<NativeContext, v8_context::Context>(Self::native_context(this));
+        let api_context = Utils::to_local::<_, v8_context::Context>(Self::native_context(this));
         let mut shadow_realm_context = Local::<v8_context::Context>::new();
-        if !MaybeLocal::<v8_context::Context>::to_local(
+        if !MaybeLocal::to_local(
             &rt::same_bytes::<_, MaybeLocal<v8_context::Context>>(rt::known(
                 (*this).host_create_shadow_realm_context_callback,
             )(rt::same_bytes(api_context))),
@@ -5681,23 +5140,17 @@ impl Isolate {
         ) {
             return MaybeDirectHandle::<NativeContext>::new();
         }
-        let shadow_realm_context_handle =
-            DirectHandle::<Context>::from_direct_handle_native_context(Utils::open_direct_handle_context(Local::<
-                v8_context::Context,
-            >::deref(
-                &raw const shadow_realm_context,
-            )));
+        let shadow_realm_context_handle = DirectHandle::<Context>::from_direct_handle_native_context(
+            Utils::open_direct_handle_context(Local::deref(&raw const shadow_realm_context)),
+        );
         Context::set_scope_info(
             shadow_realm_context_handle.arrow().arrow().arrow(),
-            <Tagged<ScopeInfo>>::from_tagged_read_only(ReadOnlyRoots::from_isolate(this).shadow_realm_scope_info()),
+            Tagged::from_tagged_read_only(ReadOnlyRoots::from_isolate(this).shadow_realm_scope_info()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        MaybeDirectHandle::from_direct_handle(cast::<
-            DirectHandle<Context>,
-            DirectHandle<NativeContext>,
-            NativeContext,
-            Context,
-        >(shadow_realm_context_handle))
+        MaybeDirectHandle::from_direct_handle(cast::<NativeContext, Context, _, DirectHandle<NativeContext>>(
+            shadow_realm_context_handle,
+        ))
     }
 
     pub unsafe fn run_prepare_stack_trace_callback(
@@ -5708,7 +5161,7 @@ impl Isolate {
     ) -> MaybeDirectHandle<Object> {
         let api_context = Utils::to_local_native_context(context);
         let mut stack = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(
+        if !MaybeLocal::to_local(
             &rt::same_bytes::<_, MaybeLocal<Value>>(rt::known((*this).prepare_stack_trace_callback)(
                 rt::same_bytes(api_context),
                 rt::same_bytes(Local::<Value>::from_local_object(Utils::to_local_js_object(error))),
@@ -5719,7 +5172,7 @@ impl Isolate {
             return MaybeDirectHandle::<Object>::new();
         }
         MaybeDirectHandle::from_direct_handle(Utils::open_direct_handle_data(
-            Local::<Value>::deref(&raw const stack) as *const Data
+            Local::deref(&raw const stack) as *const Data
         ))
     }
 
@@ -5734,30 +5187,20 @@ impl Isolate {
     /// v8::V8::set_crash_key_callbacks.
     pub unsafe fn set_crash_key_string_callbacks(
         this: *mut Self,
-        allocate_callback: *mut function_8_2<
-            unsafe extern "C" fn(*const __policy_storage, *const i8, i32) -> *mut rt::c_void,
-        >,
-        set_callback: *mut function_8_2<
-            unsafe extern "C" fn(*const __policy_storage, *mut rt::c_void, *mut string_view),
+        allocate_callback: *mut function_35,
+        set_callback: *mut function_5<
+            __policy_func_2_2<unsafe extern "C" fn(*const __policy_storage, *mut rt::c_void, *mut string_view)>,
         >,
     ) {
-        function_8_2::<unsafe extern "C" fn(*const __policy_storage, *const i8, i32) -> *mut rt::c_void>::assign(
-            &raw mut (*this).allocate_crash_key_string_callback,
-            allocate_callback,
-        );
-        function_8_2::<unsafe extern "C" fn(*const __policy_storage, *mut rt::c_void, *mut string_view)>::assign(
-            &raw mut (*this).set_crash_key_string_callback,
-            set_callback,
-        );
+        function_35::assign(&raw mut (*this).allocate_crash_key_string_callback, allocate_callback);
+        function_5::assign(&raw mut (*this).set_crash_key_string_callback, set_callback);
     }
 
     pub unsafe fn has_crash_key_string_callbacks(this: *mut Self) -> bool {
         if V8::has_crash_key_callbacks() {
             return true;
         }
-        function_8_2::<unsafe extern "C" fn(*const __policy_storage, *const i8, i32) -> *mut rt::c_void>::to_bool(
-            &raw const (*this).allocate_crash_key_string_callback,
-        )
+        function_35::to_bool(&raw const (*this).allocate_crash_key_string_callback)
     }
 
     pub unsafe fn allocate_crash_key_string(this: *mut Self, key: *const i8, size: CrashKeySize) -> *mut rt::c_void {
@@ -5765,31 +5208,7 @@ impl Isolate {
             return V8::allocate_crash_key(key, size);
         }
         check!(Self::has_crash_key_string_callbacks(this), c"HasCrashKeyStringCallbacks()");
-        function_8_2::<unsafe extern "C" fn(*const __policy_storage, *const i8, i32) -> *mut rt::c_void>::call_str(
-            &raw const (*this).allocate_crash_key_string_callback,
-            key,
-            size,
-        )
-    }
-
-    pub unsafe fn set_crash_key_string(this: *mut Self, key: *mut rt::c_void, value: string_view) {
-        if key.is_null() {
-            return;
-        }
-        if V8::has_crash_key_callbacks() {
-            V8::set_crash_key(key, value);
-            return;
-        }
-        if !function_8_2::<unsafe extern "C" fn(*const __policy_storage, *mut rt::c_void, *mut string_view)>::to_bool(
-            &raw const (*this).set_crash_key_string_callback,
-        ) {
-            return;
-        }
-        function_8_2::<unsafe extern "C" fn(*const __policy_storage, *mut rt::c_void, *mut string_view)>::call_4(
-            &raw const (*this).set_crash_key_string_callback,
-            key,
-            value,
-        );
+        function_35::call(&raw const (*this).allocate_crash_key_string_callback, key, size)
     }
 
     pub unsafe fn set_release_cpp_heap_callback(this: *mut Self, callback: Option<unsafe extern "C" fn(usize)>) {
@@ -5842,7 +5261,7 @@ impl Isolate {
         // This JSGlobalProxy keeps 1:1 relationship to JSGlobalObject but looses
         // the global object identity and looses connection to respective embedder
         // fields and Api wrappers.
-        let _cmp = cmp_eq_impl_tagged::<JSGlobalProxy, JSGlobalProxy>(
+        let _cmp = cmp_eq_impl_tagged(
             JSGlobalObject::global_proxy_for_api(NativeContext::global_object(env.arrow().arrow().arrow()).arrow()),
             JSGlobalObject::global_proxy(NativeContext::global_object(env.arrow().arrow().arrow()).arrow()),
         );
@@ -5851,51 +5270,46 @@ impl Isolate {
             v8_fatal,
             c"env->global_object()->global_proxy_for_api() == env->global_object()->global_proxy()"
         );
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             HeapObject::map(
                 JSGlobalObject::global_proxy_for_api(NativeContext::global_object(env.arrow().arrow().arrow()).arrow())
                     .arrow() as *const HeapObject,
             ),
             this,
         );
-        let global_proxy_for_api =
-            DirectHandle::<JSGlobalProxy>::from_handle(cast::<
-                Handle<JSObject>,
-                Handle<JSGlobalProxy>,
-                JSGlobalProxy,
-                JSObject,
-            >(Factory::new_js_object_from_map(
+        let global_proxy_for_api = DirectHandle::from_handle(
+            cast::<JSGlobalProxy, JSObject, _, Handle<JSGlobalProxy>>(Factory::new_js_object_from_map(
                 Self::factory(this),
                 map,
                 AllocationType::Old,
-                MaybeDirectHandle::<AllocationSite>::new(),
+                MaybeDirectHandle::new(),
                 NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
-            )));
+            )),
+        );
         JSGlobalObject::set_global_proxy_for_api(
             NativeContext::global_object(env.arrow().arrow().arrow()).arrow(),
             global_proxy_for_api.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        let global_proxy =
-            DirectHandle::<JSGlobalProxy>::with_object(NativeContext::global_proxy(env.arrow().arrow().arrow()), this);
+        let global_proxy = DirectHandle::with_object(NativeContext::global_proxy(env.arrow().arrow().arrow()), this);
         JSGlobalProxy::migrate_to_contextless_map(
             this,
             global_proxy,
-            DirectHandle::<JSPrototype>::from_handle_null(FactoryBase::<Factory>::null_value(
+            DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
                 Self::factory(this) as *mut FactoryBase<Factory>
             )),
-            DirectHandle::<Union<FunctionTemplateInfo, Null>>::from_handle_null(FactoryBase::<Factory>::null_value(
-                Self::factory(this) as *mut FactoryBase<Factory>,
+            DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
+                Self::factory(this) as *mut FactoryBase<Factory>
             )),
             c"DetachGlobal".as_ptr(),
         );
-        if V8_FLAGS.track_detached_contexts.to_bool() {
-            Self::add_detached_context(this, DirectHandle::<Context>::from_direct_handle_native_context(env));
+        if V8_FLAGS.track_detached_contexts.to_value() {
+            Self::add_detached_context(this, DirectHandle::from_direct_handle_native_context(env));
         }
         NativeContext::set_microtask_queue(
             env.arrow().arrow().arrow(),
             IsolateForPointerCompression::new(this),
-            std::ptr::null_mut::<MicrotaskQueue>(),
+            ptr::null_mut(),
         );
         // Invalidate the enqueue_microtask cache if it references this context.
         if Self::current_microtask_native_context(this).base.eq(env.deref().base.base) {
@@ -5934,14 +5348,14 @@ impl Isolate {
 
 pub unsafe fn get_string_from_locales(ret: *mut string, isolate: *mut Isolate, locales: DirectHandle<Object>) {
     if is_undefined_object(locales.deref_object()) {
-        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     *ret = {
-        string::with_s(
+        string::with_value(
             rt::scoped(String::to_c_string(
-                cast::<TaggedObject, Tagged<String>, String, Object>(locales.deref_object()).arrow(),
-                std::ptr::null_mut::<usize>(),
+                cast::<String, Object, _, Tagged<String>>(locales.deref_object()).arrow(),
+                ptr::null_mut(),
             ))
             .0
             .get(),
@@ -5954,26 +5368,13 @@ pub unsafe fn string_equals_locales(isolate: *mut Isolate, str_: *const string, 
     if is_undefined_object(locales.deref_object()) {
         return string::empty(str_);
     }
-    String::is_equal_to::<i8, { EqualityType::WholeString as i32 }>(
-        cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(locales).arrow().arrow().arrow(),
-        vector_of_with_size::<*const i8, ConstVector<i8>>(string::c_str(str_), string::length(str_)),
+    String::is_equal_to::<{ EqualityType::WholeString as i32 }, _>(
+        cast::<String, Object, _, DirectHandle<String>>(locales).arrow().arrow().arrow(),
+        vector_of_with_size::<_, ConstVector<i8>>(string::c_str_i8(str_), string::length(str_)),
     )
 }
 
 impl SaveContext {
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).context = Handle::<Context>::new();
-        (*this).topmost_script_having_context = Handle::<Context>::new();
-        if !Isolate::context(isolate).base.is_null() {
-            (*this).context = Handle::<Context>::with_object(Isolate::context(isolate), isolate);
-        }
-        if !Isolate::topmost_script_having_context(isolate).base.is_null() {
-            (*this).topmost_script_having_context =
-                Handle::<Context>::with_object(Isolate::topmost_script_having_context(isolate), isolate);
-        }
-    }
-
     pub unsafe fn destroy(this: *mut Self) {
         Isolate::set_context(
             (*this).isolate,
@@ -6007,7 +5408,7 @@ impl Isolate {
         }
         let id = Context::recorder_context_id(context.arrow().arrow().arrow() as *const Context);
         if is_null_or_undefined(id) {
-            let _cmp = cmp_lt_impl_lhs::<usize>((*this).last_recorder_context_id, Smi::MAX_VALUE);
+            let _cmp = cmp_lt_impl_lhs((*this).last_recorder_context_id, Smi::MAX_VALUE);
             rt::check!(_cmp, v8_fatal, c"last_recorder_context_id_ < i::Smi::kMaxValue");
             Context::set_recorder_context_id(
                 context.arrow().arrow().arrow() as *mut Context,
@@ -6020,24 +5421,22 @@ impl Isolate {
                 ),
             );
             let _handle_scope = rt::scoped(v8_local_handle::HandleScope::new(this as *mut v8_isolate::Isolate));
-            let result = UnorderedMapContext::emplace_usize_ref(
+            let result = UnorderedMapContext::emplace_usize(
                 &raw mut (*this).recorder_context_id_map,
                 PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_9::<*mut usize, tuple_1_2<*mut usize>>(&raw mut (*this).last_recorder_context_id),
-                &mut forward_as_tuple_2::<
-                    *mut *mut v8_isolate::Isolate,
-                    Local<v8_context::Context>,
-                    tuple_2<*mut *mut v8_isolate::Isolate, *mut Local<v8_context::Context>>,
+                &mut forward_as_tuple_with_arg::<_, tuple_1_2<*mut usize>>(&raw mut (*this).last_recorder_context_id),
+                &mut forward_as_tuple_with_2_args::<
                     *mut v8_isolate::Isolate,
                     Local<v8_context::Context>,
+                    *mut *mut v8_isolate::Isolate,
+                    _,
+                    TupleIsolateMove,
                 >(
                     &mut (this as *mut v8_isolate::Isolate),
-                    &mut to_api_handle::<v8_context::Context>(
-                        DirectHandle::<Object>::from_direct_handle_native_context(context),
-                    ),
+                    &mut to_api_handle::<v8_context::Context>(DirectHandle::from_direct_handle_native_context(context)),
                 ),
             );
-            PersistentBase::<v8_context::Context>::set_weak_with_parameter_void(
+            PersistentBase::set_weak_with_parameter_void(
                 &raw mut (*result.first.arrow()).second as *mut PersistentBase<v8_context::Context>,
                 (*this).last_recorder_context_id as *mut rt::c_void,
                 Some(Self::remove_context_id_callback_c),
@@ -6053,15 +5452,13 @@ impl Isolate {
         this: *mut Self,
         id: RecorderContextId,
     ) -> MaybeLocal<v8_context::Context> {
-        let result = UnorderedMapContext::find_mut_usize(&raw mut (*this).recorder_context_id_map, &raw const id.id);
-        if unordered_map::eq::<usize, Global<v8_context::Context>>(
-            result,
-            UnorderedMapContext::end_mut(&raw mut (*this).recorder_context_id_map),
-        ) || (*result.arrow()).second.base.base.is_empty()
+        let result = UnorderedMapContext::find_mut_3(&raw mut (*this).recorder_context_id_map, &raw const id.id);
+        if unordered_map::eq(result, UnorderedMapContext::end_mut(&raw mut (*this).recorder_context_id_map))
+            || (*result.arrow()).second.base.base.is_empty()
         {
             return MaybeLocal::new();
         }
-        MaybeLocal::from_local(PersistentBase::<v8_context::Context>::get(
+        MaybeLocal::from_local(PersistentBase::get(
             &raw mut (*result.arrow()).second as *const PersistentBase<v8_context::Context>,
             this as *mut v8_isolate::Isolate,
         ))
@@ -6070,7 +5467,7 @@ impl Isolate {
     pub unsafe fn remove_context_id_callback(data: *const WeakCallbackInfoVoid) {
         let isolate = WeakCallbackInfoVoid::get_isolate(data) as *mut Self;
         let context_id = WeakCallbackInfoVoid::get_parameter(data) as usize;
-        UnorderedMapContext::erase_k_usize(&raw mut (*isolate).recorder_context_id_map, &raw const context_id);
+        UnorderedMapContext::erase_value_2(&raw mut (*isolate).recorder_context_id_map, &raw const context_id);
     }
 }
 
@@ -6083,15 +5480,15 @@ pub unsafe fn default_wasm_async_resolve_promise_callback(
 ) {
     rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::DoNotRunMicrotasks));
     let ret_: Maybe<bool> = if matches!(success, WasmAsyncSuccess::Success) {
-        PromiseResolver::resolve(Local::<PromiseResolver>::arrow(&raw const resolver), context, result)
+        PromiseResolver::resolve(Local::arrow(&raw const resolver), context, result)
     } else {
-        PromiseResolver::reject(Local::<PromiseResolver>::arrow(&raw const resolver), context, result)
+        PromiseResolver::reject(Local::arrow(&raw const resolver), context, result)
     };
     // It's guaranteed that no exceptions will be thrown by these
     // operations, but execution might be terminating.
     check!(
         (if ret_.is_just() {
-            Maybe::<bool>::from_just(&raw const ret_)
+            Maybe::from_just(&raw const ret_)
         } else {
             v8_isolate::Isolate::is_execution_terminating(isolate)
         }),

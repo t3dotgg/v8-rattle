@@ -4,6 +4,7 @@
 //
 // From include/cppgc/allocation.h
 
+use std::ptr;
 use crate::include::cppgc::allocation::{
     AdditionalBytes, AllocationDispatcher, AllocationDispatcher_2, CanContainMixins, MakeGarbageCollectedTrait,
     MakeGarbageCollectedTraitBase, MakeGarbageCollectedTraitInternal,
@@ -24,8 +25,7 @@ use crate::test_::unittests::heap::cppgc::allocation_unittest::{
 };
 use crate::test_::unittests::heap::cppgc::custom_spaces_unittest::{CustomGCedWithDoubleWordAlignment, CustomSpace1};
 use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{
-    EphemeronHolder, EphemeronHolderForKeyWithCallback, EphemeronHolderWithMixins, GCed, GCedWithMixin,
-    KeyWithCallback, Mixin,
+    EphemeronHolder, EphemeronHolderForKeyWithCallback, EphemeronHolderWithMixins, GCed, GCedWithMixin, KeyWithCallback,
 };
 use crate::test_::unittests::heap::cppgc::heap_unittest::{
     Cloner, ExpectAtomicPause, Foo, GCedExpectSweepingOnOwningThread,
@@ -323,7 +323,7 @@ impl MakeGarbageCollectedTrait<EphemeronHolder> {
             0,
         >(handle, size_of::<EphemeronHolder>());
         let object = memory as *mut EphemeronHolder;
-        EphemeronHolder::construct(object, *args, std::ptr::null_mut::<GCed>());
+        EphemeronHolder::construct(object, *args, ptr::null_mut());
         MakeGarbageCollectedTraitBase::<EphemeronHolder>::mark_object_as_fully_constructed(object as *const rt::c_void);
         object
     }
@@ -363,8 +363,8 @@ impl MakeGarbageCollectedTrait<EphemeronHolderWithMixins> {
         let object = memory as *mut EphemeronHolderWithMixins;
         EphemeronHolderWithMixins::construct(
             object,
-            if (*args).is_null() { std::ptr::null_mut::<Mixin>() } else { &raw mut (**args).base_mixin },
-            if (*args_2).is_null() { std::ptr::null_mut::<Mixin>() } else { &raw mut (**args_2).base_mixin },
+            if (*args).is_null() { ptr::null_mut() } else { &raw mut (**args).base_mixin },
+            if (*args_2).is_null() { ptr::null_mut() } else { &raw mut (**args_2).base_mixin },
         );
         MakeGarbageCollectedTraitBase::<EphemeronHolderWithMixins>::mark_object_as_fully_constructed(
             object as *const rt::c_void,
@@ -385,8 +385,8 @@ impl MakeGarbageCollectedTrait<EphemeronHolderWithMixins> {
         let object = memory as *mut EphemeronHolderWithMixins;
         EphemeronHolderWithMixins::construct(
             object,
-            if (*args).is_null() { std::ptr::null_mut::<Mixin>() } else { &raw mut (**args).base_mixin },
-            std::ptr::null_mut::<Mixin>(),
+            if (*args).is_null() { ptr::null_mut() } else { &raw mut (**args).base_mixin },
+            ptr::null_mut(),
         );
         MakeGarbageCollectedTraitBase::<EphemeronHolderWithMixins>::mark_object_as_fully_constructed(
             object as *const rt::c_void,
@@ -445,7 +445,7 @@ impl MakeGarbageCollectedTrait<GCedWithConstWeakMember> {
         let object = memory as *mut GCedWithConstWeakMember;
         GCedWithConstWeakMember::construct(
             object,
-            BasicPersistent::<GCedWithMembers, WeakPersistentPolicy>::to_g_ced_with_members_ptr(args),
+            BasicPersistent::<GCedWithMembers, WeakPersistentPolicy>::to_ptr_g_ced_with_members(args),
         );
         MakeGarbageCollectedTraitBase::<GCedWithConstWeakMember>::mark_object_as_fully_constructed(
             object as *const rt::c_void,
@@ -479,7 +479,7 @@ impl MakeGarbageCollectedTrait<LinkedNode> {
             0,
         >(handle, size_of::<LinkedNode>());
         let object = memory as *mut LinkedNode;
-        LinkedNode::construct(object, std::ptr::null_mut::<LinkedNode>());
+        LinkedNode::construct(object, ptr::null_mut());
         MakeGarbageCollectedTraitBase::<LinkedNode>::mark_object_as_fully_constructed(object as *const rt::c_void);
         object
     }
@@ -536,11 +536,7 @@ impl MakeGarbageCollectedTrait<SubClass> {
             0,
         >(handle, size_of::<SubClass>());
         let object = memory as *mut SubClass;
-        SubClass::construct(
-            object,
-            args,
-            BasicPersistent::<PointsBack, StrongPersistentPolicy>::to_points_back_ptr(args_2),
-        );
+        SubClass::construct(object, args, BasicPersistent::to_ptr(args_2));
         MakeGarbageCollectedTraitBase::<SubClass>::mark_object_as_fully_constructed(object as *const rt::c_void);
         object
     }
@@ -557,7 +553,7 @@ impl MakeGarbageCollectedTrait<SuperClass> {
             0,
         >(handle, size_of::<SuperClass>());
         let object = memory as *mut SuperClass;
-        SuperClass::construct(object, BasicPersistent::<PointsBack, StrongPersistentPolicy>::to_points_back_ptr(args));
+        SuperClass::construct(object, BasicPersistent::to_ptr(args));
         MakeGarbageCollectedTraitBase::<SuperClass>::mark_object_as_fully_constructed(object as *const rt::c_void);
         object
     }
@@ -604,7 +600,7 @@ impl MakeGarbageCollectedTrait<Foo> {
         handle: *mut AllocationHandle,
         additional_bytes: AdditionalBytes,
     ) -> *mut Foo {
-        let size_to_allocate: usize = size_of::<Foo>() + additional_bytes.value as usize;
+        let size_to_allocate: usize = size_of::<Foo>().wrapping_add(additional_bytes.value as usize);
         let memory = MakeGarbageCollectedTraitBase::<Foo>::allocate::<
             AllocationDispatcher<Foo, { CanContainMixins::No as i32 }>,
             0,

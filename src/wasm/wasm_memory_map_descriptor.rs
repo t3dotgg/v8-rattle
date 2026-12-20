@@ -7,7 +7,7 @@
 use crate::imports::{close, ftruncate, memfd_create, mmap};
 use crate::include::cppgc::allocation::{ConstructWithFd, make_garbage_collected_allocation_handle_7};
 use crate::include::cppgc::garbage_collected::GarbageCollected;
-use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
+use crate::include::cppgc::internal::finalizer_trait::Dtor;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_cppgc::CppHeap;
 use crate::include::v8_isolate::Isolate;
@@ -24,7 +24,7 @@ use crate::src::base::logging::{
     check, check_3, check_ge_2, check_le, cmp_eq_impl_i32_lhs, cmp_eq_impl_ptr_7, cmp_ne_impl_ptr_2, v8_fatal,
 };
 use crate::src::base::strong_alias::SharedFlag;
-use crate::src::copies::base::macros::round_up_x_isize;
+use crate::src::copies::base::macros::round_up_value_isize;
 use crate::src::execution::isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, direct_handle_tagged};
@@ -35,10 +35,9 @@ use crate::src::objects::tagged::Tagged;
 use crate::src::objects::templates::ObjectTemplateInfo;
 use crate::src::utils::allocation::get_array_buffer_page_allocator;
 use crate::src::wasm::wasm_objects;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_platform::PageAllocator;
-#[cfg(feature = "libv8.so")]
-use crate::include::cppgc::trace_trait::Trace;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -84,7 +83,7 @@ pub struct WasmMemoryMapDescriptorVtable {
 pub static WASM_MEMORY_MAP_DESCRIPTOR_VTABLE: rt::Const<(rt::VTable<WasmMemoryMapDescriptorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmMemoryMapDescriptorVtable {
             destroy: WasmMemoryMapDescriptor::destroy,
             delete: |p0| unsafe {
@@ -110,7 +109,7 @@ impl WasmMemoryMapDescriptor {
         (*this).file_descriptor = fd;
         (*this).size = size;
         (*this).fd_ownership = fd_ownership;
-        (*this).mapped_memory = Global::<WasmMemoryObject>::new();
+        (*this).mapped_memory = Global::new();
     }
 }
 
@@ -118,18 +117,18 @@ rt::forward!(WasmMemoryMapDescriptor as ConstructWithFd<i32, usize, FdOwnership>
 
 impl WasmMemoryMapDescriptor {
     pub unsafe fn destroy(this: *mut Self) {
-        PersistentBase::<WasmMemoryObject>::reset(&raw mut (*this).mapped_memory.base);
+        PersistentBase::reset(&raw mut (*this).mapped_memory.base);
         // TODO(crbug.com/339678654): Define a constant somewhere in the platform
         // instead of hardcoding -1 here.
         if matches!((*this).fd_ownership, FdOwnership::AnonymousFdOwnedByV8) && (*this).file_descriptor != -1 {
             close((*this).file_descriptor);
         }
-        Global::<WasmMemoryObject>::destroy(&raw mut (*this).mapped_memory);
+        Global::destroy(&raw mut (*this).mapped_memory);
         ObjectWrappable::destroy(this as *mut ObjectWrappable);
     }
 }
 
-rt::forward!(WasmMemoryMapDescriptor as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
+rt::forward!(WasmMemoryMapDescriptor as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 impl WasmMemoryMapDescriptor {
     /// Trace method for Oilpan garbage collection.
@@ -145,26 +144,25 @@ impl WasmMemoryMapDescriptor {
         mut fd_ownership: FdOwnership,
     ) -> Local<Object> {
         check_3!(V8_FLAGS.wasm_memory_control, c"v8_flags.wasm_memory_control");
-        let cpp_descriptor =
-            make_garbage_collected_allocation_handle_7::<i32, usize, FdOwnership, Self, *mut usize, *mut FdOwnership>(
-                CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate)),
-                &raw mut fd,
-                &raw mut size,
-                &raw mut fd_ownership,
-            );
+        let cpp_descriptor = make_garbage_collected_allocation_handle_7::<Self, _, _, _, _, _>(
+            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate)),
+            &raw mut fd,
+            &raw mut size,
+            &raw mut fd_ownership,
+        );
         if wrapper.base.base.is_empty() {
             let i_isolate = isolate as *mut isolate::Isolate;
             let templ = Utils::to_local_object_template_info(direct_handle_tagged::<
-                Tagged<ObjectTemplateInfo>,
                 ObjectTemplateInfo,
+                Tagged<ObjectTemplateInfo>,
             >(
                 Context::wasm_memory_map_descriptor_template(
                     isolate::Isolate::native_context(i_isolate).arrow().arrow() as *const Context,
                 ),
                 i_isolate,
             ));
-            wrapper = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-                Local::<ObjectTemplate>::arrow(&raw const templ),
+            wrapper = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+                Local::arrow(&raw const templ),
                 Isolate::get_current_context(isolate),
             ));
         }
@@ -206,7 +204,7 @@ impl WasmMemoryMapDescriptor {
     ) -> usize {
         check_3!(V8_FLAGS.wasm_memory_control, c"v8_flags.wasm_memory_control");
         if !(*this).mapped_memory.base.base.is_empty() {
-            Isolate::throw_error::<51, 51>(
+            Isolate::throw_error::<51, _>(
                 isolate,
                 rt::literal(b"WasmMemoryMapDescriptor::Map called more than once\0"),
             );
@@ -216,9 +214,7 @@ impl WasmMemoryMapDescriptor {
             CppGCManagedPtr<BackingStore>,
             backing_store = wasm_objects::WasmMemoryObject::backing_store(memory.arrow().arrow().arrow())
         );
-        if *SharedFlag::to_bool(&BackingStore::is_shared(CppGCManagedPtr::<BackingStore>::arrow_mut(
-            &raw mut backing_store,
-        ))) {
+        if *SharedFlag::to_ref(&BackingStore::is_shared(CppGCManagedPtr::arrow_mut(&raw mut backing_store))) {
             // TODO(ahaas): Handle concurrent calls to `MapDescriptor`. To prevent
             // concurrency issues, we disable `MapDescriptor` for shared wasm memories
             // so far.
@@ -229,15 +225,14 @@ impl WasmMemoryMapDescriptor {
             // we need to test it.
             return 0;
         }
-        let target = (BackingStore::buffer_start(CppGCManagedPtr::<BackingStore>::arrow_mut(&raw mut backing_store))
-            as *mut u8)
-            .add(offset);
+        let target =
+            (BackingStore::buffer_start(CppGCManagedPtr::arrow_mut(&raw mut backing_store)) as *mut u8).add(offset);
         rt::local!(stat_for_size, stat);
         if fstat(Self::file_descriptor(this), stat_for_size) == -1 {
             // Could not determine file size.
             return 0;
         }
-        let size = round_up_x_isize(
+        let size = round_up_value_isize(
             (*stat_for_size).st_size,
             PageAllocator::allocate_page_size(get_array_buffer_page_allocator()) as isize,
         ) as usize;
@@ -246,10 +241,7 @@ impl WasmMemoryMapDescriptor {
             return 0;
         }
         if size.wrapping_add(offset)
-            > BackingStore::byte_length(
-                CppGCManagedPtr::<BackingStore>::arrow_mut(&raw mut backing_store),
-                MEMORY_ORDER_RELAXED,
-            )
+            > BackingStore::byte_length(CppGCManagedPtr::arrow_mut(&raw mut backing_store), MEMORY_ORDER_RELAXED)
         {
             return 0;
         }
@@ -257,14 +249,14 @@ impl WasmMemoryMapDescriptor {
         if ret_val == usize::MAX as *mut rt::c_void {
             return 0;
         }
-        let _cmp = cmp_eq_impl_ptr_7::<rt::c_void, u8>(ret_val, target);
+        let _cmp = cmp_eq_impl_ptr_7(ret_val, target);
         rt::check!(_cmp, v8_fatal, c"ret_val == target");
-        PersistentBase::<WasmMemoryObject>::reset_with_isolate(
+        PersistentBase::reset_with_isolate(
             &raw mut (*this).mapped_memory.base,
             isolate,
             &Utils::to_local_wasm_memory_object(memory),
         );
-        PersistentBase::<WasmMemoryObject>::set_weak(&raw mut (*this).mapped_memory.base);
+        PersistentBase::set_weak(&raw mut (*this).mapped_memory.base);
         (*this).size = size;
         (*this).offset = offset;
         size
@@ -277,13 +269,11 @@ impl WasmMemoryMapDescriptor {
         if (*this).mapped_memory.base.base.is_empty() {
             return false;
         }
-        let memory = Utils::open_direct_handle_wasm_memory_object(Local::<WasmMemoryObject>::deref(&PersistentBase::<
-            WasmMemoryObject,
-        >::get(
+        let memory = Utils::open_direct_handle_wasm_memory_object(Local::deref(&PersistentBase::get(
             &raw const (*this).mapped_memory.base,
             isolate,
         )));
-        PersistentBase::<WasmMemoryObject>::reset(&raw mut (*this).mapped_memory.base);
+        PersistentBase::reset(&raw mut (*this).mapped_memory.base);
         check!(!memory.is_null(), c"!memory.is_null()");
         rt::scoped!(
             CppGCManagedPtr<BackingStore>,
@@ -293,9 +283,7 @@ impl WasmMemoryMapDescriptor {
         // still pass.
         check!(!wasm_objects::WasmMemoryObject::is_memory64(memory.arrow().arrow().arrow()), c"!memory->is_memory64()");
         check!(
-            !*SharedFlag::to_bool(&BackingStore::is_shared(CppGCManagedPtr::<BackingStore>::arrow_mut(
-                &raw mut backing_store
-            ))),
+            !*SharedFlag::to_ref(&BackingStore::is_shared(CppGCManagedPtr::arrow_mut(&raw mut backing_store))),
             c"!backing_store->is_shared()"
         );
         let _cmp = cmp_eq_impl_i32_lhs::<usize>(
@@ -306,19 +294,15 @@ impl WasmMemoryMapDescriptor {
         check_ge_2!((*this).size.wrapping_add((*this).offset), (*this).size, c"size_ + offset_ >= size_");
         check_le!(
             (*this).size.wrapping_add((*this).offset),
-            BackingStore::byte_length(
-                CppGCManagedPtr::<BackingStore>::arrow_mut(&raw mut backing_store),
-                MEMORY_ORDER_RELAXED
-            ),
+            BackingStore::byte_length(CppGCManagedPtr::arrow_mut(&raw mut backing_store), MEMORY_ORDER_RELAXED),
             c"size_ + offset_ <= backing_store->byte_length()"
         );
-        let target = (BackingStore::buffer_start(CppGCManagedPtr::<BackingStore>::arrow_mut(&raw mut backing_store))
-            as *mut u8)
+        let target = (BackingStore::buffer_start(CppGCManagedPtr::arrow_mut(&raw mut backing_store)) as *mut u8)
             .add((*this).offset);
         let ret_val = mmap(target as *mut rt::c_void, (*this).size, 1 | 2, 0x10 | 1 | 0x20, -1, 0);
-        let _cmp = cmp_ne_impl_ptr_2::<rt::c_void>(ret_val, usize::MAX as *mut rt::c_void);
+        let _cmp = cmp_ne_impl_ptr_2(ret_val, usize::MAX as *mut rt::c_void);
         rt::check!(_cmp, v8_fatal, c"ret_val != ((void *) -1)");
-        let _cmp = cmp_eq_impl_ptr_7::<rt::c_void, u8>(ret_val, target);
+        let _cmp = cmp_eq_impl_ptr_7(ret_val, target);
         rt::check!(_cmp, v8_fatal, c"ret_val == target");
         true
     }

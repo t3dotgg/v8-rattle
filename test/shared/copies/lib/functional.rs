@@ -9,10 +9,11 @@
 //
 // From third_party/libc++/src/include/__functional/function.h, third_party/libc++/src/include/__functional/invoke.h
 
+use std::marker::PhantomData;
 use crate::include::v8_local_handle::MaybeLocal;
 use crate::include::v8_value::Value;
 use crate::lib::functional::{__is_null, __policy, __policy_func, __policy_storage, function, function_4};
-use crate::lib::type_traits::{__invoke_r_2, false_type};
+use crate::lib::type_traits::{__invoke_r_ref_2, false_type};
 use crate::lib::variant::monostate;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::compiler::code_assembler::CodeAssemblerState;
@@ -38,15 +39,8 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut Zone) -> *mut CallDes
         __buf: *const __policy_storage,
         __args: *mut Zone,
     ) -> *mut CallDescriptor {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeAssemblerTesterClosure_2;
-        __invoke_r_2::<
-            *mut CodeAssemblerTesterClosure_2,
-            *mut Zone,
-            *mut CallDescriptor,
-            CodeAssemblerTesterClosure_2,
-            *mut Zone,
-            0,
-        >(func, __args)
+        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeAssemblerTesterClosure_3;
+        __invoke_r_ref_2::<*mut CallDescriptor, *mut Zone, _, _, _, 0>(func, __args)
     }
 
     #[inline]
@@ -54,33 +48,26 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut Zone) -> *mut CallDes
         __buf: *const __policy_storage,
         __args: *mut Zone,
     ) -> *mut CallDescriptor {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeAssemblerTesterClosure_3;
-        __invoke_r_2::<
-            *mut CodeAssemblerTesterClosure_3,
-            *mut Zone,
-            *mut CallDescriptor,
-            CodeAssemblerTesterClosure_3,
-            *mut Zone,
-            0,
-        >(func, __args)
+        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeAssemblerTesterClosure_5;
+        __invoke_r_ref_2::<*mut CallDescriptor, *mut Zone, _, _, _, 0>(func, __args)
     }
 
     #[inline]
     pub unsafe fn construct_from_code_assembler_tester_closure(
         this: *mut Self,
-        __f: *mut CodeAssemblerTesterClosure_2,
+        __f: *mut CodeAssemblerTesterClosure_3,
     ) {
         (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CodeAssemblerTesterClosure_2>(__f) {
+        if __is_null::<*const CodeAssemblerTesterClosure_3>(__f) {
             return;
         }
         (*this).__func = Some(Self::__call_func_code_assembler_tester_closure_zone);
-        (*this).__policy = __policy::__create::<CodeAssemblerTesterClosure_2>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut CodeAssemblerTesterClosure_2, *__f);
+        (*this).__policy = __policy::__create::<CodeAssemblerTesterClosure_3>();
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
+            rt::new_at(&raw mut (*this).__buf.__small as *mut CodeAssemblerTesterClosure_3, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<CodeAssemblerTesterClosure_2>()) as *mut CodeAssemblerTesterClosure_2,
+                rt::operator_new(size_of::<CodeAssemblerTesterClosure_3>()) as *mut CodeAssemblerTesterClosure_3,
                 *__f,
             ) as *mut rt::c_void;
         }
@@ -89,19 +76,19 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut Zone) -> *mut CallDes
     #[inline]
     pub unsafe fn construct_from_code_assembler_tester_closure_2(
         this: *mut Self,
-        __f: *mut CodeAssemblerTesterClosure_3,
+        __f: *mut CodeAssemblerTesterClosure_5,
     ) {
         (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CodeAssemblerTesterClosure_3>(__f) {
+        if __is_null::<*const CodeAssemblerTesterClosure_5>(__f) {
             return;
         }
         (*this).__func = Some(Self::__call_func_code_assembler_tester_closure_zone_2);
-        (*this).__policy = __policy::__create::<CodeAssemblerTesterClosure_3>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut CodeAssemblerTesterClosure_3, *__f);
+        (*this).__policy = __policy::__create::<CodeAssemblerTesterClosure_5>();
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
+            rt::new_at(&raw mut (*this).__buf.__small as *mut CodeAssemblerTesterClosure_5, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<CodeAssemblerTesterClosure_3>()) as *mut CodeAssemblerTesterClosure_3,
+                rt::operator_new(size_of::<CodeAssemblerTesterClosure_5>()) as *mut CodeAssemblerTesterClosure_5,
                 *__f,
             ) as *mut rt::c_void;
         }
@@ -114,7 +101,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, Builtin, *mut Handle<Code>
         p1: Builtin,
         p2: *mut Handle<Code>,
     ) {
-        Self::__call_func_5::<Builtin, Handle<Code>, CodeAssemblerTesterClosure_4>(p0, p1, *p2)
+        Self::__call_func_with_2_args_2::<CodeAssemblerTesterClosure_2, _, _>(p0, p1, *p2)
     }
 
     pub unsafe fn __call_func_plain_code_assembler_tester_closure_2(
@@ -122,25 +109,25 @@ impl __policy_func<unsafe fn(*const __policy_storage, Builtin, *mut Handle<Code>
         p1: Builtin,
         p2: *mut Handle<Code>,
     ) {
-        Self::__call_func_5::<Builtin, Handle<Code>, CodeAssemblerTesterClosure_5>(p0, p1, *p2)
+        Self::__call_func_with_2_args_2::<CodeAssemblerTesterClosure_4, _, _>(p0, p1, *p2)
     }
 
     #[inline]
     pub unsafe fn construct_from_code_assembler_tester_closure_4(
         this: *mut Self,
-        __f: *mut CodeAssemblerTesterClosure_4,
+        __f: *mut CodeAssemblerTesterClosure_2,
     ) {
         (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CodeAssemblerTesterClosure_4>(__f) {
+        if __is_null::<*const CodeAssemblerTesterClosure_2>(__f) {
             return;
         }
         (*this).__func = Some(Self::__call_func_plain_code_assembler_tester_closure);
-        (*this).__policy = __policy::__create::<CodeAssemblerTesterClosure_4>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut CodeAssemblerTesterClosure_4, *__f);
+        (*this).__policy = __policy::__create::<CodeAssemblerTesterClosure_2>();
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
+            rt::new_at(&raw mut (*this).__buf.__small as *mut CodeAssemblerTesterClosure_2, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<CodeAssemblerTesterClosure_4>()) as *mut CodeAssemblerTesterClosure_4,
+                rt::operator_new(size_of::<CodeAssemblerTesterClosure_2>()) as *mut CodeAssemblerTesterClosure_2,
                 *__f,
             ) as *mut rt::c_void;
         }
@@ -149,19 +136,19 @@ impl __policy_func<unsafe fn(*const __policy_storage, Builtin, *mut Handle<Code>
     #[inline]
     pub unsafe fn construct_from_code_assembler_tester_closure_5(
         this: *mut Self,
-        __f: *mut CodeAssemblerTesterClosure_5,
+        __f: *mut CodeAssemblerTesterClosure_4,
     ) {
         (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CodeAssemblerTesterClosure_5>(__f) {
+        if __is_null::<*const CodeAssemblerTesterClosure_4>(__f) {
             return;
         }
         (*this).__func = Some(Self::__call_func_plain_code_assembler_tester_closure_2);
-        (*this).__policy = __policy::__create::<CodeAssemblerTesterClosure_5>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut CodeAssemblerTesterClosure_5, *__f);
+        (*this).__policy = __policy::__create::<CodeAssemblerTesterClosure_4>();
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
+            rt::new_at(&raw mut (*this).__buf.__small as *mut CodeAssemblerTesterClosure_4, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<CodeAssemblerTesterClosure_5>()) as *mut CodeAssemblerTesterClosure_5,
+                rt::operator_new(size_of::<CodeAssemblerTesterClosure_4>()) as *mut CodeAssemblerTesterClosure_4,
                 *__f,
             ) as *mut rt::c_void;
         }
@@ -194,7 +181,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut CodeAssemblerState)> 
         }
         (*this).__func = Some(Self::__call_func_code_assembler_tester_closure_code_assembler_state);
         (*this).__policy = __policy::__create::<CodeAssemblerTesterClosure_7>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             &raw mut (*this).__buf.__small as *mut CodeAssemblerTesterClosure_7;
         } else {
             *(*this).__buf.__large() = rt::operator_new(size_of::<CodeAssemblerTesterClosure_7>());
@@ -212,7 +199,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut CodeAssemblerState)> 
         }
         (*this).__func = Some(Self::__call_func_code_assembler_tester_closure_code_assembler_state_2);
         (*this).__policy = __policy::__create::<CodeAssemblerTesterClosure_8>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             &raw mut (*this).__buf.__small as *mut CodeAssemblerTesterClosure_8;
         } else {
             *(*this).__buf.__large() = rt::operator_new(size_of::<CodeAssemblerTesterClosure_8>());
@@ -303,9 +290,7 @@ impl function_4<*const Node, *const ObservableNodeState, i32> {
 
 impl rt::Destroy for function<*const __policy_storage, *const Node> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut function<*const __policy_storage, *const Node>) {
-        function::<*const __policy_storage, *const Node>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut function<*const __policy_storage, *const Node>) { function::destroy(this) }
 }
 
 #[inline]

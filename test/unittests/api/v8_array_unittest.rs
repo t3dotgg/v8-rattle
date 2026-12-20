@@ -4,10 +4,10 @@
 //
 // From test/unittests/api/v8-array-unittest.cc
 
+use std::ptr;
 use crate::imports::strcmp;
 use crate::include::v8_container::{Array, CallbackResult};
 use crate::include::v8_context::Context;
-use crate::include::v8_data::Data;
 use crate::include::v8_function_callback::{PropertyCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::{GarbageCollectionType, Isolate};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
@@ -27,7 +27,7 @@ use crate::lib::string::{eq_str, string};
 use crate::lib::vector::{VectorU32PairString, vector};
 use crate::src::api::api::{Utils, validate_callback_info_value_property_callback_info};
 use crate::src::base::logging::{
-    check, check_eq, check_eq_2, check_eq_3, cmp_eq_impl_8, cmp_eq_impl_i32, cmp_eq_impl_i32_2, cmp_eq_impl_i32_lhs,
+    check, check_eq, check_eq_2, check_eq_3, cmp_eq_impl_10, cmp_eq_impl_i32, cmp_eq_impl_i32_2, cmp_eq_impl_i32_lhs,
     unreachable, v8_fatal,
 };
 use crate::src::copies::base::logging::{cmp_eq_impl_elements_kind, cmp_eq_impl_f64};
@@ -64,10 +64,10 @@ impl ArrayTestIterateEmptyTest {
             ArrayTestIterateEmptyTestTestBodyClosure::to_fn(&ArrayTestIterateEmptyTestTestBodyClosure { _empty: 0 });
         check!(
             Array::iterate(
-                Local::<Array>::arrow(&raw const array),
+                Local::arrow(&raw const array),
                 TestWithContext::context(this as *const TestWithContext),
                 unreachable_callback,
-                std::ptr::null_mut::<rt::c_void>()
+                ptr::null_mut()
             )
             .is_just(),
             c"array->Iterate(context(), unreachable_callback, nullptr).IsJust()"
@@ -80,12 +80,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IterateEmpty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -103,11 +103,8 @@ pub unsafe fn start_test_info() {
                 23,
             ),
             UniquePtrArrayTestIterateEmptyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ArrayTestIterateEmptyTest>,
-                    UniquePtrArrayTestIterateEmptyTest,
-                >(
-                    TestFactoryImpl::<ArrayTestIterateEmptyTest>::new_array_test_iterate_empty_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrArrayTestIterateEmptyTest>(
+                    TestFactoryImpl::<ArrayTestIterateEmptyTest>::new_array_test_iterate_empty_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -124,7 +121,7 @@ pub struct ArrayTestIterateEmptyTestTestBodyClosure {
 impl ArrayTestIterateEmptyTestTestBodyClosure {
     #[inline]
     pub unsafe fn __invoke(index: u32, element: Local<Value>, data: *mut rt::c_void) -> CallbackResult {
-        Self::call(std::ptr::null::<Self>(), index, element, data)
+        Self::call(ptr::null(), index, element, data)
     }
 
     pub unsafe fn __invoke_plain(p0: u32, p1: usize, p2: *mut rt::c_void) -> i32 {
@@ -169,7 +166,7 @@ pub struct ArrayTestIterateEmptyTestVtable {
 pub static ARRAY_TEST_ITERATE_EMPTY_TEST_VTABLE: rt::Const<(rt::VTable<ArrayTestIterateEmptyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ArrayTestIterateEmptyTestVtable {
             destroy: ArrayTestIterateEmptyTest::destroy,
             delete: |p0| unsafe {
@@ -208,8 +205,8 @@ impl ArrayTestIterateOneElementTest {
         ));
         let index: u32 = 3;
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_u32(
-                Local::<Array>::arrow(&raw const smi_array) as *mut Object,
+            Maybe::from_just_move(&mut Object::set_u32(
+                Local::arrow(&raw const smi_array) as *mut Object,
                 TestWithContext::context(this as *const TestWithContext),
                 index,
                 smi
@@ -222,7 +219,7 @@ impl ArrayTestIterateOneElementTest {
             });
         check!(
             Array::iterate(
-                Local::<Array>::arrow(&raw const smi_array),
+                Local::arrow(&raw const smi_array),
                 TestWithContext::context(this as *const TestWithContext),
                 smi_callback,
                 &raw mut data as *mut rt::c_void
@@ -230,15 +227,15 @@ impl ArrayTestIterateOneElementTest {
             .is_just(),
             c"smi_array->Iterate(context(), smi_callback, &data).IsJust()"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<u32>(index + 1, data.invocation_count);
+        let _cmp = cmp_eq_impl_i32_lhs(index + 1, data.invocation_count);
         rt::check!(_cmp, v8_fatal, c"kIndex + 1 == data.invocation_count");
         let double = Local::<Value>::from_local_number(Number::make_f64(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             1.5,
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_u32(
-                Local::<Array>::arrow(&raw const double_array) as *mut Object,
+            Maybe::from_just_move(&mut Object::set_u32(
+                Local::arrow(&raw const double_array) as *mut Object,
                 TestWithContext::context(this as *const TestWithContext),
                 index,
                 double
@@ -251,7 +248,7 @@ impl ArrayTestIterateOneElementTest {
             });
         check!(
             Array::iterate(
-                Local::<Array>::arrow(&raw const double_array),
+                Local::arrow(&raw const double_array),
                 TestWithContext::context(this as *const TestWithContext),
                 double_callback,
                 &raw mut data as *mut rt::c_void
@@ -260,14 +257,14 @@ impl ArrayTestIterateOneElementTest {
             c"double_array->Iterate(context(), double_callback, &data).IsJust()"
         );
         // An "object" in the ElementsKind sense.
-        let object = Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<4, 4>(
+        let object = Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<4, _>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             rt::literal(b"foo\0"),
             NewStringType::Normal,
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_u32(
-                Local::<Array>::arrow(&raw const object_array) as *mut Object,
+            Maybe::from_just_move(&mut Object::set_u32(
+                Local::arrow(&raw const object_array) as *mut Object,
                 TestWithContext::context(this as *const TestWithContext),
                 index,
                 object
@@ -280,7 +277,7 @@ impl ArrayTestIterateOneElementTest {
             });
         check!(
             Array::iterate(
-                Local::<Array>::arrow(&raw const object_array),
+                Local::arrow(&raw const object_array),
                 TestWithContext::context(this as *const TestWithContext),
                 object_callback,
                 &raw mut data as *mut rt::c_void
@@ -288,16 +285,16 @@ impl ArrayTestIterateOneElementTest {
             .is_just(),
             c"object_array->Iterate(context(), object_callback, &data).IsJust()"
         );
-        let zero = String::new_from_utf8_literal_with_type::<2, 2>(
+        let zero = String::new_from_utf8_literal_with_type::<2, _>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             rt::literal(b"0\0"),
             NewStringType::Normal,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::define_own_property(
-                Local::<Array>::arrow(&raw const dictionary_array) as *mut Object,
+            Maybe::from_just_move(&mut Object::define_own_property(
+                Local::arrow(&raw const dictionary_array) as *mut Object,
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Name>::from_local(zero),
+                Local::from_local(zero),
                 smi,
                 READ_ONLY
             )),
@@ -309,7 +306,7 @@ impl ArrayTestIterateOneElementTest {
             });
         check!(
             Array::iterate(
-                Local::<Array>::arrow(&raw const dictionary_array),
+                Local::arrow(&raw const dictionary_array),
                 TestWithContext::context(this as *const TestWithContext),
                 dictionary_callback,
                 &raw mut data as *mut rt::c_void
@@ -325,12 +322,12 @@ pub static ARRAY_TEST_ITERATE_ONE_ELEMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_array_test_iterate_one_element_test_test_info() {
     *ARRAY_TEST_ITERATE_ONE_ELEMENT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IterateOneElement".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -348,10 +345,7 @@ pub unsafe fn start_array_test_iterate_one_element_test_test_info() {
                 33,
             ),
             UniquePtrArrayTestIterateOneElementTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ArrayTestIterateOneElementTest>,
-                    UniquePtrArrayTestIterateOneElementTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrArrayTestIterateOneElementTest>(
                     TestFactoryImpl::<ArrayTestIterateOneElementTest>::new_array_test_iterate_one_element_test(),
                 ))
                 .0,
@@ -378,7 +372,7 @@ pub struct ArrayTestIterateOneElementTestTestBodyClosure {
 impl ArrayTestIterateOneElementTestTestBodyClosure {
     #[inline]
     pub unsafe fn __invoke(index: u32, element: Local<Value>, data: *mut rt::c_void) -> CallbackResult {
-        Self::call(std::ptr::null::<Self>(), index, element, data)
+        Self::call(ptr::null(), index, element, data)
     }
 
     pub unsafe fn __invoke_plain(p0: u32, p1: usize, p2: *mut rt::c_void) -> i32 {
@@ -396,15 +390,12 @@ impl ArrayTestIterateOneElementTestTestBodyClosure {
         check_eq!(42, (*d).sentinel, c"42 == d->sentinel");
         (*d).invocation_count = (*d).invocation_count.wrapping_add(1);
         if index != 3 {
-            check!(Value::is_undefined(Local::<Value>::arrow(&raw const element)), c"element->IsUndefined()");
+            check!(Value::is_undefined(Local::arrow(&raw const element)), c"element->IsUndefined()");
             return CallbackResult::Continue;
         }
         let _cmp = cmp_eq_impl_f64(
             333,
-            Maybe::<f64>::from_just_move(&mut Value::number_value(
-                Local::<Value>::arrow(&raw const element),
-                (*d).context,
-            )),
+            Maybe::from_just_move(&mut Value::number_value(Local::arrow(&raw const element), (*d).context)),
         );
         rt::check!(_cmp, v8_fatal, c"333 == element->NumberValue(d->context).FromJust()");
         CallbackResult::Continue
@@ -420,7 +411,7 @@ pub struct ArrayTestIterateOneElementTestTestBodyClosure_2 {
 impl ArrayTestIterateOneElementTestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn __invoke(index: u32, element: Local<Value>, data: *mut rt::c_void) -> CallbackResult {
-        Self::call(std::ptr::null::<Self>(), index, element, data)
+        Self::call(ptr::null(), index, element, data)
     }
 
     pub unsafe fn __invoke_plain(p0: u32, p1: usize, p2: *mut rt::c_void) -> i32 {
@@ -437,15 +428,12 @@ impl ArrayTestIterateOneElementTestTestBodyClosure_2 {
         let d = data as *mut ArrayTestIterateOneElementTestTestBodyData;
         check_eq!(42, (*d).sentinel, c"42 == d->sentinel");
         if index != 3 {
-            check!(Value::is_undefined(Local::<Value>::arrow(&raw const element)), c"element->IsUndefined()");
+            check!(Value::is_undefined(Local::arrow(&raw const element)), c"element->IsUndefined()");
             return CallbackResult::Continue;
         }
         let _cmp = logging::cmp_eq_impl_f64(
             1.5,
-            Maybe::<f64>::from_just_move(&mut Value::number_value(
-                Local::<Value>::arrow(&raw const element),
-                (*d).context,
-            )),
+            Maybe::from_just_move(&mut Value::number_value(Local::arrow(&raw const element), (*d).context)),
         );
         rt::check!(_cmp, v8_fatal, c"1.5 == element->NumberValue(d->context).FromJust()");
         CallbackResult::Continue
@@ -461,7 +449,7 @@ pub struct ArrayTestIterateOneElementTestTestBodyClosure_3 {
 impl ArrayTestIterateOneElementTestTestBodyClosure_3 {
     #[inline]
     pub unsafe fn __invoke(index: u32, element: Local<Value>, data: *mut rt::c_void) -> CallbackResult {
-        Self::call(std::ptr::null::<Self>(), index, element, data)
+        Self::call(ptr::null(), index, element, data)
     }
 
     pub unsafe fn __invoke_plain(p0: u32, p1: usize, p2: *mut rt::c_void) -> i32 {
@@ -478,22 +466,19 @@ impl ArrayTestIterateOneElementTestTestBodyClosure_3 {
         let d = data as *mut ArrayTestIterateOneElementTestTestBodyData;
         check_eq!(42, (*d).sentinel, c"42 == d->sentinel");
         if index != 3 {
-            check!(Value::is_undefined(Local::<Value>::arrow(&raw const element)), c"element->IsUndefined()");
+            check!(Value::is_undefined(Local::arrow(&raw const element)), c"element->IsUndefined()");
             return CallbackResult::Continue;
         }
-        let _cmp = cmp_eq_impl_8(3, index);
+        let _cmp = cmp_eq_impl_10(3, index);
         rt::check!(_cmp, v8_fatal, c"kIndex == index");
-        let str_ = MaybeLocal::<String>::to_local_checked(&mut Value::to_string(
-            Local::<Value>::arrow(&raw const element),
-            (*d).context,
-        ));
+        let str_ = MaybeLocal::to_local_checked(&mut Value::to_string(Local::arrow(&raw const element), (*d).context));
         check_eq_2!(
             t,
             0,
             strcmp(
                 c"foo".as_ptr(),
                 Utf8Value::deref_mut({
-                    Utf8Value::construct(t.p(), (*d).isolate, Local::<Value>::from_local(str_));
+                    Utf8Value::construct(t.p(), (*d).isolate, Local::from_local(str_));
                     t.live()
                 })
             ),
@@ -512,7 +497,7 @@ pub struct ArrayTestIterateOneElementTestTestBodyClosure_4 {
 impl ArrayTestIterateOneElementTestTestBodyClosure_4 {
     #[inline]
     pub unsafe fn __invoke(index: u32, element: Local<Value>, data: *mut rt::c_void) -> CallbackResult {
-        Self::call(std::ptr::null::<Self>(), index, element, data)
+        Self::call(ptr::null(), index, element, data)
     }
 
     pub unsafe fn __invoke_plain(p0: u32, p1: usize, p2: *mut rt::c_void) -> i32 {
@@ -532,10 +517,7 @@ impl ArrayTestIterateOneElementTestTestBodyClosure_4 {
         rt::check!(_cmp, v8_fatal, c"0 == index");
         let _cmp = cmp_eq_impl_f64(
             333,
-            Maybe::<f64>::from_just_move(&mut Value::number_value(
-                Local::<Value>::arrow(&raw const element),
-                (*d).context,
-            )),
+            Maybe::from_just_move(&mut Value::number_value(Local::arrow(&raw const element), (*d).context)),
         );
         rt::check!(_cmp, v8_fatal, c"333 == element->NumberValue(d->context).FromJust()");
         CallbackResult::Continue
@@ -569,7 +551,7 @@ pub struct ArrayTestIterateOneElementTestVtable {
 pub static ARRAY_TEST_ITERATE_ONE_ELEMENT_TEST_VTABLE: rt::Const<(rt::VTable<ArrayTestIterateOneElementTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ArrayTestIterateOneElementTestVtable {
             destroy: ArrayTestIterateOneElementTest::destroy,
             delete: |p0| unsafe {
@@ -586,17 +568,17 @@ pub static ARRAY_TEST_ITERATE_ONE_ELEMENT_TEST_VTABLE: rt::Const<(rt::VTable<Arr
 pub unsafe fn get_element(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
     check!(validate_callback_info_value_property_callback_info(info), c"i::ValidateCallbackInfo(info)");
     let isolate = PropertyCallbackInfo::<Value>::get_isolate(info);
-    let zero_str = String::new_from_utf8_literal_with_type::<2, 2>(isolate, rt::literal(b"0\0"), NewStringType::Normal);
+    let zero_str = String::new_from_utf8_literal_with_type::<2, _>(isolate, rt::literal(b"0\0"), NewStringType::Normal);
     let zero_num = Local::<Value>::from_local_number(Number::make_i32(isolate, 123));
     check!(
-        Maybe::<bool>::from_just_move(&mut Value::equals(
-            Local::<Name>::arrow(&raw const name) as *const Value,
+        Maybe::from_just_move(&mut Value::equals(
+            Local::arrow(&raw const name) as *const Value,
             Isolate::get_current_context(isolate),
-            Local::<Value>::from_local(zero_str)
+            Local::from_local(zero_str)
         )),
         c"name->Equals(isolate->GetCurrentContext(), zero_str).FromJust()"
     );
-    ReturnValue::<Value>::set_local::<Value>(&mut PropertyCallbackInfo::<Value>::get_return_value(info), zero_num);
+    ReturnValue::set_local(&mut PropertyCallbackInfo::<Value>::get_return_value(info), zero_num);
 }
 
 pub unsafe fn get_element_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
@@ -619,19 +601,19 @@ impl ArrayTestIterateAccessorElementsTest {
             context: TestWithContext::context(this as *const TestWithContext),
             isolate: TestWithIsolate::isolate(this as *const TestWithIsolate),
         };
-        let zero = String::new_from_utf8_literal_with_type::<2, 2>(
+        let zero = String::new_from_utf8_literal_with_type::<2, _>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             rt::literal(b"0\0"),
             NewStringType::Normal,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_native_data_property(
-                Local::<Array>::arrow(&raw const array) as *mut Object,
+            Maybe::from_just_move(&mut Object::set_native_data_property(
+                Local::arrow(&raw const array) as *mut Object,
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Name>::from_local(zero),
+                Local::from_local(zero),
                 Some(get_element_plain),
                 None,
-                Local::<Data>::new(),
+                Local::new(),
                 NONE,
                 SideEffectType::HasSideEffect,
                 SideEffectType::HasSideEffect
@@ -643,7 +625,7 @@ impl ArrayTestIterateAccessorElementsTest {
         );
         check!(
             Array::iterate(
-                Local::<Array>::arrow(&raw const array),
+                Local::arrow(&raw const array),
                 TestWithContext::context(this as *const TestWithContext),
                 callback,
                 &raw mut data as *mut rt::c_void
@@ -661,7 +643,7 @@ pub static ARRAY_TEST_ITERATE_ACCESSOR_ELEMENTS_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_array_test_iterate_accessor_elements_test_test_info() {
     *ARRAY_TEST_ITERATE_ACCESSOR_ELEMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IterateAccessorElements".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), 123), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), 123), UniquePtrArrayTestIterateAccessorElementsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ArrayTestIterateAccessorElementsTest>, UniquePtrArrayTestIterateAccessorElementsTest>(TestFactoryImpl::<ArrayTestIterateAccessorElementsTest>::new_array_test_iterate_accessor_elements_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IterateAccessorElements".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), 123), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), 123), UniquePtrArrayTestIterateAccessorElementsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayTestIterateAccessorElementsTest>(TestFactoryImpl::<ArrayTestIterateAccessorElementsTest>::new_array_test_iterate_accessor_elements_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -682,7 +664,7 @@ pub struct ArrayTestIterateAccessorElementsTestTestBodyClosure {
 impl ArrayTestIterateAccessorElementsTestTestBodyClosure {
     #[inline]
     pub unsafe fn __invoke(index: u32, element: Local<Value>, data: *mut rt::c_void) -> CallbackResult {
-        Self::call(std::ptr::null::<Self>(), index, element, data)
+        Self::call(ptr::null(), index, element, data)
     }
 
     pub unsafe fn __invoke_plain(p0: u32, p1: usize, p2: *mut rt::c_void) -> i32 {
@@ -701,10 +683,7 @@ impl ArrayTestIterateAccessorElementsTestTestBodyClosure {
         rt::check!(_cmp, v8_fatal, c"0 == index");
         let _cmp = cmp_eq_impl_f64(
             123,
-            Maybe::<f64>::from_just_move(&mut Value::number_value(
-                Local::<Value>::arrow(&raw const element),
-                (*d).context,
-            )),
+            Maybe::from_just_move(&mut Value::number_value(Local::arrow(&raw const element), (*d).context)),
         );
         rt::check!(_cmp, v8_fatal, c"123 == element->NumberValue(d->context).FromJust()");
         (*d).sentinel = 234;
@@ -740,7 +719,7 @@ pub static ARRAY_TEST_ITERATE_ACCESSOR_ELEMENTS_TEST_VTABLE: rt::Const<(
     rt::VTable<ArrayTestIterateAccessorElementsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ArrayTestIterateAccessorElementsTestVtable {
         destroy: ArrayTestIterateAccessorElementsTest::destroy,
         delete: |p0| unsafe {
@@ -769,8 +748,8 @@ impl ArrayTestIterateEarlyTerminationTest {
             333,
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_u32(
-                Local::<Array>::arrow(&raw const array) as *mut Object,
+            Maybe::from_just_move(&mut Object::set_u32(
+                Local::arrow(&raw const array) as *mut Object,
                 TestWithContext::context(this as *const TestWithContext),
                 0,
                 value
@@ -778,8 +757,8 @@ impl ArrayTestIterateEarlyTerminationTest {
             c"array->Set(context(), 0, kValue).FromJust()"
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_u32(
-                Local::<Array>::arrow(&raw const array) as *mut Object,
+            Maybe::from_just_move(&mut Object::set_u32(
+                Local::arrow(&raw const array) as *mut Object,
                 TestWithContext::context(this as *const TestWithContext),
                 1,
                 value
@@ -787,8 +766,8 @@ impl ArrayTestIterateEarlyTerminationTest {
             c"array->Set(context(), 1, kValue).FromJust()"
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_u32(
-                Local::<Array>::arrow(&raw const array) as *mut Object,
+            Maybe::from_just_move(&mut Object::set_u32(
+                Local::arrow(&raw const array) as *mut Object,
                 TestWithContext::context(this as *const TestWithContext),
                 2,
                 value
@@ -800,10 +779,10 @@ impl ArrayTestIterateEarlyTerminationTest {
         );
         check!(
             Array::iterate(
-                Local::<Array>::arrow(&raw const array),
+                Local::arrow(&raw const array),
                 TestWithContext::context(this as *const TestWithContext),
                 exception_callback,
-                std::ptr::null_mut::<rt::c_void>()
+                ptr::null_mut()
             )
             .is_nothing(),
             c"array->Iterate(context(), exception_callback, nullptr).IsNothing()"
@@ -813,10 +792,10 @@ impl ArrayTestIterateEarlyTerminationTest {
         );
         check!(
             Array::iterate(
-                Local::<Array>::arrow(&raw const array),
+                Local::arrow(&raw const array),
                 TestWithContext::context(this as *const TestWithContext),
                 break_callback,
-                std::ptr::null_mut::<rt::c_void>()
+                ptr::null_mut()
             )
             .is_just(),
             c"array->Iterate(context(), break_callback, nullptr).IsJust()"
@@ -828,7 +807,7 @@ pub static ARRAY_TEST_ITERATE_EARLY_TERMINATION_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_array_test_iterate_early_termination_test_test_info() {
     *ARRAY_TEST_ITERATE_EARLY_TERMINATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IterateEarlyTermination".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), 147), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), 147), UniquePtrArrayTestIterateEarlyTerminationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ArrayTestIterateEarlyTerminationTest>, UniquePtrArrayTestIterateEarlyTerminationTest>(TestFactoryImpl::<ArrayTestIterateEarlyTerminationTest>::new_array_test_iterate_early_termination_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IterateEarlyTermination".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), 147), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), 147), UniquePtrArrayTestIterateEarlyTerminationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayTestIterateEarlyTerminationTest>(TestFactoryImpl::<ArrayTestIterateEarlyTerminationTest>::new_array_test_iterate_early_termination_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -841,7 +820,7 @@ pub struct ArrayTestIterateEarlyTerminationTestTestBodyClosure {
 impl ArrayTestIterateEarlyTerminationTestTestBodyClosure {
     #[inline]
     pub unsafe fn __invoke(index: u32, element: Local<Value>, data: *mut rt::c_void) -> CallbackResult {
-        Self::call(std::ptr::null::<Self>(), index, element, data)
+        Self::call(ptr::null(), index, element, data)
     }
 
     pub unsafe fn __invoke_plain(p0: u32, p1: usize, p2: *mut rt::c_void) -> i32 {
@@ -870,7 +849,7 @@ pub struct ArrayTestIterateEarlyTerminationTestTestBodyClosure_2 {
 impl ArrayTestIterateEarlyTerminationTestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn __invoke(index: u32, element: Local<Value>, data: *mut rt::c_void) -> CallbackResult {
-        Self::call(std::ptr::null::<Self>(), index, element, data)
+        Self::call(ptr::null(), index, element, data)
     }
 
     pub unsafe fn __invoke_plain(p0: u32, p1: usize, p2: *mut rt::c_void) -> i32 {
@@ -918,7 +897,7 @@ pub static ARRAY_TEST_ITERATE_EARLY_TERMINATION_TEST_VTABLE: rt::Const<(
     rt::VTable<ArrayTestIterateEarlyTerminationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ArrayTestIterateEarlyTerminationTestVtable {
         destroy: ArrayTestIterateEarlyTerminationTest::destroy,
         delete: |p0| unsafe {
@@ -941,7 +920,7 @@ pub struct ArrayTestIterateWithUndefinedTest {
 impl ArrayTestIterateWithUndefinedTest {
     pub unsafe fn test_body(this: *mut Self) {
         let array = compile_run(c"(function() { return [0.2,undefined,8.1]; })()".as_ptr()).as_array();
-        check!(Value::is_array(Local::<Array>::arrow(&raw const array) as *const Value), c"array->IsArray()");
+        check!(Value::is_array(Local::arrow(&raw const array) as *const Value), c"array->IsArray()");
         let mut data = ArrayTestIterateWithUndefinedTestTestBodyData {
             context: TestWithContext::context(this as *const TestWithContext),
         };
@@ -950,7 +929,7 @@ impl ArrayTestIterateWithUndefinedTest {
         );
         check!(
             Array::iterate(
-                Local::<Array>::arrow(&raw const array),
+                Local::arrow(&raw const array),
                 TestWithContext::context(this as *const TestWithContext),
                 callback,
                 &raw mut data as *mut rt::c_void
@@ -966,12 +945,12 @@ pub static ARRAY_TEST_ITERATE_WITH_UNDEFINED_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_array_test_iterate_with_undefined_test_test_info() {
     *ARRAY_TEST_ITERATE_WITH_UNDEFINED_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IterateWithUndefined".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -989,10 +968,7 @@ pub unsafe fn start_array_test_iterate_with_undefined_test_test_info() {
                 170,
             ),
             UniquePtrArrayTestIterateWithUndefinedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ArrayTestIterateWithUndefinedTest>,
-                    UniquePtrArrayTestIterateWithUndefinedTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrArrayTestIterateWithUndefinedTest>(
                     TestFactoryImpl::<ArrayTestIterateWithUndefinedTest>::new_array_test_iterate_with_undefined_test(),
                 ))
                 .0,
@@ -1016,7 +992,7 @@ pub struct ArrayTestIterateWithUndefinedTestTestBodyClosure {
 impl ArrayTestIterateWithUndefinedTestTestBodyClosure {
     #[inline]
     pub unsafe fn __invoke(index: u32, element: Local<Value>, data: *mut rt::c_void) -> CallbackResult {
-        Self::call(std::ptr::null::<Self>(), index, element, data)
+        Self::call(ptr::null(), index, element, data)
     }
 
     pub unsafe fn __invoke_plain(p0: u32, p1: usize, p2: *mut rt::c_void) -> i32 {
@@ -1034,23 +1010,17 @@ impl ArrayTestIterateWithUndefinedTestTestBodyClosure {
         match index {
             0 => {
                 let _cmp = logging::cmp_eq_impl_f64(
-                    Maybe::<f64>::from_just_move(&mut Value::number_value(
-                        Local::<Value>::arrow(&raw const element),
-                        (*d).context,
-                    )),
+                    Maybe::from_just_move(&mut Value::number_value(Local::arrow(&raw const element), (*d).context)),
                     0.2,
                 );
                 rt::check!(_cmp, v8_fatal, c"element->NumberValue(d->context).FromJust() == 0.2");
             }
             1 => {
-                check!(Value::is_undefined(Local::<Value>::arrow(&raw const element)), c"element->IsUndefined()");
+                check!(Value::is_undefined(Local::arrow(&raw const element)), c"element->IsUndefined()");
             }
             2 => {
                 let _cmp = logging::cmp_eq_impl_f64(
-                    Maybe::<f64>::from_just_move(&mut Value::number_value(
-                        Local::<Value>::arrow(&raw const element),
-                        (*d).context,
-                    )),
+                    Maybe::from_just_move(&mut Value::number_value(Local::arrow(&raw const element), (*d).context)),
                     8.1,
                 );
                 rt::check!(_cmp, v8_fatal, c"element->NumberValue(d->context).FromJust() == 8.1");
@@ -1091,7 +1061,7 @@ pub static ARRAY_TEST_ITERATE_WITH_UNDEFINED_TEST_VTABLE: rt::Const<(
     rt::VTable<ArrayTestIterateWithUndefinedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ArrayTestIterateWithUndefinedTestVtable {
         destroy: ArrayTestIterateWithUndefinedTest::destroy,
         delete: |p0| unsafe {
@@ -1116,8 +1086,7 @@ impl ArrayTestIteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCell
         let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let result = compile_run(TEST_BODY_SOURCE.p() as *const i8);
         check!(
-            Value::is_boolean(Local::<Value>::arrow(&raw const result))
-                && !Boolean::value(Local::<Boolean>::arrow(&result.as_boolean())),
+            Value::is_boolean(Local::arrow(&raw const result)) && !Boolean::value(Local::arrow(&result.as_boolean())),
             c"result->IsBoolean() && !result.As<Boolean>()->Value()"
         );
         check!(
@@ -1133,7 +1102,7 @@ pub static ARRAY_TEST_ITERATOR_ATTRIBUTE_CHANGE_SHOULD_NOT_INVALIDATE_ARRAY_ITER
 pub unsafe fn start_array_test_iterator_attribute_change_should_not_invalidate_array_iterator_protect_cell_test_test_info()
  {
     *ARRAY_TEST_ITERATOR_ATTRIBUTE_CHANGE_SHOULD_NOT_INVALIDATE_ARRAY_ITERATOR_PROTECT_CELL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCell".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 202)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), 202), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), 202), UniquePtrArrayTestIteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCellTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ArrayTestIteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCellTest>, UniquePtrArrayTestIteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCellTest>(TestFactoryImpl::<ArrayTestIteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCellTest>::new_array_test_iterator_attribute_change_should_not_invalidate_array_iterator_protect_cell_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCell".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 202)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), 202), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), 202), UniquePtrArrayTestIteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCellTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayTestIteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCellTest>(TestFactoryImpl::<ArrayTestIteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCellTest>::new_array_test_iterator_attribute_change_should_not_invalidate_array_iterator_protect_cell_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1171,7 +1140,7 @@ pub static ARRAY_TEST_ITERATOR_ATTRIBUTE_CHANGE_SHOULD_NOT_INVALIDATE_ARRAY_ITER
     rt::Const<(rt::VTable<ArrayTestIteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCellTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ArrayTestIteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCellTestVtable {
             destroy: ArrayTestIteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCellTest::destroy,
             delete: |p0| unsafe {
@@ -1199,8 +1168,7 @@ impl ArrayTestIteratorValueChangeShouldInvalidateArrayIteratorProtectCellTest {
                 as *const i8,
         );
         check!(
-            Value::is_boolean(Local::<Value>::arrow(&raw const result))
-                && !Boolean::value(Local::<Boolean>::arrow(&result.as_boolean())),
+            Value::is_boolean(Local::arrow(&raw const result)) && !Boolean::value(Local::arrow(&result.as_boolean())),
             c"result->IsBoolean() && !result.As<Boolean>()->Value()"
         );
         check!(
@@ -1216,7 +1184,7 @@ pub static ARRAY_TEST_ITERATOR_VALUE_CHANGE_SHOULD_INVALIDATE_ARRAY_ITERATOR_PRO
 
 pub unsafe fn start_array_test_iterator_value_change_should_invalidate_array_iterator_protect_cell_test_test_info() {
     *ARRAY_TEST_ITERATOR_VALUE_CHANGE_SHOULD_INVALIDATE_ARRAY_ITERATOR_PROTECT_CELL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratorValueChangeShouldInvalidateArrayIteratorProtectCell".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 226)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), 226), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), 226), UniquePtrArrayTestIteratorValueChangeShouldInvalidateArrayIteratorProtectCellTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ArrayTestIteratorValueChangeShouldInvalidateArrayIteratorProtectCellTest>, UniquePtrArrayTestIteratorValueChangeShouldInvalidateArrayIteratorProtectCellTest>(TestFactoryImpl::<ArrayTestIteratorValueChangeShouldInvalidateArrayIteratorProtectCellTest>::new_array_test_iterator_value_change_should_invalidate_array_iterator_protect_cell_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratorValueChangeShouldInvalidateArrayIteratorProtectCell".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 226)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), 226), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(), 226), UniquePtrArrayTestIteratorValueChangeShouldInvalidateArrayIteratorProtectCellTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayTestIteratorValueChangeShouldInvalidateArrayIteratorProtectCellTest>(TestFactoryImpl::<ArrayTestIteratorValueChangeShouldInvalidateArrayIteratorProtectCellTest>::new_array_test_iterator_value_change_should_invalidate_array_iterator_protect_cell_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1253,7 +1221,7 @@ pub static ARRAY_TEST_ITERATOR_VALUE_CHANGE_SHOULD_INVALIDATE_ARRAY_ITERATOR_PRO
     rt::VTable<ArrayTestIteratorValueChangeShouldInvalidateArrayIteratorProtectCellTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ArrayTestIteratorValueChangeShouldInvalidateArrayIteratorProtectCellTestVtable {
         destroy: ArrayTestIteratorValueChangeShouldInvalidateArrayIteratorProtectCellTest::destroy,
         delete: |p0| unsafe {
@@ -1317,285 +1285,247 @@ impl ArrayTestIterateWithGCTest {
             *(test_cases as *mut ArrayTestCase) = ArrayTestCase {
                 js_source: c"[10, 20, 30]".as_ptr(),
                 expected_kind: ElementsKind::PACKED_SMI_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t.p() = [
-                            string::with_s(c"10".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"20".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"30".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t.p() = [
+                        string::with_value(c"10".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"20".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"30".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(1) = ArrayTestCase {
                 js_source: c"(() => { const a = [10, 20, 30]; delete a[1]; return a; })()".as_ptr(),
                 expected_kind: ElementsKind::HOLEY_SMI_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_2.p() = [
-                            string::with_s(c"10".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"30".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_2.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_2.p() = [
+                        string::with_value(c"10".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"30".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_2.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(2) = ArrayTestCase {
                 js_source: c"['foo', 'bar', 'baz']".as_ptr(),
                 expected_kind: ElementsKind::PACKED_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_3.p() = [
-                            string::with_s(c"foo".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"bar".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"baz".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_3.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_3.p() = [
+                        string::with_value(c"foo".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"bar".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"baz".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_3.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(3) = ArrayTestCase {
                 js_source: c"(() => { const a = ['foo', 'bar', 'baz']; delete a[1]; return a; })()".as_ptr(),
                 expected_kind: ElementsKind::HOLEY_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_4.p() = [
-                            string::with_s(c"foo".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"baz".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_4.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_4.p() = [
+                        string::with_value(c"foo".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"baz".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_4.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(4) = ArrayTestCase {
                 js_source: c"[1.5, 2.5, 3.5]".as_ptr(),
                 expected_kind: ElementsKind::PACKED_DOUBLE_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_5.p() = [
-                            string::with_s(c"1.5".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"2.5".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"3.5".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_5.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_5.p() = [
+                        string::with_value(c"1.5".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"2.5".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"3.5".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_5.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(5) = ArrayTestCase {
                 js_source: c"(() => { const a = [1.5, 2.5, 3.5]; delete a[1]; return a; })()".as_ptr(),
                 expected_kind: ElementsKind::HOLEY_DOUBLE_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_6.p() = [
-                            string::with_s(c"1.5".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"3.5".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_6.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_6.p() = [
+                        string::with_value(c"1.5".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"3.5".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_6.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(6) = ArrayTestCase {
                 js_source: c"Object.preventExtensions(['a', 'b', 'c'])".as_ptr(),
                 expected_kind: ElementsKind::PACKED_NONEXTENSIBLE_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_7.p() = [
-                            string::with_s(c"a".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"b".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"c".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_7.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_7.p() = [
+                        string::with_value(c"a".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"b".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"c".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_7.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(7) = ArrayTestCase {
                 js_source: c"Object.preventExtensions([10, 20, 30])".as_ptr(),
                 expected_kind: ElementsKind::PACKED_NONEXTENSIBLE_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_8.p() = [
-                            string::with_s(c"10".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"20".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"30".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_8.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_8.p() = [
+                        string::with_value(c"10".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"20".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"30".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_8.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(8) = ArrayTestCase {
                 js_source: c"(() => { const a = ['a', 'b', 'c']; delete a[1]; return Object.preventExtensions(a); })()"
                     .as_ptr(),
                 expected_kind: ElementsKind::HOLEY_NONEXTENSIBLE_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_9.p() = [
-                            string::with_s(c"a".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"c".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_9.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_9.p() = [
+                        string::with_value(c"a".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"c".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_9.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(9) = ArrayTestCase {
                 js_source: c"(() => { const a = [10, 20, 30]; delete a[1]; return Object.preventExtensions(a); })()"
                     .as_ptr(),
                 expected_kind: ElementsKind::HOLEY_NONEXTENSIBLE_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_10.p() = [
-                            string::with_s(c"10".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"30".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_10.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_10.p() = [
+                        string::with_value(c"10".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"30".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_10.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(10) = ArrayTestCase {
                 js_source: c"Object.seal(['a', 'b', 'c'])".as_ptr(),
                 expected_kind: ElementsKind::PACKED_SEALED_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_11.p() = [
-                            string::with_s(c"a".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"b".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"c".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_11.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_11.p() = [
+                        string::with_value(c"a".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"b".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"c".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_11.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(11) = ArrayTestCase {
                 js_source: c"Object.seal([10, 20, 30])".as_ptr(),
                 expected_kind: ElementsKind::PACKED_SEALED_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_12.p() = [
-                            string::with_s(c"10".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"20".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"30".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_12.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_12.p() = [
+                        string::with_value(c"10".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"20".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"30".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_12.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(12) = ArrayTestCase {
                 js_source: c"(() => { const a = ['a', 'b', 'c']; delete a[1]; return Object.seal(a); })()".as_ptr(),
                 expected_kind: ElementsKind::HOLEY_SEALED_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_13.p() = [
-                            string::with_s(c"a".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"c".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_13.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_13.p() = [
+                        string::with_value(c"a".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"c".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_13.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(13) = ArrayTestCase {
                 js_source: c"(() => { const a = [10, 20, 30]; delete a[1]; return Object.seal(a); })()".as_ptr(),
                 expected_kind: ElementsKind::HOLEY_SEALED_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_14.p() = [
-                            string::with_s(c"10".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"30".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_14.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_14.p() = [
+                        string::with_value(c"10".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"30".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_14.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(14) = ArrayTestCase {
                 js_source: c"Object.freeze(['a', 'b', 'c'])".as_ptr(),
                 expected_kind: ElementsKind::PACKED_FROZEN_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_15.p() = [
-                            string::with_s(c"a".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"b".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"c".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_15.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_15.p() = [
+                        string::with_value(c"a".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"b".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"c".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_15.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(15) = ArrayTestCase {
                 js_source: c"Object.freeze([10, 20, 30])".as_ptr(),
                 expected_kind: ElementsKind::PACKED_FROZEN_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_16.p() = [
-                            string::with_s(c"10".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"20".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"30".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_16.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_16.p() = [
+                        string::with_value(c"10".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"20".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"30".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_16.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(16) = ArrayTestCase {
                 js_source: c"(() => { const a = ['a', 'b', 'c']; delete a[1]; return Object.freeze(a); })()".as_ptr(),
                 expected_kind: ElementsKind::HOLEY_FROZEN_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_17.p() = [
-                            string::with_s(c"a".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"c".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_17.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_17.p() = [
+                        string::with_value(c"a".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"c".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_17.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(17) = ArrayTestCase {
                 js_source: c"(() => { const a = [10, 20, 30]; delete a[1]; return Object.freeze(a); })()".as_ptr(),
                 expected_kind: ElementsKind::HOLEY_FROZEN_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_18.p() = [
-                            string::with_s(c"10".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"30".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_18.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_18.p() = [
+                        string::with_value(c"10".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"undefined".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"30".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_18.live()
+                })),
             };
             *(test_cases as *mut ArrayTestCase).add(18) = ArrayTestCase {
                 js_source: c"(() => { const a = []; a[0] = 'a'; a[10000] = 'b'; return a; })()".as_ptr(),
                 expected_kind: ElementsKind::DICTIONARY_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        *t_19.p() = [
-                            string::with_s(c"a".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"b".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ];
-                        t_19.live()
-                    }),
-                ),
+                expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    *t_19.p() = [
+                        string::with_value(c"a".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"b".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ];
+                    t_19.live()
+                })),
             };
-            *(test_cases as *mut ArrayTestCase).add(19) = ArrayTestCase { js_source: c"(() => { const a = [10, 20, 30]; Object.defineProperty(a, '0', {value: 10, configurable: false, writable: false}); return a; })()".as_ptr(), expected_kind: ElementsKind::DICTIONARY_ELEMENTS, expected_values: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<string>::of({
-                *t_20.p() = [string::with_s(c"10".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(c"20".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(c"30".as_ptr(), rt::zeroed!(allocator<i8>))];
+            *(test_cases as *mut ArrayTestCase).add(19) = ArrayTestCase { js_source: c"(() => { const a = [10, 20, 30]; Object.defineProperty(a, '0', {value: 10, configurable: false, writable: false}); return a; })()".as_ptr(), expected_kind: ElementsKind::DICTIONARY_ELEMENTS, expected_values: vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                *t_20.p() = [string::with_value(c"10".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_value(c"20".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_value(c"30".as_ptr(), rt::zeroed!(allocator<i8>))];
                 t_20.live()
             })) };
             *(test_cases as *mut ArrayTestCase).add(20) = ArrayTestCase {
                 js_source: c"[]".as_ptr(),
                 expected_kind: ElementsKind::PACKED_SMI_ELEMENTS,
-                expected_values: vector::<string, allocator<string>>::new(),
+                expected_values: vector::new(),
             };
         }
         let _test_cases = rt::guard(test_cases);
         for tc in rt::each_in(test_cases) {
             let array = TestWithIsolate::run_js(this as *mut TestWithIsolate, (*tc).js_source).as_array();
-            check!(Value::is_array(Local::<Array>::arrow(&raw const array) as *const Value), c"array->IsArray()");
-            let i_array = Utils::open_direct_handle_array(Local::<Array>::deref(&raw const array));
+            check!(Value::is_array(Local::arrow(&raw const array) as *const Value), c"array->IsArray()");
+            let i_array = Utils::open_direct_handle_array(Local::deref(&raw const array));
             let _cmp = cmp_eq_impl_elements_kind(
                 JSObject::get_elements_kind(i_array.arrow().arrow().arrow() as *const JSObject),
                 (*tc).expected_kind,
@@ -1615,7 +1545,7 @@ impl ArrayTestIterateWithGCTest {
                 });
             check!(
                 Array::iterate(
-                    Local::<Array>::arrow(&raw const array),
+                    Local::arrow(&raw const array),
                     TestWithContext::context(this as *const TestWithContext),
                     callback,
                     &raw mut data as *mut rt::c_void
@@ -1624,30 +1554,27 @@ impl ArrayTestIterateWithGCTest {
                 c"array->Iterate(context(), callback, &data).IsJust()"
             );
             if matches!((*tc).expected_kind, ElementsKind::DICTIONARY_ELEMENTS)
-                && vector::<string, allocator<string>>::size(&raw const (*tc).expected_values) == 2
+                && vector::<string, allocator<string>>::size_string(&raw const (*tc).expected_values) == 2
                 && eq_str(
-                    vector::<string, allocator<string>>::index(&raw const (*tc).expected_values, 0),
+                    vector::<string, allocator<string>>::index_string(&raw const (*tc).expected_values, 0),
                     c"a".as_ptr(),
                 )
                 && eq_str(
-                    vector::<string, allocator<string>>::index(&raw const (*tc).expected_values, 1),
+                    vector::<string, allocator<string>>::index_string(&raw const (*tc).expected_values, 1),
                     c"b".as_ptr(),
                 )
             {
-                let _cmp = cmp_eq_impl_i32_lhs::<usize>(VectorU32PairString::size(&raw const data.visited), 2);
+                let _cmp = cmp_eq_impl_i32_lhs(VectorU32PairString::size(&raw const data.visited), 2);
                 rt::check!(_cmp, v8_fatal, c"data.visited.size() == 2");
-                let _cmp =
-                    cmp_eq_impl_i32_lhs::<u32>((*VectorU32PairString::index_mut(&raw mut data.visited, 0)).first, 0);
+                let _cmp = cmp_eq_impl_i32_lhs((*VectorU32PairString::index_mut(&raw mut data.visited, 0)).first, 0);
                 rt::check!(_cmp, v8_fatal, c"data.visited[0].first == 0");
                 let _cmp = cmp_eq_impl_string_2(
                     &raw const (*VectorU32PairString::index_mut(&raw mut data.visited, 0)).second,
                     c"a".as_ptr(),
                 );
                 rt::check!(_cmp, v8_fatal, c"data.visited[0].second == \"a\"");
-                let _cmp = cmp_eq_impl_i32_lhs::<u32>(
-                    (*VectorU32PairString::index_mut(&raw mut data.visited, 1)).first,
-                    10000,
-                );
+                let _cmp =
+                    cmp_eq_impl_i32_lhs((*VectorU32PairString::index_mut(&raw mut data.visited, 1)).first, 10000);
                 rt::check!(_cmp, v8_fatal, c"data.visited[1].first == 10000");
                 let _cmp = cmp_eq_impl_string_2(
                     &raw const (*VectorU32PairString::index_mut(&raw mut data.visited, 1)).second,
@@ -1657,10 +1584,10 @@ impl ArrayTestIterateWithGCTest {
             } else {
                 check_eq_3!(
                     VectorU32PairString::size(&raw const data.visited),
-                    vector::<string, allocator<string>>::size(&raw const (*tc).expected_values),
+                    vector::<string, allocator<string>>::size_string(&raw const (*tc).expected_values),
                     c"data.visited.size() == tc.expected_values.size()"
                 );
-                for i in 0..vector::<string, allocator<string>>::size(&raw const (*tc).expected_values) {
+                for i in 0..vector::<string, allocator<string>>::size_string(&raw const (*tc).expected_values) {
                     check_eq_2!(
                         (*VectorU32PairString::index_mut(&raw mut data.visited, i)).first,
                         i as u32,
@@ -1668,7 +1595,7 @@ impl ArrayTestIterateWithGCTest {
                     );
                     let _cmp = crate::test_::shared::copies::src::base::logging::cmp_eq_impl_string_2(
                         &raw const (*VectorU32PairString::index_mut(&raw mut data.visited, i)).second,
-                        vector::<string, allocator<string>>::index(&raw const (*tc).expected_values, i),
+                        vector::<string, allocator<string>>::index_string(&raw const (*tc).expected_values, i),
                     );
                     rt::check!(_cmp, v8_fatal, c"data.visited[i].second == tc.expected_values[i]");
                 }
@@ -1682,12 +1609,12 @@ pub static ARRAY_TEST_ITERATE_WITH_GC_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_array_test_iterate_with_gc_test_test_info() {
     *ARRAY_TEST_ITERATE_WITH_GC_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IterateWithGC".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1705,11 +1632,8 @@ pub unsafe fn start_array_test_iterate_with_gc_test_test_info() {
                 248,
             ),
             UniquePtrArrayTestIterateWithGCTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ArrayTestIterateWithGCTest>,
-                    UniquePtrArrayTestIterateWithGCTest,
-                >(
-                    TestFactoryImpl::<ArrayTestIterateWithGCTest>::new_array_test_iterate_with_gc_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrArrayTestIterateWithGCTest>(
+                    TestFactoryImpl::<ArrayTestIterateWithGCTest>::new_array_test_iterate_with_gc_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1727,9 +1651,7 @@ pub struct ArrayTestCase {
 
 impl ArrayTestCase {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).expected_values);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy_2(&raw mut (*this).expected_values); }
 }
 
 impl rt::Destroy for ArrayTestCase {
@@ -1764,7 +1686,7 @@ pub struct ArrayTestIterateWithGCTestTestBodyClosure {
 impl ArrayTestIterateWithGCTestTestBodyClosure {
     #[inline]
     pub unsafe fn __invoke(index: u32, element: Local<Value>, data_ptr: *mut rt::c_void) -> CallbackResult {
-        Self::call(std::ptr::null::<Self>(), index, element, data_ptr)
+        Self::call(ptr::null(), index, element, data_ptr)
     }
 
     pub unsafe fn __invoke_plain(p0: u32, p1: usize, p2: *mut rt::c_void) -> i32 {
@@ -1787,17 +1709,17 @@ impl ArrayTestIterateWithGCTestTestBodyClosure {
         // Perform GC within the iteration callback.
         Isolate::request_garbage_collection_for_testing((*d).isolate, GarbageCollectionType::FullGarbageCollection);
         // Also allocate some new objects in the heap.
-        let allocated_str = String::new_from_utf8_literal_with_type::<11, 11>(
+        let allocated_str = String::new_from_utf8_literal_with_type::<11, _>(
             (*d).isolate,
             rt::literal(b"test_alloc\0"),
             NewStringType::Normal,
         );
         check!(!allocated_str.base.base.is_empty(), c"!allocated_str.IsEmpty()");
         rt::scoped!(string, val_str = string::new());
-        if Value::is_undefined(Local::<Value>::arrow(&raw const element)) {
+        if Value::is_undefined(Local::arrow(&raw const element)) {
             string::assign_str_2(&raw mut val_str, c"undefined".as_ptr());
-        } else if Value::is_number(Local::<Value>::arrow(&raw const element)) {
-            let val = Number::value(Local::<Number>::arrow(&element.as_number()));
+        } else if Value::is_number(Local::arrow(&raw const element)) {
+            let val = Number::value(Local::arrow(&element.as_number()));
             if val == rt::f64_to_isize(val) as f64 {
                 {
                     rt::temp!(t, string);
@@ -1820,13 +1742,13 @@ impl ArrayTestIterateWithGCTestTestBodyClosure {
                     string::pop_back(&raw mut val_str);
                 }
             }
-        } else if Value::is_string(Local::<Value>::arrow(&raw const element)) {
+        } else if Value::is_string(Local::arrow(&raw const element)) {
             rt::object!(utf8 = Utf8Value::construct((*d).isolate, Local::<Value>::from_local(element.as_string())));
             string::assign_str_2(&raw mut val_str, Utf8Value::deref_mut(utf8));
         } else {
             string::assign_str_2(&raw mut val_str, c"unknown".as_ptr());
         }
-        VectorU32PairString::emplace_back_8::<u32, *mut string, *mut u32, *mut string>(
+        VectorU32PairString::emplace_back_with_2_args_3::<*mut u32, *mut string, u32, *mut string>(
             &raw mut (*d).visited,
             &raw mut index,
             &raw mut val_str,
@@ -1862,7 +1784,7 @@ pub struct ArrayTestIterateWithGCTestVtable {
 pub static ARRAY_TEST_ITERATE_WITH_GC_TEST_VTABLE: rt::Const<(rt::VTable<ArrayTestIterateWithGCTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ArrayTestIterateWithGCTestVtable {
             destroy: ArrayTestIterateWithGCTest::destroy,
             delete: |p0| unsafe {

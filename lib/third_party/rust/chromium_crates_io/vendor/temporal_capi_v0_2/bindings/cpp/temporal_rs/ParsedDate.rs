@@ -116,9 +116,11 @@ impl ParsedDate {
         *ret = {
             if result.is_ok {
                 ResultParsedDate::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -134,9 +136,11 @@ impl ParsedDate {
         *ret = {
             if result.is_ok {
                 ResultParsedDate::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -153,9 +157,11 @@ impl ParsedDate {
         *ret = {
             if result.is_ok {
                 ResultParsedDate::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -172,9 +178,11 @@ impl ParsedDate {
         *ret = {
             if result.is_ok {
                 ResultParsedDate::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -191,9 +199,11 @@ impl ParsedDate {
         *ret = {
             if result.is_ok {
                 ResultParsedDate::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -210,9 +220,11 @@ impl ParsedDate {
         *ret = {
             if result.is_ok {
                 ResultParsedDate::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )

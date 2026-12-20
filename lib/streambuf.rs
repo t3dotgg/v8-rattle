@@ -9,6 +9,7 @@
 //
 // From third_party/libc++/src/include/streambuf
 
+use std::ptr;
 use crate::imports::{__libcpp_verbose_abort, basic_streambuf_vtable, construct_12, construct_copy_locale, dispose_39};
 use crate::lib::ios::{ios_base_seekdir, streampos};
 use crate::lib::locale_dir::locale;
@@ -62,7 +63,7 @@ impl streambuf {
     #[inline]
     pub unsafe fn sbumpc(this: *mut Self) -> i32 {
         let mut guard = rt::room!(__scope_guard<SbumpcClosure>);
-        __make_scope_guard::<SbumpcClosure>(&raw mut guard, SbumpcClosure { this_: this });
+        __make_scope_guard(&raw mut guard, SbumpcClosure { this_: this });
         if Self::gptr(this) == Self::egptr(this) {
             return ((**(this as *const *const StreambufVtable)).uflow)(this);
         }
@@ -74,7 +75,7 @@ impl streambuf {
     #[inline]
     pub unsafe fn sgetc(this: *mut Self) -> i32 {
         let mut guard = rt::room!(__scope_guard<SgetcClosure>);
-        __make_scope_guard::<SgetcClosure>(&raw mut guard, SgetcClosure { this_: this });
+        __make_scope_guard(&raw mut guard, SgetcClosure { this_: this });
         if Self::gptr(this) == Self::egptr(this) {
             return ((**(this as *const *const StreambufVtable)).underflow)(this);
         }
@@ -90,16 +91,8 @@ impl streambuf {
     pub unsafe fn construct(this: *mut Self) {
         (*this).vptr = (basic_streambuf_vtable.p() as *const usize).add(2) as *const rt::Table;
         construct_12(&raw mut (*this).__loc);
-        (*this).__get_area = GetArea {
-            __begin: std::ptr::null_mut::<i8>(),
-            __current: std::ptr::null_mut::<i8>(),
-            __end: std::ptr::null_mut::<i8>(),
-        };
-        (*this).__put_area = PutArea {
-            __begin: std::ptr::null_mut::<i8>(),
-            __current: std::ptr::null_mut::<i8>(),
-            __end: std::ptr::null_mut::<i8>(),
-        };
+        (*this).__get_area = GetArea { __begin: ptr::null_mut(), __current: ptr::null_mut(), __end: ptr::null_mut() };
+        (*this).__put_area = PutArea { __begin: ptr::null_mut(), __current: ptr::null_mut(), __end: ptr::null_mut() };
     }
 
     /// 27.6.2.3.2 Get area:
@@ -125,9 +118,9 @@ impl streambuf {
 
     #[inline]
     pub unsafe fn setg(this: *mut Self, __begin: *mut i8, __current: *mut i8, __end: *mut i8) {
-        rt::check!(__is_valid_range::<i8>(__begin, __current), __libcpp_verbose_abort(c"%s".as_ptr(), c"streambuf:301: libc++ Hardening assertion std::__is_valid_range(__begin, __current) failed: [begin, current) must be a valid range\n".as_ptr()));
-        rt::check!(__is_valid_range::<i8>(__begin, __end), __libcpp_verbose_abort(c"%s".as_ptr(), c"streambuf:302: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [begin, end) must be a valid range\n".as_ptr()));
-        rt::check!(__is_valid_range::<i8>(__current, __end), __libcpp_verbose_abort(c"%s".as_ptr(), c"streambuf:303: libc++ Hardening assertion std::__is_valid_range(__current, __end) failed: [current, end) must be a valid range\n".as_ptr()));
+        rt::check!(__is_valid_range(__begin, __current), __libcpp_verbose_abort(c"%s".as_ptr(), c"streambuf:301: libc++ Hardening assertion std::__is_valid_range(__begin, __current) failed: [begin, current) must be a valid range\n".as_ptr()));
+        rt::check!(__is_valid_range(__begin, __end), __libcpp_verbose_abort(c"%s".as_ptr(), c"streambuf:302: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [begin, end) must be a valid range\n".as_ptr()));
+        rt::check!(__is_valid_range(__current, __end), __libcpp_verbose_abort(c"%s".as_ptr(), c"streambuf:303: libc++ Hardening assertion std::__is_valid_range(__current, __end) failed: [current, end) must be a valid range\n".as_ptr()));
         let tmp = GetArea { __begin, __current, __end }; // This is a temporary for C++03 compatibility
         (*this).__get_area = tmp;
     }
@@ -154,7 +147,7 @@ impl streambuf {
 
     #[inline]
     pub unsafe fn setp(this: *mut Self, __begin: *mut i8, __end: *mut i8) {
-        rt::check!(__is_valid_range::<i8>(__begin, __end), __libcpp_verbose_abort(c"%s".as_ptr(), c"streambuf:318: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [begin, end) must be a valid range\n".as_ptr()));
+        rt::check!(__is_valid_range(__begin, __end), __libcpp_verbose_abort(c"%s".as_ptr(), c"streambuf:318: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [begin, end) must be a valid range\n".as_ptr()));
         let tmp = PutArea { __begin, __current: __begin, __end }; // This is a temporary for C++03 compatibility
         (*this).__put_area = tmp;
     }
@@ -184,7 +177,7 @@ impl streambuf {
     #[inline]
     pub unsafe fn xsgetn(this: *mut Self, mut __s: *mut i8, __n: isize) -> isize {
         let mut guard = rt::room!(__scope_guard<XsgetnClosure>);
-        __make_scope_guard::<XsgetnClosure>(&raw mut guard, XsgetnClosure { this_: this });
+        __make_scope_guard(&raw mut guard, XsgetnClosure { this_: this });
         let mut c: i32 = 0;
         let mut i: isize = 0;
         while i < __n {
@@ -215,7 +208,7 @@ impl streambuf {
     #[inline]
     pub unsafe fn uflow(this: *mut Self) -> i32 {
         let mut guard = rt::room!(__scope_guard<UflowClosure>);
-        __make_scope_guard::<UflowClosure>(&raw mut guard, UflowClosure { this_: this });
+        __make_scope_guard(&raw mut guard, UflowClosure { this_: this });
         if ((**(this as *const *const StreambufVtable)).underflow)(this) == CharTraitsI8::eof() {
             return CharTraitsI8::eof();
         }
@@ -232,7 +225,7 @@ impl streambuf {
     #[inline]
     pub unsafe fn xsputn(this: *mut Self, mut __s: *const i8, __n: isize) -> isize {
         let mut guard = rt::room!(__scope_guard<XsputnClosure>);
-        __make_scope_guard::<XsputnClosure>(&raw mut guard, XsputnClosure { this_: this });
+        __make_scope_guard(&raw mut guard, XsputnClosure { this_: this });
         let mut i: isize = 0;
         while i < __n {
             if Self::pptr(this) >= Self::epptr(this) {

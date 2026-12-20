@@ -132,6 +132,7 @@ pub unsafe fn round_weed(
     // Conceptually rest ~= too_high - buffer
     // We need to do the following tests in this order to avoid over- and
     // underflows.
+    rt::dcheck!(rest <= unsafe_interval);
     // Negated condition 1
     // Negated condition 2
     // buffer{-1} > w_high
@@ -181,6 +182,7 @@ pub unsafe fn round_weed_counted(
     unit: usize,
     kappa: *mut i32,
 ) -> bool {
+    rt::dcheck!(rest < ten_kappa);
     // The following tests are done in a specific order to avoid overflows. They
     // will work correctly with any uint64 values of rest < ten_kappa and unit.
     //
@@ -441,6 +443,9 @@ pub unsafe fn biggest_power_ten(number: u32, number_bits: i32, power: *mut u32, 
 /// represents w. However we have to pay attention to low, high and w's
 /// imprecision.
 pub unsafe fn digit_gen(low: DiyFp, w: DiyFp, high: DiyFp, outptr: *mut *mut i8, kappa: *mut i32) -> bool {
+    rt::dcheck!(low.e() == w.e() && w.e() == high.e());
+    rt::dcheck!(low.f().wrapping_add(1) <= high.f().wrapping_sub(1));
+    rt::dcheck!(MINIMAL_TARGET_EXPONENT <= w.e() && w.e() <= MAXIMAL_TARGET_EXPONENT);
     // low, w and high are imprecise, but by less than one ulp (unit in the last
     // place).
     // If we remove (resp. add) 1 ulp from low (resp. high) we are certain that
@@ -453,8 +458,8 @@ pub unsafe fn digit_gen(low: DiyFp, w: DiyFp, high: DiyFp, outptr: *mut *mut i8,
     // interval. Later we will weed out representations that lie outside the safe
     // interval and thus _might_ lie outside the correct interval.
     let mut unit: usize = 1;
-    let too_low = DiyFp::with_f(low.f().wrapping_sub(unit), low.e());
-    let too_high = DiyFp::with_f(high.f().wrapping_add(unit), high.e());
+    let too_low = DiyFp::with_usize(low.f().wrapping_sub(unit), low.e());
+    let too_high = DiyFp::with_usize(high.f().wrapping_add(unit), high.e());
     // too_low and too_high are guaranteed to lie outside the interval we want the
     // generated number in.
     let mut unsafe_interval = DiyFp::minus(too_high, too_low);
@@ -465,7 +470,7 @@ pub unsafe fn digit_gen(low: DiyFp, w: DiyFp, high: DiyFp, outptr: *mut *mut i8,
     // such that:   too_low < buffer * 10^kappa < too_high
     // We use too_high for the digit_generation and stop as soon as possible.
     // If we stop early we effectively round down.
-    let one = DiyFp::with_f(1usize.wrapping_shl(w.e().wrapping_neg() as u32), w.e());
+    let one = DiyFp::with_usize(1usize.wrapping_shl(w.e().wrapping_neg() as u32), w.e());
     // Division by one is a shift.
     let mut integrals = too_high.f().wrapping_shr(one.e().wrapping_neg() as u32) as u32;
     // Modulo by one is an and.
@@ -520,6 +525,9 @@ pub unsafe fn digit_gen(low: DiyFp, w: DiyFp, high: DiyFp, outptr: *mut *mut i8,
     // data (like the interval or 'unit'), too.
     // Note that the multiplication by 10 does not overflow, because w.e >= -60
     // and thus one.e >= -60.
+    rt::dcheck!(one.e() >= -60);
+    rt::dcheck!(fractionals < one.f());
+    rt::dcheck!(0xFFFF_FFFF_FFFF_FFFF / 10 >= one.f());
     loop {
         fractionals = fractionals.wrapping_mul(10);
         unit = unit.wrapping_mul(10);
@@ -578,6 +586,9 @@ pub unsafe fn digit_gen_counted(
     length: *mut i32,
     kappa: *mut i32,
 ) -> bool {
+    rt::dcheck!(MINIMAL_TARGET_EXPONENT <= w.e() && w.e() <= MAXIMAL_TARGET_EXPONENT);
+    rt::dcheck!(MINIMAL_TARGET_EXPONENT >= -60);
+    rt::dcheck!(MAXIMAL_TARGET_EXPONENT <= -32);
     // w is assumed to have an error less than 1 unit. Whenever w is scaled we
     // also scale its error.
     let mut w_error: usize = 1;
@@ -585,7 +596,7 @@ pub unsafe fn digit_gen_counted(
     // fractional digits. We don't emit any decimal separator, but adapt kappa
     // instead. Example: instead of writing "1.2" we put "12" into the buffer and
     // increase kappa by 1.
-    let one = DiyFp::with_f(1usize.wrapping_shl(w.e().wrapping_neg() as u32), w.e());
+    let one = DiyFp::with_usize(1usize.wrapping_shl(w.e().wrapping_neg() as u32), w.e());
     // Division by one is a shift.
     let mut integrals = w.f().wrapping_shr(one.e().wrapping_neg() as u32) as u32;
     // Modulo by one is an and.
@@ -636,6 +647,9 @@ pub unsafe fn digit_gen_counted(
     // data (the 'unit'), too.
     // Note that the multiplication by 10 does not overflow, because w.e >= -60
     // and thus one.e >= -60.
+    rt::dcheck!(one.e() >= -60);
+    rt::dcheck!(fractionals < one.f());
+    rt::dcheck!(0xFFFF_FFFF_FFFF_FFFF / 10 >= one.f());
     while requested_digits > 0 && fractionals > w_error {
         fractionals = fractionals.wrapping_mul(10);
         w_error = w_error.wrapping_mul(10);
@@ -673,6 +687,7 @@ pub unsafe fn grisu3(v: f64, outptr: *mut *mut i8, decimal_exponent: *mut i32) -
     let mut boundary_minus = DiyFp::new();
     let mut boundary_plus = DiyFp::new();
     Double::new(v).normalized_boundaries(&raw mut boundary_minus, &raw mut boundary_plus);
+    rt::dcheck!(boundary_plus.e() == w.e());
     let mut ten_mk = DiyFp::new(); // Cached power of ten: 10^-k
     let mut mk: i32 = 0; // -k
     let ten_mk_minimal_binary_exponent =
@@ -685,6 +700,10 @@ pub unsafe fn grisu3(v: f64, outptr: *mut *mut i8, decimal_exponent: *mut i32) -
         &raw mut ten_mk,
         &raw mut mk,
     );
+    rt::dcheck!(
+        MINIMAL_TARGET_EXPONENT <= w.e().wrapping_add(ten_mk.e()).wrapping_add(DiyFp::SIGNIFICAND_SIZE)
+            && MAXIMAL_TARGET_EXPONENT >= w.e().wrapping_add(ten_mk.e()).wrapping_add(DiyFp::SIGNIFICAND_SIZE)
+    );
     // Note that ten_mk is only an approximation of 10^-k. A DiyFp only contains a
     // 64 bit significand and ten_mk is thus only precise up to 64 bits.
 
@@ -695,6 +714,7 @@ pub unsafe fn grisu3(v: f64, outptr: *mut *mut i8, decimal_exponent: *mut i32) -
     // In other words: let f = scaled_w.f() and e = scaled_w.e(), then
     //           (f-1) * 2^e < w*10^k < (f+1) * 2^e
     let scaled_w = DiyFp::times(w, ten_mk);
+    rt::dcheck!(scaled_w.e() == boundary_plus.e().wrapping_add(ten_mk.e()).wrapping_add(DiyFp::SIGNIFICAND_SIZE));
     // In theory it would be possible to avoid some recomputations by computing
     // the difference between w and boundary_minus/plus (a power of 2) and to
     // compute scaled_boundary_minus/plus by subtracting/adding from
@@ -739,6 +759,10 @@ pub unsafe fn grisu3_counted(
         &raw mut ten_mk,
         &raw mut mk,
     );
+    rt::dcheck!(
+        MINIMAL_TARGET_EXPONENT <= w.e().wrapping_add(ten_mk.e()).wrapping_add(DiyFp::SIGNIFICAND_SIZE)
+            && MAXIMAL_TARGET_EXPONENT >= w.e().wrapping_add(ten_mk.e()).wrapping_add(DiyFp::SIGNIFICAND_SIZE)
+    );
     // Note that ten_mk is only an approximation of 10^-k. A DiyFp only contains a
     // 64 bit significand and ten_mk is thus only precise up to 64 bits.
 
@@ -768,6 +792,8 @@ pub unsafe fn fast_dtoa(
     length: *mut i32,
     decimal_point: *mut i32,
 ) -> bool {
+    rt::dcheck!(v > 0.0);
+    rt::dcheck!(!Double::new(v).is_special());
     let mut outptr = buffer.data();
     let mut decimal_exponent: i32 = 0;
     let result: bool;

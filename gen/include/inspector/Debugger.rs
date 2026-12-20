@@ -7,6 +7,7 @@
 use crate::gen_::include::inspector::Runtime::Exported;
 use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -49,7 +50,7 @@ pub struct SearchMatchVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static SEARCH_MATCH_VTABLE: rt::Const<(rt::VTable<SearchMatchVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SearchMatchVtable {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: SearchMatch::destroy,

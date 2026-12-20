@@ -15,7 +15,7 @@
 // From third_party/fuzztest/src/fuzztest/internal/domains/bit_flag_combination_of_impl.h
 
 use crate::imports::construct_with_file_and_failure_msg;
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
@@ -45,8 +45,8 @@ impl BitFlagCombinationOfImpl {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            base: DomainBaseFlag::new_copy_domain_base_7(other as *const DomainBaseFlag),
-            flags: vector::<i32, allocator<i32>>::new_copy(&raw const (*other).flags),
+            base: DomainBaseFlag::new_copy_domain_base_6(other as *const DomainBaseFlag),
+            flags: vector::new_copy(&raw const (*other).flags),
             all_flags_combo: (*other).all_flags_combo,
         }
     }
@@ -55,22 +55,21 @@ impl BitFlagCombinationOfImpl {
     pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
             base: DomainBaseFlag::new_move_domain_base_move(other as *mut DomainBaseFlag),
-            flags: vector::<i32, allocator<i32>>::new_move(&raw mut (*other).flags),
+            flags: vector::new_move(&raw mut (*other).flags),
             all_flags_combo: (*other).all_flags_combo,
         }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).flags);
+        vector::destroy(&raw mut (*this).flags);
         DomainBaseFlag::destroy_4(this as *mut DomainBaseFlag);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, flags: Span<i32>) {
         *(this as *mut DomainBaseFlag) = DomainBaseFlag::new_flag();
-        (*this).flags =
-            vector::<i32, allocator<i32>>::with_first_first::<*const Flag, *const Flag>(flags.begin(), flags.end());
+        (*this).flags = vector::with_first_first(flags.begin(), flags.end());
         (*this).all_flags_combo = 0;
         {
             rt::temp!(t, LogMessageFatal);
@@ -81,8 +80,8 @@ impl BitFlagCombinationOfImpl {
                     39,
                     c"!flags.empty()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<48>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -105,8 +104,8 @@ impl BitFlagCombinationOfImpl {
                         45,
                         c"v1 != T{}".as_ptr(),
                     );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<46>(
-                        LogMessage::shl_i8::<40>(
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                        LogMessage::shl_i8(
                             LogMessage::internal_stream(t.live() as *mut LogMessage),
                             rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                         ),
@@ -127,8 +126,8 @@ impl BitFlagCombinationOfImpl {
                             49,
                             c"BitAnd(v1, v2) == T{}".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<62>(
-                            LogMessage::shl_i8::<40>(
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                            LogMessage::shl_i8(
                                 LogMessage::internal_stream(t.live() as *mut LogMessage),
                                 rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                             ),
@@ -147,7 +146,7 @@ impl BitFlagCombinationOfImpl {
     pub unsafe fn init(this: *mut Self, prng: BitGenRef) -> Flag {
         let mut seed = DomainBaseFlag::maybe_get_random_seed_flag(this as *mut DomainBaseFlag, prng);
         if seed.to_bool() {
-            return *optional::<i32>::deref_mut(&raw mut seed);
+            return *optional::deref_mut(&raw mut seed);
         }
         0
     }
@@ -160,10 +159,8 @@ impl BitFlagCombinationOfImpl {
         p3: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        let to_switch = *vector::<i32, allocator<i32>>::index_mut(
-            &raw mut (*this).flags,
-            choose_offset(vector::<i32, allocator<i32>>::size(&raw const (*this).flags), prng),
-        );
+        let to_switch =
+            *vector::index_mut(&raw mut (*this).flags, choose_offset(vector::size(&raw const (*this).flags), prng));
         if !only_shrink || Self::bit_and_flag(*val, to_switch) != 0 {
             *val = Self::bit_xor_flag(*val, to_switch);
         }
@@ -210,7 +207,7 @@ impl BitFlagCombinationOfImpl {
 
 rt::forward!(BitFlagCombinationOfImpl as NewWithZone<*const BitFlagCombinationOfImpl, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(BitFlagCombinationOfImpl as NewWithZone<*mut BitFlagCombinationOfImpl, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(BitFlagCombinationOfImpl as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(BitFlagCombinationOfImpl as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for BitFlagCombinationOfImpl {
     #[inline(always)]

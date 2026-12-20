@@ -9,13 +9,13 @@
 //
 // From third_party/libc++/src/include/stack
 
-use crate::include::v8_maybe::Destroy;
+use std::marker::PhantomData;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::deque::deque;
 use crate::lib::iterator::PushBack;
 use crate::lib::memory::{__allocator_destructor, allocator, unique_ptr_2};
 use crate::lib::split_buffer::{SplitBufferAllocator, SplitBufferConstructTransaction};
 use crate::lib::utility::pair;
-use crate::src::handles::handles::Handle;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::compile::Frag;
@@ -29,6 +29,8 @@ use crate::third_party::re2::src::re2::walker::WalkState;
 use crate::lib::deque::DequeRecyclingZoneAllocator;
 #[cfg(feature = "v8")]
 use crate::lib::split_buffer::SplitBufferRecyclingZoneAllocator;
+#[cfg(feature = "v8")]
+use crate::src::handles::handles::Handle;
 #[cfg(feature = "v8")]
 use crate::src::objects::module::{InState2, ModuleStatus};
 #[cfg(feature = "v8")]
@@ -46,24 +48,24 @@ use crate::src::zone::zone_containers::{ZoneDeque, ZoneDequeSourceTextModule};
 #[derive(Clone, Copy)]
 pub struct stack<_Tp, _Container> {
     pub c: _Container,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 impl<_Tp: Copy, _Container: Copy> stack<_Tp, _Container> {
     #[inline]
     pub unsafe fn destroy<const N: usize, const M: isize>(this: *mut Self)
     where
-        _Container: Destroy<(), (), (), N, M, 0>,
+        _Container: Dtor<(), (), (), N, M, 0>,
     {
-        <_Container as Destroy<(), (), (), N, M, 0>>::destroy(&raw mut (*this).c);
+        <_Container as Dtor<(), (), (), N, M, 0>>::dtor(&raw mut (*this).c);
     }
 
     #[inline]
-    pub unsafe fn with_c(__c: *mut _Container) -> Self
+    pub unsafe fn with_move(__c: *mut _Container) -> Self
     where
         _Container: NewMove,
     {
-        Self { c: <_Container as NewMove>::new_move(__c), _of: std::marker::PhantomData }
+        Self { c: <_Container as NewMove>::new_move(__c), _of: PhantomData }
     }
 
     #[inline]
@@ -109,11 +111,12 @@ pub type StackSourceTextModule = stack<
 
 impl<_Tp: Copy> stack<_Tp, deque<_Tp>> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { c: deque::<_Tp>::new(), _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { c: deque::new(), _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { deque::<_Tp>::empty(&raw const (*this).c) }
+    pub unsafe fn empty(this: *const Self) -> bool { deque::empty(&raw const (*this).c) }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn push_copy<const N: usize>(this: *mut Self, __v: *const _Tp)
@@ -122,9 +125,10 @@ impl<_Tp: Copy> stack<_Tp, deque<_Tp>> {
         SplitBufferAllocator<*mut _Tp>: rt::Destroy,
         unique_ptr_2<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
     {
-        deque::<_Tp>::push_back_copy::<N>(&raw mut (*this).c, __v);
+        deque::push_back_copy::<N>(&raw mut (*this).c, __v);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn push<const N: usize>(this: *mut Self, __v: *mut _Tp)
@@ -133,30 +137,31 @@ impl<_Tp: Copy> stack<_Tp, deque<_Tp>> {
         SplitBufferAllocator<*mut _Tp>: rt::Destroy,
         unique_ptr_2<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
     {
-        deque::<_Tp>::push_back_move::<N>(&raw mut (*this).c, __v);
+        deque::push_back_move::<N>(&raw mut (*this).c, __v);
     }
 
     #[inline]
-    pub unsafe fn pop<const N: usize>(this: *mut Self) { deque::<_Tp>::pop_back::<N>(&raw mut (*this).c); }
+    pub unsafe fn pop<const N: usize>(this: *mut Self) { deque::pop_back::<N>(&raw mut (*this).c); }
 }
 
 #[cfg(feature = "v8")]
 impl<_Tp: Copy> stack<_Tp, ZoneDeque<_Tp>> {
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool {
-        DequeRecyclingZoneAllocator::<_Tp>::empty(&raw const (*this).c as *const DequeRecyclingZoneAllocator<_Tp>)
+        DequeRecyclingZoneAllocator::empty(&raw const (*this).c as *const DequeRecyclingZoneAllocator<_Tp>)
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        DequeRecyclingZoneAllocator::<_Tp>::size(&raw const (*this).c as *const DequeRecyclingZoneAllocator<_Tp>)
+    pub unsafe fn size_2(this: *const Self) -> usize {
+        DequeRecyclingZoneAllocator::size(&raw const (*this).c as *const DequeRecyclingZoneAllocator<_Tp>)
     }
 
     #[inline]
     pub unsafe fn top_mut_2<const N: usize>(this: *mut Self) -> *mut _Tp {
-        DequeRecyclingZoneAllocator::<_Tp>::back::<N>(&raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>)
+        DequeRecyclingZoneAllocator::back::<N>(&raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn push_copy<const N: usize>(this: *mut Self, __v: *const _Tp)
     where
@@ -167,12 +172,13 @@ impl<_Tp: Copy> stack<_Tp, ZoneDeque<_Tp>> {
         >: rt::Destroy,
         unique_ptr_2<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
     {
-        DequeRecyclingZoneAllocator::<_Tp>::push_back_copy::<N>(
+        DequeRecyclingZoneAllocator::push_back_copy::<N>(
             &raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>,
             __v,
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn push<const N: usize>(this: *mut Self, __v: *mut _Tp)
     where
@@ -183,12 +189,10 @@ impl<_Tp: Copy> stack<_Tp, ZoneDeque<_Tp>> {
         >: rt::Destroy,
         unique_ptr_2<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
     {
-        DequeRecyclingZoneAllocator::<_Tp>::push_back::<N>(
-            &raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>,
-            __v,
-        );
+        DequeRecyclingZoneAllocator::push_back::<N>(&raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>, __v);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn push_move_2<const N: usize>(this: *mut Self, __v: *mut _Tp)
     where
@@ -199,21 +203,18 @@ impl<_Tp: Copy> stack<_Tp, ZoneDeque<_Tp>> {
         >: rt::Destroy,
         unique_ptr_2<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
     {
-        DequeRecyclingZoneAllocator::<_Tp>::push_back_2::<N>(
-            &raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>,
-            __v,
-        );
+        DequeRecyclingZoneAllocator::push_back_2::<N>(&raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>, __v);
     }
 
     #[inline]
     pub unsafe fn pop<const N: usize>(this: *mut Self) {
-        DequeRecyclingZoneAllocator::<_Tp>::pop_back::<N>(&raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>);
+        DequeRecyclingZoneAllocator::pop_back::<N>(&raw mut (*this).c as *mut DequeRecyclingZoneAllocator<_Tp>);
     }
 }
 
 impl<_Container: Copy> stack<i32, _Container> {
     #[inline]
-    pub unsafe fn size_2(this: *const Self) -> usize
+    pub unsafe fn size(this: *const Self) -> usize
     where
         _Container: Size,
     {
@@ -228,3 +229,9 @@ pub trait NewMove: Sized {
 pub trait Back<T, const N: usize>: Sized {
     unsafe fn back(this: *mut Self) -> *mut T;
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/lib/stack.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

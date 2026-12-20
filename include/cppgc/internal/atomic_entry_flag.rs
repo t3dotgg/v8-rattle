@@ -4,7 +4,7 @@
 //
 // From include/cppgc/internal/atomic-entry-flag.h
 
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, atomic};
 
 /// A flag which provides a fast check whether a scope may be entered on the
 /// current thread, without needing to access thread-local storage or mutex.  Can
@@ -31,12 +31,12 @@ pub struct AtomicEntryFlag {
 impl AtomicEntryFlag {
     #[inline]
     pub unsafe fn enter(this: *mut Self) {
-        AtomicBaseTrue::<i32>::fetch_add(&raw mut (*this).entries.base, 1, MEMORY_ORDER_RELAXED);
+        AtomicBaseTrue::fetch_add(&raw mut (*this).entries.base, 1, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn exit(this: *mut Self) {
-        AtomicBaseTrue::<i32>::fetch_sub(&raw mut (*this).entries.base, 1, MEMORY_ORDER_RELAXED);
+        AtomicBaseTrue::fetch_sub(&raw mut (*this).entries.base, 1, MEMORY_ORDER_RELAXED);
     }
 
     /// Returns false only if the current thread is not between a call to Enter
@@ -44,9 +44,6 @@ impl AtomicEntryFlag {
     /// currently be in the scope guarded by this flag.
     #[inline]
     pub unsafe fn might_be_entered(this: *const Self) -> bool {
-        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
-            &raw const (*this).entries.base.base,
-            MEMORY_ORDER_RELAXED,
-        ) != 0
+        __atomic_base::load(&raw const (*this).entries.base.base, MEMORY_ORDER_RELAXED) != 0
     }
 }

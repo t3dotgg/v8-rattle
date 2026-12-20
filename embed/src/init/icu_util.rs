@@ -22,12 +22,12 @@ pub unsafe fn initialize_icu(icu_data_file: *const i8) -> bool {
     if !(*G_ICU_DATA_FILE.p()).is_null() {
         return true;
     }
-    rt::scoped!(unique_ptr<MemoryMappedFile, default_delete<MemoryMappedFile>>, file = unique_ptr::<MemoryMappedFile, default_delete<MemoryMappedFile>>::with_p(MemoryMappedFile::open(icu_data_file, FileMode::ReadOnly)));
+    rt::scoped!(unique_ptr<MemoryMappedFile, default_delete<MemoryMappedFile>>, file = unique_ptr::<MemoryMappedFile, default_delete<MemoryMappedFile>>::with_ptr(MemoryMappedFile::open(icu_data_file, FileMode::ReadOnly)));
     // Empty files are opened but not mapped.
     if !file.to_bool() || PosixMemoryMappedFile::memory(file.arrow() as *const PosixMemoryMappedFile).is_null() {
         return false;
     }
-    *G_ICU_DATA_FILE.p() = unique_ptr::<MemoryMappedFile, default_delete<MemoryMappedFile>>::release(&raw mut file);
+    *G_ICU_DATA_FILE.p() = unique_ptr::release(&raw mut file);
     atexit(Some(free_icu_data_file_c));
     let data = PosixMemoryMappedFile::memory(*G_ICU_DATA_FILE.p() as *const PosixMemoryMappedFile) as *const rt::c_void;
     let mut err = U_ZERO_ERROR;

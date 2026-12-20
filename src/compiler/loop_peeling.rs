@@ -4,6 +4,7 @@
 //
 // From src/compiler/loop-peeling.cc, src/compiler/loop-peeling.h
 
+use std::ptr;
 use crate::lib::queue::queue;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, loop_exit_value_representation_of};
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
@@ -16,7 +17,7 @@ use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::flags::flags::FlagValues;
 use crate::src::utils::bit_vector::BitVector;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{NodeDeque, NodeVector, ZoneQueue, ZoneVector};
 
@@ -181,12 +182,12 @@ impl PeeledIteration {
 impl LoopPeeler {
     pub unsafe fn peel(this: *mut Self, loop_: *mut LoopTreeLoop) -> *mut PeeledIteration {
         if !Self::can_peel(this, loop_) {
-            return std::ptr::null_mut::<PeeledIteration>();
+            return ptr::null_mut();
         }
         // ============================================================================
         // Construct the peeled iteration.
         // ============================================================================
-        let iter = Zone::make::<PeeledIterationImpl>((*this).tmp_zone, PeeledIterationImpl::new((*this).tmp_zone));
+        let iter = Zone::make((*this).tmp_zone, PeeledIterationImpl::new((*this).tmp_zone));
         let estimated_peeled_size: u32 = 5u32.wrapping_add(LoopTreeLoop::total_size(loop_).wrapping_mul(2));
         rt::local!(
             copier = NodeCopier::construct((*this).graph, estimated_peeled_size, &raw mut (*iter).node_pairs, 1)
@@ -313,11 +314,9 @@ impl LoopPeeler {
 
     pub unsafe fn peel_inner_loops(this: *mut Self, loop_: *mut LoopTreeLoop) {
         // If the loop has nested loops, peel inside those.
-        if !ZoneVector::<*mut LoopTreeLoop>::empty(LoopTreeLoop::children(loop_)) {
+        if !ZoneVector::empty(LoopTreeLoop::children(loop_)) {
             let range = LoopTreeLoop::children(loop_);
-            for inner_loop in
-                rt::values(ZoneVector::<*mut LoopTreeLoop>::begin(range), ZoneVector::<*mut LoopTreeLoop>::end(range))
-            {
+            for inner_loop in rt::values(ZoneVector::begin(range), ZoneVector::end(range)) {
                 Self::peel_inner_loops(this, inner_loop);
             }
             return;
@@ -326,18 +325,19 @@ impl LoopPeeler {
         if LoopTreeLoop::total_size(loop_) as usize > Self::MAX_PEELED_NODES {
             return;
         }
-        if FlagValues::TRACE_TURBO_LOOP.to_bool() {
-            print_f(c"Peeling loop with header: ".as_ptr(), rt::va!());
+        if FlagValues::TRACE_TURBO_LOOP.to_value() {
+            printf(c"Peeling loop with header: ".as_ptr(), rt::va!());
             let range = LoopTree::header_nodes((*this).loop_tree, loop_);
             for node in rt::values(range.begin(), range.end()) {
-                print_f(c"%i ".as_ptr(), rt::va!(Node::id(node)));
+                printf(c"%i ".as_ptr(), rt::va!(Node::id(node)));
             }
-            print_f(c"\n".as_ptr(), rt::va!());
+            printf(c"\n".as_ptr(), rt::va!());
         }
         Self::peel(this, loop_);
     }
 
     pub unsafe fn eliminate_loop_exit(node: *mut Node) {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::LoopExit));
         // The exit markers take the loop exit as input. We iterate over uses
         // and remove all the markers from the graph.
         let range = Node::use_edges(node);
@@ -351,18 +351,18 @@ impl LoopPeeler {
                     NodeProperties::replace_uses(
                         marker,
                         Node::input_at(marker, 0),
-                        std::ptr::null_mut::<Node>(),
-                        std::ptr::null_mut::<Node>(),
-                        std::ptr::null_mut::<Node>(),
+                        ptr::null_mut(),
+                        ptr::null_mut(),
+                        ptr::null_mut(),
                     );
                     Node::kill(marker);
                 } else if matches!(Node::opcode(marker), IrOpcodeValue::LoopExitEffect) {
                     NodeProperties::replace_uses(
                         marker,
-                        std::ptr::null_mut::<Node>(),
+                        ptr::null_mut(),
                         NodeProperties::get_effect_input(marker, 0),
-                        std::ptr::null_mut::<Node>(),
-                        std::ptr::null_mut::<Node>(),
+                        ptr::null_mut(),
+                        ptr::null_mut(),
                     );
                     Node::kill(marker);
                 }
@@ -371,19 +371,17 @@ impl LoopPeeler {
         }
         NodeProperties::replace_uses(
             node,
-            std::ptr::null_mut::<Node>(),
-            std::ptr::null_mut::<Node>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             NodeProperties::get_control_input(node, 0),
-            std::ptr::null_mut::<Node>(),
+            ptr::null_mut(),
         );
         Node::kill(node);
     }
 
     pub unsafe fn peel_inner_loops_of_tree(this: *mut Self) {
         let range = LoopTree::outer_loops((*this).loop_tree);
-        for loop_ in
-            rt::values(ZoneVector::<*mut LoopTreeLoop>::begin(range), ZoneVector::<*mut LoopTreeLoop>::end(range))
-        {
+        for loop_ in rt::values(ZoneVector::begin(range), ZoneVector::end(range)) {
             Self::peel_inner_loops(this, loop_);
         }
         Self::eliminate_loop_exits((*this).graph, (*this).tmp_zone);

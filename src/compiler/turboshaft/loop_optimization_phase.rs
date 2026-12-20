@@ -33,9 +33,7 @@ rt::forward!(LoopOptimizationPhase as SynchronizationPointName: synchronization_
 impl LoopOptimizationPhase {
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
         rt::object!(scope = UnparkedScopeIfNeeded::construct(PipelineData::broker(data), true));
-        CopyingPhase2::run::<AssemblerLoopOptimizationReducer, LoopOptimizationReducer, (), (), (), ()>(
-            data, temp_zone,
-        );
+        CopyingPhase2::run::<AssemblerLoopOptimizationReducer, LoopOptimizationReducer, _, _, _, _>(data, temp_zone);
     }
 }
 

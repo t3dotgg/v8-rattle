@@ -9,6 +9,8 @@
 //
 // From third_party/libc++/src/include/list
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::__libcpp_verbose_abort;
 use crate::include::v8_internal::StrongRootAllocator;
 use crate::include::v8_platform::Task;
@@ -18,7 +20,7 @@ use crate::lib::list::{
 };
 use crate::lib::memory::{
     AllocationGuardI32RecyclingZoneAllocator, AllocationGuardJumpTablePatcher, AllocationGuardJumpTableRunner,
-    AllocationGuardTask, AllocationGuardUsizeListNode, __construct_at_list_node_base, __construct_at_ptr_ptr,
+    AllocationGuardTask, AllocationGuardUsizeListNode, __construct_at_list_node_base, __construct_at_with_2_args,
     __destroy_at, allocator, allocator_traits, default_delete, unique_ptr,
 };
 use crate::lib::tuple::{TupleElementOfImplCorpusTypeVariantList, TupleI8Variant, TupleU8ListU8};
@@ -43,7 +45,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_i
 impl __list_node<i32> {
     #[inline]
     pub unsafe fn new_i32(__prev: *mut __list_node_base<i32>, __next: *mut __list_node_base<i32>) -> Self {
-        Self { base: __list_node_base::<i32>::new(__prev, __next), __value: 0 }
+        Self { base: __list_node_base::new(__prev, __next), __value: 0 }
     }
 }
 
@@ -64,12 +66,9 @@ impl ListImpI32 {
         // to work on anything other than the value_type.
         __construct_at_i32_list_node(AllocationGuardI32RecyclingZoneAllocator::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<RecyclingZoneAllocator<__list_node<i32>>>::construct_ref_3::<
-            *mut RecyclingZoneAllocator<__list_node<i32>>,
-            i32,
-        >(
+        allocator_traits::<RecyclingZoneAllocator<__list_node<i32>>>::construct_with_arg_ref(
             &raw mut (*this).__node_alloc,
-            __list_node::<i32>::__get_value(AllocationGuardI32RecyclingZoneAllocator::__get(guard)),
+            __list_node::__get_value(AllocationGuardI32RecyclingZoneAllocator::__get(guard)),
             *__args,
         );
         AllocationGuardI32RecyclingZoneAllocator::__release_ptr(guard)
@@ -79,11 +78,7 @@ impl ListImpI32 {
     pub unsafe fn __delete_node(this: *mut Self, __node: *mut __list_node<i32>) {
         // For the same reason as above, we use the allocator's destroy() method for the value_type,
         // but not for the node itself.
-        allocator_traits::<RecyclingZoneAllocator<__list_node<i32>>>::deallocate::<__list_node<i32>>(
-            &raw mut (*this).__node_alloc,
-            __node,
-            1,
-        );
+        allocator_traits::deallocate(&raw mut (*this).__node_alloc, __node, 1);
     }
 }
 
@@ -98,7 +93,7 @@ impl __list_imp<PairTask, allocator<PairTask>> {
     ) -> *mut __list_node<PairTask> {
         rt::object!(
             guard = AllocationGuardTask::construct_allocator(
-                allocator::<__list_node<PairTask>> { _empty: 0, _of: std::marker::PhantomData },
+                allocator::<__list_node<PairTask>> { _empty: 0, _of: PhantomData },
                 1
             )
         );
@@ -108,22 +103,18 @@ impl __list_imp<PairTask, allocator<PairTask>> {
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_ptr_ptr::<__list_node<PairTask>, *mut __list_node_base<PairTask>, *mut __list_node_base<PairTask>>(
-            AllocationGuardTask::__get(guard),
-            __prev,
-            __next,
-        );
+        __construct_at_with_2_args(AllocationGuardTask::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<allocator<__list_node<PairTask>>>::construct_ptr_ref::<
-            allocator<__list_node<PairTask>>,
+        allocator_traits::<allocator<__list_node<PairTask>>>::construct_with_2_args::<
             PairTask,
-            *mut unique_ptr<Task, default_delete<Task>>,
-            *mut TimeTicks,
             unique_ptr<Task, default_delete<Task>>,
             TimeTicks,
+            allocator<__list_node<PairTask>>,
+            *mut unique_ptr<Task, default_delete<Task>>,
+            *mut TimeTicks,
         >(
-            allocator::<__list_node<PairTask>> { _empty: 0, _of: std::marker::PhantomData },
-            __list_node::<PairTask>::__get_value(AllocationGuardTask::__get(guard)),
+            allocator::<__list_node<PairTask>> { _empty: 0, _of: PhantomData },
+            __list_node::__get_value(AllocationGuardTask::__get(guard)),
             __args,
             __args_2,
         );
@@ -134,19 +125,12 @@ impl __list_imp<PairTask, allocator<PairTask>> {
     pub unsafe fn __delete_node_task(this: *mut Self, __node: *mut __list_node<PairTask>) {
         // For the same reason as above, we use the allocator's destroy() method for the value_type,
         // but not for the node itself.
-        allocator_traits::<allocator<__list_node<PairTask>>>::destroy_pair_2::<
-            unique_ptr<Task, default_delete<Task>>,
-            TimeTicks,
-        >(
-            allocator::<__list_node<PairTask>> { _empty: 0, _of: std::marker::PhantomData },
-            __list_node::<PairTask>::__get_value(__node),
+        allocator_traits::destroy_pair_2(
+            allocator::<__list_node<PairTask>> { _empty: 0, _of: PhantomData },
+            __list_node::__get_value(__node),
         );
-        __destroy_at::<__list_node<PairTask>, (), (), 0>(__node);
-        allocator_traits::<allocator<__list_node<PairTask>>>::deallocate::<__list_node<PairTask>>(
-            &raw mut (*this).__end as *mut allocator<__list_node<PairTask>>,
-            __node,
-            1,
-        );
+        __destroy_at::<_, (), (), 0>(__node);
+        allocator_traits::deallocate(&raw mut (*this).__end as *mut allocator<__list_node<PairTask>>, __node, 1);
     }
 }
 
@@ -160,7 +144,7 @@ impl __list_imp<usize, StrongRootAllocatorUsize> {
     ) -> *mut __list_node<usize> {
         rt::object!(
             guard = AllocationGuardUsizeListNode::construct_usize(
-                StrongRootAllocator::<__list_node<usize>> { _empty: 0, _of: std::marker::PhantomData },
+                StrongRootAllocator::<__list_node<usize>> { _empty: 0, _of: PhantomData },
                 1
             )
         );
@@ -172,12 +156,9 @@ impl __list_imp<usize, StrongRootAllocatorUsize> {
         // to work on anything other than the value_type.
         __construct_at_list_node_base(AllocationGuardUsizeListNode::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<StrongRootAllocator<__list_node<usize>>>::construct_ref_3::<
-            StrongRootAllocator<__list_node<usize>>,
-            usize,
-        >(
-            StrongRootAllocator::<__list_node<usize>> { _empty: 0, _of: std::marker::PhantomData },
-            __list_node::<usize>::__get_value(AllocationGuardUsizeListNode::__get(guard)),
+        allocator_traits::<StrongRootAllocator<__list_node<usize>>>::construct_with_arg_ref(
+            StrongRootAllocator::<__list_node<usize>> { _empty: 0, _of: PhantomData },
+            __list_node::__get_value(AllocationGuardUsizeListNode::__get(guard)),
             *__args,
         );
         AllocationGuardUsizeListNode::__release_ptr(guard)
@@ -187,7 +168,7 @@ impl __list_imp<usize, StrongRootAllocatorUsize> {
     pub unsafe fn __delete_node(this: *mut Self, __node: *mut __list_node<usize>) {
         // For the same reason as above, we use the allocator's destroy() method for the value_type,
         // but not for the node itself.
-        allocator_traits::<StrongRootAllocator<__list_node<usize>>>::deallocate_strong_root_allocator(
+        allocator_traits::deallocate_strong_root_allocator(
             &raw mut (*this).__end as *mut StrongRootAllocator<__list_node<usize>>,
             __node,
             1,
@@ -196,7 +177,7 @@ impl __list_imp<usize, StrongRootAllocatorUsize> {
 
     #[inline]
     pub unsafe fn construct_from_usize(this: *mut Self, __a: *const StrongRootAllocatorUsize) {
-        __list_node_base::<usize>::construct(&raw mut (*this).__end);
+        __list_node_base::construct(&raw mut (*this).__end);
         (*this).__size = 0;
         _ = StrongRootAllocator::<__list_node<usize>>::from_usize(__a);
     }
@@ -210,7 +191,7 @@ impl __list_imp<usize, StrongRootAllocatorUsize> {
             Self::__unlink_nodes(f, (*l).__prev);
             (*this).__size = 0;
             while f != l {
-                let np = __list_node_base::<usize>::__as_node(f);
+                let np = __list_node_base::__as_node(f);
                 f = (*f).__next;
                 Self::__delete_node(this, np);
             }
@@ -233,7 +214,7 @@ impl __list_imp<JumpTablePatcher, allocator<JumpTablePatcher>> {
     ) -> *mut __list_node<JumpTablePatcher> {
         rt::object!(
             guard = AllocationGuardJumpTablePatcher::construct_allocator(
-                allocator::<__list_node<JumpTablePatcher>> { _empty: 0, _of: std::marker::PhantomData },
+                allocator::<__list_node<JumpTablePatcher>> { _empty: 0, _of: PhantomData },
                 1
             )
         );
@@ -243,27 +224,11 @@ impl __list_imp<JumpTablePatcher, allocator<JumpTablePatcher>> {
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_ptr_ptr::<
-            __list_node<JumpTablePatcher>,
-            *mut __list_node_base<JumpTablePatcher>,
-            *mut __list_node_base<JumpTablePatcher>,
-        >(AllocationGuardJumpTablePatcher::__get(guard), __prev, __next);
+        __construct_at_with_2_args(AllocationGuardJumpTablePatcher::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<allocator<__list_node<JumpTablePatcher>>>::construct_2::<
-            JumpTablePatcher,
-            *mut Isolate,
-            usize,
-            i32,
-            usize,
-            usize,
-            *mut Mutex,
-            *mut usize,
-            *mut i32,
-            *mut usize,
-            *mut usize,
-        >(
-            allocator::<__list_node<JumpTablePatcher>> { _empty: 0, _of: std::marker::PhantomData },
-            __list_node::<JumpTablePatcher>::__get_value(AllocationGuardJumpTablePatcher::__get(guard)),
+        allocator_traits::construct_2(
+            allocator::<__list_node<JumpTablePatcher>> { _empty: 0, _of: PhantomData },
+            __list_node::__get_value(AllocationGuardJumpTablePatcher::__get(guard)),
             *__args,
             *__args_2,
             *__args_3,
@@ -287,7 +252,7 @@ impl __list_imp<JumpTableRunner, allocator<JumpTableRunner>> {
     ) -> *mut __list_node<JumpTableRunner> {
         rt::object!(
             guard = AllocationGuardJumpTableRunner::construct_allocator(
-                allocator::<__list_node<JumpTableRunner>> { _empty: 0, _of: std::marker::PhantomData },
+                allocator::<__list_node<JumpTableRunner>> { _empty: 0, _of: PhantomData },
                 1
             )
         );
@@ -297,26 +262,11 @@ impl __list_imp<JumpTableRunner, allocator<JumpTableRunner>> {
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_ptr_ptr::<
-            __list_node<JumpTableRunner>,
-            *mut __list_node_base<JumpTableRunner>,
-            *mut __list_node_base<JumpTableRunner>,
-        >(AllocationGuardJumpTableRunner::__get(guard), __prev, __next);
+        __construct_at_with_2_args(AllocationGuardJumpTableRunner::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<allocator<__list_node<JumpTableRunner>>>::construct_ref_7::<
-            allocator<__list_node<JumpTableRunner>>,
-            JumpTableRunner,
-            *mut Isolate,
-            usize,
-            i32,
-            *mut Isolate,
-            usize,
-            *mut i32,
-            (),
-            0,
-        >(
-            allocator::<__list_node<JumpTableRunner>> { _empty: 0, _of: std::marker::PhantomData },
-            __list_node::<JumpTableRunner>::__get_value(AllocationGuardJumpTableRunner::__get(guard)),
+        allocator_traits::<allocator<__list_node<JumpTableRunner>>>::construct_with_3_args(
+            allocator::<__list_node<JumpTableRunner>> { _empty: 0, _of: PhantomData },
+            __list_node::__get_value(AllocationGuardJumpTableRunner::__get(guard)),
             *__args,
             *__args_2,
             *__args_3,
@@ -333,18 +283,15 @@ impl __list_imp<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementO
     ) {
         // For the same reason as above, we use the allocator's destroy() method for the value_type,
         // but not for the node itself.
-        allocator_traits::<allocator<__list_node<TupleElementOfImplCorpusTypeVariantList>>>::destroy_variant(
-            allocator::<__list_node<TupleElementOfImplCorpusTypeVariantList>> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
-            __list_node::<TupleElementOfImplCorpusTypeVariantList>::__get_value(__node),
+        allocator_traits::destroy_variant(
+            allocator::<__list_node<TupleElementOfImplCorpusTypeVariantList>> { _empty: 0, _of: PhantomData },
+            __list_node::__get_value(__node),
         );
-        __destroy_at::<__list_node<TupleElementOfImplCorpusTypeVariantList>, (), (), 0>(__node);
-        allocator_traits::<allocator<__list_node<TupleElementOfImplCorpusTypeVariantList>>>::deallocate::<
-            __list_node<TupleElementOfImplCorpusTypeVariantList>,
-        >(
-            &raw mut (*this).__end as *mut allocator<__list_node<TupleElementOfImplCorpusTypeVariantList>>, __node, 1
+        __destroy_at::<_, (), (), 0>(__node);
+        allocator_traits::deallocate(
+            &raw mut (*this).__end as *mut allocator<__list_node<TupleElementOfImplCorpusTypeVariantList>>,
+            __node,
+            1,
         );
     }
 }
@@ -358,7 +305,7 @@ impl list<usize, StrongRootAllocatorUsize> {
     }
 
     #[inline]
-    pub unsafe fn construct_with_a(this: *mut Self, __a: *const StrongRootAllocatorUsize) {
+    pub unsafe fn construct_with_usize(this: *mut Self, __a: *const StrongRootAllocatorUsize) {
         __list_imp::<usize, StrongRootAllocatorUsize>::construct_from_usize(
             this as *mut __list_imp<usize, StrongRootAllocatorUsize>,
             __a,
@@ -378,19 +325,13 @@ impl ListBasicBlockProfilerData {
                 c"list:840: libc++ Hardening assertion !empty() failed: list::back called on empty list\n".as_ptr()
             )
         );
-        __list_node::<unique_ptr<BasicBlockProfilerData, default_delete<BasicBlockProfilerData>>>::__get_value(
-            __list_node_base::<unique_ptr<BasicBlockProfilerData, default_delete<BasicBlockProfilerData>>>::__as_node(
-                (*this).base.__end.__prev,
-            ),
-        )
+        __list_node::__get_value(__list_node_base::__as_node((*this).base.__end.__prev))
     }
 }
 
 impl rt::Destroy for list<CopyableAny, allocator<CopyableAny>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut list<CopyableAny, allocator<CopyableAny>>) {
-        list::<CopyableAny, allocator<CopyableAny>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut list<CopyableAny, allocator<CopyableAny>>) { list::destroy_2(this) }
 }
 
 impl rt::Destroy for list<ElementOfImplCorpusType, allocator<usize>> {
@@ -436,9 +377,7 @@ impl rt::Destroy for list<TupleElementOfImplCorpusTypeU8, allocator<TupleElement
 
 impl rt::Destroy for list<TupleU8ListU8, allocator<TupleU8ListU8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut list<TupleU8ListU8, allocator<TupleU8ListU8>>) {
-        list::<TupleU8ListU8, allocator<TupleU8ListU8>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut list<TupleU8ListU8, allocator<TupleU8ListU8>>) { list::destroy_2(this) }
 }
 
 impl rt::Destroy for list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>> {
@@ -446,7 +385,7 @@ impl rt::Destroy for list<TupleStringBasicStringCopyableAny, allocator<TupleStri
     unsafe fn destroy(
         this: *mut list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>,
     ) {
-        list::<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>::destroy_2(this)
+        list::destroy_2(this)
     }
 }
 
@@ -471,9 +410,7 @@ impl rt::Destroy for list<TupleElementOfImplCorpusTypeVariantList, allocator<Tup
     unsafe fn destroy(
         this: *mut list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>,
     ) {
-        list::<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>::destroy_2(
-            this,
-        )
+        list::destroy_2(this)
     }
 }
 
@@ -500,9 +437,7 @@ impl rt::Destroy for list<TupleU8ElementOfImplCorpusType, allocator<TupleU8Eleme
 
 impl rt::Destroy for list<VariantVariant, allocator<VariantVariant>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut list<VariantVariant, allocator<VariantVariant>>) {
-        list::<VariantVariant, allocator<VariantVariant>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut list<VariantVariant, allocator<VariantVariant>>) { list::destroy_2(this) }
 }
 
 impl rt::Destroy for list<usize, StrongRootAllocatorUsize> {
@@ -514,23 +449,17 @@ impl rt::Destroy for list<usize, StrongRootAllocatorUsize> {
 
 impl rt::Destroy for list<JumpTablePatcher, allocator<JumpTablePatcher>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut list<JumpTablePatcher, allocator<JumpTablePatcher>>) {
-        list::<JumpTablePatcher, allocator<JumpTablePatcher>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut list<JumpTablePatcher, allocator<JumpTablePatcher>>) { list::destroy_2(this) }
 }
 
 impl rt::Destroy for list<JumpTableRunner, allocator<JumpTableRunner>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut list<JumpTableRunner, allocator<JumpTableRunner>>) {
-        list::<JumpTableRunner, allocator<JumpTableRunner>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut list<JumpTableRunner, allocator<JumpTableRunner>>) { list::destroy_2(this) }
 }
 
 impl rt::Destroy for list<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut list<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>>) {
-        list::<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut list<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>>) { list::destroy_2(this) }
 }
 
 impl list<PairTask, allocator<PairTask>> {
@@ -541,15 +470,15 @@ impl list<PairTask, allocator<PairTask>> {
     ) -> *mut PairTask {
         let node = __list_imp::<PairTask, allocator<PairTask>>::__create_node_task(
             this as *mut __list_imp<PairTask, allocator<PairTask>>,
-            /* prev = */ std::ptr::null_mut::<__list_node_base<PairTask>>(),
-            /* next = */ std::ptr::null_mut::<__list_node_base<PairTask>>(),
+            /* prev = */ ptr::null_mut(),
+            /* next = */ ptr::null_mut(),
             __args,
             __args_2,
         );
-        let nl = __list_node::<PairTask>::__as_link(node);
+        let nl = __list_node::__as_link(node);
         Self::__link_nodes_at_back(this, nl, nl);
         (*this).base.__size = (*this).base.__size.wrapping_add(1);
-        __list_node::<PairTask>::__get_value(node)
+        __list_node::__get_value(node)
     }
 }
 
@@ -565,8 +494,8 @@ impl list<JumpTablePatcher, allocator<JumpTablePatcher>> {
     ) -> *mut JumpTablePatcher {
         let node = __list_imp::<JumpTablePatcher, allocator<JumpTablePatcher>>::__create_node_usize(
             this as *mut __list_imp<JumpTablePatcher, allocator<JumpTablePatcher>>,
-            /* prev = */ std::ptr::null_mut::<__list_node_base<JumpTablePatcher>>(),
-            /* next = */ std::ptr::null_mut::<__list_node_base<JumpTablePatcher>>(),
+            /* prev = */ ptr::null_mut(),
+            /* next = */ ptr::null_mut(),
             __args,
             __args_2,
             __args_3,
@@ -574,9 +503,9 @@ impl list<JumpTablePatcher, allocator<JumpTablePatcher>> {
             __args_5,
             __args_6,
         );
-        let nl = __list_node::<JumpTablePatcher>::__as_link(node);
+        let nl = __list_node::__as_link(node);
         Self::__link_nodes_at_back(this, nl, nl);
         (*this).base.__size = (*this).base.__size.wrapping_add(1);
-        __list_node::<JumpTablePatcher>::__get_value(node)
+        __list_node::__get_value(node)
     }
 }

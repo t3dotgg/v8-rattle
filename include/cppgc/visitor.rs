@@ -12,9 +12,11 @@ use crate::include::cppgc::internal::pointer_policies::{
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::member::{BasicMember, SIZEOF_COMPRESSED_MEMBER, SIZE_OF_UNCOMPRESSED_MEMBER};
 use crate::include::cppgc::persistent::BasicPersistent;
-use crate::include::cppgc::trace_trait::{TraceDescriptor, TraceTraitBase};
+use crate::include::cppgc::trace_trait::{TraceDescriptor, TraceTraitBase, TraceTraitImpl};
 use crate::include::v8_source_location::SourceLocation;
 use crate::opaque::{StrongMemberTag, WeakMemberTag};
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{GCed, KeyWithCallback};
 #[cfg(feature = "unittests")]
@@ -25,8 +27,6 @@ use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{Ep
 use crate::include::cppgc::trace_trait;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::internal::pointer_policies::StrongCrossThreadPersistentPolicy;
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::cppgc::trace_trait::TraceTraitImpl;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 #[cfg(not(feature = "libv8.so"))]
@@ -43,41 +43,27 @@ use crate::src::heap::cppgc_internal::visitor;
 pub struct EphemeronPair<K, V> {
     pub key: BasicMember<K, WeakMemberTag, DijkstraWriteBarrierPolicy>,
     pub value: BasicMember<V, StrongMemberTag, DijkstraWriteBarrierPolicy>,
-    pub _of: std::marker::PhantomData<(K, V)>,
+    pub _of: PhantomData<(K, V)>,
 }
 
 impl<K: Copy, V: Copy> EphemeronPair<K, V> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, k: *mut K, v: *mut V) {
-        <BasicMember<K, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct(&raw mut (*this).key, k);
-        <BasicMember<V, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(&raw mut (*this).value, v);
+        BasicMember::construct(&raw mut (*this).key, k);
+        BasicMember::construct(&raw mut (*this).value, v);
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn clear_key_and_value_if_key_is_dead(this: *mut Self, broker: *const LivenessBroker)
     where
-        LivenessBroker: IsHeapObjectAlive<K>,
+        TraceTraitImpl<K>: trace_trait::GetTraceDescriptor,
     {
-        if !<LivenessBroker as IsHeapObjectAlive<K>>::is_heap_object_alive(broker, &raw const (*this).key) {
-            <BasicMember<K, WeakMemberTag, DijkstraWriteBarrierPolicy>>::assign_mutrtcvoid(
-                &raw mut (*this).key,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
-            <BasicMember<V, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_mutrtcvoid(
-                &raw mut (*this).value,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+        if !LivenessBroker::is_heap_object_alive_basic_member(broker, &raw const (*this).key) {
+            BasicMember::assign_mutrtcvoid(&raw mut (*this).key, ptr::null_mut());
+            BasicMember::assign_mutrtcvoid(&raw mut (*this).value, ptr::null_mut());
         }
     }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-pub trait IsHeapObjectAlive<T>: Sized {
-    unsafe fn is_heap_object_alive(
-        this: *const LivenessBroker,
-        weak_member: *const BasicMember<T, WeakMemberTag, DijkstraWriteBarrierPolicy>,
-    ) -> bool;
 }
 
 /// Visitor passed to trace methods. All managed pointers must have called the
@@ -129,8 +115,8 @@ impl Visitor {
     ) where
         TraceTraitImpl<T>: trace_trait::GetTraceDescriptor,
     {
-        let value = <BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get_atomic(member);
-        Self::trace_impl::<T>(this, value);
+        let value = BasicMember::get_atomic(member);
+        Self::trace_impl(this, value);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -139,8 +125,8 @@ impl Visitor {
         this: *mut Self,
         member: *const BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy>,
     ) {
-        let value = <BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get_atomic(member);
-        Self::trace_impl_2::<T>(this, value);
+        let value = BasicMember::get_atomic(member);
+        Self::trace_impl_2(this, value);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -154,8 +140,8 @@ impl Visitor {
     ) where
         TraceTraitImpl<T>: trace_trait::GetTraceDescriptor,
     {
-        let value = BasicMember::<T, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, RawPointer>::get_atomic(member);
-        Self::trace_impl::<T>(this, value);
+        let value = BasicMember::get_atomic(member);
+        Self::trace_impl(this, value);
     }
 
     /// Trace method for inlined objects that are not allocated themselves but
@@ -182,7 +168,7 @@ impl Visitor {
         TraceTraitImpl<V>: trace_trait::GetTraceDescriptor,
         TraceTraitImpl<K>: trace_trait::GetTraceDescriptor,
     {
-        Self::trace_ephemeron::<K, V>(this, &raw const (*ephemeron_pair).key, &raw const (*ephemeron_pair).value);
+        Self::trace_ephemeron(this, &raw const (*ephemeron_pair).key, &raw const (*ephemeron_pair).value);
         <Self as RegisterWeakCallbackMethod<K, V>>::register_weak_callback_method(this, ephemeron_pair);
     }
 
@@ -201,12 +187,12 @@ impl Visitor {
         TraceTraitImpl<ValueType>: trace_trait::GetTraceDescriptor,
         TraceTraitImpl<KeyType>: trace_trait::GetTraceDescriptor,
     {
-        let key = <BasicMember<KeyType, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get_atomic(weak_member_key);
+        let key = BasicMember::get_atomic(weak_member_key);
         if key.is_null() {
             return;
         }
         // `value` must always be non-null.
-        let value = <BasicMember<ValueType, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get_atomic(member_value);
+        let value = BasicMember::get_atomic(member_value);
         if value.is_null() {
             return;
         }
@@ -228,8 +214,8 @@ impl Visitor {
     ) where
         TraceTraitImpl<T>: trace_trait::GetTraceDescriptor,
     {
-        let value = <BasicMember<T, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get_atomic(weak_member);
-        Self::trace_impl::<T>(this, value);
+        let value = BasicMember::get_atomic(weak_member);
+        Self::trace_impl(this, value);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -590,7 +576,7 @@ pub struct VisitorVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static VISITOR_VTABLE: rt::Const<(rt::VTable<VisitorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorVtable {
         destroy: Visitor::destroy,
         delete: |p0| unsafe {
@@ -665,7 +651,7 @@ impl RootVisitor {
     ) where
         TraceTraitImpl<T>: trace_trait::GetTraceDescriptor,
     {
-        let object = Self::extract::<BasicCrossThreadPersistent<T, StrongCrossThreadPersistentPolicy>, T>(p);
+        let object = Self::extract(p);
         if object.is_null() {
             return;
         }
@@ -673,7 +659,7 @@ impl RootVisitor {
             this,
             object,
             TraceTraitBase::<T>::get_trace_descriptor(object),
-            Self::extract_location_basic_cross_thread_persistent::<T, StrongCrossThreadPersistentPolicy>(p),
+            Self::extract_location_basic_cross_thread_persistent(p),
         );
     }
 
@@ -683,7 +669,7 @@ impl RootVisitor {
     where
         TraceTraitImpl<T>: trace_trait::GetTraceDescriptor,
     {
-        let object = Self::extract::<BasicPersistent<T, StrongPersistentPolicy>, T>(p);
+        let object = Self::extract(p);
         if object.is_null() {
             return;
         }
@@ -691,7 +677,7 @@ impl RootVisitor {
             this,
             object,
             TraceTraitBase::<T>::get_trace_descriptor(object),
-            Self::extract_location::<T, StrongPersistentPolicy>(p),
+            Self::extract_location(p),
         );
     }
 
@@ -701,7 +687,7 @@ impl RootVisitor {
         this: *mut Self,
         p: *const BasicPersistent<T, StrongPersistentPolicy>,
     ) {
-        let object = Self::extract::<BasicPersistent<T, StrongPersistentPolicy>, T>(p);
+        let object = Self::extract(p);
         if object.is_null() {
             return;
         }
@@ -709,7 +695,7 @@ impl RootVisitor {
             this,
             object,
             TraceTraitBase::<T>::get_trace_descriptor_void(object),
-            Self::extract_location::<T, StrongPersistentPolicy>(p),
+            Self::extract_location(p),
         );
     }
 
@@ -738,7 +724,7 @@ impl RootVisitor {
     pub unsafe fn extract_location_basic_cross_thread_persistent<T: Copy, WeaknessPolicy: Copy>(
         p: *const BasicCrossThreadPersistent<T, WeaknessPolicy>,
     ) -> SourceLocation {
-        BasicCrossThreadPersistent::<T, WeaknessPolicy>::location_from_gc(p)
+        BasicCrossThreadPersistent::location_from_gc(p)
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -747,7 +733,7 @@ impl RootVisitor {
         this: *mut Self,
         p: *const BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>,
     ) {
-        let object = Self::extract::<BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>, MicrotaskQueue>(p);
+        let object = Self::extract(p);
         if object.is_null() {
             return;
         }
@@ -757,7 +743,7 @@ impl RootVisitor {
             TraceTraitBase::<MicrotaskQueue>::get_trace_descriptor(object),
             Some(Self::handle_weak_microtask_queue),
             p as *const rt::c_void,
-            Self::extract_location::<MicrotaskQueue, WeakPersistentPolicy>(p),
+            Self::extract_location(p),
         );
     }
 
@@ -767,10 +753,7 @@ impl RootVisitor {
         this: *mut Self,
         p: *const BasicPersistent<microtask_queue::MicrotaskQueue, WeakPersistentPolicy>,
     ) {
-        let object = Self::extract::<
-            BasicPersistent<microtask_queue::MicrotaskQueue, WeakPersistentPolicy>,
-            microtask_queue::MicrotaskQueue,
-        >(p);
+        let object = Self::extract(p);
         if object.is_null() {
             return;
         }
@@ -780,7 +763,7 @@ impl RootVisitor {
             TraceTraitBase::<microtask_queue::MicrotaskQueue>::get_trace_descriptor(object),
             Some(Self::handle_weak_microtask_queue_2),
             p as *const rt::c_void,
-            Self::extract_location::<microtask_queue::MicrotaskQueue, WeakPersistentPolicy>(p),
+            Self::extract_location(p),
         );
     }
 
@@ -829,11 +812,8 @@ impl RootVisitor {
     #[inline]
     pub unsafe fn handle_weak_microtask_queue(info: *const LivenessBroker, object: *const rt::c_void) {
         let weak = object as *const BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>;
-        if !LivenessBroker::is_heap_object_alive_microtask_queue::<MicrotaskQueue>(
-            info,
-            BasicPersistent::<MicrotaskQueue, WeakPersistentPolicy>::get_from_gc(weak),
-        ) {
-            BasicPersistent::<MicrotaskQueue, WeakPersistentPolicy>::clear_from_gc(weak);
+        if !LivenessBroker::is_heap_object_alive(info, BasicPersistent::get_from_gc(weak)) {
+            BasicPersistent::clear_from_gc(weak);
         }
     }
 
@@ -841,11 +821,8 @@ impl RootVisitor {
     #[inline]
     pub unsafe fn handle_weak_microtask_queue_2(info: *const LivenessBroker, object: *const rt::c_void) {
         let weak = object as *const BasicPersistent<microtask_queue::MicrotaskQueue, WeakPersistentPolicy>;
-        if !LivenessBroker::is_heap_object_alive_microtask_queue::<microtask_queue::MicrotaskQueue>(
-            info,
-            BasicPersistent::<microtask_queue::MicrotaskQueue, WeakPersistentPolicy>::get_from_gc(weak),
-        ) {
-            BasicPersistent::<microtask_queue::MicrotaskQueue, WeakPersistentPolicy>::clear_from_gc(weak);
+        if !LivenessBroker::is_heap_object_alive(info, BasicPersistent::get_from_gc(weak)) {
+            BasicPersistent::clear_from_gc(weak);
         }
     }
 }
@@ -870,7 +847,7 @@ pub struct RootVisitorVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static ROOT_VISITOR_VTABLE: rt::Const<(rt::VTable<RootVisitorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RootVisitorVtable {
         destroy: RootVisitor::destroy,
         delete: |p0| unsafe {

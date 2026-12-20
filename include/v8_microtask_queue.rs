@@ -4,6 +4,7 @@
 //
 // From include/v8-microtask-queue.h
 
+use std::ptr;
 use crate::include::cppgc::garbage_collected::GarbageCollected;
 use crate::include::cppgc::name_provider::NameProvider;
 use crate::include::cppgc::visitor::Visitor;
@@ -76,7 +77,7 @@ pub struct MicrotaskQueueVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static MICROTASK_QUEUE_VTABLE: rt::Const<(rt::VTable<MicrotaskQueueVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MicrotaskQueueVtable {
         destroy: MicrotaskQueue::destroy,
         delete: |p0| unsafe {

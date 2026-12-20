@@ -5,9 +5,10 @@
 //
 // From src/heap/cppgc-internal/platform.cc, src/heap/cppgc-internal/platform.h
 
+use std::ptr;
 use crate::include::cppgc::common::StackStartScope;
 use crate::include::cppgc::platform::Platform;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_platform::{PageAllocator, TracingController};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::string::string;
@@ -29,13 +30,13 @@ pub struct FatalOutOfMemoryHandler {
 
 impl FatalOutOfMemoryHandler {
     #[inline]
-    pub unsafe fn new() -> Self { Self { heap: std::ptr::null_mut::<HeapBase>(), custom_handler: None } }
+    pub unsafe fn new() -> Self { Self { heap: ptr::null_mut(), custom_handler: None } }
 
     #[inline]
     pub unsafe fn with_heap(heap: *mut HeapBase) -> Self { Self { heap, custom_handler: None } }
 }
 
-pub static G_PAGE_ALLOCATOR: rt::Global<*mut PageAllocator> = rt::Global::new(std::ptr::null_mut::<PageAllocator>());
+pub static G_PAGE_ALLOCATOR: rt::Global<*mut PageAllocator> = rt::Global::new(ptr::null_mut());
 
 pub unsafe fn create_allocator_if_needed(mut page_allocator: *mut PageAllocator) -> *mut PageAllocator {
     if page_allocator.is_null() {
@@ -54,7 +55,7 @@ pub static DEFAULT_PAGE_ALLOCATOR: rt::Global<LeakyObject<page_allocator::PageAl
 pub static DEFAULT_PAGE_ALLOCATOR_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn fatal(reason: *const string, loc: SourceLocation) {
-    v8_fatal(c"%s".as_ptr(), rt::va!(string::c_str(reason)))
+    v8_fatal(c"%s".as_ptr(), rt::va!(string::c_str_i8(reason)))
 }
 
 impl FatalOutOfMemoryHandler {
@@ -63,7 +64,7 @@ impl FatalOutOfMemoryHandler {
             rt::known((*this).custom_handler)(reason, rt::same_bytes(loc), (*this).heap);
             logging::fatal!(c"Custom out of memory handler should not have returned");
         }
-        v8_fatal(c"Oilpan: Out of memory (%s)".as_ptr(), rt::va!(string::c_str(reason)))
+        v8_fatal(c"Oilpan: Out of memory (%s)".as_ptr(), rt::va!(string::c_str_i8(reason)))
     }
 
     pub unsafe fn set_custom_handler(
@@ -115,7 +116,7 @@ pub unsafe fn initialize_process(page_allocator: *mut PageAllocator, desired_hea
 }
 
 #[cfg(not(feature = "libv8.so"))]
-pub unsafe fn shutdown_process() { *G_PAGE_ALLOCATOR.p() = std::ptr::null_mut::<PageAllocator>(); }
+pub unsafe fn shutdown_process() { *G_PAGE_ALLOCATOR.p() = ptr::null_mut(); }
 
 impl StackStartScope {
     pub unsafe fn construct(this: *mut Self, stack_start: *mut rt::c_void) {
@@ -140,7 +141,7 @@ impl StackStartScope {
     }
 }
 
-rt::forward!(StackStartScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(StackStartScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[cfg(feature = "libv8.so")]
 #[path = "../../../embed/src/heap/cppgc_internal/platform.rs"]

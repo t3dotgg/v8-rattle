@@ -19,9 +19,7 @@ use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_impl::TaggedImpl;
 
 #[inline(always)]
-pub unsafe fn is_object(obj: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>) -> bool {
-    obj.is_object_strong()
-}
+pub unsafe fn is_object(obj: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>) -> bool { obj.is_object() }
 
 #[inline(always)]
 pub unsafe fn is_smi(obj: TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>) -> bool { obj.is_smi() }
@@ -47,12 +45,7 @@ pub unsafe fn is_zero(obj: TaggedObject) -> bool { obj.base.eq(Smi::zero().base)
 #[inline(always)]
 pub unsafe fn is_js_object_that_can_be_tracked_as_prototype(obj: TaggedObject) -> bool {
     is_heap_object(obj)
-        && is_js_object_that_can_be_tracked_as_prototype_heap_object(cast::<
-            TaggedObject,
-            TaggedHeapObject,
-            HeapObject,
-            Object,
-        >(obj))
+        && is_js_object_that_can_be_tracked_as_prototype_heap_object(cast::<HeapObject, Object, _, _>(obj))
 }
 
 #[inline(always)]
@@ -64,12 +57,7 @@ pub unsafe fn is_js_object_that_can_be_tracked_as_prototype_heap_object(obj: Tag
 #[inline(always)]
 pub unsafe fn is_any_object_that_can_be_tracked_as_prototype(obj: TaggedObject) -> bool {
     is_heap_object(obj)
-        && is_any_object_that_can_be_tracked_as_prototype_heap_object(cast::<
-            TaggedObject,
-            TaggedHeapObject,
-            HeapObject,
-            Object,
-        >(obj))
+        && is_any_object_that_can_be_tracked_as_prototype_heap_object(cast::<HeapObject, Object, _, _>(obj))
 }
 
 #[inline(always)]
@@ -82,7 +70,7 @@ pub unsafe fn is_number(obj: TaggedObject) -> bool {
     if is_smi_object(obj) {
         return true;
     }
-    is_heap_number_heap_object(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(obj))
+    is_heap_number_heap_object(cast::<HeapObject, Object, _, _>(obj))
 }
 
 #[inline(always)]
@@ -90,7 +78,7 @@ pub unsafe fn is_numeric(obj: TaggedObject) -> bool {
     if is_smi_object(obj) {
         return true;
     }
-    let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(obj);
+    let heap_object = cast::<HeapObject, Object, _, TaggedHeapObject>(obj);
     is_heap_number_heap_object(heap_object) || is_bigint_heap_object(heap_object)
 }
 
@@ -101,7 +89,7 @@ pub unsafe fn is_shared(obj: TaggedObject) -> bool {
     if is_smi_object(obj) {
         return true;
     }
-    let object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(obj);
+    let object = cast::<HeapObject, Object, _, TaggedHeapObject>(obj);
     // RO objects are shared when the RO space is shared.
     if HeapLayout::in_read_only_space(object) {
         return true;
@@ -109,6 +97,7 @@ pub unsafe fn is_shared(obj: TaggedObject) -> bool {
     // Check if this object is already shared.
     let instance_type = Map::instance_type(HeapObject::map(object.arrow()).arrow());
     match instance_type {
+        // DCHECK(HeapLayout::in_any_shared_space(object));
         instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE
         | instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE
         | instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE
@@ -122,7 +111,8 @@ pub unsafe fn is_shared(obj: TaggedObject) -> bool {
         | instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
         | instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
         | instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
-            if FlagValues::SHARED_STRING_TABLE.to_bool() {
+            if FlagValues::SHARED_STRING_TABLE.to_value() {
+                rt::dcheck!(HeapLayout::in_any_shared_space(object));
                 return true;
             }
             false

@@ -68,9 +68,9 @@ impl BytecodeVerifier {
     /// Verifies the given bytecode to guarantee certain security properties with
     /// regards to the sandbox. If verification fails, this will crash the process.
     pub unsafe fn verify(isolate: IsolateForSandbox, bytecode: Handle<BytecodeArray>, zone: *mut Zone) {
-        if V8_FLAGS.verify_bytecode_full.to_bool() {
+        if V8_FLAGS.verify_bytecode_full.to_value() {
             Self::verify_full(isolate, bytecode, zone);
-        } else if V8_FLAGS.verify_bytecode_light.to_bool() {
+        } else if V8_FLAGS.verify_bytecode_light.to_value() {
             Self::verify_light(isolate, bytecode, zone);
         }
         BytecodeArray::mark_verified(bytecode.arrow().arrow(), isolate);
@@ -236,14 +236,14 @@ impl BytecodeVerifier {
                                 );
                             }
                             if count > 1 {
-                                let mut end_index = CheckedNumeric::<i32>::from_value(start.index());
-                                CheckedNumeric::<i32>::add_assign::<u32>(&raw mut end_index, count - 1);
+                                let mut end_index = CheckedNumeric::from_value(start.index());
+                                CheckedNumeric::add_assign(&raw mut end_index, count - 1);
                                 Self::check(
                                     end_index.is_valid::<{ IntegerRepresentation::Signed as i32 }>(),
                                     c"Register range end overflows".as_ptr(),
                                 );
                                 let end = Register::new(
-                                    end_index.value_or_die::<{ IntegerRepresentation::Signed as i32 }>().to_i32(),
+                                    end_index.value_or_die::<{ IntegerRepresentation::Signed as i32 }>().to_value(),
                                 );
                                 verify_register(end, is_output);
                             }
@@ -339,7 +339,7 @@ impl BytecodeVerifier {
         // use it, we should do a more thorough audit to determine which functions
         // should be disallowed here.
 
-        if !V8_FLAGS.fuzzing.to_bool() {
+        if !V8_FLAGS.fuzzing.to_value() {
             return true;
         }
         match id {

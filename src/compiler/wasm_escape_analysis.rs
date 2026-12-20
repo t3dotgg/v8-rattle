@@ -4,6 +4,7 @@
 //
 // From src/compiler/wasm-escape-analysis.cc, src/compiler/wasm-escape-analysis.h
 
+use std::ptr;
 use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
@@ -49,7 +50,7 @@ pub struct WasmEscapeAnalysisVtable {
 pub static WASM_ESCAPE_ANALYSIS_VTABLE: rt::Const<(rt::VTable<WasmEscapeAnalysisVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmEscapeAnalysisVtable {
             destroy: WasmEscapeAnalysis::destroy,
             delete: |p0| unsafe {
@@ -71,6 +72,7 @@ impl WasmEscapeAnalysis {
     }
 
     pub unsafe fn reduce_allocate_raw(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::AllocateRaw));
         // TODO(manoskouk): Account for phis that still have uses.
 
         // Collect all value edges of {node} in this vector.
@@ -89,7 +91,7 @@ impl WasmEscapeAnalysis {
                 {
                     // store_to_object, initialize_immutable_in_object and phis without uses can
                     // be replaced and do not require the allocation.
-                    vector::<Edge, allocator<Edge>>::push_back_copy(&raw mut value_edges, edge);
+                    vector::push_back_copy(&raw mut value_edges, edge);
                 } else {
                     // Allocation not reducible.
                     return Reducer::no_change();
@@ -98,15 +100,20 @@ impl WasmEscapeAnalysis {
             UseEdgesIterator::inc(&raw mut begin);
         }
         // Remove all discovered stores from the effect chain.
-        for edge in rt::values(
-            vector::<Edge, allocator<Edge>>::begin_mut(&raw mut value_edges).__i,
-            vector::<Edge, allocator<Edge>>::end_mut(&raw mut value_edges).__i,
-        ) {
+        for edge in rt::values(vector::begin_mut(&raw mut value_edges).__i, vector::end_mut(&raw mut value_edges).__i) {
+            rt::dcheck!(NodeProperties::is_value_edge(edge));
             let use_ = edge.from();
             if matches!(Node::opcode(use_), IrOpcodeValue::Phi) {
+                rt::dcheck!(UseEdges::empty(&Node::use_edges(use_)));
                 // Useless phi. Kill it.
                 Node::kill(use_);
             } else {
+                rt::dcheck!(edge.index() == 0);
+                rt::dcheck!(!Node::is_dead(use_));
+                rt::dcheck!(
+                    matches!(Node::opcode(use_), IrOpcodeValue::StoreToObject)
+                        || matches!(Node::opcode(use_), IrOpcodeValue::InitializeImmutableInObject)
+                );
                 // The value stored by this store_to_object node might be another allocation
                 // which has no more uses. Therefore we have to revisit it. Note that this
                 // will not happen automatically: replace_with_value does not trigger

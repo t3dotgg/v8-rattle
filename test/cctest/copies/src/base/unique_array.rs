@@ -11,5 +11,5 @@ use crate::src::base::unique_array::UniqueArray;
 /// analogous to std::dynarray or base::HeapArray in Chromium.
 impl rt::Destroy for UniqueArray<LineTick> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<LineTick>) { <UniqueArray<LineTick>>::destroy(this) }
+    unsafe fn destroy(this: *mut UniqueArray<LineTick>) { UniqueArray::destroy(this) }
 }

@@ -4,6 +4,7 @@
 //
 // From test/unittests/setup-isolate-for-tests.h
 
+use std::ptr;
 use crate::src::execution::isolate::Isolate;
 use crate::src::init::setup_isolate::SetupIsolateDelegate;
 
@@ -55,7 +56,7 @@ pub struct SetupIsolateDelegateForTestsVtable {
 pub static SETUP_ISOLATE_DELEGATE_FOR_TESTS_VTABLE: rt::Const<(rt::VTable<SetupIsolateDelegateForTestsVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SetupIsolateDelegateForTestsVtable {
             destroy: SetupIsolateDelegateForTests::destroy,
             delete: |p0| unsafe {

@@ -14,6 +14,7 @@ impl RememberedSet<{ RememberedSetType::OLD_TO_SHARED as u32 }> {
     /// the remembered set contains the slot.
     #[inline]
     pub unsafe fn contains(chunk: *mut MutablePage, slot_addr: usize) -> bool {
+        // DCHECK(chunk->Contains(slot_addr));
         let slot_set = MutablePage::slot_set::<{ RememberedSetType::OLD_TO_SHARED as u32 }>(chunk);
         if slot_set.is_null() {
             return false;

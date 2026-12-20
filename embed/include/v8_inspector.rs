@@ -26,7 +26,7 @@ unsafe extern "C" fn string_buffer_vtable_string(p0: *const StringBuffer) -> Str
 
 pub static STRING_BUFFER_VTABLE: rt::Const<(rt::VTable<StringBufferVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringBufferVtable {
         destroy: string_buffer_vtable_destroy,
         delete: string_buffer_vtable_delete,
@@ -97,7 +97,7 @@ unsafe extern "C" fn v8_stack_trace_vtable_frames(
 
 pub static V8_STACK_TRACE_VTABLE: rt::Const<(rt::VTable<V8StackTraceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: V8StackTraceVtable {
         first_non_empty_source_url: v8_stack_trace_vtable_first_non_empty_source_url,
         is_empty: v8_stack_trace_vtable_is_empty,
@@ -143,7 +143,7 @@ unsafe extern "C" fn v8_inspector_session_inspectable_vtable_delete(p0: *mut V8I
 pub static V8_INSPECTOR_SESSION_INSPECTABLE_VTABLE: rt::Const<(rt::VTable<V8InspectorSessionInspectableVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: V8InspectorSessionInspectableVtable {
             get: v8_inspector_session_inspectable_vtable_get,
             destroy: v8_inspector_session_inspectable_vtable_destroy,
@@ -308,7 +308,7 @@ unsafe extern "C" fn v8_inspector_session_vtable_stop(p0: *mut V8InspectorSessio
 pub static V8_INSPECTOR_SESSION_VTABLE: rt::Const<(rt::VTable<V8InspectorSessionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: V8InspectorSessionVtable {
             destroy: v8_inspector_session_vtable_destroy,
             delete: v8_inspector_session_vtable_delete,
@@ -332,23 +332,6 @@ pub static V8_INSPECTOR_SESSION_VTABLE: rt::Const<(rt::VTable<V8InspectorSession
             stop: v8_inspector_session_vtable_stop,
         },
     },));
-
-impl DeepSerializedValue {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<StringBuffer, default_delete<StringBuffer>>::destroy_string_buffer(&raw mut (*this).type_);
-    }
-}
-
-impl DeepSerializationResult {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<StringBuffer, default_delete<StringBuffer>>::destroy_string_buffer(&raw mut (*this).error_message);
-        unique_ptr::<DeepSerializedValue, default_delete<DeepSerializedValue>>::destroy_2::<()>(
-            &raw mut (*this).serialized_value,
-        );
-    }
-}
 
 impl V8InspectorClient {
     #[inline]
@@ -669,7 +652,7 @@ unsafe extern "C" fn v8_inspector_client_vtable_dispatch_error(
 pub static V8_INSPECTOR_CLIENT_VTABLE: rt::Const<(rt::VTable<V8InspectorClientVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: V8InspectorClientVtable {
             destroy: v8_inspector_client_vtable_destroy,
             delete: v8_inspector_client_vtable_delete,
@@ -754,7 +737,7 @@ unsafe extern "C" fn v8_inspector_channel_vtable_flush_protocol_notifications(p0
 pub static V8_INSPECTOR_CHANNEL_VTABLE: rt::Const<(rt::VTable<V8InspectorChannelVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: V8InspectorChannelVtable {
             destroy: v8_inspector_channel_vtable_destroy,
             delete: v8_inspector_channel_vtable_delete,
@@ -785,7 +768,7 @@ unsafe extern "C" fn managed_channel_vtable_trace(p0: *const ManagedChannel, p1:
 
 pub static MANAGED_CHANNEL_VTABLE: rt::Const<(rt::VTable<ManagedChannelVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ManagedChannelVtable {
         destroy: managed_channel_vtable_destroy,
         delete: managed_channel_vtable_delete,
@@ -991,7 +974,7 @@ unsafe extern "C" fn v8_inspector_vtable_capture_stack_trace(p0: *mut V8Inspecto
 
 pub static V8_INSPECTOR_VTABLE: rt::Const<(rt::VTable<V8InspectorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: V8InspectorVtable {
         destroy: v8_inspector_vtable_destroy,
         delete: v8_inspector_vtable_delete,

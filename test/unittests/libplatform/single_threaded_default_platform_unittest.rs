@@ -4,17 +4,15 @@
 //
 // From test/unittests/libplatform/single-threaded-default-platform-unittest.cc
 
+use std::ptr;
 use crate::include::v8_initialization;
 use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping};
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
+use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_local_handle::MaybeLocal;
-use crate::include::v8_microtask_queue::MicrotaskQueue;
-use crate::include::v8_platform::{Platform, TracingController};
+use crate::include::v8_platform::Platform;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::ObjectTemplate;
-use crate::include::v8_value::Value;
 use crate::lib::memory::{
     UniquePtrSingleThreadedDefaultPlatformTestSingleThreadedDefaultPlatformTest, allocator, default_delete,
     make_unique, unique_ptr,
@@ -48,13 +46,13 @@ impl WithSingleThreadedDefaultPlatformMixin {
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
         (*this).base.vptr = rt::table!(WITH_SINGLE_THREADED_DEFAULT_PLATFORM_MIXIN_VTABLE);
-        (*this).platform = unique_ptr::<Platform, default_delete<Platform>>::new();
-        unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
+        (*this).platform = unique_ptr::new();
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).platform,
             &mut rt::scoped(new_single_threaded_default_platform(
                 IdleTaskSupport::Disabled,
                 InProcessStackDumping::Disabled,
-                unique_ptr::<TracingController, default_delete<TracingController>>::new(),
+                unique_ptr::new(),
             ))
             .0,
         );
@@ -69,7 +67,7 @@ impl WithSingleThreadedDefaultPlatformMixin {
         check_not_null!((*this).platform.get(), c"(platform_.get()) != nullptr");
         v8_initialization::V8::dispose();
         v8_initialization::V8::dispose_platform();
-        unique_ptr::<Platform, default_delete<Platform>>::destroy::<(), (), ()>(&raw mut (*this).platform);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).platform);
         Test::destroy(this as *mut Test);
     }
 }
@@ -89,7 +87,7 @@ pub static WITH_SINGLE_THREADED_DEFAULT_PLATFORM_MIXIN_VTABLE: rt::Const<(
     rt::VTable<WithSingleThreadedDefaultPlatformMixinVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithSingleThreadedDefaultPlatformMixinVtable {
         destroy: WithSingleThreadedDefaultPlatformMixin::destroy,
         delete: |p0| unsafe {
@@ -160,7 +158,7 @@ pub static SINGLE_THREADED_DEFAULT_PLATFORM_TEST_VTABLE: rt::Const<(
     rt::VTable<SingleThreadedDefaultPlatformTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SingleThreadedDefaultPlatformTestVtable {
         destroy: SingleThreadedDefaultPlatformTest::destroy,
         delete: |p0| unsafe {
@@ -183,56 +181,44 @@ pub struct SingleThreadedDefaultPlatformTestSingleThreadedDefaultPlatformTest {
 impl SingleThreadedDefaultPlatformTestSingleThreadedDefaultPlatformTest {
     pub unsafe fn test_body(this: *mut Self) {
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
                 >,
             )));
             let env = Context::make(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
-                >::isolate(
+                WithIsolateScopeMixin::isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
                     >,
                 ),
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::new(),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                ptr::null_mut(),
+                MaybeLocal::new(),
+                MaybeLocal::new(),
+                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                ptr::null_mut(),
+                DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
             );
             rt::object!(context_scope = ContextScope::construct(env));
-            WithIsolateScopeMixin::<
-                WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
-            >::run_js(
+            WithIsolateScopeMixin::run_js(
                 this as *mut WithIsolateScopeMixin<
                     WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
                 >,
                 c"function f() {  for (let i = 0; i < 10; i++)    (new Array(10)).fill(0);  return 0;}f();".as_ptr(),
             );
         }
-        WithIsolateScopeMixin::<
-            WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
-        >::invoke_minor_gc(
+        WithIsolateScopeMixin::invoke_minor_gc(
             this as *mut WithIsolateScopeMixin<
                 WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
             >,
-            WithIsolateScopeMixin::<
-                WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
                 >,
             ),
         );
-        invoke_memory_reducing_major_gcs(WithIsolateScopeMixin::<
-            WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        invoke_memory_reducing_major_gcs(WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
             >,
@@ -244,7 +230,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SingleThreadedDefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SingleThreadedDefaultPlatform".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/libplatform/single-threaded-default-platform-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 52)).0, get_type_id_single_threaded_default_platform_test(), SuiteApiResolver::<SingleThreadedDefaultPlatformTest>::get_set_up_case_or_suite_single_threaded_default_platform_test(c"../../test/unittests/libplatform/single-threaded-default-platform-unittest.cc".as_ptr(), 52), SuiteApiResolver::<SingleThreadedDefaultPlatformTest>::get_tear_down_case_or_suite_single_threaded_default_platform_test(c"../../test/unittests/libplatform/single-threaded-default-platform-unittest.cc".as_ptr(), 52), UniquePtrSingleThreadedDefaultPlatformTestSingleThreadedDefaultPlatformTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SingleThreadedDefaultPlatformTestSingleThreadedDefaultPlatformTest>, UniquePtrSingleThreadedDefaultPlatformTestSingleThreadedDefaultPlatformTest>(TestFactoryImpl::<SingleThreadedDefaultPlatformTestSingleThreadedDefaultPlatformTest>::new_single_threaded_default_platform_test_single_threaded_default_platform_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SingleThreadedDefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SingleThreadedDefaultPlatform".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/libplatform/single-threaded-default-platform-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 52)).0, get_type_id_single_threaded_default_platform_test(), SuiteApiResolver::<SingleThreadedDefaultPlatformTest>::get_set_up_case_or_suite_single_threaded_default_platform_test(c"../../test/unittests/libplatform/single-threaded-default-platform-unittest.cc".as_ptr(), 52), SuiteApiResolver::<SingleThreadedDefaultPlatformTest>::get_tear_down_case_or_suite_single_threaded_default_platform_test(c"../../test/unittests/libplatform/single-threaded-default-platform-unittest.cc".as_ptr(), 52), UniquePtrSingleThreadedDefaultPlatformTestSingleThreadedDefaultPlatformTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSingleThreadedDefaultPlatformTestSingleThreadedDefaultPlatformTest>(TestFactoryImpl::<SingleThreadedDefaultPlatformTestSingleThreadedDefaultPlatformTest>::new_single_threaded_default_platform_test_single_threaded_default_platform_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -279,7 +265,7 @@ pub static SINGLE_THREADED_DEFAULT_PLATFORM_TEST_SINGLE_THREADED_DEFAULT_PLATFOR
     rt::VTable<SingleThreadedDefaultPlatformTestSingleThreadedDefaultPlatformTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SingleThreadedDefaultPlatformTestSingleThreadedDefaultPlatformTestVtable {
         destroy: SingleThreadedDefaultPlatformTestSingleThreadedDefaultPlatformTest::destroy,
         delete: |p0| unsafe {

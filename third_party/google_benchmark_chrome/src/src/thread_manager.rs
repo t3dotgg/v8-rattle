@@ -1,8 +1,10 @@
 // From third_party/google_benchmark_chrome/src/src/thread_manager.h
 
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::map::UserCounters;
+use crate::lib::memory::{allocator, unique_ptr_2};
 use crate::lib::string::string;
+use crate::lib::tree::{TreeNodeCounter, __tree_node_destructor};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::Skipped;
 use crate::third_party::google_benchmark_chrome::src::src::mutex::{Barrier, Mutex};
 
@@ -22,7 +24,7 @@ impl ThreadManager {
     }
 }
 
-rt::forward!(ThreadManager as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ThreadManager as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -84,7 +86,10 @@ impl ThreadManagerResult {
         string::assign_str_str_2(&raw mut (*this).report_label, &raw const (*other).report_label);
         string::assign_str_str_2(&raw mut (*this).skip_message, &raw const (*other).skip_message);
         (*this).skipped = (*other).skipped;
-        UserCounters::assign(&raw mut (*this).counters, &raw const (*other).counters);
+        UserCounters::assign::<unique_ptr_2<TreeNodeCounter, __tree_node_destructor<allocator<TreeNodeCounter>>>>(
+            &raw mut (*this).counters,
+            &raw const (*other).counters,
+        );
         this
     }
 

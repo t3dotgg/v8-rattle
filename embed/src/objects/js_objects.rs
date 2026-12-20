@@ -12,12 +12,10 @@ use crate::include::v8_platform::PlatformVtable;
 impl JSDate {
     /// Returns the time value (UTC) identifying the current time in milliseconds.
     pub unsafe fn current_time_value(isolate: *mut Isolate) -> isize {
-        if V8_FLAGS.log_timer_events.to_bool() {
-            if V8_FLAGS.log.to_bool() {
-                V8FileLogger::current_time_event(Isolate::v8_file_logger(isolate));
-            }
+        if V8_FLAGS.log_timer_events.to_value() {
+            log!(isolate, current_time_event());
         }
-        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
             return 4;
         }
         // According to ECMA-262, section 15.9.1, page 117, the precision of

@@ -29,29 +29,25 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest.h
 
-use crate::lib::ios::ios_base;
+use std::ptr;
 use crate::lib::optional::{nullopt_t, optional};
-use crate::lib::ostream::ostream;
-use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
-use crate::src::base::platform::time::TimeDelta;
 use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::format_for_comparison_failure_message_f64;
 use crate::test_::unittests::heap::base::worklist_unittest::SomeObject;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    EqHelper, FactoryImpl, FactoryImplVtable, Test, cmp_helper_eq_failure_2, cmp_helper_eq_failure_4,
-    cmp_helper_eq_failure_5, cmp_helper_eq_failure_6, cmp_helper_op_failure, cmp_helper_op_failure_2,
+    EqHelper, FactoryImpl, FactoryImplVtable, Test, cmp_helper_eq_failure_4, cmp_helper_eq_failure_5,
+    cmp_helper_eq_failure_6, cmp_helper_op_failure, cmp_helper_op_failure_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
     UniversalPrinterNulloptT, format_for_comparison_failure_message_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{Double, TestFactoryBase};
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::TestFactoryBase;
 use crate::third_party::googletest::src::googletest::src::gtest::{
-    CheckForInstantiationsClosure, InsertSyntheticTestCaseClosure, eq_failure, string_stream_to_string,
+    CheckForInstantiationsClosure, InsertSyntheticTestCaseClosure, eq_failure,
 };
 use crate::third_party::googletest::src::googletest::src::gtest_assertion_result::assertion_success;
-use rt::offset_of;
 
 /// Separate the error generating code from the code path to reduce the stack
 /// frame size of cmp_helper_eq. This helps reduce the overhead of some sanitizers
@@ -66,7 +62,7 @@ pub unsafe fn cmp_helper_eq_failure(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_2::<nullopt_t, optional<f64>, UniversalPrinterNulloptT>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_2::<_, _, UniversalPrinterNulloptT>(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
@@ -93,7 +89,7 @@ pub unsafe fn cmp_helper_eq_bool(
         assertion_success(ret);
         return;
     }
-    gtest::cmp_helper_eq_failure::<bool, bool>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    gtest::cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_f64_f64(
@@ -107,7 +103,7 @@ pub unsafe fn cmp_helper_eq_f64_f64(
         assertion_success(ret);
         return;
     }
-    gtest::cmp_helper_eq_failure::<f64, f64>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    gtest::cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_i32_f64(
@@ -121,7 +117,7 @@ pub unsafe fn cmp_helper_eq_i32_f64(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_5::<f64, i32>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_5(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_usize_f64(
@@ -135,7 +131,7 @@ pub unsafe fn cmp_helper_eq_usize_f64(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_5::<f64, usize>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_5(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_f32(
@@ -149,7 +145,7 @@ pub unsafe fn cmp_helper_eq_f32(
         assertion_success(ret);
         return;
     }
-    gtest::cmp_helper_eq_failure::<f32, f32>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    gtest::cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_i8(
@@ -163,7 +159,7 @@ pub unsafe fn cmp_helper_eq_i8(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_6::<i32, i8>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_6(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_i32_i32(
@@ -177,7 +173,7 @@ pub unsafe fn cmp_helper_eq_i32_i32(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_4::<i32, i32>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_isize_i32(
@@ -191,7 +187,7 @@ pub unsafe fn cmp_helper_eq_isize_i32(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_4::<i32, isize>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_i32_isize(
@@ -205,7 +201,7 @@ pub unsafe fn cmp_helper_eq_i32_isize(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_4::<isize, i32>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_isize_isize(
@@ -219,7 +215,7 @@ pub unsafe fn cmp_helper_eq_isize_isize(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_4::<isize, isize>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_u32_u32(
@@ -233,7 +229,7 @@ pub unsafe fn cmp_helper_eq_u32_u32(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_4::<u32, u32>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_usize_u32(
@@ -247,7 +243,7 @@ pub unsafe fn cmp_helper_eq_usize_u32(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_4::<u32, usize>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_f64_usize(
@@ -261,7 +257,7 @@ pub unsafe fn cmp_helper_eq_f64_usize(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_6::<usize, f64>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_6(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_u32_usize(
@@ -275,7 +271,7 @@ pub unsafe fn cmp_helper_eq_u32_usize(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_4::<usize, u32>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_usize_usize(
@@ -289,21 +285,7 @@ pub unsafe fn cmp_helper_eq_usize_usize(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_4::<usize, usize>(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn cmp_helper_eq_time_delta(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const TimeDelta,
-    rhs: *const TimeDelta,
-) {
-    if (*lhs).eq(*rhs) {
-        assertion_success(ret);
-        return;
-    }
-    cmp_helper_eq_failure_2::<TimeDelta, TimeDelta>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 impl EqHelper {
@@ -336,7 +318,7 @@ pub unsafe fn cmp_helper_ne_some_object(
     if *val1 != *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2::<*mut SomeObject, *mut SomeObject>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
@@ -353,51 +335,7 @@ pub unsafe fn cmp_helper_ne_isize(
     if *val1 != *val2 as isize {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure::<isize, i32>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
-    }
-}
-
-/// Helper template function for comparing floating-points.
-///
-/// Template parameter:
-///
-///   RawType: the raw floating-point type (either float or double)
-///
-/// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
-pub unsafe fn cmp_helper_floating_point_eq(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs_value: f64,
-    rhs_value: f64,
-) {
-    let lhs = Double::new(lhs_value);
-    let rhs = Double::new(rhs_value);
-    if lhs.almost_equals(&raw const rhs) {
-        assertion_success(ret);
-        return;
-    }
-    rt::object!(lhs_ss = stringstream::construct());
-    ios_base::precision_with_prec(rt::virtual_base::<stringstream, ios_base>(lhs_ss, -3), (15i32 + 2) as isize);
-    ostream::shl_f64((lhs_ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, lhs_value);
-    rt::object!(rhs_ss = stringstream::construct());
-    ios_base::precision_with_prec(rt::virtual_base::<stringstream, ios_base>(rhs_ss, -3), (15i32 + 2) as isize);
-    ostream::shl_f64((rhs_ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, rhs_value);
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        string_stream_to_string(t.p(), lhs_ss);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                string_stream_to_string(t_2.p(), rhs_ss);
-                t_2.live()
-            },
-            false,
-        );
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
@@ -447,7 +385,7 @@ pub static FACTORY_IMPL_INSERT_SYNTHETIC_TEST_CASE_CLOSURE_VTABLE: rt::Const<(
     rt::VTable<FactoryImplVtable<InsertSyntheticTestCaseClosure>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FactoryImplVtable::<InsertSyntheticTestCaseClosure> {
         destroy: FactoryImpl::<InsertSyntheticTestCaseClosure>::destroy,
         delete: |p0| unsafe {
@@ -462,7 +400,7 @@ pub static FACTORY_IMPL_CHECK_FOR_INSTANTIATIONS_CLOSURE_VTABLE: rt::Const<(
     rt::VTable<FactoryImplVtable<CheckForInstantiationsClosure>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FactoryImplVtable::<CheckForInstantiationsClosure> {
         destroy: FactoryImpl::<CheckForInstantiationsClosure>::destroy,
         delete: |p0| unsafe {

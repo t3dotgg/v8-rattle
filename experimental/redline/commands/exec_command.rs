@@ -15,7 +15,7 @@ use crate::experimental::redline::exec::reprl::ReprlChild;
 use crate::experimental::redline::exec::runner::{ScriptRunner, ScriptRunnerResult};
 use crate::experimental::redline::exec::target_options::TargetOptions;
 use crate::lib::algorithm::set_intersection;
-use crate::lib::iterator::{__wrap_iter, back_inserter};
+use crate::lib::iterator::back_inserter;
 use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::set::SetU32Allocator;
 use crate::lib::string::string;
@@ -37,7 +37,7 @@ pub unsafe fn print_output(label: *const i8, text: *const string) {
         rt::va!(
             label,
             string::size(text),
-            string::c_str(text),
+            string::c_str_i8(text),
             if *string::back(text) as u8 == b'\n' { rt::EMPTY.as_ptr() } else { c"\n".as_ptr() }
         ),
     );
@@ -47,7 +47,7 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
     rt::object!(target = TargetOptions::construct());
     rt::scoped!(string, error = string::new());
     if !TargetOptions::from_flags(flags, target, &raw mut error) {
-        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
         return EXIT_USAGE;
     }
     let repeat = Flags::get_int(flags, string_view::of(c"repeat"), 1) as i32;
@@ -58,10 +58,10 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
         events_path = Flags::get_string(
             flags,
             string_view::of(c"events"),
-            &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
         )
     );
-    if vector::<string, allocator<string>>::empty(Flags::positional(flags)) {
+    if vector::<string, allocator<string>>::empty_string(Flags::positional(flags)) {
         log(LogLevel::Error, *LOG.p(), c"No JavaScript files given".as_ptr(), rt::va!());
         return EXIT_USAGE;
     }
@@ -71,7 +71,7 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
     }
     rt::scoped!(unique_ptr<ScriptRunner, default_delete<ScriptRunner>>, runner = ScriptRunner::create(target, 0, &raw mut error));
     if !runner.to_bool() || !ScriptRunner::initialize(runner.arrow(), &raw mut error) {
-        redline_error!(*LOG.p(), c"Cannot start target: %s".as_ptr(), string::c_str(&raw const error));
+        redline_error!(*LOG.p(), c"Cannot start target: %s".as_ptr(), string::c_str_i8(&raw const error));
         return EXIT_FAILURE;
     }
     {
@@ -80,7 +80,7 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
             LogLevel::Info,
             *LOG.p(),
             c"Target: %s".as_ptr(),
-            rt::va!(string::c_str({
+            rt::va!(string::c_str_i8({
                 TargetOptions::command_line(t.p(), target);
                 t.live()
             })),
@@ -94,13 +94,10 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
     );
     let mut exit_code = EXIT_OK;
     let range = Flags::positional(flags);
-    for path in rt::each(
-        vector::<string, allocator<string>>::begin(range).__i,
-        vector::<string, allocator<string>>::end(range).__i,
-    ) {
+    for path in rt::each(vector::begin(range).__i, vector::end(range).__i) {
         rt::scoped!(string, script = string::new());
         if !read_file_to_string(path, &raw mut script, &raw mut error) {
-            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
             exit_code = EXIT_FAILURE;
             continue;
         }
@@ -112,7 +109,7 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
             rt::scoped!(ScriptRunnerResult, result = ScriptRunnerResult::new());
             if !ScriptRunner::run(
                 runner.arrow(),
-                string::to_string_view(&raw const script),
+                string::to_basic_string_view(&raw const script),
                 &raw mut result,
                 &raw mut error,
             ) {
@@ -120,7 +117,7 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
                     LogLevel::Error,
                     *LOG.p(),
                     c"%s: execution failed: %s".as_ptr(),
-                    rt::va!(string::c_str(path), string::c_str(&raw const error)),
+                    rt::va!(string::c_str_i8(path), string::c_str_i8(&raw const error)),
                 );
                 exit_code = EXIT_FAILURE;
                 break;
@@ -128,32 +125,32 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
             let execution = &raw const result.execution;
             rt::object!(vector<u32, allocator<u32>>, current = CoverageMap::current_edges(ScriptRunner::coverage(runner.arrow())));
             if run == 0 {
-                vector::<u32, allocator<u32>>::assign_x(&raw mut edges_in_all_runs, current);
+                vector::<u32, allocator<u32>>::assign_value_u32(&raw mut edges_in_all_runs, current);
             } else {
                 rt::scoped!(vector<u32, allocator<u32>>, intersection = vector::<u32, allocator<u32>>::new());
-                set_intersection::<__wrap_iter<*mut u32>, u32>(
-                    vector::<u32, allocator<u32>>::begin_mut(&raw mut edges_in_all_runs),
-                    vector::<u32, allocator<u32>>::end_mut(&raw mut edges_in_all_runs),
-                    vector::<u32, allocator<u32>>::begin_mut(current),
-                    vector::<u32, allocator<u32>>::end_mut(current),
-                    back_inserter::<vector<u32, allocator<u32>>>(&raw mut intersection),
+                set_intersection(
+                    vector::begin_mut(&raw mut edges_in_all_runs),
+                    vector::end_mut(&raw mut edges_in_all_runs),
+                    vector::begin_mut(current),
+                    vector::end_mut(current),
+                    back_inserter(&raw mut intersection),
                 );
-                vector::<u32, allocator<u32>>::swap(&raw mut edges_in_all_runs, &raw mut intersection);
+                vector::swap(&raw mut edges_in_all_runs, &raw mut intersection);
             }
-            SetU32Allocator::insert_copy_with_last::<__wrap_iter<*mut u32>>(
+            SetU32Allocator::insert_copy_with_last(
                 edges_in_any_run,
-                vector::<u32, allocator<u32>>::begin_mut(current),
-                vector::<u32, allocator<u32>>::end_mut(current),
+                vector::begin_mut(current),
+                vector::end_mut(current),
             );
             {
                 rt::temp!(t, string);
                 rt::printf(
                     c"%s%s: %s".as_ptr(),
                     rt::va!(
-                        string::c_str(path),
+                        string::c_str_i8(path),
                         if repeat > 1 {
                             string_printf(t.p(), c" [run %d]".as_ptr(), rt::va!(run + 1));
-                            string::c_str(t.live())
+                            string::c_str_i8(t.live())
                         } else {
                             rt::EMPTY.as_ptr()
                         },
@@ -171,7 +168,7 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
                 rt::va!(
                     (*execution).exec_time_us as f64 / 1000.0,
                     result.edges_hit,
-                    vector::<u32, allocator<u32>>::size(&raw const result.new_edges),
+                    vector::<u32, allocator<u32>>::size_u32(&raw const result.new_edges),
                     CoverageMap::found_edges(ScriptRunner::coverage(runner.arrow())),
                     CoverageMap::coverage_fraction(ScriptRunner::coverage(runner.arrow())) * 100.0
                 ),
@@ -181,11 +178,11 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
                 self::print_output(c"stderr".as_ptr(), &raw const (*execution).stderr_output);
                 self::print_output(c"fuzzout".as_ptr(), &raw const (*execution).fuzzout);
             }
-            if print_edges && !vector::<u32, allocator<u32>>::empty(&raw const result.new_edges) {
+            if print_edges && !vector::empty(&raw const result.new_edges) {
                 rt::printf(c"new edges:".as_ptr(), rt::va!());
                 for edge in rt::values(
-                    vector::<u32, allocator<u32>>::begin_mut(&raw mut result.new_edges).__i,
-                    vector::<u32, allocator<u32>>::end_mut(&raw mut result.new_edges).__i,
+                    vector::begin_mut(&raw mut result.new_edges).__i,
+                    vector::end_mut(&raw mut result.new_edges).__i,
                 ) {
                     rt::printf(c" %u".as_ptr(), rt::va!(edge));
                 }
@@ -208,7 +205,7 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
                                                         c"exec".as_ptr(),
                                                     ),
                                                     string_view::of(c"file"),
-                                                    string::to_string_view(path),
+                                                    string::to_basic_string_view(path),
                                                 ),
                                                 string_view::of(c"run"),
                                                 run,
@@ -229,7 +226,7 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
                             result.edges_hit,
                         ),
                         string_view::of(c"new_edges"),
-                        vector::<u32, allocator<u32>>::size(&raw const result.new_edges),
+                        vector::<u32, allocator<u32>>::size_u32(&raw const result.new_edges),
                     ),
                     string_view::of(c"found_edges"),
                     CoverageMap::found_edges(ScriptRunner::coverage(runner.arrow())),
@@ -248,11 +245,11 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
             rt::printf(
                 c"%s: %zu edges hit in every run, %zu in at least one run (%zu non-deterministic)\n".as_ptr(),
                 rt::va!(
-                    string::c_str(path),
-                    vector::<u32, allocator<u32>>::size(&raw const edges_in_all_runs),
+                    string::c_str_i8(path),
+                    vector::<u32, allocator<u32>>::size_u32(&raw const edges_in_all_runs),
                     SetU32Allocator::size(edges_in_any_run),
                     SetU32Allocator::size(edges_in_any_run)
-                        .wrapping_sub(vector::<u32, allocator<u32>>::size(&raw const edges_in_all_runs))
+                        .wrapping_sub(vector::<u32, allocator<u32>>::size_u32(&raw const edges_in_all_runs))
                 ),
             );
         }

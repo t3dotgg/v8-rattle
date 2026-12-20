@@ -4,6 +4,7 @@
 //
 // From test/unittests/objects/orderedhashtable-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrOrderedHashTableTestOrderedHashMapDeletionTest,
     UniquePtrOrderedHashTableTestOrderedHashMapDuplicateHashCodeDeletionTest,
@@ -48,11 +49,14 @@ use crate::lib::memory::{
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::vector::VectorObjectHandle;
-use crate::src::base::logging::{check, check_eq, check_lt, cmp_eq_impl_i32, cmp_eq_impl_object_2, cmp_lt_impl, v8_fatal};
+use crate::src::base::logging::{
+    check, check_eq, check_lt, cmp_eq_impl_12, cmp_eq_impl_i32, cmp_eq_impl_object_2, cmp_lt_impl, v8_fatal,
+};
+use crate::src::builtins::builtins_collections_gen::HashTableStartIndex;
 use crate::src::common::globals::{
     AllocationType, SMALL_ORDERED_HASH_MAP_MIN_CAPACITY, SMALL_ORDERED_HASH_SET_MIN_CAPACITY,
 };
-use crate::src::copies::base::logging::{cmp_eq_impl_internal_index, cmp_eq_impl_object_object};
+use crate::src::copies::base::logging::cmp_eq_impl_object_object;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged};
 use crate::src::handles::maybe_handles::MaybeHandle;
@@ -60,14 +64,14 @@ use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::heap_object::{HeapObject, is_ordered_name_dictionary, is_small_ordered_name_dictionary};
 use crate::src::objects::internal_index::InternalIndex;
-use crate::src::objects::js_objects::{JSObject, JSReceiver};
-use crate::src::objects::name::{Name, Symbol};
+use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::ordered_hash_table::{
-    Delete, HasKeyWithTable, OrderedHashMap, OrderedHashMapHandler, OrderedHashSet, OrderedHashSetHandler,
-    OrderedHashTable, OrderedHashTableHandler, OrderedNameDictionary, OrderedNameDictionaryHandler,
-    SmallOrderedHashMap, SmallOrderedHashSet, SmallOrderedHashTable, SmallOrderedHashTableImpl,
-    SmallOrderedNameDictionary,
+    HasKeyWithTable, NumberOfBuckets, NumberOfDeletedElements, NumberOfElements, OrderedHashMap, OrderedHashMapHandler,
+    OrderedHashSet, OrderedHashSetHandler, OrderedHashTable, OrderedHashTableHandler, OrderedNameDictionary,
+    OrderedNameDictionaryHandler, SmallOrderedHashMap, SmallOrderedHashSet, SmallOrderedHashTable,
+    SmallOrderedHashTableImpl, SmallOrderedNameDictionary,
 };
 use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_details::{PropertyCellType, PropertyDetails, PropertyKind, READ_ONLY};
@@ -101,13 +105,8 @@ pub unsafe fn add(
     value: Handle<String>,
     details: PropertyDetails,
 ) -> Handle<OrderedHashMap> {
-    OrderedHashMap::add(
-        isolate,
-        table,
-        DirectHandle::<Object>::from_handle_string(key),
-        DirectHandle::<Object>::from_handle_string(value),
-    )
-    .to_handle_checked()
+    OrderedHashMap::add(isolate, table, DirectHandle::from_handle_string(key), DirectHandle::from_handle_string(value))
+        .to_handle_checked()
 }
 
 pub unsafe fn add_ordered_hash_set(
@@ -117,7 +116,8 @@ pub unsafe fn add_ordered_hash_set(
     value: Handle<String>,
     details: PropertyDetails,
 ) -> Handle<OrderedHashSet> {
-    OrderedHashSet::add_handle(isolate, table, DirectHandle::<Object>::from_handle_string(key)).to_handle_checked()
+    OrderedHashSet::add::<_, MaybeHandle<OrderedHashSet>>(isolate, table, DirectHandle::from_handle_string(key))
+        .to_handle_checked()
 }
 
 pub unsafe fn add_ordered_name_dictionary(
@@ -130,8 +130,8 @@ pub unsafe fn add_ordered_name_dictionary(
     OrderedNameDictionary::add(
         isolate,
         table,
-        DirectHandle::<Name>::from_handle_string(key),
-        DirectHandle::<Object>::from_handle_string(value),
+        DirectHandle::from_handle_string(key),
+        DirectHandle::from_handle_string(value),
         details,
     )
     .to_handle_checked()
@@ -151,16 +151,20 @@ pub unsafe fn has_key_ordered_name_dictionary(
     table: Handle<OrderedNameDictionary>,
     key: TaggedObject,
 ) -> bool {
-    OrderedNameDictionary::find_entry::<Isolate>(table.arrow().arrow(), isolate, key).is_found()
+    OrderedNameDictionary::find_entry(table.arrow().arrow(), isolate, key).is_found()
 }
 
 /// version for
 /// OrderedHashTable, OrderedHashSet
-pub unsafe fn delete<T: Copy, const N: i32>(isolate: *mut Isolate, table: Handle<T>, key: TaggedObject) -> Handle<T>
+pub unsafe fn delete<T: Copy, const N: i32, const M: i32, const K: i32, const L: i32>(
+    isolate: *mut Isolate,
+    table: Handle<T>,
+    key: TaggedObject,
+) -> Handle<T>
 where
-    OrderedHashTable<T, N>: Delete<T>,
+    OrderedHashTable<T, N>: NumberOfElements + NumberOfBuckets + HashTableStartIndex + NumberOfDeletedElements,
 {
-    <OrderedHashTable<T, N> as Delete<T>>::delete(isolate, table.deref(), key);
+    OrderedHashTable::<T, N>::delete::<M, K, L>(isolate, table.deref(), key);
     table
 }
 
@@ -171,7 +175,7 @@ pub unsafe fn delete_ordered_name_dictionary(
 ) -> Handle<OrderedNameDictionary> {
     // OrderedNameDictionary doesn't have Delete, but only delete_entry, which
     // requires the key to be deleted to be present
-    let entry = OrderedNameDictionary::find_entry::<Isolate>(table.arrow().arrow(), isolate, key);
+    let entry = OrderedNameDictionary::find_entry(table.arrow().arrow(), isolate, key);
     if entry.is_not_found() {
         return table;
     }
@@ -209,15 +213,10 @@ impl OrderedHashTableTestSmallOrderedHashSetInsertionTest {
         // Add a new key.
         let key1 = DirectHandle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"!set->HasKey(isolate, key1)"
         );
-        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::<Object>::from_direct_handle_smi(key1))
-            .to_handle_checked();
+        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::from_direct_handle_smi(key1)).to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
         check_eq!(
             2,
@@ -234,16 +233,11 @@ impl OrderedHashTableTestSmallOrderedHashSetInsertionTest {
             c"1 == set->NumberOfElements()"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"set->HasKey(isolate, key1)"
         );
         // Add existing key.
-        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::<Object>::from_direct_handle_smi(key1))
-            .to_handle_checked();
+        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::from_direct_handle_smi(key1)).to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
         check_eq!(
             2,
@@ -260,28 +254,19 @@ impl OrderedHashTableTestSmallOrderedHashSetInsertionTest {
             c"1 == set->NumberOfElements()"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"set->HasKey(isolate, key1)"
         );
-        let key2 = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let key2 = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             c"foo".as_ptr(),
             AllocationType::Young,
         ));
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"!set->HasKey(isolate, key2)"
         );
-        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::<Object>::from_direct_handle(key2))
-            .to_handle_checked();
+        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::from_direct_handle(key2)).to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
         check_eq!(
             2,
@@ -298,23 +283,14 @@ impl OrderedHashTableTestSmallOrderedHashSetInsertionTest {
             c"2 == set->NumberOfElements()"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"set->HasKey(isolate, key1)"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"set->HasKey(isolate, key2)"
         );
-        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::<Object>::from_direct_handle(key2))
-            .to_handle_checked();
+        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::from_direct_handle(key2)).to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
         check_eq!(
             2,
@@ -331,32 +307,19 @@ impl OrderedHashTableTestSmallOrderedHashSetInsertionTest {
             c"2 == set->NumberOfElements()"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"set->HasKey(isolate, key1)"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"set->HasKey(isolate, key2)"
         );
-        let key3 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::Old));
+        let key3 = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::Old));
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"!set->HasKey(isolate, key3)"
         );
-        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::<Object>::from_direct_handle_symbol(key3))
-            .to_handle_checked();
+        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::from_direct_handle_symbol(key3)).to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
         check_eq!(
             2,
@@ -373,31 +336,18 @@ impl OrderedHashTableTestSmallOrderedHashSetInsertionTest {
             c"3 == set->NumberOfElements()"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"set->HasKey(isolate, key1)"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"set->HasKey(isolate, key2)"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"set->HasKey(isolate, key3)"
         );
-        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::<Object>::from_direct_handle_symbol(key3))
-            .to_handle_checked();
+        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::from_direct_handle_symbol(key3)).to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
         check_eq!(
             2,
@@ -414,27 +364,15 @@ impl OrderedHashTableTestSmallOrderedHashSetInsertionTest {
             c"3 == set->NumberOfElements()"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"set->HasKey(isolate, key1)"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"set->HasKey(isolate, key2)"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"set->HasKey(isolate, key3)"
         );
         let key4 = DirectHandle::<Object>::from_handle_heap_number(FactoryBase::<Factory>::new_heap_number_young(
@@ -459,27 +397,15 @@ impl OrderedHashTableTestSmallOrderedHashSetInsertionTest {
             c"4 == set->NumberOfElements()"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"set->HasKey(isolate, key1)"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"set->HasKey(isolate, key2)"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"set->HasKey(isolate, key3)"
         );
         check!(SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, key4), c"set->HasKey(isolate, key4)");
@@ -500,27 +426,15 @@ impl OrderedHashTableTestSmallOrderedHashSetInsertionTest {
             c"4 == set->NumberOfElements()"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"set->HasKey(isolate, key1)"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"set->HasKey(isolate, key2)"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"set->HasKey(isolate, key3)"
         );
         check!(SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, key4), c"set->HasKey(isolate, key4)");
@@ -531,40 +445,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SmallOrderedHashSetInsertion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                97,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                97,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                97,
-            ),
-            UniquePtrOrderedHashTableTestSmallOrderedHashSetInsertionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OrderedHashTableTestSmallOrderedHashSetInsertionTest>,
-                    UniquePtrOrderedHashTableTestSmallOrderedHashSetInsertionTest,
-                >(TestFactoryImpl::<
-                    OrderedHashTableTestSmallOrderedHashSetInsertionTest,
-                >::new_ordered_hash_table_test_small_ordered_hash_set_insertion_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedHashSetInsertion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 97), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 97), UniquePtrOrderedHashTableTestSmallOrderedHashSetInsertionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedHashSetInsertionTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedHashSetInsertionTest>::new_ordered_hash_table_test_small_ordered_hash_set_insertion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -598,7 +479,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_SET_INSERTION_TEST_VTABLE:
     rt::VTable<OrderedHashTableTestSmallOrderedHashSetInsertionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedHashSetInsertionTestVtable {
         destroy: OrderedHashTableTestSmallOrderedHashSetInsertionTest::destroy,
         delete: |p0| unsafe {
@@ -644,18 +525,14 @@ impl OrderedHashTableTestSmallOrderedHashMapInsertionTest {
         let key1 = DirectHandle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
         let value1 = DirectHandle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"!map->HasKey(isolate, key1)"
         );
         map = SmallOrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_smi(key1),
-            DirectHandle::<Object>::from_direct_handle_smi(value1),
+            DirectHandle::from_direct_handle_smi(key1),
+            DirectHandle::from_direct_handle_smi(value1),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -674,19 +551,15 @@ impl OrderedHashTableTestSmallOrderedHashMapInsertionTest {
             c"1 == map->NumberOfElements()"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"map->HasKey(isolate, key1)"
         );
         // Add existing key.
         map = SmallOrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_smi(key1),
-            DirectHandle::<Object>::from_direct_handle_smi(value1),
+            DirectHandle::from_direct_handle_smi(key1),
+            DirectHandle::from_direct_handle_smi(value1),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -705,36 +578,28 @@ impl OrderedHashTableTestSmallOrderedHashMapInsertionTest {
             c"1 == map->NumberOfElements()"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"map->HasKey(isolate, key1)"
         );
-        let key2 = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let key2 = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             c"foo".as_ptr(),
             AllocationType::Young,
         ));
-        let value = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let value = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             c"foo".as_ptr(),
             AllocationType::Young,
         ));
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"!map->HasKey(isolate, key2)"
         );
         map = SmallOrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle(key2),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key2),
+            DirectHandle::from_direct_handle(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -753,26 +618,18 @@ impl OrderedHashTableTestSmallOrderedHashMapInsertionTest {
             c"2 == map->NumberOfElements()"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"map->HasKey(isolate, key1)"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"map->HasKey(isolate, key2)"
         );
         map = SmallOrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle(key2),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key2),
+            DirectHandle::from_direct_handle(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -791,35 +648,23 @@ impl OrderedHashTableTestSmallOrderedHashMapInsertionTest {
             c"2 == map->NumberOfElements()"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"map->HasKey(isolate, key1)"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"map->HasKey(isolate, key2)"
         );
-        let key3 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::Old));
+        let key3 = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::Old));
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"!map->HasKey(isolate, key3)"
         );
         map = SmallOrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_symbol(key3),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle_symbol(key3),
+            DirectHandle::from_direct_handle(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -838,34 +683,22 @@ impl OrderedHashTableTestSmallOrderedHashMapInsertionTest {
             c"3 == map->NumberOfElements()"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"map->HasKey(isolate, key1)"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"map->HasKey(isolate, key2)"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"map->HasKey(isolate, key3)"
         );
         map = SmallOrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_symbol(key3),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle_symbol(key3),
+            DirectHandle::from_direct_handle(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -884,27 +717,15 @@ impl OrderedHashTableTestSmallOrderedHashMapInsertionTest {
             c"3 == map->NumberOfElements()"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"map->HasKey(isolate, key1)"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"map->HasKey(isolate, key2)"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"map->HasKey(isolate, key3)"
         );
         let key4 = DirectHandle::<Object>::from_handle_heap_number(FactoryBase::<Factory>::new_heap_number_young(
@@ -912,8 +733,7 @@ impl OrderedHashTableTestSmallOrderedHashMapInsertionTest {
             42.0,
         ));
         check!(!SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, key4), c"!map->HasKey(isolate, key4)");
-        map = SmallOrderedHashMap::add(isolate, map, key4, DirectHandle::<Object>::from_direct_handle(value))
-            .to_handle_checked();
+        map = SmallOrderedHashMap::add(isolate, map, key4, DirectHandle::from_direct_handle(value)).to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
         check_eq!(
             2,
@@ -930,32 +750,19 @@ impl OrderedHashTableTestSmallOrderedHashMapInsertionTest {
             c"4 == map->NumberOfElements()"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"map->HasKey(isolate, key1)"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"map->HasKey(isolate, key2)"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"map->HasKey(isolate, key3)"
         );
         check!(SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, key4), c"map->HasKey(isolate, key4)");
-        map = SmallOrderedHashMap::add(isolate, map, key4, DirectHandle::<Object>::from_direct_handle(value))
-            .to_handle_checked();
+        map = SmallOrderedHashMap::add(isolate, map, key4, DirectHandle::from_direct_handle(value)).to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
         check_eq!(
             2,
@@ -972,27 +779,15 @@ impl OrderedHashTableTestSmallOrderedHashMapInsertionTest {
             c"4 == map->NumberOfElements()"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"map->HasKey(isolate, key1)"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"map->HasKey(isolate, key2)"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"map->HasKey(isolate, key3)"
         );
         check!(SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, key4), c"map->HasKey(isolate, key4)");
@@ -1004,40 +799,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_MAP_INSERTION_TEST_TEST_IN
 
 pub unsafe fn start_ordered_hash_table_test_small_ordered_hash_map_insertion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_MAP_INSERTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SmallOrderedHashMapInsertion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                178,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                178,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                178,
-            ),
-            UniquePtrOrderedHashTableTestSmallOrderedHashMapInsertionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OrderedHashTableTestSmallOrderedHashMapInsertionTest>,
-                    UniquePtrOrderedHashTableTestSmallOrderedHashMapInsertionTest,
-                >(TestFactoryImpl::<
-                    OrderedHashTableTestSmallOrderedHashMapInsertionTest,
-                >::new_ordered_hash_table_test_small_ordered_hash_map_insertion_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedHashMapInsertion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 178)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 178), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 178), UniquePtrOrderedHashTableTestSmallOrderedHashMapInsertionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedHashMapInsertionTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedHashMapInsertionTest>::new_ordered_hash_table_test_small_ordered_hash_map_insertion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1071,7 +833,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_MAP_INSERTION_TEST_VTABLE:
     rt::VTable<OrderedHashTableTestSmallOrderedHashMapInsertionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedHashMapInsertionTestVtable {
         destroy: OrderedHashTableTestSmallOrderedHashMapInsertionTest::destroy,
         delete: |p0| unsafe {
@@ -1098,8 +860,8 @@ impl OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeTest {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut set =
             Factory::new_small_ordered_hash_set(factory, SMALL_ORDERED_HASH_SET_MIN_CAPACITY, AllocationType::Young);
-        let key1 = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
-        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::<Object>::from_direct_handle_js_object(key1))
+        let key1 = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
+        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::from_direct_handle_js_object(key1))
             .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
         check_eq!(
@@ -1120,16 +882,16 @@ impl OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeTest {
             SmallOrderedHashSet::has_key(
                 set.arrow().arrow(),
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_object(key1)
+                DirectHandle::from_direct_handle_js_object(key1)
             ),
             c"set->HasKey(isolate, key1)"
         );
-        let key2 = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
+        let key2 = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
         copy_hash_code(
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(key1),
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(key2),
+            DirectHandle::from_direct_handle_js_object(key1),
+            DirectHandle::from_direct_handle_js_object(key2),
         );
-        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::<Object>::from_direct_handle_js_object(key2))
+        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::from_direct_handle_js_object(key2))
             .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
         check_eq!(
@@ -1150,7 +912,7 @@ impl OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeTest {
             SmallOrderedHashSet::has_key(
                 set.arrow().arrow(),
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_object(key1)
+                DirectHandle::from_direct_handle_js_object(key1)
             ),
             c"set->HasKey(isolate, key1)"
         );
@@ -1158,7 +920,7 @@ impl OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeTest {
             SmallOrderedHashSet::has_key(
                 set.arrow().arrow(),
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_object(key2)
+                DirectHandle::from_direct_handle_js_object(key2)
             ),
             c"set->HasKey(isolate, key2)"
         );
@@ -1170,42 +932,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_SET_DUPLICATE_HASH_CODE_TE
 
 pub unsafe fn start_ordered_hash_table_test_small_ordered_hash_set_duplicate_hash_code_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_SET_DUPLICATE_HASH_CODE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SmallOrderedHashSetDuplicateHashCode".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                261,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                261,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                261,
-            ),
-            UniquePtrOrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeTest>,
-                        UniquePtrOrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeTest,
-                    >(TestFactoryImpl::<
-                        OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeTest,
-                    >::new_ordered_hash_table_test_small_ordered_hash_set_duplicate_hash_code_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedHashSetDuplicateHashCode".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 261)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 261), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 261), UniquePtrOrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeTest>::new_ordered_hash_table_test_small_ordered_hash_set_duplicate_hash_code_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1240,7 +967,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_SET_DUPLICATE_HASH_CODE_TE
     rt::VTable<OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeTestVtable {
         destroy: OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeTest::destroy,
         delete: |p0| unsafe {
@@ -1267,13 +994,13 @@ impl OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeTest {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut map =
             Factory::new_small_ordered_hash_map(factory, SMALL_ORDERED_HASH_MAP_MIN_CAPACITY, AllocationType::Young);
-        let value = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
-        let key1 = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
+        let value = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
+        let key1 = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
         map = SmallOrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_js_object(key1),
-            DirectHandle::<Object>::from_direct_handle_js_object(value),
+            DirectHandle::from_direct_handle_js_object(key1),
+            DirectHandle::from_direct_handle_js_object(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -1295,14 +1022,14 @@ impl OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeTest {
             SmallOrderedHashMap::has_key(
                 map.arrow().arrow(),
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_object(key1)
+                DirectHandle::from_direct_handle_js_object(key1)
             ),
             c"map->HasKey(isolate, key1)"
         );
-        let key2 = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
+        let key2 = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
         copy_hash_code(
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(key1),
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(key2),
+            DirectHandle::from_direct_handle_js_object(key1),
+            DirectHandle::from_direct_handle_js_object(key2),
         );
         check!(
             !Object::same_value(
@@ -1318,8 +1045,8 @@ impl OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeTest {
         map = SmallOrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_js_object(key2),
-            DirectHandle::<Object>::from_direct_handle_js_object(value),
+            DirectHandle::from_direct_handle_js_object(key2),
+            DirectHandle::from_direct_handle_js_object(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -1341,7 +1068,7 @@ impl OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeTest {
             SmallOrderedHashMap::has_key(
                 map.arrow().arrow(),
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_object(key1)
+                DirectHandle::from_direct_handle_js_object(key1)
             ),
             c"map->HasKey(isolate, key1)"
         );
@@ -1349,7 +1076,7 @@ impl OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeTest {
             SmallOrderedHashMap::has_key(
                 map.arrow().arrow(),
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_object(key2)
+                DirectHandle::from_direct_handle_js_object(key2)
             ),
             c"map->HasKey(isolate, key2)"
         );
@@ -1361,42 +1088,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_MAP_DUPLICATE_HASH_CODE_TE
 
 pub unsafe fn start_ordered_hash_table_test_small_ordered_hash_map_duplicate_hash_code_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_MAP_DUPLICATE_HASH_CODE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SmallOrderedHashMapDuplicateHashCode".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                285,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                285,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                285,
-            ),
-            UniquePtrOrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeTest>,
-                        UniquePtrOrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeTest,
-                    >(TestFactoryImpl::<
-                        OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeTest,
-                    >::new_ordered_hash_table_test_small_ordered_hash_map_duplicate_hash_code_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedHashMapDuplicateHashCode".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 285)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 285), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 285), UniquePtrOrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeTest>::new_ordered_hash_table_test_small_ordered_hash_map_duplicate_hash_code_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1431,7 +1123,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_MAP_DUPLICATE_HASH_CODE_TE
     rt::VTable<OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeTestVtable {
         destroy: OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeTest::destroy,
         delete: |p0| unsafe {
@@ -1461,13 +1153,13 @@ impl OrderedHashTableTestSmallOrderedHashSetGrowTest {
         rt::scoped!(VectorObjectHandle, keys = VectorObjectHandle::new());
         for i in 0..254i32 {
             let key = Handle::<Smi>::with_object_smi(Smi::from_int(i), isolate);
-            VectorObjectHandle::push_back_move(&raw mut keys, Handle::<Object>::from_handle::<Smi>(key));
+            VectorObjectHandle::push_back(&raw mut keys, Handle::<Object>::from_handle(key));
         }
         for i in 0..4usize {
             set = SmallOrderedHashSet::add(
                 isolate,
                 set,
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
             )
             .to_handle_checked();
             verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
@@ -1477,7 +1169,7 @@ impl OrderedHashTableTestSmallOrderedHashSetGrowTest {
                 SmallOrderedHashSet::has_key(
                     set.arrow().arrow(),
                     isolate,
-                    DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
+                    DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
                 ),
                 c"set->HasKey(isolate, keys[i])"
             );
@@ -1509,7 +1201,7 @@ impl OrderedHashTableTestSmallOrderedHashSetGrowTest {
             set = SmallOrderedHashSet::add(
                 isolate,
                 set,
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
             )
             .to_handle_checked();
             verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
@@ -1519,7 +1211,7 @@ impl OrderedHashTableTestSmallOrderedHashSetGrowTest {
                 SmallOrderedHashSet::has_key(
                     set.arrow().arrow(),
                     isolate,
-                    DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
+                    DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
                 ),
                 c"set->HasKey(isolate, keys[i])"
             );
@@ -1551,7 +1243,7 @@ impl OrderedHashTableTestSmallOrderedHashSetGrowTest {
             set = SmallOrderedHashSet::add(
                 isolate,
                 set,
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
             )
             .to_handle_checked();
             verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
@@ -1561,7 +1253,7 @@ impl OrderedHashTableTestSmallOrderedHashSetGrowTest {
                 SmallOrderedHashSet::has_key(
                     set.arrow().arrow(),
                     isolate,
-                    DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
+                    DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
                 ),
                 c"set->HasKey(isolate, keys[i])"
             );
@@ -1593,7 +1285,7 @@ impl OrderedHashTableTestSmallOrderedHashSetGrowTest {
             set = SmallOrderedHashSet::add(
                 isolate,
                 set,
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
             )
             .to_handle_checked();
             verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
@@ -1603,7 +1295,7 @@ impl OrderedHashTableTestSmallOrderedHashSetGrowTest {
                 SmallOrderedHashSet::has_key(
                     set.arrow().arrow(),
                     isolate,
-                    DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
+                    DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
                 ),
                 c"set->HasKey(isolate, keys[i])"
             );
@@ -1635,7 +1327,7 @@ impl OrderedHashTableTestSmallOrderedHashSetGrowTest {
             set = SmallOrderedHashSet::add(
                 isolate,
                 set,
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
             )
             .to_handle_checked();
             verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
@@ -1645,7 +1337,7 @@ impl OrderedHashTableTestSmallOrderedHashSetGrowTest {
                 SmallOrderedHashSet::has_key(
                     set.arrow().arrow(),
                     isolate,
-                    DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
+                    DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
                 ),
                 c"set->HasKey(isolate, keys[i])"
             );
@@ -1677,7 +1369,7 @@ impl OrderedHashTableTestSmallOrderedHashSetGrowTest {
             set = SmallOrderedHashSet::add(
                 isolate,
                 set,
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
             )
             .to_handle_checked();
             verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
@@ -1687,7 +1379,7 @@ impl OrderedHashTableTestSmallOrderedHashSetGrowTest {
                 SmallOrderedHashSet::has_key(
                     set.arrow().arrow(),
                     isolate,
-                    DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
+                    DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
                 ),
                 c"set->HasKey(isolate, keys[i])"
             );
@@ -1719,7 +1411,7 @@ impl OrderedHashTableTestSmallOrderedHashSetGrowTest {
             set = SmallOrderedHashSet::add(
                 isolate,
                 set,
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
             )
             .to_handle_checked();
             verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
@@ -1729,7 +1421,7 @@ impl OrderedHashTableTestSmallOrderedHashSetGrowTest {
                 SmallOrderedHashSet::has_key(
                     set.arrow().arrow(),
                     isolate,
-                    DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
+                    DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
                 ),
                 c"set->HasKey(isolate, keys[i])"
             );
@@ -1765,7 +1457,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_SET_GROW_TEST_TEST_INFO: r
 
 pub unsafe fn start_ordered_hash_table_test_small_ordered_hash_set_grow_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_SET_GROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedHashSetGrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 315)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 315), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 315), UniquePtrOrderedHashTableTestSmallOrderedHashSetGrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestSmallOrderedHashSetGrowTest>, UniquePtrOrderedHashTableTestSmallOrderedHashSetGrowTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedHashSetGrowTest>::new_ordered_hash_table_test_small_ordered_hash_set_grow_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedHashSetGrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 315)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 315), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 315), UniquePtrOrderedHashTableTestSmallOrderedHashSetGrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedHashSetGrowTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedHashSetGrowTest>::new_ordered_hash_table_test_small_ordered_hash_set_grow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1797,7 +1489,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_SET_GROW_TEST_VTABLE: rt::
     rt::VTable<OrderedHashTableTestSmallOrderedHashSetGrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedHashSetGrowTestVtable {
         destroy: OrderedHashTableTestSmallOrderedHashSetGrowTest::destroy,
         delete: |p0| unsafe {
@@ -1827,14 +1519,14 @@ impl OrderedHashTableTestSmallOrderedHashMapGrowTest {
         rt::scoped!(VectorObjectHandle, keys = VectorObjectHandle::new());
         for i in 0..254i32 {
             let key = Handle::<Smi>::with_object_smi(Smi::from_int(i), isolate);
-            VectorObjectHandle::push_back_move(&raw mut keys, Handle::<Object>::from_handle::<Smi>(key));
+            VectorObjectHandle::push_back(&raw mut keys, Handle::<Object>::from_handle(key));
         }
         for i in 0..4usize {
             map = SmallOrderedHashMap::add(
                 isolate,
                 map,
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
             )
             .to_handle_checked();
             verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -1844,7 +1536,7 @@ impl OrderedHashTableTestSmallOrderedHashMapGrowTest {
                 SmallOrderedHashMap::has_key(
                     map.arrow().arrow(),
                     isolate,
-                    DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
+                    DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
                 ),
                 c"map->HasKey(isolate, keys[i])"
             );
@@ -1876,8 +1568,8 @@ impl OrderedHashTableTestSmallOrderedHashMapGrowTest {
             map = SmallOrderedHashMap::add(
                 isolate,
                 map,
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
             )
             .to_handle_checked();
             verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -1887,7 +1579,7 @@ impl OrderedHashTableTestSmallOrderedHashMapGrowTest {
                 SmallOrderedHashMap::has_key(
                     map.arrow().arrow(),
                     isolate,
-                    DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
+                    DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
                 ),
                 c"map->HasKey(isolate, keys[i])"
             );
@@ -1919,8 +1611,8 @@ impl OrderedHashTableTestSmallOrderedHashMapGrowTest {
             map = SmallOrderedHashMap::add(
                 isolate,
                 map,
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
             )
             .to_handle_checked();
             verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -1930,7 +1622,7 @@ impl OrderedHashTableTestSmallOrderedHashMapGrowTest {
                 SmallOrderedHashMap::has_key(
                     map.arrow().arrow(),
                     isolate,
-                    DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
+                    DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
                 ),
                 c"map->HasKey(isolate, keys[i])"
             );
@@ -1962,8 +1654,8 @@ impl OrderedHashTableTestSmallOrderedHashMapGrowTest {
             map = SmallOrderedHashMap::add(
                 isolate,
                 map,
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
             )
             .to_handle_checked();
             verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -1973,7 +1665,7 @@ impl OrderedHashTableTestSmallOrderedHashMapGrowTest {
                 SmallOrderedHashMap::has_key(
                     map.arrow().arrow(),
                     isolate,
-                    DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
+                    DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
                 ),
                 c"map->HasKey(isolate, keys[i])"
             );
@@ -2005,8 +1697,8 @@ impl OrderedHashTableTestSmallOrderedHashMapGrowTest {
             map = SmallOrderedHashMap::add(
                 isolate,
                 map,
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
             )
             .to_handle_checked();
             verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -2016,7 +1708,7 @@ impl OrderedHashTableTestSmallOrderedHashMapGrowTest {
                 SmallOrderedHashMap::has_key(
                     map.arrow().arrow(),
                     isolate,
-                    DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
+                    DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
                 ),
                 c"map->HasKey(isolate, keys[i])"
             );
@@ -2048,8 +1740,8 @@ impl OrderedHashTableTestSmallOrderedHashMapGrowTest {
             map = SmallOrderedHashMap::add(
                 isolate,
                 map,
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
             )
             .to_handle_checked();
             verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -2059,7 +1751,7 @@ impl OrderedHashTableTestSmallOrderedHashMapGrowTest {
                 SmallOrderedHashMap::has_key(
                     map.arrow().arrow(),
                     isolate,
-                    DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
+                    DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
                 ),
                 c"map->HasKey(isolate, keys[i])"
             );
@@ -2091,8 +1783,8 @@ impl OrderedHashTableTestSmallOrderedHashMapGrowTest {
             map = SmallOrderedHashMap::add(
                 isolate,
                 map,
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
-                DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
+                DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i)),
             )
             .to_handle_checked();
             verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -2102,7 +1794,7 @@ impl OrderedHashTableTestSmallOrderedHashMapGrowTest {
                 SmallOrderedHashMap::has_key(
                     map.arrow().arrow(),
                     isolate,
-                    DirectHandle::<Object>::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
+                    DirectHandle::from_handle(*VectorObjectHandle::index_mut(&raw mut keys, i))
                 ),
                 c"map->HasKey(isolate, keys[i])"
             );
@@ -2138,7 +1830,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_MAP_GROW_TEST_TEST_INFO: r
 
 pub unsafe fn start_ordered_hash_table_test_small_ordered_hash_map_grow_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_MAP_GROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedHashMapGrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 433)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 433), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 433), UniquePtrOrderedHashTableTestSmallOrderedHashMapGrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestSmallOrderedHashMapGrowTest>, UniquePtrOrderedHashTableTestSmallOrderedHashMapGrowTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedHashMapGrowTest>::new_ordered_hash_table_test_small_ordered_hash_map_grow_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedHashMapGrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 433)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 433), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 433), UniquePtrOrderedHashTableTestSmallOrderedHashMapGrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedHashMapGrowTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedHashMapGrowTest>::new_ordered_hash_table_test_small_ordered_hash_map_grow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2170,7 +1862,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_MAP_GROW_TEST_VTABLE: rt::
     rt::VTable<OrderedHashTableTestSmallOrderedHashMapGrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedHashMapGrowTestVtable {
         destroy: OrderedHashTableTestSmallOrderedHashMapGrowTest::destroy,
         delete: |p0| unsafe {
@@ -2225,8 +1917,8 @@ impl OrderedHashTableTestOrderedHashTableInsertionTest {
         map = OrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_smi(key1),
-            DirectHandle::<Object>::from_direct_handle_smi(value1),
+            DirectHandle::from_direct_handle_smi(key1),
+            DirectHandle::from_direct_handle_smi(value1),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -2256,8 +1948,8 @@ impl OrderedHashTableTestOrderedHashTableInsertionTest {
         map = OrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_smi(key1),
-            DirectHandle::<Object>::from_direct_handle_smi(value1),
+            DirectHandle::from_direct_handle_smi(key1),
+            DirectHandle::from_direct_handle_smi(value1),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -2283,12 +1975,12 @@ impl OrderedHashTableTestOrderedHashTableInsertionTest {
             ),
             c"OrderedHashMap::HasKey(isolate, *map, *key1)"
         );
-        let key2 = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let key2 = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             c"foo".as_ptr(),
             AllocationType::Young,
         ));
-        let value = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let value = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             c"bar".as_ptr(),
             AllocationType::Young,
@@ -2304,8 +1996,8 @@ impl OrderedHashTableTestOrderedHashTableInsertionTest {
         map = OrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle(key2),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key2),
+            DirectHandle::from_direct_handle(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -2342,8 +2034,8 @@ impl OrderedHashTableTestOrderedHashTableInsertionTest {
         map = OrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle(key2),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key2),
+            DirectHandle::from_direct_handle(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -2377,7 +2069,7 @@ impl OrderedHashTableTestOrderedHashTableInsertionTest {
             ),
             c"OrderedHashMap::HasKey(isolate, *map, *key2)"
         );
-        let key3 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::Old));
+        let key3 = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::Old));
         check!(
             !OrderedHashTable::<OrderedHashMap, 2>::has_key(
                 isolate,
@@ -2389,8 +2081,8 @@ impl OrderedHashTableTestOrderedHashTableInsertionTest {
         map = OrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_symbol(key3),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle_symbol(key3),
+            DirectHandle::from_direct_handle(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -2435,8 +2127,8 @@ impl OrderedHashTableTestOrderedHashTableInsertionTest {
         map = OrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_symbol(key3),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle_symbol(key3),
+            DirectHandle::from_direct_handle(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -2486,8 +2178,7 @@ impl OrderedHashTableTestOrderedHashTableInsertionTest {
             !OrderedHashTable::<OrderedHashMap, 2>::has_key(isolate, map.deref(), key4.deref_object()),
             c"!OrderedHashMap::HasKey(isolate, *map, *key4)"
         );
-        map = OrderedHashMap::add(isolate, map, key4, DirectHandle::<Object>::from_direct_handle(value))
-            .to_handle_checked();
+        map = OrderedHashMap::add(isolate, map, key4, DirectHandle::from_direct_handle(value)).to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
         check_eq!(
             2,
@@ -2531,8 +2222,7 @@ impl OrderedHashTableTestOrderedHashTableInsertionTest {
             OrderedHashTable::<OrderedHashMap, 2>::has_key(isolate, map.deref(), key4.deref_object()),
             c"OrderedHashMap::HasKey(isolate, *map, *key4)"
         );
-        map = OrderedHashMap::add(isolate, map, key4, DirectHandle::<Object>::from_direct_handle(value))
-            .to_handle_checked();
+        map = OrderedHashMap::add(isolate, map, key4, DirectHandle::from_direct_handle(value)).to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
         check_eq!(
             2,
@@ -2584,7 +2274,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_TABLE_INSERTION_TEST_TEST_INFO: 
 
 pub unsafe fn start_ordered_hash_table_test_ordered_hash_table_insertion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_HASH_TABLE_INSERTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedHashTableInsertion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 558)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 558), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 558), UniquePtrOrderedHashTableTestOrderedHashTableInsertionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestOrderedHashTableInsertionTest>, UniquePtrOrderedHashTableTestOrderedHashTableInsertionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedHashTableInsertionTest>::new_ordered_hash_table_test_ordered_hash_table_insertion_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedHashTableInsertion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 558)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 558), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 558), UniquePtrOrderedHashTableTestOrderedHashTableInsertionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedHashTableInsertionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedHashTableInsertionTest>::new_ordered_hash_table_test_ordered_hash_table_insertion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2616,7 +2306,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_TABLE_INSERTION_TEST_VTABLE: rt:
     rt::VTable<OrderedHashTableTestOrderedHashTableInsertionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedHashTableInsertionTestVtable {
         destroy: OrderedHashTableTestOrderedHashTableInsertionTest::destroy,
         delete: |p0| unsafe {
@@ -2642,13 +2332,13 @@ impl OrderedHashTableTestOrderedHashMapDuplicateHashCodeTest {
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut map = Factory::new_ordered_hash_map(factory);
-        let key1 = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
-        let value = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
+        let key1 = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
+        let value = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
         map = OrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_js_object(key1),
-            DirectHandle::<Object>::from_direct_handle_js_object(value),
+            DirectHandle::from_direct_handle_js_object(key1),
+            DirectHandle::from_direct_handle_js_object(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -2674,16 +2364,16 @@ impl OrderedHashTableTestOrderedHashMapDuplicateHashCodeTest {
             ),
             c"OrderedHashMap::HasKey(isolate, *map, *key1)"
         );
-        let key2 = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
+        let key2 = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
         copy_hash_code(
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(key1),
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(key2),
+            DirectHandle::from_direct_handle_js_object(key1),
+            DirectHandle::from_direct_handle_js_object(key2),
         );
         map = OrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_js_object(key2),
-            DirectHandle::<Object>::from_direct_handle_js_object(value),
+            DirectHandle::from_direct_handle_js_object(key2),
+            DirectHandle::from_direct_handle_js_object(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -2725,7 +2415,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_MAP_DUPLICATE_HASH_CODE_TEST_TES
 
 pub unsafe fn start_ordered_hash_table_test_ordered_hash_map_duplicate_hash_code_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_HASH_MAP_DUPLICATE_HASH_CODE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedHashMapDuplicateHashCode".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 641)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 641), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 641), UniquePtrOrderedHashTableTestOrderedHashMapDuplicateHashCodeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestOrderedHashMapDuplicateHashCodeTest>, UniquePtrOrderedHashTableTestOrderedHashMapDuplicateHashCodeTest>(TestFactoryImpl::<OrderedHashTableTestOrderedHashMapDuplicateHashCodeTest>::new_ordered_hash_table_test_ordered_hash_map_duplicate_hash_code_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedHashMapDuplicateHashCode".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 641)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 641), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 641), UniquePtrOrderedHashTableTestOrderedHashMapDuplicateHashCodeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedHashMapDuplicateHashCodeTest>(TestFactoryImpl::<OrderedHashTableTestOrderedHashMapDuplicateHashCodeTest>::new_ordered_hash_table_test_ordered_hash_map_duplicate_hash_code_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2759,7 +2449,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_MAP_DUPLICATE_HASH_CODE_TEST_VTA
     rt::VTable<OrderedHashTableTestOrderedHashMapDuplicateHashCodeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedHashMapDuplicateHashCodeTestVtable {
         destroy: OrderedHashTableTestOrderedHashMapDuplicateHashCodeTest::destroy,
         delete: |p0| unsafe {
@@ -2785,7 +2475,7 @@ impl OrderedHashTableTestOrderedHashMapDeletionTest {
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let value1 = DirectHandle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
-        let value = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let value = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             c"bar".as_ptr(),
             AllocationType::Young,
@@ -2816,11 +2506,11 @@ impl OrderedHashTableTestOrderedHashMapDeletionTest {
         // Delete from an empty hash table
         let key1 = DirectHandle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
         check!(
-            !OrderedHashTable::<OrderedHashMap, 2>::delete(
-                isolate,
-                map.deref(),
-                TaggedObject::from_tagged_impl(key1.deref_smi().base)
-            ),
+            !OrderedHashTable::<OrderedHashMap, 2>::delete::<
+                { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
+                { OrderedHashTable::<OrderedHashMap, 2>::CHAIN_OFFSET },
+                { OrderedHashMap::PREFIX_SIZE },
+            >(isolate, map.deref(), TaggedObject::from_tagged_impl(key1.deref_smi().base)),
             c"!OrderedHashMap::Delete(isolate, *map, *key1)"
         );
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -2856,8 +2546,8 @@ impl OrderedHashTableTestOrderedHashMapDeletionTest {
         map = OrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_smi(key1),
-            DirectHandle::<Object>::from_direct_handle_smi(value1),
+            DirectHandle::from_direct_handle_smi(key1),
+            DirectHandle::from_direct_handle_smi(value1),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -2892,11 +2582,11 @@ impl OrderedHashTableTestOrderedHashMapDeletionTest {
         );
         // Delete single existing key
         check!(
-            OrderedHashTable::<OrderedHashMap, 2>::delete(
-                isolate,
-                map.deref(),
-                TaggedObject::from_tagged_impl(key1.deref_smi().base)
-            ),
+            OrderedHashTable::<OrderedHashMap, 2>::delete::<
+                { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
+                { OrderedHashTable::<OrderedHashMap, 2>::CHAIN_OFFSET },
+                { OrderedHashMap::PREFIX_SIZE },
+            >(isolate, map.deref(), TaggedObject::from_tagged_impl(key1.deref_smi().base)),
             c"OrderedHashMap::Delete(isolate, *map, *key1)"
         );
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -2932,8 +2622,8 @@ impl OrderedHashTableTestOrderedHashMapDeletionTest {
         map = OrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_smi(key1),
-            DirectHandle::<Object>::from_direct_handle_smi(value1),
+            DirectHandle::from_direct_handle_smi(key1),
+            DirectHandle::from_direct_handle_smi(value1),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -2966,7 +2656,7 @@ impl OrderedHashTableTestOrderedHashMapDeletionTest {
             ),
             c"OrderedHashMap::HasKey(isolate, *map, *key1)"
         );
-        let key2 = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let key2 = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             c"foo".as_ptr(),
             AllocationType::Young,
@@ -2982,8 +2672,8 @@ impl OrderedHashTableTestOrderedHashMapDeletionTest {
         map = OrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle(key2),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key2),
+            DirectHandle::from_direct_handle(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -3016,7 +2706,7 @@ impl OrderedHashTableTestOrderedHashMapDeletionTest {
             ),
             c"OrderedHashMap::HasKey(isolate, *map, *key2)"
         );
-        let key3 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::Old));
+        let key3 = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::Old));
         check!(
             !OrderedHashTable::<OrderedHashMap, 2>::has_key(
                 isolate,
@@ -3028,8 +2718,8 @@ impl OrderedHashTableTestOrderedHashMapDeletionTest {
         map = OrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_symbol(key3),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle_symbol(key3),
+            DirectHandle::from_direct_handle(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -3080,11 +2770,11 @@ impl OrderedHashTableTestOrderedHashMapDeletionTest {
         );
         // Delete multiple existing keys
         check!(
-            OrderedHashTable::<OrderedHashMap, 2>::delete(
-                isolate,
-                map.deref(),
-                TaggedObject::from_tagged_impl(key1.deref_smi().base)
-            ),
+            OrderedHashTable::<OrderedHashMap, 2>::delete::<
+                { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
+                { OrderedHashTable::<OrderedHashMap, 2>::CHAIN_OFFSET },
+                { OrderedHashMap::PREFIX_SIZE },
+            >(isolate, map.deref(), TaggedObject::from_tagged_impl(key1.deref_smi().base)),
             c"OrderedHashMap::Delete(isolate, *map, *key1)"
         );
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -3134,11 +2824,11 @@ impl OrderedHashTableTestOrderedHashMapDeletionTest {
             c"OrderedHashMap::HasKey(isolate, *map, *key3)"
         );
         check!(
-            OrderedHashTable::<OrderedHashMap, 2>::delete(
-                isolate,
-                map.deref(),
-                TaggedObject::from_tagged_impl(key2.deref().base.base)
-            ),
+            OrderedHashTable::<OrderedHashMap, 2>::delete::<
+                { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
+                { OrderedHashTable::<OrderedHashMap, 2>::CHAIN_OFFSET },
+                { OrderedHashMap::PREFIX_SIZE },
+            >(isolate, map.deref(), TaggedObject::from_tagged_impl(key2.deref().base.base)),
             c"OrderedHashMap::Delete(isolate, *map, *key2)"
         );
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -3188,11 +2878,11 @@ impl OrderedHashTableTestOrderedHashMapDeletionTest {
             c"OrderedHashMap::HasKey(isolate, *map, *key3)"
         );
         check!(
-            OrderedHashTable::<OrderedHashMap, 2>::delete(
-                isolate,
-                map.deref(),
-                TaggedObject::from_tagged_impl(key3.deref().base.base)
-            ),
+            OrderedHashTable::<OrderedHashMap, 2>::delete::<
+                { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
+                { OrderedHashTable::<OrderedHashMap, 2>::CHAIN_OFFSET },
+                { OrderedHashMap::PREFIX_SIZE },
+            >(isolate, map.deref(), TaggedObject::from_tagged_impl(key3.deref().base.base)),
             c"OrderedHashMap::Delete(isolate, *map, *key3)"
         );
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -3243,11 +2933,11 @@ impl OrderedHashTableTestOrderedHashMapDeletionTest {
         );
         // Delete non existent key from non new hash table
         check!(
-            !OrderedHashTable::<OrderedHashMap, 2>::delete(
-                isolate,
-                map.deref(),
-                TaggedObject::from_tagged_impl(key3.deref().base.base)
-            ),
+            !OrderedHashTable::<OrderedHashMap, 2>::delete::<
+                { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
+                { OrderedHashTable::<OrderedHashMap, 2>::CHAIN_OFFSET },
+                { OrderedHashMap::PREFIX_SIZE },
+            >(isolate, map.deref(), TaggedObject::from_tagged_impl(key3.deref().base.base)),
             c"!OrderedHashMap::Delete(isolate, *map, *key3)"
         );
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -3301,8 +2991,8 @@ impl OrderedHashTableTestOrderedHashMapDeletionTest {
         map = OrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_smi(key1),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle_smi(key1),
+            DirectHandle::from_direct_handle(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -3352,11 +3042,11 @@ impl OrderedHashTableTestOrderedHashMapDeletionTest {
             c"!OrderedHashMap::HasKey(isolate, *map, *key3)"
         );
         check!(
-            !OrderedHashTable::<OrderedHashMap, 2>::delete(
-                isolate,
-                map.deref(),
-                TaggedObject::from_tagged_impl(key2.deref().base.base)
-            ),
+            !OrderedHashTable::<OrderedHashMap, 2>::delete::<
+                { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
+                { OrderedHashTable::<OrderedHashMap, 2>::CHAIN_OFFSET },
+                { OrderedHashMap::PREFIX_SIZE },
+            >(isolate, map.deref(), TaggedObject::from_tagged_impl(key2.deref().base.base)),
             c"!OrderedHashMap::Delete(isolate, *map, *key2)"
         );
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -3413,7 +3103,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_MAP_DELETION_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_ordered_hash_table_test_ordered_hash_map_deletion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_HASH_MAP_DELETION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedHashMapDeletion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 666)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 666), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 666), UniquePtrOrderedHashTableTestOrderedHashMapDeletionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestOrderedHashMapDeletionTest>, UniquePtrOrderedHashTableTestOrderedHashMapDeletionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedHashMapDeletionTest>::new_ordered_hash_table_test_ordered_hash_map_deletion_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedHashMapDeletion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 666)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 666), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 666), UniquePtrOrderedHashTableTestOrderedHashMapDeletionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedHashMapDeletionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedHashMapDeletionTest>::new_ordered_hash_table_test_ordered_hash_map_deletion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3445,7 +3135,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_MAP_DELETION_TEST_VTABLE: rt::Co
     rt::VTable<OrderedHashTableTestOrderedHashMapDeletionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedHashMapDeletionTestVtable {
         destroy: OrderedHashTableTestOrderedHashMapDeletionTest::destroy,
         delete: |p0| unsafe {
@@ -3471,7 +3161,7 @@ impl OrderedHashTableTestSmallOrderedHashMapDeletionTest {
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let value1 = DirectHandle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
-        let value = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let value = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             c"bar".as_ptr(),
             AllocationType::Young,
@@ -3529,18 +3219,14 @@ impl OrderedHashTableTestSmallOrderedHashMapDeletionTest {
             c"0 == map->NumberOfDeletedElements()"
         );
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"!map->HasKey(isolate, key1)"
         );
         map = SmallOrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_smi(key1),
-            DirectHandle::<Object>::from_direct_handle_smi(value1),
+            DirectHandle::from_direct_handle_smi(key1),
+            DirectHandle::from_direct_handle_smi(value1),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -3566,11 +3252,7 @@ impl OrderedHashTableTestSmallOrderedHashMapDeletionTest {
             c"0 == map->NumberOfDeletedElements()"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"map->HasKey(isolate, key1)"
         );
         // Delete single existing key
@@ -3601,18 +3283,14 @@ impl OrderedHashTableTestSmallOrderedHashMapDeletionTest {
             c"1 == map->NumberOfDeletedElements()"
         );
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"!map->HasKey(isolate, key1)"
         );
         map = SmallOrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_smi(key1),
-            DirectHandle::<Object>::from_direct_handle_smi(value1),
+            DirectHandle::from_direct_handle_smi(key1),
+            DirectHandle::from_direct_handle_smi(value1),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -3638,31 +3316,23 @@ impl OrderedHashTableTestSmallOrderedHashMapDeletionTest {
             c"1 == map->NumberOfDeletedElements()"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"map->HasKey(isolate, key1)"
         );
-        let key2 = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let key2 = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             c"foo".as_ptr(),
             AllocationType::Young,
         ));
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"!map->HasKey(isolate, key2)"
         );
         map = SmallOrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle(key2),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key2),
+            DirectHandle::from_direct_handle(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -3688,27 +3358,19 @@ impl OrderedHashTableTestSmallOrderedHashMapDeletionTest {
             c"1 == map->NumberOfDeletedElements()"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"map->HasKey(isolate, key2)"
         );
-        let key3 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::Old));
+        let key3 = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::Old));
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"!map->HasKey(isolate, key3)"
         );
         map = SmallOrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_symbol(key3),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle_symbol(key3),
+            DirectHandle::from_direct_handle(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -3734,27 +3396,15 @@ impl OrderedHashTableTestSmallOrderedHashMapDeletionTest {
             c"1 == map->NumberOfDeletedElements()"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"map->HasKey(isolate, key1)"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"map->HasKey(isolate, key2)"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"map->HasKey(isolate, key3)"
         );
         // Delete multiple existing keys
@@ -3785,27 +3435,15 @@ impl OrderedHashTableTestSmallOrderedHashMapDeletionTest {
             c"2 == map->NumberOfDeletedElements()"
         );
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"!map->HasKey(isolate, key1)"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"map->HasKey(isolate, key2)"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"map->HasKey(isolate, key3)"
         );
         check!(
@@ -3835,27 +3473,15 @@ impl OrderedHashTableTestSmallOrderedHashMapDeletionTest {
             c"3 == map->NumberOfDeletedElements()"
         );
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"!map->HasKey(isolate, key1)"
         );
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"!map->HasKey(isolate, key2)"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"map->HasKey(isolate, key3)"
         );
         check!(
@@ -3885,27 +3511,15 @@ impl OrderedHashTableTestSmallOrderedHashMapDeletionTest {
             c"4 == map->NumberOfDeletedElements()"
         );
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"!map->HasKey(isolate, key1)"
         );
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"!map->HasKey(isolate, key2)"
         );
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"!map->HasKey(isolate, key3)"
         );
         // Delete non existent key from non new hash table
@@ -3936,35 +3550,23 @@ impl OrderedHashTableTestSmallOrderedHashMapDeletionTest {
             c"4 == map->NumberOfDeletedElements()"
         );
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"!map->HasKey(isolate, key1)"
         );
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"!map->HasKey(isolate, key2)"
         );
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"!map->HasKey(isolate, key3)"
         );
         // Delete non existent key from non empty hash table
         map = SmallOrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_smi(key1),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle_smi(key1),
+            DirectHandle::from_direct_handle(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -3990,27 +3592,15 @@ impl OrderedHashTableTestSmallOrderedHashMapDeletionTest {
             c"0 == map->NumberOfDeletedElements()"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"map->HasKey(isolate, key1)"
         );
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"!map->HasKey(isolate, key2)"
         );
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"!map->HasKey(isolate, key3)"
         );
         check!(
@@ -4040,27 +3630,15 @@ impl OrderedHashTableTestSmallOrderedHashMapDeletionTest {
             c"0 == map->NumberOfDeletedElements()"
         );
         check!(
-            SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"map->HasKey(isolate, key1)"
         );
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"!map->HasKey(isolate, key2)"
         );
         check!(
-            !SmallOrderedHashMap::has_key(
-                map.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            !SmallOrderedHashMap::has_key(map.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"!map->HasKey(isolate, key3)"
         );
     }
@@ -4071,40 +3649,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_MAP_DELETION_TEST_TEST_INF
 
 pub unsafe fn start_ordered_hash_table_test_small_ordered_hash_map_deletion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_MAP_DELETION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SmallOrderedHashMapDeletion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                788,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                788,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                788,
-            ),
-            UniquePtrOrderedHashTableTestSmallOrderedHashMapDeletionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OrderedHashTableTestSmallOrderedHashMapDeletionTest>,
-                    UniquePtrOrderedHashTableTestSmallOrderedHashMapDeletionTest,
-                >(TestFactoryImpl::<
-                    OrderedHashTableTestSmallOrderedHashMapDeletionTest,
-                >::new_ordered_hash_table_test_small_ordered_hash_map_deletion_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedHashMapDeletion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 788)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 788), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 788), UniquePtrOrderedHashTableTestSmallOrderedHashMapDeletionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedHashMapDeletionTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedHashMapDeletionTest>::new_ordered_hash_table_test_small_ordered_hash_map_deletion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4138,7 +3683,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_MAP_DELETION_TEST_VTABLE: 
     rt::VTable<OrderedHashTableTestSmallOrderedHashMapDeletionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedHashMapDeletionTestVtable {
         destroy: OrderedHashTableTestSmallOrderedHashMapDeletionTest::destroy,
         delete: |p0| unsafe {
@@ -4164,13 +3709,13 @@ impl OrderedHashTableTestOrderedHashMapDuplicateHashCodeDeletionTest {
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut map = Factory::new_ordered_hash_map(factory);
-        let key1 = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
-        let value = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
+        let key1 = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
+        let value = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
         map = OrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_js_object(key1),
-            DirectHandle::<Object>::from_direct_handle_js_object(value),
+            DirectHandle::from_direct_handle_js_object(key1),
+            DirectHandle::from_direct_handle_js_object(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -4203,18 +3748,18 @@ impl OrderedHashTableTestOrderedHashMapDuplicateHashCodeDeletionTest {
             ),
             c"OrderedHashMap::HasKey(isolate, *map, *key1)"
         );
-        let key2 = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
+        let key2 = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
         copy_hash_code(
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(key1),
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(key2),
+            DirectHandle::from_direct_handle_js_object(key1),
+            DirectHandle::from_direct_handle_js_object(key2),
         );
         // We shouldn't be able to delete the key!
         check!(
-            !OrderedHashTable::<OrderedHashMap, 2>::delete(
-                isolate,
-                map.deref(),
-                TaggedObject::from_tagged_impl(key2.deref().base.base)
-            ),
+            !OrderedHashTable::<OrderedHashMap, 2>::delete::<
+                { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
+                { OrderedHashTable::<OrderedHashMap, 2>::CHAIN_OFFSET },
+                { OrderedHashMap::PREFIX_SIZE },
+            >(isolate, map.deref(), TaggedObject::from_tagged_impl(key2.deref().base.base)),
             c"!OrderedHashMap::Delete(isolate, *map, *key2)"
         );
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(map));
@@ -4264,7 +3809,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_MAP_DUPLICATE_HASH_CODE_DELETION
 
 pub unsafe fn start_ordered_hash_table_test_ordered_hash_map_duplicate_hash_code_deletion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_HASH_MAP_DUPLICATE_HASH_CODE_DELETION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedHashMapDuplicateHashCodeDeletion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 909)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 909), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 909), UniquePtrOrderedHashTableTestOrderedHashMapDuplicateHashCodeDeletionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestOrderedHashMapDuplicateHashCodeDeletionTest>, UniquePtrOrderedHashTableTestOrderedHashMapDuplicateHashCodeDeletionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedHashMapDuplicateHashCodeDeletionTest>::new_ordered_hash_table_test_ordered_hash_map_duplicate_hash_code_deletion_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedHashMapDuplicateHashCodeDeletion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 909)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 909), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 909), UniquePtrOrderedHashTableTestOrderedHashMapDuplicateHashCodeDeletionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedHashMapDuplicateHashCodeDeletionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedHashMapDuplicateHashCodeDeletionTest>::new_ordered_hash_table_test_ordered_hash_map_duplicate_hash_code_deletion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4299,7 +3844,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_MAP_DUPLICATE_HASH_CODE_DELETION
     rt::VTable<OrderedHashTableTestOrderedHashMapDuplicateHashCodeDeletionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedHashMapDuplicateHashCodeDeletionTestVtable {
         destroy: OrderedHashTableTestOrderedHashMapDuplicateHashCodeDeletionTest::destroy,
         delete: |p0| unsafe {
@@ -4326,13 +3871,13 @@ impl OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeDeletionTest {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut map =
             Factory::new_small_ordered_hash_map(factory, SMALL_ORDERED_HASH_MAP_MIN_CAPACITY, AllocationType::Young);
-        let key1 = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
-        let value = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
+        let key1 = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
+        let value = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
         map = SmallOrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_js_object(key1),
-            DirectHandle::<Object>::from_direct_handle_js_object(value),
+            DirectHandle::from_direct_handle_js_object(key1),
+            DirectHandle::from_direct_handle_js_object(value),
         )
         .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_map(map));
@@ -4361,14 +3906,14 @@ impl OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeDeletionTest {
             SmallOrderedHashMap::has_key(
                 map.arrow().arrow(),
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_object(key1)
+                DirectHandle::from_direct_handle_js_object(key1)
             ),
             c"map->HasKey(isolate, key1)"
         );
-        let key2 = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
+        let key2 = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
         copy_hash_code(
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(key1),
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(key2),
+            DirectHandle::from_direct_handle_js_object(key1),
+            DirectHandle::from_direct_handle_js_object(key2),
         );
         // We shouldn't be able to delete the key!
         check!(
@@ -4401,7 +3946,7 @@ impl OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeDeletionTest {
             SmallOrderedHashMap::has_key(
                 map.arrow().arrow(),
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_object(key1)
+                DirectHandle::from_direct_handle_js_object(key1)
             ),
             c"map->HasKey(isolate, key1)"
         );
@@ -4409,7 +3954,7 @@ impl OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeDeletionTest {
             !SmallOrderedHashMap::has_key(
                 map.arrow().arrow(),
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_object(key2)
+                DirectHandle::from_direct_handle_js_object(key2)
             ),
             c"!map->HasKey(isolate, key2)"
         );
@@ -4422,7 +3967,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_MAP_DUPLICATE_HASH_CODE_DE
 
 pub unsafe fn start_ordered_hash_table_test_small_ordered_hash_map_duplicate_hash_code_deletion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_MAP_DUPLICATE_HASH_CODE_DELETION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedHashMapDuplicateHashCodeDeletion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 937)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 937), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 937), UniquePtrOrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeDeletionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeDeletionTest>, UniquePtrOrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeDeletionTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeDeletionTest>::new_ordered_hash_table_test_small_ordered_hash_map_duplicate_hash_code_deletion_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedHashMapDuplicateHashCodeDeletion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 937)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 937), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 937), UniquePtrOrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeDeletionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeDeletionTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeDeletionTest>::new_ordered_hash_table_test_small_ordered_hash_map_duplicate_hash_code_deletion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4457,7 +4002,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_MAP_DUPLICATE_HASH_CODE_DE
     rt::VTable<OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeDeletionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeDeletionTestVtable {
         destroy: OrderedHashTableTestSmallOrderedHashMapDuplicateHashCodeDeletionTest::destroy,
         delete: |p0| unsafe {
@@ -4508,11 +4053,11 @@ impl OrderedHashTableTestOrderedHashSetDeletionTest {
         // Delete from an empty hash table
         let key1 = DirectHandle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
         check!(
-            !OrderedHashTable::<OrderedHashSet, 1>::delete(
-                isolate,
-                set.deref(),
-                TaggedObject::from_tagged_impl(key1.deref_smi().base)
-            ),
+            !OrderedHashTable::<OrderedHashSet, 1>::delete::<
+                { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
+                { OrderedHashTable::<OrderedHashSet, 1>::CHAIN_OFFSET },
+                { OrderedHashSet::PREFIX_SIZE },
+            >(isolate, set.deref(), TaggedObject::from_tagged_impl(key1.deref_smi().base)),
             c"!OrderedHashSet::Delete(isolate, *set, *key1)"
         );
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_set(set));
@@ -4545,8 +4090,12 @@ impl OrderedHashTableTestOrderedHashSetDeletionTest {
             ),
             c"!OrderedHashSet::HasKey(isolate, *set, *key1)"
         );
-        set = OrderedHashSet::add_handle(isolate, set, DirectHandle::<Object>::from_direct_handle_smi(key1))
-            .to_handle_checked();
+        set = OrderedHashSet::add::<_, MaybeHandle<OrderedHashSet>>(
+            isolate,
+            set,
+            DirectHandle::from_direct_handle_smi(key1),
+        )
+        .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_set(set));
         check_eq!(
             2,
@@ -4579,11 +4128,11 @@ impl OrderedHashTableTestOrderedHashSetDeletionTest {
         );
         // Delete single existing key
         check!(
-            OrderedHashTable::<OrderedHashSet, 1>::delete(
-                isolate,
-                set.deref(),
-                TaggedObject::from_tagged_impl(key1.deref_smi().base)
-            ),
+            OrderedHashTable::<OrderedHashSet, 1>::delete::<
+                { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
+                { OrderedHashTable::<OrderedHashSet, 1>::CHAIN_OFFSET },
+                { OrderedHashSet::PREFIX_SIZE },
+            >(isolate, set.deref(), TaggedObject::from_tagged_impl(key1.deref_smi().base)),
             c"OrderedHashSet::Delete(isolate, *set, *key1)"
         );
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_set(set));
@@ -4616,8 +4165,12 @@ impl OrderedHashTableTestOrderedHashSetDeletionTest {
             ),
             c"!OrderedHashSet::HasKey(isolate, *set, *key1)"
         );
-        set = OrderedHashSet::add_handle(isolate, set, DirectHandle::<Object>::from_direct_handle_smi(key1))
-            .to_handle_checked();
+        set = OrderedHashSet::add::<_, MaybeHandle<OrderedHashSet>>(
+            isolate,
+            set,
+            DirectHandle::from_direct_handle_smi(key1),
+        )
+        .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_set(set));
         check_eq!(
             2,
@@ -4648,7 +4201,7 @@ impl OrderedHashTableTestOrderedHashSetDeletionTest {
             ),
             c"OrderedHashSet::HasKey(isolate, *set, *key1)"
         );
-        let key2 = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let key2 = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             c"foo".as_ptr(),
             AllocationType::Young,
@@ -4661,8 +4214,9 @@ impl OrderedHashTableTestOrderedHashSetDeletionTest {
             ),
             c"!OrderedHashSet::HasKey(isolate, *set, *key2)"
         );
-        set = OrderedHashSet::add_handle(isolate, set, DirectHandle::<Object>::from_direct_handle(key2))
-            .to_handle_checked();
+        set =
+            OrderedHashSet::add::<_, MaybeHandle<OrderedHashSet>>(isolate, set, DirectHandle::from_direct_handle(key2))
+                .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_set(set));
         check_eq!(
             2,
@@ -4693,7 +4247,7 @@ impl OrderedHashTableTestOrderedHashSetDeletionTest {
             ),
             c"OrderedHashSet::HasKey(isolate, *set, *key2)"
         );
-        let key3 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::Old));
+        let key3 = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::Old));
         check!(
             !OrderedHashTable::<OrderedHashSet, 1>::has_key(
                 isolate,
@@ -4702,8 +4256,12 @@ impl OrderedHashTableTestOrderedHashSetDeletionTest {
             ),
             c"!OrderedHashSet::HasKey(isolate, *set, *key3)"
         );
-        set = OrderedHashSet::add_handle(isolate, set, DirectHandle::<Object>::from_direct_handle_symbol(key3))
-            .to_handle_checked();
+        set = OrderedHashSet::add::<_, MaybeHandle<OrderedHashSet>>(
+            isolate,
+            set,
+            DirectHandle::from_direct_handle_symbol(key3),
+        )
+        .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_set(set));
         check_eq!(
             2,
@@ -4752,11 +4310,11 @@ impl OrderedHashTableTestOrderedHashSetDeletionTest {
         );
         // Delete multiple existing keys
         check!(
-            OrderedHashTable::<OrderedHashSet, 1>::delete(
-                isolate,
-                set.deref(),
-                TaggedObject::from_tagged_impl(key1.deref_smi().base)
-            ),
+            OrderedHashTable::<OrderedHashSet, 1>::delete::<
+                { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
+                { OrderedHashTable::<OrderedHashSet, 1>::CHAIN_OFFSET },
+                { OrderedHashSet::PREFIX_SIZE },
+            >(isolate, set.deref(), TaggedObject::from_tagged_impl(key1.deref_smi().base)),
             c"OrderedHashSet::Delete(isolate, *set, *key1)"
         );
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_set(set));
@@ -4806,11 +4364,11 @@ impl OrderedHashTableTestOrderedHashSetDeletionTest {
             c"OrderedHashSet::HasKey(isolate, *set, *key3)"
         );
         check!(
-            OrderedHashTable::<OrderedHashSet, 1>::delete(
-                isolate,
-                set.deref(),
-                TaggedObject::from_tagged_impl(key2.deref().base.base)
-            ),
+            OrderedHashTable::<OrderedHashSet, 1>::delete::<
+                { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
+                { OrderedHashTable::<OrderedHashSet, 1>::CHAIN_OFFSET },
+                { OrderedHashSet::PREFIX_SIZE },
+            >(isolate, set.deref(), TaggedObject::from_tagged_impl(key2.deref().base.base)),
             c"OrderedHashSet::Delete(isolate, *set, *key2)"
         );
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_set(set));
@@ -4860,11 +4418,11 @@ impl OrderedHashTableTestOrderedHashSetDeletionTest {
             c"OrderedHashSet::HasKey(isolate, *set, *key3)"
         );
         check!(
-            OrderedHashTable::<OrderedHashSet, 1>::delete(
-                isolate,
-                set.deref(),
-                TaggedObject::from_tagged_impl(key3.deref().base.base)
-            ),
+            OrderedHashTable::<OrderedHashSet, 1>::delete::<
+                { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
+                { OrderedHashTable::<OrderedHashSet, 1>::CHAIN_OFFSET },
+                { OrderedHashSet::PREFIX_SIZE },
+            >(isolate, set.deref(), TaggedObject::from_tagged_impl(key3.deref().base.base)),
             c"OrderedHashSet::Delete(isolate, *set, *key3)"
         );
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_set(set));
@@ -4915,11 +4473,11 @@ impl OrderedHashTableTestOrderedHashSetDeletionTest {
         );
         // Delete non existent key from non new hash table
         check!(
-            !OrderedHashTable::<OrderedHashSet, 1>::delete(
-                isolate,
-                set.deref(),
-                TaggedObject::from_tagged_impl(key3.deref().base.base)
-            ),
+            !OrderedHashTable::<OrderedHashSet, 1>::delete::<
+                { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
+                { OrderedHashTable::<OrderedHashSet, 1>::CHAIN_OFFSET },
+                { OrderedHashSet::PREFIX_SIZE },
+            >(isolate, set.deref(), TaggedObject::from_tagged_impl(key3.deref().base.base)),
             c"!OrderedHashSet::Delete(isolate, *set, *key3)"
         );
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_set(set));
@@ -4970,8 +4528,12 @@ impl OrderedHashTableTestOrderedHashSetDeletionTest {
         );
         // Delete non existent key from non empty hash table
         set = OrderedHashTable::<OrderedHashSet, 1>::shrink(isolate, set);
-        set = OrderedHashSet::add_handle(isolate, set, DirectHandle::<Object>::from_direct_handle_smi(key1))
-            .to_handle_checked();
+        set = OrderedHashSet::add::<_, MaybeHandle<OrderedHashSet>>(
+            isolate,
+            set,
+            DirectHandle::from_direct_handle_smi(key1),
+        )
+        .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_set(set));
         check_eq!(
             2,
@@ -5019,11 +4581,11 @@ impl OrderedHashTableTestOrderedHashSetDeletionTest {
             c"!OrderedHashSet::HasKey(isolate, *set, *key3)"
         );
         check!(
-            !OrderedHashTable::<OrderedHashSet, 1>::delete(
-                isolate,
-                set.deref(),
-                TaggedObject::from_tagged_impl(key2.deref().base.base)
-            ),
+            !OrderedHashTable::<OrderedHashSet, 1>::delete::<
+                { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
+                { OrderedHashTable::<OrderedHashSet, 1>::CHAIN_OFFSET },
+                { OrderedHashSet::PREFIX_SIZE },
+            >(isolate, set.deref(), TaggedObject::from_tagged_impl(key2.deref().base.base)),
             c"!OrderedHashSet::Delete(isolate, *set, *key2)"
         );
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_set(set));
@@ -5080,7 +4642,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_SET_DELETION_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_ordered_hash_table_test_ordered_hash_set_deletion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_HASH_SET_DELETION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedHashSetDeletion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 965)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 965), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 965), UniquePtrOrderedHashTableTestOrderedHashSetDeletionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestOrderedHashSetDeletionTest>, UniquePtrOrderedHashTableTestOrderedHashSetDeletionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedHashSetDeletionTest>::new_ordered_hash_table_test_ordered_hash_set_deletion_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedHashSetDeletion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 965)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 965), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 965), UniquePtrOrderedHashTableTestOrderedHashSetDeletionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedHashSetDeletionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedHashSetDeletionTest>::new_ordered_hash_table_test_ordered_hash_set_deletion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5112,7 +4674,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_SET_DELETION_TEST_VTABLE: rt::Co
     rt::VTable<OrderedHashTableTestOrderedHashSetDeletionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedHashSetDeletionTestVtable {
         destroy: OrderedHashTableTestOrderedHashSetDeletionTest::destroy,
         delete: |p0| unsafe {
@@ -5190,15 +4752,10 @@ impl OrderedHashTableTestSmallOrderedHashSetDeletionTest {
             c"0 == set->NumberOfDeletedElements()"
         );
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"!set->HasKey(isolate, key1)"
         );
-        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::<Object>::from_direct_handle_smi(key1))
-            .to_handle_checked();
+        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::from_direct_handle_smi(key1)).to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
         check_eq!(
             2,
@@ -5222,11 +4779,7 @@ impl OrderedHashTableTestSmallOrderedHashSetDeletionTest {
             c"0 == set->NumberOfDeletedElements()"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"set->HasKey(isolate, key1)"
         );
         // Delete single existing key
@@ -5257,15 +4810,10 @@ impl OrderedHashTableTestSmallOrderedHashSetDeletionTest {
             c"1 == set->NumberOfDeletedElements()"
         );
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"!set->HasKey(isolate, key1)"
         );
-        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::<Object>::from_direct_handle_smi(key1))
-            .to_handle_checked();
+        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::from_direct_handle_smi(key1)).to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
         check_eq!(
             2,
@@ -5289,28 +4837,19 @@ impl OrderedHashTableTestSmallOrderedHashSetDeletionTest {
             c"1 == set->NumberOfDeletedElements()"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"set->HasKey(isolate, key1)"
         );
-        let key2 = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let key2 = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             c"foo".as_ptr(),
             AllocationType::Young,
         ));
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"!set->HasKey(isolate, key2)"
         );
-        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::<Object>::from_direct_handle(key2))
-            .to_handle_checked();
+        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::from_direct_handle(key2)).to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
         check_eq!(
             2,
@@ -5334,24 +4873,15 @@ impl OrderedHashTableTestSmallOrderedHashSetDeletionTest {
             c"1 == set->NumberOfDeletedElements()"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"set->HasKey(isolate, key2)"
         );
-        let key3 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::Old));
+        let key3 = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::Old));
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"!set->HasKey(isolate, key3)"
         );
-        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::<Object>::from_direct_handle_symbol(key3))
-            .to_handle_checked();
+        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::from_direct_handle_symbol(key3)).to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
         check_eq!(
             2,
@@ -5375,27 +4905,15 @@ impl OrderedHashTableTestSmallOrderedHashSetDeletionTest {
             c"1 == set->NumberOfDeletedElements()"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"set->HasKey(isolate, key1)"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"set->HasKey(isolate, key2)"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"set->HasKey(isolate, key3)"
         );
         // Delete multiple existing keys
@@ -5426,27 +4944,15 @@ impl OrderedHashTableTestSmallOrderedHashSetDeletionTest {
             c"2 == set->NumberOfDeletedElements()"
         );
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"!set->HasKey(isolate, key1)"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"set->HasKey(isolate, key2)"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"set->HasKey(isolate, key3)"
         );
         check!(
@@ -5476,27 +4982,15 @@ impl OrderedHashTableTestSmallOrderedHashSetDeletionTest {
             c"3 == set->NumberOfDeletedElements()"
         );
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"!set->HasKey(isolate, key1)"
         );
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"!set->HasKey(isolate, key2)"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"set->HasKey(isolate, key3)"
         );
         check!(
@@ -5526,27 +5020,15 @@ impl OrderedHashTableTestSmallOrderedHashSetDeletionTest {
             c"4 == set->NumberOfDeletedElements()"
         );
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"!set->HasKey(isolate, key1)"
         );
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"!set->HasKey(isolate, key2)"
         );
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"!set->HasKey(isolate, key3)"
         );
         // Delete non existent key from non new hash table
@@ -5577,32 +5059,19 @@ impl OrderedHashTableTestSmallOrderedHashSetDeletionTest {
             c"4 == set->NumberOfDeletedElements()"
         );
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"!set->HasKey(isolate, key1)"
         );
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"!set->HasKey(isolate, key2)"
         );
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"!set->HasKey(isolate, key3)"
         );
         // Delete non existent key from non empty hash table
-        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::<Object>::from_direct_handle_smi(key1))
-            .to_handle_checked();
+        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::from_direct_handle_smi(key1)).to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
         check_eq!(
             2,
@@ -5626,27 +5095,15 @@ impl OrderedHashTableTestSmallOrderedHashSetDeletionTest {
             c"0 == set->NumberOfDeletedElements()"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"set->HasKey(isolate, key1)"
         );
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"!set->HasKey(isolate, key2)"
         );
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"!set->HasKey(isolate, key3)"
         );
         check!(
@@ -5676,27 +5133,15 @@ impl OrderedHashTableTestSmallOrderedHashSetDeletionTest {
             c"0 == set->NumberOfDeletedElements()"
         );
         check!(
-            SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_smi(key1)
-            ),
+            SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_smi(key1)),
             c"set->HasKey(isolate, key1)"
         );
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle(key2)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle(key2)),
             c"!set->HasKey(isolate, key2)"
         );
         check!(
-            !SmallOrderedHashSet::has_key(
-                set.arrow().arrow(),
-                isolate,
-                DirectHandle::<Object>::from_direct_handle_symbol(key3)
-            ),
+            !SmallOrderedHashSet::has_key(set.arrow().arrow(), isolate, DirectHandle::from_direct_handle_symbol(key3)),
             c"!set->HasKey(isolate, key3)"
         );
     }
@@ -5707,40 +5152,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_SET_DELETION_TEST_TEST_INF
 
 pub unsafe fn start_ordered_hash_table_test_small_ordered_hash_set_deletion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_SET_DELETION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SmallOrderedHashSetDeletion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1085,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1085,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1085,
-            ),
-            UniquePtrOrderedHashTableTestSmallOrderedHashSetDeletionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OrderedHashTableTestSmallOrderedHashSetDeletionTest>,
-                    UniquePtrOrderedHashTableTestSmallOrderedHashSetDeletionTest,
-                >(TestFactoryImpl::<
-                    OrderedHashTableTestSmallOrderedHashSetDeletionTest,
-                >::new_ordered_hash_table_test_small_ordered_hash_set_deletion_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedHashSetDeletion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1085)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1085), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1085), UniquePtrOrderedHashTableTestSmallOrderedHashSetDeletionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedHashSetDeletionTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedHashSetDeletionTest>::new_ordered_hash_table_test_small_ordered_hash_set_deletion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5774,7 +5186,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_SET_DELETION_TEST_VTABLE: 
     rt::VTable<OrderedHashTableTestSmallOrderedHashSetDeletionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedHashSetDeletionTestVtable {
         destroy: OrderedHashTableTestSmallOrderedHashSetDeletionTest::destroy,
         delete: |p0| unsafe {
@@ -5800,9 +5212,13 @@ impl OrderedHashTableTestOrderedHashSetDuplicateHashCodeDeletionTest {
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut set = Factory::new_ordered_hash_set(factory);
-        let key1 = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
-        set = OrderedHashSet::add_handle(isolate, set, DirectHandle::<Object>::from_direct_handle_js_object(key1))
-            .to_handle_checked();
+        let key1 = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
+        set = OrderedHashSet::add::<_, MaybeHandle<OrderedHashSet>>(
+            isolate,
+            set,
+            DirectHandle::from_direct_handle_js_object(key1),
+        )
+        .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_set(set));
         check_eq!(
             2,
@@ -5833,18 +5249,18 @@ impl OrderedHashTableTestOrderedHashSetDuplicateHashCodeDeletionTest {
             ),
             c"OrderedHashSet::HasKey(isolate, *set, *key1)"
         );
-        let key2 = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
+        let key2 = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
         copy_hash_code(
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(key1),
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(key2),
+            DirectHandle::from_direct_handle_js_object(key1),
+            DirectHandle::from_direct_handle_js_object(key2),
         );
         // We shouldn't be able to delete the key!
         check!(
-            !OrderedHashTable::<OrderedHashSet, 1>::delete(
-                isolate,
-                set.deref(),
-                TaggedObject::from_tagged_impl(key2.deref().base.base)
-            ),
+            !OrderedHashTable::<OrderedHashSet, 1>::delete::<
+                { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
+                { OrderedHashTable::<OrderedHashSet, 1>::CHAIN_OFFSET },
+                { OrderedHashSet::PREFIX_SIZE },
+            >(isolate, set.deref(), TaggedObject::from_tagged_impl(key2.deref().base.base)),
             c"!OrderedHashSet::Delete(isolate, *set, *key2)"
         );
         verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_set(set));
@@ -5894,7 +5310,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_SET_DUPLICATE_HASH_CODE_DELETION
 
 pub unsafe fn start_ordered_hash_table_test_ordered_hash_set_duplicate_hash_code_deletion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_HASH_SET_DUPLICATE_HASH_CODE_DELETION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedHashSetDuplicateHashCodeDeletion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1204)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1204), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1204), UniquePtrOrderedHashTableTestOrderedHashSetDuplicateHashCodeDeletionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestOrderedHashSetDuplicateHashCodeDeletionTest>, UniquePtrOrderedHashTableTestOrderedHashSetDuplicateHashCodeDeletionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedHashSetDuplicateHashCodeDeletionTest>::new_ordered_hash_table_test_ordered_hash_set_duplicate_hash_code_deletion_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedHashSetDuplicateHashCodeDeletion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1204)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1204), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1204), UniquePtrOrderedHashTableTestOrderedHashSetDuplicateHashCodeDeletionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedHashSetDuplicateHashCodeDeletionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedHashSetDuplicateHashCodeDeletionTest>::new_ordered_hash_table_test_ordered_hash_set_duplicate_hash_code_deletion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5929,7 +5345,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_SET_DUPLICATE_HASH_CODE_DELETION
     rt::VTable<OrderedHashTableTestOrderedHashSetDuplicateHashCodeDeletionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedHashSetDuplicateHashCodeDeletionTestVtable {
         destroy: OrderedHashTableTestOrderedHashSetDuplicateHashCodeDeletionTest::destroy,
         delete: |p0| unsafe {
@@ -5956,8 +5372,8 @@ impl OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeDeletionTest {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut set =
             Factory::new_small_ordered_hash_set(factory, SMALL_ORDERED_HASH_SET_MIN_CAPACITY, AllocationType::Young);
-        let key1 = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
-        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::<Object>::from_direct_handle_js_object(key1))
+        let key1 = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
+        set = SmallOrderedHashSet::add(isolate, set, DirectHandle::from_direct_handle_js_object(key1))
             .to_handle_checked();
         verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_hash_set(set));
         check_eq!(
@@ -5985,14 +5401,14 @@ impl OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeDeletionTest {
             SmallOrderedHashSet::has_key(
                 set.arrow().arrow(),
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_object(key1)
+                DirectHandle::from_direct_handle_js_object(key1)
             ),
             c"set->HasKey(isolate, key1)"
         );
-        let key2 = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
+        let key2 = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(factory));
         copy_hash_code(
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(key1),
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(key2),
+            DirectHandle::from_direct_handle_js_object(key1),
+            DirectHandle::from_direct_handle_js_object(key2),
         );
         // We shouldn't be able to delete the key!
         check!(
@@ -6025,7 +5441,7 @@ impl OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeDeletionTest {
             SmallOrderedHashSet::has_key(
                 set.arrow().arrow(),
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_object(key1)
+                DirectHandle::from_direct_handle_js_object(key1)
             ),
             c"set->HasKey(isolate, key1)"
         );
@@ -6033,7 +5449,7 @@ impl OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeDeletionTest {
             !SmallOrderedHashSet::has_key(
                 set.arrow().arrow(),
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_object(key2)
+                DirectHandle::from_direct_handle_js_object(key2)
             ),
             c"!set->HasKey(isolate, key2)"
         );
@@ -6046,7 +5462,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_SET_DUPLICATE_HASH_CODE_DE
 
 pub unsafe fn start_ordered_hash_table_test_small_ordered_hash_set_duplicate_hash_code_deletion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_SET_DUPLICATE_HASH_CODE_DELETION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedHashSetDuplicateHashCodeDeletion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1231)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1231), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1231), UniquePtrOrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeDeletionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeDeletionTest>, UniquePtrOrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeDeletionTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeDeletionTest>::new_ordered_hash_table_test_small_ordered_hash_set_duplicate_hash_code_deletion_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedHashSetDuplicateHashCodeDeletion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1231)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1231), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1231), UniquePtrOrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeDeletionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeDeletionTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeDeletionTest>::new_ordered_hash_table_test_small_ordered_hash_set_duplicate_hash_code_deletion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6081,7 +5497,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_HASH_SET_DUPLICATE_HASH_CODE_DE
     rt::VTable<OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeDeletionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeDeletionTestVtable {
         destroy: OrderedHashTableTestSmallOrderedHashSetDuplicateHashCodeDeletionTest::destroy,
         delete: |p0| unsafe {
@@ -6107,46 +5523,44 @@ impl OrderedHashTableTestOrderedHashSetHandlerInsertionTest {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut set =
             OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::allocate(isolate, 4).to_handle_checked();
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(set));
+        verify(isolate, DirectHandle::from_handle(set));
         // Add a new key.
         let key1 = Handle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
         check!(
             !OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::has_key::<1>(
                 isolate,
                 set,
-                Handle::<Object>::from_handle::<Smi>(key1)
+                Handle::from_handle(key1)
             ),
             c"!OrderedHashSetHandler::HasKey(isolate, set, key1)"
         );
-        set =
-            OrderedHashSetHandler::add(isolate, set, DirectHandle::<Object>::from_handle_smi(key1)).to_handle_checked();
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(set));
+        set = OrderedHashSetHandler::add(isolate, set, DirectHandle::from_handle_smi(key1)).to_handle_checked();
+        verify(isolate, DirectHandle::from_handle(set));
         check!(
             OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::has_key::<1>(
                 isolate,
                 set,
-                Handle::<Object>::from_handle::<Smi>(key1)
+                Handle::from_handle(key1)
             ),
             c"OrderedHashSetHandler::HasKey(isolate, set, key1)"
         );
         // Add existing key.
-        set =
-            OrderedHashSetHandler::add(isolate, set, DirectHandle::<Object>::from_handle_smi(key1)).to_handle_checked();
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(set));
+        set = OrderedHashSetHandler::add(isolate, set, DirectHandle::from_handle_smi(key1)).to_handle_checked();
+        verify(isolate, DirectHandle::from_handle(set));
         check!(
             OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::has_key::<1>(
                 isolate,
                 set,
-                Handle::<Object>::from_handle::<Smi>(key1)
+                Handle::from_handle(key1)
             ),
             c"OrderedHashSetHandler::HasKey(isolate, set, key1)"
         );
-        check!(SmallOrderedHashSet::is(DirectHandle::<HeapObject>::from_handle(set)), c"SmallOrderedHashSet::Is(set)");
+        check!(SmallOrderedHashSet::is(DirectHandle::from_handle(set)), c"SmallOrderedHashSet::Is(set)");
         for i in 0..1024i32 {
             let key_i = DirectHandle::<Smi>::with_object_smi(Smi::from_int(i), isolate);
-            set = OrderedHashSetHandler::add(isolate, set, DirectHandle::<Object>::from_direct_handle_smi(key_i))
+            set = OrderedHashSetHandler::add(isolate, set, DirectHandle::from_direct_handle_smi(key_i))
                 .to_handle_checked();
-            verify(isolate, DirectHandle::<HeapObject>::from_handle(set));
+            verify(isolate, DirectHandle::from_handle(set));
             let mut j: i32 = 0;
             while j <= i {
                 let key_j = Handle::<Smi>::with_object_smi(Smi::from_int(j), isolate);
@@ -6154,14 +5568,14 @@ impl OrderedHashTableTestOrderedHashSetHandlerInsertionTest {
                     OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::has_key::<1>(
                         isolate,
                         set,
-                        Handle::<Object>::from_handle::<Smi>(key_j)
+                        Handle::from_handle(key_j)
                     ),
                     c"OrderedHashSetHandler::HasKey(isolate, set, key_j)"
                 );
                 j += 1;
             }
         }
-        check!(OrderedHashSet::is(DirectHandle::<HeapObject>::from_handle(set)), c"OrderedHashSet::Is(set)");
+        check!(OrderedHashSet::is(DirectHandle::from_handle(set)), c"OrderedHashSet::Is(set)");
     }
 }
 
@@ -6170,40 +5584,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_SET_HANDLER_INSERTION_TEST_TEST_
 
 pub unsafe fn start_ordered_hash_table_test_ordered_hash_set_handler_insertion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_HASH_SET_HANDLER_INSERTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"OrderedHashSetHandlerInsertion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1258,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1258,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1258,
-            ),
-            UniquePtrOrderedHashTableTestOrderedHashSetHandlerInsertionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OrderedHashTableTestOrderedHashSetHandlerInsertionTest>,
-                    UniquePtrOrderedHashTableTestOrderedHashSetHandlerInsertionTest,
-                >(TestFactoryImpl::<
-                    OrderedHashTableTestOrderedHashSetHandlerInsertionTest,
-                >::new_ordered_hash_table_test_ordered_hash_set_handler_insertion_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedHashSetHandlerInsertion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1258)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1258), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1258), UniquePtrOrderedHashTableTestOrderedHashSetHandlerInsertionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedHashSetHandlerInsertionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedHashSetHandlerInsertionTest>::new_ordered_hash_table_test_ordered_hash_set_handler_insertion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6237,7 +5618,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_SET_HANDLER_INSERTION_TEST_VTABL
     rt::VTable<OrderedHashTableTestOrderedHashSetHandlerInsertionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedHashSetHandlerInsertionTestVtable {
         destroy: OrderedHashTableTestOrderedHashSetHandlerInsertionTest::destroy,
         delete: |p0| unsafe {
@@ -6263,7 +5644,7 @@ impl OrderedHashTableTestOrderedHashMapHandlerInsertionTest {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut map =
             OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::allocate(isolate, 4).to_handle_checked();
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(map));
+        verify(isolate, DirectHandle::from_handle(map));
         // Add a new key.
         let key1 = Handle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
         let value1 = DirectHandle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
@@ -6271,23 +5652,23 @@ impl OrderedHashTableTestOrderedHashMapHandlerInsertionTest {
             !OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::has_key::<2>(
                 isolate,
                 map,
-                Handle::<Object>::from_handle::<Smi>(key1)
+                Handle::from_handle(key1)
             ),
             c"!OrderedHashMapHandler::HasKey(isolate, map, key1)"
         );
         map = OrderedHashMapHandler::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_handle_smi(key1),
-            DirectHandle::<Object>::from_direct_handle_smi(value1),
+            DirectHandle::from_handle_smi(key1),
+            DirectHandle::from_direct_handle_smi(value1),
         )
         .to_handle_checked();
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(map));
+        verify(isolate, DirectHandle::from_handle(map));
         check!(
             OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::has_key::<2>(
                 isolate,
                 map,
-                Handle::<Object>::from_handle::<Smi>(key1)
+                Handle::from_handle(key1)
             ),
             c"OrderedHashMapHandler::HasKey(isolate, map, key1)"
         );
@@ -6295,31 +5676,31 @@ impl OrderedHashTableTestOrderedHashMapHandlerInsertionTest {
         map = OrderedHashMapHandler::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_handle_smi(key1),
-            DirectHandle::<Object>::from_direct_handle_smi(value1),
+            DirectHandle::from_handle_smi(key1),
+            DirectHandle::from_direct_handle_smi(value1),
         )
         .to_handle_checked();
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(map));
+        verify(isolate, DirectHandle::from_handle(map));
         check!(
             OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::has_key::<2>(
                 isolate,
                 map,
-                Handle::<Object>::from_handle::<Smi>(key1)
+                Handle::from_handle(key1)
             ),
             c"OrderedHashMapHandler::HasKey(isolate, map, key1)"
         );
-        check!(SmallOrderedHashMap::is(DirectHandle::<HeapObject>::from_handle(map)), c"SmallOrderedHashMap::Is(map)");
+        check!(SmallOrderedHashMap::is(DirectHandle::from_handle(map)), c"SmallOrderedHashMap::Is(map)");
         for i in 0..1024i32 {
             let key_i = DirectHandle::<Smi>::with_object_smi(Smi::from_int(i), isolate);
             let value_i = DirectHandle::<Smi>::with_object_smi(Smi::from_int(i), isolate);
             map = OrderedHashMapHandler::add(
                 isolate,
                 map,
-                DirectHandle::<Object>::from_direct_handle_smi(key_i),
-                DirectHandle::<Object>::from_direct_handle_smi(value_i),
+                DirectHandle::from_direct_handle_smi(key_i),
+                DirectHandle::from_direct_handle_smi(value_i),
             )
             .to_handle_checked();
-            verify(isolate, DirectHandle::<HeapObject>::from_handle(map));
+            verify(isolate, DirectHandle::from_handle(map));
             let mut j: i32 = 0;
             while j <= i {
                 let key_j = Handle::<Smi>::with_object_smi(Smi::from_int(j), isolate);
@@ -6327,14 +5708,14 @@ impl OrderedHashTableTestOrderedHashMapHandlerInsertionTest {
                     OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::has_key::<2>(
                         isolate,
                         map,
-                        Handle::<Object>::from_handle::<Smi>(key_j)
+                        Handle::from_handle(key_j)
                     ),
                     c"OrderedHashMapHandler::HasKey(isolate, map, key_j)"
                 );
                 j += 1;
             }
         }
-        check!(OrderedHashMap::is(DirectHandle::<HeapObject>::from_handle(map)), c"OrderedHashMap::Is(map)");
+        check!(OrderedHashMap::is(DirectHandle::from_handle(map)), c"OrderedHashMap::Is(map)");
     }
 }
 
@@ -6343,40 +5724,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_MAP_HANDLER_INSERTION_TEST_TEST_
 
 pub unsafe fn start_ordered_hash_table_test_ordered_hash_map_handler_insertion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_HASH_MAP_HANDLER_INSERTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"OrderedHashMapHandlerInsertion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1291,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1291,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1291,
-            ),
-            UniquePtrOrderedHashTableTestOrderedHashMapHandlerInsertionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OrderedHashTableTestOrderedHashMapHandlerInsertionTest>,
-                    UniquePtrOrderedHashTableTestOrderedHashMapHandlerInsertionTest,
-                >(TestFactoryImpl::<
-                    OrderedHashTableTestOrderedHashMapHandlerInsertionTest,
-                >::new_ordered_hash_table_test_ordered_hash_map_handler_insertion_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedHashMapHandlerInsertion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1291)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1291), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1291), UniquePtrOrderedHashTableTestOrderedHashMapHandlerInsertionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedHashMapHandlerInsertionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedHashMapHandlerInsertionTest>::new_ordered_hash_table_test_ordered_hash_map_handler_insertion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6410,7 +5758,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_MAP_HANDLER_INSERTION_TEST_VTABL
     rt::VTable<OrderedHashTableTestOrderedHashMapHandlerInsertionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedHashMapHandlerInsertionTestVtable {
         destroy: OrderedHashTableTestOrderedHashMapHandlerInsertionTest::destroy,
         delete: |p0| unsafe {
@@ -6436,54 +5784,52 @@ impl OrderedHashTableTestOrderedHashSetHandlerDeletionTest {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut set =
             OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::allocate(isolate, 4).to_handle_checked();
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(set));
+        verify(isolate, DirectHandle::from_handle(set));
         // Add a new key.
         let key1 = Handle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
         check!(
             !OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::has_key::<1>(
                 isolate,
                 set,
-                Handle::<Object>::from_handle::<Smi>(key1)
+                Handle::from_handle(key1)
             ),
             c"!OrderedHashSetHandler::HasKey(isolate, set, key1)"
         );
-        set =
-            OrderedHashSetHandler::add(isolate, set, DirectHandle::<Object>::from_handle_smi(key1)).to_handle_checked();
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(set));
+        set = OrderedHashSetHandler::add(isolate, set, DirectHandle::from_handle_smi(key1)).to_handle_checked();
+        verify(isolate, DirectHandle::from_handle(set));
         check!(
             OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::has_key::<1>(
                 isolate,
                 set,
-                Handle::<Object>::from_handle::<Smi>(key1)
+                Handle::from_handle(key1)
             ),
             c"OrderedHashSetHandler::HasKey(isolate, set, key1)"
         );
         // Add existing key.
-        set =
-            OrderedHashSetHandler::add(isolate, set, DirectHandle::<Object>::from_handle_smi(key1)).to_handle_checked();
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(set));
+        set = OrderedHashSetHandler::add(isolate, set, DirectHandle::from_handle_smi(key1)).to_handle_checked();
+        verify(isolate, DirectHandle::from_handle(set));
         check!(
             OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::has_key::<1>(
                 isolate,
                 set,
-                Handle::<Object>::from_handle::<Smi>(key1)
+                Handle::from_handle(key1)
             ),
             c"OrderedHashSetHandler::HasKey(isolate, set, key1)"
         );
-        check!(SmallOrderedHashSet::is(DirectHandle::<HeapObject>::from_handle(set)), c"SmallOrderedHashSet::Is(set)");
+        check!(SmallOrderedHashSet::is(DirectHandle::from_handle(set)), c"SmallOrderedHashSet::Is(set)");
         // Remove a non-existing key.
         let key2 = Handle::<Smi>::with_object_smi(Smi::from_int(2), isolate);
-        OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::delete::<SmallOrderedHashSet, 0, 1>(
+        OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::delete::<SmallOrderedHashSet, 0, 0, 1>(
             isolate,
             set,
-            DirectHandle::<Object>::from_handle_smi(key2),
+            DirectHandle::from_handle_smi(key2),
         );
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(set));
+        verify(isolate, DirectHandle::from_handle(set));
         check!(
             OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::has_key::<1>(
                 isolate,
                 set,
-                Handle::<Object>::from_handle::<Smi>(key1)
+                Handle::from_handle(key1)
             ),
             c"OrderedHashSetHandler::HasKey(isolate, set, key1)"
         );
@@ -6491,27 +5837,27 @@ impl OrderedHashTableTestOrderedHashSetHandlerDeletionTest {
             !OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::has_key::<1>(
                 isolate,
                 set,
-                Handle::<Object>::from_handle::<Smi>(key2)
+                Handle::from_handle(key2)
             ),
             c"!OrderedHashSetHandler::HasKey(isolate, set, key2)"
         );
-        check!(SmallOrderedHashSet::is(DirectHandle::<HeapObject>::from_handle(set)), c"SmallOrderedHashSet::Is(set)");
+        check!(SmallOrderedHashSet::is(DirectHandle::from_handle(set)), c"SmallOrderedHashSet::Is(set)");
         // Remove an existing key.
-        OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::delete::<SmallOrderedHashSet, 0, 1>(
+        OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::delete::<SmallOrderedHashSet, 0, 0, 1>(
             isolate,
             set,
-            DirectHandle::<Object>::from_handle_smi(key1),
+            DirectHandle::from_handle_smi(key1),
         );
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(set));
+        verify(isolate, DirectHandle::from_handle(set));
         check!(
             !OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::has_key::<1>(
                 isolate,
                 set,
-                Handle::<Object>::from_handle::<Smi>(key1)
+                Handle::from_handle(key1)
             ),
             c"!OrderedHashSetHandler::HasKey(isolate, set, key1)"
         );
-        check!(SmallOrderedHashSet::is(DirectHandle::<HeapObject>::from_handle(set)), c"SmallOrderedHashSet::Is(set)");
+        check!(SmallOrderedHashSet::is(DirectHandle::from_handle(set)), c"SmallOrderedHashSet::Is(set)");
     }
 }
 
@@ -6520,40 +5866,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_SET_HANDLER_DELETION_TEST_TEST_I
 
 pub unsafe fn start_ordered_hash_table_test_ordered_hash_set_handler_deletion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_HASH_SET_HANDLER_DELETION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"OrderedHashSetHandlerDeletion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1329,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1329,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1329,
-            ),
-            UniquePtrOrderedHashTableTestOrderedHashSetHandlerDeletionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OrderedHashTableTestOrderedHashSetHandlerDeletionTest>,
-                    UniquePtrOrderedHashTableTestOrderedHashSetHandlerDeletionTest,
-                >(TestFactoryImpl::<
-                    OrderedHashTableTestOrderedHashSetHandlerDeletionTest,
-                >::new_ordered_hash_table_test_ordered_hash_set_handler_deletion_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedHashSetHandlerDeletion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1329)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1329), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1329), UniquePtrOrderedHashTableTestOrderedHashSetHandlerDeletionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedHashSetHandlerDeletionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedHashSetHandlerDeletionTest>::new_ordered_hash_table_test_ordered_hash_set_handler_deletion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6587,7 +5900,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_SET_HANDLER_DELETION_TEST_VTABLE
     rt::VTable<OrderedHashTableTestOrderedHashSetHandlerDeletionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedHashSetHandlerDeletionTestVtable {
         destroy: OrderedHashTableTestOrderedHashSetHandlerDeletionTest::destroy,
         delete: |p0| unsafe {
@@ -6613,7 +5926,7 @@ impl OrderedHashTableTestOrderedHashMapHandlerDeletionTest {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut map =
             OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::allocate(isolate, 4).to_handle_checked();
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(map));
+        verify(isolate, DirectHandle::from_handle(map));
         // Add a new key.
         let key1 = Handle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
         let value1 = DirectHandle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
@@ -6621,23 +5934,23 @@ impl OrderedHashTableTestOrderedHashMapHandlerDeletionTest {
             !OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::has_key::<2>(
                 isolate,
                 map,
-                Handle::<Object>::from_handle::<Smi>(key1)
+                Handle::from_handle(key1)
             ),
             c"!OrderedHashMapHandler::HasKey(isolate, map, key1)"
         );
         map = OrderedHashMapHandler::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_handle_smi(key1),
-            DirectHandle::<Object>::from_direct_handle_smi(value1),
+            DirectHandle::from_handle_smi(key1),
+            DirectHandle::from_direct_handle_smi(value1),
         )
         .to_handle_checked();
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(map));
+        verify(isolate, DirectHandle::from_handle(map));
         check!(
             OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::has_key::<2>(
                 isolate,
                 map,
-                Handle::<Object>::from_handle::<Smi>(key1)
+                Handle::from_handle(key1)
             ),
             c"OrderedHashMapHandler::HasKey(isolate, map, key1)"
         );
@@ -6645,33 +5958,33 @@ impl OrderedHashTableTestOrderedHashMapHandlerDeletionTest {
         map = OrderedHashMapHandler::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_handle_smi(key1),
-            DirectHandle::<Object>::from_direct_handle_smi(value1),
+            DirectHandle::from_handle_smi(key1),
+            DirectHandle::from_direct_handle_smi(value1),
         )
         .to_handle_checked();
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(map));
+        verify(isolate, DirectHandle::from_handle(map));
         check!(
             OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::has_key::<2>(
                 isolate,
                 map,
-                Handle::<Object>::from_handle::<Smi>(key1)
+                Handle::from_handle(key1)
             ),
             c"OrderedHashMapHandler::HasKey(isolate, map, key1)"
         );
-        check!(SmallOrderedHashMap::is(DirectHandle::<HeapObject>::from_handle(map)), c"SmallOrderedHashMap::Is(map)");
+        check!(SmallOrderedHashMap::is(DirectHandle::from_handle(map)), c"SmallOrderedHashMap::Is(map)");
         // Remove a non-existing key.
         let key2 = Handle::<Smi>::with_object_smi(Smi::from_int(2), isolate);
-        OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::delete::<SmallOrderedHashMap, 0, 2>(
+        OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::delete::<SmallOrderedHashMap, 0, 0, 2>(
             isolate,
             map,
-            DirectHandle::<Object>::from_handle_smi(key2),
+            DirectHandle::from_handle_smi(key2),
         );
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(map));
+        verify(isolate, DirectHandle::from_handle(map));
         check!(
             OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::has_key::<2>(
                 isolate,
                 map,
-                Handle::<Object>::from_handle::<Smi>(key1)
+                Handle::from_handle(key1)
             ),
             c"OrderedHashMapHandler::HasKey(isolate, map, key1)"
         );
@@ -6679,27 +5992,27 @@ impl OrderedHashTableTestOrderedHashMapHandlerDeletionTest {
             !OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::has_key::<2>(
                 isolate,
                 map,
-                Handle::<Object>::from_handle::<Smi>(key2)
+                Handle::from_handle(key2)
             ),
             c"!OrderedHashMapHandler::HasKey(isolate, map, key2)"
         );
-        check!(SmallOrderedHashMap::is(DirectHandle::<HeapObject>::from_handle(map)), c"SmallOrderedHashMap::Is(map)");
+        check!(SmallOrderedHashMap::is(DirectHandle::from_handle(map)), c"SmallOrderedHashMap::Is(map)");
         // Remove an existing key.
-        OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::delete::<SmallOrderedHashMap, 0, 2>(
+        OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::delete::<SmallOrderedHashMap, 0, 0, 2>(
             isolate,
             map,
-            DirectHandle::<Object>::from_handle_smi(key1),
+            DirectHandle::from_handle_smi(key1),
         );
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(map));
+        verify(isolate, DirectHandle::from_handle(map));
         check!(
             !OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::has_key::<2>(
                 isolate,
                 map,
-                Handle::<Object>::from_handle::<Smi>(key1)
+                Handle::from_handle(key1)
             ),
             c"!OrderedHashMapHandler::HasKey(isolate, map, key1)"
         );
-        check!(SmallOrderedHashMap::is(DirectHandle::<HeapObject>::from_handle(map)), c"SmallOrderedHashMap::Is(map)");
+        check!(SmallOrderedHashMap::is(DirectHandle::from_handle(map)), c"SmallOrderedHashMap::Is(map)");
     }
 }
 
@@ -6708,40 +6021,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_MAP_HANDLER_DELETION_TEST_TEST_I
 
 pub unsafe fn start_ordered_hash_table_test_ordered_hash_map_handler_deletion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_HASH_MAP_HANDLER_DELETION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"OrderedHashMapHandlerDeletion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1365,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1365,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1365,
-            ),
-            UniquePtrOrderedHashTableTestOrderedHashMapHandlerDeletionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OrderedHashTableTestOrderedHashMapHandlerDeletionTest>,
-                    UniquePtrOrderedHashTableTestOrderedHashMapHandlerDeletionTest,
-                >(TestFactoryImpl::<
-                    OrderedHashTableTestOrderedHashMapHandlerDeletionTest,
-                >::new_ordered_hash_table_test_ordered_hash_map_handler_deletion_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedHashMapHandlerDeletion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1365)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1365), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1365), UniquePtrOrderedHashTableTestOrderedHashMapHandlerDeletionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedHashMapHandlerDeletionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedHashMapHandlerDeletionTest>::new_ordered_hash_table_test_ordered_hash_map_handler_deletion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6775,7 +6055,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_HASH_MAP_HANDLER_DELETION_TEST_VTABLE
     rt::VTable<OrderedHashTableTestOrderedHashMapHandlerDeletionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedHashMapHandlerDeletionTestVtable {
         destroy: OrderedHashTableTestOrderedHashMapHandlerDeletionTest::destroy,
         delete: |p0| unsafe {
@@ -6816,16 +6096,16 @@ impl OrderedHashTableTestOrderedNameDictionaryInsertionTest {
             ),
             c"0 == dict->NumberOfElements()"
         );
-        let key1 = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let key1 = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"foo"),
         ));
-        let value = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"bar"),
         ));
         check!(
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key1.deref().base.base)
@@ -6837,8 +6117,8 @@ impl OrderedHashTableTestOrderedNameDictionaryInsertionTest {
         dict = OrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle(key1),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key1),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -6857,18 +6137,18 @@ impl OrderedHashTableTestOrderedNameDictionaryInsertionTest {
             ),
             c"1 == dict->NumberOfElements()"
         );
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(0),
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key1.deref().base.base),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == dict->FindEntry(isolate, *key1)");
-        let key2 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::Old));
+        let key2 = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::Old));
         check!(
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key2.deref().base.base)
@@ -6879,8 +6159,8 @@ impl OrderedHashTableTestOrderedNameDictionaryInsertionTest {
         dict = OrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle_symbol(key2),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle_symbol(key2),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -6899,18 +6179,18 @@ impl OrderedHashTableTestOrderedNameDictionaryInsertionTest {
             ),
             c"2 == dict->NumberOfElements()"
         );
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(0),
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key1.deref().base.base),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == dict->FindEntry(isolate, *key1)");
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(1),
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key2.deref().base.base),
@@ -6925,40 +6205,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_INSERTION_TEST_TEST_I
 
 pub unsafe fn start_ordered_hash_table_test_ordered_name_dictionary_insertion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_INSERTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"OrderedNameDictionaryInsertion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1404,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1404,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1404,
-            ),
-            UniquePtrOrderedHashTableTestOrderedNameDictionaryInsertionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OrderedHashTableTestOrderedNameDictionaryInsertionTest>,
-                    UniquePtrOrderedHashTableTestOrderedNameDictionaryInsertionTest,
-                >(TestFactoryImpl::<
-                    OrderedHashTableTestOrderedNameDictionaryInsertionTest,
-                >::new_ordered_hash_table_test_ordered_name_dictionary_insertion_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedNameDictionaryInsertion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1404)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1404), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1404), UniquePtrOrderedHashTableTestOrderedNameDictionaryInsertionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedNameDictionaryInsertionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedNameDictionaryInsertionTest>::new_ordered_hash_table_test_ordered_name_dictionary_insertion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6992,7 +6239,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_INSERTION_TEST_VTABLE
     rt::VTable<OrderedHashTableTestOrderedNameDictionaryInsertionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedNameDictionaryInsertionTestVtable {
         destroy: OrderedHashTableTestOrderedNameDictionaryInsertionTest::destroy,
         delete: |p0| unsafe {
@@ -7033,11 +6280,11 @@ impl OrderedHashTableTestOrderedNameDictionaryFindEntryTest {
             ),
             c"0 == dict->NumberOfElements()"
         );
-        let key1 = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let key1 = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"foo"),
         ));
-        let value = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"bar"),
         ));
@@ -7045,8 +6292,8 @@ impl OrderedHashTableTestOrderedNameDictionaryFindEntryTest {
         dict = OrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle(key1),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key1),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -7065,20 +6312,20 @@ impl OrderedHashTableTestOrderedNameDictionaryFindEntryTest {
             ),
             c"1 == dict->NumberOfElements()"
         );
-        let mut entry = OrderedNameDictionary::find_entry::<Isolate>(
+        let mut entry = OrderedNameDictionary::find_entry(
             dict.arrow().arrow(),
             isolate,
             TaggedObject::from_tagged_impl(key1.deref().base.base),
         );
-        let _cmp = cmp_eq_impl_internal_index(entry, InternalIndex::new(0));
+        let _cmp = cmp_eq_impl_12(entry, InternalIndex::new(0));
         rt::check!(_cmp, v8_fatal, c"entry == InternalIndex(0)");
         check!(entry.is_found(), c"entry.is_found()");
-        let key2 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::Old));
+        let key2 = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::Old));
         dict = OrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle_symbol(key2),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle_symbol(key2),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -7097,21 +6344,21 @@ impl OrderedHashTableTestOrderedNameDictionaryFindEntryTest {
             ),
             c"2 == dict->NumberOfElements()"
         );
-        entry = OrderedNameDictionary::find_entry::<Isolate>(
+        entry = OrderedNameDictionary::find_entry(
             dict.arrow().arrow(),
             isolate,
             TaggedObject::from_tagged_impl(key1.deref().base.base),
         );
         check!(entry.is_found(), c"entry.is_found()");
-        let _cmp = cmp_eq_impl_internal_index(entry, InternalIndex::new(0));
+        let _cmp = cmp_eq_impl_12(entry, InternalIndex::new(0));
         rt::check!(_cmp, v8_fatal, c"entry == InternalIndex(0)");
-        entry = OrderedNameDictionary::find_entry::<Isolate>(
+        entry = OrderedNameDictionary::find_entry(
             dict.arrow().arrow(),
             isolate,
             TaggedObject::from_tagged_impl(key2.deref().base.base),
         );
         check!(entry.is_found(), c"entry.is_found()");
-        let _cmp = cmp_eq_impl_internal_index(entry, InternalIndex::new(1));
+        let _cmp = cmp_eq_impl_12(entry, InternalIndex::new(1));
         rt::check!(_cmp, v8_fatal, c"entry == InternalIndex(1)");
     }
 }
@@ -7121,40 +6368,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_FIND_ENTRY_TEST_TEST_
 
 pub unsafe fn start_ordered_hash_table_test_ordered_name_dictionary_find_entry_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_FIND_ENTRY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"OrderedNameDictionaryFindEntry".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1438,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1438,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1438,
-            ),
-            UniquePtrOrderedHashTableTestOrderedNameDictionaryFindEntryTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OrderedHashTableTestOrderedNameDictionaryFindEntryTest>,
-                    UniquePtrOrderedHashTableTestOrderedNameDictionaryFindEntryTest,
-                >(TestFactoryImpl::<
-                    OrderedHashTableTestOrderedNameDictionaryFindEntryTest,
-                >::new_ordered_hash_table_test_ordered_name_dictionary_find_entry_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedNameDictionaryFindEntry".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1438)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1438), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1438), UniquePtrOrderedHashTableTestOrderedNameDictionaryFindEntryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedNameDictionaryFindEntryTest>(TestFactoryImpl::<OrderedHashTableTestOrderedNameDictionaryFindEntryTest>::new_ordered_hash_table_test_ordered_name_dictionary_find_entry_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7188,7 +6402,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_FIND_ENTRY_TEST_VTABL
     rt::VTable<OrderedHashTableTestOrderedNameDictionaryFindEntryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedNameDictionaryFindEntryTestVtable {
         destroy: OrderedHashTableTestOrderedNameDictionaryFindEntryTest::destroy,
         delete: |p0| unsafe {
@@ -7229,16 +6443,16 @@ impl OrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTest {
             ),
             c"0 == dict->NumberOfElements()"
         );
-        let key1 = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let key1 = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"foo"),
         ));
-        let value = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"bar"),
         ));
         check!(
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key1.deref().base.base)
@@ -7250,8 +6464,8 @@ impl OrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTest {
         dict = OrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle(key1),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key1),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -7270,16 +6484,16 @@ impl OrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTest {
             ),
             c"1 == dict->NumberOfElements()"
         );
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(0),
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key1.deref().base.base),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == dict->FindEntry(isolate, *key1)");
-        let mut entry = OrderedNameDictionary::find_entry::<Isolate>(
+        let mut entry = OrderedNameDictionary::find_entry(
             dict.arrow().arrow(),
             isolate,
             TaggedObject::from_tagged_impl(key1.deref().base.base),
@@ -7288,10 +6502,10 @@ impl OrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTest {
             OrderedNameDictionary::value_at(dict.arrow().arrow(), entry),
             isolate,
         );
-        let _cmp = cmp_eq_impl_object_2::<String>(found.deref_object(), value.deref());
+        let _cmp = cmp_eq_impl_object_2(found.deref_object(), value.deref());
         rt::check!(_cmp, v8_fatal, c"*found == *value");
         // Change the value
-        let other_value = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let other_value = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"baz"),
         ));
@@ -7300,20 +6514,20 @@ impl OrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTest {
             entry,
             TaggedObject::from_tagged_impl(other_value.deref().base.base),
         );
-        entry = OrderedNameDictionary::find_entry::<Isolate>(
+        entry = OrderedNameDictionary::find_entry(
             dict.arrow().arrow(),
             isolate,
             TaggedObject::from_tagged_impl(key1.deref().base.base),
         );
-        found = direct_handle_tagged::<TaggedObject, Object>(
+        found = direct_handle_tagged::<Object, TaggedObject>(
             OrderedNameDictionary::value_at(dict.arrow().arrow(), entry),
             isolate,
         );
-        let _cmp = cmp_eq_impl_object_2::<String>(found.deref_object(), other_value.deref());
+        let _cmp = cmp_eq_impl_object_2(found.deref_object(), other_value.deref());
         rt::check!(_cmp, v8_fatal, c"*found == *other_value");
-        let key2 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::Old));
+        let key2 = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::Old));
         check!(
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key2.deref().base.base)
@@ -7324,8 +6538,8 @@ impl OrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTest {
         dict = OrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle_symbol(key2),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle_symbol(key2),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -7344,45 +6558,45 @@ impl OrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTest {
             ),
             c"2 == dict->NumberOfElements()"
         );
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(0),
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key1.deref().base.base),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == dict->FindEntry(isolate, *key1)");
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(1),
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key2.deref().base.base),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"InternalIndex(1) == dict->FindEntry(isolate, *key2)");
-        entry = OrderedNameDictionary::find_entry::<Isolate>(
+        entry = OrderedNameDictionary::find_entry(
             dict.arrow().arrow(),
             isolate,
             TaggedObject::from_tagged_impl(key1.deref().base.base),
         );
-        found = direct_handle_tagged::<TaggedObject, Object>(
+        found = direct_handle_tagged::<Object, TaggedObject>(
             OrderedNameDictionary::value_at(dict.arrow().arrow(), entry),
             isolate,
         );
-        let _cmp = cmp_eq_impl_object_2::<String>(found.deref_object(), other_value.deref());
+        let _cmp = cmp_eq_impl_object_2(found.deref_object(), other_value.deref());
         rt::check!(_cmp, v8_fatal, c"*found == *other_value");
-        entry = OrderedNameDictionary::find_entry::<Isolate>(
+        entry = OrderedNameDictionary::find_entry(
             dict.arrow().arrow(),
             isolate,
             TaggedObject::from_tagged_impl(key2.deref().base.base),
         );
-        found = direct_handle_tagged::<TaggedObject, Object>(
+        found = direct_handle_tagged::<Object, TaggedObject>(
             OrderedNameDictionary::value_at(dict.arrow().arrow(), entry),
             isolate,
         );
-        let _cmp = cmp_eq_impl_object_2::<String>(found.deref_object(), value.deref());
+        let _cmp = cmp_eq_impl_object_2(found.deref_object(), value.deref());
         rt::check!(_cmp, v8_fatal, c"*found == *value");
         // Change the value
         OrderedNameDictionary::value_at_put(
@@ -7390,16 +6604,16 @@ impl OrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTest {
             entry,
             TaggedObject::from_tagged_impl(other_value.deref().base.base),
         );
-        entry = OrderedNameDictionary::find_entry::<Isolate>(
+        entry = OrderedNameDictionary::find_entry(
             dict.arrow().arrow(),
             isolate,
             TaggedObject::from_tagged_impl(key1.deref().base.base),
         );
-        found = direct_handle_tagged::<TaggedObject, Object>(
+        found = direct_handle_tagged::<Object, TaggedObject>(
             OrderedNameDictionary::value_at(dict.arrow().arrow(), entry),
             isolate,
         );
-        let _cmp = cmp_eq_impl_object_2::<String>(found.deref_object(), other_value.deref());
+        let _cmp = cmp_eq_impl_object_2(found.deref_object(), other_value.deref());
         rt::check!(_cmp, v8_fatal, c"*found == *other_value");
     }
 }
@@ -7410,7 +6624,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_VALUE_AT_AND_VALUE_AT
 
 pub unsafe fn start_ordered_hash_table_test_ordered_name_dictionary_value_at_and_value_at_put_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_VALUE_AT_AND_VALUE_AT_PUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedNameDictionaryValueAtAndValueAtPut".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1478)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1478), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1478), UniquePtrOrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTest>, UniquePtrOrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTest>(TestFactoryImpl::<OrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTest>::new_ordered_hash_table_test_ordered_name_dictionary_value_at_and_value_at_put_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedNameDictionaryValueAtAndValueAtPut".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1478)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1478), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1478), UniquePtrOrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTest>(TestFactoryImpl::<OrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTest>::new_ordered_hash_table_test_ordered_name_dictionary_value_at_and_value_at_put_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7445,7 +6659,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_VALUE_AT_AND_VALUE_AT
     rt::VTable<OrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTestVtable {
         destroy: OrderedHashTableTestOrderedNameDictionaryValueAtAndValueAtPutTest::destroy,
         delete: |p0| unsafe {
@@ -7486,16 +6700,16 @@ impl OrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTest {
             ),
             c"0 == dict->NumberOfElements()"
         );
-        let key1 = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let key1 = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"foo"),
         ));
-        let value = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"bar"),
         ));
         check!(
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key1.deref().base.base)
@@ -7507,8 +6721,8 @@ impl OrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTest {
         dict = OrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle(key1),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key1),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -7527,16 +6741,16 @@ impl OrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTest {
             ),
             c"1 == dict->NumberOfElements()"
         );
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(0),
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key1.deref().base.base),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == dict->FindEntry(isolate, *key1)");
-        let mut entry = OrderedNameDictionary::find_entry::<Isolate>(
+        let mut entry = OrderedNameDictionary::find_entry(
             dict.arrow().arrow(),
             isolate,
             TaggedObject::from_tagged_impl(key1.deref().base.base),
@@ -7551,9 +6765,9 @@ impl OrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTest {
         rt::check!(_cmp, v8_fatal, c"PropertyDetails::Empty().AsSmi() != found.AsSmi()");
         let _cmp = cmp_eq_impl_smi_smi(other.as_smi(), found.as_smi());
         rt::check!(_cmp, v8_fatal, c"other.AsSmi() == found.AsSmi()");
-        let key2 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::Old));
+        let key2 = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::Old));
         check!(
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key2.deref().base.base)
@@ -7564,8 +6778,8 @@ impl OrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTest {
         dict = OrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle_symbol(key2),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle_symbol(key2),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -7584,25 +6798,25 @@ impl OrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTest {
             ),
             c"2 == dict->NumberOfElements()"
         );
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(0),
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key1.deref().base.base),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == dict->FindEntry(isolate, *key1)");
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(1),
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key2.deref().base.base),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"InternalIndex(1) == dict->FindEntry(isolate, *key2)");
-        entry = OrderedNameDictionary::find_entry::<Isolate>(
+        entry = OrderedNameDictionary::find_entry(
             dict.arrow().arrow(),
             isolate,
             TaggedObject::from_tagged_impl(key1.deref().base.base),
@@ -7612,7 +6826,7 @@ impl OrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTest {
         rt::check!(_cmp, v8_fatal, c"other.AsSmi() == found.AsSmi()");
         let _cmp = cmp_ne_impl_smi(PropertyDetails::empty(PropertyCellType::NO_CELL).as_smi(), found.as_smi());
         rt::check!(_cmp, v8_fatal, c"PropertyDetails::Empty().AsSmi() != found.AsSmi()");
-        entry = OrderedNameDictionary::find_entry::<Isolate>(
+        entry = OrderedNameDictionary::find_entry(
             dict.arrow().arrow(),
             isolate,
             TaggedObject::from_tagged_impl(key2.deref().base.base),
@@ -7632,7 +6846,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_DETAILS_AT_AND_DETAIL
 
 pub unsafe fn start_ordered_hash_table_test_ordered_name_dictionary_details_at_and_details_at_put_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_DETAILS_AT_AND_DETAILS_AT_PUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedNameDictionaryDetailsAtAndDetailsAtPut".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1539)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1539), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1539), UniquePtrOrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTest>, UniquePtrOrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTest>(TestFactoryImpl::<OrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTest>::new_ordered_hash_table_test_ordered_name_dictionary_details_at_and_details_at_put_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedNameDictionaryDetailsAtAndDetailsAtPut".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1539)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1539), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1539), UniquePtrOrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTest>(TestFactoryImpl::<OrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTest>::new_ordered_hash_table_test_ordered_name_dictionary_details_at_and_details_at_put_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7667,7 +6881,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_DETAILS_AT_AND_DETAIL
     rt::VTable<OrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTestVtable {
         destroy: OrderedHashTableTestOrderedNameDictionaryDetailsAtAndDetailsAtPutTest::destroy,
         delete: |p0| unsafe {
@@ -7712,11 +6926,11 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryInsertionTest {
             ),
             c"0 == dict->NumberOfElements()"
         );
-        let key1 = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let key1 = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"foo"),
         ));
-        let value = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"bar"),
         ));
@@ -7733,8 +6947,8 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryInsertionTest {
         dict = SmallOrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle(key1),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key1),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -7753,7 +6967,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryInsertionTest {
             ),
             c"1 == dict->NumberOfElements()"
         );
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(0),
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -7762,7 +6976,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryInsertionTest {
             ),
         );
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == dict->FindEntry(isolate, *key1)");
-        let key2 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::Old));
+        let key2 = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::Old));
         check!(
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -7775,8 +6989,8 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryInsertionTest {
         dict = SmallOrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle_symbol(key2),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle_symbol(key2),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -7795,7 +7009,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryInsertionTest {
             ),
             c"2 == dict->NumberOfElements()"
         );
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(0),
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -7804,7 +7018,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryInsertionTest {
             ),
         );
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == dict->FindEntry(isolate, *key1)");
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(1),
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -7821,7 +7035,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_INSERTION_TEST_
 
 pub unsafe fn start_ordered_hash_table_test_small_ordered_name_dictionary_insertion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_INSERTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedNameDictionaryInsertion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1596)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1596), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1596), UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryInsertionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestSmallOrderedNameDictionaryInsertionTest>, UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryInsertionTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedNameDictionaryInsertionTest>::new_ordered_hash_table_test_small_ordered_name_dictionary_insertion_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedNameDictionaryInsertion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1596)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1596), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1596), UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryInsertionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryInsertionTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedNameDictionaryInsertionTest>::new_ordered_hash_table_test_small_ordered_name_dictionary_insertion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7856,7 +7070,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_INSERTION_TEST_
     rt::VTable<OrderedHashTableTestSmallOrderedNameDictionaryInsertionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedNameDictionaryInsertionTestVtable {
         destroy: OrderedHashTableTestSmallOrderedNameDictionaryInsertionTest::destroy,
         delete: |p0| unsafe {
@@ -7886,7 +7100,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryInsertionMaxTest {
             SMALL_ORDERED_HASH_MAP_MIN_CAPACITY,
             AllocationType::Young,
         );
-        let value = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"bar"),
         ));
@@ -7898,15 +7112,15 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryInsertionMaxTest {
                 rt::snprintf(buf as *mut i8, rt::len(buf), c"foo%d".as_ptr(), rt::va!(i)),
                 c"0 < snprintf(buf, sizeof(buf), \"foo%d\", i)"
             );
-            let key = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+            let key = DirectHandle::from_handle(Factory::internalize_utf8_string(
                 Isolate::factory(isolate),
-                string_view::from_s(buf as *const i8),
+                string_view::from_value(buf as *const i8),
             ));
             dict = SmallOrderedNameDictionary::add(
                 isolate,
                 dict,
-                DirectHandle::<Name>::from_direct_handle(key),
-                DirectHandle::<Object>::from_direct_handle(value),
+                DirectHandle::from_direct_handle(key),
+                DirectHandle::from_direct_handle(value),
                 details,
             )
             .to_handle_checked();
@@ -7925,8 +7139,8 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryInsertionMaxTest {
             SmallOrderedNameDictionary::add(
                 isolate,
                 dict,
-                DirectHandle::<Name>::from_direct_handle(value),
-                DirectHandle::<Object>::from_direct_handle(value),
+                DirectHandle::from_direct_handle(value),
+                DirectHandle::from_direct_handle(value),
                 details
             )
             .base
@@ -7941,42 +7155,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_INSERTION_MAX_T
 
 pub unsafe fn start_ordered_hash_table_test_small_ordered_name_dictionary_insertion_max_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_INSERTION_MAX_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SmallOrderedNameDictionaryInsertionMax".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1629,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1629,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1629,
-            ),
-            UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryInsertionMaxTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<OrderedHashTableTestSmallOrderedNameDictionaryInsertionMaxTest>,
-                        UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryInsertionMaxTest,
-                    >(TestFactoryImpl::<
-                        OrderedHashTableTestSmallOrderedNameDictionaryInsertionMaxTest,
-                    >::new_ordered_hash_table_test_small_ordered_name_dictionary_insertion_max_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedNameDictionaryInsertionMax".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1629)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1629), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1629), UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryInsertionMaxTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryInsertionMaxTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedNameDictionaryInsertionMaxTest>::new_ordered_hash_table_test_small_ordered_name_dictionary_insertion_max_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8011,7 +7190,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_INSERTION_MAX_T
     rt::VTable<OrderedHashTableTestSmallOrderedNameDictionaryInsertionMaxTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedNameDictionaryInsertionMaxTestVtable {
         destroy: OrderedHashTableTestSmallOrderedNameDictionaryInsertionMaxTest::destroy,
         delete: |p0| unsafe {
@@ -8056,11 +7235,11 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryFindEntryTest {
             ),
             c"0 == dict->NumberOfElements()"
         );
-        let key1 = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let key1 = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"foo"),
         ));
-        let value = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"bar"),
         ));
@@ -8077,8 +7256,8 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryFindEntryTest {
         dict = SmallOrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle(key1),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key1),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -8097,7 +7276,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryFindEntryTest {
             ),
             c"1 == dict->NumberOfElements()"
         );
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(0),
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8112,7 +7291,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryFindEntryTest {
             TaggedObject::from_tagged_impl(key1.deref().base.base),
         );
         check!(entry.is_found(), c"entry.is_found()");
-        let key2 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::Old));
+        let key2 = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::Old));
         check!(
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8125,8 +7304,8 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryFindEntryTest {
         dict = SmallOrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle_symbol(key2),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle_symbol(key2),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -8145,7 +7324,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryFindEntryTest {
             ),
             c"2 == dict->NumberOfElements()"
         );
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(0),
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8154,7 +7333,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryFindEntryTest {
             ),
         );
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == dict->FindEntry(isolate, *key1)");
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(1),
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8171,7 +7350,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_FIND_ENTRY_TEST
 
 pub unsafe fn start_ordered_hash_table_test_small_ordered_name_dictionary_find_entry_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_FIND_ENTRY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedNameDictionaryFindEntry".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1657)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1657), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1657), UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryFindEntryTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestSmallOrderedNameDictionaryFindEntryTest>, UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryFindEntryTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedNameDictionaryFindEntryTest>::new_ordered_hash_table_test_small_ordered_name_dictionary_find_entry_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedNameDictionaryFindEntry".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1657)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1657), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1657), UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryFindEntryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryFindEntryTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedNameDictionaryFindEntryTest>::new_ordered_hash_table_test_small_ordered_name_dictionary_find_entry_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8206,7 +7385,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_FIND_ENTRY_TEST
     rt::VTable<OrderedHashTableTestSmallOrderedNameDictionaryFindEntryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedNameDictionaryFindEntryTestVtable {
         destroy: OrderedHashTableTestSmallOrderedNameDictionaryFindEntryTest::destroy,
         delete: |p0| unsafe {
@@ -8251,11 +7430,11 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest {
             ),
             c"0 == dict->NumberOfElements()"
         );
-        let key1 = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let key1 = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"foo"),
         ));
-        let value = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"bar"),
         ));
@@ -8272,8 +7451,8 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest {
         dict = SmallOrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle(key1),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key1),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -8292,7 +7471,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest {
             ),
             c"1 == dict->NumberOfElements()"
         );
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(0),
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8310,10 +7489,10 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest {
             SmallOrderedNameDictionary::value_at(dict.arrow().arrow(), entry),
             isolate,
         );
-        let _cmp = cmp_eq_impl_object_2::<String>(found.deref_object(), value.deref());
+        let _cmp = cmp_eq_impl_object_2(found.deref_object(), value.deref());
         rt::check!(_cmp, v8_fatal, c"*found == *value");
         // Change the value
-        let other_value = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let other_value = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"baz"),
         ));
@@ -8327,13 +7506,13 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest {
             isolate,
             TaggedObject::from_tagged_impl(key1.deref().base.base),
         );
-        found = direct_handle_tagged::<TaggedObject, Object>(
+        found = direct_handle_tagged::<Object, TaggedObject>(
             SmallOrderedNameDictionary::value_at(dict.arrow().arrow(), entry),
             isolate,
         );
-        let _cmp = cmp_eq_impl_object_2::<String>(found.deref_object(), other_value.deref());
+        let _cmp = cmp_eq_impl_object_2(found.deref_object(), other_value.deref());
         rt::check!(_cmp, v8_fatal, c"*found == *other_value");
-        let key2 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::Old));
+        let key2 = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::Old));
         check!(
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8346,8 +7525,8 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest {
         dict = SmallOrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle_symbol(key2),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle_symbol(key2),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -8366,7 +7545,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest {
             ),
             c"2 == dict->NumberOfElements()"
         );
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(0),
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8375,7 +7554,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest {
             ),
         );
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == dict->FindEntry(isolate, *key1)");
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(1),
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8389,22 +7568,22 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest {
             isolate,
             TaggedObject::from_tagged_impl(key1.deref().base.base),
         );
-        found = direct_handle_tagged::<TaggedObject, Object>(
+        found = direct_handle_tagged::<Object, TaggedObject>(
             SmallOrderedNameDictionary::value_at(dict.arrow().arrow(), entry),
             isolate,
         );
-        let _cmp = cmp_eq_impl_object_2::<String>(found.deref_object(), other_value.deref());
+        let _cmp = cmp_eq_impl_object_2(found.deref_object(), other_value.deref());
         rt::check!(_cmp, v8_fatal, c"*found == *other_value");
         entry = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
             dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
             isolate,
             TaggedObject::from_tagged_impl(key2.deref().base.base),
         );
-        found = direct_handle_tagged::<TaggedObject, Object>(
+        found = direct_handle_tagged::<Object, TaggedObject>(
             SmallOrderedNameDictionary::value_at(dict.arrow().arrow(), entry),
             isolate,
         );
-        let _cmp = cmp_eq_impl_object_2::<String>(found.deref_object(), value.deref());
+        let _cmp = cmp_eq_impl_object_2(found.deref_object(), value.deref());
         rt::check!(_cmp, v8_fatal, c"*found == *value");
         // Change the value
         SmallOrderedNameDictionary::value_at_put(
@@ -8417,11 +7596,11 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest {
             isolate,
             TaggedObject::from_tagged_impl(key1.deref().base.base),
         );
-        found = direct_handle_tagged::<TaggedObject, Object>(
+        found = direct_handle_tagged::<Object, TaggedObject>(
             SmallOrderedNameDictionary::value_at(dict.arrow().arrow(), entry),
             isolate,
         );
-        let _cmp = cmp_eq_impl_object_2::<String>(found.deref_object(), other_value.deref());
+        let _cmp = cmp_eq_impl_object_2(found.deref_object(), other_value.deref());
         rt::check!(_cmp, v8_fatal, c"*found == *other_value");
     }
 }
@@ -8432,7 +7611,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_VALUE_AT_AND_VA
 
 pub unsafe fn start_ordered_hash_table_test_small_ordered_name_dictionary_value_at_and_value_at_put_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_VALUE_AT_AND_VALUE_AT_PUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedNameDictionaryValueAtAndValueAtPut".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1695)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1695), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1695), UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest>, UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest>::new_ordered_hash_table_test_small_ordered_name_dictionary_value_at_and_value_at_put_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedNameDictionaryValueAtAndValueAtPut".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1695)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1695), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1695), UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest>::new_ordered_hash_table_test_small_ordered_name_dictionary_value_at_and_value_at_put_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8467,7 +7646,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_VALUE_AT_AND_VA
     rt::VTable<OrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTestVtable {
         destroy: OrderedHashTableTestSmallOrderedNameDictionaryValueAtAndValueAtPutTest::destroy,
         delete: |p0| unsafe {
@@ -8512,11 +7691,11 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTest 
             ),
             c"0 == dict->NumberOfElements()"
         );
-        let key1 = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let key1 = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"foo"),
         ));
-        let value = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"bar"),
         ));
@@ -8533,8 +7712,8 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTest 
         dict = SmallOrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle(key1),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key1),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -8553,7 +7732,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTest 
             ),
             c"1 == dict->NumberOfElements()"
         );
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(0),
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8577,7 +7756,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTest 
         rt::check!(_cmp, v8_fatal, c"PropertyDetails::Empty().AsSmi() != found.AsSmi()");
         let _cmp = cmp_eq_impl_smi_smi(other.as_smi(), found.as_smi());
         rt::check!(_cmp, v8_fatal, c"other.AsSmi() == found.AsSmi()");
-        let key2 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::Old));
+        let key2 = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::Old));
         check!(
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8590,8 +7769,8 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTest 
         dict = SmallOrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle_symbol(key2),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle_symbol(key2),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -8610,7 +7789,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTest 
             ),
             c"2 == dict->NumberOfElements()"
         );
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(0),
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8619,7 +7798,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTest 
             ),
         );
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == dict->FindEntry(isolate, *key1)");
-        let _cmp = cmp_eq_impl_internal_index(
+        let _cmp = cmp_eq_impl_12(
             InternalIndex::new(1),
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -8658,7 +7837,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_DETAILS_AT_AND_
 pub unsafe fn start_ordered_hash_table_test_small_ordered_name_dictionary_details_at_and_details_at_put_test_test_info()
 {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_DETAILS_AT_AND_DETAILS_AT_PUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedNameDictionaryDetailsAtAndDetailsAtPut".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1757)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1757), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1757), UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTest>, UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTest>::new_ordered_hash_table_test_small_ordered_name_dictionary_details_at_and_details_at_put_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedNameDictionaryDetailsAtAndDetailsAtPut".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1757)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1757), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1757), UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTest>::new_ordered_hash_table_test_small_ordered_name_dictionary_details_at_and_details_at_put_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8693,7 +7872,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_DETAILS_AT_AND_
     (rt::VTable<OrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTestVtable {
         destroy: OrderedHashTableTestSmallOrderedNameDictionaryDetailsAtAndDetailsAtPutTest::destroy,
         delete: |p0| unsafe {
@@ -8723,7 +7902,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionarySetAndMigrateHashTest {
             SMALL_ORDERED_HASH_MAP_MIN_CAPACITY,
             AllocationType::Young,
         );
-        let value = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"bar"),
         ));
@@ -8740,15 +7919,15 @@ impl OrderedHashTableTestSmallOrderedNameDictionarySetAndMigrateHashTest {
                 rt::snprintf(buf as *mut i8, rt::len(buf), c"foo%d".as_ptr(), rt::va!(i)),
                 c"0 < snprintf(buf, sizeof(buf), \"foo%d\", i)"
             );
-            let key = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+            let key = DirectHandle::from_handle(Factory::internalize_utf8_string(
                 Isolate::factory(isolate),
-                string_view::from_s(buf as *const i8),
+                string_view::from_value(buf as *const i8),
             ));
             dict = SmallOrderedNameDictionary::add(
                 isolate,
                 dict,
-                DirectHandle::<Name>::from_direct_handle(key),
-                DirectHandle::<Object>::from_direct_handle(value),
+                DirectHandle::from_direct_handle(key),
+                DirectHandle::from_direct_handle(value),
                 details,
             )
             .to_handle_checked();
@@ -8764,7 +7943,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_SET_AND_MIGRATE
 
 pub unsafe fn start_ordered_hash_table_test_small_ordered_name_dictionary_set_and_migrate_hash_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_SET_AND_MIGRATE_HASH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedNameDictionarySetAndMigrateHash".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1814)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1814), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1814), UniquePtrOrderedHashTableTestSmallOrderedNameDictionarySetAndMigrateHashTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestSmallOrderedNameDictionarySetAndMigrateHashTest>, UniquePtrOrderedHashTableTestSmallOrderedNameDictionarySetAndMigrateHashTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedNameDictionarySetAndMigrateHashTest>::new_ordered_hash_table_test_small_ordered_name_dictionary_set_and_migrate_hash_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedNameDictionarySetAndMigrateHash".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1814)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1814), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1814), UniquePtrOrderedHashTableTestSmallOrderedNameDictionarySetAndMigrateHashTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedNameDictionarySetAndMigrateHashTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedNameDictionarySetAndMigrateHashTest>::new_ordered_hash_table_test_small_ordered_name_dictionary_set_and_migrate_hash_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8799,7 +7978,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_SET_AND_MIGRATE
     rt::VTable<OrderedHashTableTestSmallOrderedNameDictionarySetAndMigrateHashTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedNameDictionarySetAndMigrateHashTestVtable {
         destroy: OrderedHashTableTestSmallOrderedNameDictionarySetAndMigrateHashTest::destroy,
         delete: |p0| unsafe {
@@ -8824,7 +8003,7 @@ impl OrderedHashTableTestOrderedNameDictionarySetAndMigrateHashTest {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut dict = OrderedNameDictionary::allocate(isolate, 2, AllocationType::Young).to_handle_checked();
-        let value = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"bar"),
         ));
@@ -8841,15 +8020,15 @@ impl OrderedHashTableTestOrderedNameDictionarySetAndMigrateHashTest {
                 rt::snprintf(buf as *mut i8, rt::len(buf), c"foo%d".as_ptr(), rt::va!(i)),
                 c"0 < snprintf(buf, sizeof(buf), \"foo%d\", i)"
             );
-            let key = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+            let key = DirectHandle::from_handle(Factory::internalize_utf8_string(
                 Isolate::factory(isolate),
-                string_view::from_s(buf as *const i8),
+                string_view::from_value(buf as *const i8),
             ));
             dict = OrderedNameDictionary::add(
                 isolate,
                 dict,
-                DirectHandle::<Name>::from_direct_handle(key),
-                DirectHandle::<Object>::from_direct_handle(value),
+                DirectHandle::from_direct_handle(key),
+                DirectHandle::from_direct_handle(value),
                 details,
             )
             .to_handle_checked();
@@ -8866,7 +8045,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_SET_AND_MIGRATE_HASH_
 
 pub unsafe fn start_ordered_hash_table_test_ordered_name_dictionary_set_and_migrate_hash_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_SET_AND_MIGRATE_HASH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedNameDictionarySetAndMigrateHash".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1838)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1838), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1838), UniquePtrOrderedHashTableTestOrderedNameDictionarySetAndMigrateHashTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestOrderedNameDictionarySetAndMigrateHashTest>, UniquePtrOrderedHashTableTestOrderedNameDictionarySetAndMigrateHashTest>(TestFactoryImpl::<OrderedHashTableTestOrderedNameDictionarySetAndMigrateHashTest>::new_ordered_hash_table_test_ordered_name_dictionary_set_and_migrate_hash_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedNameDictionarySetAndMigrateHash".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1838)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1838), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1838), UniquePtrOrderedHashTableTestOrderedNameDictionarySetAndMigrateHashTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedNameDictionarySetAndMigrateHashTest>(TestFactoryImpl::<OrderedHashTableTestOrderedNameDictionarySetAndMigrateHashTest>::new_ordered_hash_table_test_ordered_name_dictionary_set_and_migrate_hash_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8901,7 +8080,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_SET_AND_MIGRATE_HASH_
     rt::VTable<OrderedHashTableTestOrderedNameDictionarySetAndMigrateHashTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedNameDictionarySetAndMigrateHashTestVtable {
         destroy: OrderedHashTableTestOrderedNameDictionarySetAndMigrateHashTest::destroy,
         delete: |p0| unsafe {
@@ -8927,13 +8106,13 @@ impl OrderedHashTableTestOrderedNameDictionaryHandlerInsertionTest {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut table = OrderedHashTableHandler::<SmallOrderedNameDictionary, OrderedNameDictionary>::allocate_small_ordered_name_dictionary(isolate, 4).to_handle_checked();
         check!(is_small_ordered_name_dictionary(table.deref_heap_object()), c"IsSmallOrderedNameDictionary(*table)");
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(table));
+        verify(isolate, DirectHandle::from_handle(table));
         // Add a new key.
-        let value = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"bar"),
         ));
-        let mut key = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let mut key = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"foo"),
         ));
@@ -8941,18 +8120,19 @@ impl OrderedHashTableTestOrderedNameDictionaryHandlerInsertionTest {
         table = OrderedNameDictionaryHandler::add(
             isolate,
             table,
-            DirectHandle::<Name>::from_direct_handle(key),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(table));
+        // DCHECK(is_unique_name(*key));
+        verify(isolate, DirectHandle::from_handle(table));
         check!(is_small_ordered_name_dictionary(table.deref_heap_object()), c"IsSmallOrderedNameDictionary(*table)");
         check!(
             OrderedNameDictionaryHandler::find_entry(
                 isolate,
                 table.deref_heap_object(),
-                <Tagged<Name>>::from_tagged::<String>(key.deref())
+                Tagged::from_tagged(key.deref())
             )
             .is_found(),
             c"OrderedNameDictionaryHandler::FindEntry(isolate, *table, *key) .is_found()"
@@ -8964,19 +8144,20 @@ impl OrderedHashTableTestOrderedNameDictionaryHandlerInsertionTest {
                 rt::snprintf(buf as *mut i8, rt::len(buf), c"foo%d".as_ptr(), rt::va!(i)),
                 c"0 < snprintf(buf, sizeof(buf), \"foo%d\", i)"
             );
-            key = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+            key = DirectHandle::from_handle(Factory::internalize_utf8_string(
                 Isolate::factory(isolate),
-                string_view::from_s(buf as *const i8),
+                string_view::from_value(buf as *const i8),
             ));
             table = OrderedNameDictionaryHandler::add(
                 isolate,
                 table,
-                DirectHandle::<Name>::from_direct_handle(key),
-                DirectHandle::<Object>::from_direct_handle(value),
+                DirectHandle::from_direct_handle(key),
+                DirectHandle::from_direct_handle(value),
                 details,
             )
             .to_handle_checked();
-            verify(isolate, DirectHandle::<HeapObject>::from_handle(table));
+            // DCHECK(is_unique_name(*key));
+            verify(isolate, DirectHandle::from_handle(table));
             let mut j: i32 = 0;
             while j <= i {
                 check_lt!(
@@ -8986,7 +8167,7 @@ impl OrderedHashTableTestOrderedNameDictionaryHandlerInsertionTest {
                 );
                 let key_j = DirectHandle::<Name>::from_handle_string(Factory::internalize_utf8_string(
                     Isolate::factory(isolate),
-                    string_view::from_s(buf as *const i8),
+                    string_view::from_value(buf as *const i8),
                 ));
                 check!(
                     OrderedNameDictionaryHandler::find_entry(isolate, table.deref_heap_object(), key_j.deref())
@@ -9003,7 +8184,7 @@ impl OrderedHashTableTestOrderedNameDictionaryHandlerInsertionTest {
                 );
                 let key_j = DirectHandle::<Name>::from_handle_string(Factory::internalize_utf8_string(
                     Isolate::factory(isolate),
-                    string_view::from_s(buf as *const i8),
+                    string_view::from_value(buf as *const i8),
                 ));
                 check!(
                     OrderedNameDictionaryHandler::find_entry(isolate, table.deref_heap_object(), key_j.deref())
@@ -9021,42 +8202,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_HANDLER_INSERTION_TES
 
 pub unsafe fn start_ordered_hash_table_test_ordered_name_dictionary_handler_insertion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_HANDLER_INSERTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"OrderedNameDictionaryHandlerInsertion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1861,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1861,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1861,
-            ),
-            UniquePtrOrderedHashTableTestOrderedNameDictionaryHandlerInsertionTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<OrderedHashTableTestOrderedNameDictionaryHandlerInsertionTest>,
-                        UniquePtrOrderedHashTableTestOrderedNameDictionaryHandlerInsertionTest,
-                    >(TestFactoryImpl::<
-                        OrderedHashTableTestOrderedNameDictionaryHandlerInsertionTest,
-                    >::new_ordered_hash_table_test_ordered_name_dictionary_handler_insertion_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedNameDictionaryHandlerInsertion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1861)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1861), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1861), UniquePtrOrderedHashTableTestOrderedNameDictionaryHandlerInsertionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedNameDictionaryHandlerInsertionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedNameDictionaryHandlerInsertionTest>::new_ordered_hash_table_test_ordered_name_dictionary_handler_insertion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9091,7 +8237,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_HANDLER_INSERTION_TES
     rt::VTable<OrderedHashTableTestOrderedNameDictionaryHandlerInsertionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedNameDictionaryHandlerInsertionTestVtable {
         destroy: OrderedHashTableTestOrderedNameDictionaryHandlerInsertionTest::destroy,
         delete: |p0| unsafe {
@@ -9117,17 +8263,17 @@ impl OrderedHashTableTestOrderedNameDictionaryHandlerDeletionTest {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut table = OrderedHashTableHandler::<SmallOrderedNameDictionary, OrderedNameDictionary>::allocate_small_ordered_name_dictionary(isolate, 4).to_handle_checked();
         check!(is_small_ordered_name_dictionary(table.deref_heap_object()), c"IsSmallOrderedNameDictionary(*table)");
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(table));
+        verify(isolate, DirectHandle::from_handle(table));
         // Add a new key.
-        let value = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"bar"),
         ));
-        let key = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let key = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"foo"),
         ));
-        let key2 = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let key2 = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"foo2"),
         ));
@@ -9135,18 +8281,19 @@ impl OrderedHashTableTestOrderedNameDictionaryHandlerDeletionTest {
         table = OrderedNameDictionaryHandler::add(
             isolate,
             table,
-            DirectHandle::<Name>::from_direct_handle(key),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(table));
+        // DCHECK(is_unique_name(*key));
+        verify(isolate, DirectHandle::from_handle(table));
         check!(is_small_ordered_name_dictionary(table.deref_heap_object()), c"IsSmallOrderedNameDictionary(*table)");
         check!(
             OrderedNameDictionaryHandler::find_entry(
                 isolate,
                 table.deref_heap_object(),
-                <Tagged<Name>>::from_tagged::<String>(key.deref())
+                Tagged::from_tagged(key.deref())
             )
             .is_found(),
             c"OrderedNameDictionaryHandler::FindEntry(isolate, *table, *key) .is_found()"
@@ -9155,15 +8302,16 @@ impl OrderedHashTableTestOrderedNameDictionaryHandlerDeletionTest {
         OrderedHashTableHandler::<SmallOrderedNameDictionary, OrderedNameDictionary>::delete::<
             SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
             { SmallOrderedNameDictionary::ENTRY_SIZE },
+            { SmallOrderedNameDictionary::PREFIX_SIZE },
             3,
-        >(isolate, table, DirectHandle::<Object>::from_direct_handle(key2));
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(table));
+        >(isolate, table, DirectHandle::from_direct_handle(key2));
+        verify(isolate, DirectHandle::from_handle(table));
         check!(is_small_ordered_name_dictionary(table.deref_heap_object()), c"IsSmallOrderedNameDictionary(*table)");
         check!(
             OrderedNameDictionaryHandler::find_entry(
                 isolate,
                 table.deref_heap_object(),
-                <Tagged<Name>>::from_tagged::<String>(key2.deref())
+                Tagged::from_tagged(key2.deref())
             )
             .is_not_found(),
             c"OrderedNameDictionaryHandler::FindEntry(isolate, *table, *key2) .is_not_found()"
@@ -9172,7 +8320,7 @@ impl OrderedHashTableTestOrderedNameDictionaryHandlerDeletionTest {
             OrderedNameDictionaryHandler::find_entry(
                 isolate,
                 table.deref_heap_object(),
-                <Tagged<Name>>::from_tagged::<String>(key.deref())
+                Tagged::from_tagged(key.deref())
             )
             .is_found(),
             c"OrderedNameDictionaryHandler::FindEntry(isolate, *table, *key) .is_found()"
@@ -9181,15 +8329,16 @@ impl OrderedHashTableTestOrderedNameDictionaryHandlerDeletionTest {
         OrderedHashTableHandler::<SmallOrderedNameDictionary, OrderedNameDictionary>::delete::<
             SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
             { SmallOrderedNameDictionary::ENTRY_SIZE },
+            { SmallOrderedNameDictionary::PREFIX_SIZE },
             3,
-        >(isolate, table, DirectHandle::<Object>::from_direct_handle(key));
-        verify(isolate, DirectHandle::<HeapObject>::from_handle(table));
+        >(isolate, table, DirectHandle::from_direct_handle(key));
+        verify(isolate, DirectHandle::from_handle(table));
         check!(is_small_ordered_name_dictionary(table.deref_heap_object()), c"IsSmallOrderedNameDictionary(*table)");
         check!(
             OrderedNameDictionaryHandler::find_entry(
                 isolate,
                 table.deref_heap_object(),
-                <Tagged<Name>>::from_tagged::<String>(key.deref())
+                Tagged::from_tagged(key.deref())
             )
             .is_not_found(),
             c"OrderedNameDictionaryHandler::FindEntry(isolate, *table, *key) .is_not_found()"
@@ -9203,42 +8352,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_HANDLER_DELETION_TEST
 
 pub unsafe fn start_ordered_hash_table_test_ordered_name_dictionary_handler_deletion_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_HANDLER_DELETION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"OrderedNameDictionaryHandlerDeletion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1911,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1911,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1911,
-            ),
-            UniquePtrOrderedHashTableTestOrderedNameDictionaryHandlerDeletionTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<OrderedHashTableTestOrderedNameDictionaryHandlerDeletionTest>,
-                        UniquePtrOrderedHashTableTestOrderedNameDictionaryHandlerDeletionTest,
-                    >(TestFactoryImpl::<
-                        OrderedHashTableTestOrderedNameDictionaryHandlerDeletionTest,
-                    >::new_ordered_hash_table_test_ordered_name_dictionary_handler_deletion_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedNameDictionaryHandlerDeletion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1911)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1911), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1911), UniquePtrOrderedHashTableTestOrderedNameDictionaryHandlerDeletionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedNameDictionaryHandlerDeletionTest>(TestFactoryImpl::<OrderedHashTableTestOrderedNameDictionaryHandlerDeletionTest>::new_ordered_hash_table_test_ordered_name_dictionary_handler_deletion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9273,7 +8387,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_HANDLER_DELETION_TEST
     rt::VTable<OrderedHashTableTestOrderedNameDictionaryHandlerDeletionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedNameDictionaryHandlerDeletionTestVtable {
         destroy: OrderedHashTableTestOrderedNameDictionaryHandlerDeletionTest::destroy,
         delete: |p0| unsafe {
@@ -9321,12 +8435,10 @@ impl OrderedHashTableTestOrderedNameDictionarySetEntryTest {
             ),
             c"0 == dict->NumberOfDeletedElements()"
         );
-        let key =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
-        let value =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bar")));
+        let key = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bar")));
         check!(
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key.deref().base.base)
@@ -9338,8 +8450,8 @@ impl OrderedHashTableTestOrderedNameDictionarySetEntryTest {
         dict = OrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle(key),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -9358,21 +8470,21 @@ impl OrderedHashTableTestOrderedNameDictionarySetEntryTest {
             ),
             c"1 == dict->NumberOfElements()"
         );
-        let mut entry = OrderedNameDictionary::find_entry::<Isolate>(
+        let mut entry = OrderedNameDictionary::find_entry(
             dict.arrow().arrow(),
             isolate,
             TaggedObject::from_tagged_impl(key.deref().base.base),
         );
-        let _cmp = cmp_eq_impl_internal_index(InternalIndex::new(0), entry);
+        let _cmp = cmp_eq_impl_12(InternalIndex::new(0), entry);
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == entry");
         let mut found = DirectHandle::<Object>::with_object_object(
             OrderedNameDictionary::value_at(dict.arrow().arrow(), entry),
             isolate,
         );
-        let _cmp = cmp_eq_impl_object_2::<String>(found.deref_object(), value.deref());
+        let _cmp = cmp_eq_impl_object_2(found.deref_object(), value.deref());
         rt::check!(_cmp, v8_fatal, c"*found == *value");
         // Change the value
-        let other_value = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let other_value = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"baz"),
         ));
@@ -9384,26 +8496,27 @@ impl OrderedHashTableTestOrderedNameDictionarySetEntryTest {
             TaggedObject::from_tagged_impl(other_value.deref().base.base),
             other_details,
         );
-        entry = OrderedNameDictionary::find_entry::<Isolate>(
+        entry = OrderedNameDictionary::find_entry(
             dict.arrow().arrow(),
             isolate,
             TaggedObject::from_tagged_impl(key.deref().base.base),
         );
-        let _cmp = cmp_eq_impl_internal_index(InternalIndex::new(0), entry);
+        let _cmp = cmp_eq_impl_12(InternalIndex::new(0), entry);
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == entry");
-        found = direct_handle_tagged::<TaggedObject, Object>(
+        found = direct_handle_tagged::<Object, TaggedObject>(
             OrderedNameDictionary::value_at(dict.arrow().arrow(), entry),
             isolate,
         );
-        let _cmp = cmp_eq_impl_object_2::<String>(found.deref_object(), other_value.deref());
+        let _cmp = cmp_eq_impl_object_2(found.deref_object(), other_value.deref());
         rt::check!(_cmp, v8_fatal, c"*found == *other_value");
-        found = direct_handle_tagged::<TaggedObject, Object>(
-            OrderedHashTable::<OrderedNameDictionary, 3>::key_at::<
-                { OrderedHashTable::<OrderedNameDictionary, 3>::ENTRY_SIZE },
-            >(dict.arrow().arrow() as *mut OrderedHashTable<OrderedNameDictionary, 3>, entry),
+        found = direct_handle_tagged::<Object, TaggedObject>(
+            OrderedHashTable::key_at::<{ OrderedHashTable::<OrderedNameDictionary, 3>::ENTRY_SIZE }>(
+                dict.arrow().arrow() as *mut OrderedHashTable<OrderedNameDictionary, 3>,
+                entry,
+            ),
             isolate,
         );
-        let _cmp = cmp_eq_impl_object_2::<String>(found.deref_object(), key.deref());
+        let _cmp = cmp_eq_impl_object_2(found.deref_object(), key.deref());
         rt::check!(_cmp, v8_fatal, c"*found == *key");
         let found_details = OrderedNameDictionary::details_at(dict.arrow().arrow(), entry);
         let _cmp = cmp_eq_impl_smi_smi(found_details.as_smi(), other_details.as_smi());
@@ -9416,40 +8529,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_SET_ENTRY_TEST_TEST_I
 
 pub unsafe fn start_ordered_hash_table_test_ordered_name_dictionary_set_entry_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_SET_ENTRY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"OrderedNameDictionarySetEntry".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1953,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1953,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                1953,
-            ),
-            UniquePtrOrderedHashTableTestOrderedNameDictionarySetEntryTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OrderedHashTableTestOrderedNameDictionarySetEntryTest>,
-                    UniquePtrOrderedHashTableTestOrderedNameDictionarySetEntryTest,
-                >(TestFactoryImpl::<
-                    OrderedHashTableTestOrderedNameDictionarySetEntryTest,
-                >::new_ordered_hash_table_test_ordered_name_dictionary_set_entry_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedNameDictionarySetEntry".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1953)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1953), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1953), UniquePtrOrderedHashTableTestOrderedNameDictionarySetEntryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedNameDictionarySetEntryTest>(TestFactoryImpl::<OrderedHashTableTestOrderedNameDictionarySetEntryTest>::new_ordered_hash_table_test_ordered_name_dictionary_set_entry_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9483,7 +8563,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_SET_ENTRY_TEST_VTABLE
     rt::VTable<OrderedHashTableTestOrderedNameDictionarySetEntryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedNameDictionarySetEntryTestVtable {
         destroy: OrderedHashTableTestOrderedNameDictionarySetEntryTest::destroy,
         delete: |p0| unsafe {
@@ -9528,10 +8608,8 @@ impl OrderedHashTableTestSmallOrderedNameDictionarySetEntryTest {
             ),
             c"0 == dict->NumberOfElements()"
         );
-        let key =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
-        let value =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bar")));
+        let key = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bar")));
         check!(
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -9545,8 +8623,8 @@ impl OrderedHashTableTestSmallOrderedNameDictionarySetEntryTest {
         dict = SmallOrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle(key),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -9577,17 +8655,16 @@ impl OrderedHashTableTestSmallOrderedNameDictionarySetEntryTest {
             isolate,
             TaggedObject::from_tagged_impl(key.deref().base.base),
         );
-        let _cmp = cmp_eq_impl_internal_index(InternalIndex::new(0), entry);
+        let _cmp = cmp_eq_impl_12(InternalIndex::new(0), entry);
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == entry");
         let mut found = DirectHandle::<Object>::with_object_object(
             SmallOrderedNameDictionary::value_at(dict.arrow().arrow(), entry),
             isolate,
         );
-        let _cmp = cmp_eq_impl_object_2::<String>(found.deref_object(), value.deref());
+        let _cmp = cmp_eq_impl_object_2(found.deref_object(), value.deref());
         rt::check!(_cmp, v8_fatal, c"*found == *value");
         // Change the value
-        let other_value =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"baz")));
+        let other_value = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"baz")));
         let other_details = PropertyDetails::with_kind(PropertyKind::Accessor, READ_ONLY, PropertyCellType::NO_CELL, 0);
         SmallOrderedNameDictionary::set_entry(
             dict.arrow().arrow(),
@@ -9601,22 +8678,23 @@ impl OrderedHashTableTestSmallOrderedNameDictionarySetEntryTest {
             isolate,
             TaggedObject::from_tagged_impl(key.deref().base.base),
         );
-        let _cmp = cmp_eq_impl_internal_index(InternalIndex::new(0), entry);
+        let _cmp = cmp_eq_impl_12(InternalIndex::new(0), entry);
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == entry");
-        found = direct_handle_tagged::<TaggedObject, Object>(
+        found = direct_handle_tagged::<Object, TaggedObject>(
             SmallOrderedNameDictionary::value_at(dict.arrow().arrow(), entry),
             isolate,
         );
-        let _cmp = cmp_eq_impl_object_2::<String>(found.deref_object(), other_value.deref());
+        let _cmp = cmp_eq_impl_object_2(found.deref_object(), other_value.deref());
         rt::check!(_cmp, v8_fatal, c"*found == *other_value");
-        found = direct_handle_tagged::<TaggedObject, Object>(
-            SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::key_at::<{ SmallOrderedNameDictionary::KEY_INDEX }>(
-                dict.arrow().arrow() as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
-                entry,
-            ),
+        found = direct_handle_tagged::<Object, TaggedObject>(
+            SmallOrderedHashTableImpl::key_at::<
+                { SmallOrderedNameDictionary::ENTRY_SIZE },
+                { SmallOrderedNameDictionary::PREFIX_SIZE },
+                { SmallOrderedNameDictionary::KEY_INDEX },
+            >(dict.arrow().arrow() as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>, entry),
             isolate,
         );
-        let _cmp = cmp_eq_impl_object_2::<String>(found.deref_object(), key.deref());
+        let _cmp = cmp_eq_impl_object_2(found.deref_object(), key.deref());
         rt::check!(_cmp, v8_fatal, c"*found == *key");
         let found_details = SmallOrderedNameDictionary::details_at(dict.arrow().arrow(), entry);
         let _cmp = cmp_eq_impl_smi_smi(found_details.as_smi(), other_details.as_smi());
@@ -9629,7 +8707,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_SET_ENTRY_TEST_
 
 pub unsafe fn start_ordered_hash_table_test_small_ordered_name_dictionary_set_entry_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_SET_ENTRY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedNameDictionarySetEntry".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1997)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1997), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1997), UniquePtrOrderedHashTableTestSmallOrderedNameDictionarySetEntryTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestSmallOrderedNameDictionarySetEntryTest>, UniquePtrOrderedHashTableTestSmallOrderedNameDictionarySetEntryTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedNameDictionarySetEntryTest>::new_ordered_hash_table_test_small_ordered_name_dictionary_set_entry_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedNameDictionarySetEntry".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1997)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1997), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 1997), UniquePtrOrderedHashTableTestSmallOrderedNameDictionarySetEntryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedNameDictionarySetEntryTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedNameDictionarySetEntryTest>::new_ordered_hash_table_test_small_ordered_name_dictionary_set_entry_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9664,7 +8742,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_SET_ENTRY_TEST_
     rt::VTable<OrderedHashTableTestSmallOrderedNameDictionarySetEntryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedNameDictionarySetEntryTestVtable {
         destroy: OrderedHashTableTestSmallOrderedNameDictionarySetEntryTest::destroy,
         delete: |p0| unsafe {
@@ -9705,12 +8783,10 @@ impl OrderedHashTableTestOrderedNameDictionaryDeleteEntryTest {
             ),
             c"0 == dict->NumberOfElements()"
         );
-        let mut key =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
-        let value =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bar")));
+        let mut key = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bar")));
         check!(
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key.deref().base.base)
@@ -9722,8 +8798,8 @@ impl OrderedHashTableTestOrderedNameDictionaryDeleteEntryTest {
         dict = OrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle(key),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -9749,15 +8825,15 @@ impl OrderedHashTableTestOrderedNameDictionaryDeleteEntryTest {
             ),
             c"0 == dict->NumberOfDeletedElements()"
         );
-        let mut entry = OrderedNameDictionary::find_entry::<Isolate>(
+        let mut entry = OrderedNameDictionary::find_entry(
             dict.arrow().arrow(),
             isolate,
             TaggedObject::from_tagged_impl(key.deref().base.base),
         );
-        let _cmp = cmp_eq_impl_internal_index(InternalIndex::new(0), entry);
+        let _cmp = cmp_eq_impl_12(InternalIndex::new(0), entry);
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == entry");
         dict = OrderedNameDictionary::delete_entry(isolate, dict, entry);
-        entry = OrderedNameDictionary::find_entry::<Isolate>(
+        entry = OrderedNameDictionary::find_entry(
             dict.arrow().arrow(),
             isolate,
             TaggedObject::from_tagged_impl(key.deref().base.base),
@@ -9783,18 +8859,19 @@ impl OrderedHashTableTestOrderedNameDictionaryDeleteEntryTest {
                 rt::snprintf(buf as *mut i8, rt::len(buf), c"foo%d".as_ptr(), rt::va!(i)),
                 c"0 < snprintf(buf, sizeof(buf), \"foo%d\", i)"
             );
-            key = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+            key = DirectHandle::from_handle(Factory::internalize_utf8_string(
                 factory,
-                string_view::from_s(buf as *const i8),
+                string_view::from_value(buf as *const i8),
             ));
             dict = OrderedNameDictionary::add(
                 isolate,
                 dict,
-                DirectHandle::<Name>::from_direct_handle(key),
-                DirectHandle::<Object>::from_direct_handle(value),
+                DirectHandle::from_direct_handle(key),
+                DirectHandle::from_direct_handle(value),
                 details,
             )
             .to_handle_checked();
+            // DCHECK(is_unique_name(*key));
             verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_name_dictionary(dict));
         }
         check_eq!(
@@ -9818,18 +8895,18 @@ impl OrderedHashTableTestOrderedNameDictionaryDeleteEntryTest {
                 rt::snprintf(buf as *mut i8, rt::len(buf), c"foo%d".as_ptr(), rt::va!(i)),
                 c"0 < snprintf(buf, sizeof(buf), \"foo%d\", i)"
             );
-            key = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+            key = DirectHandle::from_handle(Factory::internalize_utf8_string(
                 factory,
-                string_view::from_s(buf as *const i8),
+                string_view::from_value(buf as *const i8),
             ));
-            entry = OrderedNameDictionary::find_entry::<Isolate>(
+            entry = OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key.deref().base.base),
             );
             dict = OrderedNameDictionary::delete_entry(isolate, dict, entry);
             verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_name_dictionary(dict));
-            entry = OrderedNameDictionary::find_entry::<Isolate>(
+            entry = OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key.deref().base.base),
@@ -9859,7 +8936,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_DELETE_ENTRY_TEST_TES
 
 pub unsafe fn start_ordered_hash_table_test_ordered_name_dictionary_delete_entry_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_DELETE_ENTRY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedNameDictionaryDeleteEntry".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2040)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 2040), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 2040), UniquePtrOrderedHashTableTestOrderedNameDictionaryDeleteEntryTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestOrderedNameDictionaryDeleteEntryTest>, UniquePtrOrderedHashTableTestOrderedNameDictionaryDeleteEntryTest>(TestFactoryImpl::<OrderedHashTableTestOrderedNameDictionaryDeleteEntryTest>::new_ordered_hash_table_test_ordered_name_dictionary_delete_entry_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderedNameDictionaryDeleteEntry".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2040)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 2040), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 2040), UniquePtrOrderedHashTableTestOrderedNameDictionaryDeleteEntryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestOrderedNameDictionaryDeleteEntryTest>(TestFactoryImpl::<OrderedHashTableTestOrderedNameDictionaryDeleteEntryTest>::new_ordered_hash_table_test_ordered_name_dictionary_delete_entry_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9893,7 +8970,7 @@ pub static ORDERED_HASH_TABLE_TEST_ORDERED_NAME_DICTIONARY_DELETE_ENTRY_TEST_VTA
     rt::VTable<OrderedHashTableTestOrderedNameDictionaryDeleteEntryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestOrderedNameDictionaryDeleteEntryTestVtable {
         destroy: OrderedHashTableTestOrderedNameDictionaryDeleteEntryTest::destroy,
         delete: |p0| unsafe {
@@ -9938,10 +9015,8 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryDeleteEntryTest {
             ),
             c"0 == dict->NumberOfElements()"
         );
-        let mut key =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
-        let value =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bar")));
+        let mut key = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
+        let value = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bar")));
         check!(
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -9955,8 +9030,8 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryDeleteEntryTest {
         dict = SmallOrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle(key),
-            DirectHandle::<Object>::from_direct_handle(value),
+            DirectHandle::from_direct_handle(key),
+            DirectHandle::from_direct_handle(value),
             details,
         )
         .to_handle_checked();
@@ -9987,7 +9062,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryDeleteEntryTest {
             isolate,
             TaggedObject::from_tagged_impl(key.deref().base.base),
         );
-        let _cmp = cmp_eq_impl_internal_index(InternalIndex::new(0), entry);
+        let _cmp = cmp_eq_impl_12(InternalIndex::new(0), entry);
         rt::check!(_cmp, v8_fatal, c"InternalIndex(0) == entry");
         dict = SmallOrderedNameDictionary::delete_entry(isolate, dict, entry);
         entry = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
@@ -9999,7 +9074,7 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryDeleteEntryTest {
         rt::local!(buf, [i8; 10]);
         // Make sure we grow at least once.
         let _cmp = cmp_lt_impl(
-            SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::capacity(
+            SmallOrderedHashTableImpl::capacity(
                 dict.arrow().arrow() as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>
             ),
             SmallOrderedHashTable::MAX_CAPACITY,
@@ -10011,18 +9086,19 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryDeleteEntryTest {
                 rt::snprintf(buf as *mut i8, rt::len(buf), c"foo%d".as_ptr(), rt::va!(i)),
                 c"0 < snprintf(buf, sizeof(buf), \"foo%d\", i)"
             );
-            key = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+            key = DirectHandle::from_handle(Factory::internalize_utf8_string(
                 factory,
-                string_view::from_s(buf as *const i8),
+                string_view::from_value(buf as *const i8),
             ));
             dict = SmallOrderedNameDictionary::add(
                 isolate,
                 dict,
-                DirectHandle::<Name>::from_direct_handle(key),
-                DirectHandle::<Object>::from_direct_handle(value),
+                DirectHandle::from_direct_handle(key),
+                DirectHandle::from_direct_handle(value),
                 details,
             )
             .to_handle_checked();
+            // DCHECK(is_unique_name(*key));
             verify(isolate, DirectHandle::<HeapObject>::from_handle_small_ordered_name_dictionary(dict));
         }
         let _cmp = cmp_eq_impl_i32(
@@ -10046,9 +9122,9 @@ impl OrderedHashTableTestSmallOrderedNameDictionaryDeleteEntryTest {
                 rt::snprintf(buf as *mut i8, rt::len(buf), c"foo%d".as_ptr(), rt::va!(i)),
                 c"0 < snprintf(buf, sizeof(buf), \"foo%d\", i)"
             );
-            key = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+            key = DirectHandle::from_handle(Factory::internalize_utf8_string(
                 factory,
-                string_view::from_s(buf as *const i8),
+                string_view::from_value(buf as *const i8),
             ));
             entry = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(
                 dict.arrow().arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
@@ -10087,42 +9163,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_DELETE_ENTRY_TE
 
 pub unsafe fn start_ordered_hash_table_test_small_ordered_name_dictionary_delete_entry_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_DELETE_ENTRY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SmallOrderedNameDictionaryDeleteEntry".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                2101,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                2101,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                2101,
-            ),
-            UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryDeleteEntryTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<OrderedHashTableTestSmallOrderedNameDictionaryDeleteEntryTest>,
-                        UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryDeleteEntryTest,
-                    >(TestFactoryImpl::<
-                        OrderedHashTableTestSmallOrderedNameDictionaryDeleteEntryTest,
-                    >::new_ordered_hash_table_test_small_ordered_name_dictionary_delete_entry_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedNameDictionaryDeleteEntry".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2101)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 2101), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 2101), UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryDeleteEntryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestSmallOrderedNameDictionaryDeleteEntryTest>(TestFactoryImpl::<OrderedHashTableTestSmallOrderedNameDictionaryDeleteEntryTest>::new_ordered_hash_table_test_small_ordered_name_dictionary_delete_entry_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10157,7 +9198,7 @@ pub static ORDERED_HASH_TABLE_TEST_SMALL_ORDERED_NAME_DICTIONARY_DELETE_ENTRY_TE
     rt::VTable<OrderedHashTableTestSmallOrderedNameDictionaryDeleteEntryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestSmallOrderedNameDictionaryDeleteEntryTestVtable {
         destroy: OrderedHashTableTestSmallOrderedNameDictionaryDeleteEntryTest::destroy,
         delete: |p0| unsafe {
@@ -10196,13 +9237,13 @@ pub unsafe fn test_empty_ordered_hash_table_ordered_hash_map(
         c"1 == table->NumberOfElements()"
     );
     check!(
-        has_key::<OrderedHashMap, 2>(isolate, table, TaggedObject::from_tagged_impl(key1.deref().base.base)),
+        has_key::<_, 2>(isolate, table, TaggedObject::from_tagged_impl(key1.deref().base.base)),
         c"HasKey(isolate, table, *key1)"
     );
     let key2 = Factory::internalize_utf8_string(factory, string_view::of(c"key2"));
     let value2 = Factory::internalize_utf8_string(factory, string_view::of(c"value2"));
     check!(
-        !has_key::<OrderedHashMap, 2>(isolate, table, TaggedObject::from_tagged_impl(key2.deref().base.base)),
+        !has_key::<_, 2>(isolate, table, TaggedObject::from_tagged_impl(key2.deref().base.base)),
         c"!HasKey(isolate, table, *key2)"
     );
     table = add(isolate, table, key2, value2, details);
@@ -10215,17 +9256,17 @@ pub unsafe fn test_empty_ordered_hash_table_ordered_hash_map(
         c"2 == table->NumberOfElements()"
     );
     check!(
-        has_key::<OrderedHashMap, 2>(isolate, table, TaggedObject::from_tagged_impl(key1.deref().base.base)),
+        has_key::<_, 2>(isolate, table, TaggedObject::from_tagged_impl(key1.deref().base.base)),
         c"HasKey(isolate, table, *key1)"
     );
     check!(
-        has_key::<OrderedHashMap, 2>(isolate, table, TaggedObject::from_tagged_impl(key2.deref().base.base)),
+        has_key::<_, 2>(isolate, table, TaggedObject::from_tagged_impl(key2.deref().base.base)),
         c"HasKey(isolate, table, *key2)"
     );
     let key3 = Factory::internalize_utf8_string(factory, string_view::of(c"key3"));
     let value3 = Factory::internalize_utf8_string(factory, string_view::of(c"value3"));
     check!(
-        !has_key::<OrderedHashMap, 2>(isolate, table, TaggedObject::from_tagged_impl(key3.deref().base.base)),
+        !has_key::<_, 2>(isolate, table, TaggedObject::from_tagged_impl(key3.deref().base.base)),
         c"!HasKey(isolate, table, *key3)"
     );
     table = add(isolate, table, key3, value3, details);
@@ -10238,24 +9279,30 @@ pub unsafe fn test_empty_ordered_hash_table_ordered_hash_map(
         c"3 == table->NumberOfElements()"
     );
     check!(
-        has_key::<OrderedHashMap, 2>(isolate, table, TaggedObject::from_tagged_impl(key1.deref().base.base)),
+        has_key::<_, 2>(isolate, table, TaggedObject::from_tagged_impl(key1.deref().base.base)),
         c"HasKey(isolate, table, *key1)"
     );
     check!(
-        has_key::<OrderedHashMap, 2>(isolate, table, TaggedObject::from_tagged_impl(key2.deref().base.base)),
+        has_key::<_, 2>(isolate, table, TaggedObject::from_tagged_impl(key2.deref().base.base)),
         c"HasKey(isolate, table, *key2)"
     );
     check!(
-        has_key::<OrderedHashMap, 2>(isolate, table, TaggedObject::from_tagged_impl(key3.deref().base.base)),
+        has_key::<_, 2>(isolate, table, TaggedObject::from_tagged_impl(key3.deref().base.base)),
         c"HasKey(isolate, table, *key3)"
     );
     let key4 = Factory::internalize_utf8_string(factory, string_view::of(c"key4"));
     let value4 = Factory::internalize_utf8_string(factory, string_view::of(c"value4"));
     check!(
-        !has_key::<OrderedHashMap, 2>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
+        !has_key::<_, 2>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
         c"!HasKey(isolate, table, *key4)"
     );
-    table = delete::<OrderedHashMap, 2>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base));
+    table = delete::<
+        _,
+        2,
+        { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
+        { OrderedHashTable::<OrderedHashMap, 2>::CHAIN_OFFSET },
+        { OrderedHashMap::PREFIX_SIZE },
+    >(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base));
     verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(table));
     check_eq!(
         3,
@@ -10272,7 +9319,7 @@ pub unsafe fn test_empty_ordered_hash_table_ordered_hash_map(
         c"0 == table->NumberOfDeletedElements()"
     );
     check!(
-        !has_key::<OrderedHashMap, 2>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
+        !has_key::<_, 2>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
         c"!HasKey(isolate, table, *key4)"
     );
     table = add(isolate, table, key4, value4, details);
@@ -10292,14 +9339,20 @@ pub unsafe fn test_empty_ordered_hash_table_ordered_hash_map(
         c"0 == table->NumberOfDeletedElements()"
     );
     check!(
-        has_key::<OrderedHashMap, 2>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
+        has_key::<_, 2>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
         c"HasKey(isolate, table, *key4)"
     );
     check!(
-        has_key::<OrderedHashMap, 2>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
+        has_key::<_, 2>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
         c"HasKey(isolate, table, *key4)"
     );
-    table = delete::<OrderedHashMap, 2>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base));
+    table = delete::<
+        _,
+        2,
+        { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
+        { OrderedHashTable::<OrderedHashMap, 2>::CHAIN_OFFSET },
+        { OrderedHashMap::PREFIX_SIZE },
+    >(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base));
     verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_map(table));
     check_eq!(
         3,
@@ -10316,7 +9369,7 @@ pub unsafe fn test_empty_ordered_hash_table_ordered_hash_map(
         c"1 == table->NumberOfDeletedElements()"
     );
     check!(
-        !has_key::<OrderedHashMap, 2>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
+        !has_key::<_, 2>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
         c"!HasKey(isolate, table, *key4)"
     );
 }
@@ -10346,13 +9399,13 @@ pub unsafe fn test_empty_ordered_hash_table_ordered_hash_set(
         c"1 == table->NumberOfElements()"
     );
     check!(
-        has_key::<OrderedHashSet, 1>(isolate, table, TaggedObject::from_tagged_impl(key1.deref().base.base)),
+        has_key::<_, 1>(isolate, table, TaggedObject::from_tagged_impl(key1.deref().base.base)),
         c"HasKey(isolate, table, *key1)"
     );
     let key2 = Factory::internalize_utf8_string(factory, string_view::of(c"key2"));
     let value2 = Factory::internalize_utf8_string(factory, string_view::of(c"value2"));
     check!(
-        !has_key::<OrderedHashSet, 1>(isolate, table, TaggedObject::from_tagged_impl(key2.deref().base.base)),
+        !has_key::<_, 1>(isolate, table, TaggedObject::from_tagged_impl(key2.deref().base.base)),
         c"!HasKey(isolate, table, *key2)"
     );
     table = add_ordered_hash_set(isolate, table, key2, value2, details);
@@ -10365,17 +9418,17 @@ pub unsafe fn test_empty_ordered_hash_table_ordered_hash_set(
         c"2 == table->NumberOfElements()"
     );
     check!(
-        has_key::<OrderedHashSet, 1>(isolate, table, TaggedObject::from_tagged_impl(key1.deref().base.base)),
+        has_key::<_, 1>(isolate, table, TaggedObject::from_tagged_impl(key1.deref().base.base)),
         c"HasKey(isolate, table, *key1)"
     );
     check!(
-        has_key::<OrderedHashSet, 1>(isolate, table, TaggedObject::from_tagged_impl(key2.deref().base.base)),
+        has_key::<_, 1>(isolate, table, TaggedObject::from_tagged_impl(key2.deref().base.base)),
         c"HasKey(isolate, table, *key2)"
     );
     let key3 = Factory::internalize_utf8_string(factory, string_view::of(c"key3"));
     let value3 = Factory::internalize_utf8_string(factory, string_view::of(c"value3"));
     check!(
-        !has_key::<OrderedHashSet, 1>(isolate, table, TaggedObject::from_tagged_impl(key3.deref().base.base)),
+        !has_key::<_, 1>(isolate, table, TaggedObject::from_tagged_impl(key3.deref().base.base)),
         c"!HasKey(isolate, table, *key3)"
     );
     table = add_ordered_hash_set(isolate, table, key3, value3, details);
@@ -10388,24 +9441,30 @@ pub unsafe fn test_empty_ordered_hash_table_ordered_hash_set(
         c"3 == table->NumberOfElements()"
     );
     check!(
-        has_key::<OrderedHashSet, 1>(isolate, table, TaggedObject::from_tagged_impl(key1.deref().base.base)),
+        has_key::<_, 1>(isolate, table, TaggedObject::from_tagged_impl(key1.deref().base.base)),
         c"HasKey(isolate, table, *key1)"
     );
     check!(
-        has_key::<OrderedHashSet, 1>(isolate, table, TaggedObject::from_tagged_impl(key2.deref().base.base)),
+        has_key::<_, 1>(isolate, table, TaggedObject::from_tagged_impl(key2.deref().base.base)),
         c"HasKey(isolate, table, *key2)"
     );
     check!(
-        has_key::<OrderedHashSet, 1>(isolate, table, TaggedObject::from_tagged_impl(key3.deref().base.base)),
+        has_key::<_, 1>(isolate, table, TaggedObject::from_tagged_impl(key3.deref().base.base)),
         c"HasKey(isolate, table, *key3)"
     );
     let key4 = Factory::internalize_utf8_string(factory, string_view::of(c"key4"));
     let value4 = Factory::internalize_utf8_string(factory, string_view::of(c"value4"));
     check!(
-        !has_key::<OrderedHashSet, 1>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
+        !has_key::<_, 1>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
         c"!HasKey(isolate, table, *key4)"
     );
-    table = delete::<OrderedHashSet, 1>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base));
+    table = delete::<
+        _,
+        1,
+        { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
+        { OrderedHashTable::<OrderedHashSet, 1>::CHAIN_OFFSET },
+        { OrderedHashSet::PREFIX_SIZE },
+    >(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base));
     verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_set(table));
     check_eq!(
         3,
@@ -10422,7 +9481,7 @@ pub unsafe fn test_empty_ordered_hash_table_ordered_hash_set(
         c"0 == table->NumberOfDeletedElements()"
     );
     check!(
-        !has_key::<OrderedHashSet, 1>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
+        !has_key::<_, 1>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
         c"!HasKey(isolate, table, *key4)"
     );
     table = add_ordered_hash_set(isolate, table, key4, value4, details);
@@ -10442,14 +9501,20 @@ pub unsafe fn test_empty_ordered_hash_table_ordered_hash_set(
         c"0 == table->NumberOfDeletedElements()"
     );
     check!(
-        has_key::<OrderedHashSet, 1>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
+        has_key::<_, 1>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
         c"HasKey(isolate, table, *key4)"
     );
     check!(
-        has_key::<OrderedHashSet, 1>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
+        has_key::<_, 1>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
         c"HasKey(isolate, table, *key4)"
     );
-    table = delete::<OrderedHashSet, 1>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base));
+    table = delete::<
+        _,
+        1,
+        { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
+        { OrderedHashTable::<OrderedHashSet, 1>::CHAIN_OFFSET },
+        { OrderedHashSet::PREFIX_SIZE },
+    >(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base));
     verify(isolate, DirectHandle::<HeapObject>::from_handle_ordered_hash_set(table));
     check_eq!(
         3,
@@ -10466,7 +9531,7 @@ pub unsafe fn test_empty_ordered_hash_table_ordered_hash_set(
         c"1 == table->NumberOfDeletedElements()"
     );
     check!(
-        !has_key::<OrderedHashSet, 1>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
+        !has_key::<_, 1>(isolate, table, TaggedObject::from_tagged_impl(key4.deref().base.base)),
         c"!HasKey(isolate, table, *key4)"
     );
 }
@@ -10635,10 +9700,7 @@ impl OrderedHashTableTestZeroSizeOrderedHashMapTest {
         let ro_roots = ReadOnlyRoots::from_isolate(isolate);
         let key1 = DirectHandle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
         let value1 = DirectHandle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
-        let empty = Handle::<OrderedHashMap>::with_object(
-            <Tagged<OrderedHashMap>>::from_tagged_read_only(ro_roots.empty_ordered_hash_map()),
-            isolate,
-        );
+        let empty = Handle::with_object(Tagged::from_tagged_read_only(ro_roots.empty_ordered_hash_map()), isolate);
         let mut map = empty;
         check_eq!(
             0,
@@ -10681,7 +9743,7 @@ impl OrderedHashTableTestZeroSizeOrderedHashMapTest {
         );
         let mut map = empty;
         check!(
-            OrderedHashTable::<OrderedHashMap, 2>::find_entry::<
+            OrderedHashTable::find_entry::<
                 { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
                 { OrderedHashTable::<OrderedHashMap, 2>::CHAIN_OFFSET },
             >(
@@ -10697,8 +9759,8 @@ impl OrderedHashTableTestZeroSizeOrderedHashMapTest {
         map = OrderedHashMap::add(
             isolate,
             map,
-            DirectHandle::<Object>::from_direct_handle_smi(key1),
-            DirectHandle::<Object>::from_direct_handle_smi(value1),
+            DirectHandle::from_direct_handle_smi(key1),
+            DirectHandle::from_direct_handle_smi(value1),
         )
         .to_handle_checked();
         check_eq!(
@@ -10723,18 +9785,17 @@ impl OrderedHashTableTestZeroSizeOrderedHashMapTest {
         >(isolate, map);
         test_empty_ordered_hash_table_ordered_hash_map(isolate, factory, map);
         let mut map = empty;
-        map = OrderedHashMap::rehash::<Handle<OrderedHashMap>, MaybeHandle<OrderedHashMap>>(isolate, map)
-            .to_handle_checked();
+        map = OrderedHashMap::rehash::<_, MaybeHandle<OrderedHashMap>>(isolate, map).to_handle_checked();
         test_empty_ordered_hash_table_ordered_hash_map(isolate, factory, map);
         let mut map = empty;
         map = OrderedHashTable::<OrderedHashMap, 2>::shrink(isolate, map);
         test_empty_ordered_hash_table_ordered_hash_map(isolate, factory, map);
         let mut map = empty;
-        OrderedHashTable::<OrderedHashMap, 2>::delete(
-            isolate,
-            map.deref(),
-            TaggedObject::from_tagged_impl(key1.deref_smi().base),
-        );
+        OrderedHashTable::<OrderedHashMap, 2>::delete::<
+            { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
+            { OrderedHashTable::<OrderedHashMap, 2>::CHAIN_OFFSET },
+            { OrderedHashMap::PREFIX_SIZE },
+        >(isolate, map.deref(), TaggedObject::from_tagged_impl(key1.deref_smi().base));
         test_empty_ordered_hash_table_ordered_hash_map(isolate, factory, map);
     }
 }
@@ -10744,7 +9805,7 @@ pub static ORDERED_HASH_TABLE_TEST_ZERO_SIZE_ORDERED_HASH_MAP_TEST_TEST_INFO: rt
 
 pub unsafe fn start_ordered_hash_table_test_zero_size_ordered_hash_map_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ZERO_SIZE_ORDERED_HASH_MAP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ZeroSizeOrderedHashMap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2219)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 2219), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 2219), UniquePtrOrderedHashTableTestZeroSizeOrderedHashMapTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestZeroSizeOrderedHashMapTest>, UniquePtrOrderedHashTableTestZeroSizeOrderedHashMapTest>(TestFactoryImpl::<OrderedHashTableTestZeroSizeOrderedHashMapTest>::new_ordered_hash_table_test_zero_size_ordered_hash_map_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ZeroSizeOrderedHashMap".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2219)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 2219), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 2219), UniquePtrOrderedHashTableTestZeroSizeOrderedHashMapTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestZeroSizeOrderedHashMapTest>(TestFactoryImpl::<OrderedHashTableTestZeroSizeOrderedHashMapTest>::new_ordered_hash_table_test_zero_size_ordered_hash_map_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10776,7 +9837,7 @@ pub static ORDERED_HASH_TABLE_TEST_ZERO_SIZE_ORDERED_HASH_MAP_TEST_VTABLE: rt::C
     rt::VTable<OrderedHashTableTestZeroSizeOrderedHashMapTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestZeroSizeOrderedHashMapTestVtable {
         destroy: OrderedHashTableTestZeroSizeOrderedHashMapTest::destroy,
         delete: |p0| unsafe {
@@ -10804,10 +9865,7 @@ impl OrderedHashTableTestZeroSizeOrderedHashSetTest {
         let ro_roots = ReadOnlyRoots::from_isolate(isolate);
         let key1 = DirectHandle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
         DirectHandle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
-        let empty = Handle::<OrderedHashSet>::with_object(
-            <Tagged<OrderedHashSet>>::from_tagged_read_only(ro_roots.empty_ordered_hash_set()),
-            isolate,
-        );
+        let empty = Handle::with_object(Tagged::from_tagged_read_only(ro_roots.empty_ordered_hash_set()), isolate);
         let mut set = empty;
         check_eq!(
             0,
@@ -10850,7 +9908,7 @@ impl OrderedHashTableTestZeroSizeOrderedHashSetTest {
         );
         let mut set = empty;
         check!(
-            OrderedHashTable::<OrderedHashSet, 1>::find_entry::<
+            OrderedHashTable::find_entry::<
                 { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
                 { OrderedHashTable::<OrderedHashSet, 1>::CHAIN_OFFSET },
             >(
@@ -10863,8 +9921,12 @@ impl OrderedHashTableTestZeroSizeOrderedHashSetTest {
         );
         test_empty_ordered_hash_table_ordered_hash_set(isolate, factory, set);
         let mut set = empty;
-        set = OrderedHashSet::add_handle(isolate, set, DirectHandle::<Object>::from_direct_handle_smi(key1))
-            .to_handle_checked();
+        set = OrderedHashSet::add::<_, MaybeHandle<OrderedHashSet>>(
+            isolate,
+            set,
+            DirectHandle::from_direct_handle_smi(key1),
+        )
+        .to_handle_checked();
         check_eq!(
             1,
             OrderedHashTable::<OrderedHashSet, 1>::number_of_elements(
@@ -10887,18 +9949,17 @@ impl OrderedHashTableTestZeroSizeOrderedHashSetTest {
         >(isolate, set);
         test_empty_ordered_hash_table_ordered_hash_set(isolate, factory, set);
         let mut set = empty;
-        set = OrderedHashSet::rehash::<Handle<OrderedHashSet>, MaybeHandle<OrderedHashSet>>(isolate, set)
-            .to_handle_checked();
+        set = OrderedHashSet::rehash::<_, MaybeHandle<OrderedHashSet>>(isolate, set).to_handle_checked();
         test_empty_ordered_hash_table_ordered_hash_set(isolate, factory, set);
         let mut set = empty;
         set = OrderedHashTable::<OrderedHashSet, 1>::shrink(isolate, set);
         test_empty_ordered_hash_table_ordered_hash_set(isolate, factory, set);
         let mut set = empty;
-        OrderedHashTable::<OrderedHashSet, 1>::delete(
-            isolate,
-            set.deref(),
-            TaggedObject::from_tagged_impl(key1.deref_smi().base),
-        );
+        OrderedHashTable::<OrderedHashSet, 1>::delete::<
+            { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
+            { OrderedHashTable::<OrderedHashSet, 1>::CHAIN_OFFSET },
+            { OrderedHashSet::PREFIX_SIZE },
+        >(isolate, set.deref(), TaggedObject::from_tagged_impl(key1.deref_smi().base));
         test_empty_ordered_hash_table_ordered_hash_set(isolate, factory, set);
     }
 }
@@ -10908,7 +9969,7 @@ pub static ORDERED_HASH_TABLE_TEST_ZERO_SIZE_ORDERED_HASH_SET_TEST_TEST_INFO: rt
 
 pub unsafe fn start_ordered_hash_table_test_zero_size_ordered_hash_set_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ZERO_SIZE_ORDERED_HASH_SET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ZeroSizeOrderedHashSet".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2293)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 2293), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 2293), UniquePtrOrderedHashTableTestZeroSizeOrderedHashSetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OrderedHashTableTestZeroSizeOrderedHashSetTest>, UniquePtrOrderedHashTableTestZeroSizeOrderedHashSetTest>(TestFactoryImpl::<OrderedHashTableTestZeroSizeOrderedHashSetTest>::new_ordered_hash_table_test_zero_size_ordered_hash_set_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ZeroSizeOrderedHashSet".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2293)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 2293), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 2293), UniquePtrOrderedHashTableTestZeroSizeOrderedHashSetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestZeroSizeOrderedHashSetTest>(TestFactoryImpl::<OrderedHashTableTestZeroSizeOrderedHashSetTest>::new_ordered_hash_table_test_zero_size_ordered_hash_set_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10940,7 +10001,7 @@ pub static ORDERED_HASH_TABLE_TEST_ZERO_SIZE_ORDERED_HASH_SET_TEST_VTABLE: rt::C
     rt::VTable<OrderedHashTableTestZeroSizeOrderedHashSetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestZeroSizeOrderedHashSetTestVtable {
         destroy: OrderedHashTableTestZeroSizeOrderedHashSetTest::destroy,
         delete: |p0| unsafe {
@@ -10966,19 +10027,17 @@ impl OrderedHashTableTestZeroSizeOrderedNameDictionaryTest {
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let ro_roots = ReadOnlyRoots::from_isolate(isolate);
-        let key1 = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let key1 = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"key1"),
         ));
-        let value1 = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let value1 = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(isolate),
             string_view::of(c"value1"),
         ));
         let details = PropertyDetails::empty(PropertyCellType::NO_CELL);
-        let empty = Handle::<OrderedNameDictionary>::with_object(
-            <Tagged<OrderedNameDictionary>>::from_tagged_read_only(ro_roots.empty_ordered_property_dictionary()),
-            isolate,
-        );
+        let empty =
+            Handle::with_object(Tagged::from_tagged_read_only(ro_roots.empty_ordered_property_dictionary()), isolate);
         let mut dict = empty;
         check_eq!(
             0,
@@ -11001,7 +10060,7 @@ impl OrderedHashTableTestZeroSizeOrderedNameDictionaryTest {
         test_empty_ordered_hash_table_ordered_name_dictionary(isolate, factory, dict);
         let mut dict = empty;
         check!(
-            OrderedNameDictionary::find_entry::<Isolate>(
+            OrderedNameDictionary::find_entry(
                 dict.arrow().arrow(),
                 isolate,
                 TaggedObject::from_tagged_impl(key1.deref().base.base)
@@ -11014,8 +10073,8 @@ impl OrderedHashTableTestZeroSizeOrderedNameDictionaryTest {
         dict = OrderedNameDictionary::add(
             isolate,
             dict,
-            DirectHandle::<Name>::from_direct_handle(key1),
-            DirectHandle::<Object>::from_direct_handle(value1),
+            DirectHandle::from_direct_handle(key1),
+            DirectHandle::from_direct_handle(value1),
             details,
         )
         .to_handle_checked();
@@ -11044,40 +10103,7 @@ pub static ORDERED_HASH_TABLE_TEST_ZERO_SIZE_ORDERED_NAME_DICTIONARY_TEST_TEST_I
 
 pub unsafe fn start_ordered_hash_table_test_zero_size_ordered_name_dictionary_test_test_info() {
     *ORDERED_HASH_TABLE_TEST_ZERO_SIZE_ORDERED_NAME_DICTIONARY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ZeroSizeOrderedNameDictionary".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                2368,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                2368,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
-                2368,
-            ),
-            UniquePtrOrderedHashTableTestZeroSizeOrderedNameDictionaryTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OrderedHashTableTestZeroSizeOrderedNameDictionaryTest>,
-                    UniquePtrOrderedHashTableTestZeroSizeOrderedNameDictionaryTest,
-                >(TestFactoryImpl::<
-                    OrderedHashTableTestZeroSizeOrderedNameDictionaryTest,
-                >::new_ordered_hash_table_test_zero_size_ordered_name_dictionary_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ZeroSizeOrderedNameDictionary".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2368)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 2368), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(), 2368), UniquePtrOrderedHashTableTestZeroSizeOrderedNameDictionaryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOrderedHashTableTestZeroSizeOrderedNameDictionaryTest>(TestFactoryImpl::<OrderedHashTableTestZeroSizeOrderedNameDictionaryTest>::new_ordered_hash_table_test_zero_size_ordered_name_dictionary_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11111,7 +10137,7 @@ pub static ORDERED_HASH_TABLE_TEST_ZERO_SIZE_ORDERED_NAME_DICTIONARY_TEST_VTABLE
     rt::VTable<OrderedHashTableTestZeroSizeOrderedNameDictionaryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OrderedHashTableTestZeroSizeOrderedNameDictionaryTestVtable {
         destroy: OrderedHashTableTestZeroSizeOrderedNameDictionaryTest::destroy,
         delete: |p0| unsafe {

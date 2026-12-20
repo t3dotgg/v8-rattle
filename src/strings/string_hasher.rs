@@ -5,12 +5,10 @@
 //
 // From src/strings/string-hasher-inl.h, src/strings/string-hasher.cc, src/strings/string-hasher.h
 
+use std::ptr;
 use crate::lib::optional::optional;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_26, BitField};
 use crate::src::common::globals::MAX_SAFE_INTEGER_UINT64;
-use crate::src::copies::third_party::rapidhash_v8::rapidhash::{
-    rapidhash_convert_to8_bit_hash_reader, rapidhash_plain_hash_reader,
-};
 use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::name::{HashFieldType, Name};
 use crate::src::objects::string::String;
@@ -18,6 +16,7 @@ use crate::third_party::highway::src::hwy::ops::x86_128;
 use crate::third_party::highway::src::hwy::ops::generic_ops::eq;
 use crate::third_party::highway::src::hwy::ops::shared::Simd;
 use crate::third_party::highway::src::hwy::ops::x86_128::{all_true, and, load_u, set_u16};
+use crate::third_party::rapidhash_v8::rapidhash::{PlainHashReader, Read32, Read64, ReadSmall, rapidhash};
 
 /// A simple incremental string hasher. Slow but allows for special casing each
 /// individual character.
@@ -88,7 +87,12 @@ pub unsafe fn get_rapid_hash(
     if !out_one_byte_content.is_null() {
         *out_one_byte_content = true;
     }
-    rapidhash_plain_hash_reader(chars, length as usize, seed, secret)
+    rapidhash::<PlainHashReader, { PlainHashReader::COMPRESSION_FACTOR }, { PlainHashReader::EXPANSION_FACTOR }>(
+        chars,
+        length as usize,
+        seed,
+        secret,
+    )
 }
 
 rt::forward!(*const u8 as GetRapidHash: get_rapid_hash(chars: Self, length: u32, seed: usize, secret: *const usize, out_one_byte_content: *mut bool) -> usize = get_rapid_hash);
@@ -112,7 +116,12 @@ pub unsafe fn get_rapid_hash_u16(
     if one_byte {
         return hash_converting_to8_bit(chars, length, seed, secret);
     }
-    rapidhash_plain_hash_reader(chars as *const u8, 2u32.wrapping_mul(length) as usize, seed, secret)
+    rapidhash::<PlainHashReader, { PlainHashReader::COMPRESSION_FACTOR }, { PlainHashReader::EXPANSION_FACTOR }>(
+        chars as *const u8,
+        2u32.wrapping_mul(length) as usize,
+        seed,
+        secret,
+    )
 }
 
 rt::forward!(*const u16 as GetRapidHash: get_rapid_hash(chars: Self, length: u32, seed: usize, secret: *const usize, out_one_byte_content: *mut bool) -> usize = get_rapid_hash_u16);
@@ -167,6 +176,7 @@ impl RunningStringHasher {
 impl StringHasher {
     #[inline(always)]
     pub unsafe fn get_trivial_hash(length: u32) -> u32 {
+        rt::dcheck!(length > String::MAX_HASH_CALC_LENGTH);
         // The hash of a large string is simply computed from the length.
         // Ensure that the max length is small enough to be encoded without losing
         // information.
@@ -180,12 +190,17 @@ impl StringHasher {
     pub unsafe fn make_array_index_hash(mut value: u32, length: u32) -> u32 {
         // For array indexes mix the length into the hash as an array index could
         // be zero.
-        value <<= BIT_FIELD_SHIFT_2;
-        value |= length << BIT_FIELD_SHIFT_26;
+        rt::dcheck!(length <= Name::MAX_ARRAY_INDEX_SIZE as u32);
+        // DCHECK(TenToThe(String::MAX_CACHED_ARRAY_INDEX_LENGTH) < (1 << String::ARRAY_INDEX_VALUE_BITS));
+        value = value.wrapping_shl(BIT_FIELD_SHIFT_2 as u32);
+        value |= length.wrapping_shl(BIT_FIELD_SHIFT_26 as u32);
+        rt::dcheck!(Name::is_integer_index(value));
+        rt::dcheck!((length <= Name::MAX_CACHED_ARRAY_INDEX_LENGTH as u32) == Name::contains_cached_array_index(value));
         value
     }
 
     #[inline(always)]
+    // DCHECK(String::contains_cached_array_index(raw_hash_field) || String::is_integer_index(raw_hash_field));
     pub unsafe fn decode_array_index_from_hash_field(raw_hash_field: u32) -> u32 {
         BitField::<u32, 2, 24, u32>::decode::<{ BitField::<u32, 2, 24, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_2 }>(
             raw_hash_field,
@@ -232,6 +247,8 @@ pub unsafe fn try_parse_array_index_u8(
     i: *mut u32,
     index: *mut usize,
 ) -> IndexParseResult {
+    // DCHECK_GT(length, 0);
+    // DCHECK_LE(length, String::MAX_INTEGER_INDEX_SIZE);
     // The leading character can only be a zero for the string "0"; otherwise this
     // isn't a valid index string.
     *index = (*chars.add(0) as i32 - b'0' as i32) as usize;
@@ -243,6 +260,7 @@ pub unsafe fn try_parse_array_index_u8(
         if length > 1 {
             return IndexParseResult::NonIndex;
         }
+        // DCHECK_EQ(length, 1);
         return IndexParseResult::Success;
     }
     if length > Name::MAX_ARRAY_INDEX_SIZE as u32 {
@@ -263,6 +281,8 @@ pub unsafe fn try_parse_array_index_u8(
     if *index > Name::MAX_ARRAY_INDEX as usize {
         return IndexParseResult::Overflow;
     }
+    // DCHECK_LT(index, TenToThe(length));
+    // DCHECK_GE(index, TenToThe(length - 1));
     IndexParseResult::Success
 }
 
@@ -273,6 +293,8 @@ pub unsafe fn try_parse_array_index_u16(
     i: *mut u32,
     index: *mut usize,
 ) -> IndexParseResult {
+    // DCHECK_GT(length, 0);
+    // DCHECK_LE(length, String::MAX_INTEGER_INDEX_SIZE);
     // The leading character can only be a zero for the string "0"; otherwise this
     // isn't a valid index string.
     *index = (*chars.add(0) as i32 - b'0' as i32) as usize;
@@ -284,6 +306,7 @@ pub unsafe fn try_parse_array_index_u16(
         if length > 1 {
             return IndexParseResult::NonIndex;
         }
+        // DCHECK_EQ(length, 1);
         return IndexParseResult::Success;
     }
     if length > Name::MAX_ARRAY_INDEX_SIZE as u32 {
@@ -304,6 +327,8 @@ pub unsafe fn try_parse_array_index_u16(
     if *index > Name::MAX_ARRAY_INDEX as usize {
         return IndexParseResult::Overflow;
     }
+    // DCHECK_LT(index, TenToThe(length));
+    // DCHECK_GE(index, TenToThe(length - 1));
     IndexParseResult::Success
 }
 
@@ -320,9 +345,15 @@ pub unsafe fn try_parse_integer_index_u8(
     mut i: u32,
     mut index: usize,
 ) -> IndexParseResult {
+    // DCHECK_GT(length, 0);
+    // DCHECK_LE(length, String::MAX_INTEGER_INDEX_SIZE);
+    // DCHECK_GT(i, 0);
+    // DCHECK_GT(index, 0);
+    // DCHECK_LT(index, MAX_SAFE_INTEGER_UINT64);
     while i < length {
         // We should never be anywhere near overflowing, so we can just do
         // one range check at the end.
+        // DCHECK_LT(index, MAX_UINT64 / 100);
         let c = *chars.offset(i as isize);
         let val = (c as u32).wrapping_sub(b'0' as u32);
         if val > 9 {
@@ -344,9 +375,15 @@ pub unsafe fn try_parse_integer_index_u16(
     mut i: u32,
     mut index: usize,
 ) -> IndexParseResult {
+    // DCHECK_GT(length, 0);
+    // DCHECK_LE(length, String::MAX_INTEGER_INDEX_SIZE);
+    // DCHECK_GT(i, 0);
+    // DCHECK_GT(index, 0);
+    // DCHECK_LT(index, MAX_SAFE_INTEGER_UINT64);
     while i < length {
         // We should never be anywhere near overflowing, so we can just do
         // one range check at the end.
+        // DCHECK_LT(index, MAX_UINT64 / 100);
         let c = *chars.offset(i as isize);
         let val = (c as u32).wrapping_sub(b'0' as u32);
         if val > 9 {
@@ -385,6 +422,7 @@ impl StringHasher {
         out_one_byte_content: *mut optional<bool>,
     ) -> u32 {
         let chars = chars_raw as *const u8;
+        // DCHECK_IMPLIES(length > 0, chars != nullptr);
         if length >= 1 {
             if length <= Name::MAX_INTEGER_INDEX_SIZE as u32 {
                 // Possible array or integer index; try to compute the array index hash.
@@ -392,8 +430,9 @@ impl StringHasher {
                 let mut i: u32 = 0;
                 match try_parse_array_index_u8(chars, length, &raw mut i, &raw mut index) {
                     IndexParseResult::Success => {
+                        // DCHECK_LE(index, String::MAX_ARRAY_INDEX);
                         if !out_one_byte_content.is_null() {
-                            *out_one_byte_content = optional::<bool>::from_v(true);
+                            *out_one_byte_content = optional::from_value(true);
                         }
                         return Self::make_array_index_hash_with_seed(index as u32, length, seed);
                     }
@@ -407,7 +446,7 @@ impl StringHasher {
                         match try_parse_integer_index_u8(chars, length, i, index) {
                             IndexParseResult::Success => {
                                 let mut hash = Name::create_hash_field_value(
-                                    get_usable_rapid_hash::<u8>(
+                                    get_usable_rapid_hash(
                                         chars,
                                         length,
                                         seed.seed(),
@@ -415,7 +454,7 @@ impl StringHasher {
                                         if !out_one_byte_content.is_null() {
                                             optional::<bool>::emplace_0_bool(out_one_byte_content)
                                         } else {
-                                            std::ptr::null_mut::<bool>()
+                                            ptr::null_mut()
                                         },
                                     ),
                                     HashFieldType::IntegerIndex,
@@ -426,6 +465,7 @@ impl StringHasher {
                                     // length.
                                     hash |= ((Name::MAX_CACHED_ARRAY_INDEX_LENGTH + 1) << BIT_FIELD_SHIFT_26) as u32;
                                 }
+                                // DCHECK(!Name::contains_cached_array_index(hash));
                                 return hash;
                             }
                             IndexParseResult::NonIndex | IndexParseResult::Overflow => {}
@@ -441,7 +481,7 @@ impl StringHasher {
         }
         // Non-index hash.
         Name::create_hash_field_value(
-            get_usable_rapid_hash::<u8>(
+            get_usable_rapid_hash(
                 chars,
                 length,
                 seed.seed(),
@@ -449,7 +489,7 @@ impl StringHasher {
                 if !out_one_byte_content.is_null() {
                     optional::<bool>::emplace_0_bool(out_one_byte_content)
                 } else {
-                    std::ptr::null_mut::<bool>()
+                    ptr::null_mut()
                 },
             ),
             HashFieldType::Hash,
@@ -467,6 +507,7 @@ impl StringHasher {
         *const char_t: TryParseArrayIndex + TryParseIntegerIndex + GetRapidHash,
     {
         let chars = chars_raw;
+        // DCHECK_IMPLIES(length > 0, chars != nullptr);
         if length >= 1 {
             if length <= Name::MAX_INTEGER_INDEX_SIZE as u32 {
                 // Possible array or integer index; try to compute the array index hash.
@@ -479,8 +520,9 @@ impl StringHasher {
                     &raw mut index,
                 ) {
                     IndexParseResult::Success => {
+                        // DCHECK_LE(index, String::MAX_ARRAY_INDEX);
                         if !out_one_byte_content.is_null() {
-                            *out_one_byte_content = optional::<bool>::from_v(true);
+                            *out_one_byte_content = optional::from_value(true);
                         }
                         return Self::make_array_index_hash_with_seed(index as u32, length, seed);
                     }
@@ -495,7 +537,7 @@ impl StringHasher {
                         {
                             IndexParseResult::Success => {
                                 let mut hash = Name::create_hash_field_value(
-                                    get_usable_rapid_hash::<char_t>(
+                                    get_usable_rapid_hash(
                                         chars,
                                         length,
                                         seed.seed(),
@@ -503,7 +545,7 @@ impl StringHasher {
                                         if !out_one_byte_content.is_null() {
                                             optional::<bool>::emplace_0_bool(out_one_byte_content)
                                         } else {
-                                            std::ptr::null_mut::<bool>()
+                                            ptr::null_mut()
                                         },
                                     ),
                                     HashFieldType::IntegerIndex,
@@ -514,6 +556,7 @@ impl StringHasher {
                                     // length.
                                     hash |= ((Name::MAX_CACHED_ARRAY_INDEX_LENGTH + 1) << BIT_FIELD_SHIFT_26) as u32;
                                 }
+                                // DCHECK(!Name::contains_cached_array_index(hash));
                                 return hash;
                             }
                             IndexParseResult::NonIndex | IndexParseResult::Overflow => {}
@@ -529,7 +572,7 @@ impl StringHasher {
         }
         // Non-index hash.
         Name::create_hash_field_value(
-            get_usable_rapid_hash::<char_t>(
+            get_usable_rapid_hash(
                 chars,
                 length,
                 seed.seed(),
@@ -537,7 +580,7 @@ impl StringHasher {
                 if !out_one_byte_content.is_null() {
                     optional::<bool>::emplace_0_bool(out_one_byte_content)
                 } else {
-                    std::ptr::null_mut::<bool>()
+                    ptr::null_mut()
                 },
             ),
             HashFieldType::Hash,
@@ -559,6 +602,14 @@ impl ConvertTo8BitHashReader {
     #[inline(always)]
     pub unsafe fn read64(ptr: *const u8) -> usize {
         let p = ptr as *const u16;
+        rt::dcheck!(*p.add(0) <= 0xff);
+        rt::dcheck!(*p.add(1) <= 0xff);
+        rt::dcheck!(*p.add(2) <= 0xff);
+        rt::dcheck!(*p.add(3) <= 0xff);
+        rt::dcheck!(*p.add(4) <= 0xff);
+        rt::dcheck!(*p.add(5) <= 0xff);
+        rt::dcheck!(*p.add(6) <= 0xff);
+        rt::dcheck!(*p.add(7) <= 0xff);
         let x: rt::x86::__m128i = rt::x86::_mm_loadu_si128(p as *const rt::x86::__m128i);
         rt::x86::_mm_cvtsi128_si64(rt::x86::_mm_packus_epi16(x, x)) as usize
     }
@@ -566,6 +617,10 @@ impl ConvertTo8BitHashReader {
     #[inline(always)]
     pub unsafe fn read32(ptr: *const u8) -> usize {
         let p = ptr as *const u16;
+        rt::dcheck!(*p.add(0) <= 0xff);
+        rt::dcheck!(*p.add(1) <= 0xff);
+        rt::dcheck!(*p.add(2) <= 0xff);
+        rt::dcheck!(*p.add(3) <= 0xff);
         let x: rt::x86::__m128i = rt::x86::_mm_loadu_si64(p as *const rt::c_void);
         rt::x86::_mm_cvtsi128_si64(rt::x86::_mm_packus_epi16(x, x)) as usize
     }
@@ -573,25 +628,36 @@ impl ConvertTo8BitHashReader {
     #[inline(always)]
     pub unsafe fn read_small(ptr: *const u8, k: usize) -> usize {
         let p = ptr as *const u16;
+        rt::dcheck!(*p.add(0) <= 0xff);
+        rt::dcheck!(*p.add(k >> 1) <= 0xff);
+        rt::dcheck!(*p.add(k.wrapping_sub(1)) <= 0xff);
         ((*p.add(0) as usize) << 56) | ((*p.add(k >> 1) as usize) << 32) | *p.add(k.wrapping_sub(1)) as usize
     }
 }
 
+rt::forward!(ConvertTo8BitHashReader as Read64: read64(ptr: *const u8) -> usize = Self::read64);
+rt::forward!(ConvertTo8BitHashReader as Read32: read32(ptr: *const u8) -> usize = Self::read32);
+rt::forward!(ConvertTo8BitHashReader as ReadSmall: read_small(ptr: *const u8, k: usize) -> usize = Self::read_small);
+
 pub unsafe fn hash_converting_to8_bit(chars: *const u16, length: u32, seed: usize, secret: *const usize) -> usize {
-    rapidhash_convert_to8_bit_hash_reader(chars as *const u8, length as usize, seed, secret)
+    rapidhash::<
+        ConvertTo8BitHashReader,
+        { ConvertTo8BitHashReader::COMPRESSION_FACTOR },
+        { ConvertTo8BitHashReader::EXPANSION_FACTOR },
+    >(chars as *const u8, length as usize, seed, secret)
 }
 
 pub unsafe fn is_only8_bit_simd(mut chars: *const u16, len: u32) -> bool {
     let tag = rt::room!(Simd<u16, 8>);
     let stride: usize = 8;
     let high_byte_mask = set_u16(tag, 0xFF00);
-    let zero = x86_128::zero::<u16, 8>(tag);
+    let zero = x86_128::zero(tag);
     let end = chars.offset(len as isize);
     while chars.add(stride) <= end {
-        let data = load_u::<u16, 8>(tag, chars);
-        let high_bytes = and::<u16, 8>(data, high_byte_mask);
-        let cmp = eq::<u16, 8>(high_bytes, zero);
-        if !all_true::<u16, 8, 255>(tag, cmp) {
+        let data = load_u(tag, chars);
+        let high_bytes = and(data, high_byte_mask);
+        let cmp = eq(high_bytes, zero);
+        if !all_true::<_, _, 255>(tag, cmp) {
             return false;
         }
         chars = chars.add(stride);

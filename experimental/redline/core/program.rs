@@ -4,13 +4,14 @@
 //
 // From experimental/redline/core/program.cc, experimental/redline/core/program.h
 
+use std::ptr;
 use crate::experimental::redline::copies::lib::mutex::call_once_scopes_closure;
 use crate::experimental::redline::fast::ast::{Node, count_nodes};
 use crate::experimental::redline::fast::parser::{ParseError, ParseOptions, Parser};
 use crate::experimental::redline::fast::printer::{PrintOptions, print};
 use crate::experimental::redline::fast::scope::ScopeAnalysis;
 use crate::experimental::redline::fast::tree::Tree;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::atomic::{AtomicBaseTrue, atomic};
 use crate::lib::memory::{
     allocator, default_delete, eq_unique_ptr, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
@@ -154,13 +155,13 @@ impl Program {
         Lineage::destroy(&raw mut (*this).lineage);
         string::destroy(&raw mut (*this).source);
         unique_ptr::<Tree, default_delete<Tree>>::destroy_2::<()>(&raw mut (*this).tree);
-        vector::<u32, allocator<u32>>::destroy(&raw mut (*this).rare_edges);
-        vector::<u32, allocator<u32>>::destroy(&raw mut (*this).hit_edges);
-        vector::<u32, allocator<u32>>::destroy(&raw mut (*this).edges);
+        vector::destroy(&raw mut (*this).rare_edges);
+        vector::destroy(&raw mut (*this).hit_edges);
+        vector::destroy(&raw mut (*this).edges);
     }
 }
 
-rt::forward!(Program as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Program as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Program {
     #[inline]
@@ -187,22 +188,22 @@ impl Program {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         (*this).id = 0;
-        (*this).edges = vector::<u32, allocator<u32>>::new();
+        (*this).edges = vector::new();
         (*this).edges_hit = 0;
         (*this).exec_time_us = 0;
         (*this).added_at_ms = 0;
-        (*this).hit_edges = vector::<u32, allocator<u32>>::new();
-        (*this).rare_edges = vector::<u32, allocator<u32>>::new();
+        (*this).hit_edges = vector::new();
+        (*this).rare_edges = vector::new();
         (*this).age = 0.0;
-        (*this).picks = atomic::<u32, AtomicBaseTrue<u32>>::from_d(0);
-        (*this).children = atomic::<u32, AtomicBaseTrue<u32>>::from_d(0);
-        (*this).tree = unique_ptr::<Tree, default_delete<Tree>>::new();
+        (*this).picks = atomic::from_value(0);
+        (*this).children = atomic::from_value(0);
+        (*this).tree = unique_ptr::new();
         (*this).source = string::new();
         (*this).hash = 0;
         (*this).node_count = 0;
         (*this).lineage = Lineage::new();
         (*this).scopes_once = once_flag::new();
-        (*this).scopes = unique_ptr::<ScopeAnalysis, default_delete<ScopeAnalysis>>::new();
+        (*this).scopes = unique_ptr::new();
     }
 
     pub unsafe fn hash_source(source: string_view) -> usize {
@@ -224,7 +225,7 @@ impl Program {
         let _tree = rt::guard(&raw mut tree);
         rt::object!(string, source = print(Tree::root(tree.arrow()) as *const Node, &PrintOptions::new()));
         Self::from_tree_with_source(
-            unique_ptr::<Tree, default_delete<Tree>>::new_move(&raw mut tree),
+            unique_ptr::new_move(&raw mut tree),
             &mut rt::scoped(Lineage::new_move(lineage)).0,
             &mut rt::scoped(string::new_move(source)).0,
         )
@@ -240,18 +241,15 @@ impl Program {
         let _tree = rt::guard(&raw mut tree);
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct(p);
-        let mut program = <shared_ptr<Self>>::with_p::<
-            unique_ptr<Self, default_delete<Self>>,
+        let mut program = <shared_ptr<Self>>::with_ptr::<
             Self,
+            unique_ptr<Self, default_delete<Self>>,
             shared_ptr_shared_ptr_default_delete<Self, Self>,
         >(p);
         let _program = rt::guard(&raw mut program);
-        unique_ptr::<Tree, default_delete<Tree>>::assign_move_unique_ptr(
-            &raw mut (*program.arrow()).tree,
-            &raw mut tree,
-        );
+        unique_ptr::assign_move_unique_ptr(&raw mut (*program.arrow()).tree, &raw mut tree);
         string::assign_move(&raw mut (*program.arrow()).source, source);
-        (*program.arrow()).hash = Self::hash_source(string::to_string_view(&raw const (*program.arrow()).source));
+        (*program.arrow()).hash = Self::hash_source(string::to_basic_string_view(&raw const (*program.arrow()).source));
         (*program.arrow()).node_count = count_nodes(Tree::root((*program.arrow()).tree.arrow()) as *const Node);
         Lineage::assign_move(&raw mut (*program.arrow()).lineage, lineage);
         core::mem::forget(_program);
@@ -262,16 +260,13 @@ impl Program {
     pub unsafe fn parse(source: string_view, lineage: *mut Lineage, error: *mut string) -> shared_ptr<Self> {
         rt::scoped!(ParseError, parse_error = ParseError::new());
         rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = Parser::parse_script(source, &ParseOptions::new(), &raw mut parse_error));
-        if eq_unique_ptr::<Tree, default_delete<Tree>>(tree, std::ptr::null_mut::<rt::c_void>()) {
+        if eq_unique_ptr(tree, ptr::null_mut()) {
             if !error.is_null() {
                 string::assign_str_str_2(error, &raw const parse_error.message);
             }
-            return <shared_ptr<Self>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return <shared_ptr<Self>>::from_mutrtcvoid(ptr::null_mut());
         }
-        Self::from_tree(
-            unique_ptr::<Tree, default_delete<Tree>>::new_move(&raw mut tree),
-            &mut rt::scoped(Lineage::new_move(lineage)).0,
-        )
+        Self::from_tree(unique_ptr::new_move(&raw mut tree), &mut rt::scoped(Lineage::new_move(lineage)).0)
     }
 
     /// Lazily computed scope analysis of the (immutable) tree.
@@ -290,7 +285,7 @@ pub struct ScopesClosure {
 impl ScopesClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        unique_ptr::<ScopeAnalysis, default_delete<ScopeAnalysis>>::assign_move_unique_ptr(
+        unique_ptr::assign_move_unique_ptr(
             &raw mut (*((*this).this_ as *mut Program)).scopes,
             &mut rt::scoped(ScopeAnalysis::analyze((*(*this).this_).tree.get())).0,
         );

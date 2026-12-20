@@ -4,17 +4,21 @@
 //
 // From src/compiler/node.cc, src/compiler/node.h
 
+use std::ptr;
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::bit_field::{
     BIT_FIELD_MASK_1, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_24, BIT_FIELD_SHIFT_28, BitField,
 };
+use crate::src::base::flags::Eq;
+use crate::src::base::hashing::{Begin, End};
 use crate::src::base::logging::{check, check_implies, v8_fatal};
 use crate::src::compiler::opcodes::IrOpcodeValue;
-use crate::src::compiler::operator::{Operator, PrintOpcode, print_operator};
+use crate::src::compiler::operator::{OpShl, Operator, print_operator};
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::copies::lib::ostream::endl;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{Deref, Inc_2, Ne};
 
 /// A Node is the basic primitive of graphs. Nodes are chained together by
 /// input/use chains but by default otherwise contain only an identifying number
@@ -112,6 +116,7 @@ impl Node {
     pub unsafe fn op(this: *const Self) -> *const Operator { (*this).op }
 
     #[inline]
+    // DCHECK_GE(IrOpcode::LAST, op->opcode());
     pub unsafe fn opcode(this: *const Self) -> IrOpcodeValue {
         IrOpcodeValue::from_raw(Operator::opcode((*this).op) as u32)
     }
@@ -135,10 +140,14 @@ impl Node {
     }
 
     #[inline]
+    // DCHECK_LE(0, index);
+    // DCHECK_LT(index, InputCount());
     pub unsafe fn input_at(this: *const Self, index: i32) -> *mut Self { *Self::get_input_ptr_const(this, index) }
 
     #[inline]
     pub unsafe fn replace_input(this: *mut Self, index: i32, new_to: *mut Self) {
+        rt::dcheck!(0 <= index);
+        rt::dcheck!(index < Self::input_count(this));
         let input_ptr = Self::get_input_ptr(this, index);
         let old_to = *input_ptr;
         if old_to != new_to {
@@ -265,7 +274,10 @@ impl NodeWrapper {
     pub unsafe fn node(self) -> *mut Node { self.node }
 
     #[inline]
-    pub unsafe fn set_node(this: *mut Self, node: *mut Node) { (*this).node = node; }
+    pub unsafe fn set_node(this: *mut Self, node: *mut Node) {
+        rt::dcheck!(!node.is_null());
+        (*this).node = node;
+    }
 }
 
 // Wrapper classes for special node/edge types (effect, control, frame states).
@@ -286,6 +298,7 @@ impl Effect {
     /// Support the common `Node* x = effect = ...` pattern.
     #[inline]
     pub unsafe fn assign(this: *mut Self, value: *mut Node) -> *mut Node {
+        rt::dcheck!(Operator::effect_output_count(Node::op(value)) > 0);
         NodeWrapper::set_node(this as *mut NodeWrapper, value);
         value
     }
@@ -307,6 +320,7 @@ impl Control {
     /// Support the common `Node* x = control = ...` pattern.
     #[inline]
     pub unsafe fn assign(this: *mut Self, value: *mut Node) -> *mut Node {
+        rt::dcheck!(Operator::control_output_count(Node::op(value)) > 0);
         NodeWrapper::set_node(this as *mut NodeWrapper, value);
         value
     }
@@ -365,6 +379,7 @@ impl Edge {
     #[inline]
     pub unsafe fn index(self) -> i32 {
         let index = NodeUse::input_index(self.use_);
+        rt::dcheck!(index < Node::input_count(NodeUse::from(self.use_)));
         index
     }
 
@@ -383,6 +398,9 @@ impl Edge {
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(use);
+    // DCHECK_NOT_NULL(input_ptr);
+    // DCHECK_EQ(input_ptr, use->input_ptr());
     pub unsafe fn new(use_: *mut NodeUse, input_ptr: *mut *mut Node) -> Self { Self { use_, input_ptr } }
 }
 
@@ -495,15 +513,28 @@ impl InputsConstIterator {
     pub unsafe fn new(input_ptr: *const *mut Node) -> Self { Self { input_ptr } }
 }
 
+rt::forward!(InputsConstIterator as Deref: deref(this: Self) -> *mut Node = Self::deref);
+rt::forward!(InputsConstIterator as Eq<InputsConstIterator>: eq(this: Self, other: Self) -> bool = Self::eq);
+rt::forward!(InputsConstIterator as Ne: ne(this: Self, other: Self) -> bool = Self::ne);
+rt::forward!(InputsConstIterator as Inc_2: inc(this: *mut Self) -> *mut Self = Self::inc);
+
 impl NodeInputs {
     #[inline]
     pub unsafe fn begin(self) -> InputsConstIterator { InputsConstIterator::new(self.input_root) }
+}
 
+rt::forward!(NodeInputs as Begin<InputsConstIterator>: begin(this: Self) -> InputsConstIterator = Self::begin);
+
+impl NodeInputs {
     #[inline]
     pub unsafe fn end(self) -> InputsConstIterator {
         InputsConstIterator::new(self.input_root.offset(self.count as isize))
     }
+}
 
+rt::forward!(NodeInputs as End<InputsConstIterator>: end(this: Self) -> InputsConstIterator = Self::end);
+
+impl NodeInputs {
     #[inline]
     pub unsafe fn index(self, index: i32) -> *mut Node { *self.input_root.offset(index as isize) }
 }
@@ -528,21 +559,19 @@ impl UseEdgesIterator {
 
     #[inline]
     pub unsafe fn inc(this: *mut Self) -> *mut Self {
+        rt::dcheck!(!(*this).current.is_null());
         (*this).current = (*this).next;
-        (*this).next =
-            if !(*this).current.is_null() { (*(*this).current).next } else { std::ptr::null_mut::<NodeUse>() };
+        (*this).next = if !(*this).current.is_null() { (*(*this).current).next } else { ptr::null_mut() };
         this
     }
 
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { current: std::ptr::null_mut::<NodeUse>(), next: std::ptr::null_mut::<NodeUse>() }
-    }
+    pub unsafe fn new() -> Self { Self { current: ptr::null_mut(), next: ptr::null_mut() } }
 
     #[inline]
     pub unsafe fn with_node(node: *mut Node) -> Self {
-        let mut this = Self { current: (*node).first_use, next: std::ptr::null_mut::<NodeUse>() };
-        this.next = if !this.current.is_null() { (*this.current).next } else { std::ptr::null_mut::<NodeUse>() };
+        let mut this = Self { current: (*node).first_use, next: ptr::null_mut() };
+        this.next = if !this.current.is_null() { (*this.current).next } else { ptr::null_mut() };
         this
     }
 }
@@ -574,6 +603,7 @@ impl UsesConstIterator {
 
     #[inline]
     pub unsafe fn inc(this: *mut Self) -> *mut Self {
+        rt::dcheck!(!(*this).current.is_null());
         // Checking no use gets mutated while iterating through them, a potential
         // very tricky cause of bug.
         (*this).current = (*(*this).current).next;
@@ -581,19 +611,30 @@ impl UsesConstIterator {
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { current: std::ptr::null_mut::<NodeUse>() } }
+    pub unsafe fn new() -> Self { Self { current: ptr::null_mut() } }
 
     #[inline]
     pub unsafe fn with_node(node: *mut Node) -> Self { Self { current: (*node).first_use } }
 }
 
+rt::forward!(UsesConstIterator as Deref: deref(this: Self) -> *mut Node = Self::deref);
+rt::forward!(UsesConstIterator as Eq<UsesConstIterator>: eq(this: Self, other: Self) -> bool = Self::eq);
+rt::forward!(UsesConstIterator as Ne: ne(this: Self, other: Self) -> bool = Self::ne);
+rt::forward!(UsesConstIterator as Inc_2: inc(this: *mut Self) -> *mut Self = Self::inc);
+
 impl NodeUses {
     #[inline]
     pub unsafe fn begin(self) -> UsesConstIterator { UsesConstIterator::with_node(self.node) }
+}
 
+rt::forward!(NodeUses as Begin<UsesConstIterator>: begin(this: Self) -> UsesConstIterator = Self::begin);
+
+impl NodeUses {
     #[inline]
     pub unsafe fn end(self) -> UsesConstIterator { UsesConstIterator::new() }
 }
+
+rt::forward!(NodeUses as End<UsesConstIterator>: end(this: Self) -> UsesConstIterator = Self::end);
 
 impl OutOfLineInputs {
     pub unsafe fn make(zone: *mut Zone, capacity: i32) -> *mut Self {
@@ -613,6 +654,7 @@ impl OutOfLineInputs {
         mut old_input_ptr: *mut *mut Node,
         count: i32,
     ) {
+        rt::dcheck!(count >= 0);
         // Extract the inputs from the old use and input pointers and copy them
         // to this out-of-line-storage.
         let mut new_use_ptr = (this as *mut NodeUse).sub(1);
@@ -627,14 +669,16 @@ impl OutOfLineInputs {
                 BitField::<u32, 1, 31, u32>::encode::<{ BitField::<u32, 1, 31, u32>::MAX }, { BIT_FIELD_SHIFT_1 }>(
                     current as u32,
                 ) | <BitField<bool, 0, 1>>::encode::<{ BIT_FIELD_SHIFT_0 }>(false);
+            rt::dcheck!(old_input_ptr == NodeUse::input_ptr(old_use_ptr));
+            rt::dcheck!(new_input_ptr == NodeUse::input_ptr(new_use_ptr));
             let old_to = *old_input_ptr;
             if !old_to.is_null() {
-                *old_input_ptr = std::ptr::null_mut::<Node>();
+                *old_input_ptr = ptr::null_mut();
                 Node::remove_use(old_to, old_use_ptr);
                 *new_input_ptr = old_to;
                 Node::append_use(old_to, new_use_ptr);
             } else {
-                *new_input_ptr = std::ptr::null_mut::<Node>();
+                *new_input_ptr = ptr::null_mut();
             }
             old_input_ptr = old_input_ptr.add(1);
             new_input_ptr = new_input_ptr.add(1);
@@ -655,6 +699,7 @@ impl Node {
         mut inputs: *const *mut Self,
         has_extensible_inputs: bool,
     ) -> *mut Self {
+        // DCHECK_GE(input_count, 0);
         // Verify that none of the inputs are {nullptr}.
         for i in 0..input_count {
             if (*inputs.offset(i as isize)).is_null() {
@@ -749,9 +794,15 @@ impl Node {
         clone
     }
 
-    pub unsafe fn kill(this: *mut Self) { Self::null_all_inputs(this); }
+    pub unsafe fn kill(this: *mut Self) {
+        rt::dcheck!(!Self::op(this).is_null());
+        Self::null_all_inputs(this);
+        rt::dcheck!(NodeUses::empty(&Self::uses(this)));
+    }
 
     pub unsafe fn append_input(this: *mut Self, zone: *mut Zone, new_to: *mut Self) {
+        rt::dcheck!(!zone.is_null());
+        rt::dcheck!(!new_to.is_null());
         let inline_count = BitField::<u32, 24, 4, u32>::decode::<
             { BitField::<u32, 24, 4, u32>::MASK_U32 },
             { BIT_FIELD_SHIFT_24 },
@@ -827,6 +878,9 @@ impl Node {
     }
 
     pub unsafe fn insert_input(this: *mut Self, zone: *mut Zone, index: i32, new_to: *mut Self) {
+        rt::dcheck!(!zone.is_null());
+        rt::dcheck!(0 <= index);
+        rt::dcheck!(index < Self::input_count(this));
         Self::append_input(this, zone, Self::input_at(this, Self::input_count(this).wrapping_sub(1)));
         let mut i = Self::input_count(this).wrapping_sub(1);
         while i > index {
@@ -837,6 +891,10 @@ impl Node {
     }
 
     pub unsafe fn insert_inputs(this: *mut Self, zone: *mut Zone, index: i32, count: i32) {
+        rt::dcheck!(!zone.is_null());
+        rt::dcheck!(0 <= index);
+        rt::dcheck!(0 < count);
+        rt::dcheck!(index < Self::input_count(this));
         for _ in 0..count {
             Self::append_input(this, zone, Self::input_at(this, Self::input_count(this).wrapping_sub(count).max(0)));
         }
@@ -846,12 +904,14 @@ impl Node {
             i = i.wrapping_sub(1);
         }
         for i in 0..count {
-            Self::replace_input(this, index.wrapping_add(i), std::ptr::null_mut::<Self>());
+            Self::replace_input(this, index.wrapping_add(i), ptr::null_mut());
         }
     }
 
     /// Returns the removed input.
     pub unsafe fn remove_input(this: *mut Self, mut index: i32) -> *mut Self {
+        rt::dcheck!(0 <= index);
+        rt::dcheck!(index < Self::input_count(this));
         let result = Self::input_at(this, index);
         while index < Self::input_count(this).wrapping_sub(1) {
             Self::replace_input(this, index, Self::input_at(this, index + 1));
@@ -870,8 +930,9 @@ impl Node {
             v
         } > 0
         {
+            rt::dcheck!(input_ptr == NodeUse::input_ptr(use_ptr));
             let input = *input_ptr;
-            *input_ptr = std::ptr::null_mut::<Self>();
+            *input_ptr = ptr::null_mut();
             if !input.is_null() {
                 Self::remove_use(input, use_ptr);
             }
@@ -884,6 +945,7 @@ impl Node {
 
     pub unsafe fn trim_input_count(this: *mut Self, new_input_count: i32) {
         let current_count = Self::input_count(this);
+        rt::dcheck!(new_input_count <= current_count);
         if new_input_count == current_count {
             // Nothing to do.
             return;
@@ -903,6 +965,7 @@ impl Node {
     /// Can trim, extend by appending new inputs, or do nothing.
     pub unsafe fn ensure_input_count(this: *mut Self, zone: *mut Zone, new_input_count: i32) {
         let mut current_count = Self::input_count(this);
+        rt::dcheck!(current_count != 0);
         if current_count > new_input_count {
             Self::trim_input_count(this, new_input_count);
         } else if current_count < new_input_count {
@@ -940,8 +1003,10 @@ impl Node {
     }
 
     pub unsafe fn replace_uses(this: *mut Self, that: *mut Self) {
+        rt::dcheck!((*this).first_use.is_null() || (*(*this).first_use).prev.is_null());
+        rt::dcheck!((*that).first_use.is_null() || (*(*that).first_use).prev.is_null());
         // Update the pointers to {this} to point to {that}.
-        let mut last_use: *mut NodeUse = std::ptr::null_mut::<NodeUse>();
+        let mut last_use: *mut NodeUse = ptr::null_mut();
         let mut use_ = (*this).first_use;
         while !use_.is_null() {
             *NodeUse::input_ptr(use_) = that;
@@ -956,7 +1021,7 @@ impl Node {
             }
             (*that).first_use = (*this).first_use;
         }
-        (*this).first_use = std::ptr::null_mut::<NodeUse>();
+        (*this).first_use = ptr::null_mut();
     }
 
     /// Returns true if {owner} is the only user of {this} node.
@@ -1043,7 +1108,7 @@ pub unsafe fn print_node_ostream(os: *mut ostream, n: *const Node) -> *mut ostre
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const Node>: print_opcode(os: Self, n: *const Node) -> Self = print_node_ostream);
+rt::forward!(*mut ostream as OpShl<*const Node>: op_shl(os: Self, n: *const Node) -> Self = print_node_ostream);
 
 impl Node {
     // ============================================================================
@@ -1089,7 +1154,7 @@ impl Node {
                 | BitField::<u32, 28, 4, u32>::encode::<{ BitField::<u32, 28, 4, u32>::MAX }, { BIT_FIELD_SHIFT_28 }>(
                     inline_capacity as u32,
                 );
-        (*this).first_use = std::ptr::null_mut::<NodeUse>();
+        (*this).first_use = ptr::null_mut();
         // Check that the id didn't overflow.
         const { assert!(BitField::<u32, 0, 24, u32>::MAX < u32::MAX) };
         check!(
@@ -1097,11 +1162,15 @@ impl Node {
             c"IdField::is_valid(id)"
         );
         // Inputs must either be out of line or within the inline capacity.
+        rt::dcheck!(inline_count == Self::OUTLINE_MARKER || inline_count <= inline_capacity);
+        rt::dcheck!(inline_capacity <= Self::MAX_INLINE_CAPACITY);
     }
 
     pub unsafe fn append_use(this: *mut Self, use_: *mut NodeUse) {
+        rt::dcheck!((*this).first_use.is_null() || (*(*this).first_use).prev.is_null());
+        rt::dcheck!(this == *NodeUse::input_ptr(use_));
         (*use_).next = (*this).first_use;
-        (*use_).prev = std::ptr::null_mut::<NodeUse>();
+        (*use_).prev = ptr::null_mut();
         if !(*this).first_use.is_null() {
             (*(*this).first_use).prev = use_;
         }
@@ -1109,9 +1178,12 @@ impl Node {
     }
 
     pub unsafe fn remove_use(this: *mut Self, use_: *mut NodeUse) {
+        rt::dcheck!((*this).first_use.is_null() || (*(*this).first_use).prev.is_null());
         if !(*use_).prev.is_null() {
+            rt::dcheck!((*this).first_use != use_);
             (*(*use_).prev).next = (*use_).next;
         } else {
+            rt::dcheck!((*this).first_use == use_);
             (*this).first_use = (*use_).next;
         }
         if !(*use_).next.is_null() {

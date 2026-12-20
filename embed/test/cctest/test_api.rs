@@ -35,7 +35,6 @@
 use super::*;
 use crate::include::v8_microtask_queue::MicrotaskQueueVtable;
 use crate::include::v8_platform::VirtualAddressSpaceVtable;
-use crate::src::baseline::baseline_compiler;
 
 pub unsafe extern "C" fn returns42_c(p0: *const FunctionCallbackInfo<Value>) { returns42(p0) }
 
@@ -101,7 +100,7 @@ unsafe extern "C" fn test_resource_vtable_length(p0: *const TestResource) -> usi
 
 pub static TEST_RESOURCE_VTABLE: rt::Const<(rt::VTable<TestResourceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestResourceVtable {
         destroy: test_resource_vtable_destroy,
         delete: test_resource_vtable_delete,
@@ -184,7 +183,7 @@ unsafe extern "C" fn test_one_byte_resource_vtable_length(p0: *const TestOneByte
 pub static TEST_ONE_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<TestOneByteResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TestOneByteResourceVtable {
             destroy: test_one_byte_resource_vtable_destroy,
             delete: test_one_byte_resource_vtable_delete,
@@ -267,7 +266,7 @@ unsafe extern "C" fn random_length_resource_vtable_length(p0: *const RandomLengt
 pub static RANDOM_LENGTH_RESOURCE_VTABLE: rt::Const<(rt::VTable<RandomLengthResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomLengthResourceVtable {
             destroy: random_length_resource_vtable_destroy,
             delete: random_length_resource_vtable_delete,
@@ -358,7 +357,7 @@ unsafe extern "C" fn random_length_one_byte_resource_vtable_length(p0: *const Ra
 pub static RANDOM_LENGTH_ONE_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<RandomLengthOneByteResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomLengthOneByteResourceVtable {
             destroy: random_length_one_byte_resource_vtable_destroy,
             delete: random_length_one_byte_resource_vtable_delete,
@@ -476,7 +475,7 @@ pub static TEST_ONE_BYTE_RESOURCE_WITH_DISPOSE_CONTROL_VTABLE: rt::Const<(
     rt::VTable<TestOneByteResourceWithDisposeControlVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestOneByteResourceWithDisposeControlVtable {
         destroy: test_one_byte_resource_with_dispose_control_vtable_destroy,
         delete: test_one_byte_resource_with_dispose_control_vtable_delete,
@@ -524,16 +523,6 @@ pub unsafe extern "C" fn throwing_property_handler_set_c(
     throwing_property_handler_set(rt::same_bytes(p0), rt::same_bytes(p1), p2) as u32
 }
 
-rt::forward!(TestMessageGetLineNumberClosure as baseline_compiler::Call<Local<Context>, Local<Message>>: call(this: *const Self, context: Local<Context>, message: Local<Message>) = Self::call);
-
-rt::forward!(TestMessageGetStartColumnClosure as baseline_compiler::Call<Local<Context>, Local<Message>>: call(this: *const Self, context: Local<Context>, message: Local<Message>) = Self::call);
-
-rt::forward!(TestMessageGetEndColumnClosure as baseline_compiler::Call<Local<Context>, Local<Message>>: call(this: *const Self, context: Local<Context>, message: Local<Message>) = Self::call);
-
-rt::forward!(TestMessageGetStartPositionClosure as baseline_compiler::Call<Local<Context>, Local<Message>>: call(this: *const Self, context: Local<Context>, message: Local<Message>) = Self::call);
-
-rt::forward!(TestMessageGetEndPositionClosure as baseline_compiler::Call<Local<Context>, Local<Message>>: call(this: *const Self, context: Local<Context>, message: Local<Message>) = Self::call);
-
 pub unsafe extern "C" fn receive_message_c(p0: usize, p1: usize) {
     receive_message(rt::same_bytes(p0), rt::same_bytes(p1))
 }
@@ -557,7 +546,7 @@ impl NativeFunctionExtension {
         source: *const i8,
         fun: Option<unsafe extern "C" fn(*const FunctionCallbackInfo<Value>)>,
     ) {
-        Extension::construct(this as *mut Extension, name, source, 0, std::ptr::null_mut::<*const i8>(), -1);
+        Extension::construct(this as *mut Extension, name, source, 0, ptr::null_mut(), -1);
         (*this).base.vptr = rt::table!(NATIVE_FUNCTION_EXTENSION_VTABLE);
         (*this).function = fun;
     }
@@ -593,7 +582,7 @@ unsafe extern "C" fn native_function_extension_vtable_get_native_function_templa
 pub static NATIVE_FUNCTION_EXTENSION_VTABLE: rt::Const<(rt::VTable<NativeFunctionExtensionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NativeFunctionExtensionVtable {
             destroy: native_function_extension_vtable_destroy,
             delete: native_function_extension_vtable_delete,
@@ -619,22 +608,11 @@ pub unsafe extern "C" fn test_dcheck_error_handler_c() { test_dcheck_error_handl
 
 pub unsafe fn test_dcheck_error_handler() {
     V8::set_dcheck_error_handler(Some(dcheck_error_callback_c));
-    *LAST_MESSAGE.p() = std::ptr::null::<i8>();
+    *LAST_MESSAGE.p() = ptr::null();
     *DCHECK_COUNT.p() = 0;
     // The DCHECK should be a noop in non-DEBUG builds.
-    let _cmp = cmp_eq_impl_i32_lhs::<usize>(*DCHECK_COUNT.p(), 0);
+    let _cmp = cmp_eq_impl_i32_lhs(*DCHECK_COUNT.p(), 0);
     rt::check!(_cmp, v8_fatal, c"dcheck_count == 0");
-}
-
-pub unsafe fn check_internal_fields(data: *const WeakCallbackInfo<Persistent<Object>>) {
-    let handle = WeakCallbackInfo::<Persistent<Object>>::get_parameter(data);
-    PersistentBase::<Object>::reset(handle as *mut PersistentBase<Object>);
-    let t1 = WeakCallbackInfo::<Persistent<Object>>::get_internal_field(data, 0) as *mut Trivial;
-    let t2 = WeakCallbackInfo::<Persistent<Object>>::get_internal_field(data, 1) as *mut Trivial2;
-    check_eq!(42, Trivial::x(t1), c"42 == t1->x()");
-    check_eq!(103, Trivial2::x(t2), c"103 == t2->x()");
-    Trivial::set_x(t1, 1729);
-    Trivial2::set_x(t2, 33550336);
 }
 
 #[repr(C)]
@@ -723,17 +701,17 @@ pub unsafe fn default_construct_handler(info: *const FunctionCallbackInfo<Value>
     let context = Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info));
     rt::object!(context_scope = ContextScope::construct(context));
     Function::new_instance_with_argc(
-        Local::<Function>::arrow(&MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+        Local::arrow(&MaybeLocal::to_local_checked(&mut Function::make(
             context,
             Some(empty_handler_c),
-            Local::<Data>::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
         ))),
         context,
         0,
-        std::ptr::null_mut::<Local<Value>>(),
+        ptr::null_mut(),
     );
 }
 
@@ -745,17 +723,17 @@ pub unsafe fn no_side_effect_construct_handler(info: *const FunctionCallbackInfo
     let context = Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info));
     rt::object!(context_scope = ContextScope::construct(context));
     Function::new_instance_with_side_effect_type(
-        Local::<Function>::arrow(&MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+        Local::arrow(&MaybeLocal::to_local_checked(&mut Function::make(
             context,
             Some(empty_handler_c),
-            Local::<Data>::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
         ))),
         context,
         0,
-        std::ptr::null_mut::<Local<Value>>(),
+        ptr::null_mut(),
         SideEffectType::HasNoSideEffect,
     );
 }
@@ -770,31 +748,31 @@ pub unsafe fn no_side_effect_and_side_effect_construct_handler(info: *const Func
     // Constructs an instance in a side-effect-free way, followed by another with
     // side effects.
     Function::new_instance_with_side_effect_type(
-        Local::<Function>::arrow(&MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+        Local::arrow(&MaybeLocal::to_local_checked(&mut Function::make(
             context,
             Some(empty_handler_c),
-            Local::<Data>::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
         ))),
         context,
         0,
-        std::ptr::null_mut::<Local<Value>>(),
+        ptr::null_mut(),
         SideEffectType::HasNoSideEffect,
     );
     Function::new_instance_with_argc(
-        Local::<Function>::arrow(&MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+        Local::arrow(&MaybeLocal::to_local_checked(&mut Function::make(
             context,
             Some(empty_handler_c),
-            Local::<Data>::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
         ))),
         context,
         0,
-        std::ptr::null_mut::<Local<Value>>(),
+        ptr::null_mut(),
     );
 }
 
@@ -886,7 +864,7 @@ unsafe extern "C" fn custom_in_sandbox_allocator_vtable_free(p0: *mut CustomInSa
 pub static CUSTOM_IN_SANDBOX_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<CustomInSandboxAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CustomInSandboxAllocatorVtable {
             destroy: custom_in_sandbox_allocator_vtable_destroy,
             delete: custom_in_sandbox_allocator_vtable_delete,
@@ -992,7 +970,7 @@ unsafe extern "C" fn custom_array_buffer_allocator_vtable_get_page_allocator(
 pub static CUSTOM_ARRAY_BUFFER_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<CustomArrayBufferAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CustomArrayBufferAllocatorVtable {
             destroy: custom_array_buffer_allocator_vtable_destroy,
             delete: custom_array_buffer_allocator_vtable_delete,
@@ -1020,7 +998,7 @@ pub struct TestPromiseHookChainParentClosure {
 
 impl TestPromiseHookChainParentClosure {
     #[inline]
-    pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
+    pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(ptr::null(), info); }
 
     pub unsafe extern "C" fn __invoke_c(p0: *const FunctionCallbackInfo<Value>) { Self::__invoke(p0) }
 
@@ -1107,14 +1085,11 @@ pub unsafe fn regress808911_current_context_wrapper(info: *const FunctionCallbac
     // "entered or microtask context" to be context2.
     let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
     check!(
-        Local::<Context>::ne(
-            &Isolate::get_current_context(isolate),
-            &Isolate::get_entered_or_microtask_context(isolate)
-        ),
+        Local::ne(&Isolate::get_current_context(isolate), &Isolate::get_entered_or_microtask_context(isolate)),
         c"isolate->GetCurrentContext() != isolate->GetEnteredOrMicrotaskContext()"
     );
     let t = Isolate::get_current_context(isolate);
-    let object = Context::get_microtask_queue(Local::<Context>::arrow(&raw const t));
+    let object = Context::get_microtask_queue(Local::arrow(&raw const t));
     ((**(object as *const *const MicrotaskQueueVtable)).enqueue_microtask_3)(
         object,
         isolate,
@@ -1186,10 +1161,9 @@ pub unsafe fn create_and_instantiate_synthetic_module(
     export_names: *const span<Local<String>, *const Local<String>>,
     evaluation_steps: Option<unsafe extern "C" fn(usize, usize) -> usize>,
 ) -> Local<Module> {
-    let module =
-        Module::create_synthetic_module(isolate, module_name, export_names, evaluation_steps, Local::<Data>::new());
-    Maybe::<bool>::to_checked(&Module::instantiate_module_2(
-        Local::<Module>::arrow(&raw const module),
+    let module = Module::create_synthetic_module(isolate, module_name, export_names, evaluation_steps, Local::new());
+    Maybe::to_checked(&Module::instantiate_module_2(
+        Local::arrow(&raw const module),
         context,
         Some(unexpected_module_resolve_callback_c),
         None,
@@ -1226,81 +1200,7 @@ impl TestMicrotaskContextShouldBeNativeContextClosure {
     }
 }
 
-pub trait SlowCallback<T>: Sized {
-    unsafe fn slow_callback(info: *const FunctionCallbackInfo<Value>);
-}
-
 pub unsafe extern "C" fn fast_calls_error_callback_c(p0: *const i8, p1: *const i8) { fast_calls_error_callback(p0, p1) }
-
-pub trait Call<T, const N: u16, U, V>: Sized {
-    unsafe fn call(this: *const Self) -> T;
-}
-
-pub trait Set<T>: Sized {
-    unsafe fn set(this: *mut Self, i: T);
-}
-
-rt::forward!(TestFastApiCallsStringClosure_4 as Call<*mut rt::c_void, 0, (), ()>: call(this: *const Self) -> *mut rt::c_void = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_5 as Call<bool, 0, (), ()>: call(this: *const Self) -> bool = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_6 as Call<bool, 0, (), ()>: call(this: *const Self) -> bool = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_7 as Call<i32, 0, (), ()>: call(this: *const Self) -> i32 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_8 as Call<i32, 0, (), ()>: call(this: *const Self) -> i32 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_9 as Call<i32, 0, (), ()>: call(this: *const Self) -> i32 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure as Call<i32, 0, (), ()>: call(this: *const Self) -> i32 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_10 as Call<u32, 0, (), ()>: call(this: *const Self) -> u32 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_11 as Call<u32, 0, (), ()>: call(this: *const Self) -> u32 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_2 as Call<i32, 0, (), ()>: call(this: *const Self) -> i32 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_12 as Call<f32, 0, (), ()>: call(this: *const Self) -> f32 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_13 as Call<f32, 0, (), ()>: call(this: *const Self) -> f32 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_14 as Call<f32, 0, (), ()>: call(this: *const Self) -> f32 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_15 as Call<f32, 0, (), ()>: call(this: *const Self) -> f32 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_3 as Call<i32, 0, (), ()>: call(this: *const Self) -> i32 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_16 as Call<f64, 0, (), ()>: call(this: *const Self) -> f64 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_17 as Call<f64, 0, (), ()>: call(this: *const Self) -> f64 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_18 as Call<f64, 0, (), ()>: call(this: *const Self) -> f64 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_19 as Call<f64, 0, (), ()>: call(this: *const Self) -> f64 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_28 as Call<i32, 0, (), ()>: call(this: *const Self) -> i32 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_20 as Call<isize, 0, (), ()>: call(this: *const Self) -> isize = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_21 as Call<isize, 0, (), ()>: call(this: *const Self) -> isize = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_29 as Call<i32, 0, (), ()>: call(this: *const Self) -> i32 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_22 as Call<isize, 0, (), ()>: call(this: *const Self) -> isize = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_23 as Call<isize, 0, (), ()>: call(this: *const Self) -> isize = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_30 as Call<i32, 0, (), ()>: call(this: *const Self) -> i32 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_24 as Call<usize, 0, (), ()>: call(this: *const Self) -> usize = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_25 as Call<usize, 0, (), ()>: call(this: *const Self) -> usize = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_31 as Call<i32, 0, (), ()>: call(this: *const Self) -> i32 = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_26 as Call<usize, 0, (), ()>: call(this: *const Self) -> usize = Self::call);
-
-rt::forward!(TestFastApiCallsStringClosure_27 as Call<usize, 0, (), ()>: call(this: *const Self) -> usize = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1435,7 +1335,7 @@ unsafe extern "C" fn metrics_recorder_vtable_notify_isolate_disposal(p0: *mut Me
 
 pub static METRICS_RECORDER_VTABLE: rt::Const<(rt::VTable<MetricsRecorderVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MetricsRecorderVtable {
         destroy: metrics_recorder_vtable_destroy,
         delete: metrics_recorder_vtable_delete,
@@ -1478,7 +1378,7 @@ impl TestCodeLikeEvalClosure_3 {
         source: Local<Value>,
         is_code_like: bool,
     ) -> ModifyCodeGenerationFromStringsResult {
-        Self::call(std::ptr::null::<Self>(), context, source, is_code_like)
+        Self::call(ptr::null(), context, source, is_code_like)
     }
 
     pub unsafe extern "C" fn __invoke_c(p0: usize, p1: usize, p2: bool) -> ModifyCodeGenerationFromStringsResult {
@@ -1494,7 +1394,7 @@ impl TestCodeLikeEvalClosure_3 {
     ) -> ModifyCodeGenerationFromStringsResult {
         ModifyCodeGenerationFromStringsResult {
             codegen_allowed: false,
-            modified_source: MaybeLocal::<String>::from_local(Local::<String>::new()),
+            modified_source: MaybeLocal::from_local(Local::<String>::new()),
         }
     }
 }
@@ -1530,7 +1430,7 @@ impl TestCodeLikeFunctionClosure_3 {
         source: Local<Value>,
         is_code_like: bool,
     ) -> ModifyCodeGenerationFromStringsResult {
-        Self::call(std::ptr::null::<Self>(), context, source, is_code_like)
+        Self::call(ptr::null(), context, source, is_code_like)
     }
 
     pub unsafe extern "C" fn __invoke_c(p0: usize, p1: usize, p2: bool) -> ModifyCodeGenerationFromStringsResult {
@@ -1546,7 +1446,7 @@ impl TestCodeLikeFunctionClosure_3 {
     ) -> ModifyCodeGenerationFromStringsResult {
         ModifyCodeGenerationFromStringsResult {
             codegen_allowed: false,
-            modified_source: MaybeLocal::<String>::from_local(Local::<String>::new()),
+            modified_source: MaybeLocal::from_local(Local::<String>::new()),
         }
     }
 }
@@ -1588,7 +1488,7 @@ impl TestCodeLikeFunctionToStringIsFallbackClosure_2 {
         source: Local<Value>,
         is_code_like: bool,
     ) -> ModifyCodeGenerationFromStringsResult {
-        Self::call(std::ptr::null::<Self>(), context, source, is_code_like)
+        Self::call(ptr::null(), context, source, is_code_like)
     }
 
     pub unsafe extern "C" fn __invoke_c(p0: usize, p1: usize, p2: bool) -> ModifyCodeGenerationFromStringsResult {
@@ -1604,7 +1504,7 @@ impl TestCodeLikeFunctionToStringIsFallbackClosure_2 {
     ) -> ModifyCodeGenerationFromStringsResult {
         ModifyCodeGenerationFromStringsResult {
             codegen_allowed: true,
-            modified_source: MaybeLocal::<String>::from_local(Local::<String>::new()),
+            modified_source: MaybeLocal::from_local(Local::<String>::new()),
         }
     }
 }
@@ -1634,7 +1534,7 @@ impl TestCodeLikeFunctionCallbackSkippedOnAssembledSourceWhenCodegenAllowedClosu
         source: Local<Value>,
         is_code_like: bool,
     ) -> ModifyCodeGenerationFromStringsResult {
-        Self::call(std::ptr::null::<Self>(), context, source, is_code_like)
+        Self::call(ptr::null(), context, source, is_code_like)
     }
 
     pub unsafe extern "C" fn __invoke_c(p0: usize, p1: usize, p2: bool) -> ModifyCodeGenerationFromStringsResult {
@@ -1652,7 +1552,7 @@ impl TestCodeLikeFunctionCallbackSkippedOnAssembledSourceWhenCodegenAllowedClosu
         // fall back to ToString()
         ModifyCodeGenerationFromStringsResult {
             codegen_allowed: true,
-            modified_source: MaybeLocal::<String>::from_local(Local::<String>::new()),
+            modified_source: MaybeLocal::from_local(Local::<String>::new()),
         }
     }
 }
@@ -1676,7 +1576,7 @@ impl TestCodeLikeFunctionCallbackCalledOncePerCodeLikeArgumentClosure_2 {
         source: Local<Value>,
         is_code_like: bool,
     ) -> ModifyCodeGenerationFromStringsResult {
-        Self::call(std::ptr::null::<Self>(), context, source, is_code_like)
+        Self::call(ptr::null(), context, source, is_code_like)
     }
 
     pub unsafe extern "C" fn __invoke_c(p0: usize, p1: usize, p2: bool) -> ModifyCodeGenerationFromStringsResult {
@@ -1696,7 +1596,7 @@ impl TestCodeLikeFunctionCallbackCalledOncePerCodeLikeArgumentClosure_2 {
         // fall back to ToString()
         ModifyCodeGenerationFromStringsResult {
             codegen_allowed: true,
-            modified_source: MaybeLocal::<String>::from_local(Local::<String>::new()),
+            modified_source: MaybeLocal::from_local(Local::<String>::new()),
         }
     }
 }
@@ -1720,7 +1620,7 @@ impl TestCodeLikeFunctionCallbackCalledOnlyForCodeLikeArgumentClosure_2 {
         source: Local<Value>,
         is_code_like: bool,
     ) -> ModifyCodeGenerationFromStringsResult {
-        Self::call(std::ptr::null::<Self>(), context, source, is_code_like)
+        Self::call(ptr::null(), context, source, is_code_like)
     }
 
     pub unsafe extern "C" fn __invoke_c(p0: usize, p1: usize, p2: bool) -> ModifyCodeGenerationFromStringsResult {
@@ -1740,7 +1640,7 @@ impl TestCodeLikeFunctionCallbackCalledOnlyForCodeLikeArgumentClosure_2 {
         // fall back to ToString()
         ModifyCodeGenerationFromStringsResult {
             codegen_allowed: true,
-            modified_source: MaybeLocal::<String>::from_local(Local::<String>::new()),
+            modified_source: MaybeLocal::from_local(Local::<String>::new()),
         }
     }
 }
@@ -1764,7 +1664,7 @@ impl TestCodeLikeFunctionCallbackRejectionStopsArgumentConversionClosure_2 {
         source: Local<Value>,
         is_code_like: bool,
     ) -> ModifyCodeGenerationFromStringsResult {
-        Self::call(std::ptr::null::<Self>(), context, source, is_code_like)
+        Self::call(ptr::null(), context, source, is_code_like)
     }
 
     pub unsafe extern "C" fn __invoke_c(p0: usize, p1: usize, p2: bool) -> ModifyCodeGenerationFromStringsResult {
@@ -1783,7 +1683,7 @@ impl TestCodeLikeFunctionCallbackRejectionStopsArgumentConversionClosure_2 {
                 .wrapping_add(1);
         ModifyCodeGenerationFromStringsResult {
             codegen_allowed: false,
-            modified_source: MaybeLocal::<String>::from_local(Local::<String>::new()),
+            modified_source: MaybeLocal::from_local(Local::<String>::new()),
         }
     }
 }
@@ -1807,7 +1707,7 @@ impl TestCodeLikeOtherDynamicFunctionConstructorsUseCallbackClosure_2 {
         source: Local<Value>,
         is_code_like: bool,
     ) -> ModifyCodeGenerationFromStringsResult {
-        Self::call(std::ptr::null::<Self>(), context, source, is_code_like)
+        Self::call(ptr::null(), context, source, is_code_like)
     }
 
     pub unsafe extern "C" fn __invoke_c(p0: usize, p1: usize, p2: bool) -> ModifyCodeGenerationFromStringsResult {
@@ -1825,7 +1725,7 @@ impl TestCodeLikeOtherDynamicFunctionConstructorsUseCallbackClosure_2 {
             (*TEST_CODE_LIKE_OTHER_DYNAMIC_FUNCTION_CONSTRUCTORS_USE_CALLBACK_CALLBACK_CALL_COUNT.p()).wrapping_add(1);
         ModifyCodeGenerationFromStringsResult {
             codegen_allowed: true,
-            modified_source: MaybeLocal::<String>::from_local(Local::<String>::new()),
+            modified_source: MaybeLocal::from_local(Local::<String>::new()),
         }
     }
 }
@@ -1849,7 +1749,7 @@ impl TestCodeLikeFunctionMixedParameterListClosure_2 {
         source: Local<Value>,
         is_code_like: bool,
     ) -> ModifyCodeGenerationFromStringsResult {
-        Self::call(std::ptr::null::<Self>(), context, source, is_code_like)
+        Self::call(ptr::null(), context, source, is_code_like)
     }
 
     pub unsafe extern "C" fn __invoke_c(p0: usize, p1: usize, p2: bool) -> ModifyCodeGenerationFromStringsResult {
@@ -1867,7 +1767,7 @@ impl TestCodeLikeFunctionMixedParameterListClosure_2 {
             (*TEST_CODE_LIKE_FUNCTION_MIXED_PARAMETER_LIST_CALLBACK_CALL_COUNT.p()).wrapping_add(1);
         ModifyCodeGenerationFromStringsResult {
             codegen_allowed: true,
-            modified_source: MaybeLocal::<String>::from_local(Local::<String>::new()),
+            modified_source: MaybeLocal::from_local(Local::<String>::new()),
         }
     }
 }
@@ -1898,7 +1798,7 @@ unsafe extern "C" fn allow_embedder_objects_vtable_freeze_embedder_object_and_ge
 pub static ALLOW_EMBEDDER_OBJECTS_VTABLE: rt::Const<(rt::VTable<AllowEmbedderObjectsVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AllowEmbedderObjectsVtable {
             freeze_embedder_object_and_get_children:
                 allow_embedder_objects_vtable_freeze_embedder_object_and_get_children,

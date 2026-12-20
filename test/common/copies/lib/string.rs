@@ -17,6 +17,7 @@
 //
 // From third_party/libc++/src/include/__string/char_traits.h, third_party/libc++/src/include/__string/constexpr_c_functions.h, third_party/libc++/src/include/string
 
+use std::marker::PhantomData;
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::iterator::{__wrap_iter, distance_2, eq_wrap_iter_ptr, reverse_iterator, sub_wrap_iter_ptr_wrap_iter};
 use crate::lib::memory::allocator;
@@ -38,8 +39,8 @@ pub unsafe fn __constexpr_strlen(__str: *const u8) -> usize {
 
 impl wstring {
     #[inline]
-    pub unsafe fn with_s(__s: *const i32, __a: allocator<i32>) -> Self {
-        let mut this = Self { __rep: rt::room!(BasicStringRepI32), _of: std::marker::PhantomData };
+    pub unsafe fn with_value(__s: *const i32, __a: allocator<i32>) -> Self {
+        let mut this = Self { __rep: rt::room!(BasicStringRepI32), _of: PhantomData };
         rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string:1012: libc++ Hardening assertion __s != nullptr failed: basic_string(const char*, allocator) detected nullptr\n".as_ptr()));
         Self::__init(&raw mut this, __s, CharTraitsI32::length_2(__s));
         this
@@ -49,7 +50,7 @@ impl wstring {
 impl string {
     #[inline]
     pub unsafe fn rbegin(this: *const Self) -> reverse_iterator<__wrap_iter<*const i8>> {
-        reverse_iterator::<__wrap_iter<*const i8>>::new(Self::end(this))
+        reverse_iterator::new(Self::end(this))
     }
 
     #[inline]
@@ -63,7 +64,7 @@ impl string {
     ) -> *mut Self {
         let sz = Self::size(this);
         let cap = Self::capacity::<{ Self::MIN_CAP }>(this);
-        let n = distance_2::<__wrap_iter<*mut i8>, *mut i8>(__first, __last) as usize;
+        let n = distance_2(__first, __last) as usize;
         if n == 0 {
             return this;
         }
@@ -78,11 +79,7 @@ impl string {
         } else {
             rt::scoped!(
                 Self,
-                temp = Self::with_first_i8::<__wrap_iter<*mut i8>, ()>(
-                    __first,
-                    __last,
-                    allocator::<i8> { _empty: 0, _of: std::marker::PhantomData }
-                )
+                temp = Self::with_first_i8::<_, ()>(__first, __last, allocator::<i8> { _empty: 0, _of: PhantomData })
             );
             Self::append_with_n(this, Self::data(&raw const temp), Self::size(&raw const temp))
         }
@@ -90,9 +87,9 @@ impl string {
 
     #[inline]
     pub unsafe fn erase(this: *mut Self, __pos: __wrap_iter<*const i8>) -> __wrap_iter<*mut i8> {
-        rt::check!(!eq_wrap_iter_ptr::<i8>(__pos, Self::end_mut(this)), __libcpp_verbose_abort(c"%s".as_ptr(), c"string:3302: libc++ Hardening assertion __pos != end() failed: string::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
+        rt::check!(!eq_wrap_iter_ptr(__pos, Self::end_mut(this)), __libcpp_verbose_abort(c"%s".as_ptr(), c"string:3302: libc++ Hardening assertion __pos != end() failed: string::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
         let b = Self::begin_mut(this);
-        let r = sub_wrap_iter_ptr_wrap_iter::<i8>(__pos, b) as usize;
+        let r = sub_wrap_iter_ptr_wrap_iter(__pos, b) as usize;
         Self::erase_usize(this, r, 1);
         b.add(r as isize)
     }

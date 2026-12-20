@@ -4,14 +4,16 @@
 //
 // From test/unittests/wasm/type-canonicalization-fuzztest.cc
 
-use crate::include::v8_maybe::{AssignMove, Destroy, NewWithZone};
+use std::ptr;
+use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::list::list;
 use crate::lib::map::{
-    MapCanonicalTypeIndex, MapConstIteratorCanonicalTypeIndex, MapIteratorCanonicalTypeIndex, ne_tree_const_iterator,
+    LazySynthThreeWayComparatorCanonicalTypeIndex, MapCanonicalTypeIndex, MapConstIteratorCanonicalTypeIndex,
+    MapIteratorCanonicalTypeIndex, ne_tree_const_iterator,
 };
 use crate::lib::memory::{Delete, allocator, shared_ptr};
 use crate::lib::optional::{OptionalDestructBaseTrue, optional};
@@ -19,30 +21,29 @@ use crate::lib::ostream::{ostream, print_str, print_string, shl_4};
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::tree::TreeNodeCanonicalTypeIndex;
 use crate::lib::tuple::{TupleAggregateOfImpl, TupleElementOfImplCorpusTypeVariantList, TupleList, TupleVector};
 use crate::lib::type_traits::{CallWithAlt, CallWithArgsAndArgs};
 use crate::lib::unordered_set::UnorderedSetCanonicalTypeIndex;
 use crate::lib::utility::{make_pair_string_ref, pair};
 use crate::lib::variant::{
-    AccessBase, CopyAssignmentArrayType, GetAlt, UnionGenericKind, VariantNumType, VariantVariant, __impl, __traits_2,
-    get_3, get_if_2, get_if_mut_2, get_mut_2, get_mut_4, get_variant, holds_alternative, variant_2, variant_3, visit,
+    AccessBase, CopyAssignmentArrayType, GetAlt, UnionGenericKind, VariantNumType, VariantVariant, __impl, __traits,
+    get_3, get_if_2, get_if_mut_2, get_mut_2, get_mut_4, get_variant, holds_alternative_2, variant_2, variant_3, visit,
     visit_function_type, visit_val_type,
 };
 use crate::lib::vector::vector;
+use crate::src::base::string_format;
 use crate::src::base::lazy_instance::Construct;
 use crate::src::base::numerics::safe_conversions::checked_cast_u32_usize;
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::string_format::PrintArrayType;
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::base::vector::{Vector, vector_of_ref};
 use crate::src::codegen::signature::{FunctionSig, SignatureBuilder};
 use crate::src::common::globals::{MAX_INT, MAX_UINT32_STATIC};
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator;
 use crate::src::copies::base::small_vector::{INLINE_SIZE_16, INLINE_SIZE_8};
 use crate::src::copies::lib::vector::VectorBool;
-use crate::src::heap::memory_pool::ConstructMove;
-use crate::src::utils::ostreams::{PrintIteratorRange, print_collection, print_field_type};
+use crate::src::heap::memory_pool::Ctor;
+use crate::src::utils::ostreams::{PrintIteratorRange, print_collection_vector};
 use crate::src::wasm::{struct_types, value_type};
 use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalizer};
 use crate::src::wasm::function_body_decoder::check_hardware_supports_simd;
@@ -53,25 +54,20 @@ use crate::src::wasm::value_type::{
 };
 use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_limits::V8_MAX_RTT_SUBTYPING_DEPTH;
-use crate::src::wasm::wasm_module::{TypeDefinition, WasmModule};
+use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::wasm::wasm_module_builder::{WasmModuleBuilder, ZoneBuffer};
 use crate::src::wasm::wasm_result::{Result, WasmError};
 use crate::src::wasm::wasm_subtyping::is_heap_subtype_of;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::test_::unittests::copies::lib::tuple::{
-    TupleConstructorOfClosureOneOfImpl, TupleElementOfImplCorpusTypeTuple, TupleElementOfImplCorpusTypeVariant,
-    TupleElementOfImplCorpusTypeVariantVariant, TupleModule, TupleSubTypeSequenceContainerOfImpl, TupleVariant,
+    TupleConstructorOfClosureOneOfImpl, TupleElementOfImplCorpusTypeTuple, TupleElementOfImplCorpusTypeVariantVariant,
+    TupleModule, TupleSubTypeSequenceContainerOfImpl, TupleVariant,
 };
 use crate::test_::unittests::copies::lib::variant::{
-    get_if_mut_u32, get_if_u32, visit_ref_type_kind_closure, visit_value_type_closure,
+    get_if_generic_kind_u32, get_if_ref_type, visit_ref_type_kind_closure, visit_value_type_closure,
 };
-use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::domain_core::{
-    arbitrary_bool, constructor_of_function_type, constructor_of_generic_kind,
-    constructor_of_num_type_aggregate_of_impl, constructor_of_num_type_variant, just_bool, one_of_u32,
-    struct_of_function_type, struct_of_num_type, variant_of_function_type, variant_of_generic_kind_2,
-    variant_of_num_type_2,
-};
+use crate::test_::unittests::copies::src::utils::ostreams;
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplGenericKind;
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
     OneOfImplConstructorOfClosure, OneOfImplRecursionGroup, OneOfImplU32,
@@ -79,8 +75,10 @@ use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::inter
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ge_u32_usize;
 use crate::test_::unittests::test_utils::TestWithPlatform;
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
-    element_of, element_of_2, element_of_array, in_range, just, just_2, one_of, struct_of, struct_of_2, vector_of,
-    vector_of_domain,
+    arbitrary_bool, constructor_of_function_type, constructor_of_generic_kind,
+    constructor_of_num_type_aggregate_of_impl, constructor_of_num_type_variant, element_of, element_of_array, in_range,
+    just, just_bool, one_of, one_of_u32, struct_of, struct_of_2, struct_of_function_type, struct_of_num_type,
+    variant_of_function_type, variant_of_generic_kind_2, variant_of_num_type_2, vector_of, vector_of_domain,
 };
 use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{
     GoogleTestFixtureAdapter, GoogleTestFixtureAdapterVtable,
@@ -145,27 +143,57 @@ pub static ALL_GENERIC_KINDS: rt::Const<array<u32, 12>> = rt::Const::new(array::
 });
 
 /// Provide operator<<(std::ostream&, T> for types with T.Print(std::ostream*).
-pub unsafe fn print_array_type<T: Copy>(os: *mut ostream, t: *const T) -> *mut ostream
-where
-    T: Print,
-{
-    <T as Print>::print(t, os);
+pub unsafe fn print_array_type(os: *mut ostream, t: *const ArrayType) -> *mut ostream {
+    ArrayType::print(t, os);
     os
 }
 
-pub trait Print: Sized {
-    unsafe fn print(this: *const Self, os: *mut ostream);
+pub unsafe fn print_field_type(os: *mut ostream, t: *const FieldType) -> *mut ostream {
+    FieldType::print(t, os);
+    os
 }
 
-rt::forward!(*mut ostream as PrintArrayType<*const ArrayType, ArrayType>: print_array_type(os: Self, t: *const ArrayType) -> Self = print_array_type::<ArrayType>);
-rt::forward!(*mut ostream as PrintArrayType<*const FieldType, FieldType>: print_array_type(os: Self, t: *const FieldType) -> Self = print_array_type::<FieldType>);
-rt::forward!(*mut ostream as PrintArrayType<*const FunctionType, FunctionType>: print_array_type(os: Self, t: *const FunctionType) -> Self = print_array_type::<FunctionType>);
-rt::forward!(*mut ostream as PrintArrayType<*const NumType, NumType>: print_array_type(os: Self, t: *const NumType) -> Self = print_array_type::<NumType>);
-rt::forward!(*mut ostream as PrintArrayType<*const RecursionGroup, RecursionGroup>: print_array_type(os: Self, t: *const RecursionGroup) -> Self = print_array_type::<RecursionGroup>);
-rt::forward!(*mut ostream as PrintArrayType<*const RefType, RefType>: print_array_type(os: Self, t: *const RefType) -> Self = print_array_type::<RefType>);
-rt::forward!(*mut ostream as PrintArrayType<*const StructType, StructType>: print_array_type(os: Self, t: *const StructType) -> Self = print_array_type::<StructType>);
-rt::forward!(*mut ostream as PrintArrayType<*const SubType, SubType>: print_array_type(os: Self, t: *const SubType) -> Self = print_array_type::<SubType>);
-rt::forward!(*mut ostream as PrintArrayType<*const ValType, ValType>: print_array_type(os: Self, t: *const ValType) -> Self = print_array_type::<ValType>);
+pub unsafe fn print_function_type(os: *mut ostream, t: *const FunctionType) -> *mut ostream {
+    FunctionType::print(t, os);
+    os
+}
+
+pub unsafe fn print_num_type(os: *mut ostream, t: *const NumType) -> *mut ostream {
+    NumType::print(t, os);
+    os
+}
+
+pub unsafe fn print_recursion_group(os: *mut ostream, t: *const RecursionGroup) -> *mut ostream {
+    RecursionGroup::print(t, os);
+    os
+}
+
+pub unsafe fn print_ref_type(os: *mut ostream, t: *const RefType) -> *mut ostream {
+    RefType::print(t, os);
+    os
+}
+
+pub unsafe fn print_struct_type(os: *mut ostream, t: *const StructType) -> *mut ostream {
+    StructType::print(t, os);
+    os
+}
+
+pub unsafe fn print_sub_type(os: *mut ostream, t: *const SubType) -> *mut ostream {
+    SubType::print(t, os);
+    os
+}
+
+pub unsafe fn print_val_type(os: *mut ostream, t: *const ValType) -> *mut ostream {
+    ValType::print(t, os);
+    os
+}
+
+rt::forward!(*mut ostream as OpShl<ArrayType>: op_shl(os: Self, t: *const ArrayType) -> Self = print_array_type);
+rt::forward!(*mut ostream as OpShl<FunctionType>: op_shl(os: Self, t: *const FunctionType) -> Self = print_function_type);
+rt::forward!(*mut ostream as OpShlNumType<NumType>: op_shl(os: Self, t: *const NumType) -> Self = print_num_type);
+rt::forward!(*mut ostream as string_format::OpShl<*const RecursionGroup, RecursionGroup>: op_shl(os: Self, t: *const RecursionGroup) -> Self = print_recursion_group);
+rt::forward!(*mut ostream as OpShlNumType<RefType>: op_shl(os: Self, t: *const RefType) -> Self = print_ref_type);
+rt::forward!(*mut ostream as OpShl<StructType>: op_shl(os: Self, t: *const StructType) -> Self = print_struct_type);
 
 /// Variance for type adaptation when deriving a subtype from a supertype.
 #[repr(i32)]
@@ -187,7 +215,7 @@ pub struct RefType {
     /// `CanonicalizeIndexes` will replace the index by a canonical index if it
     /// references a type from an earlier recgroup (i.e. if `index_in_recgroup` is
     /// not set).
-    pub heap_type: variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>,
+    pub heap_type: variant_2<__traits<GenericKind, u32>, UnionGenericKind>,
     pub shared: SharedFlag,
     pub nullable: Nullability,
     /// `ref_type_kind` and `index_in_recgroup` will be set by `fixup_ref_type` for
@@ -200,7 +228,7 @@ impl RefType {
     /// Construction only passes the first three fields.
     #[inline]
     pub unsafe fn new(
-        heap_type: variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>,
+        heap_type: variant_2<__traits<GenericKind, u32>, UnionGenericKind>,
         shared: SharedFlag,
         nullable: Nullability,
     ) -> Self {
@@ -219,30 +247,29 @@ impl RefType {
         available_ref_types: *const vector<value_type::RefTypeKind, allocator<value_type::RefTypeKind>>,
         recgroup_start: u32,
     ) {
-        let index = get_if_mut_u32(&raw mut (*this).heap_type);
+        let index = get_if_mut_2::<u32, _, _>(&raw mut (*this).heap_type);
         if index.is_null() {
             // Abstract heap types never have a `RefTypeKind` or recgroup offset.
+            rt::dcheck!(matches!((*this).ref_type_kind, value_type::RefTypeKind::Other));
+            // DCHECK(!index_in_recgroup.has_value());
             return;
         }
+        // DCHECK(!available_ref_types.empty());
         // Restrict the index to anything until the end of the current rec group.
-        *index = rt::rem(
-            *index,
-            checked_cast_u32_usize(vector::<value_type::RefTypeKind, allocator<value_type::RefTypeKind>>::size(
-                available_ref_types,
-            )),
-        );
+        *index = rt::rem(*index, checked_cast_u32_usize(vector::size(available_ref_types)));
         // Populate the ref type kind, which is encoded in the `ValueType` returned
         // by `value_type()`.
-        (*this).ref_type_kind = *vector::<value_type::RefTypeKind, allocator<value_type::RefTypeKind>>::index(
-            available_ref_types,
-            *index as usize,
-        );
+        (*this).ref_type_kind = *vector::index(available_ref_types, *index as usize);
+        rt::dcheck!(matches!(
+            (*this).ref_type_kind,
+            value_type::RefTypeKind::Function | value_type::RefTypeKind::Struct | value_type::RefTypeKind::Array
+        ));
         if *index >= recgroup_start {
-            (*this).index_in_recgroup = optional::<u32>::from_v((*index).wrapping_sub(recgroup_start));
+            (*this).index_in_recgroup = optional::from_value((*index).wrapping_sub(recgroup_start));
         } else {
             // `this` may have been copied from a supertype in an earlier recgroup;
             // clear any inherited intra-recgroup offset.
-            OptionalDestructBaseTrue::<u32>::reset(&raw mut (*this).index_in_recgroup.base.base.base.base.base.base);
+            OptionalDestructBaseTrue::reset(&raw mut (*this).index_in_recgroup.base.base.base.base.base.base);
         }
     }
 
@@ -251,16 +278,17 @@ impl RefType {
         if (*this).index_in_recgroup.base.base.base.base.base.has_value() {
             return;
         }
-        let index = get_if_mut_u32(&raw mut (*this).heap_type);
+        let index = get_if_mut_2::<u32, _, _>(&raw mut (*this).heap_type);
         if !index.is_null() {
             // Update the index to the canonical index from a previous recgroup.
-            *index = *vector::<u32, allocator<u32>>::index(canonical_indexes, *index as usize);
+            rt::dcheck!((*index as usize) < vector::<u32, allocator<u32>>::size_u32(canonical_indexes));
+            *index = *vector::<u32, allocator<u32>>::index_u32(canonical_indexes, *index as usize);
         }
     }
 
     #[inline]
     pub unsafe fn value_type(this: *const Self) -> ValueType {
-        let index = get_if_u32(&raw const (*this).heap_type);
+        let index = get_if_generic_kind_u32(&raw const (*this).heap_type);
         if !index.is_null() {
             return ValueType::ref_maybe_null_module_type_index(
                 ModuleTypeIndex { base: TypeIndex { index: *index } },
@@ -270,9 +298,7 @@ impl RefType {
             );
         }
         ValueType::generic(
-            *get_variant::<__traits_2<GenericKind, u32>, UnionGenericKind, GenericKind, 0>(
-                &raw const (*this).heap_type,
-            ),
+            *get_variant::<GenericKind, _, _, 0>(&raw const (*this).heap_type),
             (*this).nullable,
             (*this).shared,
         )
@@ -283,16 +309,16 @@ impl RefType {
         if !matches!((*this).nullable, Nullability::NonNullable) {
             print_str(os, c"null ".as_ptr());
         }
-        if *SharedFlag::to_bool(&raw const (*this).shared) {
+        if *SharedFlag::to_ref(&raw const (*this).shared) {
             print_str(os, c"shared ".as_ptr());
         }
         if (*this).index_in_recgroup.base.base.base.base.base.has_value() {
             ostream::shl_u32(
                 print_str(os, c"recref ".as_ptr()),
-                *optional::<u32>::value(&raw const (*this).index_in_recgroup),
+                *optional::value(&raw const (*this).index_in_recgroup),
             );
         } else {
-            let index = get_if_u32(&raw const (*this).heap_type);
+            let index = get_if_generic_kind_u32(&raw const (*this).heap_type);
             if !index.is_null() {
                 ostream::shl_u32(print_str(os, c"ref ".as_ptr()), *index);
             } else {
@@ -341,6 +367,7 @@ impl NumType {
     }
 
     #[inline]
+    // DCHECK(type.is_numeric());
     pub unsafe fn value_type(self) -> ValueType { self.type_ }
 }
 
@@ -363,11 +390,11 @@ impl ValType {
         available_ref_types: *const vector<value_type::RefTypeKind, allocator<value_type::RefTypeKind>>,
         recgroup_start: u32,
     ) {
-        let ref_type = get_if_mut_2::<VariantNumType, RefType, 1>(this as *mut VariantNumType);
+        let ref_type = get_if_ref_type(this as *mut VariantNumType);
         if !ref_type.is_null() {
             RefType::fixup_ref_type(ref_type, available_ref_types, recgroup_start);
         } else {
-            NumType::fixup(get_mut_2::<VariantNumType, NumType, 0, (), ()>(this as *mut VariantNumType));
+            NumType::fixup(get_mut_2::<NumType, _, _, _, _>(this as *mut VariantNumType));
         }
     }
 
@@ -379,8 +406,8 @@ impl ValType {
         available_ref_types: *const vector<value_type::RefTypeKind, allocator<value_type::RefTypeKind>>,
         previous_types: *const vector<*const SubType, allocator<*const SubType>>,
     ) {
-        let super_ref = get_if_2::<VariantNumType, RefType, 1>(super_val as *const VariantNumType);
-        let sub_ref = get_if_mut_2::<VariantNumType, RefType, 1>(this as *mut VariantNumType);
+        let super_ref = get_if_2::<RefType, _, 1>(super_val as *const VariantNumType);
+        let sub_ref = get_if_ref_type(this as *mut VariantNumType);
         if !super_ref.is_null() && !sub_ref.is_null() && !matches!(variance, Variance::Invariant) {
             RefType::adapt_to_supertype(sub_ref, super_ref, variance, available_ref_types, previous_types);
             return;
@@ -392,7 +419,7 @@ impl ValType {
 
     #[inline]
     pub unsafe fn canonicalize_indexes(this: *mut Self, canonical_indexes: *const vector<u32, allocator<u32>>) {
-        let ref_type = get_if_mut_2::<VariantNumType, RefType, 1>(this as *mut VariantNumType);
+        let ref_type = get_if_ref_type(this as *mut VariantNumType);
         if !ref_type.is_null() {
             RefType::canonicalize_indexes(ref_type, canonical_indexes);
         }
@@ -420,9 +447,7 @@ impl ValueTypeClosure {
 
 impl ValType {
     #[inline]
-    pub unsafe fn print(this: *const Self, os: *mut ostream) {
-        visit_val_type::<ValTypePrintClosure>(&mut ValTypePrintClosure { os }, this);
-    }
+    pub unsafe fn print(this: *const Self, os: *mut ostream) { visit_val_type(&mut ValTypePrintClosure { os }, this); }
 }
 
 #[repr(C)]
@@ -443,7 +468,10 @@ impl ValTypePrintClosure {
 
 rt::forward!(ValueTypeClosure as CallWithArgsAndArgs<NumType, ValueType, NumType, (), 0, 0, 0>: call(this: *const Self, t: NumType) -> ValueType = Self::call_num_type);
 rt::forward!(ValueTypeClosure as CallWithArgsAndArgs<*const RefType, ValueType, RefType, (), 0, 0, 0>: call(this: *const Self, t: *const RefType) -> ValueType = Self::call_ref_type);
-rt::forward!(ValType as Print: print(this: *const Self, os: *mut ostream) = Self::print);
+
+pub trait Print: Sized {
+    unsafe fn print(this: *const Self, os: *mut ostream);
+}
 
 impl<t_auto: Copy> CallWithAlt<*const t_auto, t_auto, 0, (), 0, 0> for ValTypePrintClosure
 where
@@ -470,7 +498,7 @@ impl FieldType {
     }
 }
 
-rt::forward!(FieldType as AssignMove<*mut FieldType, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(FieldType as OpAssign<*mut FieldType, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
 
 impl FieldType {
     #[inline]
@@ -509,7 +537,7 @@ impl FieldType {
     #[inline]
     pub unsafe fn print(this: *const Self, os: *mut ostream) {
         print_str(os, if (*this).mutability { c"mut ".as_ptr() } else { rt::EMPTY.as_ptr() });
-        visit_val_type::<FieldTypePrintClosure>(&mut FieldTypePrintClosure { os }, &raw const (*this).val_type);
+        visit_val_type(&mut FieldTypePrintClosure { os }, &raw const (*this).val_type);
     }
 }
 
@@ -523,17 +551,19 @@ impl FieldTypePrintClosure {
     #[inline]
     pub unsafe fn call<t_auto: Copy>(this: *const Self, t: *const t_auto)
     where
-        t_auto: Print,
+        *mut ostream: OpShlNumType<t_auto>,
     {
-        print_array_type::<t_auto>((*this).os, t);
+        <*mut ostream as OpShlNumType<t_auto>>::op_shl((*this).os, t);
     }
 }
 
-rt::forward!(FieldType as Print: print(this: *const Self, os: *mut ostream) = Self::print);
+pub trait OpShlNumType<T>: Sized {
+    unsafe fn op_shl(os: *mut ostream, t: *const T) -> *mut ostream;
+}
 
 impl<t_auto: Copy> CallWithAlt<*const t_auto, t_auto, 0, (), 0, 0> for FieldTypePrintClosure
 where
-    t_auto: Print,
+    *mut ostream: OpShlNumType<t_auto>,
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, t: *const t_auto) { FieldTypePrintClosure::call::<t_auto>(this, t) }
@@ -549,37 +579,28 @@ pub struct StructType {
 impl StructType {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            field_types: vector::<FieldType, allocator<FieldType>>::new_copy_vector_3::<29>(
-                &raw const (*other).field_types,
-            ),
-        }
+        Self { field_types: vector::new_copy_vector_2::<29>(&raw const (*other).field_types) }
     }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { field_types: vector::<FieldType, allocator<FieldType>>::new_move(&raw mut (*other).field_types) }
+        Self { field_types: vector::new_move(&raw mut (*other).field_types) }
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        vector::<FieldType, allocator<FieldType>>::assign_move(
-            &raw mut (*this).field_types,
-            &raw mut (*other).field_types,
-        );
+        vector::assign_move(&raw mut (*this).field_types, &raw mut (*other).field_types);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<FieldType, allocator<FieldType>>::destroy(&raw mut (*this).field_types);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).field_types); }
 }
 
 rt::forward!(StructType as NewWithZone<*const StructType, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(StructType as NewWithZone<*mut StructType, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(StructType as AssignMove<*mut StructType, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(StructType as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(StructType as OpAssign<*mut StructType, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(StructType as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl StructType {
     #[inline]
@@ -589,8 +610,8 @@ impl StructType {
         recgroup_start: u32,
     ) {
         for field_type in rt::each(
-            vector::<FieldType, allocator<FieldType>>::begin_mut(&raw mut (*this).field_types).__i,
-            vector::<FieldType, allocator<FieldType>>::end_mut(&raw mut (*this).field_types).__i,
+            vector::begin_mut(&raw mut (*this).field_types).__i,
+            vector::end_mut(&raw mut (*this).field_types).__i,
         ) {
             FieldType::fixup_ref_type(field_type, available_ref_types, recgroup_start);
         }
@@ -606,27 +627,22 @@ impl StructType {
         // Struct subtyping allows depth subtyping on existing fields and width
         // subtyping by appending extra fields (which remain at the end of
         // `field_types` if `field_types.size() > supertype.field_types.size()`).
-        let generated_fields = vector::<FieldType, allocator<FieldType>>::size(&raw const (*this).field_types)
-            .min(vector::<FieldType, allocator<FieldType>>::size(&raw const (*supertype).field_types));
+        let generated_fields =
+            vector::size(&raw const (*this).field_types).min(vector::size(&raw const (*supertype).field_types));
         for i in 0..generated_fields {
             FieldType::adapt_to_supertype(
-                vector::<FieldType, allocator<FieldType>>::index_mut(&raw mut (*this).field_types, i),
-                vector::<FieldType, allocator<FieldType>>::index(&raw const (*supertype).field_types, i),
+                vector::index_mut(&raw mut (*this).field_types, i),
+                vector::index(&raw const (*supertype).field_types, i),
                 available_ref_types,
                 previous_types,
             );
         }
-        if vector::<FieldType, allocator<FieldType>>::size(&raw const (*this).field_types)
-            < vector::<FieldType, allocator<FieldType>>::size(&raw const (*supertype).field_types)
-        {
+        if vector::size(&raw const (*this).field_types) < vector::size(&raw const (*supertype).field_types) {
             vector::<FieldType, allocator<FieldType>>::insert_copy_with_last_field_type(
                 &raw mut (*this).field_types,
-                __wrap_iter::<*const FieldType>::from_ptr(vector::<FieldType, allocator<FieldType>>::end_mut(
-                    &raw mut (*this).field_types,
-                )),
-                vector::<FieldType, allocator<FieldType>>::begin(&raw const (*supertype).field_types)
-                    .add(generated_fields as isize),
-                vector::<FieldType, allocator<FieldType>>::end(&raw const (*supertype).field_types),
+                __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).field_types)),
+                vector::begin(&raw const (*supertype).field_types).add(generated_fields as isize),
+                vector::end(&raw const (*supertype).field_types),
             );
         }
     }
@@ -634,8 +650,8 @@ impl StructType {
     #[inline]
     pub unsafe fn canonicalize_indexes(this: *mut Self, canonical_indexes: *const vector<u32, allocator<u32>>) {
         for field_type in rt::each(
-            vector::<FieldType, allocator<FieldType>>::begin_mut(&raw mut (*this).field_types).__i,
-            vector::<FieldType, allocator<FieldType>>::end_mut(&raw mut (*this).field_types).__i,
+            vector::begin_mut(&raw mut (*this).field_types).__i,
+            vector::end_mut(&raw mut (*this).field_types).__i,
         ) {
             FieldType::canonicalize_indexes(field_type, canonical_indexes);
         }
@@ -653,28 +669,22 @@ impl StructType {
         supertype: ModuleTypeIndex,
     ) {
         // If this fails, we need to constrain vector sizes in the fuzzer domains.
-        let field_count = vector::<FieldType, allocator<FieldType>>::size(&raw const (*this).field_types) as u32;
+        // DCHECK_GE(V8_MAX_WASM_STRUCT_FIELDS, field_types.size());
+        let field_count = vector::size(&raw const (*this).field_types) as u32;
         // Offsets are not used and never accessed, hence we can pass nullptr.
-        let no_offsets: *mut u32 = std::ptr::null_mut::<u32>();
+        let no_offsets: *mut u32 = ptr::null_mut();
         let reps = Zone::allocate_array::<ValueType>(zone, field_count as usize);
-        let mutabilities = Zone::allocate_array_2::<bool>(zone, field_count as usize);
+        let mutabilities = Zone::allocate_array::<bool>(zone, field_count as usize);
         for i in 0..field_count {
-            *reps.offset(i as isize) = ValType::value_type(
-                &raw const (*vector::<FieldType, allocator<FieldType>>::index(
-                    &raw const (*this).field_types,
-                    i as usize,
-                ))
-                .val_type,
-            );
-            *mutabilities.offset(i as isize) =
-                (*vector::<FieldType, allocator<FieldType>>::index(&raw const (*this).field_types, i as usize))
-                    .mutability;
+            *reps.offset(i as isize) =
+                ValType::value_type(&raw const (*vector::index(&raw const (*this).field_types, i as usize)).val_type);
+            *mutabilities.offset(i as isize) = (*vector::index(&raw const (*this).field_types, i as usize)).mutability;
         }
         let is_descriptor = false; // TODO(403372470): Add support.
         // TODO(42204563): Add support for SharedFlag{true}.
         WasmModuleBuilder::add_struct_type(
             builder,
-            Zone::make::<struct_types::StructType>(
+            Zone::make(
                 zone,
                 struct_types::StructType::new(
                     field_count,
@@ -693,15 +703,9 @@ impl StructType {
     #[inline]
     pub unsafe fn print(this: *const Self, os: *mut ostream) {
         print_str(
-            print_field_type::<FieldType>(
+            ostreams::print_field_type(
                 print_str(os, c"struct(".as_ptr()),
-                PrintIteratorRange::<__wrap_iter<*const FieldType>>::without_brackets(&mut print_collection::<
-                    *const vector<FieldType, allocator<FieldType>>,
-                    __wrap_iter<*const FieldType>,
-                    vector<FieldType, allocator<FieldType>>,
-                >(
-                    &raw const (*this).field_types,
-                )),
+                PrintIteratorRange::without_brackets(&mut print_collection_vector(&raw const (*this).field_types)),
             ),
             c")".as_ptr(),
         );
@@ -718,7 +722,6 @@ rt::forward!(StructType as AdaptToSupertype: adapt_to_supertype(this: *mut Self,
 rt::forward!(StructType as CanonicalizeIndexes: canonicalize_indexes(this: *mut Self, canonical_indexes: *const vector<u32, allocator<u32>>) = Self::canonicalize_indexes);
 rt::forward!(StructType as RefTypeKind: ref_type_kind() -> value_type::RefTypeKind = Self::ref_type_kind);
 rt::forward!(StructType as BuildType: build_type(this: *const Self, zone: *mut Zone, builder: *mut WasmModuleBuilder, is_final: bool, supertype: ModuleTypeIndex) = Self::build_type);
-rt::forward!(StructType as Print: print(this: *const Self, os: *mut ostream) = Self::print);
 
 /// `arraytype` in the spec.
 #[repr(C)]
@@ -770,7 +773,7 @@ impl ArrayType {
     ) {
         WasmModuleBuilder::add_array_type(
             builder,
-            Zone::make::<struct_types::ArrayType>(
+            Zone::make(
                 zone,
                 struct_types::ArrayType::new(
                     ValType::value_type(&raw const (*this).field_type.val_type),
@@ -785,10 +788,7 @@ impl ArrayType {
 
     #[inline]
     pub unsafe fn print(this: *const Self, os: *mut ostream) {
-        print_str(
-            print_array_type::<FieldType>(print_str(os, c"array(".as_ptr()), &raw const (*this).field_type),
-            c")".as_ptr(),
-        );
+        print_str(print_field_type(print_str(os, c"array(".as_ptr()), &raw const (*this).field_type), c")".as_ptr());
     }
 }
 
@@ -797,7 +797,6 @@ rt::forward!(ArrayType as FixupRefTypes: fixup_ref_types(this: *mut Self, availa
 rt::forward!(ArrayType as AdaptToSupertype: adapt_to_supertype(this: *mut Self, supertype: *const Self, available_ref_types: *const vector<value_type::RefTypeKind, allocator<value_type::RefTypeKind>>, previous_types: *const vector<*const SubType, allocator<*const SubType>>) = Self::adapt_to_supertype);
 rt::forward!(ArrayType as CanonicalizeIndexes: canonicalize_indexes(this: *mut Self, canonical_indexes: *const vector<u32, allocator<u32>>) = Self::canonicalize_indexes);
 rt::forward!(ArrayType as BuildType: build_type(this: *const Self, zone: *mut Zone, builder: *mut WasmModuleBuilder, is_final: bool, supertype: ModuleTypeIndex) = Self::build_type);
-rt::forward!(ArrayType as Print: print(this: *const Self, os: *mut ostream) = Self::print);
 
 /// `functype` in the spec.
 #[repr(C)]
@@ -811,37 +810,37 @@ impl FunctionType {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            params: vector::<ValType, allocator<ValType>>::new_copy(&raw const (*other).params),
-            returns: vector::<ValType, allocator<ValType>>::new_copy(&raw const (*other).returns),
+            params: vector::new_copy(&raw const (*other).params),
+            returns: vector::new_copy(&raw const (*other).returns),
         }
     }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            params: vector::<ValType, allocator<ValType>>::new_move(&raw mut (*other).params),
-            returns: vector::<ValType, allocator<ValType>>::new_move(&raw mut (*other).returns),
+            params: vector::new_move(&raw mut (*other).params),
+            returns: vector::new_move(&raw mut (*other).returns),
         }
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        vector::<ValType, allocator<ValType>>::assign_move(&raw mut (*this).params, &raw mut (*other).params);
-        vector::<ValType, allocator<ValType>>::assign_move(&raw mut (*this).returns, &raw mut (*other).returns);
+        vector::assign_move(&raw mut (*this).params, &raw mut (*other).params);
+        vector::assign_move(&raw mut (*this).returns, &raw mut (*other).returns);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<ValType, allocator<ValType>>::destroy(&raw mut (*this).returns);
-        vector::<ValType, allocator<ValType>>::destroy(&raw mut (*this).params);
+        vector::destroy(&raw mut (*this).returns);
+        vector::destroy(&raw mut (*this).params);
     }
 }
 
 rt::forward!(FunctionType as NewWithZone<*const FunctionType, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(FunctionType as NewWithZone<*mut FunctionType, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(FunctionType as AssignMove<*mut FunctionType, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(FunctionType as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(FunctionType as OpAssign<*mut FunctionType, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(FunctionType as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl FunctionType {
     #[inline]
@@ -853,16 +852,13 @@ impl FunctionType {
         available_ref_types: *const vector<value_type::RefTypeKind, allocator<value_type::RefTypeKind>>,
         recgroup_start: u32,
     ) {
-        for t in rt::each(
-            vector::<ValType, allocator<ValType>>::begin_mut(&raw mut (*this).params).__i,
-            vector::<ValType, allocator<ValType>>::end_mut(&raw mut (*this).params).__i,
-        ) {
+        for t in rt::each(vector::begin_mut(&raw mut (*this).params).__i, vector::end_mut(&raw mut (*this).params).__i)
+        {
             ValType::fixup_ref_type(t, available_ref_types, recgroup_start);
         }
-        for t in rt::each(
-            vector::<ValType, allocator<ValType>>::begin_mut(&raw mut (*this).returns).__i,
-            vector::<ValType, allocator<ValType>>::end_mut(&raw mut (*this).returns).__i,
-        ) {
+        for t in
+            rt::each(vector::begin_mut(&raw mut (*this).returns).__i, vector::end_mut(&raw mut (*this).returns).__i)
+        {
             ValType::fixup_ref_type(t, available_ref_types, recgroup_start);
         }
     }
@@ -901,51 +897,41 @@ impl FunctionType {
         previous_types: *const vector<*const SubType, allocator<*const SubType>>,
     ) {
         // Adapt the overlapping prefix and resize to match the supertype's arity.
-        let generated = vector::<ValType, allocator<ValType>>::size(sub_vec)
-            .min(vector::<ValType, allocator<ValType>>::size(super_vec));
+        let generated = vector::size(sub_vec).min(vector::size(super_vec));
         for i in 0..generated {
             ValType::adapt_to_supertype(
-                vector::<ValType, allocator<ValType>>::index_mut(sub_vec, i),
-                vector::<ValType, allocator<ValType>>::index(super_vec, i),
+                vector::index_mut(sub_vec, i),
+                vector::index(super_vec, i),
                 variance,
                 available_ref_types,
                 previous_types,
             );
         }
-        if vector::<ValType, allocator<ValType>>::size(sub_vec) > vector::<ValType, allocator<ValType>>::size(super_vec)
-        {
-            vector::<ValType, allocator<ValType>>::erase_wrap_iter(
+        if vector::size(sub_vec) > vector::size(super_vec) {
+            vector::erase_wrap_iter(
                 sub_vec,
-                __wrap_iter::<*const ValType>::from_ptr(
-                    vector::<ValType, allocator<ValType>>::begin_mut(sub_vec)
-                        .add(vector::<ValType, allocator<ValType>>::size(super_vec) as isize),
-                ),
-                __wrap_iter::<*const ValType>::from_ptr(vector::<ValType, allocator<ValType>>::end_mut(sub_vec)),
+                __wrap_iter::from_ptr(vector::begin_mut(sub_vec).add(vector::size(super_vec) as isize)),
+                __wrap_iter::from_ptr(vector::end_mut(sub_vec)),
             );
-        } else if vector::<ValType, allocator<ValType>>::size(sub_vec)
-            < vector::<ValType, allocator<ValType>>::size(super_vec)
-        {
+        } else if vector::size(sub_vec) < vector::size(super_vec) {
             vector::<ValType, allocator<ValType>>::insert_copy_with_last_val_type(
                 sub_vec,
-                __wrap_iter::<*const ValType>::from_ptr(vector::<ValType, allocator<ValType>>::end_mut(sub_vec)),
-                vector::<ValType, allocator<ValType>>::begin(super_vec).add(generated as isize),
-                vector::<ValType, allocator<ValType>>::end(super_vec),
+                __wrap_iter::from_ptr(vector::end_mut(sub_vec)),
+                vector::begin(super_vec).add(generated as isize),
+                vector::end(super_vec),
             );
         }
     }
 
     #[inline]
     pub unsafe fn canonicalize_indexes(this: *mut Self, canonical_indexes: *const vector<u32, allocator<u32>>) {
-        for t in rt::each(
-            vector::<ValType, allocator<ValType>>::begin_mut(&raw mut (*this).params).__i,
-            vector::<ValType, allocator<ValType>>::end_mut(&raw mut (*this).params).__i,
-        ) {
+        for t in rt::each(vector::begin_mut(&raw mut (*this).params).__i, vector::end_mut(&raw mut (*this).params).__i)
+        {
             ValType::canonicalize_indexes(t, canonical_indexes);
         }
-        for t in rt::each(
-            vector::<ValType, allocator<ValType>>::begin_mut(&raw mut (*this).returns).__i,
-            vector::<ValType, allocator<ValType>>::end_mut(&raw mut (*this).returns).__i,
-        ) {
+        for t in
+            rt::each(vector::begin_mut(&raw mut (*this).returns).__i, vector::end_mut(&raw mut (*this).returns).__i)
+        {
             ValType::canonicalize_indexes(t, canonical_indexes);
         }
     }
@@ -960,55 +946,35 @@ impl FunctionType {
     ) {
         let mut sig_builder = SignatureBuilder::<FunctionSig, ValueType>::new(
             zone,
-            vector::<ValType, allocator<ValType>>::size(&raw const (*this).returns),
-            vector::<ValType, allocator<ValType>>::size(&raw const (*this).params),
+            vector::size(&raw const (*this).returns),
+            vector::size(&raw const (*this).params),
         );
-        for param in rt::values(
-            vector::<ValType, allocator<ValType>>::begin(&raw const (*this).params).__i,
-            vector::<ValType, allocator<ValType>>::end(&raw const (*this).params).__i,
-        ) {
-            SignatureBuilder::<FunctionSig, ValueType>::add_param(
-                &raw mut sig_builder,
-                ValType::value_type(&raw const param),
-            );
+        for param in
+            rt::values(vector::begin(&raw const (*this).params).__i, vector::end(&raw const (*this).params).__i)
+        {
+            SignatureBuilder::add_param(&raw mut sig_builder, ValType::value_type(&raw const param));
         }
-        for ret_ in rt::values(
-            vector::<ValType, allocator<ValType>>::begin(&raw const (*this).returns).__i,
-            vector::<ValType, allocator<ValType>>::end(&raw const (*this).returns).__i,
-        ) {
-            SignatureBuilder::<FunctionSig, ValueType>::add_return(
-                &raw mut sig_builder,
-                ValType::value_type(&raw const ret_),
-            );
+        for ret_ in
+            rt::values(vector::begin(&raw const (*this).returns).__i, vector::end(&raw const (*this).returns).__i)
+        {
+            SignatureBuilder::add_return(&raw mut sig_builder, ValType::value_type(&raw const ret_));
         }
-        let sig = SignatureBuilder::<FunctionSig, ValueType>::get(&raw const sig_builder);
+        let sig = SignatureBuilder::get(&raw const sig_builder);
         WasmModuleBuilder::force_add_signature(builder, sig, is_final, supertype);
     }
 
     #[inline]
     pub unsafe fn print(this: *const Self, os: *mut ostream) {
         print_str(
-            print_field_type::<ValType>(
+            ostreams::print_val_type(
                 print_str(
-                    print_field_type::<ValType>(
+                    ostreams::print_val_type(
                         print_str(os, c"func params (".as_ptr()),
-                        PrintIteratorRange::<__wrap_iter<*const ValType>>::without_brackets(&mut print_collection::<
-                            *const vector<ValType, allocator<ValType>>,
-                            __wrap_iter<*const ValType>,
-                            vector<ValType, allocator<ValType>>,
-                        >(
-                            &raw const (*this).params,
-                        )),
+                        PrintIteratorRange::without_brackets(&mut print_collection_vector(&raw const (*this).params)),
                     ),
                     c") returns (".as_ptr(),
                 ),
-                PrintIteratorRange::<__wrap_iter<*const ValType>>::without_brackets(&mut print_collection::<
-                    *const vector<ValType, allocator<ValType>>,
-                    __wrap_iter<*const ValType>,
-                    vector<ValType, allocator<ValType>>,
-                >(
-                    &raw const (*this).returns
-                )),
+                PrintIteratorRange::without_brackets(&mut print_collection_vector(&raw const (*this).returns)),
             ),
             c")".as_ptr(),
         );
@@ -1025,14 +991,13 @@ rt::forward!(FunctionType as FixupRefTypes: fixup_ref_types(this: *mut Self, ava
 rt::forward!(FunctionType as AdaptToSupertype: adapt_to_supertype(this: *mut Self, supertype: *const Self, available_ref_types: *const vector<value_type::RefTypeKind, allocator<value_type::RefTypeKind>>, previous_types: *const vector<*const SubType, allocator<*const SubType>>) = Self::adapt_to_supertype);
 rt::forward!(FunctionType as CanonicalizeIndexes: canonicalize_indexes(this: *mut Self, canonical_indexes: *const vector<u32, allocator<u32>>) = Self::canonicalize_indexes);
 rt::forward!(FunctionType as BuildType: build_type(this: *const Self, zone: *mut Zone, builder: *mut WasmModuleBuilder, is_final: bool, supertype: ModuleTypeIndex) = Self::build_type);
-rt::forward!(FunctionType as Print: print(this: *const Self, os: *mut ostream) = Self::print);
 
-pub unsafe fn print_function_type(
+pub unsafe fn print_function_type_variant(
     os: *mut ostream,
     type_: *const variant_3<8, CopyAssignmentArrayType>,
 ) -> *mut ostream {
     // Call operator<< on the contained type.
-    visit_function_type::<PrintFunctionTypeClosure>(&mut PrintFunctionTypeClosure { os }, type_);
+    visit_function_type(&mut PrintFunctionTypeClosure { os }, type_);
     os
 }
 
@@ -1046,15 +1011,19 @@ impl PrintFunctionTypeClosure {
     #[inline]
     pub unsafe fn call<t_auto: Copy>(this: *const Self, t: *const t_auto)
     where
-        t_auto: Print,
+        *mut ostream: OpShl<t_auto>,
     {
-        print_array_type::<t_auto>((*this).os, t);
+        <*mut ostream as OpShl<t_auto>>::op_shl((*this).os, t);
     }
+}
+
+pub trait OpShl<T>: Sized {
+    unsafe fn op_shl(os: *mut ostream, t: *const T) -> *mut ostream;
 }
 
 impl<t_auto: Copy> CallWithAlt<*const t_auto, t_auto, 0, (), 0, 0> for PrintFunctionTypeClosure
 where
-    t_auto: Print,
+    *mut ostream: OpShl<t_auto>,
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, t: *const t_auto) { PrintFunctionTypeClosure::call::<t_auto>(this, t) }
@@ -1092,7 +1061,7 @@ impl SubType {
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        variant_3::<8, CopyAssignmentArrayType>::construct_move(&raw mut (*this).type_, &raw mut (*other).type_);
+        variant_3::construct_move(&raw mut (*this).type_, &raw mut (*other).type_);
         (*this).is_final = (*other).is_final;
         (*this).supertype = (*other).supertype;
         (*this).supertype_in_recgroup = (*other).supertype_in_recgroup;
@@ -1110,13 +1079,13 @@ impl SubType {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { variant_3::<8, CopyAssignmentArrayType>::destroy(&raw mut (*this).type_); }
+    pub unsafe fn destroy(this: *mut Self) { variant_3::destroy(&raw mut (*this).type_); }
 }
 
-rt::forward!(SubType as ConstructMove<*const SubType, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(SubType as ConstructMove<*mut SubType, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(SubType as AssignMove<*mut SubType, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(SubType as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(SubType as Ctor<*const SubType, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(SubType as Ctor<*mut SubType, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(SubType as OpAssign<*mut SubType, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(SubType as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl SubType {
     /// Construction only passes the first three fields.
@@ -1127,7 +1096,7 @@ impl SubType {
         is_final: bool,
         supertype: u32,
     ) {
-        variant_3::<8, CopyAssignmentArrayType>::construct_move(&raw mut (*this).type_, type_);
+        variant_3::construct_move(&raw mut (*this).type_, type_);
         (*this).is_final = is_final;
         (*this).supertype = supertype;
         (*this).supertype_in_recgroup = optional::<u32>::new_2();
@@ -1170,39 +1139,38 @@ impl SubType {
             let kind = Self::ref_type_kind(this);
             rt::object!(SmallVector<u32, 16>, candidates = <SmallVector<u32, 16>>::construct::<{ INLINE_SIZE_16 }>());
             let mut i: u32 = 0;
-            while (i as usize) < vector::<*const Self, allocator<*const Self>>::size(previous_types) {
-                let cand = *vector::<*const Self, allocator<*const Self>>::index(previous_types, i as usize);
+            while (i as usize) < vector::size(previous_types) {
+                let cand = *vector::index(previous_types, i as usize);
                 if !(*cand).is_final
                     && (*cand).subtyping_depth < V8_MAX_RTT_SUBTYPING_DEPTH
                     && Self::ref_type_kind(cand) == kind
                 {
-                    <SmallVector<u32, 16>>::push_back(candidates, i);
+                    SmallVector::push_back(candidates, i);
                 }
                 i = i.wrapping_add(1);
             }
-            if <SmallVector<u32, 16>>::empty(candidates) {
+            if SmallVector::empty(candidates) {
                 (*this).supertype = NO_SUPER_TYPE.base.index;
             } else {
-                (*this).supertype = *<SmallVector<u32, 16>>::index_mut(
+                (*this).supertype = *SmallVector::index_mut(
                     candidates,
-                    rt::rem((*this).supertype as usize, <SmallVector<u32, 16>>::size(candidates)),
+                    rt::rem((*this).supertype as usize, SmallVector::size(candidates)),
                 );
-                let mut super_ =
-                    *vector::<*const Self, allocator<*const Self>>::index(previous_types, (*this).supertype as usize);
+                let mut super_ = *vector::index(previous_types, (*this).supertype as usize);
                 (*this).subtyping_depth = (*super_).subtyping_depth.wrapping_add(1);
                 if (*this).supertype >= recgroup_start {
                     (*this).supertype_in_recgroup =
-                        optional::<u32>::from_v((*this).supertype.wrapping_sub(recgroup_start));
+                        optional::from_value((*this).supertype.wrapping_sub(recgroup_start));
                 }
                 // Adapt to the supertype before fixing up reference types so that any
                 // fields/parameters/returns added by subtyping are also fixed up.
-                visit::<SubTypeFixupClosure, 1, 2>(
+                visit::<_, 1, 2>(
                     &mut SubTypeFixupClosure { super_: &raw mut super_, available_ref_types, previous_types },
                     &raw mut (*this).type_,
                 );
             }
         }
-        visit::<SubTypeFixupClosure_2, 0, 0>(
+        visit(
             &mut SubTypeFixupClosure_2 { available_ref_types, recgroup_start: &raw mut recgroup_start },
             &raw mut (*this).type_,
         );
@@ -1226,7 +1194,7 @@ impl SubTypeFixupClosure {
     {
         <T as AdaptToSupertype>::adapt_to_supertype(
             t,
-            get_3::<variant_3<8, CopyAssignmentArrayType>, T, N>(&raw const (**(*this).super_).type_),
+            get_3::<T, _, N>(&raw const (**(*this).super_).type_),
             (*this).available_ref_types,
             (*this).previous_types,
         );
@@ -1258,12 +1226,11 @@ impl SubType {
         {
             // Update the supertype index to the canonical index from an earlier
             // recgroup.
-            (*this).supertype = *vector::<u32, allocator<u32>>::index(canonical_indexes, (*this).supertype as usize);
+            rt::dcheck!(((*this).supertype as usize) < vector::<u32, allocator<u32>>::size_u32(canonical_indexes));
+            (*this).supertype =
+                *vector::<u32, allocator<u32>>::index_u32(canonical_indexes, (*this).supertype as usize);
         }
-        visit::<CanonicalizeIndexesClosure, 0, 0>(
-            &mut CanonicalizeIndexesClosure { canonical_indexes },
-            &raw mut (*this).type_,
-        );
+        visit(&mut CanonicalizeIndexesClosure { canonical_indexes }, &raw mut (*this).type_);
     }
 }
 
@@ -1286,7 +1253,7 @@ impl CanonicalizeIndexesClosure {
 impl SubType {
     #[inline]
     pub unsafe fn build_type(this: *const Self, mut zone: *mut Zone, mut builder: *mut WasmModuleBuilder) {
-        visit_function_type::<BuildTypeClosure>(
+        visit_function_type(
             &mut BuildTypeClosure { this_: this, zone: &raw mut zone, builder: &raw mut builder },
             &raw const (*this).type_,
         );
@@ -1327,14 +1294,14 @@ impl SubType {
             print_str(
                 ostream::shl_u32(
                     print_str(os, c"sub rec ".as_ptr()),
-                    *optional::<u32>::value(&raw const (*this).supertype_in_recgroup),
+                    *optional::value(&raw const (*this).supertype_in_recgroup),
                 ),
                 c" ".as_ptr(),
             );
         } else if (*this).supertype != NO_SUPER_TYPE.base.index {
             print_str(ostream::shl_u32(print_str(os, c"sub ".as_ptr()), (*this).supertype), c" ".as_ptr());
         }
-        print_function_type(os, &raw const (*this).type_);
+        print_function_type_variant(os, &raw const (*this).type_);
     }
 }
 
@@ -1422,8 +1389,6 @@ where
     unsafe fn call(this: *const Self, t: *const t_auto) { BuildTypeClosure::call::<t_auto>(this, t) }
 }
 
-rt::forward!(SubType as Print: print(this: *const Self, os: *mut ostream) = Self::print);
-
 impl RefType {
     pub unsafe fn adapt_to_supertype(
         this: *mut Self,
@@ -1442,50 +1407,36 @@ impl RefType {
             (*this).nullable = Nullability::Nullable;
         }
         let super_heap = Self::value_type(super_ref).heap_type();
-        let sub_idx = get_if_mut_u32(&raw mut (*this).heap_type);
+        let sub_idx = get_if_mut_2::<u32, _, _>(&raw mut (*this).heap_type);
         if !sub_idx.is_null() {
             rt::object!(SmallVector<u32, 8>, candidates = <SmallVector<u32, 8>>::construct::<{ INLINE_SIZE_8 }>());
-            let super_idx = get_if_u32(&raw const (*super_ref).heap_type);
+            let super_idx = get_if_generic_kind_u32(&raw const (*super_ref).heap_type);
             if !super_idx.is_null() {
-                <SmallVector<u32, 8>>::push_back(candidates, *super_idx);
+                SmallVector::push_back(candidates, *super_idx);
                 if matches!(variance, Variance::Covariant) {
                     // Collect all earlier types that transitively have `*super_idx` as a
                     // supertype.
                     let mut i = (*super_idx).wrapping_add(1);
-                    while (i as usize) < vector::<*const SubType, allocator<*const SubType>>::size(previous_types) {
-                        let mut cur =
-                            (**vector::<*const SubType, allocator<*const SubType>>::index(previous_types, i as usize))
-                                .supertype;
+                    while (i as usize) < vector::size(previous_types) {
+                        let mut cur = (**vector::index(previous_types, i as usize)).supertype;
                         while cur != NO_SUPER_TYPE.base.index {
                             if cur == *super_idx {
-                                <SmallVector<u32, 8>>::push_back(candidates, i);
+                                SmallVector::push_back(candidates, i);
                                 break;
                             }
-                            cur = (**vector::<*const SubType, allocator<*const SubType>>::index(
-                                previous_types,
-                                cur as usize,
-                            ))
-                            .supertype;
+                            cur = (**vector::index(previous_types, cur as usize)).supertype;
                         }
                         i = i.wrapping_add(1);
                     }
                 } else {
+                    rt::dcheck!(matches!(variance, Variance::Contravariant));
                     // If `*super_idx` is not a forward reference within the supertype's
                     // recgroup, collect all of its transitive supertypes.
-                    if (*super_idx as usize) < vector::<*const SubType, allocator<*const SubType>>::size(previous_types)
-                    {
-                        let mut cur = (**vector::<*const SubType, allocator<*const SubType>>::index(
-                            previous_types,
-                            *super_idx as usize,
-                        ))
-                        .supertype;
+                    if (*super_idx as usize) < vector::size(previous_types) {
+                        let mut cur = (**vector::index(previous_types, *super_idx as usize)).supertype;
                         while cur != NO_SUPER_TYPE.base.index {
-                            <SmallVector<u32, 8>>::push_back(candidates, cur);
-                            cur = (**vector::<*const SubType, allocator<*const SubType>>::index(
-                                previous_types,
-                                cur as usize,
-                            ))
-                            .supertype;
+                            SmallVector::push_back(candidates, cur);
+                            cur = (**vector::index(previous_types, cur as usize)).supertype;
                         }
                     }
                 }
@@ -1495,34 +1446,27 @@ impl RefType {
                 // struct/array/func type refining `any`, `eq`, `struct`, `array`, or
                 // `func`).
                 let mut i: u32 = 0;
-                while (i as usize)
-                    < vector::<value_type::RefTypeKind, allocator<value_type::RefTypeKind>>::size(available_ref_types)
-                {
+                while (i as usize) < vector::size(available_ref_types) {
                     let cand_heap = HeapType::index(
                         ModuleTypeIndex { base: TypeIndex { index: i } },
                         (*this).shared,
-                        *vector::<value_type::RefTypeKind, allocator<value_type::RefTypeKind>>::index(
-                            available_ref_types,
-                            i as usize,
-                        ),
+                        *vector::index(available_ref_types, i as usize),
                         Exactness::AnySubtype,
                     );
                     let match_: bool = if matches!(variance, Variance::Covariant) {
-                        is_heap_subtype_of(cand_heap, super_heap, std::ptr::null::<WasmModule>())
+                        is_heap_subtype_of(cand_heap, super_heap, ptr::null())
                     } else {
-                        is_heap_subtype_of(super_heap, cand_heap, std::ptr::null::<WasmModule>())
+                        is_heap_subtype_of(super_heap, cand_heap, ptr::null())
                     };
                     if match_ {
-                        <SmallVector<u32, 8>>::push_back(candidates, i);
+                        SmallVector::push_back(candidates, i);
                     }
                     i = i.wrapping_add(1);
                 }
             }
-            if !<SmallVector<u32, 8>>::empty(candidates) {
-                *sub_idx = *<SmallVector<u32, 8>>::index_mut(
-                    candidates,
-                    rt::rem(*sub_idx as usize, <SmallVector<u32, 8>>::size(candidates)),
-                );
+            if !SmallVector::empty(candidates) {
+                *sub_idx =
+                    *SmallVector::index_mut(candidates, rt::rem(*sub_idx as usize, SmallVector::size(candidates)));
                 return;
             }
         }
@@ -1530,12 +1474,11 @@ impl RefType {
         // matched (e.g. `super_ref` is `i31`, `none`, `extern`, or contravariant from
         // an abstract supertype). Pick a matching abstract heap type using a
         // deterministic seed derived from `this`.
-        let seed: u32 =
-            if holds_alternative::<variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>, 1>((*this).heap_type) {
-                *get_mut_4::<GenericKind, u32>(&raw mut (*this).heap_type)
-            } else {
-                Self::value_type(this).base.standard_type() as u32
-            };
+        let seed: u32 = if holds_alternative_2::<_, _, 1>((*this).heap_type) {
+            *get_mut_4(&raw mut (*this).heap_type)
+        } else {
+            Self::value_type(this).base.standard_type() as u32
+        };
         rt::object!(SmallVector<u32, 8>, generic_candidates = <SmallVector<u32, 8>>::construct::<{ INLINE_SIZE_8 }>());
         for cand in rt::values(
             array::<u32, 12>::begin(ALL_GENERIC_KINDS.p()).__i,
@@ -1543,20 +1486,18 @@ impl RefType {
         ) {
             let cand_heap = HeapType::generic(cand, (*this).shared);
             let match_: bool = if matches!(variance, Variance::Covariant) {
-                is_heap_subtype_of(cand_heap, super_heap, std::ptr::null::<WasmModule>())
+                is_heap_subtype_of(cand_heap, super_heap, ptr::null())
             } else {
-                is_heap_subtype_of(super_heap, cand_heap, std::ptr::null::<WasmModule>())
+                is_heap_subtype_of(super_heap, cand_heap, ptr::null())
             };
             if match_ {
-                <SmallVector<u32, 8>>::push_back(generic_candidates, cand);
+                SmallVector::push_back(generic_candidates, cand);
             }
         }
-        variant_2::<__traits_2<GenericKind, u32>, UnionGenericKind>::assign::<GenericKind, 0, *mut GenericKind>(
+        // DCHECK(!generic_candidates.empty());
+        variant_2::assign::<*mut GenericKind, _, 0>(
             &raw mut (*this).heap_type,
-            <SmallVector<u32, 8>>::index_mut(
-                generic_candidates,
-                rt::rem(seed as usize, <SmallVector<u32, 8>>::size(generic_candidates)),
-            ),
+            SmallVector::index_mut(generic_candidates, rt::rem(seed as usize, SmallVector::size(generic_candidates))),
         );
     }
 }
@@ -1574,35 +1515,29 @@ pub struct RecursionGroup {
 impl RecursionGroup {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            types: vector::<SubType, allocator<SubType>>::new_copy_vector_5(&raw const (*other).types),
-            single_type: (*other).single_type,
-        }
+        Self { types: vector::new_copy_vector_4(&raw const (*other).types), single_type: (*other).single_type }
     }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self {
-            types: vector::<SubType, allocator<SubType>>::new_move(&raw mut (*other).types),
-            single_type: (*other).single_type,
-        }
+        Self { types: vector::new_move(&raw mut (*other).types), single_type: (*other).single_type }
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        vector::<SubType, allocator<SubType>>::assign_move_move(&raw mut (*this).types, &raw mut (*other).types);
+        vector::assign_move_move(&raw mut (*this).types, &raw mut (*other).types);
         (*this).single_type = (*other).single_type;
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::<SubType, allocator<SubType>>::destroy_2(&raw mut (*this).types); }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy_2(&raw mut (*this).types); }
 }
 
 rt::forward!(RecursionGroup as NewWithZone<*const RecursionGroup, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(RecursionGroup as NewWithZone<*mut RecursionGroup, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(RecursionGroup as AssignMove<*mut RecursionGroup, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(RecursionGroup as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(RecursionGroup as OpAssign<*mut RecursionGroup, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(RecursionGroup as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl RecursionGroup {
     #[inline]
@@ -1611,34 +1546,25 @@ impl RecursionGroup {
         available_ref_types: *mut vector<value_type::RefTypeKind, allocator<value_type::RefTypeKind>>,
         previous_types: *mut vector<*const SubType, allocator<*const SubType>>,
     ) {
-        let recgroup_start = checked_cast_u32_usize(vector::<
-            value_type::RefTypeKind,
-            allocator<value_type::RefTypeKind>,
-        >::size(available_ref_types));
-        for type_ in rt::each(
-            vector::<SubType, allocator<SubType>>::begin_mut(&raw mut (*this).types).__i,
-            vector::<SubType, allocator<SubType>>::end_mut(&raw mut (*this).types).__i,
-        ) {
-            vector::<value_type::RefTypeKind, allocator<value_type::RefTypeKind>>::push_back_move_3(
-                available_ref_types,
-                SubType::ref_type_kind(type_),
-            );
+        let recgroup_start = checked_cast_u32_usize(vector::size(available_ref_types));
+        for type_ in
+            rt::each(vector::begin_mut(&raw mut (*this).types).__i, vector::end_mut(&raw mut (*this).types).__i)
+        {
+            vector::push_back(available_ref_types, SubType::ref_type_kind(type_));
         }
-        for type_ in rt::each(
-            vector::<SubType, allocator<SubType>>::begin_mut(&raw mut (*this).types).__i,
-            vector::<SubType, allocator<SubType>>::end_mut(&raw mut (*this).types).__i,
-        ) {
+        for type_ in
+            rt::each(vector::begin_mut(&raw mut (*this).types).__i, vector::end_mut(&raw mut (*this).types).__i)
+        {
             SubType::fixup(type_, available_ref_types, previous_types, recgroup_start);
-            vector::<*const SubType, allocator<*const SubType>>::push_back_move(previous_types, type_);
+            vector::<*const SubType, allocator<*const SubType>>::push_back(previous_types, type_);
         }
     }
 
     #[inline]
     pub unsafe fn canonicalize_indexes(this: *mut Self, canonical_indexes: *const vector<u32, allocator<u32>>) {
-        for type_ in rt::each(
-            vector::<SubType, allocator<SubType>>::begin_mut(&raw mut (*this).types).__i,
-            vector::<SubType, allocator<SubType>>::end_mut(&raw mut (*this).types).__i,
-        ) {
+        for type_ in
+            rt::each(vector::begin_mut(&raw mut (*this).types).__i, vector::end_mut(&raw mut (*this).types).__i)
+        {
             SubType::canonicalize_indexes(type_, canonical_indexes);
         }
     }
@@ -1646,17 +1572,13 @@ impl RecursionGroup {
     #[inline]
     pub unsafe fn build_types(this: *const Self, zone: *mut Zone, builder: *mut WasmModuleBuilder) {
         if (*this).single_type {
-            SubType::build_type(
-                vector::<SubType, allocator<SubType>>::index(&raw const (*this).types, 0),
-                zone,
-                builder,
-            );
+            // DCHECK_EQ(1, types.size());
+            SubType::build_type(vector::index(&raw const (*this).types, 0), zone, builder);
         } else {
             WasmModuleBuilder::start_recursive_type_group(builder);
-            for type_ in rt::each(
-                vector::<SubType, allocator<SubType>>::begin(&raw const (*this).types).__i,
-                vector::<SubType, allocator<SubType>>::end(&raw const (*this).types).__i,
-            ) {
+            for type_ in
+                rt::each(vector::begin(&raw const (*this).types).__i, vector::end(&raw const (*this).types).__i)
+            {
                 SubType::build_type(type_, zone, builder);
             }
             WasmModuleBuilder::end_recursive_type_group(builder);
@@ -1668,15 +1590,9 @@ impl RecursionGroup {
         // Note: {single_type} is not included here because it makes no difference
         // for canonicalization.
         print_str(
-            print_field_type::<SubType>(
+            ostreams::print_sub_type(
                 print_str(os, c"recgroup(".as_ptr()),
-                PrintIteratorRange::<__wrap_iter<*const SubType>>::without_brackets(&mut print_collection::<
-                    *const vector<SubType, allocator<SubType>>,
-                    __wrap_iter<*const SubType>,
-                    vector<SubType, allocator<SubType>>,
-                >(
-                    &raw const (*this).types
-                )),
+                PrintIteratorRange::without_brackets(&mut print_collection_vector(&raw const (*this).types)),
             ),
             c")".as_ptr(),
         );
@@ -1688,8 +1604,6 @@ impl rt::Destroy for RecursionGroup {
     unsafe fn destroy(this: *mut RecursionGroup) { RecursionGroup::destroy(this) }
 }
 
-rt::forward!(RecursionGroup as Print: print(this: *const Self, os: *mut ostream) = Self::print);
-
 /// A module with a number of types organized in recursion groups.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1700,36 +1614,27 @@ pub struct Module {
 impl Module {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            rec_groups: vector::<RecursionGroup, allocator<RecursionGroup>>::new_copy_vector_2(
-                &raw const (*other).rec_groups,
-            ),
-        }
+        Self { rec_groups: vector::new_copy_vector(&raw const (*other).rec_groups) }
     }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { rec_groups: vector::<RecursionGroup, allocator<RecursionGroup>>::new_move(&raw mut (*other).rec_groups) }
+        Self { rec_groups: vector::new_move(&raw mut (*other).rec_groups) }
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        vector::<RecursionGroup, allocator<RecursionGroup>>::assign_move_move(
-            &raw mut (*this).rec_groups,
-            &raw mut (*other).rec_groups,
-        );
+        vector::assign_move_move(&raw mut (*this).rec_groups, &raw mut (*other).rec_groups);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<RecursionGroup, allocator<RecursionGroup>>::destroy_2(&raw mut (*this).rec_groups);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy_2(&raw mut (*this).rec_groups); }
 }
 
 rt::forward!(Module as NewWithZone<*mut Module, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(Module as AssignMove<*mut Module, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(Module as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Module as OpAssign<*mut Module, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(Module as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Module {
     #[inline]
@@ -1740,8 +1645,8 @@ impl Module {
             previous_types = vector::<*const SubType, allocator<*const SubType>>::new()
         );
         for rec_group in rt::each(
-            vector::<RecursionGroup, allocator<RecursionGroup>>::begin_mut(&raw mut (*this).rec_groups).__i,
-            vector::<RecursionGroup, allocator<RecursionGroup>>::end_mut(&raw mut (*this).rec_groups).__i,
+            vector::begin_mut(&raw mut (*this).rec_groups).__i,
+            vector::end_mut(&raw mut (*this).rec_groups).__i,
         ) {
             RecursionGroup::update_available_types_and_fixup(
                 rec_group,
@@ -1753,10 +1658,9 @@ impl Module {
 
     #[inline]
     pub unsafe fn build_types(this: *const Self, zone: *mut Zone, builder: *mut WasmModuleBuilder) {
-        for rec_group in rt::each(
-            vector::<RecursionGroup, allocator<RecursionGroup>>::begin(&raw const (*this).rec_groups).__i,
-            vector::<RecursionGroup, allocator<RecursionGroup>>::end(&raw const (*this).rec_groups).__i,
-        ) {
+        for rec_group in
+            rt::each(vector::begin(&raw const (*this).rec_groups).__i, vector::end(&raw const (*this).rec_groups).__i)
+        {
             RecursionGroup::build_types(rec_group, zone, builder);
         }
     }
@@ -1777,7 +1681,7 @@ pub struct PrintRecgroupsWithSameId {
 pub unsafe fn print_print_recgroups_with_same_id(os: *mut ostream, p: *const PrintRecgroupsWithSameId) -> *mut ostream {
     let mut begin = MapCanonicalTypeIndex::begin((*p).canonical_types);
     let end = MapCanonicalTypeIndex::end((*p).canonical_types);
-    while ne_tree_const_iterator::<string, CanonicalTypeIndex, TreeNodeCanonicalTypeIndex>(begin, end) {
+    while ne_tree_const_iterator(begin, end) {
         let parts = MapConstIteratorCanonicalTypeIndex::deref(&raw const begin);
         let str_ = &raw const (*parts).first;
         let id = &raw const (*parts).second;
@@ -1789,7 +1693,7 @@ pub unsafe fn print_print_recgroups_with_same_id(os: *mut ostream, p: *const Pri
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const PrintRecgroupsWithSameId>: print_opcode(os: Self, p: *const PrintRecgroupsWithSameId) -> Self = print_print_recgroups_with_same_id);
+rt::forward!(*mut ostream as operator::OpShl<*const PrintRecgroupsWithSameId>: op_shl(os: Self, p: *const PrintRecgroupsWithSameId) -> Self = print_print_recgroups_with_same_id);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1870,7 +1774,7 @@ pub static TYPE_CANONICALIZER_TEST_VTABLE: rt::Const<(
     rt::VTableOf {
         offsets: [offset_of!(TypeCanonicalizerTest, base_instantiation_type) as isize],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TypeCanonicalizerTestVtable {
             destroy: TypeCanonicalizerTest::destroy,
             delete: |p0| unsafe {
@@ -1902,7 +1806,7 @@ pub static TYPE_CANONICALIZER_TEST_VTABLE: rt::Const<(
             -(offset_of!(TypeCanonicalizerTest, base_instantiation_type) as isize),
         ],
         offset_to_top: -(offset_of!(TypeCanonicalizerTest, base_instantiation_type) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 TypeCanonicalizerTest::destroy(
@@ -1940,7 +1844,7 @@ static TYPE_CANONICALIZER_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [128],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GoogleTestFixtureAdapterVtable::<TestWithPlatform> {
             destroy: GoogleTestFixtureAdapter::<TestWithPlatform>::destroy,
             delete: |p0| unsafe {
@@ -1956,7 +1860,7 @@ static TYPE_CANONICALIZER_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [-128, -128, -128],
         offset_to_top: -128,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 GoogleTestFixtureAdapter::<TestWithPlatform>::destroy(
@@ -1998,7 +1902,7 @@ pub unsafe fn arbitrary_module(ret: *mut Domain<Module>) {
     // absheaptype
     rt::object!(
         ElementOfImplGenericKind,
-        abs_heap_type_domain = element_of_array::<ElementOfImplGenericKind, 12>(*ALL_GENERIC_KINDS.p())
+        abs_heap_type_domain = element_of_array::<12, ElementOfImplGenericKind>(*ALL_GENERIC_KINDS.p())
     );
     // heaptype ::= absheaptype | typeidx
     rt::local!(heap_type_domain, VariantOfImplGenericKind);
@@ -2007,7 +1911,7 @@ pub unsafe fn arbitrary_module(ret: *mut Domain<Module>) {
         rt::temp!(t_2, InRangeImpl<u32>);
         *t.p() = ElementOfImplGenericKind::new_copy(abs_heap_type_domain);
         variant_of_generic_kind_2(heap_type_domain, t.live(), {
-            in_range::<u32>(t_2.p(), 0, MAX_INT as u32);
+            in_range(t_2.p(), 0, MAX_INT as u32);
             t_2.live()
         });
     }
@@ -2029,11 +1933,11 @@ pub unsafe fn arbitrary_module(ret: *mut Domain<Module>) {
             t.live(),
             /* fuzztest::Arbitrary<bool>(), */
             {
-                just::<SharedFlag>(t_2.p(), SharedFlag::new(false));
+                just(t_2.p(), SharedFlag::new(false));
                 t_2.live()
             },
             {
-                element_of::<Nullability>(
+                element_of(
                     t_4.p(),
                     initializer_list::<Nullability>::of({
                         t_3 = [Nullability::Nullable, Nullability::NonNullable];
@@ -2051,7 +1955,7 @@ pub unsafe fn arbitrary_module(ret: *mut Domain<Module>) {
     {
         let mut t = rt::room!([ValueType; 5]);
         rt::temp!(t_2, ElementOfImpl<ValueType>);
-        element_of_2::<ValueType>(
+        element_of(
             t_2.p(),
             initializer_list::<ValueType>::of({
                 t = [
@@ -2091,14 +1995,8 @@ pub unsafe fn arbitrary_module(ret: *mut Domain<Module>) {
     rt::local!(result_type_domain, SequenceContainerOfImplConstructorOfClosureValType);
     {
         rt::temp!(t, MapImplNumTypeVariant);
-        MapImplNumTypeVariant::construct_copy_map_impl_2(t.p(), val_type_domain);
-        vector_of::<
-            ValType,
-            MapImplNumTypeVariant,
-            list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
-            bool,
-            optional<bool>,
-        >(result_type_domain, t.live());
+        MapImplNumTypeVariant::construct_copy_num_type_variant(t.p(), val_type_domain);
+        vector_of(result_type_domain, t.live());
     }
     let _result_type_domain = rt::guard(result_type_domain);
     // packedtype ::= i8 | i16
@@ -2108,7 +2006,7 @@ pub unsafe fn arbitrary_module(ret: *mut Domain<Module>) {
         rt::temp!(t_2, ElementOfImpl<ValueType>);
         rt::temp!(t_3, AggregateOfImpl_2);
         struct_of_num_type(t_3.p(), {
-            element_of_2::<ValueType>(
+            element_of(
                 t_2.p(),
                 initializer_list::<ValueType>::of({
                     t = [WASM_I8.to_value_type(), WASM_I16.to_value_type()];
@@ -2125,15 +2023,11 @@ pub unsafe fn arbitrary_module(ret: *mut Domain<Module>) {
     {
         rt::temp!(t, MapImplNumTypeVariant);
         rt::temp!(t_2, MapImplNumType);
-        MapImplNumTypeVariant::construct_copy_map_impl_2(t.p(), val_type_domain);
-        one_of::<OneOfImplConstructorOfClosure, MapImplNumTypeVariant, MapImplNumType>(
-            storage_type_domain,
-            t.live(),
-            {
-                MapImplNumType::construct_copy_constructor_of_closure(t_2.p(), packed_type_domain);
-                t_2.live()
-            },
-        );
+        MapImplNumTypeVariant::construct_copy_num_type_variant(t.p(), val_type_domain);
+        one_of::<MapImplNumTypeVariant, MapImplNumType, _>(storage_type_domain, t.live(), {
+            MapImplNumType::construct_copy_num_type_aggregate_of_impl(t_2.p(), packed_type_domain);
+            t_2.live()
+        });
     }
     let _storage_type_domain = rt::guard(storage_type_domain);
     // fieldtype ::= mut storagetype
@@ -2160,13 +2054,13 @@ pub unsafe fn arbitrary_module(ret: *mut Domain<Module>) {
         rt::temp!(t, AggregateOfImplConstructorOfClosure);
         rt::temp!(t_2, SequenceContainerOfImplFieldType);
         vector_of::<
-            FieldType,
             AggregateOfImplConstructorOfClosure,
+            FieldType,
             list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
             bool,
             optional<bool>,
         >(t_2.p(), {
-            AggregateOfImplConstructorOfClosure::construct_copy(t.p(), field_type_domain);
+            AggregateOfImplConstructorOfClosure::construct_copy_field_type(t.p(), field_type_domain);
             t.live()
         });
         struct_of::<
@@ -2183,7 +2077,7 @@ pub unsafe fn arbitrary_module(ret: *mut Domain<Module>) {
     rt::local!(array_type_domain, AggregateOfImplYes);
     {
         rt::temp!(t, AggregateOfImplConstructorOfClosure);
-        AggregateOfImplConstructorOfClosure::construct_copy(t.p(), field_type_domain);
+        AggregateOfImplConstructorOfClosure::construct_copy_field_type(t.p(), field_type_domain);
         struct_of::<
             ArrayType,
             AggregateOfImplConstructorOfClosure,
@@ -2210,7 +2104,7 @@ pub unsafe fn arbitrary_module(ret: *mut Domain<Module>) {
         rt::temp!(t, AggregateOfImplValType);
         rt::temp!(t_2, AggregateOfImplFieldType);
         rt::temp!(t_3, AggregateOfImplYes);
-        AggregateOfImplValType::construct_copy(t.p(), function_type_domain);
+        AggregateOfImplValType::construct_copy_aggregate_of_impl(t.p(), function_type_domain);
         variant_of_function_type(
             comptype_domain,
             t.live(),
@@ -2219,7 +2113,7 @@ pub unsafe fn arbitrary_module(ret: *mut Domain<Module>) {
                 t_2.live()
             },
             {
-                AggregateOfImplYes::construct_copy(t_3.p(), array_type_domain);
+                AggregateOfImplYes::construct_copy_array_type(t_3.p(), array_type_domain);
                 t_3.live()
             },
         );
@@ -2246,11 +2140,11 @@ pub unsafe fn arbitrary_module(ret: *mut Domain<Module>) {
                 one_of_u32(
                     t_5.p(),
                     {
-                        just_2::<u32>(t_3.p(), NO_SUPER_TYPE.base.index);
+                        just(t_3.p(), NO_SUPER_TYPE.base.index);
                         t_3.live()
                     },
                     {
-                        in_range::<u32>(t_4.p(), 0, MAX_INT as u32);
+                        in_range(t_4.p(), 0, MAX_INT as u32);
                         t_4.live()
                     },
                 );
@@ -2287,8 +2181,8 @@ pub unsafe fn arbitrary_module(ret: *mut Domain<Module>) {
                     ContainerOfImplBaseSubType::with_size(
                         {
                             vector_of::<
-                                SubType,
                                 MapImplBoolArbitraryImpl,
+                                SubType,
                                 list<
                                     TupleElementOfImplCorpusTypeVariantList,
                                     allocator<TupleElementOfImplCorpusTypeVariantList>,
@@ -2311,42 +2205,38 @@ pub unsafe fn arbitrary_module(ret: *mut Domain<Module>) {
                 t_4.live()
             },
         );
-        one_of::<OneOfImplRecursionGroup, AggregateOfImplSubType, AggregateOfImplSubType>(
-            recgroup_domain,
-            t_5.live(),
-            {
-                struct_of_2::<
-                    RecursionGroup,
-                    SequenceContainerOfImplConstructorOfClosureSubType,
-                    ElementOfImpl<bool, VectorBool>,
-                    TupleVariant,
-                    TupleSubTypeSequenceContainerOfImpl,
-                >(
-                    t_9.p(),
-                    {
-                        vector_of::<
-                            SubType,
-                            MapImplBoolArbitraryImpl,
-                            list<
-                                TupleElementOfImplCorpusTypeVariantList,
-                                allocator<TupleElementOfImplCorpusTypeVariantList>,
-                            >,
-                            bool,
-                            optional<bool>,
-                        >(t_7.p(), {
-                            MapImplBoolArbitraryImpl::construct_copy(t_6.p(), subtype_domain);
-                            t_6.live()
-                        });
-                        t_7.live()
-                    },
-                    {
-                        just_bool(t_8.p(), false);
-                        t_8.live()
-                    },
-                );
-                t_9.live()
-            },
-        );
+        one_of::<AggregateOfImplSubType, AggregateOfImplSubType, _>(recgroup_domain, t_5.live(), {
+            struct_of_2::<
+                RecursionGroup,
+                SequenceContainerOfImplConstructorOfClosureSubType,
+                ElementOfImpl<bool, VectorBool>,
+                TupleVariant,
+                TupleSubTypeSequenceContainerOfImpl,
+            >(
+                t_9.p(),
+                {
+                    vector_of::<
+                        MapImplBoolArbitraryImpl,
+                        SubType,
+                        list<
+                            TupleElementOfImplCorpusTypeVariantList,
+                            allocator<TupleElementOfImplCorpusTypeVariantList>,
+                        >,
+                        bool,
+                        optional<bool>,
+                    >(t_7.p(), {
+                        MapImplBoolArbitraryImpl::construct_copy(t_6.p(), subtype_domain);
+                        t_6.live()
+                    });
+                    t_7.live()
+                },
+                {
+                    just_bool(t_8.p(), false);
+                    t_8.live()
+                },
+            );
+            t_9.live()
+        });
     }
     let _recgroup_domain = rt::guard(recgroup_domain);
     rt::local!(module_domain, AggregateOfImplRecursionGroup);
@@ -2354,8 +2244,8 @@ pub unsafe fn arbitrary_module(ret: *mut Domain<Module>) {
         rt::temp!(t, OneOfImplRecursionGroup);
         rt::temp!(t_2, SequenceContainerOfImplRecursionGroup);
         vector_of::<
-            RecursionGroup,
             OneOfImplRecursionGroup,
+            RecursionGroup,
             list<VariantVariant, allocator<VariantVariant>>,
             bool,
             optional<bool>,
@@ -2371,10 +2261,7 @@ pub unsafe fn arbitrary_module(ret: *mut Domain<Module>) {
         >(module_domain, t_2.live());
     }
     let _module_domain = rt::guard(module_domain);
-    *ret = Domain::<Module>::new::<
-        AggregateOfImplRecursionGroup,
-        TupleList<list<VariantVariant, allocator<VariantVariant>>>,
-    >(module_domain as *mut DomainBaseModule);
+    *ret = Domain::new(module_domain as *mut DomainBaseModule);
 }
 
 impl TypeCanonicalizerTest {
@@ -2394,9 +2281,9 @@ impl TypeCanonicalizerTest {
         // Note: We make a copy of the module here intentionally. We need to modify
         // the internal representation to fix up ref type indexes but Fuzztest is
         // handing us a const reference only.
-        let mut begin = vector::<Module, allocator<Module>>::begin(test_modules);
-        let end = vector::<Module, allocator<Module>>::end(test_modules);
-        while !eq_wrap_iter_wrap_iter::<Module>(begin, end) {
+        let mut begin = vector::begin(test_modules);
+        let end = vector::end(test_modules);
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             {
                 rt::scoped!(Module, test_module = Module::new_copy(begin.deref()));
                 // The `canonical_indexes` vector will be populated when processing the
@@ -2420,7 +2307,7 @@ impl TypeCanonicalizerTest {
                     Result<shared_ptr<WasmModule>>,
                     result = decode_wasm_module(
                         (*this).enabled_features,
-                        vector_of_ref::<ZoneBuffer, Vector<u8>, *mut u8>(&raw mut buffer).to_u8_vector(),
+                        vector_of_ref::<_, Vector<u8>, _>(&raw mut buffer).to_vector(),
                         validate_module,
                         &raw mut detected_features
                     )
@@ -2431,7 +2318,7 @@ impl TypeCanonicalizerTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Result::<shared_ptr<WasmModule>>::ok(result)),
+                            assertion_result: AssertionResult::from_bool_2(Result::ok(result)),
                             expected_result: true
                         }
                     );
@@ -2441,16 +2328,14 @@ impl TypeCanonicalizerTest {
                             rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
-                            let a = Message::shl_string(
-                                t.live(),
-                                WasmError::message(Result::<shared_ptr<WasmModule>>::error(result)),
-                            ) as *const Message;
+                            let a = Message::shl_string(t.live(), WasmError::message(Result::error(result)))
+                                as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::FatalFailure,
                                 string_view::of(c"../../test/unittests/wasm/type-canonicalization-fuzztest.cc"),
                                 801,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2468,23 +2353,22 @@ impl TypeCanonicalizerTest {
                 }
                 rt::scoped!(
                     shared_ptr<WasmModule>,
-                    module = <shared_ptr<WasmModule>>::new_move(Result::<shared_ptr<WasmModule>>::value_move(result))
+                    module = <shared_ptr<WasmModule>>::new_move(Result::value_move(result))
                 );
                 let mut total_types: usize = 0;
                 for rec_group in rt::each(
-                    vector::<RecursionGroup, allocator<RecursionGroup>>::begin_mut(&raw mut test_module.rec_groups).__i,
-                    vector::<RecursionGroup, allocator<RecursionGroup>>::end_mut(&raw mut test_module.rec_groups).__i,
+                    vector::begin_mut(&raw mut test_module.rec_groups).__i,
+                    vector::end_mut(&raw mut test_module.rec_groups).__i,
                 ) {
-                    total_types = total_types
-                        .wrapping_add(vector::<SubType, allocator<SubType>>::size(&raw const (*rec_group).types));
+                    total_types = total_types.wrapping_add(vector::size(&raw const (*rec_group).types));
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<usize, usize>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"module->types.size()".as_ptr(),
                         c"total_types".as_ptr(),
-                        &vector::<TypeDefinition, allocator<TypeDefinition>>::size(&raw const (*module.arrow()).types),
+                        &vector::size(&raw const (*module.arrow()).types),
                         &raw const total_types,
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2508,15 +2392,19 @@ impl TypeCanonicalizerTest {
                 }
                 let mut num_previous_types: usize = 0;
                 for rec_group in rt::each(
-                    vector::<RecursionGroup, allocator<RecursionGroup>>::begin_mut(&raw mut test_module.rec_groups).__i,
-                    vector::<RecursionGroup, allocator<RecursionGroup>>::end_mut(&raw mut test_module.rec_groups).__i,
+                    vector::begin_mut(&raw mut test_module.rec_groups).__i,
+                    vector::end_mut(&raw mut test_module.rec_groups).__i,
                 ) {
                     // Skip empty recursion groups; they do not get a canonical ID assigned,
                     // so we cannot check anything for them (except that they do not confuse
                     // canonicalization of surrounding types or groups).
-                    if vector::<SubType, allocator<SubType>>::empty(&raw const (*rec_group).types) {
+                    if vector::empty(&raw const (*rec_group).types) {
                         continue;
                     }
+                    // DCHECK_EQ(seen_canonical_indexes.size(), canonical_types.size());
+                    rt::dcheck!(
+                        num_previous_types == vector::<u32, allocator<u32>>::size_u32(&raw const canonical_indexes)
+                    );
                     RecursionGroup::canonicalize_indexes(rec_group, &raw const canonical_indexes);
                     // The total number of types must be within V8_MAX_WASM_TYPES.
                     {
@@ -2549,15 +2437,14 @@ impl TypeCanonicalizerTest {
                     }
                     let first_type_id =
                         ModuleTypeIndex { base: TypeIndex { index: checked_cast_u32_usize(num_previous_types) } };
-                    num_previous_types = num_previous_types
-                        .wrapping_add(vector::<SubType, allocator<SubType>>::size(&raw const (*rec_group).types));
+                    num_previous_types = num_previous_types.wrapping_add(vector::size(&raw const (*rec_group).types));
                     let mut first_canonical_id = WasmModule::canonical_type_id(module.arrow(), first_type_id);
                     let mut i: u32 = 1;
-                    while (i as usize) < vector::<SubType, allocator<SubType>>::size(&raw const (*rec_group).types) {
+                    while (i as usize) < vector::size(&raw const (*rec_group).types) {
                         // Canonical IDs are consecutive within the recursion group.
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<CanonicalTypeIndex, CanonicalTypeIndex>(
+                            EqHelper::compare_2(
                                 &raw mut gtest_ar,
                                 c"CanonicalTypeIndex{first_canonical_id.index + i}".as_ptr(),
                                 c"module->canonical_type_id( ModuleTypeIndex{first_type_id.index + i})".as_ptr(),
@@ -2593,27 +2480,26 @@ impl TypeCanonicalizerTest {
                         i = i.wrapping_add(1);
                     }
                     let mut i: u32 = 0;
-                    while (i as usize) < vector::<SubType, allocator<SubType>>::size(&raw const (*rec_group).types) {
+                    while (i as usize) < vector::size(&raw const (*rec_group).types) {
                         let canonical_id = CanonicalTypeIndex {
                             base: TypeIndex { index: first_canonical_id.base.index.wrapping_add(i) },
                         };
                         // This canonical ID can be used by successive recgroups.
-                        vector::<u32, allocator<u32>>::push_back_copy(
+                        vector::<u32, allocator<u32>>::push_back_copy_u32(
                             &raw mut canonical_indexes,
                             canonical_id.base.index,
                         );
                         // Verify that the canonicalized subtype is recognized as a heap subtype
                         // of its canonical supertype (and not vice versa).
-                        let subtype =
-                            vector::<SubType, allocator<SubType>>::index_mut(&raw mut (*rec_group).types, i as usize)
-                                as *const SubType;
+                        let subtype = vector::index_mut(&raw mut (*rec_group).types, i as usize) as *const SubType;
                         if (*subtype).supertype != NO_SUPER_TYPE.base.index {
                             let canonical_supertype = CanonicalTypeIndex {
                                 base: TypeIndex {
                                     index: if (*subtype).supertype_in_recgroup.base.base.base.base.base.has_value() {
-                                        first_canonical_id.base.index.wrapping_add(*optional::<u32>::value(
-                                            &raw const (*subtype).supertype_in_recgroup,
-                                        ))
+                                        first_canonical_id
+                                            .base
+                                            .index
+                                            .wrapping_add(*optional::value(&raw const (*subtype).supertype_in_recgroup))
                                     } else {
                                         (*subtype).supertype
                                     },
@@ -2623,7 +2509,7 @@ impl TypeCanonicalizerTest {
                                 rt::scoped!(
                                     AssertionResultExpectation,
                                     gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool(
+                                        assertion_result: AssertionResult::from_bool_2(
                                             TypeCanonicalizer::is_heap_subtype(
                                                 get_type_canonicalizer(),
                                                 canonical_id,
@@ -2647,7 +2533,7 @@ impl TypeCanonicalizerTest {
                                                 c"../../test/unittests/wasm/type-canonicalization-fuzztest.cc",
                                             ),
                                             849,
-                                            string::to_string_view({
+                                            string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"GetTypeCanonicalizer()->IsHeapSubtype( canonical_id, canonical_supertype)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                 t_2.live()
                                             }),
@@ -2661,7 +2547,7 @@ impl TypeCanonicalizerTest {
                                 rt::scoped!(
                                     AssertionResultExpectation,
                                     gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool(
+                                        assertion_result: AssertionResult::from_bool_2(
                                             TypeCanonicalizer::is_heap_subtype(
                                                 get_type_canonicalizer(),
                                                 canonical_supertype,
@@ -2685,7 +2571,7 @@ impl TypeCanonicalizerTest {
                                                 c"../../test/unittests/wasm/type-canonicalization-fuzztest.cc",
                                             ),
                                             851,
-                                            string::to_string_view({
+                                            string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"GetTypeCanonicalizer()->IsHeapSubtype( canonical_supertype, canonical_id)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                                 t_2.live()
                                             }),
@@ -2704,18 +2590,17 @@ impl TypeCanonicalizerTest {
                         ostringstream::construct(t.p());
                         ostringstream::str_move(
                             &raw mut recgroup_str,
-                            shl_4::<ostringstream, *const RecursionGroup, RecursionGroup>(t.live(), rec_group),
+                            shl_4::<ostringstream, *const RecursionGroup, _>(t.live(), rec_group),
                         );
                     }
                     let _recgroup_str = rt::guard(&raw mut recgroup_str);
                     let pair { first: it, second: added } = {
                         rt::temp!(t, pair<string, CanonicalTypeIndex>);
-                        make_pair_string_ref::<CanonicalTypeIndex>(
-                            t.p(),
-                            &raw mut recgroup_str,
-                            &raw mut first_canonical_id,
-                        );
-                        MapCanonicalTypeIndex::insert_pair(canonical_types, t.live())
+                        make_pair_string_ref(t.p(), &raw mut recgroup_str, &raw mut first_canonical_id);
+                        MapCanonicalTypeIndex::insert_pair::<(), (), LazySynthThreeWayComparatorCanonicalTypeIndex>(
+                            canonical_types,
+                            t.live(),
+                        )
                     };
                     if added {
                         // If this is a new recgroup, check that it gets a unique canonical ID
@@ -2724,8 +2609,8 @@ impl TypeCanonicalizerTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(
-                                        UnorderedSetCanonicalTypeIndex::insert_copy(
+                                    assertion_result: AssertionResult::from_bool_2(
+                                        UnorderedSetCanonicalTypeIndex::insert_copy_canonical_type_index(
                                             &raw mut seen_canonical_indexes,
                                             &raw const first_canonical_id
                                         )
@@ -2742,10 +2627,10 @@ impl TypeCanonicalizerTest {
                                     rt::temp!(t_5, AssertHelper);
                                     Message::construct(t_2.p());
                                     let a = Message::shl_2::<*const PrintRecgroupsWithSameId>(
-                                        Message::shl_i8_array::<4>(
+                                        Message::shl_i8_array(
                                             Message::shl_canonical_type_index(
-                                                Message::shl_i8_array::<29>(
-                                                    Message::shl_i8_array::<52>(
+                                                Message::shl_i8_array(
+                                                    Message::shl_i8_array(
                                                         t_2.live(),
                                                         rt::literal(
                                                             b"A new type should get a new canonical ID assigned.\n\0",
@@ -2770,7 +2655,7 @@ impl TypeCanonicalizerTest {
                                         TestPartResultType::FatalFailure,
                                         string_view::of(c"../../test/unittests/wasm/type-canonicalization-fuzztest.cc"),
                                         860,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_4.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -2791,7 +2676,7 @@ impl TypeCanonicalizerTest {
                         // canonical ID.
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<CanonicalTypeIndex, CanonicalTypeIndex>(
+                            EqHelper::compare_2(
                                 &raw mut gtest_ar,
                                 c"it->second".as_ptr(),
                                 c"first_canonical_id".as_ptr(),
@@ -2805,7 +2690,7 @@ impl TypeCanonicalizerTest {
                                     rt::temp!(t_3, AssertHelper);
                                     Message::construct(t_2.p());
                                     let a = Message::shl_string(
-                                        Message::shl_i8_array::<47>(
+                                        Message::shl_i8_array(
                                             t_2.live(),
                                             rt::literal(b"Identical recgroups should get canonicalized:\n\0"),
                                         ),
@@ -2845,8 +2730,8 @@ pub unsafe fn start_fuzztest_reg_type_canonicalizer_test_test_canonicalization()
         rt::temp!(t_7, Registration<TypeCanonicalizerTest, rt::MemberFn, RegistrationWithDomainsBase<TupleModule>>);
         *RegistrationToken::assign_module(&mut RegistrationToken { _empty: 0 }, {
             RegistrationModule::with_domains_move::<
-                TupleModule,
                 SequenceContainerOfImplModule,
+                TupleModule,
                 TupleList<list<CopyableAny, allocator<CopyableAny>>>,
                 TupleVector<SequenceContainerOfImplModule>,
             >(
@@ -2858,15 +2743,15 @@ pub unsafe fn start_fuzztest_reg_type_canonicalizer_test_test_canonicalization()
                     >(
                         t_2.p(),
                         {
-                            *t.p() = string::with_s(c"TypeCanonicalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t.p() = string::with_value(c"TypeCanonicalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
                             t.live()
                         },
                         {
-                            *t_5.p() = string::with_s(c"TestCanonicalization".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t_5.p() = string::with_value(c"TestCanonicalization".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_5.live()
                         },
                         {
-                            *t_6.p() = string::with_s(
+                            *t_6.p() = string::with_value(
                                 c"../../test/unittests/wasm/type-canonicalization-fuzztest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );

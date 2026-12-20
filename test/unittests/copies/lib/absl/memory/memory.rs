@@ -27,7 +27,7 @@ use crate::lib::memory::{allocator, allocator_traits};
 pub unsafe fn construct_range(alloc_: *mut allocator<i32>, first: *mut i32, last: *mut i32, args: *const i32) {
     let mut cur = first;
     while cur != last {
-        allocator_traits::<allocator<i32>>::construct_ref_3::<allocator<i32>, i32>(*alloc_, cur, *args);
+        allocator_traits::<allocator<i32>>::construct_with_arg_ref(*alloc_, cur, *args);
         cur = cur.add(1);
     }
 }

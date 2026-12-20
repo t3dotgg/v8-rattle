@@ -36,6 +36,7 @@
 //
 // From third_party/abseil-cpp/absl/functional/overload.h
 
+use std::marker::PhantomData;
 use crate::src::api::api::ContainsOnlyOneByteHelper;
 use crate::src::heap::heap::{
     HeapReportStatsAsCrashKeysClosure, HeapReportStatsAsCrashKeysClosure_2, HeapReportStatsAsCrashKeysClosure_3,
@@ -74,7 +75,7 @@ pub struct Overload<T0, T1, T2, T3, T4, T5, T6> {
     pub base_closure___: T3,
     pub base_closure____: T4,
     pub base_closure_____: T5,
-    pub _of: std::marker::PhantomData<T6>,
+    pub _of: PhantomData<T6>,
 }
 
 pub type OverloadReportStatsAsCrashKeysClosure = Overload<
@@ -102,7 +103,7 @@ pub struct OverloadSerializeJSPrimitiveWrapperClosure<T0, T1, T2, T3, T4, T5, T6
     pub base_closure__: T2,
     pub base_closure___: T3,
     pub base_closure____: T4,
-    pub _of: std::marker::PhantomData<(T5, T6)>,
+    pub _of: PhantomData<(T5, T6)>,
 }
 
 pub type OverloadSerializeJSPrimitiveWrapperClosure_2 = OverloadSerializeJSPrimitiveWrapperClosure<
@@ -132,7 +133,7 @@ pub struct Overload5<T0, T1, T2, T3, T4> {
     pub base_closure_: T1,
     pub base_closure__: T2,
     pub base_closure___: T3,
-    pub _of: std::marker::PhantomData<T4>,
+    pub _of: PhantomData<T4>,
 }
 
 pub type OverloadTryGetFlatContentFromDirectStringClosure = Overload5<
@@ -329,7 +330,7 @@ impl OverloadReportStatsAsCrashKeysClosure {
             base_closure___: ts_4,
             base_closure____: ts_5,
             base_closure_____: ts_6,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -366,7 +367,7 @@ impl<T: Copy>
             base_closure__: ts_3,
             base_closure___: ts_4,
             base_closure____: ts_5,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -385,13 +386,7 @@ impl Overload255<IsFastKeyClosure, IsFastKeyClosure_3> {
 impl<T0: Copy, T1: Copy, T2: Copy, T3: Copy, T4: Copy> Overload5<T0, T1, T2, T3, T4> {
     #[inline]
     pub unsafe fn new(ts: T0, ts_2: T1, ts_3: T2, ts_4: T3, ts_5: T4) -> Self {
-        Self {
-            base_closure: ts,
-            base_closure_: ts_2,
-            base_closure__: ts_3,
-            base_closure___: ts_4,
-            _of: std::marker::PhantomData,
-        }
+        Self { base_closure: ts, base_closure_: ts_2, base_closure__: ts_3, base_closure___: ts_4, _of: PhantomData }
     }
 }
 

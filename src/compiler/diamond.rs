@@ -4,6 +4,7 @@
 //
 // From src/compiler/diamond.h
 
+use std::ptr;
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::common::globals::BranchHint;
 use crate::src::compiler::common_operator::{BranchSemantics, CommonOperatorBuilder};
@@ -34,22 +35,22 @@ impl Diamond {
         let mut this = Self {
             graph: g,
             common: b,
-            branch: std::ptr::null_mut::<Node>(),
-            if_true: std::ptr::null_mut::<Node>(),
-            if_false: std::ptr::null_mut::<Node>(),
-            merge: std::ptr::null_mut::<Node>(),
+            branch: ptr::null_mut(),
+            if_true: ptr::null_mut(),
+            if_false: ptr::null_mut(),
+            merge: ptr::null_mut(),
         };
-        this.branch = TFGraph::new_node_node_operator_node(
+        this.branch = TFGraph::new_node_with_2_nodes(
             this.graph,
             CommonOperatorBuilder::branch(this.common, hint, semantics),
             cond,
             TFGraph::start(this.graph),
         );
         this.if_true =
-            TFGraph::new_node_operator_node(this.graph, CommonOperatorBuilder::if_true(this.common), this.branch);
+            TFGraph::new_node_with_node(this.graph, CommonOperatorBuilder::if_true(this.common), this.branch);
         this.if_false =
-            TFGraph::new_node_operator_node(this.graph, CommonOperatorBuilder::if_false(this.common), this.branch);
-        this.merge = TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_node(this.graph, CommonOperatorBuilder::if_false(this.common), this.branch);
+        this.merge = TFGraph::new_node_with_2_nodes(
             this.graph,
             CommonOperatorBuilder::merge(this.common, 2),
             this.if_true,
@@ -80,7 +81,7 @@ impl Diamond {
 
     #[inline]
     pub unsafe fn phi(this: *mut Self, rep: MachineRepresentation, tv: *mut Node, fv: *mut Node) -> *mut Node {
-        TFGraph::new_node_node_node_operator_3(
+        TFGraph::new_node_with_3_nodes(
             (*this).graph,
             CommonOperatorBuilder::phi((*this).common, rep, 2),
             tv,
@@ -91,7 +92,7 @@ impl Diamond {
 
     #[inline]
     pub unsafe fn effect_phi(this: *mut Self, tv: *mut Node, fv: *mut Node) -> *mut Node {
-        TFGraph::new_node_node_node_operator_3(
+        TFGraph::new_node_with_3_nodes(
             (*this).graph,
             CommonOperatorBuilder::effect_phi((*this).common, 2),
             tv,

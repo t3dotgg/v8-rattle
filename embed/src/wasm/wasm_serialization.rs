@@ -18,21 +18,15 @@ impl DeserializeCodeTask {
             let mut batch = rt::room!(vector<DeserializationUnit, allocator<DeserializationUnit>>);
             DeserializationQueue::pop(&raw mut batch, (*this).reloc_queue);
             let _batch = rt::guard(&raw mut batch);
-            if vector::<DeserializationUnit, allocator<DeserializationUnit>>::empty(&raw const batch) {
+            if vector::empty(&raw const batch) {
                 break;
             }
-            for unit in rt::each(
-                vector::<DeserializationUnit, allocator<DeserializationUnit>>::begin_mut(&raw mut batch).__i,
-                vector::<DeserializationUnit, allocator<DeserializationUnit>>::end_mut(&raw mut batch).__i,
-            ) {
+            for unit in rt::each(vector::begin_mut(&raw mut batch).__i, vector::end_mut(&raw mut batch).__i) {
                 NativeModuleDeserializer::copy_and_relocate((*this).deserializer, unit);
             }
             DeserializationQueue::add(
                 &raw mut (*this).publish_queue,
-                &mut rt::scoped(vector::<DeserializationUnit, allocator<DeserializationUnit>>::new_move(
-                    &raw mut batch,
-                ))
-                .0,
+                &mut rt::scoped(vector::new_move(&raw mut batch)).0,
             );
             ((**(delegate as *const *const JobDelegateVtable)).notify_concurrency_increase)(delegate);
         }
@@ -41,11 +35,7 @@ impl DeserializeCodeTask {
     #[inline]
     pub unsafe fn try_publishing(this: *mut Self, delegate: *mut JobDelegate) -> bool {
         // Publishing is sequential, so only start publishing if no one else is.
-        if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::exchange(
-            &raw mut (*this).publishing.base,
-            true,
-            MEMORY_ORDER_RELAXED,
-        ) {
+        if __atomic_base::exchange(&raw mut (*this).publishing.base, true, MEMORY_ORDER_RELAXED) {
             return false;
         }
         rt::object!(code_scope = WasmCodeRefScope::construct());
@@ -55,23 +45,16 @@ impl DeserializeCodeTask {
                 let mut to_publish = rt::room!(vector<DeserializationUnit, allocator<DeserializationUnit>>);
                 DeserializationQueue::pop_all(&raw mut to_publish, &raw mut (*this).publish_queue);
                 let _to_publish = rt::guard(&raw mut to_publish);
-                if vector::<DeserializationUnit, allocator<DeserializationUnit>>::empty(&raw const to_publish) {
+                if vector::empty(&raw const to_publish) {
                     break;
                 }
                 NativeModuleDeserializer::publish(
                     (*this).deserializer,
-                    &mut rt::scoped(vector::<DeserializationUnit, allocator<DeserializationUnit>>::new_move(
-                        &raw mut to_publish,
-                    ))
-                    .0,
+                    &mut rt::scoped(vector::new_move(&raw mut to_publish)).0,
                 );
                 yield_ = ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate);
             }
-            __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
-                &raw mut (*this).publishing.base,
-                false,
-                MEMORY_ORDER_RELAXED,
-            );
+            __atomic_base::store(&raw mut (*this).publishing.base, false, MEMORY_ORDER_RELAXED);
             if yield_ {
                 return true;
             }
@@ -80,11 +63,7 @@ impl DeserializeCodeTask {
             if DeserializationQueue::num_batches(&raw const (*this).publish_queue) == 0 {
                 break;
             }
-            if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::exchange(
-                &raw mut (*this).publishing.base,
-                true,
-                MEMORY_ORDER_RELAXED,
-            ) {
+            if __atomic_base::exchange(&raw mut (*this).publishing.base, true, MEMORY_ORDER_RELAXED) {
                 break;
             }
             // We successfully reset {publishing} from {false} to {true}.
@@ -125,7 +104,7 @@ unsafe extern "C" fn deserialize_code_task_vtable_get_max_concurrency(
 pub static DESERIALIZE_CODE_TASK_VTABLE: rt::Const<(rt::VTable<DeserializeCodeTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeserializeCodeTaskVtable {
             destroy: deserialize_code_task_vtable_destroy,
             delete: deserialize_code_task_vtable_delete,
@@ -143,7 +122,7 @@ impl NativeModuleDeserializer {
         rt::object!(reloc_queue = DeserializationQueue::construct());
         // Create a new job without any workers; those are spawned on
         // {notify_concurrency_increase}.
-        rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job_handle = Platform::create_job(V8::get_current_platform(), TaskPriority::UserVisible, unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<unique_ptr<DeserializeCodeTask, default_delete<DeserializeCodeTask>>, DeserializeCodeTask>(&mut rt::scoped(make_unique_deserialize_code_task(this, reloc_queue)).0), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_237_VALUE.p() })));
+        rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job_handle = Platform::create_job(V8::get_current_platform(), TaskPriority::UserVisible, unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(&mut rt::scoped(make_unique_deserialize_code_task(this, reloc_queue)).0), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_237_VALUE.p() })));
         // Choose a batch size such that we do not create too small batches (>=100k
         // code bytes), but also not too many (<=100 batches).
         let min_batch_size_in_bytes: usize = 100000;
@@ -156,18 +135,9 @@ impl NativeModuleDeserializer {
                 continue;
             }
             batch_size = batch_size.wrapping_add(WasmCode::instructions(unit.code.arrow()).size());
-            vector::<DeserializationUnit, allocator<DeserializationUnit>>::emplace_back_12::<*mut DeserializationUnit>(
-                &raw mut batch,
-                &raw mut unit,
-            );
+            vector::emplace_back_with_arg_4(&raw mut batch, &raw mut unit);
             if batch_size >= batch_limit {
-                DeserializationQueue::add(
-                    reloc_queue,
-                    &mut rt::scoped(vector::<DeserializationUnit, allocator<DeserializationUnit>>::new_move(
-                        &raw mut batch,
-                    ))
-                    .0,
-                );
+                DeserializationQueue::add(reloc_queue, &mut rt::scoped(vector::new_move(&raw mut batch)).0);
                 batch_size = 0;
                 let object = job_handle.arrow();
                 ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
@@ -175,14 +145,8 @@ impl NativeModuleDeserializer {
         }
         // We should have read the expected amount of code now, and should have fully
         // utilized the allocated code space.
-        if !vector::<DeserializationUnit, allocator<DeserializationUnit>>::empty(&raw const batch) {
-            DeserializationQueue::add(
-                reloc_queue,
-                &mut rt::scoped(vector::<DeserializationUnit, allocator<DeserializationUnit>>::new_move(
-                    &raw mut batch,
-                ))
-                .0,
-            );
+        if !vector::empty(&raw const batch) {
+            DeserializationQueue::add(reloc_queue, &mut rt::scoped(vector::new_move(&raw mut batch)).0);
             let object = job_handle.arrow();
             ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
         }

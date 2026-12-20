@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/base/bytes-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrBytesAndDurationTestClearTest, UniquePtrBytesAndDurationTestEmptyTest,
     UniquePtrBytesAndDurationTestInitialAsAverageTest, UniquePtrBytesAndDurationTestMakeBytesAndDurationTest,
@@ -17,9 +18,8 @@ use crate::lib::string::string;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::ring_buffer::{BytesAndDurationBuffer, RING_BUFFER_SIZE};
 use crate::src::heap::base::bytes::{BytesAndDuration, SmoothedBytesAndDuration, average_speed};
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_floating_point_eq;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_floating_point_eq,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -40,7 +40,7 @@ impl BytesAndDurationTestMakeBytesAndDurationTest {
         let bad = BytesAndDuration::with_bytes(17, TimeDelta::from_milliseconds(35));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"bad.bytes".as_ptr(),
                 c"17u".as_ptr(),
@@ -67,7 +67,7 @@ impl BytesAndDurationTestMakeBytesAndDurationTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<isize, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"bad.duration.InMilliseconds()".as_ptr(),
                 c"35".as_ptr(),
@@ -99,7 +99,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MakeBytesAndDuration".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 13)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 13), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 13), UniquePtrBytesAndDurationTestMakeBytesAndDurationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytesAndDurationTestMakeBytesAndDurationTest>, UniquePtrBytesAndDurationTestMakeBytesAndDurationTest>(TestFactoryImpl::<BytesAndDurationTestMakeBytesAndDurationTest>::new_bytes_and_duration_test_make_bytes_and_duration_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MakeBytesAndDuration".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 13)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 13), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 13), UniquePtrBytesAndDurationTestMakeBytesAndDurationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytesAndDurationTestMakeBytesAndDurationTest>(TestFactoryImpl::<BytesAndDurationTestMakeBytesAndDurationTest>::new_bytes_and_duration_test_make_bytes_and_duration_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -129,7 +129,7 @@ pub static BYTES_AND_DURATION_TEST_MAKE_BYTES_AND_DURATION_TEST_VTABLE: rt::Cons
     rt::VTable<BytesAndDurationTestMakeBytesAndDurationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytesAndDurationTestMakeBytesAndDurationTestVtable {
         destroy: BytesAndDurationTestMakeBytesAndDurationTest::destroy,
         delete: |p0| unsafe {
@@ -154,7 +154,7 @@ impl BytesAndDurationTestInitialAsAverageTest {
         rt::local!(buffer = BytesAndDurationBuffer::construct());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(&raw mut gtest_ar, c"100.0 / 2".as_ptr(), c"*AverageSpeed( buffer, BytesAndDuration(100, v8::base::TimeDelta::FromMilliseconds(2)), std::nullopt)".as_ptr(), 100.0 / 2.0, *optional::<f64>::deref_move(&mut average_speed(buffer, BytesAndDuration::with_bytes(100, TimeDelta::from_milliseconds(2)), optional::<TimeDelta>::from_nullopt_t(NULLOPT), 0, usize::MAX)));
+            cmp_helper_floating_point_eq::<_, usize, 15>(&raw mut gtest_ar, c"100.0 / 2".as_ptr(), c"*AverageSpeed( buffer, BytesAndDuration(100, v8::base::TimeDelta::FromMilliseconds(2)), std::nullopt)".as_ptr(), 100.0 / 2.0, *optional::deref_move(&mut average_speed(buffer, BytesAndDuration::with_bytes(100, TimeDelta::from_milliseconds(2)), optional::from_nullopt_t(NULLOPT), 0, usize::MAX)));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -180,7 +180,7 @@ pub static BYTES_AND_DURATION_TEST_INITIAL_AS_AVERAGE_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_bytes_and_duration_test_initial_as_average_test_test_info() {
     *BYTES_AND_DURATION_TEST_INITIAL_AS_AVERAGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InitialAsAverage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 20)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 20), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 20), UniquePtrBytesAndDurationTestInitialAsAverageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytesAndDurationTestInitialAsAverageTest>, UniquePtrBytesAndDurationTestInitialAsAverageTest>(TestFactoryImpl::<BytesAndDurationTestInitialAsAverageTest>::new_bytes_and_duration_test_initial_as_average_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InitialAsAverage".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 20)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 20), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 20), UniquePtrBytesAndDurationTestInitialAsAverageTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytesAndDurationTestInitialAsAverageTest>(TestFactoryImpl::<BytesAndDurationTestInitialAsAverageTest>::new_bytes_and_duration_test_initial_as_average_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -210,7 +210,7 @@ pub static BYTES_AND_DURATION_TEST_INITIAL_AS_AVERAGE_TEST_VTABLE: rt::Const<(
     rt::VTable<BytesAndDurationTestInitialAsAverageTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytesAndDurationTestInitialAsAverageTestVtable {
         destroy: BytesAndDurationTestInitialAsAverageTest::destroy,
         delete: |p0| unsafe {
@@ -238,7 +238,7 @@ impl BytesAndDurationTestSelectedDurationTest {
         BytesAndDurationBuffer::push(buffer, &BytesAndDuration::with_bytes(100, TimeDelta::from_milliseconds(8)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(&raw mut gtest_ar, c"100.0 / 2".as_ptr(), c"*AverageSpeed( buffer, BytesAndDuration(100, v8::base::TimeDelta::FromMilliseconds(2)), v8::base::TimeDelta::FromMilliseconds(2))".as_ptr(), 100.0 / 2.0, *optional::<f64>::deref_move(&mut average_speed(buffer, BytesAndDuration::with_bytes(100, TimeDelta::from_milliseconds(2)), optional::<TimeDelta>::from_v(TimeDelta::from_milliseconds(2)), 0, usize::MAX)));
+            cmp_helper_floating_point_eq::<_, usize, 15>(&raw mut gtest_ar, c"100.0 / 2".as_ptr(), c"*AverageSpeed( buffer, BytesAndDuration(100, v8::base::TimeDelta::FromMilliseconds(2)), v8::base::TimeDelta::FromMilliseconds(2))".as_ptr(), 100.0 / 2.0, *optional::deref_move(&mut average_speed(buffer, BytesAndDuration::with_bytes(100, TimeDelta::from_milliseconds(2)), optional::from_value(TimeDelta::from_milliseconds(2)), 0, usize::MAX)));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -264,7 +264,7 @@ pub static BYTES_AND_DURATION_TEST_SELECTED_DURATION_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_bytes_and_duration_test_selected_duration_test_test_info() {
     *BYTES_AND_DURATION_TEST_SELECTED_DURATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectedDuration".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 30)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 30), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 30), UniquePtrBytesAndDurationTestSelectedDurationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytesAndDurationTestSelectedDurationTest>, UniquePtrBytesAndDurationTestSelectedDurationTest>(TestFactoryImpl::<BytesAndDurationTestSelectedDurationTest>::new_bytes_and_duration_test_selected_duration_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectedDuration".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 30)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 30), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 30), UniquePtrBytesAndDurationTestSelectedDurationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytesAndDurationTestSelectedDurationTest>(TestFactoryImpl::<BytesAndDurationTestSelectedDurationTest>::new_bytes_and_duration_test_selected_duration_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -294,7 +294,7 @@ pub static BYTES_AND_DURATION_TEST_SELECTED_DURATION_TEST_VTABLE: rt::Const<(
     rt::VTable<BytesAndDurationTestSelectedDurationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytesAndDurationTestSelectedDurationTestVtable {
         destroy: BytesAndDurationTestSelectedDurationTest::destroy,
         delete: |p0| unsafe {
@@ -319,18 +319,12 @@ impl BytesAndDurationTestEmptyTest {
         rt::local!(buffer = BytesAndDurationBuffer::construct());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<nullopt_t, optional<f64>>(
+            EqHelper::compare::<nullopt_t, _>(
                 &raw mut gtest_ar,
                 c"std::nullopt".as_ptr(),
                 c"AverageSpeed(buffer, BytesAndDuration(), std::nullopt)".as_ptr(),
                 NULLOPT_STATIC.p(),
-                &average_speed(
-                    buffer,
-                    BytesAndDuration::new(),
-                    optional::<TimeDelta>::from_nullopt_t(NULLOPT),
-                    0,
-                    usize::MAX,
-                ),
+                &average_speed(buffer, BytesAndDuration::new(), optional::from_nullopt_t(NULLOPT), 0, usize::MAX),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -358,12 +352,12 @@ pub static BYTES_AND_DURATION_TEST_EMPTY_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_bytes_and_duration_test_empty_test_test_info() {
     *BYTES_AND_DURATION_TEST_EMPTY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Empty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -381,10 +375,7 @@ pub unsafe fn start_bytes_and_duration_test_empty_test_test_info() {
                 43,
             ),
             UniquePtrBytesAndDurationTestEmptyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytesAndDurationTestEmptyTest>,
-                    UniquePtrBytesAndDurationTestEmptyTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBytesAndDurationTestEmptyTest>(
                     TestFactoryImpl::<BytesAndDurationTestEmptyTest>::new_bytes_and_duration_test_empty_test(),
                 ))
                 .0,
@@ -418,7 +409,7 @@ pub struct BytesAndDurationTestEmptyTestVtable {
 pub static BYTES_AND_DURATION_TEST_EMPTY_TEST_VTABLE: rt::Const<(rt::VTable<BytesAndDurationTestEmptyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BytesAndDurationTestEmptyTestVtable {
             destroy: BytesAndDurationTestEmptyTest::destroy,
             delete: |p0| unsafe {
@@ -444,15 +435,15 @@ impl BytesAndDurationTestClearTest {
         BytesAndDurationBuffer::push(buffer, &BytesAndDuration::with_bytes(100, TimeDelta::from_milliseconds(2)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"100.0 / 2".as_ptr(),
                 c"*AverageSpeed(buffer, BytesAndDuration(), std::nullopt)".as_ptr(),
                 100.0 / 2.0,
-                *optional::<f64>::deref_move(&mut average_speed(
+                *optional::deref_move(&mut average_speed(
                     buffer,
                     BytesAndDuration::new(),
-                    optional::<TimeDelta>::from_nullopt_t(NULLOPT),
+                    optional::from_nullopt_t(NULLOPT),
                     0,
                     usize::MAX,
                 )),
@@ -478,18 +469,12 @@ impl BytesAndDurationTestClearTest {
         BytesAndDurationBuffer::clear(buffer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<nullopt_t, optional<f64>>(
+            EqHelper::compare::<nullopt_t, _>(
                 &raw mut gtest_ar,
                 c"std::nullopt".as_ptr(),
                 c"AverageSpeed(buffer, BytesAndDuration(), std::nullopt)".as_ptr(),
                 NULLOPT_STATIC.p(),
-                &average_speed(
-                    buffer,
-                    BytesAndDuration::new(),
-                    optional::<TimeDelta>::from_nullopt_t(NULLOPT),
-                    0,
-                    usize::MAX,
-                ),
+                &average_speed(buffer, BytesAndDuration::new(), optional::from_nullopt_t(NULLOPT), 0, usize::MAX),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -517,12 +502,12 @@ pub static BYTES_AND_DURATION_TEST_CLEAR_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_bytes_and_duration_test_clear_test_test_info() {
     *BYTES_AND_DURATION_TEST_CLEAR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Clear".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -540,10 +525,7 @@ pub unsafe fn start_bytes_and_duration_test_clear_test_test_info() {
                 49,
             ),
             UniquePtrBytesAndDurationTestClearTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytesAndDurationTestClearTest>,
-                    UniquePtrBytesAndDurationTestClearTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBytesAndDurationTestClearTest>(
                     TestFactoryImpl::<BytesAndDurationTestClearTest>::new_bytes_and_duration_test_clear_test(),
                 ))
                 .0,
@@ -577,7 +559,7 @@ pub struct BytesAndDurationTestClearTestVtable {
 pub static BYTES_AND_DURATION_TEST_CLEAR_TEST_VTABLE: rt::Const<(rt::VTable<BytesAndDurationTestClearTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BytesAndDurationTestClearTestVtable {
             destroy: BytesAndDurationTestClearTest::destroy,
             delete: |p0| unsafe {
@@ -604,16 +586,16 @@ impl BytesAndDurationTestMaxSpeedTest {
             buffer,
             &BytesAndDuration::with_bytes(MAX_BYTES_PER_MS, TimeDelta::from_milliseconds_d(0.5)),
         );
-        let bounded_speed = *optional::<f64>::deref_move(&mut average_speed(
+        let bounded_speed = *optional::deref_move(&mut average_speed(
             buffer,
             BytesAndDuration::new(),
-            optional::<TimeDelta>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
             0,
             MAX_BYTES_PER_MS,
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"double{kMaxBytesPerMs}".as_ptr(),
                 c"bounded_speed".as_ptr(),
@@ -646,12 +628,12 @@ pub static BYTES_AND_DURATION_TEST_MAX_SPEED_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_bytes_and_duration_test_max_speed_test_test_info() {
     *BYTES_AND_DURATION_TEST_MAX_SPEED_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MaxSpeed".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -669,10 +651,7 @@ pub unsafe fn start_bytes_and_duration_test_max_speed_test_test_info() {
                 59,
             ),
             UniquePtrBytesAndDurationTestMaxSpeedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytesAndDurationTestMaxSpeedTest>,
-                    UniquePtrBytesAndDurationTestMaxSpeedTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBytesAndDurationTestMaxSpeedTest>(
                     TestFactoryImpl::<BytesAndDurationTestMaxSpeedTest>::new_bytes_and_duration_test_max_speed_test(),
                 ))
                 .0,
@@ -709,7 +688,7 @@ pub static BYTES_AND_DURATION_TEST_MAX_SPEED_TEST_VTABLE: rt::Const<(
     rt::VTable<BytesAndDurationTestMaxSpeedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytesAndDurationTestMaxSpeedTestVtable {
         destroy: BytesAndDurationTestMaxSpeedTest::destroy,
         delete: |p0| unsafe {
@@ -736,16 +715,16 @@ impl BytesAndDurationTestMinSpeedTest {
             buffer,
             &BytesAndDuration::with_bytes(MIN_BYTES_PER_MS, TimeDelta::from_milliseconds_d(2.0)),
         );
-        let bounded_speed = *optional::<f64>::deref_move(&mut average_speed(
+        let bounded_speed = *optional::deref_move(&mut average_speed(
             buffer,
             BytesAndDuration::new(),
-            optional::<TimeDelta>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
             MIN_BYTES_PER_MS,
             usize::MAX,
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"double{kMinBytesPerMs}".as_ptr(),
                 c"bounded_speed".as_ptr(),
@@ -778,12 +757,12 @@ pub static BYTES_AND_DURATION_TEST_MIN_SPEED_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_bytes_and_duration_test_min_speed_test_test_info() {
     *BYTES_AND_DURATION_TEST_MIN_SPEED_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MinSpeed".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -801,10 +780,7 @@ pub unsafe fn start_bytes_and_duration_test_min_speed_test_test_info() {
                 69,
             ),
             UniquePtrBytesAndDurationTestMinSpeedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytesAndDurationTestMinSpeedTest>,
-                    UniquePtrBytesAndDurationTestMinSpeedTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBytesAndDurationTestMinSpeedTest>(
                     TestFactoryImpl::<BytesAndDurationTestMinSpeedTest>::new_bytes_and_duration_test_min_speed_test(),
                 ))
                 .0,
@@ -841,7 +817,7 @@ pub static BYTES_AND_DURATION_TEST_MIN_SPEED_TEST_VTABLE: rt::Const<(
     rt::VTable<BytesAndDurationTestMinSpeedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytesAndDurationTestMinSpeedTestVtable {
         destroy: BytesAndDurationTestMinSpeedTest::destroy,
         delete: |p0| unsafe {
@@ -873,15 +849,15 @@ impl BytesAndDurationTestRingBufferAverageTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_floating_point_eq(
+                cmp_helper_floating_point_eq::<_, usize, 15>(
                     &raw mut gtest_ar,
                     c"static_cast<double>(sum) / (i + 1)".as_ptr(),
                     c"*AverageSpeed(buffer, BytesAndDuration(), std::nullopt)".as_ptr(),
                     sum as f64 / (i + 1) as f64,
-                    *optional::<f64>::deref_move(&mut average_speed(
+                    *optional::deref_move(&mut average_speed(
                         buffer,
                         BytesAndDuration::new(),
-                        optional::<TimeDelta>::from_nullopt_t(NULLOPT),
+                        optional::from_nullopt_t(NULLOPT),
                         0,
                         usize::MAX,
                     )),
@@ -907,15 +883,15 @@ impl BytesAndDurationTestRingBufferAverageTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"static_cast<double>(sum) / BytesAndDurationBuffer::kSize".as_ptr(),
                 c"*AverageSpeed(buffer, BytesAndDuration(), std::nullopt)".as_ptr(),
                 sum as f64 / RING_BUFFER_SIZE as i32 as f64,
-                *optional::<f64>::deref_move(&mut average_speed(
+                *optional::deref_move(&mut average_speed(
                     buffer,
                     BytesAndDuration::new(),
-                    optional::<TimeDelta>::from_nullopt_t(NULLOPT),
+                    optional::from_nullopt_t(NULLOPT),
                     0,
                     usize::MAX,
                 )),
@@ -942,15 +918,15 @@ impl BytesAndDurationTestRingBufferAverageTest {
         BytesAndDurationBuffer::push(buffer, &BytesAndDuration::with_bytes(100, TimeDelta::from_milliseconds(1)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"static_cast<double>(sum + 100 - 1) / BytesAndDurationBuffer::kSize".as_ptr(),
                 c"*AverageSpeed(buffer, BytesAndDuration(), std::nullopt)".as_ptr(),
                 sum.wrapping_add(100).wrapping_sub(1) as f64 / RING_BUFFER_SIZE as i32 as f64,
-                *optional::<f64>::deref_move(&mut average_speed(
+                *optional::deref_move(&mut average_speed(
                     buffer,
                     BytesAndDuration::new(),
-                    optional::<TimeDelta>::from_nullopt_t(NULLOPT),
+                    optional::from_nullopt_t(NULLOPT),
                     0,
                     usize::MAX,
                 )),
@@ -980,7 +956,7 @@ pub static BYTES_AND_DURATION_TEST_RING_BUFFER_AVERAGE_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_bytes_and_duration_test_ring_buffer_average_test_test_info() {
     *BYTES_AND_DURATION_TEST_RING_BUFFER_AVERAGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RingBufferAverage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 79)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 79), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 79), UniquePtrBytesAndDurationTestRingBufferAverageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytesAndDurationTestRingBufferAverageTest>, UniquePtrBytesAndDurationTestRingBufferAverageTest>(TestFactoryImpl::<BytesAndDurationTestRingBufferAverageTest>::new_bytes_and_duration_test_ring_buffer_average_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RingBufferAverage".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 79)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 79), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 79), UniquePtrBytesAndDurationTestRingBufferAverageTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytesAndDurationTestRingBufferAverageTest>(TestFactoryImpl::<BytesAndDurationTestRingBufferAverageTest>::new_bytes_and_duration_test_ring_buffer_average_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1010,7 +986,7 @@ pub static BYTES_AND_DURATION_TEST_RING_BUFFER_AVERAGE_TEST_VTABLE: rt::Const<(
     rt::VTable<BytesAndDurationTestRingBufferAverageTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytesAndDurationTestRingBufferAverageTestVtable {
         destroy: BytesAndDurationTestRingBufferAverageTest::destroy,
         delete: |p0| unsafe {
@@ -1036,7 +1012,7 @@ impl SmoothedBytesAndDurationZeroDeltaTest {
             SmoothedBytesAndDuration::new(TimeDelta::from_seconds(1), TimeDelta::from_seconds(1));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"smoothed_throughput.GetThroughput()".as_ptr(),
                 c"0".as_ptr(),
@@ -1068,7 +1044,7 @@ impl SmoothedBytesAndDurationZeroDeltaTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"smoothed_throughput.GetThroughput()".as_ptr(),
                 c"0".as_ptr(),
@@ -1100,7 +1076,7 @@ pub static SMOOTHED_BYTES_AND_DURATION_ZERO_DELTA_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_smoothed_bytes_and_duration_zero_delta_test_test_info() {
     *SMOOTHED_BYTES_AND_DURATION_ZERO_DELTA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SmoothedBytesAndDuration".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ZeroDelta".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 98)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 98), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 98), UniquePtrSmoothedBytesAndDurationZeroDeltaTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SmoothedBytesAndDurationZeroDeltaTest>, UniquePtrSmoothedBytesAndDurationZeroDeltaTest>(TestFactoryImpl::<SmoothedBytesAndDurationZeroDeltaTest>::new_smoothed_bytes_and_duration_zero_delta_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SmoothedBytesAndDuration".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ZeroDelta".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 98)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 98), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(), 98), UniquePtrSmoothedBytesAndDurationZeroDeltaTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSmoothedBytesAndDurationZeroDeltaTest>(TestFactoryImpl::<SmoothedBytesAndDurationZeroDeltaTest>::new_smoothed_bytes_and_duration_zero_delta_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1130,7 +1106,7 @@ pub static SMOOTHED_BYTES_AND_DURATION_ZERO_DELTA_TEST_VTABLE: rt::Const<(
     rt::VTable<SmoothedBytesAndDurationZeroDeltaTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SmoothedBytesAndDurationZeroDeltaTestVtable {
         destroy: SmoothedBytesAndDurationZeroDeltaTest::destroy,
         delete: |p0| unsafe {
@@ -1156,7 +1132,7 @@ impl SmoothedBytesAndDurationUpdateTest {
             SmoothedBytesAndDuration::new(TimeDelta::from_milliseconds(1), TimeDelta::from_milliseconds(1));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"smoothed_throughput.GetThroughput()".as_ptr(),
                 c"0".as_ptr(),
@@ -1188,7 +1164,7 @@ impl SmoothedBytesAndDurationUpdateTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<_, f64>(
                 &raw mut gtest_ar,
                 c"smoothed_throughput.GetThroughput()".as_ptr(),
                 c"5.0".as_ptr(),
@@ -1220,7 +1196,7 @@ impl SmoothedBytesAndDurationUpdateTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<_, f64>(
                 &raw mut gtest_ar,
                 c"smoothed_throughput.GetThroughput()".as_ptr(),
                 c"1.0".as_ptr(),
@@ -1248,7 +1224,7 @@ impl SmoothedBytesAndDurationUpdateTest {
         // The throughput decays with a half-life of 1ms.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<_, f64>(
                 &raw mut gtest_ar,
                 c"smoothed_throughput.GetThroughputForTesting( v8::base::TimeDelta::FromMilliseconds(1))".as_ptr(),
                 c"0.5".as_ptr(),
@@ -1282,7 +1258,7 @@ impl SmoothedBytesAndDurationUpdateTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<_, f64>(
                 &raw mut gtest_ar,
                 c"smoothed_throughput.GetThroughput()".as_ptr(),
                 c"0.5".as_ptr(),
@@ -1315,12 +1291,12 @@ pub static SMOOTHED_BYTES_AND_DURATION_UPDATE_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_smoothed_bytes_and_duration_update_test_test_info() {
     *SMOOTHED_BYTES_AND_DURATION_UPDATE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SmoothedBytesAndDuration".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SmoothedBytesAndDuration".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Update".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1338,10 +1314,7 @@ pub unsafe fn start_smoothed_bytes_and_duration_update_test_test_info() {
                 109,
             ),
             UniquePtrSmoothedBytesAndDurationUpdateTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SmoothedBytesAndDurationUpdateTest>,
-                    UniquePtrSmoothedBytesAndDurationUpdateTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSmoothedBytesAndDurationUpdateTest>(
                     TestFactoryImpl::<SmoothedBytesAndDurationUpdateTest>::new_smoothed_bytes_and_duration_update_test(
                     ),
                 ))
@@ -1377,7 +1350,7 @@ pub static SMOOTHED_BYTES_AND_DURATION_UPDATE_TEST_VTABLE: rt::Const<(
     rt::VTable<SmoothedBytesAndDurationUpdateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SmoothedBytesAndDurationUpdateTestVtable {
         destroy: SmoothedBytesAndDurationUpdateTest::destroy,
         delete: |p0| unsafe {

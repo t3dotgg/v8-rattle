@@ -6,25 +6,23 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__utility/lazy_synth_three_way_comparator.h, third_party/libc++/src/include/__utility/pair.h, third_party/libc++/src/include/__utility/try_key_extraction.h
+// From third_party/libc++/src/include/__utility/pair.h, third_party/libc++/src/include/__utility/try_key_extraction.h
 
 use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
 use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::v8_persistent_handle::Global;
-use crate::include::v8_script::Module;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::LessVoid;
-use crate::lib::hash_table::{HashNodeInstructionStatisticsEntry, HashTableEmplaceUniqueClosureWasmOpcode, __hash_iterator};
+use crate::lib::hash_table::HashTableEmplaceUniqueClosureStringBasicStringBasicString;
 use crate::lib::memory::allocator;
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
 use crate::lib::tree::TreeIteratorDevToolsSession;
 use crate::lib::tuple::{get_mut_tuple_ref_2, get_mut_tuple_ref_3, tuple_0, tuple_1, tuple_1_2};
 use crate::lib::utility::{
-    PairExpectationTreeIterator, PairI32ValueTypeContext, PairI32ValueTypeU32,
+    PairExpectationTreeIterator, PairI32ValueTypeContext, PairI32ValueTypeU32, PairStringHashNodeHashIterator,
     PairStringValueTypeTypeParameterizedTestSuiteInfo, PairU16Const, PairU16ValueType,
     PairUntypedFunctionMockerBaseTreeIterator, PairVoidValueTypeMockObjectState, PairWasmOpcode, __integer_sequence,
-    __integer_sequence_0, __lazy_compare_result, __priority_tag_1, pair, piecewise_construct_t,
+    __integer_sequence_0, __priority_tag_1, pair, piecewise_construct_t,
 };
 use crate::lib::vector::vector;
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
@@ -32,37 +30,9 @@ use crate::src::wasm::wasm_value::WasmValue;
 use crate::test_::common::copies::lib::source_location::SOURCE_LOCATION_IMPL_VALUE;
 use crate::test_::inspector::devtools_session::DevToolsSession;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
-    CallReaction, Expectation, ExpectationLess, UntypedFunctionMockerBase,
+    CallReaction, Expectation, UntypedFunctionMockerBase,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::TypeParameterizedTestSuiteInfo;
-
-impl __lazy_compare_result<LessVoid, WasmOpcode> {
-    #[inline]
-    pub unsafe fn __less(this: *const Self) -> bool {
-        let result = (*(*this).__comp).call_wasm_opcode(*(*this).__lhs, *(*this).__rhs);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn __greater(this: *const Self) -> bool {
-        let result = (*(*this).__comp).call_wasm_opcode(*(*this).__rhs, *(*this).__lhs);
-        result
-    }
-}
-
-impl __lazy_compare_result<ExpectationLess, Expectation> {
-    #[inline]
-    pub unsafe fn __less(this: *const Self) -> bool {
-        let result = (*(*this).__comp).call((*this).__lhs, (*this).__rhs);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn __greater(this: *const Self) -> bool {
-        let result = (*(*this).__comp).call((*this).__rhs, (*this).__lhs);
-        result
-    }
-}
 
 impl pair<WasmValue, WasmValue> {
     #[inline]
@@ -101,10 +71,10 @@ impl pair<i32, BasicPersistent<DevToolsSession, StrongPersistentPolicy>> {
         p5: __integer_sequence,
     ) -> Self {
         Self {
-            first: *get_mut_tuple_ref_3::<i32>(__first_args),
-            second: BasicPersistent::<DevToolsSession, StrongPersistentPolicy>::new(SourceLocation::current(
-                source_location { __ptr: SOURCE_LOCATION_IMPL_VALUE.p() },
-            )),
+            first: *get_mut_tuple_ref_3(__first_args),
+            second: BasicPersistent::new(SourceLocation::current(source_location {
+                __ptr: SOURCE_LOCATION_IMPL_VALUE.p(),
+            })),
         }
     }
 }
@@ -133,12 +103,7 @@ impl PairU16Const {
         p4: __integer_sequence_0,
         p5: __integer_sequence,
     ) -> Self {
-        Self {
-            first: vector::<u16, allocator<u16>>::new_copy(get_mut_tuple_ref_2::<vector<u16, allocator<u16>>>(
-                __first_args,
-            )),
-            second: Global::<Module>::new(),
-        }
+        Self { first: vector::new_copy(get_mut_tuple_ref_2(__first_args)), second: Global::new() }
     }
 }
 
@@ -181,7 +146,7 @@ impl pair<usize, CallReaction> {
         p4: __integer_sequence_0,
         p5: __integer_sequence,
     ) -> Self {
-        Self { first: *get_mut_tuple_ref_2::<usize>(__first_args), second: CallReaction::Allow }
+        Self { first: *get_mut_tuple_ref_2(__first_args), second: CallReaction::Allow }
     }
 
     #[inline]
@@ -192,8 +157,21 @@ impl pair<usize, CallReaction> {
         p4: __integer_sequence_0,
         p5: __integer_sequence,
     ) -> Self {
-        Self { first: *get_mut_tuple_ref_3::<usize>(__first_args), second: CallReaction::Allow }
+        Self { first: *get_mut_tuple_ref_3(__first_args), second: CallReaction::Allow }
     }
+}
+
+pub unsafe fn __try_key_extraction_impl_string(
+    p1: __priority_tag_1,
+    __with_key: HashTableEmplaceUniqueClosureStringBasicStringBasicString,
+    p3: impl Fn(*mut string) -> PairStringHashNodeHashIterator + Copy,
+    __arg: *mut string,
+) -> PairStringHashNodeHashIterator {
+    HashTableEmplaceUniqueClosureStringBasicStringBasicString::call_string::<*mut string>(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
 }
 
 pub unsafe fn __try_key_extraction_impl_expectation(
@@ -218,7 +196,7 @@ pub unsafe fn __try_key_extraction_impl_untyped_function_mocker_base(
     __with_key(__arg, __arg)
 }
 
-pub unsafe fn __try_key_extraction_impl_string(
+pub unsafe fn __try_key_extraction_impl_closure(
     p1: __priority_tag_1,
     __with_key: impl Fn(
         *const string,
@@ -234,7 +212,7 @@ pub unsafe fn __try_key_extraction_impl_string(
     __with_key(__arg1, __arg1, __arg2)
 }
 
-pub unsafe fn __try_key_extraction_impl_with_key_void(
+pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_void(
     p1: __priority_tag_1,
     __with_key: impl Fn(
         *const *const rt::c_void,
@@ -253,10 +231,10 @@ pub unsafe fn __try_key_extraction_impl_with_key_void(
     __tuple1: *mut tuple_1<*const *const rt::c_void>,
     __tuple2: *mut tuple_0,
 ) -> PairVoidValueTypeMockObjectState {
-    __with_key(get_mut_tuple_ref_2::<*const rt::c_void>(__tuple1), __pc, __tuple1, __tuple2)
+    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
 }
 
-pub unsafe fn __try_key_extraction_impl_with_key_i32_move(
+pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_i32_move(
     p1: __priority_tag_1,
     __with_key: impl Fn(
         *const i32,
@@ -275,10 +253,10 @@ pub unsafe fn __try_key_extraction_impl_with_key_i32_move(
     __tuple1: *mut tuple_1_2<*mut i32>,
     __tuple2: *mut tuple_0,
 ) -> pair<TreeIteratorDevToolsSession, bool> {
-    __with_key(get_mut_tuple_ref_3::<i32>(__tuple1), __pc, __tuple1, __tuple2)
+    __with_key(get_mut_tuple_ref_3(__tuple1), __pc, __tuple1, __tuple2)
 }
 
-pub unsafe fn __try_key_extraction_impl_with_key_i32_tuple(
+pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_i32_tuple(
     p1: __priority_tag_1,
     __with_key: impl Fn(
         *const i32,
@@ -292,10 +270,10 @@ pub unsafe fn __try_key_extraction_impl_with_key_i32_tuple(
     __tuple1: *mut tuple_1<*const i32>,
     __tuple2: *mut tuple_0,
 ) -> PairI32ValueTypeContext {
-    __with_key(get_mut_tuple_ref_2::<i32>(__tuple1), __pc, __tuple1, __tuple2)
+    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
 }
 
-pub unsafe fn __try_key_extraction_impl_with_key_i32_tuple_2(
+pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_i32_tuple_2(
     p1: __priority_tag_1,
     __with_key: impl Fn(*const i32, piecewise_construct_t, *mut tuple_1<*const i32>, tuple_0) -> PairI32ValueTypeU32 + Copy,
     p3: impl Fn(piecewise_construct_t, tuple_1<*const i32>, tuple_0) -> PairI32ValueTypeU32 + Copy,
@@ -303,10 +281,10 @@ pub unsafe fn __try_key_extraction_impl_with_key_i32_tuple_2(
     __tuple1: *mut tuple_1<*const i32>,
     __tuple2: tuple_0,
 ) -> PairI32ValueTypeU32 {
-    __with_key(get_mut_tuple_ref_2::<i32>(__tuple1), __pc, __tuple1, __tuple2)
+    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
 }
 
-pub unsafe fn __try_key_extraction_impl_with_key_u16_tuple(
+pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_u16_tuple(
     p1: __priority_tag_1,
     __with_key: impl Fn(
         *const vector<u16, allocator<u16>>,
@@ -325,10 +303,10 @@ pub unsafe fn __try_key_extraction_impl_with_key_u16_tuple(
     __tuple1: *mut tuple_1<*const vector<u16, allocator<u16>>>,
     __tuple2: *mut tuple_0,
 ) -> PairU16ValueType {
-    __with_key(get_mut_tuple_ref_2::<vector<u16, allocator<u16>>>(__tuple1), __pc, __tuple1, __tuple2)
+    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
 }
 
-pub unsafe fn __try_key_extraction_impl_with_key_u16_move(
+pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_u16_move(
     p1: __priority_tag_1,
     __with_key: impl Fn(
         *const vector<u16, allocator<u16>>,
@@ -347,32 +325,10 @@ pub unsafe fn __try_key_extraction_impl_with_key_u16_move(
     __tuple1: *mut tuple_1_2<*mut vector<u16, allocator<u16>>>,
     __tuple2: *mut tuple_0,
 ) -> PairU16ValueType {
-    __with_key(get_mut_tuple_ref_3::<vector<u16, allocator<u16>>>(__tuple1), __pc, __tuple1, __tuple2)
+    __with_key(get_mut_tuple_ref_3(__tuple1), __pc, __tuple1, __tuple2)
 }
 
-pub unsafe fn __try_key_extraction_impl_with_key_piecewise_construct_t(
-    p1: __priority_tag_1,
-    __with_key: HashTableEmplaceUniqueClosureWasmOpcode,
-    p3: impl Fn(
-        piecewise_construct_t,
-        tuple_1<*const u32>,
-        tuple_0,
-    ) -> pair<__hash_iterator<*mut HashNodeInstructionStatisticsEntry>, bool>
-    + Copy,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const u32>,
-    __tuple2: *mut tuple_0,
-) -> pair<__hash_iterator<*mut HashNodeInstructionStatisticsEntry>, bool> {
-    HashTableEmplaceUniqueClosureWasmOpcode::call_piecewise_construct_t(
-        &raw const __with_key,
-        get_mut_tuple_ref_2::<WasmOpcode>(__tuple1),
-        __pc,
-        __tuple1,
-        __tuple2,
-    )
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_wasm_opcode(
+pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_wasm_opcode(
     p1: __priority_tag_1,
     __with_key: impl Fn(
         *const WasmOpcode,
@@ -386,7 +342,7 @@ pub unsafe fn __try_key_extraction_impl_with_key_wasm_opcode(
     __tuple1: *mut tuple_1<*const u32>,
     __tuple2: *mut tuple_0,
 ) -> PairWasmOpcode {
-    __with_key(get_mut_tuple_ref_2::<WasmOpcode>(__tuple1), __pc, __tuple1, __tuple2)
+    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
 }
 
 /// This function tries extracting the given _KeyT from _Args...
@@ -394,243 +350,10 @@ pub unsafe fn __try_key_extraction_impl_with_key_wasm_opcode(
 /// arguments. Otherwise it calls the `__without_key` function with all of the arguments.
 ///
 /// Both `__with_key` and `__without_key` must take all arguments by reference.
-pub unsafe fn __try_key_extraction_void(
-    __with_key: impl Fn(
-        *const *const rt::c_void,
-        *const piecewise_construct_t,
-        *mut tuple_1<*const *const rt::c_void>,
-        *mut tuple_0,
-    ) -> PairVoidValueTypeMockObjectState
-    + Copy,
-    __without_key: impl Fn(
-        *const piecewise_construct_t,
-        *mut tuple_1<*const *const rt::c_void>,
-        *mut tuple_0,
-    ) -> PairVoidValueTypeMockObjectState
-    + Copy,
-    __args: *const piecewise_construct_t,
-    __args_2: *mut tuple_1<*const *const rt::c_void>,
-    __args_3: *mut tuple_0,
-) -> PairVoidValueTypeMockObjectState {
-    __try_key_extraction_impl_with_key_void(
-        rt::zeroed!(__priority_tag_1),
-        __with_key,
-        __without_key,
-        __args,
-        __args_2,
-        __args_3,
-    )
-}
-
-pub unsafe fn __try_key_extraction_i32_tuple(
-    __with_key: impl Fn(*const i32, piecewise_construct_t, *mut tuple_1<*const i32>, tuple_0) -> PairI32ValueTypeU32 + Copy,
-    __without_key: impl Fn(piecewise_construct_t, tuple_1<*const i32>, tuple_0) -> PairI32ValueTypeU32 + Copy,
-    __args: piecewise_construct_t,
-    __args_2: *mut tuple_1<*const i32>,
-    __args_3: tuple_0,
-) -> PairI32ValueTypeU32 {
-    __try_key_extraction_impl_with_key_i32_tuple_2(
-        rt::zeroed!(__priority_tag_1),
-        __with_key,
-        __without_key,
-        __args,
-        __args_2,
-        __args_3,
-    )
-}
-
-pub unsafe fn __try_key_extraction_i32_tuple_2(
-    __with_key: impl Fn(
-        *const i32,
-        *const piecewise_construct_t,
-        *mut tuple_1<*const i32>,
-        *mut tuple_0,
-    ) -> PairI32ValueTypeContext
-    + Copy,
-    __without_key: impl Fn(*const piecewise_construct_t, *mut tuple_1<*const i32>, *mut tuple_0) -> PairI32ValueTypeContext
-    + Copy,
-    __args: *const piecewise_construct_t,
-    __args_2: *mut tuple_1<*const i32>,
-    __args_3: *mut tuple_0,
-) -> PairI32ValueTypeContext {
-    __try_key_extraction_impl_with_key_i32_tuple(
-        rt::zeroed!(__priority_tag_1),
-        __with_key,
-        __without_key,
-        __args,
-        __args_2,
-        __args_3,
-    )
-}
-
-pub unsafe fn __try_key_extraction_i32_move(
-    __with_key: impl Fn(
-        *const i32,
-        *const piecewise_construct_t,
-        *mut tuple_1_2<*mut i32>,
-        *mut tuple_0,
-    ) -> pair<TreeIteratorDevToolsSession, bool>
-    + Copy,
-    __without_key: impl Fn(
-        *const piecewise_construct_t,
-        *mut tuple_1_2<*mut i32>,
-        *mut tuple_0,
-    ) -> pair<TreeIteratorDevToolsSession, bool>
-    + Copy,
-    __args: *const piecewise_construct_t,
-    __args_2: *mut tuple_1_2<*mut i32>,
-    __args_3: *mut tuple_0,
-) -> pair<TreeIteratorDevToolsSession, bool> {
-    __try_key_extraction_impl_with_key_i32_move(
-        rt::zeroed!(__priority_tag_1),
-        __with_key,
-        __without_key,
-        __args,
-        __args_2,
-        __args_3,
-    )
-}
-
-pub unsafe fn __try_key_extraction_type_parameterized_test_suite_info(
-    __with_key: impl Fn(
-        *const string,
-        *mut string,
-        *mut TypeParameterizedTestSuiteInfo,
-    ) -> PairStringValueTypeTypeParameterizedTestSuiteInfo
-    + Copy,
-    __without_key: impl Fn(
-        *mut string,
-        *mut TypeParameterizedTestSuiteInfo,
-    ) -> PairStringValueTypeTypeParameterizedTestSuiteInfo
-    + Copy,
+pub unsafe fn __try_key_extraction(
+    __with_key: HashTableEmplaceUniqueClosureStringBasicStringBasicString,
+    __without_key: impl Fn(*mut string) -> PairStringHashNodeHashIterator + Copy,
     __args: *mut string,
-    __args_2: *mut TypeParameterizedTestSuiteInfo,
-) -> PairStringValueTypeTypeParameterizedTestSuiteInfo {
-    __try_key_extraction_impl_string(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_2)
-}
-
-pub unsafe fn __try_key_extraction_u16_tuple(
-    __with_key: impl Fn(
-        *const vector<u16, allocator<u16>>,
-        *const piecewise_construct_t,
-        *mut tuple_1<*const vector<u16, allocator<u16>>>,
-        *mut tuple_0,
-    ) -> PairU16ValueType
-    + Copy,
-    __without_key: impl Fn(
-        *const piecewise_construct_t,
-        *mut tuple_1<*const vector<u16, allocator<u16>>>,
-        *mut tuple_0,
-    ) -> PairU16ValueType
-    + Copy,
-    __args: *const piecewise_construct_t,
-    __args_2: *mut tuple_1<*const vector<u16, allocator<u16>>>,
-    __args_3: *mut tuple_0,
-) -> PairU16ValueType {
-    __try_key_extraction_impl_with_key_u16_tuple(
-        rt::zeroed!(__priority_tag_1),
-        __with_key,
-        __without_key,
-        __args,
-        __args_2,
-        __args_3,
-    )
-}
-
-pub unsafe fn __try_key_extraction_u16_move(
-    __with_key: impl Fn(
-        *const vector<u16, allocator<u16>>,
-        *const piecewise_construct_t,
-        *mut tuple_1_2<*mut vector<u16, allocator<u16>>>,
-        *mut tuple_0,
-    ) -> PairU16ValueType
-    + Copy,
-    __without_key: impl Fn(
-        *const piecewise_construct_t,
-        *mut tuple_1_2<*mut vector<u16, allocator<u16>>>,
-        *mut tuple_0,
-    ) -> PairU16ValueType
-    + Copy,
-    __args: *const piecewise_construct_t,
-    __args_2: *mut tuple_1_2<*mut vector<u16, allocator<u16>>>,
-    __args_3: *mut tuple_0,
-) -> PairU16ValueType {
-    __try_key_extraction_impl_with_key_u16_move(
-        rt::zeroed!(__priority_tag_1),
-        __with_key,
-        __without_key,
-        __args,
-        __args_2,
-        __args_3,
-    )
-}
-
-pub unsafe fn __try_key_extraction_closure_expectation(
-    __with_key: impl Fn(*const Expectation, *const Expectation) -> PairExpectationTreeIterator + Copy,
-    __without_key: impl Fn(*const Expectation) -> PairExpectationTreeIterator + Copy,
-    __args: *const Expectation,
-) -> PairExpectationTreeIterator {
-    __try_key_extraction_impl_expectation(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
-}
-
-pub unsafe fn __try_key_extraction_closure_untyped_function_mocker_base(
-    __with_key: impl Fn(
-        *const *mut UntypedFunctionMockerBase,
-        *const *mut UntypedFunctionMockerBase,
-    ) -> PairUntypedFunctionMockerBaseTreeIterator
-    + Copy,
-    __without_key: impl Fn(*mut UntypedFunctionMockerBase) -> PairUntypedFunctionMockerBaseTreeIterator + Copy,
-    __args: *const *mut UntypedFunctionMockerBase,
-) -> PairUntypedFunctionMockerBaseTreeIterator {
-    __try_key_extraction_impl_untyped_function_mocker_base(
-        rt::zeroed!(__priority_tag_1),
-        __with_key,
-        __without_key,
-        __args,
-    )
-}
-
-pub unsafe fn __try_key_extraction_piecewise_construct_t(
-    __with_key: HashTableEmplaceUniqueClosureWasmOpcode,
-    __without_key: impl Fn(
-        piecewise_construct_t,
-        tuple_1<*const u32>,
-        tuple_0,
-    ) -> pair<__hash_iterator<*mut HashNodeInstructionStatisticsEntry>, bool>
-    + Copy,
-    __args: *const piecewise_construct_t,
-    __args_2: *mut tuple_1<*const u32>,
-    __args_3: *mut tuple_0,
-) -> pair<__hash_iterator<*mut HashNodeInstructionStatisticsEntry>, bool> {
-    __try_key_extraction_impl_with_key_piecewise_construct_t(
-        rt::zeroed!(__priority_tag_1),
-        __with_key,
-        __without_key,
-        __args,
-        __args_2,
-        __args_3,
-    )
-}
-
-pub unsafe fn __try_key_extraction_wasm_opcode(
-    __with_key: impl Fn(
-        *const WasmOpcode,
-        *const piecewise_construct_t,
-        *mut tuple_1<*const u32>,
-        *mut tuple_0,
-    ) -> PairWasmOpcode
-    + Copy,
-    __without_key: impl Fn(*const piecewise_construct_t, *mut tuple_1<*const u32>, *mut tuple_0) -> PairWasmOpcode + Copy,
-    __args: *const piecewise_construct_t,
-    __args_2: *mut tuple_1<*const u32>,
-    __args_3: *mut tuple_0,
-) -> PairWasmOpcode {
-    __try_key_extraction_impl_with_key_wasm_opcode(
-        rt::zeroed!(__priority_tag_1),
-        __with_key,
-        __without_key,
-        __args,
-        __args_2,
-        __args_3,
-    )
+) -> PairStringHashNodeHashIterator {
+    __try_key_extraction_impl_string(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
 }

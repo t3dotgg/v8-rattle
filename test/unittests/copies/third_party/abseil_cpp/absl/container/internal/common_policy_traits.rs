@@ -14,20 +14,19 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/common_policy_traits.h
 
-use crate::lib::memory::{AllocatorU8DictionaryEntry, allocator};
+use std::marker::PhantomData;
+use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::tuple::{tuple_0, tuple_1_2};
 use crate::lib::type_traits::false_type;
 use crate::lib::utility::{PairStringBasicStringMoveOnlyAny, piecewise_construct_t};
-use crate::lib::vector::vector;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicyMoveOnlyAny;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, FlatHashSetPolicyU8};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::{
     CommonPolicyTraitsRank2, common_policy_traits,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::MapSlotTypeMoveOnlyAny;
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 
 impl common_policy_traits<FlatHashMapPolicyMoveOnlyAny> {
     /// PRECONDITION: `slot` is UNINITIALIZED
@@ -75,7 +74,7 @@ impl common_policy_traits<FlatHashMapPolicyMoveOnlyAny> {
             alloc_,
             new_slot,
             old_slot,
-            CommonPolicyTraitsRank2::<FlatHashMapPolicyMoveOnlyAny> { _empty: 0, _of: std::marker::PhantomData },
+            CommonPolicyTraitsRank2::<FlatHashMapPolicyMoveOnlyAny> { _empty: 0, _of: PhantomData },
         );
     }
 
@@ -93,17 +92,6 @@ impl common_policy_traits<FlatHashMapPolicyMoveOnlyAny> {
     }
 }
 
-impl common_policy_traits<FlatHashSetPolicyU8> {
-    #[inline]
-    pub unsafe fn construct_u8_vector(
-        alloc_: *mut AllocatorU8DictionaryEntry,
-        slot: *mut DictionaryEntry<vector<u8, allocator<u8>>>,
-        args: *const DictionaryEntry<vector<u8, allocator<u8>>>,
-    ) {
-        FlatHashSetPolicyU8::construct_u8_vector(alloc_, slot, args);
-    }
-}
-
 impl common_policy_traits<FlatHashSetPolicy<string>> {
     #[inline]
     pub unsafe fn construct_string(alloc_: *mut allocator<string>, slot: *mut string, args: *mut string) {
@@ -113,8 +101,8 @@ impl common_policy_traits<FlatHashSetPolicy<string>> {
 
 impl common_policy_traits<FlatHashSetPolicy<u8>> {
     #[inline]
-    pub unsafe fn construct_u8_flat_hash_set_policy(alloc_: *mut allocator<u8>, slot: *mut u8, args: i8) {
-        FlatHashSetPolicy::<u8>::construct_u8_allocator(alloc_, slot, args);
+    pub unsafe fn construct_u8(alloc_: *mut allocator<u8>, slot: *mut u8, args: i8) {
+        FlatHashSetPolicy::<u8>::construct_u8(alloc_, slot, args);
     }
 }
 

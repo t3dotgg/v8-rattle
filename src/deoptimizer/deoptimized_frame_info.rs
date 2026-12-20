@@ -15,9 +15,10 @@ use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::hole::OptimizedOut;
 use crate::src::objects::objects::Object;
 use crate::src::roots::roots::ReadOnlyRoots;
+#[cfg(feature = "dchecks")]
+use crate::{src::deoptimizer::translated_state::TranslatedFrameKind};
 
 /// Class used to represent an unoptimized frame when the debugger
 /// needs to inspect a frame that is part of an optimized frame. The
@@ -77,12 +78,14 @@ impl DeoptimizedFrameInfo {
     /// Set an incoming argument.
     #[inline]
     pub unsafe fn set_parameter(this: *mut Self, index: i32, obj: Handle<Object>) {
+        rt::dcheck!(0 <= index && index < Self::parameters_count(this));
         *VectorObjectHandle::index_mut(&raw mut (*this).parameters, index as usize) = obj;
     }
 
     /// Set an expression on the expression stack.
     #[inline]
     pub unsafe fn set_expression(this: *mut Self, index: i32, obj: Handle<Object>) {
+        rt::dcheck!(0 <= index && index < Self::expression_count(this));
         *VectorObjectHandle::index_mut(&raw mut (*this).expression_stack, index as usize) = obj;
     }
 }
@@ -93,8 +96,8 @@ pub unsafe fn get_value_for_debugger(mut it: TranslatedFrameIterator, isolate: *
         .eq(ReadOnlyRoots::from_isolate(isolate).arguments_marker().base.base.base)
         && !TranslatedValue::is_materializable_by_debugger(TranslatedFrameIterator::arrow_mut(&raw mut it))
     {
-        return Handle::from_handle::<OptimizedOut>(FactoryBase::<Factory>::optimized_out::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        return Handle::from_handle(FactoryBase::optimized_out::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         ));
     }
     TranslatedValue::get_value(TranslatedFrameIterator::arrow_mut(&raw mut it))
@@ -107,7 +110,7 @@ impl DeoptimizedFrameInfo {
         frame_it: *mut TranslatedFrame,
         isolate: *mut Isolate,
     ) {
-        (*this).context = Handle::<Object>::new();
+        (*this).context = Handle::new();
         (*this).parameters = VectorObjectHandle::new();
         (*this).expression_stack = VectorObjectHandle::new();
         let parameter_count = BytecodeArray::parameter_count_without_receiver(
@@ -117,8 +120,11 @@ impl DeoptimizedFrameInfo {
         // Get the function. Note that this might materialize the function.
         // In case the debugger mutates this value, we should deoptimize
         // the function and remember the value in the materialized value store.
+        // DCHECK_EQ(parameter_count, Cast<JSFunction>(stack_it->GetValue()) ->shared()
+        //     ->internal_formal_parameter_count_without_receiver());
         TranslatedFrameIterator::post_inc(&raw mut stack_it, 0); // Skip the function.
         TranslatedFrameIterator::post_inc(&raw mut stack_it, 0); // Skip the receiver.
+        rt::dcheck!(matches!(TranslatedFrame::kind(frame_it), TranslatedFrameKind::UnoptimizedFunction));
         VectorObjectHandle::resize(&raw mut (*this).parameters, parameter_count as usize);
         for i in 0..parameter_count {
             let parameter = get_value_for_debugger(stack_it, isolate);
@@ -129,6 +135,7 @@ impl DeoptimizedFrameInfo {
         (*this).context = get_value_for_debugger(stack_it, isolate);
         TranslatedFrameIterator::post_inc(&raw mut stack_it, 0);
         // Get the expression stack.
+        rt::dcheck!(matches!(TranslatedFrame::kind(frame_it), TranslatedFrameKind::UnoptimizedFunction));
         let stack_height = TranslatedFrame::height(frame_it) as i32; // Accumulator *not* included.
         VectorObjectHandle::resize(&raw mut (*this).expression_stack, stack_height as usize);
         for i in 0..stack_height {
@@ -136,6 +143,7 @@ impl DeoptimizedFrameInfo {
             Self::set_expression(this, i, expression);
             TranslatedFrameIterator::post_inc(&raw mut stack_it, 0);
         }
+        rt::dcheck!(matches!(TranslatedFrame::kind(frame_it), TranslatedFrameKind::UnoptimizedFunction));
         TranslatedFrameIterator::post_inc(&raw mut stack_it, 0); // Skip the accumulator.
         check!(stack_it.eq(TranslatedFrame::end(frame_it)), c"stack_it == frame_it->end()");
     }

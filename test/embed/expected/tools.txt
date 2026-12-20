@@ -19,6 +19,7 @@ outer at profiled.js (profiled.js) 1:15, kind 0, script 1, shared 0, bailout '',
 inner at profiled.js (profiled.js) 2:15, kind 0, script 1, shared 0, bailout '', deopts 1, ids 1 1, lines 1
 no native
 json 1, chunks 1, ends 1
+states of the embedder: 0 1 2 200
 == v8-profiler.h: HeapProfiler
 taking 1, name a name
 progress 1 1, detachedness asked 0, count 1 1, taking 0

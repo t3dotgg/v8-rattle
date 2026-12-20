@@ -14,12 +14,14 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/any.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::experimental::fuzztests::modules_fuzztest::{
     DefaultExportKind, DriverActionKind, DriverActionSpec, EdgeKind, EdgeSpec, ModuleGraphSpec, OpKind,
     SourceModuleSpec, StmtSpec, SyntheticModuleKind, ThenExportSpec, ThenSettleKind, WrapperKind,
 };
 use crate::imports::{construct_move_value, construct_with_file_and_failure_msg, dispose_33};
-use crate::include::v8_maybe::{AssignMove, Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
 use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::array::array;
@@ -45,14 +47,14 @@ use crate::lib::variant::{
     CopyConstructorElementOfImplCorpusType, CopyConstructorStringTuple, TraitsElementOfImplCorpusType, TraitsString,
     UnionElementOfImplCorpusTypeI32, UnionElementOfImplCorpusTypeU32, UnionFlag, UnionGenericKind, UnionI8,
     VariantCopyableAny, VariantElementOfImplCorpusType, VariantI8TupleU16, VariantI8TupleU8, VariantNumType,
-    VariantVariant, __traits_2, variant, variant_2, variant_3,
+    VariantVariant, __traits, variant, variant_2, variant_3,
 };
 use crate::lib::vector::vector;
 use crate::src::base::flags::Flags;
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::common::simd128::Simd128;
 use crate::src::copies::lib::tuple::TupleBool;
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::regexp::regexp_flags::Flag;
 use crate::src::utils::boxed_float::Float32;
 use crate::src::wasm::value_type::{GenericKind, Nullability, ValueType};
@@ -178,8 +180,8 @@ impl AnyBase {
                     60,
                     c"has_value()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<17>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -196,8 +198,8 @@ impl AnyBase {
                     61,
                     c"Has<T>()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<12>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -222,8 +224,8 @@ impl AnyBase {
                     67,
                     c"has_value()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<17>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -240,8 +242,8 @@ impl AnyBase {
                     68,
                     c"Has<T>()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<12>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -1403,7 +1405,7 @@ impl AnyBase {
                     48,
                     c"(vtable_ == nullptr) == (value_ == nullptr)".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<45>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live() as *mut LogMessage),
                     rt::literal(b"Inconsistent state between value and vtable.\0"),
                 ));
@@ -1428,8 +1430,8 @@ impl AnyBase {
                     60,
                     c"has_value()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<17>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -1446,8 +1448,8 @@ impl AnyBase {
                     61,
                     c"Has<T>()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<12>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -1469,8 +1471,8 @@ impl AnyBase {
                     60,
                     c"has_value()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<17>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -1487,8 +1489,8 @@ impl AnyBase {
                     61,
                     c"Has<T>()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<12>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -1510,8 +1512,8 @@ impl AnyBase {
                     67,
                     c"has_value()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<17>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -1528,8 +1530,8 @@ impl AnyBase {
                     68,
                     c"Has<T>()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<12>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -1551,8 +1553,8 @@ impl AnyBase {
                     67,
                     c"has_value()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<17>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -1569,8 +1571,8 @@ impl AnyBase {
                     68,
                     c"Has<T>()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<12>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -1582,20 +1584,18 @@ impl AnyBase {
     }
 
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vtable: std::ptr::null::<AnyBaseVTable>(), value: std::ptr::null_mut::<rt::c_void>() }
-    }
+    pub unsafe fn new() -> Self { Self { vtable: ptr::null(), value: ptr::null_mut() } }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            vtable: exchange::<*const AnyBaseVTable, *mut *mut rt::c_void, *mut rt::c_void>(
+            vtable: exchange::<_, _, *mut *mut rt::c_void>(
                 &raw mut (*other).vtable,
-                &mut std::ptr::null_mut::<rt::c_void>(),
+                &mut ptr::null_mut::<rt::c_void>(),
             ),
-            value: exchange::<*mut rt::c_void, *mut *mut rt::c_void, *mut rt::c_void>(
+            value: exchange::<*mut rt::c_void, _, *mut *mut rt::c_void>(
                 &raw mut (*other).value,
-                &mut std::ptr::null_mut::<rt::c_void>(),
+                &mut ptr::null_mut::<rt::c_void>(),
             ),
         }
     }
@@ -1606,14 +1606,10 @@ impl AnyBase {
             return this;
         }
         Self::dispose(this);
-        (*this).vtable = exchange::<*const AnyBaseVTable, *mut *mut rt::c_void, *mut rt::c_void>(
-            &raw mut (*other).vtable,
-            &mut std::ptr::null_mut::<rt::c_void>(),
-        );
-        (*this).value = exchange::<*mut rt::c_void, *mut *mut rt::c_void, *mut rt::c_void>(
-            &raw mut (*other).value,
-            &mut std::ptr::null_mut::<rt::c_void>(),
-        );
+        (*this).vtable =
+            exchange::<_, _, *mut *mut rt::c_void>(&raw mut (*other).vtable, &mut ptr::null_mut::<rt::c_void>());
+        (*this).value =
+            exchange::<_, _, *mut *mut rt::c_void>(&raw mut (*other).value, &mut ptr::null_mut::<rt::c_void>());
         this
     }
 
@@ -1638,7 +1634,7 @@ impl AnyBase {
                     108,
                     c"!has_value()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<33>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live() as *mut LogMessage),
                     rt::literal(b"CopyFrom called on a full object\0"),
                 ));
@@ -1682,7 +1678,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_value_domain(p: *mut rt::c_void) {
         if !(p as *mut Domain<Value>).is_null() {
-            Domain::<Value>::destroy(p as *mut Domain<Value>);
+            Domain::destroy(p as *mut Domain<Value>);
             rt::operator_delete(p);
         }
     }
@@ -1755,7 +1751,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_copyable_any_list(p: *mut rt::c_void) {
         if !(p as *mut list<CopyableAny, allocator<CopyableAny>>).is_null() {
-            list::<CopyableAny, allocator<CopyableAny>>::destroy_2(p as *mut list<CopyableAny, allocator<CopyableAny>>);
+            list::destroy_2(p as *mut list<CopyableAny, allocator<CopyableAny>>);
             rt::operator_delete(p);
         }
     }
@@ -1807,9 +1803,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_u8_list_tuple(p: *mut rt::c_void) {
         if !(p as *mut list<TupleU8ListU8, allocator<TupleU8ListU8>>).is_null() {
-            list::<TupleU8ListU8, allocator<TupleU8ListU8>>::destroy_2(
-                p as *mut list<TupleU8ListU8, allocator<TupleU8ListU8>>,
-            );
+            list::destroy_2(p as *mut list<TupleU8ListU8, allocator<TupleU8ListU8>>);
             rt::operator_delete(p);
         }
     }
@@ -1818,7 +1812,7 @@ impl AnyBase {
     pub unsafe fn destroy_impl_string_list(p: *mut rt::c_void) {
         if !(p as *mut list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>).is_null()
         {
-            list::<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>::destroy_2(
+            list::destroy_2(
                 p as *mut list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>,
             );
             rt::operator_delete(p);
@@ -1855,7 +1849,12 @@ impl AnyBase {
         >)
             .is_null()
         {
-            list::<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>::destroy_2(p as *mut list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>);
+            list::destroy_2(
+                p as *mut list<
+                    TupleElementOfImplCorpusTypeVariantList,
+                    allocator<TupleElementOfImplCorpusTypeVariantList>,
+                >,
+            );
             rt::operator_delete(p);
         }
     }
@@ -1886,9 +1885,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_tuple_variant_list(p: *mut rt::c_void) {
         if !(p as *mut list<VariantVariant, allocator<VariantVariant>>).is_null() {
-            list::<VariantVariant, allocator<VariantVariant>>::destroy_2(
-                p as *mut list<VariantVariant, allocator<VariantVariant>>,
-            );
+            list::destroy_2(p as *mut list<VariantVariant, allocator<VariantVariant>>);
             rt::operator_delete(p);
         }
     }
@@ -1949,9 +1946,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_copyable_any_tuple(p: *mut rt::c_void) {
         if !(p as *mut tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>).is_null() {
-            tuple_4::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>::destroy(
-                p as *mut tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-            );
+            tuple_4::destroy(p as *mut tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>);
             rt::operator_delete(p);
         }
     }
@@ -1959,9 +1954,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_copyable_any_tuple_2(p: *mut rt::c_void) {
         if !(p as *mut tuple<CopyableAny, CopyableAny, CopyableAny>).is_null() {
-            tuple::<CopyableAny, CopyableAny, CopyableAny>::destroy(
-                p as *mut tuple<CopyableAny, CopyableAny, CopyableAny>,
-            );
+            tuple::destroy(p as *mut tuple<CopyableAny, CopyableAny, CopyableAny>);
             rt::operator_delete(p);
         }
     }
@@ -1985,9 +1978,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_element_of_impl_corpus_type_tuple(p: *mut rt::c_void) {
         if !(p as *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>).is_null() {
-            tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>::destroy_3(
-                p as *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
-            );
+            tuple::destroy_3(p as *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>);
             rt::operator_delete(p);
         }
     }
@@ -2003,7 +1994,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_element_of_impl_corpus_type_tuple_3(p: *mut rt::c_void) {
         if !(p as *mut tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>).is_null() {
-            tuple_4::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>::destroy_2(
+            tuple_4::destroy_2(
                 p as *mut tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>,
             );
             rt::operator_delete(p);
@@ -2079,7 +2070,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_ast_node_tuple(p: *mut rt::c_void) {
         if !(p as *mut tuple<ASTNode, CopyableAny, CopyableAny>).is_null() {
-            tuple::<ASTNode, CopyableAny, CopyableAny>::destroy_2(p as *mut tuple<ASTNode, CopyableAny, CopyableAny>);
+            tuple::destroy_2(p as *mut tuple<ASTNode, CopyableAny, CopyableAny>);
             rt::operator_delete(p);
         }
     }
@@ -2131,9 +2122,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_copyable_any_list_tuple(p: *mut rt::c_void) {
         if !(p as *mut TupleList<list<CopyableAny, allocator<CopyableAny>>>).is_null() {
-            TupleList::<list<CopyableAny, allocator<CopyableAny>>>::destroy(
-                p as *mut TupleList<list<CopyableAny, allocator<CopyableAny>>>,
-            );
+            TupleList::destroy(p as *mut TupleList<list<CopyableAny, allocator<CopyableAny>>>);
             rt::operator_delete(p);
         }
     }
@@ -2141,7 +2130,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_i32_list_tuple(p: *mut rt::c_void) {
         if !(p as *mut TupleListList<list<i32, allocator<i32>>>).is_null() {
-            TupleListList::<list<i32, allocator<i32>>>::destroy(p as *mut TupleListList<list<i32, allocator<i32>>>);
+            TupleListList::destroy(p as *mut TupleListList<list<i32, allocator<i32>>>);
             rt::operator_delete(p);
         }
     }
@@ -2159,7 +2148,7 @@ impl AnyBase {
         if !(p as *mut TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>)
             .is_null()
         {
-            TupleList::<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>::destroy(
+            TupleList::destroy(
                 p as *mut TupleList<
                     list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>,
                 >,
@@ -2175,7 +2164,11 @@ impl AnyBase {
         >)
             .is_null()
         {
-            TupleListList::<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>::destroy(p as *mut TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>);
+            TupleListList::destroy(
+                p as *mut TupleListList<
+                    list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
+                >,
+            );
             rt::operator_delete(p);
         }
     }
@@ -2220,9 +2213,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_variant_list(p: *mut rt::c_void) {
         if !(p as *mut TupleList<list<VariantVariant, allocator<VariantVariant>>>).is_null() {
-            TupleList::<list<VariantVariant, allocator<VariantVariant>>>::destroy(
-                p as *mut TupleList<list<VariantVariant, allocator<VariantVariant>>>,
-            );
+            TupleList::destroy(p as *mut TupleList<list<VariantVariant, allocator<VariantVariant>>>);
             rt::operator_delete(p);
         }
     }
@@ -2439,7 +2430,7 @@ impl AnyBase {
 
     #[inline]
     pub unsafe fn destroy_impl_i8_variant(p: *mut rt::c_void) {
-        if !(p as *mut variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>).is_null() {
+        if !(p as *mut variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>).is_null() {
             rt::operator_delete(p);
         }
     }
@@ -2455,9 +2446,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_copyable_any_variant_2(p: *mut rt::c_void) {
         if !(p as *mut variant<TraitsString, CopyConstructorStringTuple>).is_null() {
-            variant::<TraitsString, CopyConstructorStringTuple>::destroy(
-                p as *mut variant<TraitsString, CopyConstructorStringTuple>,
-            );
+            variant::destroy(p as *mut variant<TraitsString, CopyConstructorStringTuple>);
             rt::operator_delete(p);
         }
     }
@@ -2471,7 +2460,7 @@ impl AnyBase {
 
     #[inline]
     pub unsafe fn destroy_impl_element_of_impl_corpus_type_variant_2(p: *mut rt::c_void) {
-        if !(p as *mut variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>).is_null() {
+        if !(p as *mut variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>).is_null() {
             rt::operator_delete(p);
         }
     }
@@ -2494,7 +2483,7 @@ impl AnyBase {
 
     #[inline]
     pub unsafe fn destroy_impl_element_of_impl_corpus_type_variant_5(p: *mut rt::c_void) {
-        if !(p as *mut variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>).is_null() {
+        if !(p as *mut variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>).is_null() {
             rt::operator_delete(p);
         }
     }
@@ -2531,14 +2520,14 @@ impl AnyBase {
 
     #[inline]
     pub unsafe fn destroy_impl_flag_variant(p: *mut rt::c_void) {
-        if !(p as *mut variant_2<__traits_2<Flag, Flag>, UnionFlag>).is_null() {
+        if !(p as *mut variant_2<__traits<Flag, Flag>, UnionFlag>).is_null() {
             rt::operator_delete(p);
         }
     }
 
     #[inline]
     pub unsafe fn destroy_impl_generic_kind_variant(p: *mut rt::c_void) {
-        if !(p as *mut variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>).is_null() {
+        if !(p as *mut variant_2<__traits<GenericKind, u32>, UnionGenericKind>).is_null() {
             rt::operator_delete(p);
         }
     }
@@ -2546,7 +2535,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_function_type_variant(p: *mut rt::c_void) {
         if !(p as *mut variant_3<8, CopyAssignmentArrayType>).is_null() {
-            variant_3::<8, CopyAssignmentArrayType>::destroy(p as *mut variant_3<8, CopyAssignmentArrayType>);
+            variant_3::destroy(p as *mut variant_3<8, CopyAssignmentArrayType>);
             rt::operator_delete(p);
         }
     }
@@ -2569,9 +2558,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_regexp_dfa_edge(p: *mut rt::c_void) {
         if !(p as *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>).is_null() {
-            vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::destroy(
-                p as *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
-            );
+            vector::destroy(p as *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>);
             rt::operator_delete(p);
         }
     }
@@ -2579,7 +2566,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_i32_vector(p: *mut rt::c_void) {
         if !(p as *mut vector<i32, allocator<i32>>).is_null() {
-            vector::<i32, allocator<i32>>::destroy(p as *mut vector<i32, allocator<i32>>);
+            vector::destroy(p as *mut vector<i32, allocator<i32>>);
             rt::operator_delete(p);
         }
     }
@@ -2587,7 +2574,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_u8_vector(p: *mut rt::c_void) {
         if !(p as *mut vector<u8, allocator<u8>>).is_null() {
-            vector::<u8, allocator<u8>>::destroy(p as *mut vector<u8, allocator<u8>>);
+            vector::destroy(p as *mut vector<u8, allocator<u8>>);
             rt::operator_delete(p);
         }
     }
@@ -2595,7 +2582,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_u16_vector(p: *mut rt::c_void) {
         if !(p as *mut vector<u16, allocator<u16>>).is_null() {
-            vector::<u16, allocator<u16>>::destroy(p as *mut vector<u16, allocator<u16>>);
+            vector::destroy(p as *mut vector<u16, allocator<u16>>);
             rt::operator_delete(p);
         }
     }
@@ -2603,9 +2590,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_driver_action_spec_vector(p: *mut rt::c_void) {
         if !(p as *mut vector<DriverActionSpec, allocator<DriverActionSpec>>).is_null() {
-            vector::<DriverActionSpec, allocator<DriverActionSpec>>::destroy(
-                p as *mut vector<DriverActionSpec, allocator<DriverActionSpec>>,
-            );
+            vector::destroy(p as *mut vector<DriverActionSpec, allocator<DriverActionSpec>>);
             rt::operator_delete(p);
         }
     }
@@ -2613,7 +2598,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_edge_spec_vector(p: *mut rt::c_void) {
         if !(p as *mut vector<EdgeSpec, allocator<EdgeSpec>>).is_null() {
-            vector::<EdgeSpec, allocator<EdgeSpec>>::destroy(p as *mut vector<EdgeSpec, allocator<EdgeSpec>>);
+            vector::destroy(p as *mut vector<EdgeSpec, allocator<EdgeSpec>>);
             rt::operator_delete(p);
         }
     }
@@ -2621,9 +2606,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_source_module_spec_vector(p: *mut rt::c_void) {
         if !(p as *mut vector<SourceModuleSpec, allocator<SourceModuleSpec>>).is_null() {
-            vector::<SourceModuleSpec, allocator<SourceModuleSpec>>::destroy_2(
-                p as *mut vector<SourceModuleSpec, allocator<SourceModuleSpec>>,
-            );
+            vector::destroy_2(p as *mut vector<SourceModuleSpec, allocator<SourceModuleSpec>>);
             rt::operator_delete(p);
         }
     }
@@ -2631,7 +2614,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_stmt_spec_vector(p: *mut rt::c_void) {
         if !(p as *mut vector<StmtSpec, allocator<StmtSpec>>).is_null() {
-            vector::<StmtSpec, allocator<StmtSpec>>::destroy(p as *mut vector<StmtSpec, allocator<StmtSpec>>);
+            vector::destroy(p as *mut vector<StmtSpec, allocator<StmtSpec>>);
             rt::operator_delete(p);
         }
     }
@@ -2639,9 +2622,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_synthetic_module_kind_vector(p: *mut rt::c_void) {
         if !(p as *mut vector<SyntheticModuleKind, allocator<SyntheticModuleKind>>).is_null() {
-            vector::<SyntheticModuleKind, allocator<SyntheticModuleKind>>::destroy(
-                p as *mut vector<SyntheticModuleKind, allocator<SyntheticModuleKind>>,
-            );
+            vector::destroy(p as *mut vector<SyntheticModuleKind, allocator<SyntheticModuleKind>>);
             rt::operator_delete(p);
         }
     }
@@ -2649,9 +2630,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_fuzz_binop_op_vector(p: *mut rt::c_void) {
         if !(p as *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>).is_null() {
-            vector::<FuzzBinopOp, allocator<FuzzBinopOp>>::destroy(
-                p as *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
-            );
+            vector::destroy(p as *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>);
             rt::operator_delete(p);
         }
     }
@@ -2659,7 +2638,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_field_type_vector(p: *mut rt::c_void) {
         if !(p as *mut vector<FieldType, allocator<FieldType>>).is_null() {
-            vector::<FieldType, allocator<FieldType>>::destroy(p as *mut vector<FieldType, allocator<FieldType>>);
+            vector::destroy(p as *mut vector<FieldType, allocator<FieldType>>);
             rt::operator_delete(p);
         }
     }
@@ -2667,7 +2646,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_module_vector(p: *mut rt::c_void) {
         if !(p as *mut vector<Module, allocator<Module>>).is_null() {
-            vector::<Module, allocator<Module>>::destroy_2(p as *mut vector<Module, allocator<Module>>);
+            vector::destroy_2(p as *mut vector<Module, allocator<Module>>);
             rt::operator_delete(p);
         }
     }
@@ -2675,9 +2654,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_recursion_group_vector(p: *mut rt::c_void) {
         if !(p as *mut vector<RecursionGroup, allocator<RecursionGroup>>).is_null() {
-            vector::<RecursionGroup, allocator<RecursionGroup>>::destroy_2(
-                p as *mut vector<RecursionGroup, allocator<RecursionGroup>>,
-            );
+            vector::destroy_2(p as *mut vector<RecursionGroup, allocator<RecursionGroup>>);
             rt::operator_delete(p);
         }
     }
@@ -2685,7 +2662,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_sub_type_vector(p: *mut rt::c_void) {
         if !(p as *mut vector<SubType, allocator<SubType>>).is_null() {
-            vector::<SubType, allocator<SubType>>::destroy_2(p as *mut vector<SubType, allocator<SubType>>);
+            vector::destroy_2(p as *mut vector<SubType, allocator<SubType>>);
             rt::operator_delete(p);
         }
     }
@@ -2693,7 +2670,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn destroy_impl_val_type_vector(p: *mut rt::c_void) {
         if !(p as *mut vector<ValType, allocator<ValType>>).is_null() {
-            vector::<ValType, allocator<ValType>>::destroy(p as *mut vector<ValType, allocator<ValType>>);
+            vector::destroy(p as *mut vector<ValType, allocator<ValType>>);
             rt::operator_delete(p);
         }
     }
@@ -3196,9 +3173,7 @@ impl AnyBase {
         rt::new_at(
             rt::operator_new(size_of::<tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>>())
                 as *mut tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-            tuple_4::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>::new_copy(
-                p as *const tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-            ),
+            tuple_4::new_copy(p as *const tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>),
         ) as *mut rt::c_void
     }
 
@@ -3207,9 +3182,7 @@ impl AnyBase {
         rt::new_at(
             rt::operator_new(size_of::<tuple<CopyableAny, CopyableAny, CopyableAny>>())
                 as *mut tuple<CopyableAny, CopyableAny, CopyableAny>,
-            tuple::<CopyableAny, CopyableAny, CopyableAny>::new_copy::<(), (), ()>(
-                p as *const tuple<CopyableAny, CopyableAny, CopyableAny>,
-            ),
+            tuple::new_copy::<(), (), ()>(p as *const tuple<CopyableAny, CopyableAny, CopyableAny>),
         ) as *mut rt::c_void
     }
 
@@ -3256,7 +3229,7 @@ impl AnyBase {
                 tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>,
             >())
                 as *mut tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>,
-            tuple_4::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>::new_copy(
+            tuple_4::new_copy(
                 p as *const tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>,
             ),
         ) as *mut rt::c_void
@@ -3342,10 +3315,7 @@ impl AnyBase {
     pub unsafe fn copy_impl_ast_node_tuple(p: *mut rt::c_void) -> *mut rt::c_void {
         let p_2 = rt::operator_new(size_of::<tuple<ASTNode, CopyableAny, CopyableAny>>())
             as *mut tuple<ASTNode, CopyableAny, CopyableAny>;
-        tuple::<ASTNode, CopyableAny, CopyableAny>::construct_copy_tuple(
-            p_2,
-            p as *const tuple<ASTNode, CopyableAny, CopyableAny>,
-        );
+        tuple::construct_copy_tuple(p_2, p as *const tuple<ASTNode, CopyableAny, CopyableAny>);
         p_2 as *mut rt::c_void
     }
 
@@ -3624,9 +3594,9 @@ impl AnyBase {
     #[inline]
     pub unsafe fn copy_impl_i8_variant(p: *mut rt::c_void) -> *mut rt::c_void {
         rt::new_at(
-            rt::operator_new(size_of::<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>())
-                as *mut variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>,
-            *(p as *mut variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>),
+            rt::operator_new(size_of::<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>())
+                as *mut variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>,
+            *(p as *mut variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>),
         ) as *mut rt::c_void
     }
 
@@ -3641,10 +3611,7 @@ impl AnyBase {
     pub unsafe fn copy_impl_copyable_any_variant_2(p: *mut rt::c_void) -> *mut rt::c_void {
         let p_2 = rt::operator_new(size_of::<variant<TraitsString, CopyConstructorStringTuple>>())
             as *mut variant<TraitsString, CopyConstructorStringTuple>;
-        variant::<TraitsString, CopyConstructorStringTuple>::construct_copy(
-            p_2,
-            p as *const variant<TraitsString, CopyConstructorStringTuple>,
-        );
+        variant::construct_copy(p_2, p as *const variant<TraitsString, CopyConstructorStringTuple>);
         p_2 as *mut rt::c_void
     }
 
@@ -3661,10 +3628,9 @@ impl AnyBase {
     pub unsafe fn copy_impl_element_of_impl_corpus_type_variant_2(p: *mut rt::c_void) -> *mut rt::c_void {
         rt::new_at(
             rt::operator_new(size_of::<
-                variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-            >())
-                as *mut variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-            *(p as *mut variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>),
+                variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+            >()) as *mut variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+            *(p as *mut variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>),
         ) as *mut rt::c_void
     }
 
@@ -3686,10 +3652,9 @@ impl AnyBase {
     pub unsafe fn copy_impl_element_of_impl_corpus_type_variant_5(p: *mut rt::c_void) -> *mut rt::c_void {
         rt::new_at(
             rt::operator_new(size_of::<
-                variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-            >())
-                as *mut variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-            *(p as *mut variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>),
+                variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+            >()) as *mut variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+            *(p as *mut variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>),
         ) as *mut rt::c_void
     }
 
@@ -3728,9 +3693,9 @@ impl AnyBase {
     #[inline]
     pub unsafe fn copy_impl_flag_variant(p: *mut rt::c_void) -> *mut rt::c_void {
         rt::new_at(
-            rt::operator_new(size_of::<variant_2<__traits_2<Flag, Flag>, UnionFlag>>())
-                as *mut variant_2<__traits_2<Flag, Flag>, UnionFlag>,
-            *(p as *mut variant_2<__traits_2<Flag, Flag>, UnionFlag>),
+            rt::operator_new(size_of::<variant_2<__traits<Flag, Flag>, UnionFlag>>())
+                as *mut variant_2<__traits<Flag, Flag>, UnionFlag>,
+            *(p as *mut variant_2<__traits<Flag, Flag>, UnionFlag>),
         ) as *mut rt::c_void
     }
 
@@ -3739,9 +3704,7 @@ impl AnyBase {
         rt::new_at(
             rt::operator_new(size_of::<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>())
                 as *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
-            vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::new_copy(
-                p as *const vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
-            ),
+            vector::new_copy(p as *const vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>),
         ) as *mut rt::c_void
     }
 
@@ -3749,7 +3712,7 @@ impl AnyBase {
     pub unsafe fn copy_impl_i32_vector(p: *mut rt::c_void) -> *mut rt::c_void {
         rt::new_at(
             rt::operator_new(size_of::<vector<i32, allocator<i32>>>()) as *mut vector<i32, allocator<i32>>,
-            vector::<i32, allocator<i32>>::new_copy(p as *const vector<i32, allocator<i32>>),
+            vector::new_copy(p as *const vector<i32, allocator<i32>>),
         ) as *mut rt::c_void
     }
 
@@ -3757,7 +3720,7 @@ impl AnyBase {
     pub unsafe fn copy_impl_u8_vector(p: *mut rt::c_void) -> *mut rt::c_void {
         rt::new_at(
             rt::operator_new(size_of::<vector<u8, allocator<u8>>>()) as *mut vector<u8, allocator<u8>>,
-            vector::<u8, allocator<u8>>::new_copy_vector(p as *const vector<u8, allocator<u8>>),
+            vector::new_copy(p as *const vector<u8, allocator<u8>>),
         ) as *mut rt::c_void
     }
 
@@ -3765,7 +3728,7 @@ impl AnyBase {
     pub unsafe fn copy_impl_u16_vector(p: *mut rt::c_void) -> *mut rt::c_void {
         rt::new_at(
             rt::operator_new(size_of::<vector<u16, allocator<u16>>>()) as *mut vector<u16, allocator<u16>>,
-            vector::<u16, allocator<u16>>::new_copy(p as *const vector<u16, allocator<u16>>),
+            vector::new_copy(p as *const vector<u16, allocator<u16>>),
         ) as *mut rt::c_void
     }
 
@@ -3806,7 +3769,7 @@ rt::forward!(TupleStringBasicStringString as VTable: value() -> &'static rt::Con
 rt::forward!(u8 as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_U8);
 rt::forward!(TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_TUPLE_VARIANT_VARIANT);
 rt::forward!(tuple<i32, i32, tuple_1_3> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_I32_TUPLE_2);
-rt::forward!(variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_I8_VARIANT);
+rt::forward!(variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_I8_VARIANT);
 rt::forward!(TupleArray<array<i32, 4>> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_I32_ARRAY_TUPLE);
 rt::forward!(TupleU8ListTupleU8 as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_U8_TUPLE_LIST_2);
 rt::forward!(TupleTuple<TupleCopyableAny> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_COPYABLE_ANY_TUPLE_TUPLE);
@@ -3831,7 +3794,7 @@ rt::forward!(tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOf
 rt::forward!(VariantI8TupleU16 as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_ELEMENT_OF_IMPL_CORPUS_TYPE_VARIANT_5);
 rt::forward!(VariantVariant as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_LIST);
 rt::forward!(u32 as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_U32);
-rt::forward!(variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_ELEMENT_OF_IMPL_CORPUS_TYPE_VARIANT_2);
+rt::forward!(variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_ELEMENT_OF_IMPL_CORPUS_TYPE_VARIANT_2);
 rt::forward!(TupleStringBasicStringCopyableAny as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_STRING_TUPLE_3);
 rt::forward!(tuple_1_3 as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_I32_TUPLE);
 rt::forward!(TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_STRING_TUPLE_LIST);
@@ -3861,7 +3824,7 @@ rt::forward!(vector<RegexpDFAEdge, allocator<RegexpDFAEdge>> as VTable: value() 
 rt::forward!(TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_ELEMENT_OF_IMPL_CORPUS_TYPE_TUPLE_VARIANT_4);
 rt::forward!(TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_ELEMENT_OF_IMPL_CORPUS_TYPE_TUPLE_10);
 rt::forward!(TupleI8Variant as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_I8_TUPLE_VARIANT);
-rt::forward!(variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_ELEMENT_OF_IMPL_CORPUS_TYPE_VARIANT);
+rt::forward!(variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_ELEMENT_OF_IMPL_CORPUS_TYPE_VARIANT);
 rt::forward!(TupleBool as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_BOOL_TUPLE);
 rt::forward!(TupleElementOfImplCorpusTypeVariant as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_ELEMENT_OF_IMPL_CORPUS_TYPE_TUPLE_VARIANT_2);
 rt::forward!(variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_ELEMENT_OF_IMPL_CORPUS_TYPE_VARIANT_3);
@@ -3876,7 +3839,7 @@ rt::forward!(list<TupleI8Variant, allocator<TupleI8Variant>> as VTable: value() 
 rt::forward!(vector<u16, allocator<u16>> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_U16_VECTOR);
 rt::forward!(vector<i32, allocator<i32>> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_I32_VECTOR);
 rt::forward!(crate::lib::tuple::TupleElementOfImplCorpusTypeVariant as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_ELEMENT_OF_IMPL_CORPUS_TYPE_VARIANT_TUPLE);
-rt::forward!(variant_2<__traits_2<Flag, Flag>, UnionFlag> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_FLAG_VARIANT);
+rt::forward!(variant_2<__traits<Flag, Flag>, UnionFlag> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_FLAG_VARIANT);
 rt::forward!(tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_ELEMENT_OF_IMPL_CORPUS_TYPE_TUPLE_3);
 rt::forward!(tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny> as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_ELEMENT_OF_IMPL_CORPUS_TYPE_TUPLE_6);
 rt::forward!(TupleCopyableAnyTupleCopyableAny as VTable: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_COPYABLE_ANY_TUPLE_TUPLE_2);
@@ -3936,7 +3899,7 @@ rt::forward!(i32 as VTable_2: value() -> &'static rt::Const<AnyBaseVTable> = &V_
 rt::forward!(DriverActionSpec as VTable_2: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_DRIVER_ACTION_SPEC);
 rt::forward!(VariantNumType as VTable_2: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_NUM_TYPE_VARIANT);
 rt::forward!(Flags<i32, i32, i32> as VTable_2: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_FLAGS);
-rt::forward!(variant_2<__traits_2<GenericKind, u32>, UnionGenericKind> as VTable_2: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_GENERIC_KIND_VARIANT);
+rt::forward!(variant_2<__traits<GenericKind, u32>, UnionGenericKind> as VTable_2: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_GENERIC_KIND_VARIANT);
 rt::forward!(TupleStringBasicStringFlagsU8 as VTable_2: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_STRING_TUPLE_6);
 rt::forward!(vector<FieldType, allocator<FieldType>> as VTable_2: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_FIELD_TYPE_VECTOR);
 rt::forward!(Float32 as VTable_2: value() -> &'static rt::Const<AnyBaseVTable> = &V_TABLE_FLOAT32);
@@ -4004,15 +3967,11 @@ impl MoveOnlyAny {
     #[inline]
     pub unsafe fn with_in_place_type_t_value(p1: in_place_type_t<Value>, args: *mut Value) -> Self {
         Self {
-            base: AnyBase::with_in_place_t_false_type::<Value>(
-                IN_PLACE,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
-                {
-                    let p = rt::operator_new(size_of::<Value>()) as *mut Value;
-                    construct_move_value(p, args);
-                    p
-                },
-            ),
+            base: AnyBase::with_in_place_t_false_type::<Value>(IN_PLACE, false_type { _empty: 0, _of: PhantomData }, {
+                let p = rt::operator_new(size_of::<Value>()) as *mut Value;
+                construct_move_value(p, args);
+                p
+            }),
         }
     }
 
@@ -4022,9 +3981,9 @@ impl MoveOnlyAny {
         T: VTable_2,
     {
         Self {
-            base: AnyBase::with_in_place_t_false_type::<T>(
+            base: AnyBase::with_in_place_t_false_type(
                 IN_PLACE,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
                 rt::new_at(rt::operator_new(size_of::<T>()) as *mut T, args),
             ),
         }
@@ -4033,18 +3992,14 @@ impl MoveOnlyAny {
     #[inline]
     pub unsafe fn with_in_place_type_t_2<T: Copy, U: Copy>(p1: in_place_type_t<T>, args: U) -> Self
     where
-        T: VTable_2 + ConstructMove<U, 0, (), (), (), (), (), (), (), (), (), ()>,
+        T: VTable_2 + Ctor<U, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         Self {
-            base: AnyBase::with_in_place_t_false_type::<T>(
-                IN_PLACE,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
-                {
-                    let p = rt::operator_new(size_of::<T>()) as *mut T;
-                    <T as ConstructMove<U, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(p, args);
-                    p
-                },
-            ),
+            base: AnyBase::with_in_place_t_false_type::<T>(IN_PLACE, false_type { _empty: 0, _of: PhantomData }, {
+                let p = rt::operator_new(size_of::<T>()) as *mut T;
+                <T as Ctor<U, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(p, args);
+                p
+            }),
         }
     }
 
@@ -4054,9 +4009,9 @@ impl MoveOnlyAny {
         T: VTable_2,
     {
         Self {
-            base: AnyBase::with_in_place_t_false_type::<T>(
+            base: AnyBase::with_in_place_t_false_type(
                 IN_PLACE,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
                 rt::new_at(rt::operator_new(size_of::<T>()) as *mut T, *args),
             ),
         }
@@ -4068,9 +4023,9 @@ impl MoveOnlyAny {
         T: VTable_2 + NewWithZone<*mut T, (), false, (), (), false>,
     {
         Self {
-            base: AnyBase::with_in_place_t_false_type::<T>(
+            base: AnyBase::with_in_place_t_false_type(
                 IN_PLACE,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
                 rt::new_at(
                     rt::operator_new(size_of::<T>()) as *mut T,
                     <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args),
@@ -4087,7 +4042,7 @@ impl MoveOnlyAny {
         Self {
             base: AnyBase::with_in_place_t_false_type::<pair<string, Value>>(
                 IN_PLACE,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
                 {
                     let p = rt::operator_new(size_of::<pair<string, Value>>()) as *mut pair<string, Value>;
                     pair::<string, Value>::construct_move_string(p, args);
@@ -4102,7 +4057,7 @@ impl MoveOnlyAny {
         Self {
             base: AnyBase::with_in_place_t_false_type_flag(
                 IN_PLACE,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
                 rt::new_at(rt::operator_new(size_of::<Flag>()) as *mut Flag, args),
             ),
         }
@@ -4113,7 +4068,7 @@ impl MoveOnlyAny {
         Self {
             base: AnyBase::with_in_place_t_false_type_generic_kind(
                 IN_PLACE,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
                 rt::new_at(rt::operator_new(size_of::<GenericKind>()) as *mut GenericKind, args),
             ),
         }
@@ -4124,7 +4079,7 @@ impl MoveOnlyAny {
         Self {
             base: AnyBase::with_in_place_t_false_type_wasm_opcode(
                 IN_PLACE,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
                 rt::new_at(rt::operator_new(size_of::<WasmOpcode>()) as *mut WasmOpcode, args),
             ),
         }
@@ -4148,7 +4103,7 @@ impl rt::Destroy for MoveOnlyAny {
     unsafe fn destroy(this: *mut MoveOnlyAny) { MoveOnlyAny::destroy(this) }
 }
 
-rt::forward!(MoveOnlyAny as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(MoveOnlyAny as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4163,9 +4118,9 @@ impl CopyableAny {
         T: VTable,
     {
         Self {
-            base: AnyBase::with_in_place_t::<T>(
+            base: AnyBase::with_in_place_t(
                 IN_PLACE,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
                 rt::new_at(rt::operator_new(size_of::<T>()) as *mut T, args),
             ),
         }
@@ -4177,9 +4132,9 @@ impl CopyableAny {
         T: VTable + NewWithZone<*mut T, (), false, (), (), false>,
     {
         Self {
-            base: AnyBase::with_in_place_t::<T>(
+            base: AnyBase::with_in_place_t(
                 IN_PLACE,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
                 rt::new_at(
                     rt::operator_new(size_of::<T>()) as *mut T,
                     <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args),
@@ -4191,12 +4146,12 @@ impl CopyableAny {
     #[inline]
     pub unsafe fn new_2<T: Copy>(p1: in_place_type_t<T>, args: *mut T) -> Self
     where
-        T: VTable + ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>,
+        T: VTable + Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         Self {
-            base: AnyBase::with_in_place_t::<T>(IN_PLACE, false_type { _empty: 0, _of: std::marker::PhantomData }, {
+            base: AnyBase::with_in_place_t::<T>(IN_PLACE, false_type { _empty: 0, _of: PhantomData }, {
                 let p = rt::operator_new(size_of::<T>()) as *mut T;
-                <T as ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(p, args);
+                <T as Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(p, args);
                 p
             }),
         }
@@ -4208,9 +4163,9 @@ impl CopyableAny {
         T: VTable,
     {
         Self {
-            base: AnyBase::with_in_place_t::<T>(
+            base: AnyBase::with_in_place_t(
                 IN_PLACE,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
                 rt::new_at(rt::operator_new(size_of::<T>()) as *mut T, *args),
             ),
         }
@@ -4221,7 +4176,7 @@ impl CopyableAny {
         Self {
             base: AnyBase::with_in_place_t_flag(
                 IN_PLACE,
-                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: PhantomData },
                 rt::new_at(rt::operator_new(size_of::<Flag>()) as *mut Flag, args),
             ),
         }
@@ -4260,6 +4215,6 @@ impl rt::Destroy for CopyableAny {
 
 rt::forward!(CopyableAny as NewWithZone<*const CopyableAny, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(CopyableAny as NewWithZone<*mut CopyableAny, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(CopyableAny as AssignMove<*const CopyableAny, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(CopyableAny as AssignMove<*mut CopyableAny, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(CopyableAny as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CopyableAny as OpAssign<*const CopyableAny, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
+rt::forward!(CopyableAny as OpAssign<*mut CopyableAny, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(CopyableAny as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);

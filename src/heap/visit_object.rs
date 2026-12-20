@@ -4,6 +4,7 @@
 //
 // From src/heap/visit-object.cc
 
+use std::ptr;
 use crate::src::base::logging::unreachable;
 use crate::src::base::strong_alias::JSDispatchHandle;
 use crate::src::codegen::reloc_info::RelocInfo;
@@ -23,7 +24,7 @@ use crate::src::objects::objects_body_descriptors::{
     VisitPointers, VisitPointersCompressedMaybeObjectSlot, VisitProtectedPointerProtectedMaybeObjectSlot_2,
     VisitProtectedPointer_2,
 };
-use crate::src::objects::slots::{CppHeapPointerSlot, ExternalPointerSlot, TrustedPointerSlot};
+use crate::src::objects::slots::{CppHeapPointerSlot, ExternalPointerSlot, SLOT_DATA_SIZE_U32, TrustedPointerSlot};
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::visitors::ObjectVisitor;
@@ -95,7 +96,7 @@ impl ObjectVisitorForwarder {
 
     #[inline]
     pub unsafe fn visit_pointer(this: *mut Self, host: TaggedHeapObject, slot: CompressedObjectSlot) {
-        ObjectVisitor::visit_pointers((*this).visitor, host, slot, slot.base.add(1));
+        ObjectVisitor::visit_pointers((*this).visitor, host, slot, slot.base.add::<{ SLOT_DATA_SIZE_U32 }>(1));
     }
 
     #[inline]
@@ -104,7 +105,12 @@ impl ObjectVisitorForwarder {
         host: TaggedHeapObject,
         slot: CompressedMaybeObjectSlot,
     ) {
-        ObjectVisitor::visit_pointers_compressed_maybe_object_slot((*this).visitor, host, slot, slot.base.add(1));
+        ObjectVisitor::visit_pointers_compressed_maybe_object_slot(
+            (*this).visitor,
+            host,
+            slot,
+            slot.base.add::<{ SLOT_DATA_SIZE_U32 }>(1),
+        );
     }
 
     #[inline]
@@ -228,7 +234,7 @@ pub struct ObjectVisitorForwarderVtable {
 pub static OBJECT_VISITOR_FORWARDER_VTABLE: rt::Const<(rt::VTable<ObjectVisitorForwarderVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectVisitorForwarderVtable {
             destroy: ObjectVisitorForwarder::destroy,
             delete: |p0| unsafe {

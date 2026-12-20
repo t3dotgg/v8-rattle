@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/control-equivalence-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrControlEquivalenceTestDiamond1Test, UniquePtrControlEquivalenceTestDiamond2Test,
     UniquePtrControlEquivalenceTestDiamond3Test, UniquePtrControlEquivalenceTestEmpty1Test,
@@ -64,7 +65,7 @@ impl ControlEquivalenceTest {
         (*this).all_nodes =
             NodeVector::new(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         (*this).classes =
-            ZoneVector::<usize>::new(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+            ZoneVector::new(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         Self::store(this, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
     }
 
@@ -72,13 +73,13 @@ impl ControlEquivalenceTest {
     pub unsafe fn compute_equivalence(this: *mut Self, end_node: *mut Node) {
         TFGraph::set_end(
             GraphTest::graph(this as *mut GraphTest),
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::end(GraphTest::common(this as *mut GraphTest), 1),
                 end_node,
             ),
         );
-        if V8_FLAGS.trace_turbo.to_bool() {
+        if V8_FLAGS.trace_turbo.to_value() {
             rt::local!(table = SourcePositionTable::construct(GraphTest::graph(this as *mut GraphTest)));
             rt::local!(table2 = NodeOriginTable::construct(GraphTest::graph(this as *mut GraphTest)));
             {
@@ -95,7 +96,7 @@ impl ControlEquivalenceTest {
             GraphTest::graph(this as *mut GraphTest),
         );
         ControlEquivalence::run(&raw mut equivalence, end_node);
-        ZoneVector::<usize>::resize(
+        ZoneVector::<usize>::resize_usize_usize(
             &raw mut (*this).classes,
             TFGraph::node_count(GraphTest::graph(this as *mut GraphTest)),
         );
@@ -103,7 +104,7 @@ impl ControlEquivalenceTest {
             NodeVector::begin_mut(&raw mut (*this).all_nodes),
             NodeVector::end_mut(&raw mut (*this).all_nodes),
         ) {
-            *ZoneVector::<usize>::index_mut(&raw mut (*this).classes, Node::id(node) as usize) =
+            *ZoneVector::index_mut(&raw mut (*this).classes, Node::id(node) as usize) =
                 ControlEquivalence::class_of(&raw mut equivalence, node);
         }
     }
@@ -116,8 +117,7 @@ impl ControlEquivalenceTest {
                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
             )
         );
-        let expected_class =
-            *ZoneVector::<usize>::index_mut(&raw mut (*this).classes, Node::id(*nodes.add(0)) as usize);
+        let expected_class = *ZoneVector::index_mut(&raw mut (*this).classes, Node::id(*nodes.add(0)) as usize);
         for i in 0..length {
             BitVector::add(in_class, Node::id(*nodes.add(i)) as i32);
         }
@@ -126,13 +126,10 @@ impl ControlEquivalenceTest {
             NodeVector::end_mut(&raw mut (*this).all_nodes),
         ) {
             if BitVector::contains(in_class, Node::id(node) as i32) {
-                if *ZoneVector::<usize>::index_mut(&raw mut (*this).classes, Node::id(node) as usize) != expected_class
-                {
+                if *ZoneVector::index_mut(&raw mut (*this).classes, Node::id(node) as usize) != expected_class {
                     return false;
                 }
-            } else if *ZoneVector::<usize>::index_mut(&raw mut (*this).classes, Node::id(node) as usize)
-                == expected_class
-            {
+            } else if *ZoneVector::index_mut(&raw mut (*this).classes, Node::id(node) as usize) == expected_class {
                 return false;
             }
         }
@@ -146,7 +143,7 @@ impl ControlEquivalenceTest {
     pub unsafe fn branch(this: *mut Self, control: *mut Node) -> *mut Node {
         Self::store(
             this,
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::branch(
                     GraphTest::common(this as *mut GraphTest),
@@ -163,7 +160,7 @@ impl ControlEquivalenceTest {
     pub unsafe fn if_true(this: *mut Self, control: *mut Node) -> *mut Node {
         Self::store(
             this,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
                 control,
@@ -175,7 +172,7 @@ impl ControlEquivalenceTest {
     pub unsafe fn if_false(this: *mut Self, control: *mut Node) -> *mut Node {
         Self::store(
             this,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
                 control,
@@ -187,7 +184,7 @@ impl ControlEquivalenceTest {
     pub unsafe fn merge1(this: *mut Self, control: *mut Node) -> *mut Node {
         Self::store(
             this,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 1),
                 control,
@@ -199,7 +196,7 @@ impl ControlEquivalenceTest {
     pub unsafe fn merge2(this: *mut Self, control1: *mut Node, control2: *mut Node) -> *mut Node {
         Self::store(
             this,
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 2),
                 control1,
@@ -212,7 +209,7 @@ impl ControlEquivalenceTest {
     pub unsafe fn loop2(this: *mut Self, control: *mut Node) -> *mut Node {
         Self::store(
             this,
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::loop_(GraphTest::common(this as *mut GraphTest), 2, &FeedbackSource::new()),
                 control,
@@ -242,7 +239,7 @@ pub struct ControlEquivalenceTestVtable {
 pub static CONTROL_EQUIVALENCE_TEST_VTABLE: rt::Const<(rt::VTable<ControlEquivalenceTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ControlEquivalenceTestVtable {
             destroy: ControlEquivalenceTest::destroy,
             delete: |p0| unsafe {
@@ -274,7 +271,7 @@ impl ControlEquivalenceTestEmpty1Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                    assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                         this as *mut ControlEquivalenceTest,
                         rt::len(&raw const n),
                         &raw mut n as *mut *mut Node
@@ -294,7 +291,7 @@ impl ControlEquivalenceTestEmpty1Test {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                         111,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -318,12 +315,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Empty1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -341,10 +338,7 @@ pub unsafe fn start_test_info() {
                 107,
             ),
             UniquePtrControlEquivalenceTestEmpty1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ControlEquivalenceTestEmpty1Test>,
-                    UniquePtrControlEquivalenceTestEmpty1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrControlEquivalenceTestEmpty1Test>(
                     TestFactoryImpl::<ControlEquivalenceTestEmpty1Test>::new_control_equivalence_test_empty1_test(),
                 ))
                 .0,
@@ -381,7 +375,7 @@ pub static CONTROL_EQUIVALENCE_TEST_EMPTY1_TEST_VTABLE: rt::Const<(
     rt::VTable<ControlEquivalenceTestEmpty1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ControlEquivalenceTestEmpty1TestVtable {
         destroy: ControlEquivalenceTestEmpty1Test::destroy,
         delete: |p0| unsafe {
@@ -411,7 +405,7 @@ impl ControlEquivalenceTestEmpty2Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                    assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                         this as *mut ControlEquivalenceTest,
                         rt::len(&raw const n),
                         &raw mut n as *mut *mut Node
@@ -431,7 +425,7 @@ impl ControlEquivalenceTestEmpty2Test {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                         120,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -455,12 +449,12 @@ pub static CONTROL_EQUIVALENCE_TEST_EMPTY2_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_control_equivalence_test_empty2_test_test_info() {
     *CONTROL_EQUIVALENCE_TEST_EMPTY2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Empty2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -478,10 +472,7 @@ pub unsafe fn start_control_equivalence_test_empty2_test_test_info() {
                 115,
             ),
             UniquePtrControlEquivalenceTestEmpty2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ControlEquivalenceTestEmpty2Test>,
-                    UniquePtrControlEquivalenceTestEmpty2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrControlEquivalenceTestEmpty2Test>(
                     TestFactoryImpl::<ControlEquivalenceTestEmpty2Test>::new_control_equivalence_test_empty2_test(),
                 ))
                 .0,
@@ -516,7 +507,7 @@ pub static CONTROL_EQUIVALENCE_TEST_EMPTY2_TEST_VTABLE: rt::Const<(
     rt::VTable<ControlEquivalenceTestEmpty2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ControlEquivalenceTestEmpty2TestVtable {
         destroy: ControlEquivalenceTestEmpty2Test::destroy,
         delete: |p0| unsafe {
@@ -550,7 +541,7 @@ impl ControlEquivalenceTestDiamond1Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -570,7 +561,7 @@ impl ControlEquivalenceTestDiamond1Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             132,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -593,7 +584,7 @@ impl ControlEquivalenceTestDiamond1Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -613,7 +604,7 @@ impl ControlEquivalenceTestDiamond1Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             133,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_3.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -635,7 +626,7 @@ impl ControlEquivalenceTestDiamond1Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                    assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                         this as *mut ControlEquivalenceTest,
                         rt::len(&raw const n),
                         &raw mut n as *mut *mut Node
@@ -655,7 +646,7 @@ impl ControlEquivalenceTestDiamond1Test {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                         134,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -679,12 +670,12 @@ pub static CONTROL_EQUIVALENCE_TEST_DIAMOND1_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_control_equivalence_test_diamond1_test_test_info() {
     *CONTROL_EQUIVALENCE_TEST_DIAMOND1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Diamond1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -702,10 +693,7 @@ pub unsafe fn start_control_equivalence_test_diamond1_test_test_info() {
                 124,
             ),
             UniquePtrControlEquivalenceTestDiamond1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ControlEquivalenceTestDiamond1Test>,
-                    UniquePtrControlEquivalenceTestDiamond1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrControlEquivalenceTestDiamond1Test>(
                     TestFactoryImpl::<ControlEquivalenceTestDiamond1Test>::new_control_equivalence_test_diamond1_test(),
                 ))
                 .0,
@@ -740,7 +728,7 @@ pub static CONTROL_EQUIVALENCE_TEST_DIAMOND1_TEST_VTABLE: rt::Const<(
     rt::VTable<ControlEquivalenceTestDiamond1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ControlEquivalenceTestDiamond1TestVtable {
         destroy: ControlEquivalenceTestDiamond1Test::destroy,
         delete: |p0| unsafe {
@@ -778,7 +766,7 @@ impl ControlEquivalenceTestDiamond2Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -798,7 +786,7 @@ impl ControlEquivalenceTestDiamond2Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             150,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -821,7 +809,7 @@ impl ControlEquivalenceTestDiamond2Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -841,7 +829,7 @@ impl ControlEquivalenceTestDiamond2Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             151,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -864,7 +852,7 @@ impl ControlEquivalenceTestDiamond2Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -884,7 +872,7 @@ impl ControlEquivalenceTestDiamond2Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             152,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -907,7 +895,7 @@ impl ControlEquivalenceTestDiamond2Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -927,7 +915,7 @@ impl ControlEquivalenceTestDiamond2Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             153,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -949,7 +937,7 @@ impl ControlEquivalenceTestDiamond2Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                    assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                         this as *mut ControlEquivalenceTest,
                         rt::len(&raw const n),
                         &raw mut n as *mut *mut Node
@@ -969,7 +957,7 @@ impl ControlEquivalenceTestDiamond2Test {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                         154,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -993,12 +981,12 @@ pub static CONTROL_EQUIVALENCE_TEST_DIAMOND2_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_control_equivalence_test_diamond2_test_test_info() {
     *CONTROL_EQUIVALENCE_TEST_DIAMOND2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Diamond2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1016,10 +1004,7 @@ pub unsafe fn start_control_equivalence_test_diamond2_test_test_info() {
                 138,
             ),
             UniquePtrControlEquivalenceTestDiamond2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ControlEquivalenceTestDiamond2Test>,
-                    UniquePtrControlEquivalenceTestDiamond2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrControlEquivalenceTestDiamond2Test>(
                     TestFactoryImpl::<ControlEquivalenceTestDiamond2Test>::new_control_equivalence_test_diamond2_test(),
                 ))
                 .0,
@@ -1054,7 +1039,7 @@ pub static CONTROL_EQUIVALENCE_TEST_DIAMOND2_TEST_VTABLE: rt::Const<(
     rt::VTable<ControlEquivalenceTestDiamond2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ControlEquivalenceTestDiamond2TestVtable {
         destroy: ControlEquivalenceTestDiamond2Test::destroy,
         delete: |p0| unsafe {
@@ -1092,7 +1077,7 @@ impl ControlEquivalenceTestDiamond3Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -1112,7 +1097,7 @@ impl ControlEquivalenceTestDiamond3Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             170,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1135,7 +1120,7 @@ impl ControlEquivalenceTestDiamond3Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -1155,7 +1140,7 @@ impl ControlEquivalenceTestDiamond3Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             171,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1178,7 +1163,7 @@ impl ControlEquivalenceTestDiamond3Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -1198,7 +1183,7 @@ impl ControlEquivalenceTestDiamond3Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             172,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1221,7 +1206,7 @@ impl ControlEquivalenceTestDiamond3Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -1241,7 +1226,7 @@ impl ControlEquivalenceTestDiamond3Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             173,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1263,7 +1248,7 @@ impl ControlEquivalenceTestDiamond3Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                    assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                         this as *mut ControlEquivalenceTest,
                         rt::len(&raw const n),
                         &raw mut n as *mut *mut Node
@@ -1283,7 +1268,7 @@ impl ControlEquivalenceTestDiamond3Test {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                         174,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1307,12 +1292,12 @@ pub static CONTROL_EQUIVALENCE_TEST_DIAMOND3_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_control_equivalence_test_diamond3_test_test_info() {
     *CONTROL_EQUIVALENCE_TEST_DIAMOND3_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Diamond3".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1330,10 +1315,7 @@ pub unsafe fn start_control_equivalence_test_diamond3_test_test_info() {
                 158,
             ),
             UniquePtrControlEquivalenceTestDiamond3Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ControlEquivalenceTestDiamond3Test>,
-                    UniquePtrControlEquivalenceTestDiamond3Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrControlEquivalenceTestDiamond3Test>(
                     TestFactoryImpl::<ControlEquivalenceTestDiamond3Test>::new_control_equivalence_test_diamond3_test(),
                 ))
                 .0,
@@ -1368,7 +1350,7 @@ pub static CONTROL_EQUIVALENCE_TEST_DIAMOND3_TEST_VTABLE: rt::Const<(
     rt::VTable<ControlEquivalenceTestDiamond3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ControlEquivalenceTestDiamond3TestVtable {
         destroy: ControlEquivalenceTestDiamond3Test::destroy,
         delete: |p0| unsafe {
@@ -1410,7 +1392,7 @@ impl ControlEquivalenceTestSwitch1Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -1430,7 +1412,7 @@ impl ControlEquivalenceTestSwitch1Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             194,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1453,7 +1435,7 @@ impl ControlEquivalenceTestSwitch1Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -1473,7 +1455,7 @@ impl ControlEquivalenceTestSwitch1Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             195,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1496,7 +1478,7 @@ impl ControlEquivalenceTestSwitch1Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -1516,7 +1498,7 @@ impl ControlEquivalenceTestSwitch1Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             196,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1539,7 +1521,7 @@ impl ControlEquivalenceTestSwitch1Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -1559,7 +1541,7 @@ impl ControlEquivalenceTestSwitch1Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             197,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1582,7 +1564,7 @@ impl ControlEquivalenceTestSwitch1Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -1602,7 +1584,7 @@ impl ControlEquivalenceTestSwitch1Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             198,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1625,7 +1607,7 @@ impl ControlEquivalenceTestSwitch1Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -1645,7 +1627,7 @@ impl ControlEquivalenceTestSwitch1Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             199,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1668,7 +1650,7 @@ impl ControlEquivalenceTestSwitch1Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -1688,7 +1670,7 @@ impl ControlEquivalenceTestSwitch1Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             200,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1711,7 +1693,7 @@ impl ControlEquivalenceTestSwitch1Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -1731,7 +1713,7 @@ impl ControlEquivalenceTestSwitch1Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             201,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1753,7 +1735,7 @@ impl ControlEquivalenceTestSwitch1Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                    assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                         this as *mut ControlEquivalenceTest,
                         rt::len(&raw const n),
                         &raw mut n as *mut *mut Node
@@ -1773,7 +1755,7 @@ impl ControlEquivalenceTestSwitch1Test {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                         202,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1797,12 +1779,12 @@ pub static CONTROL_EQUIVALENCE_TEST_SWITCH1_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_control_equivalence_test_switch1_test_test_info() {
     *CONTROL_EQUIVALENCE_TEST_SWITCH1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Switch1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1820,10 +1802,7 @@ pub unsafe fn start_control_equivalence_test_switch1_test_test_info() {
                 178,
             ),
             UniquePtrControlEquivalenceTestSwitch1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ControlEquivalenceTestSwitch1Test>,
-                    UniquePtrControlEquivalenceTestSwitch1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrControlEquivalenceTestSwitch1Test>(
                     TestFactoryImpl::<ControlEquivalenceTestSwitch1Test>::new_control_equivalence_test_switch1_test(),
                 ))
                 .0,
@@ -1858,7 +1837,7 @@ pub static CONTROL_EQUIVALENCE_TEST_SWITCH1_TEST_VTABLE: rt::Const<(
     rt::VTable<ControlEquivalenceTestSwitch1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ControlEquivalenceTestSwitch1TestVtable {
         destroy: ControlEquivalenceTestSwitch1Test::destroy,
         delete: |p0| unsafe {
@@ -1890,7 +1869,7 @@ impl ControlEquivalenceTestLoop1Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -1910,7 +1889,7 @@ impl ControlEquivalenceTestLoop1Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             212,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1932,7 +1911,7 @@ impl ControlEquivalenceTestLoop1Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                    assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                         this as *mut ControlEquivalenceTest,
                         rt::len(&raw const n),
                         &raw mut n as *mut *mut Node
@@ -1952,7 +1931,7 @@ impl ControlEquivalenceTestLoop1Test {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                         213,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1976,12 +1955,12 @@ pub static CONTROL_EQUIVALENCE_TEST_LOOP1_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_control_equivalence_test_loop1_test_test_info() {
     *CONTROL_EQUIVALENCE_TEST_LOOP1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Loop1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1999,10 +1978,7 @@ pub unsafe fn start_control_equivalence_test_loop1_test_test_info() {
                 206,
             ),
             UniquePtrControlEquivalenceTestLoop1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ControlEquivalenceTestLoop1Test>,
-                    UniquePtrControlEquivalenceTestLoop1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrControlEquivalenceTestLoop1Test>(
                     TestFactoryImpl::<ControlEquivalenceTestLoop1Test>::new_control_equivalence_test_loop1_test(),
                 ))
                 .0,
@@ -2036,7 +2012,7 @@ pub struct ControlEquivalenceTestLoop1TestVtable {
 pub static CONTROL_EQUIVALENCE_TEST_LOOP1_TEST_VTABLE: rt::Const<(rt::VTable<ControlEquivalenceTestLoop1TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ControlEquivalenceTestLoop1TestVtable {
             destroy: ControlEquivalenceTestLoop1Test::destroy,
             delete: |p0| unsafe {
@@ -2071,7 +2047,7 @@ impl ControlEquivalenceTestLoop2Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -2091,7 +2067,7 @@ impl ControlEquivalenceTestLoop2Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             226,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2114,7 +2090,7 @@ impl ControlEquivalenceTestLoop2Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -2134,7 +2110,7 @@ impl ControlEquivalenceTestLoop2Test {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             227,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_3.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2156,7 +2132,7 @@ impl ControlEquivalenceTestLoop2Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                    assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                         this as *mut ControlEquivalenceTest,
                         rt::len(&raw const n),
                         &raw mut n as *mut *mut Node
@@ -2176,7 +2152,7 @@ impl ControlEquivalenceTestLoop2Test {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                         228,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2200,12 +2176,12 @@ pub static CONTROL_EQUIVALENCE_TEST_LOOP2_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_control_equivalence_test_loop2_test_test_info() {
     *CONTROL_EQUIVALENCE_TEST_LOOP2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Loop2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2223,10 +2199,7 @@ pub unsafe fn start_control_equivalence_test_loop2_test_test_info() {
                 217,
             ),
             UniquePtrControlEquivalenceTestLoop2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ControlEquivalenceTestLoop2Test>,
-                    UniquePtrControlEquivalenceTestLoop2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrControlEquivalenceTestLoop2Test>(
                     TestFactoryImpl::<ControlEquivalenceTestLoop2Test>::new_control_equivalence_test_loop2_test(),
                 ))
                 .0,
@@ -2260,7 +2233,7 @@ pub struct ControlEquivalenceTestLoop2TestVtable {
 pub static CONTROL_EQUIVALENCE_TEST_LOOP2_TEST_VTABLE: rt::Const<(rt::VTable<ControlEquivalenceTestLoop2TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ControlEquivalenceTestLoop2TestVtable {
             destroy: ControlEquivalenceTestLoop2Test::destroy,
             delete: |p0| unsafe {
@@ -2303,7 +2276,7 @@ impl ControlEquivalenceTestIrreducibleTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -2323,7 +2296,7 @@ impl ControlEquivalenceTestIrreducibleTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             249,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2346,7 +2319,7 @@ impl ControlEquivalenceTestIrreducibleTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -2366,7 +2339,7 @@ impl ControlEquivalenceTestIrreducibleTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             250,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2389,7 +2362,7 @@ impl ControlEquivalenceTestIrreducibleTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -2409,7 +2382,7 @@ impl ControlEquivalenceTestIrreducibleTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             251,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2432,7 +2405,7 @@ impl ControlEquivalenceTestIrreducibleTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -2452,7 +2425,7 @@ impl ControlEquivalenceTestIrreducibleTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             252,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2475,7 +2448,7 @@ impl ControlEquivalenceTestIrreducibleTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -2495,7 +2468,7 @@ impl ControlEquivalenceTestIrreducibleTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             253,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2518,7 +2491,7 @@ impl ControlEquivalenceTestIrreducibleTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -2538,7 +2511,7 @@ impl ControlEquivalenceTestIrreducibleTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             254,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2561,7 +2534,7 @@ impl ControlEquivalenceTestIrreducibleTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                        assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                             this as *mut ControlEquivalenceTest,
                             rt::len(&raw const n),
                             &raw mut n as *mut *mut Node
@@ -2581,7 +2554,7 @@ impl ControlEquivalenceTestIrreducibleTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                             255,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2603,7 +2576,7 @@ impl ControlEquivalenceTestIrreducibleTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ControlEquivalenceTest::is_equivalence_class(
+                    assertion_result: AssertionResult::from_bool_2(ControlEquivalenceTest::is_equivalence_class(
                         this as *mut ControlEquivalenceTest,
                         rt::len(&raw const n),
                         &raw mut n as *mut *mut Node
@@ -2623,7 +2596,7 @@ impl ControlEquivalenceTestIrreducibleTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/control-equivalence-unittest.cc"),
                         256,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2646,7 +2619,7 @@ pub static CONTROL_EQUIVALENCE_TEST_IRREDUCIBLE_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_control_equivalence_test_irreducible_test_test_info() {
     *CONTROL_EQUIVALENCE_TEST_IRREDUCIBLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Irreducible".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 232)).0, get_type_id_control_equivalence_test(), SuiteApiResolver::<ControlEquivalenceTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(), 232), SuiteApiResolver::<ControlEquivalenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(), 232), UniquePtrControlEquivalenceTestIrreducibleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ControlEquivalenceTestIrreducibleTest>, UniquePtrControlEquivalenceTestIrreducibleTest>(TestFactoryImpl::<ControlEquivalenceTestIrreducibleTest>::new_control_equivalence_test_irreducible_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Irreducible".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 232)).0, get_type_id_control_equivalence_test(), SuiteApiResolver::<ControlEquivalenceTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(), 232), SuiteApiResolver::<ControlEquivalenceTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(), 232), UniquePtrControlEquivalenceTestIrreducibleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrControlEquivalenceTestIrreducibleTest>(TestFactoryImpl::<ControlEquivalenceTestIrreducibleTest>::new_control_equivalence_test_irreducible_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2676,7 +2649,7 @@ pub static CONTROL_EQUIVALENCE_TEST_IRREDUCIBLE_TEST_VTABLE: rt::Const<(
     rt::VTable<ControlEquivalenceTestIrreducibleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ControlEquivalenceTestIrreducibleTestVtable {
         destroy: ControlEquivalenceTestIrreducibleTest::destroy,
         delete: |p0| unsafe {

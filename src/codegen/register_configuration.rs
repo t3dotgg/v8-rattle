@@ -4,6 +4,7 @@
 //
 // From src/codegen/register-configuration.cc, src/codegen/register-configuration.h
 
+use std::ptr;
 use crate::lib::memory::{Delete, UniquePtrArray_2};
 use crate::src::base::lazy_instance::{Construct, LeakyObject};
 use crate::src::codegen::machine_type::MachineRepresentation;
@@ -11,6 +12,8 @@ use crate::src::codegen::register_base::{NUM_REGISTERS, RegisterBase};
 use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::x64::register_x64::{DoubleRegisterCode, FP_ALIASING, Register, RegisterCode, register_name};
 use crate::src::common::globals::AliasingKind;
+#[cfg(feature = "dchecks")]
+use crate::{src::codegen::machine_type::is_floating_point};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -95,6 +98,7 @@ impl RegisterConfiguration {
     pub unsafe fn allocatable_double_codes_mask(this: *const Self) -> i32 { (*this).allocatable_double_codes_mask }
 
     #[inline]
+    // DCHECK(index >= 0 && index < num_allocatable_general_registers());
     pub unsafe fn get_allocatable_general_code(this: *const Self, index: i32) -> i32 {
         *(*this).allocatable_general_codes.offset(index as isize)
     }
@@ -105,21 +109,25 @@ impl RegisterConfiguration {
     }
 
     #[inline]
+    // DCHECK(index >= 0 && index < num_allocatable_float_registers());
     pub unsafe fn get_allocatable_float_code(this: *const Self, index: i32) -> i32 {
         *(&raw const (*this).allocatable_float_codes as *const i32).offset(index as isize)
     }
 
     #[inline]
+    // DCHECK(index >= 0 && index < num_allocatable_double_registers());
     pub unsafe fn get_allocatable_double_code(this: *const Self, index: i32) -> i32 {
         *(*this).allocatable_double_codes.offset(index as isize)
     }
 
     #[inline]
+    // DCHECK(index >= 0 && index < num_allocatable_simd128_registers());
     pub unsafe fn get_allocatable_simd128_code(this: *const Self, index: i32) -> i32 {
         *(&raw const (*this).allocatable_simd128_codes as *const i32).offset(index as isize)
     }
 
     #[inline]
+    // DCHECK(index >= 0 && index < num_allocatable_simd256_registers());
     pub unsafe fn get_allocatable_simd256_code(this: *const Self, index: i32) -> i32 {
         *(&raw const (*this).allocatable_simd256_codes as *const i32).offset(index as isize)
     }
@@ -162,7 +170,7 @@ pub struct RegisterConfigurationVtable {
 pub static REGISTER_CONFIGURATION_VTABLE: rt::Const<(rt::VTable<RegisterConfigurationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RegisterConfigurationVtable {
             destroy: RegisterConfiguration::destroy,
             delete: |p0| unsafe {
@@ -272,7 +280,7 @@ pub static ARCH_DEFAULT_REGISTER_CONFIGURATION_VTABLE: rt::Const<
     (rt::VTable<ArchDefaultRegisterConfigurationVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ArchDefaultRegisterConfigurationVtable {
         destroy: ArchDefaultRegisterConfiguration::destroy,
         delete: |p0| unsafe {
@@ -312,10 +320,8 @@ impl RestrictedRegisterConfiguration {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(RESTRICTED_REGISTER_CONFIGURATION_VTABLE);
-        UniquePtrArray_2::<[*const i8; 0], *mut *const i8>::destroy(
-            &raw mut (*this).allocatable_general_register_names,
-        );
-        UniquePtrArray_2::<[i32; 0], *mut i32>::destroy(&raw mut (*this).allocatable_general_register_codes);
+        UniquePtrArray_2::destroy(&raw mut (*this).allocatable_general_register_names);
+        UniquePtrArray_2::destroy(&raw mut (*this).allocatable_general_register_codes);
         RegisterConfiguration::destroy(this as *mut RegisterConfiguration);
     }
 
@@ -345,9 +351,9 @@ impl RestrictedRegisterConfiguration {
         );
         (*this).base.vptr = rt::table!(RESTRICTED_REGISTER_CONFIGURATION_VTABLE);
         (*this).allocatable_general_register_codes =
-            UniquePtrArray_2::<[i32; 0], *mut i32>::new_move(&raw mut allocatable_general_register_codes);
+            UniquePtrArray_2::new_move(&raw mut allocatable_general_register_codes);
         (*this).allocatable_general_register_names =
-            UniquePtrArray_2::<[*const i8; 0], *mut *const i8>::new_move(&raw mut allocatable_general_register_names);
+            UniquePtrArray_2::new_move(&raw mut allocatable_general_register_names);
     }
 }
 
@@ -361,7 +367,7 @@ pub struct RestrictedRegisterConfigurationVtable {
 pub static RESTRICTED_REGISTER_CONFIGURATION_VTABLE: rt::Const<(rt::VTable<RestrictedRegisterConfigurationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RestrictedRegisterConfigurationVtable {
             destroy: RestrictedRegisterConfiguration::destroy,
             delete: |p0| unsafe {
@@ -392,8 +398,9 @@ impl RegisterConfiguration {
         while i < Self::num_allocatable_general_registers(Self::default()) {
             let reg = RegisterBase::<Register>::from_code(Self::get_allocatable_general_code(Self::default(), i) as i8);
             if registers.has(reg) {
+                rt::dcheck!(counter < num);
                 *codes.index(counter as usize) = reg.base.code() as i32;
-                *names.index(counter as usize) = register_name(RegisterBase::<Register>::from_code(i as i8));
+                *names.index(counter as usize) = register_name(RegisterBase::from_code(i as i8));
                 counter = counter.wrapping_add(1);
             }
             i += 1;
@@ -402,8 +409,8 @@ impl RegisterConfiguration {
         RestrictedRegisterConfiguration::construct(
             p,
             num,
-            UniquePtrArray_2::<[i32; 0], *mut i32>::new_move(&raw mut codes),
-            UniquePtrArray_2::<[*const i8; 0], *mut *const i8>::new_move(&raw mut names),
+            UniquePtrArray_2::new_move(&raw mut codes),
+            UniquePtrArray_2::new_move(&raw mut names),
         );
         p as *const Self
     }
@@ -442,6 +449,8 @@ impl RegisterConfiguration {
         (*this).allocatable_general_codes = allocatable_general_codes;
         (*this).allocatable_double_codes = allocatable_double_codes;
         (*this).fp_aliasing_kind = fp_aliasing_kind;
+        rt::dcheck!((*this).num_general_registers <= Self::MAX_GENERAL_REGISTERS);
+        rt::dcheck!((*this).num_double_registers <= Self::MAX_FP_REGISTERS);
         let mut i: i32 = 0;
         while i < (*this).num_allocatable_general_registers {
             (*this).allocatable_general_codes_mask |=
@@ -485,6 +494,7 @@ impl RegisterConfiguration {
             while i < (*this).num_allocatable_double_registers {
                 let next_simd128_code = *(*this).allocatable_double_codes.offset(i as isize) / 2;
                 // This scheme assumes allocatable_double_codes are strictly increasing.
+                rt::dcheck!(next_simd128_code >= last_simd128_code);
                 if last_simd128_code == next_simd128_code {
                     let v = (*this).num_allocatable_simd128_registers;
                     (*this).num_allocatable_simd128_registers = v.wrapping_add(1);
@@ -514,6 +524,8 @@ impl RegisterConfiguration {
             (*this).num_allocatable_simd256_registers = (*this).num_allocatable_double_registers;
             (*this).allocatable_simd256_codes_mask = (*this).allocatable_double_codes_mask;
         } else {
+            rt::dcheck!(matches!((*this).fp_aliasing_kind, AliasingKind::Independent));
+            rt::dcheck!(!independent_allocatable_simd128_codes.is_null());
             (*this).num_float_registers = (*this).num_double_registers;
             (*this).num_allocatable_float_registers = (*this).num_allocatable_double_registers;
             let mut i: i32 = 0;
@@ -556,6 +568,8 @@ impl RegisterConfiguration {
         other_rep: MachineRepresentation,
         alias_base_index: *mut i32,
     ) -> i32 {
+        rt::dcheck!(matches!((*this).fp_aliasing_kind, AliasingKind::Combine));
+        rt::dcheck!(is_floating_point(rep) && is_floating_point(other_rep));
         if rep == other_rep {
             *alias_base_index = index;
             return 1;
@@ -587,6 +601,8 @@ impl RegisterConfiguration {
         other_rep: MachineRepresentation,
         other_index: i32,
     ) -> bool {
+        rt::dcheck!(matches!((*this).fp_aliasing_kind, AliasingKind::Combine));
+        rt::dcheck!(is_floating_point(rep) && is_floating_point(other_rep));
         if rep == other_rep {
             return index == other_index;
         }

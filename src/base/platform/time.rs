@@ -4,15 +4,19 @@
 //
 // From src/base/platform/time.cc, src/base/platform/time.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::{clock_gettime, gettimeofday};
+use crate::lib::algorithm::Cmp;
 use crate::lib::atomic::New_2;
 use crate::lib::compare::{CmpUnspecifiedParam, eq_strong_ordering_2, strong_ordering};
 use crate::lib::ostream::ostream;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timespec::timespec;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timeval::timeval;
 use crate::src::base::bits::{signed_saturated_add64, signed_saturated_sub64};
+use crate::src::base::flags::Eq;
 use crate::src::base::logging::{cmp_gt_impl_lhs_isize, unreachable, v8_fatal};
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 #[cfg(feature = "v8")]
 use crate::src::base::numerics::safe_conversions::{SATURATE_FAST_OP_IS_SUPPORTED, SaturateFastOpF64, saturated_cast};
 #[cfg(feature = "v8")]
@@ -60,6 +64,9 @@ pub struct TimeDelta {
     /// Delta in microseconds.
     pub delta: isize,
 }
+
+#[cfg(feature = "v8")]
+rt::forward!(TimeDelta as Eq<TimeDelta>: eq(this: Self, other: Self) -> bool = Self::eq);
 
 impl TimeDelta {
     #[inline]
@@ -190,13 +197,17 @@ impl TimeDelta {
     /// from_seconds, from_milliseconds, etc. instead.
     #[inline]
     pub unsafe fn with_delta(delta: isize) -> Self { Self { delta } }
+}
 
+rt::forward!(TimeDelta as Cmp: cmp(this: Self, other: Self) -> strong_ordering = Self::cmp);
+
+impl TimeDelta {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn from_double(value: f64) -> Self {
         Self::with_delta(saturated_cast::<
-            f64,
             isize,
+            _,
             { SATURATE_FAST_OP_IS_SUPPORTED },
             SaturateFastOpF64<isize>,
             DstRangeRelationToSrcRangeImpl<isize, f64>,
@@ -221,7 +232,7 @@ impl TimeDelta {
 pub struct TimeBase<TimeClass> {
     /// Time value in a microsecond timebase.
     pub us: isize,
-    pub _of: std::marker::PhantomData<TimeClass>,
+    pub _of: PhantomData<TimeClass>,
 }
 
 impl<TimeClass: Copy> TimeBase<TimeClass> {
@@ -286,7 +297,7 @@ impl<TimeClass: Copy> TimeBase<TimeClass> {
     }
 
     #[inline]
-    pub unsafe fn new(us: isize) -> Self { Self { us, _of: std::marker::PhantomData } }
+    pub unsafe fn new(us: isize) -> Self { Self { us, _of: PhantomData } }
 }
 
 impl TimeBase<Time> {
@@ -323,14 +334,14 @@ pub struct Time {
 impl Time {
     /// Contains the nullptr time. Use Time::now() to get the current time.
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: TimeBase::<Self>::new(0) } }
+    pub unsafe fn new() -> Self { Self { base: TimeBase::new(0) } }
 
     /// Returns the time for epoch in Unix-like system (Jan 1, 1970).
     #[inline]
     pub unsafe fn unix_epoch() -> Self { Self::with_us(0) }
 
     #[inline]
-    pub unsafe fn with_us(us: isize) -> Self { Self { base: TimeBase::<Self>::new(us) } }
+    pub unsafe fn with_us(us: isize) -> Self { Self { base: TimeBase::new(us) } }
 }
 
 rt::forward!(Time as New: new(us: isize) -> Self = Self::with_us);
@@ -356,7 +367,7 @@ pub struct TimeTicks {
 
 impl TimeTicks {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: TimeBase::<Self>::new(0) } }
+    pub unsafe fn new() -> Self { Self { base: TimeBase::new(0) } }
 
     #[inline]
     pub unsafe fn from_ms_ticks_for_testing(ticks: isize) -> Self {
@@ -366,7 +377,7 @@ impl TimeTicks {
     /// Please use now() to create a new object. This is for internal use
     /// and testing. Ticks are in microseconds.
     #[inline]
-    pub unsafe fn with_ticks(ticks: isize) -> Self { Self { base: TimeBase::<Self>::new(ticks) } }
+    pub unsafe fn with_ticks(ticks: isize) -> Self { Self { base: TimeBase::new(ticks) } }
 }
 
 rt::forward!(TimeTicks as New_2: new() -> Self = Self::new);
@@ -387,12 +398,12 @@ pub struct ThreadTicks {
 
 impl ThreadTicks {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: TimeBase::<Self>::new(0) } }
+    pub unsafe fn new() -> Self { Self { base: TimeBase::new(0) } }
 
     /// Please use now() or GetForThread() to create a new object. This is for
     /// internal use and testing. Ticks are in microseconds.
     #[inline]
-    pub unsafe fn with_ticks(ticks: isize) -> Self { Self { base: TimeBase::<Self>::new(ticks) } }
+    pub unsafe fn with_ticks(ticks: isize) -> Self { Self { base: TimeBase::new(ticks) } }
 }
 
 /// Helper function to get results from clock_gettime() and convert to a
@@ -430,6 +441,7 @@ pub unsafe fn is_high_resolution_timer(clk_id: i32) -> bool {
     // Currently this is only needed for CLOCK_MONOTONIC. If other clocks need
     // to be checked, care must be taken to support all platforms correctly;
     // see clock_now() above for precedent.
+    rt::dcheck!(clk_id == 1);
     let mut previous = nanoseconds_now();
     // There should be enough attempts to make the loop run for more than one
     // microsecond if the early return is not taken -- the elapsed time can't
@@ -541,6 +553,8 @@ impl TimeDelta {
     }
 
     /// Converts to/from POSIX time specs.
+    // DCHECK_GE(ts.tv_nsec, 0);
+    // DCHECK_LT(ts.tv_nsec, static_cast<long>(Time::NANOSECONDS_PER_SECOND));  // NOLINT
     pub unsafe fn from_timespec(ts: timespec) -> Self {
         Self::with_delta(
             ts.tv_sec
@@ -564,7 +578,8 @@ impl Time {
     /// times are increasing, or that two calls to now() won't be the same.
     pub unsafe fn now() -> Self {
         let mut tv = rt::room!(timeval);
-        gettimeofday(&raw mut tv, std::ptr::null_mut::<rt::c_void>());
+        gettimeofday(&raw mut tv, ptr::null_mut());
+        // DCHECK_EQ(0, result);
         Self::from_timeval(tv)
     }
 
@@ -576,6 +591,8 @@ impl Time {
 
     /// Converts to/from POSIX time specs.
     pub unsafe fn from_timespec(ts: timespec) -> Self {
+        rt::dcheck!(ts.tv_nsec >= 0);
+        rt::dcheck!(ts.tv_nsec < TimeConstants::NANOSECONDS_PER_SECOND);
         if ts.tv_nsec == 0 && ts.tv_sec == 0 {
             return Self::new();
         }
@@ -610,6 +627,8 @@ impl Time {
 
     /// Converts to/from POSIX time values.
     pub unsafe fn from_timeval(tv: timeval) -> Self {
+        rt::dcheck!(tv.tv_usec >= 0);
+        rt::dcheck!(tv.tv_usec < TimeConstants::MICROSECONDS_PER_SECOND);
         if tv.tv_usec == 0 && tv.tv_sec == 0 {
             return Self::new();
         }
@@ -664,7 +683,7 @@ pub unsafe fn print_time(os: *mut ostream, time: *const Time) -> *mut ostream {
     ostream::shl_f64(os, Time::to_js_time(time))
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const Time>: print_opcode(os: Self, time: *const Time) -> Self = print_time);
+rt::forward!(*mut ostream as OpShl<*const Time>: op_shl(os: Self, time: *const Time) -> Self = print_time);
 
 impl TimeTicks {
     /// Platform-dependent tick count representing "right now." When

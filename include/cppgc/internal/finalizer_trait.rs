@@ -4,6 +4,7 @@
 //
 // From include/cppgc/internal/finalizer-trait.h
 
+use std::marker::PhantomData;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::inspector::v8_console::{TaskInfo, V8Console};
 use crate::src::inspector::v8_inspector_impl::ChannelWrapper;
@@ -26,7 +27,7 @@ use crate::test_::unittests::heap::cppgc::finalizer_trait_unittest::{
 #[derive(Clone, Copy)]
 pub struct FinalizerTraitImpl<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 /// Dispatch to custom FinalizeGarbageCollectedObject().
@@ -34,7 +35,7 @@ pub struct FinalizerTraitImpl<T> {
 #[derive(Clone, Copy)]
 pub struct FinalizerTraitImplCustom<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> FinalizerTraitImplCustom<T> {
@@ -52,25 +53,25 @@ impl<T: Copy> FinalizerTraitImplCustom<T> {
 #[derive(Clone, Copy)]
 pub struct FinalizerTraitImplDestructor<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> FinalizerTraitImplDestructor<T> {
     #[inline]
     pub unsafe fn call(obj: *mut rt::c_void)
     where
-        T: DynDestroy,
+        T: Dtor,
     {
-        <T as DynDestroy>::dyn_destroy(obj as *mut T);
+        <T as Dtor>::dtor(obj as *mut T);
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> FinalizerTraitImpl<T> {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn finalize(obj: *mut rt::c_void)
     where
-        T: DynDestroy,
+        T: Dtor,
     {
         FinalizerTraitImplDestructor::<T>::call(obj);
     }
@@ -88,8 +89,8 @@ pub trait FinalizeGarbageCollectedObject: Sized {
     unsafe fn finalize_garbage_collected_object(this: *mut Self);
 }
 
-pub trait DynDestroy: Sized {
-    unsafe fn dyn_destroy(this: *mut Self);
+pub trait Dtor: Sized {
+    unsafe fn dtor(this: *mut Self);
 }
 
 /// The FinalizerTrait is used to determine if a type requires finalization and
@@ -98,10 +99,9 @@ pub trait DynDestroy: Sized {
 #[derive(Clone, Copy)]
 pub struct FinalizerTrait<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl FinalizerTrait<CppGCManagedWrapper> {
     #[inline]
     pub unsafe fn finalize_cpp_gc_managed_wrapper(obj: *mut rt::c_void) {
@@ -109,7 +109,6 @@ impl FinalizerTrait<CppGCManagedWrapper> {
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl FinalizerTrait<ExternalStringResourceWrapper> {
     #[inline]
     pub unsafe fn finalize_external_string_resource_wrapper(obj: *mut rt::c_void) {
@@ -117,7 +116,6 @@ impl FinalizerTrait<ExternalStringResourceWrapper> {
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl FinalizerTrait<MicrotaskQueue> {
     #[inline]
     pub unsafe fn finalize_microtask_queue(obj: *mut rt::c_void) {
@@ -125,7 +123,6 @@ impl FinalizerTrait<MicrotaskQueue> {
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl FinalizerTrait<WasmMemoryMapDescriptor> {
     #[inline]
     pub unsafe fn finalize_wasm_memory_map_descriptor(obj: *mut rt::c_void) {
@@ -133,7 +130,6 @@ impl FinalizerTrait<WasmMemoryMapDescriptor> {
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl FinalizerTrait<ChannelWrapper> {
     #[inline]
     pub unsafe fn finalize_channel_wrapper(obj: *mut rt::c_void) {
@@ -141,13 +137,11 @@ impl FinalizerTrait<ChannelWrapper> {
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl FinalizerTrait<TaskInfo> {
     #[inline]
     pub unsafe fn finalize_task_info(obj: *mut rt::c_void) { FinalizerTraitImpl::<TaskInfo>::finalize(obj); }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl FinalizerTrait<V8Console> {
     #[inline]
     pub unsafe fn finalize_v8_console(obj: *mut rt::c_void) {}

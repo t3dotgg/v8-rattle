@@ -113,7 +113,7 @@ unsafe extern "C" fn object_wrappable_vtable_trace(p0: *const ObjectWrappable, p
 
 pub static OBJECT_WRAPPABLE_VTABLE: rt::Const<(rt::VTable<ObjectWrappableVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectWrappableVtable {
         destroy: object_wrappable_vtable_destroy,
         delete: object_wrappable_vtable_delete,

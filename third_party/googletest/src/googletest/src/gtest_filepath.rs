@@ -32,10 +32,10 @@
 use crate::imports::{getcwd, mkdir};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_ptr, eq_wrap_iter_wrap_iter, prev, sub_wrap_iter};
 use crate::lib::memory::allocator;
-use crate::lib::string::{add, add_copy, add_copy_copy_str, add_str_string, string, strrchr_str};
+use crate::lib::string::{add_string, add_string_copy, add_string_string, add_string_string_copy, string, strrchr_str};
 use crate::lib::x86_64_linux_gnu::bits::stat::stat;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timespec::timespec;
-use crate::src::copies::lib::string::add_string_copy;
+use crate::src::copies::lib::string::add_copy;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::streamable_to_string;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_filepath::FilePath;
@@ -56,7 +56,7 @@ impl FilePath {
         let result = getcwd(&raw mut cwd as *mut i8, rt::len(&raw const cwd));
         Self::construct(
             ret,
-            &mut rt::scoped(string::with_s(
+            &mut rt::scoped(string::with_value(
                 if result.is_null() { rt::EMPTY.as_ptr() } else { &raw mut cwd as *const i8 },
                 rt::zeroed!(allocator<i8>),
             ))
@@ -70,9 +70,9 @@ impl FilePath {
     /// found, returns a copy of the original FilePath.
     pub unsafe fn remove_extension(ret: *mut Self, this: *const Self, extension: *const i8) {
         let mut dot_extension = rt::room!(string);
-        add_str_string(
+        add_string(
             &raw mut dot_extension,
-            &mut rt::scoped(string::with_s(c".".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c".".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             extension,
         );
         let _dot_extension = rt::guard(&raw mut dot_extension);
@@ -112,10 +112,10 @@ impl FilePath {
         let path = &raw const (*this).pathname;
         let mut s = string::begin(path);
         let end = string::end(path);
-        if !eq_wrap_iter_wrap_iter::<i8>(s, end) && is_path_separator(*s.deref()) {
+        if !eq_wrap_iter_wrap_iter(s, end) && is_path_separator(*s.deref()) {
             __wrap_iter::<*const i8>::inc(&raw mut s);
         }
-        sub_wrap_iter::<i8>(s, string::begin(path)) as usize
+        sub_wrap_iter(s, string::begin(path)) as usize
     }
 
     /// Returns a copy of the FilePath with the directory part removed.
@@ -127,7 +127,7 @@ impl FilePath {
     pub unsafe fn remove_directory_name(ret: *mut Self, this: *const Self) {
         let last_sep = Self::find_last_path_separator(this);
         if !last_sep.is_null() {
-            Self::construct(ret, &mut rt::scoped(string::with_s(last_sep.add(1), rt::zeroed!(allocator<i8>))).0);
+            Self::construct(ret, &mut rt::scoped(string::with_value(last_sep.add(1), rt::zeroed!(allocator<i8>))).0);
         } else {
             *ret = Self::new_copy(this);
         }
@@ -145,7 +145,7 @@ impl FilePath {
         if !last_sep.is_null() {
             string::assign_move(
                 &raw mut dir,
-                &mut rt::scoped(string::with_s_and_n(
+                &mut rt::scoped(string::with_value_and_n(
                     Self::c_str(this),
                     rt::ptr_diff(last_sep.add(1), Self::c_str(this)) as usize,
                     rt::zeroed!(allocator<i8>),
@@ -176,10 +176,10 @@ impl FilePath {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                add_str_string(
+                add_string(
                     t_2.p(),
                     {
-                        add_copy_copy_str(t.p(), Self::string(base_name), c".".as_ptr());
+                        add_string_copy(t.p(), Self::string(base_name), c".".as_ptr());
                         t.live()
                     },
                     extension,
@@ -193,20 +193,20 @@ impl FilePath {
                 rt::temp!(t_5, string);
                 rt::temp!(t_4, string);
                 rt::temp!(t_3, string);
-                add_str_string(
+                add_string(
                     t_3.p(),
                     {
-                        add_str_string(
+                        add_string(
                             t_4.p(),
                             {
-                                add(
+                                add_string_string(
                                     t_5.p(),
                                     {
-                                        add_copy_copy_str(t.p(), Self::string(base_name), c"_".as_ptr());
+                                        add_string_copy(t.p(), Self::string(base_name), c"_".as_ptr());
                                         t.live()
                                     },
                                     {
-                                        streamable_to_string::<i32>(t_2.p(), &raw const number);
+                                        streamable_to_string(t_2.p(), &raw const number);
                                         t_2.live()
                                     },
                                 );
@@ -246,10 +246,10 @@ impl FilePath {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_copy(
+            add_string_string_copy(
                 t_2.p(),
                 {
-                    add_string_copy(t.p(), Self::string(dir), PATH_SEPARATOR);
+                    add_copy(t.p(), Self::string(dir), PATH_SEPARATOR);
                     t.live()
                 },
                 Self::string(relative_path),
@@ -280,7 +280,7 @@ impl FilePath {
             st_ctim: timespec { tv_sec: 0, tv_nsec: 0 },
             __glibc_reserved: [0; 3],
         };
-        gtest_port::stat(string::c_str(&raw const (*this).pathname), &raw mut file_stat) == 0
+        gtest_port::stat(string::c_str_i8(&raw const (*this).pathname), &raw mut file_stat) == 0
     }
 
     /// Returns true if pathname describes a directory in the file-system
@@ -393,7 +393,7 @@ impl FilePath {
     /// directory for any reason, including if the parent directory does not
     /// exist. Not named "CreateDirectory" because that's a macro on Windows.
     pub unsafe fn create_folder(this: *const Self) -> bool {
-        let result = mkdir(string::c_str(&raw const (*this).pathname), 0o777);
+        let result = mkdir(string::c_str_i8(&raw const (*this).pathname), 0o777);
         if result == -1 {
             // An error is OK if the directory exists.
             return Self::directory_exists(this);
@@ -452,21 +452,21 @@ impl FilePath {
     pub unsafe fn normalize(this: *mut Self) {
         let mut out = string::begin_mut(&raw mut (*this).pathname);
         let mut i = string::cbegin(&raw const (*this).pathname);
-        while !eq_wrap_iter_ptr::<i8>(i, string::end_mut(&raw mut (*this).pathname)) {
+        while !eq_wrap_iter_ptr(i, string::end_mut(&raw mut (*this).pathname)) {
             let character = *i.deref();
             if !is_path_separator(character) {
-                *__wrap_iter::<*mut i8>::post_inc(&raw mut out, 0).deref() = character;
-            } else if eq_wrap_iter::<i8>(out, string::begin_mut(&raw mut (*this).pathname))
-                || *prev::<__wrap_iter<*mut i8>>(out).deref() != PATH_SEPARATOR
+                *__wrap_iter::post_inc(&raw mut out, 0).deref() = character;
+            } else if eq_wrap_iter(out, string::begin_mut(&raw mut (*this).pathname))
+                || *prev(out).deref() != PATH_SEPARATOR
             {
-                *__wrap_iter::<*mut i8>::post_inc(&raw mut out, 0).deref() = PATH_SEPARATOR;
+                *__wrap_iter::post_inc(&raw mut out, 0).deref() = PATH_SEPARATOR;
             }
             __wrap_iter::<*const i8>::inc(&raw mut i);
         }
         string::erase_with_last(
             &raw mut (*this).pathname,
-            __wrap_iter::<*const i8>::from_ptr(out),
-            __wrap_iter::<*const i8>::from_ptr(string::end_mut(&raw mut (*this).pathname)),
+            __wrap_iter::from_ptr(out),
+            __wrap_iter::from_ptr(string::end_mut(&raw mut (*this).pathname)),
         );
     }
 }

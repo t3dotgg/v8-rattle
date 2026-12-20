@@ -4,6 +4,7 @@
 //
 // From src/libplatform/delayed-task-queue.cc, src/libplatform/delayed-task-queue.h
 
+use std::ptr;
 use crate::include::v8_platform::Task;
 use crate::lib::map::{MapIteratorTask, MultimapTask};
 use crate::lib::memory::{default_delete, unique_ptr};
@@ -45,12 +46,9 @@ impl rt::Destroy for MaybeNextTask {
     unsafe fn destroy(this: *mut MaybeNextTask) { MaybeNextTask::destroy(this) }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl MaybeNextTask {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<Task, default_delete<Task>>::destroy::<(), (), ()>(&raw mut (*this).task);
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).task); }
 }
 
 impl DelayedTaskQueue {
@@ -62,6 +60,8 @@ impl DelayedTaskQueue {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
+        rt::dcheck!((*this).terminated);
+        // DCHECK(task_queue.empty());
         MultimapTask::destroy(&raw mut (*this).delayed_task_queue);
         QueueTask::destroy(&raw mut (*this).task_queue);
     }
@@ -72,6 +72,7 @@ impl DelayedTaskQueue {
     /// |task|. Tasks appended via this method will be run in order.
     pub unsafe fn append(this: *mut Self, mut task: unique_ptr<Task, default_delete<Task>>) {
         let _task = rt::guard(&raw mut task);
+        rt::dcheck!(!(*this).terminated);
         QueueTask::push(&raw mut (*this).task_queue, &raw mut task);
     }
 
@@ -84,12 +85,14 @@ impl DelayedTaskQueue {
         delay_in_seconds: f64,
     ) {
         let _task = rt::guard(&raw mut task);
+        rt::dcheck!(delay_in_seconds >= 0.0);
         let mut deadline = Self::monotonically_increasing_time(this) + delay_in_seconds;
-        MultimapTask::emplace::<
-            *mut f64,
-            *mut unique_ptr<Task, default_delete<Task>>,
-            unique_ptr<Task, default_delete<Task>>,
-        >(&raw mut (*this).delayed_task_queue, &raw mut deadline, &raw mut task);
+        rt::dcheck!(!(*this).terminated);
+        MultimapTask::emplace::<unique_ptr<Task, default_delete<Task>>, _, _>(
+            &raw mut (*this).delayed_task_queue,
+            &raw mut deadline,
+            &raw mut task,
+        );
     }
 
     /// Returns the next task to process, or the amount of time to wait until the
@@ -109,18 +112,18 @@ impl DelayedTaskQueue {
                 QueueTask::push(&raw mut (*this).task_queue, &raw mut task);
             }
             if !QueueTask::empty(&raw const (*this).task_queue) {
-                rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = unique_ptr::<Task, default_delete<Task>>::new_move(QueueTask::front::<64>(&raw mut (*this).task_queue)));
+                rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = unique_ptr::new_move(QueueTask::front::<64>(&raw mut (*this).task_queue)));
                 QueueTask::pop(&raw mut (*this).task_queue);
                 return MaybeNextTask {
                     state: MaybeNextTask::TASK,
-                    task: unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
+                    task: unique_ptr::new_move(&raw mut task),
                     wait_time: TimeDelta::new(),
                 };
             }
             if (*this).terminated {
                 return MaybeNextTask {
                     state: MaybeNextTask::TERMINATED,
-                    task: unique_ptr::<Task, default_delete<Task>>::new(),
+                    task: unique_ptr::new(),
                     wait_time: TimeDelta::new(),
                 };
             }
@@ -133,7 +136,7 @@ impl DelayedTaskQueue {
                         - now;
                 return MaybeNextTask {
                     state: MaybeNextTask::WAIT_DELAYED,
-                    task: unique_ptr::<Task, default_delete<Task>>::new(),
+                    task: unique_ptr::new(),
                     wait_time: TimeDelta::from_microseconds(rt::f64_to_isize(
                         TimeConstants::MICROSECONDS_PER_SECOND as f64 * wait_in_seconds,
                     )),
@@ -141,7 +144,7 @@ impl DelayedTaskQueue {
             } else {
                 return MaybeNextTask {
                     state: MaybeNextTask::WAIT_INDEFINITE,
-                    task: unique_ptr::<Task, default_delete<Task>>::new(),
+                    task: unique_ptr::new(),
                     wait_time: TimeDelta::new(),
                 };
             }
@@ -152,15 +155,13 @@ impl DelayedTaskQueue {
     /// according to |now|. Returns nullptr if no such task exists.
     pub unsafe fn pop_task_from_delayed_queue(this: *mut Self, now: f64) -> unique_ptr<Task, default_delete<Task>> {
         if MultimapTask::empty(&raw const (*this).delayed_task_queue) {
-            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
         }
         let it = MultimapTask::begin_mut(&raw mut (*this).delayed_task_queue);
         if (*MapIteratorTask::arrow(&raw const it)).first > now {
-            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
         }
-        let mut result = unique_ptr::<Task, default_delete<Task>>::new_move(
-            &raw mut (*MapIteratorTask::arrow(&raw const it)).second,
-        );
+        let mut result = unique_ptr::new_move(&raw mut (*MapIteratorTask::arrow(&raw const it)).second);
         let _result = rt::guard(&raw mut result);
         MultimapTask::erase_f64(&raw mut (*this).delayed_task_queue, it);
         core::mem::forget(_result);
@@ -168,11 +169,8 @@ impl DelayedTaskQueue {
     }
 
     /// Terminate the queue.
-    pub unsafe fn terminate(this: *mut Self) { (*this).terminated = true; }
+    pub unsafe fn terminate(this: *mut Self) {
+        rt::dcheck!(!(*this).terminated);
+        (*this).terminated = true;
+    }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../embed/src/libplatform/delayed_task_queue.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

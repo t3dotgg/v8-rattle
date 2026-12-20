@@ -4,7 +4,7 @@
 //
 // From src/wasm/wasm-deopt-data.cc, src/wasm/wasm-deopt-data.h
 
-use crate::include::v8_maybe::{Destroy, New};
+use crate::include::v8_maybe::{Dtor, New};
 use crate::lib::deque::{DequeRecyclingZoneAllocator, __deque_iterator, eq_2};
 use crate::lib::memory::allocator;
 use crate::lib::numeric::accumulate_deoptimization_literal;
@@ -81,6 +81,7 @@ impl WasmDeoptView {
     pub unsafe fn new(deopt_data: ConstVector<u8>) -> Self {
         let mut this = Self { deopt_data, base_data: WasmDeoptData::new() };
         if !deopt_data.empty() {
+            // DCHECK_GE(deopt_data.size(), sizeof(WasmDeoptData));
             rt::memcpy_inline(
                 &raw mut this.base_data as *mut rt::c_void,
                 this.deopt_data.begin() as *const rt::c_void,
@@ -91,11 +92,13 @@ impl WasmDeoptView {
     }
 
     #[inline]
+    // DCHECK(HasDeoptData());
     pub unsafe fn get_deopt_data(this: *const Self) -> *const WasmDeoptData { &raw const (*this).base_data }
 
     #[inline]
+    // DCHECK(HasDeoptData());
     pub unsafe fn get_translations_array(this: *const Self) -> ConstVector<u8> {
-        ConstVector::<u8>::with_data(
+        ConstVector::with_data(
             (*this).deopt_data.begin().add(size_of::<WasmDeoptData>()),
             (*this).base_data.translation_array_size as usize,
         )
@@ -103,13 +106,14 @@ impl WasmDeoptView {
 
     #[inline]
     pub unsafe fn get_deopt_entry(this: *const Self, deopt_index: u32) -> WasmDeoptEntry {
+        // DCHECK(HasDeoptData());
         check_lt_2!(deopt_index, (*this).base_data.entry_count, c"deopt_index < base_data_.entry_count");
         let begin = (*this)
             .deopt_data
             .begin()
             .add(size_of::<WasmDeoptData>())
             .offset((*this).base_data.translation_array_size as isize);
-        read_unaligned_value_2::<WasmDeoptEntry>(begin.add(size_of::<WasmDeoptEntry>() * deopt_index as usize) as usize)
+        read_unaligned_value_2(begin.add(size_of::<WasmDeoptEntry>() * deopt_index as usize) as usize)
     }
 }
 
@@ -139,19 +143,17 @@ impl LiftoffFrameDescriptionForDeopt {
         Self {
             wire_bytes_offset: (*other).wire_bytes_offset,
             pc_offset: (*other).pc_offset,
-            var_state: vector::<LiftoffVarState, allocator<LiftoffVarState>>::new_move(&raw mut (*other).var_state),
+            var_state: vector::new_move(&raw mut (*other).var_state),
             trusted_instance: (*other).trusted_instance,
             total_frame_size: (*other).total_frame_size,
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<LiftoffVarState, allocator<LiftoffVarState>>::destroy(&raw mut (*this).var_state);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).var_state); }
 }
 
-rt::forward!(LiftoffFrameDescriptionForDeopt as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(LiftoffFrameDescriptionForDeopt as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for LiftoffFrameDescriptionForDeopt {
     #[inline(always)]
@@ -163,9 +165,8 @@ impl WasmDeoptView {
         ret: *mut vector<DeoptimizationLiteral, allocator<DeoptimizationLiteral>>,
         this: *mut Self,
     ) {
-        *ret = vector::<DeoptimizationLiteral, allocator<DeoptimizationLiteral>>::with_n(
-            (*this).base_data.num_deopt_literals as usize,
-        );
+        // DCHECK(HasDeoptData());
+        *ret = vector::with_n((*this).base_data.num_deopt_literals as usize);
         let _deopt_literals = rt::guard(ret);
         let mut buffer = (*this)
             .deopt_data
@@ -174,15 +175,13 @@ impl WasmDeoptView {
             .add(size_of::<WasmDeoptEntry>() * (*this).base_data.entry_count as usize);
         let mut i: u32 = 0;
         while i < (*this).base_data.num_deopt_literals {
-            ConstVector::<u8>::add_assign(
+            ConstVector::add_assign(
                 &raw mut buffer,
-                DeoptimizationLiteral::read(
-                    buffer,
-                    vector::<DeoptimizationLiteral, allocator<DeoptimizationLiteral>>::data_mut(ret).offset(i as isize),
-                ),
+                DeoptimizationLiteral::read(buffer, vector::data_mut(ret).offset(i as isize)),
             );
             i += 1;
         }
+        // DCHECK_EQ(0, buffer.size());
         core::mem::forget(_deopt_literals);
     }
 }
@@ -206,11 +205,11 @@ impl WasmDeoptDataProcessor {
         data.entry_count = eager_deopt_count as u32;
         data.deopt_exit_start_offset = deopt_exit_start_offset;
         data.eager_deopt_count = eager_deopt_count;
-        data.num_deopt_literals = DequeRecyclingZoneAllocator::<DeoptimizationLiteral>::size(
+        data.num_deopt_literals = DequeRecyclingZoneAllocator::size(
             deopt_literals as *const DequeRecyclingZoneAllocator<DeoptimizationLiteral>,
         ) as u32;
         data.translation_array_size = translation_array.size() as u32;
-        let translation_array_byte_size = translation_array.size() * size_of::<u8>();
+        let translation_array_byte_size = translation_array.size().wrapping_mul(size_of::<u8>());
         let deopt_entries_byte_size = deopt_entries.size().wrapping_mul(size_of::<WasmDeoptEntry>());
         let deopt_literals_byte_size = accumulate_deoptimization_literal(
             DequeRecyclingZoneAllocator::<DeoptimizationLiteral>::begin(
@@ -228,45 +227,43 @@ impl WasmDeoptDataProcessor {
             .wrapping_add(translation_array_byte_size)
             .wrapping_add(deopt_entries_byte_size)
             .wrapping_add(deopt_literals_byte_size);
-        <UniqueArray<u8>>::make(ret, byte_size);
+        UniqueArray::make(ret, byte_size);
         let _result = rt::guard(ret);
-        let mut remaining_buffer = Vector::<u8>::from_span(<UniqueArray<u8>>::as_span(ret));
+        let mut remaining_buffer = Vector::from_span(<UniqueArray<u8>>::as_span_u8(ret));
         rt::memcpy_inline(
             remaining_buffer.begin() as *mut rt::c_void,
             &raw mut data as *const rt::c_void,
             size_of::<WasmDeoptData>(),
         );
-        Vector::<u8>::add_assign(&raw mut remaining_buffer, size_of::<WasmDeoptData>());
+        Vector::add_assign(&raw mut remaining_buffer, size_of::<WasmDeoptData>());
         rt::memcpy(
             remaining_buffer.begin() as *mut rt::c_void,
             translation_array.data() as *const rt::c_void,
             translation_array_byte_size,
         );
-        Vector::<u8>::add_assign(&raw mut remaining_buffer, translation_array_byte_size);
+        Vector::add_assign(&raw mut remaining_buffer, translation_array_byte_size);
         rt::memcpy(
             remaining_buffer.begin() as *mut rt::c_void,
             deopt_entries.data() as *const rt::c_void,
             deopt_entries_byte_size,
         );
-        Vector::<u8>::add_assign(&raw mut remaining_buffer, deopt_entries_byte_size);
+        Vector::add_assign(&raw mut remaining_buffer, deopt_entries_byte_size);
         let mut begin = DequeRecyclingZoneAllocator::<DeoptimizationLiteral>::begin(
             deopt_literals as *const DequeRecyclingZoneAllocator<DeoptimizationLiteral>,
         );
         let end = DequeRecyclingZoneAllocator::<DeoptimizationLiteral>::end(
             deopt_literals as *const DequeRecyclingZoneAllocator<DeoptimizationLiteral>,
         );
-        while !eq_2::<DeoptimizationLiteral>(begin, end) {
+        while !eq_2(begin, end) {
             let literal = begin.deref();
             // We can't serialize objects. Wasm should never contain object literals as
             // it is isolate-independent.
             let _cmp = cmp_ne_impl_deoptimization_literal_kind((*literal).kind(), DeoptimizationLiteralKind::Object);
             rt::check!(_cmp, v8_fatal, c"literal.kind() != DeoptimizationLiteralKind::kObject");
-            Vector::<u8>::add_assign(
-                &raw mut remaining_buffer,
-                DeoptimizationLiteral::write(literal, remaining_buffer),
-            );
+            Vector::add_assign(&raw mut remaining_buffer, DeoptimizationLiteral::write(literal, remaining_buffer));
             __deque_iterator::<DeoptimizationLiteral, *const DeoptimizationLiteral, *const *const DeoptimizationLiteral>::inc::<32>(&raw mut begin);
         }
+        // DCHECK_EQ(0, remaining_buffer.size());
         core::mem::forget(_result);
     }
 }

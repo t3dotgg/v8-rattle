@@ -5,7 +5,7 @@
 // From test/benchmarks/cpp/empty.cc
 
 use crate::lib::memory::{default_delete, make_unique_with_args_fn, unique_ptr};
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, FunctionBenchmark};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::Benchmark;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, StateIterator};
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::register_benchmark_internal;
 
@@ -23,11 +23,8 @@ pub static BENCHMARK_UNIQ_2_BENCHMARK: rt::Late<*const Benchmark> = rt::Late::ze
 
 pub unsafe fn start_benchmark_uniq_2_benchmark() {
     *BENCHMARK_UNIQ_2_BENCHMARK.start() = {
-        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr::<
-            unique_ptr<FunctionBenchmark, default_delete<FunctionBenchmark>>,
-            FunctionBenchmark,
-        >(
-            &mut rt::scoped(make_unique_with_args_fn::<9>(
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_with_args_fn(
                 rt::literal(b"BM_Empty\0"),
                 &mut Some(bm_empty as unsafe fn(*mut State)),
             ))

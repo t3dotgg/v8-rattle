@@ -29,8 +29,8 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-assertion-result.h
 
-use crate::lib::memory::{default_delete, unique_ptr};
-use crate::lib::string::{string, wstring};
+use crate::lib::memory::unique_ptr;
+use crate::lib::string::wstring;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 
@@ -38,9 +38,7 @@ impl AssertionResult {
     /// Similar to the mutable overload, but for cases where mutability is
     /// unnecessary or problematic (e.g., bitfields).
     #[inline]
-    pub unsafe fn from_bool(success: bool) -> Self {
-        Self { success, message: unique_ptr::<string, default_delete<string>>::new() }
-    }
+    pub unsafe fn from_bool_2(success: bool) -> Self { Self { success, message: unique_ptr::new() } }
 
     /// Streams a custom failure message into this object.
     #[inline]
@@ -68,7 +66,7 @@ impl AssertionResult {
         {
             rt::temp!(t, Message);
             Message::construct(t.p());
-            Self::append_message(this, Message::shl::<f64>(t.live(), *value));
+            Self::append_message(this, Message::shl(t.live(), *value));
         }
         this
     }

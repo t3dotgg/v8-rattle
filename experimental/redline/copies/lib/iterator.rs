@@ -17,5 +17,5 @@ pub unsafe fn __distance(
     __first: __deque_iterator<string, *mut string, *mut *mut string>,
     __last: __deque_iterator<string, *mut string, *mut *mut string>,
 ) -> isize {
-    sub::<string, 21>(__last, __first)
+    sub::<_, 21>(__last, __first)
 }

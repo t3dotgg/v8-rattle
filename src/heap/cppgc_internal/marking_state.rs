@@ -13,7 +13,6 @@ use crate::lib::iterator::eq_wrap_iter_wrap_iter;
 use crate::lib::memory::{Delete, UniquePtrWorklistLocal, allocator, make_unique};
 use crate::lib::utility::{exchange_2, pair};
 use crate::lib::vector::vector;
-use crate::src::base::hashing::hash;
 use crate::src::heap::base::cached_unordered_map::CachedUnorderedMap;
 use crate::src::heap::base::worklist::WorklistLocal;
 use crate::src::heap::cppgc_internal::compaction_worklists::CompactionWorklists;
@@ -23,6 +22,7 @@ use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage};
 use crate::src::heap::cppgc_internal::liveness_broker::LivenessBrokerFactory;
+use crate::src::heap::cppgc_internal::marker::DrainWorklistWithPredicate;
 use crate::src::heap::cppgc_internal::marking_worklists::{
     ConcurrentMarkingBailoutItem, EphemeronPairItem, ExternalMarkingWorklist, MarkingWorklists, WeakCallbackItem,
 };
@@ -30,13 +30,16 @@ use crate::src::heap::cppgc_internal::stats_collector::{
     ConcurrentScopeId, InternalScope, ScopeContext, StatsCollectorScopeId, TraceCategory,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapIsizeBasePage, FlatHashMapPolicy};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetHeapObjectHeader_2, FlatHashSetPolicy};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetHeapObjectHeader_2;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     RawHashSetBasePage, RawHashSetIteratorBasePage, ne, ne_3, raw_hash_set_2, raw_hash_set_iterator,
 };
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::atomic::memory_order_;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::cppgc_internal::concurrent_marker;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::cppgc_internal::heap_object_header::{EncodedHalf, LoadEncoded};
 
@@ -57,7 +60,7 @@ impl MarkingStateBase {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).vptr = rt::table!(MARKING_STATE_BASE_VTABLE);
-        WorklistLocal::<TraceDescriptor, 512>::destroy(&raw mut (*this).marking_worklist);
+        WorklistLocal::destroy(&raw mut (*this).marking_worklist);
     }
 
     #[inline(always)]
@@ -84,7 +87,7 @@ pub struct MarkingStateBaseVtable {
 
 pub static MARKING_STATE_BASE_VTABLE: rt::Const<(rt::VTable<MarkingStateBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingStateBaseVtable {
         destroy: MarkingStateBase::destroy,
         delete: |p0| unsafe {
@@ -103,16 +106,16 @@ impl MarkingStateBase {
         Self {
             vptr: rt::table!(MARKING_STATE_BASE_VTABLE),
             heap,
-            marking_worklist: WorklistLocal::<TraceDescriptor, 512>::new(MarkingWorklists::marking_worklist(
-                marking_worklists,
-            )),
+            marking_worklist: WorklistLocal::new(MarkingWorklists::marking_worklist(marking_worklists)),
             not_fully_constructed_worklist: MarkingWorklists::not_fully_constructed_worklist(marking_worklists),
         }
     }
 
     #[inline]
     pub unsafe fn mark_and_push_void(this: *mut Self, object: *const rt::c_void, desc: TraceDescriptor) {
+        rt::dcheck!(!object.is_null());
         let header = HeapObjectHeader::from_object_mut(desc.base_object_payload as *mut rt::c_void);
+        rt::dcheck!(desc.callback.is_some());
         if HeapObjectHeader::is_in_construction::<{ AccessMode::Atomic as u8 }>(header) {
             ExternalMarkingWorklist::push((*this).not_fully_constructed_worklist, header);
         } else if Self::mark_no_push(this, header) {
@@ -123,8 +126,10 @@ impl MarkingStateBase {
     #[inline]
     pub unsafe fn mark_no_push(this: *mut Self, header: *mut HeapObjectHeader) -> bool {
         // A GC should only mark the objects that belong in its heap.
+        rt::dcheck!((*this).heap == BasePage::heap(BasePage::from_payload_mut(header as *mut rt::c_void)));
         // Never mark free space objects. This would e.g. hint to marking a promptly
         // freed backing store.
+        // DCHECK(!header.is_free<AccessMode::Atomic>());
         HeapObjectHeader::try_mark_atomic(header)
     }
 
@@ -149,7 +154,10 @@ impl MarkingStateBase {
 
     #[inline]
     pub unsafe fn push_marked(this: *mut Self, header: *mut HeapObjectHeader, desc: TraceDescriptor) {
-        WorklistLocal::<TraceDescriptor, 512>::push(&raw mut (*this).marking_worklist, desc);
+        // DCHECK(header.IsMarked<AccessMode::Atomic>());
+        // DCHECK(!header.is_in_construction<AccessMode::Atomic>());
+        rt::dcheck!(desc.callback.is_some());
+        WorklistLocal::push(&raw mut (*this).marking_worklist, desc);
     }
 }
 
@@ -186,7 +194,7 @@ impl BasicMarkingState {
         if !CagedHeapBase::is_within_cage(slot as *const rt::c_void) {
             return;
         }
-        WorklistLocal::<*mut *const rt::c_void, 256>::push((*this).movable_slots_worklist.arrow(), slot);
+        WorklistLocal::push((*this).movable_slots_worklist.arrow(), slot);
     }
 
     #[inline]
@@ -196,7 +204,7 @@ impl BasicMarkingState {
     /// consuming the value of the marked bytes.
     #[inline]
     pub unsafe fn recently_marked_bytes(this: *mut Self) -> usize {
-        (*this).marked_bytes.wrapping_sub(exchange_2::<usize>(&raw mut (*this).last_marked_bytes, (*this).marked_bytes))
+        (*this).marked_bytes.wrapping_sub(exchange_2(&raw mut (*this).last_marked_bytes, (*this).marked_bytes))
     }
 
     #[inline(always)]
@@ -266,7 +274,7 @@ pub struct BasicMarkingStateVtable {
 pub static BASIC_MARKING_STATE_VTABLE: rt::Const<(rt::VTable<BasicMarkingStateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BasicMarkingStateVtable {
             destroy: BasicMarkingState::destroy,
             delete: |p0| unsafe {
@@ -296,7 +304,7 @@ impl BasicMarkingState {
         {
             return;
         }
-        WorklistLocal::<WeakCallbackItem, 64>::push(
+        WorklistLocal::push(
             &raw mut (*this).parallel_weak_callback_worklist,
             WeakCallbackItem { callback: weak_callback, parameter },
         );
@@ -309,7 +317,8 @@ impl BasicMarkingState {
         callback: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
         object: *const rt::c_void,
     ) {
-        WorklistLocal::<WeakCallbackItem, 64>::push(
+        rt::dcheck!(callback.is_some());
+        WorklistLocal::push(
             &raw mut (*this).weak_container_callback_worklist,
             WeakCallbackItem { callback, parameter: object },
         );
@@ -322,7 +331,8 @@ impl BasicMarkingState {
         callback: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
         object: *const rt::c_void,
     ) {
-        WorklistLocal::<WeakCallbackItem, 16>::push(
+        rt::dcheck!(callback.is_some());
+        WorklistLocal::push(
             &raw mut (*this).weak_custom_callback_worklist,
             WeakCallbackItem { callback, parameter: object },
         );
@@ -346,6 +356,7 @@ impl BasicMarkingState {
         callback: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
         data: *const rt::c_void,
     ) {
+        rt::dcheck!(!object.is_null());
         let header = HeapObjectHeader::from_object_mut(object as *mut rt::c_void);
         if HeapObjectHeader::is_in_construction::<{ AccessMode::Atomic as u8 }>(header) {
             ExternalMarkingWorklist::push((*this).base.not_fully_constructed_worklist, header);
@@ -382,6 +393,7 @@ impl BasicMarkingState {
     ) {
         // process_ephemeron is not expected to find new ephemerons recursively, which
         // would break the main marking loop.
+        rt::dcheck!(!(*this).in_ephemeron_processing);
         (*this).in_ephemeron_processing = true;
         // Keys are considered live even in incremental/concurrent marking settings
         // because the write barrier for WeakMember ensures that any newly set value
@@ -393,6 +405,8 @@ impl BasicMarkingState {
         } else {
             HeapObjectHeader::is_marked::<{ AccessMode::Atomic as u8 }>(HeapObjectHeader::from_object(key))
         };
+        // DCHECK_IMPLIES(key_in_construction && in_atomic_pause,
+        //     HeapObjectHeader::FromObject(key).IsMarked<AccessMode::Atomic>());
         if key_considered_as_live {
             if !value_desc.base_object_payload.is_null() {
                 MarkingStateBase::mark_and_push_void(
@@ -406,7 +420,7 @@ impl BasicMarkingState {
                 rt::known(value_desc.callback)(visitor, value);
             }
         } else {
-            WorklistLocal::<EphemeronPairItem, 64>::push(
+            WorklistLocal::push(
                 &raw mut (*this).discovered_ephemeron_pairs_worklist,
                 EphemeronPairItem { key, value, value_desc },
             );
@@ -473,14 +487,13 @@ impl MutatorMarkingState {
         BasicMarkingState::construct(this as *mut BasicMarkingState, heap, marking_worklists, compaction_worklists);
         (*this).base.base.vptr = rt::table!(MUTATOR_MARKING_STATE_VTABLE);
         (*this).recently_retraced_weak_containers = RecentlyRetracedWeakContainers::new();
-        (*this).retrace_marked_objects_worklist = WorklistLocal::<*mut HeapObjectHeader, 16>::new(
-            MarkingWorklists::retrace_marked_objects_worklist(marking_worklists),
-        );
+        (*this).retrace_marked_objects_worklist =
+            WorklistLocal::new(MarkingWorklists::retrace_marked_objects_worklist(marking_worklists));
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WorklistLocal::<*mut HeapObjectHeader, 16>::destroy(&raw mut (*this).retrace_marked_objects_worklist);
+        WorklistLocal::destroy(&raw mut (*this).retrace_marked_objects_worklist);
         RecentlyRetracedWeakContainers::destroy(&raw mut (*this).recently_retraced_weak_containers);
         BasicMarkingState::destroy(this as *mut BasicMarkingState);
     }
@@ -498,19 +511,10 @@ impl MutatorMarkingState {
 
 impl RecentlyRetracedWeakContainers {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            recently_retraced_cache: vector::<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>::new(),
-            last_used_index: usize::MAX,
-        }
-    }
+    pub unsafe fn new() -> Self { Self { recently_retraced_cache: vector::new(), last_used_index: usize::MAX } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>::destroy(
-            &raw mut (*this).recently_retraced_cache,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).recently_retraced_cache); }
 }
 
 #[repr(C)]
@@ -524,7 +528,7 @@ pub struct MutatorMarkingStateVtable {
 pub static MUTATOR_MARKING_STATE_VTABLE: rt::Const<(rt::VTable<MutatorMarkingStateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MutatorMarkingStateVtable {
             destroy: MutatorMarkingState::destroy,
             delete: |p0| unsafe {
@@ -542,8 +546,9 @@ impl MutatorMarkingState {
         visitor: *mut Visitor,
         header: *mut HeapObjectHeader,
     ) {
+        rt::dcheck!(ExternalMarkingWorklist::contains_atomic((*this).base.weak_containers_worklist, header));
         RecentlyRetracedWeakContainers::insert(&raw mut (*this).recently_retraced_weak_containers, header);
-        WorklistLocal::<*mut HeapObjectHeader, 16>::push(Self::retrace_marked_objects_worklist(this), header);
+        WorklistLocal::push(Self::retrace_marked_objects_worklist(this), header);
     }
 
     #[inline]
@@ -552,8 +557,9 @@ impl MutatorMarkingState {
             BasePage::from_payload(address as *const rt::c_void),
             address as *mut rt::c_void,
         );
+        // DCHECK(!header.is_in_construction());
         if Self::mark_no_push(this, header) {
-            WorklistLocal::<TraceDescriptor, 512>::push(
+            WorklistLocal::push(
                 &raw mut (*this).base.base.marking_worklist,
                 TraceDescriptor {
                     base_object_payload: HeapObjectHeader::object_start(header) as *const rt::c_void,
@@ -582,6 +588,8 @@ impl MutatorMarkingState {
     pub unsafe fn is_marked_weak_container(this: *mut Self, header: *mut HeapObjectHeader) -> bool {
         let result = ExternalMarkingWorklist::contains_atomic((*this).base.weak_containers_worklist, header)
             && !RecentlyRetracedWeakContainers::contains(&raw const (*this).recently_retraced_weak_containers, header);
+        // DCHECK_IMPLIES(result, header.IsMarked<AccessMode::Atomic>());
+        // DCHECK_IMPLIES(result, !header.is_in_construction());
         result
     }
 }
@@ -589,38 +597,23 @@ impl MutatorMarkingState {
 impl RecentlyRetracedWeakContainers {
     #[inline]
     pub unsafe fn contains(this: *const Self, header: *const HeapObjectHeader) -> bool {
-        !eq_wrap_iter_wrap_iter::<*const HeapObjectHeader>(
-            find_wrap_iter::<*const *const HeapObjectHeader, *const HeapObjectHeader>(
-                vector::<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>::begin(
-                    &raw const (*this).recently_retraced_cache,
-                ),
-                vector::<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>::end(
-                    &raw const (*this).recently_retraced_cache,
-                ),
+        !eq_wrap_iter_wrap_iter(
+            find_wrap_iter(
+                vector::begin(&raw const (*this).recently_retraced_cache),
+                vector::end(&raw const (*this).recently_retraced_cache),
                 &raw const header,
             ),
-            vector::<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>::end(
-                &raw const (*this).recently_retraced_cache,
-            ),
+            vector::end(&raw const (*this).recently_retraced_cache),
         )
     }
 
     #[inline]
     pub unsafe fn insert(this: *mut Self, header: *const HeapObjectHeader) {
         (*this).last_used_index = (*this).last_used_index.wrapping_add(1) % Self::MAX_CACHE_SIZE;
-        if vector::<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>::size(
-            &raw const (*this).recently_retraced_cache,
-        ) <= (*this).last_used_index
-        {
-            vector::<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>::push_back_copy(
-                &raw mut (*this).recently_retraced_cache,
-                header,
-            );
+        if vector::size(&raw const (*this).recently_retraced_cache) <= (*this).last_used_index {
+            vector::push_back_copy(&raw mut (*this).recently_retraced_cache, header);
         } else {
-            *vector::<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>::index_mut(
-                &raw mut (*this).recently_retraced_cache,
-                (*this).last_used_index,
-            ) = header;
+            *vector::index_mut(&raw mut (*this).recently_retraced_cache, (*this).last_used_index) = header;
         }
     }
 }
@@ -650,6 +643,7 @@ impl ConcurrentMarkingState {
     pub unsafe fn account_deferred_marked_bytes(this: *mut Self, base_page: *mut BasePage, deferred_bytes: usize) {
         // account_deferred_marked_bytes is called from Trace methods, which are always
         // called after account_marked_bytes, so there should be no underflow here.
+        rt::dcheck!(deferred_bytes <= (*this).base.marked_bytes);
         (*this).base.marked_bytes = (*this).base.marked_bytes.wrapping_sub(deferred_bytes);
         let p = <CachedUnorderedMap<*mut BasePage, isize>>::index(
             &raw mut (*this).base.marked_bytes_map,
@@ -675,7 +669,7 @@ impl rt::Destroy for ConcurrentMarkingState {
 pub static CONCURRENT_MARKING_STATE_VTABLE: rt::Const<(rt::VTable<ConcurrentMarkingStateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentMarkingStateVtable {
             destroy: ConcurrentMarkingState::destroy,
             delete: |p0| unsafe {
@@ -694,7 +688,7 @@ pub unsafe fn drain_worklist_with_predicate_150(
     worklist_local: *mut WorklistLocal<TraceDescriptor, 512>,
     process_worklist_item: impl Fn(*const TraceDescriptor) + Copy,
 ) -> bool {
-    if WorklistLocal::<TraceDescriptor, 512>::is_local_and_global_empty(worklist_local) {
+    if WorklistLocal::is_local_and_global_empty(worklist_local) {
         return true;
     }
     if should_yield() {
@@ -706,7 +700,7 @@ pub unsafe fn drain_worklist_with_predicate_150(
     let _stats_scope = rt::guard(&raw mut stats_scope);
     let mut processed_callback_count: usize = 150;
     let mut item = rt::room!(TraceDescriptor);
-    while WorklistLocal::<TraceDescriptor, 512>::pop(worklist_local, &raw mut item) {
+    while WorklistLocal::pop(worklist_local, &raw mut item) {
         process_worklist_item(&raw const item);
         processed_callback_count = processed_callback_count.wrapping_sub(1);
         if processed_callback_count == 0 {
@@ -727,7 +721,7 @@ pub unsafe fn drain_worklist_with_predicate<const N: u16>(
     worklist_local: *mut WorklistLocal<*mut HeapObjectHeader, N>,
     process_worklist_item: impl Fn(*mut HeapObjectHeader) + Copy,
 ) -> bool {
-    if WorklistLocal::<*mut HeapObjectHeader, N>::is_local_and_global_empty(worklist_local) {
+    if WorklistLocal::is_local_and_global_empty(worklist_local) {
         return true;
     }
     if should_yield() {
@@ -738,8 +732,8 @@ pub unsafe fn drain_worklist_with_predicate<const N: u16>(
     create_stats_scope(&raw mut stats_scope);
     let _stats_scope = rt::guard(&raw mut stats_scope);
     let mut processed_callback_count: usize = 150;
-    let mut item = std::ptr::null_mut::<HeapObjectHeader>();
-    while WorklistLocal::<*mut HeapObjectHeader, N>::pop(worklist_local, &raw mut item) {
+    let mut item = ptr::null_mut::<HeapObjectHeader>();
+    while WorklistLocal::pop(worklist_local, &raw mut item) {
         process_worklist_item(item);
         processed_callback_count = processed_callback_count.wrapping_sub(1);
         if processed_callback_count == 0 {
@@ -760,7 +754,7 @@ pub unsafe fn drain_worklist_with_predicate_150_2(
     worklist_local: *mut WorklistLocal<EphemeronPairItem, 64>,
     process_worklist_item: impl Fn(*const EphemeronPairItem) + Copy,
 ) -> bool {
-    if WorklistLocal::<EphemeronPairItem, 64>::is_local_and_global_empty(worklist_local) {
+    if WorklistLocal::is_local_and_global_empty(worklist_local) {
         return true;
     }
     if should_yield() {
@@ -772,7 +766,7 @@ pub unsafe fn drain_worklist_with_predicate_150_2(
     let _stats_scope = rt::guard(&raw mut stats_scope);
     let mut processed_callback_count: usize = 150;
     let mut item = rt::room!(EphemeronPairItem);
-    while WorklistLocal::<EphemeronPairItem, 64>::pop(worklist_local, &raw mut item) {
+    while WorklistLocal::pop(worklist_local, &raw mut item) {
         process_worklist_item(&raw const item);
         processed_callback_count = processed_callback_count.wrapping_sub(1);
         if processed_callback_count == 0 {
@@ -793,7 +787,7 @@ pub unsafe fn drain_worklist_with_predicate_30(
     worklist_local: *mut WorklistLocal<ConcurrentMarkingBailoutItem, 64>,
     process_worklist_item: impl Fn(*const ConcurrentMarkingBailoutItem) + Copy,
 ) -> bool {
-    if WorklistLocal::<ConcurrentMarkingBailoutItem, 64>::is_local_and_global_empty(worklist_local) {
+    if WorklistLocal::is_local_and_global_empty(worklist_local) {
         return true;
     }
     if should_yield() {
@@ -805,7 +799,7 @@ pub unsafe fn drain_worklist_with_predicate_30(
     let _stats_scope = rt::guard(&raw mut stats_scope);
     let mut processed_callback_count: usize = 30;
     let mut item = rt::room!(ConcurrentMarkingBailoutItem);
-    while WorklistLocal::<ConcurrentMarkingBailoutItem, 64>::pop(worklist_local, &raw mut item) {
+    while WorklistLocal::pop(worklist_local, &raw mut item) {
         process_worklist_item(&raw const item);
         processed_callback_count = processed_callback_count.wrapping_sub(1);
         if processed_callback_count == 0 {
@@ -830,7 +824,7 @@ pub unsafe fn drain_worklist_with_predicate_750_2(
     worklist_local: *mut WorklistLocal<TraceDescriptor, 512>,
     process_worklist_item: impl Fn(*const TraceDescriptor) + Copy,
 ) -> bool {
-    if WorklistLocal::<TraceDescriptor, 512>::is_local_and_global_empty(worklist_local) {
+    if WorklistLocal::is_local_and_global_empty(worklist_local) {
         return true;
     }
     if should_yield() {
@@ -841,7 +835,7 @@ pub unsafe fn drain_worklist_with_predicate_750_2(
     let _stats_scope = rt::guard(&raw mut stats_scope);
     let mut processed_callback_count: usize = 750;
     let mut item = rt::room!(TraceDescriptor);
-    while WorklistLocal::<TraceDescriptor, 512>::pop(worklist_local, &raw mut item) {
+    while WorklistLocal::pop(worklist_local, &raw mut item) {
         process_worklist_item(&raw const item);
         processed_callback_count = processed_callback_count.wrapping_sub(1);
         if processed_callback_count == 0 {
@@ -866,7 +860,7 @@ pub unsafe fn drain_worklist_with_predicate_750<const N: u16>(
     worklist_local: *mut WorklistLocal<*mut HeapObjectHeader, N>,
     process_worklist_item: impl Fn(*mut HeapObjectHeader) + Copy,
 ) -> bool {
-    if WorklistLocal::<*mut HeapObjectHeader, N>::is_local_and_global_empty(worklist_local) {
+    if WorklistLocal::is_local_and_global_empty(worklist_local) {
         return true;
     }
     if should_yield() {
@@ -876,8 +870,8 @@ pub unsafe fn drain_worklist_with_predicate_750<const N: u16>(
     create_stats_scope(&raw mut stats_scope);
     let _stats_scope = rt::guard(&raw mut stats_scope);
     let mut processed_callback_count: usize = 750;
-    let mut item = std::ptr::null_mut::<HeapObjectHeader>();
-    while WorklistLocal::<*mut HeapObjectHeader, N>::pop(worklist_local, &raw mut item) {
+    let mut item = ptr::null_mut::<HeapObjectHeader>();
+    while WorklistLocal::pop(worklist_local, &raw mut item) {
         process_worklist_item(item);
         processed_callback_count = processed_callback_count.wrapping_sub(1);
         if processed_callback_count == 0 {
@@ -902,7 +896,7 @@ pub unsafe fn drain_worklist_with_predicate_750_3(
     worklist_local: *mut WorklistLocal<EphemeronPairItem, 64>,
     process_worklist_item: impl Fn(*const EphemeronPairItem) + Copy,
 ) -> bool {
-    if WorklistLocal::<EphemeronPairItem, 64>::is_local_and_global_empty(worklist_local) {
+    if WorklistLocal::is_local_and_global_empty(worklist_local) {
         return true;
     }
     if should_yield() {
@@ -913,7 +907,7 @@ pub unsafe fn drain_worklist_with_predicate_750_3(
     let _stats_scope = rt::guard(&raw mut stats_scope);
     let mut processed_callback_count: usize = 750;
     let mut item = rt::room!(EphemeronPairItem);
-    while WorklistLocal::<EphemeronPairItem, 64>::pop(worklist_local, &raw mut item) {
+    while WorklistLocal::pop(worklist_local, &raw mut item) {
         process_worklist_item(&raw const item);
         processed_callback_count = processed_callback_count.wrapping_sub(1);
         if processed_callback_count == 0 {
@@ -926,18 +920,65 @@ pub unsafe fn drain_worklist_with_predicate_750_3(
     true
 }
 
+rt::forward!(*mut WorklistLocal<TraceDescriptor, 512> as DrainWorklistWithPredicate<*const TraceDescriptor, 150>: drain_worklist_with_predicate(should_yield: impl Fn() -> bool + Copy, create_stats_scope: impl Fn(*mut InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>) + Copy, worklist_local: Self, process_worklist_item: impl Fn(*const TraceDescriptor) + Copy) -> bool = drain_worklist_with_predicate_150);
+
+impl<const N: u16> DrainWorklistWithPredicate<*mut HeapObjectHeader, 150>
+    for *mut WorklistLocal<*mut HeapObjectHeader, N>
+{
+    #[inline(always)]
+    unsafe fn drain_worklist_with_predicate(
+        should_yield: impl Fn() -> bool + Copy,
+        create_stats_scope: impl Fn(
+            *mut InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>,
+        ) + Copy,
+        worklist_local: Self,
+        process_worklist_item: impl Fn(*mut HeapObjectHeader) + Copy,
+    ) -> bool {
+        drain_worklist_with_predicate::<N>(should_yield, create_stats_scope, worklist_local, process_worklist_item)
+    }
+}
+
+rt::forward!(*mut WorklistLocal<EphemeronPairItem, 64> as DrainWorklistWithPredicate<*const EphemeronPairItem, 150>: drain_worklist_with_predicate(should_yield: impl Fn() -> bool + Copy, create_stats_scope: impl Fn(*mut InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>) + Copy, worklist_local: Self, process_worklist_item: impl Fn(*const EphemeronPairItem) + Copy) -> bool = drain_worklist_with_predicate_150_2);
+rt::forward!(*mut WorklistLocal<ConcurrentMarkingBailoutItem, 64> as DrainWorklistWithPredicate<*const ConcurrentMarkingBailoutItem, 30>: drain_worklist_with_predicate(should_yield: impl Fn() -> bool + Copy, create_stats_scope: impl Fn(*mut InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>) + Copy, worklist_local: Self, process_worklist_item: impl Fn(*const ConcurrentMarkingBailoutItem) + Copy) -> bool = drain_worklist_with_predicate_30);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(*mut WorklistLocal<TraceDescriptor, 512> as concurrent_marker::DrainWorklistWithPredicate<*const TraceDescriptor>: drain_worklist_with_predicate(should_yield: impl Fn() -> bool + Copy, create_stats_scope: impl Fn(*mut InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::ConcurrentThread as u32 }, ConcurrentScopeId>) + Copy, worklist_local: Self, process_worklist_item: impl Fn(*const TraceDescriptor) + Copy) -> bool = drain_worklist_with_predicate_750_2);
+
+#[cfg(not(feature = "libv8.so"))]
+impl<const N: u16> concurrent_marker::DrainWorklistWithPredicate<*mut HeapObjectHeader>
+    for *mut WorklistLocal<*mut HeapObjectHeader, N>
+{
+    #[inline(always)]
+    unsafe fn drain_worklist_with_predicate(
+        should_yield: impl Fn() -> bool + Copy,
+        create_stats_scope: impl Fn(
+            *mut InternalScope<
+                { TraceCategory::Disabled as u32 },
+                { ScopeContext::ConcurrentThread as u32 },
+                ConcurrentScopeId,
+            >,
+        ) + Copy,
+        worklist_local: Self,
+        process_worklist_item: impl Fn(*mut HeapObjectHeader) + Copy,
+    ) -> bool {
+        drain_worklist_with_predicate_750::<N>(should_yield, create_stats_scope, worklist_local, process_worklist_item)
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(*mut WorklistLocal<EphemeronPairItem, 64> as concurrent_marker::DrainWorklistWithPredicate<*const EphemeronPairItem>: drain_worklist_with_predicate(should_yield: impl Fn() -> bool + Copy, create_stats_scope: impl Fn(*mut InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::ConcurrentThread as u32 }, ConcurrentScopeId>) + Copy, worklist_local: Self, process_worklist_item: impl Fn(*const EphemeronPairItem) + Copy) -> bool = drain_worklist_with_predicate_750_3);
+
 #[cfg(not(feature = "libv8.so"))]
 pub unsafe fn dynamically_trace_marked_object<const MODE: u8>(visitor: *mut Visitor, header: *const HeapObjectHeader)
 where
     HeapObjectHeader: LoadEncoded<MODE, { EncodedHalf::High as u8 }, { memory_order_::ACQUIRE }>,
 {
+    // DCHECK(!header.is_in_construction<mode>());
+    // DCHECK(header.IsMarked<AccessMode::Atomic>());
     HeapObjectHeader::trace_impl::<MODE>(header, visitor);
 }
 
 impl MarkingStateBase {
-    pub unsafe fn publish(this: *mut Self) {
-        WorklistLocal::<TraceDescriptor, 512>::publish(&raw mut (*this).marking_worklist);
-    }
+    pub unsafe fn publish(this: *mut Self) { WorklistLocal::publish(&raw mut (*this).marking_worklist); }
 }
 
 impl BasicMarkingState {
@@ -949,30 +990,22 @@ impl BasicMarkingState {
     ) {
         *(this as *mut MarkingStateBase) = MarkingStateBase::new(heap, marking_worklists);
         (*this).base.vptr = rt::table!(BASIC_MARKING_STATE_VTABLE);
-        (*this).previously_not_fully_constructed_worklist = WorklistLocal::<*mut HeapObjectHeader, 16>::new(
-            MarkingWorklists::previously_not_fully_constructed_worklist(marking_worklists),
-        );
-        (*this).weak_container_callback_worklist = WorklistLocal::<WeakCallbackItem, 64>::new(
-            MarkingWorklists::weak_container_callback_worklist(marking_worklists),
-        );
-        (*this).parallel_weak_callback_worklist = WorklistLocal::<WeakCallbackItem, 64>::new(
-            MarkingWorklists::parallel_weak_callback_worklist(marking_worklists),
-        );
-        (*this).weak_custom_callback_worklist = WorklistLocal::<WeakCallbackItem, 16>::new(
-            MarkingWorklists::weak_custom_callback_worklist(marking_worklists),
-        );
-        (*this).write_barrier_worklist = WorklistLocal::<*mut HeapObjectHeader, 64>::new(
-            MarkingWorklists::write_barrier_worklist(marking_worklists),
-        );
-        (*this).concurrent_marking_bailout_worklist = WorklistLocal::<ConcurrentMarkingBailoutItem, 64>::new(
-            MarkingWorklists::concurrent_marking_bailout_worklist(marking_worklists),
-        );
-        (*this).discovered_ephemeron_pairs_worklist = WorklistLocal::<EphemeronPairItem, 64>::new(
-            MarkingWorklists::discovered_ephemeron_pairs_worklist(marking_worklists),
-        );
-        (*this).ephemeron_pairs_for_processing_worklist = WorklistLocal::<EphemeronPairItem, 64>::new(
-            MarkingWorklists::ephemeron_pairs_for_processing_worklist(marking_worklists),
-        );
+        (*this).previously_not_fully_constructed_worklist =
+            WorklistLocal::new(MarkingWorklists::previously_not_fully_constructed_worklist(marking_worklists));
+        (*this).weak_container_callback_worklist =
+            WorklistLocal::new(MarkingWorklists::weak_container_callback_worklist(marking_worklists));
+        (*this).parallel_weak_callback_worklist =
+            WorklistLocal::new(MarkingWorklists::parallel_weak_callback_worklist(marking_worklists));
+        (*this).weak_custom_callback_worklist =
+            WorklistLocal::new(MarkingWorklists::weak_custom_callback_worklist(marking_worklists));
+        (*this).write_barrier_worklist =
+            WorklistLocal::new(MarkingWorklists::write_barrier_worklist(marking_worklists));
+        (*this).concurrent_marking_bailout_worklist =
+            WorklistLocal::new(MarkingWorklists::concurrent_marking_bailout_worklist(marking_worklists));
+        (*this).discovered_ephemeron_pairs_worklist =
+            WorklistLocal::new(MarkingWorklists::discovered_ephemeron_pairs_worklist(marking_worklists));
+        (*this).ephemeron_pairs_for_processing_worklist =
+            WorklistLocal::new(MarkingWorklists::ephemeron_pairs_for_processing_worklist(marking_worklists));
         (*this).weak_containers_worklist = MarkingWorklists::weak_containers_worklist(marking_worklists);
         (*this).movable_slots_worklist = UniquePtrWorklistLocal::new();
         (*this).marked_bytes = 0;
@@ -980,15 +1013,13 @@ impl BasicMarkingState {
         (*this).in_ephemeron_processing = false;
         (*this).discovered_new_ephemeron_pairs = false;
         (*this).in_atomic_pause = false;
-        (*this).marked_bytes_map = <CachedUnorderedMap<*mut BasePage, isize>>::new();
+        (*this).marked_bytes_map = CachedUnorderedMap::new();
         if !compaction_worklists.is_null() {
             UniquePtrWorklistLocal::assign_move_unique_ptr(
                 &raw mut (*this).movable_slots_worklist,
-                &mut rt::scoped(make_unique::<WorklistLocal<*mut *const rt::c_void, 256>, UniquePtrWorklistLocal>(
-                    WorklistLocal::<*mut *const rt::c_void, 256>::new(CompactionWorklists::movable_slots_worklist(
-                        compaction_worklists,
-                    )),
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrWorklistLocal>(WorklistLocal::new(
+                    CompactionWorklists::movable_slots_worklist(compaction_worklists),
+                )))
                 .0,
             );
         }
@@ -996,35 +1027,32 @@ impl BasicMarkingState {
 
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(BASIC_MARKING_STATE_VTABLE);
-        <CachedUnorderedMap<*mut BasePage, isize>>::destroy(&raw mut (*this).marked_bytes_map);
+        rt::dcheck!((*this).last_marked_bytes == (*this).marked_bytes);
+        CachedUnorderedMap::destroy(&raw mut (*this).marked_bytes_map);
         UniquePtrWorklistLocal::destroy_2::<()>(&raw mut (*this).movable_slots_worklist);
-        WorklistLocal::<EphemeronPairItem, 64>::destroy(&raw mut (*this).ephemeron_pairs_for_processing_worklist);
-        WorklistLocal::<EphemeronPairItem, 64>::destroy(&raw mut (*this).discovered_ephemeron_pairs_worklist);
-        WorklistLocal::<ConcurrentMarkingBailoutItem, 64>::destroy(
-            &raw mut (*this).concurrent_marking_bailout_worklist,
-        );
-        WorklistLocal::<*mut HeapObjectHeader, 64>::destroy(&raw mut (*this).write_barrier_worklist);
-        WorklistLocal::<WeakCallbackItem, 16>::destroy(&raw mut (*this).weak_custom_callback_worklist);
-        WorklistLocal::<WeakCallbackItem, 64>::destroy(&raw mut (*this).parallel_weak_callback_worklist);
-        WorklistLocal::<WeakCallbackItem, 64>::destroy(&raw mut (*this).weak_container_callback_worklist);
-        WorklistLocal::<*mut HeapObjectHeader, 16>::destroy(&raw mut (*this).previously_not_fully_constructed_worklist);
+        WorklistLocal::destroy(&raw mut (*this).ephemeron_pairs_for_processing_worklist);
+        WorklistLocal::destroy(&raw mut (*this).discovered_ephemeron_pairs_worklist);
+        WorklistLocal::destroy(&raw mut (*this).concurrent_marking_bailout_worklist);
+        WorklistLocal::destroy(&raw mut (*this).write_barrier_worklist);
+        WorklistLocal::destroy(&raw mut (*this).weak_custom_callback_worklist);
+        WorklistLocal::destroy(&raw mut (*this).parallel_weak_callback_worklist);
+        WorklistLocal::destroy(&raw mut (*this).weak_container_callback_worklist);
+        WorklistLocal::destroy(&raw mut (*this).previously_not_fully_constructed_worklist);
         MarkingStateBase::destroy(this as *mut MarkingStateBase);
     }
 
     pub unsafe fn publish(this: *mut Self) {
         MarkingStateBase::publish(this as *mut MarkingStateBase);
-        WorklistLocal::<*mut HeapObjectHeader, 16>::publish(&raw mut (*this).previously_not_fully_constructed_worklist);
-        WorklistLocal::<WeakCallbackItem, 64>::publish(&raw mut (*this).weak_container_callback_worklist);
-        WorklistLocal::<WeakCallbackItem, 64>::publish(&raw mut (*this).parallel_weak_callback_worklist);
-        WorklistLocal::<WeakCallbackItem, 16>::publish(&raw mut (*this).weak_custom_callback_worklist);
-        WorklistLocal::<*mut HeapObjectHeader, 64>::publish(&raw mut (*this).write_barrier_worklist);
-        WorklistLocal::<ConcurrentMarkingBailoutItem, 64>::publish(
-            &raw mut (*this).concurrent_marking_bailout_worklist,
-        );
-        WorklistLocal::<EphemeronPairItem, 64>::publish(&raw mut (*this).discovered_ephemeron_pairs_worklist);
-        WorklistLocal::<EphemeronPairItem, 64>::publish(&raw mut (*this).ephemeron_pairs_for_processing_worklist);
+        WorklistLocal::publish(&raw mut (*this).previously_not_fully_constructed_worklist);
+        WorklistLocal::publish(&raw mut (*this).weak_container_callback_worklist);
+        WorklistLocal::publish(&raw mut (*this).parallel_weak_callback_worklist);
+        WorklistLocal::publish(&raw mut (*this).weak_custom_callback_worklist);
+        WorklistLocal::publish(&raw mut (*this).write_barrier_worklist);
+        WorklistLocal::publish(&raw mut (*this).concurrent_marking_bailout_worklist);
+        WorklistLocal::publish(&raw mut (*this).discovered_ephemeron_pairs_worklist);
+        WorklistLocal::publish(&raw mut (*this).ephemeron_pairs_for_processing_worklist);
         if (*this).movable_slots_worklist.to_bool() {
-            WorklistLocal::<*mut *const rt::c_void, 256>::publish((*this).movable_slots_worklist.arrow());
+            WorklistLocal::publish((*this).movable_slots_worklist.arrow());
         }
         {
             let mut range = rt::room!(FlatHashMapIsizeBasePage);
@@ -1032,13 +1060,11 @@ impl BasicMarkingState {
             let _range = rt::guard(&raw mut range);
             let mut begin = RawHashSetBasePage::begin(&raw mut range.base.base);
             let end = RawHashSetBasePage::end::<map_slot_type<*mut BasePage, isize>>(&raw mut range.base.base);
-            while ne_3::<
-                FlatHashMapPolicy<*mut BasePage, isize>,
-                hash<*mut BasePage>,
-                map_slot_type<*mut BasePage, isize>,
-            >(&raw const begin, &raw const end)
-            {
-                let entry = RawHashSetIteratorBasePage::deref(&raw const begin) as *const pair<*mut BasePage, isize>;
+            while ne_3(&raw const begin, &raw const end) {
+                let entry = RawHashSetIteratorBasePage::deref::<
+                    *mut pair<*mut BasePage, isize>,
+                    FlatHashMapPolicy<*mut BasePage, isize>,
+                >(&raw const begin) as *const pair<*mut BasePage, isize>;
                 BasePage::increment_marked_bytes((*entry).first, (*entry).second as usize);
                 RawHashSetIteratorBasePage::inc(&raw mut begin);
             }
@@ -1053,26 +1079,14 @@ impl MutatorMarkingState {
         let mut objects = rt::room!(FlatHashSetHeapObjectHeader_2);
         ExternalMarkingWorklist::extract(&raw mut objects, (*this).base.base.not_fully_constructed_worklist);
         let _objects = rt::guard(&raw mut objects);
-        let mut begin = raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::begin_mut::<*mut HeapObjectHeader>(
-            &raw mut objects.base,
-        );
-        let end = raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::end_mut::<*mut HeapObjectHeader>(
-            &raw mut objects.base,
-        );
-        while ne::<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>(&raw const begin, &raw const end) {
-            let object =
-                *raw_hash_set_iterator::<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>::deref(
-                    &raw const begin,
-                );
+        let mut begin = raw_hash_set_2::begin_mut::<*mut HeapObjectHeader>(&raw mut objects.base);
+        let end = raw_hash_set_2::end_mut::<*mut HeapObjectHeader>(&raw mut objects.base);
+        while ne(&raw const begin, &raw const end) {
+            let object = *raw_hash_set_iterator::deref::<*const *mut HeapObjectHeader>(&raw const begin);
             if Self::mark_no_push(this, object) {
-                WorklistLocal::<*mut HeapObjectHeader, 16>::push(
-                    &raw mut (*this).base.previously_not_fully_constructed_worklist,
-                    object,
-                );
+                WorklistLocal::push(&raw mut (*this).base.previously_not_fully_constructed_worklist, object);
             }
-            raw_hash_set_iterator::<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>::inc(
-                &raw mut begin,
-            );
+            raw_hash_set_iterator::inc(&raw mut begin);
         }
     }
 
@@ -1086,11 +1100,9 @@ impl MutatorMarkingState {
             HeapBase::stats_collector((*this).base.base.heap),
             StatsCollectorScopeId::MarkFlushEphemerons,
         ));
-        WorklistLocal::<EphemeronPairItem, 64>::publish(&raw mut (*this).base.discovered_ephemeron_pairs_worklist);
-        if !WorklistLocal::<EphemeronPairItem, 64>::is_global_empty(
-            &raw const (*this).base.discovered_ephemeron_pairs_worklist,
-        ) {
-            WorklistLocal::<EphemeronPairItem, 64>::merge(
+        WorklistLocal::publish(&raw mut (*this).base.discovered_ephemeron_pairs_worklist);
+        if !WorklistLocal::is_global_empty(&raw const (*this).base.discovered_ephemeron_pairs_worklist) {
+            WorklistLocal::merge(
                 &raw mut (*this).base.ephemeron_pairs_for_processing_worklist,
                 &raw mut (*this).base.discovered_ephemeron_pairs_worklist,
             );
@@ -1099,7 +1111,7 @@ impl MutatorMarkingState {
 
     pub unsafe fn publish(this: *mut Self) {
         BasicMarkingState::publish(this as *mut BasicMarkingState);
-        WorklistLocal::<*mut HeapObjectHeader, 16>::publish(&raw mut (*this).retrace_marked_objects_worklist);
+        WorklistLocal::publish(&raw mut (*this).retrace_marked_objects_worklist);
     }
 }
 

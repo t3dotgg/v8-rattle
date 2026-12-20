@@ -7,7 +7,7 @@
 // What libv8.so has in another form than src/wasm/wasm_engine.rs, or alone.
 
 use super::*;
-use crate::lib::functional::function_8_2;
+use crate::lib::functional::__policy_func_2_2;
 
 unsafe extern "C" fn log_codes_task_vtable_destroy(p0: *mut Task) {
     LogCodesTask::destroy((p0 as *mut u8).sub(offset_of!(LogCodesTask, base.base_task)) as *mut LogCodesTask)
@@ -26,7 +26,7 @@ pub static LOG_CODES_TASK_VTABLE: rt::Const<(rt::VTable<LogCodesTaskVtable>, rt:
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: LogCodesTaskVtable {
                 destroy: LogCodesTask::destroy,
                 delete: |p0| unsafe {
@@ -39,7 +39,7 @@ pub static LOG_CODES_TASK_VTABLE: rt::Const<(rt::VTable<LogCodesTaskVtable>, rt:
         },
         rt::VTable {
             offset_to_top: -(offset_of!(LogCodesTask, base.base_task) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: TaskVtable {
                 destroy: log_codes_task_vtable_destroy,
                 delete: log_codes_task_vtable_delete,
@@ -69,7 +69,7 @@ pub static WASM_GC_FOREGROUND_TASK_VTABLE: rt::Const<(rt::VTable<WasmGCForegroun
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: WasmGCForegroundTaskVtable {
                 destroy: WasmGCForegroundTask::destroy,
                 delete: |p0| unsafe {
@@ -82,7 +82,7 @@ pub static WASM_GC_FOREGROUND_TASK_VTABLE: rt::Const<(rt::VTable<WasmGCForegroun
         },
         rt::VTable {
             offset_to_top: -(offset_of!(WasmGCForegroundTask, base.base_task) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: TaskVtable {
                 destroy: wasm_gc_foreground_task_vtable_destroy,
                 delete: wasm_gc_foreground_task_vtable_delete,
@@ -114,7 +114,7 @@ pub static CLEAR_WEAK_SCRIPT_HANDLE_TASK_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ClearWeakScriptHandleTaskVtable {
             destroy: ClearWeakScriptHandleTask::destroy,
             delete: |p0| unsafe {
@@ -127,7 +127,7 @@ pub static CLEAR_WEAK_SCRIPT_HANDLE_TASK_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(ClearWeakScriptHandleTask, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: clear_weak_script_handle_task_vtable_destroy,
             delete: clear_weak_script_handle_task_vtable_delete,
@@ -150,8 +150,8 @@ impl WasmEngine {
     ) {
         let _resolver = rt::guard(&raw mut resolver);
         let compilation_id =
-            AtomicBaseTrue::<i32>::fetch_add(&raw mut (*this).next_compilation_id.base, 1, MEMORY_ORDER_SEQ_CST);
-        if FlagValues::WASM_JITLESS.to_bool() {
+            AtomicBaseTrue::fetch_add(&raw mut (*this).next_compilation_id.base, 1, MEMORY_ORDER_SEQ_CST);
+        if FlagValues::WASM_JITLESS.to_value() {
             // Asynchronous compilation disabled; fall back on synchronous compilation.
             rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(isolate, api_method_name_for_errors));
             let module_object: MaybeDirectHandle<WasmModuleObject> = {
@@ -165,17 +165,17 @@ impl WasmEngine {
                     t.live(),
                     &raw mut thrower,
                     {
-                        UniqueArray::<u8, *const u8>::construct(t_2.p(), bytes);
+                        UniqueArray::construct(t_2.p(), bytes);
                         t_2.live()
                     },
                     string_view::new(),
-                    MaybeDirectHandle::<Map>::new(),
+                    MaybeDirectHandle::new(),
                 )
             };
             if ErrorThrower::error(&raw const thrower) {
                 CompilationResultResolver::on_compilation_failed(
                     resolver.arrow(),
-                    DirectHandle::<JSAny>::from_direct_handle_js_object(ErrorThrower::reify(&raw mut thrower)),
+                    DirectHandle::from_direct_handle_js_object(ErrorThrower::reify(&raw mut thrower)),
                 );
                 return;
             }
@@ -188,7 +188,7 @@ impl WasmEngine {
         // This allows testing the streaming pipeline (which normally depends on the
         // browser's {Response} object for the {WebAssembly.compileStreaming} API)
         // in environments like the d8 shell by manually chunking the provided bytes.
-        if V8_FLAGS.wasm_test_streaming.to_bool() {
+        if V8_FLAGS.wasm_test_streaming.to_value() {
             rt::scoped!(
                 shared_ptr<StreamingDecoder>,
                 streaming_decoder = {
@@ -209,16 +209,13 @@ impl WasmEngine {
                 SmallVector<ConstVector<u8>, 16>,
                 ranges = <SmallVector<ConstVector<u8>, 16>>::construct::<{ INLINE_SIZE_16 }>()
             );
-            if !UniqueArray::<u8, *const u8>::empty(bytes) {
-                <SmallVector<ConstVector<u8>, 16>>::push_back(
-                    ranges,
-                    ConstVector::<u8>::from_span(UniqueArray::<u8, *const u8>::as_span(bytes)),
-                );
+            if !UniqueArray::empty(bytes) {
+                SmallVector::push_back(ranges, ConstVector::from_span(UniqueArray::as_span(bytes)));
             }
             // Split into up to 16 ranges (2^4).
             for _ in 0..4i32 {
-                let mut it = <SmallVector<ConstVector<u8>, 16>>::begin_mut(ranges);
-                while it != <SmallVector<ConstVector<u8>, 16>>::end_mut(ranges) {
+                let mut it = SmallVector::begin_mut(ranges);
+                while it != SmallVector::end_mut(ranges) {
                     'next: {
                         let range = *it;
                         if range.size() < 2 || !RandomNumberGenerator::next_bool(rng) {
@@ -232,23 +229,19 @@ impl WasmEngine {
                             range.size().wrapping_sub(1) as i32,
                         )) as usize;
                         // Insert first sub-range *before* {it} and make {it} point after it.
-                        it = <SmallVector<ConstVector<u8>, 16>>::insert(ranges, it, &range.sub_vector(0, split_point))
-                            .add(1);
+                        it = SmallVector::insert(ranges, it, &range.sub_vector(0, split_point)).add(1);
                         *it = range.sub_vector_from(split_point);
                     }
                     it = it.add(1);
                 }
             }
-            for range in rt::values(
-                <SmallVector<ConstVector<u8>, 16>>::begin_mut(ranges),
-                <SmallVector<ConstVector<u8>, 16>>::end_mut(ranges),
-            ) {
+            for range in rt::values(SmallVector::begin_mut(ranges), SmallVector::end_mut(ranges)) {
                 StreamingDecoder::on_bytes_received(streaming_decoder.arrow(), range);
             }
             StreamingDecoder::finish(
                 streaming_decoder.arrow(),
-                &mut rt::scoped(function_8_2::<
-                    unsafe extern "C" fn(*const __policy_storage, *mut ModuleCachingInterface),
+                &mut rt::scoped(function::<
+                    __policy_func_2_2<unsafe extern "C" fn(*const __policy_storage, *mut ModuleCachingInterface)>,
                 >::new())
                 .0,
                 false,
@@ -264,7 +257,7 @@ impl WasmEngine {
                 enabled,
                 t.live(),
                 {
-                    UniqueArray::<u8, *const u8>::construct(t_2.p(), bytes);
+                    UniqueArray::construct(t_2.p(), bytes);
                     t_2.live()
                 },
                 api_method_name_for_errors,

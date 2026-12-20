@@ -64,8 +64,8 @@ impl InlinedVector<u8, 2048, StorageDataU8> {
     /// the newly inserted elements.
     #[inline]
     pub unsafe fn insert(this: *mut Self, pos: *const u8, n: usize, v: *const u8) -> *mut u8 {
-        hardening_assert_ge::<u8>(pos, Self::cbegin(this));
-        hardening_assert_le::<u8>(pos, Self::cend(this));
+        hardening_assert_ge(pos, Self::cbegin(this));
+        hardening_assert_le(pos, Self::cend(this));
         if n > Self::max_size(this).wrapping_sub(Self::size(this)) {
             throw_std_length_error(c"InlinedVector::insert failed length check".as_ptr());
         }
@@ -101,7 +101,5 @@ impl InlinedVector<u8, 2048, StorageDataU8> {
 /// designed to cover the same API footprint as covered by `std::vector`.
 impl rt::Destroy for InlinedVector<u8, 2048, StorageDataU8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InlinedVector<u8, 2048, StorageDataU8>) {
-        InlinedVector::<u8, 2048, StorageDataU8>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut InlinedVector<u8, 2048, StorageDataU8>) { InlinedVector::destroy(this) }
 }

@@ -9,7 +9,7 @@ use crate::src::ast::ast::Literal;
 use crate::src::ast::ast_value_factory::AstStringConstants;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_5, BitField};
 use crate::src::common::globals::{LanguageMode, LookupHoistingMode};
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -143,6 +143,7 @@ impl TestTypeOfFlags {
 
     pub unsafe fn encode(literal_flag: LiteralFlag) -> u8 { literal_flag as u8 }
 
+    // DCHECK_LE(raw_flag, static_cast<uint8_t>(LiteralFlag::kOther));
     pub unsafe fn decode(raw_flag: u8) -> LiteralFlag { LiteralFlag::from_raw(raw_flag) }
 
     pub unsafe fn to_string(literal_flag: LiteralFlag) -> *const i8 {
@@ -164,9 +165,11 @@ pub unsafe fn print_literal_flag(os: *mut ostream, type_: LiteralFlag) -> *mut o
     print_str(os, TestTypeOfFlags::to_string(type_))
 }
 
-rt::forward!(*mut ostream as PrintOpcode<LiteralFlag>: print_opcode(os: Self, type_: LiteralFlag) -> Self = print_literal_flag);
+rt::forward!(*mut ostream as OpShl<LiteralFlag>: op_shl(os: Self, type_: LiteralFlag) -> Self = print_literal_flag);
 
 impl StoreLookupSlotFlags {
+    // DCHECK_IMPLIES(lookup_hoisting_mode == LookupHoistingMode::LegacySloppy, language_mode ==
+    //     LanguageMode::Sloppy);
     pub unsafe fn encode(language_mode: LanguageMode, lookup_hoisting_mode: LookupHoistingMode) -> u8 {
         BitField::<LanguageMode, 0, 1, u8>::encode(language_mode)
             | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(!matches!(

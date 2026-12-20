@@ -27,6 +27,7 @@
 //
 // From test/unittests/assembler/disasm-x64-unittest.cc
 
+use std::ptr;
 use crate::lib::array::array;
 use crate::lib::memory::{
     UniquePtrDisasmX64TestAVX512Test, UniquePtrDisasmX64TestDisasmX64CheckOutputAVXTest,
@@ -49,9 +50,9 @@ use crate::src::codegen::x64::assembler_x64::{
     Assembler, Condition, Immediate, Operand, Operand256, RoundingMode, ScaleFactor,
 };
 use crate::src::codegen::x64::register_x64::{
-    R10, R11, R12, R15, R8, R9, RAX, RBP, RBX, RCX, RDI, RDX, RSI, RSP, Register, XMM0, XMM1, XMM10, XMM11, XMM12,
-    XMM14, XMM15, XMM2, XMM3, XMM4, XMM5, XMM6, XMM7, XMM8, XMM9, XMMRegister, YMM0, YMM1, YMM10, YMM11, YMM14, YMM2,
-    YMM3, YMM4, YMM5, YMM6, YMM7, YMM8, YMM9,
+    R10, R11, R12, R15, R8, R9, RAX, RBP, RBX, RCX, RDI, RDX, RSI, RSP, XMM0, XMM1, XMM10, XMM11, XMM12, XMM14, XMM15,
+    XMM2, XMM3, XMM4, XMM5, XMM6, XMM7, XMM8, XMM9, YMM0, YMM1, YMM10, YMM11, YMM14, YMM2, YMM3, YMM4, YMM5, YMM6,
+    YMM7, YMM8, YMM9,
 };
 use crate::src::diagnostics::disasm::{Disassembler, NameConverter, UnimplementedOpcodeAction};
 use crate::src::execution::frame_constants::StandardFrameConstants;
@@ -89,7 +90,7 @@ pub unsafe fn create_dummy_code(isolate: *mut Isolate) -> Handle<Code> {
                 generating_embedded_builtin: false,
                 code_range_base: 0,
                 collect_win64_unwind_info: false,
-                emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                 is_wasm: false
             },
             external_assembler_buffer(buffer as *mut rt::c_void, rt::len(buffer) as i32)
@@ -127,10 +128,10 @@ impl DisasmX64TestAVX512Test {
         let mut d = Disassembler::new(converter, UnimplementedOpcodeAction::AbortOnUnimplementedOpcode);
         rt::local!(out_buffer, array<i8, 128>);
         let mut pc = buffer as *mut u8;
-        let mut len = Disassembler::instruction_decode(&raw mut d, Vector::<i8>::from_array::<128>(out_buffer), pc);
+        let mut len = Disassembler::instruction_decode(&raw mut d, Vector::from_array(out_buffer), pc);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"len".as_ptr(), c"7".as_ptr(), &raw const len, &7);
+            EqHelper::compare::<_, i32>(&raw mut gtest_ar, c"len".as_ptr(), c"7".as_ptr(), &raw const len, &7);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -155,7 +156,7 @@ impl DisasmX64TestAVX512Test {
                 &raw mut gtest_ar,
                 c"out_buffer.data()".as_ptr(),
                 c"\"62f37d203f0700       vpcmpb k0,ymm16,[rdi],0x0\"".as_ptr(),
-                array::<i8, 128>::data_mut(out_buffer),
+                array::data_mut(out_buffer),
                 c"62f37d203f0700       vpcmpb k0,ymm16,[rdi],0x0".as_ptr(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -177,10 +178,10 @@ impl DisasmX64TestAVX512Test {
             }
         }
         pc = pc.offset(len as isize);
-        len = Disassembler::instruction_decode(&raw mut d, Vector::<i8>::from_array::<128>(out_buffer), pc);
+        len = Disassembler::instruction_decode(&raw mut d, Vector::from_array(out_buffer), pc);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"len".as_ptr(), c"4".as_ptr(), &raw const len, &4);
+            EqHelper::compare::<_, i32>(&raw mut gtest_ar, c"len".as_ptr(), c"4".as_ptr(), &raw const len, &4);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -205,7 +206,7 @@ impl DisasmX64TestAVX512Test {
                 &raw mut gtest_ar,
                 c"out_buffer.data()".as_ptr(),
                 c"\"c5fb93c0             kmovd rax,k0\"".as_ptr(),
-                array::<i8, 128>::data_mut(out_buffer),
+                array::data_mut(out_buffer),
                 c"c5fb93c0             kmovd rax,k0".as_ptr(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -229,10 +230,10 @@ impl DisasmX64TestAVX512Test {
         // Verify resilient decoding of malformed vex prefix (prevent out of bounds
         // read).
         pc = pc.offset(len as isize);
-        len = Disassembler::instruction_decode(&raw mut d, Vector::<i8>::from_array::<128>(out_buffer), pc);
+        len = Disassembler::instruction_decode(&raw mut d, Vector::from_array(out_buffer), pc);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"len".as_ptr(), c"4".as_ptr(), &raw const len, &4);
+            EqHelper::compare::<_, i32>(&raw mut gtest_ar, c"len".as_ptr(), c"4".as_ptr(), &raw const len, &4);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -257,7 +258,7 @@ impl DisasmX64TestAVX512Test {
                 &raw mut gtest_ar,
                 c"out_buffer.data()".as_ptr(),
                 c"\"c57b93c0             kmovd rax,k0\"".as_ptr(),
-                array::<i8, 128>::data_mut(out_buffer),
+                array::data_mut(out_buffer),
                 c"c57b93c0             kmovd rax,k0".as_ptr(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -280,10 +281,10 @@ impl DisasmX64TestAVX512Test {
         }
         // Verify decoding of upper EVEX AVX-512 register (ymm17) and vector width.
         pc = pc.offset(len as isize);
-        len = Disassembler::instruction_decode(&raw mut d, Vector::<i8>::from_array::<128>(out_buffer), pc);
+        len = Disassembler::instruction_decode(&raw mut d, Vector::from_array(out_buffer), pc);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"len".as_ptr(), c"7".as_ptr(), &raw const len, &7);
+            EqHelper::compare::<_, i32>(&raw mut gtest_ar, c"len".as_ptr(), c"7".as_ptr(), &raw const len, &7);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -308,7 +309,7 @@ impl DisasmX64TestAVX512Test {
                 &raw mut gtest_ar,
                 c"out_buffer.data()".as_ptr(),
                 c"\"62b37d203fc100       vpcmpb k0,ymm16,ymm17,0x0\"".as_ptr(),
-                array::<i8, 128>::data_mut(out_buffer),
+                array::data_mut(out_buffer),
                 c"62b37d203fc100       vpcmpb k0,ymm16,ymm17,0x0".as_ptr(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -337,12 +338,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AVX512".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -360,12 +361,10 @@ pub unsafe fn start_test_info() {
                 69,
             ),
             UniquePtrDisasmX64TestAVX512Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DisasmX64TestAVX512Test>,
-                    UniquePtrDisasmX64TestAVX512Test,
-                >(
-                    TestFactoryImpl::<DisasmX64TestAVX512Test>::new_disasm_x64_test_avx512_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrDisasmX64TestAVX512Test>(TestFactoryImpl::<
+                    DisasmX64TestAVX512Test,
+                >::new_disasm_x64_test_avx512_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -403,7 +402,7 @@ pub struct DisasmX64TestAVX512TestVtable {
 pub static DISASM_X64_TEST_AVX512_TEST_VTABLE: rt::Const<(rt::VTable<DisasmX64TestAVX512TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DisasmX64TestAVX512TestVtable {
             destroy: DisasmX64TestAVX512Test::destroy,
             delete: |p0| unsafe {
@@ -433,11 +432,10 @@ impl DisasmX64TestEVEXVectorWTest {
         let mut disassembler = Disassembler::new(converter, UnimplementedOpcodeAction::AbortOnUnimplementedOpcode);
         rt::local!(out_buffer, array<i8, 128>);
         let mut pc = &raw mut buffer as *mut u8;
-        let mut len =
-            Disassembler::instruction_decode(&raw mut disassembler, Vector::<i8>::from_array::<128>(out_buffer), pc);
+        let mut len = Disassembler::instruction_decode(&raw mut disassembler, Vector::from_array(out_buffer), pc);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"len".as_ptr(), c"6".as_ptr(), &raw const len, &6);
+            EqHelper::compare::<_, i32>(&raw mut gtest_ar, c"len".as_ptr(), c"6".as_ptr(), &raw const len, &6);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -462,7 +460,7 @@ impl DisasmX64TestEVEXVectorWTest {
                 &raw mut gtest_ar,
                 c"out_buffer.data()".as_ptr(),
                 c"\"62f17e082ac0         vcvtlsi2ss xmm0,xmm0,rax\"".as_ptr(),
-                array::<i8, 128>::data_mut(out_buffer),
+                array::data_mut(out_buffer),
                 c"62f17e082ac0         vcvtlsi2ss xmm0,xmm0,rax".as_ptr(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -484,10 +482,10 @@ impl DisasmX64TestEVEXVectorWTest {
             }
         }
         pc = pc.offset(len as isize);
-        len = Disassembler::instruction_decode(&raw mut disassembler, Vector::<i8>::from_array::<128>(out_buffer), pc);
+        len = Disassembler::instruction_decode(&raw mut disassembler, Vector::from_array(out_buffer), pc);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"len".as_ptr(), c"6".as_ptr(), &raw const len, &6);
+            EqHelper::compare::<_, i32>(&raw mut gtest_ar, c"len".as_ptr(), c"6".as_ptr(), &raw const len, &6);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -512,7 +510,7 @@ impl DisasmX64TestEVEXVectorWTest {
                 &raw mut gtest_ar,
                 c"out_buffer.data()".as_ptr(),
                 c"\"62f1fe082ac0         vcvtqsi2ss xmm0,xmm0,rax\"".as_ptr(),
-                array::<i8, 128>::data_mut(out_buffer),
+                array::data_mut(out_buffer),
                 c"62f1fe082ac0         vcvtqsi2ss xmm0,xmm0,rax".as_ptr(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -541,12 +539,12 @@ pub static DISASM_X64_TEST_EVEX_VECTOR_W_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_disasm_x64_test_evex_vector_w_test_test_info() {
     *DISASM_X64_TEST_EVEX_VECTOR_W_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EVEXVectorW".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -564,10 +562,7 @@ pub unsafe fn start_disasm_x64_test_evex_vector_w_test_test_info() {
                 112,
             ),
             UniquePtrDisasmX64TestEVEXVectorWTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DisasmX64TestEVEXVectorWTest>,
-                    UniquePtrDisasmX64TestEVEXVectorWTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDisasmX64TestEVEXVectorWTest>(
                     TestFactoryImpl::<DisasmX64TestEVEXVectorWTest>::new_disasm_x64_test_evex_vector_w_test(),
                 ))
                 .0,
@@ -607,7 +602,7 @@ pub struct DisasmX64TestEVEXVectorWTestVtable {
 pub static DISASM_X64_TEST_EVEX_VECTOR_W_TEST_VTABLE: rt::Const<(rt::VTable<DisasmX64TestEVEXVectorWTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DisasmX64TestEVEXVectorWTestVtable {
             destroy: DisasmX64TestEVEXVectorWTest::destroy,
             delete: |p0| unsafe {
@@ -644,7 +639,7 @@ impl DisasmX64TestDisasmX64Test {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 external_assembler_buffer(buffer as *mut rt::c_void, rt::len(buffer) as i32)
@@ -719,22 +714,22 @@ impl DisasmX64TestDisasmX64Test {
         // AVX2 instruction
         if CpuFeatures::is_supported(CpuFeature::AVX2) {
             Assembler::vbroadcastss(assm, XMM1, XMM2);
-            Assembler::vpbroadcastb_xmm_register::<XMMRegister>(assm, XMM0, XMM1);
-            Assembler::vpbroadcastb_xmm_register::<Operand>(assm, XMM0, {
+            Assembler::vpbroadcastb(assm, XMM0, XMM1);
+            Assembler::vpbroadcastb::<Operand>(assm, XMM0, {
                 rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times4, 10000));
                 *v
             });
-            Assembler::vpbroadcastw_xmm_register::<XMMRegister>(assm, XMM0, XMM1);
-            Assembler::vpbroadcastw_xmm_register::<Operand>(assm, XMM0, {
+            Assembler::vpbroadcastw(assm, XMM0, XMM1);
+            Assembler::vpbroadcastw::<Operand>(assm, XMM0, {
                 rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times4, 10000));
                 *v
             });
-            Assembler::vpbroadcastd_xmm_register::<XMMRegister>(assm, XMM0, XMM1);
-            Assembler::vpbroadcastd_xmm_register::<Operand>(assm, XMM0, {
+            Assembler::vpbroadcastd(assm, XMM0, XMM1);
+            Assembler::vpbroadcastd::<Operand>(assm, XMM0, {
                 rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times4, 10000));
                 *v
             });
-            Assembler::vpbroadcastq::<XMMRegister>(assm, XMM0, XMM1);
+            Assembler::vpbroadcastq(assm, XMM0, XMM1);
             Assembler::vpbroadcastq::<Operand>(assm, XMM0, {
                 rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times4, 10000));
                 *v
@@ -1171,9 +1166,9 @@ impl DisasmX64TestDisasmX64Test {
             rt::local!(v = Operand::construct(RBX, 8));
             *v
         });
-        Assembler::xchgq::<Register>(assm, RAX, RAX);
-        Assembler::xchgq::<Register>(assm, RAX, RBX);
-        Assembler::xchgq::<Register>(assm, RBX, RBX);
+        Assembler::xchgq(assm, RAX, RAX);
+        Assembler::xchgq(assm, RAX, RBX);
+        Assembler::xchgq(assm, RBX, RBX);
         Assembler::xchgq::<Operand>(assm, RBX, {
             rt::local!(v = Operand::construct(RSP, 12));
             *v
@@ -1327,12 +1322,12 @@ pub static DISASM_X64_TEST_DISASM_X64_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_disasm_x64_test_disasm_x64_test_test_info() {
     *DISASM_X64_TEST_DISASM_X64_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DisasmX64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1350,11 +1345,8 @@ pub unsafe fn start_disasm_x64_test_disasm_x64_test_test_info() {
                 135,
             ),
             UniquePtrDisasmX64TestDisasmX64Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DisasmX64TestDisasmX64Test>,
-                    UniquePtrDisasmX64TestDisasmX64Test,
-                >(
-                    TestFactoryImpl::<DisasmX64TestDisasmX64Test>::new_disasm_x64_test_disasm_x64_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrDisasmX64TestDisasmX64Test>(
+                    TestFactoryImpl::<DisasmX64TestDisasmX64Test>::new_disasm_x64_test_disasm_x64_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1393,7 +1385,7 @@ pub struct DisasmX64TestDisasmX64TestVtable {
 pub static DISASM_X64_TEST_DISASM_X64_TEST_VTABLE: rt::Const<(rt::VTable<DisasmX64TestDisasmX64TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DisasmX64TestDisasmX64TestVtable {
             destroy: DisasmX64TestDisasmX64Test::destroy,
             delete: |p0| unsafe {
@@ -1443,7 +1435,7 @@ impl DisassemblerTester {
                 generating_embedded_builtin: false,
                 code_range_base: 0,
                 collect_win64_unwind_info: false,
-                emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                 is_wasm: false,
             },
             external_assembler_buffer(
@@ -1461,10 +1453,10 @@ impl DisassemblerTester {
     pub unsafe fn instruction_decode(ret: *mut string, this: *mut Self) {
         Disassembler::instruction_decode(
             &raw mut (*this).disasm,
-            Vector::<i8>::from_array::<128>(&raw mut (*this).disasm_buffer),
+            Vector::from_array(&raw mut (*this).disasm_buffer),
             (&raw mut (*this).buffer as *mut u8).offset((*this).prev_offset as isize),
         );
-        *ret = string::with_s(array::<i8, 128>::data_mut(&raw mut (*this).disasm_buffer), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(array::data_mut(&raw mut (*this).disasm_buffer), rt::zeroed!(allocator<i8>));
     }
 
     #[inline]
@@ -1489,7 +1481,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         rt::object!(t = DisassemblerTester::construct());
         // Short immediate instructions
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Immediate>(&raw mut (*t).assm, RAX, Immediate::new(12345678));
+        Assembler::addq_immediate_register(&raw mut (*t).assm, RAX, Immediate::new(12345678));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"48054e61bc00         REX.W add rax,0xbc614e".as_ptr(), {
@@ -1499,7 +1491,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"48054e61bc00         REX.W add rax,0xbc614e\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::orq_register::<Immediate>(&raw mut (*t).assm, RAX, Immediate::new(12345678));
+        Assembler::orq_register_immediate(&raw mut (*t).assm, RAX, Immediate::new(12345678));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"480d4e61bc00         REX.W or rax,0xbc614e".as_ptr(), {
@@ -1509,7 +1501,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"480d4e61bc00         REX.W or rax,0xbc614e\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::subq_ps::<Register, Immediate>(&raw mut (*t).assm, RAX, Immediate::new(12345678));
+        Assembler::subq_ps_immediate(&raw mut (*t).assm, RAX, Immediate::new(12345678));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"482d4e61bc00         REX.W sub rax,0xbc614e".as_ptr(), {
@@ -1519,7 +1511,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"482d4e61bc00         REX.W sub rax,0xbc614e\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::xorq_register::<Immediate>(&raw mut (*t).assm, RAX, Immediate::new(12345678));
+        Assembler::xorq_register_immediate(&raw mut (*t).assm, RAX, Immediate::new(12345678));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"48354e61bc00         REX.W xor rax,0xbc614e".as_ptr(), {
@@ -1529,7 +1521,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"48354e61bc00         REX.W xor rax,0xbc614e\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::andq_register::<Immediate>(&raw mut (*t).assm, RAX, Immediate::new(12345678));
+        Assembler::andq_register_immediate(&raw mut (*t).assm, RAX, Immediate::new(12345678));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"48254e61bc00         REX.W and rax,0xbc614e".as_ptr(), {
@@ -1539,7 +1531,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"48254e61bc00         REX.W and rax,0xbc614e\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t); // [rsp+rcx*2);
-        Assembler::movq::<Register, Operand>(&raw mut (*t).assm, RBX, {
+        Assembler::movq_operand(&raw mut (*t).assm, RBX, {
             rt::local!(v = Operand::construct_with_index(RSP, RCX, ScaleFactor::Times2, 0));
             *v
         });
@@ -1552,7 +1544,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"488b1c4c             REX.W movq rbx,[rsp+rcx*2]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Register>(&raw mut (*t).assm, RDX, RBX);
+        Assembler::addq_register_register(&raw mut (*t).assm, RDX, RBX);
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4803d3               REX.W addq rdx,rbx".as_ptr(), {
@@ -1562,7 +1554,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4803d3               REX.W addq rdx,rbx\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::addq_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RBX, 0));
             *v
         });
@@ -1575,7 +1567,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"480313               REX.W addq rdx,[rbx]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::addq_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RBX, 16));
             *v
         });
@@ -1588,7 +1580,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"48035310             REX.W addq rdx,[rbx+0x10]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::addq_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RBX, 1999));
             *v
         });
@@ -1601,7 +1593,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"480393cf070000       REX.W addq rdx,[rbx+0x7cf]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::addq_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RBX, -4));
             *v
         });
@@ -1614,7 +1606,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"480353fc             REX.W addq rdx,[rbx-0x4]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::addq_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RBX, -1999));
             *v
         });
@@ -1627,7 +1619,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"48039331f8ffff       REX.W addq rdx,[rbx-0x7cf]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::addq_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RSP, 0));
             *v
         });
@@ -1640,7 +1632,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"48031424             REX.W addq rdx,[rsp]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::addq_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RSP, 16));
             *v
         });
@@ -1653,7 +1645,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4803542410           REX.W addq rdx,[rsp+0x10]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::addq_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RSP, 1999));
             *v
         });
@@ -1666,7 +1658,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"48039424cf070000     REX.W addq rdx,[rsp+0x7cf]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::addq_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RSP, -4));
             *v
         });
@@ -1679,7 +1671,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"48035424fc           REX.W addq rdx,[rsp-0x4]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::addq_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RSP, -1999));
             *v
         });
@@ -1692,7 +1684,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4803942431f8ffff     REX.W addq rdx,[rsp-0x7cf]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RSI, {
+        Assembler::addq_operand(&raw mut (*t).assm, RSI, {
             rt::local!(v = Operand::construct_with_scale(RCX, ScaleFactor::Times4, 0));
             *v
         });
@@ -1705,7 +1697,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4803348d00000000     REX.W addq rsi,[rcx*4+0x0]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RSI, {
+        Assembler::addq_operand(&raw mut (*t).assm, RSI, {
             rt::local!(v = Operand::construct_with_scale(RCX, ScaleFactor::Times4, 24));
             *v
         });
@@ -1718,7 +1710,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4803348d18000000     REX.W addq rsi,[rcx*4+0x18]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RSI, {
+        Assembler::addq_operand(&raw mut (*t).assm, RSI, {
             rt::local!(v = Operand::construct_with_scale(RCX, ScaleFactor::Times4, -4));
             *v
         });
@@ -1731,7 +1723,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4803348dfcffffff     REX.W addq rsi,[rcx*4-0x4]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RSI, {
+        Assembler::addq_operand(&raw mut (*t).assm, RSI, {
             rt::local!(v = Operand::construct_with_scale(RCX, ScaleFactor::Times4, -1999));
             *v
         });
@@ -1744,7 +1736,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4803348d31f8ffff     REX.W addq rsi,[rcx*4-0x7cf]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RDI, {
+        Assembler::addq_operand(&raw mut (*t).assm, RDI, {
             rt::local!(v = Operand::construct_with_index(RBP, RCX, ScaleFactor::Times4, 0));
             *v
         });
@@ -1757,7 +1749,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"48037c8d00           REX.W addq rdi,[rbp+rcx*4+0x0]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RDI, {
+        Assembler::addq_operand(&raw mut (*t).assm, RDI, {
             rt::local!(v = Operand::construct_with_index(RBP, RCX, ScaleFactor::Times4, 12));
             *v
         });
@@ -1770,7 +1762,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"48037c8d0c           REX.W addq rdi,[rbp+rcx*4+0xc]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RDI, {
+        Assembler::addq_operand(&raw mut (*t).assm, RDI, {
             rt::local!(v = Operand::construct_with_index(RBP, RCX, ScaleFactor::Times4, -8));
             *v
         });
@@ -1783,7 +1775,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"48037c8df8           REX.W addq rdi,[rbp+rcx*4-0x8]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RDI, {
+        Assembler::addq_operand(&raw mut (*t).assm, RDI, {
             rt::local!(v = Operand::construct_with_index(RBP, RCX, ScaleFactor::Times4, -3999));
             *v
         });
@@ -1800,7 +1792,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
             c"\"4803bc8d61f0ffff     REX.W addq rdi,[rbp+rcx*4-0xf9f]\" == t.InstructionDecode()"
         );
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Operand, Immediate>(
+        Assembler::addq_immediate_operand(
             &raw mut (*t).assm,
             {
                 rt::local!(v = Operand::construct_with_index(RBP, RCX, ScaleFactor::Times4, 12));
@@ -1880,7 +1872,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"90                   nop\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Immediate>(&raw mut (*t).assm, RBX, Immediate::new(12));
+        Assembler::addq_immediate_register(&raw mut (*t).assm, RBX, Immediate::new(12));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4883c30c             REX.W addq rbx,0xc".as_ptr(), {
@@ -1890,7 +1882,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4883c30c             REX.W addq rbx,0xc\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::andq_register::<Immediate>(&raw mut (*t).assm, RDX, Immediate::new(3));
+        Assembler::andq_register_immediate(&raw mut (*t).assm, RDX, Immediate::new(3));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4883e203             REX.W andq rdx,0x3".as_ptr(), {
@@ -1900,7 +1892,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4883e203             REX.W andq rdx,0x3\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::andq::<Register, Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::andq_register(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RSP, 4));
             *v
         });
@@ -1913,7 +1905,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4823542404           REX.W andq rdx,[rsp+0x4]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::cmpq::<Register, Immediate>(&raw mut (*t).assm, RDX, Immediate::new(3));
+        Assembler::cmpq_register_immediate(&raw mut (*t).assm, RDX, Immediate::new(3));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4883fa03             REX.W cmpq rdx,0x3".as_ptr(), {
@@ -1923,7 +1915,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4883fa03             REX.W cmpq rdx,0x3\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::cmpq::<Register, Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::cmpq_register_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RSP, 4));
             *v
         });
@@ -1936,7 +1928,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"483b542404           REX.W cmpq rdx,[rsp+0x4]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::cmpq::<Operand, Immediate>(
+        Assembler::cmpq_operand(
             &raw mut (*t).assm,
             {
                 rt::local!(v = Operand::construct_with_index(RBP, RCX, ScaleFactor::Times4, 0));
@@ -1987,7 +1979,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"385c4d00             cmpb [rbp+rcx*2+0x0],bl\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::orq_register::<Immediate>(&raw mut (*t).assm, RDX, Immediate::new(3));
+        Assembler::orq_register_immediate(&raw mut (*t).assm, RDX, Immediate::new(3));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4883ca03             REX.W orq rdx,0x3".as_ptr(), {
@@ -1997,7 +1989,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4883ca03             REX.W orq rdx,0x3\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::xorq_register::<Immediate>(&raw mut (*t).assm, RDX, Immediate::new(3));
+        Assembler::xorq_register_immediate(&raw mut (*t).assm, RDX, Immediate::new(3));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4883f203             REX.W xorq rdx,0x3".as_ptr(), {
@@ -2079,7 +2071,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"480fbf11             REX.W movsxwq rdx,[rcx]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::movzxbl::<Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::movzxbl_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RCX, 0));
             *v
         });
@@ -2118,7 +2110,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"0fb611               movzxbl rdx,[rcx]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::movzxwq::<Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::movzxwq_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RCX, 0));
             *v
         });
@@ -2657,7 +2649,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"8f048b               pop [rbx+rcx*4]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::addq_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RSP, 16));
             *v
         });
@@ -2670,7 +2662,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4803542410           REX.W addq rdx,[rsp+0x10]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Register>(&raw mut (*t).assm, RDX, RCX);
+        Assembler::addq_register_register(&raw mut (*t).assm, RDX, RCX);
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4803d1               REX.W addq rdx,rcx".as_ptr(), {
@@ -2786,7 +2778,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"486354240c           REX.W movsxlq rdx,[rsp+0xc]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::movzxwq::<Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::movzxwq_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RSP, 12));
             *v
         });
@@ -2822,7 +2814,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"90                   nop\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::movq::<Register, Immediate>(&raw mut (*t).assm, RDX, Immediate::new(1234567));
+        Assembler::movq_immediate_register(&raw mut (*t).assm, RDX, Immediate::new(1234567));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"48c7c287d61200       REX.W movq rdx,0x12d687".as_ptr(), {
@@ -2832,7 +2824,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"48c7c287d61200       REX.W movq rdx,0x12d687\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::movq::<Register, Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::movq_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct(RSP, 12));
             *v
         });
@@ -2845,7 +2837,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"488b54240c           REX.W movq rdx,[rsp+0xc]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::movq::<Operand, Immediate>(
+        Assembler::movq_immediate_operand(
             &raw mut (*t).assm,
             {
                 rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times4, 10000));
@@ -2866,7 +2858,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
             c"\"48c7848b1027000039300000 REX.W movq [rbx+rcx*4+0x2710],0x3039\" == t.InstructionDecode()"
         );
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             &raw mut (*t).assm,
             {
                 rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times4, 10000));
@@ -3105,7 +3097,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"f65c240c             negb [rsp+0xc]\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::notq::<Register>(&raw mut (*t).assm, RDX);
+        Assembler::notq_register(&raw mut (*t).assm, RDX);
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"48f7d2               REX.W notq rdx".as_ptr(), {
@@ -3115,7 +3107,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"48f7d2               REX.W notq rdx\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::testq::<Operand, Register>(
+        Assembler::testq_operand(
             &raw mut (*t).assm,
             {
                 rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times4, 10000));
@@ -3371,7 +3363,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
             c"\"4469bc8b10270000e8030000 imull r15,[rbx+rcx*4+0x2710],0x3e8\" == t.InstructionDecode()"
         );
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::incq::<Register>(&raw mut (*t).assm, RDX);
+        Assembler::incq_register(&raw mut (*t).assm, RDX);
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"48ffc2               REX.W incq rdx".as_ptr(), {
@@ -3381,7 +3373,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"48ffc2               REX.W incq rdx\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::incq::<Operand>(&raw mut (*t).assm, {
+        Assembler::incq_operand(&raw mut (*t).assm, {
             rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times4, 10000));
             *v
         });
@@ -3454,7 +3446,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
             c"\"488d948b10270000     REX.W leaq rdx,[rbx+rcx*4+0x2710]\" == t.InstructionDecode()"
         );
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::orq_register::<Immediate>(&raw mut (*t).assm, RDX, Immediate::new(12345));
+        Assembler::orq_register_immediate(&raw mut (*t).assm, RDX, Immediate::new(12345));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4881ca39300000       REX.W orq rdx,0x3039".as_ptr(), {
@@ -3464,7 +3456,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4881ca39300000       REX.W orq rdx,0x3039\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::orq_register::<Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::orq_register_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times4, 10000));
             *v
         });
@@ -3641,7 +3633,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"48d3ea               REX.W shrq rdx,cl\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Immediate>(&raw mut (*t).assm, RBX, Immediate::new(12));
+        Assembler::addq_immediate_register(&raw mut (*t).assm, RBX, Immediate::new(12));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4883c30c             REX.W addq rbx,0xc".as_ptr(), {
@@ -3651,7 +3643,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4883c30c             REX.W addq rbx,0xc\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Operand, Immediate>(
+        Assembler::addq_immediate_operand(
             &raw mut (*t).assm,
             {
                 rt::local!(v = Operand::construct_with_index(RDX, RCX, ScaleFactor::Times4, 10000));
@@ -3672,7 +3664,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
             c"\"4883848a102700000c   REX.W addq [rdx+rcx*4+0x2710],0xc\" == t.InstructionDecode()"
         );
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::andq_register::<Immediate>(&raw mut (*t).assm, RBX, Immediate::new(12345));
+        Assembler::andq_register_immediate(&raw mut (*t).assm, RBX, Immediate::new(12345));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4881e339300000       REX.W andq rbx,0x3039".as_ptr(), {
@@ -3682,7 +3674,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4881e339300000       REX.W andq rbx,0x3039\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::cmpq::<Register, Immediate>(&raw mut (*t).assm, RBX, Immediate::new(12345));
+        Assembler::cmpq_register_immediate(&raw mut (*t).assm, RBX, Immediate::new(12345));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4881fb39300000       REX.W cmpq rbx,0x3039".as_ptr(), {
@@ -3692,7 +3684,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4881fb39300000       REX.W cmpq rbx,0x3039\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::cmpq::<Register, Immediate>(&raw mut (*t).assm, RBX, Immediate::new(12));
+        Assembler::cmpq_register_immediate(&raw mut (*t).assm, RBX, Immediate::new(12));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4883fb0c             REX.W cmpq rbx,0xc".as_ptr(), {
@@ -3702,7 +3694,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4883fb0c             REX.W cmpq rbx,0xc\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::cmpq::<Operand, Immediate>(
+        Assembler::cmpq_operand(
             &raw mut (*t).assm,
             {
                 rt::local!(v = Operand::construct_with_index(RDX, RCX, ScaleFactor::Times4, 10000));
@@ -3733,7 +3725,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"3c64                 cmpb al,0x64\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::orq_register::<Immediate>(&raw mut (*t).assm, RBX, Immediate::new(12345));
+        Assembler::orq_register_immediate(&raw mut (*t).assm, RBX, Immediate::new(12345));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4881cb39300000       REX.W orq rbx,0x3039".as_ptr(), {
@@ -3743,7 +3735,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4881cb39300000       REX.W orq rbx,0x3039\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::subq_ps::<Register, Immediate>(&raw mut (*t).assm, RBX, Immediate::new(12));
+        Assembler::subq_ps_immediate(&raw mut (*t).assm, RBX, Immediate::new(12));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4883eb0c             REX.W subq rbx,0xc".as_ptr(), {
@@ -3784,7 +3776,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"2c80                 subb al,0x80\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::xorq_register::<Immediate>(&raw mut (*t).assm, RBX, Immediate::new(12345));
+        Assembler::xorq_register_immediate(&raw mut (*t).assm, RBX, Immediate::new(12345));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4881f339300000       REX.W xorq rbx,0x3039".as_ptr(), {
@@ -3824,7 +3816,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"fc                   cldl\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::subq_ps::<Register, Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::subq_ps_operand(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times4, 10000));
             *v
         });
@@ -3841,7 +3833,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
             c"\"482b948b10270000     REX.W subq rdx,[rbx+rcx*4+0x2710]\" == t.InstructionDecode()"
         );
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::subq_ps::<Register, Register>(&raw mut (*t).assm, RDX, RBX);
+        Assembler::subq_ps_register_register(&raw mut (*t).assm, RDX, RBX);
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"482bd3               REX.W subq rdx,rbx".as_ptr(), {
@@ -3851,7 +3843,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"482bd3               REX.W subq rdx,rbx\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::testq_register::<Immediate>(&raw mut (*t).assm, RDX, Immediate::new(12345));
+        Assembler::testq_register_immediate(&raw mut (*t).assm, RDX, Immediate::new(12345));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"66f7c23930           testw rdx,0x3039".as_ptr(), {
@@ -3861,7 +3853,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"66f7c23930           testw rdx,0x3039\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::testq::<Operand, Register>(
+        Assembler::testq_operand(
             &raw mut (*t).assm,
             {
                 rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times8, 10000));
@@ -3916,7 +3908,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"f640ec9a             testb [rax-0x14],0x9a\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::xorq_register::<Immediate>(&raw mut (*t).assm, RDX, Immediate::new(12345));
+        Assembler::xorq_register_immediate(&raw mut (*t).assm, RDX, Immediate::new(12345));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4881f239300000       REX.W xorq rdx,0x3039".as_ptr(), {
@@ -3926,7 +3918,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4881f239300000       REX.W xorq rdx,0x3039\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::xorq::<Register, Operand>(&raw mut (*t).assm, RDX, {
+        Assembler::xorq_register(&raw mut (*t).assm, RDX, {
             rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times8, 10000));
             *v
         });
@@ -4589,7 +4581,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4180e208             andb r10l,0x8\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::andl_register::<Immediate>(&raw mut (*t).assm, R9, Immediate::new(0x3fff));
+        Assembler::andl_register_immediate(&raw mut (*t).assm, R9, Immediate::new(0x3fff));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4181e1ff3f0000       andl r9,0x3fff".as_ptr(), {
@@ -4599,7 +4591,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4181e1ff3f0000       andl r9,0x3fff\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::andl_register::<Immediate>(&raw mut (*t).assm, R11, Immediate::new(0xf));
+        Assembler::andl_register_immediate(&raw mut (*t).assm, R11, Immediate::new(0xf));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4183e30f             andl r11,0xf".as_ptr(), {
@@ -4609,7 +4601,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4183e30f             andl r11,0xf\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Immediate>(&raw mut (*t).assm, RSP, Immediate::new(0x18));
+        Assembler::addq_immediate_register(&raw mut (*t).assm, RSP, Immediate::new(0x18));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4883c418             REX.W addq rsp,0x18".as_ptr(), {
@@ -4619,7 +4611,7 @@ impl DisasmX64TestDisasmX64CheckOutputTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"4883c418             REX.W addq rsp,0x18\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::addq::<Register, Immediate>(&raw mut (*t).assm, RCX, Immediate::new(0xcd));
+        Assembler::addq_immediate_register(&raw mut (*t).assm, RCX, Immediate::new(0xcd));
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"4881c1cd000000       REX.W addq rcx,0xcd".as_ptr(), {
@@ -4635,7 +4627,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_disasm_x64_test_disasm_x64_check_output_test_test_info() {
     *DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutput".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 433)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 433), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 433), UniquePtrDisasmX64TestDisasmX64CheckOutputTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DisasmX64TestDisasmX64CheckOutputTest>, UniquePtrDisasmX64TestDisasmX64CheckOutputTest>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputTest>::new_disasm_x64_test_disasm_x64_check_output_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutput".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 433)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 433), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 433), UniquePtrDisasmX64TestDisasmX64CheckOutputTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisasmX64TestDisasmX64CheckOutputTest>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputTest>::new_disasm_x64_test_disasm_x64_check_output_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4673,7 +4665,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_TEST_VTABLE: rt::Const<(
     rt::VTable<DisasmX64TestDisasmX64CheckOutputTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DisasmX64TestDisasmX64CheckOutputTestVtable {
         destroy: DisasmX64TestDisasmX64CheckOutputTest::destroy,
         delete: |p0| unsafe {
@@ -4868,7 +4860,7 @@ impl DisasmX64TestDisasmX64CheckOutputSSETest {
         };
         rt::check!(_cmp, v8_fatal, c"\"f3480f7f44240c       REX.W movdqu [rsp+0xc],xmm0\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::movdqu_xmm_register_xmm_register(&raw mut (*t).assm, XMM1, XMM0);
+        Assembler::movdqu_2_xmm_registers(&raw mut (*t).assm, XMM1, XMM0);
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"f3480f6fc8           REX.W movdqu xmm1,xmm0".as_ptr(), {
@@ -6074,7 +6066,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSE_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_disasm_x64_test_disasm_x64_check_output_sse_test_test_info() {
     *DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputSSE".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 866)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 866), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 866), UniquePtrDisasmX64TestDisasmX64CheckOutputSSETest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DisasmX64TestDisasmX64CheckOutputSSETest>, UniquePtrDisasmX64TestDisasmX64CheckOutputSSETest>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputSSETest>::new_disasm_x64_test_disasm_x64_check_output_sse_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputSSE".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 866)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 866), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 866), UniquePtrDisasmX64TestDisasmX64CheckOutputSSETest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisasmX64TestDisasmX64CheckOutputSSETest>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputSSETest>::new_disasm_x64_test_disasm_x64_check_output_sse_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6110,7 +6102,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSE_TEST_VTABLE: rt::Const<(
     rt::VTable<DisasmX64TestDisasmX64CheckOutputSSETestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DisasmX64TestDisasmX64CheckOutputSSETestVtable {
         destroy: DisasmX64TestDisasmX64CheckOutputSSETest::destroy,
         delete: |p0| unsafe {
@@ -6399,7 +6391,7 @@ impl DisasmX64TestDisasmX64CheckOutputSSE2Test {
             c"\"66480f7f848b10270000 REX.W movdqa [rbx+rcx*4+0x2710],xmm0\" == t.InstructionDecode()"
         );
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::movdqa_xmm_register_xmm_register(&raw mut (*t).assm, XMM0, XMM1);
+        Assembler::movdqa_2_xmm_registers(&raw mut (*t).assm, XMM0, XMM1);
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"66480f7fc8           REX.W movdqa xmm0,xmm1".as_ptr(), {
@@ -10146,7 +10138,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSE2_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_disasm_x64_test_disasm_x64_check_output_sse2_test_test_info() {
     *DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSE2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputSSE2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 932)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 932), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 932), UniquePtrDisasmX64TestDisasmX64CheckOutputSSE2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DisasmX64TestDisasmX64CheckOutputSSE2Test>, UniquePtrDisasmX64TestDisasmX64CheckOutputSSE2Test>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputSSE2Test>::new_disasm_x64_test_disasm_x64_check_output_sse2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputSSE2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 932)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 932), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 932), UniquePtrDisasmX64TestDisasmX64CheckOutputSSE2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrDisasmX64TestDisasmX64CheckOutputSSE2Test>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputSSE2Test>::new_disasm_x64_test_disasm_x64_check_output_sse2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10182,7 +10174,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSE2_TEST_VTABLE: rt::Const<(
     rt::VTable<DisasmX64TestDisasmX64CheckOutputSSE2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DisasmX64TestDisasmX64CheckOutputSSE2TestVtable {
         destroy: DisasmX64TestDisasmX64CheckOutputSSE2Test::destroy,
         delete: |p0| unsafe {
@@ -10284,7 +10276,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSE3_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_disasm_x64_test_disasm_x64_check_output_sse3_test_test_info() {
     *DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSE3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputSSE3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1006)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1006), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1006), UniquePtrDisasmX64TestDisasmX64CheckOutputSSE3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DisasmX64TestDisasmX64CheckOutputSSE3Test>, UniquePtrDisasmX64TestDisasmX64CheckOutputSSE3Test>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputSSE3Test>::new_disasm_x64_test_disasm_x64_check_output_sse3_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputSSE3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1006)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1006), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1006), UniquePtrDisasmX64TestDisasmX64CheckOutputSSE3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrDisasmX64TestDisasmX64CheckOutputSSE3Test>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputSSE3Test>::new_disasm_x64_test_disasm_x64_check_output_sse3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10320,7 +10312,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSE3_TEST_VTABLE: rt::Const<(
     rt::VTable<DisasmX64TestDisasmX64CheckOutputSSE3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DisasmX64TestDisasmX64CheckOutputSSE3TestVtable {
         destroy: DisasmX64TestDisasmX64CheckOutputSSE3Test::destroy,
         delete: |p0| unsafe {
@@ -10856,7 +10848,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSSE3_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_disasm_x64_test_disasm_x64_check_output_ssse3_test_test_info() {
     *DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSSE3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputSSSE3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1025)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1025), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1025), UniquePtrDisasmX64TestDisasmX64CheckOutputSSSE3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DisasmX64TestDisasmX64CheckOutputSSSE3Test>, UniquePtrDisasmX64TestDisasmX64CheckOutputSSSE3Test>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputSSSE3Test>::new_disasm_x64_test_disasm_x64_check_output_ssse3_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputSSSE3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1025)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1025), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1025), UniquePtrDisasmX64TestDisasmX64CheckOutputSSSE3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrDisasmX64TestDisasmX64CheckOutputSSSE3Test>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputSSSE3Test>::new_disasm_x64_test_disasm_x64_check_output_ssse3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10892,7 +10884,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSSE3_TEST_VTABLE: rt::Const<
     rt::VTable<DisasmX64TestDisasmX64CheckOutputSSSE3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DisasmX64TestDisasmX64CheckOutputSSSE3TestVtable {
         destroy: DisasmX64TestDisasmX64CheckOutputSSSE3Test::destroy,
         delete: |p0| unsafe {
@@ -12864,7 +12856,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSE4_1_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_disasm_x64_test_disasm_x64_check_output_sse4_1_test_test_info() {
     *DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSE4_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputSSE4_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1048)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1048), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1048), UniquePtrDisasmX64TestDisasmX64CheckOutputSSE4_1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DisasmX64TestDisasmX64CheckOutputSSE4_1Test>, UniquePtrDisasmX64TestDisasmX64CheckOutputSSE4_1Test>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputSSE4_1Test>::new_disasm_x64_test_disasm_x64_check_output_sse4_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputSSE4_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1048)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1048), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1048), UniquePtrDisasmX64TestDisasmX64CheckOutputSSE4_1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrDisasmX64TestDisasmX64CheckOutputSSE4_1Test>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputSSE4_1Test>::new_disasm_x64_test_disasm_x64_check_output_sse4_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12900,7 +12892,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSE4_1_TEST_VTABLE: rt::Const
     rt::VTable<DisasmX64TestDisasmX64CheckOutputSSE4_1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DisasmX64TestDisasmX64CheckOutputSSE4_1TestVtable {
         destroy: DisasmX64TestDisasmX64CheckOutputSSE4_1Test::destroy,
         delete: |p0| unsafe {
@@ -12978,7 +12970,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSE4_2_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_disasm_x64_test_disasm_x64_check_output_sse4_2_test_test_info() {
     *DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSE4_2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputSSE4_2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1185)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1185), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1185), UniquePtrDisasmX64TestDisasmX64CheckOutputSSE4_2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DisasmX64TestDisasmX64CheckOutputSSE4_2Test>, UniquePtrDisasmX64TestDisasmX64CheckOutputSSE4_2Test>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputSSE4_2Test>::new_disasm_x64_test_disasm_x64_check_output_sse4_2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputSSE4_2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1185)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1185), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1185), UniquePtrDisasmX64TestDisasmX64CheckOutputSSE4_2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrDisasmX64TestDisasmX64CheckOutputSSE4_2Test>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputSSE4_2Test>::new_disasm_x64_test_disasm_x64_check_output_sse4_2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13014,7 +13006,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_SSE4_2_TEST_VTABLE: rt::Const
     rt::VTable<DisasmX64TestDisasmX64CheckOutputSSE4_2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DisasmX64TestDisasmX64CheckOutputSSE4_2TestVtable {
         destroy: DisasmX64TestDisasmX64CheckOutputSSE4_2Test::destroy,
         delete: |p0| unsafe {
@@ -20109,7 +20101,7 @@ impl DisasmX64TestDisasmX64CheckOutputAVXTest {
             c"\"c5f96fa48b10270000   vmovdqa xmm4,[rbx+rcx*4+0x2710]\" == t.InstructionDecode()"
         );
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::vmovdqa_ymm_register_ymm_register(&raw mut (*t).assm, YMM4, YMM5);
+        Assembler::vmovdqa_2_ymm_registers(&raw mut (*t).assm, YMM4, YMM5);
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"c5fd6fe5             vmovdqa ymm4,ymm5".as_ptr(), {
@@ -20222,7 +20214,7 @@ impl DisasmX64TestDisasmX64CheckOutputAVXTest {
             c"\"c5fe7f848b10270000   vmovdqu [rbx+rcx*4+0x2710],ymm0\" == t.InstructionDecode()"
         );
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::vmovdqu_ymm_register_ymm_register(&raw mut (*t).assm, YMM4, YMM5);
+        Assembler::vmovdqu_2_ymm_registers(&raw mut (*t).assm, YMM4, YMM5);
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"c5fe7fec             vmovdqu ymm4,ymm5".as_ptr(), {
@@ -21670,7 +21662,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_AVX_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_disasm_x64_test_disasm_x64_check_output_avx_test_test_info() {
     *DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_AVX_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputAVX".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1203)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1203), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1203), UniquePtrDisasmX64TestDisasmX64CheckOutputAVXTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DisasmX64TestDisasmX64CheckOutputAVXTest>, UniquePtrDisasmX64TestDisasmX64CheckOutputAVXTest>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputAVXTest>::new_disasm_x64_test_disasm_x64_check_output_avx_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputAVX".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1203)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1203), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1203), UniquePtrDisasmX64TestDisasmX64CheckOutputAVXTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisasmX64TestDisasmX64CheckOutputAVXTest>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputAVXTest>::new_disasm_x64_test_disasm_x64_check_output_avx_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -21706,7 +21698,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_AVX_TEST_VTABLE: rt::Const<(
     rt::VTable<DisasmX64TestDisasmX64CheckOutputAVXTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DisasmX64TestDisasmX64CheckOutputAVXTestVtable {
         destroy: DisasmX64TestDisasmX64CheckOutputAVXTest::destroy,
         delete: |p0| unsafe {
@@ -21759,7 +21751,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_VNNI_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_disasm_x64_test_disasm_x64_check_output_vnni_test_test_info() {
     *DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_VNNI_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputVNNI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1537)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1537), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1537), UniquePtrDisasmX64TestDisasmX64CheckOutputVNNITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DisasmX64TestDisasmX64CheckOutputVNNITest>, UniquePtrDisasmX64TestDisasmX64CheckOutputVNNITest>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputVNNITest>::new_disasm_x64_test_disasm_x64_check_output_vnni_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputVNNI".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1537)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1537), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1537), UniquePtrDisasmX64TestDisasmX64CheckOutputVNNITest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisasmX64TestDisasmX64CheckOutputVNNITest>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputVNNITest>::new_disasm_x64_test_disasm_x64_check_output_vnni_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -21795,7 +21787,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_VNNI_TEST_VTABLE: rt::Const<(
     rt::VTable<DisasmX64TestDisasmX64CheckOutputVNNITestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DisasmX64TestDisasmX64CheckOutputVNNITestVtable {
         destroy: DisasmX64TestDisasmX64CheckOutputVNNITest::destroy,
         delete: |p0| unsafe {
@@ -21870,7 +21862,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_F16_C_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_disasm_x64_test_disasm_x64_check_output_f16_c_test_test_info() {
     *DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_F16_C_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputF16C".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1550)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1550), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1550), UniquePtrDisasmX64TestDisasmX64CheckOutputF16CTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DisasmX64TestDisasmX64CheckOutputF16CTest>, UniquePtrDisasmX64TestDisasmX64CheckOutputF16CTest>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputF16CTest>::new_disasm_x64_test_disasm_x64_check_output_f16_c_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64CheckOutputF16C".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1550)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1550), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1550), UniquePtrDisasmX64TestDisasmX64CheckOutputF16CTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisasmX64TestDisasmX64CheckOutputF16CTest>(TestFactoryImpl::<DisasmX64TestDisasmX64CheckOutputF16CTest>::new_disasm_x64_test_disasm_x64_check_output_f16_c_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -21906,7 +21898,7 @@ pub static DISASM_X64_TEST_DISASM_X64_CHECK_OUTPUT_F16_C_TEST_VTABLE: rt::Const<
     rt::VTable<DisasmX64TestDisasmX64CheckOutputF16CTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DisasmX64TestDisasmX64CheckOutputF16CTestVtable {
         destroy: DisasmX64TestDisasmX64CheckOutputF16CTest::destroy,
         delete: |p0| unsafe {
@@ -22054,7 +22046,7 @@ impl DisasmX64TestDisasmX64YMMRegisterTest {
         rt::check!(_cmp, v8_fatal, c"\"c4e2e5bccd           vfnmadd231pd ymm1,ymm3,ymm5\" == t.InstructionDecode()");
         // Short immediate instructions
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::vmovdqa_ymm_register_ymm_register(&raw mut (*t).assm, YMM0, YMM1);
+        Assembler::vmovdqa_2_ymm_registers(&raw mut (*t).assm, YMM0, YMM1);
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"c5fd6fc1             vmovdqa ymm0,ymm1".as_ptr(), {
@@ -22210,7 +22202,8 @@ impl DisasmX64TestDisasmX64YMMRegisterTest {
         rt::check!(_cmp, v8_fatal, c"\"c5fe5bda             vcvttps2dq ymm3,ymm2\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
         {
-            rt::local!(t_2 = Operand256::construct(RBX, RCX, ScaleFactor::Times4, 10000));
+            rt::local!(t_2, Operand256);
+            Operand256::construct(t_2, RBX, RCX, ScaleFactor::Times4, 10000);
             Assembler::vcvttps2dq_ymm_register_operand(&raw mut (*t).assm, YMM3, (*t_2).base);
         }
         let _cmp: bool = {
@@ -22505,7 +22498,7 @@ impl DisasmX64TestDisasmX64YMMRegisterTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"c4e27d19f1           vbroadcastsd ymm6,xmm1\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::vpbroadcastb::<Operand>(&raw mut (*t).assm, YMM3, {
+        Assembler::vpbroadcastb_ymm_register_operand(&raw mut (*t).assm, YMM3, {
             rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times4, 10000));
             *v
         });
@@ -22522,7 +22515,7 @@ impl DisasmX64TestDisasmX64YMMRegisterTest {
             c"\"c4e27d789c8b10270000 vpbroadcastb ymm3,[rbx+rcx*4+0x2710]\" == t.InstructionDecode()"
         );
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::vpbroadcastw::<XMMRegister>(&raw mut (*t).assm, YMM2, XMM3);
+        Assembler::vpbroadcastw_ymm_register_xmm_register(&raw mut (*t).assm, YMM2, XMM3);
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"c4e27d79d3           vpbroadcastw ymm2,xmm3".as_ptr(), {
@@ -22532,7 +22525,7 @@ impl DisasmX64TestDisasmX64YMMRegisterTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"c4e27d79d3           vpbroadcastw ymm2,xmm3\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::vpbroadcastd::<XMMRegister>(&raw mut (*t).assm, YMM7, XMM8);
+        Assembler::vpbroadcastd_xmm_register(&raw mut (*t).assm, YMM7, XMM8);
         let _cmp: bool = {
             rt::temp!(t_2, string);
             cmp_eq_impl_str(c"c4c27d58f8           vpbroadcastd ymm7,xmm8".as_ptr(), {
@@ -22542,7 +22535,7 @@ impl DisasmX64TestDisasmX64YMMRegisterTest {
         };
         rt::check!(_cmp, v8_fatal, c"\"c4c27d58f8           vpbroadcastd ymm7,xmm8\" == t.InstructionDecode()");
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
-        Assembler::vpbroadcastd::<Operand>(&raw mut (*t).assm, YMM9, {
+        Assembler::vpbroadcastd_operand(&raw mut (*t).assm, YMM9, {
             rt::local!(v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times4, 10000));
             *v
         });
@@ -22732,7 +22725,7 @@ pub static DISASM_X64_TEST_DISASM_X64_YMM_REGISTER_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_disasm_x64_test_disasm_x64_ymm_register_test_test_info() {
     *DISASM_X64_TEST_DISASM_X64_YMM_REGISTER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64YMMRegister".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1567)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1567), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1567), UniquePtrDisasmX64TestDisasmX64YMMRegisterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DisasmX64TestDisasmX64YMMRegisterTest>, UniquePtrDisasmX64TestDisasmX64YMMRegisterTest>(TestFactoryImpl::<DisasmX64TestDisasmX64YMMRegisterTest>::new_disasm_x64_test_disasm_x64_ymm_register_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisasmX64YMMRegister".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1567)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1567), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(), 1567), UniquePtrDisasmX64TestDisasmX64YMMRegisterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDisasmX64TestDisasmX64YMMRegisterTest>(TestFactoryImpl::<DisasmX64TestDisasmX64YMMRegisterTest>::new_disasm_x64_test_disasm_x64_ymm_register_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -22768,7 +22761,7 @@ pub static DISASM_X64_TEST_DISASM_X64_YMM_REGISTER_TEST_VTABLE: rt::Const<(
     rt::VTable<DisasmX64TestDisasmX64YMMRegisterTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DisasmX64TestDisasmX64YMMRegisterTestVtable {
         destroy: DisasmX64TestDisasmX64YMMRegisterTest::destroy,
         delete: |p0| unsafe {

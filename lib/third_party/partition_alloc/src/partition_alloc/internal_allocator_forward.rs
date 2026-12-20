@@ -4,10 +4,12 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/internal_allocator_forward.h
 
+use std::marker::PhantomData;
+
 /// A class that meets C++ named requirements, Allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InternalAllocator<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }

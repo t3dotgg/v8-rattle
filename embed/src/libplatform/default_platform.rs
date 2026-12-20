@@ -157,7 +157,7 @@ unsafe extern "C" fn default_platform_vtable_post_delayed_task_on_worker_thread_
 
 pub static DEFAULT_PLATFORM_VTABLE: rt::Const<(rt::VTable<DefaultPlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DefaultPlatformVtable {
         destroy: default_platform_vtable_destroy,
         delete: default_platform_vtable_delete,
@@ -226,10 +226,7 @@ pub unsafe fn new_default_platform(
     }
     thread_pool_size = get_actual_thread_pool_size(thread_pool_size);
     rt::scoped!(unique_ptr<DefaultPlatform, default_delete<DefaultPlatform>>, platform = make_unique_default_platform_ref(thread_pool_size, idle_task_support, &raw mut tracing_controller, &raw mut priority_mode));
-    unique_ptr::<Platform, default_delete<Platform>>::from_unique_ptr::<
-        unique_ptr<DefaultPlatform, default_delete<DefaultPlatform>>,
-        DefaultPlatform,
-    >(&raw mut platform)
+    unique_ptr::<Platform, default_delete<Platform>>::from_unique_ptr(&raw mut platform)
 }
 
 pub unsafe fn new_single_threaded_default_platform_for_cxx(i0: usize, i1: usize, i2: usize) -> usize {
@@ -254,10 +251,7 @@ pub unsafe fn new_single_threaded_default_platform(
         enable_in_process_stack_dumping();
     }
     rt::scoped!(unique_ptr<DefaultPlatform, default_delete<DefaultPlatform>>, platform = make_unique_default_platform(0, idle_task_support, &raw mut tracing_controller));
-    unique_ptr::<Platform, default_delete<Platform>>::from_unique_ptr::<
-        unique_ptr<DefaultPlatform, default_delete<DefaultPlatform>>,
-        DefaultPlatform,
-    >(&raw mut platform)
+    unique_ptr::<Platform, default_delete<Platform>>::from_unique_ptr(&raw mut platform)
 }
 
 pub unsafe fn new_default_job_handle_for_cxx(i0: usize, i1: usize, i2: usize, i3: usize) -> usize {
@@ -282,21 +276,18 @@ pub unsafe fn new_default_job_handle(
     mut num_worker_threads: usize,
 ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
     let _job_task = rt::guard(&raw mut job_task);
-    unique_ptr::<JobHandle, default_delete<JobHandle>>::from_unique_ptr::<
-        unique_ptr<DefaultJobHandle, default_delete<DefaultJobHandle>>,
-        DefaultJobHandle,
-    >(
-        &mut rt::scoped(make_unique_with_args_move_2::<shared_ptr<DefaultJobState>, DefaultJobHandle>(
-            &mut rt::scoped(make_shared_3::<
-                *mut Platform,
-                *mut unique_ptr<JobTask, default_delete<JobTask>>,
-                *mut TaskPriority,
-                *mut usize,
+    unique_ptr::<JobHandle, default_delete<JobHandle>>::from_unique_ptr(
+        &mut rt::scoped(make_unique_with_args_move_2::<DefaultJobHandle, _>(
+            &mut rt::scoped(make_shared_with_4_args::<
                 DefaultJobState,
-                *mut Platform,
                 unique_ptr<JobTask, default_delete<JobTask>>,
                 *mut TaskPriority,
                 *mut usize,
+                _,
+                _,
+                _,
+                _,
+                *mut Platform,
             >(platform, &raw mut job_task, &raw mut priority, &raw mut num_worker_threads))
             .0,
         ))
@@ -350,98 +341,6 @@ pub unsafe fn notify_isolate_shutdown(platform: *mut Platform, isolate: *mut Iso
 }
 
 impl DefaultPlatform {
-    pub unsafe fn construct(
-        this: *mut Self,
-        thread_pool_size: i32,
-        idle_task_support: IdleTaskSupport,
-        mut tracing_controller: unique_ptr<TracingController, default_delete<TracingController>>,
-        priority_mode: PriorityMode,
-    ) {
-        let _tracing_controller = rt::guard(&raw mut tracing_controller);
-        *(this as *mut Platform) = Platform::new();
-        (*this).base.vptr = rt::table!(DEFAULT_PLATFORM_VTABLE);
-        Mutex::construct(&raw mut (*this).lock);
-        (*this).thread_pool_size = thread_pool_size;
-        (*this).idle_task_support = idle_task_support;
-        (*this).worker_threads_task_runners = [
-            <shared_ptr<DefaultWorkerThreadsTaskRunner>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
-            <shared_ptr<DefaultWorkerThreadsTaskRunner>>::new(),
-            <shared_ptr<DefaultWorkerThreadsTaskRunner>>::new(),
-        ];
-        MapDefaultForegroundTaskRunner::construct(&raw mut (*this).foreground_task_runner_map);
-        (*this).tracing_controller =
-            unique_ptr::<TracingController, default_delete<TracingController>>::new_move(&raw mut tracing_controller);
-        (*this).page_allocator = {
-            unique_ptr::<PageAllocator, default_delete<PageAllocator>>::from_unique_ptr::<
-                unique_ptr<page_allocator::PageAllocator, default_delete<page_allocator::PageAllocator>>,
-                page_allocator::PageAllocator,
-            >(&mut rt::scoped(make_unique_2::<page_allocator::PageAllocator>()).0)
-        };
-        DefaultThreadIsolatedAllocator::construct(&raw mut (*this).thread_isolated_allocator);
-        (*this).priority_mode = priority_mode;
-        (*this).time_function_for_testing = None;
-        if !(*this).tracing_controller.to_bool() {
-            let controller =
-                rt::operator_new(size_of::<v8_tracing::TracingController>()) as *mut v8_tracing::TracingController;
-            v8_tracing::TracingController::construct(controller);
-            v8_tracing::TracingController::initialize(controller, std::ptr::null_mut::<TraceBuffer>());
-            unique_ptr::<TracingController, default_delete<TracingController>>::reset_tracing_controller(
-                &raw mut (*this).tracing_controller,
-                controller as *mut TracingController,
-            );
-        }
-        if (*this).thread_pool_size > 0 {
-            Self::ensure_background_task_runner_initialized(this);
-        }
-    }
-
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(DEFAULT_PLATFORM_VTABLE);
-        {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
-            if (*this).worker_threads_task_runners[0].to_bool() {
-                let mut i: i32 = 0;
-                while i < Self::num_worker_runners(this) {
-                    DefaultWorkerThreadsTaskRunner::terminate(
-                        (*(&raw mut (*this).worker_threads_task_runners
-                            as *mut shared_ptr<DefaultWorkerThreadsTaskRunner>)
-                            .offset(i as isize))
-                        .arrow(),
-                    );
-                    i += 1;
-                }
-            }
-            let mut begin = MapDefaultForegroundTaskRunner::begin_mut(&raw mut (*this).foreground_task_runner_map);
-            let end = MapDefaultForegroundTaskRunner::end_mut(&raw mut (*this).foreground_task_runner_map);
-            while ne::<*mut Isolate, shared_ptr<DefaultForegroundTaskRunner>, TreeNodeDefaultForegroundTaskRunner>(
-                begin, end,
-            ) {
-                let it = __map_iterator::<TreeIteratorDefaultForegroundTaskRunner>::deref(&raw const begin)
-                    as *const pair<*mut Isolate, shared_ptr<DefaultForegroundTaskRunner>>;
-                DefaultForegroundTaskRunner::terminate((*it).second.arrow());
-                __map_iterator::<TreeIteratorDefaultForegroundTaskRunner>::inc(&raw mut begin);
-            }
-        }
-        DefaultThreadIsolatedAllocator::destroy(&raw mut (*this).thread_isolated_allocator);
-        unique_ptr::<PageAllocator, default_delete<PageAllocator>>::destroy_page_allocator(
-            &raw mut (*this).page_allocator,
-        );
-        unique_ptr::<TracingController, default_delete<TracingController>>::destroy_tracing_controller(
-            &raw mut (*this).tracing_controller,
-        );
-        MapDefaultForegroundTaskRunner::destroy::<TreeNodeDefaultForegroundTaskRunner, ()>(
-            &raw mut (*this).foreground_task_runner_map,
-        );
-        rt::destroy_array(
-            &raw mut (*this).worker_threads_task_runners as *mut shared_ptr<DefaultWorkerThreadsTaskRunner>,
-            rt::len(&raw const (*this).worker_threads_task_runners),
-        );
-        Mutex::destroy(&raw mut (*this).lock);
-        Platform::destroy(this as *mut Platform);
-    }
-}
-
-impl DefaultPlatform {
     pub unsafe fn pump_message_loop(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -454,26 +353,20 @@ impl DefaultPlatform {
         );
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
-            let it = MapDefaultForegroundTaskRunner::find_mut_2(
+            let it = MapDefaultForegroundTaskRunner::find_mut(
                 &raw mut (*this).foreground_task_runner_map,
                 &raw const isolate,
             );
-            if eq::<*mut Isolate, shared_ptr<DefaultForegroundTaskRunner>, TreeNodeDefaultForegroundTaskRunner>(
-                it,
-                MapDefaultForegroundTaskRunner::end_mut(&raw mut (*this).foreground_task_runner_map),
-            ) {
+            if eq(it, MapDefaultForegroundTaskRunner::end_mut(&raw mut (*this).foreground_task_runner_map)) {
                 return failed_result;
             }
-            <shared_ptr<DefaultForegroundTaskRunner>>::assign(
-                &raw mut task_runner,
-                (*__map_iterator::<TreeIteratorDefaultForegroundTaskRunner>::arrow(&raw const it)).second,
-            );
+            shared_ptr::assign(&raw mut task_runner, (*__map_iterator::arrow(&raw const it)).second);
         }
         rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = DefaultForegroundTaskRunner::pop_task_from_queue(task_runner.arrow(), wait_for_work));
         if !task.to_bool() {
             return failed_result;
         }
-        rt::object!(scope = RunTaskScope::construct(<shared_ptr<DefaultForegroundTaskRunner>>::new_copy(task_runner)));
+        rt::object!(scope = RunTaskScope::construct(shared_ptr::new_copy(task_runner)));
         let object = task.arrow();
         ((**(object as *const *const TaskVtable)).run)(object);
         true
@@ -486,8 +379,8 @@ impl DefaultPlatform {
         );
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
-            if eq::<*mut Isolate, shared_ptr<DefaultForegroundTaskRunner>, TreeNodeDefaultForegroundTaskRunner>(
-                MapDefaultForegroundTaskRunner::find_mut_2(
+            if eq(
+                MapDefaultForegroundTaskRunner::find_mut(
                     &raw mut (*this).foreground_task_runner_map,
                     &raw const isolate,
                 ),
@@ -495,9 +388,9 @@ impl DefaultPlatform {
             ) {
                 return;
             }
-            <shared_ptr<DefaultForegroundTaskRunner>>::assign(
+            shared_ptr::assign(
                 &raw mut task_runner,
-                *MapDefaultForegroundTaskRunner::index_copy_default_foreground_task_runner(
+                *MapDefaultForegroundTaskRunner::index_copy(
                     &raw mut (*this).foreground_task_runner_map,
                     &raw const isolate,
                 ),
@@ -513,9 +406,7 @@ impl DefaultPlatform {
             if !task.to_bool() {
                 return;
             }
-            rt::object!(
-                scope = RunTaskScope::construct(<shared_ptr<DefaultForegroundTaskRunner>>::new_copy(task_runner))
-            );
+            rt::object!(scope = RunTaskScope::construct(shared_ptr::new_copy(task_runner)));
             let object = task.arrow();
             ((**(object as *const *const IdleTaskVtable)).run)(object, deadline_in_seconds);
         }
@@ -536,20 +427,9 @@ impl DefaultPlatform {
         new_default_job_handle(
             this as *mut Platform,
             priority,
-            unique_ptr::<JobTask, default_delete<JobTask>>::new_move(&raw mut job_task),
+            unique_ptr::new_move(&raw mut job_task),
             num_worker_threads,
         )
-    }
-
-    pub unsafe fn set_tracing_controller(
-        this: *mut Self,
-        mut tracing_controller: unique_ptr<TracingController, default_delete<TracingController>>,
-    ) {
-        let _tracing_controller = rt::guard(&raw mut tracing_controller);
-        unique_ptr::<TracingController, default_delete<TracingController>>::assign_move_tracing_controller(
-            &raw mut (*this).tracing_controller,
-            &raw mut tracing_controller,
-        );
     }
 
     pub unsafe fn get_stack_trace_printer(this: *mut Self) -> Option<unsafe extern "C" fn()> {

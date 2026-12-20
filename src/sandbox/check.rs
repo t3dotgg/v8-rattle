@@ -13,16 +13,12 @@ pub(crate) use sbxcheck;
 
 macro_rules! sbxcheck_eq {
     ($lhs:expr, $rhs:expr, $text:literal) => {
-        let _cmp = crate::src::base::logging::cmp_eq_impl_tagged::<
-            crate::src::objects::bytecode_array::BytecodeArray,
-            crate::src::objects::bytecode_array::BytecodeArray,
-        >($lhs, $rhs);
+        let _cmp = crate::src::base::logging::cmp_eq_impl_tagged($lhs, $rhs);
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
 }
 pub(crate) use sbxcheck_eq;
 
-#[cfg(not(feature = "libv8.so"))]
 macro_rules! sbxcheck_ge {
     ($lhs:expr, $rhs:expr, $text:literal) => {
         let _cmp = crate::src::copies::base::logging::cmp_ge_impl_i32($lhs, $rhs);
@@ -33,15 +29,20 @@ macro_rules! sbxcheck_ge {
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, c"length >= 2");
     };
 }
-#[cfg(not(feature = "libv8.so"))]
 pub(crate) use sbxcheck_ge;
+
+macro_rules! sbxcheck_lt {
+    ($lhs:expr, $rhs:expr, $text:literal) => {
+        let _cmp = crate::src::base::logging::cmp_lt_impl_lhs($lhs, $rhs);
+        rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
+    };
+}
+pub(crate) use sbxcheck_lt;
 
 macro_rules! sbxcheck_le {
     ($lhs:expr) => {
-        let _cmp = crate::src::base::logging::cmp_le_impl_i32_lhs::<usize>(
-            $lhs,
-            crate::src::maglev::maglev_ir::NodeBase::MAX_INPUTS,
-        );
+        let _cmp =
+            crate::src::base::logging::cmp_le_impl_i32_lhs($lhs, crate::src::maglev::maglev_ir::NodeBase::MAX_INPUTS);
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, c"input_count <= kMaxInputs");
     };
     ($lhs:expr, $rhs:expr, $text:literal) => {
@@ -65,9 +66,3 @@ macro_rules! sbxcheck_bounds {
     };
 }
 pub(crate) use sbxcheck_bounds;
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../embed/src/sandbox/check.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

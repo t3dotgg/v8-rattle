@@ -27,6 +27,6 @@ impl rt::Destroy for VectorStrPairI32 {
 impl rt::Destroy for vector<*mut CodeAssemblerLabel, allocator<*mut CodeAssemblerLabel>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut vector<*mut CodeAssemblerLabel, allocator<*mut CodeAssemblerLabel>>) {
-        vector::<*mut CodeAssemblerLabel, allocator<*mut CodeAssemblerLabel>>::destroy(this)
+        vector::destroy(this)
     }
 }

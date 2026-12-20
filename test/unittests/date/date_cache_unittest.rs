@@ -4,6 +4,7 @@
 //
 // From test/unittests/date/date-cache-unittest.cc
 
+use std::ptr;
 use crate::imports::{adopt_default, create_enumeration, create_time_zone};
 use crate::lib::memory::{
     UniquePtrDateCacheAdoptDefaultFirstTest, UniquePtrDateCacheAdoptDefaultMixedTest, allocator, default_delete,
@@ -47,7 +48,7 @@ impl AdoptDefaultThread {
     #[inline]
     pub unsafe fn run(this: *mut Self) {
         rt::printf(c"AdoptDefaultThread Start\n".as_ptr(), rt::va!());
-        rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, timezones = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_p(create_enumeration()));
+        rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, timezones = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_ptr(create_enumeration()));
         let mut status = U_ZERO_ERROR;
         let object = timezones.arrow();
         let timezone: *const UnicodeString =
@@ -75,7 +76,7 @@ impl rt::Destroy for AdoptDefaultThread {
 pub static ADOPT_DEFAULT_THREAD_VTABLE: rt::Const<(rt::VTable<AdoptDefaultThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AdoptDefaultThreadVtable {
             destroy: AdoptDefaultThread::destroy,
             delete: |p0| unsafe {
@@ -133,7 +134,7 @@ impl rt::Destroy for GetLocalOffsetFromOSThread {
 pub static GET_LOCAL_OFFSET_FROM_OS_THREAD_VTABLE: rt::Const<(rt::VTable<GetLocalOffsetFromOSThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GetLocalOffsetFromOSThreadVtable {
             destroy: GetLocalOffsetFromOSThread::destroy,
             delete: |p0| unsafe {
@@ -189,7 +190,7 @@ impl rt::Destroy for LocalTimezoneThread {
 pub static LOCAL_TIMEZONE_THREAD_VTABLE: rt::Const<(rt::VTable<LocalTimezoneThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LocalTimezoneThreadVtable {
             destroy: LocalTimezoneThread::destroy,
             delete: |p0| unsafe {
@@ -235,12 +236,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AdoptDefaultFirst".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -258,10 +259,7 @@ pub unsafe fn start_test_info() {
                 61,
             ),
             UniquePtrDateCacheAdoptDefaultFirstTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DateCacheAdoptDefaultFirstTest>,
-                    UniquePtrDateCacheAdoptDefaultFirstTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDateCacheAdoptDefaultFirstTest>(
                     TestFactoryImpl::<DateCacheAdoptDefaultFirstTest>::new_date_cache_adopt_default_first_test(),
                 ))
                 .0,
@@ -295,7 +293,7 @@ pub struct DateCacheAdoptDefaultFirstTestVtable {
 pub static DATE_CACHE_ADOPT_DEFAULT_FIRST_TEST_VTABLE: rt::Const<(rt::VTable<DateCacheAdoptDefaultFirstTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DateCacheAdoptDefaultFirstTestVtable {
             destroy: DateCacheAdoptDefaultFirstTest::destroy,
             delete: |p0| unsafe {
@@ -342,12 +340,12 @@ pub static DATE_CACHE_ADOPT_DEFAULT_MIXED_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_date_cache_adopt_default_mixed_test_test_info() {
     *DATE_CACHE_ADOPT_DEFAULT_MIXED_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AdoptDefaultMixed".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -365,10 +363,7 @@ pub unsafe fn start_date_cache_adopt_default_mixed_test_test_info() {
                 84,
             ),
             UniquePtrDateCacheAdoptDefaultMixedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DateCacheAdoptDefaultMixedTest>,
-                    UniquePtrDateCacheAdoptDefaultMixedTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDateCacheAdoptDefaultMixedTest>(
                     TestFactoryImpl::<DateCacheAdoptDefaultMixedTest>::new_date_cache_adopt_default_mixed_test(),
                 ))
                 .0,
@@ -402,7 +397,7 @@ pub struct DateCacheAdoptDefaultMixedTestVtable {
 pub static DATE_CACHE_ADOPT_DEFAULT_MIXED_TEST_VTABLE: rt::Const<(rt::VTable<DateCacheAdoptDefaultMixedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DateCacheAdoptDefaultMixedTestVtable {
             destroy: DateCacheAdoptDefaultMixedTest::destroy,
             delete: |p0| unsafe {

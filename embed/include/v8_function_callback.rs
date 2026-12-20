@@ -19,21 +19,5 @@ pub struct FunctionCallbackInfo<T> {
     /// Define the array size as 1 to make it clear that we are going to access
     /// it out-of-bounds from both sides anyway.
     pub values: [usize; 1],
-    pub _of: std::marker::PhantomData<T>,
-}
-
-rt::forward!(ReturnValue<Value> as Set<f64>: set(this: *mut Self, i: f64) = ReturnValue::<Value>::set_f64);
-
-impl<T: Copy> Set<i32> for ReturnValue<T> {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, i: i32) { ReturnValue::<T>::set_i32(this, i) }
-}
-
-rt::forward!(ReturnValue<Value> as Set<isize>: set(this: *mut Self, i: isize) = ReturnValue::<Value>::set_isize);
-
-rt::forward!(ReturnValue<Value> as Set<u32>: set(this: *mut Self, i: u32) = ReturnValue::<Value>::set_u32);
-
-impl<T: Copy> Set<bool> for ReturnValue<T> {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, value: bool) { ReturnValue::<T>::set_bool(this, value) }
+    pub _of: PhantomData<T>,
 }

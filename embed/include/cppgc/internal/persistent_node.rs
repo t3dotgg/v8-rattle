@@ -36,7 +36,7 @@ impl PersistentRegionBase {
         owner: *mut rt::c_void,
         trace: Option<unsafe extern "C" fn(*mut RootVisitor, *const rt::c_void)>,
     ) -> *mut PersistentNode {
-        let mut node: *mut PersistentNode = std::ptr::null_mut::<PersistentNode>();
+        let mut node: *mut PersistentNode = ptr::null_mut();
         if !(*this).free_list_head.is_null() {
             node = (*this).free_list_head;
             (*this).free_list_head = PersistentNode::free_list_next((*this).free_list_head);

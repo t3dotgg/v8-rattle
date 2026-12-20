@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/turboshaft/opmask-unittest.cc
 
+use std::ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{UniquePtrOpmaskTestFullMaskTest, UniquePtrOpmaskTestPartialMaskTest, allocator, make_unique};
 use crate::lib::string::string;
@@ -89,7 +90,7 @@ pub struct OpmaskTestVtable {
 
 pub static OPMASK_TEST_VTABLE: rt::Const<(rt::VTable<OpmaskTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OpmaskTestVtable {
         destroy: OpmaskTest::destroy,
         delete: |p0| unsafe {
@@ -427,12 +428,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OpmaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"OpmaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FullMask".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -450,11 +451,10 @@ pub unsafe fn start_test_info() {
                 80,
             ),
             UniquePtrOpmaskTestFullMaskTest::release(
-                &mut rt::scoped(
-                    make_unique::<TestFactoryImpl<OpmaskTestFullMaskTest>, UniquePtrOpmaskTestFullMaskTest>(
-                        TestFactoryImpl::<OpmaskTestFullMaskTest>::new_opmask_test_full_mask_test(),
-                    ),
-                )
+                &mut rt::scoped(make_unique::<_, UniquePtrOpmaskTestFullMaskTest>(TestFactoryImpl::<
+                    OpmaskTestFullMaskTest,
+                >::new_opmask_test_full_mask_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -486,7 +486,7 @@ pub struct OpmaskTestFullMaskTestVtable {
 pub static OPMASK_TEST_FULL_MASK_TEST_VTABLE: rt::Const<(rt::VTable<OpmaskTestFullMaskTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OpmaskTestFullMaskTestVtable {
             destroy: OpmaskTestFullMaskTest::destroy,
             delete: |p0| unsafe {
@@ -524,7 +524,7 @@ impl OpmaskTestPartialMaskTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Operation::is_op_mask_t::<
+                            assertion_result: AssertionResult::from_bool_2(Operation::is_op_mask_t::<
                                 { OP_MASK_T_MASK_281470681743615 },
                                 { OP_MASK_T_VALUE_82 },
                             >(
@@ -545,7 +545,7 @@ impl OpmaskTestPartialMaskTest {
                                 TestPartResultType::FatalFailure,
                                 string_view::of(c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc"),
                                 115,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_3.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -565,7 +565,7 @@ impl OpmaskTestPartialMaskTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Operation::is_op_mask_t::<
+                            assertion_result: AssertionResult::from_bool_2(Operation::is_op_mask_t::<
                                 { OP_MASK_T_MASK_281470681743615 },
                                 { OP_MASK_T_VALUE },
                             >(
@@ -586,7 +586,7 @@ impl OpmaskTestPartialMaskTest {
                                 TestPartResultType::FatalFailure,
                                 string_view::of(c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc"),
                                 116,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_3.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -627,7 +627,7 @@ impl OpmaskTestPartialMaskTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Operation::is_op_mask_t::<
+                            assertion_result: AssertionResult::from_bool_2(Operation::is_op_mask_t::<
                                 { OP_MASK_T_MASK_281470681743615 },
                                 { OP_MASK_T_VALUE },
                             >(
@@ -648,7 +648,7 @@ impl OpmaskTestPartialMaskTest {
                                 TestPartResultType::FatalFailure,
                                 string_view::of(c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc"),
                                 122,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_3.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -674,12 +674,12 @@ pub static OPMASK_TEST_PARTIAL_MASK_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_opmask_test_partial_mask_test_test_info() {
     *OPMASK_TEST_PARTIAL_MASK_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OpmaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"OpmaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"PartialMask".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -697,11 +697,8 @@ pub unsafe fn start_opmask_test_partial_mask_test_test_info() {
                 112,
             ),
             UniquePtrOpmaskTestPartialMaskTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OpmaskTestPartialMaskTest>,
-                    UniquePtrOpmaskTestPartialMaskTest,
-                >(
-                    TestFactoryImpl::<OpmaskTestPartialMaskTest>::new_opmask_test_partial_mask_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrOpmaskTestPartialMaskTest>(
+                    TestFactoryImpl::<OpmaskTestPartialMaskTest>::new_opmask_test_partial_mask_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -734,7 +731,7 @@ pub struct OpmaskTestPartialMaskTestVtable {
 pub static OPMASK_TEST_PARTIAL_MASK_TEST_VTABLE: rt::Const<(rt::VTable<OpmaskTestPartialMaskTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OpmaskTestPartialMaskTestVtable {
             destroy: OpmaskTestPartialMaskTest::destroy,
             delete: |p0| unsafe {

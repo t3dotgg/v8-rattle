@@ -20,7 +20,7 @@ impl VirtualMemory {
         hint: *mut rt::c_void,
     ) {
         (*this).page_allocator = page_allocator;
-        (*this).start = std::ptr::null_mut::<rt::c_void>();
+        (*this).start = ptr::null_mut();
         (*this).size = 0;
         let page_size: usize = ((**((*this).page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(
             (*this).page_allocator,

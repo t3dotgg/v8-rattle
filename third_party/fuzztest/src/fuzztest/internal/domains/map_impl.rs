@@ -14,33 +14,32 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/map_impl.h
 
-use crate::include::v8_maybe;
-use crate::include::v8_maybe::NewWithZone;
+use std::marker::PhantomData;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::functional;
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::array::array;
-use crate::lib::functional::{Assign, Destroy, NewCopy, __policy_func, __policy_storage, invoke_5};
+use crate::lib::functional::{Assign, Destroy, NewCopy, __policy_func, __policy_storage, invoke_4};
 use crate::lib::json::value::Value;
 use crate::lib::list::{CreateNode, DeleteNode, __list_imp, list};
 use crate::lib::map::MapValueString;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{
     NULLOPT, OptionalCopyableAnyTuple, OptionalElementOfImplCorpusTypeTupleU8U8,
-    OptionalElementOfImplCorpusTypeTuple_2, OptionalElementOfImplCorpusTypeVariant_3, OptionalFlag, OptionalFlagTuple,
-    OptionalI32Array, OptionalI32Tuple, OptionalI32TupleI32, OptionalI8Tuple_2,
-    OptionalMoveBaseElementOfImplCorpusTypeTuple, OptionalMoveBaseElementOfImplCorpusTypeVariant,
-    OptionalMoveBaseStringDictionaryEntry, OptionalMoveBaseTrue, OptionalStorageBaseI32Array,
-    OptionalStorageBaseI32TupleArray, OptionalStringTupleI8, OptionalTupleVariantList_2, OptionalU32Tuple,
-    __optional_copy_base, __optional_destruct_base, __optional_move_base, optional, optional_2,
+    OptionalElementOfImplCorpusTypeTuple_2, OptionalElementOfImplCorpusTypeVariant_3, OptionalI32Array,
+    OptionalI32Tuple, OptionalI32TupleI32, OptionalI8Tuple_2, OptionalMoveBaseStringDictionaryEntry,
+    OptionalMoveBaseTrue, OptionalStorageBaseI32Array, OptionalStorageBaseI32TupleArray, OptionalStringTupleI8,
+    OptionalTupleVariantList_2, OptionalU32Tuple, __optional_copy_base, __optional_destruct_base, __optional_move_base,
+    optional, optional_2,
 };
 use crate::lib::split_buffer::__split_buffer;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::tuple::{
-    TupleAggregateOfImpl, TupleArray, TupleElementOfImplCorpusTypeVariantList, TupleFlagVariant, TupleI32InRangeImpl,
-    TupleI8Variant, TupleInRangeImpl, TupleList, TupleListList, TupleOneOfImpl, TupleOptional_2, TupleTuple,
-    TupleVariant, TupleVector, apply_init_closure, apply_init_closure_2, apply_move_3, apply_move_4, get_copy,
-    get_copy_0_8, get_copy_0_tuple, get_copy_0_tuple_2, get_copy_1_7, get_copy_1_tuple, get_copy_1_tuple_2,
+    TupleAggregateOfImpl, TupleArray, TupleElementOfImplCorpusTypeVariantList, TupleFlagVariant, TupleGenericKind,
+    TupleI32InRangeImpl, TupleI8Variant, TupleInRangeImpl, TupleList, TupleListList, TupleOneOfImpl, TupleOptional_2,
+    TupleTuple, TupleVariant, TupleVector, apply_init_closure, apply_init_closure_2, apply_move_3, apply_move_4,
+    get_copy, get_copy_0_8, get_copy_0_tuple, get_copy_0_tuple_2, get_copy_1_7, get_copy_1_tuple, get_copy_1_tuple_2,
     get_copy_2_2, get_copy_2_3, get_copy_aggregate_of_impl, get_copy_array, get_copy_in_range_impl,
     get_copy_list_tuple, get_copy_one_of_impl, get_copy_tuple_3, get_copy_variant, get_mut_0, get_mut_0_13,
     get_mut_0_2, get_mut_1, get_mut_1_13, get_mut_1_2, get_mut_2, get_mut_2_2, get_mut_3, get_mut_array,
@@ -48,9 +47,9 @@ use crate::lib::tuple::{
 };
 use crate::lib::type_traits::{CallWith3Args, CallWith3Inner, CallWithArgsAndArgs, CallWithAs, integral_constant};
 use crate::lib::variant::{
-    CopyAssignmentArrayType, CopyAssignmentElementOfImplCorpusType, UnionAvailable, UnionAvailable_3, UnionAvailable_4,
-    UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8, VariantElementOfImplCorpusType, __copy_assignment,
-    __copy_constructor, __traits, __traits_2, variant_2, variant_3,
+    CopyAssignmentArrayType, UnionAvailable, UnionAvailable_2, UnionAvailable_3, UnionElementOfImplCorpusTypeU32,
+    UnionFlag, UnionI8, VariantElementOfImplCorpusType, __copy_assignment, __copy_constructor, __traits, __traits_3,
+    variant_2, variant_3,
 };
 use crate::lib::vector::{VectorConstructTransaction, vector};
 use crate::src::base::flags::Flags;
@@ -60,7 +59,7 @@ use crate::src::common::simd128::Simd128;
 use crate::src::compiler::turboshaft::operations;
 use crate::src::copies::lib::tuple::TupleBool;
 use crate::src::copies::lib::vector::VectorBool;
-use crate::src::heap::memory_pool;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::regexp::regexp_flags::Flag;
 use crate::src::utils::boxed_float::Float32;
 use crate::src::wasm::value_type::Nullability;
@@ -77,7 +76,7 @@ use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::inter
     OneOfImplFlag, OneOfImplI8, OneOfImplU32,
 };
 use crate::test_::unittests::json::json_unittest::ArbitraryJsonPrimitiveClosure;
-use crate::test_::unittests::regexp::regexp_fuzzer::{ArbitraryBytesClosure, ArbitraryFlagsClosure};
+use crate::test_::unittests::regexp::regexp_fuzzer::{ArbitraryBytesClosure, ArbitraryFlagsClosure_2};
 use crate::test_::unittests::wasm::float32_cross_compiler_determinism_fuzztest::{
     ArbitraryFloat32Closure, ArbitraryFloat32Closure_2,
 };
@@ -96,9 +95,9 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::{
     aggregate_of_impl, container_of_impl, domain_base, domain_type_erasure,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    AggregateOfImplI32ArbitraryImpl, AggregateOfImplStringValue, AggregateOfImpl_2, ConstructBool, ConstructMove,
-    Destroy_2, FromValue, FromValueValue, GetI32Array, Init, Mutate, MutateCopyableAny, NewWithU, ValidateCorpusValue,
-    ValidateCorpusValueString,
+    AggregateOfImplI32ArbitraryImpl, AggregateOfImplStringValue, AggregateOfImpl_2, ConstructBool, ConstructCopyValue,
+    ConstructMove, Deref_2, Destroy_2, FromValue, FromValueValue, Init, Mutate, MutateCopyableAny,
+    NewWithScopesClosure, ValidateCorpusValue, ValidateCorpusValueString,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
     ArbitraryImpl, ArbitraryImplBool, ArbitraryImplF64, ArbitraryImplString,
@@ -106,50 +105,50 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_im
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
     AssociativeContainerOfImpl, ContainerOfImplBase, ContainerOfImplBaseI8CharTraits, GetValue, ParseCorpus,
     ParseCorpus_2, SequenceContainerOfImplBaseI8CharTraits, SequenceContainerOfImplBaseValue,
-    SequenceContainerOfImplI8ArbitraryImpl, SequenceContainerOfImplValue,
+    SequenceContainerOfImplI8ArbitraryImpl, SequenceContainerOfImplValue, ToBool,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
     DomainBase, DomainBaseArbitraryBinopStructureClosure, DomainBaseArbitrarySimdClosure, DomainBaseBoolArbitraryImpl,
     DomainBaseConstructorOfClosure, DomainBaseExtMulPairwiseTreeClosure, DomainBaseI32InRangeImpl,
-    DomainBaseU32ArbitraryImpl, DomainBaseU8InRangeImpl, FromValueWithValueI32Tuple, ReportBadSeedAndExit, ToCorpus,
-    WithSeeds,
+    DomainBaseU32ArbitraryImpl, DomainBaseU8InRangeImpl, FromValueWithValueTuple, HasProbabilityToReturnSeed,
+    HasProbabilityToReturnSeed_3, HasProbabilityToReturnSeed_4, HasProbabilityToReturnSeed_6, ReportBadSeedAndExit,
+    ToCorpus, WithSeeds,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
-    DomainModel, ParseCorpus_3, ParseCorpus_4,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{DomainModel, ParseCorpus_3};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImpl, ElementOfImplCorpusType,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::serialization_helpers::{
-    CallBool, ParseWithDomainTupleClosure, ParseWithDomainTupleClosureUsize, SerializeCorpus,
-    SerializeCorpusCopyableAny, parse_with_domain_tuple, parse_with_domain_tuple_num_type,
-    parse_with_domain_tuple_tuple, parse_with_domain_tuple_tuple_2, parse_with_domain_tuple_tuple_3,
-    parse_with_domain_tuple_tuple_4, parse_with_domain_tuple_tuple_5, serialize_with_domain_tuple,
-    serialize_with_domain_tuple_i32_array, serialize_with_domain_tuple_tuple, serialize_with_domain_tuple_tuple_2,
+    ParseWithDomainTupleClosure, SerializeCorpus, SerializeCorpusCopyableAny, parse_with_domain_tuple,
+    parse_with_domain_tuple_num_type, parse_with_domain_tuple_tuple, parse_with_domain_tuple_tuple_2,
+    parse_with_domain_tuple_tuple_3, parse_with_domain_tuple_tuple_4, parse_with_domain_tuple_tuple_5,
+    serialize_with_domain_tuple, serialize_with_domain_tuple_i32_array, serialize_with_domain_tuple_tuple,
+    serialize_with_domain_tuple_tuple_2,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::variant_of_impl::{
     VariantOfImplFunctionType, VariantOfImplGenericKind, VariantOfImplNumType,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
-    CallWith12I, CallWith12I_2, CallWith2I, CallWithIsAndIs, Call_2, apply_index_1, apply_index_13, apply_index_13_2,
-    apply_index_1_2, apply_index_3, apply_index_3_2, apply_index_get_value_closure, apply_index_get_value_closure_3,
-    apply_index_mutate_closure_1, apply_index_mutate_closure_1_56, apply_index_mutate_closure_1_57,
-    apply_index_mutate_closure_1_58, apply_index_mutate_closure_1_59, apply_index_mutate_closure_1_60,
-    apply_index_mutate_closure_1_61, apply_index_mutate_closure_1_62, apply_index_mutate_closure_1_63,
-    apply_index_mutate_closure_1_64, apply_index_mutate_closure_1_65, apply_index_mutate_closure_1_66,
-    apply_index_mutate_closure_1_67, apply_index_mutate_closure_1_68, apply_index_mutate_closure_3_21,
-    apply_index_mutate_closure_3_22, apply_index_mutate_closure_3_23, apply_index_validate_corpus_value_closure_1_2,
-    apply_index_validate_corpus_value_closure_1_35, apply_index_validate_corpus_value_closure_1_36,
-    apply_index_validate_corpus_value_closure_1_37, apply_index_validate_corpus_value_closure_1_38,
-    apply_index_validate_corpus_value_closure_1_39, apply_index_validate_corpus_value_closure_1_40,
-    apply_index_validate_corpus_value_closure_1_41, apply_index_validate_corpus_value_closure_1_42,
-    apply_index_validate_corpus_value_closure_1_43, apply_index_validate_corpus_value_closure_1_44,
-    apply_index_validate_corpus_value_closure_1_45, apply_index_validate_corpus_value_closure_1_46,
-    apply_index_validate_corpus_value_closure_1_47, apply_index_validate_corpus_value_closure_3_18,
-    apply_index_validate_corpus_value_closure_3_19, apply_index_validate_corpus_value_closure_3_20,
+    CallWith12Values, CallWith12Values_2, CallWith2Values, CallWithIsAndIs, Call_2, apply_index_1, apply_index_13,
+    apply_index_13_2, apply_index_1_2, apply_index_3, apply_index_3_2, apply_index_get_value_closure,
+    apply_index_get_value_closure_3, apply_index_mutate_closure_1, apply_index_mutate_closure_1_56,
+    apply_index_mutate_closure_1_57, apply_index_mutate_closure_1_58, apply_index_mutate_closure_1_59,
+    apply_index_mutate_closure_1_60, apply_index_mutate_closure_1_61, apply_index_mutate_closure_1_62,
+    apply_index_mutate_closure_1_63, apply_index_mutate_closure_1_64, apply_index_mutate_closure_1_65,
+    apply_index_mutate_closure_1_66, apply_index_mutate_closure_1_67, apply_index_mutate_closure_1_68,
+    apply_index_mutate_closure_3_21, apply_index_mutate_closure_3_22, apply_index_mutate_closure_3_23,
+    apply_index_validate_corpus_value_closure_1_2, apply_index_validate_corpus_value_closure_1_35,
+    apply_index_validate_corpus_value_closure_1_36, apply_index_validate_corpus_value_closure_1_37,
+    apply_index_validate_corpus_value_closure_1_38, apply_index_validate_corpus_value_closure_1_39,
+    apply_index_validate_corpus_value_closure_1_40, apply_index_validate_corpus_value_closure_1_41,
+    apply_index_validate_corpus_value_closure_1_42, apply_index_validate_corpus_value_closure_1_43,
+    apply_index_validate_corpus_value_closure_1_44, apply_index_validate_corpus_value_closure_1_45,
+    apply_index_validate_corpus_value_closure_1_46, apply_index_validate_corpus_value_closure_1_47,
+    apply_index_validate_corpus_value_closure_3_18, apply_index_validate_corpus_value_closure_3_19,
+    apply_index_validate_corpus_value_closure_3_20,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::printer::GetPrinter_2;
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
@@ -168,105 +167,33 @@ pub struct MapImpl<Mapper, Inner0, T, U, V, W = vector<T, allocator<T>>> {
     pub mapper: Mapper,
     pub inner: V,
     pub map_function_name: string_view,
-    pub _of: std::marker::PhantomData<(Inner0, T)>,
+    pub _of: PhantomData<(Inner0, T)>,
 }
 
 pub type MapImplBool =
     MapImpl<ArbitraryJsonPrimitiveClosure<bool>, ArbitraryImplBool, Value, TupleBool, TupleBoolArbitraryImpl>;
 
-impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy> MapImpl<Mapper, Inner0, T, U, V, vector<T, allocator<T>>> {
+impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy, W: Copy> MapImpl<Mapper, Inner0, T, U, V, W> {
     #[inline]
-    pub unsafe fn construct_copy_map_impl(this: *mut Self, other: *const Self)
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
         VectorConstructTransaction<U, allocator<U>, vector<U, allocator<U>>>: rt::Destroy,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+        __policy_func<unsafe fn(*mut W, *const __policy_storage)>: NewCopy,
         V: ConstructCopy,
     {
-        *(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>) = DomainBase::<
-            MapImpl<Mapper, Inner0, T, U, V, vector<T, allocator<T>>>,
+        *(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, W>) = DomainBase::<
+            MapImpl<Mapper, Inner0, T, U, V, W>,
             T,
             U,
             vector<U, allocator<U>>,
-            vector<T, allocator<T>>,
-        >::new_copy_map_impl(
-            other as *const DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>,
+            W,
+        >::new_copy_domain_base_4(
+            other as *const DomainBase<Self, T, U, vector<U, allocator<U>>, W>,
         );
         <V as ConstructCopy>::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
         (*this).map_function_name = (*other).map_function_name;
     }
 
-    #[inline]
-    pub unsafe fn init_bit_gen_ref_2<W: Copy>(this: *mut Self, mut prng: BitGenRef) -> U
-    where
-        __split_buffer<U>: rt::Destroy,
-        vector<T, allocator<T>>: rt::Destroy,
-        DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>: ReportBadSeedAndExit<T>,
-        Self: ValidateCorpusValue<U, (), (), (), (), ()>,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
-        *mut V: GetOperation<*mut Inner0, Inner0>,
-        U: NewWithU<W, W>,
-        Inner0: Init<W>,
-    {
-        let mut seed = DomainBase::<
-            MapImpl<Mapper, Inner0, T, U, V, vector<T, allocator<T>>>,
-            T,
-            U,
-            vector<U, allocator<U>>,
-            vector<T, allocator<T>>,
-        >::maybe_get_random_seed_bit_gen_ref_12(
-            this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>,
-            prng,
-        );
-        if seed.to_bool_2() {
-            return *optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::deref_mut(&raw mut seed);
-        }
-        apply_move_3::<MapImplInitClosure<Mapper, Inner0>, *mut V, U, *mut Inner0, Inner0, W>(
-            &mut MapImplInitClosure::<Mapper, Inner0> { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const U)
-    where
-        *mut IRObject: SerializeWithDomainTuple<V, U>,
-    {
-        <*mut IRObject as SerializeWithDomainTuple<V, U>>::serialize_with_domain_tuple(
-            ret,
-            &raw const (*this).inner,
-            v,
-        );
-    }
-}
-
-impl<T: Copy, Inner0: Copy, U: Copy, V: Copy> MapImpl<ArbitraryJsonPrimitiveClosure<T>, Inner0, Value, U, V> {
-    #[inline]
-    pub unsafe fn construct_move_arbitrary_json_primitive_closure(this: *mut Self, other: *mut Self)
-    where
-        V: NewMove,
-    {
-        *(this as *mut DomainBase<Self, Value, U>) =
-            <DomainBase<MapImpl<ArbitraryJsonPrimitiveClosure<T>, Inner0, Value, U, V>, Value, U>>::new_move(
-                other as *mut DomainBase<Self, Value, U>,
-            );
-        (*this).inner = <V as NewMove>::new_move(&raw mut (*other).inner);
-        (*this).map_function_name = (*other).map_function_name;
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, mapper: ArbitraryJsonPrimitiveClosure<T>, inner: *mut Inner0)
-    where
-        DomainModel<Self, Value>: rt::Destroy + domain_base::Construct<Self>,
-        V: New<Inner0>,
-    {
-        *(this as *mut DomainBase<Self, Value, U>) =
-            <DomainBase<MapImpl<ArbitraryJsonPrimitiveClosure<T>, Inner0, Value, U, V>, Value, U>>::new();
-        (*this).inner = <V as New<Inner0>>::new(inner);
-        (*this).map_function_name = string_view::new();
-    }
-}
-
-impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy, W: Copy> MapImpl<Mapper, Inner0, T, U, V, W> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
@@ -294,26 +221,6 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy, W: Copy> MapImpl<Map
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
-    where
-        VectorConstructTransaction<U, allocator<U>, vector<U, allocator<U>>>: rt::Destroy,
-        __policy_func<unsafe fn(*mut W, *const __policy_storage)>: NewCopy,
-        V: ConstructCopy,
-    {
-        *(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, W>) = DomainBase::<
-            MapImpl<Mapper, Inner0, T, U, V, W>,
-            T,
-            U,
-            vector<U, allocator<U>>,
-            W,
-        >::new_copy_domain_base_4(
-            other as *const DomainBase<Self, T, U, vector<U, allocator<U>>, W>,
-        );
-        <V as ConstructCopy>::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
-        (*this).map_function_name = (*other).map_function_name;
-    }
-
-    #[inline]
     pub unsafe fn construct_2(this: *mut Self, mapper: Mapper, inner: *mut Inner0)
     where
         DomainModel<Self, T>: rt::Destroy + domain_base::Construct<Self>,
@@ -329,9 +236,9 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy, W: Copy> MapImpl<Map
     #[inline]
     pub unsafe fn get_value(this: *const Self, v: *const U) -> T
     where
-        MapImplGetValueClosure<Self, U>: meta::Call<T, (), ()>,
+        MapImplGetValueClosure<Self, U>: meta::Call<T, (), (), ()>,
     {
-        apply_index_1::<MapImplGetValueClosure<MapImpl<Mapper, Inner0, T, U, V, W>, U>, T, (), ()>(
+        apply_index_1::<MapImplGetValueClosure<MapImpl<Mapper, Inner0, T, U, V, W>, U>, T, (), (), ()>(
             MapImplGetValueClosure::<MapImpl<Mapper, Inner0, T, U, V, W>, U> { this_: this, v },
         )
     }
@@ -341,7 +248,7 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy, W: Copy> MapImpl<Map
         this: *const Self,
         p1: *const T,
     ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>> {
-        optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::from_nullopt_t(NULLOPT)
+        optional_2::from_nullopt_t(NULLOPT)
     }
 
     #[inline]
@@ -359,21 +266,45 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy, W: Copy> MapImpl<Map
         obj: *const IRObject,
     ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
     where
-        U: NewWithU<X, X>,
+        U: NewWithScopesClosure<X, X>,
         IRObject: ToCorpus<X>,
-        *const V: GetI32Array<Inner0>,
+        *const V: aggregate_of_impl::Get<Inner0>,
     {
-        parse_with_domain_tuple_tuple_2::<V, U, Inner0, X, Y>(&raw const (*this).inner, obj, 0)
+        parse_with_domain_tuple_tuple_2::<Inner0, _, _, X, Y>(&raw const (*this).inner, obj, 0)
     }
 
     #[inline]
     pub unsafe fn serialize_corpus_2<X: Copy, Y: Copy>(ret: *mut IRObject, this: *const Self, v: *const U)
     where
         IRObject: serialization::New<X>,
-        *const V: GetI32Array<Inner0>,
+        *const V: aggregate_of_impl::Get<Inner0>,
         *const U: GetOperation<*const X, X>,
     {
-        serialize_with_domain_tuple_tuple::<V, U, Inner0, X, Y>(ret, &raw const (*this).inner, v);
+        serialize_with_domain_tuple_tuple::<Inner0, _, _, X, Y>(ret, &raw const (*this).inner, v);
+    }
+}
+
+impl<T: Copy, Inner0: Copy, U: Copy, V: Copy> MapImpl<ArbitraryJsonPrimitiveClosure<T>, Inner0, Value, U, V> {
+    #[inline]
+    pub unsafe fn construct_move_arbitrary_json_primitive_closure(this: *mut Self, other: *mut Self)
+    where
+        V: NewMove,
+    {
+        *(this as *mut DomainBase<Self, Value, U>) = DomainBase::new_move(other as *mut DomainBase<Self, Value, U>);
+        (*this).inner = <V as NewMove>::new_move(&raw mut (*other).inner);
+        (*this).map_function_name = (*other).map_function_name;
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, mapper: ArbitraryJsonPrimitiveClosure<T>, inner: *mut Inner0)
+    where
+        DomainModel<Self, Value>: rt::Destroy + domain_base::Construct<Self>,
+        V: New<Inner0>,
+    {
+        *(this as *mut DomainBase<Self, Value, U>) =
+            <DomainBase<MapImpl<ArbitraryJsonPrimitiveClosure<T>, Inner0, Value, U, V>, Value, U>>::new();
+        (*this).inner = <V as New<Inner0>>::new(inner);
+        (*this).map_function_name = string_view::new();
     }
 }
 
@@ -382,10 +313,9 @@ pub type MapImplF64 =
 
 impl MapImplF64 {
     #[inline]
-    pub unsafe fn construct_copy_arbitrary_json_primitive_closure(this: *mut Self, other: *const Self) {
-        *(this as *mut DomainBase<Self, Value, TupleF64>) = <DomainBase<Self, Value, TupleF64>>::new_copy_domain_base_4(
-            other as *const DomainBase<Self, Value, TupleF64>,
-        );
+    pub unsafe fn construct_copy_f64(this: *mut Self, other: *const Self) {
+        *(this as *mut DomainBase<Self, Value, TupleF64>) =
+            DomainBase::new_copy_domain_base_4(other as *const DomainBase<Self, Value, TupleF64>);
         (*this).inner = TupleF64ArbitraryImpl::new_copy(&raw const (*other).inner);
         (*this).map_function_name = (*other).map_function_name;
     }
@@ -428,65 +358,69 @@ pub type MapImplStringBasicString = MapImpl<
     TupleStringArbitraryImplString,
 >;
 
-impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy> MapImpl<Mapper, Inner0, T, U, V> {
+impl MapImplStringBasicString {
     #[inline]
-    pub unsafe fn construct_copy_map_impl_2(this: *mut Self, other: *const Self)
-    where
-        DomainBase<Self, T, U>: aggregate_of_impl::NewCopy,
-        V: aggregate_of_impl::ConstructCopy,
-    {
-        *(this as *mut DomainBase<Self, T, U>) =
-            <DomainBase<Self, T, U> as aggregate_of_impl::NewCopy>::new_copy(other as *const DomainBase<Self, T, U>);
-        <V as aggregate_of_impl::ConstructCopy>::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
+    pub unsafe fn construct_copy_string(this: *mut Self, other: *const Self) {
+        *(this as *mut DomainBase<Self, Value, TupleStringBasicStringI8>) =
+            DomainBase::new_copy_domain_base_2(other as *const DomainBase<Self, Value, TupleStringBasicStringI8>);
+        TupleStringArbitraryImplString::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
         (*this).map_function_name = (*other).map_function_name;
     }
 
+    #[inline]
+    pub unsafe fn get_value_arbitrary_json_primitive_closure(
+        ret: *mut Value,
+        this: *const Self,
+        v: *const TupleStringBasicStringI8,
+    ) {
+        apply_index_get_value_closure_3(
+            ret,
+            MapImplGetValueClosure::<Self, TupleStringBasicStringI8> { this_: this, v },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus_arbitrary_json_primitive_closure(
+        ret: *mut OptionalStringTupleI8,
+        this: *const Self,
+        obj: *const IRObject,
+    ) {
+        parse_with_domain_tuple_tuple_5::<
+            _,
+            _,
+            _,
+            string,
+            string,
+            ArbitraryImpl<i8>,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >(ret, &raw const (*this).inner, obj, 0);
+    }
+}
+
+impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy> MapImpl<Mapper, Inner0, T, U, V> {
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
         V: aggregate_of_impl::Destroy,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Destroy,
-        U: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        U: Dtor<(), (), (), 0, 0, 0>,
     {
         <V as aggregate_of_impl::Destroy>::destroy(&raw mut (*this).inner);
         <DomainBase<MapImpl<Mapper, Inner0, T, U, V>, T, U>>::destroy_2(this as *mut DomainBase<Self, T, U>);
     }
 
     #[inline]
-    pub unsafe fn init<W: Copy>(this: *mut Self, mut prng: BitGenRef) -> U
-    where
-        __split_buffer<U>: rt::Destroy,
-        vector<T, allocator<T>>: rt::Destroy,
-        DomainBase<Self, T, U>: ReportBadSeedAndExit<T>,
-        Self: ValidateCorpusValue<U, (), (), (), (), ()>,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
-        *mut V: GetOperation<*mut Inner0, Inner0>,
-        U: NewWithU<W, W>,
-        Inner0: Init<W>,
-    {
-        let mut seed = <DomainBase<MapImpl<Mapper, Inner0, T, U, V>, T, U>>::maybe_get_random_seed_bit_gen_ref_9::<
-            (),
-            (),
-        >(this as *mut DomainBase<Self, T, U>, prng);
-        if seed.to_bool_2() {
-            return *optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::deref_mut(&raw mut seed);
-        }
-        apply_move_3::<MapImplInitClosure<Mapper, Inner0>, *mut V, U, *mut Inner0, Inner0, W>(
-            &mut MapImplInitClosure::<Mapper, Inner0> { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn init_bit_gen_ref_3(ret: *mut U, this: *mut Self, mut prng: BitGenRef)
+    pub unsafe fn init_bit_gen_ref_2(ret: *mut U, this: *mut Self, mut prng: BitGenRef)
     where
         vector<T, allocator<T>>: rt::Destroy,
         optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>: rt::Destroy,
         DomainBase<Self, T, U>: WithSeeds<T, Self, (), ()>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        Self: HasProbabilityToReturnSeed<T, U>,
         U: NewWithZone<*const U, (), false, (), (), false>,
-        *mut V: GetOperation<*mut Inner0, Inner0>,
         MapImplInitClosure<Mapper, Inner0>: CallWithAs<U, *mut Inner0, Inner0>,
+        *mut V: GetOperation<*mut Inner0, Inner0>,
     {
         {
             let mut seed = rt::room::<optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>>();
@@ -506,9 +440,9 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy> MapImpl<Mapper, Inne
                 return;
             }
         }
-        apply_move_4::<U, MapImplInitClosure<Mapper, Inner0>, *mut V, *mut Inner0, Inner0>(
+        apply_move_3::<_, _, _, *mut Inner0, Inner0>(
             ret,
-            &mut MapImplInitClosure::<Mapper, Inner0> { prng: &raw mut prng, _of: std::marker::PhantomData },
+            &mut MapImplInitClosure::<Mapper, Inner0> { prng: &raw mut prng, _of: PhantomData },
             &raw mut (*this).inner,
         );
     }
@@ -518,7 +452,7 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy> MapImpl<Mapper, Inne
     where
         MapImplGetValueClosure<Self, U>: Call_2<T, W, (), ()>,
     {
-        apply_index_1_2::<T, MapImplGetValueClosure<MapImpl<Mapper, Inner0, T, U, V>, U>, W, (), ()>(
+        apply_index_1_2::<MapImplGetValueClosure<MapImpl<Mapper, Inner0, T, U, V>, U>, T, W, (), ()>(
             ret,
             MapImplGetValueClosure::<MapImpl<Mapper, Inner0, T, U, V>, U> { this_: this, v },
         );
@@ -529,10 +463,10 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy> MapImpl<Mapper, Inne
     where
         Mapper: CallWithBits<W, T>,
         Inner0: GetValue<X, W, ()>,
-        *const V: GetI32Array<Inner0>,
+        *const V: aggregate_of_impl::Get<Inner0>,
         *const U: GetOperation<*const X, X>,
     {
-        apply_index_get_value_closure::<Mapper, Inner0, T, U, V, W, X>(MapImplGetValueClosure::<
+        apply_index_get_value_closure::<_, _, _, _, _, W, X>(MapImplGetValueClosure::<
             MapImpl<Mapper, Inner0, T, U, V>,
             U,
         > {
@@ -547,25 +481,26 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy> MapImpl<Mapper, Inne
         this: *const Self,
         p1: *const T,
     ) {
-        *ret = optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::from_nullopt_t(NULLOPT);
+        *ret = optional_2::from_nullopt_t(NULLOPT);
     }
 
     #[inline]
-    pub unsafe fn parse_corpus_ir_object<W: Copy>(
+    pub unsafe fn parse_corpus_ir_object<W: Copy, X: Copy>(
         this: *const Self,
         obj: *const IRObject,
     ) -> optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>
     where
-        ParseWithDomainTupleClosureUsize<Inner0>: CallBool<W, U>,
-        Inner0: ParseCorpus<W>,
-        *const V: GetI32Array<Inner0>,
+        W: ToBool + Deref_2<X>,
+        U: NewWithScopesClosure<X, X>,
+        Inner0: ParseCorpus_2<W, (), ()>,
+        *const V: aggregate_of_impl::Get<Inner0>,
     {
-        parse_with_domain_tuple_tuple::<V, U, 1, Inner0, W, (), (), ()>(&raw const (*this).inner, obj, 0)
+        parse_with_domain_tuple_tuple::<_, _, 1, Inner0, W, X, _, _>(&raw const (*this).inner, obj, 0)
     }
 }
 
 pub type MapImplFlag = MapImpl<
-    ArbitraryFlagsClosure,
+    ArbitraryFlagsClosure_2,
     OneOfImplFlag,
     Flags<i32, i32, i32>,
     TupleFlagVariant,
@@ -685,7 +620,7 @@ impl MapImplWasmOpcode {
 
     #[inline]
     pub unsafe fn init(this: *mut Self, mut prng: BitGenRef) -> tuple_13<ElementOfImplCorpusType, u8, bool> {
-        let mut seed = DomainBaseExtMulPairwiseTreeClosure::maybe_get_random_seed_bit_gen_ref_7::<(), ()>(
+        let mut seed = DomainBaseExtMulPairwiseTreeClosure::maybe_get_random_seed_bit_gen_ref_5::<(), ()>(
             this as *mut DomainBaseExtMulPairwiseTreeClosure,
             prng,
         );
@@ -703,7 +638,7 @@ impl MapImplWasmOpcode {
         metadata: *const MutationMetadata,
         mut only_shrink: bool,
     ) {
-        apply_index_13::<MapImplMutateClosureWasmOpcode>(MapImplMutateClosureWasmOpcode {
+        apply_index_13(MapImplMutateClosureWasmOpcode {
             this_: this,
             val,
             prng: &raw mut prng,
@@ -717,10 +652,7 @@ impl MapImplWasmOpcode {
         this: *const Self,
         v: *const tuple_13<ElementOfImplCorpusType, u8, bool>,
     ) -> FuzzExtMulPairwiseTree {
-        apply_index_13_2::<MapImplGetValueClosureWasmOpcode, FuzzExtMulPairwiseTree>(MapImplGetValueClosureWasmOpcode {
-            this_: this,
-            v,
-        })
+        apply_index_13_2(MapImplGetValueClosureWasmOpcode { this_: this, v })
     }
 
     #[inline]
@@ -742,16 +674,7 @@ impl MapImplWasmOpcode {
 
     #[inline]
     pub unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalElementOfImplCorpusTypeTupleU8U8 {
-        parse_with_domain_tuple_tuple::<
-            tuple_13<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>,
-            tuple_13<ElementOfImplCorpusType, u8, bool>,
-            13,
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(&raw const (*this).inner, obj, 0)
+        parse_with_domain_tuple_tuple::<_, _, 13, _, _, _, _, _>(&raw const (*this).inner, obj, 0)
     }
 
     #[inline]
@@ -760,11 +683,7 @@ impl MapImplWasmOpcode {
         this: *const Self,
         v: *const tuple_13<ElementOfImplCorpusType, u8, bool>,
     ) {
-        serialize_with_domain_tuple::<
-            tuple_13<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>,
-            tuple_13<ElementOfImplCorpusType, u8, bool>,
-            13,
-        >(ret, &raw const (*this).inner, v);
+        serialize_with_domain_tuple::<_, _, 13>(ret, &raw const (*this).inner, v);
     }
 
     #[inline]
@@ -775,11 +694,7 @@ impl MapImplWasmOpcode {
     ) {
         ok_status(ret);
         let _result = rt::guard(ret);
-        apply_index_13::<MapImplValidateCorpusValueClosureWasmOpcode>(MapImplValidateCorpusValueClosureWasmOpcode {
-            result: ret,
-            this_: this,
-            corpus_value,
-        });
+        apply_index_13(MapImplValidateCorpusValueClosureWasmOpcode { result: ret, this_: this, corpus_value });
         core::mem::forget(_result);
     }
 }
@@ -794,11 +709,9 @@ pub type MapImplNumType = MapImpl<
 
 impl MapImplNumType {
     #[inline]
-    pub unsafe fn construct_copy_constructor_of_closure(this: *mut Self, other: *const Self) {
+    pub unsafe fn construct_copy_num_type_aggregate_of_impl(this: *mut Self, other: *const Self) {
         *(this as *mut DomainBase<Self, ValType, TupleTuple<tuple_1_4>>) =
-            <DomainBase<Self, ValType, TupleTuple<tuple_1_4>>>::new_copy_domain_base_4(
-                other as *const DomainBase<Self, ValType, TupleTuple<tuple_1_4>>,
-            );
+            DomainBase::new_copy_domain_base_4(other as *const DomainBase<Self, ValType, TupleTuple<tuple_1_4>>);
         TupleAggregateOfImpl::<AggregateOfImpl_2>::construct_copy_num_type(
             &raw mut (*this).inner,
             &raw const (*other).inner,
@@ -809,9 +722,7 @@ impl MapImplNumType {
     #[inline]
     pub unsafe fn construct_move_constructor_of_closure(this: *mut Self, other: *mut Self) {
         *(this as *mut DomainBase<Self, ValType, TupleTuple<tuple_1_4>>) =
-            <DomainBase<Self, ValType, TupleTuple<tuple_1_4>>>::new_move(
-                other as *mut DomainBase<Self, ValType, TupleTuple<tuple_1_4>>,
-            );
+            DomainBase::new_move(other as *mut DomainBase<Self, ValType, TupleTuple<tuple_1_4>>);
         TupleAggregateOfImpl::<AggregateOfImpl_2>::construct_move_num_type(
             &raw mut (*this).inner,
             &raw mut (*other).inner,
@@ -834,14 +745,6 @@ impl MapImplNumType {
             metadata,
             only_shrink: &raw mut only_shrink,
         });
-    }
-
-    #[inline]
-    pub unsafe fn parse_corpus_constructor_of_closure(
-        this: *const Self,
-        obj: *const IRObject,
-    ) -> optional_2<TupleTuple<tuple_1_4>, OptionalMoveBaseElementOfImplCorpusTypeTuple> {
-        parse_with_domain_tuple_num_type(&raw const (*this).inner, obj, 0)
     }
 
     #[inline]
@@ -874,7 +777,7 @@ pub struct MapImplConstructorOfClosure<
     U = variant_3<
         8,
         __copy_assignment<
-            __traits<
+            __traits_3<
                 TupleListList<
                     list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
                 >,
@@ -887,7 +790,7 @@ pub struct MapImplConstructorOfClosure<
                 TupleElementOfImplCorpusTypeTuple,
             >,
             __copy_constructor<
-                __traits<
+                __traits_3<
                     TupleListList<
                         list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
                     >,
@@ -899,14 +802,14 @@ pub struct MapImplConstructorOfClosure<
                     >,
                     TupleElementOfImplCorpusTypeTuple,
                 >,
-                UnionAvailable_3<
+                UnionAvailable_2<
                     9,
                     0,
                     TupleListList<
                         list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
                     >,
                     UnionAvailable<
-                        UnionAvailable_4<2, TupleElementOfImplCorpusTypeTuple, 3>,
+                        UnionAvailable_3<2, TupleElementOfImplCorpusTypeTuple, 3>,
                         1,
                         TupleList<
                             list<
@@ -926,7 +829,7 @@ pub struct MapImplConstructorOfClosure<
     pub mapper: ConstructorOfClosure<T, Inner0, Inner1, Inner2>,
     pub inner: tuple<Inner0, Inner1, Inner2>,
     pub map_function_name: string_view,
-    pub _of: std::marker::PhantomData<(T, U, V, W)>,
+    pub _of: PhantomData<(T, U, V, W)>,
 }
 
 pub type MapImplI32InRangeImpl =
@@ -934,7 +837,7 @@ pub type MapImplI32InRangeImpl =
 
 impl MapImplI32InRangeImpl {
     #[inline]
-    pub unsafe fn construct_copy_constructor_of_closure(this: *mut Self, other: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
         *(this as *mut DomainBaseConstructorOfClosure) =
             DomainBaseConstructorOfClosure::new_copy_domain_base_4(other as *const DomainBaseConstructorOfClosure);
         TupleI32InRangeImpl::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
@@ -950,20 +853,8 @@ impl MapImplI32InRangeImpl {
         if seed.to_bool_2() {
             return *OptionalI32TupleI32::deref_mut(&raw mut seed);
         }
-        apply_init_closure_2::<
-            MapImplInitClosureArbitraryBinopStructureClosure,
-            InRangeImpl<i32>,
-            InRangeImpl<i32>,
-            MapImplI32,
-            i32,
-            i32,
-            tuple_1_3,
-            272,
-        >(
-            &mut MapImplInitClosureArbitraryBinopStructureClosure {
-                prng: &raw mut prng,
-                _of: std::marker::PhantomData,
-            },
+        apply_init_closure_2::<_, _, _, _, _, _, _, 272>(
+            &mut MapImplInitClosureArbitraryBinopStructureClosure { prng: &raw mut prng, _of: PhantomData },
             &raw mut (*this).inner,
         )
     }
@@ -1010,13 +901,13 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
     where
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewMove,
         tuple<Inner0, Inner1, Inner2>:
-            memory_pool::ConstructMove<*mut tuple<Inner0, Inner1, Inner2>, 0, (), (), (), (), (), (), (), (), (), ()>,
+            Ctor<*mut tuple<Inner0, Inner1, Inner2>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         *(this as *mut DomainBase<Self, T, tuple<U, V, W>>) =
             <DomainBase<MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>, T, tuple<U, V, W>>>::new_move(
                 other as *mut DomainBase<Self, T, tuple<U, V, W>>,
             );
-        <tuple<Inner0, Inner1, Inner2> as memory_pool::ConstructMove<
+        <tuple<Inner0, Inner1, Inner2> as Ctor<
             *mut tuple<Inner0, Inner1, Inner2>,
             0,
             (),
@@ -1029,50 +920,22 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
             (),
             (),
             (),
-        >>::construct_move(&raw mut (*this).inner, &raw mut (*other).inner);
+        >>::ctor(&raw mut (*this).inner, &raw mut (*other).inner);
         (*this).map_function_name = (*other).map_function_name;
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        Inner2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        Inner1: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        Inner0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        Inner2: Dtor<(), (), (), 0, 0, 0>,
+        Inner1: Dtor<(), (), (), 0, 0, 0>,
+        Inner0: Dtor<(), (), (), 0, 0, 0>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Destroy,
     {
         tuple::<Inner0, Inner1, Inner2>::destroy_2(&raw mut (*this).inner);
         <DomainBase<MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>, T, tuple<U, V, W>>>::destroy(
             this as *mut DomainBase<Self, T, tuple<U, V, W>>,
         );
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
-    where
-        DomainBase<Self, T, tuple<U, V, W>>: aggregate_of_impl::NewCopy,
-        tuple<Inner0, Inner1, Inner2>:
-            memory_pool::ConstructMove<*const tuple<Inner0, Inner1, Inner2>, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        *(this as *mut DomainBase<Self, T, tuple<U, V, W>>) =
-            <DomainBase<Self, T, tuple<U, V, W>> as aggregate_of_impl::NewCopy>::new_copy(
-                other as *const DomainBase<Self, T, tuple<U, V, W>>,
-            );
-        <tuple<Inner0, Inner1, Inner2> as memory_pool::ConstructMove<
-            *const tuple<Inner0, Inner1, Inner2>,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >>::construct_move(&raw mut (*this).inner, &raw const (*other).inner);
-        (*this).map_function_name = (*other).map_function_name;
     }
 
     #[inline]
@@ -1102,7 +965,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
     #[inline]
     pub unsafe fn get_value(this: *const Self, v: *const tuple<U, V, W>) -> T
     where
-        MapImplGetValueClosure<Self, tuple<U, V, W>>: CallWith2I<T>,
+        MapImplGetValueClosure<Self, tuple<U, V, W>>: CallWith2Values<T>,
     {
         apply_index_3_2::<
             MapImplGetValueClosure<MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>, tuple<U, V, W>>,
@@ -1121,7 +984,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
         this: *const Self,
         p1: *const T,
     ) -> optional_2<tuple<U, V, W>, OptionalMoveBaseTrue<tuple<U, V, W>, __optional_copy_base<tuple<U, V, W>>>> {
-        optional_2::<tuple<U, V, W>, OptionalMoveBaseTrue<tuple<U, V, W>, __optional_copy_base<tuple<U, V, W>>>>::from_nullopt_t(NULLOPT)
+        optional_2::from_nullopt_t(NULLOPT)
     }
 
     #[inline]
@@ -1141,15 +1004,11 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
         obj: *const IRObject,
     ) -> optional_2<tuple<U, V, W>, OptionalMoveBaseTrue<tuple<U, V, W>, __optional_copy_base<tuple<U, V, W>>>>
     where
-        ParseWithDomainTupleClosure<tuple<Inner0, Inner1, Inner2>>: CallWith2I<
+        ParseWithDomainTupleClosure<tuple<Inner0, Inner1, Inner2>>: CallWith2Values<
             optional_2<tuple<U, V, W>, OptionalMoveBaseTrue<tuple<U, V, W>, __optional_copy_base<tuple<U, V, W>>>>,
         >,
     {
-        parse_with_domain_tuple_tuple::<tuple<Inner0, Inner1, Inner2>, tuple<U, V, W>, 3, (), (), (), (), ()>(
-            &raw const (*this).inner,
-            obj,
-            0,
-        )
+        parse_with_domain_tuple_tuple::<_, _, 3, _, _, _, _, _>(&raw const (*this).inner, obj, 0)
     }
 
     #[inline]
@@ -1170,586 +1029,33 @@ pub type MapImplSharedFlag = MapImplConstructorOfClosure<
     ElementOfImpl<SharedFlag>,
     ElementOfImpl<Nullability>,
     RefType,
-    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
     ElementOfImplCorpusType,
     ElementOfImplCorpusType,
 >;
-
-pub type MapImplBoolArbitraryImpl = MapImplConstructorOfClosure<
-    VariantOfImplFunctionType,
-    ArbitraryImplBool,
-    OneOfImplU32,
-    SubType,
-    VariantElementOfImplCorpusType,
-    bool,
-    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
->;
-
-impl MapImplBoolArbitraryImpl {
-    #[inline]
-    pub unsafe fn destroy_constructor_of_closure(this: *mut Self) {
-        tuple::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>::destroy_2(&raw mut (*this).inner);
-        <DomainBase<Self, SubType, TupleElementOfImplCorpusTypeVariantList>>::destroy_function_type(
-            this as *mut DomainBase<Self, SubType, TupleElementOfImplCorpusTypeVariantList>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn init(ret: *mut TupleElementOfImplCorpusTypeVariantList, this: *mut Self, mut prng: BitGenRef) {
-        {
-            rt::object!(OptionalTupleVariantList_2, seed = <DomainBase<Self, SubType, TupleElementOfImplCorpusTypeVariantList>>::maybe_get_random_seed_constructor_of_closure(this as *mut DomainBase<Self, SubType, TupleElementOfImplCorpusTypeVariantList>, prng));
-            if OptionalTupleVariantList_2::to_bool_2(seed) {
-                TupleElementOfImplCorpusTypeVariantList::construct_copy_element_of_impl_corpus_type(
-                    ret,
-                    OptionalTupleVariantList_2::deref_mut_2(seed),
-                );
-                return;
-            }
-        }
-        apply_init_closure::<
-            VariantElementOfImplCorpusType,
-            bool,
-            variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-            MapImplInitClosureU32,
-            VariantOfImplFunctionType,
-            ArbitraryImplBool,
-            OneOfImplU32,
-            4592,
-        >(
-            ret,
-            &mut MapImplInitClosureU32 { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn mutate(
-        this: *mut Self,
-        val: *mut TupleElementOfImplCorpusTypeVariantList,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        apply_index_mutate_closure_3_23(MapImplMutateClosure::<Self, TupleElementOfImplCorpusTypeVariantList> {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn get_value_constructor_of_closure(
-        ret: *mut SubType,
-        this: *const Self,
-        v: *const TupleElementOfImplCorpusTypeVariantList,
-    ) {
-        apply_index_3::<SubType, MapImplGetValueClosure<Self, TupleElementOfImplCorpusTypeVariantList>>(
-            ret,
-            MapImplGetValueClosure::<Self, TupleElementOfImplCorpusTypeVariantList> { this_: this, v },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn from_value_constructor_of_closure(
-        ret: *mut OptionalTupleVariantList_2,
-        this: *const Self,
-        p1: *const SubType,
-    ) {
-        *ret = OptionalTupleVariantList_2::from_nullopt_t(NULLOPT);
-    }
-
-    #[inline]
-    pub unsafe fn parse_corpus_constructor_of_closure(
-        ret: *mut OptionalTupleVariantList_2,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        parse_with_domain_tuple::<
-            TupleElementOfImplCorpusTypeVariantList,
-            tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>,
-            3,
-            (),
-            (),
-            (),
-        >(ret, &raw const (*this).inner, obj, 0);
-    }
-
-    #[inline]
-    pub unsafe fn validate_corpus_value(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const TupleElementOfImplCorpusTypeVariantList,
-    ) {
-        ok_status(ret);
-        let _result = rt::guard(ret);
-        apply_index_validate_corpus_value_closure_3_20(MapImplValidateCorpusValueClosure::<
-            Self,
-            TupleElementOfImplCorpusTypeVariantList,
-        > {
-            result: ret,
-            this_: this,
-            corpus_value,
-        });
-        core::mem::forget(_result);
-    }
-}
-
-pub type MapImplNumTypeVariant = MapImpl<
-    ConstructorOfClosureValType<VariantOfImplNumType>,
-    VariantOfImplNumType,
-    ValType,
-    TupleElementOfImplCorpusTypeVariant,
-    TupleNumTypeVariant,
->;
-
-pub type MapImplStringMap = MapImpl<
-    Option<unsafe fn(*mut Value, *const MapValueString)>,
-    AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>,
-    Value,
-    TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
-    TupleStringMap,
->;
-
-impl<T: Copy, U: Copy, Inner0: Copy, V: Copy, W: Copy> MapImpl<Option<unsafe fn(*mut T, *const U)>, Inner0, T, V, W> {
-    #[inline]
-    pub unsafe fn construct_copy_fn(this: *mut Self, other: *const Self)
-    where
-        DomainBase<Self, T, V>: aggregate_of_impl::NewCopy,
-        W: aggregate_of_impl::ConstructCopy,
-    {
-        *(this as *mut DomainBase<Self, T, V>) =
-            <DomainBase<Self, T, V> as aggregate_of_impl::NewCopy>::new_copy(other as *const DomainBase<Self, T, V>);
-        (*this).mapper = (*other).mapper;
-        <W as aggregate_of_impl::ConstructCopy>::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
-        (*this).map_function_name = (*other).map_function_name;
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_fn(this: *mut Self, other: *mut Self)
-    where
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewMove,
-        W: ConstructMove,
-    {
-        *(this as *mut DomainBase<Self, T, V>) =
-            <DomainBase<MapImpl<Option<unsafe fn(*mut T, *const U)>, Inner0, T, V, W>, T, V>>::new_move(
-                other as *mut DomainBase<Self, T, V>,
-            );
-        (*this).mapper = (*other).mapper;
-        <W as ConstructMove>::construct_move(&raw mut (*this).inner, &raw mut (*other).inner);
-        (*this).map_function_name = (*other).map_function_name;
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, mapper: Option<unsafe fn(*mut T, *const U)>, inner: *mut Inner0)
-    where
-        DomainModel<Self, T>: rt::Destroy + domain_base::Construct<Self>,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::New,
-        W: aggregate_of_impl::Construct<Inner0>,
-    {
-        *(this as *mut DomainBase<Self, T, V>) =
-            <DomainBase<MapImpl<Option<unsafe fn(*mut T, *const U)>, Inner0, T, V, W>, T, V>>::new();
-        (*this).mapper = mapper;
-        <W as aggregate_of_impl::Construct<Inner0>>::construct(&raw mut (*this).inner, inner);
-        (*this).map_function_name = string_view::new();
-    }
-}
-
-pub type MapImplValueVector = MapImpl<
-    Option<unsafe fn(*mut Value, *const vector<Value, allocator<Value>>)>,
-    SequenceContainerOfImplValue,
-    Value,
-    TupleList<list<CopyableAny, allocator<CopyableAny>>>,
-    TupleVector<SequenceContainerOfImplValue>,
->;
-
-pub type MapImplValue =
-    MapImpl<Option<unsafe fn(*mut string, *const Value)>, Domain<Value>, string, TupleCopyableAny, TupleValueDomain>;
-
-pub trait ConstructCopy: Sized {
-    unsafe fn construct_copy(this: *mut Self, other: *const Self);
-}
-
-pub trait NewMove: Sized {
-    unsafe fn new_move(other: *mut Self) -> Self;
-}
-
-rt::forward!(MapImplBool as memory_pool::ConstructMove<*const MapImplBool, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_map_impl);
-
-impl<T: Copy>
-    memory_pool::ConstructMove<
-        *const MapImpl<
-            ArbitraryBytesClosure<T>,
-            InRangeImpl<i8>,
-            T,
-            TupleI8,
-            TupleInRangeImpl<InRangeImpl<i8>>,
-            vector<T, allocator<T>>,
-        >,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    >
-    for MapImpl<
-        ArbitraryBytesClosure<T>,
-        InRangeImpl<i8>,
-        T,
-        TupleI8,
-        TupleInRangeImpl<InRangeImpl<i8>>,
-        vector<T, allocator<T>>,
-    >
-where
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-{
-    #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *const Self) {
-        MapImpl::<
-            ArbitraryBytesClosure<T>,
-            InRangeImpl<i8>,
-            T,
-            TupleI8,
-            TupleInRangeImpl<InRangeImpl<i8>>,
-            vector<T, allocator<T>>,
-        >::construct_copy_map_impl(this, other)
-    }
-}
-
-impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy, W: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0>
-    for MapImpl<Mapper, Inner0, T, U, V, W>
-where
-    V: Destroy_2,
-    __policy_func<unsafe fn(*mut W, *const __policy_storage)>: Destroy,
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { MapImpl::<Mapper, Inner0, T, U, V, W>::destroy(this) }
-}
-
-rt::forward!(MapImplStringBasicString as memory_pool::ConstructMove<*const MapImplStringBasicString, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_map_impl_2);
-rt::forward!(MapImplNumTypeVariant as memory_pool::ConstructMove<*const MapImplNumTypeVariant, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_map_impl_2);
-rt::forward!(MapImplStringBasicString as memory_pool::ConstructMove<*mut MapImplStringBasicString, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(MapImplFlag as memory_pool::ConstructMove<*mut MapImplFlag, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy>
-    memory_pool::ConstructMove<
-        *mut MapImpl<ArbitraryBytesClosure<T>, U, T, V, W, vector<T, allocator<T>>>,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    > for MapImpl<ArbitraryBytesClosure<T>, U, T, V, W, vector<T, allocator<T>>>
-where
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewMove,
-    W: ConstructMove,
-{
-    #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        MapImpl::<ArbitraryBytesClosure<T>, U, T, V, W, vector<T, allocator<T>>>::construct_move(this, other)
-    }
-}
-
-rt::forward!(MapImplI32 as memory_pool::ConstructMove<*mut MapImplI32, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(MapImplNumTypeVariant as memory_pool::ConstructMove<*mut MapImplNumTypeVariant, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(MapImplFlag as memory_pool::ConstructMove<*const MapImplFlag, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
-
-impl<T: Copy>
-    memory_pool::ConstructMove<
-        *const MapImpl<
-            ArbitraryBytesClosure<T>,
-            OneOfImplI8,
-            T,
-            TupleI8Variant,
-            TupleOneOfImpl<OneOfImplI8>,
-            vector<T, allocator<T>>,
-        >,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    >
-    for MapImpl<
-        ArbitraryBytesClosure<T>,
-        OneOfImplI8,
-        T,
-        TupleI8Variant,
-        TupleOneOfImpl<OneOfImplI8>,
-        vector<T, allocator<T>>,
-    >
-where
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-{
-    #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *const Self) {
-        MapImpl::<
-            ArbitraryBytesClosure<T>,
-            OneOfImplI8,
-            T,
-            TupleI8Variant,
-            TupleOneOfImpl<OneOfImplI8>,
-            vector<T, allocator<T>>,
-        >::construct_copy(this, other)
-    }
-}
-
-rt::forward!(MapImplI32 as memory_pool::ConstructMove<*const MapImplI32, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(MapImplWasmOpcode as memory_pool::ConstructMove<*const MapImplWasmOpcode, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(MapImplWasmOpcode as memory_pool::ConstructMove<*mut MapImplWasmOpcode, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(MapImplWasmOpcode as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
-rt::forward!(MapImplNumType as memory_pool::ConstructMove<*const MapImplNumType, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_constructor_of_closure);
-rt::forward!(MapImplNumType as memory_pool::ConstructMove<*mut MapImplNumType, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_constructor_of_closure);
-
-impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
-    memory_pool::ConstructMove<
-        *mut MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    > for MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>
-where
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewMove,
-    tuple<Inner0, Inner1, Inner2>:
-        memory_pool::ConstructMove<*mut tuple<Inner0, Inner1, Inner2>, 0, (), (), (), (), (), (), (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        MapImplConstructorOfClosure::<Inner0, Inner1, Inner2, T, U, V, W>::construct_move(this, other)
-    }
-}
-
-impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
-    v8_maybe::Destroy<(), (), (), 0, 0, 0> for MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>
-where
-    Inner2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-    Inner1: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-    Inner0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Destroy,
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) {
-        MapImplConstructorOfClosure::<Inner0, Inner1, Inner2, T, U, V, W>::destroy(this)
-    }
-}
-
-impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
-    memory_pool::ConstructMove<
-        *const MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    > for MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>
-where
-    DomainBase<Self, T, tuple<U, V, W>>: aggregate_of_impl::NewCopy,
-    tuple<Inner0, Inner1, Inner2>:
-        memory_pool::ConstructMove<*const tuple<Inner0, Inner1, Inner2>, 0, (), (), (), (), (), (), (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *const Self) {
-        MapImplConstructorOfClosure::<Inner0, Inner1, Inner2, T, U, V, W>::construct_copy(this, other)
-    }
-}
-
-impl<Inner0: Copy, T: Copy, U: Copy> MapImpl<ConstructorOfClosureValType<Inner0>, Inner0, ValType, T, U> {
-    #[inline]
-    pub unsafe fn construct_with_map_function_name(
-        this: *mut Self,
-        map_function_name: string_view,
-        mapper: ConstructorOfClosureValType<Inner0>,
-        inner: *mut Inner0,
-    ) where
-        DomainModel<Self, ValType>: rt::Destroy + domain_base::Construct<Self>,
-        U: Construct<Inner0>,
-    {
-        *(this as *mut DomainBase<Self, ValType, T>) =
-            <DomainBase<MapImpl<ConstructorOfClosureValType<Inner0>, Inner0, ValType, T, U>, ValType, T>>::new();
-        <U as Construct<Inner0>>::construct(&raw mut (*this).inner, inner);
-        (*this).map_function_name = map_function_name;
-    }
-}
-
-impl<T: Copy>
-    MapImpl<
-        ArbitraryBytesClosure<T>,
-        OneOfImplI8,
-        T,
-        TupleI8Variant,
-        TupleOneOfImpl<OneOfImplI8>,
-        vector<T, allocator<T>>,
-    >
-{
-    #[inline]
-    pub unsafe fn init_bit_gen_ref(this: *mut Self, mut prng: BitGenRef) -> TupleI8Variant
-    where
-        vector<T, allocator<T>>: rt::Destroy,
-        DomainBase<Self, T, TupleI8Variant, vector<TupleI8Variant, allocator<TupleI8Variant>>, vector<T, allocator<T>>>:
-            ReportBadSeedAndExit<T>,
-        Self: ValidateCorpusValue<TupleI8Variant, (), (), (), (), ()>,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
-    {
-        let mut seed = DomainBase::<
-            MapImpl<
-                ArbitraryBytesClosure<T>,
-                OneOfImplI8,
-                T,
-                TupleI8Variant,
-                TupleOneOfImpl<OneOfImplI8>,
-                vector<T, allocator<T>>,
-            >,
-            T,
-            TupleI8Variant,
-            vector<TupleI8Variant, allocator<TupleI8Variant>>,
-            vector<T, allocator<T>>,
-        >::maybe_get_random_seed_bit_gen_ref_10(
-            this as *mut DomainBase<
-                Self,
-                T,
-                TupleI8Variant,
-                vector<TupleI8Variant, allocator<TupleI8Variant>>,
-                vector<T, allocator<T>>,
-            >,
-            prng,
-        );
-        if OptionalI8Tuple_2::to_bool(&raw const seed) {
-            return *OptionalI8Tuple_2::deref_mut_2(&raw mut seed);
-        }
-        apply_move_3::<
-            MapImplInitClosure<ArbitraryBytesClosure<T>, OneOfImplI8>,
-            *mut TupleOneOfImpl<OneOfImplI8>,
-            TupleI8Variant,
-            *mut OneOfImplI8,
-            OneOfImplI8,
-            variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>,
-        >(
-            &mut MapImplInitClosure::<ArbitraryBytesClosure<T>, OneOfImplI8> {
-                prng: &raw mut prng,
-                _of: std::marker::PhantomData,
-            },
-            &raw mut (*this).inner,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn parse_corpus_ir_object_2(this: *const Self, obj: *const IRObject) -> OptionalI8Tuple_2 {
-        parse_with_domain_tuple_tuple_4::<
-            TupleOneOfImpl<OneOfImplI8>,
-            TupleI8Variant,
-            OneOfImplI8,
-            variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>,
-        >(&raw const (*this).inner, obj, 0)
-    }
-}
-
-impl MapImplI32 {
-    #[inline]
-    pub unsafe fn init(this: *mut Self, mut prng: BitGenRef) -> tuple_1_3 {
-        let mut seed = DomainBaseArbitraryBinopStructureClosure::maybe_get_random_seed_bit_gen_ref_2::<OptionalI32Tuple>(
-            this as *mut DomainBaseArbitraryBinopStructureClosure,
-            prng,
-        );
-        if seed.to_bool_2() {
-            return *OptionalI32Tuple::deref_mut(&raw mut seed);
-        }
-        apply_move_3::<
-            MapImplInitClosure<ArbitraryBinopStructureClosure, InRangeImpl<i32>>,
-            *mut TupleInRangeImpl<InRangeImpl<i32>>,
-            tuple_1_3,
-            *mut InRangeImpl<i32>,
-            InRangeImpl<i32>,
-            i32,
-        >(
-            &mut MapImplInitClosure::<ArbitraryBinopStructureClosure, InRangeImpl<i32>> {
-                prng: &raw mut prng,
-                _of: std::marker::PhantomData,
-            },
-            &raw mut (*this).inner,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn mutate(
-        this: *mut Self,
-        val: *mut tuple_1_3,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        apply_index_mutate_closure_1_58(MapImplMutateClosure::<Self, tuple_1_3> {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const tuple_1_3) {
-        ok_status(ret);
-        let _result = rt::guard(ret);
-        apply_index_validate_corpus_value_closure_1_37(MapImplValidateCorpusValueClosure::<Self, tuple_1_3> {
-            result: ret,
-            this_: this,
-            corpus_value,
-        });
-        core::mem::forget(_result);
-    }
-}
 
 impl MapImplSharedFlag {
     #[inline]
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        *(this as *mut DomainBase<Self, RefType, crate::lib::tuple::TupleElementOfImplCorpusTypeVariant>) =
+            DomainBase::new_copy_domain_base_3(
+                other as *const DomainBase<Self, RefType, crate::lib::tuple::TupleElementOfImplCorpusTypeVariant>,
+            );
+        TupleGenericKind::construct_copy_tuple(&raw mut (*this).inner, &raw const (*other).inner);
+        (*this).map_function_name = (*other).map_function_name;
+    }
+
+    #[inline]
     pub unsafe fn init(this: *mut Self, mut prng: BitGenRef) -> crate::lib::tuple::TupleElementOfImplCorpusTypeVariant {
-        let mut seed = <DomainBase<Self, RefType, crate::lib::tuple::TupleElementOfImplCorpusTypeVariant>>::maybe_get_random_seed_bit_gen_ref_6(this as *mut DomainBase<Self, RefType, crate::lib::tuple::TupleElementOfImplCorpusTypeVariant>, prng);
+        let mut seed = DomainBase::maybe_get_random_seed_bit_gen_ref_4(
+            this as *mut DomainBase<Self, RefType, crate::lib::tuple::TupleElementOfImplCorpusTypeVariant>,
+            prng,
+        );
         if OptionalElementOfImplCorpusTypeTuple_2::to_bool(&raw const seed) {
             return *OptionalElementOfImplCorpusTypeTuple_2::deref_mut_2(&raw mut seed);
         }
-        apply_init_closure_2::<
-            MapImplInitClosureNullability,
-            VariantOfImplGenericKind,
-            ElementOfImpl<SharedFlag>,
-            ElementOfImpl<Nullability>,
-            variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-            ElementOfImplCorpusType,
-            ElementOfImplCorpusType,
-            352,
-        >(
-            &mut MapImplInitClosureNullability { prng: &raw mut prng, _of: std::marker::PhantomData },
+        apply_init_closure_2::<_, _, _, _, _, _, _, 352>(
+            &mut MapImplInitClosureNullability { prng: &raw mut prng, _of: PhantomData },
             &raw mut (*this).inner,
         )
     }
@@ -1794,24 +1100,153 @@ impl MapImplSharedFlag {
     }
 }
 
+pub type MapImplBoolArbitraryImpl = MapImplConstructorOfClosure<
+    VariantOfImplFunctionType,
+    ArbitraryImplBool,
+    OneOfImplU32,
+    SubType,
+    VariantElementOfImplCorpusType,
+    bool,
+    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+>;
+
+impl MapImplBoolArbitraryImpl {
+    #[inline]
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        *(this as *mut DomainBase<Self, SubType, TupleElementOfImplCorpusTypeVariantList>) =
+            DomainBase::new_copy_domain_base(
+                other as *const DomainBase<Self, SubType, TupleElementOfImplCorpusTypeVariantList>,
+            );
+        tuple::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
+        (*this).map_function_name = (*other).map_function_name;
+    }
+
+    #[inline]
+    pub unsafe fn destroy_constructor_of_closure(this: *mut Self) {
+        tuple::destroy_2(&raw mut (*this).inner);
+        <DomainBase<Self, SubType, TupleElementOfImplCorpusTypeVariantList>>::destroy_function_type(
+            this as *mut DomainBase<Self, SubType, TupleElementOfImplCorpusTypeVariantList>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn init(ret: *mut TupleElementOfImplCorpusTypeVariantList, this: *mut Self, mut prng: BitGenRef) {
+        {
+            rt::object!(OptionalTupleVariantList_2, seed = <DomainBase<Self, SubType, TupleElementOfImplCorpusTypeVariantList>>::maybe_get_random_seed_constructor_of_closure(this as *mut DomainBase<Self, SubType, TupleElementOfImplCorpusTypeVariantList>, prng));
+            if OptionalTupleVariantList_2::to_bool_2(seed) {
+                TupleElementOfImplCorpusTypeVariantList::construct_copy_element_of_impl_corpus_type(
+                    ret,
+                    OptionalTupleVariantList_2::deref_mut_2(seed),
+                );
+                return;
+            }
+        }
+        apply_init_closure::<_, _, _, _, _, _, _, 4592>(
+            ret,
+            &mut MapImplInitClosureU32 { prng: &raw mut prng, _of: PhantomData },
+            &raw mut (*this).inner,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn mutate(
+        this: *mut Self,
+        val: *mut TupleElementOfImplCorpusTypeVariantList,
+        mut prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        mut only_shrink: bool,
+    ) {
+        apply_index_mutate_closure_3_23(MapImplMutateClosure::<Self, TupleElementOfImplCorpusTypeVariantList> {
+            this_: this,
+            val,
+            prng: &raw mut prng,
+            metadata,
+            only_shrink: &raw mut only_shrink,
+        });
+    }
+
+    #[inline]
+    pub unsafe fn get_value_constructor_of_closure(
+        ret: *mut SubType,
+        this: *const Self,
+        v: *const TupleElementOfImplCorpusTypeVariantList,
+    ) {
+        apply_index_3(ret, MapImplGetValueClosure::<Self, TupleElementOfImplCorpusTypeVariantList> { this_: this, v });
+    }
+
+    #[inline]
+    pub unsafe fn from_value_constructor_of_closure(
+        ret: *mut OptionalTupleVariantList_2,
+        this: *const Self,
+        p1: *const SubType,
+    ) {
+        *ret = OptionalTupleVariantList_2::from_nullopt_t(NULLOPT);
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus_constructor_of_closure(
+        ret: *mut OptionalTupleVariantList_2,
+        this: *const Self,
+        obj: *const IRObject,
+    ) {
+        parse_with_domain_tuple::<_, _, 3, _, _, _>(ret, &raw const (*this).inner, obj, 0);
+    }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value(
+        ret: *mut Status,
+        this: *const Self,
+        corpus_value: *const TupleElementOfImplCorpusTypeVariantList,
+    ) {
+        ok_status(ret);
+        let _result = rt::guard(ret);
+        apply_index_validate_corpus_value_closure_3_20(MapImplValidateCorpusValueClosure::<
+            Self,
+            TupleElementOfImplCorpusTypeVariantList,
+        > {
+            result: ret,
+            this_: this,
+            corpus_value,
+        });
+        core::mem::forget(_result);
+    }
+}
+
+pub type MapImplNumTypeVariant = MapImpl<
+    ConstructorOfClosureValType<VariantOfImplNumType>,
+    VariantOfImplNumType,
+    ValType,
+    TupleElementOfImplCorpusTypeVariant,
+    TupleNumTypeVariant,
+>;
+
 impl MapImplNumTypeVariant {
+    #[inline]
+    pub unsafe fn construct_copy_num_type_variant(this: *mut Self, other: *const Self) {
+        *(this as *mut DomainBase<Self, ValType, TupleElementOfImplCorpusTypeVariant>) =
+            DomainBase::new_copy_domain_base_3(
+                other as *const DomainBase<Self, ValType, TupleElementOfImplCorpusTypeVariant>,
+            );
+        TupleNumTypeVariant::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
+        (*this).map_function_name = (*other).map_function_name;
+    }
+
     #[inline]
     pub unsafe fn init_constructor_of_closure(
         this: *mut Self,
         mut prng: BitGenRef,
     ) -> TupleElementOfImplCorpusTypeVariant {
-        let mut seed =
-            <DomainBase<Self, ValType, TupleElementOfImplCorpusTypeVariant>>::maybe_get_random_seed_bit_gen_ref_6(
-                this as *mut DomainBase<Self, ValType, TupleElementOfImplCorpusTypeVariant>,
-                prng,
-            );
+        let mut seed = DomainBase::maybe_get_random_seed_bit_gen_ref_4(
+            this as *mut DomainBase<Self, ValType, TupleElementOfImplCorpusTypeVariant>,
+            prng,
+        );
         if OptionalElementOfImplCorpusTypeVariant_3::to_bool(&raw const seed) {
             return *OptionalElementOfImplCorpusTypeVariant_3::deref_mut_2(&raw mut seed);
         }
         apply_num_type(
             &mut MapImplInitClosure::<ConstructorOfClosureValType<VariantOfImplNumType>, VariantOfImplNumType> {
                 prng: &raw mut prng,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             &raw mut (*this).inner,
         )
@@ -1835,6 +1270,14 @@ impl MapImplNumTypeVariant {
     }
 
     #[inline]
+    pub unsafe fn parse_corpus_constructor_of_closure(
+        this: *const Self,
+        obj: *const IRObject,
+    ) -> OptionalElementOfImplCorpusTypeVariant_3 {
+        parse_with_domain_tuple_num_type(&raw const (*this).inner, obj, 0)
+    }
+
+    #[inline]
     pub unsafe fn validate_corpus_value(
         ret: *mut Status,
         this: *const Self,
@@ -1854,9 +1297,40 @@ impl MapImplNumTypeVariant {
     }
 }
 
+pub type MapImplStringMap = MapImpl<
+    Option<unsafe fn(*mut Value, *const MapValueString)>,
+    AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>,
+    Value,
+    TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
+    TupleStringMap,
+>;
+
 impl<T: Copy, Inner0: Copy, U: Copy, V: Copy>
     MapImpl<Option<unsafe fn(*mut Value, *const T)>, Inner0, Value, TupleList<list<U, allocator<U>>>, V>
 {
+    #[inline]
+    pub unsafe fn construct_copy_fn(this: *mut Self, other: *const Self)
+    where
+        VectorConstructTransaction<
+            TupleList<list<U, allocator<U>>>,
+            allocator<TupleList<list<U, allocator<U>>>>,
+            vector<TupleList<list<U, allocator<U>>>, allocator<TupleList<list<U, allocator<U>>>>>,
+        >: rt::Destroy,
+        V: ConstructCopyValue,
+        list<U, allocator<U>>: Ctor<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()>,
+    {
+        *(this as *mut DomainBase<Self, Value, TupleList<list<U, allocator<U>>>>) = <DomainBase<
+            MapImpl<Option<unsafe fn(*mut Value, *const T)>, Inner0, Value, TupleList<list<U, allocator<U>>>, V>,
+            Value,
+            TupleList<list<U, allocator<U>>>,
+        >>::new_copy_domain_base(
+            other as *const DomainBase<Self, Value, TupleList<list<U, allocator<U>>>>,
+        );
+        (*this).mapper = (*other).mapper;
+        <V as ConstructCopyValue>::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
+        (*this).map_function_name = (*other).map_function_name;
+    }
+
     #[inline]
     pub unsafe fn init_bit_gen_ref<W: Copy>(
         ret: *mut TupleList<list<U, allocator<U>>>,
@@ -1871,13 +1345,13 @@ impl<T: Copy, Inner0: Copy, U: Copy, V: Copy>
                 __optional_destruct_base<TupleList<list<U, allocator<U>>>>,
             >,
         >: rt::Destroy,
-        list<U, allocator<U>>:
-            memory_pool::ConstructMove<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()>,
-        *mut V: GetOperation<*mut Inner0, Inner0>,
+        W: ValidateCorpusValue<U, (), (), (), (), ()>,
+        *const V: aggregate_of_impl::Get<Inner0>,
+        Self: HasProbabilityToReturnSeed_3<Value, TupleList<list<U, allocator<U>>>>,
+        list<U, allocator<U>>: Ctor<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()>,
         MapImplInitClosure<Option<unsafe fn(*mut Value, *const T)>, Inner0>:
             CallWithAs<TupleList<list<U, allocator<U>>>, *mut Inner0, Inner0>,
-        W: ValidateCorpusValue<U, (), (), (), (), ()>,
-        *const V: GetI32Array<Inner0>,
+        *mut V: GetOperation<*mut Inner0, Inner0>,
         __list_imp<U, allocator<U>>: DeleteNode<U>,
     {
         {
@@ -1921,17 +1395,11 @@ impl<T: Copy, Inner0: Copy, U: Copy, V: Copy>
                 return;
             }
         }
-        apply_move_4::<
-            TupleList<list<U, allocator<U>>>,
-            MapImplInitClosure<Option<unsafe fn(*mut Value, *const T)>, Inner0>,
-            *mut V,
-            *mut Inner0,
-            Inner0,
-        >(
+        apply_move_3::<_, _, _, *mut Inner0, Inner0>(
             ret,
             &mut MapImplInitClosure::<Option<unsafe fn(*mut Value, *const T)>, Inner0> {
                 prng: &raw mut prng,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             &raw mut (*this).inner,
         );
@@ -1956,16 +1424,393 @@ impl<T: Copy, Inner0: Copy, U: Copy, V: Copy>
             list<U, allocator<U>>,
             __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
         >: rt::Destroy,
-        W: ParseCorpus_2<U, (), (), ()>,
+        W: ParseCorpus<U, (), (), ()>,
         __list_imp<U, allocator<U>>: CreateNode<U, *mut U, U>,
-        *const V: GetI32Array<Inner0>,
+        *const V: aggregate_of_impl::Get<Inner0>,
     {
-        parse_with_domain_tuple::<TupleList<list<U, allocator<U>>>, V, 1, Inner0, T, W>(
+        parse_with_domain_tuple::<_, _, 1, Inner0, T, W>(ret, &raw const (*this).inner, obj, 0);
+    }
+}
+
+impl<T: Copy, U: Copy, Inner0: Copy, V: Copy, W: Copy> MapImpl<Option<unsafe fn(*mut T, *const U)>, Inner0, T, V, W> {
+    #[inline]
+    pub unsafe fn construct_move_fn(this: *mut Self, other: *mut Self)
+    where
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewMove,
+        W: ConstructMove,
+    {
+        *(this as *mut DomainBase<Self, T, V>) =
+            <DomainBase<MapImpl<Option<unsafe fn(*mut T, *const U)>, Inner0, T, V, W>, T, V>>::new_move(
+                other as *mut DomainBase<Self, T, V>,
+            );
+        (*this).mapper = (*other).mapper;
+        <W as ConstructMove>::construct_move(&raw mut (*this).inner, &raw mut (*other).inner);
+        (*this).map_function_name = (*other).map_function_name;
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, mapper: Option<unsafe fn(*mut T, *const U)>, inner: *mut Inner0)
+    where
+        DomainModel<Self, T>: rt::Destroy + domain_base::Construct<Self>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::New,
+        W: aggregate_of_impl::Construct<Inner0>,
+    {
+        *(this as *mut DomainBase<Self, T, V>) =
+            <DomainBase<MapImpl<Option<unsafe fn(*mut T, *const U)>, Inner0, T, V, W>, T, V>>::new();
+        (*this).mapper = mapper;
+        <W as aggregate_of_impl::Construct<Inner0>>::construct(&raw mut (*this).inner, inner);
+        (*this).map_function_name = string_view::new();
+    }
+}
+
+pub type MapImplValueVector = MapImpl<
+    Option<unsafe fn(*mut Value, *const vector<Value, allocator<Value>>)>,
+    SequenceContainerOfImplValue,
+    Value,
+    TupleList<list<CopyableAny, allocator<CopyableAny>>>,
+    TupleVector<SequenceContainerOfImplValue>,
+>;
+
+pub type MapImplValue =
+    MapImpl<Option<unsafe fn(*mut string, *const Value)>, Domain<Value>, string, TupleCopyableAny, TupleValueDomain>;
+
+impl MapImplValue {
+    #[inline]
+    pub unsafe fn construct_copy_value(this: *mut Self, other: *const Self) {
+        *(this as *mut DomainBase<Self, string, TupleCopyableAny>) =
+            DomainBase::new_copy_domain_base_2(other as *const DomainBase<Self, string, TupleCopyableAny>);
+        (*this).mapper = (*other).mapper;
+        TupleValueDomain::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
+        (*this).map_function_name = (*other).map_function_name;
+    }
+
+    #[inline]
+    pub unsafe fn mutate(
+        this: *mut Self,
+        val: *mut TupleCopyableAny,
+        mut prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        mut only_shrink: bool,
+    ) {
+        apply_index_mutate_closure_1_61(MapImplMutateClosure::<Self, TupleCopyableAny> {
+            this_: this,
+            val,
+            prng: &raw mut prng,
+            metadata,
+            only_shrink: &raw mut only_shrink,
+        });
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus_fn(ret: *mut OptionalCopyableAnyTuple, this: *const Self, obj: *const IRObject) {
+        parse_with_domain_tuple_tuple_3(ret, &raw const (*this).inner, obj, 0);
+    }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const TupleCopyableAny) {
+        ok_status(ret);
+        let _result = rt::guard(ret);
+        apply_index_validate_corpus_value_closure_1_40(MapImplValidateCorpusValueClosure::<Self, TupleCopyableAny> {
+            result: ret,
+            this_: this,
+            corpus_value,
+        });
+        core::mem::forget(_result);
+    }
+}
+
+pub trait ConstructCopy: Sized {
+    unsafe fn construct_copy(this: *mut Self, other: *const Self);
+}
+
+pub trait NewMove: Sized {
+    unsafe fn new_move(other: *mut Self) -> Self;
+}
+
+rt::forward!(MapImplBool as Ctor<*const MapImplBool, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(MapImplFlag as Ctor<*const MapImplFlag, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy>
+    Ctor<
+        *const MapImpl<ArbitraryBytesClosure<T>, U, T, V, W, vector<T, allocator<T>>>,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for MapImpl<ArbitraryBytesClosure<T>, U, T, V, W, vector<T, allocator<T>>>
+where
+    VectorConstructTransaction<V, allocator<V>, vector<V, allocator<V>>>: rt::Destroy,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+    W: ConstructCopy,
+{
+    #[inline(always)]
+    unsafe fn ctor(this: *mut Self, other: *const Self) {
+        MapImpl::<ArbitraryBytesClosure<T>, U, T, V, W, vector<T, allocator<T>>>::construct_copy(this, other)
+    }
+}
+
+rt::forward!(MapImplI32 as Ctor<*const MapImplI32, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
+
+impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy, W: Copy> Dtor<(), (), (), 0, 0, 0>
+    for MapImpl<Mapper, Inner0, T, U, V, W>
+where
+    V: Destroy_2,
+    __policy_func<unsafe fn(*mut W, *const __policy_storage)>: Destroy,
+{
+    #[inline(always)]
+    unsafe fn dtor(this: *mut Self) { MapImpl::<Mapper, Inner0, T, U, V, W>::destroy(this) }
+}
+
+rt::forward!(MapImplStringBasicString as Ctor<*mut MapImplStringBasicString, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(MapImplFlag as Ctor<*mut MapImplFlag, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy>
+    Ctor<
+        *mut MapImpl<ArbitraryBytesClosure<T>, U, T, V, W, vector<T, allocator<T>>>,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for MapImpl<ArbitraryBytesClosure<T>, U, T, V, W, vector<T, allocator<T>>>
+where
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewMove,
+    W: ConstructMove,
+{
+    #[inline(always)]
+    unsafe fn ctor(this: *mut Self, other: *mut Self) {
+        MapImpl::<ArbitraryBytesClosure<T>, U, T, V, W, vector<T, allocator<T>>>::construct_move(this, other)
+    }
+}
+
+rt::forward!(MapImplI32 as Ctor<*mut MapImplI32, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(MapImplNumTypeVariant as Ctor<*mut MapImplNumTypeVariant, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(MapImplWasmOpcode as Ctor<*const MapImplWasmOpcode, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(MapImplWasmOpcode as Ctor<*mut MapImplWasmOpcode, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(MapImplWasmOpcode as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(MapImplNumType as Ctor<*const MapImplNumType, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_num_type_aggregate_of_impl);
+rt::forward!(MapImplNumType as Ctor<*mut MapImplNumType, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move_constructor_of_closure);
+
+impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
+    Ctor<
+        *mut MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>
+where
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewMove,
+    tuple<Inner0, Inner1, Inner2>: Ctor<*mut tuple<Inner0, Inner1, Inner2>, 0, (), (), (), (), (), (), (), (), (), ()>,
+{
+    #[inline(always)]
+    unsafe fn ctor(this: *mut Self, other: *mut Self) {
+        MapImplConstructorOfClosure::<Inner0, Inner1, Inner2, T, U, V, W>::construct_move(this, other)
+    }
+}
+
+impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Copy> Dtor<(), (), (), 0, 0, 0>
+    for MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>
+where
+    Inner2: Dtor<(), (), (), 0, 0, 0>,
+    Inner1: Dtor<(), (), (), 0, 0, 0>,
+    Inner0: Dtor<(), (), (), 0, 0, 0>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Destroy,
+{
+    #[inline(always)]
+    unsafe fn dtor(this: *mut Self) { MapImplConstructorOfClosure::<Inner0, Inner1, Inner2, T, U, V, W>::destroy(this) }
+}
+
+rt::forward!(MapImplSharedFlag as Ctor<*const MapImplSharedFlag, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(MapImplBoolArbitraryImpl as Ctor<*const MapImplBoolArbitraryImpl, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(MapImplNumTypeVariant as Ctor<*const MapImplNumTypeVariant, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_num_type_variant);
+
+impl<Inner0: Copy, T: Copy, U: Copy> MapImpl<ConstructorOfClosureValType<Inner0>, Inner0, ValType, T, U> {
+    #[inline]
+    pub unsafe fn construct_with_map_function_name(
+        this: *mut Self,
+        map_function_name: string_view,
+        mapper: ConstructorOfClosureValType<Inner0>,
+        inner: *mut Inner0,
+    ) where
+        DomainModel<Self, ValType>: rt::Destroy + domain_base::Construct<Self>,
+        U: Construct<Inner0>,
+    {
+        *(this as *mut DomainBase<Self, ValType, T>) =
+            <DomainBase<MapImpl<ConstructorOfClosureValType<Inner0>, Inner0, ValType, T, U>, ValType, T>>::new();
+        <U as Construct<Inner0>>::construct(&raw mut (*this).inner, inner);
+        (*this).map_function_name = map_function_name;
+    }
+}
+
+impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy> MapImpl<Mapper, Inner0, T, U, V, vector<T, allocator<T>>> {
+    #[inline]
+    pub unsafe fn init<W: Copy>(this: *mut Self, mut prng: BitGenRef) -> U
+    where
+        __split_buffer<U>: rt::Destroy,
+        vector<T, allocator<T>>: rt::Destroy,
+        *mut V: GetOperation<*mut Inner0, Inner0>,
+        DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>: ReportBadSeedAndExit<T>,
+        Self: ValidateCorpusValue<U, (), (), (), (), ()> + HasProbabilityToReturnSeed_4<T, U>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        U: NewWithScopesClosure<W, W>,
+        Inner0: Init<W>,
+    {
+        let mut seed = DomainBase::<
+            MapImpl<Mapper, Inner0, T, U, V, vector<T, allocator<T>>>,
+            T,
+            U,
+            vector<U, allocator<U>>,
+            vector<T, allocator<T>>,
+        >::maybe_get_random_seed_bit_gen_ref_9::<(), ()>(
+            this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>,
+            prng,
+        );
+        if seed.to_bool_2() {
+            return *optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::deref_mut(&raw mut seed);
+        }
+        apply_move_4::<_, _, _, _, _, W>(
+            &mut MapImplInitClosure::<Mapper, Inner0> { prng: &raw mut prng, _of: PhantomData },
+            &raw mut (*this).inner,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const U)
+    where
+        *mut IRObject: SerializeWithDomainTuple<V, U>,
+    {
+        <*mut IRObject as SerializeWithDomainTuple<V, U>>::serialize_with_domain_tuple(
             ret,
             &raw const (*this).inner,
-            obj,
-            0,
+            v,
         );
+    }
+}
+
+impl<T: Copy>
+    MapImpl<
+        ArbitraryBytesClosure<T>,
+        OneOfImplI8,
+        T,
+        TupleI8Variant,
+        TupleOneOfImpl<OneOfImplI8>,
+        vector<T, allocator<T>>,
+    >
+{
+    #[inline]
+    pub unsafe fn init_bit_gen_ref(this: *mut Self, mut prng: BitGenRef) -> TupleI8Variant
+    where
+        vector<T, allocator<T>>: rt::Destroy,
+        DomainBase<Self, T, TupleI8Variant, vector<TupleI8Variant, allocator<TupleI8Variant>>, vector<T, allocator<T>>>:
+            ReportBadSeedAndExit<T>,
+        Self: ValidateCorpusValue<TupleI8Variant, (), (), (), (), ()> + HasProbabilityToReturnSeed_6<T, TupleI8Variant>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+    {
+        let mut seed = DomainBase::<
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                OneOfImplI8,
+                T,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
+                vector<T, allocator<T>>,
+            >,
+            T,
+            TupleI8Variant,
+            vector<TupleI8Variant, allocator<TupleI8Variant>>,
+            vector<T, allocator<T>>,
+        >::maybe_get_random_seed_bit_gen_ref_10(
+            this as *mut DomainBase<
+                Self,
+                T,
+                TupleI8Variant,
+                vector<TupleI8Variant, allocator<TupleI8Variant>>,
+                vector<T, allocator<T>>,
+            >,
+            prng,
+        );
+        if OptionalI8Tuple_2::to_bool(&raw const seed) {
+            return *OptionalI8Tuple_2::deref_mut_2(&raw mut seed);
+        }
+        apply_move_4::<_, _, _, _, _, variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>(
+            &mut MapImplInitClosure::<ArbitraryBytesClosure<T>, OneOfImplI8> { prng: &raw mut prng, _of: PhantomData },
+            &raw mut (*this).inner,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus_ir_object_2(this: *const Self, obj: *const IRObject) -> OptionalI8Tuple_2 {
+        parse_with_domain_tuple_tuple_4(&raw const (*this).inner, obj, 0)
+    }
+}
+
+impl MapImplI32 {
+    #[inline]
+    pub unsafe fn init(this: *mut Self, mut prng: BitGenRef) -> tuple_1_3 {
+        let mut seed = DomainBaseArbitraryBinopStructureClosure::maybe_get_random_seed_bit_gen_ref_2::<OptionalI32Tuple>(
+            this as *mut DomainBaseArbitraryBinopStructureClosure,
+            prng,
+        );
+        if seed.to_bool_2() {
+            return *OptionalI32Tuple::deref_mut(&raw mut seed);
+        }
+        apply_move_4::<_, _, _, _, _, i32>(
+            &mut MapImplInitClosure::<ArbitraryBinopStructureClosure, InRangeImpl<i32>> {
+                prng: &raw mut prng,
+                _of: PhantomData,
+            },
+            &raw mut (*this).inner,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn mutate(
+        this: *mut Self,
+        val: *mut tuple_1_3,
+        mut prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        mut only_shrink: bool,
+    ) {
+        apply_index_mutate_closure_1_58(MapImplMutateClosure::<Self, tuple_1_3> {
+            this_: this,
+            val,
+            prng: &raw mut prng,
+            metadata,
+            only_shrink: &raw mut only_shrink,
+        });
+    }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const tuple_1_3) {
+        ok_status(ret);
+        let _result = rt::guard(ret);
+        apply_index_validate_corpus_value_closure_1_37(MapImplValidateCorpusValueClosure::<Self, tuple_1_3> {
+            result: ret,
+            this_: this,
+            corpus_value,
+        });
+        core::mem::forget(_result);
     }
 }
 
@@ -1973,14 +1818,14 @@ impl<T: Copy, Inner0: Copy, U: Copy, V: Copy>
 #[derive(Clone, Copy)]
 pub struct MapImplInitClosure<Mapper, Inner0> {
     pub prng: *mut BitGenRef,
-    pub _of: std::marker::PhantomData<(Mapper, Inner0)>,
+    pub _of: PhantomData<(Mapper, Inner0)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MapImplInitClosure_2<Mapper, Inner0, Inner1, Inner2> {
     pub prng: *mut BitGenRef,
-    pub _of: std::marker::PhantomData<(Mapper, Inner0, Inner1, Inner2)>,
+    pub _of: PhantomData<(Mapper, Inner0, Inner1, Inner2)>,
 }
 
 #[repr(C)]
@@ -1993,10 +1838,10 @@ impl<Mapper: Copy, Inner0: Copy> MapImplInitClosure<Mapper, Inner0> {
     #[inline]
     pub unsafe fn call<T: Copy, U: Copy>(this: *const Self, inner: *mut Inner0) -> T
     where
-        T: NewWithU<U, U>,
+        T: NewWithScopesClosure<U, U>,
         Inner0: Init<U>,
     {
-        <T as NewWithU<U, U>>::new(<Inner0 as Init<U>>::init(inner, *(*this).prng))
+        <T as NewWithScopesClosure<U, U>>::new(<Inner0 as Init<U>>::init(inner, *(*this).prng))
     }
 }
 
@@ -2070,7 +1915,7 @@ impl<T: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy>
         Inner1: Init<V>,
         Inner2: Init<W>,
     {
-        tuple::<U, V, W>::with_3_u(
+        tuple::with_3_values_0(
             <Inner0 as Init<U>>::init(inner, *(*this).prng),
             <Inner1 as Init<V>>::init(inner_2, *(*this).prng),
             <Inner2 as Init<W>>::init(inner_3, *(*this).prng),
@@ -2090,7 +1935,7 @@ impl MapImplInitClosureU32 {
         {
             rt::temp!(t, VariantElementOfImplCorpusType);
             VariantOfImplFunctionType::init(t.p(), inner, *(*this).prng);
-            TupleElementOfImplCorpusTypeVariantList::construct_with_3_u_element_of_impl_corpus_type(
+            TupleElementOfImplCorpusTypeVariantList::construct_with_3_values_element_of_impl_corpus_type(
                 ret,
                 t.live(),
                 &mut ArbitraryImplBool::init(inner_2, *(*this).prng),
@@ -2120,7 +1965,7 @@ impl MapImplInitClosureString {
         {
             rt::temp!(t, list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>);
             <AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>>::init(t.p(), inner, *(*this).prng);
-            TupleList::<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>::construct(ret, t.live());
+            TupleList::construct(ret, t.live());
         }
     }
 }
@@ -2134,12 +1979,12 @@ impl MapImplInitClosureValue {
     ) {
         {
             rt::temp!(t, list<CopyableAny, allocator<CopyableAny>>);
-            SequenceContainerOfImplBaseValue::init_bit_gen_ref(
+            SequenceContainerOfImplBaseValue::init_2(
                 t.p(),
                 inner as *mut SequenceContainerOfImplBaseValue,
                 *(*this).prng,
             );
-            TupleList::<list<CopyableAny, allocator<CopyableAny>>>::construct(ret, t.live());
+            TupleList::construct(ret, t.live());
         }
     }
 }
@@ -2149,7 +1994,7 @@ impl MapImplInitClosure<Option<unsafe fn(*mut string, *const Value)>, Domain<Val
     pub unsafe fn call_value_domain(ret: *mut TupleCopyableAny, this: *const Self, inner: *mut Domain<Value>) {
         *ret = {
             rt::temp!(t, CopyableAny);
-            Domain::<Value>::init(t.p(), inner, *(*this).prng);
+            Domain::init(t.p(), inner, *(*this).prng);
             TupleCopyableAny::new(t.live())
         };
     }
@@ -2218,10 +2063,10 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy> MapImpl<Mapper, Inner0, Value
         v: *const T,
     ) where
         ContainerOfImplBase<V, W, X, Y, Z, T2>: SerializeCorpus<Y>,
-        *const U: GetI32Array<Inner0>,
+        *const U: aggregate_of_impl::Get<Inner0>,
         *const T: GetOperation<*const Y, Y>,
     {
-        serialize_with_domain_tuple_tuple_2::<U, T, V, W, X, Y, Z, T2, Inner0>(ret, &raw const (*this).inner, v);
+        serialize_with_domain_tuple_tuple_2::<Inner0, _, _, V, W, X, Y, Z, T2>(ret, &raw const (*this).inner, v);
     }
 
     #[inline]
@@ -2231,12 +2076,12 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy> MapImpl<Mapper, Inner0, Value
         corpus_value: *const T,
     ) where
         ContainerOfImplBase<V, W, X, Y, Z, T2>: ValidateCorpusValueString<Y, T2_2>,
-        *const U: GetI32Array<Inner0>,
+        *const U: aggregate_of_impl::Get<Inner0>,
         *const T: GetOperation<*const Y, Y>,
     {
         ok_status(ret);
         let _result = rt::guard(ret);
-        apply_index_validate_corpus_value_closure_1_2::<Mapper, Inner0, T, U, V, W, X, Y, Z, T2, T2_2>(
+        apply_index_validate_corpus_value_closure_1_2::<_, _, _, _, V, W, X, Y, Z, T2, T2_2>(
             MapImplValidateCorpusValueClosure::<MapImpl<Mapper, Inner0, Value, T, U>, T> {
                 result: ret,
                 this_: this,
@@ -2402,47 +2247,6 @@ impl MapImplI8InRangeImpl_2 {
     }
 }
 
-impl MapImplValue {
-    #[inline]
-    pub unsafe fn mutate(
-        this: *mut Self,
-        val: *mut TupleCopyableAny,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        apply_index_mutate_closure_1_61(MapImplMutateClosure::<Self, TupleCopyableAny> {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn parse_corpus_fn(ret: *mut OptionalCopyableAnyTuple, this: *const Self, obj: *const IRObject) {
-        parse_with_domain_tuple_tuple_3::<TupleCopyableAny, TupleValueDomain, CopyableAny, Domain<Value>>(
-            ret,
-            &raw const (*this).inner,
-            obj,
-            0,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const TupleCopyableAny) {
-        ok_status(ret);
-        let _result = rt::guard(ret);
-        apply_index_validate_corpus_value_closure_1_40(MapImplValidateCorpusValueClosure::<Self, TupleCopyableAny> {
-            result: ret,
-            this_: this,
-            corpus_value,
-        });
-        core::mem::forget(_result);
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MapImplMutateClosure<T, U> {
@@ -2457,7 +2261,7 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
     MapImplMutateClosure<MapImpl<Mapper, Inner0, T, U, V, W>, U>
 {
     #[inline]
-    pub unsafe fn call<X: Copy, Y: Copy>(this: *const Self, i: integral_constant<usize>)
+    pub unsafe fn call_with_arg<X: Copy, Y: Copy>(this: *const Self, i: integral_constant<usize>)
     where
         Inner0: Mutate<X, Y, (), (), (), false>,
         *mut V: GetOperation<*mut Inner0, Inner0>,
@@ -2475,7 +2279,7 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
 
 impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy> MapImplMutateClosure<MapImpl<Mapper, Inner0, Value, T, U>, T> {
     #[inline]
-    pub unsafe fn call_2<V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, const N: bool>(
+    pub unsafe fn call_with_arg_2<V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, const N: bool>(
         this: *const Self,
         i: integral_constant<usize>,
     ) where
@@ -2496,7 +2300,7 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy> MapImplMutateClosure<MapImpl<
 
 impl MapImplMutateClosureWasmOpcode {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_13_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -2513,118 +2317,92 @@ impl MapImplMutateClosureWasmOpcode {
         i_13: integral_constant<usize>,
     ) {
         ElementOfImplWasmOpcode::mutate(
-            get_mut_0_13::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_0_13::<ElementOfImplCorpusType, u8, bool>((*this).val),
+            get_mut_0_13(&raw mut (*(*this).this_).inner),
+            get_mut_0_13((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
         ElementOfImplWasmOpcode::mutate(
-            get_mut_1_13::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_1_13::<ElementOfImplCorpusType, u8, bool>((*this).val),
+            get_mut_1_13(&raw mut (*(*this).this_).inner),
+            get_mut_1_13((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
         InRangeImpl::<u8>::mutate(
-            get_mut_3::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, InRangeImpl<u8>, 2, 160>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_3::<ElementOfImplCorpusType, u8, bool, u8, 2, 16>((*this).val),
+            get_mut_3::<2, _, _, _, InRangeImpl<u8>, 160>(&raw mut (*(*this).this_).inner),
+            get_mut_3::<2, _, _, _, u8, 16>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
         InRangeImpl::<u8>::mutate(
-            get_mut_3::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, InRangeImpl<u8>, 3, 296>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_3::<ElementOfImplCorpusType, u8, bool, u8, 3, 17>((*this).val),
+            get_mut_3::<3, _, _, _, InRangeImpl<u8>, 296>(&raw mut (*(*this).this_).inner),
+            get_mut_3::<3, _, _, _, u8, 17>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
         ElementOfImplWasmOpcode::mutate(
-            get_mut_3::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, ElementOfImplWasmOpcode, 4, 432>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_3::<ElementOfImplCorpusType, u8, bool, ElementOfImplCorpusType, 4, 24>((*this).val),
+            get_mut_3::<4, _, _, _, ElementOfImplWasmOpcode, 432>(&raw mut (*(*this).this_).inner),
+            get_mut_3::<4, _, _, _, ElementOfImplCorpusType, 24>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
         ElementOfImplWasmOpcode::mutate(
-            get_mut_3::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, ElementOfImplWasmOpcode, 5, 512>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_3::<ElementOfImplCorpusType, u8, bool, ElementOfImplCorpusType, 5, 32>((*this).val),
+            get_mut_3::<5, _, _, _, ElementOfImplWasmOpcode, 512>(&raw mut (*(*this).this_).inner),
+            get_mut_3::<5, _, _, _, ElementOfImplCorpusType, 32>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
         InRangeImpl::<u8>::mutate(
-            get_mut_3::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, InRangeImpl<u8>, 6, 592>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_3::<ElementOfImplCorpusType, u8, bool, u8, 6, 40>((*this).val),
+            get_mut_3::<6, _, _, _, InRangeImpl<u8>, 592>(&raw mut (*(*this).this_).inner),
+            get_mut_3::<6, _, _, _, u8, 40>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
         InRangeImpl::<u8>::mutate(
-            get_mut_3::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, InRangeImpl<u8>, 7, 728>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_3::<ElementOfImplCorpusType, u8, bool, u8, 7, 41>((*this).val),
+            get_mut_3::<7, _, _, _, InRangeImpl<u8>, 728>(&raw mut (*(*this).this_).inner),
+            get_mut_3::<7, _, _, _, u8, 41>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
         ElementOfImplWasmOpcode::mutate(
-            get_mut_3::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, ElementOfImplWasmOpcode, 8, 864>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_3::<ElementOfImplCorpusType, u8, bool, ElementOfImplCorpusType, 8, 48>((*this).val),
+            get_mut_3::<8, _, _, _, ElementOfImplWasmOpcode, 864>(&raw mut (*(*this).this_).inner),
+            get_mut_3::<8, _, _, _, ElementOfImplCorpusType, 48>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
         InRangeImpl::<u8>::mutate(
-            get_mut_3::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, InRangeImpl<u8>, 9, 944>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_3::<ElementOfImplCorpusType, u8, bool, u8, 9, 56>((*this).val),
+            get_mut_3::<9, _, _, _, InRangeImpl<u8>, 944>(&raw mut (*(*this).this_).inner),
+            get_mut_3::<9, _, _, _, u8, 56>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
         ArbitraryImplBool::mutate(
-            get_mut_3::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, ArbitraryImplBool, 10, 1080>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_3::<ElementOfImplCorpusType, u8, bool, bool, 10, 57>((*this).val),
+            get_mut_3::<10, _, _, _, ArbitraryImplBool, 1080>(&raw mut (*(*this).this_).inner),
+            get_mut_3::<10, _, _, _, bool, 57>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
         ElementOfImplWasmOpcode::mutate(
-            get_mut_3::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, ElementOfImplWasmOpcode, 11, 1136>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_3::<ElementOfImplCorpusType, u8, bool, ElementOfImplCorpusType, 11, 64>((*this).val),
+            get_mut_3::<11, _, _, _, ElementOfImplWasmOpcode, 1136>(&raw mut (*(*this).this_).inner),
+            get_mut_3::<11, _, _, _, ElementOfImplCorpusType, 64>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
         ArbitraryImplBool::mutate(
-            get_mut_3::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, ArbitraryImplBool, 12, 1216>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_3::<ElementOfImplCorpusType, u8, bool, bool, 12, 72>((*this).val),
+            get_mut_3::<12, _, _, _, ArbitraryImplBool, 1216>(&raw mut (*(*this).this_).inner),
+            get_mut_3::<12, _, _, _, bool, 72>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -2636,7 +2414,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
     MapImplMutateClosure<MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>, tuple<U, V, W>>
 {
     #[inline]
-    pub unsafe fn call<const N: usize>(
+    pub unsafe fn call_with_3_args<const N: usize>(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -2647,22 +2425,22 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
         Inner2: Mutate<W, (), (), (), (), false>,
     {
         <Inner0 as Mutate<U, (), (), (), (), false>>::mutate(
-            get_mut_0_2::<Inner0, Inner1, Inner2>(&raw mut (*(*this).this_).inner),
-            get_mut_0::<U, V, W>((*this).val),
+            get_mut_0_2(&raw mut (*(*this).this_).inner),
+            get_mut_0((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
         <Inner1 as Mutate<V, (), (), (), (), false>>::mutate(
-            get_mut_1_2::<Inner0, Inner1, Inner2>(&raw mut (*(*this).this_).inner),
-            get_mut_1::<U, V, W>((*this).val),
+            get_mut_1_2(&raw mut (*(*this).this_).inner),
+            get_mut_1((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
         <Inner2 as Mutate<W, (), (), (), (), false>>::mutate(
-            get_mut_2::<Inner0, Inner1, Inner2, 2, N>(&raw mut (*(*this).this_).inner),
-            get_mut_2_2::<U, V, W>((*this).val),
+            get_mut_2::<2, _, _, _, N>(&raw mut (*(*this).this_).inner),
+            get_mut_2_2((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -2672,81 +2450,33 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
 
 impl MapImplMutateClosure<MapImplBoolArbitraryImpl, TupleElementOfImplCorpusTypeVariantList> {
     #[inline]
-    pub unsafe fn call_usize(
+    pub unsafe fn call_with_3_args_constructor_of_closure(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
         VariantOfImplFunctionType::mutate(
-            get_mut_0_2::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>(&raw mut (*(*this).this_).inner),
-            get_mut_0_2::<
-                VariantElementOfImplCorpusType,
-                bool,
-                variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-            >((*this).val),
+            get_mut_0_2(&raw mut (*(*this).this_).inner),
+            get_mut_0_2((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
         ArbitraryImplBool::mutate(
-            get_mut_1_2::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>(&raw mut (*(*this).this_).inner),
-            get_mut_1_2::<
-                VariantElementOfImplCorpusType,
-                bool,
-                variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-            >((*this).val),
+            get_mut_1_2(&raw mut (*(*this).this_).inner),
+            get_mut_1_2((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
         OneOfImplU32::mutate(
-            get_mut_2::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32, 2, 4592>(
-                &raw mut (*(*this).this_).inner,
-            ),
-            get_mut_2::<
-                VariantElementOfImplCorpusType,
-                bool,
-                variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-                2,
-                96,
-            >((*this).val),
+            get_mut_2::<2, _, _, _, 4592>(&raw mut (*(*this).this_).inner),
+            get_mut_2::<2, _, _, _, 96>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
         );
-    }
-}
-
-impl MapImplStringBasicString {
-    #[inline]
-    pub unsafe fn get_value_arbitrary_json_primitive_closure(
-        ret: *mut Value,
-        this: *const Self,
-        v: *const TupleStringBasicStringI8,
-    ) {
-        apply_index_get_value_closure_3(
-            ret,
-            MapImplGetValueClosure::<Self, TupleStringBasicStringI8> { this_: this, v },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn parse_corpus_arbitrary_json_primitive_closure(
-        ret: *mut OptionalStringTupleI8,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        parse_with_domain_tuple_tuple_5::<
-            TupleStringBasicStringI8,
-            TupleStringArbitraryImplString,
-            string,
-            ArbitraryImplString,
-            string,
-            ArbitraryImpl<i8>,
-            ContainerDictionary<string>,
-            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
-        >(ret, &raw const (*this).inner, obj, 0);
     }
 }
 
@@ -2761,17 +2491,17 @@ impl<T: Copy, Inner0: Copy, U: Copy, V: Copy>
     MapImplGetValueClosure<MapImpl<ArbitraryJsonPrimitiveClosure<T>, Inner0, Value, U, V>, U>
 {
     #[inline]
-    pub unsafe fn call_2<W: Copy>(ret: *mut Value, this: *const Self, i: integral_constant<usize>)
+    pub unsafe fn call_with_arg_2<W: Copy>(ret: *mut Value, this: *const Self, i: integral_constant<usize>)
     where
         ArbitraryJsonPrimitiveClosure<T>: CallWithVal<T>,
-        *const V: GetI32Array<Inner0>,
+        *const V: aggregate_of_impl::Get<Inner0>,
         *const U: GetOperation<*const T, T>,
     {
         <ArbitraryJsonPrimitiveClosure<T> as CallWithVal<T>>::call(
             ret,
             &raw const (*(*this).this_).mapper,
-            DomainBase::<Inner0, T, T, W, W>::get_value(
-                <*const V as GetI32Array<Inner0>>::get(&raw const (*(*this).this_).inner)
+            DomainBase::get_value(
+                <*const V as aggregate_of_impl::Get<Inner0>>::get(&raw const (*(*this).this_).inner)
                     as *const DomainBase<Inner0, T, T, W, W>,
                 *<*const U as GetOperation<*const T, T>>::get((*this).v),
             ),
@@ -2781,7 +2511,7 @@ impl<T: Copy, Inner0: Copy, U: Copy, V: Copy>
 
 impl MapImplGetValueClosure<MapImplStringBasicString, TupleStringBasicStringI8> {
     #[inline]
-    pub unsafe fn call(ret: *mut Value, this: *const Self, i: integral_constant<usize>) {
+    pub unsafe fn call_with_arg(ret: *mut Value, this: *const Self, i: integral_constant<usize>) {
         {
             rt::temp!(t, string);
             ArbitraryJsonPrimitiveClosure::<string>::call(ret, &raw const (*(*this).this_).mapper, {
@@ -2801,17 +2531,17 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy>
     MapImplGetValueClosure<MapImpl<Mapper, Inner0, T, U, V>, U>
 {
     #[inline]
-    pub unsafe fn call_3<W: Copy, X: Copy>(this: *const Self, i: integral_constant<usize>) -> T
+    pub unsafe fn call_with_arg_3<W: Copy, X: Copy>(this: *const Self, i: integral_constant<usize>) -> T
     where
         Mapper: CallWithBits<W, T>,
         Inner0: GetValue<X, W, ()>,
-        *const V: GetI32Array<Inner0>,
+        *const V: aggregate_of_impl::Get<Inner0>,
         *const U: GetOperation<*const X, X>,
     {
         <Mapper as CallWithBits<W, T>>::call(
             &raw const (*(*this).this_).mapper,
             <Inner0 as GetValue<X, W, ()>>::get_value(
-                <*const V as GetI32Array<Inner0>>::get(&raw const (*(*this).this_).inner),
+                <*const V as aggregate_of_impl::Get<Inner0>>::get(&raw const (*(*this).this_).inner),
                 <*const U as GetOperation<*const X, X>>::get((*this).v),
             ),
         )
@@ -2822,15 +2552,15 @@ impl<Mapper: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
     MapImplGetValueClosure<MapImpl<Mapper, InRangeImpl<T>, U, V, TupleInRangeImpl<InRangeImpl<T>>, W>, V>
 {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> U
+    pub unsafe fn call_with_arg(this: *const Self, i: integral_constant<usize>) -> U
     where
         Mapper: Call<T, U>,
         *const V: GetOperation<*const T, T>,
     {
         <Mapper as Call<T, U>>::call(
             &raw const (*(*this).this_).mapper,
-            DomainBase::<InRangeImpl<T>, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>::get_value(
-                get_copy_in_range_impl::<T>(&raw const (*(*this).this_).inner)
+            DomainBase::get_value(
+                get_copy_in_range_impl(&raw const (*(*this).this_).inner)
                     as *const DomainBase<InRangeImpl<T>, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>,
                 *<*const V as GetOperation<*const T, T>>::get((*this).v),
             ),
@@ -2852,15 +2582,15 @@ impl<T: Copy>
     >
 {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> T
+    pub unsafe fn call_with_arg(this: *const Self, i: integral_constant<usize>) -> T
     where
         ArbitraryBytesClosure<T>: Call<i8, T>,
     {
         <ArbitraryBytesClosure<T> as Call<i8, T>>::call(
             &raw const (*(*this).this_).mapper,
             OneOfImplI8::get_value(
-                get_copy_one_of_impl::<OneOfImplI8>(&raw const (*(*this).this_).inner),
-                get_copy_variant::<i8, ElementOfImplCorpusType, UnionI8>((*this).v),
+                get_copy_one_of_impl(&raw const (*(*this).this_).inner),
+                get_copy_variant((*this).v),
             ),
         )
     }
@@ -2868,7 +2598,7 @@ impl<T: Copy>
 
 impl MapImplGetValueClosureWasmOpcode {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_13_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -2887,87 +2617,63 @@ impl MapImplGetValueClosureWasmOpcode {
         ExtMulPairwiseTreeClosure::call(
             &raw const (*(*this).this_).mapper,
             ElementOfImplWasmOpcode::get_value(
-                get_copy_0_8::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy_0_8::<ElementOfImplCorpusType, u8, bool>((*this).v),
+                get_copy_0_8(&raw const (*(*this).this_).inner),
+                *get_copy_0_8((*this).v),
             ),
             ElementOfImplWasmOpcode::get_value(
-                get_copy_1_7::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy_1_7::<ElementOfImplCorpusType, u8, bool>((*this).v),
+                get_copy_1_7(&raw const (*(*this).this_).inner),
+                *get_copy_1_7((*this).v),
             ),
             DomainBaseU8InRangeImpl::get_value(
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, InRangeImpl<u8>, 2, 160>(
-                    &raw const (*(*this).this_).inner,
-                ) as *const DomainBaseU8InRangeImpl,
-                *get_copy::<ElementOfImplCorpusType, u8, bool, u8, 2, 16>((*this).v),
+                get_copy::<2, _, _, _, InRangeImpl<u8>, 160>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseU8InRangeImpl,
+                *get_copy::<2, _, _, _, u8, 16>((*this).v),
             ),
             DomainBaseU8InRangeImpl::get_value(
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, InRangeImpl<u8>, 3, 296>(
-                    &raw const (*(*this).this_).inner,
-                ) as *const DomainBaseU8InRangeImpl,
-                *get_copy::<ElementOfImplCorpusType, u8, bool, u8, 3, 17>((*this).v),
+                get_copy::<3, _, _, _, InRangeImpl<u8>, 296>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseU8InRangeImpl,
+                *get_copy::<3, _, _, _, u8, 17>((*this).v),
             ),
             ElementOfImplWasmOpcode::get_value(
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, ElementOfImplWasmOpcode, 4, 432>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy::<ElementOfImplCorpusType, u8, bool, ElementOfImplCorpusType, 4, 24>((*this).v),
+                get_copy::<4, _, _, _, ElementOfImplWasmOpcode, 432>(&raw const (*(*this).this_).inner),
+                *get_copy::<4, _, _, _, ElementOfImplCorpusType, 24>((*this).v),
             ),
             ElementOfImplWasmOpcode::get_value(
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, ElementOfImplWasmOpcode, 5, 512>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy::<ElementOfImplCorpusType, u8, bool, ElementOfImplCorpusType, 5, 32>((*this).v),
+                get_copy::<5, _, _, _, ElementOfImplWasmOpcode, 512>(&raw const (*(*this).this_).inner),
+                *get_copy::<5, _, _, _, ElementOfImplCorpusType, 32>((*this).v),
             ),
             DomainBaseU8InRangeImpl::get_value(
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, InRangeImpl<u8>, 6, 592>(
-                    &raw const (*(*this).this_).inner,
-                ) as *const DomainBaseU8InRangeImpl,
-                *get_copy::<ElementOfImplCorpusType, u8, bool, u8, 6, 40>((*this).v),
+                get_copy::<6, _, _, _, InRangeImpl<u8>, 592>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseU8InRangeImpl,
+                *get_copy::<6, _, _, _, u8, 40>((*this).v),
             ),
             DomainBaseU8InRangeImpl::get_value(
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, InRangeImpl<u8>, 7, 728>(
-                    &raw const (*(*this).this_).inner,
-                ) as *const DomainBaseU8InRangeImpl,
-                *get_copy::<ElementOfImplCorpusType, u8, bool, u8, 7, 41>((*this).v),
+                get_copy::<7, _, _, _, InRangeImpl<u8>, 728>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseU8InRangeImpl,
+                *get_copy::<7, _, _, _, u8, 41>((*this).v),
             ),
             ElementOfImplWasmOpcode::get_value(
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, ElementOfImplWasmOpcode, 8, 864>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy::<ElementOfImplCorpusType, u8, bool, ElementOfImplCorpusType, 8, 48>((*this).v),
+                get_copy::<8, _, _, _, ElementOfImplWasmOpcode, 864>(&raw const (*(*this).this_).inner),
+                *get_copy::<8, _, _, _, ElementOfImplCorpusType, 48>((*this).v),
             ),
             DomainBaseU8InRangeImpl::get_value(
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, InRangeImpl<u8>, 9, 944>(
-                    &raw const (*(*this).this_).inner,
-                ) as *const DomainBaseU8InRangeImpl,
-                *get_copy::<ElementOfImplCorpusType, u8, bool, u8, 9, 56>((*this).v),
+                get_copy::<9, _, _, _, InRangeImpl<u8>, 944>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseU8InRangeImpl,
+                *get_copy::<9, _, _, _, u8, 56>((*this).v),
             ),
             DomainBaseBoolArbitraryImpl::get_value(
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, ArbitraryImplBool, 10, 1080>(
-                    &raw const (*(*this).this_).inner,
-                ) as *const DomainBaseBoolArbitraryImpl,
-                *get_copy::<ElementOfImplCorpusType, u8, bool, bool, 10, 57>((*this).v),
+                get_copy::<10, _, _, _, ArbitraryImplBool, 1080>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseBoolArbitraryImpl,
+                *get_copy::<10, _, _, _, bool, 57>((*this).v),
             ),
             ElementOfImplWasmOpcode::get_value(
-                get_copy::<
-                    ElementOfImplWasmOpcode,
-                    InRangeImpl<u8>,
-                    ArbitraryImplBool,
-                    ElementOfImplWasmOpcode,
-                    11,
-                    1136,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy::<ElementOfImplCorpusType, u8, bool, ElementOfImplCorpusType, 11, 64>((*this).v),
+                get_copy::<11, _, _, _, ElementOfImplWasmOpcode, 1136>(&raw const (*(*this).this_).inner),
+                *get_copy::<11, _, _, _, ElementOfImplCorpusType, 64>((*this).v),
             ),
             DomainBaseBoolArbitraryImpl::get_value(
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, ArbitraryImplBool, 12, 1216>(
-                    &raw const (*(*this).this_).inner,
-                ) as *const DomainBaseBoolArbitraryImpl,
-                *get_copy::<ElementOfImplCorpusType, u8, bool, bool, 12, 72>((*this).v),
+                get_copy::<12, _, _, _, ArbitraryImplBool, 1216>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseBoolArbitraryImpl,
+                *get_copy::<12, _, _, _, bool, 72>((*this).v),
             ),
         )
     }
@@ -2975,7 +2681,7 @@ impl MapImplGetValueClosureWasmOpcode {
 
 impl MapImplGetValueClosureI32 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -2984,18 +2690,16 @@ impl MapImplGetValueClosureI32 {
         ConstructorOfClosureFuzzBinopOp::call(
             &raw const (*(*this).this_).mapper,
             DomainBaseI32InRangeImpl::get_value(
-                get_copy_0_tuple_2::<InRangeImpl<i32>, InRangeImpl<i32>, MapImplI32>(&raw const (*(*this).this_).inner)
-                    as *const DomainBaseI32InRangeImpl,
-                *get_copy_0_tuple::<i32, i32, tuple_1_3>((*this).v),
+                get_copy_0_tuple_2(&raw const (*(*this).this_).inner) as *const DomainBaseI32InRangeImpl,
+                *get_copy_0_tuple((*this).v),
             ),
             DomainBaseI32InRangeImpl::get_value(
-                get_copy_1_tuple_2::<InRangeImpl<i32>, InRangeImpl<i32>, MapImplI32>(&raw const (*(*this).this_).inner)
-                    as *const DomainBaseI32InRangeImpl,
-                *get_copy_1_tuple::<i32, i32, tuple_1_3>((*this).v),
+                get_copy_1_tuple_2(&raw const (*(*this).this_).inner) as *const DomainBaseI32InRangeImpl,
+                *get_copy_1_tuple((*this).v),
             ),
             MapImplI32::get_value(
-                get_copy_2_3::<InRangeImpl<i32>, InRangeImpl<i32>, MapImplI32, 272>(&raw const (*(*this).this_).inner),
-                get_copy_2_2::<i32, i32, tuple_1_3>((*this).v),
+                get_copy_2_3::<_, _, _, 272>(&raw const (*(*this).this_).inner),
+                get_copy_2_2((*this).v),
             ),
         )
     }
@@ -3003,7 +2707,7 @@ impl MapImplGetValueClosureI32 {
 
 impl MapImplGetValueClosure<MapImplSharedFlag, crate::lib::tuple::TupleElementOfImplCorpusTypeVariant> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -3012,34 +2716,16 @@ impl MapImplGetValueClosure<MapImplSharedFlag, crate::lib::tuple::TupleElementOf
         ConstructorOfClosureRefType::call(
             &raw const (*(*this).this_).mapper,
             VariantOfImplGenericKind::get_value(
-                get_copy_0_tuple_2::<VariantOfImplGenericKind, ElementOfImpl<SharedFlag>, ElementOfImpl<Nullability>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy_0_tuple::<
-                    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-                    ElementOfImplCorpusType,
-                    ElementOfImplCorpusType,
-                >((*this).v),
+                get_copy_0_tuple_2(&raw const (*(*this).this_).inner),
+                get_copy_0_tuple((*this).v),
             ),
             <ElementOfImpl<SharedFlag>>::get_value(
-                get_copy_1_tuple_2::<VariantOfImplGenericKind, ElementOfImpl<SharedFlag>, ElementOfImpl<Nullability>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy_1_tuple::<
-                    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-                    ElementOfImplCorpusType,
-                    ElementOfImplCorpusType,
-                >((*this).v),
+                get_copy_1_tuple_2(&raw const (*(*this).this_).inner),
+                *get_copy_1_tuple((*this).v),
             ),
             <ElementOfImpl<Nullability>>::get_value(
-                get_copy_2_3::<VariantOfImplGenericKind, ElementOfImpl<SharedFlag>, ElementOfImpl<Nullability>, 352>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy_2_2::<
-                    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-                    ElementOfImplCorpusType,
-                    ElementOfImplCorpusType,
-                >((*this).v),
+                get_copy_2_3::<_, _, _, 352>(&raw const (*(*this).this_).inner),
+                *get_copy_2_2((*this).v),
             ),
         )
     }
@@ -3047,7 +2733,7 @@ impl MapImplGetValueClosure<MapImplSharedFlag, crate::lib::tuple::TupleElementOf
 
 impl MapImplGetValueClosure<MapImplBoolArbitraryImpl, TupleElementOfImplCorpusTypeVariantList> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         ret: *mut SubType,
         this: *const Self,
         i: integral_constant<usize>,
@@ -3062,37 +2748,18 @@ impl MapImplGetValueClosure<MapImplBoolArbitraryImpl, TupleElementOfImplCorpusTy
                 {
                     VariantOfImplFunctionType::get_value(
                         t.p(),
-                        get_copy_0_tuple_2::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>(
-                            &raw const (*(*this).this_).inner,
-                        ),
-                        get_copy_0_tuple_2::<
-                            VariantElementOfImplCorpusType,
-                            bool,
-                            variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-                        >((*this).v),
+                        get_copy_0_tuple_2(&raw const (*(*this).this_).inner),
+                        get_copy_0_tuple_2((*this).v),
                     );
                     t.live()
                 },
                 &mut DomainBaseBoolArbitraryImpl::get_value(
-                    get_copy_1_tuple_2::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>(
-                        &raw const (*(*this).this_).inner,
-                    ) as *const DomainBaseBoolArbitraryImpl,
-                    *get_copy_1_tuple_2::<
-                        VariantElementOfImplCorpusType,
-                        bool,
-                        variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-                    >((*this).v),
+                    get_copy_1_tuple_2(&raw const (*(*this).this_).inner) as *const DomainBaseBoolArbitraryImpl,
+                    *get_copy_1_tuple_2((*this).v),
                 ),
                 &mut OneOfImplU32::get_value(
-                    get_copy_2_3::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32, 4592>(
-                        &raw const (*(*this).this_).inner,
-                    ),
-                    get_copy_2_3::<
-                        VariantElementOfImplCorpusType,
-                        bool,
-                        variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-                        96,
-                    >((*this).v),
+                    get_copy_2_3::<_, _, _, 4592>(&raw const (*(*this).this_).inner),
+                    get_copy_2_3::<_, _, _, 96>((*this).v),
                 ),
             );
         }
@@ -3101,7 +2768,7 @@ impl MapImplGetValueClosure<MapImplBoolArbitraryImpl, TupleElementOfImplCorpusTy
 
 impl MapImplGetValueClosure<MapImplNumTypeVariant, TupleElementOfImplCorpusTypeVariant> {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> ValType {
+    pub unsafe fn call_with_arg(this: *const Self, i: integral_constant<usize>) -> ValType {
         ConstructorOfClosureValType::<VariantOfImplNumType>::call(
             &raw const (*(*this).this_).mapper,
             &mut VariantOfImplNumType::get_value(
@@ -3119,11 +2786,11 @@ impl<T: Copy, Inner0: Copy, U: Copy, V: Copy>
     >
 {
     #[inline]
-    pub unsafe fn call_2<W: Copy>(ret: *mut Value, this: *const Self, i: integral_constant<usize>)
+    pub unsafe fn call_with_arg_2<W: Copy>(ret: *mut Value, this: *const Self, i: integral_constant<usize>)
     where
         T: rt::Destroy,
         ContainerOfImplBase<Inner0, T, W, list<U, allocator<U>>>: domain_base::GetValue<T, list<U, allocator<U>>>,
-        *const V: GetI32Array<Inner0>,
+        *const V: aggregate_of_impl::Get<Inner0>,
     {
         {
             rt::temp!(t, T);
@@ -3133,9 +2800,9 @@ impl<T: Copy, Inner0: Copy, U: Copy, V: Copy>
                     list<U, allocator<U>>,
                 >>::get_value(
                     t.p(),
-                    <*const V as GetI32Array<Inner0>>::get(&raw const (*(*this).this_).inner)
+                    <*const V as aggregate_of_impl::Get<Inner0>>::get(&raw const (*(*this).this_).inner)
                         as *const ContainerOfImplBase<Inner0, T, W, list<U, allocator<U>>>,
-                    get_copy_list_tuple::<U>((*this).v),
+                    get_copy_list_tuple((*this).v),
                 );
                 t.live()
             });
@@ -3145,11 +2812,11 @@ impl<T: Copy, Inner0: Copy, U: Copy, V: Copy>
 
 impl MapImplGetValueClosure<MapImplValue, TupleCopyableAny> {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, i: integral_constant<usize>) {
+    pub unsafe fn call_with_arg(ret: *mut string, this: *const Self, i: integral_constant<usize>) {
         {
             rt::temp!(t, Value);
             rt::known((*(*this).this_).mapper)(ret, {
-                Domain::<Value>::get_value_copyable_any(
+                Domain::get_value_copyable_any(
                     t.p(),
                     get_copy_value_tuple(&raw const (*(*this).this_).inner),
                     get_copy_copyable_any_tuple((*this).v),
@@ -3172,10 +2839,10 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
     MapImplValidateCorpusValueClosure<MapImpl<Mapper, Inner0, T, U, V, W>, U>
 {
     #[inline]
-    pub unsafe fn call<X: Copy>(this: *const Self, i: integral_constant<usize>)
+    pub unsafe fn call_with_arg<X: Copy>(this: *const Self, i: integral_constant<usize>)
     where
         Inner0: ValidateCorpusValue<X, (), (), (), (), ()>,
-        *const V: GetI32Array<Inner0>,
+        *const V: aggregate_of_impl::Get<Inner0>,
         *const U: GetOperation<*const X, X>,
     {
         'at_once: {
@@ -3185,7 +2852,7 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
             let mut s = rt::room!(Status);
             <Inner0 as ValidateCorpusValue<X, (), (), (), (), ()>>::validate_corpus_value(
                 &raw mut s,
-                <*const V as GetI32Array<Inner0>>::get(&raw const (*(*this).this_).inner),
+                <*const V as aggregate_of_impl::Get<Inner0>>::get(&raw const (*(*this).this_).inner),
                 <*const U as GetOperation<*const X, X>>::get((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
@@ -3204,12 +2871,12 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy>
     MapImplValidateCorpusValueClosure<MapImpl<Mapper, Inner0, Value, T, U>, T>
 {
     #[inline]
-    pub unsafe fn call_2<V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy>(
+    pub unsafe fn call_with_arg_2<V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy>(
         this: *const Self,
         i: integral_constant<usize>,
     ) where
         ContainerOfImplBase<V, W, X, Y, Z, T2>: ValidateCorpusValueString<Y, T2_2>,
-        *const U: GetI32Array<Inner0>,
+        *const U: aggregate_of_impl::Get<Inner0>,
         *const T: GetOperation<*const Y, Y>,
     {
         'at_once: {
@@ -3219,7 +2886,7 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy>
             let mut s = rt::room!(Status);
             <ContainerOfImplBase<V, W, X, Y, Z, T2> as ValidateCorpusValueString<Y, T2_2>>::validate_corpus_value(
                 &raw mut s,
-                <*const U as GetI32Array<Inner0>>::get(&raw const (*(*this).this_).inner)
+                <*const U as aggregate_of_impl::Get<Inner0>>::get(&raw const (*(*this).this_).inner)
                     as *const ContainerOfImplBase<V, W, X, Y, Z, T2>,
                 <*const T as GetOperation<*const Y, Y>>::get((*this).corpus_value),
             );
@@ -3237,7 +2904,7 @@ impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy>
 
 impl MapImplValidateCorpusValueClosureWasmOpcode {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_13_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -3260,10 +2927,8 @@ impl MapImplValidateCorpusValueClosureWasmOpcode {
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy_0_8::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy_0_8::<ElementOfImplCorpusType, u8, bool>((*this).corpus_value),
+                get_copy_0_8(&raw const (*(*this).this_).inner),
+                *get_copy_0_8((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3281,10 +2946,8 @@ impl MapImplValidateCorpusValueClosureWasmOpcode {
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy_1_7::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy_1_7::<ElementOfImplCorpusType, u8, bool>((*this).corpus_value),
+                get_copy_1_7(&raw const (*(*this).this_).inner),
+                *get_copy_1_7((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3302,10 +2965,8 @@ impl MapImplValidateCorpusValueClosureWasmOpcode {
             let mut s = rt::room!(Status);
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, InRangeImpl<u8>, 2, 160>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy::<ElementOfImplCorpusType, u8, bool, u8, 2, 16>((*this).corpus_value),
+                get_copy::<2, _, _, _, InRangeImpl<u8>, 160>(&raw const (*(*this).this_).inner),
+                get_copy::<2, _, _, _, u8, 16>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3323,10 +2984,8 @@ impl MapImplValidateCorpusValueClosureWasmOpcode {
             let mut s = rt::room!(Status);
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, InRangeImpl<u8>, 3, 296>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy::<ElementOfImplCorpusType, u8, bool, u8, 3, 17>((*this).corpus_value),
+                get_copy::<3, _, _, _, InRangeImpl<u8>, 296>(&raw const (*(*this).this_).inner),
+                get_copy::<3, _, _, _, u8, 17>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3344,10 +3003,8 @@ impl MapImplValidateCorpusValueClosureWasmOpcode {
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, ElementOfImplWasmOpcode, 4, 432>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy::<ElementOfImplCorpusType, u8, bool, ElementOfImplCorpusType, 4, 24>((*this).corpus_value),
+                get_copy::<4, _, _, _, ElementOfImplWasmOpcode, 432>(&raw const (*(*this).this_).inner),
+                *get_copy::<4, _, _, _, ElementOfImplCorpusType, 24>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3365,10 +3022,8 @@ impl MapImplValidateCorpusValueClosureWasmOpcode {
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, ElementOfImplWasmOpcode, 5, 512>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy::<ElementOfImplCorpusType, u8, bool, ElementOfImplCorpusType, 5, 32>((*this).corpus_value),
+                get_copy::<5, _, _, _, ElementOfImplWasmOpcode, 512>(&raw const (*(*this).this_).inner),
+                *get_copy::<5, _, _, _, ElementOfImplCorpusType, 32>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3386,10 +3041,8 @@ impl MapImplValidateCorpusValueClosureWasmOpcode {
             let mut s = rt::room!(Status);
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, InRangeImpl<u8>, 6, 592>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy::<ElementOfImplCorpusType, u8, bool, u8, 6, 40>((*this).corpus_value),
+                get_copy::<6, _, _, _, InRangeImpl<u8>, 592>(&raw const (*(*this).this_).inner),
+                get_copy::<6, _, _, _, u8, 40>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3407,10 +3060,8 @@ impl MapImplValidateCorpusValueClosureWasmOpcode {
             let mut s = rt::room!(Status);
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, InRangeImpl<u8>, 7, 728>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy::<ElementOfImplCorpusType, u8, bool, u8, 7, 41>((*this).corpus_value),
+                get_copy::<7, _, _, _, InRangeImpl<u8>, 728>(&raw const (*(*this).this_).inner),
+                get_copy::<7, _, _, _, u8, 41>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3428,10 +3079,8 @@ impl MapImplValidateCorpusValueClosureWasmOpcode {
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, ElementOfImplWasmOpcode, 8, 864>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy::<ElementOfImplCorpusType, u8, bool, ElementOfImplCorpusType, 8, 48>((*this).corpus_value),
+                get_copy::<8, _, _, _, ElementOfImplWasmOpcode, 864>(&raw const (*(*this).this_).inner),
+                *get_copy::<8, _, _, _, ElementOfImplCorpusType, 48>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3449,10 +3098,8 @@ impl MapImplValidateCorpusValueClosureWasmOpcode {
             let mut s = rt::room!(Status);
             InRangeImpl::<u8>::validate_corpus_value(
                 &raw mut s,
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, InRangeImpl<u8>, 9, 944>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy::<ElementOfImplCorpusType, u8, bool, u8, 9, 56>((*this).corpus_value),
+                get_copy::<9, _, _, _, InRangeImpl<u8>, 944>(&raw const (*(*this).this_).inner),
+                get_copy::<9, _, _, _, u8, 56>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3470,10 +3117,8 @@ impl MapImplValidateCorpusValueClosureWasmOpcode {
             let mut s = rt::room!(Status);
             ArbitraryImplBool::validate_corpus_value(
                 &raw mut s,
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, ArbitraryImplBool, 10, 1080>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy::<ElementOfImplCorpusType, u8, bool, bool, 10, 57>((*this).corpus_value),
+                get_copy::<10, _, _, _, ArbitraryImplBool, 1080>(&raw const (*(*this).this_).inner),
+                get_copy::<10, _, _, _, bool, 57>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3491,15 +3136,8 @@ impl MapImplValidateCorpusValueClosureWasmOpcode {
             let mut s = rt::room!(Status);
             ElementOfImplWasmOpcode::validate_corpus_value(
                 &raw mut s,
-                get_copy::<
-                    ElementOfImplWasmOpcode,
-                    InRangeImpl<u8>,
-                    ArbitraryImplBool,
-                    ElementOfImplWasmOpcode,
-                    11,
-                    1136,
-                >(&raw const (*(*this).this_).inner),
-                *get_copy::<ElementOfImplCorpusType, u8, bool, ElementOfImplCorpusType, 11, 64>((*this).corpus_value),
+                get_copy::<11, _, _, _, ElementOfImplWasmOpcode, 1136>(&raw const (*(*this).this_).inner),
+                *get_copy::<11, _, _, _, ElementOfImplCorpusType, 64>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3517,10 +3155,8 @@ impl MapImplValidateCorpusValueClosureWasmOpcode {
             let mut s = rt::room!(Status);
             ArbitraryImplBool::validate_corpus_value(
                 &raw mut s,
-                get_copy::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool, ArbitraryImplBool, 12, 1216>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy::<ElementOfImplCorpusType, u8, bool, bool, 12, 72>((*this).corpus_value),
+                get_copy::<12, _, _, _, ArbitraryImplBool, 1216>(&raw const (*(*this).this_).inner),
+                get_copy::<12, _, _, _, bool, 72>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3536,7 +3172,7 @@ impl MapImplValidateCorpusValueClosureWasmOpcode {
 
 impl MapImplValidateCorpusValueClosureI32 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -3549,8 +3185,8 @@ impl MapImplValidateCorpusValueClosureI32 {
             let mut s = rt::room!(Status);
             InRangeImpl::<i32>::validate_corpus_value(
                 &raw mut s,
-                get_copy_0_tuple_2::<InRangeImpl<i32>, InRangeImpl<i32>, MapImplI32>(&raw const (*(*this).this_).inner),
-                get_copy_0_tuple::<i32, i32, tuple_1_3>((*this).corpus_value),
+                get_copy_0_tuple_2(&raw const (*(*this).this_).inner),
+                get_copy_0_tuple((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3568,8 +3204,8 @@ impl MapImplValidateCorpusValueClosureI32 {
             let mut s = rt::room!(Status);
             InRangeImpl::<i32>::validate_corpus_value(
                 &raw mut s,
-                get_copy_1_tuple_2::<InRangeImpl<i32>, InRangeImpl<i32>, MapImplI32>(&raw const (*(*this).this_).inner),
-                get_copy_1_tuple::<i32, i32, tuple_1_3>((*this).corpus_value),
+                get_copy_1_tuple_2(&raw const (*(*this).this_).inner),
+                get_copy_1_tuple((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3587,8 +3223,8 @@ impl MapImplValidateCorpusValueClosureI32 {
             let mut s = rt::room!(Status);
             MapImplI32::validate_corpus_value(
                 &raw mut s,
-                get_copy_2_3::<InRangeImpl<i32>, InRangeImpl<i32>, MapImplI32, 272>(&raw const (*(*this).this_).inner),
-                get_copy_2_2::<i32, i32, tuple_1_3>((*this).corpus_value),
+                get_copy_2_3::<_, _, _, 272>(&raw const (*(*this).this_).inner),
+                get_copy_2_2((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3604,7 +3240,7 @@ impl MapImplValidateCorpusValueClosureI32 {
 
 impl MapImplValidateCorpusValueClosure<MapImplSharedFlag, crate::lib::tuple::TupleElementOfImplCorpusTypeVariant> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -3617,14 +3253,8 @@ impl MapImplValidateCorpusValueClosure<MapImplSharedFlag, crate::lib::tuple::Tup
             let mut s = rt::room!(Status);
             VariantOfImplGenericKind::validate_corpus_value(
                 &raw mut s,
-                get_copy_0_tuple_2::<VariantOfImplGenericKind, ElementOfImpl<SharedFlag>, ElementOfImpl<Nullability>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy_0_tuple::<
-                    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-                    ElementOfImplCorpusType,
-                    ElementOfImplCorpusType,
-                >((*this).corpus_value),
+                get_copy_0_tuple_2(&raw const (*(*this).this_).inner),
+                get_copy_0_tuple((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3640,16 +3270,10 @@ impl MapImplValidateCorpusValueClosure<MapImplSharedFlag, crate::lib::tuple::Tup
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            <ElementOfImpl<SharedFlag>>::validate_corpus_value(
+            ElementOfImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_1_tuple_2::<VariantOfImplGenericKind, ElementOfImpl<SharedFlag>, ElementOfImpl<Nullability>>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy_1_tuple::<
-                    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-                    ElementOfImplCorpusType,
-                    ElementOfImplCorpusType,
-                >((*this).corpus_value),
+                get_copy_1_tuple_2(&raw const (*(*this).this_).inner),
+                *get_copy_1_tuple((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3665,16 +3289,10 @@ impl MapImplValidateCorpusValueClosure<MapImplSharedFlag, crate::lib::tuple::Tup
                 break 'at_once;
             }
             let mut s = rt::room!(Status);
-            <ElementOfImpl<Nullability>>::validate_corpus_value(
+            ElementOfImpl::validate_corpus_value(
                 &raw mut s,
-                get_copy_2_3::<VariantOfImplGenericKind, ElementOfImpl<SharedFlag>, ElementOfImpl<Nullability>, 352>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                *get_copy_2_2::<
-                    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-                    ElementOfImplCorpusType,
-                    ElementOfImplCorpusType,
-                >((*this).corpus_value),
+                get_copy_2_3::<_, _, _, 352>(&raw const (*(*this).this_).inner),
+                *get_copy_2_2((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3690,7 +3308,7 @@ impl MapImplValidateCorpusValueClosure<MapImplSharedFlag, crate::lib::tuple::Tup
 
 impl MapImplValidateCorpusValueClosure<MapImplBoolArbitraryImpl, TupleElementOfImplCorpusTypeVariantList> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -3703,14 +3321,8 @@ impl MapImplValidateCorpusValueClosure<MapImplBoolArbitraryImpl, TupleElementOfI
             let mut s = rt::room!(Status);
             VariantOfImplFunctionType::validate_corpus_value(
                 &raw mut s,
-                get_copy_0_tuple_2::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy_0_tuple_2::<
-                    VariantElementOfImplCorpusType,
-                    bool,
-                    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-                >((*this).corpus_value),
+                get_copy_0_tuple_2(&raw const (*(*this).this_).inner),
+                get_copy_0_tuple_2((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3728,14 +3340,8 @@ impl MapImplValidateCorpusValueClosure<MapImplBoolArbitraryImpl, TupleElementOfI
             let mut s = rt::room!(Status);
             ArbitraryImplBool::validate_corpus_value(
                 &raw mut s,
-                get_copy_1_tuple_2::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy_1_tuple_2::<
-                    VariantElementOfImplCorpusType,
-                    bool,
-                    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-                >((*this).corpus_value),
+                get_copy_1_tuple_2(&raw const (*(*this).this_).inner),
+                get_copy_1_tuple_2((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3753,15 +3359,8 @@ impl MapImplValidateCorpusValueClosure<MapImplBoolArbitraryImpl, TupleElementOfI
             let mut s = rt::room!(Status);
             OneOfImplU32::validate_corpus_value(
                 &raw mut s,
-                get_copy_2_3::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32, 4592>(
-                    &raw const (*(*this).this_).inner,
-                ),
-                get_copy_2_3::<
-                    VariantElementOfImplCorpusType,
-                    bool,
-                    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-                    96,
-                >((*this).corpus_value),
+                get_copy_2_3::<_, _, _, 4592>(&raw const (*(*this).this_).inner),
+                get_copy_2_3::<_, _, _, 96>((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
             {
@@ -3875,7 +3474,9 @@ pub trait Construct<_Tp0>: Sized {
     unsafe fn construct(this: *mut Self, __u: *mut _Tp0);
 }
 
-rt::forward!(MapImplBool as Init<TupleBool>: init(this: *mut Self, prng: BitGenRef) -> TupleBool = Self::init_bit_gen_ref_2::<bool>);
+rt::forward!(MapImplBool as Init<TupleBool>: init(this: *mut Self, prng: BitGenRef) -> TupleBool = Self::init::<bool>);
+rt::forward!(MapImplF64 as Init<TupleF64>: init(this: *mut Self, prng: BitGenRef) -> TupleF64 = Self::init::<f64>);
+rt::forward!(MapImplFlag as Init<TupleFlagVariant>: init(this: *mut Self, prng: BitGenRef) -> TupleFlagVariant = Self::init::<variant_2<__traits<Flag, Flag>, UnionFlag>>);
 
 impl<T: Copy> Init<TupleI8>
     for MapImpl<
@@ -3889,7 +3490,7 @@ impl<T: Copy> Init<TupleI8>
 where
     vector<T, allocator<T>>: rt::Destroy,
     DomainBase<Self, T, TupleI8, vector<TupleI8, allocator<TupleI8>>, vector<T, allocator<T>>>: ReportBadSeedAndExit<T>,
-    Self: ValidateCorpusValue<TupleI8, (), (), (), (), ()>,
+    Self: ValidateCorpusValue<TupleI8, (), (), (), (), ()> + HasProbabilityToReturnSeed_4<T, TupleI8>,
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
 {
     #[inline(always)]
@@ -3901,15 +3502,13 @@ where
             TupleI8,
             TupleInRangeImpl<InRangeImpl<i8>>,
             vector<T, allocator<T>>,
-        >::init_bit_gen_ref_2::<i8>(this, prng)
+        >::init::<i8>(this, prng)
     }
 }
 
-rt::forward!(MapImplF64 as Init<TupleF64>: init(this: *mut Self, prng: BitGenRef) -> TupleF64 = Self::init::<f64>);
-rt::forward!(MapImplFlag as Init<TupleFlagVariant>: init(this: *mut Self, prng: BitGenRef) -> TupleFlagVariant = Self::init::<variant_2<__traits_2<Flag, Flag>, UnionFlag>>);
 rt::forward!(MapImplNumType as Init<TupleTuple<tuple_1_4>>: init(this: *mut Self, prng: BitGenRef) -> TupleTuple<tuple_1_4> = Self::init::<tuple_1_4>);
-rt::forward!(MapImplStringBasicString as container_of_impl::Init<TupleStringBasicStringI8, (), ()>: init(ret: *mut TupleStringBasicStringI8, this: *mut Self, prng: BitGenRef) = Self::init_bit_gen_ref_3);
-rt::forward!(MapImplValue as container_of_impl::Init<TupleCopyableAny, (), ()>: init(ret: *mut TupleCopyableAny, this: *mut Self, prng: BitGenRef) = Self::init_bit_gen_ref_3);
+rt::forward!(MapImplStringBasicString as container_of_impl::Init<TupleStringBasicStringI8, (), ()>: init(ret: *mut TupleStringBasicStringI8, this: *mut Self, prng: BitGenRef) = Self::init_bit_gen_ref_2);
+rt::forward!(MapImplValue as container_of_impl::Init<TupleCopyableAny, (), ()>: init(ret: *mut TupleCopyableAny, this: *mut Self, prng: BitGenRef) = Self::init_bit_gen_ref_2);
 
 impl<T: Copy> Init<TupleI8Variant>
     for MapImpl<
@@ -3924,7 +3523,7 @@ where
     vector<T, allocator<T>>: rt::Destroy,
     DomainBase<Self, T, TupleI8Variant, vector<TupleI8Variant, allocator<TupleI8Variant>>, vector<T, allocator<T>>>:
         ReportBadSeedAndExit<T>,
-    Self: ValidateCorpusValue<TupleI8Variant, (), (), (), (), ()>,
+    Self: ValidateCorpusValue<TupleI8Variant, (), (), (), (), ()> + HasProbabilityToReturnSeed_6<T, TupleI8Variant>,
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
 {
     #[inline(always)]
@@ -3958,13 +3557,13 @@ where
             __optional_destruct_base<TupleList<list<U, allocator<U>>>>,
         >,
     >: rt::Destroy,
-    list<U, allocator<U>>:
-        memory_pool::ConstructMove<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()>,
-    *mut V: GetOperation<*mut Inner0, Inner0>,
+    W: ValidateCorpusValue<U, (), (), (), (), ()>,
+    *const V: aggregate_of_impl::Get<Inner0>,
+    Self: HasProbabilityToReturnSeed_3<Value, TupleList<list<U, allocator<U>>>>,
+    list<U, allocator<U>>: Ctor<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()>,
     MapImplInitClosure<Option<unsafe fn(*mut Value, *const T)>, Inner0>:
         CallWithAs<TupleList<list<U, allocator<U>>>, *mut Inner0, Inner0>,
-    W: ValidateCorpusValue<U, (), (), (), (), ()>,
-    *const V: GetI32Array<Inner0>,
+    *mut V: GetOperation<*mut Inner0, Inner0>,
     __list_imp<U, allocator<U>>: DeleteNode<U>,
 {
     #[inline(always)]
@@ -4003,7 +3602,7 @@ pub type MapImplInitClosureValue = MapImplInitClosure<
 impl<Inner0: Copy, T: Copy, Mapper: Copy, U: Copy> CallWithArgsAndArgs<*mut Inner0, T, Inner0, U, 0, 0, 0>
     for MapImplInitClosure<Mapper, Inner0>
 where
-    T: NewWithU<U, U>,
+    T: NewWithScopesClosure<U, U>,
     Inner0: Init<U>,
 {
     #[inline(always)]
@@ -4012,7 +3611,7 @@ where
     }
 }
 
-rt::forward!(MapImplInitClosure<ArbitraryJsonPrimitiveClosure<string>, ArbitraryImplString> as CallWithAs<TupleStringBasicStringI8, *mut ArbitraryImplString, ArbitraryImplString>: call(ret: *mut TupleStringBasicStringI8, this: *const Self, inner: *mut ArbitraryImplString) = MapImplInitClosure::<ArbitraryJsonPrimitiveClosure<string>, ArbitraryImplString>::call_string_arbitrary_impl);
+rt::forward!(MapImplInitClosure<ArbitraryJsonPrimitiveClosure<string>, ArbitraryImplString> as CallWithAs<TupleStringBasicStringI8, *mut ArbitraryImplString, ArbitraryImplString>: call(ret: *mut TupleStringBasicStringI8, this: *const Self, inner: *mut ArbitraryImplString) = Self::call_string_arbitrary_impl);
 
 impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, U: Copy, V: Copy, W: Copy, T: Copy>
     CallWith3Args<
@@ -4032,9 +3631,6 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, U: Copy, V: Copy, W: Copy, T: Cop
         0,
         0,
         0,
-        (),
-        (),
-        (),
         (),
     > for MapImplInitClosure_2<ConstructorOfClosure<T, Inner0, Inner1, Inner2>, Inner0, Inner1, Inner2>
 where
@@ -4058,7 +3654,7 @@ where
 rt::forward!(MapImplInitClosureU32 as CallWith3Inner<TupleElementOfImplCorpusTypeVariantList, *mut VariantOfImplFunctionType, *mut ArbitraryImplBool, *mut OneOfImplU32, VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>: call(ret: *mut TupleElementOfImplCorpusTypeVariantList, this: *const Self, inner: *mut VariantOfImplFunctionType, inner_2: *mut ArbitraryImplBool, inner_3: *mut OneOfImplU32) = Self::call_function_type);
 rt::forward!(MapImplInitClosureString as CallWithAs<TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>, *mut AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>, AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>>: call(ret: *mut TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>, this: *const Self, inner: *mut AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>) = Self::call_string_map);
 rt::forward!(MapImplInitClosureValue as CallWithAs<TupleList<list<CopyableAny, allocator<CopyableAny>>>, *mut SequenceContainerOfImplValue, SequenceContainerOfImplValue>: call(ret: *mut TupleList<list<CopyableAny, allocator<CopyableAny>>>, this: *const Self, inner: *mut SequenceContainerOfImplValue) = Self::call_value_vector);
-rt::forward!(MapImplInitClosure<Option<unsafe fn(*mut string, *const Value)>, Domain<Value>> as CallWithAs<TupleCopyableAny, *mut Domain<Value>, Domain<Value>>: call(ret: *mut TupleCopyableAny, this: *const Self, inner: *mut Domain<Value>) = MapImplInitClosure::<Option<unsafe fn(*mut string, *const Value)>, Domain<Value>>::call_value_domain);
+rt::forward!(MapImplInitClosure<Option<unsafe fn(*mut string, *const Value)>, Domain<Value>> as CallWithAs<TupleCopyableAny, *mut Domain<Value>, Domain<Value>>: call(ret: *mut TupleCopyableAny, this: *const Self, inner: *mut Domain<Value>) = Self::call_value_domain);
 rt::forward!(MapImplBool as Mutate<TupleBool, (), (), (), (), false>: mutate(this: *mut Self, val: *mut TupleBool, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate_bool);
 rt::forward!(MapImplF64 as Mutate<TupleF64, (), (), (), (), false>: mutate(this: *mut Self, val: *mut TupleF64, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate_f64);
 rt::forward!(MapImplStringBasicString as Mutate<TupleStringBasicStringI8, (), (), (), (), false>: mutate(this: *mut Self, val: *mut TupleStringBasicStringI8, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate::<SequenceContainerOfImplI8ArbitraryImpl, string, ArbitraryImpl<i8>, string, ContainerDictionary<string>, optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>, { ContainerOfImplBaseI8CharTraits::CONTAINER_HAS_MEMORY_DICT }>);
@@ -4121,11 +3717,11 @@ pub trait Get<_Tp0>: Sized {
     unsafe fn get(__t: Self) -> *mut _Tp0;
 }
 
-rt::forward!(MapImplMutateClosureWasmOpcode as CallWith12I: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>, i_13: integral_constant<usize>) = Self::call);
-rt::forward!(MapImplBool as aggregate_of_impl::GetValue<Value, TupleBool, ()>: get_value(ret: *mut Value, this: *const Self, v: *const TupleBool) = Self::get_value_tuple::<VectorBool>);
-rt::forward!(MapImplF64 as aggregate_of_impl::GetValue<Value, TupleF64, ()>: get_value(ret: *mut Value, this: *const Self, v: *const TupleF64) = Self::get_value_tuple::<vector<f64, allocator<f64>>>);
+rt::forward!(MapImplMutateClosureWasmOpcode as CallWith12Values: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>, i_13: integral_constant<usize>) = Self::call_with_13_args);
+rt::forward!(MapImplBool as aggregate_of_impl::GetValue<Value, *const TupleBool, ()>: get_value(ret: *mut Value, this: *const Self, v: *const TupleBool) = Self::get_value_tuple::<VectorBool>);
+rt::forward!(MapImplF64 as aggregate_of_impl::GetValue<Value, *const TupleF64, ()>: get_value(ret: *mut Value, this: *const Self, v: *const TupleF64) = Self::get_value_tuple::<vector<f64, allocator<f64>>>);
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> aggregate_of_impl::GetValue<T, U, Y>
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> aggregate_of_impl::GetValue<T, *const U, Y>
     for MapImpl<Option<unsafe fn(*mut T, *const V)>, W, T, U, X>
 where
     MapImplGetValueClosure<Self, U>: Call_2<T, Y, (), ()>,
@@ -4136,12 +3732,12 @@ where
     }
 }
 
-rt::forward!(MapImplStringBasicString as aggregate_of_impl::GetValue<Value, TupleStringBasicStringI8, ()>: get_value(ret: *mut Value, this: *const Self, v: *const TupleStringBasicStringI8) = Self::get_value_arbitrary_json_primitive_closure);
+rt::forward!(MapImplStringBasicString as aggregate_of_impl::GetValue<Value, *const TupleStringBasicStringI8, ()>: get_value(ret: *mut Value, this: *const Self, v: *const TupleStringBasicStringI8) = Self::get_value_arbitrary_json_primitive_closure);
 
 impl<U: Copy, T: Copy, Mapper: Copy, Inner0: Copy, V: Copy, W: Copy> GetValue<U, T, ()>
     for MapImpl<Mapper, Inner0, T, U, V, W>
 where
-    MapImplGetValueClosure<Self, U>: meta::Call<T, (), ()>,
+    MapImplGetValueClosure<Self, U>: meta::Call<T, (), (), ()>,
 {
     #[inline(always)]
     unsafe fn get_value(this: *const Self, v: *const U) -> T {
@@ -4154,7 +3750,7 @@ rt::forward!(MapImplWasmOpcode as GetValue<tuple_13<ElementOfImplCorpusType, u8,
 impl<U: Copy, V: Copy, W: Copy, T: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy> GetValue<tuple<U, V, W>, T, ()>
     for MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>
 where
-    MapImplGetValueClosure<Self, tuple<U, V, W>>: CallWith2I<T>,
+    MapImplGetValueClosure<Self, tuple<U, V, W>>: CallWith2Values<T>,
 {
     #[inline(always)]
     unsafe fn get_value(this: *const Self, v: *const tuple<U, V, W>) -> T {
@@ -4162,7 +3758,7 @@ where
     }
 }
 
-rt::forward!(MapImplBoolArbitraryImpl as aggregate_of_impl::GetValue<SubType, TupleElementOfImplCorpusTypeVariantList, ()>: get_value(ret: *mut SubType, this: *const Self, v: *const TupleElementOfImplCorpusTypeVariantList) = Self::get_value_constructor_of_closure);
+rt::forward!(MapImplBoolArbitraryImpl as aggregate_of_impl::GetValue<SubType, *const TupleElementOfImplCorpusTypeVariantList, ()>: get_value(ret: *mut SubType, this: *const Self, v: *const TupleElementOfImplCorpusTypeVariantList) = Self::get_value_constructor_of_closure);
 
 pub trait CallWithVal<T>: Sized {
     unsafe fn call(ret: *mut Value, this: *const Self, val: T);
@@ -4193,18 +3789,18 @@ impl<T: Copy, Inner0: Copy, U: Copy, V: Copy, W: Copy> Call_2<Value, W, (), ()>
     for MapImplGetValueClosure<MapImpl<ArbitraryJsonPrimitiveClosure<T>, Inner0, Value, U, V>, U>
 where
     ArbitraryJsonPrimitiveClosure<T>: CallWithVal<T>,
-    *const V: GetI32Array<Inner0>,
+    *const V: aggregate_of_impl::Get<Inner0>,
     *const U: GetOperation<*const T, T>,
 {
     #[inline(always)]
     unsafe fn call(ret: *mut Value, this: *const Self, i: integral_constant<usize>) {
-        MapImplGetValueClosure::<MapImpl<ArbitraryJsonPrimitiveClosure<T>, Inner0, Value, U, V>, U>::call_2::<W>(
+        MapImplGetValueClosure::<MapImpl<ArbitraryJsonPrimitiveClosure<T>, Inner0, Value, U, V>, U>::call_with_arg_2::<W>(
             ret, this, i,
         )
     }
 }
 
-impl<U: Copy, Mapper: Copy, T: Copy, V: Copy, W: Copy> meta::Call<U, (), ()>
+impl<U: Copy, Mapper: Copy, T: Copy, V: Copy, W: Copy> meta::Call<U, (), (), ()>
     for MapImplGetValueClosure<MapImpl<Mapper, InRangeImpl<T>, U, V, TupleInRangeImpl<InRangeImpl<T>>, W>, V>
 where
     Mapper: Call<T, U>,
@@ -4212,13 +3808,11 @@ where
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, i: integral_constant<usize>) -> U {
-        MapImplGetValueClosure::<MapImpl<Mapper, InRangeImpl<T>, U, V, TupleInRangeImpl<InRangeImpl<T>>, W>, V>::call(
-            this, i,
-        )
+        MapImplGetValueClosure::<MapImpl<Mapper, InRangeImpl<T>, U, V, TupleInRangeImpl<InRangeImpl<T>>, W>, V>::call_with_arg(this, i)
     }
 }
 
-impl<T: Copy> meta::Call<T, (), ()>
+impl<T: Copy> meta::Call<T, (), (), ()>
     for MapImplGetValueClosure<
         MapImpl<
             ArbitraryBytesClosure<T>,
@@ -4245,15 +3839,15 @@ where
                 vector<T, allocator<T>>,
             >,
             TupleI8Variant,
-        >::call(this, i)
+        >::call_with_arg(this, i)
     }
 }
 
-rt::forward!(MapImplGetValueClosureWasmOpcode as CallWith12I_2<FuzzExtMulPairwiseTree>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>, i_13: integral_constant<usize>) -> FuzzExtMulPairwiseTree = Self::call);
-rt::forward!(MapImplGetValueClosureI32 as CallWith2I<FuzzBinopOp>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> FuzzBinopOp = Self::call);
-rt::forward!(MapImplGetValueClosure<MapImplSharedFlag, crate::lib::tuple::TupleElementOfImplCorpusTypeVariant> as CallWith2I<RefType>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> RefType = MapImplGetValueClosure::<MapImplSharedFlag, crate::lib::tuple::TupleElementOfImplCorpusTypeVariant>::call);
-rt::forward!(MapImplGetValueClosure<MapImplBoolArbitraryImpl, TupleElementOfImplCorpusTypeVariantList> as CallWithIsAndIs<SubType>: call(ret: *mut SubType, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = MapImplGetValueClosure::<MapImplBoolArbitraryImpl, TupleElementOfImplCorpusTypeVariantList>::call);
-rt::forward!(MapImplGetValueClosure<MapImplNumTypeVariant, TupleElementOfImplCorpusTypeVariant> as meta::Call<ValType, (), ()>: call(this: *const Self, i: integral_constant<usize>) -> ValType = MapImplGetValueClosure::<MapImplNumTypeVariant, TupleElementOfImplCorpusTypeVariant>::call);
+rt::forward!(MapImplGetValueClosureWasmOpcode as CallWith12Values_2<FuzzExtMulPairwiseTree>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>, i_13: integral_constant<usize>) -> FuzzExtMulPairwiseTree = Self::call_with_13_args);
+rt::forward!(MapImplGetValueClosureI32 as CallWith2Values<FuzzBinopOp>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> FuzzBinopOp = Self::call_with_3_args);
+rt::forward!(MapImplGetValueClosure<MapImplSharedFlag, crate::lib::tuple::TupleElementOfImplCorpusTypeVariant> as CallWith2Values<RefType>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) -> RefType = Self::call_with_3_args);
+rt::forward!(MapImplGetValueClosure<MapImplBoolArbitraryImpl, TupleElementOfImplCorpusTypeVariantList> as CallWithIsAndIs<SubType>: call(ret: *mut SubType, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call_with_3_args);
+rt::forward!(MapImplGetValueClosure<MapImplNumTypeVariant, TupleElementOfImplCorpusTypeVariant> as meta::Call<ValType, (), (), ()>: call(this: *const Self, i: integral_constant<usize>) -> ValType = Self::call_with_arg);
 
 impl<T: Copy, Inner0: Copy, U: Copy, V: Copy, W: Copy> Call_2<Value, W, (), ()>
     for MapImplGetValueClosure<
@@ -4263,18 +3857,18 @@ impl<T: Copy, Inner0: Copy, U: Copy, V: Copy, W: Copy> Call_2<Value, W, (), ()>
 where
     T: rt::Destroy,
     ContainerOfImplBase<Inner0, T, W, list<U, allocator<U>>>: domain_base::GetValue<T, list<U, allocator<U>>>,
-    *const V: GetI32Array<Inner0>,
+    *const V: aggregate_of_impl::Get<Inner0>,
 {
     #[inline(always)]
     unsafe fn call(ret: *mut Value, this: *const Self, i: integral_constant<usize>) {
         MapImplGetValueClosure::<
             MapImpl<Option<unsafe fn(*mut Value, *const T)>, Inner0, Value, TupleList<list<U, allocator<U>>>, V>,
             TupleList<list<U, allocator<U>>>,
-        >::call_2::<W>(ret, this, i)
+        >::call_with_arg_2::<W>(ret, this, i)
     }
 }
 
-rt::forward!(MapImplGetValueClosure<MapImplValue, TupleCopyableAny> as Call_2<string, (), (), ()>: call(ret: *mut string, this: *const Self, i: integral_constant<usize>) = MapImplGetValueClosure::<MapImplValue, TupleCopyableAny>::call);
+rt::forward!(MapImplGetValueClosure<MapImplValue, TupleCopyableAny> as Call_2<string, (), (), ()>: call(ret: *mut string, this: *const Self, i: integral_constant<usize>) = Self::call_with_arg);
 
 impl<T: Copy, U: Copy, Mapper: Copy, Inner0: Copy, V: Copy, W: Copy>
     FromValueValue<T, optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, (), ()>
@@ -4342,12 +3936,13 @@ impl<T: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, U: Copy, V: Copy, W: Cop
     }
 }
 
-impl<U: Copy, Mapper: Copy, Inner0: Copy, T: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> ParseCorpus_4<U, X, Y>
+impl<U: Copy, Mapper: Copy, Inner0: Copy, T: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
+    ParseCorpus_2<optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, X, Y>
     for MapImpl<Mapper, Inner0, T, U, V, W>
 where
-    U: NewWithU<X, X>,
+    U: NewWithScopesClosure<X, X>,
     IRObject: ToCorpus<X>,
-    *const V: GetI32Array<Inner0>,
+    *const V: aggregate_of_impl::Get<Inner0>,
 {
     #[inline(always)]
     unsafe fn parse_corpus(
@@ -4359,10 +3954,8 @@ where
 }
 
 rt::forward!(MapImplStringBasicString as ParseCorpus_3: parse_corpus(ret: *mut OptionalStringTupleI8, this: *const Self, obj: *const IRObject) = Self::parse_corpus_arbitrary_json_primitive_closure);
-rt::forward!(MapImplFlag as ParseCorpus<OptionalFlagTuple>: parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalFlagTuple = Self::parse_corpus_ir_object::<OptionalFlag>);
-rt::forward!(MapImplNumTypeVariant as ParseCorpus<OptionalElementOfImplCorpusTypeVariant_3>: parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalElementOfImplCorpusTypeVariant_3 = Self::parse_corpus_ir_object::<optional_2<variant_3<8, CopyAssignmentElementOfImplCorpusType>, OptionalMoveBaseElementOfImplCorpusTypeVariant>>);
 
-impl<T: Copy> ParseCorpus<OptionalI8Tuple_2>
+impl<T: Copy> container_of_impl::ParseCorpus_3<TupleI8Variant>
     for MapImpl<
         ArbitraryBytesClosure<T>,
         OneOfImplI8,
@@ -4385,6 +3978,8 @@ impl<T: Copy> ParseCorpus<OptionalI8Tuple_2>
     }
 }
 
+rt::forward!(MapImplNumTypeVariant as container_of_impl::ParseCorpus_3<TupleElementOfImplCorpusTypeVariant>: parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalElementOfImplCorpusTypeVariant_3 = Self::parse_corpus_constructor_of_closure);
+
 impl<U: Copy, T: Copy, Inner0: Copy, V: Copy, W: Copy> domain_type_erasure::ParseCorpus<U, W>
     for MapImpl<Option<unsafe fn(*mut Value, *const T)>, Inner0, Value, TupleList<list<U, allocator<U>>>, V>
 where
@@ -4395,9 +3990,9 @@ where
         list<U, allocator<U>>,
         __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
     >: rt::Destroy,
-    W: ParseCorpus_2<U, (), (), ()>,
+    W: ParseCorpus<U, (), (), ()>,
     __list_imp<U, allocator<U>>: CreateNode<U, *mut U, U>,
-    *const V: GetI32Array<Inner0>,
+    *const V: aggregate_of_impl::Get<Inner0>,
 {
     #[inline(always)]
     unsafe fn parse_corpus(
@@ -4415,7 +4010,7 @@ where
     }
 }
 
-rt::forward!(MapImplValue as ParseCorpus_2<TupleCopyableAny, (), (), ()>: parse_corpus(ret: *mut OptionalCopyableAnyTuple, this: *const Self, obj: *const IRObject) = Self::parse_corpus_fn);
+rt::forward!(MapImplValue as ParseCorpus<TupleCopyableAny, (), (), ()>: parse_corpus(ret: *mut OptionalCopyableAnyTuple, this: *const Self, obj: *const IRObject) = Self::parse_corpus_fn);
 
 pub trait SerializeWithDomainTuple<T, U>: Sized {
     unsafe fn serialize_with_domain_tuple(ret: *mut IRObject, domains: *const T, corpus: *const U);
@@ -4451,7 +4046,7 @@ impl<T: Copy, Mapper: Copy, Inner0: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y:
     SerializeCorpusCopyableAny<T, V, W, X, Y, Z, T2> for MapImpl<Mapper, Inner0, Value, T, U>
 where
     ContainerOfImplBase<V, W, X, Y, Z, T2>: SerializeCorpus<Y>,
-    *const U: GetI32Array<Inner0>,
+    *const U: aggregate_of_impl::Get<Inner0>,
     *const T: GetOperation<*const Y, Y>,
 {
     #[inline(always)]
@@ -4461,18 +4056,18 @@ where
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
-    container_of_impl::SerializeCorpus<TupleVariant<variant_2<__traits_2<T, U>, V>>>
-    for MapImpl<W, X, Y, TupleVariant<variant_2<__traits_2<T, U>, V>>, TupleOneOfImpl<X>, vector<Y, allocator<Y>>>
+    container_of_impl::SerializeCorpus<TupleVariant<variant_2<__traits<T, U>, V>>>
+    for MapImpl<W, X, Y, TupleVariant<variant_2<__traits<T, U>, V>>, TupleOneOfImpl<X>, vector<Y, allocator<Y>>>
 where
-    *mut IRObject: SerializeWithDomainTuple<TupleOneOfImpl<X>, TupleVariant<variant_2<__traits_2<T, U>, V>>>,
+    *mut IRObject: SerializeWithDomainTuple<TupleOneOfImpl<X>, TupleVariant<variant_2<__traits<T, U>, V>>>,
 {
     #[inline(always)]
     unsafe fn serialize_corpus(
         ret: *mut IRObject,
         this: *const Self,
-        v: *const TupleVariant<variant_2<__traits_2<T, U>, V>>,
+        v: *const TupleVariant<variant_2<__traits<T, U>, V>>,
     ) {
-        MapImpl::<W, X, Y, TupleVariant<variant_2<__traits_2<T, U>, V>>, TupleOneOfImpl<X>, vector<Y, allocator<Y>>>::serialize_corpus(ret, this, v)
+        MapImpl::<W, X, Y, TupleVariant<variant_2<__traits<T, U>, V>>, TupleOneOfImpl<X>, vector<Y, allocator<Y>>>::serialize_corpus(ret, this, v)
     }
 }
 
@@ -4502,7 +4097,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     for MapImpl<Option<unsafe fn(*mut Value, *const U)>, V, Value, TupleList<list<T, allocator<T>>>, W>
 where
     X: ValidateCorpusValue<T, (), (), (), (), ()>,
-    *const W: GetI32Array<V>,
+    *const W: aggregate_of_impl::Get<V>,
 {
     #[inline(always)]
     unsafe fn validate_corpus_value(
@@ -4541,7 +4136,7 @@ pub type MapImplValidateCorpusValueClosureString = MapImplValidateCorpusValueClo
     TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
 >;
 
-rt::forward!(MapImplValidateCorpusValueClosureWasmOpcode as CallWith12I: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>, i_13: integral_constant<usize>) = Self::call);
+rt::forward!(MapImplValidateCorpusValueClosureWasmOpcode as CallWith12Values: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>, i_13: integral_constant<usize>) = Self::call_with_13_args);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4550,7 +4145,7 @@ pub struct ReversibleMapImpl<Mapper, InvMapper, Inner0, T = Float32, U = tuple_1
     pub mapper: Mapper,
     pub inv_mapper: InvMapper,
     pub inner: V,
-    pub _of: std::marker::PhantomData<(Inner0, T, U)>,
+    pub _of: PhantomData<(Inner0, T, U)>,
 }
 
 pub type ReversibleMapImplArbitraryFloat32Closure = ReversibleMapImpl<
@@ -4566,16 +4161,14 @@ impl ReversibleMapImplArbitraryFloat32Closure {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
         *(this as *mut DomainBase<Self, Float32, tuple_1_5>) =
-            <DomainBase<Self, Float32, tuple_1_5>>::new_copy_domain_base_4(
-                other as *const DomainBase<Self, Float32, tuple_1_5>,
-            );
+            DomainBase::new_copy_domain_base_4(other as *const DomainBase<Self, Float32, tuple_1_5>);
         (*this).inner = TupleU32ArbitraryImpl::new_copy(&raw const (*other).inner);
     }
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
         *(this as *mut DomainBase<Self, Float32, tuple_1_5>) =
-            <DomainBase<Self, Float32, tuple_1_5>>::new_move(other as *mut DomainBase<Self, Float32, tuple_1_5>);
+            DomainBase::new_move(other as *mut DomainBase<Self, Float32, tuple_1_5>);
         (*this).inner = TupleU32ArbitraryImpl::new_move(&raw mut (*other).inner);
     }
 
@@ -4586,30 +4179,21 @@ impl ReversibleMapImplArbitraryFloat32Closure {
         inv_mapper: ArbitraryFloat32Closure_2,
         inner: *mut ArbitraryImpl<u32>,
     ) {
-        *(this as *mut DomainBase<Self, Float32, tuple_1_5>) = <DomainBase<Self, Float32, tuple_1_5>>::new();
+        *(this as *mut DomainBase<Self, Float32, tuple_1_5>) = DomainBase::new();
         (*this).inner = TupleU32ArbitraryImpl::new(inner);
     }
 
     #[inline]
     pub unsafe fn init(this: *mut Self, mut prng: BitGenRef) -> tuple_1_5 {
-        let mut seed = <DomainBase<Self, Float32, tuple_1_5>>::maybe_get_random_seed_bit_gen_ref_11(
-            this as *mut DomainBase<Self, Float32, tuple_1_5>,
-            prng,
-        );
+        let mut seed =
+            DomainBase::maybe_get_random_seed_bit_gen_ref_11(this as *mut DomainBase<Self, Float32, tuple_1_5>, prng);
         if seed.to_bool_2() {
             return *OptionalU32Tuple::deref_mut(&raw mut seed);
         }
-        apply_move_3::<
-            ReversibleMapImplInitClosure<ArbitraryFloat32Closure, ArbitraryFloat32Closure_2, ArbitraryImpl<u32>>,
-            *mut TupleU32ArbitraryImpl,
-            tuple_1_5,
-            *mut ArbitraryImpl<u32>,
-            ArbitraryImpl<u32>,
-            u32,
-        >(
+        apply_move_4::<_, _, _, _, _, u32>(
             &mut ReversibleMapImplInitClosure::<ArbitraryFloat32Closure, ArbitraryFloat32Closure_2, ArbitraryImpl<u32>> {
                 prng: &raw mut prng,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             &raw mut (*this).inner,
         )
@@ -4629,30 +4213,18 @@ impl ReversibleMapImplArbitraryFloat32Closure {
             prng: &raw mut prng,
             metadata,
             only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         });
     }
 
     #[inline]
     pub unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalU32Tuple {
-        parse_with_domain_tuple_tuple_2::<
-            TupleU32ArbitraryImpl,
-            tuple_1_5,
-            ArbitraryImpl<u32>,
-            u32,
-            vector<u32, allocator<u32>>,
-        >(&raw const (*this).inner, obj, 0)
+        parse_with_domain_tuple_tuple_2::<_, _, _, _, vector<u32, allocator<u32>>>(&raw const (*this).inner, obj, 0)
     }
 
     #[inline]
     pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple_1_5) {
-        serialize_with_domain_tuple_tuple::<
-            TupleU32ArbitraryImpl,
-            tuple_1_5,
-            ArbitraryImpl<u32>,
-            u32,
-            vector<u32, allocator<u32>>,
-        >(ret, &raw const (*this).inner, v);
+        serialize_with_domain_tuple_tuple::<_, _, _, _, vector<u32, allocator<u32>>>(ret, &raw const (*this).inner, v);
     }
 
     #[inline]
@@ -4664,7 +4236,7 @@ impl ReversibleMapImplArbitraryFloat32Closure {
                 result: ret,
                 this_: this,
                 corpus_value,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
         );
         core::mem::forget(_result);
@@ -4672,21 +4244,15 @@ impl ReversibleMapImplArbitraryFloat32Closure {
 
     #[inline]
     pub unsafe fn from_value(this: *const Self, v: Float32) -> OptionalU32Tuple {
-        let mut inner_v =
-            invoke_5::<ArbitraryFloat32Closure_2, Float32, OptionalU32Tuple, (), (), (), (), (), (), (), (), (), ()>(
-                &raw const (*this).inv_mapper,
-                v,
-            );
+        let mut inner_v = invoke_4(&raw const (*this).inv_mapper, v);
         if !inner_v.base.base.base.base.base.has_value() {
             return OptionalU32Tuple::from_nullopt_t(NULLOPT);
         }
-        apply_index_1::<ReversibleMapImplFromValueClosureArbitraryFloat32Closure, OptionalU32Tuple, (), ()>(
-            ReversibleMapImplFromValueClosureArbitraryFloat32Closure {
-                this_: this,
-                inner_v: &raw mut inner_v,
-                _of: std::marker::PhantomData,
-            },
-        )
+        apply_index_1::<_, _, (), (), ()>(ReversibleMapImplFromValueClosureArbitraryFloat32Closure {
+            this_: this,
+            inner_v: &raw mut inner_v,
+            _of: PhantomData,
+        })
     }
 }
 
@@ -4708,15 +4274,13 @@ impl<Mapper: Copy, InvMapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy>
     #[inline]
     pub unsafe fn get_value(this: *const Self, v: *const U) -> T
     where
-        ReversibleMapImplGetValueClosure<Mapper, InvMapper, Inner0, T, U, V>: meta::Call<T, (), ()>,
+        ReversibleMapImplGetValueClosure<Mapper, InvMapper, Inner0, T, U, V>: meta::Call<T, (), (), ()>,
     {
-        apply_index_1::<ReversibleMapImplGetValueClosure<Mapper, InvMapper, Inner0, T, U, V>, T, (), ()>(
-            ReversibleMapImplGetValueClosure::<Mapper, InvMapper, Inner0, T, U, V> {
-                this_: this,
-                v,
-                _of: std::marker::PhantomData,
-            },
-        )
+        apply_index_1::<_, _, (), (), ()>(ReversibleMapImplGetValueClosure::<Mapper, InvMapper, Inner0, T, U, V> {
+            this_: this,
+            v,
+            _of: PhantomData,
+        })
     }
 
     #[inline]
@@ -4742,20 +4306,14 @@ impl ReversibleMapImplArbitrarySimdClosure {
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
         *(this as *mut DomainBaseArbitrarySimdClosure) =
             DomainBaseArbitrarySimdClosure::new_copy_domain_base_4(other as *const DomainBaseArbitrarySimdClosure);
-        TupleAggregateOfImpl::<AggregateOfImplI32ArbitraryImpl>::construct_copy(
-            &raw mut (*this).inner,
-            &raw const (*other).inner,
-        );
+        TupleAggregateOfImpl::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
     }
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
         *(this as *mut DomainBaseArbitrarySimdClosure) =
             DomainBaseArbitrarySimdClosure::new_move(other as *mut DomainBaseArbitrarySimdClosure);
-        TupleAggregateOfImpl::<AggregateOfImplI32ArbitraryImpl>::construct_move(
-            &raw mut (*this).inner,
-            &raw mut (*other).inner,
-        );
+        TupleAggregateOfImpl::construct_move(&raw mut (*this).inner, &raw mut (*other).inner);
     }
 
     #[inline]
@@ -4766,7 +4324,7 @@ impl ReversibleMapImplArbitrarySimdClosure {
         inner: *mut AggregateOfImplI32ArbitraryImpl,
     ) {
         *(this as *mut DomainBaseArbitrarySimdClosure) = DomainBaseArbitrarySimdClosure::new();
-        TupleAggregateOfImpl::<AggregateOfImplI32ArbitraryImpl>::construct(&raw mut (*this).inner, inner);
+        TupleAggregateOfImpl::construct(&raw mut (*this).inner, inner);
     }
 
     #[inline]
@@ -4778,21 +4336,14 @@ impl ReversibleMapImplArbitrarySimdClosure {
         if OptionalI32Array::to_bool(&raw const seed) {
             return *OptionalI32Array::deref_mut_2(&raw mut seed);
         }
-        apply_move_3::<
-            ReversibleMapImplInitClosure<ArbitrarySimdClosure, ArbitrarySimdClosure_2, AggregateOfImplI32ArbitraryImpl>,
-            *mut TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>,
-            TupleArray<array<i32, 4>>,
-            *mut AggregateOfImplI32ArbitraryImpl,
-            AggregateOfImplI32ArbitraryImpl,
-            array<i32, 4>,
-        >(
+        apply_move_4::<_, _, _, *mut AggregateOfImplI32ArbitraryImpl, AggregateOfImplI32ArbitraryImpl, array<i32, 4>>(
             &mut ReversibleMapImplInitClosure::<
                 ArbitrarySimdClosure,
                 ArbitrarySimdClosure_2,
                 AggregateOfImplI32ArbitraryImpl,
             > {
                 prng: &raw mut prng,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             &raw mut (*this).inner,
         )
@@ -4812,18 +4363,13 @@ impl ReversibleMapImplArbitrarySimdClosure {
             prng: &raw mut prng,
             metadata,
             only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         });
     }
 
     #[inline]
     pub unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalI32Array {
-        parse_with_domain_tuple_tuple_4::<
-            TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>,
-            TupleArray<array<i32, 4>>,
-            AggregateOfImplI32ArbitraryImpl,
-            array<i32, 4>,
-        >(&raw const (*this).inner, obj, 0)
+        parse_with_domain_tuple_tuple_4::<AggregateOfImplI32ArbitraryImpl, _, _, _>(&raw const (*this).inner, obj, 0)
     }
 
     #[inline]
@@ -4844,7 +4390,7 @@ impl ReversibleMapImplArbitrarySimdClosure {
                 result: ret,
                 this_: this,
                 corpus_value,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
         );
         core::mem::forget(_result);
@@ -4852,21 +4398,15 @@ impl ReversibleMapImplArbitrarySimdClosure {
 
     #[inline]
     pub unsafe fn from_value(this: *const Self, v: Simd128) -> OptionalI32Array {
-        let mut inner_v =
-            invoke_5::<ArbitrarySimdClosure_2, Simd128, OptionalI32Array, (), (), (), (), (), (), (), (), (), ()>(
-                &raw const (*this).inv_mapper,
-                v,
-            );
+        let mut inner_v = invoke_4(&raw const (*this).inv_mapper, v);
         if !OptionalStorageBaseI32TupleArray::has_value_2(&raw const inner_v.base.base.base.base.base) {
             return OptionalI32Array::from_nullopt_t(NULLOPT);
         }
-        apply_index_1::<ReversibleMapImplFromValueClosureArbitrarySimdClosure, OptionalI32Array, (), ()>(
-            ReversibleMapImplFromValueClosureArbitrarySimdClosure {
-                this_: this,
-                inner_v: &raw mut inner_v,
-                _of: std::marker::PhantomData,
-            },
-        )
+        apply_index_1::<_, _, (), (), ()>(ReversibleMapImplFromValueClosureArbitrarySimdClosure {
+            this_: this,
+            inner_v: &raw mut inner_v,
+            _of: PhantomData,
+        })
     }
 }
 
@@ -4874,17 +4414,17 @@ impl ReversibleMapImplArbitrarySimdClosure {
 #[derive(Clone, Copy)]
 pub struct ReversibleMapImplInitClosure<Mapper, InvMapper, Inner0> {
     pub prng: *mut BitGenRef,
-    pub _of: std::marker::PhantomData<(Mapper, InvMapper, Inner0)>,
+    pub _of: PhantomData<(Mapper, InvMapper, Inner0)>,
 }
 
 impl<Mapper: Copy, InvMapper: Copy, Inner0: Copy> ReversibleMapImplInitClosure<Mapper, InvMapper, Inner0> {
     #[inline]
     pub unsafe fn call<T: Copy, U: Copy>(this: *const Self, inner: *mut Inner0) -> T
     where
-        T: NewWithU<U, U>,
+        T: NewWithScopesClosure<U, U>,
         Inner0: Init<U>,
     {
-        <T as NewWithU<U, U>>::new(<Inner0 as Init<U>>::init(inner, *(*this).prng))
+        <T as NewWithScopesClosure<U, U>>::new(<Inner0 as Init<U>>::init(inner, *(*this).prng))
     }
 }
 
@@ -4903,7 +4443,7 @@ pub struct ReversibleMapImplMutateClosure<
     pub prng: *mut BitGenRef,
     pub metadata: *const MutationMetadata,
     pub only_shrink: *mut bool,
-    pub _of: std::marker::PhantomData<(Inner0, T)>,
+    pub _of: PhantomData<(Inner0, T)>,
 }
 
 impl<Mapper: Copy, InvMapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy>
@@ -4938,7 +4478,7 @@ pub struct ReversibleMapImplGetValueClosure<
 > {
     pub this_: *const ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U, V>,
     pub v: *const U,
-    pub _of: std::marker::PhantomData<(Inner0, T)>,
+    pub _of: PhantomData<(Inner0, T)>,
 }
 
 impl ReversibleMapImplGetValueClosureArbitraryFloat32Closure {
@@ -4960,8 +4500,8 @@ impl ReversibleMapImplGetValueClosureArbitrarySimdClosure {
         ArbitrarySimdClosure::call(
             &raw const (*(*this).this_).mapper,
             AggregateOfImplI32ArbitraryImpl::get_value_i32_array(
-                get_copy_aggregate_of_impl::<AggregateOfImplI32ArbitraryImpl>(&raw const (*(*this).this_).inner),
-                *get_copy_array::<i32, 4>((*this).v),
+                get_copy_aggregate_of_impl(&raw const (*(*this).this_).inner),
+                *get_copy_array((*this).v),
             ),
         )
     }
@@ -4980,7 +4520,7 @@ pub struct ReversibleMapImplValidateCorpusValueClosure<
     pub result: *mut Status,
     pub this_: *const ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U, V>,
     pub corpus_value: *const U,
-    pub _of: std::marker::PhantomData<(Inner0, T)>,
+    pub _of: PhantomData<(Inner0, T)>,
 }
 
 impl<Mapper: Copy, InvMapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy>
@@ -4990,7 +4530,7 @@ impl<Mapper: Copy, InvMapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy>
     pub unsafe fn call<W: Copy>(this: *const Self, i: integral_constant<usize>)
     where
         Inner0: ValidateCorpusValue<W, (), (), (), (), ()>,
-        *const V: GetI32Array<Inner0>,
+        *const V: aggregate_of_impl::Get<Inner0>,
         *const U: GetOperation<*const W, W>,
     {
         'at_once: {
@@ -5000,7 +4540,7 @@ impl<Mapper: Copy, InvMapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy>
             let mut s = rt::room!(Status);
             <Inner0 as ValidateCorpusValue<W, (), (), (), (), ()>>::validate_corpus_value(
                 &raw mut s,
-                <*const V as GetI32Array<Inner0>>::get(&raw const (*(*this).this_).inner),
+                <*const V as aggregate_of_impl::Get<Inner0>>::get(&raw const (*(*this).this_).inner),
                 <*const U as GetOperation<*const W, W>>::get((*this).corpus_value),
             );
             let _s = rt::guard(&raw mut s);
@@ -5029,23 +4569,21 @@ pub struct ReversibleMapImplFromValueClosure<
 > {
     pub this_: *const ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U, V>,
     pub inner_v: *mut optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>,
-    pub _of: std::marker::PhantomData<(Inner0, T)>,
+    pub _of: PhantomData<(Inner0, T)>,
 }
 
 impl ReversibleMapImplFromValueClosureArbitraryFloat32Closure {
     #[inline]
     pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> OptionalU32Tuple {
-        let mut inner_corpus_vals =
-            TupleOptional_2::<optional<u32>>::from_optional(DomainBaseU32ArbitraryImpl::from_value(
-                get_copy_u32_arbitrary_impl(&raw const (*(*this).this_).inner) as *const DomainBaseU32ArbitraryImpl,
-                *get_mut_tuple_ref_4(OptionalU32Tuple::deref_mut((*this).inner_v)),
-            ));
-        let has_nullopt =
-            !(*get_mut_optional_tuple::<u32>(&raw mut inner_corpus_vals)).base.base.base.base.base.has_value();
+        let mut inner_corpus_vals = TupleOptional_2::from_optional(DomainBaseU32ArbitraryImpl::from_value(
+            get_copy_u32_arbitrary_impl(&raw const (*(*this).this_).inner) as *const DomainBaseU32ArbitraryImpl,
+            *get_mut_tuple_ref_4(OptionalU32Tuple::deref_mut((*this).inner_v)),
+        ));
+        let has_nullopt = !(*get_mut_optional_tuple(&raw mut inner_corpus_vals)).base.base.base.base.base.has_value();
         if has_nullopt {
             return OptionalU32Tuple::from_nullopt_t(NULLOPT);
         }
-        OptionalU32Tuple::from_v(tuple_1_5::new(*optional::<u32>::deref_move(get_mut_optional_tuple::<u32>(
+        OptionalU32Tuple::from_value(tuple_1_5::new(*optional::deref_move(get_mut_optional_tuple(
             &raw mut inner_corpus_vals,
         ))))
     }
@@ -5056,18 +4594,18 @@ impl ReversibleMapImplFromValueClosureArbitrarySimdClosure {
     pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> OptionalI32Array {
         let mut inner_corpus_vals = TupleOptional_2::<optional<array<i32, 4>>>::from_optional_i32(
             &mut AggregateOfImplI32ArbitraryImpl::from_value_i32_array(
-                get_copy_aggregate_of_impl::<AggregateOfImplI32ArbitraryImpl>(&raw const (*(*this).this_).inner),
-                *get_mut_array::<i32, 4>(OptionalI32Array::deref_mut_2((*this).inner_v)),
+                get_copy_aggregate_of_impl(&raw const (*(*this).this_).inner),
+                *get_mut_array(OptionalI32Array::deref_mut_2((*this).inner_v)),
             ),
         );
         let has_nullopt = !OptionalStorageBaseI32Array::has_value_2(
-            &raw const (*get_mut_optional_tuple::<array<i32, 4>>(&raw mut inner_corpus_vals)).base.base.base.base.base,
+            get_mut_optional_tuple(&raw mut inner_corpus_vals) as *const OptionalStorageBaseI32Array
         );
         if has_nullopt {
             return OptionalI32Array::from_nullopt_t(NULLOPT);
         }
-        OptionalI32Array::from_v(TupleArray::<array<i32, 4>>::from_i32(*optional::<array<i32, 4>>::deref_move_2(
-            get_mut_optional_tuple::<array<i32, 4>>(&raw mut inner_corpus_vals),
+        OptionalI32Array::from_value(TupleArray::<array<i32, 4>>::from_i32(*optional::deref_move_2(
+            get_mut_optional_tuple(&raw mut inner_corpus_vals),
         )))
     }
 }
@@ -5090,7 +4628,7 @@ rt::forward!(ReversibleMapImplArbitrarySimdClosure as Init<TupleArray<array<i32,
 impl<Inner0: Copy, T: Copy, Mapper: Copy, InvMapper: Copy, U: Copy>
     CallWithArgsAndArgs<*mut Inner0, T, Inner0, U, 0, 0, 0> for ReversibleMapImplInitClosure<Mapper, InvMapper, Inner0>
 where
-    T: NewWithU<U, U>,
+    T: NewWithScopesClosure<U, U>,
     Inner0: Init<U>,
 {
     #[inline(always)]
@@ -5122,7 +4660,7 @@ pub type ReversibleMapImplMutateClosureArbitrarySimdClosure = ReversibleMapImplM
 impl<U: Copy, T: Copy, Mapper: Copy, InvMapper: Copy, Inner0: Copy, V: Copy> GetValue<U, T, ()>
     for ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U, V>
 where
-    ReversibleMapImplGetValueClosure<Mapper, InvMapper, Inner0, T, U, V>: meta::Call<T, (), ()>,
+    ReversibleMapImplGetValueClosure<Mapper, InvMapper, Inner0, T, U, V>: meta::Call<T, (), (), ()>,
 {
     #[inline(always)]
     unsafe fn get_value(this: *const Self, v: *const U) -> T {
@@ -5147,8 +4685,8 @@ pub type ReversibleMapImplGetValueClosureArbitrarySimdClosure = ReversibleMapImp
     TupleArray<array<i32, 4>>,
 >;
 
-rt::forward!(ReversibleMapImplGetValueClosureArbitraryFloat32Closure as meta::Call<Float32, (), ()>: call(this: *const Self, i: integral_constant<usize>) -> Float32 = Self::call);
-rt::forward!(ReversibleMapImplGetValueClosureArbitrarySimdClosure as meta::Call<Simd128, (), ()>: call(this: *const Self, i: integral_constant<usize>) -> Simd128 = Self::call);
+rt::forward!(ReversibleMapImplGetValueClosureArbitraryFloat32Closure as meta::Call<Float32, (), (), ()>: call(this: *const Self, i: integral_constant<usize>) -> Float32 = Self::call);
+rt::forward!(ReversibleMapImplGetValueClosureArbitrarySimdClosure as meta::Call<Simd128, (), (), ()>: call(this: *const Self, i: integral_constant<usize>) -> Simd128 = Self::call);
 rt::forward!(ReversibleMapImplArbitraryFloat32Closure as domain_base::ValidateCorpusValue<tuple_1_5>: validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const tuple_1_5) = Self::validate_corpus_value);
 
 pub type ReversibleMapImplValidateCorpusValueClosureArbitraryFloat32Closure =
@@ -5169,7 +4707,7 @@ pub type ReversibleMapImplValidateCorpusValueClosureArbitrarySimdClosure = Rever
     TupleArray<array<i32, 4>>,
 >;
 
-rt::forward!(ReversibleMapImplArbitraryFloat32Closure as FromValueWithValueI32Tuple<Float32, tuple_1_5>: from_value(this: *const Self, v: Float32) -> OptionalU32Tuple = Self::from_value);
+rt::forward!(ReversibleMapImplArbitraryFloat32Closure as FromValueWithValueTuple<Float32, tuple_1_5>: from_value(this: *const Self, v: Float32) -> OptionalU32Tuple = Self::from_value);
 
 pub type ReversibleMapImplFromValueClosureArbitraryFloat32Closure = ReversibleMapImplFromValueClosure<
     ArbitraryFloat32Closure,
@@ -5188,8 +4726,8 @@ pub type ReversibleMapImplFromValueClosureArbitrarySimdClosure = ReversibleMapIm
     TupleArray<array<i32, 4>>,
 >;
 
-rt::forward!(ReversibleMapImplFromValueClosureArbitraryFloat32Closure as meta::Call<OptionalU32Tuple, (), ()>: call(this: *const Self, i: integral_constant<usize>) -> OptionalU32Tuple = Self::call);
-rt::forward!(ReversibleMapImplFromValueClosureArbitrarySimdClosure as meta::Call<OptionalI32Array, (), ()>: call(this: *const Self, i: integral_constant<usize>) -> OptionalI32Array = Self::call);
+rt::forward!(ReversibleMapImplFromValueClosureArbitraryFloat32Closure as meta::Call<OptionalU32Tuple, (), (), ()>: call(this: *const Self, i: integral_constant<usize>) -> OptionalU32Tuple = Self::call);
+rt::forward!(ReversibleMapImplFromValueClosureArbitrarySimdClosure as meta::Call<OptionalI32Array, (), (), ()>: call(this: *const Self, i: integral_constant<usize>) -> OptionalI32Array = Self::call);
 
 pub unsafe fn named_map_num_type_aggregate_of_impl(
     ret: *mut MapImplNumType,
@@ -5223,11 +4761,11 @@ pub unsafe fn named_map_i32(
             name,
             mapper,
             {
-                InRangeImpl::<i32>::construct_move(t.p(), inner);
+                InRangeImpl::construct_move(t.p(), inner);
                 t.live()
             },
             {
-                InRangeImpl::<i32>::construct_move(t_2.p(), inner_2);
+                InRangeImpl::construct_move(t_2.p(), inner_2);
                 t_2.live()
             },
             {
@@ -5259,11 +4797,11 @@ pub unsafe fn named_map_generic_kind(
                 t.live()
             },
             {
-                *t_2.p() = <ElementOfImpl<SharedFlag>>::new_move(inner_2);
+                *t_2.p() = ElementOfImpl::new_move(inner_2);
                 t_2.live()
             },
             {
-                *t_3.p() = <ElementOfImpl<Nullability>>::new_move(inner_3);
+                *t_3.p() = ElementOfImpl::new_move(inner_3);
                 t_3.live()
             },
         );

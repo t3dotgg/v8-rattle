@@ -13,7 +13,6 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles::Handle;
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
-use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::code::Code;
 use crate::src::objects::debug_objects::DebugInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
@@ -22,11 +21,11 @@ use crate::src::objects::tagged_impl::print;
 
 pub unsafe fn can_compile_with_baseline(isolate: *mut Isolate, shared: Tagged<SharedFunctionInfo>) -> bool {
     // Check that baseline compiler is enabled.
-    if !V8_FLAGS.sparkplug.to_bool() {
+    if !V8_FLAGS.sparkplug.to_value() {
         return false;
     }
     // Check that short builtin calls are enabled if needed.
-    if V8_FLAGS.sparkplug_needs_short_builtins.to_bool() && !Isolate::is_short_builtin_calls_enabled(isolate) {
+    if V8_FLAGS.sparkplug_needs_short_builtins.to_value() && !Isolate::is_short_builtin_calls_enabled(isolate) {
         return false;
     }
     // Check if we actually have bytecode.
@@ -40,19 +39,17 @@ pub unsafe fn can_compile_with_baseline(isolate: *mut Isolate, shared: Tagged<Sh
     let mut debug_info = SharedFunctionInfo::try_get_debug_info(shared.arrow(), isolate);
     if debug_info.to_bool() {
         // Functions with breakpoints have to stay interpreted.
-        if DebugInfo::has_break_info((*optional::<Tagged<DebugInfo>>::value_mut(&raw mut debug_info)).arrow()) {
+        if DebugInfo::has_break_info((*optional::value_mut(&raw mut debug_info)).arrow()) {
             return false;
         }
         // Functions with instrumented bytecode can't be baseline compiled since the
         // baseline code's bytecode array pointer is immutable.
-        if DebugInfo::has_instrumented_bytecode_array(
-            (*optional::<Tagged<DebugInfo>>::value_mut(&raw mut debug_info)).arrow(),
-        ) {
+        if DebugInfo::has_instrumented_bytecode_array((*optional::value_mut(&raw mut debug_info)).arrow()) {
             return false;
         }
     }
     // Do not baseline compile if function doesn't pass sparkplug_filter.
-    if !SharedFunctionInfo::passes_filter(shared.arrow(), V8_FLAGS.sparkplug_filter.to_str()) {
+    if !SharedFunctionInfo::passes_filter(shared.arrow(), V8_FLAGS.sparkplug_filter.to_value()) {
         return false;
     }
     true
@@ -62,15 +59,13 @@ pub unsafe fn generate_baseline_code(
     isolate: *mut Isolate,
     shared: Handle<SharedFunctionInfo>,
 ) -> MaybeDirectHandle<Code> {
-    let bytecode = Handle::<BytecodeArray>::with_object(
-        SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow().arrow(), isolate),
-        isolate,
-    );
+    let bytecode =
+        Handle::with_object(SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow().arrow(), isolate), isolate);
     let local_isolate = Isolate::main_thread_local_isolate(isolate);
     rt::object!(compiler = BaselineCompiler::construct(local_isolate, shared, bytecode));
     BaselineCompiler::generate_code(compiler);
-    let code = MaybeDirectHandle::<Code>::from_maybe_handle(BaselineCompiler::build(compiler));
-    if FlagValues::PRINT_CODE.to_bool() && !code.is_null() {
+    let code = MaybeDirectHandle::from_maybe_handle(BaselineCompiler::build(compiler));
+    if FlagValues::PRINT_CODE.to_value() && !code.is_null() {
         print(code.to_handle_checked().deref().base.base);
     }
     code

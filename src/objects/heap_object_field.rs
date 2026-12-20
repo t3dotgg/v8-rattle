@@ -27,6 +27,8 @@ use crate::src::sandbox::external_pointer::{
 use crate::src::sandbox::external_pointer_table::ExternalPointerTable;
 use crate::src::sandbox::isolate::{IsolateForPointerCompression, IsolateForSandbox};
 use crate::src::sandbox::sandboxed_pointer::{read_sandboxed_pointer_field, write_sandboxed_pointer_field};
+#[cfg(feature = "dchecks")]
+use crate::{include::v8_internal::EXTERNAL_POINTER_NULL_TAG};
 
 impl HeapObject {
     // Include the non-inl header before the rest of the headers.
@@ -73,6 +75,7 @@ impl HeapObject {
     ) {
         let handle =
             init_external_pointer_field::<TAG>(Self::address(this), Self::field_address(this, offset), isolate, value);
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         WriteBarrier::for_external_pointer(
             isolate,
             TaggedHeapObject::from_heap_object(this),
@@ -159,7 +162,7 @@ impl HeapObject {
     #[inline]
     pub unsafe fn setup_lazily_initialized_external_pointer_field(this: *mut Self, offset: usize) {
         let location = Self::field_address(this, offset) as *mut u32;
-        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(location, NULL_EXTERNAL_POINTER_HANDLE);
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(location, NULL_EXTERNAL_POINTER_HANDLE);
     }
 
     /// Returns true if the lazily-initializer external pointer field still
@@ -182,6 +185,7 @@ impl HeapObject {
         value: usize,
         tag: ExternalPointerTag,
     ) {
+        rt::dcheck!(tag != EXTERNAL_POINTER_NULL_TAG);
         let table =
             IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, CppHeapPointerTagRange::new(tag));
         let location = Self::field_address(this, offset) as *mut u32;
@@ -198,9 +202,10 @@ impl HeapObject {
                 value,
                 tag,
             );
-            AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(location, handle);
+            AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(location, handle);
             // In this case, we're adding a reference from an existing object to a new
             // table entry, so we always require a write barrier.
+            // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
             WriteBarrier::for_external_pointer(
                 isolate,
                 TaggedHeapObject::from_heap_object(this),

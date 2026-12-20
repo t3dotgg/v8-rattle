@@ -4,6 +4,7 @@
 //
 // From test/unittests/maglev/hamt-unittest.cc
 
+use std::ptr;
 use crate::lib::functional::less;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{MapI32I32Allocator, MapIteratorI32I32, ne};
@@ -24,7 +25,6 @@ use crate::lib::memory::{
 };
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::tree::TreeNodeI32I32ValueType;
 use crate::lib::utility::pair;
 use crate::src::maglev::hamt::{HAMT, HAMTIterator, HAMTNodeType};
 use crate::src::zone::zone::Zone;
@@ -34,8 +34,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 };
 use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_ptr_mutrtcvoid, expect_eq_2,
-    expect_eq_3, expect_eq_4,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_ptr_mutrtcvoid,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -72,16 +71,16 @@ impl HAMTTest {
         let _result = rt::guard(ret);
         {
             let mut it = rt::room!(HAMTIterator<i32, i32>);
-            HAMT::<i32, i32>::begin(&raw mut it, *hamt);
+            HAMT::begin(&raw mut it, *hamt);
             let _it = rt::guard(&raw mut it);
             while {
                 rt::temp!(t, HAMTIterator<i32, i32>);
-                HAMT::<i32, i32>::end(t.p(), *hamt);
-                HAMTIterator::<i32, i32>::ne(&raw const it, t.live())
+                HAMT::end(t.p(), *hamt);
+                HAMTIterator::ne(&raw const it, t.live())
             } {
-                let pair = HAMTIterator::<i32, i32>::deref(&raw const it);
-                *MapI32I32Allocator::index_copy(ret, &raw const pair.first) = pair.second;
-                HAMTIterator::<i32, i32>::inc(&raw mut it);
+                let pair = HAMTIterator::deref(&raw const it);
+                *MapI32I32Allocator::index_copy_2(ret, &raw const pair.first) = pair.second;
+                HAMTIterator::inc(&raw mut it);
             }
         }
         core::mem::forget(_result);
@@ -95,7 +94,7 @@ impl HAMTTest {
         value: i32,
         hash: usize,
     ) -> HAMT<i32, i32> {
-        HAMT::with_root(HAMT::<i32, i32>::insert_rec(
+        HAMT::with_root(HAMT::insert_rec::<{ HAMT::<i32, i32>::MASK }>(
             hamt,
             TestWithZone::zone(this as *mut TestWithZone),
             (*hamt).root,
@@ -108,7 +107,7 @@ impl HAMTTest {
 
     #[inline]
     pub unsafe fn find_with_hash(this: *const Self, hamt: HAMT<i32, i32>, key: i32, hash: usize) -> *const i32 {
-        hamt.find_helper(hamt.root, &raw const key, hash, 0)
+        hamt.find_helper::<{ HAMT::<i32, i32>::MASK }>(hamt.root, &raw const key, hash, 0)
     }
 
     #[inline]
@@ -133,7 +132,7 @@ pub struct HAMTTestVtable {
 
 pub static HAMT_TEST_VTABLE: rt::Const<(rt::VTable<HAMTTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTTestVtable {
         destroy: HAMTTest::destroy,
         delete: |p0| unsafe {
@@ -161,16 +160,16 @@ impl HAMTTestEmptyStateTest {
             {
                 rt::temp!(t, HAMTIterator<i32, i32>);
                 rt::temp!(t_2, HAMTIterator<i32, i32>);
-                EqHelper::compare_4::<HAMTIterator<i32, i32>>(
+                EqHelper::compare_7::<HAMTIterator<i32, i32>>(
                     &raw mut gtest_ar,
                     c"hamt.begin()".as_ptr(),
                     c"hamt.end()".as_ptr(),
                     {
-                        HAMT::<i32, i32>::begin(t.p(), hamt);
+                        HAMT::begin(t.p(), hamt);
                         t.live()
                     },
                     {
-                        HAMT::<i32, i32>::end(t_2.p(), hamt);
+                        HAMT::end(t_2.p(), hamt);
                         t_2.live()
                     },
                 );
@@ -195,12 +194,12 @@ impl HAMTTestEmptyStateTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid_2::<i32>(
+            EqHelper::compare_ptr_mutrtcvoid_2(
                 &raw mut gtest_ar,
                 c"hamt.find(100)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMT::<i32, i32>::find(&raw const hamt, &100),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -228,12 +227,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EmptyState".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -251,11 +250,10 @@ pub unsafe fn start_test_info() {
                 47,
             ),
             UniquePtrHAMTTestEmptyStateTest::release(
-                &mut rt::scoped(
-                    make_unique::<TestFactoryImpl<HAMTTestEmptyStateTest>, UniquePtrHAMTTestEmptyStateTest>(
-                        TestFactoryImpl::<HAMTTestEmptyStateTest>::new_hamt_test_empty_state_test(),
-                    ),
-                )
+                &mut rt::scoped(make_unique::<_, UniquePtrHAMTTestEmptyStateTest>(TestFactoryImpl::<
+                    HAMTTestEmptyStateTest,
+                >::new_hamt_test_empty_state_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -287,7 +285,7 @@ pub struct HAMTTestEmptyStateTestVtable {
 pub static HAMT_TEST_EMPTY_STATE_TEST_VTABLE: rt::Const<(rt::VTable<HAMTTestEmptyStateTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: HAMTTestEmptyStateTestVtable {
             destroy: HAMTTestEmptyStateTest::destroy,
             delete: |p0| unsafe {
@@ -316,12 +314,12 @@ impl HAMTTestBasicInsertAndFindTest {
         let val = HAMT::<i32, i32>::find(&raw const h1, &1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_mutrtcvoid::<i32>(
+            cmp_helper_ne_ptr_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"val".as_ptr(),
                 c"nullptr".as_ptr(),
                 &raw const val,
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -342,16 +340,36 @@ impl HAMTTestBasicInsertAndFindTest {
                 return;
             }
         }
-        expect_eq_2!(t, val, &100, c"*val", c"100", c"../../test/unittests/maglev/hamt-unittest.cc");
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<_, i32>(&raw mut gtest_ar, c"*val".as_ptr(), c"100".as_ptr(), val, &100);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
+                        63,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
         // Verify h0 is still empty (Persistence/Immutability)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid_2::<i32>(
+            EqHelper::compare_ptr_mutrtcvoid_2(
                 &raw mut gtest_ar,
                 c"h0.find(1)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMT::<i32, i32>::find(&raw const h0, &1),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -375,7 +393,7 @@ impl HAMTTestBasicInsertAndFindTest {
         let h2 = HAMT::<i32, i32>::insert(&raw const h1, TestWithZone::zone(this as *mut TestWithZone), 2, 200);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*h2.find(1)".as_ptr(),
                 c"100".as_ptr(),
@@ -402,7 +420,7 @@ impl HAMTTestBasicInsertAndFindTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*h2.find(2)".as_ptr(),
                 c"200".as_ptr(),
@@ -430,12 +448,12 @@ impl HAMTTestBasicInsertAndFindTest {
         // Verify h1 didn't change
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid_2::<i32>(
+            EqHelper::compare_ptr_mutrtcvoid_2(
                 &raw mut gtest_ar,
                 c"h1.find(2)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMT::<i32, i32>::find(&raw const h1, &2),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -463,12 +481,12 @@ pub static HAMT_TEST_BASIC_INSERT_AND_FIND_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_hamt_test_basic_insert_and_find_test_test_info() {
     *HAMT_TEST_BASIC_INSERT_AND_FIND_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BasicInsertAndFind".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -486,10 +504,7 @@ pub unsafe fn start_hamt_test_basic_insert_and_find_test_test_info() {
                 54,
             ),
             UniquePtrHAMTTestBasicInsertAndFindTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<HAMTTestBasicInsertAndFindTest>,
-                    UniquePtrHAMTTestBasicInsertAndFindTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrHAMTTestBasicInsertAndFindTest>(
                     TestFactoryImpl::<HAMTTestBasicInsertAndFindTest>::new_hamt_test_basic_insert_and_find_test(),
                 ))
                 .0,
@@ -523,7 +538,7 @@ pub struct HAMTTestBasicInsertAndFindTestVtable {
 pub static HAMT_TEST_BASIC_INSERT_AND_FIND_TEST_VTABLE: rt::Const<(rt::VTable<HAMTTestBasicInsertAndFindTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: HAMTTestBasicInsertAndFindTestVtable {
             destroy: HAMTTestBasicInsertAndFindTest::destroy,
             delete: |p0| unsafe {
@@ -551,7 +566,7 @@ impl HAMTTestOverwriteValuesTest {
         let h1 = HAMT::<i32, i32>::insert(&raw const h0, TestWithZone::zone(this as *mut TestWithZone), 42, 999);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*h0.find(42)".as_ptr(),
                 c"100".as_ptr(),
@@ -578,7 +593,7 @@ impl HAMTTestOverwriteValuesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*h1.find(42)".as_ptr(),
                 c"999".as_ptr(),
@@ -611,12 +626,12 @@ pub static HAMT_TEST_OVERWRITE_VALUES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_hamt_test_overwrite_values_test_test_info() {
     *HAMT_TEST_OVERWRITE_VALUES_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"OverwriteValues".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -634,10 +649,7 @@ pub unsafe fn start_hamt_test_overwrite_values_test_test_info() {
                 78,
             ),
             UniquePtrHAMTTestOverwriteValuesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<HAMTTestOverwriteValuesTest>,
-                    UniquePtrHAMTTestOverwriteValuesTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrHAMTTestOverwriteValuesTest>(
                     TestFactoryImpl::<HAMTTestOverwriteValuesTest>::new_hamt_test_overwrite_values_test(),
                 ))
                 .0,
@@ -671,7 +683,7 @@ pub struct HAMTTestOverwriteValuesTestVtable {
 pub static HAMT_TEST_OVERWRITE_VALUES_TEST_VTABLE: rt::Const<(rt::VTable<HAMTTestOverwriteValuesTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: HAMTTestOverwriteValuesTestVtable {
             destroy: HAMTTestOverwriteValuesTest::destroy,
             delete: |p0| unsafe {
@@ -706,23 +718,23 @@ impl HAMTTestLargeInsertionToTriggerBranchingTest {
                 i,
                 i.wrapping_mul(2),
             );
-            *MapI32I32Allocator::index_copy(expected, &raw const i) = i.wrapping_mul(2);
+            *MapI32I32Allocator::index_copy_2(expected, &raw const i) = i.wrapping_mul(2);
             i = i.wrapping_add(1);
         }
         // Verify all items are present
         let mut begin = MapI32I32Allocator::begin_mut_2(expected);
         let end = MapI32I32Allocator::end_mut_3(expected);
-        while ne::<i32, i32, TreeNodeI32I32ValueType>(begin, end) {
+        while ne(begin, end) {
             let kv = MapIteratorI32I32::deref(&raw const begin) as *const pair<i32, i32>;
             let val = HAMT::<i32, i32>::find(&raw const hamt, &raw const (*kv).first);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_ptr_mutrtcvoid::<i32>(
+                cmp_helper_ne_ptr_mutrtcvoid(
                     &raw mut gtest_ar,
                     c"val".as_ptr(),
                     c"nullptr".as_ptr(),
                     &raw const val,
-                    &std::ptr::null_mut::<rt::c_void>(),
+                    &ptr::null_mut::<rt::c_void>(),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -730,8 +742,8 @@ impl HAMTTestLargeInsertionToTriggerBranchingTest {
                         rt::temp!(t, Message);
                         rt::temp!(t_2, AssertHelper);
                         Message::construct(t.p());
-                        let a = Message::shl::<i32>(
-                            Message::shl_i8_array::<20>(t.live(), rt::literal(b"Failed to find key \0")),
+                        let a = Message::shl(
+                            Message::shl_i8_array(t.live(), rt::literal(b"Failed to find key \0")),
                             (*kv).first,
                         ) as *const Message;
                         AssertHelper::construct(
@@ -748,7 +760,7 @@ impl HAMTTestLargeInsertionToTriggerBranchingTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"*val".as_ptr(),
                     c"kv.second".as_ptr(),
@@ -781,13 +793,7 @@ impl HAMTTestLargeInsertionToTriggerBranchingTest {
         let _actual = rt::guard(&raw mut actual);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MapI32I32Allocator, MapI32I32Allocator>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"actual".as_ptr(),
-                expected,
-                &raw const actual,
-            );
+            EqHelper::compare(&raw mut gtest_ar, c"expected".as_ptr(), c"actual".as_ptr(), expected, &raw const actual);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -813,7 +819,7 @@ pub static HAMT_TEST_LARGE_INSERTION_TO_TRIGGER_BRANCHING_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_hamt_test_large_insertion_to_trigger_branching_test_test_info() {
     *HAMT_TEST_LARGE_INSERTION_TO_TRIGGER_BRANCHING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LargeInsertionToTriggerBranching".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 89)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 89), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 89), UniquePtrHAMTTestLargeInsertionToTriggerBranchingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HAMTTestLargeInsertionToTriggerBranchingTest>, UniquePtrHAMTTestLargeInsertionToTriggerBranchingTest>(TestFactoryImpl::<HAMTTestLargeInsertionToTriggerBranchingTest>::new_hamt_test_large_insertion_to_trigger_branching_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LargeInsertionToTriggerBranching".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 89)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 89), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 89), UniquePtrHAMTTestLargeInsertionToTriggerBranchingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHAMTTestLargeInsertionToTriggerBranchingTest>(TestFactoryImpl::<HAMTTestLargeInsertionToTriggerBranchingTest>::new_hamt_test_large_insertion_to_trigger_branching_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -843,7 +849,7 @@ pub static HAMT_TEST_LARGE_INSERTION_TO_TRIGGER_BRANCHING_TEST_VTABLE: rt::Const
     rt::VTable<HAMTTestLargeInsertionToTriggerBranchingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTTestLargeInsertionToTriggerBranchingTestVtable {
         destroy: HAMTTestLargeInsertionToTriggerBranchingTest::destroy,
         delete: |p0| unsafe {
@@ -881,12 +887,12 @@ impl HAMTTestForceHashCollisionChainingTest {
         let v2 = HAMTTest::find_with_hash(this as *const HAMTTest, hamt, 2, fixed_hash);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_mutrtcvoid::<i32>(
+            cmp_helper_ne_ptr_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"v1".as_ptr(),
                 c"nullptr".as_ptr(),
                 &raw const v1,
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -909,12 +915,12 @@ impl HAMTTestForceHashCollisionChainingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_mutrtcvoid::<i32>(
+            cmp_helper_ne_ptr_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"v2".as_ptr(),
                 c"nullptr".as_ptr(),
                 &raw const v2,
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -937,7 +943,7 @@ impl HAMTTestForceHashCollisionChainingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"*v1".as_ptr(), c"10".as_ptr(), v1, &10);
+            EqHelper::compare::<_, i32>(&raw mut gtest_ar, c"*v1".as_ptr(), c"10".as_ptr(), v1, &10);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -958,7 +964,7 @@ impl HAMTTestForceHashCollisionChainingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"*v2".as_ptr(), c"20".as_ptr(), v2, &20);
+            EqHelper::compare::<_, i32>(&raw mut gtest_ar, c"*v2".as_ptr(), c"20".as_ptr(), v2, &20);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -980,12 +986,12 @@ impl HAMTTestForceHashCollisionChainingTest {
         // Verify non-existent key with same hash returns null
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid_2::<i32>(
+            EqHelper::compare_ptr_mutrtcvoid_2(
                 &raw mut gtest_ar,
                 c"FindWithHash(hamt, 3, kFixedHash)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMTTest::find_with_hash(this as *const HAMTTest, hamt, 3, fixed_hash),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1012,7 +1018,7 @@ pub static HAMT_TEST_FORCE_HASH_COLLISION_CHAINING_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_hamt_test_force_hash_collision_chaining_test_test_info() {
     *HAMT_TEST_FORCE_HASH_COLLISION_CHAINING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ForceHashCollision_Chaining".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 113), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 113), UniquePtrHAMTTestForceHashCollisionChainingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HAMTTestForceHashCollisionChainingTest>, UniquePtrHAMTTestForceHashCollisionChainingTest>(TestFactoryImpl::<HAMTTestForceHashCollisionChainingTest>::new_hamt_test_force_hash_collision_chaining_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ForceHashCollision_Chaining".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 113), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 113), UniquePtrHAMTTestForceHashCollisionChainingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHAMTTestForceHashCollisionChainingTest>(TestFactoryImpl::<HAMTTestForceHashCollisionChainingTest>::new_hamt_test_force_hash_collision_chaining_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1042,7 +1048,7 @@ pub static HAMT_TEST_FORCE_HASH_COLLISION_CHAINING_TEST_VTABLE: rt::Const<(
     rt::VTable<HAMTTestForceHashCollisionChainingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTTestForceHashCollisionChainingTestVtable {
         destroy: HAMTTestForceHashCollisionChainingTest::destroy,
         delete: |p0| unsafe {
@@ -1080,7 +1086,7 @@ impl HAMTTestForceHashCollisionBranchSplitTest {
         // Both should be found
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*FindWithHash(hamt, 1, hashA)".as_ptr(),
                 c"10".as_ptr(),
@@ -1107,7 +1113,7 @@ impl HAMTTestForceHashCollisionBranchSplitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*FindWithHash(hamt, 2, hashB)".as_ptr(),
                 c"20".as_ptr(),
@@ -1139,7 +1145,7 @@ pub static HAMT_TEST_FORCE_HASH_COLLISION_BRANCH_SPLIT_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_hamt_test_force_hash_collision_branch_split_test_test_info() {
     *HAMT_TEST_FORCE_HASH_COLLISION_BRANCH_SPLIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ForceHashCollision_BranchSplit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 141)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 141), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 141), UniquePtrHAMTTestForceHashCollisionBranchSplitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HAMTTestForceHashCollisionBranchSplitTest>, UniquePtrHAMTTestForceHashCollisionBranchSplitTest>(TestFactoryImpl::<HAMTTestForceHashCollisionBranchSplitTest>::new_hamt_test_force_hash_collision_branch_split_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ForceHashCollision_BranchSplit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 141)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 141), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 141), UniquePtrHAMTTestForceHashCollisionBranchSplitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHAMTTestForceHashCollisionBranchSplitTest>(TestFactoryImpl::<HAMTTestForceHashCollisionBranchSplitTest>::new_hamt_test_force_hash_collision_branch_split_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1169,7 +1175,7 @@ pub static HAMT_TEST_FORCE_HASH_COLLISION_BRANCH_SPLIT_TEST_VTABLE: rt::Const<(
     rt::VTable<HAMTTestForceHashCollisionBranchSplitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTTestForceHashCollisionBranchSplitTestVtable {
         destroy: HAMTTestForceHashCollisionBranchSplitTest::destroy,
         delete: |p0| unsafe {
@@ -1203,12 +1209,12 @@ impl HAMTTestForceHashCollisionDeepRecursionTest {
         let h2 = HAMTTest::insert_with_hash(this as *mut HAMTTest, &raw mut h1, 2, 200, hash_b);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid_2::<i32>(
+            EqHelper::compare_ptr_mutrtcvoid_2(
                 &raw mut gtest_ar,
                 c"FindWithHash(h0, 1, hashA)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMTTest::find_with_hash(this as *const HAMTTest, h0, 1, hash_a),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1230,12 +1236,12 @@ impl HAMTTestForceHashCollisionDeepRecursionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid_2::<i32>(
+            EqHelper::compare_ptr_mutrtcvoid_2(
                 &raw mut gtest_ar,
                 c"FindWithHash(h0, 2, hashB)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMTTest::find_with_hash(this as *const HAMTTest, h0, 2, hash_b),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1257,7 +1263,7 @@ impl HAMTTestForceHashCollisionDeepRecursionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*FindWithHash(h1, 1, hashA)".as_ptr(),
                 c"100".as_ptr(),
@@ -1284,12 +1290,12 @@ impl HAMTTestForceHashCollisionDeepRecursionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid_2::<i32>(
+            EqHelper::compare_ptr_mutrtcvoid_2(
                 &raw mut gtest_ar,
                 c"FindWithHash(h1, 2, hashB)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMTTest::find_with_hash(this as *const HAMTTest, h1, 2, hash_b),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1311,7 +1317,7 @@ impl HAMTTestForceHashCollisionDeepRecursionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*FindWithHash(h2, 1, hashA)".as_ptr(),
                 c"100".as_ptr(),
@@ -1336,14 +1342,33 @@ impl HAMTTestForceHashCollisionDeepRecursionTest {
                 }
             }
         }
-        expect_eq_3!(
-            a,
-            HAMTTest::find_with_hash(this as *const HAMTTest, h2, 2, hash_b),
-            &200,
-            c"*FindWithHash(h2, 2, hashB)",
-            c"200",
-            c"../../test/unittests/maglev/hamt-unittest.cc"
-        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<_, i32>(
+                &raw mut gtest_ar,
+                c"*FindWithHash(h2, 2, hashB)".as_ptr(),
+                c"200".as_ptr(),
+                HAMTTest::find_with_hash(this as *const HAMTTest, h2, 2, hash_b),
+                &200,
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
+                        185,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
     }
 }
 
@@ -1351,7 +1376,7 @@ pub static HAMT_TEST_FORCE_HASH_COLLISION_DEEP_RECURSION_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_hamt_test_force_hash_collision_deep_recursion_test_test_info() {
     *HAMT_TEST_FORCE_HASH_COLLISION_DEEP_RECURSION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ForceHashCollision_DeepRecursion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 164)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 164), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 164), UniquePtrHAMTTestForceHashCollisionDeepRecursionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HAMTTestForceHashCollisionDeepRecursionTest>, UniquePtrHAMTTestForceHashCollisionDeepRecursionTest>(TestFactoryImpl::<HAMTTestForceHashCollisionDeepRecursionTest>::new_hamt_test_force_hash_collision_deep_recursion_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ForceHashCollision_DeepRecursion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 164)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 164), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 164), UniquePtrHAMTTestForceHashCollisionDeepRecursionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHAMTTestForceHashCollisionDeepRecursionTest>(TestFactoryImpl::<HAMTTestForceHashCollisionDeepRecursionTest>::new_hamt_test_force_hash_collision_deep_recursion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1381,7 +1406,7 @@ pub static HAMT_TEST_FORCE_HASH_COLLISION_DEEP_RECURSION_TEST_VTABLE: rt::Const<
     rt::VTable<HAMTTestForceHashCollisionDeepRecursionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTTestForceHashCollisionDeepRecursionTestVtable {
         destroy: HAMTTestForceHashCollisionDeepRecursionTest::destroy,
         delete: |p0| unsafe {
@@ -1418,7 +1443,7 @@ impl HAMTTestUpdateInCollisionChainTest {
         // Verify h1 (New Tree)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*FindWithHash(h1, 1, kHash)".as_ptr(),
                 c"10".as_ptr(),
@@ -1443,17 +1468,36 @@ impl HAMTTestUpdateInCollisionChainTest {
                 }
             }
         }
-        expect_eq_4!(
-            a,
-            HAMTTest::find_with_hash(this as *const HAMTTest, h1, 2, hash),
-            &222,
-            c"*FindWithHash(h1, 2, kHash)",
-            c"222",
-            c"../../test/unittests/maglev/hamt-unittest.cc"
-        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
+                &raw mut gtest_ar,
+                c"*FindWithHash(h1, 2, kHash)".as_ptr(),
+                c"222".as_ptr(),
+                HAMTTest::find_with_hash(this as *const HAMTTest, h1, 2, hash),
+                &222,
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
+                        206,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*FindWithHash(h1, 3, kHash)".as_ptr(),
                 c"30".as_ptr(),
@@ -1482,12 +1526,12 @@ impl HAMTTestUpdateInCollisionChainTest {
         let old_val = HAMTTest::find_with_hash(this as *const HAMTTest, h0, 2, hash);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_mutrtcvoid::<i32>(
+            cmp_helper_ne_ptr_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"old_val".as_ptr(),
                 c"nullptr".as_ptr(),
                 &raw const old_val,
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1510,7 +1554,7 @@ impl HAMTTestUpdateInCollisionChainTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"*old_val".as_ptr(), c"20".as_ptr(), old_val, &20);
+            EqHelper::compare::<_, i32>(&raw mut gtest_ar, c"*old_val".as_ptr(), c"20".as_ptr(), old_val, &20);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1537,12 +1581,12 @@ pub static HAMT_TEST_UPDATE_IN_COLLISION_CHAIN_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_hamt_test_update_in_collision_chain_test_test_info() {
     *HAMT_TEST_UPDATE_IN_COLLISION_CHAIN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UpdateInCollisionChain".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1560,10 +1604,7 @@ pub unsafe fn start_hamt_test_update_in_collision_chain_test_test_info() {
                 188,
             ),
             UniquePtrHAMTTestUpdateInCollisionChainTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<HAMTTestUpdateInCollisionChainTest>,
-                    UniquePtrHAMTTestUpdateInCollisionChainTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrHAMTTestUpdateInCollisionChainTest>(
                     TestFactoryImpl::<HAMTTestUpdateInCollisionChainTest>::new_hamt_test_update_in_collision_chain_test(
                     ),
                 ))
@@ -1599,7 +1640,7 @@ pub static HAMT_TEST_UPDATE_IN_COLLISION_CHAIN_TEST_VTABLE: rt::Const<(
     rt::VTable<HAMTTestUpdateInCollisionChainTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTTestUpdateInCollisionChainTestVtable {
         destroy: HAMTTestUpdateInCollisionChainTest::destroy,
         delete: |p0| unsafe {
@@ -1631,17 +1672,21 @@ impl HAMTTestMergeIntoIsLeftJoinTest {
         h_b = HAMT::<i32, i32>::insert(&raw const h_b, TestWithZone::zone(this as *mut TestWithZone), 3, 300);
         let summer = |a: i32, b: i32| a.wrapping_add(b);
         // Perform merge: Result = A merge B
-        let result =
-            HAMT::<i32, i32>::merge_into(&raw const h_a, TestWithZone::zone(this as *mut TestWithZone), h_b, summer);
+        let result = HAMT::merge_into::<{ HAMT::<i32, i32>::MASK }>(
+            &raw const h_a,
+            TestWithZone::zone(this as *mut TestWithZone),
+            h_b,
+            summer,
+        );
         // 1 was in A, not B. Should remain 10.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_mutrtcvoid::<i32>(
+            cmp_helper_ne_ptr_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"result.find(1)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMT::<i32, i32>::find(&raw const result, &1),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1664,7 +1709,7 @@ impl HAMTTestMergeIntoIsLeftJoinTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*result.find(1)".as_ptr(),
                 c"10".as_ptr(),
@@ -1692,12 +1737,12 @@ impl HAMTTestMergeIntoIsLeftJoinTest {
         // 2 was in both. Should be 20 + 200 = 220.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_mutrtcvoid::<i32>(
+            cmp_helper_ne_ptr_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"result.find(2)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMT::<i32, i32>::find(&raw const result, &2),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1720,7 +1765,7 @@ impl HAMTTestMergeIntoIsLeftJoinTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*result.find(2)".as_ptr(),
                 c"220".as_ptr(),
@@ -1749,12 +1794,12 @@ impl HAMTTestMergeIntoIsLeftJoinTest {
         // it should NOT be in the result.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid_2::<i32>(
+            EqHelper::compare_ptr_mutrtcvoid_2(
                 &raw mut gtest_ar,
                 c"result.find(3)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMT::<i32, i32>::find(&raw const result, &3),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1782,12 +1827,12 @@ pub static HAMT_TEST_MERGE_INTO_IS_LEFT_JOIN_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_hamt_test_merge_into_is_left_join_test_test_info() {
     *HAMT_TEST_MERGE_INTO_IS_LEFT_JOIN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MergeIntoIsLeftJoin".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1805,10 +1850,7 @@ pub unsafe fn start_hamt_test_merge_into_is_left_join_test_test_info() {
                 215,
             ),
             UniquePtrHAMTTestMergeIntoIsLeftJoinTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<HAMTTestMergeIntoIsLeftJoinTest>,
-                    UniquePtrHAMTTestMergeIntoIsLeftJoinTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrHAMTTestMergeIntoIsLeftJoinTest>(
                     TestFactoryImpl::<HAMTTestMergeIntoIsLeftJoinTest>::new_hamt_test_merge_into_is_left_join_test(),
                 ))
                 .0,
@@ -1843,7 +1885,7 @@ pub static HAMT_TEST_MERGE_INTO_IS_LEFT_JOIN_TEST_VTABLE: rt::Const<(
     rt::VTable<HAMTTestMergeIntoIsLeftJoinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTTestMergeIntoIsLeftJoinTestVtable {
         destroy: HAMTTestMergeIntoIsLeftJoinTest::destroy,
         delete: |p0| unsafe {
@@ -1874,11 +1916,15 @@ impl HAMTTestMergeIntoWithoutChangesDoesNotAllocateTest {
         }
         let allocated_before = Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone));
         let max = |a: i32, b: i32| a.max(b);
-        let result =
-            HAMT::<i32, i32>::merge_into(&raw const h_a, TestWithZone::zone(this as *mut TestWithZone), h_b, max);
+        let result = HAMT::merge_into::<{ HAMT::<i32, i32>::MASK }>(
+            &raw const h_a,
+            TestWithZone::zone(this as *mut TestWithZone),
+            h_b,
+            max,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"zone()->allocation_size()".as_ptr(),
                 c"allocated_before".as_ptr(),
@@ -1907,7 +1953,7 @@ impl HAMTTestMergeIntoWithoutChangesDoesNotAllocateTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HAMTTest::same_root(
+                    assertion_result: AssertionResult::from_bool_2(HAMTTest::same_root(
                         this as *const HAMTTest,
                         result,
                         h_a
@@ -1927,7 +1973,7 @@ impl HAMTTestMergeIntoWithoutChangesDoesNotAllocateTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/maglev/hamt-unittest.cc"),
                         258,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1987,7 +2033,7 @@ pub static HAMT_TEST_MERGE_INTO_WITHOUT_CHANGES_DOES_NOT_ALLOCATE_TEST_TEST_INFO
 
 pub unsafe fn start_hamt_test_merge_into_without_changes_does_not_allocate_test_test_info() {
     *HAMT_TEST_MERGE_INTO_WITHOUT_CHANGES_DOES_NOT_ALLOCATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeIntoWithoutChangesDoesNotAllocate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 244)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 244), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 244), UniquePtrHAMTTestMergeIntoWithoutChangesDoesNotAllocateTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HAMTTestMergeIntoWithoutChangesDoesNotAllocateTest>, UniquePtrHAMTTestMergeIntoWithoutChangesDoesNotAllocateTest>(TestFactoryImpl::<HAMTTestMergeIntoWithoutChangesDoesNotAllocateTest>::new_hamt_test_merge_into_without_changes_does_not_allocate_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeIntoWithoutChangesDoesNotAllocate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 244)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 244), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 244), UniquePtrHAMTTestMergeIntoWithoutChangesDoesNotAllocateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHAMTTestMergeIntoWithoutChangesDoesNotAllocateTest>(TestFactoryImpl::<HAMTTestMergeIntoWithoutChangesDoesNotAllocateTest>::new_hamt_test_merge_into_without_changes_does_not_allocate_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2018,7 +2064,7 @@ pub static HAMT_TEST_MERGE_INTO_WITHOUT_CHANGES_DOES_NOT_ALLOCATE_TEST_VTABLE: r
     rt::VTable<HAMTTestMergeIntoWithoutChangesDoesNotAllocateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTTestMergeIntoWithoutChangesDoesNotAllocateTestVtable {
         destroy: HAMTTestMergeIntoWithoutChangesDoesNotAllocateTest::destroy,
         delete: |p0| unsafe {
@@ -2049,11 +2095,15 @@ impl HAMTTestMergeIntoWithoutChangesDoesNotAllocateWithCollisionsTest {
         }
         let allocated_before = Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone));
         let max = |a: i32, b: i32| a.max(b);
-        let result =
-            HAMT::<i32, i32>::merge_into(&raw const h_a, TestWithZone::zone(this as *mut TestWithZone), h_b, max);
+        let result = HAMT::merge_into::<{ HAMT::<i32, i32>::MASK }>(
+            &raw const h_a,
+            TestWithZone::zone(this as *mut TestWithZone),
+            h_b,
+            max,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"zone()->allocation_size()".as_ptr(),
                 c"allocated_before".as_ptr(),
@@ -2082,7 +2132,7 @@ impl HAMTTestMergeIntoWithoutChangesDoesNotAllocateWithCollisionsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HAMTTest::same_root(
+                    assertion_result: AssertionResult::from_bool_2(HAMTTest::same_root(
                         this as *const HAMTTest,
                         result,
                         h_a
@@ -2102,7 +2152,7 @@ impl HAMTTestMergeIntoWithoutChangesDoesNotAllocateWithCollisionsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/maglev/hamt-unittest.cc"),
                         276,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2126,7 +2176,7 @@ pub static HAMT_TEST_MERGE_INTO_WITHOUT_CHANGES_DOES_NOT_ALLOCATE_WITH_COLLISION
 
 pub unsafe fn start_hamt_test_merge_into_without_changes_does_not_allocate_with_collisions_test_test_info() {
     *HAMT_TEST_MERGE_INTO_WITHOUT_CHANGES_DOES_NOT_ALLOCATE_WITH_COLLISIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeIntoWithoutChangesDoesNotAllocateWithCollisions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 262)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 262), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 262), UniquePtrHAMTTestMergeIntoWithoutChangesDoesNotAllocateWithCollisionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HAMTTestMergeIntoWithoutChangesDoesNotAllocateWithCollisionsTest>, UniquePtrHAMTTestMergeIntoWithoutChangesDoesNotAllocateWithCollisionsTest>(TestFactoryImpl::<HAMTTestMergeIntoWithoutChangesDoesNotAllocateWithCollisionsTest>::new_hamt_test_merge_into_without_changes_does_not_allocate_with_collisions_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeIntoWithoutChangesDoesNotAllocateWithCollisions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 262)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 262), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 262), UniquePtrHAMTTestMergeIntoWithoutChangesDoesNotAllocateWithCollisionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHAMTTestMergeIntoWithoutChangesDoesNotAllocateWithCollisionsTest>(TestFactoryImpl::<HAMTTestMergeIntoWithoutChangesDoesNotAllocateWithCollisionsTest>::new_hamt_test_merge_into_without_changes_does_not_allocate_with_collisions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2159,7 +2209,7 @@ pub static HAMT_TEST_MERGE_INTO_WITHOUT_CHANGES_DOES_NOT_ALLOCATE_WITH_COLLISION
     rt::VTable<HAMTTestMergeIntoWithoutChangesDoesNotAllocateWithCollisionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTTestMergeIntoWithoutChangesDoesNotAllocateWithCollisionsTestVtable {
         destroy: HAMTTestMergeIntoWithoutChangesDoesNotAllocateWithCollisionsTest::destroy,
         delete: |p0| unsafe {
@@ -2191,15 +2241,19 @@ impl HAMTTestMergeIntoWithOneChangeIsAPathCopyTest {
         h_b = HAMT::<i32, i32>::insert(&raw const h_b, TestWithZone::zone(this as *mut TestWithZone), 42, 4242);
         let allocated_before = Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone));
         let max = |a: i32, b: i32| a.max(b);
-        let result =
-            HAMT::<i32, i32>::merge_into(&raw const h_a, TestWithZone::zone(this as *mut TestWithZone), h_b, max);
+        let result = HAMT::merge_into::<{ HAMT::<i32, i32>::MASK }>(
+            &raw const h_a,
+            TestWithZone::zone(this as *mut TestWithZone),
+            h_b,
+            max,
+        );
         let allocated =
             Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone)).wrapping_sub(allocated_before);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HAMTTest::same_root(
+                    assertion_result: AssertionResult::from_bool_2(HAMTTest::same_root(
                         this as *const HAMTTest,
                         result,
                         h_a
@@ -2219,7 +2273,7 @@ impl HAMTTestMergeIntoWithOneChangeIsAPathCopyTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/maglev/hamt-unittest.cc"),
                         294,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2236,12 +2290,12 @@ impl HAMTTestMergeIntoWithOneChangeIsAPathCopyTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_mutrtcvoid::<i32>(
+            cmp_helper_ne_ptr_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"result.find(42)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMT::<i32, i32>::find(&raw const result, &42),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2264,7 +2318,7 @@ impl HAMTTestMergeIntoWithOneChangeIsAPathCopyTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*result.find(42)".as_ptr(),
                 c"4242".as_ptr(),
@@ -2297,12 +2351,12 @@ impl HAMTTestMergeIntoWithOneChangeIsAPathCopyTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    cmp_helper_ne_ptr_mutrtcvoid::<i32>(
+                    cmp_helper_ne_ptr_mutrtcvoid(
                         &raw mut gtest_ar,
                         c"result.find(i)".as_ptr(),
                         c"nullptr".as_ptr(),
                         &HAMT::<i32, i32>::find(&raw const result, &raw const i),
-                        &std::ptr::null_mut::<rt::c_void>(),
+                        &ptr::null_mut::<rt::c_void>(),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2325,7 +2379,7 @@ impl HAMTTestMergeIntoWithOneChangeIsAPathCopyTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, i32>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"*result.find(i)".as_ptr(),
                         c"i".as_ptr(),
@@ -2391,7 +2445,7 @@ pub static HAMT_TEST_MERGE_INTO_WITH_ONE_CHANGE_IS_A_PATH_COPY_TEST_TEST_INFO: r
 
 pub unsafe fn start_hamt_test_merge_into_with_one_change_is_a_path_copy_test_test_info() {
     *HAMT_TEST_MERGE_INTO_WITH_ONE_CHANGE_IS_A_PATH_COPY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeIntoWithOneChangeIsAPathCopy".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 279)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 279), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 279), UniquePtrHAMTTestMergeIntoWithOneChangeIsAPathCopyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HAMTTestMergeIntoWithOneChangeIsAPathCopyTest>, UniquePtrHAMTTestMergeIntoWithOneChangeIsAPathCopyTest>(TestFactoryImpl::<HAMTTestMergeIntoWithOneChangeIsAPathCopyTest>::new_hamt_test_merge_into_with_one_change_is_a_path_copy_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeIntoWithOneChangeIsAPathCopy".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 279)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 279), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 279), UniquePtrHAMTTestMergeIntoWithOneChangeIsAPathCopyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHAMTTestMergeIntoWithOneChangeIsAPathCopyTest>(TestFactoryImpl::<HAMTTestMergeIntoWithOneChangeIsAPathCopyTest>::new_hamt_test_merge_into_with_one_change_is_a_path_copy_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2421,7 +2475,7 @@ pub static HAMT_TEST_MERGE_INTO_WITH_ONE_CHANGE_IS_A_PATH_COPY_TEST_VTABLE: rt::
     rt::VTable<HAMTTestMergeIntoWithOneChangeIsAPathCopyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTTestMergeIntoWithOneChangeIsAPathCopyTestVtable {
         destroy: HAMTTestMergeIntoWithOneChangeIsAPathCopyTest::destroy,
         delete: |p0| unsafe {
@@ -2501,7 +2555,7 @@ pub struct HAMTMismatchedShapesTestVtable {
 pub static HAMT_MISMATCHED_SHAPES_TEST_VTABLE: rt::Const<(rt::VTable<HAMTMismatchedShapesTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: HAMTMismatchedShapesTestVtable {
             destroy: HAMTMismatchedShapesTest::destroy,
             delete: |p0| unsafe {
@@ -2525,7 +2579,7 @@ impl HAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTest {
     pub unsafe fn test_body(this: *mut Self) {
         let small = HAMTMismatchedShapesTest::make_small(this as *mut HAMTMismatchedShapesTest, 10, 20);
         let big = HAMTMismatchedShapesTest::make_big(this as *mut HAMTMismatchedShapesTest, 5, 5, 5);
-        // Leaf(1) x Branch{1, 3}: merge_into_leaf.
+        // Leaf(1) x Branch{1, 3}: MergeIntoLeaf.
         let mut allocated_before = Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone));
         let mut result = HAMT::<i32, i32>::merge_into_fn(
             &raw const small,
@@ -2535,7 +2589,7 @@ impl HAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"zone()->allocation_size()".as_ptr(),
                 c"allocated_before".as_ptr(),
@@ -2564,7 +2618,7 @@ impl HAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HAMTTest::same_root(
+                    assertion_result: AssertionResult::from_bool_2(HAMTTest::same_root(
                         this as *const HAMTTest,
                         result,
                         small
@@ -2584,7 +2638,7 @@ impl HAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/maglev/hamt-unittest.cc"),
                         346,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2609,7 +2663,7 @@ impl HAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"zone()->allocation_size()".as_ptr(),
                 c"allocated_before".as_ptr(),
@@ -2638,7 +2692,7 @@ impl HAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HAMTTest::same_root(
+                    assertion_result: AssertionResult::from_bool_2(HAMTTest::same_root(
                         this as *const HAMTTest,
                         result,
                         big
@@ -2658,7 +2712,7 @@ impl HAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/maglev/hamt-unittest.cc"),
                         352,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2681,7 +2735,7 @@ pub static HAMT_MISMATCHED_SHAPES_TEST_WITHOUT_CHANGES_DOES_NOT_ALLOCATE_TEST_TE
 
 pub unsafe fn start_hamt_mismatched_shapes_test_without_changes_does_not_allocate_test_test_info() {
     *HAMT_MISMATCHED_SHAPES_TEST_WITHOUT_CHANGES_DOES_NOT_ALLOCATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HAMTMismatchedShapesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WithoutChangesDoesNotAllocate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 338)).0, get_type_id_hamt_mismatched_shapes_test(), SuiteApiResolver::<HAMTMismatchedShapesTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 338), SuiteApiResolver::<HAMTMismatchedShapesTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 338), UniquePtrHAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTest>, UniquePtrHAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTest>(TestFactoryImpl::<HAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTest>::new_hamt_mismatched_shapes_test_without_changes_does_not_allocate_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HAMTMismatchedShapesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WithoutChangesDoesNotAllocate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 338)).0, get_type_id_hamt_mismatched_shapes_test(), SuiteApiResolver::<HAMTMismatchedShapesTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 338), SuiteApiResolver::<HAMTMismatchedShapesTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 338), UniquePtrHAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTest>(TestFactoryImpl::<HAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTest>::new_hamt_mismatched_shapes_test_without_changes_does_not_allocate_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2713,7 +2767,7 @@ pub static HAMT_MISMATCHED_SHAPES_TEST_WITHOUT_CHANGES_DOES_NOT_ALLOCATE_TEST_VT
     rt::VTable<HAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTestVtable {
         destroy: HAMTMismatchedShapesTestWithoutChangesDoesNotAllocateTest::destroy,
         delete: |p0| unsafe {
@@ -2748,7 +2802,7 @@ impl HAMTMismatchedShapesTestWithChangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HAMTTest::same_root(
+                    assertion_result: AssertionResult::from_bool_2(HAMTTest::same_root(
                         this as *const HAMTTest,
                         result,
                         small
@@ -2768,7 +2822,7 @@ impl HAMTMismatchedShapesTestWithChangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/maglev/hamt-unittest.cc"),
                         361,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2884,7 +2938,7 @@ impl HAMTMismatchedShapesTestWithChangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HAMTTest::same_root(
+                    assertion_result: AssertionResult::from_bool_2(HAMTTest::same_root(
                         this as *const HAMTTest,
                         result,
                         big
@@ -2904,7 +2958,7 @@ impl HAMTMismatchedShapesTestWithChangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/maglev/hamt-unittest.cc"),
                         367,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3024,7 +3078,7 @@ pub static HAMT_MISMATCHED_SHAPES_TEST_WITH_CHANGES_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_hamt_mismatched_shapes_test_with_changes_test_test_info() {
     *HAMT_MISMATCHED_SHAPES_TEST_WITH_CHANGES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HAMTMismatchedShapesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WithChanges".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 355)).0, get_type_id_hamt_mismatched_shapes_test(), SuiteApiResolver::<HAMTMismatchedShapesTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 355), SuiteApiResolver::<HAMTMismatchedShapesTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 355), UniquePtrHAMTMismatchedShapesTestWithChangesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HAMTMismatchedShapesTestWithChangesTest>, UniquePtrHAMTMismatchedShapesTestWithChangesTest>(TestFactoryImpl::<HAMTMismatchedShapesTestWithChangesTest>::new_hamt_mismatched_shapes_test_with_changes_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HAMTMismatchedShapesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WithChanges".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 355)).0, get_type_id_hamt_mismatched_shapes_test(), SuiteApiResolver::<HAMTMismatchedShapesTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 355), SuiteApiResolver::<HAMTMismatchedShapesTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 355), UniquePtrHAMTMismatchedShapesTestWithChangesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHAMTMismatchedShapesTestWithChangesTest>(TestFactoryImpl::<HAMTMismatchedShapesTestWithChangesTest>::new_hamt_mismatched_shapes_test_with_changes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3054,7 +3108,7 @@ pub static HAMT_MISMATCHED_SHAPES_TEST_WITH_CHANGES_TEST_VTABLE: rt::Const<(
     rt::VTable<HAMTMismatchedShapesTestWithChangesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTMismatchedShapesTestWithChangesTestVtable {
         destroy: HAMTMismatchedShapesTestWithChangesTest::destroy,
         delete: |p0| unsafe {
@@ -3083,16 +3137,15 @@ impl HAMTTestIntersectDropsNonSharedKeysTest {
         h_b = HAMT::<i32, i32>::insert(&raw const h_b, TestWithZone::zone(this as *mut TestWithZone), 2, 200);
         h_b = HAMT::<i32, i32>::insert(&raw const h_b, TestWithZone::zone(this as *mut TestWithZone), 3, 300);
         let max = |a: i32, b: i32| a.max(b);
-        let result_ab =
-            HAMT::<i32, i32>::intersect(&raw const h_a, TestWithZone::zone(this as *mut TestWithZone), h_b, max);
+        let result_ab = HAMT::intersect(&raw const h_a, TestWithZone::zone(this as *mut TestWithZone), h_b, max);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid_2::<i32>(
+            EqHelper::compare_ptr_mutrtcvoid_2(
                 &raw mut gtest_ar,
                 c"result_ab.find(1)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMT::<i32, i32>::find(&raw const result_ab, &1),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3114,12 +3167,12 @@ impl HAMTTestIntersectDropsNonSharedKeysTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_mutrtcvoid::<i32>(
+            cmp_helper_ne_ptr_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"result_ab.find(2)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMT::<i32, i32>::find(&raw const result_ab, &2),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3142,7 +3195,7 @@ impl HAMTTestIntersectDropsNonSharedKeysTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*result_ab.find(2)".as_ptr(),
                 c"200".as_ptr(),
@@ -3169,12 +3222,12 @@ impl HAMTTestIntersectDropsNonSharedKeysTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid_2::<i32>(
+            EqHelper::compare_ptr_mutrtcvoid_2(
                 &raw mut gtest_ar,
                 c"result_ab.find(3)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMT::<i32, i32>::find(&raw const result_ab, &3),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3194,8 +3247,7 @@ impl HAMTTestIntersectDropsNonSharedKeysTest {
                 }
             }
         }
-        let result_ba =
-            HAMT::<i32, i32>::intersect(&raw const h_b, TestWithZone::zone(this as *mut TestWithZone), h_a, max);
+        let result_ba = HAMT::intersect(&raw const h_b, TestWithZone::zone(this as *mut TestWithZone), h_a, max);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -3236,23 +3288,22 @@ impl HAMTTestIntersectDropsNonSharedKeysTest {
         // Disjoint and empty intersections produce an empty HAMT.
         let mut h_c = HAMT::<i32, i32>::new();
         h_c = HAMT::<i32, i32>::insert(&raw const h_c, TestWithZone::zone(this as *mut TestWithZone), 99, 990);
-        let disjoint =
-            HAMT::<i32, i32>::intersect(&raw const h_a, TestWithZone::zone(this as *mut TestWithZone), h_c, max);
+        let disjoint = HAMT::intersect(&raw const h_a, TestWithZone::zone(this as *mut TestWithZone), h_c, max);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, HAMTIterator<i32, i32>);
                 rt::temp!(t_2, HAMTIterator<i32, i32>);
-                EqHelper::compare_4::<HAMTIterator<i32, i32>>(
+                EqHelper::compare_7::<HAMTIterator<i32, i32>>(
                     &raw mut gtest_ar,
                     c"disjoint.begin()".as_ptr(),
                     c"disjoint.end()".as_ptr(),
                     {
-                        HAMT::<i32, i32>::begin(t.p(), disjoint);
+                        HAMT::begin(t.p(), disjoint);
                         t.live()
                     },
                     {
-                        HAMT::<i32, i32>::end(t_2.p(), disjoint);
+                        HAMT::end(t_2.p(), disjoint);
                         t_2.live()
                     },
                 );
@@ -3275,7 +3326,7 @@ impl HAMTTestIntersectDropsNonSharedKeysTest {
                 }
             }
         }
-        let empty_res = HAMT::<i32, i32>::intersect(
+        let empty_res = HAMT::intersect(
             &raw const h_a,
             TestWithZone::zone(this as *mut TestWithZone),
             HAMT::<i32, i32>::new(),
@@ -3286,16 +3337,16 @@ impl HAMTTestIntersectDropsNonSharedKeysTest {
             {
                 rt::temp!(t, HAMTIterator<i32, i32>);
                 rt::temp!(t_2, HAMTIterator<i32, i32>);
-                EqHelper::compare_4::<HAMTIterator<i32, i32>>(
+                EqHelper::compare_7::<HAMTIterator<i32, i32>>(
                     &raw mut gtest_ar,
                     c"empty_res.begin()".as_ptr(),
                     c"empty_res.end()".as_ptr(),
                     {
-                        HAMT::<i32, i32>::begin(t.p(), empty_res);
+                        HAMT::begin(t.p(), empty_res);
                         t.live()
                     },
                     {
-                        HAMT::<i32, i32>::end(t_2.p(), empty_res);
+                        HAMT::end(t_2.p(), empty_res);
                         t_2.live()
                     },
                 );
@@ -3325,7 +3376,7 @@ pub static HAMT_TEST_INTERSECT_DROPS_NON_SHARED_KEYS_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_hamt_test_intersect_drops_non_shared_keys_test_test_info() {
     *HAMT_TEST_INTERSECT_DROPS_NON_SHARED_KEYS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IntersectDropsNonSharedKeys".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 372)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 372), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 372), UniquePtrHAMTTestIntersectDropsNonSharedKeysTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HAMTTestIntersectDropsNonSharedKeysTest>, UniquePtrHAMTTestIntersectDropsNonSharedKeysTest>(TestFactoryImpl::<HAMTTestIntersectDropsNonSharedKeysTest>::new_hamt_test_intersect_drops_non_shared_keys_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IntersectDropsNonSharedKeys".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 372)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 372), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 372), UniquePtrHAMTTestIntersectDropsNonSharedKeysTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHAMTTestIntersectDropsNonSharedKeysTest>(TestFactoryImpl::<HAMTTestIntersectDropsNonSharedKeysTest>::new_hamt_test_intersect_drops_non_shared_keys_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3355,7 +3406,7 @@ pub static HAMT_TEST_INTERSECT_DROPS_NON_SHARED_KEYS_TEST_VTABLE: rt::Const<(
     rt::VTable<HAMTTestIntersectDropsNonSharedKeysTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTTestIntersectDropsNonSharedKeysTestVtable {
         destroy: HAMTTestIntersectDropsNonSharedKeysTest::destroy,
         delete: |p0| unsafe {
@@ -3385,11 +3436,10 @@ impl HAMTTestIntersectWithoutChangesDoesNotAllocateTest {
         }
         let allocated_before = Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone));
         let max = |a: i32, b: i32| a.max(b);
-        let result =
-            HAMT::<i32, i32>::intersect(&raw const h_a, TestWithZone::zone(this as *mut TestWithZone), h_b, max);
+        let result = HAMT::intersect(&raw const h_a, TestWithZone::zone(this as *mut TestWithZone), h_b, max);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"zone()->allocation_size()".as_ptr(),
                 c"allocated_before".as_ptr(),
@@ -3418,7 +3468,7 @@ impl HAMTTestIntersectWithoutChangesDoesNotAllocateTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HAMTTest::same_root(
+                    assertion_result: AssertionResult::from_bool_2(HAMTTest::same_root(
                         this as *const HAMTTest,
                         result,
                         h_a
@@ -3438,7 +3488,7 @@ impl HAMTTestIntersectWithoutChangesDoesNotAllocateTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/maglev/hamt-unittest.cc"),
                         414,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3498,7 +3548,7 @@ pub static HAMT_TEST_INTERSECT_WITHOUT_CHANGES_DOES_NOT_ALLOCATE_TEST_TEST_INFO:
 
 pub unsafe fn start_hamt_test_intersect_without_changes_does_not_allocate_test_test_info() {
     *HAMT_TEST_INTERSECT_WITHOUT_CHANGES_DOES_NOT_ALLOCATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IntersectWithoutChangesDoesNotAllocate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 401)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 401), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 401), UniquePtrHAMTTestIntersectWithoutChangesDoesNotAllocateTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HAMTTestIntersectWithoutChangesDoesNotAllocateTest>, UniquePtrHAMTTestIntersectWithoutChangesDoesNotAllocateTest>(TestFactoryImpl::<HAMTTestIntersectWithoutChangesDoesNotAllocateTest>::new_hamt_test_intersect_without_changes_does_not_allocate_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IntersectWithoutChangesDoesNotAllocate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 401)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 401), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 401), UniquePtrHAMTTestIntersectWithoutChangesDoesNotAllocateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHAMTTestIntersectWithoutChangesDoesNotAllocateTest>(TestFactoryImpl::<HAMTTestIntersectWithoutChangesDoesNotAllocateTest>::new_hamt_test_intersect_without_changes_does_not_allocate_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3529,7 +3579,7 @@ pub static HAMT_TEST_INTERSECT_WITHOUT_CHANGES_DOES_NOT_ALLOCATE_TEST_VTABLE: rt
     rt::VTable<HAMTTestIntersectWithoutChangesDoesNotAllocateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTTestIntersectWithoutChangesDoesNotAllocateTestVtable {
         destroy: HAMTTestIntersectWithoutChangesDoesNotAllocateTest::destroy,
         delete: |p0| unsafe {
@@ -3562,11 +3612,10 @@ impl HAMTTestIntersectWithSubsetReturnsOtherWithoutAllocatingTest {
         }
         let allocated_before = Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone));
         let max = |a: i32, b: i32| a.max(b);
-        let result =
-            HAMT::<i32, i32>::intersect(&raw const h_a, TestWithZone::zone(this as *mut TestWithZone), h_b, max);
+        let result = HAMT::intersect(&raw const h_a, TestWithZone::zone(this as *mut TestWithZone), h_b, max);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"zone()->allocation_size()".as_ptr(),
                 c"allocated_before".as_ptr(),
@@ -3595,7 +3644,7 @@ impl HAMTTestIntersectWithSubsetReturnsOtherWithoutAllocatingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HAMTTest::same_root(
+                    assertion_result: AssertionResult::from_bool_2(HAMTTest::same_root(
                         this as *const HAMTTest,
                         result,
                         h_b
@@ -3615,7 +3664,7 @@ impl HAMTTestIntersectWithSubsetReturnsOtherWithoutAllocatingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/maglev/hamt-unittest.cc"),
                         430,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3675,42 +3724,7 @@ pub static HAMT_TEST_INTERSECT_WITH_SUBSET_RETURNS_OTHER_WITHOUT_ALLOCATING_TEST
 
 pub unsafe fn start_hamt_test_intersect_with_subset_returns_other_without_allocating_test_test_info() {
     *HAMT_TEST_INTERSECT_WITH_SUBSET_RETURNS_OTHER_WITHOUT_ALLOCATING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IntersectWithSubsetReturnsOtherWithoutAllocating".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                418,
-            ))
-            .0,
-            get_type_id_hamt_test(),
-            SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
-                418,
-            ),
-            SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
-                418,
-            ),
-            UniquePtrHAMTTestIntersectWithSubsetReturnsOtherWithoutAllocatingTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<HAMTTestIntersectWithSubsetReturnsOtherWithoutAllocatingTest>,
-                        UniquePtrHAMTTestIntersectWithSubsetReturnsOtherWithoutAllocatingTest,
-                    >(TestFactoryImpl::<
-                        HAMTTestIntersectWithSubsetReturnsOtherWithoutAllocatingTest,
-                    >::new_hamt_test_intersect_with_subset_returns_other_without_allocating_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IntersectWithSubsetReturnsOtherWithoutAllocating".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 418)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 418), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 418), UniquePtrHAMTTestIntersectWithSubsetReturnsOtherWithoutAllocatingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHAMTTestIntersectWithSubsetReturnsOtherWithoutAllocatingTest>(TestFactoryImpl::<HAMTTestIntersectWithSubsetReturnsOtherWithoutAllocatingTest>::new_hamt_test_intersect_with_subset_returns_other_without_allocating_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3743,7 +3757,7 @@ pub static HAMT_TEST_INTERSECT_WITH_SUBSET_RETURNS_OTHER_WITHOUT_ALLOCATING_TEST
     rt::VTable<HAMTTestIntersectWithSubsetReturnsOtherWithoutAllocatingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTTestIntersectWithSubsetReturnsOtherWithoutAllocatingTestVtable {
         destroy: HAMTTestIntersectWithSubsetReturnsOtherWithoutAllocatingTest::destroy,
         delete: |p0| unsafe {
@@ -3773,16 +3787,15 @@ impl HAMTTestIntersectCollisionsTest {
         h_b = HAMTTest::insert_with_hash(this as *mut HAMTTest, &raw mut h_b, 2, 200, hash);
         h_b = HAMTTest::insert_with_hash(this as *mut HAMTTest, &raw mut h_b, 3, 300, hash);
         let max = |a: i32, b: i32| a.max(b);
-        let result =
-            HAMT::<i32, i32>::intersect(&raw const h_a, TestWithZone::zone(this as *mut TestWithZone), h_b, max);
+        let result = HAMT::intersect(&raw const h_a, TestWithZone::zone(this as *mut TestWithZone), h_b, max);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid_2::<i32>(
+            EqHelper::compare_ptr_mutrtcvoid_2(
                 &raw mut gtest_ar,
                 c"FindWithHash(result, 1, kHash)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMTTest::find_with_hash(this as *const HAMTTest, result, 1, hash),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3804,12 +3817,12 @@ impl HAMTTestIntersectCollisionsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_mutrtcvoid::<i32>(
+            cmp_helper_ne_ptr_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"FindWithHash(result, 2, kHash)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMTTest::find_with_hash(this as *const HAMTTest, result, 2, hash),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3832,7 +3845,7 @@ impl HAMTTestIntersectCollisionsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*FindWithHash(result, 2, kHash)".as_ptr(),
                 c"200".as_ptr(),
@@ -3859,12 +3872,12 @@ impl HAMTTestIntersectCollisionsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid_2::<i32>(
+            EqHelper::compare_ptr_mutrtcvoid_2(
                 &raw mut gtest_ar,
                 c"FindWithHash(result, 3, kHash)".as_ptr(),
                 c"nullptr".as_ptr(),
                 &HAMTTest::find_with_hash(this as *const HAMTTest, result, 3, hash),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3892,12 +3905,12 @@ pub static HAMT_TEST_INTERSECT_COLLISIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_hamt_test_intersect_collisions_test_test_info() {
     *HAMT_TEST_INTERSECT_COLLISIONS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IntersectCollisions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3915,10 +3928,7 @@ pub unsafe fn start_hamt_test_intersect_collisions_test_test_info() {
                 434,
             ),
             UniquePtrHAMTTestIntersectCollisionsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<HAMTTestIntersectCollisionsTest>,
-                    UniquePtrHAMTTestIntersectCollisionsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrHAMTTestIntersectCollisionsTest>(
                     TestFactoryImpl::<HAMTTestIntersectCollisionsTest>::new_hamt_test_intersect_collisions_test(),
                 ))
                 .0,
@@ -3952,7 +3962,7 @@ pub struct HAMTTestIntersectCollisionsTestVtable {
 pub static HAMT_TEST_INTERSECT_COLLISIONS_TEST_VTABLE: rt::Const<(rt::VTable<HAMTTestIntersectCollisionsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: HAMTTestIntersectCollisionsTestVtable {
             destroy: HAMTTestIntersectCollisionsTest::destroy,
             delete: |p0| unsafe {
@@ -3985,13 +3995,12 @@ impl HAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTest {
         h_b = HAMTTest::insert_with_hash(this as *mut HAMTTest, &raw mut h_b, 1, 5, hash1);
         h_b = HAMTTest::insert_with_hash(this as *mut HAMTTest, &raw mut h_b, 3, 30, hash3);
         let max = |a: i32, b: i32| a.max(b);
-        let mut result =
-            HAMT::<i32, i32>::intersect(&raw const h_a, TestWithZone::zone(this as *mut TestWithZone), h_b, max);
+        let mut result = HAMT::intersect(&raw const h_a, TestWithZone::zone(this as *mut TestWithZone), h_b, max);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HAMTTest::is_leaf_root(
+                    assertion_result: AssertionResult::from_bool_2(HAMTTest::is_leaf_root(
                         this as *const HAMTTest,
                         result
                     )),
@@ -4010,7 +4019,7 @@ impl HAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/maglev/hamt-unittest.cc"),
                         467,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4074,7 +4083,7 @@ impl HAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTest {
         result = HAMTTest::insert_with_hash(this as *mut HAMTTest, &raw mut result, 2, 200, hash2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*FindWithHash(result, 1, hash1)".as_ptr(),
                 c"10".as_ptr(),
@@ -4101,7 +4110,7 @@ impl HAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*FindWithHash(result, 2, hash2)".as_ptr(),
                 c"200".as_ptr(),
@@ -4137,13 +4146,12 @@ impl HAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTest {
         m_b = HAMTTest::insert_with_hash(this as *mut HAMTTest, &raw mut m_b, 1, 100, hash1);
         m_b = HAMTTest::insert_with_hash(this as *mut HAMTTest, &raw mut m_b, 2, 20, hash_hi);
         m_b = HAMTTest::insert_with_hash(this as *mut HAMTTest, &raw mut m_b, 4, 40, 2);
-        let m_res =
-            HAMT::<i32, i32>::intersect(&raw const m_a, TestWithZone::zone(this as *mut TestWithZone), m_b, max);
+        let m_res = HAMT::intersect(&raw const m_a, TestWithZone::zone(this as *mut TestWithZone), m_b, max);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HAMTTest::is_leaf_root(
+                    assertion_result: AssertionResult::from_bool_2(HAMTTest::is_leaf_root(
                         this as *const HAMTTest,
                         m_res
                     )),
@@ -4162,7 +4170,7 @@ impl HAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/maglev/hamt-unittest.cc"),
                         489,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4179,7 +4187,7 @@ impl HAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*FindWithHash(m_res, 1, hash1)".as_ptr(),
                 c"100".as_ptr(),
@@ -4206,7 +4214,7 @@ impl HAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"*FindWithHash(m_res, 2, hash_hi)".as_ptr(),
                 c"20".as_ptr(),
@@ -4239,7 +4247,7 @@ pub static HAMT_TEST_INTERSECT_DEEP_BRANCH_COLLAPSES_TO_CANONICAL_LEAF_TEST_TEST
 
 pub unsafe fn start_hamt_test_intersect_deep_branch_collapses_to_canonical_leaf_test_test_info() {
     *HAMT_TEST_INTERSECT_DEEP_BRANCH_COLLAPSES_TO_CANONICAL_LEAF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IntersectDeepBranchCollapsesToCanonicalLeaf".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 451)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 451), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 451), UniquePtrHAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTest>, UniquePtrHAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTest>(TestFactoryImpl::<HAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTest>::new_hamt_test_intersect_deep_branch_collapses_to_canonical_leaf_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IntersectDeepBranchCollapsesToCanonicalLeaf".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 451)).0, get_type_id_hamt_test(), SuiteApiResolver::<HAMTTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 451), SuiteApiResolver::<HAMTTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 451), UniquePtrHAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTest>(TestFactoryImpl::<HAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTest>::new_hamt_test_intersect_deep_branch_collapses_to_canonical_leaf_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4271,7 +4279,7 @@ pub static HAMT_TEST_INTERSECT_DEEP_BRANCH_COLLAPSES_TO_CANONICAL_LEAF_TEST_VTAB
     rt::VTable<HAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTestVtable {
         destroy: HAMTTestIntersectDeepBranchCollapsesToCanonicalLeafTest::destroy,
         delete: |p0| unsafe {
@@ -4305,7 +4313,7 @@ impl HAMTMismatchedShapesTestIntersectMismatchedShapesTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"zone()->allocation_size()".as_ptr(),
                 c"allocated_before".as_ptr(),
@@ -4334,7 +4342,7 @@ impl HAMTMismatchedShapesTestIntersectMismatchedShapesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HAMTTest::same_root(
+                    assertion_result: AssertionResult::from_bool_2(HAMTTest::same_root(
                         this as *const HAMTTest,
                         result,
                         small
@@ -4354,7 +4362,7 @@ impl HAMTMismatchedShapesTestIntersectMismatchedShapesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/maglev/hamt-unittest.cc"),
                         503,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4478,40 +4486,7 @@ pub static HAMT_MISMATCHED_SHAPES_TEST_INTERSECT_MISMATCHED_SHAPES_TEST_TEST_INF
 
 pub unsafe fn start_hamt_mismatched_shapes_test_intersect_mismatched_shapes_test_test_info() {
     *HAMT_MISMATCHED_SHAPES_TEST_INTERSECT_MISMATCHED_SHAPES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HAMTMismatchedShapesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IntersectMismatchedShapes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                495,
-            ))
-            .0,
-            get_type_id_hamt_mismatched_shapes_test(),
-            SuiteApiResolver::<HAMTMismatchedShapesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
-                495,
-            ),
-            SuiteApiResolver::<HAMTMismatchedShapesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
-                495,
-            ),
-            UniquePtrHAMTMismatchedShapesTestIntersectMismatchedShapesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<HAMTMismatchedShapesTestIntersectMismatchedShapesTest>,
-                    UniquePtrHAMTMismatchedShapesTestIntersectMismatchedShapesTest,
-                >(TestFactoryImpl::<
-                    HAMTMismatchedShapesTestIntersectMismatchedShapesTest,
-                >::new_hamt_mismatched_shapes_test_intersect_mismatched_shapes_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HAMTMismatchedShapesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IntersectMismatchedShapes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 495)).0, get_type_id_hamt_mismatched_shapes_test(), SuiteApiResolver::<HAMTMismatchedShapesTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 495), SuiteApiResolver::<HAMTMismatchedShapesTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(), 495), UniquePtrHAMTMismatchedShapesTestIntersectMismatchedShapesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHAMTMismatchedShapesTestIntersectMismatchedShapesTest>(TestFactoryImpl::<HAMTMismatchedShapesTestIntersectMismatchedShapesTest>::new_hamt_mismatched_shapes_test_intersect_mismatched_shapes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4543,7 +4518,7 @@ pub static HAMT_MISMATCHED_SHAPES_TEST_INTERSECT_MISMATCHED_SHAPES_TEST_VTABLE: 
     rt::VTable<HAMTMismatchedShapesTestIntersectMismatchedShapesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTMismatchedShapesTestIntersectMismatchedShapesTestVtable {
         destroy: HAMTMismatchedShapesTestIntersectMismatchedShapesTest::destroy,
         delete: |p0| unsafe {
@@ -4573,21 +4548,21 @@ impl HAMTTestIteratorTraversalTest {
         let mut sum_keys: i32 = 0;
         {
             let mut it = rt::room!(HAMTIterator<i32, i32>);
-            HAMT::<i32, i32>::begin(&raw mut it, hamt);
+            HAMT::begin(&raw mut it, hamt);
             let _it = rt::guard(&raw mut it);
             while {
                 rt::temp!(t, HAMTIterator<i32, i32>);
-                HAMT::<i32, i32>::end(t.p(), hamt);
-                HAMTIterator::<i32, i32>::ne(&raw const it, t.live())
+                HAMT::end(t.p(), hamt);
+                HAMTIterator::ne(&raw const it, t.live())
             } {
                 count = count.wrapping_add(1);
-                sum_keys = sum_keys.wrapping_add(HAMTIterator::<i32, i32>::deref(&raw const it).first);
-                HAMTIterator::<i32, i32>::inc(&raw mut it);
+                sum_keys = sum_keys.wrapping_add(HAMTIterator::deref(&raw const it).first);
+                HAMTIterator::inc(&raw mut it);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"count".as_ptr(), c"3".as_ptr(), &raw const count, &3);
+            EqHelper::compare::<_, i32>(&raw mut gtest_ar, c"count".as_ptr(), c"3".as_ptr(), &raw const count, &3);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -4608,7 +4583,7 @@ impl HAMTTestIteratorTraversalTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"sum_keys".as_ptr(),
                 c"10 + 20 + 30".as_ptr(),
@@ -4641,12 +4616,12 @@ pub static HAMT_TEST_ITERATOR_TRAVERSAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_hamt_test_iterator_traversal_test_test_info() {
     *HAMT_TEST_ITERATOR_TRAVERSAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IteratorTraversal".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4664,10 +4639,7 @@ pub unsafe fn start_hamt_test_iterator_traversal_test_test_info() {
                 511,
             ),
             UniquePtrHAMTTestIteratorTraversalTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<HAMTTestIteratorTraversalTest>,
-                    UniquePtrHAMTTestIteratorTraversalTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrHAMTTestIteratorTraversalTest>(
                     TestFactoryImpl::<HAMTTestIteratorTraversalTest>::new_hamt_test_iterator_traversal_test(),
                 ))
                 .0,
@@ -4701,7 +4673,7 @@ pub struct HAMTTestIteratorTraversalTestVtable {
 pub static HAMT_TEST_ITERATOR_TRAVERSAL_TEST_VTABLE: rt::Const<(rt::VTable<HAMTTestIteratorTraversalTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: HAMTTestIteratorTraversalTestVtable {
             destroy: HAMTTestIteratorTraversalTest::destroy,
             delete: |p0| unsafe {
@@ -4732,23 +4704,23 @@ impl HAMTTestIteratorDeepStructureTest {
         let mut items_seen: i32 = 0;
         {
             let mut it = rt::room!(HAMTIterator<i32, i32>);
-            HAMT::<i32, i32>::begin(&raw mut it, hamt);
+            HAMT::begin(&raw mut it, hamt);
             let _it = rt::guard(&raw mut it);
             while {
                 rt::temp!(t, HAMTIterator<i32, i32>);
-                HAMT::<i32, i32>::end(t.p(), hamt);
-                HAMTIterator::<i32, i32>::ne(&raw const it, t.live())
+                HAMT::end(t.p(), hamt);
+                HAMTIterator::ne(&raw const it, t.live())
             } {
                 items_seen = items_seen.wrapping_add(1);
                 // Verify key integrity
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, i32>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"(*it).first".as_ptr(),
                         c"(*it).second".as_ptr(),
-                        &HAMTIterator::<i32, i32>::deref(&raw const it).first,
-                        &HAMTIterator::<i32, i32>::deref(&raw const it).second,
+                        &HAMTIterator::deref(&raw const it).first,
+                        &HAMTIterator::deref(&raw const it).second,
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4768,12 +4740,12 @@ impl HAMTTestIteratorDeepStructureTest {
                         }
                     }
                 }
-                HAMTIterator::<i32, i32>::inc(&raw mut it);
+                HAMTIterator::inc(&raw mut it);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"items_seen".as_ptr(),
                 c"kNumItems".as_ptr(),
@@ -4806,12 +4778,12 @@ pub static HAMT_TEST_ITERATOR_DEEP_STRUCTURE_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_hamt_test_iterator_deep_structure_test_test_info() {
     *HAMT_TEST_ITERATOR_DEEP_STRUCTURE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IteratorDeepStructure".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4829,10 +4801,7 @@ pub unsafe fn start_hamt_test_iterator_deep_structure_test_test_info() {
                 528,
             ),
             UniquePtrHAMTTestIteratorDeepStructureTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<HAMTTestIteratorDeepStructureTest>,
-                    UniquePtrHAMTTestIteratorDeepStructureTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrHAMTTestIteratorDeepStructureTest>(
                     TestFactoryImpl::<HAMTTestIteratorDeepStructureTest>::new_hamt_test_iterator_deep_structure_test(),
                 ))
                 .0,
@@ -4867,7 +4836,7 @@ pub static HAMT_TEST_ITERATOR_DEEP_STRUCTURE_TEST_VTABLE: rt::Const<(
     rt::VTable<HAMTTestIteratorDeepStructureTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HAMTTestIteratorDeepStructureTestVtable {
         destroy: HAMTTestIteratorDeepStructureTest::destroy,
         delete: |p0| unsafe {

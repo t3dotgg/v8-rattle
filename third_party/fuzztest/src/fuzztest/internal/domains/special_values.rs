@@ -14,14 +14,16 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/special_values.h
 
+use std::marker::PhantomData;
 use crate::imports::nan;
 use crate::lib::array::array;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::Get;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpecialValues<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl SpecialValues<i32> {
@@ -50,6 +52,10 @@ impl SpecialValues<u16> {
         array::<u16, 4> { __elems: [0, 1, !0, (u16::MAX as i32 >> 1) as u16] }
     }
 }
+
+rt::forward!(SpecialValues<i32> as Get<i32>: get() -> array<i32, 4> = Self::get);
+rt::forward!(SpecialValues<u32> as Get<u32>: get() -> array<u32, 4> = Self::get);
+rt::forward!(SpecialValues<u16> as Get<u16>: get() -> array<u16, 4> = Self::get);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

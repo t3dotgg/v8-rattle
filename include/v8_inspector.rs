@@ -9,7 +9,7 @@ use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_context::Context;
 use crate::include::v8_isolate::{Isolate, MessageErrorLevel};
 use crate::include::v8_local_handle::{Local, LocalVector, MaybeLocal};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_message::Message;
 use crate::include::v8_object::Object;
 use crate::include::v8_primitive::String;
@@ -18,6 +18,7 @@ use crate::lib::memory::{allocator, default_delete, shared_ptr, unique_ptr};
 use crate::lib::optional::optional;
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorDomain, VectorSearchMatch, vector};
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::gen_::include::inspector::Runtime::{RemoteObject, StackTrace};
 #[cfg(not(feature = "libv8.so"))]
@@ -38,7 +39,7 @@ impl StringView {
 
 impl StringView {
     #[inline]
-    pub unsafe fn new() -> Self { Self { m_is8_bit: true, m_length: 0, m_characters8: std::ptr::null::<u8>() } }
+    pub unsafe fn new() -> Self { Self { m_is8_bit: true, m_length: 0, m_characters8: ptr::null() } }
 
     #[inline]
     pub unsafe fn with_characters(characters: *const u8, length: usize) -> Self {
@@ -47,7 +48,7 @@ impl StringView {
 
     #[inline]
     pub unsafe fn with_characters_u16(characters: *const u16, length: usize) -> Self {
-        let mut this = Self { m_is8_bit: false, m_length: length, m_characters8: std::ptr::null::<u8>() };
+        let mut this = Self { m_is8_bit: false, m_length: length, m_characters8: ptr::null() };
         *this.m_characters16() = characters;
         this
     }
@@ -103,7 +104,7 @@ pub struct StringBufferVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static STRING_BUFFER_VTABLE: rt::Const<(rt::VTable<StringBufferVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringBufferVtable {
         destroy: StringBuffer::destroy,
         delete: |p0| unsafe {
@@ -213,7 +214,7 @@ pub struct V8StackTraceVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static V8_STACK_TRACE_VTABLE: rt::Const<(rt::VTable<V8StackTraceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: V8StackTraceVtable {
         first_non_empty_source_url: |p0| rt::pure_virtual(),
         is_empty: |p0| rt::pure_virtual(),
@@ -315,7 +316,7 @@ impl V8InspectorSessionInspectable {
 pub static V8_INSPECTOR_SESSION_INSPECTABLE_VTABLE: rt::Const<(rt::VTable<V8InspectorSessionInspectableVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: V8InspectorSessionInspectableVtable {
             get: |p0, p1| rt::pure_virtual(),
             destroy: V8InspectorSessionInspectable::destroy,
@@ -370,7 +371,7 @@ pub struct V8InspectorSessionVtable {
 pub static V8_INSPECTOR_SESSION_VTABLE: rt::Const<(rt::VTable<V8InspectorSessionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: V8InspectorSessionVtable {
             destroy: V8InspectorSession::destroy,
             delete: |p0| unsafe {
@@ -410,15 +411,12 @@ pub struct DeepSerializedValue {
     pub value: MaybeLocal<Value>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl DeepSerializedValue {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<StringBuffer, default_delete<StringBuffer>>::destroy::<(), (), ()>(&raw mut (*this).type_);
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).type_); }
 }
 
-rt::forward!(DeepSerializedValue as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(DeepSerializedValue as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl DeepSerializedValue {
     #[inline]
@@ -427,7 +425,7 @@ impl DeepSerializedValue {
         value: MaybeLocal<Value>,
     ) -> Self {
         let _type = rt::guard(&raw mut type_);
-        Self { type_: unique_ptr::<StringBuffer, default_delete<StringBuffer>>::new_move(&raw mut type_), value }
+        Self { type_: unique_ptr::new_move(&raw mut type_), value }
     }
 }
 
@@ -440,18 +438,17 @@ pub struct DeepSerializationResult {
     pub is_success: bool,
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl DeepSerializationResult {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<StringBuffer, default_delete<StringBuffer>>::destroy::<(), (), ()>(&raw mut (*this).error_message);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).error_message);
         unique_ptr::<DeepSerializedValue, default_delete<DeepSerializedValue>>::destroy_2::<()>(
             &raw mut (*this).serialized_value,
         );
     }
 }
 
-rt::forward!(DeepSerializationResult as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(DeepSerializationResult as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[cfg(not(feature = "libv8.so"))]
 impl DeepSerializationResult {
@@ -462,10 +459,8 @@ impl DeepSerializationResult {
     ) -> Self {
         let _serialized_value = rt::guard(&raw mut serialized_value);
         Self {
-            serialized_value: unique_ptr::<DeepSerializedValue, default_delete<DeepSerializedValue>>::new_move(
-                &raw mut serialized_value,
-            ),
-            error_message: unique_ptr::<StringBuffer, default_delete<StringBuffer>>::new(),
+            serialized_value: unique_ptr::new_move(&raw mut serialized_value),
+            error_message: unique_ptr::new(),
             is_success: true,
         }
     }
@@ -588,9 +583,7 @@ impl V8InspectorClient {
         max_depth: i32,
         additional_parameters: Local<Object>,
     ) -> unique_ptr<DeepSerializationResult, default_delete<DeepSerializationResult>> {
-        unique_ptr::<DeepSerializationResult, default_delete<DeepSerializationResult>>::from_mutrtcvoid(
-            std::ptr::null_mut::<rt::c_void>(),
-        )
+        unique_ptr::from_mutrtcvoid(ptr::null_mut())
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -607,7 +600,7 @@ impl V8InspectorClient {
         this: *mut Self,
         p1: Local<Value>,
     ) -> unique_ptr<StringBuffer, default_delete<StringBuffer>> {
-        unique_ptr::<StringBuffer, default_delete<StringBuffer>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        unique_ptr::from_mutrtcvoid(ptr::null_mut())
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -630,7 +623,7 @@ impl V8InspectorClient {
         p1: Local<Context>,
         p2: Local<Value>,
     ) -> unique_ptr<StringBuffer, default_delete<StringBuffer>> {
-        unique_ptr::<StringBuffer, default_delete<StringBuffer>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        unique_ptr::from_mutrtcvoid(ptr::null_mut())
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -650,7 +643,7 @@ impl V8InspectorClient {
 
     #[inline]
     pub unsafe fn ensure_default_context_in_group(this: *mut Self, context_group_id: i32) -> Local<Context> {
-        Local::<Context>::new()
+        Local::new()
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -757,7 +750,7 @@ impl V8InspectorClient {
 
     #[inline]
     pub unsafe fn memory_info(this: *mut Self, p1: *mut Isolate, p2: Local<Context>) -> MaybeLocal<Value> {
-        MaybeLocal::<Value>::new()
+        MaybeLocal::new()
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -888,7 +881,7 @@ impl V8InspectorClient {
         this: *mut Self,
         resource_name: *const StringView,
     ) -> unique_ptr<StringBuffer, default_delete<StringBuffer>> {
-        unique_ptr::<StringBuffer, default_delete<StringBuffer>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        unique_ptr::from_mutrtcvoid(ptr::null_mut())
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -989,7 +982,7 @@ pub struct V8InspectorClientVtable {
 pub static V8_INSPECTOR_CLIENT_VTABLE: rt::Const<(rt::VTable<V8InspectorClientVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: V8InspectorClientVtable {
             destroy: V8InspectorClient::destroy,
             delete: |p0| unsafe {
@@ -1060,7 +1053,7 @@ impl V8StackTraceId {
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
         (*this).id = (*other).id;
-        pair::<isize, isize>::assign(&raw mut (*this).debugger_id, &raw const (*other).debugger_id);
+        pair::assign(&raw mut (*this).debugger_id, &raw const (*other).debugger_id);
         (*this).should_pause = (*other).should_pause;
         this
     }
@@ -1107,33 +1100,21 @@ pub struct V8EmbedderState {
 
 impl V8EmbedderState {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { url_breakpoints: vector::<V8URLBreakpoint, allocator<V8URLBreakpoint>>::new() }
-    }
+    pub unsafe fn new() -> Self { Self { url_breakpoints: vector::new() } }
 
     #[cfg(feature = "testing")]
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            url_breakpoints: vector::<V8URLBreakpoint, allocator<V8URLBreakpoint>>::new_copy(
-                &raw const (*other).url_breakpoints,
-            ),
-        }
+        Self { url_breakpoints: vector::new_copy(&raw const (*other).url_breakpoints) }
     }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self {
-            url_breakpoints: vector::<V8URLBreakpoint, allocator<V8URLBreakpoint>>::new_move(
-                &raw mut (*other).url_breakpoints,
-            ),
-        }
+        Self { url_breakpoints: vector::new_move(&raw mut (*other).url_breakpoints) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<V8URLBreakpoint, allocator<V8URLBreakpoint>>::destroy(&raw mut (*this).url_breakpoints);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).url_breakpoints); }
 }
 
 impl rt::Destroy for V8EmbedderState {
@@ -1287,7 +1268,7 @@ impl V8InspectorChannel {
 pub static V8_INSPECTOR_CHANNEL_VTABLE: rt::Const<(rt::VTable<V8InspectorChannelVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: V8InspectorChannelVtable {
             destroy: V8InspectorChannel::destroy,
             delete: |p0| unsafe {
@@ -1308,7 +1289,7 @@ impl ManagedChannel {
 #[cfg(not(feature = "libv8.so"))]
 pub static MANAGED_CHANNEL_VTABLE: rt::Const<(rt::VTable<ManagedChannelVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ManagedChannelVtable {
         destroy: ManagedChannel::destroy,
         delete: |p0| unsafe {
@@ -1404,7 +1385,7 @@ pub struct V8InspectorVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static V8_INSPECTOR_VTABLE: rt::Const<(rt::VTable<V8InspectorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: V8InspectorVtable {
         destroy: V8Inspector::destroy,
         delete: |p0| unsafe {

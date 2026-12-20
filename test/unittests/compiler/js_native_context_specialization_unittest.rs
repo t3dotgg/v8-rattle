@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/js-native-context-specialization-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrJSNativeContextSpecializationTestGetMaxStringLengthOfStringTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -15,7 +16,6 @@ use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::string::String;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_js_native_context_specialization_test;
 use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
@@ -67,7 +67,7 @@ pub static JS_NATIVE_CONTEXT_SPECIALIZATION_TEST_VTABLE: rt::Const<(
     rt::VTable<JSNativeContextSpecializationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JSNativeContextSpecializationTestVtable {
         destroy: JSNativeContextSpecializationTest::destroy,
         delete: |p0| unsafe {
@@ -95,7 +95,7 @@ impl JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest {
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::heap_constant(
                 GraphTest::common(this as *mut GraphTest),
-                &Handle::<HeapObject>::from_handle::<String>(GraphTest::canonical_handle_handle::<String>(
+                &Handle::<HeapObject>::from_handle(GraphTest::canonical_handle_handle(
                     this as *mut GraphTest,
                     Factory::internalize_utf8_string(
                         TestWithNativeContext::factory(this as *const TestWithNativeContext),
@@ -175,7 +175,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSNativeContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetMaxStringLengthOfString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-native-context-specialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 28)).0, get_type_id_js_native_context_specialization_test(), SuiteApiResolver::<JSNativeContextSpecializationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-native-context-specialization-unittest.cc".as_ptr(), 28), SuiteApiResolver::<JSNativeContextSpecializationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-native-context-specialization-unittest.cc".as_ptr(), 28), UniquePtrJSNativeContextSpecializationTestGetMaxStringLengthOfStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest>, UniquePtrJSNativeContextSpecializationTestGetMaxStringLengthOfStringTest>(TestFactoryImpl::<JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest>::new_js_native_context_specialization_test_get_max_string_length_of_string_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSNativeContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetMaxStringLengthOfString".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-native-context-specialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 28)).0, get_type_id_js_native_context_specialization_test(), SuiteApiResolver::<JSNativeContextSpecializationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-native-context-specialization-unittest.cc".as_ptr(), 28), SuiteApiResolver::<JSNativeContextSpecializationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-native-context-specialization-unittest.cc".as_ptr(), 28), UniquePtrJSNativeContextSpecializationTestGetMaxStringLengthOfStringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJSNativeContextSpecializationTestGetMaxStringLengthOfStringTest>(TestFactoryImpl::<JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest>::new_js_native_context_specialization_test_get_max_string_length_of_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -210,7 +210,7 @@ pub static JS_NATIVE_CONTEXT_SPECIALIZATION_TEST_GET_MAX_STRING_LENGTH_OF_STRING
     rt::VTable<JSNativeContextSpecializationTestGetMaxStringLengthOfStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JSNativeContextSpecializationTestGetMaxStringLengthOfStringTestVtable {
         destroy: JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest::destroy,
         delete: |p0| unsafe {

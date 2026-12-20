@@ -27,8 +27,6 @@ pub unsafe fn str_to_d(str_: *const i8, result: *mut f64) -> bool {
 /// Prints |value| in a format suitable for JSON.
 pub unsafe fn d_to_str(ret: *mut string, value: f64) {
     rt::local!(buffer, array<i8, 100>);
-    *ret = string::with_t(
-        double_to_string_view(value, Vector::<i8>::from_array::<100>(buffer)),
-        rt::zeroed!(allocator<i8>),
-    );
+    *ret =
+        string::with_string_view(double_to_string_view(value, Vector::from_array(buffer)), rt::zeroed!(allocator<i8>));
 }

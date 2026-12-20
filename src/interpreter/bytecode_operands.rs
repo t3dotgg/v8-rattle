@@ -6,7 +6,7 @@
 
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::logging::unreachable;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 #[cfg(feature = "v8")]
 use crate::src::base::bounds::is_in_range_operand_type;
 
@@ -267,7 +267,7 @@ pub unsafe fn print_operand_scale(os: *mut ostream, operand_scale: *const Operan
     print_str(os, operand_scale_to_string(*operand_scale))
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const OperandScale>: print_opcode(os: Self, operand_scale: *const OperandScale) -> Self = print_operand_scale);
+rt::forward!(*mut ostream as OpShl<*const OperandScale>: op_shl(os: Self, operand_scale: *const OperandScale) -> Self = print_operand_scale);
 
 pub unsafe fn print_operand_type(os: *mut ostream, operand_type: *const OperandType) -> *mut ostream {
     print_str(os, operand_type_to_string(*operand_type))

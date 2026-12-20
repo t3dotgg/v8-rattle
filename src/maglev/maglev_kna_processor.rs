@@ -5,6 +5,7 @@
 //
 // From src/maglev/maglev-kna-processor.cc, src/maglev/maglev-kna-processor.h
 
+use std::ptr;
 use crate::lib::memory::unique_ptr;
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
@@ -17,7 +18,6 @@ use crate::src::flags::flags::V8_FLAGS;
 use crate::src::maglev::{maglev_graph_optimizer, maglev_ir};
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
-use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::maglev::maglev_graph_processor::{
     BlockProcessResult, PostProcessBasicBlock_3, PreProcessBasicBlock_3, PreProcessGraph, ProcessBranchControlNode,
@@ -90,38 +90,32 @@ impl RecomputeKnownNodeAspectsProcessor {
     pub unsafe fn destroy(this: *mut Self) {
         MaglevReducerRecomputeKnownNodeAspectsProcessor::destroy(&raw mut (*this).reducer);
         Tracer::destroy(&raw mut (*this).tracer);
-        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::destroy::<(), (), ()>(
-            &raw mut (*this).known_node_aspects,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).known_node_aspects);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, graph: *mut Graph, tracker: *mut ReachableExceptionHandlerTracker) {
         (*this).graph = graph;
-        (*this).known_node_aspects = unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::from_mutrtcvoid(
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        (*this).known_node_aspects = unique_ptr::from_mutrtcvoid(ptr::null_mut());
         (*this).tracker = tracker;
         (*this).tracer = Tracer::new(Graph::compilation_info(graph));
         MaglevReducerRecomputeKnownNodeAspectsProcessor::construct(
             &raw mut (*this).reducer,
             this,
             graph,
-            std::ptr::null_mut::<MaglevCompilationUnit>(),
+            ptr::null_mut(),
         );
-        (*this).current_node = std::ptr::null_mut::<NodeBase>();
+        (*this).current_node = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn pre_process_graph(this: *mut Self, graph: *mut Graph) {
-        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).known_node_aspects,
             &mut rt::scoped(KnownNodeAspects::make(Graph::kna_pool(graph))).0,
         );
         let range = Graph::blocks(graph);
-        for block in
-            rt::values(ZoneVector::<*mut BasicBlock>::begin_mut(range), ZoneVector::<*mut BasicBlock>::end_mut(range))
-        {
+        for block in rt::values(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
             if BasicBlock::has_state(block) {
                 MergePointInterpreterFrameState::clear_known_node_aspects(BasicBlock::state(block));
             }
@@ -167,12 +161,13 @@ impl RecomputeKnownNodeAspectsProcessor {
             // TODO(victorgomes): Ideally, we should use the loop backedge KNA cache
             // for all loops.
             MergePointInterpreterFrameState::clear_known_node_aspects(BasicBlock::state(block));
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).known_node_aspects,
                 &mut rt::scoped(KnownNodeAspects::make(Graph::kna_pool((*this).graph))).0,
             );
         } else if BasicBlock::is_loop(block) {
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
+            rt::dcheck!(BasicBlock::predecessor_count(block) == 2);
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).known_node_aspects,
                 &mut rt::scoped(MergePointInterpreterFrameState::take_known_node_aspects(BasicBlock::state(block))).0,
             );
@@ -186,15 +181,15 @@ impl RecomputeKnownNodeAspectsProcessor {
                     TraceLogger::construct(t.p(), &raw const (*this).tracer);
                     TraceLogger::shl_2::<*const KnownNodeAspects>(
                         TraceLogger::shl_trace_newline(
-                            TraceLogger::shl_i8::<17>(
+                            TraceLogger::shl_i8(
                                 TraceLogger::shl_trace_newline(
                                     TraceLogger::shl_2::<*const KnownNodeAspects>(
                                         TraceLogger::shl_trace_newline(
-                                            TraceLogger::shl_i8::<16>(
+                                            TraceLogger::shl_i8(
                                                 TraceLogger::shl_trace_newline(
-                                                    TraceLogger::shl_i8::<2>(
-                                                        TraceLogger::shl::<u32>(
-                                                            TraceLogger::shl_i8::<29>(
+                                                    TraceLogger::shl_i8(
+                                                        TraceLogger::shl(
+                                                            TraceLogger::shl_i8(
                                                                 t.live(),
                                                                 rt::literal(b"Merging KNA at loop header B\0"),
                                                             ),
@@ -233,13 +228,13 @@ impl RecomputeKnownNodeAspectsProcessor {
                 )),
             );
         } else if BasicBlock::has_state(block) {
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).known_node_aspects,
                 &mut rt::scoped(MergePointInterpreterFrameState::take_known_node_aspects(BasicBlock::state(block))).0,
             );
         } else if BasicBlock::is_edge_split_block(block) {
             // Clone the next available KNA.
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).known_node_aspects,
                 &mut rt::scoped(MergePointInterpreterFrameState::clone_known_node_aspects(BasicBlock::state(
                     Self::skip_edge_splits(block),
@@ -249,6 +244,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         } else {
             is_fallthrough = true;
         }
+        // DCHECK_NOT_NULL(known_node_aspects);
         if BasicBlock::is_exception_handler_block(block) {
             KnownNodeAspects::clear_available_expressions((*this).known_node_aspects.arrow());
             KnownNodeAspects::clear_tagged_keyed_properties((*this).known_node_aspects.arrow());
@@ -263,9 +259,9 @@ impl RecomputeKnownNodeAspectsProcessor {
                     TraceLogger::construct(t.p(), &raw const (*this).tracer);
                     TraceLogger::shl_2::<*const KnownNodeAspects>(
                         TraceLogger::shl_trace_newline(
-                            TraceLogger::shl_i8::<2>(
-                                TraceLogger::shl::<u32>(
-                                    TraceLogger::shl_i8::<24>(t.live(), rt::literal(b"KNA at entry of block B\0")),
+                            TraceLogger::shl_i8(
+                                TraceLogger::shl(
+                                    TraceLogger::shl_i8(t.live(), rt::literal(b"KNA at entry of block B\0")),
                                     BasicBlock::id(block),
                                 ),
                                 rt::literal(b":\0"),
@@ -297,10 +293,11 @@ impl RecomputeKnownNodeAspectsProcessor {
         loop {
             changed = false;
             let range = MergePointInterpreterFrameState::phis(BasicBlock::state(block));
-            let mut begin = <ThreadedListBase<Phi>>::begin_mut(range);
-            let end = <ThreadedListBase<Phi>>::end_mut(range);
+            let mut begin = ThreadedListBase::begin_mut(range);
+            let end = ThreadedListBase::end_mut(range);
             while !begin.eq(end) {
-                let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin);
+                let phi = *ThreadedListBaseIterator::deref(&raw mut begin);
+                rt::dcheck!(NodeBase::input_count(&raw const (*phi).base.base) >= 1);
                 let mut new_type = node_type::NONE;
                 let mut i: i32 = 0;
                 while i < NodeBase::input_count(&raw const (*phi).base.base) {
@@ -323,7 +320,7 @@ impl RecomputeKnownNodeAspectsProcessor {
                 NodeInfo::intersect_type(info, new_type);
                 changed |= NodeInfo::type_(info) != old_type;
                 Phi::set_type(phi, NodeInfo::type_(info));
-                <ThreadedListBaseIterator<Phi>>::inc(&raw mut begin);
+                ThreadedListBaseIterator::inc(&raw mut begin);
             }
             if !(changed && BasicBlock::is_loop(block)) {
                 break;
@@ -333,6 +330,7 @@ impl RecomputeKnownNodeAspectsProcessor {
 
     #[inline]
     pub unsafe fn process_throwing_node(this: *mut Self, node: *mut NodeBase, mark_handler_reachable: bool) {
+        rt::dcheck!(NodeBase::properties(node).can_throw());
         let info = NodeBase::exception_handler_info_mut(node);
         if ExceptionHandlerInfo::has_exception_handler(info) && !ExceptionHandlerInfo::should_lazy_deopt(info) {
             let exception_handler = ExceptionHandlerInfo::catch_block(info);
@@ -348,7 +346,7 @@ impl RecomputeKnownNodeAspectsProcessor {
             // TODO(verwaest): Look into making loaded_context_constants monotonic,
             // e.g. by folding the hole check into the context load rather than
             // temporarily clearing the cached constant here.
-            let mut cached_load: *mut LoadContextSlotNoCells = std::ptr::null_mut::<LoadContextSlotNoCells>();
+            let mut cached_load: *mut LoadContextSlotNoCells = ptr::null_mut();
             let throw_if_hole = NodeBase::try_cast_mut::<
                 ThrowReferenceErrorIfTdzHole,
                 { NodeBase::OPCODE_OF_THROW_REFERENCE_ERROR_IF_TDZ_HOLE as u16 },
@@ -364,13 +362,13 @@ impl RecomputeKnownNodeAspectsProcessor {
                 {
                     let slot = KnownNodeAspects::get_context_cached_value(
                         Self::known_node_aspects(this),
-                        NodeBase::input_mut(&raw mut (*load).base.base, 0).node(),
+                        NodeBase::input_mut(load as *mut NodeBase, 0).node(),
                         LoadContextSlotNoCells::offset(load),
                         MaybeAssignedFlag::NotAssigned,
                     );
                     if *slot == value {
                         cached_load = load;
-                        *slot = std::ptr::null_mut::<ValueNode>();
+                        *slot = ptr::null_mut();
                     }
                 }
             }
@@ -393,7 +391,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         (*this).current_node = node as *mut NodeBase;
-        Self::mark_possible_side_effect::<NodeT>(this, node);
+        Self::mark_possible_side_effect(this, node);
         Self::process_node_node(this, node as *mut Node)
     }
 
@@ -407,7 +405,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         Self: ProcessNode<NodeT>,
     {
         (*this).current_node = node as *mut NodeBase;
-        Self::mark_possible_side_effect::<NodeT>(this, node);
+        Self::mark_possible_side_effect(this, node);
         <Self as ProcessNode<NodeT>>::process_node(this, node)
     }
 
@@ -419,7 +417,7 @@ impl RecomputeKnownNodeAspectsProcessor {
     ) -> ProcessResult {
         (*this).current_node = node as *mut NodeBase;
         Self::process_throwing_node(this, node as *mut NodeBase, true);
-        Self::mark_possible_side_effect_2::<NodeT>(this, node);
+        Self::mark_possible_side_effect_2(this, node);
         Self::process_node_node(this, node as *mut Node)
     }
 
@@ -431,7 +429,7 @@ impl RecomputeKnownNodeAspectsProcessor {
     ) -> ProcessResult {
         (*this).current_node = node as *mut NodeBase;
         Self::process_throwing_node(this, node as *mut NodeBase, true);
-        Self::mark_possible_side_effect::<NodeT>(this, node);
+        Self::mark_possible_side_effect(this, node);
         Self::process_node_node(this, node as *mut Node)
     }
 
@@ -446,7 +444,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         Self: ProcessNodeCheckMapsWithMigrationAndDeopt<NodeT>,
     {
         (*this).current_node = node as *mut NodeBase;
-        Self::mark_possible_side_effect_4::<NodeT>(this, node);
+        Self::mark_possible_side_effect_4(this, node);
         <Self as ProcessNodeCheckMapsWithMigrationAndDeopt<NodeT>>::process_node(this, node)
     }
 
@@ -457,7 +455,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         (*this).current_node = node as *mut NodeBase;
-        Self::mark_possible_side_effect_2::<NodeT>(this, node);
+        Self::mark_possible_side_effect_2(this, node);
         Self::process_node_node(this, node as *mut Node)
     }
 
@@ -471,7 +469,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         Self: ProcessNodeStoreInt32ContextCell<NodeT>,
     {
         (*this).current_node = node as *mut NodeBase;
-        Self::mark_possible_side_effect_3::<NodeT>(this, node);
+        Self::mark_possible_side_effect_3(this, node);
         <Self as ProcessNodeStoreInt32ContextCell<NodeT>>::process_node(this, node)
     }
 
@@ -482,7 +480,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         (*this).current_node = node as *mut NodeBase;
-        Self::mark_possible_side_effect_3::<NodeT>(this, node);
+        Self::mark_possible_side_effect_3(this, node);
         Self::process_node_node(this, node as *mut Node)
     }
 
@@ -493,7 +491,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         (*this).current_node = node as *mut NodeBase;
-        Self::mark_possible_side_effect_5::<NodeT>(this, node);
+        Self::mark_possible_side_effect_5(this, node);
         Self::process_node_node(this, node as *mut Node)
     }
 
@@ -507,13 +505,13 @@ impl RecomputeKnownNodeAspectsProcessor {
         NodeT: TransitionSources,
     {
         (*this).current_node = node as *mut NodeBase;
-        Self::mark_possible_side_effect_6::<NodeT>(this, node);
+        Self::mark_possible_side_effect_6(this, node);
         Self::process_node_node(this, node as *mut Node)
     }
 
     #[inline]
     pub unsafe fn mark_possible_side_effect<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
-        KnownNodeAspects::mark_possible_side_effect_6::<NodeT>(
+        KnownNodeAspects::mark_possible_side_effect_6(
             Self::known_node_aspects(this),
             node,
             Self::broker(this),
@@ -523,7 +521,7 @@ impl RecomputeKnownNodeAspectsProcessor {
 
     #[inline]
     pub unsafe fn mark_possible_side_effect_2<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
-        KnownNodeAspects::mark_possible_side_effect::<NodeT>(
+        KnownNodeAspects::mark_possible_side_effect(
             Self::known_node_aspects(this),
             node,
             Self::broker(this),
@@ -536,7 +534,7 @@ impl RecomputeKnownNodeAspectsProcessor {
     where
         NodeT: ReceiverInput,
     {
-        KnownNodeAspects::mark_possible_side_effect_3::<NodeT>(
+        KnownNodeAspects::mark_possible_side_effect_3(
             Self::known_node_aspects(this),
             node,
             Self::broker(this),
@@ -546,7 +544,7 @@ impl RecomputeKnownNodeAspectsProcessor {
 
     #[inline]
     pub unsafe fn mark_possible_side_effect_3<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
-        KnownNodeAspects::mark_possible_side_effect_2::<NodeT>(
+        KnownNodeAspects::mark_possible_side_effect_2(
             Self::known_node_aspects(this),
             node,
             Self::broker(this),
@@ -556,7 +554,7 @@ impl RecomputeKnownNodeAspectsProcessor {
 
     #[inline]
     pub unsafe fn mark_possible_side_effect_5<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
-        KnownNodeAspects::mark_possible_side_effect_4::<NodeT>(
+        KnownNodeAspects::mark_possible_side_effect_4(
             Self::known_node_aspects(this),
             node,
             Self::broker(this),
@@ -569,7 +567,7 @@ impl RecomputeKnownNodeAspectsProcessor {
     where
         NodeT: TransitionSources,
     {
-        KnownNodeAspects::mark_possible_side_effect_5::<NodeT>(
+        KnownNodeAspects::mark_possible_side_effect_5(
             Self::known_node_aspects(this),
             node,
             Self::broker(this),
@@ -623,11 +621,9 @@ impl RecomputeKnownNodeAspectsProcessor {
         // change and therefore can't be clobbered.
         // TODO(leszeks): Do some light aliasing analysis here, e.g. checking
         // whether there's an intersection of known maps.
-        KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::clear(props_for_key);
-        *KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::index(
-            props_for_key,
-            &<NodeT as ObjectInput>::object_input(node).node(),
-        ) = <NodeT as ValueInput>::value_input(node).node();
+        KnaMap::clear(props_for_key);
+        *KnaMap::index(props_for_key, &<NodeT as ObjectInput>::object_input(node).node()) =
+            <NodeT as ValueInput>::value_input(node).node();
     }
 
     #[inline]
@@ -697,7 +693,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         (*this).current_node = node as *mut NodeBase;
-        Self::mark_possible_side_effect_4::<MigrateMapIfNeeded>(this, node);
+        Self::mark_possible_side_effect_4(this, node);
         Self::process_node_node(this, node as *mut Node)
     }
 
@@ -758,20 +754,14 @@ impl RecomputeKnownNodeAspectsProcessor {
         node: *mut JumpLoop,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_mutrtcvoid(
-            &raw mut (*this).known_node_aspects,
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        unique_ptr::assign_mutrtcvoid(&raw mut (*this).known_node_aspects, ptr::null_mut());
         ProcessResult::Continue
     }
 
     #[inline]
     pub unsafe fn process_throw(this: *mut Self, node: *mut Throw, state: *const ProcessingState) -> ProcessResult {
         Self::process_throwing_node(this, &raw mut (*node).base.base.base.base.base.base, true);
-        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_mutrtcvoid(
-            &raw mut (*this).known_node_aspects,
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        unique_ptr::assign_mutrtcvoid(&raw mut (*this).known_node_aspects, ptr::null_mut());
         ProcessResult::Continue
     }
 
@@ -781,14 +771,12 @@ impl RecomputeKnownNodeAspectsProcessor {
         node: *mut TerminalControlNode,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_mutrtcvoid(
-            &raw mut (*this).known_node_aspects,
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        unique_ptr::assign_mutrtcvoid(&raw mut (*this).known_node_aspects, ptr::null_mut());
         ProcessResult::Continue
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(known_node_aspects);
     pub unsafe fn known_node_aspects(this: *mut Self) -> *mut KnownNodeAspects { (*this).known_node_aspects.deref() }
 
     /// Move or replace the active KNA pointer. Used by
@@ -796,7 +784,7 @@ impl RecomputeKnownNodeAspectsProcessor {
     /// off-graph subgraph construction.
     #[inline]
     pub unsafe fn take_known_node_aspects(this: *mut Self) -> unique_ptr<KnownNodeAspects, KnownNodeAspectsDeleter> {
-        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::new_move(&raw mut (*this).known_node_aspects)
+        unique_ptr::new_move(&raw mut (*this).known_node_aspects)
     }
 
     #[inline]
@@ -805,15 +793,12 @@ impl RecomputeKnownNodeAspectsProcessor {
         mut known_node_aspects: unique_ptr<KnownNodeAspects, KnownNodeAspectsDeleter>,
     ) {
         let _known_node_aspects = rt::guard(&raw mut known_node_aspects);
-        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
-            &raw mut (*this).known_node_aspects,
-            &raw mut known_node_aspects,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).known_node_aspects, &raw mut known_node_aspects);
     }
 
     #[inline]
     pub unsafe fn is_tracing(this: *const Self) -> bool {
-        V8_FLAGS.trace_maglev_kna_processor.to_bool()
+        V8_FLAGS.trace_maglev_kna_processor.to_value()
             && MaglevCompilationInfo::is_tracing_enabled(Graph::compilation_info((*this).graph))
     }
 
@@ -853,7 +838,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         MergePointInterpreterFrameState::merge_node_aspects_unique_ptr(
             BasicBlock::state(block),
             Self::zone(this),
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::new_move(&raw mut (*this).known_node_aspects),
+            unique_ptr::new_move(&raw mut (*this).known_node_aspects),
         );
     }
 
@@ -1135,7 +1120,7 @@ impl RecomputeKnownNodeAspectsProcessor {
     // UnsafeNumberOrOddballToFloat64 and UnsafeHoleyFloat64ToFloat64) lose
     // oddball identity and are promoted to float64 alternative by explicit
     // handlers if and only if KNA has statically proven the input is strictly
-    // NodeType::NUMBER without oddballs.
+    // NodeType::kNumber without oddballs.
 
     #[inline]
     pub unsafe fn process_node_check_maps(this: *mut Self, node: *mut CheckMaps) -> ProcessResult {
@@ -1214,10 +1199,7 @@ impl RecomputeKnownNodeAspectsProcessor {
                 LoadTaggedField::constness(node),
                 LoadTaggedField::property_key(node),
             );
-            *KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::index(
-                props_for_key,
-                &LoadTaggedField::value_input(node).node(),
-            ) = node as *mut ValueNode;
+            *KnaMap::index(props_for_key, &LoadTaggedField::value_input(node).node()) = node as *mut ValueNode;
         }
         ProcessResult::Continue
     }
@@ -1241,7 +1223,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut LoadDataViewByteLength,
     ) -> ProcessResult {
-        let constness: PropertyConstness = if V8_FLAGS.track_array_buffer_views.to_bool() {
+        let constness: PropertyConstness = if V8_FLAGS.track_array_buffer_views.to_value() {
             PropertyConstness::Mutable
         } else {
             PropertyConstness::Const
@@ -1251,10 +1233,8 @@ impl RecomputeKnownNodeAspectsProcessor {
             constness,
             maglev_ir::PropertyKey::array_buffer_view_byte_length(),
         );
-        *KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::index(
-            props_for_key,
-            &LoadDataViewByteLength::value_input(node).node(),
-        ) = &raw mut (*node).base.base.base.base;
+        *KnaMap::index(props_for_key, &LoadDataViewByteLength::value_input(node).node()) =
+            &raw mut (*node).base.base.base.base;
         ProcessResult::Continue
     }
 
@@ -1263,7 +1243,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut LoadDataViewDataPointer,
     ) -> ProcessResult {
-        let constness: PropertyConstness = if V8_FLAGS.track_array_buffer_views.to_bool() {
+        let constness: PropertyConstness = if V8_FLAGS.track_array_buffer_views.to_value() {
             PropertyConstness::Mutable
         } else {
             PropertyConstness::Const
@@ -1273,10 +1253,8 @@ impl RecomputeKnownNodeAspectsProcessor {
             constness,
             maglev_ir::PropertyKey::array_buffer_view_data_pointer(),
         );
-        *KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::index(
-            props_for_key,
-            &LoadDataViewDataPointer::value_input(node).node(),
-        ) = &raw mut (*node).base.base.base.base;
+        *KnaMap::index(props_for_key, &LoadDataViewDataPointer::value_input(node).node()) =
+            &raw mut (*node).base.base.base.base;
         ProcessResult::Continue
     }
 
@@ -1286,7 +1264,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         node: *mut LoadTypedArrayLength,
     ) -> ProcessResult {
         if !is_rab_gsab_typed_array_elements_kind(LoadTypedArrayLength::elements_kind(node)) {
-            let constness: PropertyConstness = if V8_FLAGS.track_array_buffer_views.to_bool() {
+            let constness: PropertyConstness = if V8_FLAGS.track_array_buffer_views.to_value() {
                 PropertyConstness::Mutable
             } else {
                 PropertyConstness::Const
@@ -1296,10 +1274,7 @@ impl RecomputeKnownNodeAspectsProcessor {
                 constness,
                 maglev_ir::PropertyKey::typed_array_length(),
             );
-            *KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::index(
-                props_for_key,
-                &LoadTypedArrayLength::value_input(node).node(),
-            ) = node as *mut ValueNode;
+            *KnaMap::index(props_for_key, &LoadTypedArrayLength::value_input(node).node()) = node as *mut ValueNode;
         }
         ProcessResult::Continue
     }
@@ -1332,7 +1307,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut StoreTaggedFieldNoWriteBarrier,
     ) -> ProcessResult {
-        Self::process_store_tagged_field::<StoreTaggedFieldNoWriteBarrier>(this, node);
+        Self::process_store_tagged_field(this, node);
         ProcessResult::Continue
     }
 
@@ -1341,13 +1316,13 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut StoreTaggedFieldWithWriteBarrier,
     ) -> ProcessResult {
-        Self::process_store_tagged_field::<StoreTaggedFieldWithWriteBarrier>(this, node);
+        Self::process_store_tagged_field(this, node);
         ProcessResult::Continue
     }
 
     #[inline]
     pub unsafe fn process_node_load_context_slot(this: *mut Self, node: *mut LoadContextSlot) -> ProcessResult {
-        Self::process_load_context_slot::<LoadContextSlot>(this, node);
+        Self::process_load_context_slot(this, node);
         ProcessResult::Continue
     }
 
@@ -1356,7 +1331,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut LoadContextSlotNoCells,
     ) -> ProcessResult {
-        Self::process_load_context_slot::<LoadContextSlotNoCells>(this, node);
+        Self::process_load_context_slot(this, node);
         ProcessResult::Continue
     }
 
@@ -1572,7 +1547,7 @@ impl RecomputeKnownNodeAspectsProcessor {
                 Self::broker(this),
                 node,
                 type_,
-                std::ptr::null_mut::<NodeType>()
+                ptr::null_mut()
             ),
             EnsureTypeResult::Contradiction
         ) {
@@ -1586,20 +1561,16 @@ impl RecomputeKnownNodeAspectsProcessor {
         object: *mut ValueNode,
         maps: *const ZoneCompactSet<MapRef>,
     ) -> ProcessResult {
-        let mut merger = KnownMapsMerger::<ZoneCompactSet<MapRef>>::new(Self::broker(this), Self::zone(this), maps);
+        let mut merger = KnownMapsMerger::new(Self::broker(this), Self::zone(this), maps);
         KnownMapsMerger::<ZoneCompactSet<MapRef>>::intersect_with_known_node_aspects_zone_compact_set(
             &raw mut merger,
             object,
             Self::known_node_aspects(this),
         );
-        if (*KnownMapsMerger::<ZoneCompactSet<MapRef>>::intersect_set(&raw const merger)).is_empty() {
+        if (*KnownMapsMerger::intersect_set(&raw const merger)).is_empty() {
             return Self::on_contradiction(this);
         }
-        if !KnownMapsMerger::<ZoneCompactSet<MapRef>>::update_known_node_aspects(
-            &raw mut merger,
-            object,
-            Self::known_node_aspects(this),
-        ) {
+        if !KnownMapsMerger::update_known_node_aspects(&raw mut merger, object, Self::known_node_aspects(this)) {
             return Self::on_contradiction(this);
         }
         ProcessResult::Continue
@@ -1616,6 +1587,7 @@ pub unsafe fn assumed_or_static_input_type<NodeT: Copy>(node: *mut NodeT, defaul
     default_type
 }
 
+// DCHECK(node_type_is(node->assumed_input_type(), default_type));
 pub unsafe fn assumed_or_static_input_type_truncate_checked_number_or_oddball_to_int32(
     node: *mut TruncateCheckedNumberOrOddballToInt32,
     default_type: NodeType,
@@ -1632,7 +1604,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         if AlternativeNodes::tagged(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_tagged(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
-        NodeInfo::intersect_type(info, assumed_or_static_input_type::<CheckedSmiTagInt32>(node, node_type::SMI));
+        NodeInfo::intersect_type(info, assumed_or_static_input_type(node, node_type::SMI));
         if NodeInfo::type_(info) == node_type::NONE {
             let result = MaglevReducerRecomputeKnownNodeAspectsProcessor::emit_unconditional_deopt(
                 &raw mut (*this).reducer,
@@ -1655,10 +1627,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         if AlternativeNodes::int32(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_int32(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
-        NodeInfo::intersect_type(
-            info,
-            assumed_or_static_input_type::<CheckedHoleyFloat64ToInt32>(node, node_type::NUMBER),
-        );
+        NodeInfo::intersect_type(info, assumed_or_static_input_type(node, node_type::NUMBER));
         if NodeInfo::type_(info) == node_type::NONE {
             let result = MaglevReducerRecomputeKnownNodeAspectsProcessor::emit_unconditional_deopt(
                 &raw mut (*this).reducer,
@@ -1681,12 +1650,9 @@ impl RecomputeKnownNodeAspectsProcessor {
         if AlternativeNodes::holey_float64(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_holey_float64(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
-        NodeInfo::intersect_type(
-            info,
-            assumed_or_static_input_type::<ChangeInt32ToHoleyFloat64>(node, node_type::NUMBER),
-        );
+        NodeInfo::intersect_type(info, assumed_or_static_input_type(node, node_type::NUMBER));
         if NodeInfo::type_(info) == node_type::NONE {
-            rt::check!(matches!(NodeTMixin::<NodeTMixin<ValueNode, ChangeInt32ToHoleyFloat64>, ChangeInt32ToHoleyFloat64>::opcode::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_HOLEY_FLOAT64 as u16 }>(&raw const (*node).base.base), Opcode::ChangeInt32ToFloat64) || matches!(NodeTMixin::<NodeTMixin<ValueNode, ChangeInt32ToHoleyFloat64>, ChangeInt32ToHoleyFloat64>::opcode::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_HOLEY_FLOAT64 as u16 }>(&raw const (*node).base.base), Opcode::ChangeInt32ToHoleyFloat64), v8_fatal, c"node->opcode() == Opcode::kChangeInt32ToFloat64 || node->opcode() == Opcode::kChangeInt32ToHoleyFloat64");
+            rt::check!(matches!(NodeTMixin::opcode::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_HOLEY_FLOAT64 as u16 }>(&raw const (*node).base.base), Opcode::ChangeInt32ToFloat64) || matches!(NodeTMixin::opcode::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_HOLEY_FLOAT64 as u16 }>(&raw const (*node).base.base), Opcode::ChangeInt32ToHoleyFloat64), v8_fatal, c"node->opcode() == Opcode::kChangeInt32ToFloat64 || node->opcode() == Opcode::kChangeInt32ToHoleyFloat64");
             let result = MaglevReducerRecomputeKnownNodeAspectsProcessor::build_abort(
                 &raw mut (*this).reducer,
                 AbortReason::Unreachable,
@@ -1708,7 +1674,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         if AlternativeNodes::float64(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_float64(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
-        NodeInfo::intersect_type(info, assumed_or_static_input_type::<CheckedNumberToFloat64>(node, node_type::NUMBER));
+        NodeInfo::intersect_type(info, assumed_or_static_input_type(node, node_type::NUMBER));
         if NodeInfo::type_(info) == node_type::NONE {
             let result = MaglevReducerRecomputeKnownNodeAspectsProcessor::emit_unconditional_deopt(
                 &raw mut (*this).reducer,
@@ -1731,7 +1697,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         if AlternativeNodes::tagged(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_tagged(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
-        NodeInfo::intersect_type(info, assumed_or_static_input_type::<CheckedSmiTagFloat64>(node, node_type::SMI));
+        NodeInfo::intersect_type(info, assumed_or_static_input_type(node, node_type::SMI));
         if NodeInfo::type_(info) == node_type::NONE {
             let result = MaglevReducerRecomputeKnownNodeAspectsProcessor::emit_unconditional_deopt(
                 &raw mut (*this).reducer,
@@ -1754,7 +1720,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         if AlternativeNodes::int32(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_int32(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
-        NodeInfo::intersect_type(info, assumed_or_static_input_type::<CheckedUint32ToInt32>(node, node_type::NUMBER));
+        NodeInfo::intersect_type(info, assumed_or_static_input_type(node, node_type::NUMBER));
         if NodeInfo::type_(info) == node_type::NONE {
             let result = MaglevReducerRecomputeKnownNodeAspectsProcessor::emit_unconditional_deopt(
                 &raw mut (*this).reducer,
@@ -1777,7 +1743,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         if AlternativeNodes::int32(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_int32(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
-        NodeInfo::intersect_type(info, assumed_or_static_input_type::<CheckedNumberToInt32>(node, node_type::NUMBER));
+        NodeInfo::intersect_type(info, assumed_or_static_input_type(node, node_type::NUMBER));
         if NodeInfo::type_(info) == node_type::NONE {
             let result = MaglevReducerRecomputeKnownNodeAspectsProcessor::emit_unconditional_deopt(
                 &raw mut (*this).reducer,
@@ -1800,7 +1766,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         if AlternativeNodes::tagged(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_tagged(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
-        NodeInfo::intersect_type(info, assumed_or_static_input_type::<CheckedSmiTagIntPtr>(node, node_type::SMI));
+        NodeInfo::intersect_type(info, assumed_or_static_input_type(node, node_type::SMI));
         if NodeInfo::type_(info) == node_type::NONE {
             let result = MaglevReducerRecomputeKnownNodeAspectsProcessor::emit_unconditional_deopt(
                 &raw mut (*this).reducer,
@@ -1823,7 +1789,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         if AlternativeNodes::int32(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_int32(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
-        NodeInfo::intersect_type(info, assumed_or_static_input_type::<CheckedIntPtrToInt32>(node, node_type::NUMBER));
+        NodeInfo::intersect_type(info, assumed_or_static_input_type(node, node_type::NUMBER));
         if NodeInfo::type_(info) == node_type::NONE {
             let result = MaglevReducerRecomputeKnownNodeAspectsProcessor::emit_unconditional_deopt(
                 &raw mut (*this).reducer,
@@ -1846,7 +1812,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         if AlternativeNodes::int32(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_int32(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
-        NodeInfo::intersect_type(info, assumed_or_static_input_type::<CheckedFloat64ToInt32>(node, node_type::NUMBER));
+        NodeInfo::intersect_type(info, assumed_or_static_input_type(node, node_type::NUMBER));
         if NodeInfo::type_(info) == node_type::NONE {
             let result = MaglevReducerRecomputeKnownNodeAspectsProcessor::emit_unconditional_deopt(
                 &raw mut (*this).reducer,
@@ -1869,7 +1835,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         if AlternativeNodes::tagged(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_tagged(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
-        NodeInfo::intersect_type(info, assumed_or_static_input_type::<CheckedSmiTagUint32>(node, node_type::SMI));
+        NodeInfo::intersect_type(info, assumed_or_static_input_type(node, node_type::SMI));
         if NodeInfo::type_(info) == node_type::NONE {
             let result = MaglevReducerRecomputeKnownNodeAspectsProcessor::emit_unconditional_deopt(
                 &raw mut (*this).reducer,
@@ -1889,7 +1855,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         if AlternativeNodes::int32(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_int32(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
-        NodeInfo::intersect_type(info, assumed_or_static_input_type::<CheckedSmiUntag>(node, node_type::SMI));
+        NodeInfo::intersect_type(info, assumed_or_static_input_type(node, node_type::SMI));
         if NodeInfo::type_(info) == node_type::NONE {
             let result = MaglevReducerRecomputeKnownNodeAspectsProcessor::emit_unconditional_deopt(
                 &raw mut (*this).reducer,
@@ -1938,10 +1904,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         if AlternativeNodes::float64(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_float64(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
-        NodeInfo::intersect_type(
-            info,
-            assumed_or_static_input_type::<CheckedHoleyFloat64ToFloat64>(node, node_type::NUMBER),
-        );
+        NodeInfo::intersect_type(info, assumed_or_static_input_type(node, node_type::NUMBER));
         if NodeInfo::type_(info) == node_type::NONE {
             let result = MaglevReducerRecomputeKnownNodeAspectsProcessor::emit_unconditional_deopt(
                 &raw mut (*this).reducer,
@@ -1964,9 +1927,9 @@ impl RecomputeKnownNodeAspectsProcessor {
         if AlternativeNodes::float64(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_float64(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
-        NodeInfo::intersect_type(info, assumed_or_static_input_type::<ChangeInt32ToFloat64>(node, node_type::NUMBER));
+        NodeInfo::intersect_type(info, assumed_or_static_input_type(node, node_type::NUMBER));
         if NodeInfo::type_(info) == node_type::NONE {
-            rt::check!(matches!(NodeTMixin::<NodeTMixin<ValueNode, ChangeInt32ToFloat64>, ChangeInt32ToFloat64>::opcode::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_FLOAT64 as u16 }>(&raw const (*node).base.base), Opcode::ChangeInt32ToFloat64) || matches!(NodeTMixin::<NodeTMixin<ValueNode, ChangeInt32ToFloat64>, ChangeInt32ToFloat64>::opcode::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_FLOAT64 as u16 }>(&raw const (*node).base.base), Opcode::ChangeInt32ToHoleyFloat64), v8_fatal, c"node->opcode() == Opcode::kChangeInt32ToFloat64 || node->opcode() == Opcode::kChangeInt32ToHoleyFloat64");
+            rt::check!(matches!(NodeTMixin::opcode::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_FLOAT64 as u16 }>(&raw const (*node).base.base), Opcode::ChangeInt32ToFloat64) || matches!(NodeTMixin::opcode::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_FLOAT64 as u16 }>(&raw const (*node).base.base), Opcode::ChangeInt32ToHoleyFloat64), v8_fatal, c"node->opcode() == Opcode::kChangeInt32ToFloat64 || node->opcode() == Opcode::kChangeInt32ToHoleyFloat64");
             let result = MaglevReducerRecomputeKnownNodeAspectsProcessor::build_abort(
                 &raw mut (*this).reducer,
                 AbortReason::Unreachable,

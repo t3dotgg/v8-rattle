@@ -100,6 +100,7 @@ impl IsolateForSandbox {
         host: usize,
     ) -> *mut ExternalEntityTableSpace<TrustedPointerTableEntry, 67108864> {
         if is_shared_trusted_pointer_type(tag_range) {
+            rt::dcheck!(!ReadOnlyHeap::contains(host));
             return Isolate::shared_trusted_pointer_space((*this).isolate);
         }
         if ReadOnlyHeap::contains(host) {
@@ -124,9 +125,7 @@ impl IsolateForSandbox {
 }
 
 #[inline(always)]
-pub unsafe fn get_current_isolate_for_sandbox() -> IsolateForSandbox {
-    IsolateForSandbox::new::<Isolate>(Isolate::Current())
-}
+pub unsafe fn get_current_isolate_for_sandbox() -> IsolateForSandbox { IsolateForSandbox::new(Isolate::Current()) }
 
 impl IsolateForPointerCompression {
     #[inline]
@@ -134,6 +133,7 @@ impl IsolateForPointerCompression {
         this: *mut Self,
         tag_range: CppHeapPointerTagRange,
     ) -> *mut ExternalPointerTable {
+        // DCHECK(!tag_range.IsEmpty());
         if is_shared_external_pointer_type(tag_range) {
             Isolate::shared_external_pointer_table((*this).isolate)
         } else {
@@ -147,7 +147,9 @@ impl IsolateForPointerCompression {
         tag_range: CppHeapPointerTagRange,
         host: usize,
     ) -> *mut ExternalPointerTableSpace {
+        // DCHECK(!tag_range.IsEmpty());
         if is_shared_external_pointer_type(tag_range) {
+            rt::dcheck!(!ReadOnlyHeap::contains(host));
             return Isolate::shared_external_pointer_space((*this).isolate);
         }
         if is_maybe_read_only_external_pointer_type(tag_range) && ReadOnlyHeap::contains(host) {

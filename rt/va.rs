@@ -190,8 +190,18 @@ macro_rules! fatal {
 }
 
 /// `DCHECK(a)`, with `V8_Dcheck`. A program may have put a handler of its own behind it, which returns.
+///
+/// `rt::dcheck!(a);` stands in the source of a release build, where it is nothing at all. With the feature `dchecks`, the program looks, and ends if `a` is false.
 #[macro_export]
 macro_rules! dcheck {
+    ($condition:expr) => {
+        #[cfg(feature = "dchecks")]
+        {
+            if !$condition {
+                $crate::dcheck_failed(stringify!($condition), file!(), line!());
+            }
+        }
+    };
     ($condition:expr, $failed:path, $text:literal) => {
         if !$condition {
             $failed($text.as_ptr().into());

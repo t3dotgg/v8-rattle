@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/verify-type-unittest.cc
 
+use std::ptr;
 use crate::lib::algorithm::CallWithContext;
 use crate::lib::functional::{__policy_storage, function, function_4};
 use crate::lib::memory::{UniquePtrVerifyTypeTestTestVerifyTypeTest, allocator, make_unique};
@@ -52,13 +53,12 @@ impl VerifyTypeTestTestVerifyTypeTest {
         {
             rt::temp!(t, function<*const __policy_storage, *const Node>);
             rt::temp!(t_2, function_4<*const Node, *const ObservableNodeState, i32>);
-            function::<*const __policy_storage, *const Node>::construct::<
-                VerifyTypeTestTestVerifyTypeTestTestBodyClosure_2,
-            >(t.p(), VerifyTypeTestTestVerifyTypeTestTestBodyClosure_2 { _empty: 0 });
+            function::<*const __policy_storage, *const Node>::construct(
+                t.p(),
+                VerifyTypeTestTestVerifyTypeTestTestBodyClosure_2 { _empty: 0 },
+            );
             ModificationObserver::construct(observer, t.live(), {
-                function_4::<*const Node, *const ObservableNodeState, i32>::construct::<
-                    VerifyTypeTestTestVerifyTypeTestTestBodyClosure,
-                >(
+                function_4::<*const Node, *const ObservableNodeState, i32>::construct(
                     t_2.p(),
                     VerifyTypeTestTestVerifyTypeTestTestBodyClosure {
                         js_intrinsic_lowering_happened: &raw mut js_intrinsic_lowering_happened,
@@ -85,12 +85,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VerifyTypeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VerifyTypeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TestVerifyType".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/verify-type-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -108,10 +108,7 @@ pub unsafe fn start_test_info() {
                 17,
             ),
             UniquePtrVerifyTypeTestTestVerifyTypeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<VerifyTypeTestTestVerifyTypeTest>,
-                    UniquePtrVerifyTypeTestTestVerifyTypeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrVerifyTypeTestTestVerifyTypeTest>(
                     TestFactoryImpl::<VerifyTypeTestTestVerifyTypeTest>::new_verify_type_test_test_verify_type_test(),
                 ))
                 .0,
@@ -214,7 +211,7 @@ pub static VERIFY_TYPE_TEST_TEST_VERIFY_TYPE_TEST_VTABLE: rt::Const<(
     rt::VTable<VerifyTypeTestTestVerifyTypeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VerifyTypeTestTestVerifyTypeTestVtable {
         destroy: VerifyTypeTestTestVerifyTypeTest::destroy,
         delete: |p0| unsafe {

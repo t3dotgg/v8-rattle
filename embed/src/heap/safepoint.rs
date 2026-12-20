@@ -36,7 +36,7 @@ pub static GLOBAL_SAFEPOINT_INTERRUPT_TASK_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GlobalSafepointInterruptTaskVtable {
             destroy: GlobalSafepointInterruptTask::destroy,
             delete: |p0| unsafe {
@@ -49,7 +49,7 @@ pub static GLOBAL_SAFEPOINT_INTERRUPT_TASK_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(GlobalSafepointInterruptTask, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: global_safepoint_interrupt_task_vtable_destroy,
             delete: global_safepoint_interrupt_task_vtable_delete,

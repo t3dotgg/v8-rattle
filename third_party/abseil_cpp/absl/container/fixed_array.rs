@@ -91,24 +91,19 @@ pub struct FixedArrayStorage<T, const N: usize> {
 impl<T: Copy, const N: usize> FixedArrayStorage<T, N> {
     #[inline]
     pub unsafe fn construct<const M: usize>(this: *mut Self, n: usize, a: allocator<T>) {
-        (*this).size_alloc =
-            CompressedTuple::<usize, allocator<T>, usize, 0>::new::<allocator<T>, *mut usize, *const allocator<T>>(
-                n, a,
-            );
+        (*this).size_alloc = CompressedTuple::new::<*mut usize, *const allocator<T>, _>(n, a);
         (*this).data = Self::initialize_data::<M>(this);
     }
 
     #[inline]
     pub unsafe fn destroy<const M: usize>(this: *mut Self) {
         if !Self::using_inlined_storage::<M>(Self::size(this)) {
-            allocator_traits::<allocator<T>>::deallocate::<T>(Self::alloc(this), Self::begin(this), Self::size(this));
+            allocator_traits::deallocate(Self::alloc(this), Self::begin(this), Self::size(this));
         }
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        *CompressedTuple::<usize, allocator<T>, usize, 0>::get(&raw const (*this).size_alloc)
-    }
+    pub unsafe fn size(this: *const Self) -> usize { *CompressedTuple::get(&raw const (*this).size_alloc) }
 
     #[inline]
     pub unsafe fn begin(this: *const Self) -> *mut T { (*this).data }
@@ -118,7 +113,7 @@ impl<T: Copy, const N: usize> FixedArrayStorage<T, N> {
 
     #[inline]
     pub unsafe fn alloc(this: *mut Self) -> *mut allocator<T> {
-        CompressedTuple::<usize, allocator<T>, usize, 0>::get_mut::<T, 1>(&raw mut (*this).size_alloc)
+        CompressedTuple::get_mut::<T, 1>(&raw mut (*this).size_alloc)
     }
 
     #[inline]
@@ -127,9 +122,9 @@ impl<T: Copy, const N: usize> FixedArrayStorage<T, N> {
     #[inline]
     pub unsafe fn initialize_data<const M: usize>(this: *mut Self) -> *mut T {
         if Self::using_inlined_storage::<M>(Self::size(this)) {
-            NonEmptyInlinedStorage::<T, N>::data(this as *mut NonEmptyInlinedStorage<T, N>)
+            NonEmptyInlinedStorage::data(this as *mut NonEmptyInlinedStorage<T, N>)
         } else {
-            allocator_traits::<allocator<T>>::allocate::<T>(Self::alloc(this), Self::size(this))
+            allocator_traits::allocate::<T>(Self::alloc(this), Self::size(this))
         }
     }
 }
@@ -151,26 +146,26 @@ impl<T: Copy, const N: usize> FixedArray<T, N> {
     where
         allocator_traits<allocator<T>>: Construct<allocator<T>, T>,
     {
-        FixedArrayStorage::<T, N>::construct::<M>(&raw mut (*this).storage, n, a);
+        FixedArrayStorage::construct::<M>(&raw mut (*this).storage, n, a);
         if Self::default_constructor_is_non_trivial::<K>() {
-            construct_range::<T>(
-                FixedArrayStorage::<T, N>::alloc(&raw mut (*this).storage),
-                FixedArrayStorage::<T, N>::begin(&raw const (*this).storage),
-                FixedArrayStorage::<T, N>::end(&raw const (*this).storage),
+            construct_range(
+                FixedArrayStorage::alloc(&raw mut (*this).storage),
+                FixedArrayStorage::begin(&raw const (*this).storage),
+                FixedArrayStorage::end(&raw const (*this).storage),
             );
         }
     }
 
     #[inline]
     pub unsafe fn destroy<const M: usize>(this: *mut Self) {
-        FixedArrayStorage::<T, N>::destroy::<M>(&raw mut (*this).storage);
+        FixedArrayStorage::destroy::<M>(&raw mut (*this).storage);
     }
 
     /// Overload of FixedArray::data() to return a T* pointer to elements of the
     /// fixed array. This pointer can be used to access and modify the contained
     /// elements.
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut T { FixedArrayStorage::<T, N>::begin(&raw const (*this).storage) }
+    pub unsafe fn data(this: *mut Self) -> *mut T { FixedArrayStorage::begin(&raw const (*this).storage) }
 }
 
 impl FixedArray<i32, 128> {
@@ -180,11 +175,11 @@ impl FixedArray<i32, 128> {
     /// Creates an array initialized with `n` copies of `val`.
     #[inline]
     pub unsafe fn construct_with_val(this: *mut Self, n: usize, val: *const i32, a: allocator<i32>) {
-        FixedArrayStorage::<i32, 128>::construct::<{ Self::INLINE_ELEMENTS }>(&raw mut (*this).storage, n, a);
+        FixedArrayStorage::construct::<{ Self::INLINE_ELEMENTS }>(&raw mut (*this).storage, n, a);
         memory::construct_range(
-            FixedArrayStorage::<i32, 128>::alloc(&raw mut (*this).storage),
-            FixedArrayStorage::<i32, 128>::begin(&raw const (*this).storage),
-            FixedArrayStorage::<i32, 128>::end(&raw const (*this).storage),
+            FixedArrayStorage::alloc(&raw mut (*this).storage),
+            FixedArrayStorage::begin(&raw const (*this).storage),
+            FixedArrayStorage::end(&raw const (*this).storage),
             val,
         );
     }
@@ -203,20 +198,20 @@ impl FixedArray<string_view, 17> {
 impl rt::Destroy for FixedArray<i32, 128> {
     #[inline(always)]
     unsafe fn destroy(this: *mut FixedArray<i32, 128>) {
-        FixedArray::<i32, 128>::destroy::<{ FixedArray::<i32, 128>::INLINE_ELEMENTS }>(this)
+        FixedArray::destroy::<{ FixedArray::<i32, 128>::INLINE_ELEMENTS }>(this)
     }
 }
 
 impl rt::Destroy for FixedArray<InstCond, 64> {
     #[inline(always)]
     unsafe fn destroy(this: *mut FixedArray<InstCond, 64>) {
-        FixedArray::<InstCond, 64>::destroy::<{ FixedArray::<InstCond, 64>::INLINE_ELEMENTS }>(this)
+        FixedArray::destroy::<{ FixedArray::<InstCond, 64>::INLINE_ELEMENTS }>(this)
     }
 }
 
 impl rt::Destroy for FixedArray<string_view, 17> {
     #[inline(always)]
     unsafe fn destroy(this: *mut FixedArray<string_view, 17>) {
-        FixedArray::<string_view, 17>::destroy::<{ FixedArray::<string_view, 17>::INLINE_ELEMENTS }>(this)
+        FixedArray::destroy::<{ FixedArray::<string_view, 17>::INLINE_ELEMENTS }>(this)
     }
 }

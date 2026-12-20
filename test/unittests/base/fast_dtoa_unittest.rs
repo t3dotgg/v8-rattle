@@ -27,6 +27,7 @@
 //
 // From test/unittests/base/fast-dtoa-unittest.cc
 
+use std::ptr;
 use crate::imports::strcmp;
 use crate::lib::memory::{
     UniquePtrFastDtoaTestFastDtoaGayPrecisionTest, UniquePtrFastDtoaTestFastDtoaGayShortestTest,
@@ -72,7 +73,7 @@ pub struct FastDtoaTestFastDtoaShortestVariousDoublesTest {
 impl FastDtoaTestFastDtoaShortestVariousDoublesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
-        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let buffer = Vector::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;
         let min_double: f64 = 5e-324;
@@ -80,7 +81,7 @@ impl FastDtoaTestFastDtoaShortestVariousDoublesTest {
             min_double,
             FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -92,7 +93,7 @@ impl FastDtoaTestFastDtoaShortestVariousDoublesTest {
             max_double,
             FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -107,7 +108,7 @@ impl FastDtoaTestFastDtoaShortestVariousDoublesTest {
             4294967272.0,
             FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -118,7 +119,7 @@ impl FastDtoaTestFastDtoaShortestVariousDoublesTest {
             4.1855804968213567e298,
             FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -133,7 +134,7 @@ impl FastDtoaTestFastDtoaShortestVariousDoublesTest {
             5.5626846462680035e-309,
             FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -148,7 +149,7 @@ impl FastDtoaTestFastDtoaShortestVariousDoublesTest {
             2147483648.0,
             FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -159,7 +160,7 @@ impl FastDtoaTestFastDtoaShortestVariousDoublesTest {
             3.5844466002796428e+298,
             FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -178,7 +179,7 @@ impl FastDtoaTestFastDtoaShortestVariousDoublesTest {
             v,
             FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -196,7 +197,7 @@ impl FastDtoaTestFastDtoaShortestVariousDoublesTest {
             v,
             FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -215,7 +216,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FastDtoaShortestVariousDoubles".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 54)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), 54), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), 54), UniquePtrFastDtoaTestFastDtoaShortestVariousDoublesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FastDtoaTestFastDtoaShortestVariousDoublesTest>, UniquePtrFastDtoaTestFastDtoaShortestVariousDoublesTest>(TestFactoryImpl::<FastDtoaTestFastDtoaShortestVariousDoublesTest>::new_fast_dtoa_test_fast_dtoa_shortest_various_doubles_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FastDtoaShortestVariousDoubles".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 54)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), 54), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), 54), UniquePtrFastDtoaTestFastDtoaShortestVariousDoublesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFastDtoaTestFastDtoaShortestVariousDoublesTest>(TestFactoryImpl::<FastDtoaTestFastDtoaShortestVariousDoublesTest>::new_fast_dtoa_test_fast_dtoa_shortest_various_doubles_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -245,7 +246,7 @@ pub static FAST_DTOA_TEST_FAST_DTOA_SHORTEST_VARIOUS_DOUBLES_TEST_VTABLE: rt::Co
     rt::VTable<FastDtoaTestFastDtoaShortestVariousDoublesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FastDtoaTestFastDtoaShortestVariousDoublesTestVtable {
         destroy: FastDtoaTestFastDtoaShortestVariousDoublesTest::destroy,
         delete: |p0| unsafe {
@@ -268,14 +269,14 @@ pub struct FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
 impl FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
-        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let buffer = Vector::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;
         let mut status = fast_dtoa(
             1.0,
             FastDtoaMode::FAST_DTOA_PRECISION,
             3,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -288,7 +289,7 @@ impl FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
             1.5,
             FastDtoaMode::FAST_DTOA_PRECISION,
             10,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -303,7 +304,7 @@ impl FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
             min_double,
             FastDtoaMode::FAST_DTOA_PRECISION,
             5,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -315,7 +316,7 @@ impl FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
             max_double,
             FastDtoaMode::FAST_DTOA_PRECISION,
             7,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -326,7 +327,7 @@ impl FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
             4294967272.0,
             FastDtoaMode::FAST_DTOA_PRECISION,
             14,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -344,7 +345,7 @@ impl FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
             4.1855804968213567e298,
             FastDtoaMode::FAST_DTOA_PRECISION,
             17,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -359,7 +360,7 @@ impl FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
             5.5626846462680035e-309,
             FastDtoaMode::FAST_DTOA_PRECISION,
             1,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -370,7 +371,7 @@ impl FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
             2147483648.0,
             FastDtoaMode::FAST_DTOA_PRECISION,
             5,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -381,7 +382,7 @@ impl FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
             3.5844466002796428e+298,
             FastDtoaMode::FAST_DTOA_PRECISION,
             10,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -396,7 +397,7 @@ impl FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
             v,
             FastDtoaMode::FAST_DTOA_PRECISION,
             17,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -413,7 +414,7 @@ impl FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
             v,
             FastDtoaMode::FAST_DTOA_PRECISION,
             17,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -431,7 +432,7 @@ impl FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
             v,
             FastDtoaMode::FAST_DTOA_PRECISION,
             18,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -447,7 +448,7 @@ impl FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
             v,
             FastDtoaMode::FAST_DTOA_PRECISION,
             4,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -462,7 +463,7 @@ pub static FAST_DTOA_TEST_FAST_DTOA_PRECISION_VARIOUS_DOUBLES_TEST_TEST_INFO: rt
 
 pub unsafe fn start_fast_dtoa_test_fast_dtoa_precision_various_doubles_test_test_info() {
     *FAST_DTOA_TEST_FAST_DTOA_PRECISION_VARIOUS_DOUBLES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FastDtoaPrecisionVariousDoubles".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 121)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), 121), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), 121), UniquePtrFastDtoaTestFastDtoaPrecisionVariousDoublesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FastDtoaTestFastDtoaPrecisionVariousDoublesTest>, UniquePtrFastDtoaTestFastDtoaPrecisionVariousDoublesTest>(TestFactoryImpl::<FastDtoaTestFastDtoaPrecisionVariousDoublesTest>::new_fast_dtoa_test_fast_dtoa_precision_various_doubles_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FastDtoaPrecisionVariousDoubles".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 121)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), 121), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), 121), UniquePtrFastDtoaTestFastDtoaPrecisionVariousDoublesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFastDtoaTestFastDtoaPrecisionVariousDoublesTest>(TestFactoryImpl::<FastDtoaTestFastDtoaPrecisionVariousDoublesTest>::new_fast_dtoa_test_fast_dtoa_precision_various_doubles_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -492,7 +493,7 @@ pub static FAST_DTOA_TEST_FAST_DTOA_PRECISION_VARIOUS_DOUBLES_TEST_VTABLE: rt::C
     rt::VTable<FastDtoaTestFastDtoaPrecisionVariousDoublesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FastDtoaTestFastDtoaPrecisionVariousDoublesTestVtable {
         destroy: FastDtoaTestFastDtoaPrecisionVariousDoublesTest::destroy,
         delete: |p0| unsafe {
@@ -515,7 +516,7 @@ pub struct FastDtoaTestFastDtoaGayShortestTest {
 impl FastDtoaTestFastDtoaGayShortestTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
-        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let buffer = Vector::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut status = false;
         let mut length: i32 = 0;
         let mut point: i32 = 0;
@@ -533,7 +534,7 @@ impl FastDtoaTestFastDtoaGayShortestTest {
                     v,
                     FastDtoaMode::FAST_DTOA_SHORTEST,
                     0,
-                    <span<i8>>::from_r(buffer),
+                    <span<i8>>::from_value(buffer),
                     &raw mut length,
                     &raw mut point,
                 );
@@ -565,7 +566,7 @@ pub static FAST_DTOA_TEST_FAST_DTOA_GAY_SHORTEST_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_fast_dtoa_test_fast_dtoa_gay_shortest_test_test_info() {
     *FAST_DTOA_TEST_FAST_DTOA_GAY_SHORTEST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FastDtoaGayShortest".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 221)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), 221), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), 221), UniquePtrFastDtoaTestFastDtoaGayShortestTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FastDtoaTestFastDtoaGayShortestTest>, UniquePtrFastDtoaTestFastDtoaGayShortestTest>(TestFactoryImpl::<FastDtoaTestFastDtoaGayShortestTest>::new_fast_dtoa_test_fast_dtoa_gay_shortest_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FastDtoaGayShortest".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 221)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), 221), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), 221), UniquePtrFastDtoaTestFastDtoaGayShortestTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFastDtoaTestFastDtoaGayShortestTest>(TestFactoryImpl::<FastDtoaTestFastDtoaGayShortestTest>::new_fast_dtoa_test_fast_dtoa_gay_shortest_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -595,7 +596,7 @@ pub static FAST_DTOA_TEST_FAST_DTOA_GAY_SHORTEST_TEST_VTABLE: rt::Const<(
     rt::VTable<FastDtoaTestFastDtoaGayShortestTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FastDtoaTestFastDtoaGayShortestTestVtable {
         destroy: FastDtoaTestFastDtoaGayShortestTest::destroy,
         delete: |p0| unsafe {
@@ -618,7 +619,7 @@ pub struct FastDtoaTestFastDtoaGayPrecisionTest {
 impl FastDtoaTestFastDtoaGayPrecisionTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
-        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let buffer = Vector::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut status = false;
         let mut length: i32 = 0;
         let mut point: i32 = 0;
@@ -642,7 +643,7 @@ impl FastDtoaTestFastDtoaGayPrecisionTest {
                     v,
                     FastDtoaMode::FAST_DTOA_PRECISION,
                     number_digits,
-                    <span<i8>>::from_r(buffer),
+                    <span<i8>>::from_value(buffer),
                     &raw mut length,
                     &raw mut point,
                 );
@@ -680,7 +681,7 @@ pub static FAST_DTOA_TEST_FAST_DTOA_GAY_PRECISION_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_fast_dtoa_test_fast_dtoa_gay_precision_test_test_info() {
     *FAST_DTOA_TEST_FAST_DTOA_GAY_PRECISION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FastDtoaGayPrecision".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 249)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), 249), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), 249), UniquePtrFastDtoaTestFastDtoaGayPrecisionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FastDtoaTestFastDtoaGayPrecisionTest>, UniquePtrFastDtoaTestFastDtoaGayPrecisionTest>(TestFactoryImpl::<FastDtoaTestFastDtoaGayPrecisionTest>::new_fast_dtoa_test_fast_dtoa_gay_precision_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FastDtoaGayPrecision".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 249)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), 249), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(), 249), UniquePtrFastDtoaTestFastDtoaGayPrecisionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFastDtoaTestFastDtoaGayPrecisionTest>(TestFactoryImpl::<FastDtoaTestFastDtoaGayPrecisionTest>::new_fast_dtoa_test_fast_dtoa_gay_precision_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -710,7 +711,7 @@ pub static FAST_DTOA_TEST_FAST_DTOA_GAY_PRECISION_TEST_VTABLE: rt::Const<(
     rt::VTable<FastDtoaTestFastDtoaGayPrecisionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FastDtoaTestFastDtoaGayPrecisionTestVtable {
         destroy: FastDtoaTestFastDtoaGayPrecisionTest::destroy,
         delete: |p0| unsafe {

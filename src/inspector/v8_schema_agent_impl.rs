@@ -4,6 +4,7 @@
 //
 // From src/inspector/v8-schema-agent-impl.cc, src/inspector/v8-schema-agent-impl.h
 
+use std::ptr;
 use crate::gen_::src::inspector::protocol::Protocol::DictionaryValue;
 use crate::gen_::src::inspector::protocol::Schema::{Backend, Frontend};
 use crate::lib::memory::{Delete, default_delete, make_unique, unique_ptr};
@@ -41,7 +42,7 @@ pub struct V8SchemaAgentImplVtable {
 pub static V8_SCHEMA_AGENT_IMPL_VTABLE: rt::Const<(rt::VTable<V8SchemaAgentImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: V8SchemaAgentImplVtable {
             destroy: V8SchemaAgentImpl::destroy,
             delete: |p0| unsafe {
@@ -82,10 +83,8 @@ impl V8SchemaAgentImpl {
             rt::temp!(t, VectorDomain_2);
             rt::temp!(t_2, unique_ptr<VectorDomain_2, default_delete<VectorDomain_2>>);
             V8InspectorSessionImpl::supported_domains_impl(t.p(), (*this).m_session);
-            *t_2.p() = make_unique::<VectorDomain_2, unique_ptr<VectorDomain_2, default_delete<VectorDomain_2>>>(
-                VectorDomain_2::new_move(t.live()),
-            );
-            unique_ptr::<VectorDomain_2, default_delete<VectorDomain_2>>::assign_move_vector(result, t_2.live());
+            *t_2.p() = make_unique(VectorDomain_2::new_move(t.live()));
+            unique_ptr::assign_move_vector(result, t_2.live());
         }
         DispatchResponse::success(ret);
     }

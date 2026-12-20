@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/turboshaft-branch-combine-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrTurboshaftBranchCombineTestBranchCombineEffectLevelTest,
     UniquePtrTurboshaftBranchCombineTestBranchCombineFloat64ComparesTest,
@@ -83,7 +84,7 @@ impl TurboshaftBranchCombineTestBranchCombineWord32EqualZero1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with x == 0
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_zone(
+            m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32()
@@ -91,7 +92,7 @@ impl TurboshaftBranchCombineTestBranchCombineWord32EqualZero1Test {
         );
         let eq_constant: i32 = -1033;
         let ne_constant: i32 = 825118;
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
         let blocka = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         let blockb = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::branch_word32(
@@ -138,7 +139,7 @@ impl TurboshaftBranchCombineTestBranchCombineWord32EqualZero1Test {
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
             let expect: i32 = if a == 0 { eq_constant } else { ne_constant };
-            check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
+            check_eq!(expect, CallHelper::call_with_arg(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
         }
     }
 }
@@ -147,42 +148,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BranchCombineWord32EqualZero_1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                22,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
-                22,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
-                22,
-            ),
-            UniquePtrTurboshaftBranchCombineTestBranchCombineWord32EqualZero1Test::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineWord32EqualZero1Test>,
-                        UniquePtrTurboshaftBranchCombineTestBranchCombineWord32EqualZero1Test,
-                    >(TestFactoryImpl::<
-                        TurboshaftBranchCombineTestBranchCombineWord32EqualZero1Test,
-                    >::new_turboshaft_branch_combine_test_branch_combine_word32_equal_zero_1_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualZero_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 22)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 22), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 22), UniquePtrTurboshaftBranchCombineTestBranchCombineWord32EqualZero1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineWord32EqualZero1Test>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineWord32EqualZero1Test>::new_turboshaft_branch_combine_test_branch_combine_word32_equal_zero_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -215,7 +181,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_ZERO1_TEST
     rt::VTable<TurboshaftBranchCombineTestBranchCombineWord32EqualZero1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineWord32EqualZero1TestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineWord32EqualZero1Test::destroy,
         delete: |p0| unsafe {
@@ -242,13 +208,13 @@ impl TurboshaftBranchCombineTestBranchCombineWord32EqualZeroChainTest {
         let ne_constant: i32 = 815118;
         for k in 0..6i32 {
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_zone(
+                m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int32()
                 )
             );
-            let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
+            let p0 = RawMachineAssemblerTester::parameter(m, 0);
             let blocka = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
             let blockb = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
             let mut cond = V::<Word32>::from_op_index(p0);
@@ -305,7 +271,7 @@ impl TurboshaftBranchCombineTestBranchCombineWord32EqualZeroChainTest {
                 } else {
                     eq_constant
                 };
-                check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
+                check_eq!(expect, CallHelper::call_with_arg(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
             }
         }
     }
@@ -317,7 +283,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_ZERO_CHAIN
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_word32_equal_zero_chain_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_ZERO_CHAIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualZero_chain".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 43)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 43), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 43), UniquePtrTurboshaftBranchCombineTestBranchCombineWord32EqualZeroChainTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineWord32EqualZeroChainTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineWord32EqualZeroChainTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineWord32EqualZeroChainTest>::new_turboshaft_branch_combine_test_branch_combine_word32_equal_zero_chain_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualZero_chain".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 43)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 43), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 43), UniquePtrTurboshaftBranchCombineTestBranchCombineWord32EqualZeroChainTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineWord32EqualZeroChainTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineWord32EqualZeroChainTest>::new_turboshaft_branch_combine_test_branch_combine_word32_equal_zero_chain_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -350,7 +316,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_ZERO_CHAIN
     rt::VTable<TurboshaftBranchCombineTestBranchCombineWord32EqualZeroChainTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineWord32EqualZeroChainTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineWord32EqualZeroChainTest::destroy,
         delete: |p0| unsafe {
@@ -374,7 +340,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32LessThanZero1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with x < 0
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_zone(
+            m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32()
@@ -382,7 +348,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32LessThanZero1Test {
         );
         let eq_constant: i32 = -1433;
         let ne_constant: i32 = 845118;
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
         let blocka = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         let blockb = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::branch_word32(
@@ -429,7 +395,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32LessThanZero1Test {
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
             let expect: i32 = if a < 0 { eq_constant } else { ne_constant };
-            check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
+            check_eq!(expect, CallHelper::call_with_arg(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
         }
     }
 }
@@ -440,7 +406,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_LESS_THAN_ZERO_1_
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_int32_less_than_zero_1_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_LESS_THAN_ZERO_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32LessThanZero_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 71)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 71), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 71), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32LessThanZero1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineInt32LessThanZero1Test>, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32LessThanZero1Test>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32LessThanZero1Test>::new_turboshaft_branch_combine_test_branch_combine_int32_less_than_zero_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32LessThanZero_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 71)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 71), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 71), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32LessThanZero1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32LessThanZero1Test>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32LessThanZero1Test>::new_turboshaft_branch_combine_test_branch_combine_int32_less_than_zero_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -473,7 +439,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_LESS_THAN_ZERO1_T
     rt::VTable<TurboshaftBranchCombineTestBranchCombineInt32LessThanZero1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineInt32LessThanZero1TestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineInt32LessThanZero1Test::destroy,
         delete: |p0| unsafe {
@@ -497,7 +463,7 @@ impl TurboshaftBranchCombineTestBranchCombineUint32LessThan100_1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with x < 100
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_zone(
+            m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32()
@@ -505,7 +471,7 @@ impl TurboshaftBranchCombineTestBranchCombineUint32LessThan100_1Test {
         );
         let eq_constant: i32 = 1471;
         let ne_constant: i32 = 88845718;
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
         let blocka = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         let blockb = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::branch_word32(
@@ -562,42 +528,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN100_1_T
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_uint32_less_than100_1_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN100_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BranchCombineUint32LessThan100_1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                92,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
-                92,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
-                92,
-            ),
-            UniquePtrTurboshaftBranchCombineTestBranchCombineUint32LessThan100_1Test::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineUint32LessThan100_1Test>,
-                        UniquePtrTurboshaftBranchCombineTestBranchCombineUint32LessThan100_1Test,
-                    >(TestFactoryImpl::<
-                        TurboshaftBranchCombineTestBranchCombineUint32LessThan100_1Test,
-                    >::new_turboshaft_branch_combine_test_branch_combine_uint32_less_than100_1_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32LessThan100_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 92)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 92), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 92), UniquePtrTurboshaftBranchCombineTestBranchCombineUint32LessThan100_1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineUint32LessThan100_1Test>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUint32LessThan100_1Test>::new_turboshaft_branch_combine_test_branch_combine_uint32_less_than100_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -630,7 +561,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN100_1_T
     rt::VTable<TurboshaftBranchCombineTestBranchCombineUint32LessThan100_1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineUint32LessThan100_1TestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineUint32LessThan100_1Test::destroy,
         delete: |p0| unsafe {
@@ -654,7 +585,7 @@ impl TurboshaftBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with x <= 100
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_zone(
+            m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32()
@@ -662,7 +593,7 @@ impl TurboshaftBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test {
         );
         let eq_constant: i32 = 1479;
         let ne_constant: i32 = 77845719;
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
         let blocka = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         let blockb = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::branch_word32(
@@ -720,7 +651,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN_OR_EQU
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_uint32_less_than_or_equal100_1_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN_OR_EQUAL100_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32LessThanOrEqual100_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 113), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 113), UniquePtrTurboshaftBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test>, UniquePtrTurboshaftBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test>::new_turboshaft_branch_combine_test_branch_combine_uint32_less_than_or_equal100_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32LessThanOrEqual100_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 113), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 113), UniquePtrTurboshaftBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test>::new_turboshaft_branch_combine_test_branch_combine_uint32_less_than_or_equal100_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -753,7 +684,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN_OR_EQU
     rt::VTable<TurboshaftBranchCombineTestBranchCombineUint32LessThanOrEqual100_1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineUint32LessThanOrEqual100_1TestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test::destroy,
         delete: |p0| unsafe {
@@ -777,7 +708,7 @@ impl TurboshaftBranchCombineTestBranchCombineZeroLessThanInt32_1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with 0 < x
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_zone(
+            m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32()
@@ -785,7 +716,7 @@ impl TurboshaftBranchCombineTestBranchCombineZeroLessThanInt32_1Test {
         );
         let eq_constant: i32 = -2033;
         let ne_constant: i32 = 225118;
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
         let blocka = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         let blockb = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::branch_word32(
@@ -832,7 +763,7 @@ impl TurboshaftBranchCombineTestBranchCombineZeroLessThanInt32_1Test {
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
             let expect: i32 = if 0 < a { eq_constant } else { ne_constant };
-            check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
+            check_eq!(expect, CallHelper::call_with_arg(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
         }
     }
 }
@@ -843,7 +774,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_ZERO_LESS_THAN_INT32_1_
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_zero_less_than_int32_1_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_ZERO_LESS_THAN_INT32_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineZeroLessThanInt32_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 134)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 134), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 134), UniquePtrTurboshaftBranchCombineTestBranchCombineZeroLessThanInt32_1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineZeroLessThanInt32_1Test>, UniquePtrTurboshaftBranchCombineTestBranchCombineZeroLessThanInt32_1Test>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineZeroLessThanInt32_1Test>::new_turboshaft_branch_combine_test_branch_combine_zero_less_than_int32_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineZeroLessThanInt32_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 134)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 134), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 134), UniquePtrTurboshaftBranchCombineTestBranchCombineZeroLessThanInt32_1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineZeroLessThanInt32_1Test>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineZeroLessThanInt32_1Test>::new_turboshaft_branch_combine_test_branch_combine_zero_less_than_int32_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -876,7 +807,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_ZERO_LESS_THAN_INT32_1_
     rt::VTable<TurboshaftBranchCombineTestBranchCombineZeroLessThanInt32_1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineZeroLessThanInt32_1TestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineZeroLessThanInt32_1Test::destroy,
         delete: |p0| unsafe {
@@ -900,7 +831,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32GreaterThanZero1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with x > 0
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_zone(
+            m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32()
@@ -908,7 +839,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32GreaterThanZero1Test {
         );
         let eq_constant: i32 = -1073;
         let ne_constant: i32 = 825178;
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
         let blocka = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         let blockb = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::branch_word32(
@@ -916,7 +847,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32GreaterThanZero1Test {
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
             RawMachineAssemblerTester::<i32>::int32_greater_than(
                 m,
-                V::<Word32>::from_op_index(p0),
+                V::from_op_index(p0),
                 AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
                     &raw mut (*m).base_assembler.base_reducer_stack
                         as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -952,7 +883,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32GreaterThanZero1Test {
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
             let expect: i32 = if a > 0 { eq_constant } else { ne_constant };
-            check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
+            check_eq!(expect, CallHelper::call_with_arg(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
         }
     }
 }
@@ -963,7 +894,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_GREATER_THAN_ZERO
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_int32_greater_than_zero_1_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_GREATER_THAN_ZERO_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32GreaterThanZero_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 155)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 155), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 155), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32GreaterThanZero1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineInt32GreaterThanZero1Test>, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32GreaterThanZero1Test>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32GreaterThanZero1Test>::new_turboshaft_branch_combine_test_branch_combine_int32_greater_than_zero_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32GreaterThanZero_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 155)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 155), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 155), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32GreaterThanZero1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32GreaterThanZero1Test>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32GreaterThanZero1Test>::new_turboshaft_branch_combine_test_branch_combine_int32_greater_than_zero_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -996,7 +927,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_GREATER_THAN_ZERO
     rt::VTable<TurboshaftBranchCombineTestBranchCombineInt32GreaterThanZero1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineInt32GreaterThanZero1TestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineInt32GreaterThanZero1Test::destroy,
         delete: |p0| unsafe {
@@ -1020,7 +951,7 @@ impl TurboshaftBranchCombineTestBranchCombineWord32EqualPTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with an Word32Equal.
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
@@ -1029,8 +960,8 @@ impl TurboshaftBranchCombineTestBranchCombineWord32EqualPTest {
         );
         let eq_constant: i32 = -1035;
         let ne_constant: i32 = 825018;
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let blocka = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         let blockb = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::branch_word32(
@@ -1075,7 +1006,7 @@ impl TurboshaftBranchCombineTestBranchCombineWord32EqualPTest {
                 let expect: i32 = if a == b { eq_constant } else { ne_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -1088,7 +1019,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_P_TEST_TES
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_word32_equal_p_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_P_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualP".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 176)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 176), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 176), UniquePtrTurboshaftBranchCombineTestBranchCombineWord32EqualPTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineWord32EqualPTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineWord32EqualPTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineWord32EqualPTest>::new_turboshaft_branch_combine_test_branch_combine_word32_equal_p_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualP".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 176)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 176), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 176), UniquePtrTurboshaftBranchCombineTestBranchCombineWord32EqualPTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineWord32EqualPTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineWord32EqualPTest>::new_turboshaft_branch_combine_test_branch_combine_word32_equal_p_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1120,7 +1051,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_P_TEST_VTA
     rt::VTable<TurboshaftBranchCombineTestBranchCombineWord32EqualPTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineWord32EqualPTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineWord32EqualPTest::destroy,
         delete: |p0| unsafe {
@@ -1148,7 +1079,7 @@ impl TurboshaftBranchCombineTestBranchCombineWord32EqualITest {
             let range = ValueHelper::int32_vector();
             for a in rt::values(range.begin(), range.end()) {
                 rt::object!(
-                    m = RawMachineAssemblerTester::<i32>::construct_zone(
+                    m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Int32()
@@ -1160,7 +1091,7 @@ impl TurboshaftBranchCombineTestBranchCombineWord32EqualITest {
                     a,
                 )
                 .base;
-                let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
+                let p1 = RawMachineAssemblerTester::parameter(m, 0);
                 let blocka = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
                 let blockb = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
                 if left == 1 {
@@ -1218,7 +1149,7 @@ impl TurboshaftBranchCombineTestBranchCombineWord32EqualITest {
                 let range_2 = ValueHelper::int32_vector();
                 for b in rt::values(range_2.begin(), range_2.end()) {
                     let expect: i32 = if a == b { eq_constant } else { ne_constant };
-                    check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, b), c"expect == m.Call(b)");
+                    check_eq!(expect, CallHelper::call_with_arg(m as *mut CallHelper<i32>, b), c"expect == m.Call(b)");
                 }
             }
         }
@@ -1230,7 +1161,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_I_TEST_TES
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_word32_equal_i_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_I_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 200)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 200), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 200), UniquePtrTurboshaftBranchCombineTestBranchCombineWord32EqualITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineWord32EqualITest>, UniquePtrTurboshaftBranchCombineTestBranchCombineWord32EqualITest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineWord32EqualITest>::new_turboshaft_branch_combine_test_branch_combine_word32_equal_i_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualI".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 200)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 200), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 200), UniquePtrTurboshaftBranchCombineTestBranchCombineWord32EqualITest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineWord32EqualITest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineWord32EqualITest>::new_turboshaft_branch_combine_test_branch_combine_word32_equal_i_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1262,7 +1193,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_I_TEST_VTA
     rt::VTable<TurboshaftBranchCombineTestBranchCombineWord32EqualITestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineWord32EqualITestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineWord32EqualITest::destroy,
         delete: |p0| unsafe {
@@ -1288,15 +1219,15 @@ impl TurboshaftBranchCombineTestBranchCombineInt32CmpPTest {
         let ne_constant: i32 = 725018;
         for op in 0..2i32 {
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_isolate(
+                m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int32(),
                     MachineType::Int32()
                 )
             );
-            let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-            let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+            let p0 = RawMachineAssemblerTester::parameter(m, 0);
+            let p1 = RawMachineAssemblerTester::parameter(m, 1);
             let blocka = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
             let blockb = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
             if op == 0 {
@@ -1364,7 +1295,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32CmpPTest {
                     }
                     check_eq!(
                         expect,
-                        CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                        CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                         c"expect == m.Call(a, b)"
                     );
                 }
@@ -1378,40 +1309,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_P_TEST_TEST_I
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_int32_cmp_p_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_P_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BranchCombineInt32CmpP".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                228,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
-                228,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
-                228,
-            ),
-            UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpPTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineInt32CmpPTest>,
-                    UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpPTest,
-                >(TestFactoryImpl::<
-                    TurboshaftBranchCombineTestBranchCombineInt32CmpPTest,
-                >::new_turboshaft_branch_combine_test_branch_combine_int32_cmp_p_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpP".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 228)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 228), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 228), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpPTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpPTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32CmpPTest>::new_turboshaft_branch_combine_test_branch_combine_int32_cmp_p_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1443,7 +1341,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_P_TEST_VTABLE
     rt::VTable<TurboshaftBranchCombineTestBranchCombineInt32CmpPTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineInt32CmpPTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineInt32CmpPTest::destroy,
         delete: |p0| unsafe {
@@ -1471,7 +1369,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32CmpITest {
             let range = ValueHelper::int32_vector();
             for a in rt::values(range.begin(), range.end()) {
                 rt::object!(
-                    m = RawMachineAssemblerTester::<i32>::construct_zone(
+                    m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Int32()
@@ -1483,7 +1381,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32CmpITest {
                     a,
                 )
                 .base;
-                let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
+                let p1 = RawMachineAssemblerTester::parameter(m, 0);
                 let blocka = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
                 let blockb = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
                 if op == 0 {
@@ -1535,7 +1433,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32CmpITest {
                     if op == 1 {
                         expect = if a <= b { eq_constant } else { ne_constant };
                     }
-                    check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, b), c"expect == m.Call(b)");
+                    check_eq!(expect, CallHelper::call_with_arg(m as *mut CallHelper<i32>, b), c"expect == m.Call(b)");
                 }
             }
         }
@@ -1547,40 +1445,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_I_TEST_TEST_I
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_int32_cmp_i_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_I_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BranchCombineInt32CmpI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                257,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
-                257,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
-                257,
-            ),
-            UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpITest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineInt32CmpITest>,
-                    UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpITest,
-                >(TestFactoryImpl::<
-                    TurboshaftBranchCombineTestBranchCombineInt32CmpITest,
-                >::new_turboshaft_branch_combine_test_branch_combine_int32_cmp_i_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpI".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 257)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 257), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 257), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpITest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpITest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32CmpITest>::new_turboshaft_branch_combine_test_branch_combine_int32_cmp_i_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1612,7 +1477,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_I_TEST_VTABLE
     rt::VTable<TurboshaftBranchCombineTestBranchCombineInt32CmpITestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineInt32CmpITestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineInt32CmpITest::destroy,
         delete: |p0| unsafe {
@@ -1652,15 +1517,7 @@ impl CmpMaterializeBoolGen {
     pub unsafe fn gen_(this: *mut Self, m: *mut RawMachineAssemblerTester<i32>, a: OpIndex, b: OpIndex) {
         let mut cond = (*this)
             .w
-            .make_node_ptr(
-                if m.is_null() {
-                    std::ptr::null_mut::<AssemblerLoadStoreSimplificationReducer_2>()
-                } else {
-                    &raw mut (*m).base_assembler
-                },
-                a,
-                b,
-            )
+            .make_node_ptr(if m.is_null() { ptr::null_mut() } else { &raw mut (*m).base_assembler }, a, b)
             .base;
         if (*this).invert {
             cond = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_equal(
@@ -1705,7 +1562,7 @@ pub struct CmpMaterializeBoolGenVtable {
 pub static CMP_MATERIALIZE_BOOL_GEN_VTABLE: rt::Const<(rt::VTable<CmpMaterializeBoolGenVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CmpMaterializeBoolGenVtable {
             gen_: |p0, p1, p2, p3| unsafe {
                 CmpMaterializeBoolGen::gen_(p0, p1, rt::same_bytes(p2), rt::same_bytes(p3))
@@ -1753,15 +1610,8 @@ impl CmpBranchGen {
     pub unsafe fn gen_(this: *mut Self, m: *mut RawMachineAssemblerTester<i32>, a: OpIndex, b: OpIndex) {
         let blocka = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         let blockb = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
-        let mut cond = (*this).w.make_node_ptr(
-            if m.is_null() {
-                std::ptr::null_mut::<AssemblerLoadStoreSimplificationReducer_2>()
-            } else {
-                &raw mut (*m).base_assembler
-            },
-            a,
-            b,
-        );
+        let mut cond =
+            (*this).w.make_node_ptr(if m.is_null() { ptr::null_mut() } else { &raw mut (*m).base_assembler }, a, b);
         if (*this).invert {
             cond = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_equal(
                 &raw mut (*m).base_assembler.base_reducer_stack
@@ -1853,7 +1703,7 @@ pub struct CmpBranchGenVtable {
 
 pub static CMP_BRANCH_GEN_VTABLE: rt::Const<(rt::VTable<CmpBranchGenVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CmpBranchGenVtable {
         gen_: |p0, p1, p2, p3| unsafe { CmpBranchGen::gen_(p0, p1, rt::same_bytes(p2), rt::same_bytes(p3)) },
         expected: CmpBranchGen::expected,
@@ -1894,7 +1744,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHA
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_materialized_test_test_info()
  {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_MATERIALIZED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_materialized".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 345)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 345), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 345), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest>::new_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_materialized_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_materialized".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 345)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 345), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 345), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest>::new_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_materialized_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1928,7 +1778,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHA
     rt::Const<(rt::VTable<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTestVtable {
             destroy: TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest::destroy,
             delete: |p0| unsafe {
@@ -1971,7 +1821,7 @@ pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_
  {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERTED_MATERIALIZED_TEST_TEST_INFO
         .start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_inverted_materialized".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 354)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 354), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 354), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest>::new_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverted_materialized_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_inverted_materialized".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 354)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 354), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 354), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest>::new_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverted_materialized_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2004,7 +1854,7 @@ pub struct TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverte
 }
 
 pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERTED_MATERIALIZED_TEST_VTABLE: rt::Const<(rt::VTable<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTestVtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTestVtable { destroy: TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest::destroy, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTestVtable { destroy: TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest::destroy, delete: |p0| unsafe {
         TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest::destroy(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
@@ -2044,7 +1894,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHA
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_true_test_test_info()
  {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_TRUE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_branch_true".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 363)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 363), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 363), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest>::new_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_true_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_branch_true".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 363)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 363), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 363), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest>::new_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_true_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2078,7 +1928,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHA
     (rt::VTable<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest::destroy,
         delete: |p0| unsafe {
@@ -2126,7 +1976,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHA
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_false_test_test_info()
  {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_FALSE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_branch_false".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 372)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 372), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 372), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest>::new_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_false_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_branch_false".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 372)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 372), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 372), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest>::new_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_false_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2160,7 +2010,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHA
     rt::Const<(rt::VTable<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTestVtable {
             destroy: TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest::destroy,
             delete: |p0| unsafe {
@@ -2208,7 +2058,7 @@ pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_
  {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE_BRANCH_TRUE_TEST_TEST_INFO
         .start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_inverse_branch_true".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 381)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 381), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 381), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest>::new_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverse_branch_true_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_inverse_branch_true".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 381)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 381), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 381), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest>::new_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverse_branch_true_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2242,7 +2092,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHA
     rt::Const<(rt::VTable<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTestVtable {
             destroy: TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest::destroy,
             delete: |p0| unsafe {
@@ -2290,7 +2140,7 @@ pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_
  {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE_BRANCH_FALSE_TEST_TEST_INFO
         .start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_inverse_branch_false".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 390)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 390), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 390), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest>::new_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverse_branch_false_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_inverse_branch_false".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 390)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 390), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 390), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest>::new_turboshaft_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverse_branch_false_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2324,7 +2174,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHA
     rt::Const<(rt::VTable<TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTestVtable {
             destroy: TurboshaftBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest::destroy,
             delete: |p0| unsafe {
@@ -2429,11 +2279,7 @@ impl TurboshaftBranchCombineTestBranchCombineFloat64ComparesTest {
                         } else {
                             ne_constant
                         };
-                        check_eq!(
-                            expected,
-                            CallHelper::<i32>::call(m as *mut CallHelper<i32>),
-                            c"expected == m.Call()"
-                        );
+                        check_eq!(expected, CallHelper::call(m as *mut CallHelper<i32>), c"expected == m.Call()");
                         j += 1;
                     }
                     i += 1;
@@ -2449,7 +2295,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_FLOAT64_COMPARES_TEST_T
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_float64_compares_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_FLOAT64_COMPARES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineFloat64Compares".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 398)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 398), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 398), UniquePtrTurboshaftBranchCombineTestBranchCombineFloat64ComparesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineFloat64ComparesTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineFloat64ComparesTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineFloat64ComparesTest>::new_turboshaft_branch_combine_test_branch_combine_float64_compares_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineFloat64Compares".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 398)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 398), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 398), UniquePtrTurboshaftBranchCombineTestBranchCombineFloat64ComparesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineFloat64ComparesTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineFloat64ComparesTest>::new_turboshaft_branch_combine_test_branch_combine_float64_compares_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2482,7 +2328,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_FLOAT64_COMPARES_TEST_V
     rt::VTable<TurboshaftBranchCombineTestBranchCombineFloat64ComparesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineFloat64ComparesTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineFloat64ComparesTest::destroy,
         delete: |p0| unsafe {
@@ -2586,7 +2432,7 @@ impl TurboshaftBranchCombineTestBranchCombineEffectLevelTest {
             )
             .base,
         );
-        check_eq!(42, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"42 == m.Call()");
+        check_eq!(42, CallHelper::call(m as *mut CallHelper<i32>), c"42 == m.Call()");
     }
 }
 
@@ -2595,40 +2441,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_EFFECT_LEVEL_TEST_TEST_
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_effect_level_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_EFFECT_LEVEL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BranchCombineEffectLevel".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                446,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
-                446,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
-                446,
-            ),
-            UniquePtrTurboshaftBranchCombineTestBranchCombineEffectLevelTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineEffectLevelTest>,
-                    UniquePtrTurboshaftBranchCombineTestBranchCombineEffectLevelTest,
-                >(TestFactoryImpl::<
-                    TurboshaftBranchCombineTestBranchCombineEffectLevelTest,
-                >::new_turboshaft_branch_combine_test_branch_combine_effect_level_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineEffectLevel".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 446)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 446), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 446), UniquePtrTurboshaftBranchCombineTestBranchCombineEffectLevelTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineEffectLevelTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineEffectLevelTest>::new_turboshaft_branch_combine_test_branch_combine_effect_level_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2660,7 +2473,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_EFFECT_LEVEL_TEST_VTABL
     rt::VTable<TurboshaftBranchCombineTestBranchCombineEffectLevelTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineEffectLevelTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineEffectLevelTest::destroy,
         delete: |p0| unsafe {
@@ -2685,15 +2498,15 @@ impl TurboshaftBranchCombineTestBranchCombineWord32AddLessThanZeroTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32()
             )
         );
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let add = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_add(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -2752,7 +2565,7 @@ impl TurboshaftBranchCombineTestBranchCombineWord32AddLessThanZeroTest {
                 let expect: i32 = if add_with_wraparound_i32(a, b) < 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -2766,7 +2579,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_ADD_LESS_THAN_ZE
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_word32_add_less_than_zero_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_ADD_LESS_THAN_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32AddLessThanZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 467)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 467), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 467), UniquePtrTurboshaftBranchCombineTestBranchCombineWord32AddLessThanZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineWord32AddLessThanZeroTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineWord32AddLessThanZeroTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineWord32AddLessThanZeroTest>::new_turboshaft_branch_combine_test_branch_combine_word32_add_less_than_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32AddLessThanZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 467)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 467), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 467), UniquePtrTurboshaftBranchCombineTestBranchCombineWord32AddLessThanZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineWord32AddLessThanZeroTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineWord32AddLessThanZeroTest>::new_turboshaft_branch_combine_test_branch_combine_word32_add_less_than_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2799,7 +2612,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_ADD_LESS_THAN_ZE
     rt::VTable<TurboshaftBranchCombineTestBranchCombineWord32AddLessThanZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineWord32AddLessThanZeroTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineWord32AddLessThanZeroTest::destroy,
         delete: |p0| unsafe {
@@ -2824,15 +2637,15 @@ impl TurboshaftBranchCombineTestBranchCombineWord32AddGreaterThanOrEqualZeroTest
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32()
             )
         );
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let add = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_add(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -2840,9 +2653,9 @@ impl TurboshaftBranchCombineTestBranchCombineWord32AddGreaterThanOrEqualZeroTest
             ConstOrV::<Word32, u32>::from_op_index(p1),
         )
         .base;
-        let compare = RawMachineAssemblerTester::<i32>::int32_greater_than_or_equal(
+        let compare = RawMachineAssemblerTester::int32_greater_than_or_equal(
             m,
-            V::<Word32>::from_op_index(add),
+            V::from_op_index(add),
             AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
                 &raw mut (*m).base_assembler.base_reducer_stack
                     as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -2888,7 +2701,7 @@ impl TurboshaftBranchCombineTestBranchCombineWord32AddGreaterThanOrEqualZeroTest
                 let expect: i32 = if add_with_wraparound_i32(a, b) >= 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -2902,7 +2715,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_ADD_GREATER_THAN
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_word32_add_greater_than_or_equal_zero_test_test_info()
 {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_ADD_GREATER_THAN_OR_EQUAL_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32AddGreaterThanOrEqualZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 495)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 495), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 495), UniquePtrTurboshaftBranchCombineTestBranchCombineWord32AddGreaterThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineWord32AddGreaterThanOrEqualZeroTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineWord32AddGreaterThanOrEqualZeroTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineWord32AddGreaterThanOrEqualZeroTest>::new_turboshaft_branch_combine_test_branch_combine_word32_add_greater_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32AddGreaterThanOrEqualZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 495)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 495), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 495), UniquePtrTurboshaftBranchCombineTestBranchCombineWord32AddGreaterThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineWord32AddGreaterThanOrEqualZeroTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineWord32AddGreaterThanOrEqualZeroTest>::new_turboshaft_branch_combine_test_branch_combine_word32_add_greater_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2935,7 +2748,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_ADD_GREATER_THAN
     (rt::VTable<TurboshaftBranchCombineTestBranchCombineWord32AddGreaterThanOrEqualZeroTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineWord32AddGreaterThanOrEqualZeroTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineWord32AddGreaterThanOrEqualZeroTest::destroy,
         delete: |p0| unsafe {
@@ -2960,15 +2773,15 @@ impl TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32()
             )
         );
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let add = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_add(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -2983,7 +2796,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest {
                     as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
                 0,
             ),
-            V::<Word32>::from_op_index(add),
+            V::from_op_index(add),
         );
         let blocka = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         let blockb = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
@@ -3024,7 +2837,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest {
                 let expect: i32 = if 0 > add_with_wraparound_i32(a, b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -3038,7 +2851,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_int32_zero_greater_than_add_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroGreaterThanAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 522)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 522), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 522), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest>::new_turboshaft_branch_combine_test_branch_combine_int32_zero_greater_than_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroGreaterThanAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 522)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 522), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 522), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest>::new_turboshaft_branch_combine_test_branch_combine_int32_zero_greater_than_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3071,7 +2884,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN
     rt::VTable<TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest::destroy,
         delete: |p0| unsafe {
@@ -3096,15 +2909,15 @@ impl TurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32()
             )
         );
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let add = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_add(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -3163,7 +2976,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest {
                 let expect: i32 = if 0 <= add_with_wraparound_i32(a, b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -3177,7 +2990,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_add_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroLessThanOrEqualAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 549)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 549), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 549), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest>::new_turboshaft_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroLessThanOrEqualAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 549)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 549), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 549), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest>::new_turboshaft_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3210,7 +3023,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR
     rt::VTable<TurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest::destroy,
         delete: |p0| unsafe {
@@ -3235,15 +3048,15 @@ impl TurboshaftBranchCombineTestBranchCombineUWord32AddLessThanOrEqualZeroTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32()
             )
         );
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let add = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_add(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -3303,7 +3116,7 @@ impl TurboshaftBranchCombineTestBranchCombineUWord32AddLessThanOrEqualZeroTest {
                 let expect: i32 = if a.wrapping_add(b) <= 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<u32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -3318,7 +3131,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_U_WORD32_ADD_LESS_THAN_
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_u_word32_add_less_than_or_equal_zero_test_test_info()
 {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_U_WORD32_ADD_LESS_THAN_OR_EQUAL_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUWord32AddLessThanOrEqualZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 577)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 577), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 577), UniquePtrTurboshaftBranchCombineTestBranchCombineUWord32AddLessThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineUWord32AddLessThanOrEqualZeroTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineUWord32AddLessThanOrEqualZeroTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUWord32AddLessThanOrEqualZeroTest>::new_turboshaft_branch_combine_test_branch_combine_u_word32_add_less_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUWord32AddLessThanOrEqualZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 577)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 577), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 577), UniquePtrTurboshaftBranchCombineTestBranchCombineUWord32AddLessThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineUWord32AddLessThanOrEqualZeroTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUWord32AddLessThanOrEqualZeroTest>::new_turboshaft_branch_combine_test_branch_combine_u_word32_add_less_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3351,7 +3164,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_U_WORD32_ADD_LESS_THAN_
     (rt::VTable<TurboshaftBranchCombineTestBranchCombineUWord32AddLessThanOrEqualZeroTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineUWord32AddLessThanOrEqualZeroTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineUWord32AddLessThanOrEqualZeroTest::destroy,
         delete: |p0| unsafe {
@@ -3376,15 +3189,15 @@ impl TurboshaftBranchCombineTestBranchCombineUWord32AddGreaterThanZeroTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32()
             )
         );
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let add = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_add(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -3392,9 +3205,9 @@ impl TurboshaftBranchCombineTestBranchCombineUWord32AddGreaterThanZeroTest {
             ConstOrV::<Word32, u32>::from_op_index(p1),
         )
         .base;
-        let compare = RawMachineAssemblerTester::<i32>::uint32_greater_than(
+        let compare = RawMachineAssemblerTester::uint32_greater_than(
             m,
-            V::<Word32>::from_op_index(add),
+            V::from_op_index(add),
             AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
                 &raw mut (*m).base_assembler.base_reducer_stack
                     as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -3440,7 +3253,7 @@ impl TurboshaftBranchCombineTestBranchCombineUWord32AddGreaterThanZeroTest {
                 let expect: i32 = if a.wrapping_add(b) > 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<u32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -3454,7 +3267,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_U_WORD32_ADD_GREATER_TH
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_u_word32_add_greater_than_zero_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_U_WORD32_ADD_GREATER_THAN_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUWord32AddGreaterThanZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 603)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 603), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 603), UniquePtrTurboshaftBranchCombineTestBranchCombineUWord32AddGreaterThanZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineUWord32AddGreaterThanZeroTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineUWord32AddGreaterThanZeroTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUWord32AddGreaterThanZeroTest>::new_turboshaft_branch_combine_test_branch_combine_u_word32_add_greater_than_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUWord32AddGreaterThanZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 603)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 603), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 603), UniquePtrTurboshaftBranchCombineTestBranchCombineUWord32AddGreaterThanZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineUWord32AddGreaterThanZeroTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUWord32AddGreaterThanZeroTest>::new_turboshaft_branch_combine_test_branch_combine_u_word32_add_greater_than_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3487,7 +3300,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_U_WORD32_ADD_GREATER_TH
     rt::VTable<TurboshaftBranchCombineTestBranchCombineUWord32AddGreaterThanZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineUWord32AddGreaterThanZeroTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineUWord32AddGreaterThanZeroTest::destroy,
         delete: |p0| unsafe {
@@ -3512,15 +3325,15 @@ impl TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32()
             )
         );
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let add = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_add(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -3535,7 +3348,7 @@ impl TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest
                     as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
                 0,
             ),
-            V::<Word32>::from_op_index(add),
+            V::from_op_index(add),
         );
         let blocka = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         let blockb = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
@@ -3576,7 +3389,7 @@ impl TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest
                 let expect: i32 = if 0 >= a.wrapping_add(b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<u32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -3590,7 +3403,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THA
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_add_test_test_info()
 {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroGreaterThanOrEqualAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 630)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 630), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 630), UniquePtrTurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest>::new_turboshaft_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroGreaterThanOrEqualAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 630)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 630), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 630), UniquePtrTurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest>::new_turboshaft_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3623,7 +3436,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THA
     (rt::VTable<TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest::destroy,
         delete: |p0| unsafe {
@@ -3648,15 +3461,15 @@ impl TurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAddTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32()
             )
         );
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let add = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_add(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -3715,7 +3528,7 @@ impl TurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAddTest {
                 let expect: i32 = if 0 < a.wrapping_add(b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<u32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -3729,7 +3542,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_A
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_uint32_zero_less_than_add_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroLessThanAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 656)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 656), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 656), UniquePtrTurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAddTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAddTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAddTest>::new_turboshaft_branch_combine_test_branch_combine_uint32_zero_less_than_add_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroLessThanAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 656)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 656), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 656), UniquePtrTurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAddTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAddTest>::new_turboshaft_branch_combine_test_branch_combine_uint32_zero_less_than_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3762,7 +3575,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_A
     rt::VTable<TurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAddTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAddTest::destroy,
         delete: |p0| unsafe {
@@ -3787,15 +3600,15 @@ impl TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndLessThanZeroTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32()
             )
         );
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let add = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_bitwise_and(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -3854,7 +3667,7 @@ impl TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndLessThanZeroTest {
                 let expect: i32 = if (a & b) < 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -3868,7 +3681,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_BITWISE_AND_LESS
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_word32_bitwise_and_less_than_zero_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_BITWISE_AND_LESS_THAN_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32BitwiseAndLessThanZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 682)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 682), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 682), UniquePtrTurboshaftBranchCombineTestBranchCombineWord32BitwiseAndLessThanZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndLessThanZeroTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineWord32BitwiseAndLessThanZeroTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndLessThanZeroTest>::new_turboshaft_branch_combine_test_branch_combine_word32_bitwise_and_less_than_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32BitwiseAndLessThanZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 682)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 682), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 682), UniquePtrTurboshaftBranchCombineTestBranchCombineWord32BitwiseAndLessThanZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineWord32BitwiseAndLessThanZeroTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndLessThanZeroTest>::new_turboshaft_branch_combine_test_branch_combine_word32_bitwise_and_less_than_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3901,7 +3714,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_BITWISE_AND_LESS
     rt::VTable<TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndLessThanZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndLessThanZeroTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndLessThanZeroTest::destroy,
         delete: |p0| unsafe {
@@ -3926,15 +3739,15 @@ impl TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndGreaterThanOrEqualZ
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32()
             )
         );
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let add = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_bitwise_and(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -3942,9 +3755,9 @@ impl TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndGreaterThanOrEqualZ
             ConstOrV::<Word32, u32>::from_op_index(p1),
         )
         .base;
-        let compare = RawMachineAssemblerTester::<i32>::int32_greater_than_or_equal(
+        let compare = RawMachineAssemblerTester::int32_greater_than_or_equal(
             m,
-            V::<Word32>::from_op_index(add),
+            V::from_op_index(add),
             AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
                 &raw mut (*m).base_assembler.base_reducer_stack
                     as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -3990,7 +3803,7 @@ impl TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndGreaterThanOrEqualZ
                 let expect: i32 = if (a & b) >= 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -4004,7 +3817,7 @@ pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_word32_bitwise
  {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_BITWISE_AND_GREATER_THAN_OR_EQUAL_ZERO_TEST_TEST_INFO
         .start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32BitwiseAndGreaterThanOrEqualZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 709)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 709), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 709), UniquePtrTurboshaftBranchCombineTestBranchCombineWord32BitwiseAndGreaterThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndGreaterThanOrEqualZeroTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineWord32BitwiseAndGreaterThanOrEqualZeroTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndGreaterThanOrEqualZeroTest>::new_turboshaft_branch_combine_test_branch_combine_word32_bitwise_and_greater_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32BitwiseAndGreaterThanOrEqualZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 709)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 709), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 709), UniquePtrTurboshaftBranchCombineTestBranchCombineWord32BitwiseAndGreaterThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineWord32BitwiseAndGreaterThanOrEqualZeroTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndGreaterThanOrEqualZeroTest>::new_turboshaft_branch_combine_test_branch_combine_word32_bitwise_and_greater_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4038,7 +3851,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_BITWISE_AND_GREA
     rt::Const<(rt::VTable<TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndGreaterThanOrEqualZeroTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndGreaterThanOrEqualZeroTestVtable {
             destroy: TurboshaftBranchCombineTestBranchCombineWord32BitwiseAndGreaterThanOrEqualZeroTest::destroy,
             delete: |p0| unsafe {
@@ -4063,15 +3876,15 @@ impl TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32()
             )
         );
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let add = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_bitwise_and(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -4086,7 +3899,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest {
                     as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
                 0,
             ),
-            V::<Word32>::from_op_index(add),
+            V::from_op_index(add),
         );
         let blocka = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         let blockb = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
@@ -4127,7 +3940,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest {
                 let expect: i32 = if 0 > (a & b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -4141,7 +3954,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_int32_zero_greater_than_and_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_AND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroGreaterThanAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 735)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 735), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 735), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest>::new_turboshaft_branch_combine_test_branch_combine_int32_zero_greater_than_and_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroGreaterThanAnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 735)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 735), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 735), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest>::new_turboshaft_branch_combine_test_branch_combine_int32_zero_greater_than_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4174,7 +3987,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN
     rt::VTable<TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest::destroy,
         delete: |p0| unsafe {
@@ -4199,15 +4012,15 @@ impl TurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32()
             )
         );
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let add = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_bitwise_and(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -4266,7 +4079,7 @@ impl TurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest {
                 let expect: i32 = if 0 <= (a & b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -4280,7 +4093,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_and_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_AND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroLessThanOrEqualAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 761)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 761), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 761), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest>::new_turboshaft_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_and_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroLessThanOrEqualAnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 761)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 761), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 761), UniquePtrTurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest>::new_turboshaft_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4313,7 +4126,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR
     rt::VTable<TurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest::destroy,
         delete: |p0| unsafe {
@@ -4338,15 +4151,15 @@ impl TurboshaftBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32()
             )
         );
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let add = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_bitwise_and(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -4406,7 +4219,7 @@ impl TurboshaftBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest {
                 let expect: i32 = if (a & b) <= 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<u32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -4420,7 +4233,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_LESS_THAN_OR
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_uint32_and_less_than_or_equal_zero_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_LESS_THAN_OR_EQUAL_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32AndLessThanOrEqualZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 787)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 787), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 787), UniquePtrTurboshaftBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest>::new_turboshaft_branch_combine_test_branch_combine_uint32_and_less_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32AndLessThanOrEqualZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 787)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 787), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 787), UniquePtrTurboshaftBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest>::new_turboshaft_branch_combine_test_branch_combine_uint32_and_less_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4453,7 +4266,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_LESS_THAN_OR
     rt::VTable<TurboshaftBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest::destroy,
         delete: |p0| unsafe {
@@ -4478,15 +4291,15 @@ impl TurboshaftBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32()
             )
         );
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let add = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_bitwise_and(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -4494,9 +4307,9 @@ impl TurboshaftBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest {
             ConstOrV::<Word32, u32>::from_op_index(p1),
         )
         .base;
-        let compare = RawMachineAssemblerTester::<i32>::uint32_greater_than(
+        let compare = RawMachineAssemblerTester::uint32_greater_than(
             m,
-            V::<Word32>::from_op_index(add),
+            V::from_op_index(add),
             AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
                 &raw mut (*m).base_assembler.base_reducer_stack
                     as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -4542,7 +4355,7 @@ impl TurboshaftBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest {
                 let expect: i32 = if (a & b) > 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<u32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -4556,7 +4369,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_GREATER_THAN
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_uint32_and_greater_than_zero_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_GREATER_THAN_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32AndGreaterThanZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 813)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 813), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 813), UniquePtrTurboshaftBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest>::new_turboshaft_branch_combine_test_branch_combine_uint32_and_greater_than_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32AndGreaterThanZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 813)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 813), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 813), UniquePtrTurboshaftBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest>::new_turboshaft_branch_combine_test_branch_combine_uint32_and_greater_than_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4589,7 +4402,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_GREATER_THAN
     rt::VTable<TurboshaftBranchCombineTestBranchCombineUint32AndGreaterThanZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineUint32AndGreaterThanZeroTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest::destroy,
         delete: |p0| unsafe {
@@ -4614,15 +4427,15 @@ impl TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32()
             )
         );
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let add = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_bitwise_and(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -4637,7 +4450,7 @@ impl TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest
                     as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
                 0,
             ),
-            V::<Word32>::from_op_index(add),
+            V::from_op_index(add),
         );
         let blocka = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
         let blockb = AssemblerLoadStoreSimplificationReducer_2::new_block(&raw mut (*m).base_assembler);
@@ -4678,7 +4491,7 @@ impl TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest
                 let expect: i32 = if 0 >= (a & b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<u32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -4692,7 +4505,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THA
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_and_test_test_info()
 {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_AND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroGreaterThanOrEqualAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 840)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 840), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 840), UniquePtrTurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest>::new_turboshaft_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_and_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroGreaterThanOrEqualAnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 840)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 840), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 840), UniquePtrTurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest>::new_turboshaft_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4725,7 +4538,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THA
     (rt::VTable<TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest::destroy,
         delete: |p0| unsafe {
@@ -4750,15 +4563,15 @@ impl TurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAndTest {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_isolate(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32()
             )
         );
-        let p0 = RawMachineAssemblerTester::<i32>::parameter(m, 0);
-        let p1 = RawMachineAssemblerTester::<i32>::parameter(m, 1);
+        let p0 = RawMachineAssemblerTester::parameter(m, 0);
+        let p1 = RawMachineAssemblerTester::parameter(m, 1);
         let add = AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_bitwise_and(
             &raw mut (*m).base_assembler.base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -4817,7 +4630,7 @@ impl TurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAndTest {
                 let expect: i32 = if 0 < (a & b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
-                    CallHelper::<i32>::call_6::<u32>(m as *mut CallHelper<i32>, a, b),
+                    CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, a, b),
                     c"expect == m.Call(a, b)"
                 );
             }
@@ -4831,7 +4644,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_A
 
 pub unsafe fn start_turboshaft_branch_combine_test_branch_combine_uint32_zero_less_than_and_test_test_info() {
     *TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_AND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroLessThanAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 866)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 866), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 866), UniquePtrTurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAndTest>, UniquePtrTurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAndTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAndTest>::new_turboshaft_branch_combine_test_branch_combine_uint32_zero_less_than_and_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroLessThanAnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 866)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 866), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(), 866), UniquePtrTurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAndTest>(TestFactoryImpl::<TurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAndTest>::new_turboshaft_branch_combine_test_branch_combine_uint32_zero_less_than_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4864,7 +4677,7 @@ pub static TURBOSHAFT_BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_A
     rt::VTable<TurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAndTestVtable {
         destroy: TurboshaftBranchCombineTestBranchCombineUint32ZeroLessThanAndTest::destroy,
         delete: |p0| unsafe {

@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/constant-folding-reducer-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrConstantFoldingReducerTestParameterWithMinusZeroTest,
     UniquePtrConstantFoldingReducerTestParameterWithNaNTest, UniquePtrConstantFoldingReducerTestParameterWithNullTest,
@@ -25,7 +26,6 @@ use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::js_operator::JSOperatorBuilder;
 use crate::src::compiler::machine_operator::{AlignmentRequirements, MachineOperatorBuilder};
 use crate::src::compiler::node::Node;
-use crate::src::compiler::node_observer::ObserveNodeManager;
 use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
@@ -34,14 +34,12 @@ use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::objects::Object;
-use crate::src::objects::oddball::{Null, Undefined};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::test_::unittests::compiler::graph_unittest::{GraphTest, TypedGraphTest};
 use crate::test_::unittests::compiler::node_test_utils::{is_heap_constant, is_number_constant};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_constant_folding_reducer_test;
 use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
-use crate::testing::gmock_support::{IsNaNMatcher, is_nan};
+use crate::testing::gmock_support::{IsNaNMatcher, IsNaNMatcherGmockImpl, is_nan};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     MatcherBaseImpl_2, MatcherCastImplMatcher, PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
 };
@@ -241,8 +239,8 @@ impl ConstantFoldingReducerTest {
                 GraphTest::graph(this as *mut GraphTest),
                 GraphTest::tick_counter(this as *mut GraphTest),
                 GraphTest::broker(this as *mut GraphTest),
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<ObserveNodeManager>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
         rt::object!(
@@ -265,7 +263,7 @@ impl ConstantFoldingReducerTest {
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::number_constant(GraphTest::common(this as *mut GraphTest), 0.0),
         );
-        TFGraph::new_node_node_node_node_16(
+        TFGraph::new_node_with_4_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::return_(GraphTest::common(this as *mut GraphTest), 1),
             zero,
@@ -293,7 +291,7 @@ pub struct ConstantFoldingReducerTestVtable {
 pub static CONSTANT_FOLDING_REDUCER_TEST_VTABLE: rt::Const<(rt::VTable<ConstantFoldingReducerTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConstantFoldingReducerTestVtable {
             destroy: ConstantFoldingReducerTest::destroy,
             delete: |p0| unsafe {
@@ -326,7 +324,7 @@ impl ConstantFoldingReducerTestParameterWithMinusZeroTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -342,7 +340,7 @@ impl ConstantFoldingReducerTestParameterWithMinusZeroTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc"),
                         93,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -374,8 +372,9 @@ impl ConstantFoldingReducerTestParameterWithMinusZeroTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_3.live(), c"use_value->InputAt(1)".as_ptr(), &Node::input_at(use_value, 1)
                 );
@@ -405,7 +404,7 @@ impl ConstantFoldingReducerTestParameterWithMinusZeroTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -421,7 +420,7 @@ impl ConstantFoldingReducerTestParameterWithMinusZeroTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc"),
                         100,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -453,8 +452,9 @@ impl ConstantFoldingReducerTestParameterWithMinusZeroTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_3.live(), c"use_value->InputAt(1)".as_ptr(), &Node::input_at(use_value, 1)
                 );
@@ -492,7 +492,7 @@ impl ConstantFoldingReducerTestParameterWithMinusZeroTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: false
                 }
             );
@@ -508,7 +508,7 @@ impl ConstantFoldingReducerTestParameterWithMinusZeroTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc"),
                         108,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -530,40 +530,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ParameterWithMinusZero".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                88,
-            ))
-            .0,
-            get_type_id_constant_folding_reducer_test(),
-            SuiteApiResolver::<ConstantFoldingReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                88,
-            ),
-            SuiteApiResolver::<ConstantFoldingReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                88,
-            ),
-            UniquePtrConstantFoldingReducerTestParameterWithMinusZeroTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ConstantFoldingReducerTestParameterWithMinusZeroTest>,
-                    UniquePtrConstantFoldingReducerTestParameterWithMinusZeroTest,
-                >(TestFactoryImpl::<
-                    ConstantFoldingReducerTestParameterWithMinusZeroTest,
-                >::new_constant_folding_reducer_test_parameter_with_minus_zero_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ParameterWithMinusZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 88)).0, get_type_id_constant_folding_reducer_test(), SuiteApiResolver::<ConstantFoldingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 88), SuiteApiResolver::<ConstantFoldingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 88), UniquePtrConstantFoldingReducerTestParameterWithMinusZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConstantFoldingReducerTestParameterWithMinusZeroTest>(TestFactoryImpl::<ConstantFoldingReducerTestParameterWithMinusZeroTest>::new_constant_folding_reducer_test_parameter_with_minus_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -597,7 +564,7 @@ pub static CONSTANT_FOLDING_REDUCER_TEST_PARAMETER_WITH_MINUS_ZERO_TEST_VTABLE: 
     rt::VTable<ConstantFoldingReducerTestParameterWithMinusZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConstantFoldingReducerTestParameterWithMinusZeroTestVtable {
         destroy: ConstantFoldingReducerTestParameterWithMinusZeroTest::destroy,
         delete: |p0| unsafe {
@@ -619,14 +586,14 @@ pub struct ConstantFoldingReducerTestParameterWithNullTest {
 
 impl ConstantFoldingReducerTestParameterWithNullTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let null = Handle::<HeapObject>::from_handle::<Null>(FactoryBase::<Factory>::null_value(
+        let null = Handle::<HeapObject>::from_handle(FactoryBase::<Factory>::null_value(
             TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
         ));
         let node = GraphTest::parameter_type(
             this as *mut GraphTest,
             Type::constant_js_heap_broker(
                 GraphTest::broker(this as *mut GraphTest),
-                Handle::<Object>::from_handle::<HeapObject>(null),
+                Handle::from_handle(null),
                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             0,
@@ -646,8 +613,9 @@ impl ConstantFoldingReducerTestParameterWithNullTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_2.live(), c"use_value->InputAt(1)".as_ptr(), &Node::input_at(use_value, 1)
                 );
@@ -677,7 +645,7 @@ impl ConstantFoldingReducerTestParameterWithNullTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -693,7 +661,7 @@ impl ConstantFoldingReducerTestParameterWithNullTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc"),
                         125,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -721,8 +689,9 @@ impl ConstantFoldingReducerTestParameterWithNullTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_2.live(), c"use_value->InputAt(1)".as_ptr(), &Node::input_at(use_value, 1)
                 );
@@ -753,7 +722,7 @@ pub static CONSTANT_FOLDING_REDUCER_TEST_PARAMETER_WITH_NULL_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_constant_folding_reducer_test_parameter_with_null_test_test_info() {
     *CONSTANT_FOLDING_REDUCER_TEST_PARAMETER_WITH_NULL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ParameterWithNull".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 112)).0, get_type_id_constant_folding_reducer_test(), SuiteApiResolver::<ConstantFoldingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 112), SuiteApiResolver::<ConstantFoldingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 112), UniquePtrConstantFoldingReducerTestParameterWithNullTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConstantFoldingReducerTestParameterWithNullTest>, UniquePtrConstantFoldingReducerTestParameterWithNullTest>(TestFactoryImpl::<ConstantFoldingReducerTestParameterWithNullTest>::new_constant_folding_reducer_test_parameter_with_null_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ParameterWithNull".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 112)).0, get_type_id_constant_folding_reducer_test(), SuiteApiResolver::<ConstantFoldingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 112), SuiteApiResolver::<ConstantFoldingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 112), UniquePtrConstantFoldingReducerTestParameterWithNullTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConstantFoldingReducerTestParameterWithNullTest>(TestFactoryImpl::<ConstantFoldingReducerTestParameterWithNullTest>::new_constant_folding_reducer_test_parameter_with_null_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -785,7 +754,7 @@ pub static CONSTANT_FOLDING_REDUCER_TEST_PARAMETER_WITH_NULL_TEST_VTABLE: rt::Co
     rt::VTable<ConstantFoldingReducerTestParameterWithNullTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConstantFoldingReducerTestParameterWithNullTestVtable {
         destroy: ConstantFoldingReducerTestParameterWithNullTest::destroy,
         delete: |p0| unsafe {
@@ -818,9 +787,9 @@ impl ConstantFoldingReducerTestParameterWithNaNTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             134,
-                            Message::shl::<f64>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<4>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -850,7 +819,7 @@ impl ConstantFoldingReducerTestParameterWithNaNTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(r.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                                     expected_result: true
                                 }
                             );
@@ -868,7 +837,7 @@ impl ConstantFoldingReducerTestParameterWithNaNTest {
                                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc",
                                         ),
                                         138,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -893,7 +862,7 @@ impl ConstantFoldingReducerTestParameterWithNaNTest {
                                 rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                                 make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
                                     is_number_constant(t_3.p(), {
-                                        MatcherBaseImpl_2::<IsNaNMatcher>::to_f64_matcher_2(
+                                        MatcherBaseImpl_2::to_matcher::<f64, f64, IsNaNMatcherGmockImpl<f64>>(
                                             t_2.p(),
                                             *({
                                                 t = is_nan();
@@ -908,8 +877,9 @@ impl ConstantFoldingReducerTestParameterWithNaNTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar,
                                     t_4.live(),
@@ -959,7 +929,7 @@ impl ConstantFoldingReducerTestParameterWithNaNTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -975,7 +945,7 @@ impl ConstantFoldingReducerTestParameterWithNaNTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc"),
                         146,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1000,7 +970,7 @@ impl ConstantFoldingReducerTestParameterWithNaNTest {
                 rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
                     is_number_constant(t_3.p(), {
-                        MatcherBaseImpl_2::<IsNaNMatcher>::to_f64_matcher_2(
+                        MatcherBaseImpl_2::to_matcher::<f64, f64, IsNaNMatcherGmockImpl<f64>>(
                             t_2.p(),
                             *({
                                 t = is_nan();
@@ -1014,8 +984,9 @@ impl ConstantFoldingReducerTestParameterWithNaNTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_4.live(), c"use_value->InputAt(1)".as_ptr(), &Node::input_at(use_value, 1)
                 );
@@ -1045,7 +1016,7 @@ impl ConstantFoldingReducerTestParameterWithNaNTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -1061,7 +1032,7 @@ impl ConstantFoldingReducerTestParameterWithNaNTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc"),
                         153,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1086,7 +1057,7 @@ impl ConstantFoldingReducerTestParameterWithNaNTest {
                 rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
                     is_number_constant(t_3.p(), {
-                        MatcherBaseImpl_2::<IsNaNMatcher>::to_f64_matcher_2(
+                        MatcherBaseImpl_2::to_matcher::<f64, f64, IsNaNMatcherGmockImpl<f64>>(
                             t_2.p(),
                             *({
                                 t = is_nan();
@@ -1100,8 +1071,9 @@ impl ConstantFoldingReducerTestParameterWithNaNTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_4.live(), c"use_value->InputAt(1)".as_ptr(), &Node::input_at(use_value, 1)
                 );
@@ -1132,7 +1104,7 @@ pub static CONSTANT_FOLDING_REDUCER_TEST_PARAMETER_WITH_NAN_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_constant_folding_reducer_test_parameter_with_nan_test_test_info() {
     *CONSTANT_FOLDING_REDUCER_TEST_PARAMETER_WITH_NAN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ParameterWithNaN".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 130)).0, get_type_id_constant_folding_reducer_test(), SuiteApiResolver::<ConstantFoldingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 130), SuiteApiResolver::<ConstantFoldingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 130), UniquePtrConstantFoldingReducerTestParameterWithNaNTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConstantFoldingReducerTestParameterWithNaNTest>, UniquePtrConstantFoldingReducerTestParameterWithNaNTest>(TestFactoryImpl::<ConstantFoldingReducerTestParameterWithNaNTest>::new_constant_folding_reducer_test_parameter_with_nan_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ParameterWithNaN".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 130)).0, get_type_id_constant_folding_reducer_test(), SuiteApiResolver::<ConstantFoldingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 130), SuiteApiResolver::<ConstantFoldingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 130), UniquePtrConstantFoldingReducerTestParameterWithNaNTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConstantFoldingReducerTestParameterWithNaNTest>(TestFactoryImpl::<ConstantFoldingReducerTestParameterWithNaNTest>::new_constant_folding_reducer_test_parameter_with_nan_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1167,7 +1139,7 @@ pub static CONSTANT_FOLDING_REDUCER_TEST_PARAMETER_WITH_NAN_TEST_VTABLE: rt::Con
     rt::VTable<ConstantFoldingReducerTestParameterWithNaNTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConstantFoldingReducerTestParameterWithNaNTestVtable {
         destroy: ConstantFoldingReducerTestParameterWithNaNTest::destroy,
         delete: |p0| unsafe {
@@ -1200,9 +1172,9 @@ impl ConstantFoldingReducerTestParameterWithPlainNumberTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             159,
-                            Message::shl::<f64>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<6>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -1232,7 +1204,7 @@ impl ConstantFoldingReducerTestParameterWithPlainNumberTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(r.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                                     expected_result: true
                                 }
                             );
@@ -1250,7 +1222,7 @@ impl ConstantFoldingReducerTestParameterWithPlainNumberTest {
                                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc",
                                         ),
                                         163,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -1282,8 +1254,9 @@ impl ConstantFoldingReducerTestParameterWithPlainNumberTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar,
                                     t_3.live(),
@@ -1325,9 +1298,9 @@ impl ConstantFoldingReducerTestParameterWithPlainNumberTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             166,
-                            Message::shl::<f64>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<6>(
+                            Message::shl(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -1358,7 +1331,7 @@ impl ConstantFoldingReducerTestParameterWithPlainNumberTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(r.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                                     expected_result: true
                                 }
                             );
@@ -1376,7 +1349,7 @@ impl ConstantFoldingReducerTestParameterWithPlainNumberTest {
                                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc",
                                         ),
                                         170,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -1408,8 +1381,9 @@ impl ConstantFoldingReducerTestParameterWithPlainNumberTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar,
                                     t_3.live(),
@@ -1448,40 +1422,7 @@ pub static CONSTANT_FOLDING_REDUCER_TEST_PARAMETER_WITH_PLAIN_NUMBER_TEST_TEST_I
 
 pub unsafe fn start_constant_folding_reducer_test_parameter_with_plain_number_test_test_info() {
     *CONSTANT_FOLDING_REDUCER_TEST_PARAMETER_WITH_PLAIN_NUMBER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ParameterWithPlainNumber".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                158,
-            ))
-            .0,
-            get_type_id_constant_folding_reducer_test(),
-            SuiteApiResolver::<ConstantFoldingReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                158,
-            ),
-            SuiteApiResolver::<ConstantFoldingReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                158,
-            ),
-            UniquePtrConstantFoldingReducerTestParameterWithPlainNumberTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ConstantFoldingReducerTestParameterWithPlainNumberTest>,
-                    UniquePtrConstantFoldingReducerTestParameterWithPlainNumberTest,
-                >(TestFactoryImpl::<
-                    ConstantFoldingReducerTestParameterWithPlainNumberTest,
-                >::new_constant_folding_reducer_test_parameter_with_plain_number_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ParameterWithPlainNumber".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 158)).0, get_type_id_constant_folding_reducer_test(), SuiteApiResolver::<ConstantFoldingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 158), SuiteApiResolver::<ConstantFoldingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 158), UniquePtrConstantFoldingReducerTestParameterWithPlainNumberTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConstantFoldingReducerTestParameterWithPlainNumberTest>(TestFactoryImpl::<ConstantFoldingReducerTestParameterWithPlainNumberTest>::new_constant_folding_reducer_test_parameter_with_plain_number_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1515,7 +1456,7 @@ pub static CONSTANT_FOLDING_REDUCER_TEST_PARAMETER_WITH_PLAIN_NUMBER_TEST_VTABLE
     rt::VTable<ConstantFoldingReducerTestParameterWithPlainNumberTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConstantFoldingReducerTestParameterWithPlainNumberTestVtable {
         destroy: ConstantFoldingReducerTestParameterWithPlainNumberTest::destroy,
         delete: |p0| unsafe {
@@ -1537,7 +1478,7 @@ pub struct ConstantFoldingReducerTestParameterWithUndefinedTest {
 
 impl ConstantFoldingReducerTestParameterWithUndefinedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let undefined = Handle::<HeapObject>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+        let undefined = Handle::<HeapObject>::from_handle(FactoryBase::<Factory>::undefined_value(
             TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
         ));
         let node = GraphTest::parameter_type(this as *mut GraphTest, Type::undefined(), 0);
@@ -1547,7 +1488,7 @@ impl ConstantFoldingReducerTestParameterWithUndefinedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -1563,7 +1504,7 @@ impl ConstantFoldingReducerTestParameterWithUndefinedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc"),
                         181,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1591,8 +1532,9 @@ impl ConstantFoldingReducerTestParameterWithUndefinedTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_2.live(), c"use_value->InputAt(1)".as_ptr(), &Node::input_at(use_value, 1)
                 );
@@ -1619,7 +1561,7 @@ impl ConstantFoldingReducerTestParameterWithUndefinedTest {
             this as *mut GraphTest,
             Type::constant_js_heap_broker(
                 GraphTest::broker(this as *mut GraphTest),
-                Handle::<Object>::from_handle::<HeapObject>(undefined),
+                Handle::from_handle(undefined),
                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             0,
@@ -1630,7 +1572,7 @@ impl ConstantFoldingReducerTestParameterWithUndefinedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -1646,7 +1588,7 @@ impl ConstantFoldingReducerTestParameterWithUndefinedTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc"),
                         188,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1674,8 +1616,9 @@ impl ConstantFoldingReducerTestParameterWithUndefinedTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_2.live(), c"use_value->InputAt(1)".as_ptr(), &Node::input_at(use_value, 1)
                 );
@@ -1706,40 +1649,7 @@ pub static CONSTANT_FOLDING_REDUCER_TEST_PARAMETER_WITH_UNDEFINED_TEST_TEST_INFO
 
 pub unsafe fn start_constant_folding_reducer_test_parameter_with_undefined_test_test_info() {
     *CONSTANT_FOLDING_REDUCER_TEST_PARAMETER_WITH_UNDEFINED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ParameterWithUndefined".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                175,
-            ))
-            .0,
-            get_type_id_constant_folding_reducer_test(),
-            SuiteApiResolver::<ConstantFoldingReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                175,
-            ),
-            SuiteApiResolver::<ConstantFoldingReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                175,
-            ),
-            UniquePtrConstantFoldingReducerTestParameterWithUndefinedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ConstantFoldingReducerTestParameterWithUndefinedTest>,
-                    UniquePtrConstantFoldingReducerTestParameterWithUndefinedTest,
-                >(TestFactoryImpl::<
-                    ConstantFoldingReducerTestParameterWithUndefinedTest,
-                >::new_constant_folding_reducer_test_parameter_with_undefined_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ParameterWithUndefined".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 175)).0, get_type_id_constant_folding_reducer_test(), SuiteApiResolver::<ConstantFoldingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 175), SuiteApiResolver::<ConstantFoldingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 175), UniquePtrConstantFoldingReducerTestParameterWithUndefinedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConstantFoldingReducerTestParameterWithUndefinedTest>(TestFactoryImpl::<ConstantFoldingReducerTestParameterWithUndefinedTest>::new_constant_folding_reducer_test_parameter_with_undefined_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1773,7 +1683,7 @@ pub static CONSTANT_FOLDING_REDUCER_TEST_PARAMETER_WITH_UNDEFINED_TEST_VTABLE: r
     rt::VTable<ConstantFoldingReducerTestParameterWithUndefinedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConstantFoldingReducerTestParameterWithUndefinedTestVtable {
         destroy: ConstantFoldingReducerTestParameterWithUndefinedTest::destroy,
         delete: |p0| unsafe {
@@ -1835,7 +1745,7 @@ impl ConstantFoldingReducerTestToBooleanWithFalsishTest {
             ),
             0,
         );
-        let node = TFGraph::new_node_operator_node(
+        let node = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::to_boolean(ConstantFoldingReducerTest::simplified(
                 this as *mut ConstantFoldingReducerTest,
@@ -1848,7 +1758,7 @@ impl ConstantFoldingReducerTestToBooleanWithFalsishTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -1864,7 +1774,7 @@ impl ConstantFoldingReducerTestToBooleanWithFalsishTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc"),
                         221,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1892,8 +1802,9 @@ impl ConstantFoldingReducerTestToBooleanWithFalsishTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_2.live(), c"use_value->InputAt(1)".as_ptr(), &Node::input_at(use_value, 1)
                 );
@@ -1924,7 +1835,7 @@ pub static CONSTANT_FOLDING_REDUCER_TEST_TO_BOOLEAN_WITH_FALSISH_TEST_TEST_INFO:
 
 pub unsafe fn start_constant_folding_reducer_test_to_boolean_with_falsish_test_test_info() {
     *CONSTANT_FOLDING_REDUCER_TEST_TO_BOOLEAN_WITH_FALSISH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToBooleanWithFalsish".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 196)).0, get_type_id_constant_folding_reducer_test(), SuiteApiResolver::<ConstantFoldingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 196), SuiteApiResolver::<ConstantFoldingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 196), UniquePtrConstantFoldingReducerTestToBooleanWithFalsishTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConstantFoldingReducerTestToBooleanWithFalsishTest>, UniquePtrConstantFoldingReducerTestToBooleanWithFalsishTest>(TestFactoryImpl::<ConstantFoldingReducerTestToBooleanWithFalsishTest>::new_constant_folding_reducer_test_to_boolean_with_falsish_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToBooleanWithFalsish".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 196)).0, get_type_id_constant_folding_reducer_test(), SuiteApiResolver::<ConstantFoldingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 196), SuiteApiResolver::<ConstantFoldingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 196), UniquePtrConstantFoldingReducerTestToBooleanWithFalsishTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConstantFoldingReducerTestToBooleanWithFalsishTest>(TestFactoryImpl::<ConstantFoldingReducerTestToBooleanWithFalsishTest>::new_constant_folding_reducer_test_to_boolean_with_falsish_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1959,7 +1870,7 @@ pub static CONSTANT_FOLDING_REDUCER_TEST_TO_BOOLEAN_WITH_FALSISH_TEST_VTABLE: rt
     rt::VTable<ConstantFoldingReducerTestToBooleanWithFalsishTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConstantFoldingReducerTestToBooleanWithFalsishTestVtable {
         destroy: ConstantFoldingReducerTestToBooleanWithFalsishTest::destroy,
         delete: |p0| unsafe {
@@ -1998,7 +1909,7 @@ impl ConstantFoldingReducerTestToBooleanWithTruishTest {
             ),
             0,
         );
-        let node = TFGraph::new_node_operator_node(
+        let node = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::to_boolean(ConstantFoldingReducerTest::simplified(
                 this as *mut ConstantFoldingReducerTest,
@@ -2011,7 +1922,7 @@ impl ConstantFoldingReducerTestToBooleanWithTruishTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -2027,7 +1938,7 @@ impl ConstantFoldingReducerTestToBooleanWithTruishTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc"),
                         235,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2055,8 +1966,9 @@ impl ConstantFoldingReducerTestToBooleanWithTruishTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_2.live(), c"use_value->InputAt(1)".as_ptr(), &Node::input_at(use_value, 1)
                 );
@@ -2087,7 +1999,7 @@ pub static CONSTANT_FOLDING_REDUCER_TEST_TO_BOOLEAN_WITH_TRUISH_TEST_TEST_INFO: 
 
 pub unsafe fn start_constant_folding_reducer_test_to_boolean_with_truish_test_test_info() {
     *CONSTANT_FOLDING_REDUCER_TEST_TO_BOOLEAN_WITH_TRUISH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToBooleanWithTruish".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 225)).0, get_type_id_constant_folding_reducer_test(), SuiteApiResolver::<ConstantFoldingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 225), SuiteApiResolver::<ConstantFoldingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 225), UniquePtrConstantFoldingReducerTestToBooleanWithTruishTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConstantFoldingReducerTestToBooleanWithTruishTest>, UniquePtrConstantFoldingReducerTestToBooleanWithTruishTest>(TestFactoryImpl::<ConstantFoldingReducerTestToBooleanWithTruishTest>::new_constant_folding_reducer_test_to_boolean_with_truish_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToBooleanWithTruish".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 225)).0, get_type_id_constant_folding_reducer_test(), SuiteApiResolver::<ConstantFoldingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 225), SuiteApiResolver::<ConstantFoldingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 225), UniquePtrConstantFoldingReducerTestToBooleanWithTruishTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConstantFoldingReducerTestToBooleanWithTruishTest>(TestFactoryImpl::<ConstantFoldingReducerTestToBooleanWithTruishTest>::new_constant_folding_reducer_test_to_boolean_with_truish_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2119,7 +2031,7 @@ pub static CONSTANT_FOLDING_REDUCER_TEST_TO_BOOLEAN_WITH_TRUISH_TEST_VTABLE: rt:
     rt::VTable<ConstantFoldingReducerTestToBooleanWithTruishTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConstantFoldingReducerTestToBooleanWithTruishTestVtable {
         destroy: ConstantFoldingReducerTestToBooleanWithTruishTest::destroy,
         delete: |p0| unsafe {
@@ -2150,7 +2062,7 @@ impl ConstantFoldingReducerTestToBooleanWithNonZeroPlainNumberTest {
             ),
             0,
         );
-        let node = TFGraph::new_node_operator_node(
+        let node = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::to_boolean(ConstantFoldingReducerTest::simplified(
                 this as *mut ConstantFoldingReducerTest,
@@ -2163,7 +2075,7 @@ impl ConstantFoldingReducerTestToBooleanWithNonZeroPlainNumberTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -2179,7 +2091,7 @@ impl ConstantFoldingReducerTestToBooleanWithNonZeroPlainNumberTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc"),
                         244,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2207,8 +2119,9 @@ impl ConstantFoldingReducerTestToBooleanWithNonZeroPlainNumberTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar, t_2.live(), c"use_value->InputAt(1)".as_ptr(), &Node::input_at(use_value, 1)
                 );
@@ -2239,42 +2152,7 @@ pub static CONSTANT_FOLDING_REDUCER_TEST_TO_BOOLEAN_WITH_NON_ZERO_PLAIN_NUMBER_T
 
 pub unsafe fn start_constant_folding_reducer_test_to_boolean_with_non_zero_plain_number_test_test_info() {
     *CONSTANT_FOLDING_REDUCER_TEST_TO_BOOLEAN_WITH_NON_ZERO_PLAIN_NUMBER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ToBooleanWithNonZeroPlainNumber".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                239,
-            ))
-            .0,
-            get_type_id_constant_folding_reducer_test(),
-            SuiteApiResolver::<ConstantFoldingReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                239,
-            ),
-            SuiteApiResolver::<ConstantFoldingReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                239,
-            ),
-            UniquePtrConstantFoldingReducerTestToBooleanWithNonZeroPlainNumberTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<ConstantFoldingReducerTestToBooleanWithNonZeroPlainNumberTest>,
-                        UniquePtrConstantFoldingReducerTestToBooleanWithNonZeroPlainNumberTest,
-                    >(TestFactoryImpl::<
-                        ConstantFoldingReducerTestToBooleanWithNonZeroPlainNumberTest,
-                    >::new_constant_folding_reducer_test_to_boolean_with_non_zero_plain_number_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToBooleanWithNonZeroPlainNumber".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 239)).0, get_type_id_constant_folding_reducer_test(), SuiteApiResolver::<ConstantFoldingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 239), SuiteApiResolver::<ConstantFoldingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(), 239), UniquePtrConstantFoldingReducerTestToBooleanWithNonZeroPlainNumberTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConstantFoldingReducerTestToBooleanWithNonZeroPlainNumberTest>(TestFactoryImpl::<ConstantFoldingReducerTestToBooleanWithNonZeroPlainNumberTest>::new_constant_folding_reducer_test_to_boolean_with_non_zero_plain_number_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2309,7 +2187,7 @@ pub static CONSTANT_FOLDING_REDUCER_TEST_TO_BOOLEAN_WITH_NON_ZERO_PLAIN_NUMBER_T
     rt::VTable<ConstantFoldingReducerTestToBooleanWithNonZeroPlainNumberTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConstantFoldingReducerTestToBooleanWithNonZeroPlainNumberTestVtable {
         destroy: ConstantFoldingReducerTestToBooleanWithNonZeroPlainNumberTest::destroy,
         delete: |p0| unsafe {

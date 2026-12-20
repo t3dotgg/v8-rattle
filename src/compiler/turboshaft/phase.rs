@@ -4,7 +4,8 @@
 //
 // From src/compiler/turboshaft/phase.cc, src/compiler/turboshaft/phase.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use std::ptr;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::fstream::ofstream;
 use crate::lib::functional::function_8;
 use crate::lib::ios::ios_base;
@@ -19,8 +20,8 @@ use crate::lib::type_traits::CallWithStream;
 use crate::src::base::template_meta_programming::string_literal::{
     STRING_LITERAL_11_VALUE, STRING_LITERAL_13_VALUE, STRING_LITERAL_17_VALUE, STRING_LITERAL_25_VALUE, StringLiteral,
 };
-use crate::src::base::vector::ConstVector;
 use crate::src::codegen::assembler::{AssemblerOptions, JumpOptimizationInfo};
+use crate::src::codegen::compiler::New;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::codegen::signature::FunctionSig;
@@ -42,7 +43,6 @@ use crate::src::compiler::turboshaft::graph_visualizer::{
 };
 use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::operations::{COMPILATION_ZONE_NAME, Operation};
-use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
 use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable;
 use crate::src::compiler::turboshaft::types::Type;
 use crate::src::compiler::turboshaft::wasm_revec_reducer::WasmRevecAnalyzer;
@@ -53,7 +53,7 @@ use crate::src::copies::lib::memory::make_unique_code_generator;
 use crate::src::diagnostics::code_tracer::{CodeTracer, StreamScope};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{Handle, New};
+use crate::src::handles::handles::Handle;
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::interpreter::interpreter::BytecodeHandlerData;
 use crate::src::logging::runtime_call_stats::RuntimeCallStats;
@@ -138,9 +138,9 @@ impl GraphComponent {
     pub unsafe fn new(p1: *mut ZoneStats) -> Self {
         Self {
             base: ComponentWithZone::from_graph_zone(p1),
-            graph: std::ptr::null_mut::<Graph>(),
-            source_positions: std::ptr::null_mut::<SourcePositionTable>(),
-            node_origins: std::ptr::null_mut::<NodeOriginTable>(),
+            graph: ptr::null_mut(),
+            source_positions: ptr::null_mut(),
+            node_origins: ptr::null_mut(),
             graph_has_special_rpo: false,
             graph_has_lowered_fast_api_calls: false,
         }
@@ -149,9 +149,9 @@ impl GraphComponent {
     #[inline]
     pub unsafe fn construct(this: *mut Self, p1: *mut ZoneWithName) {
         ComponentWithZone::construct(this as *mut ComponentWithZone, p1);
-        (*this).graph = std::ptr::null_mut::<Graph>();
-        (*this).source_positions = std::ptr::null_mut::<SourcePositionTable>();
-        (*this).node_origins = std::ptr::null_mut::<NodeOriginTable>();
+        (*this).graph = ptr::null_mut();
+        (*this).source_positions = ptr::null_mut();
+        (*this).node_origins = ptr::null_mut();
         (*this).graph_has_special_rpo = false;
         (*this).graph_has_lowered_fast_api_calls = false;
     }
@@ -161,7 +161,7 @@ impl GraphComponent {
 }
 
 rt::forward!(GraphComponent as NewWithZone<*mut ZoneStats, (), false, (), (), false>: new(p1: *mut ZoneStats) -> Self = Self::new);
-rt::forward!(GraphComponent as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(GraphComponent as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -183,11 +183,11 @@ impl CodegenComponent {
     pub unsafe fn new(p1: *mut ZoneStats) -> Self {
         Self {
             base: ComponentWithZone::from_codegen_zone(p1),
-            frame: std::ptr::null_mut::<Frame>(),
-            code_generator: unique_ptr::<CodeGenerator, default_delete<CodeGenerator>>::new(),
-            dependencies: std::ptr::null_mut::<CompilationDependency>(),
+            frame: ptr::null_mut(),
+            code_generator: unique_ptr::new(),
+            dependencies: ptr::null_mut(),
             osr_helper: <shared_ptr<OsrHelper>>::new(),
-            jump_optimization_info: std::ptr::null_mut::<JumpOptimizationInfo>(),
+            jump_optimization_info: ptr::null_mut(),
             max_unoptimized_frame_height: 0,
             max_pushed_argument_count: 0,
         }
@@ -195,16 +195,14 @@ impl CodegenComponent {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <shared_ptr<OsrHelper>>::destroy(&raw mut (*this).osr_helper);
-        unique_ptr::<CodeGenerator, default_delete<CodeGenerator>>::destroy::<(), (), ()>(
-            &raw mut (*this).code_generator,
-        );
+        shared_ptr::destroy(&raw mut (*this).osr_helper);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).code_generator);
         ComponentWithZone::destroy(this as *mut ComponentWithZone);
     }
 }
 
 rt::forward!(CodegenComponent as NewWithZone<*mut ZoneStats, (), false, (), (), false>: new(p1: *mut ZoneStats) -> Self = Self::new);
-rt::forward!(CodegenComponent as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CodegenComponent as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -216,10 +214,7 @@ pub struct InstructionComponent {
 impl InstructionComponent {
     #[inline]
     pub unsafe fn new(p1: *mut ZoneStats) -> Self {
-        Self {
-            base: ComponentWithZone::from_instruction_zone(p1),
-            sequence: std::ptr::null_mut::<InstructionSequence>(),
-        }
+        Self { base: ComponentWithZone::from_instruction_zone(p1), sequence: ptr::null_mut() }
     }
 
     #[inline]
@@ -227,7 +222,7 @@ impl InstructionComponent {
 }
 
 rt::forward!(InstructionComponent as NewWithZone<*mut ZoneStats, (), false, (), (), false>: new(p1: *mut ZoneStats) -> Self = Self::new);
-rt::forward!(InstructionComponent as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(InstructionComponent as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -239,10 +234,7 @@ pub struct RegisterComponent {
 impl RegisterComponent {
     #[inline]
     pub unsafe fn new(p1: *mut ZoneStats) -> Self {
-        Self {
-            base: ComponentWithZone::from_register_allocation_zone(p1),
-            allocation_data: std::ptr::null_mut::<RegisterAllocationData>(),
-        }
+        Self { base: ComponentWithZone::from_register_allocation_zone(p1), allocation_data: ptr::null_mut() }
     }
 
     #[inline]
@@ -250,7 +242,7 @@ impl RegisterComponent {
 }
 
 rt::forward!(RegisterComponent as NewWithZone<*mut ZoneStats, (), false, (), (), false>: new(p1: *mut ZoneStats) -> Self = Self::new);
-rt::forward!(RegisterComponent as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(RegisterComponent as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -326,13 +318,13 @@ impl PipelineData {
         OptionalCodegenComponent::destroy(&raw mut (*this).codegen_component);
         OptionalGraphComponent::destroy(&raw mut (*this).graph_component);
         string::destroy(&raw mut (*this).source_position_output);
-        <shared_ptr<JSHeapBroker>>::destroy(&raw mut (*this).broker);
-        UniquePtrArray_2::<[i8; 0], *mut i8>::destroy(&raw mut (*this).debug_name);
+        shared_ptr::destroy(&raw mut (*this).broker);
+        UniquePtrArray_2::destroy(&raw mut (*this).debug_name);
         ZoneWithName::destroy(&raw mut (*this).compilation_zone);
     }
 }
 
-rt::forward!(PipelineData as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(PipelineData as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl PipelineData {
     #[inline]
@@ -356,28 +348,29 @@ impl PipelineData {
             UniquePtrArray_2::<[i8; 0], *mut i8>::new()
         };
         (*this).broker = <shared_ptr<JSHeapBroker>>::new();
-        (*this).pipeline_statistics = std::ptr::null_mut::<TurbofanPipelineStatistics>();
-        (*this).dependencies = std::ptr::null_mut::<CompilationDependencies>();
+        (*this).pipeline_statistics = ptr::null_mut();
+        (*this).dependencies = ptr::null_mut();
         (*this).start_source_position = start_source_position;
         (*this).assembler_options = *assembler_options;
-        (*this).code = MaybeHandle::<Code>::new();
+        (*this).code = MaybeHandle::new();
         (*this).source_position_output = string::new();
-        (*this).runtime_call_stats = std::ptr::null_mut::<RuntimeCallStats>();
-        (*this).linkage = std::ptr::null::<Linkage>();
-        (*this).builtin_component = optional::<BuiltinComponent>::new();
+        (*this).runtime_call_stats = ptr::null_mut();
+        (*this).linkage = ptr::null();
+        (*this).builtin_component = optional::new();
         (*this).graph_component = OptionalGraphComponent::new();
         (*this).codegen_component = OptionalCodegenComponent::new();
         (*this).instruction_component = OptionalInstructionComponent::new();
         (*this).register_component = OptionalRegisterComponent::new();
-        (*this).wasm_module_sig = std::ptr::null::<FunctionSig>();
-        (*this).wasm_canonical_sig = std::ptr::null::<CanonicalSig>();
-        (*this).wasm_module = std::ptr::null::<WasmModule>();
-        (*this).wasm_instance = Handle::<WasmTrustedInstanceData>::new();
-        (*this).wasm_shuffle_analyzer = std::ptr::null_mut::<WasmShuffleAnalyzer>();
+        (*this).wasm_module_sig = ptr::null();
+        (*this).wasm_canonical_sig = ptr::null();
+        (*this).wasm_module = ptr::null();
+        (*this).wasm_instance = Handle::new();
+        (*this).wasm_shuffle_analyzer = ptr::null_mut();
         (*this).turbolev_graph_has_inlineable_wasm_calls = false;
         (*this).wasm_in_js_inlined_any_body = false;
-        (*this).wasm_revec_analyzer = std::ptr::null_mut::<WasmRevecAnalyzer>();
+        (*this).wasm_revec_analyzer = ptr::null_mut();
         (*this).wasm_revec_percent = 0;
+        // DCHECK_EQ(assembler_options.is_wasm, info->is_wasm() || info->is_wasm_builtin());
         if !info.is_null() {}
     }
 
@@ -388,7 +381,11 @@ impl PipelineData {
         dependencies: *mut CompilationDependencies,
     ) {
         let _broker = rt::guard(&raw mut broker);
-        <shared_ptr<JSHeapBroker>>::assign_move(&raw mut (*this).broker, &raw mut broker);
+        // DCHECK_NULL(broker.get());
+        rt::dcheck!((*this).dependencies.is_null());
+        // DCHECK_NOT_NULL(broker);
+        rt::dcheck!(!dependencies.is_null());
+        shared_ptr::assign_move(&raw mut (*this).broker, &raw mut broker);
         (*this).dependencies = dependencies;
     }
 
@@ -398,10 +395,11 @@ impl PipelineData {
         mut call_descriptor: *const CallDescriptor,
         mut bytecode_handler_data: optional<BytecodeHandlerData>,
     ) {
+        // DCHECK(!builtin_component.has_value());
         optional::<BuiltinComponent>::emplace_2::<
-            *const CallDescriptor,
-            optional<BytecodeHandlerData>,
             *mut *const CallDescriptor,
+            optional<BytecodeHandlerData>,
+            *const CallDescriptor,
         >(&raw mut (*this).builtin_component, &raw mut call_descriptor, &raw mut bytecode_handler_data);
     }
 
@@ -411,6 +409,7 @@ impl PipelineData {
         source_positions: *mut SourcePositionTable,
         mut origin: GraphOrigin,
     ) {
+        // DCHECK(!graph_component.has_value());
         OptionalGraphComponent::emplace_zone_stats_ref(&raw mut (*this).graph_component, &raw mut (*this).zone_stats);
         let zone = &raw mut (*(OptionalGraphComponent::arrow_mut(&raw mut (*this).graph_component)
             as *mut ComponentWithZone))
@@ -432,6 +431,7 @@ impl PipelineData {
         node_origins: *mut NodeOriginTable,
         mut origin: GraphOrigin,
     ) {
+        // DCHECK(!graph_component.has_value());
         OptionalGraphComponent::emplace_zone_with_name(&raw mut (*this).graph_component, graph_zone);
         let zone = &raw mut (*(OptionalGraphComponent::arrow_mut(&raw mut (*this).graph_component)
             as *mut ComponentWithZone))
@@ -451,9 +451,8 @@ impl PipelineData {
 
     #[inline]
     pub unsafe fn clear_graph_component(this: *mut Self) {
-        __optional_destruct_base::<GraphComponent>::reset(
-            &raw mut (*this).graph_component.base.base.base.base.base.base,
-        );
+        // DCHECK(graph_component.has_value());
+        __optional_destruct_base::reset(&raw mut (*this).graph_component.base.base.base.base.base.base);
     }
 
     #[inline]
@@ -463,11 +462,12 @@ impl PipelineData {
         jump_optimization_info: *mut JumpOptimizationInfo,
     ) {
         let _osr_helper = rt::guard(&raw mut osr_helper);
+        // DCHECK(!codegen_component.has_value());
         OptionalCodegenComponent::emplace_zone_stats_ref(
             &raw mut (*this).codegen_component,
             &raw mut (*this).zone_stats,
         );
-        <shared_ptr<OsrHelper>>::assign_move(
+        shared_ptr::assign_move(
             &raw mut (*OptionalCodegenComponent::arrow_mut(&raw mut (*this).codegen_component)).osr_helper,
             &raw mut osr_helper,
         );
@@ -477,26 +477,32 @@ impl PipelineData {
 
     #[inline]
     pub unsafe fn clear_codegen_component(this: *mut Self) {
-        __optional_destruct_base::<CodegenComponent>::reset(
-            &raw mut (*this).codegen_component.base.base.base.base.base.base,
-        );
+        // DCHECK(codegen_component.has_value());
+        __optional_destruct_base::reset(&raw mut (*this).codegen_component.base.base.base.base.base.base);
     }
 
     #[inline]
     pub unsafe fn initialize_code_generator(this: *mut Self, linkage: *mut Linkage) {
+        // DCHECK(codegen_component.has_value());
         let cg = OptionalCodegenComponent::deref_mut_2(&raw mut (*this).codegen_component);
+        // DCHECK_NULL(codegen_component->code_generator);
+        rt::dcheck!(
+            (*this).assembler_options.is_wasm
+                == (OptimizedCompilationInfo::is_wasm(Self::info(this))
+                    || OptimizedCompilationInfo::is_wasm_builtin(Self::info(this)))
+        );
         let mut osr_helper = optional::<OsrHelper>::new();
         if (*cg).osr_helper.to_bool() {
-            optional::<OsrHelper>::assign_v_2(&raw mut osr_helper, *(*cg).osr_helper.deref());
+            optional::assign_value_2(&raw mut osr_helper, *(*cg).osr_helper.deref());
         }
         let a = Self::sequence(this);
         let a_2 = OptimizedCompilationInfo::builtin((*this).info);
-        let a_3 = if V8_FLAGS.trace_turbo_stack_accesses.to_bool() {
+        let a_3 = if V8_FLAGS.trace_turbo_stack_accesses.to_value() {
             (*this).debug_name.get()
         } else {
-            std::ptr::null_mut::<i8>()
+            ptr::null_mut::<i8>()
         };
-        unique_ptr::<CodeGenerator, default_delete<CodeGenerator>>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*cg).code_generator,
             &mut rt::scoped(make_unique_code_generator(
                 ZoneWithName::to_zone_ptr(&raw mut (*cg).base.zone),
@@ -520,7 +526,8 @@ impl PipelineData {
 
     #[inline]
     pub unsafe fn initialize_instruction_component(this: *mut Self, call_descriptor: *const CallDescriptor) {
-        OptionalInstructionComponent::emplace::<ZoneStats>(
+        // DCHECK(!instruction_component.has_value());
+        OptionalInstructionComponent::emplace_with_arg(
             &raw mut (*this).instruction_component,
             &mut Self::zone_stats(this),
         );
@@ -538,12 +545,14 @@ impl PipelineData {
                 ),
                 0,
             ));
+            // DCHECK(call_descriptor->callee_saved_fp_registers().is_empty());
         }
     }
 
     #[inline]
     pub unsafe fn initialize_instruction_component_with_sequence(this: *mut Self, sequence: *mut InstructionSequence) {
-        OptionalInstructionComponent::emplace::<ZoneStats>(
+        // DCHECK(!instruction_component.has_value());
+        OptionalInstructionComponent::emplace_with_arg(
             &raw mut (*this).instruction_component,
             &mut Self::zone_stats(this),
         );
@@ -552,35 +561,23 @@ impl PipelineData {
 
     #[inline]
     pub unsafe fn clear_instruction_component(this: *mut Self) {
-        __optional_destruct_base::<InstructionComponent>::reset(
-            &raw mut (*this).instruction_component.base.base.base.base.base.base,
-        );
+        // DCHECK(instruction_component.has_value());
+        __optional_destruct_base::reset(&raw mut (*this).instruction_component.base.base.base.base.base.base);
     }
 
     #[inline]
     pub unsafe fn clear_register_component(this: *mut Self) {
-        __optional_destruct_base::<RegisterComponent>::reset(
-            &raw mut (*this).register_component.base.base.base.base.base.base,
-        );
+        // DCHECK(register_component.has_value());
+        __optional_destruct_base::reset(&raw mut (*this).register_component.base.base.base.base.base.base);
     }
 
     #[inline]
     pub unsafe fn clear_all_components(this: *mut Self) {
-        __optional_destruct_base::<RegisterComponent>::reset(
-            &raw mut (*this).register_component.base.base.base.base.base.base,
-        );
-        __optional_destruct_base::<InstructionComponent>::reset(
-            &raw mut (*this).instruction_component.base.base.base.base.base.base,
-        );
-        __optional_destruct_base::<CodegenComponent>::reset(
-            &raw mut (*this).codegen_component.base.base.base.base.base.base,
-        );
-        __optional_destruct_base::<GraphComponent>::reset(
-            &raw mut (*this).graph_component.base.base.base.base.base.base,
-        );
-        OptionalDestructBaseTrue::<BuiltinComponent>::reset(
-            &raw mut (*this).builtin_component.base.base.base.base.base.base,
-        );
+        __optional_destruct_base::reset(&raw mut (*this).register_component.base.base.base.base.base.base);
+        __optional_destruct_base::reset(&raw mut (*this).instruction_component.base.base.base.base.base.base);
+        __optional_destruct_base::reset(&raw mut (*this).codegen_component.base.base.base.base.base.base);
+        __optional_destruct_base::reset(&raw mut (*this).graph_component.base.base.base.base.base.base);
+        OptionalDestructBaseTrue::reset(&raw mut (*this).builtin_component.base.base.base.base.base.base);
     }
 
     #[inline]
@@ -611,23 +608,26 @@ impl PipelineData {
         if !__optional_storage_base::<CodegenComponent, __optional_destruct_base<CodegenComponent>>::has_value(
             &raw const (*this).codegen_component.base.base.base.base.base,
         ) {
-            return std::ptr::null_mut::<JumpOptimizationInfo>();
+            return ptr::null_mut();
         }
         (*OptionalCodegenComponent::arrow_mut(&raw mut (*this).codegen_component)).jump_optimization_info
     }
 
     #[inline]
+    // DCHECK(builtin_component.has_value());
     pub unsafe fn builtin_call_descriptor(this: *const Self) -> *const CallDescriptor {
-        (*optional::<BuiltinComponent>::arrow(&raw const (*this).builtin_component)).call_descriptor
+        (*optional::arrow(&raw const (*this).builtin_component)).call_descriptor
     }
 
     #[cfg(feature = "builtins")]
     #[inline]
+    // DCHECK(builtin_component.has_value());
     pub unsafe fn bytecode_handler_data(this: *mut Self) -> *mut optional<BytecodeHandlerData> {
-        &raw mut (*optional::<BuiltinComponent>::arrow_mut(&raw mut (*this).builtin_component)).bytecode_handler_data
+        &raw mut (*optional::arrow_mut(&raw mut (*this).builtin_component)).bytecode_handler_data
     }
 
     #[inline]
+    // DCHECK_IMPLIES(graph_component.has_value(), graph_component->graph != nullptr);
     pub unsafe fn has_graph(this: *const Self) -> bool {
         __optional_storage_base::<GraphComponent, __optional_destruct_base<GraphComponent>>::has_value(
             &raw const (*this).graph_component.base.base.base.base.base,
@@ -654,7 +654,7 @@ impl PipelineData {
         if !__optional_storage_base::<GraphComponent, __optional_destruct_base<GraphComponent>>::has_value(
             &raw const (*this).graph_component.base.base.base.base.base,
         ) {
-            return std::ptr::null_mut::<NodeOriginTable>();
+            return ptr::null_mut();
         }
         (*OptionalGraphComponent::arrow_2(&raw const (*this).graph_component)).node_origins
     }
@@ -670,7 +670,10 @@ impl PipelineData {
     }
 
     #[inline]
-    pub unsafe fn set_code(this: *mut Self, code: MaybeHandle<Code>) { (*this).code = code; }
+    pub unsafe fn set_code(this: *mut Self, code: MaybeHandle<Code>) {
+        rt::dcheck!((*this).code.base.is_null());
+        (*this).code = code;
+    }
 
     #[inline]
     pub unsafe fn code(this: *const Self) -> MaybeHandle<Code> { (*this).code }
@@ -733,6 +736,7 @@ impl PipelineData {
     /// The Wasm instance data is only set during Wasm-in-JS inlining in the JS
     /// pipeline. In the Wasm pipeline, it is always null.
     #[inline]
+    // DCHECK_EQ(pipeline_kind(), TurboshaftPipelineKind::JS);
     pub unsafe fn wasm_instance(this: *const Self) -> Handle<WasmTrustedInstanceData> { (*this).wasm_instance }
 
     #[inline]
@@ -743,15 +747,19 @@ impl PipelineData {
     ) -> bool {
         // This is used during Wasm-in-JS body inlining in the JavaScript (!)
         // pipeline.
+        rt::dcheck!(matches!(Self::pipeline_kind(this), TurboshaftPipelineKind::JS));
+        rt::dcheck!(!instance.base.is_null());
         // We should only ever inline functions from one Wasm instance (and thus
         // one Wasm module) in a single JS compilation job.
         if (*this).wasm_instance.base.is_null() {
             // First Wasm call being inlined.
+            rt::dcheck!((*this).wasm_module.is_null());
             (*this).wasm_module = module;
             (*this).wasm_instance = instance;
             return true;
         } else if (*this).wasm_instance.base.address() == instance.base.address() {
             // Another Wasm call to inline, but from the same instance.
+            rt::dcheck!((*this).wasm_module == module);
             return true;
         }
         false
@@ -761,23 +769,33 @@ impl PipelineData {
     pub unsafe fn set_is_wasm_function(this: *mut Self, module: *const WasmModule, sig: *const FunctionSig) {
         (*this).wasm_module = module;
         (*this).wasm_module_sig = sig;
+        rt::dcheck!(
+            matches!(Self::pipeline_kind(this), TurboshaftPipelineKind::Wasm)
+                || matches!(Self::pipeline_kind(this), TurboshaftPipelineKind::JSToWasm)
+        );
     }
 
     #[inline]
-    pub unsafe fn set_is_wasm_wrapper(this: *mut Self, sig: *const CanonicalSig) { (*this).wasm_canonical_sig = sig; }
+    pub unsafe fn set_is_wasm_wrapper(this: *mut Self, sig: *const CanonicalSig) {
+        (*this).wasm_canonical_sig = sig;
+        rt::dcheck!(
+            matches!(Self::pipeline_kind(this), TurboshaftPipelineKind::Wasm)
+                || matches!(Self::pipeline_kind(this), TurboshaftPipelineKind::JSToWasm)
+        );
+    }
 
     #[inline]
+    // DCHECK_NOT_NULL(wasm_revec_analyzer);
     pub unsafe fn wasm_revec_analyzer(this: *const Self) -> *mut WasmRevecAnalyzer { (*this).wasm_revec_analyzer }
 
     #[inline]
     pub unsafe fn set_wasm_revec_analyzer(this: *mut Self, wasm_revec_analyzer: *mut WasmRevecAnalyzer) {
+        rt::dcheck!((*this).wasm_revec_analyzer.is_null());
         (*this).wasm_revec_analyzer = wasm_revec_analyzer;
     }
 
     #[inline]
-    pub unsafe fn clear_wasm_revec_analyzer(this: *mut Self) {
-        (*this).wasm_revec_analyzer = std::ptr::null_mut::<WasmRevecAnalyzer>();
-    }
+    pub unsafe fn clear_wasm_revec_analyzer(this: *mut Self) { (*this).wasm_revec_analyzer = ptr::null_mut(); }
 
     /// Percentage (0-100) of this function's SIMD128 operations combined into
     /// SIMD256. 0 means revec was not performed. Recorded to the
@@ -789,6 +807,7 @@ impl PipelineData {
     pub unsafe fn set_wasm_revec_percent(this: *mut Self, percent: i32) { (*this).wasm_revec_percent = percent; }
 
     #[inline]
+    // DCHECK_NOT_NULL(wasm_shuffle_analyzer);
     pub unsafe fn wasm_shuffle_analyzer(this: *const Self) -> *mut WasmShuffleAnalyzer { (*this).wasm_shuffle_analyzer }
 
     #[inline]
@@ -796,13 +815,12 @@ impl PipelineData {
 
     #[inline]
     pub unsafe fn set_wasm_shuffle_analyzer(this: *mut Self, wasm_shuffle_analyzer: *mut WasmShuffleAnalyzer) {
+        rt::dcheck!((*this).wasm_shuffle_analyzer.is_null());
         (*this).wasm_shuffle_analyzer = wasm_shuffle_analyzer;
     }
 
     #[inline]
-    pub unsafe fn clear_wasm_shuffle_analyzer(this: *mut Self) {
-        (*this).wasm_shuffle_analyzer = std::ptr::null_mut::<WasmShuffleAnalyzer>();
-    }
+    pub unsafe fn clear_wasm_shuffle_analyzer(this: *mut Self) { (*this).wasm_shuffle_analyzer = ptr::null_mut(); }
 
     #[inline]
     pub unsafe fn turbolev_graph_has_inlineable_wasm_calls(this: *const Self) -> bool {
@@ -828,6 +846,8 @@ impl PipelineData {
 
     #[inline]
     pub unsafe fn initialize_frame_data(this: *mut Self, call_descriptor: *mut CallDescriptor) {
+        // DCHECK(codegen_component.has_value());
+        // DCHECK_NULL(codegen_component->frame);
         let mut fixed_frame_size: i32 = 0;
         if !call_descriptor.is_null() {
             fixed_frame_size = CallDescriptor::calculate_fixed_frame_size(
@@ -885,10 +905,8 @@ impl rt::Destroy for PipelineData {
 
 impl PipelineData {
     pub unsafe fn initialize_register_component(this: *mut Self, mut config: *const RegisterConfiguration) {
-        OptionalRegisterComponent::emplace::<ZoneStats>(
-            &raw mut (*this).register_component,
-            &mut Self::zone_stats(this),
-        );
+        // DCHECK(!register_component.has_value());
+        OptionalRegisterComponent::emplace_with_arg(&raw mut (*this).register_component, &mut Self::zone_stats(this));
         let zone = &raw mut (*(OptionalRegisterComponent::arrow_mut_2(&raw mut (*this).register_component)
             as *mut ComponentWithZone))
             .zone;
@@ -912,7 +930,7 @@ impl PipelineData {
         if !e.is_null() {
             return WasmEngine::allocator(e);
         }
-        std::ptr::null_mut::<AccountingAllocator>()
+        ptr::null_mut()
     }
 }
 
@@ -931,6 +949,7 @@ pub unsafe fn print_turboshaft_graph(data: *mut PipelineData, code_tracer: *mut 
         );
     }
     if OptimizedCompilationInfo::trace_turbo_graph(PipelineData::info(data)) {
+        rt::dcheck!(!code_tracer.is_null());
         rt::object!(scope = UnparkedScopeIfNeeded::construct(PipelineData::broker(data), true));
         rt::object!(tracing_scope = StreamScope::construct(code_tracer));
         print_graph(
@@ -963,7 +982,7 @@ pub unsafe fn print_turboshaft_graph_for_turbolizer(
     {
         rt::temp!(t, function_8<*mut ostream, *const Graph, *mut OpIndex>);
         print_turboshaft_custom_data_per_operation(stream, c"Properties".as_ptr(), graph, {
-            <function_8<*mut ostream, *const Graph, *mut OpIndex>>::construct::<PrintTurboshaftGraphForTurbolizerClosure>(
+            <function_8<*mut ostream, *const Graph, *mut OpIndex>>::construct(
                 t.p(),
                 PrintTurboshaftGraphForTurbolizerClosure { _empty: 0 },
             );
@@ -973,27 +992,30 @@ pub unsafe fn print_turboshaft_graph_for_turbolizer(
     {
         rt::temp!(t, function_8<*mut ostream, *const Graph, *mut OpIndex>);
         print_turboshaft_custom_data_per_operation(stream, c"Types".as_ptr(), graph, {
-            <function_8<*mut ostream, *const Graph, *mut OpIndex>>::construct::<
-                PrintTurboshaftGraphForTurbolizerClosure_2,
-            >(t.p(), PrintTurboshaftGraphForTurbolizerClosure_2 { _empty: 0 });
+            <function_8<*mut ostream, *const Graph, *mut OpIndex>>::construct(
+                t.p(),
+                PrintTurboshaftGraphForTurbolizerClosure_2 { _empty: 0 },
+            );
             t.live()
         });
     }
     {
         rt::temp!(t, function_8<*mut ostream, *const Graph, *mut OpIndex>);
         print_turboshaft_custom_data_per_operation(stream, c"Representations".as_ptr(), graph, {
-            <function_8<*mut ostream, *const Graph, *mut OpIndex>>::construct::<
-                PrintTurboshaftGraphForTurbolizerClosure_3,
-            >(t.p(), PrintTurboshaftGraphForTurbolizerClosure_3 { _empty: 0 });
+            <function_8<*mut ostream, *const Graph, *mut OpIndex>>::construct(
+                t.p(),
+                PrintTurboshaftGraphForTurbolizerClosure_3 { _empty: 0 },
+            );
             t.live()
         });
     }
     {
         rt::temp!(t, function_8<*mut ostream, *const Graph, *mut OpIndex>);
         print_turboshaft_custom_data_per_operation(stream, c"Use Count (saturated)".as_ptr(), graph, {
-            <function_8<*mut ostream, *const Graph, *mut OpIndex>>::construct::<
-                PrintTurboshaftGraphForTurbolizerClosure_4,
-            >(t.p(), PrintTurboshaftGraphForTurbolizerClosure_4 { _empty: 0 });
+            <function_8<*mut ostream, *const Graph, *mut OpIndex>>::construct(
+                t.p(),
+                PrintTurboshaftGraphForTurbolizerClosure_4 { _empty: 0 },
+            );
             t.live()
         });
     }
@@ -1023,7 +1045,7 @@ pub struct PrintTurboshaftGraphForTurbolizerClosure_2 {
 impl PrintTurboshaftGraphForTurbolizerClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, stream: *mut ostream, graph: *const Graph, index: OpIndex) -> bool {
-        let type_ = *GrowingOpIndexSidetable::<Type>::index(Graph::operation_types(graph), index);
+        let type_ = *GrowingOpIndexSidetable::index(Graph::operation_types(graph), index);
         if !Type::is_invalid(&raw const type_) && !Type::is_none(&raw const type_) {
             Type::print_to(&raw const type_, stream);
             return true;
@@ -1042,14 +1064,7 @@ impl PrintTurboshaftGraphForTurbolizerClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self, stream: *mut ostream, graph: *const Graph, index: OpIndex) -> bool {
         let op = Graph::get(graph, index);
-        print_register_representation(
-            stream,
-            &print_collection::<
-                ConstVector<RegisterRepresentation>,
-                *const RegisterRepresentation,
-                ConstVector<RegisterRepresentation>,
-            >(Operation::outputs_rep(op)),
-        );
+        print_register_representation(stream, &print_collection(Operation::outputs_rep(op)));
         true
     }
 }
@@ -1078,6 +1093,7 @@ impl PipelineData {
         if OptimizedCompilationInfo::is_wasm((*this).info) || OptimizedCompilationInfo::is_wasm_builtin((*this).info) {
             return WasmEngine::get_code_tracer(get_wasm_engine());
         }
+        rt::dcheck!(!(*this).isolate.is_null());
         Isolate::get_code_tracer((*this).isolate)
     }
 }

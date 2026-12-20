@@ -23,7 +23,7 @@ use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
 use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable;
 use crate::src::handles::handles::{Handle, indirect_handle};
-use crate::src::objects::contexts::{Context, NativeContext};
+use crate::src::objects::contexts::Context;
 use crate::src::wasm::wasm_module::WasmModule;
 use crate::test_::unittests::compiler::turboshaft::late_load_elimination_reducer_unittest::WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTestTestBodyClosure;
 use crate::test_::unittests::compiler::turboshaft::reducer_test::{CapturedOperation, ReducerTest, TestInstance};
@@ -58,17 +58,13 @@ impl TestInstance {
                 let captured = &raw mut (*parts).second;
                 rt::object!(temp = SetOpIndexAllocator::construct_move(&raw mut (*captured).generated_output));
                 let range = Graph::all_operation_indices((*this).graph);
-                let mut begin_2 = iterator_range::<OpIndexIterator>::begin_2(&raw const range);
-                let end_2 = iterator_range::<OpIndexIterator>::end_2(&raw const range);
+                let mut begin_2 = iterator_range::begin_2(&raw const range);
+                let end_2 = iterator_range::end_2(&raw const range);
                 while begin_2.ne(end_2) {
                     let index = begin_2.deref();
-                    let origin =
-                        *GrowingOpIndexSidetable::<OpIndex>::index_mut(Graph::operation_origins((*this).graph), index);
+                    let origin = *GrowingOpIndexSidetable::index_mut(Graph::operation_origins((*this).graph), index);
                     if SetOpIndexAllocator::contains::<__tree_node_2<OpIndex>, (), ()>(temp, &raw const origin) {
-                        SetOpIndexAllocator::insert_copy_op_index(
-                            &raw mut (*captured).generated_output,
-                            &raw const index,
-                        );
+                        SetOpIndexAllocator::insert_copy_4(&raw mut (*captured).generated_output, &raw const index);
                     }
                     OpIndexIterator::inc(&raw mut begin_2);
                 }
@@ -90,12 +86,10 @@ impl ReducerTest {
     ) {
         Self::initialize(this, true);
         PipelineData::set_is_wasm_function((*this).pipeline_data.arrow(), module, sig);
-        let context = Handle::<Context>::from_handle::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context(this as *const TestWithNativeContext),
-        ));
-        TestInstance::create_from_graph_register_representation::<
-            WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTestTestBodyClosure,
-        >(
+        let context = Handle::<Context>::from_handle(indirect_handle(TestWithNativeContext::native_context(
+            this as *const TestWithNativeContext,
+        )));
+        TestInstance::create_from_graph_register_representation(
             ret,
             (*this).pipeline_data.get(),
             parameter_reps,

@@ -3,6 +3,8 @@
 //
 // From third_party/icu/source/i18n/unicode/numberrangeformatter.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::{construct_3, dispose_28, dispose_29, dispose_9, formatted_number_range_vtable};
 use crate::include::v8_maybe::{Construct, New};
 use crate::lib::atomic::AtomicPtr;
@@ -66,7 +68,7 @@ impl RangeMacroProps {
 pub struct NumberRangeFormatterSettings<Derived> {
     // NOTE: Uses default copy and move constructors.
     pub f_macros: RangeMacroProps,
-    pub _of: std::marker::PhantomData<Derived>,
+    pub _of: PhantomData<Derived>,
 }
 
 impl NumberRangeFormatterSettings<UnlocalizedNumberRangeFormatter> {
@@ -104,7 +106,7 @@ impl UnlocalizedNumberRangeFormatter {
     /// @stable ICU 63
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        NumberRangeFormatterSettings::<Self>::construct(this as *mut NumberRangeFormatterSettings<Self>);
+        NumberRangeFormatterSettings::construct(this as *mut NumberRangeFormatterSettings<Self>);
     }
 }
 
@@ -127,12 +129,11 @@ pub struct LocalizedNumberRangeFormatter {
     pub f_atomic_formatter: AtomicPtr<*mut NumberRangeFormatterImpl>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl LocalizedNumberRangeFormatter {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        NumberRangeFormatterSettings::<Self>::construct(this as *mut NumberRangeFormatterSettings<Self>);
-        (*this).f_atomic_formatter = AtomicPtr::<*mut NumberRangeFormatterImpl>::new();
+        NumberRangeFormatterSettings::construct(this as *mut NumberRangeFormatterSettings<Self>);
+        (*this).f_atomic_formatter = AtomicPtr::new();
     }
 }
 
@@ -164,11 +165,7 @@ impl FormattedNumberRange {
     /// @stable ICU 70
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self {
-            base: FormattedValue::new(),
-            f_data: std::ptr::null::<UFormattedNumberRangeData>(),
-            f_error_code: U_INVALID_STATE_ERROR,
-        };
+        let mut this = Self { base: FormattedValue::new(), f_data: ptr::null(), f_error_code: U_INVALID_STATE_ERROR };
         this.base.vptr = (formatted_number_range_vtable.p() as *const usize).add(2) as *const rt::Table;
         this
     }

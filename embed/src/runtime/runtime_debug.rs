@@ -12,7 +12,7 @@ pub unsafe fn runtime_schedule_break_impl(args: RuntimeArguments, isolate: *mut 
     Isolate::request_interrupt(
         isolate,
         RuntimeScheduleBreakImplClosure::to_fn(&RuntimeScheduleBreakImplClosure { _empty: 0 }),
-        std::ptr::null_mut::<rt::c_void>(),
+        ptr::null_mut(),
     );
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
@@ -26,7 +26,7 @@ pub struct RuntimeScheduleBreakImplClosure {
 impl RuntimeScheduleBreakImplClosure {
     #[inline]
     pub unsafe fn __invoke(isolate: *mut v8_isolate::Isolate, p2: *mut rt::c_void) {
-        Self::call(std::ptr::null::<Self>(), isolate, p2);
+        Self::call(ptr::null(), isolate, p2);
     }
 
     pub unsafe extern "C" fn __invoke_c(p0: *mut v8_isolate::Isolate, p1: *mut rt::c_void) { Self::__invoke(p0, p1) }
@@ -38,6 +38,6 @@ impl RuntimeScheduleBreakImplClosure {
 
     #[inline]
     pub unsafe fn call(this: *const Self, isolate: *mut v8_isolate::Isolate, p2: *mut rt::c_void) {
-        break_right_now(isolate, BreakReasons { bits: 128, _of: std::marker::PhantomData });
+        break_right_now(isolate, BreakReasons { bits: 128, _of: PhantomData });
     }
 }

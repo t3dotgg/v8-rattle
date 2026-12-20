@@ -9,6 +9,8 @@
 //
 // From third_party/libc++/src/include/__functional/function.h, third_party/libc++/src/include/__functional/invoke.h, third_party/libc++/src/include/__functional/operations.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::compare::{CmpUnspecifiedParam, lt_strong_ordering};
 use crate::lib::functional::{
     LessVoid, __is_null, __is_null_fn_3, __policy, __policy_func, __policy_storage, __throw_bad_function_call,
@@ -16,7 +18,7 @@ use crate::lib::functional::{
 };
 use crate::lib::ostream::ostream;
 use crate::lib::string::{cmp, string};
-use crate::lib::type_traits::{__invoke_r_ref_void, __invoke_r_void, false_type};
+use crate::lib::type_traits::{__invoke_r_ref_void, __invoke_r_ref_void_2, false_type};
 use crate::lib::typeinfo::type_info;
 use crate::lib::vector::TypeVector;
 use crate::src::torque::ast::Expression;
@@ -35,7 +37,6 @@ use crate::src::torque::implementation_visitor::{
     VisitClosure, WRITE_FIELD_OFFSET_GETTER_CLOSURE_TYPE_INFO, WriteFieldOffsetGetterClosure,
 };
 use crate::src::torque::ls::json::JsonValue;
-use crate::src::torque::source_positions::SourceId;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::HashKeyUsizePair;
 
 pub static CREATE_POLICY_WRITE_FIELD_OFFSET_GETTER_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
@@ -149,9 +150,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut ostream, usize, usize
         __args_3: usize,
     ) {
         let func = *(*__buf).__large() as *mut GenerateMacroFunctionDeclarationClosure;
-        __invoke_r_ref_void::<GenerateMacroFunctionDeclarationClosure, *mut ostream, usize, usize>(
-            func, __args, __args_2, __args_3,
-        );
+        __invoke_r_ref_void(func, __args, __args_2, __args_3);
     }
 
     #[inline]
@@ -162,9 +161,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut ostream, usize, usize
         __args_3: usize,
     ) {
         let func = *(*__buf).__large() as *mut ImplementationVisitorGenerateExportedMacrosAssemblerClosure;
-        __invoke_r_ref_void::<ImplementationVisitorGenerateExportedMacrosAssemblerClosure, *mut ostream, usize, usize>(
-            func, __args, __args_2, __args_3,
-        );
+        __invoke_r_ref_void(func, __args, __args_2, __args_3);
     }
 
     #[inline]
@@ -187,7 +184,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut ostream, usize, usize
         }
         (*this).__func = Some(Self::__call_func_generate_macro_function_declaration_closure);
         (*this).__policy = __policy::__create::<GenerateMacroFunctionDeclarationClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut GenerateMacroFunctionDeclarationClosure,
                 GenerateMacroFunctionDeclarationClosure::new_move(__f),
@@ -212,7 +209,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut ostream, usize, usize
         }
         (*this).__func = Some(Self::__call_func_generate_exported_macros_assembler_closure_usize);
         (*this).__policy = __policy::__create::<ImplementationVisitorGenerateExportedMacrosAssemblerClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut ImplementationVisitorGenerateExportedMacrosAssemblerClosure,
                 ImplementationVisitorGenerateExportedMacrosAssemblerClosure::new_move(__f),
@@ -235,7 +232,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut ostream, usize, usize
 
     #[inline]
     pub unsafe fn assign_move_fn_4(this: *mut Self, __f: *mut Self) -> *mut Self {
-        Self::assign_94(this, std::ptr::null_mut::<rt::c_void>());
+        Self::assign_94(this, ptr::null_mut());
         (*this).__buf = (*__f).__buf;
         (*this).__func = (*__f).__func;
         (*this).__policy = (*__f).__policy;
@@ -274,7 +271,7 @@ impl __policy_func<unsafe fn(*mut LocationReference, *const __policy_storage)> {
         }
         (*this).__func = Some(Self::__call_func_generate_array_length_closure);
         (*this).__policy = __policy::__create::<GenerateArrayLengthClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             let p = &raw mut (*this).__buf.__small as *mut GenerateArrayLengthClosure;
             GenerateArrayLengthClosure::construct_move(p, __f);
         } else {
@@ -329,13 +326,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut ostream)> {
     #[inline]
     pub unsafe fn __call_func_write_field_offset_getter_closure(__buf: *const __policy_storage, __args: *mut ostream) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut WriteFieldOffsetGetterClosure;
-        __invoke_r_void::<
-            *mut WriteFieldOffsetGetterClosure,
-            *mut ostream,
-            WriteFieldOffsetGetterClosure,
-            *mut ostream,
-            (),
-        >(func, __args);
+        __invoke_r_ref_void_2::<*mut ostream, _, _, WriteFieldOffsetGetterClosure, ()>(func, __args);
     }
 
     #[inline]
@@ -345,13 +336,9 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut ostream)> {
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut ImplementationVisitorGenerateExportedMacrosAssemblerClosure_2;
-        __invoke_r_void::<
-            *mut ImplementationVisitorGenerateExportedMacrosAssemblerClosure_2,
-            *mut ostream,
-            ImplementationVisitorGenerateExportedMacrosAssemblerClosure_2,
-            *mut ostream,
-            (),
-        >(func, __args);
+        __invoke_r_ref_void_2::<*mut ostream, _, _, ImplementationVisitorGenerateExportedMacrosAssemblerClosure_2, ()>(
+            func, __args,
+        );
     }
 
     #[inline]
@@ -362,7 +349,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut ostream)> {
         }
         (*this).__func = Some(Self::__call_func_visit_closure);
         (*this).__policy = __policy::__create::<VisitClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut VisitClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -381,7 +368,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut ostream)> {
         }
         (*this).__func = Some(Self::__call_func_write_field_offset_getter_closure);
         (*this).__policy = __policy::__create::<WriteFieldOffsetGetterClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut WriteFieldOffsetGetterClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -402,7 +389,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut ostream)> {
         }
         (*this).__func = Some(Self::__call_func_generate_exported_macros_assembler_closure);
         (*this).__policy = __policy::__create::<ImplementationVisitorGenerateExportedMacrosAssemblerClosure_2>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut ImplementationVisitorGenerateExportedMacrosAssemblerClosure_2,
                 *__f,
@@ -444,7 +431,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut JsonValue)> {
         }
         (*this).__func = Some(Self::__call_func_fn_json_value);
         (*this).__policy = __policy::__create::<Option<unsafe fn(*mut JsonValue)>>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut Option<unsafe fn(*mut JsonValue)>, __f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -565,28 +552,22 @@ impl function<*const __policy_storage, *mut ostream> {
 
 impl rt::Destroy for function<*mut LocationReference> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut function<*mut LocationReference>) { <function<*mut LocationReference>>::destroy(this) }
+    unsafe fn destroy(this: *mut function<*mut LocationReference>) { function::destroy(this) }
 }
 
 impl rt::Destroy for function<*const __policy_storage, *mut ostream> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut function<*const __policy_storage, *mut ostream>) {
-        function::<*const __policy_storage, *mut ostream>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut function<*const __policy_storage, *mut ostream>) { function::destroy(this) }
 }
 
 impl rt::Destroy for function<*const __policy_storage, *mut Expression> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut function<*const __policy_storage, *mut Expression>) {
-        function::<*const __policy_storage, *mut Expression>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut function<*const __policy_storage, *mut Expression>) { function::destroy(this) }
 }
 
 impl rt::Destroy for function<*const __policy_storage, *mut JsonValue> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut function<*const __policy_storage, *mut JsonValue>) {
-        function::<*const __policy_storage, *mut JsonValue>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut function<*const __policy_storage, *mut JsonValue>) { function::destroy(this) }
 }
 
 #[inline]
@@ -594,19 +575,14 @@ pub unsafe fn invoke(__f: *mut HashKeyUsizePair, __args: usize) -> usize { __inv
 
 impl equal_to<TypeVector> {
     #[inline]
-    pub unsafe fn call(self, __x: *const TypeVector, __y: *const TypeVector) -> bool { eq(__x, __y) }
+    pub unsafe fn call_type_vector(self, __x: *const TypeVector, __y: *const TypeVector) -> bool { eq(__x, __y) }
 }
 
 impl less<string> {
     #[inline]
-    pub unsafe fn call(self, __x: *const string, __y: *const string) -> bool {
+    pub unsafe fn call_string(self, __x: *const string, __y: *const string) -> bool {
         lt_strong_ordering(cmp(__x, __y), CmpUnspecifiedParam { _empty: 0 })
     }
-}
-
-impl less<SourceId> {
-    #[inline]
-    pub unsafe fn call(self, __x: SourceId, __y: SourceId) -> bool { __x.lt(__y) }
 }
 
 impl LessVoid {
@@ -618,7 +594,4 @@ impl LessVoid {
     ) -> bool {
         rt::fn_address(__t) < rt::fn_address(__u)
     }
-
-    #[inline]
-    pub unsafe fn call_source_id(self, __t: SourceId, __u: SourceId) -> bool { __t.lt(__u) }
 }

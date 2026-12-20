@@ -65,6 +65,7 @@ impl OperationTyper {
         (*this).infinity = Type::constant(f64::INFINITY, zone);
         (*this).minus_infinity = Type::constant(-f64::INFINITY, zone);
         let truncating_to_zero = Type::minus_zero_or_nan();
+        rt::dcheck!(!Type::maybe(&raw const truncating_to_zero, Type::integral32()));
         (*this).singleton_empty_string = Type::constant_js_heap_broker_object_ref(
             broker,
             JSHeapBroker::empty_string(broker).base.base.base.base,
@@ -208,12 +209,14 @@ impl OperationTyper {
 /// There must be at least one non-NaN element.
 /// Any -0 is converted to 0.
 pub unsafe fn array_min(a: *mut f64, n: usize) -> f64 {
+    rt::dcheck!(0 != n);
     let mut x: f64 = f64::INFINITY;
     for i in 0..n {
         if !isnan_f64(*a.add(i)) {
             x = rt::min(*a.add(i), x);
         }
     }
+    rt::dcheck!(!isnan_f64(x));
     // -0 -> 0
     if x == 0.0 { 0.0 } else { x }
 }
@@ -222,12 +225,14 @@ pub unsafe fn array_min(a: *mut f64, n: usize) -> f64 {
 /// There must be at least one non-NaN element.
 /// Any -0 is converted to 0.
 pub unsafe fn array_max(a: *mut f64, n: usize) -> f64 {
+    rt::dcheck!(0 != n);
     let mut x: f64 = -f64::INFINITY;
     for i in 0..n {
         if !isnan_f64(*a.add(i)) {
             x = rt::max(*a.add(i), x);
         }
     }
+    rt::dcheck!(!isnan_f64(x));
     // -0 -> 0
     if x == 0.0 { 0.0 } else { x }
 }
@@ -358,6 +363,7 @@ impl OperationTyper {
         type_ = Type::intersect(type_, Type::plain_primitive(), Self::zone(this));
         // This leaves us with Number\/Oddball, so deal with the individual
         // Oddball primitives below.
+        rt::dcheck!(Type::is(&raw const type_, Type::number_or_oddball()));
         if Type::maybe(&raw const type_, Type::null()) {
             // to_number(null) => +0
             type_ = Type::union_(type_, (*(*this).cache).singleton_zero, Self::zone(this));
@@ -420,6 +426,7 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_abs(this: *mut Self, mut type_: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const type_, Type::number()));
         if type_.is_none() {
             return type_;
         }
@@ -446,21 +453,29 @@ impl OperationTyper {
         type_
     }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_acos(this: *mut Self, type_: Type) -> Type { Type::number() }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_acosh(this: *mut Self, type_: Type) -> Type { Type::number() }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_asin(this: *mut Self, type_: Type) -> Type { Type::number() }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_asinh(this: *mut Self, type_: Type) -> Type { Type::number() }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_atan(this: *mut Self, type_: Type) -> Type { Type::number() }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_atanh(this: *mut Self, type_: Type) -> Type { Type::number() }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_cbrt(this: *mut Self, type_: Type) -> Type { Type::number() }
 
     pub unsafe fn number_ceil(this: *mut Self, mut type_: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const type_, Type::number()));
         if Type::is(&raw const type_, (*(*this).cache).integer_or_minus_zero_or_nan) {
             return type_;
         }
@@ -469,19 +484,25 @@ impl OperationTyper {
         type_
     }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_clz32(this: *mut Self, type_: Type) -> Type { (*(*this).cache).zero_to_thirty_two }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_cos(this: *mut Self, type_: Type) -> Type { Type::number() }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_cosh(this: *mut Self, type_: Type) -> Type { Type::number() }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_exp(this: *mut Self, type_: Type) -> Type {
         Type::union_(Type::plain_number(), Type::nan(), Self::zone(this))
     }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_expm1(this: *mut Self, type_: Type) -> Type { Type::number() }
 
     pub unsafe fn number_floor(this: *mut Self, mut type_: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const type_, Type::number()));
         if Type::is(&raw const type_, (*(*this).cache).integer_or_minus_zero_or_nan) {
             return type_;
         }
@@ -490,17 +511,23 @@ impl OperationTyper {
         type_
     }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_fround(this: *mut Self, type_: Type) -> Type { Type::number() }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_log(this: *mut Self, type_: Type) -> Type { Type::number() }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_log1p(this: *mut Self, type_: Type) -> Type { Type::number() }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_log2(this: *mut Self, type_: Type) -> Type { Type::number() }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_log10(this: *mut Self, type_: Type) -> Type { Type::number() }
 
     pub unsafe fn number_round(this: *mut Self, mut type_: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const type_, Type::number()));
         if Type::is(&raw const type_, (*(*this).cache).integer_or_minus_zero_or_nan) {
             return type_;
         }
@@ -510,6 +537,7 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_sign(this: *mut Self, mut type_: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const type_, Type::number()));
         if Type::is(&raw const type_, (*(*this).cache).zeroish) {
             return type_;
         }
@@ -535,20 +563,27 @@ impl OperationTyper {
         if maybe_nan {
             type_ = Type::union_(type_, Type::nan(), Self::zone(this));
         }
+        rt::dcheck!(!type_.is_none());
         type_
     }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_sin(this: *mut Self, type_: Type) -> Type { Type::number() }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_sinh(this: *mut Self, type_: Type) -> Type { Type::number() }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_sqrt(this: *mut Self, type_: Type) -> Type { Type::number() }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_tan(this: *mut Self, type_: Type) -> Type { Type::number() }
 
+    // DCHECK(type.Is(Type::Number()));
     pub unsafe fn number_tanh(this: *mut Self, type_: Type) -> Type { Type::number() }
 
     pub unsafe fn number_trunc(this: *mut Self, mut type_: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const type_, Type::number()));
         if Type::is(&raw const type_, (*(*this).cache).integer_or_minus_zero_or_nan) {
             return type_;
         }
@@ -558,6 +593,7 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_to_boolean(this: *mut Self, type_: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const type_, Type::number()));
         if type_.is_none() {
             return type_;
         }
@@ -574,6 +610,7 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_to_int32(this: *mut Self, type_: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const type_, Type::number()));
         if Type::is(&raw const type_, Type::signed32()) {
             return type_;
         }
@@ -591,6 +628,7 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_to_string(this: *mut Self, type_: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const type_, Type::number()));
         if type_.is_none() {
             return type_;
         }
@@ -604,6 +642,7 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_to_uint32(this: *mut Self, type_: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const type_, Type::number()));
         if Type::is(&raw const type_, Type::unsigned32()) {
             return type_;
         }
@@ -621,6 +660,7 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_to_uint8_clamped(this: *mut Self, type_: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const type_, Type::number()));
         if Type::is(&raw const type_, (*(*this).cache).uint8) {
             return type_;
         }
@@ -628,6 +668,7 @@ impl OperationTyper {
     }
 
     pub unsafe fn integral32_or_minus_zero_to_bigint(this: *mut Self, type_: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const type_, Type::number()));
         if Type::is(&raw const type_, Type::unsigned32_or_minus_zero()) {
             return Type::unsigned_bigint63();
         }
@@ -638,6 +679,7 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_silence_nan(this: *mut Self, type_: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const type_, Type::number_or_undefined()));
         // TODO(jarin): This is a terrible hack; we definitely need a dedicated type
         // for the hole (tagged and/or double). Otherwise if the input is the hole
         // NaN constant, we'd just eliminate this node in JSTypedLowering.
@@ -660,6 +702,8 @@ impl OperationTyper {
     pub unsafe fn checked_bigint_to_bigint64(this: *mut Self, type_: Type) -> Type { Type::signed_bigint64() }
 
     pub unsafe fn number_add(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -714,6 +758,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_subtract(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -793,6 +839,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_multiply(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -809,7 +857,9 @@ impl OperationTyper {
             || (Type::maybe(&raw const rhs, (*(*this).cache).zeroish)
                 && (Type::min(&raw const lhs) == -f64::INFINITY || Type::max(&raw const lhs) == f64::INFINITY));
         lhs = Type::intersect(lhs, Type::ordered_number(), Self::zone(this));
+        rt::dcheck!(!lhs.is_none());
         rhs = Type::intersect(rhs, Type::ordered_number(), Self::zone(this));
+        rt::dcheck!(!rhs.is_none());
         // Try to rule out -0.
         let maybe_minuszero = Type::maybe(&raw const lhs, Type::minus_zero())
             || Type::maybe(&raw const rhs, Type::minus_zero())
@@ -848,6 +898,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_divide(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -860,7 +912,9 @@ impl OperationTyper {
             || ((Type::min(&raw const lhs) == -f64::INFINITY || Type::max(&raw const lhs) == f64::INFINITY)
                 && (Type::min(&raw const rhs) == -f64::INFINITY || Type::max(&raw const rhs) == f64::INFINITY));
         lhs = Type::intersect(lhs, Type::ordered_number(), Self::zone(this));
+        rt::dcheck!(!lhs.is_none());
         rhs = Type::intersect(rhs, Type::ordered_number(), Self::zone(this));
+        rt::dcheck!(!rhs.is_none());
         // Try to rule out -0.
         let maybe_minuszero = !Type::is(&raw const lhs, (*(*this).cache).integer)
             || (Type::maybe(&raw const lhs, (*(*this).cache).zeroish) && Type::min(&raw const rhs) < 0.0)
@@ -877,6 +931,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_modulus(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -948,6 +1004,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_bitwise_or(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
         lhs = Self::number_to_int32(this, lhs);
         rhs = Self::number_to_int32(this, rhs);
         if lhs.is_none() || rhs.is_none() {
@@ -979,6 +1037,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_bitwise_and(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
         lhs = Self::number_to_int32(this, lhs);
         rhs = Self::number_to_int32(this, rhs);
         if lhs.is_none() || rhs.is_none() {
@@ -1006,6 +1066,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_bitwise_xor(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
         lhs = Self::number_to_int32(this, lhs);
         rhs = Self::number_to_int32(this, rhs);
         if lhs.is_none() || rhs.is_none() {
@@ -1028,6 +1090,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_shift_left(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
         lhs = Self::number_to_int32(this, lhs);
         rhs = Self::number_to_uint32(this, rhs);
         if lhs.is_none() || rhs.is_none() {
@@ -1057,6 +1121,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_shift_right(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
         lhs = Self::number_to_int32(this, lhs);
         rhs = Self::number_to_uint32(this, rhs);
         if lhs.is_none() || rhs.is_none() {
@@ -1080,6 +1146,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_shift_right_logical(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
         lhs = Self::number_to_uint32(this, lhs);
         rhs = Self::number_to_uint32(this, rhs);
         if lhs.is_none() || rhs.is_none() {
@@ -1096,6 +1164,8 @@ impl OperationTyper {
         }
         let min = min_lhs.wrapping_shr(max_rhs) as f64;
         let max = max_lhs.wrapping_shr(min_rhs) as f64;
+        rt::dcheck!(0.0 <= min);
+        rt::dcheck!(max <= MAX_UINT32 as f64);
         if min == 0.0 && max == MAX_INT as f64 {
             return Type::unsigned31();
         }
@@ -1105,14 +1175,20 @@ impl OperationTyper {
         Type::range_f64(min, max, Self::zone(this))
     }
 
+    // DCHECK(lhs.Is(Type::Number()));
+    // DCHECK(rhs.Is(Type::Number()));
     pub unsafe fn number_atan2(this: *mut Self, lhs: Type, rhs: Type) -> Type { Type::number() }
 
     pub unsafe fn number_imul(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
         // TODO(turbofan): We should be able to do better here.
         Type::signed32()
     }
 
     pub unsafe fn number_max(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -1137,6 +1213,8 @@ impl OperationTyper {
         }
         lhs = Type::intersect(lhs, (*(*this).cache).integer, Self::zone(this));
         rhs = Type::intersect(rhs, (*(*this).cache).integer, Self::zone(this));
+        rt::dcheck!(!lhs.is_none());
+        rt::dcheck!(!rhs.is_none());
         let min: f64 = rt::max(Type::min(&raw const lhs), Type::min(&raw const rhs));
         let max: f64 = rt::max(Type::max(&raw const lhs), Type::max(&raw const rhs));
         type_ = Type::union_(type_, Type::range_f64(min, max, Self::zone(this)), Self::zone(this));
@@ -1144,6 +1222,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_min(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -1168,6 +1248,8 @@ impl OperationTyper {
         }
         lhs = Type::intersect(lhs, (*(*this).cache).integer, Self::zone(this));
         rhs = Type::intersect(rhs, (*(*this).cache).integer, Self::zone(this));
+        rt::dcheck!(!lhs.is_none());
+        rt::dcheck!(!rhs.is_none());
         let min: f64 = rt::min(Type::min(&raw const lhs), Type::min(&raw const rhs));
         let max: f64 = rt::min(Type::max(&raw const lhs), Type::max(&raw const rhs));
         type_ = Type::union_(type_, Type::range_f64(min, max, Self::zone(this)), Self::zone(this));
@@ -1175,6 +1257,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn number_pow(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
         // TODO(turbofan): We should be able to do better here.
         Type::number()
     }
@@ -1294,6 +1378,8 @@ impl OperationTyper {
     pub unsafe fn change_uint32_to_uint64(this: *mut Self, input: Type) -> Type { Type::machine() }
 
     pub unsafe fn bigint_add(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -1301,6 +1387,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn bigint_bitwise_and(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -1308,6 +1396,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn bigint_bitwise_or(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -1315,6 +1405,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn bigint_bitwise_xor(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -1322,6 +1414,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn bigint_divide(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -1329,6 +1423,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn bigint_modulus(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -1336,6 +1432,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn bigint_multiply(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -1343,6 +1441,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn bigint_shift_left(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -1350,6 +1450,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn bigint_shift_right(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -1357,6 +1459,8 @@ impl OperationTyper {
     }
 
     pub unsafe fn bigint_subtract(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
+        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -1364,6 +1468,7 @@ impl OperationTyper {
     }
 
     pub unsafe fn bigint_negate(this: *mut Self, type_: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const type_, Type::bigint()));
         if type_.is_none() {
             return type_;
         }
@@ -1463,6 +1568,7 @@ impl OperationTyper {
     }
 
     pub unsafe fn invert(this: *mut Self, type_: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const type_, Type::boolean()));
         check!(!type_.is_none(), c"!type.IsNone()");
         if Type::is(&raw const type_, Self::singleton_false(this)) {
             return Self::singleton_true(this);
@@ -1478,31 +1584,30 @@ impl OperationTyper {
         outcome: Flags<u32, u32, u32>,
     ) -> Flags<u32, u32, u32> {
         let mut result = Flags::<u32, u32, u32>::with_mask(0);
-        if bitand_4::<OperationTyperComparisonOutcomeFlags, u32>(outcome, Self::COMPARISON_UNDEFINED).to_u32() != 0 {
-            Flags::<u32, u32, u32>::bitor_assign(&raw mut result, Self::COMPARISON_UNDEFINED);
+        if bitand_4(outcome, Self::COMPARISON_UNDEFINED).to_mask_type() != 0 {
+            Flags::bitor_assign(&raw mut result, Self::COMPARISON_UNDEFINED);
         }
-        if bitand_4::<OperationTyperComparisonOutcomeFlags, u32>(outcome, Self::COMPARISON_TRUE).to_u32() != 0 {
-            Flags::<u32, u32, u32>::bitor_assign(&raw mut result, Self::COMPARISON_FALSE);
+        if bitand_4(outcome, Self::COMPARISON_TRUE).to_mask_type() != 0 {
+            Flags::bitor_assign(&raw mut result, Self::COMPARISON_FALSE);
         }
-        if bitand_4::<OperationTyperComparisonOutcomeFlags, u32>(outcome, Self::COMPARISON_FALSE).to_u32() != 0 {
-            Flags::<u32, u32, u32>::bitor_assign(&raw mut result, Self::COMPARISON_TRUE);
+        if bitand_4(outcome, Self::COMPARISON_FALSE).to_mask_type() != 0 {
+            Flags::bitor_assign(&raw mut result, Self::COMPARISON_TRUE);
         }
         result
     }
 
     pub unsafe fn falsify_undefined(this: *mut Self, outcome: Flags<u32, u32, u32>) -> Type {
-        if bitand_4::<OperationTyperComparisonOutcomeFlags, u32>(outcome, Self::COMPARISON_FALSE).to_u32() != 0
-            || bitand_4::<OperationTyperComparisonOutcomeFlags, u32>(outcome, Self::COMPARISON_UNDEFINED).to_u32() != 0
+        if bitand_4(outcome, Self::COMPARISON_FALSE).to_mask_type() != 0
+            || bitand_4(outcome, Self::COMPARISON_UNDEFINED).to_mask_type() != 0
         {
-            return if bitand_4::<OperationTyperComparisonOutcomeFlags, u32>(outcome, Self::COMPARISON_TRUE).to_u32()
-                != 0
-            {
+            return if bitand_4(outcome, Self::COMPARISON_TRUE).to_mask_type() != 0 {
                 Type::boolean()
             } else {
                 Self::singleton_false(this)
             };
         }
         // Type should be non empty, so we know it should be true.
+        // DCHECK_NE(0, outcome & COMPARISON_TRUE);
         Self::singleton_true(this)
     }
 }
@@ -1605,6 +1710,7 @@ impl OperationTyper {
         if Type::is_singleton(&raw const lhs) && Type::is(&raw const rhs, lhs) {
             // Types are equal and are inhabited only by a single semantic value,
             // which is not nan due to the earlier check.
+            rt::dcheck!(Type::is(&raw const lhs, rhs));
             return Self::singleton_true(this);
         }
         if (Type::is(&raw const lhs, Type::unique()) || Type::is(&raw const rhs, Type::unique()))
@@ -1618,6 +1724,7 @@ impl OperationTyper {
 
     /// Check operators.
     pub unsafe fn check_bounds(this: *mut Self, mut index: Type, length: Type) -> Type {
+        rt::dcheck!(Type::is(&raw const length, (*(*this).cache).positive_safe_integer));
         if Type::is(&raw const length, (*(*this).cache).singleton_zero) {
             return Type::none();
         }

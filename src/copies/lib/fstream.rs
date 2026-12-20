@@ -35,13 +35,13 @@ pub struct OfstreamVtable {
 impl ofstream {
     /// extension
     #[inline]
-    pub unsafe fn construct_with_s_string(this: *mut Self, __s: *const string, __mode: u32) {
+    pub unsafe fn construct_with_string(this: *mut Self, __s: *const string, __mode: u32) {
         ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
-        Self::construct_base_with_s_string(this, basic_ofstream_vtt.p() as *const *const rt::Table, __s, __mode);
+        Self::construct_base_with_string(this, basic_ofstream_vtt.p() as *const *const rt::Table, __s, __mode);
     }
 
     #[inline]
-    pub unsafe fn construct_base_with_s_string(
+    pub unsafe fn construct_base_with_string(
         this: *mut Self,
         vtt: *const *const rt::Table,
         __s: *const string,

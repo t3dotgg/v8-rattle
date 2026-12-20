@@ -7,15 +7,12 @@
 use crate::include::v8_internal::{GB, MB};
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_promise::{Promise, PromiseHookType};
-use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
 use crate::lib::algorithm::CallWithContext;
 use crate::lib::source_location::source_location_impl;
 use crate::lib::utility::pair;
 use crate::src::base::logging::{check, check_eq_2, cmp_ge_impl, cmp_lt_impl_usize, unreachable, v8_fatal};
-use crate::src::codegen::tnode::TNode;
 use crate::src::common::globals::{AllocationType, MinimumCapacity, SHORT_BUILTIN_CALLS_OLD_SPACE_SIZE_THRESHOLD};
-use crate::src::compiler::code_assembler::CodeAssembler;
 use crate::src::copies::base::logging::cmp_eq_impl_isize;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle};
@@ -50,8 +47,6 @@ use crate::src::builtins::copies::src::codegen::tnode::{
 use crate::src::codegen::code_stub_assembler::{
     CodeStubArguments, CodeStubAssembler, ExpectedReceiverMode, LoadName, LookupMode, SlackTrackingMode,
 };
-#[cfg(feature = "builtins")]
-use crate::src::codegen::define_code_stub_assembler_macros::bind;
 #[cfg(feature = "cctest")]
 use crate::lib::functional::{function_21, function_23, function_24, function_25};
 #[cfg(feature = "cctest")]
@@ -143,6 +138,8 @@ use crate::include::v8_maybe::Maybe;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_promise::PromiseState;
 #[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_source_location::SourceLocation;
+#[cfg(not(feature = "libv8.so"))]
 use crate::lib::functional::{__policy_storage, function, function_4};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::initializer_list::initializer_list;
@@ -172,7 +169,7 @@ use crate::src::base::bits::{signed_mul_high32, signed_mul_high64, unsigned_mul_
 use crate::src::base::flags::Flags;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::base::logging::{
-    check_eq, check_eq_3, check_eq_4, check_lt, cmp_eq_impl_12, cmp_eq_impl_7, cmp_eq_impl_i32_lhs,
+    check_eq, check_eq_3, check_eq_4, check_lt, cmp_eq_impl_11, cmp_eq_impl_17, cmp_eq_impl_i32_lhs,
     cmp_eq_impl_i32_usize, cmp_eq_impl_tagged, cmp_le_impl_i32_lhs, cmp_ne_impl_usize,
 };
 #[cfg(not(feature = "libv8.so"))]
@@ -184,7 +181,7 @@ use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::base::vector::{array_vector, vector_of_array_ref};
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::builtins::builtins_promise::{FunctionContextSlot, PromiseBuiltins, PromiseResolvingFunctionContextSlot};
+use crate::src::builtins::builtins_promise::PromiseBuiltins;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::codegen::assembler::{AssemblerOptions, BuiltinCallJumpMode};
 #[cfg(not(feature = "libv8.so"))]
@@ -203,8 +200,8 @@ use crate::src::codegen::interface_descriptors::{
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::codegen::tnode::{
-    BoolT, Float32T, Float64T, Int32T, IntPtrT, IntegralT, MACHINE_REPRESENTATION_OF_VALUE, MachineRepresentationOf,
-    MachineRepresentationOf_3, PHI_MACHINE_REPRESENTATION_OF_OBJECT, Uint16T, Uint32T, UintPtrT, Word32T, Word64T,
+    BoolT, Float64T, Int32T, IntPtrT, MACHINE_REPRESENTATION_OF_VALUE, MachineRepresentationOf,
+    MachineRepresentationOf_3, PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode, Uint16T, Uint32T, Uint8T, Word32T, Word64T,
     WordT,
 };
 #[cfg(not(feature = "libv8.so"))]
@@ -219,8 +216,8 @@ use crate::src::common::globals::{
 use crate::src::common::operation::Operation;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::code_assembler::{
-    CheckBounds, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
-    CodeAssemblerVariable, TypedCodeAssemblerVariable,
+    CheckBounds, CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType,
+    CodeAssemblerState, CodeAssemblerVariable, TypedCodeAssemblerVariable,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::copies::base::logging::{
@@ -250,21 +247,15 @@ use crate::src::numbers::hash_seed::HashSeed;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::dictionary;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::allocation_site::AllocationSite;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::code::Code;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::contexts::{Context, ContextField, NativeContext};
+use crate::src::objects::contexts::{Context, ContextField};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::dictionary::{
     BaseDictionaryShape, BaseNameDictionary, BaseNameDictionaryShape, DetailsAt, DetailsAtPut, Dictionary,
-    EntryToIndex, GlobalDictionary, GlobalDictionaryShape, HAS_DETAILS, NameDictionaryShape, NumberDictionary,
+    GlobalDictionary, GlobalDictionaryShape, HAS_DETAILS, NameDictionaryShape, NumberDictionary,
     NumberDictionaryBaseShape, NumberDictionaryShape,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::elements_kind::ElementsKind;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::feedback_cell::FeedbackCell;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::field_type::FieldType;
 #[cfg(not(feature = "libv8.so"))]
@@ -284,25 +275,17 @@ use crate::src::objects::heap_object::{
     is_string, is_transition_array,
 };
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::instance_type::InstanceType;
-#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::internal_index::InternalIndex;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::js_array::JSArray;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::js_array_buffer::JSTypedArray;
-#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::js_function::JSFunction;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::js_objects::{JSGlobalObject, JSGlobalProxy, JSPrimitiveWrapper, JSReceiver};
+use crate::src::objects::js_objects::{JSGlobalObject, JSPrimitiveWrapper, JSReceiver};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::js_promise::JSPromise;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::js_proxy::JSProxy;
-#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::map::Map;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::name::Symbol;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::number_string_cache::{DoubleStringCache, SmiStringCache};
 #[cfg(not(feature = "libv8.so"))]
@@ -312,32 +295,28 @@ use crate::src::objects::objects::{
     AddNoUpdateNextEnumerationIndex, PropertyNormalizationMode, Rehash, TransitionFlag, TryNew, WriteBarrierMode,
 };
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::oddball::{False, Null, True, Undefined};
+use crate::src::objects::oddball::Undefined;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::oddball_predicates::{is_false_object, is_the_hole_object, is_true_object, is_undefined_object};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::promise::PromiseCapability;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::property_array::PropertyArray;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::property_details::{
     DONT_DELETE, DONT_ENUM, PropertyCellType, PropertyConstness, PropertyDetails, READ_ONLY, Representation,
     property_attributes_from_int,
 };
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::scope_info::ScopeInfo;
-#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, String, StringEncoding};
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::tagged::{TaggedHeapObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::tagged::{TaggedSmi, TaggedUnion};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::tagged_index::TaggedIndex;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::transitions::{TransitionArray, TransitionsAccessor};
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::union::{JSAny, MaybeObject, Number, Union, UnionHeapObject};
+use crate::src::objects::union::{JSAny, MaybeObject, Number, Union};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
 #[cfg(not(feature = "libv8.so"))]
@@ -350,6 +329,10 @@ use crate::src::utils::utils::compute_seeded_hash;
 use crate::src::zone::zone_containers::CodeAssemblerVariableList;
 #[cfg(not(feature = "libv8.so"))]
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use std::ptr;
+#[cfg(not(feature = "libv8.so"))]
+use std::marker::PhantomData;
 
 pub unsafe fn sum10(
     a0: isize,
@@ -401,66 +384,63 @@ pub unsafe fn test_call_c_function() {
     let type_intptr = MachineType::IntPtr();
     let result = CodeAssembler::unchecked_cast::<IntPtrT>(
         m as *mut CodeAssembler,
-        CodeAssembler::call_c_function_machine_type_pair_machine_type_pair_machine_type(
+        CodeAssembler::call_c_function_with_10_cargs(
             m as *mut CodeAssembler,
             fun_constant.to_node_ptr(),
-            optional::<MachineType>::from_v_ref(type_intptr),
+            optional::from_value_ref(type_intptr),
             {
                 let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 0);
-                make_pair::<MachineType, TNode<IntPtrT>>(type_intptr, a)
+                make_pair(type_intptr, a)
             },
             {
                 let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 1);
-                make_pair::<MachineType, TNode<IntPtrT>>(type_intptr, a)
+                make_pair(type_intptr, a)
             },
             {
                 let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 2);
-                make_pair::<MachineType, TNode<IntPtrT>>(type_intptr, a)
+                make_pair(type_intptr, a)
             },
             {
                 let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 3);
-                make_pair::<MachineType, TNode<IntPtrT>>(type_intptr, a)
+                make_pair(type_intptr, a)
             },
             {
                 let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 4);
-                make_pair::<MachineType, TNode<IntPtrT>>(type_intptr, a)
+                make_pair(type_intptr, a)
             },
             {
                 let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 5);
-                make_pair::<MachineType, TNode<IntPtrT>>(type_intptr, a)
+                make_pair(type_intptr, a)
             },
             {
                 let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 6);
-                make_pair::<MachineType, TNode<IntPtrT>>(type_intptr, a)
+                make_pair(type_intptr, a)
             },
             {
                 let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 7);
-                make_pair::<MachineType, TNode<IntPtrT>>(type_intptr, a)
+                make_pair(type_intptr, a)
             },
             {
                 let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 8);
-                make_pair::<MachineType, TNode<IntPtrT>>(type_intptr, a)
+                make_pair(type_intptr, a)
             },
             {
                 let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 9);
-                make_pair::<MachineType, TNode<IntPtrT>>(type_intptr, a)
+                make_pair(type_intptr, a)
             },
         ),
     );
-    CodeAssembler::return_(
-        m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_tag(m, result)),
-    );
+    CodeAssembler::return_(m as *mut CodeAssembler, TNode::from_t_node_smi(CodeStubAssembler::smi_tag(m, result)));
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
-    let result = DirectHandle::<Object>::from_handle(FunctionTester::call(ft).to_handle_checked());
+    let result = DirectHandle::from_handle(FunctionTester::call(ft).to_handle_checked());
     check_eq!(
         45,
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(result.deref_object()).value(),
+        cast::<Smi, Object, _, TaggedSmi>(result.deref_object()).value(),
         c"45 == Cast<Smi>(*result).value()"
     );
 }
@@ -477,7 +457,7 @@ pub unsafe fn start_register_test_call_c_function() {
         c"CallCFunction".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CALL_C_FUNCTION.p());
@@ -512,34 +492,27 @@ pub unsafe fn test_call_c_function_with_caller_saved_registers() {
             SaveFPRegsMode::Save,
             {
                 let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 0);
-                make_pair::<MachineType, TNode<IntPtrT>>(type_intptr, a)
+                make_pair(type_intptr, a)
             },
             {
                 let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 1);
-                make_pair::<MachineType, TNode<IntPtrT>>(type_intptr, a)
+                make_pair(type_intptr, a)
             },
             {
                 let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 2);
-                make_pair::<MachineType, TNode<IntPtrT>>(type_intptr, a)
+                make_pair(type_intptr, a)
             },
         ),
     );
-    CodeAssembler::return_(
-        m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_tag(m, result)),
-    );
+    CodeAssembler::return_(m as *mut CodeAssembler, TNode::from_t_node_smi(CodeStubAssembler::smi_tag(m, result)));
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
-    let result = DirectHandle::<Object>::from_handle(FunctionTester::call(ft).to_handle_checked());
-    check_eq!(
-        3,
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(result.deref_object()).value(),
-        c"3 == Cast<Smi>(*result).value()"
-    );
+    let result = DirectHandle::from_handle(FunctionTester::call(ft).to_handle_checked());
+    check_eq!(3, cast::<Smi, Object, _, TaggedSmi>(result.deref_object()).value(), c"3 == Cast<Smi>(*result).value()");
 }
 
 #[cfg(feature = "cctest")]
@@ -554,7 +527,7 @@ pub unsafe fn start_register_test_call_c_function_with_caller_saved_registers() 
         c"CallCFunctionWithCallerSavedRegisters".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CALL_C_FUNCTION_WITH_CALLER_SAVED_REGISTERS.p());
@@ -580,7 +553,7 @@ pub unsafe fn test_store_raw_argument() {
     {
         let mode = CodeStubAssembler::smi_to_int32(
             m,
-            CodeAssembler::parameter::<Smi>(
+            CodeAssembler::parameter_2::<Smi>(
                 m as *mut CodeAssembler,
                 1,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_146_VALUE.p() }),
@@ -622,22 +595,22 @@ pub unsafe fn test_store_raw_argument() {
         CodeStubAssembler::bind(m, if_clear);
         // Init with 64-bit zeros.
         for i in 0..raw_arguments_count {
-            CodeStubAssembler::store_raw_argument::<Float64T, { MachineRepresentationOf_3::<Float64T>::VALUE as u8 }>(
+            CodeStubAssembler::store_raw_argument::<_, { MachineRepresentationOf_3::<Float64T>::VALUE as u8 }>(
                 m,
                 i,
-                CodeAssembler::float64_constant(m as *mut CodeAssembler, bit_cast::<usize, f64>(&0)),
+                CodeAssembler::float64_constant(m as *mut CodeAssembler, bit_cast::<f64, usize>(&0)),
             );
         }
         CodeAssembler::goto(m as *mut CodeAssembler, done);
         CodeStubAssembler::bind(m, if_float64);
         // Init with input[i] values as Float64T.
         for i in 0..raw_arguments_count {
-            CodeStubAssembler::store_raw_argument::<Float64T, { MachineRepresentationOf_3::<Float64T>::VALUE as u8 }>(
+            CodeStubAssembler::store_raw_argument::<_, { MachineRepresentationOf_3::<Float64T>::VALUE as u8 }>(
                 m,
                 i,
                 CodeAssembler::float64_constant(
                     m as *mut CodeAssembler,
-                    bit_cast::<usize, f64>((&raw mut inputs as *mut usize).offset(i as isize)),
+                    bit_cast::<f64, _>((&raw mut inputs as *mut usize).offset(i as isize)),
                 ),
             );
         }
@@ -645,7 +618,7 @@ pub unsafe fn test_store_raw_argument() {
         CodeStubAssembler::bind(m, if_intptr);
         // Init with input[i] values as IntPtrT.
         for i in 0..raw_arguments_count {
-            CodeStubAssembler::store_raw_argument::<IntPtrT, { MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
+            CodeStubAssembler::store_raw_argument::<_, { MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
                 m,
                 i,
                 CodeAssembler::int_ptr_constant(
@@ -658,7 +631,7 @@ pub unsafe fn test_store_raw_argument() {
         CodeStubAssembler::bind(m, if_int32);
         // Init with input[i] values as Int32T.
         for i in 0..raw_arguments_count {
-            CodeStubAssembler::store_raw_argument::<Int32T, { tnode::MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
+            CodeStubAssembler::store_raw_argument::<_, { tnode::MACHINE_REPRESENTATION_OF_VALUE as u8 }>(
                 m,
                 i,
                 CodeAssembler::int32_constant(
@@ -673,12 +646,12 @@ pub unsafe fn test_store_raw_argument() {
         CodeStubAssembler::bind(m, done);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -699,10 +672,8 @@ pub unsafe fn test_store_raw_argument() {
     )
     .to_handle_checked();
     for i in 0..raw_arguments_count {
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(
-            IsolateData::get_raw_argument::<usize>(Isolate::isolate_data_mut(isolate), i),
-            0,
-        );
+        let _cmp =
+            cmp_eq_impl_i32_lhs(IsolateData::get_raw_argument::<usize>(Isolate::isolate_data_mut(isolate), i), 0);
         rt::check!(_cmp, v8_fatal, c"isolate->isolate_data()->GetRawArgument<uint64_t>(i) == 0");
     }
     // Clear and set values as Float64.
@@ -730,7 +701,7 @@ pub unsafe fn test_store_raw_argument() {
         );
         let _cmp = cmp_eq_impl_f64(
             IsolateData::get_raw_argument::<f64>(Isolate::isolate_data_mut(isolate), i),
-            bit_cast::<usize, f64>((&raw mut inputs as *mut usize).offset(i as isize)),
+            bit_cast::<f64, _>((&raw mut inputs as *mut usize).offset(i as isize)),
         );
         rt::check!(
             _cmp,
@@ -804,7 +775,7 @@ pub unsafe fn start_register_test_store_raw_argument() {
         c"StoreRawArgument".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_STORE_RAW_ARGUMENT.p());
@@ -834,7 +805,7 @@ pub unsafe fn test_number_to_string() {
     );
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     {
-        let input = CodeAssembler::parameter_number(
+        let input = CodeAssembler::parameter::<Number>(
             m as *mut CodeAssembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_20_VALUE.p() }),
@@ -844,17 +815,17 @@ pub unsafe fn test_number_to_string() {
         );
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_string(CodeStubAssembler::number_to_string_with_bailout(m, input, bailout)),
+            TNode::from_t_node_string(CodeStubAssembler::number_to_string_with_bailout(m, input, bailout)),
         );
         CodeStubAssembler::bind(m, bailout);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -909,17 +880,17 @@ pub unsafe fn test_number_to_string() {
             SmiStringCache::capacity(Factory::smi_string_cache(factory).arrow().arrow());
         let double_cache_length_before_addition =
             DoubleStringCache::capacity(Factory::double_string_cache(factory).arrow().arrow());
-        let input = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        let input = Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             *(&raw mut inputs as *mut f64).offset(i as isize),
         ));
-        let mut expected = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::number_to_string_with_number(
+        let mut expected = DirectHandle::from_handle(FactoryBase::number_to_string_with_number(
             factory as *mut FactoryBase<Factory>,
-            DirectHandle::<Object>::from_handle(input),
+            DirectHandle::from_handle(input),
             NumberCacheMode::Both,
         ));
         let mut result =
-            DirectHandle::<Object>::from_handle(FunctionTester::call_with_arg1_object(ft, input).to_handle_checked());
+            DirectHandle::from_handle(FunctionTester::call_with_arg1_object(ft, input).to_handle_checked());
         if is_undefined_object(result.deref_object()) {
             // Query may fail if cache was resized, in which case the entry is not
             // added to the cache.
@@ -932,8 +903,7 @@ pub unsafe fn test_number_to_string() {
                 );
                 rt::check!(_cmp, v8_fatal, c"SmiStringCache::kInitialSize < factory->smi_string_cache()->capacity()");
             } else {
-                let _cmp =
-                    cmp_le_impl_i32_lhs::<u32>(double_cache_length_before_addition, DoubleStringCache::INITIAL_SIZE);
+                let _cmp = cmp_le_impl_i32_lhs(double_cache_length_before_addition, DoubleStringCache::INITIAL_SIZE);
                 rt::check!(_cmp, v8_fatal, c"double_cache_length_before_addition <= DoubleStringCache::kInitialSize");
                 let _cmp = cmp_lt_impl_i32_u32(
                     DoubleStringCache::INITIAL_SIZE,
@@ -945,17 +915,15 @@ pub unsafe fn test_number_to_string() {
                     c"DoubleStringCache::kInitialSize < factory->double_string_cache()->capacity()"
                 );
             }
-            expected = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::number_to_string_with_number(
+            expected = DirectHandle::from_handle(FactoryBase::number_to_string_with_number(
                 factory as *mut FactoryBase<Factory>,
-                DirectHandle::<Object>::from_handle(input),
+                DirectHandle::from_handle(input),
                 NumberCacheMode::Both,
             ));
-            result = DirectHandle::<Object>::from_handle(
-                FunctionTester::call_with_arg1_object(ft, input).to_handle_checked(),
-            );
+            result = DirectHandle::from_handle(FunctionTester::call_with_arg1_object(ft, input).to_handle_checked());
         }
         check!(!is_undefined_object(result.deref_object()), c"!IsUndefined(*result)");
-        let _cmp = cmp_eq_impl_tagged_object::<String>(expected.deref(), result.deref_object());
+        let _cmp = cmp_eq_impl_tagged_object(expected.deref(), result.deref_object());
         rt::check!(_cmp, v8_fatal, c"*expected == *result");
     }
 }
@@ -972,7 +940,7 @@ pub unsafe fn start_register_test_number_to_string() {
         c"NumberToString".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_NUMBER_TO_STRING.p());
@@ -987,7 +955,7 @@ pub unsafe fn check_to_uint32_result(expected: u32, result: DirectHandle<Object>
     // Ensure that the result is normalized to a Smi, i.e. a HeapNumber is only
     // returned if the result is not within Smi range.
     let expected_fits_into_intptr = expected as isize <= isize::MAX;
-    if expected_fits_into_intptr && Smi::is_valid::<isize>(expected as isize) {
+    if expected_fits_into_intptr && Smi::is_valid(expected as isize) {
         check!(is_smi_object(result.deref_object()), c"IsSmi(*result)");
     } else {
         check!(is_heap_number(result.deref_object()), c"IsHeapNumber(*result)");
@@ -1008,18 +976,18 @@ pub unsafe fn test_to_uint32() {
     );
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     let context = CodeAssembler::get_js_context_parameter(m as *mut CodeAssembler);
-    let input = CodeAssembler::parameter_object(
+    let input = CodeAssembler::parameter::<Object>(
         m as *mut CodeAssembler,
         1,
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_90_VALUE.p() }),
     );
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_number(CodeStubAssembler::to_uint32(m, context, input)),
+        TNode::from_t_node_number(CodeStubAssembler::to_uint32(m, context, input)),
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -1094,35 +1062,33 @@ pub unsafe fn test_to_uint32() {
 
     let test_count = arraysize_2!(inputs);
     for i in 0..test_count {
-        let input_obj = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        let input_obj = Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             *(&raw mut inputs as *mut f64).offset(i as isize),
         ));
         // Check with Smi input.
         let input_num: Handle<HeapNumber> = if is_smi_object(input_obj.deref_object()) {
-            let input_smi = cast::<Handle<Object>, Handle<Smi>, Smi, Object>(input_obj);
-            let result = DirectHandle::<Object>::from_handle(
-                FunctionTester::call_with_arg1_smi(ft, input_smi).to_handle_checked(),
-            );
+            let input_smi = cast::<Smi, Object, _, Handle<Smi>>(input_obj);
+            let result =
+                DirectHandle::from_handle(FunctionTester::call_with_arg1_smi(ft, input_smi).to_handle_checked());
             check_to_uint32_result(*(&raw mut expectations as *mut u32).offset(i as isize), result);
             FactoryBase::<Factory>::new_heap_number_young(
                 factory as *mut FactoryBase<Factory>,
                 *(&raw mut inputs as *mut f64).offset(i as isize),
             )
         } else {
-            cast::<Handle<Object>, Handle<HeapNumber>, HeapNumber, Object>(input_obj)
+            cast::<HeapNumber, Object, _, Handle<HeapNumber>>(input_obj)
         };
         // Check with HeapNumber input.
         check!(is_heap_number_heap_object(input_num.deref().base), c"IsHeapNumber(*input_num)");
-        let result = DirectHandle::<Object>::from_handle(
-            FunctionTester::call_with_arg1_heap_number(ft, input_num).to_handle_checked(),
-        );
+        let result =
+            DirectHandle::from_handle(FunctionTester::call_with_arg1_heap_number(ft, input_num).to_handle_checked());
         check_to_uint32_result(*(&raw mut expectations as *mut u32).offset(i as isize), result);
     }
     // A couple of final cases for ToNumber conversions.
     check_to_uint32_result(
         0,
-        DirectHandle::<Object>::from_handle(
+        DirectHandle::from_handle(
             FunctionTester::call_with_arg1_undefined(
                 ft,
                 FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>),
@@ -1132,7 +1098,7 @@ pub unsafe fn test_to_uint32() {
     );
     check_to_uint32_result(
         0,
-        DirectHandle::<Object>::from_handle(
+        DirectHandle::from_handle(
             FunctionTester::call_with_arg1_null(
                 ft,
                 FactoryBase::<Factory>::null_value(factory as *mut FactoryBase<Factory>),
@@ -1142,7 +1108,7 @@ pub unsafe fn test_to_uint32() {
     );
     check_to_uint32_result(
         0,
-        DirectHandle::<Object>::from_handle(
+        DirectHandle::from_handle(
             FunctionTester::call_with_arg1_false(
                 ft,
                 FactoryBase::<Factory>::false_value(factory as *mut FactoryBase<Factory>),
@@ -1152,7 +1118,7 @@ pub unsafe fn test_to_uint32() {
     );
     check_to_uint32_result(
         1,
-        DirectHandle::<Object>::from_handle(
+        DirectHandle::from_handle(
             FunctionTester::call_with_arg1_true(
                 ft,
                 FactoryBase::<Factory>::true_value(factory as *mut FactoryBase<Factory>),
@@ -1162,10 +1128,10 @@ pub unsafe fn test_to_uint32() {
     );
     check_to_uint32_result(
         42,
-        DirectHandle::<Object>::from_handle(
+        DirectHandle::from_handle(
             FunctionTester::call_with_arg1_string(
                 ft,
-                FactoryBase::<Factory>::new_string_from_ascii_checked(
+                FactoryBase::new_string_from_ascii_checked(
                     factory as *mut FactoryBase<Factory>,
                     c"0x2A".as_ptr(),
                     AllocationType::Young,
@@ -1176,9 +1142,7 @@ pub unsafe fn test_to_uint32() {
     );
     FunctionTester::check_throws(
         ft,
-        Handle::<Object>::from_handle::<Symbol>(FactoryBase::<Factory>::match_symbol::<Isolate>(
-            factory as *mut FactoryBase<Factory>,
-        )),
+        Handle::from_handle(FactoryBase::match_symbol::<Isolate>(factory as *mut FactoryBase<Factory>)),
     );
 }
 
@@ -1194,7 +1158,7 @@ pub unsafe fn start_register_test_to_uint32() {
         c"ToUint32".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_TO_UINT32.p());
@@ -1213,7 +1177,7 @@ pub unsafe fn is_valid_positive_smi_case(isolate: *mut Isolate, value: isize) {
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_boolean(CodeStubAssembler::select_boolean_constant(
+        TNode::from_t_node_boolean(CodeStubAssembler::select_boolean_constant(
             m,
             CodeStubAssembler::is_valid_positive_smi(
                 m,
@@ -1223,11 +1187,11 @@ pub unsafe fn is_valid_positive_smi_case(isolate: *mut Isolate, value: isize) {
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
-    let maybe_handle = MaybeDirectHandle::<Object>::from_maybe_handle(FunctionTester::call(ft));
+    let maybe_handle = MaybeDirectHandle::from_maybe_handle(FunctionTester::call(ft));
     let expected = PlatformSmiTagging::is_valid_smi_isize(value) && value >= 0;
     if expected {
         check!(
@@ -1270,7 +1234,7 @@ pub unsafe fn start_register_test_is_valid_positive_smi() {
         c"IsValidPositiveSmi".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_IS_VALID_POSITIVE_SMI.p());
@@ -1288,17 +1252,17 @@ pub unsafe fn test_convert_and_clamp_relative_index() {
         )
     );
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-    let index = CodeAssembler::parameter_number(
+    let index = CodeAssembler::parameter::<Number>(
         m as *mut CodeAssembler,
         1,
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_158_VALUE.p() }),
     );
-    let length_number = CodeAssembler::parameter_number(
+    let length_number = CodeAssembler::parameter::<Number>(
         m as *mut CodeAssembler,
         2,
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_145_VALUE.p() }),
     );
-    let expected_relative_index = CodeAssembler::parameter_number(
+    let expected_relative_index = CodeAssembler::parameter::<Number>(
         m as *mut CodeAssembler,
         3,
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_18_VALUE.p() }),
@@ -1318,18 +1282,18 @@ pub unsafe fn test_convert_and_clamp_relative_index() {
     );
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_boolean(CodeStubAssembler::select_boolean_constant(
+        TNode::from_t_node_boolean(CodeStubAssembler::select_boolean_constant(
             m,
             CodeAssembler::word_equal(
                 m as *mut CodeAssembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(result),
-                TNode::<WordT>::from_t_node_uint_ptr_t(expected),
+                TNode::from_t_node_uint_ptr_t(result),
+                TNode::from_t_node_uint_ptr_t(expected),
             ),
         )),
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -1456,19 +1420,19 @@ pub unsafe fn test_convert_and_clamp_relative_index() {
                 // skip them instead of ifdef'ing the test cases above.
                 break 'next;
             }
-            let index = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+            let index = Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
                 factory as *mut FactoryBase<Factory>,
                 (*(&raw mut test_cases as *mut TestConvertAndClampRelativeIndexStruct).add(i)).index,
             ));
-            let length = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+            let length = Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
                 factory as *mut FactoryBase<Factory>,
                 (*(&raw mut test_cases as *mut TestConvertAndClampRelativeIndexStruct).add(i)).length,
             ));
-            let expected = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+            let expected = Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
                 factory as *mut FactoryBase<Factory>,
                 (*(&raw mut test_cases as *mut TestConvertAndClampRelativeIndexStruct).add(i)).expected_result,
             ));
-            FunctionTester::check_true_with_c(ft, index, length, expected);
+            FunctionTester::check_true_with_object(ft, index, length, expected);
         }
         i += 1;
     }
@@ -1486,7 +1450,7 @@ pub unsafe fn start_register_test_convert_and_clamp_relative_index() {
         c"ConvertAndClampRelativeIndex".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CONVERT_AND_CLAMP_RELATIVE_INDEX.p());
@@ -1518,9 +1482,9 @@ pub unsafe fn test_fixed_array_access_smi_index() {
     );
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        CodeStubAssembler::load_fixed_array_element_t_node::<Smi>(
+        CodeStubAssembler::load_fixed_array_element_t_node(
             m,
-            CodeAssembler::heap_constant_no_hole::<FixedArray>(m as *mut CodeAssembler, array),
+            CodeAssembler::heap_constant_no_hole(m as *mut CodeAssembler, array),
             CodeStubAssembler::smi_tag(m, CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 4)),
             0,
             CheckBounds::Always,
@@ -1528,14 +1492,14 @@ pub unsafe fn test_fixed_array_access_smi_index() {
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             0
         )
     );
-    let result = MaybeDirectHandle::<Object>::from_maybe_handle(FunctionTester::call(ft));
+    let result = MaybeDirectHandle::from_maybe_handle(FunctionTester::call(ft));
     check_eq!(
         733,
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(result.to_handle_checked().deref_object()).value(),
+        cast::<Smi, Object, _, TaggedSmi>(result.to_handle_checked().deref_object()).value(),
         c"733 == Cast<Smi>(*result.ToHandleChecked()).value()"
     );
 }
@@ -1552,7 +1516,7 @@ pub unsafe fn start_register_test_fixed_array_access_smi_index() {
         c"FixedArrayAccessSmiIndex".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_FIXED_ARRAY_ACCESS_SMI_INDEX.p());
@@ -1567,17 +1531,18 @@ pub unsafe fn test_load_heap_number_value() {
         FactoryBase::<Factory>::new_heap_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 1234.0);
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_from_int32(
+        TNode::from_t_node_smi(CodeStubAssembler::smi_from_int32(
             m,
             CodeAssembler::signed(
                 m as *mut CodeAssembler,
-                TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::change_float64_to_uint32(
+                TNode::from_t_node_uint32_t(CodeAssembler::change_float64_to_uint32(
                     m as *mut CodeAssembler,
                     CodeStubAssembler::load_heap_number_value(
                         m,
-                        TNode::<HeapObject>::from_t_node_heap_number(
-                            CodeAssembler::heap_constant_no_hole::<HeapNumber>(m as *mut CodeAssembler, number),
-                        ),
+                        TNode::from_t_node_heap_number(CodeAssembler::heap_constant_no_hole(
+                            m as *mut CodeAssembler,
+                            number,
+                        )),
                     ),
                 )),
             ),
@@ -1585,14 +1550,14 @@ pub unsafe fn test_load_heap_number_value() {
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             0
         )
     );
-    let result = MaybeDirectHandle::<Object>::from_maybe_handle(FunctionTester::call(ft));
+    let result = MaybeDirectHandle::from_maybe_handle(FunctionTester::call(ft));
     check_eq!(
         1234,
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(result.to_handle_checked().deref_object()).value(),
+        cast::<Smi, Object, _, TaggedSmi>(result.to_handle_checked().deref_object()).value(),
         c"1234 == Cast<Smi>(*result.ToHandleChecked()).value()"
     );
 }
@@ -1609,7 +1574,7 @@ pub unsafe fn start_register_test_load_heap_number_value() {
         c"LoadHeapNumberValue".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_LOAD_HEAP_NUMBER_VALUE.p());
@@ -1620,14 +1585,14 @@ pub unsafe fn test_load_instance_type() {
     let isolate = CcTest::init_isolate_once();
     rt::object!(asm_tester = CodeAssemblerTester::construct(isolate, c"test".as_ptr()));
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-    let undefined = Handle::<HeapObject>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+    let undefined = Handle::<HeapObject>::from_handle(FactoryBase::<Factory>::undefined_value(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
     ));
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_from_int32(
+        TNode::from_t_node_smi(CodeStubAssembler::smi_from_int32(
             m,
-            TNode::<Int32T>::from_t_node_uint16_t(CodeStubAssembler::load_instance_type(
+            TNode::from_t_node_uint16_t(CodeStubAssembler::load_instance_type(
                 m,
                 CodeAssembler::heap_constant_no_hole_heap_object(m as *mut CodeAssembler, undefined),
             )),
@@ -1635,14 +1600,14 @@ pub unsafe fn test_load_instance_type() {
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             0
         )
     );
-    let result = MaybeDirectHandle::<Object>::from_maybe_handle(FunctionTester::call(ft));
-    let _cmp = cmp_eq_impl_12::<InstanceType, i32>(
+    let result = MaybeDirectHandle::from_maybe_handle(FunctionTester::call(ft));
+    let _cmp = cmp_eq_impl_17(
         instance_types::ODDBALL_TYPE,
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(result.to_handle_checked().deref_object()).value(),
+        cast::<Smi, Object, _, TaggedSmi>(result.to_handle_checked().deref_object()).value(),
     );
     rt::check!(_cmp, v8_fatal, c"InstanceType::ODDBALL_TYPE == Cast<Smi>(*result.ToHandleChecked()).value()");
 }
@@ -1659,7 +1624,7 @@ pub unsafe fn start_register_test_load_instance_type() {
         c"LoadInstanceType".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_LOAD_INSTANCE_TYPE.p());
@@ -1672,11 +1637,11 @@ pub unsafe fn test_decode_word_from_word32() {
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_tag(
+        TNode::from_t_node_smi(CodeStubAssembler::smi_tag(
             m,
             CodeAssembler::signed_word_t(
                 m as *mut CodeAssembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word_from_word32::<
+                TNode::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word_from_word32::<
                     u32,
                     3,
                     3,
@@ -1685,24 +1650,24 @@ pub unsafe fn test_decode_word_from_word32() {
                     { BitField::<u32, 3, 3, u32>::MASK_U32 },
                 >(
                     m,
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0x2F)),
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0x2F)),
                 )),
             ),
         )),
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             0
         )
     );
-    let result = MaybeDirectHandle::<Object>::from_maybe_handle(FunctionTester::call(ft));
+    let result = MaybeDirectHandle::from_maybe_handle(FunctionTester::call(ft));
     // value  = 00101111
     // mask   = 00111000
     // result = 101
     check_eq!(
         5,
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(result.to_handle_checked().deref_object()).value(),
+        cast::<Smi, Object, _, TaggedSmi>(result.to_handle_checked().deref_object()).value(),
         c"5 == Cast<Smi>(*result.ToHandleChecked()).value()"
     );
 }
@@ -1719,7 +1684,7 @@ pub unsafe fn start_register_test_decode_word_from_word32() {
         c"DecodeWordFromWord32".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_DECODE_WORD_FROM_WORD32.p());
@@ -1739,13 +1704,13 @@ pub unsafe fn test_js_function() {
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_from_int32(
+        TNode::from_t_node_smi(CodeStubAssembler::smi_from_int32(
             m,
             CodeAssembler::int32_add(
                 m as *mut CodeAssembler,
                 CodeStubAssembler::smi_to_int32(
                     m,
-                    CodeAssembler::parameter::<Smi>(
+                    CodeAssembler::parameter_2::<Smi>(
                         m as *mut CodeAssembler,
                         1,
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_131_VALUE.p() }),
@@ -1753,7 +1718,7 @@ pub unsafe fn test_js_function() {
                 ),
                 CodeStubAssembler::smi_to_int32(
                     m,
-                    CodeAssembler::parameter::<Smi>(
+                    CodeAssembler::parameter_2::<Smi>(
                         m as *mut CodeAssembler,
                         2,
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_126_VALUE.p() }),
@@ -1764,18 +1729,18 @@ pub unsafe fn test_js_function() {
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
-    let result = MaybeDirectHandle::<Object>::from_maybe_handle(FunctionTester::call_with_arg1_smi_smi(
+    let result = MaybeDirectHandle::from_maybe_handle(FunctionTester::call_with_arg1_with_arg_smi_2(
         ft,
-        handle::<TaggedSmi, Smi>(Smi::from_int(23), isolate),
-        handle::<TaggedSmi, Smi>(Smi::from_int(34), isolate),
+        handle::<Smi, TaggedSmi>(Smi::from_int(23), isolate),
+        handle::<Smi, TaggedSmi>(Smi::from_int(34), isolate),
     ));
     check_eq!(
         57,
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(result.to_handle_checked().deref_object()).value(),
+        cast::<Smi, Object, _, TaggedSmi>(result.to_handle_checked().deref_object()).value(),
         c"57 == Cast<Smi>(*result.ToHandleChecked()).value()"
     );
 }
@@ -1792,7 +1757,7 @@ pub unsafe fn start_register_test_js_function() {
         c"JSFunction".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_JS_FUNCTION.p());
@@ -1812,15 +1777,15 @@ pub unsafe fn test_compute_integer_hash() {
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_from_int32(
+        TNode::from_t_node_smi(CodeStubAssembler::smi_from_int32(
             m,
-            CodeAssembler::unchecked_cast_t_node::<Word32T, Int32T>(
+            CodeAssembler::unchecked_cast_t_node::<Int32T, _>(
                 m as *mut CodeAssembler,
                 CodeStubAssembler::compute_seeded_hash(
                     m,
                     CodeStubAssembler::smi_untag(
                         m,
-                        CodeAssembler::parameter::<Smi>(
+                        CodeAssembler::parameter_2::<Smi>(
                             m as *mut CodeAssembler,
                             1,
                             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_7_VALUE.p() }),
@@ -1832,19 +1797,18 @@ pub unsafe fn test_compute_integer_hash() {
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
-    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed(V8_FLAGS.random_seed.to_i32() as isize));
+    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed(V8_FLAGS.random_seed.to_value() as isize));
     for _ in 0..1024i32 {
         let k = RandomNumberGenerator::next_int_with_max(rand_gen, Smi::MAX_VALUE);
         let key = Handle::<Smi>::with_object_smi(Smi::from_int(k), isolate);
-        let result =
-            DirectHandle::<Object>::from_handle(FunctionTester::call_with_arg1_smi(ft, key).to_handle_checked());
+        let result = DirectHandle::from_handle(FunctionTester::call_with_arg1_smi(ft, key).to_handle_checked());
         let hash = compute_seeded_hash(k as u32, HashSeed::from_isolate(isolate).seed());
         let expected = Smi::from_int(hash as i32);
-        let _cmp = cmp_eq_impl_smi_smi(expected, cast::<TaggedObject, TaggedSmi, Smi, Object>(result.deref_object()));
+        let _cmp = cmp_eq_impl_smi_smi(expected, cast::<Smi, Object, _, TaggedSmi>(result.deref_object()));
         rt::check!(_cmp, v8_fatal, c"expected == Cast<Smi>(*result)");
     }
 }
@@ -1861,7 +1825,7 @@ pub unsafe fn start_register_test_compute_integer_hash() {
         c"ComputeIntegerHash".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_COMPUTE_INTEGER_HASH.p());
@@ -1881,10 +1845,10 @@ pub unsafe fn test_to_string() {
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_string(TorqueGeneratedExportedMacrosAssembler::ToStringImpl(
+        TNode::from_t_node_string(TorqueGeneratedExportedMacrosAssembler::ToStringImpl(
             &raw mut (*m).base_torque_generated_exported_macros_assembler,
             CodeAssembler::get_js_context_parameter(m as *mut CodeAssembler),
-            CodeAssembler::parameter_js_any(
+            CodeAssembler::parameter::<JSAny>(
                 m as *mut CodeAssembler,
                 1,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_61_VALUE.p() }),
@@ -1893,17 +1857,17 @@ pub unsafe fn test_to_string() {
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
-    let test_cases = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+    let test_cases = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         5,
         AllocationType::Young,
         AllocationHint::new(),
     ));
-    let smi_test = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+    let smi_test = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         2,
         AllocationType::Young,
@@ -1914,10 +1878,8 @@ pub unsafe fn test_to_string() {
         0,
         Smi::from_int(42),
     );
-    let mut str_ = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-        Isolate::factory(isolate),
-        string_view::of(c"42"),
-    ));
+    let mut str_ =
+        DirectHandle::from_handle(Factory::internalize_utf8_string(Isolate::factory(isolate), string_view::of(c"42")));
     <TaggedArrayBase<FixedArray, Object>>::set_value(
         smi_test.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
@@ -1930,13 +1892,13 @@ pub unsafe fn test_to_string() {
         TaggedObject::from_tagged_impl(smi_test.deref().base.base),
         DEFAULT_MODE,
     );
-    let number_test = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+    let number_test = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         2,
         AllocationType::Young,
         AllocationHint::new(),
     ));
-    let num = DirectHandle::<HeapNumber>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
+    let num = DirectHandle::from_handle(FactoryBase::<Factory>::new_heap_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         3.14,
     ));
@@ -1946,7 +1908,7 @@ pub unsafe fn test_to_string() {
         TaggedObject::from_tagged_impl(num.deref().base.base),
         DEFAULT_MODE,
     );
-    str_ = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+    str_ = DirectHandle::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
         string_view::of(c"3.14"),
     ));
@@ -1962,13 +1924,13 @@ pub unsafe fn test_to_string() {
         TaggedObject::from_tagged_impl(number_test.deref().base.base),
         DEFAULT_MODE,
     );
-    let string_test = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+    let string_test = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         2,
         AllocationType::Young,
         AllocationHint::new(),
     ));
-    str_ = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+    str_ = DirectHandle::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
         string_view::of(c"test"),
     ));
@@ -1990,7 +1952,7 @@ pub unsafe fn test_to_string() {
         TaggedObject::from_tagged_impl(string_test.deref().base.base),
         DEFAULT_MODE,
     );
-    let oddball_test = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+    let oddball_test = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         2,
         AllocationType::Young,
@@ -2002,7 +1964,7 @@ pub unsafe fn test_to_string() {
         TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base),
         DEFAULT_MODE,
     );
-    str_ = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+    str_ = DirectHandle::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
         string_view::of(c"undefined"),
     ));
@@ -2018,13 +1980,13 @@ pub unsafe fn test_to_string() {
         TaggedObject::from_tagged_impl(oddball_test.deref().base.base),
         DEFAULT_MODE,
     );
-    let tostring_test = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+    let tostring_test = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         2,
         AllocationType::Young,
         AllocationHint::new(),
     ));
-    let js_array_storage = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+    let js_array_storage = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         2,
         AllocationType::Young,
@@ -2040,27 +2002,21 @@ pub unsafe fn test_to_string() {
         1,
         Smi::from_int(2),
     );
-    let js_array = DirectHandle::<JSArray>::from_handle(Factory::new_js_array(
+    let js_array = DirectHandle::from_handle(Factory::new_js_array(
         Isolate::factory(isolate),
         2,
         ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
         AllocationType::Young,
     ));
-    JSArray::set_content(
-        isolate,
-        js_array,
-        DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(js_array_storage),
-    );
+    JSArray::set_content(isolate, js_array, DirectHandle::from_direct_handle_fixed_array(js_array_storage));
     <TaggedArrayBase<FixedArray, Object>>::set_value(
         tostring_test.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         0,
         TaggedObject::from_tagged_impl(js_array.deref().base.base),
         DEFAULT_MODE,
     );
-    str_ = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-        Isolate::factory(isolate),
-        string_view::of(c"1,2"),
-    ));
+    str_ =
+        DirectHandle::from_handle(Factory::internalize_utf8_string(Isolate::factory(isolate), string_view::of(c"1,2")));
     <TaggedArrayBase<FixedArray, Object>>::set_value(
         tostring_test.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
@@ -2074,8 +2030,8 @@ pub unsafe fn test_to_string() {
         DEFAULT_MODE,
     );
     for i in 0..5i32 {
-        let test = DirectHandle::<FixedArray>::with_object(
-            cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let test = DirectHandle::with_object(
+            cast::<FixedArray, Object, _, Tagged<FixedArray>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 test_cases.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i as u32,
             )),
@@ -2088,22 +2044,17 @@ pub unsafe fn test_to_string() {
             ),
             isolate,
         );
-        let expected = DirectHandle::<String>::with_object(
-            cast::<TaggedObject, Tagged<String>, String, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let expected = DirectHandle::with_object(
+            cast::<String, Object, _, Tagged<String>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 test.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 1,
             )),
             isolate,
         );
-        let result =
-            DirectHandle::<Object>::from_handle(FunctionTester::call_with_arg1_object(ft, obj).to_handle_checked());
+        let result = DirectHandle::from_handle(FunctionTester::call_with_arg1_object(ft, obj).to_handle_checked());
         check!(is_string(result.deref_object()), c"IsString(*result)");
         check!(
-            String::equals_isolate(
-                isolate,
-                cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(result),
-                expected
-            ),
+            String::equals_isolate(isolate, cast::<String, Object, _, _>(result), expected),
             c"String::Equals(isolate, Cast<String>(result), expected)"
         );
     }
@@ -2121,7 +2072,7 @@ pub unsafe fn start_register_test_to_string() {
         c"ToString".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_TO_STRING.p());
@@ -2140,13 +2091,13 @@ pub unsafe fn test_try_to_name() {
     );
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     {
-        let key = CodeAssembler::parameter_object(
+        let key = CodeAssembler::parameter::<Object>(
             m as *mut CodeAssembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_89_VALUE.p() }),
         );
         let expected_result = CodeAssembler::unchecked_parameter::<MaybeObject>(m as *mut CodeAssembler, 2);
-        let expected_arg = CodeAssembler::parameter_object(
+        let expected_arg = CodeAssembler::parameter::<Object>(
             m as *mut CodeAssembler,
             3,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_34_VALUE.p() }),
@@ -2194,15 +2145,15 @@ pub unsafe fn test_try_to_name() {
                 if_keyisunique,
                 var_unique,
                 if_bailout,
-                std::ptr::null_mut::<CodeAssemblerLabel>(),
+                ptr::null_mut(),
             );
             CodeStubAssembler::bind(m, if_keyisindex);
             CodeAssembler::goto_if_not(
                 m as *mut CodeAssembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     m,
-                    TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
-                    TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                    TNode::from_t_node_maybe_object(expected_result),
+                    TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
                         m as *mut CodeAssembler,
                         Smi::from_int(TestTryToNameResult::KeyIsIndex as i32),
                     )),
@@ -2225,20 +2176,17 @@ pub unsafe fn test_try_to_name() {
             );
             CodeAssembler::branch_integral_t(
                 m as *mut CodeAssembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
-                    m,
-                    TNode::<MaybeObject>::from_t_node_object(expected_arg),
-                )),
+                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(m, TNode::from_t_node_object(expected_arg))),
                 if_expectedissmi,
                 if_expectedisheapnumber,
                 BranchHint::None,
             );
             CodeStubAssembler::bind(m, if_expectedissmi);
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_expected,
                 CodeStubAssembler::smi_untag(
                     m,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+                    CodeAssemblerCheckedNode::to_t_node(&mut CodeAssembler::cast_t_node(
                         m as *mut CodeAssembler,
                         expected_arg,
                         rt::EMPTY.as_ptr(),
@@ -2249,9 +2197,7 @@ pub unsafe fn test_try_to_name() {
             CodeStubAssembler::bind(m, if_expectedisheapnumber);
             let value = CodeStubAssembler::load_heap_number_value(
                 m,
-                <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                    Object,
-                >(
+                CodeAssemblerCheckedNode::to_t_node(&mut CodeAssembler::cast_t_node(
                     m as *mut CodeAssembler,
                     expected_arg,
                     rt::EMPTY.as_ptr(),
@@ -2259,9 +2205,9 @@ pub unsafe fn test_try_to_name() {
             );
             // We know this to be safe as all expected values are in intptr
             // range.
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_expected,
-                CodeAssembler::unchecked_cast_t_node::<UintPtrT, IntPtrT>(
+                CodeAssembler::unchecked_cast_t_node::<IntPtrT, _>(
                     m as *mut CodeAssembler,
                     CodeAssembler::change_float64_to_uint_ptr(m as *mut CodeAssembler, value),
                 ),
@@ -2270,10 +2216,10 @@ pub unsafe fn test_try_to_name() {
             CodeStubAssembler::bind(m, check_result);
             CodeAssembler::branch_integral_t(
                 m as *mut CodeAssembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_equal(
+                TNode::from_t_node(CodeAssembler::int_ptr_equal(
                     m as *mut CodeAssembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_expected)),
-                    TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_index)),
+                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_expected)),
+                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_index)),
                 )),
                 passed,
                 failed,
@@ -2282,10 +2228,10 @@ pub unsafe fn test_try_to_name() {
             CodeStubAssembler::bind(m, if_keyisunique);
             CodeAssembler::goto_if_not(
                 m as *mut CodeAssembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     m,
-                    TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
-                    TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                    TNode::from_t_node_maybe_object(expected_result),
+                    TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
                         m as *mut CodeAssembler,
                         Smi::from_int(TestTryToNameResult::KeyIsUnique as i32),
                     )),
@@ -2296,10 +2242,10 @@ pub unsafe fn test_try_to_name() {
             );
             CodeAssembler::branch_integral_t(
                 m as *mut CodeAssembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     m,
-                    TNode::<UnionHeapObject>::from_t_node_object(expected_arg),
-                    TNode::<UnionHeapObject>::from_t_node_name(TypedCodeAssemblerVariable::<Name>::value(var_unique)),
+                    TNode::from_t_node_object(expected_arg),
+                    TNode::from_t_node_name(TypedCodeAssemblerVariable::value(var_unique)),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_123_VALUE.p() }),
                 )),
                 passed,
@@ -2310,10 +2256,10 @@ pub unsafe fn test_try_to_name() {
         CodeStubAssembler::bind(m, if_bailout);
         CodeAssembler::branch_integral_t(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::from_t_node_maybe_object(expected_result),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestTryToNameResult::Bailout as i32),
                 )),
@@ -2326,17 +2272,17 @@ pub unsafe fn test_try_to_name() {
         CodeStubAssembler::bind(m, passed);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, true)),
+            TNode::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, true)),
         );
         CodeStubAssembler::bind(m, failed);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, false)),
+            TNode::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, false)),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -2354,100 +2300,98 @@ pub unsafe fn test_try_to_name() {
     );
     // try_to_name(<zero smi>) => if_keyisindex: smi value.
     let key = Handle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::zero().base), isolate);
-    FunctionTester::check_true_with_c(ft, key, expect_index, key);
+    FunctionTester::check_true_with_object(ft, key, expect_index, key);
     // try_to_name(<positive smi>) => if_keyisindex: smi value.
     let key = Handle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(153).base), isolate);
-    FunctionTester::check_true_with_c(ft, key, expect_index, key);
+    FunctionTester::check_true_with_object(ft, key, expect_index, key);
     // try_to_name(<negative smi>) => if_keyisindex: smi value.
     // A subsequent bounds check needs to take care of this case.
     let key = Handle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(-1).base), isolate);
-    FunctionTester::check_true_with_c(ft, key, expect_index, key);
+    FunctionTester::check_true_with_object(ft, key, expect_index, key);
     // try_to_name(<heap number with int value>) => if_keyisindex: number.
-    let key = Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+    let key = Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         153.0,
     ));
     let index = Handle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(153).base), isolate);
-    FunctionTester::check_true_with_c(ft, key, expect_index, index);
+    FunctionTester::check_true_with_object(ft, key, expect_index, index);
     // try_to_name(<true>) => if_keyisunique: "true".
-    let key = Handle::<Object>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+    let key = Handle::<Object>::from_handle(FactoryBase::<Factory>::true_value(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>
     ));
-    let unique = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
+    let unique = Handle::<Object>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
         string_view::of(c"true"),
     ));
-    FunctionTester::check_true_with_c(ft, key, expect_unique, unique);
+    FunctionTester::check_true_with_object(ft, key, expect_unique, unique);
     // try_to_name(<false>) => if_keyisunique: "false".
-    let key = Handle::<Object>::from_handle::<False>(FactoryBase::<Factory>::false_value(
+    let key = Handle::<Object>::from_handle(FactoryBase::<Factory>::false_value(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>
     ));
-    let unique = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
+    let unique = Handle::<Object>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
         string_view::of(c"false"),
     ));
-    FunctionTester::check_true_with_c(ft, key, expect_unique, unique);
+    FunctionTester::check_true_with_object(ft, key, expect_unique, unique);
     // try_to_name(<null>) => if_keyisunique: "null".
-    let key = Handle::<Object>::from_handle::<Null>(FactoryBase::<Factory>::null_value(
+    let key = Handle::<Object>::from_handle(FactoryBase::<Factory>::null_value(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>
     ));
-    let unique = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
+    let unique = Handle::<Object>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
         string_view::of(c"null"),
     ));
-    FunctionTester::check_true_with_c(ft, key, expect_unique, unique);
+    FunctionTester::check_true_with_object(ft, key, expect_unique, unique);
     // try_to_name(<undefined>) => if_keyisunique: "undefined".
-    let key = Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-        isolate,
-    )
-        as *mut FactoryBase<Factory>));
-    let unique = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
+    let key = Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+    ));
+    let unique = Handle::<Object>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
         string_view::of(c"undefined"),
     ));
-    FunctionTester::check_true_with_c(ft, key, expect_unique, unique);
+    FunctionTester::check_true_with_object(ft, key, expect_unique, unique);
     // try_to_name(<symbol>) => if_keyisunique: <symbol>.
-    let key =
-        Handle::<Object>::from_handle::<Symbol>(Factory::new_symbol(Isolate::factory(isolate), AllocationType::Old));
-    FunctionTester::check_true_with_c(ft, key, expect_unique, key);
+    let key = Handle::<Object>::from_handle(Factory::new_symbol(Isolate::factory(isolate), AllocationType::Old));
+    FunctionTester::check_true_with_object(ft, key, expect_unique, key);
     // try_to_name(<internalized string>) => if_keyisunique: <internalized string>
-    let key = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
+    let key = Handle::<Object>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
         string_view::of(c"test"),
     ));
-    FunctionTester::check_true_with_c(ft, key, expect_unique, key);
+    FunctionTester::check_true_with_object(ft, key, expect_unique, key);
     // try_to_name(<internalized number string>) => if_keyisindex: number.
-    let key = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
+    let key = Handle::<Object>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
         string_view::of(c"153"),
     ));
     let index = Handle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(153).base), isolate);
-    FunctionTester::check_true_with_c(ft, key, expect_index, index);
+    FunctionTester::check_true_with_object(ft, key, expect_index, index);
     // try_to_name(<internalized uncacheable number string greater than
     // array index but less than MAX_SAFE_INTEGER>) => 32-bit platforms
     // take the if_keyisunique path, 64-bit platforms bail out because they
     // let the runtime handle the string-to-size_t parsing.
-    let key = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
+    let key = Handle::<Object>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
         string_view::of(c"4294967296"),
     ));
     FunctionTester::check_true(ft, key, expect_bailout);
     // try_to_name(<internalized uncacheable number string greater than
     // INT_MAX but less than array index>) => bailout.
-    let key = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
+    let key = Handle::<Object>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
         string_view::of(c"4294967294"),
     ));
     FunctionTester::check_true(ft, key, expect_bailout);
     // try_to_name(<internalized uncacheable number string less than
     // INT_MAX>) => bailout
-    let key = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
+    let key = Handle::<Object>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
         string_view::of(c"2147483647"),
     ));
     FunctionTester::check_true(ft, key, expect_bailout);
     // try_to_name(<non-internalized number string>) => if_keyisindex: number.
-    let key = FactoryBase::<Factory>::new_string_from_ascii_checked(
+    let key = FactoryBase::new_string_from_ascii_checked(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         c"153".as_ptr(),
         AllocationType::Young,
@@ -2457,49 +2401,49 @@ pub unsafe fn test_try_to_name() {
     check!(Name::has_hash_code(key.arrow().arrow() as *const Name), c"key->HasHashCode()");
     check!(!is_internalized_string_heap_object(key.deref().base), c"!IsInternalizedString(*key)");
     let index = Handle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(153).base), isolate);
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<String>(key), expect_index, index);
+    FunctionTester::check_true_with_object(ft, Handle::from_handle(key), expect_index, index);
     // try_to_name(<number string without cached index>) => is_keyisindex: number.
-    let key = FactoryBase::<Factory>::new_string_from_ascii_checked(
+    let key = FactoryBase::new_string_from_ascii_checked(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         c"153".as_ptr(),
         AllocationType::Young,
     );
     check!(!Name::has_hash_code(key.arrow().arrow() as *const Name), c"!key->HasHashCode()");
-    FunctionTester::check_true(ft, Handle::<Object>::from_handle::<String>(key), expect_bailout);
+    FunctionTester::check_true(ft, Handle::from_handle(key), expect_bailout);
     // try_to_name(<non-internalized string>) => bailout.
-    let key = Handle::<Object>::from_handle::<String>(FactoryBase::<Factory>::new_string_from_ascii_checked(
+    let key = Handle::<Object>::from_handle(FactoryBase::new_string_from_ascii_checked(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         c"test".as_ptr(),
         AllocationType::Young,
     ));
     FunctionTester::check_true(ft, key, expect_bailout);
     // try_to_name(<thin string>) => internalized version.
-    let s = FactoryBase::<Factory>::new_string_from_ascii_checked(
+    let s = FactoryBase::new_string_from_ascii_checked(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         c"foo".as_ptr(),
         AllocationType::Young,
     );
     let internalized = Factory::internalize_string_string(Isolate::factory(isolate), s);
-    FunctionTester::check_true_with_c(
+    FunctionTester::check_true_with_object(
         ft,
-        Handle::<Object>::from_handle::<String>(s),
+        Handle::from_handle(s),
         expect_unique,
-        Handle::<Object>::from_handle::<String>(internalized),
+        Handle::from_handle(internalized),
     );
     // try_to_name(<thin two-byte string>) => internalized version.
     let mut array1: [u16; 3] = [2001, 2002, 2003];
     let s = Factory::new_string_from_two_byte(
         Isolate::factory(isolate),
-        array_vector::<u16, 3>(&raw mut array1).to_u16_vector(),
+        array_vector(&raw mut array1).to_vector(),
         AllocationType::Young,
     )
     .to_handle_checked();
     let internalized = Factory::internalize_string_string(Isolate::factory(isolate), s);
-    FunctionTester::check_true_with_c(
+    FunctionTester::check_true_with_object(
         ft,
-        Handle::<Object>::from_handle::<String>(s),
+        Handle::from_handle(s),
         expect_unique,
-        Handle::<Object>::from_handle::<String>(internalized),
+        Handle::from_handle(internalized),
     );
 }
 
@@ -2515,7 +2459,7 @@ pub unsafe fn start_register_test_try_to_name() {
         c"TryToName".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_TRY_TO_NAME.p());
@@ -2533,7 +2477,6 @@ pub enum TestTryToNameResult {
 pub unsafe fn test_entry_to_index<Dictionary: Copy, const N: i32, const M: i32, const K: u32, T: Copy>()
 where
     Dictionary: TestEntryToIndexValue,
-    HashTable<Dictionary, T>: EntryToIndex,
 {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -2547,32 +2490,29 @@ where
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     let mut entry = CodeStubAssembler::smi_untag(
         m,
-        CodeAssembler::parameter::<Smi>(
+        CodeAssembler::parameter_2::<Smi>(
             m as *mut CodeAssembler,
             1,
             SourceLocation::current(source_location { __ptr: <Dictionary as TestEntryToIndexValue>::value().p() }),
         ),
     );
     let result = CodeStubAssembler::entry_to_index::<N, M>(m, entry);
-    CodeAssembler::return_(
-        m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_tag(m, result)),
-    );
+    CodeAssembler::return_(m as *mut CodeAssembler, TNode::from_t_node_smi(CodeStubAssembler::smi_tag(m, result)));
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
     // Test a wide range of entries but staying linear in the first 100 entries.
     let mut entry: u32 = 0;
     while entry < K {
-        let result = DirectHandle::<Object>::from_handle(
-            FunctionTester::call_with_arg1_smi(ft, handle::<TaggedSmi, Smi>(Smi::from_int(entry as i32), isolate))
+        let result = DirectHandle::from_handle(
+            FunctionTester::call_with_arg1_smi(ft, handle::<Smi, TaggedSmi>(Smi::from_int(entry as i32), isolate))
                 .to_handle_checked(),
         );
         check_eq!(
-            <HashTable<Dictionary, T> as EntryToIndex>::entry_to_index(InternalIndex::new(entry as usize)),
+            HashTable::<Dictionary, T>::entry_to_index::<N, M>(InternalIndex::new(entry as usize)),
             Smi::to_int(result.deref_object()),
             c"Dictionary::EntryToIndex(InternalIndex(entry)) == Smi::ToInt(*result)"
         );
@@ -2607,7 +2547,7 @@ pub unsafe fn start_register_test_name_dictionary_entry_to_index() {
         c"NameDictionaryEntryToIndex".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_NAME_DICTIONARY_ENTRY_TO_INDEX.p());
@@ -2636,14 +2576,10 @@ pub unsafe fn start_register_test_global_dictionary_entry_to_index() {
         c"GlobalDictionaryEntryToIndex".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_GLOBAL_DICTIONARY_ENTRY_TO_INDEX.p());
-}
-
-pub trait Parameter<T>: Sized {
-    unsafe fn parameter(this: *mut CodeAssembler, value: i32, loc: SourceLocation) -> TNode<T>;
 }
 
 pub trait Make<T, U, const N: i32>: Sized {
@@ -2673,7 +2609,6 @@ pub unsafe fn test_name_dictionary_lookup_as<
     Y: Copy,
 >()
 where
-    CodeAssembler: Parameter<Dictionary>,
     Dictionary: TestNameDictionaryLookupValue_5
         + TestNameDictionaryLookupValue_6
         + TestNameDictionaryLookupValue_2
@@ -2688,10 +2623,10 @@ where
     TNode<FixedArray>: New<TNode<Dictionary>, Dictionary>,
     CodeStubAssembler: LoadName<Dictionary>,
     T: Make<Isolate, Dictionary, L>,
-    HashTable<Dictionary, U>: EntryToIndex + TryNew<Isolate, Dictionary, Factory> + Rehash<Dictionary> + FirstProbe,
     V: Unwrap,
     dictionary::Dictionary<Dictionary, U>: DetailsAt,
     W: DetailsAtPut<Dictionary, X, N2, N2_2, N2_3>,
+    HashTable<Dictionary, U>: TryNew<Isolate, Dictionary, Factory> + Rehash<Dictionary> + FirstProbe,
     BaseNameDictionary<Dictionary, U>: AddNoUpdateNextEnumerationIndex<Isolate, Handle<Dictionary>>,
     Y: IsMatch<DirectHandle<Name>>,
 {
@@ -2706,28 +2641,28 @@ where
     );
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     {
-        let mut dictionary = <CodeAssembler as Parameter<Dictionary>>::parameter(
+        let mut dictionary = CodeAssembler::parameter::<Dictionary>(
             m as *mut CodeAssembler,
             1,
             SourceLocation::current(source_location {
                 __ptr: <Dictionary as TestNameDictionaryLookupValue_5>::value().p(),
             }),
         );
-        let unique_name = CodeAssembler::parameter_name(
+        let unique_name = CodeAssembler::parameter::<Name>(
             m as *mut CodeAssembler,
             2,
             SourceLocation::current(source_location {
                 __ptr: <Dictionary as TestNameDictionaryLookupValue_6>::value().p(),
             }),
         );
-        let expected_result = CodeAssembler::parameter::<Smi>(
+        let expected_result = CodeAssembler::parameter_2::<Smi>(
             m as *mut CodeAssembler,
             3,
             SourceLocation::current(source_location {
                 __ptr: <Dictionary as TestNameDictionaryLookupValue_2>::value().p(),
             }),
         );
-        let expected_arg = CodeAssembler::parameter_object(
+        let expected_arg = CodeAssembler::parameter::<Object>(
             m as *mut CodeAssembler,
             4,
             SourceLocation::current(source_location {
@@ -2764,10 +2699,10 @@ where
         CodeStubAssembler::bind(m, if_found);
         CodeAssembler::goto_if_not(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionHeapObject>::from_t_node_smi(expected_result),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::from_t_node_smi(expected_result),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestNameDictionaryLookupResult::Found as i32),
                 )),
@@ -2780,17 +2715,17 @@ where
         );
         CodeAssembler::branch_integral_t(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word_equal(
+            TNode::from_t_node(CodeAssembler::word_equal(
                 m as *mut CodeAssembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(
+                TNode::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(
                     m,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+                    CodeAssemblerCheckedNode::to_t_node(&mut CodeAssembler::cast_t_node(
                         m as *mut CodeAssembler,
                         expected_arg,
                         rt::EMPTY.as_ptr(),
                     )),
                 )),
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index)),
+                TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index)),
             )),
             passed,
             failed,
@@ -2799,10 +2734,10 @@ where
         CodeStubAssembler::bind(m, if_not_found);
         CodeAssembler::branch_integral_t(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionHeapObject>::from_t_node_smi(expected_result),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::from_t_node_smi(expected_result),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestNameDictionaryLookupResult::NotFound as i32),
                 )),
@@ -2817,17 +2752,17 @@ where
         CodeStubAssembler::bind(m, passed);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, true)),
+            TNode::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, true)),
         );
         CodeStubAssembler::bind(m, failed);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, false)),
+            TNode::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, false)),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -2848,84 +2783,84 @@ where
     let fake_details = PropertyDetails::empty(PropertyCellType::NO_CELL);
     let factory = Isolate::factory(isolate);
     let mut keys: [Handle<Name>; 9] = [
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"0"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"42"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"-153"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"0.0"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"4.2"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"0"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"42"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"-153"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"0.0"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"4.2"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(
             factory,
-            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
         )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"name"))),
-        Handle::<Name>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
-        Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"name"))),
+        Handle::<Name>::from_handle(Factory::new_symbol(factory, AllocationType::Old)),
+        Handle::<Name>::from_handle(Factory::new_private_symbol(factory, AllocationType::Old)),
     ];
     let mut i: usize = 0;
     while i < arraysize!(keys) {
         let value = DirectHandle::<Object>::from_handle_property_cell(Factory::new_property_cell(
             factory,
-            DirectHandle::<Name>::from_handle(*(&raw mut keys as *mut Handle<Name>).add(i)),
+            DirectHandle::from_handle(*(&raw mut keys as *mut Handle<Name>).add(i)),
             fake_details,
             DirectHandle::<Object>::from_handle_name(*(&raw mut keys as *mut Handle<Name>).add(i)),
             AllocationType::Old,
         ));
-        dictionary = BaseNameDictionary::<Dictionary, U>::add_handle::<V, W, X, N2, N2_2, N2_3>(
+        dictionary = BaseNameDictionary::<Dictionary, U>::add_handle::<N, M, V, W, X, N2, N2_2, N2_3>(
             isolate,
             dictionary,
-            DirectHandle::<Name>::from_handle(*(&raw mut keys as *mut Handle<Name>).add(i)),
+            DirectHandle::from_handle(*(&raw mut keys as *mut Handle<Name>).add(i)),
             value,
             fake_details,
-            std::ptr::null_mut::<InternalIndex>(),
+            ptr::null_mut(),
         )
         .to_handle_checked();
         i += 1;
     }
     let mut i: usize = 0;
     while i < arraysize!(keys) {
-        let entry = HashTable::<Dictionary, U>::find_entry::<DirectHandle<Name>, K, Y, BaseNameDictionaryShape>(
+        let entry = HashTable::<Dictionary, U>::find_entry::<DirectHandle<Name>, N, M, K, Y, BaseNameDictionaryShape>(
             dictionary.arrow().arrow() as *mut HashTable<Dictionary, U>,
             isolate,
-            DirectHandle::<Name>::from_handle(*(&raw mut keys as *mut Handle<Name>).add(i)),
+            DirectHandle::from_handle(*(&raw mut keys as *mut Handle<Name>).add(i)),
         );
-        let name_index = <HashTable<Dictionary, U> as EntryToIndex>::entry_to_index(entry) + ENTRY_KEY_INDEX;
+        let name_index = HashTable::<Dictionary, U>::entry_to_index::<N, M>(entry).wrapping_add(ENTRY_KEY_INDEX);
         check!(entry.is_found(), c"entry.is_found()");
         let expected_name_index = Handle::<Object>::with_object_object(
             TaggedObject::from_tagged_impl(Smi::from_int(name_index).base),
             isolate,
         );
-        FunctionTester::check_true_with_c_and_d(
+        FunctionTester::check_true_with_object_and_object(
             ft,
-            Handle::<Object>::from_handle::<Dictionary>(dictionary),
-            Handle::<Object>::from_handle::<Name>(*(&raw mut keys as *mut Handle<Name>).add(i)),
+            Handle::from_handle(dictionary),
+            Handle::from_handle(*(&raw mut keys as *mut Handle<Name>).add(i)),
             expect_found,
             expected_name_index,
         );
         i += 1;
     }
     let mut non_existing_keys: [Handle<Name>; 9] = [
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"1"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"-42"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"153"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"-1.0"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"1.3"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"a"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"boom"))),
-        Handle::<Name>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
-        Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"1"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"-42"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"153"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"-1.0"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"1.3"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"a"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"boom"))),
+        Handle::<Name>::from_handle(Factory::new_symbol(factory, AllocationType::Old)),
+        Handle::<Name>::from_handle(Factory::new_private_symbol(factory, AllocationType::Old)),
     ];
     let mut i: usize = 0;
     while i < arraysize!(non_existing_keys) {
-        let entry = HashTable::<Dictionary, U>::find_entry::<DirectHandle<Name>, K, Y, BaseNameDictionaryShape>(
+        let entry = HashTable::<Dictionary, U>::find_entry::<DirectHandle<Name>, N, M, K, Y, BaseNameDictionaryShape>(
             dictionary.arrow().arrow() as *mut HashTable<Dictionary, U>,
             isolate,
-            DirectHandle::<Name>::from_handle(*(&raw mut non_existing_keys as *mut Handle<Name>).add(i)),
+            DirectHandle::from_handle(*(&raw mut non_existing_keys as *mut Handle<Name>).add(i)),
         );
         check!(entry.is_not_found(), c"entry.is_not_found()");
-        FunctionTester::check_true_with_c(
+        FunctionTester::check_true_with_object(
             ft,
-            Handle::<Object>::from_handle::<Dictionary>(dictionary),
-            Handle::<Object>::from_handle::<Name>(*(&raw mut non_existing_keys as *mut Handle<Name>).add(i)),
+            Handle::from_handle(dictionary),
+            Handle::from_handle(*(&raw mut non_existing_keys as *mut Handle<Name>).add(i)),
             expect_not_found,
         );
         i += 1;
@@ -2988,7 +2923,7 @@ pub unsafe fn start_register_test_name_dictionary_lookup() {
         c"NameDictionaryLookup".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_NAME_DICTIONARY_LOOKUP.p());
@@ -3026,7 +2961,7 @@ pub unsafe fn start_register_test_global_dictionary_lookup() {
         c"GlobalDictionaryLookup".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_GLOBAL_DICTIONARY_LOOKUP.p());
@@ -3045,25 +2980,25 @@ pub unsafe fn test_number_dictionary_lookup() {
     );
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     {
-        let mut dictionary = CodeAssembler::parameter_number_dictionary(
+        let mut dictionary = CodeAssembler::parameter::<NumberDictionary>(
             m as *mut CodeAssembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_25_VALUE.p() }),
         );
         let key = CodeStubAssembler::smi_untag(
             m,
-            CodeAssembler::parameter::<Smi>(
+            CodeAssembler::parameter_2::<Smi>(
                 m as *mut CodeAssembler,
                 2,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_149_VALUE.p() }),
             ),
         );
-        let expected_result = CodeAssembler::parameter::<Smi>(
+        let expected_result = CodeAssembler::parameter_2::<Smi>(
             m as *mut CodeAssembler,
             3,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_70_VALUE.p() }),
         );
-        let expected_arg = CodeAssembler::parameter_object(
+        let expected_arg = CodeAssembler::parameter::<Object>(
             m as *mut CodeAssembler,
             4,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_15_VALUE.p() }),
@@ -3090,10 +3025,10 @@ pub unsafe fn test_number_dictionary_lookup() {
         CodeStubAssembler::bind(m, if_found);
         CodeAssembler::goto_if_not(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionHeapObject>::from_t_node_smi(expected_result),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::from_t_node_smi(expected_result),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestNumberDictionaryLookupResult::Found as i32),
                 )),
@@ -3104,17 +3039,17 @@ pub unsafe fn test_number_dictionary_lookup() {
         );
         CodeAssembler::branch_integral_t(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word_equal(
+            TNode::from_t_node(CodeAssembler::word_equal(
                 m as *mut CodeAssembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(
+                TNode::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(
                     m,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+                    CodeAssemblerCheckedNode::to_t_node(&mut CodeAssembler::cast_t_node(
                         m as *mut CodeAssembler,
                         expected_arg,
                         rt::EMPTY.as_ptr(),
                     )),
                 )),
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_entry)),
+                TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_entry)),
             )),
             passed,
             failed,
@@ -3123,10 +3058,10 @@ pub unsafe fn test_number_dictionary_lookup() {
         CodeStubAssembler::bind(m, if_not_found);
         CodeAssembler::branch_integral_t(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionHeapObject>::from_t_node_smi(expected_result),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::from_t_node_smi(expected_result),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestNumberDictionaryLookupResult::NotFound as i32),
                 )),
@@ -3139,17 +3074,17 @@ pub unsafe fn test_number_dictionary_lookup() {
         CodeStubAssembler::bind(m, passed);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, true)),
+            TNode::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, true)),
         );
         CodeStubAssembler::bind(m, failed);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, false)),
+            TNode::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, false)),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -3172,12 +3107,14 @@ pub unsafe fn test_number_dictionary_lookup() {
     let fake_value =
         DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(42).base), isolate);
     let fake_details = PropertyDetails::empty(PropertyCellType::NO_CELL);
-    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed(V8_FLAGS.random_seed.to_i32() as isize));
+    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed(V8_FLAGS.random_seed.to_value() as isize));
     for i in 0..keys_count {
         let random_key = RandomNumberGenerator::next_int_with_max(rand_gen, Smi::MAX_VALUE);
         *(keys as *mut u32).offset(i as isize) = random_key as u32;
-        if HashTable::<NumberDictionary, NumberDictionaryShape>::find_entry::<
-            u32,
+        if HashTable::find_entry::<
+            _,
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
             { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK },
             NumberDictionaryBaseShape,
             NumberDictionaryBaseShape,
@@ -3190,29 +3127,29 @@ pub unsafe fn test_number_dictionary_lookup() {
         {
             continue;
         }
-        dictionary = Dictionary::<NumberDictionary, NumberDictionaryShape>::add::<
-            u32,
-            NumberDictionaryBaseShape,
-            { NumberDictionary::ENTRY_VALUE_INDEX },
-            { HAS_DETAILS },
-            BaseDictionaryShape<u32>,
-            NumberDictionaryShape,
-            { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
-            { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
-            { NumberDictionary::ENTRY_DETAILS_INDEX },
-        >(
-            isolate,
-            dictionary,
-            *(keys as *mut u32).offset(i as isize),
-            fake_value,
-            fake_details,
-            std::ptr::null_mut::<InternalIndex>(),
-        );
+        dictionary =
+            Dictionary::<NumberDictionary, NumberDictionaryShape>::add::<
+                u32,
+                NumberDictionaryBaseShape,
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                { NumberDictionary::ENTRY_VALUE_INDEX },
+                { HAS_DETAILS },
+                BaseDictionaryShape<u32>,
+                NumberDictionaryShape,
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                { NumberDictionary::ENTRY_DETAILS_INDEX },
+            >(
+                isolate, dictionary, *(keys as *mut u32).offset(i as isize), fake_value, fake_details, ptr::null_mut()
+            );
     }
     // Now try querying existing keys.
     for i in 0..keys_count {
-        let entry = HashTable::<NumberDictionary, NumberDictionaryShape>::find_entry::<
-            u32,
+        let entry = HashTable::find_entry::<
+            _,
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
             { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK },
             NumberDictionaryBaseShape,
             NumberDictionaryBaseShape,
@@ -3230,9 +3167,9 @@ pub unsafe fn test_number_dictionary_lookup() {
             TaggedObject::from_tagged_impl(Smi::from_int(entry.as_int()).base),
             isolate,
         );
-        FunctionTester::check_true_with_c_and_d(
+        FunctionTester::check_true_with_object_and_object(
             ft,
-            Handle::<Object>::from_handle::<NumberDictionary>(dictionary),
+            Handle::from_handle(dictionary),
             key,
             expect_found,
             expected_entry,
@@ -3242,8 +3179,10 @@ pub unsafe fn test_number_dictionary_lookup() {
     let mut i: i32 = 0;
     while i < keys_count {
         let random_key = RandomNumberGenerator::next_int_with_max(rand_gen, Smi::MAX_VALUE);
-        let entry = HashTable::<NumberDictionary, NumberDictionaryShape>::find_entry::<
-            u32,
+        let entry = HashTable::find_entry::<
+            _,
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
             { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK },
             NumberDictionaryBaseShape,
             NumberDictionaryBaseShape,
@@ -3260,12 +3199,7 @@ pub unsafe fn test_number_dictionary_lookup() {
             TaggedObject::from_tagged_impl(Smi::from_int(random_key).base),
             isolate,
         );
-        FunctionTester::check_true_with_c(
-            ft,
-            Handle::<Object>::from_handle::<NumberDictionary>(dictionary),
-            key,
-            expect_not_found,
-        );
+        FunctionTester::check_true_with_object(ft, Handle::from_handle(dictionary), key, expect_not_found);
     }
 }
 
@@ -3281,7 +3215,7 @@ pub unsafe fn start_register_test_number_dictionary_lookup() {
         c"NumberDictionaryLookup".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_NUMBER_DICTIONARY_LOOKUP.p());
@@ -3312,7 +3246,7 @@ pub unsafe fn test_transition_lookup() {
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -3326,20 +3260,20 @@ pub unsafe fn test_transition_lookup() {
     );
     let attrs_count = (READ_ONLY as i32 | DONT_ENUM as i32 | DONT_DELETE as i32) + 1;
     let keys_count: i32 = 300;
-    let root_map = DirectHandle::<Map>::from_handle(Map::create(isolate, 0));
+    let root_map = DirectHandle::from_handle(Map::create(isolate, 0));
     rt::local!(keys, [Handle<Name>; 300]);
     rt::construct_array(keys as *mut Handle<Name>, rt::len(keys), |e_2| *e_2 = Handle::<Name>::new());
-    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed(V8_FLAGS.random_seed.to_i32() as isize));
+    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed(V8_FLAGS.random_seed.to_value() as isize));
     let factory = Isolate::factory(isolate);
     let any = FieldType::any_with_isolate(isolate);
     for i in 0..keys_count {
         let name: Handle<Name> = if i % 30 == 0 {
-            Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old))
+            Handle::<Name>::from_handle(Factory::new_private_symbol(factory, AllocationType::Old))
         } else if i % 10 == 0 {
-            Handle::<Name>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old))
+            Handle::<Name>::from_handle(Factory::new_symbol(factory, AllocationType::Old))
         } else {
             let random_key = RandomNumberGenerator::next_int_with_max(rand_gen, Smi::MAX_VALUE);
-            Handle::<Name>::from_handle::<String>(CcTest::make_name(c"p".as_ptr(), random_key))
+            Handle::<Name>::from_handle(CcTest::make_name(c"p".as_ptr(), random_key))
         };
         *(keys as *mut Handle<Name>).offset(i as isize) = name;
         let is_private = Name::is_any_private(name.arrow().arrow());
@@ -3348,7 +3282,7 @@ pub unsafe fn test_transition_lookup() {
         // 1) there is a "base" attributes transition
         // 2) there are other non-base attributes transitions
         if (i & 1) == 0 {
-            check!(!Map::copy_with_field(isolate, root_map, DirectHandle::<Name>::from_handle(name), any, base_attributes, PropertyConstness::Mutable, Representation::tagged(), TransitionFlag::INSERT_TRANSITION).base.is_null(), c"!Map::CopyWithField(isolate, root_map, name, any, base_attributes, PropertyConstness::kMutable, Representation::Tagged(), INSERT_TRANSITION) .is_null()");
+            check!(!Map::copy_with_field(isolate, root_map, DirectHandle::from_handle(name), any, base_attributes, PropertyConstness::Mutable, Representation::tagged(), TransitionFlag::INSERT_TRANSITION).base.is_null(), c"!Map::CopyWithField(isolate, root_map, name, any, base_attributes, PropertyConstness::kMutable, Representation::Tagged(), INSERT_TRANSITION) .is_null()");
         }
         if (i & 2) == 0 {
             for j in 0..attrs_count {
@@ -3360,7 +3294,7 @@ pub unsafe fn test_transition_lookup() {
                 if is_private && (attributes & DONT_ENUM) == 0 {
                     continue;
                 }
-                check!(!Map::copy_with_field(isolate, root_map, DirectHandle::<Name>::from_handle(name), any, attributes, PropertyConstness::Mutable, Representation::tagged(), TransitionFlag::INSERT_TRANSITION).base.is_null(), c"!Map::CopyWithField(isolate, root_map, name, any, attributes, PropertyConstness::kMutable, Representation::Tagged(), INSERT_TRANSITION) .is_null()");
+                check!(!Map::copy_with_field(isolate, root_map, DirectHandle::from_handle(name), any, attributes, PropertyConstness::Mutable, Representation::tagged(), TransitionFlag::INSERT_TRANSITION).base.is_null(), c"!Map::CopyWithField(isolate, root_map, name, any, attributes, PropertyConstness::kMutable, Representation::Tagged(), INSERT_TRANSITION) .is_null()");
             }
         }
     }
@@ -3370,12 +3304,13 @@ pub unsafe fn test_transition_lookup() {
         ),
         c"IsTransitionArray( root_map->raw_transitions().GetHeapObjectAssumeStrong())"
     );
-    let transitions = Handle::<TransitionArray>::with_object(
-        cast::<TaggedHeapObject, Tagged<TransitionArray>, TransitionArray, HeapObject>(
+    let transitions = Handle::with_object(
+        cast::<TransitionArray, HeapObject, _, Tagged<TransitionArray>>(
             Map::raw_transitions(root_map.arrow().arrow().arrow()).base.get_heap_object_assume_strong(),
         ),
         isolate,
     );
+    // DCHECK(transitions->IsSortedNoDuplicates());
     // Ensure we didn't overflow transition array and therefore all the
     // combinations of cases are covered.
     check!(
@@ -3387,29 +3322,26 @@ pub unsafe fn test_transition_lookup() {
     let mut negative_lookup_tested = false;
     for i in 0..keys_count {
         let name = *(keys as *mut Handle<Name>).offset(i as isize);
-        let transition_number = TransitionArray::search_name_for_testing(
-            transitions.arrow().arrow(),
-            name.deref(),
-            std::ptr::null_mut::<i32>(),
-        );
+        let transition_number =
+            TransitionArray::search_name_for_testing(transitions.arrow().arrow(), name.deref(), ptr::null_mut());
         if transition_number != TransitionArray::NOT_FOUND {
             let expected_value = Handle::<Smi>::with_object_smi(
                 Smi::from_int(TransitionArray::to_key_index(transition_number)),
                 isolate,
             );
-            FunctionTester::check_true_with_c_and_d(
+            FunctionTester::check_true_with_object_and_object(
                 ft,
-                Handle::<Object>::from_handle::<TransitionArray>(transitions),
-                Handle::<Object>::from_handle::<Name>(name),
+                Handle::from_handle(transitions),
+                Handle::from_handle(name),
                 expect_found,
-                Handle::<Object>::from_handle::<Smi>(expected_value),
+                Handle::from_handle(expected_value),
             );
             positive_lookup_tested = true;
         } else {
-            FunctionTester::check_true_with_c(
+            FunctionTester::check_true_with_object(
                 ft,
-                Handle::<Object>::from_handle::<TransitionArray>(transitions),
-                Handle::<Object>::from_handle::<Name>(name),
+                Handle::from_handle(transitions),
+                Handle::from_handle(name),
                 expect_not_found,
             );
             negative_lookup_tested = true;
@@ -3431,7 +3363,7 @@ pub unsafe fn start_register_test_transition_lookup() {
         c"TransitionLookup".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_TRANSITION_LOOKUP.p());
@@ -3463,22 +3395,22 @@ impl TempAssembler {
 
     #[inline]
     pub unsafe fn generate(this: *mut Self) {
-        let transitions = CodeAssembler::parameter_transition_array(
+        let transitions = CodeAssembler::parameter::<TransitionArray>(
             &raw mut (*this).base.base_code_assembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_9_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_name(
+        let name = CodeAssembler::parameter::<Name>(
             &raw mut (*this).base.base_code_assembler,
             2,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_50_VALUE.p() }),
         );
-        let expected_result = CodeAssembler::parameter::<Smi>(
+        let expected_result = CodeAssembler::parameter_2::<Smi>(
             &raw mut (*this).base.base_code_assembler,
             3,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_112_VALUE.p() }),
         );
-        let expected_arg = CodeAssembler::parameter_object(
+        let expected_arg = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             4,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_54_VALUE.p() }),
@@ -3521,13 +3453,13 @@ impl TempAssembler {
             var_transition_index,
             if_not_found,
         );
-        bind!(this, if_found);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_found);
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_smi(expected_result),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_test_transition_lookup_result(
+                TNode::from_t_node_smi(expected_result),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_test_transition_lookup_result(
                     &raw mut (*this).base.base_code_assembler,
                     TestTransitionLookupResult::Found,
                 )),
@@ -3538,12 +3470,12 @@ impl TempAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(expected_arg),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeStubAssembler::smi_tag(
+                TNode::from_t_node_object(expected_arg),
+                TNode::from_t_node_smi(CodeStubAssembler::smi_tag(
                     this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_transition_index),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_transition_index),
                 )),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_143_VALUE.p() }),
             )),
@@ -3551,13 +3483,13 @@ impl TempAssembler {
             failed,
             BranchHint::None,
         );
-        bind!(this, if_not_found);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_not_found);
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_smi(expected_result),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_test_transition_lookup_result(
+                TNode::from_t_node_smi(expected_result),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_test_transition_lookup_result(
                     &raw mut (*this).base.base_code_assembler,
                     TestTransitionLookupResult::NotFound,
                 )),
@@ -3567,18 +3499,18 @@ impl TempAssembler {
             failed,
             BranchHint::None,
         );
-        bind!(this, passed);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, passed);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_boolean(CodeAssembler::boolean_constant(
+            TNode::from_t_node_boolean(CodeAssembler::boolean_constant(
                 &raw mut (*this).base.base_code_assembler,
                 true,
             )),
         );
-        bind!(this, failed);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, failed);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_boolean(CodeAssembler::boolean_constant(
+            TNode::from_t_node_boolean(CodeAssembler::boolean_constant(
                 &raw mut (*this).base.base_code_assembler,
                 false,
             )),
@@ -3599,7 +3531,7 @@ pub unsafe fn add_properties(object: DirectHandle<JSObject>, names: *mut Handle<
             TaggedObject::from_tagged_impl(Smi::from_int(42usize.wrapping_add(i) as i32).base),
             isolate,
         );
-        JSObject::add_property(isolate, object, DirectHandle::<Name>::from_handle(*names.add(i)), value, NONE);
+        JSObject::add_property(isolate, object, DirectHandle::from_handle(*names.add(i)), value, NONE);
     }
 }
 
@@ -3637,24 +3569,23 @@ pub unsafe fn add_properties_with_values(
 ) {
     let isolate = Isolate::Current();
     for i in 0..names_count {
-        let value =
-            DirectHandle::<Object>::from_handle(*values.add(rt::rem((seed as usize).wrapping_add(i), values_count)));
+        let value = DirectHandle::from_handle(*values.add(rt::rem((seed as usize).wrapping_add(i), values_count)));
         if is_accessor_pair(value.deref_object()) {
-            let pair = cast::<DirectHandle<Object>, DirectHandle<AccessorPair>, AccessorPair, Object>(value);
+            let pair = cast::<AccessorPair, Object, _, DirectHandle<AccessorPair>>(value);
             let getter =
                 DirectHandle::<Object>::with_object_object(AccessorPair::getter(pair.arrow().arrow().arrow()), isolate);
             let setter =
                 DirectHandle::<Object>::with_object_object(AccessorPair::setter(pair.arrow().arrow().arrow()), isolate);
             JSObject::define_own_accessor_ignore_attributes_js_object(
                 object,
-                DirectHandle::<Name>::from_handle(*names.add(i)),
+                DirectHandle::from_handle(*names.add(i)),
                 getter,
                 setter,
                 NONE,
             )
             .check();
         } else {
-            JSObject::add_property(isolate, object, DirectHandle::<Name>::from_handle(*names.add(i)), value, NONE);
+            JSObject::add_property(isolate, object, DirectHandle::from_handle(*names.add(i)), value, NONE);
         }
     }
 }
@@ -3672,12 +3603,12 @@ pub unsafe fn test_try_has_own_property() {
     );
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     {
-        let object = CodeAssembler::parameter_heap_object(
+        let object = CodeAssembler::parameter::<HeapObject>(
             m as *mut CodeAssembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_67_VALUE.p() }),
         );
-        let unique_name = CodeAssembler::parameter_name(
+        let unique_name = CodeAssembler::parameter::<Name>(
             m as *mut CodeAssembler,
             2,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_14_VALUE.p() }),
@@ -3704,7 +3635,7 @@ pub unsafe fn test_try_has_own_property() {
             m,
             object,
             map,
-            TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+            TNode::from_t_node_uint16_t(instance_type),
             unique_name,
             if_found,
             if_not_found,
@@ -3713,10 +3644,10 @@ pub unsafe fn test_try_has_own_property() {
         CodeStubAssembler::bind(m, if_found);
         CodeAssembler::branch_integral_t(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::from_t_node_maybe_object(expected_result),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestTryHasOwnPropertyResult::Found as i32),
                 )),
@@ -3729,10 +3660,10 @@ pub unsafe fn test_try_has_own_property() {
         CodeStubAssembler::bind(m, if_not_found);
         CodeAssembler::branch_integral_t(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::from_t_node_maybe_object(expected_result),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestTryHasOwnPropertyResult::NotFound as i32),
                 )),
@@ -3745,10 +3676,10 @@ pub unsafe fn test_try_has_own_property() {
         CodeStubAssembler::bind(m, if_bailout);
         CodeAssembler::branch_integral_t(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::from_t_node_maybe_object(expected_result),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestTryHasOwnPropertyResult::Bailout as i32),
                 )),
@@ -3761,17 +3692,17 @@ pub unsafe fn test_try_has_own_property() {
         CodeStubAssembler::bind(m, passed);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, true)),
+            TNode::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, true)),
         );
         CodeStubAssembler::bind(m, failed);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, false)),
+            TNode::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, false)),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -3789,38 +3720,34 @@ pub unsafe fn test_try_has_own_property() {
     );
     let factory = Isolate::factory(isolate);
     let deleted_property_name =
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"deleted")));
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"deleted")));
     let mut names: [Handle<Name>; 9] = [
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"a"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"bb"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"ccc"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"dddd"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"eeeee"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"a"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bb"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ccc"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"dddd"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"eeeee"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(
             factory,
-            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
         )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"name"))),
-        Handle::<Name>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
-        Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"name"))),
+        Handle::<Name>::from_handle(Factory::new_symbol(factory, AllocationType::Old)),
+        Handle::<Name>::from_handle(Factory::new_private_symbol(factory, AllocationType::Old)),
     ];
     rt::scoped!(VectorJSObjectHandle, objects = VectorJSObjectHandle::new());
     // Fast object, no inobject properties.
     let inobject_properties: i32 = 0;
-    let map = DirectHandle::<Map>::from_handle(Map::create(isolate, inobject_properties));
+    let map = DirectHandle::from_handle(Map::create(isolate, inobject_properties));
     let object = Factory::new_js_object_from_map(
         factory,
         map,
         AllocationType::Young,
-        MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+        MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     );
-    add_properties(
-        DirectHandle::<JSObject>::from_handle(object),
-        &raw mut names as *mut Handle<Name>,
-        arraysize!(names),
-    );
-    let _cmp = cmp_eq_impl_7(
+    add_properties(DirectHandle::from_handle(object), &raw mut names as *mut Handle<Name>, arraysize!(names));
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -3837,20 +3764,16 @@ pub unsafe fn test_try_has_own_property() {
     VectorJSObjectHandle::push_back_copy(&raw mut objects, object);
     // Fast object, all inobject properties.
     let inobject_properties = (rt::len(&raw const names) * 2) as i32;
-    let map = DirectHandle::<Map>::from_handle(Map::create(isolate, inobject_properties));
+    let map = DirectHandle::from_handle(Map::create(isolate, inobject_properties));
     let object = Factory::new_js_object_from_map(
         factory,
         map,
         AllocationType::Young,
-        MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+        MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     );
-    add_properties(
-        DirectHandle::<JSObject>::from_handle(object),
-        &raw mut names as *mut Handle<Name>,
-        arraysize!(names),
-    );
-    let _cmp = cmp_eq_impl_7(
+    add_properties(DirectHandle::from_handle(object), &raw mut names as *mut Handle<Name>, arraysize!(names));
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -3867,20 +3790,16 @@ pub unsafe fn test_try_has_own_property() {
     VectorJSObjectHandle::push_back_copy(&raw mut objects, object);
     // Fast object, half inobject properties.
     let inobject_properties = (rt::len(&raw const names) / 2) as i32;
-    let map = DirectHandle::<Map>::from_handle(Map::create(isolate, inobject_properties));
+    let map = DirectHandle::from_handle(Map::create(isolate, inobject_properties));
     let object = Factory::new_js_object_from_map(
         factory,
         map,
         AllocationType::Young,
-        MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+        MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     );
-    add_properties(
-        DirectHandle::<JSObject>::from_handle(object),
-        &raw mut names as *mut Handle<Name>,
-        arraysize!(names),
-    );
-    let _cmp = cmp_eq_impl_7(
+    add_properties(DirectHandle::from_handle(object), &raw mut names as *mut Handle<Name>, arraysize!(names));
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -3896,9 +3815,9 @@ pub unsafe fn test_try_has_own_property() {
     );
     VectorJSObjectHandle::push_back_copy(&raw mut objects, object);
     // Dictionary mode object.
-    let function = DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
+    let function = DirectHandle::from_handle(Factory::new_function_for_testing(
         factory,
-        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
             factory as *mut FactoryBase<Factory>,
         )),
     ));
@@ -3908,35 +3827,31 @@ pub unsafe fn test_try_has_own_property() {
         AllocationType::Young,
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     );
-    add_properties(
-        DirectHandle::<JSObject>::from_handle(object),
-        &raw mut names as *mut Handle<Name>,
-        arraysize!(names),
-    );
+    add_properties(DirectHandle::from_handle(object), &raw mut names as *mut Handle<Name>, arraysize!(names));
     JSObject::normalize_properties(
         isolate,
-        DirectHandle::<JSObject>::from_handle(object),
+        DirectHandle::from_handle(object),
         PropertyNormalizationMode::CLEAR_INOBJECT_PROPERTIES,
         0,
         c"test".as_ptr(),
     );
     JSObject::add_property(
         isolate,
-        DirectHandle::<JSObject>::from_handle(object),
-        DirectHandle::<Name>::from_handle(deleted_property_name),
-        DirectHandle::<Object>::from_handle_js_object(object),
+        DirectHandle::from_handle(object),
+        DirectHandle::from_handle(deleted_property_name),
+        DirectHandle::from_handle_js_object(object),
         NONE,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::delete_property_isolate(
+        Maybe::from_just_move(&mut JSReceiver::delete_property_isolate(
             isolate,
-            DirectHandle::<JSReceiver>::from_handle_js_object(object),
-            DirectHandle::<Name>::from_handle(deleted_property_name),
+            DirectHandle::from_handle_js_object(object),
+            DirectHandle::from_handle(deleted_property_name),
             LanguageMode::Sloppy
         )),
         c"JSObject::DeleteProperty(isolate, object, deleted_property_name, LanguageMode::kSloppy) .FromJust()"
     );
-    let _cmp = cmp_eq_impl_7(
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -3947,9 +3862,9 @@ pub unsafe fn test_try_has_own_property() {
     );
     VectorJSObjectHandle::push_back_copy(&raw mut objects, object);
     // Global object.
-    let function = DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
+    let function = DirectHandle::from_handle(Factory::new_function_for_testing(
         factory,
-        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
             factory as *mut FactoryBase<Factory>,
         )),
     ));
@@ -3970,29 +3885,25 @@ pub unsafe fn test_try_has_own_property() {
     Map::set_is_prototype_map(JSFunction::initial_map(function.arrow().arrow().arrow()).arrow(), true);
     Map::set_is_dictionary_map(JSFunction::initial_map(function.arrow().arrow().arrow()).arrow(), true);
     Map::set_may_have_interesting_properties(JSFunction::initial_map(function.arrow().arrow().arrow()).arrow(), true);
-    let object = Handle::<JSObject>::from_handle::<JSGlobalObject>(Factory::new_js_global_object(factory, function));
-    add_properties(
-        DirectHandle::<JSObject>::from_handle(object),
-        &raw mut names as *mut Handle<Name>,
-        arraysize!(names),
-    );
+    let object = Handle::<JSObject>::from_handle(Factory::new_js_global_object(factory, function));
+    add_properties(DirectHandle::from_handle(object), &raw mut names as *mut Handle<Name>, arraysize!(names));
     JSObject::add_property(
         isolate,
-        DirectHandle::<JSObject>::from_handle(object),
-        DirectHandle::<Name>::from_handle(deleted_property_name),
-        DirectHandle::<Object>::from_handle_js_object(object),
+        DirectHandle::from_handle(object),
+        DirectHandle::from_handle(deleted_property_name),
+        DirectHandle::from_handle_js_object(object),
         NONE,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::delete_property_isolate(
+        Maybe::from_just_move(&mut JSReceiver::delete_property_isolate(
             isolate,
-            DirectHandle::<JSReceiver>::from_handle_js_object(object),
-            DirectHandle::<Name>::from_handle(deleted_property_name),
+            DirectHandle::from_handle_js_object(object),
+            DirectHandle::from_handle(deleted_property_name),
             LanguageMode::Sloppy
         )),
         c"JSObject::DeleteProperty(isolate, object, deleted_property_name, LanguageMode::kSloppy) .FromJust()"
     );
-    let _cmp = cmp_eq_impl_7(
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_GLOBAL_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -4010,17 +3921,17 @@ pub unsafe fn test_try_has_own_property() {
         while name_index < arraysize!(names) {
             let name = *(&raw mut names as *mut Handle<Name>).add(name_index);
             check!(
-                Maybe::<bool>::from_just_move(&mut JSReceiver::has_property_isolate(
+                Maybe::from_just_move(&mut JSReceiver::has_property_isolate(
                     isolate,
-                    DirectHandle::<JSReceiver>::from_handle_js_object(object),
-                    DirectHandle::<Name>::from_handle(name)
+                    DirectHandle::from_handle_js_object(object),
+                    DirectHandle::from_handle(name)
                 )),
                 c"JSReceiver::HasProperty(isolate, object, name).FromJust()"
             );
-            FunctionTester::check_true_with_c(
+            FunctionTester::check_true_with_object(
                 ft,
-                Handle::<Object>::from_handle::<JSObject>(object),
-                Handle::<Object>::from_handle::<Name>(name),
+                Handle::from_handle(object),
+                Handle::from_handle(name),
                 expect_found,
             );
             name_index += 1;
@@ -4028,18 +3939,12 @@ pub unsafe fn test_try_has_own_property() {
     }
     {
         let mut non_existing_names: [Handle<Name>; 7] = [
-            Handle::<Name>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
-            Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"ne_a"))),
-            Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"ne_bb"))),
-            Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
-            Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-                factory,
-                string_view::of(c"ne_ccc"),
-            )),
-            Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-                factory,
-                string_view::of(c"ne_dddd"),
-            )),
+            Handle::<Name>::from_handle(Factory::new_symbol(factory, AllocationType::Old)),
+            Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ne_a"))),
+            Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ne_bb"))),
+            Handle::<Name>::from_handle(Factory::new_private_symbol(factory, AllocationType::Old)),
+            Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ne_ccc"))),
+            Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ne_dddd"))),
             deleted_property_name,
         ];
         for object in rt::values(
@@ -4050,56 +3955,56 @@ pub unsafe fn test_try_has_own_property() {
             while key_index < arraysize!(non_existing_names) {
                 let name = *(&raw mut non_existing_names as *mut Handle<Name>).add(key_index);
                 check!(
-                    !Maybe::<bool>::from_just_move(&mut JSReceiver::has_property_isolate(
+                    !Maybe::from_just_move(&mut JSReceiver::has_property_isolate(
                         isolate,
-                        DirectHandle::<JSReceiver>::from_handle_js_object(object),
-                        DirectHandle::<Name>::from_handle(name)
+                        DirectHandle::from_handle_js_object(object),
+                        DirectHandle::from_handle(name)
                     )),
                     c"!JSReceiver::HasProperty(isolate, object, name).FromJust()"
                 );
-                FunctionTester::check_true_with_c(
+                FunctionTester::check_true_with_object(
                     ft,
-                    Handle::<Object>::from_handle::<JSObject>(object),
-                    Handle::<Object>::from_handle::<Name>(name),
+                    Handle::from_handle(object),
+                    Handle::from_handle(name),
                     expect_not_found,
                 );
                 key_index += 1;
             }
         }
     }
-    let function = DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
+    let function = DirectHandle::from_handle(Factory::new_function_for_testing(
         factory,
-        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
             factory as *mut FactoryBase<Factory>,
         )),
     ));
     let object = Factory::new_js_proxy(
         factory,
-        DirectHandle::<JSReceiver>::from_direct_handle_js_function(function),
-        DirectHandle::<JSReceiver>::from_handle_js_object(*VectorJSObjectHandle::index_mut(&raw mut objects, 0)),
+        DirectHandle::from_direct_handle_js_function(function),
+        DirectHandle::from_handle_js_object(*VectorJSObjectHandle::index_mut(&raw mut objects, 0)),
         false,
     );
-    let _cmp = cmp_eq_impl_7(
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_PROXY_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"JS_PROXY_TYPE == object->map()->instance_type()");
-    FunctionTester::check_true_with_c(
+    FunctionTester::check_true_with_object(
         ft,
-        Handle::<Object>::from_handle::<JSProxy>(object),
-        Handle::<Object>::from_handle::<Name>(names[0]),
+        Handle::from_handle(object),
+        Handle::from_handle(names[0]),
         expect_bailout,
     );
-    let object = Handle::<JSObject>::from_handle::<JSGlobalProxy>(Isolate::global_proxy(isolate));
-    let _cmp = cmp_eq_impl_7(
+    let object = Handle::<JSObject>::from_handle(Isolate::global_proxy(isolate));
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_GLOBAL_PROXY_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"JS_GLOBAL_PROXY_TYPE == object->map()->instance_type()");
-    FunctionTester::check_true_with_c(
+    FunctionTester::check_true_with_object(
         ft,
-        Handle::<Object>::from_handle::<JSObject>(object),
-        Handle::<Object>::from_handle::<Name>(names[0]),
+        Handle::from_handle(object),
+        Handle::from_handle(names[0]),
         expect_bailout,
     );
 }
@@ -4116,7 +4021,7 @@ pub unsafe fn start_register_test_try_has_own_property() {
         c"TryHasOwnProperty".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_TRY_HAS_OWN_PROPERTY.p());
@@ -4146,12 +4051,12 @@ pub unsafe fn test_try_get_own_property() {
     let not_found_symbol = Factory::new_symbol(factory, AllocationType::Old);
     let bailout_symbol = Factory::new_symbol(factory, AllocationType::Old);
     {
-        let object = CodeAssembler::parameter_js_receiver(
+        let object = CodeAssembler::parameter::<JSReceiver>(
             m as *mut CodeAssembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_102_VALUE.p() }),
         );
-        let unique_name = CodeAssembler::parameter_name(
+        let unique_name = CodeAssembler::parameter::<Name>(
             m as *mut CodeAssembler,
             2,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_139_VALUE.p() }),
@@ -4172,15 +4077,15 @@ pub unsafe fn test_try_get_own_property() {
         rt::object!(
             if_bailout = CodeAssemblerLabel::construct(m as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
         );
-        let map = CodeStubAssembler::load_map(m, TNode::<HeapObject>::from_t_node_js_receiver(object));
+        let map = CodeStubAssembler::load_map(m, TNode::from_t_node_js_receiver(object));
         let instance_type = CodeStubAssembler::load_map_instance_type(m, map);
         CodeStubAssembler::try_get_own_property(
             m,
             context,
-            TNode::<JSAny>::from_t_node_js_receiver(object),
+            TNode::from_t_node_js_receiver(object),
             object,
             map,
-            TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+            TNode::from_t_node_uint16_t(instance_type),
             unique_name,
             if_found,
             var_value,
@@ -4191,131 +4096,113 @@ pub unsafe fn test_try_get_own_property() {
         CodeStubAssembler::bind(m, if_found);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            CodeAssembler::unchecked_cast_t_node::<Object, Object>(
+            CodeAssembler::unchecked_cast_t_node::<Object, _>(
                 m as *mut CodeAssembler,
-                TypedCodeAssemblerVariable::<Object>::value(var_value),
+                TypedCodeAssemblerVariable::<Object>::value_object(var_value),
             ),
         );
         CodeStubAssembler::bind(m, if_not_found);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_symbol(CodeAssembler::heap_constant_no_hole::<Symbol>(
-                m as *mut CodeAssembler,
-                not_found_symbol,
-            )),
+            TNode::from_t_node_symbol(CodeAssembler::heap_constant_no_hole(m as *mut CodeAssembler, not_found_symbol)),
         );
         CodeStubAssembler::bind(m, if_bailout);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_symbol(CodeAssembler::heap_constant_no_hole::<Symbol>(
-                m as *mut CodeAssembler,
-                bailout_symbol,
-            )),
+            TNode::from_t_node_symbol(CodeAssembler::heap_constant_no_hole(m as *mut CodeAssembler, bailout_symbol)),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
     let deleted_property_name =
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"deleted")));
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"deleted")));
     let mut names: [Handle<Name>; 17] = [
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"bb"))),
-        Handle::<Name>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"a"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"ccc"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"esajefe"))),
-        Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"eeeee"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"p1"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"acshw23e"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bb"))),
+        Handle::<Name>::from_handle(Factory::new_symbol(factory, AllocationType::Old)),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"a"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ccc"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"esajefe"))),
+        Handle::<Name>::from_handle(Factory::new_private_symbol(factory, AllocationType::Old)),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"eeeee"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"p1"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"acshw23e"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(
             factory,
-            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
         )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"dddd"))),
-        Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"name"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"p2"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"p3"))),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"p4"))),
-        Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"dddd"))),
+        Handle::<Name>::from_handle(Factory::new_private_symbol(factory, AllocationType::Old)),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"name"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"p2"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"p3"))),
+        Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"p4"))),
+        Handle::<Name>::from_handle(Factory::new_private_symbol(factory, AllocationType::Old)),
     ];
     let mut values: [Handle<Object>; 14] = [
-        Handle::<Object>::from_handle::<JSFunction>(Factory::new_function_for_testing(
+        Handle::<Object>::from_handle(Factory::new_function_for_testing(
             factory,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
                 factory as *mut FactoryBase<Factory>,
             )),
         )),
-        Handle::<Object>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
-        Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"a"))),
-        Handle::<Object>::from_handle::<AccessorPair>(create_accessor_pair(
-            ft,
-            c"() => 188;".as_ptr(),
-            c"() => 199;".as_ptr(),
-        )),
-        Handle::<Object>::from_handle::<JSFunction>(Factory::new_function_for_testing(
+        Handle::<Object>::from_handle(Factory::new_symbol(factory, AllocationType::Old)),
+        Handle::<Object>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"a"))),
+        Handle::<Object>::from_handle(create_accessor_pair(ft, c"() => 188;".as_ptr(), c"() => 199;".as_ptr())),
+        Handle::<Object>::from_handle(Factory::new_function_for_testing(
             factory,
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bb"))),
+            DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bb"))),
         )),
-        Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"ccc"))),
-        Handle::<Object>::from_handle::<AccessorPair>(create_accessor_pair(
-            ft,
-            c"() => 88;".as_ptr(),
-            std::ptr::null::<i8>(),
-        )),
-        Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(1), isolate)),
-        Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
+        Handle::<Object>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ccc"))),
+        Handle::<Object>::from_handle(create_accessor_pair(ft, c"() => 88;".as_ptr(), ptr::null())),
+        Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(1), isolate)),
+        Handle::<Object>::from_handle(Factory::internalize_utf8_string(
             factory,
-            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
         )),
-        Handle::<Object>::from_handle::<AccessorPair>(create_accessor_pair(
-            ft,
-            std::ptr::null::<i8>(),
-            c"() => 99;".as_ptr(),
-        )),
-        Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+        Handle::<Object>::from_handle(create_accessor_pair(ft, ptr::null(), c"() => 99;".as_ptr())),
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
             factory as *mut FactoryBase<Factory>,
             4.2,
         )),
-        Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(153), isolate)),
-        Handle::<Object>::from_handle::<JSObject>(Factory::new_js_object(
+        Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(153), isolate)),
+        Handle::<Object>::from_handle(Factory::new_js_object(
             factory,
-            DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
+            DirectHandle::from_handle(Factory::new_function_for_testing(
                 factory,
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+                DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
                     factory as *mut FactoryBase<Factory>,
                 )),
             )),
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         )),
-        Handle::<Object>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
+        Handle::<Object>::from_handle(Factory::new_private_symbol(factory, AllocationType::Old)),
     ];
-    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed(V8_FLAGS.random_seed.to_i32() as isize));
+    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed(V8_FLAGS.random_seed.to_value() as isize));
     rt::scoped!(VectorJSObjectHandle, objects = VectorJSObjectHandle::new());
     // Fast object, no inobject properties.
     let inobject_properties: i32 = 0;
-    let map = DirectHandle::<Map>::from_handle(Map::create(isolate, inobject_properties));
+    let map = DirectHandle::from_handle(Map::create(isolate, inobject_properties));
     let object = Factory::new_js_object_from_map(
         factory,
         map,
         AllocationType::Young,
-        MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+        MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     );
     add_properties_with_values(
-        DirectHandle::<JSObject>::from_handle(object),
+        DirectHandle::from_handle(object),
         &raw mut names as *mut Handle<Name>,
         arraysize!(names),
         &raw mut values as *mut Handle<Object>,
         arraysize!(values),
         RandomNumberGenerator::next_int(rand_gen),
     );
-    let _cmp = cmp_eq_impl_7(
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -4332,23 +4219,23 @@ pub unsafe fn test_try_get_own_property() {
     VectorJSObjectHandle::push_back_copy(&raw mut objects, object);
     // Fast object, all inobject properties.
     let inobject_properties = (rt::len(&raw const names) * 2) as i32;
-    let map = DirectHandle::<Map>::from_handle(Map::create(isolate, inobject_properties));
+    let map = DirectHandle::from_handle(Map::create(isolate, inobject_properties));
     let object = Factory::new_js_object_from_map(
         factory,
         map,
         AllocationType::Young,
-        MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+        MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     );
     add_properties_with_values(
-        DirectHandle::<JSObject>::from_handle(object),
+        DirectHandle::from_handle(object),
         &raw mut names as *mut Handle<Name>,
         arraysize!(names),
         &raw mut values as *mut Handle<Object>,
         arraysize!(values),
         RandomNumberGenerator::next_int(rand_gen),
     );
-    let _cmp = cmp_eq_impl_7(
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -4365,23 +4252,23 @@ pub unsafe fn test_try_get_own_property() {
     VectorJSObjectHandle::push_back_copy(&raw mut objects, object);
     // Fast object, half inobject properties.
     let inobject_properties = (rt::len(&raw const names) / 2) as i32;
-    let map = DirectHandle::<Map>::from_handle(Map::create(isolate, inobject_properties));
+    let map = DirectHandle::from_handle(Map::create(isolate, inobject_properties));
     let object = Factory::new_js_object_from_map(
         factory,
         map,
         AllocationType::Young,
-        MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+        MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     );
     add_properties_with_values(
-        DirectHandle::<JSObject>::from_handle(object),
+        DirectHandle::from_handle(object),
         &raw mut names as *mut Handle<Name>,
         arraysize!(names),
         &raw mut values as *mut Handle<Object>,
         arraysize!(values),
         RandomNumberGenerator::next_int(rand_gen),
     );
-    let _cmp = cmp_eq_impl_7(
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -4397,9 +4284,9 @@ pub unsafe fn test_try_get_own_property() {
     );
     VectorJSObjectHandle::push_back_copy(&raw mut objects, object);
     // Dictionary mode object.
-    let function = DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
+    let function = DirectHandle::from_handle(Factory::new_function_for_testing(
         factory,
-        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
             factory as *mut FactoryBase<Factory>,
         )),
     ));
@@ -4410,7 +4297,7 @@ pub unsafe fn test_try_get_own_property() {
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     );
     add_properties_with_values(
-        DirectHandle::<JSObject>::from_handle(object),
+        DirectHandle::from_handle(object),
         &raw mut names as *mut Handle<Name>,
         arraysize!(names),
         &raw mut values as *mut Handle<Object>,
@@ -4419,28 +4306,28 @@ pub unsafe fn test_try_get_own_property() {
     );
     JSObject::normalize_properties(
         isolate,
-        DirectHandle::<JSObject>::from_handle(object),
+        DirectHandle::from_handle(object),
         PropertyNormalizationMode::CLEAR_INOBJECT_PROPERTIES,
         0,
         c"test".as_ptr(),
     );
     JSObject::add_property(
         isolate,
-        DirectHandle::<JSObject>::from_handle(object),
-        DirectHandle::<Name>::from_handle(deleted_property_name),
-        DirectHandle::<Object>::from_handle_js_object(object),
+        DirectHandle::from_handle(object),
+        DirectHandle::from_handle(deleted_property_name),
+        DirectHandle::from_handle_js_object(object),
         NONE,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::delete_property_isolate(
+        Maybe::from_just_move(&mut JSReceiver::delete_property_isolate(
             isolate,
-            DirectHandle::<JSReceiver>::from_handle_js_object(object),
-            DirectHandle::<Name>::from_handle(deleted_property_name),
+            DirectHandle::from_handle_js_object(object),
+            DirectHandle::from_handle(deleted_property_name),
             LanguageMode::Sloppy
         )),
         c"JSObject::DeleteProperty(isolate, object, deleted_property_name, LanguageMode::kSloppy) .FromJust()"
     );
-    let _cmp = cmp_eq_impl_7(
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -4453,7 +4340,7 @@ pub unsafe fn test_try_get_own_property() {
     // Global object.
     let object = Isolate::global_object(isolate);
     add_properties_with_values(
-        DirectHandle::<JSObject>::from_handle_js_global_object(object),
+        DirectHandle::from_handle_js_global_object(object),
         &raw mut names as *mut Handle<Name>,
         arraysize!(names),
         &raw mut values as *mut Handle<Object>,
@@ -4462,21 +4349,21 @@ pub unsafe fn test_try_get_own_property() {
     );
     JSObject::add_property(
         isolate,
-        DirectHandle::<JSObject>::from_handle_js_global_object(object),
-        DirectHandle::<Name>::from_handle(deleted_property_name),
-        DirectHandle::<Object>::from_handle_js_global_object(object),
+        DirectHandle::from_handle_js_global_object(object),
+        DirectHandle::from_handle(deleted_property_name),
+        DirectHandle::from_handle_js_global_object(object),
         NONE,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::delete_property_isolate(
+        Maybe::from_just_move(&mut JSReceiver::delete_property_isolate(
             isolate,
-            DirectHandle::<JSReceiver>::from_handle_js_global_object(object),
-            DirectHandle::<Name>::from_handle(deleted_property_name),
+            DirectHandle::from_handle_js_global_object(object),
+            DirectHandle::from_handle(deleted_property_name),
             LanguageMode::Sloppy
         )),
         c"JSObject::DeleteProperty(isolate, object, deleted_property_name, LanguageMode::kSloppy) .FromJust()"
     );
-    let _cmp = cmp_eq_impl_7(
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_GLOBAL_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -4485,7 +4372,7 @@ pub unsafe fn test_try_get_own_property() {
         Map::is_dictionary_map(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
         c"object->map()->is_dictionary_map()"
     );
-    VectorJSObjectHandle::push_back_move(&raw mut objects, Handle::<JSObject>::from_handle::<JSGlobalObject>(object));
+    VectorJSObjectHandle::push_back(&raw mut objects, Handle::<JSObject>::from_handle(object));
     // TODO(ishell): test proxy and interceptors when they are supported.
 
     for object in rt::values(
@@ -4495,15 +4382,15 @@ pub unsafe fn test_try_get_own_property() {
         let mut name_index: usize = 0;
         while name_index < arraysize!(names) {
             let name = *(&raw mut names as *mut Handle<Name>).add(name_index);
-            let expected_value = DirectHandle::<Object>::from_handle(
+            let expected_value = DirectHandle::from_handle(
                 JSReceiver::get_property(
                     isolate,
-                    DirectHandle::<JSReceiver>::from_handle_js_object(object),
-                    DirectHandle::<Name>::from_handle(name),
+                    DirectHandle::from_handle_js_object(object),
+                    DirectHandle::from_handle(name),
                 )
                 .to_handle_checked(),
             );
-            let value = DirectHandle::<Object>::from_handle(
+            let value = DirectHandle::from_handle(
                 FunctionTester::call_with_arg1_js_object(ft, object, name).to_handle_checked(),
             );
             check!(
@@ -4515,18 +4402,12 @@ pub unsafe fn test_try_get_own_property() {
     }
     {
         let mut non_existing_names: [Handle<Name>; 7] = [
-            Handle::<Name>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
-            Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"ne_a"))),
-            Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"ne_bb"))),
-            Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
-            Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-                factory,
-                string_view::of(c"ne_ccc"),
-            )),
-            Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-                factory,
-                string_view::of(c"ne_dddd"),
-            )),
+            Handle::<Name>::from_handle(Factory::new_symbol(factory, AllocationType::Old)),
+            Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ne_a"))),
+            Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ne_bb"))),
+            Handle::<Name>::from_handle(Factory::new_private_symbol(factory, AllocationType::Old)),
+            Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ne_ccc"))),
+            Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ne_dddd"))),
             deleted_property_name,
         ];
         for object in rt::values(
@@ -4536,58 +4417,56 @@ pub unsafe fn test_try_get_own_property() {
             let mut key_index: usize = 0;
             while key_index < arraysize!(non_existing_names) {
                 let name = *(&raw mut non_existing_names as *mut Handle<Name>).add(key_index);
-                let expected_value = DirectHandle::<Object>::from_handle(
+                let expected_value = DirectHandle::from_handle(
                     JSReceiver::get_property(
                         isolate,
-                        DirectHandle::<JSReceiver>::from_handle_js_object(object),
-                        DirectHandle::<Name>::from_handle(name),
+                        DirectHandle::from_handle_js_object(object),
+                        DirectHandle::from_handle(name),
                     )
                     .to_handle_checked(),
                 );
                 check!(is_undefined_object(expected_value.deref_object()), c"IsUndefined(*expected_value)");
-                let value = DirectHandle::<Object>::from_handle(
+                let value = DirectHandle::from_handle(
                     FunctionTester::call_with_arg1_js_object(ft, object, name).to_handle_checked(),
                 );
-                let _cmp = cmp_eq_impl_tagged_object::<Symbol>(not_found_symbol.deref(), value.deref_object());
+                let _cmp = cmp_eq_impl_tagged_object(not_found_symbol.deref(), value.deref_object());
                 rt::check!(_cmp, v8_fatal, c"*not_found_symbol == *value");
                 key_index += 1;
             }
         }
     }
-    let function = DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
+    let function = DirectHandle::from_handle(Factory::new_function_for_testing(
         factory,
-        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
             factory as *mut FactoryBase<Factory>,
         )),
     ));
     let object = Factory::new_js_proxy(
         factory,
-        DirectHandle::<JSReceiver>::from_direct_handle_js_function(function),
-        DirectHandle::<JSReceiver>::from_handle_js_object(*VectorJSObjectHandle::index_mut(&raw mut objects, 0)),
+        DirectHandle::from_direct_handle_js_function(function),
+        DirectHandle::from_handle_js_object(*VectorJSObjectHandle::index_mut(&raw mut objects, 0)),
         false,
     );
-    let _cmp = cmp_eq_impl_7(
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_PROXY_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"JS_PROXY_TYPE == object->map()->instance_type()");
-    let value = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_js_proxy(ft, object, names[0]).to_handle_checked(),
-    );
+    let value =
+        DirectHandle::from_handle(FunctionTester::call_with_arg1_js_proxy(ft, object, names[0]).to_handle_checked());
     // Proxies are not supported yet.
-    let _cmp = cmp_eq_impl_tagged_object::<Symbol>(bailout_symbol.deref(), value.deref_object());
+    let _cmp = cmp_eq_impl_tagged_object(bailout_symbol.deref(), value.deref_object());
     rt::check!(_cmp, v8_fatal, c"*bailout_symbol == *value");
-    let object = Handle::<JSObject>::from_handle::<JSGlobalProxy>(Isolate::global_proxy(isolate));
-    let _cmp = cmp_eq_impl_7(
+    let object = Handle::<JSObject>::from_handle(Isolate::global_proxy(isolate));
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_GLOBAL_PROXY_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"JS_GLOBAL_PROXY_TYPE == object->map()->instance_type()");
     // Global proxies are not supported yet.
-    let value = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_js_object(ft, object, names[0]).to_handle_checked(),
-    );
-    let _cmp = cmp_eq_impl_tagged_object::<Symbol>(bailout_symbol.deref(), value.deref_object());
+    let value =
+        DirectHandle::from_handle(FunctionTester::call_with_arg1_js_object(ft, object, names[0]).to_handle_checked());
+    let _cmp = cmp_eq_impl_tagged_object(bailout_symbol.deref(), value.deref_object());
     rt::check!(_cmp, v8_fatal, c"*bailout_symbol == *value");
 }
 
@@ -4603,7 +4482,7 @@ pub unsafe fn start_register_test_try_get_own_property() {
         c"TryGetOwnProperty".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_TRY_GET_OWN_PROPERTY.p());
@@ -4632,14 +4511,14 @@ pub unsafe fn test_try_lookup_element() {
     );
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     {
-        let object = CodeAssembler::parameter_heap_object(
+        let object = CodeAssembler::parameter::<HeapObject>(
             m as *mut CodeAssembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_116_VALUE.p() }),
         );
         let index = CodeStubAssembler::smi_untag(
             m,
-            CodeAssembler::parameter::<Smi>(
+            CodeAssembler::parameter_2::<Smi>(
                 m as *mut CodeAssembler,
                 2,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_47_VALUE.p() }),
@@ -4670,7 +4549,7 @@ pub unsafe fn test_try_lookup_element() {
             m,
             object,
             map,
-            TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+            TNode::from_t_node_uint16_t(instance_type),
             index,
             if_found,
             if_absent,
@@ -4680,10 +4559,10 @@ pub unsafe fn test_try_lookup_element() {
         CodeStubAssembler::bind(m, if_found);
         CodeAssembler::branch_integral_t(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::from_t_node_maybe_object(expected_result),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestTryLookupElementResult::Found as i32),
                 )),
@@ -4696,10 +4575,10 @@ pub unsafe fn test_try_lookup_element() {
         CodeStubAssembler::bind(m, if_absent);
         CodeAssembler::branch_integral_t(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::from_t_node_maybe_object(expected_result),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestTryLookupElementResult::Absent as i32),
                 )),
@@ -4712,10 +4591,10 @@ pub unsafe fn test_try_lookup_element() {
         CodeStubAssembler::bind(m, if_not_found);
         CodeAssembler::branch_integral_t(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::from_t_node_maybe_object(expected_result),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestTryLookupElementResult::NotFound as i32),
                 )),
@@ -4728,10 +4607,10 @@ pub unsafe fn test_try_lookup_element() {
         CodeStubAssembler::bind(m, if_bailout);
         CodeAssembler::branch_integral_t(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::from_t_node_maybe_object(expected_result),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestTryLookupElementResult::Bailout as i32),
                 )),
@@ -4744,17 +4623,17 @@ pub unsafe fn test_try_lookup_element() {
         CodeStubAssembler::bind(m, passed);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, true)),
+            TNode::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, true)),
         );
         CodeStubAssembler::bind(m, failed);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, false)),
+            TNode::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, false)),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -4781,27 +4660,15 @@ pub unsafe fn test_try_lookup_element() {
         isolate,
     );
     let object = Factory::new_js_array(factory, 0, ElementsKind::PACKED_SMI_ELEMENTS, AllocationType::Young);
-    add_element(
-        isolate,
-        DirectHandle::<JSObject>::from_handle_js_array(object),
-        0,
-        DirectHandle::<Object>::from_handle(smi0),
-        NONE,
-    );
-    add_element(
-        isolate,
-        DirectHandle::<JSObject>::from_handle_js_array(object),
-        1,
-        DirectHandle::<Object>::from_handle(smi0),
-        NONE,
-    );
+    add_element(isolate, DirectHandle::from_handle_js_array(object), 0, DirectHandle::from_handle(smi0), NONE);
+    add_element(isolate, DirectHandle::from_handle_js_array(object), 1, DirectHandle::from_handle(smi0), NONE);
     let _cmp = cmp_eq_impl_elements_kind(
         ElementsKind::PACKED_SMI_ELEMENTS,
         Map::elements_kind(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"PACKED_SMI_ELEMENTS == object->map()->elements_kind()");
     rt::check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             0
@@ -4809,9 +4676,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"JSReceiver::HasElement(isolate, object, 0).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi0, expect_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi0, expect_found);
     rt::check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             1
@@ -4819,9 +4686,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"JSReceiver::HasElement(isolate, object, 1).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi1, expect_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi1, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        !Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             7
@@ -4829,9 +4696,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"!JSReceiver::HasElement(isolate, object, 7).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi7, expect_not_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi7, expect_not_found);
     rt::check!(
-        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        !Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             13
@@ -4839,9 +4706,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"!JSReceiver::HasElement(isolate, object, 13).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi13, expect_not_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi13, expect_not_found);
     rt::check!(
-        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        !Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             42
@@ -4849,29 +4716,17 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"!JSReceiver::HasElement(isolate, object, 42).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi42, expect_not_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi42, expect_not_found);
     let object = Factory::new_js_array(factory, 0, ElementsKind::HOLEY_SMI_ELEMENTS, AllocationType::Young);
-    add_element(
-        isolate,
-        DirectHandle::<JSObject>::from_handle_js_array(object),
-        0,
-        DirectHandle::<Object>::from_handle(smi0),
-        NONE,
-    );
-    add_element(
-        isolate,
-        DirectHandle::<JSObject>::from_handle_js_array(object),
-        13,
-        DirectHandle::<Object>::from_handle(smi0),
-        NONE,
-    );
+    add_element(isolate, DirectHandle::from_handle_js_array(object), 0, DirectHandle::from_handle(smi0), NONE);
+    add_element(isolate, DirectHandle::from_handle_js_array(object), 13, DirectHandle::from_handle(smi0), NONE);
     let _cmp = cmp_eq_impl_elements_kind(
         ElementsKind::HOLEY_SMI_ELEMENTS,
         Map::elements_kind(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"HOLEY_SMI_ELEMENTS == object->map()->elements_kind()");
     rt::check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             0
@@ -4879,9 +4734,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"JSReceiver::HasElement(isolate, object, 0).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi0, expect_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi0, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        !Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             1
@@ -4889,9 +4744,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"!JSReceiver::HasElement(isolate, object, 1).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi1, expect_not_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi1, expect_not_found);
     rt::check!(
-        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        !Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             7
@@ -4899,9 +4754,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"!JSReceiver::HasElement(isolate, object, 7).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi7, expect_not_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi7, expect_not_found);
     rt::check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             13
@@ -4909,9 +4764,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"JSReceiver::HasElement(isolate, object, 13).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi13, expect_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi13, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        !Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             42
@@ -4919,29 +4774,17 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"!JSReceiver::HasElement(isolate, object, 42).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi42, expect_not_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi42, expect_not_found);
     let object = Factory::new_js_array(factory, 0, ElementsKind::PACKED_ELEMENTS, AllocationType::Young);
-    add_element(
-        isolate,
-        DirectHandle::<JSObject>::from_handle_js_array(object),
-        0,
-        DirectHandle::<Object>::from_handle(smi0),
-        NONE,
-    );
-    add_element(
-        isolate,
-        DirectHandle::<JSObject>::from_handle_js_array(object),
-        1,
-        DirectHandle::<Object>::from_handle(smi0),
-        NONE,
-    );
+    add_element(isolate, DirectHandle::from_handle_js_array(object), 0, DirectHandle::from_handle(smi0), NONE);
+    add_element(isolate, DirectHandle::from_handle_js_array(object), 1, DirectHandle::from_handle(smi0), NONE);
     let _cmp = cmp_eq_impl_elements_kind(
         ElementsKind::PACKED_ELEMENTS,
         Map::elements_kind(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"PACKED_ELEMENTS == object->map()->elements_kind()");
     rt::check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             0
@@ -4949,9 +4792,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"JSReceiver::HasElement(isolate, object, 0).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi0, expect_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi0, expect_found);
     rt::check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             1
@@ -4959,9 +4802,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"JSReceiver::HasElement(isolate, object, 1).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi1, expect_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi1, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        !Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             7
@@ -4969,9 +4812,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"!JSReceiver::HasElement(isolate, object, 7).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi7, expect_not_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi7, expect_not_found);
     rt::check!(
-        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        !Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             13
@@ -4979,9 +4822,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"!JSReceiver::HasElement(isolate, object, 13).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi13, expect_not_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi13, expect_not_found);
     rt::check!(
-        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        !Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             42
@@ -4989,29 +4832,17 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"!JSReceiver::HasElement(isolate, object, 42).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi42, expect_not_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi42, expect_not_found);
     let object = Factory::new_js_array(factory, 0, ElementsKind::HOLEY_ELEMENTS, AllocationType::Young);
-    add_element(
-        isolate,
-        DirectHandle::<JSObject>::from_handle_js_array(object),
-        0,
-        DirectHandle::<Object>::from_handle(smi0),
-        NONE,
-    );
-    add_element(
-        isolate,
-        DirectHandle::<JSObject>::from_handle_js_array(object),
-        13,
-        DirectHandle::<Object>::from_handle(smi0),
-        NONE,
-    );
+    add_element(isolate, DirectHandle::from_handle_js_array(object), 0, DirectHandle::from_handle(smi0), NONE);
+    add_element(isolate, DirectHandle::from_handle_js_array(object), 13, DirectHandle::from_handle(smi0), NONE);
     let _cmp = cmp_eq_impl_elements_kind(
         ElementsKind::HOLEY_ELEMENTS,
         Map::elements_kind(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == object->map()->elements_kind()");
     rt::check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             0
@@ -5019,9 +4850,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"JSReceiver::HasElement(isolate, object, 0).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi0, expect_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi0, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        !Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             1
@@ -5029,9 +4860,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"!JSReceiver::HasElement(isolate, object, 1).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi1, expect_not_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi1, expect_not_found);
     rt::check!(
-        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        !Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             7
@@ -5039,9 +4870,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"!JSReceiver::HasElement(isolate, object, 7).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi7, expect_not_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi7, expect_not_found);
     rt::check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             13
@@ -5049,9 +4880,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"JSReceiver::HasElement(isolate, object, 13).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi13, expect_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi13, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        !Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             42
@@ -5059,7 +4890,7 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"!JSReceiver::HasElement(isolate, object, 42).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi42, expect_not_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi42, expect_not_found);
     let buffer = ArrayBuffer::make_usize(
         isolate as *mut v8_isolate::Isolate,
         8,
@@ -5068,7 +4899,7 @@ pub unsafe fn test_try_lookup_element() {
     let object = Factory::new_js_typed_array(
         factory,
         EXTERNAL_INT32_ARRAY,
-        Utils::open_direct_handle_array_buffer(Local::<ArrayBuffer>::deref(&raw const buffer)),
+        Utils::open_direct_handle_array_buffer(Local::deref(&raw const buffer)),
         0,
         2,
         false,
@@ -5079,7 +4910,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     rt::check!(_cmp, v8_fatal, c"INT32_ELEMENTS == object->map()->elements_kind()");
     rt::check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_typed_array(object),
             0
@@ -5087,9 +4918,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"JSReceiver::HasElement(isolate, object, 0).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSTypedArray>(object), smi0, expect_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi0, expect_found);
     rt::check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_typed_array(object),
             1
@@ -5097,10 +4928,10 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"JSReceiver::HasElement(isolate, object, 1).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSTypedArray>(object), smi1, expect_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi1, expect_found);
     check_absent!(
         DirectHandle::<JSAny>::from_handle_js_typed_array(object),
-        Handle::<Object>::from_handle::<JSTypedArray>(object),
+        Handle::<Object>::from_handle(object),
         -10,
         isolate,
         ft,
@@ -5108,7 +4939,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     check_absent!(
         DirectHandle::<JSAny>::from_handle_js_typed_array(object),
-        Handle::<Object>::from_handle::<JSTypedArray>(object),
+        Handle::<Object>::from_handle(object),
         13,
         isolate,
         ft,
@@ -5116,21 +4947,20 @@ pub unsafe fn test_try_lookup_element() {
     );
     check_absent!(
         DirectHandle::<JSAny>::from_handle_js_typed_array(object),
-        Handle::<Object>::from_handle::<JSTypedArray>(object),
+        Handle::<Object>::from_handle(object),
         42,
         isolate,
         ft,
         expect_absent
     );
     {
-        let _backing_store = rt::scoped(ArrayBufferBase::get_backing_store(Local::<ArrayBuffer>::arrow(
-            &raw const buffer,
-        ) as *mut ArrayBufferBase));
-        ArrayBuffer::detach_with_key(Local::<ArrayBuffer>::arrow(&raw const buffer), Local::<Value>::new()).check();
+        let _backing_store =
+            rt::scoped(ArrayBufferBase::get_backing_store(Local::arrow(&raw const buffer) as *mut ArrayBufferBase));
+        ArrayBuffer::detach_with_key(Local::arrow(&raw const buffer), Local::new()).check();
     }
     check_absent!(
         DirectHandle::<JSAny>::from_handle_js_typed_array(object),
-        Handle::<Object>::from_handle::<JSTypedArray>(object),
+        Handle::<Object>::from_handle(object),
         0,
         isolate,
         ft,
@@ -5138,7 +4968,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     check_absent!(
         DirectHandle::<JSAny>::from_handle_js_typed_array(object),
-        Handle::<Object>::from_handle::<JSTypedArray>(object),
+        Handle::<Object>::from_handle(object),
         1,
         isolate,
         ft,
@@ -5146,7 +4976,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     check_absent!(
         DirectHandle::<JSAny>::from_handle_js_typed_array(object),
-        Handle::<Object>::from_handle::<JSTypedArray>(object),
+        Handle::<Object>::from_handle(object),
         -10,
         isolate,
         ft,
@@ -5154,7 +4984,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     check_absent!(
         DirectHandle::<JSAny>::from_handle_js_typed_array(object),
-        Handle::<Object>::from_handle::<JSTypedArray>(object),
+        Handle::<Object>::from_handle(object),
         13,
         isolate,
         ft,
@@ -5162,39 +4992,33 @@ pub unsafe fn test_try_lookup_element() {
     );
     check_absent!(
         DirectHandle::<JSAny>::from_handle_js_typed_array(object),
-        Handle::<Object>::from_handle::<JSTypedArray>(object),
+        Handle::<Object>::from_handle(object),
         42,
         isolate,
         ft,
         expect_absent
     );
-    let constructor = DirectHandle::<JSFunction>::from_handle(Isolate::string_function(isolate));
+    let constructor = DirectHandle::from_handle(Isolate::string_function(isolate));
     let object = Factory::new_js_object(
         factory,
         constructor,
         AllocationType::Young,
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     );
-    let str_ = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ab")));
+    let str_ = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ab")));
     JSPrimitiveWrapper::set_value(
-        cast::<Handle<JSObject>, Handle<JSPrimitiveWrapper>, JSPrimitiveWrapper, JSObject>(object).arrow().arrow(),
-        TaggedUnion::<JSAny, TaggedObject>::from_tagged::<String>(str_.deref()),
+        cast::<JSPrimitiveWrapper, JSObject, _, Handle<JSPrimitiveWrapper>>(object).arrow().arrow(),
+        TaggedUnion::from_tagged(str_.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
-    add_element(
-        isolate,
-        DirectHandle::<JSObject>::from_handle(object),
-        13,
-        DirectHandle::<Object>::from_handle(smi0),
-        NONE,
-    );
+    add_element(isolate, DirectHandle::from_handle(object), 13, DirectHandle::from_handle(smi0), NONE);
     let _cmp = cmp_eq_impl_elements_kind(
         ElementsKind::FAST_STRING_WRAPPER_ELEMENTS,
         Map::elements_kind(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"FAST_STRING_WRAPPER_ELEMENTS == object->map()->elements_kind()");
     rt::check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             0
@@ -5202,9 +5026,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"JSReceiver::HasElement(isolate, object, 0).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi0, expect_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi0, expect_found);
     rt::check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             1
@@ -5212,9 +5036,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"JSReceiver::HasElement(isolate, object, 1).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi1, expect_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi1, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        !Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             7
@@ -5222,9 +5046,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"!JSReceiver::HasElement(isolate, object, 7).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi7, expect_not_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi7, expect_not_found);
     rt::check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             13
@@ -5232,9 +5056,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"JSReceiver::HasElement(isolate, object, 13).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi13, expect_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi13, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        !Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             42
@@ -5242,35 +5066,29 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"!JSReceiver::HasElement(isolate, object, 42).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi42, expect_not_found);
-    let constructor = DirectHandle::<JSFunction>::from_handle(Isolate::string_function(isolate));
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi42, expect_not_found);
+    let constructor = DirectHandle::from_handle(Isolate::string_function(isolate));
     let object = Factory::new_js_object(
         factory,
         constructor,
         AllocationType::Young,
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     );
-    let str_ = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ab")));
+    let str_ = DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ab")));
     JSPrimitiveWrapper::set_value(
-        cast::<Handle<JSObject>, Handle<JSPrimitiveWrapper>, JSPrimitiveWrapper, JSObject>(object).arrow().arrow(),
-        TaggedUnion::<JSAny, TaggedObject>::from_tagged::<String>(str_.deref()),
+        cast::<JSPrimitiveWrapper, JSObject, _, Handle<JSPrimitiveWrapper>>(object).arrow().arrow(),
+        TaggedUnion::from_tagged(str_.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
-    add_element(
-        isolate,
-        DirectHandle::<JSObject>::from_handle(object),
-        13,
-        DirectHandle::<Object>::from_handle(smi0),
-        NONE,
-    );
-    JSObject::normalize_elements(isolate, DirectHandle::<JSObject>::from_handle(object));
+    add_element(isolate, DirectHandle::from_handle(object), 13, DirectHandle::from_handle(smi0), NONE);
+    JSObject::normalize_elements(isolate, DirectHandle::from_handle(object));
     let _cmp = cmp_eq_impl_elements_kind(
         ElementsKind::SLOW_STRING_WRAPPER_ELEMENTS,
         Map::elements_kind(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"SLOW_STRING_WRAPPER_ELEMENTS == object->map()->elements_kind()");
     rt::check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             0
@@ -5278,9 +5096,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"JSReceiver::HasElement(isolate, object, 0).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi0, expect_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi0, expect_found);
     rt::check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             1
@@ -5288,9 +5106,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"JSReceiver::HasElement(isolate, object, 1).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi1, expect_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi1, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        !Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             7
@@ -5298,9 +5116,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"!JSReceiver::HasElement(isolate, object, 7).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi7, expect_not_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi7, expect_not_found);
     rt::check!(
-        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             13
@@ -5308,9 +5126,9 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"JSReceiver::HasElement(isolate, object, 13).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi13, expect_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi13, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
+        !Maybe::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             42
@@ -5318,7 +5136,7 @@ pub unsafe fn test_try_lookup_element() {
         v8_fatal,
         c"!JSReceiver::HasElement(isolate, object, 42).FromJust()"
     );
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi42, expect_not_found);
+    FunctionTester::check_true_with_object(ft, Handle::<Object>::from_handle(object), smi42, expect_not_found);
     // TODO(ishell): uncomment once NO_ELEMENTS kind is supported.
     //  {
     //    Handle<Map> map = Map::Create(isolate, 0);
@@ -5333,44 +5151,44 @@ pub unsafe fn test_try_lookup_element() {
     //    CHECK_NOT_FOUND(object, 42);
     //  }
 
-    let handler = DirectHandle::<JSArray>::from_handle(Factory::new_js_array(
+    let handler = DirectHandle::from_handle(Factory::new_js_array(
         factory,
         0,
         ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
         AllocationType::Young,
     ));
-    let function = DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
+    let function = DirectHandle::from_handle(Factory::new_function_for_testing(
         factory,
-        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
             factory as *mut FactoryBase<Factory>,
         )),
     ));
     let object = Factory::new_js_proxy(
         factory,
-        DirectHandle::<JSReceiver>::from_direct_handle_js_function(function),
-        DirectHandle::<JSReceiver>::from_direct_handle_js_array(handler),
+        DirectHandle::from_direct_handle_js_function(function),
+        DirectHandle::from_direct_handle_js_array(handler),
         false,
     );
-    let _cmp = cmp_eq_impl_7(
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_PROXY_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"JS_PROXY_TYPE == object->map()->instance_type()");
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSProxy>(object), smi0, expect_bailout);
-    let object = Handle::<JSObject>::from_handle::<JSGlobalObject>(Isolate::global_object(isolate));
-    let _cmp = cmp_eq_impl_7(
+    FunctionTester::check_true_with_object(ft, Handle::from_handle(object), smi0, expect_bailout);
+    let object = Handle::<JSObject>::from_handle(Isolate::global_object(isolate));
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_GLOBAL_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"JS_GLOBAL_OBJECT_TYPE == object->map()->instance_type()");
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi0, expect_bailout);
-    let object = Handle::<JSObject>::from_handle::<JSGlobalProxy>(Isolate::global_proxy(isolate));
-    let _cmp = cmp_eq_impl_7(
+    FunctionTester::check_true_with_object(ft, Handle::from_handle(object), smi0, expect_bailout);
+    let object = Handle::<JSObject>::from_handle(Isolate::global_proxy(isolate));
+    let _cmp = cmp_eq_impl_11(
         instance_types::JS_GLOBAL_PROXY_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"JS_GLOBAL_PROXY_TYPE == object->map()->instance_type()");
-    FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi0, expect_bailout);
+    FunctionTester::check_true_with_object(ft, Handle::from_handle(object), smi0, expect_bailout);
 }
 
 #[cfg(feature = "cctest")]
@@ -5385,7 +5203,7 @@ pub unsafe fn start_register_test_try_lookup_element() {
         c"TryLookupElement".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_TRY_LOOKUP_ELEMENT.p());
@@ -5409,9 +5227,7 @@ macro_rules! check_absent {
         );
         rt::local!(
             crate::src::objects::lookup::PropertyKey,
-            key = crate::src::objects::lookup::PropertyKey::construct_handle_2::<crate::src::objects::smi::Smi>(
-                $isolate, smi
-            )
+            key = crate::src::objects::lookup::PropertyKey::construct::<crate::src::objects::smi::Smi>($isolate, smi)
         );
         rt::local!(
             crate::src::objects::lookup::LookupIterator,
@@ -5423,18 +5239,16 @@ macro_rules! check_absent {
             )
         );
         rt::check!(
-            !crate::include::v8_maybe::Maybe::<bool>::from_just_move(
+            !crate::include::v8_maybe::Maybe::from_just_move(
                 &mut crate::src::objects::js_objects::JSReceiver::has_property(it)
             ),
             crate::src::base::logging::v8_fatal,
             c"!JSReceiver::HasProperty(&it).FromJust()"
         );
-        crate::test_::cctest::compiler::function_tester::FunctionTester::check_true_with_c(
+        crate::test_::cctest::compiler::function_tester::FunctionTester::check_true_with_object(
             $ft,
             $object_2,
-            crate::src::handles::handles::Handle::<crate::src::objects::objects::Object>::from_handle::<
-                crate::src::objects::smi::Smi,
-            >(smi),
+            crate::src::handles::handles::Handle::from_handle(smi),
             $expect_absent,
         );
     }};
@@ -5456,17 +5270,17 @@ pub unsafe fn test_allocate_js_object_from_map() {
     );
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     {
-        let map = CodeAssembler::parameter_map(
+        let map = CodeAssembler::parameter::<Map>(
             m as *mut CodeAssembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2_VALUE.p() }),
         );
-        let properties = CodeAssembler::parameter_heap_object(
+        let properties = CodeAssembler::parameter::<HeapObject>(
             m as *mut CodeAssembler,
             2,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_105_VALUE.p() }),
         );
-        let elements = CodeAssembler::parameter_fixed_array(
+        let elements = CodeAssembler::parameter::<FixedArray>(
             m as *mut CodeAssembler,
             3,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_17_VALUE.p() }),
@@ -5474,67 +5288,59 @@ pub unsafe fn test_allocate_js_object_from_map() {
         let result = CodeStubAssembler::allocate_js_object_from_map(
             m,
             map,
-            optional::<TNode<HeapObject>>::from_v_ref(properties),
-            optional::<TNode<FixedArray>>::from_v_ref(elements),
+            optional::from_value_ref(properties),
+            optional::from_value_ref(elements),
             <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
             SlackTrackingMode::NoSlackTracking,
         );
         rt::object!(done = CodeAssemblerLabel::construct(m as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred));
         CodeAssembler::goto_if_not(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_array_map(m, map)),
+            TNode::from_t_node(CodeStubAssembler::is_js_array_map(m, map)),
             done,
             GotoHint::None,
         );
         // JS array verification requires the length field to be set.
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-            Smi,
-            { MachineRepresentationOf::<Smi>::VALUE as u8 },
-        >(
+        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             m,
-            TNode::<HeapObject>::from_t_node_js_object(result),
+            TNode::from_t_node_js_object(result),
             offset_of!(JSArray, length) as i32,
             CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0),
         );
         CodeAssembler::goto(m as *mut CodeAssembler, done);
         CodeStubAssembler::bind(m, done);
-        CodeAssembler::return_(m as *mut CodeAssembler, TNode::<Object>::from_t_node_js_object(result));
+        CodeAssembler::return_(m as *mut CodeAssembler, TNode::from_t_node_js_object(result));
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
     let mut maps: [Handle<Map>; 2] = [
-        handle::<Tagged<Map>, Map>(JSFunction::initial_map(Isolate::object_function(isolate).arrow().arrow()), isolate),
-        handle::<Tagged<Map>, Map>(JSFunction::initial_map(Isolate::array_function(isolate).arrow().arrow()), isolate),
+        handle::<Map, Tagged<Map>>(JSFunction::initial_map(Isolate::object_function(isolate).arrow().arrow()), isolate),
+        handle::<Map, Tagged<Map>>(JSFunction::initial_map(Isolate::array_function(isolate).arrow().arrow()), isolate),
     ];
     let empty_fixed_array = FactoryBase::<Factory>::empty_fixed_array(factory as *mut FactoryBase<Factory>);
-    let empty_property_array = DirectHandle::<PropertyArray>::from_handle(
-        FactoryBase::<Factory>::empty_property_array::<Isolate>(factory as *mut FactoryBase<Factory>),
-    );
+    let empty_property_array =
+        DirectHandle::from_handle(FactoryBase::empty_property_array::<Isolate>(factory as *mut FactoryBase<Factory>));
     let mut i: usize = 0;
     while i < arraysize!(maps) {
         let map = *(&raw mut maps as *mut Handle<Map>).add(i);
-        let result = DirectHandle::<JSObject>::from_handle(cast::<Handle<Object>, Handle<JSObject>, JSObject, Object>(
+        let result = DirectHandle::from_handle(cast::<JSObject, Object, _, Handle<JSObject>>(
             FunctionTester::call_with_arg1_map_fixed_array(ft, map, empty_fixed_array, empty_fixed_array)
                 .to_handle_checked(),
         ));
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
-            HeapObject::map(result.arrow().arrow().arrow() as *const HeapObject),
-            map.deref(),
-        );
+        let _cmp =
+            cmp_eq_impl_tagged(HeapObject::map(result.arrow().arrow().arrow() as *const HeapObject), map.deref());
         rt::check!(_cmp, v8_fatal, c"result->map() == *map");
-        let _cmp = cmp_eq_impl_tagged_tagged::<PropertyArray, PropertyArray>(
+        let _cmp = cmp_eq_impl_tagged_tagged(
             JSReceiver::property_array(result.arrow().arrow().arrow() as *const JSReceiver),
             empty_property_array.deref(),
         );
         rt::check!(_cmp, v8_fatal, c"result->property_array() == *empty_property_array");
-        let _cmp = cmp_eq_impl_tagged_tagged::<FixedArrayBase, FixedArray>(
-            JSObject::elements(result.arrow().arrow().arrow()),
-            empty_fixed_array.deref(),
-        );
+        let _cmp =
+            cmp_eq_impl_tagged_tagged(JSObject::elements(result.arrow().arrow().arrow()), empty_fixed_array.deref());
         rt::check!(_cmp, v8_fatal, c"result->elements() == *empty_fixed_array");
         check!(
             JSReceiver::has_fast_properties(result.arrow().arrow().arrow() as *const JSReceiver),
@@ -5543,11 +5349,10 @@ pub unsafe fn test_allocate_js_object_from_map() {
         i += 1;
     }
     // TODO(cbruni): handle in-object properties
-    let object = cast::<DirectHandle<Object>, DirectHandle<JSObject>, JSObject, Object>(
-        Utils::open_direct_handle_data(Local::<Value>::deref(&compile_run_str(
-            c"var object = {a:1,b:2, 1:1, 2:2}; object".as_ptr(),
-        )) as *const Data),
-    );
+    let object = cast::<JSObject, Object, _, DirectHandle<JSObject>>(Utils::open_direct_handle_data(Local::deref(
+        &compile_run_str(c"var object = {a:1,b:2, 1:1, 2:2}; object".as_ptr()),
+    )
+        as *const Data));
     JSObject::normalize_properties(
         isolate,
         object,
@@ -5555,29 +5360,28 @@ pub unsafe fn test_allocate_js_object_from_map() {
         0,
         c"Normalize".as_ptr(),
     );
-    let properties =
-        Handle::<HeapObject>::from_handle::<NameDictionary>(handle::<Tagged<NameDictionary>, NameDictionary>(
-            JSReceiver::property_dictionary(object.arrow().arrow().arrow() as *const JSReceiver),
-            isolate,
-        ));
-    let result = DirectHandle::<JSObject>::from_handle(cast::<Handle<Object>, Handle<JSObject>, JSObject, Object>(
+    let properties = Handle::<HeapObject>::from_handle(handle::<NameDictionary, Tagged<NameDictionary>>(
+        JSReceiver::property_dictionary(object.arrow().arrow().arrow() as *const JSReceiver),
+        isolate,
+    ));
+    let result = DirectHandle::from_handle(cast::<JSObject, Object, _, Handle<JSObject>>(
         FunctionTester::call_with_arg1_map_heap_object(
             ft,
-            handle::<Tagged<Map>, Map>(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject), isolate),
+            handle::<Map, Tagged<Map>>(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject), isolate),
             properties,
-            handle::<Tagged<FixedArrayBase>, FixedArrayBase>(
+            handle::<FixedArrayBase, Tagged<FixedArrayBase>>(
                 JSObject::elements(object.arrow().arrow().arrow()),
                 isolate,
             ),
         )
         .to_handle_checked(),
     ));
-    let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+    let _cmp = cmp_eq_impl_tagged(
         HeapObject::map(result.arrow().arrow().arrow() as *const HeapObject),
         HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
     );
     rt::check!(_cmp, v8_fatal, c"result->map() == object->map()");
-    let _cmp = cmp_eq_impl_tagged::<NameDictionary, NameDictionary>(
+    let _cmp = cmp_eq_impl_tagged(
         JSReceiver::property_dictionary(result.arrow().arrow().arrow() as *const JSReceiver),
         JSReceiver::property_dictionary(object.arrow().arrow().arrow() as *const JSReceiver),
     );
@@ -5600,7 +5404,7 @@ pub unsafe fn start_register_test_allocate_js_object_from_map() {
         c"AllocateJSObjectFromMap".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ALLOCATE_JS_OBJECT_FROM_MAP.p());
@@ -5621,20 +5425,20 @@ pub unsafe fn test_allocation_folding_csa() {
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     let length = CodeStubAssembler::smi_untag(
         m,
-        CodeAssembler::parameter::<Smi>(
+        CodeAssembler::parameter_2::<Smi>(
             m as *mut CodeAssembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_49_VALUE.p() }),
         ),
     );
-    let result = CodeAssembler::unchecked_cast_t_node::<FixedArrayBase, FixedArray>(
+    let result = CodeAssembler::unchecked_cast_t_node::<FixedArray, _>(
         m as *mut CodeAssembler,
         CodeStubAssembler::allocate_fixed_array_int_ptr_t(
             m,
             ElementsKind::PACKED_ELEMENTS,
             length,
             <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
-            optional::<TNode<Map>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         ),
     );
     let mut i: u32 = 1;
@@ -5649,24 +5453,23 @@ pub unsafe fn test_allocation_folding_csa() {
             m,
             result,
             i.wrapping_sub(1) as i32,
-            TNode::<Object>::from_t_node_byte_array(array),
+            TNode::from_t_node_byte_array(array),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
             CheckBounds::Always,
         );
         i += 1;
     }
-    CodeAssembler::return_(m as *mut CodeAssembler, TNode::<Object>::from_t_node_fixed_array(result));
+    CodeAssembler::return_(m as *mut CodeAssembler, TNode::from_t_node_fixed_array(result));
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
     let fixed_array_length = Handle::<Smi>::with_object_smi(Smi::from_uint(num_arrays), isolate);
-    let result =
-        DirectHandle::<FixedArray>::from_handle(cast::<Handle<Object>, Handle<FixedArray>, FixedArray, Object>(
-            FunctionTester::call_with_arg1_smi(ft, fixed_array_length).to_handle_checked(),
-        ));
+    let result = DirectHandle::from_handle(cast::<FixedArray, Object, _, Handle<FixedArray>>(
+        FunctionTester::call_with_arg1_smi(ft, fixed_array_length).to_handle_checked(),
+    ));
     check_eq_2!(
         *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
             result.arrow().arrow().arrow() as *const FixedArrayBase
@@ -5682,7 +5485,7 @@ pub unsafe fn test_allocation_folding_csa() {
     let mut i: u32 = 1;
     while i <= num_arrays {
         let current_array =
-            cast::<TaggedObject, Tagged<ByteArray>, ByteArray, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+            cast::<ByteArray, Object, _, Tagged<ByteArray>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 result.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i.wrapping_sub(1),
             ));
@@ -5725,7 +5528,7 @@ pub unsafe fn start_register_test_allocation_folding_csa() {
         c"AllocationFoldingCSA".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ALLOCATION_FOLDING_CSA.p());
@@ -5752,33 +5555,26 @@ pub unsafe fn test_dictionary_allocation<Dictionary: Copy>(
         )
     );
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-    let capacity = CodeAssembler::parameter::<Smi>(
+    let capacity = CodeAssembler::parameter_2::<Smi>(
         m as *mut CodeAssembler,
         1,
         SourceLocation::current(source_location { __ptr: <Dictionary as TestDictionaryAllocationValue>::value().p() }),
     );
-    let result = function_4::<*mut CodeStubAssembler, *mut TNode<IntPtrT>, TNode<Dictionary>>::call_3(
-        csa_alloc,
-        m,
-        CodeStubAssembler::smi_untag(m, capacity),
-    );
+    let result = function_4::call_3(csa_alloc, m, CodeStubAssembler::smi_untag(m, capacity));
     CodeAssembler::return_(m as *mut CodeAssembler, <TNode<Object> as New<TNode<Dictionary>, Dictionary>>::new(result));
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
     let mut i: i32 = 0;
     while i < max_capacity {
-        let result =
-            DirectHandle::<HeapObject>::from_handle(cast::<Handle<Object>, Handle<HeapObject>, HeapObject, Object>(
-                FunctionTester::call_with_arg1_smi(ft, handle::<TaggedSmi, Smi>(Smi::from_int(i), isolate))
-                    .to_handle_checked(),
-            ));
-        let dict = DirectHandle::<Dictionary>::from_handle(
-            function_4::<*mut Isolate, i32, Handle<Dictionary>>::call_2(alloc_, isolate, i),
-        );
+        let result = DirectHandle::from_handle(cast::<HeapObject, Object, _, Handle<HeapObject>>(
+            FunctionTester::call_with_arg1_smi(ft, handle::<Smi, TaggedSmi>(Smi::from_int(i), isolate))
+                .to_handle_checked(),
+        ));
+        let dict = DirectHandle::from_handle(function_4::call_2(alloc_, isolate, i));
         // Both dictionaries should be memory equal.
         let size = HeapObject::size(dict.arrow().arrow().arrow() as *const HeapObject);
         check_eq!(
@@ -5800,19 +5596,16 @@ pub trait TestDictionaryAllocationValue: Sized {
 
 #[cfg(feature = "cctest")]
 pub unsafe fn test_allocate_name_dictionary() {
-    let csa_alloc = TestAllocateNameDictionaryClosure_2 { _empty: 0 };
-    let alloc_ = TestAllocateNameDictionaryClosure { _empty: 0 };
+    let csa_alloc = TestAllocateNameDictionaryClosure { _empty: 0 };
+    let alloc_ = TestAllocateNameDictionaryClosure_2 { _empty: 0 };
     {
         rt::temp!(t, function_21);
         rt::temp!(t_2, function_4<*mut Isolate, i32, Handle<NameDictionary>>);
-        function_21::construct::<TestAllocateNameDictionaryClosure_2>(t.p(), csa_alloc);
+        function_21::construct(t.p(), csa_alloc);
         test_dictionary_allocation::<NameDictionary>(
             t.live(),
             {
-                function_4::<*mut Isolate, i32, Handle<NameDictionary>>::construct::<TestAllocateNameDictionaryClosure>(
-                    t_2.p(),
-                    alloc_,
-                );
+                function_4::<*mut Isolate, i32, Handle<NameDictionary>>::construct(t_2.p(), alloc_);
                 t_2.live()
             },
             256,
@@ -5832,7 +5625,7 @@ pub unsafe fn start_register_test_allocate_name_dictionary() {
         c"AllocateNameDictionary".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ALLOCATE_NAME_DICTIONARY.p());
@@ -5840,12 +5633,12 @@ pub unsafe fn start_register_test_allocate_name_dictionary() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestAllocateNameDictionaryClosure_2 {
+pub struct TestAllocateNameDictionaryClosure {
     pub _empty: u8,
 }
 
 #[cfg(not(feature = "libv8.so"))]
-impl TestAllocateNameDictionaryClosure_2 {
+impl TestAllocateNameDictionaryClosure {
     #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<NameDictionary> {
@@ -5859,40 +5652,33 @@ impl TestAllocateNameDictionaryClosure_2 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestAllocateNameDictionaryClosure {
+pub struct TestAllocateNameDictionaryClosure_2 {
     pub _empty: u8,
 }
 
-impl TestAllocateNameDictionaryClosure {
+impl TestAllocateNameDictionaryClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<NameDictionary> {
-        NameDictionary::make::<Isolate>(
-            isolate,
-            capacity,
-            AllocationType::Young,
-            MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
-        )
+        NameDictionary::make(isolate, capacity, AllocationType::Young, MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY)
     }
 }
 
 #[cfg(feature = "cctest")]
-rt::forward!(TestAllocateNameDictionaryClosure_2 as CallWithContext<*mut CodeStubAssembler, TNode<IntPtrT>, TNode<NameDictionary>>: call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<NameDictionary> = Self::call);
-rt::forward!(TestAllocateNameDictionaryClosure as CallWithContext<*mut Isolate, i32, Handle<NameDictionary>>: call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<NameDictionary> = Self::call);
+rt::forward!(TestAllocateNameDictionaryClosure as CallWithContext<*mut CodeStubAssembler, TNode<IntPtrT>, TNode<NameDictionary>>: call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<NameDictionary> = Self::call);
+rt::forward!(TestAllocateNameDictionaryClosure_2 as CallWithContext<*mut Isolate, i32, Handle<NameDictionary>>: call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<NameDictionary> = Self::call);
 
 #[cfg(feature = "cctest")]
 pub unsafe fn test_allocate_ordered_name_dictionary() {
-    let csa_alloc = TestAllocateOrderedNameDictionaryClosure_2 { _empty: 0 };
-    let alloc_ = TestAllocateOrderedNameDictionaryClosure { _empty: 0 };
+    let csa_alloc = TestAllocateOrderedNameDictionaryClosure { _empty: 0 };
+    let alloc_ = TestAllocateOrderedNameDictionaryClosure_2 { _empty: 0 };
     {
         rt::temp!(t, function_25);
         rt::temp!(t_2, function_4<*mut Isolate, i32, Handle<OrderedNameDictionary>>);
-        function_25::construct::<TestAllocateOrderedNameDictionaryClosure_2>(t.p(), csa_alloc);
+        function_25::construct(t.p(), csa_alloc);
         test_dictionary_allocation::<OrderedNameDictionary>(
             t.live(),
             {
-                function_4::<*mut Isolate, i32, Handle<OrderedNameDictionary>>::construct::<
-                    TestAllocateOrderedNameDictionaryClosure,
-                >(t_2.p(), alloc_);
+                function_4::<*mut Isolate, i32, Handle<OrderedNameDictionary>>::construct(t_2.p(), alloc_);
                 t_2.live()
             },
             256,
@@ -5912,7 +5698,7 @@ pub unsafe fn start_register_test_allocate_ordered_name_dictionary() {
         c"AllocateOrderedNameDictionary".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ALLOCATE_ORDERED_NAME_DICTIONARY.p());
@@ -5920,12 +5706,12 @@ pub unsafe fn start_register_test_allocate_ordered_name_dictionary() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestAllocateOrderedNameDictionaryClosure_2 {
+pub struct TestAllocateOrderedNameDictionaryClosure {
     pub _empty: u8,
 }
 
 #[cfg(not(feature = "libv8.so"))]
-impl TestAllocateOrderedNameDictionaryClosure_2 {
+impl TestAllocateOrderedNameDictionaryClosure {
     #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn call(
@@ -5939,11 +5725,11 @@ impl TestAllocateOrderedNameDictionaryClosure_2 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestAllocateOrderedNameDictionaryClosure {
+pub struct TestAllocateOrderedNameDictionaryClosure_2 {
     pub _empty: u8,
 }
 
-impl TestAllocateOrderedNameDictionaryClosure {
+impl TestAllocateOrderedNameDictionaryClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<OrderedNameDictionary> {
         OrderedNameDictionary::allocate(isolate, capacity, AllocationType::Young).to_handle_checked()
@@ -5951,25 +5737,22 @@ impl TestAllocateOrderedNameDictionaryClosure {
 }
 
 #[cfg(feature = "cctest")]
-rt::forward!(TestAllocateOrderedNameDictionaryClosure_2 as CallWithContext<*mut CodeStubAssembler, TNode<IntPtrT>, TNode<OrderedNameDictionary>>: call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<OrderedNameDictionary> = Self::call);
-rt::forward!(TestAllocateOrderedNameDictionaryClosure as CallWithContext<*mut Isolate, i32, Handle<OrderedNameDictionary>>: call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<OrderedNameDictionary> = Self::call);
+rt::forward!(TestAllocateOrderedNameDictionaryClosure as CallWithContext<*mut CodeStubAssembler, TNode<IntPtrT>, TNode<OrderedNameDictionary>>: call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<OrderedNameDictionary> = Self::call);
+rt::forward!(TestAllocateOrderedNameDictionaryClosure_2 as CallWithContext<*mut Isolate, i32, Handle<OrderedNameDictionary>>: call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<OrderedNameDictionary> = Self::call);
 
 #[cfg(feature = "cctest")]
 pub unsafe fn test_allocate_ordered_hash_set() {
     // ignoring capacitites, as the API cannot take them
-    let csa_alloc = TestAllocateOrderedHashSetClosure_2 { _empty: 0 };
-    let alloc_ = TestAllocateOrderedHashSetClosure { _empty: 0 };
+    let csa_alloc = TestAllocateOrderedHashSetClosure { _empty: 0 };
+    let alloc_ = TestAllocateOrderedHashSetClosure_2 { _empty: 0 };
     {
         rt::temp!(t, function_24);
         rt::temp!(t_2, function_4<*mut Isolate, i32, Handle<OrderedHashSet>>);
-        function_24::construct::<TestAllocateOrderedHashSetClosure_2>(t.p(), csa_alloc);
+        function_24::construct(t.p(), csa_alloc);
         test_dictionary_allocation::<OrderedHashSet>(
             t.live(),
             {
-                function_4::<*mut Isolate, i32, Handle<OrderedHashSet>>::construct::<TestAllocateOrderedHashSetClosure>(
-                    t_2.p(),
-                    alloc_,
-                );
+                function_4::<*mut Isolate, i32, Handle<OrderedHashSet>>::construct(t_2.p(), alloc_);
                 t_2.live()
             },
             1,
@@ -5989,7 +5772,7 @@ pub unsafe fn start_register_test_allocate_ordered_hash_set() {
         c"AllocateOrderedHashSet".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ALLOCATE_ORDERED_HASH_SET.p());
@@ -5997,12 +5780,12 @@ pub unsafe fn start_register_test_allocate_ordered_hash_set() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestAllocateOrderedHashSetClosure_2 {
+pub struct TestAllocateOrderedHashSetClosure {
     pub _empty: u8,
 }
 
 #[cfg(not(feature = "libv8.so"))]
-impl TestAllocateOrderedHashSetClosure_2 {
+impl TestAllocateOrderedHashSetClosure {
     #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<OrderedHashSet> {
@@ -6012,11 +5795,11 @@ impl TestAllocateOrderedHashSetClosure_2 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestAllocateOrderedHashSetClosure {
+pub struct TestAllocateOrderedHashSetClosure_2 {
     pub _empty: u8,
 }
 
-impl TestAllocateOrderedHashSetClosure {
+impl TestAllocateOrderedHashSetClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<OrderedHashSet> {
         OrderedHashSet::allocate(isolate, INITIAL_CAPACITY, AllocationType::Young).to_handle_checked()
@@ -6024,25 +5807,22 @@ impl TestAllocateOrderedHashSetClosure {
 }
 
 #[cfg(feature = "cctest")]
-rt::forward!(TestAllocateOrderedHashSetClosure_2 as CallWithContext<*mut CodeStubAssembler, TNode<IntPtrT>, TNode<OrderedHashSet>>: call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<OrderedHashSet> = Self::call);
-rt::forward!(TestAllocateOrderedHashSetClosure as CallWithContext<*mut Isolate, i32, Handle<OrderedHashSet>>: call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<OrderedHashSet> = Self::call);
+rt::forward!(TestAllocateOrderedHashSetClosure as CallWithContext<*mut CodeStubAssembler, TNode<IntPtrT>, TNode<OrderedHashSet>>: call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<OrderedHashSet> = Self::call);
+rt::forward!(TestAllocateOrderedHashSetClosure_2 as CallWithContext<*mut Isolate, i32, Handle<OrderedHashSet>>: call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<OrderedHashSet> = Self::call);
 
 #[cfg(feature = "cctest")]
 pub unsafe fn test_allocate_ordered_hash_map() {
     // ignoring capacities, as the API cannot take them
-    let csa_alloc = TestAllocateOrderedHashMapClosure_2 { _empty: 0 };
-    let alloc_ = TestAllocateOrderedHashMapClosure { _empty: 0 };
+    let csa_alloc = TestAllocateOrderedHashMapClosure { _empty: 0 };
+    let alloc_ = TestAllocateOrderedHashMapClosure_2 { _empty: 0 };
     {
         rt::temp!(t, function_23);
         rt::temp!(t_2, function_4<*mut Isolate, i32, Handle<OrderedHashMap>>);
-        function_23::construct::<TestAllocateOrderedHashMapClosure_2>(t.p(), csa_alloc);
+        function_23::construct(t.p(), csa_alloc);
         test_dictionary_allocation::<OrderedHashMap>(
             t.live(),
             {
-                function_4::<*mut Isolate, i32, Handle<OrderedHashMap>>::construct::<TestAllocateOrderedHashMapClosure>(
-                    t_2.p(),
-                    alloc_,
-                );
+                function_4::<*mut Isolate, i32, Handle<OrderedHashMap>>::construct(t_2.p(), alloc_);
                 t_2.live()
             },
             1,
@@ -6062,7 +5842,7 @@ pub unsafe fn start_register_test_allocate_ordered_hash_map() {
         c"AllocateOrderedHashMap".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ALLOCATE_ORDERED_HASH_MAP.p());
@@ -6070,12 +5850,12 @@ pub unsafe fn start_register_test_allocate_ordered_hash_map() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestAllocateOrderedHashMapClosure_2 {
+pub struct TestAllocateOrderedHashMapClosure {
     pub _empty: u8,
 }
 
 #[cfg(not(feature = "libv8.so"))]
-impl TestAllocateOrderedHashMapClosure_2 {
+impl TestAllocateOrderedHashMapClosure {
     #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<OrderedHashMap> {
@@ -6085,11 +5865,11 @@ impl TestAllocateOrderedHashMapClosure_2 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestAllocateOrderedHashMapClosure {
+pub struct TestAllocateOrderedHashMapClosure_2 {
     pub _empty: u8,
 }
 
-impl TestAllocateOrderedHashMapClosure {
+impl TestAllocateOrderedHashMapClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<OrderedHashMap> {
         OrderedHashMap::allocate(isolate, INITIAL_CAPACITY, AllocationType::Young).to_handle_checked()
@@ -6097,8 +5877,8 @@ impl TestAllocateOrderedHashMapClosure {
 }
 
 #[cfg(feature = "cctest")]
-rt::forward!(TestAllocateOrderedHashMapClosure_2 as CallWithContext<*mut CodeStubAssembler, TNode<IntPtrT>, TNode<OrderedHashMap>>: call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<OrderedHashMap> = Self::call);
-rt::forward!(TestAllocateOrderedHashMapClosure as CallWithContext<*mut Isolate, i32, Handle<OrderedHashMap>>: call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<OrderedHashMap> = Self::call);
+rt::forward!(TestAllocateOrderedHashMapClosure as CallWithContext<*mut CodeStubAssembler, TNode<IntPtrT>, TNode<OrderedHashMap>>: call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<OrderedHashMap> = Self::call);
+rt::forward!(TestAllocateOrderedHashMapClosure_2 as CallWithContext<*mut Isolate, i32, Handle<OrderedHashMap>>: call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<OrderedHashMap> = Self::call);
 
 #[cfg(feature = "cctest")]
 pub unsafe fn test_pop_and_return_from_js_builtin_with_stack_parameters() {
@@ -6117,7 +5897,7 @@ pub unsafe fn test_pop_and_return_from_js_builtin_with_stack_parameters() {
             m as *mut CodeAssembler,
             CodeStubAssembler::smi_untag(
                 m,
-                CodeAssembler::parameter::<Smi>(
+                CodeAssembler::parameter_2::<Smi>(
                     m as *mut CodeAssembler,
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_115_VALUE.p() }),
@@ -6146,7 +5926,7 @@ pub unsafe fn start_register_test_pop_and_return_from_js_builtin_with_stack_para
         c"PopAndReturnFromJSBuiltinWithStackParameters".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_POP_AND_RETURN_FROM_JS_BUILTIN_WITH_STACK_PARAMETERS.p());
@@ -6191,7 +5971,7 @@ pub unsafe fn test_pop_and_return_from_tfc_builtin_with_stack_parameters() {
             m as *mut CodeAssembler,
             CodeStubAssembler::smi_untag(
                 m,
-                CodeAssembler::parameter::<Smi>(
+                CodeAssembler::parameter_2::<Smi>(
                     m as *mut CodeAssembler,
                     0,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_99_VALUE.p() }),
@@ -6220,7 +6000,7 @@ pub unsafe fn start_register_test_pop_and_return_from_tfc_builtin_with_stack_par
         c"PopAndReturnFromTFCBuiltinWithStackParameters".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_POP_AND_RETURN_FROM_TFC_BUILTIN_WITH_STACK_PARAMETERS.p());
@@ -6252,11 +6032,8 @@ pub unsafe fn test_pop_and_return_constant() {
             m,
             CodeAssembler::word32_equal_word32_t(
                 m as *mut CodeAssembler,
-                TNode::<Word32T>::from_t_node_int32_t(argc),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    m as *mut CodeAssembler,
-                    actual_params,
-                )),
+                TNode::from_t_node_int32_t(argc),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, actual_params)),
             ),
         );
         let pop_count = actual_params;
@@ -6268,21 +6045,21 @@ pub unsafe fn test_pop_and_return_constant() {
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             formal_params
         )
     );
     // Now call this function multiple time also checking that the stack pointer
     // didn't change after the calls.
-    let receiver = Handle::<JSAny>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+    let receiver = Handle::<JSAny>::from_handle(FactoryBase::<Factory>::undefined_value(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>
     ));
     let expected_result = Handle::<Smi>::with_object_smi(Smi::from_int(1234), isolate);
     // Pass kActualParams arguments.
     call_function_with_stack_pointer_checks(
         isolate,
-        Handle::<Object>::from_handle::<Smi>(expected_result),
-        Handle::<JSAny>::from_handle::<JSFunction>((*ft).function),
+        Handle::from_handle(expected_result),
+        Handle::from_handle((*ft).function),
         receiver,
         Handle::<Smi>::with_object_smi(Smi::from_int(1), isolate),
         Handle::<Smi>::with_object_smi(Smi::from_int(2), isolate),
@@ -6303,7 +6080,7 @@ pub unsafe fn start_register_test_pop_and_return_constant() {
         c"PopAndReturnConstant".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_POP_AND_RETURN_CONSTANT.p());
@@ -6332,11 +6109,8 @@ pub unsafe fn test_pop_and_return_variable() {
             m,
             CodeAssembler::word32_equal_word32_t(
                 m as *mut CodeAssembler,
-                TNode::<Word32T>::from_t_node_int32_t(argc),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    m as *mut CodeAssembler,
-                    actual_params,
-                )),
+                TNode::from_t_node_int32_t(argc),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, actual_params)),
             ),
         );
         let pop_count = actual_params;
@@ -6348,21 +6122,21 @@ pub unsafe fn test_pop_and_return_variable() {
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             formal_params
         )
     );
     // Now call this function multiple time also checking that the stack pointer
     // didn't change after the calls.
-    let receiver = Handle::<JSAny>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+    let receiver = Handle::<JSAny>::from_handle(FactoryBase::<Factory>::undefined_value(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>
     ));
     let expected_result = Handle::<Smi>::with_object_smi(Smi::from_int(1234), isolate);
     // Pass kActualParams arguments.
     call_function_with_stack_pointer_checks(
         isolate,
-        Handle::<Object>::from_handle::<Smi>(expected_result),
-        Handle::<JSAny>::from_handle::<JSFunction>((*ft).function),
+        Handle::from_handle(expected_result),
+        Handle::from_handle((*ft).function),
         receiver,
         Handle::<Smi>::with_object_smi(Smi::from_int(1), isolate),
         Handle::<Smi>::with_object_smi(Smi::from_int(2), isolate),
@@ -6383,7 +6157,7 @@ pub unsafe fn start_register_test_pop_and_return_variable() {
         c"PopAndReturnVariable".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_POP_AND_RETURN_VARIABLE.p());
@@ -6401,14 +6175,14 @@ pub unsafe fn test_one_to_two_byte_string_copy() {
         )
     );
     rt::object!(m = StringBuiltinsAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-    StringBuiltinsAssembler::copy_string_characters::<String>(
+    StringBuiltinsAssembler::copy_string_characters(
         m,
-        CodeAssembler::parameter_string(
+        CodeAssembler::parameter::<String>(
             &raw mut (*m).base.base_code_assembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_23_VALUE.p() }),
         ),
-        CodeAssembler::parameter_string(
+        CodeAssembler::parameter::<String>(
             &raw mut (*m).base.base_code_assembler,
             2,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_11_VALUE.p() }),
@@ -6421,7 +6195,7 @@ pub unsafe fn test_one_to_two_byte_string_copy() {
     );
     CodeAssembler::return_(
         &raw mut (*m).base.base_code_assembler,
-        TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+        TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
             &raw mut (*m).base.base_code_assembler,
             Smi::from_int(0),
         )),
@@ -6430,13 +6204,13 @@ pub unsafe fn test_one_to_two_byte_string_copy() {
     let mut array: [u16; 5] = [1000, 1001, 1002, 1003, 1004];
     let string2 = Factory::new_string_from_two_byte(
         Isolate::factory(isolate),
-        array_vector::<u16, 5>(&raw mut array).to_u16_vector(),
+        array_vector(&raw mut array).to_vector(),
         AllocationType::Young,
     )
     .to_handle_checked();
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -6444,12 +6218,12 @@ pub unsafe fn test_one_to_two_byte_string_copy() {
     let no_gc = DisallowGarbageCollection::new();
     let _cmp = cmp_eq_impl_u8(
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(0),
         *SeqTwoByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string2).arrow().arrow(),
+            cast::<SeqTwoByteString, String, _, Handle<SeqTwoByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(0),
@@ -6461,12 +6235,12 @@ pub unsafe fn test_one_to_two_byte_string_copy() {
     );
     let _cmp = cmp_eq_impl_u8(
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(1),
         *SeqTwoByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string2).arrow().arrow(),
+            cast::<SeqTwoByteString, String, _, Handle<SeqTwoByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(1),
@@ -6478,12 +6252,12 @@ pub unsafe fn test_one_to_two_byte_string_copy() {
     );
     let _cmp = cmp_eq_impl_u8(
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(2),
         *SeqTwoByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string2).arrow().arrow(),
+            cast::<SeqTwoByteString, String, _, Handle<SeqTwoByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(2),
@@ -6495,12 +6269,12 @@ pub unsafe fn test_one_to_two_byte_string_copy() {
     );
     let _cmp = cmp_eq_impl_u8(
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(3),
         *SeqTwoByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string2).arrow().arrow(),
+            cast::<SeqTwoByteString, String, _, Handle<SeqTwoByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(3),
@@ -6512,12 +6286,12 @@ pub unsafe fn test_one_to_two_byte_string_copy() {
     );
     let _cmp = cmp_eq_impl_u8(
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(4),
         *SeqTwoByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string2).arrow().arrow(),
+            cast::<SeqTwoByteString, String, _, Handle<SeqTwoByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(4),
@@ -6541,7 +6315,7 @@ pub unsafe fn start_register_test_one_to_two_byte_string_copy() {
         c"OneToTwoByteStringCopy".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ONE_TO_TWO_BYTE_STRING_COPY.p());
@@ -6559,14 +6333,14 @@ pub unsafe fn test_one_to_one_byte_string_copy() {
         )
     );
     rt::object!(m = StringBuiltinsAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-    StringBuiltinsAssembler::copy_string_characters::<String>(
+    StringBuiltinsAssembler::copy_string_characters(
         m,
-        CodeAssembler::parameter_string(
+        CodeAssembler::parameter::<String>(
             &raw mut (*m).base.base_code_assembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_138_VALUE.p() }),
         ),
-        CodeAssembler::parameter_string(
+        CodeAssembler::parameter::<String>(
             &raw mut (*m).base.base_code_assembler,
             2,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_101_VALUE.p() }),
@@ -6579,7 +6353,7 @@ pub unsafe fn test_one_to_one_byte_string_copy() {
     );
     CodeAssembler::return_(
         &raw mut (*m).base.base_code_assembler,
-        TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+        TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
             &raw mut (*m).base.base_code_assembler,
             Smi::from_int(0),
         )),
@@ -6588,13 +6362,13 @@ pub unsafe fn test_one_to_one_byte_string_copy() {
     let mut array: [u8; 5] = [100, 101, 102, 103, 104];
     let string2 = FactoryBase::<Factory>::new_string_from_one_byte(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        array_vector::<u8, 5>(&raw mut array).to_u8_vector(),
+        array_vector(&raw mut array).to_vector(),
         AllocationType::Young,
     )
     .to_handle_checked();
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -6602,12 +6376,12 @@ pub unsafe fn test_one_to_one_byte_string_copy() {
     let no_gc = DisallowGarbageCollection::new();
     let _cmp = cmp_eq_impl_u8_u8(
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(0),
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string2).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(0),
@@ -6619,12 +6393,12 @@ pub unsafe fn test_one_to_one_byte_string_copy() {
     );
     let _cmp = cmp_eq_impl_u8_u8(
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(1),
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string2).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(1),
@@ -6636,12 +6410,12 @@ pub unsafe fn test_one_to_one_byte_string_copy() {
     );
     let _cmp = cmp_eq_impl_u8_u8(
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(2),
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string2).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(2),
@@ -6653,12 +6427,12 @@ pub unsafe fn test_one_to_one_byte_string_copy() {
     );
     let _cmp = cmp_eq_impl_u8_u8(
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(3),
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string2).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(3),
@@ -6670,12 +6444,12 @@ pub unsafe fn test_one_to_one_byte_string_copy() {
     );
     let _cmp = cmp_eq_impl_u8_u8(
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(4),
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string2).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(4),
@@ -6699,7 +6473,7 @@ pub unsafe fn start_register_test_one_to_one_byte_string_copy() {
         c"OneToOneByteStringCopy".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ONE_TO_ONE_BYTE_STRING_COPY.p());
@@ -6717,14 +6491,14 @@ pub unsafe fn test_one_to_one_byte_string_copy_non_zero_start() {
         )
     );
     rt::object!(m = StringBuiltinsAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-    StringBuiltinsAssembler::copy_string_characters::<String>(
+    StringBuiltinsAssembler::copy_string_characters(
         m,
-        CodeAssembler::parameter_string(
+        CodeAssembler::parameter::<String>(
             &raw mut (*m).base.base_code_assembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_29_VALUE.p() }),
         ),
-        CodeAssembler::parameter_string(
+        CodeAssembler::parameter::<String>(
             &raw mut (*m).base.base_code_assembler,
             2,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_58_VALUE.p() }),
@@ -6737,7 +6511,7 @@ pub unsafe fn test_one_to_one_byte_string_copy_non_zero_start() {
     );
     CodeAssembler::return_(
         &raw mut (*m).base.base_code_assembler,
-        TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+        TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
             &raw mut (*m).base.base_code_assembler,
             Smi::from_int(0),
         )),
@@ -6746,13 +6520,13 @@ pub unsafe fn test_one_to_one_byte_string_copy_non_zero_start() {
     let mut array: [u8; 5] = [100, 101, 102, 103, 104];
     let string2 = FactoryBase::<Factory>::new_string_from_one_byte(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        array_vector::<u8, 5>(&raw mut array).to_u8_vector(),
+        array_vector(&raw mut array).to_vector(),
         AllocationType::Young,
     )
     .to_handle_checked();
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -6760,12 +6534,12 @@ pub unsafe fn test_one_to_one_byte_string_copy_non_zero_start() {
     let no_gc = DisallowGarbageCollection::new();
     let _cmp = cmp_eq_impl_u8_u8(
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(0),
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string2).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(3),
@@ -6777,12 +6551,12 @@ pub unsafe fn test_one_to_one_byte_string_copy_non_zero_start() {
     );
     let _cmp = cmp_eq_impl_u8_u8(
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(1),
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string2).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(4),
@@ -6795,7 +6569,7 @@ pub unsafe fn test_one_to_one_byte_string_copy_non_zero_start() {
     let _cmp = cmp_eq_impl_i32_2(
         100,
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string2).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(0),
@@ -6804,7 +6578,7 @@ pub unsafe fn test_one_to_one_byte_string_copy_non_zero_start() {
     let _cmp = cmp_eq_impl_i32_2(
         101,
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string2).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(1),
@@ -6813,7 +6587,7 @@ pub unsafe fn test_one_to_one_byte_string_copy_non_zero_start() {
     let _cmp = cmp_eq_impl_i32_2(
         102,
         *SeqOneByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string2).arrow().arrow(),
+            cast::<SeqOneByteString, String, _, Handle<SeqOneByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(2),
@@ -6833,7 +6607,7 @@ pub unsafe fn start_register_test_one_to_one_byte_string_copy_non_zero_start() {
         c"OneToOneByteStringCopyNonZeroStart".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ONE_TO_ONE_BYTE_STRING_COPY_NON_ZERO_START.p());
@@ -6851,14 +6625,14 @@ pub unsafe fn test_two_to_two_byte_string_copy() {
         )
     );
     rt::object!(m = StringBuiltinsAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-    StringBuiltinsAssembler::copy_string_characters::<String>(
+    StringBuiltinsAssembler::copy_string_characters(
         m,
-        CodeAssembler::parameter_string(
+        CodeAssembler::parameter::<String>(
             &raw mut (*m).base.base_code_assembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_21_VALUE.p() }),
         ),
-        CodeAssembler::parameter_string(
+        CodeAssembler::parameter::<String>(
             &raw mut (*m).base.base_code_assembler,
             2,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_22_VALUE.p() }),
@@ -6871,7 +6645,7 @@ pub unsafe fn test_two_to_two_byte_string_copy() {
     );
     CodeAssembler::return_(
         &raw mut (*m).base.base_code_assembler,
-        TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+        TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
             &raw mut (*m).base.base_code_assembler,
             Smi::from_int(0),
         )),
@@ -6879,33 +6653,33 @@ pub unsafe fn test_two_to_two_byte_string_copy() {
     let mut array1: [u16; 5] = [2000, 2001, 2002, 2003, 2004];
     let string1 = Factory::new_string_from_two_byte(
         Isolate::factory(isolate),
-        array_vector::<u16, 5>(&raw mut array1).to_u16_vector(),
+        array_vector(&raw mut array1).to_vector(),
         AllocationType::Young,
     )
     .to_handle_checked();
     let mut array2: [u16; 5] = [1000, 1001, 1002, 1003, 1004];
     let string2 = Factory::new_string_from_two_byte(
         Isolate::factory(isolate),
-        array_vector::<u16, 5>(&raw mut array2).to_u16_vector(),
+        array_vector(&raw mut array2).to_vector(),
         AllocationType::Young,
     )
     .to_handle_checked();
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
     FunctionTester::call_with_arg1_string_string(ft, string1, string2);
     let no_gc = DisallowGarbageCollection::new();
-    let _cmp = cmp_eq_impl_7(
+    let _cmp = cmp_eq_impl_11(
         *SeqTwoByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string1).arrow().arrow(),
+            cast::<SeqTwoByteString, String, _, Handle<SeqTwoByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(0),
         *SeqTwoByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string2).arrow().arrow(),
+            cast::<SeqTwoByteString, String, _, Handle<SeqTwoByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(0),
@@ -6915,14 +6689,14 @@ pub unsafe fn test_two_to_two_byte_string_copy() {
         v8_fatal,
         c"Cast<SeqTwoByteString>(string1)->GetChars(no_gc)[0] == Cast<SeqTwoByteString>(string2)->GetChars(no_gc)[0]"
     );
-    let _cmp = cmp_eq_impl_7(
+    let _cmp = cmp_eq_impl_11(
         *SeqTwoByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string1).arrow().arrow(),
+            cast::<SeqTwoByteString, String, _, Handle<SeqTwoByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(1),
         *SeqTwoByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string2).arrow().arrow(),
+            cast::<SeqTwoByteString, String, _, Handle<SeqTwoByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(1),
@@ -6932,14 +6706,14 @@ pub unsafe fn test_two_to_two_byte_string_copy() {
         v8_fatal,
         c"Cast<SeqTwoByteString>(string1)->GetChars(no_gc)[1] == Cast<SeqTwoByteString>(string2)->GetChars(no_gc)[1]"
     );
-    let _cmp = cmp_eq_impl_7(
+    let _cmp = cmp_eq_impl_11(
         *SeqTwoByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string1).arrow().arrow(),
+            cast::<SeqTwoByteString, String, _, Handle<SeqTwoByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(2),
         *SeqTwoByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string2).arrow().arrow(),
+            cast::<SeqTwoByteString, String, _, Handle<SeqTwoByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(2),
@@ -6949,14 +6723,14 @@ pub unsafe fn test_two_to_two_byte_string_copy() {
         v8_fatal,
         c"Cast<SeqTwoByteString>(string1)->GetChars(no_gc)[2] == Cast<SeqTwoByteString>(string2)->GetChars(no_gc)[2]"
     );
-    let _cmp = cmp_eq_impl_7(
+    let _cmp = cmp_eq_impl_11(
         *SeqTwoByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string1).arrow().arrow(),
+            cast::<SeqTwoByteString, String, _, Handle<SeqTwoByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(3),
         *SeqTwoByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string2).arrow().arrow(),
+            cast::<SeqTwoByteString, String, _, Handle<SeqTwoByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(3),
@@ -6966,14 +6740,14 @@ pub unsafe fn test_two_to_two_byte_string_copy() {
         v8_fatal,
         c"Cast<SeqTwoByteString>(string1)->GetChars(no_gc)[3] == Cast<SeqTwoByteString>(string2)->GetChars(no_gc)[3]"
     );
-    let _cmp = cmp_eq_impl_7(
+    let _cmp = cmp_eq_impl_11(
         *SeqTwoByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string1).arrow().arrow(),
+            cast::<SeqTwoByteString, String, _, Handle<SeqTwoByteString>>(string1).arrow().arrow(),
             no_gc,
         )
         .add(4),
         *SeqTwoByteString::get_chars(
-            cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string2).arrow().arrow(),
+            cast::<SeqTwoByteString, String, _, Handle<SeqTwoByteString>>(string2).arrow().arrow(),
             no_gc,
         )
         .add(4),
@@ -6997,7 +6771,7 @@ pub unsafe fn start_register_test_two_to_two_byte_string_copy() {
         c"TwoToTwoByteStringCopy".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_TWO_TO_TWO_BYTE_STRING_COPY.p());
@@ -7025,8 +6799,8 @@ pub unsafe fn test_arguments() {
             m,
             CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionHeapObject>::from_t_node_js_any(CodeStubArguments::at_index_i32(arguments, 0)),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 12)),
+                TNode::from_t_node_js_any(CodeStubArguments::at_index_i32(arguments, 0)),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 12)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_132_VALUE.p() }),
             ),
         );
@@ -7034,8 +6808,8 @@ pub unsafe fn test_arguments() {
             m,
             CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionHeapObject>::from_t_node_js_any(CodeStubArguments::at_index_i32(arguments, 1)),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 13)),
+                TNode::from_t_node_js_any(CodeStubArguments::at_index_i32(arguments, 1)),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 13)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_97_VALUE.p() }),
             ),
         );
@@ -7043,8 +6817,8 @@ pub unsafe fn test_arguments() {
             m,
             CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionHeapObject>::from_t_node_js_any(CodeStubArguments::at_index_i32(arguments, 2)),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 14)),
+                TNode::from_t_node_js_any(CodeStubArguments::at_index_i32(arguments, 2)),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 14)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_120_VALUE.p() }),
             ),
         );
@@ -7052,12 +6826,12 @@ pub unsafe fn test_arguments() {
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             0
         )
     );
-    let mut result = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_smi_smi_smi_3(
+    let mut result = DirectHandle::from_handle(
+        FunctionTester::call_with_arg1_with_2_args_smi(
             ft,
             Handle::<Smi>::with_object_smi(Smi::from_int(12), isolate),
             Handle::<Smi>::with_object_smi(Smi::from_int(13), isolate),
@@ -7067,11 +6841,10 @@ pub unsafe fn test_arguments() {
     );
     // When calling with undefined object as the receiver, the call_function
     // builtin swaps it to the global proxy object.
-    let _cmp =
-        cmp_eq_impl_tagged_object::<JSGlobalProxy>(Isolate::global_proxy(isolate).deref(), result.deref_object());
+    let _cmp = cmp_eq_impl_tagged_object(Isolate::global_proxy(isolate).deref(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"*isolate->global_proxy() == *result");
-    result = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_smi_smi_smi_2(
+    result = DirectHandle::from_handle(
+        FunctionTester::call_with_arg1_with_3_args_2(
             ft,
             Handle::<Smi>::with_object_smi(Smi::from_int(12), isolate),
             Handle::<Smi>::with_object_smi(Smi::from_int(13), isolate),
@@ -7080,11 +6853,10 @@ pub unsafe fn test_arguments() {
         )
         .to_handle_checked(),
     );
-    let _cmp =
-        cmp_eq_impl_tagged_object::<JSGlobalProxy>(Isolate::global_proxy(isolate).deref(), result.deref_object());
+    let _cmp = cmp_eq_impl_tagged_object(Isolate::global_proxy(isolate).deref(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"*isolate->global_proxy() == *result");
-    result = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_smi_smi_smi(
+    result = DirectHandle::from_handle(
+        FunctionTester::call_with_arg1_with_7_args(
             ft,
             Handle::<Smi>::with_object_smi(Smi::from_int(12), isolate),
             Handle::<Smi>::with_object_smi(Smi::from_int(13), isolate),
@@ -7097,8 +6869,7 @@ pub unsafe fn test_arguments() {
         )
         .to_handle_checked(),
     );
-    let _cmp =
-        cmp_eq_impl_tagged_object::<JSGlobalProxy>(Isolate::global_proxy(isolate).deref(), result.deref_object());
+    let _cmp = cmp_eq_impl_tagged_object(Isolate::global_proxy(isolate).deref(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"*isolate->global_proxy() == *result");
 }
 
@@ -7114,7 +6885,7 @@ pub unsafe fn start_register_test_arguments() {
         c"Arguments".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ARGUMENTS.p());
@@ -7148,10 +6919,10 @@ pub unsafe fn test_arguments_for_each() {
             initializer_list::of(&[sum as *mut CodeAssemblerVariable]),
             CodeAssembler::zone(m as *const CodeAssembler),
         );
-        TypedCodeAssemblerVariable::<Smi>::assign(sum, CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0));
+        TypedCodeAssemblerVariable::assign(sum, CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0));
         {
             rt::temp!(t, function<*const __policy_storage, *mut TNode<JSAny>>);
-            function::<*const __policy_storage, *mut TNode<JSAny>>::construct::<TestArgumentsForEachClosure>(
+            function::<*const __policy_storage, *mut TNode<JSAny>>::construct(
                 t.p(),
                 TestArgumentsForEachClosure { sum, m },
             );
@@ -7159,23 +6930,23 @@ pub unsafe fn test_arguments_for_each() {
                 arguments,
                 &raw const list,
                 t.live(),
-                TNode::<IntPtrT>::new(),
-                TNode::<IntPtrT>::new(),
+                TNode::new(),
+                TNode::new(),
             );
         }
         CodeStubArguments::pop_and_return(
             arguments,
-            TNode::<JSAny>::from_t_node_smi(TypedCodeAssemblerVariable::<Smi>::value(sum)),
+            TNode::from_t_node_smi(TypedCodeAssemblerVariable::<Smi>::value_smi(sum)),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             0
         )
     );
-    let mut result = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_smi_smi_smi_3(
+    let mut result = DirectHandle::from_handle(
+        FunctionTester::call_with_arg1_with_2_args_smi(
             ft,
             Handle::<Smi>::with_object_smi(Smi::from_int(12), isolate),
             Handle::<Smi>::with_object_smi(Smi::from_int(13), isolate),
@@ -7185,8 +6956,8 @@ pub unsafe fn test_arguments_for_each() {
     );
     let _cmp = cmp_eq_impl_smi_object(Smi::from_int(12 + 13 + 14), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"Smi::FromInt(12 + 13 + 14) == *result");
-    result = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_smi_smi_smi_2(
+    result = DirectHandle::from_handle(
+        FunctionTester::call_with_arg1_with_3_args_2(
             ft,
             Handle::<Smi>::with_object_smi(Smi::from_int(12), isolate),
             Handle::<Smi>::with_object_smi(Smi::from_int(13), isolate),
@@ -7197,8 +6968,8 @@ pub unsafe fn test_arguments_for_each() {
     );
     let _cmp = cmp_eq_impl_smi_object(Smi::from_int(12 + 13 + 14 + 15), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"Smi::FromInt(12 + 13 + 14 + 15) == *result");
-    result = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_smi_smi_smi(
+    result = DirectHandle::from_handle(
+        FunctionTester::call_with_arg1_with_7_args(
             ft,
             Handle::<Smi>::with_object_smi(Smi::from_int(12), isolate),
             Handle::<Smi>::with_object_smi(Smi::from_int(13), isolate),
@@ -7227,7 +6998,7 @@ pub unsafe fn start_register_test_arguments_for_each() {
         c"ArgumentsForEach".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ARGUMENTS_FOR_EACH.p());
@@ -7245,12 +7016,12 @@ pub struct TestArgumentsForEachClosure {
 impl TestArgumentsForEachClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, arg: TNode<Object>) {
-        TypedCodeAssemblerVariable::<Smi>::assign(
+        TypedCodeAssemblerVariable::assign(
             (*this).sum,
             CodeStubAssembler::smi_add(
                 (*this).m,
-                TypedCodeAssemblerVariable::<Smi>::value((*this).sum),
-                <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+                TypedCodeAssemblerVariable::<Smi>::value_smi((*this).sum),
+                CodeAssemblerCheckedNode::to_t_node(&mut CodeAssembler::cast_t_node(
                     (*this).m as *mut CodeAssembler,
                     arg,
                     rt::EMPTY.as_ptr(),
@@ -7283,7 +7054,7 @@ pub unsafe fn test_is_debug_active() {
     );
     CodeAssembler::branch_integral_t(
         m as *mut CodeAssembler,
-        TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_debug_active(m)),
+        TNode::from_t_node(CodeStubAssembler::is_debug_active(m)),
         if_active,
         if_not_active,
         BranchHint::None,
@@ -7291,38 +7062,34 @@ pub unsafe fn test_is_debug_active() {
     CodeStubAssembler::bind(m, if_active);
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(m)),
+        TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(m)),
     );
     CodeStubAssembler::bind(m, if_not_active);
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_false_read_only(CodeStubAssembler::false_constant(m)),
+        TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(m)),
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
     check!(!Debug::is_active(Isolate::debug(isolate)), c"!isolate->debug()->is_active()");
-    let mut result = DirectHandle::<Object>::from_handle(
+    let mut result = DirectHandle::from_handle(
         FunctionTester::call_with_arg1_undefined(
             ft,
             FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         )
         .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_object::<False>(
-        ReadOnlyRoots::from_isolate(isolate).false_value(),
-        result.deref_object(),
-    );
+    let _cmp = cmp_eq_impl_read_only_object(ReadOnlyRoots::from_isolate(isolate).false_value(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).false_value() == *result");
     let debug_is_active = ExternalReference::address(&ExternalReference::debug_is_active_address(isolate)) as *mut bool;
     // Cheat to enable debug (TODO: do this properly).
     *debug_is_active = true;
-    result = DirectHandle::<Object>::from_handle(FunctionTester::call(ft).to_handle_checked());
-    let _cmp =
-        cmp_eq_impl_read_only_object::<True>(ReadOnlyRoots::from_isolate(isolate).true_value(), result.deref_object());
+    result = DirectHandle::from_handle(FunctionTester::call(ft).to_handle_checked());
+    let _cmp = cmp_eq_impl_read_only_object(ReadOnlyRoots::from_isolate(isolate).true_value(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).true_value() == *result");
     // Reset debug mode.
     *debug_is_active = false;
@@ -7340,7 +7107,7 @@ pub unsafe fn start_register_test_is_debug_active() {
         c"IsDebugActive".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_IS_DEBUG_ACTIVE.p());
@@ -7385,7 +7152,7 @@ pub unsafe fn start_register_test_short_builtin_calls_threshold() {
         c"ShortBuiltinCallsThreshold".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_SHORT_BUILTIN_CALLS_THRESHOLD.p());
@@ -7403,46 +7170,39 @@ pub unsafe fn test_call_builtin() {
         )
     );
     rt::object!(m = PromiseBuiltinsAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-    let receiver = CodeAssembler::parameter_object(
+    let receiver = CodeAssembler::parameter::<Object>(
         &raw mut (*m).base.base_code_assembler,
         1,
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_81_VALUE.p() }),
     );
-    let name = CodeAssembler::parameter_name(
+    let name = CodeAssembler::parameter::<Name>(
         &raw mut (*m).base.base_code_assembler,
         2,
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_VALUE.p() }),
     );
     let context = CodeAssembler::get_js_context_parameter(&raw mut (*m).base.base_code_assembler);
-    let value = CodeAssembler::call_builtin::<Object, Name, Object>(
+    let value = CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
         &raw mut (*m).base.base_code_assembler,
         builtin::GetProperty,
-        TNode::<Object>::from_t_node_context(context),
+        TNode::from_t_node_context(context),
         receiver,
         name,
     );
     CodeAssembler::return_(&raw mut (*m).base.base_code_assembler, value);
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
     let factory = Isolate::factory(isolate);
-    let name = Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"a")));
+    let name = Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"a")));
     let value =
         DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(153).base), isolate);
     let object = Factory::new_js_object_with_null_proto(factory);
-    JSObject::add_property(
-        isolate,
-        DirectHandle::<JSObject>::from_handle(object),
-        DirectHandle::<Name>::from_handle(name),
-        value,
-        NONE,
-    );
-    let result = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_js_object(ft, object, name).to_handle_checked(),
-    );
+    JSObject::add_property(isolate, DirectHandle::from_handle(object), DirectHandle::from_handle(name), value, NONE);
+    let result =
+        DirectHandle::from_handle(FunctionTester::call_with_arg1_js_object(ft, object, name).to_handle_checked());
     let _cmp = cmp_eq_impl_object_object(value.deref_object(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"*value == *result");
 }
@@ -7459,7 +7219,7 @@ pub unsafe fn start_register_test_call_builtin() {
         c"CallBuiltin".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CALL_BUILTIN.p());
@@ -7477,45 +7237,38 @@ pub unsafe fn test_tail_call_builtin() {
         )
     );
     rt::object!(m = PromiseBuiltinsAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-    let receiver = CodeAssembler::parameter_object(
+    let receiver = CodeAssembler::parameter::<Object>(
         &raw mut (*m).base.base_code_assembler,
         1,
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_27_VALUE.p() }),
     );
-    let name = CodeAssembler::parameter_name(
+    let name = CodeAssembler::parameter::<Name>(
         &raw mut (*m).base.base_code_assembler,
         2,
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_156_VALUE.p() }),
     );
     let context = CodeAssembler::get_js_context_parameter(&raw mut (*m).base.base_code_assembler);
-    CodeAssembler::tail_call_builtin_builtin::<Object, Name>(
+    CodeAssembler::tail_call_builtin_with_2_args(
         &raw mut (*m).base.base_code_assembler,
         builtin::GetProperty,
-        TNode::<Object>::from_t_node_context(context),
+        TNode::from_t_node_context(context),
         receiver,
         name,
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
     let factory = Isolate::factory(isolate);
-    let name = Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"a")));
+    let name = Handle::<Name>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"a")));
     let value =
         DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(153).base), isolate);
     let object = Factory::new_js_object_with_null_proto(factory);
-    JSObject::add_property(
-        isolate,
-        DirectHandle::<JSObject>::from_handle(object),
-        DirectHandle::<Name>::from_handle(name),
-        value,
-        NONE,
-    );
-    let result = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_js_object(ft, object, name).to_handle_checked(),
-    );
+    JSObject::add_property(isolate, DirectHandle::from_handle(object), DirectHandle::from_handle(name), value, NONE);
+    let result =
+        DirectHandle::from_handle(FunctionTester::call_with_arg1_js_object(ft, object, name).to_handle_checked());
     let _cmp = cmp_eq_impl_object_object(value.deref_object(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"*value == *result");
 }
@@ -7532,7 +7285,7 @@ pub unsafe fn start_register_test_tail_call_builtin() {
         c"TailCallBuiltin".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_TAIL_CALL_BUILTIN.p());
@@ -7579,23 +7332,17 @@ impl AppendJSArrayCodeStubAssembler {
         );
         Object::set_element(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_array(array),
+            DirectHandle::from_handle_js_array(array),
             0,
-            DirectHandle::<Object>::from_direct_handle_smi(DirectHandle::<Smi>::with_object_smi(
-                Smi::from_int(1),
-                isolate,
-            )),
+            DirectHandle::from_direct_handle_smi(DirectHandle::<Smi>::with_object_smi(Smi::from_int(1), isolate)),
             ShouldThrow::DontThrow,
         )
         .check();
         Object::set_element(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_array(array),
+            DirectHandle::from_handle_js_array(array),
             1,
-            DirectHandle::<Object>::from_direct_handle_smi(DirectHandle::<Smi>::with_object_smi(
-                Smi::from_int(2),
-                isolate,
-            )),
+            DirectHandle::from_direct_handle_smi(DirectHandle::<Smi>::with_object_smi(Smi::from_int(2), isolate)),
             ShouldThrow::DontThrow,
         )
         .check();
@@ -7620,39 +7367,39 @@ impl AppendJSArrayCodeStubAssembler {
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             arg_index,
             CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0),
         );
         let length = CodeStubAssembler::build_append_js_array_code_stub_arguments(
             this as *mut CodeStubAssembler,
             (*this).kind,
-            CodeAssembler::heap_constant_no_hole::<JSArray>(&raw mut (*this).base.base_code_assembler, array),
+            CodeAssembler::heap_constant_no_hole(&raw mut (*this).base.base_code_assembler, array),
             args,
             arg_index,
             bailout,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_smi(length));
-        bind!(this, bailout);
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_smi(length));
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, bailout);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_tag(
+            TNode::from_t_node_smi(CodeStubAssembler::smi_tag(
                 this as *mut CodeStubAssembler,
                 CodeAssembler::int_ptr_add(
                     &raw mut (*this).base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(arg_index),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(arg_index),
                     CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 2),
                 ),
             )),
         );
         rt::object!(
             ft = FunctionTester::construct_with_code(
-                DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(csa_tester)),
+                DirectHandle::from_handle(CodeAssemblerTester::generate_code(csa_tester)),
                 Self::NUM_PARAMS
             )
         );
-        let result = DirectHandle::<Object>::from_handle(
-            FunctionTester::call_with_arg1_object_object_object_2(ft, o1, o2, o3, o4).to_handle_checked(),
+        let result = DirectHandle::from_handle(
+            FunctionTester::call_with_arg1_with_3_args(ft, o1, o2, o3, o4).to_handle_checked(),
         );
         let _cmp = cmp_eq_impl_elements_kind(
             (*this).kind,
@@ -7661,7 +7408,7 @@ impl AppendJSArrayCodeStubAssembler {
         rt::check!(_cmp, v8_fatal, c"kind_ == array->GetElementsKind()");
         check_eq!(
             result_size,
-            cast::<TaggedObject, TaggedSmi, Smi, Object>(result.deref_object()).value(),
+            cast::<Smi, Object, _, TaggedSmi>(result.deref_object()).value(),
             c"result_size == i::Cast<Smi>(*result).value()"
         );
         check_eq!(
@@ -7669,9 +7416,8 @@ impl AppendJSArrayCodeStubAssembler {
             Smi::to_int(JSArray::length(array.arrow().arrow()).base),
             c"result_size == Smi::ToInt(array->length())"
         );
-        let mut obj = DirectHandle::<Object>::from_handle(
-            JSReceiver::get_element(isolate, DirectHandle::<JSReceiver>::from_handle_js_array(array), 2)
-                .to_handle_checked(),
+        let mut obj = DirectHandle::from_handle(
+            JSReceiver::get_element(isolate, DirectHandle::from_handle_js_array(array), 2).to_handle_checked(),
         );
         let undefined_value = DirectHandle::<HeapObject>::with_object_heap_object(
             ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base,
@@ -7686,9 +7432,8 @@ impl AppendJSArrayCodeStubAssembler {
             obj.deref_object(),
         );
         rt::check!(_cmp, v8_fatal, c"result_size < 3 ? *undefined_value : *o1 == *obj");
-        obj = DirectHandle::<Object>::from_handle(
-            JSReceiver::get_element(isolate, DirectHandle::<JSReceiver>::from_handle_js_array(array), 3)
-                .to_handle_checked(),
+        obj = DirectHandle::from_handle(
+            JSReceiver::get_element(isolate, DirectHandle::from_handle_js_array(array), 3).to_handle_checked(),
         );
         let _cmp = cmp_eq_impl_object_object(
             if result_size < 4 {
@@ -7699,9 +7444,8 @@ impl AppendJSArrayCodeStubAssembler {
             obj.deref_object(),
         );
         rt::check!(_cmp, v8_fatal, c"result_size < 4 ? *undefined_value : *o2 == *obj");
-        obj = DirectHandle::<Object>::from_handle(
-            JSReceiver::get_element(isolate, DirectHandle::<JSReceiver>::from_handle_js_array(array), 4)
-                .to_handle_checked(),
+        obj = DirectHandle::from_handle(
+            JSReceiver::get_element(isolate, DirectHandle::from_handle_js_array(array), 4).to_handle_checked(),
         );
         let _cmp = cmp_eq_impl_object_object(
             if result_size < 5 {
@@ -7712,9 +7456,8 @@ impl AppendJSArrayCodeStubAssembler {
             obj.deref_object(),
         );
         rt::check!(_cmp, v8_fatal, c"result_size < 5 ? *undefined_value : *o3 == *obj");
-        obj = DirectHandle::<Object>::from_handle(
-            JSReceiver::get_element(isolate, DirectHandle::<JSReceiver>::from_handle_js_array(array), 5)
-                .to_handle_checked(),
+        obj = DirectHandle::from_handle(
+            JSReceiver::get_element(isolate, DirectHandle::from_handle_js_array(array), 5).to_handle_checked(),
         );
         let _cmp = cmp_eq_impl_object_object(
             if result_size < 6 {
@@ -7795,7 +7538,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_element() {
         c"BuildAppendJSArrayFastElement".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_ELEMENT.p());
@@ -7828,7 +7571,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_element_grow() {
         c"BuildAppendJSArrayFastElementGrow".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_ELEMENT_GROW.p());
@@ -7861,7 +7604,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_smi_element() {
         c"BuildAppendJSArrayFastSmiElement".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_SMI_ELEMENT.p());
@@ -7894,7 +7637,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_smi_element_grow() 
         c"BuildAppendJSArrayFastSmiElementGrow".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_SMI_ELEMENT_GROW.p());
@@ -7927,7 +7670,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_smi_element_object(
         c"BuildAppendJSArrayFastSmiElementObject".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_SMI_ELEMENT_OBJECT.p());
@@ -7960,7 +7703,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_smi_element_object_
         c"BuildAppendJSArrayFastSmiElementObjectGrow".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_SMI_ELEMENT_OBJECT_GROW.p());
@@ -7993,7 +7736,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_double_elements() {
         c"BuildAppendJSArrayFastDoubleElements".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_DOUBLE_ELEMENTS.p());
@@ -8026,7 +7769,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_double_elements_gro
         c"BuildAppendJSArrayFastDoubleElementsGrow".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_DOUBLE_ELEMENTS_GROW.p());
@@ -8059,7 +7802,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_double_elements_obj
         c"BuildAppendJSArrayFastDoubleElementsObject".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_DOUBLE_ELEMENTS_OBJECT.p());
@@ -8086,52 +7829,45 @@ pub unsafe fn test_is_promise_hook_enabled() {
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_boolean(CodeStubAssembler::select_boolean_constant(
+        TNode::from_t_node_boolean(CodeStubAssembler::select_boolean_constant(
             m,
             CodeStubAssembler::is_isolate_promise_hook_enabled_or_has_async_event_delegate(m),
         )),
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
-    let mut result = DirectHandle::<Object>::from_handle(
+    let mut result = DirectHandle::from_handle(
         FunctionTester::call_with_arg1_undefined(
             ft,
             FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         )
         .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_object::<False>(
-        ReadOnlyRoots::from_isolate(isolate).false_value(),
-        result.deref_object(),
-    );
+    let _cmp = cmp_eq_impl_read_only_object(ReadOnlyRoots::from_isolate(isolate).false_value(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).false_value() == *result");
     Isolate::set_promise_hook(isolate, Some(custom_promise_hook_plain));
-    result = DirectHandle::<Object>::from_handle(
+    result = DirectHandle::from_handle(
         FunctionTester::call_with_arg1_undefined(
             ft,
             FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         )
         .to_handle_checked(),
     );
-    let _cmp =
-        cmp_eq_impl_read_only_object::<True>(ReadOnlyRoots::from_isolate(isolate).true_value(), result.deref_object());
+    let _cmp = cmp_eq_impl_read_only_object(ReadOnlyRoots::from_isolate(isolate).true_value(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).true_value() == *result");
     Isolate::set_promise_hook(isolate, None);
-    result = DirectHandle::<Object>::from_handle(
+    result = DirectHandle::from_handle(
         FunctionTester::call_with_arg1_undefined(
             ft,
             FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         )
         .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_object::<False>(
-        ReadOnlyRoots::from_isolate(isolate).false_value(),
-        result.deref_object(),
-    );
+    let _cmp = cmp_eq_impl_read_only_object(ReadOnlyRoots::from_isolate(isolate).false_value(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).false_value() == *result");
 }
 
@@ -8147,7 +7883,7 @@ pub unsafe fn start_register_test_is_promise_hook_enabled() {
         c"IsPromiseHookEnabled".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_IS_PROMISE_HOOK_ENABLED.p());
@@ -8170,14 +7906,14 @@ pub unsafe fn test_new_js_promise() {
         &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
         context,
     );
-    CodeAssembler::return_(&raw mut (*m).base.base_code_assembler, TNode::<Object>::from_t_node_js_promise(promise));
+    CodeAssembler::return_(&raw mut (*m).base.base_code_assembler, TNode::from_t_node_js_promise(promise));
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
-    let result = DirectHandle::<Object>::from_handle(
+    let result = DirectHandle::from_handle(
         FunctionTester::call_with_arg1_undefined(
             ft,
             FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
@@ -8199,7 +7935,7 @@ pub unsafe fn start_register_test_new_js_promise() {
         c"NewJSPromise".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_NEW_JS_PROMISE.p());
@@ -8222,16 +7958,16 @@ pub unsafe fn test_new_js_promise2() {
         &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
         context,
         PromiseState::Rejected,
-        TNode::<JSAny>::from_t_node_smi(CodeAssembler::smi_constant_i32(&raw mut (*m).base.base_code_assembler, 1)),
+        TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(&raw mut (*m).base.base_code_assembler, 1)),
     );
-    CodeAssembler::return_(&raw mut (*m).base.base_code_assembler, TNode::<Object>::from_t_node_js_promise(promise));
+    CodeAssembler::return_(&raw mut (*m).base.base_code_assembler, TNode::from_t_node_js_promise(promise));
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
-    let result = DirectHandle::<Object>::from_handle(
+    let result = DirectHandle::from_handle(
         FunctionTester::call_with_arg1_undefined(
             ft,
             FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
@@ -8239,7 +7975,7 @@ pub unsafe fn test_new_js_promise2() {
         .to_handle_checked(),
     );
     check!(is_js_promise(result.deref_object()), c"IsJSPromise(*result)");
-    let js_promise = cast::<DirectHandle<Object>, DirectHandle<JSPromise>, JSPromise, Object>(result);
+    let js_promise = cast::<JSPromise, Object, _, DirectHandle<JSPromise>>(result);
     let _cmp = cmp_eq_impl_promise_state(PromiseState::Rejected, JSPromise::status(js_promise.arrow().arrow().arrow()));
     rt::check!(_cmp, v8_fatal, c"v8::Promise::kRejected == js_promise->status()");
     let _cmp = cmp_eq_impl_smi_object(Smi::from_int(1), JSPromise::result(js_promise.arrow().arrow().arrow()));
@@ -8259,7 +7995,7 @@ pub unsafe fn start_register_test_new_js_promise2() {
         c"NewJSPromise2".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_NEW_JS_PROMISE2.p());
@@ -8277,14 +8013,14 @@ pub unsafe fn test_is_symbol() {
         )
     );
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-    let symbol = CodeAssembler::parameter_heap_object(
+    let symbol = CodeAssembler::parameter::<HeapObject>(
         m as *mut CodeAssembler,
         1,
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_108_VALUE.p() }),
     );
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_boolean(CodeStubAssembler::select_boolean_constant(
+        TNode::from_t_node_boolean(CodeStubAssembler::select_boolean_constant(
             m,
             TorqueGeneratedExportedMacrosAssembler::IsSymbol(
                 &raw mut (*m).base_torque_generated_exported_macros_assembler,
@@ -8294,28 +8030,24 @@ pub unsafe fn test_is_symbol() {
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
-    let mut result = DirectHandle::<Object>::from_handle(
+    let mut result = DirectHandle::from_handle(
         FunctionTester::call_with_arg1_symbol(ft, Factory::new_symbol(Isolate::factory(isolate), AllocationType::Old))
             .to_handle_checked(),
     );
-    let _cmp =
-        cmp_eq_impl_read_only_object::<True>(ReadOnlyRoots::from_isolate(isolate).true_value(), result.deref_object());
+    let _cmp = cmp_eq_impl_read_only_object(ReadOnlyRoots::from_isolate(isolate).true_value(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).true_value() == *result");
-    result = DirectHandle::<Object>::from_handle(
+    result = DirectHandle::from_handle(
         FunctionTester::call_with_arg1_internalized_string(
             ft,
             FactoryBase::<Factory>::empty_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         )
         .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_object::<False>(
-        ReadOnlyRoots::from_isolate(isolate).false_value(),
-        result.deref_object(),
-    );
+    let _cmp = cmp_eq_impl_read_only_object(ReadOnlyRoots::from_isolate(isolate).false_value(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).false_value() == *result");
 }
 
@@ -8331,7 +8063,7 @@ pub unsafe fn start_register_test_is_symbol() {
         c"IsSymbol".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_IS_SYMBOL.p());
@@ -8349,14 +8081,14 @@ pub unsafe fn test_is_private_symbol() {
         )
     );
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-    let symbol = CodeAssembler::parameter_heap_object(
+    let symbol = CodeAssembler::parameter::<HeapObject>(
         m as *mut CodeAssembler,
         1,
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_72_VALUE.p() }),
     );
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_boolean(CodeStubAssembler::select_boolean_constant(
+        TNode::from_t_node_boolean(CodeStubAssembler::select_boolean_constant(
             m,
             TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
                 &raw mut (*m).base_torque_generated_exported_macros_assembler,
@@ -8366,40 +8098,33 @@ pub unsafe fn test_is_private_symbol() {
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
-    let mut result = DirectHandle::<Object>::from_handle(
+    let mut result = DirectHandle::from_handle(
         FunctionTester::call_with_arg1_symbol(ft, Factory::new_symbol(Isolate::factory(isolate), AllocationType::Old))
             .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_object::<False>(
-        ReadOnlyRoots::from_isolate(isolate).false_value(),
-        result.deref_object(),
-    );
+    let _cmp = cmp_eq_impl_read_only_object(ReadOnlyRoots::from_isolate(isolate).false_value(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).false_value() == *result");
-    result = DirectHandle::<Object>::from_handle(
+    result = DirectHandle::from_handle(
         FunctionTester::call_with_arg1_internalized_string(
             ft,
             FactoryBase::<Factory>::empty_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         )
         .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_object::<False>(
-        ReadOnlyRoots::from_isolate(isolate).false_value(),
-        result.deref_object(),
-    );
+    let _cmp = cmp_eq_impl_read_only_object(ReadOnlyRoots::from_isolate(isolate).false_value(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).false_value() == *result");
-    result = DirectHandle::<Object>::from_handle(
+    result = DirectHandle::from_handle(
         FunctionTester::call_with_arg1_symbol(
             ft,
             Factory::new_private_symbol(Isolate::factory(isolate), AllocationType::Old),
         )
         .to_handle_checked(),
     );
-    let _cmp =
-        cmp_eq_impl_read_only_object::<True>(ReadOnlyRoots::from_isolate(isolate).true_value(), result.deref_object());
+    let _cmp = cmp_eq_impl_read_only_object(ReadOnlyRoots::from_isolate(isolate).true_value(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).true_value() == *result");
 }
 
@@ -8415,7 +8140,7 @@ pub unsafe fn start_register_test_is_private_symbol() {
         c"IsPrivateSymbol".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_IS_PRIVATE_SYMBOL.p());
@@ -8437,13 +8162,11 @@ pub unsafe fn test_promise_has_handler() {
     let promise = TorqueGeneratedExportedMacrosAssembler::NewJSPromise(
         &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
         context,
-        TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-            m as *mut CodeStubAssembler,
-        )),
+        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m as *mut CodeStubAssembler)),
     );
     CodeAssembler::return_(
         &raw mut (*m).base.base_code_assembler,
-        TNode::<Object>::from_t_node_boolean(CodeStubAssembler::select_boolean_constant(
+        TNode::from_t_node_boolean(CodeStubAssembler::select_boolean_constant(
             m as *mut CodeStubAssembler,
             TorqueGeneratedExportedMacrosAssembler::PromiseHasHandler(
                 &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
@@ -8453,21 +8176,18 @@ pub unsafe fn test_promise_has_handler() {
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
-    let result = DirectHandle::<Object>::from_handle(
+    let result = DirectHandle::from_handle(
         FunctionTester::call_with_arg1_undefined(
             ft,
             FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         )
         .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_object::<False>(
-        ReadOnlyRoots::from_isolate(isolate).false_value(),
-        result.deref_object(),
-    );
+    let _cmp = cmp_eq_impl_read_only_object(ReadOnlyRoots::from_isolate(isolate).false_value(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).false_value() == *result");
 }
 
@@ -8483,7 +8203,7 @@ pub unsafe fn start_register_test_promise_has_handler() {
         c"PromiseHasHandler".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_PROMISE_HAS_HANDLER.p());
@@ -8506,9 +8226,7 @@ pub unsafe fn test_create_promise_resolving_functions_context() {
     let promise = TorqueGeneratedExportedMacrosAssembler::NewJSPromise(
         &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
         context,
-        TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-            m as *mut CodeStubAssembler,
-        )),
+        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m as *mut CodeStubAssembler)),
     );
     let promise_context = TorqueGeneratedExportedMacrosAssembler::CreatePromiseResolvingFunctionsContext(
         &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
@@ -8517,25 +8235,22 @@ pub unsafe fn test_create_promise_resolving_functions_context() {
         CodeAssembler::boolean_constant(&raw mut (*m).base.base_code_assembler, false),
         native_context,
     );
-    CodeAssembler::return_(
-        &raw mut (*m).base.base_code_assembler,
-        TNode::<Object>::from_t_node_context(promise_context),
-    );
+    CodeAssembler::return_(&raw mut (*m).base.base_code_assembler, TNode::from_t_node_context(promise_context));
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
-    let result = DirectHandle::<Object>::from_handle(FunctionTester::call(ft).to_handle_checked());
+    let result = DirectHandle::from_handle(FunctionTester::call(ft).to_handle_checked());
     check!(is_context(result.deref_object()), c"IsContext(*result)");
-    let context_js = cast::<DirectHandle<Object>, DirectHandle<Context>, Context, Object>(result);
-    let _cmp = cmp_eq_impl_object::<ScopeInfo>(
+    let context_js = cast::<Context, Object, _, DirectHandle<Context>>(result);
+    let _cmp = cmp_eq_impl_object(
         Isolate::root(isolate, RootIndex::EmptyScopeInfo),
         Context::scope_info(context_js.arrow().arrow().arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"isolate->root(RootIndex::kEmptyScopeInfo) == context_js->scope_info()");
-    let _cmp = cmp_eq_impl_tagged_tagged::<NativeContext, NativeContext>(
+    let _cmp = cmp_eq_impl_tagged_tagged(
         Isolate::native_context(isolate).deref(),
         Context::native_context(context_js.arrow().arrow().arrow()),
     );
@@ -8547,7 +8262,7 @@ pub unsafe fn test_create_promise_resolving_functions_context() {
         )),
         c"IsJSPromise( context_js->GetNoCell(PromiseBuiltins::kPromiseIfNotResolvedSlot))"
     );
-    let _cmp = cmp_eq_impl_read_only_object::<False>(
+    let _cmp = cmp_eq_impl_read_only_object(
         ReadOnlyRoots::from_isolate(isolate).false_value(),
         Context::get_no_cell(context_js.arrow().arrow().arrow(), PromiseBuiltins::DEBUG_EVENT_SLOT as i32),
     );
@@ -8570,7 +8285,7 @@ pub unsafe fn start_register_test_create_promise_resolving_functions_context() {
         c"CreatePromiseResolvingFunctionsContext".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CREATE_PROMISE_RESOLVING_FUNCTIONS_CONTEXT.p());
@@ -8593,9 +8308,7 @@ pub unsafe fn test_create_promise_resolving_functions() {
     let promise = TorqueGeneratedExportedMacrosAssembler::NewJSPromise(
         &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
         context,
-        TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-            m as *mut CodeStubAssembler,
-        )),
+        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m as *mut CodeStubAssembler)),
     );
     let funcs = TorqueGeneratedExportedMacrosAssembler::CreatePromiseResolvingFunctions(
         &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
@@ -8607,25 +8320,22 @@ pub unsafe fn test_create_promise_resolving_functions() {
     let resolve = funcs.resolve;
     let reject = funcs.reject;
     let size = CodeAssembler::int_ptr_constant(&raw mut (*m).base.base_code_assembler, 2);
-    let arr =
-        <CodeAssemblerCheckedNode<FixedArrayBase, true>>::to_fixed_array_t_node(&mut CodeAssembler::cast_t_node::<
-            FixedArrayBase,
-        >(
-            &raw mut (*m).base.base_code_assembler,
-            CodeStubAssembler::allocate_fixed_array_int_ptr_t(
-                m as *mut CodeStubAssembler,
-                ElementsKind::PACKED_ELEMENTS,
-                size,
-                <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
-                optional::<TNode<Map>>::from_nullopt_t(NULLOPT),
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+    let arr = CodeAssemblerCheckedNode::to_t_node::<FixedArray>(&mut CodeAssembler::cast_t_node(
+        &raw mut (*m).base.base_code_assembler,
+        CodeStubAssembler::allocate_fixed_array_int_ptr_t(
+            m as *mut CodeStubAssembler,
+            ElementsKind::PACKED_ELEMENTS,
+            size,
+            <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
+            optional::from_nullopt_t(NULLOPT),
+        ),
+        rt::EMPTY.as_ptr(),
+    ));
     CodeStubAssembler::store_fixed_array_element_object(
         m as *mut CodeStubAssembler,
         arr,
         0,
-        TNode::<Object>::from_t_node_js_function(resolve),
+        TNode::from_t_node_js_function(resolve),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
         CheckBounds::Always,
     );
@@ -8633,18 +8343,18 @@ pub unsafe fn test_create_promise_resolving_functions() {
         m as *mut CodeStubAssembler,
         arr,
         1,
-        TNode::<Object>::from_t_node_js_function(reject),
+        TNode::from_t_node_js_function(reject),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
         CheckBounds::Always,
     );
-    CodeAssembler::return_(&raw mut (*m).base.base_code_assembler, TNode::<Object>::from_t_node_fixed_array(arr));
+    CodeAssembler::return_(&raw mut (*m).base.base_code_assembler, TNode::from_t_node_fixed_array(arr));
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
-    let result_obj = DirectHandle::<Object>::from_handle(
+    let result_obj = DirectHandle::from_handle(
         FunctionTester::call_with_arg1_undefined(
             ft,
             FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
@@ -8652,7 +8362,7 @@ pub unsafe fn test_create_promise_resolving_functions() {
         .to_handle_checked(),
     );
     check!(is_fixed_array(result_obj.deref_object()), c"IsFixedArray(*result_obj)");
-    let result_arr = cast::<DirectHandle<Object>, DirectHandle<FixedArray>, FixedArray, Object>(result_obj);
+    let result_arr = cast::<FixedArray, Object, _, DirectHandle<FixedArray>>(result_obj);
     check!(
         is_js_function(<TaggedArrayBase<FixedArray, Object>>::get(
             result_arr.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
@@ -8681,7 +8391,7 @@ pub unsafe fn start_register_test_create_promise_resolving_functions() {
         c"CreatePromiseResolvingFunctions".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CREATE_PROMISE_RESOLVING_FUNCTIONS.p());
@@ -8701,13 +8411,13 @@ pub unsafe fn test_new_elements_capacity() {
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_tag(
+        TNode::from_t_node_smi(CodeStubAssembler::smi_tag(
             m,
-            CodeStubAssembler::calculate_new_elements_capacity::<IntPtrT>(
+            CodeStubAssembler::calculate_new_elements_capacity(
                 m,
                 CodeStubAssembler::smi_untag(
                     m,
-                    CodeAssembler::parameter::<Smi>(
+                    CodeAssembler::parameter_2::<Smi>(
                         m as *mut CodeAssembler,
                         1,
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_41_VALUE.p() }),
@@ -8718,7 +8428,7 @@ pub unsafe fn test_new_elements_capacity() {
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -8764,7 +8474,7 @@ pub unsafe fn start_register_test_new_elements_capacity() {
         c"NewElementsCapacity".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_NEW_ELEMENTS_CAPACITY.p());
@@ -8784,14 +8494,14 @@ pub unsafe fn test_new_elements_capacity_smi() {
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeStubAssembler::calculate_new_elements_capacity::<Smi>(
+        TNode::from_t_node_smi(CodeStubAssembler::calculate_new_elements_capacity(
             m,
             CodeAssembler::unchecked_parameter::<Smi>(m as *mut CodeAssembler, 1),
         )),
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -8837,7 +8547,7 @@ pub unsafe fn start_register_test_new_elements_capacity_smi() {
         c"NewElementsCapacitySmi".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_NEW_ELEMENTS_CAPACITY_SMI.p());
@@ -8860,9 +8570,7 @@ pub unsafe fn test_allocate_root_function_with_context() {
     let promise = TorqueGeneratedExportedMacrosAssembler::NewJSPromise(
         &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
         context,
-        TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-            m as *mut CodeStubAssembler,
-        )),
+        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m as *mut CodeStubAssembler)),
     );
     let promise_context = TorqueGeneratedExportedMacrosAssembler::CreatePromiseResolvingFunctionsContext(
         &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
@@ -8875,16 +8583,16 @@ pub unsafe fn test_allocate_root_function_with_context() {
         m as *mut CodeStubAssembler,
         RootIndex::PromiseCapabilityDefaultResolveSharedFun,
         promise_context,
-        optional::<TNode<NativeContext>>::from_v_2(native_context),
+        optional::from_value_2(native_context),
     );
-    CodeAssembler::return_(&raw mut (*m).base.base_code_assembler, TNode::<Object>::from_t_node_js_function(resolve));
+    CodeAssembler::return_(&raw mut (*m).base.base_code_assembler, TNode::from_t_node_js_function(resolve));
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
-    let result_obj = DirectHandle::<Object>::from_handle(
+    let result_obj = DirectHandle::from_handle(
         FunctionTester::call_with_arg1_undefined(
             ft,
             FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
@@ -8892,25 +8600,24 @@ pub unsafe fn test_allocate_root_function_with_context() {
         .to_handle_checked(),
     );
     check!(is_js_function(result_obj.deref_object()), c"IsJSFunction(*result_obj)");
-    let fun = cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(result_obj);
-    let _cmp = cmp_eq_impl_read_only_tagged::<PropertyArray, PropertyArray>(
+    let fun = cast::<JSFunction, Object, _, DirectHandle<JSFunction>>(result_obj);
+    let _cmp = cmp_eq_impl_read_only_tagged(
         ReadOnlyRoots::from_isolate(isolate).empty_property_array(),
         JSReceiver::property_array(fun.arrow().arrow().arrow() as *const JSReceiver),
     );
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).empty_property_array() == fun->property_array()");
-    let _cmp = cmp_eq_impl_read_only_tagged::<FixedArray, FixedArrayBase>(
+    let _cmp = cmp_eq_impl_read_only_tagged(
         ReadOnlyRoots::from_isolate(isolate).empty_fixed_array(),
         JSObject::elements(fun.arrow().arrow().arrow() as *const JSObject),
     );
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).empty_fixed_array() == fun->elements()");
-    let _cmp = cmp_eq_impl_tagged_tagged::<FeedbackCell, FeedbackCell>(
-        FactoryBase::<Factory>::many_closures_cell::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
-            .deref(),
+    let _cmp = cmp_eq_impl_tagged_tagged(
+        FactoryBase::many_closures_cell::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>).deref(),
         JSFunction::raw_feedback_cell(fun.arrow().arrow().arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"*isolate->factory()->many_closures_cell() == fun->raw_feedback_cell()");
     check!(!JSFunction::has_prototype_slot(fun.arrow().arrow().arrow()), c"!fun->has_prototype_slot()");
-    let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+    let _cmp = cmp_eq_impl_tagged(
         Factory::promise_capability_default_resolve_shared_fun(Isolate::factory(isolate)).deref(),
         JSFunction::shared(fun.arrow().arrow().arrow()),
     );
@@ -8919,12 +8626,12 @@ pub unsafe fn test_allocate_root_function_with_context() {
         v8_fatal,
         c"*isolate->factory()->promise_capability_default_resolve_shared_fun() == fun->shared()"
     );
-    let _cmp = cmp_eq_impl_tagged_tagged::<Code, Code>(
+    let _cmp = cmp_eq_impl_tagged_tagged(
         SharedFunctionInfo::get_code(
             Factory::promise_capability_default_resolve_shared_fun(Isolate::factory(isolate)).arrow().arrow(),
             isolate,
         ),
-        JSFunction::code(fun.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)),
+        JSFunction::code(fun.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
     );
     rt::check!(_cmp, v8_fatal, c"isolate->factory() ->promise_capability_default_resolve_shared_fun() ->GetCode(isolate) == fun->code(isolate)");
 }
@@ -8941,7 +8648,7 @@ pub unsafe fn start_register_test_allocate_root_function_with_context() {
         c"AllocateRootFunctionWithContext".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ALLOCATE_ROOT_FUNCTION_WITH_CONTEXT.p());
@@ -8963,32 +8670,23 @@ pub unsafe fn test_create_promise_get_capabilities_executor_context() {
     let native_context = CodeStubAssembler::load_native_context(m as *mut CodeStubAssembler, context);
     let capability = TorqueGeneratedExportedMacrosAssembler::CreatePromiseCapability(
         &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
-        TNode::<Union<JSReceiver, Undefined>>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-            m as *mut CodeStubAssembler,
-        )),
-        TNode::<Union<JSFunction, Undefined>>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-            m as *mut CodeStubAssembler,
-        )),
-        TNode::<Union<JSFunction, Undefined>>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-            m as *mut CodeStubAssembler,
-        )),
+        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m as *mut CodeStubAssembler)),
+        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m as *mut CodeStubAssembler)),
+        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m as *mut CodeStubAssembler)),
     );
     let executor_context = TorqueGeneratedExportedMacrosAssembler::CreatePromiseCapabilitiesExecutorContext(
         &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
         native_context,
         capability,
     );
-    CodeAssembler::return_(
-        &raw mut (*m).base.base_code_assembler,
-        TNode::<Object>::from_t_node_context(executor_context),
-    );
+    CodeAssembler::return_(&raw mut (*m).base.base_code_assembler, TNode::from_t_node_context(executor_context));
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
-    let result_obj = DirectHandle::<Object>::from_handle(
+    let result_obj = DirectHandle::from_handle(
         FunctionTester::call_with_arg1_undefined(
             ft,
             FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
@@ -8996,18 +8694,18 @@ pub unsafe fn test_create_promise_get_capabilities_executor_context() {
         .to_handle_checked(),
     );
     check!(is_context(result_obj.deref_object()), c"IsContext(*result_obj)");
-    let context_js = cast::<DirectHandle<Object>, DirectHandle<Context>, Context, Object>(result_obj);
-    let _cmp = cmp_eq_impl_12::<FunctionContextSlot, i32>(
+    let context_js = cast::<Context, Object, _, DirectHandle<Context>>(result_obj);
+    let _cmp = cmp_eq_impl_17(
         PromiseBuiltins::CAPABILITIES_CONTEXT_LENGTH,
         Context::length(context_js.arrow().arrow().arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"PromiseBuiltins::kCapabilitiesContextLength == context_js->length()");
-    let _cmp = cmp_eq_impl_object::<ScopeInfo>(
+    let _cmp = cmp_eq_impl_object(
         Isolate::root(isolate, RootIndex::EmptyScopeInfo),
         Context::scope_info(context_js.arrow().arrow().arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"isolate->root(RootIndex::kEmptyScopeInfo) == context_js->scope_info()");
-    let _cmp = cmp_eq_impl_tagged_tagged::<NativeContext, NativeContext>(
+    let _cmp = cmp_eq_impl_tagged_tagged(
         Isolate::native_context(isolate).deref(),
         Context::native_context(context_js.arrow().arrow().arrow()),
     );
@@ -9033,7 +8731,7 @@ pub unsafe fn start_register_test_create_promise_get_capabilities_executor_conte
         c"CreatePromiseGetCapabilitiesExecutorContext".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CREATE_PROMISE_GET_CAPABILITIES_EXECUTOR_CONTEXT.p());
@@ -9057,29 +8755,27 @@ pub unsafe fn test_new_promise_capability() {
         let native_context = CodeStubAssembler::load_native_context(m as *mut CodeStubAssembler, context);
         let promise_constructor = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
             &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
-            TNode::<Context>::from_t_node_native_context(native_context),
+            TNode::from_t_node_native_context(native_context),
             ContextField::PROMISE_FUNCTION_INDEX as i32,
         );
-        let debug_event =
-            TNode::<True>::from_t_node_read_only(CodeStubAssembler::true_constant(m as *mut CodeStubAssembler));
-        let capability = CodeAssembler::call_builtin::<Object, True, Object>(
+        let debug_event = TNode::from_t_node_read_only(CodeStubAssembler::true_constant(m as *mut CodeStubAssembler));
+        let capability = CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
             &raw mut (*m).base.base_code_assembler,
             builtin::NewPromiseCapability,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             promise_constructor,
             debug_event,
         );
         CodeAssembler::return_(&raw mut (*m).base.base_code_assembler, capability);
         rt::object!(
             ft = FunctionTester::construct_with_code(
-                DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+                DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
                 num_params
             )
         );
-        let result_obj = DirectHandle::<Object>::from_handle(FunctionTester::call(ft).to_handle_checked());
+        let result_obj = DirectHandle::from_handle(FunctionTester::call(ft).to_handle_checked());
         check!(is_promise_capability(result_obj.deref_object()), c"IsPromiseCapability(*result_obj)");
-        let result =
-            cast::<DirectHandle<Object>, DirectHandle<PromiseCapability>, PromiseCapability, Object>(result_obj);
+        let result = cast::<PromiseCapability, Object, _, DirectHandle<PromiseCapability>>(result_obj);
         check!(
             is_js_promise_heap_object(PromiseCapability::promise(result.arrow().arrow().arrow()).base),
             c"IsJSPromise(result->promise())"
@@ -9092,58 +8788,56 @@ pub unsafe fn test_new_promise_capability() {
             is_js_function(PromiseCapability::reject(result.arrow().arrow().arrow()).base),
             c"IsJSFunction(result->reject())"
         );
-        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged(
             Factory::promise_capability_default_reject_shared_fun(Isolate::factory(isolate)).deref(),
             JSFunction::shared(
-                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSFunction>, JSFunction, JSAny>(
-                    PromiseCapability::reject(result.arrow().arrow().arrow()),
-                )
+                cast::<JSFunction, JSAny, _, Tagged<JSFunction>>(PromiseCapability::reject(
+                    result.arrow().arrow().arrow(),
+                ))
                 .arrow(),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"*isolate->factory()->promise_capability_default_reject_shared_fun() == Cast<JSFunction>(result->reject())->shared()");
-        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged(
             Factory::promise_capability_default_resolve_shared_fun(Isolate::factory(isolate)).deref(),
             JSFunction::shared(
-                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSFunction>, JSFunction, JSAny>(
-                    PromiseCapability::resolve(result.arrow().arrow().arrow()),
-                )
+                cast::<JSFunction, JSAny, _, Tagged<JSFunction>>(PromiseCapability::resolve(
+                    result.arrow().arrow().arrow(),
+                ))
                 .arrow(),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"*isolate->factory()->promise_capability_default_resolve_shared_fun() == Cast<JSFunction>(result->resolve())->shared()");
         let mut callbacks: [Handle<JSFunction>; 2] = [
-            handle::<Tagged<JSFunction>, JSFunction>(
-                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSFunction>, JSFunction, JSAny>(
-                    PromiseCapability::resolve(result.arrow().arrow().arrow()),
-                ),
+            handle::<JSFunction, Tagged<JSFunction>>(
+                cast::<JSFunction, JSAny, _, Tagged<JSFunction>>(PromiseCapability::resolve(
+                    result.arrow().arrow().arrow(),
+                )),
                 isolate,
             ),
-            handle::<Tagged<JSFunction>, JSFunction>(
-                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSFunction>, JSFunction, JSAny>(
-                    PromiseCapability::reject(result.arrow().arrow().arrow()),
-                ),
+            handle::<JSFunction, Tagged<JSFunction>>(
+                cast::<JSFunction, JSAny, _, Tagged<JSFunction>>(PromiseCapability::reject(
+                    result.arrow().arrow().arrow(),
+                )),
                 isolate,
             ),
         ];
         for callback in rt::each_in(&raw mut callbacks) {
-            let callback_context = DirectHandle::<Context>::with_object(
-                cast::<Tagged<Context>, Tagged<Context>, Context, Context>(JSFunction::context(
-                    (*callback).arrow().arrow(),
-                )),
+            let callback_context = DirectHandle::with_object(
+                cast::<Context, Context, _, Tagged<Context>>(JSFunction::context((*callback).arrow().arrow())),
                 isolate,
             );
-            let _cmp = cmp_eq_impl_object::<ScopeInfo>(
+            let _cmp = cmp_eq_impl_object(
                 Isolate::root(isolate, RootIndex::EmptyScopeInfo),
                 Context::scope_info(callback_context.arrow().arrow().arrow()),
             );
             rt::check!(_cmp, v8_fatal, c"isolate->root(RootIndex::kEmptyScopeInfo) == callback_context->scope_info()");
-            let _cmp = cmp_eq_impl_tagged_tagged::<NativeContext, NativeContext>(
+            let _cmp = cmp_eq_impl_tagged_tagged(
                 Isolate::native_context(isolate).deref(),
                 Context::native_context(callback_context.arrow().arrow().arrow()),
             );
             rt::check!(_cmp, v8_fatal, c"*isolate->native_context() == callback_context->native_context()");
-            let _cmp = cmp_eq_impl_12::<PromiseResolvingFunctionContextSlot, i32>(
+            let _cmp = cmp_eq_impl_17(
                 PromiseBuiltins::PROMISE_CONTEXT_LENGTH,
                 Context::length(callback_context.arrow().arrow().arrow()),
             );
@@ -9174,42 +8868,40 @@ pub unsafe fn test_new_promise_capability() {
         );
         rt::object!(m = PromiseBuiltinsAssembler::construct(CodeAssemblerTester::state(asm_tester)));
         let context = CodeAssembler::get_js_context_parameter(&raw mut (*m).base.base_code_assembler);
-        let constructor = CodeAssembler::parameter_object(
+        let constructor = CodeAssembler::parameter::<Object>(
             &raw mut (*m).base.base_code_assembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_98_VALUE.p() }),
         );
-        let debug_event =
-            TNode::<True>::from_t_node_read_only(CodeStubAssembler::true_constant(m as *mut CodeStubAssembler));
-        let capability = CodeAssembler::call_builtin::<Object, True, Object>(
+        let debug_event = TNode::from_t_node_read_only(CodeStubAssembler::true_constant(m as *mut CodeStubAssembler));
+        let capability = CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
             &raw mut (*m).base.base_code_assembler,
             builtin::NewPromiseCapability,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             constructor,
             debug_event,
         );
         CodeAssembler::return_(&raw mut (*m).base.base_code_assembler, capability);
         rt::object!(
             ft = FunctionTester::construct_with_code(
-                DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+                DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
                 num_params
             )
         );
-        let constructor_fn = cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(Utils::open_handle_data(Local::<Value>::deref(&compile_run_str(c"(function FakePromise(executor) {  var self = this;  function resolve(value) { self.resolvedValue = value; }  function reject(reason) { self.rejectedReason = reason; }  executor(resolve, reject);})".as_ptr())) as *const Data));
-        let result_obj = DirectHandle::<Object>::from_handle(
+        let constructor_fn = cast::<JSFunction, Object, _, Handle<JSFunction>>(Utils::open_handle_data(Local::deref(&compile_run_str(c"(function FakePromise(executor) {  var self = this;  function resolve(value) { self.resolvedValue = value; }  function reject(reason) { self.rejectedReason = reason; }  executor(resolve, reject);})".as_ptr())) as *const Data));
+        let result_obj = DirectHandle::from_handle(
             FunctionTester::call_with_arg1_js_function(ft, constructor_fn).to_handle_checked(),
         );
         check!(is_promise_capability(result_obj.deref_object()), c"IsPromiseCapability(*result_obj)");
-        let result =
-            cast::<DirectHandle<Object>, DirectHandle<PromiseCapability>, PromiseCapability, Object>(result_obj);
+        let result = cast::<PromiseCapability, Object, _, DirectHandle<PromiseCapability>>(result_obj);
         check!(
             is_js_object_heap_object(PromiseCapability::promise(result.arrow().arrow().arrow()).base),
             c"IsJSObject(result->promise())"
         );
-        let promise = DirectHandle::<JSObject>::with_object(
-            cast::<TaggedUnion<Union<JSReceiver, Undefined>>, Tagged<JSObject>, JSObject, Union<JSReceiver, Undefined>>(
-                PromiseCapability::promise(result.arrow().arrow().arrow()),
-            ),
+        let promise = DirectHandle::with_object(
+            cast::<JSObject, Union<JSReceiver, Undefined>, _, Tagged<JSObject>>(PromiseCapability::promise(
+                result.arrow().arrow().arrow(),
+            )),
             isolate,
         );
         let _cmp = cmp_eq_impl_js_receiver(
@@ -9225,71 +8917,69 @@ pub unsafe fn test_new_promise_capability() {
             is_js_function(PromiseCapability::reject(result.arrow().arrow().arrow()).base),
             c"IsJSFunction(result->reject())"
         );
-        let resolved_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let resolved_str = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             c"resolvedStr".as_ptr(),
             AllocationType::Young,
         ));
-        let rejected_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let rejected_str = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             c"rejectedStr".as_ptr(),
             AllocationType::Young,
         ));
         let mut argv1: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle(resolved_str)];
-        let mut ret_ = DirectHandle::<Object>::from_handle(
+        let mut ret_ = DirectHandle::from_handle(
             Execution::call(
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
-                    TaggedUnion<JSAny, TaggedObject>,
-                    JSAny,
-                >(
-                    PromiseCapability::resolve(result.arrow().arrow().arrow()),
-                    isolate,
+                DirectHandle::from_direct_handle_js_any(
+                    direct_handle_tagged::<JSAny, TaggedUnion<JSAny, TaggedObject>>(
+                        PromiseCapability::resolve(result.arrow().arrow().arrow()),
+                        isolate,
+                    ),
+                ),
+                DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )),
-                DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                )),
-                vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut argv1).to_object_direct_handle_vector(),
+                vector_of_array_ref(&raw mut argv1).to_vector(),
             )
             .to_handle_checked(),
         );
-        let prop1 = DirectHandle::<Object>::from_handle(
+        let prop1 = DirectHandle::from_handle(
             JSReceiver::get_property_str(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(promise),
+                DirectHandle::from_direct_handle_js_object(promise),
                 c"resolvedValue".as_ptr(),
             )
             .to_handle_checked(),
         );
-        let _cmp = cmp_eq_impl_tagged_object::<String>(resolved_str.deref(), prop1.deref_object());
+        let _cmp = cmp_eq_impl_tagged_object(resolved_str.deref(), prop1.deref_object());
         rt::check!(_cmp, v8_fatal, c"*resolved_str == *prop1");
         let mut argv2: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle(rejected_str)];
-        ret_ = DirectHandle::<Object>::from_handle(
+        ret_ = DirectHandle::from_handle(
             Execution::call(
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
-                    TaggedUnion<JSAny, TaggedObject>,
-                    JSAny,
-                >(
-                    PromiseCapability::reject(result.arrow().arrow().arrow()),
-                    isolate,
+                DirectHandle::from_direct_handle_js_any(
+                    direct_handle_tagged::<JSAny, TaggedUnion<JSAny, TaggedObject>>(
+                        PromiseCapability::reject(result.arrow().arrow().arrow()),
+                        isolate,
+                    ),
+                ),
+                DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )),
-                DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                )),
-                vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut argv2).to_object_direct_handle_vector(),
+                vector_of_array_ref(&raw mut argv2).to_vector(),
             )
             .to_handle_checked(),
         );
-        let prop2 = DirectHandle::<Object>::from_handle(
+        let prop2 = DirectHandle::from_handle(
             JSReceiver::get_property_str(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(promise),
+                DirectHandle::from_direct_handle_js_object(promise),
                 c"rejectedReason".as_ptr(),
             )
             .to_handle_checked(),
         );
-        let _cmp = cmp_eq_impl_tagged_object::<String>(rejected_str.deref(), prop2.deref_object());
+        let _cmp = cmp_eq_impl_tagged_object(rejected_str.deref(), prop2.deref_object());
         rt::check!(_cmp, v8_fatal, c"*rejected_str == *prop2");
     }
 }
@@ -9306,7 +8996,7 @@ pub unsafe fn start_register_test_new_promise_capability() {
         c"NewPromiseCapability".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_NEW_PROMISE_CAPABILITY.p());
@@ -9330,22 +9020,19 @@ pub unsafe fn test_direct_memory_test8_bit_word32_immediate() {
     let buffer_node = CodeAssembler::pointer_constant(m as *mut CodeAssembler, &raw mut buffer as *mut rt::c_void);
     for i in 0..element_count as usize {
         for j in 0..element_count as usize {
-            let loaded = CodeStubAssembler::load_buffer_data_uint8_t(m, buffer_node, i as i32);
+            let loaded = CodeStubAssembler::load_buffer_data::<Uint8T>(m, buffer_node, i as i32);
             let masked = TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::word32_and(
                 m as *mut CodeAssembler,
-                TNode::<Int32T>::from_t_node_uint8_t(loaded),
+                TNode::from_t_node_uint8_t(loaded),
                 CodeAssembler::int32_constant(m as *mut CodeAssembler, *(&raw mut buffer as *mut i8).add(j) as i32),
             ));
             if (*(&raw mut buffer as *mut i8).add(j) & *(&raw mut buffer as *mut i8).add(i)) != 0 {
                 CodeAssembler::goto_if(
                     m as *mut CodeAssembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         m as *mut CodeAssembler,
                         masked,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                            m as *mut CodeAssembler,
-                            0,
-                        )),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0)),
                     )),
                     bad,
                     GotoHint::None,
@@ -9353,13 +9040,10 @@ pub unsafe fn test_direct_memory_test8_bit_word32_immediate() {
             } else {
                 CodeAssembler::goto_if(
                     m as *mut CodeAssembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
+                    TNode::from_t_node(CodeAssembler::word32_not_equal(
                         m as *mut CodeAssembler,
                         masked,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                            m as *mut CodeAssembler,
-                            0,
-                        )),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0)),
                     )),
                     bad,
                     GotoHint::None,
@@ -9369,16 +9053,16 @@ pub unsafe fn test_direct_memory_test8_bit_word32_immediate() {
     }
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 1)),
+        TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 1)),
     );
     CodeStubAssembler::bind(m, bad);
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0)),
+        TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0)),
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -9397,7 +9081,7 @@ pub unsafe fn start_register_test_direct_memory_test8_bit_word32_immediate() {
         c"DirectMemoryTest8BitWord32Immediate".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_DIRECT_MEMORY_TEST8_BIT_WORD32_IMMEDIATE.p());
@@ -9421,22 +9105,19 @@ pub unsafe fn test_direct_memory_test16_bit_word32_immediate() {
     let buffer_node = CodeAssembler::pointer_constant(m as *mut CodeAssembler, &raw mut buffer as *mut rt::c_void);
     for i in 0..element_count as usize {
         for j in 0..element_count as usize {
-            let loaded = CodeStubAssembler::load_buffer_data_uint16_t(m, buffer_node, (i * size_of::<i16>()) as i32);
+            let loaded = CodeStubAssembler::load_buffer_data::<Uint16T>(m, buffer_node, (i * size_of::<i16>()) as i32);
             let masked = TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::word32_and(
                 m as *mut CodeAssembler,
-                TNode::<Int32T>::from_t_node_uint16_t(loaded),
+                TNode::from_t_node_uint16_t(loaded),
                 CodeAssembler::int32_constant(m as *mut CodeAssembler, *(&raw mut buffer as *mut i16).add(j) as i32),
             ));
             if (*(&raw mut buffer as *mut i16).add(j) & *(&raw mut buffer as *mut i16).add(i)) != 0 {
                 CodeAssembler::goto_if(
                     m as *mut CodeAssembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         m as *mut CodeAssembler,
                         masked,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                            m as *mut CodeAssembler,
-                            0,
-                        )),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0)),
                     )),
                     bad,
                     GotoHint::None,
@@ -9444,13 +9125,10 @@ pub unsafe fn test_direct_memory_test16_bit_word32_immediate() {
             } else {
                 CodeAssembler::goto_if(
                     m as *mut CodeAssembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
+                    TNode::from_t_node(CodeAssembler::word32_not_equal(
                         m as *mut CodeAssembler,
                         masked,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                            m as *mut CodeAssembler,
-                            0,
-                        )),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0)),
                     )),
                     bad,
                     GotoHint::None,
@@ -9460,16 +9138,16 @@ pub unsafe fn test_direct_memory_test16_bit_word32_immediate() {
     }
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 1)),
+        TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 1)),
     );
     CodeStubAssembler::bind(m, bad);
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0)),
+        TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0)),
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -9488,7 +9166,7 @@ pub unsafe fn start_register_test_direct_memory_test16_bit_word32_immediate() {
         c"DirectMemoryTest16BitWord32Immediate".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_DIRECT_MEMORY_TEST16_BIT_WORD32_IMMEDIATE.p());
@@ -9513,28 +9191,24 @@ pub unsafe fn test_direct_memory_test8_bit_word32() {
     rt::construct_array(constants as *mut TNode<Uint32T>, rt::len(constants), |e_1| *e_1 = TNode::<Uint32T>::new());
     let buffer_node = CodeAssembler::pointer_constant(m as *mut CodeAssembler, &raw mut buffer as *mut rt::c_void);
     for i in 0..element_count as usize {
-        *(constants as *mut TNode<Uint32T>).add(i) = TNode::<Uint32T>::from_t_node_uint8_t(
-            CodeStubAssembler::load_buffer_data_uint8_t(m, buffer_node, i as i32),
-        );
+        *(constants as *mut TNode<Uint32T>).add(i) =
+            TNode::from_t_node_uint8_t(CodeStubAssembler::load_buffer_data::<Uint8T>(m, buffer_node, i as i32));
     }
     for i in 0..element_count as usize {
         for j in 0..element_count as usize {
-            let loaded = CodeStubAssembler::load_buffer_data_uint8_t(m, buffer_node, i as i32);
+            let loaded = CodeStubAssembler::load_buffer_data::<Uint8T>(m, buffer_node, i as i32);
             let mut masked = TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::word32_and_uint32_t(
                 m as *mut CodeAssembler,
-                TNode::<Uint32T>::from_t_node_uint8_t(loaded),
+                TNode::from_t_node_uint8_t(loaded),
                 *(constants as *mut TNode<Uint32T>).add(j),
             ));
             if (*(&raw mut buffer as *mut i8).add(j) & *(&raw mut buffer as *mut i8).add(i)) != 0 {
                 CodeAssembler::goto_if(
                     m as *mut CodeAssembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         m as *mut CodeAssembler,
                         masked,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                            m as *mut CodeAssembler,
-                            0,
-                        )),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0)),
                     )),
                     bad,
                     GotoHint::None,
@@ -9542,13 +9216,10 @@ pub unsafe fn test_direct_memory_test8_bit_word32() {
             } else {
                 CodeAssembler::goto_if(
                     m as *mut CodeAssembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
+                    TNode::from_t_node(CodeAssembler::word32_not_equal(
                         m as *mut CodeAssembler,
                         masked,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                            m as *mut CodeAssembler,
-                            0,
-                        )),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0)),
                     )),
                     bad,
                     GotoHint::None,
@@ -9562,13 +9233,10 @@ pub unsafe fn test_direct_memory_test8_bit_word32() {
             if (*(&raw mut buffer as *mut i8).add(j) & *(&raw mut buffer as *mut i8).add(i)) != 0 {
                 CodeAssembler::goto_if(
                     m as *mut CodeAssembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         m as *mut CodeAssembler,
                         masked,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                            m as *mut CodeAssembler,
-                            0,
-                        )),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0)),
                     )),
                     bad,
                     GotoHint::None,
@@ -9576,13 +9244,10 @@ pub unsafe fn test_direct_memory_test8_bit_word32() {
             } else {
                 CodeAssembler::goto_if(
                     m as *mut CodeAssembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
+                    TNode::from_t_node(CodeAssembler::word32_not_equal(
                         m as *mut CodeAssembler,
                         masked,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                            m as *mut CodeAssembler,
-                            0,
-                        )),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0)),
                     )),
                     bad,
                     GotoHint::None,
@@ -9592,16 +9257,16 @@ pub unsafe fn test_direct_memory_test8_bit_word32() {
     }
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 1)),
+        TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 1)),
     );
     CodeStubAssembler::bind(m, bad);
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0)),
+        TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0)),
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -9620,7 +9285,7 @@ pub unsafe fn start_register_test_direct_memory_test8_bit_word32() {
         c"DirectMemoryTest8BitWord32".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_DIRECT_MEMORY_TEST8_BIT_WORD32.p());
@@ -9645,30 +9310,27 @@ pub unsafe fn test_direct_memory_test16_bit_word32() {
     rt::construct_array(constants as *mut TNode<Uint32T>, rt::len(constants), |e_1| *e_1 = TNode::<Uint32T>::new());
     let buffer_node1 = CodeAssembler::pointer_constant(m as *mut CodeAssembler, &raw mut buffer as *mut rt::c_void);
     for i in 0..element_count as usize {
-        *(constants as *mut TNode<Uint32T>).add(i) = TNode::<Uint32T>::from_t_node_uint16_t(
-            CodeStubAssembler::load_buffer_data_uint16_t(m, buffer_node1, (i * size_of::<i16>()) as i32),
+        *(constants as *mut TNode<Uint32T>).add(i) = TNode::from_t_node_uint16_t(
+            CodeStubAssembler::load_buffer_data::<Uint16T>(m, buffer_node1, (i * size_of::<i16>()) as i32),
         );
     }
     let buffer_node2 = CodeAssembler::pointer_constant(m as *mut CodeAssembler, &raw mut buffer as *mut rt::c_void);
     for i in 0..element_count as usize {
         for j in 0..element_count as usize {
             let mut loaded =
-                CodeStubAssembler::load_buffer_data_uint16_t(m, buffer_node1, (i * size_of::<i16>()) as i32);
+                CodeStubAssembler::load_buffer_data::<Uint16T>(m, buffer_node1, (i * size_of::<i16>()) as i32);
             let mut masked = TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::word32_and_uint32_t(
                 m as *mut CodeAssembler,
-                TNode::<Uint32T>::from_t_node_uint16_t(loaded),
+                TNode::from_t_node_uint16_t(loaded),
                 *(constants as *mut TNode<Uint32T>).add(j),
             ));
             if (*(&raw mut buffer as *mut i16).add(j) & *(&raw mut buffer as *mut i16).add(i)) != 0 {
                 CodeAssembler::goto_if(
                     m as *mut CodeAssembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         m as *mut CodeAssembler,
                         masked,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                            m as *mut CodeAssembler,
-                            0,
-                        )),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0)),
                     )),
                     bad,
                     GotoHint::None,
@@ -9676,35 +9338,29 @@ pub unsafe fn test_direct_memory_test16_bit_word32() {
             } else {
                 CodeAssembler::goto_if(
                     m as *mut CodeAssembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
+                    TNode::from_t_node(CodeAssembler::word32_not_equal(
                         m as *mut CodeAssembler,
                         masked,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                            m as *mut CodeAssembler,
-                            0,
-                        )),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0)),
                     )),
                     bad,
                     GotoHint::None,
                 );
             }
             // Force a memory access relative to a high-number register.
-            loaded = CodeStubAssembler::load_buffer_data_uint16_t(m, buffer_node2, (i * size_of::<i16>()) as i32);
+            loaded = CodeStubAssembler::load_buffer_data::<Uint16T>(m, buffer_node2, (i * size_of::<i16>()) as i32);
             masked = TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::word32_and_uint32_t(
                 m as *mut CodeAssembler,
-                TNode::<Uint32T>::from_t_node_uint16_t(loaded),
+                TNode::from_t_node_uint16_t(loaded),
                 *(constants as *mut TNode<Uint32T>).add(j),
             ));
             if (*(&raw mut buffer as *mut i16).add(j) & *(&raw mut buffer as *mut i16).add(i)) != 0 {
                 CodeAssembler::goto_if(
                     m as *mut CodeAssembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         m as *mut CodeAssembler,
                         masked,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                            m as *mut CodeAssembler,
-                            0,
-                        )),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0)),
                     )),
                     bad,
                     GotoHint::None,
@@ -9712,13 +9368,10 @@ pub unsafe fn test_direct_memory_test16_bit_word32() {
             } else {
                 CodeAssembler::goto_if(
                     m as *mut CodeAssembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
+                    TNode::from_t_node(CodeAssembler::word32_not_equal(
                         m as *mut CodeAssembler,
                         masked,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                            m as *mut CodeAssembler,
-                            0,
-                        )),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0)),
                     )),
                     bad,
                     GotoHint::None,
@@ -9732,13 +9385,10 @@ pub unsafe fn test_direct_memory_test16_bit_word32() {
             if (*(&raw mut buffer as *mut i16).add(j) & *(&raw mut buffer as *mut i16).add(i)) != 0 {
                 CodeAssembler::goto_if(
                     m as *mut CodeAssembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         m as *mut CodeAssembler,
                         masked,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                            m as *mut CodeAssembler,
-                            0,
-                        )),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0)),
                     )),
                     bad,
                     GotoHint::None,
@@ -9746,13 +9396,10 @@ pub unsafe fn test_direct_memory_test16_bit_word32() {
             } else {
                 CodeAssembler::goto_if(
                     m as *mut CodeAssembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
+                    TNode::from_t_node(CodeAssembler::word32_not_equal(
                         m as *mut CodeAssembler,
                         masked,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                            m as *mut CodeAssembler,
-                            0,
-                        )),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0)),
                     )),
                     bad,
                     GotoHint::None,
@@ -9762,16 +9409,16 @@ pub unsafe fn test_direct_memory_test16_bit_word32() {
     }
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 1)),
+        TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 1)),
     );
     CodeStubAssembler::bind(m, bad);
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0)),
+        TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0)),
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -9790,7 +9437,7 @@ pub unsafe fn start_register_test_direct_memory_test16_bit_word32() {
         c"DirectMemoryTest16BitWord32".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_DIRECT_MEMORY_TEST16_BIT_WORD32.p());
@@ -9813,7 +9460,7 @@ pub unsafe fn test_load_js_array_elements_map() {
         let native_context = CodeStubAssembler::load_native_context(m, context);
         let mut kind = CodeStubAssembler::smi_to_int32(
             m,
-            CodeAssembler::parameter::<Smi>(
+            CodeAssembler::parameter_2::<Smi>(
                 m as *mut CodeAssembler,
                 1,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_155_VALUE.p() }),
@@ -9821,28 +9468,28 @@ pub unsafe fn test_load_js_array_elements_map() {
         );
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_map(CodeStubAssembler::load_js_array_elements_map(m, kind, native_context)),
+            TNode::from_t_node_map(CodeStubAssembler::load_js_array_elements_map(m, kind, native_context)),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
     let mut kind: i32 = 0;
     while kind <= ElementsKind::HOLEY_DOUBLE_ELEMENTS as i32 {
         let csa_result =
-            FunctionTester::call_checked_smi::<Map>(ft, handle::<TaggedSmi, Smi>(Smi::from_int(kind), isolate));
+            FunctionTester::call_checked_smi::<Map>(ft, handle::<Smi, TaggedSmi>(Smi::from_int(kind), isolate));
         let elements_kind = ElementsKind::from_raw(kind as u8);
-        let result = DirectHandle::<Map>::with_object(
+        let result = DirectHandle::with_object(
             Context::get_initial_js_array_map(
                 Isolate::native_context(isolate).arrow().arrow() as *const Context,
                 elements_kind,
             ),
             isolate,
         );
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(csa_result.deref(), result.deref());
+        let _cmp = cmp_eq_impl_tagged(csa_result.deref(), result.deref());
         rt::check!(_cmp, v8_fatal, c"*csa_result == *result");
         kind += 1;
     }
@@ -9860,7 +9507,7 @@ pub unsafe fn start_register_test_load_js_array_elements_map() {
         c"LoadJSArrayElementsMap".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_LOAD_JS_ARRAY_ELEMENTS_MAP.p());
@@ -9888,13 +9535,13 @@ pub unsafe fn test_is_white_space_or_line_terminator() {
         );
         CodeAssembler::branch_integral_t(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsWhiteSpaceOrLineTerminator(
+            TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsWhiteSpaceOrLineTerminator(
                 &raw mut (*m).base_torque_generated_exported_macros_assembler,
-                CodeAssembler::unchecked_cast_t_node::<Int32T, Uint16T>(
+                CodeAssembler::unchecked_cast_t_node::<Uint16T, _>(
                     m as *mut CodeAssembler,
                     CodeStubAssembler::smi_to_int32(
                         m,
-                        CodeAssembler::parameter::<Smi>(
+                        CodeAssembler::parameter_2::<Smi>(
                             m as *mut CodeAssembler,
                             1,
                             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_45_VALUE.p() }),
@@ -9909,32 +9556,32 @@ pub unsafe fn test_is_white_space_or_line_terminator() {
         CodeStubAssembler::bind(m, if_true);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(m)),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(m)),
         );
         CodeStubAssembler::bind(m, if_false);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_false_read_only(CodeStubAssembler::false_constant(m)),
+            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(m)),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
     let mut true_value = FunctionTester::true_value(ft);
     let mut false_value = FunctionTester::false_value(ft);
     for c in 0..0xFFFFu16 {
-        let expected_value = DirectHandle::<Object>::from_handle(*if is_white_space_or_line_terminator(c as u32) {
+        let expected_value = DirectHandle::from_handle(*if is_white_space_or_line_terminator(c as u32) {
             &raw mut true_value
         } else {
             &raw mut false_value
         });
-        FunctionTester::check_call_with_a(
+        FunctionTester::check_call_with_object(
             ft,
             expected_value,
-            Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(c as i32), isolate)),
+            Handle::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(c as i32), isolate)),
         );
     }
 }
@@ -9951,7 +9598,7 @@ pub unsafe fn start_register_test_is_white_space_or_line_terminator() {
         c"IsWhiteSpaceOrLineTerminator".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_IS_WHITE_SPACE_OR_LINE_TERMINATOR.p());
@@ -9980,12 +9627,12 @@ pub unsafe fn test_branch_if_number_relational_comparison() {
         CodeStubAssembler::branch_if_number_relational_comparison(
             m,
             Operation::GreaterThanOrEqual,
-            CodeAssembler::parameter_number(
+            CodeAssembler::parameter::<Number>(
                 m as *mut CodeAssembler,
                 1,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_109_VALUE.p() }),
             ),
-            CodeAssembler::parameter_number(
+            CodeAssembler::parameter::<Number>(
                 m as *mut CodeAssembler,
                 2,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_68_VALUE.p() }),
@@ -9996,118 +9643,64 @@ pub unsafe fn test_branch_if_number_relational_comparison() {
         CodeStubAssembler::bind(m, return_true);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, true)),
+            TNode::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, true)),
         );
         CodeStubAssembler::bind(m, return_false);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, false)),
+            TNode::from_t_node_boolean(CodeAssembler::boolean_constant(m as *mut CodeAssembler, false)),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
     FunctionTester::check_true(
         ft,
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            0.0,
-        )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            0.0,
-        )),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, 0.0)),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, 0.0)),
     );
     FunctionTester::check_true(
         ft,
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            1.0,
-        )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            0.0,
-        )),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, 1.0)),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, 0.0)),
     );
     FunctionTester::check_true(
         ft,
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            1.0,
-        )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            1.0,
-        )),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, 1.0)),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, 1.0)),
     );
     FunctionTester::check_false(
         ft,
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            0.0,
-        )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            1.0,
-        )),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, 0.0)),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, 1.0)),
     );
     FunctionTester::check_false(
         ft,
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            -1.0,
-        )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            0.0,
-        )),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, -1.0)),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, 0.0)),
     );
     FunctionTester::check_true(
         ft,
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            -1.0,
-        )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            -1.0,
-        )),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, -1.0)),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, -1.0)),
     );
     FunctionTester::check_true(
         ft,
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            -1.0,
-        )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            -1.5,
-        )),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, -1.0)),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, -1.5)),
     );
     FunctionTester::check_false(
         ft,
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            -1.5,
-        )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            -1.0,
-        )),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, -1.5)),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, -1.0)),
     );
     FunctionTester::check_true(
         ft,
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            -1.5,
-        )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            -1.5,
-        )),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, -1.5)),
+        Handle::from_handle(FactoryBase::<Factory>::new_number_young(f as *mut FactoryBase<Factory>, -1.5)),
     );
 }
 
@@ -10123,7 +9716,7 @@ pub unsafe fn start_register_test_branch_if_number_relational_comparison() {
         c"BranchIfNumberRelationalComparison".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_BRANCH_IF_NUMBER_RELATIONAL_COMPARISON.p());
@@ -10142,16 +9735,16 @@ pub unsafe fn test_is_number_array_index() {
     );
     {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-        let number = CodeAssembler::parameter_number(
+        let number = CodeAssembler::parameter::<Number>(
             m as *mut CodeAssembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_80_VALUE.p() }),
         );
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_from_int32(
+            TNode::from_t_node_smi(CodeStubAssembler::smi_from_int32(
                 m,
-                CodeAssembler::unchecked_cast_t_node::<BoolT, Int32T>(
+                CodeAssembler::unchecked_cast_t_node::<Int32T, _>(
                     m as *mut CodeAssembler,
                     CodeStubAssembler::is_number_array_index(m, number),
                 ),
@@ -10160,7 +9753,7 @@ pub unsafe fn test_is_number_array_index() {
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -10194,7 +9787,7 @@ pub unsafe fn test_is_number_array_index() {
     ];
     let mut i: usize = 0;
     while i < arraysize!(indices) {
-        let index = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        let index = Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             *(&raw mut indices as *mut f64).add(i),
         ));
@@ -10220,7 +9813,7 @@ pub unsafe fn start_register_test_is_number_array_index() {
         c"IsNumberArrayIndex".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_IS_NUMBER_ARRAY_INDEX.p());
@@ -10241,14 +9834,14 @@ pub unsafe fn test_number_min_max() {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester_min)));
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_number(CodeStubAssembler::number_min(
+            TNode::from_t_node_number(CodeStubAssembler::number_min(
                 m,
-                CodeAssembler::parameter_number(
+                CodeAssembler::parameter::<Number>(
                     m as *mut CodeAssembler,
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_107_VALUE.p() }),
                 ),
-                CodeAssembler::parameter_number(
+                CodeAssembler::parameter::<Number>(
                     m as *mut CodeAssembler,
                     2,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_79_VALUE.p() }),
@@ -10258,7 +9851,7 @@ pub unsafe fn test_number_min_max() {
     }
     rt::object!(
         ft_min = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester_min)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester_min)),
             num_params
         )
     );
@@ -10273,14 +9866,14 @@ pub unsafe fn test_number_min_max() {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester_max)));
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_number(CodeStubAssembler::number_max(
+            TNode::from_t_node_number(CodeStubAssembler::number_max(
                 m,
-                CodeAssembler::parameter_number(
+                CodeAssembler::parameter::<Number>(
                     m as *mut CodeAssembler,
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_121_VALUE.p() }),
                 ),
-                CodeAssembler::parameter_number(
+                CodeAssembler::parameter::<Number>(
                     m as *mut CodeAssembler,
                     2,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_142_VALUE.p() }),
@@ -10290,7 +9883,7 @@ pub unsafe fn test_number_min_max() {
     }
     rt::object!(
         ft_max = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester_max)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester_max)),
             num_params
         )
     );
@@ -10299,120 +9892,99 @@ pub unsafe fn test_number_min_max() {
     let smi_2 = Handle::<Smi>::with_object_smi(Smi::from_int(2), isolate);
     let smi_5 = Handle::<Smi>::with_object_smi(Smi::from_int(5), isolate);
     check_eq!(
-        FunctionTester::call_checked::<Smi, Smi, Smi>(ft_min, smi_1, smi_2).deref_smi().value(),
+        FunctionTester::call_checked::<Smi, _, _>(ft_min, smi_1, smi_2).deref_smi().value(),
         1,
         c"(*ft_min.CallChecked<Smi>(smi_1, smi_2)).value() == 1"
     );
     check_eq!(
-        FunctionTester::call_checked::<Smi, Smi, Smi>(ft_min, smi_2, smi_1).deref_smi().value(),
+        FunctionTester::call_checked::<Smi, _, _>(ft_min, smi_2, smi_1).deref_smi().value(),
         1,
         c"(*ft_min.CallChecked<Smi>(smi_2, smi_1)).value() == 1"
     );
     check_eq!(
-        FunctionTester::call_checked::<Smi, Smi, Smi>(ft_max, smi_1, smi_2).deref_smi().value(),
+        FunctionTester::call_checked::<Smi, _, _>(ft_max, smi_1, smi_2).deref_smi().value(),
         2,
         c"(*ft_max.CallChecked<Smi>(smi_1, smi_2)).value() == 2"
     );
     check_eq!(
-        FunctionTester::call_checked::<Smi, Smi, Smi>(ft_max, smi_2, smi_1).deref_smi().value(),
+        FunctionTester::call_checked::<Smi, _, _>(ft_max, smi_2, smi_1).deref_smi().value(),
         2,
         c"(*ft_max.CallChecked<Smi>(smi_2, smi_1)).value() == 2"
     );
     // Test double values.
-    let double_a = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+    let double_a = Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         2.5,
     ));
-    let double_b = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+    let double_b = Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         3.5,
     ));
-    let nan = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+    let nan = Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         f64::NAN,
     ));
-    let infinity = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+    let infinity = Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         f64::INFINITY,
     ));
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Object, Object, HeapNumber>(ft_min, double_a, double_b)
-                .arrow()
-                .arrow()
-                .arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_min, double_a, double_b).arrow().arrow().arrow(),
         ),
         2.5,
     );
     rt::check!(_cmp, v8_fatal, c"ft_min.CallChecked<HeapNumber>(double_a, double_b)->value() == 2.5");
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Object, Object, HeapNumber>(ft_min, double_b, double_a)
-                .arrow()
-                .arrow()
-                .arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_min, double_b, double_a).arrow().arrow().arrow(),
         ),
         2.5,
     );
     rt::check!(_cmp, v8_fatal, c"ft_min.CallChecked<HeapNumber>(double_b, double_a)->value() == 2.5");
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Object, Object, HeapNumber>(ft_min, infinity, double_a)
-                .arrow()
-                .arrow()
-                .arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_min, infinity, double_a).arrow().arrow().arrow(),
         ),
         2.5,
     );
     rt::check!(_cmp, v8_fatal, c"ft_min.CallChecked<HeapNumber>(infinity, double_a)->value() == 2.5");
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Object, Object, HeapNumber>(ft_min, double_a, infinity)
-                .arrow()
-                .arrow()
-                .arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_min, double_a, infinity).arrow().arrow().arrow(),
         ),
         2.5,
     );
     rt::check!(_cmp, v8_fatal, c"ft_min.CallChecked<HeapNumber>(double_a, infinity)->value() == 2.5");
     check!(
         isnan_f64(HeapNumber::value(
-            FunctionTester::call_checked::<Object, Object, HeapNumber>(ft_min, nan, double_a).arrow().arrow().arrow()
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_min, nan, double_a).arrow().arrow().arrow()
         )),
         c"std::isnan(ft_min.CallChecked<HeapNumber>(nan, double_a)->value())"
     );
     check!(
         isnan_f64(HeapNumber::value(
-            FunctionTester::call_checked::<Object, Object, HeapNumber>(ft_min, double_a, nan).arrow().arrow().arrow()
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_min, double_a, nan).arrow().arrow().arrow()
         )),
         c"std::isnan(ft_min.CallChecked<HeapNumber>(double_a, nan)->value())"
     );
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Object, Object, HeapNumber>(ft_max, double_a, double_b)
-                .arrow()
-                .arrow()
-                .arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_max, double_a, double_b).arrow().arrow().arrow(),
         ),
         3.5,
     );
     rt::check!(_cmp, v8_fatal, c"ft_max.CallChecked<HeapNumber>(double_a, double_b)->value() == 3.5");
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Object, Object, HeapNumber>(ft_max, double_b, double_a)
-                .arrow()
-                .arrow()
-                .arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_max, double_b, double_a).arrow().arrow().arrow(),
         ),
         3.5,
     );
     rt::check!(_cmp, v8_fatal, c"ft_max.CallChecked<HeapNumber>(double_b, double_a)->value() == 3.5");
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Object, Object, HeapNumber>(ft_max, infinity, double_a)
-                .arrow()
-                .arrow()
-                .arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_max, infinity, double_a).arrow().arrow().arrow(),
         ),
         f64::INFINITY,
     );
@@ -10423,10 +9995,7 @@ pub unsafe fn test_number_min_max() {
     );
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Object, Object, HeapNumber>(ft_max, double_a, infinity)
-                .arrow()
-                .arrow()
-                .arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_max, double_a, infinity).arrow().arrow().arrow(),
         ),
         f64::INFINITY,
     );
@@ -10437,41 +10006,41 @@ pub unsafe fn test_number_min_max() {
     );
     check!(
         isnan_f64(HeapNumber::value(
-            FunctionTester::call_checked::<Object, Object, HeapNumber>(ft_max, nan, double_a).arrow().arrow().arrow()
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_max, nan, double_a).arrow().arrow().arrow()
         )),
         c"std::isnan(ft_max.CallChecked<HeapNumber>(nan, double_a)->value())"
     );
     check!(
         isnan_f64(HeapNumber::value(
-            FunctionTester::call_checked::<Object, Object, HeapNumber>(ft_max, double_a, nan).arrow().arrow().arrow()
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_max, double_a, nan).arrow().arrow().arrow()
         )),
         c"std::isnan(ft_max.CallChecked<HeapNumber>(double_a, nan)->value())"
     );
     // Mixed smi/double values.
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Smi, Object, HeapNumber>(ft_max, smi_1, double_b).arrow().arrow().arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_max, smi_1, double_b).arrow().arrow().arrow(),
         ),
         3.5,
     );
     rt::check!(_cmp, v8_fatal, c"ft_max.CallChecked<HeapNumber>(smi_1, double_b)->value() == 3.5");
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Object, Smi, HeapNumber>(ft_max, double_b, smi_1).arrow().arrow().arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_max, double_b, smi_1).arrow().arrow().arrow(),
         ),
         3.5,
     );
     rt::check!(_cmp, v8_fatal, c"ft_max.CallChecked<HeapNumber>(double_b, smi_1)->value() == 3.5");
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Smi, Object, HeapNumber>(ft_min, smi_5, double_b).arrow().arrow().arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_min, smi_5, double_b).arrow().arrow().arrow(),
         ),
         3.5,
     );
     rt::check!(_cmp, v8_fatal, c"ft_min.CallChecked<HeapNumber>(smi_5, double_b)->value() == 3.5");
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Object, Smi, HeapNumber>(ft_min, double_b, smi_5).arrow().arrow().arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_min, double_b, smi_5).arrow().arrow().arrow(),
         ),
         3.5,
     );
@@ -10490,7 +10059,7 @@ pub unsafe fn start_register_test_number_min_max() {
         c"NumberMinMax".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_NUMBER_MIN_MAX.p());
@@ -10511,14 +10080,14 @@ pub unsafe fn test_number_add_sub() {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester_add)));
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_number(CodeStubAssembler::number_add(
+            TNode::from_t_node_number(CodeStubAssembler::number_add(
                 m,
-                CodeAssembler::parameter_number(
+                CodeAssembler::parameter::<Number>(
                     m as *mut CodeAssembler,
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_85_VALUE.p() }),
                 ),
-                CodeAssembler::parameter_number(
+                CodeAssembler::parameter::<Number>(
                     m as *mut CodeAssembler,
                     2,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_122_VALUE.p() }),
@@ -10528,7 +10097,7 @@ pub unsafe fn test_number_add_sub() {
     }
     rt::object!(
         ft_add = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester_add)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester_add)),
             num_params
         )
     );
@@ -10543,14 +10112,14 @@ pub unsafe fn test_number_add_sub() {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester_sub)));
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_number(CodeStubAssembler::number_sub(
+            TNode::from_t_node_number(CodeStubAssembler::number_sub(
                 m,
-                CodeAssembler::parameter_number(
+                CodeAssembler::parameter::<Number>(
                     m as *mut CodeAssembler,
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_35_VALUE.p() }),
                 ),
-                CodeAssembler::parameter_number(
+                CodeAssembler::parameter::<Number>(
                     m as *mut CodeAssembler,
                     2,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_5_VALUE.p() }),
@@ -10560,7 +10129,7 @@ pub unsafe fn test_number_add_sub() {
     }
     rt::object!(
         ft_sub = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester_sub)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester_sub)),
             num_params
         )
     );
@@ -10568,40 +10137,34 @@ pub unsafe fn test_number_add_sub() {
     let smi_1 = Handle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
     let smi_2 = Handle::<Smi>::with_object_smi(Smi::from_int(2), isolate);
     check_eq!(
-        FunctionTester::call_checked::<Smi, Smi, Smi>(ft_add, smi_1, smi_2).deref_smi().value(),
+        FunctionTester::call_checked::<Smi, _, _>(ft_add, smi_1, smi_2).deref_smi().value(),
         3,
         c"(*ft_add.CallChecked<Smi>(smi_1, smi_2)).value() == 3"
     );
     check_eq!(
-        FunctionTester::call_checked::<Smi, Smi, Smi>(ft_sub, smi_2, smi_1).deref_smi().value(),
+        FunctionTester::call_checked::<Smi, _, _>(ft_sub, smi_2, smi_1).deref_smi().value(),
         1,
         c"(*ft_sub.CallChecked<Smi>(smi_2, smi_1)).value() == 1"
     );
     // Test double values.
-    let double_a = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+    let double_a = Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         2.5,
     ));
-    let double_b = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+    let double_b = Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         3.0,
     ));
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Object, Object, HeapNumber>(ft_add, double_a, double_b)
-                .arrow()
-                .arrow()
-                .arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_add, double_a, double_b).arrow().arrow().arrow(),
         ),
         5.5,
     );
     rt::check!(_cmp, v8_fatal, c"ft_add.CallChecked<HeapNumber>(double_a, double_b)->value() == 5.5");
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Object, Object, HeapNumber>(ft_sub, double_a, double_b)
-                .arrow()
-                .arrow()
-                .arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_sub, double_a, double_b).arrow().arrow().arrow(),
         ),
         -0.5,
     );
@@ -10611,7 +10174,7 @@ pub unsafe fn test_number_add_sub() {
     let smi_min = Handle::<Smi>::with_object_smi(Smi::from_int(Smi::MIN_VALUE), isolate);
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Smi, Smi, HeapNumber>(ft_add, smi_max, smi_1).arrow().arrow().arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_add, smi_max, smi_1).arrow().arrow().arrow(),
         ),
         Smi::MAX_VALUE as f64 + 1.0,
     );
@@ -10622,7 +10185,7 @@ pub unsafe fn test_number_add_sub() {
     );
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Smi, Smi, HeapNumber>(ft_sub, smi_min, smi_1).arrow().arrow().arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_sub, smi_min, smi_1).arrow().arrow().arrow(),
         ),
         Smi::MIN_VALUE as f64 - 1.0,
     );
@@ -10634,28 +10197,28 @@ pub unsafe fn test_number_add_sub() {
     // Test mixed smi/double values.
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Smi, Object, HeapNumber>(ft_add, smi_1, double_a).arrow().arrow().arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_add, smi_1, double_a).arrow().arrow().arrow(),
         ),
         3.5,
     );
     rt::check!(_cmp, v8_fatal, c"ft_add.CallChecked<HeapNumber>(smi_1, double_a)->value() == 3.5");
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Object, Smi, HeapNumber>(ft_add, double_a, smi_1).arrow().arrow().arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_add, double_a, smi_1).arrow().arrow().arrow(),
         ),
         3.5,
     );
     rt::check!(_cmp, v8_fatal, c"ft_add.CallChecked<HeapNumber>(double_a, smi_1)->value() == 3.5");
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Smi, Object, HeapNumber>(ft_sub, smi_1, double_a).arrow().arrow().arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_sub, smi_1, double_a).arrow().arrow().arrow(),
         ),
         -1.5,
     );
     rt::check!(_cmp, v8_fatal, c"ft_sub.CallChecked<HeapNumber>(smi_1, double_a)->value() == -1.5");
     let _cmp = cmp_eq_impl_f64(
         HeapNumber::value(
-            FunctionTester::call_checked::<Object, Smi, HeapNumber>(ft_sub, double_a, smi_1).arrow().arrow().arrow(),
+            FunctionTester::call_checked::<HeapNumber, _, _>(ft_sub, double_a, smi_1).arrow().arrow().arrow(),
         ),
         1.5,
     );
@@ -10674,7 +10237,7 @@ pub unsafe fn start_register_test_number_add_sub() {
         c"NumberAddSub".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_NUMBER_ADD_SUB.p());
@@ -10695,34 +10258,33 @@ pub unsafe fn test_clone_empty_fixed_array() {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_fixed_array_base(CodeStubAssembler::clone_fixed_array(
+            TNode::from_t_node_fixed_array_base(CodeStubAssembler::clone_fixed_array(
                 m,
-                CodeAssembler::parameter_fixed_array_base(
+                CodeAssembler::parameter::<FixedArrayBase>(
                     m as *mut CodeAssembler,
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_60_VALUE.p() }),
                 ),
-                Flags::<i32, i32, i32>::from_flag(extract_fixed_array_flag::ALL_FIXED_ARRAYS_DONT_COPY_COW),
+                Flags::from_flag(extract_fixed_array_flag::ALL_FIXED_ARRAYS_DONT_COPY_COW),
             )),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
     let source = FactoryBase::<Factory>::empty_fixed_array(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
-    let result_raw = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_fixed_array_fixed_array(ft, source).to_handle_checked(),
-    );
-    let result = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(result_raw.deref_object());
+    let result_raw =
+        DirectHandle::from_handle(FunctionTester::call_with_arg1_fixed_array(ft, source).to_handle_checked());
+    let result = cast::<FixedArray, Object, _, Tagged<FixedArray>>(result_raw.deref_object());
     check_eq_2!(
         0,
         *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(result.arrow() as *const FixedArrayBase)),
         c"0u == result->length().value()"
     );
-    let _cmp = cmp_eq_impl_tagged_tagged::<FixedArray, FixedArray>(
+    let _cmp = cmp_eq_impl_tagged_tagged(
         FactoryBase::<Factory>::empty_fixed_array(Isolate::factory(isolate) as *mut FactoryBase<Factory>).deref(),
         result,
     );
@@ -10741,7 +10303,7 @@ pub unsafe fn start_register_test_clone_empty_fixed_array() {
         c"CloneEmptyFixedArray".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CLONE_EMPTY_FIXED_ARRAY.p());
@@ -10762,20 +10324,20 @@ pub unsafe fn test_clone_fixed_array() {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_fixed_array_base(CodeStubAssembler::clone_fixed_array(
+            TNode::from_t_node_fixed_array_base(CodeStubAssembler::clone_fixed_array(
                 m,
-                CodeAssembler::parameter_fixed_array_base(
+                CodeAssembler::parameter::<FixedArrayBase>(
                     m as *mut CodeAssembler,
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_3_VALUE.p() }),
                 ),
-                Flags::<i32, i32, i32>::from_flag(extract_fixed_array_flag::ALL_FIXED_ARRAYS_DONT_COPY_COW),
+                Flags::from_flag(extract_fixed_array_flag::ALL_FIXED_ARRAYS_DONT_COPY_COW),
             )),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -10789,10 +10351,9 @@ pub unsafe fn test_clone_fixed_array() {
         1,
         Smi::from_int(1234),
     );
-    let result_raw = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_fixed_array_fixed_array(ft, source).to_handle_checked(),
-    );
-    let result = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(result_raw.deref_object());
+    let result_raw =
+        DirectHandle::from_handle(FunctionTester::call_with_arg1_fixed_array(ft, source).to_handle_checked());
+    let result = cast::<FixedArray, Object, _, Tagged<FixedArray>>(result_raw.deref_object());
     check_eq_2!(
         5,
         *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(result.arrow() as *const FixedArrayBase)),
@@ -10806,7 +10367,7 @@ pub unsafe fn test_clone_fixed_array() {
         c"IsTheHole(result->get(0))"
     );
     check_eq!(
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
             result.arrow() as *const TaggedArrayBase<FixedArray, Object>,
             1
         ))
@@ -10849,7 +10410,7 @@ pub unsafe fn start_register_test_clone_fixed_array() {
         c"CloneFixedArray".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CLONE_FIXED_ARRAY.p());
@@ -10870,20 +10431,20 @@ pub unsafe fn test_clone_fixed_array_cow() {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_fixed_array_base(CodeStubAssembler::clone_fixed_array(
+            TNode::from_t_node_fixed_array_base(CodeStubAssembler::clone_fixed_array(
                 m,
-                CodeAssembler::parameter_fixed_array_base(
+                CodeAssembler::parameter::<FixedArrayBase>(
                     m as *mut CodeAssembler,
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_40_VALUE.p() }),
                 ),
-                Flags::<i32, i32, i32>::from_flag(extract_fixed_array_flag::ALL_FIXED_ARRAYS_DONT_COPY_COW),
+                Flags::from_flag(extract_fixed_array_flag::ALL_FIXED_ARRAYS_DONT_COPY_COW),
             )),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -10900,13 +10461,12 @@ pub unsafe fn test_clone_fixed_array_cow() {
     HeapObject::set_map(
         source.arrow().arrow() as *mut HeapObject,
         isolate,
-        <Tagged<Map>>::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).fixed_cow_array_map()),
+        Tagged::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).fixed_cow_array_map()),
     );
-    let result_raw = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_fixed_array_fixed_array(ft, source).to_handle_checked(),
-    );
-    let result = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(result_raw.deref_object());
-    let _cmp = cmp_eq_impl_tagged_tagged::<FixedArray, FixedArray>(source.deref(), result);
+    let result_raw =
+        DirectHandle::from_handle(FunctionTester::call_with_arg1_fixed_array(ft, source).to_handle_checked());
+    let result = cast::<FixedArray, Object, _, Tagged<FixedArray>>(result_raw.deref_object());
+    let _cmp = cmp_eq_impl_tagged_tagged(source.deref(), result);
     rt::check!(_cmp, v8_fatal, c"*source == result");
 }
 
@@ -10922,7 +10482,7 @@ pub unsafe fn start_register_test_clone_fixed_array_cow() {
         c"CloneFixedArrayCOW".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CLONE_FIXED_ARRAY_COW.p());
@@ -10942,13 +10502,13 @@ pub unsafe fn test_extract_fixed_array_cow_force_copy() {
     {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
         let mut flags = Flags::<i32, i32, i32>::new();
-        Flags::<i32, i32, i32>::bitor_assign(&raw mut flags, extract_fixed_array_flag::ALL_FIXED_ARRAYS);
-        let constant = optional::<TNode<Smi>>::from_v(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0));
+        Flags::bitor_assign(&raw mut flags, extract_fixed_array_flag::ALL_FIXED_ARRAYS);
+        let constant = optional::from_value(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0));
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_fixed_array_base(CodeStubAssembler::extract_fixed_array::<Smi>(
+            TNode::from_t_node_fixed_array_base(CodeStubAssembler::extract_fixed_array(
                 m,
-                CodeAssembler::parameter_fixed_array_base(
+                CodeAssembler::parameter::<FixedArrayBase>(
                     m as *mut CodeAssembler,
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_88_VALUE.p() }),
@@ -10957,14 +10517,14 @@ pub unsafe fn test_extract_fixed_array_cow_force_copy() {
                 optional::<TNode<Smi>>::from_nullopt_t(NULLOPT),
                 optional::<TNode<Smi>>::from_nullopt_t(NULLOPT),
                 flags,
-                std::ptr::null_mut::<TypedCodeAssemblerVariable<BoolT>>(),
-                optional::<TNode<Int32T>>::from_nullopt_t(NULLOPT),
+                ptr::null_mut(),
+                optional::from_nullopt_t(NULLOPT),
             )),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -10981,12 +10541,11 @@ pub unsafe fn test_extract_fixed_array_cow_force_copy() {
     HeapObject::set_map(
         source.arrow().arrow() as *mut HeapObject,
         isolate,
-        <Tagged<Map>>::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).fixed_cow_array_map()),
+        Tagged::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).fixed_cow_array_map()),
     );
-    let result_raw = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_fixed_array_fixed_array(ft, source).to_handle_checked(),
-    );
-    let result = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(result_raw.deref_object());
+    let result_raw =
+        DirectHandle::from_handle(FunctionTester::call_with_arg1_fixed_array(ft, source).to_handle_checked());
+    let result = cast::<FixedArray, Object, _, Tagged<FixedArray>>(result_raw.deref_object());
     let _cmp = cmp_ne_impl_fixed_array(source.deref(), result);
     rt::check!(_cmp, v8_fatal, c"*source != result");
     check_eq_2!(
@@ -11002,7 +10561,7 @@ pub unsafe fn test_extract_fixed_array_cow_force_copy() {
         c"IsTheHole(result->get(0))"
     );
     check_eq!(
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
             result.arrow() as *const TaggedArrayBase<FixedArray, Object>,
             1
         ))
@@ -11045,7 +10604,7 @@ pub unsafe fn start_register_test_extract_fixed_array_cow_force_copy() {
         c"ExtractFixedArrayCOWForceCopy".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_EXTRACT_FIXED_ARRAY_COW_FORCE_COPY.p());
@@ -11065,19 +10624,19 @@ pub unsafe fn test_extract_fixed_array_simple() {
     {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
         let mut flags = Flags::<i32, i32, i32>::new();
-        Flags::<i32, i32, i32>::bitor_assign(&raw mut flags, extract_fixed_array_flag::ALL_FIXED_ARRAYS);
-        Flags::<i32, i32, i32>::bitor_assign(&raw mut flags, extract_fixed_array_flag::DONT_COPY_COW);
-        let p1_untagged = optional::<TNode<IntPtrT>>::from_v(CodeStubAssembler::smi_untag(
+        Flags::bitor_assign(&raw mut flags, extract_fixed_array_flag::ALL_FIXED_ARRAYS);
+        Flags::bitor_assign(&raw mut flags, extract_fixed_array_flag::DONT_COPY_COW);
+        let p1_untagged = optional::from_value(CodeStubAssembler::smi_untag(
             m,
-            CodeAssembler::parameter::<Smi>(
+            CodeAssembler::parameter_2::<Smi>(
                 m as *mut CodeAssembler,
                 2,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_119_VALUE.p() }),
             ),
         ));
-        let p2_untagged = optional::<TNode<IntPtrT>>::from_v(CodeStubAssembler::smi_untag(
+        let p2_untagged = optional::from_value(CodeStubAssembler::smi_untag(
             m,
-            CodeAssembler::parameter::<Smi>(
+            CodeAssembler::parameter_2::<Smi>(
                 m as *mut CodeAssembler,
                 3,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_83_VALUE.p() }),
@@ -11085,9 +10644,9 @@ pub unsafe fn test_extract_fixed_array_simple() {
         ));
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_fixed_array_base(CodeStubAssembler::extract_fixed_array::<IntPtrT>(
+            TNode::from_t_node_fixed_array_base(CodeStubAssembler::extract_fixed_array(
                 m,
-                CodeAssembler::parameter_fixed_array_base(
+                CodeAssembler::parameter::<FixedArrayBase>(
                     m as *mut CodeAssembler,
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_71_VALUE.p() }),
@@ -11096,14 +10655,14 @@ pub unsafe fn test_extract_fixed_array_simple() {
                 p2_untagged,
                 optional::<TNode<IntPtrT>>::from_nullopt_t(NULLOPT),
                 flags,
-                std::ptr::null_mut::<TypedCodeAssemblerVariable<BoolT>>(),
-                optional::<TNode<Int32T>>::from_nullopt_t(NULLOPT),
+                ptr::null_mut(),
+                optional::from_nullopt_t(NULLOPT),
             )),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -11117,8 +10676,8 @@ pub unsafe fn test_extract_fixed_array_simple() {
         1,
         Smi::from_int(1234),
     );
-    let result_raw = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_fixed_array_smi(
+    let result_raw = DirectHandle::from_handle(
+        FunctionTester::call_with_arg1_with_2_args_fixed_array(
             ft,
             source,
             Handle::<Smi>::with_object_smi(Smi::from_int(1), isolate),
@@ -11126,14 +10685,14 @@ pub unsafe fn test_extract_fixed_array_simple() {
         )
         .to_handle_checked(),
     );
-    let result = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(result_raw.deref_object());
+    let result = cast::<FixedArray, Object, _, Tagged<FixedArray>>(result_raw.deref_object());
     check_eq_2!(
         2,
         *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(result.arrow() as *const FixedArrayBase)),
         c"2u == result->length().value()"
     );
     check_eq!(
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
             result.arrow() as *const TaggedArrayBase<FixedArray, Object>,
             0
         ))
@@ -11162,7 +10721,7 @@ pub unsafe fn start_register_test_extract_fixed_array_simple() {
         c"ExtractFixedArraySimple".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE.p());
@@ -11182,15 +10741,15 @@ pub unsafe fn test_extract_fixed_array_simple_smi_constant() {
     {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
         let mut flags = Flags::<i32, i32, i32>::new();
-        Flags::<i32, i32, i32>::bitor_assign(&raw mut flags, extract_fixed_array_flag::ALL_FIXED_ARRAYS);
-        Flags::<i32, i32, i32>::bitor_assign(&raw mut flags, extract_fixed_array_flag::DONT_COPY_COW);
-        let constant_1 = optional::<TNode<Smi>>::from_v(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 1));
-        let constant_2 = optional::<TNode<Smi>>::from_v(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 2));
+        Flags::bitor_assign(&raw mut flags, extract_fixed_array_flag::ALL_FIXED_ARRAYS);
+        Flags::bitor_assign(&raw mut flags, extract_fixed_array_flag::DONT_COPY_COW);
+        let constant_1 = optional::from_value(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 1));
+        let constant_2 = optional::from_value(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 2));
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_fixed_array_base(CodeStubAssembler::extract_fixed_array::<Smi>(
+            TNode::from_t_node_fixed_array_base(CodeStubAssembler::extract_fixed_array(
                 m,
-                CodeAssembler::parameter_fixed_array_base(
+                CodeAssembler::parameter::<FixedArrayBase>(
                     m as *mut CodeAssembler,
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_42_VALUE.p() }),
@@ -11199,14 +10758,14 @@ pub unsafe fn test_extract_fixed_array_simple_smi_constant() {
                 constant_2,
                 optional::<TNode<Smi>>::from_nullopt_t(NULLOPT),
                 flags,
-                std::ptr::null_mut::<TypedCodeAssemblerVariable<BoolT>>(),
-                optional::<TNode<Int32T>>::from_nullopt_t(NULLOPT),
+                ptr::null_mut(),
+                optional::from_nullopt_t(NULLOPT),
             )),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -11220,17 +10779,16 @@ pub unsafe fn test_extract_fixed_array_simple_smi_constant() {
         1,
         Smi::from_int(1234),
     );
-    let result_raw = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_fixed_array_fixed_array(ft, source).to_handle_checked(),
-    );
-    let result = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(result_raw.deref_object());
+    let result_raw =
+        DirectHandle::from_handle(FunctionTester::call_with_arg1_fixed_array(ft, source).to_handle_checked());
+    let result = cast::<FixedArray, Object, _, Tagged<FixedArray>>(result_raw.deref_object());
     check_eq_2!(
         2,
         *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(result.arrow() as *const FixedArrayBase)),
         c"2u == result->length().value()"
     );
     check_eq!(
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
             result.arrow() as *const TaggedArrayBase<FixedArray, Object>,
             0
         ))
@@ -11259,7 +10817,7 @@ pub unsafe fn start_register_test_extract_fixed_array_simple_smi_constant() {
         c"ExtractFixedArraySimpleSmiConstant".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE_SMI_CONSTANT.p());
@@ -11279,17 +10837,15 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_constant() {
     {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
         let mut flags = Flags::<i32, i32, i32>::new();
-        Flags::<i32, i32, i32>::bitor_assign(&raw mut flags, extract_fixed_array_flag::ALL_FIXED_ARRAYS);
-        Flags::<i32, i32, i32>::bitor_assign(&raw mut flags, extract_fixed_array_flag::DONT_COPY_COW);
-        let constant_1 =
-            optional::<TNode<IntPtrT>>::from_v(CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 1));
-        let constant_2 =
-            optional::<TNode<IntPtrT>>::from_v(CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 2));
+        Flags::bitor_assign(&raw mut flags, extract_fixed_array_flag::ALL_FIXED_ARRAYS);
+        Flags::bitor_assign(&raw mut flags, extract_fixed_array_flag::DONT_COPY_COW);
+        let constant_1 = optional::from_value(CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 1));
+        let constant_2 = optional::from_value(CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 2));
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_fixed_array_base(CodeStubAssembler::extract_fixed_array::<IntPtrT>(
+            TNode::from_t_node_fixed_array_base(CodeStubAssembler::extract_fixed_array(
                 m,
-                CodeAssembler::parameter_fixed_array_base(
+                CodeAssembler::parameter::<FixedArrayBase>(
                     m as *mut CodeAssembler,
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_30_VALUE.p() }),
@@ -11298,14 +10854,14 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_constant() {
                 constant_2,
                 optional::<TNode<IntPtrT>>::from_nullopt_t(NULLOPT),
                 flags,
-                std::ptr::null_mut::<TypedCodeAssemblerVariable<BoolT>>(),
-                optional::<TNode<Int32T>>::from_nullopt_t(NULLOPT),
+                ptr::null_mut(),
+                optional::from_nullopt_t(NULLOPT),
             )),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -11319,17 +10875,16 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_constant() {
         1,
         Smi::from_int(1234),
     );
-    let result_raw = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_fixed_array_fixed_array(ft, source).to_handle_checked(),
-    );
-    let result = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(result_raw.deref_object());
+    let result_raw =
+        DirectHandle::from_handle(FunctionTester::call_with_arg1_fixed_array(ft, source).to_handle_checked());
+    let result = cast::<FixedArray, Object, _, Tagged<FixedArray>>(result_raw.deref_object());
     check_eq_2!(
         2,
         *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(result.arrow() as *const FixedArrayBase)),
         c"2u == result->length().value()"
     );
     check_eq!(
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
             result.arrow() as *const TaggedArrayBase<FixedArray, Object>,
             0
         ))
@@ -11358,7 +10913,7 @@ pub unsafe fn start_register_test_extract_fixed_array_simple_int_ptr_constant() 
         c"ExtractFixedArraySimpleIntPtrConstant".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE_INT_PTR_CONSTANT.p());
@@ -11377,15 +10932,13 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_constant_no_doubles() {
     );
     {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-        let constant_1 =
-            optional::<TNode<IntPtrT>>::from_v(CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 1));
-        let constant_2 =
-            optional::<TNode<IntPtrT>>::from_v(CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 2));
+        let constant_1 = optional::from_value(CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 1));
+        let constant_2 = optional::from_value(CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 2));
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_fixed_array_base(CodeStubAssembler::extract_fixed_array::<IntPtrT>(
+            TNode::from_t_node_fixed_array_base(CodeStubAssembler::extract_fixed_array(
                 m,
-                CodeAssembler::parameter_fixed_array_base(
+                CodeAssembler::parameter::<FixedArrayBase>(
                     m as *mut CodeAssembler,
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_160_VALUE.p() }),
@@ -11393,15 +10946,15 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_constant_no_doubles() {
                 constant_1,
                 constant_2,
                 optional::<TNode<IntPtrT>>::from_nullopt_t(NULLOPT),
-                Flags::<i32, i32, i32>::from_flag(extract_fixed_array_flag::FIXED_ARRAYS),
-                std::ptr::null_mut::<TypedCodeAssemblerVariable<BoolT>>(),
-                optional::<TNode<Int32T>>::from_nullopt_t(NULLOPT),
+                Flags::from_flag(extract_fixed_array_flag::FIXED_ARRAYS),
+                ptr::null_mut(),
+                optional::from_nullopt_t(NULLOPT),
             )),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -11415,17 +10968,16 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_constant_no_doubles() {
         1,
         Smi::from_int(1234),
     );
-    let result_raw = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_fixed_array_fixed_array(ft, source).to_handle_checked(),
-    );
-    let result = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(result_raw.deref_object());
+    let result_raw =
+        DirectHandle::from_handle(FunctionTester::call_with_arg1_fixed_array(ft, source).to_handle_checked());
+    let result = cast::<FixedArray, Object, _, Tagged<FixedArray>>(result_raw.deref_object());
     check_eq_2!(
         2,
         *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(result.arrow() as *const FixedArrayBase)),
         c"2u == result->length().value()"
     );
     check_eq!(
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
             result.arrow() as *const TaggedArrayBase<FixedArray, Object>,
             0
         ))
@@ -11455,7 +11007,7 @@ pub unsafe fn start_register_test_extract_fixed_array_simple_int_ptr_constant_no
         c"ExtractFixedArraySimpleIntPtrConstantNoDoubles".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE_INT_PTR_CONSTANT_NO_DOUBLES.p());
@@ -11474,17 +11026,17 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_parameters() {
     );
     {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-        let p1_untagged = optional::<TNode<IntPtrT>>::from_v(CodeStubAssembler::smi_untag(
+        let p1_untagged = optional::from_value(CodeStubAssembler::smi_untag(
             m,
-            CodeAssembler::parameter::<Smi>(
+            CodeAssembler::parameter_2::<Smi>(
                 m as *mut CodeAssembler,
                 2,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_19_VALUE.p() }),
             ),
         ));
-        let p2_untagged = optional::<TNode<IntPtrT>>::from_v(CodeStubAssembler::smi_untag(
+        let p2_untagged = optional::from_value(CodeStubAssembler::smi_untag(
             m,
-            CodeAssembler::parameter::<Smi>(
+            CodeAssembler::parameter_2::<Smi>(
                 m as *mut CodeAssembler,
                 3,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_148_VALUE.p() }),
@@ -11492,9 +11044,9 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_parameters() {
         ));
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_fixed_array_base(CodeStubAssembler::extract_fixed_array::<IntPtrT>(
+            TNode::from_t_node_fixed_array_base(CodeStubAssembler::extract_fixed_array(
                 m,
-                CodeAssembler::parameter_fixed_array_base(
+                CodeAssembler::parameter::<FixedArrayBase>(
                     m as *mut CodeAssembler,
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_62_VALUE.p() }),
@@ -11502,15 +11054,15 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_parameters() {
                 p1_untagged,
                 p2_untagged,
                 optional::<TNode<IntPtrT>>::from_nullopt_t(NULLOPT),
-                Flags::<i32, i32, i32>::from_flag(extract_fixed_array_flag::ALL_FIXED_ARRAYS),
-                std::ptr::null_mut::<TypedCodeAssemblerVariable<BoolT>>(),
-                optional::<TNode<Int32T>>::from_nullopt_t(NULLOPT),
+                Flags::from_flag(extract_fixed_array_flag::ALL_FIXED_ARRAYS),
+                ptr::null_mut(),
+                optional::from_nullopt_t(NULLOPT),
             )),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -11524,8 +11076,8 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_parameters() {
         1,
         Smi::from_int(1234),
     );
-    let result_raw = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_fixed_array_smi(
+    let result_raw = DirectHandle::from_handle(
+        FunctionTester::call_with_arg1_with_2_args_fixed_array(
             ft,
             source,
             Handle::<Smi>::with_object_smi(Smi::from_int(1), isolate),
@@ -11533,14 +11085,14 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_parameters() {
         )
         .to_handle_checked(),
     );
-    let result = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(result_raw.deref_object());
+    let result = cast::<FixedArray, Object, _, Tagged<FixedArray>>(result_raw.deref_object());
     check_eq_2!(
         2,
         *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(result.arrow() as *const FixedArrayBase)),
         c"2u == result->length().value()"
     );
     check_eq!(
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
             result.arrow() as *const TaggedArrayBase<FixedArray, Object>,
             0
         ))
@@ -11555,7 +11107,7 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_parameters() {
         )),
         c"IsTheHole(result->get(1))"
     );
-    let source_double = cast::<Handle<FixedArrayBase>, Handle<FixedDoubleArray>, FixedDoubleArray, FixedArrayBase>(
+    let source_double = cast::<FixedDoubleArray, FixedArrayBase, _, Handle<FixedDoubleArray>>(
         FactoryBase::<Factory>::new_fixed_double_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             5,
@@ -11567,8 +11119,8 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_parameters() {
     FixedDoubleArray::set(source_double.arrow().arrow(), 2, 12.0);
     FixedDoubleArray::set(source_double.arrow().arrow(), 3, 13.0);
     FixedDoubleArray::set(source_double.arrow().arrow(), 4, 14.0);
-    let double_result_raw = DirectHandle::<Object>::from_handle(
-        FunctionTester::call_with_arg1_fixed_double_array(
+    let double_result_raw = DirectHandle::from_handle(
+        FunctionTester::call_with_arg1_with_2_args_fixed_double_array(
             ft,
             source_double,
             Handle::<Smi>::with_object_smi(Smi::from_int(1), isolate),
@@ -11576,8 +11128,7 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_parameters() {
         )
         .to_handle_checked(),
     );
-    let double_result =
-        cast::<TaggedObject, Tagged<FixedDoubleArray>, FixedDoubleArray, Object>(double_result_raw.deref_object());
+    let double_result = cast::<FixedDoubleArray, Object, _, Tagged<FixedDoubleArray>>(double_result_raw.deref_object());
     check_eq_2!(
         2,
         *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(double_result.arrow() as *const FixedArrayBase)),
@@ -11601,7 +11152,7 @@ pub unsafe fn start_register_test_extract_fixed_array_simple_int_ptr_parameters(
         c"ExtractFixedArraySimpleIntPtrParameters".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE_INT_PTR_PARAMETERS.p());
@@ -11646,17 +11197,17 @@ pub unsafe fn test_single_input_phi_elimination() {
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        TypedCodeAssemblerVariable::<Smi>::assign(
+        TypedCodeAssemblerVariable::assign(
             temp1,
-            CodeAssembler::parameter::<Smi>(
+            CodeAssembler::parameter_2::<Smi>(
                 m as *mut CodeAssembler,
                 1,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_59_VALUE.p() }),
             ),
         );
-        TypedCodeAssemblerVariable::<Smi>::assign(
+        TypedCodeAssemblerVariable::assign(
             temp2,
-            CodeAssembler::parameter::<Smi>(
+            CodeAssembler::parameter_2::<Smi>(
                 m as *mut CodeAssembler,
                 1,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_136_VALUE.p() }),
@@ -11664,14 +11215,14 @@ pub unsafe fn test_single_input_phi_elimination() {
         );
         CodeAssembler::branch_integral_t(
             m as *mut CodeAssembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionHeapObject>::from_t_node_object(CodeAssembler::parameter_object(
+                TNode::from_t_node_object(CodeAssembler::parameter::<Object>(
                     m as *mut CodeAssembler,
                     0,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_151_VALUE.p() }),
                 )),
-                TNode::<UnionHeapObject>::from_t_node_object(CodeAssembler::parameter_object(
+                TNode::from_t_node_object(CodeAssembler::parameter::<Object>(
                     m as *mut CodeAssembler,
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_161_VALUE.p() }),
@@ -11683,17 +11234,17 @@ pub unsafe fn test_single_input_phi_elimination() {
             BranchHint::None,
         );
         CodeStubAssembler::bind(m, temp_label);
-        TypedCodeAssemblerVariable::<Smi>::assign(
+        TypedCodeAssemblerVariable::assign(
             temp1,
-            CodeAssembler::parameter::<Smi>(
+            CodeAssembler::parameter_2::<Smi>(
                 m as *mut CodeAssembler,
                 2,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_39_VALUE.p() }),
             ),
         );
-        TypedCodeAssemblerVariable::<Smi>::assign(
+        TypedCodeAssemblerVariable::assign(
             temp2,
-            CodeAssembler::parameter::<Smi>(
+            CodeAssembler::parameter_2::<Smi>(
                 m as *mut CodeAssembler,
                 2,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_106_VALUE.p() }),
@@ -11703,15 +11254,15 @@ pub unsafe fn test_single_input_phi_elimination() {
         CodeStubAssembler::bind(m, end_label);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            CodeAssembler::unchecked_cast_t_node::<Smi, Object>(
+            CodeAssembler::unchecked_cast_t_node::<Object, _>(
                 m as *mut CodeAssembler,
-                TypedCodeAssemblerVariable::<Smi>::value(temp1),
+                TypedCodeAssemblerVariable::<Smi>::value_smi(temp1),
             ),
         );
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -11731,7 +11282,7 @@ pub unsafe fn start_register_test_single_input_phi_elimination() {
         c"SingleInputPhiElimination".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_SINGLE_INPUT_PHI_ELIMINATION.p());
@@ -11752,15 +11303,15 @@ pub unsafe fn test_is_double_elements_kind() {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(ft_tester)));
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_from_int32(
+            TNode::from_t_node_smi(CodeStubAssembler::smi_from_int32(
                 m,
-                CodeAssembler::unchecked_cast_t_node::<BoolT, Int32T>(
+                CodeAssembler::unchecked_cast_t_node::<Int32T, _>(
                     m as *mut CodeAssembler,
                     CodeStubAssembler::is_double_elements_kind_int32_t(
                         m,
                         CodeStubAssembler::smi_to_int32(
                             m,
-                            CodeAssembler::parameter::<Smi>(
+                            CodeAssembler::parameter_2::<Smi>(
                                 m as *mut CodeAssembler,
                                 1,
                                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_140_VALUE.p() }),
@@ -11773,14 +11324,14 @@ pub unsafe fn test_is_double_elements_kind() {
     }
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(ft_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(ft_tester)),
             num_params
         )
     );
-    check_eq!(cast::<Handle<Object>, Handle<Smi>, Smi, Object>(FunctionTester::call_with_arg1_smi(ft, Handle::<Smi>::with_object_smi(Smi::from_int(ElementsKind::PACKED_DOUBLE_ELEMENTS as i32), isolate)).to_handle_checked()).deref_smi().value(), 1, c"(*Cast<Smi>(ft.Call(Handle<Smi>(Smi::FromInt(PACKED_DOUBLE_ELEMENTS), isolate)) .ToHandleChecked())) .value() == 1");
-    check_eq!(cast::<Handle<Object>, Handle<Smi>, Smi, Object>(FunctionTester::call_with_arg1_smi(ft, Handle::<Smi>::with_object_smi(Smi::from_int(ElementsKind::HOLEY_DOUBLE_ELEMENTS as i32), isolate)).to_handle_checked()).deref_smi().value(), 1, c"(*Cast<Smi>(ft.Call(Handle<Smi>(Smi::FromInt(HOLEY_DOUBLE_ELEMENTS), isolate)) .ToHandleChecked())) .value() == 1");
+    check_eq!(cast::<Smi, Object, _, Handle<Smi>>(FunctionTester::call_with_arg1_smi(ft, Handle::<Smi>::with_object_smi(Smi::from_int(ElementsKind::PACKED_DOUBLE_ELEMENTS as i32), isolate)).to_handle_checked()).deref_smi().value(), 1, c"(*Cast<Smi>(ft.Call(Handle<Smi>(Smi::FromInt(PACKED_DOUBLE_ELEMENTS), isolate)) .ToHandleChecked())) .value() == 1");
+    check_eq!(cast::<Smi, Object, _, Handle<Smi>>(FunctionTester::call_with_arg1_smi(ft, Handle::<Smi>::with_object_smi(Smi::from_int(ElementsKind::HOLEY_DOUBLE_ELEMENTS as i32), isolate)).to_handle_checked()).deref_smi().value(), 1, c"(*Cast<Smi>(ft.Call(Handle<Smi>(Smi::FromInt(HOLEY_DOUBLE_ELEMENTS), isolate)) .ToHandleChecked())) .value() == 1");
     check_eq!(
-        cast::<Handle<Object>, Handle<Smi>, Smi, Object>(
+        cast::<Smi, Object, _, Handle<Smi>>(
             FunctionTester::call_with_arg1_smi(
                 ft,
                 Handle::<Smi>::with_object_smi(Smi::from_int(ElementsKind::HOLEY_ELEMENTS as i32), isolate)
@@ -11793,7 +11344,7 @@ pub unsafe fn test_is_double_elements_kind() {
         c"(*Cast<Smi>(ft.Call(Handle<Smi>(Smi::FromInt(HOLEY_ELEMENTS), isolate)) .ToHandleChecked())) .value() == 0"
     );
     check_eq!(
-        cast::<Handle<Object>, Handle<Smi>, Smi, Object>(
+        cast::<Smi, Object, _, Handle<Smi>>(
             FunctionTester::call_with_arg1_smi(
                 ft,
                 Handle::<Smi>::with_object_smi(Smi::from_int(ElementsKind::PACKED_ELEMENTS as i32), isolate)
@@ -11805,9 +11356,9 @@ pub unsafe fn test_is_double_elements_kind() {
         0,
         c"(*Cast<Smi>(ft.Call(Handle<Smi>(Smi::FromInt(PACKED_ELEMENTS), isolate)) .ToHandleChecked())) .value() == 0"
     );
-    check_eq!(cast::<Handle<Object>, Handle<Smi>, Smi, Object>(FunctionTester::call_with_arg1_smi(ft, Handle::<Smi>::with_object_smi(Smi::from_int(ElementsKind::PACKED_SMI_ELEMENTS as i32), isolate)).to_handle_checked()).deref_smi().value(), 0, c"(*Cast<Smi>( ft.Call(Handle<Smi>(Smi::FromInt(PACKED_SMI_ELEMENTS), isolate)) .ToHandleChecked())) .value() == 0");
-    check_eq!(cast::<Handle<Object>, Handle<Smi>, Smi, Object>(FunctionTester::call_with_arg1_smi(ft, Handle::<Smi>::with_object_smi(Smi::from_int(ElementsKind::HOLEY_SMI_ELEMENTS as i32), isolate)).to_handle_checked()).deref_smi().value(), 0, c"(*Cast<Smi>( ft.Call(Handle<Smi>(Smi::FromInt(HOLEY_SMI_ELEMENTS), isolate)) .ToHandleChecked())) .value() == 0");
-    check_eq!(cast::<Handle<Object>, Handle<Smi>, Smi, Object>(FunctionTester::call_with_arg1_smi(ft, Handle::<Smi>::with_object_smi(Smi::from_int(ElementsKind::DICTIONARY_ELEMENTS as i32), isolate)).to_handle_checked()).deref_smi().value(), 0, c"(*Cast<Smi>( ft.Call(Handle<Smi>(Smi::FromInt(DICTIONARY_ELEMENTS), isolate)) .ToHandleChecked())) .value() == 0");
+    check_eq!(cast::<Smi, Object, _, Handle<Smi>>(FunctionTester::call_with_arg1_smi(ft, Handle::<Smi>::with_object_smi(Smi::from_int(ElementsKind::PACKED_SMI_ELEMENTS as i32), isolate)).to_handle_checked()).deref_smi().value(), 0, c"(*Cast<Smi>( ft.Call(Handle<Smi>(Smi::FromInt(PACKED_SMI_ELEMENTS), isolate)) .ToHandleChecked())) .value() == 0");
+    check_eq!(cast::<Smi, Object, _, Handle<Smi>>(FunctionTester::call_with_arg1_smi(ft, Handle::<Smi>::with_object_smi(Smi::from_int(ElementsKind::HOLEY_SMI_ELEMENTS as i32), isolate)).to_handle_checked()).deref_smi().value(), 0, c"(*Cast<Smi>( ft.Call(Handle<Smi>(Smi::FromInt(HOLEY_SMI_ELEMENTS), isolate)) .ToHandleChecked())) .value() == 0");
+    check_eq!(cast::<Smi, Object, _, Handle<Smi>>(FunctionTester::call_with_arg1_smi(ft, Handle::<Smi>::with_object_smi(Smi::from_int(ElementsKind::DICTIONARY_ELEMENTS as i32), isolate)).to_handle_checked()).deref_smi().value(), 0, c"(*Cast<Smi>( ft.Call(Handle<Smi>(Smi::FromInt(DICTIONARY_ELEMENTS), isolate)) .ToHandleChecked())) .value() == 0");
 }
 
 #[cfg(feature = "cctest")]
@@ -11822,7 +11373,7 @@ pub unsafe fn start_register_test_is_double_elements_kind() {
         c"IsDoubleElementsKind".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_IS_DOUBLE_ELEMENTS_KIND.p());
@@ -11846,7 +11397,7 @@ pub unsafe fn test_call_jump_builtin(mode: CallJumpMode, builtin_call_jump_mode:
         )
     );
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-    let str_ = CodeAssembler::parameter_string(
+    let str_ = CodeAssembler::parameter::<String>(
         m as *mut CodeAssembler,
         1,
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_53_VALUE.p() }),
@@ -11856,19 +11407,20 @@ pub unsafe fn test_call_jump_builtin(mode: CallJumpMode, builtin_call_jump_mode:
     if matches!(mode, CallJumpMode::Call) {
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            CodeAssembler::call_builtin::<String, Smi, Object>(
+            CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
                 m as *mut CodeAssembler,
                 builtin::StringRepeat,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 str_,
                 index,
             ),
         );
     } else {
-        CodeAssembler::tail_call_builtin_builtin::<String, Smi>(
+        rt::dcheck!(matches!(mode, CallJumpMode::TailCall));
+        CodeAssembler::tail_call_builtin_with_2_args(
             m as *mut CodeAssembler,
             builtin::StringRepeat,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             str_,
             index,
         );
@@ -11878,10 +11430,7 @@ pub unsafe fn test_call_jump_builtin(mode: CallJumpMode, builtin_call_jump_mode:
     options.isolate_independent_code = false;
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code_with_options(
-                asm_tester,
-                &raw const options
-            )),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code_with_options(asm_tester, &raw const options)),
             num_params
         )
     );
@@ -11889,10 +11438,8 @@ pub unsafe fn test_call_jump_builtin(mode: CallJumpMode, builtin_call_jump_mode:
     check!(
         String::equals_isolate(
             isolate,
-            DirectHandle::<String>::from_handle(CcTest::make_string(c"abcdefabcdef".as_ptr())),
-            DirectHandle::<String>::from_handle(cast::<Handle<Object>, Handle<String>, String, Object>(
-                result.to_handle_checked()
-            ))
+            DirectHandle::from_handle(CcTest::make_string(c"abcdefabcdef".as_ptr())),
+            DirectHandle::from_handle(cast::<String, Object, _, Handle<String>>(result.to_handle_checked()))
         ),
         c"String::Equals(isolate, CcTest::MakeString(\"abcdefabcdef\"), Cast<String>(result.ToHandleChecked()))"
     );
@@ -11915,7 +11462,7 @@ pub unsafe fn start_register_test_test_call_builtin_absolute() {
         c"TestCallBuiltinAbsolute".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_TEST_CALL_BUILTIN_ABSOLUTE.p());
@@ -11938,7 +11485,7 @@ pub unsafe fn start_register_test_test_call_builtin_pc_relative() {
         c"TestCallBuiltinPCRelative".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_TEST_CALL_BUILTIN_PC_RELATIVE.p());
@@ -11961,7 +11508,7 @@ pub unsafe fn start_register_test_test_call_builtin_indirect() {
         c"TestCallBuiltinIndirect".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_TEST_CALL_BUILTIN_INDIRECT.p());
@@ -11984,7 +11531,7 @@ pub unsafe fn start_register_test_test_tail_call_builtin_absolute() {
         c"TestTailCallBuiltinAbsolute".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_TEST_TAIL_CALL_BUILTIN_ABSOLUTE.p());
@@ -12007,7 +11554,7 @@ pub unsafe fn start_register_test_test_tail_call_builtin_pc_relative() {
         c"TestTailCallBuiltinPCRelative".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_TEST_TAIL_CALL_BUILTIN_PC_RELATIVE.p());
@@ -12030,7 +11577,7 @@ pub unsafe fn start_register_test_test_tail_call_builtin_indirect() {
         c"TestTailCallBuiltinIndirect".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_TEST_TAIL_CALL_BUILTIN_INDIRECT.p());
@@ -12041,7 +11588,7 @@ pub unsafe fn test_instruction_scheduling_caller_saved_registers() {
     // This is a regression test for v8:9775, where TF's instruction scheduler
     // incorrectly moved pure operations in between an ArchSaveCallerRegisters and
     // an ArchRestoreCallerRegisters instruction.
-    let old_turbo_instruction_scheduling = V8_FLAGS.turbo_instruction_scheduling.to_bool();
+    let old_turbo_instruction_scheduling = V8_FLAGS.turbo_instruction_scheduling.to_value();
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).turbo_instruction_scheduling, true);
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -12055,7 +11602,7 @@ pub unsafe fn test_instruction_scheduling_caller_saved_registers() {
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     let x = CodeStubAssembler::smi_untag(
         m,
-        CodeAssembler::parameter::<Smi>(
+        CodeAssembler::parameter_2::<Smi>(
             m as *mut CodeAssembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_100_VALUE.p() }),
@@ -12067,7 +11614,7 @@ pub unsafe fn test_instruction_scheduling_caller_saved_registers() {
         CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 1),
     ));
     let isolate_ptr = CodeAssembler::external_constant(m as *mut CodeAssembler, ExternalReference::isolate_address());
-    CodeAssembler::call_c_function_with_caller_saved_registers_machine_type::<ExternalReference, Smi, Smi>(
+    CodeAssembler::call_c_function_with_caller_saved_registers_machine_type(
         m as *mut CodeAssembler,
         CodeAssembler::external_constant(
             m as *mut CodeAssembler,
@@ -12076,41 +11623,32 @@ pub unsafe fn test_instruction_scheduling_caller_saved_registers() {
         .to_node_ptr(),
         MachineType::Int32(),
         SaveFPRegsMode::Save,
-        make_pair::<MachineType, TNode<ExternalReference>>(MachineType::Pointer(), isolate_ptr),
-        make_pair::<MachineType, TNode<Smi>>(
-            MachineType::TaggedSigned(),
-            CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0),
-        ),
-        make_pair::<MachineType, TNode<Smi>>(
-            MachineType::TaggedSigned(),
-            CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0),
-        ),
+        make_pair(MachineType::Pointer(), isolate_ptr),
+        make_pair(MachineType::TaggedSigned(), CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0)),
+        make_pair(MachineType::TaggedSigned(), CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0)),
     );
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_tag(
+        TNode::from_t_node_smi(CodeStubAssembler::smi_tag(
             m,
             CodeAssembler::signed_word_t(
                 m as *mut CodeAssembler,
-                CodeAssembler::word_or_word_t(m as *mut CodeAssembler, TNode::<WordT>::from_t_node_int_ptr_t(x), y),
+                CodeAssembler::word_or_word_t(m as *mut CodeAssembler, TNode::from_t_node_int_ptr_t(x), y),
             ),
         )),
     );
     let options = AssemblerOptions::default(isolate);
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code_with_options(
-                asm_tester,
-                &raw const options
-            )),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code_with_options(asm_tester, &raw const options)),
             num_params
         )
     );
-    let input = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+    let input = Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         8.0,
     ));
-    let result = MaybeDirectHandle::<Object>::from_maybe_handle(FunctionTester::call_with_arg1_object(ft, input));
+    let result = MaybeDirectHandle::from_maybe_handle(FunctionTester::call_with_arg1_object(ft, input));
     check!(is_smi_object(result.to_handle_checked().deref_object()), c"IsSmi(*result.ToHandleChecked())");
     let _cmp = cmp_eq_impl_f64_i32(Object::number_value_object(result.to_handle_checked().deref_object()), 13);
     rt::check!(_cmp, v8_fatal, c"Object::NumberValue(*result.ToHandleChecked()) == 13");
@@ -12129,7 +11667,7 @@ pub unsafe fn start_register_test_instruction_scheduling_caller_saved_registers(
         c"InstructionSchedulingCallerSavedRegisters".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_INSTRUCTION_SCHEDULING_CALLER_SAVED_REGISTERS.p());
@@ -12158,20 +11696,20 @@ pub unsafe fn test_wasm_int32_to_heap_number() {
             );
             rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
             let arg = CodeAssembler::int32_constant(m as *mut CodeAssembler, test_value);
-            let call_result = CodeAssembler::call_builtin_object::<Int32T>(
+            let call_result = CodeAssembler::call_builtin_with_arg(
                 m as *mut CodeAssembler,
                 builtin::WasmInt32ToHeapNumber,
-                TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(m)),
+                TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(m)),
                 arg,
             );
             CodeAssembler::return_(m as *mut CodeAssembler, call_result);
             rt::object!(
                 ft = FunctionTester::construct_with_code(
-                    DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+                    DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
                     num_params
                 )
             );
-            let result = DirectHandle::<Object>::from_handle(FunctionTester::call(ft).to_handle_checked());
+            let result = DirectHandle::from_handle(FunctionTester::call(ft).to_handle_checked());
             check!(is_number(result.deref_object()), c"IsNumber(*result)");
             let expected = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -12198,7 +11736,7 @@ pub unsafe fn start_register_test_wasm_int32_to_heap_number() {
         c"WasmInt32ToHeapNumber".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_WASM_INT32_TO_HEAP_NUMBER.p());
@@ -12209,9 +11747,7 @@ pub unsafe fn number_to_int32(number: DirectHandle<Object>) -> i32 {
         return Smi::to_int(number.deref_object());
     }
     if is_heap_number(number.deref_object()) {
-        let num = HeapNumber::value(
-            cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(number.deref_object()).arrow(),
-        );
+        let num = HeapNumber::value(cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(number.deref_object()).arrow());
         return double_to_int32(num);
     }
     unreachable!()
@@ -12224,35 +11760,35 @@ pub unsafe fn test_wasm_tagged_non_smi_to_int32() {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // No Smis here; the builtin can't handle them correctly.
     let mut test_values: [Handle<Object>; 8] = [
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -0.0,
         )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             1.5,
         )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -1.5,
         )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             2.0 * SMI_MAX_VALUE as f64,
         )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             2.0 * SMI_MIN_VALUE as f64,
         )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             f64::INFINITY,
         )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -f64::INFINITY,
         )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -f64::NAN,
         )),
@@ -12267,7 +11803,7 @@ pub unsafe fn test_wasm_tagged_non_smi_to_int32() {
     );
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     let context = CodeAssembler::get_js_context_parameter(m as *mut CodeAssembler);
-    let arg = CodeAssembler::parameter_object(
+    let arg = CodeAssembler::parameter::<Object>(
         m as *mut CodeAssembler,
         1,
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_127_VALUE.p() }),
@@ -12275,21 +11811,21 @@ pub unsafe fn test_wasm_tagged_non_smi_to_int32() {
     let mut result: i32 = 0;
     let base =
         CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, &raw mut result as usize as isize).to_node_ptr();
-    let value = CodeAssembler::call_builtin_object::<Object>(
+    let value = CodeAssembler::call_builtin_with_arg(
         m as *mut CodeAssembler,
         builtin::WasmTaggedNonSmiToInt32,
-        TNode::<Object>::from_t_node_context(context),
+        TNode::from_t_node_context(context),
         arg,
     )
     .to_node_ptr();
     CodeAssembler::store_no_write_barrier(m as *mut CodeAssembler, MachineRepresentation::Word32, base, value);
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
+        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -12297,7 +11833,7 @@ pub unsafe fn test_wasm_tagged_non_smi_to_int32() {
     while i < arraysize!(test_values) {
         let test_value = *(&raw mut test_values as *mut Handle<Object>).add(i);
         FunctionTester::call_with_arg1_object(ft, test_value);
-        let expected = number_to_int32(DirectHandle::<Object>::from_handle(test_value));
+        let expected = number_to_int32(DirectHandle::from_handle(test_value));
         check_eq!(result, expected, c"result == expected");
         i += 1;
     }
@@ -12315,7 +11851,7 @@ pub unsafe fn start_register_test_wasm_tagged_non_smi_to_int32() {
         c"WasmTaggedNonSmiToInt32".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_WASM_TAGGED_NON_SMI_TO_INT32.p());
@@ -12345,20 +11881,20 @@ pub unsafe fn test_wasm_float32_to_number() {
             );
             rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
             let arg = CodeAssembler::float32_constant(m as *mut CodeAssembler, test_value);
-            let call_result = CodeAssembler::call_builtin_object::<Float32T>(
+            let call_result = CodeAssembler::call_builtin_with_arg(
                 m as *mut CodeAssembler,
                 builtin::WasmFloat32ToNumber,
-                TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(m)),
+                TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(m)),
                 arg,
             );
             CodeAssembler::return_(m as *mut CodeAssembler, call_result);
             rt::object!(
                 ft = FunctionTester::construct_with_code(
-                    DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+                    DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
                     num_params
                 )
             );
-            let result = DirectHandle::<Object>::from_handle(FunctionTester::call(ft).to_handle_checked());
+            let result = DirectHandle::from_handle(FunctionTester::call(ft).to_handle_checked());
             check!(is_number(result.deref_object()), c"IsNumber(*result)");
             let expected = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -12387,7 +11923,7 @@ pub unsafe fn start_register_test_wasm_float32_to_number() {
         c"WasmFloat32ToNumber".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_WASM_FLOAT32_TO_NUMBER.p());
@@ -12417,20 +11953,20 @@ pub unsafe fn test_wasm_float64_to_number() {
             );
             rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
             let arg = CodeAssembler::float64_constant(m as *mut CodeAssembler, test_value);
-            let call_result = CodeAssembler::call_builtin_object::<Float64T>(
+            let call_result = CodeAssembler::call_builtin_with_arg(
                 m as *mut CodeAssembler,
                 builtin::WasmFloat64ToNumber,
-                TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(m)),
+                TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(m)),
                 arg,
             );
             CodeAssembler::return_(m as *mut CodeAssembler, call_result);
             rt::object!(
                 ft = FunctionTester::construct_with_code(
-                    DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+                    DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
                     num_params
                 )
             );
-            let result = DirectHandle::<Object>::from_handle(FunctionTester::call(ft).to_handle_checked());
+            let result = DirectHandle::from_handle(FunctionTester::call(ft).to_handle_checked());
             check!(is_number(result.deref_object()), c"IsNumber(*result)");
             let expected = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -12459,7 +11995,7 @@ pub unsafe fn start_register_test_wasm_float64_to_number() {
         c"WasmFloat64ToNumber".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_WASM_FLOAT64_TO_NUMBER.p());
@@ -12470,9 +12006,7 @@ pub unsafe fn number_to_float64(number: DirectHandle<Object>) -> f64 {
         return Smi::to_int(number.deref_object()) as f64;
     }
     if is_heap_number(number.deref_object()) {
-        return HeapNumber::value(
-            cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(number.deref_object()).arrow(),
-        );
+        return HeapNumber::value(cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(number.deref_object()).arrow());
     }
     unreachable!()
 }
@@ -12486,40 +12020,40 @@ pub unsafe fn test_wasm_tagged_to_float64() {
     // Test some non-Smis.
     // Integer Overflows on platforms with 32 bit Smis.
     let mut test_values: [Handle<Object>; 13] = [
-        Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(1), isolate)),
-        Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(0), isolate)),
-        Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(-1), isolate)),
-        Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(SMI_MAX_VALUE), isolate)),
-        Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(SMI_MIN_VALUE), isolate)),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(1), isolate)),
+        Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(0), isolate)),
+        Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(-1), isolate)),
+        Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(SMI_MAX_VALUE), isolate)),
+        Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(SMI_MIN_VALUE), isolate)),
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -0.0,
         )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             1.5,
         )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -1.5,
         )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             (2 * SMI_MAX_VALUE) as f64,
         )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             (2 * SMI_MIN_VALUE) as f64,
         )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             f64::INFINITY,
         )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -f64::INFINITY,
         )),
-        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -f64::NAN,
         )),
@@ -12534,7 +12068,7 @@ pub unsafe fn test_wasm_tagged_to_float64() {
     );
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     let context = CodeAssembler::get_js_context_parameter(m as *mut CodeAssembler);
-    let arg = CodeAssembler::parameter_object(
+    let arg = CodeAssembler::parameter::<Object>(
         m as *mut CodeAssembler,
         1,
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_144_VALUE.p() }),
@@ -12542,21 +12076,21 @@ pub unsafe fn test_wasm_tagged_to_float64() {
     let mut result: f64 = 0.0;
     let base =
         CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, &raw mut result as usize as isize).to_node_ptr();
-    let value = CodeAssembler::call_builtin_object::<Object>(
+    let value = CodeAssembler::call_builtin_with_arg(
         m as *mut CodeAssembler,
         builtin::WasmTaggedToFloat64,
-        TNode::<Object>::from_t_node_context(context),
+        TNode::from_t_node_context(context),
         arg,
     )
     .to_node_ptr();
     CodeAssembler::store_no_write_barrier(m as *mut CodeAssembler, MachineRepresentation::Float64, base, value);
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
+        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
@@ -12564,7 +12098,7 @@ pub unsafe fn test_wasm_tagged_to_float64() {
     while i < arraysize!(test_values) {
         let test_value = *(&raw mut test_values as *mut Handle<Object>).add(i);
         FunctionTester::call_with_arg1_object(ft, test_value);
-        let expected = number_to_float64(DirectHandle::<Object>::from_handle(test_value));
+        let expected = number_to_float64(DirectHandle::from_handle(test_value));
         if isnan_f64(expected) {
             check!(isnan_f64(result), c"std::isnan(result)");
         } else {
@@ -12587,7 +12121,7 @@ pub unsafe fn start_register_test_wasm_tagged_to_float64() {
         c"WasmTaggedToFloat64".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_WASM_TAGGED_TO_FLOAT64.p());
@@ -12613,9 +12147,9 @@ pub unsafe fn test_smi_untag_left_shift_optimization() {
     ));
     let optimized = CodeAssembler::word_shl_word_t_i32(
         m as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::bitcast_tagged_to_word_for_tag_and_smi_bits(
+        TNode::from_t_node_int_ptr_t(CodeAssembler::bitcast_tagged_to_word_for_tag_and_smi_bits(
             m as *mut CodeAssembler,
-            TNode::<UnionHeapObject>::from_t_node_tagged_index(param),
+            TNode::from_t_node_tagged_index(param),
         )),
         3 - SMI_TAG_SIZE,
     );
@@ -12626,15 +12160,12 @@ pub unsafe fn test_smi_untag_left_shift_optimization() {
     );
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
+        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
     );
     let options = AssemblerOptions::default(isolate);
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code_with_options(
-                asm_tester,
-                &raw const options
-            )),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code_with_options(asm_tester, &raw const options)),
             num_params
         )
     );
@@ -12652,7 +12183,7 @@ pub unsafe fn start_register_test_smi_untag_left_shift_optimization() {
         c"SmiUntagLeftShiftOptimization".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_SMI_UNTAG_LEFT_SHIFT_OPTIMIZATION.p());
@@ -12664,10 +12195,12 @@ pub unsafe fn test_unsigned_smi_shift_left() {
     rt::object!(asm_tester = CodeAssemblerTester::construct(isolate, c"test".as_ptr()));
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     let shift_bits = BIT_FIELD_SHIFT_8;
-    let base: i32 = 1 << (SMI_VALUE_SIZE - shift_bits - 1);
-    let target =
-        if smi_values_are32_bits() { (base << shift_bits) as u32 } else { ((base << shift_bits) | i32::MIN) as u32 }
-            as i32;
+    let base: i32 = 1i32.wrapping_shl(SMI_VALUE_SIZE.wrapping_sub(shift_bits).wrapping_sub(1) as u32);
+    let target = if smi_values_are32_bits() {
+        base.wrapping_shl(shift_bits as u32) as u32
+    } else {
+        (base.wrapping_shl(shift_bits as u32) | i32::MIN) as u32
+    } as i32;
     let a = CodeAssembler::smi_constant_smi(m as *mut CodeAssembler, Smi::from_int(base));
     let enum_index = CodeStubAssembler::unsigned_smi_shl(m, a, shift_bits);
     let raw = CodeStubAssembler::truncate_int_ptr_to_int32(m, CodeStubAssembler::smi_untag(m, enum_index));
@@ -12676,17 +12209,17 @@ pub unsafe fn test_unsigned_smi_shift_left() {
         m,
         CodeAssembler::word32_equal_word32_t(
             m as *mut CodeAssembler,
-            TNode::<Word32T>::from_t_node_int32_t(raw),
-            TNode::<Word32T>::from_t_node_int32_t(expected),
+            TNode::from_t_node_int32_t(raw),
+            TNode::from_t_node_int32_t(expected),
         ),
     );
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
+        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             0
         )
     );
@@ -12705,7 +12238,7 @@ pub unsafe fn start_register_test_unsigned_smi_shift_left() {
         c"UnsignedSmiShiftLeft".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_UNSIGNED_SMI_SHIFT_LEFT.p());
@@ -12727,23 +12260,23 @@ pub unsafe fn test_smi_untag_comparison_optimization() {
     let b = CodeAssembler::unchecked_parameter::<Smi>(m as *mut CodeAssembler, 1);
     let unoptimized = CodeAssembler::uint_ptr_less_than(
         m as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(m, a)),
-        TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(m, b)),
+        TNode::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(m, a)),
+        TNode::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(m, b)),
     );
     let optimized = CodeAssembler::uint32_less_than(
         m as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::truncate_int_ptr_to_int32(
+        TNode::from_t_node_int32_t(CodeStubAssembler::truncate_int_ptr_to_int32(
             m,
             CodeAssembler::bitcast_tagged_to_word_for_tag_and_smi_bits(
                 m as *mut CodeAssembler,
-                TNode::<UnionHeapObject>::from_t_node_smi(a),
+                TNode::from_t_node_smi(a),
             ),
         )),
-        TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::truncate_int_ptr_to_int32(
+        TNode::from_t_node_int32_t(CodeStubAssembler::truncate_int_ptr_to_int32(
             m,
             CodeAssembler::bitcast_tagged_to_word_for_tag_and_smi_bits(
                 m as *mut CodeAssembler,
-                TNode::<UnionHeapObject>::from_t_node_smi(b),
+                TNode::from_t_node_smi(b),
             ),
         )),
     );
@@ -12751,22 +12284,19 @@ pub unsafe fn test_smi_untag_comparison_optimization() {
         m as *mut CodeAssembler,
         CodeAssembler::word32_equal_word32_t(
             m as *mut CodeAssembler,
-            TNode::<Word32T>::from_t_node(unoptimized),
-            TNode::<Word32T>::from_t_node(optimized),
+            TNode::from_t_node(unoptimized),
+            TNode::from_t_node(optimized),
         ),
         c"unknown position".as_ptr(),
     );
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
+        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
     );
     let options = AssemblerOptions::default(isolate);
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code_with_options(
-                asm_tester,
-                &raw const options
-            )),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code_with_options(asm_tester, &raw const options)),
             num_params
         )
     );
@@ -12784,7 +12314,7 @@ pub unsafe fn start_register_test_smi_untag_comparison_optimization() {
         c"SmiUntagComparisonOptimization".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_SMI_UNTAG_COMPARISON_OPTIMIZATION.p());
@@ -12797,7 +12327,7 @@ pub unsafe fn test_pop_count() {
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     rt::scoped!(
         VectorU32PairI32,
-        test_cases = VectorU32PairI32::from_initializer_list_initializer_list_4(initializer_list::of(&[
+        test_cases = VectorU32PairI32::from_initializer_list_initializer_list_3(initializer_list::of(&[
             pair::<u32, i32>::with_u1_i32_i32(0, 0),
             pair::<u32, i32>::with_u1_i32_i32(1, 1),
             pair::<u32, i32>::with_u1_i32_i32(1 << 31, 1),
@@ -12815,17 +12345,14 @@ pub unsafe fn test_pop_count() {
         let expected_pop64: i32 = 2i32.wrapping_mul(expected_pop32);
         let pop32 = CodeStubAssembler::population_count32(
             m,
-            TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::uint32_constant(m as *mut CodeAssembler, value32)),
+            TNode::from_t_node_uint32_t(CodeAssembler::uint32_constant(m as *mut CodeAssembler, value32)),
         );
         CodeStubAssembler::fast_check(
             m,
             CodeAssembler::word32_equal_word32_t(
                 m as *mut CodeAssembler,
-                TNode::<Word32T>::from_t_node_int32_t(pop32),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    m as *mut CodeAssembler,
-                    expected_pop32,
-                )),
+                TNode::from_t_node_int32_t(pop32),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, expected_pop32)),
             ),
         );
         if CodeAssembler::is64(m as *const CodeAssembler) {
@@ -12843,8 +12370,8 @@ pub unsafe fn test_pop_count() {
                 m,
                 CodeAssembler::word64_equal(
                     m as *mut CodeAssembler,
-                    TNode::<Word64T>::from_t_node_int64_t(pop64),
-                    TNode::<Word64T>::from_t_node_int64_t(CodeAssembler::int64_constant(
+                    TNode::from_t_node_int64_t(pop64),
+                    TNode::from_t_node_int64_t(CodeAssembler::int64_constant(
                         m as *mut CodeAssembler,
                         expected_pop64 as isize,
                     )),
@@ -12854,11 +12381,11 @@ pub unsafe fn test_pop_count() {
     }
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
+        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             0
         )
     );
@@ -12877,7 +12404,7 @@ pub unsafe fn start_register_test_pop_count() {
         c"PopCount".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_POP_COUNT.p());
@@ -12890,7 +12417,7 @@ pub unsafe fn test_count_trailing_zeros() {
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     rt::scoped!(
         VectorU32PairI32,
-        test_cases = VectorU32PairI32::from_initializer_list_initializer_list_4(initializer_list::of(&[
+        test_cases = VectorU32PairI32::from_initializer_list_initializer_list_3(initializer_list::of(&[
             pair::<u32, i32>::with_u1_i32_i32(1, 0),
             pair::<u32, i32>::with_u1_i32_i32(2, 1),
             pair::<u32, i32>::with_u1_i32_i32(0b0101010_0000_0000, 9),
@@ -12907,17 +12434,14 @@ pub unsafe fn test_count_trailing_zeros() {
         let expected_ctz64 = expected_ctz32.wrapping_add(32);
         let pop32 = CodeStubAssembler::count_trailing_zeros32(
             m,
-            TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::uint32_constant(m as *mut CodeAssembler, value32)),
+            TNode::from_t_node_uint32_t(CodeAssembler::uint32_constant(m as *mut CodeAssembler, value32)),
         );
         CodeStubAssembler::fast_check(
             m,
             CodeAssembler::word32_equal_word32_t(
                 m as *mut CodeAssembler,
-                TNode::<Word32T>::from_t_node_int32_t(pop32),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    m as *mut CodeAssembler,
-                    expected_ctz32,
-                )),
+                TNode::from_t_node_int32_t(pop32),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, expected_ctz32)),
             ),
         );
         if CodeAssembler::is64(m as *const CodeAssembler) {
@@ -12942,8 +12466,8 @@ pub unsafe fn test_count_trailing_zeros() {
                 m,
                 CodeAssembler::word64_equal(
                     m as *mut CodeAssembler,
-                    TNode::<Word64T>::from_t_node_int64_t(pop64_ext),
-                    TNode::<Word64T>::from_t_node_int64_t(CodeAssembler::int64_constant(
+                    TNode::from_t_node_int64_t(pop64_ext),
+                    TNode::from_t_node_int64_t(CodeAssembler::int64_constant(
                         m as *mut CodeAssembler,
                         expected_ctz32 as isize,
                     )),
@@ -12953,8 +12477,8 @@ pub unsafe fn test_count_trailing_zeros() {
                 m,
                 CodeAssembler::word64_equal(
                     m as *mut CodeAssembler,
-                    TNode::<Word64T>::from_t_node_int64_t(pop64),
-                    TNode::<Word64T>::from_t_node_int64_t(CodeAssembler::int64_constant(
+                    TNode::from_t_node_int64_t(pop64),
+                    TNode::from_t_node_int64_t(CodeAssembler::int64_constant(
                         m as *mut CodeAssembler,
                         expected_ctz64 as isize,
                     )),
@@ -12964,11 +12488,11 @@ pub unsafe fn test_count_trailing_zeros() {
     }
     CodeAssembler::return_(
         m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
+        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(m)),
     );
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             0
         )
     );
@@ -12987,7 +12511,7 @@ pub unsafe fn start_register_test_count_trailing_zeros() {
         c"CountTrailingZeros".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_COUNT_TRAILING_ZEROS.p());
@@ -13008,26 +12532,23 @@ pub unsafe fn test_int_ptr_mul_high() {
     let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, isize::MIN);
     let b = CodeStubAssembler::smi_untag(
         m,
-        CodeAssembler::parameter::<Smi>(
+        CodeAssembler::parameter_2::<Smi>(
             m as *mut CodeAssembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_86_VALUE.p() }),
         ),
     );
     let res = CodeAssembler::int_ptr_mul_high(m as *mut CodeAssembler, a, b);
-    CodeAssembler::return_(
-        m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_tag(m, res)),
-    );
+    CodeAssembler::return_(m as *mut CodeAssembler, TNode::from_t_node_smi(CodeStubAssembler::smi_tag(m, res)));
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
     check_eq!(
         -147694,
-        FunctionTester::call_checked_smi::<Smi>(ft, handle::<TaggedSmi, Smi>(Smi::from_int(295387), isolate))
+        FunctionTester::call_checked_smi::<Smi>(ft, handle::<Smi, TaggedSmi>(Smi::from_int(295387), isolate))
             .deref_smi()
             .value(),
         c"-147694 == (*ft.CallChecked<Smi>(handle(Smi::FromInt(295387), isolate))).value()"
@@ -13053,7 +12574,7 @@ pub unsafe fn start_register_test_int_ptr_mul_high() {
         c"IntPtrMulHigh".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_INT_PTR_MUL_HIGH.p());
@@ -13067,13 +12588,10 @@ pub unsafe fn test_int_ptr_mul_high_constant_foldable() {
     let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, isize::MIN);
     let b = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 295387);
     let res = CodeAssembler::int_ptr_mul_high(m as *mut CodeAssembler, a, b);
-    CodeAssembler::return_(
-        m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_tag(m, res)),
-    );
+    CodeAssembler::return_(m as *mut CodeAssembler, TNode::from_t_node_smi(CodeStubAssembler::smi_tag(m, res)));
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             0
         )
     );
@@ -13103,7 +12621,7 @@ pub unsafe fn start_register_test_int_ptr_mul_high_constant_foldable() {
         c"IntPtrMulHighConstantFoldable".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_INT_PTR_MUL_HIGH_CONSTANT_FOLDABLE.p());
@@ -13124,7 +12642,7 @@ pub unsafe fn test_uint_ptr_mul_high() {
     let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, isize::MIN);
     let b = CodeStubAssembler::smi_untag(
         m,
-        CodeAssembler::parameter::<Smi>(
+        CodeAssembler::parameter_2::<Smi>(
             m as *mut CodeAssembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_130_VALUE.p() }),
@@ -13132,25 +12650,22 @@ pub unsafe fn test_uint_ptr_mul_high() {
     );
     let res = CodeAssembler::signed_word_t(
         m as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::uint_ptr_mul_high(
+        TNode::from_t_node_uint_ptr_t(CodeAssembler::uint_ptr_mul_high(
             m as *mut CodeAssembler,
-            CodeAssembler::unsigned_word_t(m as *mut CodeAssembler, TNode::<WordT>::from_t_node_int_ptr_t(a)),
-            CodeAssembler::unsigned_word_t(m as *mut CodeAssembler, TNode::<WordT>::from_t_node_int_ptr_t(b)),
+            CodeAssembler::unsigned_word_t(m as *mut CodeAssembler, TNode::from_t_node_int_ptr_t(a)),
+            CodeAssembler::unsigned_word_t(m as *mut CodeAssembler, TNode::from_t_node_int_ptr_t(b)),
         )),
     );
-    CodeAssembler::return_(
-        m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_tag(m, res)),
-    );
+    CodeAssembler::return_(m as *mut CodeAssembler, TNode::from_t_node_smi(CodeStubAssembler::smi_tag(m, res)));
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             num_params
         )
     );
     check_eq!(
         147693,
-        FunctionTester::call_checked_smi::<Smi>(ft, handle::<TaggedSmi, Smi>(Smi::from_int(295387), isolate))
+        FunctionTester::call_checked_smi::<Smi>(ft, handle::<Smi, TaggedSmi>(Smi::from_int(295387), isolate))
             .deref_smi()
             .value(),
         c"147693 == (*ft.CallChecked<Smi>(handle(Smi::FromInt(295387), isolate))).value()"
@@ -13181,7 +12696,7 @@ pub unsafe fn start_register_test_uint_ptr_mul_high() {
         c"UintPtrMulHigh".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_UINT_PTR_MUL_HIGH.p());
@@ -13196,19 +12711,16 @@ pub unsafe fn test_uint_ptr_mul_high_constant_foldable() {
     let b = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 295387);
     let res = CodeAssembler::signed_word_t(
         m as *mut CodeAssembler,
-        TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::uint_ptr_mul_high(
+        TNode::from_t_node_uint_ptr_t(CodeAssembler::uint_ptr_mul_high(
             m as *mut CodeAssembler,
-            CodeAssembler::unsigned_word_t(m as *mut CodeAssembler, TNode::<WordT>::from_t_node_int_ptr_t(a)),
-            CodeAssembler::unsigned_word_t(m as *mut CodeAssembler, TNode::<WordT>::from_t_node_int_ptr_t(b)),
+            CodeAssembler::unsigned_word_t(m as *mut CodeAssembler, TNode::from_t_node_int_ptr_t(a)),
+            CodeAssembler::unsigned_word_t(m as *mut CodeAssembler, TNode::from_t_node_int_ptr_t(b)),
         )),
     );
-    CodeAssembler::return_(
-        m as *mut CodeAssembler,
-        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_tag(m, res)),
-    );
+    CodeAssembler::return_(m as *mut CodeAssembler, TNode::from_t_node_smi(CodeStubAssembler::smi_tag(m, res)));
     rt::object!(
         ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+            DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
             0
         )
     );
@@ -13243,7 +12755,7 @@ pub unsafe fn start_register_test_uint_ptr_mul_high_constant_foldable() {
         c"UintPtrMulHighConstantFoldable".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_UINT_PTR_MUL_HIGH_CONSTANT_FOLDABLE.p());
@@ -13265,27 +12777,27 @@ pub unsafe fn test_int_ptr_mul_with_overflow() {
         let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, isize::MIN);
         let b = CodeStubAssembler::smi_untag(
             m,
-            CodeAssembler::parameter::<Smi>(
+            CodeAssembler::parameter_2::<Smi>(
                 m as *mut CodeAssembler,
                 1,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_78_VALUE.p() }),
             ),
         );
         let pair = CodeAssembler::int_ptr_mul_with_overflow(m as *mut CodeAssembler, a, b);
-        let overflow = CodeAssembler::projection::<IntPtrT, BoolT, BoolT, 1>(m as *mut CodeAssembler, pair);
+        let overflow = CodeAssembler::projection::<1, _, _, BoolT>(m as *mut CodeAssembler, pair);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_boolean(CodeStubAssembler::select_boolean_constant(m, overflow)),
+            TNode::from_t_node_boolean(CodeStubAssembler::select_boolean_constant(m, overflow)),
         );
         rt::object!(
             ft = FunctionTester::construct_with_code(
-                DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+                DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
                 num_params
             )
         );
         check!(
             is_true_object(
-                FunctionTester::call_with_arg1_smi(ft, handle::<TaggedSmi, Smi>(Smi::from_int(-1), isolate))
+                FunctionTester::call_with_arg1_smi(ft, handle::<Smi, TaggedSmi>(Smi::from_int(-1), isolate))
                     .to_handle_checked()
                     .deref_object()
             ),
@@ -13293,7 +12805,7 @@ pub unsafe fn test_int_ptr_mul_with_overflow() {
         );
         check!(
             is_false_object(
-                FunctionTester::call_with_arg1_smi(ft, handle::<TaggedSmi, Smi>(Smi::from_int(1), isolate))
+                FunctionTester::call_with_arg1_smi(ft, handle::<Smi, TaggedSmi>(Smi::from_int(1), isolate))
                     .to_handle_checked()
                     .deref_object()
             ),
@@ -13301,7 +12813,7 @@ pub unsafe fn test_int_ptr_mul_with_overflow() {
         );
         check!(
             is_true_object(
-                FunctionTester::call_with_arg1_smi(ft, handle::<TaggedSmi, Smi>(Smi::from_int(2), isolate))
+                FunctionTester::call_with_arg1_smi(ft, handle::<Smi, TaggedSmi>(Smi::from_int(2), isolate))
                     .to_handle_checked()
                     .deref_object()
             ),
@@ -13309,7 +12821,7 @@ pub unsafe fn test_int_ptr_mul_with_overflow() {
         );
         check!(
             is_false_object(
-                FunctionTester::call_with_arg1_smi(ft, handle::<TaggedSmi, Smi>(Smi::from_int(0), isolate))
+                FunctionTester::call_with_arg1_smi(ft, handle::<Smi, TaggedSmi>(Smi::from_int(0), isolate))
                     .to_handle_checked()
                     .deref_object()
             ),
@@ -13328,27 +12840,27 @@ pub unsafe fn test_int_ptr_mul_with_overflow() {
         let a = CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, isize::MAX);
         let b = CodeStubAssembler::smi_untag(
             m,
-            CodeAssembler::parameter::<Smi>(
+            CodeAssembler::parameter_2::<Smi>(
                 m as *mut CodeAssembler,
                 1,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_4_VALUE.p() }),
             ),
         );
         let pair = CodeAssembler::int_ptr_mul_with_overflow(m as *mut CodeAssembler, a, b);
-        let overflow = CodeAssembler::projection::<IntPtrT, BoolT, BoolT, 1>(m as *mut CodeAssembler, pair);
+        let overflow = CodeAssembler::projection::<1, _, _, BoolT>(m as *mut CodeAssembler, pair);
         CodeAssembler::return_(
             m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_boolean(CodeStubAssembler::select_boolean_constant(m, overflow)),
+            TNode::from_t_node_boolean(CodeStubAssembler::select_boolean_constant(m, overflow)),
         );
         rt::object!(
             ft = FunctionTester::construct_with_code(
-                DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+                DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
                 num_params
             )
         );
         check!(
             is_false_object(
-                FunctionTester::call_with_arg1_smi(ft, handle::<TaggedSmi, Smi>(Smi::from_int(-1), isolate))
+                FunctionTester::call_with_arg1_smi(ft, handle::<Smi, TaggedSmi>(Smi::from_int(-1), isolate))
                     .to_handle_checked()
                     .deref_object()
             ),
@@ -13356,7 +12868,7 @@ pub unsafe fn test_int_ptr_mul_with_overflow() {
         );
         check!(
             is_false_object(
-                FunctionTester::call_with_arg1_smi(ft, handle::<TaggedSmi, Smi>(Smi::from_int(1), isolate))
+                FunctionTester::call_with_arg1_smi(ft, handle::<Smi, TaggedSmi>(Smi::from_int(1), isolate))
                     .to_handle_checked()
                     .deref_object()
             ),
@@ -13364,7 +12876,7 @@ pub unsafe fn test_int_ptr_mul_with_overflow() {
         );
         check!(
             is_true_object(
-                FunctionTester::call_with_arg1_smi(ft, handle::<TaggedSmi, Smi>(Smi::from_int(2), isolate))
+                FunctionTester::call_with_arg1_smi(ft, handle::<Smi, TaggedSmi>(Smi::from_int(2), isolate))
                     .to_handle_checked()
                     .deref_object()
             ),
@@ -13385,7 +12897,7 @@ pub unsafe fn start_register_test_int_ptr_mul_with_overflow() {
         c"IntPtrMulWithOverflow".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_INT_PTR_MUL_WITH_OVERFLOW.p());

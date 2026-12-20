@@ -35,7 +35,7 @@ unsafe extern "C" fn shared_memory_usage_recorder_vtable_record_shared_memory_us
 pub static SHARED_MEMORY_USAGE_RECORDER_VTABLE: rt::Const<(rt::VTable<SharedMemoryUsageRecorderVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedMemoryUsageRecorderVtable {
             record_shared_memory_usage: shared_memory_usage_recorder_vtable_record_shared_memory_usage,
         },
@@ -176,7 +176,7 @@ unsafe extern "C" fn external_string_resource_base_vtable_unlock(p0: *const Exte
 pub static EXTERNAL_STRING_RESOURCE_BASE_VTABLE: rt::Const<(rt::VTable<ExternalStringResourceBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExternalStringResourceBaseVtable {
             destroy: external_string_resource_base_vtable_destroy,
             delete: external_string_resource_base_vtable_delete,
@@ -241,7 +241,7 @@ unsafe extern "C" fn external_string_resource_vtable_length(p0: *const ExternalS
 pub static EXTERNAL_STRING_RESOURCE_VTABLE: rt::Const<(rt::VTable<ExternalStringResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExternalStringResourceVtable {
             destroy: external_string_resource_vtable_destroy,
             delete: external_string_resource_vtable_delete,
@@ -319,7 +319,7 @@ unsafe extern "C" fn external_one_byte_string_resource_vtable_length(
 pub static EXTERNAL_ONE_BYTE_STRING_RESOURCE_VTABLE: rt::Const<(rt::VTable<ExternalOneByteStringResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExternalOneByteStringResourceVtable {
             destroy: external_one_byte_string_resource_vtable_destroy,
             delete: external_one_byte_string_resource_vtable_delete,

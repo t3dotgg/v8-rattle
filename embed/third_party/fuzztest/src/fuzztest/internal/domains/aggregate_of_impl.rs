@@ -16,147 +16,91 @@
 // What libv8.so has in another form than third_party/fuzztest/src/fuzztest/internal/domains/aggregate_of_impl.rs, or alone.
 
 use super::*;
-use crate::lib::tuple::ConstructCopy;
+use crate::lib::memory::DestroyAt;
+use crate::src::base::growing_circular_queue::Allocate;
 
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, U: Copy>
-    AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>
-{
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
-    where
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-        TupleImplUsize_2<Inner0, Inner1, Inner2, Inner3>: ConstructMove,
-    {
-        *(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>) = DomainBase::<
-            AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>,
-            T,
-            U,
-            vector<U, allocator<U>>,
-            vector<T, allocator<T>>,
-        >::new_move(
-            other as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>,
-        );
-        tuple_4::<Inner0, Inner1, Inner2, Inner3>::construct_move(&raw mut (*this).inner, &raw mut (*other).inner);
-    }
-}
-
-impl<
-    T: Copy,
-    const REQUIRE_CUSTOM: i32,
-    Inner0: Copy,
-    Inner1: Copy,
-    Inner2: Copy,
-    Inner3: Copy,
-    U: Copy,
-    V: Copy,
-    W: Copy,
-    X: Copy,
-> AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>
+impl<T: Copy, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy>
+    AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, U, V>
 {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
-        DomainBase<Self, T, tuple_4<U, V, W, X>>: NewCopy,
-        TupleImplUsize_2<Inner0, Inner1, Inner2, Inner3>: ConstructCopy,
+        VectorConstructTransaction<U, allocator<U>, vector<U, allocator<U>>>: rt::Destroy,
+        allocator<U>: Allocate<U>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+        V: ConstructCopy,
+        U: NewWithZone<*const U, (), false, (), (), false>,
     {
-        *(this as *mut DomainBase<Self, T, tuple_4<U, V, W, X>>) =
-            <DomainBase<Self, T, tuple_4<U, V, W, X>> as NewCopy>::new_copy(
-                other as *const DomainBase<Self, T, tuple_4<U, V, W, X>>,
+        *(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>) =
+            DomainBase::<
+                AggregateOfImpl<T, { RequireCustomCorpusType::No as i32 }, Inner0, Inner1, U, V>,
+                T,
+                U,
+                vector<U, allocator<U>>,
+                vector<T, allocator<T>>,
+            >::new_copy_domain_base_2(
+                other as *const DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>,
             );
-        tuple_4::<Inner0, Inner1, Inner2, Inner3>::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
+        <V as ConstructCopy>::construct_copy(&raw mut (*this).inner, &raw const (*other).inner);
     }
 }
 
-impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, U: Copy>
-    memory_pool::ConstructMove<
-        *mut AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    > for AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>
+impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy>
+    AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>
+{
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        V: Destroy_3,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+        *mut U: DestroyAt<(), 0>,
+    {
+        <V as Destroy_3>::destroy(&raw mut (*this).inner);
+        DomainBase::<
+            AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>,
+            T,
+            U,
+            vector<U, allocator<U>>,
+            vector<T, allocator<T>>,
+        >::destroy_2(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>);
+    }
+}
+
+impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy, V: Copy>
+    AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>
+{
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        V: Destroy,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+        *mut U: DestroyAt<(), 0>,
+    {
+        <V as Destroy>::destroy(&raw mut (*this).inner);
+        DomainBase::<
+            AggregateOfImpl1<T, REQUIRE_CUSTOM, Inner0, U, V>,
+            T,
+            U,
+            vector<U, allocator<U>>,
+            vector<T, allocator<T>>,
+        >::destroy_2(this as *mut DomainBase<Self, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>);
+    }
+}
+
+impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy> Dtor<(), (), (), 0, 0, 0>
+    for AggregateOfImpl<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>
 where
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-    TupleImplUsize_2<Inner0, Inner1, Inner2, Inner3>: ConstructMove,
+    V: Destroy_3,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+    *mut U: DestroyAt<(), 0>,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        AggregateOfImpl4::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U>::construct_move(this, other)
-    }
+    unsafe fn dtor(this: *mut Self) { AggregateOfImpl::<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V>::destroy(this) }
 }
 
-impl<
-    T: Copy,
-    const REQUIRE_CUSTOM: i32,
-    Inner0: Copy,
-    Inner1: Copy,
-    Inner2: Copy,
-    Inner3: Copy,
-    U: Copy,
-    V: Copy,
-    W: Copy,
-    X: Copy,
->
-    memory_pool::ConstructMove<
-        *const AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    > for AggregateOfImpl4<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>
-where
-    DomainBase<Self, T, tuple_4<U, V, W, X>>: NewCopy,
-    TupleImplUsize_2<Inner0, Inner1, Inner2, Inner3>: ConstructCopy,
-{
-    #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *const Self) {
-        AggregateOfImpl4::<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, tuple_4<U, V, W, X>>::construct_copy(
-            this, other,
-        )
-    }
-}
-
-pub trait ApplyIndex<T, const N: i32, U, V, W, X, F>: Sized {
-    unsafe fn apply_index(ret: Self, f: F);
-}
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, i: integral_constant<usize>) -> bool;
-}
-
-pub trait Call_2: Sized {
-    unsafe fn call(this: *const Self, i: integral_constant<usize>) -> bool;
-}
-
-pub trait BindAggregateTuple<T>: Sized {
-    unsafe fn bind_aggregate(value: Self, p2: integral_constant<i32>) -> tuple_1_2<*mut T>;
-}
-
-pub trait FromValue<T, T_2>: Sized {
-    unsafe fn from_value(
-        ret: *mut optional_2<
-            list<T, allocator<T>>,
-            __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
-        >,
-        this: *const Self,
-        value: *const T_2,
-    );
-}
-
-pub trait ValidateCorpusValueElementOfImplCorpusType<T>: Sized {
-    unsafe fn validate_corpus_value(ret: *mut status::Status, this: *const Self, corpus_value: T);
+pub trait BindAggregateI32<T, U>: Sized {
+    unsafe fn bind_aggregate(
+        value: Self,
+        p2: integral_constant<i32>,
+    ) -> tuple_2<*mut T, *mut U, __tuple_leaf<0, *mut T>, __tuple_leaf<1, *mut U>>;
 }

@@ -16,7 +16,7 @@
 
 use crate::lib::functional::less;
 use crate::lib::memory::AllocatorU32;
-use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_9, forward_as_tuple_move, tuple_1, tuple_1_2};
+use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_2, forward_as_tuple_with_arg, tuple_1, tuple_1_2};
 use crate::lib::utility::{PIECEWISE_CONSTRUCT_STATIC, pair};
 use crate::src::base::small_vector::SmallVector;
 use crate::third_party::abseil_cpp::absl::container::internal::btree::{
@@ -127,11 +127,11 @@ impl btree_map_container {
     #[inline]
     pub unsafe fn try_emplace_impl(this: *mut Self, k: *const u32) -> pair<btree_iterator_2, bool> {
         // NOLINTNEXTLINE(bugprone-use-after-move)
-        btree::insert_unique::<tuple_1<*const u32>>(
+        btree::insert_unique(
             &raw mut (*this).base.base.tree,
             k,
             PIECEWISE_CONSTRUCT_STATIC.p(),
-            &mut forward_as_tuple_9::<*const u32, tuple_1<*const u32>>(k),
+            &mut forward_as_tuple_with_arg::<_, tuple_1<*const u32>>(k),
             &mut forward_as_tuple(),
         )
     }
@@ -139,11 +139,11 @@ impl btree_map_container {
     #[inline]
     pub unsafe fn try_emplace_impl_move(this: *mut Self, k: *mut u32) -> pair<btree_iterator_2, bool> {
         // NOLINTNEXTLINE(bugprone-use-after-move)
-        btree::insert_unique::<tuple_1_2<*mut u32>>(
+        btree::insert_unique(
             &raw mut (*this).base.base.tree,
             k,
             PIECEWISE_CONSTRUCT_STATIC.p(),
-            &mut forward_as_tuple_move::<*mut u32, tuple_1_2<*mut u32>, u32>(k),
+            &mut forward_as_tuple_2::<u32, _, tuple_1_2<*mut u32>>(k),
             &mut forward_as_tuple(),
         )
     }

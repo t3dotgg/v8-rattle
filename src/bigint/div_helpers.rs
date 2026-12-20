@@ -4,6 +4,7 @@
 //
 // From src/bigint/div-helpers-inl.h
 
+use std::ptr;
 use crate::lib::memory::UniquePtrArray;
 use crate::src::bigint::bigint::{
     DIGIT_BITS, Digits, NEWTON_INVERSION_THRESHOLD, Platform, PlatformDeleter, RWDigits, WritableDigitReference,
@@ -143,17 +144,15 @@ impl ShiftedDigits {
     #[inline]
     pub unsafe fn new(original: *mut Digits, platform: *mut Platform, mut shift: i32, mut allow_inplace: bool) -> Self {
         let mut this = Self {
-            digits: std::ptr::null_mut::<usize>(),
+            digits: ptr::null_mut(),
             len: 0,
             shift: 0,
             inplace: false,
             storage: rt::room!(UniquePtrArray<PlatformDeleter, usize>),
         };
         *(&raw mut this as *mut Digits) = Digits::with_mem_mut((*original).digits, (*original).len);
-        this.storage = UniquePtrArray::<PlatformDeleter, usize>::with_mutrtcvoid(
-            std::ptr::null_mut::<rt::c_void>(),
-            PlatformDeleter::new(platform),
-        );
+        this.storage =
+            UniquePtrArray::<PlatformDeleter, usize>::with_mutrtcvoid(ptr::null_mut(), PlatformDeleter::new(platform));
         let leading_zeros = count_leading_zeros(Digits::msd(original));
         if shift < 0 {
             shift = leading_zeros;
@@ -168,10 +167,7 @@ impl ShiftedDigits {
         }
         this.inplace = allow_inplace;
         if !this.inplace {
-            UniquePtrArray::<PlatformDeleter, usize>::reset_with_ptr(
-                &raw mut this.storage,
-                Platform::allocate(platform, this.len as usize),
-            );
+            UniquePtrArray::reset_with_ptr_ptr(&raw mut this.storage, Platform::allocate(platform, this.len as usize));
             this.digits = this.storage.get();
         }
         let rw_view = RWDigits::new(this.digits, this.len);
@@ -180,9 +176,7 @@ impl ShiftedDigits {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrArray::<PlatformDeleter, usize>::destroy_2(&raw mut (*this).storage);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UniquePtrArray::destroy_3(&raw mut (*this).storage); }
 
     #[inline]
     pub unsafe fn reset(this: *mut Self) {

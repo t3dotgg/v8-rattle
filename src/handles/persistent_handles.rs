@@ -4,7 +4,8 @@
 //
 // From src/handles/persistent-handles.cc, src/handles/persistent-handles.h
 
-use crate::include::v8_maybe::Destroy;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::{ConstructWithIsolate, ConstructWithIsolate_2, allocator, default_delete, unique_ptr};
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
@@ -41,42 +42,42 @@ pub struct PersistentHandles {
 impl PersistentHandles {
     #[inline]
     pub unsafe fn new_handle<T: Copy>(this: *mut Self, obj: Tagged<T>) -> Handle<T> {
-        Handle::<T>::with_location(Self::get_handle(this, obj.base.base.ptr()))
+        Handle::with_location(Self::get_handle(this, obj.base.base.ptr()))
     }
 
     #[inline]
     pub unsafe fn new_handle_union<T: Copy>(this: *mut Self, obj: TaggedUnion<T>) -> Handle<T> {
-        Handle::<T>::with_location(Self::get_handle(this, obj.base.base.ptr()))
+        Handle::with_location(Self::get_handle(this, obj.base.base.ptr()))
     }
 
     #[inline]
     pub unsafe fn new_handle_union_2<T: Copy>(this: *mut Self, obj: TaggedUnion<T, TaggedObject>) -> Handle<T> {
-        Handle::<T>::with_location(Self::get_handle(this, obj.base.base.ptr()))
+        Handle::with_location(Self::get_handle(this, obj.base.base.ptr()))
     }
 
     #[inline]
     pub unsafe fn new_handle_handle<T: Copy>(this: *mut Self, obj: Handle<T>) -> Handle<T> {
-        Self::new_handle::<T>(this, obj.deref())
+        Self::new_handle(this, obj.deref())
     }
 
     #[inline]
     pub unsafe fn new_handle_field_type(this: *mut Self, obj: Tagged<FieldType, TaggedObject>) -> Handle<FieldType> {
-        Handle::<FieldType>::with_location(Self::get_handle(this, obj.base.base.ptr()))
+        Handle::with_location(Self::get_handle(this, obj.base.base.ptr()))
     }
 
     #[inline]
     pub unsafe fn new_handle_heap_object(this: *mut Self, obj: TaggedHeapObject) -> Handle<HeapObject> {
-        Handle::<HeapObject>::with_location(Self::get_handle(this, obj.base.ptr()))
+        Handle::with_location(Self::get_handle(this, obj.base.ptr()))
     }
 
     #[inline]
     pub unsafe fn new_handle_object(this: *mut Self, obj: TaggedObject) -> Handle<Object> {
-        Handle::<Object>::with_location(Self::get_handle(this, obj.base.ptr()))
+        Handle::with_location(Self::get_handle(this, obj.base.ptr()))
     }
 
     #[inline]
     pub unsafe fn new_handle_smi(this: *mut Self, obj: TaggedSmi) -> Handle<Smi> {
-        Handle::<Smi>::with_location(Self::get_handle(this, obj.base.ptr()))
+        Handle::with_location(Self::get_handle(this, obj.base.ptr()))
     }
 }
 
@@ -116,13 +117,13 @@ impl PersistentHandlesList {
     pub unsafe fn destroy(this: *mut Self) { Mutex::destroy(&raw mut (*this).persistent_handles_mutex); }
 }
 
-rt::forward!(PersistentHandlesList as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(PersistentHandlesList as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl PersistentHandlesList {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Mutex::construct(&raw mut (*this).persistent_handles_mutex);
-        (*this).persistent_handles_head = std::ptr::null_mut::<PersistentHandles>();
+        (*this).persistent_handles_head = ptr::null_mut();
     }
 }
 
@@ -145,11 +146,11 @@ impl rt::Destroy for PersistentHandlesScope {
 impl PersistentHandles {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate = isolate;
-        (*this).blocks = vector::<*mut usize, allocator<*mut usize>>::new();
-        (*this).block_next = std::ptr::null_mut::<usize>();
-        (*this).block_limit = std::ptr::null_mut::<usize>();
-        (*this).prev = std::ptr::null_mut::<Self>();
-        (*this).next = std::ptr::null_mut::<Self>();
+        (*this).blocks = vector::new();
+        (*this).block_next = ptr::null_mut();
+        (*this).block_limit = ptr::null_mut();
+        (*this).prev = ptr::null_mut();
+        (*this).next = ptr::null_mut();
         PersistentHandlesList::add(Isolate::persistent_handles_list(isolate), this);
     }
 }
@@ -159,22 +160,22 @@ rt::forward!(PersistentHandles as ConstructWithIsolate<Isolate>: construct(this:
 impl PersistentHandles {
     pub unsafe fn destroy(this: *mut Self) {
         PersistentHandlesList::remove(Isolate::persistent_handles_list((*this).isolate), this);
-        for block_start in rt::values(
-            vector::<*mut usize, allocator<*mut usize>>::begin_mut(&raw mut (*this).blocks).__i,
-            vector::<*mut usize, allocator<*mut usize>>::end_mut(&raw mut (*this).blocks).__i,
-        ) {
-            delete_array::<usize>(block_start);
+        for block_start in
+            rt::values(vector::begin_mut(&raw mut (*this).blocks).__i, vector::end_mut(&raw mut (*this).blocks).__i)
+        {
+            delete_array(block_start);
         }
-        vector::<*mut usize, allocator<*mut usize>>::destroy(&raw mut (*this).blocks);
+        vector::destroy(&raw mut (*this).blocks);
     }
 }
 
-rt::forward!(PersistentHandles as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(PersistentHandles as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl PersistentHandles {
     pub unsafe fn add_block(this: *mut Self) {
+        rt::dcheck!((*this).block_next == (*this).block_limit);
         let block_start = new_array::<usize>(HANDLE_BLOCK_SIZE as usize);
-        vector::<*mut usize, allocator<*mut usize>>::push_back_copy(&raw mut (*this).blocks, block_start);
+        vector::push_back_copy(&raw mut (*this).blocks, block_start);
         (*this).block_next = block_start;
         (*this).block_limit = block_start.offset(HANDLE_BLOCK_SIZE as isize);
     }
@@ -183,6 +184,7 @@ impl PersistentHandles {
         if (*this).block_next == (*this).block_limit {
             Self::add_block(this);
         }
+        rt::dcheck!((*this).block_next < (*this).block_limit);
         *(*this).block_next = value;
         let v = (*this).block_next;
         (*this).block_next = v.add(1);
@@ -191,26 +193,24 @@ impl PersistentHandles {
 
     pub unsafe fn iterate(this: *mut Self, visitor: *mut RootVisitor) {
         let mut i: i32 = 0;
-        while i < (vector::<*mut usize, allocator<*mut usize>>::size(&raw const (*this).blocks) as i32).wrapping_sub(1)
-        {
-            let block_start =
-                *vector::<*mut usize, allocator<*mut usize>>::index_mut(&raw mut (*this).blocks, i as usize);
+        while i < (vector::size(&raw const (*this).blocks) as i32).wrapping_sub(1) {
+            let block_start = *vector::index_mut(&raw mut (*this).blocks, i as usize);
             let block_end = block_start.offset(HANDLE_BLOCK_SIZE as isize);
             RootVisitor::visit_root_pointers(
                 visitor,
                 Root::HandleScope,
-                std::ptr::null::<i8>(),
+                ptr::null(),
                 FullObjectSlot::with_ptr_ptr(block_start),
                 FullObjectSlot::with_ptr_ptr(block_end),
             );
             i += 1;
         }
-        if !vector::<*mut usize, allocator<*mut usize>>::empty(&raw const (*this).blocks) {
-            let block_start = *vector::<*mut usize, allocator<*mut usize>>::back_mut(&raw mut (*this).blocks);
+        if !vector::empty(&raw const (*this).blocks) {
+            let block_start = *vector::back_mut(&raw mut (*this).blocks);
             RootVisitor::visit_root_pointers(
                 visitor,
                 Root::HandleScope,
-                std::ptr::null::<i8>(),
+                ptr::null(),
                 FullObjectSlot::with_ptr_ptr(block_start),
                 FullObjectSlot::with_ptr_ptr((*this).block_next),
             );
@@ -224,7 +224,7 @@ impl PersistentHandlesList {
         if !(*this).persistent_handles_head.is_null() {
             (*(*this).persistent_handles_head).prev = persistent_handles;
         }
-        (*persistent_handles).prev = std::ptr::null_mut::<PersistentHandles>();
+        (*persistent_handles).prev = ptr::null_mut();
         (*persistent_handles).next = (*this).persistent_handles_head;
         (*this).persistent_handles_head = persistent_handles;
     }
@@ -262,7 +262,7 @@ impl PersistentHandlesScope {
         let data = Isolate::handle_scope_data(Isolate::from_handle_scope_implementer((*this).impl_));
         let new_next = HandleScopeImplementer::get_spare_or_new_block((*this).impl_);
         let new_limit = new_next.offset(HANDLE_BLOCK_SIZE as isize);
-        DetachableVector::<*mut usize>::push_back(HandleScopeImplementer::blocks((*this).impl_), &raw const new_next);
+        DetachableVector::push_back(HandleScopeImplementer::blocks((*this).impl_), &raw const new_next);
         (*data).level_ = (*data).level_.wrapping_add(1);
         (*this).first_block = new_next;
         (*this).prev_limit = (*data).limit;
@@ -276,12 +276,14 @@ rt::forward!(PersistentHandlesScope as ConstructWithIsolate_2<Isolate>: construc
 
 impl PersistentHandlesScope {
     pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK(handles_detached);
         let p = &raw mut (*Isolate::handle_scope_data(Isolate::from_handle_scope_implementer((*this).impl_))).level_;
         *p = (*p).wrapping_sub(1);
+        // DCHECK_EQ(Isolate::from_handle_scope_implementer(impl_)->handle_scope_data()->level, prev_level);
     }
 }
 
-rt::forward!(PersistentHandlesScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(PersistentHandlesScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl PersistentHandlesScope {
     pub unsafe fn detach(this: *mut Self) -> unique_ptr<PersistentHandles, default_delete<PersistentHandles>> {

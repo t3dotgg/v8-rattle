@@ -24,7 +24,7 @@ pub static HEAP_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: HeapVtable {
             on_move: |p0, p1, p2, p3| unsafe { HeapBase::on_move(p0 as *mut HeapBase, p1, p2, p3) },
             destroy: Heap::destroy,
@@ -59,12 +59,12 @@ pub static HEAP_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(Heap, base_heap) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: heap::HeapVtable { destroy: heap_vtable_destroy, delete: heap_vtable_delete },
     },
     rt::VTable {
         offset_to_top: -(offset_of!(Heap, base_garbage_collector) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GarbageCollectorVtable {
             collect_garbage: |p0, p1| unsafe {
                 Heap::collect_garbage((p0 as *mut u8).sub(offset_of!(Heap, base_garbage_collector)) as *mut Heap, p1)
@@ -140,7 +140,7 @@ impl Heap {
         (*this).base_garbage_collector.vptr = rt::table!(HEAP_VTABLE, 2);
         HeapBase::construct(
             this as *mut HeapBase,
-            <shared_ptr<Platform>>::new_copy(platform),
+            shared_ptr::new_copy(platform),
             &raw const (*options).custom_spaces,
             (*options).stack_support,
             (*options).marking_support,

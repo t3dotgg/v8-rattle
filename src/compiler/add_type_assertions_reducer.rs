@@ -57,13 +57,12 @@ impl AddTypeAssertionsImpl {
                 continue;
             }
             if Operator::effect_output_count(Node::op(node)) == 1 && Operator::effect_input_count(Node::op(node)) == 1 {
-                for pending_node in rt::values(
-                    vector::<*mut Node, allocator<*mut Node>>::begin_mut(&raw mut pending).__i,
-                    vector::<*mut Node, allocator<*mut Node>>::end_mut(&raw mut pending).__i,
-                ) {
+                for pending_node in
+                    rt::values(vector::begin_mut(&raw mut pending).__i, vector::end_mut(&raw mut pending).__i)
+                {
                     Self::insert_assertion(this, pending_node, node);
                 }
-                vector::<*mut Node, allocator<*mut Node>>::clear(&raw mut pending);
+                vector::clear(&raw mut pending);
             }
             if matches!(Node::opcode(node), IrOpcodeValue::AssertType)
                 || matches!(Node::opcode(node), IrOpcodeValue::Allocate)
@@ -77,13 +76,13 @@ impl AddTypeAssertionsImpl {
             }
             let type_ = NodeProperties::get_type(node);
             if Type::can_be_asserted(&raw const type_) {
-                vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut pending, node);
+                vector::push_back_copy(&raw mut pending, node);
             }
         }
     }
 
     pub unsafe fn insert_assertion(this: *mut Self, asserted: *mut Node, effect_successor: *mut Node) {
-        let assertion = TFGraph::new_node_node_operator_node(
+        let assertion = TFGraph::new_node_with_2_nodes(
             (*this).graph,
             SimplifiedOperatorBuilder::assert_type((*this).simplified, NodeProperties::get_type(asserted)),
             asserted,

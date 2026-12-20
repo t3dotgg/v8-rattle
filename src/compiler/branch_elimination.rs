@@ -4,6 +4,7 @@
 //
 // From src/compiler/branch-elimination.cc, src/compiler/branch-elimination.h
 
+use std::ptr;
 use crate::src::base::logging::unreachable;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::codegen::machine_type::MachineRepresentation;
@@ -21,6 +22,7 @@ use crate::src::compiler::node_matchers::Int32Matcher;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::Operator;
+use crate::src::compiler::persistent_map::AssignMove;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::copies::base::small_vector::INLINE_SIZE_2;
 use crate::src::execution::isolate::Isolate;
@@ -44,11 +46,13 @@ impl BranchCondition {
         (*this).is_true = (*other).is_true;
         this
     }
+}
 
+rt::forward!(BranchCondition as AssignMove: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+
+impl BranchCondition {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { node: std::ptr::null_mut::<Node>(), branch: std::ptr::null_mut::<Node>(), is_true: false }
-    }
+    pub unsafe fn new() -> Self { Self { node: ptr::null_mut(), branch: ptr::null_mut(), is_true: false } }
 
     #[inline]
     pub unsafe fn with_condition(condition: *mut Node, branch: *mut Node, is_true: bool) -> Self {
@@ -104,7 +108,17 @@ impl BranchElimination {
         is_true_branch: bool,
         in_new_block: bool,
     ) -> Reduction {
-        AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::update_states_with_additional_node(this as *mut AdvancedReducerWithControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>, node, prev_conditions, current_condition, BranchCondition::with_condition(current_condition, current_branch, is_true_branch), in_new_block)
+        AdvancedReducerWithControlPathState::update_states_with_additional_node(
+            this as *mut AdvancedReducerWithControlPathState<
+                BranchCondition,
+                { NodeUniqueness::UniqueInstance as u32 },
+            >,
+            node,
+            prev_conditions,
+            current_condition,
+            BranchCondition::with_condition(current_condition, current_branch, is_true_branch),
+            in_new_block,
+        )
     }
 
     #[inline]
@@ -132,7 +146,7 @@ impl rt::Destroy for BranchElimination {
 pub static BRANCH_ELIMINATION_VTABLE: rt::Const<(rt::VTable<BranchEliminationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BranchEliminationVtable {
             destroy: BranchElimination::destroy,
             delete: |p0| unsafe {
@@ -244,6 +258,7 @@ impl BranchElimination {
             }
             semantics
         };
+        rt::dcheck!(matches!(Node::opcode(branch), IrOpcodeValue::Branch));
         let mut merge = NodeProperties::get_control_input(branch, 0);
         if !matches!(Node::opcode(merge), IrOpcodeValue::Merge) {
             return;
@@ -260,21 +275,14 @@ impl BranchElimination {
         let mut i: i32 = 0;
         while i != input_count {
             let input = inputs.index(i);
-            let from_input = AdvancedReducerWithControlPathState::<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >::get_state(
+            let from_input = AdvancedReducerWithControlPathState::get_state(
                 this as *mut AdvancedReducerWithControlPathState<
                     BranchCondition,
                     { NodeUniqueness::UniqueInstance as u32 },
                 >,
                 input,
             );
-            let mut branch_condition =
-                ControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::lookup_state(
-                    &raw const from_input,
-                    condition,
-                );
+            let mut branch_condition = ControlPathState::lookup_state(&raw const from_input, condition);
             if !BranchCondition::is_set(&raw mut branch_condition) {
                 return;
             }
@@ -288,7 +296,8 @@ impl BranchElimination {
                     &mut JSGraph::boolean_constant(Self::jsgraph(this), condition_value),
                 );
             } else {
-                <SmallVector<*mut Node, 2>>::emplace_back(
+                rt::dcheck!(matches!(semantics, BranchSemantics::Machine));
+                SmallVector::emplace_back(
                     phi_inputs,
                     &mut if condition_value {
                         TFGraph::new_node_2(
@@ -311,7 +320,7 @@ impl BranchElimination {
             }
             i = i.wrapping_add(1);
         }
-        <SmallVector<*mut Node, 2>>::emplace_back(phi_inputs, &raw mut merge);
+        SmallVector::emplace_back(phi_inputs, &raw mut merge);
         let new_phi = TFGraph::new_node_with_input_count(
             graph,
             CommonOperatorBuilder::phi(
@@ -324,7 +333,7 @@ impl BranchElimination {
                 input_count,
             ),
             input_count.wrapping_add(1),
-            <SmallVector<*mut Node, 2>>::at_mut(phi_inputs, 0),
+            SmallVector::at_mut(phi_inputs, 0),
             false,
         );
         // Replace the branch condition with the new phi.
@@ -356,6 +365,10 @@ impl BranchElimination {
         //   succ0  succ1
         //
 
+        rt::dcheck!(matches!(Node::opcode(branch), IrOpcodeValue::Branch));
+        rt::dcheck!(matches!(Node::opcode(phi), IrOpcodeValue::Phi));
+        rt::dcheck!(matches!(Node::opcode(merge), IrOpcodeValue::Merge));
+        rt::dcheck!(NodeProperties::get_control_input(branch, 0) == merge);
         if !Node::owned_by(phi, branch) {
             return false;
         }
@@ -379,8 +392,9 @@ impl BranchElimination {
         let merge_inputs = Node::inputs(merge);
         let predecessor0 = merge_inputs.index(0);
         let predecessor1 = merge_inputs.index(1);
+        rt::dcheck!(Operator::control_output_count(Node::op(branch)) == 2);
         let projections = Zone::allocate_array::<*mut Node>(
-            AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::zone(
+            AdvancedReducerWithControlPathState::zone(
                 this as *mut AdvancedReducerWithControlPathState<
                     BranchCondition,
                     { NodeUniqueness::UniqueInstance as u32 },
@@ -391,6 +405,8 @@ impl BranchElimination {
         NodeProperties::collect_control_projections(branch, projections, 2);
         let branch_true = *projections.add(0);
         let branch_false = *projections.add(1);
+        rt::dcheck!(matches!(Node::opcode(branch_true), IrOpcodeValue::IfTrue));
+        rt::dcheck!(matches!(Node::opcode(branch_false), IrOpcodeValue::IfFalse));
         // The input values of phi should be true(1) and false(0).
         let mfirst_value = Int32Matcher::new(first_value);
         let msecond_value = Int32Matcher::new(second_value);
@@ -433,13 +449,16 @@ impl BranchElimination {
     pub unsafe fn reduce_branch(this: *mut Self, node: *mut Node) -> Reduction {
         let condition = Node::input_at(node, 0);
         let control_input = NodeProperties::get_control_input(node, 0);
-        if !AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::is_reduced(this as *mut AdvancedReducerWithControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>, control_input) {
+        if !AdvancedReducerWithControlPathState::is_reduced(
+            this as *mut AdvancedReducerWithControlPathState<
+                BranchCondition,
+                { NodeUniqueness::UniqueInstance as u32 },
+            >,
+            control_input,
+        ) {
             return Reducer::no_change();
         }
-        let from_input = AdvancedReducerWithControlPathState::<
-            BranchCondition,
-            { NodeUniqueness::UniqueInstance as u32 },
-        >::get_state(
+        let from_input = AdvancedReducerWithControlPathState::get_state(
             this as *mut AdvancedReducerWithControlPathState<
                 BranchCondition,
                 { NodeUniqueness::UniqueInstance as u32 },
@@ -447,11 +466,7 @@ impl BranchElimination {
             control_input,
         );
         // If we know the condition we can discard the branch.
-        let mut branch_condition =
-            ControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::lookup_state(
-                &raw const from_input,
-                condition,
-            );
+        let mut branch_condition = ControlPathState::lookup_state(&raw const from_input, condition);
         if BranchCondition::is_set(&raw mut branch_condition) {
             let condition_value = branch_condition.is_true;
             let range = Node::uses(node);
@@ -501,34 +516,43 @@ impl BranchElimination {
             AdvancedReducer::revisit(this as *mut AdvancedReducer, use_);
             UsesConstIterator::inc(&raw mut begin);
         }
-        AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::take_states_from_first_control(this as *mut AdvancedReducerWithControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>, node)
+        AdvancedReducerWithControlPathState::take_states_from_first_control(
+            this as *mut AdvancedReducerWithControlPathState<
+                BranchCondition,
+                { NodeUniqueness::UniqueInstance as u32 },
+            >,
+            node,
+        )
     }
 
     pub unsafe fn reduce_trap_conditional(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(
+            matches!(Node::opcode(node), IrOpcodeValue::TrapIf)
+                || matches!(Node::opcode(node), IrOpcodeValue::TrapUnless)
+        );
         let trapping_condition = matches!(Node::opcode(node), IrOpcodeValue::TrapIf);
         let condition = Node::input_at(node, 0);
         let control_input = NodeProperties::get_control_input(node, 0);
         // If we do not know anything about the predecessor, do not propagate just
         // yet because we will have to recompute anyway once we compute the
         // predecessor.
-        if !AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::is_reduced(this as *mut AdvancedReducerWithControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>, control_input) {
+        if !AdvancedReducerWithControlPathState::is_reduced(
+            this as *mut AdvancedReducerWithControlPathState<
+                BranchCondition,
+                { NodeUniqueness::UniqueInstance as u32 },
+            >,
+            control_input,
+        ) {
             return Reducer::no_change();
         }
-        let from_input = AdvancedReducerWithControlPathState::<
-            BranchCondition,
-            { NodeUniqueness::UniqueInstance as u32 },
-        >::get_state(
+        let from_input = AdvancedReducerWithControlPathState::get_state(
             this as *mut AdvancedReducerWithControlPathState<
                 BranchCondition,
                 { NodeUniqueness::UniqueInstance as u32 },
             >,
             control_input,
         );
-        let mut branch_condition =
-            ControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::lookup_state(
-                &raw const from_input,
-                condition,
-            );
+        let mut branch_condition = ControlPathState::lookup_state(&raw const from_input, condition);
         if BranchCondition::is_set(&raw mut branch_condition) {
             let condition_value = branch_condition.is_true;
             if condition_value == trapping_condition {
@@ -541,7 +565,7 @@ impl BranchElimination {
                     Self::dead(this),
                     Self::dead(this),
                 );
-                let control = TFGraph::new_node_node_operator_node(
+                let control = TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::throw(Self::common(this)),
                     node,
@@ -567,6 +591,10 @@ impl BranchElimination {
     }
 
     pub unsafe fn reduce_deoptimize_conditional(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(
+            matches!(Node::opcode(node), IrOpcodeValue::DeoptimizeIf)
+                || matches!(Node::opcode(node), IrOpcodeValue::DeoptimizeUnless)
+        );
         let condition_is_true = matches!(Node::opcode(node), IrOpcodeValue::DeoptimizeUnless);
         let p = *deoptimize_parameters_of(Node::op(node));
         let condition = NodeProperties::get_value_input(node, 0);
@@ -576,24 +604,23 @@ impl BranchElimination {
         // If we do not know anything about the predecessor, do not propagate just
         // yet because we will have to recompute anyway once we compute the
         // predecessor.
-        if !AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::is_reduced(this as *mut AdvancedReducerWithControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>, control) {
+        if !AdvancedReducerWithControlPathState::is_reduced(
+            this as *mut AdvancedReducerWithControlPathState<
+                BranchCondition,
+                { NodeUniqueness::UniqueInstance as u32 },
+            >,
+            control,
+        ) {
             return Reducer::no_change();
         }
-        let conditions = AdvancedReducerWithControlPathState::<
-            BranchCondition,
-            { NodeUniqueness::UniqueInstance as u32 },
-        >::get_state(
+        let conditions = AdvancedReducerWithControlPathState::get_state(
             this as *mut AdvancedReducerWithControlPathState<
                 BranchCondition,
                 { NodeUniqueness::UniqueInstance as u32 },
             >,
             control,
         );
-        let mut branch_condition =
-            ControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::lookup_state(
-                &raw const conditions,
-                condition,
-            );
+        let mut branch_condition = ControlPathState::lookup_state(&raw const conditions, condition);
         if BranchCondition::is_set(&raw mut branch_condition) {
             // If we know the condition we can discard the branch.
             let condition_value = branch_condition.is_true;
@@ -608,7 +635,7 @@ impl BranchElimination {
                     control,
                 );
             } else {
-                control = TFGraph::new_node_node_node_operator_3(
+                control = TFGraph::new_node_with_3_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::deoptimize(
                         Self::common(this),
@@ -634,10 +661,7 @@ impl BranchElimination {
     pub unsafe fn reduce_if(this: *mut Self, node: *mut Node, is_true_branch: bool) -> Reduction {
         // Add the condition to the list arriving from the input branch.
         let branch = NodeProperties::get_control_input(node, 0);
-        let from_branch = AdvancedReducerWithControlPathState::<
-            BranchCondition,
-            { NodeUniqueness::UniqueInstance as u32 },
-        >::get_state(
+        let from_branch = AdvancedReducerWithControlPathState::get_state(
             this as *mut AdvancedReducerWithControlPathState<
                 BranchCondition,
                 { NodeUniqueness::UniqueInstance as u32 },
@@ -647,7 +671,13 @@ impl BranchElimination {
         // If we do not know anything about the predecessor, do not propagate just
         // yet because we will have to recompute anyway once we compute the
         // predecessor.
-        if !AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::is_reduced(this as *mut AdvancedReducerWithControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>, branch) {
+        if !AdvancedReducerWithControlPathState::is_reduced(
+            this as *mut AdvancedReducerWithControlPathState<
+                BranchCondition,
+                { NodeUniqueness::UniqueInstance as u32 },
+            >,
+            branch,
+        ) {
             return Reducer::no_change();
         }
         let condition = Node::input_at(branch, 0);
@@ -658,7 +688,13 @@ impl BranchElimination {
         // Here we rely on having only reducible loops:
         // The loop entry edge always dominates the header, so we can just use
         // the information from the loop entry edge.
-        AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::take_states_from_first_control(this as *mut AdvancedReducerWithControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>, node)
+        AdvancedReducerWithControlPathState::take_states_from_first_control(
+            this as *mut AdvancedReducerWithControlPathState<
+                BranchCondition,
+                { NodeUniqueness::UniqueInstance as u32 },
+            >,
+            node,
+        )
     }
 
     pub unsafe fn reduce_merge(this: *mut Self, node: *mut Node) -> Reduction {
@@ -669,16 +705,20 @@ impl BranchElimination {
         let end = inputs.end();
         while begin.ne(end) {
             let input = begin.deref();
-            if !AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::is_reduced(this as *mut AdvancedReducerWithControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>, input) {
+            if !AdvancedReducerWithControlPathState::is_reduced(
+                this as *mut AdvancedReducerWithControlPathState<
+                    BranchCondition,
+                    { NodeUniqueness::UniqueInstance as u32 },
+                >,
+                input,
+            ) {
                 return Reducer::no_change();
             }
             InputsConstIterator::inc(&raw mut begin);
         }
         let mut input_it = inputs.begin();
-        let mut conditions = AdvancedReducerWithControlPathState::<
-            BranchCondition,
-            { NodeUniqueness::UniqueInstance as u32 },
-        >::get_state(
+        rt::dcheck!(inputs.count() > 0);
+        let mut conditions = AdvancedReducerWithControlPathState::get_state(
             this as *mut AdvancedReducerWithControlPathState<
                 BranchCondition,
                 { NodeUniqueness::UniqueInstance as u32 },
@@ -693,10 +733,19 @@ impl BranchElimination {
             // Change the current condition block list to a longest common tail of this
             // condition list and the other list. (The common tail should correspond to
             // the list from the common dominator.)
-            ControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::reset_to_common_ancestor(&raw mut conditions, AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::get_state(this as *mut AdvancedReducerWithControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>, input_it.deref()));
+            ControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::reset_to_common_ancestor(
+                &raw mut conditions,
+                AdvancedReducerWithControlPathState::get_state(
+                    this as *mut AdvancedReducerWithControlPathState<
+                        BranchCondition,
+                        { NodeUniqueness::UniqueInstance as u32 },
+                    >,
+                    input_it.deref(),
+                ),
+            );
             InputsConstIterator::inc(&raw mut input_it);
         }
-        AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::update_states(
+        AdvancedReducerWithControlPathState::update_states(
             this as *mut AdvancedReducerWithControlPathState<
                 BranchCondition,
                 { NodeUniqueness::UniqueInstance as u32 },
@@ -707,14 +756,14 @@ impl BranchElimination {
     }
 
     pub unsafe fn reduce_start(this: *mut Self, node: *mut Node) -> Reduction {
-        AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::update_states(
+        AdvancedReducerWithControlPathState::update_states(
             this as *mut AdvancedReducerWithControlPathState<
                 BranchCondition,
                 { NodeUniqueness::UniqueInstance as u32 },
             >,
             node,
             ControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::new(
-                AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::zone(
+                AdvancedReducerWithControlPathState::zone(
                     this as *mut AdvancedReducerWithControlPathState<
                         BranchCondition,
                         { NodeUniqueness::UniqueInstance as u32 },
@@ -724,8 +773,15 @@ impl BranchElimination {
         )
     }
 
+    // DCHECK_EQ(1, node->op()->control_input_count());
     pub unsafe fn reduce_other_control(this: *mut Self, node: *mut Node) -> Reduction {
-        AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::take_states_from_first_control(this as *mut AdvancedReducerWithControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>, node)
+        AdvancedReducerWithControlPathState::take_states_from_first_control(
+            this as *mut AdvancedReducerWithControlPathState<
+                BranchCondition,
+                { NodeUniqueness::UniqueInstance as u32 },
+            >,
+            node,
+        )
     }
 
     pub unsafe fn graph(this: *const Self) -> *mut TFGraph {

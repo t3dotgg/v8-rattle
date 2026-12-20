@@ -19,7 +19,6 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::managed::{CppGCManaged, CppGCManagedBase, TypeIdForManaged};
 use crate::src::objects::tagged::{Tagged, TaggedUnion};
-use crate::src::objects::union::UnionCppGCManagedBase;
 use crate::src::sandbox::cppheap_pointer_tag::CPP_GC_MANAGED_TAG;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use crate::src::wasm::c_api::{FuncData, ManagedData};
@@ -39,22 +38,20 @@ pub static VALUE_MANAGED_DATA_STATIC: rt::Const<ManagedTypeId> = rt::Const::new(
 
 // Include the non-inl header before the rest of the headers.
 
-#[cfg(not(feature = "libv8.so"))]
 /// Called by either isolate shutdown or the {managed_object_finalizer} in order
 /// to actually delete the shared pointer and decrement the shared refcount.
 pub unsafe fn destructor_func_data(ptr: *mut rt::c_void) {
     let shared_ptr_ptr = ptr as *mut shared_ptr<FuncData>;
     if !shared_ptr_ptr.is_null() {
-        <shared_ptr<FuncData>>::destroy(shared_ptr_ptr);
+        shared_ptr::destroy(shared_ptr_ptr);
         rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn destructor_managed_data(ptr: *mut rt::c_void) {
     let shared_ptr_ptr = ptr as *mut shared_ptr<ManagedData>;
     if !shared_ptr_ptr.is_null() {
-        <shared_ptr<ManagedData>>::destroy(shared_ptr_ptr);
+        shared_ptr::destroy(shared_ptr_ptr);
         rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
     }
 }
@@ -72,7 +69,7 @@ impl CppGCManaged<FuncData> {
             rt::operator_new(size_of::<shared_ptr<FuncData>>()) as *mut shared_ptr<FuncData>,
             <shared_ptr<FuncData>>::new_move(&raw mut shared_ptr),
         );
-        let destructor = make_garbage_collected_fn::<FuncData>(
+        let destructor = make_garbage_collected_fn(
             CppHeap::get_allocation_handle(v8_isolate::Isolate::get_cpp_heap(isolate as *const v8_isolate::Isolate)),
             VALUE_FUNC_DATA_STATIC.p(),
             &raw mut estimated_size,
@@ -90,17 +87,15 @@ impl CppGCManaged<FuncData> {
             CPP_GC_MANAGED_TAG,
         );
         WriteBarrier::for_cpp_heap_pointer(
-            <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<CppGCManagedBase>(raw),
+            TaggedUnion::from_tagged(raw),
             HeapObject::raw_cpp_heap_pointer_field(
                 raw.arrow() as *const HeapObject,
                 offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
             ),
             destructor as *mut rt::c_void,
         );
-        handle::<Tagged<CppGCManaged<FuncData>>, CppGCManaged<FuncData>>(
-            cast::<Tagged<CppGCManagedBase>, Tagged<CppGCManaged<FuncData>>, CppGCManaged<FuncData>, CppGCManagedBase>(
-                raw,
-            ),
+        handle::<CppGCManaged<FuncData>, Tagged<CppGCManaged<FuncData>>>(
+            cast::<CppGCManaged<FuncData>, CppGCManagedBase, _, Tagged<CppGCManaged<FuncData>>>(raw),
             isolate,
         )
     }
@@ -119,7 +114,7 @@ impl CppGCManaged<ManagedData> {
             rt::operator_new(size_of::<shared_ptr<ManagedData>>()) as *mut shared_ptr<ManagedData>,
             <shared_ptr<ManagedData>>::new_move(&raw mut shared_ptr),
         );
-        let destructor = make_garbage_collected_fn::<ManagedData>(
+        let destructor = make_garbage_collected_fn(
             CppHeap::get_allocation_handle(v8_isolate::Isolate::get_cpp_heap(isolate as *const v8_isolate::Isolate)),
             VALUE_MANAGED_DATA_STATIC.p(),
             &raw mut estimated_size,
@@ -137,20 +132,15 @@ impl CppGCManaged<ManagedData> {
             CPP_GC_MANAGED_TAG,
         );
         WriteBarrier::for_cpp_heap_pointer(
-            <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<CppGCManagedBase>(raw),
+            TaggedUnion::from_tagged(raw),
             HeapObject::raw_cpp_heap_pointer_field(
                 raw.arrow() as *const HeapObject,
                 offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
             ),
             destructor as *mut rt::c_void,
         );
-        handle::<Tagged<CppGCManaged<ManagedData>>, CppGCManaged<ManagedData>>(
-            cast::<
-                Tagged<CppGCManagedBase>,
-                Tagged<CppGCManaged<ManagedData>>,
-                CppGCManaged<ManagedData>,
-                CppGCManagedBase,
-            >(raw),
+        handle::<CppGCManaged<ManagedData>, Tagged<CppGCManaged<ManagedData>>>(
+            cast::<CppGCManaged<ManagedData>, CppGCManagedBase, _, Tagged<CppGCManaged<ManagedData>>>(raw),
             isolate,
         )
     }

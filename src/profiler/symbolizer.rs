@@ -4,6 +4,7 @@
 //
 // From src/profiler/symbolizer.cc, src/profiler/symbolizer.h
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::include::v8_profiler::CpuProfileNode;
@@ -91,6 +92,7 @@ pub unsafe fn unwind_inline_stack(
         (*first_js_frame).line_and_column = entry_pos;
     }
     if !inline_stack.is_null() {
+        // DCHECK(!inline_stack->empty());
         let topmost_frame_index = ProfileStackTrace::size(stack_trace);
         for inline_stack_entry in
             rt::values(ProfileStackTrace::begin(inline_stack).__i, ProfileStackTrace::end(inline_stack).__i)
@@ -106,7 +108,7 @@ pub unsafe fn unwind_inline_stack(
         // inlining_id.
         (*ProfileStackTrace::index_mut(stack_trace, topmost_frame_index)).line_and_column = entry_pos;
     } else {
-        ProfileStackTrace::push_back_move(
+        ProfileStackTrace::push_back(
             stack_trace,
             CodeEntryAndPosition { code_entry: entry, line_and_column: entry_pos },
         );
@@ -127,7 +129,7 @@ impl Symbolizer {
         // for a JS function. Then, the detected source position is passed to
         // ProfileNode to increase the tick count for this source position.
         let mut first_js_frame = CodeEntryAndPosition {
-            code_entry: std::ptr::null_mut::<CodeEntry>(),
+            code_entry: ptr::null_mut(),
             line_and_column: LineAndColumn {
                 line: CpuProfileNode::NO_LINE_NUMBER_INFO,
                 column: CpuProfileNode::NO_COLUMN_NUMBER_INFO,
@@ -138,13 +140,13 @@ impl Symbolizer {
                 // Don't use PC when in external callback code, as it can point
                 // inside a callback's code, and we will erroneously report
                 // that a callback calls itself.
-                ProfileStackTrace::push_back_move(
+                ProfileStackTrace::push_back(
                     &raw mut stack_trace,
                     CodeEntryAndPosition {
                         code_entry: Self::find_entry(
                             this,
                             *(*sample).external_callback_entry() as usize,
-                            std::ptr::null_mut::<usize>(),
+                            ptr::null_mut(),
                         ),
                         line_and_column: LineAndColumn {
                             line: CpuProfileNode::NO_LINE_NUMBER_INFO,
@@ -182,7 +184,7 @@ impl Symbolizer {
                         // 'unresolved' entry.
                         if !(*sample).has_external_callback {
                             ProfilerStats::add_reason(ProfilerStats::instance(), ProfilerStatsReason::InCallOrApply);
-                            ProfileStackTrace::push_back_move(
+                            ProfileStackTrace::push_back(
                                 &raw mut stack_trace,
                                 CodeEntryAndPosition {
                                     code_entry: CodeEntry::unresolved_entry(),
@@ -206,7 +208,7 @@ impl Symbolizer {
                     // TODO(petermarshall): pc_offset can still be negative in some cases.
                     unwind_inline_stack(entry, pc_offset, &raw mut stack_trace, &raw mut first_js_frame);
                 } else {
-                    ProfileStackTrace::push_back_move(
+                    ProfileStackTrace::push_back(
                         &raw mut stack_trace,
                         CodeEntryAndPosition {
                             code_entry: entry,
@@ -220,7 +222,7 @@ impl Symbolizer {
                 i += 1;
             }
         }
-        if V8_FLAGS.prof_browser_mode.to_bool() {
+        if V8_FLAGS.prof_browser_mode.to_value() {
             let mut no_symbolized_entries = true;
             for e in rt::values(
                 ProfileStackTrace::begin_mut(&raw mut stack_trace).__i,
@@ -238,7 +240,7 @@ impl Symbolizer {
                 } else {
                     ProfilerStats::add_reason(ProfilerStats::instance(), ProfilerStatsReason::NoSymbolizedFrames);
                 }
-                ProfileStackTrace::push_back_move(
+                ProfileStackTrace::push_back(
                     &raw mut stack_trace,
                     CodeEntryAndPosition {
                         code_entry: entry_for_vm_state((*sample).state),

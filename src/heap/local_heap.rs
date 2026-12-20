@@ -6,18 +6,17 @@
 
 use crate::include::v8_platform::ScopedBoostablePriority;
 use crate::lib::absl::functional::function_ref::{FunctionRef, New};
-use crate::lib::atomic::{
-    AtomicBaseTrue, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic,
-};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base, atomic};
 use crate::lib::memory::{default_delete, make_unique_4, unique_ptr};
 use crate::lib::optional::{OptionalIgnoreLocalGCRequests, OptionalStackStartScope};
-use crate::lib::type_traits::{Call_2, Call_4};
+use crate::lib::type_traits::{Call_2, Call_5};
 use crate::src::base::bit_field::BitField;
 use crate::src::base::logging::{check, check_implies};
 use crate::src::base::platform::platform::StackSlot;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strong_alias::ClearRecordedSlots;
 use crate::src::base::thread_id::ThreadId;
+use crate::src::builtins::builtins_intl::Deref;
 use crate::src::common::globals::{AllocationAlignment, AllocationHint, AllocationType, ThreadKind};
 use crate::src::common::ptr_compr::PtrComprCageAccessScope;
 use crate::src::copies::base::small_vector::INLINE_SIZE_4;
@@ -25,7 +24,7 @@ use crate::src::execution::local_isolate;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::local_handles::LocalHandles;
-use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, NULL_MAYBE_HANDLE};
+use crate::src::handles::maybe_handles::{MaybeHandle, NULL_MAYBE_HANDLE};
 use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::heap::factory_base;
 use crate::src::heap::allocation_result::{AllocationOrigin, AllocationResult};
@@ -94,6 +93,7 @@ use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, Tagged
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::visitors::RootVisitor;
 use crate::src::wasm::wasm_objects::WasmDispatchTable;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_platform::Platform;
 
@@ -193,9 +193,7 @@ pub struct AtomicThreadState {
 
 impl AtomicThreadState {
     #[inline]
-    pub unsafe fn new(state: LocalHeapThreadState) -> Self {
-        Self { raw_state: atomic::<u8, AtomicBaseTrue<u8>>::from_d(state.raw()) }
-    }
+    pub unsafe fn new(state: LocalHeapThreadState) -> Self { Self { raw_state: atomic::from_value(state.raw()) } }
 
     #[inline]
     pub unsafe fn compare_exchange_strong(
@@ -203,7 +201,7 @@ impl AtomicThreadState {
         expected: *mut LocalHeapThreadState,
         updated: LocalHeapThreadState,
     ) -> bool {
-        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::compare_exchange_strong(
+        __atomic_base::compare_exchange_strong(
             &raw mut (*this).raw_state.base.base,
             &raw mut (*expected).raw_state,
             updated.raw(),
@@ -217,7 +215,7 @@ impl AtomicThreadState {
         expected: *mut LocalHeapThreadState,
         updated: LocalHeapThreadState,
     ) -> bool {
-        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::compare_exchange_weak(
+        __atomic_base::compare_exchange_weak(
             &raw mut (*this).raw_state.base.base,
             &raw mut (*expected).raw_state,
             updated.raw(),
@@ -227,7 +225,7 @@ impl AtomicThreadState {
 
     #[inline]
     pub unsafe fn set_parked(this: *mut Self) -> LocalHeapThreadState {
-        LocalHeapThreadState::new(AtomicBaseTrue::<u8>::fetch_or(
+        LocalHeapThreadState::new(AtomicBaseTrue::fetch_or(
             &raw mut (*this).raw_state.base,
             BitField::<bool, 0, 1, u8>::MASK_BOOL,
             MEMORY_ORDER_SEQ_CST,
@@ -236,7 +234,7 @@ impl AtomicThreadState {
 
     #[inline]
     pub unsafe fn set_safepoint_requested(this: *mut Self) -> LocalHeapThreadState {
-        LocalHeapThreadState::new(AtomicBaseTrue::<u8>::fetch_or(
+        LocalHeapThreadState::new(AtomicBaseTrue::fetch_or(
             &raw mut (*this).raw_state.base,
             BitField::<bool, 1, 1, u8>::MASK_BOOL,
             MEMORY_ORDER_SEQ_CST,
@@ -245,7 +243,7 @@ impl AtomicThreadState {
 
     #[inline]
     pub unsafe fn clear_safepoint_requested(this: *mut Self) -> LocalHeapThreadState {
-        LocalHeapThreadState::new(AtomicBaseTrue::<u8>::fetch_and(
+        LocalHeapThreadState::new(AtomicBaseTrue::fetch_and(
             &raw mut (*this).raw_state.base,
             !BitField::<bool, 1, 1, u8>::MASK_BOOL,
             MEMORY_ORDER_SEQ_CST,
@@ -254,7 +252,7 @@ impl AtomicThreadState {
 
     #[inline]
     pub unsafe fn set_collection_requested(this: *mut Self) -> LocalHeapThreadState {
-        LocalHeapThreadState::new(AtomicBaseTrue::<u8>::fetch_or(
+        LocalHeapThreadState::new(AtomicBaseTrue::fetch_or(
             &raw mut (*this).raw_state.base,
             BitField::<bool, 2, 1, u8>::MASK_BOOL,
             MEMORY_ORDER_SEQ_CST,
@@ -263,7 +261,7 @@ impl AtomicThreadState {
 
     #[inline]
     pub unsafe fn clear_collection_requested(this: *mut Self) -> LocalHeapThreadState {
-        LocalHeapThreadState::new(AtomicBaseTrue::<u8>::fetch_and(
+        LocalHeapThreadState::new(AtomicBaseTrue::fetch_and(
             &raw mut (*this).raw_state.base,
             !BitField::<bool, 2, 1, u8>::MASK_BOOL,
             MEMORY_ORDER_SEQ_CST,
@@ -272,10 +270,7 @@ impl AtomicThreadState {
 
     #[inline]
     pub unsafe fn load_relaxed(this: *const Self) -> LocalHeapThreadState {
-        LocalHeapThreadState::new(__atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(
-            &raw const (*this).raw_state.base.base,
-            MEMORY_ORDER_RELAXED,
-        ))
+        LocalHeapThreadState::new(__atomic_base::load(&raw const (*this).raw_state.base.base, MEMORY_ORDER_RELAXED))
     }
 }
 
@@ -284,6 +279,7 @@ impl LocalHeap {
     /// from the main thread.
     #[inline]
     pub unsafe fn safepoint(this: *mut Self) {
+        // DCHECK(AllowSafepoints::is_allowed());
         let current = AtomicThreadState::load_relaxed(&raw const (*this).state);
         if current.is_running_with_slow_path_flag() {
             Self::safepoint_slow_path(this);
@@ -294,7 +290,7 @@ impl LocalHeap {
     pub unsafe fn handles(this: *mut Self) -> *mut LocalHandles { (*this).handles.get() }
 
     #[inline]
-    pub unsafe fn new_persistent_handle<T: Copy, T_2: Copy>(this: *mut Self, object: T) -> Handle<T_2>
+    pub unsafe fn new_persistent_handle<T_2: Copy, T: Copy>(this: *mut Self, object: T) -> Handle<T_2>
     where
         PersistentHandles: NewHandle<T, T_2>,
     {
@@ -305,26 +301,21 @@ impl LocalHeap {
     }
 
     #[inline]
-    pub unsafe fn new_persistent_handle_object_direct_handle<T: Copy>(
-        this: *mut Self,
-        object: DirectHandle<T>,
-    ) -> Handle<T> {
-        Self::new_persistent_handle::<Tagged<T>, T>(this, object.deref())
+    pub unsafe fn new_persistent_handle_object<T_2: Copy, T: Copy>(this: *mut Self, object: T) -> Handle<T_2>
+    where
+        T: Deref<Tagged<T_2>>,
+    {
+        Self::new_persistent_handle::<T_2, _>(this, <T as Deref<Tagged<T_2>>>::deref(object))
     }
 
     #[inline]
-    pub unsafe fn new_persistent_handle_object<T: Copy>(this: *mut Self, object: Handle<T>) -> Handle<T> {
-        Self::new_persistent_handle::<Tagged<T>, T>(this, object.deref())
-    }
-
-    #[inline]
-    pub unsafe fn new_persistent_maybe_handle<T: Copy>(
-        this: *mut Self,
-        maybe_handle: MaybeHandle<T>,
-    ) -> MaybeHandle<T> {
-        let mut handle = DirectHandle::<T>::new();
-        if maybe_handle.to_handle_direct_handle(&raw mut handle) {
-            return MaybeHandle::from_handle::<T>(Self::new_persistent_handle_object_direct_handle::<T>(this, handle));
+    pub unsafe fn new_persistent_maybe_handle<T_2: Copy, T: Copy>(this: *mut Self, maybe_handle: T) -> MaybeHandle<T_2>
+    where
+        T: ToHandle<DirectHandle<T_2>, T_2>,
+    {
+        let mut handle = DirectHandle::<T_2>::new();
+        if <T as ToHandle<DirectHandle<T_2>, T_2>>::to_handle(maybe_handle, &raw mut handle) {
+            return MaybeHandle::from_handle(Self::new_persistent_handle_object::<T_2, _>(this, handle));
         }
         MaybeHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE)
     }
@@ -383,13 +374,13 @@ impl LocalHeap {
         if Self::is_main_thread(this) {
             Stack::set_marker_and_callback(
                 Heap::stack_mut(Self::heap(this)),
-                FunctionRef::<unsafe fn(usize)>::new::<*mut Callback, Callback>(&raw mut callback),
+                FunctionRef::<unsafe fn(usize)>::new::<Callback, *mut Callback>(&raw mut callback),
             );
         } else {
             Stack::set_marker_for_background_thread_and_callback(
                 Heap::stack_mut(Self::heap(this)),
                 ThreadId::current().to_integer(),
-                FunctionRef::<unsafe fn(usize)>::new::<*mut Callback, Callback>(&raw mut callback),
+                FunctionRef::<unsafe fn(usize)>::new::<Callback, *mut Callback>(&raw mut callback),
             );
         }
     }
@@ -406,10 +397,7 @@ impl LocalHeap {
         FunctionRef<unsafe fn(usize)>:
             New<*mut ExecuteWhileParkedClosure<Callback>, ExecuteWhileParkedClosure<Callback>>,
     {
-        Self::execute_with_stack_marker::<ExecuteWhileParkedClosure<Callback>>(
-            this,
-            ExecuteWhileParkedClosure::<Callback> { this_: this, callback },
-        );
+        Self::execute_with_stack_marker(this, ExecuteWhileParkedClosure::<Callback> { this_: this, callback });
     }
 
     #[inline(always)]
@@ -418,11 +406,12 @@ impl LocalHeap {
         FunctionRef<unsafe fn(usize)>:
             New<*mut ExecuteMainThreadWhileParkedClosure<Callback>, ExecuteMainThreadWhileParkedClosure<Callback>>,
     {
+        // DCHECK(is_main_thread());
         Stack::set_marker_and_callback(
             Heap::stack_mut(Self::heap(this)),
             FunctionRef::<unsafe fn(usize)>::new::<
-                *mut ExecuteMainThreadWhileParkedClosure<Callback>,
                 ExecuteMainThreadWhileParkedClosure<Callback>,
+                *mut ExecuteMainThreadWhileParkedClosure<Callback>,
             >(&mut ExecuteMainThreadWhileParkedClosure::<Callback> { this_: this, callback }),
         );
     }
@@ -435,28 +424,15 @@ impl LocalHeap {
                 ExecuteBackgroundThreadWhileParkedClosure<Callback>,
             >,
     {
+        // DCHECK(!is_main_thread());
         Stack::set_marker_for_background_thread_and_callback(
             Heap::stack_mut(Self::heap(this)),
             ThreadId::current().to_integer(),
             FunctionRef::<unsafe fn(usize)>::new::<
-                *mut ExecuteBackgroundThreadWhileParkedClosure<Callback>,
                 ExecuteBackgroundThreadWhileParkedClosure<Callback>,
+                *mut ExecuteBackgroundThreadWhileParkedClosure<Callback>,
             >(&mut ExecuteBackgroundThreadWhileParkedClosure::<Callback> { this_: this, callback }),
         );
-    }
-
-    #[inline]
-    pub unsafe fn new_persistent_maybe_handle_shared_function_info(
-        this: *mut Self,
-        maybe_handle: MaybeDirectHandle<SharedFunctionInfo>,
-    ) -> MaybeHandle<SharedFunctionInfo> {
-        let mut handle = DirectHandle::<SharedFunctionInfo>::new();
-        if maybe_handle.to_handle(&raw mut handle) {
-            return MaybeHandle::from_handle::<SharedFunctionInfo>(Self::new_persistent_handle_object_direct_handle::<
-                SharedFunctionInfo,
-            >(this, handle));
-        }
-        MaybeHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE)
     }
 
     #[inline]
@@ -488,6 +464,7 @@ impl LocalHeap {
     #[inline]
     pub unsafe fn current() -> *mut Self {
         let local_heap = Self::try_get_current();
+        rt::dcheck!(!local_heap.is_null());
         local_heap
     }
 
@@ -507,6 +484,8 @@ impl LocalHeap {
 
     #[inline]
     pub unsafe fn park(this: *mut Self) {
+        // DCHECK(AllowSafepoints::is_allowed());
+        // DCHECK(IsSafeForConservativeStackScanning());
         let mut expected = LocalHeapThreadState::running();
         if !AtomicThreadState::compare_exchange_weak(
             &raw mut (*this).state,
@@ -519,6 +498,7 @@ impl LocalHeap {
 
     #[inline]
     pub unsafe fn unpark(this: *mut Self) {
+        // DCHECK(AllowSafepoints::is_allowed());
         let mut expected = LocalHeapThreadState::parked();
         if !AtomicThreadState::compare_exchange_weak(
             &raw mut (*this).state,
@@ -537,6 +517,10 @@ impl rt::Destroy for LocalHeap {
 
 pub trait NewHandle<T, T_2>: Sized {
     unsafe fn new_handle(this: *mut PersistentHandles, obj: T) -> Handle<T_2>;
+}
+
+pub trait ToHandle<T, S>: Sized {
+    unsafe fn to_handle(this: Self, out: *mut T) -> bool;
 }
 
 #[repr(C)]
@@ -1294,7 +1278,7 @@ impl<Callback: Copy> ExecuteWhileParkedClosure<Callback> {
     where
         Callback: local_isolate::Call,
     {
-        LocalHeap::park_and_execute_callback::<Callback>((*this).this_, (*this).callback);
+        LocalHeap::park_and_execute_callback((*this).this_, (*this).callback);
     }
 
     #[inline]
@@ -1302,11 +1286,11 @@ impl<Callback: Copy> ExecuteWhileParkedClosure<Callback> {
     where
         Callback: Call,
     {
-        LocalHeap::park_and_execute_callback_2::<Callback>((*this).this_, (*this).callback);
+        LocalHeap::park_and_execute_callback_2((*this).this_, (*this).callback);
     }
 }
 
-impl<Callback: Copy> Call_4 for ExecuteWhileParkedClosure<Callback>
+impl<Callback: Copy> Call_5 for ExecuteWhileParkedClosure<Callback>
 where
     Callback: local_isolate::Call,
 {
@@ -1327,7 +1311,7 @@ impl<Callback: Copy> ExecuteMainThreadWhileParkedClosure<Callback> {
     where
         Callback: local_isolate::Call,
     {
-        LocalHeap::park_and_execute_callback::<Callback>((*this).this_, (*this).callback);
+        LocalHeap::park_and_execute_callback((*this).this_, (*this).callback);
     }
 
     #[inline]
@@ -1335,11 +1319,11 @@ impl<Callback: Copy> ExecuteMainThreadWhileParkedClosure<Callback> {
     where
         Callback: Call,
     {
-        LocalHeap::park_and_execute_callback_2::<Callback>((*this).this_, (*this).callback);
+        LocalHeap::park_and_execute_callback_2((*this).this_, (*this).callback);
     }
 }
 
-impl<Callback: Copy> Call_4 for ExecuteMainThreadWhileParkedClosure<Callback>
+impl<Callback: Copy> Call_5 for ExecuteMainThreadWhileParkedClosure<Callback>
 where
     Callback: local_isolate::Call,
 {
@@ -1360,11 +1344,11 @@ impl<Callback: Copy> ExecuteBackgroundThreadWhileParkedClosure<Callback> {
     where
         Callback: local_isolate::Call,
     {
-        LocalHeap::park_and_execute_callback::<Callback>((*this).this_, (*this).callback);
+        LocalHeap::park_and_execute_callback((*this).this_, (*this).callback);
     }
 }
 
-impl<Callback: Copy> Call_4 for ExecuteBackgroundThreadWhileParkedClosure<Callback>
+impl<Callback: Copy> Call_5 for ExecuteBackgroundThreadWhileParkedClosure<Callback>
 where
     Callback: local_isolate::Call,
 {
@@ -1379,6 +1363,7 @@ impl SetCurrentLocalHeapScope {
     #[inline]
     pub unsafe fn from_local_heap(local_heap: *mut LocalHeap) -> Self {
         let this = Self { saved_local_heap: LocalHeap::try_get_current() };
+        rt::dcheck!(!local_heap.is_null());
         LocalHeap::set_current(local_heap);
         this
     }
@@ -1409,28 +1394,28 @@ impl LocalHeap {
         (*this).state = AtomicThreadState::new(LocalHeapThreadState::parked());
         (*this).allocation_failed = false;
         (*this).nested_parked_scopes = 0;
-        (*this).saved_current_local_heap = std::ptr::null_mut::<Self>();
-        (*this).saved_current_isolate = std::ptr::null_mut::<Isolate>();
-        (*this).prev = std::ptr::null_mut::<Self>();
-        (*this).next = std::ptr::null_mut::<Self>();
+        (*this).saved_current_local_heap = ptr::null_mut();
+        (*this).saved_current_isolate = ptr::null_mut();
+        (*this).prev = ptr::null_mut();
+        (*this).next = ptr::null_mut();
         let p = rt::operator_new(size_of::<LocalHandles>()) as *mut LocalHandles;
         LocalHandles::construct(p);
-        (*this).handles = unique_ptr::<LocalHandles, default_delete<LocalHandles>>::with_p(p);
-        (*this).persistent_handles =
-            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut persistent_handles);
-        (*this).marking_barrier = unique_ptr::<MarkingBarrier, default_delete<MarkingBarrier>>::new();
-        (*this).boostable_priority =
-            unique_ptr::<ScopedBoostablePriority, default_delete<ScopedBoostablePriority>>::new();
+        (*this).handles = unique_ptr::with_ptr(p);
+        (*this).persistent_handles = unique_ptr::new_move(&raw mut persistent_handles);
+        (*this).marking_barrier = unique_ptr::new();
+        (*this).boostable_priority = unique_ptr::new();
         (*this).gc_epilogue_callbacks = GCCallbacksInSafepoint::new();
-        <SmallVector<*mut GCRootsProvider, 4>>::construct::<{ INLINE_SIZE_4 }>(&raw mut (*this).roots_providers);
+        SmallVector::construct::<{ INLINE_SIZE_4 }>(&raw mut (*this).roots_providers);
         HeapAllocator::construct(&raw mut (*this).heap_allocator, this);
-        (*this).saved_marking_barrier = std::ptr::null_mut::<MarkingBarrier>();
+        (*this).saved_marking_barrier = ptr::null_mut();
         Stack::construct(&raw mut (*this).stack);
         (*this).stack_start_scope = OptionalStackStartScope::new();
+        // DCHECK_IMPLIES(!is_main_thread(), (v8_flags.concurrent_builtin_generation &&
+        //     heap->isolate()->is_generating_embedded_builtins()) || heap->deserialization_complete());
         if !Self::is_main_thread(this) {
             HeapAllocator::setup(&raw mut (*this).heap_allocator);
             Self::set_up_marking_barrier(this);
-            unique_ptr::<ScopedBoostablePriority, default_delete<ScopedBoostablePriority>>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).boostable_priority,
                 &mut rt::scoped(Platform::create_boostable_priority_scope(V8::get_current_platform())).0,
             );
@@ -1450,6 +1435,7 @@ impl LocalHeap {
         });
         (*this).persistent_handles.to_bool();
         if !Self::is_main_thread(this) {
+            rt::dcheck!(Stack::is_on_stack(this as *const rt::c_void));
             (*this).saved_current_local_heap = Self::try_get_current();
             // Set the stack start for the outermost background `LocalHeap` on this
             // thread. When `saved_current_local_heap->is_main_thread()` is true, a
@@ -1471,7 +1457,6 @@ impl LocalHeap {
         );
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn destroy(this: *mut Self) {
         // Park thread since removing the local heap could block.
         Self::ensure_parked_before_destruction(this);
@@ -1481,20 +1466,22 @@ impl LocalHeap {
                 MarkingBarrier::publish_if_needed((*this).marking_barrier.arrow());
                 MarkingBarrier::publish_shared_if_needed((*this).marking_barrier.arrow());
                 WriteBarrier::set_for_thread((*this).saved_marking_barrier);
+                // DCHECK_EQ(overwritten, marking_barrier.get());
             }
         });
         if !Self::is_main_thread(this) {
+            rt::dcheck!(Isolate::Current() == Heap::isolate((*this).heap));
             Isolate::set_current((*this).saved_current_isolate);
+            rt::dcheck!(Self::current() == this);
             Self::set_current((*this).saved_current_local_heap);
         }
+        // DCHECK(gc_epilogue_callbacks.IsEmpty());
         OptionalStackStartScope::destroy(&raw mut (*this).stack_start_scope);
         Stack::destroy(&raw mut (*this).stack);
         HeapAllocator::destroy(&raw mut (*this).heap_allocator);
-        <SmallVector<*mut GCRootsProvider, 4>>::destroy(&raw mut (*this).roots_providers);
+        SmallVector::destroy(&raw mut (*this).roots_providers);
         GCCallbacksInSafepoint::destroy(&raw mut (*this).gc_epilogue_callbacks);
-        unique_ptr::<ScopedBoostablePriority, default_delete<ScopedBoostablePriority>>::destroy::<(), (), ()>(
-            &raw mut (*this).boostable_priority,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).boostable_priority);
         unique_ptr::<MarkingBarrier, default_delete<MarkingBarrier>>::destroy_2::<()>(&raw mut (*this).marking_barrier);
         unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::destroy_2::<()>(
             &raw mut (*this).persistent_handles,
@@ -1505,6 +1492,8 @@ impl LocalHeap {
     /// Used to make SetupMainThread() available to unit tests.
     pub unsafe fn set_up_main_thread_for_testing(this: *mut Self) {
         Self::unpark(this);
+        rt::dcheck!(Self::is_main_thread(this));
+        rt::dcheck!(Self::is_running(this));
         HeapAllocator::setup(&raw mut (*this).heap_allocator);
         Self::set_up_marking_barrier(this);
         Self::set_up_shared_marking(this);
@@ -1512,6 +1501,8 @@ impl LocalHeap {
 
     /// Set up this LocalHeap as main thread.
     pub unsafe fn set_up_main_thread(this: *mut Self) {
+        rt::dcheck!(Self::is_main_thread(this));
+        rt::dcheck!(Self::is_running(this));
         HeapAllocator::setup(&raw mut (*this).heap_allocator);
         Self::set_up_marking_barrier(this);
         Self::set_up_shared_marking(this);
@@ -1531,11 +1522,11 @@ impl LocalHeap {
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_up_marking_barrier(this: *mut Self) {
-        unique_ptr::<MarkingBarrier, default_delete<MarkingBarrier>>::assign_move_unique_ptr(
+        // DCHECK_NULL(marking_barrier);
+        unique_ptr::assign_move_unique_ptr(
             &raw mut (*this).marking_barrier,
-            &mut rt::scoped(make_unique_4::<*mut Self, MarkingBarrier>(this)).0,
+            &mut rt::scoped(make_unique_4::<MarkingBarrier, _>(this)).0,
         );
     }
 
@@ -1552,7 +1543,7 @@ impl LocalHeap {
 
     pub unsafe fn ensure_persistent_handles(this: *mut Self) {
         if !(*this).persistent_handles.to_bool() {
-            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::assign_move_unique_ptr(
+            unique_ptr::assign_move_unique_ptr(
                 &raw mut (*this).persistent_handles,
                 &mut rt::scoped(Isolate::new_persistent_handles(Heap::isolate((*this).heap))).0,
             );
@@ -1564,10 +1555,8 @@ impl LocalHeap {
         mut persistent_handles: unique_ptr<PersistentHandles, default_delete<PersistentHandles>>,
     ) {
         let _persistent_handles = rt::guard(&raw mut persistent_handles);
-        unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::assign_move_unique_ptr(
-            &raw mut (*this).persistent_handles,
-            &raw mut persistent_handles,
-        );
+        // DCHECK_NULL(persistent_handles);
+        unique_ptr::assign_move_unique_ptr(&raw mut (*this).persistent_handles, &raw mut persistent_handles);
     }
 
     pub unsafe fn detach_persistent_handles(
@@ -1596,7 +1585,9 @@ impl LocalHeap {
                 return;
             }
             // CAS above failed, so state is Running with some additional flag.
+            rt::dcheck!(current_state.is_running());
             if Self::is_main_thread(this) {
+                rt::dcheck!(current_state.is_safepoint_requested() || current_state.is_collection_requested());
                 if current_state.is_safepoint_requested() {
                     let old_state = AtomicThreadState::set_parked(&raw mut (*this).state);
                     IsolateSafepoint::notify_park(Heap::safepoint((*this).heap));
@@ -1612,6 +1603,7 @@ impl LocalHeap {
                         Heap::perform_requested_gc((*this).heap, this);
                         continue;
                     }
+                    rt::dcheck!(!current_state.is_safepoint_requested());
                     if AtomicThreadState::compare_exchange_strong(
                         &raw mut (*this).state,
                         &raw mut current_state,
@@ -1624,6 +1616,8 @@ impl LocalHeap {
                     }
                 }
             } else {
+                rt::dcheck!(current_state.is_safepoint_requested());
+                rt::dcheck!(!current_state.is_collection_requested());
                 let old_state = AtomicThreadState::set_parked(&raw mut (*this).state);
                 check!(old_state.is_running(), c"old_state.IsRunning()");
                 check!(old_state.is_safepoint_requested(), c"old_state.IsSafepointRequested()");
@@ -1645,12 +1639,15 @@ impl LocalHeap {
                 return;
             }
             // CAS above failed, so state is Parked with some additional flag.
+            rt::dcheck!(current_state.is_parked());
             if Self::is_main_thread(this) {
+                rt::dcheck!(current_state.is_safepoint_requested() || current_state.is_collection_requested());
                 if current_state.is_safepoint_requested() {
                     Self::sleep_in_unpark(this);
                     continue;
                 }
                 if current_state.is_collection_requested() {
+                    rt::dcheck!(!current_state.is_safepoint_requested());
                     if !AtomicThreadState::compare_exchange_strong(
                         &raw mut (*this).state,
                         &raw mut current_state,
@@ -1664,6 +1661,8 @@ impl LocalHeap {
                     return;
                 }
             } else {
+                rt::dcheck!(current_state.is_safepoint_requested());
+                rt::dcheck!(!current_state.is_collection_requested());
                 Self::sleep_in_unpark(this);
             }
         }
@@ -1684,11 +1683,14 @@ impl LocalHeap {
         IsolateSafepoint::wait_in_unpark(Heap::safepoint((*this).heap));
     }
 
+    // DCHECK_IMPLIES(!is_main_thread(), is_parked());
     pub unsafe fn ensure_parked_before_destruction(this: *mut Self) {}
 
     pub unsafe fn safepoint_slow_path(this: *mut Self) {
         let current_state = AtomicThreadState::load_relaxed(&raw const (*this).state);
+        rt::dcheck!(current_state.is_running());
         if Self::is_main_thread(this) {
+            rt::dcheck!(current_state.is_safepoint_requested() || current_state.is_collection_requested());
             if current_state.is_safepoint_requested() {
                 Self::sleep_in_safepoint(this);
             }
@@ -1696,6 +1698,8 @@ impl LocalHeap {
                 Heap::perform_requested_gc((*this).heap, this);
             }
         } else {
+            rt::dcheck!(current_state.is_safepoint_requested());
+            rt::dcheck!(!current_state.is_collection_requested());
             Self::sleep_in_safepoint(this);
         }
     }
@@ -1712,7 +1716,7 @@ impl LocalHeap {
         }
         let _gc_tracer_scope =
             rt::scoped(GCTracerScope::with_thread_kind(Heap::tracer((*this).heap), scope_id, thread_kind));
-        Self::execute_with_stack_marker::<SleepInSafepointClosure>(this, SleepInSafepointClosure { this_: this });
+        Self::execute_with_stack_marker(this, SleepInSafepointClosure { this_: this });
     }
 }
 
@@ -1738,7 +1742,7 @@ impl SleepInSafepointClosure {
         IsolateSafepoint::wait_in_safepoint(Heap::safepoint((*(*this).this_).heap));
         rt::scoped!(OptionalIgnoreLocalGCRequests, ignore_gc_requests = OptionalIgnoreLocalGCRequests::new());
         if LocalHeap::is_main_thread((*this).this_) {
-            OptionalIgnoreLocalGCRequests::emplace::<Heap>(
+            OptionalIgnoreLocalGCRequests::emplace_with_arg(
                 &raw mut ignore_gc_requests,
                 &mut LocalHeap::heap((*this).this_),
             );
@@ -1801,6 +1805,7 @@ impl LocalHeap {
         data: *mut rt::c_void,
         gc_type: GCCallbacksInSafepointGCType,
     ) {
+        rt::dcheck!(Self::is_running(this));
         GCCallbacksInSafepoint::add(&raw mut (*this).gc_epilogue_callbacks, callback, data, gc_type);
     }
 
@@ -1810,14 +1815,15 @@ impl LocalHeap {
         callback: Option<unsafe fn(*mut rt::c_void)>,
         data: *mut rt::c_void,
     ) {
+        rt::dcheck!(Self::is_running(this));
         GCCallbacksInSafepoint::remove(&raw mut (*this).gc_epilogue_callbacks, callback, data);
     }
 
     pub unsafe fn iterate(this: *mut Self, visitor: *mut RootVisitor) {
         LocalHandles::iterate((*this).handles.arrow(), visitor);
         for provider in rt::values(
-            <SmallVector<*mut GCRootsProvider, 4>>::begin_mut(&raw mut (*this).roots_providers),
-            <SmallVector<*mut GCRootsProvider, 4>>::end_mut(&raw mut (*this).roots_providers),
+            SmallVector::begin_mut(&raw mut (*this).roots_providers),
+            SmallVector::end_mut(&raw mut (*this).roots_providers),
         ) {
             GCRootsProvider::iterate(provider, visitor);
         }

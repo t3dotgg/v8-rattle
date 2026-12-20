@@ -4,23 +4,22 @@
 //
 // From src/maglev/maglev-graph.cc, src/maglev/maglev-graph.h
 
+use std::ptr;
 use crate::lib::map;
 use crate::lib::bit_reference::__bit_reference;
-use crate::lib::functional::{LessVoid, less};
+use crate::lib::functional::less;
 use crate::lib::iterator::{Rbegin, Rend, reverse_iterator};
 use crate::lib::map::{
-    EmplaceUniqueMut, MapHeapConstantUsize, MapIteratorHeapConstantUsize, MapIteratorTrustedConstant,
-    MapPairZoneAllocator, MapTrustedConstant, __map_iterator, __map_value_compare,
+    MapHeapConstantUsize, MapIteratorHeapConstantUsize, MapIteratorTrustedConstant, MapPairZoneAllocator,
+    MapTrustedConstant, __map_iterator, __map_value_compare,
 };
-use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::memory::{ConstructAt, allocator, default_delete, unique_ptr, unique_ptr_2};
 use crate::lib::optional::optional;
-use crate::lib::tree::{
-    Greater_2, Less_2, TreeNodeHeapConstantUsize, TreeNodeTrustedConstant, __tree_2, __tree_iterator, __tree_node,
-};
-use crate::lib::utility::{CallWithLhs, __default_three_way_comparator, __lazy_compare_result, make_pair, pair};
+use crate::lib::tree::{FindEqualAstRawString, __tree_2, __tree_iterator, __tree_node, __tree_node_destructor};
+use crate::lib::utility::{TryKeyExtractionImplWithArg1, __priority_tag_1, make_pair, pair};
 use crate::lib::vector::vector;
 use crate::opaque::__value_type;
-use crate::src::base::logging::{cmp_eq_impl_7, unreachable, v8_fatal};
+use crate::src::base::logging::{cmp_eq_impl_11, unreachable, v8_fatal};
 use crate::src::base::numbers::double::double_to_uint64;
 use crate::src::codegen::optimized_compilation_info::InlinedFunctionHolder;
 use crate::src::codegen::reglist_base::RegListBase;
@@ -44,13 +43,14 @@ use crate::src::maglev::maglev_graph_builder::MaglevCallerDetails;
 use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabeller;
 use crate::src::maglev::maglev_interpreter_frame_state::MergePointInterpreterFrameState;
 use crate::src::maglev::maglev_ir::{
-    AllocateWithArgs, DeadValue, DeoptFrame, EagerDeoptInfo, Float64Constant, HeapConstant, HoleyFloat64Constant,
-    InitialValue, InlinedAllocation, Int32Constant, IntPtrConstant, LazyDeoptInfo, NewWithRange, Node, NodeBase,
+    DeadValue, DeoptFrame, EagerDeoptInfo, Float64Constant, HasProperties, HeapConstant, HoleyFloat64Constant,
+    InitialValue, InlinedAllocation, Int32Constant, IntPtrConstant, LazyDeoptInfo, NewWithElementsKind, Node, NodeBase,
     RootConstant, SmiConstant, TaggedIndexConstant, TrustedConstant, Uint32Constant, ValueNode,
 };
 use crate::src::maglev::maglev_known_node_aspects::KNAPool;
 use crate::src::maglev::maglev_tracer::{TraceLogger, TraceNewNode, Tracer};
 use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::tagged::Tagged;
 use crate::src::roots::roots::RootIndex;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::utils::boxed_float::Float64;
@@ -60,10 +60,8 @@ use crate::src::zone::zone_containers::{
     MaglevCallSiteCandidates, MaglevPeelableLoops, SmallZoneVector, ZoneAbslFlatHashMapRegister,
     ZoneAbslFlatHashSetDeoptFrame, ZoneMap, ZoneVector,
 };
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapPolicyBase};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicyBase;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
-use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     RawHashSetDeoptFrame, RawHashSetIteratorDeoptFrameFlatHashMapPolicy, RawHashSetIteratorDeoptFrameFlatHashSetPolicy,
     RawHashSetRegister, eq, ne_2,
@@ -97,7 +95,7 @@ pub struct InliningTreeDebugInfo {
 impl InliningTreeDebugInfo {
     #[inline]
     pub unsafe fn new(zone: *mut Zone, shared: SharedFunctionInfoRef, details: *mut MaglevCallerDetails) -> Self {
-        Self { shared, details, budget: 0, order: 0, children: ZoneVector::<*mut Self>::new(zone) }
+        Self { shared, details, budget: 0, order: 0, children: ZoneVector::new(zone) }
     }
 }
 
@@ -161,38 +159,29 @@ impl Graph {
         (*this).untagged_stack_slots = MAX_UINT32;
         (*this).max_call_stack_args = MAX_UINT32;
         (*this).max_deopted_stack_size = MAX_UINT32;
-        (*this).blocks = ZoneVector::<*mut BasicBlock>::new(Self::zone(this));
-        (*this).osr_values = ZoneVector::<*mut InitialValue>::new(Self::zone(this));
-        <ZoneMap<RootIndex, *mut RootConstant>>::construct(&raw mut (*this).root_constants, Self::zone(this));
-        <ZoneMap<i32, *mut SmiConstant>>::construct(&raw mut (*this).smi_constants, Self::zone(this));
-        <ZoneMap<i32, *mut TaggedIndexConstant>>::construct(&raw mut (*this).tagged_index_constants, Self::zone(this));
-        <ZoneMap<i32, *mut Int32Constant>>::construct(&raw mut (*this).int32_constants, Self::zone(this));
-        <ZoneMap<u32, *mut Uint32Constant>>::construct(&raw mut (*this).uint32_constants, Self::zone(this));
-        <ZoneMap<isize, *mut IntPtrConstant>>::construct(&raw mut (*this).intptr_constants, Self::zone(this));
-        <ZoneMap<usize, *mut Float64Constant>>::construct(&raw mut (*this).float64_constants, Self::zone(this));
-        <ZoneMap<usize, *mut HoleyFloat64Constant>>::construct(
-            &raw mut (*this).holey_float64_constants,
-            Self::zone(this),
-        );
-        <ZoneMap<usize, *mut HeapConstant>>::construct(&raw mut (*this).heap_number_constants, Self::zone(this));
-        (*this).parameters = ZoneVector::<*mut ValueNode>::new(Self::zone(this));
+        (*this).blocks = ZoneVector::new(Self::zone(this));
+        (*this).osr_values = ZoneVector::new(Self::zone(this));
+        ZoneMap::construct(&raw mut (*this).root_constants, Self::zone(this));
+        ZoneMap::construct(&raw mut (*this).smi_constants, Self::zone(this));
+        ZoneMap::construct(&raw mut (*this).tagged_index_constants, Self::zone(this));
+        ZoneMap::construct(&raw mut (*this).int32_constants, Self::zone(this));
+        ZoneMap::construct(&raw mut (*this).uint32_constants, Self::zone(this));
+        ZoneMap::construct(&raw mut (*this).intptr_constants, Self::zone(this));
+        ZoneMap::construct(&raw mut (*this).float64_constants, Self::zone(this));
+        ZoneMap::construct(&raw mut (*this).holey_float64_constants, Self::zone(this));
+        ZoneMap::construct(&raw mut (*this).heap_number_constants, Self::zone(this));
+        (*this).parameters = ZoneVector::new(Self::zone(this));
         ZoneAbslFlatHashSetDeoptFrame::construct(&raw mut (*this).eager_deopt_top_frames, Self::zone(this), 0);
         ZoneAbslFlatHashMapRegister::construct(&raw mut (*this).lazy_deopt_top_frames, Self::zone(this), 0);
         MaglevCallSiteCandidates::construct(&raw mut (*this).inlineable_calls, Self::zone(this));
         (*this).peelable_loops = MaglevPeelableLoops::new(Self::zone(this));
-        <ZoneMap<*mut InlinedAllocation, SmallZoneVector<*mut InlinedAllocation, 2>>>::construct(
-            &raw mut (*this).allocations_escape_map,
-            Self::zone(this),
-        );
-        <ZoneMap<*mut InlinedAllocation, SmallZoneVector<*mut InlinedAllocation, 2>>>::construct(
-            &raw mut (*this).allocations_elide_map,
-            Self::zone(this),
-        );
-        (*this).register_inputs = RegListBase::<Register>::new();
-        <ZoneMap<HeapObjectRef, *mut HeapConstant>>::construct(&raw mut (*this).heap_constants, Self::zone(this));
-        <ZoneMap<HeapObjectRef, *mut TrustedConstant>>::construct(&raw mut (*this).trusted_constants, Self::zone(this));
-        (*this).inlined_functions = ZoneVector::<InlinedFunctionHolder>::new(Self::zone(this));
-        (*this).inlining_tree_debug_info = std::ptr::null_mut::<InliningTreeDebugInfo>();
+        ZoneMap::construct(&raw mut (*this).allocations_escape_map, Self::zone(this));
+        ZoneMap::construct(&raw mut (*this).allocations_elide_map, Self::zone(this));
+        (*this).register_inputs = RegListBase::new();
+        ZoneMap::construct(&raw mut (*this).heap_constants, Self::zone(this));
+        ZoneMap::construct(&raw mut (*this).trusted_constants, Self::zone(this));
+        (*this).inlined_functions = ZoneVector::new(Self::zone(this));
+        (*this).inlining_tree_debug_info = ptr::null_mut();
         KNAPool::construct(&raw mut (*this).kna_pool, Self::zone(this));
         (*this).has_recursive_calls = false;
         (*this).total_inlined_bytecode_size = 0;
@@ -204,12 +193,12 @@ impl Graph {
         (*this).may_have_unreachable_blocks = false;
         (*this).may_have_truncation = false;
         (*this).max_block_id = 0;
-        (*this).graph_labeller = unique_ptr::<MaglevGraphLabeller, default_delete<MaglevGraphLabeller>>::new();
+        (*this).graph_labeller = unique_ptr::new();
     }
 
     #[inline]
     pub unsafe fn num_blocks(this: *const Self) -> i32 {
-        ZoneVector::<*mut BasicBlock>::size(&raw const (*this).blocks) as i32
+        ZoneVector::<*mut BasicBlock>::size_basic_block(&raw const (*this).blocks) as i32
     }
 
     #[inline]
@@ -220,8 +209,7 @@ impl Graph {
     #[inline]
     pub unsafe fn block_offset(this: *mut Self, target: *const BasicBlock) -> i32 {
         for i in 0..Self::num_blocks(this) {
-            if *ZoneVector::<*mut BasicBlock>::index_mut(Self::blocks(this), i as usize) as *const BasicBlock == target
-            {
+            if *ZoneVector::index_mut(Self::blocks(this), i as usize) as *const BasicBlock == target {
                 return i;
             }
         }
@@ -229,58 +217,52 @@ impl Graph {
     }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> *const *mut BasicBlock {
-        ZoneVector::<*mut BasicBlock>::begin(&raw const (*this).blocks)
-    }
+    pub unsafe fn begin(this: *const Self) -> *const *mut BasicBlock { ZoneVector::begin(&raw const (*this).blocks) }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> *const *mut BasicBlock {
-        ZoneVector::<*mut BasicBlock>::end(&raw const (*this).blocks)
-    }
+    pub unsafe fn end(this: *const Self) -> *const *mut BasicBlock { ZoneVector::end(&raw const (*this).blocks) }
 
     #[inline]
     pub unsafe fn rbegin(this: *const Self) -> reverse_iterator<*const *mut BasicBlock> {
-        ZoneVector::<*mut BasicBlock>::rbegin(&raw const (*this).blocks)
+        ZoneVector::rbegin(&raw const (*this).blocks)
     }
 
     #[inline]
     pub unsafe fn rend(this: *const Self) -> reverse_iterator<*const *mut BasicBlock> {
-        ZoneVector::<*mut BasicBlock>::rend(&raw const (*this).blocks)
+        ZoneVector::rend(&raw const (*this).blocks)
     }
 
     #[inline]
     pub unsafe fn add(this: *mut Self, block: *mut BasicBlock) {
         if BasicBlock::has_id(block) {
             // The inliner adds blocks multiple times.
+            // DCHECK(v8_flags.maglev_non_eager_inlining || v8_flags.turbolev_non_eager_inlining);
         } else {
             let v = (*this).max_block_id;
             (*this).max_block_id = v.wrapping_add(1);
             BasicBlock::set_id(block, v);
         }
-        ZoneVector::<*mut BasicBlock>::push_back_copy(&raw mut (*this).blocks, &raw const block);
+        ZoneVector::<*mut BasicBlock>::push_back_copy_basic_block(&raw mut (*this).blocks, &raw const block);
     }
 
     #[inline]
     pub unsafe fn add_blocks_at(this: *mut Self, new_blocks: *mut ZoneVector<*mut BasicBlock>, index: usize) {
-        for bb in rt::values(
-            ZoneVector::<*mut BasicBlock>::begin_mut(new_blocks),
-            ZoneVector::<*mut BasicBlock>::end_mut(new_blocks),
-        ) {
+        for bb in rt::values(ZoneVector::begin_mut(new_blocks), ZoneVector::end_mut(new_blocks)) {
             let v = (*this).max_block_id;
             (*this).max_block_id = v.wrapping_add(1);
             BasicBlock::set_id(bb, v);
         }
-        ZoneVector::<*mut BasicBlock>::insert_ptr(
+        ZoneVector::<*mut BasicBlock>::insert_basic_block(
             &raw mut (*this).blocks,
-            ZoneVector::<*mut BasicBlock>::begin_mut(&raw mut (*this).blocks).add(index).add(1),
-            ZoneVector::<*mut BasicBlock>::begin_mut(new_blocks),
-            ZoneVector::<*mut BasicBlock>::end_mut(new_blocks),
+            ZoneVector::begin_mut(&raw mut (*this).blocks).add(index).add(1),
+            ZoneVector::begin_mut(new_blocks),
+            ZoneVector::end_mut(new_blocks),
         );
     }
 
     #[inline]
     pub unsafe fn set_blocks(this: *mut Self, blocks: *mut ZoneVector<*mut BasicBlock>) {
-        ZoneVector::<*mut BasicBlock>::assign_other(&raw mut (*this).blocks, blocks);
+        ZoneVector::<*mut BasicBlock>::assign_other_basic_block(&raw mut (*this).blocks, blocks);
     }
 
     #[inline]
@@ -297,21 +279,31 @@ impl Graph {
 
     #[inline]
     pub unsafe fn set_tagged_stack_slots(this: *mut Self, stack_slots: u32) {
+        rt::dcheck!(MAX_UINT32 == (*this).tagged_stack_slots);
+        rt::dcheck!(MAX_UINT32 != stack_slots);
         (*this).tagged_stack_slots = stack_slots;
     }
 
     #[inline]
     pub unsafe fn set_untagged_stack_slots(this: *mut Self, stack_slots: u32) {
+        rt::dcheck!(MAX_UINT32 == (*this).untagged_stack_slots);
+        rt::dcheck!(MAX_UINT32 != stack_slots);
         (*this).untagged_stack_slots = stack_slots;
     }
 
     #[inline]
     pub unsafe fn set_max_call_stack_args(this: *mut Self, stack_slots: u32) {
+        rt::dcheck!(MAX_UINT32 == (*this).max_call_stack_args);
+        rt::dcheck!(MAX_UINT32 != stack_slots);
         (*this).max_call_stack_args = stack_slots;
     }
 
     #[inline]
-    pub unsafe fn set_max_deopted_stack_size(this: *mut Self, size: u32) { (*this).max_deopted_stack_size = size; }
+    pub unsafe fn set_max_deopted_stack_size(this: *mut Self, size: u32) {
+        rt::dcheck!(MAX_UINT32 == (*this).max_deopted_stack_size);
+        rt::dcheck!(MAX_UINT32 != size);
+        (*this).max_deopted_stack_size = size;
+    }
 
     #[inline]
     pub unsafe fn total_inlined_bytecode_size(this: *const Self) -> i32 { (*this).total_inlined_bytecode_size }
@@ -433,26 +425,21 @@ impl Graph {
         result_size: i32,
     ) {
         let it = RawHashSetRegister::find_mut::<
-            *mut DeoptFrame,
+            _,
             map_slot_type<*mut DeoptFrame, pair<bytecode_register::Register, i32>>,
             FlatHashMapPolicyBase,
+            FlatHashMapPolicyBase,
         >(&raw mut (*this).lazy_deopt_top_frames.base.base.base, &raw const frame);
-        if eq::<
-            FlatHashMapPolicy<*mut DeoptFrame, pair<bytecode_register::Register, i32>>,
-            HashEqHash<*mut DeoptFrame>,
-            HashEqEq<*mut DeoptFrame>,
-            pair<*mut DeoptFrame, pair<bytecode_register::Register, i32>>,
-            map_slot_type<*mut DeoptFrame, pair<bytecode_register::Register, i32>>,
-        >(
+        if eq(
             &raw const it,
             &RawHashSetRegister::end_mut::<map_slot_type<*mut DeoptFrame, pair<bytecode_register::Register, i32>>>(
                 &raw mut (*this).lazy_deopt_top_frames.base.base.base,
             ),
         ) {
-            RawHashSetRegister::emplace::<pair<bytecode_register::Register, i32>, ()>(
+            RawHashSetRegister::emplace::<pair<bytecode_register::Register, i32>, FlatHashMapPolicyBase>(
                 &raw mut (*this).lazy_deopt_top_frames.base.base.base,
                 &raw mut frame,
-                &mut make_pair::<bytecode_register::Register, i32>(result_location, result_size),
+                &mut make_pair(result_location, result_size),
             );
         }
     }
@@ -512,10 +499,11 @@ impl Graph {
 
     #[inline]
     pub unsafe fn min_maglev_stackslots_for_unoptimized_frame_size(this: *mut Self) -> u32 {
-        if ZoneVector::<*mut InitialValue>::size(Self::osr_values(this)) == 0 {
+        rt::dcheck!(Self::is_osr(this));
+        if ZoneVector::size(Self::osr_values(this)) == 0 {
             return InitialValue::stack_slot_with_register_index(0);
         }
-        InitialValue::stack_slot(*ZoneVector::<*mut InitialValue>::back_mut(Self::osr_values(this))).wrapping_add(1)
+        InitialValue::stack_slot(*ZoneVector::back_mut(Self::osr_values(this))).wrapping_add(1)
     }
 
     #[inline]
@@ -546,8 +534,9 @@ impl Graph {
     pub unsafe fn may_have_truncation(this: *const Self) -> bool { (*this).may_have_truncation }
 
     #[inline]
+    // DCHECK(Smi::is_valid(constant));
     pub unsafe fn get_smi_constant(this: *mut Self, constant: i32) -> *mut SmiConstant {
-        Self::get_or_add_new_constant_node_i32::<SmiConstant, { NodeBase::OPCODE_OF_SMI_CONSTANT as u16 }>(
+        Self::get_or_add_new_constant_node::<SmiConstant, i32, { NodeBase::OPCODE_OF_SMI_CONSTANT as u16 }, NodeBase>(
             this,
             &raw mut (*this).smi_constants,
             constant,
@@ -555,26 +544,44 @@ impl Graph {
     }
 
     #[inline]
+    // DCHECK(TaggedIndex::is_valid(constant));
     pub unsafe fn get_tagged_index_constant(this: *mut Self, constant: i32) -> *mut TaggedIndexConstant {
-        Self::get_or_add_new_constant_node_i32::<
+        Self::get_or_add_new_constant_node::<
             TaggedIndexConstant,
+            i32,
             { NodeBase::OPCODE_OF_TAGGED_INDEX_CONSTANT as u16 },
+            NodeBase,
         >(this, &raw mut (*this).tagged_index_constants, constant)
     }
 
     #[inline]
     pub unsafe fn get_int32_constant(this: *mut Self, constant: i32) -> *mut Int32Constant {
-        Self::get_or_add_new_constant_node::<i32, Int32Constant>(this, &raw mut (*this).int32_constants, constant)
+        Self::get_or_add_new_constant_node::<
+            Int32Constant,
+            i32,
+            { NodeBase::OPCODE_OF_INT32_CONSTANT as u16 },
+            Int32Constant,
+        >(this, &raw mut (*this).int32_constants, constant)
     }
 
     #[inline]
     pub unsafe fn get_int_ptr_constant(this: *mut Self, constant: isize) -> *mut IntPtrConstant {
-        Self::get_or_add_new_constant_node::<isize, IntPtrConstant>(this, &raw mut (*this).intptr_constants, constant)
+        Self::get_or_add_new_constant_node::<
+            IntPtrConstant,
+            isize,
+            { NodeBase::OPCODE_OF_INT_PTR_CONSTANT as u16 },
+            IntPtrConstant,
+        >(this, &raw mut (*this).intptr_constants, constant)
     }
 
     #[inline]
     pub unsafe fn get_uint32_constant(this: *mut Self, constant: u32) -> *mut Uint32Constant {
-        Self::get_or_add_new_constant_node::<u32, Uint32Constant>(this, &raw mut (*this).uint32_constants, constant)
+        Self::get_or_add_new_constant_node::<
+            Uint32Constant,
+            u32,
+            { NodeBase::OPCODE_OF_UINT32_CONSTANT as u16 },
+            Uint32Constant,
+        >(this, &raw mut (*this).uint32_constants, constant)
     }
 
     #[inline]
@@ -584,29 +591,32 @@ impl Graph {
 
     #[inline]
     pub unsafe fn get_float64_constant_float64(this: *mut Self, constant: Float64) -> *mut Float64Constant {
-        Self::get_or_add_new_constant_node::<usize, Float64Constant>(
-            this,
-            &raw mut (*this).float64_constants,
-            constant.get_bits(),
-        )
+        Self::get_or_add_new_constant_node::<
+            Float64Constant,
+            usize,
+            { NodeBase::OPCODE_OF_FLOAT64_CONSTANT as u16 },
+            Float64Constant,
+        >(this, &raw mut (*this).float64_constants, constant.get_bits())
     }
 
     #[inline]
     pub unsafe fn get_holey_float64_constant(this: *mut Self, constant: Float64) -> *mut HoleyFloat64Constant {
-        Self::get_or_add_new_constant_node::<usize, HoleyFloat64Constant>(
-            this,
-            &raw mut (*this).holey_float64_constants,
-            constant.get_bits(),
-        )
+        Self::get_or_add_new_constant_node::<
+            HoleyFloat64Constant,
+            usize,
+            { NodeBase::OPCODE_OF_HOLEY_FLOAT64_CONSTANT as u16 },
+            HoleyFloat64Constant,
+        >(this, &raw mut (*this).holey_float64_constants, constant.get_bits())
     }
 
     #[inline]
     pub unsafe fn get_root_constant(this: *mut Self, index: RootIndex) -> *mut RootConstant {
-        Self::get_or_add_new_constant_node_2::<RootIndex, RootConstant, { NodeBase::OPCODE_OF_ROOT_CONSTANT as u16 }>(
-            this,
-            &raw mut (*this).root_constants,
-            index,
-        )
+        Self::get_or_add_new_constant_node::<
+            RootConstant,
+            RootIndex,
+            { NodeBase::OPCODE_OF_ROOT_CONSTANT as u16 },
+            NodeBase,
+        >(this, &raw mut (*this).root_constants, index)
     }
 
     #[inline]
@@ -616,7 +626,7 @@ impl Graph {
 
     #[inline]
     pub unsafe fn get_dead_value(this: *mut Self) -> *mut DeadValue {
-        let dead_value = NodeBase::make_usize::<DeadValue>(Self::zone(this), 0);
+        let dead_value = NodeBase::make_usize_dead_value(Self::zone(this), 0);
         if Self::has_graph_labeller(this) {
             MaglevGraphLabeller::register_node(
                 Self::graph_labeller(this),
@@ -659,19 +669,20 @@ impl Graph {
     pub unsafe fn kna_pool(this: *mut Self) -> *mut KNAPool { &raw mut (*this).kna_pool }
 
     #[inline]
-    pub unsafe fn create_new_constant_node<T: Copy, NodeT: Copy>(
+    pub unsafe fn create_new_constant_node<NodeT: Copy, T: Copy, const N: u16, U: Copy>(
         this: *const Self,
         args: i32,
         args_2: *mut T,
     ) -> *mut NodeT
     where
-        NodeBase: AllocateWithArgs<*mut T, NodeT, *mut T, 0>,
+        U: HasProperties,
+        NodeT: NewWithElementsKind<T>,
     {
-        let node = NodeBase::make_usize_3::<*mut T, NodeT, *mut T, 0>(Self::zone(this), args as usize, args_2);
+        let node = NodeBase::make_usize_with_arg::<NodeT, *mut T, _, 0, N, U>(Self::zone(this), args as usize, args_2);
         if Self::has_graph_labeller(this) {
             MaglevGraphLabeller::register_node(Self::graph_labeller(this), node as *const NodeBase);
         }
-        if V8_FLAGS.trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
+        if V8_FLAGS.trace_maglev_graph_building.to_value() && Self::is_tracing_enabled(this) {
             {
                 rt::temp!(t, Tracer);
                 rt::temp!(t_2, TraceLogger);
@@ -686,108 +697,43 @@ impl Graph {
     }
 
     #[inline]
-    pub unsafe fn create_new_constant_node_2<T: Copy, NodeT: Copy, const N: u16>(
-        this: *const Self,
-        args: i32,
-        args_2: *mut T,
-    ) -> *mut NodeT
-    where
-        NodeT: NewWithRange<T>,
-    {
-        let node = NodeBase::make_usize_4::<T, NodeT, N>(Self::zone(this), args as usize, args_2);
-        if Self::has_graph_labeller(this) {
-            MaglevGraphLabeller::register_node(Self::graph_labeller(this), node as *const NodeBase);
-        }
-        if V8_FLAGS.trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
-            {
-                rt::temp!(t, Tracer);
-                rt::temp!(t_2, TraceLogger);
-                TraceLogger::construct(t_2.p(), {
-                    *t.p() = Tracer::new(Self::compilation_info(this));
-                    t.live()
-                });
-                TraceLogger::shl_trace_new_node(t_2.live(), &TraceNewNode { node: node as *mut Node });
-            }
-        }
-        node
-    }
-
-    #[inline]
-    pub unsafe fn get_or_add_new_constant_node<T: Copy, NodeT: Copy>(
+    pub unsafe fn get_or_add_new_constant_node<NodeT: Copy, T: Copy, const N: u16, U: Copy>(
         this: *mut Self,
         container: *mut ZoneMap<T, *mut NodeT>,
         mut constant: T,
     ) -> *mut NodeT
     where
-        __default_three_way_comparator<T>: CallWithLhs<T, T>,
-        NodeBase: AllocateWithArgs<*mut T, NodeT, *mut T, 0>,
-        __tree_2<
-            __value_type<T, *mut NodeT>,
-            __map_value_compare<T, pair<T, *mut NodeT>, less<T>>,
-            ZoneAllocator<pair<T, *mut NodeT>>,
-            ZoneAllocator<__tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>>,
-        >: EmplaceUniqueMut<
-                *mut T,
-                *mut *mut NodeT,
-                T,
-                *mut NodeT,
-                __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>,
-                *mut T,
-                *mut *mut NodeT,
-            >,
-    {
-        let it = MapPairZoneAllocator::<
-            T,
-            *mut NodeT,
-            less<T>,
+        unique_ptr_2<
             __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>,
-        >::find_mut_3(
-            container
-                as *mut MapPairZoneAllocator<
-                    T,
-                    *mut NodeT,
-                    less<T>,
-                    __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>,
-                >,
-            &raw const constant,
-        );
-        if map::eq::<T, *mut NodeT, __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>>(it, MapPairZoneAllocator::<T, *mut NodeT, less<T>, __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>>::end_mut(container as *mut MapPairZoneAllocator<T, *mut NodeT, less<T>, __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>>)) {
-            let mut node = Self::create_new_constant_node::<T, NodeT>(this, 0, &raw mut constant);
-            MapPairZoneAllocator::<T, *mut NodeT, less<T>, __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>>::emplace::<*mut T, *mut *mut NodeT, *mut T, *mut *mut NodeT>(container as *mut MapPairZoneAllocator<T, *mut NodeT, less<T>, __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>>, &raw mut constant, &raw mut node);
-            return node;
-        }
-        (*__map_iterator::<
-            __tree_iterator<
-                __value_type<T, *mut NodeT>,
-                *mut __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>,
-            >,
-        >::arrow(&raw const it))
-        .second
-    }
-
-    #[inline]
-    pub unsafe fn get_or_add_new_constant_node_2<T: Copy, NodeT: Copy, const N: u16>(
-        this: *mut Self,
-        container: *mut ZoneMap<T, *mut NodeT>,
-        mut constant: T,
-    ) -> *mut NodeT
-    where
-        __lazy_compare_result<LessVoid, T>: Less_2 + Greater_2,
-        NodeT: NewWithRange<T>,
+            __tree_node_destructor<ZoneAllocator<__tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>>>,
+        >: rt::Destroy,
         __tree_2<
             __value_type<T, *mut NodeT>,
             __map_value_compare<T, pair<T, *mut NodeT>, less<T>>,
             ZoneAllocator<pair<T, *mut NodeT>>,
             ZoneAllocator<__tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>>,
-        >: EmplaceUniqueMut<
+        >: FindEqualAstRawString<T, (), ()> + FindEqualAstRawString<pair<T, *mut NodeT>, (), ()>,
+        U: HasProperties,
+        NodeT: NewWithElementsKind<T>,
+        __priority_tag_1: TryKeyExtractionImplWithArg1<
+                T,
                 *mut T,
                 *mut *mut NodeT,
-                T,
                 *mut NodeT,
                 __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>,
                 *mut T,
                 *mut *mut NodeT,
+                pair<
+                    __tree_iterator<
+                        __value_type<T, *mut NodeT>,
+                        *mut __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>,
+                    >,
+                    bool,
+                >,
+                *mut T,
+                *mut *mut NodeT,
             >,
+        *mut pair<T, *mut NodeT>: ConstructAt<T, *mut NodeT, *mut T, *mut *mut NodeT>,
     {
         let it = MapPairZoneAllocator::<
             T,
@@ -804,101 +750,47 @@ impl Graph {
                 >,
             &raw const constant,
         );
-        if map::eq::<T, *mut NodeT, __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>>(it, MapPairZoneAllocator::<T, *mut NodeT, less<T>, __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>>::end_mut(container as *mut MapPairZoneAllocator<T, *mut NodeT, less<T>, __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>>)) {
-            let mut node = Self::create_new_constant_node_2::<T, NodeT, N>(this, 0, &raw mut constant);
-            MapPairZoneAllocator::<T, *mut NodeT, less<T>, __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>>::emplace::<*mut T, *mut *mut NodeT, *mut T, *mut *mut NodeT>(container as *mut MapPairZoneAllocator<T, *mut NodeT, less<T>, __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>>, &raw mut constant, &raw mut node);
-            return node;
-        }
-        (*__map_iterator::<
-            __tree_iterator<
-                __value_type<T, *mut NodeT>,
-                *mut __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>,
-            >,
-        >::arrow(&raw const it))
-        .second
-    }
-
-    #[inline]
-    pub unsafe fn get_or_add_new_constant_node_i32<NodeT: Copy, const N: u16>(
-        this: *mut Self,
-        container: *mut ZoneMap<i32, *mut NodeT>,
-        mut constant: i32,
-    ) -> *mut NodeT
-    where
-        NodeT: NewWithRange<i32>,
-        __tree_2<
-            __value_type<i32, *mut NodeT>,
-            __map_value_compare<i32, pair<i32, *mut NodeT>, less<i32>>,
-            ZoneAllocator<pair<i32, *mut NodeT>>,
-            ZoneAllocator<__tree_node<__value_type<i32, *mut NodeT>, pair<i32, *mut NodeT>>>,
-        >: EmplaceUniqueMut<
-                *mut i32,
-                *mut *mut NodeT,
-                i32,
-                *mut NodeT,
-                __tree_node<__value_type<i32, *mut NodeT>, pair<i32, *mut NodeT>>,
-                *mut i32,
-                *mut *mut NodeT,
-            >,
-    {
-        let it = MapPairZoneAllocator::<
-            i32,
-            *mut NodeT,
-            less<i32>,
-            __tree_node<__value_type<i32, *mut NodeT>, pair<i32, *mut NodeT>>,
-        >::find_mut_3(
-            container
-                as *mut MapPairZoneAllocator<
-                    i32,
-                    *mut NodeT,
-                    less<i32>,
-                    __tree_node<__value_type<i32, *mut NodeT>, pair<i32, *mut NodeT>>,
-                >,
-            &raw const constant,
-        );
-        if map::eq::<i32, *mut NodeT, __tree_node<__value_type<i32, *mut NodeT>, pair<i32, *mut NodeT>>>(
+        if map::eq(
             it,
-            MapPairZoneAllocator::<
-                i32,
-                *mut NodeT,
-                less<i32>,
-                __tree_node<__value_type<i32, *mut NodeT>, pair<i32, *mut NodeT>>,
-            >::end_mut(
+            MapPairZoneAllocator::end_mut(
                 container
                     as *mut MapPairZoneAllocator<
-                        i32,
+                        T,
                         *mut NodeT,
-                        less<i32>,
-                        __tree_node<__value_type<i32, *mut NodeT>, pair<i32, *mut NodeT>>,
+                        less<T>,
+                        __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>,
                     >,
             ),
         ) {
-            let mut node = Self::create_new_constant_node_2::<i32, NodeT, N>(this, 0, &raw mut constant);
-            MapPairZoneAllocator::<
-                i32,
-                *mut NodeT,
-                less<i32>,
-                __tree_node<__value_type<i32, *mut NodeT>, pair<i32, *mut NodeT>>,
-            >::emplace::<*mut i32, *mut *mut NodeT, *mut i32, *mut *mut NodeT>(
-                container
-                    as *mut MapPairZoneAllocator<
-                        i32,
-                        *mut NodeT,
-                        less<i32>,
-                        __tree_node<__value_type<i32, *mut NodeT>, pair<i32, *mut NodeT>>,
-                    >,
-                &raw mut constant,
-                &raw mut node,
-            );
+            let mut node = Self::create_new_constant_node::<NodeT, _, N, U>(this, 0, &raw mut constant);
+            MapPairZoneAllocator::<T, *mut NodeT, less<T>, __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>>::emplace::<*mut T, *mut *mut NodeT, *mut T, *mut *mut NodeT, (), ()>(container as *mut MapPairZoneAllocator<T, *mut NodeT, less<T>, __tree_node<__value_type<T, *mut NodeT>, pair<T, *mut NodeT>>>, &raw mut constant, &raw mut node);
             return node;
         }
-        (*__map_iterator::<
-            __tree_iterator<
-                __value_type<i32, *mut NodeT>,
-                *mut __tree_node<__value_type<i32, *mut NodeT>, pair<i32, *mut NodeT>>,
-            >,
-        >::arrow(&raw const it))
-        .second
+        (*__map_iterator::arrow(&raw const it)).second
+    }
+
+    #[inline]
+    pub unsafe fn create_new_constant_node_heap_constant(
+        this: *const Self,
+        args: i32,
+        args_2: *mut HeapNumberRef,
+    ) -> *mut HeapConstant {
+        let node = NodeBase::make_usize_heap_constant(Self::zone(this), args as usize, args_2);
+        if Self::has_graph_labeller(this) {
+            MaglevGraphLabeller::register_node(Self::graph_labeller(this), node as *const NodeBase);
+        }
+        if V8_FLAGS.trace_maglev_graph_building.to_value() && Self::is_tracing_enabled(this) {
+            {
+                rt::temp!(t, Tracer);
+                rt::temp!(t_2, TraceLogger);
+                TraceLogger::construct(t_2.p(), {
+                    *t.p() = Tracer::new(Self::compilation_info(this));
+                    t.live()
+                });
+                TraceLogger::shl_trace_new_node(t_2.live(), &TraceNewNode { node: node as *mut Node });
+            }
+        }
+        node
     }
 
     #[inline]
@@ -908,18 +800,20 @@ impl Graph {
         args_2: *mut HeapObjectRef,
         args_3: *mut TrustedPointerTag,
     ) -> *mut TrustedConstant {
-        let node = NodeBase::make_usize_usize_2::<
-            *mut HeapObjectRef,
-            *mut TrustedPointerTag,
+        let node = NodeBase::make_usize_with_2_args::<
             TrustedConstant,
             *mut HeapObjectRef,
             *mut TrustedPointerTag,
+            _,
+            _,
             0,
+            { NodeBase::OPCODE_OF_TRUSTED_CONSTANT as u16 },
+            TrustedConstant,
         >(Self::zone(this), args as usize, args_2, args_3);
         if Self::has_graph_labeller(this) {
             MaglevGraphLabeller::register_node(Self::graph_labeller(this), node as *const NodeBase);
         }
-        if V8_FLAGS.trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
+        if V8_FLAGS.trace_maglev_graph_building.to_value() && Self::is_tracing_enabled(this) {
             {
                 rt::temp!(t, Tracer);
                 rt::temp!(t_2, TraceLogger);
@@ -942,15 +836,9 @@ impl Graph {
         let mut begin =
             RawHashSetDeoptFrame::begin_mut::<*mut DeoptFrame>(&raw mut (*this).eager_deopt_top_frames.base.base);
         let end = RawHashSetDeoptFrame::end_mut::<*mut DeoptFrame>(&raw mut (*this).eager_deopt_top_frames.base.base);
-        while ne_2::<
-            FlatHashSetPolicy<*mut DeoptFrame>,
-            HashEqHash<*mut DeoptFrame>,
-            HashEqEq<*mut DeoptFrame>,
-            *mut DeoptFrame,
-            *mut DeoptFrame,
-        >(&raw const begin, &raw const end)
-        {
-            let top_frame = *RawHashSetIteratorDeoptFrameFlatHashSetPolicy::deref(&raw const begin);
+        while ne_2(&raw const begin, &raw const end) {
+            let top_frame =
+                *RawHashSetIteratorDeoptFrameFlatHashSetPolicy::deref::<*const *mut DeoptFrame>(&raw const begin);
             {
                 rt::local!(t = EagerDeoptInfo::construct(Self::zone(this), top_frame, FeedbackSource::new()));
                 EagerDeoptInfo::unwrap(t);
@@ -963,16 +851,11 @@ impl Graph {
         let end_2 = RawHashSetRegister::end_mut::<map_slot_type<*mut DeoptFrame, pair<bytecode_register::Register, i32>>>(
             &raw mut (*this).lazy_deopt_top_frames.base.base.base,
         );
-        while ne_2::<
-            FlatHashMapPolicy<*mut DeoptFrame, pair<bytecode_register::Register, i32>>,
-            HashEqHash<*mut DeoptFrame>,
-            HashEqEq<*mut DeoptFrame>,
-            pair<*mut DeoptFrame, pair<bytecode_register::Register, i32>>,
-            map_slot_type<*mut DeoptFrame, pair<bytecode_register::Register, i32>>,
-        >(&raw const begin_2, &raw const end_2)
-        {
+        while ne_2(&raw const begin_2, &raw const end_2) {
             let pair { first: top_frame, second: result_location } =
-                *RawHashSetIteratorDeoptFrameFlatHashMapPolicy::deref(&raw const begin_2);
+                *RawHashSetIteratorDeoptFrameFlatHashMapPolicy::deref::<
+                    *mut pair<*mut DeoptFrame, pair<bytecode_register::Register, i32>>,
+                >(&raw const begin_2);
             {
                 rt::local!(
                     t_2 = LazyDeoptInfo::construct(
@@ -991,27 +874,26 @@ impl Graph {
 
     pub unsafe fn get_heap_number_constant(this: *mut Self, constant: f64) -> *mut HeapConstant {
         let mut bits = Float64::with_value(constant).get_bits();
-        let it = MapHeapConstantUsize::find_mut_3(&raw mut (*this).heap_number_constants.base, &raw const bits);
-        if map::eq::<usize, *mut HeapConstant, TreeNodeHeapConstantUsize>(
-            it,
-            MapHeapConstantUsize::end_mut(&raw mut (*this).heap_number_constants.base),
-        ) {
-            let number =
-                FactoryBase::<LocalFactory>::new_heap_number_from_bits::<{ AllocationType::Old as u8 }, LocalIsolate>(
-                    LocalIsolate::factory(JSHeapBroker::local_isolate(Self::broker(this)))
-                        as *mut FactoryBase<LocalFactory>,
-                    bits,
-                );
-            let mut number_ref = make_ref_handle::<HeapNumber, HeapNumberRef>(
+        let it = MapHeapConstantUsize::find_mut(&raw mut (*this).heap_number_constants.base, &raw const bits);
+        if map::eq(it, MapHeapConstantUsize::end_mut(&raw mut (*this).heap_number_constants.base)) {
+            let number = FactoryBase::new_heap_number_from_bits::<{ AllocationType::Old as u8 }, LocalIsolate>(
+                LocalIsolate::factory(JSHeapBroker::local_isolate(Self::broker(this)))
+                    as *mut FactoryBase<LocalFactory>,
+                bits,
+            );
+            let mut number_ref = make_ref_handle::<_, HeapNumberRef>(
                 Self::broker(this),
-                JSHeapBroker::canonical_persistent_handle_handle::<HeapNumber>(Self::broker(this), number),
+                JSHeapBroker::canonical_persistent_handle_handle::<_, Tagged<HeapNumber>>(Self::broker(this), number),
             );
-            let mut node = Self::create_new_constant_node::<HeapNumberRef, HeapConstant>(this, 0, &raw mut number_ref);
-            MapHeapConstantUsize::emplace::<*mut usize, *mut *mut HeapConstant, *mut usize, *mut *mut HeapConstant>(
-                &raw mut (*this).heap_number_constants.base,
-                &raw mut bits,
-                &raw mut node,
-            );
+            let mut node = Self::create_new_constant_node_heap_constant(this, 0, &raw mut number_ref);
+            MapHeapConstantUsize::emplace::<
+                *mut usize,
+                *mut *mut HeapConstant,
+                *mut usize,
+                *mut *mut HeapConstant,
+                (),
+                (),
+            >(&raw mut (*this).heap_number_constants.base, &raw mut bits, &raw mut node);
             return node;
         }
         (*MapIteratorHeapConstantUsize::arrow(&raw const it)).second
@@ -1021,9 +903,9 @@ impl Graph {
         this: *mut Self,
         is_dead: impl Fn(*mut BasicBlock) -> bool + Copy,
     ) {
-        let mut current = ZoneVector::<*mut BasicBlock>::begin_mut(&raw mut (*this).blocks);
+        let mut current = ZoneVector::begin_mut(&raw mut (*this).blocks);
         let mut last_non_dead = current;
-        while current != ZoneVector::<*mut BasicBlock>::end_mut(&raw mut (*this).blocks) {
+        while current != ZoneVector::end_mut(&raw mut (*this).blocks) {
             if is_dead(*current) {
                 BasicBlock::mark_dead(*current);
             } else {
@@ -1036,10 +918,13 @@ impl Graph {
             current = current.add(1);
         }
         if current != last_non_dead {
-            ZoneVector::<*mut BasicBlock>::resize(
+            ZoneVector::<*mut BasicBlock>::resize_basic_block(
                 &raw mut (*this).blocks,
-                ZoneVector::<*mut BasicBlock>::size(&raw const (*this).blocks)
-                    .wrapping_sub(rt::ptr_diff(current, last_non_dead) as usize),
+                ZoneVector::<*mut BasicBlock>::size_basic_block(&raw const (*this).blocks).wrapping_sub(rt::ptr_diff(
+                    current,
+                    last_non_dead,
+                )
+                    as usize),
             );
         }
     }
@@ -1056,20 +941,23 @@ impl Graph {
     }
 
     pub unsafe fn remove_unreachable_blocks(this: *mut Self) {
-        rt::object!(reachable_blocks = VectorBool::construct_with_x(Self::max_block_id(this) as usize, &false));
+        rt::dcheck!(Self::may_have_unreachable_blocks(this));
+        rt::object!(reachable_blocks = VectorBool::construct_with_bool(Self::max_block_id(this) as usize, &false));
         rt::scoped!(
             vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
             worklist = vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::new()
         );
-        let initial_bb = *ZoneVector::<*mut BasicBlock>::front_mut(Self::blocks(this));
-        vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::push_back_copy(&raw mut worklist, initial_bb);
-        __bit_reference::<VectorBool>::assign(
+        // DCHECK(!blocks().empty());
+        let initial_bb = *ZoneVector::front_mut(Self::blocks(this));
+        vector::push_back_copy(&raw mut worklist, initial_bb);
+        __bit_reference::assign(
             &mut VectorBool::index_mut(reachable_blocks, BasicBlock::id(initial_bb) as usize),
             true,
         );
-        while !vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::empty(&raw const worklist) {
-            let current = *vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::back_mut(&raw mut worklist);
-            vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::pop_back(&raw mut worklist);
+        rt::dcheck!(!BasicBlock::is_loop(initial_bb));
+        while !vector::empty(&raw const worklist) {
+            let current = *vector::back_mut(&raw mut worklist);
+            vector::pop_back(&raw mut worklist);
             if BasicBlock::is_dead(current) {
                 continue;
             }
@@ -1084,22 +972,22 @@ impl Graph {
                         return;
                     }
                     if !VectorBool::index_mut(reachable_blocks, BasicBlock::id(catch_block) as usize).to_bool() {
-                        __bit_reference::<VectorBool>::assign(
+                        __bit_reference::assign(
                             &mut VectorBool::index_mut(reachable_blocks, BasicBlock::id(catch_block) as usize),
                             true,
                         );
-                        vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::push_back_copy(worklist, catch_block);
+                        vector::push_back_copy(worklist, catch_block);
                     }
                 }
             });
             let worklist = &raw mut worklist;
             BasicBlock::for_each_successor(current, move |succ: *mut BasicBlock| {
                 if !VectorBool::index_mut(reachable_blocks, BasicBlock::id(succ) as usize).to_bool() {
-                    __bit_reference::<VectorBool>::assign(
+                    __bit_reference::assign(
                         &mut VectorBool::index_mut(reachable_blocks, BasicBlock::id(succ) as usize),
                         true,
                     );
-                    vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::push_back_copy(worklist, succ);
+                    vector::push_back_copy(worklist, succ);
                 }
             });
         }
@@ -1108,6 +996,7 @@ impl Graph {
             if !VectorBool::index_mut(reachable_blocks, BasicBlock::id(bb) as usize).to_bool() {
                 return true;
             }
+            rt::dcheck!(!BasicBlock::is_dead(bb));
             // If block doesn't have a merge state, it has only one predecessor, so
             // it must be the reachable one.
             if !BasicBlock::has_state(bb) {
@@ -1145,8 +1034,7 @@ impl Graph {
         let mut constant = ObjectRef::as_heap_object(&raw const ref_);
         let mut root_index = JSHeapBroker::find_root_index(Self::broker(this), constant);
         if root_index.base.base.base.base.base.has_value() {
-            return Self::get_root_constant(this, *optional::<RootIndex>::deref_mut(&raw mut root_index))
-                as *mut ValueNode;
+            return Self::get_root_constant(this, *optional::deref_mut(&raw mut root_index)) as *mut ValueNode;
         }
         if ObjectRef::is_string(&raw const constant.base) {
             constant =
@@ -1155,15 +1043,15 @@ impl Graph {
                     .base;
             root_index = JSHeapBroker::find_root_index(Self::broker(this), constant);
             if root_index.base.base.base.base.base.has_value() {
-                return Self::get_root_constant(this, *optional::<RootIndex>::deref_mut(&raw mut root_index))
-                    as *mut ValueNode;
+                return Self::get_root_constant(this, *optional::deref_mut(&raw mut root_index)) as *mut ValueNode;
             }
         }
-        Self::get_or_add_new_constant_node_2::<HeapObjectRef, HeapConstant, { NodeBase::OPCODE_OF_HEAP_CONSTANT as u16 }>(
-            this,
-            &raw mut (*this).heap_constants,
-            ObjectRef::as_heap_object(&raw const ref_),
-        ) as *mut ValueNode
+        Self::get_or_add_new_constant_node::<
+            HeapConstant,
+            HeapObjectRef,
+            { NodeBase::OPCODE_OF_HEAP_CONSTANT as u16 },
+            NodeBase,
+        >(this, &raw mut (*this).heap_constants, ObjectRef::as_heap_object(&raw const ref_)) as *mut ValueNode
     }
 
     pub unsafe fn get_trusted_constant(
@@ -1172,20 +1060,20 @@ impl Graph {
         mut tag: TrustedPointerTag,
     ) -> *mut ValueNode {
         let it = MapTrustedConstant::find_mut(&raw mut (*this).trusted_constants.base, &raw const ref_);
-        if map::eq::<HeapObjectRef, *mut TrustedConstant, TreeNodeTrustedConstant>(
-            it,
-            MapTrustedConstant::end_mut(&raw mut (*this).trusted_constants.base),
-        ) {
+        if map::eq(it, MapTrustedConstant::end_mut(&raw mut (*this).trusted_constants.base)) {
             let mut node = Self::create_new_constant_node_trusted_constant(this, 0, &raw mut ref_, &raw mut tag);
             MapTrustedConstant::emplace::<
                 *mut HeapObjectRef,
                 *mut *mut TrustedConstant,
                 *mut HeapObjectRef,
                 *mut *mut TrustedConstant,
+                (),
+                (),
             >(&raw mut (*this).trusted_constants.base, &raw mut ref_, &raw mut node);
             return &raw mut (*node).base.base.base.base;
         }
-        let _cmp = cmp_eq_impl_7(TrustedConstant::tag((*MapIteratorTrustedConstant::arrow(&raw const it)).second), tag);
+        let _cmp =
+            cmp_eq_impl_11(TrustedConstant::tag((*MapIteratorTrustedConstant::arrow(&raw const it)).second), tag);
         rt::check!(_cmp, v8_fatal, c"it->second->tag() == tag");
         &raw mut (*(*MapIteratorTrustedConstant::arrow(&raw const it)).second).base.base.base.base
     }

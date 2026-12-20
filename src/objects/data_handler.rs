@@ -61,7 +61,7 @@ impl DataHandler {
 
     #[inline]
     pub unsafe fn set_smi_handler(this: *mut Self, value: TaggedSmi) {
-        <TaggedMember<Union<Smi, Code>>>::store_heap_object_ptr_2(
+        TaggedMember::store_heap_object_ptr_2(
             &raw mut (*this).smi_handler,
             &raw mut (*this).base.base,
             TaggedUnion::<Union<Smi, Code>, TaggedObject>::from_tagged_smi(value),
@@ -71,10 +71,10 @@ impl DataHandler {
 
     #[inline]
     pub unsafe fn set_smi_handler_code(this: *mut Self, value: Tagged<Code>) {
-        <TaggedMember<Union<Smi, Code>>>::store_heap_object_ptr_2(
+        TaggedMember::store_heap_object_ptr_2(
             &raw mut (*this).smi_handler,
             &raw mut (*this).base.base,
-            TaggedUnion::<Union<Smi, Code>, TaggedObject>::from_tagged::<Code>(value),
+            TaggedUnion::<Union<Smi, Code>, TaggedObject>::from_tagged(value),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
@@ -91,12 +91,7 @@ impl DataHandler {
         value: TaggedUnion<Union<Smi, Cell>, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<Smi, Cell>>>::store_heap_object_ptr_2(
-            &raw mut (*this).validity_cell,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr_2(&raw mut (*this).validity_cell, &raw mut (*this).base.base, value, mode);
     }
 
     /// Returns number of optional data fields available in the object.
@@ -112,12 +107,11 @@ impl DataHandler {
     /// Relaxed loads are used since background compilers may read these fields
     /// concurrently.
     #[inline]
+    // DCHECK_GT(data_field_count(), 0);
     pub unsafe fn data1(
         this: *const Self,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        <TaggedMember<MaybeObject>>::relaxed_load::<
-            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >((Self::data(this) as *const TaggedMember<MaybeObject>).add(0))
+        TaggedMember::relaxed_load((Self::data(this) as *const TaggedMember<MaybeObject>).add(0))
     }
 
     #[inline]
@@ -126,7 +120,8 @@ impl DataHandler {
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<MaybeObject>>::store_heap_object_ptr_3(
+        rt::dcheck!(Self::data_field_count(this) > 0);
+        TaggedMember::store_heap_object_ptr_3(
             (Self::data_mut(this) as *mut TaggedMember<MaybeObject>).add(0),
             &raw mut (*this).base.base,
             value,
@@ -135,12 +130,11 @@ impl DataHandler {
     }
 
     #[inline]
+    // DCHECK_GT(data_field_count(), 1);
     pub unsafe fn data2(
         this: *const Self,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        <TaggedMember<MaybeObject>>::relaxed_load::<
-            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >((Self::data(this) as *const TaggedMember<MaybeObject>).add(1))
+        TaggedMember::relaxed_load((Self::data(this) as *const TaggedMember<MaybeObject>).add(1))
     }
 
     #[inline]
@@ -149,7 +143,8 @@ impl DataHandler {
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<MaybeObject>>::store_heap_object_ptr_3(
+        rt::dcheck!(Self::data_field_count(this) > 1);
+        TaggedMember::store_heap_object_ptr_3(
             (Self::data_mut(this) as *mut TaggedMember<MaybeObject>).add(1),
             &raw mut (*this).base.base,
             value,
@@ -158,12 +153,11 @@ impl DataHandler {
     }
 
     #[inline]
+    // DCHECK_GT(data_field_count(), 2);
     pub unsafe fn data3(
         this: *const Self,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        <TaggedMember<MaybeObject>>::relaxed_load::<
-            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >((Self::data(this) as *const TaggedMember<MaybeObject>).add(2))
+        TaggedMember::relaxed_load((Self::data(this) as *const TaggedMember<MaybeObject>).add(2))
     }
 
     #[inline]
@@ -172,7 +166,8 @@ impl DataHandler {
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<MaybeObject>>::store_heap_object_ptr_3(
+        rt::dcheck!(Self::data_field_count(this) > 2);
+        TaggedMember::store_heap_object_ptr_3(
             (Self::data_mut(this) as *mut TaggedMember<MaybeObject>).add(2),
             &raw mut (*this).base.base,
             value,
@@ -181,12 +176,11 @@ impl DataHandler {
     }
 
     #[inline]
+    // DCHECK_GT(data_field_count(), 3);
     pub unsafe fn data4(
         this: *const Self,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        <TaggedMember<MaybeObject>>::relaxed_load::<
-            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >((Self::data(this) as *const TaggedMember<MaybeObject>).add(3))
+        TaggedMember::relaxed_load((Self::data(this) as *const TaggedMember<MaybeObject>).add(3))
     }
 
     #[inline]
@@ -195,7 +189,8 @@ impl DataHandler {
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<MaybeObject>>::store_heap_object_ptr_3(
+        rt::dcheck!(Self::data_field_count(this) > 3);
+        TaggedMember::store_heap_object_ptr_3(
             (Self::data_mut(this) as *mut TaggedMember<MaybeObject>).add(3),
             &raw mut (*this).base.base,
             value,
@@ -209,7 +204,8 @@ impl DataHandler {
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<MaybeObject>>::store_heap_object_ptr_3(
+        rt::dcheck!(Self::data_field_count(this) > 4);
+        TaggedMember::store_heap_object_ptr_3(
             (Self::data_mut(this) as *mut TaggedMember<MaybeObject>).add(4),
             &raw mut (*this).base.base,
             value,

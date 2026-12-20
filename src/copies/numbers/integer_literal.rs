@@ -9,6 +9,7 @@ use crate::src::numbers::integer_literal::IntegerLiteral;
 impl IntegerLiteral {
     #[inline]
     pub unsafe fn to_isize(self) -> isize {
+        // DCHECK(is_representable_as<T>());
         let mut v = self.absolute_value;
         if self.negative {
             v = (!v).wrapping_add(1);

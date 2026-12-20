@@ -4,6 +4,7 @@
 //
 // From src/heap/setup-heap-internal.cc
 
+use std::marker::PhantomData;
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::SMI_MIN_VALUE;
@@ -23,10 +24,9 @@ use crate::src::builtins::builtins::Builtin;
 use crate::src::builtins::copies::src::base::logging::cmp_eq_impl;
 use crate::src::codegen::compilation_cache::CompilationCache;
 use crate::src::common::globals::{
-    ADAPT, AllocationAlignment, AllocationHint, AllocationType, HOLE_NAN_INT64, HeapObjectReferenceType,
-    INITIAL_GC_EPOCH, InterceptorKind, LanguageMode, MAX_SAFE_INTEGER, MAX_UINT32, MinimumCapacity,
-    PREALLOCATED_NUMBER_STRING_TABLE_SIZE, RELAXED_STORE, SYSTEM_POINTER_SIZE, ScriptEventType, TAGGED_SIZE,
-    UNDEFINED_NAN_INT64,
+    ADAPT, AllocationAlignment, AllocationHint, AllocationType, HOLE_NAN_INT64, INITIAL_GC_EPOCH, InterceptorKind,
+    LanguageMode, MAX_SAFE_INTEGER, MAX_UINT32, MinimumCapacity, PREALLOCATED_NUMBER_STRING_TABLE_SIZE, RELAXED_STORE,
+    SYSTEM_POINTER_SIZE, ScriptEventType, TAGGED_SIZE, UNDEFINED_NAN_INT64,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
@@ -61,7 +61,7 @@ use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache, FastIter
 use crate::src::objects::dictionary::{NameDictionary, NumberDictionary, NumberDictionaryShape};
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::feedback_cell::FeedbackCell;
-use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackMetadata};
+use crate::src::objects::feedback_vector::ClosureFeedbackCellArray;
 use crate::src::objects::fixed_array::{
     ArrayList, DEFAULT_MODE, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TaggedArrayBase,
     TrustedFixedArray, TrustedWeakFixedArray, WeakArrayList, WeakFixedArray,
@@ -74,10 +74,7 @@ use crate::src::objects::hash_seed_wrapper::HashSeedWrapper;
 use crate::src::objects::hash_table::{HashTable, RegisteredSymbolTable, RegisteredSymbolTableShape};
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
-use crate::src::objects::hole::{
-    ArgumentsMarker, BasicBlockCountersMarker, ExceptionHole, HashTableHole, Hole, OptimizedOut, PromiseHole,
-    PropertyCellHole, SelfReferenceMarker, StaleRegister, TdzHole, TerminationException, TheHole, UninitializedHole,
-};
+use crate::src::objects::hole::Hole;
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_generator::AsyncGeneratorRequest;
 use crate::src::objects::js_objects::{JSExternalObject, JSMessageObject};
@@ -126,7 +123,6 @@ use crate::src::objects::struct_::{AccessorPair, ClassPositions, ForInEnumerator
 use crate::src::objects::synthetic_module::SyntheticModule;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedMember;
-use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::template_objects::TemplateObjectDescription;
 use crate::src::objects::templates::{
     DictionaryTemplateInfo, FunctionTemplateInfo, FunctionTemplateRareData, ObjectTemplateInfo, TemplateInfo,
@@ -137,7 +133,7 @@ use crate::src::objects::turbofan_types::{
 use crate::src::objects::turboshaft_types::{
     TurboshaftFloat64RangeType, TurboshaftWord32RangeType, TurboshaftWord64RangeType,
 };
-use crate::src::objects::union::{JSAny, MaybeObject, Number, Union, UnionTransitionArray};
+use crate::src::objects::union::MaybeObject;
 use crate::src::regexp::regexp::{ResultsCache, ResultsCacheMatchGlobalAtom};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, RootsTable};
 use crate::src::wasm::value_type::WASM_FUNC_REF;
@@ -147,6 +143,11 @@ use crate::src::wasm::wasm_objects::{
     WasmSuspenderObject, WasmTrustedInstanceData,
 };
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::heap::base_space::BaseSpace, src::heap::heap_layout::HeapLayout, src::heap::paged_spaces::PagedSpaceBase,
+    src::objects::instance_type::is_js_object_map,
+};
 
 pub unsafe fn create_shared_function_info(
     isolate: *mut Isolate,
@@ -154,10 +155,10 @@ pub unsafe fn create_shared_function_info(
     len: i32,
     kind: FunctionKind,
 ) -> DirectHandle<SharedFunctionInfo> {
-    let shared = DirectHandle::<SharedFunctionInfo>::from_handle(Factory::new_shared_function_info_for_builtin(
+    let shared = DirectHandle::from_handle(Factory::new_shared_function_info_for_builtin(
         Isolate::factory(isolate),
-        MaybeDirectHandle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        MaybeDirectHandle::from_handle(FactoryBase::<Factory>::empty_string(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         )),
         builtin,
         len,
@@ -180,7 +181,7 @@ pub static IMPORTANT_CONSTANT_STRING_TABLE: rt::Const<initializer_list<ConstantS
 
 pub static IMPORTANT_CONSTANT_STRING_TABLE_VALUE: rt::Const<[ConstantStringInit; 8]> = rt::Const::new([
     ConstantStringInit {
-        contents: string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+        contents: string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
         index: RootIndex::KemptyString,
     },
     ConstantStringInit { contents: string_view::of(c"prototype"), index: RootIndex::KprototypeString },
@@ -366,7 +367,7 @@ pub static NOT_IMPORTANT_CONSTANT_STRING_TABLE_VALUE: rt::Const<[ConstantStringI
     ConstantStringInit { contents: string_view::of(c"yearName"), index: RootIndex::KyearNameString },
     ConstantStringInit { contents: string_view::of(c"yearsDisplay"), index: RootIndex::KyearsDisplayString },
     ConstantStringInit {
-        contents: string_view { __data: b"\0\0".as_ptr() as *const i8, __size: 1, _of: std::marker::PhantomData },
+        contents: string_view { __data: b"\0\0".as_ptr() as *const i8, __size: 1, _of: PhantomData },
         index: RootIndex::KasciiNulString,
     },
     ConstantStringInit { contents: string_view::of(c"\x01"), index: RootIndex::KasciiSohString },
@@ -1409,7 +1410,10 @@ impl SetupIsolateDelegate {
             ReadOnlyHeap::on_create_roots_complete(Isolate::read_only_heap(isolate), isolate);
         }
         ReadOnlySpace::size(Heap::read_only_space(heap));
+        rt::dcheck!(PagedSpaceBase::size(Heap::old_space(heap) as *const PagedSpaceBase) == 0);
+        rt::dcheck!(Heap::new_space(heap).is_null() || BaseSpace::size(Heap::new_space(heap) as *const BaseSpace) == 0);
         let res = Heap::create_mutable_heap_objects(heap);
+        // DCHECK_EQ(heap->read_only_space()->Size(), ro_size);
         res
     }
 }
@@ -1427,6 +1431,7 @@ impl Heap {
         }
         // The read only heap is sorted such that often used objects are allocated
         // early for their compressed address to fit into 12bit arm immediates.
+        // DCHECK_LT(V8HeapCompressionScheme::compress_any(ro_space->top()), 0xfff);
         if !Self::create_late_read_only_non_js_receiver_maps(this) {
             return false;
         }
@@ -1486,6 +1491,8 @@ impl Heap {
     ) -> AllocationResult {
         const { assert!(instance_types::LAST_JS_OBJECT_TYPE as i32 == instance_types::LAST_TYPE as i32) };
         let mut result = TaggedHeapObject::new();
+        // DCHECK_EQ(allocation_type, IsMutableMap(instance_type, elements_kind) ? AllocationType::kMap :
+        //     AllocationType::ReadOnly);
         let allocation = Self::allocate_raw(
             this,
             Map::SIZE,
@@ -1493,19 +1500,19 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !allocation.to::<TaggedHeapObject, HeapObject>(&raw mut result) {
+        if !allocation.to::<HeapObject, _>(&raw mut result) {
             return allocation;
         }
         let roots = ReadOnlyRoots::from_heap(this);
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             result.arrow(),
             Self::isolate(this),
-            <Tagged<Map>>::from_tagged_read_only(roots.meta_map()),
+            Tagged::from_tagged_read_only(roots.meta_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         let map = Factory::initialize_map(
             Isolate::factory(Self::isolate(this)),
-            cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(result),
+            cast::<Map, HeapObject, _, _>(result),
             instance_type,
             instance_size,
             elements_kind,
@@ -1524,7 +1531,7 @@ pub unsafe fn initialize_partial_map(
     instance_type: InstanceType,
     instance_size: i32,
 ) {
-    HeapObject::set_map_after_allocation::<Isolate>(
+    HeapObject::set_map_after_allocation(
         map.arrow() as *mut HeapObject,
         isolate,
         meta_map,
@@ -1534,9 +1541,10 @@ pub unsafe fn initialize_partial_map(
     Map::set_instance_size(map.arrow(), instance_size);
     Map::set_visitor_id(map.arrow(), Map::get_visitor_id(map));
     Map::set_inobject_properties_start_or_constructor_function_index(map.arrow(), 0);
+    rt::dcheck!(!is_js_object_map(map));
     Map::set_prototype_validity_cell(
         map.arrow(),
-        TaggedUnion::<Union<Smi, Cell>, TaggedObject>::from_tagged_smi(Map::NO_VALIDITY_CELL_SENTINEL),
+        TaggedUnion::from_tagged_smi(Map::NO_VALIDITY_CELL_SENTINEL),
         RELAXED_STORE,
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
@@ -1550,6 +1558,7 @@ pub unsafe fn initialize_partial_map(
             Map::NO_SLACK_TRACKING,
         )) as i32;
     Map::set_bit_field3(map.arrow(), MapBits3::from_u32(bit_field3 as u32));
+    // DCHECK(!map->is_in_retained_map_list());
     Map::set_elements_kind(map.arrow(), ElementsKind::TERMINAL_FAST_ELEMENTS_KIND);
 }
 
@@ -1568,7 +1577,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !allocation.to::<TaggedObject, Object>(&raw mut result) {
+        if !allocation.to::<Object, _>(&raw mut result) {
             return allocation;
         }
         // Cast<Map> cannot be used due to uninitialized map field.
@@ -1576,7 +1585,7 @@ impl Heap {
         initialize_partial_map(
             Self::isolate(this),
             map,
-            unchecked_cast::<Tagged<Map>>(Isolate::root(Self::isolate(this), RootIndex::MetaMap)),
+            unchecked_cast(Isolate::root(Self::isolate(this), RootIndex::MetaMap)),
             instance_type,
             instance_size,
         );
@@ -1590,10 +1599,14 @@ impl Heap {
             DependentCode::empty_dependent_code(&raw const roots),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        Map::set_raw_transitions(map.arrow(), TaggedUnion::<UnionTransitionArray, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(Smi::zero()), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        Map::set_raw_transitions(
+            map.arrow(),
+            TaggedUnion::from_tagged_smi(Smi::zero()),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
+        );
         Map::set_instance_descriptors_i32(
             map.arrow(),
-            <Tagged<DescriptorArray>>::from_tagged_read_only(roots.empty_descriptor_array()),
+            Tagged::from_tagged_read_only(roots.empty_descriptor_array()),
             0,
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
@@ -1606,6 +1619,7 @@ impl Heap {
         map: DirectHandle<Map>,
         allocation_type: AllocationType,
     ) -> AllocationResult {
+        // DCHECK(!InstanceTypeChecker::is_map(map->instance_type()));
         let size = Map::instance_size(map.arrow().arrow().arrow());
         let mut result = TaggedHeapObject::new();
         let allocation = Self::allocate_raw(
@@ -1615,7 +1629,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !allocation.to::<TaggedHeapObject, HeapObject>(&raw mut result) {
+        if !allocation.to::<HeapObject, _>(&raw mut result) {
             return allocation;
         }
         // New space objects are allocated white.
@@ -1624,12 +1638,7 @@ impl Heap {
         } else {
             WriteBarrierMode::UPDATE_WRITE_BARRIER
         };
-        HeapObject::set_map_after_allocation::<Isolate>(
-            result.arrow(),
-            Self::isolate(this),
-            map.deref(),
-            write_barrier_mode,
-        );
+        HeapObject::set_map_after_allocation(result.arrow(), Self::isolate(this), map.deref(), write_barrier_mode);
         AllocationResult::from_object(result)
     }
 
@@ -1672,7 +1681,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let undefined_value = unchecked_cast_heap_object::<Tagged<Undefined>>(obj);
@@ -1684,7 +1693,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let null_value = unchecked_cast_heap_object::<Tagged<Null>>(obj);
@@ -1696,7 +1705,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let empty_string = unchecked_cast_heap_object::<Tagged<InternalizedString>>(obj);
@@ -1708,7 +1717,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let false_value = unchecked_cast_heap_object::<Tagged<False>>(obj);
@@ -1720,7 +1729,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let true_value = unchecked_cast_heap_object::<Tagged<True>>(obj);
@@ -1733,7 +1742,7 @@ impl Heap {
                 AllocationOrigin::Runtime,
                 AllocationAlignment::TaggedAligned,
             );
-            if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+            if !alloc_.to::<HeapObject, _>(&raw mut obj) {
                 return false;
             }
             let mut map = unchecked_cast_heap_object::<Tagged<Map>>(obj);
@@ -1746,7 +1755,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let symbol_map = unchecked_cast_heap_object::<Tagged<Map>>(obj);
@@ -1758,7 +1767,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let meta_map = unchecked_cast_heap_object::<Tagged<Map>>(obj);
@@ -1772,7 +1781,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let undefined_map = unchecked_cast_heap_object::<Tagged<Map>>(obj);
@@ -1784,7 +1793,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let null_map = unchecked_cast_heap_object::<Tagged<Map>>(obj);
@@ -1798,7 +1807,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let boolean_map = unchecked_cast_heap_object::<Tagged<Map>>(obj);
@@ -1811,7 +1820,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let heap_number_map = unchecked_cast_heap_object::<Tagged<Map>>(obj);
@@ -1823,7 +1832,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let bigint_map = unchecked_cast_heap_object::<Tagged<Map>>(obj);
@@ -1837,7 +1846,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let free_space_map = unchecked_cast_heap_object::<Tagged<Map>>(obj);
@@ -1849,7 +1858,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let one_pointer_filler_map = unchecked_cast_heap_object::<Tagged<Map>>(obj);
@@ -1861,7 +1870,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let two_pointer_filler_map = unchecked_cast_heap_object::<Tagged<Map>>(obj);
@@ -1974,17 +1983,14 @@ impl Heap {
         // internalized -- this will be calculated once the hashseed is available.
         // TODO(leszeks): Unify this initialisation with normal string
         // initialisation.
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             empty_string.arrow() as *mut HeapObject,
             Self::isolate(this),
-            <Tagged<Map>>::from_tagged_read_only(roots.unchecked_internalized_one_byte_string_map()),
+            Tagged::from_tagged_read_only(roots.unchecked_internalized_one_byte_string_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         SeqOneByteString::clear_padding_destructively(
-            cast::<Tagged<InternalizedString>, Tagged<SeqOneByteString>, SeqOneByteString, InternalizedString>(
-                empty_string,
-            )
-            .arrow(),
+            cast::<SeqOneByteString, InternalizedString, _, Tagged<SeqOneByteString>>(empty_string).arrow(),
             0,
         );
         String::set_length(empty_string.arrow() as *mut String, 0);
@@ -1992,77 +1998,78 @@ impl Heap {
         // Partial map allocation
         let mut map = <Tagged<Map>>::new();
         if !Self::allocate_partial_map(this, instance_types::FIXED_ARRAY_TYPE, VARIABLE_SIZE_SENTINEL)
-            .to::<Tagged<Map>, Map>(&raw mut map)
+            .to::<Map, _>(&raw mut map)
         {
             return false;
         }
         Self::set_fixed_array_map(this, map);
         let mut map = <Tagged<Map>>::new();
         if !Self::allocate_partial_map(this, instance_types::TRUSTED_FIXED_ARRAY_TYPE, VARIABLE_SIZE_SENTINEL)
-            .to::<Tagged<Map>, Map>(&raw mut map)
+            .to::<Map, _>(&raw mut map)
         {
             return false;
         }
         Self::set_trusted_fixed_array_map(this, map);
         let mut map = <Tagged<Map>>::new();
         if !Self::allocate_partial_map(this, instance_types::PROTECTED_FIXED_ARRAY_TYPE, VARIABLE_SIZE_SENTINEL)
-            .to::<Tagged<Map>, Map>(&raw mut map)
+            .to::<Map, _>(&raw mut map)
         {
             return false;
         }
         Self::set_protected_fixed_array_map(this, map);
         let mut map = <Tagged<Map>>::new();
         if !Self::allocate_partial_map(this, instance_types::WEAK_FIXED_ARRAY_TYPE, VARIABLE_SIZE_SENTINEL)
-            .to::<Tagged<Map>, Map>(&raw mut map)
+            .to::<Map, _>(&raw mut map)
         {
             return false;
         }
         Self::set_weak_fixed_array_map(this, map);
         let mut map = <Tagged<Map>>::new();
         if !Self::allocate_partial_map(this, instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE, VARIABLE_SIZE_SENTINEL)
-            .to::<Tagged<Map>, Map>(&raw mut map)
+            .to::<Map, _>(&raw mut map)
         {
             return false;
         }
         Self::set_weak_homomorphic_fixed_array_map(this, map);
         let mut map = <Tagged<Map>>::new();
         if !Self::allocate_partial_map(this, instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE, VARIABLE_SIZE_SENTINEL)
-            .to::<Tagged<Map>, Map>(&raw mut map)
+            .to::<Map, _>(&raw mut map)
         {
             return false;
         }
         Self::set_trusted_weak_fixed_array_map(this, map);
         let mut map = <Tagged<Map>>::new();
         if !Self::allocate_partial_map(this, instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE, VARIABLE_SIZE_SENTINEL)
-            .to::<Tagged<Map>, Map>(&raw mut map)
+            .to::<Map, _>(&raw mut map)
         {
             return false;
         }
         Self::set_protected_weak_fixed_array_map(this, map);
         let mut map = <Tagged<Map>>::new();
         if !Self::allocate_partial_map(this, instance_types::WEAK_ARRAY_LIST_TYPE, VARIABLE_SIZE_SENTINEL)
-            .to::<Tagged<Map>, Map>(&raw mut map)
+            .to::<Map, _>(&raw mut map)
         {
             return false;
         }
         Self::set_weak_array_list_map(this, map);
         let mut map = <Tagged<Map>>::new();
         if !Self::allocate_partial_map(this, instance_types::FIXED_ARRAY_TYPE, VARIABLE_SIZE_SENTINEL)
-            .to::<Tagged<Map>, Map>(&raw mut map)
+            .to::<Map, _>(&raw mut map)
         {
             return false;
         }
         Self::set_fixed_cow_array_map(this, map);
+        // DCHECK_NE(roots.fixed_array_map(), roots.fixed_cow_array_map());
         let mut map = <Tagged<Map>>::new();
         if !Self::allocate_partial_map(this, instance_types::DESCRIPTOR_ARRAY_TYPE, VARIABLE_SIZE_SENTINEL)
-            .to::<Tagged<Map>, Map>(&raw mut map)
+            .to::<Map, _>(&raw mut map)
         {
             return false;
         }
         Self::set_descriptor_array_map(this, map);
         let mut map = <Tagged<Map>>::new();
         if !Self::allocate_partial_map(this, instance_types::HOLE_TYPE, VARIABLE_SIZE_SENTINEL)
-            .to::<Tagged<Map>, Map>(&raw mut map)
+            .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2073,7 +2080,7 @@ impl Heap {
                 continue;
             }
             let mut map = <Tagged<Map>>::new();
-            if !Self::allocate_partial_map(this, (*entry).type_, (*entry).size).to::<Tagged<Map>, Map>(&raw mut map) {
+            if !Self::allocate_partial_map(this, (*entry).type_, (*entry).size).to::<Map, _>(&raw mut map) {
                 return false;
             }
             *RootsTable::index_mut(Self::roots_table(this), (*entry).index) = map.base.base.ptr();
@@ -2085,20 +2092,20 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             obj.arrow(),
             Self::isolate(this),
-            <Tagged<Map>>::from_tagged_read_only(roots.fixed_array_map()),
+            Tagged::from_tagged_read_only(roots.fixed_array_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         FixedArrayBase::set_length(
-            cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(obj).arrow() as *mut FixedArrayBase,
+            cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(obj).arrow() as *mut FixedArrayBase,
             0,
         );
-        Self::set_empty_fixed_array(this, cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(obj));
+        Self::set_empty_fixed_array(this, cast::<FixedArray, HeapObject, _, _>(obj));
         let alloc_ = Self::allocate_raw(
             this,
             <TaggedArrayBase<WeakFixedArray, MaybeObject>>::size_for(0),
@@ -2106,24 +2113,20 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             obj.arrow(),
             Self::isolate(this),
-            <Tagged<Map>>::from_tagged_read_only(roots.weak_fixed_array_map()),
+            Tagged::from_tagged_read_only(roots.weak_fixed_array_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         FixedArrayBase::set_length(
-            cast::<TaggedHeapObject, Tagged<WeakFixedArray>, WeakFixedArray, HeapObject>(obj).arrow()
-                as *mut FixedArrayBase,
+            cast::<WeakFixedArray, HeapObject, _, Tagged<WeakFixedArray>>(obj).arrow() as *mut FixedArrayBase,
             0,
         );
-        Self::set_empty_weak_fixed_array(
-            this,
-            cast::<TaggedHeapObject, Tagged<WeakFixedArray>, WeakFixedArray, HeapObject>(obj),
-        );
+        Self::set_empty_weak_fixed_array(this, cast::<WeakFixedArray, HeapObject, _, _>(obj));
         let allocation = Self::allocate_raw(
             this,
             WeakArrayList::size_for_capacity(0),
@@ -2131,28 +2134,23 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !allocation.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !allocation.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             obj.arrow(),
             Self::isolate(this),
-            <Tagged<Map>>::from_tagged_read_only(roots.weak_array_list_map()),
+            Tagged::from_tagged_read_only(roots.weak_array_list_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::set_capacity(
-            cast::<TaggedHeapObject, Tagged<WeakArrayList>, WeakArrayList, HeapObject>(obj).arrow()
+        TaggedArrayBase::set_capacity(
+            cast::<WeakArrayList, HeapObject, _, Tagged<WeakArrayList>>(obj).arrow()
                 as *mut TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
             0,
         );
-        WeakArrayList::set_length(
-            cast::<TaggedHeapObject, Tagged<WeakArrayList>, WeakArrayList, HeapObject>(obj).arrow(),
-            0,
-        );
-        Self::set_empty_weak_array_list(
-            this,
-            cast::<TaggedHeapObject, Tagged<WeakArrayList>, WeakArrayList, HeapObject>(obj),
-        );
+        WeakArrayList::set_length(cast::<WeakArrayList, HeapObject, _, Tagged<WeakArrayList>>(obj).arrow(), 0);
+        Self::set_empty_weak_array_list(this, cast::<WeakArrayList, HeapObject, _, _>(obj));
+        rt::dcheck!(!HeapLayout::in_young_generation_heap_object(roots.undefined_value().base.base));
         // Allocate the empty enum cache.
         if !Self::allocate_raw(
             this,
@@ -2161,7 +2159,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         )
-        .to::<TaggedHeapObject, HeapObject>(&raw mut obj)
+        .to::<HeapObject, _>(&raw mut obj)
         {
             return false;
         }
@@ -2170,10 +2168,10 @@ impl Heap {
         EnumCache::construct(
             p,
             &raw const witness,
-            <Tagged<FixedArray>>::from_tagged_read_only(roots.empty_fixed_array()),
-            <Tagged<FixedArray>>::from_tagged_read_only(roots.empty_fixed_array()),
+            Tagged::from_tagged_read_only(roots.empty_fixed_array()),
+            Tagged::from_tagged_read_only(roots.empty_fixed_array()),
         );
-        Self::set_empty_enum_cache(this, <Tagged<EnumCache>>::from_ptr(p));
+        Self::set_empty_enum_cache(this, Tagged::from_ptr(p));
         // Allocate the empty descriptor array.
         let size = DescriptorArray::size_for(0);
         if !Self::allocate_raw(
@@ -2183,70 +2181,58 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         )
-        .to::<TaggedHeapObject, HeapObject>(&raw mut obj)
+        .to::<HeapObject, _>(&raw mut obj)
         {
             return false;
         }
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             obj.arrow(),
             Self::isolate(this),
-            <Tagged<Map>>::from_tagged_read_only(roots.descriptor_array_map()),
+            Tagged::from_tagged_read_only(roots.descriptor_array_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let array = cast::<TaggedHeapObject, Tagged<DescriptorArray>, DescriptorArray, HeapObject>(obj);
+        let array = cast::<DescriptorArray, HeapObject, _, Tagged<DescriptorArray>>(obj);
         DescriptorArray::initialize(
             array.arrow(),
-            <Tagged<EnumCache>>::from_tagged_read_only(roots.empty_enum_cache()),
+            Tagged::from_tagged_read_only(roots.empty_enum_cache()),
             roots.undefined_value().base.base,
             0,
             0,
         );
         DescriptorArray::set_fast_iterable(array.arrow(), FastIterableState::JsonFast);
-        Self::set_empty_descriptor_array(
-            this,
-            cast::<TaggedHeapObject, Tagged<DescriptorArray>, DescriptorArray, HeapObject>(obj),
-        );
+        Self::set_empty_descriptor_array(this, cast::<DescriptorArray, HeapObject, _, _>(obj));
         // Fix the instance_descriptors for the existing maps.
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.meta_map()));
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.fixed_array_map()));
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.trusted_fixed_array_map()));
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.protected_fixed_array_map()));
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.weak_fixed_array_map()));
-        Self::finalize_partial_map(
-            this,
-            <Tagged<Map>>::from_tagged_read_only(roots.weak_homomorphic_fixed_array_map()),
-        );
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.weak_array_list_map()));
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.trusted_weak_fixed_array_map()));
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.protected_weak_fixed_array_map()));
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.fixed_cow_array_map()));
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.descriptor_array_map()));
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.undefined_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.meta_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.fixed_array_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.trusted_fixed_array_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.protected_fixed_array_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.weak_fixed_array_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.weak_homomorphic_fixed_array_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.weak_array_list_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.trusted_weak_fixed_array_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.protected_weak_fixed_array_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.fixed_cow_array_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.descriptor_array_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.undefined_map()));
         Map::set_is_undetectable(roots.undefined_map().base.arrow(), true);
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.null_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.null_map()));
         Map::set_is_undetectable(roots.null_map().base.arrow(), true);
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.boolean_map()));
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.heap_number_map()));
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.bigint_map()));
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.hole_map()));
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.symbol_map()));
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.free_space_map()));
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.one_pointer_filler_map()));
-        Self::finalize_partial_map(this, <Tagged<Map>>::from_tagged_read_only(roots.two_pointer_filler_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.boolean_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.heap_number_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.bigint_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.hole_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.symbol_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.free_space_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.one_pointer_filler_map()));
+        Self::finalize_partial_map(this, Tagged::from_tagged_read_only(roots.two_pointer_filler_map()));
         for entry in rt::each((*STRUCT_TABLE.p()).begin(), (*STRUCT_TABLE.p()).end()) {
             if !is_important_struct((*entry).type_) {
                 continue;
             }
-            Self::finalize_partial_map(
-                this,
-                cast::<TaggedObject, Tagged<Map>, Map, Object>(roots.object_at((*entry).index)),
-            );
+            Self::finalize_partial_map(this, cast::<Map, Object, _, _>(roots.object_at((*entry).index)));
         }
         for entry in rt::each((*STRING_TYPE_TABLE.p()).begin(), (*STRING_TYPE_TABLE.p()).end()) {
-            Self::finalize_partial_map(
-                this,
-                cast::<TaggedObject, Tagged<Map>, Map, Object>(roots.object_at((*entry).index)),
-            );
+            Self::finalize_partial_map(this, cast::<Map, Object, _, _>(roots.object_at((*entry).index)));
         }
         // Map allocation
         let mut map = <Tagged<Map>>::new();
@@ -2258,7 +2244,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2272,7 +2258,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2286,7 +2272,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2300,7 +2286,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2314,7 +2300,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2328,7 +2314,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2342,7 +2328,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2356,7 +2342,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2370,7 +2356,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2385,7 +2371,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2399,7 +2385,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2413,7 +2399,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2427,7 +2413,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2441,7 +2427,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2455,7 +2441,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2469,7 +2455,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2483,7 +2469,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2497,7 +2483,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2511,7 +2497,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2524,13 +2510,13 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let witness = AllocationWitness::new(obj, roots, AllocationType::ReadOnly);
         let p_2 = HeapObject::operator_new(size_of::<Cell>(), &raw const witness) as *mut Cell;
         Cell::construct_with_value_cleared_weak_value(p_2, &raw const witness, Map::PROTOTYPE_CHAIN_INVALID);
-        Self::set_invalid_prototype_validity_cell(this, <Tagged<Cell>>::from_ptr(p_2));
+        Self::set_invalid_prototype_validity_cell(this, Tagged::from_ptr(p_2));
         let mut map = <Tagged<Map>>::new();
         if !Self::allocate_map(
             this,
@@ -2540,7 +2526,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2556,7 +2542,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2572,7 +2558,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2587,7 +2573,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2602,7 +2588,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2616,7 +2602,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2630,7 +2616,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2644,7 +2630,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2658,7 +2644,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2672,7 +2658,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2686,7 +2672,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2700,7 +2686,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2714,7 +2700,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2728,7 +2714,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2742,7 +2728,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2756,7 +2742,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2770,7 +2756,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2784,7 +2770,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2798,7 +2784,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2821,7 +2807,7 @@ impl Heap {
                 ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
                 0,
             )
-            .to::<Tagged<Map>, Map>(&raw mut map)
+            .to::<Map, _>(&raw mut map)
             {
                 return false;
             }
@@ -2837,7 +2823,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2851,7 +2837,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2865,7 +2851,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2879,7 +2865,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2893,7 +2879,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2907,7 +2893,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2921,7 +2907,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2935,7 +2921,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2949,7 +2935,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2963,7 +2949,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2977,7 +2963,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -2991,7 +2977,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3005,7 +2991,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3019,7 +3005,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3033,7 +3019,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3047,7 +3033,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3061,7 +3047,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3075,7 +3061,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3089,7 +3075,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3103,7 +3089,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3117,7 +3103,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3131,7 +3117,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3145,7 +3131,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3159,7 +3145,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3173,7 +3159,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3187,7 +3173,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3201,7 +3187,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3215,7 +3201,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3229,7 +3215,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3243,7 +3229,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3257,7 +3243,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3271,7 +3257,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3285,7 +3271,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3299,7 +3285,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3313,7 +3299,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3327,7 +3313,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3341,7 +3327,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3355,7 +3341,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3369,7 +3355,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3383,7 +3369,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3397,7 +3383,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3411,7 +3397,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3425,7 +3411,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3439,7 +3425,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3453,7 +3439,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3467,7 +3453,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3481,7 +3467,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3495,7 +3481,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3509,7 +3495,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3523,7 +3509,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3537,7 +3523,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3551,7 +3537,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3565,7 +3551,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3579,7 +3565,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3593,7 +3579,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3607,7 +3593,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3621,7 +3607,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3635,7 +3621,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3649,7 +3635,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3673,7 +3659,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3689,7 +3675,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3705,7 +3691,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3719,7 +3705,7 @@ impl Heap {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             0,
         )
-        .to::<Tagged<Map>, Map>(&raw mut map)
+        .to::<Map, _>(&raw mut map)
         {
             return false;
         }
@@ -3797,31 +3783,31 @@ impl Heap {
             }
         }
         // not used
-        let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+        let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
             Isolate::factory(Self::isolate(this)),
             AllocationType::ReadOnly,
         ));
         *RootsTable::index_mut(Self::roots_table(this), RootIndex::KnotMappedSymbol) =
             HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-        let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+        let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
             Isolate::factory(Self::isolate(this)),
             AllocationType::ReadOnly,
         ));
         *RootsTable::index_mut(Self::roots_table(this), RootIndex::KuninitializedSymbol) =
             HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-        let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+        let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
             Isolate::factory(Self::isolate(this)),
             AllocationType::ReadOnly,
         ));
         *RootsTable::index_mut(Self::roots_table(this), RootIndex::KmegamorphicSymbol) =
             HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-        let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+        let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
             Isolate::factory(Self::isolate(this)),
             AllocationType::ReadOnly,
         ));
         *RootsTable::index_mut(Self::roots_table(this), RootIndex::KelementsTransitionSymbol) =
             HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-        let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+        let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
             Isolate::factory(Self::isolate(this)),
             AllocationType::ReadOnly,
         ));
@@ -3829,15 +3815,16 @@ impl Heap {
             HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
         // SYMBOL_INIT used again later.
         // Empty elements
-        let empty_property_dictionary = DirectHandle::<NameDictionary>::from_handle(NameDictionary::make::<Isolate>(
+        let empty_property_dictionary = DirectHandle::from_handle(NameDictionary::make(
             Self::isolate(this),
             1,
             AllocationType::ReadOnly,
             MinimumCapacity::USE_CUSTOM_MINIMUM_CAPACITY,
         ));
+        // DCHECK(!empty_property_dictionary->has_sufficient_capacity_to_add(1));
         Self::set_empty_property_dictionary(this, empty_property_dictionary.deref());
         // Allocate the empty OrderedNameDictionary
-        let empty_ordered_property_dictionary = DirectHandle::<OrderedNameDictionary>::from_handle(
+        let empty_ordered_property_dictionary = DirectHandle::from_handle(
             OrderedNameDictionary::allocate_empty(Self::isolate(this), AllocationType::ReadOnly).to_handle_checked(),
         );
         Self::set_empty_ordered_property_dictionary(this, empty_ordered_property_dictionary.deref());
@@ -3848,21 +3835,21 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         )
-        .to::<TaggedHeapObject, HeapObject>(&raw mut obj)
+        .to::<HeapObject, _>(&raw mut obj)
         {
             return false;
         }
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             obj.arrow(),
             Self::isolate(this),
-            <Tagged<Map>>::from_tagged_read_only(roots.byte_array_map()),
+            Tagged::from_tagged_read_only(roots.byte_array_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         FixedArrayBase::set_length(
-            cast::<TaggedHeapObject, Tagged<ByteArray>, ByteArray, HeapObject>(obj).arrow() as *mut FixedArrayBase,
+            cast::<ByteArray, HeapObject, _, Tagged<ByteArray>>(obj).arrow() as *mut FixedArrayBase,
             0,
         );
-        Self::set_empty_byte_array(this, cast::<TaggedHeapObject, Tagged<ByteArray>, ByteArray, HeapObject>(obj));
+        Self::set_empty_byte_array(this, cast::<ByteArray, HeapObject, _, _>(obj));
         let alloc_ = Self::allocate_raw(
             this,
             ScopeInfo::size_for(0),
@@ -3870,38 +3857,29 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             obj.arrow(),
             Self::isolate(this),
-            <Tagged<Map>>::from_tagged_read_only(roots.scope_info_map()),
+            Tagged::from_tagged_read_only(roots.scope_info_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         let flags: i32 = 0;
+        // DCHECK_EQ(ScopeInfo::Flags::LanguageModeBit::decode(flags), LanguageMode::Sloppy);
+        // DCHECK_EQ(ScopeInfo::Flags::ReceiverVariableBits::decode(flags), VariableAllocationInfo::NONE);
+        // DCHECK_EQ(ScopeInfo::Flags::FunctionVariableBits::decode(flags), VariableAllocationInfo::NONE);
         ScopeInfo::set_flags(
-            cast::<TaggedHeapObject, Tagged<ScopeInfo>, ScopeInfo, HeapObject>(obj).arrow(),
+            cast::<ScopeInfo, HeapObject, _, Tagged<ScopeInfo>>(obj).arrow(),
             ScopeInfoFlags::from_u32(flags as u32),
             RELAXED_STORE,
         );
-        ScopeInfo::set_context_local_count(
-            cast::<TaggedHeapObject, Tagged<ScopeInfo>, ScopeInfo, HeapObject>(obj).arrow(),
-            0,
-        );
-        ScopeInfo::set_parameter_count(
-            cast::<TaggedHeapObject, Tagged<ScopeInfo>, ScopeInfo, HeapObject>(obj).arrow(),
-            0,
-        );
-        ScopeInfo::set_position_info_start(
-            cast::<TaggedHeapObject, Tagged<ScopeInfo>, ScopeInfo, HeapObject>(obj).arrow(),
-            0,
-        );
-        ScopeInfo::set_position_info_end(
-            cast::<TaggedHeapObject, Tagged<ScopeInfo>, ScopeInfo, HeapObject>(obj).arrow(),
-            0,
-        );
-        Self::set_empty_scope_info(this, cast::<TaggedHeapObject, Tagged<ScopeInfo>, ScopeInfo, HeapObject>(obj));
+        ScopeInfo::set_context_local_count(cast::<ScopeInfo, HeapObject, _, Tagged<ScopeInfo>>(obj).arrow(), 0);
+        ScopeInfo::set_parameter_count(cast::<ScopeInfo, HeapObject, _, Tagged<ScopeInfo>>(obj).arrow(), 0);
+        ScopeInfo::set_position_info_start(cast::<ScopeInfo, HeapObject, _, Tagged<ScopeInfo>>(obj).arrow(), 0);
+        ScopeInfo::set_position_info_end(cast::<ScopeInfo, HeapObject, _, Tagged<ScopeInfo>>(obj).arrow(), 0);
+        Self::set_empty_scope_info(this, cast::<ScopeInfo, HeapObject, _, _>(obj));
         if !Self::allocate_raw(
             this,
             <TaggedArrayBase<FixedArray, Object>>::size_for(0),
@@ -3909,30 +3887,24 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         )
-        .to::<TaggedHeapObject, HeapObject>(&raw mut obj)
+        .to::<HeapObject, _>(&raw mut obj)
         {
             return false;
         }
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             obj.arrow(),
             Self::isolate(this),
-            <Tagged<Map>>::from_tagged_read_only(roots.property_array_map()),
+            Tagged::from_tagged_read_only(roots.property_array_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        PropertyArray::initialize_length(
-            cast::<TaggedHeapObject, Tagged<PropertyArray>, PropertyArray, HeapObject>(obj).arrow(),
-            0,
-        );
-        Self::set_empty_property_array(
-            this,
-            cast::<TaggedHeapObject, Tagged<PropertyArray>, PropertyArray, HeapObject>(obj),
-        );
+        PropertyArray::initialize_length(cast::<PropertyArray, HeapObject, _, Tagged<PropertyArray>>(obj).arrow(), 0);
+        Self::set_empty_property_array(this, cast::<PropertyArray, HeapObject, _, _>(obj));
         // Compared against by optimized code, like the context cell map.
         Self::set_undefined_context_cell(
             this,
             Factory::new_context_cell(
                 factory,
-                DirectHandle::<JSAny>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+                DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
                     factory as *mut FactoryBase<Factory>,
                 )),
                 AllocationType::ReadOnly,
@@ -3945,13 +3917,14 @@ impl Heap {
             this,
             FactoryBase::<Factory>::new_heap_number_read_only(factory as *mut FactoryBase<Factory>, -0.0).deref(),
         );
+        // DCHECK(std::signbit(Object::number_value(roots.minus_zero_value())));
         Self::set_nan_value(
             this,
             FactoryBase::<Factory>::new_heap_number_read_only(factory as *mut FactoryBase<Factory>, f64::NAN).deref(),
         );
         Self::set_undefined_nan_value(
             this,
-            FactoryBase::<Factory>::new_heap_number_from_bits::<{ AllocationType::ReadOnly as u8 }, Isolate>(
+            FactoryBase::new_heap_number_from_bits::<{ AllocationType::ReadOnly as u8 }, Isolate>(
                 factory as *mut FactoryBase<Factory>,
                 UNDEFINED_NAN_INT64,
             )
@@ -3959,7 +3932,7 @@ impl Heap {
         );
         Self::set_hole_nan_value(
             this,
-            FactoryBase::<Factory>::new_heap_number_from_bits::<{ AllocationType::ReadOnly as u8 }, Isolate>(
+            FactoryBase::new_heap_number_from_bits::<{ AllocationType::ReadOnly as u8 }, Isolate>(
                 factory as *mut FactoryBase<Factory>,
                 HOLE_NAN_INT64,
             )
@@ -4018,23 +3991,23 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             obj.arrow(),
             Self::isolate(this),
-            <Tagged<Map>>::from_tagged_read_only(roots.array_list_map()),
+            Tagged::from_tagged_read_only(roots.array_list_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         // Unchecked to skip failing checks since required roots are uninitialized.
-        TaggedArrayBase::<ArrayList, Object, HeapObject>::set_capacity(
+        TaggedArrayBase::set_capacity(
             unchecked_cast_heap_object::<Tagged<ArrayList>>(obj).arrow()
                 as *mut TaggedArrayBase<ArrayList, Object, HeapObject>,
             0,
         );
         ArrayList::set_length(unchecked_cast_heap_object::<Tagged<ArrayList>>(obj).arrow(), 0);
-        Self::set_empty_array_list(this, unchecked_cast_heap_object::<Tagged<ArrayList>>(obj));
+        Self::set_empty_array_list(this, unchecked_cast_heap_object(obj));
         let alloc_ = Self::allocate_raw(
             this,
             <TaggedArrayBase<ObjectBoilerplateDescription, Object>>::size_for(0),
@@ -4042,41 +4015,31 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             obj.arrow(),
             Self::isolate(this),
-            <Tagged<Map>>::from_tagged_read_only(roots.object_boilerplate_description_map()),
+            Tagged::from_tagged_read_only(roots.object_boilerplate_description_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        <TaggedArrayBase<ObjectBoilerplateDescription, Object>>::set_capacity(
-            cast::<TaggedHeapObject, Tagged<ObjectBoilerplateDescription>, ObjectBoilerplateDescription, HeapObject>(
-                obj,
-            )
-            .arrow() as *mut TaggedArrayBase<ObjectBoilerplateDescription, Object>,
+        TaggedArrayBase::set_capacity(
+            cast::<ObjectBoilerplateDescription, HeapObject, _, Tagged<ObjectBoilerplateDescription>>(obj).arrow()
+                as *mut TaggedArrayBase<ObjectBoilerplateDescription, Object>,
             0,
         );
         ObjectBoilerplateDescription::set_backing_store_size(
-            cast::<TaggedHeapObject, Tagged<ObjectBoilerplateDescription>, ObjectBoilerplateDescription, HeapObject>(
-                obj,
-            )
-            .arrow(),
+            cast::<ObjectBoilerplateDescription, HeapObject, _, Tagged<ObjectBoilerplateDescription>>(obj).arrow(),
             0,
         );
         ObjectBoilerplateDescription::set_flags(
-            cast::<TaggedHeapObject, Tagged<ObjectBoilerplateDescription>, ObjectBoilerplateDescription, HeapObject>(
-                obj,
-            )
-            .arrow(),
+            cast::<ObjectBoilerplateDescription, HeapObject, _, Tagged<ObjectBoilerplateDescription>>(obj).arrow(),
             0,
         );
         Self::set_empty_object_boilerplate_description(
             this,
-            cast::<TaggedHeapObject, Tagged<ObjectBoilerplateDescription>, ObjectBoilerplateDescription, HeapObject>(
-                obj,
-            ),
+            cast::<ObjectBoilerplateDescription, HeapObject, _, _>(obj),
         );
         // Empty array boilerplate description
         let alloc_ = Self::allocate_raw(
@@ -4086,7 +4049,7 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return false;
         }
         let witness = AllocationWitness::new(obj, roots, AllocationType::ReadOnly);
@@ -4098,7 +4061,7 @@ impl Heap {
             ElementsKind::PACKED_SMI_ELEMENTS,
             <Tagged<FixedArrayBase>>::from_tagged_fixed_array(roots.empty_fixed_array()),
         );
-        Self::set_empty_array_boilerplate_description(this, <Tagged<ArrayBoilerplateDescription>>::from_ptr(p));
+        Self::set_empty_array_boilerplate_description(this, Tagged::from_ptr(p));
         // Empty arrays.
         if !Self::allocate_raw(
             this,
@@ -4107,31 +4070,29 @@ impl Heap {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         )
-        .to::<TaggedHeapObject, HeapObject>(&raw mut obj)
+        .to::<HeapObject, _>(&raw mut obj)
         {
             return false;
         }
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             obj.arrow(),
             Self::isolate(this),
-            <Tagged<Map>>::from_tagged_read_only(roots.closure_feedback_cell_array_map()),
+            Tagged::from_tagged_read_only(roots.closure_feedback_cell_array_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         FixedArrayBase::set_length(
-            cast::<TaggedHeapObject, Tagged<ClosureFeedbackCellArray>, ClosureFeedbackCellArray, HeapObject>(obj)
-                .arrow() as *mut FixedArrayBase,
+            cast::<ClosureFeedbackCellArray, HeapObject, _, Tagged<ClosureFeedbackCellArray>>(obj).arrow()
+                as *mut FixedArrayBase,
             0,
         );
-        Self::set_empty_closure_feedback_cell_array(
-            this,
-            cast::<TaggedHeapObject, Tagged<ClosureFeedbackCellArray>, ClosureFeedbackCellArray, HeapObject>(obj),
-        );
+        Self::set_empty_closure_feedback_cell_array(this, cast::<ClosureFeedbackCellArray, HeapObject, _, _>(obj));
+        rt::dcheck!(!HeapLayout::in_young_generation_heap_object(roots.empty_fixed_array().base.base));
         // Allocate the empty SwissNameDictionary
         let empty_swiss_property_dictionary = Factory::create_canonical_empty_swiss_name_dictionary(factory);
         Self::set_empty_swiss_property_dictionary(this, empty_swiss_property_dictionary.deref());
         Self::static_roots_ensure_allocated_size(
             this,
-            DirectHandle::<HeapObject>::from_direct_handle_swiss_name_dictionary(empty_swiss_property_dictionary),
+            DirectHandle::from_direct_handle_swiss_name_dictionary(empty_swiss_property_dictionary),
             8 * TAGGED_SIZE,
         );
         Map::set_constructor_function_index(
@@ -4154,200 +4115,200 @@ impl Heap {
         // Finish initializing oddballs after creating the string table.
         Oddball::finish_initialization(
             roots.undefined_value().base.arrow() as *mut Oddball,
-            <Tagged<String>>::from_tagged_internalized_string(roots.undefined_string()),
-            TaggedUnion::<Number, TaggedObject>::from_tagged_read_only::<HeapNumber>(roots.undefined_nan_value()),
-            <Tagged<String>>::from_tagged_internalized_string(roots.undefined_string()),
+            Tagged::from_tagged_internalized_string(roots.undefined_string()),
+            TaggedUnion::from_tagged_read_only(roots.undefined_nan_value()),
+            Tagged::from_tagged_internalized_string(roots.undefined_string()),
         );
         Oddball::finish_initialization(
             roots.null_value().base.arrow() as *mut Oddball,
-            <Tagged<String>>::from_tagged_internalized_string(roots.null_string()),
-            TaggedUnion::<Number, TaggedObject>::from_tagged_smi(Smi::zero()),
-            <Tagged<String>>::from_tagged_internalized_string(roots.object_string_2()),
+            Tagged::from_tagged_internalized_string(roots.null_string()),
+            TaggedUnion::from_tagged_smi(Smi::zero()),
+            Tagged::from_tagged_internalized_string(roots.object_string_2()),
         );
         Oddball::finish_initialization(
             roots.true_value().base.arrow() as *mut Oddball,
-            <Tagged<String>>::from_tagged_internalized_string(roots.true_string()),
-            TaggedUnion::<Number, TaggedObject>::from_tagged_smi(Smi::from_int(1)),
-            <Tagged<String>>::from_tagged_internalized_string(roots.boolean_string_2()),
+            Tagged::from_tagged_internalized_string(roots.true_string()),
+            TaggedUnion::from_tagged_smi(Smi::from_int(1)),
+            Tagged::from_tagged_internalized_string(roots.boolean_string_2()),
         );
         Oddball::finish_initialization(
             roots.false_value().base.arrow() as *mut Oddball,
-            <Tagged<String>>::from_tagged_internalized_string(roots.false_string()),
-            TaggedUnion::<Number, TaggedObject>::from_tagged_smi(Smi::zero()),
-            <Tagged<String>>::from_tagged_internalized_string(roots.boolean_string_2()),
+            Tagged::from_tagged_internalized_string(roots.false_string()),
+            TaggedUnion::from_tagged_smi(Smi::zero()),
+            Tagged::from_tagged_internalized_string(roots.boolean_string_2()),
         );
         {
             let _handle_scope = rt::scoped(HandleScope::new(Self::isolate(this)));
             // not used
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KarrayBufferWasmMemorySymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KcallSiteInfoSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KclassFieldsSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KclassPositionsSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KdetachedSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KerrorEndPosSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KerrorMessageSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KerrorScriptSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KerrorStackSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KerrorStartPosSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KfrozenSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KinterpreterTrampolineSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KnativeContextIndexSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KnonextensibleSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KpromiseDebugMessageSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KpromiseForwardingHandlerSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KpromiseHandledBySymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KpromiseAwaitedBySymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KregexpResultRegexpInputSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KregexpResultRegexpLastIndexSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KsealedSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KtemplateLiteralFunctionLiteralIdSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KtemplateLiteralSlotIdSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KwasmCrossInstanceCallSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KwasmExceptionTagSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KwasmExceptionValuesSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KwasmUncatchableSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KwasmDebugProxyCacheSymbol) =
                 HeapObject::ptr(symbol.arrow().arrow().arrow() as *const HeapObject);
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
+            let symbol = DirectHandle::from_handle(Factory::new_private_symbol(
                 Isolate::factory(Self::isolate(this)),
                 AllocationType::ReadOnly,
             ));
@@ -4358,121 +4319,112 @@ impl Heap {
             let _handle_scope = rt::scoped(HandleScope::new(Self::isolate(this)));
             // not used
             let async_iterator_symbol =
-                DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
-            let async_iterator_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+                DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
+            let async_iterator_symbold = DirectHandle::from_handle(Factory::internalize_utf8_string(
                 factory,
                 string_view::of(c"Symbol.asyncIterator"),
             ));
             Symbol::set_description(
                 async_iterator_symbol.arrow().arrow().arrow(),
-                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(async_iterator_symbold.deref()),
+                TaggedUnion::from_tagged(async_iterator_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KasyncIteratorSymbol) =
                 HeapObject::ptr(async_iterator_symbol.arrow().arrow().arrow() as *const HeapObject);
             let intl_fallback_symbol =
-                DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
-            let intl_fallback_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+                DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
+            let intl_fallback_symbold = DirectHandle::from_handle(Factory::internalize_utf8_string(
                 factory,
                 string_view::of(c"IntlLegacyConstructedSymbol"),
             ));
             Symbol::set_description(
                 intl_fallback_symbol.arrow().arrow().arrow(),
-                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(intl_fallback_symbold.deref()),
+                TaggedUnion::from_tagged(intl_fallback_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KintlFallbackSymbol) =
                 HeapObject::ptr(intl_fallback_symbol.arrow().arrow().arrow() as *const HeapObject);
-            let match_symbol =
-                DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
-            let match_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-                factory,
-                string_view::of(c"Symbol.match"),
-            ));
+            let match_symbol = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
+            let match_symbold =
+                DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"Symbol.match")));
             Symbol::set_description(
                 match_symbol.arrow().arrow().arrow(),
-                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(match_symbold.deref()),
+                TaggedUnion::from_tagged(match_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KmatchSymbol) =
                 HeapObject::ptr(match_symbol.arrow().arrow().arrow() as *const HeapObject);
-            let search_symbol =
-                DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
-            let search_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-                factory,
-                string_view::of(c"Symbol.search"),
-            ));
+            let search_symbol = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
+            let search_symbold =
+                DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"Symbol.search")));
             Symbol::set_description(
                 search_symbol.arrow().arrow().arrow(),
-                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(search_symbold.deref()),
+                TaggedUnion::from_tagged(search_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KsearchSymbol) =
                 HeapObject::ptr(search_symbol.arrow().arrow().arrow() as *const HeapObject);
-            let unscopables_symbol =
-                DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
-            let unscopables_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+            let unscopables_symbol = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
+            let unscopables_symbold = DirectHandle::from_handle(Factory::internalize_utf8_string(
                 factory,
                 string_view::of(c"Symbol.unscopables"),
             ));
             Symbol::set_description(
                 unscopables_symbol.arrow().arrow().arrow(),
-                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(unscopables_symbold.deref()),
+                TaggedUnion::from_tagged(unscopables_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KunscopablesSymbol) =
                 HeapObject::ptr(unscopables_symbol.arrow().arrow().arrow() as *const HeapObject);
-            let dispose_symbol =
-                DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
-            let dispose_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+            let dispose_symbol = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
+            let dispose_symbold = DirectHandle::from_handle(Factory::internalize_utf8_string(
                 factory,
                 string_view::of(c"Symbol.dispose"),
             ));
             Symbol::set_description(
                 dispose_symbol.arrow().arrow().arrow(),
-                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(dispose_symbold.deref()),
+                TaggedUnion::from_tagged(dispose_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KdisposeSymbol) =
                 HeapObject::ptr(dispose_symbol.arrow().arrow().arrow() as *const HeapObject);
             let async_dispose_symbol =
-                DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
-            let async_dispose_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+                DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
+            let async_dispose_symbold = DirectHandle::from_handle(Factory::internalize_utf8_string(
                 factory,
                 string_view::of(c"Symbol.asyncDispose"),
             ));
             Symbol::set_description(
                 async_dispose_symbol.arrow().arrow().arrow(),
-                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(async_dispose_symbold.deref()),
+                TaggedUnion::from_tagged(async_dispose_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KasyncDisposeSymbol) =
                 HeapObject::ptr(async_dispose_symbol.arrow().arrow().arrow() as *const HeapObject);
             // not used
-            let has_instance_symbol =
-                DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
-            let has_instance_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+            let has_instance_symbol = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
+            let has_instance_symbold = DirectHandle::from_handle(Factory::internalize_utf8_string(
                 factory,
                 string_view::of(c"Symbol.hasInstance"),
             ));
             Symbol::set_is_well_known_symbol(has_instance_symbol.arrow().arrow().arrow(), true);
             Symbol::set_description(
                 has_instance_symbol.arrow().arrow().arrow(),
-                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(has_instance_symbold.deref()),
+                TaggedUnion::from_tagged(has_instance_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KhasInstanceSymbol) =
                 HeapObject::ptr(has_instance_symbol.arrow().arrow().arrow() as *const HeapObject);
             let to_string_tag_symbol =
-                DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
-            let to_string_tag_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+                DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
+            let to_string_tag_symbold = DirectHandle::from_handle(Factory::internalize_utf8_string(
                 factory,
                 string_view::of(c"Symbol.toStringTag"),
             ));
             Symbol::set_is_well_known_symbol(to_string_tag_symbol.arrow().arrow().arrow(), true);
             Symbol::set_description(
                 to_string_tag_symbol.arrow().arrow().arrow(),
-                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(to_string_tag_symbold.deref()),
+                TaggedUnion::from_tagged(to_string_tag_symbold.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             *RootsTable::index_mut(Self::roots_table(this), RootIndex::KtoStringTagSymbol) =
@@ -4491,118 +4443,101 @@ impl Heap {
         // not used
         Factory::internalize_utf8_string(factory, string_view::of(c"Symbol.isConcatSpreadable"));
         // not used
-        let constructor_string = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-            factory,
-            string_view::of(c"constructor"),
-        ));
+        let constructor_string =
+            DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"constructor")));
         *RootsTable::index_mut(Self::roots_table(this), RootIndex::KconstructorString) =
             HeapObject::ptr(constructor_string.arrow().arrow().arrow() as *const HeapObject);
         let next_string =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"next")));
+            DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"next")));
         *RootsTable::index_mut(Self::roots_table(this), RootIndex::KnextString) =
             HeapObject::ptr(next_string.arrow().arrow().arrow() as *const HeapObject);
         let resolve_string =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"resolve")));
+            DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"resolve")));
         *RootsTable::index_mut(Self::roots_table(this), RootIndex::KresolveString) =
             HeapObject::ptr(resolve_string.arrow().arrow().arrow() as *const HeapObject);
         let then_string =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"then")));
+            DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"then")));
         *RootsTable::index_mut(Self::roots_table(this), RootIndex::KthenString) =
             HeapObject::ptr(then_string.arrow().arrow().arrow() as *const HeapObject);
         let value_of_string =
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"valueOf")));
+            DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"valueOf")));
         *RootsTable::index_mut(Self::roots_table(this), RootIndex::KvalueOfString) =
             HeapObject::ptr(value_of_string.arrow().arrow().arrow() as *const HeapObject);
         // not used
-        let iterator_symbol =
-            DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
-        let iterator_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-            factory,
-            string_view::of(c"Symbol.iterator"),
-        ));
+        let iterator_symbol = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
+        let iterator_symbold =
+            DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"Symbol.iterator")));
         Symbol::set_description(
             iterator_symbol.arrow().arrow().arrow(),
-            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(iterator_symbold.deref()),
+            TaggedUnion::from_tagged(iterator_symbold.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         *RootsTable::index_mut(Self::roots_table(this), RootIndex::KiteratorSymbol) =
             HeapObject::ptr(iterator_symbol.arrow().arrow().arrow() as *const HeapObject);
-        let match_all_symbol =
-            DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
-        let match_all_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-            factory,
-            string_view::of(c"Symbol.matchAll"),
-        ));
+        let match_all_symbol = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
+        let match_all_symbold =
+            DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"Symbol.matchAll")));
         Symbol::set_description(
             match_all_symbol.arrow().arrow().arrow(),
-            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(match_all_symbold.deref()),
+            TaggedUnion::from_tagged(match_all_symbold.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         *RootsTable::index_mut(Self::roots_table(this), RootIndex::KmatchAllSymbol) =
             HeapObject::ptr(match_all_symbol.arrow().arrow().arrow() as *const HeapObject);
-        let replace_symbol =
-            DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
-        let replace_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-            factory,
-            string_view::of(c"Symbol.replace"),
-        ));
+        let replace_symbol = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
+        let replace_symbold =
+            DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"Symbol.replace")));
         Symbol::set_description(
             replace_symbol.arrow().arrow().arrow(),
-            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(replace_symbold.deref()),
+            TaggedUnion::from_tagged(replace_symbold.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         *RootsTable::index_mut(Self::roots_table(this), RootIndex::KreplaceSymbol) =
             HeapObject::ptr(replace_symbol.arrow().arrow().arrow() as *const HeapObject);
-        let species_symbol =
-            DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
-        let species_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-            factory,
-            string_view::of(c"Symbol.species"),
-        ));
+        let species_symbol = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
+        let species_symbold =
+            DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"Symbol.species")));
         Symbol::set_description(
             species_symbol.arrow().arrow().arrow(),
-            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(species_symbold.deref()),
+            TaggedUnion::from_tagged(species_symbold.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         *RootsTable::index_mut(Self::roots_table(this), RootIndex::KspeciesSymbol) =
             HeapObject::ptr(species_symbol.arrow().arrow().arrow() as *const HeapObject);
-        let split_symbol = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
-        let split_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-            factory,
-            string_view::of(c"Symbol.split"),
-        ));
+        let split_symbol = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
+        let split_symbold =
+            DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"Symbol.split")));
         Symbol::set_description(
             split_symbol.arrow().arrow().arrow(),
-            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(split_symbold.deref()),
+            TaggedUnion::from_tagged(split_symbold.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         *RootsTable::index_mut(Self::roots_table(this), RootIndex::KsplitSymbol) =
             HeapObject::ptr(split_symbol.arrow().arrow().arrow() as *const HeapObject);
         // not used
-        let to_primitive_symbol =
-            DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
-        let to_primitive_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let to_primitive_symbol = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
+        let to_primitive_symbold = DirectHandle::from_handle(Factory::internalize_utf8_string(
             factory,
             string_view::of(c"Symbol.toPrimitive"),
         ));
         Symbol::set_description(
             to_primitive_symbol.arrow().arrow().arrow(),
-            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(to_primitive_symbold.deref()),
+            TaggedUnion::from_tagged(to_primitive_symbold.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         *RootsTable::index_mut(Self::roots_table(this), RootIndex::KtoPrimitiveSymbol) =
             HeapObject::ptr(to_primitive_symbol.arrow().arrow().arrow() as *const HeapObject);
         // not used
         let is_concat_spreadable_symbol =
-            DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
-        let is_concat_spreadable_symbold = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+            DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::ReadOnly));
+        let is_concat_spreadable_symbold = DirectHandle::from_handle(Factory::internalize_utf8_string(
             factory,
             string_view::of(c"Symbol.isConcatSpreadable"),
         ));
         Symbol::set_is_well_known_symbol(is_concat_spreadable_symbol.arrow().arrow().arrow(), true);
         Symbol::set_description(
             is_concat_spreadable_symbol.arrow().arrow().arrow(),
-            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(is_concat_spreadable_symbold.deref()),
+            TaggedUnion::from_tagged(is_concat_spreadable_symbold.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         *RootsTable::index_mut(Self::roots_table(this), RootIndex::KisConcatSpreadableSymbol) =
@@ -4611,41 +4546,40 @@ impl Heap {
         Symbol::set_is_interesting_symbol(to_primitive_symbol.arrow().arrow().arrow(), true);
         ReadOnlyRoots::verify_name_for_protectors_pages(&raw const roots);
         let slow_element_dictionary =
-            DirectHandle::<NumberDictionary>::from_handle(HashTable::<NumberDictionary, NumberDictionaryShape>::make(
+            DirectHandle::from_handle(HashTable::<NumberDictionary, NumberDictionaryShape>::make(
                 Self::isolate(this),
                 1,
                 AllocationType::ReadOnly,
                 MinimumCapacity::USE_CUSTOM_MINIMUM_CAPACITY,
             ));
+        // DCHECK(!slow_element_dictionary->has_sufficient_capacity_to_add(1));
         Self::set_empty_slow_element_dictionary(this, slow_element_dictionary.deref());
-        let empty_symbol_table = DirectHandle::<RegisteredSymbolTable>::from_handle(HashTable::<
-            RegisteredSymbolTable,
-            RegisteredSymbolTableShape,
-        >::make(
-            Self::isolate(this),
-            1,
-            AllocationType::ReadOnly,
-            MinimumCapacity::USE_CUSTOM_MINIMUM_CAPACITY,
-        ));
+        let empty_symbol_table =
+            DirectHandle::from_handle(HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::make(
+                Self::isolate(this),
+                1,
+                AllocationType::ReadOnly,
+                MinimumCapacity::USE_CUSTOM_MINIMUM_CAPACITY,
+            ));
+        // DCHECK(!empty_symbol_table->has_sufficient_capacity_to_add(1));
         Self::set_empty_symbol_table(this, empty_symbol_table.deref());
         // Allocate the empty OrderedHashMap.
-        let empty_ordered_hash_map = DirectHandle::<OrderedHashMap>::from_handle(
+        let empty_ordered_hash_map = DirectHandle::from_handle(
             OrderedHashMap::allocate_empty(Self::isolate(this), AllocationType::ReadOnly).to_handle_checked(),
         );
         Self::set_empty_ordered_hash_map(this, empty_ordered_hash_map.deref());
         // Allocate the empty OrderedHashSet.
-        let empty_ordered_hash_set = DirectHandle::<OrderedHashSet>::from_handle(
+        let empty_ordered_hash_set = DirectHandle::from_handle(
             OrderedHashSet::allocate_empty(Self::isolate(this), AllocationType::ReadOnly).to_handle_checked(),
         );
         Self::set_empty_ordered_hash_set(this, empty_ordered_hash_set.deref());
         // Allocate the empty FeedbackMetadata.
-        let empty_feedback_metadata =
-            DirectHandle::<FeedbackMetadata>::from_handle(FactoryBase::<Factory>::new_feedback_metadata::<Isolate>(
-                factory as *mut FactoryBase<Factory>,
-                0,
-                0,
-                AllocationType::ReadOnly,
-            ));
+        let empty_feedback_metadata = DirectHandle::from_handle(FactoryBase::new_feedback_metadata::<Isolate>(
+            factory as *mut FactoryBase<Factory>,
+            0,
+            0,
+            AllocationType::ReadOnly,
+        ));
         Self::set_empty_feedback_metadata(this, empty_feedback_metadata.deref());
         // Canonical scope arrays.
         let global_this_binding = ScopeInfo::create_global_this_binding(Self::isolate(this));
@@ -4669,13 +4603,13 @@ impl Heap {
                 AllocationHint::new(),
             );
             rt::local!(arr, [i8; 16]);
-            let buffer = Vector::<i8>::with_data(arr as *mut i8, rt::len(arr));
+            let buffer = Vector::with_data(arr as *mut i8, rt::len(arr));
             const { assert!(PREALLOCATED_NUMBER_STRING_TABLE_SIZE >= 10) };
             for i in 0..10i32 {
                 let root_index = RootsTable::single_character_string_index(b'0' as i32 + i);
-                let str_ = cast::<TaggedObject, Tagged<String>, String, Object>(
-                    Factory::read_only_roots(factory).object_at(root_index),
-                );
+                let str_ =
+                    cast::<String, Object, _, Tagged<String>>(Factory::read_only_roots(factory).object_at(root_index));
+                rt::dcheck!(ReadOnlyHeap::contains_heap_object(str_.base));
                 <TaggedArrayBase<FixedArray, Object>>::set_value(
                     preallocated_number_string_table.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     i as u32,
@@ -4686,9 +4620,11 @@ impl Heap {
             // This code duplicates FactoryBase::SmiToNumber.
             for i in 10..PREALLOCATED_NUMBER_STRING_TABLE_SIZE {
                 let string = int_to_string_view(i as i32, buffer);
-                let str_ = Handle::<String>::from_handle::<InternalizedString>(
-                    FactoryBase::<Factory>::internalize_string(factory as *mut FactoryBase<Factory>, string),
-                );
+                let str_ = Handle::<String>::from_handle(FactoryBase::<Factory>::internalize_string(
+                    factory as *mut FactoryBase<Factory>,
+                    string,
+                ));
+                // DCHECK(ReadOnlyHeap::Contains(*str));
                 <TaggedArrayBase<FixedArray, Object>>::set_value(
                     preallocated_number_string_table.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
@@ -4705,38 +4641,35 @@ impl Heap {
                 Hole::PAYLOAD_SIZE,
             )
             .to_object_checked();
-            HeapObject::set_map_after_allocation::<Isolate>(
+            HeapObject::set_map_after_allocation(
                 hole_obj.arrow(),
                 Self::isolate(this),
-                <Tagged<Map>>::from_tagged_read_only(roots.hole_map()),
+                Tagged::from_tagged_read_only(roots.hole_map()),
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
             );
             // No need to initialize the payload since it's either empty or unmapped.
-            cast::<TaggedHeapObject, Tagged<Hole>, Hole, HeapObject>(hole_obj)
+            cast::<Hole, HeapObject, _, Tagged<Hole>>(hole_obj)
         };
         // Set up the hole values in one range
-        Self::set_the_hole_value(this, unchecked_cast_2::<Hole, Tagged<TheHole>>(make_hole()));
-        Self::set_property_cell_hole_value(this, unchecked_cast_2::<Hole, Tagged<PropertyCellHole>>(make_hole()));
-        Self::set_hash_table_hole_value(this, unchecked_cast_2::<Hole, Tagged<HashTableHole>>(make_hole()));
-        Self::set_promise_hole_value(this, unchecked_cast_2::<Hole, Tagged<PromiseHole>>(make_hole()));
-        Self::set_tdz_hole_value(this, unchecked_cast_2::<Hole, Tagged<TdzHole>>(make_hole()));
-        Self::set_uninitialized_value(this, unchecked_cast_2::<Hole, Tagged<UninitializedHole>>(make_hole()));
-        Self::set_arguments_marker(this, unchecked_cast_2::<Hole, Tagged<ArgumentsMarker>>(make_hole()));
-        Self::set_termination_exception(this, unchecked_cast_2::<Hole, Tagged<TerminationException>>(make_hole()));
-        Self::set_exception(this, unchecked_cast_2::<Hole, Tagged<ExceptionHole>>(make_hole()));
-        Self::set_optimized_out(this, unchecked_cast_2::<Hole, Tagged<OptimizedOut>>(make_hole()));
-        Self::set_stale_register(this, unchecked_cast_2::<Hole, Tagged<StaleRegister>>(make_hole()));
+        Self::set_the_hole_value(this, unchecked_cast_2::<Hole, _>(make_hole()));
+        Self::set_property_cell_hole_value(this, unchecked_cast_2::<Hole, _>(make_hole()));
+        Self::set_hash_table_hole_value(this, unchecked_cast_2::<Hole, _>(make_hole()));
+        Self::set_promise_hole_value(this, unchecked_cast_2::<Hole, _>(make_hole()));
+        Self::set_tdz_hole_value(this, unchecked_cast_2::<Hole, _>(make_hole()));
+        Self::set_uninitialized_value(this, unchecked_cast_2::<Hole, _>(make_hole()));
+        Self::set_arguments_marker(this, unchecked_cast_2::<Hole, _>(make_hole()));
+        Self::set_termination_exception(this, unchecked_cast_2::<Hole, _>(make_hole()));
+        Self::set_exception(this, unchecked_cast_2::<Hole, _>(make_hole()));
+        Self::set_optimized_out(this, unchecked_cast_2::<Hole, _>(make_hole()));
+        Self::set_stale_register(this, unchecked_cast_2::<Hole, _>(make_hole()));
         // Initialize marker objects used during compilation.
-        Self::set_self_reference_marker(this, unchecked_cast_2::<Hole, Tagged<SelfReferenceMarker>>(make_hole()));
-        Self::set_basic_block_counters_marker(
-            this,
-            unchecked_cast_2::<Hole, Tagged<BasicBlockCountersMarker>>(make_hole()),
-        );
+        Self::set_self_reference_marker(this, unchecked_cast_2::<Hole, _>(make_hole()));
+        Self::set_basic_block_counters_marker(this, unchecked_cast_2::<Hole, _>(make_hole()));
         // Allocate an unmappable WasmNull.
         let wasm_null_obj =
             ReadOnlySpace::allocate_raw_unmappable_allocation((*this).read_only_space, 0, WasmNull::SIZE)
                 .to_object_checked();
-        Self::set_wasm_null(this, unchecked_cast_heap_object::<Tagged<WasmNull>>(wasm_null_obj));
+        Self::set_wasm_null(this, unchecked_cast_heap_object(wasm_null_obj));
         true
     }
 
@@ -4761,7 +4694,7 @@ impl Heap {
         Self::set_noop_named_interceptor_info(this, info.deref());
         Self::static_roots_ensure_allocated_size(
             this,
-            DirectHandle::<HeapObject>::from_direct_handle_interceptor_info(info),
+            DirectHandle::from_direct_handle_interceptor_info(info),
             max_possible_interceptor_info_size,
         );
         info = Factory::new_interceptor_info(
@@ -4772,7 +4705,7 @@ impl Heap {
         Self::set_noop_indexed_interceptor_info(this, info.deref());
         Self::static_roots_ensure_allocated_size(
             this,
-            DirectHandle::<HeapObject>::from_direct_handle_interceptor_info(info),
+            DirectHandle::from_direct_handle_interceptor_info(info),
             max_possible_interceptor_info_size,
         );
     }
@@ -4784,18 +4717,9 @@ impl Heap {
         // There's no "current microtask" in the beginning.
         Self::set_current_microtask(this, roots.undefined_value().base.base);
         Self::set_weak_refs_keep_during_job(this, roots.undefined_value().base.base);
-        Self::set_public_symbol_table(
-            this,
-            <Tagged<RegisteredSymbolTable>>::from_tagged_read_only(roots.empty_symbol_table()),
-        );
-        Self::set_api_symbol_table(
-            this,
-            <Tagged<RegisteredSymbolTable>>::from_tagged_read_only(roots.empty_symbol_table()),
-        );
-        Self::set_api_private_symbol_table(
-            this,
-            <Tagged<RegisteredSymbolTable>>::from_tagged_read_only(roots.empty_symbol_table()),
-        );
+        Self::set_public_symbol_table(this, Tagged::from_tagged_read_only(roots.empty_symbol_table()));
+        Self::set_api_symbol_table(this, Tagged::from_tagged_read_only(roots.empty_symbol_table()));
+        Self::set_api_private_symbol_table(this, Tagged::from_tagged_read_only(roots.empty_symbol_table()));
         Self::set_smi_string_cache(
             this,
             SmiStringCache::make(Self::isolate(this), SmiStringCache::INITIAL_SIZE).deref(),
@@ -4812,10 +4736,7 @@ impl Heap {
             TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base),
         );
         // Unchecked to skip failing checks since required roots are uninitialized.
-        Self::set_basic_block_profiling_data(
-            this,
-            <Tagged<ArrayList>>::from_tagged_read_only(roots.unchecked_empty_array_list()),
-        );
+        Self::set_basic_block_profiling_data(this, Tagged::from_tagged_read_only(roots.unchecked_empty_array_list()));
         // Allocate regexp caches.
         Self::set_string_split_cache(
             this,
@@ -4828,7 +4749,7 @@ impl Heap {
             .deref(),
         );
         // Allocated on first use, see ensure_regexp_split_cache.
-        Self::set_regexp_split_cache(this, <Tagged<FixedArray>>::from_tagged_read_only(roots.empty_fixed_array()));
+        Self::set_regexp_split_cache(this, Tagged::from_tagged_read_only(roots.empty_fixed_array()));
         Self::set_regexp_multiple_cache(
             this,
             FactoryBase::<Factory>::new_fixed_array(
@@ -4849,10 +4770,7 @@ impl Heap {
             )
             .deref(),
         );
-        Self::set_detached_contexts(
-            this,
-            <Tagged<WeakArrayList>>::from_tagged_read_only(roots.empty_weak_array_list()),
-        );
+        Self::set_detached_contexts(this, Tagged::from_tagged_read_only(roots.empty_weak_array_list()));
         Self::set_feedback_vectors_for_profiling_tools(
             this,
             TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base),
@@ -4865,20 +4783,11 @@ impl Heap {
             this,
             TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base),
         );
-        Self::set_shared_wasm_memories(
-            this,
-            <Tagged<WeakArrayList>>::from_tagged_read_only(roots.empty_weak_array_list()),
-        );
+        Self::set_shared_wasm_memories(this, Tagged::from_tagged_read_only(roots.empty_weak_array_list()));
         Self::set_locals_block_list_cache(this, roots.undefined_value().base.base);
-        Self::set_wasm_canonical_rtts(
-            this,
-            <Tagged<WeakFixedArray>>::from_tagged_read_only(roots.empty_weak_fixed_array()),
-        );
-        Self::set_wasm_shared_canonical_rtts(
-            this,
-            <Tagged<WeakFixedArray>>::from_tagged_read_only(roots.empty_weak_fixed_array()),
-        );
-        Self::set_script_list(this, <Tagged<WeakArrayList>>::from_tagged_read_only(roots.empty_weak_array_list()));
+        Self::set_wasm_canonical_rtts(this, Tagged::from_tagged_read_only(roots.empty_weak_fixed_array()));
+        Self::set_wasm_shared_canonical_rtts(this, Tagged::from_tagged_read_only(roots.empty_weak_fixed_array()));
+        Self::set_script_list(this, Tagged::from_tagged_read_only(roots.empty_weak_array_list()));
         Self::set_materialized_objects(
             this,
             FactoryBase::<Factory>::new_fixed_array(
@@ -4895,11 +4804,11 @@ impl Heap {
         Self::set_last_stack_trace_id(this, Smi::zero());
         Self::set_next_template_serial_number(this, Smi::from_int(TemplateInfo::UNINITIALIZED_SERIAL_NUMBER));
         // Allocate the empty script.
-        let script = DirectHandle::<Script>::from_handle(FactoryBase::<Factory>::new_script(
+        let script = DirectHandle::from_handle(FactoryBase::<Factory>::new_script(
             factory as *mut FactoryBase<Factory>,
-            DirectHandle::<Union<String, Undefined>>::from_handle_internalized_string(
-                FactoryBase::<Factory>::empty_string(factory as *mut FactoryBase<Factory>),
-            ),
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+                factory as *mut FactoryBase<Factory>,
+            )),
             ScriptEventType::Create,
         ));
         Script::set_type(script.arrow().arrow().arrow(), ScriptType::Native);
@@ -4934,30 +4843,20 @@ impl Heap {
         Self::set_number_string_not_regexp_like_protector(this, Factory::new_protector(factory).deref());
         Self::set_typed_array_species_protector(this, Factory::new_protector(factory).deref());
         Self::set_serialized_objects(this, roots.empty_fixed_array().base.base);
-        Self::set_serialized_global_proxy_sizes(
-            this,
-            <Tagged<FixedArray>>::from_tagged_read_only(roots.empty_fixed_array()),
-        );
+        Self::set_serialized_global_proxy_sizes(this, Tagged::from_tagged_read_only(roots.empty_fixed_array()));
         // Evaluate the hash values which will then be cached in the strings.
         Name::ensure_hash(
-            FactoryBase::<Factory>::zero_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            )
-            .arrow()
-            .arrow() as *mut Name,
+            FactoryBase::zero_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>)
+                .arrow()
+                .arrow() as *mut Name,
         );
         Name::ensure_hash(
-            FactoryBase::<Factory>::one_string::<Isolate>(
-                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
-            )
-            .arrow()
-            .arrow() as *mut Name,
+            FactoryBase::one_string::<Isolate>(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>)
+                .arrow()
+                .arrow() as *mut Name,
         );
         // Initialize builtins constants table.
-        Self::set_builtins_constants_table(
-            this,
-            <Tagged<FixedArray>>::from_tagged_read_only(roots.empty_fixed_array()),
-        );
+        Self::set_builtins_constants_table(this, Tagged::from_tagged_read_only(roots.empty_fixed_array()));
         // Initialize descriptor cache.
         DescriptorLookupCache::clear(Isolate::descriptor_lookup_cache((*this).isolate));
         // Initialize compilation cache.
@@ -5236,21 +5135,15 @@ impl Heap {
         // don't have a trusted RO space.
         Self::set_empty_trusted_byte_array(
             this,
-            TrustedByteArray::make::<Isolate>((*this).isolate, 0, AllocationType::Trusted).deref(),
+            TrustedByteArray::make((*this).isolate, 0, AllocationType::Trusted).deref(),
         );
         Self::set_empty_trusted_fixed_array(
             this,
-            TrustedFixedArray::make::<Isolate>((*this).isolate, 0, AllocationType::Trusted).deref(),
+            TrustedFixedArray::make((*this).isolate, 0, AllocationType::Trusted).deref(),
         );
-        Self::set_empty_trusted_weak_fixed_array(
-            this,
-            TrustedWeakFixedArray::make::<Isolate>((*this).isolate, 0).deref(),
-        );
-        Self::set_empty_protected_fixed_array(this, ProtectedFixedArray::make::<Isolate>((*this).isolate, 0).deref());
-        Self::set_empty_protected_weak_fixed_array(
-            this,
-            ProtectedWeakFixedArray::make::<Isolate>((*this).isolate, 0).deref(),
-        );
+        Self::set_empty_trusted_weak_fixed_array(this, TrustedWeakFixedArray::make((*this).isolate, 0).deref());
+        Self::set_empty_protected_fixed_array(this, ProtectedFixedArray::make((*this).isolate, 0).deref());
+        Self::set_empty_protected_weak_fixed_array(this, ProtectedWeakFixedArray::make((*this).isolate, 0).deref());
         Self::set_empty_wasm_dispatch_table(
             this,
             Factory::new_wasm_dispatch_table(
@@ -5308,184 +5201,210 @@ impl Heap {
             HeapObject::ptr(accessor_info.arrow().arrow().arrow() as *const HeapObject);
         // not used
         AccessorInfo::set_getter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::ArgumentsIteratorAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::ArgumentsIteratorAccessor,
+            )))
             .arrow(),
             SideEffectType::HasNoSideEffect,
         );
         AccessorInfo::set_setter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::ArgumentsIteratorAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::ArgumentsIteratorAccessor,
+            )))
             .arrow(),
             SideEffectType::HasSideEffectToReceiver,
         );
         AccessorInfo::set_getter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::ArrayLengthAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::ArrayLengthAccessor,
+            )))
             .arrow(),
             SideEffectType::HasNoSideEffect,
         );
         AccessorInfo::set_setter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::ArrayLengthAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::ArrayLengthAccessor,
+            )))
             .arrow(),
             SideEffectType::HasSideEffectToReceiver,
         );
         AccessorInfo::set_getter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::BoundFunctionLengthAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::BoundFunctionLengthAccessor,
+            )))
             .arrow(),
             SideEffectType::HasNoSideEffect,
         );
         AccessorInfo::set_setter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::BoundFunctionLengthAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::BoundFunctionLengthAccessor,
+            )))
             .arrow(),
             SideEffectType::HasSideEffectToReceiver,
         );
         AccessorInfo::set_getter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::BoundFunctionNameAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::BoundFunctionNameAccessor,
+            )))
             .arrow(),
             SideEffectType::HasNoSideEffect,
         );
         AccessorInfo::set_setter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::BoundFunctionNameAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::BoundFunctionNameAccessor,
+            )))
             .arrow(),
             SideEffectType::HasSideEffectToReceiver,
         );
         AccessorInfo::set_getter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::FunctionNameAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::FunctionNameAccessor,
+            )))
             .arrow(),
             SideEffectType::HasNoSideEffect,
         );
         AccessorInfo::set_setter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::FunctionNameAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::FunctionNameAccessor,
+            )))
             .arrow(),
             SideEffectType::HasSideEffectToReceiver,
         );
         AccessorInfo::set_getter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::FunctionLengthAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::FunctionLengthAccessor,
+            )))
             .arrow(),
             SideEffectType::HasNoSideEffect,
         );
         AccessorInfo::set_setter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::FunctionLengthAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::FunctionLengthAccessor,
+            )))
             .arrow(),
             SideEffectType::HasSideEffectToReceiver,
         );
         AccessorInfo::set_getter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::FunctionPrototypeAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::FunctionPrototypeAccessor,
+            )))
             .arrow(),
             SideEffectType::HasNoSideEffect,
         );
         AccessorInfo::set_setter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::FunctionPrototypeAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::FunctionPrototypeAccessor,
+            )))
             .arrow(),
             SideEffectType::HasSideEffectToReceiver,
         );
         AccessorInfo::set_getter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::ModuleNamespaceEntryAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::ModuleNamespaceEntryAccessor,
+            )))
             .arrow(),
             SideEffectType::HasNoSideEffect,
         );
         AccessorInfo::set_setter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::ModuleNamespaceEntryAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::ModuleNamespaceEntryAccessor,
+            )))
             .arrow(),
             SideEffectType::HasSideEffectToReceiver,
         );
         AccessorInfo::set_getter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::StringLengthAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::StringLengthAccessor,
+            )))
             .arrow(),
             SideEffectType::HasNoSideEffect,
         );
         AccessorInfo::set_setter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::StringLengthAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::StringLengthAccessor,
+            )))
             .arrow(),
             SideEffectType::HasSideEffectToReceiver,
         );
         AccessorInfo::set_getter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::ValueUnavailableAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::ValueUnavailableAccessor,
+            )))
             .arrow(),
             SideEffectType::HasNoSideEffect,
         );
         AccessorInfo::set_setter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::ValueUnavailableAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::ValueUnavailableAccessor,
+            )))
             .arrow(),
             SideEffectType::HasSideEffectToReceiver,
         );
         AccessorInfo::set_getter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::WrappedFunctionLengthAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::WrappedFunctionLengthAccessor,
+            )))
             .arrow(),
             SideEffectType::HasNoSideEffect,
         );
         AccessorInfo::set_setter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::WrappedFunctionLengthAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::WrappedFunctionLengthAccessor,
+            )))
             .arrow(),
             SideEffectType::HasSideEffectToReceiver,
         );
         AccessorInfo::set_getter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::WrappedFunctionNameAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::WrappedFunctionNameAccessor,
+            )))
             .arrow(),
             SideEffectType::HasNoSideEffect,
         );
         AccessorInfo::set_setter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::WrappedFunctionNameAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::WrappedFunctionNameAccessor,
+            )))
             .arrow(),
             SideEffectType::HasSideEffectToReceiver,
         );
         AccessorInfo::set_getter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::InstantiateLazyClosureAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::InstantiateLazyClosureAccessor,
+            )))
             .arrow(),
             SideEffectType::HasNoSideEffect,
         );
         AccessorInfo::set_setter_side_effect_type(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedObject::with_o(
-                *RootsTable::index_mut(Self::roots_table(this), RootIndex::InstantiateLazyClosureAccessor),
-            ))
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(TaggedObject::with_usize(*RootsTable::index_mut(
+                Self::roots_table(this),
+                RootIndex::InstantiateLazyClosureAccessor,
+            )))
             .arrow(),
             SideEffectType::HasSideEffectToReceiver,
         );

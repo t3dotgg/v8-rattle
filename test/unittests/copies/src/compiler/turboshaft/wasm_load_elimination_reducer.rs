@@ -27,7 +27,8 @@ impl WasmLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLo
 
     #[inline]
     pub unsafe fn analyze(this: *mut Self) {
-        if V8_FLAGS.turboshaft_wasm_load_elimination.to_bool() {
+        if V8_FLAGS.turboshaft_wasm_load_elimination.to_value() {
+            // DCHECK(AllowHandleDereference::is_allowed());
             WasmLoadEliminationAnalyzer::run(&raw mut (*this).analyzer);
         }
     }
@@ -38,7 +39,7 @@ impl WasmLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLo
         ig_index: OpIndex,
         op: *const ArrayLengthOp,
     ) -> OpIndex {
-        if V8_FLAGS.turboshaft_wasm_load_elimination.to_bool() {
+        if V8_FLAGS.turboshaft_wasm_load_elimination.to_value() {
             let ig_replacement_index = WasmLoadEliminationAnalyzer::replacement(&raw mut (*this).analyzer, ig_index);
             if ig_replacement_index.valid() {
                 let replacement = GraphVisitor::<
@@ -53,7 +54,11 @@ impl WasmLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLo
                 return replacement;
             }
         }
-        UniformReducerAdapter::<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>::reduce_input_graph_array_length_2(this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>, ig_index, op)
+        UniformReducerAdapter::reduce_input_graph_array_length_2(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
+            ig_index,
+            op,
+        )
     }
 
     #[inline]
@@ -62,7 +67,7 @@ impl WasmLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLo
         ig_index: OpIndex,
         op: *const StringAsWtf16Op,
     ) -> OpIndex {
-        if V8_FLAGS.turboshaft_wasm_load_elimination.to_bool() {
+        if V8_FLAGS.turboshaft_wasm_load_elimination.to_value() {
             let ig_replacement_index = WasmLoadEliminationAnalyzer::replacement(&raw mut (*this).analyzer, ig_index);
             if ig_replacement_index.valid() {
                 let replacement = GraphVisitor::<
@@ -77,7 +82,11 @@ impl WasmLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLo
                 return replacement;
             }
         }
-        UniformReducerAdapter::<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>::reduce_input_graph_string_as_wtf16_2(this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>, ig_index, op)
+        UniformReducerAdapter::reduce_input_graph_string_as_wtf16_2(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
+            ig_index,
+            op,
+        )
     }
 
     #[inline]
@@ -86,7 +95,7 @@ impl WasmLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLo
         ig_index: OpIndex,
         op: *const StringPrepareForGetCodeUnitOp,
     ) -> OpIndex {
-        if V8_FLAGS.turboshaft_wasm_load_elimination.to_bool() {
+        if V8_FLAGS.turboshaft_wasm_load_elimination.to_value() {
             let ig_replacement_index = WasmLoadEliminationAnalyzer::replacement(&raw mut (*this).analyzer, ig_index);
             if ig_replacement_index.valid() {
                 let replacement = GraphVisitor::<
@@ -101,7 +110,11 @@ impl WasmLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLo
                 return replacement;
             }
         }
-        UniformReducerAdapter::<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>::reduce_input_graph_string_prepare_for_get_code_unit_2(this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>, ig_index, op)
+        UniformReducerAdapter::reduce_input_graph_string_prepare_for_get_code_unit_2(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
+            ig_index,
+            op,
+        )
     }
 
     #[inline]
@@ -110,7 +123,7 @@ impl WasmLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLo
         ig_index: OpIndex,
         op: *const AnyConvertExternOp,
     ) -> OpIndex {
-        if V8_FLAGS.turboshaft_wasm_load_elimination.to_bool() {
+        if V8_FLAGS.turboshaft_wasm_load_elimination.to_value() {
             let ig_replacement_index = WasmLoadEliminationAnalyzer::replacement(&raw mut (*this).analyzer, ig_index);
             if ig_replacement_index.valid() {
                 let replacement = GraphVisitor::<
@@ -125,13 +138,17 @@ impl WasmLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLo
                 return replacement;
             }
         }
-        UniformReducerAdapter::<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>::reduce_input_graph_any_convert_extern_2(this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>, ig_index, op)
+        UniformReducerAdapter::reduce_input_graph_any_convert_extern_2(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
+            ig_index,
+            op,
+        )
     }
 
     #[inline]
     pub unsafe fn reduce_input_graph_struct_get(this: *mut Self, ig_index: OpIndex, op: *const StructGetOp) -> OpIndex {
         // Atomic loads are never eliminated (not even on unshared objects).
-        if V8_FLAGS.turboshaft_wasm_load_elimination.to_bool() && !StructGetOp::is_atomic(op) {
+        if V8_FLAGS.turboshaft_wasm_load_elimination.to_value() && !StructGetOp::is_atomic(op) {
             let ig_replacement_index = WasmLoadEliminationAnalyzer::replacement(&raw mut (*this).analyzer, ig_index);
             if ig_replacement_index.valid() {
                 let replacement = GraphVisitor::<
@@ -146,17 +163,22 @@ impl WasmLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLo
                 return replacement;
             }
         }
-        UniformReducerAdapter::<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>::reduce_input_graph_struct_get_2(this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>, ig_index, op)
+        UniformReducerAdapter::reduce_input_graph_struct_get_2(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
+            ig_index,
+            op,
+        )
     }
 
     #[inline]
     pub unsafe fn reduce_input_graph_struct_set(this: *mut Self, ig_index: OpIndex, op: *const StructSetOp) -> OpIndex {
-        if V8_FLAGS.turboshaft_wasm_load_elimination.to_bool() {
+        if V8_FLAGS.turboshaft_wasm_load_elimination.to_value() {
             let ig_replacement_index = WasmLoadEliminationAnalyzer::replacement(&raw mut (*this).analyzer, ig_index);
             if ig_replacement_index.valid() {
                 // For struct.set, "replace with itself" is a sentinel for
                 // "unreachable", and those are the only replacements we schedule for
                 // this operation.
+                // DCHECK_EQ(ig_replacement_index, ig_index);
                 AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor::unreachable_2(rt::base_after::<
                     AssemblerData,
                     _,
@@ -167,6 +189,10 @@ impl WasmLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLo
                 return OpIndex::invalid();
             }
         }
-        UniformReducerAdapter::<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>::reduce_input_graph_struct_set_2(this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>, ig_index, op)
+        UniformReducerAdapter::reduce_input_graph_struct_set_2(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
+            ig_index,
+            op,
+        )
     }
 }

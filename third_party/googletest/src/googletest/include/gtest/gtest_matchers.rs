@@ -29,45 +29,32 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-matchers.h
 
-use crate::include::v8_maybe;
-use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_isolate::{Isolate, UseCounterFeature};
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_maybe::NewWithZone;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::include::v8_object::Object;
-use crate::include::v8_platform::{IdleTask, Task};
-use crate::include::v8_source_location::SourceLocation;
+use crate::include::v8_platform::Task;
 use crate::include::v8_value::Value;
 use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED, atomic};
 use crate::lib::functional::EqualToVoid;
-use crate::lib::memory::{
-    Delete, UniquePtrDefaultDelete, allocator, default_delete, shared_ptr, shared_ptr_shared_ptr_default_delete,
-    unique_ptr,
-};
-use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::memory::{Delete, UniquePtrDefaultDelete, allocator, default_delete, shared_ptr, unique_ptr};
+use crate::lib::ostream::{ostream, print_str};
 use crate::lib::span::span;
-use crate::lib::string::{CharTraitsI8, string};
-use crate::lib::string_view::string_view;
-use crate::lib::tuple::{make_tuple_2, tuple, tuple_0, tuple_1_2, tuple_1_4, tuple_2, tuple_2_2, tuple_4};
-use crate::lib::unordered_set::UnorderedSetString;
+use crate::lib::string::string;
+use crate::lib::tuple::{make_tuple_with_2_args, tuple, tuple_2_2, tuple_4};
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
-use crate::src::base::functional::function_ref::FunctionRef;
 use crate::src::base::logging::Shl;
-use crate::src::base::string_format::PrintArrayType;
+use crate::src::base::string_format::OpShl;
 use crate::src::base::vector::{ConstVector, Vector};
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
-use crate::src::codegen::tnode::{Int32T, IntPtrT, TNode, Uint32T, UintPtrT, Word32T};
-use crate::src::compiler::common_operator::IfValueParameters;
-use crate::src::compiler::js_operator::ContextAccess;
-use crate::src::compiler::linkage::CallDescriptor;
-use crate::src::compiler::machine_operator::{StackSlotRepresentation, StoreRepresentation};
-use crate::src::compiler::node::{Node, NodeInputs, NodeUses};
-use crate::src::compiler::operator::PrintOpcode;
-use crate::src::compiler::schedule::BasicBlock;
-use crate::src::compiler::simplified_operator::{ElementAccess, FieldAccess, NumberOperationHint, ObjectAccess};
+use crate::src::codegen::tnode::{Int32T, IntPtrT, TNode, Uint32T, UintPtrT};
+use crate::src::compiler::operator;
+use crate::src::compiler::machine_operator::StoreRepresentation;
+use crate::src::compiler::node::Node;
+use crate::src::compiler::simplified_operator::NumberOperationHint;
 use crate::src::handles::handles::Handle;
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 use crate::src::objects::objects;
@@ -76,22 +63,30 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::swiss_hash_table_helpers::BitMask;
 use crate::src::tasks::cancelable_task::TryAbortResult;
-use crate::src::zone::zone_containers::{BasicBlockVector, NodeVector};
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::universal_print_string;
-use crate::test_::unittests::compiler::node_test_utils;
-use crate::third_party::googletest::src::googlemock::include::gmock::{gmock_matchers, gmock_spec_builders};
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    AnythingMatcher, ConstructStr, ConstructWithValue, IsNullMatcher,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{AnythingMatcher, IsNullMatcher};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    PrintTo, UniversalPrinter, universal_print, universal_print_2, universal_print_4, universal_print_ptr,
+    PrintTo, UniversalPrinter, universal_print, universal_print_2, universal_print_ptr,
 };
+use std::ptr;
+use std::marker::PhantomData;
+#[cfg(feature = "testing")]
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
+    MATCHER_BASE_STRING_VTABLE, V_TABLE_STRING,
+};
+#[cfg(feature = "testing")]
+use crate::test_::unittests::compiler::node_test_utils;
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders;
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::universal_print_4;
+#[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{
     GTestLog, GTestLogSeverity, RE,
 };
+#[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::src::gtest::is_true;
-use crate::third_party::inspector_protocol::crdtp::status::Status;
 #[cfg(feature = "unittests")]
 use crate::lib::map::MapI32UseCounterFeature;
 #[cfg(feature = "unittests")]
@@ -120,16 +115,58 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     V_TABLE_TRY_ABORT_RESULT_MATCHER_INTERFACE, V_TABLE_UINT32_T_EQ_MATCHER, V_TABLE_WORD32_T,
 };
 #[cfg(feature = "unittests")]
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    ConstructWithImplF64, ToNodePtrMatcher,
-};
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{ConstructF64, ConstructI8};
 #[cfg(feature = "unittests")]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_more_matchers::IsEmptyMatcher;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::common::EmbedderStackState;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::IdleTask;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_source_location::SourceLocation;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::shared_ptr_shared_ptr_default_delete;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::string::CharTraitsI8;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::string_view::string_view;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::tuple::{tuple_0, tuple_1_2, tuple_1_4, tuple_2};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::unordered_set::UnorderedSetString;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::functional::function_ref::FunctionRef;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::codegen::tnode::Word32T;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::common_operator::IfValueParameters;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::js_operator::ContextAccess;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::linkage::CallDescriptor;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::machine_operator::StackSlotRepresentation;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::node::{NodeInputs, NodeUses};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::schedule::BasicBlock;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::simplified_operator::{ElementAccess, FieldAccess, ObjectAccess};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::zone::zone_containers::{BasicBlockVector, NodeVector};
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    ConstructWithValue, ConstructWithValueAndValue, ConstructWithValueStr, ToMatcher,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::inspector_protocol::crdtp::status::Status;
 
 // To implement a matcher Foo for type T, define:
 //   1. a class FooMatcherMatcher that implements the matcher interface:
 //     using is_gtest_matcher = void;
-//     bool MatchAndExplain(const T&, std::ostream*) const;
+//     bool match_and_explain(const T&, std::ostream*) const;
 //       (MatchResultListener* can also be used instead of std::ostream*)
 //     void DescribeTo(std::ostream*) const;
 //     void DescribeNegationTo(std::ostream*) const;
@@ -164,10 +201,10 @@ impl MatchResultListener {
     #[inline]
     pub unsafe fn shl_3<T: Copy, U: Copy>(this: *mut Self, x: *const T) -> *mut Self
     where
-        *mut ostream: PrintArrayType<T, U>,
+        *mut ostream: OpShl<T, U>,
     {
         if !(*this).stream.is_null() {
-            <*mut ostream as PrintArrayType<T, U>>::print_array_type((*this).stream, *x);
+            <*mut ostream as OpShl<T, U>>::op_shl((*this).stream, *x);
         }
         this
     }
@@ -186,10 +223,10 @@ impl MatchResultListener {
     #[inline]
     pub unsafe fn shl_2<T: Copy>(this: *mut Self, x: *const T) -> *mut Self
     where
-        *mut ostream: PrintOpcode<*const T>,
+        *mut ostream: operator::OpShl<*const T>,
     {
         if !(*this).stream.is_null() {
-            <*mut ostream as PrintOpcode<*const T>>::print_opcode((*this).stream, x);
+            <*mut ostream as operator::OpShl<*const T>>::op_shl((*this).stream, x);
         }
         this
     }
@@ -197,18 +234,10 @@ impl MatchResultListener {
     #[inline]
     pub unsafe fn shl_4<T: Copy>(this: *mut Self, x: *const T) -> *mut Self
     where
-        *mut ostream: PrintOpcode<T>,
+        *mut ostream: operator::OpShl<T>,
     {
         if !(*this).stream.is_null() {
-            <*mut ostream as PrintOpcode<T>>::print_opcode((*this).stream, *x);
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn shl_string(this: *mut Self, x: *const string) -> *mut Self {
-        if !(*this).stream.is_null() {
-            print_string((*this).stream, x);
+            <*mut ostream as operator::OpShl<T>>::op_shl((*this).stream, *x);
         }
         this
     }
@@ -218,7 +247,7 @@ impl MatchResultListener {
     pub unsafe fn stream(this: *mut Self) -> *mut ostream { (*this).stream }
 
     /// Returns true if and only if the listener is interested in an explanation
-    /// of the match result.  A matcher's MatchAndExplain() method can use
+    /// of the match result.  A matcher's match_and_explain() method can use
     /// this information to avoid generating the explanation when no one
     /// intends to hear it.
     #[inline]
@@ -235,7 +264,7 @@ pub struct MatchResultListenerVtable {
 pub static MATCH_RESULT_LISTENER_VTABLE: rt::Const<(rt::VTable<MatchResultListenerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MatchResultListenerVtable {
             destroy: MatchResultListener::destroy,
             delete: |p0| unsafe {
@@ -245,26 +274,45 @@ pub static MATCH_RESULT_LISTENER_VTABLE: rt::Const<(rt::VTable<MatchResultListen
         },
     },));
 
+#[cfg(feature = "testing")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<*const i8>: shl(this: *mut Self, x: *const *const i8) -> *mut Self = Self::shl_3::<*const i8, CharTraitsI8>);
+#[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<Handle<HeapObject>>: shl(this: *mut Self, x: *const Handle<HeapObject>) -> *mut Self = Self::shl_3::<Handle<HeapObject>, HeapObject>);
 #[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<*const CallDescriptor>: shl(this: *mut Self, x: *const *const CallDescriptor) -> *mut Self = Self::shl_call_descriptor);
+#[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<f64>: shl(this: *mut Self, x: *const f64) -> *mut Self = Self::shl::<f64>);
+#[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<f32>: shl(this: *mut Self, x: *const f32) -> *mut Self = Self::shl::<f32>);
+#[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<i32>: shl(this: *mut Self, x: *const i32) -> *mut Self = Self::shl::<i32>);
+#[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<isize>: shl(this: *mut Self, x: *const isize) -> *mut Self = Self::shl::<isize>);
+#[cfg(feature = "testing")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<usize>: shl(this: *mut Self, x: *const usize) -> *mut Self = Self::shl::<usize>);
+#[cfg(feature = "testing")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<Message>: shl(this: *mut Self, x: *const Message) -> *mut Self = Self::shl_2::<Message>);
+#[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<ContextAccess>: shl(this: *mut Self, x: *const ContextAccess) -> *mut Self = Self::shl_2::<ContextAccess>);
+#[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<ElementAccess>: shl(this: *mut Self, x: *const ElementAccess) -> *mut Self = Self::shl_2::<ElementAccess>);
+#[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<FieldAccess>: shl(this: *mut Self, x: *const FieldAccess) -> *mut Self = Self::shl_2::<FieldAccess>);
+#[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<IfValueParameters>: shl(this: *mut Self, x: *const IfValueParameters) -> *mut Self = Self::shl_2::<IfValueParameters>);
+#[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<ObjectAccess>: shl(this: *mut Self, x: *const ObjectAccess) -> *mut Self = Self::shl_2::<ObjectAccess>);
+#[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<ExternalReference>: shl(this: *mut Self, x: *const ExternalReference) -> *mut Self = Self::shl_4::<ExternalReference>);
+#[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<MachineRepresentation>: shl(this: *mut Self, x: *const MachineRepresentation) -> *mut Self = Self::shl_4::<MachineRepresentation>);
+#[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<MachineType>: shl(this: *mut Self, x: *const MachineType) -> *mut Self = Self::shl_4::<MachineType>);
+#[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<NumberOperationHint>: shl(this: *mut Self, x: *const NumberOperationHint) -> *mut Self = Self::shl_4::<NumberOperationHint>);
+#[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<StackSlotRepresentation>: shl(this: *mut Self, x: *const StackSlotRepresentation) -> *mut Self = Self::shl_4::<StackSlotRepresentation>);
+#[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<StoreRepresentation>: shl(this: *mut Self, x: *const StoreRepresentation) -> *mut Self = Self::shl_4::<StoreRepresentation>);
 #[cfg(feature = "unittests")]
 rt::forward!(MatchResultListener as node_test_utils::Shl<*mut Node>: shl(this: *mut Self, x: *const *mut Node) -> *mut Self = Self::shl_node);
@@ -331,7 +379,7 @@ pub struct MatcherDescriberInterfaceVtable {
 pub static MATCHER_DESCRIBER_INTERFACE_VTABLE: rt::Const<(rt::VTable<MatcherDescriberInterfaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MatcherDescriberInterfaceVtable {
             destroy: MatcherDescriberInterface::destroy,
             delete: |p0| unsafe {
@@ -351,7 +399,7 @@ rt::forward!(MatcherDescriberInterface as DescribeNegationTo: describe_negation_
 #[derive(Clone, Copy)]
 pub struct MatcherInterface<T> {
     pub base: MatcherDescriberInterface,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> MatcherInterface<T> {
@@ -362,10 +410,10 @@ impl<T: Copy> MatcherInterface<T> {
     /// match result to 'listener' if necessary (see the next paragraph), in
     /// the form of a non-restrictive relative clause ("which ...",
     /// "whose ...", etc) that describes x.  For example, the
-    /// MatchAndExplain() method of the Pointee(...) matcher should
+    /// match_and_explain() method of the Pointee(...) matcher should
     /// generate an explanation like "which points to ...".
     ///
-    /// Implementations of MatchAndExplain() should add an explanation of
+    /// Implementations of match_and_explain() should add an explanation of
     /// the match result *if and only if* they can provide additional
     /// information that's not already present (or not obvious) in the
     /// print-out of x and the matcher's description.  Whether the match
@@ -423,7 +471,7 @@ impl DummyMatchResultListener {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: MatchResultListener::new(std::ptr::null_mut::<ostream>()) };
+        let mut this = Self { base: MatchResultListener::new(ptr::null_mut()) };
         this.base.vptr = rt::table!(DUMMY_MATCH_RESULT_LISTENER_VTABLE);
         this
     }
@@ -444,7 +492,7 @@ impl rt::Destroy for DummyMatchResultListener {
 pub static DUMMY_MATCH_RESULT_LISTENER_VTABLE: rt::Const<(rt::VTable<DummyMatchResultListenerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DummyMatchResultListenerVtable {
             destroy: DummyMatchResultListener::destroy,
             delete: |p0| unsafe {
@@ -462,16 +510,16 @@ pub struct SharedPayloadBase {
 
 impl SharedPayloadBase {
     #[inline]
-    pub unsafe fn new() -> Self { Self { ref_: atomic::<i32, AtomicBaseTrue<i32>>::from_d(1) } }
+    pub unsafe fn new() -> Self { Self { ref_: atomic::from_value(1) } }
 
     #[inline]
     pub unsafe fn ref_(this: *mut Self) {
-        AtomicBaseTrue::<i32>::fetch_add(&raw mut (*this).ref_.base, 1, MEMORY_ORDER_RELAXED);
+        AtomicBaseTrue::fetch_add(&raw mut (*this).ref_.base, 1, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn unref(this: *mut Self) -> bool {
-        AtomicBaseTrue::<i32>::fetch_sub(&raw mut (*this).ref_.base, 1, MEMORY_ORDER_ACQ_REL) == 1
+        AtomicBaseTrue::fetch_sub(&raw mut (*this).ref_.base, 1, MEMORY_ORDER_ACQ_REL) == 1
     }
 }
 
@@ -486,9 +534,9 @@ impl<T: Copy> SharedPayload<T> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
-        <T as v8_maybe::Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).value);
+        <T as Dtor<(), (), (), 0, 0, 0>>::dtor(&raw mut (*this).value);
     }
 
     #[inline]
@@ -504,20 +552,10 @@ pub type SharedPayloadI32 = SharedPayload<UniquePtrDefaultDelete<MatcherInterfac
 
 pub type SharedPayloadU32 = SharedPayload<UniquePtrDefaultDelete<MatcherInterface<*const BitMask<u32, 16>>>>;
 
-impl SharedPayload<EqMatcher<string>> {
-    #[inline]
-    pub unsafe fn destroy_with_shared_string_eq_matcher(shared: *mut SharedPayloadBase) {
-        if !(shared as *mut Self).is_null() {
-            Self::destroy(shared as *mut Self);
-            rt::operator_delete(shared as *mut rt::c_void);
-        }
-    }
-}
-
 #[cfg(feature = "unittests")]
-rt::forward!(SharedPayload<EqMatcher<string>> as NewWithV<*const EqMatcher<string>>: new(v: *const EqMatcher<string>) -> Self = SharedPayload::<EqMatcher<string>>::new);
+rt::forward!(SharedPayload<EqMatcher<string>> as NewWithValue<*const EqMatcher<string>>: new(v: *const EqMatcher<string>) -> Self = Self::new);
 
-impl<T: Copy> NewWithV<*mut T> for SharedPayload<T>
+impl<T: Copy> NewWithValue<*mut T> for SharedPayload<T>
 where
     T: NewWithZone<*mut T, (), false, (), (), false>,
 {
@@ -534,7 +572,7 @@ pub struct MatcherBase<T, U = T> {
     pub base: MatcherDescriberInterface,
     pub vtable: *const MatcherBaseVTable<T, U>,
     pub buffer: MatcherBaseBuffer<T>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub type MatcherBaseUseCounterFeature = MatcherBase<*const pair<UseCounterFeature, i32>, pair<UseCounterFeature, i32>>;
@@ -567,6 +605,7 @@ pub type MatcherBaseNode_2 = MatcherBase<
     tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type MatcherBaseNode_3 = MatcherBase<*const tuple_2<*mut Node, *mut Node>, tuple_2<*mut Node, *mut Node>>;
 
 pub type MatcherBaseTask =
@@ -594,7 +633,7 @@ pub struct MatcherBaseVTable<T, U = T> {
     pub get_describer: Option<unsafe fn(*const MatcherBase<T, U>) -> *const MatcherDescriberInterface>,
     /// Called on shared instances when the reference count reaches 0.
     pub shared_destroy: Option<unsafe fn(*mut SharedPayloadBase)>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[repr(C)]
@@ -602,7 +641,7 @@ pub struct MatcherBaseVTable<T, U = T> {
 pub struct MatcherBaseBuffer<T> {
     /// Add some types to give Buffer some common alignment/size use cases.
     pub ptr: *mut rt::c_void,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> MatcherBaseBuffer<T> {
@@ -621,7 +660,7 @@ impl<T: Copy> MatcherBaseBuffer<T> {
 #[derive(Clone, Copy)]
 pub struct MatcherBaseValuePolicy<T, M> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(T, M)>,
+    pub _of: PhantomData<(T, M)>,
 }
 
 impl<T: Copy, M: Copy> MatcherBaseValuePolicy<T, M> {
@@ -652,7 +691,7 @@ impl<T: Copy> MatcherBaseValuePolicy<T, AnythingMatcher> {
 #[derive(Clone, Copy)]
 pub struct MatcherBaseValuePolicyEqMatcher<T, M> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(T, M)>,
+    pub _of: PhantomData<(T, M)>,
 }
 
 impl<T: Copy, U: Copy> MatcherBaseValuePolicyEqMatcher<T, EqMatcher<U>> {
@@ -666,11 +705,11 @@ impl<T: Copy> MatcherBaseValuePolicyEqMatcher<T, EqMatcher<string>> {
     #[inline]
     pub unsafe fn init<U: Copy, V: Copy>(m: *mut MatcherBase<T, U>, arg: V)
     where
-        SharedPayload<EqMatcher<string>>: NewWithV<V>,
+        SharedPayload<EqMatcher<string>>: NewWithValue<V>,
     {
         *(*m).buffer.shared() = rt::new_at(
             rt::operator_new(size_of::<SharedPayload<EqMatcher<string>>>()) as *mut SharedPayload<EqMatcher<string>>,
-            <SharedPayload<EqMatcher<string>> as NewWithV<V>>::new(arg),
+            <SharedPayload<EqMatcher<string>> as NewWithValue<V>>::new(arg),
         ) as *mut SharedPayloadBase;
     }
 }
@@ -679,9 +718,10 @@ impl<T: Copy> MatcherBaseValuePolicyEqMatcher<T, EqMatcher<string>> {
 #[derive(Clone, Copy)]
 pub struct MatcherBaseValuePolicyPtr<T, M> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(T, M)>,
+    pub _of: PhantomData<(T, M)>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, U: Copy> MatcherBaseValuePolicyPtr<T, *const MatcherInterface<U>> {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -698,9 +738,7 @@ impl<T: Copy, U: Copy> MatcherBaseValuePolicyPtr<T, *const MatcherInterface<U>> 
         *(*m).buffer.shared() = rt::new_at(
             rt::operator_new(size_of::<SharedPayload<UniquePtrDefaultDelete<MatcherInterface<U>>>>())
                 as *mut SharedPayload<UniquePtrDefaultDelete<MatcherInterface<U>>>,
-            SharedPayload::<UniquePtrDefaultDelete<MatcherInterface<U>>>::from_move(
-                &mut rt::scoped(UniquePtrDefaultDelete::<MatcherInterface<U>>::with_p(impl_)).0,
-            ),
+            SharedPayload::from_move(&mut rt::scoped(UniquePtrDefaultDelete::with_ptr(impl_)).0),
         ) as *mut SharedPayloadBase;
     }
 }
@@ -708,6 +746,7 @@ impl<T: Copy, U: Copy> MatcherBaseValuePolicyPtr<T, *const MatcherInterface<U>> 
 impl<T: Copy, U: Copy> MatcherBase<T, U> {
     /// Returns true if and only if the matcher matches x; also explains the
     /// match result to 'listener'.
+    #[cfg(feature = "testing")]
     #[inline]
     pub unsafe fn match_and_explain(this: *const Self, x: *const U, listener: *mut MatchResultListener) -> bool {
         if !is_true(!(*this).vtable.is_null()) {
@@ -726,6 +765,7 @@ impl<T: Copy, U: Copy> MatcherBase<T, U> {
     }
 
     /// Returns true if and only if this matcher matches x.
+    #[cfg(feature = "testing")]
     #[inline]
     pub unsafe fn matches(this: *const Self, x: *const U) -> bool {
         rt::scoped!(DummyMatchResultListener, dummy = DummyMatchResultListener::new());
@@ -733,6 +773,7 @@ impl<T: Copy, U: Copy> MatcherBase<T, U> {
     }
 
     /// Describes this matcher to an ostream.
+    #[cfg(feature = "testing")]
     #[inline]
     pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
         if !is_true(!(*this).vtable.is_null()) {
@@ -751,6 +792,7 @@ impl<T: Copy, U: Copy> MatcherBase<T, U> {
     }
 
     /// Describes the negation of this matcher to an ostream.
+    #[cfg(feature = "testing")]
     #[inline]
     pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
         if !is_true(!(*this).vtable.is_null()) {
@@ -776,7 +818,7 @@ impl<T: Copy, U: Copy> MatcherBase<T, U> {
         Self::dispose(this);
         (*this).vtable = (*other).vtable;
         (*this).buffer = (*other).buffer;
-        (*other).vtable = std::ptr::null::<MatcherBaseVTable<T, U>>();
+        (*other).vtable = ptr::null();
         this
     }
 
@@ -787,16 +829,28 @@ impl<T: Copy, U: Copy> MatcherBase<T, U> {
 
     /// If the implementation uses a listener, call that.
     #[inline]
-    pub unsafe fn match_and_explain_impl<V: Copy, P: Copy>(
+    pub unsafe fn match_and_explain_impl<V: Copy>(m: *const Self, value: U, listener: *mut MatchResultListener) -> bool
+    where
+        EqualToVoid: Call<U, V, *const U, *const V>,
+    {
+        ComparisonBase::<V>::match_and_explain_2::<U, U>(
+            MatcherBaseValuePolicy::<T, EqMatcher<V>>::get(m) as *const ComparisonBase<V>,
+            value,
+            MatchResultListener::stream(listener),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn match_and_explain_impl_matcher_base<P: Copy, V: Copy>(
         m: *const Self,
         value: U,
         listener: *mut MatchResultListener,
     ) -> bool
     where
-        ComparisonBase<V>: MatchAndExplain<U>,
+        EqualToVoid: Call<U, *const V, *const U, *const V>,
         P: Get<T, U, EqMatcher<V>>,
     {
-        <ComparisonBase<V> as MatchAndExplain<U>>::match_and_explain(
+        ComparisonBase::<V>::match_and_explain::<U, U>(
             <P as Get<T, U, EqMatcher<V>>>::get(m) as *const ComparisonBase<V>,
             value,
             MatchResultListener::stream(listener),
@@ -811,28 +865,28 @@ impl<T: Copy, U: Copy> MatcherBase<T, U> {
     {
         if negation {
             MatcherDescriberInterface::dyn_describe_negation_to(
-                MatcherBaseValuePolicyPtr::<T, *const MatcherInterface<V>>::get::<U>(m)
-                    as *const MatcherDescriberInterface,
+                MatcherBaseValuePolicyPtr::<T, *const MatcherInterface<V>>::get(m) as *const MatcherDescriberInterface,
                 os,
             );
         } else {
             <W as DescribeTo<X>>::describe_to(
-                MatcherBaseValuePolicyPtr::<T, *const MatcherInterface<V>>::get::<U>(m) as *const W,
+                MatcherBaseValuePolicyPtr::<T, *const MatcherInterface<V>>::get(m) as *const W,
                 os,
             );
         }
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn describe_impl_eq_matcher_2(m: *const Self, os: *mut ostream, negation: bool) {
         if negation {
-            ComparisonBase::<U>::describe_negation_to_ostream_2(
-                MatcherBaseValuePolicy::<T, EqMatcher<U>>::get::<U>(m) as *const ComparisonBase<U>,
+            ComparisonBase::describe_negation_to_ostream_2(
+                MatcherBaseValuePolicy::<T, EqMatcher<U>>::get(m) as *const ComparisonBase<U>,
                 os,
             );
         } else {
-            ComparisonBase::<U>::describe_to_ostream_2(
-                MatcherBaseValuePolicy::<T, EqMatcher<U>>::get::<U>(m) as *const ComparisonBase<U>,
+            ComparisonBase::describe_to_ostream_2(
+                MatcherBaseValuePolicy::<T, EqMatcher<U>>::get(m) as *const ComparisonBase<U>,
                 os,
             );
         }
@@ -843,13 +897,13 @@ impl<T: Copy, U: Copy> MatcherBase<T, U> {
     pub unsafe fn describe_impl_matcher_interface(m: *const Self, os: *mut ostream, negation: bool) {
         if negation {
             MatcherDescriberInterface::dyn_describe_negation_to(
-                MatcherBaseValuePolicyPtr::<T, *const MatcherInterface<*const U>>::get::<U>(m)
+                MatcherBaseValuePolicyPtr::<T, *const MatcherInterface<*const U>>::get(m)
                     as *const MatcherDescriberInterface,
                 os,
             );
         } else {
             MatcherDescriberInterface::describe_to(
-                MatcherBaseValuePolicyPtr::<T, *const MatcherInterface<*const U>>::get::<U>(m)
+                MatcherBaseValuePolicyPtr::<T, *const MatcherInterface<*const U>>::get(m)
                     as *const MatcherDescriberInterface,
                 os,
             );
@@ -857,7 +911,7 @@ impl<T: Copy, U: Copy> MatcherBase<T, U> {
     }
 
     #[inline]
-    pub unsafe fn describe_impl_value_policy<V: Copy, P: Copy, W: Copy>(
+    pub unsafe fn describe_impl_value_policy<P: Copy, V: Copy, W: Copy>(
         m: *const Self,
         os: *mut ostream,
         negation: bool,
@@ -879,27 +933,28 @@ impl<T: Copy, U: Copy> MatcherBase<T, U> {
     {
         if negation {
             ComparisonBase::<V>::describe_negation_to_ostream(
-                MatcherBaseValuePolicy::<T, EqMatcher<V>>::get::<U>(m) as *const ComparisonBase<V>,
+                MatcherBaseValuePolicy::<T, EqMatcher<V>>::get(m) as *const ComparisonBase<V>,
                 os,
             );
         } else {
             ComparisonBase::<V>::describe_to_ostream(
-                MatcherBaseValuePolicy::<T, EqMatcher<V>>::get::<U>(m) as *const ComparisonBase<V>,
+                MatcherBaseValuePolicy::<T, EqMatcher<V>>::get(m) as *const ComparisonBase<V>,
                 os,
             );
         }
     }
 
+    #[cfg(feature = "testing")]
     #[inline]
     pub unsafe fn describe_impl_string(m: *const Self, os: *mut ostream, negation: bool) {
         if negation {
             ComparisonBase::<string>::describe_negation_to_string(
-                MatcherBaseValuePolicyEqMatcher::<T, EqMatcher<string>>::get::<U>(m) as *const ComparisonBase<string>,
+                MatcherBaseValuePolicyEqMatcher::<T, EqMatcher<string>>::get(m) as *const ComparisonBase<string>,
                 os,
             );
         } else {
             ComparisonBase::<string>::describe_to_string(
-                MatcherBaseValuePolicyEqMatcher::<T, EqMatcher<string>>::get::<U>(m) as *const ComparisonBase<string>,
+                MatcherBaseValuePolicyEqMatcher::<T, EqMatcher<string>>::get(m) as *const ComparisonBase<string>,
                 os,
             );
         }
@@ -908,18 +963,18 @@ impl<T: Copy, U: Copy> MatcherBase<T, U> {
     #[inline]
     pub unsafe fn describe_impl_anything_matcher(m: *const Self, os: *mut ostream, negation: bool) {
         if negation {
-            (*MatcherBaseValuePolicy::<T, AnythingMatcher>::get::<U>(m)).describe_negation_to(os);
+            (*MatcherBaseValuePolicy::<T, AnythingMatcher>::get(m)).describe_negation_to(os);
         } else {
-            (*MatcherBaseValuePolicy::<T, AnythingMatcher>::get::<U>(m)).describe_to(os);
+            (*MatcherBaseValuePolicy::<T, AnythingMatcher>::get(m)).describe_to(os);
         }
     }
 
     #[inline]
-    pub unsafe fn get_describer_impl<V: Copy, W: Copy, const N: usize, P: Copy>(
+    pub unsafe fn get_describer_impl<P: Copy, V: Copy, W: Copy, const N: usize>(
         m: *const Self,
     ) -> *const MatcherDescriberInterface
     where
-        *mut tuple_2_2<*const Self, *const V>: GetWithT<W, N>,
+        *mut tuple_2_2<*const Self, *const V>: GetWithValue<W, N>,
         P: Get<T, U, V>,
     {
         // If the impl is a MatcherDescriberInterface, then return it.
@@ -928,13 +983,15 @@ impl<T: Copy, U: Copy> MatcherBase<T, U> {
         // from the impl, but some users really want to get their impl back when
         // they call get_describer().
         // We use std::get on a tuple as a workaround of not having `if constexpr`.
-        *<*mut tuple_2_2<*const Self, *const V> as GetWithT<W, N>>::get(&mut make_tuple_2::<
+        *<*mut tuple_2_2<*const Self, *const V> as GetWithValue<W, N>>::get(&mut make_tuple_with_2_args::<
             *const MatcherBase<T, U>,
             *const V,
+            _,
+            _,
             tuple_2_2<*const MatcherBase<T, U>, *const V>,
-            *const MatcherBase<T, U>,
-            *const V,
-        >(m, <P as Get<T, U, V>>::get(m))) as *const MatcherDescriberInterface
+        >(
+            m, <P as Get<T, U, V>>::get(m)
+        )) as *const MatcherDescriberInterface
     }
 
     #[inline]
@@ -965,277 +1022,13 @@ impl<T: Copy, U: Copy> MatcherBase<T, U> {
     }
 
     #[inline]
-    pub unsafe fn init_eq_matcher<V: Copy, W: Copy, M: Copy>(this: *mut Self, m: V)
+    pub unsafe fn init_eq_matcher<M: Copy, V: Copy, W: Copy>(this: *mut Self, m: V)
     where
         Self: GetVTable<T, U, MatcherBaseValuePolicyEqMatcher<T, EqMatcher<W>>>,
         MatcherBaseValuePolicyEqMatcher<T, EqMatcher<W>>: InitString<T, U, V, M>,
     {
         (*this).vtable = <Self as GetVTable<T, U, MatcherBaseValuePolicyEqMatcher<T, EqMatcher<W>>>>::get_v_table(this);
         <MatcherBaseValuePolicyEqMatcher<T, EqMatcher<W>> as InitString<T, U, V, M>>::init(this, m);
-    }
-}
-
-impl MatcherBase<*const string, string> {
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to(this, os)
-    }
-
-    #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self {
-            base: MatcherDescriberInterface::new(),
-            vtable: std::ptr::null::<MatcherBaseVTable<*const string, string>>(),
-            buffer: rt::zeroed!(MatcherBaseBuffer<*const string>),
-            _of: std::marker::PhantomData,
-        };
-        this.base.vptr = rt::table!(MATCHER_BASE_STRING_VTABLE);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        let mut this = Self {
-            base: MatcherDescriberInterface::new(),
-            vtable: (*other).vtable,
-            buffer: (*other).buffer,
-            _of: std::marker::PhantomData,
-        };
-        this.base.vptr = rt::table!(MATCHER_BASE_STRING_VTABLE);
-        (*other).vtable = std::ptr::null::<MatcherBaseVTable<*const string, string>>();
-        this
-    }
-
-    #[inline]
-    pub unsafe fn destroy_string(this: *mut Self) {
-        (*this).base.vptr = rt::table!(MATCHER_BASE_STRING_VTABLE);
-        Self::dispose(this);
-        MatcherDescriberInterface::destroy(this as *mut MatcherDescriberInterface);
-    }
-
-    #[inline]
-    pub unsafe fn match_and_explain_impl_string_string(
-        m: *const Self,
-        value: *const string,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        ComparisonBase::<string>::match_and_explain(
-            MatcherBaseValuePolicyEqMatcher::<*const string, EqMatcher<string>>::get::<string>(m)
-                as *const ComparisonBase<string>,
-            value,
-            MatchResultListener::stream(listener),
-        )
-    }
-
-    pub unsafe fn describe_impl_by_pointer_string_eq_matcher(m: *const Self, os: *mut ostream, negation: bool) {
-        Self::describe_impl_string(m, os, negation)
-    }
-
-    pub unsafe fn get_describer_impl_by_pointer_string_eq_matcher(m: *const Self) -> *const MatcherDescriberInterface {
-        Self::get_describer_impl::<
-            EqMatcher<string>,
-            MatcherBase<*const string, string>,
-            0,
-            MatcherBaseValuePolicyEqMatcher<*const string, EqMatcher<string>>,
-        >(m)
-    }
-}
-
-impl MatcherBase<*const string_view, string_view> {
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to(this, os)
-    }
-
-    #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self {
-            base: MatcherDescriberInterface::new(),
-            vtable: std::ptr::null::<MatcherBaseVTable<*const string_view, string_view>>(),
-            buffer: rt::zeroed!(MatcherBaseBuffer<*const string_view>),
-            _of: std::marker::PhantomData,
-        };
-        this.base.vptr = rt::table!(MATCHER_BASE_STRING_VIEW_VTABLE);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_m(this: *mut Self, m: *mut EqMatcher<string>) {
-        *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
-        (*this).base.vptr = rt::table!(MATCHER_BASE_STRING_VIEW_VTABLE);
-        (*this).vtable = std::ptr::null::<MatcherBaseVTable<*const string_view, string_view>>();
-        (*this).buffer = rt::zeroed!(MatcherBaseBuffer<*const string_view>);
-        // NOLINT
-        Self::init_eq_matcher::<*mut EqMatcher<string>, string, EqMatcher<string>>(this, m);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_string_view(this: *mut Self) {
-        (*this).base.vptr = rt::table!(MATCHER_BASE_STRING_VIEW_VTABLE);
-        Self::dispose(this);
-        MatcherDescriberInterface::destroy(this as *mut MatcherDescriberInterface);
-    }
-
-    pub unsafe fn match_and_explain_impl_plain_string(
-        p0: *const Self,
-        p1: *const string_view,
-        p2: *mut MatchResultListener,
-    ) -> bool {
-        Self::match_and_explain_impl::<string, MatcherBaseValuePolicyEqMatcher<*const string_view, EqMatcher<string>>>(
-            p0, *p1, p2,
-        )
-    }
-
-    pub unsafe fn describe_impl_by_pointer_string_view(m: *const Self, os: *mut ostream, negation: bool) {
-        Self::describe_impl_string(m, os, negation)
-    }
-
-    pub unsafe fn get_describer_impl_by_pointer_string_view(m: *const Self) -> *const MatcherDescriberInterface {
-        Self::get_describer_impl::<
-            EqMatcher<string>,
-            MatcherBase<*const string_view, string_view>,
-            0,
-            MatcherBaseValuePolicyEqMatcher<*const string_view, EqMatcher<string>>,
-        >(m)
-    }
-
-    #[inline]
-    pub unsafe fn get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const string_view, string_view> {
-        V_TABLE_STRING_VIEW.p()
-    }
-}
-
-impl MatcherBase<string> {
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to(this, os)
-    }
-
-    #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self {
-            base: MatcherDescriberInterface::new(),
-            vtable: std::ptr::null::<MatcherBaseVTable<string>>(),
-            buffer: rt::zeroed!(MatcherBaseBuffer<string>),
-            _of: std::marker::PhantomData,
-        };
-        this.base.vptr = rt::table!(MATCHER_BASE_STRING_BASIC_STRING_VTABLE);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_m(this: *mut Self, m: *mut EqMatcher<string>) {
-        *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
-        (*this).base.vptr = rt::table!(MATCHER_BASE_STRING_BASIC_STRING_VTABLE);
-        (*this).vtable = std::ptr::null::<MatcherBaseVTable<string>>();
-        (*this).buffer = rt::zeroed!(MatcherBaseBuffer<string>);
-        // NOLINT
-        Self::init_eq_matcher::<*mut EqMatcher<string>, string, EqMatcher<string>>(this, m);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_string_basic_string(this: *mut Self) {
-        (*this).base.vptr = rt::table!(MATCHER_BASE_STRING_BASIC_STRING_VTABLE);
-        Self::dispose(this);
-        MatcherDescriberInterface::destroy(this as *mut MatcherDescriberInterface);
-    }
-
-    #[inline]
-    pub unsafe fn match_and_explain_impl_string_basic_string(
-        m: *const Self,
-        value: *const string,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        ComparisonBase::<string>::match_and_explain(
-            MatcherBaseValuePolicyEqMatcher::<string, EqMatcher<string>>::get::<string>(m)
-                as *const ComparisonBase<string>,
-            value,
-            MatchResultListener::stream(listener),
-        )
-    }
-
-    pub unsafe fn describe_impl_by_pointer_string_eq_matcher(m: *const Self, os: *mut ostream, negation: bool) {
-        Self::describe_impl_string(m, os, negation)
-    }
-
-    pub unsafe fn get_describer_impl_by_pointer_string_eq_matcher(m: *const Self) -> *const MatcherDescriberInterface {
-        Self::get_describer_impl::<
-            EqMatcher<string>,
-            MatcherBase<string>,
-            0,
-            MatcherBaseValuePolicyEqMatcher<string, EqMatcher<string>>,
-        >(m)
-    }
-
-    #[inline]
-    pub unsafe fn get_v_table(this: *mut Self) -> *const MatcherBaseVTable<string> { V_TABLE_STRING_BASIC_STRING.p() }
-}
-
-impl MatcherBase<string_view> {
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to(this, os)
-    }
-
-    #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self {
-            base: MatcherDescriberInterface::new(),
-            vtable: std::ptr::null::<MatcherBaseVTable<string_view>>(),
-            buffer: rt::zeroed!(MatcherBaseBuffer<string_view>),
-            _of: std::marker::PhantomData,
-        };
-        this.base.vptr = rt::table!(MATCHER_BASE_STRING_VIEW_BASIC_STRING_VIEW_VTABLE);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_m(this: *mut Self, m: *mut EqMatcher<string>) {
-        *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
-        (*this).base.vptr = rt::table!(MATCHER_BASE_STRING_VIEW_BASIC_STRING_VIEW_VTABLE);
-        (*this).vtable = std::ptr::null::<MatcherBaseVTable<string_view>>();
-        (*this).buffer = rt::zeroed!(MatcherBaseBuffer<string_view>);
-        // NOLINT
-        Self::init_eq_matcher::<*mut EqMatcher<string>, string, EqMatcher<string>>(this, m);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_string_view_basic_string_view(this: *mut Self) {
-        (*this).base.vptr = rt::table!(MATCHER_BASE_STRING_VIEW_BASIC_STRING_VIEW_VTABLE);
-        Self::dispose(this);
-        MatcherDescriberInterface::destroy(this as *mut MatcherDescriberInterface);
-    }
-
-    pub unsafe fn match_and_explain_impl_plain_string(
-        p0: *const Self,
-        p1: *const string_view,
-        p2: *mut MatchResultListener,
-    ) -> bool {
-        Self::match_and_explain_impl::<string, MatcherBaseValuePolicyEqMatcher<string_view, EqMatcher<string>>>(
-            p0, *p1, p2,
-        )
-    }
-
-    pub unsafe fn describe_impl_by_pointer_string_view(m: *const Self, os: *mut ostream, negation: bool) {
-        Self::describe_impl_string(m, os, negation)
-    }
-
-    pub unsafe fn get_describer_impl_by_pointer_string_view(m: *const Self) -> *const MatcherDescriberInterface {
-        Self::get_describer_impl::<
-            EqMatcher<string>,
-            MatcherBase<string_view>,
-            0,
-            MatcherBaseValuePolicyEqMatcher<string_view, EqMatcher<string>>,
-        >(m)
-    }
-
-    #[inline]
-    pub unsafe fn get_v_table(this: *mut Self) -> *const MatcherBaseVTable<string_view> {
-        V_TABLE_STRING_VIEW_BASIC_STRING_VIEW.p()
     }
 }
 
@@ -1246,7 +1039,7 @@ impl<T: Copy> MatcherBase<*const T, T> {
     #[inline]
     pub unsafe fn get_describer(this: *const Self) -> *const MatcherDescriberInterface {
         if (*this).vtable.is_null() {
-            return std::ptr::null::<MatcherDescriberInterface>();
+            return ptr::null();
         }
         rt::known((*(*this).vtable).get_describer)(this)
     }
@@ -1263,12 +1056,9 @@ impl MatcherBase<f64> {
     {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = rt::table!(MATCHER_BASE_F64_2_VTABLE);
-        (*this).vtable = std::ptr::null::<MatcherBaseVTable<f64>>();
+        (*this).vtable = ptr::null();
         (*this).buffer = rt::zeroed!(MatcherBaseBuffer<f64>);
-        Self::init::<*const MatcherInterface<U>, MatcherBaseValuePolicyPtr<f64, *const MatcherInterface<U>>>(
-            this,
-            &raw mut impl_,
-        );
+        Self::init::<_, MatcherBaseValuePolicyPtr<f64, *const MatcherInterface<U>>>(this, &raw mut impl_);
     }
 
     #[inline]
@@ -1290,23 +1080,20 @@ impl MatcherBase<*mut Node> {
     {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = rt::table!(MATCHER_BASE_NODE_VTABLE);
-        (*this).vtable = std::ptr::null::<MatcherBaseVTable<*mut Node>>();
+        (*this).vtable = ptr::null();
         (*this).buffer = rt::zeroed!(MatcherBaseBuffer<*mut Node>);
-        Self::init::<*const MatcherInterface<U>, MatcherBaseValuePolicyPtr<*mut Node, *const MatcherInterface<U>>>(
-            this,
-            &raw mut impl_,
-        );
+        Self::init::<_, MatcherBaseValuePolicyPtr<*mut Node, *const MatcherInterface<U>>>(this, &raw mut impl_);
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn construct_from_m<T: Copy, M: Copy, U: Copy>(this: *mut Self, m: T)
+    pub unsafe fn construct_from_value<M: Copy, T: Copy, U: Copy>(this: *mut Self, m: T)
     where
         Self: Init<T, M, U>,
     {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = rt::table!(MATCHER_BASE_NODE_VTABLE);
-        (*this).vtable = std::ptr::null::<MatcherBaseVTable<*mut Node>>();
+        (*this).vtable = ptr::null();
         (*this).buffer = rt::zeroed!(MatcherBaseBuffer<*mut Node>);
         // NOLINT
         <Self as Init<T, M, U>>::init(this, m);
@@ -1322,17 +1109,18 @@ impl MatcherBase<*mut Node> {
 }
 
 impl MatcherBase<*const string, string> {
+    #[cfg(feature = "testing")]
     #[inline]
-    pub unsafe fn construct_from_m<T: Copy, M: Copy>(this: *mut Self, m: T)
+    pub unsafe fn construct_from_value<M: Copy, T: Copy>(this: *mut Self, m: T)
     where
-        SharedPayload<EqMatcher<string>>: NewWithV<T>,
+        SharedPayload<EqMatcher<string>>: NewWithValue<T>,
     {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = rt::table!(MATCHER_BASE_STRING_VTABLE);
-        (*this).vtable = std::ptr::null::<MatcherBaseVTable<*const string, string>>();
+        (*this).vtable = ptr::null();
         (*this).buffer = rt::zeroed!(MatcherBaseBuffer<*const string>);
         // NOLINT
-        Self::init_eq_matcher::<T, string, M>(this, m);
+        Self::init_eq_matcher::<M, _, string>(this, m);
     }
 
     #[inline]
@@ -1347,13 +1135,13 @@ impl MatcherBase<*const string, string> {
 impl MatcherBase<*mut Isolate> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn construct_from_m<T: Copy, M: Copy, U: Copy>(this: *mut Self, m: T)
+    pub unsafe fn construct_from_value<M: Copy, T: Copy, U: Copy>(this: *mut Self, m: T)
     where
         Self: Init<T, M, U>,
     {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = rt::table!(MATCHER_BASE_ISOLATE_VTABLE);
-        (*this).vtable = std::ptr::null::<MatcherBaseVTable<*mut Isolate>>();
+        (*this).vtable = ptr::null();
         (*this).buffer = rt::zeroed!(MatcherBaseBuffer<*mut Isolate>);
         // NOLINT
         <Self as Init<T, M, U>>::init(this, m);
@@ -1371,16 +1159,16 @@ impl MatcherBase<*mut Isolate> {
 impl MatcherBase<*const *mut Node, *mut Node> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn construct_from_m<T: Copy>(this: *mut Self, m: *mut EqMatcher<*mut T>)
+    pub unsafe fn construct_from_value<T: Copy>(this: *mut Self, m: *mut EqMatcher<*mut T>)
     where
         *const *mut Node: VTable_2<MatcherBaseValuePolicy<*const *mut Node, EqMatcher<*mut T>>>,
     {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = rt::table!(MATCHER_BASE_NODE_2_VTABLE);
-        (*this).vtable = std::ptr::null::<MatcherBaseVTable<*const *mut Node, *mut Node>>();
+        (*this).vtable = ptr::null();
         (*this).buffer = rt::zeroed!(MatcherBaseBuffer<*const *mut Node>);
         // NOLINT
-        Self::init::<EqMatcher<*mut T>, MatcherBaseValuePolicy<*const *mut Node, EqMatcher<*mut T>>>(this, m);
+        Self::init::<_, MatcherBaseValuePolicy<*const *mut Node, EqMatcher<*mut T>>>(this, m);
     }
 
     #[inline]
@@ -1392,6 +1180,7 @@ impl MatcherBase<*const *mut Node, *mut Node> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> MatcherBase<T> {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -1401,7 +1190,7 @@ impl<T: Copy> MatcherBase<T> {
         listener: *mut MatchResultListener,
     ) -> bool {
         MatcherInterface::<T>::match_and_explain(
-            MatcherBaseValuePolicyPtr::<T, *const MatcherInterface<T>>::get::<T>(m),
+            MatcherBaseValuePolicyPtr::<T, *const MatcherInterface<T>>::get(m),
             value,
             listener,
         )
@@ -1460,42 +1249,6 @@ impl MatcherBase<f32> {
     }
 }
 
-pub static V_TABLE_STRING_VIEW: rt::Const<MatcherBaseVTable<*const string_view, string_view>> =
-    rt::Const::new(MatcherBaseVTable::<*const string_view, string_view> {
-        match_and_explain: Some(MatcherBase::<*const string_view, string_view>::match_and_explain_impl_plain_string),
-        describe: Some(MatcherBase::<*const string_view, string_view>::describe_impl_by_pointer_string_view),
-        get_describer: Some(MatcherBase::<*const string_view, string_view>::get_describer_impl_by_pointer_string_view),
-        shared_destroy: Some(SharedPayload::<EqMatcher<string>>::destroy_with_shared_string_eq_matcher),
-        _of: std::marker::PhantomData,
-    });
-
-pub static V_TABLE_STRING_VIEW_BASIC_STRING_VIEW: rt::Const<MatcherBaseVTable<string_view>> =
-    rt::Const::new(MatcherBaseVTable::<string_view, string_view> {
-        match_and_explain: Some(<MatcherBase<string_view>>::match_and_explain_impl_plain_string),
-        describe: Some(<MatcherBase<string_view>>::describe_impl_by_pointer_string_view),
-        get_describer: Some(<MatcherBase<string_view>>::get_describer_impl_by_pointer_string_view),
-        shared_destroy: Some(SharedPayload::<EqMatcher<string>>::destroy_with_shared_string_eq_matcher),
-        _of: std::marker::PhantomData,
-    });
-
-pub static V_TABLE_STRING: rt::Const<MatcherBaseVTable<*const string, string>> =
-    rt::Const::new(MatcherBaseVTable::<*const string, string> {
-        match_and_explain: Some(MatcherBase::<*const string, string>::match_and_explain_impl_string_string),
-        describe: Some(MatcherBase::<*const string, string>::describe_impl_by_pointer_string_eq_matcher),
-        get_describer: Some(MatcherBase::<*const string, string>::get_describer_impl_by_pointer_string_eq_matcher),
-        shared_destroy: Some(SharedPayload::<EqMatcher<string>>::destroy_with_shared_string_eq_matcher),
-        _of: std::marker::PhantomData,
-    });
-
-pub static V_TABLE_STRING_BASIC_STRING: rt::Const<MatcherBaseVTable<string>> =
-    rt::Const::new(MatcherBaseVTable::<string, string> {
-        match_and_explain: Some(<MatcherBase<string>>::match_and_explain_impl_string_basic_string),
-        describe: Some(<MatcherBase<string>>::describe_impl_by_pointer_string_eq_matcher),
-        get_describer: Some(<MatcherBase<string>>::get_describer_impl_by_pointer_string_eq_matcher),
-        shared_destroy: Some(SharedPayload::<EqMatcher<string>>::destroy_with_shared_string_eq_matcher),
-        _of: std::marker::PhantomData,
-    });
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MatcherBaseVtable<T, U = T> {
@@ -1503,46 +1256,13 @@ pub struct MatcherBaseVtable<T, U = T> {
     pub delete: unsafe fn(*mut MatcherBase<T, U>),
     pub describe_to: unsafe fn(*const MatcherBase<T, U>, *mut ostream),
     pub describe_negation_to: unsafe fn(*const MatcherBase<T, U>, *mut ostream),
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub type MatcherBaseVtableUseCounterFeature =
     MatcherBaseVtable<*const pair<UseCounterFeature, i32>, pair<UseCounterFeature, i32>>;
 
 pub type MatcherBaseVtableI32Span = MatcherBaseVtable<*const span<i32, *const i32>, span<i32, *const i32>>;
-
-pub static MATCHER_BASE_STRING_VTABLE: rt::Const<(rt::VTable<MatcherBaseVtable<*const string, string>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MatcherBaseVtable::<*const string, string> {
-            destroy: MatcherBase::<*const string, string>::destroy_string,
-            delete: |p0| unsafe {
-                MatcherBase::<*const string, string>::destroy_string(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            describe_to: MatcherBase::<*const string, string>::describe_to_by_pointer,
-            describe_negation_to: MatcherBase::<*const string, string>::describe_negation_to_by_pointer,
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-pub static MATCHER_BASE_STRING_VIEW_VTABLE: rt::Const<(
-    rt::VTable<MatcherBaseVtable<*const string_view, string_view>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MatcherBaseVtable::<*const string_view, string_view> {
-        destroy: MatcherBase::<*const string_view, string_view>::destroy_string_view,
-        delete: |p0| unsafe {
-            MatcherBase::<*const string_view, string_view>::destroy_string_view(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        describe_to: MatcherBase::<*const string_view, string_view>::describe_to_by_pointer,
-        describe_negation_to: MatcherBase::<*const string_view, string_view>::describe_negation_to_by_pointer,
-        _of: std::marker::PhantomData,
-    },
-},));
 
 #[cfg(feature = "unittests")]
 pub type MatcherBaseVtableIdleTask = MatcherBaseVtable<
@@ -1572,6 +1292,7 @@ pub type MatcherBaseVtableNode_2 = MatcherBaseVtable<
     tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type MatcherBaseVtableNode_3 =
     MatcherBaseVtable<*const tuple_2<*mut Node, *mut Node>, tuple_2<*mut Node, *mut Node>>;
 
@@ -1592,55 +1313,24 @@ pub type MatcherBaseVtableU32 = MatcherBaseVtable<*const BitMask<u32, 16>, BitMa
 
 pub type MatcherBaseVtableUsize = MatcherBaseVtable<*const BitMask<usize, 8, 3>, BitMask<usize, 8, 3>>;
 
-pub static MATCHER_BASE_STRING_BASIC_STRING_VTABLE: rt::Const<(rt::VTable<MatcherBaseVtable<string>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MatcherBaseVtable::<string, string> {
-            destroy: <MatcherBase<string>>::destroy_string_basic_string,
-            delete: |p0| unsafe {
-                <MatcherBase<string>>::destroy_string_basic_string(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            describe_to: <MatcherBase<string>>::describe_to_by_pointer,
-            describe_negation_to: <MatcherBase<string>>::describe_negation_to_by_pointer,
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-pub static MATCHER_BASE_STRING_VIEW_BASIC_STRING_VIEW_VTABLE: rt::Const<(rt::VTable<MatcherBaseVtable<string_view>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MatcherBaseVtable::<string_view, string_view> {
-            destroy: <MatcherBase<string_view>>::destroy_string_view_basic_string_view,
-            delete: |p0| unsafe {
-                <MatcherBase<string_view>>::destroy_string_view_basic_string_view(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            describe_to: <MatcherBase<string_view>>::describe_to_by_pointer,
-            describe_negation_to: <MatcherBase<string_view>>::describe_negation_to_by_pointer,
-            _of: std::marker::PhantomData,
-        },
-    },));
-
 pub trait Init<T, M, U>: Sized {
     unsafe fn init(this: *mut Self, m: T);
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const string, string> as Construct<*const EqMatcher<*const i8>, *const EqMatcher<*const i8>>: construct(this: *mut Self, m: *const EqMatcher<*const i8>) = MatcherBase::<*const string, string>::construct_from_m_str);
+rt::forward!(MatcherBase<*const string, string> as Construct<*const EqMatcher<*const i8>, *const EqMatcher<*const i8>>: construct(this: *mut Self, m: *const EqMatcher<*const i8>) = Self::construct_from_value_str);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const string, string> as Construct<*const EqMatcher<string>, *const EqMatcher<string>>: construct(this: *mut Self, m: *const EqMatcher<string>) = Self::construct_from_m::<*const EqMatcher<string>, *const EqMatcher<string>>);
-rt::forward!(MatcherBase<*const string, string> as Construct<*mut EqMatcher<string>, EqMatcher<string>>: construct(this: *mut Self, m: *mut EqMatcher<string>) = Self::construct_from_m::<*mut EqMatcher<string>, EqMatcher<string>>);
+rt::forward!(MatcherBase<*const string, string> as Construct<*const EqMatcher<string>, *const EqMatcher<string>>: construct(this: *mut Self, m: *const EqMatcher<string>) = Self::construct_from_value::<*const EqMatcher<string>, *const EqMatcher<string>>);
+#[cfg(feature = "testing")]
+rt::forward!(MatcherBase<*const string, string> as Construct<*mut EqMatcher<string>, EqMatcher<string>>: construct(this: *mut Self, m: *mut EqMatcher<string>) = Self::construct_from_value::<EqMatcher<string>, *mut EqMatcher<string>>);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const TupleEmbedderStackState, TupleEmbedderStackState> as Destroy_2: destroy(this: *mut Self) = MatcherBase::<*const TupleEmbedderStackState, TupleEmbedderStackState>::destroy_embedder_stack_state_tuple);
+rt::forward!(MatcherBase<*const TupleEmbedderStackState, TupleEmbedderStackState> as Destroy_2: destroy(this: *mut Self) = Self::destroy_embedder_stack_state_tuple);
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherBaseIdleTask as Destroy_2: destroy(this: *mut Self) = Self::destroy_idle_task_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const TupleTask, TupleTask> as Destroy_2: destroy(this: *mut Self) = MatcherBase::<*const TupleTask, TupleTask>::destroy_task_tuple);
+rt::forward!(MatcherBase<*const TupleTask, TupleTask> as Destroy_2: destroy(this: *mut Self) = Self::destroy_task_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const TupleFnFunctionRef, TupleFnFunctionRef> as Destroy_2: destroy(this: *mut Self) = MatcherBase::<*const TupleFnFunctionRef, TupleFnFunctionRef>::destroy_fn_tuple);
+rt::forward!(MatcherBase<*const TupleFnFunctionRef, TupleFnFunctionRef> as Destroy_2: destroy(this: *mut Self) = Self::destroy_fn_tuple);
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherBaseNode as Destroy_2: destroy(this: *mut Self) = Self::destroy_node_tuple);
 
@@ -1677,6 +1367,7 @@ pub type MatcherBaseVTableNode_2 = MatcherBaseVTable<
     tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type MatcherBaseVTableNode_3 =
     MatcherBaseVTable<*const tuple_2<*mut Node, *mut Node>, tuple_2<*mut Node, *mut Node>>;
 
@@ -1701,10 +1392,6 @@ pub trait Get<T, U, V>: Sized {
     unsafe fn get(m: *const MatcherBase<T, U>) -> *const V;
 }
 
-pub trait MatchAndExplain<Lhs>: Sized {
-    unsafe fn match_and_explain(this: *const Self, lhs: Lhs, p2: *mut ostream) -> bool;
-}
-
 pub trait DescribeTo<T>: Sized {
     unsafe fn describe_to(this: *const Self, os: *mut ostream);
 }
@@ -1717,7 +1404,7 @@ pub trait DescribeNegationTo: Sized {
     unsafe fn describe_negation_to(this: *const Self, os: *mut ostream);
 }
 
-pub trait GetWithT<T, const IP: usize>: Sized {
+pub trait GetWithValue<T, const IP: usize>: Sized {
     unsafe fn get(__t: Self) -> *mut *const T;
 }
 
@@ -1762,9 +1449,9 @@ pub trait VTable_6<P>: Sized {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const *mut i8, *mut i8> as GetVTable<*const *mut i8, *mut i8, MatcherBaseValuePolicyPtr<*const *mut i8, *const MatcherInterface<*const *mut i8>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const *mut i8, *mut i8> = MatcherBase::<*const *mut i8, *mut i8>::get_v_table);
+rt::forward!(MatcherBase<*const *mut i8, *mut i8> as GetVTable<*const *mut i8, *mut i8, MatcherBaseValuePolicyPtr<*const *mut i8, *const MatcherInterface<*const *mut i8>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const *mut i8, *mut i8> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const EmbedderStackState, EmbedderStackState> as GetVTable<*const EmbedderStackState, EmbedderStackState, MatcherBaseValuePolicy<*const EmbedderStackState, EqMatcher<EmbedderStackState>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const EmbedderStackState, EmbedderStackState> = MatcherBase::<*const EmbedderStackState, EmbedderStackState>::get_v_table);
+rt::forward!(MatcherBase<*const EmbedderStackState, EmbedderStackState> as GetVTable<*const EmbedderStackState, EmbedderStackState, MatcherBaseValuePolicy<*const EmbedderStackState, EqMatcher<EmbedderStackState>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const EmbedderStackState, EmbedderStackState> = Self::get_v_table);
 
 impl<P: Copy> GetVTable<*const f64, f64, P> for MatcherBase<*const f64, f64>
 where
@@ -1787,13 +1474,13 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const MapI32UseCounterFeature, MapI32UseCounterFeature> as GetVTable<*const MapI32UseCounterFeature, MapI32UseCounterFeature, MatcherBaseValuePolicyPtr<*const MapI32UseCounterFeature, *const MatcherInterface<*const MapI32UseCounterFeature>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const MapI32UseCounterFeature, MapI32UseCounterFeature> = MatcherBase::<*const MapI32UseCounterFeature, MapI32UseCounterFeature>::get_v_table);
+rt::forward!(MatcherBase<*const MapI32UseCounterFeature, MapI32UseCounterFeature> as GetVTable<*const MapI32UseCounterFeature, MapI32UseCounterFeature, MatcherBaseValuePolicyPtr<*const MapI32UseCounterFeature, *const MatcherInterface<*const MapI32UseCounterFeature>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const MapI32UseCounterFeature, MapI32UseCounterFeature> = Self::get_v_table);
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherBaseUseCounterFeature as GetVTable<*const pair<UseCounterFeature, i32>, pair<UseCounterFeature, i32>, MatcherBaseValuePolicyUseCounterFeature>: get_v_table(this: *mut Self) -> *const MatcherBaseVTableUseCounterFeature = Self::get_v_table);
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherBaseI32Span as GetVTable<*const span<i32, *const i32>, span<i32, *const i32>, MatcherBaseValuePolicyPtrI32Span>: get_v_table(this: *mut Self) -> *const MatcherBaseVTableI32Span = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const span<i32>, span<i32>> as GetVTable<*const span<i32>, span<i32>, MatcherBaseValuePolicyPtrI32Span_2>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const span<i32>, span<i32>> = MatcherBase::<*const span<i32>, span<i32>>::get_v_table_i32);
+rt::forward!(MatcherBase<*const span<i32>, span<i32>> as GetVTable<*const span<i32>, span<i32>, MatcherBaseValuePolicyPtrI32Span_2>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const span<i32>, span<i32>> = Self::get_v_table_i32);
 
 impl<P: Copy> GetVTable<*const string, string, P> for MatcherBase<*const string, string>
 where
@@ -1805,35 +1492,36 @@ where
     }
 }
 
-rt::forward!(MatcherBase<*const string_view, string_view> as GetVTable<*const string_view, string_view, MatcherBaseValuePolicyEqMatcher<*const string_view, EqMatcher<string>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const string_view, string_view> = MatcherBase::<*const string_view, string_view>::get_v_table);
+#[cfg(feature = "testing")]
+rt::forward!(MatcherBase<*const string_view, string_view> as GetVTable<*const string_view, string_view, MatcherBaseValuePolicyEqMatcher<*const string_view, EqMatcher<string>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const string_view, string_view> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const tuple_0, tuple_0> as GetVTable<*const tuple_0, tuple_0, MatcherBaseValuePolicy<*const tuple_0, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const tuple_0, tuple_0> = MatcherBase::<*const tuple_0, tuple_0>::get_v_table);
+rt::forward!(MatcherBase<*const tuple_0, tuple_0> as GetVTable<*const tuple_0, tuple_0, MatcherBaseValuePolicy<*const tuple_0, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const tuple_0, tuple_0> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const TupleGCConfig, TupleGCConfig> as GetVTable<*const TupleGCConfig, TupleGCConfig, MatcherBaseValuePolicy<*const TupleGCConfig, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TupleGCConfig, TupleGCConfig> = MatcherBase::<*const TupleGCConfig, TupleGCConfig>::get_v_table);
+rt::forward!(MatcherBase<*const TupleGCConfig, TupleGCConfig> as GetVTable<*const TupleGCConfig, TupleGCConfig, MatcherBaseValuePolicy<*const TupleGCConfig, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TupleGCConfig, TupleGCConfig> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const TupleF64, TupleF64> as GetVTable<*const TupleF64, TupleF64, MatcherBaseValuePolicy<*const TupleF64, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TupleF64, TupleF64> = MatcherBase::<*const TupleF64, TupleF64>::get_v_table);
+rt::forward!(MatcherBase<*const TupleF64, TupleF64> as GetVTable<*const TupleF64, TupleF64, MatcherBaseValuePolicy<*const TupleF64, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TupleF64, TupleF64> = Self::get_v_table);
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherBaseTaskTuple as GetVTable<*const TupleUniquePtr<unique_ptr<Task, default_delete<Task>>>, TupleUniquePtr<unique_ptr<Task, default_delete<Task>>>, MatcherBaseValuePolicyTaskTuple>: get_v_table(this: *mut Self) -> *const MatcherBaseVTableTaskTuple = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const tuple_1_4, tuple_1_4> as GetVTable<*const tuple_1_4, tuple_1_4, MatcherBaseValuePolicy<*const tuple_1_4, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const tuple_1_4, tuple_1_4> = MatcherBase::<*const tuple_1_4, tuple_1_4>::get_v_table);
+rt::forward!(MatcherBase<*const tuple_1_4, tuple_1_4> as GetVTable<*const tuple_1_4, tuple_1_4, MatcherBaseValuePolicy<*const tuple_1_4, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const tuple_1_4, tuple_1_4> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const TupleIsolateU32, TupleIsolateU32> as GetVTable<*const TupleIsolateU32, TupleIsolateU32, MatcherBaseValuePolicy<*const TupleIsolateU32, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TupleIsolateU32, TupleIsolateU32> = MatcherBase::<*const TupleIsolateU32, TupleIsolateU32>::get_v_table);
+rt::forward!(MatcherBase<*const TupleIsolateU32, TupleIsolateU32> as GetVTable<*const TupleIsolateU32, TupleIsolateU32, MatcherBaseValuePolicy<*const TupleIsolateU32, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TupleIsolateU32, TupleIsolateU32> = Self::get_v_table);
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherBaseIsolate as GetVTable<*const TupleIsolateLocal<Local<Object>>, TupleIsolateLocal<Local<Object>>, MatcherBaseValuePolicy<*const TupleIsolateLocal<Local<Object>>, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTableIsolate = Self::get_v_table);
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherBaseIsolate_2 as GetVTable<*const TupleIsolateLocal<Local<SharedArrayBuffer>>, TupleIsolateLocal<Local<SharedArrayBuffer>>, MatcherBaseValuePolicy<*const TupleIsolateLocal<Local<SharedArrayBuffer>>, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTableIsolate_2 = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const tuple_1_2<*mut Isolate>, tuple_1_2<*mut Isolate>> as GetVTable<*const tuple_1_2<*mut Isolate>, tuple_1_2<*mut Isolate>, MatcherBaseValuePolicy<*const tuple_1_2<*mut Isolate>, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const tuple_1_2<*mut Isolate>, tuple_1_2<*mut Isolate>> = MatcherBase::<*const tuple_1_2<*mut Isolate>, tuple_1_2<*mut Isolate>>::get_v_table);
+rt::forward!(MatcherBase<*const tuple_1_2<*mut Isolate>, tuple_1_2<*mut Isolate>> as GetVTable<*const tuple_1_2<*mut Isolate>, tuple_1_2<*mut Isolate>, MatcherBaseValuePolicy<*const tuple_1_2<*mut Isolate>, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const tuple_1_2<*mut Isolate>, tuple_1_2<*mut Isolate>> = Self::get_v_table);
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherBaseNode_2 as GetVTable<*const tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>, tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>, MatcherBaseValuePolicyNode>: get_v_table(this: *mut Self) -> *const MatcherBaseVTableNode_2 = Self::get_v_table);
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherBaseNode_3 as GetVTable<*const tuple_2<*mut Node, *mut Node>, tuple_2<*mut Node, *mut Node>, MatcherBaseValuePolicy<*const tuple_2<*mut Node, *mut Node>, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTableNode_3 = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const tuple_1_2<*mut Node>, tuple_1_2<*mut Node>> as GetVTable<*const tuple_1_2<*mut Node>, tuple_1_2<*mut Node>, MatcherBaseValuePolicy<*const tuple_1_2<*mut Node>, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const tuple_1_2<*mut Node>, tuple_1_2<*mut Node>> = MatcherBase::<*const tuple_1_2<*mut Node>, tuple_1_2<*mut Node>>::get_v_table);
+rt::forward!(MatcherBase<*const tuple_1_2<*mut Node>, tuple_1_2<*mut Node>> as GetVTable<*const tuple_1_2<*mut Node>, tuple_1_2<*mut Node>, MatcherBaseValuePolicy<*const tuple_1_2<*mut Node>, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const tuple_1_2<*mut Node>, tuple_1_2<*mut Node>> = Self::get_v_table);
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherBaseTask as GetVTable<*const unique_ptr<Task, default_delete<Task>>, unique_ptr<Task, default_delete<Task>>, MatcherBaseValuePolicyPtrTask>: get_v_table(this: *mut Self) -> *const MatcherBaseVTableTask = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const UnorderedSetString, UnorderedSetString> as GetVTable<*const UnorderedSetString, UnorderedSetString, MatcherBaseValuePolicyPtr<*const UnorderedSetString, *const MatcherInterface<*const UnorderedSetString>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const UnorderedSetString, UnorderedSetString> = MatcherBase::<*const UnorderedSetString, UnorderedSetString>::get_v_table);
+rt::forward!(MatcherBase<*const UnorderedSetString, UnorderedSetString> as GetVTable<*const UnorderedSetString, UnorderedSetString, MatcherBaseValuePolicyPtr<*const UnorderedSetString, *const MatcherInterface<*const UnorderedSetString>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const UnorderedSetString, UnorderedSetString> = Self::get_v_table);
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherBaseI32Vector as GetVTable<*const vector<i32, allocator<i32>>, vector<i32, allocator<i32>>, MatcherBaseValuePolicyPtrI32Vector>: get_v_table(this: *mut Self) -> *const MatcherBaseVTableI32Vector = Self::get_v_table);
 #[cfg(feature = "unittests")]
@@ -1843,37 +1531,37 @@ rt::forward!(MatcherBaseU8 as GetVTable<*const vector<u8, allocator<u8>>, vector
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherBaseU16 as GetVTable<*const vector<u16, allocator<u16>>, vector<u16, allocator<u16>>, MatcherBaseValuePolicyPtrU16>: get_v_table(this: *mut Self) -> *const MatcherBaseVTableU16 = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const u8, u8> as GetVTable<*const u8, u8, MatcherBaseValuePolicy<*const u8, EqMatcher<u8>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const u8, u8> = MatcherBase::<*const u8, u8>::get_v_table);
+rt::forward!(MatcherBase<*const u8, u8> as GetVTable<*const u8, u8, MatcherBaseValuePolicy<*const u8, EqMatcher<u8>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const u8, u8> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const u32, u32> as GetVTable<*const u32, u32, MatcherBaseValuePolicy<*const u32, EqMatcher<u32>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const u32, u32> = MatcherBase::<*const u32, u32>::get_v_table);
+rt::forward!(MatcherBase<*const u32, u32> as GetVTable<*const u32, u32, MatcherBaseValuePolicy<*const u32, EqMatcher<u32>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const u32, u32> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const [u32; 4], [u32; 4]> as GetVTable<*const [u32; 4], [u32; 4], MatcherBaseValuePolicyPtrU32Array>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const [u32; 4], [u32; 4]> = MatcherBase::<*const [u32; 4], [u32; 4]>::get_v_table);
+rt::forward!(MatcherBase<*const [u32; 4], [u32; 4]> as GetVTable<*const [u32; 4], [u32; 4], MatcherBaseValuePolicyPtrU32Array>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const [u32; 4], [u32; 4]> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const usize, usize> as GetVTable<*const usize, usize, MatcherBaseValuePolicy<*const usize, EqMatcher<u32>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const usize, usize> = MatcherBase::<*const usize, usize>::get_v_table);
+rt::forward!(MatcherBase<*const usize, usize> as GetVTable<*const usize, usize, MatcherBaseValuePolicy<*const usize, EqMatcher<u32>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const usize, usize> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const u16, u16> as GetVTable<*const u16, u16, MatcherBaseValuePolicy<*const u16, EqMatcher<u16>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const u16, u16> = MatcherBase::<*const u16, u16>::get_v_table);
+rt::forward!(MatcherBase<*const u16, u16> as GetVTable<*const u16, u16, MatcherBaseValuePolicy<*const u16, EqMatcher<u16>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const u16, u16> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const Local<Value>, Local<Value>> as GetVTable<*const Local<Value>, Local<Value>, MatcherBaseValuePolicyPtrValue>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const Local<Value>, Local<Value>> = MatcherBase::<*const Local<Value>, Local<Value>>::get_v_table);
+rt::forward!(MatcherBase<*const Local<Value>, Local<Value>> as GetVTable<*const Local<Value>, Local<Value>, MatcherBaseValuePolicyPtrValue>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const Local<Value>, Local<Value>> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const SourceLocation, SourceLocation> as GetVTable<*const SourceLocation, SourceLocation, MatcherBaseValuePolicy<*const SourceLocation, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const SourceLocation, SourceLocation> = MatcherBase::<*const SourceLocation, SourceLocation>::get_v_table);
+rt::forward!(MatcherBase<*const SourceLocation, SourceLocation> as GetVTable<*const SourceLocation, SourceLocation, MatcherBaseValuePolicy<*const SourceLocation, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const SourceLocation, SourceLocation> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const ConstVector<i32>, ConstVector<i32>> as GetVTable<*const ConstVector<i32>, ConstVector<i32>, MatcherBaseValuePolicyPtrI32Vector_2>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const ConstVector<i32>, ConstVector<i32>> = MatcherBase::<*const ConstVector<i32>, ConstVector<i32>>::get_v_table);
+rt::forward!(MatcherBase<*const ConstVector<i32>, ConstVector<i32>> as GetVTable<*const ConstVector<i32>, ConstVector<i32>, MatcherBaseValuePolicyPtrI32Vector_2>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const ConstVector<i32>, ConstVector<i32>> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const Vector<i32>, Vector<i32>> as GetVTable<*const Vector<i32>, Vector<i32>, MatcherBaseValuePolicyPtrI32Vector_3>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const Vector<i32>, Vector<i32>> = MatcherBase::<*const Vector<i32>, Vector<i32>>::get_v_table);
+rt::forward!(MatcherBase<*const Vector<i32>, Vector<i32>> as GetVTable<*const Vector<i32>, Vector<i32>, MatcherBaseValuePolicyPtrI32Vector_3>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const Vector<i32>, Vector<i32>> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const TNode<Context>, TNode<Context>> as GetVTable<*const TNode<Context>, TNode<Context>, MatcherBaseValuePolicyPtrContext>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TNode<Context>, TNode<Context>> = MatcherBase::<*const TNode<Context>, TNode<Context>>::get_v_table);
+rt::forward!(MatcherBase<*const TNode<Context>, TNode<Context>> as GetVTable<*const TNode<Context>, TNode<Context>, MatcherBaseValuePolicyPtrContext>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TNode<Context>, TNode<Context>> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const TNode<Int32T>, TNode<Int32T>> as GetVTable<*const TNode<Int32T>, TNode<Int32T>, MatcherBaseValuePolicyPtrInt32T>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TNode<Int32T>, TNode<Int32T>> = MatcherBase::<*const TNode<Int32T>, TNode<Int32T>>::get_v_table);
+rt::forward!(MatcherBase<*const TNode<Int32T>, TNode<Int32T>> as GetVTable<*const TNode<Int32T>, TNode<Int32T>, MatcherBaseValuePolicyPtrInt32T>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TNode<Int32T>, TNode<Int32T>> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const TNode<IntPtrT>, TNode<IntPtrT>> as GetVTable<*const TNode<IntPtrT>, TNode<IntPtrT>, MatcherBaseValuePolicyPtrIntPtrT>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TNode<IntPtrT>, TNode<IntPtrT>> = MatcherBase::<*const TNode<IntPtrT>, TNode<IntPtrT>>::get_v_table);
+rt::forward!(MatcherBase<*const TNode<IntPtrT>, TNode<IntPtrT>> as GetVTable<*const TNode<IntPtrT>, TNode<IntPtrT>, MatcherBaseValuePolicyPtrIntPtrT>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TNode<IntPtrT>, TNode<IntPtrT>> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const TNode<objects::Object>, TNode<objects::Object>> as GetVTable<*const TNode<objects::Object>, TNode<objects::Object>, MatcherBaseValuePolicyPtrObject>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TNode<objects::Object>, TNode<objects::Object>> = MatcherBase::<*const TNode<objects::Object>, TNode<objects::Object>>::get_v_table);
+rt::forward!(MatcherBase<*const TNode<objects::Object>, TNode<objects::Object>> as GetVTable<*const TNode<objects::Object>, TNode<objects::Object>, MatcherBaseValuePolicyPtrObject>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TNode<objects::Object>, TNode<objects::Object>> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const TNode<Smi>, TNode<Smi>> as GetVTable<*const TNode<Smi>, TNode<Smi>, MatcherBaseValuePolicyPtrSmi>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TNode<Smi>, TNode<Smi>> = MatcherBase::<*const TNode<Smi>, TNode<Smi>>::get_v_table);
+rt::forward!(MatcherBase<*const TNode<Smi>, TNode<Smi>> as GetVTable<*const TNode<Smi>, TNode<Smi>, MatcherBaseValuePolicyPtrSmi>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TNode<Smi>, TNode<Smi>> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const TNode<Uint32T>, TNode<Uint32T>> as GetVTable<*const TNode<Uint32T>, TNode<Uint32T>, MatcherBaseValuePolicyPtrUint32T>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TNode<Uint32T>, TNode<Uint32T>> = MatcherBase::<*const TNode<Uint32T>, TNode<Uint32T>>::get_v_table);
+rt::forward!(MatcherBase<*const TNode<Uint32T>, TNode<Uint32T>> as GetVTable<*const TNode<Uint32T>, TNode<Uint32T>, MatcherBaseValuePolicyPtrUint32T>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TNode<Uint32T>, TNode<Uint32T>> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const TNode<UintPtrT>, TNode<UintPtrT>> as GetVTable<*const TNode<UintPtrT>, TNode<UintPtrT>, MatcherBaseValuePolicyPtrUintPtrT>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TNode<UintPtrT>, TNode<UintPtrT>> = MatcherBase::<*const TNode<UintPtrT>, TNode<UintPtrT>>::get_v_table);
+rt::forward!(MatcherBase<*const TNode<UintPtrT>, TNode<UintPtrT>> as GetVTable<*const TNode<UintPtrT>, TNode<UintPtrT>, MatcherBaseValuePolicyPtrUintPtrT>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const TNode<UintPtrT>, TNode<UintPtrT>> = Self::get_v_table);
 
 impl<P: Copy> GetVTable<*const TryAbortResult, TryAbortResult, P> for MatcherBase<*const TryAbortResult, TryAbortResult>
 where
@@ -1886,23 +1574,23 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const BasicBlockVector, BasicBlockVector> as GetVTable<*const BasicBlockVector, BasicBlockVector, MatcherBaseValuePolicyPtr<*const BasicBlockVector, *const MatcherInterface<*const BasicBlockVector>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const BasicBlockVector, BasicBlockVector> = MatcherBase::<*const BasicBlockVector, BasicBlockVector>::get_v_table);
+rt::forward!(MatcherBase<*const BasicBlockVector, BasicBlockVector> as GetVTable<*const BasicBlockVector, BasicBlockVector, MatcherBaseValuePolicyPtr<*const BasicBlockVector, *const MatcherInterface<*const BasicBlockVector>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const BasicBlockVector, BasicBlockVector> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const NodeVector, NodeVector> as GetVTable<*const NodeVector, NodeVector, MatcherBaseValuePolicyPtr<*const NodeVector, *const MatcherInterface<*const NodeVector>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const NodeVector, NodeVector> = MatcherBase::<*const NodeVector, NodeVector>::get_v_table);
+rt::forward!(MatcherBase<*const NodeVector, NodeVector> as GetVTable<*const NodeVector, NodeVector, MatcherBaseValuePolicyPtr<*const NodeVector, *const MatcherInterface<*const NodeVector>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const NodeVector, NodeVector> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const BasicBlock, BasicBlock> as GetVTable<*const BasicBlock, BasicBlock, MatcherBaseValuePolicyPtr<*const BasicBlock, *const MatcherInterface<*const BasicBlock>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const BasicBlock, BasicBlock> = MatcherBase::<*const BasicBlock, BasicBlock>::get_v_table);
+rt::forward!(MatcherBase<*const BasicBlock, BasicBlock> as GetVTable<*const BasicBlock, BasicBlock, MatcherBaseValuePolicyPtr<*const BasicBlock, *const MatcherInterface<*const BasicBlock>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const BasicBlock, BasicBlock> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const CallDescriptor> as GetVTable<*const CallDescriptor, *const CallDescriptor, MatcherBaseValuePolicy<*const CallDescriptor, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const CallDescriptor> = <MatcherBase<*const CallDescriptor>>::get_v_table);
+rt::forward!(MatcherBase<*const CallDescriptor> as GetVTable<*const CallDescriptor, *const CallDescriptor, MatcherBaseValuePolicy<*const CallDescriptor, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const CallDescriptor> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const NodeInputs, NodeInputs> as GetVTable<*const NodeInputs, NodeInputs, MatcherBaseValuePolicyPtr<*const NodeInputs, *const MatcherInterface<*const NodeInputs>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const NodeInputs, NodeInputs> = MatcherBase::<*const NodeInputs, NodeInputs>::get_v_table);
+rt::forward!(MatcherBase<*const NodeInputs, NodeInputs> as GetVTable<*const NodeInputs, NodeInputs, MatcherBaseValuePolicyPtr<*const NodeInputs, *const MatcherInterface<*const NodeInputs>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const NodeInputs, NodeInputs> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const NodeUses, NodeUses> as GetVTable<*const NodeUses, NodeUses, MatcherBaseValuePolicyPtr<*const NodeUses, *const MatcherInterface<*const NodeUses>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const NodeUses, NodeUses> = MatcherBase::<*const NodeUses, NodeUses>::get_v_table);
+rt::forward!(MatcherBase<*const NodeUses, NodeUses> as GetVTable<*const NodeUses, NodeUses, MatcherBaseValuePolicyPtr<*const NodeUses, *const MatcherInterface<*const NodeUses>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const NodeUses, NodeUses> = Self::get_v_table);
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherBaseU32 as GetVTable<*const BitMask<u32, 16>, BitMask<u32, 16>, MatcherBaseValuePolicyPtrU32BitMask>: get_v_table(this: *mut Self) -> *const MatcherBaseVTableU32 = Self::get_v_table);
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherBaseUsize as GetVTable<*const BitMask<usize, 8, 3>, BitMask<usize, 8, 3>, MatcherBaseValuePolicyPtrUsize>: get_v_table(this: *mut Self) -> *const MatcherBaseVTableUsize = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const Status, Status> as GetVTable<*const Status, Status, MatcherBaseValuePolicyPtr<*const Status, *const MatcherInterface<*const Status>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const Status, Status> = MatcherBase::<*const Status, Status>::get_v_table);
+rt::forward!(MatcherBase<*const Status, Status> as GetVTable<*const Status, Status, MatcherBaseValuePolicyPtr<*const Status, *const MatcherInterface<*const Status>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const Status, Status> = Self::get_v_table);
 
 impl<P: Copy> GetVTable<GCConfig, GCConfig, P> for MatcherBase<GCConfig>
 where
@@ -1935,17 +1623,19 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<i32> as GetVTable<i32, i32, MatcherBaseValuePolicy<i32, EqMatcher<i32>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<i32> = <MatcherBase<i32>>::get_v_table);
+rt::forward!(MatcherBase<i32> as GetVTable<i32, i32, MatcherBaseValuePolicy<i32, EqMatcher<i32>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<i32> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<isize> as GetVTable<isize, isize, MatcherBaseValuePolicy<isize, EqMatcher<isize>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<isize> = <MatcherBase<isize>>::get_v_table);
-rt::forward!(MatcherBase<string> as GetVTable<string, string, MatcherBaseValuePolicyEqMatcher<string, EqMatcher<string>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<string> = <MatcherBase<string>>::get_v_table);
-rt::forward!(MatcherBase<string_view> as GetVTable<string_view, string_view, MatcherBaseValuePolicyEqMatcher<string_view, EqMatcher<string>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<string_view> = <MatcherBase<string_view>>::get_v_table);
+rt::forward!(MatcherBase<isize> as GetVTable<isize, isize, MatcherBaseValuePolicy<isize, EqMatcher<isize>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<isize> = Self::get_v_table);
+#[cfg(feature = "testing")]
+rt::forward!(MatcherBase<string> as GetVTable<string, string, MatcherBaseValuePolicyEqMatcher<string, EqMatcher<string>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<string> = Self::get_v_table);
+#[cfg(feature = "testing")]
+rt::forward!(MatcherBase<string_view> as GetVTable<string_view, string_view, MatcherBaseValuePolicyEqMatcher<string_view, EqMatcher<string>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<string_view> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<unique_ptr<Task, default_delete<Task>>> as GetVTable<unique_ptr<Task, default_delete<Task>>, unique_ptr<Task, default_delete<Task>>, MatcherBaseValuePolicyTask>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<unique_ptr<Task, default_delete<Task>>> = <MatcherBase<unique_ptr<Task, default_delete<Task>>>>::get_v_table);
+rt::forward!(MatcherBase<unique_ptr<Task, default_delete<Task>>> as GetVTable<unique_ptr<Task, default_delete<Task>>, unique_ptr<Task, default_delete<Task>>, MatcherBaseValuePolicyTask>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<unique_ptr<Task, default_delete<Task>>> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<u32> as GetVTable<u32, u32, MatcherBaseValuePolicy<u32, EqMatcher<u32>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<u32> = <MatcherBase<u32>>::get_v_table);
+rt::forward!(MatcherBase<u32> as GetVTable<u32, u32, MatcherBaseValuePolicy<u32, EqMatcher<u32>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<u32> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<usize> as GetVTable<usize, usize, MatcherBaseValuePolicy<usize, EqMatcher<usize>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<usize> = <MatcherBase<usize>>::get_v_table);
+rt::forward!(MatcherBase<usize> as GetVTable<usize, usize, MatcherBaseValuePolicy<usize, EqMatcher<usize>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<usize> = Self::get_v_table);
 
 impl<T: Copy> GetVTable<*mut Isolate, *mut Isolate, MatcherBaseValuePolicy<*mut Isolate, T>>
     for MatcherBase<*mut Isolate>
@@ -1959,21 +1649,21 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<Local<Object>> as GetVTable<Local<Object>, Local<Object>, MatcherBaseValuePolicy<Local<Object>, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<Local<Object>> = <MatcherBase<Local<Object>>>::get_v_table);
+rt::forward!(MatcherBase<Local<Object>> as GetVTable<Local<Object>, Local<Object>, MatcherBaseValuePolicy<Local<Object>, AnythingMatcher>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<Local<Object>> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<Local<SharedArrayBuffer>> as GetVTable<Local<SharedArrayBuffer>, Local<SharedArrayBuffer>, MatcherBaseValuePolicySharedArrayBuffer>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<Local<SharedArrayBuffer>> = <MatcherBase<Local<SharedArrayBuffer>>>::get_v_table);
+rt::forward!(MatcherBase<Local<SharedArrayBuffer>> as GetVTable<Local<SharedArrayBuffer>, Local<SharedArrayBuffer>, MatcherBaseValuePolicySharedArrayBuffer>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<Local<SharedArrayBuffer>> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<ExternalReference> as GetVTable<ExternalReference, ExternalReference, MatcherBaseValuePolicy<ExternalReference, EqMatcher<ExternalReference>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<ExternalReference> = <MatcherBase<ExternalReference>>::get_v_table);
+rt::forward!(MatcherBase<ExternalReference> as GetVTable<ExternalReference, ExternalReference, MatcherBaseValuePolicy<ExternalReference, EqMatcher<ExternalReference>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<ExternalReference> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<Handle<HeapObject>> as GetVTable<Handle<HeapObject>, Handle<HeapObject>, MatcherBaseValuePolicyHeapObject>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<Handle<HeapObject>> = <MatcherBase<Handle<HeapObject>>>::get_v_table);
+rt::forward!(MatcherBase<Handle<HeapObject>> as GetVTable<Handle<HeapObject>, Handle<HeapObject>, MatcherBaseValuePolicyHeapObject>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<Handle<HeapObject>> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<MachineRepresentation> as GetVTable<MachineRepresentation, MachineRepresentation, MatcherBaseValuePolicy<MachineRepresentation, EqMatcher<MachineRepresentation>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<MachineRepresentation> = <MatcherBase<MachineRepresentation>>::get_v_table);
+rt::forward!(MatcherBase<MachineRepresentation> as GetVTable<MachineRepresentation, MachineRepresentation, MatcherBaseValuePolicy<MachineRepresentation, EqMatcher<MachineRepresentation>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<MachineRepresentation> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<MachineType> as GetVTable<MachineType, MachineType, MatcherBaseValuePolicy<MachineType, EqMatcher<MachineType>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<MachineType> = <MatcherBase<MachineType>>::get_v_table);
+rt::forward!(MatcherBase<MachineType> as GetVTable<MachineType, MachineType, MatcherBaseValuePolicy<MachineType, EqMatcher<MachineType>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<MachineType> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<*const *mut BasicBlock, *mut BasicBlock> as GetVTable<*const *mut BasicBlock, *mut BasicBlock, MatcherBaseValuePolicy<*const *mut BasicBlock, EqMatcher<*mut BasicBlock>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const *mut BasicBlock, *mut BasicBlock> = MatcherBase::<*const *mut BasicBlock, *mut BasicBlock>::get_v_table);
+rt::forward!(MatcherBase<*const *mut BasicBlock, *mut BasicBlock> as GetVTable<*const *mut BasicBlock, *mut BasicBlock, MatcherBaseValuePolicy<*const *mut BasicBlock, EqMatcher<*mut BasicBlock>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<*const *mut BasicBlock, *mut BasicBlock> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<FieldAccess> as GetVTable<FieldAccess, FieldAccess, MatcherBaseValuePolicyEqMatcher<FieldAccess, EqMatcher<FieldAccess>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<FieldAccess> = <MatcherBase<FieldAccess>>::get_v_table);
+rt::forward!(MatcherBase<FieldAccess> as GetVTable<FieldAccess, FieldAccess, MatcherBaseValuePolicyEqMatcher<FieldAccess, EqMatcher<FieldAccess>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<FieldAccess> = Self::get_v_table);
 
 impl<P: Copy> GetVTable<*mut Node, *mut Node, P> for MatcherBase<*mut Node>
 where
@@ -1996,11 +1686,11 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<NumberOperationHint> as GetVTable<NumberOperationHint, NumberOperationHint, MatcherBaseValuePolicy<NumberOperationHint, EqMatcher<NumberOperationHint>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<NumberOperationHint> = <MatcherBase<NumberOperationHint>>::get_v_table);
+rt::forward!(MatcherBase<NumberOperationHint> as GetVTable<NumberOperationHint, NumberOperationHint, MatcherBaseValuePolicy<NumberOperationHint, EqMatcher<NumberOperationHint>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<NumberOperationHint> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<StoreRepresentation> as GetVTable<StoreRepresentation, StoreRepresentation, MatcherBaseValuePolicy<StoreRepresentation, EqMatcher<StoreRepresentation>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<StoreRepresentation> = <MatcherBase<StoreRepresentation>>::get_v_table);
+rt::forward!(MatcherBase<StoreRepresentation> as GetVTable<StoreRepresentation, StoreRepresentation, MatcherBaseValuePolicy<StoreRepresentation, EqMatcher<StoreRepresentation>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<StoreRepresentation> = Self::get_v_table);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBase<Status> as GetVTable<Status, Status, MatcherBaseValuePolicyPtr<Status, *const MatcherInterface<Status>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<Status> = <MatcherBase<Status>>::get_v_table);
+rt::forward!(MatcherBase<Status> as GetVTable<Status, Status, MatcherBaseValuePolicyPtr<Status, *const MatcherInterface<Status>>>: get_v_table(this: *mut Self) -> *const MatcherBaseVTable<Status> = Self::get_v_table);
 #[cfg(feature = "unittests")]
 rt::forward!(GCConfig as VTable_9<MatcherBaseValuePolicy<GCConfig, AnythingMatcher>>: value() -> &'static rt::Const<MatcherBaseVTable<GCConfig>> = &V_TABLE_ANYTHING_MATCHER_GC_CONFIG);
 #[cfg(feature = "unittests")]
@@ -2047,6 +1737,7 @@ rt::forward!(*const i32 as VTable_10<MatcherBaseValuePolicyPtr<*const i32, *cons
 rt::forward!(*const string as VTable_4<MatcherBaseValuePolicyPtr<*const string, *const MatcherInterface<*const string>>>: value() -> &'static rt::Const<MatcherBaseVTable<*const string, string>> = &V_TABLE_STRING_MATCHER_INTERFACE);
 #[cfg(feature = "unittests")]
 rt::forward!(*const string as VTable_4<MatcherBaseValuePolicy<*const string, EqMatcher<*const i8>>>: value() -> &'static rt::Const<MatcherBaseVTable<*const string, string>> = &V_TABLE_STR);
+#[cfg(feature = "testing")]
 rt::forward!(*const string as VTable_4<MatcherBaseValuePolicyEqMatcher<*const string, EqMatcher<string>>>: value() -> &'static rt::Const<MatcherBaseVTable<*const string, string>> = &V_TABLE_STRING);
 #[cfg(feature = "unittests")]
 rt::forward!(*const *mut Node as VTable_2<MatcherBaseValuePolicy<*const *mut Node, EqMatcher<*mut rt::c_void>>>: value() -> &'static rt::Const<MatcherBaseVTable<*const *mut Node, *mut Node>> = &V_TABLE_MUTRTCVOID);
@@ -2115,14 +1806,14 @@ impl<T: Copy, V: Copy, U: Copy> Get<T, V, EqMatcher<U>> for MatcherBaseValuePoli
     }
 }
 
-pub trait NewWithV<T>: Sized {
+pub trait NewWithValue<T>: Sized {
     unsafe fn new(v: T) -> Self;
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy> InitString<T, U, V, W>
     for MatcherBaseValuePolicyEqMatcher<T, EqMatcher<string>>
 where
-    SharedPayload<EqMatcher<string>>: NewWithV<V>,
+    SharedPayload<EqMatcher<string>>: NewWithValue<V>,
 {
     #[inline(always)]
     unsafe fn init(m: *mut MatcherBase<T, U>, arg: V) {
@@ -2131,7 +1822,7 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherBaseValuePolicyEqMatcher<FieldAccess, EqMatcher<FieldAccess>> as InitString<FieldAccess, FieldAccess, *mut EqMatcher<FieldAccess>, EqMatcher<FieldAccess>>: init(m: *mut MatcherBase<FieldAccess>, arg: *mut EqMatcher<FieldAccess>) = MatcherBaseValuePolicyEqMatcher::<FieldAccess, EqMatcher<FieldAccess>>::init);
+rt::forward!(MatcherBaseValuePolicyEqMatcher<FieldAccess, EqMatcher<FieldAccess>> as InitString<FieldAccess, FieldAccess, *mut EqMatcher<FieldAccess>, EqMatcher<FieldAccess>>: init(m: *mut MatcherBase<FieldAccess>, arg: *mut EqMatcher<FieldAccess>) = Self::init);
 
 pub type MatcherBaseValuePolicyPtrI32Span =
     MatcherBaseValuePolicyPtr<*const span<i32, *const i32>, *const MatcherInterface<*const span<i32, *const i32>>>;
@@ -2267,13 +1958,13 @@ pub trait Destroy_2: Sized {
 #[derive(Clone, Copy)]
 pub struct Matcher<A0, T = A0> {
     pub base: MatcherBase<A0, T>,
-    pub _of: std::marker::PhantomData<A0>,
+    pub _of: PhantomData<A0>,
 }
 
 impl<A0: Copy, T: Copy> Matcher<A0, T> {
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        MatcherBase::<A0, T>::assign_move(this as *mut MatcherBase<A0, T>, other as *mut MatcherBase<A0, T>);
+        MatcherBase::assign_move(this as *mut MatcherBase<A0, T>, other as *mut MatcherBase<A0, T>);
         this
     }
 
@@ -2321,6 +2012,7 @@ pub type MatcherNode_2 = Matcher<
     tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type MatcherNode_3 = Matcher<*const tuple_2<*mut Node, *mut Node>, tuple_2<*mut Node, *mut Node>>;
 
 pub type MatcherTask = Matcher<*const unique_ptr<Task, default_delete<Task>>, unique_ptr<Task, default_delete<Task>>>;
@@ -2338,13 +2030,13 @@ pub type MatcherU32 = Matcher<*const BitMask<u32, 16>, BitMask<u32, 16>>;
 pub type MatcherUsize = Matcher<*const BitMask<usize, 8, 3>, BitMask<usize, 8, 3>>;
 
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const i32, i32> as NewWithZone<*const Matcher<*const i32, i32>, (), false, (), (), false>: new(other: *const Self) -> Self = Matcher::<*const i32, i32>::new_copy);
+rt::forward!(Matcher<*const i32, i32> as NewWithZone<*const Matcher<*const i32, i32>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const i32, i32> as NewWithZone<*mut Matcher<*const i32, i32>, (), false, (), (), false>: new(other: *mut Self) -> Self = Matcher::<*const i32, i32>::new_move);
+rt::forward!(Matcher<*const i32, i32> as NewWithZone<*mut Matcher<*const i32, i32>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 
-impl<A0: Copy, T: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0> for Matcher<A0, T> {
+impl<A0: Copy, T: Copy> Dtor<(), (), (), 0, 0, 0> for Matcher<A0, T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Matcher::<A0, T>::dyn_destroy(this) }
+    unsafe fn dtor(this: *mut Self) { Matcher::<A0, T>::dyn_destroy(this) }
 }
 
 #[cfg(feature = "unittests")]
@@ -2354,6 +2046,7 @@ rt::forward!(Matcher<*const TupleEmbedderStackState, TupleEmbedderStackState> as
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherIdleTask as gmock_spec_builders::Destroy_2: destroy(this: *mut Self) = Self::destroy);
 
+#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy> gmock_spec_builders::Destroy_2 for Matcher<*const tuple<T, U, V>, tuple<T, U, V>>
 where
     MatcherBase<*const tuple<T, U, V>, tuple<T, U, V>>: Destroy_2,
@@ -2365,123 +2058,126 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(Matcher<*const TupleFnFunctionRef, TupleFnFunctionRef> as gmock_spec_builders::Destroy_2: destroy(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const TupleGCConfig, TupleGCConfig> as gmock_spec_builders::Destroy_2: destroy(this: *mut Self) = Matcher::<*const TupleGCConfig, TupleGCConfig>::destroy_gc_config);
+rt::forward!(Matcher<*const TupleGCConfig, TupleGCConfig> as gmock_spec_builders::Destroy_2: destroy(this: *mut Self) = Self::destroy_gc_config);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const TupleF64, TupleF64> as gmock_spec_builders::Destroy_2: destroy(this: *mut Self) = Matcher::<*const TupleF64, TupleF64>::destroy_f64_tuple);
+rt::forward!(Matcher<*const TupleF64, TupleF64> as gmock_spec_builders::Destroy_2: destroy(this: *mut Self) = Self::destroy_f64_tuple);
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherTaskTuple as gmock_spec_builders::Destroy_2: destroy(this: *mut Self) = Self::destroy_task_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const tuple_1_4, tuple_1_4> as gmock_spec_builders::Destroy_2: destroy(this: *mut Self) = Matcher::<*const tuple_1_4, tuple_1_4>::destroy_usize_tuple);
+rt::forward!(Matcher<*const tuple_1_4, tuple_1_4> as gmock_spec_builders::Destroy_2: destroy(this: *mut Self) = Self::destroy_usize_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const TupleIsolateU32, TupleIsolateU32> as gmock_spec_builders::Destroy_2: destroy(this: *mut Self) = Matcher::<*const TupleIsolateU32, TupleIsolateU32>::destroy_isolate);
+rt::forward!(Matcher<*const TupleIsolateU32, TupleIsolateU32> as gmock_spec_builders::Destroy_2: destroy(this: *mut Self) = Self::destroy_isolate);
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherIsolate as gmock_spec_builders::Destroy_2: destroy(this: *mut Self) = Self::destroy_isolate);
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherIsolate_2 as gmock_spec_builders::Destroy_2: destroy(this: *mut Self) = Self::destroy_isolate);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const tuple_1_2<*mut Isolate>, tuple_1_2<*mut Isolate>> as gmock_spec_builders::Destroy_2: destroy(this: *mut Self) = Matcher::<*const tuple_1_2<*mut Isolate>, tuple_1_2<*mut Isolate>>::destroy_isolate);
+rt::forward!(Matcher<*const tuple_1_2<*mut Isolate>, tuple_1_2<*mut Isolate>> as gmock_spec_builders::Destroy_2: destroy(this: *mut Self) = Self::destroy_isolate);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const u8, u8> as NewWithZone<*const Matcher<*const u8, u8>, (), false, (), (), false>: new(other: *const Self) -> Self = Matcher::<*const u8, u8>::new_copy);
+rt::forward!(Matcher<*const u8, u8> as NewWithZone<*const Matcher<*const u8, u8>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const u8, u8> as NewWithZone<*mut Matcher<*const u8, u8>, (), false, (), (), false>: new(other: *mut Self) -> Self = Matcher::<*const u8, u8>::new_move);
+rt::forward!(Matcher<*const u8, u8> as NewWithZone<*mut Matcher<*const u8, u8>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const u32, u32> as NewWithZone<*const Matcher<*const u32, u32>, (), false, (), (), false>: new(other: *const Self) -> Self = Matcher::<*const u32, u32>::new_copy);
+rt::forward!(Matcher<*const u32, u32> as NewWithZone<*const Matcher<*const u32, u32>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const u32, u32> as NewWithZone<*mut Matcher<*const u32, u32>, (), false, (), (), false>: new(other: *mut Self) -> Self = Matcher::<*const u32, u32>::new_move);
+rt::forward!(Matcher<*const u32, u32> as NewWithZone<*mut Matcher<*const u32, u32>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const u16, u16> as NewWithZone<*mut Matcher<*const u16, u16>, (), false, (), (), false>: new(other: *mut Self) -> Self = Matcher::<*const u16, u16>::new_move);
+rt::forward!(Matcher<*const u16, u16> as NewWithZone<*mut Matcher<*const u16, u16>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const SourceLocation, SourceLocation> as NewWithZone<*const Matcher<*const SourceLocation, SourceLocation>, (), false, (), (), false>: new(other: *const Self) -> Self = Matcher::<*const SourceLocation, SourceLocation>::new_copy);
+rt::forward!(Matcher<*const SourceLocation, SourceLocation> as NewWithZone<*const Matcher<*const SourceLocation, SourceLocation>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const SourceLocation, SourceLocation> as NewWithZone<*mut Matcher<*const SourceLocation, SourceLocation>, (), false, (), (), false>: new(other: *mut Self) -> Self = Matcher::<*const SourceLocation, SourceLocation>::new_move);
+rt::forward!(Matcher<*const SourceLocation, SourceLocation> as NewWithZone<*mut Matcher<*const SourceLocation, SourceLocation>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const TryAbortResult, TryAbortResult> as NewWithZone<*mut Matcher<*const TryAbortResult, TryAbortResult>, (), false, (), (), false>: new(other: *mut Self) -> Self = Matcher::<*const TryAbortResult, TryAbortResult>::new_move);
+rt::forward!(Matcher<*const TryAbortResult, TryAbortResult> as NewWithZone<*mut Matcher<*const TryAbortResult, TryAbortResult>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<EmbedderStackState> as NewWithZone<*const Matcher<EmbedderStackState>, (), false, (), (), false>: new(other: *const Self) -> Self = <Matcher<EmbedderStackState>>::new_copy);
+rt::forward!(Matcher<EmbedderStackState> as NewWithZone<*const Matcher<EmbedderStackState>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<GCConfig> as NewWithZone<*const Matcher<GCConfig>, (), false, (), (), false>: new(other: *const Self) -> Self = <Matcher<GCConfig>>::new_copy);
+rt::forward!(Matcher<GCConfig> as NewWithZone<*const Matcher<GCConfig>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<GCConfig> as NewWithZone<*mut Matcher<GCConfig>, (), false, (), (), false>: new(other: *mut Self) -> Self = <Matcher<GCConfig>>::new_move);
+rt::forward!(Matcher<GCConfig> as NewWithZone<*mut Matcher<GCConfig>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<f64> as NewWithZone<*const Matcher<f64>, (), false, (), (), false>: new(other: *const Self) -> Self = <Matcher<f64>>::new_copy);
+rt::forward!(Matcher<f64> as NewWithZone<*const Matcher<f64>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<f64> as NewWithZone<*mut Matcher<f64>, (), false, (), (), false>: new(other: *mut Self) -> Self = <Matcher<f64>>::new_move);
+rt::forward!(Matcher<f64> as NewWithZone<*mut Matcher<f64>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<unique_ptr<IdleTask, default_delete<IdleTask>>> as NewWithZone<*const Matcher<unique_ptr<IdleTask, default_delete<IdleTask>>>, (), false, (), (), false>: new(other: *const Self) -> Self = <Matcher<unique_ptr<IdleTask, default_delete<IdleTask>>>>::new_copy);
+rt::forward!(Matcher<unique_ptr<IdleTask, default_delete<IdleTask>>> as NewWithZone<*const Matcher<unique_ptr<IdleTask, default_delete<IdleTask>>>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<unique_ptr<Task, default_delete<Task>>> as NewWithZone<*const Matcher<unique_ptr<Task, default_delete<Task>>>, (), false, (), (), false>: new(other: *const Self) -> Self = <Matcher<unique_ptr<Task, default_delete<Task>>>>::new_copy);
+rt::forward!(Matcher<unique_ptr<Task, default_delete<Task>>> as NewWithZone<*const Matcher<unique_ptr<Task, default_delete<Task>>>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<unique_ptr<Task, default_delete<Task>>> as NewWithZone<*mut Matcher<unique_ptr<Task, default_delete<Task>>>, (), false, (), (), false>: new(other: *mut Self) -> Self = <Matcher<unique_ptr<Task, default_delete<Task>>>>::new_move);
+rt::forward!(Matcher<unique_ptr<Task, default_delete<Task>>> as NewWithZone<*mut Matcher<unique_ptr<Task, default_delete<Task>>>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<u32> as NewWithZone<*const Matcher<u32>, (), false, (), (), false>: new(other: *const Self) -> Self = <Matcher<u32>>::new_copy);
+rt::forward!(Matcher<u32> as NewWithZone<*const Matcher<u32>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<u32> as NewWithZone<*mut Matcher<u32>, (), false, (), (), false>: new(other: *mut Self) -> Self = <Matcher<u32>>::new_move);
+rt::forward!(Matcher<u32> as NewWithZone<*mut Matcher<u32>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<usize> as NewWithZone<*const Matcher<usize>, (), false, (), (), false>: new(other: *const Self) -> Self = <Matcher<usize>>::new_copy);
+rt::forward!(Matcher<usize> as NewWithZone<*const Matcher<usize>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<usize> as NewWithZone<*mut Matcher<usize>, (), false, (), (), false>: new(other: *mut Self) -> Self = <Matcher<usize>>::new_move);
+rt::forward!(Matcher<usize> as NewWithZone<*mut Matcher<usize>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*mut Isolate> as NewWithZone<*const Matcher<*mut Isolate>, (), false, (), (), false>: new(other: *const Self) -> Self = <Matcher<*mut Isolate>>::new_copy);
+rt::forward!(Matcher<*mut Isolate> as NewWithZone<*const Matcher<*mut Isolate>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*mut Isolate> as NewWithZone<*mut Matcher<*mut Isolate>, (), false, (), (), false>: new(other: *mut Self) -> Self = <Matcher<*mut Isolate>>::new_move);
+rt::forward!(Matcher<*mut Isolate> as NewWithZone<*mut Matcher<*mut Isolate>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<Local<Object>> as NewWithZone<*const Matcher<Local<Object>>, (), false, (), (), false>: new(other: *const Self) -> Self = <Matcher<Local<Object>>>::new_copy);
+rt::forward!(Matcher<Local<Object>> as NewWithZone<*const Matcher<Local<Object>>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<Local<Object>> as NewWithZone<*mut Matcher<Local<Object>>, (), false, (), (), false>: new(other: *mut Self) -> Self = <Matcher<Local<Object>>>::new_move);
+rt::forward!(Matcher<Local<Object>> as NewWithZone<*mut Matcher<Local<Object>>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<Local<SharedArrayBuffer>> as NewWithZone<*const Matcher<Local<SharedArrayBuffer>>, (), false, (), (), false>: new(other: *const Self) -> Self = <Matcher<Local<SharedArrayBuffer>>>::new_copy);
+rt::forward!(Matcher<Local<SharedArrayBuffer>> as NewWithZone<*const Matcher<Local<SharedArrayBuffer>>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<Local<SharedArrayBuffer>> as NewWithZone<*mut Matcher<Local<SharedArrayBuffer>>, (), false, (), (), false>: new(other: *mut Self) -> Self = <Matcher<Local<SharedArrayBuffer>>>::new_move);
+rt::forward!(Matcher<Local<SharedArrayBuffer>> as NewWithZone<*mut Matcher<Local<SharedArrayBuffer>>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<FunctionRef<unsafe fn(usize) -> bool>> as NewWithZone<*const Matcher<FunctionRef<unsafe fn(usize) -> bool>>, (), false, (), (), false>: new(other: *const Self) -> Self = <Matcher<FunctionRef<unsafe fn(usize) -> bool>>>::new_copy);
+rt::forward!(Matcher<FunctionRef<unsafe fn(usize) -> bool>> as NewWithZone<*const Matcher<FunctionRef<unsafe fn(usize) -> bool>>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const *mut BasicBlock, *mut BasicBlock> as NewWithZone<*const Matcher<*const *mut BasicBlock, *mut BasicBlock>, (), false, (), (), false>: new(other: *const Self) -> Self = Matcher::<*const *mut BasicBlock, *mut BasicBlock>::new_copy);
+rt::forward!(Matcher<*const *mut BasicBlock, *mut BasicBlock> as NewWithZone<*const Matcher<*const *mut BasicBlock, *mut BasicBlock>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const *mut BasicBlock, *mut BasicBlock> as NewWithZone<*mut Matcher<*const *mut BasicBlock, *mut BasicBlock>, (), false, (), (), false>: new(other: *mut Self) -> Self = Matcher::<*const *mut BasicBlock, *mut BasicBlock>::new_move);
+rt::forward!(Matcher<*const *mut BasicBlock, *mut BasicBlock> as NewWithZone<*mut Matcher<*const *mut BasicBlock, *mut BasicBlock>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*mut Node> as NewWithZone<*const Matcher<*mut Node>, (), false, (), (), false>: new(other: *const Self) -> Self = <Matcher<*mut Node>>::new_copy);
+rt::forward!(Matcher<*mut Node> as NewWithZone<*const Matcher<*mut Node>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*mut Node> as NewWithZone<*mut Matcher<*mut Node>, (), false, (), (), false>: new(other: *mut Self) -> Self = <Matcher<*mut Node>>::new_move);
+rt::forward!(Matcher<*mut Node> as NewWithZone<*mut Matcher<*mut Node>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const *mut Node, *mut Node> as NewWithZone<*const Matcher<*const *mut Node, *mut Node>, (), false, (), (), false>: new(other: *const Self) -> Self = Matcher::<*const *mut Node, *mut Node>::new_copy);
+rt::forward!(Matcher<*const *mut Node, *mut Node> as NewWithZone<*const Matcher<*const *mut Node, *mut Node>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const *mut Node, *mut Node> as NewWithZone<*mut Matcher<*const *mut Node, *mut Node>, (), false, (), (), false>: new(other: *mut Self) -> Self = Matcher::<*const *mut Node, *mut Node>::new_move);
+rt::forward!(Matcher<*const *mut Node, *mut Node> as NewWithZone<*mut Matcher<*const *mut Node, *mut Node>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<Status> as NewWithZone<*mut Matcher<Status>, (), false, (), (), false>: new(other: *mut Self) -> Self = <Matcher<Status>>::new_move);
+rt::forward!(Matcher<Status> as NewWithZone<*mut Matcher<Status>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 
+#[cfg(not(feature = "libv8.so"))]
 impl Matcher<*mut Isolate> {
     /// NOLINT
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn construct_from_m<T: Copy, M: Copy, U: Copy>(this: *mut Self, m: T)
+    pub unsafe fn construct_from_value_void<M: Copy, T: Copy, U: Copy>(this: *mut Self, m: T)
     where
         MatcherBase<*mut Isolate>: Init<T, M, U>,
     {
-        <MatcherBase<*mut Isolate>>::construct_from_m::<T, M, U>(this as *mut MatcherBase<*mut Isolate>, m);
+        <MatcherBase<*mut Isolate>>::construct_from_value::<M, T, U>(this as *mut MatcherBase<*mut Isolate>, m);
         (*this).base.base.vptr = rt::table!(MATCHER_ISOLATE_VTABLE);
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Matcher<*mut Node> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn construct_from_m<T: Copy, M: Copy, U: Copy>(this: *mut Self, m: T)
+    pub unsafe fn construct_from_value_void<M: Copy, T: Copy, U: Copy>(this: *mut Self, m: T)
     where
         MatcherBase<*mut Node>: Init<T, M, U>,
     {
-        <MatcherBase<*mut Node>>::construct_from_m::<T, M, U>(this as *mut MatcherBase<*mut Node>, m);
+        <MatcherBase<*mut Node>>::construct_from_value::<M, T, U>(this as *mut MatcherBase<*mut Node>, m);
         (*this).base.base.vptr = rt::table!(MATCHER_NODE_VTABLE);
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Matcher<*const *mut Node, *mut Node> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn construct_from_m<T: Copy>(this: *mut Self, m: *mut EqMatcher<*mut T>)
+    pub unsafe fn construct_from_value_void<T: Copy>(this: *mut Self, m: *mut EqMatcher<*mut T>)
     where
         *const *mut Node: VTable_2<MatcherBaseValuePolicy<*const *mut Node, EqMatcher<*mut T>>>,
     {
-        MatcherBase::<*const *mut Node, *mut Node>::construct_from_m::<T>(
+        MatcherBase::<*const *mut Node, *mut Node>::construct_from_value(
             this as *mut MatcherBase<*const *mut Node, *mut Node>,
             m,
         );
@@ -2496,7 +2192,7 @@ pub struct MatcherVtable<A0, T = A0> {
     pub delete: unsafe fn(*mut Matcher<A0, T>),
     pub describe_to: unsafe fn(*const Matcher<A0, T>, *mut ostream),
     pub describe_negation_to: unsafe fn(*const Matcher<A0, T>, *mut ostream),
-    pub _of: std::marker::PhantomData<A0>,
+    pub _of: PhantomData<A0>,
 }
 
 pub type MatcherVtableUseCounterFeature =
@@ -2523,6 +2219,7 @@ pub type MatcherVtableNode = MatcherVtable<
     tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type MatcherVtableNode_2 = MatcherVtable<*const tuple_2<*mut Node, *mut Node>, tuple_2<*mut Node, *mut Node>>;
 
 pub type MatcherVtableTask =
@@ -2542,89 +2239,139 @@ pub type MatcherVtableU32 = MatcherVtable<*const BitMask<u32, 16>, BitMask<u32, 
 pub type MatcherVtableUsize = MatcherVtable<*const BitMask<usize, 8, 3>, BitMask<usize, 8, 3>>;
 
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const f64, f64> as ConstructWithImplF64<f64>: construct(this: *mut Self, impl_: *const MatcherInterface<*const f64>) = Matcher::<*const f64, f64>::construct_from_f64);
+rt::forward!(Matcher<*const *mut i8, *mut i8> as ConstructI8<*mut i8>: construct(this: *mut Self, impl_: *const MatcherInterface<*const *mut i8>) = Self::construct_from_i8);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const Local<Value>, Local<Value>> as ConstructWithImplF64<Local<Value>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const Local<Value>>) = Matcher::<*const Local<Value>, Local<Value>>::construct_from_value);
+rt::forward!(Matcher<*const f64, f64> as ConstructF64<f64>: construct(this: *mut Self, impl_: *const MatcherInterface<*const f64>) = Self::construct_from_f64);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const TNode<Context>, TNode<Context>> as gmock_matchers::ConstructWithImpl<TNode<Context>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const TNode<Context>>) = Matcher::<*const TNode<Context>, TNode<Context>>::construct_from_context);
+rt::forward!(Matcher<*const i32, i32> as ConstructI8<i32>: construct(this: *mut Self, impl_: *const MatcherInterface<*const i32>) = Self::construct_from_i32);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const TNode<Int32T>, TNode<Int32T>> as gmock_matchers::ConstructWithImpl<TNode<Int32T>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const TNode<Int32T>>) = Matcher::<*const TNode<Int32T>, TNode<Int32T>>::construct_from_int32_t);
+rt::forward!(MatcherI32Span as gmock_matchers::Construct<span<i32, *const i32>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const span<i32, *const i32>>) = Self::construct_from_i32_span);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const TNode<IntPtrT>, TNode<IntPtrT>> as gmock_matchers::ConstructWithImpl<TNode<IntPtrT>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const TNode<IntPtrT>>) = Matcher::<*const TNode<IntPtrT>, TNode<IntPtrT>>::construct_from_int_ptr_t);
+rt::forward!(Matcher<*const span<i32>, span<i32>> as gmock_matchers::Construct<span<i32>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const span<i32>>) = Self::construct_from_i32_span_2);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const TNode<objects::Object>, TNode<objects::Object>> as gmock_matchers::ConstructWithImpl<TNode<objects::Object>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const TNode<objects::Object>>) = Matcher::<*const TNode<objects::Object>, TNode<objects::Object>>::construct_from_object);
+rt::forward!(MatcherTask as ConstructI8<unique_ptr<Task, default_delete<Task>>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const unique_ptr<Task, default_delete<Task>>>) = Self::construct_from_task);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const TNode<Smi>, TNode<Smi>> as gmock_matchers::ConstructWithImpl<TNode<Smi>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const TNode<Smi>>) = Matcher::<*const TNode<Smi>, TNode<Smi>>::construct_from_smi);
+rt::forward!(Matcher<*const UnorderedSetString, UnorderedSetString> as ConstructI8<UnorderedSetString>: construct(this: *mut Self, impl_: *const MatcherInterface<*const UnorderedSetString>) = Self::construct_from_string_unordered_set);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const TNode<Uint32T>, TNode<Uint32T>> as gmock_matchers::ConstructWithImpl<TNode<Uint32T>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const TNode<Uint32T>>) = Matcher::<*const TNode<Uint32T>, TNode<Uint32T>>::construct_from_uint32_t);
+rt::forward!(MatcherI32Vector as gmock_matchers::Construct<vector<i32, allocator<i32>>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const vector<i32, allocator<i32>>>) = Self::construct_from_i32_vector);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const TNode<UintPtrT>, TNode<UintPtrT>> as gmock_matchers::ConstructWithImpl<TNode<UintPtrT>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const TNode<UintPtrT>>) = Matcher::<*const TNode<UintPtrT>, TNode<UintPtrT>>::construct_from_uint_ptr_t);
+rt::forward!(MatcherStringVector as gmock_matchers::Construct<vector<string, allocator<string>>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const vector<string, allocator<string>>>) = Self::construct_from_string_vector);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const Status, Status> as gmock_matchers::ConstructWithImpl<Status>: construct(this: *mut Self, impl_: *const MatcherInterface<*const Status>) = Matcher::<*const Status, Status>::construct_from_status);
+rt::forward!(MatcherU8 as gmock_matchers::Construct<vector<u8, allocator<u8>>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const vector<u8, allocator<u8>>>) = Self::construct_from_u8);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<f64> as ConstructWithImplF64<f64>: construct(this: *mut Self, impl_: *const MatcherInterface<*const f64>) = <Matcher<f64>>::construct_from_f64);
+rt::forward!(MatcherU16 as gmock_matchers::Construct<vector<u16, allocator<u16>>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const vector<u16, allocator<u16>>>) = Self::construct_from_u16);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<f32> as ConstructWithImplF64<f32>: construct(this: *mut Self, impl_: *const MatcherInterface<*const f32>) = <Matcher<f32>>::construct_from_f32);
+rt::forward!(Matcher<*const [u32; 4], [u32; 4]> as gmock_matchers::Construct<[u32; 4]>: construct(this: *mut Self, impl_: *const MatcherInterface<*const [u32; 4]>) = Self::construct_from_u32_array);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const *mut Node, *mut Node> as gmock_matchers::ConstructWithImpl<*mut Node>: construct(this: *mut Self, impl_: *const MatcherInterface<*const *mut Node>) = Matcher::<*const *mut Node, *mut Node>::construct_from_node);
+rt::forward!(Matcher<*const Local<Value>, Local<Value>> as ConstructF64<Local<Value>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const Local<Value>>) = Self::construct_from_value);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<f64> as ConstructWithImpl<f64>: construct(this: *mut Self, impl_: *const MatcherInterface<f64>) = <Matcher<f64>>::construct_from_as);
+rt::forward!(Matcher<*const ConstVector<i32>, ConstVector<i32>> as gmock_matchers::Construct<ConstVector<i32>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const ConstVector<i32>>) = Self::construct_from_i32_vector);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*mut Node> as ConstructWithImpl<*mut Node>: construct(this: *mut Self, impl_: *const MatcherInterface<*mut Node>) = <Matcher<*mut Node>>::construct_from_as);
+rt::forward!(Matcher<*const Vector<i32>, Vector<i32>> as gmock_matchers::Construct<Vector<i32>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const Vector<i32>>) = Self::construct_from_i32_vector);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<Status> as ConstructWithImpl<Status>: construct(this: *mut Self, impl_: *const MatcherInterface<Status>) = <Matcher<Status>>::construct_from_as);
+rt::forward!(Matcher<*const TNode<Context>, TNode<Context>> as ConstructI8<TNode<Context>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const TNode<Context>>) = Self::construct_from_context);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const tuple_0, tuple_0> as gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Matcher::<*const tuple_0, tuple_0>::construct_from_m);
+rt::forward!(Matcher<*const TNode<Int32T>, TNode<Int32T>> as ConstructI8<TNode<Int32T>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const TNode<Int32T>>) = Self::construct_from_int32_t);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const TupleGCConfig, TupleGCConfig> as gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Matcher::<*const TupleGCConfig, TupleGCConfig>::construct_from_m);
+rt::forward!(Matcher<*const TNode<IntPtrT>, TNode<IntPtrT>> as ConstructI8<TNode<IntPtrT>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const TNode<IntPtrT>>) = Self::construct_from_int_ptr_t);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const TupleF64, TupleF64> as gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Matcher::<*const TupleF64, TupleF64>::construct_from_m);
+rt::forward!(Matcher<*const TNode<objects::Object>, TNode<objects::Object>> as ConstructI8<TNode<objects::Object>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const TNode<objects::Object>>) = Self::construct_from_object);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherTaskTuple as gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_m);
+rt::forward!(Matcher<*const TNode<Smi>, TNode<Smi>> as ConstructI8<TNode<Smi>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const TNode<Smi>>) = Self::construct_from_smi);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const tuple_1_4, tuple_1_4> as gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Matcher::<*const tuple_1_4, tuple_1_4>::construct_from_m);
+rt::forward!(Matcher<*const TNode<Uint32T>, TNode<Uint32T>> as ConstructI8<TNode<Uint32T>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const TNode<Uint32T>>) = Self::construct_from_uint32_t);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const TupleIsolateU32, TupleIsolateU32> as gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Matcher::<*const TupleIsolateU32, TupleIsolateU32>::construct_from_m);
+rt::forward!(Matcher<*const TNode<UintPtrT>, TNode<UintPtrT>> as ConstructI8<TNode<UintPtrT>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const TNode<UintPtrT>>) = Self::construct_from_uint_ptr_t);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherIsolate as gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_m);
+rt::forward!(Matcher<*const TryAbortResult, TryAbortResult> as ConstructI8<TryAbortResult>: construct(this: *mut Self, impl_: *const MatcherInterface<*const TryAbortResult>) = Self::construct_from_try_abort_result);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherIsolate_2 as gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_m);
+rt::forward!(Matcher<*const BasicBlockVector, BasicBlockVector> as gmock_matchers::Construct<BasicBlockVector>: construct(this: *mut Self, impl_: *const MatcherInterface<*const BasicBlockVector>) = Self::construct_from_basic_block_vector);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const tuple_1_2<*mut Isolate>, tuple_1_2<*mut Isolate>> as gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Matcher::<*const tuple_1_2<*mut Isolate>, tuple_1_2<*mut Isolate>>::construct_from_m);
+rt::forward!(Matcher<*const NodeVector, NodeVector> as gmock_matchers::Construct<NodeVector>: construct(this: *mut Self, impl_: *const MatcherInterface<*const NodeVector>) = Self::construct_from_node_vector);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherNode_2 as gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_m);
+rt::forward!(Matcher<*const BasicBlock, BasicBlock> as gmock_matchers::Construct<BasicBlock>: construct(this: *mut Self, impl_: *const MatcherInterface<*const BasicBlock>) = Self::construct_from_basic_block);
 #[cfg(feature = "unittests")]
-rt::forward!(MatcherNode_3 as gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_m);
+rt::forward!(Matcher<*const NodeInputs, NodeInputs> as gmock_matchers::Construct<NodeInputs>: construct(this: *mut Self, impl_: *const MatcherInterface<*const NodeInputs>) = Self::construct_from_node_inputs);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const tuple_1_2<*mut Node>, tuple_1_2<*mut Node>> as gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Matcher::<*const tuple_1_2<*mut Node>, tuple_1_2<*mut Node>>::construct_from_m);
+rt::forward!(Matcher<*const NodeUses, NodeUses> as gmock_matchers::Construct<NodeUses>: construct(this: *mut Self, impl_: *const MatcherInterface<*const NodeUses>) = Self::construct_from_node_uses);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const usize, usize> as ConstructStr<*const EqMatcher<u32>, *const EqMatcher<u32>>: construct(this: *mut Self, m: *const EqMatcher<u32>) = Matcher::<*const usize, usize>::construct_from_m);
+rt::forward!(MatcherU32 as gmock_matchers::Construct<BitMask<u32, 16>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const BitMask<u32, 16>>) = Self::construct_from_u32_bit_mask);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const TryAbortResult, TryAbortResult> as ConstructStr<*const EqMatcher<TryAbortResult>, *const EqMatcher<TryAbortResult>>: construct(this: *mut Self, m: *const EqMatcher<TryAbortResult>) = Matcher::<*const TryAbortResult, TryAbortResult>::construct_from_m);
+rt::forward!(MatcherUsize as gmock_matchers::Construct<BitMask<usize, 8, 3>>: construct(this: *mut Self, impl_: *const MatcherInterface<*const BitMask<usize, 8, 3>>) = Self::construct_from_usize);
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<GCConfig> as gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = <Matcher<GCConfig>>::construct_from_m);
+rt::forward!(Matcher<*const Status, Status> as ConstructI8<Status>: construct(this: *mut Self, impl_: *const MatcherInterface<*const Status>) = Self::construct_from_status);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<GCConfig> as ConstructI8<GCConfig>: construct(this: *mut Self, impl_: *const MatcherInterface<*const GCConfig>) = Self::construct_from_gc_config);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<f64> as ConstructF64<f64>: construct(this: *mut Self, impl_: *const MatcherInterface<*const f64>) = Self::construct_from_f64);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<f32> as ConstructF64<f32>: construct(this: *mut Self, impl_: *const MatcherInterface<*const f32>) = Self::construct_from_f32);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*mut Node> as ConstructI8<*mut Node>: construct(this: *mut Self, impl_: *const MatcherInterface<*const *mut Node>) = Self::construct_from_node);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const *mut Node, *mut Node> as ConstructI8<*mut Node>: construct(this: *mut Self, impl_: *const MatcherInterface<*const *mut Node>) = Self::construct_from_node);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<f64> as ConstructWithImpl<f64>: construct(this: *mut Self, impl_: *const MatcherInterface<f64>) = Self::construct_from_as);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*mut Node> as ConstructWithImpl<*mut Node>: construct(this: *mut Self, impl_: *const MatcherInterface<*mut Node>) = Self::construct_from_as);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<Status> as ConstructWithImpl<Status>: construct(this: *mut Self, impl_: *const MatcherInterface<Status>) = Self::construct_from_as);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const tuple_0, tuple_0> as ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_value_void);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const TupleGCConfig, TupleGCConfig> as ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_value_void);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const TupleF64, TupleF64> as ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_value_void);
+#[cfg(feature = "unittests")]
+rt::forward!(MatcherTaskTuple as ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_value_void);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const tuple_1_4, tuple_1_4> as ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_value_void);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const TupleIsolateU32, TupleIsolateU32> as ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_value_void);
+#[cfg(feature = "unittests")]
+rt::forward!(MatcherIsolate as ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_value_void);
+#[cfg(feature = "unittests")]
+rt::forward!(MatcherIsolate_2 as ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_value_void);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const tuple_1_2<*mut Isolate>, tuple_1_2<*mut Isolate>> as ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_value_void);
+#[cfg(feature = "unittests")]
+rt::forward!(MatcherNode_2 as ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_value_void);
+#[cfg(feature = "unittests")]
+rt::forward!(MatcherNode_3 as ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_value_void);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const tuple_1_2<*mut Node>, tuple_1_2<*mut Node>> as ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_value_void);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const usize, usize> as ConstructWithValueStr<*const EqMatcher<u32>, *const EqMatcher<u32>>: construct(this: *mut Self, m: *const EqMatcher<u32>) = Self::construct_from_value_void);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const TryAbortResult, TryAbortResult> as ConstructWithValueStr<*const EqMatcher<TryAbortResult>, *const EqMatcher<TryAbortResult>>: construct(this: *mut Self, m: *const EqMatcher<TryAbortResult>) = Self::construct_from_value_void);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<GCConfig> as ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_value_void);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, M: Copy, U: Copy> gmock_matchers::Construct<T, M, U> for Matcher<*mut Isolate>
+impl<T: Copy, M: Copy, U: Copy> ConstructWithValue<T, M, U> for Matcher<*mut Isolate>
 where
     MatcherBase<*mut Isolate>: Init<T, M, U>,
 {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self, m: T) { <Matcher<*mut Isolate>>::construct_from_m::<T, M, U>(this, m) }
+    unsafe fn construct(this: *mut Self, m: T) {
+        <Matcher<*mut Isolate>>::construct_from_value_void::<M, T, U>(this, m)
+    }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(Matcher<Local<Object>> as gmock_matchers::Construct<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = <Matcher<Local<Object>>>::construct_from_m);
+rt::forward!(Matcher<Local<Object>> as ConstructWithValue<*const AnythingMatcher, *const AnythingMatcher, ()>: construct(this: *mut Self, m: *const AnythingMatcher) = Self::construct_from_value_void);
 
 /// The following two specializations allow the user to write str
 /// instead of Eq(str) and "foo" instead of Eq("foo") when a std::string
 /// matcher is expected.
+#[cfg(feature = "testing")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MatcherString {
     pub base: MatcherBase<*const string, string>,
 }
 
+#[cfg(feature = "testing")]
 impl MatcherString {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -2647,13 +2394,14 @@ impl MatcherString {
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        MatcherBase::<*const string, string>::assign_move(
+        MatcherBase::assign_move(
             this as *mut MatcherBase<*const string, string>,
             other as *mut MatcherBase<*const string, string>,
         );
         this
     }
 
+    #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const MatcherStringVtable)).destroy)(this) }
 
@@ -2665,9 +2413,12 @@ impl MatcherString {
 
 #[cfg(feature = "unittests")]
 rt::forward!(MatcherString as NewWithZone<*const MatcherString, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+#[cfg(feature = "testing")]
 rt::forward!(MatcherString as NewWithZone<*mut MatcherString, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(MatcherString as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::dyn_destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(MatcherString as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::dyn_destroy);
 
+#[cfg(feature = "testing")]
 impl MatcherString {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -2677,7 +2428,7 @@ impl MatcherString {
     }
 
     #[inline]
-    pub unsafe fn construct_from_m<T: Copy, M: Copy>(this: *mut Self, m: T)
+    pub unsafe fn construct_from_value<M: Copy, T: Copy>(this: *mut Self, m: T)
     where
         MatcherBase<*const string, string>: Construct<T, M>,
     {
@@ -2689,6 +2440,7 @@ impl MatcherString {
     }
 }
 
+#[cfg(feature = "testing")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MatcherStringVtable {
@@ -2698,54 +2450,57 @@ pub struct MatcherStringVtable {
     pub describe_negation_to: unsafe fn(*const MatcherString, *mut ostream),
 }
 
+#[cfg(feature = "testing")]
 impl rt::Destroy for MatcherString {
     #[inline(always)]
     unsafe fn destroy(this: *mut MatcherString) { MatcherString::destroy(this) }
 }
 
+#[cfg(feature = "testing")]
 pub static MATCHER_STRING_VTABLE: rt::Const<(rt::VTable<MatcherStringVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MatcherStringVtable {
         destroy: MatcherString::destroy,
         delete: |p0| unsafe {
             MatcherString::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        describe_to: |p0, p1| unsafe {
-            MatcherBase::<*const string, string>::describe_to(p0 as *const MatcherBase<*const string, string>, p1)
-        },
+        describe_to: |p0, p1| unsafe { MatcherBase::describe_to(p0 as *const MatcherBase<*const string, string>, p1) },
         describe_negation_to: |p0, p1| unsafe {
-            MatcherBase::<*const string, string>::describe_negation_to(
-                p0 as *const MatcherBase<*const string, string>,
-                p1,
-            )
+            MatcherBase::describe_negation_to(p0 as *const MatcherBase<*const string, string>, p1)
         },
     },
 },));
+
+#[cfg(feature = "unittests")]
+rt::forward!(MatcherString as ConstructI8<string>: construct(this: *mut Self, impl_: *const MatcherInterface<*const string>) = Self::construct);
 
 pub trait Construct<T, M>: Sized {
     unsafe fn construct(this: *mut MatcherBase<*const string, string>, m: T);
 }
 
-impl<T: Copy, M: Copy> ConstructStr<T, M> for MatcherString
+#[cfg(feature = "testing")]
+impl<T: Copy, M: Copy> ConstructWithValueStr<T, M> for MatcherString
 where
     MatcherBase<*const string, string>: Construct<T, M>,
 {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self, m: T) { MatcherString::construct_from_m::<T, M>(this, m) }
+    unsafe fn construct(this: *mut Self, m: T) { MatcherString::construct_from_value::<M, T>(this, m) }
 }
 
+#[cfg(feature = "testing")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MatcherStringBasicString {
     pub base: MatcherBase<string>,
 }
 
+#[cfg(feature = "testing")]
 impl MatcherStringBasicString {
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        <MatcherBase<string>>::assign_move(this as *mut MatcherBase<string>, other as *mut MatcherBase<string>);
+        MatcherBase::assign_move(this as *mut MatcherBase<string>, other as *mut MatcherBase<string>);
         this
     }
 
@@ -2753,14 +2508,9 @@ impl MatcherStringBasicString {
     pub unsafe fn destroy(this: *mut Self) {
         <MatcherBase<string>>::destroy_string_basic_string(this as *mut MatcherBase<string>);
     }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, m: *mut EqMatcher<string>) {
-        <MatcherBase<string>>::construct_from_m(this as *mut MatcherBase<string>, m);
-        (*this).base.base.vptr = rt::table!(MATCHER_STRING_BASIC_STRING_VTABLE);
-    }
 }
 
+#[cfg(feature = "testing")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MatcherStringBasicStringVtable {
@@ -2770,24 +2520,26 @@ pub struct MatcherStringBasicStringVtable {
     pub describe_negation_to: unsafe fn(*const MatcherStringBasicString, *mut ostream),
 }
 
+#[cfg(feature = "testing")]
 impl rt::Destroy for MatcherStringBasicString {
     #[inline(always)]
     unsafe fn destroy(this: *mut MatcherStringBasicString) { MatcherStringBasicString::destroy(this) }
 }
 
+#[cfg(feature = "testing")]
 pub static MATCHER_STRING_BASIC_STRING_VTABLE: rt::Const<(rt::VTable<MatcherStringBasicStringVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MatcherStringBasicStringVtable {
             destroy: MatcherStringBasicString::destroy,
             delete: |p0| unsafe {
                 MatcherStringBasicString::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            describe_to: |p0, p1| unsafe { <MatcherBase<string>>::describe_to(p0 as *const MatcherBase<string>, p1) },
+            describe_to: |p0, p1| unsafe { MatcherBase::describe_to(p0 as *const MatcherBase<string>, p1) },
             describe_negation_to: |p0, p1| unsafe {
-                <MatcherBase<string>>::describe_negation_to(p0 as *const MatcherBase<string>, p1)
+                MatcherBase::describe_negation_to(p0 as *const MatcherBase<string>, p1)
             },
         },
     },));
@@ -2795,16 +2547,18 @@ pub static MATCHER_STRING_BASIC_STRING_VTABLE: rt::Const<(rt::VTable<MatcherStri
 /// The following two specializations allow the user to write str
 /// instead of Eq(str) and "foo" instead of Eq("foo") when a std::string_view
 /// matcher is expected.
+#[cfg(feature = "testing")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MatcherStringView {
     pub base: MatcherBase<*const string_view, string_view>,
 }
 
+#[cfg(feature = "testing")]
 impl MatcherStringView {
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        MatcherBase::<*const string_view, string_view>::assign_move(
+        MatcherBase::assign_move(
             this as *mut MatcherBase<*const string_view, string_view>,
             other as *mut MatcherBase<*const string_view, string_view>,
         );
@@ -2817,17 +2571,9 @@ impl MatcherStringView {
             this as *mut MatcherBase<*const string_view, string_view>,
         );
     }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, m: *mut EqMatcher<string>) {
-        MatcherBase::<*const string_view, string_view>::construct_from_m(
-            this as *mut MatcherBase<*const string_view, string_view>,
-            m,
-        );
-        (*this).base.base.vptr = rt::table!(MATCHER_STRING_VIEW_VTABLE);
-    }
 }
 
+#[cfg(feature = "testing")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MatcherStringViewVtable {
@@ -2837,15 +2583,17 @@ pub struct MatcherStringViewVtable {
     pub describe_negation_to: unsafe fn(*const MatcherStringView, *mut ostream),
 }
 
+#[cfg(feature = "testing")]
 impl rt::Destroy for MatcherStringView {
     #[inline(always)]
     unsafe fn destroy(this: *mut MatcherStringView) { MatcherStringView::destroy(this) }
 }
 
+#[cfg(feature = "testing")]
 pub static MATCHER_STRING_VIEW_VTABLE: rt::Const<(rt::VTable<MatcherStringViewVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MatcherStringViewVtable {
             destroy: MatcherStringView::destroy,
             delete: |p0| unsafe {
@@ -2853,33 +2601,26 @@ pub static MATCHER_STRING_VIEW_VTABLE: rt::Const<(rt::VTable<MatcherStringViewVt
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             describe_to: |p0, p1| unsafe {
-                MatcherBase::<*const string_view, string_view>::describe_to(
-                    p0 as *const MatcherBase<*const string_view, string_view>,
-                    p1,
-                )
+                MatcherBase::describe_to(p0 as *const MatcherBase<*const string_view, string_view>, p1)
             },
             describe_negation_to: |p0, p1| unsafe {
-                MatcherBase::<*const string_view, string_view>::describe_negation_to(
-                    p0 as *const MatcherBase<*const string_view, string_view>,
-                    p1,
-                )
+                MatcherBase::describe_negation_to(p0 as *const MatcherBase<*const string_view, string_view>, p1)
             },
         },
     },));
 
+#[cfg(feature = "testing")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MatcherStringViewBasicStringView {
     pub base: MatcherBase<string_view>,
 }
 
+#[cfg(feature = "testing")]
 impl MatcherStringViewBasicStringView {
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        <MatcherBase<string_view>>::assign_move(
-            this as *mut MatcherBase<string_view>,
-            other as *mut MatcherBase<string_view>,
-        );
+        MatcherBase::assign_move(this as *mut MatcherBase<string_view>, other as *mut MatcherBase<string_view>);
         this
     }
 
@@ -2887,14 +2628,9 @@ impl MatcherStringViewBasicStringView {
     pub unsafe fn destroy(this: *mut Self) {
         <MatcherBase<string_view>>::destroy_string_view_basic_string_view(this as *mut MatcherBase<string_view>);
     }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, m: *mut EqMatcher<string>) {
-        <MatcherBase<string_view>>::construct_from_m(this as *mut MatcherBase<string_view>, m);
-        (*this).base.base.vptr = rt::table!(MATCHER_STRING_VIEW_BASIC_STRING_VIEW_VTABLE);
-    }
 }
 
+#[cfg(feature = "testing")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MatcherStringViewBasicStringViewVtable {
@@ -2904,27 +2640,27 @@ pub struct MatcherStringViewBasicStringViewVtable {
     pub describe_negation_to: unsafe fn(*const MatcherStringViewBasicStringView, *mut ostream),
 }
 
+#[cfg(feature = "testing")]
 impl rt::Destroy for MatcherStringViewBasicStringView {
     #[inline(always)]
     unsafe fn destroy(this: *mut MatcherStringViewBasicStringView) { MatcherStringViewBasicStringView::destroy(this) }
 }
 
+#[cfg(feature = "testing")]
 pub static MATCHER_STRING_VIEW_BASIC_STRING_VIEW_VTABLE: rt::Const<(
     rt::VTable<MatcherStringViewBasicStringViewVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MatcherStringViewBasicStringViewVtable {
         destroy: MatcherStringViewBasicStringView::destroy,
         delete: |p0| unsafe {
             MatcherStringViewBasicStringView::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        describe_to: |p0, p1| unsafe {
-            <MatcherBase<string_view>>::describe_to(p0 as *const MatcherBase<string_view>, p1)
-        },
+        describe_to: |p0, p1| unsafe { MatcherBase::describe_to(p0 as *const MatcherBase<string_view>, p1) },
         describe_negation_to: |p0, p1| unsafe {
-            <MatcherBase<string_view>>::describe_negation_to(p0 as *const MatcherBase<string_view>, p1)
+            MatcherBase::describe_negation_to(p0 as *const MatcherBase<string_view>, p1)
         },
     },
 },));
@@ -2949,7 +2685,7 @@ pub trait Destroy: Sized {
 /// class that has a DescribeTo() method and a DescribeNegationTo()
 /// method, and define a member function (or member function template)
 ///
-///   bool MatchAndExplain(const Value& value,
+///   bool match_and_explain(const Value& value,
 ///                        MatchResultListener* listener) const;
 ///
 /// See the definition of NotNull() for a complete example.
@@ -2997,17 +2733,35 @@ impl<Impl: Copy> PolymorphicMatcher<Impl> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn to_string_matcher(ret: *mut MatcherString, this: *const Self)
+    pub unsafe fn to_matcher<T: Copy, U: Copy>(ret: *mut T, this: *const Self)
     where
-        PolymorphicMatcherMonomorphicImpl<Impl, *const string>: New<Impl>,
+        T: ConstructI8<U>,
+        PolymorphicMatcherMonomorphicImpl<Impl, *const U>: New<Impl>,
     {
-        MatcherString::construct(
+        <T as ConstructI8<U>>::construct(
             ret,
             rt::new_at(
-                rt::operator_new(size_of::<PolymorphicMatcherMonomorphicImpl<Impl, *const string>>())
-                    as *mut PolymorphicMatcherMonomorphicImpl<Impl, *const string>,
-                <PolymorphicMatcherMonomorphicImpl<Impl, *const string> as New<Impl>>::new(&raw const (*this).impl_),
-            ) as *const MatcherInterface<*const string>,
+                rt::operator_new(size_of::<PolymorphicMatcherMonomorphicImpl<Impl, *const U>>())
+                    as *mut PolymorphicMatcherMonomorphicImpl<Impl, *const U>,
+                <PolymorphicMatcherMonomorphicImpl<Impl, *const U> as New<Impl>>::new(&raw const (*this).impl_),
+            ) as *const MatcherInterface<*const U>,
+        );
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn to_matcher_2<T: Copy>(ret: *mut Matcher<*const T, T>, this: *const Self)
+    where
+        Matcher<*const T, T>: ConstructI8<T>,
+        PolymorphicMatcherMonomorphicImpl<Impl, *const T>: NewIsEmptyMatcher<Impl>,
+    {
+        <Matcher<*const T, T> as ConstructI8<T>>::construct(
+            ret,
+            rt::new_at(
+                rt::operator_new(size_of::<PolymorphicMatcherMonomorphicImpl<Impl, *const T>>())
+                    as *mut PolymorphicMatcherMonomorphicImpl<Impl, *const T>,
+                <PolymorphicMatcherMonomorphicImpl<Impl, *const T> as NewIsEmptyMatcher<Impl>>::new((*this).impl_),
+            ) as *const MatcherInterface<*const T>,
         );
     }
 }
@@ -3028,12 +2782,12 @@ where
     unsafe fn new(other: *mut Self) -> Self { PolymorphicMatcher::<Impl>::new_move(other) }
 }
 
-impl<Impl: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0> for PolymorphicMatcher<Impl>
+impl<Impl: Copy> Dtor<(), (), (), 0, 0, 0> for PolymorphicMatcher<Impl>
 where
     Impl: Destroy,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { PolymorphicMatcher::<Impl>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { PolymorphicMatcher::<Impl>::destroy(this) }
 }
 
 #[repr(C)]
@@ -3041,7 +2795,7 @@ where
 pub struct PolymorphicMatcherMonomorphicImpl<Impl, T> {
     pub base: MatcherInterface<T>,
     pub impl_: Impl,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[repr(C)]
@@ -3067,8 +2821,20 @@ pub trait New<Impl>: Sized {
     unsafe fn new(impl_: *const Impl) -> Self;
 }
 
+pub trait NewIsEmptyMatcher<Impl>: Sized {
+    unsafe fn new(impl_: Impl) -> Self;
+}
+
 #[cfg(feature = "unittests")]
-rt::forward!(PolymorphicMatcher<IsNullMatcher> as ToNodePtrMatcher: to_node_ptr_matcher(ret: *mut Matcher<*const *mut Node, *mut Node>, this: *const Self) = PolymorphicMatcher::<IsNullMatcher>::to_node_ptr_matcher);
+impl<T: Copy, Impl: Copy, U: Copy, U_2: Copy> ToMatcher<T, *const PolymorphicMatcher<Impl>, U, U_2, 0, ()>
+    for PolymorphicMatcher<Impl>
+where
+    T: ConstructI8<U_2>,
+    PolymorphicMatcherMonomorphicImpl<Impl, *const U_2>: New<Impl>,
+{
+    #[inline(always)]
+    unsafe fn to_matcher(ret: *mut T, this: *const Self) { PolymorphicMatcher::<Impl>::to_matcher::<T, U_2>(ret, this) }
+}
 
 pub type PolymorphicMatcherMonomorphicImplTask =
     PolymorphicMatcherMonomorphicImpl<IsNullMatcher, *const unique_ptr<Task, default_delete<Task>>>;
@@ -3077,21 +2843,31 @@ pub type MonomorphicImplVtable =
     PolymorphicMatcherMonomorphicImplVtable<IsNullMatcher, *const unique_ptr<Task, default_delete<Task>>>;
 
 #[cfg(feature = "unittests")]
-rt::forward!(PolymorphicMatcherMonomorphicImpl<EndsWithMatcher, *const string> as New<EndsWithMatcher>: new(impl_: *const EndsWithMatcher) -> Self = PolymorphicMatcherMonomorphicImpl::<EndsWithMatcher, *const string>::new);
+rt::forward!(PolymorphicMatcherMonomorphicImpl<EndsWithMatcher, *const string> as New<EndsWithMatcher>: new(impl_: *const EndsWithMatcher) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(PolymorphicMatcherMonomorphicImpl<HasSubstrMatcher, *const string> as New<HasSubstrMatcher>: new(impl_: *const HasSubstrMatcher) -> Self = PolymorphicMatcherMonomorphicImpl::<HasSubstrMatcher, *const string>::new);
+rt::forward!(PolymorphicMatcherMonomorphicImpl<FieldMatcher, *const GCConfig> as New<FieldMatcher>: new(impl_: *const FieldMatcher) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(PolymorphicMatcherMonomorphicImpl<MatchesRegexMatcher, *const string> as New<MatchesRegexMatcher>: new(impl_: *const MatchesRegexMatcher) -> Self = PolymorphicMatcherMonomorphicImpl::<MatchesRegexMatcher, *const string>::new);
+rt::forward!(PolymorphicMatcherMonomorphicImpl<HasSubstrMatcher, *const string> as New<HasSubstrMatcher>: new(impl_: *const HasSubstrMatcher) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(PolymorphicMatcherMonomorphicImpl<StartsWithMatcher, *const string> as New<StartsWithMatcher>: new(impl_: *const StartsWithMatcher) -> Self = PolymorphicMatcherMonomorphicImpl::<StartsWithMatcher, *const string>::new);
+rt::forward!(PolymorphicMatcherMonomorphicImpl<IsEmptyMatcher, *const UnorderedSetString> as NewIsEmptyMatcher<IsEmptyMatcher>: new(impl_: IsEmptyMatcher) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(PolymorphicMatcherMonomorphicImpl<FieldMatcher, *const GCConfig> as DescribeTo<()>: describe_to(this: *const Self, os: *mut ostream) = PolymorphicMatcherMonomorphicImpl::<FieldMatcher, *const GCConfig>::describe_to);
+rt::forward!(PolymorphicMatcherMonomorphicImplTask as NewIsEmptyMatcher<IsNullMatcher>: new(impl_: IsNullMatcher) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(PolymorphicMatcherMonomorphicImpl<IsEmptyMatcher, *const UnorderedSetString> as DescribeTo<()>: describe_to(this: *const Self, os: *mut ostream) = PolymorphicMatcherMonomorphicImpl::<IsEmptyMatcher, *const UnorderedSetString>::describe_to);
+rt::forward!(PolymorphicMatcherMonomorphicImpl<IsNullMatcher, *const *mut Node> as NewIsEmptyMatcher<IsNullMatcher>: new(impl_: IsNullMatcher) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(PolymorphicMatcherMonomorphicImpl<MatchesRegexMatcher, *const string> as New<MatchesRegexMatcher>: new(impl_: *const MatchesRegexMatcher) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(PolymorphicMatcherMonomorphicImpl<StartsWithMatcher, *const string> as New<StartsWithMatcher>: new(impl_: *const StartsWithMatcher) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(PolymorphicMatcherMonomorphicImpl<StrEqualityMatcher, *const *mut i8> as New<StrEqualityMatcher>: new(impl_: *const StrEqualityMatcher) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(PolymorphicMatcherMonomorphicImpl<FieldMatcher, *const GCConfig> as DescribeTo<()>: describe_to(this: *const Self, os: *mut ostream) = Self::describe_to);
+#[cfg(feature = "unittests")]
+rt::forward!(PolymorphicMatcherMonomorphicImpl<IsEmptyMatcher, *const UnorderedSetString> as DescribeTo<()>: describe_to(this: *const Self, os: *mut ostream) = Self::describe_to);
 #[cfg(feature = "unittests")]
 rt::forward!(PolymorphicMatcherMonomorphicImplTask as DescribeTo<()>: describe_to(this: *const Self, os: *mut ostream) = Self::describe_to);
 #[cfg(feature = "unittests")]
-rt::forward!(PolymorphicMatcherMonomorphicImpl<StrEqualityMatcher, *const *mut i8> as DescribeTo<()>: describe_to(this: *const Self, os: *mut ostream) = PolymorphicMatcherMonomorphicImpl::<StrEqualityMatcher, *const *mut i8>::describe_to);
+rt::forward!(PolymorphicMatcherMonomorphicImpl<StrEqualityMatcher, *const *mut i8> as DescribeTo<()>: describe_to(this: *const Self, os: *mut ostream) = Self::describe_to);
 
 pub trait ConstructWithImpl<A0>: Sized {
     unsafe fn construct(this: *mut Self, impl_: *const MatcherInterface<A0>);
@@ -3128,7 +2904,7 @@ where
 
 #[inline]
 pub unsafe fn make_polymorphic_matcher_2<Impl: Copy>(impl_: Impl) -> PolymorphicMatcher<Impl> {
-    PolymorphicMatcher::<Impl>::new_2(impl_)
+    PolymorphicMatcher::new_2(impl_)
 }
 
 /// Implements a matcher that compares a given value with a
@@ -3147,47 +2923,35 @@ pub struct ComparisonBase<Rhs> {
     pub rhs: Rhs,
 }
 
-impl ComparisonBase<string> {
-    #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self { Self { rhs: string::new_move(&raw mut (*other).rhs) } }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).rhs); }
-
-    #[inline]
-    pub unsafe fn from_string(rhs: *const string) -> Self { Self { rhs: string::new_copy(rhs) } }
-
-    #[inline]
-    pub unsafe fn match_and_explain(this: *const Self, lhs: *const string, p2: *mut ostream) -> bool {
-        rt::zeroed!(EqualToVoid).call::<string>(lhs, &raw const (*this).rhs)
-    }
-
-    #[inline]
-    pub unsafe fn match_and_explain_string(this: *const Self, lhs: string_view, p2: *mut ostream) -> bool {
-        rt::zeroed!(EqualToVoid).call_string(lhs, &raw const (*this).rhs)
-    }
-
-    #[inline]
-    pub unsafe fn describe_to_string(this: *const Self, os: *mut ostream) {
-        print_str(print_str(os, EqMatcher::<string>::desc()), c" ".as_ptr());
-        universal_print_string(&raw const (*this).rhs, os);
-    }
-
-    #[inline]
-    pub unsafe fn describe_negation_to_string(this: *const Self, os: *mut ostream) {
-        print_str(print_str(os, EqMatcher::<string>::negated_desc()), c" ".as_ptr());
-        universal_print_string(&raw const (*this).rhs, os);
-    }
-}
-
 impl<Rhs: Copy> ComparisonBase<Rhs> {
     #[inline]
     pub unsafe fn new(rhs: Rhs) -> Self { Self { rhs } }
 
     #[inline]
+    pub unsafe fn match_and_explain_2<Lhs: Copy, T: Copy>(this: *const Self, lhs: T, p2: *mut ostream) -> bool
+    where
+        EqualToVoid: Call<T, Rhs, *const Lhs, *const Rhs>,
+    {
+        <EqualToVoid as Call<T, Rhs, *const Lhs, *const Rhs>>::call(rt::zeroed!(EqualToVoid), lhs, (*this).rhs)
+    }
+
+    #[inline]
+    pub unsafe fn match_and_explain<Lhs: Copy, T: Copy>(this: *const Self, lhs: T, p2: *mut ostream) -> bool
+    where
+        EqualToVoid: Call<T, *const Rhs, *const Lhs, *const Rhs>,
+    {
+        <EqualToVoid as Call<T, *const Rhs, *const Lhs, *const Rhs>>::call(
+            rt::zeroed!(EqualToVoid),
+            lhs,
+            &raw const (*this).rhs,
+        )
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
     pub unsafe fn describe_to_ostream_2(this: *const Self, os: *mut ostream) {
         print_str(print_str(os, EqMatcher::<Rhs>::desc()), c" ".as_ptr());
-        universal_print_4::<Rhs>(&raw const (*this).rhs, os);
+        universal_print_4(&raw const (*this).rhs, os);
     }
 
     #[inline]
@@ -3196,22 +2960,24 @@ impl<Rhs: Copy> ComparisonBase<Rhs> {
         ostream: Shl<Rhs>,
     {
         print_str(print_str(os, EqMatcher::<Rhs>::desc()), c" ".as_ptr());
-        universal_print::<Rhs>((*this).rhs, os);
+        universal_print((*this).rhs, os);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn describe_to(this: *const Self, os: *mut ostream)
     where
         Rhs: PrintTo,
     {
         print_str(print_str(os, EqMatcher::<Rhs>::desc()), c" ".as_ptr());
-        universal_print_2::<Rhs, UniversalPrinter>((*this).rhs, os);
+        universal_print_2::<_, UniversalPrinter>((*this).rhs, os);
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn describe_negation_to_ostream_2(this: *const Self, os: *mut ostream) {
         print_str(print_str(os, EqMatcher::<Rhs>::negated_desc()), c" ".as_ptr());
-        universal_print_4::<Rhs>(&raw const (*this).rhs, os);
+        universal_print_4(&raw const (*this).rhs, os);
     }
 
     #[inline]
@@ -3220,102 +2986,44 @@ impl<Rhs: Copy> ComparisonBase<Rhs> {
         ostream: Shl<Rhs>,
     {
         print_str(print_str(os, EqMatcher::<Rhs>::negated_desc()), c" ".as_ptr());
-        universal_print::<Rhs>((*this).rhs, os);
+        universal_print((*this).rhs, os);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream)
     where
         Rhs: PrintTo,
     {
         print_str(print_str(os, EqMatcher::<Rhs>::negated_desc()), c" ".as_ptr());
-        universal_print_2::<Rhs, UniversalPrinter>((*this).rhs, os);
+        universal_print_2::<_, UniversalPrinter>((*this).rhs, os);
     }
 }
 
 impl<T: Copy> ComparisonBase<*mut T> {
     #[inline]
-    pub unsafe fn match_and_explain(this: *const Self, lhs: *mut T, p2: *mut ostream) -> bool {
-        rt::zeroed!(EqualToVoid).call_ptr::<T>(lhs, (*this).rhs)
-    }
-
-    #[inline]
     pub unsafe fn describe_to_ostream_3(this: *const Self, os: *mut ostream) {
         print_str(print_str(os, EqMatcher::<*mut T>::desc()), c" ".as_ptr());
-        universal_print_ptr::<*mut T, T>((*this).rhs, os);
+        universal_print_ptr((*this).rhs, os);
     }
 
     #[inline]
     pub unsafe fn describe_negation_to_ostream_3(this: *const Self, os: *mut ostream) {
         print_str(print_str(os, EqMatcher::<*mut T>::negated_desc()), c" ".as_ptr());
-        universal_print_ptr::<*mut T, T>((*this).rhs, os);
+        universal_print_ptr((*this).rhs, os);
     }
 }
 
-impl<T: Copy> ComparisonBase<TNode<T>> {
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn match_and_explain(this: *const Self, lhs: *mut Node, p2: *mut ostream) -> bool {
-        rt::zeroed!(EqualToVoid).call_t_node::<T>(lhs, (*this).rhs)
-    }
+pub trait Call<T, U, _T1, _T2>: Sized {
+    unsafe fn call(this: EqualToVoid, __t: T, __u: U) -> bool;
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<EmbedderStackState> as MatchAndExplain<EmbedderStackState>: match_and_explain(this: *const Self, lhs: EmbedderStackState, p2: *mut ostream) -> bool = ComparisonBase::<EmbedderStackState>::match_and_explain);
+rt::forward!(ComparisonBase<*const i8> as DescribeTo_2: describe_to(this: *const Self, os: *mut ostream) = Self::describe_to_str);
 #[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<f64> as MatchAndExplain<f64>: match_and_explain(this: *const Self, lhs: f64, p2: *mut ostream) -> bool = ComparisonBase::<f64>::match_and_explain);
+rt::forward!(ComparisonBase<f64> as DescribeTo_2: describe_to(this: *const Self, os: *mut ostream) = Self::describe_to_f64);
 #[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<f32> as MatchAndExplain<f32>: match_and_explain(this: *const Self, lhs: f32, p2: *mut ostream) -> bool = ComparisonBase::<f32>::match_and_explain);
-#[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<i32> as MatchAndExplain<i32>: match_and_explain(this: *const Self, lhs: i32, p2: *mut ostream) -> bool = ComparisonBase::<i32>::match_and_explain);
-#[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<isize> as MatchAndExplain<isize>: match_and_explain(this: *const Self, lhs: isize, p2: *mut ostream) -> bool = ComparisonBase::<isize>::match_and_explain);
-#[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<pair<UseCounterFeature, i32>> as MatchAndExplain<pair<UseCounterFeature, i32>>: match_and_explain(this: *const Self, lhs: pair<UseCounterFeature, i32>, p2: *mut ostream) -> bool = ComparisonBase::<pair<UseCounterFeature, i32>>::match_and_explain);
-rt::forward!(ComparisonBase<string> as MatchAndExplain<string_view>: match_and_explain(this: *const Self, lhs: string_view, p2: *mut ostream) -> bool = ComparisonBase::<string>::match_and_explain_string);
-#[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<u8> as MatchAndExplain<u8>: match_and_explain(this: *const Self, lhs: u8, p2: *mut ostream) -> bool = ComparisonBase::<u8>::match_and_explain);
-#[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<u32> as MatchAndExplain<u32>: match_and_explain(this: *const Self, lhs: u32, p2: *mut ostream) -> bool = ComparisonBase::<u32>::match_and_explain);
-#[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<u32> as MatchAndExplain<usize>: match_and_explain(this: *const Self, lhs: usize, p2: *mut ostream) -> bool = ComparisonBase::<u32>::match_and_explain_u32);
-#[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<usize> as MatchAndExplain<usize>: match_and_explain(this: *const Self, lhs: usize, p2: *mut ostream) -> bool = ComparisonBase::<usize>::match_and_explain);
-#[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<u16> as MatchAndExplain<u16>: match_and_explain(this: *const Self, lhs: u16, p2: *mut ostream) -> bool = ComparisonBase::<u16>::match_and_explain);
-
-impl<T: Copy> MatchAndExplain<*mut T> for ComparisonBase<*mut T> {
-    #[inline(always)]
-    unsafe fn match_and_explain(this: *const Self, lhs: *mut T, p2: *mut ostream) -> bool {
-        ComparisonBase::<*mut T>::match_and_explain(this, lhs, p2)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<Handle<HeapObject>> as MatchAndExplain<Handle<HeapObject>>: match_and_explain(this: *const Self, lhs: Handle<HeapObject>, p2: *mut ostream) -> bool = ComparisonBase::<Handle<HeapObject>>::match_and_explain);
-#[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<MachineRepresentation> as MatchAndExplain<MachineRepresentation>: match_and_explain(this: *const Self, lhs: MachineRepresentation, p2: *mut ostream) -> bool = ComparisonBase::<MachineRepresentation>::match_and_explain);
-#[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<MachineType> as MatchAndExplain<MachineType>: match_and_explain(this: *const Self, lhs: MachineType, p2: *mut ostream) -> bool = ComparisonBase::<MachineType>::match_and_explain);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> MatchAndExplain<*mut Node> for ComparisonBase<TNode<T>> {
-    #[inline(always)]
-    unsafe fn match_and_explain(this: *const Self, lhs: *mut Node, p2: *mut ostream) -> bool {
-        ComparisonBase::<TNode<T>>::match_and_explain(this, lhs, p2)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<TryAbortResult> as MatchAndExplain<TryAbortResult>: match_and_explain(this: *const Self, lhs: TryAbortResult, p2: *mut ostream) -> bool = ComparisonBase::<TryAbortResult>::match_and_explain);
-#[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<NumberOperationHint> as MatchAndExplain<NumberOperationHint>: match_and_explain(this: *const Self, lhs: NumberOperationHint, p2: *mut ostream) -> bool = ComparisonBase::<NumberOperationHint>::match_and_explain);
-#[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<*const i8> as DescribeTo_2: describe_to(this: *const Self, os: *mut ostream) = ComparisonBase::<*const i8>::describe_to_str);
-#[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<f64> as DescribeTo_2: describe_to(this: *const Self, os: *mut ostream) = ComparisonBase::<f64>::describe_to_f64);
-#[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<f32> as DescribeTo_2: describe_to(this: *const Self, os: *mut ostream) = ComparisonBase::<f32>::describe_to_f32);
+rt::forward!(ComparisonBase<f32> as DescribeTo_2: describe_to(this: *const Self, os: *mut ostream) = Self::describe_to_f32);
 
 impl<T: Copy> DescribeTo_2 for ComparisonBase<*mut T> {
     #[inline(always)]
@@ -3336,11 +3044,11 @@ impl<T: Copy> DescribeTo_2 for ComparisonBase<TNode<T>> {
 rt::forward!(ComparisonBase<NumberOperationHint> as DescribeTo_2: describe_to(this: *const Self, os: *mut ostream) = Self::describe_to);
 rt::forward!(ComparisonBase<StoreRepresentation> as DescribeTo_2: describe_to(this: *const Self, os: *mut ostream) = Self::describe_to);
 #[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<*const i8> as DescribeNegationTo: describe_negation_to(this: *const Self, os: *mut ostream) = ComparisonBase::<*const i8>::describe_negation_to_str);
+rt::forward!(ComparisonBase<*const i8> as DescribeNegationTo: describe_negation_to(this: *const Self, os: *mut ostream) = Self::describe_negation_to_str);
 #[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<f64> as DescribeNegationTo: describe_negation_to(this: *const Self, os: *mut ostream) = ComparisonBase::<f64>::describe_negation_to_f64);
+rt::forward!(ComparisonBase<f64> as DescribeNegationTo: describe_negation_to(this: *const Self, os: *mut ostream) = Self::describe_negation_to_f64);
 #[cfg(feature = "unittests")]
-rt::forward!(ComparisonBase<f32> as DescribeNegationTo: describe_negation_to(this: *const Self, os: *mut ostream) = ComparisonBase::<f32>::describe_negation_to_f32);
+rt::forward!(ComparisonBase<f32> as DescribeNegationTo: describe_negation_to(this: *const Self, os: *mut ostream) = Self::describe_negation_to_f32);
 
 impl<T: Copy> DescribeNegationTo for ComparisonBase<*mut T> {
     #[inline(always)]
@@ -3369,25 +3077,14 @@ pub struct EqMatcher<Rhs> {
     pub base: ComparisonBase<Rhs>,
 }
 
-impl EqMatcher<string> {
-    #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { base: ComparisonBase::<string>::new_move(other as *mut ComparisonBase<string>) }
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ComparisonBase::<string>::destroy(this as *mut ComparisonBase<string>); }
-
-    #[inline]
-    pub unsafe fn from_string(rhs: *const string) -> Self { Self { base: ComparisonBase::<string>::from_string(rhs) } }
-}
-
-rt::forward!(EqMatcher<string> as NewWithZone<*mut EqMatcher<string>, (), false, (), (), false>: new(other: *mut Self) -> Self = EqMatcher::<string>::new_move);
-rt::forward!(EqMatcher<string> as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = EqMatcher::<string>::destroy);
+#[cfg(feature = "testing")]
+rt::forward!(EqMatcher<string> as NewWithZone<*mut EqMatcher<string>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+#[cfg(feature = "testing")]
+rt::forward!(EqMatcher<string> as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl<Rhs: Copy> EqMatcher<Rhs> {
     #[inline]
-    pub unsafe fn new(rhs: Rhs) -> Self { Self { base: ComparisonBase::<Rhs>::new(rhs) } }
+    pub unsafe fn new(rhs: Rhs) -> Self { Self { base: ComparisonBase::new(rhs) } }
 
     #[inline]
     pub unsafe fn desc() -> *const i8 { c"is equal to".as_ptr() }
@@ -3396,15 +3093,10 @@ impl<Rhs: Copy> EqMatcher<Rhs> {
     pub unsafe fn negated_desc() -> *const i8 { c"isn't equal to".as_ptr() }
 }
 
-impl rt::Destroy for EqMatcher<string> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut EqMatcher<string>) { EqMatcher::<string>::destroy(this) }
-}
-
 #[cfg(feature = "unittests")]
-rt::forward!(EqMatcher<*mut rt::c_void> as NewWithRhs<*mut rt::c_void>: new(rhs: *const *mut rt::c_void) -> Self = EqMatcher::<*mut rt::c_void>::from_mutrtcvoid);
+rt::forward!(EqMatcher<*mut rt::c_void> as NewWithRhs<*mut rt::c_void>: new(rhs: *const *mut rt::c_void) -> Self = Self::from_mutrtcvoid);
 #[cfg(feature = "unittests")]
-rt::forward!(EqMatcher<FieldAccess> as NewWithRhs<FieldAccess>: new(rhs: *const FieldAccess) -> Self = EqMatcher::<FieldAccess>::from_field_access);
+rt::forward!(EqMatcher<FieldAccess> as NewWithRhs<FieldAccess>: new(rhs: *const FieldAccess) -> Self = Self::from_field_access);
 
 /// Implements polymorphic matchers MatchesRegex(regex) and
 /// contains_regex(regex), which can be used as a Matcher<T> as long as
@@ -3421,11 +3113,11 @@ pub struct MatchesRegexMatcher {
 impl MatchesRegexMatcher {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { regex: shared_ptr::<RE, *const RE>::new_copy((*other).regex), full_match: (*other).full_match }
+        Self { regex: shared_ptr::new_copy((*other).regex), full_match: (*other).full_match }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { shared_ptr::<RE, *const RE>::destroy(&raw mut (*this).regex); }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).regex); }
 }
 
 #[cfg(feature = "unittests")]
@@ -3438,11 +3130,9 @@ impl MatchesRegexMatcher {
     #[inline]
     pub unsafe fn new(regex: *const RE, full_match: bool) -> Self {
         Self {
-            regex: shared_ptr::<RE, *const RE>::with_p::<
-                UniquePtrDefaultDelete<RE>,
-                RE,
-                shared_ptr_shared_ptr_default_delete<RE, RE>,
-            >(regex),
+            regex: shared_ptr::with_ptr::<RE, UniquePtrDefaultDelete<RE>, shared_ptr_shared_ptr_default_delete<RE, RE>>(
+                regex,
+            ),
             full_match,
         }
     }
@@ -3454,7 +3144,7 @@ impl MatchesRegexMatcher {
             c" regular expression ".as_ptr(),
         );
         UniversalPrinter::print_string(
-            &rt::scoped(string::with_s(RE::pattern((*this).regex.arrow()), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(RE::pattern((*this).regex.arrow()), rt::zeroed!(allocator<i8>))).0,
             os,
         );
     }
@@ -3469,7 +3159,7 @@ impl MatchesRegexMatcher {
             c" regular expression ".as_ptr(),
         );
         UniversalPrinter::print_string(
-            &rt::scoped(string::with_s(RE::pattern((*this).regex.arrow()), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(RE::pattern((*this).regex.arrow()), rt::zeroed!(allocator<i8>))).0,
             os,
         );
     }
@@ -3497,7 +3187,7 @@ pub trait NewWithRhs<Rhs>: Sized {
 /// Note: if the parameter of Eq() were declared as const T&, Eq("foo")
 /// wouldn't compile.
 #[inline]
-pub unsafe fn eq<T: Copy>(x: T) -> EqMatcher<T> { EqMatcher::<T>::new(x) }
+pub unsafe fn eq<T: Copy>(x: T) -> EqMatcher<T> { EqMatcher::new(x) }
 
 #[inline]
 pub unsafe fn eq_2<T: Copy>(x: T) -> EqMatcher<T>
@@ -3507,22 +3197,25 @@ where
     <EqMatcher<T> as NewWithRhs<T>>::new(&raw const x)
 }
 
-#[inline]
-pub unsafe fn eq_string(ret: *mut EqMatcher<string>, x: *mut string) { *ret = EqMatcher::<string>::from_string(x); }
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const EmbedderStackState, EmbedderStackState> as ConstructWithValueAndValue<EmbedderStackState>: construct(this: *mut Self, value: EmbedderStackState) = Self::construct_from_value);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const f64, f64> as ConstructWithValueAndValue<f64>: construct(this: *mut Self, value: f64) = Self::construct_from_value);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const i32, i32> as ConstructWithValueAndValue<i32>: construct(this: *mut Self, value: i32) = Self::construct_from_value);
+#[cfg(feature = "unittests")]
+rt::forward!(MatcherUseCounterFeature as ConstructWithValueAndValue<pair<UseCounterFeature, i32>>: construct(this: *mut Self, value: pair<UseCounterFeature, i32>) = Self::construct_from_value);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const u8, u8> as ConstructWithValueAndValue<u8>: construct(this: *mut Self, value: u8) = Self::construct_from_value);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const u16, u16> as ConstructWithValueAndValue<u16>: construct(this: *mut Self, value: u16) = Self::construct_from_value);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const *mut BasicBlock, *mut BasicBlock> as ConstructWithValueAndValue<*mut BasicBlock>: construct(this: *mut Self, value: *mut BasicBlock) = Self::construct_from_value);
+#[cfg(feature = "unittests")]
+rt::forward!(Matcher<*const *mut Node, *mut Node> as ConstructWithValueAndValue<*mut Node>: construct(this: *mut Self, value: *mut Node) = Self::construct_from_value);
 
-#[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const EmbedderStackState, EmbedderStackState> as ConstructWithValue<EmbedderStackState>: construct(this: *mut Self, value: EmbedderStackState) = Matcher::<*const EmbedderStackState, EmbedderStackState>::construct_from_value);
-#[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const f64, f64> as ConstructWithValue<f64>: construct(this: *mut Self, value: f64) = Matcher::<*const f64, f64>::construct_from_value);
-#[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const i32, i32> as ConstructWithValue<i32>: construct(this: *mut Self, value: i32) = Matcher::<*const i32, i32>::construct_from_value);
-#[cfg(feature = "unittests")]
-rt::forward!(MatcherUseCounterFeature as ConstructWithValue<pair<UseCounterFeature, i32>>: construct(this: *mut Self, value: pair<UseCounterFeature, i32>) = Self::construct_from_value);
-#[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const u8, u8> as ConstructWithValue<u8>: construct(this: *mut Self, value: u8) = Matcher::<*const u8, u8>::construct_from_value);
-#[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const u16, u16> as ConstructWithValue<u16>: construct(this: *mut Self, value: u16) = Matcher::<*const u16, u16>::construct_from_value);
-#[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const *mut BasicBlock, *mut BasicBlock> as ConstructWithValue<*mut BasicBlock>: construct(this: *mut Self, value: *mut BasicBlock) = Matcher::<*const *mut BasicBlock, *mut BasicBlock>::construct_from_value);
-#[cfg(feature = "unittests")]
-rt::forward!(Matcher<*const *mut Node, *mut Node> as ConstructWithValue<*mut Node>: construct(this: *mut Self, value: *mut Node) = Matcher::<*const *mut Node, *mut Node>::construct_from_value);
+#[cfg(feature = "libv8.so")]
+#[path = "../../../../../../embed/third_party/googletest/src/googletest/include/gtest/gtest_matchers.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

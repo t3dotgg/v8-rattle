@@ -10,7 +10,7 @@ use crate::gen_::tools::debug_helper::heap_constants_gen::{
     find_known_object_in_read_only_space,
 };
 use crate::lib::memory::allocator;
-use crate::lib::string::{add_copy, add_copy_copy_str, add_str_copy, add_str_string, string};
+use crate::lib::string::{add_str_copy, add_string, add_string_copy, add_string_string_copy, string};
 use crate::lib::vector::vector;
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::objects::instance_type::InstanceType;
@@ -25,7 +25,7 @@ pub struct KnownInstanceType {
 
 impl KnownInstanceType {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::<u16, allocator<u16>>::destroy(&raw mut (*this).types); }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).types); }
 }
 
 #[repr(i32)]
@@ -37,16 +37,14 @@ pub enum KnownInstanceTypeConfidence {
 
 impl KnownInstanceType {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { confidence: KnownInstanceTypeConfidence::Low, types: vector::<u16, allocator<u16>>::new() }
-    }
+    pub unsafe fn new() -> Self { Self { confidence: KnownInstanceTypeConfidence::Low, types: vector::new() } }
 
     #[inline]
     pub unsafe fn from_i32(type_: i32) -> Self {
         let mut this = Self::new();
         if type_ >= 0 {
             this.confidence = KnownInstanceTypeConfidence::High;
-            vector::<u16, allocator<u16>>::push_back_move(&raw mut this.types, type_ as InstanceType);
+            vector::push_back(&raw mut this.types, type_ as InstanceType);
         }
         this
     }
@@ -97,16 +95,16 @@ pub unsafe fn find_known_object(ret: *mut string, address: usize, heap_addresses
                 rt::temp!(t, string);
                 rt::temp!(t_3, string);
                 rt::temp!(t_2, string);
-                add_copy(
+                add_string_string_copy(
                     t_2.p(),
                     {
-                        add_str_string(
+                        add_string(
                             t_3.p(),
                             {
                                 if string::empty(ret) {
-                                    *t.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                                    *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                                 } else {
-                                    add_copy_copy_str(t.p(), ret, c", ".as_ptr());
+                                    add_string_copy(t.p(), ret, c", ".as_ptr());
                                 }
                                 t.live()
                             },
@@ -127,16 +125,16 @@ pub unsafe fn find_known_object(ret: *mut string, address: usize, heap_addresses
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
-                add_copy(
+                add_string_string_copy(
                     t_3.p(),
                     {
-                        add_str_string(
+                        add_string(
                             t_2.p(),
                             {
                                 if string::empty(ret) {
-                                    *t.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                                    *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                                 } else {
-                                    add_copy_copy_str(t.p(), ret, c", ".as_ptr());
+                                    add_string_copy(t.p(), ret, c", ".as_ptr());
                                 }
                                 t.live()
                             },
@@ -181,19 +179,19 @@ pub unsafe fn find_known_map_instance_types(
     if (*heap_addresses).map_space_first_page == 0 {
         let sub_result = find_known_map_instance_type_in_map_space(offset_in_page);
         if sub_result >= 0 {
-            vector::<u16, allocator<u16>>::push_back_move(&raw mut (*ret).types, sub_result as InstanceType);
+            vector::push_back(&raw mut (*ret).types, sub_result as InstanceType);
         }
     }
     if (*heap_addresses).old_space_first_page == 0 {
         let sub_result = find_known_map_instance_type_in_old_space(offset_in_page);
         if sub_result >= 0 {
-            vector::<u16, allocator<u16>>::push_back_move(&raw mut (*ret).types, sub_result as InstanceType);
+            vector::push_back(&raw mut (*ret).types, sub_result as InstanceType);
         }
     }
     if (*heap_addresses).read_only_space_first_page == 0 {
         let sub_result = find_known_map_instance_type_in_read_only_space(offset_in_page);
         if sub_result >= 0 {
-            vector::<u16, allocator<u16>>::push_back_move(&raw mut (*ret).types, sub_result as InstanceType);
+            vector::push_back(&raw mut (*ret).types, sub_result as InstanceType);
         }
     }
     core::mem::forget(_result);

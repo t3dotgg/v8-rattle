@@ -4,13 +4,14 @@
 //
 // From src/compiler/backend/x64/code-generator-x64.cc
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::copies::src::base::overflowing_math::negate_with_wraparound;
 use crate::include::v8_internal::{
     CppHeapPointerTagRange, KB, TRUSTED_POINTER_HANDLE_SHIFT, TRUSTED_POINTER_TABLE_ENTRY_SIZE_LOG2,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::algorithm::all_of_u32;
+use crate::lib::algorithm::all_of;
 use crate::lib::atomic::{MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, memory_order_};
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::source_location::{SOURCE_LOCATION_IMPL_77_VALUE, SOURCE_LOCATION_IMPL_856_VALUE, source_location};
@@ -24,7 +25,7 @@ use crate::src::base::bit_field::{
 };
 use crate::src::base::build_config::RETURN_ADDRESS_STACK_SLOT_COUNT;
 use crate::src::base::flags::Flags;
-use crate::src::base::iterator::reversed;
+use crate::src::base::iterator::reversed_reg_list_base;
 use crate::src::base::logging::{check, check_le, unimplemented, unreachable, v8_fatal};
 use crate::src::base::macros::{bit_cast, make_uint64};
 use crate::src::base::strong_alias::SharedFlag;
@@ -95,13 +96,13 @@ use crate::src::execution::isolate_data_fields::IsolateFieldId;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles::Handle;
 use crate::src::heap::memory_chunk::MemoryChunk;
-use crate::src::objects::casting::try_cast_heap_object_handle;
+use crate::src::objects::casting::try_cast_handle;
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::objects::CastTraitsJSFunction;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
+use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::roots::roots::{RootIndex, RootsTable};
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::sandbox::code_sandboxing_mode::CodeSandboxingMode;
@@ -117,6 +118,8 @@ use crate::src::wasm::wasm_linkage::{FP_PARAM_REGISTERS, GP_PARAM_REGISTERS};
 use crate::src::zone::zone::{ConstructWithGen, Zone, ZoneObject};
 use crate::src::zone::zone_containers::{ZoneDeque, ZoneVector};
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{src::codegen::register::are_aliased, src::copies::base::macros::is_aligned_i32_i32};
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -246,12 +249,14 @@ impl X64OperandConverter {
             ) as i32);
         }
         if matches!(constant.type_(), ConstantType::Float64) {
+            rt::dcheck!(0 == Constant::to_float64(&raw const constant).as_uint64());
             return Immediate::new(0);
         }
         Immediate::with_rmode(constant.to_int32(), constant.rmode())
     }
 
     #[inline]
+    // DCHECK(op->is_stack_slot() || op->is_fp_stack_slot());
     pub unsafe fn to_operand(this: *mut Self, op: *mut InstructionOperand, extra: i32) -> Operand {
         Self::slot_to_operand(this, (*AllocatedOperand::cast_mut(op)).base.index(), extra)
     }
@@ -284,6 +289,7 @@ impl X64OperandConverter {
         const { assert!(2 == ScaleFactor::Times4 as i32) };
         const { assert!(3 == ScaleFactor::Times8 as i32) };
         let scale = mode as i32 - one as i32;
+        rt::dcheck!(scale >= 0 && scale < 4);
         ScaleFactor::from_raw(scale as i8)
     }
 
@@ -479,6 +485,7 @@ impl AlignStackForOutOfLineCallScope {
     #[inline]
     pub unsafe fn new(masm: *mut MacroAssembler, needs_padding: bool) -> Self {
         let this = Self { masm, needs_padding };
+        rt::dcheck!(!this.needs_padding);
         if this.needs_padding {
             MacroAssembler::allocate_stack_space_i32(this.masm, SYSTEM_POINTER_SIZE);
         }
@@ -488,7 +495,7 @@ impl AlignStackForOutOfLineCallScope {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         if (*this).needs_padding {
-            Assembler::addq::<Register, Immediate>(
+            Assembler::addq_immediate_register(
                 (*this).masm as *mut Assembler,
                 RSP,
                 Immediate::new(SYSTEM_POINTER_SIZE),
@@ -546,7 +553,7 @@ pub struct OutOfLineLoadFloat32NaNVtable {
 pub static OUT_OF_LINE_LOAD_FLOAT32_NAN_VTABLE: rt::Const<(rt::VTable<OutOfLineLoadFloat32NaNVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OutOfLineLoadFloat32NaNVtable {
             destroy: OutOfLineLoadFloat32NaN::destroy,
             delete: |p0| unsafe {
@@ -603,7 +610,7 @@ pub struct OutOfLineLoadFloat64NaNVtable {
 pub static OUT_OF_LINE_LOAD_FLOAT64_NAN_VTABLE: rt::Const<(rt::VTable<OutOfLineLoadFloat64NaNVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OutOfLineLoadFloat64NaNVtable {
             destroy: OutOfLineLoadFloat64NaN::destroy,
             delete: |p0| unsafe {
@@ -673,7 +680,7 @@ impl OutOfLineTruncateDoubleToI {
             AssemblerBase::pc_offset(OutOfLineCode::masm(this as *mut OutOfLineCode) as *const AssemblerBase),
             (*this).stack_space,
         );
-        SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
+        SharedMacroAssemblerBase::movsd::<Operand, _>(
             OutOfLineCode::masm(this as *mut OutOfLineCode) as *mut SharedMacroAssemblerBase,
             {
                 rt::local!(v = Operand::construct(RSP, 0));
@@ -695,7 +702,7 @@ impl OutOfLineTruncateDoubleToI {
             // the call to be generated asynchronously.
             MacroAssembler::call_builtin(OutOfLineCode::masm(this as *mut OutOfLineCode), builtin::DoubleToI);
         }
-        Assembler::movl::<Register, Operand>(
+        Assembler::movl::<_, Operand>(
             OutOfLineCode::masm(this as *mut OutOfLineCode) as *mut Assembler,
             (*this).result,
             {
@@ -703,7 +710,7 @@ impl OutOfLineTruncateDoubleToI {
                 *v
             },
         );
-        Assembler::addq::<Register, Immediate>(
+        Assembler::addq_immediate_register(
             OutOfLineCode::masm(this as *mut OutOfLineCode) as *mut Assembler,
             RSP,
             Immediate::new((*this).stack_space),
@@ -727,7 +734,7 @@ pub struct OutOfLineTruncateDoubleToIVtable {
 pub static OUT_OF_LINE_TRUNCATE_DOUBLE_TO_I_VTABLE: rt::Const<(rt::VTable<OutOfLineTruncateDoubleToIVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OutOfLineTruncateDoubleToIVtable {
             destroy: OutOfLineTruncateDoubleToI::destroy,
             delete: |p0| unsafe {
@@ -783,6 +790,8 @@ impl OutOfLineRecordWrite {
         (*this).zone = CodeGenerator::zone(gen_);
         (*this).trusted_pointer_tag = trusted_pointer_tag;
         (*this).needs_stack_padding = call_alignment_padding_slots(CodeGenerator::frame_access_state(gen_), 0) != 0;
+        rt::dcheck!(!are_aliased(object, scratch0, scratch1));
+        rt::dcheck!(!are_aliased(value, scratch0, scratch1));
     }
 
     #[inline]
@@ -803,7 +812,7 @@ impl OutOfLineRecordWrite {
                 OutOfLineCode::masm(this as *mut OutOfLineCode),
                 (*this).value,
                 (*this).scratch0,
-                MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING_MASK.to_usize() as i32,
+                MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING_MASK.to_mask_type() as i32,
                 Condition::ZERO,
                 OutOfLineCode::exit(this as *mut OutOfLineCode),
                 LabelDistance::Far,
@@ -882,7 +891,7 @@ pub struct OutOfLineRecordWriteVtable {
 pub static OUT_OF_LINE_RECORD_WRITE_VTABLE: rt::Const<(rt::VTable<OutOfLineRecordWriteVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OutOfLineRecordWriteVtable {
             destroy: OutOfLineRecordWrite::destroy,
             delete: |p0| unsafe {
@@ -970,7 +979,7 @@ pub static OUT_OF_LINE_VERIFY_SKIPPED_WRITE_BARRIER_VTABLE: rt::Const<(
     rt::VTable<OutOfLineVerifySkippedWriteBarrierVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OutOfLineVerifySkippedWriteBarrierVtable {
         destroy: OutOfLineVerifySkippedWriteBarrier::destroy,
         delete: |p0| unsafe {
@@ -1038,7 +1047,7 @@ pub static OUT_OF_LINE_VERIFY_SKIPPED_TRUSTED_WRITE_BARRIER_VTABLE: rt::Const<(
     rt::VTable<OutOfLineVerifySkippedTrustedWriteBarrierVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OutOfLineVerifySkippedTrustedWriteBarrierVtable {
         destroy: OutOfLineVerifySkippedTrustedWriteBarrier::destroy,
         delete: |p0| unsafe {
@@ -1066,10 +1075,10 @@ pub unsafe fn emit_store<const ORDER: u32>(
                 Assembler::movw_operand(masm as *mut Assembler, operand, value);
             }
             MachineRepresentation::Word32 => {
-                Assembler::movl::<Operand, Register>(masm as *mut Assembler, operand, value);
+                Assembler::movl(masm as *mut Assembler, operand, value);
             }
             MachineRepresentation::Word64 => {
-                Assembler::movq::<Operand, Register>(masm as *mut Assembler, operand, value);
+                Assembler::movq_register(masm as *mut Assembler, operand, value);
             }
             MachineRepresentation::Tagged => {
                 MacroAssembler::store_tagged_field_register(masm, operand, value);
@@ -1086,29 +1095,30 @@ pub unsafe fn emit_store<const ORDER: u32>(
         }
         return store_instr_offset;
     }
+    // DCHECK_EQ(order, std::memory_order_seq_cst);
     match rep {
         MachineRepresentation::Word8 => {
-            Assembler::movq::<Register, Register>(masm as *mut Assembler, SCRATCH_REGISTER, value);
+            Assembler::movq(masm as *mut Assembler, SCRATCH_REGISTER, value);
             store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
             Assembler::xchgb(masm as *mut Assembler, SCRATCH_REGISTER, operand);
         }
         MachineRepresentation::Word16 => {
-            Assembler::movq::<Register, Register>(masm as *mut Assembler, SCRATCH_REGISTER, value);
+            Assembler::movq(masm as *mut Assembler, SCRATCH_REGISTER, value);
             store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
             Assembler::xchgw(masm as *mut Assembler, SCRATCH_REGISTER, operand);
         }
         MachineRepresentation::Word32 => {
-            Assembler::movq::<Register, Register>(masm as *mut Assembler, SCRATCH_REGISTER, value);
+            Assembler::movq(masm as *mut Assembler, SCRATCH_REGISTER, value);
             store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
             Assembler::xchgl(masm as *mut Assembler, SCRATCH_REGISTER, operand);
         }
         MachineRepresentation::Word64 => {
-            Assembler::movq::<Register, Register>(masm as *mut Assembler, SCRATCH_REGISTER, value);
+            Assembler::movq(masm as *mut Assembler, SCRATCH_REGISTER, value);
             store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
-            Assembler::xchgq::<Operand>(masm as *mut Assembler, SCRATCH_REGISTER, operand);
+            Assembler::xchgq(masm as *mut Assembler, SCRATCH_REGISTER, operand);
         }
         MachineRepresentation::Tagged => {
-            Assembler::movl::<Register, Register>(masm as *mut Assembler, SCRATCH_REGISTER, value);
+            Assembler::movl(masm as *mut Assembler, SCRATCH_REGISTER, value);
             store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
             Assembler::xchgl(masm as *mut Assembler, SCRATCH_REGISTER, operand);
         }
@@ -1141,10 +1151,10 @@ pub unsafe fn emit_store_immediate(
             Assembler::movw_operand_immediate(masm as *mut Assembler, operand, value);
         }
         MachineRepresentation::Word32 => {
-            Assembler::movl::<Operand, Immediate>(masm as *mut Assembler, operand, value);
+            Assembler::movl(masm as *mut Assembler, operand, value);
         }
         MachineRepresentation::Word64 => {
-            Assembler::movq::<Operand, Immediate>(masm as *mut Assembler, operand, value);
+            Assembler::movq_immediate_operand(masm as *mut Assembler, operand, value);
         }
         MachineRepresentation::Tagged => {
             MacroAssembler::store_tagged_field(masm, operand, value);
@@ -1219,7 +1229,7 @@ pub struct WasmOutOfLineTrapVtable {
 pub static WASM_OUT_OF_LINE_TRAP_VTABLE: rt::Const<(rt::VTable<WasmOutOfLineTrapVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmOutOfLineTrapVtable {
             destroy: WasmOutOfLineTrap::destroy,
             delete: |p0| unsafe {
@@ -1247,7 +1257,7 @@ pub trait EmitStore<T, const ORDER: u32>: Sized {
     unsafe fn emit_store(masm: *mut MacroAssembler, operand: Operand, value: T, rep: MachineRepresentation) -> i32;
 }
 
-pub unsafe fn emit_tsan_aware_store<ValueT: Copy, const ORDER: u32>(
+pub unsafe fn emit_tsan_aware_store<const ORDER: u32, ValueT: Copy>(
     zone: *mut Zone,
     codegen: *mut CodeGenerator,
     masm: *mut MacroAssembler,
@@ -1260,6 +1270,8 @@ pub unsafe fn emit_tsan_aware_store<ValueT: Copy, const ORDER: u32>(
 ) where
     *mut MacroAssembler: EmitStore<ValueT, ORDER>,
 {
+    // DCHECK(order == std::memory_order_relaxed || order == std::memory_order_seq_cst || order ==
+    //     std::memory_order_release);
     let store_instr_off = <*mut MacroAssembler as EmitStore<ValueT, ORDER>>::emit_store(masm, operand, value, rep);
     if Instruction::has_memory_access_mode(instr) {
         record_trap_info_if_needed(zone, codegen, Instruction::opcode(instr), instr, store_instr_off);
@@ -1279,7 +1291,7 @@ pub unsafe fn emit_tsan_aware_store_register(
     mut order: optional<u8>,
 ) {
     if !order.base.base.base.base.base.has_value() {
-        emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
+        emit_tsan_aware_store::<{ memory_order_::RELAXED }, _>(
             zone,
             codegen,
             masm,
@@ -1292,9 +1304,9 @@ pub unsafe fn emit_tsan_aware_store_register(
         );
         return;
     }
-    match *optional::<u8>::value_mut(&raw mut order) {
+    match *optional::value_mut(&raw mut order) {
         atomic_memory_order::ACQ_REL => {
-            emit_tsan_aware_store::<Register, { memory_order_::RELEASE }>(
+            emit_tsan_aware_store::<{ memory_order_::RELEASE }, _>(
                 zone,
                 codegen,
                 masm,
@@ -1307,7 +1319,7 @@ pub unsafe fn emit_tsan_aware_store_register(
             );
         }
         atomic_memory_order::SEQ_CST => {
-            emit_tsan_aware_store::<Register, { memory_order_::SEQ_CST }>(
+            emit_tsan_aware_store::<{ memory_order_::SEQ_CST }, _>(
                 zone,
                 codegen,
                 masm,
@@ -1340,9 +1352,9 @@ pub unsafe fn emit_tsan_relaxed_load_ool_if_needed(
 macro_rules! assemble_simd_instr {
     ($this:expr, $dst_operand:expr, $index:expr, $instr:expr, $i:expr) => {
         if crate::src::compiler::backend::instruction::InstructionOperand::can_be_simd128_register(crate::src::compiler::backend::instruction::Instruction::input_at_mut($instr, $index)) {
-            crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::SharedMacroAssemblerBase::movdqu::<crate::src::codegen::x64::register_x64::XMMRegister, crate::src::codegen::x64::register_x64::XMMRegister>(crate::src::compiler::backend::code_generator::CodeGenerator::masm($this) as *mut crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::SharedMacroAssemblerBase, $dst_operand, crate::src::compiler::backend::code_generator_impl::InstructionOperandConverter::input_simd128_register(&raw mut $i.base, $index));
+            crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::SharedMacroAssemblerBase::movdqu(crate::src::compiler::backend::code_generator::CodeGenerator::masm($this) as *mut crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::SharedMacroAssemblerBase, $dst_operand, crate::src::compiler::backend::code_generator_impl::InstructionOperandConverter::input_simd128_register(&raw mut $i.base, $index));
         } else {
-            crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::SharedMacroAssemblerBase::movdqu::<crate::src::codegen::x64::register_x64::XMMRegister, crate::src::codegen::x64::assembler_x64::Operand>(crate::src::compiler::backend::code_generator::CodeGenerator::masm($this) as *mut crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::SharedMacroAssemblerBase, $dst_operand, crate::src::compiler::backend::x64::code_generator_x64::X64OperandConverter::input_operand(&raw mut $i, $index, 0));
+            crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::SharedMacroAssemblerBase::movdqu(crate::src::compiler::backend::code_generator::CodeGenerator::masm($this) as *mut crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::SharedMacroAssemblerBase, $dst_operand, crate::src::compiler::backend::x64::code_generator_x64::X64OperandConverter::input_operand(&raw mut $i, $index, 0));
         }
     };
 }
@@ -1351,9 +1363,9 @@ pub(crate) use assemble_simd_instr;
 macro_rules! assemble_simd_imm_instr {
     ($this:expr, $dst_operand:expr, $index:expr, $imm:expr, $instr:expr, $i:expr) => {
         if crate::src::compiler::backend::instruction::InstructionOperand::can_be_simd128_register(crate::src::compiler::backend::instruction::Instruction::input_at_mut($instr, $index)) {
-            crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::SharedMacroAssemblerBase::pshuflw::<crate::src::codegen::x64::register_x64::XMMRegister>(crate::src::compiler::backend::code_generator::CodeGenerator::masm($this) as *mut crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::SharedMacroAssemblerBase, $dst_operand, crate::src::compiler::backend::code_generator_impl::InstructionOperandConverter::input_simd128_register(&raw mut $i.base, $index), $imm);
+            crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::SharedMacroAssemblerBase::pshuflw(crate::src::compiler::backend::code_generator::CodeGenerator::masm($this) as *mut crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::SharedMacroAssemblerBase, $dst_operand, crate::src::compiler::backend::code_generator_impl::InstructionOperandConverter::input_simd128_register(&raw mut $i.base, $index), $imm);
         } else {
-            crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::SharedMacroAssemblerBase::pshuflw::<crate::src::codegen::x64::assembler_x64::Operand>(crate::src::compiler::backend::code_generator::CodeGenerator::masm($this) as *mut crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::SharedMacroAssemblerBase, $dst_operand, crate::src::compiler::backend::x64::code_generator_x64::X64OperandConverter::input_operand(&raw mut $i, $index, 0), $imm);
+            crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::SharedMacroAssemblerBase::pshuflw(crate::src::compiler::backend::code_generator::CodeGenerator::masm($this) as *mut crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::SharedMacroAssemblerBase, $dst_operand, crate::src::compiler::backend::x64::code_generator_x64::X64OperandConverter::input_operand(&raw mut $i, $index, 0), $imm);
         }
     };
 }
@@ -1391,7 +1403,7 @@ macro_rules! assemble_atomic_store {
             crate::src::compiler::backend::code_generator::CodeGenerator::determine_stub_call_mode($this),
             $rep,
             $instr,
-            crate::lib::optional::optional::<u8>::from_v_ref($order),
+            crate::lib::optional::optional::from_value_ref($order),
         );
     };
 }
@@ -1403,14 +1415,14 @@ impl CodeGenerator {
             &raw mut (*this).unwinding_info_writer,
             AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
         );
-        Assembler::movq::<Register, Register>(Self::masm(this) as *mut Assembler, RSP, RBP);
+        Assembler::movq(Self::masm(this) as *mut Assembler, RSP, RBP);
         Assembler::popq(Self::masm(this) as *mut Assembler, RBP);
     }
 
     /// Generates code to manipulate the stack in preparation for a tail call.
     pub unsafe fn assemble_prepare_tail_call(this: *mut Self) {
         if FrameAccessState::has_frame(Self::frame_access_state(this)) {
-            Assembler::movq::<Register, Operand>(Self::masm(this) as *mut Assembler, RBP, {
+            Assembler::movq_operand(Self::masm(this) as *mut Assembler, RBP, {
                 rt::local!(v = Operand::construct(RBP, 0));
                 *v
             });
@@ -1435,9 +1447,14 @@ pub unsafe fn adjust_stack_pointer_for_tail_call(
         // Thus we simply have reset the stack pointer register to its original
         // value before frame construction.
         // See also: assemble_construct_frame.
+        rt::dcheck!(!OptimizedCompilationInfo::is_osr(info));
+        // DCHECK(linkage->get_incoming_descriptor()->CalleeSavedRegisters().is_empty());
+        // DCHECK(linkage->get_incoming_descriptor()->callee_saved_fp_registers().is_empty());
+        rt::dcheck!(Frame::get_return_slot_count(FrameAccessState::frame(state)) == 0);
         Frame::get_total_frame_slot_count(FrameAccessState::frame(state))
             .wrapping_sub(RETURN_ADDRESS_STACK_SLOT_COUNT)
             .wrapping_mul(-1)
+    // DCHECK_LE(stack_slot_delta, 0);
     } else {
         let current_sp_offset = FrameAccessState::get_sp_to_fp_slot_count(state)
             .wrapping_add(CommonFrameConstants::FIXED_SLOT_COUNT_ABOVE_FP);
@@ -1447,7 +1464,7 @@ pub unsafe fn adjust_stack_pointer_for_tail_call(
         MacroAssembler::allocate_stack_space_i32(assembler, stack_slot_delta.wrapping_mul(SYSTEM_POINTER_SIZE));
         FrameAccessState::increase_sp_delta(state, stack_slot_delta);
     } else if allow_shrinkage && stack_slot_delta < 0 {
-        Assembler::addq::<Register, Immediate>(
+        Assembler::addq_immediate_register(
             assembler as *mut Assembler,
             RSP,
             Immediate::new(stack_slot_delta.wrapping_neg().wrapping_mul(SYSTEM_POINTER_SIZE)),
@@ -1471,10 +1488,10 @@ pub unsafe fn setup_simd256_immediate_in_register(
     reg: YMMRegister,
     scratch: XMMRegister,
 ) {
-    let is_splat = all_of_u32(imms, imms.add(8), move |v: u32| v == *imms.add(0));
+    let is_splat = all_of(imms, imms.add(8), move |v: u32| v == *imms.add(0));
     if is_splat {
         MacroAssembler::move_xmm_register_u32(assembler, scratch, *imms.add(0));
-        Assembler::vpbroadcastd::<XMMRegister>(assembler as *mut Assembler, reg, scratch);
+        Assembler::vpbroadcastd_xmm_register(assembler as *mut Assembler, reg, scratch);
     } else {
         MacroAssembler::move_xmm_register_usize_with_low(
             assembler,
@@ -1504,19 +1521,17 @@ impl CodeGenerator {
         let flags = Flags::<u32, u32, u32>::with_mask(Self::IMMEDIATE_PUSH | Self::SCALAR_PUSH);
         let mut pushes = ZoneVector::<*mut MoveOperands>::new(Self::zone(this));
         Self::get_push_compatible_moves(instr, flags, &raw mut pushes);
-        if !ZoneVector::<*mut MoveOperands>::empty(&raw const pushes)
-            && LocationOperand::cast_instruction_operand(MoveOperands::destination_mut(
-                *ZoneVector::<*mut MoveOperands>::back_mut(&raw mut pushes),
-            ))
+        if !ZoneVector::empty(&raw const pushes)
+            && LocationOperand::cast_instruction_operand(MoveOperands::destination_mut(*ZoneVector::back_mut(
+                &raw mut pushes,
+            )))
             .index()
             .wrapping_add(1)
                 == first_unused_slot_offset
         {
+            rt::dcheck!(!Instruction::has_call_descriptor_flag(instr, CallDescriptorFlag::IsTailCallForTierUp));
             let mut g = X64OperandConverter::new(this, instr);
-            for move_ in rt::values(
-                ZoneVector::<*mut MoveOperands>::begin_mut(&raw mut pushes),
-                ZoneVector::<*mut MoveOperands>::end_mut(&raw mut pushes),
-            ) {
+            for move_ in rt::values(ZoneVector::begin_mut(&raw mut pushes), ZoneVector::end_mut(&raw mut pushes)) {
                 let destination_location =
                     LocationOperand::cast_instruction_operand(MoveOperands::destination_mut(move_));
                 let source = *MoveOperands::source_mut(move_);
@@ -1588,17 +1603,14 @@ impl CodeGenerator {
     /// Check that {JAVA_SCRIPT_CALL_CODE_START_REGISTER} is correct.
     pub unsafe fn assemble_code_start_register_check(this: *mut Self) {
         MacroAssembler::compute_code_start_address(Self::masm(this), RBX);
-        Assembler::cmpq::<Register, Register>(
-            Self::masm(this) as *mut Assembler,
-            RBX,
-            JAVA_SCRIPT_CALL_CODE_START_REGISTER,
-        );
+        Assembler::cmpq(Self::masm(this) as *mut Assembler, RBX, JAVA_SCRIPT_CALL_CODE_START_REGISTER);
     }
 
     /// Generates code to check whether the {JAVA_SCRIPT_CALL_DISPATCH_HANDLE_REGISTER}
     /// references a valid entry compatible with this code.
     /// Check that {JAVA_SCRIPT_CALL_DISPATCH_HANDLE_REGISTER} is correct.
     pub unsafe fn assemble_dispatch_handle_register_check(this: *mut Self) {
+        rt::dcheck!(CallDescriptor::is_js_function_call(Linkage::get_incoming_descriptor(Self::linkage(this))));
         if !true {
             return;
         }
@@ -1618,11 +1630,7 @@ impl CodeGenerator {
             RBX,
             JAVA_SCRIPT_CALL_DISPATCH_HANDLE_REGISTER,
         );
-        Assembler::cmpl::<Register, Immediate>(
-            Self::masm(this) as *mut Assembler,
-            RBX,
-            Immediate::new((*this).parameter_count as i32),
-        );
+        Assembler::cmpl(Self::masm(this) as *mut Assembler, RBX, Immediate::new((*this).parameter_count as i32));
     }
 
     pub unsafe fn assert_not_deoptimized(this: *mut Self) {
@@ -1665,7 +1673,7 @@ pub unsafe fn make_shared_base_tsan_argument(
     instr: *mut Instruction,
     i: *mut X64OperandConverter,
 ) -> optional<SharedBaseTsanArgument> {
-    if !*SharedFlag::to_bool(&Instruction::shared_base(instr)) {
+    if !*SharedFlag::to_ref(&Instruction::shared_base(instr)) {
         return optional::new();
     }
     // For those two modes, the cage base is used as a base for the load, and the
@@ -1674,7 +1682,7 @@ pub unsafe fn make_shared_base_tsan_argument(
     // to the builtin.
     let must_decompress_pointer = matches!(Instruction::addressing_mode(instr), AddressingMode::Mode_MCR)
         || matches!(Instruction::addressing_mode(instr), AddressingMode::Mode_MCRI);
-    optional::from_v(SharedBaseTsanArgument {
+    optional::from_value(SharedBaseTsanArgument {
         reg: (*i).base.input_register(0),
         must_decompress_reg: must_decompress_pointer,
     })
@@ -1696,7 +1704,7 @@ impl CodeGenerator {
                 // Transform setcc + movzxbl into xorl + setcc to avoid register stall and
                 // encode one byte shorter.
                 let reg = i.base.output_register(Instruction::output_count(instr).wrapping_sub(1));
-                Assembler::xorl_register::<Register>(Self::masm(this) as *mut Assembler, reg, reg);
+                Assembler::xorl_register(Self::masm(this) as *mut Assembler, reg, reg);
             }
         }
         match arch_opcode {
@@ -1732,6 +1740,8 @@ impl CodeGenerator {
                     MacroAssembler::call_code(Self::masm(this), code, RelocInfoMode::CODE_TARGET);
                 } else {
                     let reg = i.base.input_register(0);
+                    // DCHECK_IMPLIES(instr->has_call_descriptor_flag(CallDescriptor::FixedTargetRegister), reg ==
+                    //     JAVA_SCRIPT_CALL_CODE_START_REGISTER);
                     MacroAssembler::load_code_instruction_start(Self::masm(this), reg, reg, tag);
                     Assembler::call_register(Self::masm(this) as *mut Assembler, reg);
                 }
@@ -1741,6 +1751,7 @@ impl CodeGenerator {
                 MacroAssembler::switch_sandboxing_mode_after_call_if_needed(Self::masm(this), previous_sandboxing_mode);
             }
             ArchOpcode::ArchCallBuiltinPointer => {
+                rt::dcheck!(!has_immediate_input(instr, 0));
                 let builtin_index = i.base.input_register(0);
                 MacroAssembler::call_builtin_by_index(Self::masm(this), builtin_index);
                 Self::record_call_position(this, instr);
@@ -1751,6 +1762,7 @@ impl CodeGenerator {
                 if matches!(arch_opcode, ArchOpcode::ArchCallWasmFunction) {
                     // This should always use immediate inputs since we don't have a
                     // constant pool on this arch.
+                    rt::dcheck!(has_immediate_input(instr, 0));
                     let constant = i.base.to_constant(Instruction::input_at_mut(instr, 0));
                     let wasm_code = constant.to_int64() as usize;
                     if matches!(Self::determine_stub_call_mode(this), StubCallMode::CallWasmRuntimeStub) {
@@ -1759,6 +1771,7 @@ impl CodeGenerator {
                         MacroAssembler::call_usize(Self::masm(this), wasm_code, constant.rmode());
                     }
                 } else {
+                    rt::dcheck!(!has_immediate_input(instr, 0));
                     MacroAssembler::call_wasm_code_pointer(
                         Self::masm(this),
                         i.base.input_register(0),
@@ -1775,6 +1788,7 @@ impl CodeGenerator {
             }
             ArchOpcode::ArchTailCallWasm | ArchOpcode::ArchTailCallWasmIndirect => {
                 if matches!(arch_opcode, ArchOpcode::ArchTailCallWasm) {
+                    rt::dcheck!(has_immediate_input(instr, 0));
                     let constant = i.base.to_constant(Instruction::input_at_mut(instr, 0));
                     let wasm_code = constant.to_int64() as usize;
                     if matches!(Self::determine_stub_call_mode(this), StubCallMode::CallWasmRuntimeStub) {
@@ -1784,6 +1798,7 @@ impl CodeGenerator {
                         Assembler::jmp_register(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, false);
                     }
                 } else {
+                    rt::dcheck!(!has_immediate_input(instr, 0));
                     MacroAssembler::call_wasm_code_pointer(
                         Self::masm(this),
                         i.base.input_register(0),
@@ -1812,6 +1827,8 @@ impl CodeGenerator {
                     MacroAssembler::jump_code(Self::masm(this), code, RelocInfoMode::CODE_TARGET);
                 } else {
                     let reg = i.base.input_register(0);
+                    // DCHECK_IMPLIES(instr->has_call_descriptor_flag(CallDescriptor::FixedTargetRegister), reg ==
+                    //     JAVA_SCRIPT_CALL_CODE_START_REGISTER);
                     MacroAssembler::load_code_instruction_start(Self::masm(this), reg, reg, tag);
                     Assembler::jmp_register(Self::masm(this) as *mut Assembler, reg, false);
                 }
@@ -1822,6 +1839,8 @@ impl CodeGenerator {
             ArchOpcode::ArchTailCallAddress => {
                 check!(!has_immediate_input(instr, 0), c"!HasImmediateInput(instr, 0)");
                 let reg = i.base.input_register(0);
+                // DCHECK_IMPLIES(instr->has_call_descriptor_flag(CallDescriptor::FixedTargetRegister), reg ==
+                //     JAVA_SCRIPT_CALL_CODE_START_REGISTER);
                 Assembler::jmp_register(Self::masm(this) as *mut Assembler, reg, false);
                 UnwindingInfoWriter::mark_block_will_exit(&raw mut (*this).unwinding_info_writer);
                 FrameAccessState::clear_sp_delta(Self::frame_access_state(this));
@@ -1841,7 +1860,7 @@ impl CodeGenerator {
                         RelocInfoMode::FULL_EMBEDDED_OBJECT,
                     );
                     let mut function = Handle::<JSFunction>::new();
-                    if try_cast_heap_object_handle::<JSFunction, CastTraitsJSFunction>(constant, &raw mut function) {
+                    if try_cast_handle::<_, _, TaggedHeapObject>(constant, &raw mut function) {
                         if SharedFunctionInfo::has_builtin_id(JSFunction::shared(function.arrow().arrow()).arrow()) {
                             let builtin =
                                 SharedFunctionInfo::builtin_id(JSFunction::shared(function.arrow().arrow()).arrow());
@@ -1880,9 +1899,9 @@ impl CodeGenerator {
                     }
                 } else {
                     let func = i.base.input_register(0);
-                    if FlagValues::DEBUG_CODE.to_bool() {
+                    if FlagValues::DEBUG_CODE.to_value() {
                         // Check the function's context matches the context argument.
-                        Assembler::cmp_tagged::<Register, Operand>(
+                        Assembler::cmp_tagged(
                             Self::masm(this) as *mut Assembler,
                             RSI,
                             field_operand(func, offset_of!(JSFunction, context) as i32),
@@ -1908,15 +1927,23 @@ impl CodeGenerator {
                     { <BitField<i32, 23, 9>>::MASK_I32 },
                     { BIT_FIELD_SHIFT_23 },
                 >(Instruction::opcode(instr)));
+                rt::dcheck!(matches!((*this).fp_mode, SaveFPRegsMode::Ignore | SaveFPRegsMode::Save));
                 // RETURN_REGISTER0 should have been saved before entering the stub.
                 let bytes = MacroAssembler::push_caller_saved(Self::masm(this), (*this).fp_mode, RETURN_REGISTER0);
+                rt::dcheck!(is_aligned_i32_i32(bytes, SYSTEM_POINTER_SIZE));
+                rt::dcheck!(0 == FrameAccessState::sp_delta(Self::frame_access_state(this)));
                 FrameAccessState::increase_sp_delta(Self::frame_access_state(this), bytes / SYSTEM_POINTER_SIZE);
+                rt::dcheck!(!(*this).caller_registers_saved);
                 (*this).caller_registers_saved = true;
             }
             ArchOpcode::ArchRestoreCallerRegisters => {
+                // DCHECK(fp_mode == static_cast<SaveFPRegsMode>(MiscField::decode(instr->opcode())));
+                rt::dcheck!(matches!((*this).fp_mode, SaveFPRegsMode::Ignore | SaveFPRegsMode::Save));
                 // Don't overwrite the returned value.
                 let bytes = MacroAssembler::pop_caller_saved(Self::masm(this), (*this).fp_mode, RETURN_REGISTER0);
                 FrameAccessState::increase_sp_delta(Self::frame_access_state(this), -(bytes / SYSTEM_POINTER_SIZE));
+                rt::dcheck!(0 == FrameAccessState::sp_delta(Self::frame_access_state(this)));
+                rt::dcheck!((*this).caller_registers_saved);
                 (*this).caller_registers_saved = false;
             }
             ArchOpcode::ArchPrepareTailCall => {
@@ -1944,7 +1971,7 @@ impl CodeGenerator {
                         SCRATCH_REGISTER,
                         Operand::new(&raw mut return_location, 0),
                     );
-                    Assembler::movq::<Operand, Register>(
+                    Assembler::movq_register(
                         Self::masm(this) as *mut Assembler,
                         {
                             rt::local!(v = Operand::construct(RBP, WasmExitFrameConstants::CALLING_PC_OFFSET));
@@ -1983,9 +2010,9 @@ impl CodeGenerator {
                 };
                 Self::record_safepoint(this, Instruction::reference_map(instr), pc_offset);
                 if Instruction::has_call_descriptor_flag(instr, CallDescriptorFlag::HasExceptionHandler) {
-                    ZoneVector::<CodeGeneratorHandlerInfo>::push_back(
+                    ZoneVector::push_back(
                         &raw mut (*this).handlers,
-                        &mut CodeGeneratorHandlerInfo { handler: std::ptr::null_mut::<Label>(), pc_offset },
+                        &mut CodeGeneratorHandlerInfo { handler: ptr::null_mut(), pc_offset },
                     );
                 }
                 if Instruction::has_call_descriptor_flag(instr, CallDescriptorFlag::NeedsFrameState) {
@@ -2025,13 +2052,14 @@ impl CodeGenerator {
             ArchOpcode::ArchComment => {
                 AssemblerBase::record_comment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string_view::from_s(
+                    string_view::from_value(
                         InstructionOperandConverter::input_int64(&raw mut i.base, 0) as usize as *const i8
                     ),
                     SourceLocation::new(),
                 );
             }
             ArchOpcode::ArchAbortCSADcheck => {
+                // DCHECK(i.input_register(0) == rdx);
                 {
                     // We don't actually want to generate a pile of code for this, so just
                     // claim there is a stack frame, without generating one.
@@ -2075,53 +2103,29 @@ impl CodeGenerator {
                 Self::assemble_return(this, Instruction::input_at_mut(instr, 0));
             }
             ArchOpcode::ArchFramePointer => {
-                Assembler::movq::<Register, Register>(
-                    Self::masm(this) as *mut Assembler,
-                    i.base.output_register(0),
-                    RBP,
-                );
+                Assembler::movq(Self::masm(this) as *mut Assembler, i.base.output_register(0), RBP);
             }
             ArchOpcode::ArchParentFramePointer => {
                 if FrameAccessState::has_frame(Self::frame_access_state(this)) {
-                    Assembler::movq::<Register, Operand>(
-                        Self::masm(this) as *mut Assembler,
-                        i.base.output_register(0),
-                        {
-                            rt::local!(v = Operand::construct(RBP, 0));
-                            *v
-                        },
-                    );
+                    Assembler::movq_operand(Self::masm(this) as *mut Assembler, i.base.output_register(0), {
+                        rt::local!(v = Operand::construct(RBP, 0));
+                        *v
+                    });
                 } else {
-                    Assembler::movq::<Register, Register>(
-                        Self::masm(this) as *mut Assembler,
-                        i.base.output_register(0),
-                        RBP,
-                    );
+                    Assembler::movq(Self::masm(this) as *mut Assembler, i.base.output_register(0), RBP);
                 }
             }
             ArchOpcode::ArchRootPointer => {
-                Assembler::movq::<Register, Register>(
-                    Self::masm(this) as *mut Assembler,
-                    i.base.output_register(0),
-                    ROOT_REGISTER,
-                );
+                Assembler::movq(Self::masm(this) as *mut Assembler, i.base.output_register(0), ROOT_REGISTER);
             }
             ArchOpcode::ArchStackPointer => {
-                Assembler::movq::<Register, Register>(
-                    Self::masm(this) as *mut Assembler,
-                    i.base.output_register(0),
-                    RSP,
-                );
+                Assembler::movq(Self::masm(this) as *mut Assembler, i.base.output_register(0), RSP);
             }
             ArchOpcode::ArchSetStackPointer => {
                 if InstructionOperand::is_register(Instruction::input_at_mut(instr, 0)) {
-                    Assembler::movq::<Register, Register>(
-                        Self::masm(this) as *mut Assembler,
-                        RSP,
-                        i.base.input_register(0),
-                    );
+                    Assembler::movq(Self::masm(this) as *mut Assembler, RSP, i.base.input_register(0));
                 } else {
-                    Assembler::movq::<Register, Operand>(
+                    Assembler::movq_operand(
                         Self::masm(this) as *mut Assembler,
                         RSP,
                         X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -2144,13 +2148,13 @@ impl CodeGenerator {
                 }
                 let value_index: usize = 0;
                 if has_addressing_mode(instr) {
-                    Assembler::cmpq::<Register, Operand>(
+                    Assembler::cmpq_register_operand(
                         Self::masm(this) as *mut Assembler,
                         lhs_register,
                         X64OperandConverter::memory_operand_usize(&raw mut i, value_index),
                     );
                 } else {
-                    Assembler::cmpq::<Register, Register>(
+                    Assembler::cmpq(
                         Self::masm(this) as *mut Assembler,
                         lhs_register,
                         i.base.input_register(value_index),
@@ -2178,7 +2182,7 @@ impl CodeGenerator {
                 // We use Cvttsd2siq instead of Cvttsd2si due to performance reasons. The
                 // use of Cvttsd2siq requires the movl below to avoid sign extension.
                 MacroAssembler::cvttsd2siq(Self::masm(this), result, input);
-                Assembler::cmpq::<Register, Immediate>(Self::masm(this) as *mut Assembler, result, Immediate::new(1));
+                Assembler::cmpq_register_immediate(Self::masm(this) as *mut Assembler, result, Immediate::new(1));
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
                     Condition::Overflow,
@@ -2186,7 +2190,7 @@ impl CodeGenerator {
                     LabelDistance::Far,
                 );
                 Assembler::bind(Self::masm(this) as *mut Assembler, OutOfLineCode::exit(ool as *mut OutOfLineCode));
-                Assembler::movl::<Register, Register>(Self::masm(this) as *mut Assembler, result, result);
+                Assembler::movl(Self::masm(this) as *mut Assembler, result, result);
             }
             // Fall through.
             ArchOpcode::ArchStoreWithWriteBarrier | ArchOpcode::ArchAtomicStoreWithWriteBarrier => {
@@ -2194,13 +2198,14 @@ impl CodeGenerator {
                 // here.
                 let mode = RecordWriteModeField::decode(Instruction::opcode(instr));
                 // Indirect pointer writes must use a different opcode.
+                rt::dcheck!(!matches!(mode, RecordWriteMode::ValueIsTrustedPointer));
                 let object = i.base.input_register(0);
                 let mut index: usize = 0;
                 let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                 let value = i.base.input_register(index);
                 let scratch0 = InstructionOperandConverter::temp_register(&raw mut i.base, 0);
                 let scratch1 = InstructionOperandConverter::temp_register(&raw mut i.base, 1);
-                if FlagValues::DEBUG_CODE.to_bool() {
+                if FlagValues::DEBUG_CODE.to_value() {
                     // Checking that |value| is not a cleared weakref: our write barrier
                     // does not support that for now.
                     MacroAssembler::cmp(Self::masm(this), value, CLEARED_WEAK_HEAP_OBJECT_LOWER32 as i32);
@@ -2232,6 +2237,7 @@ impl CodeGenerator {
                         optional::<u8>::from_nullopt_t_nullopt_t(NULLOPT),
                     );
                 } else {
+                    rt::dcheck!(matches!(arch_opcode, ArchOpcode::ArchAtomicStoreWithWriteBarrier));
                     let order = <BitField<AtomicMemoryOrder, 27, 1>>::decode::<
                         { <BitField<AtomicMemoryOrder, 27, 1>>::MASK_ATOMIC_MEMORY_ORDER },
                         { BIT_FIELD_SHIFT_27 },
@@ -2246,7 +2252,7 @@ impl CodeGenerator {
                         Self::determine_stub_call_mode(this),
                         MachineRepresentation::Tagged,
                         instr,
-                        optional::<u8>::from_v_ref(order),
+                        optional::from_value_ref(order),
                     );
                 }
                 if mode as i32 > RecordWriteMode::ValueIsPointer as i32 {
@@ -2261,7 +2267,7 @@ impl CodeGenerator {
                     Self::masm(this),
                     object,
                     scratch0,
-                    MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING_MASK.to_usize() as i32,
+                    MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING_MASK.to_mask_type() as i32,
                     Condition::NOT_ZERO,
                     OutOfLineCode::entry(ool as *mut OutOfLineCode),
                     LabelDistance::Far,
@@ -2276,6 +2282,7 @@ impl CodeGenerator {
                 let mut index: usize = 0;
                 let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                 let value = i.base.input_register(index);
+                // DCHECK(v8_flags.verify_write_barriers);
                 if <BitField<bool, 29, 1>>::decode::<{ <BitField<bool, 29, 1>>::MASK_BOOL }>(Instruction::opcode(instr))
                 {
                     let is_smi = MacroAssembler::check_smi(Self::masm(this), value);
@@ -2315,6 +2322,7 @@ impl CodeGenerator {
                         optional::<u8>::from_nullopt_t_nullopt_t(NULLOPT),
                     );
                 } else {
+                    rt::dcheck!(matches!(arch_opcode, ArchOpcode::ArchAtomicStoreSkippedWriteBarrier));
                     let order = <BitField<AtomicMemoryOrder, 27, 1>>::decode::<
                         { <BitField<AtomicMemoryOrder, 27, 1>>::MASK_ATOMIC_MEMORY_ORDER },
                         { BIT_FIELD_SHIFT_27 },
@@ -2329,12 +2337,13 @@ impl CodeGenerator {
                         Self::determine_stub_call_mode(this),
                         MachineRepresentation::Tagged,
                         instr,
-                        optional::<u8>::from_v_ref(order),
+                        optional::from_value_ref(order),
                     );
                 }
             }
             ArchOpcode::ArchStoreTrustedWithWriteBarrier => {
                 let mode = RecordWriteModeField::decode(Instruction::opcode(instr));
+                rt::dcheck!(matches!(mode, RecordWriteMode::ValueIsTrustedPointer));
                 let object = i.base.input_register(0);
                 let mut index: usize = 0;
                 let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
@@ -2342,6 +2351,7 @@ impl CodeGenerator {
                 index = v.wrapping_add(1);
                 let value = i.base.input_register(v);
                 let tag = InstructionOperandConverter::input_int64(&raw mut i.base, index) as TrustedPointerTag;
+                rt::dcheck!(is_valid_trusted_pointer_tag(tag));
                 let scratch0 = InstructionOperandConverter::temp_register(&raw mut i.base, 0);
                 let scratch1 = InstructionOperandConverter::temp_register(&raw mut i.base, 1);
                 let ool = Zone::make_out_of_line_record_write(
@@ -2356,7 +2366,7 @@ impl CodeGenerator {
                     Self::determine_stub_call_mode(this),
                     tag,
                 );
-                emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
+                emit_tsan_aware_store::<{ memory_order_::RELAXED }, _>(
                     Self::zone(this),
                     this,
                     Self::masm(this),
@@ -2381,6 +2391,7 @@ impl CodeGenerator {
                 let v = index;
                 index = v.wrapping_add(1);
                 let value = i.base.input_register(v);
+                // DCHECK(v8_flags.verify_write_barriers);
                 let ool =
                     Zone::make_out_of_line_verify_skipped_trusted_write_barrier(Self::zone(this), this, object, value);
                 Assembler::jmp(
@@ -2389,7 +2400,7 @@ impl CodeGenerator {
                     LabelDistance::Far,
                 );
                 Assembler::bind(Self::masm(this) as *mut Assembler, OutOfLineCode::exit(ool as *mut OutOfLineCode));
-                emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
+                emit_tsan_aware_store::<{ memory_order_::RELAXED }, _>(
                     Self::zone(this),
                     this,
                     Self::masm(this),
@@ -2425,7 +2436,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_acos_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Acosh => {
@@ -2435,7 +2446,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_acosh_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Asin => {
@@ -2445,7 +2456,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_asin_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Asinh => {
@@ -2455,7 +2466,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_asinh_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Atan => {
@@ -2465,7 +2476,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_atan_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Atanh => {
@@ -2475,7 +2486,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_atanh_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Atan2 => {
@@ -2485,7 +2496,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_atan2_function(),
                     2,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Cbrt => {
@@ -2495,7 +2506,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_cbrt_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Cos => {
@@ -2505,7 +2516,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_cos_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Cosh => {
@@ -2515,7 +2526,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_cosh_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Exp => {
@@ -2525,7 +2536,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_exp_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Expm1 => {
@@ -2535,7 +2546,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_expm1_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Log => {
@@ -2545,7 +2556,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_log_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Log1p => {
@@ -2555,7 +2566,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_log1p_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Log2 => {
@@ -2565,7 +2576,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_log2_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Log10 => {
@@ -2575,7 +2586,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_log10_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Pow => {
@@ -2585,7 +2596,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_pow_function(),
                     2,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Sin => {
@@ -2595,7 +2606,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_sin_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Sinh => {
@@ -2605,7 +2616,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_sinh_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Tan => {
@@ -2615,7 +2626,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_tan_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::Ieee754Float64Tanh => {
@@ -2625,7 +2636,7 @@ impl CodeGenerator {
                     ExternalReference::ieee754_tanh_function(),
                     1,
                     SetIsolateDataSlots::Yes,
-                    std::ptr::null_mut::<Label>(),
+                    ptr::null_mut(),
                 );
             }
             ArchOpcode::X64Add32 => {
@@ -2635,20 +2646,20 @@ impl CodeGenerator {
                     Assembler::addl_register(Self::masm(this) as *mut Assembler, i.base.input_register(0), right);
                 } else if has_immediate_input(instr, 1) {
                     if has_register_input(instr, 0) {
-                        Assembler::addl::<Register, Immediate>(
+                        Assembler::addl(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     } else {
-                        Assembler::addl::<Operand, Immediate>(
+                        Assembler::addl(
                             Self::masm(this) as *mut Assembler,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     }
                 } else if has_register_input(instr, 1) {
-                    Assembler::addl::<Register, Register>(
+                    Assembler::addl(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         i.base.input_register(1),
@@ -2665,33 +2676,29 @@ impl CodeGenerator {
                 if has_addressing_mode(instr) {
                     let mut index: usize = 1;
                     let right = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    Assembler::addq::<Register, Operand>(
-                        Self::masm(this) as *mut Assembler,
-                        i.base.input_register(0),
-                        right,
-                    );
+                    Assembler::addq_operand(Self::masm(this) as *mut Assembler, i.base.input_register(0), right);
                 } else if has_immediate_input(instr, 1) {
                     if has_register_input(instr, 0) {
-                        Assembler::addq::<Register, Immediate>(
+                        Assembler::addq_immediate_register(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     } else {
-                        Assembler::addq::<Operand, Immediate>(
+                        Assembler::addq_immediate_operand(
                             Self::masm(this) as *mut Assembler,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     }
                 } else if has_register_input(instr, 1) {
-                    Assembler::addq::<Register, Register>(
+                    Assembler::addq_register_register(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         i.base.input_register(1),
                     );
                 } else {
-                    Assembler::addq::<Register, Operand>(
+                    Assembler::addq_operand(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -2705,20 +2712,20 @@ impl CodeGenerator {
                     Assembler::subl_register(Self::masm(this) as *mut Assembler, i.base.input_register(0), right);
                 } else if has_immediate_input(instr, 1) {
                     if has_register_input(instr, 0) {
-                        Assembler::subl::<Register, Immediate>(
+                        Assembler::subl(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     } else {
-                        Assembler::subl::<Operand, Immediate>(
+                        Assembler::subl(
                             Self::masm(this) as *mut Assembler,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     }
                 } else if has_register_input(instr, 1) {
-                    Assembler::subl::<Register, Register>(
+                    Assembler::subl(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         i.base.input_register(1),
@@ -2735,14 +2742,10 @@ impl CodeGenerator {
                 if has_addressing_mode(instr) {
                     let mut index: usize = 1;
                     let right = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    Assembler::subq_ps::<Register, Operand>(
-                        Self::masm(this) as *mut Assembler,
-                        i.base.input_register(0),
-                        right,
-                    );
+                    Assembler::subq_ps_operand(Self::masm(this) as *mut Assembler, i.base.input_register(0), right);
                 } else if has_immediate_input(instr, 1) {
                     if has_register_input(instr, 0) {
-                        Assembler::subq_ps::<Register, Immediate>(
+                        Assembler::subq_ps_immediate(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
@@ -2755,13 +2758,13 @@ impl CodeGenerator {
                         );
                     }
                 } else if has_register_input(instr, 1) {
-                    Assembler::subq_ps::<Register, Register>(
+                    Assembler::subq_ps_register_register(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         i.base.input_register(1),
                     );
                 } else {
-                    Assembler::subq_ps::<Register, Operand>(
+                    Assembler::subq_ps_operand(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -2771,12 +2774,13 @@ impl CodeGenerator {
             ArchOpcode::X64Add128 => {
                 let low_out = i.base.output_register(0);
                 let high_out = i.base.output_register(1);
+                // DCHECK_EQ(low_out, i.input_register(0));
                 let mut index: usize = 1;
                 if has_addressing_mode(instr) {
                     let b_low = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    Assembler::addq::<Register, Operand>(Self::masm(this) as *mut Assembler, low_out, b_low);
+                    Assembler::addq_operand(Self::masm(this) as *mut Assembler, low_out, b_low);
                 } else if has_immediate_input(instr, index) {
-                    Assembler::addq::<Register, Immediate>(
+                    Assembler::addq_immediate_register(
                         Self::masm(this) as *mut Assembler,
                         low_out,
                         X64OperandConverter::input_immediate(&raw mut i, {
@@ -2786,13 +2790,13 @@ impl CodeGenerator {
                         }),
                     );
                 } else if has_register_input(instr, index) {
-                    Assembler::addq::<Register, Register>(Self::masm(this) as *mut Assembler, low_out, {
+                    Assembler::addq_register_register(Self::masm(this) as *mut Assembler, low_out, {
                         let v = index;
                         index = v.wrapping_add(1);
                         i.base.input_register(v)
                     });
                 } else {
-                    Assembler::addq::<Register, Operand>(
+                    Assembler::addq_operand(
                         Self::masm(this) as *mut Assembler,
                         low_out,
                         X64OperandConverter::input_operand(
@@ -2806,6 +2810,7 @@ impl CodeGenerator {
                         ),
                     );
                 }
+                rt::dcheck!(has_register_input(instr, index));
                 let v = index;
                 index = v.wrapping_add(1);
                 let a_high = i.base.input_register(v);
@@ -2818,7 +2823,7 @@ impl CodeGenerator {
                 if !matches!(b_high_mode, AddressingMode::Mode_None) {
                     let b_high =
                         X64OperandConverter::memory_operand_addressing_mode(&raw mut i, b_high_mode, &raw mut index);
-                    Assembler::adcq::<Operand>(Self::masm(this) as *mut Assembler, high_out, b_high);
+                    Assembler::adcq(Self::masm(this) as *mut Assembler, high_out, b_high);
                 } else {
                     rt::check!(
                         !has_register_input(instr, index) || i.base.input_register(index).base.ne(low_out.base),
@@ -2831,7 +2836,7 @@ impl CodeGenerator {
                     } else {
                         MacroAssembler::move_register(Self::masm(this), high_out, a_high);
                         if has_immediate_input(instr, index) {
-                            Assembler::adcq::<Immediate>(
+                            Assembler::adcq(
                                 Self::masm(this) as *mut Assembler,
                                 high_out,
                                 X64OperandConverter::input_immediate(&raw mut i, {
@@ -2847,7 +2852,7 @@ impl CodeGenerator {
                                 i.base.input_register(v_2)
                             });
                         } else {
-                            Assembler::adcq::<Operand>(
+                            Assembler::adcq(
                                 Self::masm(this) as *mut Assembler,
                                 high_out,
                                 X64OperandConverter::input_operand(
@@ -2863,16 +2868,18 @@ impl CodeGenerator {
                         }
                     }
                 }
+                rt::dcheck!(index == Instruction::input_count(instr));
             }
             ArchOpcode::X64Sub128 => {
                 let low_out = i.base.output_register(0);
                 let high_out = i.base.output_register(1);
+                // DCHECK_EQ(low_out, i.input_register(0));
                 let mut index: usize = 1;
                 if has_addressing_mode(instr) {
                     let b_low = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    Assembler::subq_ps::<Register, Operand>(Self::masm(this) as *mut Assembler, low_out, b_low);
+                    Assembler::subq_ps_operand(Self::masm(this) as *mut Assembler, low_out, b_low);
                 } else if has_immediate_input(instr, index) {
-                    Assembler::subq_ps::<Register, Immediate>(
+                    Assembler::subq_ps_immediate(
                         Self::masm(this) as *mut Assembler,
                         low_out,
                         X64OperandConverter::input_immediate(&raw mut i, {
@@ -2882,13 +2889,13 @@ impl CodeGenerator {
                         }),
                     );
                 } else if has_register_input(instr, index) {
-                    Assembler::subq_ps::<Register, Register>(Self::masm(this) as *mut Assembler, low_out, {
+                    Assembler::subq_ps_register_register(Self::masm(this) as *mut Assembler, low_out, {
                         let v = index;
                         index = v.wrapping_add(1);
                         i.base.input_register(v)
                     });
                 } else {
-                    Assembler::subq_ps::<Register, Operand>(
+                    Assembler::subq_ps_operand(
                         Self::masm(this) as *mut Assembler,
                         low_out,
                         X64OperandConverter::input_operand(
@@ -2902,6 +2909,7 @@ impl CodeGenerator {
                         ),
                     );
                 }
+                rt::dcheck!(has_register_input(instr, index));
                 let v = index;
                 index = v.wrapping_add(1);
                 let a_high = i.base.input_register(v);
@@ -2914,7 +2922,7 @@ impl CodeGenerator {
                 if !matches!(b_high_mode, AddressingMode::Mode_None) {
                     let b_high =
                         X64OperandConverter::memory_operand_addressing_mode(&raw mut i, b_high_mode, &raw mut index);
-                    Assembler::sbbq::<Operand>(Self::masm(this) as *mut Assembler, high_out, b_high);
+                    Assembler::sbbq(Self::masm(this) as *mut Assembler, high_out, b_high);
                 } else {
                     rt::check!(
                         !has_register_input(instr, index) || i.base.input_register(index).base.ne(low_out.base),
@@ -2927,7 +2935,7 @@ impl CodeGenerator {
                     } else {
                         MacroAssembler::move_register(Self::masm(this), high_out, a_high);
                         if has_immediate_input(instr, index) {
-                            Assembler::sbbq::<Immediate>(
+                            Assembler::sbbq(
                                 Self::masm(this) as *mut Assembler,
                                 high_out,
                                 X64OperandConverter::input_immediate(&raw mut i, {
@@ -2943,7 +2951,7 @@ impl CodeGenerator {
                                 i.base.input_register(v_2)
                             });
                         } else {
-                            Assembler::sbbq::<Operand>(
+                            Assembler::sbbq(
                                 Self::masm(this) as *mut Assembler,
                                 high_out,
                                 X64OperandConverter::input_operand(
@@ -2959,24 +2967,28 @@ impl CodeGenerator {
                         }
                     }
                 }
+                rt::dcheck!(index == Instruction::input_count(instr));
             }
             ArchOpcode::X64Add64_3 => {
+                // DCHECK_EQ(i.input_register(0), i.output_register(0));
                 let last_input_index = Instruction::input_count(instr).wrapping_sub(1);
+                rt::dcheck!(has_register_input(instr, last_input_index));
                 let carry_in = i.base.input_register(last_input_index);
                 let out_low = i.base.output_register(0);
                 let mut out_high = NO_REG;
                 let use_out_high = Instruction::output_count(instr) > 1;
                 if use_out_high {
                     out_high = i.base.output_register(1);
+                    // DCHECK_NE(out_high, out_low);
                     // GCC style: just addc, no setcc.
-                    Assembler::xorq_register::<Register>(Self::masm(this) as *mut Assembler, out_high, out_high);
+                    Assembler::xorq_register_register(Self::masm(this) as *mut Assembler, out_high, out_high);
                 }
                 let mut index: usize = 1;
                 if has_addressing_mode(instr) {
                     let b = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    Assembler::addq::<Register, Operand>(Self::masm(this) as *mut Assembler, out_low, b);
+                    Assembler::addq_operand(Self::masm(this) as *mut Assembler, out_low, b);
                 } else if has_immediate_input(instr, index) {
-                    Assembler::addq::<Register, Immediate>(
+                    Assembler::addq_immediate_register(
                         Self::masm(this) as *mut Assembler,
                         out_low,
                         X64OperandConverter::input_immediate(&raw mut i, {
@@ -2986,13 +2998,13 @@ impl CodeGenerator {
                         }),
                     );
                 } else if has_register_input(instr, index) {
-                    Assembler::addq::<Register, Register>(Self::masm(this) as *mut Assembler, out_low, {
+                    Assembler::addq_register_register(Self::masm(this) as *mut Assembler, out_low, {
                         let v = index;
                         index = v.wrapping_add(1);
                         i.base.input_register(v)
                     });
                 } else {
-                    Assembler::addq::<Register, Operand>(
+                    Assembler::addq_operand(
                         Self::masm(this) as *mut Assembler,
                         out_low,
                         X64OperandConverter::input_operand(
@@ -3006,45 +3018,42 @@ impl CodeGenerator {
                         ),
                     );
                 }
+                rt::dcheck!(index == last_input_index);
                 if use_out_high {
-                    Assembler::adcq::<Immediate>(Self::masm(this) as *mut Assembler, out_high, Immediate::new(0));
+                    Assembler::adcq(Self::masm(this) as *mut Assembler, out_high, Immediate::new(0));
                 }
-                Assembler::addq::<Register, Register>(Self::masm(this) as *mut Assembler, out_low, carry_in);
+                Assembler::addq_register_register(Self::masm(this) as *mut Assembler, out_low, carry_in);
                 if use_out_high {
-                    Assembler::adcq::<Immediate>(Self::masm(this) as *mut Assembler, out_high, Immediate::new(0));
+                    Assembler::adcq(Self::masm(this) as *mut Assembler, out_high, Immediate::new(0));
                 }
             }
             ArchOpcode::X64And32 => {
                 if has_addressing_mode(instr) {
                     let mut index: usize = 1;
                     let right = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    Assembler::andl::<Register, Operand>(
-                        Self::masm(this) as *mut Assembler,
-                        i.base.input_register(0),
-                        right,
-                    );
+                    Assembler::andl(Self::masm(this) as *mut Assembler, i.base.input_register(0), right);
                 } else if has_immediate_input(instr, 1) {
                     if has_register_input(instr, 0) {
-                        Assembler::andl_register::<Immediate>(
+                        Assembler::andl_register_immediate(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     } else {
-                        Assembler::andl::<Operand, Immediate>(
+                        Assembler::andl(
                             Self::masm(this) as *mut Assembler,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     }
                 } else if has_register_input(instr, 1) {
-                    Assembler::andl_register::<Register>(
+                    Assembler::andl_register_register(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         i.base.input_register(1),
                     );
                 } else {
-                    Assembler::andl::<Register, Operand>(
+                    Assembler::andl(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -3055,33 +3064,29 @@ impl CodeGenerator {
                 if has_addressing_mode(instr) {
                     let mut index: usize = 1;
                     let right = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    Assembler::andq::<Register, Operand>(
-                        Self::masm(this) as *mut Assembler,
-                        i.base.input_register(0),
-                        right,
-                    );
+                    Assembler::andq_register(Self::masm(this) as *mut Assembler, i.base.input_register(0), right);
                 } else if has_immediate_input(instr, 1) {
                     if has_register_input(instr, 0) {
-                        Assembler::andq_register::<Immediate>(
+                        Assembler::andq_register_immediate(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     } else {
-                        Assembler::andq::<Operand, Immediate>(
+                        Assembler::andq_operand(
                             Self::masm(this) as *mut Assembler,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     }
                 } else if has_register_input(instr, 1) {
-                    Assembler::andq_register::<Register>(
+                    Assembler::andq_register_register(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         i.base.input_register(1),
                     );
                 } else {
-                    Assembler::andq::<Register, Operand>(
+                    Assembler::andq_register(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -3233,7 +3238,7 @@ impl CodeGenerator {
                             );
                         }
                     } else if has_register_input(instr, 1) {
-                        Assembler::aligned_cmpw_register_register(
+                        Assembler::aligned_cmpw_2_registers(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             i.base.input_register(1),
@@ -3285,7 +3290,7 @@ impl CodeGenerator {
                         );
                     }
                 } else if has_register_input(instr, 1) {
-                    Assembler::cmpw_register_register(
+                    Assembler::cmpw_2_registers(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         i.base.input_register(1),
@@ -3304,13 +3309,13 @@ impl CodeGenerator {
                         let mut index: usize = 0;
                         let left = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                         if has_immediate_input(instr, index) {
-                            Assembler::aligned_cmpl::<Operand, Immediate>(
+                            Assembler::aligned_cmpl(
                                 Self::masm(this) as *mut Assembler,
                                 left,
                                 X64OperandConverter::input_immediate(&raw mut i, index),
                             );
                         } else {
-                            Assembler::aligned_cmpl::<Operand, Register>(
+                            Assembler::aligned_cmpl(
                                 Self::masm(this) as *mut Assembler,
                                 left,
                                 i.base.input_register(index),
@@ -3320,33 +3325,33 @@ impl CodeGenerator {
                         let right = X64OperandConverter::input_immediate(&raw mut i, 1);
                         if has_register_input(instr, 0) {
                             if right.value() == 0 {
-                                Assembler::aligned_testl::<Register, Register>(
+                                Assembler::aligned_testl(
                                     Self::masm(this) as *mut Assembler,
                                     i.base.input_register(0),
                                     i.base.input_register(0),
                                 );
                             } else {
-                                Assembler::aligned_cmpl::<Register, Immediate>(
+                                Assembler::aligned_cmpl(
                                     Self::masm(this) as *mut Assembler,
                                     i.base.input_register(0),
                                     right,
                                 );
                             }
                         } else {
-                            Assembler::aligned_cmpl::<Operand, Immediate>(
+                            Assembler::aligned_cmpl(
                                 Self::masm(this) as *mut Assembler,
                                 X64OperandConverter::input_operand(&raw mut i, 0, 0),
                                 right,
                             );
                         }
                     } else if has_register_input(instr, 1) {
-                        Assembler::aligned_cmpl::<Register, Register>(
+                        Assembler::aligned_cmpl(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             i.base.input_register(1),
                         );
                     } else {
-                        Assembler::aligned_cmpl::<Register, Operand>(
+                        Assembler::aligned_cmpl(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -3356,7 +3361,7 @@ impl CodeGenerator {
                     let mut index: usize = 0;
                     let left = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                     if has_immediate_input(instr, index) {
-                        Assembler::cmpl::<Operand, Immediate>(
+                        Assembler::cmpl(
                             Self::masm(this) as *mut Assembler,
                             left,
                             X64OperandConverter::input_immediate(&raw mut i, index),
@@ -3368,33 +3373,29 @@ impl CodeGenerator {
                     let right = X64OperandConverter::input_immediate(&raw mut i, 1);
                     if has_register_input(instr, 0) {
                         if right.value() == 0 {
-                            Assembler::testl::<Register, Register>(
+                            Assembler::testl(
                                 Self::masm(this) as *mut Assembler,
                                 i.base.input_register(0),
                                 i.base.input_register(0),
                             );
                         } else {
-                            Assembler::cmpl::<Register, Immediate>(
-                                Self::masm(this) as *mut Assembler,
-                                i.base.input_register(0),
-                                right,
-                            );
+                            Assembler::cmpl(Self::masm(this) as *mut Assembler, i.base.input_register(0), right);
                         }
                     } else {
-                        Assembler::cmpl::<Operand, Immediate>(
+                        Assembler::cmpl(
                             Self::masm(this) as *mut Assembler,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
                             right,
                         );
                     }
                 } else if has_register_input(instr, 1) {
-                    Assembler::cmpl::<Register, Register>(
+                    Assembler::cmpl(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         i.base.input_register(1),
                     );
                 } else {
-                    Assembler::cmpl::<Register, Operand>(
+                    Assembler::cmpl(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -3407,13 +3408,13 @@ impl CodeGenerator {
                         let mut index: usize = 0;
                         let left = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                         if has_immediate_input(instr, index) {
-                            Assembler::aligned_cmpq::<Operand, Immediate>(
+                            Assembler::aligned_cmpq(
                                 Self::masm(this) as *mut Assembler,
                                 left,
                                 X64OperandConverter::input_immediate(&raw mut i, index),
                             );
                         } else {
-                            Assembler::aligned_cmpq::<Operand, Register>(
+                            Assembler::aligned_cmpq(
                                 Self::masm(this) as *mut Assembler,
                                 left,
                                 i.base.input_register(index),
@@ -3423,33 +3424,33 @@ impl CodeGenerator {
                         let right = X64OperandConverter::input_immediate(&raw mut i, 1);
                         if has_register_input(instr, 0) {
                             if right.value() == 0 {
-                                Assembler::aligned_testq::<Register, Register>(
+                                Assembler::aligned_testq(
                                     Self::masm(this) as *mut Assembler,
                                     i.base.input_register(0),
                                     i.base.input_register(0),
                                 );
                             } else {
-                                Assembler::aligned_cmpq::<Register, Immediate>(
+                                Assembler::aligned_cmpq(
                                     Self::masm(this) as *mut Assembler,
                                     i.base.input_register(0),
                                     right,
                                 );
                             }
                         } else {
-                            Assembler::aligned_cmpq::<Operand, Immediate>(
+                            Assembler::aligned_cmpq(
                                 Self::masm(this) as *mut Assembler,
                                 X64OperandConverter::input_operand(&raw mut i, 0, 0),
                                 right,
                             );
                         }
                     } else if has_register_input(instr, 1) {
-                        Assembler::aligned_cmpq::<Register, Register>(
+                        Assembler::aligned_cmpq(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             i.base.input_register(1),
                         );
                     } else {
-                        Assembler::aligned_cmpq::<Register, Operand>(
+                        Assembler::aligned_cmpq(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -3459,49 +3460,45 @@ impl CodeGenerator {
                     let mut index: usize = 0;
                     let left = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                     if has_immediate_input(instr, index) {
-                        Assembler::cmpq::<Operand, Immediate>(
+                        Assembler::cmpq_operand(
                             Self::masm(this) as *mut Assembler,
                             left,
                             X64OperandConverter::input_immediate(&raw mut i, index),
                         );
                     } else {
-                        Assembler::cmpq::<Operand, Register>(
-                            Self::masm(this) as *mut Assembler,
-                            left,
-                            i.base.input_register(index),
-                        );
+                        Assembler::cmpq(Self::masm(this) as *mut Assembler, left, i.base.input_register(index));
                     }
                 } else if has_immediate_input(instr, 1) {
                     let right = X64OperandConverter::input_immediate(&raw mut i, 1);
                     if has_register_input(instr, 0) {
                         if right.value() == 0 {
-                            Assembler::testq_register::<Register>(
+                            Assembler::testq_register_register(
                                 Self::masm(this) as *mut Assembler,
                                 i.base.input_register(0),
                                 i.base.input_register(0),
                             );
                         } else {
-                            Assembler::cmpq::<Register, Immediate>(
+                            Assembler::cmpq_register_immediate(
                                 Self::masm(this) as *mut Assembler,
                                 i.base.input_register(0),
                                 right,
                             );
                         }
                     } else {
-                        Assembler::cmpq::<Operand, Immediate>(
+                        Assembler::cmpq_operand(
                             Self::masm(this) as *mut Assembler,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
                             right,
                         );
                     }
                 } else if has_register_input(instr, 1) {
-                    Assembler::cmpq::<Register, Register>(
+                    Assembler::cmpq(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         i.base.input_register(1),
                     );
                 } else {
-                    Assembler::cmpq::<Register, Operand>(
+                    Assembler::cmpq_register_operand(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -3692,13 +3689,13 @@ impl CodeGenerator {
                         let mut index: usize = 0;
                         let left = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                         if has_immediate_input(instr, index) {
-                            Assembler::aligned_testl::<Operand, Immediate>(
+                            Assembler::aligned_testl(
                                 Self::masm(this) as *mut Assembler,
                                 left,
                                 X64OperandConverter::input_immediate(&raw mut i, index),
                             );
                         } else {
-                            Assembler::aligned_testl::<Operand, Register>(
+                            Assembler::aligned_testl(
                                 Self::masm(this) as *mut Assembler,
                                 left,
                                 i.base.input_register(index),
@@ -3706,26 +3703,26 @@ impl CodeGenerator {
                         }
                     } else if has_immediate_input(instr, 1) {
                         if has_register_input(instr, 0) {
-                            Assembler::aligned_testl::<Register, Immediate>(
+                            Assembler::aligned_testl(
                                 Self::masm(this) as *mut Assembler,
                                 i.base.input_register(0),
                                 X64OperandConverter::input_immediate(&raw mut i, 1),
                             );
                         } else {
-                            Assembler::aligned_testl::<Operand, Immediate>(
+                            Assembler::aligned_testl(
                                 Self::masm(this) as *mut Assembler,
                                 X64OperandConverter::input_operand(&raw mut i, 0, 0),
                                 X64OperandConverter::input_immediate(&raw mut i, 1),
                             );
                         }
                     } else if has_register_input(instr, 1) {
-                        Assembler::aligned_testl::<Register, Register>(
+                        Assembler::aligned_testl(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             i.base.input_register(1),
                         );
                     } else {
-                        Assembler::aligned_testl::<Register, Operand>(
+                        Assembler::aligned_testl(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -3735,40 +3732,36 @@ impl CodeGenerator {
                     let mut index: usize = 0;
                     let left = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                     if has_immediate_input(instr, index) {
-                        Assembler::testl::<Operand, Immediate>(
+                        Assembler::testl(
                             Self::masm(this) as *mut Assembler,
                             left,
                             X64OperandConverter::input_immediate(&raw mut i, index),
                         );
                     } else {
-                        Assembler::testl_2::<Operand, Register>(
-                            Self::masm(this) as *mut Assembler,
-                            left,
-                            i.base.input_register(index),
-                        );
+                        Assembler::testl_2(Self::masm(this) as *mut Assembler, left, i.base.input_register(index));
                     }
                 } else if has_immediate_input(instr, 1) {
                     if has_register_input(instr, 0) {
-                        Assembler::testl::<Register, Immediate>(
+                        Assembler::testl(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     } else {
-                        Assembler::testl::<Operand, Immediate>(
+                        Assembler::testl(
                             Self::masm(this) as *mut Assembler,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     }
                 } else if has_register_input(instr, 1) {
-                    Assembler::testl::<Register, Register>(
+                    Assembler::testl(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         i.base.input_register(1),
                     );
                 } else {
-                    Assembler::testl_2::<Register, Operand>(
+                    Assembler::testl_2(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -3781,13 +3774,13 @@ impl CodeGenerator {
                         let mut index: usize = 0;
                         let left = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                         if has_immediate_input(instr, index) {
-                            Assembler::aligned_testq::<Operand, Immediate>(
+                            Assembler::aligned_testq(
                                 Self::masm(this) as *mut Assembler,
                                 left,
                                 X64OperandConverter::input_immediate(&raw mut i, index),
                             );
                         } else {
-                            Assembler::aligned_testq::<Operand, Register>(
+                            Assembler::aligned_testq(
                                 Self::masm(this) as *mut Assembler,
                                 left,
                                 i.base.input_register(index),
@@ -3795,26 +3788,26 @@ impl CodeGenerator {
                         }
                     } else if has_immediate_input(instr, 1) {
                         if has_register_input(instr, 0) {
-                            Assembler::aligned_testq::<Register, Immediate>(
+                            Assembler::aligned_testq(
                                 Self::masm(this) as *mut Assembler,
                                 i.base.input_register(0),
                                 X64OperandConverter::input_immediate(&raw mut i, 1),
                             );
                         } else {
-                            Assembler::aligned_testq::<Operand, Immediate>(
+                            Assembler::aligned_testq(
                                 Self::masm(this) as *mut Assembler,
                                 X64OperandConverter::input_operand(&raw mut i, 0, 0),
                                 X64OperandConverter::input_immediate(&raw mut i, 1),
                             );
                         }
                     } else if has_register_input(instr, 1) {
-                        Assembler::aligned_testq::<Register, Register>(
+                        Assembler::aligned_testq(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             i.base.input_register(1),
                         );
                     } else {
-                        Assembler::aligned_testq::<Register, Operand>(
+                        Assembler::aligned_testq(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -3824,13 +3817,13 @@ impl CodeGenerator {
                     let mut index: usize = 0;
                     let left = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                     if has_immediate_input(instr, index) {
-                        Assembler::testq::<Operand, Immediate>(
+                        Assembler::testq(
                             Self::masm(this) as *mut Assembler,
                             left,
                             X64OperandConverter::input_immediate(&raw mut i, index),
                         );
                     } else {
-                        Assembler::testq::<Operand, Register>(
+                        Assembler::testq_operand(
                             Self::masm(this) as *mut Assembler,
                             left,
                             i.base.input_register(index),
@@ -3838,26 +3831,26 @@ impl CodeGenerator {
                     }
                 } else if has_immediate_input(instr, 1) {
                     if has_register_input(instr, 0) {
-                        Assembler::testq_register::<Immediate>(
+                        Assembler::testq_register_immediate(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     } else {
-                        Assembler::testq::<Operand, Immediate>(
+                        Assembler::testq(
                             Self::masm(this) as *mut Assembler,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     }
                 } else if has_register_input(instr, 1) {
-                    Assembler::testq_register::<Register>(
+                    Assembler::testq_register_register(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         i.base.input_register(1),
                     );
                 } else {
-                    Assembler::testq::<Register, Operand>(
+                    Assembler::testq(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -3985,18 +3978,18 @@ impl CodeGenerator {
                 Assembler::idivq(Self::masm(this) as *mut Assembler, i.base.input_register(1));
             }
             ArchOpcode::X64Udiv32 => {
-                Assembler::xorl_register::<Register>(Self::masm(this) as *mut Assembler, RDX, RDX);
+                Assembler::xorl_register(Self::masm(this) as *mut Assembler, RDX, RDX);
                 Assembler::divl(Self::masm(this) as *mut Assembler, i.base.input_register(1));
             }
             ArchOpcode::X64Udiv => {
-                Assembler::xorq_register::<Register>(Self::masm(this) as *mut Assembler, RDX, RDX);
+                Assembler::xorq_register_register(Self::masm(this) as *mut Assembler, RDX, RDX);
                 Assembler::divq(Self::masm(this) as *mut Assembler, i.base.input_register(1));
             }
             ArchOpcode::X64Not => {
                 if InstructionOperand::is_register(Instruction::output_mut(instr)) {
-                    Assembler::notq::<Register>(Self::masm(this) as *mut Assembler, i.base.output_register(0));
+                    Assembler::notq_register(Self::masm(this) as *mut Assembler, i.base.output_register(0));
                 } else {
-                    Assembler::notq::<Operand>(
+                    Assembler::notq_operand(
                         Self::masm(this) as *mut Assembler,
                         X64OperandConverter::output_operand(&raw mut i),
                     );
@@ -4036,33 +4029,29 @@ impl CodeGenerator {
                 if has_addressing_mode(instr) {
                     let mut index: usize = 1;
                     let right = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    Assembler::orl::<Register, Operand>(
-                        Self::masm(this) as *mut Assembler,
-                        i.base.input_register(0),
-                        right,
-                    );
+                    Assembler::orl(Self::masm(this) as *mut Assembler, i.base.input_register(0), right);
                 } else if has_immediate_input(instr, 1) {
                     if has_register_input(instr, 0) {
-                        Assembler::orl_register::<Immediate>(
+                        Assembler::orl_register(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     } else {
-                        Assembler::orl::<Operand, Immediate>(
+                        Assembler::orl(
                             Self::masm(this) as *mut Assembler,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     }
                 } else if has_register_input(instr, 1) {
-                    Assembler::orl_register::<Register>(
+                    Assembler::orl_register(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         i.base.input_register(1),
                     );
                 } else {
-                    Assembler::orl::<Register, Operand>(
+                    Assembler::orl(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -4073,14 +4062,14 @@ impl CodeGenerator {
                 if has_addressing_mode(instr) {
                     let mut index: usize = 1;
                     let right = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    Assembler::orq_register::<Operand>(
+                    Assembler::orq_register_operand(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         right,
                     );
                 } else if has_immediate_input(instr, 1) {
                     if has_register_input(instr, 0) {
-                        Assembler::orq_register::<Immediate>(
+                        Assembler::orq_register_immediate(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
@@ -4093,13 +4082,13 @@ impl CodeGenerator {
                         );
                     }
                 } else if has_register_input(instr, 1) {
-                    Assembler::orq_register::<Register>(
+                    Assembler::orq_register_register(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         i.base.input_register(1),
                     );
                 } else {
-                    Assembler::orq_register::<Operand>(
+                    Assembler::orq_register_operand(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -4110,33 +4099,29 @@ impl CodeGenerator {
                 if has_addressing_mode(instr) {
                     let mut index: usize = 1;
                     let right = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    Assembler::xorl::<Register, Operand>(
-                        Self::masm(this) as *mut Assembler,
-                        i.base.input_register(0),
-                        right,
-                    );
+                    Assembler::xorl(Self::masm(this) as *mut Assembler, i.base.input_register(0), right);
                 } else if has_immediate_input(instr, 1) {
                     if has_register_input(instr, 0) {
-                        Assembler::xorl_register::<Immediate>(
+                        Assembler::xorl_register(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     } else {
-                        Assembler::xorl::<Operand, Immediate>(
+                        Assembler::xorl(
                             Self::masm(this) as *mut Assembler,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     }
                 } else if has_register_input(instr, 1) {
-                    Assembler::xorl_register::<Register>(
+                    Assembler::xorl_register(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         i.base.input_register(1),
                     );
                 } else {
-                    Assembler::xorl::<Register, Operand>(
+                    Assembler::xorl(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -4147,33 +4132,29 @@ impl CodeGenerator {
                 if has_addressing_mode(instr) {
                     let mut index: usize = 1;
                     let right = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    Assembler::xorq::<Register, Operand>(
-                        Self::masm(this) as *mut Assembler,
-                        i.base.input_register(0),
-                        right,
-                    );
+                    Assembler::xorq_register(Self::masm(this) as *mut Assembler, i.base.input_register(0), right);
                 } else if has_immediate_input(instr, 1) {
                     if has_register_input(instr, 0) {
-                        Assembler::xorq_register::<Immediate>(
+                        Assembler::xorq_register_immediate(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     } else {
-                        Assembler::xorq::<Operand, Immediate>(
+                        Assembler::xorq_operand(
                             Self::masm(this) as *mut Assembler,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     }
                 } else if has_register_input(instr, 1) {
-                    Assembler::xorq_register::<Register>(
+                    Assembler::xorq_register_register(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         i.base.input_register(1),
                     );
                 } else {
-                    Assembler::xorq::<Register, Operand>(
+                    Assembler::xorq_register(
                         Self::masm(this) as *mut Assembler,
                         i.base.input_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -4496,19 +4477,19 @@ impl CodeGenerator {
                 if has_addressing_mode(instr) {
                     let mut index: usize = 1;
                     let right = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    SharedMacroAssemblerBase::ucomiss::<Operand>(
+                    SharedMacroAssemblerBase::ucomiss(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         right,
                     );
                 } else if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 1)) {
-                    SharedMacroAssemblerBase::ucomiss::<XMMRegister>(
+                    SharedMacroAssemblerBase::ucomiss(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 1),
                     );
                 } else {
-                    SharedMacroAssemblerBase::ucomiss::<Operand>(
+                    SharedMacroAssemblerBase::ucomiss(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -4670,7 +4651,7 @@ impl CodeGenerator {
                     { <BitField<i32, 23, 9>>::MASK_I32 },
                     { BIT_FIELD_SHIFT_23 },
                 >(Instruction::opcode(instr)) as u32);
-                SharedMacroAssemblerBase::roundss::<XMMRegister>(
+                SharedMacroAssemblerBase::roundss(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                     InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
@@ -4711,19 +4692,19 @@ impl CodeGenerator {
                 if has_addressing_mode(instr) {
                     let mut index: usize = 1;
                     let right = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    SharedMacroAssemblerBase::ucomisd::<Operand>(
+                    SharedMacroAssemblerBase::ucomisd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         right,
                     );
                 } else if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 1)) {
-                    SharedMacroAssemblerBase::ucomisd::<XMMRegister>(
+                    SharedMacroAssemblerBase::ucomisd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 1),
                     );
                 } else {
-                    SharedMacroAssemblerBase::ucomisd::<Operand>(
+                    SharedMacroAssemblerBase::ucomisd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -4858,7 +4839,7 @@ impl CodeGenerator {
                     DOUBLE_SIZE,
                 );
                 // Move values to st(0) and st(1).
-                SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
+                SharedMacroAssemblerBase::movsd::<Operand, _>(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     {
                         rt::local!(v = Operand::construct(RSP, 0));
@@ -4870,7 +4851,7 @@ impl CodeGenerator {
                     rt::local!(v = Operand::construct(RSP, 0));
                     *v
                 });
-                SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
+                SharedMacroAssemblerBase::movsd::<Operand, _>(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     {
                         rt::local!(v = Operand::construct(RSP, 0));
@@ -4894,11 +4875,7 @@ impl CodeGenerator {
                     Assembler::sahf(Self::masm(this) as *mut Assembler);
                 } else {
                     Assembler::shrl_register(Self::masm(this) as *mut Assembler, RAX, Immediate::new(8));
-                    Assembler::andl_register::<Immediate>(
-                        Self::masm(this) as *mut Assembler,
-                        RAX,
-                        Immediate::new(0xFF),
-                    );
+                    Assembler::andl_register_immediate(Self::masm(this) as *mut Assembler, RAX, Immediate::new(0xFF));
                     Assembler::pushq(Self::masm(this) as *mut Assembler, RAX);
                     UnwindingInfoWriter::maybe_increase_base_offset_at(
                         &raw mut (*this).unwinding_info_writer,
@@ -4924,7 +4901,7 @@ impl CodeGenerator {
                     rt::local!(v = Operand::construct(RSP, 0));
                     *v
                 });
-                SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
+                SharedMacroAssemblerBase::movsd::<_, Operand>(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                     {
@@ -4932,7 +4909,7 @@ impl CodeGenerator {
                         *v
                     },
                 );
-                Assembler::addq::<Register, Immediate>(
+                Assembler::addq_immediate_register(
                     Self::masm(this) as *mut Assembler,
                     RSP,
                     Immediate::new(DOUBLE_SIZE),
@@ -4947,13 +4924,13 @@ impl CodeGenerator {
                 let mut compare_swap = Label::new();
                 let mut done_compare = Label::new();
                 if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 1)) {
-                    SharedMacroAssemblerBase::ucomiss::<XMMRegister>(
+                    SharedMacroAssemblerBase::ucomiss(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 1),
                     );
                 } else {
-                    SharedMacroAssemblerBase::ucomiss::<Operand>(
+                    SharedMacroAssemblerBase::ucomiss(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -4987,11 +4964,7 @@ impl CodeGenerator {
                     SCRATCH_REGISTER,
                     InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                 );
-                Assembler::testl::<Register, Immediate>(
-                    Self::masm(this) as *mut Assembler,
-                    SCRATCH_REGISTER,
-                    Immediate::new(1),
-                );
+                Assembler::testl(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, Immediate::new(1));
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
                     Condition::ZERO,
@@ -5006,7 +4979,7 @@ impl CodeGenerator {
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 1),
                     );
                 } else {
-                    SharedMacroAssemblerBase::movss::<XMMRegister, Operand>(
+                    SharedMacroAssemblerBase::movss(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -5019,13 +4992,13 @@ impl CodeGenerator {
                 let mut compare_swap = Label::new();
                 let mut done_compare = Label::new();
                 if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 1)) {
-                    SharedMacroAssemblerBase::ucomiss::<XMMRegister>(
+                    SharedMacroAssemblerBase::ucomiss(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 1),
                     );
                 } else {
-                    SharedMacroAssemblerBase::ucomiss::<Operand>(
+                    SharedMacroAssemblerBase::ucomiss(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -5061,7 +5034,7 @@ impl CodeGenerator {
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 1),
                     );
                 } else {
-                    SharedMacroAssemblerBase::movss::<XMMRegister, Operand>(
+                    SharedMacroAssemblerBase::movss(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         SCRATCH_DOUBLE_REG,
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -5072,11 +5045,7 @@ impl CodeGenerator {
                         SCRATCH_DOUBLE_REG,
                     );
                 }
-                Assembler::testl::<Register, Immediate>(
-                    Self::masm(this) as *mut Assembler,
-                    SCRATCH_REGISTER,
-                    Immediate::new(1),
-                );
+                Assembler::testl(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, Immediate::new(1));
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
                     Condition::ZERO,
@@ -5091,7 +5060,7 @@ impl CodeGenerator {
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 1),
                     );
                 } else {
-                    SharedMacroAssemblerBase::movss::<XMMRegister, Operand>(
+                    SharedMacroAssemblerBase::movss(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -5104,13 +5073,13 @@ impl CodeGenerator {
                 let mut compare_swap = Label::new();
                 let mut done_compare = Label::new();
                 if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 1)) {
-                    SharedMacroAssemblerBase::ucomisd::<XMMRegister>(
+                    SharedMacroAssemblerBase::ucomisd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 1),
                     );
                 } else {
-                    SharedMacroAssemblerBase::ucomisd::<Operand>(
+                    SharedMacroAssemblerBase::ucomisd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -5144,11 +5113,7 @@ impl CodeGenerator {
                     SCRATCH_REGISTER,
                     InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                 );
-                Assembler::testl::<Register, Immediate>(
-                    Self::masm(this) as *mut Assembler,
-                    SCRATCH_REGISTER,
-                    Immediate::new(1),
-                );
+                Assembler::testl(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, Immediate::new(1));
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
                     Condition::ZERO,
@@ -5163,7 +5128,7 @@ impl CodeGenerator {
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 1),
                     );
                 } else {
-                    SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
+                    SharedMacroAssemblerBase::movsd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -5176,13 +5141,13 @@ impl CodeGenerator {
                 let mut compare_swap = Label::new();
                 let mut done_compare = Label::new();
                 if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 1)) {
-                    SharedMacroAssemblerBase::ucomisd::<XMMRegister>(
+                    SharedMacroAssemblerBase::ucomisd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 1),
                     );
                 } else {
-                    SharedMacroAssemblerBase::ucomisd::<Operand>(
+                    SharedMacroAssemblerBase::ucomisd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -5218,7 +5183,7 @@ impl CodeGenerator {
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 1),
                     );
                 } else {
-                    SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
+                    SharedMacroAssemblerBase::movsd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         SCRATCH_DOUBLE_REG,
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -5229,11 +5194,7 @@ impl CodeGenerator {
                         SCRATCH_DOUBLE_REG,
                     );
                 }
-                Assembler::testl::<Register, Immediate>(
-                    Self::masm(this) as *mut Assembler,
-                    SCRATCH_REGISTER,
-                    Immediate::new(1),
-                );
+                Assembler::testl(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, Immediate::new(1));
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
                     Condition::ZERO,
@@ -5248,7 +5209,7 @@ impl CodeGenerator {
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 1),
                     );
                 } else {
-                    SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
+                    SharedMacroAssemblerBase::movsd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -5259,13 +5220,13 @@ impl CodeGenerator {
             }
             ArchOpcode::SSEFloat64Sqrt => {
                 if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 0)) {
-                    SharedMacroAssemblerBase::sqrtsd::<XMMRegister>(
+                    SharedMacroAssemblerBase::sqrtsd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                     );
                 } else {
-                    SharedMacroAssemblerBase::sqrtsd::<Operand>(
+                    SharedMacroAssemblerBase::sqrtsd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                         X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -5277,7 +5238,7 @@ impl CodeGenerator {
                     { <BitField<i32, 23, 9>>::MASK_I32 },
                     { BIT_FIELD_SHIFT_23 },
                 >(Instruction::opcode(instr)) as u32);
-                SharedMacroAssemblerBase::roundsd::<XMMRegister>(
+                SharedMacroAssemblerBase::roundsd(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                     InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
@@ -5292,7 +5253,7 @@ impl CodeGenerator {
                     InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                     InstructionOperandConverter::temp_register(&raw mut i.base, 1),
                 );
-                SharedMacroAssemblerBase::pextrw::<Register>(
+                SharedMacroAssemblerBase::pextrw(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     i.base.output_register(0),
                     tmp_dst,
@@ -5341,11 +5302,12 @@ impl CodeGenerator {
                     }
                     break 'switch;
                 }
+                rt::dcheck!(2 == Instruction::output_count(instr));
                 let success_reg = i.base.output_register(1);
                 if CpuFeatures::is_supported(CpuFeature::SSE4_1) || CpuFeatures::is_supported(CpuFeature::AVX) {
                     let rounded = SCRATCH_DOUBLE_REG;
                     if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 0)) {
-                        SharedMacroAssemblerBase::roundsd::<XMMRegister>(
+                        SharedMacroAssemblerBase::roundsd(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             rounded,
                             InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
@@ -5357,7 +5319,7 @@ impl CodeGenerator {
                             InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         );
                     } else {
-                        SharedMacroAssemblerBase::roundsd::<Operand>(
+                        SharedMacroAssemblerBase::roundsd(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             rounded,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -5402,13 +5364,13 @@ impl CodeGenerator {
                         (-2147483647i32 - 1) as f64,
                     );
                     if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 0)) {
-                        SharedMacroAssemblerBase::ucomisd::<XMMRegister>(
+                        SharedMacroAssemblerBase::ucomisd(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             SCRATCH_DOUBLE_REG,
                             InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         );
                     } else {
-                        SharedMacroAssemblerBase::ucomisd::<Operand>(
+                        SharedMacroAssemblerBase::ucomisd(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             SCRATCH_DOUBLE_REG,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -5428,11 +5390,7 @@ impl CodeGenerator {
                         &raw mut done,
                         LabelDistance::Near,
                     );
-                    Assembler::cmpl::<Register, Immediate>(
-                        Self::masm(this) as *mut Assembler,
-                        output_reg,
-                        Immediate::new(1),
-                    );
+                    Assembler::cmpl(Self::masm(this) as *mut Assembler, output_reg, Immediate::new(1));
                     // If the conversion results in INT32_MIN, but the input was not
                     // INT32_MIN, then the conversion fails.
                     Assembler::j(
@@ -5493,11 +5451,12 @@ impl CodeGenerator {
                     }
                     break 'switch;
                 }
+                rt::dcheck!(2 == Instruction::output_count(instr));
                 let success_reg = i.base.output_register(1);
                 if CpuFeatures::is_supported(CpuFeature::SSE4_1) || CpuFeatures::is_supported(CpuFeature::AVX) {
                     let rounded = SCRATCH_DOUBLE_REG;
                     if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 0)) {
-                        SharedMacroAssemblerBase::roundss::<XMMRegister>(
+                        SharedMacroAssemblerBase::roundss(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             rounded,
                             InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
@@ -5509,7 +5468,7 @@ impl CodeGenerator {
                             InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         );
                     } else {
-                        SharedMacroAssemblerBase::roundss::<Operand>(
+                        SharedMacroAssemblerBase::roundss(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             rounded,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -5550,13 +5509,13 @@ impl CodeGenerator {
                     let mut fail = Label::new();
                     MacroAssembler::move_xmm_register(Self::masm(this), SCRATCH_DOUBLE_REG, (-isize::MAX - 1) as f32);
                     if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 0)) {
-                        SharedMacroAssemblerBase::ucomiss::<XMMRegister>(
+                        SharedMacroAssemblerBase::ucomiss(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             SCRATCH_DOUBLE_REG,
                             InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         );
                     } else {
-                        SharedMacroAssemblerBase::ucomiss::<Operand>(
+                        SharedMacroAssemblerBase::ucomiss(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             SCRATCH_DOUBLE_REG,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -5576,7 +5535,7 @@ impl CodeGenerator {
                         &raw mut done,
                         LabelDistance::Near,
                     );
-                    Assembler::cmpq::<Register, Immediate>(
+                    Assembler::cmpq_register_immediate(
                         Self::masm(this) as *mut Assembler,
                         output_reg,
                         Immediate::new(1),
@@ -5612,11 +5571,12 @@ impl CodeGenerator {
                     }
                     break 'switch;
                 }
+                rt::dcheck!(2 == Instruction::output_count(instr));
                 let success_reg = i.base.output_register(1);
                 if CpuFeatures::is_supported(CpuFeature::SSE4_1) || CpuFeatures::is_supported(CpuFeature::AVX) {
                     let rounded = SCRATCH_DOUBLE_REG;
                     if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 0)) {
-                        SharedMacroAssemblerBase::roundsd::<XMMRegister>(
+                        SharedMacroAssemblerBase::roundsd(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             rounded,
                             InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
@@ -5628,7 +5588,7 @@ impl CodeGenerator {
                             InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         );
                     } else {
-                        SharedMacroAssemblerBase::roundsd::<Operand>(
+                        SharedMacroAssemblerBase::roundsd(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             rounded,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -5673,13 +5633,13 @@ impl CodeGenerator {
                         (-isize::MAX - 1) as f64,
                     );
                     if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 0)) {
-                        SharedMacroAssemblerBase::ucomisd::<XMMRegister>(
+                        SharedMacroAssemblerBase::ucomisd(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             SCRATCH_DOUBLE_REG,
                             InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         );
                     } else {
-                        SharedMacroAssemblerBase::ucomisd::<Operand>(
+                        SharedMacroAssemblerBase::ucomisd(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             SCRATCH_DOUBLE_REG,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -5699,7 +5659,7 @@ impl CodeGenerator {
                         &raw mut done,
                         LabelDistance::Near,
                     );
-                    Assembler::cmpq::<Register, Immediate>(
+                    Assembler::cmpq_register_immediate(
                         Self::masm(this) as *mut Assembler,
                         output_reg,
                         Immediate::new(1),
@@ -5891,13 +5851,13 @@ impl CodeGenerator {
             }
             ArchOpcode::SSEFloat64ExtractLowWord32 => {
                 if InstructionOperand::is_fp_stack_slot(Instruction::input_at_mut(instr, 0)) {
-                    Assembler::movl::<Register, Operand>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         i.base.output_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 0, 0),
                     );
                 } else {
-                    SharedMacroAssemblerBase::movd::<Register, XMMRegister>(
+                    SharedMacroAssemblerBase::movd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         i.base.output_register(0),
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
@@ -5906,7 +5866,7 @@ impl CodeGenerator {
             }
             ArchOpcode::SSEFloat64ExtractHighWord32 => {
                 if InstructionOperand::is_fp_stack_slot(Instruction::input_at_mut(instr, 0)) {
-                    Assembler::movl::<Register, Operand>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         i.base.output_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 0, DOUBLE_SIZE / 2),
@@ -5922,51 +5882,51 @@ impl CodeGenerator {
             }
             ArchOpcode::SSEFloat64InsertLowWord32 => {
                 if has_register_input(instr, 1) {
-                    SharedMacroAssembler::pinsrd::<Register>(
+                    SharedMacroAssembler::pinsrd(
                         Self::masm(this) as *mut SharedMacroAssembler,
                         InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                         i.base.input_register(1),
                         0,
-                        std::ptr::null_mut::<u32>(),
+                        ptr::null_mut(),
                     );
                 } else {
-                    SharedMacroAssembler::pinsrd::<Operand>(
+                    SharedMacroAssembler::pinsrd(
                         Self::masm(this) as *mut SharedMacroAssembler,
                         InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
                         0,
-                        std::ptr::null_mut::<u32>(),
+                        ptr::null_mut(),
                     );
                 }
             }
             ArchOpcode::SSEFloat64InsertHighWord32 => {
                 if has_register_input(instr, 1) {
-                    SharedMacroAssembler::pinsrd::<Register>(
+                    SharedMacroAssembler::pinsrd(
                         Self::masm(this) as *mut SharedMacroAssembler,
                         InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                         i.base.input_register(1),
                         1,
-                        std::ptr::null_mut::<u32>(),
+                        ptr::null_mut(),
                     );
                 } else {
-                    SharedMacroAssembler::pinsrd::<Operand>(
+                    SharedMacroAssembler::pinsrd(
                         Self::masm(this) as *mut SharedMacroAssembler,
                         InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                         X64OperandConverter::input_operand(&raw mut i, 1, 0),
                         1,
-                        std::ptr::null_mut::<u32>(),
+                        ptr::null_mut(),
                     );
                 }
             }
             ArchOpcode::SSEFloat64LoadLowWord32 => {
                 if has_register_input(instr, 0) {
-                    SharedMacroAssemblerBase::movd::<XMMRegister, Register>(
+                    SharedMacroAssemblerBase::movd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                         i.base.input_register(0),
                     );
                 } else {
-                    SharedMacroAssemblerBase::movd::<XMMRegister, Operand>(
+                    SharedMacroAssemblerBase::movd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                         X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -6512,19 +6472,19 @@ impl CodeGenerator {
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
                 if has_addressing_mode(instr) {
-                    Assembler::movzxbl::<Operand>(
+                    Assembler::movzxbl_operand(
                         Self::masm(this) as *mut Assembler,
                         i.base.output_register(0),
                         X64OperandConverter::memory_operand_usize(&raw mut i, 0),
                     );
                 } else if has_register_input(instr, 0) {
-                    Assembler::movzxbl::<Register>(
+                    Assembler::movzxbl_register(
                         Self::masm(this) as *mut Assembler,
                         i.base.output_register(0),
                         i.base.input_register(0),
                     );
                 } else {
-                    Assembler::movzxbl::<Operand>(
+                    Assembler::movzxbl_operand(
                         Self::masm(this) as *mut Assembler,
                         i.base.output_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -6594,7 +6554,7 @@ impl CodeGenerator {
                 let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                 if has_immediate_input(instr, index) {
                     let value = Immediate::new(InstructionOperandConverter::input_int8(&raw mut i.base, index) as i32);
-                    emit_tsan_aware_store::<Immediate, { memory_order_::RELAXED }>(
+                    emit_tsan_aware_store::<{ memory_order_::RELAXED }, _>(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -6607,7 +6567,7 @@ impl CodeGenerator {
                     );
                 } else {
                     let value = i.base.input_register(index);
-                    emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
+                    emit_tsan_aware_store::<{ memory_order_::RELAXED }, _>(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -6715,19 +6675,19 @@ impl CodeGenerator {
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
                 if has_addressing_mode(instr) {
-                    Assembler::movzxwq::<Operand>(
+                    Assembler::movzxwq_operand(
                         Self::masm(this) as *mut Assembler,
                         i.base.output_register(0),
                         X64OperandConverter::memory_operand_usize(&raw mut i, 0),
                     );
                 } else if has_register_input(instr, 0) {
-                    Assembler::movzxwq::<Register>(
+                    Assembler::movzxwq_register(
                         Self::masm(this) as *mut Assembler,
                         i.base.output_register(0),
                         i.base.input_register(0),
                     );
                 } else {
-                    Assembler::movzxwq::<Operand>(
+                    Assembler::movzxwq_operand(
                         Self::masm(this) as *mut Assembler,
                         i.base.output_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -6740,7 +6700,7 @@ impl CodeGenerator {
                 let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                 if has_immediate_input(instr, index) {
                     let value = Immediate::new(InstructionOperandConverter::input_int16(&raw mut i.base, index) as i32);
-                    emit_tsan_aware_store::<Immediate, { memory_order_::RELAXED }>(
+                    emit_tsan_aware_store::<{ memory_order_::RELAXED }, _>(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -6753,7 +6713,7 @@ impl CodeGenerator {
                     );
                 } else {
                     let value = i.base.input_register(index);
-                    emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
+                    emit_tsan_aware_store::<{ memory_order_::RELAXED }, _>(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -6777,11 +6737,7 @@ impl CodeGenerator {
                     );
                     if has_addressing_mode(instr) {
                         let address = X64OperandConverter::memory_operand_usize(&raw mut i, 0);
-                        Assembler::movl::<Register, Operand>(
-                            Self::masm(this) as *mut Assembler,
-                            i.base.output_register(0),
-                            address,
-                        );
+                        Assembler::movl(Self::masm(this) as *mut Assembler, i.base.output_register(0), address);
                         emit_tsan_relaxed_load_ool_if_needed(
                             Self::zone(this),
                             this,
@@ -6793,13 +6749,13 @@ impl CodeGenerator {
                             INT32_SIZE,
                         );
                     } else if has_register_input(instr, 0) {
-                        Assembler::movl::<Register, Register>(
+                        Assembler::movl(
                             Self::masm(this) as *mut Assembler,
                             i.base.output_register(0),
                             i.base.input_register(0),
                         );
                     } else {
-                        Assembler::movl::<Register, Operand>(
+                        Assembler::movl(
                             Self::masm(this) as *mut Assembler,
                             i.base.output_register(0),
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -6811,7 +6767,7 @@ impl CodeGenerator {
                     let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                     if has_immediate_input(instr, index) {
                         let value = X64OperandConverter::input_immediate(&raw mut i, index);
-                        emit_tsan_aware_store::<Immediate, { memory_order_::RELAXED }>(
+                        emit_tsan_aware_store::<{ memory_order_::RELAXED }, _>(
                             Self::zone(this),
                             this,
                             Self::masm(this),
@@ -6824,7 +6780,7 @@ impl CodeGenerator {
                         );
                     } else {
                         let value = i.base.input_register(index);
-                        emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
+                        emit_tsan_aware_store::<{ memory_order_::RELAXED }, _>(
                             Self::zone(this),
                             this,
                             Self::masm(this),
@@ -6883,7 +6839,7 @@ impl CodeGenerator {
                     instr,
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
-                Assembler::movl::<Register, Operand>(Self::masm(this) as *mut Assembler, handle, {
+                Assembler::movl::<_, Operand>(Self::masm(this) as *mut Assembler, handle, {
                     rt::local!(v = Operand::construct(base, offset));
                     *v
                 });
@@ -6893,37 +6849,33 @@ impl CodeGenerator {
                     Immediate::new(TRUSTED_POINTER_HANDLE_SHIFT as i32),
                 );
                 const { assert!(TRUSTED_POINTER_TABLE_ENTRY_SIZE_LOG2 == ScaleFactor::Times8 as i32) };
-                Assembler::movq::<Register, Operand>(Self::masm(this) as *mut Assembler, destination, {
+                Assembler::movq_operand(Self::masm(this) as *mut Assembler, destination, {
                     rt::local!(v = Operand::construct_with_index(table, handle, ScaleFactor::Times8, 0));
                     *v
                 });
                 if is_fast_trusted_pointer_tag_range(tag_range) {
                     let mut mask = compute_untagging_mask_for_fast_trusted_pointer_tag(tag_range);
-                    Assembler::movq::<Register, Immediate64>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         SCRATCH_REGISTER,
                         Immediate64::new(mask as isize),
                     );
-                    Assembler::andq_register::<Register>(
+                    Assembler::andq_register_register(
                         Self::masm(this) as *mut Assembler,
                         destination,
                         SCRATCH_REGISTER,
                     );
                 } else {
                     let tag = handle; // Reuse handle for tag
-                    Assembler::movq::<Register, Register>(Self::masm(this) as *mut Assembler, tag, destination);
+                    Assembler::movq(Self::masm(this) as *mut Assembler, tag, destination);
                     Assembler::shrq_register(
                         Self::masm(this) as *mut Assembler,
                         tag,
                         Immediate::new(TRUSTED_POINTER_TABLE_TAG_SHIFT as i32),
                     );
-                    Assembler::movq::<Register, Immediate64>(
-                        Self::masm(this) as *mut Assembler,
-                        SCRATCH_REGISTER,
-                        Immediate64::new(0),
-                    );
+                    Assembler::movq(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, Immediate64::new(0));
                     if tag_range.size() == 1 {
-                        Assembler::cmpl::<Register, Immediate>(
+                        Assembler::cmpl(
                             Self::masm(this) as *mut Assembler,
                             tag,
                             Immediate::new(tag_range.first as i32),
@@ -6935,12 +6887,12 @@ impl CodeGenerator {
                             SCRATCH_REGISTER,
                         );
                     } else {
-                        Assembler::subl::<Register, Immediate>(
+                        Assembler::subl(
                             Self::masm(this) as *mut Assembler,
                             tag,
                             Immediate::new(tag_range.first as i32),
                         );
-                        Assembler::cmpl::<Register, Immediate>(
+                        Assembler::cmpl(
                             Self::masm(this) as *mut Assembler,
                             tag,
                             Immediate::new(tag_range.last as i32 - tag_range.first as i32),
@@ -6952,12 +6904,12 @@ impl CodeGenerator {
                             SCRATCH_REGISTER,
                         );
                     }
-                    Assembler::movq::<Register, Immediate64>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         SCRATCH_REGISTER,
                         Immediate64::new(TRUSTED_POINTER_TABLE_PAYLOAD_MASK as isize),
                     );
-                    Assembler::andq_register::<Register>(
+                    Assembler::andq_register_register(
                         Self::masm(this) as *mut Assembler,
                         destination,
                         SCRATCH_REGISTER,
@@ -7030,7 +6982,7 @@ impl CodeGenerator {
                 let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                 if has_immediate_input(instr, index) {
                     let value = X64OperandConverter::input_immediate(&raw mut i, index);
-                    emit_tsan_aware_store::<Immediate, { memory_order_::RELAXED }>(
+                    emit_tsan_aware_store::<{ memory_order_::RELAXED }, _>(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -7043,7 +6995,7 @@ impl CodeGenerator {
                     );
                 } else {
                     let value = i.base.input_register(index);
-                    emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
+                    emit_tsan_aware_store::<{ memory_order_::RELAXED }, _>(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -7060,12 +7012,13 @@ impl CodeGenerator {
                 check!(Instruction::has_output(instr), c"instr->HasOutput()");
                 let address = X64OperandConverter::memory_operand_usize(&raw mut i, 0);
                 MacroAssembler::decompress_protected(Self::masm(this), i.base.output_register(0), address);
+                // DCHECK(!instr->shared_base());
                 emit_tsan_relaxed_load_ool_if_needed(
                     Self::zone(this),
                     this,
                     Self::masm(this),
                     address,
-                    optional::<SharedBaseTsanArgument>::new(),
+                    optional::new(),
                     &raw mut i,
                     Self::determine_stub_call_mode(this),
                     TAGGED_SIZE,
@@ -7077,7 +7030,7 @@ impl CodeGenerator {
                 let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                 check!(!has_immediate_input(instr, index), c"!HasImmediateInput(instr, index)");
                 let value = i.base.input_register(index);
-                emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
+                emit_tsan_aware_store::<{ memory_order_::RELAXED }, _>(
                     Self::zone(this),
                     this,
                     Self::masm(this),
@@ -7093,14 +7046,15 @@ impl CodeGenerator {
                 check!(Instruction::has_output(instr), c"instr->HasOutput()");
                 let address = X64OperandConverter::memory_operand_usize(&raw mut i, 0);
                 let dst = i.base.output_register(0);
-                Assembler::movq::<Register, Operand>(Self::masm(this) as *mut Assembler, dst, address);
+                Assembler::movq_operand(Self::masm(this) as *mut Assembler, dst, address);
                 MacroAssembler::decode_sandboxed_pointer(Self::masm(this), dst);
+                // DCHECK(!instr->shared_base());
                 emit_tsan_relaxed_load_ool_if_needed(
                     Self::zone(this),
                     this,
                     Self::masm(this),
                     address,
-                    optional::<SharedBaseTsanArgument>::new(),
+                    optional::new(),
                     &raw mut i,
                     Self::determine_stub_call_mode(this),
                     SYSTEM_POINTER_SIZE,
@@ -7112,7 +7066,7 @@ impl CodeGenerator {
                 let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                 check!(!has_immediate_input(instr, index), c"!HasImmediateInput(instr, index)");
                 let value = i.base.input_register(index);
-                emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
+                emit_tsan_aware_store::<{ memory_order_::RELAXED }, _>(
                     Self::zone(this),
                     this,
                     Self::masm(this),
@@ -7134,11 +7088,7 @@ impl CodeGenerator {
                         AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                     );
                     let address = X64OperandConverter::memory_operand_usize(&raw mut i, 0);
-                    Assembler::movq::<Register, Operand>(
-                        Self::masm(this) as *mut Assembler,
-                        i.base.output_register(0),
-                        address,
-                    );
+                    Assembler::movq_operand(Self::masm(this) as *mut Assembler, i.base.output_register(0), address);
                     emit_tsan_relaxed_load_ool_if_needed(
                         Self::zone(this),
                         this,
@@ -7154,7 +7104,7 @@ impl CodeGenerator {
                     let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                     if has_immediate_input(instr, index) {
                         let value = X64OperandConverter::input_immediate(&raw mut i, index);
-                        emit_tsan_aware_store::<Immediate, { memory_order_::RELAXED }>(
+                        emit_tsan_aware_store::<{ memory_order_::RELAXED }, _>(
                             Self::zone(this),
                             this,
                             Self::masm(this),
@@ -7167,7 +7117,7 @@ impl CodeGenerator {
                         );
                     } else {
                         let value = i.base.input_register(index);
-                        emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
+                        emit_tsan_aware_store::<{ memory_order_::RELAXED }, _>(
                             Self::zone(this),
                             this,
                             Self::masm(this),
@@ -7192,7 +7142,7 @@ impl CodeGenerator {
                             instr,
                             AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                         );
-                        Assembler::vpbroadcastw_xmm_register::<Operand>(
+                        Assembler::vpbroadcastw(
                             Self::masm(this) as *mut Assembler,
                             dst,
                             X64OperandConverter::memory_operand_usize(&raw mut i, 0),
@@ -7231,7 +7181,7 @@ impl CodeGenerator {
                         instr,
                         AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                     );
-                    SharedMacroAssemblerBase::pextrw::<Operand>(
+                    SharedMacroAssemblerBase::pextrw(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         operand,
                         SCRATCH_DOUBLE_REG,
@@ -7248,7 +7198,7 @@ impl CodeGenerator {
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
                 if Instruction::has_output(instr) {
-                    SharedMacroAssemblerBase::movss::<XMMRegister, Operand>(
+                    SharedMacroAssemblerBase::movss(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                         X64OperandConverter::memory_operand_usize(&raw mut i, 0),
@@ -7256,7 +7206,7 @@ impl CodeGenerator {
                 } else {
                     let mut index: usize = 0;
                     let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    SharedMacroAssemblerBase::movss::<Operand, XMMRegister>(
+                    SharedMacroAssemblerBase::movss(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         operand,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, index),
@@ -7272,7 +7222,7 @@ impl CodeGenerator {
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
                 if Instruction::has_output(instr) {
-                    SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
+                    SharedMacroAssemblerBase::movsd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                         X64OperandConverter::memory_operand_usize(&raw mut i, 0),
@@ -7280,7 +7230,7 @@ impl CodeGenerator {
                 } else {
                     let mut index: usize = 0;
                     let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
+                    SharedMacroAssemblerBase::movsd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         operand,
                         InstructionOperandConverter::input_double_register(&raw mut i.base, index),
@@ -7296,7 +7246,7 @@ impl CodeGenerator {
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
                 if Instruction::has_output(instr) {
-                    SharedMacroAssemblerBase::movdqu::<XMMRegister, Operand>(
+                    SharedMacroAssemblerBase::movdqu(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                         X64OperandConverter::memory_operand_usize(&raw mut i, 0),
@@ -7304,7 +7254,7 @@ impl CodeGenerator {
                 } else {
                     let mut index: usize = 0;
                     let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    SharedMacroAssemblerBase::movdqu::<Operand, XMMRegister>(
+                    SharedMacroAssemblerBase::movdqu(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         operand,
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, index),
@@ -7313,13 +7263,13 @@ impl CodeGenerator {
             }
             ArchOpcode::X64BitcastFI => {
                 if InstructionOperand::is_fp_stack_slot(Instruction::input_at_mut(instr, 0)) {
-                    Assembler::movl::<Register, Operand>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         i.base.output_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 0, 0),
                     );
                 } else {
-                    SharedMacroAssemblerBase::movd::<Register, XMMRegister>(
+                    SharedMacroAssemblerBase::movd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         i.base.output_register(0),
                         InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
@@ -7328,7 +7278,7 @@ impl CodeGenerator {
             }
             ArchOpcode::X64BitcastDL => {
                 if InstructionOperand::is_fp_stack_slot(Instruction::input_at_mut(instr, 0)) {
-                    Assembler::movq::<Register, Operand>(
+                    Assembler::movq_operand(
                         Self::masm(this) as *mut Assembler,
                         i.base.output_register(0),
                         X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -7343,13 +7293,13 @@ impl CodeGenerator {
             }
             ArchOpcode::X64BitcastIF => {
                 if has_register_input(instr, 0) {
-                    SharedMacroAssemblerBase::movd::<XMMRegister, Register>(
+                    SharedMacroAssemblerBase::movd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                         i.base.input_register(0),
                     );
                 } else {
-                    SharedMacroAssemblerBase::movss::<XMMRegister, Operand>(
+                    SharedMacroAssemblerBase::movss(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                         X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -7364,7 +7314,7 @@ impl CodeGenerator {
                         i.base.input_register(0),
                     );
                 } else {
-                    SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
+                    SharedMacroAssemblerBase::movsd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                         X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -7379,14 +7329,15 @@ impl CodeGenerator {
                 if i.base.input_register(0).base.eq(i.base.output_register(0).base) {
                     if matches!(mode, AddressingMode::Mode_MRI) {
                         let constant_summand = InstructionOperandConverter::input_int32(&raw mut i.base, 1);
+                        rt::dcheck!(0 != constant_summand);
                         if constant_summand > 0 {
-                            Assembler::addl::<Register, Immediate>(
+                            Assembler::addl(
                                 Self::masm(this) as *mut Assembler,
                                 i.base.output_register(0),
                                 Immediate::new(constant_summand),
                             );
                         } else {
-                            Assembler::subl::<Register, Immediate>(
+                            Assembler::subl(
                                 Self::masm(this) as *mut Assembler,
                                 i.base.output_register(0),
                                 Immediate::new(negate_with_wraparound(constant_summand)),
@@ -7400,7 +7351,7 @@ impl CodeGenerator {
                                 Immediate::new(1),
                             );
                         } else {
-                            Assembler::addl::<Register, Register>(
+                            Assembler::addl(
                                 Self::masm(this) as *mut Assembler,
                                 i.base.output_register(0),
                                 i.base.input_register(1),
@@ -7434,7 +7385,7 @@ impl CodeGenerator {
                 } else if matches!(mode, AddressingMode::Mode_MR1)
                     && i.base.input_register(1).base.eq(i.base.output_register(0).base)
                 {
-                    Assembler::addl::<Register, Register>(
+                    Assembler::addl(
                         Self::masm(this) as *mut Assembler,
                         i.base.output_register(0),
                         i.base.input_register(0),
@@ -7457,13 +7408,13 @@ impl CodeGenerator {
                     if matches!(mode, AddressingMode::Mode_MRI) {
                         let constant_summand = InstructionOperandConverter::input_int32(&raw mut i.base, 1);
                         if constant_summand > 0 {
-                            Assembler::addq::<Register, Immediate>(
+                            Assembler::addq_immediate_register(
                                 Self::masm(this) as *mut Assembler,
                                 i.base.output_register(0),
                                 Immediate::new(constant_summand),
                             );
                         } else if constant_summand < 0 {
-                            Assembler::subq_ps::<Register, Immediate>(
+                            Assembler::subq_ps_immediate(
                                 Self::masm(this) as *mut Assembler,
                                 i.base.output_register(0),
                                 Immediate::new(constant_summand.wrapping_neg()),
@@ -7477,7 +7428,7 @@ impl CodeGenerator {
                                 Immediate::new(1),
                             );
                         } else {
-                            Assembler::addq::<Register, Register>(
+                            Assembler::addq_register_register(
                                 Self::masm(this) as *mut Assembler,
                                 i.base.output_register(0),
                                 i.base.input_register(1),
@@ -7511,7 +7462,7 @@ impl CodeGenerator {
                 } else if matches!(mode, AddressingMode::Mode_MR1)
                     && i.base.input_register(1).base.eq(i.base.output_register(0).base)
                 {
-                    Assembler::addq::<Register, Register>(
+                    Assembler::addq_register_register(
                         Self::masm(this) as *mut Assembler,
                         i.base.output_register(0),
                         i.base.input_register(0),
@@ -7525,10 +7476,10 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64Dec32 => {
-                Assembler::decl::<Register>(Self::masm(this) as *mut Assembler, i.base.output_register(0));
+                Assembler::decl(Self::masm(this) as *mut Assembler, i.base.output_register(0));
             }
             ArchOpcode::X64Inc32 => {
-                Assembler::incl::<Register>(Self::masm(this) as *mut Assembler, i.base.output_register(0));
+                Assembler::incl(Self::masm(this) as *mut Assembler, i.base.output_register(0));
             }
             ArchOpcode::X64Push => {
                 let stack_decrement = InstructionOperandConverter::input_int32(&raw mut i.base, 0);
@@ -7563,8 +7514,9 @@ impl CodeGenerator {
                     } else if InstructionOperand::is_float_register(input)
                         || InstructionOperand::is_double_register(input)
                     {
+                        rt::dcheck!(stack_decrement >= SYSTEM_POINTER_SIZE);
                         MacroAssembler::allocate_stack_space_i32(Self::masm(this), stack_decrement);
-                        SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
+                        SharedMacroAssemblerBase::movsd::<Operand, _>(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
                                 rt::local!(v = Operand::construct(RSP, 0));
@@ -7573,9 +7525,10 @@ impl CodeGenerator {
                             InstructionOperandConverter::input_double_register(&raw mut i.base, 1),
                         );
                     } else if InstructionOperand::can_be_simd128_register(input) {
+                        rt::dcheck!(stack_decrement >= SIMD128_SIZE);
                         MacroAssembler::allocate_stack_space_i32(Self::masm(this), stack_decrement);
                         // TODO(bbudge) Use Movaps when slots are aligned.
-                        SharedMacroAssemblerBase::movups::<Operand, XMMRegister>(
+                        SharedMacroAssemblerBase::movups::<Operand, _>(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
                                 rt::local!(v = Operand::construct(RSP, 0));
@@ -7598,14 +7551,16 @@ impl CodeGenerator {
                     } else {
                         // Simd256 stack slots can be used as Simd128 since the lower
                         // 128 bits are at the base address, analogous to register aliasing.
+                        // DCHECK(input->CanBeSimd128StackSlot());
+                        rt::dcheck!(stack_decrement >= SIMD128_SIZE);
                         // TODO(bbudge) Use Movaps when slots are aligned.
-                        SharedMacroAssemblerBase::movups::<XMMRegister, Operand>(
+                        SharedMacroAssemblerBase::movups(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             SCRATCH_DOUBLE_REG,
                             X64OperandConverter::input_operand(&raw mut i, 1, 0),
                         );
                         MacroAssembler::allocate_stack_space_i32(Self::masm(this), stack_decrement);
-                        SharedMacroAssemblerBase::movups::<Operand, XMMRegister>(
+                        SharedMacroAssemblerBase::movups::<Operand, _>(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
                                 rt::local!(v = Operand::construct(RSP, 0));
@@ -7627,7 +7582,7 @@ impl CodeGenerator {
                     Instruction::opcode(instr),
                 );
                 if has_immediate_input(instr, 0) {
-                    Assembler::movq::<Operand, Immediate>(
+                    Assembler::movq_immediate_operand(
                         Self::masm(this) as *mut Assembler,
                         {
                             rt::local!(v = Operand::construct(RSP, slot.wrapping_mul(SYSTEM_POINTER_SIZE)));
@@ -7638,7 +7593,7 @@ impl CodeGenerator {
                 } else if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 0)) {
                     let op = LocationOperand::cast_mut(Instruction::input_at_mut(instr, 0));
                     if matches!((*op).representation(), MachineRepresentation::Float64) {
-                        SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
+                        SharedMacroAssemblerBase::movsd::<Operand, _>(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
                                 rt::local!(v = Operand::construct(RSP, slot.wrapping_mul(SYSTEM_POINTER_SIZE)));
@@ -7647,7 +7602,8 @@ impl CodeGenerator {
                             InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                         );
                     } else {
-                        SharedMacroAssemblerBase::movss::<Operand, XMMRegister>(
+                        rt::dcheck!(matches!((*op).representation(), MachineRepresentation::Float32));
+                        SharedMacroAssemblerBase::movss::<Operand, _>(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
                                 rt::local!(v = Operand::construct(RSP, slot.wrapping_mul(SYSTEM_POINTER_SIZE)));
@@ -7657,7 +7613,7 @@ impl CodeGenerator {
                         );
                     }
                 } else {
-                    Assembler::movq::<Operand, Register>(
+                    Assembler::movq_register(
                         Self::masm(this) as *mut Assembler,
                         {
                             rt::local!(v = Operand::construct(RSP, slot.wrapping_mul(SYSTEM_POINTER_SIZE)));
@@ -7675,7 +7631,7 @@ impl CodeGenerator {
                 if InstructionOperand::is_fp_register(Instruction::output_at_mut(instr, 0)) {
                     let op = LocationOperand::cast_mut(Instruction::output_at_mut(instr, 0));
                     if matches!((*op).representation(), MachineRepresentation::Float64) {
-                        SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
+                        SharedMacroAssemblerBase::movsd::<_, Operand>(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
                             {
@@ -7684,7 +7640,7 @@ impl CodeGenerator {
                             },
                         );
                     } else if matches!((*op).representation(), MachineRepresentation::Float32) {
-                        SharedMacroAssemblerBase::movss::<XMMRegister, Operand>(
+                        SharedMacroAssemblerBase::movss::<_, Operand>(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             InstructionOperandConverter::output_float_register(&raw mut i.base, 0),
                             {
@@ -7693,7 +7649,8 @@ impl CodeGenerator {
                             },
                         );
                     } else {
-                        SharedMacroAssemblerBase::movdqu::<XMMRegister, Operand>(
+                        rt::dcheck!(matches!((*op).representation(), MachineRepresentation::Simd128));
+                        SharedMacroAssemblerBase::movdqu::<_, Operand>(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                             {
@@ -7703,14 +7660,10 @@ impl CodeGenerator {
                         );
                     }
                 } else {
-                    Assembler::movq::<Register, Operand>(
-                        Self::masm(this) as *mut Assembler,
-                        i.base.output_register(0),
-                        {
-                            rt::local!(v = Operand::construct(RBP, offset));
-                            *v
-                        },
-                    );
+                    Assembler::movq_operand(Self::masm(this) as *mut Assembler, i.base.output_register(0), {
+                        rt::local!(v = Operand::construct(RBP, offset));
+                        *v
+                    });
                 }
             }
             ArchOpcode::X64FSplat => {
@@ -7737,13 +7690,13 @@ impl CodeGenerator {
                             // F64X2Splat
                             let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                             if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 0)) {
-                                SharedMacroAssemblerBase::movddup::<XMMRegister>(
+                                SharedMacroAssemblerBase::movddup(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                                     dst,
                                     InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                                 );
                             } else {
-                                SharedMacroAssemblerBase::movddup::<Operand>(
+                                SharedMacroAssemblerBase::movddup(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                                     dst,
                                     X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -7764,7 +7717,7 @@ impl CodeGenerator {
                                 InstructionOperandConverter::input_double_register(&raw mut i.base, 0),
                                 0,
                             );
-                            Assembler::vpbroadcastw::<XMMRegister>(
+                            Assembler::vpbroadcastw_ymm_register_xmm_register(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::output_simd256_register(&raw mut i.base),
                                 InstructionOperandConverter::output_double_register(&raw mut i.base, 0),
@@ -7801,7 +7754,7 @@ impl CodeGenerator {
                     match lane_size {
                         LaneSize::L16 => {
                             // f16x8_extract_lane
-                            SharedMacroAssemblerBase::pextrw::<Register>(
+                            SharedMacroAssemblerBase::pextrw(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 SCRATCH_REGISTER,
                                 InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0),
@@ -7877,14 +7830,14 @@ impl CodeGenerator {
                             let select =
                                 ((InstructionOperandConverter::input_int8(&raw mut i.base, 1) as u8) << 4) & 0x30;
                             if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 2)) {
-                                SharedMacroAssemblerBase::insertps::<XMMRegister>(
+                                SharedMacroAssemblerBase::insertps(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                                     InstructionOperandConverter::input_double_register(&raw mut i.base, 2),
                                     select,
                                 );
                             } else {
-                                SharedMacroAssemblerBase::insertps::<Operand>(
+                                SharedMacroAssemblerBase::insertps(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                                     X64OperandConverter::input_operand(&raw mut i, 2, 0),
@@ -8021,6 +7974,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::addps(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8038,6 +7992,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::addpd(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8123,6 +8078,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::subps(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8140,6 +8096,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::subpd(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8225,6 +8182,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::mulps(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8242,6 +8200,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::mulpd(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8327,6 +8286,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::divps(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8344,6 +8304,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::divpd(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8418,6 +8379,7 @@ impl CodeGenerator {
                         LaneSize::L64 => {
                             // f64x2_min
                             // Avoids a move in no-AVX case if dst = src0.
+                            // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                             SharedMacroAssemblerBase::f64x2_min(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8444,6 +8406,7 @@ impl CodeGenerator {
                         }
                         LaneSize::L64 => {
                             // f64x4_min
+                            // DCHECK_EQ(i.output_simd256_register(), i.input_simd256_register(0));
                             MacroAssembler::f64x4_min(
                                 Self::masm(this),
                                 InstructionOperandConverter::output_simd256_register(&raw mut i.base),
@@ -8495,6 +8458,7 @@ impl CodeGenerator {
                         LaneSize::L64 => {
                             // f64x2_max
                             // Avoids a move in no-AVX case if dst = src0.
+                            // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                             SharedMacroAssemblerBase::f64x2_max(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8521,6 +8485,7 @@ impl CodeGenerator {
                         }
                         LaneSize::L64 => {
                             // f64x4_max
+                            // DCHECK_EQ(i.output_simd256_register(), i.input_simd256_register(0));
                             MacroAssembler::f64x4_max(
                                 Self::masm(this),
                                 InstructionOperandConverter::output_simd256_register(&raw mut i.base),
@@ -8575,6 +8540,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::cmpeqps(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8592,6 +8558,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::cmpeqpd(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8669,6 +8636,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::cmpneqps(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8686,6 +8654,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::cmpneqpd(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8763,6 +8732,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::cmpltps(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8780,6 +8750,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::cmpltpd(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8857,6 +8828,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::cmpleps(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8874,6 +8846,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::cmplepd(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -8977,13 +8950,13 @@ impl CodeGenerator {
                         instr,
                         AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                     );
-                    SharedMacroAssemblerBase::cvtps2pd::<Operand>(
+                    SharedMacroAssemblerBase::cvtps2pd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                         X64OperandConverter::memory_operand_usize(&raw mut i, 0),
                     );
                 } else {
-                    SharedMacroAssemblerBase::cvtps2pd::<XMMRegister>(
+                    SharedMacroAssemblerBase::cvtps2pd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0),
@@ -9113,13 +9086,15 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64F32x4UConvertI32x4 => {
+                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
+                // DCHECK_NE(i.output_simd128_register(), SCRATCH_DOUBLE_REG);
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 SharedMacroAssemblerBase::pxor(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     SCRATCH_DOUBLE_REG,
                     SCRATCH_DOUBLE_REG,
                 ); // zeros
-                SharedMacroAssemblerBase::pblendw::<XMMRegister>(
+                SharedMacroAssemblerBase::pblendw(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     SCRATCH_DOUBLE_REG,
                     dst,
@@ -9145,6 +9120,8 @@ impl CodeGenerator {
                 ); // add hi and lo, may round.
             }
             ArchOpcode::X64F32x8UConvertI32x8 => {
+                // DCHECK_EQ(i.output_simd256_register(), i.input_simd256_register(0));
+                // DCHECK_NE(i.output_simd256_register(), SCRATCH_SIMD256_REG);
                 let dst = InstructionOperandConverter::output_simd256_register(&raw mut i.base);
                 Assembler::vpxor_ymm_register(
                     Self::masm(this) as *mut Assembler,
@@ -9212,6 +9189,7 @@ impl CodeGenerator {
             }
             ArchOpcode::X64F16x8Qfma => 'switch: {
                 if use_avx10_1() {
+                    // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                     if InstructionOperand::is_simd128_register(Instruction::input_at_mut(instr, 2)) {
                         Assembler::vfmadd213ph(
                             Self::masm(this) as *mut Assembler,
@@ -9244,6 +9222,7 @@ impl CodeGenerator {
             }
             ArchOpcode::X64F16x8Qfms => 'switch: {
                 if use_avx10_1() {
+                    // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                     if InstructionOperand::is_simd128_register(Instruction::input_at_mut(instr, 2)) {
                         Assembler::vfnmadd213ph(
                             Self::masm(this) as *mut Assembler,
@@ -9285,6 +9264,7 @@ impl CodeGenerator {
                             InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                         );
                     } else {
+                        // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                         Assembler::minps(
                             Self::masm(this) as *mut Assembler,
                             InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -9313,6 +9293,7 @@ impl CodeGenerator {
                             InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                         );
                     } else {
+                        // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                         Assembler::maxps(
                             Self::masm(this) as *mut Assembler,
                             InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -9331,6 +9312,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64Minph => {
+                rt::dcheck!(matches!(VectorLengthField::decode(opcode), VectorLength::V128));
                 if use_avx10_1() {
                     Assembler::vminph(
                         Self::masm(this) as *mut Assembler,
@@ -9361,6 +9343,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64Maxph => {
+                rt::dcheck!(matches!(VectorLengthField::decode(opcode), VectorLength::V128));
                 if use_avx10_1() {
                     Assembler::vmaxph(
                         Self::masm(this) as *mut Assembler,
@@ -9505,6 +9488,7 @@ impl CodeGenerator {
                             InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                         );
                     } else {
+                        // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                         Assembler::minpd(
                             Self::masm(this) as *mut Assembler,
                             InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -9533,6 +9517,7 @@ impl CodeGenerator {
                             InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                         );
                     } else {
+                        // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                         Assembler::maxpd(
                             Self::masm(this) as *mut Assembler,
                             InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -9595,7 +9580,7 @@ impl CodeGenerator {
                             // i32x4_splat
                             let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                             if has_register_input(instr, 0) {
-                                SharedMacroAssemblerBase::movd::<XMMRegister, Register>(
+                                SharedMacroAssemblerBase::movd(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                                     dst,
                                     i.base.input_register(0),
@@ -9603,7 +9588,7 @@ impl CodeGenerator {
                             } else {
                                 // TODO(v8:9198): Pshufd can load from aligned memory once
                                 // supported.
-                                SharedMacroAssemblerBase::movd::<XMMRegister, Operand>(
+                                SharedMacroAssemblerBase::movd(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                                     dst,
                                     X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -9621,13 +9606,13 @@ impl CodeGenerator {
                             let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                             if has_register_input(instr, 0) {
                                 MacroAssembler::movq(Self::masm(this), dst, i.base.input_register(0));
-                                SharedMacroAssemblerBase::movddup::<XMMRegister>(
+                                SharedMacroAssemblerBase::movddup(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                                     dst,
                                     dst,
                                 );
                             } else {
-                                SharedMacroAssemblerBase::movddup::<Operand>(
+                                SharedMacroAssemblerBase::movddup(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                                     dst,
                                     X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -10012,6 +9997,7 @@ impl CodeGenerator {
                             // i8x16_shl
                             let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                             let src = InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0);
+                            // DCHECK_IMPLIES(!CpuFeatures::is_supported(AVX), dst == src);
                             if has_immediate_input(instr, 1) {
                                 SharedMacroAssemblerBase::i8x16_shl(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -10046,6 +10032,7 @@ impl CodeGenerator {
                                         InstructionOperandConverter::input_int4(&raw mut i.base, 1),
                                     );
                                 } else {
+                                    // DCHECK_EQ(dst, i.input_simd128_register(0));
                                     Assembler::psllw_u8(
                                         Self::masm(this) as *mut Assembler,
                                         dst,
@@ -10054,12 +10041,12 @@ impl CodeGenerator {
                                 }
                             } else {
                                 let mut mask: i32 = (1 << 4) - 1;
-                                Assembler::movq::<Register, Register>(
+                                Assembler::movq(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     i.base.input_register(1),
                                 );
-                                Assembler::andq_register::<Immediate>(
+                                Assembler::andq_register_immediate(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     Immediate::new(mask),
@@ -10073,6 +10060,7 @@ impl CodeGenerator {
                                         SCRATCH_DOUBLE_REG,
                                     );
                                 } else {
+                                    // DCHECK_EQ(dst, i.input_simd128_register(0));
                                     Assembler::psllw(Self::masm(this) as *mut Assembler, dst, SCRATCH_DOUBLE_REG);
                                 }
                             }
@@ -10090,6 +10078,7 @@ impl CodeGenerator {
                                         InstructionOperandConverter::input_int5(&raw mut i.base, 1),
                                     );
                                 } else {
+                                    // DCHECK_EQ(dst, i.input_simd128_register(0));
                                     Assembler::pslld_u8(
                                         Self::masm(this) as *mut Assembler,
                                         dst,
@@ -10098,12 +10087,12 @@ impl CodeGenerator {
                                 }
                             } else {
                                 let mut mask: i32 = (1 << 5) - 1;
-                                Assembler::movq::<Register, Register>(
+                                Assembler::movq(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     i.base.input_register(1),
                                 );
-                                Assembler::andq_register::<Immediate>(
+                                Assembler::andq_register_immediate(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     Immediate::new(mask),
@@ -10117,6 +10106,7 @@ impl CodeGenerator {
                                         SCRATCH_DOUBLE_REG,
                                     );
                                 } else {
+                                    // DCHECK_EQ(dst, i.input_simd128_register(0));
                                     Assembler::pslld(Self::masm(this) as *mut Assembler, dst, SCRATCH_DOUBLE_REG);
                                 }
                             }
@@ -10134,6 +10124,7 @@ impl CodeGenerator {
                                         InstructionOperandConverter::input_int6(&raw mut i.base, 1),
                                     );
                                 } else {
+                                    // DCHECK_EQ(dst, i.input_simd128_register(0));
                                     Assembler::psllq_u8(
                                         Self::masm(this) as *mut Assembler,
                                         dst,
@@ -10142,12 +10133,12 @@ impl CodeGenerator {
                                 }
                             } else {
                                 let mut mask: i32 = (1 << 6) - 1;
-                                Assembler::movq::<Register, Register>(
+                                Assembler::movq(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     i.base.input_register(1),
                                 );
-                                Assembler::andq_register::<Immediate>(
+                                Assembler::andq_register_immediate(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     Immediate::new(mask),
@@ -10161,6 +10152,7 @@ impl CodeGenerator {
                                         SCRATCH_DOUBLE_REG,
                                     );
                                 } else {
+                                    // DCHECK_EQ(dst, i.input_simd128_register(0));
                                     Assembler::psllq(Self::masm(this) as *mut Assembler, dst, SCRATCH_DOUBLE_REG);
                                 }
                             }
@@ -10186,12 +10178,12 @@ impl CodeGenerator {
                                 );
                             } else {
                                 let mut mask: i32 = (1 << 4) - 1;
-                                Assembler::movq::<Register, Register>(
+                                Assembler::movq(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     i.base.input_register(1),
                                 );
-                                Assembler::andq_register::<Immediate>(
+                                Assembler::andq_register_immediate(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     Immediate::new(mask),
@@ -10219,12 +10211,12 @@ impl CodeGenerator {
                                 );
                             } else {
                                 let mut mask: i32 = (1 << 5) - 1;
-                                Assembler::movq::<Register, Register>(
+                                Assembler::movq(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     i.base.input_register(1),
                                 );
-                                Assembler::andq_register::<Immediate>(
+                                Assembler::andq_register_immediate(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     Immediate::new(mask),
@@ -10252,12 +10244,12 @@ impl CodeGenerator {
                                 );
                             } else {
                                 let mut mask: i32 = (1 << 6) - 1;
-                                Assembler::movq::<Register, Register>(
+                                Assembler::movq(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     i.base.input_register(1),
                                 );
-                                Assembler::andq_register::<Immediate>(
+                                Assembler::andq_register_immediate(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     Immediate::new(mask),
@@ -10285,6 +10277,7 @@ impl CodeGenerator {
                             // i8x16_shr_s
                             let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                             let src = InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0);
+                            // DCHECK_IMPLIES(!CpuFeatures::is_supported(AVX), dst == src);
                             if has_immediate_input(instr, 1) {
                                 SharedMacroAssemblerBase::i8x16_shr_s(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -10318,6 +10311,7 @@ impl CodeGenerator {
                                         InstructionOperandConverter::input_int4(&raw mut i.base, 1),
                                     );
                                 } else {
+                                    // DCHECK_EQ(dst, i.input_simd128_register(0));
                                     Assembler::psraw_u8(
                                         Self::masm(this) as *mut Assembler,
                                         dst,
@@ -10326,12 +10320,12 @@ impl CodeGenerator {
                                 }
                             } else {
                                 let mut mask: i32 = (1 << 4) - 1;
-                                Assembler::movq::<Register, Register>(
+                                Assembler::movq(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     i.base.input_register(1),
                                 );
-                                Assembler::andq_register::<Immediate>(
+                                Assembler::andq_register_immediate(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     Immediate::new(mask),
@@ -10345,6 +10339,7 @@ impl CodeGenerator {
                                         SCRATCH_DOUBLE_REG,
                                     );
                                 } else {
+                                    // DCHECK_EQ(dst, i.input_simd128_register(0));
                                     Assembler::psraw(Self::masm(this) as *mut Assembler, dst, SCRATCH_DOUBLE_REG);
                                 }
                             }
@@ -10362,6 +10357,7 @@ impl CodeGenerator {
                                         InstructionOperandConverter::input_int5(&raw mut i.base, 1),
                                     );
                                 } else {
+                                    // DCHECK_EQ(dst, i.input_simd128_register(0));
                                     Assembler::psrad_u8(
                                         Self::masm(this) as *mut Assembler,
                                         dst,
@@ -10370,12 +10366,12 @@ impl CodeGenerator {
                                 }
                             } else {
                                 let mut mask: i32 = (1 << 5) - 1;
-                                Assembler::movq::<Register, Register>(
+                                Assembler::movq(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     i.base.input_register(1),
                                 );
-                                Assembler::andq_register::<Immediate>(
+                                Assembler::andq_register_immediate(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     Immediate::new(mask),
@@ -10389,6 +10385,7 @@ impl CodeGenerator {
                                         SCRATCH_DOUBLE_REG,
                                     );
                                 } else {
+                                    // DCHECK_EQ(dst, i.input_simd128_register(0));
                                     Assembler::psrad(Self::masm(this) as *mut Assembler, dst, SCRATCH_DOUBLE_REG);
                                 }
                             }
@@ -10443,12 +10440,12 @@ impl CodeGenerator {
                                 );
                             } else {
                                 let mut mask: i32 = (1 << 4) - 1;
-                                Assembler::movq::<Register, Register>(
+                                Assembler::movq(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     i.base.input_register(1),
                                 );
-                                Assembler::andq_register::<Immediate>(
+                                Assembler::andq_register_immediate(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     Immediate::new(mask),
@@ -10476,12 +10473,12 @@ impl CodeGenerator {
                                 );
                             } else {
                                 let mut mask: i32 = (1 << 5) - 1;
-                                Assembler::movq::<Register, Register>(
+                                Assembler::movq(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     i.base.input_register(1),
                                 );
-                                Assembler::andq_register::<Immediate>(
+                                Assembler::andq_register_immediate(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     Immediate::new(mask),
@@ -10519,6 +10516,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::paddb(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -10536,6 +10534,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::paddw(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -10553,6 +10552,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::paddd(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -10570,6 +10570,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::paddq(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -10636,6 +10637,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::psubb(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -10653,6 +10655,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::psubw(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -10670,6 +10673,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::psubd(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -10687,6 +10691,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::psubq(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -10753,6 +10758,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pmullw(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -10770,6 +10776,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pmulld(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -10856,6 +10863,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pcmpeqb(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -10873,6 +10881,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pcmpeqw(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -10890,6 +10899,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pcmpeqd(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -10907,6 +10917,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pcmpeqq(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -11020,6 +11031,7 @@ impl CodeGenerator {
                         }
                         LaneSize::L64 => {
                             // i64x2_ne
+                            // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                             SharedMacroAssemblerBase::pcmpeqq(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -11038,6 +11050,7 @@ impl CodeGenerator {
                         }
                     }
                 } else if matches!(vec_len, VectorLength::V256) {
+                    // DCHECK_EQ(i.output_simd256_register(), i.input_simd256_register(0));
                     let dst = InstructionOperandConverter::output_simd256_register(&raw mut i.base);
                     match lane_size {
                         LaneSize::L8 => {
@@ -11144,6 +11157,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pcmpgtb(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -11161,6 +11175,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pcmpgtw(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -11178,6 +11193,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pcmpgtd(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -11306,16 +11322,19 @@ impl CodeGenerator {
                     match lane_size {
                         LaneSize::L8 => {
                             // I8x32GeS
+                            // DCHECK_EQ(i.output_simd256_register(), i.input_simd256_register(0));
                             Assembler::vpminsb_ymm_register(Self::masm(this) as *mut Assembler, dst, dst, src);
                             Assembler::vpcmpeqb_ymm_register(Self::masm(this) as *mut Assembler, dst, dst, src);
                         }
                         LaneSize::L16 => {
                             // I16x16GeS
+                            // DCHECK_EQ(i.output_simd256_register(), i.input_simd256_register(0));
                             Assembler::vpminsw_ymm_register(Self::masm(this) as *mut Assembler, dst, dst, src);
                             Assembler::vpcmpeqw_ymm_register(Self::masm(this) as *mut Assembler, dst, dst, src);
                         }
                         LaneSize::L32 => {
                             // I32x8GeS
+                            // DCHECK_EQ(i.output_simd256_register(), i.input_simd256_register(0));
                             Assembler::vpminsd_ymm_register(Self::masm(this) as *mut Assembler, dst, dst, src);
                             Assembler::vpcmpeqd_ymm_register(Self::masm(this) as *mut Assembler, dst, dst, src);
                         }
@@ -11354,6 +11373,7 @@ impl CodeGenerator {
                             // i8x16_shr_u
                             let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                             let src = InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0);
+                            // DCHECK_IMPLIES(!CpuFeatures::is_supported(AVX), dst == src);
                             if has_immediate_input(instr, 1) {
                                 SharedMacroAssemblerBase::i8x16_shr_u(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -11388,6 +11408,7 @@ impl CodeGenerator {
                                         InstructionOperandConverter::input_int4(&raw mut i.base, 1),
                                     );
                                 } else {
+                                    // DCHECK_EQ(dst, i.input_simd128_register(0));
                                     Assembler::psrlw_u8(
                                         Self::masm(this) as *mut Assembler,
                                         dst,
@@ -11396,12 +11417,12 @@ impl CodeGenerator {
                                 }
                             } else {
                                 let mut mask: i32 = (1 << 4) - 1;
-                                Assembler::movq::<Register, Register>(
+                                Assembler::movq(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     i.base.input_register(1),
                                 );
-                                Assembler::andq_register::<Immediate>(
+                                Assembler::andq_register_immediate(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     Immediate::new(mask),
@@ -11415,6 +11436,7 @@ impl CodeGenerator {
                                         SCRATCH_DOUBLE_REG,
                                     );
                                 } else {
+                                    // DCHECK_EQ(dst, i.input_simd128_register(0));
                                     Assembler::psrlw(Self::masm(this) as *mut Assembler, dst, SCRATCH_DOUBLE_REG);
                                 }
                             }
@@ -11432,6 +11454,7 @@ impl CodeGenerator {
                                         InstructionOperandConverter::input_int5(&raw mut i.base, 1),
                                     );
                                 } else {
+                                    // DCHECK_EQ(dst, i.input_simd128_register(0));
                                     Assembler::psrld_u8(
                                         Self::masm(this) as *mut Assembler,
                                         dst,
@@ -11440,12 +11463,12 @@ impl CodeGenerator {
                                 }
                             } else {
                                 let mut mask: i32 = (1 << 5) - 1;
-                                Assembler::movq::<Register, Register>(
+                                Assembler::movq(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     i.base.input_register(1),
                                 );
-                                Assembler::andq_register::<Immediate>(
+                                Assembler::andq_register_immediate(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     Immediate::new(mask),
@@ -11459,6 +11482,7 @@ impl CodeGenerator {
                                         SCRATCH_DOUBLE_REG,
                                     );
                                 } else {
+                                    // DCHECK_EQ(dst, i.input_simd128_register(0));
                                     Assembler::psrld(Self::masm(this) as *mut Assembler, dst, SCRATCH_DOUBLE_REG);
                                 }
                             }
@@ -11476,6 +11500,7 @@ impl CodeGenerator {
                                         InstructionOperandConverter::input_int6(&raw mut i.base, 1),
                                     );
                                 } else {
+                                    // DCHECK_EQ(dst, i.input_simd128_register(0));
                                     Assembler::psrlq_u8(
                                         Self::masm(this) as *mut Assembler,
                                         dst,
@@ -11484,12 +11509,12 @@ impl CodeGenerator {
                                 }
                             } else {
                                 let mut mask: i32 = (1 << 6) - 1;
-                                Assembler::movq::<Register, Register>(
+                                Assembler::movq(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     i.base.input_register(1),
                                 );
-                                Assembler::andq_register::<Immediate>(
+                                Assembler::andq_register_immediate(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     Immediate::new(mask),
@@ -11503,6 +11528,7 @@ impl CodeGenerator {
                                         SCRATCH_DOUBLE_REG,
                                     );
                                 } else {
+                                    // DCHECK_EQ(dst, i.input_simd128_register(0));
                                     Assembler::psrlq(Self::masm(this) as *mut Assembler, dst, SCRATCH_DOUBLE_REG);
                                 }
                             }
@@ -11528,12 +11554,12 @@ impl CodeGenerator {
                                 );
                             } else {
                                 let mut mask: i32 = (1 << 4) - 1;
-                                Assembler::movq::<Register, Register>(
+                                Assembler::movq(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     i.base.input_register(1),
                                 );
-                                Assembler::andq_register::<Immediate>(
+                                Assembler::andq_register_immediate(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     Immediate::new(mask),
@@ -11561,12 +11587,12 @@ impl CodeGenerator {
                                 );
                             } else {
                                 let mut mask: i32 = (1 << 5) - 1;
-                                Assembler::movq::<Register, Register>(
+                                Assembler::movq(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     i.base.input_register(1),
                                 );
-                                Assembler::andq_register::<Immediate>(
+                                Assembler::andq_register_immediate(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     Immediate::new(mask),
@@ -11594,12 +11620,12 @@ impl CodeGenerator {
                                 );
                             } else {
                                 let mut mask: i32 = (1 << 6) - 1;
-                                Assembler::movq::<Register, Register>(
+                                Assembler::movq(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     i.base.input_register(1),
                                 );
-                                Assembler::andq_register::<Immediate>(
+                                Assembler::andq_register_immediate(
                                     Self::masm(this) as *mut Assembler,
                                     SCRATCH_REGISTER,
                                     Immediate::new(mask),
@@ -11663,7 +11689,7 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64I64x2SConvertI32x4Low => {
-                SharedMacroAssemblerBase::pmovsxdq::<XMMRegister>(
+                SharedMacroAssemblerBase::pmovsxdq(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0),
@@ -11684,7 +11710,7 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64I64x2UConvertI32x4Low => {
-                SharedMacroAssemblerBase::pmovzxdq::<XMMRegister>(
+                SharedMacroAssemblerBase::pmovzxdq(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0),
@@ -11724,7 +11750,7 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64I32x4SConvertI16x8Low => {
-                SharedMacroAssemblerBase::pmovsxwd::<XMMRegister>(
+                SharedMacroAssemblerBase::pmovsxwd(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0),
@@ -11759,6 +11785,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pminsb(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -11776,6 +11803,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pminsw(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -11793,6 +11821,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pminsd(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -11856,6 +11885,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pmaxsb(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -11873,6 +11903,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pmaxsw(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -11890,6 +11921,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pmaxsd(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -11939,6 +11971,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64I32x4UConvertF32x4 => {
+                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let mut tmp = InstructionOperandConverter::temp_simd128_register(&raw mut i.base, 0);
                 let tmp2 = InstructionOperandConverter::temp_simd128_register(&raw mut i.base, 1);
@@ -11951,6 +11984,7 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64I32x8UConvertF32x8 => {
+                // DCHECK_EQ(i.output_simd256_register(), i.input_simd256_register(0));
                 let dst = InstructionOperandConverter::output_simd256_register(&raw mut i.base);
                 let tmp1 = InstructionOperandConverter::temp_simd256_register(&raw mut i.base, 0);
                 let tmp2 = InstructionOperandConverter::temp_simd256_register(&raw mut i.base, 1);
@@ -11977,7 +12011,7 @@ impl CodeGenerator {
                 Assembler::vpaddd_ymm_register(Self::masm(this) as *mut Assembler, dst, dst, tmp1);
             }
             ArchOpcode::X64I32x4UConvertI16x8Low => {
-                SharedMacroAssemblerBase::pmovzxwd::<XMMRegister>(
+                SharedMacroAssemblerBase::pmovzxwd(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0),
@@ -12013,6 +12047,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pminub(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12030,6 +12065,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pminuw(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12047,6 +12083,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pminud(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12110,6 +12147,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pmaxub(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12127,6 +12165,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pmaxuw(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12144,6 +12183,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pmaxud(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12272,6 +12312,7 @@ impl CodeGenerator {
                         }
                     }
                 } else if matches!(vec_len, VectorLength::V256) {
+                    // DCHECK_EQ(i.output_simd256_register(), i.input_simd256_register(0));
                     let dst = InstructionOperandConverter::output_simd256_register(&raw mut i.base);
                     let src = InstructionOperandConverter::input_simd256_register(&raw mut i.base, 1);
                     match lane_size {
@@ -12385,6 +12426,7 @@ impl CodeGenerator {
                         }
                     }
                 } else if matches!(vec_len, VectorLength::V256) {
+                    // DCHECK_EQ(i.output_simd256_register(), i.input_simd256_register(0));
                     let dst = InstructionOperandConverter::output_simd256_register(&raw mut i.base);
                     let src = InstructionOperandConverter::input_simd256_register(&raw mut i.base, 1);
                     match lane_size {
@@ -12420,6 +12462,7 @@ impl CodeGenerator {
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                     );
                 } else {
+                    // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                     Assembler::pmaddwd(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12428,6 +12471,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64I32x4DotI8x16I7x16AddS => {
+                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(2));
                 // If AVX_VNNI supported, pass SCRATCH_DOUBLE_REG twice as unused
                 // arguments.
                 let mut tmp = SCRATCH_DOUBLE_REG;
@@ -12447,6 +12491,7 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64I32x8DotI8x32I7x32AddS => {
+                // DCHECK_EQ(i.output_simd256_register(), i.input_simd256_register(2));
                 // If AVX_VNNI supported, pass SCRATCH_SIMD256_REG twice as unused
                 // arguments.
                 let mut tmp = SCRATCH_SIMD256_REG;
@@ -12559,7 +12604,7 @@ impl CodeGenerator {
                         LaneSize::L8 => {
                             // i8x16_extract_lane_s
                             let dst = i.base.output_register(0);
-                            SharedMacroAssemblerBase::pextrb::<Register>(
+                            SharedMacroAssemblerBase::pextrb(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 dst,
                                 InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0),
@@ -12570,7 +12615,7 @@ impl CodeGenerator {
                         LaneSize::L16 => {
                             // i16x8_extract_lane_s
                             let dst = i.base.output_register(0);
-                            SharedMacroAssemblerBase::pextrw::<Register>(
+                            SharedMacroAssemblerBase::pextrw(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 dst,
                                 InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0),
@@ -12587,7 +12632,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64I16x8SConvertI8x16Low => {
-                SharedMacroAssemblerBase::pmovsxbw::<XMMRegister>(
+                SharedMacroAssemblerBase::pmovsxbw(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0),
@@ -12616,6 +12661,7 @@ impl CodeGenerator {
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                     );
                 } else {
+                    // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                     Assembler::packssdw(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12638,6 +12684,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::paddsb(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12655,6 +12702,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::paddsw(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12709,6 +12757,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::psubsb(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12726,6 +12775,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::psubsw(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12766,7 +12816,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64I16x8UConvertI8x16Low => {
-                SharedMacroAssemblerBase::pmovzxbw::<XMMRegister>(
+                SharedMacroAssemblerBase::pmovzxbw(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0),
@@ -12796,6 +12846,7 @@ impl CodeGenerator {
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                     );
                 } else {
+                    // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                     Assembler::packusdw(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12818,6 +12869,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::paddusb(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12835,6 +12887,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::paddusw(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12889,6 +12942,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::psubusb(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12906,6 +12960,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::psubusw(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12960,6 +13015,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pavgb(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -12977,6 +13033,7 @@ impl CodeGenerator {
                                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                                 );
                             } else {
+                                // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                                 Assembler::pavgw(
                                     Self::masm(this) as *mut Assembler,
                                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -13131,14 +13188,14 @@ impl CodeGenerator {
                 let mut index: usize = 0;
                 if has_addressing_mode(instr) {
                     let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    SharedMacroAssemblerBase::pextrb::<Operand>(
+                    SharedMacroAssemblerBase::pextrb(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         operand,
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, index),
                         InstructionOperandConverter::input_uint8(&raw mut i.base, index.wrapping_add(1)),
                     );
                 } else {
-                    SharedMacroAssemblerBase::pextrb::<Register>(
+                    SharedMacroAssemblerBase::pextrb(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         i.base.output_register(0),
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0),
@@ -13157,14 +13214,14 @@ impl CodeGenerator {
                 let mut index: usize = 0;
                 if has_addressing_mode(instr) {
                     let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
-                    SharedMacroAssemblerBase::pextrw::<Operand>(
+                    SharedMacroAssemblerBase::pextrw(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         operand,
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, index),
                         InstructionOperandConverter::input_uint8(&raw mut i.base, index.wrapping_add(1)),
                     );
                 } else {
-                    SharedMacroAssemblerBase::pextrw::<Register>(
+                    SharedMacroAssemblerBase::pextrw(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         i.base.output_register(0),
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0),
@@ -13370,6 +13427,7 @@ impl CodeGenerator {
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                     );
                 } else {
+                    // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                     Assembler::packsswb(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -13386,6 +13444,7 @@ impl CodeGenerator {
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                     );
                 } else {
+                    // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                     Assembler::packuswb(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -13449,6 +13508,7 @@ impl CodeGenerator {
                             InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                         );
                     } else {
+                        // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                         Assembler::pand(
                             Self::masm(this) as *mut Assembler,
                             InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -13479,6 +13539,7 @@ impl CodeGenerator {
                             InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                         );
                     } else {
+                        // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                         Assembler::por(
                             Self::masm(this) as *mut Assembler,
                             InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -13509,6 +13570,7 @@ impl CodeGenerator {
                             InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                         );
                     } else {
+                        // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                         Assembler::pxor(
                             Self::masm(this) as *mut Assembler,
                             InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -13589,6 +13651,7 @@ impl CodeGenerator {
                             InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                         );
                     } else {
+                        // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                         Assembler::andnps(
                             Self::masm(this) as *mut Assembler,
                             InstructionOperandConverter::output_simd128_register(&raw mut i.base),
@@ -13635,9 +13698,11 @@ impl CodeGenerator {
             ArchOpcode::X64I8x16Shuffle => {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let tmp_simd = InstructionOperandConverter::temp_simd128_register(&raw mut i.base, 0);
+                // DCHECK_NE(tmp_simd, i.input_simd128_register(0));
                 if Instruction::input_count(instr) == 5 {
                     // only one input operand
                     let mut mask: [u32; 4] = [0; 4];
+                    // DCHECK_EQ(i.output_simd128_register(), i.input_simd128_register(0));
                     let mut j: i32 = 4;
                     while j > 0 {
                         *(&raw mut mask as *mut u32).offset((j - 1) as isize) =
@@ -13648,6 +13713,8 @@ impl CodeGenerator {
                     SharedMacroAssemblerBase::pshufb(Self::masm(this) as *mut SharedMacroAssemblerBase, dst, tmp_simd);
                 } else {
                     // two input operands
+                    // DCHECK_NE(tmp_simd, i.input_simd128_register(1));
+                    rt::dcheck!(6 == Instruction::input_count(instr));
                     assemble_simd_instr!(this, SCRATCH_DOUBLE_REG, 0, instr, i);
                     let mut mask1: [u32; 4] = [0; 4];
                     let mut j: i32 = 5;
@@ -13680,7 +13747,7 @@ impl CodeGenerator {
                             );
                         }
                     } else {
-                        SharedMacroAssemblerBase::movdqu::<XMMRegister, Operand>(
+                        SharedMacroAssemblerBase::movdqu(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             dst,
                             X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -13715,8 +13782,8 @@ impl CodeGenerator {
                         InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0),
                         SCRATCH_REGISTER,
-                        RegisterBase::<XMMRegister>::no_reg(),
-                        RegisterBase::<XMMRegister>::no_reg(),
+                        RegisterBase::no_reg(),
+                        RegisterBase::no_reg(),
                     );
                 } else {
                     MacroAssembler::i8x16_popcnt(
@@ -13781,7 +13848,7 @@ impl CodeGenerator {
                     instr,
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
-                SharedMacroAssemblerBase::movddup::<Operand>(
+                SharedMacroAssemblerBase::movddup(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                     X64OperandConverter::memory_operand_usize(&raw mut i, 0),
@@ -13795,7 +13862,7 @@ impl CodeGenerator {
                     instr,
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
-                SharedMacroAssemblerBase::pmovsxbw::<Operand>(
+                SharedMacroAssemblerBase::pmovsxbw(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                     X64OperandConverter::memory_operand_usize(&raw mut i, 0),
@@ -13809,7 +13876,7 @@ impl CodeGenerator {
                     instr,
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
-                SharedMacroAssemblerBase::pmovzxbw::<Operand>(
+                SharedMacroAssemblerBase::pmovzxbw(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                     X64OperandConverter::memory_operand_usize(&raw mut i, 0),
@@ -13823,7 +13890,7 @@ impl CodeGenerator {
                     instr,
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
-                SharedMacroAssemblerBase::pmovsxwd::<Operand>(
+                SharedMacroAssemblerBase::pmovsxwd(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                     X64OperandConverter::memory_operand_usize(&raw mut i, 0),
@@ -13837,7 +13904,7 @@ impl CodeGenerator {
                     instr,
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
-                SharedMacroAssemblerBase::pmovzxwd::<Operand>(
+                SharedMacroAssemblerBase::pmovzxwd(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                     X64OperandConverter::memory_operand_usize(&raw mut i, 0),
@@ -13851,7 +13918,7 @@ impl CodeGenerator {
                     instr,
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
-                SharedMacroAssemblerBase::pmovsxdq::<Operand>(
+                SharedMacroAssemblerBase::pmovsxdq(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                     X64OperandConverter::memory_operand_usize(&raw mut i, 0),
@@ -13865,7 +13932,7 @@ impl CodeGenerator {
                     instr,
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
-                SharedMacroAssemblerBase::pmovzxdq::<Operand>(
+                SharedMacroAssemblerBase::pmovzxdq(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                     X64OperandConverter::memory_operand_usize(&raw mut i, 0),
@@ -13917,6 +13984,8 @@ impl CodeGenerator {
                         InstructionOperandConverter::input_uint8(&raw mut i.base, 2),
                     );
                 } else {
+                    rt::dcheck!(InstructionOperand::is_simd256_register(Instruction::output_mut(instr)));
+                    rt::dcheck!(CpuFeatures::is_supported(CpuFeature::AVX));
                     Assembler::vshufps_ymm_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::output_simd256_register(&raw mut i.base),
@@ -13944,6 +14013,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64S32x4Swizzle => {
+                rt::dcheck!(2 == Instruction::input_count(instr));
                 if InstructionOperand::can_be_simd128_register(Instruction::input_at_mut(instr, 0)) {
                     SharedMacroAssemblerBase::pshufd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -13961,7 +14031,9 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64S32x4Shuffle => {
+                rt::dcheck!(4 == Instruction::input_count(instr)); // Swizzles should be handled above.
                 let shuffle = InstructionOperandConverter::input_uint8(&raw mut i.base, 2);
+                rt::dcheck!(0xe4 != shuffle); // A simple blend should be handled below.
                 if InstructionOperand::can_be_simd128_register(Instruction::input_at_mut(instr, 1)) {
                     SharedMacroAssemblerBase::pshufd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -13992,7 +14064,7 @@ impl CodeGenerator {
                         shuffle,
                     );
                 }
-                SharedMacroAssemblerBase::pblendw::<XMMRegister>(
+                SharedMacroAssemblerBase::pblendw(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::output_simd128_register(&raw mut i.base),
                     SCRATCH_DOUBLE_REG,
@@ -14003,6 +14075,7 @@ impl CodeGenerator {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let src = InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0);
                 if CpuFeatures::is_supported(CpuFeature::AVX) {
+                    rt::dcheck!(InstructionOperand::can_be_simd128_register(Instruction::input_at_mut(instr, 1)));
                     Assembler::vpblendw(
                         Self::masm(this) as *mut Assembler,
                         dst,
@@ -14033,7 +14106,7 @@ impl CodeGenerator {
                 if mask_lo != 0xe4 {
                     assemble_simd_imm_instr!(this, dst, 0, mask_lo, instr, i);
                     if mask_hi != 0xe4 {
-                        SharedMacroAssemblerBase::pshufhw::<XMMRegister>(
+                        SharedMacroAssemblerBase::pshufhw(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             dst,
                             dst,
@@ -14041,14 +14114,14 @@ impl CodeGenerator {
                         );
                     }
                 } else if InstructionOperand::can_be_simd128_register(Instruction::input_at_mut(instr, 0)) {
-                    SharedMacroAssemblerBase::pshufhw::<XMMRegister>(
+                    SharedMacroAssemblerBase::pshufhw(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         dst,
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0),
                         mask_hi,
                     );
                 } else {
-                    SharedMacroAssemblerBase::pshufhw::<Operand>(
+                    SharedMacroAssemblerBase::pshufhw(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         dst,
                         X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -14066,7 +14139,7 @@ impl CodeGenerator {
                     instr,
                     i
                 );
-                SharedMacroAssemblerBase::pshufhw::<XMMRegister>(
+                SharedMacroAssemblerBase::pshufhw(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     SCRATCH_DOUBLE_REG,
                     SCRATCH_DOUBLE_REG,
@@ -14080,13 +14153,13 @@ impl CodeGenerator {
                     instr,
                     i
                 );
-                SharedMacroAssemblerBase::pshufhw::<XMMRegister>(
+                SharedMacroAssemblerBase::pshufhw(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     dst,
                     dst,
                     InstructionOperandConverter::input_uint8(&raw mut i.base, 3),
                 );
-                SharedMacroAssemblerBase::pblendw::<XMMRegister>(
+                SharedMacroAssemblerBase::pblendw(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     dst,
                     SCRATCH_DOUBLE_REG,
@@ -14097,6 +14170,7 @@ impl CodeGenerator {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let src = InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0);
                 if CpuFeatures::is_supported(CpuFeature::AVX) {
+                    rt::dcheck!(InstructionOperand::can_be_simd128_register(Instruction::input_at_mut(instr, 1)));
                     Assembler::vpalignr(
                         Self::masm(this) as *mut Assembler,
                         dst,
@@ -14130,14 +14204,14 @@ impl CodeGenerator {
                     SharedMacroAssemblerBase::punpcklqdq(Self::masm(this) as *mut SharedMacroAssemblerBase, dst, dst);
                 } else {
                     if InstructionOperand::can_be_simd128_register(Instruction::input_at_mut(instr, 0)) {
-                        SharedMacroAssemblerBase::pshufhw::<XMMRegister>(
+                        SharedMacroAssemblerBase::pshufhw(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             dst,
                             InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0),
                             half_dup,
                         );
                     } else {
-                        SharedMacroAssemblerBase::pshufhw::<Operand>(
+                        SharedMacroAssemblerBase::pshufhw(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             dst,
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -14150,6 +14224,7 @@ impl CodeGenerator {
             ArchOpcode::X64S8x16Dup => {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let mut lane = (InstructionOperandConverter::input_int8(&raw mut i.base, 1) & 0xf) as u8;
+                // DCHECK_EQ(dst, i.input_simd128_register(0));
                 if lane < 8 {
                     SharedMacroAssemblerBase::punpcklbw(Self::masm(this) as *mut SharedMacroAssemblerBase, dst, dst);
                 } else {
@@ -14159,7 +14234,7 @@ impl CodeGenerator {
                 let lane4 = lane & 3;
                 let half_dup = lane4 | (lane4 << 2) | (lane4 << 4) | (lane4 << 6);
                 if lane < 4 {
-                    SharedMacroAssemblerBase::pshuflw::<XMMRegister>(
+                    SharedMacroAssemblerBase::pshuflw(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         dst,
                         dst,
@@ -14167,7 +14242,7 @@ impl CodeGenerator {
                     );
                     SharedMacroAssemblerBase::punpcklqdq(Self::masm(this) as *mut SharedMacroAssemblerBase, dst, dst);
                 } else {
-                    SharedMacroAssemblerBase::pshufhw::<XMMRegister>(
+                    SharedMacroAssemblerBase::pshufhw(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         dst,
                         dst,
@@ -14180,6 +14255,10 @@ impl CodeGenerator {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let input_index = if Instruction::input_count(instr) == 2 { 1i32 } else { 0i32 } as u8;
                 if CpuFeatures::is_supported(CpuFeature::AVX) {
+                    rt::dcheck!(InstructionOperand::can_be_simd128_register(Instruction::input_at_mut(
+                        instr,
+                        input_index as usize
+                    )));
                     Assembler::vpunpckhqdq(
                         Self::masm(this) as *mut Assembler,
                         dst,
@@ -14207,6 +14286,10 @@ impl CodeGenerator {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let input_index = if Instruction::input_count(instr) == 2 { 1i32 } else { 0i32 } as u8;
                 if CpuFeatures::is_supported(CpuFeature::AVX) {
+                    rt::dcheck!(InstructionOperand::can_be_simd128_register(Instruction::input_at_mut(
+                        instr,
+                        input_index as usize
+                    )));
                     Assembler::vpunpckhdq(
                         Self::masm(this) as *mut Assembler,
                         dst,
@@ -14243,6 +14326,10 @@ impl CodeGenerator {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let input_index = if Instruction::input_count(instr) == 2 { 1i32 } else { 0i32 } as u8;
                 if CpuFeatures::is_supported(CpuFeature::AVX) {
+                    rt::dcheck!(InstructionOperand::can_be_simd128_register(Instruction::input_at_mut(
+                        instr,
+                        input_index as usize
+                    )));
                     Assembler::vpunpckhwd(
                         Self::masm(this) as *mut Assembler,
                         dst,
@@ -14270,6 +14357,10 @@ impl CodeGenerator {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let input_index = if Instruction::input_count(instr) == 2 { 1i32 } else { 0i32 } as u8;
                 if CpuFeatures::is_supported(CpuFeature::AVX) {
+                    rt::dcheck!(InstructionOperand::can_be_simd128_register(Instruction::input_at_mut(
+                        instr,
+                        input_index as usize
+                    )));
                     Assembler::vpunpckhbw(
                         Self::masm(this) as *mut Assembler,
                         dst,
@@ -14297,6 +14388,10 @@ impl CodeGenerator {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let input_index = if Instruction::input_count(instr) == 2 { 1i32 } else { 0i32 } as u8;
                 if CpuFeatures::is_supported(CpuFeature::AVX) {
+                    rt::dcheck!(InstructionOperand::can_be_simd128_register(Instruction::input_at_mut(
+                        instr,
+                        input_index as usize
+                    )));
                     Assembler::vpunpcklqdq(
                         Self::masm(this) as *mut Assembler,
                         dst,
@@ -14324,6 +14419,10 @@ impl CodeGenerator {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let input_index = if Instruction::input_count(instr) == 2 { 1i32 } else { 0i32 } as u8;
                 if CpuFeatures::is_supported(CpuFeature::AVX) {
+                    rt::dcheck!(InstructionOperand::can_be_simd128_register(Instruction::input_at_mut(
+                        instr,
+                        input_index as usize
+                    )));
                     Assembler::vpunpckldq(
                         Self::masm(this) as *mut Assembler,
                         dst,
@@ -14360,6 +14459,10 @@ impl CodeGenerator {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let input_index = if Instruction::input_count(instr) == 2 { 1i32 } else { 0i32 } as u8;
                 if CpuFeatures::is_supported(CpuFeature::AVX) {
+                    rt::dcheck!(InstructionOperand::can_be_simd128_register(Instruction::input_at_mut(
+                        instr,
+                        input_index as usize
+                    )));
                     Assembler::vpunpcklwd(
                         Self::masm(this) as *mut Assembler,
                         dst,
@@ -14387,6 +14490,10 @@ impl CodeGenerator {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let input_index = if Instruction::input_count(instr) == 2 { 1i32 } else { 0i32 } as u8;
                 if CpuFeatures::is_supported(CpuFeature::AVX) {
+                    rt::dcheck!(InstructionOperand::can_be_simd128_register(Instruction::input_at_mut(
+                        instr,
+                        input_index as usize
+                    )));
                     Assembler::vpunpcklbw(
                         Self::masm(this) as *mut Assembler,
                         dst,
@@ -14413,6 +14520,7 @@ impl CodeGenerator {
             ArchOpcode::X64S16x8UnzipHigh => {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let mut src2 = dst;
+                // DCHECK_EQ(dst, i.input_simd128_register(0));
                 if Instruction::input_count(instr) == 2 {
                     assemble_simd_instr!(this, SCRATCH_DOUBLE_REG, 1, instr, i);
                     SharedMacroAssemblerBase::psrld(
@@ -14428,6 +14536,7 @@ impl CodeGenerator {
             ArchOpcode::X64S16x8UnzipLow => {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let mut src2 = dst;
+                // DCHECK_EQ(dst, i.input_simd128_register(0));
                 SharedMacroAssemblerBase::pxor(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     SCRATCH_DOUBLE_REG,
@@ -14435,14 +14544,14 @@ impl CodeGenerator {
                 );
                 if Instruction::input_count(instr) == 2 {
                     if InstructionOperand::can_be_simd128_register(Instruction::input_at_mut(instr, 1)) {
-                        SharedMacroAssemblerBase::pblendw::<XMMRegister>(
+                        SharedMacroAssemblerBase::pblendw(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             SCRATCH_DOUBLE_REG,
                             InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                             0x55,
                         );
                     } else {
-                        SharedMacroAssemblerBase::pblendw::<Operand>(
+                        SharedMacroAssemblerBase::pblendw(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             SCRATCH_DOUBLE_REG,
                             X64OperandConverter::input_operand(&raw mut i, 1, 0),
@@ -14451,7 +14560,7 @@ impl CodeGenerator {
                     }
                     src2 = SCRATCH_DOUBLE_REG;
                 }
-                SharedMacroAssemblerBase::pblendw::<XMMRegister>(
+                SharedMacroAssemblerBase::pblendw(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     dst,
                     SCRATCH_DOUBLE_REG,
@@ -14462,6 +14571,7 @@ impl CodeGenerator {
             ArchOpcode::X64S8x16UnzipHigh => {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let mut src2 = dst;
+                // DCHECK_EQ(dst, i.input_simd128_register(0));
                 if Instruction::input_count(instr) == 2 {
                     assemble_simd_instr!(this, SCRATCH_DOUBLE_REG, 1, instr, i);
                     SharedMacroAssemblerBase::psrlw::<u8>(
@@ -14477,6 +14587,7 @@ impl CodeGenerator {
             ArchOpcode::X64S8x16UnzipLow => {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                 let mut src2 = dst;
+                // DCHECK_EQ(dst, i.input_simd128_register(0));
                 if Instruction::input_count(instr) == 2 {
                     assemble_simd_instr!(this, SCRATCH_DOUBLE_REG, 1, instr, i);
                     SharedMacroAssemblerBase::psllw(
@@ -14497,6 +14608,7 @@ impl CodeGenerator {
             }
             ArchOpcode::X64S8x16TransposeLow => {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
+                // DCHECK_EQ(dst, i.input_simd128_register(0));
                 SharedMacroAssemblerBase::psllw(Self::masm(this) as *mut SharedMacroAssemblerBase, dst, 8);
                 if Instruction::input_count(instr) == 1 {
                     SharedMacroAssemblerBase::movdqa(
@@ -14505,6 +14617,7 @@ impl CodeGenerator {
                         dst,
                     );
                 } else {
+                    rt::dcheck!(2 == Instruction::input_count(instr));
                     assemble_simd_instr!(this, SCRATCH_DOUBLE_REG, 1, instr, i);
                     SharedMacroAssemblerBase::psllw(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -14521,6 +14634,7 @@ impl CodeGenerator {
             }
             ArchOpcode::X64S8x16TransposeHigh => {
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
+                // DCHECK_EQ(dst, i.input_simd128_register(0));
                 SharedMacroAssemblerBase::psrlw::<u8>(Self::masm(this) as *mut SharedMacroAssemblerBase, dst, 8);
                 if Instruction::input_count(instr) == 1 {
                     SharedMacroAssemblerBase::movdqa(
@@ -14529,6 +14643,7 @@ impl CodeGenerator {
                         dst,
                     );
                 } else {
+                    rt::dcheck!(2 == Instruction::input_count(instr));
                     assemble_simd_instr!(this, SCRATCH_DOUBLE_REG, 1, instr, i);
                     SharedMacroAssemblerBase::psrlw::<u8>(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -14548,18 +14663,20 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64S8x8Reverse | ArchOpcode::X64S8x4Reverse | ArchOpcode::X64S8x2Reverse => {
+                rt::dcheck!(1 == Instruction::input_count(instr));
                 let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
+                // DCHECK_EQ(dst, i.input_simd128_register(0));
                 if !matches!(arch_opcode, ArchOpcode::X64S8x2Reverse) {
                     // First shuffle words into position.
                     let shuffle_mask =
                         if matches!(arch_opcode, ArchOpcode::X64S8x4Reverse) { 0xB1i32 } else { 0x1Bi32 } as u8;
-                    SharedMacroAssemblerBase::pshuflw::<XMMRegister>(
+                    SharedMacroAssemblerBase::pshuflw(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         dst,
                         dst,
                         shuffle_mask,
                     );
-                    SharedMacroAssemblerBase::pshufhw::<XMMRegister>(
+                    SharedMacroAssemblerBase::pshufhw(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         dst,
                         dst,
@@ -14590,7 +14707,7 @@ impl CodeGenerator {
                     SharedMacroAssemblerBase::ptest(Self::masm(this) as *mut SharedMacroAssemblerBase, src, src);
                     Assembler::setzucc(Self::masm(this) as *mut Assembler, Condition::NotEqual, dst);
                 } else {
-                    Assembler::xorq_register::<Register>(Self::masm(this) as *mut Assembler, dst, dst);
+                    Assembler::xorq_register_register(Self::masm(this) as *mut Assembler, dst, dst);
                     SharedMacroAssemblerBase::ptest(Self::masm(this) as *mut SharedMacroAssemblerBase, src, src);
                     Assembler::setcc(Self::masm(this) as *mut Assembler, Condition::NotEqual, dst);
                 }
@@ -14625,7 +14742,7 @@ impl CodeGenerator {
                                 );
                                 Assembler::setzucc(Self::masm(this) as *mut Assembler, Condition::Equal, dst);
                             } else {
-                                Assembler::xorq_register::<Register>(Self::masm(this) as *mut Assembler, dst, dst);
+                                Assembler::xorq_register_register(Self::masm(this) as *mut Assembler, dst, dst);
                                 SharedMacroAssemblerBase::pxor(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                                     SCRATCH_DOUBLE_REG,
@@ -14665,7 +14782,7 @@ impl CodeGenerator {
                                 );
                                 Assembler::setzucc(Self::masm(this) as *mut Assembler, Condition::Equal, dst);
                             } else {
-                                Assembler::xorq_register::<Register>(Self::masm(this) as *mut Assembler, dst, dst);
+                                Assembler::xorq_register_register(Self::masm(this) as *mut Assembler, dst, dst);
                                 SharedMacroAssemblerBase::pxor(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                                     SCRATCH_DOUBLE_REG,
@@ -14705,7 +14822,7 @@ impl CodeGenerator {
                                 );
                                 Assembler::setzucc(Self::masm(this) as *mut Assembler, Condition::Equal, dst);
                             } else {
-                                Assembler::xorq_register::<Register>(Self::masm(this) as *mut Assembler, dst, dst);
+                                Assembler::xorq_register_register(Self::masm(this) as *mut Assembler, dst, dst);
                                 SharedMacroAssemblerBase::pxor(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                                     SCRATCH_DOUBLE_REG,
@@ -14745,7 +14862,7 @@ impl CodeGenerator {
                                 );
                                 Assembler::setzucc(Self::masm(this) as *mut Assembler, Condition::Equal, dst);
                             } else {
-                                Assembler::xorq_register::<Register>(Self::masm(this) as *mut Assembler, dst, dst);
+                                Assembler::xorq_register_register(Self::masm(this) as *mut Assembler, dst, dst);
                                 SharedMacroAssemblerBase::pxor(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                                     SCRATCH_DOUBLE_REG,
@@ -14780,6 +14897,7 @@ impl CodeGenerator {
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, 2),
                     );
                 } else {
+                    rt::dcheck!(matches!(vec_len, VectorLength::V256));
                     Assembler::vblendvpd_ymm_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::output_simd256_register(&raw mut i.base),
@@ -14800,6 +14918,7 @@ impl CodeGenerator {
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, 2),
                     );
                 } else {
+                    rt::dcheck!(matches!(vec_len, VectorLength::V256));
                     Assembler::vblendvps_ymm_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::output_simd256_register(&raw mut i.base),
@@ -14820,6 +14939,7 @@ impl CodeGenerator {
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, 2),
                     );
                 } else {
+                    rt::dcheck!(matches!(vec_len, VectorLength::V256));
                     Assembler::vpblendvb_ymm_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::output_simd256_register(&raw mut i.base),
@@ -14865,6 +14985,7 @@ impl CodeGenerator {
                         InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0),
                     );
                 } else {
+                    rt::dcheck!(matches!(vec_len, VectorLength::V256));
                     Assembler::vcvttps2dq_ymm_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::output_simd256_register(&raw mut i.base),
@@ -14892,6 +15013,7 @@ impl CodeGenerator {
                 assemble_atomic_store!(value, operand, order, this, MachineRepresentation::Word64, i, instr);
             }
             ArchOpcode::AtomicExchangeInt8 => {
+                rt::dcheck!(matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word32));
                 record_trap_info_if_needed(
                     Self::zone(this),
                     this,
@@ -14925,7 +15047,7 @@ impl CodeGenerator {
                 );
                 match AtomicWidthField::decode(opcode) {
                     AtomicWidth::Word32 => {
-                        Assembler::movzxbl::<Register>(
+                        Assembler::movzxbl_register(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             i.base.input_register(0),
@@ -14941,6 +15063,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::AtomicExchangeInt16 => {
+                rt::dcheck!(matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word32));
                 record_trap_info_if_needed(
                     Self::zone(this),
                     this,
@@ -14981,7 +15104,7 @@ impl CodeGenerator {
                         );
                     }
                     AtomicWidth::Word64 => {
-                        Assembler::movzxwq::<Register>(
+                        Assembler::movzxwq_register(
                             Self::masm(this) as *mut Assembler,
                             i.base.input_register(0),
                             i.base.input_register(0),
@@ -15004,16 +15127,13 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::AtomicExchangeWithWriteBarrier => 'switch: {
+                rt::dcheck!(matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word32));
                 // Perform exchange.
                 let scratch0 = InstructionOperandConverter::temp_register(&raw mut i.base, 0);
                 let scratch1 = InstructionOperandConverter::temp_register(&raw mut i.base, 1);
                 let object = i.base.input_register(1);
                 let written_value = InstructionOperandConverter::temp_register(&raw mut i.base, 2);
-                Assembler::movl::<Register, Register>(
-                    Self::masm(this) as *mut Assembler,
-                    written_value,
-                    i.base.input_register(0),
-                );
+                Assembler::movl(Self::masm(this) as *mut Assembler, written_value, i.base.input_register(0));
                 record_trap_info_if_needed(
                     Self::zone(this),
                     this,
@@ -15027,12 +15147,13 @@ impl CodeGenerator {
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
                 // Decompress pointer.
-                Assembler::orq_register::<Register>(
+                // DCHECK_EQ(i.input_register(0), i.output_register(0));
+                Assembler::orq_register_register(
                     Self::masm(this) as *mut Assembler,
                     i.base.input_register(0),
                     PTR_COMPR_CAGE_BASE_REGISTER,
                 );
-                if FlagValues::DISABLE_WRITE_BARRIERS.to_bool() {
+                if FlagValues::DISABLE_WRITE_BARRIERS.to_value() {
                     break 'switch;
                 }
                 // Emit write barrier.
@@ -15058,7 +15179,7 @@ impl CodeGenerator {
                     Self::masm(this),
                     object,
                     scratch0,
-                    MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING_MASK.to_usize() as i32,
+                    MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING_MASK.to_mask_type() as i32,
                     Condition::NOT_ZERO,
                     OutOfLineCode::entry(ool as *mut OutOfLineCode),
                     LabelDistance::Far,
@@ -15066,6 +15187,7 @@ impl CodeGenerator {
                 Assembler::bind(Self::masm(this) as *mut Assembler, OutOfLineCode::exit(ool as *mut OutOfLineCode));
             }
             ArchOpcode::AtomicCompareExchangeInt8 => {
+                rt::dcheck!(matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word32));
                 record_trap_info_if_needed(
                     Self::zone(this),
                     this,
@@ -15097,7 +15219,7 @@ impl CodeGenerator {
                 );
                 match AtomicWidthField::decode(opcode) {
                     AtomicWidth::Word32 => {
-                        Assembler::movzxbl::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
+                        Assembler::movzxbl_register(Self::masm(this) as *mut Assembler, RAX, RAX);
                     }
                     AtomicWidth::Word64 => {
                         Assembler::movzxbq_register(Self::masm(this) as *mut Assembler, RAX, RAX);
@@ -15105,6 +15227,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::AtomicCompareExchangeInt16 => {
+                rt::dcheck!(matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word32));
                 record_trap_info_if_needed(
                     Self::zone(this),
                     this,
@@ -15139,7 +15262,7 @@ impl CodeGenerator {
                         Assembler::movzxwl_register(Self::masm(this) as *mut Assembler, RAX, RAX);
                     }
                     AtomicWidth::Word64 => {
-                        Assembler::movzxwq::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
+                        Assembler::movzxwq_register(Self::masm(this) as *mut Assembler, RAX, RAX);
                     }
                 }
             }
@@ -15159,20 +15282,18 @@ impl CodeGenerator {
                 );
                 if matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word64) {
                     // Zero-extend the 32 bit value to 64 bit.
-                    Assembler::movl::<Register, Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
+                    Assembler::movl(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
             }
             ArchOpcode::AtomicCompareExchangeWithWriteBarrier => {
+                rt::dcheck!(matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word32));
+                // DCHECK_EQ(i.input_register(0), i.output_register(0));
                 // Perform compare-exchange.
                 let scratch0 = InstructionOperandConverter::temp_register(&raw mut i.base, 0);
                 let scratch1 = InstructionOperandConverter::temp_register(&raw mut i.base, 1);
                 let object = i.base.input_register(2);
                 let written_value = InstructionOperandConverter::temp_register(&raw mut i.base, 2);
-                Assembler::movl::<Register, Register>(
-                    Self::masm(this) as *mut Assembler,
-                    written_value,
-                    i.base.input_register(1),
-                );
+                Assembler::movl(Self::masm(this) as *mut Assembler, written_value, i.base.input_register(1));
                 record_trap_info_if_needed(
                     Self::zone(this),
                     this,
@@ -15187,7 +15308,7 @@ impl CodeGenerator {
                     i.base.input_register(1),
                 );
                 // Emit write barrier.
-                if !FlagValues::DISABLE_WRITE_BARRIERS.to_bool() {
+                if !FlagValues::DISABLE_WRITE_BARRIERS.to_value() {
                     let ool = Zone::make_out_of_line_record_write(
                         Self::zone(this),
                         this,
@@ -15216,7 +15337,7 @@ impl CodeGenerator {
                         Self::masm(this),
                         object,
                         scratch0,
-                        MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING_MASK.to_usize() as i32,
+                        MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING_MASK.to_mask_type() as i32,
                         Condition::NOT_ZERO,
                         OutOfLineCode::entry(ool as *mut OutOfLineCode),
                         LabelDistance::Far,
@@ -15225,7 +15346,7 @@ impl CodeGenerator {
                 }
                 // Decompress pointer if not yet decompressed. (It is already
                 // decompressed if the compared value matches the memory location.)
-                Assembler::orq_register::<Register>(
+                Assembler::orq_register_register(
                     Self::masm(this) as *mut Assembler,
                     i.base.output_register(0),
                     PTR_COMPR_CAGE_BASE_REGISTER,
@@ -15239,7 +15360,7 @@ impl CodeGenerator {
                     instr,
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
-                Assembler::xchgq::<Operand>(
+                Assembler::xchgq(
                     Self::masm(this) as *mut Assembler,
                     i.base.input_register(0),
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
@@ -15261,6 +15382,7 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::AtomicAddInt8 => {
+                rt::dcheck!(matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word32));
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
                 record_trap_info_if_needed(
@@ -15275,12 +15397,12 @@ impl CodeGenerator {
                     RAX,
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                Assembler::movl::<Register, Register>(
+                Assembler::movl(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     RAX,
                 );
-                Assembler::addl::<Register, Register>(
+                Assembler::addl(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     i.base.input_register(0),
@@ -15315,12 +15437,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movl::<Register, Register>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::addl::<Register, Register>(
+                    Assembler::addl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -15337,7 +15459,7 @@ impl CodeGenerator {
                         &raw mut binop,
                         LabelDistance::Far,
                     );
-                    Assembler::movzxbl::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
+                    Assembler::movzxbl_register(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
                 AtomicWidth::Word64 => {
                     let mut binop = Label::new();
@@ -15354,12 +15476,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movq::<Register, Register>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::addq::<Register, Register>(
+                    Assembler::addq_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -15380,6 +15502,7 @@ impl CodeGenerator {
                 }
             },
             ArchOpcode::AtomicAddInt16 => {
+                rt::dcheck!(matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word32));
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
                 record_trap_info_if_needed(
@@ -15394,12 +15517,12 @@ impl CodeGenerator {
                     RAX,
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                Assembler::movl::<Register, Register>(
+                Assembler::movl(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     RAX,
                 );
-                Assembler::addl::<Register, Register>(
+                Assembler::addl(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     i.base.input_register(0),
@@ -15434,12 +15557,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movl::<Register, Register>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::addl::<Register, Register>(
+                    Assembler::addl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -15473,12 +15596,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movq::<Register, Register>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::addq::<Register, Register>(
+                    Assembler::addq_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -15495,7 +15618,7 @@ impl CodeGenerator {
                         &raw mut binop,
                         LabelDistance::Far,
                     );
-                    Assembler::movzxwq::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
+                    Assembler::movzxwq_register(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
             },
             ArchOpcode::AtomicAddWord32 => match AtomicWidthField::decode(opcode) {
@@ -15509,17 +15632,17 @@ impl CodeGenerator {
                         instr,
                         AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                     );
-                    Assembler::movl::<Register, Operand>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movl::<Register, Register>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::addl::<Register, Register>(
+                    Assembler::addl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -15547,17 +15670,17 @@ impl CodeGenerator {
                         instr,
                         AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                     );
-                    Assembler::movl::<Register, Operand>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movq::<Register, Register>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::addq::<Register, Register>(
+                    Assembler::addq_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -15586,17 +15709,17 @@ impl CodeGenerator {
                     instr,
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
-                Assembler::movq::<Register, Operand>(
+                Assembler::movq_operand(
                     Self::masm(this) as *mut Assembler,
                     RAX,
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                Assembler::movq::<Register, Register>(
+                Assembler::movq(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     RAX,
                 );
-                Assembler::addq::<Register, Register>(
+                Assembler::addq_register_register(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     i.base.input_register(0),
@@ -15615,6 +15738,7 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::AtomicSubInt8 => {
+                rt::dcheck!(matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word32));
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
                 record_trap_info_if_needed(
@@ -15629,12 +15753,12 @@ impl CodeGenerator {
                     RAX,
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                Assembler::movl::<Register, Register>(
+                Assembler::movl(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     RAX,
                 );
-                Assembler::subl::<Register, Register>(
+                Assembler::subl(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     i.base.input_register(0),
@@ -15669,12 +15793,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movl::<Register, Register>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::subl::<Register, Register>(
+                    Assembler::subl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -15691,7 +15815,7 @@ impl CodeGenerator {
                         &raw mut binop,
                         LabelDistance::Far,
                     );
-                    Assembler::movzxbl::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
+                    Assembler::movzxbl_register(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
                 AtomicWidth::Word64 => {
                     let mut binop = Label::new();
@@ -15708,12 +15832,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movq::<Register, Register>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::subq_ps::<Register, Register>(
+                    Assembler::subq_ps_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -15734,6 +15858,7 @@ impl CodeGenerator {
                 }
             },
             ArchOpcode::AtomicSubInt16 => {
+                rt::dcheck!(matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word32));
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
                 record_trap_info_if_needed(
@@ -15748,12 +15873,12 @@ impl CodeGenerator {
                     RAX,
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                Assembler::movl::<Register, Register>(
+                Assembler::movl(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     RAX,
                 );
-                Assembler::subl::<Register, Register>(
+                Assembler::subl(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     i.base.input_register(0),
@@ -15788,12 +15913,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movl::<Register, Register>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::subl::<Register, Register>(
+                    Assembler::subl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -15827,12 +15952,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movq::<Register, Register>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::subq_ps::<Register, Register>(
+                    Assembler::subq_ps_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -15849,7 +15974,7 @@ impl CodeGenerator {
                         &raw mut binop,
                         LabelDistance::Far,
                     );
-                    Assembler::movzxwq::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
+                    Assembler::movzxwq_register(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
             },
             ArchOpcode::AtomicSubWord32 => match AtomicWidthField::decode(opcode) {
@@ -15863,17 +15988,17 @@ impl CodeGenerator {
                         instr,
                         AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                     );
-                    Assembler::movl::<Register, Operand>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movl::<Register, Register>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::subl::<Register, Register>(
+                    Assembler::subl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -15901,17 +16026,17 @@ impl CodeGenerator {
                         instr,
                         AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                     );
-                    Assembler::movl::<Register, Operand>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movq::<Register, Register>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::subq_ps::<Register, Register>(
+                    Assembler::subq_ps_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -15940,17 +16065,17 @@ impl CodeGenerator {
                     instr,
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
-                Assembler::movq::<Register, Operand>(
+                Assembler::movq_operand(
                     Self::masm(this) as *mut Assembler,
                     RAX,
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                Assembler::movq::<Register, Register>(
+                Assembler::movq(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     RAX,
                 );
-                Assembler::subq_ps::<Register, Register>(
+                Assembler::subq_ps_register_register(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     i.base.input_register(0),
@@ -15969,6 +16094,7 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::AtomicAndInt8 => {
+                rt::dcheck!(matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word32));
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
                 record_trap_info_if_needed(
@@ -15983,12 +16109,12 @@ impl CodeGenerator {
                     RAX,
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                Assembler::movl::<Register, Register>(
+                Assembler::movl(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     RAX,
                 );
-                Assembler::andl_register::<Register>(
+                Assembler::andl_register_register(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     i.base.input_register(0),
@@ -16023,12 +16149,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movl::<Register, Register>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::andl_register::<Register>(
+                    Assembler::andl_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16045,7 +16171,7 @@ impl CodeGenerator {
                         &raw mut binop,
                         LabelDistance::Far,
                     );
-                    Assembler::movzxbl::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
+                    Assembler::movzxbl_register(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
                 AtomicWidth::Word64 => {
                     let mut binop = Label::new();
@@ -16062,12 +16188,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movq::<Register, Register>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::andq_register::<Register>(
+                    Assembler::andq_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16088,6 +16214,7 @@ impl CodeGenerator {
                 }
             },
             ArchOpcode::AtomicAndInt16 => {
+                rt::dcheck!(matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word32));
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
                 record_trap_info_if_needed(
@@ -16102,12 +16229,12 @@ impl CodeGenerator {
                     RAX,
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                Assembler::movl::<Register, Register>(
+                Assembler::movl(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     RAX,
                 );
-                Assembler::andl_register::<Register>(
+                Assembler::andl_register_register(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     i.base.input_register(0),
@@ -16142,12 +16269,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movl::<Register, Register>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::andl_register::<Register>(
+                    Assembler::andl_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16181,12 +16308,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movq::<Register, Register>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::andq_register::<Register>(
+                    Assembler::andq_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16203,7 +16330,7 @@ impl CodeGenerator {
                         &raw mut binop,
                         LabelDistance::Far,
                     );
-                    Assembler::movzxwq::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
+                    Assembler::movzxwq_register(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
             },
             ArchOpcode::AtomicAndWord32 => match AtomicWidthField::decode(opcode) {
@@ -16217,17 +16344,17 @@ impl CodeGenerator {
                         instr,
                         AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                     );
-                    Assembler::movl::<Register, Operand>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movl::<Register, Register>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::andl_register::<Register>(
+                    Assembler::andl_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16255,17 +16382,17 @@ impl CodeGenerator {
                         instr,
                         AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                     );
-                    Assembler::movl::<Register, Operand>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movq::<Register, Register>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::andq_register::<Register>(
+                    Assembler::andq_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16294,17 +16421,17 @@ impl CodeGenerator {
                     instr,
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
-                Assembler::movq::<Register, Operand>(
+                Assembler::movq_operand(
                     Self::masm(this) as *mut Assembler,
                     RAX,
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                Assembler::movq::<Register, Register>(
+                Assembler::movq(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     RAX,
                 );
-                Assembler::andq_register::<Register>(
+                Assembler::andq_register_register(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     i.base.input_register(0),
@@ -16323,6 +16450,7 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::AtomicOrInt8 => {
+                rt::dcheck!(matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word32));
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
                 record_trap_info_if_needed(
@@ -16337,12 +16465,12 @@ impl CodeGenerator {
                     RAX,
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                Assembler::movl::<Register, Register>(
+                Assembler::movl(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     RAX,
                 );
-                Assembler::orl_register::<Register>(
+                Assembler::orl_register(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     i.base.input_register(0),
@@ -16377,12 +16505,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movl::<Register, Register>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::orl_register::<Register>(
+                    Assembler::orl_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16399,7 +16527,7 @@ impl CodeGenerator {
                         &raw mut binop,
                         LabelDistance::Far,
                     );
-                    Assembler::movzxbl::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
+                    Assembler::movzxbl_register(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
                 AtomicWidth::Word64 => {
                     let mut binop = Label::new();
@@ -16416,12 +16544,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movq::<Register, Register>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::orq_register::<Register>(
+                    Assembler::orq_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16442,6 +16570,7 @@ impl CodeGenerator {
                 }
             },
             ArchOpcode::AtomicOrInt16 => {
+                rt::dcheck!(matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word32));
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
                 record_trap_info_if_needed(
@@ -16456,12 +16585,12 @@ impl CodeGenerator {
                     RAX,
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                Assembler::movl::<Register, Register>(
+                Assembler::movl(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     RAX,
                 );
-                Assembler::orl_register::<Register>(
+                Assembler::orl_register(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     i.base.input_register(0),
@@ -16496,12 +16625,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movl::<Register, Register>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::orl_register::<Register>(
+                    Assembler::orl_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16535,12 +16664,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movq::<Register, Register>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::orq_register::<Register>(
+                    Assembler::orq_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16557,7 +16686,7 @@ impl CodeGenerator {
                         &raw mut binop,
                         LabelDistance::Far,
                     );
-                    Assembler::movzxwq::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
+                    Assembler::movzxwq_register(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
             },
             ArchOpcode::AtomicOrWord32 => match AtomicWidthField::decode(opcode) {
@@ -16571,17 +16700,17 @@ impl CodeGenerator {
                         instr,
                         AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                     );
-                    Assembler::movl::<Register, Operand>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movl::<Register, Register>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::orl_register::<Register>(
+                    Assembler::orl_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16609,17 +16738,17 @@ impl CodeGenerator {
                         instr,
                         AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                     );
-                    Assembler::movl::<Register, Operand>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movq::<Register, Register>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::orq_register::<Register>(
+                    Assembler::orq_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16648,17 +16777,17 @@ impl CodeGenerator {
                     instr,
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
-                Assembler::movq::<Register, Operand>(
+                Assembler::movq_operand(
                     Self::masm(this) as *mut Assembler,
                     RAX,
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                Assembler::movq::<Register, Register>(
+                Assembler::movq(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     RAX,
                 );
-                Assembler::orq_register::<Register>(
+                Assembler::orq_register_register(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     i.base.input_register(0),
@@ -16677,6 +16806,7 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::AtomicXorInt8 => {
+                rt::dcheck!(matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word32));
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
                 record_trap_info_if_needed(
@@ -16691,12 +16821,12 @@ impl CodeGenerator {
                     RAX,
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                Assembler::movl::<Register, Register>(
+                Assembler::movl(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     RAX,
                 );
-                Assembler::xorl_register::<Register>(
+                Assembler::xorl_register(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     i.base.input_register(0),
@@ -16731,12 +16861,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movl::<Register, Register>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::xorl_register::<Register>(
+                    Assembler::xorl_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16753,7 +16883,7 @@ impl CodeGenerator {
                         &raw mut binop,
                         LabelDistance::Far,
                     );
-                    Assembler::movzxbl::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
+                    Assembler::movzxbl_register(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
                 AtomicWidth::Word64 => {
                     let mut binop = Label::new();
@@ -16770,12 +16900,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movq::<Register, Register>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::xorq_register::<Register>(
+                    Assembler::xorq_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16796,6 +16926,7 @@ impl CodeGenerator {
                 }
             },
             ArchOpcode::AtomicXorInt16 => {
+                rt::dcheck!(matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word32));
                 let mut binop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
                 record_trap_info_if_needed(
@@ -16810,12 +16941,12 @@ impl CodeGenerator {
                     RAX,
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                Assembler::movl::<Register, Register>(
+                Assembler::movl(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     RAX,
                 );
-                Assembler::xorl_register::<Register>(
+                Assembler::xorl_register(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     i.base.input_register(0),
@@ -16850,12 +16981,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movl::<Register, Register>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::xorl_register::<Register>(
+                    Assembler::xorl_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16889,12 +17020,12 @@ impl CodeGenerator {
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movq::<Register, Register>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::xorq_register::<Register>(
+                    Assembler::xorq_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16911,7 +17042,7 @@ impl CodeGenerator {
                         &raw mut binop,
                         LabelDistance::Far,
                     );
-                    Assembler::movzxwq::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
+                    Assembler::movzxwq_register(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
             },
             ArchOpcode::AtomicXorWord32 => match AtomicWidthField::decode(opcode) {
@@ -16925,17 +17056,17 @@ impl CodeGenerator {
                         instr,
                         AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                     );
-                    Assembler::movl::<Register, Operand>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movl::<Register, Register>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::xorl_register::<Register>(
+                    Assembler::xorl_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -16963,17 +17094,17 @@ impl CodeGenerator {
                         instr,
                         AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                     );
-                    Assembler::movl::<Register, Operand>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         RAX,
                         X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                     );
-                    Assembler::movq::<Register, Register>(
+                    Assembler::movq(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         RAX,
                     );
-                    Assembler::xorq_register::<Register>(
+                    Assembler::xorq_register_register(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                         i.base.input_register(0),
@@ -17002,17 +17133,17 @@ impl CodeGenerator {
                     instr,
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
-                Assembler::movq::<Register, Operand>(
+                Assembler::movq_operand(
                     Self::masm(this) as *mut Assembler,
                     RAX,
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                Assembler::movq::<Register, Register>(
+                Assembler::movq(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     RAX,
                 );
-                Assembler::xorq_register::<Register>(
+                Assembler::xorq_register_register(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::temp_register(&raw mut i.base, 0),
                     i.base.input_register(0),
@@ -17054,7 +17185,7 @@ impl CodeGenerator {
                     instr,
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
-                Assembler::vpbroadcastb::<Operand>(
+                Assembler::vpbroadcastb_ymm_register_operand(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::output_simd256_register(&raw mut i.base),
                     X64OperandConverter::memory_operand_usize(&raw mut i, 0),
@@ -17068,7 +17199,7 @@ impl CodeGenerator {
                     instr,
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
-                Assembler::vpbroadcastw::<Operand>(
+                Assembler::vpbroadcastw_ymm_register(
                     Self::masm(this) as *mut Assembler,
                     InstructionOperandConverter::output_simd256_register(&raw mut i.base),
                     X64OperandConverter::memory_operand_usize(&raw mut i, 0),
@@ -17357,6 +17488,7 @@ impl CodeGenerator {
                         imm,
                     );
                 } else {
+                    rt::dcheck!(InstructionOperand::is_simd256_register(Instruction::input_at_mut(instr, 0)));
                     Assembler::vinserti128(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::output_simd256_register(&raw mut i.base),
@@ -17503,11 +17635,11 @@ impl CodeGenerator {
                 LabelDistance::Far,
             );
         }
-        if V8_FLAGS.deopt_every_n_times.to_i32() > 0 {
+        if V8_FLAGS.deopt_every_n_times.to_value() > 0 {
             let counter = ExternalReference::create(IsolateFieldId::StressDeoptCount);
             // pushfq / popfq to avoid modifying flags.
             Assembler::pushfq(Self::masm(this) as *mut Assembler);
-            Assembler::decl::<Operand>(
+            Assembler::decl(
                 Self::masm(this) as *mut Assembler,
                 MacroAssembler::external_reference_as_operand_external_reference(
                     Self::masm(this),
@@ -17527,7 +17659,7 @@ impl CodeGenerator {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_856_VALUE.p() }),
             );
             Assembler::popfq(Self::masm(this) as *mut Assembler);
-            Assembler::movl::<Operand, Immediate>(
+            Assembler::movl(
                 Self::masm(this) as *mut Assembler,
                 MacroAssembler::external_reference_as_operand_external_reference(
                     Self::masm(this),
@@ -17588,6 +17720,7 @@ impl CodeGenerator {
         // Materialize a full 64-bit 1 or 0 value. The result register is always the
         // last output of the instruction.
         let mut check = Label::new();
+        rt::dcheck!(0 != Instruction::output_count(instr));
         let reg = i.base.output_register(Instruction::output_count(instr).wrapping_sub(1));
         if matches!(condition, FlagsCondition::UnorderedEqual) {
             Assembler::j(Self::masm(this) as *mut Assembler, Condition::ParityOdd, &raw mut check, LabelDistance::Near);
@@ -17604,7 +17737,7 @@ impl CodeGenerator {
         } else {
             Assembler::setcc(Self::masm(this) as *mut Assembler, flags_condition_to_condition(condition), reg);
             if !should_clear_output_register_before_instruction(this, instr) {
-                Assembler::movzxbl::<Register>(Self::masm(this) as *mut Assembler, reg, reg);
+                Assembler::movzxbl_register(Self::masm(this) as *mut Assembler, reg, reg);
             }
         }
         Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut done);
@@ -17627,7 +17760,7 @@ impl CodeGenerator {
         last_cmp_value: *mut optional<i32>,
     ) {
         if rt::ptr_diff(end, begin) < Self::BINARY_SEARCH_SWITCH_MINIMAL_CASES as isize {
-            if (*last_cmp_value).to_bool() && *optional::<i32>::deref_mut(last_cmp_value) == (*begin).first {
+            if (*last_cmp_value).to_bool() && *optional::deref_mut(last_cmp_value) == (*begin).first {
                 // No need to do another repeat cmp.
                 Assembler::j(Self::masm(this) as *mut Assembler, Condition::Equal, (*begin).second, LabelDistance::Far);
                 begin = begin.add(1);
@@ -17642,7 +17775,7 @@ impl CodeGenerator {
         let middle = begin.offset(rt::ptr_diff(end, begin) / 2);
         let mut less_label = Label::new();
         MacroAssembler::jump_if_less_than(Self::masm(this), input, (*middle).first, &raw mut less_label);
-        optional::<i32>::assign_move(last_cmp_value, &mut optional::<i32>::from_v_ref((*middle).first));
+        optional::assign_move(last_cmp_value, &mut optional::from_value_ref((*middle).first));
         Self::assemble_arch_binary_search_switch_range(this, input, def_block, middle, end, last_cmp_value);
         Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut less_label);
         Self::assemble_arch_binary_search_switch_range(this, input, def_block, begin, middle, last_cmp_value);
@@ -17654,9 +17787,9 @@ impl CodeGenerator {
         rt::scoped!(VectorI32PairLabel, cases = VectorI32PairLabel::new());
         let mut index: usize = 2;
         while index < Instruction::input_count(instr) {
-            VectorI32PairLabel::push_back_move(
+            VectorI32PairLabel::push_back(
                 &raw mut cases,
-                pair::<i32, *mut Label>::with_u1(
+                pair::with_u1(
                     InstructionOperandConverter::input_int32(&raw mut i.base, index),
                     Self::get_label(this, InstructionOperandConverter::input_rpo(&raw mut i.base, index + 1)),
                 ),
@@ -17686,7 +17819,7 @@ impl CodeGenerator {
             );
         }
         let table = Self::add_jump_table(this, cases);
-        Assembler::cmpl::<Register, Immediate>(Self::masm(this) as *mut Assembler, input, Immediate::new(case_count));
+        Assembler::cmpl(Self::masm(this) as *mut Assembler, input, Immediate::new(case_count));
         Assembler::j(
             Self::masm(this) as *mut Assembler,
             Condition::AboveEqual,
@@ -17704,7 +17837,7 @@ impl CodeGenerator {
             });
             // Calculate the absolute address of target:
             // target = table + (target - table)
-            Assembler::addq::<Register, Register>(Self::masm(this) as *mut Assembler, input, SCRATCH_REGISTER);
+            Assembler::addq_register_register(Self::masm(this) as *mut Assembler, input, SCRATCH_REGISTER);
             // Jump to the target.
 
             // Add the notrack prefix to disable landing pad enforcement.
@@ -17734,6 +17867,7 @@ impl CodeGenerator {
         // UnorderedEqual. As the OR of two flags, it can be done with just two
         // cmovs. If the condition was originally a UnorderedEqual, expect the
         // instruction selector to have inverted it and swapped the input.
+        rt::dcheck!(!matches!(condition, FlagsCondition::UnorderedEqual));
         if matches!(rep, MachineRepresentation::Word32) {
             if has_register_input(instr, last_input) {
                 if use_apx_cmovcc {
@@ -17898,11 +18032,12 @@ impl CodeGenerator {
     /// Generates an architecture-specific, descriptor-specific prologue
     /// to set up a stack frame.
     pub unsafe fn assemble_construct_frame(this: *mut Self) {
+        rt::dcheck!(FrameAccessState::has_frame(Self::frame_access_state(this)));
         let call_descriptor = Linkage::get_incoming_descriptor(Self::linkage(this));
         let pc_base = AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase);
         if CallDescriptor::is_c_function_call(call_descriptor) {
             Assembler::pushq(Self::masm(this) as *mut Assembler, RBP);
-            Assembler::movq::<Register, Register>(Self::masm(this) as *mut Assembler, RBP, RSP);
+            Assembler::movq(Self::masm(this) as *mut Assembler, RBP, RSP);
             if OptimizedCompilationInfo::get_output_stack_frame_type(Self::info(this)) == StackFrame::C_WASM_ENTRY {
                 MacroAssembler::push_immediate(
                     Self::masm(this),
@@ -17956,7 +18091,7 @@ impl CodeGenerator {
                 rt::local!(v = Operand::construct(RSP, expected_frame_size as i32));
                 *v
             });
-            Assembler::cmpq::<Register, Register>(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, RBP);
+            Assembler::cmpq(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, RBP);
             MacroAssembler::sbx_check(Self::masm(this), Condition::Equal, AbortReason::OsrUnexpectedStackSize);
             required_slots =
                 required_slots.wrapping_sub(OsrHelper::unoptimized_frame_slots(Self::osr_helper(this)) as i32);
@@ -17964,6 +18099,7 @@ impl CodeGenerator {
         let saves = CallDescriptor::callee_saved_registers(call_descriptor);
         let saves_fp = CallDescriptor::callee_saved_fp_registers(call_descriptor);
         let is_js_to_wasm = matches!(Self::code_kind(this), CodeKind::JS_TO_WASM_FUNCTION);
+        rt::dcheck!(required_slots >= 0);
         let stack_space = (required_slots as usize)
             .wrapping_mul(SYSTEM_POINTER_SIZE as usize)
             .wrapping_add(Self::get_stack_check_offset(this) as usize);
@@ -17979,25 +18115,25 @@ impl CodeGenerator {
             // If the frame is bigger than the stack, we throw the stack overflow
             // exception unconditionally. Thereby we can avoid the integer overflow
             // check in the condition code.
-            if stack_space < (V8_FLAGS.stack_size.to_i32() as usize).wrapping_mul(KB as usize) {
+            if stack_space < (V8_FLAGS.stack_size.to_value() as usize).wrapping_mul(KB as usize) {
                 if stack_space == 0 {
-                    Assembler::cmpq::<Register, Operand>(
+                    Assembler::cmpq_register_operand(
                         Self::masm(this) as *mut Assembler,
                         RSP,
                         MacroAssembler::stack_limit_as_operand(Self::masm(this), StackLimitKind::RealStackLimit),
                     );
                 } else {
-                    Assembler::movq::<Register, Operand>(
+                    Assembler::movq_operand(
                         Self::masm(this) as *mut Assembler,
                         SCRATCH_REGISTER,
                         MacroAssembler::stack_limit_as_operand(Self::masm(this), StackLimitKind::RealStackLimit),
                     );
-                    Assembler::addq::<Register, Immediate>(
+                    Assembler::addq_immediate_register(
                         Self::masm(this) as *mut Assembler,
                         SCRATCH_REGISTER,
                         Immediate::new(stack_space as i32),
                     );
-                    Assembler::cmpq::<Register, Register>(Self::masm(this) as *mut Assembler, RSP, SCRATCH_REGISTER);
+                    Assembler::cmpq(Self::masm(this) as *mut Assembler, RSP, SCRATCH_REGISTER);
                 }
                 // With 16-byte stack alignment, the slow path below may be a few bytes
                 // longer (padding around the calls), so don't rely on a near jump.
@@ -18021,7 +18157,7 @@ impl CodeGenerator {
                 // record_safepoint_without_tagged_slots is safe here because no tagged spill
                 // slots or parameters have been allocated on the stack frame yet.
                 Self::record_safepoint_without_tagged_slots(this);
-            } else if V8_FLAGS.wasm_growable_stacks.to_bool() {
+            } else if V8_FLAGS.wasm_growable_stacks.to_value() {
                 let mut regs_to_save = RegListBase::<Register>::new();
                 RegListBase::<Register>::set(&raw mut regs_to_save, WasmHandleStackOverflowDescriptor::gap_register());
                 RegListBase::<Register>::set(
@@ -18041,17 +18177,17 @@ impl CodeGenerator {
                     RegListBase::<XMMRegister>::set(&raw mut fp_regs_to_save, reg);
                 }
                 MacroAssembler::push_all_xmm_register(Self::masm(this), fp_regs_to_save, STACK_SAVED_SAVED_FP_SIZE);
-                Assembler::movq::<Register, Immediate>(
+                Assembler::movq_immediate_register(
                     Self::masm(this) as *mut Assembler,
                     WasmHandleStackOverflowDescriptor::gap_register(),
                     Immediate::new(stack_space as i32),
                 );
-                Assembler::movq::<Register, Register>(
+                Assembler::movq(
                     Self::masm(this) as *mut Assembler,
                     WasmHandleStackOverflowDescriptor::frame_base_register(),
                     RBP,
                 );
-                Assembler::addq::<Register, Immediate>(
+                Assembler::addq_immediate_register(
                     Self::masm(this) as *mut Assembler,
                     WasmHandleStackOverflowDescriptor::frame_base_register(),
                     Immediate::new(
@@ -18061,7 +18197,7 @@ impl CodeGenerator {
                             .wrapping_add(CommonFrameConstants::FIXED_FRAME_SIZE_ABOVE_FP),
                     ),
                 );
-                Assembler::movq::<Register, Immediate>(
+                Assembler::movq_immediate_register(
                     Self::masm(this) as *mut Assembler,
                     WasmHandleStackOverflowDescriptor::parameter_slots_size_register(),
                     Immediate::new(
@@ -18084,7 +18220,7 @@ impl CodeGenerator {
                 MacroAssembler::pop_all_xmm_register(Self::masm(this), fp_regs_to_save, STACK_SAVED_SAVED_FP_SIZE);
                 MacroAssembler::pop_all(Self::masm(this), regs_to_save);
                 if pad_for_stack_check_call {
-                    Assembler::addq::<Register, Immediate>(
+                    Assembler::addq_immediate_register(
                         Self::masm(this) as *mut Assembler,
                         RSP,
                         Immediate::new(SYSTEM_POINTER_SIZE),
@@ -18123,9 +18259,9 @@ impl CodeGenerator {
             let mut slot_idx: i32 = 0;
             let mut begin = saves_fp.begin();
             let end = saves_fp.end();
-            while RegListBaseIterator::<XMMRegister>::ne(&raw mut begin, end) {
-                let reg = RegListBaseIterator::<XMMRegister>::deref(&raw mut begin);
-                SharedMacroAssemblerBase::movdqu::<Operand, XMMRegister>(
+            while RegListBaseIterator::ne(&raw mut begin, end) {
+                let reg = RegListBaseIterator::deref(&raw mut begin);
+                SharedMacroAssemblerBase::movdqu::<Operand, _>(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     {
                         rt::local!(v = Operand::construct(RSP, QUAD_WORD_SIZE.wrapping_mul(slot_idx)));
@@ -18134,19 +18270,18 @@ impl CodeGenerator {
                     reg,
                 );
                 slot_idx = slot_idx.wrapping_add(1);
-                RegListBaseIterator::<XMMRegister>::inc(&raw mut begin);
+                RegListBaseIterator::inc(&raw mut begin);
             }
         }
         if !saves.is_empty() {
             // Save callee-saved registers.
-            let range =
-                reversed::<RegListBase<Register>, RegListBaseReverseIterator<Register>, RegListBase<Register>>(saves);
+            let range = reversed_reg_list_base(saves);
             let mut begin = range.begin();
             let end = range.end();
-            while RegListBaseReverseIterator::<Register>::ne(&raw mut begin, end) {
-                let reg = RegListBaseReverseIterator::<Register>::deref(&raw mut begin);
+            while RegListBaseReverseIterator::ne(&raw mut begin, end) {
+                let reg = RegListBaseReverseIterator::deref(&raw mut begin);
                 Assembler::pushq(Self::masm(this) as *mut Assembler, reg);
-                RegListBaseReverseIterator::<Register>::inc(&raw mut begin);
+                RegListBaseReverseIterator::inc(&raw mut begin);
             }
         }
         // Allocate return slots (located after callee-saved).
@@ -18162,7 +18297,8 @@ impl CodeGenerator {
         while !IteratorBase::eq(&raw const begin.base, &raw const end.base) {
             let spill_slot = IteratorBase::deref(&raw const begin.base);
             let mut offset = FrameAccessState::get_frame_offset(Self::frame_access_state(this), spill_slot);
-            Assembler::movq::<Operand, Immediate>(
+            // DCHECK(offset.from_frame_pointer());
+            Assembler::movq_immediate_operand(
                 Self::masm(this) as *mut Assembler,
                 {
                     rt::local!(v = Operand::construct(RBP, FrameOffset::offset(&raw mut offset)));
@@ -18183,7 +18319,7 @@ impl CodeGenerator {
         if !saves.is_empty() {
             let returns = Frame::get_return_slot_count(Self::frame(this));
             if returns != 0 {
-                Assembler::addq::<Register, Immediate>(
+                Assembler::addq_immediate_register(
                     Self::masm(this) as *mut Assembler,
                     RSP,
                     Immediate::new(returns.wrapping_mul(SYSTEM_POINTER_SIZE)),
@@ -18191,10 +18327,10 @@ impl CodeGenerator {
             }
             let mut begin = saves.begin();
             let end = saves.end();
-            while RegListBaseIterator::<Register>::ne(&raw mut begin, end) {
-                let reg = RegListBaseIterator::<Register>::deref(&raw mut begin);
+            while RegListBaseIterator::ne(&raw mut begin, end) {
+                let reg = RegListBaseIterator::deref(&raw mut begin);
                 Assembler::popq(Self::masm(this) as *mut Assembler, reg);
-                RegListBaseIterator::<Register>::inc(&raw mut begin);
+                RegListBaseIterator::inc(&raw mut begin);
             }
         }
         let saves_fp = CallDescriptor::callee_saved_fp_registers(call_descriptor);
@@ -18205,9 +18341,9 @@ impl CodeGenerator {
             let mut slot_idx: i32 = 0;
             let mut begin = saves_fp.begin();
             let end = saves_fp.end();
-            while RegListBaseIterator::<XMMRegister>::ne(&raw mut begin, end) {
-                let reg = RegListBaseIterator::<XMMRegister>::deref(&raw mut begin);
-                SharedMacroAssemblerBase::movdqu::<XMMRegister, Operand>(
+            while RegListBaseIterator::ne(&raw mut begin, end) {
+                let reg = RegListBaseIterator::deref(&raw mut begin);
+                SharedMacroAssemblerBase::movdqu::<_, Operand>(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     reg,
                     {
@@ -18216,20 +18352,21 @@ impl CodeGenerator {
                     },
                 );
                 slot_idx = slot_idx.wrapping_add(1);
-                RegListBaseIterator::<XMMRegister>::inc(&raw mut begin);
+                RegListBaseIterator::inc(&raw mut begin);
             }
             // Adjust the stack pointer.
-            Assembler::addq::<Register, Immediate>(Self::masm(this) as *mut Assembler, RSP, Immediate::new(stack_size));
+            Assembler::addq_immediate_register(Self::masm(this) as *mut Assembler, RSP, Immediate::new(stack_size));
         }
         UnwindingInfoWriter::mark_block_will_exit(&raw mut (*this).unwinding_info_writer);
-        let g = X64OperandConverter::new(this, std::ptr::null_mut::<Instruction>());
+        let g = X64OperandConverter::new(this, ptr::null_mut());
         let parameter_slots = CallDescriptor::parameter_slot_count(call_descriptor) as i32;
         // {aditional_pop_count} is only greater than zero if {parameter_slots = 0}.
         // Check RawMachineAssembler::pop_and_return.
         if parameter_slots != 0 {
+            // DCHECK_EQ(g.to_constant(additional_pop_count).to_int32(), 0);
             if !(*additional_pop_count).is_immediate() {
-                if FlagValues::DEBUG_CODE.to_bool() {
-                    Assembler::cmpq::<Register, Immediate>(
+                if FlagValues::DEBUG_CODE.to_value() {
+                    Assembler::cmpq_register_immediate(
                         Self::masm(this) as *mut Assembler,
                         g.base.to_register(additional_pop_count),
                         Immediate::new(0),
@@ -18274,7 +18411,8 @@ impl CodeGenerator {
             }
             if drop_jsargs {
                 // Get the actual argument count.
-                Assembler::movq::<Register, Operand>(Self::masm(this) as *mut Assembler, argc_reg, {
+                rt::dcheck!(!CallDescriptor::callee_saved_registers(call_descriptor).has(argc_reg));
+                Assembler::movq_operand(Self::masm(this) as *mut Assembler, argc_reg, {
                     rt::local!(v = Operand::construct(RBP, StandardFrameConstants::ARG_C_OFFSET));
                     *v
                 });
@@ -18288,7 +18426,10 @@ impl CodeGenerator {
             // drop_arguments().
             let mut mismatch_return = Label::new();
             let scratch_reg = R10;
-            Assembler::cmpq::<Register, Immediate>(
+            // DCHECK_NE(argc_reg, scratch_reg);
+            rt::dcheck!(!CallDescriptor::callee_saved_registers(call_descriptor).has(scratch_reg));
+            rt::dcheck!(!CallDescriptor::callee_saved_registers(call_descriptor).has(argc_reg));
+            Assembler::cmpq_register_immediate(
                 Self::masm(this) as *mut Assembler,
                 argc_reg,
                 Immediate::new(parameter_slots),
@@ -18312,6 +18453,7 @@ impl CodeGenerator {
             MacroAssembler::ret(Self::masm(this));
         } else if (*additional_pop_count).is_immediate() {
             let scratch_reg = R10;
+            rt::dcheck!(!CallDescriptor::callee_saved_registers(call_descriptor).has(scratch_reg));
             let additional_count = g.base.to_constant(additional_pop_count).to_int32();
             // With 16-byte stack alignment, the caller pushed a padding slot above an
             // odd number of stack arguments. Like on arm64, the callee drops it.
@@ -18322,6 +18464,8 @@ impl CodeGenerator {
         } else {
             let pop_reg = g.base.to_register(additional_pop_count);
             let scratch_reg: Register = if pop_reg.base.eq(R10.base) { RCX } else { R10 };
+            rt::dcheck!(!CallDescriptor::callee_saved_registers(call_descriptor).has(scratch_reg));
+            rt::dcheck!(!CallDescriptor::callee_saved_registers(call_descriptor).has(pop_reg));
             let pop_size = parameter_slots.wrapping_mul(SYSTEM_POINTER_SIZE);
             MacroAssembler::pop_return_address_to(Self::masm(this), scratch_reg);
             Assembler::leaq(Self::masm(this) as *mut Assembler, RSP, {
@@ -18344,13 +18488,15 @@ impl CodeGenerator {
         source: *mut InstructionOperand,
         destination: *mut InstructionOperand,
     ) {
+        // DCHECK(v8_flags.trace_turbo_stack_accesses);
         if !OptimizedCompilationInfo::is_optimizing(Self::info(this)) {
             if !OptimizedCompilationInfo::is_wasm(Self::info(this)) {
                 return;
             }
         }
+        rt::dcheck!(!(*this).debug_name.is_null());
         let increment_counter = move |counter: ExternalReference| {
-            Assembler::incl::<Operand>(
+            Assembler::incl(
                 Self::masm(this) as *mut Assembler,
                 MacroAssembler::external_reference_as_operand_external_reference(
                     Self::masm(this),
@@ -18370,7 +18516,7 @@ impl CodeGenerator {
     pub unsafe fn push(this: *mut Self, source: *mut InstructionOperand) -> AllocatedOperand {
         let rep = (*LocationOperand::cast_mut(source)).representation();
         let new_slots = element_size_in_pointers(rep);
-        let mut g = X64OperandConverter::new(this, std::ptr::null_mut::<Instruction>());
+        let mut g = X64OperandConverter::new(this, ptr::null_mut());
         let slot_id =
             FrameAccessState::get_sp_slot_count(Self::frame_access_state(this)).wrapping_sub(1).wrapping_add(new_slots);
         let mut stack_slot = AllocatedOperand::new(LocationKind::STACK_SLOT, rep, slot_id);
@@ -18389,7 +18535,7 @@ impl CodeGenerator {
         } else {
             // No push instruction for xmm registers / 128-bit memory operands. Bump
             // the stack pointer and assemble the move.
-            Assembler::subq_ps::<Register, Immediate>(
+            Assembler::subq_ps_immediate(
                 Self::masm(this) as *mut Assembler,
                 RSP,
                 Immediate::new(new_slots.wrapping_mul(SYSTEM_POINTER_SIZE)),
@@ -18402,7 +18548,7 @@ impl CodeGenerator {
     }
 
     pub unsafe fn pop(this: *mut Self, dest: *mut InstructionOperand, rep: MachineRepresentation) {
-        let mut g = X64OperandConverter::new(this, std::ptr::null_mut::<Instruction>());
+        let mut g = X64OperandConverter::new(this, ptr::null_mut());
         let dropped_slots = element_size_in_pointers(rep);
         if InstructionOperand::is_register(dest) {
             FrameAccessState::increase_sp_delta(Self::frame_access_state(this), dropped_slots.wrapping_neg());
@@ -18422,19 +18568,20 @@ impl CodeGenerator {
             let mut stack_slot = AllocatedOperand::new(LocationKind::STACK_SLOT, rep, slot_id);
             Self::assemble_move(this, &raw mut stack_slot.base.base, dest);
             FrameAccessState::increase_sp_delta(Self::frame_access_state(this), dropped_slots.wrapping_neg());
-            Assembler::addq::<Register, Immediate>(
+            Assembler::addq_immediate_register(
                 Self::masm(this) as *mut Assembler,
                 RSP,
                 Immediate::new(dropped_slots.wrapping_mul(SYSTEM_POINTER_SIZE)),
             );
         }
         (*this).base.temp_slots = (*this).base.temp_slots.wrapping_sub(dropped_slots);
+        rt::dcheck!((*this).base.temp_slots >= 0);
     }
 
     pub unsafe fn pop_temp_stack_slots(this: *mut Self) {
         if (*this).base.temp_slots > 0 {
             FrameAccessState::increase_sp_delta(Self::frame_access_state(this), (*this).base.temp_slots.wrapping_neg());
-            Assembler::addq::<Register, Immediate>(
+            Assembler::addq_immediate_register(
                 Self::masm(this) as *mut Assembler,
                 RSP,
                 Immediate::new((*this).base.temp_slots.wrapping_mul(SYSTEM_POINTER_SIZE)),
@@ -18445,6 +18592,7 @@ impl CodeGenerator {
 
     pub unsafe fn move_to_temp_location(this: *mut Self, source: *mut InstructionOperand, rep: MachineRepresentation) {
         // Must be kept in sync with {move_temp_location_to}.
+        rt::dcheck!(!(*source).is_immediate());
         if (is_floating_point(rep) && !(*this).move_cycle.pending_double_scratch_register_use)
             || (!is_floating_point(rep) && !(*this).move_cycle.pending_scratch_register_use)
         {
@@ -18478,7 +18626,7 @@ impl CodeGenerator {
     pub unsafe fn set_pending_move(this: *mut Self, move_: *mut MoveOperands) {
         let move_type = MoveType::infer_move(MoveOperands::source_mut(move_), MoveOperands::destination_mut(move_));
         if matches!(move_type, MoveTypeType::ConstantToStack) {
-            let g = X64OperandConverter::new(this, std::ptr::null_mut::<Instruction>());
+            let g = X64OperandConverter::new(this, ptr::null_mut());
             let src = g.base.to_constant(MoveOperands::source_mut(move_));
             if InstructionOperand::is_stack_slot(MoveOperands::destination_mut(move_))
                 && (!RelocInfo::is_no_info(src.rmode())
@@ -18519,7 +18667,7 @@ impl CodeGenerator {
         source: *mut InstructionOperand,
         destination: *mut InstructionOperand,
     ) {
-        let mut g = X64OperandConverter::new(this, std::ptr::null_mut::<Instruction>());
+        let mut g = X64OperandConverter::new(this, ptr::null_mut());
         // Helper function to write the given constant to the dst register.
         // If a move type needs the scratch register, this also needs to be recorded
         // in {set_pending_move} to avoid conflicts with the gap resolver.
@@ -18528,9 +18676,9 @@ impl CodeGenerator {
                 ConstantType::Int32 => {
                     let value = src.to_int32();
                     if value == 0 && RelocInfo::is_no_info(src.rmode()) {
-                        Assembler::xorl_register::<Register>(Self::masm(this) as *mut Assembler, dst, dst);
+                        Assembler::xorl_register(Self::masm(this) as *mut Assembler, dst, dst);
                     } else {
-                        Assembler::movl::<Register, Immediate>(
+                        Assembler::movl(
                             Self::masm(this) as *mut Assembler,
                             dst,
                             Immediate::with_rmode(value, src.rmode()),
@@ -18541,7 +18689,7 @@ impl CodeGenerator {
                     if RelocInfo::is_no_info(src.rmode()) {
                         MacroAssembler::move_(Self::masm(this), dst, src.to_int64());
                     } else {
-                        Assembler::movq::<Register, Immediate64>(
+                        Assembler::movq(
                             Self::masm(this) as *mut Assembler,
                             dst,
                             Immediate64::with_rmode(src.to_int64(), src.rmode()),
@@ -18607,29 +18755,31 @@ impl CodeGenerator {
                 }
             }
             move_constant_to_register(SCRATCH_REGISTER, src);
-            Assembler::movq::<Operand, Register>(Self::masm(this) as *mut Assembler, dst, SCRATCH_REGISTER);
+            Assembler::movq_register(Self::masm(this) as *mut Assembler, dst, SCRATCH_REGISTER);
         };
-        if V8_FLAGS.trace_turbo_stack_accesses.to_bool() {
+        if V8_FLAGS.trace_turbo_stack_accesses.to_value() {
             Self::increment_stack_access_counter(this, source, destination);
         }
         // Dispatch on the source and destination operand kinds.
         match MoveType::infer_move(source, destination) {
             MoveTypeType::RegisterToRegister => {
                 if InstructionOperand::is_register(source) {
+                    rt::dcheck!(InstructionOperand::is_register(destination));
                     if use32_bit_move(source, destination) {
-                        Assembler::movl::<Register, Register>(
+                        Assembler::movl(
                             Self::masm(this) as *mut Assembler,
                             g.base.to_register(destination),
                             g.base.to_register(source),
                         );
                     } else {
-                        Assembler::movq::<Register, Register>(
+                        Assembler::movq(
                             Self::masm(this) as *mut Assembler,
                             g.base.to_register(destination),
                             g.base.to_register(source),
                         );
                     }
                 } else {
+                    rt::dcheck!(InstructionOperand::is_fp_register(source));
                     let rep = (*LocationOperand::cast_mut(source)).representation();
                     if matches!(rep, MachineRepresentation::Simd256) {
                         // Whether the ymm source should be used as a xmm.
@@ -18660,23 +18810,16 @@ impl CodeGenerator {
             MoveTypeType::RegisterToStack => {
                 let dst = X64OperandConverter::to_operand(&raw mut g, destination, 0);
                 if InstructionOperand::is_register(source) {
-                    Assembler::movq::<Operand, Register>(
-                        Self::masm(this) as *mut Assembler,
-                        dst,
-                        g.base.to_register(source),
-                    );
+                    Assembler::movq_register(Self::masm(this) as *mut Assembler, dst, g.base.to_register(source));
                 } else {
+                    rt::dcheck!(InstructionOperand::is_fp_register(source));
                     let src = InstructionOperandConverter::to_double_register(&raw mut g.base, source);
                     let src_rep = (*LocationOperand::cast_mut(source)).representation();
                     let dst_rep = (*LocationOperand::cast_mut(destination)).representation();
                     let rep: MachineRepresentation =
                         if element_size_in_bytes(dst_rep) < element_size_in_bytes(src_rep) { dst_rep } else { src_rep };
                     if matches!(rep, MachineRepresentation::Simd128) {
-                        SharedMacroAssemblerBase::movups::<Operand, XMMRegister>(
-                            Self::masm(this) as *mut SharedMacroAssemblerBase,
-                            dst,
-                            src,
-                        );
+                        SharedMacroAssemblerBase::movups(Self::masm(this) as *mut SharedMacroAssemblerBase, dst, src);
                     } else if matches!(rep, MachineRepresentation::Simd256) {
                         Assembler::vmovups_operand_operand_ymm_register(
                             Self::masm(this) as *mut Assembler,
@@ -18684,11 +18827,7 @@ impl CodeGenerator {
                             InstructionOperandConverter::to_simd256_register(&raw mut g.base, source),
                         );
                     } else {
-                        SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
-                            Self::masm(this) as *mut SharedMacroAssemblerBase,
-                            dst,
-                            src,
-                        );
+                        SharedMacroAssemblerBase::movsd(Self::masm(this) as *mut SharedMacroAssemblerBase, dst, src);
                     }
                 }
             }
@@ -18696,27 +18835,20 @@ impl CodeGenerator {
                 let src = X64OperandConverter::to_operand(&raw mut g, source, 0);
                 if InstructionOperand::is_stack_slot(source) {
                     if use32_bit_move(source, destination) {
-                        Assembler::movl::<Register, Operand>(
-                            Self::masm(this) as *mut Assembler,
-                            g.base.to_register(destination),
-                            src,
-                        );
+                        Assembler::movl(Self::masm(this) as *mut Assembler, g.base.to_register(destination), src);
                     } else {
-                        Assembler::movq::<Register, Operand>(
+                        Assembler::movq_operand(
                             Self::masm(this) as *mut Assembler,
                             g.base.to_register(destination),
                             src,
                         );
                     }
                 } else {
+                    rt::dcheck!(InstructionOperand::is_fp_stack_slot(source));
                     let dst = InstructionOperandConverter::to_double_register(&raw mut g.base, destination);
                     let rep = (*LocationOperand::cast_mut(source)).representation();
                     if matches!(rep, MachineRepresentation::Simd128) {
-                        SharedMacroAssemblerBase::movups::<XMMRegister, Operand>(
-                            Self::masm(this) as *mut SharedMacroAssemblerBase,
-                            dst,
-                            src,
-                        );
+                        SharedMacroAssemblerBase::movups(Self::masm(this) as *mut SharedMacroAssemblerBase, dst, src);
                     } else if matches!(rep, MachineRepresentation::Simd256) {
                         if InstructionOperand::is_simd256_stack_slot(source)
                             && InstructionOperand::is_simd128_register(destination)
@@ -18734,11 +18866,7 @@ impl CodeGenerator {
                             );
                         }
                     } else {
-                        SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
-                            Self::masm(this) as *mut SharedMacroAssemblerBase,
-                            dst,
-                            src,
-                        );
+                        SharedMacroAssemblerBase::movsd(Self::masm(this) as *mut SharedMacroAssemblerBase, dst, src);
                     }
                 }
             }
@@ -18749,25 +18877,25 @@ impl CodeGenerator {
                     // Spill on demand to use a temporary register for memory-to-memory
                     // moves.
                     if use32_bit_move(source, destination) {
-                        Assembler::movl::<Register, Operand>(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, src);
+                        Assembler::movl(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, src);
                     } else {
-                        Assembler::movq::<Register, Operand>(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, src);
+                        Assembler::movq_operand(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, src);
                     }
                     // Always write the full 64-bit to avoid leaving stale bits in the upper
                     // 32-bit on the stack.
-                    Assembler::movq::<Operand, Register>(Self::masm(this) as *mut Assembler, dst, SCRATCH_REGISTER);
+                    Assembler::movq_register(Self::masm(this) as *mut Assembler, dst, SCRATCH_REGISTER);
                 } else {
                     let src_rep = (*LocationOperand::cast_mut(source)).representation();
                     let dst_rep = (*LocationOperand::cast_mut(destination)).representation();
                     let rep: MachineRepresentation =
                         if element_size_in_bytes(dst_rep) < element_size_in_bytes(src_rep) { dst_rep } else { src_rep };
                     if matches!(rep, MachineRepresentation::Simd128) {
-                        SharedMacroAssemblerBase::movups::<XMMRegister, Operand>(
+                        SharedMacroAssemblerBase::movups(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             SCRATCH_DOUBLE_REG,
                             src,
                         );
-                        SharedMacroAssemblerBase::movups::<Operand, XMMRegister>(
+                        SharedMacroAssemblerBase::movups(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             dst,
                             SCRATCH_DOUBLE_REG,
@@ -18784,12 +18912,12 @@ impl CodeGenerator {
                             SCRATCH_SIMD256_REG,
                         );
                     } else {
-                        SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
+                        SharedMacroAssemblerBase::movsd(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             SCRATCH_DOUBLE_REG,
                             src,
                         );
-                        SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
+                        SharedMacroAssemblerBase::movsd(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             dst,
                             SCRATCH_DOUBLE_REG,
@@ -18802,15 +18930,17 @@ impl CodeGenerator {
                 if InstructionOperand::is_register(destination) {
                     move_constant_to_register(g.base.to_register(destination), src);
                 } else {
+                    rt::dcheck!(InstructionOperand::is_fp_register(destination));
                     let dst = InstructionOperandConverter::to_double_register(&raw mut g.base, destination);
                     if matches!(src.type_(), ConstantType::Float32) {
                         // TODO(turbofan): Can we do better here?
                         MacroAssembler::move_xmm_register_u32(
                             Self::masm(this),
                             dst,
-                            bit_cast::<f32, u32>(&src.to_float32()),
+                            bit_cast::<u32, _>(&src.to_float32()),
                         );
                     } else {
+                        rt::dcheck!(matches!(src.type_(), ConstantType::Float64));
                         MacroAssembler::move_xmm_register_usize(
                             Self::masm(this),
                             dst,
@@ -18825,12 +18955,13 @@ impl CodeGenerator {
                 if InstructionOperand::is_stack_slot(destination) {
                     move_constant_to_slot(dst, src);
                 } else if matches!(src.type_(), ConstantType::Float32) {
-                    Assembler::movl::<Operand, Immediate>(
+                    Assembler::movl(
                         Self::masm(this) as *mut Assembler,
                         dst,
-                        Immediate::new(bit_cast::<f32, u32>(&src.to_float32()) as i32),
+                        Immediate::new(bit_cast::<u32, _>(&src.to_float32()) as i32),
                     );
                 } else {
+                    rt::dcheck!(matches!(src.type_(), ConstantType::Float64));
                     MacroAssembler::move_operand_isize(
                         Self::masm(this),
                         dst,
@@ -18846,11 +18977,11 @@ impl CodeGenerator {
         source: *mut InstructionOperand,
         destination: *mut InstructionOperand,
     ) {
-        if V8_FLAGS.trace_turbo_stack_accesses.to_bool() {
+        if V8_FLAGS.trace_turbo_stack_accesses.to_value() {
             Self::increment_stack_access_counter(this, source, destination);
             Self::increment_stack_access_counter(this, destination, source);
         }
-        let mut g = X64OperandConverter::new(this, std::ptr::null_mut::<Instruction>());
+        let mut g = X64OperandConverter::new(this, ptr::null_mut());
         // Dispatch on the source and destination operand kinds.  Not all
         // combinations are possible.
         match MoveType::infer_swap(source, destination) {
@@ -18859,31 +18990,16 @@ impl CodeGenerator {
                     let src = g.base.to_register(source);
                     let dst = g.base.to_register(destination);
                     if use32_bit_move(source, destination) {
-                        Assembler::movl::<Register, Register>(
-                            Self::masm(this) as *mut Assembler,
-                            SCRATCH_REGISTER,
-                            src,
-                        );
-                        Assembler::movl::<Register, Register>(Self::masm(this) as *mut Assembler, src, dst);
-                        Assembler::movl::<Register, Register>(
-                            Self::masm(this) as *mut Assembler,
-                            dst,
-                            SCRATCH_REGISTER,
-                        );
+                        Assembler::movl(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, src);
+                        Assembler::movl(Self::masm(this) as *mut Assembler, src, dst);
+                        Assembler::movl(Self::masm(this) as *mut Assembler, dst, SCRATCH_REGISTER);
                     } else {
-                        Assembler::movq::<Register, Register>(
-                            Self::masm(this) as *mut Assembler,
-                            SCRATCH_REGISTER,
-                            src,
-                        );
-                        Assembler::movq::<Register, Register>(Self::masm(this) as *mut Assembler, src, dst);
-                        Assembler::movq::<Register, Register>(
-                            Self::masm(this) as *mut Assembler,
-                            dst,
-                            SCRATCH_REGISTER,
-                        );
+                        Assembler::movq(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, src);
+                        Assembler::movq(Self::masm(this) as *mut Assembler, src, dst);
+                        Assembler::movq(Self::masm(this) as *mut Assembler, dst, SCRATCH_REGISTER);
                     }
                 } else {
+                    rt::dcheck!(InstructionOperand::is_fp_register(source));
                     let rep = (*LocationOperand::cast_mut(source)).representation();
                     if matches!(rep, MachineRepresentation::Simd256) {
                         let src = InstructionOperandConverter::to_simd256_register(&raw mut g.base, source);
@@ -18912,25 +19028,22 @@ impl CodeGenerator {
                 if InstructionOperand::is_register(source) {
                     let src = g.base.to_register(source);
                     let dst = X64OperandConverter::to_operand(&raw mut g, destination, 0);
-                    Assembler::movq::<Register, Register>(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, src);
-                    Assembler::movq::<Register, Operand>(Self::masm(this) as *mut Assembler, src, dst);
-                    Assembler::movq::<Operand, Register>(Self::masm(this) as *mut Assembler, dst, SCRATCH_REGISTER);
+                    Assembler::movq(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, src);
+                    Assembler::movq_operand(Self::masm(this) as *mut Assembler, src, dst);
+                    Assembler::movq_register(Self::masm(this) as *mut Assembler, dst, SCRATCH_REGISTER);
                 } else {
+                    rt::dcheck!(InstructionOperand::is_fp_register(source));
                     let dst = X64OperandConverter::to_operand(&raw mut g, destination, 0);
                     let rep = (*LocationOperand::cast_mut(source)).representation();
                     if matches!(rep, MachineRepresentation::Simd128) {
                         let src = InstructionOperandConverter::to_double_register(&raw mut g.base, source);
-                        SharedMacroAssemblerBase::movups::<XMMRegister, XMMRegister>(
+                        SharedMacroAssemblerBase::movups(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             SCRATCH_DOUBLE_REG,
                             src,
                         );
-                        SharedMacroAssemblerBase::movups::<XMMRegister, Operand>(
-                            Self::masm(this) as *mut SharedMacroAssemblerBase,
-                            src,
-                            dst,
-                        );
-                        SharedMacroAssemblerBase::movups::<Operand, XMMRegister>(
+                        SharedMacroAssemblerBase::movups(Self::masm(this) as *mut SharedMacroAssemblerBase, src, dst);
+                        SharedMacroAssemblerBase::movups(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             dst,
                             SCRATCH_DOUBLE_REG,
@@ -18951,12 +19064,8 @@ impl CodeGenerator {
                             SCRATCH_DOUBLE_REG,
                             src,
                         );
-                        SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
-                            Self::masm(this) as *mut SharedMacroAssemblerBase,
-                            src,
-                            dst,
-                        );
-                        SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
+                        SharedMacroAssemblerBase::movsd(Self::masm(this) as *mut SharedMacroAssemblerBase, src, dst);
+                        SharedMacroAssemblerBase::movsd(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             dst,
                             SCRATCH_DOUBLE_REG,
@@ -19050,7 +19159,7 @@ impl CodeGenerator {
                     );
                 } else {
                     let tmp = SCRATCH_REGISTER;
-                    Assembler::movq::<Register, Operand>(Self::masm(this) as *mut Assembler, tmp, dst);
+                    Assembler::movq_operand(Self::masm(this) as *mut Assembler, tmp, dst);
                     Assembler::pushq_operand(Self::masm(this) as *mut Assembler, src); // Then use stack to copy src to destination.
                     UnwindingInfoWriter::maybe_increase_base_offset_at(
                         &raw mut (*this).unwinding_info_writer,
@@ -19063,7 +19172,7 @@ impl CodeGenerator {
                         AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                         -SYSTEM_POINTER_SIZE,
                     );
-                    Assembler::movq::<Operand, Register>(Self::masm(this) as *mut Assembler, src, tmp);
+                    Assembler::movq_register(Self::masm(this) as *mut Assembler, src, tmp);
                 }
             }
             _ => {

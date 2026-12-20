@@ -4,6 +4,7 @@
 //
 // From test/unittests/sandbox/sandbox-violation-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrSandboxViolationTestSandboxViolationOnInvalidBytecodeTest, allocator, default_delete, make_unique,
     unique_ptr,
@@ -51,9 +52,9 @@ impl SandboxViolationTestSandboxViolationOnInvalidBytecodeTest {
         let script: *const i8 = c"function f() { return 42; }; f(); f".as_ptr();
         let func = TestWithNativeContext::run_js_js_function(this as *mut TestWithNativeContext, script);
         let i_isolate = TestWithNativeContext::isolate(this as *const TestWithNativeContext);
-        let shared = Handle::<SharedFunctionInfo>::with_object(JSFunction::shared(func.arrow().arrow()), i_isolate);
+        let shared = Handle::with_object(JSFunction::shared(func.arrow().arrow()), i_isolate);
         check!(SharedFunctionInfo::has_bytecode_array(shared.arrow().arrow()), c"shared->HasBytecodeArray()");
-        let bytecode_array = Handle::<BytecodeArray>::with_object(
+        let bytecode_array = Handle::with_object(
             SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow().arrow(), i_isolate),
             i_isolate,
         );
@@ -61,7 +62,7 @@ impl SandboxViolationTestSandboxViolationOnInvalidBytecodeTest {
         *bytecode.add(0) = 0xFF;
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, MatcherString);
                     !DeathTest::create(
@@ -80,7 +81,7 @@ impl SandboxViolationTestSandboxViolationOnInvalidBytecodeTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -130,7 +131,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SandboxViolationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SandboxViolationOnInvalidBytecode".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/sandbox-violation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 19)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/sandbox-violation-unittest.cc".as_ptr(), 19), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/sandbox-violation-unittest.cc".as_ptr(), 19), UniquePtrSandboxViolationTestSandboxViolationOnInvalidBytecodeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SandboxViolationTestSandboxViolationOnInvalidBytecodeTest>, UniquePtrSandboxViolationTestSandboxViolationOnInvalidBytecodeTest>(TestFactoryImpl::<SandboxViolationTestSandboxViolationOnInvalidBytecodeTest>::new_sandbox_violation_test_sandbox_violation_on_invalid_bytecode_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SandboxViolationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SandboxViolationOnInvalidBytecode".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/sandbox/sandbox-violation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 19)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/sandbox-violation-unittest.cc".as_ptr(), 19), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/sandbox-violation-unittest.cc".as_ptr(), 19), UniquePtrSandboxViolationTestSandboxViolationOnInvalidBytecodeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSandboxViolationTestSandboxViolationOnInvalidBytecodeTest>(TestFactoryImpl::<SandboxViolationTestSandboxViolationOnInvalidBytecodeTest>::new_sandbox_violation_test_sandbox_violation_on_invalid_bytecode_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -164,7 +165,7 @@ pub static SANDBOX_VIOLATION_TEST_SANDBOX_VIOLATION_ON_INVALID_BYTECODE_TEST_VTA
     rt::VTable<SandboxViolationTestSandboxViolationOnInvalidBytecodeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SandboxViolationTestSandboxViolationOnInvalidBytecodeTestVtable {
         destroy: SandboxViolationTestSandboxViolationOnInvalidBytecodeTest::destroy,
         delete: |p0| unsafe {

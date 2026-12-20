@@ -4,7 +4,6 @@ pub mod arbitrary_impl;
 #[cfg(feature = "unittests")]
 pub mod bit_flag_combination_of_impl;
 pub mod container_mutation_helpers;
-#[cfg(feature = "v8")]
 pub mod container_of_impl;
 #[cfg(feature = "unittests")]
 pub mod domain;

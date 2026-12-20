@@ -45,12 +45,10 @@ pub(crate) use arraysize_2;
 // probably UB also.
 
 #[inline(always)]
-pub unsafe fn bit_cast<Source: Copy, Dest: Copy>(source: *const Source) -> Dest {
-    bit::bit_cast::<Source, Dest>(source)
-}
+pub unsafe fn bit_cast<Dest: Copy, Source: Copy>(source: *const Source) -> Dest { bit::bit_cast(source) }
 
 #[inline(always)]
-pub unsafe fn bit_cast_2<Dest: Copy>(source: *const Dest) -> Dest { bit::bit_cast_2::<Dest>(source) }
+pub unsafe fn bit_cast_2<Dest: Copy>(source: *const Dest) -> Dest { bit::bit_cast_2(source) }
 
 /// The USE(x, ...) template is used to silence C++ compiler warnings
 /// issued for (yet) unused variables (typically parameters).
@@ -107,6 +105,7 @@ pub unsafe fn make_uint64(high: u32, low: u32) -> usize { ((high as usize) << 32
 #[inline]
 pub unsafe fn round_down_usize(x: usize, m: isize) -> usize {
     // m must be a power of two.
+    // DCHECK(m != 0 && ((m & (m - 1)) == 0));
     x & m.wrapping_neg() as usize
 }
 
@@ -131,6 +130,8 @@ rt::forward!(usize as RoundDown<8>: round_down(x: Self) -> Self = round_down_8);
 
 /// Return the smallest multiple of m which is >= x.
 #[inline]
+// DCHECK_GE(x, 0);
+// DCHECK_GE(std::numeric_limits<T>::max() - x, m - 1);  // Overflow check.
 pub unsafe fn round_up_usize(x: usize, m: isize) -> usize {
     round_down_usize(x.wrapping_add(m.wrapping_sub(1) as usize), m)
 }
@@ -140,6 +141,8 @@ pub trait RoundDown<const M: isize>: Sized {
 }
 
 #[inline]
+// DCHECK_GE(x, 0);
+// DCHECK_GE(std::numeric_limits<T>::max() - x, m - 1);  // Overflow check.
 pub unsafe fn round_up<const M: isize>(x: usize) -> usize
 where
     usize: RoundDown<M>,
@@ -148,8 +151,10 @@ where
 }
 
 #[inline]
-pub unsafe fn round_up_i32<const N: i32, const M: isize>(x: i32) -> i32 {
-    round_down::<N>((x as isize + (M - 1)) as i32)
+// DCHECK_GE(x, 0);
+// DCHECK_GE(std::numeric_limits<T>::max() - x, m - 1);  // Overflow check.
+pub unsafe fn round_up_i32<const M: isize, const N: i32>(x: i32) -> i32 {
+    round_down::<N>((x as isize).wrapping_add(M - 1) as i32)
 }
 
 #[inline]

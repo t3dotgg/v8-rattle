@@ -32,7 +32,7 @@ unsafe extern "C" fn json_trace_writer_vtable_flush(p0: *mut JSONTraceWriter) { 
 
 pub static JSON_TRACE_WRITER_VTABLE: rt::Const<(rt::VTable<JSONTraceWriterVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JSONTraceWriterVtable {
         destroy: json_trace_writer_vtable_destroy,
         delete: json_trace_writer_vtable_delete,

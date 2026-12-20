@@ -16,12 +16,12 @@
 
 use crate::builtin::__va_list_tag;
 use crate::lib::map::{MapConstIteratorCounter, UserCounters, ne_tree_const_iterator};
-use crate::lib::memory::allocator;
+use crate::lib::memory::{allocator, unique_ptr_2};
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::string::string;
-use crate::lib::tree::TreeNodeCounter;
+use crate::lib::tree::{TreeNodeCounter, __tree_node_destructor};
 use crate::lib::vector::vector;
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::{Counter, CounterFlags};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::CounterFlags;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::{
     BenchmarkReporter, BenchmarkReporterContext, BenchmarkReporterRun, ConsoleReporter, OutputOptions, RunType,
     get_time_unit_string,
@@ -64,11 +64,11 @@ impl ConsoleReporter {
             if ((*this).output_options as i32 & OutputOptions::OO_Tabular as i32) != 0 {
                 let mut begin = UserCounters::begin(&raw const (*run).counters);
                 let end = UserCounters::end(&raw const (*run).counters);
-                while ne_tree_const_iterator::<string, Counter, TreeNodeCounter>(begin, end) {
+                while ne_tree_const_iterator(begin, end) {
                     let c = MapConstIteratorCounter::deref(&raw const begin);
                     {
                         rt::temp!(t, string);
-                        format_string(t.p(), c" %10s".as_ptr(), rt::va!(string::c_str(&raw const (*c).first)));
+                        format_string(t.p(), c" %10s".as_ptr(), rt::va!(string::c_str_i8(&raw const (*c).first)));
                         string::add_assign(str_, t.live());
                     }
                     MapConstIteratorCounter::inc(&raw mut begin);
@@ -103,10 +103,7 @@ impl ConsoleReporter {
         this: *mut Self,
         reports: *const vector<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>,
     ) {
-        for run in rt::each(
-            vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::begin(reports).__i,
-            vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::end(reports).__i,
-        ) {
+        for run in rt::each(vector::begin(reports).__i, vector::end(reports).__i) {
             // print the header:
             // --- if none was printed yet
             let mut print_header = !(*this).printed_header;
@@ -116,7 +113,10 @@ impl ConsoleReporter {
                 && !same_names(&raw const (*run).counters, &raw const (*this).prev_counters);
             if print_header {
                 (*this).printed_header = true;
-                UserCounters::assign(&raw mut (*this).prev_counters, &raw const (*run).counters);
+                UserCounters::assign::<unique_ptr_2<TreeNodeCounter, __tree_node_destructor<allocator<TreeNodeCounter>>>>(
+                    &raw mut (*this).prev_counters,
+                    &raw const (*run).counters,
+                );
                 Self::print_header(this, run);
             }
             // As an alternative to printing the headers like this, we could sort
@@ -187,7 +187,7 @@ impl ConsoleReporter {
                 c"%-*s ".as_ptr(),
                 rt::va!(
                     (*this).name_field_width as i32,
-                    string::c_str({
+                    string::c_str_i8({
                         BenchmarkReporterRun::benchmark_name(t.p(), result);
                         t.live()
                     })
@@ -199,7 +199,7 @@ impl ConsoleReporter {
                 out,
                 LogColor::COLOR_RED as u32,
                 c"ERROR OCCURRED: '%s'".as_ptr(),
-                rt::va!(string::c_str(&raw const (*result).skip_message)),
+                rt::va!(string::c_str_i8(&raw const (*result).skip_message)),
             );
             rt::known(printer)(out, LogColor::COLOR_DEFAULT as u32, c"\n".as_ptr(), rt::va!());
             return;
@@ -209,7 +209,7 @@ impl ConsoleReporter {
                 out,
                 LogColor::COLOR_WHITE as u32,
                 c"SKIPPED: '%s'".as_ptr(),
-                rt::va!(string::c_str(&raw const (*result).skip_message)),
+                rt::va!(string::c_str_i8(&raw const (*result).skip_message)),
             );
             rt::known(printer)(out, LogColor::COLOR_DEFAULT as u32, c"\n".as_ptr(), rt::va!());
             return;
@@ -224,7 +224,7 @@ impl ConsoleReporter {
                 out,
                 LogColor::COLOR_YELLOW as u32,
                 c"%10.2f %-4s %10.2f %-4s ".as_ptr(),
-                rt::va!(real_time, string::c_str(big_o), cpu_time, string::c_str(big_o)),
+                rt::va!(real_time, string::c_str_i8(big_o), cpu_time, string::c_str_i8(big_o)),
             );
         } else if (*result).report_rms {
             rt::known(printer)(
@@ -241,7 +241,7 @@ impl ConsoleReporter {
                 out,
                 LogColor::COLOR_YELLOW as u32,
                 c"%s %-4s %s %-4s ".as_ptr(),
-                rt::va!(string::c_str(real_time_str), time_label, string::c_str(cpu_time_str), time_label),
+                rt::va!(string::c_str_i8(real_time_str), time_label, string::c_str_i8(cpu_time_str), time_label),
             );
         } else {
             rt::known(printer)(
@@ -261,7 +261,7 @@ impl ConsoleReporter {
         }
         let mut begin = UserCounters::begin(&raw const (*result).counters);
         let end = UserCounters::end(&raw const (*result).counters);
-        while ne_tree_const_iterator::<string, Counter, TreeNodeCounter>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             {
                 let c = MapConstIteratorCounter::deref(&raw const begin);
                 let c_name_len = string::length(&raw const (*c).first).max(10);
@@ -300,14 +300,14 @@ impl ConsoleReporter {
                         out,
                         LogColor::COLOR_DEFAULT as u32,
                         c" %*s%s".as_ptr(),
-                        rt::va!(c_name_len.wrapping_sub(rt::strlen(unit)) as i32, string::c_str(&raw const s), unit),
+                        rt::va!(c_name_len.wrapping_sub(rt::strlen(unit)) as i32, string::c_str_i8(&raw const s), unit),
                     );
                 } else {
                     rt::known(printer)(
                         out,
                         LogColor::COLOR_DEFAULT as u32,
                         c" %s=%s%s".as_ptr(),
-                        rt::va!(string::c_str(&raw const (*c).first), string::c_str(&raw const s), unit),
+                        rt::va!(string::c_str_i8(&raw const (*c).first), string::c_str_i8(&raw const s), unit),
                     );
                 }
             }
@@ -318,7 +318,7 @@ impl ConsoleReporter {
                 out,
                 LogColor::COLOR_DEFAULT as u32,
                 c" %s".as_ptr(),
-                rt::va!(string::c_str(&raw const (*result).report_label)),
+                rt::va!(string::c_str_i8(&raw const (*result).report_label)),
             );
         }
         rt::known(printer)(out, LogColor::COLOR_DEFAULT as u32, c"\n".as_ptr(), rt::va!());

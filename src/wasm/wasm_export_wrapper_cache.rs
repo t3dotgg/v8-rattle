@@ -17,8 +17,10 @@ use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedUnionTrustedObject, make_weak};
+use crate::src::objects::tagged::{Tagged, TaggedUnionTrustedObject, make_weak};
 use crate::src::wasm::value_type::CanonicalTypeIndex;
+#[cfg(feature = "dchecks")]
+use crate::{src::copies::base::bits::is_power_of_two_u32};
 
 /// Provides functionality for caching JS-to-Wasm wrappers in an {Isolate}.
 /// Since these wrappers are JS-compatible {Code} objects living in managed
@@ -60,7 +62,7 @@ impl WasmExportWrapperCache {
 
     #[inline]
     pub unsafe fn first_probe(mut hash: u32, capacity: u32) -> InternalIndex {
-        if V8_FLAGS.hashes_collide.to_bool() {
+        if V8_FLAGS.hashes_collide.to_value() {
             hash = COLLIDING_HASH as u32;
         }
         // {New()} ensures that {capacity} is always a power of two.
@@ -76,10 +78,9 @@ impl WasmExportWrapperCache {
     pub unsafe fn make(isolate: *mut Isolate, mut capacity: u32) -> DirectHandle<ProtectedWeakFixedArray> {
         // Probing depends on bit-masking the hashes, so the capacity needs to be
         // a power of two.
+        rt::dcheck!(is_power_of_two_u32(capacity));
         capacity = capacity.wrapping_mul(Self::SLOTS_PER_ENTRY as u32).wrapping_add(Self::RESERVED_SLOTS as u32);
-        let cache = DirectHandle::<ProtectedWeakFixedArray>::from_handle(ProtectedWeakFixedArray::make::<Isolate>(
-            isolate, capacity,
-        ));
+        let cache = DirectHandle::from_handle(ProtectedWeakFixedArray::make(isolate, capacity));
         TaggedArrayBaseProtectedWeakFixedArray::set(
             cache.arrow().arrow().arrow() as *mut TaggedArrayBaseProtectedWeakFixedArray,
             Self::NUM_USED_ELEMENTS_INDEX as u32,
@@ -98,12 +99,13 @@ impl WasmExportWrapperCache {
 
     /// DCHECK-fails if a caller attempts to overwrite an existing wrapper.
     pub unsafe fn put(isolate: *mut Isolate, sig_index: CanonicalTypeIndex, code: DirectHandle<Code>) {
+        // DCHECK_EQ(code->kind(), CodeKind::JS_TO_WASM_FUNCTION);
         let hash = Self::hash(sig_index);
         let cache = Self::ensure_capacity(isolate);
         Self::put_internal_entry_may_exist(
             cache,
             hash,
-            TaggedUnionTrustedObject::from_tagged_weak::<Code>(make_weak::<Code>(code.deref())),
+            TaggedUnionTrustedObject::from_tagged_weak(make_weak(code.deref())),
         );
     }
 
@@ -114,22 +116,25 @@ impl WasmExportWrapperCache {
         let capacity = Self::capacity(cache);
         if capacity == 0 {
             // Not found (cache is uninitialized).
-            return <Tagged<Code>>::new();
+            return Tagged::new();
         }
         let mut count: u32 = 1;
         let mut entry = Self::first_probe(hash, capacity);
         loop {
             'next: {
+                rt::dcheck!(count < capacity);
                 let index = Self::to_array_slot(entry);
                 let raw_key = TaggedArrayBaseProtectedWeakFixedArray::get(
                     cache.arrow() as *const TaggedArrayBaseProtectedWeakFixedArray,
                     index as u32,
                 );
+                // DCHECK(raw_key.is_smi());
                 let key = raw_key.base.to_smi().value();
                 if key == Self::UNUSED {
                     // Not found.
-                    return <Tagged<Code>>::new();
+                    return Tagged::new();
                 }
+                rt::dcheck!(key >= 0);
                 if key as u32 != hash {
                     break 'next;
                 }
@@ -139,11 +144,9 @@ impl WasmExportWrapperCache {
                 );
                 if value.base.is_cleared_weak() {
                     // Not found.
-                    return <Tagged<Code>>::new();
+                    return Tagged::new();
                 }
-                return trusted_cast::<TaggedHeapObject, Tagged<Code>, Code, HeapObject>(
-                    value.base.get_heap_object_assume_weak_weak(),
-                );
+                return trusted_cast::<Code, HeapObject, _, _>(value.base.get_heap_object_assume_weak_weak());
             }
             entry = Self::next_probe(entry, count, capacity);
             count = count.wrapping_add(1);
@@ -185,7 +188,7 @@ impl WasmExportWrapperCache {
         if used < capacity / 2 {
             return cache;
         }
-        let old_cache = DirectHandle::<ProtectedWeakFixedArray>::with_object(cache, isolate);
+        let old_cache = DirectHandle::with_object(cache, isolate);
         let grown = Self::make(isolate, capacity.wrapping_mul(2)).deref();
         cache = old_cache.deref();
         let mut num_used_entries: u32 = 0;
@@ -196,6 +199,7 @@ impl WasmExportWrapperCache {
                     cache.arrow() as *const TaggedArrayBaseProtectedWeakFixedArray,
                     i,
                 );
+                // DCHECK(raw_key.is_smi());
                 let key = raw_key.base.to_smi().value();
                 if key == Self::UNUSED {
                     break 'next;
@@ -231,16 +235,19 @@ impl WasmExportWrapperCache {
         hash: u32,
         value: TaggedUnionTrustedObject,
     ) {
+        // DCHECK(value.IsWeak());
         let capacity = Self::capacity(cache);
         let mut count: u32 = 1;
         let mut entry = Self::first_probe(hash, capacity);
         loop {
             'next: {
+                // DCHECK(count < capacity);
                 let index = Self::to_array_slot(entry);
                 let raw_key = TaggedArrayBaseProtectedWeakFixedArray::get(
                     cache.arrow() as *const TaggedArrayBaseProtectedWeakFixedArray,
                     index as u32,
                 );
+                // DCHECK(raw_key.is_smi());
                 let current_key = raw_key.base.to_smi().value();
                 if current_key == Self::UNUSED {
                     TaggedArrayBaseProtectedWeakFixedArray::set(
@@ -261,6 +268,7 @@ impl WasmExportWrapperCache {
                         Smi::from_int(used_elements.wrapping_add(1)),
                     );
                 } else {
+                    // DCHECK_NE(static_cast<uint32_t>(current_key), hash);
                     break 'next;
                 }
                 // We get here when we've found the right entry (unused or cleared).
@@ -282,16 +290,19 @@ impl WasmExportWrapperCache {
         hash: u32,
         value: TaggedUnionTrustedObject,
     ) {
+        // DCHECK(value.IsWeak());
         let capacity = Self::capacity(cache);
         let mut count: u32 = 1;
         let mut entry = Self::first_probe(hash, capacity);
         loop {
             'next: {
+                // DCHECK(count < capacity);
                 let index = Self::to_array_slot(entry);
                 let raw_key = TaggedArrayBaseProtectedWeakFixedArray::get(
                     cache.arrow() as *const TaggedArrayBaseProtectedWeakFixedArray,
                     index as u32,
                 );
+                // DCHECK(raw_key.is_smi());
                 let current_key = raw_key.base.to_smi().value();
                 if current_key == Self::UNUSED {
                     TaggedArrayBaseProtectedWeakFixedArray::set(
@@ -317,6 +328,7 @@ impl WasmExportWrapperCache {
                     }
                     // Key exists; value must be cleared, otherwise we shouldn't be
                     // trying to put a new value.
+                    // DCHECK(cache->get(index + 1).IsCleared());
                 }
                 // We get here when we've found the right entry (unused or cleared).
                 TaggedArrayBaseProtectedWeakFixedArray::set_value(

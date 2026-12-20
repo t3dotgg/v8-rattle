@@ -14,18 +14,19 @@ use crate::lib::atomic::{MEMORY_ORDER_RELEASE, __atomic_base, __cxx_atomic_base_
 use crate::lib::memory::NewWithLoc;
 use crate::lib::source_location::source_location_impl;
 use crate::src::heap::cppgc_internal::persistent_node::ClearFromGc;
-use crate::src::heap::memory_pool::ConstructMove;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::ToBool;
+use crate::src::heap::memory_pool::Ctor;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::ToBool_2;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::ToPtr;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
-use crate::lib::memory::ConstructCopyWithOther;
+use crate::lib::memory::ConstructCopy;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::{cross_thread_persistent_unittest, sweeper_unittest};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::heap_unittest::Cloner;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{Child, DerivedGCed, GCed, Parent};
-#[cfg(feature = "unittests")]
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::ToDerivedGCedPtr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::internal::pointer_policies::StrongCrossThreadPersistentPolicy;
 #[cfg(not(feature = "libv8.so"))]
@@ -33,13 +34,11 @@ use crate::include::cppgc::member::BasicMember;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::visitor::GetFromGc_2;
 #[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::atomic::MEMORY_ORDER_ACQUIRE;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::source_location::source_location;
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::ToGCedPtr;
 
 /// Wrapper around PersistentBase that allows accessing poisoned memory when
 /// using ASAN. This is needed as the GC of the heap that owns the value
@@ -70,8 +69,8 @@ impl CrossThreadPersistentBase {
 
     #[inline]
     pub unsafe fn clear_from_gc(this: *const Self) {
-        (*(&raw const (*this).base as *mut PersistentBase)).raw = std::ptr::null::<rt::c_void>();
-        Self::set_node_safe(this, std::ptr::null_mut::<PersistentNode>());
+        (*(&raw const (*this).base as *mut PersistentBase)).raw = ptr::null();
+        Self::set_node_safe(this, ptr::null_mut());
     }
 
     /// get_node_safe() can be used for a thread-safe is_valid() check in a
@@ -91,7 +90,7 @@ impl CrossThreadPersistentBase {
     pub unsafe fn set_node_safe(this: *const Self, value: *mut PersistentNode) {
         // Non-ASAN builds can use atomics. This also covers MSVC which does not
         // have the __atomic_store intrinsic.
-        __atomic_base::<*mut PersistentNode, __cxx_atomic_base_impl<*mut PersistentNode>>::store(
+        __atomic_base::store(
             &raw mut (*(&raw const (*this).base as *mut PersistentBase)).node
                 as *mut __atomic_base<*mut PersistentNode, __cxx_atomic_base_impl<*mut PersistentNode>>,
             value,
@@ -107,14 +106,14 @@ rt::forward!(CrossThreadPersistentBase as ClearFromGc: clear_from_gc(this: *cons
 pub struct BasicCrossThreadPersistent<T, WeaknessPolicy> {
     pub base_cross_thread_persistent_base: CrossThreadPersistentBase,
     pub base_location_policy: KeepLocationPolicy,
-    pub _of: std::marker::PhantomData<(T, WeaknessPolicy)>,
+    pub _of: PhantomData<(T, WeaknessPolicy)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnsafeCtorTag<WeaknessPolicy> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<WeaknessPolicy>,
+    pub _of: PhantomData<WeaknessPolicy>,
 }
 
 impl<T: Copy, WeaknessPolicy: Copy> BasicCrossThreadPersistent<T, WeaknessPolicy> {
@@ -141,10 +140,7 @@ impl<T: Copy, WeaknessPolicy: Copy> BasicCrossThreadPersistent<T, WeaknessPolicy
                     region,
                     PersistentBase::get_node(&raw const (*this).base_cross_thread_persistent_base.base),
                 );
-                PersistentBase::set_node(
-                    &raw mut (*this).base_cross_thread_persistent_base.base,
-                    std::ptr::null_mut::<PersistentNode>(),
-                );
+                PersistentBase::set_node(&raw mut (*this).base_cross_thread_persistent_base.base, ptr::null_mut());
             }
         }
         // No need to call SetValue() as the handle is not used anymore. This can
@@ -157,7 +153,7 @@ impl<T: Copy, WeaknessPolicy: Copy> BasicCrossThreadPersistent<T, WeaknessPolicy
         Self {
             base_cross_thread_persistent_base: CrossThreadPersistentBase::new(),
             base_location_policy: KeepLocationPolicy::with_location(loc),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -222,11 +218,7 @@ impl<T: Copy, WeaknessPolicy: Copy> BasicCrossThreadPersistent<T, WeaknessPolicy
         Self: AssignSafe<T>,
     {
         rt::object!(guard = PersistentRegionLock::construct());
-        <Self as AssignSafe<T>>::assign_safe(
-            this,
-            guard,
-            BasicCrossThreadPersistent::<U, WeaknessPolicy>::get(other) as *mut T,
-        );
+        <Self as AssignSafe<T>>::assign_safe(this, guard, BasicCrossThreadPersistent::get(other) as *mut T);
         this
     }
 
@@ -249,14 +241,8 @@ impl<T: Copy, WeaknessPolicy: Copy> BasicCrossThreadPersistent<T, WeaknessPolicy
             PersistentBase::get_node(&raw const (*this).base_cross_thread_persistent_base.base),
             this as *mut rt::c_void,
         );
-        PersistentBase::set_value(
-            &raw mut (*other).base_cross_thread_persistent_base.base,
-            std::ptr::null::<rt::c_void>(),
-        );
-        PersistentBase::set_node(
-            &raw mut (*other).base_cross_thread_persistent_base.base,
-            std::ptr::null_mut::<PersistentNode>(),
-        );
+        PersistentBase::set_value(&raw mut (*other).base_cross_thread_persistent_base.base, ptr::null());
+        PersistentBase::set_node(&raw mut (*other).base_cross_thread_persistent_base.base, ptr::null_mut());
         this
     }
 
@@ -293,7 +279,7 @@ impl<T: Copy, WeaknessPolicy: Copy> BasicCrossThreadPersistent<T, WeaknessPolicy
         Self: AssignSafe<T>,
     {
         rt::object!(guard = PersistentRegionLock::construct());
-        <Self as AssignSafe<T>>::assign_safe(this, guard, std::ptr::null_mut::<T>());
+        <Self as AssignSafe<T>>::assign_safe(this, guard, ptr::null_mut());
     }
 
     /// Conversio to boolean.
@@ -304,9 +290,17 @@ impl<T: Copy, WeaknessPolicy: Copy> BasicCrossThreadPersistent<T, WeaknessPolicy
     #[inline]
     pub unsafe fn to_bool(this: *const Self) -> bool { !Self::get(this).is_null() }
 
+    /// Conversion to object of type T.
+    ///
+    /// Note: **Not thread-safe.**
+    ///
+    /// \returns the object.
+    #[inline]
+    pub unsafe fn to_ptr(this: *const Self) -> *mut T { Self::get(this) }
+
     #[inline]
     pub unsafe fn is_valid(ptr: *const rt::c_void) -> bool {
-        !ptr.is_null() && ptr != SENTINEL_POINTER.to_void_ptr_const()
+        !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr_const::<rt::c_void>()
     }
 
     #[inline]
@@ -328,16 +322,16 @@ impl<WeaknessPolicy: Copy> BasicCrossThreadPersistent<GCed, WeaknessPolicy> {
         Self {
             base_cross_thread_persistent_base: CrossThreadPersistentBase::new(),
             base_location_policy: KeepLocationPolicy::with_location(loc),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn with_s(s: SentinelPointer, loc: SourceLocation) -> Self {
+    pub unsafe fn with_value(s: SentinelPointer, loc: SourceLocation) -> Self {
         Self {
-            base_cross_thread_persistent_base: CrossThreadPersistentBase::with_raw(s.to_void_ptr_const()),
+            base_cross_thread_persistent_base: CrossThreadPersistentBase::with_raw(s.to_ptr_const::<rt::c_void>()),
             base_location_policy: KeepLocationPolicy::with_location(loc),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -349,11 +343,7 @@ impl<WeaknessPolicy: Copy> BasicCrossThreadPersistent<GCed, WeaknessPolicy> {
     ) where
         Self: Construct<GCed>,
     {
-        <Self as Construct<GCed>>::construct(
-            this,
-            <BasicMember<GCed, MemberBarrierPolicy, MemberWeaknessTag>>::get(&raw const member),
-            loc,
-        );
+        <Self as Construct<GCed>>::construct(this, BasicMember::get(&raw const member), loc);
     }
 
     #[inline]
@@ -365,11 +355,7 @@ impl<WeaknessPolicy: Copy> BasicCrossThreadPersistent<GCed, WeaknessPolicy> {
         Self: AssignSafe<GCed>,
     {
         rt::object!(guard = PersistentRegionLock::construct());
-        <Self as AssignSafe<GCed>>::assign_safe(
-            this,
-            guard,
-            BasicCrossThreadPersistent::<GCed, OtherWeaknessPolicy>::get(other),
-        );
+        <Self as AssignSafe<GCed>>::assign_safe(this, guard, BasicCrossThreadPersistent::get(other));
         this
     }
 
@@ -382,7 +368,7 @@ impl<WeaknessPolicy: Copy> BasicCrossThreadPersistent<GCed, WeaknessPolicy> {
     where
         Self: AssignUnsafe<GCed>,
     {
-        Self::assign_ptr(this, <BasicMember<GCed, MemberBarrierPolicy, MemberWeaknessTag>>::get(&raw const member))
+        Self::assign_ptr(this, BasicMember::get(&raw const member))
     }
 
     /// Assigns a nullptr.
@@ -406,7 +392,7 @@ impl<WeaknessPolicy: Copy> BasicCrossThreadPersistent<GCed, WeaknessPolicy> {
         Self: AssignSafe<GCed>,
     {
         rt::object!(guard = PersistentRegionLock::construct());
-        <Self as AssignSafe<GCed>>::assign_safe(this, guard, s.to_g_ced_ptr::<GCed>());
+        <Self as AssignSafe<GCed>>::assign_safe(this, guard, s.to_ptr::<GCed>());
         this
     }
 
@@ -430,24 +416,10 @@ impl<WeaknessPolicy: Copy> BasicCrossThreadPersistent<GCed, WeaknessPolicy> {
         result
     }
 
-    /// Conversion to object of type T.
-    ///
-    /// Note: **Not thread-safe.**
-    ///
-    /// \returns the object.
-    #[inline]
-    pub unsafe fn to_g_ced_ptr(this: *const Self) -> *mut GCed { Self::get(this) }
-
     #[inline]
     pub unsafe fn get_from_gc_2(this: *const Self) -> *const GCed {
         CrossThreadPersistentBase::get_value_from_gc(this as *const CrossThreadPersistentBase) as *const GCed
     }
-}
-
-#[cfg(feature = "unittests")]
-impl<WeaknessPolicy: Copy> BasicCrossThreadPersistent<DerivedGCed, WeaknessPolicy> {
-    #[inline]
-    pub unsafe fn to_derived_g_ced_ptr(this: *const Self) -> *mut DerivedGCed { Self::get(this) }
 }
 
 #[cfg(feature = "unittests")]
@@ -499,12 +471,12 @@ pub trait GetPersistentRegion: Sized {
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, WeaknessPolicy: Copy> Destroy<(), (), (), 0, 0, 0> for BasicCrossThreadPersistent<T, WeaknessPolicy>
+impl<T: Copy, WeaknessPolicy: Copy> Dtor<(), (), (), 0, 0, 0> for BasicCrossThreadPersistent<T, WeaknessPolicy>
 where
     WeaknessPolicy: GetPersistentRegion,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { BasicCrossThreadPersistent::<T, WeaknessPolicy>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { BasicCrossThreadPersistent::<T, WeaknessPolicy>::destroy(this) }
 }
 
 impl<T: Copy, WeaknessPolicy: Copy> NewWithLoc for BasicCrossThreadPersistent<T, WeaknessPolicy> {
@@ -513,22 +485,22 @@ impl<T: Copy, WeaknessPolicy: Copy> NewWithLoc for BasicCrossThreadPersistent<T,
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy> as Construct<GCed>: construct(this: *mut Self, raw: *mut GCed, loc: SourceLocation) = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced);
+rt::forward!(BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy> as Construct<GCed>: construct(this: *mut Self, raw: *mut GCed, loc: SourceLocation) = Self::construct_g_ced);
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy> as Construct<GCed>: construct(this: *mut Self, raw: *mut GCed, loc: SourceLocation) = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced);
+rt::forward!(BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy> as Construct<GCed>: construct(this: *mut Self, raw: *mut GCed, loc: SourceLocation) = Self::construct_g_ced);
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<cross_thread_persistent_unittest::GCed, WeakCrossThreadPersistentPolicy> as Construct<cross_thread_persistent_unittest::GCed>: construct(this: *mut Self, raw: *mut cross_thread_persistent_unittest::GCed, loc: SourceLocation) = BasicCrossThreadPersistent::<cross_thread_persistent_unittest::GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced);
+rt::forward!(BasicCrossThreadPersistent<cross_thread_persistent_unittest::GCed, WeakCrossThreadPersistentPolicy> as Construct<cross_thread_persistent_unittest::GCed>: construct(this: *mut Self, raw: *mut cross_thread_persistent_unittest::GCed, loc: SourceLocation) = Self::construct_g_ced);
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<Child, StrongCrossThreadPersistentPolicy> as ConstructUnsafeCtorTag<StrongCrossThreadPersistentPolicy>: construct(this: *mut Self, p1: UnsafeCtorTag<StrongCrossThreadPersistentPolicy>, raw: *mut Child, loc: SourceLocation) = BasicCrossThreadPersistent::<Child, StrongCrossThreadPersistentPolicy>::construct_unsafe_ctor_tag);
+rt::forward!(BasicCrossThreadPersistent<Child, StrongCrossThreadPersistentPolicy> as ConstructUnsafeCtorTag<StrongCrossThreadPersistentPolicy>: construct(this: *mut Self, p1: UnsafeCtorTag<StrongCrossThreadPersistentPolicy>, raw: *mut Child, loc: SourceLocation) = Self::construct_unsafe_ctor_tag);
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<Child, WeakCrossThreadPersistentPolicy> as ConstructUnsafeCtorTag<WeakCrossThreadPersistentPolicy>: construct(this: *mut Self, p1: UnsafeCtorTag<WeakCrossThreadPersistentPolicy>, raw: *mut Child, loc: SourceLocation) = BasicCrossThreadPersistent::<Child, WeakCrossThreadPersistentPolicy>::construct_unsafe_ctor_tag);
+rt::forward!(BasicCrossThreadPersistent<Child, WeakCrossThreadPersistentPolicy> as ConstructUnsafeCtorTag<WeakCrossThreadPersistentPolicy>: construct(this: *mut Self, p1: UnsafeCtorTag<WeakCrossThreadPersistentPolicy>, raw: *mut Child, loc: SourceLocation) = Self::construct_unsafe_ctor_tag);
 
 pub trait Construct<T>: Sized {
     unsafe fn construct(this: *mut Self, raw: *mut T, loc: SourceLocation);
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, WeaknessPolicy: Copy> ConstructCopyWithOther for BasicCrossThreadPersistent<T, WeaknessPolicy>
+impl<T: Copy, WeaknessPolicy: Copy> ConstructCopy for BasicCrossThreadPersistent<T, WeaknessPolicy>
 where
     Self: AssignSafe<T>,
 {
@@ -543,13 +515,13 @@ pub trait Assign<U, OtherWeaknessPolicy>: Sized {
 }
 
 impl<T: Copy, WeaknessPolicy: Copy>
-    ConstructMove<*mut BasicCrossThreadPersistent<T, WeaknessPolicy>, 0, (), (), (), (), (), (), (), (), (), ()>
+    Ctor<*mut BasicCrossThreadPersistent<T, WeaknessPolicy>, 0, (), (), (), (), (), (), (), (), (), ()>
     for BasicCrossThreadPersistent<T, WeaknessPolicy>
 where
     Self: AssignSafe<T>,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+    unsafe fn ctor(this: *mut Self, other: *mut Self) {
         BasicCrossThreadPersistent::<T, WeaknessPolicy>::construct_move(this, other)
     }
 }
@@ -599,25 +571,14 @@ pub trait AssignUnsafe<T>: Sized {
     unsafe fn assign_unsafe(this: *mut Self, ptr: *mut T);
 }
 
-impl<T: Copy, WeaknessPolicy: Copy> ToBool for BasicCrossThreadPersistent<T, WeaknessPolicy> {
+impl<T: Copy, WeaknessPolicy: Copy> ToBool_2 for BasicCrossThreadPersistent<T, WeaknessPolicy> {
     #[inline(always)]
     unsafe fn to_bool(this: *const Self) -> bool { BasicCrossThreadPersistent::<T, WeaknessPolicy>::to_bool(this) }
 }
 
-#[cfg(feature = "unittests")]
-impl<WeaknessPolicy: Copy> ToDerivedGCedPtr for BasicCrossThreadPersistent<DerivedGCed, WeaknessPolicy> {
+impl<T: Copy, WeaknessPolicy: Copy> ToPtr<T> for BasicCrossThreadPersistent<T, WeaknessPolicy> {
     #[inline(always)]
-    unsafe fn to_derived_g_ced_ptr(this: *const Self) -> *mut DerivedGCed {
-        BasicCrossThreadPersistent::<DerivedGCed, WeaknessPolicy>::to_derived_g_ced_ptr(this)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<WeaknessPolicy: Copy> ToGCedPtr<GCed> for BasicCrossThreadPersistent<GCed, WeaknessPolicy> {
-    #[inline(always)]
-    unsafe fn to_g_ced_ptr(this: *const Self) -> *mut GCed {
-        BasicCrossThreadPersistent::<GCed, WeaknessPolicy>::to_g_ced_ptr(this)
-    }
+    unsafe fn to_ptr(this: *const Self) -> *mut T { BasicCrossThreadPersistent::<T, WeaknessPolicy>::to_ptr(this) }
 }
 
 #[cfg(feature = "unittests")]
@@ -630,29 +591,29 @@ pub trait ToValue<WeaknessPolicy>: Sized {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<Cloner, StrongCrossThreadPersistentPolicy> as AssignUnsafe<Cloner>: assign_unsafe(this: *mut Self, ptr: *mut Cloner) = BasicCrossThreadPersistent::<Cloner, StrongCrossThreadPersistentPolicy>::assign_unsafe);
+rt::forward!(BasicCrossThreadPersistent<Cloner, StrongCrossThreadPersistentPolicy> as AssignUnsafe<Cloner>: assign_unsafe(this: *mut Self, ptr: *mut Cloner) = Self::assign_unsafe);
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<Cloner, WeakCrossThreadPersistentPolicy> as AssignUnsafe<Cloner>: assign_unsafe(this: *mut Self, ptr: *mut Cloner) = BasicCrossThreadPersistent::<Cloner, WeakCrossThreadPersistentPolicy>::assign_unsafe);
+rt::forward!(BasicCrossThreadPersistent<Cloner, WeakCrossThreadPersistentPolicy> as AssignUnsafe<Cloner>: assign_unsafe(this: *mut Self, ptr: *mut Cloner) = Self::assign_unsafe);
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy> as AssignUnsafe<GCed>: assign_unsafe(this: *mut Self, ptr: *mut GCed) = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::assign_unsafe);
+rt::forward!(BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy> as AssignUnsafe<GCed>: assign_unsafe(this: *mut Self, ptr: *mut GCed) = Self::assign_unsafe);
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy> as AssignUnsafe<GCed>: assign_unsafe(this: *mut Self, ptr: *mut GCed) = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::assign_unsafe);
+rt::forward!(BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy> as AssignUnsafe<GCed>: assign_unsafe(this: *mut Self, ptr: *mut GCed) = Self::assign_unsafe);
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<sweeper_unittest::GCed<1>, StrongCrossThreadPersistentPolicy> as AssignUnsafe<sweeper_unittest::GCed<1>>: assign_unsafe(this: *mut Self, ptr: *mut sweeper_unittest::GCed<1>) = BasicCrossThreadPersistent::<sweeper_unittest::GCed<1>, StrongCrossThreadPersistentPolicy>::assign_unsafe);
+rt::forward!(BasicCrossThreadPersistent<sweeper_unittest::GCed<1>, StrongCrossThreadPersistentPolicy> as AssignUnsafe<sweeper_unittest::GCed<1>>: assign_unsafe(this: *mut Self, ptr: *mut sweeper_unittest::GCed<1>) = Self::assign_unsafe);
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<sweeper_unittest::GCed<1>, WeakCrossThreadPersistentPolicy> as AssignUnsafe<sweeper_unittest::GCed<1>>: assign_unsafe(this: *mut Self, ptr: *mut sweeper_unittest::GCed<1>) = BasicCrossThreadPersistent::<sweeper_unittest::GCed<1>, WeakCrossThreadPersistentPolicy>::assign_unsafe);
+rt::forward!(BasicCrossThreadPersistent<sweeper_unittest::GCed<1>, WeakCrossThreadPersistentPolicy> as AssignUnsafe<sweeper_unittest::GCed<1>>: assign_unsafe(this: *mut Self, ptr: *mut sweeper_unittest::GCed<1>) = Self::assign_unsafe);
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<cross_thread_persistent_unittest::GCed, StrongCrossThreadPersistentPolicy> as AssignSafe<cross_thread_persistent_unittest::GCed>: assign_safe(this: *mut Self, p1: *mut PersistentRegionLock, ptr: *mut cross_thread_persistent_unittest::GCed) = BasicCrossThreadPersistent::<cross_thread_persistent_unittest::GCed, StrongCrossThreadPersistentPolicy>::assign_safe);
+rt::forward!(BasicCrossThreadPersistent<cross_thread_persistent_unittest::GCed, StrongCrossThreadPersistentPolicy> as AssignSafe<cross_thread_persistent_unittest::GCed>: assign_safe(this: *mut Self, p1: *mut PersistentRegionLock, ptr: *mut cross_thread_persistent_unittest::GCed) = Self::assign_safe);
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy> as AssignSafe<GCed>: assign_safe(this: *mut Self, p1: *mut PersistentRegionLock, ptr: *mut GCed) = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::assign_safe);
+rt::forward!(BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy> as AssignSafe<GCed>: assign_safe(this: *mut Self, p1: *mut PersistentRegionLock, ptr: *mut GCed) = Self::assign_safe);
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy> as AssignSafe<GCed>: assign_safe(this: *mut Self, p1: *mut PersistentRegionLock, ptr: *mut GCed) = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::assign_safe);
+rt::forward!(BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy> as AssignSafe<GCed>: assign_safe(this: *mut Self, p1: *mut PersistentRegionLock, ptr: *mut GCed) = Self::assign_safe);
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<cross_thread_persistent_unittest::GCed, WeakCrossThreadPersistentPolicy> as AssignSafe<cross_thread_persistent_unittest::GCed>: assign_safe(this: *mut Self, p1: *mut PersistentRegionLock, ptr: *mut cross_thread_persistent_unittest::GCed) = BasicCrossThreadPersistent::<cross_thread_persistent_unittest::GCed, WeakCrossThreadPersistentPolicy>::assign_safe);
+rt::forward!(BasicCrossThreadPersistent<cross_thread_persistent_unittest::GCed, WeakCrossThreadPersistentPolicy> as AssignSafe<cross_thread_persistent_unittest::GCed>: assign_safe(this: *mut Self, p1: *mut PersistentRegionLock, ptr: *mut cross_thread_persistent_unittest::GCed) = Self::assign_safe);
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<Parent, StrongCrossThreadPersistentPolicy> as AssignSafe<Parent>: assign_safe(this: *mut Self, p1: *mut PersistentRegionLock, ptr: *mut Parent) = BasicCrossThreadPersistent::<Parent, StrongCrossThreadPersistentPolicy>::assign_safe);
+rt::forward!(BasicCrossThreadPersistent<Parent, StrongCrossThreadPersistentPolicy> as AssignSafe<Parent>: assign_safe(this: *mut Self, p1: *mut PersistentRegionLock, ptr: *mut Parent) = Self::assign_safe);
 #[cfg(feature = "unittests")]
-rt::forward!(BasicCrossThreadPersistent<Parent, WeakCrossThreadPersistentPolicy> as AssignSafe<Parent>: assign_safe(this: *mut Self, p1: *mut PersistentRegionLock, ptr: *mut Parent) = BasicCrossThreadPersistent::<Parent, WeakCrossThreadPersistentPolicy>::assign_safe);
+rt::forward!(BasicCrossThreadPersistent<Parent, WeakCrossThreadPersistentPolicy> as AssignSafe<Parent>: assign_safe(this: *mut Self, p1: *mut PersistentRegionLock, ptr: *mut Parent) = Self::assign_safe);
 
 #[cfg(feature = "unittests")]
 impl<WeaknessPolicy: Copy> GetFromGc_2<GCed> for BasicCrossThreadPersistent<GCed, WeaknessPolicy> {
@@ -668,9 +629,3 @@ impl<T: Copy, WeaknessPolicy: Copy> GetFromGc<T> for BasicCrossThreadPersistent<
         BasicCrossThreadPersistent::<T, WeaknessPolicy>::get_from_gc(this)
     }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../embed/include/cppgc/cross_thread_persistent.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

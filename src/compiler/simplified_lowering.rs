@@ -4,21 +4,24 @@
 //
 // From src/compiler/simplified-lowering.cc, src/compiler/simplified-lowering.h
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
-use crate::include::v8_fast_api_calls::{CFunctionInfo, CTypeInfo, CTypeInfoFlags, Int64Representation, c_type_info_type};
+use crate::include::v8_fast_api_calls::{
+    CFunctionInfo, CTypeInfo, Int64Representation, c_type_info_flags, c_type_info_type,
+};
 use crate::include::v8_internal::{is64, smi_values_are32_bits};
 use crate::include::v8_maybe::New;
 use crate::lib::functional::less;
-use crate::lib::hash_table::{HashNodeNodeVector, __hash_const_iterator};
 use crate::lib::ios::ios_base;
-use crate::lib::iterator::{ne, reverse_iterator};
-use crate::lib::map::{MapIteratorNodeVector_2, MapNodeVector_2, eq};
-use crate::lib::memory::allocator;
+use crate::lib::iterator::{ne_2, reverse_iterator};
+use crate::lib::map::{
+    LazySynthThreeWayComparatorNodeVector_2, MapIteratorNodeVector_2, MapNodeVector_2, MapValueCompareNodeVectorVoid,
+    eq,
+};
 use crate::lib::optional::optional;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::queue::queue;
 use crate::lib::stack::stack;
-use crate::lib::tree::TreeNodeNodeVector;
 use crate::lib::unordered_map::{UnorderedMapNodeVector, __hash_map_const_iterator, eq_hash_const_iterator};
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
@@ -74,7 +77,7 @@ use crate::src::compiler::operator::{
 use crate::src::compiler::representation_change::RepresentationChanger;
 use crate::src::compiler::simplified_lowering_verifier::SimplifiedLoweringVerifier;
 use crate::src::compiler::simplified_operator::{
-    BigIntOperationHint, BigIntOperationParameters, CheckBoundsFlag, CheckBoundsParameters, CheckFloat64HoleMode,
+    BigIntOperationHint, BigIntOperationParameters, CheckBoundsParameters, CheckFloat64HoleMode,
     CheckFloat64HoleParameters, CheckHomomorphicParameters, CheckMapsParameters, CheckParameters, ElementAccess,
     FastApiCallNode, FastApiCallParameters, FieldAccess, NumberOperationHint, NumberOperationParameters,
     SimplifiedOperatorBuilder, SpeculativeBigIntAsNParameters, bigint_operation_hint_of,
@@ -97,17 +100,15 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles::Handle;
 use crate::src::numbers::conversions::{double_to_smi_integer, is_smi_double};
-use crate::src::objects::code::Code;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::TaggedSmi;
 use crate::src::roots::roots::{RootIndex, RootsTable};
 use crate::src::utils::ostreams::StdoutStream;
-use crate::src::utils::utils::{SetOncePointer, print_f};
+use crate::src::utils::utils::{SetOncePointer, printf};
 use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalizer};
 use crate::src::wasm::value_type::{CanonicalValueType, ValueKind};
 use crate::src::wasm::wasm_code_manager::NativeModule;
-use crate::src::wasm::wasm_module::{WasmFunction, WasmModule};
+use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{NodeDeque, NodeVector, ZoneDeque, ZoneMap, ZoneQueue, ZoneStack, ZoneVector};
 use rt::offset_of;
@@ -169,13 +170,13 @@ impl SimplifiedLowering {
 // Macro for outputting trace information from representation inference.
 macro_rules! trace {
     ($a:expr, $a_2:expr, $a_3:expr) => {
-        if crate::src::flags::flags::FlagValues::TRACE_REPRESENTATION.to_bool() {
-            crate::src::utils::utils::print_f($a, rt::va!($a_2, $a_3));
+        if crate::src::flags::flags::FlagValues::TRACE_REPRESENTATION.to_value() {
+            crate::src::utils::utils::printf($a, rt::va!($a_2, $a_3));
         }
     };
     ($a:expr) => {
-        if crate::src::flags::flags::FlagValues::TRACE_REPRESENTATION.to_bool() {
-            crate::src::utils::utils::print_f($a, rt::va!());
+        if crate::src::flags::flags::FlagValues::TRACE_REPRESENTATION.to_value() {
+            crate::src::utils::utils::printf($a, rt::va!());
         }
     };
 }
@@ -248,6 +249,7 @@ pub unsafe fn checked_use_info_as_word32_from_hint(
         NumberOperationHint::SignedSmall | NumberOperationHint::SignedSmallInputs => {
             UseInfo::checked_signed_small_as_word32(identify_zeros, *feedback)
         }
+        // DCHECK_EQ(identify_zeros, IdentifyZeros);
         NumberOperationHint::AdditiveSafeInteger | NumberOperationHint::Number => {
             UseInfo::checked_number_as_word32(*feedback)
         }
@@ -255,6 +257,7 @@ pub unsafe fn checked_use_info_as_word32_from_hint(
             // Not used currently.
             unreachable!()
         }
+        // DCHECK_EQ(identify_zeros, IdentifyZeros);
         NumberOperationHint::NumberOrOddball => UseInfo::checked_number_or_oddball_as_word32(*feedback),
     }
 }
@@ -330,6 +333,7 @@ pub unsafe fn replace_effect_control_uses(node: *mut Node, effect: *mut Node, co
             Edge::update_to(&raw mut edge, control);
         } else if NodeProperties::is_effect_edge(edge) {
             Edge::update_to(&raw mut edge, effect);
+            // DCHECK(NodeProperties::is_value_edge(edge) || NodeProperties::is_context_edge(edge));
         }
         UseEdgesIterator::inc(&raw mut begin);
     }
@@ -418,7 +422,7 @@ pub static JSON_GRAPH_WRITER_WITH_VERIFIER_TYPES_VTABLE: rt::Const<(
     rt::VTable<JSONGraphWriterWithVerifierTypesVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JSONGraphWriterWithVerifierTypesVtable { get_type: JSONGraphWriterWithVerifierTypes::get_type },
 },));
 
@@ -472,8 +476,8 @@ pub struct RepresentationSelector {
 impl RepresentationSelector {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        ZoneQueue::<*mut Node>::destroy::<64, 64>(&raw mut (*this).revisit_queue);
-        ZoneMap::<*mut Node, NodeVector, less<*mut Node>>::destroy(&raw mut (*this).might_need_revisit);
+        ZoneQueue::destroy::<64, 64>(&raw mut (*this).revisit_queue);
+        ZoneMap::destroy(&raw mut (*this).might_need_revisit);
     }
 }
 
@@ -604,12 +608,12 @@ impl RepresentationSelector {
         (*this).jsgraph = jsgraph;
         (*this).broker = broker;
         (*this).zone = zone;
-        ZoneMap::<*mut Node, NodeVector, less<*mut Node>>::construct(&raw mut (*this).might_need_revisit, zone);
+        ZoneMap::construct(&raw mut (*this).might_need_revisit, zone);
         (*this).count = TFGraph::node_count(MachineGraph::graph(jsgraph as *const MachineGraph));
-        (*this).info = ZoneVector::<RepresentationSelectorNodeInfo>::with_size((*this).count, zone);
+        (*this).info = ZoneVector::with_size((*this).count, zone);
         (*this).replacements = NodeVector::new(zone);
         (*this).changer = changer;
-        (*this).revisit_queue = ZoneQueue::<*mut Node>::new(zone);
+        (*this).revisit_queue = ZoneQueue::new(zone);
         (*this).traversal_nodes = NodeVector::new(zone);
         (*this).source_positions = source_positions;
         (*this).node_origins = node_origins;
@@ -639,10 +643,7 @@ impl RepresentationSelector {
     #[inline]
     pub unsafe fn reset_node_info_state(this: *mut Self) {
         // Clean up for the next phase.
-        for info in rt::each(
-            ZoneVector::<RepresentationSelectorNodeInfo>::begin_mut(&raw mut (*this).info),
-            ZoneVector::<RepresentationSelectorNodeInfo>::end_mut(&raw mut (*this).info),
-        ) {
+        for info in rt::each(ZoneVector::begin_mut(&raw mut (*this).info), ZoneVector::end_mut(&raw mut (*this).info)) {
             RepresentationSelectorNodeInfo::reset_state(info);
         }
     }
@@ -687,6 +688,7 @@ impl RepresentationSelector {
         if Operator::value_output_count(Node::op(node)) == 0 {
             return false;
         }
+        // DCHECK(NodeProperties::GetType(node).Is(Type::machine()));
         if (IrOpcode::is_machine_opcode(Node::opcode(node)) || IrOpcode::is_machine_constant_opcode(Node::opcode(node)))
             && !matches!(Node::opcode(node), IrOpcodeValue::LoadFramePointer)
         {}
@@ -1173,7 +1175,7 @@ impl RepresentationSelector {
             return false;
         }
         RepresentationSelectorNodeInfo::set_feedback_type(Self::get_info(this, node), new_type);
-        if FlagValues::TRACE_REPRESENTATION.to_bool() {
+        if FlagValues::TRACE_REPRESENTATION.to_value() {
             Self::print_node_feedback_type(this, node);
         }
         true
@@ -1226,8 +1228,11 @@ impl RepresentationSelector {
         if !Type::maybe(&raw const previous_type, integer) {
             return current_type;
         }
+        rt::dcheck!(Type::maybe(&raw const current_type, integer));
         let current_integer = Type::intersect(current_type, integer, Self::graph_zone(this));
+        rt::dcheck!(!current_integer.is_none());
         let previous_integer = Type::intersect(previous_type, integer, Self::graph_zone(this));
+        rt::dcheck!(!previous_integer.is_none());
         // Once we start weakening a node, we should always weaken.
         if !RepresentationSelectorNodeInfo::weakened(Self::get_info(this, node)) {
             // Only weaken if there is range involved; we should converge quickly
@@ -1255,7 +1260,7 @@ impl RepresentationSelector {
         Self::reset_node_info_state(this);
         NodeVector::clear(&raw mut (*this).traversal_nodes);
         (*this).count = TFGraph::node_count(Self::graph(this));
-        ZoneVector::<RepresentationSelectorNodeInfo>::resize_2(&raw mut (*this).info, (*this).count);
+        ZoneVector::resize(&raw mut (*this).info, (*this).count);
         rt::scoped!(
             ZoneStack<RepresentationSelectorNodeState>,
             stack = ZoneStack::<RepresentationSelectorNodeState>::new((*this).zone)
@@ -1268,10 +1273,7 @@ impl RepresentationSelector {
         while !stack::<RepresentationSelectorNodeState, ZoneDeque<RepresentationSelectorNodeState>>::empty(
             &raw const stack.base,
         ) {
-            let current =
-                stack::<RepresentationSelectorNodeState, ZoneDeque<RepresentationSelectorNodeState>>::top_mut_2::<32>(
-                    &raw mut stack.base,
-                );
+            let current = stack::top_mut_2::<32>(&raw mut stack.base);
             let node = (*current).node;
             // If there is an unvisited input, push it and continue with that node.
             let mut pushed_unvisited = false;
@@ -1328,14 +1330,9 @@ impl RepresentationSelector {
         RepresentationSelectorNodeInfo::set_visited(info);
         let updated = Self::update_feedback_type(this, node);
         trace!(c" visit #%d: %s\n".as_ptr(), Node::id(node), Operator::mnemonic(Node::op(node)));
-        Self::visit_node_retype(
-            this,
-            node,
-            RepresentationSelectorNodeInfo::truncation(info),
-            std::ptr::null_mut::<SimplifiedLowering>(),
-        );
-        if FlagValues::TRACE_REPRESENTATION.to_bool() {
-            print_f(
+        Self::visit_node_retype(this, node, RepresentationSelectorNodeInfo::truncation(info), ptr::null_mut());
+        if FlagValues::TRACE_REPRESENTATION.to_value() {
+            printf(
                 c"  ==> output %s\n".as_ptr(),
                 rt::va!(machine_repr_to_string(RepresentationSelectorNodeInfo::representation(info))),
             );
@@ -1351,8 +1348,8 @@ impl RepresentationSelector {
     pub unsafe fn propagate_truncation(this: *mut Self, node: *mut Node) {
         let info = Self::get_info(this, node);
         RepresentationSelectorNodeInfo::set_visited(info);
-        if FlagValues::TRACE_REPRESENTATION.to_bool() {
-            print_f(
+        if FlagValues::TRACE_REPRESENTATION.to_value() {
+            printf(
                 c" visit #%d: %s (trunc: %s)\n".as_ptr(),
                 rt::va!(
                     Node::id(node),
@@ -1361,12 +1358,7 @@ impl RepresentationSelector {
                 ),
             );
         }
-        Self::visit_node_propagate(
-            this,
-            node,
-            RepresentationSelectorNodeInfo::truncation(info),
-            std::ptr::null_mut::<SimplifiedLowering>(),
-        );
+        Self::visit_node_propagate(this, node, RepresentationSelectorNodeInfo::truncation(info), ptr::null_mut());
     }
 
     /// Backward propagation of truncations to a fixpoint.
@@ -1374,12 +1366,12 @@ impl RepresentationSelector {
     pub unsafe fn run_propagate_phase(this: *mut Self) {
         trace!(c"--{Propagate phase}--\n".as_ptr());
         Self::reset_node_info_state(this);
+        // DCHECK(revisit_queue.empty());
         // Process nodes in reverse post order, with End as the root.
-        let range =
-            reversed::<*mut NodeVector, reverse_iterator<*mut *mut Node>, NodeVector>(&raw mut (*this).traversal_nodes);
+        let range = reversed::<_, *mut *mut Node, _>(&raw mut (*this).traversal_nodes);
         let mut begin = range.begin();
         let end = range.end();
-        while ne::<*mut Node>(begin, end) {
+        while ne_2(begin, end) {
             let node = *begin.deref();
             Self::propagate_truncation(this, node);
             while !queue::<*mut Node, NodeDeque>::empty(&raw const (*this).revisit_queue.base) {
@@ -1387,7 +1379,7 @@ impl RepresentationSelector {
                 queue::<*mut Node, NodeDeque>::pop::<64>(&raw mut (*this).revisit_queue.base);
                 Self::propagate_truncation(this, revisited_node);
             }
-            reverse_iterator::<*mut *mut Node>::inc(&raw mut begin);
+            reverse_iterator::<*mut *mut Node>::inc_2(&raw mut begin);
         }
     }
 
@@ -1396,6 +1388,7 @@ impl RepresentationSelector {
     pub unsafe fn run_retype_phase(this: *mut Self) {
         trace!(c"--{Retype phase}--\n".as_ptr());
         Self::reset_node_info_state(this);
+        // DCHECK(revisit_queue.empty());
         let mut it = NodeVector::cbegin(&raw const (*this).traversal_nodes);
         while it != NodeVector::cend(&raw const (*this).traversal_nodes) {
             'next: {
@@ -1403,11 +1396,9 @@ impl RepresentationSelector {
                 if !Self::retype_node(this, node) {
                     break 'next;
                 }
-                let revisit_it = MapNodeVector_2::find_mut(&raw mut (*this).might_need_revisit.base, &raw const node);
-                if eq::<*mut Node, NodeVector, TreeNodeNodeVector>(
-                    revisit_it,
-                    MapNodeVector_2::end_mut(&raw mut (*this).might_need_revisit.base),
-                ) {
+                let revisit_it =
+                    MapNodeVector_2::find_mut_ptr(&raw mut (*this).might_need_revisit.base, &raw const node);
+                if eq(revisit_it, MapNodeVector_2::end_mut(&raw mut (*this).might_need_revisit.base)) {
                     break 'next;
                 }
                 let range = &raw mut (*MapIteratorNodeVector_2::arrow(&raw const revisit_it)).second;
@@ -1482,12 +1473,13 @@ impl RepresentationSelector {
 
     #[inline]
     pub unsafe fn run_verify_phase(this: *mut Self, compilation_info: *mut OptimizedCompilationInfo) {
+        rt::dcheck!(!(*this).verifier.is_null());
         trace!(c"--{Verify Phase}--\n".as_ptr());
         // Patch pending type overrides.
         let range = SimplifiedLoweringVerifier::machine_uses_of_constants((*this).verifier);
         let mut begin = UnorderedMapNodeVector::begin(range as *const UnorderedMapNodeVector);
         let end = UnorderedMapNodeVector::end(range as *const UnorderedMapNodeVector);
-        while !eq_hash_const_iterator::<*mut Node, NodeVector>(begin, end) {
+        while !eq_hash_const_iterator(begin, end) {
             let parts = begin.deref();
             let constant = &raw const (*parts).first;
             let uses = &raw const (*parts).second;
@@ -1501,7 +1493,7 @@ impl RepresentationSelector {
                     i += 1;
                 }
             }
-            __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeNodeVector>>::inc(&raw mut begin);
+            __hash_map_const_iterator::inc(&raw mut begin);
         }
         // Generate a new traversal containing all the new nodes created during
         // lowering.
@@ -1590,6 +1582,8 @@ impl RepresentationSelector {
 
     /// Just assert for Retype and Lower. Propagate specialized below.
     #[inline]
+    // DCHECK_GE(index, NodeProperties::past_value_index(node));
+    // DCHECK_GE(index, NodeProperties::past_context_index(node));
     pub unsafe fn process_remaining_inputs(this: *mut Self, node: *mut Node, index: i32) {}
 
     #[inline]
@@ -1669,6 +1663,7 @@ impl RepresentationSelector {
     ) where
         Self: ProcessInput<T> + SetOutput<T>,
     {
+        // DCHECK_EQ(2, node->op()->value_input_count());
         <Self as ProcessInput<T>>::process_input(this, node, 0, left_use);
         <Self as ProcessInput<T>>::process_input(this, node, 1, right_use);
         <Self as SetOutput<T>>::set_output(this, node, output, restriction_type);
@@ -1693,6 +1688,7 @@ impl RepresentationSelector {
     where
         Self: VisitBinop<T>,
     {
+        // DCHECK_EQ(2, node->op()->value_input_count());
         if Self::both_inputs_are(this, node, Type::number_or_oddball()) {
             Self::visit_binop::<T>(
                 this,
@@ -1724,6 +1720,7 @@ impl RepresentationSelector {
     ) where
         Self: ProcessInput<T> + SetOutput<T>,
     {
+        // DCHECK_EQ(1, node->op()->value_input_count());
         <Self as ProcessInput<T>>::process_input(this, node, 0, input_use);
         <Self as SetOutput<T>>::set_output(this, node, output, restriction_type);
     }
@@ -1734,6 +1731,7 @@ impl RepresentationSelector {
     where
         Self: SetOutput<T>,
     {
+        // DCHECK_EQ(0, node->InputCount());
         <Self as SetOutput<T>>::set_output(this, node, output, Type::any());
     }
 
@@ -1785,6 +1783,7 @@ impl RepresentationSelector {
     ) where
         Self: ProcessInput<T> + SetOutput<T>,
     {
+        // DCHECK(type_of(node->input_at(0)).Is(Type::Boolean()));
         <Self as ProcessInput<T>>::process_input(this, node, 0, UseInfo::bool());
         let output = Self::get_output_info_for_phi(this, Self::type_of(this, node), truncation);
         <Self as SetOutput<T>>::set_output(this, node, output, Type::any());
@@ -1941,6 +1940,8 @@ impl RepresentationSelector {
         let call_descriptor = call_descriptor_of(Node::op(node));
         let params = CallDescriptor::parameter_count(call_descriptor) as i32;
         let value_input_count = Operator::value_input_count(Node::op(node));
+        // DCHECK_GT(value_input_count, 0);
+        // DCHECK_GE(value_input_count, params);
         // The target of the call.
         <Self as ProcessInput<T>>::process_input(this, node, 0, UseInfo::any());
         // For the parameters (indexes [1, ..., params]), propagate representation
@@ -2028,15 +2029,12 @@ impl RepresentationSelector {
             }
         } else if Self::lower::<T>() {
             let zone = MachineGraph::zone((*this).jsgraph as *const MachineGraph);
-            let types = Zone::make::<ZoneVector<MachineType>>(
-                zone,
-                ZoneVector::<MachineType>::with_size(Node::input_count(node) as usize, zone),
-            );
+            let types = Zone::make(zone, ZoneVector::<MachineType>::with_size(Node::input_count(node) as usize, zone));
             let mut i: i32 = 0;
             if first_input_is_receiver {
                 let receiver = Node::input_at(node, 0);
                 Self::convert_input(this, node, 0, UseInfo::any_tagged(), Type::invalid());
-                *ZoneVector::<MachineType>::index_mut(types, i as usize) =
+                *ZoneVector::index_mut(types, i as usize) =
                     Self::deopt_machine_type_of(MachineRepresentation::Tagged, Self::type_of(this, receiver));
                 i = i.wrapping_add(1);
             }
@@ -2049,7 +2047,7 @@ impl RepresentationSelector {
                     Self::convert_input(this, node, i, UseInfo::float64(), Type::invalid());
                     input_rep = MachineRepresentation::Float64;
                 }
-                *ZoneVector::<MachineType>::index_mut(types, i as usize) =
+                *ZoneVector::index_mut(types, i as usize) =
                     Self::deopt_machine_type_of(input_rep, Self::type_of(this, input));
                 i += 1;
             }
@@ -2064,6 +2062,9 @@ impl RepresentationSelector {
     where
         Self: ProcessInput<T> + SetOutput<T>,
     {
+        // DCHECK_EQ(5, node->op()->value_input_count());
+        // DCHECK_EQ(1, OperatorProperties::get_frame_state_input_count(node->op()));
+        // DCHECK_EQ(FrameState::kFrameStateInputCount, node->InputCount());
         <Self as ProcessInput<T>>::process_input(
             this,
             node.base.base.to_node_ptr(),
@@ -2115,13 +2116,12 @@ impl RepresentationSelector {
                     JSGraph::single_dead_typed_state_values((*this).jsgraph).to_node_ptr(),
                 );
             } else {
-                let types = Zone::make::<ZoneVector<MachineType>>(zone, ZoneVector::<MachineType>::with_size(1, zone));
-                *ZoneVector::<MachineType>::index_mut(types, 0) =
-                    Self::deopt_machine_type_of(accumulator_rep, accumulator_type);
+                let types = Zone::make(zone, ZoneVector::<MachineType>::with_size(1, zone));
+                *ZoneVector::index_mut(types, 0) = Self::deopt_machine_type_of(accumulator_rep, accumulator_type);
                 Node::replace_input(
                     node.base.base.arrow(),
                     FrameState::FRAME_STATE_STACK_INPUT,
-                    TFGraph::new_node_operator_node(
+                    TFGraph::new_node_with_node(
                         MachineGraph::graph((*this).jsgraph as *const MachineGraph),
                         CommonOperatorBuilder::typed_state_values(Self::common(this), types, SparseInputMask::dense()),
                         node.stack(),
@@ -2170,10 +2170,7 @@ impl RepresentationSelector {
             }
         } else if Self::lower::<T>() {
             let zone = MachineGraph::zone((*this).jsgraph as *const MachineGraph);
-            let types = Zone::make::<ZoneVector<MachineType>>(
-                zone,
-                ZoneVector::<MachineType>::with_size(Node::input_count(node) as usize, zone),
-            );
+            let types = Zone::make(zone, ZoneVector::<MachineType>::with_size(Node::input_count(node) as usize, zone));
             let mut i: i32 = 0;
             while i < Node::input_count(node) {
                 let input = Node::input_at(node, i);
@@ -2184,7 +2181,7 @@ impl RepresentationSelector {
                     Self::convert_input(this, node, i, UseInfo::float64(), Type::invalid());
                     input_rep = MachineRepresentation::Float64;
                 }
-                *ZoneVector::<MachineType>::index_mut(types, i as usize) =
+                *ZoneVector::index_mut(types, i as usize) =
                     Self::deopt_machine_type_of(input_rep, Self::type_of(this, input));
                 i += 1;
             }
@@ -2208,7 +2205,9 @@ impl RepresentationSelector {
     ) where
         Self: VisitBinop<T>,
     {
+        // DCHECK_EQ(node->opcode(), IrOpcode::SpeculativeNumberMultiply);
         // A -0 input is impossible or will cause a deopt.
+        // DCHECK(both_inputs_are(node, Type::signed32()) || !input_use.truncation().identifies_zero_and_minus_zero());
         let mut mz_mode = CheckForMinusZeroMode::CheckForMinusZero;
         let restriction: Type =
             if is_some_positive_ordered_number(input0_type) || is_some_positive_ordered_number(input1_type) {
@@ -2264,6 +2263,7 @@ impl RepresentationSelector {
         }
         // Try to use type feedback.
         let hint = NumberOperationHint::SignedSmall;
+        // DCHECK_EQ(hint, number_operation_hint_of(node->op()));
         let left_feedback_type = Self::type_of(this, Node::input_at(node, 0));
         let right_feedback_type = Self::type_of(this, Node::input_at(node, 1));
         // Using Signed32 as restriction type amounts to promising there won't be
@@ -2680,9 +2680,7 @@ impl RepresentationSelector {
         let index_type = Self::type_of(this, Node::input_at(node, 0));
         let length_type = Self::type_of(this, Node::input_at(node, 1));
         let allow_64_bit =
-            bitand_4::<CheckBoundsFlag, u8>(CheckBoundsParameters::flags(p), check_bounds_flag::ALLOW64_BIT_BOUNDS)
-                .to_u8()
-                != 0;
+            bitand_4(CheckBoundsParameters::flags(p), check_bounds_flag::ALLOW64_BIT_BOUNDS).to_mask_type() != 0;
         // Conversions, if requested and needed, will be handled by the
         // representation changer, not by the lower-level Checked*Bounds operators.
         let mut new_flags = BytecodeGraphBuilderFlags::without(
@@ -2692,11 +2690,8 @@ impl RepresentationSelector {
         if Type::is(&raw const length_type, Type::unsigned31()) {
             if Type::is(&raw const index_type, Type::integral32())
                 || (Type::is(&raw const index_type, Type::integral32_or_minus_zero())
-                    && bitand_4::<CheckBoundsFlag, u8>(
-                        CheckBoundsParameters::flags(p),
-                        check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO,
-                    )
-                    .to_u8()
+                    && bitand_4(CheckBoundsParameters::flags(p), check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO)
+                        .to_mask_type()
                         != 0)
             {
                 // Map the values in the [-2^31,-1] range to the [2^31,2^32-1] range,
@@ -2718,7 +2713,7 @@ impl RepresentationSelector {
                         // The bounds check is redundant if we already know that
                         // the index is within the bounds of [0.0, length[.
                         // TODO(neis): Move this into TypedOptimization?
-                        if FlagValues::TURBO_TYPER_HARDENING.to_bool() {
+                        if FlagValues::TURBO_TYPER_HARDENING.to_value() {
                             BytecodeGraphBuilderFlags::bitor_assign(
                                 &raw mut new_flags,
                                 check_bounds_flag::ABORT_ON_OUT_OF_BOUNDS,
@@ -2734,11 +2729,8 @@ impl RepresentationSelector {
                         SimplifiedOperatorBuilder::checked_uint32_bounds(Self::simplified(this), feedback, new_flags),
                     );
                 }
-            } else if bitand_4::<CheckBoundsFlag, u8>(
-                CheckBoundsParameters::flags(p),
-                check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO,
-            )
-            .to_u8()
+            } else if bitand_4(CheckBoundsParameters::flags(p), check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO)
+                .to_mask_type()
                 != 0
             {
                 if MachineOperatorBuilder::is64(MachineGraph::machine((*this).jsgraph as *const MachineGraph)) {
@@ -2769,7 +2761,7 @@ impl RepresentationSelector {
                             );
                         } else {
                             let bound = Node::input_at(node, 1);
-                            let zero_extended = TFGraph::new_node_operator_node(
+                            let zero_extended = TFGraph::new_node_with_node(
                                 Self::graph(this),
                                 MachineOperatorBuilder::change_uint32_to_uint64(SimplifiedLowering::machine(lowering)),
                                 bound,
@@ -2830,17 +2822,15 @@ impl RepresentationSelector {
                 c"length_type.Is(type_cache_->kPositiveSafeInteger)"
             );
             check!(allow_64_bit, c"allow_64_bit");
-            let zero_handling: IdentifyZeros = if bitand_4::<CheckBoundsFlag, u8>(
-                CheckBoundsParameters::flags(p),
-                check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO,
-            )
-            .to_u8()
-                != 0
-            {
-                IdentifyZeros::IdentifyZeros
-            } else {
-                IdentifyZeros::DistinguishZeros
-            };
+            let zero_handling: IdentifyZeros =
+                if bitand_4(CheckBoundsParameters::flags(p), check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO)
+                    .to_mask_type()
+                    != 0
+                {
+                    IdentifyZeros::IdentifyZeros
+                } else {
+                    IdentifyZeros::DistinguishZeros
+                };
             <Self as VisitBinop<T>>::visit_binop(
                 this,
                 node,
@@ -2896,6 +2886,7 @@ impl RepresentationSelector {
             cursor = cursor.wrapping_add(1);
         }
         // Callback data for fast call.
+        // DCHECK_EQ(n.callback_data_index(), cursor);
         <Self as ProcessInput<T>>::process_input(this, node, cursor, UseInfo::any_tagged());
         cursor = cursor.wrapping_add(1);
         // The call code for the slow call.
@@ -2918,8 +2909,10 @@ impl RepresentationSelector {
             i = i.wrapping_add(1);
         }
         // Visit frame state input as tagged.
+        // DCHECK_EQ(n.FrameStateIndex(), cursor);
         <Self as ProcessInput<T>>::process_input(this, node, cursor, UseInfo::any_tagged());
         cursor = cursor.wrapping_add(1);
+        // DCHECK_EQ(cursor, value_input_count);
         // Effect and Control.
         let return_type = *CFunctionInfo::return_info(FastApiCallParameters::c_function(op_params).signature);
         match return_type.get_type() {
@@ -2940,6 +2933,7 @@ impl RepresentationSelector {
                     <Self as SetOutput<T>>::set_output(this, node, MachineRepresentation::Word64, Type::any());
                     return;
                 }
+                // DCHECK_EQ(c_signature->get_int64_representation(), CFunctionInfo::Int64Representation::kNumber);
                 <Self as SetOutput<T>>::set_output(this, node, MachineRepresentation::Float64, Type::any());
             }
             c_type_info_type::SEQ_ONE_BYTE_STRING => {
@@ -2975,6 +2969,7 @@ impl RepresentationSelector {
     where
         Self: VisitBinop<T>,
     {
+        // DCHECK(Is64());
         if !truncation.is_used_as_word64() {
             return false;
         }
@@ -3004,7 +2999,9 @@ impl RepresentationSelector {
             }
             is_shift_left = !is_shift_left;
             shift_amount = shift_amount.wrapping_neg();
+            // DCHECK_GT(shift_amount, 0);
         }
+        // DCHECK_GE(shift_amount, 0);
         // If the operation is a *real* left shift, propagate truncation.
         // If it is a *real* right shift, the output representation is
         // word64 only if we know the input type is BigInt64.
@@ -3028,10 +3025,12 @@ impl RepresentationSelector {
                 } else if shift_amount == 0 {
                     Self::defer_replacement(this, node, Node::input_at(node, 0));
                 } else {
+                    // DCHECK_GE(shift_amount, 1);
+                    // DCHECK_LE(shift_amount, 63);
                     Self::replace_with_pure_node(
                         this,
                         node,
-                        TFGraph::new_node_node_operator_node(
+                        TFGraph::new_node_with_2_nodes(
                             Self::graph(this),
                             MachineOperatorBuilder::word64_shl(SimplifiedLowering::machine(lowering)),
                             Node::input_at(node, 0),
@@ -3055,7 +3054,7 @@ impl RepresentationSelector {
                     Self::replace_with_pure_node(
                         this,
                         node,
-                        TFGraph::new_node_node_operator_node(
+                        TFGraph::new_node_with_2_nodes(
                             Self::graph(this),
                             MachineOperatorBuilder::word64_sar(SimplifiedLowering::machine(lowering)),
                             Node::input_at(node, 0),
@@ -3065,10 +3064,12 @@ impl RepresentationSelector {
                 } else if shift_amount == 0 {
                     Self::defer_replacement(this, node, Node::input_at(node, 0));
                 } else {
+                    // DCHECK_GE(shift_amount, 1);
+                    // DCHECK_LE(shift_amount, 63);
                     Self::replace_with_pure_node(
                         this,
                         node,
-                        TFGraph::new_node_node_operator_node(
+                        TFGraph::new_node_with_2_nodes(
                             Self::graph(this),
                             MachineOperatorBuilder::word64_sar(SimplifiedLowering::machine(lowering)),
                             Node::input_at(node, 0),
@@ -3097,10 +3098,12 @@ impl RepresentationSelector {
                 } else if shift_amount == 0 {
                     Self::defer_replacement(this, node, Node::input_at(node, 0));
                 } else {
+                    // DCHECK_GE(shift_amount, 1);
+                    // DCHECK_LE(shift_amount, 63);
                     Self::replace_with_pure_node(
                         this,
                         node,
-                        TFGraph::new_node_node_operator_node(
+                        TFGraph::new_node_with_2_nodes(
                             Self::graph(this),
                             MachineOperatorBuilder::word64_shr(SimplifiedLowering::machine(lowering)),
                             Node::input_at(node, 0),
@@ -3120,6 +3123,9 @@ impl RepresentationSelector {
     where
         Self: ProcessInput<T> + ProcessRemainingInputs<T> + SetOutput<T>,
     {
+        // DCHECK_EQ(JSWasmCallNode::target_index(), 0);
+        // DCHECK_EQ(JSWasmCallNode::receiver_index(), 1);
+        // DCHECK_EQ(JSWasmCallNode::first_argument_index(), 2);
         let n = JSWasmCallNode::new(node);
         let params = JSWasmCallNode::parameters(&raw const n);
         let wasm_module = NativeModule::module(JSWasmCallParameters::native_module(params));
@@ -3127,35 +3133,34 @@ impl RepresentationSelector {
             get_type_canonicalizer(),
             WasmModule::canonical_sig_id(
                 wasm_module,
-                (*vector::<WasmFunction, allocator<WasmFunction>>::index(
+                (*vector::index(
                     &raw const (*wasm_module).functions,
                     JSWasmCallParameters::function_index(params) as usize,
                 ))
                 .sig_index,
             ),
         );
-        let wasm_arg_count =
-            Signature::<CanonicalValueType>::parameter_count(wasm_signature as *const Signature<CanonicalValueType>)
-                as i32;
+        let wasm_arg_count = Signature::parameter_count(wasm_signature as *const Signature<CanonicalValueType>) as i32;
+        // DCHECK_EQ(wasm_arg_count, params.arity_without_implicit_args());
+        // DCHECK_EQ(wasm_arg_count, n.argument_count());
         // Visit JSFunction and Receiver nodes.
         <Self as ProcessInput<T>>::process_input(this, node, JSWasmCallNode::target_index(), UseInfo::any());
         <Self as ProcessInput<T>>::process_input(this, node, JSWasmCallNode::receiver_index(), UseInfo::any());
         // Propagate representation information from TypeInfo.
         for i in 0..wasm_arg_count {
             let input = JSCallOrConstructNode::argument(&raw const n.base, i);
+            // DCHECK_NOT_NULL(input);
             let use_info = Self::use_info_for_js_wasm_call_argument(
                 this,
                 input.to_node_ptr(),
-                Signature::<CanonicalValueType>::get_param(
-                    wasm_signature as *const Signature<CanonicalValueType>,
-                    i as usize,
-                ),
+                Signature::get_param(wasm_signature as *const Signature<CanonicalValueType>, i as usize),
                 JSWasmCallParameters::feedback(params),
             );
             <Self as ProcessInput<T>>::process_input(this, node, JSCallOrConstructNode::argument_index(i), use_info);
         }
         // Visit value, context and frame state inputs as tagged.
         let first_effect_index = NodeProperties::first_effect_index(node);
+        // DCHECK(first_effect_index > JSWasmCallNode::first_argument_index() + wasm_arg_count);
         let mut i = JSCallOrConstructNode::first_argument_index().wrapping_add(wasm_arg_count);
         while i < first_effect_index {
             <Self as ProcessInput<T>>::process_input(this, node, i, UseInfo::any_tagged());
@@ -3167,9 +3172,9 @@ impl RepresentationSelector {
             node,
             NodeProperties::first_effect_index(node),
         );
-        if Signature::<CanonicalValueType>::return_count(wasm_signature as *const Signature<CanonicalValueType>) == 1 {
-            let return_type =
-                Signature::<CanonicalValueType>::get_return(wasm_signature as *const Signature<CanonicalValueType>, 0);
+        if Signature::return_count(wasm_signature as *const Signature<CanonicalValueType>) == 1 {
+            let return_type = Signature::get_return(wasm_signature as *const Signature<CanonicalValueType>, 0);
+            // DCHECK_IMPLIES(return_type.is_ref(), return_type.is_reference_to(wasm::GenericKind::EXTERN));
             let machine_type = Self::machine_type_for_wasm_return_type(return_type);
             <Self as SetOutput<T>>::set_output(
                 this,
@@ -3178,6 +3183,7 @@ impl RepresentationSelector {
                 JSWasmCallNode::type_for_wasm_return_kind(return_type.base.kind()),
             );
         } else {
+            // DCHECK_EQ(wasm_signature->return_count(), 0);
             <Self as SetOutput<T>>::set_output(this, node, MachineRepresentation::Tagged, Type::any());
         }
         // The actual lowering of JSWasmCall nodes happens later, in the subsequent
@@ -3188,11 +3194,13 @@ impl RepresentationSelector {
     pub unsafe fn get_upper_bound(this: *mut Self, node: *mut Node) -> Type { NodeProperties::get_type(node) }
 
     #[inline]
+    // DCHECK_EQ(1, node->op()->value_input_count());
     pub unsafe fn input_cannot_be(this: *mut Self, node: *mut Node, type_: Type) -> bool {
         !Type::maybe(&Self::get_upper_bound(this, Node::input_at(node, 0)), type_)
     }
 
     #[inline]
+    // DCHECK_EQ(1, node->op()->value_input_count());
     pub unsafe fn input_is(this: *mut Self, node: *mut Node, type_: Type) -> bool {
         Type::is(&Self::get_upper_bound(this, Node::input_at(node, 0)), type_)
     }
@@ -3208,6 +3216,7 @@ impl RepresentationSelector {
     }
 
     #[inline]
+    // DCHECK_EQ(2, node->op()->value_input_count());
     pub unsafe fn both_inputs_are(this: *mut Self, node: *mut Node, type_: Type) -> bool {
         Type::is(&Self::get_upper_bound(this, Node::input_at(node, 0)), type_)
             && Type::is(&Self::get_upper_bound(this, Node::input_at(node, 1)), type_)
@@ -3220,6 +3229,7 @@ impl RepresentationSelector {
     }
 
     #[inline]
+    // DCHECK_EQ(2, node->op()->value_input_count());
     pub unsafe fn one_input_cannot_be(this: *mut Self, node: *mut Node, type_: Type) -> bool {
         !Type::maybe(&Self::get_upper_bound(this, Node::input_at(node, 0)), type_)
             || !Type::maybe(&Self::get_upper_bound(this, Node::input_at(node, 1)), type_)
@@ -3227,11 +3237,12 @@ impl RepresentationSelector {
 
     #[inline]
     pub unsafe fn change_to_dead_value(this: *mut Self, node: *mut Node, mut effect: *mut Node, control: *mut Node) {
+        rt::dcheck!(Self::type_of(this, node).is_none());
         // If the node is unreachable, insert an Unreachable node and mark the
         // value dead.
         // TODO(jarin,turbofan) Find a way to unify/merge this insertion with
         // insert_unreachable_if_necessary.
-        effect = TFGraph::new_node_node_operator_node(
+        effect = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::unreachable(Self::common(this)),
             effect,
@@ -3254,7 +3265,10 @@ impl RepresentationSelector {
     /// node (one without effect or control outputs).
     #[inline]
     pub unsafe fn replace_with_value_node(this: *mut Self, node: *mut Node, replacement: *mut Node) {
+        rt::dcheck!(0 == Operator::effect_output_count(Node::op(replacement)));
+        rt::dcheck!(0 == Operator::control_output_count(Node::op(replacement)));
         if Operator::effect_input_count(Node::op(node)) > 0 {
+            rt::dcheck!(0 < Operator::control_input_count(Node::op(node)));
             if Self::type_of(this, node).is_none() {
                 Self::change_to_dead_value(
                     this,
@@ -3264,18 +3278,23 @@ impl RepresentationSelector {
                 );
                 return;
             }
+            // DCHECK_EQ(0, node->op()->control_input_count());
         }
         Self::defer_replacement(this, node, replacement);
     }
 
     #[inline]
     pub unsafe fn replace_with_pure_node(this: *mut Self, node: *mut Node, pure_node: *mut Node) {
+        rt::dcheck!(Operator::has_property(Node::op(pure_node), OperatorProperty::Pure));
         Self::replace_with_value_node(this, node, pure_node);
     }
 
     #[inline]
     pub unsafe fn change_to_pure_op(this: *mut Self, node: *mut Node, new_op: *const Operator) {
+        rt::dcheck!(Operator::has_property(new_op, OperatorProperty::Pure));
+        rt::dcheck!(Operator::value_input_count(new_op) == Operator::value_input_count(Node::op(node)));
         if Operator::effect_input_count(Node::op(node)) > 0 {
+            rt::dcheck!(0 < Operator::control_input_count(Node::op(node)));
             let control = NodeProperties::get_control_input(node, 0);
             let effect = NodeProperties::get_effect_input(node, 0);
             if Self::type_of(this, node).is_none() {
@@ -3285,6 +3304,7 @@ impl RepresentationSelector {
             // Rewire the effect and control chains.
             Node::trim_input_count(node, Operator::value_input_count(new_op));
             replace_effect_control_uses(node, effect, control);
+            // DCHECK_EQ(0, node->op()->control_input_count());
         }
         Self::change_op(this, node, new_op);
     }
@@ -3297,7 +3317,13 @@ impl RepresentationSelector {
         new_input_index: i32,
         new_input: *mut Node,
     ) {
+        rt::dcheck!(Operator::has_property(new_op, OperatorProperty::Pure));
+        rt::dcheck!(Operator::value_input_count(new_op) == 2);
+        rt::dcheck!(Operator::value_input_count(Node::op(node)) == 1);
+        rt::dcheck!(0 <= new_input_index);
+        rt::dcheck!(new_input_index <= 1);
         if Operator::effect_input_count(Node::op(node)) > 0 {
+            rt::dcheck!(0 < Operator::control_input_count(Node::op(node)));
             let control = NodeProperties::get_control_input(node, 0);
             let effect = NodeProperties::get_effect_input(node, 0);
             if Self::type_of(this, node).is_none() {
@@ -3306,10 +3332,13 @@ impl RepresentationSelector {
             }
             Node::trim_input_count(node, Operator::value_input_count(Node::op(node)));
             replace_effect_control_uses(node, effect, control);
+            // DCHECK_EQ(0, node->op()->control_input_count());
         }
         if new_input_index == 0 {
             Node::insert_input(node, MachineGraph::zone((*this).jsgraph as *const MachineGraph), 0, new_input);
         } else {
+            rt::dcheck!(new_input_index == 1);
+            rt::dcheck!(Node::input_count(node) == 1);
             Node::append_input(node, MachineGraph::zone((*this).jsgraph as *const MachineGraph), new_input);
         }
         Self::change_op(this, node, new_op);
@@ -3326,14 +3355,15 @@ impl RepresentationSelector {
             return;
         }
         let mut input = Node::input_at(node, index);
+        rt::dcheck!(!input.is_null());
         let input_info = Self::get_info(this, input);
         let input_rep = RepresentationSelectorNodeInfo::representation(input_info);
         if input_rep != UseInfo::representation(&raw const use_)
             || !matches!(UseInfo::type_check(&raw const use_), TypeCheckKind::None)
         {
             // Output representation doesn't match usage.
-            if FlagValues::TRACE_REPRESENTATION.to_bool() {
-                print_f(
+            if FlagValues::TRACE_REPRESENTATION.to_value() {
+                printf(
                     c"  change: #%d:%s(@%d #%d:%s) ".as_ptr(),
                     rt::va!(
                         Node::id(node),
@@ -3344,8 +3374,8 @@ impl RepresentationSelector {
                     ),
                 );
             }
-            if FlagValues::TRACE_REPRESENTATION.to_bool() {
-                print_f(
+            if FlagValues::TRACE_REPRESENTATION.to_value() {
+                printf(
                     c"from %s to %s:%s\n".as_ptr(),
                     rt::va!(
                         machine_repr_to_string(RepresentationSelectorNodeInfo::representation(input_info)),
@@ -3361,6 +3391,7 @@ impl RepresentationSelector {
                 // which explicitly set the {input_type} for their input. In order to
                 // correctly verify the resulting graph, we have to preserve this
                 // forced type for the verifier.
+                rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::TypeGuard));
                 input = Self::insert_type_override_for_verifier(this, &raw const input_type, input);
             }
             let n = RepresentationChanger::get_representation_for(
@@ -3379,21 +3410,22 @@ impl RepresentationSelector {
     /// visited before input is visited.
     #[inline]
     pub unsafe fn mark_as_possible_revisit(this: *mut Self, node: *mut Node, input: *mut Node) {
-        let mut it = MapNodeVector_2::find_mut(&raw mut (*this).might_need_revisit.base, &raw const input);
-        if eq::<*mut Node, NodeVector, TreeNodeNodeVector>(
-            it,
-            MapNodeVector_2::end_mut(&raw mut (*this).might_need_revisit.base),
-        ) {
+        let mut it = MapNodeVector_2::find_mut_ptr(&raw mut (*this).might_need_revisit.base, &raw const input);
+        if eq(it, MapNodeVector_2::end_mut(&raw mut (*this).might_need_revisit.base)) {
             {
                 rt::local!(t, pair<*mut Node, NodeVector>);
                 let mut t_2 = NodeVector::new(Self::zone(this));
-                pair::<*mut Node, NodeVector>::construct_with_u1::<*mut NodeVector, 0>(t, input, &raw mut t_2);
-                it = MapNodeVector_2::insert_pair(&raw mut (*this).might_need_revisit.base, t).first;
+                pair::construct_with_u1::<_, 0>(t, input, &raw mut t_2);
+                it = MapNodeVector_2::insert_pair_2::<
+                    MapValueCompareNodeVectorVoid,
+                    LazySynthThreeWayComparatorNodeVector_2,
+                >(&raw mut (*this).might_need_revisit.base, t)
+                .first;
             }
         }
         NodeVector::push_back_copy(&raw mut (*MapIteratorNodeVector_2::arrow(&raw const it)).second, &raw const node);
-        if FlagValues::TRACE_REPRESENTATION.to_bool() {
-            print_f(
+        if FlagValues::TRACE_REPRESENTATION.to_value() {
+            printf(
                 c" Marking #%d: %s as needing revisit due to #%d: %s\n".as_ptr(),
                 rt::va!(
                     Node::id(node),
@@ -3450,6 +3482,7 @@ impl RepresentationSelector {
         output: MachineRepresentation,
         restriction_type: Type,
     ) {
+        // DCHECK_EQ(2, node->op()->value_input_count());
         Self::process_input(this, node, 0, left_use);
         Self::process_input(this, node, 1, right_use);
         let mut i: i32 = 2;
@@ -3468,6 +3501,7 @@ impl RepresentationSelector {
         output: MachineRepresentation,
         restriction_type: Type,
     ) {
+        // DCHECK_EQ(1, node->op()->value_input_count());
         Self::process_input(this, node, 0, input_use);
         Self::process_remaining_inputs_propagate(this, node, 1);
         Self::set_output(this, node, output, restriction_type);
@@ -3519,6 +3553,8 @@ impl RepresentationSelector {
         let call_descriptor = call_descriptor_of(Node::op(node));
         let params = CallDescriptor::parameter_count(call_descriptor) as i32;
         let value_input_count = Operator::value_input_count(Node::op(node));
+        // DCHECK_GT(value_input_count, 0);
+        // DCHECK_GE(value_input_count, params);
         // The target of the call.
         Self::process_input(this, node, 0, UseInfo::any());
         // For the parameters (indexes [1, ..., params]), propagate representation
@@ -3561,7 +3597,7 @@ impl RepresentationSelector {
             Node::replace_input(
                 node,
                 1,
-                TFGraph::new_node_node_operator_node(
+                TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     MachineOperatorBuilder::word32_and(MachineGraph::machine((*this).jsgraph as *const MachineGraph)),
                     rhs,
@@ -3602,9 +3638,19 @@ impl RepresentationSelector {
             if Type::is(&raw const type_, Type::bigint()) {
                 return MachineType::AnyTagged();
             }
+            rt::dcheck!(Type::is(&raw const type_, (*TypeCache::get()).safe_integer));
             return MachineType::with_representation(rep, MachineSemantic::Int64);
         }
         let machine_type = MachineType::with_representation(rep, Self::deopt_value_semantic_of(type_));
+        rt::dcheck!(
+            !matches!(machine_type.representation(), MachineRepresentation::Word32)
+                || (matches!(machine_type.semantic(), MachineSemantic::Int32)
+                    || matches!(machine_type.semantic(), MachineSemantic::Uint32))
+        );
+        rt::dcheck!(
+            !matches!(machine_type.representation(), MachineRepresentation::Bit)
+                || Type::is(&raw const type_, Type::boolean())
+        );
         machine_type
     }
 
@@ -3663,15 +3709,12 @@ impl RepresentationSelector {
             }
         } else if Self::lower::<{ Phase::PROPAGATE as u32 }>() {
             let zone = MachineGraph::zone((*this).jsgraph as *const MachineGraph);
-            let types = Zone::make::<ZoneVector<MachineType>>(
-                zone,
-                ZoneVector::<MachineType>::with_size(Node::input_count(node) as usize, zone),
-            );
+            let types = Zone::make(zone, ZoneVector::<MachineType>::with_size(Node::input_count(node) as usize, zone));
             let mut i: i32 = 0;
             if first_input_is_receiver {
                 let receiver = Node::input_at(node, 0);
                 Self::convert_input(this, node, 0, UseInfo::any_tagged(), Type::invalid());
-                *ZoneVector::<MachineType>::index_mut(types, i as usize) =
+                *ZoneVector::index_mut(types, i as usize) =
                     Self::deopt_machine_type_of(MachineRepresentation::Tagged, Self::type_of(this, receiver));
                 i = i.wrapping_add(1);
             }
@@ -3684,7 +3727,7 @@ impl RepresentationSelector {
                     Self::convert_input(this, node, i, UseInfo::float64(), Type::invalid());
                     input_rep = MachineRepresentation::Float64;
                 }
-                *ZoneVector::<MachineType>::index_mut(types, i as usize) =
+                *ZoneVector::index_mut(types, i as usize) =
                     Self::deopt_machine_type_of(input_rep, Self::type_of(this, input));
                 i += 1;
             }
@@ -3696,6 +3739,9 @@ impl RepresentationSelector {
 
     #[inline]
     pub unsafe fn visit_frame_state_propagate(this: *mut Self, node: FrameState) {
+        // DCHECK_EQ(5, node->op()->value_input_count());
+        // DCHECK_EQ(1, OperatorProperties::get_frame_state_input_count(node->op()));
+        // DCHECK_EQ(FrameState::kFrameStateInputCount, node->InputCount());
         Self::process_input(
             this,
             node.base.base.to_node_ptr(),
@@ -3766,13 +3812,12 @@ impl RepresentationSelector {
                     JSGraph::single_dead_typed_state_values((*this).jsgraph).to_node_ptr(),
                 );
             } else {
-                let types = Zone::make::<ZoneVector<MachineType>>(zone, ZoneVector::<MachineType>::with_size(1, zone));
-                *ZoneVector::<MachineType>::index_mut(types, 0) =
-                    Self::deopt_machine_type_of(accumulator_rep, accumulator_type);
+                let types = Zone::make(zone, ZoneVector::<MachineType>::with_size(1, zone));
+                *ZoneVector::index_mut(types, 0) = Self::deopt_machine_type_of(accumulator_rep, accumulator_type);
                 Node::replace_input(
                     node.base.base.arrow(),
                     FrameState::FRAME_STATE_STACK_INPUT,
-                    TFGraph::new_node_operator_node(
+                    TFGraph::new_node_with_node(
                         MachineGraph::graph((*this).jsgraph as *const MachineGraph),
                         CommonOperatorBuilder::typed_state_values(Self::common(this), types, SparseInputMask::dense()),
                         node.stack(),
@@ -3817,10 +3862,7 @@ impl RepresentationSelector {
             }
         } else if Self::lower::<{ Phase::PROPAGATE as u32 }>() {
             let zone = MachineGraph::zone((*this).jsgraph as *const MachineGraph);
-            let types = Zone::make::<ZoneVector<MachineType>>(
-                zone,
-                ZoneVector::<MachineType>::with_size(Node::input_count(node) as usize, zone),
-            );
+            let types = Zone::make(zone, ZoneVector::<MachineType>::with_size(Node::input_count(node) as usize, zone));
             let mut i: i32 = 0;
             while i < Node::input_count(node) {
                 let input = Node::input_at(node, i);
@@ -3831,7 +3873,7 @@ impl RepresentationSelector {
                     Self::convert_input(this, node, i, UseInfo::float64(), Type::invalid());
                     input_rep = MachineRepresentation::Float64;
                 }
-                *ZoneVector::<MachineType>::index_mut(types, i as usize) =
+                *ZoneVector::index_mut(types, i as usize) =
                     Self::deopt_machine_type_of(input_rep, Self::type_of(this, input));
                 i += 1;
             }
@@ -3938,10 +3980,8 @@ impl RepresentationSelector {
                 return WriteBarrierKind::PointerWriteBarrier;
             }
             let m = NumberMatcher::new(value);
-            if ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::has_resolved_value(&raw const m.base) {
-                if is_smi_double(*ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::resolved_value(
-                    &raw const m.base,
-                )) {
+            if ValueMatcher::has_resolved_value(&raw const m.base) {
+                if is_smi_double(*ValueMatcher::resolved_value(&raw const m.base)) {
                     // Storing a smi doesn't need a write barrier.
                     return WriteBarrierKind::NoWriteBarrier;
                 }
@@ -4008,7 +4048,7 @@ impl RepresentationSelector {
 
     #[inline]
     pub unsafe fn can_speculate_additive_safe_integer(this: *mut Self, node: *mut Node) -> bool {
-        if !FlagValues::TURBOFAN_ADDITIVE_SAFE_INT_FEEDBACK.to_bool() {
+        if !FlagValues::TURBOFAN_ADDITIVE_SAFE_INT_FEEDBACK.to_value() {
             return false;
         }
         matches!(number_operation_hint_of(Node::op(node)), NumberOperationHint::AdditiveSafeInteger)
@@ -4021,11 +4061,10 @@ impl RepresentationSelector {
         repr: Int64Representation,
         feedback: *const FeedbackSource,
     ) -> UseInfo {
-        let flags = type_.get_flags() as u8;
-        if (flags as i32 & CTypeInfoFlags::EnforceRangeBit as i32) != 0
-            || (flags as i32 & CTypeInfoFlags::ClampBit as i32) != 0
-        {
-            // If the parameter is marked as `kEnforceRange` or `ClampBit`, then
+        let flags = type_.get_flags();
+        if (flags & c_type_info_flags::ENFORCE_RANGE_BIT) != 0 || (flags & c_type_info_flags::CLAMP_BIT) != 0 {
+            rt::dcheck!(!matches!(repr, Int64Representation::BigInt));
+            // If the parameter is marked as `kEnforceRange` or `CLAMP_BIT`, then
             // special type conversion gets added explicitly to the generated
             // code. Therefore it is sufficient here to only require here that the
             // value is a Float64, even though the C++ signature actually asks for
@@ -4108,6 +4147,7 @@ impl RepresentationSelector {
             cursor = cursor.wrapping_add(1);
         }
         // Callback data for fast call.
+        // DCHECK_EQ(n.callback_data_index(), cursor);
         Self::process_input(this, node, cursor, UseInfo::any_tagged());
         cursor = cursor.wrapping_add(1);
         // The call code for the slow call.
@@ -4130,8 +4170,10 @@ impl RepresentationSelector {
             i = i.wrapping_add(1);
         }
         // Visit frame state input as tagged.
+        // DCHECK_EQ(n.FrameStateIndex(), cursor);
         Self::process_input(this, node, cursor, UseInfo::any_tagged());
         cursor = cursor.wrapping_add(1);
+        // DCHECK_EQ(cursor, value_input_count);
         // Effect and Control.
         Self::process_remaining_inputs_propagate(this, node, value_input_count);
         let return_type = *CFunctionInfo::return_info(FastApiCallParameters::c_function(op_params).signature);
@@ -4153,6 +4195,7 @@ impl RepresentationSelector {
                     Self::set_output(this, node, MachineRepresentation::Word64, Type::any());
                     return;
                 }
+                // DCHECK_EQ(c_signature->get_int64_representation(), CFunctionInfo::Int64Representation::kNumber);
                 Self::set_output(this, node, MachineRepresentation::Float64, Type::any());
             }
             c_type_info_type::SEQ_ONE_BYTE_STRING => {
@@ -4245,14 +4288,14 @@ impl RepresentationSelector {
                 while i < Operator::value_input_count(Node::op(node)) {
                     let input = Node::input_at(node, i);
                     if Self::type_of(this, input).is_none() {
-                        <SmallVector<*mut Node, 2>>::push_back(dead_inputs, input);
+                        SmallVector::push_back(dead_inputs, input);
                     }
                     i += 1;
                 }
-                if <SmallVector<*mut Node, 2>>::size(dead_inputs) > 0 {
-                    let input_count = <SmallVector<*mut Node, 2>>::size(dead_inputs) as i32;
+                if SmallVector::size(dead_inputs) > 0 {
+                    let input_count = SmallVector::size(dead_inputs) as i32;
                     for i in 0..input_count {
-                        Node::replace_input(node, i, *<SmallVector<*mut Node, 2>>::index_mut(dead_inputs, i as usize));
+                        Node::replace_input(node, i, *SmallVector::index_mut(dead_inputs, i as usize));
                     }
                     Node::trim_input_count(node, input_count);
                     Self::change_op(
@@ -4285,18 +4328,18 @@ impl RepresentationSelector {
                     while i < Operator::value_input_count(Node::op(node)) {
                         let input = Node::input_at(node, i);
                         if Self::type_of(this, input).is_none() {
-                            <SmallVector<*mut Node, 2>>::push_back(dead_inputs, input);
+                            SmallVector::push_back(dead_inputs, input);
                         }
                         i += 1;
                     }
-                    let dead_input_count = <SmallVector<*mut Node, 2>>::size(dead_inputs) as i32;
+                    let dead_input_count = SmallVector::size(dead_inputs) as i32;
                     if dead_input_count > 0 {
                         // This node is already unreachable, so handle it depending on
                         // control edge.
                         if Operator::control_input_count(Node::op(node)) > 0 {
                             let effect_input = NodeProperties::get_effect_input(node, 0);
                             let control_input = NodeProperties::get_control_input(node, 0);
-                            let unreachable = TFGraph::new_node_node_operator_node(
+                            let unreachable = TFGraph::new_node_with_2_nodes(
                                 Self::graph(this),
                                 CommonOperatorBuilder::unreachable(Self::common(this)),
                                 effect_input,
@@ -4305,11 +4348,7 @@ impl RepresentationSelector {
                             replace_effect_control_uses(node, unreachable, control_input);
                             // Now turn this node into a DeadValue.
                             for i in 0..dead_input_count {
-                                Node::replace_input(
-                                    node,
-                                    i,
-                                    *<SmallVector<*mut Node, 2>>::index_mut(dead_inputs, i as usize),
-                                );
+                                Node::replace_input(node, i, *SmallVector::index_mut(dead_inputs, i as usize));
                             }
                             Node::trim_input_count(node, dead_input_count);
                             Self::change_op(
@@ -4364,7 +4403,9 @@ impl RepresentationSelector {
                 );
             }
             IrOpcodeValue::Int32Constant => {
+                // DCHECK_EQ(0, node->InputCount());
                 Self::set_output_lower(this, node, MachineRepresentation::Word32, Type::any());
+                // DCHECK(NodeProperties::GetType(node).Is(Type::machine()));
                 if Self::verification_enabled(this) {
                     // During lowering, SimplifiedLowering generates Int32Constants which
                     // need to be treated differently by the verifier than the
@@ -4392,7 +4433,7 @@ impl RepresentationSelector {
                 if double_to_smi_integer(value, &raw mut value_as_int) {
                     Self::visit_leaf::<{ Phase::LOWER as u32 }>(this, node, MachineRepresentation::TaggedSigned);
                     if Self::lower::<{ Phase::LOWER as u32 }>() {
-                        let smi = bit_cast::<TaggedSmi, isize>(&Smi::from_int(value_as_int));
+                        let smi = bit_cast::<isize, _>(&Smi::from_int(value_as_int));
                         let constant = Self::insert_type_override_for_verifier(
                             this,
                             &NodeProperties::get_type(node),
@@ -4434,6 +4475,7 @@ impl RepresentationSelector {
                     // so we enter machine branch here.
                     Self::process_input_lower(this, node, 0, UseInfo::any());
                 } else {
+                    // DCHECK(type_of(node->input_at(0)).Is(Type::Boolean()));
                     Self::process_input_lower(this, node, 0, UseInfo::bool());
                     if Self::lower::<{ Phase::LOWER as u32 }>() {
                         Self::change_op(
@@ -4474,6 +4516,7 @@ impl RepresentationSelector {
                     // anything.
                     Self::process_input_lower(this, node, 0, UseInfo::any());
                 } else {
+                    // DCHECK(type_of(node->input_at(0)).Is(Type::Boolean()));
                     Self::process_input_lower(this, node, 0, UseInfo::bool());
                     if Self::lower::<{ Phase::LOWER as u32 }>() {
                         Self::change_op(
@@ -4495,6 +4538,8 @@ impl RepresentationSelector {
             // JavaScript operators.
             // ------------------------------------------------------------------
             IrOpcodeValue::JSToNumber | IrOpcodeValue::JSToNumberConvertBigInt | IrOpcodeValue::JSToNumeric => {
+                // DCHECK(NodeProperties::GetType(node).Is(Type::Union(Type::BigInt(), Type::number_or_oddball(),
+                //     graph()->zone())));
                 Self::visit_inputs_lower(this, node);
                 // TODO(bmeurer): Optimize somewhat based on input type?
                 if truncation.is_used_as_word32() && !truncation.check_safe_integer() {
@@ -4559,6 +4604,7 @@ impl RepresentationSelector {
                             MachineOperatorBuilder::tagged_equal(SimplifiedLowering::machine(lowering)),
                         );
                     } else {
+                        // DCHECK(type_of(node->input_at(0)).is_none());
                         Self::defer_replacement(
                             this,
                             node,
@@ -4777,6 +4823,7 @@ impl RepresentationSelector {
                         } else if Self::retype::<{ Phase::LOWER as u32 }>() {
                             Self::set_output_lower(this, node, MachineRepresentation::Bit, Type::any());
                         } else {
+                            // DCHECK(lower<T>());
                             let lhs = Node::input_at(node, 0);
                             let rhs = Node::input_at(node, 1);
                             if Self::is_node_representation_tagged(this, lhs)
@@ -4827,6 +4874,7 @@ impl RepresentationSelector {
                             // Abstract and strict equality don't perform ToNumber conversions
                             // on Oddballs, so make sure we don't accidentially sneak in a
                             // hint with Oddball feedback here.
+                            // DCHECK_NE(IrOpcode::SpeculativeNumberEqual, node->opcode());
                         }
                         Self::visit_binop::<{ Phase::LOWER as u32 }>(
                             this,
@@ -5756,6 +5804,8 @@ impl RepresentationSelector {
             IrOpcodeValue::SpeculativeBigIntAsIntN | IrOpcodeValue::SpeculativeBigIntAsUintN => {
                 let is_asuintn = matches!(Node::opcode(node), IrOpcodeValue::SpeculativeBigIntAsUintN);
                 let p = *speculative_bigint_as_n_parameters_of(Node::op(node));
+                // DCHECK_LE(0, p.bits());
+                // DCHECK_LE(p.bits(), 64);
                 Self::process_input_lower(
                     this,
                     node,
@@ -5812,13 +5862,13 @@ impl RepresentationSelector {
                         // 101.
                         let shift = 64i32.wrapping_sub(SpeculativeBigIntAsNParameters::bits(&raw const p)) as usize;
                         let value = Node::input_at(node, 0);
-                        let shifted = TFGraph::new_node_node_operator_node(
+                        let shifted = TFGraph::new_node_with_2_nodes(
                             Self::graph(this),
                             MachineOperatorBuilder::word64_shl(SimplifiedLowering::machine(lowering)),
                             value,
                             MachineGraph::uint64_constant((*this).jsgraph as *mut MachineGraph, shift),
                         );
-                        let unshifted = TFGraph::new_node_node_operator_node(
+                        let unshifted = TFGraph::new_node_with_2_nodes(
                             Self::graph(this),
                             MachineOperatorBuilder::word64_sar(SimplifiedLowering::machine(lowering)),
                             shifted,
@@ -6301,6 +6351,7 @@ impl RepresentationSelector {
                 {
                     return;
                 }
+                // DCHECK_EQ(bigint_operation_hint_of(node->op()), BigIntOperationHint::kBigInt);
                 Self::visit_binop::<{ Phase::LOWER as u32 }>(
                     this,
                     node,
@@ -8166,6 +8217,7 @@ impl RepresentationSelector {
                 Self::set_output_lower(this, node, MachineRepresentation::Tagged, Type::any());
             }
             IrOpcodeValue::StaticAssert => {
+                // DCHECK(type_of(node->input_at(0)).Is(Type::Boolean()));
                 Self::visit_unop::<{ Phase::LOWER as u32 }>(
                     this,
                     node,
@@ -8200,7 +8252,7 @@ impl RepresentationSelector {
                             SimplifiedOperatorBuilder::assert_type(Self::simplified(this), input_type_2),
                         );
                     } else {
-                        if !V8_FLAGS.fuzzing.to_bool() {
+                        if !V8_FLAGS.fuzzing.to_value() {
                             fatal!(c"%%VerifyType: unsupported type");
                         }
                         Self::disconnect_from_effect_and_control(this, node);
@@ -8222,6 +8274,7 @@ impl RepresentationSelector {
             IrOpcodeValue::DebugBreak => {}
             // Nodes from machine graphs.
             IrOpcodeValue::EnterMachineGraph => {
+                // DCHECK_EQ(1, node->op()->value_input_count());
                 let use_info = *op_parameter::<UseInfo, OpEqualTo<UseInfo>, OpHash<UseInfo>>(Node::op(node));
                 Self::process_input_lower(this, node, 0, use_info);
                 Self::set_output_lower(this, node, UseInfo::representation(&raw const use_info), Type::any());
@@ -8234,6 +8287,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcodeValue::ExitMachineGraph => {
+                // DCHECK_EQ(1, node->op()->value_input_count());
                 Self::process_input_lower(this, node, 0, UseInfo::any());
                 let p = exit_machine_graph_parameters_of(Node::op(node));
                 Self::set_output_lower(
@@ -8346,14 +8400,14 @@ impl RepresentationSelector {
                 while i < Operator::value_input_count(Node::op(node)) {
                     let input = Node::input_at(node, i);
                     if Self::type_of(this, input).is_none() {
-                        <SmallVector<*mut Node, 2>>::push_back(dead_inputs, input);
+                        SmallVector::push_back(dead_inputs, input);
                     }
                     i += 1;
                 }
-                if <SmallVector<*mut Node, 2>>::size(dead_inputs) > 0 {
-                    let input_count = <SmallVector<*mut Node, 2>>::size(dead_inputs) as i32;
+                if SmallVector::size(dead_inputs) > 0 {
+                    let input_count = SmallVector::size(dead_inputs) as i32;
                     for i in 0..input_count {
-                        Node::replace_input(node, i, *<SmallVector<*mut Node, 2>>::index_mut(dead_inputs, i as usize));
+                        Node::replace_input(node, i, *SmallVector::index_mut(dead_inputs, i as usize));
                     }
                     Node::trim_input_count(node, input_count);
                     Self::change_op(
@@ -8386,18 +8440,18 @@ impl RepresentationSelector {
                     while i < Operator::value_input_count(Node::op(node)) {
                         let input = Node::input_at(node, i);
                         if Self::type_of(this, input).is_none() {
-                            <SmallVector<*mut Node, 2>>::push_back(dead_inputs, input);
+                            SmallVector::push_back(dead_inputs, input);
                         }
                         i += 1;
                     }
-                    let dead_input_count = <SmallVector<*mut Node, 2>>::size(dead_inputs) as i32;
+                    let dead_input_count = SmallVector::size(dead_inputs) as i32;
                     if dead_input_count > 0 {
                         // This node is already unreachable, so handle it depending on
                         // control edge.
                         if Operator::control_input_count(Node::op(node)) > 0 {
                             let effect_input = NodeProperties::get_effect_input(node, 0);
                             let control_input = NodeProperties::get_control_input(node, 0);
-                            let unreachable = TFGraph::new_node_node_operator_node(
+                            let unreachable = TFGraph::new_node_with_2_nodes(
                                 Self::graph(this),
                                 CommonOperatorBuilder::unreachable(Self::common(this)),
                                 effect_input,
@@ -8406,11 +8460,7 @@ impl RepresentationSelector {
                             replace_effect_control_uses(node, unreachable, control_input);
                             // Now turn this node into a DeadValue.
                             for i in 0..dead_input_count {
-                                Node::replace_input(
-                                    node,
-                                    i,
-                                    *<SmallVector<*mut Node, 2>>::index_mut(dead_inputs, i as usize),
-                                );
+                                Node::replace_input(node, i, *SmallVector::index_mut(dead_inputs, i as usize));
                             }
                             Node::trim_input_count(node, dead_input_count);
                             Self::change_op(
@@ -8464,7 +8514,9 @@ impl RepresentationSelector {
                 );
             }
             IrOpcodeValue::Int32Constant => {
+                // DCHECK_EQ(0, node->InputCount());
                 Self::set_output(this, node, MachineRepresentation::Word32, Type::any());
+                // DCHECK(NodeProperties::GetType(node).Is(Type::machine()));
                 if Self::verification_enabled(this) {
                     // During lowering, SimplifiedLowering generates Int32Constants which
                     // need to be treated differently by the verifier than the
@@ -8492,7 +8544,7 @@ impl RepresentationSelector {
                 if double_to_smi_integer(value, &raw mut value_as_int) {
                     Self::visit_leaf::<{ Phase::PROPAGATE as u32 }>(this, node, MachineRepresentation::TaggedSigned);
                     if Self::lower::<{ Phase::PROPAGATE as u32 }>() {
-                        let smi = bit_cast::<TaggedSmi, isize>(&Smi::from_int(value_as_int));
+                        let smi = bit_cast::<isize, _>(&Smi::from_int(value_as_int));
                         let constant = Self::insert_type_override_for_verifier(
                             this,
                             &NodeProperties::get_type(node),
@@ -8534,6 +8586,7 @@ impl RepresentationSelector {
                     // so we enter machine branch here.
                     Self::process_input(this, node, 0, UseInfo::any());
                 } else {
+                    // DCHECK(type_of(node->input_at(0)).Is(Type::Boolean()));
                     Self::process_input(this, node, 0, UseInfo::bool());
                     if Self::lower::<{ Phase::PROPAGATE as u32 }>() {
                         Self::change_op(
@@ -8584,6 +8637,7 @@ impl RepresentationSelector {
                     // anything.
                     Self::process_input(this, node, 0, UseInfo::any());
                 } else {
+                    // DCHECK(type_of(node->input_at(0)).Is(Type::Boolean()));
                     Self::process_input(this, node, 0, UseInfo::bool());
                     if Self::lower::<{ Phase::PROPAGATE as u32 }>() {
                         Self::change_op(
@@ -8610,6 +8664,8 @@ impl RepresentationSelector {
             // JavaScript operators.
             // ------------------------------------------------------------------
             IrOpcodeValue::JSToNumber | IrOpcodeValue::JSToNumberConvertBigInt | IrOpcodeValue::JSToNumeric => {
+                // DCHECK(NodeProperties::GetType(node).Is(Type::Union(Type::BigInt(), Type::number_or_oddball(),
+                //     graph()->zone())));
                 Self::visit_inputs(this, node);
                 // TODO(bmeurer): Optimize somewhat based on input type?
                 if truncation.is_used_as_word32() && !truncation.check_safe_integer() {
@@ -8674,6 +8730,7 @@ impl RepresentationSelector {
                             MachineOperatorBuilder::tagged_equal(SimplifiedLowering::machine(lowering)),
                         );
                     } else {
+                        // DCHECK(type_of(node->input_at(0)).is_none());
                         Self::defer_replacement(
                             this,
                             node,
@@ -8892,6 +8949,7 @@ impl RepresentationSelector {
                         } else if Self::retype::<{ Phase::PROPAGATE as u32 }>() {
                             Self::set_output(this, node, MachineRepresentation::Bit, Type::any());
                         } else {
+                            // DCHECK(lower<T>());
                             let lhs = Node::input_at(node, 0);
                             let rhs = Node::input_at(node, 1);
                             if Self::is_node_representation_tagged(this, lhs)
@@ -8942,6 +9000,7 @@ impl RepresentationSelector {
                             // Abstract and strict equality don't perform ToNumber conversions
                             // on Oddballs, so make sure we don't accidentially sneak in a
                             // hint with Oddball feedback here.
+                            // DCHECK_NE(IrOpcode::SpeculativeNumberEqual, node->opcode());
                         }
                         Self::visit_binop::<{ Phase::PROPAGATE as u32 }>(
                             this,
@@ -9871,6 +9930,8 @@ impl RepresentationSelector {
             IrOpcodeValue::SpeculativeBigIntAsIntN | IrOpcodeValue::SpeculativeBigIntAsUintN => {
                 let is_asuintn = matches!(Node::opcode(node), IrOpcodeValue::SpeculativeBigIntAsUintN);
                 let p = *speculative_bigint_as_n_parameters_of(Node::op(node));
+                // DCHECK_LE(0, p.bits());
+                // DCHECK_LE(p.bits(), 64);
                 Self::process_input(
                     this,
                     node,
@@ -9927,13 +9988,13 @@ impl RepresentationSelector {
                         // 101.
                         let shift = 64i32.wrapping_sub(SpeculativeBigIntAsNParameters::bits(&raw const p)) as usize;
                         let value = Node::input_at(node, 0);
-                        let shifted = TFGraph::new_node_node_operator_node(
+                        let shifted = TFGraph::new_node_with_2_nodes(
                             Self::graph(this),
                             MachineOperatorBuilder::word64_shl(SimplifiedLowering::machine(lowering)),
                             value,
                             MachineGraph::uint64_constant((*this).jsgraph as *mut MachineGraph, shift),
                         );
-                        let unshifted = TFGraph::new_node_node_operator_node(
+                        let unshifted = TFGraph::new_node_with_2_nodes(
                             Self::graph(this),
                             MachineOperatorBuilder::word64_sar(SimplifiedLowering::machine(lowering)),
                             shifted,
@@ -10418,6 +10479,7 @@ impl RepresentationSelector {
                 {
                     return;
                 }
+                // DCHECK_EQ(bigint_operation_hint_of(node->op()), BigIntOperationHint::kBigInt);
                 Self::visit_binop::<{ Phase::PROPAGATE as u32 }>(
                     this,
                     node,
@@ -12206,6 +12268,7 @@ impl RepresentationSelector {
                 Self::set_output(this, node, MachineRepresentation::Tagged, Type::any());
             }
             IrOpcodeValue::StaticAssert => {
+                // DCHECK(type_of(node->input_at(0)).Is(Type::Boolean()));
                 Self::visit_unop_propagate(this, node, UseInfo::bool(), MachineRepresentation::Tagged, Type::any());
             }
             IrOpcodeValue::AssertType => {
@@ -12234,7 +12297,7 @@ impl RepresentationSelector {
                             SimplifiedOperatorBuilder::assert_type(Self::simplified(this), input_type_2),
                         );
                     } else {
-                        if !V8_FLAGS.fuzzing.to_bool() {
+                        if !V8_FLAGS.fuzzing.to_value() {
                             fatal!(c"%%VerifyType: unsupported type");
                         }
                         Self::disconnect_from_effect_and_control(this, node);
@@ -12256,6 +12319,7 @@ impl RepresentationSelector {
             IrOpcodeValue::DebugBreak => {}
             // Nodes from machine graphs.
             IrOpcodeValue::EnterMachineGraph => {
+                // DCHECK_EQ(1, node->op()->value_input_count());
                 let use_info = *op_parameter::<UseInfo, OpEqualTo<UseInfo>, OpHash<UseInfo>>(Node::op(node));
                 Self::process_input(this, node, 0, use_info);
                 Self::set_output(this, node, UseInfo::representation(&raw const use_info), Type::any());
@@ -12268,6 +12332,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcodeValue::ExitMachineGraph => {
+                // DCHECK_EQ(1, node->op()->value_input_count());
                 Self::process_input(this, node, 0, UseInfo::any());
                 let p = exit_machine_graph_parameters_of(Node::op(node));
                 Self::set_output(this, node, (*p).output_representation(), *ExitMachineGraphParameters::output_type(p));
@@ -12370,14 +12435,14 @@ impl RepresentationSelector {
                 while i < Operator::value_input_count(Node::op(node)) {
                     let input = Node::input_at(node, i);
                     if Self::type_of(this, input).is_none() {
-                        <SmallVector<*mut Node, 2>>::push_back(dead_inputs, input);
+                        SmallVector::push_back(dead_inputs, input);
                     }
                     i += 1;
                 }
-                if <SmallVector<*mut Node, 2>>::size(dead_inputs) > 0 {
-                    let input_count = <SmallVector<*mut Node, 2>>::size(dead_inputs) as i32;
+                if SmallVector::size(dead_inputs) > 0 {
+                    let input_count = SmallVector::size(dead_inputs) as i32;
                     for i in 0..input_count {
-                        Node::replace_input(node, i, *<SmallVector<*mut Node, 2>>::index_mut(dead_inputs, i as usize));
+                        Node::replace_input(node, i, *SmallVector::index_mut(dead_inputs, i as usize));
                     }
                     Node::trim_input_count(node, input_count);
                     Self::change_op(
@@ -12410,18 +12475,18 @@ impl RepresentationSelector {
                     while i < Operator::value_input_count(Node::op(node)) {
                         let input = Node::input_at(node, i);
                         if Self::type_of(this, input).is_none() {
-                            <SmallVector<*mut Node, 2>>::push_back(dead_inputs, input);
+                            SmallVector::push_back(dead_inputs, input);
                         }
                         i += 1;
                     }
-                    let dead_input_count = <SmallVector<*mut Node, 2>>::size(dead_inputs) as i32;
+                    let dead_input_count = SmallVector::size(dead_inputs) as i32;
                     if dead_input_count > 0 {
                         // This node is already unreachable, so handle it depending on
                         // control edge.
                         if Operator::control_input_count(Node::op(node)) > 0 {
                             let effect_input = NodeProperties::get_effect_input(node, 0);
                             let control_input = NodeProperties::get_control_input(node, 0);
-                            let unreachable = TFGraph::new_node_node_operator_node(
+                            let unreachable = TFGraph::new_node_with_2_nodes(
                                 Self::graph(this),
                                 CommonOperatorBuilder::unreachable(Self::common(this)),
                                 effect_input,
@@ -12430,11 +12495,7 @@ impl RepresentationSelector {
                             replace_effect_control_uses(node, unreachable, control_input);
                             // Now turn this node into a DeadValue.
                             for i in 0..dead_input_count {
-                                Node::replace_input(
-                                    node,
-                                    i,
-                                    *<SmallVector<*mut Node, 2>>::index_mut(dead_inputs, i as usize),
-                                );
+                                Node::replace_input(node, i, *SmallVector::index_mut(dead_inputs, i as usize));
                             }
                             Node::trim_input_count(node, dead_input_count);
                             Self::change_op(
@@ -12488,7 +12549,9 @@ impl RepresentationSelector {
                 );
             }
             IrOpcodeValue::Int32Constant => {
+                // DCHECK_EQ(0, node->InputCount());
                 Self::set_output_retype(this, node, MachineRepresentation::Word32, Type::any());
+                // DCHECK(NodeProperties::GetType(node).Is(Type::machine()));
                 if Self::verification_enabled(this) {
                     // During lowering, SimplifiedLowering generates Int32Constants which
                     // need to be treated differently by the verifier than the
@@ -12516,7 +12579,7 @@ impl RepresentationSelector {
                 if double_to_smi_integer(value, &raw mut value_as_int) {
                     Self::visit_leaf::<{ Phase::RETYPE as u32 }>(this, node, MachineRepresentation::TaggedSigned);
                     if Self::lower::<{ Phase::RETYPE as u32 }>() {
-                        let smi = bit_cast::<TaggedSmi, isize>(&Smi::from_int(value_as_int));
+                        let smi = bit_cast::<isize, _>(&Smi::from_int(value_as_int));
                         let constant = Self::insert_type_override_for_verifier(
                             this,
                             &NodeProperties::get_type(node),
@@ -12558,6 +12621,7 @@ impl RepresentationSelector {
                     // so we enter machine branch here.
                     Self::process_input_retype(this, node, 0, UseInfo::any());
                 } else {
+                    // DCHECK(type_of(node->input_at(0)).Is(Type::Boolean()));
                     Self::process_input_retype(this, node, 0, UseInfo::bool());
                     if Self::lower::<{ Phase::RETYPE as u32 }>() {
                         Self::change_op(
@@ -12598,6 +12662,7 @@ impl RepresentationSelector {
                     // anything.
                     Self::process_input_retype(this, node, 0, UseInfo::any());
                 } else {
+                    // DCHECK(type_of(node->input_at(0)).Is(Type::Boolean()));
                     Self::process_input_retype(this, node, 0, UseInfo::bool());
                     if Self::lower::<{ Phase::RETYPE as u32 }>() {
                         Self::change_op(
@@ -12619,6 +12684,8 @@ impl RepresentationSelector {
             // JavaScript operators.
             // ------------------------------------------------------------------
             IrOpcodeValue::JSToNumber | IrOpcodeValue::JSToNumberConvertBigInt | IrOpcodeValue::JSToNumeric => {
+                // DCHECK(NodeProperties::GetType(node).Is(Type::Union(Type::BigInt(), Type::number_or_oddball(),
+                //     graph()->zone())));
                 // TODO(bmeurer): Optimize somewhat based on input type?
                 if truncation.is_used_as_word32() && !truncation.check_safe_integer() {
                     Self::set_output_retype(this, node, MachineRepresentation::Word32, Type::any());
@@ -12680,6 +12747,7 @@ impl RepresentationSelector {
                             MachineOperatorBuilder::tagged_equal(SimplifiedLowering::machine(lowering)),
                         );
                     } else {
+                        // DCHECK(type_of(node->input_at(0)).is_none());
                         Self::defer_replacement(
                             this,
                             node,
@@ -12898,6 +12966,7 @@ impl RepresentationSelector {
                         } else if Self::retype::<{ Phase::RETYPE as u32 }>() {
                             Self::set_output_retype(this, node, MachineRepresentation::Bit, Type::any());
                         } else {
+                            // DCHECK(lower<T>());
                             let lhs = Node::input_at(node, 0);
                             let rhs = Node::input_at(node, 1);
                             if Self::is_node_representation_tagged(this, lhs)
@@ -12948,6 +13017,7 @@ impl RepresentationSelector {
                             // Abstract and strict equality don't perform ToNumber conversions
                             // on Oddballs, so make sure we don't accidentially sneak in a
                             // hint with Oddball feedback here.
+                            // DCHECK_NE(IrOpcode::SpeculativeNumberEqual, node->opcode());
                         }
                         Self::visit_binop::<{ Phase::RETYPE as u32 }>(
                             this,
@@ -13877,6 +13947,8 @@ impl RepresentationSelector {
             IrOpcodeValue::SpeculativeBigIntAsIntN | IrOpcodeValue::SpeculativeBigIntAsUintN => {
                 let is_asuintn = matches!(Node::opcode(node), IrOpcodeValue::SpeculativeBigIntAsUintN);
                 let p = *speculative_bigint_as_n_parameters_of(Node::op(node));
+                // DCHECK_LE(0, p.bits());
+                // DCHECK_LE(p.bits(), 64);
                 Self::process_input_retype(
                     this,
                     node,
@@ -13933,13 +14005,13 @@ impl RepresentationSelector {
                         // 101.
                         let shift = 64i32.wrapping_sub(SpeculativeBigIntAsNParameters::bits(&raw const p)) as usize;
                         let value = Node::input_at(node, 0);
-                        let shifted = TFGraph::new_node_node_operator_node(
+                        let shifted = TFGraph::new_node_with_2_nodes(
                             Self::graph(this),
                             MachineOperatorBuilder::word64_shl(SimplifiedLowering::machine(lowering)),
                             value,
                             MachineGraph::uint64_constant((*this).jsgraph as *mut MachineGraph, shift),
                         );
-                        let unshifted = TFGraph::new_node_node_operator_node(
+                        let unshifted = TFGraph::new_node_with_2_nodes(
                             Self::graph(this),
                             MachineOperatorBuilder::word64_sar(SimplifiedLowering::machine(lowering)),
                             shifted,
@@ -14422,6 +14494,7 @@ impl RepresentationSelector {
                 {
                     return;
                 }
+                // DCHECK_EQ(bigint_operation_hint_of(node->op()), BigIntOperationHint::kBigInt);
                 Self::visit_binop::<{ Phase::RETYPE as u32 }>(
                     this,
                     node,
@@ -16284,6 +16357,7 @@ impl RepresentationSelector {
                 Self::set_output_retype(this, node, MachineRepresentation::Tagged, Type::any());
             }
             IrOpcodeValue::StaticAssert => {
+                // DCHECK(type_of(node->input_at(0)).Is(Type::Boolean()));
                 Self::visit_unop::<{ Phase::RETYPE as u32 }>(
                     this,
                     node,
@@ -16318,7 +16392,7 @@ impl RepresentationSelector {
                             SimplifiedOperatorBuilder::assert_type(Self::simplified(this), input_type_2),
                         );
                     } else {
-                        if !V8_FLAGS.fuzzing.to_bool() {
+                        if !V8_FLAGS.fuzzing.to_value() {
                             fatal!(c"%%VerifyType: unsupported type");
                         }
                         Self::disconnect_from_effect_and_control(this, node);
@@ -16340,6 +16414,7 @@ impl RepresentationSelector {
             IrOpcodeValue::DebugBreak => {}
             // Nodes from machine graphs.
             IrOpcodeValue::EnterMachineGraph => {
+                // DCHECK_EQ(1, node->op()->value_input_count());
                 let use_info = *op_parameter::<UseInfo, OpEqualTo<UseInfo>, OpHash<UseInfo>>(Node::op(node));
                 Self::process_input_retype(this, node, 0, use_info);
                 Self::set_output_retype(this, node, UseInfo::representation(&raw const use_info), Type::any());
@@ -16352,6 +16427,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcodeValue::ExitMachineGraph => {
+                // DCHECK_EQ(1, node->op()->value_input_count());
                 Self::process_input_retype(this, node, 0, UseInfo::any());
                 let p = exit_machine_graph_parameters_of(Node::op(node));
                 Self::set_output_retype(
@@ -16441,17 +16517,20 @@ impl RepresentationSelector {
             let control: *mut Node = if Operator::control_input_count(Node::op(node)) == 1 {
                 NodeProperties::get_control_input(node, 0)
             } else {
-                std::ptr::null_mut::<Node>()
+                ptr::null_mut()
             };
             let effect = NodeProperties::get_effect_input(node, 0);
             replace_effect_control_uses(node, effect, control);
+            // DCHECK_EQ(0, node->op()->effect_input_count());
+            // DCHECK_EQ(0, node->op()->control_output_count());
+            // DCHECK_EQ(0, node->op()->effect_output_count());
         }
     }
 
     #[inline]
     pub unsafe fn defer_replacement(this: *mut Self, node: *mut Node, replacement: *mut Node) {
-        if FlagValues::TRACE_REPRESENTATION.to_bool() {
-            print_f(
+        if FlagValues::TRACE_REPRESENTATION.to_value() {
+            printf(
                 c"defer replacement #%d:%s with #%d:%s\n".as_ptr(),
                 rt::va!(
                     Node::id(node),
@@ -16475,12 +16554,13 @@ impl RepresentationSelector {
         mut node: *mut Node,
     ) -> *mut Node {
         if Self::verification_enabled(this) {
-            node = TFGraph::new_node_operator_node(
+            rt::dcheck!(!(*type_).is_invalid());
+            node = TFGraph::new_node_with_node(
                 Self::graph(this),
                 CommonOperatorBuilder::sl_verifier_hint(
                     Self::common(this),
-                    std::ptr::null::<Operator>(),
-                    &optional::<Type>::from_v_2(*type_),
+                    ptr::null(),
+                    &optional::from_value_2(*type_),
                 ),
                 node,
             );
@@ -16498,14 +16578,14 @@ impl RepresentationSelector {
     ) -> *mut Node {
         let mut effect = NodeProperties::get_effect_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
-        effect = TFGraph::new_node_node_node_operator_3(
+        effect = TFGraph::new_node_with_3_nodes(
             MachineGraph::graph((*this).jsgraph as *const MachineGraph),
             SimplifiedOperatorBuilder::check_if(Self::simplified(this), reason, feedback),
             MachineGraph::int32_constant((*this).jsgraph as *mut MachineGraph, 0),
             effect,
             control,
         );
-        effect = TFGraph::new_node_node_operator_node(
+        effect = TFGraph::new_node_with_2_nodes(
             MachineGraph::graph((*this).jsgraph as *const MachineGraph),
             CommonOperatorBuilder::unreachable(MachineGraph::common((*this).jsgraph as *const MachineGraph)),
             effect,
@@ -16523,7 +16603,7 @@ impl RepresentationSelector {
         mut node: *mut Node,
     ) -> *mut Node {
         if Self::verification_enabled(this) {
-            node = TFGraph::new_node_operator_node(
+            node = TFGraph::new_node_with_node(
                 Self::graph(this),
                 CommonOperatorBuilder::sl_verifier_hint(Self::common(this), semantics, &optional::<Type>::new()),
                 node,
@@ -16565,8 +16645,9 @@ impl RepresentationSelector {
     pub unsafe fn false_type(this: *const Self) -> Type { (*this).singleton_false }
 
     #[inline]
+    // DCHECK(node->id() < count);
     pub unsafe fn get_info(this: *mut Self, node: *mut Node) -> *mut RepresentationSelectorNodeInfo {
-        ZoneVector::<RepresentationSelectorNodeInfo>::index_mut(&raw mut (*this).info, Node::id(node) as usize)
+        ZoneVector::index_mut(&raw mut (*this).info, Node::id(node) as usize)
     }
 
     #[inline]
@@ -16669,16 +16750,17 @@ impl RepresentationSelector {
         if RepresentationSelectorNodeInfo::add_use(info, use_info) {
             // New usage information for the node is available.
             if !RepresentationSelectorNodeInfo::queued(info) {
+                rt::dcheck!(RepresentationSelectorNodeInfo::visited(info));
                 queue::<*mut Node, NodeDeque>::push_copy(&raw mut (*this).revisit_queue.base, &raw const node);
                 RepresentationSelectorNodeInfo::set_queued(info);
-                if FlagValues::TRACE_REPRESENTATION.to_bool() {
-                    print_f(
+                if FlagValues::TRACE_REPRESENTATION.to_value() {
+                    printf(
                         c"   added: %s\n".as_ptr(),
                         rt::va!(Truncation::description(&RepresentationSelectorNodeInfo::truncation(info))),
                     );
                 }
-            } else if FlagValues::TRACE_REPRESENTATION.to_bool() {
-                print_f(
+            } else if FlagValues::TRACE_REPRESENTATION.to_value() {
+                printf(
                     c" inqueue: %s\n".as_ptr(),
                     rt::va!(Truncation::description(&RepresentationSelectorNodeInfo::truncation(info))),
                 );
@@ -16708,6 +16790,7 @@ impl RepresentationSelector {
     ) {
         let info = Self::get_info(this, node);
         NodeProperties::get_type_or_any(node);
+        // DCHECK(Type::intersect(restriction_type, node_static_type, zone) .Is(info->restriction_type()));
         RepresentationSelectorNodeInfo::set_output(info, representation);
     }
 }
@@ -16722,6 +16805,8 @@ impl RepresentationSelector {
         restriction_type: Type,
     ) {
         NodeProperties::get_type_or_any(node);
+        // DCHECK_EQ(info->representation(), representation);
+        // DCHECK(Type::intersect(restriction_type, node_static_type, zone) .Is(info->restriction_type()));
     }
 }
 
@@ -16729,6 +16814,11 @@ rt::forward!(RepresentationSelector as SetOutput<{ Phase::LOWER as u32 }>: set_o
 
 impl RepresentationSelector {
     pub unsafe fn process_input(this: *mut Self, node: *mut Node, index: i32, use_: UseInfo) {
+        rt::dcheck!(
+            !!matches!(UseInfo::type_check(&raw const use_), TypeCheckKind::None)
+                || (!Operator::has_property(Node::op(node), OperatorProperty::NoDeopt)
+                    && Operator::effect_input_count(Node::op(node)) > 0)
+        );
         Self::enqueue_input_with_use_info(this, node, index, use_);
     }
 }
@@ -16736,6 +16826,8 @@ impl RepresentationSelector {
 rt::forward!(RepresentationSelector as ProcessInput<{ Phase::PROPAGATE as u32 }>: process_input(this: *mut Self, node: *mut Node, index: i32, use_: UseInfo) = Self::process_input);
 
 impl RepresentationSelector {
+    // DCHECK_IMPLIES(use.type_check() != TypeCheckKind::kNone, !node->op()->has_property(Operator::NoDeopt) &&
+    //     node->op()->effect_input_count() > 0);
     pub unsafe fn process_input_retype(this: *mut Self, node: *mut Node, index: i32, use_: UseInfo) {}
 }
 
@@ -16743,6 +16835,11 @@ rt::forward!(RepresentationSelector as ProcessInput<{ Phase::RETYPE as u32 }>: p
 
 impl RepresentationSelector {
     pub unsafe fn process_input_lower(this: *mut Self, node: *mut Node, index: i32, use_: UseInfo) {
+        rt::dcheck!(
+            !!matches!(UseInfo::type_check(&raw const use_), TypeCheckKind::None)
+                || (!Operator::has_property(Node::op(node), OperatorProperty::NoDeopt)
+                    && Operator::effect_input_count(Node::op(node)) > 0)
+        );
         Self::convert_input(this, node, index, use_, Type::invalid());
     }
 }
@@ -16751,6 +16848,7 @@ rt::forward!(RepresentationSelector as ProcessInput<{ Phase::LOWER as u32 }>: pr
 
 impl RepresentationSelector {
     pub unsafe fn process_remaining_inputs_propagate(this: *mut Self, node: *mut Node, index: i32) {
+        rt::dcheck!(index >= NodeProperties::past_context_index(node));
         // Enqueue other inputs (effects, control).
         let mut i = index.max(NodeProperties::first_effect_index(node));
         while i < Node::input_count(node) {
@@ -16805,7 +16903,7 @@ impl RepresentationSelector {
             && !matches!(Node::opcode(node), IrOpcodeValue::Unreachable)
             && Self::type_of(this, node).is_none()
         {
-            let unreachable = TFGraph::new_node_node_operator_node(
+            let unreachable = TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 CommonOperatorBuilder::unreachable(Self::common(this)),
                 node,
@@ -16829,6 +16927,8 @@ impl RepresentationSelector {
                     }
                     // Avoid messing up the exceptional path.
                     if matches!(Node::opcode(edge.from()), IrOpcodeValue::IfException) {
+                        rt::dcheck!(!Operator::has_property(Node::op(node), OperatorProperty::NoThrow));
+                        rt::dcheck!(NodeProperties::get_control_input(edge.from(), 0) == node);
                         break 'next;
                     }
                     Edge::update_to(&raw mut edge, unreachable);
@@ -16871,8 +16971,8 @@ impl SimplifiedLowering {
     }
 
     pub unsafe fn lower_all_nodes(this: *mut Self) {
-        let mut verifier: *mut SimplifiedLoweringVerifier = std::ptr::null_mut::<SimplifiedLoweringVerifier>();
-        if V8_FLAGS.verify_simplified_lowering.to_bool() {
+        let mut verifier: *mut SimplifiedLoweringVerifier = ptr::null_mut();
+        if V8_FLAGS.verify_simplified_lowering.to_value() {
             verifier = Zone::make_simplified_lowering_verifier((*this).zone, (*this).zone, Self::graph(this));
         }
         rt::local!(changer = RepresentationChanger::construct(Self::jsgraph(this), (*this).broker, verifier));
@@ -16898,39 +16998,41 @@ impl SimplifiedLowering {
         node: *mut Node,
         selector: *mut RepresentationSelector,
     ) {
+        rt::dcheck!(
+            matches!(Node::opcode(node), IrOpcodeValue::JSToNumber)
+                || matches!(Node::opcode(node), IrOpcodeValue::JSToNumberConvertBigInt)
+                || matches!(Node::opcode(node), IrOpcodeValue::JSToNumeric)
+        );
         let mut value = Node::input_at(node, 0);
         let context = Node::input_at(node, 1);
         let frame_state = Node::input_at(node, 2);
         let mut effect = Node::input_at(node, 3);
         let mut control = Node::input_at(node, 4);
-        let check0 = TFGraph::new_node_operator_node(
+        let check0 = TFGraph::new_node_with_node(
             Self::graph(this),
             SimplifiedOperatorBuilder::object_is_smi(Self::simplified(this)),
             value,
         );
-        let branch0 = TFGraph::new_node_node_operator_node(
+        let branch0 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::branch(Self::common(this), BranchHint::True, BranchSemantics::Machine),
             check0,
             control,
         );
-        let if_true0 = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch0,
-        );
+        let if_true0 =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch0);
         let etrue0 = effect;
-        let mut vtrue0 = TFGraph::new_node_operator_node(
+        let mut vtrue0 = TFGraph::new_node_with_node(
             Self::graph(this),
             SimplifiedOperatorBuilder::change_tagged_signed_to_int32(Self::simplified(this)),
             value,
         );
-        vtrue0 = TFGraph::new_node_operator_node(
+        vtrue0 = TFGraph::new_node_with_node(
             Self::graph(this),
             MachineOperatorBuilder::change_int32_to_float64(Self::machine(this)),
             vtrue0,
         );
-        let mut if_false0 = TFGraph::new_node_operator_node(
+        let mut if_false0 = TFGraph::new_node_with_node(
             Self::graph(this),
             CommonOperatorBuilder::if_false(Self::common(this)),
             branch0,
@@ -16952,7 +17054,7 @@ impl SimplifiedLowering {
         } else {
             Self::to_numeric_code(this)
         };
-        if_false0 = TFGraph::new_node_node_node_node_14(
+        if_false0 = TFGraph::new_node_with_6_nodes(
             Self::graph(this),
             op,
             code,
@@ -16966,50 +17068,47 @@ impl SimplifiedLowering {
         let mut vfalse0 = efalse0;
         // Update potential {if_exception} uses of {node} to point to the above
         // stub call node instead.
-        let mut on_exception: *mut Node = std::ptr::null_mut::<Node>();
+        let mut on_exception: *mut Node = ptr::null_mut();
         if NodeProperties::is_exceptional_call(node, &raw mut on_exception) {
             NodeProperties::replace_control_input(on_exception, vfalse0, 0);
             NodeProperties::replace_effect_input(on_exception, efalse0, 0);
-            if_false0 = TFGraph::new_node_operator_node(
+            if_false0 = TFGraph::new_node_with_node(
                 Self::graph(this),
                 CommonOperatorBuilder::if_success(Self::common(this)),
                 vfalse0,
             );
         }
-        let check1 = TFGraph::new_node_operator_node(
+        let check1 = TFGraph::new_node_with_node(
             Self::graph(this),
             SimplifiedOperatorBuilder::object_is_smi(Self::simplified(this)),
             vfalse0,
         );
-        let branch1 = TFGraph::new_node_node_operator_node(
+        let branch1 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::branch(Self::common(this), BranchHint::None, BranchSemantics::Machine),
             check1,
             if_false0,
         );
-        let if_true1 = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch1,
-        );
+        let if_true1 =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch1);
         let etrue1 = efalse0;
-        let mut vtrue1 = TFGraph::new_node_operator_node(
+        let mut vtrue1 = TFGraph::new_node_with_node(
             Self::graph(this),
             SimplifiedOperatorBuilder::change_tagged_signed_to_int32(Self::simplified(this)),
             vfalse0,
         );
-        vtrue1 = TFGraph::new_node_operator_node(
+        vtrue1 = TFGraph::new_node_with_node(
             Self::graph(this),
             MachineOperatorBuilder::change_int32_to_float64(Self::machine(this)),
             vtrue1,
         );
-        let if_false1 = TFGraph::new_node_operator_node(
+        let if_false1 = TFGraph::new_node_with_node(
             Self::graph(this),
             CommonOperatorBuilder::if_false(Self::common(this)),
             branch1,
         );
         let mut efalse1 = efalse0;
-        efalse1 = TFGraph::new_node_node_node_operator_3(
+        efalse1 = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             SimplifiedOperatorBuilder::load_field(Self::simplified(this), &AccessBuilder::for_heap_number_value()),
             efalse0,
@@ -17017,40 +17116,40 @@ impl SimplifiedLowering {
             if_false1,
         );
         let vfalse1 = efalse1;
-        if_false0 = TFGraph::new_node_node_operator_node(
+        if_false0 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::merge(Self::common(this), 2),
             if_true1,
             if_false1,
         );
-        efalse0 = TFGraph::new_node_node_node_operator_3(
+        efalse0 = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             CommonOperatorBuilder::effect_phi(Self::common(this), 2),
             etrue1,
             efalse1,
             if_false0,
         );
-        vfalse0 = TFGraph::new_node_node_node_operator_3(
+        vfalse0 = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             CommonOperatorBuilder::phi(Self::common(this), MachineRepresentation::Float64, 2),
             vtrue1,
             vfalse1,
             if_false0,
         );
-        control = TFGraph::new_node_node_operator_node(
+        control = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::merge(Self::common(this), 2),
             if_true0,
             if_false0,
         );
-        effect = TFGraph::new_node_node_node_operator_3(
+        effect = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             CommonOperatorBuilder::effect_phi(Self::common(this), 2),
             etrue0,
             efalse0,
             control,
         );
-        value = TFGraph::new_node_node_node_operator_3(
+        value = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             CommonOperatorBuilder::phi(Self::common(this), MachineRepresentation::Float64, 2),
             vtrue0,
@@ -17068,6 +17167,7 @@ impl SimplifiedLowering {
                     Node::replace_uses(edge.from(), control);
                     Node::kill(edge.from());
                 } else {
+                    rt::dcheck!(!matches!(Node::opcode(edge.from()), IrOpcodeValue::IfException));
                     Edge::update_to(&raw mut edge, control);
                 }
             } else if NodeProperties::is_effect_edge(edge) {
@@ -17083,34 +17183,36 @@ impl SimplifiedLowering {
         node: *mut Node,
         selector: *mut RepresentationSelector,
     ) {
+        rt::dcheck!(
+            matches!(Node::opcode(node), IrOpcodeValue::JSToNumber)
+                || matches!(Node::opcode(node), IrOpcodeValue::JSToNumberConvertBigInt)
+                || matches!(Node::opcode(node), IrOpcodeValue::JSToNumeric)
+        );
         let mut value = Node::input_at(node, 0);
         let context = Node::input_at(node, 1);
         let frame_state = Node::input_at(node, 2);
         let mut effect = Node::input_at(node, 3);
         let mut control = Node::input_at(node, 4);
-        let check0 = TFGraph::new_node_operator_node(
+        let check0 = TFGraph::new_node_with_node(
             Self::graph(this),
             SimplifiedOperatorBuilder::object_is_smi(Self::simplified(this)),
             value,
         );
-        let branch0 = TFGraph::new_node_node_operator_node(
+        let branch0 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::branch(Self::common(this), BranchHint::True, BranchSemantics::Machine),
             check0,
             control,
         );
-        let if_true0 = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch0,
-        );
+        let if_true0 =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch0);
         let etrue0 = effect;
-        let vtrue0 = TFGraph::new_node_operator_node(
+        let vtrue0 = TFGraph::new_node_with_node(
             Self::graph(this),
             SimplifiedOperatorBuilder::change_tagged_signed_to_int32(Self::simplified(this)),
             value,
         );
-        let mut if_false0 = TFGraph::new_node_operator_node(
+        let mut if_false0 = TFGraph::new_node_with_node(
             Self::graph(this),
             CommonOperatorBuilder::if_false(Self::common(this)),
             branch0,
@@ -17132,7 +17234,7 @@ impl SimplifiedLowering {
         } else {
             Self::to_numeric_code(this)
         };
-        if_false0 = TFGraph::new_node_node_node_node_14(
+        if_false0 = TFGraph::new_node_with_6_nodes(
             Self::graph(this),
             op,
             code,
@@ -17146,45 +17248,42 @@ impl SimplifiedLowering {
         let mut vfalse0 = efalse0;
         // Update potential {if_exception} uses of {node} to point to the above
         // stub call node instead.
-        let mut on_exception: *mut Node = std::ptr::null_mut::<Node>();
+        let mut on_exception: *mut Node = ptr::null_mut();
         if NodeProperties::is_exceptional_call(node, &raw mut on_exception) {
             NodeProperties::replace_control_input(on_exception, vfalse0, 0);
             NodeProperties::replace_effect_input(on_exception, efalse0, 0);
-            if_false0 = TFGraph::new_node_operator_node(
+            if_false0 = TFGraph::new_node_with_node(
                 Self::graph(this),
                 CommonOperatorBuilder::if_success(Self::common(this)),
                 vfalse0,
             );
         }
-        let check1 = TFGraph::new_node_operator_node(
+        let check1 = TFGraph::new_node_with_node(
             Self::graph(this),
             SimplifiedOperatorBuilder::object_is_smi(Self::simplified(this)),
             vfalse0,
         );
-        let branch1 = TFGraph::new_node_node_operator_node(
+        let branch1 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::branch(Self::common(this), BranchHint::None, BranchSemantics::Machine),
             check1,
             if_false0,
         );
-        let if_true1 = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch1,
-        );
+        let if_true1 =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch1);
         let etrue1 = efalse0;
-        let vtrue1 = TFGraph::new_node_operator_node(
+        let vtrue1 = TFGraph::new_node_with_node(
             Self::graph(this),
             SimplifiedOperatorBuilder::change_tagged_signed_to_int32(Self::simplified(this)),
             vfalse0,
         );
-        let if_false1 = TFGraph::new_node_operator_node(
+        let if_false1 = TFGraph::new_node_with_node(
             Self::graph(this),
             CommonOperatorBuilder::if_false(Self::common(this)),
             branch1,
         );
         let mut efalse1 = efalse0;
-        efalse1 = TFGraph::new_node_node_node_operator_3(
+        efalse1 = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             SimplifiedOperatorBuilder::load_field(Self::simplified(this), &AccessBuilder::for_heap_number_value()),
             efalse0,
@@ -17192,45 +17291,45 @@ impl SimplifiedLowering {
             if_false1,
         );
         let mut vfalse1 = efalse1;
-        vfalse1 = TFGraph::new_node_operator_node(
+        vfalse1 = TFGraph::new_node_with_node(
             Self::graph(this),
             MachineOperatorBuilder::truncate_float64_to_word32(Self::machine(this)),
             vfalse1,
         );
-        if_false0 = TFGraph::new_node_node_operator_node(
+        if_false0 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::merge(Self::common(this), 2),
             if_true1,
             if_false1,
         );
-        efalse0 = TFGraph::new_node_node_node_operator_3(
+        efalse0 = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             CommonOperatorBuilder::effect_phi(Self::common(this), 2),
             etrue1,
             efalse1,
             if_false0,
         );
-        vfalse0 = TFGraph::new_node_node_node_operator_3(
+        vfalse0 = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             CommonOperatorBuilder::phi(Self::common(this), MachineRepresentation::Word32, 2),
             vtrue1,
             vfalse1,
             if_false0,
         );
-        control = TFGraph::new_node_node_operator_node(
+        control = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::merge(Self::common(this), 2),
             if_true0,
             if_false0,
         );
-        effect = TFGraph::new_node_node_node_operator_3(
+        effect = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             CommonOperatorBuilder::effect_phi(Self::common(this), 2),
             etrue0,
             efalse0,
             control,
         );
-        value = TFGraph::new_node_node_node_operator_3(
+        value = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             CommonOperatorBuilder::phi(Self::common(this), MachineRepresentation::Word32, 2),
             vtrue0,
@@ -17248,6 +17347,7 @@ impl SimplifiedLowering {
                     Node::replace_uses(edge.from(), control);
                     Node::kill(edge.from());
                 } else {
+                    rt::dcheck!(!matches!(Node::opcode(edge.from()), IrOpcodeValue::IfException));
                     Edge::update_to(&raw mut edge, control);
                 }
             } else if NodeProperties::is_effect_edge(edge) {
@@ -17263,12 +17363,12 @@ impl SimplifiedLowering {
         let one_half = MachineGraph::float64_constant(Self::jsgraph(this) as *mut MachineGraph, 0.5);
         let input = Node::input_at(node, 0);
         // Round up towards Infinity, and adjust if the difference exceeds 0.5.
-        let result = TFGraph::new_node_operator_node(
+        let result = TFGraph::new_node_with_node(
             Self::graph(this),
             MachineOperatorBuilder::float64_round_up(Self::machine(this)).placeholder(),
             Node::input_at(node, 0),
         );
-        TFGraph::new_node_node_node_operator_3(
+        TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             CommonOperatorBuilder::select(
                 Self::common(this),
@@ -17276,10 +17376,10 @@ impl SimplifiedLowering {
                 BranchHint::None,
                 BranchSemantics::Unspecified,
             ),
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::float64_less_than_or_equal(Self::machine(this)),
-                TFGraph::new_node_node_operator_node(
+                TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     MachineOperatorBuilder::float64_sub(Self::machine(this)),
                     result,
@@ -17288,7 +17388,7 @@ impl SimplifiedLowering {
                 input,
             ),
             result,
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::float64_sub(Self::machine(this)),
                 result,
@@ -17302,7 +17402,7 @@ impl SimplifiedLowering {
         let zero = MachineGraph::float64_constant(Self::jsgraph(this) as *mut MachineGraph, 0.0);
         let one = MachineGraph::float64_constant(Self::jsgraph(this) as *mut MachineGraph, 1.0);
         let input = Node::input_at(node, 0);
-        TFGraph::new_node_node_node_operator_3(
+        TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             CommonOperatorBuilder::select(
                 Self::common(this),
@@ -17310,14 +17410,14 @@ impl SimplifiedLowering {
                 BranchHint::None,
                 BranchSemantics::Unspecified,
             ),
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::float64_less_than(Self::machine(this)),
                 input,
                 zero,
             ),
             minus_one,
-            TFGraph::new_node_node_node_operator_3(
+            TFGraph::new_node_with_3_nodes(
                 Self::graph(this),
                 CommonOperatorBuilder::select(
                     Self::common(this),
@@ -17325,7 +17425,7 @@ impl SimplifiedLowering {
                     BranchHint::None,
                     BranchSemantics::Unspecified,
                 ),
-                TFGraph::new_node_node_operator_node(
+                TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     MachineOperatorBuilder::float64_less_than(Self::machine(this)),
                     zero,
@@ -17344,16 +17444,16 @@ impl SimplifiedLowering {
         //    let sign = input >> 31 in
         //    (input ^ sign) - sign
 
-        let sign = TFGraph::new_node_node_operator_node(
+        let sign = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::word32_sar(Self::machine(this)),
             input,
             MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, 31),
         );
-        TFGraph::new_node_node_operator_node(
+        TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::int32_sub(Self::machine(this)),
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::word32_xor(Self::machine(this)),
                 input,
@@ -17370,7 +17470,7 @@ impl SimplifiedLowering {
         let lhs = (*Int32BinopMatcher::left(m)).base.base.node();
         let rhs = (*Int32BinopMatcher::right(m)).base.base.node();
         if Int32Matcher::is(Int32BinopMatcher::right(m), &-1) {
-            return TFGraph::new_node_node_operator_node(
+            return TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::int32_sub(Self::machine(this)),
                 zero,
@@ -17381,7 +17481,7 @@ impl SimplifiedLowering {
         } else if MachineOperatorBuilder::int32_div_is_safe(Self::machine(this))
             || (*Int32BinopMatcher::right(m)).base.has_resolved_value_2()
         {
-            return TFGraph::new_node_node_node_operator_3(
+            return TFGraph::new_node_with_3_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::int32_div(Self::machine(this)),
                 lhs,
@@ -17405,99 +17505,90 @@ impl SimplifiedLowering {
         // readability with nested diamonds.
         let merge_op = CommonOperatorBuilder::merge(Self::common(this), 2);
         let phi_op = CommonOperatorBuilder::phi(Self::common(this), MachineRepresentation::Word32, 2);
-        let check0 = TFGraph::new_node_node_operator_node(
+        let check0 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::int32_less_than(Self::machine(this)),
             zero,
             rhs,
         );
-        let branch0 = TFGraph::new_node_node_operator_node(
+        let branch0 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::branch(Self::common(this), BranchHint::True, BranchSemantics::Machine),
             check0,
             TFGraph::start(Self::graph(this)),
         );
-        let if_true0 = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch0,
-        );
-        let true0 = TFGraph::new_node_node_node_operator_3(
+        let if_true0 =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch0);
+        let true0 = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             MachineOperatorBuilder::int32_div(Self::machine(this)),
             lhs,
             rhs,
             if_true0,
         );
-        let mut if_false0 = TFGraph::new_node_operator_node(
+        let mut if_false0 = TFGraph::new_node_with_node(
             Self::graph(this),
             CommonOperatorBuilder::if_false(Self::common(this)),
             branch0,
         );
-        let check1 = TFGraph::new_node_node_operator_node(
+        let check1 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::int32_less_than(Self::machine(this)),
             rhs,
             minus_one,
         );
-        let branch1 = TFGraph::new_node_node_operator_node(
+        let branch1 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::branch(Self::common(this), BranchHint::None, BranchSemantics::Machine),
             check1,
             if_false0,
         );
-        let if_true1 = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch1,
-        );
-        let true1 = TFGraph::new_node_node_node_operator_3(
+        let if_true1 =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch1);
+        let true1 = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             MachineOperatorBuilder::int32_div(Self::machine(this)),
             lhs,
             rhs,
             if_true1,
         );
-        let mut if_false1 = TFGraph::new_node_operator_node(
+        let mut if_false1 = TFGraph::new_node_with_node(
             Self::graph(this),
             CommonOperatorBuilder::if_false(Self::common(this)),
             branch1,
         );
-        let check2 = TFGraph::new_node_node_operator_node(
+        let check2 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::word32_equal(Self::machine(this)),
             rhs,
             zero,
         );
-        let branch2 = TFGraph::new_node_node_operator_node(
+        let branch2 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::branch(Self::common(this), BranchHint::None, BranchSemantics::Machine),
             check2,
             if_false1,
         );
-        let if_true2 = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch2,
-        );
+        let if_true2 =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch2);
         let true2 = zero;
-        let if_false2 = TFGraph::new_node_operator_node(
+        let if_false2 = TFGraph::new_node_with_node(
             Self::graph(this),
             CommonOperatorBuilder::if_false(Self::common(this)),
             branch2,
         );
-        let false2 = TFGraph::new_node_node_operator_node(
+        let false2 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::int32_sub(Self::machine(this)),
             zero,
             lhs,
         );
-        if_false1 = TFGraph::new_node_node_operator_node(Self::graph(this), merge_op, if_true2, if_false2);
-        let false1 = TFGraph::new_node_node_node_operator_3(Self::graph(this), phi_op, true2, false2, if_false1);
-        if_false0 = TFGraph::new_node_node_operator_node(Self::graph(this), merge_op, if_true1, if_false1);
-        let false0 = TFGraph::new_node_node_node_operator_3(Self::graph(this), phi_op, true1, false1, if_false0);
-        let merge0 = TFGraph::new_node_node_operator_node(Self::graph(this), merge_op, if_true0, if_false0);
-        TFGraph::new_node_node_node_operator_3(Self::graph(this), phi_op, true0, false0, merge0)
+        if_false1 = TFGraph::new_node_with_2_nodes(Self::graph(this), merge_op, if_true2, if_false2);
+        let false1 = TFGraph::new_node_with_3_nodes(Self::graph(this), phi_op, true2, false2, if_false1);
+        if_false0 = TFGraph::new_node_with_2_nodes(Self::graph(this), merge_op, if_true1, if_false1);
+        let false0 = TFGraph::new_node_with_3_nodes(Self::graph(this), phi_op, true1, false1, if_false0);
+        let merge0 = TFGraph::new_node_with_2_nodes(Self::graph(this), merge_op, if_true0, if_false0);
+        TFGraph::new_node_with_3_nodes(Self::graph(this), phi_op, true0, false0, merge0)
     }
 
     pub unsafe fn int32_mod(this: *mut Self, node: *mut Node) -> *mut Node {
@@ -17509,7 +17600,7 @@ impl SimplifiedLowering {
         if Int32Matcher::is(Int32BinopMatcher::right(m), &-1) || Int32Matcher::is(Int32BinopMatcher::right(m), &0) {
             return zero;
         } else if (*Int32BinopMatcher::right(m)).base.has_resolved_value_2() {
-            return TFGraph::new_node_node_node_operator_3(
+            return TFGraph::new_node_with_3_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::int32_mod(Self::machine(this)),
                 lhs,
@@ -17539,83 +17630,74 @@ impl SimplifiedLowering {
         // readability with nested diamonds.
         let merge_op = CommonOperatorBuilder::merge(Self::common(this), 2);
         let phi_op = CommonOperatorBuilder::phi(Self::common(this), MachineRepresentation::Word32, 2);
-        let check0 = TFGraph::new_node_node_operator_node(
+        let check0 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::int32_less_than(Self::machine(this)),
             zero,
             rhs,
         );
-        let branch0 = TFGraph::new_node_node_operator_node(
+        let branch0 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::branch(Self::common(this), BranchHint::True, BranchSemantics::Machine),
             check0,
             TFGraph::start(Self::graph(this)),
         );
-        let mut if_true0 = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch0,
-        );
-        let msk = TFGraph::new_node_node_operator_node(
+        let mut if_true0 =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch0);
+        let msk = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::int32_add(Self::machine(this)),
             rhs,
             minus_one,
         );
-        let check1 = TFGraph::new_node_node_operator_node(
+        let check1 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::word32_and(Self::machine(this)),
             rhs,
             msk,
         );
-        let branch1 = TFGraph::new_node_node_operator_node(
+        let branch1 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::branch(Self::common(this), BranchHint::None, BranchSemantics::Machine),
             check1,
             if_true0,
         );
-        let if_true1 = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch1,
-        );
-        let true1 = TFGraph::new_node_node_node_operator_3(
+        let if_true1 =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch1);
+        let true1 = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             MachineOperatorBuilder::int32_mod(Self::machine(this)),
             lhs,
             rhs,
             if_true1,
         );
-        let mut if_false1 = TFGraph::new_node_operator_node(
+        let mut if_false1 = TFGraph::new_node_with_node(
             Self::graph(this),
             CommonOperatorBuilder::if_false(Self::common(this)),
             branch1,
         );
-        let check2 = TFGraph::new_node_node_operator_node(
+        let check2 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::int32_less_than(Self::machine(this)),
             lhs,
             zero,
         );
-        let branch2 = TFGraph::new_node_node_operator_node(
+        let branch2 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::branch(Self::common(this), BranchHint::False, BranchSemantics::Machine),
             check2,
             if_false1,
         );
-        let if_true2 = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch2,
-        );
-        let true2 = TFGraph::new_node_node_operator_node(
+        let if_true2 =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch2);
+        let true2 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::int32_sub(Self::machine(this)),
             zero,
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::word32_and(Self::machine(this)),
-                TFGraph::new_node_node_operator_node(
+                TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     MachineOperatorBuilder::int32_sub(Self::machine(this)),
                     zero,
@@ -17624,60 +17706,57 @@ impl SimplifiedLowering {
                 msk,
             ),
         );
-        let if_false2 = TFGraph::new_node_operator_node(
+        let if_false2 = TFGraph::new_node_with_node(
             Self::graph(this),
             CommonOperatorBuilder::if_false(Self::common(this)),
             branch2,
         );
-        let false2 = TFGraph::new_node_node_operator_node(
+        let false2 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::word32_and(Self::machine(this)),
             lhs,
             msk,
         );
-        if_false1 = TFGraph::new_node_node_operator_node(Self::graph(this), merge_op, if_true2, if_false2);
-        let false1 = TFGraph::new_node_node_node_operator_3(Self::graph(this), phi_op, true2, false2, if_false1);
-        if_true0 = TFGraph::new_node_node_operator_node(Self::graph(this), merge_op, if_true1, if_false1);
-        let true0 = TFGraph::new_node_node_node_operator_3(Self::graph(this), phi_op, true1, false1, if_true0);
-        let mut if_false0 = TFGraph::new_node_operator_node(
+        if_false1 = TFGraph::new_node_with_2_nodes(Self::graph(this), merge_op, if_true2, if_false2);
+        let false1 = TFGraph::new_node_with_3_nodes(Self::graph(this), phi_op, true2, false2, if_false1);
+        if_true0 = TFGraph::new_node_with_2_nodes(Self::graph(this), merge_op, if_true1, if_false1);
+        let true0 = TFGraph::new_node_with_3_nodes(Self::graph(this), phi_op, true1, false1, if_true0);
+        let mut if_false0 = TFGraph::new_node_with_node(
             Self::graph(this),
             CommonOperatorBuilder::if_false(Self::common(this)),
             branch0,
         );
-        let check1 = TFGraph::new_node_node_operator_node(
+        let check1 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::int32_less_than(Self::machine(this)),
             rhs,
             minus_one,
         );
-        let branch1 = TFGraph::new_node_node_operator_node(
+        let branch1 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::branch(Self::common(this), BranchHint::True, BranchSemantics::Machine),
             check1,
             if_false0,
         );
-        let if_true1 = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch1,
-        );
-        let true1 = TFGraph::new_node_node_node_operator_3(
+        let if_true1 =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch1);
+        let true1 = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             MachineOperatorBuilder::int32_mod(Self::machine(this)),
             lhs,
             rhs,
             if_true1,
         );
-        let mut if_false1 = TFGraph::new_node_operator_node(
+        let mut if_false1 = TFGraph::new_node_with_node(
             Self::graph(this),
             CommonOperatorBuilder::if_false(Self::common(this)),
             branch1,
         );
         let false1 = zero;
-        if_false0 = TFGraph::new_node_node_operator_node(Self::graph(this), merge_op, if_true1, if_false1);
-        let false0 = TFGraph::new_node_node_node_operator_3(Self::graph(this), phi_op, true1, false1, if_false0);
-        let merge0 = TFGraph::new_node_node_operator_node(Self::graph(this), merge_op, if_true0, if_false0);
-        TFGraph::new_node_node_node_operator_3(Self::graph(this), phi_op, true0, false0, merge0)
+        if_false0 = TFGraph::new_node_with_2_nodes(Self::graph(this), merge_op, if_true1, if_false1);
+        let false0 = TFGraph::new_node_with_3_nodes(Self::graph(this), phi_op, true1, false1, if_false0);
+        let merge0 = TFGraph::new_node_with_2_nodes(Self::graph(this), merge_op, if_true0, if_false0);
+        TFGraph::new_node_with_3_nodes(Self::graph(this), phi_op, true0, false0, merge0)
     }
 
     pub unsafe fn int32_sign(this: *mut Self, node: *mut Node) -> *mut Node {
@@ -17685,7 +17764,7 @@ impl SimplifiedLowering {
         let zero = MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, 0);
         let one = MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, 1);
         let input = Node::input_at(node, 0);
-        TFGraph::new_node_node_node_operator_3(
+        TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             CommonOperatorBuilder::select(
                 Self::common(this),
@@ -17693,14 +17772,14 @@ impl SimplifiedLowering {
                 BranchHint::None,
                 BranchSemantics::Unspecified,
             ),
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::int32_less_than(Self::machine(this)),
                 input,
                 zero,
             ),
             minus_one,
-            TFGraph::new_node_node_node_operator_3(
+            TFGraph::new_node_with_3_nodes(
                 Self::graph(this),
                 CommonOperatorBuilder::select(
                     Self::common(this),
@@ -17708,7 +17787,7 @@ impl SimplifiedLowering {
                     BranchHint::None,
                     BranchSemantics::Unspecified,
                 ),
-                TFGraph::new_node_node_operator_node(
+                TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     MachineOperatorBuilder::int32_less_than(Self::machine(this)),
                     zero,
@@ -17730,7 +17809,7 @@ impl SimplifiedLowering {
         } else if MachineOperatorBuilder::uint32_div_is_safe(Self::machine(this))
             || (*Uint32BinopMatcher::right(m)).base.has_resolved_value_2()
         {
-            return TFGraph::new_node_node_node_operator_3(
+            return TFGraph::new_node_with_3_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::uint32_div(Self::machine(this)),
                 lhs,
@@ -17738,7 +17817,7 @@ impl SimplifiedLowering {
                 TFGraph::start(Self::graph(this)),
             );
         }
-        let check = TFGraph::new_node_node_operator_node(
+        let check = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::word32_equal(Self::machine(this)),
             rhs,
@@ -17746,7 +17825,7 @@ impl SimplifiedLowering {
         );
         let mut d =
             Diamond::new(Self::graph(this), Self::common(this), check, BranchHint::False, BranchSemantics::Machine);
-        let div = TFGraph::new_node_node_node_operator_3(
+        let div = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             MachineOperatorBuilder::uint32_div(Self::machine(this)),
             lhs,
@@ -17765,7 +17844,7 @@ impl SimplifiedLowering {
         if Uint32Matcher::is(Uint32BinopMatcher::right(m), &0) {
             return zero;
         } else if (*Uint32BinopMatcher::right(m)).base.has_resolved_value_2() {
-            return TFGraph::new_node_node_node_operator_3(
+            return TFGraph::new_node_with_3_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::uint32_mod(Self::machine(this)),
                 lhs,
@@ -17789,80 +17868,75 @@ impl SimplifiedLowering {
         // readability with nested diamonds.
         let merge_op = CommonOperatorBuilder::merge(Self::common(this), 2);
         let phi_op = CommonOperatorBuilder::phi(Self::common(this), MachineRepresentation::Word32, 2);
-        let check0 = TFGraph::new_node_node_operator_node(
+        let check0 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::word32_equal(Self::machine(this)),
             rhs,
             zero,
         );
-        let branch0 = TFGraph::new_node_node_operator_node(
+        let branch0 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::branch(Self::common(this), BranchHint::False, BranchSemantics::Machine),
             check0,
             TFGraph::start(Self::graph(this)),
         );
-        let if_true0 = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch0,
-        );
+        let if_true0 =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch0);
         let true0 = zero;
-        let mut if_false0 = TFGraph::new_node_operator_node(
+        let mut if_false0 = TFGraph::new_node_with_node(
             Self::graph(this),
             CommonOperatorBuilder::if_false(Self::common(this)),
             branch0,
         );
-        let msk = TFGraph::new_node_node_operator_node(
+        let msk = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::int32_add(Self::machine(this)),
             rhs,
             minus_one,
         );
-        let check1 = TFGraph::new_node_node_operator_node(
+        let check1 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::word32_and(Self::machine(this)),
             rhs,
             msk,
         );
-        let branch1 = TFGraph::new_node_node_operator_node(
+        let branch1 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::branch(Self::common(this), BranchHint::None, BranchSemantics::Machine),
             check1,
             if_false0,
         );
-        let if_true1 = TFGraph::new_node_operator_node(
-            Self::graph(this),
-            CommonOperatorBuilder::if_true(Self::common(this)),
-            branch1,
-        );
-        let true1 = TFGraph::new_node_node_node_operator_3(
+        let if_true1 =
+            TFGraph::new_node_with_node(Self::graph(this), CommonOperatorBuilder::if_true(Self::common(this)), branch1);
+        let true1 = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             MachineOperatorBuilder::uint32_mod(Self::machine(this)),
             lhs,
             rhs,
             if_true1,
         );
-        let if_false1 = TFGraph::new_node_operator_node(
+        let if_false1 = TFGraph::new_node_with_node(
             Self::graph(this),
             CommonOperatorBuilder::if_false(Self::common(this)),
             branch1,
         );
-        let false1 = TFGraph::new_node_node_operator_node(
+        let false1 = TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             MachineOperatorBuilder::word32_and(Self::machine(this)),
             lhs,
             msk,
         );
-        if_false0 = TFGraph::new_node_node_operator_node(Self::graph(this), merge_op, if_true1, if_false1);
-        let false0 = TFGraph::new_node_node_node_operator_3(Self::graph(this), phi_op, true1, false1, if_false0);
-        let merge0 = TFGraph::new_node_node_operator_node(Self::graph(this), merge_op, if_true0, if_false0);
-        TFGraph::new_node_node_node_operator_3(Self::graph(this), phi_op, true0, false0, merge0)
+        if_false0 = TFGraph::new_node_with_2_nodes(Self::graph(this), merge_op, if_true1, if_false1);
+        let false0 = TFGraph::new_node_with_3_nodes(Self::graph(this), phi_op, true1, false1, if_false0);
+        let merge0 = TFGraph::new_node_with_2_nodes(Self::graph(this), merge_op, if_true0, if_false0);
+        TFGraph::new_node_with_3_nodes(Self::graph(this), phi_op, true0, false0, merge0)
     }
 
     pub unsafe fn do_max(this: *mut Self, node: *mut Node, op: *const Operator, rep: MachineRepresentation) {
         let lhs = Node::input_at(node, 0);
         let rhs = Node::input_at(node, 1);
-        Node::replace_input(node, 0, TFGraph::new_node_node_operator_node(Self::graph(this), op, lhs, rhs));
+        Node::replace_input(node, 0, TFGraph::new_node_with_2_nodes(Self::graph(this), op, lhs, rhs));
+        rt::dcheck!(rhs == Node::input_at(node, 1));
         Node::append_input(node, TFGraph::zone(Self::graph(this)), lhs);
         Self::change_op(
             this,
@@ -17878,8 +17952,10 @@ impl SimplifiedLowering {
             node,
             TFGraph::zone(Self::graph(this)),
             0,
-            TFGraph::new_node_node_operator_node(Self::graph(this), op, lhs, rhs),
+            TFGraph::new_node_with_2_nodes(Self::graph(this), op, lhs, rhs),
         );
+        rt::dcheck!(lhs == Node::input_at(node, 1));
+        rt::dcheck!(rhs == Node::input_at(node, 2));
         Self::change_op(
             this,
             node,
@@ -17891,7 +17967,7 @@ impl SimplifiedLowering {
         let input = Node::input_at(node, 0);
         let zero = MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, 0);
         let op = MachineOperatorBuilder::word32_equal(Self::machine(this));
-        Node::replace_input(node, 0, TFGraph::new_node_node_operator_node(Self::graph(this), op, input, zero));
+        Node::replace_input(node, 0, TFGraph::new_node_with_2_nodes(Self::graph(this), op, input, zero));
         Node::append_input(node, TFGraph::zone(Self::graph(this)), zero);
         Self::change_op(this, node, op);
     }
@@ -17901,7 +17977,7 @@ impl SimplifiedLowering {
         Node::replace_input(
             node,
             0,
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::float64_equal(Self::machine(this)),
                 input,
@@ -17922,7 +17998,7 @@ impl SimplifiedLowering {
         Node::append_input(
             node,
             TFGraph::zone(Self::graph(this)),
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 Self::graph(this),
                 MachineOperatorBuilder::float64_abs(Self::machine(this)),
                 input,
@@ -17938,7 +18014,7 @@ impl SimplifiedLowering {
         Node::replace_input(
             node,
             0,
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::float64_less_than(Self::machine(this)),
                 min,
@@ -17948,7 +18024,7 @@ impl SimplifiedLowering {
         Node::append_input(
             node,
             TFGraph::zone(Self::graph(this)),
-            TFGraph::new_node_node_node_operator_3(
+            TFGraph::new_node_with_3_nodes(
                 Self::graph(this),
                 CommonOperatorBuilder::select(
                     Self::common(this),
@@ -17956,7 +18032,7 @@ impl SimplifiedLowering {
                     BranchHint::None,
                     BranchSemantics::Unspecified,
                 ),
-                TFGraph::new_node_node_operator_node(
+                TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     MachineOperatorBuilder::float64_less_than(Self::machine(this)),
                     input,
@@ -17986,7 +18062,7 @@ impl SimplifiedLowering {
         Node::replace_input(
             node,
             0,
-            TFGraph::new_node_node_node_operator_3(
+            TFGraph::new_node_with_3_nodes(
                 Self::graph(this),
                 CommonOperatorBuilder::select(
                     Self::common(this),
@@ -17994,13 +18070,13 @@ impl SimplifiedLowering {
                     BranchHint::None,
                     BranchSemantics::Unspecified,
                 ),
-                TFGraph::new_node_node_operator_node(
+                TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     MachineOperatorBuilder::float64_less_than(Self::machine(this)),
                     min,
                     input,
                 ),
-                TFGraph::new_node_node_node_operator_3(
+                TFGraph::new_node_with_3_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::select(
                         Self::common(this),
@@ -18008,7 +18084,7 @@ impl SimplifiedLowering {
                         BranchHint::None,
                         BranchSemantics::Unspecified,
                     ),
-                    TFGraph::new_node_node_operator_node(
+                    TFGraph::new_node_with_2_nodes(
                         Self::graph(this),
                         MachineOperatorBuilder::float64_less_than(Self::machine(this)),
                         input,
@@ -18030,7 +18106,7 @@ impl SimplifiedLowering {
         Node::replace_input(
             node,
             0,
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::int32_less_than_or_equal(Self::machine(this)),
                 input,
@@ -18040,7 +18116,7 @@ impl SimplifiedLowering {
         Node::append_input(
             node,
             TFGraph::zone(Self::graph(this)),
-            TFGraph::new_node_node_node_operator_3(
+            TFGraph::new_node_with_3_nodes(
                 Self::graph(this),
                 CommonOperatorBuilder::select(
                     Self::common(this),
@@ -18048,7 +18124,7 @@ impl SimplifiedLowering {
                     BranchHint::None,
                     BranchSemantics::Unspecified,
                 ),
-                TFGraph::new_node_node_operator_node(
+                TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     MachineOperatorBuilder::int32_less_than(Self::machine(this)),
                     input,
@@ -18077,7 +18153,7 @@ impl SimplifiedLowering {
         Node::replace_input(
             node,
             0,
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 MachineOperatorBuilder::uint32_less_than_or_equal(Self::machine(this)),
                 input,
@@ -18101,12 +18177,9 @@ impl SimplifiedLowering {
     pub unsafe fn to_number_code(this: *mut Self) -> *mut Node {
         if !(*this).to_number_code.is_set() {
             let callable = Builtins::CallableFor(Self::isolate(this), builtin::ToNumber);
-            SetOncePointer::<Node, *mut Node>::set(
+            SetOncePointer::set(
                 &raw mut (*this).to_number_code,
-                JSGraph::heap_constant_no_hole(
-                    Self::jsgraph(this),
-                    Handle::<HeapObject>::from_handle::<Code>(callable.code()),
-                ),
+                JSGraph::heap_constant_no_hole(Self::jsgraph(this), Handle::from_handle(callable.code())),
             );
         }
         (*this).to_number_code.get()
@@ -18115,12 +18188,9 @@ impl SimplifiedLowering {
     pub unsafe fn to_number_convert_bigint_code(this: *mut Self) -> *mut Node {
         if !(*this).to_number_convert_big_int_code.is_set() {
             let callable = Builtins::CallableFor(Self::isolate(this), builtin::ToNumberConvertBigInt);
-            SetOncePointer::<Node, *mut Node>::set(
+            SetOncePointer::set(
                 &raw mut (*this).to_number_convert_big_int_code,
-                JSGraph::heap_constant_no_hole(
-                    Self::jsgraph(this),
-                    Handle::<HeapObject>::from_handle::<Code>(callable.code()),
-                ),
+                JSGraph::heap_constant_no_hole(Self::jsgraph(this), Handle::from_handle(callable.code())),
             );
         }
         (*this).to_number_convert_big_int_code.get()
@@ -18129,12 +18199,9 @@ impl SimplifiedLowering {
     pub unsafe fn to_numeric_code(this: *mut Self) -> *mut Node {
         if !(*this).to_numeric_code.is_set() {
             let callable = Builtins::CallableFor(Self::isolate(this), builtin::ToNumeric);
-            SetOncePointer::<Node, *mut Node>::set(
+            SetOncePointer::set(
                 &raw mut (*this).to_numeric_code,
-                JSGraph::heap_constant_no_hole(
-                    Self::jsgraph(this),
-                    Handle::<HeapObject>::from_handle::<Code>(callable.code()),
-                ),
+                JSGraph::heap_constant_no_hole(Self::jsgraph(this), Handle::from_handle(callable.code())),
             );
         }
         (*this).to_numeric_code.get()
@@ -18153,7 +18220,7 @@ impl SimplifiedLowering {
                 <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
                 StubCallMode::CallCodeObject,
             );
-            <SetOncePointer<Operator>>::set(
+            SetOncePointer::set(
                 &raw mut (*this).to_number_operator,
                 CommonOperatorBuilder::call(Self::common(this), call_descriptor),
             );
@@ -18174,7 +18241,7 @@ impl SimplifiedLowering {
                 <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
                 StubCallMode::CallCodeObject,
             );
-            <SetOncePointer<Operator>>::set(
+            SetOncePointer::set(
                 &raw mut (*this).to_number_convert_big_int_operator,
                 CommonOperatorBuilder::call(Self::common(this), call_descriptor),
             );
@@ -18195,7 +18262,7 @@ impl SimplifiedLowering {
                 <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
                 StubCallMode::CallCodeObject,
             );
-            <SetOncePointer<Operator>>::set(
+            SetOncePointer::set(
                 &raw mut (*this).to_numeric_operator,
                 CommonOperatorBuilder::call(Self::common(this), call_descriptor),
             );

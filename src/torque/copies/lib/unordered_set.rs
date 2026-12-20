@@ -11,7 +11,8 @@
 
 use crate::lib::functional::equal_to;
 use crate::lib::hash_table::{
-    HashTableBlockBlock, HashTableMacro, __hash_const_iterator, __hash_node, __hash_table, ne_hash_const_iterator,
+    HashTableBlockBlock, HashTableClassType, __hash_const_iterator, __hash_iterator, __hash_node, __hash_table,
+    ne_hash_const_iterator,
 };
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::{HashBasicString, string};
@@ -19,61 +20,53 @@ use crate::lib::unordered_set::{
     UnorderedSetBlock, UnorderedSetBuiltinPointerType, UnorderedSetClassType, UnorderedSetMacro, UnorderedSetString,
     UnorderedSetUnionType,
 };
+use crate::lib::utility::PairClassTypeHashConstIterator;
 use crate::src::torque::cfg::Block;
-use crate::src::torque::declarable::Macro;
+use crate::src::torque::types::ClassType;
 
-impl UnorderedSetMacro {
+impl UnorderedSetClassType {
     #[inline]
-    pub unsafe fn erase_k_macro(this: *mut Self, __k: *const *const Macro) -> usize {
-        HashTableMacro::__erase_unique_macro(&raw mut (*this).__table, __k)
+    pub unsafe fn insert_class_type(this: *mut Self, __x: *mut *const ClassType) -> PairClassTypeHashConstIterator {
+        PairClassTypeHashConstIterator::from_pair::<__hash_iterator<*mut __hash_node<*const ClassType, *const ClassType>>>(
+            HashTableClassType::__emplace_unique_class_type(&raw mut (*this).__table, __x),
+        )
     }
 }
 
 impl UnorderedSetBlock {
     #[inline]
-    pub unsafe fn erase_k_block(this: *mut Self, __k: *const *mut Block) -> usize {
-        HashTableBlockBlock::__erase_unique_block(&raw mut (*this).__table, __k)
-    }
-
-    #[inline]
     pub unsafe fn find_mut_block(
         this: *mut Self,
         __k: *const *mut Block,
     ) -> __hash_const_iterator<*mut __hash_node<*mut Block, *mut Block>> {
-        __hash_const_iterator::<*mut __hash_node<*mut Block, *mut Block>>::from___hash_node(
-            HashTableBlockBlock::find_mut_block(&raw mut (*this).__table, __k),
-        )
+        __hash_const_iterator::from___hash_node(HashTableBlockBlock::find_mut_3(&raw mut (*this).__table, __k))
     }
 }
 
 impl UnorderedSetString {
     #[inline]
-    pub unsafe fn find_string(
+    pub unsafe fn find(
         this: *const Self,
         __k: *const string,
     ) -> __hash_const_iterator<*mut __hash_node<string, string>> {
-        <__hash_table<string, HashBasicString, equal_to<string>>>::find(&raw const (*this).__table, __k)
+        <__hash_table<string, HashBasicString, equal_to<string>>>::find_string(&raw const (*this).__table, __k)
     }
 
     #[inline]
     pub unsafe fn contains_string(this: *const Self, __k: *const string) -> bool {
-        ne_hash_const_iterator::<string, string>(Self::find_string(this, __k), Self::end(this))
+        ne_hash_const_iterator::<string, string>(Self::find(this, __k), Self::end(this))
     }
 
     pub unsafe fn construct(this: *mut Self, __il: initializer_list<string>) {
-        (*this).__table = <__hash_table<string, HashBasicString, equal_to<string>>>::new_2();
+        (*this).__table = __hash_table::new_2();
 
-        Self::insert_copy_with_last_string(this, __il.begin(), __il.end());
+        Self::insert_copy_with_last(this, __il.begin(), __il.end());
     }
 
     #[inline]
-    pub unsafe fn insert_copy_with_last_string(this: *mut Self, mut __first: *const string, __last: *const string) {
+    pub unsafe fn insert_copy_with_last(this: *mut Self, mut __first: *const string, __last: *const string) {
         while __first != __last {
-            <__hash_table<string, HashBasicString, equal_to<string>>>::__emplace_unique_5::<
-                *const string,
-                *const string,
-                string,
-            >(&raw mut (*this).__table, __first);
+            __hash_table::__emplace_unique::<*const string, _, string>(&raw mut (*this).__table, __first);
             __first = __first.add(1);
         }
     }

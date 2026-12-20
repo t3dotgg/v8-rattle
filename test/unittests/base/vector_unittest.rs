@@ -4,6 +4,8 @@
 //
 // From test/unittests/base/vector-unittest.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::array::array;
 use crate::lib::fwd::DYNAMIC_EXTENT;
 use crate::lib::memory::{
@@ -27,7 +29,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     ElementsAreArrayMatcher, ElementsAreMatcher, PredicateFormatterFromMatcher, PredicateFormatterFromMatcherI32,
-    elements_are, make_predicate_formatter_from_matcher, make_predicate_formatter_from_matcher_2,
+    elements_are_with_2_matchers, make_predicate_formatter_from_matcher, make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_true_2,
@@ -35,6 +37,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
@@ -55,7 +58,7 @@ impl VectorTestFactoriesTest {
         let mut vec = one_byte_vector(c"foo".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(&raw mut gtest_ar, c"3u".as_ptr(), c"vec.size()".as_ptr(), &3, &vec.size());
+            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"3u".as_ptr(), c"vec.size()".as_ptr(), &3, &vec.size());
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -101,10 +104,10 @@ impl VectorTestFactoriesTest {
                 }
             }
         }
-        let char_vec = array_vector_const::<i8, 4>(rt::literal(b"foo\0"));
+        let char_vec = array_vector_const(rt::literal(b"foo\0"));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"4u".as_ptr(),
                 c"char_vec.size()".as_ptr(),
@@ -159,7 +162,7 @@ impl VectorTestFactoriesTest {
         vec = one_byte_vector(b"foo\0\0\0".as_ptr() as *const i8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(&raw mut gtest_ar, c"3u".as_ptr(), c"vec.size()".as_ptr(), &3, &vec.size());
+            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"3u".as_ptr(), c"vec.size()".as_ptr(), &3, &vec.size());
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -208,7 +211,7 @@ impl VectorTestFactoriesTest {
         vec = one_byte_vector(rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(&raw mut gtest_ar, c"0u".as_ptr(), c"vec.size()".as_ptr(), &0, &vec.size());
+            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), c"vec.size()".as_ptr(), &0, &vec.size());
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -230,7 +233,7 @@ impl VectorTestFactoriesTest {
         vec = one_byte_vector(b"\0\0".as_ptr() as *const i8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(&raw mut gtest_ar, c"0u".as_ptr(), c"vec.size()".as_ptr(), &0, &vec.size());
+            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), c"vec.size()".as_ptr(), &0, &vec.size());
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -249,10 +252,10 @@ impl VectorTestFactoriesTest {
                 }
             }
         }
-        vec = static_one_byte_vector::<6>(rt::literal(b"foo\0\0\0"));
+        vec = static_one_byte_vector(rt::literal(b"foo\0\0\0"));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(&raw mut gtest_ar, c"5u".as_ptr(), c"vec.size()".as_ptr(), &5, &vec.size());
+            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"5u".as_ptr(), c"vec.size()".as_ptr(), &5, &vec.size());
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -306,12 +309,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Factories".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/vector-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -329,12 +332,10 @@ pub unsafe fn start_test_info() {
                 14,
             ),
             UniquePtrVectorTestFactoriesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<VectorTestFactoriesTest>,
-                    UniquePtrVectorTestFactoriesTest,
-                >(
-                    TestFactoryImpl::<VectorTestFactoriesTest>::new_vector_test_factories_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrVectorTestFactoriesTest>(TestFactoryImpl::<
+                    VectorTestFactoriesTest,
+                >::new_vector_test_factories_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -366,7 +367,7 @@ pub struct VectorTestFactoriesTestVtable {
 pub static VECTOR_TEST_FACTORIES_TEST_VTABLE: rt::Const<(rt::VTable<VectorTestFactoriesTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VectorTestFactoriesTestVtable {
             destroy: VectorTestFactoriesTest::destroy,
             delete: |p0| unsafe {
@@ -390,16 +391,10 @@ pub struct VectorTestEqualsTest {
 impl VectorTestEqualsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let foo1 = vector_of_with_size::<*const i8, ConstVector<i8>>(c"foo".as_ptr(), 3);
-        let mut foo2 = array_vector_const::<i8, 5>(rt::literal(b"ffoo\0")).add(1);
+        let mut foo2 = array_vector_const(rt::literal(b"ffoo\0")).add(1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"4u".as_ptr(),
-                c"foo2.size()".as_ptr(),
-                &4,
-                &foo2.size(),
-            );
+            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"4u".as_ptr(), c"foo2.size()".as_ptr(), &4, &foo2.size());
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -449,7 +444,7 @@ impl VectorTestEqualsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ConstVector<i8>, ConstVector<i8>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"foo1".as_ptr(),
                 c"foo2".as_ptr(),
@@ -478,10 +473,10 @@ impl VectorTestEqualsTest {
         let mut arr1: [i8; 3] = [b'a' as i8, b'b' as i8, b'c' as i8];
         let mut arr2: [i8; 3] = [b'a' as i8, b'b' as i8, b'c' as i8];
         let mut arr3: [i8; 3] = [b'a' as i8, b'b' as i8, b'd' as i8];
-        let vec1_char = array_vector::<i8, 3>(&raw mut arr1);
-        let vec1_const_char = vec1_char.to_i8_vector();
-        let vec2_char = array_vector::<i8, 3>(&raw mut arr2);
-        let vec3_char = array_vector::<i8, 3>(&raw mut arr3);
+        let vec1_char = array_vector(&raw mut arr1);
+        let vec1_const_char = vec1_char.to_vector();
+        let vec2_char = array_vector(&raw mut arr2);
+        let vec3_char = array_vector(&raw mut arr3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_i8_ptr_i8(
@@ -515,7 +510,7 @@ impl VectorTestEqualsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(vec1_char.eq_as(vec1_const_char)),
+                    assertion_result: AssertionResult::from_bool_2(vec1_char.eq_as(vec1_const_char)),
                     expected_result: true
                 }
             );
@@ -531,7 +526,7 @@ impl VectorTestEqualsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/vector-unittest.cc"),
                         59,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -550,7 +545,7 @@ impl VectorTestEqualsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(vec1_char.eq(vec2_char)),
+                    assertion_result: AssertionResult::from_bool_2(vec1_char.eq(vec2_char)),
                     expected_result: true
                 }
             );
@@ -566,7 +561,7 @@ impl VectorTestEqualsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/vector-unittest.cc"),
                         60,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -585,7 +580,7 @@ impl VectorTestEqualsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(vec2_char.eq_as(vec1_const_char)),
+                    assertion_result: AssertionResult::from_bool_2(vec2_char.eq_as(vec1_const_char)),
                     expected_result: true
                 }
             );
@@ -601,7 +596,7 @@ impl VectorTestEqualsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/vector-unittest.cc"),
                         61,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -620,7 +615,7 @@ impl VectorTestEqualsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!vec3_char.eq_as(vec1_const_char)),
+                    assertion_result: AssertionResult::from_bool_2(!vec3_char.eq_as(vec1_const_char)),
                     expected_result: true
                 }
             );
@@ -636,7 +631,7 @@ impl VectorTestEqualsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/vector-unittest.cc"),
                         62,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -655,7 +650,7 @@ impl VectorTestEqualsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!vec3_char.eq(vec2_char)),
+                    assertion_result: AssertionResult::from_bool_2(!vec3_char.eq(vec2_char)),
                     expected_result: true
                 }
             );
@@ -671,7 +666,7 @@ impl VectorTestEqualsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/vector-unittest.cc"),
                         63,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -690,7 +685,7 @@ impl VectorTestEqualsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!vec3_char.eq_as(vec1_const_char)),
+                    assertion_result: AssertionResult::from_bool_2(!vec3_char.eq_as(vec1_const_char)),
                     expected_result: true
                 }
             );
@@ -706,7 +701,7 @@ impl VectorTestEqualsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/vector-unittest.cc"),
                         64,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -729,12 +724,12 @@ pub static VECTOR_TEST_EQUALS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late
 pub unsafe fn start_vector_test_equals_test_test_info() {
     *VECTOR_TEST_EQUALS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Equals".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/vector-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -752,7 +747,7 @@ pub unsafe fn start_vector_test_equals_test_test_info() {
                 39,
             ),
             UniquePtrVectorTestEqualsTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<VectorTestEqualsTest>, UniquePtrVectorTestEqualsTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrVectorTestEqualsTest>(
                     TestFactoryImpl::<VectorTestEqualsTest>::new_vector_test_equals_test(),
                 ))
                 .0,
@@ -787,7 +782,7 @@ pub struct VectorTestEqualsTestVtable {
 pub static VECTOR_TEST_EQUALS_TEST_VTABLE: rt::Const<(rt::VTable<VectorTestEqualsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VectorTestEqualsTestVtable {
             destroy: VectorTestEqualsTest::destroy,
             delete: |p0| unsafe {
@@ -822,6 +817,7 @@ impl VectorTestConstexprFactoriesTest {
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<i32>>::call::<
                     ConstVector<i32>,
                     ElementsAreArrayMatcher<i32>,
+                    (),
                     0,
                     (),
                 >(&raw mut gtest_ar, t_2.live(), c"kVec1".as_ptr(), TEST_BODY_VEC1.p());
@@ -849,14 +845,12 @@ impl VectorTestConstexprFactoriesTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                 ConstVector<i32>,
                 ElementsAreMatcher<TupleI32I32>,
+                Matcher<*const i32, i32>,
                 2,
-                (),
+                i32,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(elements_are::<
-                    i32,
-                    TupleI32I32,
-                >(4, 11)),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<_, TupleI32I32>(4, 11)),
                 c"kVec2".as_ptr(),
                 TEST_BODY_VEC2.p(),
             );
@@ -886,12 +880,12 @@ pub static VECTOR_TEST_CONSTEXPR_FACTORIES_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_vector_test_constexpr_factories_test_test_info() {
     *VECTOR_TEST_CONSTEXPR_FACTORIES_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ConstexprFactories".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/vector-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -909,10 +903,7 @@ pub unsafe fn start_vector_test_constexpr_factories_test_test_info() {
                 68,
             ),
             UniquePtrVectorTestConstexprFactoriesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<VectorTestConstexprFactoriesTest>,
-                    UniquePtrVectorTestConstexprFactoriesTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrVectorTestConstexprFactoriesTest>(
                     TestFactoryImpl::<VectorTestConstexprFactoriesTest>::new_vector_test_constexpr_factories_test(),
                 ))
                 .0,
@@ -927,16 +918,12 @@ pub static TEST_BODY_VEC1: rt::Const<ConstVector<i32>> = rt::Const::new(ConstVec
     span: span::<i32, *const i32> {
         __data: TEST_BODY_INIT1.p() as *const i32,
         __size: rt::len(TEST_BODY_INIT1.p()),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 });
 
 pub static TEST_BODY_VEC2: rt::Const<ConstVector<i32>> = rt::Const::new(ConstVector::<i32> {
-    span: span::<i32, *const i32> {
-        __data: TEST_BODY_INIT1.p() as *const i32,
-        __size: 2,
-        _of: std::marker::PhantomData,
-    },
+    span: span::<i32, *const i32> { __data: TEST_BODY_INIT1.p() as *const i32, __size: 2, _of: PhantomData },
 });
 
 impl VectorTestConstexprFactoriesTest {
@@ -966,7 +953,7 @@ pub static VECTOR_TEST_CONSTEXPR_FACTORIES_TEST_VTABLE: rt::Const<(
     rt::VTable<VectorTestConstexprFactoriesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VectorTestConstexprFactoriesTestVtable {
         destroy: VectorTestConstexprFactoriesTest::destroy,
         delete: |p0| unsafe {
@@ -990,13 +977,13 @@ impl VectorTestSpanConversionTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut arr: [i32; 3] = [1, 2, 3];
         let static_span = <span_2<i32, 3>>::new(&raw mut arr);
-        let dynamic_span = <span<i32>>::from_arr::<3>(&raw mut arr);
+        let dynamic_span = <span<i32>>::from_arr(&raw mut arr);
         let vec_from_static = Vector::<i32>::from_span_i32(static_span);
-        let vec_from_dynamic = Vector::<i32>::from_span(dynamic_span);
-        let const_vec_from_mutable_span = ConstVector::<i32>::from_span_2(dynamic_span);
+        let vec_from_dynamic = Vector::from_span(dynamic_span);
+        let const_vec_from_mutable_span = ConstVector::from_span_2(dynamic_span);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Vector<i32>, Vector<i32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"vec_from_static".as_ptr(),
                 c"vec_from_dynamic".as_ptr(),
@@ -1023,7 +1010,7 @@ impl VectorTestSpanConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Vector<i32>, ConstVector<i32>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"vec_from_dynamic".as_ptr(),
                 c"const_vec_from_mutable_span".as_ptr(),
@@ -1048,16 +1035,16 @@ impl VectorTestSpanConversionTest {
                 }
             }
         }
-        let span_from_vec = <span<i32>>::from_r(vec_from_dynamic);
-        let const_span_from_vec = span::<i32, *const i32>::from_r(vec_from_dynamic);
-        let explicit_span_from_vec = <span<i32>>::from_r(vec_from_dynamic);
-        let explicit_const_span_from_vec = span::<i32, *const i32>::from_r(vec_from_dynamic);
-        let s = <span<i32>>::from_r(vec_from_dynamic);
-        let const_vec_of_mutable = Vector::<i32>::from_span(dynamic_span);
-        let span_from_const_vec = <span<i32>>::from_r(const_vec_of_mutable);
+        let span_from_vec = <span<i32>>::from_value(vec_from_dynamic);
+        let const_span_from_vec = span::<i32, *const i32>::from_value(vec_from_dynamic);
+        let explicit_span_from_vec = <span<i32>>::from_value(vec_from_dynamic);
+        let explicit_const_span_from_vec = span::<i32, *const i32>::from_value(vec_from_dynamic);
+        let s = <span<i32>>::from_value(vec_from_dynamic);
+        let const_vec_of_mutable = Vector::from_span(dynamic_span);
+        let span_from_const_vec = <span<i32>>::from_value(const_vec_of_mutable);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut i32, [i32; 3]>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"span_from_vec.data()".as_ptr(),
                 c"arr".as_ptr(),
@@ -1084,7 +1071,7 @@ impl VectorTestSpanConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"span_from_vec.size()".as_ptr(),
                 c"3u".as_ptr(),
@@ -1111,7 +1098,7 @@ impl VectorTestSpanConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const i32, [i32; 3]>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"const_span_from_vec.data()".as_ptr(),
                 c"arr".as_ptr(),
@@ -1138,7 +1125,7 @@ impl VectorTestSpanConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"const_span_from_vec.size()".as_ptr(),
                 c"3u".as_ptr(),
@@ -1165,7 +1152,7 @@ impl VectorTestSpanConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut i32, [i32; 3]>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"explicit_span_from_vec.data()".as_ptr(),
                 c"arr".as_ptr(),
@@ -1192,7 +1179,7 @@ impl VectorTestSpanConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"explicit_span_from_vec.size()".as_ptr(),
                 c"3u".as_ptr(),
@@ -1219,7 +1206,7 @@ impl VectorTestSpanConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const i32, [i32; 3]>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"explicit_const_span_from_vec.data()".as_ptr(),
                 c"arr".as_ptr(),
@@ -1246,7 +1233,7 @@ impl VectorTestSpanConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"explicit_const_span_from_vec.size()".as_ptr(),
                 c"3u".as_ptr(),
@@ -1273,13 +1260,7 @@ impl VectorTestSpanConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut i32, [i32; 3]>(
-                &raw mut gtest_ar,
-                c"s.data()".as_ptr(),
-                c"arr".as_ptr(),
-                &s.data(),
-                &raw const arr,
-            );
+            EqHelper::compare(&raw mut gtest_ar, c"s.data()".as_ptr(), c"arr".as_ptr(), &s.data(), &raw const arr);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1300,7 +1281,7 @@ impl VectorTestSpanConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(&raw mut gtest_ar, c"s.size()".as_ptr(), c"3u".as_ptr(), &s.size(), &3);
+            EqHelper::compare::<_, u32>(&raw mut gtest_ar, c"s.size()".as_ptr(), c"3u".as_ptr(), &s.size(), &3);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1321,7 +1302,7 @@ impl VectorTestSpanConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut i32, [i32; 3]>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"span_from_const_vec.data()".as_ptr(),
                 c"arr".as_ptr(),
@@ -1348,7 +1329,7 @@ impl VectorTestSpanConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"span_from_const_vec.size()".as_ptr(),
                 c"3u".as_ptr(),
@@ -1381,12 +1362,12 @@ pub static VECTOR_TEST_SPAN_CONVERSION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_vector_test_span_conversion_test_test_info() {
     *VECTOR_TEST_SPAN_CONVERSION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SpanConversion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/vector-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1404,10 +1385,7 @@ pub unsafe fn start_vector_test_span_conversion_test_test_info() {
                 79,
             ),
             UniquePtrVectorTestSpanConversionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<VectorTestSpanConversionTest>,
-                    UniquePtrVectorTestSpanConversionTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrVectorTestSpanConversionTest>(
                     TestFactoryImpl::<VectorTestSpanConversionTest>::new_vector_test_span_conversion_test(),
                 ))
                 .0,
@@ -1441,7 +1419,7 @@ pub struct VectorTestSpanConversionTestVtable {
 pub static VECTOR_TEST_SPAN_CONVERSION_TEST_VTABLE: rt::Const<(rt::VTable<VectorTestSpanConversionTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VectorTestSpanConversionTestVtable {
             destroy: VectorTestSpanConversionTest::destroy,
             delete: |p0| unsafe {
@@ -1468,14 +1446,12 @@ impl VectorTestSpanCompatibleMethodsTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                 ConstVector<i32>,
                 ElementsAreMatcher<TupleI32I32>,
+                Matcher<*const i32, i32>,
                 2,
-                (),
+                i32,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(elements_are::<
-                    i32,
-                    TupleI32I32,
-                >(10, 20)),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<_, TupleI32I32>(10, 20)),
                 c"kFirst2".as_ptr(),
                 TEST_BODY_FIRST2.p(),
             );
@@ -1499,7 +1475,7 @@ impl VectorTestSpanCompatibleMethodsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ConstVector<i32>, ConstVector<i32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"kVec.first(5)".as_ptr(),
                 c"kVec".as_ptr(),
@@ -1528,7 +1504,7 @@ impl VectorTestSpanCompatibleMethodsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool((*TEST_BODY_VEC.p()).first(0).empty()),
+                    assertion_result: AssertionResult::from_bool_2((*TEST_BODY_VEC.p()).first(0).empty()),
                     expected_result: true
                 }
             );
@@ -1544,7 +1520,7 @@ impl VectorTestSpanCompatibleMethodsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/vector-unittest.cc"),
                         127,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1564,14 +1540,12 @@ impl VectorTestSpanCompatibleMethodsTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                 ConstVector<i32>,
                 ElementsAreMatcher<TupleI32I32>,
+                Matcher<*const i32, i32>,
                 2,
-                (),
+                i32,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(elements_are::<
-                    i32,
-                    TupleI32I32,
-                >(40, 50)),
+                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<_, TupleI32I32>(40, 50)),
                 c"kLast2".as_ptr(),
                 TEST_BODY_LAST2.p(),
             );
@@ -1595,7 +1569,7 @@ impl VectorTestSpanCompatibleMethodsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ConstVector<i32>, ConstVector<i32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"kVec.last(5)".as_ptr(),
                 c"kVec".as_ptr(),
@@ -1627,11 +1601,15 @@ impl VectorTestSpanCompatibleMethodsTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcherI32::call::<ConstVector<i32>, ElementsAreMatcher<tuple<i32, i32, i32>>, 3, ()>(
+            PredicateFormatterFromMatcherI32::call::<
+                ConstVector<i32>,
+                ElementsAreMatcher<tuple<i32, i32, i32>>,
+                Matcher<*const i32, i32>,
+                3,
+                i32,
+            >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32, i32, i32>>>(elements_are_i32(
-                    30, 40, 50,
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_i32(30, 40, 50)),
                 c"kSubFrom2".as_ptr(),
                 SUB_FROM2.p(),
             );
@@ -1655,7 +1633,7 @@ impl VectorTestSpanCompatibleMethodsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ConstVector<i32>, ConstVector<i32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"kVec.subspan(0)".as_ptr(),
                 c"kVec".as_ptr(),
@@ -1684,7 +1662,7 @@ impl VectorTestSpanCompatibleMethodsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         (*TEST_BODY_VEC.p()).subspan(5, DYNAMIC_EXTENT).empty()
                     ),
                     expected_result: true
@@ -1702,7 +1680,7 @@ impl VectorTestSpanCompatibleMethodsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/vector-unittest.cc"),
                         143,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1719,11 +1697,15 @@ impl VectorTestSpanCompatibleMethodsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcherI32::call::<ConstVector<i32>, ElementsAreMatcher<tuple<i32, i32, i32>>, 3, ()>(
+            PredicateFormatterFromMatcherI32::call::<
+                ConstVector<i32>,
+                ElementsAreMatcher<tuple<i32, i32, i32>>,
+                Matcher<*const i32, i32>,
+                3,
+                i32,
+            >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32, i32, i32>>>(elements_are_i32(
-                    20, 30, 40,
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_i32(20, 30, 40)),
                 c"kSubMiddle".as_ptr(),
                 SUB_MIDDLE.p(),
             );
@@ -1747,7 +1729,7 @@ impl VectorTestSpanCompatibleMethodsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ConstVector<i32>, ConstVector<i32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"kVec.subspan(0, 5)".as_ptr(),
                 c"kVec".as_ptr(),
@@ -1776,7 +1758,7 @@ impl VectorTestSpanCompatibleMethodsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool((*TEST_BODY_VEC.p()).subspan(2, 0).empty()),
+                    assertion_result: AssertionResult::from_bool_2((*TEST_BODY_VEC.p()).subspan(2, 0).empty()),
                     expected_result: true
                 }
             );
@@ -1792,7 +1774,7 @@ impl VectorTestSpanCompatibleMethodsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/vector-unittest.cc"),
                         151,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1811,7 +1793,7 @@ impl VectorTestSpanCompatibleMethodsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool((*TEST_BODY_VEC.p()).subspan(5, 0).empty()),
+                    assertion_result: AssertionResult::from_bool_2((*TEST_BODY_VEC.p()).subspan(5, 0).empty()),
                     expected_result: true
                 }
             );
@@ -1827,7 +1809,7 @@ impl VectorTestSpanCompatibleMethodsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/vector-unittest.cc"),
                         152,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1846,7 +1828,7 @@ impl VectorTestSpanCompatibleMethodsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Vector::<i32>::new().subspan(0, 0).empty()),
+                    assertion_result: AssertionResult::from_bool_2(Vector::<i32>::new().subspan(0, 0).empty()),
                     expected_result: true
                 }
             );
@@ -1862,7 +1844,7 @@ impl VectorTestSpanCompatibleMethodsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/vector-unittest.cc"),
                         153,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1878,16 +1860,14 @@ impl VectorTestSpanCompatibleMethodsTest {
             }
         }
         let mut mutable_arr: [i32; 3] = [1, 2, 3];
-        let mutable_vec = array_vector::<i32, 3>(&raw mut mutable_arr);
+        let mutable_vec = array_vector(&raw mut mutable_arr);
         *mutable_vec.front() = 100;
         *mutable_vec.back() = 300;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcherI32::call::<Vector<i32>, ElementsAreMatcher<tuple<i32, i32, i32>>, 0, ()>(
+            PredicateFormatterFromMatcherI32::call::<Vector<i32>, ElementsAreMatcher<tuple<i32, i32, i32>>, (), 0, ()>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32, i32, i32>>>(elements_are_i32(
-                    100, 2, 300,
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_i32(100, 2, 300)),
                 c"mutable_vec".as_ptr(),
                 &raw const mutable_vec,
             );
@@ -1914,11 +1894,9 @@ impl VectorTestSpanCompatibleMethodsTest {
         *const_mutable_vec.back() = 30;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcherI32::call::<Vector<i32>, ElementsAreMatcher<tuple<i32, i32, i32>>, 0, ()>(
+            PredicateFormatterFromMatcherI32::call::<Vector<i32>, ElementsAreMatcher<tuple<i32, i32, i32>>, (), 0, ()>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32, i32, i32>>>(elements_are_i32(
-                    10, 2, 30,
-                )),
+                &make_predicate_formatter_from_matcher_2(elements_are_i32(10, 2, 30)),
                 c"mutable_vec".as_ptr(),
                 &raw const mutable_vec,
             );
@@ -1947,7 +1925,7 @@ pub static VECTOR_TEST_SPAN_COMPATIBLE_METHODS_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_vector_test_span_compatible_methods_test_test_info() {
     *VECTOR_TEST_SPAN_COMPATIBLE_METHODS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SpanCompatibleMethods".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 114)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/vector-unittest.cc".as_ptr(), 114), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/vector-unittest.cc".as_ptr(), 114), UniquePtrVectorTestSpanCompatibleMethodsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<VectorTestSpanCompatibleMethodsTest>, UniquePtrVectorTestSpanCompatibleMethodsTest>(TestFactoryImpl::<VectorTestSpanCompatibleMethodsTest>::new_vector_test_span_compatible_methods_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SpanCompatibleMethods".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 114)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/vector-unittest.cc".as_ptr(), 114), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/vector-unittest.cc".as_ptr(), 114), UniquePtrVectorTestSpanCompatibleMethodsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVectorTestSpanCompatibleMethodsTest>(TestFactoryImpl::<VectorTestSpanCompatibleMethodsTest>::new_vector_test_span_compatible_methods_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1957,41 +1935,29 @@ pub static TEST_BODY_VEC: rt::Const<ConstVector<i32>> = rt::Const::new(ConstVect
     span: span::<i32, *const i32> {
         __data: TEST_BODY_ARR.p() as *const i32,
         __size: rt::len(TEST_BODY_ARR.p()),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 });
 
 pub static TEST_BODY_FIRST2: rt::Const<ConstVector<i32>> = rt::Const::new(ConstVector::<i32> {
-    span: span::<i32, *const i32> { __data: TEST_BODY_ARR.p() as *const i32, __size: 2, _of: std::marker::PhantomData },
+    span: span::<i32, *const i32> { __data: TEST_BODY_ARR.p() as *const i32, __size: 2, _of: PhantomData },
 });
 
 pub static TEST_BODY_LAST2: rt::Const<ConstVector<i32>> = rt::Const::new(unsafe {
     ConstVector::<i32> {
-        span: span::<i32, *const i32> {
-            __data: (TEST_BODY_ARR.p() as *const i32).add(3),
-            __size: 2,
-            _of: std::marker::PhantomData,
-        },
+        span: span::<i32, *const i32> { __data: (TEST_BODY_ARR.p() as *const i32).add(3), __size: 2, _of: PhantomData },
     }
 });
 
 pub static SUB_FROM2: rt::Const<ConstVector<i32>> = rt::Const::new(unsafe {
     ConstVector::<i32> {
-        span: span::<i32, *const i32> {
-            __data: (TEST_BODY_ARR.p() as *const i32).add(2),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
+        span: span::<i32, *const i32> { __data: (TEST_BODY_ARR.p() as *const i32).add(2), __size: 3, _of: PhantomData },
     }
 });
 
 pub static SUB_MIDDLE: rt::Const<ConstVector<i32>> = rt::Const::new(unsafe {
     ConstVector::<i32> {
-        span: span::<i32, *const i32> {
-            __data: (TEST_BODY_ARR.p() as *const i32).add(1),
-            __size: 3,
-            _of: std::marker::PhantomData,
-        },
+        span: span::<i32, *const i32> { __data: (TEST_BODY_ARR.p() as *const i32).add(1), __size: 3, _of: PhantomData },
     }
 });
 
@@ -2021,7 +1987,7 @@ pub static VECTOR_TEST_SPAN_COMPATIBLE_METHODS_TEST_VTABLE: rt::Const<(
     rt::VTable<VectorTestSpanCompatibleMethodsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VectorTestSpanCompatibleMethodsTestVtable {
         destroy: VectorTestSpanCompatibleMethodsTest::destroy,
         delete: |p0| unsafe {
@@ -2044,17 +2010,17 @@ pub struct VectorTestArrayConversionTest {
 impl VectorTestArrayConversionTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut arr = array::<i32, 3> { __elems: [1, 2, 3] };
-        let vec_from_arr = Vector::<i32>::from_array::<3>(&raw mut arr);
-        let const_vec_from_arr = ConstVector::<i32>::from_array::<3>(&raw mut arr);
+        let vec_from_arr = Vector::from_array(&raw mut arr);
+        let const_vec_from_arr = ConstVector::from_array(&raw mut arr);
         let const_vec_from_const_arr = ConstVector::<i32>::from_i32(CONST_ARR.p());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut i32, *mut i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"vec_from_arr.data()".as_ptr(),
                 c"arr.data()".as_ptr(),
                 &vec_from_arr.data(),
-                &array::<i32, 3>::data_mut(&raw mut arr),
+                &array::data_mut(&raw mut arr),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2076,7 +2042,7 @@ impl VectorTestArrayConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"vec_from_arr.size()".as_ptr(),
                 c"3u".as_ptr(),
@@ -2103,12 +2069,12 @@ impl VectorTestArrayConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const i32, *mut i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"const_vec_from_arr.data()".as_ptr(),
                 c"arr.data()".as_ptr(),
                 &const_vec_from_arr.data(),
-                &array::<i32, 3>::data_mut(&raw mut arr),
+                &array::data_mut(&raw mut arr),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2130,7 +2096,7 @@ impl VectorTestArrayConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"const_vec_from_arr.size()".as_ptr(),
                 c"3u".as_ptr(),
@@ -2157,7 +2123,7 @@ impl VectorTestArrayConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const i32, *const i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"const_vec_from_const_arr.data()".as_ptr(),
                 c"const_arr.data()".as_ptr(),
@@ -2184,7 +2150,7 @@ impl VectorTestArrayConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"const_vec_from_const_arr.size()".as_ptr(),
                 c"3u".as_ptr(),
@@ -2211,7 +2177,7 @@ impl VectorTestArrayConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Vector<i32>, ConstVector<i32>>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"vec_from_arr".as_ptr(),
                 c"const_vec_from_arr".as_ptr(),
@@ -2238,7 +2204,7 @@ impl VectorTestArrayConversionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ConstVector<i32>, ConstVector<i32>>(
+            EqHelper::compare_4(
                 &raw mut gtest_ar,
                 c"const_vec_from_arr".as_ptr(),
                 c"const_vec_from_const_arr".as_ptr(),
@@ -2271,12 +2237,12 @@ pub static VECTOR_TEST_ARRAY_CONVERSION_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_vector_test_array_conversion_test_test_info() {
     *VECTOR_TEST_ARRAY_CONVERSION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ArrayConversion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/vector-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2294,10 +2260,7 @@ pub unsafe fn start_vector_test_array_conversion_test_test_info() {
                 167,
             ),
             UniquePtrVectorTestArrayConversionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<VectorTestArrayConversionTest>,
-                    UniquePtrVectorTestArrayConversionTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrVectorTestArrayConversionTest>(
                     TestFactoryImpl::<VectorTestArrayConversionTest>::new_vector_test_array_conversion_test(),
                 ))
                 .0,
@@ -2333,7 +2296,7 @@ pub struct VectorTestArrayConversionTestVtable {
 pub static VECTOR_TEST_ARRAY_CONVERSION_TEST_VTABLE: rt::Const<(rt::VTable<VectorTestArrayConversionTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VectorTestArrayConversionTestVtable {
             destroy: VectorTestArrayConversionTest::destroy,
             delete: |p0| unsafe {

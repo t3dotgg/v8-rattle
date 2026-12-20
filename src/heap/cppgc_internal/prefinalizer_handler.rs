@@ -6,7 +6,7 @@
 
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::prefinalizer::PrefinalizerRegistration;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
 use crate::lib::utility::exchange;
@@ -20,6 +20,8 @@ use crate::src::heap::cppgc_internal::object_allocator::ObjectAllocator;
 use crate::src::heap::cppgc_internal::stats_collector::{InternalScope, ScopeContext, StatsCollectorScopeId, TraceCategory};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::concurrent_marking::Construct;
+#[cfg(feature = "dchecks")]
+use crate::{src::heap::cppgc_internal::heap_space::BaseSpace};
 
 #[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
@@ -46,12 +48,10 @@ pub struct PreFinalizerHandler {
 
 impl PreFinalizerHandler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<PreFinalizer, allocator<PreFinalizer>>::destroy(&raw mut (*this).ordered_pre_finalizers);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).ordered_pre_finalizers); }
 }
 
-rt::forward!(PreFinalizerHandler as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(PreFinalizerHandler as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl PreFinalizerHandler {
     #[inline]
@@ -59,7 +59,7 @@ impl PreFinalizerHandler {
 
     #[inline]
     pub unsafe fn extract_bytes_allocated_in_prefinalizers(this: *mut Self) -> usize {
-        exchange::<usize, i32, i32>(&raw mut (*this).bytes_allocated_in_prefinalizers, 0)
+        exchange(&raw mut (*this).bytes_allocated_in_prefinalizers, 0)
     }
 }
 
@@ -71,6 +71,7 @@ impl PrefinalizerRegistration {
         callback: Option<unsafe fn(*const LivenessBroker, *mut rt::c_void) -> bool>,
     ) {
         let page = BasePage::from_payload_mut(object);
+        rt::dcheck!(!BaseSpace::is_compactable(BasePage::space(page)));
         PreFinalizerHandler::register_prefinalizer(
             HeapBase::prefinalizer_handler(BasePage::heap(page)),
             PreFinalizer { object, callback },
@@ -86,11 +87,12 @@ impl PreFinalizer {
 
 impl PreFinalizerHandler {
     pub unsafe fn construct(this: *mut Self, heap: *mut HeapBase) {
-        (*this).ordered_pre_finalizers = vector::<PreFinalizer, allocator<PreFinalizer>>::new();
+        (*this).ordered_pre_finalizers = vector::new();
         (*this).current_ordered_pre_finalizers = &raw mut (*this).ordered_pre_finalizers;
         (*this).heap = heap;
         (*this).is_invoking = false;
         (*this).bytes_allocated_in_prefinalizers = 0;
+        rt::dcheck!(Self::current_thread_is_creation_thread(this));
     }
 }
 
@@ -99,10 +101,12 @@ rt::forward!(PreFinalizerHandler as Construct<HeapBase>: construct(this: *mut Se
 
 impl PreFinalizerHandler {
     pub unsafe fn register_prefinalizer(this: *mut Self, pre_finalizer: PreFinalizer) {
-        vector::<PreFinalizer, allocator<PreFinalizer>>::push_back_copy(
-            (*this).current_ordered_pre_finalizers,
-            pre_finalizer,
-        );
+        rt::dcheck!(Self::current_thread_is_creation_thread(this));
+        // DCHECK_EQ(ordered_pre_finalizers.end(), std::find(ordered_pre_finalizers.begin(),
+        //     ordered_pre_finalizers.end(), pre_finalizer));
+        // DCHECK_EQ(current_ordered_pre_finalizers->end(), std::find(current_ordered_pre_finalizers->begin(),
+        //     current_ordered_pre_finalizers->end(), pre_finalizer));
+        vector::push_back_copy((*this).current_ordered_pre_finalizers, pre_finalizer);
     }
 
     pub unsafe fn invoke_pre_finalizers(this: *mut Self) {
@@ -119,8 +123,10 @@ impl PreFinalizerHandler {
             HeapBase::stats_collector((*this).heap),
             StatsCollectorScopeId::SweepInvokePreFinalizers,
         ));
+        rt::dcheck!(Self::current_thread_is_creation_thread(this));
         let liveness_broker = LivenessBrokerFactory::create();
         (*this).is_invoking = true;
+        rt::dcheck!(0 == (*this).bytes_allocated_in_prefinalizers);
         // Reset all LABs to force allocations to the slow path for black allocation.
         // This also ensures that a CHECK() hits in case prefinalizers allocate in the
         // configuration that prohibits this.
@@ -129,35 +135,31 @@ impl PreFinalizerHandler {
         // modify ordered_pre_finalizers and break iterators.
         rt::scoped!(vector<PreFinalizer, allocator<PreFinalizer>>, new_ordered_pre_finalizers = vector::<PreFinalizer, allocator<PreFinalizer>>::new());
         (*this).current_ordered_pre_finalizers = &raw mut new_ordered_pre_finalizers;
-        vector::<PreFinalizer, allocator<PreFinalizer>>::erase_wrap_iter(
+        vector::erase_wrap_iter(
             &raw mut (*this).ordered_pre_finalizers,
-            __wrap_iter::<*const PreFinalizer>::from_ptr(vector::<PreFinalizer, allocator<PreFinalizer>>::begin_mut(
-                &raw mut (*this).ordered_pre_finalizers,
-            )),
-            __wrap_iter::<*const PreFinalizer>::from_ptr(
+            __wrap_iter::from_ptr(vector::begin_mut(&raw mut (*this).ordered_pre_finalizers)),
+            __wrap_iter::from_ptr(
                 remove_if_pre_finalizer(
-                    vector::<PreFinalizer, allocator<PreFinalizer>>::rbegin_mut(
-                        &raw mut (*this).ordered_pre_finalizers,
-                    ),
-                    vector::<PreFinalizer, allocator<PreFinalizer>>::rend_mut(&raw mut (*this).ordered_pre_finalizers),
+                    vector::rbegin_mut(&raw mut (*this).ordered_pre_finalizers),
+                    vector::rend_mut(&raw mut (*this).ordered_pre_finalizers),
                     move |pf: PreFinalizer| rt::known(pf.callback)(&raw const liveness_broker, pf.object),
                 )
                 .base(),
             ),
         );
-        check!(
-            vector::<PreFinalizer, allocator<PreFinalizer>>::empty(&raw const new_ordered_pre_finalizers),
-            c"new_ordered_pre_finalizers.empty()"
-        );
+        check!(vector::empty(&raw const new_ordered_pre_finalizers), c"new_ordered_pre_finalizers.empty()");
         (*this).current_ordered_pre_finalizers = &raw mut (*this).ordered_pre_finalizers;
         (*this).is_invoking = false;
-        vector::<PreFinalizer, allocator<PreFinalizer>>::shrink_to_fit(&raw mut (*this).ordered_pre_finalizers);
+        vector::shrink_to_fit(&raw mut (*this).ordered_pre_finalizers);
     }
 
     /// Checks that the current thread is the thread that created the heap.
     pub unsafe fn current_thread_is_creation_thread(this: *mut Self) -> bool { true }
 
     pub unsafe fn notify_allocation_in_prefinalizer(this: *mut Self, size: usize) {
+        rt::dcheck!(
+            (*this).bytes_allocated_in_prefinalizers.wrapping_add(size) > (*this).bytes_allocated_in_prefinalizers
+        );
         (*this).bytes_allocated_in_prefinalizers = (*this).bytes_allocated_in_prefinalizers.wrapping_add(size);
     }
 }

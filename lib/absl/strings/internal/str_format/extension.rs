@@ -59,7 +59,7 @@ impl FormatRawSinkImpl {
     where
         *mut T: AbslFormatFlush,
     {
-        invoke_flush::<T>(r as *mut T, s);
+        invoke_flush(r as *mut T, s);
     }
 }
 
@@ -87,7 +87,7 @@ impl FormatSinkImpl {
     pub unsafe fn flush(this: *mut Self) {
         FormatRawSinkImpl::write(
             &raw mut (*this).raw,
-            string_view::with_s(
+            string_view::with_value(
                 &raw mut (*this).buf as *const i8,
                 rt::ptr_diff((*this).pos, &raw mut (*this).buf as *const i8) as usize,
             ),

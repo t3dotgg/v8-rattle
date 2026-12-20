@@ -204,9 +204,11 @@ impl Duration {
         *ret = {
             if result.is_ok {
                 ResultDuration::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -222,9 +224,11 @@ impl Duration {
         *ret = {
             if result.is_ok {
                 ResultDuration::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -240,9 +244,11 @@ impl Duration {
         *ret = {
             if result.is_ok {
                 ResultDuration::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -258,9 +264,11 @@ impl Duration {
         *ret = {
             if result.is_ok {
                 ResultDuration::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -339,13 +347,13 @@ impl Duration {
     #[inline]
     pub unsafe fn abs(this: *const Self) -> unique_ptr<Self, default_delete<Self>> {
         let result = temporal_rs_duration_abs(Self::as_ffi(this));
-        unique_ptr::with_p(Self::from_ffi(result))
+        unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]
     pub unsafe fn negated(this: *const Self) -> unique_ptr<Self, default_delete<Self>> {
         let result = temporal_rs_duration_negated(Self::as_ffi(this));
-        unique_ptr::with_p(Self::from_ffi(result))
+        unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]
@@ -354,9 +362,11 @@ impl Duration {
         *ret = {
             if result.is_ok {
                 ResultDuration::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -372,9 +382,11 @@ impl Duration {
         *ret = {
             if result.is_ok {
                 ResultDuration::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -399,9 +411,7 @@ impl Duration {
         );
         *ret = {
             if result.is_ok {
-                result::<string, TemporalError, VariantString>::new(
-                    &mut rt::scoped(Ok::<string>::new(&raw mut output)).0,
-                )
+                result::<string, TemporalError, VariantString>::new(&mut rt::scoped(Ok::new(&raw mut output)).0)
             } else {
                 result::<string, TemporalError, VariantString>::from_err(&mut Err::<TemporalError>::new(
                     &mut TemporalError::from_ffi(result.err),
@@ -427,9 +437,11 @@ impl Duration {
         *ret = {
             if result.is_ok {
                 ResultDuration::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -453,7 +465,7 @@ impl Duration {
             Provider::as_ffi(p),
         );
         if result.is_ok {
-            result::<i8, TemporalError, VariantI8I8>::from_ok_move(Ok::<i8>::from_copy(*result.ok()))
+            result::<i8, TemporalError, VariantI8I8>::from_ok_move(Ok::from_copy(*result.ok()))
         } else {
             result::<i8, TemporalError, VariantI8I8>::from_err_2(&mut Err::<TemporalError>::new(
                 &mut TemporalError::from_ffi(result.err),
@@ -475,7 +487,7 @@ impl Duration {
             Provider::as_ffi(p),
         );
         if result.is_ok {
-            result::<f64, TemporalError, VariantF64>::from_ok_move(Ok::<f64>::from_copy(*result.ok()))
+            result::<f64, TemporalError, VariantF64>::from_ok_move(Ok::from_copy(*result.ok()))
         } else {
             result::<f64, TemporalError, VariantF64>::from_err(&mut Err::<TemporalError>::new(
                 &mut TemporalError::from_ffi(*result.err()),
@@ -486,7 +498,7 @@ impl Duration {
     #[inline]
     pub unsafe fn clone(this: *const Self) -> unique_ptr<Self, default_delete<Self>> {
         let result = temporal_rs_duration_clone(Self::as_ffi(this));
-        unique_ptr::with_p(Self::from_ffi(result))
+        unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]

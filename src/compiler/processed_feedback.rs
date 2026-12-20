@@ -114,10 +114,7 @@ impl ElementAccessFeedback {
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
         *(this as *mut ProcessedFeedback) = *(other as *const ProcessedFeedback);
         (*this).keyed_mode = (*other).keyed_mode;
-        ZoneVector::<ZoneVector<MapRef>>::construct_copy(
-            &raw mut (*this).transition_groups,
-            &raw const (*other).transition_groups,
-        );
+        ZoneVector::construct_copy(&raw mut (*this).transition_groups, &raw const (*other).transition_groups);
     }
 }
 
@@ -206,6 +203,8 @@ impl CallFeedback {
         (*this).frequency = frequency;
         (*this).mode = mode;
         (*this).content = call_feedback_content;
+        // DCHECK_IMPLIES(content == CallFeedbackContent::kReceiver, target.has_value() && (target->is_js_function()
+        //     || target->is_js_bound_function()));
     }
 
     #[inline]
@@ -296,6 +295,12 @@ impl<T: Copy, const K: u32> SingleValueFeedback_2<T, K> {
     pub unsafe fn construct(this: *mut Self, value: T, slot_kind: FeedbackSlotKind) {
         ProcessedFeedback::construct(this as *mut ProcessedFeedback, ProcessedFeedbackKind::from_raw(K), slot_kind);
         (*this).value = value;
+        // DCHECK((K == BinaryOperation && slot_kind == FeedbackSlotKind::BinaryOp) || (K == BinaryOperation &&
+        //     slot_kind == FeedbackSlotKind::StringAddAndInternalize) || (K == TypeOf && slot_kind ==
+        //     FeedbackSlotKind::TypeOf) || (K == CompareOperation && slot_kind == FeedbackSlotKind::CompareOp) ||
+        //     (K == ForIn && slot_kind == FeedbackSlotKind::ForIn) || (K == InstanceOf && slot_kind ==
+        //     FeedbackSlotKind::InstanceOf) || (K == JumpLoop && slot_kind == FeedbackSlotKind::JumpLoop) || ((K ==
+        //     kLiteral || K == RegExpLiteral || K == TemplateObject) && slot_kind == FeedbackSlotKind::kLiteral));
     }
 
     #[inline]
@@ -307,6 +312,12 @@ impl<T: Copy, const K: u32> SingleValueFeedback<T, K> {
     pub unsafe fn construct(this: *mut Self, value: T, slot_kind: FeedbackSlotKind) {
         ProcessedFeedback::construct(this as *mut ProcessedFeedback, ProcessedFeedbackKind::from_raw(K), slot_kind);
         (*this).value = value;
+        // DCHECK((K == BinaryOperation && slot_kind == FeedbackSlotKind::BinaryOp) || (K == BinaryOperation &&
+        //     slot_kind == FeedbackSlotKind::StringAddAndInternalize) || (K == TypeOf && slot_kind ==
+        //     FeedbackSlotKind::TypeOf) || (K == CompareOperation && slot_kind == FeedbackSlotKind::CompareOp) ||
+        //     (K == ForIn && slot_kind == FeedbackSlotKind::ForIn) || (K == InstanceOf && slot_kind ==
+        //     FeedbackSlotKind::InstanceOf) || (K == JumpLoop && slot_kind == FeedbackSlotKind::JumpLoop) || ((K ==
+        //     kLiteral || K == RegExpLiteral || K == TemplateObject) && slot_kind == FeedbackSlotKind::kLiteral));
     }
 
     #[inline]
@@ -322,7 +333,7 @@ pub struct InstanceOfFeedback {
 impl InstanceOfFeedback {
     #[inline]
     pub unsafe fn construct(this: *mut Self, p1: OptionalJSObjectRef, p2: FeedbackSlotKind) {
-        SingleValueFeedback::<OptionalJSObjectRef, { ProcessedFeedbackKind::InstanceOf as u32 }>::construct(
+        SingleValueFeedback::construct(
             this as *mut SingleValueFeedback<OptionalJSObjectRef, { ProcessedFeedbackKind::InstanceOf as u32 }>,
             p1,
             p2,
@@ -341,7 +352,7 @@ pub struct TypeOfOpFeedback {
 impl TypeOfOpFeedback {
     #[inline]
     pub unsafe fn construct(this: *mut Self, p1: TypeOfFeedbackResult, p2: FeedbackSlotKind) {
-        SingleValueFeedback::<TypeOfFeedbackResult, { ProcessedFeedbackKind::TypeOf as u32 }>::construct(
+        SingleValueFeedback::construct(
             this as *mut SingleValueFeedback<TypeOfFeedbackResult, { ProcessedFeedbackKind::TypeOf as u32 }>,
             p1,
             p2,
@@ -360,7 +371,7 @@ pub struct LiteralFeedback {
 impl LiteralFeedback {
     #[inline]
     pub unsafe fn construct(this: *mut Self, p1: AllocationSiteRef, p2: FeedbackSlotKind) {
-        SingleValueFeedback::<AllocationSiteRef, { ProcessedFeedbackKind::Literal as u32 }>::construct(
+        SingleValueFeedback::construct(
             this as *mut SingleValueFeedback<AllocationSiteRef, { ProcessedFeedbackKind::Literal as u32 }>,
             p1,
             p2,
@@ -379,7 +390,14 @@ pub struct RegExpLiteralFeedback {
 impl RegExpLiteralFeedback {
     #[inline]
     pub unsafe fn construct(this: *mut Self, p1: RegExpBoilerplateDescriptionRef, p2: FeedbackSlotKind) {
-        SingleValueFeedback::<RegExpBoilerplateDescriptionRef, { ProcessedFeedbackKind::RegExpLiteral as u32 }>::construct(this as *mut SingleValueFeedback<RegExpBoilerplateDescriptionRef, { ProcessedFeedbackKind::RegExpLiteral as u32 }>, p1, p2);
+        SingleValueFeedback::construct(
+            this as *mut SingleValueFeedback<
+                RegExpBoilerplateDescriptionRef,
+                { ProcessedFeedbackKind::RegExpLiteral as u32 },
+            >,
+            p1,
+            p2,
+        );
     }
 }
 
@@ -394,7 +412,7 @@ pub struct TemplateObjectFeedback {
 impl TemplateObjectFeedback {
     #[inline]
     pub unsafe fn construct(this: *mut Self, p1: JSArrayRef, p2: FeedbackSlotKind) {
-        SingleValueFeedback::<JSArrayRef, { ProcessedFeedbackKind::TemplateObject as u32 }>::construct(
+        SingleValueFeedback::construct(
             this as *mut SingleValueFeedback<JSArrayRef, { ProcessedFeedbackKind::TemplateObject as u32 }>,
             p1,
             p2,
@@ -413,7 +431,7 @@ pub struct BinaryOperationFeedback {
 impl BinaryOperationFeedback {
     #[inline]
     pub unsafe fn construct(this: *mut Self, p1: BinaryOperationHint, p2: FeedbackSlotKind) {
-        SingleValueFeedback_2::<BinaryOperationHint, { ProcessedFeedbackKind::BinaryOperation as u32 }>::construct(
+        SingleValueFeedback_2::construct(
             this as *mut SingleValueFeedback_2<BinaryOperationHint, { ProcessedFeedbackKind::BinaryOperation as u32 }>,
             p1,
             p2,
@@ -432,7 +450,7 @@ pub struct CompareOperationFeedback {
 impl CompareOperationFeedback {
     #[inline]
     pub unsafe fn construct(this: *mut Self, p1: CompareOperationHint, p2: FeedbackSlotKind) {
-        SingleValueFeedback_2::<CompareOperationHint, { ProcessedFeedbackKind::CompareOperation as u32 }>::construct(
+        SingleValueFeedback_2::construct(
             this as *mut SingleValueFeedback_2<
                 CompareOperationHint,
                 { ProcessedFeedbackKind::CompareOperation as u32 },
@@ -454,7 +472,7 @@ pub struct ForInFeedback {
 impl ForInFeedback {
     #[inline]
     pub unsafe fn construct(this: *mut Self, p1: ForInHint, p2: FeedbackSlotKind) {
-        SingleValueFeedback_2::<ForInHint, { ProcessedFeedbackKind::ForIn as u32 }>::construct(
+        SingleValueFeedback_2::construct(
             this as *mut SingleValueFeedback_2<ForInHint, { ProcessedFeedbackKind::ForIn as u32 }>,
             p1,
             p2,
@@ -473,7 +491,7 @@ pub struct JumpLoopFeedback {
 impl JumpLoopFeedback {
     #[inline]
     pub unsafe fn construct(this: *mut Self, p1: SpeculationMode, p2: FeedbackSlotKind) {
-        SingleValueFeedback::<SpeculationMode, { ProcessedFeedbackKind::JumpLoop as u32 }>::construct(
+        SingleValueFeedback::construct(
             this as *mut SingleValueFeedback<SpeculationMode, { ProcessedFeedbackKind::JumpLoop as u32 }>,
             p1,
             p2,

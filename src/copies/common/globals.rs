@@ -18,7 +18,7 @@ pub unsafe fn function_cast(addr: usize) -> Option<unsafe fn(usize, usize) -> Ma
 
 #[inline]
 pub unsafe fn absl_hash_value(h: MixingHashState, code_pointer: WasmCodePointer) -> MixingHashState {
-    HashStateBase::combine_with_value::<u32>(h, &code_pointer.value())
+    HashStateBase::combine_with_value(h, &code_pointer.value())
 }
 
 #[cfg(feature = "libv8.so")]

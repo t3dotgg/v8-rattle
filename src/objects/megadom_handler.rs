@@ -26,9 +26,7 @@ impl MegaDomHandler {
         this: *const Self,
         p1: AcquireLoadTag,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        <TaggedMember<MaybeObject>>::acquire_load::<
-            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >(&raw const (*this).accessor)
+        TaggedMember::acquire_load(&raw const (*this).accessor)
     }
 
     #[inline]
@@ -38,9 +36,7 @@ impl MegaDomHandler {
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<MaybeObject>>::release_store::<
-            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >(&raw mut (*this).accessor, this as *mut HeapObject, value, mode);
+        TaggedMember::release_store(&raw mut (*this).accessor, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
@@ -56,11 +52,6 @@ impl MegaDomHandler {
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<MaybeObject>>::store_heap_object_ptr_3(
-            &raw mut (*this).context,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr_3(&raw mut (*this).context, this as *mut HeapObject, value, mode);
     }
 }

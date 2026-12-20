@@ -14,10 +14,5 @@ use crate::lib::ratio::ratio;
 
 impl DurationCastNano {
     #[inline]
-    pub unsafe fn call(self, __fd: nanoseconds) -> duration<f64, ratio<1>> {
-        duration::<f64, ratio<1>>::new(__fd.count() as f64 / 1e09)
-    }
+    pub unsafe fn call(self, __fd: nanoseconds) -> duration<f64, ratio<1>> { duration::new(__fd.count() as f64 / 1e09) }
 }
-
-#[inline]
-pub unsafe fn duration_cast(__fd: nanoseconds) -> duration<f64, ratio<1>> { rt::zeroed!(DurationCastNano).call(__fd) }

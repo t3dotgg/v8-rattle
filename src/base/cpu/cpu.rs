@@ -197,6 +197,7 @@ impl CPU {
     }
 
     #[inline]
+    // DCHECK(exposes_num_virtual_address_bits());
     pub unsafe fn num_virtual_address_bits(this: *const Self) -> i32 { (*this).num_virtual_address_bits }
 
     pub const UNKNOWN_NUM_VIRTUAL_ADDRESS_BITS: i32 = 0;

@@ -6,7 +6,6 @@
 // What libv8.so has in another form than src/extensions/trigger_failure_extension.rs, or alone.
 
 use super::*;
-use crate::src::copies::base::logging::cmp_eq_impl_i32;
 
 impl TriggerFailureExtension {
     pub unsafe extern "C" fn trigger_check_false_c(p0: *const FunctionCallbackInfo<Value>) {
@@ -50,7 +49,7 @@ unsafe extern "C" fn trigger_failure_extension_vtable_get_native_function_templa
 pub static TRIGGER_FAILURE_EXTENSION_VTABLE: rt::Const<(rt::VTable<TriggerFailureExtensionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TriggerFailureExtensionVtable {
             destroy: trigger_failure_extension_vtable_destroy,
             delete: trigger_failure_extension_vtable_delete,
@@ -66,36 +65,36 @@ impl TriggerFailureExtension {
     ) -> Local<FunctionTemplate> {
         if {
             rt::temp!(t, Utf8Value);
-            Utf8Value::construct(t.p(), isolate, Local::<Value>::from_local(str_));
+            Utf8Value::construct(t.p(), isolate, Local::from_local(str_));
             strcmp(Utf8Value::deref_mut(t.live()), c"triggerCheckFalse".as_ptr()) == 0
         } {
             FunctionTemplate::make(
                 isolate,
                 Some(Self::trigger_check_false_c),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
             )
         } else if {
             rt::temp!(t, Utf8Value);
-            Utf8Value::construct(t.p(), isolate, Local::<Value>::from_local(str_));
+            Utf8Value::construct(t.p(), isolate, Local::from_local(str_));
             strcmp(Utf8Value::deref_mut(t.live()), c"triggerAssertFalse".as_ptr()) == 0
         } {
             FunctionTemplate::make(
                 isolate,
                 Some(Self::trigger_assert_false_c),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -103,7 +102,7 @@ impl TriggerFailureExtension {
         } else {
             let _cmp: bool = {
                 rt::temp!(t, Utf8Value);
-                Utf8Value::construct(t.p(), isolate, Local::<Value>::from_local(str_));
+                Utf8Value::construct(t.p(), isolate, Local::from_local(str_));
                 cmp_eq_impl_i32(0, strcmp(Utf8Value::deref_mut(t.live()), c"triggerSlowAssertFalse".as_ptr()))
             };
             rt::check!(
@@ -114,12 +113,12 @@ impl TriggerFailureExtension {
             FunctionTemplate::make(
                 isolate,
                 Some(Self::trigger_slow_assert_false_c),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,

@@ -168,6 +168,7 @@ impl StubCache {
         (*this).isolate = isolate;
         // Ensure the nullptr (aka Smi::zero()) which StubCache::Get() returns
         // when the entry is not found is not considered as a handler.
+        // DCHECK(!IC::is_handler(Tagged<MaybeObject>()));
     }
 
     // The stub cache has a primary and secondary level.  The two levels have
@@ -186,6 +187,7 @@ impl StubCache {
     pub unsafe fn primary_offset(name: Tagged<Name>, map: Tagged<Map>) -> i32 {
         // Compute the hash of the name (use entire hash field).
         let field = Name::raw_hash(name.arrow());
+        rt::dcheck!(Name::is_hash_field_computed(field));
         // Using only the low bits in 64-bit mode is unlikely to increase the
         // risk of collision even if the heap is spread over an area larger than
         // 4Gb (and not at all if it isn't).
@@ -225,17 +227,16 @@ impl StubCache {
         map: Tagged<Map>,
         handler: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
     ) {
+        // DCHECK(CommonStubCacheChecks(this, name, map, handler));
         // Compute the primary entry.
         let primary_offset = Self::primary_offset(name, map);
         let primary = Self::entry(&raw mut (*this).primary as *mut StubCacheEntry, primary_offset);
         // If the primary entry has useful data in it, we retire it to the
         // secondary cache before overwriting it.
         if !(*primary).map.base.is_smi() {
-            let old_map = cast::<TaggedObject, Tagged<Map>, Map, Object>(StrongTaggedValue::to_object(
-                Self::isolate(this),
-                (*primary).map,
-            ));
-            let old_name = cast::<TaggedObject, Tagged<Name>, Name, Object>(StrongTaggedValue::to_object(
+            let old_map =
+                cast::<Map, Object, _, Tagged<Map>>(StrongTaggedValue::to_object(Self::isolate(this), (*primary).map));
+            let old_name = cast::<Name, Object, _, Tagged<Name>>(StrongTaggedValue::to_object(
                 Self::isolate(this),
                 (*primary).key,
             ));
@@ -244,9 +245,9 @@ impl StubCache {
             *secondary = *primary;
         }
         // Update primary cache.
-        (*primary).key = StrongTaggedValue::with_o(TaggedObject::from_tagged_impl(name.base.base));
-        (*primary).value = TaggedValue::with_o(handler);
-        (*primary).map = StrongTaggedValue::with_o(TaggedObject::from_tagged_impl(map.base.base));
+        (*primary).key = StrongTaggedValue::with_object(TaggedObject::from_tagged_impl(name.base.base));
+        (*primary).value = TaggedValue::with_maybe_object(handler);
+        (*primary).map = StrongTaggedValue::with_object(TaggedObject::from_tagged_impl(map.base.base));
         StatsCounter::increment(Counters::megamorphic_stub_cache_updates(Isolate::counters(Self::isolate(this))), 1);
     }
 
@@ -255,6 +256,7 @@ impl StubCache {
         name: Tagged<Name>,
         map: Tagged<Map>,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
+        // DCHECK(CommonStubCacheChecks(this, name, map, Tagged<MaybeObject>()));
         let primary_offset = Self::primary_offset(name, map);
         let primary = Self::entry(&raw mut (*this).primary as *mut StubCacheEntry, primary_offset);
         if (*primary).key.base.eq(name.base.base) && (*primary).map.base.eq(map.base.base) {
@@ -265,16 +267,16 @@ impl StubCache {
         if (*secondary).key.base.eq(name.base.base) && (*secondary).map.base.eq(map.base.base) {
             return TaggedValue::to_maybe_object(Self::isolate(this), (*secondary).value);
         }
-        TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::new()
+        TaggedUnion::new()
     }
 
     /// Clear the lookup table (@ mark compact collection).
     pub unsafe fn clear(this: *mut Self) {
-        FILL.call::<4096>(
+        FILL.call(
             &raw mut (*this).primary,
             &StubCacheEntry { key: StrongTaggedValue::new(), value: TaggedValue::new(), map: StrongTaggedValue::new() },
         );
-        FILL.call::<1024>(
+        FILL.call(
             &raw mut (*this).secondary,
             &StubCacheEntry { key: StrongTaggedValue::new(), value: TaggedValue::new(), map: StrongTaggedValue::new() },
         );

@@ -6,7 +6,7 @@
 
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::hashing::HashValueWithId;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 
 /// Write barrier kinds supported by compiler.
 #[repr(u8)]
@@ -43,4 +43,4 @@ pub unsafe fn print_write_barrier_kind(os: *mut ostream, kind: WriteBarrierKind)
     }
 }
 
-rt::forward!(*mut ostream as PrintOpcode<WriteBarrierKind>: print_opcode(os: Self, kind: WriteBarrierKind) -> Self = print_write_barrier_kind);
+rt::forward!(*mut ostream as OpShl<WriteBarrierKind>: op_shl(os: Self, kind: WriteBarrierKind) -> Self = print_write_barrier_kind);

@@ -4,6 +4,7 @@
 //
 // From experimental/redline/generators/generator.h
 
+use std::ptr;
 use crate::experimental::redline::core_::adaptive_selector::Weight;
 use crate::experimental::redline::core_::builder::{Builder, BuilderContext, BuilderSlot, JsType, Variable};
 use crate::experimental::redline::core_::component::Component;
@@ -11,15 +12,14 @@ use crate::experimental::redline::core_::environment::Environment;
 use crate::experimental::redline::core_::random::Random;
 use crate::experimental::redline::core_::selection::Selector;
 use crate::experimental::redline::fast::ast::{Node, Statement};
-use crate::experimental::redline::fast::scope::Binding;
 use crate::experimental::redline::fast::tree::Tree;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{Delete, UniquePtrGeneratorSelector, allocator};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::vector::{VectorGenerator, vector};
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 
 /// Everything a generator needs to know about the place it generates code
 /// for. Generated statements are collected by the caller and inserted at
@@ -64,7 +64,7 @@ impl GenContext {
         (*this).env = (*other).env;
         (*this).slot = (*other).slot;
         (*this).syntax = BuilderContext::new_copy(&raw const (*other).syntax);
-        (*this).visible = vector::<Variable, allocator<Variable>>::new_copy_vector_3::<33>(&raw const (*other).visible);
+        (*this).visible = vector::new_copy_vector_2::<33>(&raw const (*other).visible);
         (*this).depth = (*other).depth;
         (*this).max_depth = (*other).max_depth;
         (*this).expr_depth = (*other).expr_depth;
@@ -82,7 +82,7 @@ impl GenContext {
         (*this).env = (*other).env;
         (*this).slot = (*other).slot;
         (*this).syntax = BuilderContext::new_move(&raw mut (*other).syntax);
-        (*this).visible = vector::<Variable, allocator<Variable>>::new_move(&raw mut (*other).visible);
+        (*this).visible = vector::new_move(&raw mut (*other).visible);
         (*this).depth = (*other).depth;
         (*this).max_depth = (*other).max_depth;
         (*this).expr_depth = (*other).expr_depth;
@@ -95,13 +95,13 @@ impl GenContext {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<Variable, allocator<Variable>>::destroy(&raw mut (*this).visible);
+        vector::destroy(&raw mut (*this).visible);
         BuilderContext::destroy(&raw mut (*this).syntax);
     }
 }
 
-rt::forward!(GenContext as ConstructMove<*mut GenContext, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(GenContext as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(GenContext as Ctor<*mut GenContext, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(GenContext as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl GenContext {
     #[inline]
@@ -111,15 +111,15 @@ impl GenContext {
         (*this).env = e;
         (*this).slot = BuilderSlot::new();
         (*this).syntax = BuilderContext::new();
-        (*this).visible = vector::<Variable, allocator<Variable>>::new();
+        (*this).visible = vector::new();
         (*this).depth = 0;
         (*this).max_depth = 3;
         (*this).expr_depth = 0;
         (*this).cannot_throw = false;
-        (*this).out = std::ptr::null_mut::<vector<*mut Statement, allocator<*mut Statement>>>();
+        (*this).out = ptr::null_mut();
         (*this).body_used = false;
-        (*this).member_owner = std::ptr::null_mut::<Node>();
-        (*this).member_out = std::ptr::null_mut::<vector<*mut Node, allocator<*mut Node>>>();
+        (*this).member_owner = ptr::null_mut();
+        (*this).member_out = ptr::null_mut();
     }
 
     #[inline]
@@ -131,12 +131,10 @@ impl GenContext {
     /// Registers a variable created by generated code.
     #[inline]
     pub unsafe fn declare(this: *mut Self, name: string_view, type_: JsType, is_constant: bool) {
-        vector::<Variable, allocator<Variable>>::insert_wrap_iter_3::<33>(
+        vector::insert_wrap_iter_3::<33>(
             &raw mut (*this).visible,
-            __wrap_iter::<*const Variable>::from_ptr(vector::<Variable, allocator<Variable>>::begin_mut(
-                &raw mut (*this).visible,
-            )),
-            &mut Variable { name, type_, binding: std::ptr::null_mut::<Binding>(), is_constant },
+            __wrap_iter::from_ptr(vector::begin_mut(&raw mut (*this).visible)),
+            &mut Variable { name, type_, binding: ptr::null_mut(), is_constant },
         );
     }
 }
@@ -236,7 +234,7 @@ pub struct GeneratorVtable {
 
 pub static GENERATOR_VTABLE: rt::Const<(rt::VTable<GeneratorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GeneratorVtable {
         destroy: Generator::destroy,
         delete: |p0| unsafe {
@@ -267,7 +265,7 @@ impl GeneratorSet {
     pub unsafe fn new() -> Self {
         Self {
             generators: VectorGenerator::new(),
-            candidates: vector::<*mut Generator, allocator<*mut Generator>>::new(),
+            candidates: vector::new(),
             selector: UniquePtrGeneratorSelector::new(),
         }
     }
@@ -275,12 +273,12 @@ impl GeneratorSet {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         UniquePtrGeneratorSelector::destroy::<*mut Generator, (), ()>(&raw mut (*this).selector);
-        vector::<*mut Generator, allocator<*mut Generator>>::destroy(&raw mut (*this).candidates);
+        vector::destroy(&raw mut (*this).candidates);
         VectorGenerator::destroy_2(&raw mut (*this).generators);
     }
 }
 
-rt::forward!(GeneratorSet as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(GeneratorSet as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl GeneratorSet {
     #[inline]

@@ -4,6 +4,8 @@
 //
 // From src/snapshot/startup-serializer.cc, src/snapshot/startup-serializer.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::v8_internal::ExternalPointerTag;
 use crate::lib::hash_table::ne_hash_const_iterator;
 use crate::lib::unordered_set::UnorderedSetObject;
@@ -34,9 +36,8 @@ use crate::src::objects::objects::{Object, WriteBarrierMode, print};
 use crate::src::objects::oddball_predicates::is_undefined_object;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, UncompiledData};
-use crate::src::objects::slots::{FullObjectSlot, SlotBase};
-use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
+use crate::src::objects::slots::{FullObjectSlot, SLOT_DATA_SIZE_USIZE, SlotBase};
+use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
@@ -48,7 +49,9 @@ use crate::src::snapshot::serializer_deserializer::{SerializerDeserializer, Seri
 use crate::src::snapshot::shared_heap_serializer::SharedHeapSerializer;
 use crate::src::snapshot::snapshot_source_sink::SnapshotByteSink;
 use crate::src::snapshot::trusted_section_serializer::TrustedSectionSerializer;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
+#[cfg(feature = "dchecks")]
+use crate::{src::heap::read_only_heap::ReadOnlyHeap, src::objects::heap_object::is_instruction_stream};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -87,7 +90,7 @@ impl rt::Destroy for StartupSerializer {
 pub static STARTUP_SERIALIZER_VTABLE: rt::Const<(rt::VTable<StartupSerializerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StartupSerializerVtable {
             destroy: StartupSerializer::destroy,
             delete: |p0| unsafe {
@@ -184,7 +187,7 @@ impl rt::Destroy for SerializedHandleChecker {
 pub static SERIALIZED_HANDLE_CHECKER_VTABLE: rt::Const<(rt::VTable<SerializedHandleCheckerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SerializedHandleCheckerVtable {
             destroy: SerializedHandleChecker::destroy,
             delete: |p0| unsafe {
@@ -250,9 +253,7 @@ impl SanitizeIsolateScope {
         );
         Heap::set_detached_contexts_2(
             Isolate::heap_mut(isolate),
-            <Tagged<WeakArrayList>>::from_tagged_read_only(
-                ReadOnlyRoots::from_isolate(isolate).empty_weak_array_list(),
-            ),
+            Tagged::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).empty_weak_array_list()),
         );
         this
     }
@@ -283,9 +284,9 @@ impl StartupSerializer {
         RootsSerializer::construct(this as *mut RootsSerializer, isolate, flags, RootIndex::FIRST_STRONG_ROOT);
         *(this as *mut *const rt::Table) = rt::table!(STARTUP_SERIALIZER_VTABLE);
         (*this).shared_heap_serializer = shared_heap_serializer;
-        (*this).accessor_infos = GlobalHandleVector::<AccessorInfo>::new(Isolate::heap_mut(isolate));
-        (*this).interceptor_infos = GlobalHandleVector::<InterceptorInfo>::new(Isolate::heap_mut(isolate));
-        (*this).function_template_infos = GlobalHandleVector::<FunctionTemplateInfo>::new(Isolate::heap_mut(isolate));
+        (*this).accessor_infos = GlobalHandleVector::new(Isolate::heap_mut(isolate));
+        (*this).interceptor_infos = GlobalHandleVector::new(Isolate::heap_mut(isolate));
+        (*this).function_template_infos = GlobalHandleVector::new(Isolate::heap_mut(isolate));
         Serializer::initialize_code_address_map(this as *mut Serializer);
         // This serializes any external reference which don't encode to their own
         // index. This is so that the deserializer can verify that any entries that
@@ -316,46 +317,40 @@ impl StartupSerializer {
     pub unsafe fn destroy(this: *mut Self) {
         *(this as *mut *const rt::Table) = rt::table!(STARTUP_SERIALIZER_VTABLE);
         // Restore redirections removed during serialization.
-        let mut begin = GlobalHandleVector::<AccessorInfo>::begin(&raw mut (*this).accessor_infos);
-        let end = GlobalHandleVector::<AccessorInfo>::end(&raw mut (*this).accessor_infos);
-        while GlobalHandleVectorIterator::<AccessorInfo>::ne(&raw const begin, end) {
-            let info = DirectHandle::<AccessorInfo>::from_handle(GlobalHandleVectorIterator::<AccessorInfo>::deref(
-                &raw mut begin,
-            ));
+        let mut begin = GlobalHandleVector::begin(&raw mut (*this).accessor_infos);
+        let end = GlobalHandleVector::end(&raw mut (*this).accessor_infos);
+        while GlobalHandleVectorIterator::ne(&raw const begin, end) {
+            let info = DirectHandle::from_handle(GlobalHandleVectorIterator::deref(&raw mut begin));
             AccessorInfo::restore_callback_redirection_after_deserialization(
                 info.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(Serializer::isolate(this as *const Serializer)),
+                IsolateForSandbox::new(Serializer::isolate(this as *const Serializer)),
             );
-            GlobalHandleVectorIterator::<AccessorInfo>::inc(&raw mut begin);
+            GlobalHandleVectorIterator::inc(&raw mut begin);
         }
-        let mut begin_2 = GlobalHandleVector::<InterceptorInfo>::begin(&raw mut (*this).interceptor_infos);
-        let end_2 = GlobalHandleVector::<InterceptorInfo>::end(&raw mut (*this).interceptor_infos);
-        while GlobalHandleVectorIterator::<InterceptorInfo>::ne(&raw const begin_2, end_2) {
-            let info = DirectHandle::<InterceptorInfo>::from_handle(
-                GlobalHandleVectorIterator::<InterceptorInfo>::deref(&raw mut begin_2),
-            );
+        let mut begin_2 = GlobalHandleVector::begin(&raw mut (*this).interceptor_infos);
+        let end_2 = GlobalHandleVector::end(&raw mut (*this).interceptor_infos);
+        while GlobalHandleVectorIterator::ne(&raw const begin_2, end_2) {
+            let info = DirectHandle::from_handle(GlobalHandleVectorIterator::deref(&raw mut begin_2));
             InterceptorInfo::restore_callback_redirection_after_deserialization(
                 info.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(Serializer::isolate(this as *const Serializer)),
+                IsolateForSandbox::new(Serializer::isolate(this as *const Serializer)),
             );
-            GlobalHandleVectorIterator::<InterceptorInfo>::inc(&raw mut begin_2);
+            GlobalHandleVectorIterator::inc(&raw mut begin_2);
         }
-        let mut begin_3 = GlobalHandleVector::<FunctionTemplateInfo>::begin(&raw mut (*this).function_template_infos);
-        let end_3 = GlobalHandleVector::<FunctionTemplateInfo>::end(&raw mut (*this).function_template_infos);
-        while GlobalHandleVectorIterator::<FunctionTemplateInfo>::ne(&raw const begin_3, end_3) {
-            let info = DirectHandle::<FunctionTemplateInfo>::from_handle(GlobalHandleVectorIterator::<
-                FunctionTemplateInfo,
-            >::deref(&raw mut begin_3));
+        let mut begin_3 = GlobalHandleVector::begin(&raw mut (*this).function_template_infos);
+        let end_3 = GlobalHandleVector::end(&raw mut (*this).function_template_infos);
+        while GlobalHandleVectorIterator::ne(&raw const begin_3, end_3) {
+            let info = DirectHandle::from_handle(GlobalHandleVectorIterator::deref(&raw mut begin_3));
             FunctionTemplateInfo::restore_callback_redirection_after_deserialization(
                 info.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(Serializer::isolate(this as *const Serializer)),
+                IsolateForSandbox::new(Serializer::isolate(this as *const Serializer)),
             );
-            GlobalHandleVectorIterator::<FunctionTemplateInfo>::inc(&raw mut begin_3);
+            GlobalHandleVectorIterator::inc(&raw mut begin_3);
         }
         Serializer::output_statistics(this as *mut Serializer, c"StartupSerializer".as_ptr());
-        GlobalHandleVector::<FunctionTemplateInfo>::destroy(&raw mut (*this).function_template_infos);
-        GlobalHandleVector::<InterceptorInfo>::destroy(&raw mut (*this).interceptor_infos);
-        GlobalHandleVector::<AccessorInfo>::destroy(&raw mut (*this).accessor_infos);
+        GlobalHandleVector::destroy(&raw mut (*this).function_template_infos);
+        GlobalHandleVector::destroy(&raw mut (*this).interceptor_infos);
+        GlobalHandleVector::destroy(&raw mut (*this).accessor_infos);
         RootsSerializer::destroy(this as *mut RootsSerializer);
     }
 
@@ -365,6 +360,7 @@ impl StartupSerializer {
         slot_type: SerializerDeserializerSlotType,
     ) {
         let raw = obj.deref_heap_object();
+        rt::dcheck!(!is_instruction_stream(raw));
         if RootsSerializer::is_root_and_has_been_serialized(this as *const RootsSerializer, raw)
             && Serializer::serialize_root(this as *mut Serializer, raw)
         {
@@ -385,52 +381,47 @@ impl StartupSerializer {
         }
         if is_accessor_info_heap_object(obj.deref_heap_object()) {
             // Wipe external reference redirects in the accessor info.
-            let info = cast::<Handle<HeapObject>, Handle<AccessorInfo>, AccessorInfo, HeapObject>(obj);
+            let info = cast::<AccessorInfo, HeapObject, _, Handle<AccessorInfo>>(obj);
             AccessorInfo::remove_callback_redirection_for_serialization(
                 info.arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(Serializer::isolate(this as *const Serializer)),
+                IsolateForSandbox::new(Serializer::isolate(this as *const Serializer)),
             );
-            GlobalHandleVector::<AccessorInfo>::push(&raw mut (*this).accessor_infos, info.deref());
+            GlobalHandleVector::push(&raw mut (*this).accessor_infos, info.deref());
         } else if is_interceptor_info(obj.deref_heap_object()) {
             // Wipe external reference redirects in the interceptor info.
-            let info = cast::<Handle<HeapObject>, Handle<InterceptorInfo>, InterceptorInfo, HeapObject>(obj);
+            let info = cast::<InterceptorInfo, HeapObject, _, Handle<InterceptorInfo>>(obj);
             InterceptorInfo::remove_callback_redirection_for_serialization(
                 info.arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(Serializer::isolate(this as *const Serializer)),
+                IsolateForSandbox::new(Serializer::isolate(this as *const Serializer)),
             );
-            GlobalHandleVector::<InterceptorInfo>::push(&raw mut (*this).interceptor_infos, info.deref());
+            GlobalHandleVector::push(&raw mut (*this).interceptor_infos, info.deref());
         } else if is_function_template_info_heap_object(obj.deref_heap_object()) {
-            let info = cast::<Handle<HeapObject>, Handle<FunctionTemplateInfo>, FunctionTemplateInfo, HeapObject>(obj);
+            let info = cast::<FunctionTemplateInfo, HeapObject, _, Handle<FunctionTemplateInfo>>(obj);
             FunctionTemplateInfo::remove_callback_redirection_for_serialization(
                 info.arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(Serializer::isolate(this as *const Serializer)),
+                IsolateForSandbox::new(Serializer::isolate(this as *const Serializer)),
             );
-            GlobalHandleVector::<FunctionTemplateInfo>::push(&raw mut (*this).function_template_infos, info.deref());
+            GlobalHandleVector::push(&raw mut (*this).function_template_infos, info.deref());
         } else if is_script_heap_object(obj.deref_heap_object())
-            && Script::is_user_java_script(
-                cast::<Handle<HeapObject>, Handle<Script>, Script, HeapObject>(obj).arrow().arrow(),
-            )
+            && Script::is_user_java_script(cast::<Script, HeapObject, _, Handle<Script>>(obj).arrow().arrow())
         {
-            Script::set_is_embedded(
-                cast::<Handle<HeapObject>, Handle<Script>, Script, HeapObject>(obj).arrow().arrow(),
-                true,
-            );
+            Script::set_is_embedded(cast::<Script, HeapObject, _, Handle<Script>>(obj).arrow().arrow(), true);
         } else if is_shared_function_info_heap_object(obj.deref_heap_object()) {
             // Clear inferred name for native functions.
-            let shared = cast::<Handle<HeapObject>, Handle<SharedFunctionInfo>, SharedFunctionInfo, HeapObject>(obj);
+            let shared = cast::<SharedFunctionInfo, HeapObject, _, Handle<SharedFunctionInfo>>(obj);
             if !SharedFunctionInfo::is_subject_to_debugging(shared.arrow().arrow())
                 && SharedFunctionInfo::has_uncompiled_data(
                     shared.arrow().arrow(),
-                    IsolateForSandbox::new::<Isolate>(Serializer::isolate(this as *const Serializer)),
+                    IsolateForSandbox::new(Serializer::isolate(this as *const Serializer)),
                 )
             {
                 UncompiledData::set_inferred_name(
                     SharedFunctionInfo::uncompiled_data(
                         shared.arrow().arrow(),
-                        IsolateForSandbox::new::<Isolate>(Serializer::isolate(this as *const Serializer)),
+                        IsolateForSandbox::new(Serializer::isolate(this as *const Serializer)),
                     )
                     .arrow(),
-                    <Tagged<String>>::from_tagged_internalized_string(
+                    Tagged::from_tagged_internalized_string(
                         ReadOnlyRoots::from_isolate(Serializer::isolate(this as *const Serializer)).empty_string(),
                     ),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -439,6 +430,7 @@ impl StartupSerializer {
         }
         RootsSerializer::check_rehashability(this as *mut RootsSerializer, obj.deref_heap_object());
         // Object has not yet been serialized.  Serialize it here.
+        rt::dcheck!(!ReadOnlyHeap::contains_heap_object(obj.deref_heap_object()));
         rt::scoped!(
             SerializerObjectSerializer,
             object_serializer =
@@ -461,7 +453,7 @@ impl StartupSerializer {
         RootVisitor::visit_root_pointer(
             this as *mut RootVisitor,
             Root::StartupObjectCache,
-            std::ptr::null::<i8>(),
+            ptr::null(),
             FullObjectSlot::with_object(
                 &raw mut undefined as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
             ),
@@ -469,7 +461,7 @@ impl StartupSerializer {
         Heap::iterate_weak_roots(
             Isolate::heap_mut(Serializer::isolate(this as *const Serializer)),
             this as *mut RootVisitor,
-            EnumSet::<SkipRoot, i32> { bits: 64, _of: std::marker::PhantomData },
+            EnumSet::<SkipRoot, i32> { bits: 64, _of: PhantomData },
         );
         Serializer::serialize_deferred_objects(this as *mut Serializer);
         Serializer::optimize_back_references(this as *mut Serializer);
@@ -499,7 +491,7 @@ impl StartupSerializer {
         Heap::iterate_roots(
             Isolate::heap_mut(isolate),
             this as *mut RootVisitor,
-            EnumSet::<SkipRoot, i32> { bits: 708, _of: std::marker::PhantomData },
+            EnumSet::<SkipRoot, i32> { bits: 708, _of: PhantomData },
             IterateRootsMode::MainIsolate,
         );
     }
@@ -514,18 +506,14 @@ impl SerializedHandleChecker {
         (*this).ok = true;
         Self::add_to_set(
             this,
-            cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(Heap::serialized_objects(
-                Isolate::heap_mut(isolate),
-            )),
+            cast::<FixedArray, HeapObject, _, _>(Heap::serialized_objects(Isolate::heap_mut(isolate))),
         );
         for context in
             rt::each(VectorContextTagged::begin_mut(contexts).__i, VectorContextTagged::end_mut(contexts).__i)
         {
             Self::add_to_set(
                 this,
-                cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(Context::serialized_objects(
-                    (*context).arrow(),
-                )),
+                cast::<FixedArray, HeapObject, _, _>(Context::serialized_objects((*context).arrow())),
             );
         }
     }
@@ -596,18 +584,18 @@ impl SerializedHandleChecker {
         let mut p = start;
         while p.base.lt(end.base) {
             'next: {
-                if ne_hash_const_iterator::<TaggedObject, TaggedObject>(
+                if ne_hash_const_iterator(
                     UnorderedSetObject::find_mut(&raw mut (*this).serialized, &p.deref()),
                     UnorderedSetObject::end_mut(&raw mut (*this).serialized),
                 ) {
                     break 'next;
                 }
-                print_f(c"%s handle not serialized: ".as_ptr(), rt::va!(RootVisitor::root_name(root)));
+                printf(c"%s handle not serialized: ".as_ptr(), rt::va!(RootVisitor::root_name(root)));
                 print(p.deref());
-                print_f(c"\n".as_ptr(), rt::va!());
+                printf(c"\n".as_ptr(), rt::va!());
                 (*this).ok = false;
             }
-            SlotBase::<FullObjectSlot, usize, 8>::inc(&raw mut p.base);
+            SlotBase::inc::<{ SLOT_DATA_SIZE_USIZE }>(&raw mut p.base);
         }
     }
 

@@ -9,20 +9,24 @@
 //
 // From third_party/libc++/src/include/__chrono/duration.h, third_party/libc++/src/include/__chrono/time_point.h
 
+use std::marker::PhantomData;
 use crate::lib::chrono;
-use crate::lib::chrono::{nanoseconds, seconds, steady_clock, time_point};
+use crate::lib::chrono::{__duration_cast, nanoseconds, seconds, steady_clock, time_point};
 use crate::lib::compare::strong_ordering;
+use crate::lib::ratio::giga;
 
 // Duration +
 
 #[inline]
 pub unsafe fn add(__lhs: nanoseconds, __rhs: seconds) -> nanoseconds {
-    nanoseconds::new(__lhs.count().wrapping_add(nanoseconds::from_0::<i64, 1, 1000000000, 1000000000>(__rhs).count()))
+    nanoseconds::new(__lhs.count().wrapping_add(
+        nanoseconds::from_0::<_, _, __duration_cast<seconds, nanoseconds, giga>, 1000000000>(__rhs).count(),
+    ))
 }
 
 impl time_point<steady_clock, nanoseconds> {
     #[inline]
-    pub unsafe fn new(__d: nanoseconds) -> Self { Self { __d, _of: std::marker::PhantomData } }
+    pub unsafe fn new(__d: nanoseconds) -> Self { Self { __d, _of: PhantomData } }
 }
 
 #[inline]
@@ -30,7 +34,7 @@ pub unsafe fn cmp(
     __lhs: time_point<steady_clock, nanoseconds>,
     __rhs: time_point<steady_clock, nanoseconds>,
 ) -> strong_ordering {
-    chrono::cmp::<1000000000>(__lhs.time_since_epoch(), __rhs.time_since_epoch())
+    chrono::cmp(__lhs.time_since_epoch(), __rhs.time_since_epoch())
 }
 
 // time_point operator+(time_point x, duration y);

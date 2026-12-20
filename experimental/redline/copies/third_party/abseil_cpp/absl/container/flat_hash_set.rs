@@ -31,13 +31,9 @@
 //
 // From third_party/abseil-cpp/absl/container/flat_hash_set.h
 
-use crate::experimental::redline::copies::third_party::abseil_cpp::absl::container::internal::container_memory::decompose_value_identifier;
-use crate::experimental::redline::fast::ast::{Identifier, Node};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
-    FlatHashSetBinding, FlatHashSetBinding_2, FlatHashSetNode, FlatHashSetPolicy, FlatHashSetStringView,
+    FlatHashSetBinding, FlatHashSetBinding_2, FlatHashSetNode, FlatHashSetStringView,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::EqualElement;
-use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEqEq;
 
 /// -----------------------------------------------------------------------------
 /// absl::flat_hash_set
@@ -134,14 +130,4 @@ impl rt::Destroy for FlatHashSetBinding_2 {
 impl rt::Destroy for FlatHashSetStringView {
     #[inline(always)]
     unsafe fn destroy(this: *mut FlatHashSetStringView) { FlatHashSetStringView::destroy_2::<16>(this) }
-}
-
-impl FlatHashSetPolicy<*const Node> {
-    #[inline]
-    pub unsafe fn apply_identifier(
-        f: *mut EqualElement<*mut Identifier, HashEqEq<*const Node>>,
-        args: *mut *const Node,
-    ) -> bool {
-        decompose_value_identifier(f, args)
-    }
 }

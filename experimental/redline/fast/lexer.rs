@@ -5,7 +5,7 @@
 // From experimental/redline/fast/lexer.cc, experimental/redline/fast/lexer.h
 
 use crate::lib::memory::allocator;
-use crate::lib::string::{add_copy_copy, eq_str, string};
+use crate::lib::string::{add, eq_str, string};
 use crate::lib::string_view::{eq, string_view};
 use crate::src::numbers::conversions::{ConversionFlag, string_to_double};
 use crate::src::strings::char_predicates::{is_identifier_part, is_identifier_start, is_white_space};
@@ -415,7 +415,7 @@ pub unsafe fn lookup_keyword(text: string_view) -> Tok {
         return Tok::Name;
     }
     for entry in rt::each_in(KEYWORDS.p()) {
-        if eq(text, string_view::from_s((*entry).text)) {
+        if eq(text, string_view::from_value((*entry).text)) {
             return (*entry).tok;
         }
     }
@@ -711,7 +711,11 @@ impl Lexer {
                     if !closed {
                         Self::set_error(
                             this,
-                            &rt::scoped(string::with_s(c"Unterminated comment".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                            &rt::scoped(string::with_value(
+                                c"Unterminated comment".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
                             comment_start,
                         );
                     }
@@ -1093,7 +1097,7 @@ impl Lexer {
                     Self::scan_identifier_or_keyword(this, c2, l2, true);
                     return;
                 }
-                Self::set_error(this, &rt::scoped(string::with_s(c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0, (*this).token_start);
+                Self::set_error(this, &rt::scoped(string::with_value(c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0, (*this).token_start);
                 Self::finish(this, Tok::Illegal);
                 return;
             }
@@ -1113,7 +1117,7 @@ impl Lexer {
         }
         Self::set_error(
             this,
-            &rt::scoped(string::with_s(c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             (*this).token_start,
         );
         (*this).pos = (*this).pos.wrapping_add(if len == 0 { 1 } else { len });
@@ -1180,7 +1184,7 @@ impl Lexer {
                 {
                     Self::set_error(
                         this,
-                        &rt::scoped(string::with_s(
+                        &rt::scoped(string::with_value(
                             c"Invalid Unicode escape sequence".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         ))
@@ -1207,8 +1211,11 @@ impl Lexer {
             Self::finish(this, Tok::PrivateName);
             return;
         }
-        let keyword: Tok =
-            if has_escape { Tok::Name } else { lookup_keyword(string::to_string_view(&raw const (*this).token.value)) };
+        let keyword: Tok = if has_escape {
+            Tok::Name
+        } else {
+            lookup_keyword(string::to_basic_string_view(&raw const (*this).token.value))
+        };
         Self::finish(this, keyword);
     }
 
@@ -1223,7 +1230,11 @@ impl Lexer {
             if is_id_start(next) || (next >= b'0' as u32 && next <= b'9' as u32) {
                 Self::set_error(
                     this,
-                    &rt::scoped(string::with_s(c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(
+                        c"Invalid or unexpected token".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
                     (*this).pos,
                 );
                 Self::finish(this, Tok::Illegal);
@@ -1258,7 +1269,7 @@ impl Lexer {
                 if !ok {
                     Self::set_error(
                         this,
-                        &rt::scoped(string::with_s(
+                        &rt::scoped(string::with_value(
                             c"Invalid or unexpected token".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         ))
@@ -1281,15 +1292,18 @@ impl Lexer {
                     return;
                 }
                 // The const char* overload is the exported one (component builds).
-                (*this).token.number_value =
-                    string_to_double(string::c_str(&raw const digits), ConversionFlag::ALLOW_NON_DECIMAL_PREFIX, 0.0);
+                (*this).token.number_value = string_to_double(
+                    string::c_str_i8(&raw const digits),
+                    ConversionFlag::ALLOW_NON_DECIMAL_PREFIX,
+                    0.0,
+                );
                 Self::finish(this, Tok::Number);
                 return;
             }
             if p as u8 == b'_' {
                 Self::set_error(
                     this,
-                    &rt::scoped(string::with_s(
+                    &rt::scoped(string::with_value(
                         c"Numeric separator can not be used after leading 0".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -1314,7 +1328,7 @@ impl Lexer {
                 if (*this).pos < (*this).source.size() && *(*this).source.index((*this).pos) as u8 == b'_' {
                     Self::set_error(
                         this,
-                        &rt::scoped(string::with_s(
+                        &rt::scoped(string::with_value(
                             c"Numeric separator can not be used after leading 0".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         ))
@@ -1356,7 +1370,7 @@ impl Lexer {
             && (*(*this).source.index((*this).pos) as u8 == b'e' || *(*this).source.index((*this).pos) as u8 == b'E')
         {
             let save = (*this).pos;
-            rt::scoped!(string, exponent = string::with_s(c"e".as_ptr(), rt::zeroed!(allocator<i8>)));
+            rt::scoped!(string, exponent = string::with_value(c"e".as_ptr(), rt::zeroed!(allocator<i8>)));
             (*this).pos = (*this).pos.wrapping_add(1);
             if (*this).pos < (*this).source.size()
                 && (*(*this).source.index((*this).pos) as u8 == b'+'
@@ -1370,7 +1384,11 @@ impl Lexer {
             if !ScanNumberClosure::call(&raw const scan_digits, is_digit, true) {
                 Self::set_error(
                     this,
-                    &rt::scoped(string::with_s(c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(
+                        c"Invalid or unexpected token".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
                     save,
                 );
                 Self::finish(this, Tok::Illegal);
@@ -1379,7 +1397,7 @@ impl Lexer {
             string::add_assign(&raw mut exponent, &raw const digits);
             {
                 rt::temp!(t, string);
-                add_copy_copy(t.p(), &raw const saved_digits, &raw const exponent);
+                add(t.p(), &raw const saved_digits, &raw const exponent);
                 string::assign_move(&raw mut digits, t.live());
             }
             integer_only = false;
@@ -1400,7 +1418,7 @@ impl Lexer {
         if string::empty(&raw const digits) || eq_str(&raw const digits, c".".as_ptr()) {
             Self::set_error(
                 this,
-                &rt::scoped(string::with_s(c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 start,
             );
             Self::finish(this, Tok::Illegal);
@@ -1411,7 +1429,7 @@ impl Lexer {
         }
         // The const char* overload is the exported one (component builds).
         (*this).token.number_value =
-            string_to_double(string::c_str(&raw const digits), ConversionFlag::NO_CONVERSION_FLAG, 0.0);
+            string_to_double(string::c_str_i8(&raw const digits), ConversionFlag::NO_CONVERSION_FLAG, 0.0);
         Self::finish(this, Tok::Number);
     }
 }
@@ -1445,7 +1463,7 @@ impl ScanNumberClosure {
         if last_was_separator {
             Lexer::set_error(
                 (*this).this_,
-                &rt::scoped(string::with_s(
+                &rt::scoped(string::with_value(
                     c"Numeric separators are not allowed at the end of numeric literals".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1478,7 +1496,7 @@ impl ScanNumberClosure {
         if last_was_separator {
             Lexer::set_error(
                 (*this).this_,
-                &rt::scoped(string::with_s(
+                &rt::scoped(string::with_value(
                     c"Numeric separators are not allowed at the end of numeric literals".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1505,13 +1523,13 @@ impl Lexer {
                 *cooked_valid = false;
                 return true;
             }
-            Self::set_error(this, &rt::scoped(string::with_s(message, rt::zeroed!(allocator<i8>))).0, escape_start);
+            Self::set_error(this, &rt::scoped(string::with_value(message, rt::zeroed!(allocator<i8>))).0, escape_start);
             false
         };
         if c == END_OF_INPUT {
             Self::set_error(
                 this,
-                &rt::scoped(string::with_s(c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 escape_start,
             );
             return false;
@@ -1663,7 +1681,11 @@ impl Lexer {
             if c == END_OF_INPUT || c == b'\n' as u32 || c == 13 {
                 Self::set_error(
                     this,
-                    &rt::scoped(string::with_s(c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(
+                        c"Invalid or unexpected token".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
                     (*this).token_start,
                 );
                 Self::finish(this, Tok::Illegal);
@@ -1699,8 +1721,11 @@ impl Lexer {
             if c == END_OF_INPUT {
                 Self::set_error(
                     this,
-                    &rt::scoped(string::with_s(c"Unterminated template literal".as_ptr(), rt::zeroed!(allocator<i8>)))
-                        .0,
+                    &rt::scoped(string::with_value(
+                        c"Unterminated template literal".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
                     (*this).token_start,
                 );
                 Self::finish(this, Tok::Illegal);
@@ -1780,7 +1805,7 @@ impl Lexer {
             if c == END_OF_INPUT || is_line_terminator(c) {
                 Self::set_error(
                     this,
-                    &rt::scoped(string::with_s(
+                    &rt::scoped(string::with_value(
                         c"Invalid regular expression: missing /".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -1797,7 +1822,7 @@ impl Lexer {
                 if c == END_OF_INPUT || is_line_terminator(c) {
                     Self::set_error(
                         this,
-                        &rt::scoped(string::with_s(
+                        &rt::scoped(string::with_value(
                             c"Invalid regular expression: missing /".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         ))

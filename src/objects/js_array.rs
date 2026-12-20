@@ -106,12 +106,7 @@ impl JSArray {
 
     #[inline]
     pub unsafe fn set_length_number(this: *mut Self, value: TaggedUnion<Number, TaggedObject>, mode: WriteBarrierMode) {
-        <TaggedMember<Number>>::relaxed_store::<TaggedUnion<Number, TaggedObject>>(
-            &raw mut (*this).length,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::relaxed_store(&raw mut (*this).length, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -119,18 +114,14 @@ impl JSArray {
         this: *const Self,
         p1: RelaxedLoadTag,
     ) -> TaggedUnion<Number, TaggedObject> {
-        <TaggedMember<Number>>::relaxed_load::<TaggedUnion<Number, TaggedObject>>(&raw const (*this).length)
+        TaggedMember::relaxed_load(&raw const (*this).length)
     }
 
     /// Overload the length setter to skip write barrier when the length
     /// is set to a smi. This matches the set function on FixedArray.
     #[inline]
     pub unsafe fn set_length(this: *mut Self, length: TaggedSmi) {
-        Self::set_length_number(
-            this,
-            TaggedUnion::<Number, TaggedObject>::from_tagged_smi(length),
-            WriteBarrierMode::SKIP_WRITE_BARRIER,
-        );
+        Self::set_length_number(this, TaggedUnion::from_tagged_smi(length), WriteBarrierMode::SKIP_WRITE_BARRIER);
     }
 
     #[inline]
@@ -145,7 +136,7 @@ impl JSArray {
             *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(storage.arrow().arrow().arrow()));
         JSObject::ensure_can_contain_elements_fixed_array_base(
             isolate,
-            cast::<DirectHandle<Self>, DirectHandle<JSObject>, JSObject, Self>(array),
+            cast::<JSObject, Self, _, _>(array),
             storage,
             storage_len,
             EnsureElementsMode::ALLOW_COPIED_DOUBLE_ELEMENTS,
@@ -174,7 +165,7 @@ impl JSArray {
 impl TemplateLiteralObject {
     #[inline]
     pub unsafe fn set_raw(this: *mut Self, value: Tagged<JSArray>, mode: WriteBarrierMode) {
-        <TaggedMember<JSArray>>::store(&raw mut (*this).raw, &raw mut (*this).base.base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).raw, &raw mut (*this).base.base.base.base, value, mode);
     }
 
     #[inline]
@@ -210,12 +201,7 @@ impl JSArrayIterator {
 
     #[inline]
     pub unsafe fn set_iterated_object(this: *mut Self, value: Tagged<JSReceiver>, mode: WriteBarrierMode) {
-        <TaggedMember<JSReceiver>>::store(
-            &raw mut (*this).iterated_object,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store(&raw mut (*this).iterated_object, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -223,7 +209,7 @@ impl JSArrayIterator {
 
     #[inline]
     pub unsafe fn set_next_index(this: *mut Self, value: TaggedUnion<Number, TaggedObject>, mode: WriteBarrierMode) {
-        <TaggedMember<Number>>::store_heap_object_ptr_2(
+        TaggedMember::store_heap_object_ptr_2(
             &raw mut (*this).next_index,
             &raw mut (*this).base.base.base,
             value,

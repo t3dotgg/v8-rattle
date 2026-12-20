@@ -6,7 +6,8 @@
 
 use crate::lib::optional::optional;
 use crate::src::ast::{ast, modules};
-use crate::src::handles::handles::{DirectHandle, Handle, New};
+use crate::src::codegen::compiler::New;
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::heap_object::{HeapObject, is_function_template_info, is_js_function, is_js_object};
@@ -17,10 +18,12 @@ use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::{is_null, is_null_object, is_undefined};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::union::JSPrototype;
 use crate::src::sandbox::isolate::{ForSandbox, IsolateForSandbox};
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_native_context, src::objects::heap_object::is_native_context_heap_object};
 
 /// Holds information about possible function call optimizations.
 #[repr(C)]
@@ -57,8 +60,9 @@ impl CallOptimization {
     pub unsafe fn is_simple_api_call(this: *const Self) -> bool { (*this).is_simple_api_call }
 
     #[inline]
+    // DCHECK(is_simple_api_call());
     pub unsafe fn api_call_info(this: *const Self) -> DirectHandle<FunctionTemplateInfo> {
-        DirectHandle::<FunctionTemplateInfo>::from_handle((*this).api_call_info)
+        DirectHandle::from_handle((*this).api_call_info)
     }
 
     pub unsafe fn construct<IsolateT: Copy>(this: *mut Self, isolate: *mut IsolateT, function: Handle<Object>)
@@ -67,23 +71,15 @@ impl CallOptimization {
         Handle<FunctionTemplateInfo>: New<Tagged<FunctionTemplateInfo>, *mut IsolateT>,
         Tagged<FunctionTemplateInfo>: modules::Handle<IsolateT, FunctionTemplateInfo>,
     {
-        (*this).constant_function = Handle::<JSFunction>::new();
-        (*this).expected_receiver_type = Handle::<FunctionTemplateInfo>::new();
-        (*this).api_call_info = Handle::<FunctionTemplateInfo>::new();
+        (*this).constant_function = Handle::new();
+        (*this).expected_receiver_type = Handle::new();
+        (*this).api_call_info = Handle::new();
         (*this).is_simple_api_call = false;
         (*this).accept_any_receiver = false;
         if is_js_function(function.deref_object()) {
-            Self::initialize_js_function::<IsolateT>(
-                this,
-                isolate,
-                cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(function),
-            );
+            Self::initialize_js_function::<IsolateT>(this, isolate, cast::<JSFunction, Object, _, _>(function));
         } else if is_function_template_info(function.deref_object()) {
-            Self::initialize::<IsolateT>(
-                this,
-                isolate,
-                cast::<Handle<Object>, Handle<FunctionTemplateInfo>, FunctionTemplateInfo, Object>(function),
-            );
+            Self::initialize::<IsolateT>(this, isolate, cast::<FunctionTemplateInfo, Object, _, _>(function));
         }
     }
 
@@ -97,6 +93,7 @@ impl CallOptimization {
         Handle<JSObject>: New<Tagged<JSObject>, *mut IsolateT>,
         Tagged<Map>: ast::DirectHandle<IsolateT, Map>,
     {
+        // DCHECK(is_simple_api_call());
         if !is_js_object_map(object_map.deref()) {
             *holder_lookup = HolderLookup::HolderNotFound;
             return Handle::null();
@@ -113,9 +110,8 @@ impl CallOptimization {
         if is_js_global_proxy_map(object_map.deref())
             && !is_null(Map::prototype(object_map.arrow().arrow().arrow()).base)
         {
-            let raw_prototype = cast::<TaggedUnion<JSPrototype>, Tagged<JSObject>, JSObject, JSPrototype>(
-                Map::prototype(object_map.arrow().arrow().arrow()),
-            );
+            let raw_prototype =
+                cast::<JSObject, JSPrototype, _, Tagged<JSObject>>(Map::prototype(object_map.arrow().arrow().arrow()));
             let prototype = <Handle<JSObject> as New<Tagged<JSObject>, *mut IsolateT>>::new(raw_prototype, isolate);
             object_map = <Tagged<Map> as ast::DirectHandle<IsolateT, Map>>::direct_handle(
                 HeapObject::map(prototype.arrow().arrow() as *const HeapObject),
@@ -140,7 +136,7 @@ impl CallOptimization {
     ) where
         Tagged<FunctionTemplateInfo>: modules::Handle<IsolateT, FunctionTemplateInfo>,
     {
-        if !FunctionTemplateInfo::has_callback::<IsolateT>(function_template_info.arrow().arrow(), isolate) {
+        if !FunctionTemplateInfo::has_callback(function_template_info.arrow().arrow(), isolate) {
             return;
         }
         (*this).api_call_info = function_template_info;
@@ -148,7 +144,7 @@ impl CallOptimization {
         if !is_undefined(signature) {
             (*this).expected_receiver_type =
                 <Tagged<FunctionTemplateInfo> as modules::Handle<IsolateT, FunctionTemplateInfo>>::handle(
-                    cast::<TaggedHeapObject, Tagged<FunctionTemplateInfo>, FunctionTemplateInfo, HeapObject>(signature),
+                    cast::<FunctionTemplateInfo, HeapObject, _, Tagged<FunctionTemplateInfo>>(signature),
                     isolate,
                 );
         }
@@ -166,16 +162,12 @@ impl CallOptimization {
         Tagged<FunctionTemplateInfo>: modules::Handle<IsolateT, FunctionTemplateInfo>,
     {
         if function.base.is_null()
-            || !JSFunction::is_compiled(function.arrow().arrow(), IsolateForSandbox::new::<IsolateT>(isolate))
+            || !JSFunction::is_compiled(function.arrow().arrow(), IsolateForSandbox::new(isolate))
         {
             return;
         }
         (*this).constant_function = function;
-        Self::analyze_possible_api_function::<IsolateT>(
-            this,
-            isolate,
-            DirectHandle::<JSFunction>::from_handle(function),
-        );
+        Self::analyze_possible_api_function::<IsolateT>(this, isolate, DirectHandle::from_handle(function));
     }
 
     /// Determines whether the given function can be called using the
@@ -205,7 +197,7 @@ impl CallOptimization {
     /// because they can't be holders for lazy accessor pairs anyway.
     pub unsafe fn get_accessor_context(this: *const Self, holder_map: Tagged<Map>) -> optional<Tagged<NativeContext>> {
         if Self::is_constant_call(this) {
-            return optional::from_v(JSFunction::native_context((*this).constant_function.arrow().arrow()));
+            return optional::from_value(JSFunction::native_context((*this).constant_function.arrow().arrow()));
         }
         let maybe_native_context =
             Map::native_context_or_null(HeapObject::map(holder_map.arrow() as *const HeapObject).arrow());
@@ -213,7 +205,8 @@ impl CallOptimization {
             // The holder is a remote object which doesn't have a creation context.
             return optional::new();
         }
-        optional::from_v(cast::<TaggedObject, Tagged<NativeContext>, NativeContext, Object>(maybe_native_context))
+        rt::dcheck!(is_native_context(maybe_native_context));
+        optional::from_value(cast::<NativeContext, Object, _, Tagged<NativeContext>>(maybe_native_context))
     }
 
     /// Return true if the accessor context for given holder doesn't match
@@ -223,6 +216,7 @@ impl CallOptimization {
         native_context: Tagged<NativeContext>,
         holder_map: Tagged<Map>,
     ) -> bool {
+        rt::dcheck!(is_native_context_heap_object(native_context.base));
         if Self::is_constant_call(this) {
             return false;
         }
@@ -231,7 +225,7 @@ impl CallOptimization {
             // The holder is a remote object which doesn't have a creation context.
             return true;
         }
-        native_context.base.base.ne((*optional::<Tagged<NativeContext>>::value_mut(&raw mut maybe_context)).base.base)
+        native_context.base.base.ne((*optional::value_mut(&raw mut maybe_context)).base.base)
     }
 
     pub unsafe fn is_compatible_receiver_map(
@@ -240,11 +234,12 @@ impl CallOptimization {
         holder: Handle<JSObject>,
         holder_lookup: HolderLookup,
     ) -> bool {
+        rt::dcheck!(Self::is_simple_api_call(this));
         match holder_lookup {
             HolderLookup::HolderNotFound => false,
             HolderLookup::HolderIsReceiver => true,
             HolderLookup::HolderFound => {
-                if api_holder.is_identical_to::<JSObject>(holder) {
+                if api_holder.is_identical_to(holder) {
                     return true;
                 }
                 // Check if holder is in prototype chain of api_holder.
@@ -259,7 +254,7 @@ impl CallOptimization {
                     if prototype.base.eq(holder.deref().base.base) {
                         return true;
                     }
-                    object = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(prototype);
+                    object = cast::<JSObject, Object, _, Tagged<JSObject>>(prototype);
                 }
             }
         }

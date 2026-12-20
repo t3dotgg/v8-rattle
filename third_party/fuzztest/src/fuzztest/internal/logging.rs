@@ -14,6 +14,7 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/logging.cc
 
+use std::ptr;
 use crate::imports;
 use crate::imports::{
     construct_with_file_and_failure_msg, dup, dup2, fclose, fcntl, fcntl_2, fdopen, fileno, fopen, getenv, lock,
@@ -128,7 +129,7 @@ pub unsafe fn silence(fd: i32) {
                 104,
                 c"tmp".as_ptr(),
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<14>(
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                 with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                 rt::literal(b"fopen() error\0"),
             ));
@@ -143,7 +144,7 @@ pub unsafe fn silence(fd: i32) {
                 105,
                 c"dup2(fileno(tmp), fd) != -1".as_ptr(),
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<13>(
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                 with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                 rt::literal(b"dup2() error\0"),
             ));
@@ -158,7 +159,7 @@ pub unsafe fn silence(fd: i32) {
                 106,
                 c"fclose(tmp) == 0".as_ptr(),
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<15>(
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                 with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                 rt::literal(b"fclose() error\0"),
             ));
@@ -181,7 +182,7 @@ pub unsafe fn dup_and_silence(fd: i32) {
                 115,
                 c"fd == 1 || fd == 2".as_ptr(),
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<45>(
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                 LogMessage::internal_stream(t.live() as *mut LogMessage),
                 rt::literal(b"DupAndSilence only accepts stderr or stdout.\0"),
             ));
@@ -197,7 +198,7 @@ pub unsafe fn dup_and_silence(fd: i32) {
                     118,
                     c"GetStdoutFdDup() != -1".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<24>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live() as *mut LogMessage),
                     rt::literal(b"GetStdoutFdDup() fails.\0"),
                 ));
@@ -213,7 +214,7 @@ pub unsafe fn dup_and_silence(fd: i32) {
                     120,
                     c"stdout_file_".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<31>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                     rt::literal(b"fdopen(GetStdoutFdDup()) error\0"),
                 ));
@@ -229,7 +230,7 @@ pub unsafe fn dup_and_silence(fd: i32) {
                     122,
                     c"GetStderrFdDup() != -1".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<24>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live() as *mut LogMessage),
                     rt::literal(b"GetStderrFdDup() fails.\0"),
                 ));
@@ -245,7 +246,7 @@ pub unsafe fn dup_and_silence(fd: i32) {
                     124,
                     c"file".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<31>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                     rt::literal(b"fdopen(GetStderrFdDup()) error\0"),
                 ));
@@ -283,7 +284,7 @@ pub unsafe fn restore_target_stdout_and_stderr() {
                 146,
                 c"silenced_stderr != stderr".as_ptr(),
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<68>(
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                 LogMessage::internal_stream(t.live() as *mut LogMessage),
                 rt::literal(b"RestoreStderr was called without calling DupandSilenceStderr first.\0"),
             ));
@@ -322,7 +323,7 @@ pub unsafe fn restore_target_stdout_and_stderr() {
                 150,
                 c"stdout_file_ != stdout".as_ptr(),
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<68>(
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                 LogMessage::internal_stream(t.live() as *mut LogMessage),
                 rt::literal(b"RestoreStdout was called without calling DupandSilenceStdout first.\0"),
             ));
@@ -361,11 +362,11 @@ pub unsafe fn is_silence_target_enabled() -> bool {
 }
 
 pub unsafe fn abort(file: *const i8, line: i32, message: *const string) {
-    rt::fprintf(get_stderr(), c"%s:%d: %s\n".as_ptr(), rt::va!(file, line, string::c_str(message)));
+    rt::fprintf(get_stderr(), c"%s:%d: %s\n".as_ptr(), rt::va!(file, line, string::c_str_i8(message)));
     imports::abort()
 }
 
-pub static TEST_ABORT_MESSAGE: rt::Global<*const string> = rt::Global::new(std::ptr::null::<string>());
+pub static TEST_ABORT_MESSAGE: rt::Global<*const string> = rt::Global::new(ptr::null());
 
 pub unsafe fn abort_in_test(message: *const string) -> ! {
     // When we are within a test, we set the message here and call abort().

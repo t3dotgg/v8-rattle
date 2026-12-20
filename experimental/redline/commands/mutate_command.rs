@@ -4,6 +4,7 @@
 //
 // From experimental/redline/commands/mutate_command.cc
 
+use std::ptr;
 use crate::experimental::redline::base::file_util::{make_directories, read_file_to_string, write_string_to_file};
 use crate::experimental::redline::base::flags::Flags;
 use crate::experimental::redline::base::log::{LogLevel, log, redline_error, redline_warn, string_printf};
@@ -27,7 +28,6 @@ use crate::experimental::redline::fast::printer::{PrintOptions, print};
 use crate::experimental::redline::fast::tree::Tree;
 use crate::experimental::redline::generators::generator::{GenContext, GenRequirement, Generator, GeneratorSet};
 use crate::experimental::redline::generators::generators::{FnGenerator, make_gen_context};
-use crate::experimental::redline::mutators::explore::ExploreProbe;
 use crate::experimental::redline::mutators::mutator::{Mutator, MutatorSet};
 use crate::experimental::redline::mutators::mutators::apply_mutation;
 use crate::imports::{fputc, fputs, fwrite, stderr, stdout};
@@ -37,10 +37,9 @@ use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::map::{
     MapConstIteratorStringMap, MapConstIteratorUsizeString, MapStringMapUsize, MapUsizeString, ne_tree_const_iterator,
 };
-use crate::lib::memory::{ProgramPtr, allocator, default_delete, eq_unique_ptr, eq_x_const, unique_ptr};
-use crate::lib::string::{add_copy, add_copy_copy_str, add_str_string, eq_str, string};
+use crate::lib::memory::{ProgramPtr, allocator, default_delete, eq_unique_ptr, eq_value, unique_ptr};
+use crate::lib::string::{add_string, add_string_copy, add_string_string_copy, eq_str, string};
 use crate::lib::string_view::string_view;
-use crate::lib::tree::TreeNodeStringMapUsize;
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorGenerator, VectorMutator, VectorStringPairString, vector};
 
@@ -89,11 +88,11 @@ pub struct Options {
 impl Options {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).files = vector::<string, allocator<string>>::new();
+        (*this).files = vector::new();
         (*this).source = string::new();
         (*this).generate = false;
-        (*this).mutators = vector::<string, allocator<string>>::new();
-        (*this).generators = vector::<string, allocator<string>>::new();
+        (*this).mutators = vector::new();
+        (*this).generators = vector::new();
         (*this).generator_mode = false;
         (*this).n = 20;
         (*this).rounds = 1;
@@ -119,10 +118,10 @@ impl Options {
         string::destroy(&raw mut (*this).v8_flags);
         string::destroy(&raw mut (*this).out_dir);
         string::destroy(&raw mut (*this).partner);
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).generators);
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).mutators);
+        vector::destroy_2(&raw mut (*this).generators);
+        vector::destroy_2(&raw mut (*this).mutators);
         string::destroy(&raw mut (*this).source);
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).files);
+        vector::destroy_2(&raw mut (*this).files);
     }
 }
 
@@ -132,12 +131,15 @@ impl rt::Destroy for Options {
 }
 
 pub unsafe fn parse_options(flags: *const Flags, o: *mut Options, audit: bool) -> bool {
-    vector::<string, allocator<string>>::assign_x_vector_2(&raw mut (*o).files, Flags::positional(flags));
+    vector::<string, allocator<string>>::assign_value_string_basic_string(
+        &raw mut (*o).files,
+        Flags::positional(flags),
+    );
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         Flags::get_string(t_2.p(), flags, string_view::of(c"source"), {
-            *t.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             t.live()
         });
         string::assign_move(&raw mut (*o).source, t_2.live());
@@ -150,14 +152,14 @@ pub unsafe fn parse_options(flags: *const Flags, o: *mut Options, audit: bool) -
             g = Flags::get_string(
                 flags,
                 string_view::of(c"generator"),
-                &mut rt::scoped(string::with_s(c"all".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                &mut rt::scoped(string::with_value(c"all".as_ptr(), rt::zeroed!(allocator<i8>))).0
             )
         );
         if !eq_str(g, c"all".as_ptr()) {
             {
                 rt::temp!(t, vector<string, allocator<string>>);
                 Flags::get_list(t.p(), flags, string_view::of(c"generator"), b',' as i8);
-                vector::<string, allocator<string>>::assign_move_move(&raw mut (*o).generators, t.live());
+                vector::assign_move_move(&raw mut (*o).generators, t.live());
             }
         }
     }
@@ -166,14 +168,14 @@ pub unsafe fn parse_options(flags: *const Flags, o: *mut Options, audit: bool) -
         m = Flags::get_string(
             flags,
             string_view::of(c"mutator"),
-            &mut rt::scoped(string::with_s(c"all".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &mut rt::scoped(string::with_value(c"all".as_ptr(), rt::zeroed!(allocator<i8>))).0
         )
     );
     if !eq_str(m, c"all".as_ptr()) {
         {
             rt::temp!(t, vector<string, allocator<string>>);
             Flags::get_list(t.p(), flags, string_view::of(c"mutator"), b',' as i8);
-            vector::<string, allocator<string>>::assign_move_move(&raw mut (*o).mutators, t.live());
+            vector::assign_move_move(&raw mut (*o).mutators, t.live());
         }
     }
     (*o).n = Flags::get_int(flags, string_view::of(c"n"), if audit { 400i32 } else { 20i32 } as isize) as i32;
@@ -183,7 +185,7 @@ pub unsafe fn parse_options(flags: *const Flags, o: *mut Options, audit: bool) -
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         Flags::get_string(t_2.p(), flags, string_view::of(c"partner"), {
-            *t.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             t.live()
         });
         string::assign_move(&raw mut (*o).partner, t_2.live());
@@ -195,7 +197,7 @@ pub unsafe fn parse_options(flags: *const Flags, o: *mut Options, audit: bool) -
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         Flags::get_string(t_2.p(), flags, string_view::of(c"out-dir"), {
-            *t.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             t.live()
         });
         string::assign_move(&raw mut (*o).out_dir, t_2.live());
@@ -208,7 +210,7 @@ pub unsafe fn parse_options(flags: *const Flags, o: *mut Options, audit: bool) -
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         Flags::get_string(t_2.p(), flags, string_view::of(c"v8-flags"), {
-            *t.p() = string::with_s(
+            *t.p() = string::with_value(
                 c"--allow-natives-syntax --js-staging --js-decorators".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
@@ -221,18 +223,18 @@ pub unsafe fn parse_options(flags: *const Flags, o: *mut Options, audit: bool) -
         prelude = Flags::get_string(
             flags,
             string_view::of(c"prelude"),
-            &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
         )
     );
     if string::empty(prelude) {
         string::assign_move(
             &raw mut (*o).prelude,
-            &mut rt::scoped(string::with_t(default_prelude(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_string_view(default_prelude(), rt::zeroed!(allocator<i8>))).0,
         );
     } else if !eq_str(prelude, c"none".as_ptr()) {
         rt::scoped!(string, error = string::new());
         if !read_file_to_string(prelude, &raw mut (*o).prelude, &raw mut error) {
-            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
             return false;
         }
     }
@@ -243,9 +245,9 @@ pub unsafe fn parse_options(flags: *const Flags, o: *mut Options, audit: bool) -
             rt::temp!(t_2, string);
             !TunableRegistry::set_from_list(
                 TunableRegistry::instance(),
-                string::to_string_view({
+                string::to_basic_string_view({
                     Flags::get_string(t_2.p(), flags, string_view::of(c"tunable"), {
-                        *t.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                        *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                         t.live()
                     });
                     t_2.live()
@@ -253,7 +255,7 @@ pub unsafe fn parse_options(flags: *const Flags, o: *mut Options, audit: bool) -
                 &raw mut error,
             )
         } {
-            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
             return false;
         }
     }
@@ -287,7 +289,7 @@ pub unsafe fn first_line(ret: *mut string, s: *const string) {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_str_string(
+            add_string(
                 t_2.p(),
                 {
                     string::substr(t.p(), ret, 0, 97);
@@ -359,9 +361,10 @@ impl Evaluator {
         let stats = Component::stats_mut(component);
         rt::object!(
             string,
-            title = string_printf(c"%s #%d: %s".as_ptr(), rt::va!(string::c_str(name), index, string::c_str(detail)))
+            title =
+                string_printf(c"%s #%d: %s".as_ptr(), rt::va!(string::c_str_i8(name), index, string::c_str_i8(detail)))
         );
-        let p = MapUsizeString::index_copy_usize(&raw mut (*this).samples, name);
+        let p = MapUsizeString::index_copy_string_2(&raw mut (*this).samples, name);
         *p = (*p).wrapping_add(1);
         if !string::empty(&raw const (*(*this).options).out_dir) {
             rt::object!(
@@ -369,32 +372,32 @@ impl Evaluator {
                 path = string_printf(
                     c"%s/%s-%zu-%d.js".as_ptr(),
                     rt::va!(
-                        string::c_str(&raw const (*(*this).options).out_dir),
-                        string::c_str(name),
+                        string::c_str_i8(&raw const (*(*this).options).out_dir),
+                        string::c_str_i8(name),
                         (*this).input_index,
                         index
                     )
                 )
             );
             rt::scoped!(string, error = string::new());
-            if !write_string_to_file(path, string::to_string_view(source), &raw mut error) {
-                redline_warn!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+            if !write_string_to_file(path, string::to_basic_string_view(source), &raw mut error) {
+                redline_warn!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
             }
         }
         rt::scoped!(string, message = string::new());
-        let accepted = SyntaxChecker::accepts((*this).checker, string::to_string_view(source), &raw mut message);
+        let accepted = SyntaxChecker::accepts((*this).checker, string::to_basic_string_view(source), &raw mut message);
         (*this).total = (*this).total.wrapping_add(1);
         if !accepted {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*stats).invalid.base, 0);
             (*this).invalid = (*this).invalid.wrapping_add(1);
             if (*(*this).options).print_invalid || (*(*this).options).print {
-                print_program(string::c_str(title), source);
-                rt::printf(c"REJECTED: %s\n".as_ptr(), rt::va!(string::c_str(&raw const message)));
+                print_program(string::c_str_i8(title), source);
+                rt::printf(c"REJECTED: %s\n".as_ptr(), rt::va!(string::c_str_i8(&raw const message)));
             }
             return;
         }
         if (*(*this).options).print {
-            print_program(string::c_str(title), source);
+            print_program(string::c_str_i8(title), source);
         }
         if (*this).runner.is_null() {
             return;
@@ -409,18 +412,18 @@ impl Evaluator {
             if string::empty(&raw const (*(*this).options).prelude) {
                 exec_source = string::new_copy(source);
             } else {
-                add_copy_copy_str(t.p(), &raw const (*(*this).options).prelude, c"\n".as_ptr());
-                add_copy(&raw mut exec_source, t.live(), source);
+                add_string_copy(t.p(), &raw const (*(*this).options).prelude, c"\n".as_ptr());
+                add_string_string_copy(&raw mut exec_source, t.live(), source);
             }
         }
         let _exec_source = rt::guard(&raw mut exec_source);
         if !ScriptRunner::run(
             (*this).runner,
-            string::to_string_view(&raw const exec_source),
+            string::to_basic_string_view(&raw const exec_source),
             &raw mut result,
             &raw mut error,
         ) {
-            redline_warn!(*LOG.p(), c"execution failed: %s".as_ptr(), string::c_str(&raw const error));
+            redline_warn!(*LOG.p(), c"execution failed: %s".as_ptr(), string::c_str_i8(&raw const error));
             return;
         }
         AtomicBaseTrue::<usize>::post_inc(&raw mut (*stats).executed.base, 0);
@@ -435,7 +438,7 @@ impl Evaluator {
                 AtomicBaseTrue::<usize>::post_inc(&raw mut (*stats).failed.base, 0);
                 if (*(*this).options).print_failed {
                     if !(*(*this).options).print {
-                        print_program(string::c_str(title), source);
+                        print_program(string::c_str_i8(title), source);
                     }
                     {
                         rt::temp!(t, string);
@@ -443,7 +446,7 @@ impl Evaluator {
                             c"FAILED (exit %d): %s\n".as_ptr(),
                             rt::va!(
                                 result.execution.exit_code,
-                                string::c_str({
+                                string::c_str_i8({
                                     first_line(
                                         t.p(),
                                         if string::empty(&raw const result.execution.stderr_output) {
@@ -462,7 +465,7 @@ impl Evaluator {
             Outcome::TimedOut => {
                 AtomicBaseTrue::<usize>::post_inc(&raw mut (*stats).timed_out.base, 0);
                 if (*(*this).options).print_failed && !(*(*this).options).print {
-                    print_program(string::c_str(title), source);
+                    print_program(string::c_str_i8(title), source);
                 }
                 if (*(*this).options).print_failed {
                     rt::printf(c"TIMED OUT\n".as_ptr(), rt::va!());
@@ -480,24 +483,24 @@ impl Evaluator {
                             string::new_move(&raw mut (*t.live()).text)
                         }
                     );
-                    let p_2 = MapUsizeString::index_copy_usize(
-                        MapStringMapUsize::index_copy_string_map(&raw mut (*this).crashes, name),
+                    let p_2 = MapUsizeString::index_copy_string_2(
+                        MapStringMapUsize::index_copy_string_2(&raw mut (*this).crashes, name),
                         &raw const signature,
                     );
                     *p_2 = (*p_2).wrapping_add(1);
                     if !(*(*this).options).quiet {
                         rt::printf(
                             c"CRASH %s: %s\n".as_ptr(),
-                            rt::va!(string::c_str(title), string::c_str(&raw const signature)),
+                            rt::va!(string::c_str_i8(title), string::c_str_i8(&raw const signature)),
                         );
                     }
                     break 'switch;
                 }
-                print_program(string::c_str(title), source);
+                print_program(string::c_str_i8(title), source);
                 rt::printf(c"CRASHED (signal %d)\n".as_ptr(), rt::va!(result.execution.signal));
             }
         }
-        if !vector::<u32, allocator<u32>>::empty(&raw const result.new_edges) {
+        if !vector::empty(&raw const result.new_edges) {
             AtomicBaseTrue::<usize>::post_inc(&raw mut (*stats).interesting.base, 0);
         }
     }
@@ -533,11 +536,11 @@ impl Evaluator {
         let mut failing: i32 = 0;
         let mut begin = MapStringMapUsize::begin(&raw const (*this).crashes);
         let end = MapStringMapUsize::end(&raw const (*this).crashes);
-        while ne_tree_const_iterator::<string, MapUsizeString, TreeNodeStringMapUsize>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             let parts = MapConstIteratorStringMap::deref(&raw const begin);
             let name = &raw const (*parts).first;
             let signatures = &raw const (*parts).second;
-            let top = max_element_with_comp::<MapConstIteratorUsizeString, PrintAuditClosure>(
+            let top = max_element_with_comp(
                 MapUsizeString::begin(signatures),
                 MapUsizeString::end(signatures),
                 PrintAuditClosure { _empty: 0 },
@@ -551,11 +554,11 @@ impl Evaluator {
                 c"  %s %-26s %4llu of %4llu (%5.2f%%)  %s\n".as_ptr(),
                 rt::va!(
                     if over { rt::literal(b"FAIL\0") } else { rt::literal(b"ok  \0") } as *const i8,
-                    string::c_str(name),
+                    string::c_str_i8(name),
                     (*MapConstIteratorUsizeString::arrow(&raw const top)).second as u64,
                     samples as u64,
                     share,
-                    string::c_str(&raw const (*MapConstIteratorUsizeString::arrow(&raw const top)).first)
+                    string::c_str_i8(&raw const (*MapConstIteratorUsizeString::arrow(&raw const top)).first)
                 ),
             );
             MapConstIteratorStringMap::inc(&raw mut begin);
@@ -604,10 +607,14 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
             rt::printf(
                 c"  %-14s w=%-4g %s%s\n".as_ptr(),
                 rt::va!(
-                    string::c_str(Component::name((*m).arrow() as *const Component)),
+                    string::c_str_i8(Component::name((*m).arrow() as *const Component)),
                     Mutator::weight((*m).arrow()),
-                    string::c_str(
-                        &rt::scoped(string::with_t(Mutator::description((*m).arrow()), rt::zeroed!(allocator<i8>))).0
+                    string::c_str_i8(
+                        &rt::scoped(string::with_string_view(
+                            Mutator::description((*m).arrow()),
+                            rt::zeroed!(allocator<i8>)
+                        ))
+                        .0
                     ),
                     if Mutator::needs_partner((*m).arrow()) {
                         c" [needs partner]".as_ptr()
@@ -623,10 +630,14 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
             rt::printf(
                 c"  %-18s w=%-4g %s\n".as_ptr(),
                 rt::va!(
-                    string::c_str(Component::name((*g).arrow() as *const Component)),
+                    string::c_str_i8(Component::name((*g).arrow() as *const Component)),
                     Generator::weight((*g).arrow()),
-                    string::c_str(
-                        &rt::scoped(string::with_t(Generator::description((*g).arrow()), rt::zeroed!(allocator<i8>))).0
+                    string::c_str_i8(
+                        &rt::scoped(string::with_string_view(
+                            Generator::description((*g).arrow()),
+                            rt::zeroed!(allocator<i8>)
+                        ))
+                        .0
                     )
                 ),
             );
@@ -636,29 +647,29 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
     // Inputs.
     rt::scoped!(VectorStringPairString, inputs = VectorStringPairString::new()); // name, source
     if (*options).generate {
-        VectorStringPairString::emplace_back::<*const [i8; 6], *const [i8; 1], *const [i8; 6], *const [i8; 1]>(
-            &raw mut inputs,
-            rt::literal(b"empty\0"),
-            rt::EMPTY.as_ptr() as *const [i8; 1],
-        );
+        VectorStringPairString::emplace_back_with_2_args::<
+            *const [i8; 6],
+            *const [i8; 1],
+            *const [i8; 6],
+            *const [i8; 1],
+        >(&raw mut inputs, rt::literal(b"empty\0"), rt::EMPTY.as_ptr() as *const [i8; 1]);
     } else if Flags::has(flags, string_view::of(c"source")) {
-        VectorStringPairString::emplace_back::<*const [i8; 9], *mut string, *const [i8; 9], *mut string>(
+        VectorStringPairString::emplace_back_with_2_args::<*const [i8; 9], *mut string, *const [i8; 9], *mut string>(
             &raw mut inputs,
             rt::literal(b"<source>\0"),
             &raw mut (*options).source,
         );
     } else {
-        for path in rt::each(
-            vector::<string, allocator<string>>::begin_mut(&raw mut (*options).files).__i,
-            vector::<string, allocator<string>>::end_mut(&raw mut (*options).files).__i,
-        ) {
+        for path in
+            rt::each(vector::begin_mut(&raw mut (*options).files).__i, vector::end_mut(&raw mut (*options).files).__i)
+        {
             rt::scoped!(string, source = string::new());
             rt::scoped!(string, error = string::new());
             if !read_file_to_string(path, &raw mut source, &raw mut error) {
-                redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+                redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
                 return EXIT_FAILURE;
             }
-            VectorStringPairString::emplace_back::<*const string, *mut string, *const string, *mut string>(
+            VectorStringPairString::emplace_back_with_2_args::<*const string, *mut string, *const string, *mut string>(
                 &raw mut inputs,
                 path,
                 &raw mut source,
@@ -672,7 +683,7 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
     rt::scoped!(vector<ProgramPtr, allocator<ProgramPtr>>, programs = vector::<ProgramPtr, allocator<ProgramPtr>>::new());
     let mut begin = VectorStringPairString::begin_mut(&raw mut inputs);
     let end = VectorStringPairString::end_mut(&raw mut inputs);
-    while !eq_wrap_iter::<pair<string, string>>(begin, end) {
+    while !eq_wrap_iter(begin, end) {
         {
             let parts = begin.deref() as *const pair<string, string>;
             let name = &raw const (*parts).first;
@@ -685,23 +696,23 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
                 ProgramPtr,
                 program = ProgramPtr::from_shared_ptr(
                     &mut rt::scoped(Program::parse(
-                        string::to_string_view(source),
+                        string::to_basic_string_view(source),
                         &mut rt::scoped(Lineage::new_copy(&raw const lineage)).0,
                         &raw mut error
                     ))
                     .0
                 )
             );
-            if eq_x_const::<Program>(program, std::ptr::null_mut::<rt::c_void>()) {
+            if eq_value(program, ptr::null_mut()) {
                 log(
                     LogLevel::Error,
                     *LOG.p(),
                     c"%s: %s".as_ptr(),
-                    rt::va!(string::c_str(name), string::c_str(&raw const error)),
+                    rt::va!(string::c_str_i8(name), string::c_str_i8(&raw const error)),
                 );
                 return EXIT_FAILURE;
             }
-            vector::<ProgramPtr, allocator<ProgramPtr>>::push_back_copy_8(&raw mut programs, &raw const program);
+            vector::push_back_copy_7(&raw mut programs, &raw const program);
         }
         __wrap_iter::<*mut pair<string, string>>::inc(&raw mut begin);
     }
@@ -710,27 +721,27 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
         rt::scoped!(string, source = string::new());
         rt::scoped!(string, error = string::new());
         if !read_file_to_string(&raw const (*options).partner, &raw mut source, &raw mut error) {
-            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
             return EXIT_FAILURE;
         }
         rt::scoped!(Lineage, lineage = Lineage::new());
         string::assign_str_2(&raw mut lineage.origin, c"import".as_ptr());
         string::assign_str_str_2(&raw mut lineage.detail, &raw const (*options).partner);
-        ProgramPtr::assign_shared_ptr::<Program>(
+        ProgramPtr::assign_shared_ptr(
             &raw mut explicit_partner,
             &mut rt::scoped(Program::parse(
-                string::to_string_view(&raw const source),
+                string::to_basic_string_view(&raw const source),
                 &mut rt::scoped(Lineage::new_copy(&raw const lineage)).0,
                 &raw mut error,
             ))
             .0,
         );
-        if eq_x_const::<Program>(explicit_partner, std::ptr::null_mut::<rt::c_void>()) {
+        if eq_value(explicit_partner, ptr::null_mut()) {
             log(
                 LogLevel::Error,
                 *LOG.p(),
                 c"%s: %s".as_ptr(),
-                rt::va!(string::c_str(&raw const (*options).partner), string::c_str(&raw const error)),
+                rt::va!(string::c_str_i8(&raw const (*options).partner), string::c_str_i8(&raw const error)),
             );
             return EXIT_FAILURE;
         }
@@ -745,49 +756,46 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
         selected_generators = vector::<*mut Generator, allocator<*mut Generator>>::new()
     );
     if (*options).generator_mode {
-        if vector::<string, allocator<string>>::empty(&raw const (*options).generators) {
+        if vector::<string, allocator<string>>::empty_string(&raw const (*options).generators) {
             let range = GeneratorSet::all(generators.arrow());
             for g in rt::each(VectorGenerator::begin(range).__i, VectorGenerator::end(range).__i) {
-                vector::<*mut Generator, allocator<*mut Generator>>::push_back_move(
-                    &raw mut selected_generators,
-                    (*g).get(),
-                );
+                vector::push_back(&raw mut selected_generators, (*g).get());
             }
         } else {
             for name in rt::each(
-                vector::<string, allocator<string>>::begin_mut(&raw mut (*options).generators).__i,
-                vector::<string, allocator<string>>::end_mut(&raw mut (*options).generators).__i,
+                vector::begin_mut(&raw mut (*options).generators).__i,
+                vector::end_mut(&raw mut (*options).generators).__i,
             ) {
-                let g = GeneratorSet::find(generators.arrow(), string::to_string_view(name));
+                let g = GeneratorSet::find(generators.arrow(), string::to_basic_string_view(name));
                 if g.is_null() {
-                    redline_error!(*LOG.p(), c"unknown generator '%s' (see --list)".as_ptr(), string::c_str(name));
+                    redline_error!(*LOG.p(), c"unknown generator '%s' (see --list)".as_ptr(), string::c_str_i8(name));
                     return EXIT_USAGE;
                 }
-                vector::<*mut Generator, allocator<*mut Generator>>::push_back_copy(&raw mut selected_generators, g);
+                vector::push_back_copy(&raw mut selected_generators, g);
             }
         }
-    } else if vector::<string, allocator<string>>::empty(&raw const (*options).mutators) {
+    } else if vector::<string, allocator<string>>::empty_string(&raw const (*options).mutators) {
         let range = MutatorSet::all(mutators.arrow());
         for m in rt::each(VectorMutator::begin(range).__i, VectorMutator::end(range).__i) {
-            vector::<*mut Mutator, allocator<*mut Mutator>>::push_back_move(&raw mut selected_mutators, (*m).get());
+            vector::push_back(&raw mut selected_mutators, (*m).get());
         }
     } else {
         for name in rt::each(
-            vector::<string, allocator<string>>::begin_mut(&raw mut (*options).mutators).__i,
-            vector::<string, allocator<string>>::end_mut(&raw mut (*options).mutators).__i,
+            vector::begin_mut(&raw mut (*options).mutators).__i,
+            vector::end_mut(&raw mut (*options).mutators).__i,
         ) {
-            let m = MutatorSet::find(mutators.arrow(), string::to_string_view(name));
+            let m = MutatorSet::find(mutators.arrow(), string::to_basic_string_view(name));
             if m.is_null() {
-                redline_error!(*LOG.p(), c"unknown mutator '%s' (see --list)".as_ptr(), string::c_str(name));
+                redline_error!(*LOG.p(), c"unknown mutator '%s' (see --list)".as_ptr(), string::c_str_i8(name));
                 return EXIT_USAGE;
             }
-            vector::<*mut Mutator, allocator<*mut Mutator>>::push_back_copy(&raw mut selected_mutators, m);
+            vector::push_back_copy(&raw mut selected_mutators, m);
         }
     }
     // Oracle and target.
     rt::scoped!(string, error = string::new());
     if !initialize_v8(&raw const (*options).v8_flags, &raw mut error) {
-        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
         return EXIT_FAILURE;
     }
     rt::object!(checker = SyntaxChecker::construct());
@@ -796,17 +804,15 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
     if (*options).run {
         rt::object!(target = TargetOptions::construct());
         if !TargetOptions::from_flags(flags, target, &raw mut error) {
-            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
             return EXIT_USAGE;
         }
-        unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>::assign_move_unique_ptr(
+        unique_ptr::assign_move_unique_ptr(
             &raw mut runner,
             &mut rt::scoped(ScriptRunner::create(target, 0, &raw mut error)).0,
         );
-        if eq_unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>(runner, std::ptr::null_mut::<rt::c_void>())
-            || !ScriptRunner::initialize(runner.arrow(), &raw mut error)
-        {
-            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+        if eq_unique_ptr(runner, ptr::null_mut()) || !ScriptRunner::initialize(runner.arrow(), &raw mut error) {
+            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
             return EXIT_FAILURE;
         }
         // Like a fuzzing session: ask the target what it offers, so that the
@@ -827,17 +833,16 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
                 &raw mut error,
             ) && Execution::succeeded(&raw const execution)
             {
-                unique_ptr::<Environment, default_delete<Environment>>::assign_move_unique_ptr(
+                unique_ptr::assign_move_unique_ptr(
                     &raw mut discovered,
                     &mut rt::scoped(Environment::with_discovered(&raw const execution.fuzzout, &raw mut error)).0,
                 );
             }
-            if eq_unique_ptr::<Environment, default_delete<Environment>>(discovered, std::ptr::null_mut::<rt::c_void>())
-            {
+            if eq_unique_ptr(discovered, ptr::null_mut()) {
                 redline_warn!(
                     *LOG.p(),
                     c"environment introspection failed (%s); using the built-in model".as_ptr(),
-                    string::c_str(&raw const error)
+                    string::c_str_i8(&raw const error)
                 );
             } else {
                 log(
@@ -845,9 +850,9 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
                     *LOG.p(),
                     c"environment: %zu globals/namespaces with %zu members discovered in the target".as_ptr(),
                     rt::va!(
-                        vector::<DiscoveredApi, allocator<DiscoveredApi>>::size(Environment::discovered(
-                            discovered.arrow()
-                        )),
+                        vector::<DiscoveredApi, allocator<DiscoveredApi>>::size_discovered_api(
+                            Environment::discovered(discovered.arrow())
+                        ),
                         Environment::discovered_member_count(discovered.arrow())
                     ),
                 );
@@ -855,14 +860,10 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
         }
     }
     let env: *const Environment =
-        if !eq_unique_ptr::<Environment, default_delete<Environment>>(discovered, std::ptr::null_mut::<rt::c_void>()) {
-            discovered.deref()
-        } else {
-            Environment::default()
-        };
+        if !eq_unique_ptr(discovered, ptr::null_mut()) { discovered.deref() } else { Environment::default() };
     if !string::empty(&raw const (*options).out_dir) && !make_directories(&raw const (*options).out_dir, &raw mut error)
     {
-        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
         return EXIT_FAILURE;
     }
     rt::object!(evaluator = Evaluator::construct(options, checker, runner.get()));
@@ -870,20 +871,16 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
     let mut noop: usize = 0;
     let mut mutation_time_us: usize = 0;
     let mut input: usize = 0;
-    while input < vector::<ProgramPtr, allocator<ProgramPtr>>::size(&raw const programs) {
+    while input < vector::size(&raw const programs) {
         'next: {
             Evaluator::set_input_index(evaluator, input);
-            let parent =
-                vector::<ProgramPtr, allocator<ProgramPtr>>::index_mut(&raw mut programs, input) as *const ProgramPtr;
+            let parent = vector::index_mut(&raw mut programs, input) as *const ProgramPtr;
             rt::scoped!(ProgramPtr, partner = ProgramPtr::new_copy(explicit_partner));
-            if eq_x_const::<Program>(partner, std::ptr::null_mut::<rt::c_void>()) {
+            if eq_value(partner, ptr::null_mut()) {
                 ProgramPtr::assign(
                     &raw mut partner,
-                    if vector::<ProgramPtr, allocator<ProgramPtr>>::size(&raw const programs) > 1 {
-                        *vector::<ProgramPtr, allocator<ProgramPtr>>::index_mut(
-                            &raw mut programs,
-                            rt::rem(input + 1, vector::<ProgramPtr, allocator<ProgramPtr>>::size(&raw const programs)),
-                        )
+                    if vector::size(&raw const programs) > 1 {
+                        *vector::index_mut(&raw mut programs, rt::rem(input + 1, vector::size(&raw const programs)))
                     } else {
                         *parent
                     },
@@ -891,8 +888,8 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
             }
             if (*options).generator_mode {
                 for g in rt::values(
-                    vector::<*mut Generator, allocator<*mut Generator>>::begin_mut(&raw mut selected_generators).__i,
-                    vector::<*mut Generator, allocator<*mut Generator>>::end_mut(&raw mut selected_generators).__i,
+                    vector::begin_mut(&raw mut selected_generators).__i,
+                    vector::end_mut(&raw mut selected_generators).__i,
                 ) {
                     let mut i: i32 = 0;
                     while i < (*options).n {
@@ -901,7 +898,7 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
                                 (*options)
                                     .seed
                                     .wrapping_add((i as usize).wrapping_mul(7919))
-                                    .wrapping_add(Program::hash_source(string::to_string_view(Component::name(
+                                    .wrapping_add(Program::hash_source(string::to_basic_string_view(Component::name(
                                         g as *const Component,
                                     ))))
                                     .wrapping_add(input.wrapping_mul(104729)),
@@ -924,17 +921,11 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
                                 rt::scoped!(vector<MemberSlot, allocator<MemberSlot>>, slots = vector::<MemberSlot, allocator<MemberSlot>>::new());
                                 {
                                     rt::object!(vector<MemberSlot, allocator<MemberSlot>>, range = Builder::member_slots(builder));
-                                    for s in rt::each(
-                                        vector::<MemberSlot, allocator<MemberSlot>>::begin_mut(range).__i,
-                                        vector::<MemberSlot, allocator<MemberSlot>>::end_mut(range).__i,
-                                    ) {
+                                    for s in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                                         if (*(*s).owner).is::<{ ClassBody::KIND as u8 }>()
                                             == ((Generator::requirements(g) & GenRequirement::ClassSlot as u32) != 0)
                                         {
-                                            vector::<MemberSlot, allocator<MemberSlot>>::push_back_copy(
-                                                &raw mut slots,
-                                                *s,
-                                            );
+                                            vector::push_back_copy(&raw mut slots, *s);
                                         }
                                     }
                                 }
@@ -942,8 +933,8 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
                                     vector<*mut Node, allocator<*mut Node>>,
                                     members = vector::<*mut Node, allocator<*mut Node>>::new()
                                 );
-                                if !vector::<MemberSlot, allocator<MemberSlot>>::empty(&raw const slots) {
-                                    let mut member_slot = *Random::pick_mut::<MemberSlot>(&raw mut rng, &raw mut slots);
+                                if !vector::empty(&raw const slots) {
+                                    let mut member_slot = *Random::pick_mut(&raw mut rng, &raw mut slots);
                                     rt::object!(ctx = GenContext::construct(builder, generators.deref(), env));
                                     {
                                         rt::temp!(t, BuilderContext);
@@ -953,10 +944,7 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
                                     {
                                         rt::temp!(t, vector<Variable, allocator<Variable>>);
                                         Builder::visible_at(t.p(), builder, member_slot.owner);
-                                        vector::<Variable, allocator<Variable>>::assign_move(
-                                            &raw mut (*ctx).visible,
-                                            t.live(),
-                                        );
+                                        vector::assign_move(&raw mut (*ctx).visible, t.live());
                                     }
                                     (*ctx).member_owner = member_slot.owner;
                                     (*ctx).member_out = &raw mut members;
@@ -965,15 +953,15 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
                                         0,
                                     );
                                     if FnGenerator::generate(g as *mut FnGenerator, ctx, &raw mut out)
-                                        && !vector::<*mut Node, allocator<*mut Node>>::empty(&raw const members)
+                                        && !vector::empty(&raw const members)
                                     {
                                         AtomicBaseTrue::<usize>::post_inc(
                                             &raw mut (*Component::stats_mut(g as *mut Component)).produced.base,
                                             0,
                                         );
                                         for member in rt::values(
-                                            vector::<*mut Node, allocator<*mut Node>>::begin_mut(&raw mut members).__i,
-                                            vector::<*mut Node, allocator<*mut Node>>::end_mut(&raw mut members).__i,
+                                            vector::begin_mut(&raw mut members).__i,
+                                            vector::end_mut(&raw mut members).__i,
                                         ) {
                                             Builder::insert_member(builder, &raw const member_slot, member);
                                             member_slot.index = member_slot.index.wrapping_add(1);
@@ -1006,9 +994,7 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
                                             string_printf(
                                                 t_3.p(),
                                                 c"%zu members".as_ptr(),
-                                                rt::va!(vector::<*mut Node, allocator<*mut Node>>::size(
-                                                    &raw const members
-                                                )),
+                                                rt::va!(vector::size(&raw const members)),
                                             );
                                             t_3.live()
                                         },
@@ -1036,7 +1022,7 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
                                         0,
                                     );
                                     if FnGenerator::generate(g as *mut FnGenerator, ctx, &raw mut out)
-                                        && !vector::<*mut Statement, allocator<*mut Statement>>::empty(&raw const out)
+                                        && !vector::empty(&raw const out)
                                     {
                                         AtomicBaseTrue::<usize>::post_inc(
                                             &raw mut (*Component::stats_mut(g as *mut Component)).produced.base,
@@ -1044,7 +1030,7 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
                                         );
                                         generated = true;
                                     } else {
-                                        vector::<*mut Statement, allocator<*mut Statement>>::clear(&raw mut out);
+                                        vector::clear(&raw mut out);
                                     }
                                 }
                                 attempt += 1;
@@ -1071,9 +1057,7 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
                                         string_printf(
                                             t.p(),
                                             c"%zu statements".as_ptr(),
-                                            rt::va!(vector::<*mut Statement, allocator<*mut Statement>>::size(
-                                                &raw const out
-                                            )),
+                                            rt::va!(vector::size(&raw const out)),
                                         );
                                         t.live()
                                     },
@@ -1086,8 +1070,8 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
                 break 'next;
             }
             for m in rt::values(
-                vector::<*mut Mutator, allocator<*mut Mutator>>::begin_mut(&raw mut selected_mutators).__i,
-                vector::<*mut Mutator, allocator<*mut Mutator>>::end_mut(&raw mut selected_mutators).__i,
+                vector::begin_mut(&raw mut selected_mutators).__i,
+                vector::end_mut(&raw mut selected_mutators).__i,
             ) {
                 let mut i: i32 = 0;
                 while i < (*options).n {
@@ -1096,16 +1080,16 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
                             (*options)
                                 .seed
                                 .wrapping_add((i as usize).wrapping_mul(7919))
-                                .wrapping_add(Program::hash_source(string::to_string_view(Component::name(
+                                .wrapping_add(Program::hash_source(string::to_basic_string_view(Component::name(
                                     m as *const Component,
                                 ))))
                                 .wrapping_add(input.wrapping_mul(104729)),
                         );
                         let sw = Stopwatch::new();
                         rt::scoped!(string, detail = string::new());
-                        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = apply_mutation(m, (*parent).deref(), &raw const partner, &raw mut rng, env, generators.deref(), (*options).rounds, &raw mut detail, std::ptr::null_mut::<vector<ExploreProbe, allocator<ExploreProbe>>>()));
+                        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = apply_mutation(m, (*parent).deref(), &raw const partner, &raw mut rng, env, generators.deref(), (*options).rounds, &raw mut detail, ptr::null_mut()));
                         mutation_time_us = mutation_time_us.wrapping_add(Stopwatch::elapsed_us(&raw const sw));
-                        if eq_unique_ptr::<Tree, default_delete<Tree>>(tree, std::ptr::null_mut::<rt::c_void>()) {
+                        if eq_unique_ptr(tree, ptr::null_mut()) {
                             noop = noop.wrapping_add(1);
                             break 'next2;
                         }
@@ -1135,23 +1119,17 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
     );
     if (*options).generator_mode {
         for g in rt::values(
-            vector::<*mut Generator, allocator<*mut Generator>>::begin_mut(&raw mut selected_generators).__i,
-            vector::<*mut Generator, allocator<*mut Generator>>::end_mut(&raw mut selected_generators).__i,
+            vector::begin_mut(&raw mut selected_generators).__i,
+            vector::end_mut(&raw mut selected_generators).__i,
         ) {
-            vector::<*const Component, allocator<*const Component>>::push_back_move(
-                &raw mut components,
-                g as *const Component,
-            );
+            vector::push_back(&raw mut components, g as *const Component);
         }
     } else {
         for m in rt::values(
-            vector::<*mut Mutator, allocator<*mut Mutator>>::begin_mut(&raw mut selected_mutators).__i,
-            vector::<*mut Mutator, allocator<*mut Mutator>>::end_mut(&raw mut selected_mutators).__i,
+            vector::begin_mut(&raw mut selected_mutators).__i,
+            vector::end_mut(&raw mut selected_mutators).__i,
         ) {
-            vector::<*const Component, allocator<*const Component>>::push_back_move(
-                &raw mut components,
-                m as *const Component,
-            );
+            vector::push_back(&raw mut components, m as *const Component);
         }
     }
     rt::object!(
@@ -1161,7 +1139,7 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
             &raw const components
         )
     );
-    fputs(string::c_str(table), *stdout.p());
+    fputs(string::c_str_i8(table), *stdout.p());
     if !(*options).generator_mode {
         rt::local!(gtable, string);
         {
@@ -1172,7 +1150,7 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
             });
         }
         let _gtable = rt::guard(gtable);
-        fputs(string::c_str(gtable), *stdout.p());
+        fputs(string::c_str_i8(gtable), *stdout.p());
     }
     let total = Evaluator::total(evaluator);
     let valid = total.wrapping_sub(Evaluator::invalid(evaluator));
@@ -1185,7 +1163,7 @@ pub unsafe fn run_bench(flags: *const Flags, audit: bool) -> i32 {
             if total != 0 { 100.0 * valid as f64 / total as f64 } else { 0.0f64 }
         ),
     );
-    if !eq_unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>(runner, std::ptr::null_mut::<rt::c_void>()) {
+    if !eq_unique_ptr(runner, ptr::null_mut()) {
         rt::printf(
             c", %llu executed, %llu succeeded (%.1f%%), %llu crashed".as_ptr(),
             rt::va!(

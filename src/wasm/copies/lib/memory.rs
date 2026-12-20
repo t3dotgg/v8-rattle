@@ -9,6 +9,8 @@
 //
 // From third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/shared_ptr.h, third_party/libc++/src/include/__memory/unique_ptr.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::__get_deleter;
 use crate::lib::memory::{
     AllocationGuardFuncData, AllocationGuardManagedData, SharedPtrEmplaceVtable, __shared_ptr_emplace,
@@ -65,16 +67,8 @@ impl __shared_ptr_emplace<FuncData> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_FUNC_DATA_VTABLE);
-        allocator_traits::<allocator<FuncData>>::construct_ref_8::<
-            allocator<FuncData>,
-            FuncData,
-            *mut Store,
-            *const FuncType,
-            FuncDataKind,
-            (),
-            (),
-        >(
-            allocator::<FuncData> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::<allocator<FuncData>>::construct_with_3_args_ref(
+            allocator::<FuncData> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
             __args_2,
@@ -94,31 +88,26 @@ impl __shared_ptr_emplace<ManagedData> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_MANAGED_DATA_VTABLE);
-        allocator_traits::<allocator<ManagedData>>::construct_ptr_ref::<
-            allocator<ManagedData>,
+        allocator_traits::<allocator<ManagedData>>::construct_with_2_args::<
             ManagedData,
-            *mut rt::c_void,
-            Option<unsafe fn(*mut rt::c_void)>,
             *mut *mut rt::c_void,
             *mut Option<unsafe fn(*mut rt::c_void)>,
-        >(
-            allocator::<ManagedData> { _empty: 0, _of: std::marker::PhantomData },
-            Self::__get_elem(this),
-            __args,
-            __args_2,
-        );
+            allocator<ManagedData>,
+            *mut rt::c_void,
+            Option<unsafe fn(*mut rt::c_void)>,
+        >(allocator::<ManagedData> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args, __args_2);
     }
 }
 
 unsafe extern "C" fn shared_ptr_emplace_func_data_vtable_destroy(p0: *mut __shared_ptr_emplace<FuncData>) {
-    __shared_ptr_emplace::<FuncData>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_func_data_vtable_delete(p0: *mut __shared_ptr_emplace<FuncData>) {
-    __shared_ptr_emplace::<FuncData>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_func_data_vtable___on_zero_shared(p0: *mut __shared_ptr_emplace<FuncData>) {
-    __shared_ptr_emplace::<FuncData>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_func_data_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<FuncData>,
@@ -129,12 +118,12 @@ unsafe extern "C" fn shared_ptr_emplace_func_data_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_func_data_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<FuncData>,
 ) {
-    __shared_ptr_emplace::<FuncData>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_FUNC_DATA_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<FuncData>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable::<FuncData> {
             destroy: shared_ptr_emplace_func_data_vtable_destroy,
             delete: shared_ptr_emplace_func_data_vtable_delete,
@@ -145,16 +134,16 @@ pub static SHARED_PTR_EMPLACE_FUNC_DATA_VTABLE: rt::Const<(rt::VTable<SharedPtrE
     },));
 
 unsafe extern "C" fn shared_ptr_emplace_managed_data_vtable_destroy(p0: *mut __shared_ptr_emplace<ManagedData>) {
-    __shared_ptr_emplace::<ManagedData>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_managed_data_vtable_delete(p0: *mut __shared_ptr_emplace<ManagedData>) {
-    __shared_ptr_emplace::<ManagedData>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_managed_data_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<ManagedData>,
 ) {
-    __shared_ptr_emplace::<ManagedData>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_managed_data_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<ManagedData>,
@@ -165,12 +154,12 @@ unsafe extern "C" fn shared_ptr_emplace_managed_data_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_managed_data_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<ManagedData>,
 ) {
-    __shared_ptr_emplace::<ManagedData>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_MANAGED_DATA_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<ManagedData>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable::<ManagedData> {
             destroy: shared_ptr_emplace_managed_data_vtable_destroy,
             delete: shared_ptr_emplace_managed_data_vtable_delete,
@@ -182,170 +171,122 @@ pub static SHARED_PTR_EMPLACE_MANAGED_DATA_VTABLE: rt::Const<(rt::VTable<SharedP
 
 impl rt::Destroy for unique_ptr<Config, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Config, destroyer>) {
-        unique_ptr::<Config, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Config, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<Engine, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Engine, destroyer>) {
-        unique_ptr::<Engine, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Engine, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<ExportType, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<ExportType, destroyer>) {
-        unique_ptr::<ExportType, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<ExportType, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<Extern, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Extern, destroyer>) {
-        unique_ptr::<Extern, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Extern, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<ExternType, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<ExternType, destroyer>) {
-        unique_ptr::<ExternType, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<ExternType, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<Foreign, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Foreign, destroyer>) {
-        unique_ptr::<Foreign, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Foreign, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<Frame, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Frame, destroyer>) {
-        unique_ptr::<Frame, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Frame, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<Func, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Func, destroyer>) {
-        unique_ptr::<Func, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Func, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<FuncType, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<FuncType, destroyer>) {
-        unique_ptr::<FuncType, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<FuncType, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<Global, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Global, destroyer>) {
-        unique_ptr::<Global, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Global, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<GlobalType, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<GlobalType, destroyer>) {
-        unique_ptr::<GlobalType, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<GlobalType, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<ImportType, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<ImportType, destroyer>) {
-        unique_ptr::<ImportType, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<ImportType, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<Instance, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Instance, destroyer>) {
-        unique_ptr::<Instance, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Instance, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<Memory, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Memory, destroyer>) {
-        unique_ptr::<Memory, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Memory, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<MemoryType, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<MemoryType, destroyer>) {
-        unique_ptr::<MemoryType, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<MemoryType, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<Module, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Module, destroyer>) {
-        unique_ptr::<Module, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Module, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<Ref, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Ref, destroyer>) {
-        unique_ptr::<Ref, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Ref, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<Shared, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Shared, destroyer>) {
-        unique_ptr::<Shared, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Shared, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<Store, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Store, destroyer>) {
-        unique_ptr::<Store, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Store, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<StoreImpl, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<StoreImpl, destroyer>) {
-        unique_ptr::<StoreImpl, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<StoreImpl, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<Table, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Table, destroyer>) {
-        unique_ptr::<Table, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Table, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<TableType, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<TableType, destroyer>) {
-        unique_ptr::<TableType, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<TableType, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<Trap, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Trap, destroyer>) {
-        unique_ptr::<Trap, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<Trap, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<ValType, destroyer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<ValType, destroyer>) {
-        unique_ptr::<ValType, destroyer>::destroy::<(), (), ()>(this)
-    }
+    unsafe fn destroy(this: *mut unique_ptr<ValType, destroyer>) { unique_ptr::destroy::<(), (), ()>(this) }
 }
 
 impl rt::Destroy for unique_ptr<wasm_config_t, destroyer> {

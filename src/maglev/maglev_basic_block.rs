@@ -5,6 +5,7 @@
 //
 // From src/maglev/maglev-basic-block.cc, src/maglev/maglev-basic-block.h
 
+use std::ptr;
 use crate::lib::algorithm::find_ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
@@ -79,28 +80,26 @@ impl BasicBlock {
             type_: if !state.is_null() { Self::MERGE } else { Self::OTHER },
             bits: 0,
             id: Self::INVALID_BLOCK_ID,
-            nodes: ZoneVector::<*mut Node>::new(zone),
-            control_node: std::ptr::null_mut::<ControlNode>(),
+            nodes: ZoneVector::new(zone),
+            control_node: ptr::null_mut(),
             state,
-            predecessor: std::ptr::null_mut::<Self>(),
+            predecessor: ptr::null_mut(),
             label: Label::new(),
         }
     }
 
     #[inline]
     pub unsafe fn first_id(this: *const Self) -> u32 {
+        rt::dcheck!(!Self::is_dead(this));
         if Self::has_phi(this) {
-            return NodeBase::id(<ThreadedListBase<Phi>>::first(Self::phis(this)) as *const NodeBase);
+            return NodeBase::id(ThreadedListBase::first(Self::phis(this)) as *const NodeBase);
         }
         Self::first_non_phi_id(this)
     }
 
     #[inline]
     pub unsafe fn first_non_phi_id(this: *const Self) -> u32 {
-        for at_1 in rt::each(
-            ZoneVector::<*mut Node>::begin(&raw const (*this).nodes),
-            ZoneVector::<*mut Node>::end(&raw const (*this).nodes),
-        ) {
+        for at_1 in rt::each(ZoneVector::begin(&raw const (*this).nodes), ZoneVector::end(&raw const (*this).nodes)) {
             let node = *at_1 as *const Node;
             if node.is_null() {
                 continue;
@@ -115,12 +114,9 @@ impl BasicBlock {
     #[inline]
     pub unsafe fn first_non_gap_move_id(this: *const Self) -> u32 {
         if Self::has_phi(this) {
-            return NodeBase::id(<ThreadedListBase<Phi>>::first(Self::phis(this)) as *const NodeBase);
+            return NodeBase::id(ThreadedListBase::first(Self::phis(this)) as *const NodeBase);
         }
-        for at_1 in rt::each(
-            ZoneVector::<*mut Node>::begin(&raw const (*this).nodes),
-            ZoneVector::<*mut Node>::end(&raw const (*this).nodes),
-        ) {
+        for at_1 in rt::each(ZoneVector::begin(&raw const (*this).nodes), ZoneVector::end(&raw const (*this).nodes)) {
             let node = *at_1 as *const Node;
             if node.is_null() {
                 continue;
@@ -137,6 +133,7 @@ impl BasicBlock {
     }
 
     #[inline]
+    // DCHECK(!is_dead());
     pub unsafe fn nodes(this: *mut Self) -> *mut ZoneVector<*mut Node> { &raw mut (*this).nodes }
 
     #[inline]
@@ -144,13 +141,15 @@ impl BasicBlock {
 
     #[inline]
     pub unsafe fn set_control_node(this: *mut Self, control_node: *mut ControlNode) {
+        rt::dcheck!((*this).control_node.is_null());
         (*this).control_node = control_node;
     }
 
     #[inline]
     pub unsafe fn reset_control_node(this: *mut Self) -> *mut ControlNode {
+        rt::dcheck!(!(*this).control_node.is_null());
         let control = (*this).control_node;
-        (*this).control_node = std::ptr::null_mut::<ControlNode>();
+        (*this).control_node = ptr::null_mut();
         control
     }
 
@@ -171,26 +170,37 @@ impl BasicBlock {
     }
 
     #[inline]
+    // DCHECK_EQ(type_, EDGE_SPLIT);
+    // DCHECK_NOT_NULL(edge_split_block_register_state);
     pub unsafe fn edge_split_block_register_state(this: *mut Self) -> *mut MergePointRegisterState {
         *(*this).edge_split_block_register_state_value()
     }
 
     #[inline]
     pub unsafe fn set_edge_split_block_register_state(this: *mut Self, register_state: *mut MergePointRegisterState) {
+        rt::dcheck!((*this).type_ == Self::EDGE_SPLIT);
         *(*this).edge_split_block_register_state_value() = register_state;
     }
 
     #[inline]
     pub unsafe fn set_edge_split_block(this: *mut Self, predecessor: *mut Self) {
+        rt::dcheck!((*this).type_ == Self::OTHER);
+        // DCHECK(nodes.empty());
+        // DCHECK(control_node()->Is<Jump>());
         (*this).type_ = Self::EDGE_SPLIT;
         (*this).predecessor = predecessor;
     }
 
     #[inline]
+    // DCHECK(type_ == EDGE_SPLIT || type_ == kOther);
     pub unsafe fn predecessor(this: *const Self) -> *mut Self { (*this).predecessor }
 
     #[inline]
-    pub unsafe fn set_predecessor(this: *mut Self, predecessor: *mut Self) { (*this).predecessor = predecessor; }
+    pub unsafe fn set_predecessor(this: *mut Self, predecessor: *mut Self) {
+        rt::dcheck!((*this).type_ == Self::EDGE_SPLIT || (*this).type_ == Self::OTHER);
+        rt::dcheck!((*(*this).edge_split_block_register_state_value()).is_null());
+        (*this).predecessor = predecessor;
+    }
 
     #[inline]
     pub unsafe fn set_start_block_of_switch_case(this: *mut Self, value: bool) {
@@ -214,13 +224,15 @@ impl BasicBlock {
     }
 
     #[inline]
+    // DCHECK(has_phi());
     pub unsafe fn phis(this: *const Self) -> *mut ThreadedListBase<Phi> {
         MergePointInterpreterFrameState::phis((*this).state)
     }
 
     #[inline]
     pub unsafe fn add_phi(this: *const Self, phi: *mut Phi) {
-        <ThreadedListBase<Phi>>::add(MergePointInterpreterFrameState::phis((*this).state), phi);
+        rt::dcheck!(Self::has_state(this));
+        ThreadedListBase::add(MergePointInterpreterFrameState::phis((*this).state), phi);
     }
 
     #[inline]
@@ -241,6 +253,7 @@ impl BasicBlock {
     }
 
     #[inline]
+    // DCHECK(has_state());
     pub unsafe fn predecessor_at(this: *const Self, i: i32) -> *mut Self {
         MergePointInterpreterFrameState::predecessor_at((*this).state, i)
     }
@@ -248,15 +261,19 @@ impl BasicBlock {
     /// Only loop headers of non-resumable loops are guaranteed to have a forward
     /// edge; a resumable loop can be entered through its resume edges alone.
     #[inline]
+    // DCHECK(is_loop());
+    // DCHECK_EQ(predecessor_count(), 2);
     pub unsafe fn forward_predecessor(this: *const Self) -> *mut Self { Self::predecessor_at(this, 0) }
 
     #[inline]
+    // DCHECK(is_loop());
     pub unsafe fn backedge_predecessor(this: *const Self) -> *mut Self {
         Self::predecessor_at(this, Self::predecessor_count(this).wrapping_sub(1))
     }
 
     #[inline]
     pub unsafe fn get_predecessor_index(this: *const Self, pred: *mut Self) -> i32 {
+        rt::dcheck!(Self::has_state(this));
         for i in 0..Self::predecessor_count(this) {
             if Self::predecessor_at(this, i) == pred {
                 return i;
@@ -336,20 +353,21 @@ impl BasicBlock {
     pub unsafe fn for_each_node_and_control(this: *mut Self, f: impl Fn(*mut NodeBase) + Copy) {
         if Self::has_phi(this) {
             let range = Self::phis(this);
-            let mut begin = <ThreadedListBase<Phi>>::begin_mut(range);
-            let end = <ThreadedListBase<Phi>>::end_mut(range);
+            let mut begin = ThreadedListBase::begin_mut(range);
+            let end = ThreadedListBase::end_mut(range);
             while !begin.eq(end) {
-                let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin);
+                let phi = *ThreadedListBaseIterator::deref(&raw mut begin);
                 f(&raw mut (*phi).base.base);
-                <ThreadedListBaseIterator<Phi>>::inc(&raw mut begin);
+                ThreadedListBaseIterator::inc(&raw mut begin);
             }
         }
         let range = Self::nodes(this);
-        for node in rt::values(ZoneVector::<*mut Node>::begin_mut(range), ZoneVector::<*mut Node>::end_mut(range)) {
+        for node in rt::values(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
             if !node.is_null() {
                 f(node as *mut NodeBase);
             }
         }
+        // DCHECK_NOT_NULL(control_node());
         f(Self::control_node(this) as *mut NodeBase);
     }
 
@@ -357,10 +375,12 @@ impl BasicBlock {
     pub unsafe fn label(this: *mut Self) -> *mut Label {
         // If this fails, jump threading is missing for the node. See
         // MaglevCodeGeneratingNodeProcessor::PatchJumps.
+        rt::dcheck!(this == Self::compute_real_jump_target(this));
         &raw mut (*this).label
     }
 
     #[inline]
+    // DCHECK(has_state());
     pub unsafe fn state(this: *const Self) -> *mut MergePointInterpreterFrameState { (*this).state }
 
     #[inline]
@@ -377,7 +397,7 @@ impl BasicBlock {
     pub unsafe fn compute_real_jump_target(this: *mut Self) -> *mut Self {
         let mut current = this;
         loop {
-            if !ZoneVector::<*mut Node>::empty(&raw const (*current).nodes)
+            if !ZoneVector::empty(&raw const (*current).nodes)
                 || Self::is_loop(current)
                 || Self::is_exception_handler_block(current)
                 || Self::has_phis_or_register_merges(current)
@@ -404,7 +424,7 @@ impl BasicBlock {
     pub unsafe fn remove_predecessor_following(this: *mut Self, control: *mut ControlNode) {
         Self::for_each_successor_following(control, move |succ: *mut Self| {
             if !Self::has_state(succ) {
-                Self::set_predecessor(succ, std::ptr::null_mut::<Self>());
+                Self::set_predecessor(succ, ptr::null_mut());
                 return;
             }
             if Self::is_loop(succ) && Self::backedge_predecessor(succ) == this {
@@ -430,12 +450,16 @@ impl BasicBlock {
     pub const INVALID_BLOCK_ID: u32 = 0xffffffff;
 
     #[inline]
-    pub unsafe fn set_id(this: *mut Self, id: u32) { (*this).id = id; }
+    pub unsafe fn set_id(this: *mut Self, id: u32) {
+        rt::dcheck!(!Self::has_id(this));
+        (*this).id = id;
+    }
 
     #[inline]
     pub unsafe fn has_id(this: *const Self) -> bool { (*this).id != Self::INVALID_BLOCK_ID }
 
     #[inline]
+    // DCHECK(has_id());
     pub unsafe fn id(this: *const Self) -> u32 { (*this).id }
 
     #[inline]
@@ -457,8 +481,8 @@ impl BasicBlock {
             {
                 let has_register_merge = &raw mut has_register_merge;
                 move |reg: Register, state: RegisterState| {
-                    let mut node = std::ptr::null_mut::<ValueNode>();
-                    let mut merge = std::ptr::null_mut::<RegisterMerge>();
+                    let mut node = ptr::null_mut::<ValueNode>();
+                    let mut merge = ptr::null_mut::<RegisterMerge>();
                     if load_merge_state_value_node(state, &raw mut node, &raw mut merge) {
                         *has_register_merge = true;
                     }
@@ -470,8 +494,8 @@ impl BasicBlock {
             {
                 let has_register_merge = &raw mut has_register_merge;
                 move |reg: XMMRegister, state: RegisterState| {
-                    let mut node = std::ptr::null_mut::<ValueNode>();
-                    let mut merge = std::ptr::null_mut::<RegisterMerge>();
+                    let mut node = ptr::null_mut::<ValueNode>();
+                    let mut merge = ptr::null_mut::<RegisterMerge>();
                     if load_merge_state_value_node(state, &raw mut node, &raw mut merge) {
                         *has_register_merge = true;
                     }
@@ -486,7 +510,7 @@ impl BasicBlock {
         let control = Self::control_node(this);
         let unconditional_control = NodeBase::try_cast_mut_unconditional_control_node(control as *mut NodeBase);
         if !unconditional_control.is_null() {
-            <SmallVector<*mut Self, 2>>::construct_with_init::<{ INLINE_SIZE_2 }>(
+            SmallVector::construct_with_init::<{ INLINE_SIZE_2 }>(
                 ret,
                 initializer_list::of(&[UnconditionalControlNode::target(unconditional_control)]),
                 rt::zeroed!(allocator<*mut Self>),
@@ -494,7 +518,7 @@ impl BasicBlock {
         } else {
             let branch = NodeBase::try_cast_mut_branch_control_node(control as *mut NodeBase);
             if !branch.is_null() {
-                <SmallVector<*mut Self, 2>>::construct_with_init::<{ INLINE_SIZE_2 }>(
+                SmallVector::construct_with_init::<{ INLINE_SIZE_2 }>(
                     ret,
                     initializer_list::of(&[BranchControlNode::if_true(branch), BranchControlNode::if_false(branch)]),
                     rt::zeroed!(allocator<*mut Self>),
@@ -503,23 +527,23 @@ impl BasicBlock {
                 let switch_node =
                     NodeBase::try_cast_mut::<Switch, { NodeBase::OPCODE_OF_SWITCH as u16 }>(control as *mut NodeBase);
                 if !switch_node.is_null() {
-                    <SmallVector<*mut Self, 2>>::construct::<{ INLINE_SIZE_2 }>(ret);
+                    SmallVector::construct::<{ INLINE_SIZE_2 }>(ret);
                     let _succs = rt::guard(ret);
                     let mut i: i32 = 0;
                     while i < Switch::size(switch_node) {
-                        <SmallVector<*mut Self, 2>>::push_back(
+                        SmallVector::push_back(
                             ret,
                             BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
                         );
                         i += 1;
                     }
                     if Switch::has_fallthrough(switch_node) {
-                        <SmallVector<*mut Self, 2>>::push_back(ret, Switch::fallthrough(switch_node));
+                        SmallVector::push_back(ret, Switch::fallthrough(switch_node));
                     }
                     core::mem::forget(_succs);
                 } else {
                     *ret = rt::zeroed!(SmallVector<*mut Self, 2>);
-                    <SmallVector<*mut Self, 2>>::construct::<{ INLINE_SIZE_2 }>(ret);
+                    SmallVector::construct::<{ INLINE_SIZE_2 }>(ret);
                 }
             }
         }
@@ -529,43 +553,41 @@ impl BasicBlock {
     /// nodes before |node| (inclusive) in the basic block.
     pub unsafe fn split(ret: *mut ZoneVector<*mut Node>, this: *mut Self, node: *mut Node, zone: *mut Zone) {
         let mut split: usize = 0;
-        while split < ZoneVector::<*mut Node>::size(&raw const (*this).nodes) {
-            if *ZoneVector::<*mut Node>::index_mut(&raw mut (*this).nodes, split) == node {
+        while split < ZoneVector::size(&raw const (*this).nodes) {
+            if *ZoneVector::index_mut(&raw mut (*this).nodes, split) == node {
                 break;
             }
             split += 1;
         }
-        *ret = ZoneVector::<*mut Node>::with_size_usize_zone(
-            ZoneVector::<*mut Node>::size(&raw const (*this).nodes).wrapping_sub(split),
-            zone,
-        );
+        // DCHECK_NE(split, nodes.size());
+        *ret = ZoneVector::with_size_usize_zone(ZoneVector::size(&raw const (*this).nodes).wrapping_sub(split), zone);
         let mut i: usize = 0;
-        while i < ZoneVector::<*mut Node>::size(ret) {
-            *ZoneVector::<*mut Node>::index_mut(ret, i) =
-                *ZoneVector::<*mut Node>::index_mut(&raw mut (*this).nodes, i.wrapping_add(split));
+        while i < ZoneVector::size(ret) {
+            *ZoneVector::index_mut(ret, i) = *ZoneVector::index_mut(&raw mut (*this).nodes, i.wrapping_add(split));
             i += 1;
         }
-        ZoneVector::<*mut Node>::resize(&raw mut (*this).nodes, split);
+        ZoneVector::<*mut Node>::resize_usize(&raw mut (*this).nodes, split);
     }
 
     /// Truncates the basic block to end just before |node|, dropping |node| and
     /// all subsequent nodes.
     pub unsafe fn truncate_at(this: *mut Self, node: *mut Node) {
-        let it = find_ptr::<*mut *mut Node, *const *mut Node, *mut Node>(
-            ZoneVector::<*mut Node>::begin_mut(&raw mut (*this).nodes),
-            ZoneVector::<*mut Node>::end_mut(&raw mut (*this).nodes),
+        let it = find_ptr(
+            ZoneVector::begin_mut(&raw mut (*this).nodes),
+            ZoneVector::end_mut(&raw mut (*this).nodes),
             &raw const node,
         );
+        // DCHECK_NE(it, nodes.end());
         let mut cur = it;
-        while cur != ZoneVector::<*mut Node>::end_mut(&raw mut (*this).nodes) {
+        while cur != ZoneVector::end_mut(&raw mut (*this).nodes) {
             if !(*cur).is_null() {
-                NodeBase::set_owner(*cur as *mut NodeBase, std::ptr::null_mut::<Self>());
+                NodeBase::set_owner(*cur as *mut NodeBase, ptr::null_mut());
             }
             cur = cur.add(1);
         }
-        ZoneVector::<*mut Node>::resize(
+        ZoneVector::<*mut Node>::resize_usize(
             &raw mut (*this).nodes,
-            rt::ptr_diff(it, ZoneVector::<*mut Node>::begin_mut(&raw mut (*this).nodes)) as usize,
+            rt::ptr_diff(it, ZoneVector::begin_mut(&raw mut (*this).nodes)) as usize,
         );
     }
 

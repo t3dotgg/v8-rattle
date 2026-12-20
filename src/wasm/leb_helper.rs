@@ -117,6 +117,7 @@ impl LEBHelper {
             *src = v_2.add(1);
             byte = *v_2;
             shift = shift.wrapping_add(7);
+            rt::dcheck!(shift <= 28);
             result = result | ((byte & 0x7f) as i32).wrapping_shl(shift) as u32;
         }
         result

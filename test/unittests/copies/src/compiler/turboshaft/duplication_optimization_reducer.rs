@@ -41,14 +41,11 @@ impl DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDu
             {
                 break 'no_change;
             }
+            // DCHECK(new_cond.valid());
             AssemblerOpInterfaceDuplicationOptimizationReducer::branch_word32(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDuplicationOptimizationReducer>(this)),
                 new_cond,
-                GraphVisitor::<
-                    DuplicationOptimizationReducer<
-                        EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>,
-                    >,
-                >::map_to_new_graph(
+                GraphVisitor::map_to_new_graph(
                     (Self::asm::<AssemblerDuplicationOptimizationReducer>(this) as *const u8)
                         .add(size_of::<AssemblerData>())
                         as *const GraphVisitor<
@@ -58,11 +55,7 @@ impl DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDu
                         >,
                     (*branch).if_true,
                 ),
-                GraphVisitor::<
-                    DuplicationOptimizationReducer<
-                        EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>,
-                    >,
-                >::map_to_new_graph(
+                GraphVisitor::map_to_new_graph(
                     (Self::asm::<AssemblerDuplicationOptimizationReducer>(this) as *const u8)
                         .add(size_of::<AssemblerData>())
                         as *const GraphVisitor<
@@ -76,13 +69,11 @@ impl DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDu
             );
             return V::invalid();
         }
-        V::from_op_index(
-            UniformReducerAdapter::<AssemblerOpInterfaceDuplicationOptimizationReducer>::reduce_input_graph_branch_2(
-                this as *mut UniformReducerAdapter<AssemblerOpInterfaceDuplicationOptimizationReducer>,
-                ig_index.base,
-                branch,
-            ),
-        )
+        V::from_op_index(UniformReducerAdapter::reduce_input_graph_branch_2(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceDuplicationOptimizationReducer>,
+            ig_index.base,
+            branch,
+        ))
     }
 
     #[inline]
@@ -108,14 +99,15 @@ impl DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDu
             {
                 break 'no_change;
             }
-            return AssemblerOpInterfaceDuplicationOptimizationReducer::select_2::<Any>(
+            // DCHECK(new_cond.valid());
+            return AssemblerOpInterfaceDuplicationOptimizationReducer::select_2(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDuplicationOptimizationReducer>(this)),
                 ConstOrV::<Word32, u32>::from_v(new_cond),
                 GraphVisitor::<
                     DuplicationOptimizationReducer<
                         EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>,
                     >,
-                >::map_to_new_graph_v::<Any, false, AssemblerDuplicationOptimizationReducer>(
+                >::map_to_new_graph_v::<false, _, AssemblerDuplicationOptimizationReducer>(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDuplicationOptimizationReducer>(this)),
                     SelectOp::vtrue(select),
                     -1,
@@ -124,7 +116,7 @@ impl DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDu
                     DuplicationOptimizationReducer<
                         EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>,
                     >,
-                >::map_to_new_graph_v::<Any, false, AssemblerDuplicationOptimizationReducer>(
+                >::map_to_new_graph_v::<false, _, AssemblerDuplicationOptimizationReducer>(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDuplicationOptimizationReducer>(this)),
                     SelectOp::vfalse(select),
                     -1,
@@ -134,12 +126,10 @@ impl DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDu
                 (*select).implem,
             );
         }
-        V::from_op_index(
-            UniformReducerAdapter::<AssemblerOpInterfaceDuplicationOptimizationReducer>::reduce_input_graph_select_2(
-                this as *mut UniformReducerAdapter<AssemblerOpInterfaceDuplicationOptimizationReducer>,
-                ig_index.base,
-                select,
-            ),
-        )
+        V::from_op_index(UniformReducerAdapter::reduce_input_graph_select_2(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceDuplicationOptimizationReducer>,
+            ig_index.base,
+            select,
+        ))
     }
 }

@@ -7,7 +7,7 @@
 use crate::lib::memory::{default_delete, make_unique_with_args_fn, unique_ptr};
 use crate::lib::span::span;
 use crate::src::base::numbers::fast_dtoa::{FAST_DTOA_MAXIMAL_LENGTH, FastDtoaMode, fast_dtoa};
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, FunctionBenchmark};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::Benchmark;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, StateIterator};
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::register_benchmark_internal;
 
@@ -4125,7 +4125,7 @@ pub unsafe fn bm_dtoa_shortest(state: *mut State) {
             *(TEST_DOUBLES.p() as *const f64).offset((idx % 4096) as isize),
             FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_arr::<27>(output),
+            <span<i8>>::from_arr(output),
             &raw mut length,
             &raw mut decimal_point,
         );
@@ -4146,7 +4146,7 @@ pub unsafe fn bm_dtoa_six_digits(state: *mut State) {
             *(TEST_DOUBLES.p() as *const f64).offset((idx % 4096) as isize),
             FastDtoaMode::FAST_DTOA_PRECISION,
             6,
-            <span<i8>>::from_arr::<27>(output),
+            <span<i8>>::from_arr(output),
             &raw mut length,
             &raw mut decimal_point,
         );
@@ -4159,11 +4159,8 @@ pub static BENCHMARK_UNIQ_2_BENCHMARK: rt::Late<*const Benchmark> = rt::Late::ze
 
 pub unsafe fn start_benchmark_uniq_2_benchmark() {
     *BENCHMARK_UNIQ_2_BENCHMARK.start() = {
-        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr::<
-            unique_ptr<FunctionBenchmark, default_delete<FunctionBenchmark>>,
-            FunctionBenchmark,
-        >(
-            &mut rt::scoped(make_unique_with_args_fn::<16>(
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_with_args_fn(
                 rt::literal(b"BM_DtoaShortest\0"),
                 &mut Some(bm_dtoa_shortest as unsafe fn(*mut State)),
             ))
@@ -4176,11 +4173,8 @@ pub static BENCHMARK_UNIQ_3_BENCHMARK: rt::Late<*const Benchmark> = rt::Late::ze
 
 pub unsafe fn start_benchmark_uniq_3_benchmark() {
     *BENCHMARK_UNIQ_3_BENCHMARK.start() = {
-        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr::<
-            unique_ptr<FunctionBenchmark, default_delete<FunctionBenchmark>>,
-            FunctionBenchmark,
-        >(
-            &mut rt::scoped(make_unique_with_args_fn::<17>(
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_with_args_fn(
                 rt::literal(b"BM_DtoaSixDigits\0"),
                 &mut Some(bm_dtoa_six_digits as unsafe fn(*mut State)),
             ))

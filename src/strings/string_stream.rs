@@ -4,6 +4,7 @@
 //
 // From src/strings/string-stream.cc, src/strings/string-stream.h
 
+use std::ptr;
 use crate::imports::stdout;
 use crate::lib::array::array;
 use crate::lib::math::{isinf_f64, isnan_f64};
@@ -14,10 +15,10 @@ use crate::lib::vector::VectorHeapObjectHandle;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::src::base::logging::{check_le_3, unreachable};
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vector::ConstVector;
-use crate::src::common::globals::{AllocationType, HeapObjectReferenceType, WhereToStart};
+use crate::src::common::globals::{AllocationType, WhereToStart};
 use crate::src::date::date::Add;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
@@ -55,7 +56,9 @@ use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, Tagged
 use crate::src::objects::union::{JSAny, JSPrototype};
 use crate::src::utils::allocation::{delete_array, new_array};
 use crate::src::utils::memcopy::mem_copy;
-use crate::src::utils::utils::print_f_io_file;
+use crate::src::utils::utils::printf_io_file;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::property_details::PropertyKind};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -97,7 +100,7 @@ pub struct StringAllocatorVtable {
 
 pub static STRING_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<StringAllocatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringAllocatorVtable {
         destroy: StringAllocator::destroy,
         delete: |p0| unsafe {
@@ -120,14 +123,14 @@ pub struct HeapStringAllocator {
 impl HeapStringAllocator {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: StringAllocator::new(), space: std::ptr::null_mut::<i8>() };
+        let mut this = Self { base: StringAllocator::new(), space: ptr::null_mut() };
         this.base.vptr = rt::table!(HEAP_STRING_ALLOCATOR_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        delete_array::<i8>((*this).space);
+        delete_array((*this).space);
         StringAllocator::destroy(this as *mut StringAllocator);
     }
 }
@@ -149,7 +152,7 @@ impl rt::Destroy for HeapStringAllocator {
 pub static HEAP_STRING_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<HeapStringAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: HeapStringAllocatorVtable {
             destroy: HeapStringAllocator::destroy,
             delete: |p0| unsafe {
@@ -193,7 +196,7 @@ pub struct FixedStringAllocatorVtable {
 pub static FIXED_STRING_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<FixedStringAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FixedStringAllocatorVtable {
             destroy: FixedStringAllocator::destroy,
             delete: |p0| unsafe {
@@ -225,8 +228,8 @@ impl SmallStringOptimizedAllocator {
 
     #[inline]
     pub unsafe fn allocate(this: *mut Self, bytes: u32) -> *mut i8 {
-        <SmallVector<i8, 128>>::resize_3((*this).vector, bytes as usize);
-        <SmallVector<i8, 128>>::data_mut((*this).vector)
+        SmallVector::resize((*this).vector, bytes as usize);
+        SmallVector::data_mut((*this).vector)
     }
 
     #[inline]
@@ -234,11 +237,11 @@ impl SmallStringOptimizedAllocator {
         let new_bytes = (*bytes).wrapping_mul(2);
         // Check for overflow.
         if new_bytes <= *bytes {
-            return <SmallVector<i8, 128>>::data_mut((*this).vector);
+            return SmallVector::data_mut((*this).vector);
         }
-        <SmallVector<i8, 128>>::resize_3((*this).vector, new_bytes as usize);
+        SmallVector::resize((*this).vector, new_bytes as usize);
         *bytes = new_bytes;
-        <SmallVector<i8, 128>>::data_mut((*this).vector)
+        SmallVector::data_mut((*this).vector)
     }
 }
 
@@ -254,7 +257,7 @@ pub struct SmallStringOptimizedAllocatorVtable {
 pub static SMALL_STRING_OPTIMIZED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<SmallStringOptimizedAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SmallStringOptimizedAllocatorVtable {
             destroy: SmallStringOptimizedAllocator::destroy,
             delete: |p0| unsafe {
@@ -391,7 +394,7 @@ impl StringStream {
             object_print_mode,
             capacity: Self::INITIAL_CAPACITY as u32,
             length: 0,
-            buffer: std::ptr::null_mut::<i8>(),
+            buffer: ptr::null_mut(),
         };
         this.buffer = StringAllocator::allocate(this.allocator, Self::INITIAL_CAPACITY as u32);
         *this.buffer.add(0) = 0;
@@ -432,7 +435,7 @@ impl StringStream {
             FmtElm::new(args_10),
             FmtElm::from_str(args_11),
         ];
-        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr::<11>(&raw const elems));
+        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr(&raw const elems));
     }
 
     #[inline]
@@ -446,7 +449,7 @@ impl StringStream {
     ) {
         let elems: [FmtElm; 4] =
             [FmtElm::from_str(args), FmtElm::from_str(args_2), FmtElm::new(args_3), FmtElm::new(args_4)];
-        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr::<4>(&raw const elems));
+        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr(&raw const elems));
     }
 
     #[inline]
@@ -472,7 +475,7 @@ impl StringStream {
             FmtElm::new(args_6),
             FmtElm::new(args_7),
         ];
-        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr::<7>(&raw const elems));
+        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr(&raw const elems));
     }
 
     #[inline]
@@ -485,7 +488,7 @@ impl StringStream {
         FmtElm: New<Args0> + NewJsFunction<Args1, T>,
     {
         let elems: [FmtElm; 2] = [<FmtElm as New<Args0>>::new(args), <FmtElm as NewJsFunction<Args1, T>>::new(args_2)];
-        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr::<2>(&raw const elems));
+        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr(&raw const elems));
     }
 
     #[inline]
@@ -494,7 +497,7 @@ impl StringStream {
         FmtElm: New<Args0>,
     {
         let elems: [FmtElm; 1] = [<FmtElm as New<Args0>>::new(args)];
-        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr::<1>(&raw const elems));
+        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr(&raw const elems));
     }
 
     #[inline]
@@ -506,7 +509,7 @@ impl StringStream {
         FmtElm: NewJsFunction<Args0, T>,
     {
         let elems: [FmtElm; 1] = [<FmtElm as NewJsFunction<Args0, T>>::new(args)];
-        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr::<1>(&raw const elems));
+        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr(&raw const elems));
     }
 
     #[inline]
@@ -530,7 +533,7 @@ impl StringStream {
             FmtElm::new(args_6),
             FmtElm::from_void(args_7),
         ];
-        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr::<7>(&raw const elems));
+        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr(&raw const elems));
     }
 
     #[inline]
@@ -554,7 +557,7 @@ impl StringStream {
             FmtElm::new(args_6),
             FmtElm::from_str(args_7),
         ];
-        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr::<7>(&raw const elems));
+        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr(&raw const elems));
     }
 
     #[inline]
@@ -566,7 +569,7 @@ impl StringStream {
         args_3: i32,
     ) {
         let elems: [FmtElm; 3] = [FmtElm::new(args), FmtElm::from_void(args_2), FmtElm::new(args_3)];
-        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr::<3>(&raw const elems));
+        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr(&raw const elems));
     }
 
     #[inline]
@@ -577,43 +580,43 @@ impl StringStream {
         args_2: *mut rt::c_void,
     ) {
         let elems: [FmtElm; 2] = [FmtElm::new(args), FmtElm::from_void(args_2)];
-        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr::<2>(&raw const elems));
+        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr(&raw const elems));
     }
 
     #[inline]
     pub unsafe fn add_with_args_string_view_u8(this: *mut Self, format: string_view, args: u8) {
         let elems: [FmtElm; 1] = [FmtElm::new(args as i32)];
-        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr::<1>(&raw const elems));
+        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr(&raw const elems));
     }
 
     #[inline]
     pub unsafe fn add_with_args_u8(this: *mut Self, format: string_view, args: u32, args_2: u8, args_3: u8) {
         let elems: [FmtElm; 3] = [FmtElm::new(args as i32), FmtElm::new(args_2 as i32), FmtElm::new(args_3 as i32)];
-        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr::<3>(&raw const elems));
+        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr(&raw const elems));
     }
 
     #[inline]
     pub unsafe fn add_with_args_object(this: *mut Self, format: string_view, args: u32, args_2: TaggedObject) {
         let elems: [FmtElm; 2] = [FmtElm::new(args as i32), FmtElm::from_tagged_object(args_2)];
-        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr::<2>(&raw const elems));
+        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr(&raw const elems));
     }
 
     #[inline]
     pub unsafe fn add_with_args_string_view_u32(this: *mut Self, format: string_view, args: u32) {
         let elems: [FmtElm; 1] = [FmtElm::new(args as i32)];
-        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr::<1>(&raw const elems));
+        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr(&raw const elems));
     }
 
     #[inline]
     pub unsafe fn add_with_args_string_view_u16(this: *mut Self, format: string_view, args: u16) {
         let elems: [FmtElm; 1] = [FmtElm::new(args as i32)];
-        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr::<1>(&raw const elems));
+        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr(&raw const elems));
     }
 
     #[inline]
     pub unsafe fn add_with_args_name(this: *mut Self, format: string_view, args: TaggedObject, args_2: Tagged<Name>) {
-        let elems: [FmtElm; 2] = [FmtElm::from_tagged_object(args), FmtElm::from_tagged::<Name>(args_2)];
-        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr::<2>(&raw const elems));
+        let elems: [FmtElm; 2] = [FmtElm::from_tagged_object(args), FmtElm::from_tagged(args_2)];
+        Self::add_with_elms(this, format, span::<FmtElm, *const FmtElm>::from_arr(&raw const elems));
     }
 
     #[inline]
@@ -696,6 +699,7 @@ impl StringStream {
         if Self::full(this) {
             return false;
         }
+        rt::dcheck!((*this).length < (*this).capacity);
         // Since the trailing '\0' is not accounted for in length fullness is
         // indicated by a difference of 1 between length and capacity. Thus when
         // reaching a difference of 2 we need to grow the buffer.
@@ -707,6 +711,7 @@ impl StringStream {
                 (*this).buffer = new_buffer;
             } else {
                 // Reached the end of the available buffer.
+                rt::dcheck!((*this).capacity >= 5);
                 (*this).length = (*this).capacity.wrapping_sub(1); // Indicate fullness of the stream.
                 *(*this).buffer.offset((*this).length.wrapping_sub(4) as isize) = b'.' as i8;
                 *(*this).buffer.offset((*this).length.wrapping_sub(3) as isize) = b'.' as i8;
@@ -751,14 +756,14 @@ impl StringStream {
             let mut format_length: i32 = 0;
             // Skip over the whole control character sequence until the
             // format element type
-            *array::<i8, 24>::index_mut(temp, {
+            *array::index_mut(temp, {
                 let v = format_length;
                 format_length = v.wrapping_add(1);
                 v
             } as usize) = *format.index(offset);
             offset = offset.wrapping_add(1);
             while offset < format.length() && is_control_char(*format.index(offset)) {
-                *array::<i8, 24>::index_mut(temp, {
+                *array::index_mut(temp, {
                     let v = format_length;
                     format_length = v.wrapping_add(1);
                     v
@@ -771,17 +776,19 @@ impl StringStream {
             let type_ = *format.index(offset);
             let v = format_length;
             format_length = v.wrapping_add(1);
-            *array::<i8, 24>::index_mut(temp, v as usize) = type_;
-            *array::<i8, 24>::index_mut(temp, format_length as usize) = 0;
+            *array::index_mut(temp, v as usize) = type_;
+            *array::index_mut(temp, format_length as usize) = 0;
             offset += 1;
             let mut current = *elms.index(elm);
             elm = elm.wrapping_add(1);
             match type_ as u8 {
                 b's' => {
+                    // DCHECK_EQ(FmtElm::C_STR, current.type_);
                     let value = *current.data.u_c_str();
-                    Self::add(this, string_view::from_s(value));
+                    Self::add(this, string_view::from_value(value));
                 }
                 b'w' => {
+                    // DCHECK_EQ(FmtElm::LC_STR, current.type_);
                     let value = **current.data.u_lc_str();
                     let mut i: i32 = 0;
                     while i < value.length() {
@@ -790,28 +797,27 @@ impl StringStream {
                     }
                 }
                 b'o' => {
-                    let obj = TaggedObject::with_o(*current.data.u_obj());
+                    // DCHECK_EQ(FmtElm::OBJ, current.type_);
+                    let obj = TaggedObject::with_usize(*current.data.u_obj());
                     Self::print_object(this, obj);
                 }
                 b'k' => {
+                    // DCHECK_EQ(FmtElm::INT, current.type_);
                     let value = *current.data.u_int();
                     if 0x20 <= value && value <= 0x7F {
                         Self::put(this, value as i8);
                     } else if value <= 0xFF {
-                        Self::add_with_args::<i32>(this, string_view::of(c"\\x%02x"), value);
+                        Self::add_with_args(this, string_view::of(c"\\x%02x"), value);
                     } else {
-                        Self::add_with_args::<i32>(this, string_view::of(c"\\u%04x"), value);
+                        Self::add_with_args(this, string_view::of(c"\\u%04x"), value);
                     }
                 }
                 b'i' | b'd' | b'u' | b'x' | b'c' | b'X' => {
                     let value = *current.data.u_int();
                     rt::local!(formatted, array<i8, 24>);
-                    let length = sn_print_f(
-                        <span<i8>>::from_array_mut::<array<i8, 24>, 24>(formatted),
-                        array::<i8, 24>::data_mut(temp),
-                        rt::va!(value),
-                    );
-                    Self::add(this, string_view::with_s(array::<i8, 24>::data_mut(formatted), length as usize));
+                    let length =
+                        snprintf(<span<i8>>::from_array_mut::<24, _>(formatted), array::data_mut(temp), rt::va!(value));
+                    Self::add(this, string_view::with_value(array::data_mut(formatted), length as usize));
                 }
                 b'f' | b'g' | b'G' | b'e' | b'E' => {
                     let value = current.data.u_double;
@@ -821,23 +827,15 @@ impl StringStream {
                         Self::add(this, string_view::of(c"nan"));
                     } else {
                         rt::local!(formatted, array<i8, 28>);
-                        sn_print_f(
-                            <span<i8>>::from_array_mut::<array<i8, 28>, 28>(formatted),
-                            array::<i8, 24>::data_mut(temp),
-                            rt::va!(value),
-                        );
-                        Self::add(this, string_view::from_s(array::<i8, 28>::data_mut(formatted)));
+                        snprintf(<span<i8>>::from_array_mut::<28, _>(formatted), array::data_mut(temp), rt::va!(value));
+                        Self::add(this, string_view::from_value(array::data_mut(formatted)));
                     }
                 }
                 b'p' => {
                     let value = *current.data.u_pointer();
                     rt::local!(formatted, array<i8, 20>);
-                    sn_print_f(
-                        <span<i8>>::from_array_mut::<array<i8, 20>, 20>(formatted),
-                        array::<i8, 24>::data_mut(temp),
-                        rt::va!(value),
-                    );
-                    Self::add(this, string_view::from_s(array::<i8, 20>::data_mut(formatted)));
+                    snprintf(<span<i8>>::from_array_mut::<20, _>(formatted), array::data_mut(temp), rt::va!(value));
+                    Self::add(this, string_view::from_value(array::data_mut(formatted)));
                 }
                 _ => {
                     unreachable!();
@@ -845,14 +843,13 @@ impl StringStream {
             }
         }
         // Verify that the buffer is 0-terminated
+        rt::dcheck!(*(*this).buffer.offset((*this).length as isize) == 0);
     }
 
     pub unsafe fn print_object(this: *mut Self, o: TaggedObject) {
         short_print_string_stream(o, this);
         if is_string(o) {
-            if String::length(cast::<TaggedObject, Tagged<String>, String, Object>(o).arrow())
-                <= String::MAX_SHORT_PRINT_LENGTH
-            {
+            if String::length(cast::<String, Object, _, Tagged<String>>(o).arrow()) <= String::MAX_SHORT_PRINT_LENGTH {
                 return;
             }
         } else if is_any_hole(o) || is_number(o) || is_oddball(o) {
@@ -866,26 +863,23 @@ impl StringStream {
             let mut i: usize = 0;
             while i < VectorHeapObjectHandle::size(debug_object_cache) {
                 if (*VectorHeapObjectHandle::index_mut(debug_object_cache, i)).deref_heap_object().base.eq(o.base) {
-                    Self::add_with_args::<i32>(this, string_view::of(c"#%d#"), i as i32);
+                    Self::add_with_args(this, string_view::of(c"#%d#"), i as i32);
                     return;
                 }
                 i += 1;
             }
             if VectorHeapObjectHandle::size(debug_object_cache) < MENTIONED_OBJECT_CACHE_MAX_SIZE as usize {
-                Self::add_with_args::<i32>(
+                Self::add_with_args(
                     this,
                     string_view::of(c"#%d#"),
                     VectorHeapObjectHandle::size(debug_object_cache) as i32,
                 );
-                VectorHeapObjectHandle::push_back_move(
+                VectorHeapObjectHandle::push_back(
                     debug_object_cache,
-                    handle::<TaggedHeapObject, HeapObject>(
-                        cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(o),
-                        isolate,
-                    ),
+                    handle::<HeapObject, TaggedHeapObject>(cast::<HeapObject, Object, _, TaggedHeapObject>(o), isolate),
                 );
             } else {
-                Self::add_with_args_string_view_tagged::<TaggedObject, Object>(this, string_view::of(c"@%p"), o);
+                Self::add_with_args_string_view_tagged(this, string_view::of(c"@%p"), o);
             }
         }
     }
@@ -898,7 +892,7 @@ impl StringStream {
     }
 
     pub unsafe fn log(this: *mut Self, isolate: *mut Isolate) {
-        if V8_FLAGS.log.to_bool() {
+        if V8_FLAGS.log.to_value() {
             V8FileLogger::string_event(Isolate::v8_file_logger(isolate), c"StackDump".as_ptr(), (*this).buffer);
         }
     }
@@ -918,18 +912,18 @@ impl StringStream {
         {
             let save = *(*this).buffer.offset(next as isize);
             *(*this).buffer.offset(next as isize) = 0;
-            print_f_io_file(out, c"%s".as_ptr(), rt::va!((*this).buffer.offset(position as isize)));
+            printf_io_file(out, c"%s".as_ptr(), rt::va!((*this).buffer.offset(position as isize)));
             *(*this).buffer.offset(next as isize) = save;
             position = next;
         }
-        print_f_io_file(out, c"%s".as_ptr(), rt::va!((*this).buffer.offset(position as isize)));
+        printf_io_file(out, c"%s".as_ptr(), rt::va!((*this).buffer.offset(position as isize)));
     }
 
     pub unsafe fn to_string(this: *mut Self, isolate: *mut Isolate) -> DirectHandle<String> {
         DirectHandle::from_handle(
             Factory::new_string_from_utf8(
                 Isolate::factory(isolate),
-                string_view::with_s((*this).buffer, (*this).length as usize),
+                string_view::with_value((*this).buffer, (*this).length as usize),
                 AllocationType::Young,
             )
             .to_handle_checked(),
@@ -974,14 +968,14 @@ impl StringStream {
     /// Object printing support.
     pub unsafe fn print_name(this: *mut Self, name: TaggedObject) {
         if is_string(name) {
-            let str_ = cast::<TaggedObject, Tagged<String>, String, Object>(name);
+            let str_ = cast::<String, Object, _, Tagged<String>>(name);
             if String::length(str_.arrow()) > 0 {
                 Self::put_string(this, str_);
             } else {
                 Self::add(this, string_view::of(c"/* anonymous */"));
             }
         } else {
-            Self::add_with_args_string_view_tagged::<TaggedObject, Object>(this, string_view::of(c"%o"), name);
+            Self::add_with_args_string_view_tagged(this, string_view::of(c"%o"), name);
         }
     }
 
@@ -998,29 +992,26 @@ impl StringStream {
             let i = InternalIndex::deref(&raw mut begin);
             let details = DescriptorArray::get_details(descs.arrow(), i);
             if matches!(details.location(), PropertyLocation::Field) {
+                rt::dcheck!(matches!(details.kind(), PropertyKind::Data));
                 let key = TaggedObject::from_tagged_impl(DescriptorArray::get_key(descs.arrow(), i).base.base);
                 if is_string(key) || is_number(key) {
                     let mut len: i32 = 3;
                     if is_string(key) {
-                        len = String::length(cast::<TaggedObject, Tagged<String>, String, Object>(key).arrow()) as i32;
+                        len = String::length(cast::<String, Object, _, Tagged<String>>(key).arrow()) as i32;
                     }
                     while len < 18 {
                         Self::put(this, b' ' as i8);
                         len += 1;
                     }
                     if is_string(key) {
-                        Self::put_string(this, cast::<TaggedObject, Tagged<String>, String, Object>(key));
+                        Self::put_string(this, cast::<String, Object, _, _>(key));
                     } else {
                         short_print(key, *stdout.p());
                     }
                     Self::add(this, string_view::of(c": "));
                     let index = FieldIndex::for_descriptor(map, i);
                     let value = JSObject::raw_fast_property_at(js_object.arrow(), index).base;
-                    Self::add_with_args_string_view_tagged::<TaggedObject, Object>(
-                        this,
-                        string_view::of(c"%o\n"),
-                        value,
-                    );
+                    Self::add_with_args_string_view_tagged(this, string_view::of(c"%o\n"), value);
                 }
             }
             InternalIndex::inc(&raw mut begin);
@@ -1063,10 +1054,7 @@ impl StringStream {
             *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(byte_array.arrow() as *const FixedArrayBase));
         let mut i: u32 = 0;
         while i < 10 && i < limit {
-            let b = <PrimitiveArrayBase<ByteArray, u8>>::get(
-                byte_array.arrow() as *const PrimitiveArrayBase<ByteArray, u8>,
-                i as i32,
-            );
+            let b = PrimitiveArrayBase::get(byte_array.arrow() as *const PrimitiveArrayBase<ByteArray, u8>, i as i32);
             Self::add_with_args_u8(this, string_view::of(c"             %d: %3d 0x%02x"), i, b, b);
             if b >= b' ' && b <= b'~' {
                 Self::add_with_args_string_view_u8(this, string_view::of(c" '%c'"), b);
@@ -1075,7 +1063,7 @@ impl StringStream {
             } else if b == 13 {
                 Self::add(this, string_view::of(c" '\r'"));
             } else if b >= 1 && b <= 26 {
-                Self::add_with_args::<i32>(this, string_view::of(c" ^%c"), b as i32 + b'A' as i32 - 1);
+                Self::add_with_args(this, string_view::of(c" ^%c"), b as i32 + b'A' as i32 - 1);
             }
             Self::add(this, string_view::of(c"\n"));
             i += 1;
@@ -1101,65 +1089,50 @@ impl StringStream {
                 i as i32,
                 printee.base.ptr() as *mut rt::c_void,
             );
-            tagged_impl::short_print_string_stream::<{ HeapObjectReferenceType::STRONG as i32 }>(printee.base, this);
+            tagged_impl::short_print_string_stream(printee.base, this);
             Self::add(this, string_view::of(c"\n"));
             if is_js_object_heap_object(printee) {
                 if is_js_primitive_wrapper_heap_object(printee) {
-                    Self::add_with_args_string_view_tagged::<TaggedUnion<JSAny, TaggedObject>, JSAny>(
+                    Self::add_with_args_string_view_tagged(
                         this,
                         string_view::of(c"           value(): %o\n"),
                         JSPrimitiveWrapper::value(
-                            cast::<TaggedHeapObject, Tagged<JSPrimitiveWrapper>, JSPrimitiveWrapper, HeapObject>(
-                                printee,
-                            )
-                            .arrow(),
+                            cast::<JSPrimitiveWrapper, HeapObject, _, Tagged<JSPrimitiveWrapper>>(printee).arrow(),
                         ),
                     );
                 }
-                Self::print_using_map(
-                    this,
-                    isolate,
-                    cast::<TaggedHeapObject, Tagged<JSObject>, JSObject, HeapObject>(printee),
-                );
+                Self::print_using_map(this, isolate, cast::<JSObject, HeapObject, _, _>(printee));
                 if is_js_array_heap_object(printee) {
-                    let array = cast::<TaggedHeapObject, Tagged<JSArray>, JSArray, HeapObject>(printee);
+                    let array = cast::<JSArray, HeapObject, _, Tagged<JSArray>>(printee);
                     if JSObject::has_object_elements(array.arrow() as *const JSObject) {
                         let mut limit = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-                            cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(
-                                JSObject::elements(array.arrow() as *const JSObject),
-                            )
+                            cast::<FixedArray, FixedArrayBase, _, Tagged<FixedArray>>(JSObject::elements(
+                                array.arrow() as *const JSObject
+                            ))
                             .arrow() as *const FixedArrayBase,
                         ));
                         let length: u32 = rt::f64_to_u32(Object::number_value(JSArray::length(
-                            cast::<Tagged<JSArray>, Tagged<JSArray>, JSArray, JSArray>(array).arrow(),
+                            cast::<JSArray, JSArray, _, Tagged<JSArray>>(array).arrow(),
                         )));
                         if length < limit {
                             limit = length;
                         }
                         Self::print_fixed_array(
                             this,
-                            cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(
-                                JSObject::elements(array.arrow() as *const JSObject),
-                            ),
+                            cast::<FixedArray, FixedArrayBase, _, _>(JSObject::elements(
+                                array.arrow() as *const JSObject
+                            )),
                             limit,
                         );
                     }
                 }
             } else if is_byte_array_heap_object(printee) {
-                Self::print_byte_array(
-                    this,
-                    cast::<TaggedHeapObject, Tagged<ByteArray>, ByteArray, HeapObject>(printee),
-                );
+                Self::print_byte_array(this, cast::<ByteArray, HeapObject, _, _>(printee));
             } else if is_fixed_array_heap_object(printee) {
                 let mut limit = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-                    cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(printee).arrow()
-                        as *const FixedArrayBase,
+                    cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(printee).arrow() as *const FixedArrayBase,
                 ));
-                Self::print_fixed_array(
-                    this,
-                    cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(printee),
-                    limit,
-                );
+                Self::print_fixed_array(this, cast::<FixedArray, HeapObject, _, _>(printee), limit);
             }
             i += 1;
         }
@@ -1169,11 +1142,7 @@ impl StringStream {
         let token = Context::security_token(JSFunction::native_context(fun.arrow()).arrow() as *const Context);
         // Use safe_equals because the cached token might be a stale pointer.
         if token.base.safe_equals(Isolate::string_stream_current_security_token(isolate).base) {
-            Self::add_with_args_string_view_tagged::<TaggedObject, Object>(
-                this,
-                string_view::of(c"Security context: %o\n"),
-                token,
-            );
+            Self::add_with_args_string_view_tagged(this, string_view::of(c"Security context: %o\n"), token);
             Isolate::set_string_stream_current_security_token(isolate, token);
         }
     }
@@ -1196,6 +1165,7 @@ impl StringStream {
         let mut name =
             TaggedObject::from_tagged_impl(SharedFunctionInfo::name(JSFunction::shared(fun.arrow()).arrow()).base.base);
         let mut print_name = false;
+        rt::dcheck!(!is_the_hole_object(receiver));
         if is_null_or_undefined(receiver)
             || is_tdz_hole_object(receiver)
             || is_js_proxy(receiver)
@@ -1213,38 +1183,33 @@ impl StringStream {
                 rt::local!(
                     iter = PrototypeIterator::construct_tagged(
                         isolate,
-                        <Tagged<JSReceiver>>::from_tagged::<JSObject>(cast::<
-                            TaggedObject,
-                            Tagged<JSObject>,
-                            JSObject,
-                            Object,
-                        >(receiver)),
+                        <Tagged<JSReceiver>>::from_tagged(cast::<JSObject, Object, _, Tagged<JSObject>>(receiver)),
                         WhereToStart::StartAtReceiver,
                         WhereToEnd::END_AT_NULL
                     )
                 );
                 while !PrototypeIterator::is_at_end(iter) {
                     if !is_js_object_heap_object(
-                        PrototypeIterator::get_current::<TaggedUnion<JSPrototype>, JSPrototype>(iter).base,
+                        PrototypeIterator::get_current::<JSPrototype, TaggedUnion<JSPrototype>>(iter).base,
                     ) {
                         break;
                     }
                     let key = JSObject::slow_reverse_lookup(
-                        PrototypeIterator::get_current::<Tagged<JSObject>, JSObject>(iter).arrow(),
+                        PrototypeIterator::get_current::<JSObject, Tagged<JSObject>>(iter).arrow(),
                         TaggedObject::from_tagged_impl(fun.base.base),
                     );
                     if !is_undefined_object(key) {
                         if !is_string(name)
                             || !is_string(key)
                             || !String::equals(
-                                cast::<TaggedObject, Tagged<String>, String, Object>(name).arrow(),
-                                cast::<TaggedObject, Tagged<String>, String, Object>(key),
+                                cast::<String, Object, _, Tagged<String>>(name).arrow(),
+                                cast::<String, Object, _, _>(key),
                             )
                         {
                             print_name = true;
                         }
                         if is_string(name)
-                            && String::length(cast::<TaggedObject, Tagged<String>, String, Object>(name).arrow()) == 0
+                            && String::length(cast::<String, Object, _, Tagged<String>>(name).arrow()) == 0
                         {
                             print_name = false;
                         }
@@ -1284,7 +1249,7 @@ impl HeapStringAllocator {
         }
         mem_copy(new_space as *mut rt::c_void, (*this).space as *const rt::c_void, *bytes as usize);
         *bytes = new_bytes;
-        delete_array::<i8>((*this).space);
+        delete_array((*this).space);
         (*this).space = new_space;
         new_space
     }

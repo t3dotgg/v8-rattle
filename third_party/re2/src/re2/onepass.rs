@@ -4,6 +4,7 @@
 //
 // From third_party/re2/src/re2/onepass.cc
 
+use std::ptr;
 use crate::imports::{construct_with_file_and_error_tag, construct_with_file_and_severity, shl};
 use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
 use crate::lib::absl::log::internal::log_message::LogMessage;
@@ -11,7 +12,9 @@ use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::absl::strings::internal::str_format::bind::{
     FormatSpecTemplate, FormatSpecTemplate2, FormatSpecTemplate3, FormatSpecTemplate4,
 };
-use crate::lib::absl::strings::str_format::{str_format, str_format_2, str_format_3, str_format_format_spec_template};
+use crate::lib::absl::strings::str_format::{
+    str_format_i32, str_format_with_2_args, str_format_with_4_args, str_format_with_arg,
+};
 use crate::lib::map::MapI32I32Allocator;
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
@@ -243,7 +246,7 @@ impl Prog {
                     220,
                     LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<49>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live()),
                     rt::literal(b"Cannot use SearchOnePass for unanchored matches.\0"),
                 ));
@@ -258,11 +261,11 @@ impl Prog {
         }
         rt::local!(cap, [*const i8; MAX_CAP as usize]);
         for i in 0..ncap {
-            *(cap as *mut *const i8).offset(i as isize) = std::ptr::null::<i8>();
+            *(cap as *mut *const i8).offset(i as isize) = ptr::null();
         }
         rt::local!(matchcap, [*const i8; MAX_CAP as usize]);
         for i in 0..ncap {
-            *(matchcap as *mut *const i8).offset(i as isize) = std::ptr::null::<i8>();
+            *(matchcap as *mut *const i8).offset(i as isize) = ptr::null();
         }
         if context.data().is_null() {
             context = text;
@@ -285,7 +288,7 @@ impl Prog {
         let bytemap = &raw mut (*this).bytemap as *mut u8;
         let bp = text.data();
         let ep = text.data().add(text.size());
-        let mut p = std::ptr::null::<i8>();
+        let mut p = ptr::null::<i8>();
         let mut matched = false;
         (*matchcap)[0] = bp;
         (*cap)[0] = bp;
@@ -303,7 +306,7 @@ impl Prog {
                     state = index_to_node(nodes, statesize, nextindex as i32);
                     nextmatchcond = (*state).matchcond;
                 } else {
-                    state = std::ptr::null_mut::<OneState>();
+                    state = ptr::null_mut();
                     nextmatchcond = IMPOSSIBLE;
                 }
                 'skipmatch: {
@@ -377,7 +380,7 @@ impl Prog {
             return false;
         }
         for i in 0..nmatch {
-            *match_.offset(i as isize) = string_view::with_s(
+            *match_.offset(i as isize) = string_view::with_value(
                 *(matchcap as *mut *const i8).offset(2i32.wrapping_mul(i) as isize),
                 rt::ptr_diff(
                     *(matchcap as *mut *const i8).offset(2i32.wrapping_mul(i).wrapping_add(1) as isize),
@@ -454,13 +457,13 @@ impl Prog {
             .wrapping_add(Self::inst_count(this, InstOp::InstNop))
             .wrapping_add(1); // + 1 for start inst
         rt::object!(FixedArray<InstCond, 64>, stack_storage = FixedArray::<InstCond, 64>::construct::<{ FixedArray::<InstCond, 64>::INLINE_ELEMENTS }, false>(stacksize as usize, rt::zeroed!(allocator<InstCond>)));
-        let stack = FixedArray::<InstCond, 64>::data(stack_storage);
+        let stack = FixedArray::data(stack_storage);
         let size = Self::size(this);
         rt::object!(
             nodebyid_storage =
                 FixedArray::<i32, 128>::construct_with_val(size as usize, &-1, rt::zeroed!(allocator<i32>))
         ); // indexed by ip
-        let nodebyid = FixedArray::<i32, 128>::data(nodebyid_storage);
+        let nodebyid = FixedArray::data(nodebyid_storage);
         // Originally, nodes was a uint8_t[maxnodes*statesize], but that was
         // unnecessarily optimistic: why allocate a large amount of memory
         // upfront for a large program when it is unlikely to be one-pass?
@@ -481,8 +484,7 @@ impl Prog {
             while it != SparseSet::end(&raw mut tovisit) {
                 let mut id = *it;
                 let nodeindex = *nodebyid.offset(id as isize);
-                let mut node =
-                    index_to_node(InlinedVector::<u8, 2048, StorageDataU8>::data_mut(nodes), statesize, nodeindex);
+                let mut node = index_to_node(InlinedVector::data_mut(nodes), statesize, nodeindex);
                 // Flood graph using manual stack, filling in actions as found.
                 // Default is none.
                 let mut b: i32 = 0;
@@ -530,7 +532,7 @@ impl Prog {
                                                     465,
                                                 );
                                                 rt::zeroed!(Voidify).and(shl(LogMessage::internal_stream(t.live()), {
-                                                    str_format_3::<655355, 655355, i32, i32>(
+                                                    str_format_with_2_args::<_, _, 655355, 655355>(
                                                         t_3.p(),
                                                         {
                                                             t_2 = FormatSpecTemplate2::<655355, 655355>::new(
@@ -558,11 +560,7 @@ impl Prog {
                                         &0,
                                     );
                                     // Update node because it might have been invalidated.
-                                    node = index_to_node(
-                                        InlinedVector::<u8, 2048, StorageDataU8>::data_mut(nodes),
-                                        statesize,
-                                        nodeindex,
-                                    );
+                                    node = index_to_node(InlinedVector::data_mut(nodes), statesize, nodeindex);
                                 }
                                 let mut c = ProgInst::lo(ip);
                                 while c <= ProgInst::hi(ip) {
@@ -594,7 +592,7 @@ impl Prog {
                                                     490,
                                                 );
                                                 rt::zeroed!(Voidify).and(shl(LogMessage::internal_stream(t.live()), {
-                                                    str_format_3::<655355, 655355, i32, i32>(
+                                                    str_format_with_2_args::<_, _, 655355, 655355>(
                                                         t_3.p(),
                                                         {
                                                             t_2 = FormatSpecTemplate2::<655355, 655355>::new(
@@ -653,7 +651,7 @@ impl Prog {
                                                         511,
                                                     );
                                                     rt::zeroed!(Voidify).and(shl(LogMessage::internal_stream(t.live()), {
-                                                        str_format_3::<655355, 655355, i32, i32>(t_3.p(), {
+                                                        str_format_with_2_args::<_, _, 655355, 655355>(t_3.p(), {
                                                             t_2 = FormatSpecTemplate2::<655355, 655355>::new(c"Not OnePass: conflict on byte %#x at state %d".as_ptr());
                                                             &raw const t_2
                                                         }, &raw const c, it);
@@ -713,7 +711,7 @@ impl Prog {
                                                 552,
                                             );
                                             rt::zeroed!(Voidify).and(shl(LogMessage::internal_stream(t.live()), {
-                                                str_format_3::<655355, 655355, i32, i32>(
+                                                str_format_with_2_args::<_, i32, 655355, 655355>(
                                                     t_4.p(),
                                                     {
                                                         t_2 = FormatSpecTemplate2::<655355, 655355>::new(
@@ -750,7 +748,7 @@ impl Prog {
                                                 563,
                                             );
                                             rt::zeroed!(Voidify).and(shl(LogMessage::internal_stream(t.live()), {
-                                                str_format::<655355, *const i32, i32>(
+                                                str_format_with_arg::<_, 655355, *const i32>(
                                                     t_3.p(),
                                                     {
                                                         t_2 = FormatSpecTemplate::<655355>::new(
@@ -787,8 +785,8 @@ impl Prog {
                                     447,
                                     LOG_DEBUG_FATAL,
                                 );
-                                rt::zeroed!(Voidify).and(LogMessage::shl_v_inst_op(
-                                    LogMessage::shl_i8::<19>(
+                                rt::zeroed!(Voidify).and(LogMessage::shl_value_inst_op(
+                                    LogMessage::shl_i8(
                                         LogMessage::internal_stream(t_2.live()),
                                         rt::literal(b"unhandled opcode: \0"),
                                     ),
@@ -808,7 +806,7 @@ impl Prog {
                     rt::temp!(t_2, string);
                     construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/onepass.cc".as_ptr(), 585);
                     rt::zeroed!(Voidify).and(shl(
-                        LogMessage::shl_i8::<10>(LogMessage::internal_stream(t.live()), rt::literal(b"bytemap:\n\0")),
+                        LogMessage::shl_i8(LogMessage::internal_stream(t.live()), rt::literal(b"bytemap:\n\0")),
                         {
                             Self::dump_byte_map(t_2.p(), this);
                             t_2.live()
@@ -820,7 +818,7 @@ impl Prog {
                     rt::temp!(t_2, string);
                     construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/onepass.cc".as_ptr(), 586);
                     rt::zeroed!(Voidify).and(shl(
-                        LogMessage::shl_i8::<7>(LogMessage::internal_stream(t.live()), rt::literal(b"prog:\n\0")),
+                        LogMessage::shl_i8(LogMessage::internal_stream(t.live()), rt::literal(b"prog:\n\0")),
                         {
                             Self::dump(t_2.p(), this);
                             t_2.live()
@@ -830,7 +828,7 @@ impl Prog {
                 rt::object!(idmap = MapI32I32Allocator::construct());
                 for i in 0..size {
                     if *nodebyid.offset(i as isize) != -1 {
-                        *MapI32I32Allocator::index_copy(idmap, nodebyid.offset(i as isize)) = i;
+                        *MapI32I32Allocator::index_copy_2(idmap, nodebyid.offset(i as isize)) = i;
                     }
                 }
                 rt::scoped!(string, dump = string::new());
@@ -842,15 +840,11 @@ impl Prog {
                         if nodeindex == -1 {
                             break 'next;
                         }
-                        let mut node = index_to_node(
-                            InlinedVector::<u8, 2048, StorageDataU8>::data_mut(nodes),
-                            statesize,
-                            nodeindex,
-                        );
+                        let mut node = index_to_node(InlinedVector::data_mut(nodes), statesize, nodeindex);
                         {
                             let mut t = rt::room!(FormatSpecTemplate3<655355, 655355, 655355>);
                             rt::temp!(t_2, string);
-                            str_format_format_spec_template::<u32>(
+                            str_format_i32(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate3::<655355, 655355, 655355>::new(
@@ -878,7 +872,7 @@ impl Prog {
                                     let mut t_3 = rt::room!(u32);
                                     let mut t_4 = rt::room!(i32);
                                     rt::temp!(t_5, string);
-                                    str_format_2::<655355, i32, u32>(
+                                    str_format_with_4_args::<_, u32, 655355>(
                                         t_5.p(),
                                         {
                                             t = FormatSpecTemplate4::<655355, 655355, 655355>::new(
@@ -896,7 +890,7 @@ impl Prog {
                                                 >> INDEX_SHIFT;
                                             &raw const t_3
                                         },
-                                        MapI32I32Allocator::index_2(idmap, {
+                                        MapI32I32Allocator::index_3(idmap, {
                                             t_4 = (*(&raw mut (*node).action as *mut u32).offset(i as isize)
                                                 >> INDEX_SHIFT)
                                                 as i32;
@@ -915,19 +909,19 @@ impl Prog {
                     rt::temp!(t, LogMessage);
                     construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/onepass.cc".as_ptr(), 611);
                     rt::zeroed!(Voidify).and(shl(
-                        LogMessage::shl_i8::<8>(LogMessage::internal_stream(t.live()), rt::literal(b"nodes:\n\0")),
+                        LogMessage::shl_i8(LogMessage::internal_stream(t.live()), rt::literal(b"nodes:\n\0")),
                         &raw const dump,
                     ));
                 }
             }
             (*this).dfa_mem = (*this).dfa_mem.wrapping_sub(nalloc.wrapping_mul(statesize) as isize);
-            PODArray::<u8>::assign_move(
+            PODArray::assign_move(
                 &raw mut (*this).onepass_nodes,
-                &mut rt::scoped(PODArray::<u8>::with_len_u8(nalloc.wrapping_mul(statesize))).0,
+                &mut rt::scoped(PODArray::<u8>::with_len(nalloc.wrapping_mul(statesize))).0,
             );
             rt::memmove(
                 (*this).onepass_nodes.data() as *mut rt::c_void,
-                InlinedVector::<u8, 2048, StorageDataU8>::data_mut(nodes) as *const rt::c_void,
+                InlinedVector::data_mut(nodes) as *const rt::c_void,
                 nalloc.wrapping_mul(statesize) as usize,
             );
             return true;

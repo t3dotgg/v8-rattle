@@ -8,15 +8,20 @@
 //
 // From src/base/small-map.h
 
-use crate::lib::functional::{equal_to, less};
+use std::marker::PhantomData;
+use std::ptr;
+use crate::lib::functional::equal_to;
 use crate::lib::hash_table::{HashNodeI32I32HashValueType, HashNodeI32String, __hash_const_iterator, __hash_iterator};
 use crate::lib::map::{
-    MapBlock, MapCapturedOperation, MapConstIteratorCapturedOperation, MapI32I32Allocator, MapI32MoveOnlyType,
-    MapIteratorI32I32, MapUsizeMoveOnlyType, __map_iterator,
+    LazySynthThreeWayComparatorCapturedOperation, MapBlock, MapCapturedOperation, MapConstIteratorCapturedOperation,
+    MapI32I32Allocator, MapI32MoveOnlyType, MapIteratorI32I32, MapUsizeMoveOnlyType, __map_iterator,
 };
-use crate::lib::memory::allocator;
+use crate::lib::memory::{allocator, unique_ptr_2};
 use crate::lib::string::string;
-use crate::lib::tree::{TreeIteratorI32MoveOnlyType, TreeNodeBlock, TreeNodeI32MoveOnlyType, TreeNodeUsizeMoveOnlyType};
+use crate::lib::tree::{
+    TreeIteratorI32MoveOnlyType, TreeNodeBlock, TreeNodeCapturedOperation, TreeNodeI32MoveOnlyType,
+    TreeNodeUsizeMoveOnlyType, __tree_node_destructor,
+};
 use crate::lib::unordered_map::{
     UnorderedMapI32I32, UnorderedMapI32String, __hash_map_const_iterator, __hash_map_iterator, eq,
 };
@@ -37,32 +42,10 @@ use crate::src::copies::base::small_map::USING_FULL_MAP_SENTINEL;
 use crate::test_::unittests::base::smallmap_unittest::{MoveOnlyType, unordered_map_add_item_initializer};
 use crate::test_::unittests::compiler::turboshaft::reducer_test::CapturedOperation;
 
-impl select_equal_key_equal_key<MapCapturedOperation> {
-    #[inline]
-    pub unsafe fn call(this: *mut Self, left: *const string, right: *const string) -> bool {
-        // Implements equality in terms of a strict weak ordering comparator.
-        let comp = rt::room!(less<string>);
-        !comp.call_string(left, right) && !comp.call_string(right, left)
-    }
-}
-
-impl select_equal_key_equal_key<MapUsizeMoveOnlyType> {
-    #[inline]
-    pub unsafe fn call(this: *mut Self, left: usize, right: usize) -> bool {
-        // Implements equality in terms of a strict weak ordering comparator.
-        let comp = rt::room!(less<usize>);
-        !comp.call(left, right) && !comp.call(right, left)
-    }
-}
-
 impl SmallMapIteratorI32Pair {
     #[inline(always)]
     pub unsafe fn new() -> Self {
-        Self {
-            array_iter: std::ptr::null_mut::<pair<i32, i32>>(),
-            map_iter: __hash_map_iterator::<__hash_iterator<*mut HashNodeI32I32HashValueType>>::new(),
-            _of: std::marker::PhantomData,
-        }
+        Self { array_iter: ptr::null_mut(), map_iter: __hash_map_iterator::new(), _of: PhantomData }
     }
 
     #[inline(always)]
@@ -95,7 +78,11 @@ impl SmallMapConstIteratorI32 {
     /// iterators.
     #[inline(always)]
     pub unsafe fn new(other: SmallMapIteratorI32Pair) -> Self {
-        Self { array_iter: other.array_iter, map_iter: __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeI32I32HashValueType>>::from___hash_value_type_hash_iterator(other.map_iter), _of: std::marker::PhantomData }
+        Self {
+            array_iter: other.array_iter,
+            map_iter: __hash_map_const_iterator::from___hash_value_type_hash_iterator(other.map_iter),
+            _of: PhantomData,
+        }
     }
 
     #[inline(always)]
@@ -150,10 +137,10 @@ impl SmallMap<UnorderedMapI32I32> {
     pub unsafe fn find_mut(this: *mut Self, key: *const i32) -> SmallMapIteratorI32Pair {
         let compare = rt::room!(equal_to<i32>);
         if Self::using_full_map(this) {
-            return SmallMapIteratorI32Pair::with_init_init(UnorderedMapI32I32::find_mut_i32(Self::map_mut(this), key));
+            return SmallMapIteratorI32Pair::with_init_init(UnorderedMapI32I32::find_mut_2(Self::map_mut(this), key));
         }
         for i in 0..(*this).size {
-            if compare.call((*((*this).array() as *mut pair<i32, i32>).add(i)).first, *key) {
+            if compare.call_2((*((*this).array() as *mut pair<i32, i32>).add(i)).first, *key) {
                 return SmallMapIteratorI32Pair::with_init(((*this).array() as *mut pair<i32, i32>).add(i));
             }
         }
@@ -164,10 +151,10 @@ impl SmallMap<UnorderedMapI32I32> {
     pub unsafe fn find(this: *const Self, key: *const i32) -> SmallMapConstIteratorI32 {
         let compare = rt::room!(equal_to<i32>);
         if Self::using_full_map(this) {
-            return SmallMapConstIteratorI32::from_init(UnorderedMapI32I32::find_i32(Self::map(this), key));
+            return SmallMapConstIteratorI32::from_init(UnorderedMapI32I32::find(Self::map(this), key));
         }
         for i in 0..(*this).size {
-            if compare.call((*((*this).array() as *const pair<i32, i32>).add(i)).first, *key) {
+            if compare.call_2((*((*this).array() as *const pair<i32, i32>).add(i)).first, *key) {
                 return SmallMapConstIteratorI32::from_pair(((*this).array() as *const pair<i32, i32>).add(i));
             }
         }
@@ -179,21 +166,22 @@ impl SmallMap<UnorderedMapI32I32> {
     pub unsafe fn index(this: *mut Self, key: *const i32) -> *mut i32 {
         let compare = rt::room!(equal_to<i32>);
         if Self::using_full_map(this) {
-            return UnorderedMapI32I32::index_copy_i32(&raw mut (*this).map, key);
+            return UnorderedMapI32I32::index_copy(&raw mut (*this).map, key);
         }
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size;
         while i > 0 {
             let index = i - 1;
-            if compare.call((*((*this).array() as *mut pair<i32, i32>).add(index)).first, *key) {
+            if compare.call_2((*((*this).array() as *mut pair<i32, i32>).add(index)).first, *key) {
                 return &raw mut (*((*this).array() as *mut pair<i32, i32>).add(index)).second;
             }
             i -= 1;
         }
         if (*this).size == 4 {
             Self::convert_to_real_map(this);
-            return UnorderedMapI32I32::index_copy_i32(&raw mut (*this).map, key);
+            return UnorderedMapI32I32::index_copy(&raw mut (*this).map, key);
         }
+        // DCHECK(size < ARRAY_SIZE);
         rt::new_at(((*this).array() as *mut pair<i32, i32>).add((*this).size), pair::<i32, i32>::with_u1(*key, 0));
         &raw mut (*((*this).array() as *mut pair<i32, i32>).add({
             let v = (*this).size;
@@ -209,14 +197,11 @@ impl SmallMap<UnorderedMapI32I32> {
         let compare = rt::room!(equal_to<i32>);
         if Self::using_full_map(this) {
             let ret_ = UnorderedMapI32I32::insert(&raw mut (*this).map, x);
-            return make_pair::<SmallMapIteratorI32Pair, bool>(
-                SmallMapIteratorI32Pair::with_init_init(ret_.first),
-                ret_.second,
-            );
+            return make_pair(SmallMapIteratorI32Pair::with_init_init(ret_.first), ret_.second);
         }
         for i in 0..(*this).size {
-            if compare.call((*((*this).array() as *mut pair<i32, i32>).add(i)).first, (*x).first) {
-                return make_pair::<SmallMapIteratorI32Pair, bool>(
+            if compare.call_2((*((*this).array() as *mut pair<i32, i32>).add(i)).first, (*x).first) {
+                return make_pair(
                     SmallMapIteratorI32Pair::with_init(((*this).array() as *mut pair<i32, i32>).add(i)),
                     false,
                 );
@@ -225,13 +210,11 @@ impl SmallMap<UnorderedMapI32I32> {
         if (*this).size == 4 {
             Self::convert_to_real_map(this); // Invalidates all iterators!
             let ret_ = UnorderedMapI32I32::insert(&raw mut (*this).map, x);
-            return make_pair::<SmallMapIteratorI32Pair, bool>(
-                SmallMapIteratorI32Pair::with_init_init(ret_.first),
-                ret_.second,
-            );
+            return make_pair(SmallMapIteratorI32Pair::with_init_init(ret_.first), ret_.second);
         }
+        // DCHECK(size < ARRAY_SIZE);
         rt::new_at(((*this).array() as *mut pair<i32, i32>).add((*this).size), *x);
-        make_pair::<SmallMapIteratorI32Pair, bool>(
+        make_pair(
             SmallMapIteratorI32Pair::with_init(((*this).array() as *mut pair<i32, i32>).add({
                 let v = (*this).size;
                 (*this).size = v.wrapping_add(1);
@@ -248,9 +231,9 @@ impl SmallMap<UnorderedMapI32I32> {
         mut f: __hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>,
         l: __hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>,
     ) {
-        while !eq::<i32, i32>(f, l) {
+        while !eq(f, l) {
             Self::insert(this, f.deref());
-            __hash_map_iterator::<__hash_iterator<*mut HashNodeI32I32HashValueType>>::inc(&raw mut f);
+            __hash_map_iterator::inc(&raw mut f);
         }
     }
 
@@ -301,10 +284,7 @@ impl SmallMap<UnorderedMapI32I32> {
         (*this).functor.call(&raw mut (*this).map);
         // Insert elements into it.
         for i in 0..4usize {
-            UnorderedMapI32I32::insert_move_i32(
-                &raw mut (*this).map,
-                (&raw mut temp.array as *mut pair<i32, i32>).add(i),
-            );
+            UnorderedMapI32I32::insert_move(&raw mut (*this).map, (&raw mut temp.array as *mut pair<i32, i32>).add(i));
         }
     }
 
@@ -346,7 +326,7 @@ impl SmallMapCapturedOperation {
             return SmallMapConstIteratorStringMap::from_init(MapCapturedOperation::find(Self::map(this), key));
         }
         for i in 0..(*this).size {
-            if select_equal_key_equal_key::<MapCapturedOperation>::call(
+            if select_equal_key_equal_key::<MapCapturedOperation>::call::<*const string>(
                 &raw mut compare,
                 &raw const (*(&raw const (*this).array as *const pair<string, CapturedOperation>).add(i)).first,
                 key,
@@ -365,13 +345,13 @@ impl SmallMapCapturedOperation {
     pub unsafe fn index(this: *mut Self, key: *const string) -> *mut CapturedOperation {
         let mut compare = rt::room!(select_equal_key_equal_key<MapCapturedOperation>);
         if Self::using_full_map(this) {
-            return MapCapturedOperation::index_copy_captured_operation((*this).map_value(), key);
+            return MapCapturedOperation::index_copy_string_2((*this).map_value(), key);
         }
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size;
         while i > 0 {
             let index = i - 1;
-            if select_equal_key_equal_key::<MapCapturedOperation>::call(
+            if select_equal_key_equal_key::<MapCapturedOperation>::call::<*const string>(
                 &raw mut compare,
                 &raw const (*(&raw mut (*this).array as *mut pair<string, CapturedOperation>).add(index)).first,
                 key,
@@ -382,14 +362,15 @@ impl SmallMapCapturedOperation {
         }
         if (*this).size == 4 {
             Self::convert_to_real_map(this);
-            return MapCapturedOperation::index_copy_captured_operation((*this).map_value(), key);
+            return MapCapturedOperation::index_copy_string_2((*this).map_value(), key);
         }
+        // DCHECK(size < ARRAY_SIZE);
         {
             rt::temp!(t, CapturedOperation);
             let p = (&raw mut (*this).array as *mut pair<string, CapturedOperation>).add((*this).size);
             *t.p() = rt::zeroed!(CapturedOperation);
             CapturedOperation::construct(t.p());
-            pair::<string, CapturedOperation>::construct_with_u1_2(p, key, t.live());
+            pair::construct_with_u1_2(p, key, t.live());
         }
         let v = (*this).size;
         (*this).size = v.wrapping_add(1);
@@ -414,22 +395,19 @@ impl SmallMapCapturedOperation {
                 (&raw mut (*temp).array as *mut pair<string, CapturedOperation>).add(i),
                 (&raw mut (*this).array as *mut pair<string, CapturedOperation>).add(i),
             );
-            pair::<string, CapturedOperation>::destroy_3(
-                (&raw mut (*this).array as *mut pair<string, CapturedOperation>).add(i),
-            );
+            pair::destroy_3((&raw mut (*this).array as *mut pair<string, CapturedOperation>).add(i));
         }
         // Initialize the map.
         (*this).size = USING_FULL_MAP_SENTINEL;
         (*this).functor.call((*this).map_value());
         // Insert elements into it.
         for i in 0..4usize {
-            MapCapturedOperation::insert_captured_operation(
-                (*this).map_value(),
-                (&raw mut (*temp).array as *mut pair<string, CapturedOperation>).add(i),
-            );
-            pair::<string, CapturedOperation>::destroy_3(
-                (&raw mut (*temp).array as *mut pair<string, CapturedOperation>).add(i),
-            );
+            MapCapturedOperation::insert::<
+                TreeNodeCapturedOperation,
+                unique_ptr_2<TreeNodeCapturedOperation, __tree_node_destructor<allocator<TreeNodeCapturedOperation>>>,
+                LazySynthThreeWayComparatorCapturedOperation,
+            >((*this).map_value(), (&raw mut (*temp).array as *mut pair<string, CapturedOperation>).add(i));
+            pair::destroy_3((&raw mut (*temp).array as *mut pair<string, CapturedOperation>).add(i));
         }
     }
 
@@ -440,9 +418,7 @@ impl SmallMapCapturedOperation {
         } else {
             let mut i: usize = 0;
             while i < (*this).size {
-                pair::<string, CapturedOperation>::destroy_3(
-                    (&raw mut (*this).array as *mut pair<string, CapturedOperation>).add(i),
-                );
+                pair::destroy_3((&raw mut (*this).array as *mut pair<string, CapturedOperation>).add(i));
                 i += 1;
             }
         }
@@ -460,7 +436,7 @@ impl SmallMapI32String {
             return SmallMapIteratorI8::with_init_init(UnorderedMapI32String::find_mut(Self::map_mut(this), key));
         }
         for i in 0..(*this).size {
-            if compare.call(&raw const (*((*this).array() as *mut pair<string, i32>).add(i)).first, key) {
+            if compare.call_string(&raw const (*((*this).array() as *mut pair<string, i32>).add(i)).first, key) {
                 return SmallMapIteratorI8::with_init(((*this).array() as *mut pair<string, i32>).add(i));
             }
         }
@@ -471,13 +447,13 @@ impl SmallMapI32String {
     pub unsafe fn find_string(this: *const Self, key: *const string) -> SmallMapConstIteratorStringUnorderedMap {
         let compare = rt::room!(equal_to<string>);
         if Self::using_full_map(this) {
-            return SmallMapConstIteratorStringUnorderedMap::from_init(UnorderedMapI32String::find(
+            return SmallMapConstIteratorStringUnorderedMap::from_init(UnorderedMapI32String::find_3(
                 Self::map(this),
                 key,
             ));
         }
         for i in 0..(*this).size {
-            if compare.call(&raw const (*((*this).array() as *const pair<string, i32>).add(i)).first, key) {
+            if compare.call_string(&raw const (*((*this).array() as *const pair<string, i32>).add(i)).first, key) {
                 return SmallMapConstIteratorStringUnorderedMap::from_pair(
                     ((*this).array() as *const pair<string, i32>).add(i),
                 );
@@ -492,24 +468,25 @@ impl SmallMapI32String {
     pub unsafe fn index(this: *mut Self, key: *const string) -> *mut i32 {
         let compare = rt::room!(equal_to<string>);
         if Self::using_full_map(this) {
-            return UnorderedMapI32String::index_copy_5((*this).map_value(), key);
+            return UnorderedMapI32String::index_copy_2((*this).map_value(), key);
         }
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size;
         while i > 0 {
             let index = i - 1;
-            if compare.call(&raw const (*((*this).array() as *mut pair<string, i32>).add(index)).first, key) {
+            if compare.call_string(&raw const (*((*this).array() as *mut pair<string, i32>).add(index)).first, key) {
                 return &raw mut (*((*this).array() as *mut pair<string, i32>).add(index)).second;
             }
             i -= 1;
         }
         if (*this).size == 4 {
             Self::convert_to_real_map(this);
-            return UnorderedMapI32String::index_copy_5((*this).map_value(), key);
+            return UnorderedMapI32String::index_copy_2((*this).map_value(), key);
         }
+        // DCHECK(size < ARRAY_SIZE);
         rt::new_at(
             ((*this).array() as *mut pair<string, i32>).add((*this).size),
-            pair::<string, i32>::with_u1_5::<*const string>(key, &mut 0),
+            pair::<string, i32>::with_u1_5(key, &mut 0),
         );
         &raw mut (*((*this).array() as *mut pair<string, i32>).add({
             let v = (*this).size;
@@ -555,7 +532,7 @@ impl SmallMapI32String {
         } else {
             let mut i: usize = 0;
             while i < (*this).size {
-                pair::<string, i32>::destroy_2(((*this).array() as *mut pair<string, i32>).add(i));
+                pair::destroy_2(((*this).array() as *mut pair<string, i32>).add(i));
                 i += 1;
             }
         }
@@ -575,16 +552,14 @@ impl SmallMapI32String {
         // TODO(crbug.com/817982): When we have a checked iterator, this CHECK might
         // not be necessary.
         check_le!(i, (*this).size, c"i <= size_");
-        pair::<string, i32>::destroy_2(((*this).array() as *mut pair<string, i32>).add(i));
+        pair::destroy_2(((*this).array() as *mut pair<string, i32>).add(i));
         (*this).size = (*this).size.wrapping_sub(1);
         if i != (*this).size {
             rt::new_at(
                 ((*this).array() as *mut pair<string, i32>).add(i),
-                pair::<string, i32>::new_move_string_pair_2(
-                    ((*this).array() as *mut pair<string, i32>).add((*this).size),
-                ),
+                pair::new_move_string_pair_2(((*this).array() as *mut pair<string, i32>).add((*this).size)),
             );
-            pair::<string, i32>::destroy_2(((*this).array() as *mut pair<string, i32>).add((*this).size));
+            pair::destroy_2(((*this).array() as *mut pair<string, i32>).add((*this).size));
             return SmallMapIteratorI8::with_init(((*this).array() as *mut pair<string, i32>).add(i));
         }
         Self::end_mut(this)
@@ -638,20 +613,20 @@ impl SmallMapI32String {
         for i in 0..4usize {
             rt::new_at(
                 (&raw mut temp.array as *mut pair<string, i32>).add(i),
-                pair::<string, i32>::new_move_string_pair_2(((*this).array() as *mut pair<string, i32>).add(i)),
+                pair::new_move_string_pair_2(((*this).array() as *mut pair<string, i32>).add(i)),
             );
-            pair::<string, i32>::destroy_2(((*this).array() as *mut pair<string, i32>).add(i));
+            pair::destroy_2(((*this).array() as *mut pair<string, i32>).add(i));
         }
         // Initialize the map.
         (*this).size = USING_FULL_MAP_SENTINEL;
         (*this).functor.call((*this).map_value());
         // Insert elements into it.
         for i in 0..4usize {
-            UnorderedMapI32String::insert_move::<*mut pair<string, i32>>(
+            UnorderedMapI32String::insert_move_2(
                 (*this).map_value(),
                 (&raw mut temp.array as *mut pair<string, i32>).add(i),
             );
-            pair::<string, i32>::destroy_2((&raw mut temp.array as *mut pair<string, i32>).add(i));
+            pair::destroy_2((&raw mut temp.array as *mut pair<string, i32>).add(i));
         }
     }
 
@@ -662,7 +637,7 @@ impl SmallMapI32String {
         } else {
             let mut i: usize = 0;
             while i < (*this).size {
-                pair::<string, i32>::destroy_2(((*this).array() as *mut pair<string, i32>).add(i));
+                pair::destroy_2(((*this).array() as *mut pair<string, i32>).add(i));
                 i += 1;
             }
         }
@@ -674,10 +649,10 @@ impl SmallMapBlock {
     pub unsafe fn find(this: *mut Self, key: *const i32) -> SmallMapIteratorI32Less {
         let mut compare = rt::room!(select_equal_key_equal_key<MapBlock>);
         if Self::using_full_map(this) {
-            return SmallMapIteratorI32Less::with_init_init(MapBlock::find_mut_4(Self::map_mut(this), key));
+            return SmallMapIteratorI32Less::with_init_init(MapBlock::find_mut(Self::map_mut(this), key));
         }
         for i in 0..(*this).size {
-            if select_equal_key_equal_key::<MapBlock>::call(
+            if select_equal_key_equal_key::<MapBlock>::call::<i32>(
                 &raw mut compare,
                 (*((*this).array() as *mut pair<i32, *mut Block>).add(i)).first,
                 *key,
@@ -692,13 +667,13 @@ impl SmallMapBlock {
     pub unsafe fn index(this: *mut Self, key: *const i32) -> *mut *mut Block {
         let mut compare = rt::room!(select_equal_key_equal_key<MapBlock>);
         if Self::using_full_map(this) {
-            return MapBlock::index_copy_2((*this).map_value(), key);
+            return MapBlock::index_copy_3((*this).map_value(), key);
         }
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size;
         while i > 0 {
             let index = i - 1;
-            if select_equal_key_equal_key::<MapBlock>::call(
+            if select_equal_key_equal_key::<MapBlock>::call::<i32>(
                 &raw mut compare,
                 (*((*this).array() as *mut pair<i32, *mut Block>).add(index)).first,
                 *key,
@@ -709,11 +684,12 @@ impl SmallMapBlock {
         }
         if (*this).size == 8 {
             Self::convert_to_real_map(this);
-            return MapBlock::index_copy_2((*this).map_value(), key);
+            return MapBlock::index_copy_3((*this).map_value(), key);
         }
+        // DCHECK(size < ARRAY_SIZE);
         rt::new_at(
             ((*this).array() as *mut pair<i32, *mut Block>).add((*this).size),
-            pair::<i32, *mut Block>::with_u1(*key, std::ptr::null_mut::<Block>()),
+            pair::<i32, *mut Block>::with_u1(*key, ptr::null_mut()),
         );
         &raw mut (*((*this).array() as *mut pair<i32, *mut Block>).add({
             let v = (*this).size;
@@ -741,7 +717,10 @@ impl SmallMapBlock {
         (*this).functor.call((*this).map_value());
         // Insert elements into it.
         for i in 0..8usize {
-            MapBlock::insert((*this).map_value(), (&raw mut temp.array as *mut pair<i32, *mut Block>).add(i));
+            MapBlock::insert_pair_move::<TreeNodeBlock>(
+                (*this).map_value(),
+                (&raw mut temp.array as *mut pair<i32, *mut Block>).add(i),
+            );
         }
     }
 
@@ -753,144 +732,27 @@ impl SmallMapBlock {
     }
 }
 
-impl SmallMapUsizeMoveOnlyType {
-    #[inline]
-    pub unsafe fn find(this: *mut Self, key: *const usize) -> SmallMapIteratorUsize {
-        let mut compare = rt::room!(select_equal_key_equal_key<MapUsizeMoveOnlyType>);
-        if Self::using_full_map(this) {
-            return SmallMapIteratorUsize::with_init_init(MapUsizeMoveOnlyType::find_mut_3(Self::map_mut(this), key));
-        }
-        for i in 0..(*this).size {
-            if select_equal_key_equal_key::<MapUsizeMoveOnlyType>::call(
-                &raw mut compare,
-                (*(&raw mut (*this).array as *mut pair<usize, MoveOnlyType<usize>>).add(i)).first,
-                *key,
-            ) {
-                return SmallMapIteratorUsize::with_init(
-                    (&raw mut (*this).array as *mut pair<usize, MoveOnlyType<usize>>).add(i),
-                );
-            }
-        }
-        SmallMapIteratorUsize::with_init(
-            (&raw mut (*this).array as *mut pair<usize, MoveOnlyType<usize>>).add((*this).size),
-        )
-    }
-
-    /// Invalidates iterators.
-    #[inline]
-    pub unsafe fn emplace(
-        this: *mut Self,
-        args: *mut usize,
-        args_2: *mut MoveOnlyType<usize>,
-    ) -> pair<SmallMapIteratorUsize, bool> {
-        let mut compare = rt::room!(select_equal_key_equal_key<MapUsizeMoveOnlyType>);
-        if Self::using_full_map(this) {
-            let ret_ = MapUsizeMoveOnlyType::emplace::<
-                *mut usize,
-                *mut MoveOnlyType<usize>,
-                TreeNodeUsizeMoveOnlyType,
-                *mut usize,
-                MoveOnlyType<usize>,
-                (),
-            >((*this).map_value(), args, args_2);
-            return make_pair::<SmallMapIteratorUsize, bool>(
-                SmallMapIteratorUsize::with_init_init(ret_.first),
-                ret_.second,
-            );
-        }
-        rt::local!(pair<usize, MoveOnlyType<usize>>, x = pair::<usize, MoveOnlyType<usize>>::construct_with_u1::<*mut MoveOnlyType<usize>, 0>(*args, args_2));
-        for i in 0..(*this).size {
-            if select_equal_key_equal_key::<MapUsizeMoveOnlyType>::call(
-                &raw mut compare,
-                (*(&raw mut (*this).array as *mut pair<usize, MoveOnlyType<usize>>).add(i)).first,
-                (*x).first,
-            ) {
-                return make_pair::<SmallMapIteratorUsize, bool>(
-                    SmallMapIteratorUsize::with_init(
-                        (&raw mut (*this).array as *mut pair<usize, MoveOnlyType<usize>>).add(i),
-                    ),
-                    false,
-                );
-            }
-        }
-        if (*this).size == 4 {
-            Self::convert_to_real_map(this); // Invalidates all iterators!
-            let ret_ = MapUsizeMoveOnlyType::emplace_usize((*this).map_value(), x);
-            return make_pair::<SmallMapIteratorUsize, bool>(
-                SmallMapIteratorUsize::with_init_init(ret_.first),
-                ret_.second,
-            );
-        }
-        pair::<usize, MoveOnlyType<usize>>::construct_move::<0>(
-            (&raw mut (*this).array as *mut pair<usize, MoveOnlyType<usize>>).add((*this).size),
-            x,
-        );
-        let v = (*this).size;
-        (*this).size = v.wrapping_add(1);
-        make_pair::<SmallMapIteratorUsize, bool>(
-            SmallMapIteratorUsize::with_init((&raw mut (*this).array as *mut pair<usize, MoveOnlyType<usize>>).add(v)),
-            true,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool {
-        if Self::using_full_map(this) { MapUsizeMoveOnlyType::empty((*this).map_value()) } else { (*this).size == 0 }
-    }
-
-    #[inline(never)]
-    pub unsafe fn convert_to_real_map(this: *mut Self) {
-        // Storage for the elements in the temporary array. This is intentionally
-        // declared as a union to avoid having to default-construct |ARRAY_SIZE|
-        // elements, only to move construct over them in the initial loop.
-        let mut temp = ConvertToRealMapStorageUsize::new();
-        // Move the current elements into a temporary array.
-        for i in 0..4usize {
-            pair::<usize, MoveOnlyType<usize>>::construct_move::<0>(
-                (&raw mut temp.array as *mut pair<usize, MoveOnlyType<usize>>).add(i),
-                (&raw mut (*this).array as *mut pair<usize, MoveOnlyType<usize>>).add(i),
-            );
-        }
-        // Initialize the map.
-        (*this).size = USING_FULL_MAP_SENTINEL;
-        (*this).functor.call((*this).map_value());
-        // Insert elements into it.
-        for i in 0..4usize {
-            MapUsizeMoveOnlyType::insert(
-                (*this).map_value(),
-                (&raw mut temp.array as *mut pair<usize, MoveOnlyType<usize>>).add(i),
-            );
-        }
-    }
-
-    #[inline]
-    pub unsafe fn dispose(this: *mut Self) {
-        if Self::using_full_map(this) {
-            MapUsizeMoveOnlyType::destroy_2::<allocator<TreeNodeUsizeMoveOnlyType>>((*this).map_value());
-        }
-    }
-}
-
 impl SmallMapMap<equal_to<i32>> {
     #[inline]
     pub unsafe fn index(this: *mut Self, key: *const i32) -> *mut i32 {
         let compare = rt::room!(equal_to<i32>);
         if Self::using_full_map(this) {
-            return MapI32I32Allocator::index_copy((*this).map_value(), key);
+            return MapI32I32Allocator::index_copy_2((*this).map_value(), key);
         }
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size;
         while i > 0 {
             let index = i - 1;
-            if compare.call((*(&raw mut (*this).array as *mut pair<i32, i32>).add(index)).first, *key) {
+            if compare.call_2((*(&raw mut (*this).array as *mut pair<i32, i32>).add(index)).first, *key) {
                 return &raw mut (*(&raw mut (*this).array as *mut pair<i32, i32>).add(index)).second;
             }
             i -= 1;
         }
         if (*this).size == 4 {
             Self::convert_to_real_map(this);
-            return MapI32I32Allocator::index_copy((*this).map_value(), key);
+            return MapI32I32Allocator::index_copy_2((*this).map_value(), key);
         }
+        // DCHECK(size < ARRAY_SIZE);
         rt::new_at(
             (&raw mut (*this).array as *mut pair<i32, i32>).add((*this).size),
             pair::<i32, i32>::with_u1(*key, 0),
@@ -906,13 +768,13 @@ impl SmallMapI32MoveOnlyType {
     pub unsafe fn index(this: *mut Self, key: *const i32) -> *mut MoveOnlyType<i32> {
         let mut compare = rt::room!(select_equal_key_equal_key<MapI32MoveOnlyType>);
         if Self::using_full_map(this) {
-            return MapI32MoveOnlyType::index_copy_4(&raw mut (*this).map, key);
+            return MapI32MoveOnlyType::index_copy_5(&raw mut (*this).map, key);
         }
         // Search backwards to favor recently-added elements.
         let mut i = (*this).size;
         while i > 0 {
             let index = i - 1;
-            if select_equal_key_equal_key::<MapI32MoveOnlyType>::call(
+            if select_equal_key_equal_key::<MapI32MoveOnlyType>::call::<i32>(
                 &raw mut compare,
                 (*((*this).array() as *mut pair<i32, MoveOnlyType<i32>>).add(index)).first,
                 *key,
@@ -923,9 +785,10 @@ impl SmallMapI32MoveOnlyType {
         }
         if (*this).size == 2 {
             Self::convert_to_real_map(this);
-            return MapI32MoveOnlyType::index_copy_4(&raw mut (*this).map, key);
+            return MapI32MoveOnlyType::index_copy_5(&raw mut (*this).map, key);
         }
-        pair::<i32, MoveOnlyType<i32>>::construct_with_u1::<*mut MoveOnlyType<i32>, 0>(
+        // DCHECK(size < ARRAY_SIZE);
+        pair::construct_with_u1::<*mut MoveOnlyType<i32>, 0>(
             ((*this).array() as *mut pair<i32, MoveOnlyType<i32>>).add((*this).size),
             *key,
             &mut MoveOnlyType::<i32>::new(),
@@ -944,10 +807,9 @@ impl SmallMapI32MoveOnlyType {
         position: *const SmallMapIteratorI32MoveOnlyType,
     ) -> SmallMapIteratorI32MoveOnlyType {
         if Self::using_full_map(this) {
-            return SmallMapIteratorI32MoveOnlyType::with_init_init(MapI32MoveOnlyType::erase_tree_iterator::<
-                TreeNodeI32MoveOnlyType,
-            >(
-                &raw mut (*this).map, (*position).map_iter
+            return SmallMapIteratorI32MoveOnlyType::with_init_init(MapI32MoveOnlyType::erase_tree_iterator(
+                &raw mut (*this).map,
+                (*position).map_iter,
             ));
         }
         let i = rt::ptr_diff((*position).array_iter, (*this).array() as *const pair<i32, MoveOnlyType<i32>>) as usize;
@@ -956,7 +818,7 @@ impl SmallMapI32MoveOnlyType {
         check_le!(i, (*this).size, c"i <= size_");
         (*this).size = (*this).size.wrapping_sub(1);
         if i != (*this).size {
-            pair::<i32, MoveOnlyType<i32>>::construct_move::<0>(
+            pair::construct_move::<0>(
                 ((*this).array() as *mut pair<i32, MoveOnlyType<i32>>).add(i),
                 ((*this).array() as *mut pair<i32, MoveOnlyType<i32>>).add((*this).size),
             );
@@ -975,7 +837,7 @@ impl SmallMapI32MoveOnlyType {
         let mut temp = ConvertToRealMapStorageI32MoveOnlyType::new();
         // Move the current elements into a temporary array.
         for i in 0..2usize {
-            pair::<i32, MoveOnlyType<i32>>::construct_move::<0>(
+            pair::construct_move::<0>(
                 (&raw mut temp.array as *mut pair<i32, MoveOnlyType<i32>>).add(i),
                 ((*this).array() as *mut pair<i32, MoveOnlyType<i32>>).add(i),
             );
@@ -985,10 +847,96 @@ impl SmallMapI32MoveOnlyType {
         (*this).functor.call(&raw mut (*this).map);
         // Insert elements into it.
         for i in 0..2usize {
-            MapI32MoveOnlyType::insert(
-                &raw mut (*this).map,
-                (&raw mut temp.array as *mut pair<i32, MoveOnlyType<i32>>).add(i),
+            MapI32MoveOnlyType::insert::<
+                TreeNodeI32MoveOnlyType,
+                unique_ptr_2<TreeNodeI32MoveOnlyType, __tree_node_destructor<allocator<TreeNodeI32MoveOnlyType>>>,
+                (),
+            >(&raw mut (*this).map, (&raw mut temp.array as *mut pair<i32, MoveOnlyType<i32>>).add(i));
+        }
+    }
+}
+
+impl SmallMapUsizeMoveOnlyType {
+    /// Invalidates iterators.
+    #[inline]
+    pub unsafe fn emplace(
+        this: *mut Self,
+        args: *mut usize,
+        args_2: *mut MoveOnlyType<usize>,
+    ) -> pair<SmallMapIteratorUsize, bool> {
+        let mut compare = rt::room!(select_equal_key_equal_key<MapUsizeMoveOnlyType>);
+        if Self::using_full_map(this) {
+            let ret_ = MapUsizeMoveOnlyType::emplace_ref_move::<MoveOnlyType<usize>>((*this).map_value(), args, args_2);
+            return make_pair(SmallMapIteratorUsize::with_init_init(ret_.first), ret_.second);
+        }
+        rt::local!(pair<usize, MoveOnlyType<usize>>, x = pair::<usize, MoveOnlyType<usize>>::construct_with_u1::<*mut MoveOnlyType<usize>, 0>(*args, args_2));
+        for i in 0..(*this).size {
+            if select_equal_key_equal_key::<MapUsizeMoveOnlyType>::call::<usize>(
+                &raw mut compare,
+                (*(&raw mut (*this).array as *mut pair<usize, MoveOnlyType<usize>>).add(i)).first,
+                (*x).first,
+            ) {
+                return make_pair(
+                    SmallMapIteratorUsize::with_init(
+                        (&raw mut (*this).array as *mut pair<usize, MoveOnlyType<usize>>).add(i),
+                    ),
+                    false,
+                );
+            }
+        }
+        if (*this).size == 4 {
+            Self::convert_to_real_map(this); // Invalidates all iterators!
+            let ret_ = MapUsizeMoveOnlyType::emplace_usize((*this).map_value(), x);
+            return make_pair(SmallMapIteratorUsize::with_init_init(ret_.first), ret_.second);
+        }
+        // DCHECK(size < ARRAY_SIZE);
+        pair::construct_move::<0>(
+            (&raw mut (*this).array as *mut pair<usize, MoveOnlyType<usize>>).add((*this).size),
+            x,
+        );
+        let v = (*this).size;
+        (*this).size = v.wrapping_add(1);
+        make_pair(
+            SmallMapIteratorUsize::with_init((&raw mut (*this).array as *mut pair<usize, MoveOnlyType<usize>>).add(v)),
+            true,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn empty(this: *const Self) -> bool {
+        if Self::using_full_map(this) { MapUsizeMoveOnlyType::empty((*this).map_value()) } else { (*this).size == 0 }
+    }
+
+    #[inline(never)]
+    pub unsafe fn convert_to_real_map(this: *mut Self) {
+        // Storage for the elements in the temporary array. This is intentionally
+        // declared as a union to avoid having to default-construct |ARRAY_SIZE|
+        // elements, only to move construct over them in the initial loop.
+        let mut temp = ConvertToRealMapStorageUsize::new();
+        // Move the current elements into a temporary array.
+        for i in 0..4usize {
+            pair::construct_move::<0>(
+                (&raw mut temp.array as *mut pair<usize, MoveOnlyType<usize>>).add(i),
+                (&raw mut (*this).array as *mut pair<usize, MoveOnlyType<usize>>).add(i),
             );
+        }
+        // Initialize the map.
+        (*this).size = USING_FULL_MAP_SENTINEL;
+        (*this).functor.call((*this).map_value());
+        // Insert elements into it.
+        for i in 0..4usize {
+            MapUsizeMoveOnlyType::insert::<
+                TreeNodeUsizeMoveOnlyType,
+                unique_ptr_2<TreeNodeUsizeMoveOnlyType, __tree_node_destructor<allocator<TreeNodeUsizeMoveOnlyType>>>,
+                (),
+            >((*this).map_value(), (&raw mut temp.array as *mut pair<usize, MoveOnlyType<usize>>).add(i));
+        }
+    }
+
+    #[inline]
+    pub unsafe fn dispose(this: *mut Self) {
+        if Self::using_full_map(this) {
+            MapUsizeMoveOnlyType::destroy_2::<allocator<TreeNodeUsizeMoveOnlyType>>((*this).map_value());
         }
     }
 }
@@ -1012,7 +960,7 @@ impl SmallMapUnorderedMapAddItemInitializer {
         unordered_map_add_item_initializer::call(&raw const (*this).functor, &raw mut (*this).map);
         // Insert elements into it.
         for i in 0..4usize {
-            UnorderedMapI32I32::insert_move_i32(
+            UnorderedMapI32I32::insert_move(
                 &raw mut (*this).map as *mut UnorderedMapI32I32,
                 (&raw mut temp.array as *mut pair<i32, i32>).add(i),
             );
@@ -1039,7 +987,7 @@ impl SmallMapFn {
         rt::known((*this).functor)(&raw mut (*this).map);
         // Insert elements into it.
         for i in 0..4usize {
-            UnorderedMapI32I32::insert_move_i32(
+            UnorderedMapI32I32::insert_move(
                 &raw mut (*this).map as *mut UnorderedMapI32I32,
                 (&raw mut temp.array as *mut pair<i32, i32>).add(i),
             );

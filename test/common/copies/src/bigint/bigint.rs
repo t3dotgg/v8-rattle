@@ -108,9 +108,11 @@ impl FromStringAccumulator {
     /// position when an invalid character is encountered.
     #[inline(always)]
     pub unsafe fn parse_i8(this: *mut Self, start: *mut i8, end: *mut i8, radix: usize) -> *mut i8 {
+        // DCHECK(2 <= radix && radix <= 36);
         let mut current = start;
         // The max supported radix is 36, and Math.log2(36) == 5.169..., so we
         // need at most 5.17 bits per char.
+        // DCHECK(end >= start);
         (*this).inline_everything = rt::ptr_diff(end, start) as u32 <= INLINE_THRESHOLD;
         if !(*this).inline_everything && (radix & radix.wrapping_sub(1)) == 0 {
             return Self::parse_power_two_i8(this, start, end, radix);
@@ -154,9 +156,11 @@ impl FromStringAccumulator {
 
     #[inline(always)]
     pub unsafe fn parse_str(this: *mut Self, start: *const i8, end: *const i8, radix: usize) -> *const i8 {
+        // DCHECK(2 <= radix && radix <= 36);
         let mut current = start;
         // The max supported radix is 36, and Math.log2(36) == 5.169..., so we
         // need at most 5.17 bits per char.
+        // DCHECK(end >= start);
         (*this).inline_everything = rt::ptr_diff(end, start) as u32 <= INLINE_THRESHOLD;
         if !(*this).inline_everything && (radix & radix.wrapping_sub(1)) == 0 {
             return Self::parse_power_two_str(this, start, end, radix);

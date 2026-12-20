@@ -43,7 +43,7 @@ unsafe extern "C" fn extension_vtable_get_native_function_template(
 
 pub static EXTENSION_VTABLE: rt::Const<(rt::VTable<ExtensionVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExtensionVtable {
         destroy: extension_vtable_destroy,
         delete: extension_vtable_delete,

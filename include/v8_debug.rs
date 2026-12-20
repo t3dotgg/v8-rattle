@@ -85,12 +85,12 @@ pub struct StackTraceScriptData {
 
 impl ScriptIdAndContext {
     #[inline]
-    pub unsafe fn new() -> Self { Self { id: 0, context: Local::<Context>::new() } }
+    pub unsafe fn new() -> Self { Self { id: 0, context: Local::new() } }
 }
 
 impl StackTraceScriptData {
     #[inline]
-    pub unsafe fn new() -> Self { Self { id: 0, function: Local::<Function>::new(), context: Local::<Context>::new() } }
+    pub unsafe fn new() -> Self { Self { id: 0, function: Local::new(), context: Local::new() } }
 }
 
 rt::forward!(ScriptIdAndContext as New: new() -> Self = Self::new);

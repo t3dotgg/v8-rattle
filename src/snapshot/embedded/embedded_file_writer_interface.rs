@@ -4,7 +4,8 @@
 //
 // From src/snapshot/embedded/embedded-file-writer-interface.h
 
-use crate::include::v8_maybe::Destroy;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::string::string;
 use crate::src::builtins::builtins::Builtins;
 
@@ -22,7 +23,7 @@ impl LabelInfo {
     pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).name); }
 }
 
-rt::forward!(LabelInfo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(LabelInfo as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 /// Detailed source-code information about builtins can only be obtained by
 /// registration on the isolate during compilation.
@@ -76,7 +77,7 @@ pub struct EmbeddedFileWriterInterfaceVtable {
 pub static EMBEDDED_FILE_WRITER_INTERFACE_VTABLE: rt::Const<(rt::VTable<EmbeddedFileWriterInterfaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: EmbeddedFileWriterInterfaceVtable {
             lookup_or_add_externally_compiled_filename: |p0, p1| rt::pure_virtual(),
             get_externally_compiled_filename: |p0, p1| rt::pure_virtual(),

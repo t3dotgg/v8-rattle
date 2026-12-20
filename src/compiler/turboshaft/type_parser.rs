@@ -4,7 +4,7 @@
 //
 // From src/compiler/turboshaft/type-parser.cc, src/compiler/turboshaft/type-parser.h
 
-use crate::lib::algorithm::{SortDispatch, Unique, unique};
+use crate::lib::algorithm::{CallWithLhs, SortDispatch, __equal_to, unique};
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{
@@ -79,14 +79,12 @@ impl TypeParser {
         if !Self::consume_if(this, &string_view::of(c"]")) {
             return optional::from_nullopt_t(NULLOPT);
         }
-        let _cmp = <T as CmpLeImpl>::cmp_le_impl(
-            *optional::<T>::deref_mut(&raw mut from),
-            *optional::<T>::deref_mut(&raw mut to),
-        );
+        let _cmp =
+            <T as CmpLeImpl>::cmp_le_impl(*optional::deref_mut(&raw mut from), *optional::deref_mut(&raw mut to));
         rt::check!(_cmp, v8_fatal, c"*from <= *to");
-        optional::from_v_4(&mut <FloatType<N> as RangeWithMin<T>>::range(
-            *optional::<T>::deref_mut(&raw mut from),
-            *optional::<T>::deref_mut(&raw mut to),
+        optional::from_value_4(&mut <FloatType<N> as RangeWithMin<T>>::range(
+            *optional::deref_mut(&raw mut from),
+            *optional::deref_mut(&raw mut to),
             (*this).zone,
         ))
     }
@@ -94,29 +92,29 @@ impl TypeParser {
     #[inline]
     pub unsafe fn parse_range_word_type<const N: usize, T: Copy>(this: *mut Self) -> optional<WordType<N>>
     where
-        Self: ReadValue<T>,
+        Self: ReadValue_2<T>,
         WordType<N>: Range<T>,
     {
         if !Self::consume_if(this, &string_view::of(c"[")) {
             return optional::from_nullopt_t(NULLOPT);
         }
-        let mut from = <Self as ReadValue<T>>::read_value(this);
+        let mut from = <Self as ReadValue_2<T>>::read_value(this);
         if !from.to_bool() {
             return optional::from_nullopt_t(NULLOPT);
         }
         if !Self::consume_if(this, &string_view::of(c",")) {
             return optional::from_nullopt_t(NULLOPT);
         }
-        let mut to = <Self as ReadValue<T>>::read_value(this);
+        let mut to = <Self as ReadValue_2<T>>::read_value(this);
         if !to.to_bool() {
             return optional::from_nullopt_t(NULLOPT);
         }
         if !Self::consume_if(this, &string_view::of(c"]")) {
             return optional::from_nullopt_t(NULLOPT);
         }
-        optional::from_v_4(&mut <WordType<N> as Range<T>>::range(
-            *optional::<T>::deref_mut(&raw mut from),
-            *optional::<T>::deref_mut(&raw mut to),
+        optional::from_value_4(&mut <WordType<N> as Range<T>>::range(
+            *optional::deref_mut(&raw mut from),
+            *optional::deref_mut(&raw mut to),
             (*this).zone,
         ))
     }
@@ -154,21 +152,21 @@ impl TypeParser {
         }
         check_lt_4!(
             0,
-            vector::<U, allocator<U>>::size(optional_2::<
+            vector::size(optional_2::<
                 vector<U, allocator<U>>,
                 __optional_move_base<vector<U, allocator<U>>, __optional_destruct_base<vector<U, allocator<U>>>>,
             >::arrow_mut_2(&raw mut elements)),
             c"0 < elements->size()"
         );
-        let _cmp = cmp_le_impl_i32_lhs::<usize>(
-            vector::<U, allocator<U>>::size(optional_2::<
+        let _cmp = cmp_le_impl_i32_lhs(
+            vector::size(optional_2::<
                 vector<U, allocator<U>>,
                 __optional_move_base<vector<U, allocator<U>>, __optional_destruct_base<vector<U, allocator<U>>>>,
             >::arrow_mut_2(&raw mut elements)),
             N,
         );
         rt::check!(_cmp, v8_fatal, c"elements->size() <= T::kMaxSetSize");
-        optional::from_v_4(&mut <T as Set<U>>::set(
+        optional::from_value_4(&mut <T as Set<U>>::set(
             optional_2::<
                 vector<U, allocator<U>>,
                 __optional_move_base<vector<U, allocator<U>>, __optional_destruct_base<vector<U, allocator<U>>>>,
@@ -177,6 +175,7 @@ impl TypeParser {
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn parse_set_elements<T: Copy>(
         ret: *mut optional_2<
@@ -189,60 +188,112 @@ impl TypeParser {
         vector<T, allocator<T>>: rt::Destroy,
         Self: ReadValue<T>,
         *mut T: SortDispatch,
-        __wrap_iter<*mut T>: Unique,
+        __equal_to: CallWithLhs<T, T, bool, T, T>,
     {
         rt::scoped!(vector<T, allocator<T>>, elements = vector::<T, allocator<T>>::new());
         if Self::is_next(this, &string_view::of(c"}")) {
             *ret = optional_2::<
                 vector<T, allocator<T>>,
                 __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-            >::from_v(&raw mut elements);
+            >::from_value(&raw mut elements);
             return;
         }
         loop {
             let mut element_opt = <Self as ReadValue<T>>::read_value(this);
             if !element_opt.to_bool() {
-                *ret = optional_2::<
-                    vector<T, allocator<T>>,
-                    __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-                >::from_nullopt_t(NULLOPT);
+                *ret = optional_2::from_nullopt_t(NULLOPT);
                 return;
             }
-            vector::<T, allocator<T>>::push_back_copy(
+            vector::push_back_copy(&raw mut elements, *optional::deref_mut(&raw mut element_opt));
+            if Self::is_next(this, &string_view::of(c"}")) {
+                break;
+            }
+            if !Self::consume_if(this, &string_view::of(c",")) {
+                *ret = optional_2::from_nullopt_t(NULLOPT);
+                return;
+            }
+        }
+        sort(&raw mut elements);
+        vector::erase_wrap_iter(
+            &raw mut elements,
+            __wrap_iter::from_ptr(unique(vector::begin_mut(&raw mut elements), vector::end_mut(&raw mut elements))),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut elements)),
+        );
+        *ret = optional_2::<
+            vector<T, allocator<T>>,
+            __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
+        >::from_value(&raw mut elements);
+    }
+
+    #[inline]
+    pub unsafe fn parse_set_word32_type(this: *mut Self) -> optional<Word32Type> {
+        if !Self::consume_if(this, &string_view::of(c"{")) {
+            return optional::from_nullopt_t(NULLOPT);
+        }
+        let mut elements = rt::room!(OptionalU32Vector);
+        Self::parse_set_elements_u32(&raw mut elements, this);
+        let _elements = rt::guard(&raw mut elements);
+        if !OptionalU32Vector::to_bool(&raw const elements) {
+            return optional::from_nullopt_t(NULLOPT);
+        }
+        if !Self::consume_if(this, &string_view::of(c"}")) {
+            return optional::from_nullopt_t(NULLOPT);
+        }
+        check_lt_4!(
+            0,
+            vector::<u32, allocator<u32>>::size_u32(OptionalU32Vector::arrow_mut_2(&raw mut elements)),
+            c"0 < elements->size()"
+        );
+        let _cmp = cmp_le_impl_i32_lhs(
+            vector::<u32, allocator<u32>>::size_u32(OptionalU32Vector::arrow_mut_2(&raw mut elements)),
+            MAX_SET_SIZE,
+        );
+        rt::check!(_cmp, v8_fatal, c"elements->size() <= T::kMaxSetSize");
+        optional::from_value_4(&mut Word32Type::set_vector(
+            OptionalU32Vector::deref_mut(&raw mut elements),
+            (*this).zone,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn parse_set_elements_u32(ret: *mut OptionalU32Vector, this: *mut Self) {
+        rt::scoped!(vector<u32, allocator<u32>>, elements = vector::<u32, allocator<u32>>::new());
+        if Self::is_next(this, &string_view::of(c"}")) {
+            *ret = OptionalU32Vector::from_value(&raw mut elements);
+            return;
+        }
+        loop {
+            let mut element_opt = Self::read_value_u32(this);
+            if !element_opt.to_bool() {
+                *ret = OptionalU32Vector::from_nullopt_t(NULLOPT);
+                return;
+            }
+            vector::<u32, allocator<u32>>::push_back_copy_u32(
                 &raw mut elements,
-                *optional::<T>::deref_mut(&raw mut element_opt),
+                *optional::deref_mut(&raw mut element_opt),
             );
             if Self::is_next(this, &string_view::of(c"}")) {
                 break;
             }
             if !Self::consume_if(this, &string_view::of(c",")) {
-                *ret = optional_2::<
-                    vector<T, allocator<T>>,
-                    __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-                >::from_nullopt_t(NULLOPT);
+                *ret = OptionalU32Vector::from_nullopt_t(NULLOPT);
                 return;
             }
         }
-        sort::<vector<T, allocator<T>>, __wrap_iter<*mut T>>(&raw mut elements);
-        vector::<T, allocator<T>>::erase_wrap_iter(
+        sort(&raw mut elements);
+        vector::erase_wrap_iter(
             &raw mut elements,
-            __wrap_iter::<*const T>::from_ptr(unique::<__wrap_iter<*mut T>>(
-                vector::<T, allocator<T>>::begin_mut(&raw mut elements),
-                vector::<T, allocator<T>>::end_mut(&raw mut elements),
-            )),
-            __wrap_iter::<*const T>::from_ptr(vector::<T, allocator<T>>::end_mut(&raw mut elements)),
+            __wrap_iter::from_ptr(unique(vector::begin_mut(&raw mut elements), vector::end_mut(&raw mut elements))),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut elements)),
         );
-        *ret = optional_2::<
-            vector<T, allocator<T>>,
-            __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-        >::from_v(&raw mut elements);
+        *ret = OptionalU32Vector::from_value(&raw mut elements);
     }
 
     #[inline]
     pub unsafe fn parse_set_elements_usize(ret: *mut OptionalUsizeVector, this: *mut Self) {
         rt::scoped!(vector<usize, allocator<usize>>, elements = vector::<usize, allocator<usize>>::new());
         if Self::is_next(this, &string_view::of(c"}")) {
-            *ret = OptionalUsizeVector::from_v(&raw mut elements);
+            *ret = OptionalUsizeVector::from_value(&raw mut elements);
             return;
         }
         loop {
@@ -253,7 +304,7 @@ impl TypeParser {
             }
             vector::<usize, allocator<usize>>::push_back_copy_usize_2(
                 &raw mut elements,
-                *optional::<usize>::deref_mut(&raw mut element_opt),
+                *optional::deref_mut(&raw mut element_opt),
             );
             if Self::is_next(this, &string_view::of(c"}")) {
                 break;
@@ -263,16 +314,13 @@ impl TypeParser {
                 return;
             }
         }
-        sort::<vector<usize, allocator<usize>>, __wrap_iter<*mut usize>>(&raw mut elements);
-        vector::<usize, allocator<usize>>::erase_wrap_iter(
+        sort(&raw mut elements);
+        vector::erase_wrap_iter(
             &raw mut elements,
-            __wrap_iter::<*const usize>::from_ptr(unique::<__wrap_iter<*mut usize>>(
-                vector::<usize, allocator<usize>>::begin_mut(&raw mut elements),
-                vector::<usize, allocator<usize>>::end_mut(&raw mut elements),
-            )),
-            __wrap_iter::<*const usize>::from_ptr(vector::<usize, allocator<usize>>::end_mut(&raw mut elements)),
+            __wrap_iter::from_ptr(unique(vector::begin_mut(&raw mut elements), vector::end_mut(&raw mut elements))),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut elements)),
         );
-        *ret = OptionalUsizeVector::from_v(&raw mut elements);
+        *ret = OptionalUsizeVector::from_value(&raw mut elements);
     }
 
     #[inline]
@@ -307,7 +355,7 @@ impl TypeParser {
         // (e.g. using std::from_chars).
         rt::scoped!(
             string,
-            s = string::with_first::<__wrap_iter<*const i8>, ()>(
+            s = string::with_first::<_, ()>(
                 (*this).str_.cbegin().add((*this).pos as isize),
                 (*this).str_.cend(),
                 rt::zeroed!(allocator<i8>)
@@ -318,7 +366,7 @@ impl TypeParser {
             return optional::<f64>::from_nullopt_t_f64(NULLOPT);
         }
         (*this).pos = (*this).pos.wrapping_add(read);
-        optional::from_v(result)
+        optional::from_value(result)
     }
 
     #[inline]
@@ -328,7 +376,7 @@ impl TypeParser {
         // (e.g. using std::from_chars).
         rt::scoped!(
             string,
-            s = string::with_first::<__wrap_iter<*const i8>, ()>(
+            s = string::with_first::<_, ()>(
                 (*this).str_.cbegin().add((*this).pos as isize),
                 (*this).str_.cend(),
                 rt::zeroed!(allocator<i8>)
@@ -339,7 +387,7 @@ impl TypeParser {
             return optional::<f32>::from_nullopt_t_f32(NULLOPT);
         }
         (*this).pos = (*this).pos.wrapping_add(read);
-        optional::from_v(result)
+        optional::from_value(result)
     }
 
     #[inline]
@@ -349,7 +397,7 @@ impl TypeParser {
         // (e.g. using std::from_chars).
         rt::scoped!(
             string,
-            s = string::with_first::<__wrap_iter<*const i8>, ()>(
+            s = string::with_first::<_, ()>(
                 (*this).str_.cbegin().add((*this).pos as isize),
                 (*this).str_.cend(),
                 rt::zeroed!(allocator<i8>)
@@ -360,7 +408,7 @@ impl TypeParser {
             return optional::<u32>::from_nullopt_t_u32(NULLOPT);
         }
         (*this).pos = (*this).pos.wrapping_add(read);
-        optional::from_v(result)
+        optional::from_value(result)
     }
 
     #[inline]
@@ -370,7 +418,7 @@ impl TypeParser {
         // (e.g. using std::from_chars).
         rt::scoped!(
             string,
-            s = string::with_first::<__wrap_iter<*const i8>, ()>(
+            s = string::with_first::<_, ()>(
                 (*this).str_.cbegin().add((*this).pos as isize),
                 (*this).str_.cend(),
                 rt::zeroed!(allocator<i8>)
@@ -381,7 +429,7 @@ impl TypeParser {
             return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
         }
         (*this).pos = (*this).pos.wrapping_add(read);
-        optional::from_v(result)
+        optional::from_value(result)
     }
 }
 
@@ -390,6 +438,10 @@ pub trait CmpLeImpl: Sized {
 }
 
 pub trait ReadValue<T>: Sized {
+    unsafe fn read_value(this: *mut TypeParser) -> optional<T>;
+}
+
+pub trait ReadValue_2<T>: Sized {
     unsafe fn read_value(this: *mut TypeParser) -> optional<T>;
 }
 
@@ -417,12 +469,11 @@ pub trait Set<T>: Sized {
 
 rt::forward!(TypeParser as ParseSetElements<f64>: parse_set_elements(ret: *mut OptionalF64Vector, this: *mut Self) = Self::parse_set_elements::<f64>);
 rt::forward!(TypeParser as ParseSetElements<f32>: parse_set_elements(ret: *mut OptionalF32, this: *mut Self) = Self::parse_set_elements::<f32>);
-rt::forward!(TypeParser as ParseSetElements<u32>: parse_set_elements(ret: *mut OptionalU32Vector, this: *mut Self) = Self::parse_set_elements::<u32>);
 rt::forward!(TypeParser as ParseSetElements<usize>: parse_set_elements(ret: *mut OptionalUsizeVector, this: *mut Self) = Self::parse_set_elements_usize);
 rt::forward!(TypeParser as ReadValue<f64>: read_value(this: *mut Self) -> optional<f64> = Self::read_value_f64);
 rt::forward!(TypeParser as ReadValue<f32>: read_value(this: *mut Self) -> optional<f32> = Self::read_value_f32);
-rt::forward!(TypeParser as ReadValue<u32>: read_value(this: *mut Self) -> optional<u32> = Self::read_value_u32);
-rt::forward!(TypeParser as ReadValue<usize>: read_value(this: *mut Self) -> optional<usize> = Self::read_value_usize);
+rt::forward!(TypeParser as ReadValue_2<u32>: read_value(this: *mut Self) -> optional<u32> = Self::read_value_u32);
+rt::forward!(TypeParser as ReadValue_2<usize>: read_value(this: *mut Self) -> optional<usize> = Self::read_value_usize);
 
 impl TypeParser {
     pub unsafe fn parse_type(this: *mut Self) -> optional<Type> {
@@ -432,8 +483,8 @@ impl TypeParser {
                     let mut t = rt::room!(optional<Word32Type>);
                     {
                         rt::local!(v, optional<Type>);
-                        t = Self::parse_set::<Word32Type, u32, { MAX_SET_SIZE }>(this);
-                        optional::<Type>::construct_from_optional::<Word32Type>(v, &raw mut t);
+                        t = Self::parse_set_word32_type(this);
+                        optional::construct_from_optional(v, &raw mut t);
                         *v
                     }
                 };
@@ -443,21 +494,21 @@ impl TypeParser {
                     let mut t = rt::room!(optional<Word32Type>);
                     {
                         rt::local!(v, optional<Type>);
-                        t = Self::parse_range_word_type::<32, u32>(this);
-                        optional::<Type>::construct_from_optional::<Word32Type>(v, &raw mut t);
+                        t = Self::parse_range_word_type::<32, _>(this);
+                        optional::construct_from_optional(v, &raw mut t);
                         *v
                     }
                 };
             }
-            optional::<Type>::from_v_word_type::<32>(&mut Word32Type::any())
+            optional::from_value_word_type(&mut Word32Type::any())
         } else if Self::consume_if(this, &string_view::of(c"Word64")) {
             if Self::is_next(this, &string_view::of(c"{")) {
                 return {
                     let mut t = rt::room!(optional<Word64Type>);
                     {
                         rt::local!(v, optional<Type>);
-                        t = Self::parse_set::<Word64Type, usize, { MAX_SET_SIZE }>(this);
-                        optional::<Type>::construct_from_optional::<Word64Type>(v, &raw mut t);
+                        t = Self::parse_set::<Word64Type, _, { MAX_SET_SIZE }>(this);
+                        optional::construct_from_optional(v, &raw mut t);
                         *v
                     }
                 };
@@ -467,13 +518,13 @@ impl TypeParser {
                     let mut t = rt::room!(optional<Word64Type>);
                     {
                         rt::local!(v, optional<Type>);
-                        t = Self::parse_range_word_type::<64, usize>(this);
-                        optional::<Type>::construct_from_optional::<Word64Type>(v, &raw mut t);
+                        t = Self::parse_range_word_type::<64, _>(this);
+                        optional::construct_from_optional(v, &raw mut t);
                         *v
                     }
                 };
             }
-            optional::<Type>::from_v_word_type::<64>(&mut Word64Type::any())
+            optional::from_value_word_type(&mut Word64Type::any())
         } else if Self::consume_if(this, &string_view::of(c"Float32")) {
             // TODO(nicohartmann@): Handle NaN.
             if Self::is_next(this, &string_view::of(c"{")) {
@@ -482,7 +533,7 @@ impl TypeParser {
                     {
                         rt::local!(v, optional<Type>);
                         t = Self::parse_set::<Float32Type, f32, { FLOAT_TYPE_MAX_SET_SIZE }>(this);
-                        optional::<Type>::construct_from_optional::<Float32Type>(v, &raw mut t);
+                        optional::construct_from_optional(v, &raw mut t);
                         *v
                     }
                 };
@@ -492,13 +543,13 @@ impl TypeParser {
                     let mut t = rt::room!(optional<Float32Type>);
                     {
                         rt::local!(v, optional<Type>);
-                        t = Self::parse_range::<32, f32>(this);
-                        optional::<Type>::construct_from_optional::<Float32Type>(v, &raw mut t);
+                        t = Self::parse_range::<32, _>(this);
+                        optional::construct_from_optional(v, &raw mut t);
                         *v
                     }
                 };
             }
-            optional::<Type>::from_v_float64_type(&mut Float64Type::any(
+            optional::<Type>::from_value_float64_type(&mut Float64Type::any(
                 FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32,
             ))
         } else if Self::consume_if(this, &string_view::of(c"Float64")) {
@@ -509,7 +560,7 @@ impl TypeParser {
                     {
                         rt::local!(v, optional<Type>);
                         t = Self::parse_set::<Float64Type, f64, { FLOAT_TYPE_MAX_SET_SIZE }>(this);
-                        optional::<Type>::construct_from_optional::<Float64Type>(v, &raw mut t);
+                        optional::construct_from_optional(v, &raw mut t);
                         *v
                     }
                 };
@@ -519,13 +570,13 @@ impl TypeParser {
                     let mut t = rt::room!(optional<Float64Type>);
                     {
                         rt::local!(v, optional<Type>);
-                        t = Self::parse_range::<64, f64>(this);
-                        optional::<Type>::construct_from_optional::<Float64Type>(v, &raw mut t);
+                        t = Self::parse_range::<64, _>(this);
+                        optional::construct_from_optional(v, &raw mut t);
                         *v
                     }
                 };
             }
-            optional::<Type>::from_v_float64_type(&mut Float64Type::any(
+            optional::<Type>::from_value_float64_type(&mut Float64Type::any(
                 FloatTypeSpecial::NaN as u32 | FloatTypeSpecial::MinusZero as u32,
             ))
         } else {
@@ -533,3 +584,9 @@ impl TypeParser {
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/compiler/turboshaft/type_parser.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

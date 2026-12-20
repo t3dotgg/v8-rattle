@@ -5,6 +5,7 @@
 //
 // From src/heap/slot-set.cc, src/heap/slot-set.h
 
+use std::ptr;
 use crate::include::v8_internal::{KB, NULL_ADDRESS};
 use crate::lib::map::{MapConstIteratorU32U32, MapU32U32, eq_tree_const_iterator};
 use crate::lib::memory::{Delete, allocator};
@@ -47,6 +48,7 @@ impl PossiblyEmptyBuckets {
             aligned_free(Self::bitmap_array(this) as *mut rt::c_void);
         }
         (*this).bitmap = NULL_ADDRESS;
+        rt::dcheck!(!Self::is_allocated(this));
     }
 
     #[inline]
@@ -88,6 +90,7 @@ impl PossiblyEmptyBuckets {
 
     #[inline]
     pub unsafe fn allocate(this: *mut Self, buckets: usize) {
+        rt::dcheck!(!Self::is_allocated(this));
         let words = Self::words_for_buckets(buckets);
         let ptr = aligned_alloc_with_retry(words.wrapping_mul(Self::WORD_SIZE as usize), SYSTEM_POINTER_SIZE as usize)
             as *mut usize;
@@ -96,10 +99,12 @@ impl PossiblyEmptyBuckets {
             *ptr.add(word_idx) = 0;
         }
         (*this).bitmap = (ptr as usize).wrapping_add(Self::POINTER_TAG);
+        rt::dcheck!(Self::is_allocated(this));
     }
 
     #[inline]
     pub unsafe fn insert_allocated(this: *mut Self, bucket_index: usize) {
+        rt::dcheck!(Self::is_allocated(this));
         let word_idx = bucket_index / Self::BITS_PER_WORD as usize;
         let word = Self::bitmap_array(this).add(word_idx);
         *word |= 1 << (bucket_index % Self::BITS_PER_WORD as usize);
@@ -111,6 +116,7 @@ impl PossiblyEmptyBuckets {
     }
 
     #[inline]
+    // DCHECK(is_allocated());
     pub unsafe fn bitmap_array(this: *mut Self) -> *mut usize { ((*this).bitmap & !Self::POINTER_TAG) as *mut usize }
 }
 
@@ -147,7 +153,7 @@ impl SlotSet {
     where
         BasicSlotSetBucket<4>: LoadCell<N> + ClearCellBits<N>,
     {
-        BasicSlotSet::<4>::iterate_closure::<{ BasicSlotSet::<4>::BITS_PER_BUCKET_LOG2 }, N>(
+        BasicSlotSet::<4>::iterate_closure::<N, { BasicSlotSet::<4>::BITS_PER_BUCKET_LOG2 }>(
             this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
@@ -155,7 +161,7 @@ impl SlotSet {
             move |slot: usize| callback(CompressedMaybeObjectSlot::new(slot)),
             move |bucket_index: usize| {
                 if matches!(mode, EmptyBucketMode::FREE_EMPTY_BUCKETS) {
-                    BasicSlotSet::<4>::release_bucket(this as *mut BasicSlotSet<4>, bucket_index);
+                    BasicSlotSet::release_bucket(this as *mut BasicSlotSet<4>, bucket_index);
                 }
             },
         )
@@ -174,9 +180,9 @@ impl SlotSet {
         callback: impl Fn(CompressedMaybeObjectSlot) -> SlotCallbackResult + Copy,
         possibly_empty_buckets: *mut PossiblyEmptyBuckets,
     ) -> usize {
-        BasicSlotSet::<4>::iterate_closure::<
-            { BasicSlotSet::<4>::BITS_PER_BUCKET_LOG2 },
+        BasicSlotSet::iterate_closure::<
             { BasicSlotSetAccessMode::ATOMIC as u8 },
+            { BasicSlotSet::<4>::BITS_PER_BUCKET_LOG2 },
         >(
             this as *mut BasicSlotSet<4>,
             chunk_start,
@@ -199,11 +205,11 @@ impl SlotSet {
     ) -> bool {
         let mut empty = true;
         for bucket_index in 0..buckets {
-            let bucket = BasicSlotSet::<4>::load_bucket_usize(this as *mut BasicSlotSet<4>, bucket_index);
+            let bucket = BasicSlotSet::load_bucket_usize(this as *mut BasicSlotSet<4>, bucket_index);
             if !bucket.is_null() {
                 if PossiblyEmptyBuckets::contains(possibly_empty_buckets, bucket_index) {
                     if BasicSlotSetBucket::<4>::is_empty(bucket) {
-                        BasicSlotSet::<4>::release_bucket(this as *mut BasicSlotSet<4>, bucket_index);
+                        BasicSlotSet::release_bucket(this as *mut BasicSlotSet<4>, bucket_index);
                     } else {
                         empty = false;
                     }
@@ -223,18 +229,14 @@ impl SlotSet {
     #[inline]
     pub unsafe fn merge(this: *mut Self, other: *mut Self, buckets: usize) {
         for bucket_index in 0..buckets {
-            let other_bucket = BasicSlotSet::<4>::load_bucket_usize(other as *mut BasicSlotSet<4>, bucket_index);
+            let other_bucket = BasicSlotSet::load_bucket_usize(other as *mut BasicSlotSet<4>, bucket_index);
             if other_bucket.is_null() {
                 continue;
             }
-            let bucket = BasicSlotSet::<4>::load_bucket_usize(this as *mut BasicSlotSet<4>, bucket_index);
+            let bucket = BasicSlotSet::load_bucket_usize(this as *mut BasicSlotSet<4>, bucket_index);
             if bucket.is_null() {
-                BasicSlotSet::<4>::store_bucket_usize(
-                    other as *mut BasicSlotSet<4>,
-                    bucket_index,
-                    std::ptr::null_mut::<BasicSlotSetBucket<4>>(),
-                );
-                BasicSlotSet::<4>::store_bucket_usize(this as *mut BasicSlotSet<4>, bucket_index, other_bucket);
+                BasicSlotSet::store_bucket_usize(other as *mut BasicSlotSet<4>, bucket_index, ptr::null_mut());
+                BasicSlotSet::store_bucket_usize(this as *mut BasicSlotSet<4>, bucket_index, other_bucket);
             } else {
                 for cell_index in 0..CELLS_PER_BUCKET {
                     BasicSlotSetBucket::<4>::set_cell_bits_non_atomic(
@@ -324,11 +326,7 @@ impl TypedSlots {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            vptr: rt::table!(TYPED_SLOTS_VTABLE),
-            head: std::ptr::null_mut::<TypedSlotsChunk>(),
-            tail: std::ptr::null_mut::<TypedSlotsChunk>(),
-        }
+        Self { vptr: rt::table!(TYPED_SLOTS_VTABLE), head: ptr::null_mut(), tail: ptr::null_mut() }
     }
 
     #[inline(always)]
@@ -337,14 +335,10 @@ impl TypedSlots {
 
 impl TypedSlotsChunk {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { next: std::ptr::null_mut::<Self>(), buffer: vector::<TypedSlot, allocator<TypedSlot>>::new() }
-    }
+    pub unsafe fn new() -> Self { Self { next: ptr::null_mut(), buffer: vector::new() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<TypedSlot, allocator<TypedSlot>>::destroy(&raw mut (*this).buffer);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).buffer); }
 }
 
 impl TypedSlots {
@@ -365,7 +359,7 @@ pub struct TypedSlotsVtable {
 
 pub static TYPED_SLOTS_VTABLE: rt::Const<(rt::VTable<TypedSlotsVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedSlotsVtable {
         destroy: TypedSlots::destroy,
         delete: |p0| unsafe {
@@ -426,14 +420,13 @@ impl TypedSlotSet {
         mode: IterationMode,
     ) -> i32 {
         let mut chunk = (*this).base.head;
-        let mut previous: *mut TypedSlotsChunk = std::ptr::null_mut::<TypedSlotsChunk>();
+        let mut previous: *mut TypedSlotsChunk = ptr::null_mut();
         let mut new_count: i32 = 0;
         while !chunk.is_null() {
             let mut empty = true;
-            for slot in rt::each(
-                vector::<TypedSlot, allocator<TypedSlot>>::begin_mut(&raw mut (*chunk).buffer).__i,
-                vector::<TypedSlot, allocator<TypedSlot>>::end_mut(&raw mut (*chunk).buffer).__i,
-            ) {
+            for slot in
+                rt::each(vector::begin_mut(&raw mut (*chunk).buffer).__i, vector::end_mut(&raw mut (*chunk).buffer).__i)
+            {
                 let type_ = <BitField<SlotType, 29, 3>>::decode((*slot).type_and_offset);
                 if !matches!(type_, SlotType::Cleared) {
                     let offset = <BitField<i32, 0, 29>>::decode::<
@@ -480,10 +473,9 @@ impl TypedSlotSet {
         }
         let mut chunk = Self::load_head(this);
         while !chunk.is_null() {
-            for slot in rt::each(
-                vector::<TypedSlot, allocator<TypedSlot>>::begin_mut(&raw mut (*chunk).buffer).__i,
-                vector::<TypedSlot, allocator<TypedSlot>>::end_mut(&raw mut (*chunk).buffer).__i,
-            ) {
+            for slot in
+                rt::each(vector::begin_mut(&raw mut (*chunk).buffer).__i, vector::end_mut(&raw mut (*chunk).buffer).__i)
+            {
                 let type_ = <BitField<SlotType, 29, 3>>::decode((*slot).type_and_offset);
                 if matches!(type_, SlotType::Cleared) {
                     continue;
@@ -492,12 +484,13 @@ impl TypedSlotSet {
                     (*slot).type_and_offset,
                 ) as u32;
                 let mut upper_bound = MapU32U32::upper_bound::<TreeNodeU32U32, ()>(ranges, &raw const offset);
-                if eq_tree_const_iterator::<u32, u32, TreeNodeU32U32>(upper_bound, MapU32U32::begin_2(ranges)) {
+                if eq_tree_const_iterator(upper_bound, MapU32U32::begin_2(ranges)) {
                     continue;
                 }
                 // upper_bounds points to the invalid range after the given slot. Hence,
                 // we have to go to the previous element.
                 MapConstIteratorU32U32::post_dec(&raw mut upper_bound, 0);
+                // DCHECK_LE(upper_bound->first, offset);
                 if (*MapConstIteratorU32U32::arrow(&raw const upper_bound)).second > offset {
                     callback(slot);
                 }
@@ -514,10 +507,7 @@ impl TypedSlotSet {
 
     #[inline]
     pub unsafe fn store_next(this: *mut Self, chunk: *mut TypedSlotsChunk, next: *mut TypedSlotsChunk) {
-        AsAtomicWord::relaxed_store::<*mut TypedSlotsChunk, AsAtomicImplCastHelperPtr<*mut TypedSlotsChunk>>(
-            &raw mut (*chunk).next,
-            next,
-        );
+        AsAtomicWord::relaxed_store::<_, AsAtomicImplCastHelperPtr<*mut TypedSlotsChunk>>(&raw mut (*chunk).next, next);
     }
 
     #[inline]
@@ -527,7 +517,7 @@ impl TypedSlotSet {
 
     #[inline]
     pub unsafe fn store_head(this: *mut Self, chunk: *mut TypedSlotsChunk) {
-        AsAtomicWord::relaxed_store::<*mut TypedSlotsChunk, AsAtomicImplCastHelperPtr<*mut TypedSlotsChunk>>(
+        AsAtomicWord::relaxed_store::<_, AsAtomicImplCastHelperPtr<*mut TypedSlotsChunk>>(
             &raw mut (*this).base.head,
             chunk,
         );
@@ -556,7 +546,7 @@ impl rt::Destroy for TypedSlotSet {
 
 pub static TYPED_SLOT_SET_VTABLE: rt::Const<(rt::VTable<TypedSlotSetVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedSlotSetVtable {
         destroy: TypedSlotSet::destroy,
         delete: |p0| unsafe {
@@ -578,8 +568,8 @@ impl TypedSlots {
             }
             chunk = next;
         }
-        (*this).head = std::ptr::null_mut::<TypedSlotsChunk>();
-        (*this).tail = std::ptr::null_mut::<TypedSlotsChunk>();
+        (*this).head = ptr::null_mut();
+        (*this).tail = ptr::null_mut();
     }
 
     pub unsafe fn insert(this: *mut Self, type_: SlotType, offset: u32) {
@@ -590,7 +580,8 @@ impl TypedSlots {
                 ),
         };
         let chunk = Self::ensure_chunk(this);
-        vector::<TypedSlot, allocator<TypedSlot>>::push_back_copy(&raw mut (*chunk).buffer, slot);
+        // DCHECK_LT(chunk->buffer.size(), chunk->buffer.capacity());
+        vector::push_back_copy(&raw mut (*chunk).buffer, slot);
     }
 
     pub unsafe fn merge(this: *mut Self, other: *mut Self) {
@@ -604,24 +595,20 @@ impl TypedSlots {
             (*(*this).tail).next = (*other).head;
             (*this).tail = (*other).tail;
         }
-        (*other).head = std::ptr::null_mut::<TypedSlotsChunk>();
-        (*other).tail = std::ptr::null_mut::<TypedSlotsChunk>();
+        (*other).head = ptr::null_mut();
+        (*other).tail = ptr::null_mut();
     }
 
     pub unsafe fn ensure_chunk(this: *mut Self) -> *mut TypedSlotsChunk {
         if (*this).head.is_null() {
-            (*this).tail = Self::new_chunk(this, std::ptr::null_mut::<TypedSlotsChunk>(), Self::INITIAL_BUFFER_SIZE);
+            (*this).tail = Self::new_chunk(this, ptr::null_mut(), Self::INITIAL_BUFFER_SIZE);
             (*this).head = (*this).tail;
         }
-        if vector::<TypedSlot, allocator<TypedSlot>>::size(&raw const (*(*this).head).buffer)
-            == vector::<TypedSlot, allocator<TypedSlot>>::capacity(&raw const (*(*this).head).buffer)
-        {
+        if vector::size(&raw const (*(*this).head).buffer) == vector::capacity(&raw const (*(*this).head).buffer) {
             (*this).head = Self::new_chunk(
                 this,
                 (*this).head,
-                Self::next_capacity(vector::<TypedSlot, allocator<TypedSlot>>::capacity(
-                    &raw const (*(*this).head).buffer,
-                )),
+                Self::next_capacity(vector::capacity(&raw const (*(*this).head).buffer)),
             );
         }
         (*this).head
@@ -631,7 +618,8 @@ impl TypedSlots {
         let chunk =
             rt::new_at(rt::operator_new(size_of::<TypedSlotsChunk>()) as *mut TypedSlotsChunk, TypedSlotsChunk::new());
         (*chunk).next = next;
-        vector::<TypedSlot, allocator<TypedSlot>>::reserve(&raw mut (*chunk).buffer, capacity);
+        vector::reserve(&raw mut (*chunk).buffer, capacity);
+        // DCHECK_EQ(chunk->buffer.capacity(), capacity);
         chunk
     }
 }

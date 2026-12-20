@@ -4,9 +4,11 @@
 //
 // From src/runtime/runtime-test-wasm.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_isolate;
-use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferBase, ArrayBufferView};
+use crate::include::v8_array_buffer::{ArrayBufferBase, ArrayBufferView};
 use crate::include::v8_context::Context;
 use crate::include::v8_exception::Exception;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
@@ -14,7 +16,7 @@ use crate::include::v8_maybe::New;
 use crate::include::v8_primitive::{NewStringType, String};
 use crate::include::v8_value::Value;
 use crate::include::v8_wasm::{CompiledWasmModule, WasmModuleObject};
-use crate::lib::atomic::{MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl};
+use crate::lib::atomic::{MEMORY_ORDER_SEQ_CST, __atomic_base};
 use crate::lib::map::WasmCompileControlsMap;
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str};
@@ -79,7 +81,7 @@ use crate::src::objects::property_details::FROZEN;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::Union;
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -87,12 +89,12 @@ use crate::src::runtime::runtime_test::print_indentation;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::trap_handler::handler_outside::get_recovered_trap_count;
 use crate::src::trap_handler::trap_handler::is_trap_handler_enabled;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::wasm::wasm_objects;
 use crate::src::wasm::compilation_hints_generation::{emit_compilation_hints_to_buffer, write_compilation_hints_to_file};
 use crate::src::wasm::function_body_decoder::check_hardware_supports_simd;
 use crate::src::wasm::fuzzing::random_module_generation::{
-    ExportData, WasmModuleGenerationOption, WasmModuleGenerationOptions, generate_random_wasm_module,
+    WasmModuleGenerationOption, WasmModuleGenerationOptions, generate_random_wasm_module,
 };
 use crate::src::wasm::module_compiler::{TransitiveTypeFeedbackProcessor, tier_up_now_for_testing, trigger_tier_up};
 use crate::src::wasm::struct_types::{StructType, StructTypeBase};
@@ -102,8 +104,7 @@ use crate::src::wasm::wasm_code_pointer_table::{WasmCodePointerTable, get_proces
 use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
 use crate::src::wasm::wasm_module::{
-    CallSiteFeedback, FunctionTypeFeedback, LazilyGeneratedNames, ModuleWireBytes, TypeFeedbackStorage, WasmFunction,
-    WasmGlobal, WasmModule,
+    CallSiteFeedback, FunctionTypeFeedback, LazilyGeneratedNames, ModuleWireBytes, TypeFeedbackStorage, WasmModule,
 };
 use crate::src::wasm::wasm_module_builder::ZoneBuffer;
 use crate::src::wasm::wasm_objects::{
@@ -120,6 +121,8 @@ use crate::src::wasm::wasm_tracing::{
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_context_heap_object, src::objects::object_predicates::is_zero};
 
 pub unsafe fn crash_unless_fuzzing(isolate: *mut Isolate) -> TaggedObject {
     check_3!(V8_FLAGS.fuzzing, c"v8_flags.fuzzing");
@@ -162,15 +165,15 @@ pub static G_PER_ISOLATE_WASM_CONTROLS_MUTEX: rt::Global<LazyMutex> = rt::Global
 
 pub unsafe fn is_wasm_compile_allowed(isolate: *mut v8_isolate::Isolate, value: Local<Value>, is_async: bool) -> bool {
     let _guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(G_PER_ISOLATE_WASM_CONTROLS_MUTEX.p())));
-    let ctrls =
-        WasmCompileControlsMap::at_k(get_per_isolate_wasm_controls(), &raw const isolate) as *const WasmCompileControls;
+    // DCHECK_GT(get_per_isolate_wasm_controls()->count(isolate), 0);
+    let ctrls = WasmCompileControlsMap::at_value(get_per_isolate_wasm_controls(), &raw const isolate)
+        as *const WasmCompileControls;
     (is_async && (*ctrls).allow_any_size_for_async)
-        || (Value::is_array_buffer(Local::<Value>::arrow(&raw const value))
-            && ArrayBufferBase::byte_length(
-                Local::<ArrayBuffer>::arrow(&value.as_array_buffer()) as *const ArrayBufferBase
-            ) <= (*ctrls).max_wasm_buffer_size as usize)
-        || (Value::is_array_buffer_view(Local::<Value>::arrow(&raw const value))
-            && ArrayBufferView::byte_length(Local::<ArrayBufferView>::arrow(&value.as_array_buffer_view()))
+        || (Value::is_array_buffer(Local::arrow(&raw const value))
+            && ArrayBufferBase::byte_length(Local::arrow(&value.as_array_buffer()) as *const ArrayBufferBase)
+                <= (*ctrls).max_wasm_buffer_size as usize)
+        || (Value::is_array_buffer_view(Local::arrow(&raw const value))
+            && ArrayBufferView::byte_length(Local::arrow(&value.as_array_buffer_view()))
                 <= (*ctrls).max_wasm_buffer_size as usize)
 }
 
@@ -181,31 +184,32 @@ pub unsafe fn is_wasm_instantiate_allowed(
     is_async: bool,
 ) -> bool {
     let _guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(G_PER_ISOLATE_WASM_CONTROLS_MUTEX.p())));
-    let ctrls =
-        WasmCompileControlsMap::at_k(get_per_isolate_wasm_controls(), &raw const isolate) as *const WasmCompileControls;
+    // DCHECK_GT(get_per_isolate_wasm_controls()->count(isolate), 0);
+    let ctrls = WasmCompileControlsMap::at_value(get_per_isolate_wasm_controls(), &raw const isolate)
+        as *const WasmCompileControls;
     if is_async && (*ctrls).allow_any_size_for_async {
         return true;
     }
-    if !Value::is_wasm_module_object(Local::<Value>::arrow(&raw const module_or_bytes)) {
+    if !Value::is_wasm_module_object(Local::arrow(&raw const module_or_bytes)) {
         return is_wasm_compile_allowed(isolate, module_or_bytes, is_async);
     }
     let module = Local::<WasmModuleObject>::cast(module_or_bytes);
     {
         rt::temp!(t, CompiledWasmModule);
-        WasmModuleObject::get_compiled_module(t.p(), Local::<WasmModuleObject>::arrow(&raw const module));
+        WasmModuleObject::get_compiled_module(t.p(), Local::arrow(&raw const module));
         CompiledWasmModule::get_wire_bytes_ref(t.live()).size() as u32 <= (*ctrls).max_wasm_buffer_size
     }
 }
 
 pub unsafe fn new_range_exception(isolate: *mut v8_isolate::Isolate, message: *const i8) -> Local<Value> {
     Exception::range_error(
-        MaybeLocal::<String>::to_local_checked(&mut String::new_from_one_byte(
+        MaybeLocal::to_local_checked(&mut String::new_from_one_byte(
             isolate,
             message as *const u8,
             NewStringType::Normal,
             -1,
         )),
-        Local::<Value>::new(),
+        Local::new(),
     )
 }
 
@@ -248,6 +252,8 @@ pub unsafe fn runtime_set_wasm_compile_controls(
 ) -> usize {
     // Returns a callable object. The object returns the difference of its two
     // parameters when it is called.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_wasm_compile_controls_impl(args, isolate).base.ptr()
 }
@@ -260,10 +266,9 @@ pub unsafe fn runtime_set_wasm_compile_controls_impl(args: RuntimeArguments, iso
     }
     let v8_isolate = isolate as *mut v8_isolate::Isolate;
     let block_size = args.smi_value_at(0);
-    let allow_async =
-        Boolean::to_bool(cast::<TaggedObject, Tagged<Boolean>, Boolean, Object>(args.index(1)).arrow(), isolate);
+    let allow_async = Boolean::to_bool(cast::<Boolean, Object, _, Tagged<Boolean>>(args.index(1)).arrow(), isolate);
     let _guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(G_PER_ISOLATE_WASM_CONTROLS_MUTEX.p())));
-    let ctrl = WasmCompileControlsMap::index_copy_2(get_per_isolate_wasm_controls(), &raw const v8_isolate);
+    let ctrl = WasmCompileControlsMap::index_copy_3(get_per_isolate_wasm_controls(), &raw const v8_isolate);
     (*ctrl).allow_any_size_for_async = allow_async;
     (*ctrl).max_wasm_buffer_size = block_size as u32;
     v8_isolate::Isolate::set_wasm_module_callback(v8_isolate, Some(wasm_module_override_plain));
@@ -275,6 +280,8 @@ pub unsafe fn runtime_set_wasm_instantiate_controls(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_wasm_instantiate_controls_impl(args, isolate).base.ptr()
 }
@@ -315,6 +322,8 @@ pub unsafe fn runtime_count_unoptimized_wasm_to_js_wrapper(
 ) -> usize {
     // TODO(jkummerow): I think this should just iterate the WasmCodePointerTable
     // directly, not individual dispatch tables.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_count_unoptimized_wasm_to_js_wrapper_impl(args, isolate).base.ptr()
 }
@@ -327,9 +336,8 @@ pub unsafe fn runtime_count_unoptimized_wasm_to_js_wrapper_impl(
     if args.length() != 1 || !is_wasm_instance_object(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let instance_object = cast::<TaggedObject, Tagged<WasmInstanceObject>, WasmInstanceObject, Object>(args.index(0));
-    let trusted_data =
-        WasmInstanceObject::trusted_data(instance_object.arrow(), IsolateForSandbox::new::<Isolate>(isolate));
+    let instance_object = cast::<WasmInstanceObject, Object, _, Tagged<WasmInstanceObject>>(args.index(0));
+    let trusted_data = WasmInstanceObject::trusted_data(instance_object.arrow(), IsolateForSandbox::new(isolate));
     let wrapper_entry = Builtins::EmbeddedEntryOf(builtin::WasmToJsWrapperAsm);
     let mut result: i32 = 0;
     let dispatch_table = WasmTrustedInstanceData::dispatch_table_for_imports(trusted_data.arrow());
@@ -359,15 +367,12 @@ pub unsafe fn runtime_count_unoptimized_wasm_to_js_wrapper_impl(
         {
             continue;
         }
-        let table = trusted_cast::<
-            TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>,
-            Tagged<WasmDispatchTable>,
-            WasmDispatchTable,
-            Union<Smi, TrustedObject>,
-        >(TaggedArrayBaseProtectedFixedArray::get(
-            dispatch_tables.arrow() as *const TaggedArrayBaseProtectedFixedArray,
-            table_index,
-        ));
+        let table = trusted_cast::<WasmDispatchTable, Union<Smi, TrustedObject>, _, Tagged<WasmDispatchTable>>(
+            TaggedArrayBaseProtectedFixedArray::get(
+                dispatch_tables.arrow() as *const TaggedArrayBaseProtectedFixedArray,
+                table_index,
+            ),
+        );
         let table_size = WasmDispatchTable::length(table.arrow());
         for entry_index in 0..table_size {
             let target = WasmDispatchTable::target(table.arrow(), entry_index);
@@ -386,6 +391,8 @@ pub unsafe fn runtime_has_unoptimized_wasm_to_js_wrapper(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_unoptimized_wasm_to_js_wrapper_impl(args, isolate).base.ptr()
 }
@@ -398,9 +405,9 @@ pub unsafe fn runtime_has_unoptimized_wasm_to_js_wrapper_impl(
     if args.length() != 1 || !is_js_function(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let function = cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(args.index(0));
+    let function = cast::<JSFunction, Object, _, Tagged<JSFunction>>(args.index(0));
     let sfi = JSFunction::shared(function.arrow());
-    if !SharedFunctionInfo::has_wasm_function_data(sfi.arrow(), IsolateForSandbox::new::<Isolate>(isolate)) {
+    if !SharedFunctionInfo::has_wasm_function_data(sfi.arrow(), IsolateForSandbox::new(isolate)) {
         return TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), false).base.base);
     }
     let func_data = SharedFunctionInfo::wasm_function_data(sfi.arrow());
@@ -421,6 +428,8 @@ pub unsafe fn runtime_has_unoptimized_wasm_to_js_wrapper_impl(
 }
 
 pub unsafe fn runtime_wasm_trace_enter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_trace_enter_impl(args, isolate).base.ptr()
 }
@@ -428,10 +437,13 @@ pub unsafe fn runtime_wasm_trace_enter(args_length: i32, args_object: *mut usize
 #[inline(always)]
 pub unsafe fn runtime_wasm_trace_enter_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
+    // DCHECK_EQ(0, args.length());
     print_indentation(wasm_stack_size(isolate));
     // Find the caller wasm frame.
     rt::object!(wasm_code_ref_scope = WasmCodeRefScope::construct());
     rt::local!(it = DebuggableStackFrameIterator::construct(isolate));
+    rt::dcheck!(!DebuggableStackFrameIterator::done(it));
+    rt::dcheck!(DebuggableStackFrameIterator::is_wasm(it));
     let frame = WasmFrame::cast(DebuggableStackFrameIterator::frame(it) as *mut StackFrame);
     // Find the function name.
     let func_index = WasmFrame::get_innermost_function_index(frame);
@@ -444,16 +456,18 @@ pub unsafe fn runtime_wasm_trace_enter_impl(args: RuntimeArguments, isolate: *mu
     );
     let name = ModuleWireBytes::get_name_or_null(&raw const wire_bytes, name_ref);
     let code = WasmFrame::wasm_code(frame);
-    print_f(if WasmCode::is_liftoff(code) { rt::literal(b"~\0") } else { rt::literal(b"*\0") } as *const i8, rt::va!());
+    printf(if WasmCode::is_liftoff(code) { rt::literal(b"~\0") } else { rt::literal(b"*\0") } as *const i8, rt::va!());
     if name.empty() {
-        print_f(c"wasm-function[%d] {\n".as_ptr(), rt::va!(func_index));
+        printf(c"wasm-function[%d] {\n".as_ptr(), rt::va!(func_index));
     } else {
-        print_f(c"wasm-function[%d] \"%.*s\" {\n".as_ptr(), rt::va!(func_index, name.length(), name.begin()));
+        printf(c"wasm-function[%d] \"%.*s\" {\n".as_ptr(), rt::va!(func_index, name.length(), name.begin()));
     }
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 pub unsafe fn runtime_wasm_trace_exit(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_trace_exit_impl(args, isolate).base.ptr()
 }
@@ -461,46 +475,48 @@ pub unsafe fn runtime_wasm_trace_exit(args_length: i32, args_object: *mut usize,
 #[inline(always)]
 pub unsafe fn runtime_wasm_trace_exit_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
-    let return_addr_smi = cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(0));
+    // DCHECK_EQ(1, args.length());
+    let return_addr_smi = cast::<Smi, Object, _, TaggedSmi>(args.index(0));
     print_indentation(wasm_stack_size(isolate));
-    print_f(c"}".as_ptr(), rt::va!());
+    printf(c"}".as_ptr(), rt::va!());
     // Find the caller wasm frame.
     rt::object!(wasm_code_ref_scope = WasmCodeRefScope::construct());
     rt::local!(it = DebuggableStackFrameIterator::construct(isolate));
+    rt::dcheck!(!DebuggableStackFrameIterator::done(it));
+    rt::dcheck!(DebuggableStackFrameIterator::is_wasm(it));
     let frame = WasmFrame::cast(DebuggableStackFrameIterator::frame(it) as *mut StackFrame);
     let func_index = WasmFrame::get_innermost_function_index(frame);
     let module = WasmTrustedInstanceData::module(WasmFrame::dyn_trusted_instance_data(frame).arrow());
-    let sig =
-        (*vector::<WasmFunction, allocator<WasmFunction>>::index(&raw const (*module).functions, func_index as usize))
-            .sig;
+    let sig = (*vector::index(&raw const (*module).functions, func_index as usize)).sig;
     let num_returns = FunctionSig::return_count(sig);
     // If we have no returns, we should have passed {Smi::zero()}.
+    rt::dcheck!(!(num_returns == 0) || is_zero(TaggedObject::from_tagged_impl(return_addr_smi.base)));
     if num_returns == 1 {
         let return_type = FunctionSig::get_return(sig, 0);
         match return_type.base.kind() {
             ValueKind::I32 => {
                 let value = read_unaligned_value::<i32>(return_addr_smi.base.ptr());
-                print_f(c" -> %d\n".as_ptr(), rt::va!(value));
+                printf(c" -> %d\n".as_ptr(), rt::va!(value));
             }
             ValueKind::I64 => {
                 let value = read_unaligned_value::<isize>(return_addr_smi.base.ptr());
-                print_f(c" -> %ld\n".as_ptr(), rt::va!(value));
+                printf(c" -> %ld\n".as_ptr(), rt::va!(value));
             }
             ValueKind::F32 => {
                 let value = read_unaligned_value::<f32>(return_addr_smi.base.ptr());
-                print_f(c" -> %f\n".as_ptr(), rt::va!(value as f64));
+                printf(c" -> %f\n".as_ptr(), rt::va!(value as f64));
             }
             ValueKind::F64 => {
                 let value = read_unaligned_value::<f64>(return_addr_smi.base.ptr());
-                print_f(c" -> %f\n".as_ptr(), rt::va!(value));
+                printf(c" -> %f\n".as_ptr(), rt::va!(value));
             }
             _ => {
-                print_f(c" -> Unsupported type\n".as_ptr(), rt::va!());
+                printf(c" -> Unsupported type\n".as_ptr(), rt::va!());
             }
         }
     } else {
         // TODO(wasm) Handle multiple return values.
-        print_f(c"\n".as_ptr(), rt::va!());
+        printf(c"\n".as_ptr(), rt::va!());
     }
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
@@ -515,6 +531,8 @@ pub unsafe fn disallow_wasm_codegen_from_strings_callback_plain(p0: usize, p1: u
 }
 
 pub unsafe fn runtime_disallow_wasm_codegen(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_disallow_wasm_codegen_impl(args, isolate).base.ptr()
 }
@@ -525,7 +543,7 @@ pub unsafe fn runtime_disallow_wasm_codegen_impl(args: RuntimeArguments, isolate
     if args.length() != 1 || !is_boolean(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let flag = Boolean::to_bool(cast::<TaggedObject, Tagged<Boolean>, Boolean, Object>(args.index(0)).arrow(), isolate);
+    let flag = Boolean::to_bool(cast::<Boolean, Object, _, Tagged<Boolean>>(args.index(0)).arrow(), isolate);
     let v8_isolate = isolate as *mut v8_isolate::Isolate;
     v8_isolate::Isolate::set_allow_wasm_code_generation_callback(
         v8_isolate,
@@ -535,6 +553,8 @@ pub unsafe fn runtime_disallow_wasm_codegen_impl(args: RuntimeArguments, isolate
 }
 
 pub unsafe fn runtime_is_wasm_code(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_wasm_code_impl(args, isolate).base.ptr()
 }
@@ -544,8 +564,8 @@ pub unsafe fn runtime_is_wasm_code_impl(args: RuntimeArguments, isolate: *mut Is
     if args.length() != 1 || !is_js_function(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let function = cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(args.index(0));
-    let code = JSFunction::code(function.arrow(), IsolateForSandbox::new::<Isolate>(isolate));
+    let function = cast::<JSFunction, Object, _, Tagged<JSFunction>>(args.index(0));
+    let code = JSFunction::code(function.arrow(), IsolateForSandbox::new(isolate));
     let is_js_to_wasm = matches!(Code::kind(code.arrow()), CodeKind::JS_TO_WASM_FUNCTION)
         || Code::builtin_id(code.arrow()) == builtin::JSToWasmWrapper;
     TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), is_js_to_wasm).base.base)
@@ -556,6 +576,8 @@ pub unsafe fn runtime_is_wasm_trap_handler_enabled(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_wasm_trap_handler_enabled_impl(args, isolate).base.ptr()
 }
@@ -570,6 +592,8 @@ pub unsafe fn runtime_is_wasm_partial_oob_write_noop(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_wasm_partial_oob_write_noop_impl(args, isolate).base.ptr()
 }
@@ -580,7 +604,7 @@ pub unsafe fn runtime_is_wasm_partial_oob_write_noop_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap_mut(isolate), V8_FLAGS.wasm_partial_oob_writes_are_noops.to_bool()).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), V8_FLAGS.wasm_partial_oob_writes_are_noops.to_value()).base.base,
     )
 }
 
@@ -589,6 +613,8 @@ pub unsafe fn runtime_generate_wasm_compilation_hints(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_generate_wasm_compilation_hints_impl(args, isolate).base.ptr()
 }
@@ -598,73 +624,72 @@ pub unsafe fn runtime_generate_wasm_compilation_hints_impl(
     args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
-    if !V8_FLAGS.wasm_generate_compilation_hints.to_bool() && !V8_FLAGS.trace_wasm_generate_compilation_hints.to_bool()
+    if !V8_FLAGS.wasm_generate_compilation_hints.to_value()
+        && !V8_FLAGS.trace_wasm_generate_compilation_hints.to_value()
     {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
     if args.length() != 1 || !is_wasm_instance_object(args.index(0)) {
-        print_f(c"Pass a Wasm instance as the first and only argument!\n".as_ptr(), rt::va!());
+        printf(c"Pass a Wasm instance as the first and only argument!\n".as_ptr(), rt::va!());
         return crash_unless_fuzzing(isolate);
     }
-    let instance = cast::<TaggedObject, Tagged<WasmInstanceObject>, WasmInstanceObject, Object>(args.index(0));
+    let instance = cast::<WasmInstanceObject, Object, _, Tagged<WasmInstanceObject>>(args.index(0));
     let native_module = WasmTrustedInstanceData::native_module(
-        WasmInstanceObject::trusted_data(instance.arrow(), IsolateForSandbox::new::<Isolate>(isolate)).arrow(),
+        WasmInstanceObject::trusted_data(instance.arrow(), IsolateForSandbox::new(isolate)).arrow(),
     );
     let module = NativeModule::module(native_module);
     TransitiveTypeFeedbackProcessor::process_all(
         isolate,
-        WasmInstanceObject::trusted_data(instance.arrow(), IsolateForSandbox::new::<Isolate>(isolate)),
+        WasmInstanceObject::trusted_data(instance.arrow(), IsolateForSandbox::new(isolate)),
     );
-    if V8_FLAGS.trace_wasm_generate_compilation_hints.to_bool() {
+    if V8_FLAGS.trace_wasm_generate_compilation_hints.to_value() {
         let _compilation_hints_mutex_guard =
             rt::scoped(MutexGuard::new(&raw mut (*(module as *mut WasmModule)).compilation_hints_mutex));
         let _mutex = rt::scoped(MutexGuard::new(&raw mut (*(module as *mut WasmModule)).type_feedback.mutex));
         let num_imported_functions = (*module).num_imported_functions as i32;
-        let num_total_functions =
-            vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*module).functions) as i32;
+        let num_total_functions = vector::size(&raw const (*module).functions) as i32;
         for i in num_imported_functions..num_total_functions {
             rt::object!(code_ref_scope = WasmCodeRefScope::construct());
             let code = NativeModule::get_code(native_module, i as u32);
             if !code.is_null() {
                 if !WasmCode::is_liftoff(code) {
-                    print_f(c"You're holding it wrong! Don't call %%GenerateWasmCompilationHints after triggering tier-up!\n".as_ptr(), rt::va!());
+                    printf(c"You're holding it wrong! Don't call %%GenerateWasmCompilationHints after triggering tier-up!\n".as_ptr(), rt::va!());
                     return crash_unless_fuzzing(isolate);
                 }
-                if UnorderedSetU32::contains(&raw const (*(module as *mut WasmModule)).marked_for_tierup, &(i as u32)) {
-                    print_f(c"%d: optimized\n".as_ptr(), rt::va!(i));
+                if UnorderedSetU32::contains_u32(
+                    &raw const (*(module as *mut WasmModule)).marked_for_tierup,
+                    &(i as u32),
+                ) {
+                    printf(c"%d: optimized\n".as_ptr(), rt::va!(i));
                 } else {
-                    print_f(c"%d: compiled\n".as_ptr(), rt::va!(i));
+                    printf(c"%d: compiled\n".as_ptr(), rt::va!(i));
                 }
             } else {
-                print_f(c"%d: uncompiled\n".as_ptr(), rt::va!(i));
+                printf(c"%d: uncompiled\n".as_ptr(), rt::va!(i));
             }
         }
         let feedback = &raw mut (*(module as *mut WasmModule)).type_feedback.feedback_for_function;
         for func_index in num_imported_functions..num_total_functions {
-            print_f(c"%d".as_ptr(), rt::va!(func_index));
-            let it = UnorderedMapFunctionTypeFeedback::find_mut_u32(feedback, &(func_index as u32));
-            if eq::<u32, FunctionTypeFeedback>(it, UnorderedMapFunctionTypeFeedback::end_mut(feedback)) {
-                print_f(c" no feedback\n".as_ptr(), rt::va!());
+            printf(c"%d".as_ptr(), rt::va!(func_index));
+            let it = UnorderedMapFunctionTypeFeedback::find_mut_3(feedback, &(func_index as u32));
+            if eq(it, UnorderedMapFunctionTypeFeedback::end_mut(feedback)) {
+                printf(c" no feedback\n".as_ptr(), rt::va!());
                 continue;
             }
-            print_f(c"\n".as_ptr(), rt::va!());
+            printf(c"\n".as_ptr(), rt::va!());
             let feedback_for_function = &raw mut (*it.arrow()).second;
             let mut num_slot: usize = 0;
-            while num_slot < <UniqueArray<CallSiteFeedback>>::size(&raw const (*feedback_for_function).feedback_vector)
-            {
-                let slot = <UniqueArray<CallSiteFeedback>>::index_2(
-                    &raw const (*feedback_for_function).feedback_vector,
-                    num_slot,
-                );
+            while num_slot < UniqueArray::size(&raw const (*feedback_for_function).feedback_vector) {
+                let slot = UniqueArray::index_2(&raw const (*feedback_for_function).feedback_vector, num_slot);
                 let mut total_count_at_slot: i32 = 0;
                 for call in 0..CallSiteFeedback::num_cases(slot) {
                     total_count_at_slot = total_count_at_slot.wrapping_add(CallSiteFeedback::call_count(slot, call));
                 }
-                print_f(
+                printf(
                     c"  slot %d, offset %d: total relative call count %lf\n".as_ptr(),
                     rt::va!(
                         num_slot as i32,
-                        *vector::<u32, allocator<u32>>::index_mut(
+                        *vector::<u32, allocator<u32>>::index_mut_u32(
                             UnorderedMapU32Vector::index(
                                 &raw mut (*(module as *mut WasmModule)).feedback_slots_to_wire_byte_offsets,
                                 &mut (func_index as u32)
@@ -674,18 +699,18 @@ pub unsafe fn runtime_generate_wasm_compilation_hints_impl(
                         total_count_at_slot as f64 / (*feedback_for_function).num_invocations as f64
                     ),
                 );
-                if *<UniqueArray<u32>>::index(&raw const (*feedback_for_function).call_targets, num_slot)
+                if *UniqueArray::index(&raw const (*feedback_for_function).call_targets, num_slot)
                     != FunctionTypeFeedback::CALL_INDIRECT
-                    && *<UniqueArray<u32>>::index(&raw const (*feedback_for_function).call_targets, num_slot)
+                    && *UniqueArray::index(&raw const (*feedback_for_function).call_targets, num_slot)
                         != FunctionTypeFeedback::CALL_REF
                 {
-                    print_f(c"    direct call to %d\n".as_ptr(), rt::va!(CallSiteFeedback::function_index(slot, 0)));
+                    printf(c"    direct call to %d\n".as_ptr(), rt::va!(CallSiteFeedback::function_index(slot, 0)));
                 } else {
                     let mut call: i32 = 0;
                     while call < CallSiteFeedback::num_cases(slot) {
                         // We floor the percentage so we do not end up with a sum of over
                         // 100.
-                        print_f(
+                        printf(
                             c"    call to %d, percentage %d\n".as_ptr(),
                             rt::va!(
                                 CallSiteFeedback::function_index(slot, call),
@@ -701,7 +726,7 @@ pub unsafe fn runtime_generate_wasm_compilation_hints_impl(
             }
         }
     }
-    if V8_FLAGS.wasm_generate_compilation_hints.to_bool() {
+    if V8_FLAGS.wasm_generate_compilation_hints.to_value() {
         rt::object!(
             zone = Zone::construct(Isolate::allocator(isolate), c"wasm::EmitCompilationHintsToBuffer".as_ptr())
         );
@@ -717,6 +742,8 @@ pub unsafe fn runtime_get_wasm_recovered_trap_count(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_wasm_recovered_trap_count_impl(args, isolate).base.ptr()
 }
@@ -738,6 +765,8 @@ pub unsafe fn runtime_get_wasm_exception_tag_id(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_wasm_exception_tag_id_impl(args, isolate).base.ptr()
 }
@@ -751,28 +780,23 @@ pub unsafe fn runtime_get_wasm_exception_tag_id_impl(args: RuntimeArguments, iso
         || !WasmTrustedInstanceData::has_tags_table(
             WasmInstanceObject::trusted_data(
                 args.at::<WasmInstanceObject>(1).arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
+                IsolateForSandbox::new(isolate),
             )
             .arrow(),
         )
     {
         return crash_unless_fuzzing(isolate);
     }
-    let exception = DirectHandle::<WasmExceptionPackage>::from_handle(args.at::<WasmExceptionPackage>(0));
-    let instance_object = DirectHandle::<WasmInstanceObject>::from_handle(args.at::<WasmInstanceObject>(1));
-    let trusted_data = DirectHandle::<WasmTrustedInstanceData>::with_object(
-        WasmInstanceObject::trusted_data(
-            instance_object.arrow().arrow().arrow(),
-            IsolateForSandbox::new::<Isolate>(isolate),
-        ),
+    let exception = DirectHandle::from_handle(args.at::<WasmExceptionPackage>(0));
+    let instance_object = DirectHandle::from_handle(args.at::<WasmInstanceObject>(1));
+    let trusted_data = DirectHandle::with_object(
+        WasmInstanceObject::trusted_data(instance_object.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
         isolate,
     );
     let tag = WasmExceptionPackage::get_exception_tag(isolate, exception);
     check!(is_wasm_exception_tag(tag.deref_object()), c"IsWasmExceptionTag(*tag)");
-    let tags_table = DirectHandle::<TrustedFixedArray>::with_object(
-        WasmTrustedInstanceData::tags_table(trusted_data.arrow().arrow().arrow()),
-        isolate,
-    );
+    let tags_table =
+        DirectHandle::with_object(WasmTrustedInstanceData::tags_table(trusted_data.arrow().arrow().arrow()), isolate);
     let tags_table_len = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::length(
         tags_table.arrow().arrow().arrow() as *const TrustedFixedArrayBase,
     ));
@@ -796,6 +820,8 @@ pub unsafe fn runtime_get_wasm_exception_values(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_wasm_exception_values_impl(args, isolate).base.ptr()
 }
@@ -806,17 +832,17 @@ pub unsafe fn runtime_get_wasm_exception_values_impl(args: RuntimeArguments, iso
     if args.length() != 1 || !is_wasm_exception_package(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let exception = DirectHandle::<WasmExceptionPackage>::from_handle(args.at::<WasmExceptionPackage>(0));
+    let exception = DirectHandle::from_handle(args.at::<WasmExceptionPackage>(0));
     let values_obj = WasmExceptionPackage::get_exception_values(isolate, exception);
     if !is_fixed_array(values_obj.deref_object()) {
         // Only called with correct input (unless fuzzing).
         return crash_unless_fuzzing(isolate);
     }
-    let values = cast::<DirectHandle<Object>, DirectHandle<FixedArray>, FixedArray, Object>(values_obj);
+    let values = cast::<FixedArray, Object, _, DirectHandle<FixedArray>>(values_obj);
     let values_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
         values.arrow().arrow().arrow() as *const FixedArrayBase
     ));
-    let externalized_values = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+    let externalized_values = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         values_len,
         AllocationType::Young,
@@ -848,6 +874,7 @@ pub unsafe fn runtime_get_wasm_exception_values_impl(args: RuntimeArguments, iso
                 return crash_unless_fuzzing(isolate);
             }
             value = wasm_to_js_object(isolate, value, UnshareStringsMode::UnshareStrings);
+            // DCHECK(is_primitive_heap_object(*value) || is_js_receiver(*value));
         }
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             externalized_values.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -859,7 +886,7 @@ pub unsafe fn runtime_get_wasm_exception_values_impl(args: RuntimeArguments, iso
     TaggedObject::from_tagged_impl(
         Factory::new_js_array_with_elements(
             Isolate::factory(isolate),
-            DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(externalized_values),
+            DirectHandle::from_direct_handle_fixed_array(externalized_values),
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             AllocationType::Young,
         )
@@ -874,6 +901,8 @@ pub unsafe fn runtime_wasm_get_number_of_instances(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_get_number_of_instances_impl(args, isolate).base.ptr()
 }
@@ -883,9 +912,8 @@ pub unsafe fn runtime_wasm_get_number_of_instances_impl(args: RuntimeArguments, 
     if args.length() != 1 || !is_wasm_module_object(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let module_obj = cast::<TaggedObject, Tagged<wasm_objects::WasmModuleObject>, wasm_objects::WasmModuleObject, Object>(
-        args.index(0),
-    );
+    let module_obj =
+        cast::<wasm_objects::WasmModuleObject, Object, _, Tagged<wasm_objects::WasmModuleObject>>(args.index(0));
     let mut instance_count: u32 = 0;
     let weak_instance_list =
         Script::wasm_weak_instance_list(wasm_objects::WasmModuleObject::script(module_obj.arrow()).arrow());
@@ -899,6 +927,8 @@ pub unsafe fn runtime_wasm_get_number_of_instances_impl(args: RuntimeArguments, 
 }
 
 pub unsafe fn runtime_wasm_num_code_spaces(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_num_code_spaces_impl(args, isolate).base.ptr()
 }
@@ -909,25 +939,21 @@ pub unsafe fn runtime_wasm_num_code_spaces_impl(args: RuntimeArguments, isolate:
     if args.length() != 1 || !is_js_object(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let argument = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
+    let argument = DirectHandle::from_handle(args.at::<JSObject>(0));
     let num_spaces: usize = if is_wasm_instance_object_heap_object(argument.deref().base) {
         NativeModule::get_number_of_code_spaces_for_testing(WasmTrustedInstanceData::native_module(
             WasmInstanceObject::trusted_data(
-                cast::<Tagged<JSObject>, Tagged<WasmInstanceObject>, WasmInstanceObject, JSObject>(argument.deref())
-                    .arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
+                cast::<WasmInstanceObject, JSObject, _, Tagged<WasmInstanceObject>>(argument.deref()).arrow(),
+                IsolateForSandbox::new(isolate),
             )
             .arrow(),
         ))
     } else if is_wasm_module_object_heap_object(argument.deref().base) {
-        NativeModule::get_number_of_code_spaces_for_testing(CppGCManagedPtr::<NativeModule>::arrow_mut(
+        NativeModule::get_number_of_code_spaces_for_testing(CppGCManagedPtr::arrow_mut(
             &mut rt::scoped(wasm_objects::WasmModuleObject::native_module(
-                cast::<
-                    Tagged<JSObject>,
-                    Tagged<wasm_objects::WasmModuleObject>,
-                    wasm_objects::WasmModuleObject,
-                    JSObject,
-                >(argument.deref())
+                cast::<wasm_objects::WasmModuleObject, JSObject, _, Tagged<wasm_objects::WasmModuleObject>>(
+                    argument.deref(),
+                )
                 .arrow(),
             ))
             .0,
@@ -941,6 +967,8 @@ pub unsafe fn runtime_wasm_num_code_spaces_impl(args: RuntimeArguments, isolate:
 }
 
 pub unsafe fn runtime_wasm_trace_global(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_trace_global_impl(args, isolate).base.ptr()
 }
@@ -952,14 +980,15 @@ pub unsafe fn runtime_wasm_trace_global_impl(args: RuntimeArguments, isolate: *m
     if args.length() != 1 || !is_smi_object(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let info_addr = cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(0));
+    let info_addr = cast::<Smi, Object, _, TaggedSmi>(args.index(0));
     let info = info_addr.base.ptr() as *mut GlobalTracingInfo;
     rt::object!(wasm_code_ref_scope = WasmCodeRefScope::construct());
     rt::local!(it = DebuggableStackFrameIterator::construct(isolate));
+    rt::dcheck!(!DebuggableStackFrameIterator::done(it));
+    rt::dcheck!(DebuggableStackFrameIterator::is_wasm(it));
     let frame = WasmFrame::cast(DebuggableStackFrameIterator::frame(it) as *mut StackFrame);
     let module = WasmTrustedInstanceData::module(WasmFrame::dyn_trusted_instance_data(frame).arrow());
-    let global =
-        vector::<WasmGlobal, allocator<WasmGlobal>>::index(&raw const (*module).globals, (*info).global_index as usize);
+    let global = vector::index(&raw const (*module).globals, (*info).global_index as usize);
     let tier = WasmCode::tier(WasmFrame::wasm_code(frame));
     let value =
         WasmTrustedInstanceData::get_global_value(WasmFrame::dyn_trusted_instance_data(frame).arrow(), isolate, global);
@@ -981,23 +1010,23 @@ pub unsafe fn runtime_wasm_trace_global_impl(args: RuntimeArguments, isolate: *m
         WasmValue::copy_to(&raw const value, &raw mut trace_entry.value_bytes as *mut u8);
     } else {
         let ref_handle = WasmValue::to_ref(&raw const value);
-        write_unaligned_value::<usize>(
+        write_unaligned_value(
             &raw mut trace_entry.value_bytes as *mut u8 as usize,
             ref_handle.deref_object().base.ptr(),
         );
     }
     let traces = get_wasm_traces_for_testing();
     if (*traces).should_store_trace {
-        GlobalTrace::push_back_copy_6(&raw mut (*traces).global_trace, &raw const trace_entry);
+        GlobalTrace::push_back_copy_5(&raw mut (*traces).global_trace, &raw const trace_entry);
     } else {
         rt::object!(ss = ostringstream::construct());
         print_global_trace_string(&raw const trace_entry, WasmFrame::native_module(frame), ss as *mut ostream);
         print_str(ss as *mut ostream, c"\n".as_ptr());
         {
             rt::temp!(t, string);
-            print_f(
+            printf(
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::c_str_i8({
                     ostringstream::str(t.p(), ss);
                     t.live()
                 })),
@@ -1008,6 +1037,8 @@ pub unsafe fn runtime_wasm_trace_global_impl(args: RuntimeArguments, isolate: *m
 }
 
 pub unsafe fn runtime_wasm_trace_memory(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_trace_memory_impl(args, isolate).base.ptr()
 }
@@ -1017,7 +1048,7 @@ pub unsafe fn runtime_wasm_trace_memory_impl(args: RuntimeArguments, isolate: *m
     if args.length() != 1 || !is_smi_object(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let info_addr = cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(0));
+    let info_addr = cast::<Smi, Object, _, TaggedSmi>(args.index(0));
     let info = info_addr.base.ptr() as *mut MemoryTracingInfo;
     // Find the caller wasm frame.
     rt::object!(wasm_code_ref_scope = WasmCodeRefScope::construct());
@@ -1027,7 +1058,7 @@ pub unsafe fn runtime_wasm_trace_memory_impl(args: RuntimeArguments, isolate: *m
     let frame = WasmFrame::cast(DebuggableStackFrameIterator::frame(it) as *mut StackFrame);
     let tier = WasmCode::tier(WasmFrame::wasm_code(frame));
     let mem_rep = MachineRepresentation::from_raw((*info).mem_rep);
-    let address = (BackingStore::buffer_start(CppGCManagedPtr::<BackingStore>::arrow_mut(
+    let address = (BackingStore::buffer_start(CppGCManagedPtr::arrow_mut(
         &mut rt::scoped(WasmMemoryObject::backing_store(
             WasmTrustedInstanceData::memory_object(
                 WasmFrame::dyn_trusted_instance_data(frame).arrow(),
@@ -1057,16 +1088,16 @@ pub unsafe fn runtime_wasm_trace_memory_impl(args: RuntimeArguments, isolate: *m
     rt::memcpy(&raw mut trace_entry.value_bytes as *mut rt::c_void, address as *mut rt::c_void, mem_rep_size as usize);
     let traces = get_wasm_traces_for_testing();
     if (*traces).should_store_trace {
-        MemoryTrace::push_back_copy_6(&raw mut (*traces).memory_trace, &raw const trace_entry);
+        MemoryTrace::push_back_copy_5(&raw mut (*traces).memory_trace, &raw const trace_entry);
     } else {
         rt::object!(ss = ostringstream::construct());
         print_memory_trace_string(&raw const trace_entry, WasmFrame::native_module(frame), ss as *mut ostream);
         print_str(ss as *mut ostream, c"\n".as_ptr());
         {
             rt::temp!(t, string);
-            print_f(
+            printf(
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::c_str_i8({
                     ostringstream::str(t.p(), ss);
                     t.live()
                 })),
@@ -1077,20 +1108,24 @@ pub unsafe fn runtime_wasm_trace_memory_impl(args: RuntimeArguments, isolate: *m
 }
 
 pub unsafe fn runtime_wasm_tier_up_function(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_tier_up_function_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_wasm_tier_up_function_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
-    if V8_FLAGS.wasm_generate_compilation_hints.to_bool() || V8_FLAGS.trace_wasm_generate_compilation_hints.to_bool() {
+    // DCHECK(!v8_flags.wasm_jitless);
+    if V8_FLAGS.wasm_generate_compilation_hints.to_value() || V8_FLAGS.trace_wasm_generate_compilation_hints.to_value()
+    {
         // These flags expect functions to remain compiled with Liftoff.
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
     if args.length() != 1 || !WasmExportedFunction::is_wasm_exported_function(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let exp_fun = cast::<TaggedObject, Tagged<WasmExportedFunction>, WasmExportedFunction, Object>(args.index(0));
+    let exp_fun = cast::<WasmExportedFunction, Object, _, Tagged<WasmExportedFunction>>(args.index(0));
     let func_data = SharedFunctionInfo::wasm_exported_function_data(
         JSFunction::shared(exp_fun.arrow() as *const JSFunction).arrow(),
     );
@@ -1099,8 +1134,7 @@ pub unsafe fn runtime_wasm_tier_up_function_impl(args: RuntimeArguments, isolate
     let native_module = WasmTrustedInstanceData::native_module(trusted_data.arrow());
     let module = NativeModule::module(native_module);
     if (func_index as u32) < (*module).num_imported_functions
-        || func_index as u32 as usize
-            >= vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*module).functions)
+        || func_index as u32 as usize >= vector::size(&raw const (*module).functions)
     {
         return crash_unless_fuzzing(isolate);
     }
@@ -1113,6 +1147,8 @@ pub unsafe fn runtime_wasm_trigger_tier_up_for_testing(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_trigger_tier_up_for_testing_impl(args, isolate).base.ptr()
 }
@@ -1122,14 +1158,16 @@ pub unsafe fn runtime_wasm_trigger_tier_up_for_testing_impl(
     args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
-    if V8_FLAGS.wasm_generate_compilation_hints.to_bool() || V8_FLAGS.trace_wasm_generate_compilation_hints.to_bool() {
+    // DCHECK(!v8_flags.wasm_jitless);
+    if V8_FLAGS.wasm_generate_compilation_hints.to_value() || V8_FLAGS.trace_wasm_generate_compilation_hints.to_value()
+    {
         // These flags expect functions to remain compiled with Liftoff.
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
     if args.length() != 1 || !WasmExportedFunction::is_wasm_exported_function(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let exp_fun = cast::<TaggedObject, Tagged<WasmExportedFunction>, WasmExportedFunction, Object>(args.index(0));
+    let exp_fun = cast::<WasmExportedFunction, Object, _, Tagged<WasmExportedFunction>>(args.index(0));
     let func_data = SharedFunctionInfo::wasm_exported_function_data(
         JSFunction::shared(exp_fun.arrow() as *const JSFunction).arrow(),
     );
@@ -1138,8 +1176,7 @@ pub unsafe fn runtime_wasm_trigger_tier_up_for_testing_impl(
     let native_module = WasmTrustedInstanceData::native_module(trusted_data.arrow());
     let module = NativeModule::module(native_module);
     if (func_index as u32) < (*module).num_imported_functions
-        || func_index as u32 as usize
-            >= vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*module).functions)
+        || func_index as u32 as usize >= vector::size(&raw const (*module).functions)
     {
         return crash_unless_fuzzing(isolate);
     }
@@ -1152,7 +1189,7 @@ pub unsafe fn create_wasm_object(
     module_bytes: ConstVector<u8>,
     is_struct: bool,
 ) -> TaggedObject {
-    if module_bytes.size() > V8_FLAGS.wasm_max_module_size.to_usize() {
+    if module_bytes.size() > V8_FLAGS.wasm_max_module_size.to_value() {
         return crash_unless_fuzzing(isolate);
     }
     // Create and compile the wasm module.
@@ -1160,8 +1197,8 @@ pub unsafe fn create_wasm_object(
     rt::local!(bytes, UniqueArray<u8, *const u8>);
     {
         rt::temp!(t, UniqueArray<u8>);
-        unique_copy_of::<u8, ConstVector<u8>, ConstVector<u8>>(t.p(), module_bytes);
-        UniqueArray::<u8, *const u8>::construct_2(bytes, t.live());
+        unique_copy_of(t.p(), module_bytes);
+        UniqueArray::construct_2(bytes, t.live());
     }
     let _bytes = rt::guard(bytes);
     let engine = get_wasm_engine();
@@ -1178,16 +1215,17 @@ pub unsafe fn create_wasm_object(
             },
             &raw mut thrower,
             {
-                UniqueArray::<u8, *const u8>::construct(t_2.p(), bytes);
+                UniqueArray::construct(t_2.p(), bytes);
                 t_2.live()
             },
             string_view::new(),
-            MaybeDirectHandle::<Map>::new(),
+            MaybeDirectHandle::new(),
         )
     };
     check!(!ErrorThrower::error(&raw const thrower), c"!thrower.error()");
     let mut module_object = DirectHandle::<wasm_objects::WasmModuleObject>::new();
     if !maybe_module_object.to_handle(&raw mut module_object) {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     // Instantiate the module.
@@ -1196,35 +1234,32 @@ pub unsafe fn create_wasm_object(
         isolate,
         &raw mut thrower,
         module_object,
-        MaybeDirectHandle::<JSReceiver>::from_handle::<JSReceiver>(Handle::<JSReceiver>::null()),
-        MaybeDirectHandle::<Map>::new(),
+        MaybeDirectHandle::from_handle(Handle::<JSReceiver>::null()),
+        MaybeDirectHandle::new(),
     );
     check!(!ErrorThrower::error(&raw const thrower), c"!thrower.error()");
     let mut instance = DirectHandle::<WasmInstanceObject>::new();
     if !maybe_instance.to_handle(&raw mut instance) {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     rt::scoped!(
         CppGCManagedPtr<NativeModule>,
         native_module = wasm_objects::WasmModuleObject::native_module(module_object.arrow().arrow().arrow())
     );
-    let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+    let module = NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module));
     rt::local!(value = WasmValue::construct_from_isize(0x7AADF00DBAADF00D));
     let type_index = ModuleTypeIndex { base: TypeIndex { index: 0 } };
-    let map = cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+    let map = cast::<Map, Object, _, Tagged<Map>>(<TaggedArrayBase<FixedArray, Object>>::get(
         WasmTrustedInstanceData::managed_object_maps(
-            WasmInstanceObject::trusted_data(
-                instance.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
-            )
-            .arrow(),
+            WasmInstanceObject::trusted_data(instance.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)).arrow(),
         )
         .arrow() as *const TaggedArrayBase<FixedArray, Object>,
         type_index.base.index,
     ));
     if is_struct {
         let struct_type = WasmModule::struct_type(module, type_index);
-        let _cmp = cmp_eq_impl_i32_lhs::<u32>(StructTypeBase::field_count(struct_type as *const StructTypeBase), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(StructTypeBase::field_count(struct_type as *const StructTypeBase), 1);
         rt::check!(_cmp, v8_fatal, c"struct_type->field_count() == 1");
         let _cmp = cmp_eq_impl_value_type(StructType::field(struct_type, 0), WASM_I64);
         rt::check!(_cmp, v8_fatal, c"struct_type->field(0) == wasm::kWasmI64");
@@ -1233,7 +1268,7 @@ pub unsafe fn create_wasm_object(
                 Isolate::factory(isolate),
                 struct_type,
                 value,
-                direct_handle_tagged::<Tagged<Map>, Map>(map, isolate),
+                direct_handle_tagged::<Map, Tagged<Map>>(map, isolate),
             )
             .deref()
             .base
@@ -1248,7 +1283,7 @@ pub unsafe fn create_wasm_object(
                 WASM_I64.to_value_type(),
                 1,
                 *value,
-                direct_handle_tagged::<Tagged<Map>, Map>(map, isolate),
+                direct_handle_tagged::<Map, Tagged<Map>>(map, isolate),
                 AllocationType::Young,
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
             )
@@ -1264,12 +1299,12 @@ pub unsafe fn create_wasm_object(
 /// function creates a frozen JS object that should behave the same as a wasm
 /// object within JS.
 pub unsafe fn create_dummy_wasm_look_alike_for_fuzzing(isolate: *mut Isolate) -> TaggedObject {
-    let obj = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(Isolate::factory(isolate)));
+    let obj = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(Isolate::factory(isolate)));
     check!(is_js_receiver_heap_object(obj.deref().base), c"IsJSReceiver(*obj)");
     maybe_return!(
         JSReceiver::set_integrity_level(
             isolate,
-            cast::<DirectHandle<JSObject>, DirectHandle<JSReceiver>, JSReceiver, JSObject>(obj),
+            cast::<JSReceiver, JSObject, _, _>(obj),
             FROZEN,
             ShouldThrow::ThrowOnError
         ),
@@ -1281,6 +1316,8 @@ pub unsafe fn create_dummy_wasm_look_alike_for_fuzzing(isolate: *mut Isolate) ->
 /// Creates a new wasm struct with one i64 (value 0x7AADF00DBAADF00D).
 pub unsafe fn runtime_wasm_struct(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // Creates a new wasm struct with one i64 (value 0x7AADF00DBAADF00D).
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_struct_impl(args, isolate).base.ptr()
 }
@@ -1288,7 +1325,7 @@ pub unsafe fn runtime_wasm_struct(args_length: i32, args_object: *mut usize, iso
 #[inline(always)]
 pub unsafe fn runtime_wasm_struct_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if V8_FLAGS.jitless.to_bool() && !FlagValues::WASM_JITLESS.to_bool() {
+    if V8_FLAGS.jitless.to_value() && !FlagValues::WASM_JITLESS.to_value() {
         return create_dummy_wasm_look_alike_for_fuzzing(isolate);
     }
     // Recreate with:
@@ -1296,7 +1333,7 @@ pub unsafe fn runtime_wasm_struct_impl(args: RuntimeArguments, isolate: *mut Iso
     // let builder = new WasmModuleBuilder();
     // let struct = builder.addStruct([makeField(WASM_I64, false)]);
     // builder.instantiate();
-    create_wasm_object(isolate, vector_of_array_2::<u8, 17>(WASM_MODULE_BYTES.p()), true)
+    create_wasm_object(isolate, vector_of_array_2::<_, 17>(WASM_MODULE_BYTES.p()), true)
 }
 
 /// Recreate with:
@@ -1310,6 +1347,8 @@ pub static WASM_MODULE_BYTES: rt::Const<[u8; 17]> =
 /// Creates a new wasm array of type i64 with one element (0x7AADF00DBAADF00D).
 pub unsafe fn runtime_wasm_array(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // Creates a new wasm array of type i64 with one element (0x7AADF00DBAADF00D).
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_array_impl(args, isolate).base.ptr()
 }
@@ -1317,7 +1356,7 @@ pub unsafe fn runtime_wasm_array(args_length: i32, args_object: *mut usize, isol
 #[inline(always)]
 pub unsafe fn runtime_wasm_array_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if V8_FLAGS.jitless.to_bool() && !FlagValues::WASM_JITLESS.to_bool() {
+    if V8_FLAGS.jitless.to_value() && !FlagValues::WASM_JITLESS.to_value() {
         return create_dummy_wasm_look_alike_for_fuzzing(isolate);
     }
     // Recreate with:
@@ -1325,7 +1364,7 @@ pub unsafe fn runtime_wasm_array_impl(args: RuntimeArguments, isolate: *mut Isol
     // let builder = new WasmModuleBuilder();
     // let array = builder.addArray(WASM_I64, false);
     // builder.instantiate();
-    create_wasm_object(isolate, vector_of_array_2::<u8, 16>(RUNTIME_WASM_ARRAY_IMPL_WASM_MODULE_BYTES.p()), false)
+    create_wasm_object(isolate, vector_of_array_2::<_, 16>(RUNTIME_WASM_ARRAY_IMPL_WASM_MODULE_BYTES.p()), false)
 }
 
 /// Recreate with:
@@ -1337,6 +1376,8 @@ pub static RUNTIME_WASM_ARRAY_IMPL_WASM_MODULE_BYTES: rt::Const<[u8; 16]> =
     rt::Const::new([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 6, 1, 0x50, 0, 0x5e, 0x7e, 0]);
 
 pub unsafe fn runtime_wasm_enter_debugging(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_enter_debugging_impl(args, isolate).base.ptr()
 }
@@ -1348,6 +1389,8 @@ pub unsafe fn runtime_wasm_enter_debugging_impl(args: RuntimeArguments, isolate:
 }
 
 pub unsafe fn runtime_wasm_leave_debugging(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_leave_debugging_impl(args, isolate).base.ptr()
 }
@@ -1363,6 +1406,8 @@ pub unsafe fn runtime_is_wasm_debug_function(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_wasm_debug_function_impl(args, isolate).base.ptr()
 }
@@ -1372,7 +1417,7 @@ pub unsafe fn runtime_is_wasm_debug_function_impl(args: RuntimeArguments, isolat
     if args.length() != 1 || !WasmExportedFunction::is_wasm_exported_function(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let exp_fun = cast::<TaggedObject, Tagged<WasmExportedFunction>, WasmExportedFunction, Object>(args.index(0));
+    let exp_fun = cast::<WasmExportedFunction, Object, _, Tagged<WasmExportedFunction>>(args.index(0));
     let data = SharedFunctionInfo::wasm_exported_function_data(
         JSFunction::shared(exp_fun.arrow() as *const JSFunction).arrow(),
     );
@@ -1381,7 +1426,7 @@ pub unsafe fn runtime_is_wasm_debug_function_impl(args: RuntimeArguments, isolat
     let module = NativeModule::module(native_module);
     let func_index = WasmExportedFunctionData::function_index(data.arrow()) as u32;
     if func_index < (*module).num_imported_functions
-        || func_index as usize >= vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*module).functions)
+        || func_index as usize >= vector::size(&raw const (*module).functions)
     {
         return crash_unless_fuzzing(isolate);
     }
@@ -1400,6 +1445,8 @@ pub unsafe fn runtime_is_wasm_debug_function_impl(args: RuntimeArguments, isolat
 }
 
 pub unsafe fn runtime_is_liftoff_function(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_liftoff_function_impl(args, isolate).base.ptr()
 }
@@ -1409,7 +1456,7 @@ pub unsafe fn runtime_is_liftoff_function_impl(args: RuntimeArguments, isolate: 
     if args.length() != 1 || !WasmExportedFunction::is_wasm_exported_function(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let exp_fun = cast::<TaggedObject, Tagged<WasmExportedFunction>, WasmExportedFunction, Object>(args.index(0));
+    let exp_fun = cast::<WasmExportedFunction, Object, _, Tagged<WasmExportedFunction>>(args.index(0));
     let data = SharedFunctionInfo::wasm_exported_function_data(
         JSFunction::shared(exp_fun.arrow() as *const JSFunction).arrow(),
     );
@@ -1418,7 +1465,7 @@ pub unsafe fn runtime_is_liftoff_function_impl(args: RuntimeArguments, isolate: 
     let module = NativeModule::module(native_module);
     let func_index = WasmExportedFunctionData::function_index(data.arrow()) as u32;
     if func_index < (*module).num_imported_functions
-        || func_index as usize >= vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*module).functions)
+        || func_index as usize >= vector::size(&raw const (*module).functions)
     {
         return crash_unless_fuzzing(isolate);
     }
@@ -1430,6 +1477,8 @@ pub unsafe fn runtime_is_liftoff_function_impl(args: RuntimeArguments, isolate: 
 }
 
 pub unsafe fn runtime_is_turbo_fan_function(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_turbo_fan_function_impl(args, isolate).base.ptr()
 }
@@ -1439,7 +1488,7 @@ pub unsafe fn runtime_is_turbo_fan_function_impl(args: RuntimeArguments, isolate
     if args.length() != 1 || !WasmExportedFunction::is_wasm_exported_function(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let exp_fun = cast::<TaggedObject, Tagged<WasmExportedFunction>, WasmExportedFunction, Object>(args.index(0));
+    let exp_fun = cast::<WasmExportedFunction, Object, _, Tagged<WasmExportedFunction>>(args.index(0));
     let data = SharedFunctionInfo::wasm_exported_function_data(
         JSFunction::shared(exp_fun.arrow() as *const JSFunction).arrow(),
     );
@@ -1448,7 +1497,7 @@ pub unsafe fn runtime_is_turbo_fan_function_impl(args: RuntimeArguments, isolate
     let module = NativeModule::module(native_module);
     let func_index = WasmExportedFunctionData::function_index(data.arrow()) as u32;
     if func_index < (*module).num_imported_functions
-        || func_index as usize >= vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*module).functions)
+        || func_index as usize >= vector::size(&raw const (*module).functions)
     {
         return crash_unless_fuzzing(isolate);
     }
@@ -1464,6 +1513,8 @@ pub unsafe fn runtime_is_uncompiled_wasm_function(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_uncompiled_wasm_function_impl(args, isolate).base.ptr()
 }
@@ -1473,7 +1524,7 @@ pub unsafe fn runtime_is_uncompiled_wasm_function_impl(args: RuntimeArguments, i
     if args.length() != 1 || !WasmExportedFunction::is_wasm_exported_function(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let exp_fun = cast::<TaggedObject, Tagged<WasmExportedFunction>, WasmExportedFunction, Object>(args.index(0));
+    let exp_fun = cast::<WasmExportedFunction, Object, _, Tagged<WasmExportedFunction>>(args.index(0));
     let data = SharedFunctionInfo::wasm_exported_function_data(
         JSFunction::shared(exp_fun.arrow() as *const JSFunction).arrow(),
     );
@@ -1482,7 +1533,7 @@ pub unsafe fn runtime_is_uncompiled_wasm_function_impl(args: RuntimeArguments, i
     let module = NativeModule::module(native_module);
     let func_index = WasmExportedFunctionData::function_index(data.arrow()) as u32;
     if func_index < (*module).num_imported_functions
-        || func_index as usize >= vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*module).functions)
+        || func_index as usize >= vector::size(&raw const (*module).functions)
     {
         return crash_unless_fuzzing(isolate);
     }
@@ -1496,6 +1547,8 @@ pub unsafe fn runtime_freeze_wasm_lazy_compilation(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_freeze_wasm_lazy_compilation_impl(args, isolate).base.ptr()
 }
@@ -1503,9 +1556,11 @@ pub unsafe fn runtime_freeze_wasm_lazy_compilation(
 #[inline(always)]
 pub unsafe fn runtime_freeze_wasm_lazy_compilation_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
-    let instance_object = cast::<TaggedObject, Tagged<WasmInstanceObject>, WasmInstanceObject, Object>(args.index(0));
+    // DCHECK_EQ(args.length(), 1);
+    // DCHECK(is_wasm_instance_object(args[0]));
+    let instance_object = cast::<WasmInstanceObject, Object, _, Tagged<WasmInstanceObject>>(args.index(0));
     NativeModule::set_lazy_compile_frozen(
-        CppGCManagedPtr::<NativeModule>::arrow_mut(
+        CppGCManagedPtr::arrow_mut(
             &mut rt::scoped(wasm_objects::WasmModuleObject::native_module(
                 WasmInstanceObject::module_object(instance_object.arrow()).arrow(),
             ))
@@ -1517,13 +1572,15 @@ pub unsafe fn runtime_freeze_wasm_lazy_compilation_impl(args: RuntimeArguments, 
 }
 
 pub unsafe fn runtime_flush_liftoff_code(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_flush_liftoff_code_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_flush_liftoff_code_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
-    if !V8_FLAGS.flush_liftoff_code.to_bool() {
+    if !V8_FLAGS.flush_liftoff_code.to_value() {
         return crash_unless_fuzzing(isolate);
     }
     WasmEngine::flush_liftoff_code(get_wasm_engine());
@@ -1531,6 +1588,8 @@ pub unsafe fn runtime_flush_liftoff_code_impl(args: RuntimeArguments, isolate: *
 }
 
 pub unsafe fn runtime_wasm_trigger_code_gc(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_trigger_code_gc_impl(args, isolate).base.ptr()
 }
@@ -1546,6 +1605,8 @@ pub unsafe fn runtime_estimate_current_memory_consumption(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_estimate_current_memory_consumption_impl(args, isolate).base.ptr()
 }
@@ -1567,6 +1628,8 @@ pub unsafe fn runtime_wasm_compiled_export_wrappers_count(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_compiled_export_wrappers_count_impl(args, isolate).base.ptr()
 }
@@ -1576,7 +1639,7 @@ pub unsafe fn runtime_wasm_compiled_export_wrappers_count_impl(
     args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
-    let count = __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+    let count = __atomic_base::load(
         &raw const (*StatsCounter::get_internal_pointer(Counters::wasm_compiled_export_wrapper(Isolate::counters(
             isolate,
         ))))
@@ -1592,6 +1655,8 @@ pub unsafe fn runtime_wasm_deopts_executed_count(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_deopts_executed_count_impl(args, isolate).base.ptr()
 }
@@ -1607,6 +1672,8 @@ pub unsafe fn runtime_wasm_deopts_executed_for_function(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_deopts_executed_for_function_impl(args, isolate).base.ptr()
 }
@@ -1619,7 +1686,7 @@ pub unsafe fn runtime_wasm_deopts_executed_for_function_impl(
     if args.length() != 1 || !WasmExportedFunction::is_wasm_exported_function(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let exp_fun = cast::<TaggedObject, Tagged<WasmExportedFunction>, WasmExportedFunction, Object>(args.index(0));
+    let exp_fun = cast::<WasmExportedFunction, Object, _, Tagged<WasmExportedFunction>>(args.index(0));
     let func_data = SharedFunctionInfo::wasm_exported_function_data(
         JSFunction::shared(exp_fun.arrow() as *const JSFunction).arrow(),
     );
@@ -1628,17 +1695,14 @@ pub unsafe fn runtime_wasm_deopts_executed_for_function_impl(
     ));
     let func_index = WasmExportedFunctionData::function_index(func_data.arrow()) as u32;
     if func_index < (*module).num_imported_functions
-        || func_index as usize >= vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*module).functions)
+        || func_index as usize >= vector::size(&raw const (*module).functions)
     {
         return crash_unless_fuzzing(isolate);
     }
     let feedback = &raw const (*(module as *mut WasmModule)).type_feedback;
     let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*(feedback as *mut TypeFeedbackStorage)).mutex));
     let entry = UnorderedMapU32U32::find(&raw const (*feedback).deopt_count_for_function, &raw const func_index);
-    if eq_hash_const_iterator::<u32, u32>(
-        entry,
-        UnorderedMapU32U32::end(&raw const (*feedback).deopt_count_for_function),
-    ) {
+    if eq_hash_const_iterator(entry, UnorderedMapU32U32::end(&raw const (*feedback).deopt_count_for_function)) {
         return TaggedObject::from_tagged_impl(Smi::from_int(0).base);
     }
     TaggedObject::from_tagged_impl(Smi::from_int((*entry.arrow()).second as i32).base)
@@ -1649,6 +1713,8 @@ pub unsafe fn runtime_wasm_switch_to_the_central_stack_count(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_switch_to_the_central_stack_count_impl(args, isolate).base.ptr()
 }
@@ -1667,6 +1733,8 @@ pub unsafe fn runtime_check_is_on_central_stack(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_check_is_on_central_stack_impl(args, isolate).base.ptr()
 }
@@ -1689,6 +1757,8 @@ pub unsafe fn runtime_build_ref_type_bitfield(
 ) -> usize {
     // Takes a type index, creates a ValueType for (ref $index) and returns its
     // raw bit field. Useful for sandbox tests.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_build_ref_type_bitfield_impl(args, isolate).base.ptr()
 }
@@ -1702,14 +1772,14 @@ pub unsafe fn runtime_build_ref_type_bitfield_impl(args: RuntimeArguments, isola
     // DCHECK in base::BitField::encode().
     let type_index = ModuleTypeIndex {
         base: TypeIndex {
-            index: cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(0)).value() as u32
+            index: cast::<Smi, Object, _, TaggedSmi>(args.index(0)).value() as u32
                 & RUNTIME_BUILD_REF_TYPE_BITFIELD_IMPL_MASK,
         },
     };
     let module = WasmTrustedInstanceData::module(
         WasmInstanceObject::trusted_data(
-            cast::<TaggedObject, Tagged<WasmInstanceObject>, WasmInstanceObject, Object>(args.index(1)).arrow(),
-            IsolateForSandbox::new::<Isolate>(isolate),
+            cast::<WasmInstanceObject, Object, _, Tagged<WasmInstanceObject>>(args.index(1)).arrow(),
+            IsolateForSandbox::new(isolate),
         )
         .arrow(),
     );
@@ -1740,13 +1810,15 @@ pub unsafe fn runtime_wasm_generate_random_module(
     // builds (to save binary size). Hence also skip the runtime function in
     // official builds.
 
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wasm_generate_random_module_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_wasm_generate_random_module_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
-    if V8_FLAGS.jitless.to_bool() {
+    if V8_FLAGS.jitless.to_value() {
         return crash_unless_fuzzing(isolate);
     }
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1756,10 +1828,10 @@ pub unsafe fn runtime_wasm_generate_random_module_impl(args: RuntimeArguments, i
     let add_input_bytes = {
         let input_bytes = &raw mut input_bytes;
         move |bytes: *mut rt::c_void, max_bytes: usize| {
-            let num_bytes = max_input_bytes.wrapping_sub(ZoneVector::<u8>::size(input_bytes)).min(max_bytes);
-            ZoneVector::<u8>::resize(input_bytes, ZoneVector::<u8>::size(input_bytes).wrapping_add(num_bytes));
+            let num_bytes = max_input_bytes.wrapping_sub(ZoneVector::size(input_bytes)).min(max_bytes);
+            ZoneVector::<u8>::resize_u8(input_bytes, ZoneVector::size(input_bytes).wrapping_add(num_bytes));
             rt::memcpy(
-                ZoneVector::<u8>::end_mut(input_bytes).offset((num_bytes as isize).wrapping_neg()) as *mut rt::c_void,
+                ZoneVector::end_mut(input_bytes).offset((num_bytes as isize).wrapping_neg()) as *mut rt::c_void,
                 bytes,
                 num_bytes,
             );
@@ -1772,33 +1844,32 @@ pub unsafe fn runtime_wasm_generate_random_module_impl(args: RuntimeArguments, i
             Isolate::random_number_generator(isolate),
             max_input_bytes as i32,
         ));
-        ZoneVector::<u8>::resize(&raw mut input_bytes, num_bytes as usize);
+        ZoneVector::<u8>::resize_u8(&raw mut input_bytes, num_bytes as usize);
         RandomNumberGenerator::next_bytes(
             Isolate::random_number_generator(isolate),
-            ZoneVector::<u8>::data_mut(&raw mut input_bytes) as *mut rt::c_void,
+            ZoneVector::data_mut(&raw mut input_bytes) as *mut rt::c_void,
             num_bytes as usize,
         );
     } else {
         for i in 0..args.length() {
             if is_js_typed_array(args.index(i)) {
-                let typed_array = cast::<TaggedObject, Tagged<JSTypedArray>, JSTypedArray, Object>(args.index(i));
+                let typed_array = cast::<JSTypedArray, Object, _, Tagged<JSTypedArray>>(args.index(i));
                 add_input_bytes(
                     JSTypedArray::data_ptr(typed_array.arrow()),
                     JSTypedArray::get_byte_length(typed_array.arrow()),
                 );
             } else if is_js_array_buffer(args.index(i)) {
-                let array_buffer = cast::<TaggedObject, Tagged<JSArrayBuffer>, JSArrayBuffer, Object>(args.index(i));
+                let array_buffer = cast::<JSArrayBuffer, Object, _, Tagged<JSArrayBuffer>>(args.index(i));
                 add_input_bytes(
                     JSArrayBuffer::backing_store(array_buffer.arrow()),
                     JSArrayBuffer::get_byte_length(array_buffer.arrow()),
                 );
             } else if is_smi_object(args.index(i)) {
-                let mut smi_value = cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(i)).value();
+                let mut smi_value = cast::<Smi, Object, _, TaggedSmi>(args.index(i)).value();
                 add_input_bytes(&raw mut smi_value as *mut rt::c_void, INT_SIZE as usize);
             } else if is_heap_number(args.index(i)) {
-                let mut value = HeapNumber::value(
-                    cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(args.index(i)).arrow(),
-                );
+                let mut value =
+                    HeapNumber::value(cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(args.index(i)).arrow());
                 add_input_bytes(&raw mut value as *mut rt::c_void, DOUBLE_SIZE as usize);
             } else {
                 // TODO(14637): Extract bytes from more types.
@@ -1807,25 +1878,23 @@ pub unsafe fn runtime_wasm_generate_random_module_impl(args: RuntimeArguments, i
     }
     // Avoid generating SIMD if the CPU does not support it, or it's disabled via
     // flags. Otherwise, do not limit the generated expressions and types.
-    let all_options = WasmModuleGenerationOptions {
-        base: EnumSet::<WasmModuleGenerationOption, i32> { bits: 3, _of: std::marker::PhantomData },
-    };
-    let no_simd_options = WasmModuleGenerationOptions {
-        base: EnumSet::<WasmModuleGenerationOption, i32> { bits: 2, _of: std::marker::PhantomData },
-    };
+    let all_options =
+        WasmModuleGenerationOptions { base: EnumSet::<WasmModuleGenerationOption, i32> { bits: 3, _of: PhantomData } };
+    let no_simd_options =
+        WasmModuleGenerationOptions { base: EnumSet::<WasmModuleGenerationOption, i32> { bits: 2, _of: PhantomData } };
     let options: WasmModuleGenerationOptions =
         if check_hardware_supports_simd() { all_options } else { no_simd_options };
     let module_bytes = generate_random_wasm_module(
         temporary_zone,
         options,
-        vector_of::<ZoneVector<u8>, u8>(&raw mut input_bytes).to_u8_vector(),
-        std::ptr::null_mut::<vector<ExportData, allocator<ExportData>>>(),
-        std::ptr::null_mut::<vector<ExportData, allocator<ExportData>>>(),
+        vector_of(&raw mut input_bytes).to_vector(),
+        ptr::null_mut(),
+        ptr::null_mut(),
     )
-    .to_u8_vector();
+    .to_vector();
     // Fuzzers can set `--wasm-max-module-size` to small values and then call
     // %WasmGenerateRandomModule() (see https://crbug.com/382816108).
-    if module_bytes.size() > V8_FLAGS.wasm_max_module_size.to_usize() {
+    if module_bytes.size() > V8_FLAGS.wasm_max_module_size.to_value() {
         return crash_unless_fuzzing(isolate);
     }
     rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(isolate, c"WasmGenerateRandomModule".as_ptr()));
@@ -1844,13 +1913,13 @@ pub unsafe fn runtime_wasm_generate_random_module_impl(args: RuntimeArguments, i
             &raw mut thrower,
             {
                 UniqueArray::<u8, *const u8>::construct_2(t_3.p(), {
-                    unique_copy_of::<u8, ConstVector<u8>, ConstVector<u8>>(t_2.p(), module_bytes);
+                    unique_copy_of(t_2.p(), module_bytes);
                     t_2.live()
                 });
                 t_3.live()
             },
             string_view::new(),
-            MaybeDirectHandle::<Map>::new(),
+            MaybeDirectHandle::new(),
         )
     };
     if ErrorThrower::error(&raw const thrower) {

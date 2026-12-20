@@ -178,7 +178,7 @@ impl node_hash_map {
     ///   std::vector<std::pair<int, std::string>> v = {{1, "a"}, {2, "b"}};
     ///   absl::node_hash_map<int, std::string> map8(std::from_range, v);
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: raw_hash_map::<RawHashSetUsize>::new::<true>() } }
+    pub unsafe fn new() -> Self { Self { base: raw_hash_map::new::<true>() } }
 }
 
 impl rt::Destroy for node_hash_map {
@@ -202,13 +202,8 @@ impl NodeHashMapPolicy {
     ) -> *mut pair<pair<usize, *mut Symbol>, SetItem> {
         let mut pair_alloc = *alloc_;
         let res: *mut pair<pair<usize, *mut Symbol>, SetItem> =
-            allocator_traits::<AllocatorUsizePairItem>::allocate_allocator(&raw mut pair_alloc, 1);
-        allocator_traits::<AllocatorUsizePairItem>::construct_allocator_tuple_pair_6::<
-            pair<usize, *mut Symbol>,
-            SetItem,
-            tuple_1_2<*mut pair<usize, *mut Symbol>>,
-            *mut pair<usize, *mut Symbol>,
-        >(pair_alloc, res, args, args_2, args_3);
+            allocator_traits::allocate_allocator(&raw mut pair_alloc, 1);
+        allocator_traits::construct_allocator_tuple_pair_6(pair_alloc, res, args, args_2, args_3);
         res
     }
 
@@ -219,7 +214,7 @@ impl NodeHashMapPolicy {
     ) {
         let mut pair_alloc = *alloc_;
         allocator_traits::<AllocatorUsizePairItem>::destroy_usize(pair_alloc, pair);
-        allocator_traits::<AllocatorUsizePairItem>::deallocate_allocator(&raw mut pair_alloc, pair, 1);
+        allocator_traits::deallocate_allocator(&raw mut pair_alloc, pair, 1);
     }
 
     #[inline]
@@ -227,19 +222,12 @@ impl NodeHashMapPolicy {
         f: *mut EqualElementUsize,
         args: *mut pair<pair<usize, *mut Symbol>, SetItem>,
     ) -> bool {
-        decompose_pair_ref::<EqualElementUsize, pair<usize, *mut Symbol>, SetItem, bool>(f, args)
+        decompose_pair_ref(f, args)
     }
 
     #[inline]
     pub unsafe fn apply_hash(f: *mut HashElementUsize, args: *mut pair<pair<usize, *mut Symbol>, SetItem>) -> usize {
-        decompose_pair::<
-            HashElementUsize,
-            pair<usize, *mut Symbol>,
-            SetItem,
-            usize,
-            *const pair<usize, *mut Symbol>,
-            *mut SetItem,
-        >(f, args)
+        decompose_pair(f, args)
     }
 
     #[inline]

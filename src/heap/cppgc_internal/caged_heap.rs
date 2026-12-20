@@ -4,6 +4,7 @@
 //
 // From src/heap/cppgc-internal/caged-heap.cc, src/heap/cppgc-internal/caged-heap.h
 
+use std::ptr;
 use crate::include::cppgc::internal::api_constants::{
     CAGED_HEAP_DEFAULT_RESERVATION_SIZE, CAGED_HEAP_MAX_RESERVATION_SIZE, CAGED_HEAP_RESERVATION_ALIGNMENT,
 };
@@ -59,11 +60,14 @@ pub static G_HEAP_BASE: rt::Global<usize> = rt::Global::new(0);
 #[cfg(not(feature = "libv8.so"))]
 pub static G_AGE_TABLE_SIZE: rt::Global<usize> = rt::Global::new(0);
 
-pub static CAGED_HEAP_INSTANCE: rt::Global<*mut CagedHeap> = rt::Global::new(std::ptr::null_mut::<CagedHeap>());
+pub static CAGED_HEAP_INSTANCE: rt::Global<*mut CagedHeap> = rt::Global::new(ptr::null_mut());
 
 #[cfg(not(feature = "libv8.so"))]
 impl CagedHeap {
     pub unsafe fn reserve_caged_heap(ret: *mut CagedHeapReservation, platform_allocator: *mut PageAllocator) {
+        rt::dcheck!(
+            0 == rt::rem(CAGED_HEAP_MAX_RESERVATION_SIZE, PageAllocator::allocate_page_size(platform_allocator))
+        );
         // We want compressed pointers to have the most significant bit set to 1.
         // That way, on decompression the bit will be sign-extended. This saves us a
         // branch and 'or' operation during compression.
@@ -73,6 +77,7 @@ impl CagedHeap {
         //
         // TODO(chromium:1325007): Provide API in PageAllocator to left trim
         // allocations and return unused portions of the reservation back to the OS.
+        rt::dcheck!(rt::rem(RESERVATION_ALIGNMENT, PageAllocator::allocate_page_size(platform_allocator)) == 0);
         let mut hint = round_down_usize(
             PageAllocator::get_random_mmap_addr(platform_allocator) as usize,
             RESERVATION_ALIGNMENT as isize,
@@ -101,6 +106,7 @@ impl CagedHeap {
                 (*ret).offset_into_cage_start = 0;
                 return;
             }
+            rt::dcheck!((upper_half & MASKED_OUT_LSB) != 0);
             PageAllocator::free_pages(platform_allocator, lower_half as *mut rt::c_void, USEFUL_RESERVATION_SIZE);
             VirtualMemory::construct(
                 &raw mut (*ret).memory,
@@ -137,7 +143,7 @@ impl CagedHeap {
         }
         FatalOutOfMemoryHandler::call(
             get_global_oom_handler(),
-            &rt::scoped(string::with_s(c"Oilpan: CagedHeap reservation.".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"Oilpan: CagedHeap reservation.".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_338_VALUE.p() }),
         )
     }
@@ -162,7 +168,6 @@ pub const RESERVATION_ALIGNMENT: usize = CAGED_HEAP_RESERVATION_ALIGNMENT;
 
 pub const MASKED_OUT_LSB: usize = 17179869184;
 
-#[cfg(not(feature = "libv8.so"))]
 impl CagedHeap {
     pub unsafe fn initialize_if_needed(platform_allocator: *mut PageAllocator, desired_heap_size: usize) {
         if CAGED_HEAP_GUARD.begin() {
@@ -177,13 +182,13 @@ pub static CAGED_HEAP: rt::Global<LeakyObject<CagedHeap>> = rt::Global::zeroed()
 pub static CAGED_HEAP_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CagedHeap {
+    // DCHECK_NOT_NULL(instance);
     pub unsafe fn instance() -> *mut Self { *CAGED_HEAP_INSTANCE.p() }
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct(this: *mut Self, platform_allocator: *mut PageAllocator, desired_heap_size: usize) {
         Self::reserve_caged_heap(&raw mut (*this).reservation, platform_allocator);
-        (*this).page_bounded_allocator =
-            unique_ptr::<BoundedPageAllocator, default_delete<BoundedPageAllocator>>::new();
+        (*this).page_bounded_allocator = unique_ptr::new();
         let cage_start = (VirtualMemory::address(&raw const (*this).reservation.memory) as *mut u8)
             .add((*this).reservation.offset_into_cage_start) as *mut rt::c_void;
         *G_HEAP_BASE.p() = cage_start as usize;
@@ -191,7 +196,7 @@ impl CagedHeap {
         check!(!CageBaseGlobal::is_set(), c"!CageBaseGlobal::IsSet()");
         CageBaseGlobalUpdater::update_cage_base(*G_HEAP_BASE.p());
         let total_heap_size: usize = rt::clamp(
-            bit_ceil::<usize>(desired_heap_size),
+            bit_ceil(desired_heap_size),
             CAGED_HEAP_DEFAULT_RESERVATION_SIZE,
             CAGED_HEAP_MAX_RESERVATION_SIZE,
         );
@@ -211,7 +216,7 @@ impl CagedHeap {
         let caged_heap_start =
             round_up_usize((cage_start as usize).wrapping_add(offset_to_allocatable_start), PAGE_SIZE as isize);
         let unusable_red_zone_size = caged_heap_start.wrapping_sub(cage_start as usize);
-        unique_ptr::<BoundedPageAllocator, default_delete<BoundedPageAllocator>>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).page_bounded_allocator,
             &mut rt::scoped(make_unique_bounded_page_allocator(
                 platform_allocator,
@@ -245,7 +250,7 @@ impl CagedHeap {
         ) {
             FatalOutOfMemoryHandler::call(
                 get_global_oom_handler(),
-                &rt::scoped(string::with_s(
+                &rt::scoped(string::with_value(
                     c"Oilpan: CagedHeap commit CageHeapLocalData.".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))

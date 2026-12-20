@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc/minor-gc-unittest.cc
 
+use crate::include::cppgc::allocation::make_garbage_collected;
 use crate::include::cppgc::internal::pointer_policies::DijkstraWriteBarrierPolicy;
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::member::BasicMember;
@@ -14,6 +15,8 @@ use crate::opaque::StrongMemberTag;
 use crate::src::heap::cppgc_internal::heap;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{AssertHelper, Test, TestInfo};
 #[cfg(feature = "testing")]
@@ -63,7 +66,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 #[cfg(feature = "unittests")]
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_4;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{cmp_helper_ne_5, expect_eq_2};
 #[cfg(feature = "unittests")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::generate_names;
 #[cfg(feature = "unittests")]
@@ -72,8 +75,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::include::cppgc::allocation;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::allocation::{
-    AdditionalBytes, AllocationDispatcher, CanContainMixins, Construct_2, make_garbage_collected,
-    make_garbage_collected_5, make_garbage_collected_allocation_handle, make_garbage_collected_allocation_handle_2,
+    AdditionalBytes, AllocationDispatcher, CanContainMixins, Construct_2, make_garbage_collected_5,
+    make_garbage_collected_allocation_handle, make_garbage_collected_allocation_handle_2,
     make_garbage_collected_with_additional_bytes_2,
 };
 #[cfg(not(feature = "libv8.so"))]
@@ -89,7 +92,7 @@ use crate::include::cppgc::heap_handle::HeapHandle;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::internal::caged_heap_local_data::{AgeTable, AgeTableAge, CagedHeapLocalData};
 #[cfg(not(feature = "libv8.so"))]
-use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
+use crate::include::cppgc::internal::finalizer_trait::Dtor;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::internal::gc_info::{GCInfoTrait, GcInfo};
 #[cfg(not(feature = "libv8.so"))]
@@ -162,12 +165,7 @@ pub struct SimpleGCedBase {
 #[cfg(feature = "unittests")]
 impl SimpleGCedBase {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            vptr: rt::table!(SIMPLE_G_CED_BASE_VTABLE),
-            next: <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new(),
-        }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(SIMPLE_G_CED_BASE_VTABLE), next: BasicMember::new() } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
@@ -176,7 +174,7 @@ impl SimpleGCedBase {
     }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, v: *mut Visitor) { Visitor::trace::<Self>(v, &raw const (*this).next); }
+    pub unsafe fn trace(this: *const Self, v: *mut Visitor) { Visitor::trace(v, &raw const (*this).next); }
 }
 
 #[cfg(feature = "unittests")]
@@ -191,7 +189,7 @@ pub struct SimpleGCedBaseVtable {
 #[cfg(feature = "unittests")]
 pub static SIMPLE_G_CED_BASE_VTABLE: rt::Const<(rt::VTable<SimpleGCedBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimpleGCedBaseVtable {
         destroy: SimpleGCedBase::destroy,
         delete: |p0| unsafe {
@@ -229,13 +227,13 @@ pub type Small = SimpleGCed<64>;
 rt::forward!(Large as Construct_2: construct(this: *mut Self) = Self::construct);
 
 #[cfg(feature = "unittests")]
-impl<const SIZE: usize> DynDestroy for SimpleGCed<SIZE> {
+impl<const SIZE: usize> Dtor for SimpleGCed<SIZE> {
     #[inline(always)]
-    unsafe fn dyn_destroy(this: *mut Self) { SimpleGCed::<SIZE>::dyn_destroy(this) }
+    unsafe fn dtor(this: *mut Self) { SimpleGCed::<SIZE>::dyn_destroy(this) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(SimpleGCed<16> as allocation::New: new() -> Self = SimpleGCed::<16>::new);
+rt::forward!(SimpleGCed<16> as allocation::New: new() -> Self = Self::new);
 #[cfg(feature = "unittests")]
 rt::forward!(Small as allocation::New: new() -> Self = Self::new);
 
@@ -260,7 +258,7 @@ pub unsafe fn expect_page_young(page: *mut BasePage) {
         rt::scoped!(
             AssertionResultExpectation,
             gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::from_bool(BasePage::contains_young_objects(page)),
+                assertion_result: AssertionResult::from_bool_2(BasePage::contains_young_objects(page)),
                 expected_result: true
             }
         );
@@ -276,7 +274,7 @@ pub unsafe fn expect_page_young(page: *mut BasePage) {
                     TestPartResultType::NonFatalFailure,
                     string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                     65,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -294,7 +292,7 @@ pub unsafe fn expect_page_young(page: *mut BasePage) {
     let age_table = &raw mut (*CagedHeapLocalData::get()).age_table;
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<AgeTableAge, AgeTableAge>(&raw mut gtest_ar, c"AgeTable::Age::kYoung".as_ptr(), c"age_table.GetAgeForRange( CagedHeap::OffsetFromAddress(page.PayloadStart()), CagedHeap::OffsetFromAddress(page.PayloadEnd()))".as_ptr(), &AgeTableAge::Young, &AgeTable::get_age_for_range(age_table, CagedHeap::offset_from_address(BasePage::payload_start_mut(page) as *const rt::c_void), CagedHeap::offset_from_address(BasePage::payload_end_mut(page) as *const rt::c_void)));
+        EqHelper::compare(&raw mut gtest_ar, c"AgeTable::Age::kYoung".as_ptr(), c"age_table.GetAgeForRange( CagedHeap::OffsetFromAddress(page.PayloadStart()), CagedHeap::OffsetFromAddress(page.PayloadEnd()))".as_ptr(), &AgeTableAge::Young, &AgeTable::get_age_for_range(age_table, CagedHeap::offset_from_address(BasePage::payload_start_mut(page) as *const rt::c_void), CagedHeap::offset_from_address(BasePage::payload_end_mut(page) as *const rt::c_void)));
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -321,7 +319,7 @@ pub unsafe fn expect_page_mixed(page: *mut BasePage) {
         rt::scoped!(
             AssertionResultExpectation,
             gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::from_bool(BasePage::contains_young_objects(page)),
+                assertion_result: AssertionResult::from_bool_2(BasePage::contains_young_objects(page)),
                 expected_result: true
             }
         );
@@ -337,7 +335,7 @@ pub unsafe fn expect_page_mixed(page: *mut BasePage) {
                     TestPartResultType::NonFatalFailure,
                     string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                     74,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -355,7 +353,7 @@ pub unsafe fn expect_page_mixed(page: *mut BasePage) {
     let age_table = &raw mut (*CagedHeapLocalData::get()).age_table;
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<AgeTableAge, AgeTableAge>(&raw mut gtest_ar, c"AgeTable::Age::kMixed".as_ptr(), c"age_table.GetAgeForRange( CagedHeap::OffsetFromAddress(page.PayloadStart()), CagedHeap::OffsetFromAddress(page.PayloadEnd()))".as_ptr(), &AgeTableAge::Mixed, &AgeTable::get_age_for_range(age_table, CagedHeap::offset_from_address(BasePage::payload_start_mut(page) as *const rt::c_void), CagedHeap::offset_from_address(BasePage::payload_end_mut(page) as *const rt::c_void)));
+        EqHelper::compare(&raw mut gtest_ar, c"AgeTable::Age::kMixed".as_ptr(), c"age_table.GetAgeForRange( CagedHeap::OffsetFromAddress(page.PayloadStart()), CagedHeap::OffsetFromAddress(page.PayloadEnd()))".as_ptr(), &AgeTableAge::Mixed, &AgeTable::get_age_for_range(age_table, CagedHeap::offset_from_address(BasePage::payload_start_mut(page) as *const rt::c_void), CagedHeap::offset_from_address(BasePage::payload_end_mut(page) as *const rt::c_void)));
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -382,7 +380,7 @@ pub unsafe fn expect_page_old(page: *mut BasePage) {
         rt::scoped!(
             AssertionResultExpectation,
             gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::from_bool(BasePage::contains_young_objects(page)),
+                assertion_result: AssertionResult::from_bool_2(BasePage::contains_young_objects(page)),
                 expected_result: false
             }
         );
@@ -398,7 +396,7 @@ pub unsafe fn expect_page_old(page: *mut BasePage) {
                     TestPartResultType::NonFatalFailure,
                     string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                     83,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -416,7 +414,7 @@ pub unsafe fn expect_page_old(page: *mut BasePage) {
     let age_table = &raw mut (*CagedHeapLocalData::get()).age_table;
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<AgeTableAge, AgeTableAge>(&raw mut gtest_ar, c"AgeTable::Age::kOld".as_ptr(), c"age_table.GetAgeForRange( CagedHeap::OffsetFromAddress(page.PayloadStart()), CagedHeap::OffsetFromAddress(page.PayloadEnd()))".as_ptr(), &AgeTableAge::Old, &AgeTable::get_age_for_range(age_table, CagedHeap::offset_from_address(BasePage::payload_start_mut(page) as *const rt::c_void), CagedHeap::offset_from_address(BasePage::payload_end_mut(page) as *const rt::c_void)));
+        EqHelper::compare(&raw mut gtest_ar, c"AgeTable::Age::kOld".as_ptr(), c"age_table.GetAgeForRange( CagedHeap::OffsetFromAddress(page.PayloadStart()), CagedHeap::OffsetFromAddress(page.PayloadEnd()))".as_ptr(), &AgeTableAge::Old, &AgeTable::get_age_for_range(age_table, CagedHeap::offset_from_address(BasePage::payload_start_mut(page) as *const rt::c_void), CagedHeap::offset_from_address(BasePage::payload_end_mut(page) as *const rt::c_void)));
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -454,7 +452,7 @@ impl RememberedSetExtractor {
     #[inline]
     pub unsafe fn extract(ret: *mut SetVoid, heap: *mut Heap) {
         rt::object!(extractor = Self::construct());
-        HeapVisitor::<Self>::traverse(
+        HeapVisitor::traverse(
             extractor as *mut HeapVisitor<Self>,
             HeapBase::raw_heap_mut(heap::Heap::from_mut(heap) as *mut HeapBase),
         );
@@ -470,16 +468,13 @@ impl RememberedSetExtractor {
         }
         let page_start = page as usize;
         let buckets_size = BasicSlotSet::<4>::buckets_for_size(BasePage::allocated_size(page));
-        BasicSlotSet::<4>::iterate::<
-            { BasicSlotSet::<4>::BITS_PER_BUCKET_LOG2 },
-            { BasicSlotSetAccessMode::ATOMIC as u8 },
-        >(
+        BasicSlotSet::iterate::<{ BasicSlotSetAccessMode::ATOMIC as u8 }, { BasicSlotSet::<4>::BITS_PER_BUCKET_LOG2 }>(
             slot_set as *mut BasicSlotSet<4>,
             page_start,
             0,
             buckets_size,
             move |slot: usize| -> SlotCallbackResult {
-                SetVoid::insert_void(&raw mut (*this).slots, &mut (slot as *mut rt::c_void));
+                SetVoid::insert_move(&raw mut (*this).slots, &mut (slot as *mut rt::c_void));
                 SlotCallbackResult::KEEP_SLOT
             },
             EmptyBucketMode::FREE_EMPTY_BUCKETS,
@@ -606,7 +601,7 @@ pub struct MinorGCTestVtable {
 #[cfg(feature = "unittests")]
 pub static MINOR_GC_TEST_VTABLE: rt::Const<(rt::VTable<MinorGCTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestVtable {
         destroy: MinorGCTest::destroy,
         delete: |p0| unsafe {
@@ -625,7 +620,7 @@ pub static MINOR_GC_TEST_VTABLE: rt::Const<(rt::VTable<MinorGCTestVtable>,)> = r
 #[derive(Clone, Copy)]
 pub struct MinorGCTestForType<SmallOrLarge> {
     pub base: MinorGCTest,
-    pub _of: std::marker::PhantomData<SmallOrLarge>,
+    pub _of: PhantomData<SmallOrLarge>,
 }
 
 #[cfg(feature = "unittests")]
@@ -638,7 +633,7 @@ pub struct MinorGCTestForTypeVtable<SmallOrLarge> {
     pub tear_down: unsafe fn(*mut MinorGCTestForType<SmallOrLarge>),
     pub test_body: unsafe fn(*mut MinorGCTestForType<SmallOrLarge>),
     pub setup: unsafe fn(*mut MinorGCTestForType<SmallOrLarge>) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<SmallOrLarge>,
+    pub _of: PhantomData<SmallOrLarge>,
 }
 
 #[repr(i32)]
@@ -660,7 +655,7 @@ pub unsafe fn run_gc_and_expect_objects_promoted<const N: usize>(
         rt::scoped!(
             AssertionResultExpectation,
             gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::from_bool(
+                assertion_result: AssertionResult::from_bool_2(
                     is_heap_object_young(args as *mut rt::c_void)
                         && (is_heap_object_young(args_2 as *mut rt::c_void)
                             && (is_heap_object_young(args_3 as *mut rt::c_void)
@@ -681,7 +676,7 @@ pub unsafe fn run_gc_and_expect_objects_promoted<const N: usize>(
                     TestPartResultType::NonFatalFailure,
                     string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                     201,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -701,7 +696,7 @@ pub unsafe fn run_gc_and_expect_objects_promoted<const N: usize>(
         rt::scoped!(
             AssertionResultExpectation,
             gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::from_bool(
+                assertion_result: AssertionResult::from_bool_2(
                     is_heap_object_old(args as *mut rt::c_void)
                         && (is_heap_object_old(args_2 as *mut rt::c_void)
                             && (is_heap_object_old(args_3 as *mut rt::c_void)
@@ -722,7 +717,7 @@ pub unsafe fn run_gc_and_expect_objects_promoted<const N: usize>(
                     TestPartResultType::NonFatalFailure,
                     string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                     215,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -757,7 +752,7 @@ impl ExpectRememberedSlotsAdded {
         slots_expected_to_be_remembered: initializer_list<*mut rt::c_void>,
     ) {
         (*this).test = test;
-        SetVoid::construct_with_il(
+        SetVoid::construct_with_il_2(
             &raw mut (*this).slots_expected_to_be_remembered,
             slots_expected_to_be_remembered,
             rt::zeroed!(less<*mut rt::c_void>),
@@ -771,7 +766,7 @@ impl ExpectRememberedSlotsAdded {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(includes::<*mut rt::c_void>(
+                    assertion_result: AssertionResult::from_bool_2(includes(
                         SetVoid::begin_mut(&raw mut (*this).initial_slots),
                         SetVoid::end_mut(&raw mut (*this).initial_slots),
                         SetVoid::begin_mut(&raw mut (*this).slots_expected_to_be_remembered),
@@ -792,7 +787,7 @@ impl ExpectRememberedSlotsAdded {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                         228,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"std::includes(initial_slots_.begin(), initial_slots_.end(), slots_expected_to_be_remembered_.begin(), slots_expected_to_be_remembered_.end())".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -814,7 +809,7 @@ impl ExpectRememberedSlotsAdded {
             let _current_slots = rt::guard(&raw mut current_slots);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"initial_slots_.size() + slots_expected_to_be_remembered_.size()".as_ptr(),
                     c"current_slots.size()".as_ptr(),
@@ -844,7 +839,7 @@ impl ExpectRememberedSlotsAdded {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(includes::<*mut rt::c_void>(
+                        assertion_result: AssertionResult::from_bool_2(includes(
                             SetVoid::begin(&raw const current_slots),
                             SetVoid::end(&raw const current_slots),
                             SetVoid::begin_mut(&raw mut (*this).slots_expected_to_be_remembered),
@@ -865,7 +860,7 @@ impl ExpectRememberedSlotsAdded {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                             237,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"std::includes(current_slots.begin(), current_slots.end(), slots_expected_to_be_remembered_.begin(), slots_expected_to_be_remembered_.end())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                             }),
@@ -904,7 +899,7 @@ impl ExpectRememberedSlotsRemoved {
         slots_expected_to_be_removed: initializer_list<*mut rt::c_void>,
     ) {
         (*this).test = test;
-        SetVoid::construct_with_il(
+        SetVoid::construct_with_il_2(
             &raw mut (*this).slots_expected_to_be_removed,
             slots_expected_to_be_removed,
             rt::zeroed!(less<*mut rt::c_void>),
@@ -913,12 +908,13 @@ impl ExpectRememberedSlotsRemoved {
             &raw mut (*this).initial_slots,
             TestWithHeap::get_heap(test as *const TestWithHeap),
         );
+        // DCHECK_GE(initial_slots.size(), slots_expected_to_be_removed.size());
         // Check that the remembered set does contain specified slots to be removed.
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(includes::<*mut rt::c_void>(
+                    assertion_result: AssertionResult::from_bool_2(includes(
                         SetVoid::begin_mut(&raw mut (*this).initial_slots),
                         SetVoid::end_mut(&raw mut (*this).initial_slots),
                         SetVoid::begin_mut(&raw mut (*this).slots_expected_to_be_removed),
@@ -939,7 +935,7 @@ impl ExpectRememberedSlotsRemoved {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                         257,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"std::includes(initial_slots_.begin(), initial_slots_.end(), slots_expected_to_be_removed_.begin(), slots_expected_to_be_removed_.end())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -961,7 +957,7 @@ impl ExpectRememberedSlotsRemoved {
             let _current_slots = rt::guard(&raw mut current_slots);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"initial_slots_.size() - slots_expected_to_be_removed_.size()".as_ptr(),
                     c"current_slots.size()".as_ptr(),
@@ -991,7 +987,7 @@ impl ExpectRememberedSlotsRemoved {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(includes::<*mut rt::c_void>(
+                        assertion_result: AssertionResult::from_bool_2(includes(
                             SetVoid::begin(&raw const current_slots),
                             SetVoid::end(&raw const current_slots),
                             SetVoid::begin_mut(&raw mut (*this).slots_expected_to_be_removed),
@@ -1012,7 +1008,7 @@ impl ExpectRememberedSlotsRemoved {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                             266,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"std::includes(current_slots.begin(), current_slots.end(), slots_expected_to_be_removed_.begin(), slots_expected_to_be_removed_.end())".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                 t_2.live()
                             }),
@@ -1058,12 +1054,7 @@ impl ExpectNoRememberedSlotsAdded {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, SetVoid);
-                EqHelper::compare_3::<
-                    SetVoid,
-                    *mut rt::c_void,
-                    less<*mut rt::c_void>,
-                    __tree_node<*mut rt::c_void, *mut rt::c_void>,
-                >(
+                EqHelper::compare_6::<_, _, _, __tree_node<*mut rt::c_void, *mut rt::c_void>>(
                     &raw mut gtest_ar,
                     c"initial_remembered_slots_".as_ptr(),
                     c"RememberedSetExtractor::Extract(test_.GetHeap())".as_ptr(),
@@ -1114,7 +1105,7 @@ pub trait MakeGarbageCollected<T>: Sized {
 #[derive(Clone, Copy)]
 pub struct MinorGCTestForTypeMinorCollectionTest<gtest_TypeParam_> {
     pub base: MinorGCTestForType<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -1128,7 +1119,7 @@ impl<const N: usize> MinorGCTestForTypeMinorCollectionTest<SimpleGCed<N>> {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"TestFixture::DestructedObjects()".as_ptr(),
@@ -1156,7 +1147,7 @@ impl<const N: usize> MinorGCTestForTypeMinorCollectionTest<SimpleGCed<N>> {
         MinorGCTest::collect_minor(&raw mut (*this).base.base);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"TestFixture::DestructedObjects()".as_ptr(),
@@ -1189,7 +1180,7 @@ impl<const N: usize> MinorGCTestForTypeMinorCollectionTest<SimpleGCed<N>> {
                         .base_heap_handle
                 )
             );
-            let mut prev: *mut SimpleGCed<N> = std::ptr::null_mut::<SimpleGCed<N>>();
+            let mut prev: *mut SimpleGCed<N> = ptr::null_mut();
             for _ in 0..64usize {
                 let ptr = <*mut AllocationHandle as MakeGarbageCollected<SimpleGCed<N>>>::make_garbage_collected(
                     TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base),
@@ -1204,7 +1195,7 @@ impl<const N: usize> MinorGCTestForTypeMinorCollectionTest<SimpleGCed<N>> {
         MinorGCTest::collect_minor(&raw mut (*this).base.base);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"65u".as_ptr(),
                 c"TestFixture::DestructedObjects()".as_ptr(),
@@ -1247,7 +1238,7 @@ pub unsafe fn start_gtest_minor_gc_test_for_type_minor_collection_registered() {
         >(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -1276,7 +1267,7 @@ pub struct MinorGCTestForTypeMinorCollectionTestVtable<gtest_TypeParam_> {
     pub test_body: unsafe fn(*mut MinorGCTestForTypeMinorCollectionTest<gtest_TypeParam_>),
     pub setup:
         unsafe fn(*mut MinorGCTestForTypeMinorCollectionTest<gtest_TypeParam_>) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -1289,7 +1280,7 @@ pub trait Construct<const N: usize>: Sized {
 #[derive(Clone, Copy)]
 pub struct MinorGCTestForTypeStickyBitsTest<gtest_TypeParam_> {
     pub base: MinorGCTestForType<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -1314,10 +1305,8 @@ impl<const N: usize> MinorGCTestForTypeStickyBitsTest<SimpleGCed<N>> {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_young(
-                        HeapObjectHeader::from_object_mut(
-                            BasicPersistent::<SimpleGCed<N>, StrongPersistentPolicy>::get(p1) as *mut rt::c_void
-                        )
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_young(
+                        HeapObjectHeader::from_object_mut(BasicPersistent::get(p1) as *mut rt::c_void)
                     )),
                     expected_result: false
                 }
@@ -1334,7 +1323,7 @@ impl<const N: usize> MinorGCTestForTypeStickyBitsTest<SimpleGCed<N>> {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                         321,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1354,10 +1343,8 @@ impl<const N: usize> MinorGCTestForTypeStickyBitsTest<SimpleGCed<N>> {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_young(
-                        HeapObjectHeader::from_object_mut(
-                            BasicPersistent::<SimpleGCed<N>, StrongPersistentPolicy>::get(p1) as *mut rt::c_void
-                        )
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_young(
+                        HeapObjectHeader::from_object_mut(BasicPersistent::get(p1) as *mut rt::c_void)
                     )),
                     expected_result: false
                 }
@@ -1374,7 +1361,7 @@ impl<const N: usize> MinorGCTestForTypeStickyBitsTest<SimpleGCed<N>> {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                         323,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1389,33 +1376,12 @@ impl<const N: usize> MinorGCTestForTypeStickyBitsTest<SimpleGCed<N>> {
                 }
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"TestFixture::DestructedObjects()".as_ptr(),
-                &0,
-                &MinorGCTest::destructed_objects(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
-                        324,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_2!(
+            &0,
+            &MinorGCTest::destructed_objects(),
+            c"TestFixture::DestructedObjects()",
+            c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"
+        );
     }
 }
 
@@ -1434,7 +1400,7 @@ pub unsafe fn start_gtest_minor_gc_test_for_type_sticky_bits_registered() {
         >(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -1466,7 +1432,7 @@ pub struct MinorGCTestForTypeStickyBitsTestVtable<gtest_TypeParam_> {
     pub tear_down: unsafe fn(*mut MinorGCTestForTypeStickyBitsTest<gtest_TypeParam_>),
     pub test_body: unsafe fn(*mut MinorGCTestForTypeStickyBitsTest<gtest_TypeParam_>),
     pub setup: unsafe fn(*mut MinorGCTestForTypeStickyBitsTest<gtest_TypeParam_>) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -1474,7 +1440,7 @@ pub struct MinorGCTestForTypeStickyBitsTestVtable<gtest_TypeParam_> {
 #[derive(Clone, Copy)]
 pub struct MinorGCTestForTypeOldObjectIsNotVisitedTest<gtest_TypeParam_> {
     pub base: MinorGCTestForType<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -1497,7 +1463,7 @@ impl<const N: usize> MinorGCTestForTypeOldObjectIsNotVisitedTest<SimpleGCed<N>> 
         MinorGCTest::collect_minor(this as *mut MinorGCTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"TestFixture::DestructedObjects()".as_ptr(),
@@ -1526,10 +1492,8 @@ impl<const N: usize> MinorGCTestForTypeOldObjectIsNotVisitedTest<SimpleGCed<N>> 
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_young(
-                        HeapObjectHeader::from_object_mut(
-                            BasicPersistent::<SimpleGCed<N>, StrongPersistentPolicy>::get(p) as *mut rt::c_void
-                        )
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_young(
+                        HeapObjectHeader::from_object_mut(BasicPersistent::get(p) as *mut rt::c_void)
                     )),
                     expected_result: false
                 }
@@ -1546,7 +1510,7 @@ impl<const N: usize> MinorGCTestForTypeOldObjectIsNotVisitedTest<SimpleGCed<N>> 
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                         333,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1562,11 +1526,11 @@ impl<const N: usize> MinorGCTestForTypeOldObjectIsNotVisitedTest<SimpleGCed<N>> 
             }
         }
         // Check that the old deleted object won't be visited during minor GC.
-        let raw = BasicPersistent::<SimpleGCed<N>, StrongPersistentPolicy>::release(p);
+        let raw = BasicPersistent::release(p);
         MinorGCTest::collect_minor(this as *mut MinorGCTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"TestFixture::DestructedObjects()".as_ptr(),
@@ -1595,7 +1559,7 @@ impl<const N: usize> MinorGCTestForTypeOldObjectIsNotVisitedTest<SimpleGCed<N>> 
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_young(
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_young(
                         HeapObjectHeader::from_object_mut(raw as *mut rt::c_void)
                     )),
                     expected_result: false
@@ -1613,7 +1577,7 @@ impl<const N: usize> MinorGCTestForTypeOldObjectIsNotVisitedTest<SimpleGCed<N>> 
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                         339,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1632,7 +1596,7 @@ impl<const N: usize> MinorGCTestForTypeOldObjectIsNotVisitedTest<SimpleGCed<N>> 
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_free::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_free::<
                         { AccessMode::NonAtomic as u8 },
                     >(
                         HeapObjectHeader::from_object_mut(raw as *mut rt::c_void)
@@ -1652,7 +1616,7 @@ impl<const N: usize> MinorGCTestForTypeOldObjectIsNotVisitedTest<SimpleGCed<N>> 
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                         340,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1671,7 +1635,7 @@ impl<const N: usize> MinorGCTestForTypeOldObjectIsNotVisitedTest<SimpleGCed<N>> 
         MinorGCTest::collect_major(this as *mut MinorGCTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"TestFixture::DestructedObjects()".as_ptr(),
@@ -1714,7 +1678,7 @@ pub unsafe fn start_gtest_minor_gc_test_for_type_old_object_is_not_visited_regis
         >(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -1748,7 +1712,7 @@ pub struct MinorGCTestForTypeOldObjectIsNotVisitedTestVtable<gtest_TypeParam_> {
     pub setup: unsafe fn(
         *mut MinorGCTestForTypeOldObjectIsNotVisitedTest<gtest_TypeParam_>,
     ) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -1774,10 +1738,8 @@ where
         rt::scoped!(
             AssertionResultExpectation,
             gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_young(
-                    HeapObjectHeader::from_object_mut(
-                        BasicPersistent::<SimpleGCed<N>, StrongPersistentPolicy>::get(old) as *mut rt::c_void
-                    )
+                assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_young(
+                    HeapObjectHeader::from_object_mut(BasicPersistent::get(old) as *mut rt::c_void)
                 )),
                 expected_result: false
             }
@@ -1794,7 +1756,7 @@ where
                     TestPartResultType::NonFatalFailure,
                     string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                     352,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1809,7 +1771,7 @@ where
             }
         }
     }
-    let mut young: *mut SimpleGCed<M> = std::ptr::null_mut::<SimpleGCed<M>>();
+    let mut young: *mut SimpleGCed<M> = ptr::null_mut();
     {
         rt::object!(
             no_gc_scope = NoGarbageCollectionScope::construct(
@@ -1830,7 +1792,7 @@ where
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_young(
+                        assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_young(
                             HeapObjectHeader::from_object_mut(young as *mut rt::c_void)
                         )),
                         expected_result: true
@@ -1848,7 +1810,7 @@ where
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                             364,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1901,7 +1863,7 @@ where
     };
     // Issue generational barrier.
     <BasicMember<SimpleGCedBase, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
-        &raw mut (*BasicPersistent::<SimpleGCed<N>, StrongPersistentPolicy>::arrow(old)).next,
+        &raw mut (*BasicPersistent::arrow(old)).next,
         young as *mut SimpleGCedBase,
     );
     let remembered_set_size_after_barrier: usize = {
@@ -1911,7 +1873,7 @@ where
     };
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<usize, usize>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"remembered_set_size_before_barrier + 1u".as_ptr(),
             c"remembered_set_size_after_barrier".as_ptr(),
@@ -1940,7 +1902,7 @@ where
     MinorGCTest::collect_minor(test);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<u32, usize>(
+        EqHelper::compare::<u32, _>(
             &raw mut gtest_ar,
             c"0u".as_ptr(),
             c"MinorGCTest::DestructedObjects()".as_ptr(),
@@ -1972,7 +1934,7 @@ where
                 rt::temp!(t, SetVoid);
                 RememberedSetExtractor::extract(t.p(), TestWithHeap::get_heap(test as *const TestWithHeap));
                 AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SetVoid::empty(t.live())),
+                    assertion_result: AssertionResult::from_bool_2(SetVoid::empty(t.live())),
                     expected_result: true,
                 }
             }
@@ -1989,7 +1951,7 @@ where
                     TestPartResultType::NonFatalFailure,
                     string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                     388,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2009,7 +1971,7 @@ where
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_free::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_free::<
                         { AccessMode::NonAtomic as u8 },
                     >(
                         HeapObjectHeader::from_object_mut(young as *mut rt::c_void)
@@ -2029,7 +1991,7 @@ where
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                         391,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2048,7 +2010,7 @@ where
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_young(
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_young(
                         HeapObjectHeader::from_object_mut(young as *mut rt::c_void)
                     )),
                     expected_result: false
@@ -2066,7 +2028,7 @@ where
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                         392,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2081,15 +2043,13 @@ where
                 }
             }
         }
-        young =
-            <BasicMember<SimpleGCedBase, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(&raw const (*young).next)
-                as *mut SimpleGCed<M>;
+        young = BasicMember::get(&raw const (*young).next) as *mut SimpleGCed<M>;
     }
-    BasicPersistent::<SimpleGCed<N>, StrongPersistentPolicy>::release(old);
+    BasicPersistent::release(old);
     MinorGCTest::collect_major(test);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<u32, usize>(
+        EqHelper::compare::<u32, _>(
             &raw mut gtest_ar,
             c"65u".as_ptr(),
             c"MinorGCTest::DestructedObjects()".as_ptr(),
@@ -2125,7 +2085,7 @@ pub trait InterGenerationalPointerTestValue<Type2>: Sized {
 #[derive(Clone, Copy)]
 pub struct MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTest<gtest_TypeParam_> {
     pub base: MinorGCTestForType<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -2144,7 +2104,7 @@ pub unsafe fn start_gtest_minor_gc_test_for_type_inter_generational_pointer_for_
         >(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -2174,7 +2134,7 @@ pub struct MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTestVtable<
     pub setup: unsafe fn(
         *mut MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTest<gtest_TypeParam_>,
     ) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -2182,7 +2142,7 @@ pub struct MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTestVtable<
 #[derive(Clone, Copy)]
 pub struct MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTest<gtest_TypeParam_> {
     pub base: MinorGCTestForType<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -2202,7 +2162,7 @@ pub unsafe fn start_gtest_minor_gc_test_for_type_inter_generational_pointer_for_
         >(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -2234,7 +2194,7 @@ pub struct MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTestVt
     pub setup: unsafe fn(
         *mut MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTest<gtest_TypeParam_>,
     ) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -2242,7 +2202,7 @@ pub struct MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTestVt
 #[derive(Clone, Copy)]
 pub struct MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTest<gtest_TypeParam_> {
     pub base: MinorGCTestForType<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -2259,7 +2219,7 @@ impl<const N: usize> MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTe
         let mut params = WriteBarrierParams::new();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<WriteBarrierType, WriteBarrierType>(&raw mut gtest_ar, c"subtle::HeapConsistency::WriteBarrierType::kNone".as_ptr(), c"subtle::HeapConsistency::GetWriteBarrierType( reinterpret_cast<void*>(&stack_object.ptr), stack_object.ptr, params)".as_ptr(), &WriteBarrierType::None, &HeapConsistency::get_write_barrier_type_void_void(&raw mut stack_object.ptr as *const rt::c_void, stack_object.ptr as *const rt::c_void, &raw mut params));
+            EqHelper::compare(&raw mut gtest_ar, c"subtle::HeapConsistency::WriteBarrierType::kNone".as_ptr(), c"subtle::HeapConsistency::GetWriteBarrierType( reinterpret_cast<void*>(&stack_object.ptr), stack_object.ptr, params)".as_ptr(), &WriteBarrierType::None, &HeapConsistency::get_write_barrier_type_void_void(&raw mut stack_object.ptr as *const rt::c_void, stack_object.ptr as *const rt::c_void, &raw mut params));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2297,7 +2257,7 @@ pub unsafe fn start_gtest_minor_gc_test_for_type_omit_generational_barrier_for_o
         >(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -2324,7 +2284,7 @@ pub struct TestBodyStackAllocated<gtest_TypeParam_> {
 #[cfg(feature = "unittests")]
 impl<const N: usize> TestBodyStackAllocated<SimpleGCed<N>> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { ptr: std::ptr::null_mut::<SimpleGCed<N>>() } }
+    pub unsafe fn new() -> Self { Self { ptr: ptr::null_mut() } }
 }
 
 #[cfg(feature = "unittests")]
@@ -2339,7 +2299,7 @@ pub struct MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTestVtable<g
     pub setup: unsafe fn(
         *mut MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTest<gtest_TypeParam_>,
     ) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -2347,7 +2307,7 @@ pub struct MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTestVtable<g
 #[derive(Clone, Copy)]
 pub struct MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTest<gtest_TypeParam_> {
     pub base: MinorGCTestForType<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -2372,10 +2332,8 @@ impl<const N: usize> MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTest<S
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_young(
-                        HeapObjectHeader::from_object_mut(
-                            BasicPersistent::<SimpleGCed<N>, StrongPersistentPolicy>::get(old) as *mut rt::c_void
-                        )
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_young(
+                        HeapObjectHeader::from_object_mut(BasicPersistent::get(old) as *mut rt::c_void)
                     )),
                     expected_result: false
                 }
@@ -2392,7 +2350,7 @@ impl<const N: usize> MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTest<S
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                         438,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2411,17 +2369,14 @@ impl<const N: usize> MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTest<S
             rt::object!(unused_ = ExpectNoRememberedSlotsAdded::construct(&raw const (*this).base.base));
             // Try issuing generational barrier for nullptr.
             <BasicMember<SimpleGCedBase, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
-                &raw mut (*BasicPersistent::<SimpleGCed<N>, StrongPersistentPolicy>::arrow(old)).next,
-                std::ptr::null_mut::<SimpleGCedBase>(),
+                &raw mut (*BasicPersistent::arrow(old)).next,
+                ptr::null_mut(),
             );
         }
         {
             rt::object!(unused_ = ExpectNoRememberedSlotsAdded::construct(&raw const (*this).base.base));
             // Try issuing generational barrier for sentinel.
-            <BasicMember<SimpleGCedBase, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_sentinel_pointer(
-                &raw mut (*BasicPersistent::<SimpleGCed<N>, StrongPersistentPolicy>::arrow(old)).next,
-                SENTINEL_POINTER,
-            );
+            BasicMember::assign_sentinel_pointer(&raw mut (*BasicPersistent::arrow(old)).next, SENTINEL_POINTER);
         }
     }
 }
@@ -2442,7 +2397,7 @@ pub unsafe fn start_gtest_minor_gc_test_for_type_omit_generational_barrier_for_s
         >(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -2476,7 +2431,7 @@ pub struct MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTestVtable<gtest
     pub setup: unsafe fn(
         *mut MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTest<gtest_TypeParam_>,
     ) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -2506,15 +2461,14 @@ where
             unused_ = ExpectRememberedSlotsAdded::construct(
                 test,
                 initializer_list::of(&[
-                    <BasicMember<SimpleGCedBase, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get_slot_for_testing(
-                        &raw const (*BasicPersistent::<SimpleGCed<N>, StrongPersistentPolicy>::arrow(old)).next
-                    ) as *mut rt::c_void
+                    BasicMember::get_slot_for_testing(&raw const (*BasicPersistent::arrow(old)).next)
+                        as *mut rt::c_void
                 ])
             )
         );
         // Issue the generational barrier.
         <BasicMember<SimpleGCedBase, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
-            &raw mut (*BasicPersistent::<SimpleGCed<N>, StrongPersistentPolicy>::arrow(old)).next,
+            &raw mut (*BasicPersistent::arrow(old)).next,
             young as *mut SimpleGCedBase,
         );
     }
@@ -2523,15 +2477,14 @@ where
             unused_ = ExpectRememberedSlotsRemoved::construct(
                 test,
                 initializer_list::of(&[
-                    <BasicMember<SimpleGCedBase, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get_slot_for_testing(
-                        &raw const (*BasicPersistent::<SimpleGCed<N>, StrongPersistentPolicy>::arrow(old)).next
-                    ) as *mut rt::c_void
+                    BasicMember::get_slot_for_testing(&raw const (*BasicPersistent::arrow(old)).next)
+                        as *mut rt::c_void
                 ])
             )
         );
         // Release the persistent and free the old object.
-        let old_raw = BasicPersistent::<SimpleGCed<N>, StrongPersistentPolicy>::release(old);
-        free_unreferenced_object::<SimpleGCed<N>>(TestWithHeap::get_heap_handle(test as *const TestWithHeap), old_raw);
+        let old_raw = BasicPersistent::release(old);
+        free_unreferenced_object(TestWithHeap::get_heap_handle(test as *const TestWithHeap), old_raw);
     }
     // Visiting remembered slots must not fail.
     MinorGCTest::collect_minor(test);
@@ -2546,7 +2499,7 @@ pub trait TestRememberedSetInvalidationValue<To>: Sized {
 #[derive(Clone, Copy)]
 pub struct MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTest<gtest_TypeParam_> {
     pub base: MinorGCTestForType<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -2565,7 +2518,7 @@ pub unsafe fn start_gtest_minor_gc_test_for_type_remembered_set_invalidation_on_
         >(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -2595,7 +2548,7 @@ pub struct MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTestVtable<g
     pub setup: unsafe fn(
         *mut MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTest<gtest_TypeParam_>,
     ) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -2619,7 +2572,7 @@ impl MinorGCTestRememberedSetInvalidationOnShrinkTest {
             )
         );
         let get_member = move |i: usize| {
-            (BasicPersistent::<Small, StrongPersistentPolicy>::get(old) as *mut u8)
+            (BasicPersistent::get(old) as *mut u8)
                 .add(size_of::<Small>())
                 .add(i.wrapping_mul(size_of::<BasicMember<Small, StrongMemberTag, DijkstraWriteBarrierPolicy>>()))
                 as *mut BasicMember<Small, StrongMemberTag, DijkstraWriteBarrierPolicy>
@@ -2649,7 +2602,7 @@ impl MinorGCTestRememberedSetInvalidationOnShrinkTest {
         // FIRST_MEMBER_TO_INVALIDATE) times.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"remembered_set_size_before_barrier + (kLastMemberToInvalidate - kFirstMemberToInvalidate)".as_ptr(),
                 c"remembered_set_size_after_barrier".as_ptr(),
@@ -2675,8 +2628,8 @@ impl MinorGCTestRememberedSetInvalidationOnShrinkTest {
             }
         }
         // Shrink the buffer for old object.
-        resize::<Small>(
-            BasicPersistent::<Small, StrongPersistentPolicy>::deref(old),
+        resize(
+            BasicPersistent::deref(old),
             AdditionalBytes::new(
                 (64 * size_of::<BasicMember<Small, StrongMemberTag, DijkstraWriteBarrierPolicy>>() / 2) as u32,
             ),
@@ -2689,7 +2642,7 @@ impl MinorGCTestRememberedSetInvalidationOnShrinkTest {
         // Check that the reference was invalidated.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"remembered_set_size_before_barrier".as_ptr(),
                 c"remembered_set_after_shrink".as_ptr(),
@@ -2725,7 +2678,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 #[cfg(feature = "unittests")]
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RememberedSetInvalidationOnShrink".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 484)).0, get_type_id_minor_gc_test(), SuiteApiResolver::<MinorGCTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 484), SuiteApiResolver::<MinorGCTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 484), UniquePtrMinorGCTestRememberedSetInvalidationOnShrinkTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MinorGCTestRememberedSetInvalidationOnShrinkTest>, UniquePtrMinorGCTestRememberedSetInvalidationOnShrinkTest>(TestFactoryImpl::<MinorGCTestRememberedSetInvalidationOnShrinkTest>::new_minor_gc_test_remembered_set_invalidation_on_shrink_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RememberedSetInvalidationOnShrink".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 484)).0, get_type_id_minor_gc_test(), SuiteApiResolver::<MinorGCTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 484), SuiteApiResolver::<MinorGCTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 484), UniquePtrMinorGCTestRememberedSetInvalidationOnShrinkTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMinorGCTestRememberedSetInvalidationOnShrinkTest>(TestFactoryImpl::<MinorGCTestRememberedSetInvalidationOnShrinkTest>::new_minor_gc_test_remembered_set_invalidation_on_shrink_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2765,7 +2718,7 @@ pub static MINOR_GC_TEST_REMEMBERED_SET_INVALIDATION_ON_SHRINK_TEST_VTABLE: rt::
     rt::VTable<MinorGCTestRememberedSetInvalidationOnShrinkTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestRememberedSetInvalidationOnShrinkTestVtable {
         destroy: MinorGCTestRememberedSetInvalidationOnShrinkTest::destroy,
         delete: |p0| unsafe {
@@ -2785,7 +2738,7 @@ pub struct InlinedObject<Value> {
     pub a: i32,
     pub ref_: BasicMember<Value, StrongMemberTag, DijkstraWriteBarrierPolicy>,
     pub inner: InlinedObjectInner<Value>,
-    pub _of: std::marker::PhantomData<Value>,
+    pub _of: PhantomData<Value>,
 }
 
 #[repr(C)]
@@ -2793,19 +2746,13 @@ pub struct InlinedObject<Value> {
 pub struct InlinedObjectInner<Value> {
     pub d: f64,
     pub ref_: BasicMember<Value, StrongMemberTag, DijkstraWriteBarrierPolicy>,
-    pub _of: std::marker::PhantomData<Value>,
+    pub _of: PhantomData<Value>,
 }
 
 #[cfg(feature = "unittests")]
 impl<const N: usize> InlinedObjectInner<SimpleGCed<N>> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            d: -1.0,
-            ref_: <BasicMember<SimpleGCed<N>, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new(),
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn new() -> Self { Self { d: -1.0, ref_: BasicMember::new(), _of: PhantomData } }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, handle: *mut AllocationHandle)
@@ -2813,7 +2760,7 @@ impl<const N: usize> InlinedObjectInner<SimpleGCed<N>> {
         *mut AllocationHandle: MakeGarbageCollected<SimpleGCed<N>>,
     {
         (*this).d = -1.0;
-        <BasicMember<SimpleGCed<N>, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(
+        BasicMember::construct(
             &raw mut (*this).ref_,
             <*mut AllocationHandle as MakeGarbageCollected<SimpleGCed<N>>>::make_garbage_collected(handle),
         );
@@ -2824,7 +2771,7 @@ impl<const N: usize> InlinedObjectInner<SimpleGCed<N>> {
     where
         TraceTraitImpl<SimpleGCed<N>>: GetTraceDescriptor,
     {
-        Visitor::trace::<SimpleGCed<N>>(v, &raw const (*this).ref_);
+        Visitor::trace(v, &raw const (*this).ref_);
     }
 }
 
@@ -2832,12 +2779,7 @@ impl<const N: usize> InlinedObjectInner<SimpleGCed<N>> {
 impl<const N: usize> InlinedObject<SimpleGCed<N>> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            a: -1,
-            ref_: <BasicMember<SimpleGCed<N>, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new(),
-            inner: InlinedObjectInner::<SimpleGCed<N>>::new(),
-            _of: std::marker::PhantomData,
-        }
+        Self { a: -1, ref_: BasicMember::new(), inner: InlinedObjectInner::new(), _of: PhantomData }
     }
 
     #[inline]
@@ -2846,7 +2788,7 @@ impl<const N: usize> InlinedObject<SimpleGCed<N>> {
         *mut AllocationHandle: MakeGarbageCollected<SimpleGCed<N>>,
     {
         (*this).a = -1;
-        <BasicMember<SimpleGCed<N>, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(
+        BasicMember::construct(
             &raw mut (*this).ref_,
             <*mut AllocationHandle as MakeGarbageCollected<SimpleGCed<N>>>::make_garbage_collected(handle),
         );
@@ -2858,11 +2800,8 @@ impl<const N: usize> InlinedObject<SimpleGCed<N>> {
     where
         TraceTraitImpl<SimpleGCed<N>>: GetTraceDescriptor,
     {
-        Visitor::trace::<SimpleGCed<N>>(v, &raw const (*this).ref_);
-        Visitor::trace_object::<InlinedObjectInner<SimpleGCed<N>>, TraceTraitBase<InlinedObjectInner<SimpleGCed<N>>>>(
-            v,
-            &raw const (*this).inner,
-        );
+        Visitor::trace(v, &raw const (*this).ref_);
+        Visitor::trace_object::<_, TraceTraitBase<InlinedObjectInner<SimpleGCed<N>>>>(v, &raw const (*this).inner);
     }
 }
 
@@ -2891,7 +2830,7 @@ pub struct GCedWithInlinedArray<Value> {
     pub objects: [InlinedObject<Value>; NUM_OBJECTS],
     pub heap_handle: *mut HeapHandle,
     pub alloc_handle: *mut AllocationHandle,
-    pub _of: std::marker::PhantomData<Value>,
+    pub _of: PhantomData<Value>,
 }
 
 #[cfg(feature = "unittests")]
@@ -2912,6 +2851,8 @@ impl<const N: usize> GCedWithInlinedArray<SimpleGCed<N>> {
     where
         *mut AllocationHandle: MakeGarbageCollected<SimpleGCed<N>>,
     {
+        // DCHECK_GT(to, from);
+        // DCHECK_GT(kNumObjects, from);
         while from != to {
             InlinedObject::<SimpleGCed<N>>::construct(
                 (&raw mut (*this).objects as *mut InlinedObject<SimpleGCed<N>>).add(from),
@@ -2931,14 +2872,13 @@ impl<const N: usize> GCedWithInlinedArray<SimpleGCed<N>> {
         TraceTraitImpl<SimpleGCed<N>>: GetTraceDescriptor,
     {
         for object in rt::each_in(&raw const (*this).objects) {
-            Visitor::trace_object::<InlinedObject<SimpleGCed<N>>, TraceTraitBase<InlinedObject<SimpleGCed<N>>>>(
-                v, object,
-            );
+            Visitor::trace_object::<_, TraceTraitBase<InlinedObject<SimpleGCed<N>>>>(v, object);
         }
     }
 
     #[inline]
     pub unsafe fn generational_barrier_for_source_object(this: *mut Self, object: *mut rt::c_void) {
+        // DCHECK(object);
         let mut params = WriteBarrierParams::new();
         let barrier_type =
             HeapConsistency::get_write_barrier_type_void_with_callback(object, &raw mut params, move || {
@@ -2946,7 +2886,7 @@ impl<const N: usize> GCedWithInlinedArray<SimpleGCed<N>> {
             });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<WriteBarrierType, WriteBarrierType>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"HeapConsistency::WriteBarrierType::kGenerational".as_ptr(),
                 c"barrier_type".as_ptr(),
@@ -2985,7 +2925,7 @@ pub trait ConstructGCedWithInlinedArray<const N: usize>: Sized {
 #[derive(Clone, Copy)]
 pub struct MinorGCTestForTypeGenerationalBarrierDeferredTracingTest<gtest_TypeParam_> {
     pub base: MinorGCTestForType<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -2998,17 +2938,15 @@ impl<const N: usize> MinorGCTestForTypeGenerationalBarrierDeferredTracingTest<Si
         SimpleGCed<N>: TestBodyValue_4,
         *mut AllocationHandle: MakeGarbageCollected<SimpleGCed<N>>,
     {
-        rt::object!(BasicPersistent<GCedWithInlinedArray<SimpleGCed<N>>, StrongPersistentPolicy>, array = <BasicPersistent<GCedWithInlinedArray<SimpleGCed<N>>, StrongPersistentPolicy> as ConstructGCedWithInlinedArray<N>>::construct(make_garbage_collected_5::<*mut HeapHandle, *mut AllocationHandle, GCedWithInlinedArray<SimpleGCed<N>>, *mut HeapHandle, *mut AllocationHandle>(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base), TestWithHeap::get_heap_handle(&raw const (*this).base.base.base), TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base)), SourceLocation::current(source_location { __ptr: <SimpleGCed<N> as TestBodyValue_4>::value().p() })));
+        rt::object!(BasicPersistent<GCedWithInlinedArray<SimpleGCed<N>>, StrongPersistentPolicy>, array = <BasicPersistent<GCedWithInlinedArray<SimpleGCed<N>>, StrongPersistentPolicy> as ConstructGCedWithInlinedArray<N>>::construct(make_garbage_collected_5::<GCedWithInlinedArray<SimpleGCed<N>>, _, _, _, _>(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base), TestWithHeap::get_heap_handle(&raw const (*this).base.base.base), TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base)), SourceLocation::current(source_location { __ptr: <SimpleGCed<N> as TestBodyValue_4>::value().p() })));
         MinorGCTest::collect_minor(&raw mut (*this).base.base);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_heap_object_old(BasicPersistent::<
-                        GCedWithInlinedArray<SimpleGCed<N>>,
-                        StrongPersistentPolicy,
-                    >::get(array)
-                        as *mut rt::c_void)),
+                    assertion_result: AssertionResult::from_bool_2(is_heap_object_old(
+                        BasicPersistent::get(array) as *mut rt::c_void
+                    )),
                     expected_result: true
                 }
             );
@@ -3024,7 +2962,7 @@ impl<const N: usize> MinorGCTestForTypeGenerationalBarrierDeferredTracingTest<Si
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                         625,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3044,7 +2982,20 @@ impl<const N: usize> MinorGCTestForTypeGenerationalBarrierDeferredTracingTest<Si
             rt::object!(unused_ = ExpectNoRememberedSlotsAdded::construct(&raw const (*this).base.base));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(&raw mut gtest_ar, c"0u".as_ptr(), c"remembered_objects.count( &HeapObjectHeader::FromObject(array->objects))".as_ptr(), &0, &SetHeapObjectHeader::count::<__lazy_synth_three_way_comparator_2<less<*mut HeapObjectHeader>, *mut HeapObjectHeader>>(remembered_objects, &HeapObjectHeader::from_object_mut(&raw mut (*BasicPersistent::<GCedWithInlinedArray<SimpleGCed<N>>, StrongPersistentPolicy>::arrow(array)).objects as *mut rt::c_void)));
+                EqHelper::compare::<u32, _>(
+                    &raw mut gtest_ar,
+                    c"0u".as_ptr(),
+                    c"remembered_objects.count( &HeapObjectHeader::FromObject(array->objects))".as_ptr(),
+                    &0,
+                    &SetHeapObjectHeader::count::<
+                        __lazy_synth_three_way_comparator_2<less<*mut HeapObjectHeader>, *mut HeapObjectHeader>,
+                    >(
+                        remembered_objects,
+                        &HeapObjectHeader::from_object_mut(
+                            &raw mut (*BasicPersistent::arrow(array)).objects as *mut rt::c_void,
+                        ),
+                    ),
+                );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -3063,14 +3014,23 @@ impl<const N: usize> MinorGCTestForTypeGenerationalBarrierDeferredTracingTest<Si
                     }
                 }
             }
-            GCedWithInlinedArray::<SimpleGCed<N>>::set_in_place_range(
-                BasicPersistent::<GCedWithInlinedArray<SimpleGCed<N>>, StrongPersistentPolicy>::arrow(array),
-                2,
-                4,
-            );
+            GCedWithInlinedArray::<SimpleGCed<N>>::set_in_place_range(BasicPersistent::arrow(array), 2, 4);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(&raw mut gtest_ar, c"1u".as_ptr(), c"remembered_objects.count( &HeapObjectHeader::FromObject(array->objects))".as_ptr(), &1, &SetHeapObjectHeader::count::<__lazy_synth_three_way_comparator_2<less<*mut HeapObjectHeader>, *mut HeapObjectHeader>>(remembered_objects, &HeapObjectHeader::from_object_mut(&raw mut (*BasicPersistent::<GCedWithInlinedArray<SimpleGCed<N>>, StrongPersistentPolicy>::arrow(array)).objects as *mut rt::c_void)));
+                EqHelper::compare::<u32, _>(
+                    &raw mut gtest_ar,
+                    c"1u".as_ptr(),
+                    c"remembered_objects.count( &HeapObjectHeader::FromObject(array->objects))".as_ptr(),
+                    &1,
+                    &SetHeapObjectHeader::count::<
+                        __lazy_synth_three_way_comparator_2<less<*mut HeapObjectHeader>, *mut HeapObjectHeader>,
+                    >(
+                        remembered_objects,
+                        &HeapObjectHeader::from_object_mut(
+                            &raw mut (*BasicPersistent::arrow(array)).objects as *mut rt::c_void,
+                        ),
+                    ),
+                );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -3090,42 +3050,16 @@ impl<const N: usize> MinorGCTestForTypeGenerationalBarrierDeferredTracingTest<Si
                 }
             }
         }
-        run_gc_and_expect_objects_promoted::<N>(
+        run_gc_and_expect_objects_promoted(
             &raw mut (*this).base.base,
-            <BasicMember<SimpleGCed<N>, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(
-                &raw const (*BasicPersistent::<GCedWithInlinedArray<SimpleGCed<N>>, StrongPersistentPolicy>::arrow(
-                    array,
-                ))
-                .objects[2]
-                    .ref_,
-            ),
-            <BasicMember<SimpleGCed<N>, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(
-                &raw const (*BasicPersistent::<GCedWithInlinedArray<SimpleGCed<N>>, StrongPersistentPolicy>::arrow(
-                    array,
-                ))
-                .objects[2]
-                    .inner
-                    .ref_,
-            ),
-            <BasicMember<SimpleGCed<N>, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(
-                &raw const (*BasicPersistent::<GCedWithInlinedArray<SimpleGCed<N>>, StrongPersistentPolicy>::arrow(
-                    array,
-                ))
-                .objects[3]
-                    .ref_,
-            ),
-            <BasicMember<SimpleGCed<N>, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(
-                &raw const (*BasicPersistent::<GCedWithInlinedArray<SimpleGCed<N>>, StrongPersistentPolicy>::arrow(
-                    array,
-                ))
-                .objects[3]
-                    .inner
-                    .ref_,
-            ),
+            BasicMember::get(&raw const (*BasicPersistent::arrow(array)).objects[2].ref_),
+            BasicMember::get(&raw const (*BasicPersistent::arrow(array)).objects[2].inner.ref_),
+            BasicMember::get(&raw const (*BasicPersistent::arrow(array)).objects[3].ref_),
+            BasicMember::get(&raw const (*BasicPersistent::arrow(array)).objects[3].inner.ref_),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"remembered_objects.size()".as_ptr(),
@@ -3169,7 +3103,7 @@ pub unsafe fn start_gtest_minor_gc_test_for_type_generational_barrier_deferred_t
         >(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -3203,7 +3137,7 @@ pub struct MinorGCTestForTypeGenerationalBarrierDeferredTracingTestVtable<gtest_
     pub setup: unsafe fn(
         *mut MinorGCTestForTypeGenerationalBarrierDeferredTracingTest<gtest_TypeParam_>,
     ) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[repr(C)]
@@ -3363,7 +3297,7 @@ pub static MINOR_GC_TEST_REEXECUTE_CUSTOM_CALLBACK_TEST_TEST_INFO: rt::Late<*mut
 #[cfg(feature = "unittests")]
 pub unsafe fn start_minor_gc_test_reexecute_custom_callback_test_test_info() {
     *MINOR_GC_TEST_REEXECUTE_CUSTOM_CALLBACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReexecuteCustomCallback".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 665)).0, get_type_id_minor_gc_test(), SuiteApiResolver::<MinorGCTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 665), SuiteApiResolver::<MinorGCTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 665), UniquePtrMinorGCTestReexecuteCustomCallbackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MinorGCTestReexecuteCustomCallbackTest>, UniquePtrMinorGCTestReexecuteCustomCallbackTest>(TestFactoryImpl::<MinorGCTestReexecuteCustomCallbackTest>::new_minor_gc_test_reexecute_custom_callback_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReexecuteCustomCallback".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 665)).0, get_type_id_minor_gc_test(), SuiteApiResolver::<MinorGCTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 665), SuiteApiResolver::<MinorGCTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 665), UniquePtrMinorGCTestReexecuteCustomCallbackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMinorGCTestReexecuteCustomCallbackTest>(TestFactoryImpl::<MinorGCTestReexecuteCustomCallbackTest>::new_minor_gc_test_reexecute_custom_callback_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3396,7 +3330,7 @@ pub static MINOR_GC_TEST_REEXECUTE_CUSTOM_CALLBACK_TEST_VTABLE: rt::Const<(
     rt::VTable<MinorGCTestReexecuteCustomCallbackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestReexecuteCustomCallbackTestVtable {
         destroy: MinorGCTestReexecuteCustomCallbackTest::destroy,
         delete: |p0| unsafe {
@@ -3447,18 +3381,14 @@ impl MinorGCTestAgeTableIsResetTest {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_197_VALUE.p() })
             )
         );
-        let page1 = BasePage::from_payload_mut(
-            BasicPersistent::<SimpleGCed<16>, StrongPersistentPolicy>::get(p1) as *mut rt::c_void
-        );
-        let page2 =
-            BasePage::from_payload_mut(BasicPersistent::<Small, StrongPersistentPolicy>::get(p2) as *mut rt::c_void);
-        let page3 =
-            BasePage::from_payload_mut(BasicPersistent::<Large, StrongPersistentPolicy>::get(p3) as *mut rt::c_void);
+        let page1 = BasePage::from_payload_mut(BasicPersistent::get(p1) as *mut rt::c_void);
+        let page2 = BasePage::from_payload_mut(BasicPersistent::get(p2) as *mut rt::c_void);
+        let page3 = BasePage::from_payload_mut(BasicPersistent::get(p3) as *mut rt::c_void);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BasePage::is_large(page1)),
+                    assertion_result: AssertionResult::from_bool_2(BasePage::is_large(page1)),
                     expected_result: false
                 }
             );
@@ -3474,7 +3404,7 @@ impl MinorGCTestAgeTableIsResetTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                         697,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3494,7 +3424,7 @@ impl MinorGCTestAgeTableIsResetTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BasePage::is_large(page2)),
+                    assertion_result: AssertionResult::from_bool_2(BasePage::is_large(page2)),
                     expected_result: false
                 }
             );
@@ -3510,7 +3440,7 @@ impl MinorGCTestAgeTableIsResetTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                         698,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3530,7 +3460,7 @@ impl MinorGCTestAgeTableIsResetTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BasePage::is_large(page3)),
+                    assertion_result: AssertionResult::from_bool_2(BasePage::is_large(page3)),
                     expected_result: true
                 }
             );
@@ -3546,7 +3476,7 @@ impl MinorGCTestAgeTableIsResetTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                         699,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3564,7 +3494,7 @@ impl MinorGCTestAgeTableIsResetTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_4::<BasePage>(
+            cmp_helper_ne_5(
                 &raw mut gtest_ar,
                 c"page1".as_ptr(),
                 c"page2".as_ptr(),
@@ -3592,7 +3522,7 @@ impl MinorGCTestAgeTableIsResetTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_4::<BasePage>(
+            cmp_helper_ne_5(
                 &raw mut gtest_ar,
                 c"page1".as_ptr(),
                 c"page3".as_ptr(),
@@ -3620,7 +3550,7 @@ impl MinorGCTestAgeTableIsResetTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_4::<BasePage>(
+            cmp_helper_ne_5(
                 &raw mut gtest_ar,
                 c"page2".as_ptr(),
                 c"page3".as_ptr(),
@@ -3656,7 +3586,7 @@ impl MinorGCTestAgeTableIsResetTest {
         expect_page_old(page2);
         expect_page_old(page3);
         // Allocate another objects on the normal pages and a new large page.
-        BasicPersistent::<SimpleGCed<16>, StrongPersistentPolicy>::assign_2(
+        BasicPersistent::assign_2(
             p1,
             make_garbage_collected::<
                 SimpleGCed<16>,
@@ -3664,13 +3594,13 @@ impl MinorGCTestAgeTableIsResetTest {
                 0,
             >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
         );
-        BasicPersistent::<Small, StrongPersistentPolicy>::assign_2(
+        BasicPersistent::assign_2(
             p2,
             make_garbage_collected::<Small, AllocationDispatcher<Small, { CanContainMixins::No as i32 }>, 0>(
                 TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
             ),
         );
-        BasicPersistent::<Large, StrongPersistentPolicy>::assign_2(
+        BasicPersistent::assign_2(
             p3,
             make_garbage_collected_allocation_handle_2::<
                 Large,
@@ -3686,9 +3616,7 @@ impl MinorGCTestAgeTableIsResetTest {
         // After major GC all the pages must also become old.
         expect_page_old(page1);
         expect_page_old(page2);
-        expect_page_old(BasePage::from_payload_mut(
-            BasicPersistent::<Large, StrongPersistentPolicy>::get(p3) as *mut rt::c_void
-        ));
+        expect_page_old(BasePage::from_payload_mut(BasicPersistent::get(p3) as *mut rt::c_void));
     }
 }
 
@@ -3699,12 +3627,12 @@ pub static MINOR_GC_TEST_AGE_TABLE_IS_RESET_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_minor_gc_test_age_table_is_reset_test_test_info() {
     *MINOR_GC_TEST_AGE_TABLE_IS_RESET_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AgeTableIsReset".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3722,10 +3650,7 @@ pub unsafe fn start_minor_gc_test_age_table_is_reset_test_test_info() {
                 684,
             ),
             UniquePtrMinorGCTestAgeTableIsResetTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MinorGCTestAgeTableIsResetTest>,
-                    UniquePtrMinorGCTestAgeTableIsResetTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrMinorGCTestAgeTableIsResetTest>(
                     TestFactoryImpl::<MinorGCTestAgeTableIsResetTest>::new_minor_gc_test_age_table_is_reset_test(),
                 ))
                 .0,
@@ -3763,7 +3688,7 @@ pub static MINOR_GC_TEST_AGE_TABLE_IS_RESET_TEST_VTABLE: rt::Const<
     (rt::VTable<MinorGCTestAgeTableIsResetTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestAgeTableIsResetTestVtable {
         destroy: MinorGCTestAgeTableIsResetTest::destroy,
         delete: |p0| unsafe {
@@ -3784,9 +3709,9 @@ pub struct GCOnConstruction<const TYPE: i32> {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(GCOnConstruction<{ GCType::Major as i32 }> as New: new(test: *mut MinorGCTest, depth: usize) -> Self = GCOnConstruction::<{ GCType::Major as i32 }>::new_major);
+rt::forward!(GCOnConstruction<{ GCType::Major as i32 }> as New: new(test: *mut MinorGCTest, depth: usize) -> Self = Self::new_major);
 #[cfg(feature = "unittests")]
-rt::forward!(GCOnConstruction<{ GCType::Minor as i32 }> as New: new(test: *mut MinorGCTest, depth: usize) -> Self = GCOnConstruction::<{ GCType::Minor as i32 }>::new_minor);
+rt::forward!(GCOnConstruction<{ GCType::Minor as i32 }> as New: new(test: *mut MinorGCTest, depth: usize) -> Self = Self::new_minor);
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
@@ -3804,7 +3729,7 @@ impl<const TYPE: i32> InConstructionWithYoungRef<TYPE> {
         GCOnConstruction<TYPE>: New,
     {
         _ = <GCOnConstruction<TYPE> as New>::new(test, 1);
-        <BasicMember<Small, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(
+        BasicMember::construct(
             &raw mut (*this).m,
             make_garbage_collected::<Small, AllocationDispatcher<Small, { CanContainMixins::No as i32 }>, 0>(
                 TestWithHeap::get_allocation_handle(test as *const TestWithHeap),
@@ -3813,7 +3738,7 @@ impl<const TYPE: i32> InConstructionWithYoungRef<TYPE> {
     }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, v: *mut Visitor) { Visitor::trace::<Small>(v, &raw const (*this).m); }
+    pub unsafe fn trace(this: *const Self, v: *mut Visitor) { Visitor::trace(v, &raw const (*this).m); }
 }
 
 #[cfg(feature = "unittests")]
@@ -3831,17 +3756,14 @@ pub struct MinorGCTestRevisitInConstructionObjectsMinorMinorWithStackTest {
 #[cfg(feature = "unittests")]
 impl MinorGCTestRevisitInConstructionObjectsMinorMinorWithStackTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let gced = make_garbage_collected_ref_in_construction_with_young_ref::<Self, { GCType::Minor as i32 }>(
+        let gced = make_garbage_collected_ref_in_construction_with_young_ref::<_, { GCType::Minor as i32 }>(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
             this,
         );
-        run_gc_and_expect_objects_promoted_with(
-            this as *mut MinorGCTest,
-            <BasicMember<Small, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(&raw const (*gced).m),
-        );
+        run_gc_and_expect_objects_promoted_with(this as *mut MinorGCTest, BasicMember::get(&raw const (*gced).m));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"RememberedInConstructionObjects().size()".as_ptr(),
@@ -3877,7 +3799,7 @@ pub static MINOR_GC_TEST_REVISIT_IN_CONSTRUCTION_OBJECTS_MINOR_MINOR_WITH_STACK_
 #[cfg(feature = "unittests")]
 pub unsafe fn start_minor_gc_test_revisit_in_construction_objects_minor_minor_with_stack_test_test_info() {
     *MINOR_GC_TEST_REVISIT_IN_CONSTRUCTION_OBJECTS_MINOR_MINOR_WITH_STACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RevisitInConstructionObjectsMinorMinorWithStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 767)).0, get_type_id_minor_gc_test(), SuiteApiResolver::<MinorGCTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 767), SuiteApiResolver::<MinorGCTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 767), UniquePtrMinorGCTestRevisitInConstructionObjectsMinorMinorWithStackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MinorGCTestRevisitInConstructionObjectsMinorMinorWithStackTest>, UniquePtrMinorGCTestRevisitInConstructionObjectsMinorMinorWithStackTest>(TestFactoryImpl::<MinorGCTestRevisitInConstructionObjectsMinorMinorWithStackTest>::new_minor_gc_test_revisit_in_construction_objects_minor_minor_with_stack_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RevisitInConstructionObjectsMinorMinorWithStack".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 767)).0, get_type_id_minor_gc_test(), SuiteApiResolver::<MinorGCTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 767), SuiteApiResolver::<MinorGCTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 767), UniquePtrMinorGCTestRevisitInConstructionObjectsMinorMinorWithStackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMinorGCTestRevisitInConstructionObjectsMinorMinorWithStackTest>(TestFactoryImpl::<MinorGCTestRevisitInConstructionObjectsMinorMinorWithStackTest>::new_minor_gc_test_revisit_in_construction_objects_minor_minor_with_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3913,7 +3835,7 @@ pub static MINOR_GC_TEST_REVISIT_IN_CONSTRUCTION_OBJECTS_MINOR_MINOR_WITH_STACK_
     rt::VTable<MinorGCTestRevisitInConstructionObjectsMinorMinorWithStackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestRevisitInConstructionObjectsMinorMinorWithStackTestVtable {
         destroy: MinorGCTestRevisitInConstructionObjectsMinorMinorWithStackTest::destroy,
         delete: |p0| unsafe {
@@ -3937,20 +3859,14 @@ pub struct MinorGCTestRevisitInConstructionObjectsMinorMinorWithoutStackTest {
 #[cfg(feature = "unittests")]
 impl MinorGCTestRevisitInConstructionObjectsMinorMinorWithoutStackTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(gced = BasicPersistent::<InConstructionWithYoungRef<{ GCType::Minor as i32 }>, StrongPersistentPolicy>::construct_minor(make_garbage_collected_ref_in_construction_with_young_ref::<Self, { GCType::Minor as i32 }>(TestWithHeap::get_allocation_handle(&raw const (*this).base.base), this), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_302_VALUE.p() })));
+        rt::object!(gced = BasicPersistent::<InConstructionWithYoungRef<{ GCType::Minor as i32 }>, StrongPersistentPolicy>::construct_minor(make_garbage_collected_ref_in_construction_with_young_ref::<_, { GCType::Minor as i32 }>(TestWithHeap::get_allocation_handle(&raw const (*this).base.base), this), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_302_VALUE.p() })));
         run_gc_and_expect_objects_promoted_without(
             this as *mut MinorGCTest,
-            <BasicMember<Small, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(
-                &raw const (*BasicPersistent::<
-                    InConstructionWithYoungRef<{ GCType::Minor as i32 }>,
-                    StrongPersistentPolicy,
-                >::arrow(gced))
-                .m,
-            ),
+            BasicMember::get(&raw const (*BasicPersistent::arrow(gced)).m),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"RememberedInConstructionObjects().size()".as_ptr(),
@@ -3986,7 +3902,7 @@ pub static MINOR_GC_TEST_REVISIT_IN_CONSTRUCTION_OBJECTS_MINOR_MINOR_WITHOUT_STA
 #[cfg(feature = "unittests")]
 pub unsafe fn start_minor_gc_test_revisit_in_construction_objects_minor_minor_without_stack_test_test_info() {
     *MINOR_GC_TEST_REVISIT_IN_CONSTRUCTION_OBJECTS_MINOR_MINOR_WITHOUT_STACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RevisitInConstructionObjectsMinorMinorWithoutStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 779)).0, get_type_id_minor_gc_test(), SuiteApiResolver::<MinorGCTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 779), SuiteApiResolver::<MinorGCTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 779), UniquePtrMinorGCTestRevisitInConstructionObjectsMinorMinorWithoutStackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MinorGCTestRevisitInConstructionObjectsMinorMinorWithoutStackTest>, UniquePtrMinorGCTestRevisitInConstructionObjectsMinorMinorWithoutStackTest>(TestFactoryImpl::<MinorGCTestRevisitInConstructionObjectsMinorMinorWithoutStackTest>::new_minor_gc_test_revisit_in_construction_objects_minor_minor_without_stack_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RevisitInConstructionObjectsMinorMinorWithoutStack".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 779)).0, get_type_id_minor_gc_test(), SuiteApiResolver::<MinorGCTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 779), SuiteApiResolver::<MinorGCTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 779), UniquePtrMinorGCTestRevisitInConstructionObjectsMinorMinorWithoutStackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMinorGCTestRevisitInConstructionObjectsMinorMinorWithoutStackTest>(TestFactoryImpl::<MinorGCTestRevisitInConstructionObjectsMinorMinorWithoutStackTest>::new_minor_gc_test_revisit_in_construction_objects_minor_minor_without_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4022,7 +3938,7 @@ pub static MINOR_GC_TEST_REVISIT_IN_CONSTRUCTION_OBJECTS_MINOR_MINOR_WITHOUT_STA
     rt::VTable<MinorGCTestRevisitInConstructionObjectsMinorMinorWithoutStackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestRevisitInConstructionObjectsMinorMinorWithoutStackTestVtable {
         destroy: MinorGCTestRevisitInConstructionObjectsMinorMinorWithoutStackTest::destroy,
         delete: |p0| unsafe {
@@ -4046,17 +3962,14 @@ pub struct MinorGCTestRevisitInConstructionObjectsMajorMinorWithStackTest {
 #[cfg(feature = "unittests")]
 impl MinorGCTestRevisitInConstructionObjectsMajorMinorWithStackTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let gced = make_garbage_collected_ref_in_construction_with_young_ref::<Self, { GCType::Major as i32 }>(
+        let gced = make_garbage_collected_ref_in_construction_with_young_ref::<_, { GCType::Major as i32 }>(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
             this,
         );
-        run_gc_and_expect_objects_promoted_with(
-            this as *mut MinorGCTest,
-            <BasicMember<Small, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(&raw const (*gced).m),
-        );
+        run_gc_and_expect_objects_promoted_with(this as *mut MinorGCTest, BasicMember::get(&raw const (*gced).m));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"RememberedInConstructionObjects().size()".as_ptr(),
@@ -4092,7 +4005,7 @@ pub static MINOR_GC_TEST_REVISIT_IN_CONSTRUCTION_OBJECTS_MAJOR_MINOR_WITH_STACK_
 #[cfg(feature = "unittests")]
 pub unsafe fn start_minor_gc_test_revisit_in_construction_objects_major_minor_with_stack_test_test_info() {
     *MINOR_GC_TEST_REVISIT_IN_CONSTRUCTION_OBJECTS_MAJOR_MINOR_WITH_STACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RevisitInConstructionObjectsMajorMinorWithStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 792)).0, get_type_id_minor_gc_test(), SuiteApiResolver::<MinorGCTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 792), SuiteApiResolver::<MinorGCTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 792), UniquePtrMinorGCTestRevisitInConstructionObjectsMajorMinorWithStackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MinorGCTestRevisitInConstructionObjectsMajorMinorWithStackTest>, UniquePtrMinorGCTestRevisitInConstructionObjectsMajorMinorWithStackTest>(TestFactoryImpl::<MinorGCTestRevisitInConstructionObjectsMajorMinorWithStackTest>::new_minor_gc_test_revisit_in_construction_objects_major_minor_with_stack_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RevisitInConstructionObjectsMajorMinorWithStack".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 792)).0, get_type_id_minor_gc_test(), SuiteApiResolver::<MinorGCTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 792), SuiteApiResolver::<MinorGCTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 792), UniquePtrMinorGCTestRevisitInConstructionObjectsMajorMinorWithStackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMinorGCTestRevisitInConstructionObjectsMajorMinorWithStackTest>(TestFactoryImpl::<MinorGCTestRevisitInConstructionObjectsMajorMinorWithStackTest>::new_minor_gc_test_revisit_in_construction_objects_major_minor_with_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4128,7 +4041,7 @@ pub static MINOR_GC_TEST_REVISIT_IN_CONSTRUCTION_OBJECTS_MAJOR_MINOR_WITH_STACK_
     rt::VTable<MinorGCTestRevisitInConstructionObjectsMajorMinorWithStackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestRevisitInConstructionObjectsMajorMinorWithStackTestVtable {
         destroy: MinorGCTestRevisitInConstructionObjectsMajorMinorWithStackTest::destroy,
         delete: |p0| unsafe {
@@ -4152,20 +4065,14 @@ pub struct MinorGCTestRevisitInConstructionObjectsMajorMinorWithoutStackTest {
 #[cfg(feature = "unittests")]
 impl MinorGCTestRevisitInConstructionObjectsMajorMinorWithoutStackTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(gced = BasicPersistent::<InConstructionWithYoungRef<{ GCType::Major as i32 }>, StrongPersistentPolicy>::construct_major(make_garbage_collected_ref_in_construction_with_young_ref::<Self, { GCType::Major as i32 }>(TestWithHeap::get_allocation_handle(&raw const (*this).base.base), this), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_107_VALUE.p() })));
+        rt::object!(gced = BasicPersistent::<InConstructionWithYoungRef<{ GCType::Major as i32 }>, StrongPersistentPolicy>::construct_major(make_garbage_collected_ref_in_construction_with_young_ref::<_, { GCType::Major as i32 }>(TestWithHeap::get_allocation_handle(&raw const (*this).base.base), this), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_107_VALUE.p() })));
         run_gc_and_expect_objects_promoted_without(
             this as *mut MinorGCTest,
-            <BasicMember<Small, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(
-                &raw const (*BasicPersistent::<
-                    InConstructionWithYoungRef<{ GCType::Major as i32 }>,
-                    StrongPersistentPolicy,
-                >::arrow(gced))
-                .m,
-            ),
+            BasicMember::get(&raw const (*BasicPersistent::arrow(gced)).m),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"RememberedInConstructionObjects().size()".as_ptr(),
@@ -4201,7 +4108,7 @@ pub static MINOR_GC_TEST_REVISIT_IN_CONSTRUCTION_OBJECTS_MAJOR_MINOR_WITHOUT_STA
 #[cfg(feature = "unittests")]
 pub unsafe fn start_minor_gc_test_revisit_in_construction_objects_major_minor_without_stack_test_test_info() {
     *MINOR_GC_TEST_REVISIT_IN_CONSTRUCTION_OBJECTS_MAJOR_MINOR_WITHOUT_STACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RevisitInConstructionObjectsMajorMinorWithoutStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 804)).0, get_type_id_minor_gc_test(), SuiteApiResolver::<MinorGCTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 804), SuiteApiResolver::<MinorGCTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 804), UniquePtrMinorGCTestRevisitInConstructionObjectsMajorMinorWithoutStackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MinorGCTestRevisitInConstructionObjectsMajorMinorWithoutStackTest>, UniquePtrMinorGCTestRevisitInConstructionObjectsMajorMinorWithoutStackTest>(TestFactoryImpl::<MinorGCTestRevisitInConstructionObjectsMajorMinorWithoutStackTest>::new_minor_gc_test_revisit_in_construction_objects_major_minor_without_stack_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RevisitInConstructionObjectsMajorMinorWithoutStack".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 804)).0, get_type_id_minor_gc_test(), SuiteApiResolver::<MinorGCTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 804), SuiteApiResolver::<MinorGCTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 804), UniquePtrMinorGCTestRevisitInConstructionObjectsMajorMinorWithoutStackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMinorGCTestRevisitInConstructionObjectsMajorMinorWithoutStackTest>(TestFactoryImpl::<MinorGCTestRevisitInConstructionObjectsMajorMinorWithoutStackTest>::new_minor_gc_test_revisit_in_construction_objects_major_minor_without_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4237,7 +4144,7 @@ pub static MINOR_GC_TEST_REVISIT_IN_CONSTRUCTION_OBJECTS_MAJOR_MINOR_WITHOUT_STA
     rt::VTable<MinorGCTestRevisitInConstructionObjectsMajorMinorWithoutStackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestRevisitInConstructionObjectsMajorMinorWithoutStackTestVtable {
         destroy: MinorGCTestRevisitInConstructionObjectsMajorMinorWithoutStackTest::destroy,
         delete: |p0| unsafe {
@@ -4261,13 +4168,13 @@ pub struct MinorGCTestPreviousInConstructionObjectsAreDroppedAfterFullGCTest {
 #[cfg(feature = "unittests")]
 impl MinorGCTestPreviousInConstructionObjectsAreDroppedAfterFullGCTest {
     pub unsafe fn test_body(this: *mut Self) {
-        make_garbage_collected_ref_in_construction_with_young_ref::<Self, { GCType::Minor as i32 }>(
+        make_garbage_collected_ref_in_construction_with_young_ref::<_, { GCType::Minor as i32 }>(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
             this,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"RememberedInConstructionObjects().size()".as_ptr(),
@@ -4295,7 +4202,7 @@ impl MinorGCTestPreviousInConstructionObjectsAreDroppedAfterFullGCTest {
         MinorGCTest::collect_major(this as *mut MinorGCTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"RememberedInConstructionObjects().size()".as_ptr(),
@@ -4331,7 +4238,7 @@ pub static MINOR_GC_TEST_PREVIOUS_IN_CONSTRUCTION_OBJECTS_ARE_DROPPED_AFTER_FULL
 #[cfg(feature = "unittests")]
 pub unsafe fn start_minor_gc_test_previous_in_construction_objects_are_dropped_after_full_gc_test_test_info() {
     *MINOR_GC_TEST_PREVIOUS_IN_CONSTRUCTION_OBJECTS_ARE_DROPPED_AFTER_FULL_GC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PreviousInConstructionObjectsAreDroppedAfterFullGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 817)).0, get_type_id_minor_gc_test(), SuiteApiResolver::<MinorGCTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 817), SuiteApiResolver::<MinorGCTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 817), UniquePtrMinorGCTestPreviousInConstructionObjectsAreDroppedAfterFullGCTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MinorGCTestPreviousInConstructionObjectsAreDroppedAfterFullGCTest>, UniquePtrMinorGCTestPreviousInConstructionObjectsAreDroppedAfterFullGCTest>(TestFactoryImpl::<MinorGCTestPreviousInConstructionObjectsAreDroppedAfterFullGCTest>::new_minor_gc_test_previous_in_construction_objects_are_dropped_after_full_gc_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PreviousInConstructionObjectsAreDroppedAfterFullGC".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 817)).0, get_type_id_minor_gc_test(), SuiteApiResolver::<MinorGCTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 817), SuiteApiResolver::<MinorGCTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 817), UniquePtrMinorGCTestPreviousInConstructionObjectsAreDroppedAfterFullGCTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMinorGCTestPreviousInConstructionObjectsAreDroppedAfterFullGCTest>(TestFactoryImpl::<MinorGCTestPreviousInConstructionObjectsAreDroppedAfterFullGCTest>::new_minor_gc_test_previous_in_construction_objects_are_dropped_after_full_gc_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4367,7 +4274,7 @@ pub static MINOR_GC_TEST_PREVIOUS_IN_CONSTRUCTION_OBJECTS_ARE_DROPPED_AFTER_FULL
     rt::VTable<MinorGCTestPreviousInConstructionObjectsAreDroppedAfterFullGCTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestPreviousInConstructionObjectsAreDroppedAfterFullGCTestVtable {
         destroy: MinorGCTestPreviousInConstructionObjectsAreDroppedAfterFullGCTest::destroy,
         delete: |p0| unsafe {
@@ -4393,7 +4300,7 @@ impl MinorGCTestRevisitNestedInConstructionObjectsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
             gced = BasicPersistent::<NestedInConstructionWithYoungRef, StrongPersistentPolicy>::construct_minor(
-                make_garbage_collected_5::<*mut Self, *mut i32, NestedInConstructionWithYoungRef, *mut Self, i32>(
+                make_garbage_collected_5::<NestedInConstructionWithYoungRef, _, _, _, *mut i32>(
                     TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
                     this,
                     &mut 10
@@ -4402,13 +4309,13 @@ impl MinorGCTestRevisitNestedInConstructionObjectsTest {
             )
         );
         MinorGCTest::collect_minor(this as *mut MinorGCTest);
-        let mut p = BasicPersistent::<NestedInConstructionWithYoungRef, StrongPersistentPolicy>::get(gced);
+        let mut p = BasicPersistent::get(gced);
         while !p.is_null() {
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(is_heap_object_old(p as *mut rt::c_void)),
+                        assertion_result: AssertionResult::from_bool_2(is_heap_object_old(p as *mut rt::c_void)),
                         expected_result: true
                     }
                 );
@@ -4424,7 +4331,7 @@ impl MinorGCTestRevisitNestedInConstructionObjectsTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                             875,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4443,11 +4350,7 @@ impl MinorGCTestRevisitNestedInConstructionObjectsTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(is_heap_object_old(<BasicMember<
-                            Small,
-                            StrongMemberTag,
-                            DijkstraWriteBarrierPolicy,
-                        >>::to_small_ptr(
+                        assertion_result: AssertionResult::from_bool_2(is_heap_object_old(BasicMember::to_ptr(
                             &raw const (*p).m
                         )
                             as *mut rt::c_void)),
@@ -4466,7 +4369,7 @@ impl MinorGCTestRevisitNestedInConstructionObjectsTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                             876,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4481,13 +4384,11 @@ impl MinorGCTestRevisitNestedInConstructionObjectsTest {
                     }
                 }
             }
-            p = <BasicMember<NestedInConstructionWithYoungRef, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(
-                &raw const (*p).next,
-            );
+            p = BasicMember::get(&raw const (*p).next);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"RememberedInConstructionObjects().size()".as_ptr(),
@@ -4522,7 +4423,7 @@ pub static MINOR_GC_TEST_REVISIT_NESTED_IN_CONSTRUCTION_OBJECTS_TEST_TEST_INFO: 
 #[cfg(feature = "unittests")]
 pub unsafe fn start_minor_gc_test_revisit_nested_in_construction_objects_test_test_info() {
     *MINOR_GC_TEST_REVISIT_NESTED_IN_CONSTRUCTION_OBJECTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RevisitNestedInConstructionObjects".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 865)).0, get_type_id_minor_gc_test(), SuiteApiResolver::<MinorGCTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 865), SuiteApiResolver::<MinorGCTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 865), UniquePtrMinorGCTestRevisitNestedInConstructionObjectsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MinorGCTestRevisitNestedInConstructionObjectsTest>, UniquePtrMinorGCTestRevisitNestedInConstructionObjectsTest>(TestFactoryImpl::<MinorGCTestRevisitNestedInConstructionObjectsTest>::new_minor_gc_test_revisit_nested_in_construction_objects_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RevisitNestedInConstructionObjects".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 865)).0, get_type_id_minor_gc_test(), SuiteApiResolver::<MinorGCTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 865), SuiteApiResolver::<MinorGCTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), 865), UniquePtrMinorGCTestRevisitNestedInConstructionObjectsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMinorGCTestRevisitNestedInConstructionObjectsTest>(TestFactoryImpl::<MinorGCTestRevisitNestedInConstructionObjectsTest>::new_minor_gc_test_revisit_nested_in_construction_objects_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4555,7 +4456,7 @@ pub static MINOR_GC_TEST_REVISIT_NESTED_IN_CONSTRUCTION_OBJECTS_TEST_VTABLE: rt:
     rt::VTable<MinorGCTestRevisitNestedInConstructionObjectsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestRevisitNestedInConstructionObjectsTestVtable {
         destroy: MinorGCTestRevisitNestedInConstructionObjectsTest::destroy,
         delete: |p0| unsafe {

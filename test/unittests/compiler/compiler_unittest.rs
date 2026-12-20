@@ -4,7 +4,8 @@
 //
 // From test/unittests/compiler/compiler-unittest.cc
 
-use crate::include::{v8_context, v8_object, v8_primitive, v8_script};
+use std::ptr;
+use crate::include::{v8_context, v8_object, v8_script};
 use crate::include::v8_context::{ContextScope, ExtensionConfiguration};
 use crate::include::v8_data::Data;
 use crate::include::v8_debug::{StackFrame, StackTrace};
@@ -15,19 +16,16 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::{Maybe, just};
 use crate::include::v8_message::ScriptOrigin;
-use crate::include::v8_microtask_queue::MicrotaskQueue;
-use crate::include::v8_primitive::{Int32, Integer, Number};
+use crate::include::v8_primitive::{Int32, Integer, Number, String};
 use crate::include::v8_profiler::{CpuProfiler, CpuProfilingLoggingMode, CpuProfilingNamingMode};
 use crate::include::v8_script::{
-    CachedData, CompilationDetails, ConsumeCodeCacheTask, ExternalSourceStream, ExternalSourceStreamBase,
-    NoCacheReason, ScriptCompiler, ScriptCompilerSource, ScriptStreamingTask, ScriptType, StreamedSource,
-    StreamedSourceEncoding,
+    CompilationDetails, ExternalSourceStream, ExternalSourceStreamBase, NoCacheReason, ScriptCompiler,
+    ScriptCompilerSource, ScriptStreamingTask, ScriptType, StreamedSource, StreamedSourceEncoding,
 };
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_statistics::HeapStatistics;
-use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
@@ -58,7 +56,7 @@ use crate::lib::vector::vector;
 use crate::src::api::api::{Utils, register_extension};
 use crate::src::base::logging::{check, check_eq, cmp_eq_impl_i32, v8_fatal};
 use crate::src::base::macros::arraysize;
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::base::vector::{ConstVector, vector_of_array_ref};
 use crate::src::codegen::background_merge_task::BackgroundMergeTask;
 use crate::src::codegen::compilation_cache::CompilationCache;
@@ -83,7 +81,6 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::DisableConservativeStackScanningScopeForTesting;
 use crate::src::maglev::maglev_concurrent_dispatcher::MaglevConcurrentDispatcher;
 use crate::src::objects::casting::{cast, is_union_tagged_2};
-use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::feedback_vector::FeedbackVector;
@@ -92,15 +89,14 @@ use crate::src::objects::heap_object::{
     HeapObject, is_js_function, is_js_function_heap_object, is_shared_function_info_heap_object,
 };
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_objects::{JSGlobalObject, JSObject, JSReceiver};
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::{CastTraitsUndefined, Undefined};
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, make_weak};
-use crate::src::objects::union::{JSAny, MaybeObject, Union};
+use crate::src::objects::union::MaybeObject;
 use crate::src::runtime::runtime::Runtime;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::memcopy::mem_copy;
@@ -138,7 +134,7 @@ pub unsafe fn get_global_property(name: *const i8) -> DirectHandle<Object> {
     DirectHandle::from_handle(
         JSReceiver::get_property_str(
             isolate,
-            DirectHandle::<JSReceiver>::from_handle_js_global_object(isolate::Isolate::global_object(isolate)),
+            DirectHandle::from_handle_js_global_object(isolate::Isolate::global_object(isolate)),
             name,
         )
         .to_handle_checked(),
@@ -148,23 +144,21 @@ pub unsafe fn get_global_property(name: *const i8) -> DirectHandle<Object> {
 pub unsafe fn set_global_property(name: *const i8, value: TaggedObject) {
     let isolate = Isolate::get_current() as *mut isolate::Isolate;
     let object = DirectHandle::<Object>::with_object_object(value, isolate);
-    let internalized_name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+    let internalized_name = DirectHandle::from_handle(Factory::internalize_utf8_string(
         isolate::Isolate::factory(isolate),
-        string_view::from_s(name),
+        string_view::from_value(name),
     ));
-    let global = DirectHandle::<JSObject>::with_object(
-        <Tagged<JSObject>>::from_tagged::<JSGlobalObject>(Context::global_object(
-            isolate::Isolate::context(isolate).arrow(),
-        )),
+    let global = DirectHandle::with_object(
+        <Tagged<JSObject>>::from_tagged(Context::global_object(isolate::Isolate::context(isolate).arrow())),
         isolate,
     );
     Runtime::set_object_property(
         isolate,
-        DirectHandle::<JSAny>::from_direct_handle_js_object(global),
-        DirectHandle::<Object>::from_direct_handle(internalized_name),
+        DirectHandle::from_direct_handle_js_object(global),
+        DirectHandle::from_direct_handle(internalized_name),
         object,
         StoreOrigin::MaybeKeyed,
-        just::<ShouldThrow>(ShouldThrow::DontThrow),
+        just(ShouldThrow::DontThrow),
     )
     .check();
 }
@@ -173,7 +167,7 @@ pub unsafe fn compile(source: *const i8) -> DirectHandle<JSFunction> {
     let isolate = Isolate::get_current() as *mut isolate::Isolate;
     let source_code = Factory::new_string_from_utf8(
         isolate::Isolate::factory(isolate),
-        string_view::from_s(source),
+        string_view::from_value(source),
         AllocationType::Young,
     )
     .to_handle_checked();
@@ -196,31 +190,30 @@ pub unsafe fn compile(source: *const i8) -> DirectHandle<JSFunction> {
                 DirectHandle::<Context>::from_handle_native_context(isolate::Isolate::native_context(isolate))
             )
         );
-        DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(t))
+        DirectHandle::from_handle(JSFunctionBuilder::build(t))
     }
 }
 
 pub unsafe fn inc(isolate: *mut isolate::Isolate, x: i32) -> f64 {
     let source: *const i8 = c"result = %d + 1;".as_ptr();
     rt::local!(buffer, array<i8, 512>);
-    sn_print_f(<span<i8>>::from_array_mut::<array<i8, 512>, 512>(buffer), source, rt::va!(x));
-    let fun = compile(array::<i8, 512>::data_mut(buffer));
+    snprintf(<span<i8>>::from_array_mut::<512, _>(buffer), source, rt::va!(x));
+    let fun = compile(array::data_mut(buffer));
     if fun.is_null() {
         return -1.0;
     }
-    let global = DirectHandle::<JSObject>::with_object(
-        <Tagged<JSObject>>::from_tagged::<JSGlobalObject>(Context::global_object(
-            isolate::Isolate::context(isolate).arrow(),
-        )),
+    let global = DirectHandle::with_object(
+        <Tagged<JSObject>>::from_tagged(Context::global_object(isolate::Isolate::context(isolate).arrow())),
         isolate,
     );
     Execution::call_script(
         isolate,
         fun,
-        DirectHandle::<Object>::from_direct_handle_js_object(global),
-        DirectHandle::<Object>::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
-            isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        )),
+        DirectHandle::from_direct_handle_js_object(global),
+        DirectHandle::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(isolate::Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>)),
     )
     .check();
     Object::number_value_object(get_global_property(c"result".as_ptr()).deref_object())
@@ -237,7 +230,7 @@ impl CompilerTestIncTest {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"4.0".as_ptr(),
                 c"Inc(i_isolate(), 3)".as_ptr(),
@@ -270,12 +263,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Inc".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -293,7 +286,7 @@ pub unsafe fn start_test_info() {
                 90,
             ),
             UniquePtrCompilerTestIncTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestIncTest>, UniquePtrCompilerTestIncTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrCompilerTestIncTest>(
                     TestFactoryImpl::<CompilerTestIncTest>::new_compiler_test_inc_test(),
                 ))
                 .0,
@@ -329,7 +322,7 @@ pub struct CompilerTestIncTestVtable {
 pub static COMPILER_TEST_INC_TEST_VTABLE: rt::Const<(rt::VTable<CompilerTestIncTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CompilerTestIncTestVtable {
             destroy: CompilerTestIncTest::destroy,
             delete: |p0| unsafe {
@@ -350,19 +343,18 @@ pub unsafe fn add(isolate: *mut isolate::Isolate, x: i32, y: i32) -> f64 {
     }
     set_global_property(c"x".as_ptr(), TaggedObject::from_tagged_impl(Smi::from_int(x).base));
     set_global_property(c"y".as_ptr(), TaggedObject::from_tagged_impl(Smi::from_int(y).base));
-    let global = DirectHandle::<JSObject>::with_object(
-        <Tagged<JSObject>>::from_tagged::<JSGlobalObject>(Context::global_object(
-            isolate::Isolate::context(isolate).arrow(),
-        )),
+    let global = DirectHandle::with_object(
+        <Tagged<JSObject>>::from_tagged(Context::global_object(isolate::Isolate::context(isolate).arrow())),
         isolate,
     );
     Execution::call_script(
         isolate,
         fun,
-        DirectHandle::<Object>::from_direct_handle_js_object(global),
-        DirectHandle::<Object>::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
-            isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        )),
+        DirectHandle::from_direct_handle_js_object(global),
+        DirectHandle::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(isolate::Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>)),
     )
     .check();
     Object::number_value_object(get_global_property(c"result".as_ptr()).deref_object())
@@ -379,7 +371,7 @@ impl CompilerTestAddTest {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"5.0".as_ptr(),
                 c"Add(i_isolate(), 2, 3)".as_ptr(),
@@ -412,12 +404,12 @@ pub static COMPILER_TEST_ADD_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late:
 pub unsafe fn start_compiler_test_add_test_test_info() {
     *COMPILER_TEST_ADD_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Add".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -435,7 +427,7 @@ pub unsafe fn start_compiler_test_add_test_test_info() {
                 108,
             ),
             UniquePtrCompilerTestAddTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestAddTest>, UniquePtrCompilerTestAddTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrCompilerTestAddTest>(
                     TestFactoryImpl::<CompilerTestAddTest>::new_compiler_test_add_test(),
                 ))
                 .0,
@@ -471,7 +463,7 @@ pub struct CompilerTestAddTestVtable {
 pub static COMPILER_TEST_ADD_TEST_VTABLE: rt::Const<(rt::VTable<CompilerTestAddTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CompilerTestAddTestVtable {
             destroy: CompilerTestAddTest::destroy,
             delete: |p0| unsafe {
@@ -491,19 +483,18 @@ pub unsafe fn abs(isolate: *mut isolate::Isolate, x: i32) -> f64 {
         return -1.0;
     }
     set_global_property(c"x".as_ptr(), TaggedObject::from_tagged_impl(Smi::from_int(x).base));
-    let global = DirectHandle::<JSObject>::with_object(
-        <Tagged<JSObject>>::from_tagged::<JSGlobalObject>(Context::global_object(
-            isolate::Isolate::context(isolate).arrow(),
-        )),
+    let global = DirectHandle::with_object(
+        <Tagged<JSObject>>::from_tagged(Context::global_object(isolate::Isolate::context(isolate).arrow())),
         isolate,
     );
     Execution::call_script(
         isolate,
         fun,
-        DirectHandle::<Object>::from_direct_handle_js_object(global),
-        DirectHandle::<Object>::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
-            isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        )),
+        DirectHandle::from_direct_handle_js_object(global),
+        DirectHandle::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(isolate::Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>)),
     )
     .check();
     Object::number_value_object(get_global_property(c"result".as_ptr()).deref_object())
@@ -520,7 +511,7 @@ impl CompilerTestAbsTest {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"3.0".as_ptr(),
                 c"Abs(i_isolate(), -3)".as_ptr(),
@@ -553,12 +544,12 @@ pub static COMPILER_TEST_ABS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late:
 pub unsafe fn start_compiler_test_abs_test_test_info() {
     *COMPILER_TEST_ABS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Abs".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -576,7 +567,7 @@ pub unsafe fn start_compiler_test_abs_test_test_info() {
                 126,
             ),
             UniquePtrCompilerTestAbsTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestAbsTest>, UniquePtrCompilerTestAbsTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrCompilerTestAbsTest>(
                     TestFactoryImpl::<CompilerTestAbsTest>::new_compiler_test_abs_test(),
                 ))
                 .0,
@@ -612,7 +603,7 @@ pub struct CompilerTestAbsTestVtable {
 pub static COMPILER_TEST_ABS_TEST_VTABLE: rt::Const<(rt::VTable<CompilerTestAbsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CompilerTestAbsTestVtable {
             destroy: CompilerTestAbsTest::destroy,
             delete: |p0| unsafe {
@@ -632,19 +623,18 @@ pub unsafe fn sum(isolate: *mut isolate::Isolate, n: i32) -> f64 {
         return -1.0;
     }
     set_global_property(c"n".as_ptr(), TaggedObject::from_tagged_impl(Smi::from_int(n).base));
-    let global = DirectHandle::<JSObject>::with_object(
-        <Tagged<JSObject>>::from_tagged::<JSGlobalObject>(Context::global_object(
-            isolate::Isolate::context(isolate).arrow(),
-        )),
+    let global = DirectHandle::with_object(
+        <Tagged<JSObject>>::from_tagged(Context::global_object(isolate::Isolate::context(isolate).arrow())),
         isolate,
     );
     Execution::call_script(
         isolate,
         fun,
-        DirectHandle::<Object>::from_direct_handle_js_object(global),
-        DirectHandle::<Object>::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
-            isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        )),
+        DirectHandle::from_direct_handle_js_object(global),
+        DirectHandle::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(isolate::Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>)),
     )
     .check();
     Object::number_value_object(get_global_property(c"result".as_ptr()).deref_object())
@@ -661,7 +651,7 @@ impl CompilerTestSumTest {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"5050.0".as_ptr(),
                 c"Sum(i_isolate(), 100)".as_ptr(),
@@ -694,12 +684,12 @@ pub static COMPILER_TEST_SUM_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late:
 pub unsafe fn start_compiler_test_sum_test_test_info() {
     *COMPILER_TEST_SUM_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Sum".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -717,7 +707,7 @@ pub unsafe fn start_compiler_test_sum_test_test_info() {
                 144,
             ),
             UniquePtrCompilerTestSumTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestSumTest>, UniquePtrCompilerTestSumTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrCompilerTestSumTest>(
                     TestFactoryImpl::<CompilerTestSumTest>::new_compiler_test_sum_test(),
                 ))
                 .0,
@@ -753,7 +743,7 @@ pub struct CompilerTestSumTestVtable {
 pub static COMPILER_TEST_SUM_TEST_VTABLE: rt::Const<(rt::VTable<CompilerTestSumTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CompilerTestSumTestVtable {
             destroy: CompilerTestSumTest::destroy,
             delete: |p0| unsafe {
@@ -783,10 +773,9 @@ impl CompilerTestWithPrintExtension {
     pub unsafe fn construct(this: *mut Self) {
         TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = rt::table!(COMPILER_TEST_WITH_PRINT_EXTENSION_VTABLE);
-        register_extension(unique_ptr::<Extension, default_delete<Extension>>::from_unique_ptr::<
-            unique_ptr<PrintExtension, default_delete<PrintExtension>>,
-            PrintExtension,
-        >(&mut rt::scoped(make_unique_2::<PrintExtension>()).0));
+        register_extension(unique_ptr::<Extension, default_delete<Extension>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<PrintExtension>()).0,
+        ));
     }
 }
 
@@ -804,7 +793,7 @@ pub struct CompilerTestWithPrintExtensionVtable {
 pub static COMPILER_TEST_WITH_PRINT_EXTENSION_VTABLE: rt::Const<(rt::VTable<CompilerTestWithPrintExtensionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CompilerTestWithPrintExtensionVtable {
             destroy: CompilerTestWithPrintExtension::destroy,
             delete: |p0| unsafe {
@@ -832,12 +821,12 @@ impl CompilerTestWithPrintExtensionPrintTest {
         let context = v8_context::Context::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut config,
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         let source: *const i8 = c"for (n = 0; n < 100; ++n) print(n, 1, 2);".as_ptr();
@@ -845,8 +834,8 @@ impl CompilerTestWithPrintExtensionPrintTest {
         if fun.is_null() {
             return;
         }
-        let global = DirectHandle::<JSObject>::with_object(
-            <Tagged<JSObject>>::from_tagged::<JSGlobalObject>(Context::global_object(
+        let global = DirectHandle::with_object(
+            <Tagged<JSObject>>::from_tagged(Context::global_object(
                 isolate::Isolate::context(TestWithIsolate::i_isolate(this as *const TestWithIsolate)).arrow(),
             )),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
@@ -854,8 +843,8 @@ impl CompilerTestWithPrintExtensionPrintTest {
         Execution::call_script(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             fun,
-            DirectHandle::<Object>::from_direct_handle_js_object(global),
-            DirectHandle::<Object>::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
+            DirectHandle::from_direct_handle_js_object(global),
+            DirectHandle::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
                 isolate::Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     as *mut FactoryBase<Factory>,
             )),
@@ -868,7 +857,7 @@ pub static COMPILER_TEST_WITH_PRINT_EXTENSION_PRINT_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_compiler_test_with_print_extension_print_test_test_info() {
     *COMPILER_TEST_WITH_PRINT_EXTENSION_PRINT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompilerTestWithPrintExtension".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Print".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 156)).0, get_type_id_compiler_test_with_print_extension(), SuiteApiResolver::<CompilerTestWithPrintExtension>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 156), SuiteApiResolver::<CompilerTestWithPrintExtension>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 156), UniquePtrCompilerTestWithPrintExtensionPrintTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestWithPrintExtensionPrintTest>, UniquePtrCompilerTestWithPrintExtensionPrintTest>(TestFactoryImpl::<CompilerTestWithPrintExtensionPrintTest>::new_compiler_test_with_print_extension_print_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTestWithPrintExtension".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Print".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 156)).0, get_type_id_compiler_test_with_print_extension(), SuiteApiResolver::<CompilerTestWithPrintExtension>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 156), SuiteApiResolver::<CompilerTestWithPrintExtension>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 156), UniquePtrCompilerTestWithPrintExtensionPrintTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestWithPrintExtensionPrintTest>(TestFactoryImpl::<CompilerTestWithPrintExtensionPrintTest>::new_compiler_test_with_print_extension_print_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -900,7 +889,7 @@ pub static COMPILER_TEST_WITH_PRINT_EXTENSION_PRINT_TEST_VTABLE: rt::Const<(
     rt::VTable<CompilerTestWithPrintExtensionPrintTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestWithPrintExtensionPrintTestVtable {
         destroy: CompilerTestWithPrintExtensionPrintTest::destroy,
         delete: |p0| unsafe {
@@ -939,7 +928,7 @@ impl CompilerTestStuffTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!fun.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(!fun.is_null()),
                     expected_result: true
                 }
             );
@@ -955,7 +944,7 @@ impl CompilerTestStuffTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         196,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -970,8 +959,8 @@ impl CompilerTestStuffTest {
                 }
             }
         }
-        let global = DirectHandle::<JSObject>::with_object(
-            <Tagged<JSObject>>::from_tagged::<JSGlobalObject>(Context::global_object(
+        let global = DirectHandle::with_object(
+            <Tagged<JSObject>>::from_tagged(Context::global_object(
                 isolate::Isolate::context(TestWithIsolate::i_isolate(this as *const TestWithIsolate)).arrow(),
             )),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
@@ -979,8 +968,8 @@ impl CompilerTestStuffTest {
         Execution::call_script(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             fun,
-            DirectHandle::<Object>::from_direct_handle_js_object(global),
-            DirectHandle::<Object>::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
+            DirectHandle::from_direct_handle_js_object(global),
+            DirectHandle::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
                 isolate::Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     as *mut FactoryBase<Factory>,
             )),
@@ -988,7 +977,7 @@ impl CompilerTestStuffTest {
         .check();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"511.0".as_ptr(),
                 c"Object::NumberValue(*GetGlobalProperty(\"r\"))".as_ptr(),
@@ -1021,12 +1010,12 @@ pub static COMPILER_TEST_STUFF_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Lat
 pub unsafe fn start_compiler_test_stuff_test_test_info() {
     *COMPILER_TEST_STUFF_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Stuff".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1044,9 +1033,10 @@ pub unsafe fn start_compiler_test_stuff_test_test_info() {
                 174,
             ),
             UniquePtrCompilerTestStuffTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestStuffTest>, UniquePtrCompilerTestStuffTest>(
-                    TestFactoryImpl::<CompilerTestStuffTest>::new_compiler_test_stuff_test(),
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrCompilerTestStuffTest>(TestFactoryImpl::<
+                    CompilerTestStuffTest,
+                >::new_compiler_test_stuff_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1082,7 +1072,7 @@ pub struct CompilerTestStuffTestVtable {
 pub static COMPILER_TEST_STUFF_TEST_VTABLE: rt::Const<(rt::VTable<CompilerTestStuffTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CompilerTestStuffTestVtable {
             destroy: CompilerTestStuffTest::destroy,
             delete: |p0| unsafe {
@@ -1111,7 +1101,7 @@ impl CompilerTestUncaughtThrowTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!fun.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(!fun.is_null()),
                     expected_result: true
                 }
             );
@@ -1127,7 +1117,7 @@ impl CompilerTestUncaughtThrowTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         210,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1143,22 +1133,20 @@ impl CompilerTestUncaughtThrowTest {
             }
         }
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let global = DirectHandle::<JSObject>::with_object(
-            <Tagged<JSObject>>::from_tagged::<JSGlobalObject>(Context::global_object(
-                isolate::Isolate::context(isolate).arrow(),
-            )),
+        let global = DirectHandle::with_object(
+            <Tagged<JSObject>>::from_tagged(Context::global_object(isolate::Isolate::context(isolate).arrow())),
             isolate,
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Execution::call_script(
                             isolate,
                             fun,
-                            DirectHandle::<Object>::from_direct_handle_js_object(global),
-                            DirectHandle::<Object>::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
+                            DirectHandle::from_direct_handle_js_object(global),
+                            DirectHandle::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
                                 isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>
                             ))
                         )
@@ -1180,7 +1168,7 @@ impl CompilerTestUncaughtThrowTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         215,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"Execution::CallScript(isolate, fun, global, isolate->factory()->empty_fixed_array()) .is_null()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -1191,7 +1179,7 @@ impl CompilerTestUncaughtThrowTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"42.0".as_ptr(),
                 c"Object::NumberValue(isolate->exception())".as_ptr(),
@@ -1224,12 +1212,12 @@ pub static COMPILER_TEST_UNCAUGHT_THROW_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_compiler_test_uncaught_throw_test_test_info() {
     *COMPILER_TEST_UNCAUGHT_THROW_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UncaughtThrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1247,10 +1235,7 @@ pub unsafe fn start_compiler_test_uncaught_throw_test_test_info() {
                 205,
             ),
             UniquePtrCompilerTestUncaughtThrowTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CompilerTestUncaughtThrowTest>,
-                    UniquePtrCompilerTestUncaughtThrowTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCompilerTestUncaughtThrowTest>(
                     TestFactoryImpl::<CompilerTestUncaughtThrowTest>::new_compiler_test_uncaught_throw_test(),
                 ))
                 .0,
@@ -1286,7 +1271,7 @@ pub struct CompilerTestUncaughtThrowTestVtable {
 pub static COMPILER_TEST_UNCAUGHT_THROW_TEST_VTABLE: rt::Const<(rt::VTable<CompilerTestUncaughtThrowTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CompilerTestUncaughtThrowTestVtable {
             destroy: CompilerTestUncaughtThrowTest::destroy,
             delete: |p0| unsafe {
@@ -1321,12 +1306,12 @@ impl CompilerTestWithPrintExtensionC2JSFramesTest {
         let context = v8_context::Context::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut config,
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         let source: *const i8 = c"function foo(a) { gc(), print(a); }".as_ptr();
@@ -1335,7 +1320,7 @@ impl CompilerTestWithPrintExtensionC2JSFramesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!fun0.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(!fun0.is_null()),
                     expected_result: true
                 }
             );
@@ -1351,7 +1336,7 @@ impl CompilerTestWithPrintExtensionC2JSFramesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         236,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1368,25 +1353,23 @@ impl CompilerTestWithPrintExtensionC2JSFramesTest {
         }
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         // Run the generated code to populate the global object with 'foo'.
-        let global = DirectHandle::<JSObject>::with_object(
-            <Tagged<JSObject>>::from_tagged::<JSGlobalObject>(Context::global_object(
-                isolate::Isolate::context(isolate).arrow(),
-            )),
+        let global = DirectHandle::with_object(
+            <Tagged<JSObject>>::from_tagged(Context::global_object(isolate::Isolate::context(isolate).arrow())),
             isolate,
         );
         Execution::call_script(
             isolate,
             fun0,
-            DirectHandle::<Object>::from_direct_handle_js_object(global),
-            DirectHandle::<Object>::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
+            DirectHandle::from_direct_handle_js_object(global),
+            DirectHandle::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
                 isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
         )
         .check();
-        let fun1 = DirectHandle::<Object>::from_handle(
+        let fun1 = DirectHandle::from_handle(
             JSReceiver::get_property_str(
                 isolate,
-                DirectHandle::<JSReceiver>::from_handle_js_global_object(isolate::Isolate::global_object(isolate)),
+                DirectHandle::from_handle_js_global_object(isolate::Isolate::global_object(isolate)),
                 c"foo".as_ptr(),
             )
             .to_handle_checked(),
@@ -1395,7 +1378,7 @@ impl CompilerTestWithPrintExtensionC2JSFramesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_js_function(fun1.deref_object())),
+                    assertion_result: AssertionResult::from_bool_2(is_js_function(fun1.deref_object())),
                     expected_result: true
                 }
             );
@@ -1411,7 +1394,7 @@ impl CompilerTestWithPrintExtensionC2JSFramesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         248,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1433,14 +1416,9 @@ impl CompilerTestWithPrintExtensionC2JSFramesTest {
             ))];
         Execution::call(
             isolate,
-            DirectHandle::<Object>::from_direct_handle_js_function(cast::<
-                DirectHandle<Object>,
-                DirectHandle<JSFunction>,
-                JSFunction,
-                Object,
-            >(fun1)),
-            DirectHandle::<Object>::from_direct_handle_js_object(global),
-            vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args).to_object_direct_handle_vector(),
+            DirectHandle::from_direct_handle_js_function(cast::<JSFunction, Object, _, _>(fun1)),
+            DirectHandle::from_direct_handle_js_object(global),
+            vector_of_array_ref(&raw mut args).to_vector(),
         )
         .check();
     }
@@ -1450,7 +1428,7 @@ pub static COMPILER_TEST_WITH_PRINT_EXTENSION_C2_JS_FRAMES_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_compiler_test_with_print_extension_c2_js_frames_test_test_info() {
     *COMPILER_TEST_WITH_PRINT_EXTENSION_C2_JS_FRAMES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompilerTestWithPrintExtension".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"C2JSFrames".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 225)).0, get_type_id_compiler_test_with_print_extension(), SuiteApiResolver::<CompilerTestWithPrintExtension>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 225), SuiteApiResolver::<CompilerTestWithPrintExtension>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 225), UniquePtrCompilerTestWithPrintExtensionC2JSFramesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestWithPrintExtensionC2JSFramesTest>, UniquePtrCompilerTestWithPrintExtensionC2JSFramesTest>(TestFactoryImpl::<CompilerTestWithPrintExtensionC2JSFramesTest>::new_compiler_test_with_print_extension_c2_js_frames_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTestWithPrintExtension".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"C2JSFrames".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 225)).0, get_type_id_compiler_test_with_print_extension(), SuiteApiResolver::<CompilerTestWithPrintExtension>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 225), SuiteApiResolver::<CompilerTestWithPrintExtension>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 225), UniquePtrCompilerTestWithPrintExtensionC2JSFramesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestWithPrintExtensionC2JSFramesTest>(TestFactoryImpl::<CompilerTestWithPrintExtensionC2JSFramesTest>::new_compiler_test_with_print_extension_c2_js_frames_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1488,7 +1466,7 @@ pub static COMPILER_TEST_WITH_PRINT_EXTENSION_C2_JS_FRAMES_TEST_VTABLE: rt::Cons
     rt::VTable<CompilerTestWithPrintExtensionC2JSFramesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestWithPrintExtensionC2JSFramesTestVtable {
         destroy: CompilerTestWithPrintExtensionC2JSFramesTest::destroy,
         delete: |p0| unsafe {
@@ -1514,16 +1492,16 @@ impl CompilerTestRegression236Test {
     pub unsafe fn test_body(this: *mut Self) {
         let factory = isolate::Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let script = DirectHandle::<Script>::from_handle(FactoryBase::<Factory>::new_script(
+        let script = DirectHandle::from_handle(FactoryBase::<Factory>::new_script(
             factory as *mut FactoryBase<Factory>,
-            DirectHandle::<Union<String, Undefined>>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+            DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
                 factory as *mut FactoryBase<Factory>,
             )),
             ScriptEventType::Create,
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Script::GetLineNumber(script, 0)".as_ptr(),
@@ -1550,7 +1528,7 @@ impl CompilerTestRegression236Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Script::GetLineNumber(script, 100)".as_ptr(),
@@ -1577,7 +1555,7 @@ impl CompilerTestRegression236Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Script::GetLineNumber(script, -1)".as_ptr(),
@@ -1610,12 +1588,12 @@ pub static COMPILER_TEST_REGRESSION236_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_compiler_test_regression236_test_test_info() {
     *COMPILER_TEST_REGRESSION236_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Regression236".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1633,10 +1611,7 @@ pub unsafe fn start_compiler_test_regression236_test_test_info() {
                 258,
             ),
             UniquePtrCompilerTestRegression236Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CompilerTestRegression236Test>,
-                    UniquePtrCompilerTestRegression236Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCompilerTestRegression236Test>(
                     TestFactoryImpl::<CompilerTestRegression236Test>::new_compiler_test_regression236_test(),
                 ))
                 .0,
@@ -1674,7 +1649,7 @@ pub struct CompilerTestRegression236TestVtable {
 pub static COMPILER_TEST_REGRESSION236_TEST_VTABLE: rt::Const<(rt::VTable<CompilerTestRegression236TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CompilerTestRegression236TestVtable {
             destroy: CompilerTestRegression236Test::destroy,
             delete: |p0| unsafe {
@@ -1700,40 +1675,35 @@ impl CompilerTestGetScriptLineNumberTest {
         let mut origin = rt::room!(ScriptOrigin);
         ScriptOrigin::construct(
             &raw mut origin,
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"test".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"test".as_ptr())),
             0,
             0,
             false,
             -1,
-            Local::<Value>::new(),
+            Local::new(),
             false,
             false,
             false,
-            Local::<Data>::new(),
+            Local::new(),
         );
         let max_rows: i32 = 1000;
         let buffer_size = max_rows.wrapping_add(rt::len(FUNCTION_F.p()) as i32);
         rt::local!(buffer, array<i8, 1016>);
-        rt::memset_inline(
-            array::<i8, 1016>::data_mut(buffer) as *mut rt::c_void,
-            b'\n' as i32,
-            (buffer_size - 1) as usize,
-        );
-        *array::<i8, 1016>::index_mut(buffer, (buffer_size - 1) as usize) = 0;
+        rt::memset_inline(array::data_mut(buffer) as *mut rt::c_void, b'\n' as i32, (buffer_size - 1) as usize);
+        *array::index_mut(buffer, (buffer_size - 1) as usize) = 0;
         let mut i: i32 = 0;
         while i < max_rows {
             if i > 0 {
-                *array::<i8, 1016>::index_mut(buffer, i.wrapping_sub(1) as usize) = b'\n' as i8;
+                *array::index_mut(buffer, i.wrapping_sub(1) as usize) = b'\n' as i8;
             }
             mem_copy(
-                array::<i8, 1016>::index_mut(buffer, i as usize) as *mut rt::c_void,
+                array::index_mut(buffer, i as usize) as *mut rt::c_void,
                 FUNCTION_F.p() as *const rt::c_void,
                 rt::len(FUNCTION_F.p()) - 1,
             );
-            let script_body =
-                TestWithIsolate::new_string(this as *mut TestWithIsolate, array::<i8, 1016>::data_mut(buffer));
-            MaybeLocal::<Value>::to_local_checked(&mut v8_script::Script::run(
-                Local::<v8_script::Script>::arrow(&MaybeLocal::<v8_script::Script>::to_local_checked(
+            let script_body = TestWithIsolate::new_string(this as *mut TestWithIsolate, array::data_mut(buffer));
+            MaybeLocal::<Value>::to_local_checked_value(&mut v8_script::Script::run(
+                Local::arrow(&MaybeLocal::<v8_script::Script>::to_local_checked_script(
                     &mut v8_script::Script::compile(
                         TestWithContext::context(this as *const TestWithContext),
                         script_body,
@@ -1742,21 +1712,21 @@ impl CompilerTestGetScriptLineNumberTest {
                 )),
                 TestWithContext::context(this as *const TestWithContext),
             ));
-            let f = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-                Local::<v8_object::Object>::arrow(&v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                    &TestWithContext::context(this as *const TestWithContext),
-                ))),
+            let f = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+                Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
+                )))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"f".as_ptr())),
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"f".as_ptr())),
             )));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"i".as_ptr(),
                     c"f->GetScriptLineNumber()".as_ptr(),
                     &raw const i,
-                    &Function::get_script_line_number(Local::<Function>::arrow(&raw const f)),
+                    &Function::get_script_line_number(Local::arrow(&raw const f)),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1785,7 +1755,7 @@ pub static COMPILER_TEST_GET_SCRIPT_LINE_NUMBER_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_compiler_test_get_script_line_number_test_test_info() {
     *COMPILER_TEST_GET_SCRIPT_LINE_NUMBER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetScriptLineNumber".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 268)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 268), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 268), UniquePtrCompilerTestGetScriptLineNumberTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestGetScriptLineNumberTest>, UniquePtrCompilerTestGetScriptLineNumberTest>(TestFactoryImpl::<CompilerTestGetScriptLineNumberTest>::new_compiler_test_get_script_line_number_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetScriptLineNumber".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 268)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 268), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 268), UniquePtrCompilerTestGetScriptLineNumberTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestGetScriptLineNumberTest>(TestFactoryImpl::<CompilerTestGetScriptLineNumberTest>::new_compiler_test_get_script_line_number_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1819,7 +1789,7 @@ pub static COMPILER_TEST_GET_SCRIPT_LINE_NUMBER_TEST_VTABLE: rt::Const<(
     rt::VTable<CompilerTestGetScriptLineNumberTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestGetScriptLineNumberTestVtable {
         destroy: CompilerTestGetScriptLineNumberTest::destroy,
         delete: |p0| unsafe {
@@ -1841,7 +1811,7 @@ pub struct CompilerTestFeedbackVectorPreservedAcrossRecompilesTest {
 
 impl CompilerTestFeedbackVectorPreservedAcrossRecompilesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.turbofan.to_bool() {
+        if !V8_FLAGS.turbofan.to_value() {
             return;
         }
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
@@ -1854,22 +1824,19 @@ impl CompilerTestFeedbackVectorPreservedAcrossRecompilesTest {
             this as *mut TestWithIsolate,
             c"function fun() {};fun1 = fun;%PrepareFunctionForOptimization(f);function f(a) { a(); } f(fun1);".as_ptr(),
         );
-        let f = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-            Utils::open_direct_handle_function(Local::<Function>::deref(&Local::<Function>::cast(
-                MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-                    Local::<v8_object::Object>::arrow(&v8_context::Context::global(
-                        Local::<v8_context::Context>::arrow(&TestWithContext::context(this as *const TestWithContext)),
-                    )),
+        let f = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
+            Local::deref(&Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(
+                &mut v8_object::Object::get(
+                    Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                        this as *const TestWithContext,
+                    )))),
                     TestWithContext::context(this as *const TestWithContext),
-                    Local::<Value>::from_local(TestWithIsolate::new_string(
-                        this as *mut TestWithIsolate,
-                        c"f".as_ptr(),
-                    )),
-                )),
+                    Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"f".as_ptr())),
+                ),
             ))),
-        );
+        ));
         // Verify that we gathered feedback.
-        let feedback_vector = DirectHandle::<FeedbackVector>::with_object(
+        let feedback_vector = DirectHandle::with_object(
             JSFunction::feedback_vector(f.arrow().arrow().arrow()),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
@@ -1877,7 +1844,7 @@ impl CompilerTestFeedbackVectorPreservedAcrossRecompilesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!FeedbackVector::is_empty(
+                    assertion_result: AssertionResult::from_bool_2(!FeedbackVector::is_empty(
                         feedback_vector.arrow().arrow().arrow()
                     )),
                     expected_result: true
@@ -1895,7 +1862,7 @@ impl CompilerTestFeedbackVectorPreservedAcrossRecompilesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         312,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1917,7 +1884,7 @@ impl CompilerTestFeedbackVectorPreservedAcrossRecompilesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         object.base.get_heap_object_if_weak_weak(&raw mut heap_object)
                     ),
                     expected_result: true
@@ -1935,7 +1902,7 @@ impl CompilerTestFeedbackVectorPreservedAcrossRecompilesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         317,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1954,7 +1921,7 @@ impl CompilerTestFeedbackVectorPreservedAcrossRecompilesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_js_function_heap_object(heap_object)),
+                    assertion_result: AssertionResult::from_bool_2(is_js_function_heap_object(heap_object)),
                     expected_result: true
                 }
             );
@@ -1970,7 +1937,7 @@ impl CompilerTestFeedbackVectorPreservedAcrossRecompilesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         318,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1992,11 +1959,9 @@ impl CompilerTestFeedbackVectorPreservedAcrossRecompilesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(JSFunction::has_attached_optimized_code(
+                    assertion_result: AssertionResult::from_bool_2(JSFunction::has_attached_optimized_code(
                         f.arrow().arrow().arrow(),
-                        IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                            this as *const TestWithIsolate
-                        ))
+                        IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     )),
                     expected_result: true
                 }
@@ -2013,7 +1978,7 @@ impl CompilerTestFeedbackVectorPreservedAcrossRecompilesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         325,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2034,7 +1999,7 @@ impl CompilerTestFeedbackVectorPreservedAcrossRecompilesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         object.base.get_heap_object_if_weak_weak(&raw mut heap_object)
                     ),
                     expected_result: true
@@ -2052,7 +2017,7 @@ impl CompilerTestFeedbackVectorPreservedAcrossRecompilesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         329,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2071,7 +2036,7 @@ impl CompilerTestFeedbackVectorPreservedAcrossRecompilesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_js_function_heap_object(heap_object)),
+                    assertion_result: AssertionResult::from_bool_2(is_js_function_heap_object(heap_object)),
                     expected_result: true
                 }
             );
@@ -2087,7 +2052,7 @@ impl CompilerTestFeedbackVectorPreservedAcrossRecompilesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         330,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2110,40 +2075,7 @@ pub static COMPILER_TEST_FEEDBACK_VECTOR_PRESERVED_ACROSS_RECOMPILES_TEST_TEST_I
 
 pub unsafe fn start_compiler_test_feedback_vector_preserved_across_recompiles_test_test_info() {
     *COMPILER_TEST_FEEDBACK_VECTOR_PRESERVED_ACROSS_RECOMPILES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FeedbackVectorPreservedAcrossRecompiles".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                292,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
-                292,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
-                292,
-            ),
-            UniquePtrCompilerTestFeedbackVectorPreservedAcrossRecompilesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CompilerTestFeedbackVectorPreservedAcrossRecompilesTest>,
-                    UniquePtrCompilerTestFeedbackVectorPreservedAcrossRecompilesTest,
-                >(TestFactoryImpl::<
-                    CompilerTestFeedbackVectorPreservedAcrossRecompilesTest,
-                >::new_compiler_test_feedback_vector_preserved_across_recompiles_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FeedbackVectorPreservedAcrossRecompiles".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 292)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 292), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 292), UniquePtrCompilerTestFeedbackVectorPreservedAcrossRecompilesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestFeedbackVectorPreservedAcrossRecompilesTest>(TestFactoryImpl::<CompilerTestFeedbackVectorPreservedAcrossRecompilesTest>::new_compiler_test_feedback_vector_preserved_across_recompiles_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2177,7 +2109,7 @@ pub static COMPILER_TEST_FEEDBACK_VECTOR_PRESERVED_ACROSS_RECOMPILES_TEST_VTABLE
     rt::VTable<CompilerTestFeedbackVectorPreservedAcrossRecompilesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestFeedbackVectorPreservedAcrossRecompilesTestVtable {
         destroy: CompilerTestFeedbackVectorPreservedAcrossRecompilesTest::destroy,
         delete: |p0| unsafe {
@@ -2199,32 +2131,32 @@ pub struct CompilerTestFeedbackVectorUnaffectedByScopeChangesTest {
 
 impl CompilerTestFeedbackVectorUnaffectedByScopeChangesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.lazy.to_bool() || V8_FLAGS.lite_mode.to_bool() {
+        if !V8_FLAGS.lazy.to_value() || V8_FLAGS.lite_mode.to_value() {
             return;
         }
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         TestWithIsolate::run_js(this as *mut TestWithIsolate, c"function builder() {  call_target = function() { return 3; };  return (function() {    eval('');    return function() {      'use strict';      call_target();    }  })();}morphing_call = builder();".as_ptr());
-        let f = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-            Utils::open_direct_handle_function(Local::<Function>::deref(&Local::<Function>::cast(
-                MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-                    Local::<v8_object::Object>::arrow(&v8_context::Context::global(
-                        Local::<v8_context::Context>::arrow(&TestWithContext::context(this as *const TestWithContext)),
-                    )),
+        let f = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
+            Local::deref(&Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(
+                &mut v8_object::Object::get(
+                    Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                        this as *const TestWithContext,
+                    )))),
                     TestWithContext::context(this as *const TestWithContext),
-                    Local::<Value>::from_local(TestWithIsolate::new_string(
+                    Local::from_local(TestWithIsolate::new_string(
                         this as *mut TestWithIsolate,
                         c"morphing_call".as_ptr(),
                     )),
-                )),
+                ),
             ))),
-        );
+        ));
         // If we are compiling lazily then it should not be compiled, and so no
         // feedback vector allocated yet.
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(!SharedFunctionInfo::is_compiled(
                         JSFunction::shared(f.arrow().arrow().arrow()).arrow()
                     )),
                     expected_result: true
@@ -2242,7 +2174,7 @@ impl CompilerTestFeedbackVectorUnaffectedByScopeChangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         362,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2263,7 +2195,7 @@ impl CompilerTestFeedbackVectorUnaffectedByScopeChangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::is_compiled(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
                         JSFunction::shared(f.arrow().arrow().arrow()).arrow()
                     )),
                     expected_result: true
@@ -2281,7 +2213,7 @@ impl CompilerTestFeedbackVectorUnaffectedByScopeChangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         367,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2300,7 +2232,7 @@ impl CompilerTestFeedbackVectorUnaffectedByScopeChangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         JSFunction::has_feedback_vector(f.arrow().arrow().arrow())
                             || JSFunction::has_closure_feedback_cell_array(f.arrow().arrow().arrow())
                     ),
@@ -2319,7 +2251,7 @@ impl CompilerTestFeedbackVectorUnaffectedByScopeChangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         368,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2342,40 +2274,7 @@ pub static COMPILER_TEST_FEEDBACK_VECTOR_UNAFFECTED_BY_SCOPE_CHANGES_TEST_TEST_I
 
 pub unsafe fn start_compiler_test_feedback_vector_unaffected_by_scope_changes_test_test_info() {
     *COMPILER_TEST_FEEDBACK_VECTOR_UNAFFECTED_BY_SCOPE_CHANGES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FeedbackVectorUnaffectedByScopeChanges".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                334,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
-                334,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
-                334,
-            ),
-            UniquePtrCompilerTestFeedbackVectorUnaffectedByScopeChangesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CompilerTestFeedbackVectorUnaffectedByScopeChangesTest>,
-                    UniquePtrCompilerTestFeedbackVectorUnaffectedByScopeChangesTest,
-                >(TestFactoryImpl::<
-                    CompilerTestFeedbackVectorUnaffectedByScopeChangesTest,
-                >::new_compiler_test_feedback_vector_unaffected_by_scope_changes_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FeedbackVectorUnaffectedByScopeChanges".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 334)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 334), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 334), UniquePtrCompilerTestFeedbackVectorUnaffectedByScopeChangesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestFeedbackVectorUnaffectedByScopeChangesTest>(TestFactoryImpl::<CompilerTestFeedbackVectorUnaffectedByScopeChangesTest>::new_compiler_test_feedback_vector_unaffected_by_scope_changes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2409,7 +2308,7 @@ pub static COMPILER_TEST_FEEDBACK_VECTOR_UNAFFECTED_BY_SCOPE_CHANGES_TEST_VTABLE
     rt::VTable<CompilerTestFeedbackVectorUnaffectedByScopeChangesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestFeedbackVectorUnaffectedByScopeChangesTestVtable {
         destroy: CompilerTestFeedbackVectorUnaffectedByScopeChangesTest::destroy,
         delete: |p0| unsafe {
@@ -2436,62 +2335,53 @@ impl CompilerTestOptimizedCodeSharing1Test {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         for i in 0..3i32 {
-            Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-                Local::<v8_object::Object>::arrow(&v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                    &TestWithContext::context(this as *const TestWithContext),
-                ))),
+            Maybe::from_just_move(&mut v8_object::Object::set(
+                Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
+                )))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"x".as_ptr())),
-                Local::<Value>::from_local_integer(Integer::make(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    i,
-                )),
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"x".as_ptr())),
+                Local::from_local_integer(Integer::make(TestWithIsolate::isolate(this as *const TestWithIsolate), i)),
             ));
             // We only share optimized code
             // if there are at least two closures.
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"function MakeClosure() {  return function() { return x; };}var closure0 = MakeClosure();var closure1 = MakeClosure();%PrepareFunctionForOptimization(closure0);%DebugPrint(closure0());%OptimizeFunctionOnNextCall(closure0);%DebugPrint(closure0());closure1();var closure2 = MakeClosure(); closure2();".as_ptr());
-            let fun1 = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-                Utils::open_direct_handle_function(Local::<Function>::deref(&Local::<Function>::cast(
-                    MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-                        Local::<v8_object::Object>::arrow(&v8_context::Context::global(
-                            Local::<v8_context::Context>::arrow(&TestWithContext::context(
-                                this as *const TestWithContext,
-                            )),
-                        )),
+            let fun1 = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
+                Local::deref(&Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(
+                    &mut v8_object::Object::get(
+                        Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                            this as *const TestWithContext,
+                        )))),
                         TestWithContext::context(this as *const TestWithContext),
-                        Local::<Value>::from_local(TestWithIsolate::new_string(
+                        Local::from_local(TestWithIsolate::new_string(
                             this as *mut TestWithIsolate,
                             c"closure1".as_ptr(),
                         )),
-                    )),
+                    ),
                 ))),
-            );
-            let fun2 = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-                Utils::open_direct_handle_function(Local::<Function>::deref(&Local::<Function>::cast(
-                    MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-                        Local::<v8_object::Object>::arrow(&v8_context::Context::global(
-                            Local::<v8_context::Context>::arrow(&TestWithContext::context(
-                                this as *const TestWithContext,
-                            )),
-                        )),
+            ));
+            let fun2 = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
+                Local::deref(&Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(
+                    &mut v8_object::Object::get(
+                        Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                            this as *const TestWithContext,
+                        )))),
                         TestWithContext::context(this as *const TestWithContext),
-                        Local::<Value>::from_local(TestWithIsolate::new_string(
+                        Local::from_local(TestWithIsolate::new_string(
                             this as *mut TestWithIsolate,
                             c"closure2".as_ptr(),
                         )),
-                    )),
+                    ),
                 ))),
-            );
+            ));
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             JSFunction::has_attached_optimized_code(
                                 fun1.arrow().arrow().arrow(),
-                                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                                    this as *const TestWithIsolate
-                                ))
+                                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                             ) || !isolate::Isolate::use_optimizer(TestWithIsolate::i_isolate(
                                 this as *const TestWithIsolate
                             ))
@@ -2511,7 +2401,7 @@ impl CompilerTestOptimizedCodeSharing1Test {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                             407,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2531,12 +2421,10 @@ impl CompilerTestOptimizedCodeSharing1Test {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             JSFunction::has_attached_optimized_code(
                                 fun2.arrow().arrow().arrow(),
-                                IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                                    this as *const TestWithIsolate
-                                ))
+                                IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                             ) || !isolate::Isolate::use_optimizer(TestWithIsolate::i_isolate(
                                 this as *const TestWithIsolate
                             ))
@@ -2556,7 +2444,7 @@ impl CompilerTestOptimizedCodeSharing1Test {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                             409,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2574,21 +2462,17 @@ impl CompilerTestOptimizedCodeSharing1Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<Tagged<Code>, Tagged<Code>>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"fun1->code(i_isolate())".as_ptr(),
                     c"fun2->code(i_isolate())".as_ptr(),
                     &JSFunction::code(
                         fun1.arrow().arrow().arrow(),
-                        IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                            this as *const TestWithIsolate,
-                        )),
+                        IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                     ),
                     &JSFunction::code(
                         fun2.arrow().arrow().arrow(),
-                        IsolateForSandbox::new::<isolate::Isolate>(TestWithIsolate::i_isolate(
-                            this as *const TestWithIsolate,
-                        )),
+                        IsolateForSandbox::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                     ),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2617,7 +2501,7 @@ pub static COMPILER_TEST_OPTIMIZED_CODE_SHARING1_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_compiler_test_optimized_code_sharing1_test_test_info() {
     *COMPILER_TEST_OPTIMIZED_CODE_SHARING1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OptimizedCodeSharing1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 372)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 372), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 372), UniquePtrCompilerTestOptimizedCodeSharing1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestOptimizedCodeSharing1Test>, UniquePtrCompilerTestOptimizedCodeSharing1Test>(TestFactoryImpl::<CompilerTestOptimizedCodeSharing1Test>::new_compiler_test_optimized_code_sharing1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OptimizedCodeSharing1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 372)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 372), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 372), UniquePtrCompilerTestOptimizedCodeSharing1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestOptimizedCodeSharing1Test>(TestFactoryImpl::<CompilerTestOptimizedCodeSharing1Test>::new_compiler_test_optimized_code_sharing1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2650,7 +2534,7 @@ pub static COMPILER_TEST_OPTIMIZED_CODE_SHARING1_TEST_VTABLE: rt::Const<(
     rt::VTable<CompilerTestOptimizedCodeSharing1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestOptimizedCodeSharing1TestVtable {
         destroy: CompilerTestOptimizedCodeSharing1Test::destroy,
         delete: |p0| unsafe {
@@ -2675,12 +2559,12 @@ impl CompilerTestCompileFunctionTest {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var r = 10;".as_ptr());
         let mut math =
-            Local::<v8_object::Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-                Local::<v8_object::Object>::arrow(&v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                    &TestWithContext::context(this as *const TestWithContext),
-                ))),
+            Local::<v8_object::Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+                Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
+                )))),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"Math".as_ptr())),
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"Math".as_ptr())),
             )));
         rt::scoped!(
             ScriptCompilerSource,
@@ -2689,15 +2573,15 @@ impl CompilerTestCompileFunctionTest {
                     this as *mut TestWithIsolate,
                     c"a = PI * r * r;x = r * cos(PI);y = r * sin(PI / 2);".as_ptr()
                 ),
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
-        let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+        let fun = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
             TestWithContext::context(this as *const TestWithContext),
             &raw mut script_source,
             0,
-            std::ptr::null_mut::<Local<v8_primitive::String>>(),
+            ptr::null_mut(),
             1,
             &raw mut math,
             ScriptCompiler::NO_COMPILE_OPTIONS,
@@ -2707,7 +2591,7 @@ impl CompilerTestCompileFunctionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!fun.base.base.is_empty()),
+                    assertion_result: AssertionResult::from_bool_2(!fun.base.base.is_empty()),
                     expected_result: true
                 }
             );
@@ -2723,7 +2607,7 @@ impl CompilerTestCompileFunctionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         427,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2742,33 +2626,26 @@ impl CompilerTestCompileFunctionTest {
             no_compile =
                 DisallowCompilation::construct_with_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
         );
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const fun),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const fun),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local_object(v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                &TestWithContext::context(this as *const TestWithContext),
-            ))),
+            Local::from_local_object(v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                this as *const TestWithContext,
+            )))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
-                        &mut v8_object::Object::has(
-                            Local::<v8_object::Object>::arrow(&v8_context::Context::global(
-                                Local::<v8_context::Context>::arrow(&TestWithContext::context(
-                                    this as *const TestWithContext
-                                ))
-                            )),
-                            TestWithContext::context(this as *const TestWithContext),
-                            Local::<Value>::from_local(TestWithIsolate::new_string(
-                                this as *mut TestWithIsolate,
-                                c"a".as_ptr()
-                            ))
-                        )
-                    )),
+                    assertion_result: AssertionResult::from_bool_2(Maybe::from_just_move(&mut v8_object::Object::has(
+                        Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                            this as *const TestWithContext
+                        )))),
+                        TestWithContext::context(this as *const TestWithContext),
+                        Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr()))
+                    ))),
                     expected_result: true
                 }
             );
@@ -2784,7 +2661,7 @@ impl CompilerTestCompileFunctionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         431,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2799,18 +2676,18 @@ impl CompilerTestCompileFunctionTest {
                 }
             }
         }
-        let a = MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-            Local::<v8_object::Object>::arrow(&v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                &TestWithContext::context(this as *const TestWithContext),
-            ))),
+        let a = MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+            Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                this as *const TestWithContext,
+            )))),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
         ));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_number(Local::<Value>::arrow(&raw const a))),
+                    assertion_result: AssertionResult::from_bool_2(Value::is_number(Local::arrow(&raw const a))),
                     expected_result: true
                 }
             );
@@ -2826,7 +2703,7 @@ impl CompilerTestCompileFunctionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         434,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2845,20 +2722,13 @@ impl CompilerTestCompileFunctionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
-                        &mut v8_object::Object::has(
-                            Local::<v8_object::Object>::arrow(&v8_context::Context::global(
-                                Local::<v8_context::Context>::arrow(&TestWithContext::context(
-                                    this as *const TestWithContext
-                                ))
-                            )),
-                            TestWithContext::context(this as *const TestWithContext),
-                            Local::<Value>::from_local(TestWithIsolate::new_string(
-                                this as *mut TestWithIsolate,
-                                c"x".as_ptr()
-                            ))
-                        )
-                    )),
+                    assertion_result: AssertionResult::from_bool_2(Maybe::from_just_move(&mut v8_object::Object::has(
+                        Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                            this as *const TestWithContext
+                        )))),
+                        TestWithContext::context(this as *const TestWithContext),
+                        Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"x".as_ptr()))
+                    ))),
                     expected_result: true
                 }
             );
@@ -2874,7 +2744,7 @@ impl CompilerTestCompileFunctionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         435,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2889,18 +2759,18 @@ impl CompilerTestCompileFunctionTest {
                 }
             }
         }
-        let x = MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-            Local::<v8_object::Object>::arrow(&v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                &TestWithContext::context(this as *const TestWithContext),
-            ))),
+        let x = MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+            Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                this as *const TestWithContext,
+            )))),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"x".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"x".as_ptr())),
         ));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_number(Local::<Value>::arrow(&raw const x))),
+                    assertion_result: AssertionResult::from_bool_2(Value::is_number(Local::arrow(&raw const x))),
                     expected_result: true
                 }
             );
@@ -2916,7 +2786,7 @@ impl CompilerTestCompileFunctionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         438,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2935,20 +2805,13 @@ impl CompilerTestCompileFunctionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
-                        &mut v8_object::Object::has(
-                            Local::<v8_object::Object>::arrow(&v8_context::Context::global(
-                                Local::<v8_context::Context>::arrow(&TestWithContext::context(
-                                    this as *const TestWithContext
-                                ))
-                            )),
-                            TestWithContext::context(this as *const TestWithContext),
-                            Local::<Value>::from_local(TestWithIsolate::new_string(
-                                this as *mut TestWithIsolate,
-                                c"y".as_ptr()
-                            ))
-                        )
-                    )),
+                    assertion_result: AssertionResult::from_bool_2(Maybe::from_just_move(&mut v8_object::Object::has(
+                        Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                            this as *const TestWithContext
+                        )))),
+                        TestWithContext::context(this as *const TestWithContext),
+                        Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"y".as_ptr()))
+                    ))),
                     expected_result: true
                 }
             );
@@ -2964,7 +2827,7 @@ impl CompilerTestCompileFunctionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         439,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2979,18 +2842,18 @@ impl CompilerTestCompileFunctionTest {
                 }
             }
         }
-        let y = MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-            Local::<v8_object::Object>::arrow(&v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                &TestWithContext::context(this as *const TestWithContext),
-            ))),
+        let y = MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+            Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                this as *const TestWithContext,
+            )))),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"y".as_ptr())),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"y".as_ptr())),
         ));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_number(Local::<Value>::arrow(&raw const y))),
+                    assertion_result: AssertionResult::from_bool_2(Value::is_number(Local::arrow(&raw const y))),
                     expected_result: true
                 }
             );
@@ -3006,7 +2869,7 @@ impl CompilerTestCompileFunctionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         442,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3023,13 +2886,13 @@ impl CompilerTestCompileFunctionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"314.1592653589793".as_ptr(),
                 c"a->NumberValue(context()).FromJust()".as_ptr(),
                 &314.1592653589793,
-                &Maybe::<f64>::from_just_move(&mut Value::number_value(
-                    Local::<Value>::arrow(&raw const a),
+                &Maybe::from_just_move(&mut Value::number_value(
+                    Local::arrow(&raw const a),
                     TestWithContext::context(this as *const TestWithContext),
                 )),
             );
@@ -3053,13 +2916,13 @@ impl CompilerTestCompileFunctionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-10.0".as_ptr(),
                 c"x->NumberValue(context()).FromJust()".as_ptr(),
                 &-10.0,
-                &Maybe::<f64>::from_just_move(&mut Value::number_value(
-                    Local::<Value>::arrow(&raw const x),
+                &Maybe::from_just_move(&mut Value::number_value(
+                    Local::arrow(&raw const x),
                     TestWithContext::context(this as *const TestWithContext),
                 )),
             );
@@ -3083,13 +2946,13 @@ impl CompilerTestCompileFunctionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"10.0".as_ptr(),
                 c"y->NumberValue(context()).FromJust()".as_ptr(),
                 &10.0,
-                &Maybe::<f64>::from_just_move(&mut Value::number_value(
-                    Local::<Value>::arrow(&raw const y),
+                &Maybe::from_just_move(&mut Value::number_value(
+                    Local::arrow(&raw const y),
                     TestWithContext::context(this as *const TestWithContext),
                 )),
             );
@@ -3119,12 +2982,12 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_compiler_test_compile_function_test_test_info() {
     *COMPILER_TEST_COMPILE_FUNCTION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CompileFunction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3142,10 +3005,7 @@ pub unsafe fn start_compiler_test_compile_function_test_test_info() {
                 414,
             ),
             UniquePtrCompilerTestCompileFunctionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CompilerTestCompileFunctionTest>,
-                    UniquePtrCompilerTestCompileFunctionTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCompilerTestCompileFunctionTest>(
                     TestFactoryImpl::<CompilerTestCompileFunctionTest>::new_compiler_test_compile_function_test(),
                 ))
                 .0,
@@ -3181,7 +3041,7 @@ pub struct CompilerTestCompileFunctionTestVtable {
 pub static COMPILER_TEST_COMPILE_FUNCTION_TEST_VTABLE: rt::Const<(rt::VTable<CompilerTestCompileFunctionTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CompilerTestCompileFunctionTestVtable {
             destroy: CompilerTestCompileFunctionTest::destroy,
             delete: |p0| unsafe {
@@ -3212,33 +3072,35 @@ impl CompilerTestCompileFunctionComplexTest {
         rt::construct_array(&raw mut ext as *mut Local<v8_object::Object>, rt::len(&raw const ext), |e_1| {
             *e_1 = Local::<v8_object::Object>::new()
         });
-        ext[0] = Local::<v8_object::Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-            Local::<v8_object::Object>::arrow(&v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                &TestWithContext::context(this as *const TestWithContext),
-            ))),
-            TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
-        )));
-        ext[1] = Local::<v8_object::Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-            Local::<v8_object::Object>::arrow(&v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                &TestWithContext::context(this as *const TestWithContext),
-            ))),
-            TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"b".as_ptr())),
-        )));
+        ext[0] =
+            Local::<v8_object::Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+                Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
+                )))),
+                TestWithContext::context(this as *const TestWithContext),
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
+            )));
+        ext[1] =
+            Local::<v8_object::Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+                Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
+                )))),
+                TestWithContext::context(this as *const TestWithContext),
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"b".as_ptr())),
+            )));
         rt::scoped!(
             ScriptCompilerSource,
             script_source = ScriptCompilerSource::new(
                 TestWithIsolate::new_string(this as *mut TestWithIsolate, c"result = x + y + z".as_ptr()),
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
-        let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+        let fun = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
             TestWithContext::context(this as *const TestWithContext),
             &raw mut script_source,
             0,
-            std::ptr::null_mut::<Local<v8_primitive::String>>(),
+            ptr::null_mut(),
             2,
             &raw mut ext as *mut Local<v8_object::Object>,
             ScriptCompiler::NO_COMPILE_OPTIONS,
@@ -3248,7 +3110,7 @@ impl CompilerTestCompileFunctionComplexTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!fun.base.base.is_empty()),
+                    assertion_result: AssertionResult::from_bool_2(!fun.base.base.is_empty()),
                     expected_result: true
                 }
             );
@@ -3264,7 +3126,7 @@ impl CompilerTestCompileFunctionComplexTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         466,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3279,76 +3141,28 @@ impl CompilerTestCompileFunctionComplexTest {
                 }
             }
         }
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const fun),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const fun),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local_object(v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                &TestWithContext::context(this as *const TestWithContext),
-            ))),
+            Local::from_local_object(v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                this as *const TestWithContext,
+            )))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
-                        &mut v8_object::Object::has(
-                            Local::<v8_object::Object>::arrow(&v8_context::Context::global(
-                                Local::<v8_context::Context>::arrow(&TestWithContext::context(
-                                    this as *const TestWithContext
-                                ))
-                            )),
-                            TestWithContext::context(this as *const TestWithContext),
-                            Local::<Value>::from_local(TestWithIsolate::new_string(
-                                this as *mut TestWithIsolate,
-                                c"result".as_ptr()
-                            ))
-                        )
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
-                        469,
-                        string::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"context()->Global()->Has(context(), NewString(\"result\")).FromJust()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let result = MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-            Local::<v8_object::Object>::arrow(&v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                &TestWithContext::context(this as *const TestWithContext),
-            ))),
-            TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"result".as_ptr())),
-        ));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_number(Local::<Value>::arrow(
-                        &raw const result
+                    assertion_result: AssertionResult::from_bool_2(Maybe::from_just_move(&mut v8_object::Object::has(
+                        Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                            this as *const TestWithContext
+                        )))),
+                        TestWithContext::context(this as *const TestWithContext),
+                        Local::from_local(TestWithIsolate::new_string(
+                            this as *mut TestWithIsolate,
+                            c"result".as_ptr()
+                        ))
                     ))),
                     expected_result: true
                 }
@@ -3364,8 +3178,50 @@ impl CompilerTestCompileFunctionComplexTest {
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
+                        469,
+                        string::to_basic_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"context()->Global()->Has(context(), NewString(\"result\")).FromJust()".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        let result = MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+            Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                this as *const TestWithContext,
+            )))),
+            TestWithContext::context(this as *const TestWithContext),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"result".as_ptr())),
+        ));
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(Value::is_number(Local::arrow(&raw const result))),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         472,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3382,13 +3238,13 @@ impl CompilerTestCompileFunctionComplexTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"52.0".as_ptr(),
                 c"result->NumberValue(context()).FromJust()".as_ptr(),
                 &52.0,
-                &Maybe::<f64>::from_just_move(&mut Value::number_value(
-                    Local::<Value>::arrow(&raw const result),
+                &Maybe::from_just_move(&mut Value::number_value(
+                    Local::arrow(&raw const result),
                     TestWithContext::context(this as *const TestWithContext),
                 )),
             );
@@ -3417,7 +3273,7 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_COMPLEX_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_compiler_test_compile_function_complex_test_test_info() {
     *COMPILER_TEST_COMPILE_FUNCTION_COMPLEX_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionComplex".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 448)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 448), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 448), UniquePtrCompilerTestCompileFunctionComplexTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestCompileFunctionComplexTest>, UniquePtrCompilerTestCompileFunctionComplexTest>(TestFactoryImpl::<CompilerTestCompileFunctionComplexTest>::new_compiler_test_compile_function_complex_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionComplex".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 448)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 448), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 448), UniquePtrCompilerTestCompileFunctionComplexTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestCompileFunctionComplexTest>(TestFactoryImpl::<CompilerTestCompileFunctionComplexTest>::new_compiler_test_compile_function_complex_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3449,7 +3305,7 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_COMPLEX_TEST_VTABLE: rt::Const<(
     rt::VTable<CompilerTestCompileFunctionComplexTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestCompileFunctionComplexTestVtable {
         destroy: CompilerTestCompileFunctionComplexTest::destroy,
         delete: |p0| unsafe {
@@ -3477,23 +3333,24 @@ impl CompilerTestCompileFunctionArgsTest {
         rt::construct_array(&raw mut ext as *mut Local<v8_object::Object>, rt::len(&raw const ext), |e_1| {
             *e_1 = Local::<v8_object::Object>::new()
         });
-        ext[0] = Local::<v8_object::Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-            Local::<v8_object::Object>::arrow(&v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                &TestWithContext::context(this as *const TestWithContext),
-            ))),
-            TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
-        )));
+        ext[0] =
+            Local::<v8_object::Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+                Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
+                )))),
+                TestWithContext::context(this as *const TestWithContext),
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
+            )));
         rt::scoped!(
             ScriptCompilerSource,
             script_source = ScriptCompilerSource::new(
                 TestWithIsolate::new_string(this as *mut TestWithIsolate, c"result = x + abc".as_ptr()),
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
         let mut arg = TestWithIsolate::new_string(this as *mut TestWithIsolate, c"abc".as_ptr());
-        let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+        let fun = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
             TestWithContext::context(this as *const TestWithContext),
             &raw mut script_source,
             1,
@@ -3505,7 +3362,7 @@ impl CompilerTestCompileFunctionArgsTest {
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"1".as_ptr(), c"fun->Get(context(), NewString(\"length\")) .ToLocalChecked() ->ToInt32(context()) .ToLocalChecked() ->Value()".as_ptr(), &1, &Int32::value(Local::<Int32>::arrow(&MaybeLocal::<Int32>::to_local_checked(&mut Value::to_int32(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(Local::<Function>::arrow(&raw const fun) as *mut v8_object::Object, TestWithContext::context(this as *const TestWithContext), Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"length".as_ptr()))))), TestWithContext::context(this as *const TestWithContext))))));
+            EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"1".as_ptr(), c"fun->Get(context(), NewString(\"length\")) .ToLocalChecked() ->ToInt32(context()) .ToLocalChecked() ->Value()".as_ptr(), &1, &Int32::value(Local::arrow(&MaybeLocal::to_local_checked(&mut Value::to_int32(Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(Local::arrow(&raw const fun) as *mut v8_object::Object, TestWithContext::context(this as *const TestWithContext), Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"length".as_ptr()))))), TestWithContext::context(this as *const TestWithContext))))));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -3528,12 +3385,12 @@ impl CompilerTestCompileFunctionArgsTest {
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             42.0,
         ));
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const fun),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const fun),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local_object(v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                &TestWithContext::context(this as *const TestWithContext),
-            ))),
+            Local::from_local_object(v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                this as *const TestWithContext,
+            )))),
             1,
             &raw mut arg_value,
         ));
@@ -3541,63 +3398,15 @@ impl CompilerTestCompileFunctionArgsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
-                        &mut v8_object::Object::has(
-                            Local::<v8_object::Object>::arrow(&v8_context::Context::global(
-                                Local::<v8_context::Context>::arrow(&TestWithContext::context(
-                                    this as *const TestWithContext
-                                ))
-                            )),
-                            TestWithContext::context(this as *const TestWithContext),
-                            Local::<Value>::from_local(TestWithIsolate::new_string(
-                                this as *mut TestWithIsolate,
-                                c"result".as_ptr()
-                            ))
-                        )
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
-                        495,
-                        string::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"context()->Global()->Has(context(), NewString(\"result\")).FromJust()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let result = MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-            Local::<v8_object::Object>::arrow(&v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                &TestWithContext::context(this as *const TestWithContext),
-            ))),
-            TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"result".as_ptr())),
-        ));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_number(Local::<Value>::arrow(
-                        &raw const result
+                    assertion_result: AssertionResult::from_bool_2(Maybe::from_just_move(&mut v8_object::Object::has(
+                        Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                            this as *const TestWithContext
+                        )))),
+                        TestWithContext::context(this as *const TestWithContext),
+                        Local::from_local(TestWithIsolate::new_string(
+                            this as *mut TestWithIsolate,
+                            c"result".as_ptr()
+                        ))
                     ))),
                     expected_result: true
                 }
@@ -3613,8 +3422,50 @@ impl CompilerTestCompileFunctionArgsTest {
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
+                        495,
+                        string::to_basic_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"context()->Global()->Has(context(), NewString(\"result\")).FromJust()".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        let result = MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+            Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                this as *const TestWithContext,
+            )))),
+            TestWithContext::context(this as *const TestWithContext),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"result".as_ptr())),
+        ));
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(Value::is_number(Local::arrow(&raw const result))),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         498,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3631,13 +3482,13 @@ impl CompilerTestCompileFunctionArgsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"65.0".as_ptr(),
                 c"result->NumberValue(context()).FromJust()".as_ptr(),
                 &65.0,
-                &Maybe::<f64>::from_just_move(&mut Value::number_value(
-                    Local::<Value>::arrow(&raw const result),
+                &Maybe::from_just_move(&mut Value::number_value(
+                    Local::arrow(&raw const result),
                     TestWithContext::context(this as *const TestWithContext),
                 )),
             );
@@ -3666,7 +3517,7 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_ARGS_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_compiler_test_compile_function_args_test_test_info() {
     *COMPILER_TEST_COMPILE_FUNCTION_ARGS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionArgs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 476)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 476), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 476), UniquePtrCompilerTestCompileFunctionArgsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestCompileFunctionArgsTest>, UniquePtrCompilerTestCompileFunctionArgsTest>(TestFactoryImpl::<CompilerTestCompileFunctionArgsTest>::new_compiler_test_compile_function_args_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionArgs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 476)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 476), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 476), UniquePtrCompilerTestCompileFunctionArgsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestCompileFunctionArgsTest>(TestFactoryImpl::<CompilerTestCompileFunctionArgsTest>::new_compiler_test_compile_function_args_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3698,7 +3549,7 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_ARGS_TEST_VTABLE: rt::Const<(
     rt::VTable<CompilerTestCompileFunctionArgsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestCompileFunctionArgsTestVtable {
         destroy: CompilerTestCompileFunctionArgsTest::destroy,
         delete: |p0| unsafe {
@@ -3726,26 +3577,23 @@ impl CompilerTestCompileFunctionCommentsTest {
         rt::construct_array(&raw mut ext as *mut Local<v8_object::Object>, rt::len(&raw const ext), |e_1| {
             *e_1 = Local::<v8_object::Object>::new()
         });
-        ext[0] = Local::<v8_object::Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-            Local::<v8_object::Object>::arrow(&v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                &TestWithContext::context(this as *const TestWithContext),
-            ))),
-            TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
-        )));
+        ext[0] =
+            Local::<v8_object::Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+                Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
+                )))),
+                TestWithContext::context(this as *const TestWithContext),
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr())),
+            )));
         let source =
             TestWithIsolate::run_js(this as *mut TestWithIsolate, c"'result = /* y + */ x + a\\u4e00 // + z'".as_ptr())
                 .as_string();
         rt::scoped!(
             ScriptCompilerSource,
-            script_source = ScriptCompilerSource::new(
-                source,
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
-            )
+            script_source = ScriptCompilerSource::new(source, ptr::null_mut(), ptr::null_mut())
         );
         let mut arg = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"'a\\u4e00'".as_ptr()).as_string();
-        let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+        let fun = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
             TestWithContext::context(this as *const TestWithContext),
             &raw mut script_source,
             1,
@@ -3759,7 +3607,7 @@ impl CompilerTestCompileFunctionCommentsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!fun.base.base.is_empty()),
+                    assertion_result: AssertionResult::from_bool_2(!fun.base.base.is_empty()),
                     expected_result: true
                 }
             );
@@ -3775,7 +3623,7 @@ impl CompilerTestCompileFunctionCommentsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         515,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3794,12 +3642,12 @@ impl CompilerTestCompileFunctionCommentsTest {
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             42.0,
         ));
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const fun),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const fun),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local_object(v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                &TestWithContext::context(this as *const TestWithContext),
-            ))),
+            Local::from_local_object(v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                this as *const TestWithContext,
+            )))),
             1,
             &raw mut arg_value,
         ));
@@ -3807,63 +3655,15 @@ impl CompilerTestCompileFunctionCommentsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
-                        &mut v8_object::Object::has(
-                            Local::<v8_object::Object>::arrow(&v8_context::Context::global(
-                                Local::<v8_context::Context>::arrow(&TestWithContext::context(
-                                    this as *const TestWithContext
-                                ))
-                            )),
-                            TestWithContext::context(this as *const TestWithContext),
-                            Local::<Value>::from_local(TestWithIsolate::new_string(
-                                this as *mut TestWithIsolate,
-                                c"result".as_ptr()
-                            ))
-                        )
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
-                        519,
-                        string::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"context()->Global()->Has(context(), NewString(\"result\")).FromJust()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let result = MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-            Local::<v8_object::Object>::arrow(&v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                &TestWithContext::context(this as *const TestWithContext),
-            ))),
-            TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"result".as_ptr())),
-        ));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_number(Local::<Value>::arrow(
-                        &raw const result
+                    assertion_result: AssertionResult::from_bool_2(Maybe::from_just_move(&mut v8_object::Object::has(
+                        Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                            this as *const TestWithContext
+                        )))),
+                        TestWithContext::context(this as *const TestWithContext),
+                        Local::from_local(TestWithIsolate::new_string(
+                            this as *mut TestWithIsolate,
+                            c"result".as_ptr()
+                        ))
                     ))),
                     expected_result: true
                 }
@@ -3879,8 +3679,50 @@ impl CompilerTestCompileFunctionCommentsTest {
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
+                        519,
+                        string::to_basic_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"context()->Global()->Has(context(), NewString(\"result\")).FromJust()".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        let result = MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
+            Local::arrow(&v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                this as *const TestWithContext,
+            )))),
+            TestWithContext::context(this as *const TestWithContext),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"result".as_ptr())),
+        ));
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(Value::is_number(Local::arrow(&raw const result))),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         522,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3897,13 +3739,13 @@ impl CompilerTestCompileFunctionCommentsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"65.0".as_ptr(),
                 c"result->NumberValue(context()).FromJust()".as_ptr(),
                 &65.0,
-                &Maybe::<f64>::from_just_move(&mut Value::number_value(
-                    Local::<Value>::arrow(&raw const result),
+                &Maybe::from_just_move(&mut Value::number_value(
+                    Local::arrow(&raw const result),
                     TestWithContext::context(this as *const TestWithContext),
                 )),
             );
@@ -3932,7 +3774,7 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_COMMENTS_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_compiler_test_compile_function_comments_test_test_info() {
     *COMPILER_TEST_COMPILE_FUNCTION_COMMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionComments".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 502), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 502), UniquePtrCompilerTestCompileFunctionCommentsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestCompileFunctionCommentsTest>, UniquePtrCompilerTestCompileFunctionCommentsTest>(TestFactoryImpl::<CompilerTestCompileFunctionCommentsTest>::new_compiler_test_compile_function_comments_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionComments".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 502), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 502), UniquePtrCompilerTestCompileFunctionCommentsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestCompileFunctionCommentsTest>(TestFactoryImpl::<CompilerTestCompileFunctionCommentsTest>::new_compiler_test_compile_function_comments_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3964,7 +3806,7 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_COMMENTS_TEST_VTABLE: rt::Const<(
     rt::VTable<CompilerTestCompileFunctionCommentsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestCompileFunctionCommentsTestVtable {
         destroy: CompilerTestCompileFunctionCommentsTest::destroy,
         delete: |p0| unsafe {
@@ -3991,8 +3833,8 @@ impl CompilerTestCompileFunctionNonIdentifierArgsTest {
             ScriptCompilerSource,
             script_source = ScriptCompilerSource::new(
                 TestWithIsolate::new_string(this as *mut TestWithIsolate, c"result = 1".as_ptr()),
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
         let mut arg = TestWithIsolate::new_string(this as *mut TestWithIsolate, c"b }".as_ptr());
@@ -4000,14 +3842,14 @@ impl CompilerTestCompileFunctionNonIdentifierArgsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         ScriptCompiler::compile_function(
                             TestWithContext::context(this as *const TestWithContext),
                             &raw mut script_source,
                             1,
                             &raw mut arg,
                             0,
-                            std::ptr::null_mut::<Local<v8_object::Object>>(),
+                            ptr::null_mut(),
                             ScriptCompiler::NO_COMPILE_OPTIONS,
                             NoCacheReason::NoCacheNoReason
                         )
@@ -4028,7 +3870,7 @@ impl CompilerTestCompileFunctionNonIdentifierArgsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         532,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4052,7 +3894,7 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_NON_IDENTIFIER_ARGS_TEST_TEST_INFO: rt
 
 pub unsafe fn start_compiler_test_compile_function_non_identifier_args_test_test_info() {
     *COMPILER_TEST_COMPILE_FUNCTION_NON_IDENTIFIER_ARGS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionNonIdentifierArgs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 526)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 526), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 526), UniquePtrCompilerTestCompileFunctionNonIdentifierArgsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestCompileFunctionNonIdentifierArgsTest>, UniquePtrCompilerTestCompileFunctionNonIdentifierArgsTest>(TestFactoryImpl::<CompilerTestCompileFunctionNonIdentifierArgsTest>::new_compiler_test_compile_function_non_identifier_args_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionNonIdentifierArgs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 526)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 526), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 526), UniquePtrCompilerTestCompileFunctionNonIdentifierArgsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestCompileFunctionNonIdentifierArgsTest>(TestFactoryImpl::<CompilerTestCompileFunctionNonIdentifierArgsTest>::new_compiler_test_compile_function_non_identifier_args_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4084,7 +3926,7 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_NON_IDENTIFIER_ARGS_TEST_VTABLE: rt::C
     rt::VTable<CompilerTestCompileFunctionNonIdentifierArgsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestCompileFunctionNonIdentifierArgsTestVtable {
         destroy: CompilerTestCompileFunctionNonIdentifierArgsTest::destroy,
         delete: |p0| unsafe {
@@ -4112,17 +3954,17 @@ impl CompilerTestCompileFunctionRenderCallSiteTest {
                 ScriptCompilerSource,
                 script_source = ScriptCompilerSource::new(
                     TestWithIsolate::new_string(this as *mut TestWithIsolate, *TEST_BODY_SOURCE1.p()),
-                    std::ptr::null_mut::<CachedData>(),
-                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                    ptr::null_mut(),
+                    ptr::null_mut()
                 )
             );
-            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+            let fun = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
                 TestWithContext::context(this as *const TestWithContext),
                 &raw mut script_source,
                 0,
-                std::ptr::null_mut::<Local<v8_primitive::String>>(),
+                ptr::null_mut(),
                 0,
-                std::ptr::null_mut::<Local<v8_object::Object>>(),
+                ptr::null_mut(),
                 ScriptCompiler::NO_COMPILE_OPTIONS,
                 NoCacheReason::NoCacheNoReason,
             ));
@@ -4130,7 +3972,7 @@ impl CompilerTestCompileFunctionRenderCallSiteTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(!fun.base.base.is_empty()),
+                        assertion_result: AssertionResult::from_bool_2(!fun.base.base.is_empty()),
                         expected_result: true
                     }
                 );
@@ -4146,7 +3988,7 @@ impl CompilerTestCompileFunctionRenderCallSiteTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                             560,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4161,20 +4003,20 @@ impl CompilerTestCompileFunctionRenderCallSiteTest {
                     }
                 }
             }
-            let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                Local::<Function>::arrow(&raw const fun),
+            let result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                Local::arrow(&raw const fun),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local_object(v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                    &TestWithContext::context(this as *const TestWithContext),
-                ))),
+                Local::from_local_object(v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
+                )))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             ));
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Value::is_string(Local::<Value>::arrow(
+                        assertion_result: AssertionResult::from_bool_2(Value::is_string(Local::arrow(
                             &raw const result
                         ))),
                         expected_result: true
@@ -4192,7 +4034,7 @@ impl CompilerTestCompileFunctionRenderCallSiteTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                             563,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4211,17 +4053,14 @@ impl CompilerTestCompileFunctionRenderCallSiteTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
-                            &mut Value::equals(
-                                Local::<v8_primitive::String>::arrow(&Local::<v8_primitive::String>::cast(result))
-                                    as *const Value,
-                                TestWithContext::context(this as *const TestWithContext),
-                                Local::<Value>::from_local(TestWithIsolate::new_string(
-                                    this as *mut TestWithIsolate,
-                                    *TEST_BODY_EXPECT1.p()
-                                ))
-                            )
-                        )),
+                        assertion_result: AssertionResult::from_bool_2(Maybe::from_just_move(&mut Value::equals(
+                            Local::arrow(&Local::<String>::cast(result)) as *const Value,
+                            TestWithContext::context(this as *const TestWithContext),
+                            Local::from_local(TestWithIsolate::new_string(
+                                this as *mut TestWithIsolate,
+                                *TEST_BODY_EXPECT1.p()
+                            ))
+                        ))),
                         expected_result: true
                     }
                 );
@@ -4237,7 +4076,7 @@ impl CompilerTestCompileFunctionRenderCallSiteTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                             566,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"v8::Local<v8::String>::Cast(result) ->Equals(context(), NewString(expect1)) .FromJust()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                             }),
@@ -4252,34 +4091,34 @@ impl CompilerTestCompileFunctionRenderCallSiteTest {
                 ScriptCompilerSource,
                 script_source = ScriptCompilerSource::new(
                     TestWithIsolate::new_string(this as *mut TestWithIsolate, *TEST_BODY_SOURCE2.p()),
-                    std::ptr::null_mut::<CachedData>(),
-                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                    ptr::null_mut(),
+                    ptr::null_mut()
                 )
             );
-            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+            let fun = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
                 TestWithContext::context(this as *const TestWithContext),
                 &raw mut script_source,
                 0,
-                std::ptr::null_mut::<Local<v8_primitive::String>>(),
+                ptr::null_mut(),
                 0,
-                std::ptr::null_mut::<Local<v8_object::Object>>(),
+                ptr::null_mut(),
                 ScriptCompiler::NO_COMPILE_OPTIONS,
                 NoCacheReason::NoCacheNoReason,
             ));
-            let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                Local::<Function>::arrow(&raw const fun),
+            let result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                Local::arrow(&raw const fun),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local_object(v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                    &TestWithContext::context(this as *const TestWithContext),
-                ))),
+                Local::from_local_object(v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
+                )))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             ));
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Value::is_string(Local::<Value>::arrow(
+                        assertion_result: AssertionResult::from_bool_2(Value::is_string(Local::arrow(
                             &raw const result
                         ))),
                         expected_result: true
@@ -4297,7 +4136,7 @@ impl CompilerTestCompileFunctionRenderCallSiteTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                             575,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4316,17 +4155,14 @@ impl CompilerTestCompileFunctionRenderCallSiteTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
-                            &mut Value::equals(
-                                Local::<v8_primitive::String>::arrow(&Local::<v8_primitive::String>::cast(result))
-                                    as *const Value,
-                                TestWithContext::context(this as *const TestWithContext),
-                                Local::<Value>::from_local(TestWithIsolate::new_string(
-                                    this as *mut TestWithIsolate,
-                                    *TEST_BODY_EXPECT2.p()
-                                ))
-                            )
-                        )),
+                        assertion_result: AssertionResult::from_bool_2(Maybe::from_just_move(&mut Value::equals(
+                            Local::arrow(&Local::<String>::cast(result)) as *const Value,
+                            TestWithContext::context(this as *const TestWithContext),
+                            Local::from_local(TestWithIsolate::new_string(
+                                this as *mut TestWithIsolate,
+                                *TEST_BODY_EXPECT2.p()
+                            ))
+                        ))),
                         expected_result: true
                     }
                 );
@@ -4342,7 +4178,7 @@ impl CompilerTestCompileFunctionRenderCallSiteTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                             578,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"v8::Local<v8::String>::Cast(result) ->Equals(context(), NewString(expect2)) .FromJust()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                             }),
@@ -4359,7 +4195,7 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_RENDER_CALL_SITE_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_compiler_test_compile_function_render_call_site_test_test_info() {
     *COMPILER_TEST_COMPILE_FUNCTION_RENDER_CALL_SITE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionRenderCallSite".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 535)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 535), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 535), UniquePtrCompilerTestCompileFunctionRenderCallSiteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestCompileFunctionRenderCallSiteTest>, UniquePtrCompilerTestCompileFunctionRenderCallSiteTest>(TestFactoryImpl::<CompilerTestCompileFunctionRenderCallSiteTest>::new_compiler_test_compile_function_render_call_site_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionRenderCallSite".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 535)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 535), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 535), UniquePtrCompilerTestCompileFunctionRenderCallSiteTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestCompileFunctionRenderCallSiteTest>(TestFactoryImpl::<CompilerTestCompileFunctionRenderCallSiteTest>::new_compiler_test_compile_function_render_call_site_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4402,7 +4238,7 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_RENDER_CALL_SITE_TEST_VTABLE: rt::Cons
     rt::VTable<CompilerTestCompileFunctionRenderCallSiteTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestCompileFunctionRenderCallSiteTestVtable {
         destroy: CompilerTestCompileFunctionRenderCallSiteTest::destroy,
         delete: |p0| unsafe {
@@ -4430,34 +4266,34 @@ impl CompilerTestCompileFunctionQuirksTest {
                 ScriptCompilerSource,
                 script_source = ScriptCompilerSource::new(
                     TestWithIsolate::new_string(this as *mut TestWithIsolate, *TEST_BODY_SOURCE.p()),
-                    std::ptr::null_mut::<CachedData>(),
-                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                    ptr::null_mut(),
+                    ptr::null_mut()
                 )
             );
-            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+            let fun = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
                 TestWithContext::context(this as *const TestWithContext),
                 &raw mut script_source,
                 0,
-                std::ptr::null_mut::<Local<v8_primitive::String>>(),
+                ptr::null_mut(),
                 0,
-                std::ptr::null_mut::<Local<v8_object::Object>>(),
+                ptr::null_mut(),
                 ScriptCompiler::NO_COMPILE_OPTIONS,
                 NoCacheReason::NoCacheNoReason,
             ));
-            let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                Local::<Function>::arrow(&raw const fun),
+            let result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                Local::arrow(&raw const fun),
                 TestWithContext::context(this as *const TestWithContext),
-                Local::<Value>::from_local_object(v8_context::Context::global(Local::<v8_context::Context>::arrow(
-                    &TestWithContext::context(this as *const TestWithContext),
-                ))),
+                Local::from_local_object(v8_context::Context::global(Local::arrow(&TestWithContext::context(
+                    this as *const TestWithContext,
+                )))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             ));
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Value::is_string(Local::<Value>::arrow(
+                        assertion_result: AssertionResult::from_bool_2(Value::is_string(Local::arrow(
                             &raw const result
                         ))),
                         expected_result: true
@@ -4475,7 +4311,7 @@ impl CompilerTestCompileFunctionQuirksTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                             595,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4494,17 +4330,14 @@ impl CompilerTestCompileFunctionQuirksTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
-                            &mut Value::equals(
-                                Local::<v8_primitive::String>::arrow(&Local::<v8_primitive::String>::cast(result))
-                                    as *const Value,
-                                TestWithContext::context(this as *const TestWithContext),
-                                Local::<Value>::from_local(TestWithIsolate::new_string(
-                                    this as *mut TestWithIsolate,
-                                    *TEST_BODY_EXPECT.p()
-                                ))
-                            )
-                        )),
+                        assertion_result: AssertionResult::from_bool_2(Maybe::from_just_move(&mut Value::equals(
+                            Local::arrow(&Local::<String>::cast(result)) as *const Value,
+                            TestWithContext::context(this as *const TestWithContext),
+                            Local::from_local(TestWithIsolate::new_string(
+                                this as *mut TestWithIsolate,
+                                *TEST_BODY_EXPECT.p()
+                            ))
+                        ))),
                         expected_result: true
                     }
                 );
@@ -4520,7 +4353,7 @@ impl CompilerTestCompileFunctionQuirksTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                             598,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"v8::Local<v8::String>::Cast(result) ->Equals(context(), NewString(expect)) .FromJust()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                             }),
@@ -4538,8 +4371,8 @@ impl CompilerTestCompileFunctionQuirksTest {
                         this as *mut TestWithIsolate,
                         *COMPILER_TEST_COMPILE_FUNCTION_QUIRKS_TEST_TEST_BODY_SOURCE.p()
                     ),
-                    std::ptr::null_mut::<CachedData>(),
-                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                    ptr::null_mut(),
+                    ptr::null_mut()
                 )
             );
             rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
@@ -4547,14 +4380,14 @@ impl CompilerTestCompileFunctionQuirksTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             ScriptCompiler::compile_function(
                                 TestWithContext::context(this as *const TestWithContext),
                                 &raw mut script_source,
                                 0,
-                                std::ptr::null_mut::<Local<v8_primitive::String>>(),
+                                ptr::null_mut(),
                                 0,
-                                std::ptr::null_mut::<Local<v8_object::Object>>(),
+                                ptr::null_mut(),
                                 ScriptCompiler::NO_COMPILE_OPTIONS,
                                 NoCacheReason::NoCacheNoReason
                             )
@@ -4575,7 +4408,7 @@ impl CompilerTestCompileFunctionQuirksTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                             605,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4595,7 +4428,7 @@ impl CompilerTestCompileFunctionQuirksTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                        assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                         expected_result: true
                     }
                 );
@@ -4611,7 +4444,7 @@ impl CompilerTestCompileFunctionQuirksTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                             606,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4635,8 +4468,8 @@ impl CompilerTestCompileFunctionQuirksTest {
                         this as *mut TestWithIsolate,
                         *COMPILER_TEST_COMPILE_FUNCTION_QUIRKS_TEST_TEST_BODY_SOURCE_2.p()
                     ),
-                    std::ptr::null_mut::<CachedData>(),
-                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                    ptr::null_mut(),
+                    ptr::null_mut()
                 )
             );
             rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
@@ -4644,14 +4477,14 @@ impl CompilerTestCompileFunctionQuirksTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             ScriptCompiler::compile_function(
                                 TestWithContext::context(this as *const TestWithContext),
                                 &raw mut script_source,
                                 0,
-                                std::ptr::null_mut::<Local<v8_primitive::String>>(),
+                                ptr::null_mut(),
                                 0,
-                                std::ptr::null_mut::<Local<v8_object::Object>>(),
+                                ptr::null_mut(),
                                 ScriptCompiler::NO_COMPILE_OPTIONS,
                                 NoCacheReason::NoCacheNoReason
                             )
@@ -4672,7 +4505,7 @@ impl CompilerTestCompileFunctionQuirksTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                             613,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4692,7 +4525,7 @@ impl CompilerTestCompileFunctionQuirksTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                        assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                         expected_result: true
                     }
                 );
@@ -4708,7 +4541,7 @@ impl CompilerTestCompileFunctionQuirksTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                             614,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4731,7 +4564,7 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_QUIRKS_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_compiler_test_compile_function_quirks_test_test_info() {
     *COMPILER_TEST_COMPILE_FUNCTION_QUIRKS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionQuirks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 582)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 582), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 582), UniquePtrCompilerTestCompileFunctionQuirksTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestCompileFunctionQuirksTest>, UniquePtrCompilerTestCompileFunctionQuirksTest>(TestFactoryImpl::<CompilerTestCompileFunctionQuirksTest>::new_compiler_test_compile_function_quirks_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionQuirks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 582)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 582), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 582), UniquePtrCompilerTestCompileFunctionQuirksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestCompileFunctionQuirksTest>(TestFactoryImpl::<CompilerTestCompileFunctionQuirksTest>::new_compiler_test_compile_function_quirks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4773,7 +4606,7 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_QUIRKS_TEST_VTABLE: rt::Const<(
     rt::VTable<CompilerTestCompileFunctionQuirksTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestCompileFunctionQuirksTestVtable {
         destroy: CompilerTestCompileFunctionQuirksTest::destroy,
         delete: |p0| unsafe {
@@ -4815,17 +4648,17 @@ impl CompilerTestCompileFunctionScriptOriginTest {
             script_source = ScriptCompilerSource::with_origin(
                 TestWithIsolate::new_string(this as *mut TestWithIsolate, c"throw new Error()".as_ptr()),
                 origin,
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
-        let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+        let fun = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
             TestWithContext::context(this as *const TestWithContext),
             &raw mut script_source,
             0,
-            std::ptr::null_mut::<Local<v8_primitive::String>>(),
+            ptr::null_mut(),
             0,
-            std::ptr::null_mut::<Local<v8_object::Object>>(),
+            ptr::null_mut(),
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
         ));
@@ -4833,7 +4666,7 @@ impl CompilerTestCompileFunctionScriptOriginTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!fun.base.base.is_empty()),
+                    assertion_result: AssertionResult::from_bool_2(!fun.base.base.is_empty()),
                     expected_result: true
                 }
             );
@@ -4849,7 +4682,7 @@ impl CompilerTestCompileFunctionScriptOriginTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         626,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4864,14 +4697,14 @@ impl CompilerTestCompileFunctionScriptOriginTest {
                 }
             }
         }
-        let fun_i = cast::<Handle<JSReceiver>, Handle<JSFunction>, JSFunction, JSReceiver>(
-            Utils::open_handle_function(Local::<Function>::deref(&raw const fun)),
-        );
+        let fun_i = cast::<JSFunction, JSReceiver, _, Handle<JSFunction>>(Utils::open_handle_function(Local::deref(
+            &raw const fun,
+        )));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_shared_function_info_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(is_shared_function_info_heap_object(
                         JSFunction::shared(fun_i.arrow().arrow()).base
                     )),
                     expected_result: true
@@ -4889,7 +4722,7 @@ impl CompilerTestCompileFunctionScriptOriginTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         628,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4908,20 +4741,17 @@ impl CompilerTestCompileFunctionScriptOriginTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::strict_equals(
-                        Local::<Value>::arrow(&Utils::to_local_object(direct_handle_tagged::<TaggedObject, Object>(
+                    assertion_result: AssertionResult::from_bool_2(Value::strict_equals(
+                        Local::arrow(&Utils::to_local_object(direct_handle_tagged::<Object, TaggedObject>(
                             Script::name(
-                                cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(
-                                    SharedFunctionInfo::script(JSFunction::shared(fun_i.arrow().arrow()).arrow())
-                                )
+                                cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
+                                    JSFunction::shared(fun_i.arrow().arrow()).arrow()
+                                ))
                                 .arrow()
                             ),
                             TestWithIsolate::i_isolate(this as *const TestWithIsolate)
                         ))),
-                        Local::<Value>::from_local(TestWithIsolate::new_string(
-                            this as *mut TestWithIsolate,
-                            c"test".as_ptr()
-                        ))
+                        Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"test".as_ptr()))
                     )),
                     expected_result: true
                 }
@@ -4938,7 +4768,7 @@ impl CompilerTestCompileFunctionScriptOriginTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         633,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"Utils::ToLocal(i::direct_handle( i::Cast<i::Script>(fun_i->shared()->script())->name(), i_isolate())) ->StrictEquals(NewString(\"test\"))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -4958,17 +4788,15 @@ impl CompilerTestCompileFunctionScriptOriginTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Function::call(
-                            Local::<Function>::arrow(&raw const fun),
+                            Local::arrow(&raw const fun),
                             TestWithContext::context(this as *const TestWithContext),
-                            Local::<Value>::from_local_object(v8_context::Context::global(
-                                Local::<v8_context::Context>::arrow(&TestWithContext::context(
-                                    this as *const TestWithContext
-                                ))
-                            )),
+                            Local::from_local_object(v8_context::Context::global(Local::arrow(
+                                &TestWithContext::context(this as *const TestWithContext)
+                            ))),
                             0,
-                            std::ptr::null_mut::<Local<Value>>()
+                            ptr::null_mut()
                         )
                         .is_empty()
                     ),
@@ -4987,7 +4815,7 @@ impl CompilerTestCompileFunctionScriptOriginTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         636,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5006,7 +4834,7 @@ impl CompilerTestCompileFunctionScriptOriginTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                    assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                     expected_result: true
                 }
             );
@@ -5022,7 +4850,7 @@ impl CompilerTestCompileFunctionScriptOriginTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         637,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5041,7 +4869,9 @@ impl CompilerTestCompileFunctionScriptOriginTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!TryCatch::exception(try_catch).base.base.is_empty()),
+                    assertion_result: AssertionResult::from_bool_2(
+                        !TryCatch::exception(try_catch).base.base.is_empty()
+                    ),
                     expected_result: true
                 }
             );
@@ -5057,7 +4887,7 @@ impl CompilerTestCompileFunctionScriptOriginTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         638,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5077,7 +4907,7 @@ impl CompilerTestCompileFunctionScriptOriginTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!stack.base.base.is_empty()),
+                    assertion_result: AssertionResult::from_bool_2(!stack.base.base.is_empty()),
                     expected_result: true
                 }
             );
@@ -5093,7 +4923,7 @@ impl CompilerTestCompileFunctionScriptOriginTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         641,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5114,7 +4944,7 @@ impl CompilerTestCompileFunctionScriptOriginTest {
                 &raw mut gtest_ar,
                 c"stack->GetFrameCount()".as_ptr(),
                 c"0".as_ptr(),
-                &StackTrace::get_frame_count(Local::<StackTrace>::arrow(&raw const stack)),
+                &StackTrace::get_frame_count(Local::arrow(&raw const stack)),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5136,18 +4966,18 @@ impl CompilerTestCompileFunctionScriptOriginTest {
             }
         }
         let frame = StackTrace::get_frame(
-            Local::<StackTrace>::arrow(&raw const stack),
+            Local::arrow(&raw const stack),
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"23".as_ptr(),
                 c"frame->GetLineNumber()".as_ptr(),
                 &23,
-                &StackFrame::get_line_number(Local::<StackFrame>::arrow(&raw const frame)),
+                &StackFrame::get_line_number(Local::arrow(&raw const frame)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5169,12 +4999,12 @@ impl CompilerTestCompileFunctionScriptOriginTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"42 + strlen(\"throw \")".as_ptr(),
                 c"static_cast<unsigned>(frame->GetColumn())".as_ptr(),
                 &42usize.wrapping_add(6),
-                &(StackFrame::get_column(Local::<StackFrame>::arrow(&raw const frame)) as u32),
+                &(StackFrame::get_column(Local::arrow(&raw const frame)) as u32),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5201,7 +5031,7 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_SCRIPT_ORIGIN_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_compiler_test_compile_function_script_origin_test_test_info() {
     *COMPILER_TEST_COMPILE_FUNCTION_SCRIPT_ORIGIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionScriptOrigin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 618)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 618), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 618), UniquePtrCompilerTestCompileFunctionScriptOriginTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestCompileFunctionScriptOriginTest>, UniquePtrCompilerTestCompileFunctionScriptOriginTest>(TestFactoryImpl::<CompilerTestCompileFunctionScriptOriginTest>::new_compiler_test_compile_function_script_origin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionScriptOrigin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 618)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 618), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 618), UniquePtrCompilerTestCompileFunctionScriptOriginTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestCompileFunctionScriptOriginTest>(TestFactoryImpl::<CompilerTestCompileFunctionScriptOriginTest>::new_compiler_test_compile_function_script_origin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5233,7 +5063,7 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_SCRIPT_ORIGIN_TEST_VTABLE: rt::Const<(
     rt::VTable<CompilerTestCompileFunctionScriptOriginTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestCompileFunctionScriptOriginTestVtable {
         destroy: CompilerTestCompileFunctionScriptOriginTest::destroy,
         delete: |p0| unsafe {
@@ -5281,30 +5111,34 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                     script_source = ScriptCompilerSource::with_origin(
                         TestWithIsolate::new_string(this as *mut TestWithIsolate, c"return event".as_ptr()),
                         origin,
-                        std::ptr::null_mut::<CachedData>(),
-                        std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                        ptr::null_mut(),
+                        ptr::null_mut()
                     )
                 );
-                let mut params: [Local<v8_primitive::String>; 1] =
+                let mut params: [Local<String>; 1] =
                     [TestWithIsolate::new_string(this as *mut TestWithIsolate, c"event".as_ptr())];
                 rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
                 let mut maybe_fun = ScriptCompiler::compile_function(
                     TestWithContext::context(this as *const TestWithContext),
                     &raw mut script_source,
                     arraysize!(params),
-                    &raw mut params as *mut Local<v8_primitive::String>,
+                    &raw mut params as *mut Local<String>,
                     0,
-                    std::ptr::null_mut::<Local<v8_object::Object>>(),
+                    ptr::null_mut(),
                     ScriptCompiler::NO_COMPILE_OPTIONS,
                     NoCacheReason::NoCacheNoReason,
                 );
-                check_not_caught!(this, TestWithContext::context(this as *const TestWithContext), try_catch);
-                let fun = MaybeLocal::<Function>::to_local_checked(&raw mut maybe_fun);
+                check_not_caught!(
+                    this as *const TestWithIsolate,
+                    TestWithContext::context(this as *const TestWithContext),
+                    try_catch
+                );
+                let fun = MaybeLocal::to_local_checked(&raw mut maybe_fun);
                 {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!fun.base.base.is_empty()),
+                            assertion_result: AssertionResult::from_bool_2(!fun.base.base.is_empty()),
                             expected_result: true
                         }
                     );
@@ -5320,7 +5154,7 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                                 679,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -5339,7 +5173,7 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!TryCatch::has_caught(try_catch)),
+                            assertion_result: AssertionResult::from_bool_2(!TryCatch::has_caught(try_catch)),
                             expected_result: true
                         }
                     );
@@ -5355,7 +5189,7 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                                 680,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -5370,8 +5204,8 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                         }
                     }
                 }
-                let result = MaybeLocal::<v8_primitive::String>::to_local_checked(&mut Value::to_string(
-                    Local::<Function>::arrow(&raw const fun) as *const Value,
+                let result = MaybeLocal::to_local_checked(&mut Value::to_string(
+                    Local::arrow(&raw const fun) as *const Value,
                     TestWithContext::context(this as *const TestWithContext),
                 ));
                 let expected = TestWithIsolate::new_string(
@@ -5382,13 +5216,11 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
-                                &mut Value::equals(
-                                    Local::<v8_primitive::String>::arrow(&raw const expected) as *const Value,
-                                    TestWithContext::context(this as *const TestWithContext),
-                                    Local::<Value>::from_local(result)
-                                )
-                            )),
+                            assertion_result: AssertionResult::from_bool_2(Maybe::from_just_move(&mut Value::equals(
+                                Local::arrow(&raw const expected) as *const Value,
+                                TestWithContext::context(this as *const TestWithContext),
+                                Local::from_local(result)
+                            ))),
                             expected_result: true
                         }
                     );
@@ -5404,7 +5236,7 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                                 686,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -5444,8 +5276,8 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                     script_source = ScriptCompilerSource::with_origin(
                         TestWithIsolate::new_string(this as *mut TestWithIsolate, c"return 0".as_ptr()),
                         origin,
-                        std::ptr::null_mut::<CachedData>(),
-                        std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                        ptr::null_mut(),
+                        ptr::null_mut()
                     )
                 );
                 rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
@@ -5453,19 +5285,23 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                     TestWithContext::context(this as *const TestWithContext),
                     &raw mut script_source,
                     0,
-                    std::ptr::null_mut::<Local<v8_primitive::String>>(),
+                    ptr::null_mut(),
                     0,
-                    std::ptr::null_mut::<Local<v8_object::Object>>(),
+                    ptr::null_mut(),
                     ScriptCompiler::NO_COMPILE_OPTIONS,
                     NoCacheReason::NoCacheNoReason,
                 );
-                check_not_caught!(this, TestWithContext::context(this as *const TestWithContext), try_catch);
-                let fun = MaybeLocal::<Function>::to_local_checked(&raw mut maybe_fun);
+                check_not_caught!(
+                    this as *const TestWithIsolate,
+                    TestWithContext::context(this as *const TestWithContext),
+                    try_catch
+                );
+                let fun = MaybeLocal::to_local_checked(&raw mut maybe_fun);
                 {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!fun.base.base.is_empty()),
+                            assertion_result: AssertionResult::from_bool_2(!fun.base.base.is_empty()),
                             expected_result: true
                         }
                     );
@@ -5481,7 +5317,7 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                                 702,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -5500,7 +5336,7 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!TryCatch::has_caught(try_catch)),
+                            assertion_result: AssertionResult::from_bool_2(!TryCatch::has_caught(try_catch)),
                             expected_result: true
                         }
                     );
@@ -5516,7 +5352,7 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                                 703,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -5531,8 +5367,8 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                         }
                     }
                 }
-                let result = MaybeLocal::<v8_primitive::String>::to_local_checked(&mut Value::to_string(
-                    Local::<Function>::arrow(&raw const fun) as *const Value,
+                let result = MaybeLocal::to_local_checked(&mut Value::to_string(
+                    Local::arrow(&raw const fun) as *const Value,
                     TestWithContext::context(this as *const TestWithContext),
                 ));
                 let expected =
@@ -5541,13 +5377,11 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
-                                &mut Value::equals(
-                                    Local::<v8_primitive::String>::arrow(&raw const expected) as *const Value,
-                                    TestWithContext::context(this as *const TestWithContext),
-                                    Local::<Value>::from_local(result)
-                                )
-                            )),
+                            assertion_result: AssertionResult::from_bool_2(Maybe::from_just_move(&mut Value::equals(
+                                Local::arrow(&raw const expected) as *const Value,
+                                TestWithContext::context(this as *const TestWithContext),
+                                Local::from_local(result)
+                            ))),
                             expected_result: true
                         }
                     );
@@ -5563,7 +5397,7 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                                 709,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -5603,8 +5437,8 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                     script_source = ScriptCompilerSource::with_origin(
                         TestWithIsolate::new_string(this as *mut TestWithIsolate, c"return 0".as_ptr()),
                         origin,
-                        std::ptr::null_mut::<CachedData>(),
-                        std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                        ptr::null_mut(),
+                        ptr::null_mut()
                     )
                 );
                 rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
@@ -5612,19 +5446,23 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                     TestWithContext::context(this as *const TestWithContext),
                     &raw mut script_source,
                     0,
-                    std::ptr::null_mut::<Local<v8_primitive::String>>(),
+                    ptr::null_mut(),
                     0,
-                    std::ptr::null_mut::<Local<v8_object::Object>>(),
+                    ptr::null_mut(),
                     ScriptCompiler::NO_COMPILE_OPTIONS,
                     NoCacheReason::NoCacheNoReason,
                 );
-                check_not_caught!(this, TestWithContext::context(this as *const TestWithContext), try_catch);
-                let fun = MaybeLocal::<Function>::to_local_checked(&raw mut maybe_fun);
+                check_not_caught!(
+                    this as *const TestWithIsolate,
+                    TestWithContext::context(this as *const TestWithContext),
+                    try_catch
+                );
+                let fun = MaybeLocal::to_local_checked(&raw mut maybe_fun);
                 {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!fun.base.base.is_empty()),
+                            assertion_result: AssertionResult::from_bool_2(!fun.base.base.is_empty()),
                             expected_result: true
                         }
                     );
@@ -5640,7 +5478,7 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                                 725,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -5659,7 +5497,7 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!TryCatch::has_caught(try_catch)),
+                            assertion_result: AssertionResult::from_bool_2(!TryCatch::has_caught(try_catch)),
                             expected_result: true
                         }
                     );
@@ -5675,7 +5513,7 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                                 726,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -5691,11 +5529,11 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                     }
                 }
                 Function::set_name(
-                    Local::<Function>::arrow(&raw const fun),
+                    Local::arrow(&raw const fun),
                     TestWithIsolate::new_string(this as *mut TestWithIsolate, c"onclick".as_ptr()),
                 );
-                let result = MaybeLocal::<v8_primitive::String>::to_local_checked(&mut Value::to_string(
-                    Local::<Function>::arrow(&raw const fun) as *const Value,
+                let result = MaybeLocal::to_local_checked(&mut Value::to_string(
+                    Local::arrow(&raw const fun) as *const Value,
                     TestWithContext::context(this as *const TestWithContext),
                 ));
                 let expected = TestWithIsolate::new_string(
@@ -5706,13 +5544,11 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
-                                &mut Value::equals(
-                                    Local::<v8_primitive::String>::arrow(&raw const expected) as *const Value,
-                                    TestWithContext::context(this as *const TestWithContext),
-                                    Local::<Value>::from_local(result)
-                                )
-                            )),
+                            assertion_result: AssertionResult::from_bool_2(Maybe::from_just_move(&mut Value::equals(
+                                Local::arrow(&raw const expected) as *const Value,
+                                TestWithContext::context(this as *const TestWithContext),
+                                Local::from_local(result)
+                            ))),
                             expected_result: true
                         }
                     );
@@ -5728,7 +5564,7 @@ impl CompilerTestCompileFunctionFunctionToStringTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                                 735,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -5753,7 +5589,7 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_FUNCTION_TO_STRING_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_compiler_test_compile_function_function_to_string_test_test_info() {
     *COMPILER_TEST_COMPILE_FUNCTION_FUNCTION_TO_STRING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionFunctionToString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 648)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 648), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 648), UniquePtrCompilerTestCompileFunctionFunctionToStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestCompileFunctionFunctionToStringTest>, UniquePtrCompilerTestCompileFunctionFunctionToStringTest>(TestFactoryImpl::<CompilerTestCompileFunctionFunctionToStringTest>::new_compiler_test_compile_function_function_to_string_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileFunctionFunctionToString".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 648)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 648), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 648), UniquePtrCompilerTestCompileFunctionFunctionToStringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestCompileFunctionFunctionToStringTest>(TestFactoryImpl::<CompilerTestCompileFunctionFunctionToStringTest>::new_compiler_test_compile_function_function_to_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5785,7 +5621,7 @@ pub static COMPILER_TEST_COMPILE_FUNCTION_FUNCTION_TO_STRING_TEST_VTABLE: rt::Co
     rt::VTable<CompilerTestCompileFunctionFunctionToStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestCompileFunctionFunctionToStringTestVtable {
         destroy: CompilerTestCompileFunctionFunctionToStringTest::destroy,
         delete: |p0| unsafe {
@@ -5803,8 +5639,26 @@ macro_rules! check_not_caught {
     ($this:expr, $__local_context:expr, $try_catch:expr) => {
         let op: *const i8 = c"v8::ScriptCompiler::CompileFunction".as_ptr();
         if crate::include::v8_exception::TryCatch::has_caught($try_catch) {
-            rt::object!(crate::include::v8_primitive::Utf8Value, error = crate::include::v8_primitive::Utf8Value::construct(crate::test_::unittests::test_utils::TestWithIsolate::isolate($this as *const crate::test_::unittests::test_utils::TestWithIsolate), crate::include::v8_local_handle::Local::<crate::include::v8_value::Value>::from_local(crate::include::v8_local_handle::MaybeLocal::<crate::include::v8_primitive::String>::to_local_checked(&mut crate::include::v8_value::Value::to_string(crate::include::v8_local_handle::Local::<crate::include::v8_value::Value>::arrow(&crate::include::v8_exception::TryCatch::exception($try_catch)), $__local_context)))));
-            crate::src::base::logging::v8_fatal(c"Unexpected exception thrown during %s:\n\t%s\n".as_ptr(), rt::va!(op, crate::include::v8_primitive::Utf8Value::deref_mut(error)));
+            rt::object!(
+                crate::include::v8_primitive::Utf8Value,
+                error = crate::include::v8_primitive::Utf8Value::construct(
+                    crate::test_::unittests::test_utils::TestWithIsolate::isolate($this),
+                    crate::include::v8_local_handle::Local::<crate::include::v8_value::Value>::from_local(
+                        crate::include::v8_local_handle::MaybeLocal::to_local_checked(
+                            &mut crate::include::v8_value::Value::to_string(
+                                crate::include::v8_local_handle::Local::arrow(
+                                    &crate::include::v8_exception::TryCatch::exception($try_catch)
+                                ),
+                                $__local_context
+                            )
+                        )
+                    )
+                )
+            );
+            crate::src::base::logging::v8_fatal(
+                c"Unexpected exception thrown during %s:\n\t%s\n".as_ptr(),
+                rt::va!(op, crate::include::v8_primitive::Utf8Value::deref_mut(error)),
+            );
         }
     };
 }
@@ -5818,18 +5672,16 @@ pub struct CompilerTestInvocationCountTest {
 
 impl CompilerTestInvocationCountTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if V8_FLAGS.lite_mode.to_bool() {
+        if V8_FLAGS.lite_mode.to_value() {
             return;
         }
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         TestWithIsolate::run_js(this as *mut TestWithIsolate, c"function bar() {};%EnsureFeedbackVectorForFunction(bar);function foo() { return bar(); };%EnsureFeedbackVectorForFunction(foo);foo();".as_ptr());
-        let foo = cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(get_global_property(
-            c"foo".as_ptr(),
-        ));
+        let foo = cast::<JSFunction, Object, _, DirectHandle<JSFunction>>(get_global_property(c"foo".as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"foo->feedback_vector()->invocation_count()".as_ptr(),
@@ -5857,7 +5709,7 @@ impl CompilerTestInvocationCountTest {
         TestWithIsolate::run_js(this as *mut TestWithIsolate, c"foo()".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"foo->feedback_vector()->invocation_count()".as_ptr(),
@@ -5885,7 +5737,7 @@ impl CompilerTestInvocationCountTest {
         TestWithIsolate::run_js(this as *mut TestWithIsolate, c"bar()".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"foo->feedback_vector()->invocation_count()".as_ptr(),
@@ -5913,7 +5765,7 @@ impl CompilerTestInvocationCountTest {
         TestWithIsolate::run_js(this as *mut TestWithIsolate, c"foo(); foo()".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"4".as_ptr(),
                 c"foo->feedback_vector()->invocation_count()".as_ptr(),
@@ -5946,12 +5798,12 @@ pub static COMPILER_TEST_INVOCATION_COUNT_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_compiler_test_invocation_count_test_test_info() {
     *COMPILER_TEST_INVOCATION_COUNT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InvocationCount".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5969,10 +5821,7 @@ pub unsafe fn start_compiler_test_invocation_count_test_test_info() {
                 741,
             ),
             UniquePtrCompilerTestInvocationCountTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CompilerTestInvocationCountTest>,
-                    UniquePtrCompilerTestInvocationCountTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCompilerTestInvocationCountTest>(
                     TestFactoryImpl::<CompilerTestInvocationCountTest>::new_compiler_test_invocation_count_test(),
                 ))
                 .0,
@@ -6008,7 +5857,7 @@ pub struct CompilerTestInvocationCountTestVtable {
 pub static COMPILER_TEST_INVOCATION_COUNT_TEST_VTABLE: rt::Const<(rt::VTable<CompilerTestInvocationCountTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CompilerTestInvocationCountTestVtable {
             destroy: CompilerTestInvocationCountTest::destroy,
             delete: |p0| unsafe {
@@ -6035,13 +5884,9 @@ impl CompilerTestShallowEagerCompilationTest {
             TestWithIsolate::new_string(this as *mut TestWithIsolate, c"function f(x) {  return x + x;}f(2)".as_ptr());
         rt::scoped!(
             ScriptCompilerSource,
-            script_source = ScriptCompilerSource::new(
-                source,
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
-            )
+            script_source = ScriptCompilerSource::new(source, ptr::null_mut(), ptr::null_mut())
         );
-        let script = MaybeLocal::<v8_script::Script>::to_local_checked(&mut ScriptCompiler::compile(
+        let script = MaybeLocal::<v8_script::Script>::to_local_checked_script(&mut ScriptCompiler::compile(
             TestWithContext::context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::EAGER_COMPILE,
@@ -6053,19 +5898,19 @@ impl CompilerTestShallowEagerCompilationTest {
                     this as *const TestWithIsolate
                 ))
             );
-            let result = MaybeLocal::<Value>::to_local_checked(&mut v8_script::Script::run(
-                Local::<v8_script::Script>::arrow(&raw const script),
+            let result = MaybeLocal::<Value>::to_local_checked_value(&mut v8_script::Script::run(
+                Local::arrow(&raw const script),
                 TestWithContext::context(this as *const TestWithContext),
             ));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"4".as_ptr(),
                     c"result->Int32Value(context()).FromJust()".as_ptr(),
                     &4,
-                    &Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                        Local::<Value>::arrow(&raw const result),
+                    &Maybe::from_just_move(&mut Value::int32_value(
+                        Local::arrow(&raw const result),
                         TestWithContext::context(this as *const TestWithContext),
                     )),
                 );
@@ -6095,7 +5940,7 @@ pub static COMPILER_TEST_SHALLOW_EAGER_COMPILATION_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_compiler_test_shallow_eager_compilation_test_test_info() {
     *COMPILER_TEST_SHALLOW_EAGER_COMPILATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ShallowEagerCompilation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 762)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 762), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 762), UniquePtrCompilerTestShallowEagerCompilationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestShallowEagerCompilationTest>, UniquePtrCompilerTestShallowEagerCompilationTest>(TestFactoryImpl::<CompilerTestShallowEagerCompilationTest>::new_compiler_test_shallow_eager_compilation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ShallowEagerCompilation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 762)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 762), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 762), UniquePtrCompilerTestShallowEagerCompilationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestShallowEagerCompilationTest>(TestFactoryImpl::<CompilerTestShallowEagerCompilationTest>::new_compiler_test_shallow_eager_compilation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6127,7 +5972,7 @@ pub static COMPILER_TEST_SHALLOW_EAGER_COMPILATION_TEST_VTABLE: rt::Const<(
     rt::VTable<CompilerTestShallowEagerCompilationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestShallowEagerCompilationTestVtable {
         destroy: CompilerTestShallowEagerCompilationTest::destroy,
         delete: |p0| unsafe {
@@ -6153,13 +5998,9 @@ impl CompilerTestDeepEagerCompilationTest {
         let source = TestWithIsolate::new_string(this as *mut TestWithIsolate, c"function f(x) {  function g(x) {    function h(x) {      return x ** x;    }    return h(x) * h(x);  }  return g(x) + g(x);}f(2)".as_ptr());
         rt::scoped!(
             ScriptCompilerSource,
-            script_source = ScriptCompilerSource::new(
-                source,
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
-            )
+            script_source = ScriptCompilerSource::new(source, ptr::null_mut(), ptr::null_mut())
         );
-        let script = MaybeLocal::<v8_script::Script>::to_local_checked(&mut ScriptCompiler::compile(
+        let script = MaybeLocal::<v8_script::Script>::to_local_checked_script(&mut ScriptCompiler::compile(
             TestWithContext::context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::EAGER_COMPILE,
@@ -6171,19 +6012,19 @@ impl CompilerTestDeepEagerCompilationTest {
                     this as *const TestWithIsolate
                 ))
             );
-            let result = MaybeLocal::<Value>::to_local_checked(&mut v8_script::Script::run(
-                Local::<v8_script::Script>::arrow(&raw const script),
+            let result = MaybeLocal::<Value>::to_local_checked_value(&mut v8_script::Script::run(
+                Local::arrow(&raw const script),
                 TestWithContext::context(this as *const TestWithContext),
             ));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"32".as_ptr(),
                     c"result->Int32Value(context()).FromJust()".as_ptr(),
                     &32,
-                    &Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                        Local::<Value>::arrow(&raw const result),
+                    &Maybe::from_just_move(&mut Value::int32_value(
+                        Local::arrow(&raw const result),
                         TestWithContext::context(this as *const TestWithContext),
                     )),
                 );
@@ -6213,7 +6054,7 @@ pub static COMPILER_TEST_DEEP_EAGER_COMPILATION_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_compiler_test_deep_eager_compilation_test_test_info() {
     *COMPILER_TEST_DEEP_EAGER_COMPILATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeepEagerCompilation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 781)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 781), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 781), UniquePtrCompilerTestDeepEagerCompilationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestDeepEagerCompilationTest>, UniquePtrCompilerTestDeepEagerCompilationTest>(TestFactoryImpl::<CompilerTestDeepEagerCompilationTest>::new_compiler_test_deep_eager_compilation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeepEagerCompilation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 781)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 781), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 781), UniquePtrCompilerTestDeepEagerCompilationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestDeepEagerCompilationTest>(TestFactoryImpl::<CompilerTestDeepEagerCompilationTest>::new_compiler_test_deep_eager_compilation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6245,7 +6086,7 @@ pub static COMPILER_TEST_DEEP_EAGER_COMPILATION_TEST_VTABLE: rt::Const<(
     rt::VTable<CompilerTestDeepEagerCompilationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestDeepEagerCompilationTestVtable {
         destroy: CompilerTestDeepEagerCompilationTest::destroy,
         delete: |p0| unsafe {
@@ -6271,11 +6112,7 @@ impl CompilerTestDeepEagerCompilationPeakMemoryTest {
         let source = TestWithIsolate::new_string(this as *mut TestWithIsolate, c"function f() {  function g1() {    function h1() {      function i1() {}      function i2() {}    }    function h2() {      function i1() {}      function i2() {}    }  }  function g2() {    function h1() {      function i1() {}      function i2() {}    }    function h2() {      function i1() {}      function i2() {}    }  }}".as_ptr());
         rt::scoped!(
             ScriptCompilerSource,
-            script_source = ScriptCompilerSource::new(
-                source,
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
-            )
+            script_source = ScriptCompilerSource::new(source, ptr::null_mut(), ptr::null_mut())
         );
         CompilationCache::disable_script_and_eval(isolate::Isolate::compilation_cache(TestWithIsolate::i_isolate(
             this as *const TestWithIsolate,
@@ -6289,7 +6126,7 @@ impl CompilerTestDeepEagerCompilationPeakMemoryTest {
         rt::scoped!(vector<usize, allocator<usize>>, peak_mem_after_lazy_compile = vector::<usize, allocator<usize>>::new());
         let num_lazy_compiles: i32 = 5;
         for _ in 0..num_lazy_compiles {
-            MaybeLocal::<v8_script::Script>::to_local_checked(&mut ScriptCompiler::compile(
+            MaybeLocal::<v8_script::Script>::to_local_checked_script(&mut ScriptCompiler::compile(
                 TestWithContext::context(this as *const TestWithContext),
                 &raw mut script_source,
                 ScriptCompiler::NO_COMPILE_OPTIONS,
@@ -6300,17 +6137,12 @@ impl CompilerTestDeepEagerCompilationPeakMemoryTest {
             rt::printf(c"peak memory after lazy compile:  %8zu\n".as_ptr(), rt::va!(peak_mem));
             vector::<usize, allocator<usize>>::push_back_copy_usize_2(&raw mut peak_mem_after_lazy_compile, peak_mem);
         }
-        let peak_mem_after_first_lazy_compile =
-            *vector::<usize, allocator<usize>>::index_mut(&raw mut peak_mem_after_lazy_compile, 0);
-        let peak_mem_after_second_to_last_lazy_compile = *vector::<usize, allocator<usize>>::index_mut(
-            &raw mut peak_mem_after_lazy_compile,
-            (num_lazy_compiles - 2) as usize,
-        );
-        let peak_mem_after_last_lazy_compile = *vector::<usize, allocator<usize>>::index_mut(
-            &raw mut peak_mem_after_lazy_compile,
-            (num_lazy_compiles - 1) as usize,
-        );
-        MaybeLocal::<v8_script::Script>::to_local_checked(&mut ScriptCompiler::compile(
+        let peak_mem_after_first_lazy_compile = *vector::index_mut(&raw mut peak_mem_after_lazy_compile, 0);
+        let peak_mem_after_second_to_last_lazy_compile =
+            *vector::index_mut(&raw mut peak_mem_after_lazy_compile, (num_lazy_compiles - 2) as usize);
+        let peak_mem_after_last_lazy_compile =
+            *vector::index_mut(&raw mut peak_mem_after_lazy_compile, (num_lazy_compiles - 1) as usize);
+        MaybeLocal::<v8_script::Script>::to_local_checked_script(&mut ScriptCompiler::compile(
             TestWithContext::context(this as *const TestWithContext),
             &raw mut script_source,
             ScriptCompiler::EAGER_COMPILE,
@@ -6348,7 +6180,7 @@ impl CompilerTestDeepEagerCompilationPeakMemoryTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"peak_mem_after_second_to_last_lazy_compile".as_ptr(),
                 c"peak_mem_after_last_lazy_compile".as_ptr(),
@@ -6437,7 +6269,7 @@ pub static COMPILER_TEST_DEEP_EAGER_COMPILATION_PEAK_MEMORY_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_compiler_test_deep_eager_compilation_peak_memory_test_test_info() {
     *COMPILER_TEST_DEEP_EAGER_COMPILATION_PEAK_MEMORY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeepEagerCompilationPeakMemory".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 806)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 806), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 806), UniquePtrCompilerTestDeepEagerCompilationPeakMemoryTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CompilerTestDeepEagerCompilationPeakMemoryTest>, UniquePtrCompilerTestDeepEagerCompilationPeakMemoryTest>(TestFactoryImpl::<CompilerTestDeepEagerCompilationPeakMemoryTest>::new_compiler_test_deep_eager_compilation_peak_memory_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeepEagerCompilationPeakMemory".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 806)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 806), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 806), UniquePtrCompilerTestDeepEagerCompilationPeakMemoryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestDeepEagerCompilationPeakMemoryTest>(TestFactoryImpl::<CompilerTestDeepEagerCompilationPeakMemoryTest>::new_compiler_test_deep_eager_compilation_peak_memory_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6469,7 +6301,7 @@ pub static COMPILER_TEST_DEEP_EAGER_COMPILATION_PEAK_MEMORY_TEST_VTABLE: rt::Con
     rt::VTable<CompilerTestDeepEagerCompilationPeakMemoryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestDeepEagerCompilationPeakMemoryTestVtable {
         destroy: CompilerTestDeepEagerCompilationPeakMemoryTest::destroy,
         delete: |p0| unsafe {
@@ -6491,7 +6323,7 @@ pub struct CompilerTestFailedConcurrentCompileReleasesZonesTest {
 
 impl CompilerTestFailedConcurrentCompileReleasesZonesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.turbofan.to_bool()
+        if !V8_FLAGS.turbofan.to_value()
             || !isolate::Isolate::concurrent_recompilation_enabled(TestWithIsolate::i_isolate(
                 this as *const TestWithIsolate,
             ))
@@ -6544,13 +6376,11 @@ impl CompilerTestFailedConcurrentCompileReleasesZonesTest {
             rt::object!(
                 no_maglev = FlagScope::<*const i8>::construct(&raw mut (*V8_FLAGS.p()).maglev_filter, c"~".as_ptr())
             );
-            TestWithIsolate::run_js(this as *mut TestWithIsolate, string::c_str(js_source));
+            TestWithIsolate::run_js(this as *mut TestWithIsolate, string::c_str_i8(js_source));
             isolate::Isolate::wait_for_concurrent_optimization_jobs(TestWithIsolate::i_isolate(
                 this as *const TestWithIsolate,
             ));
-            cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(get_global_property(
-                c"wide_target".as_ptr(),
-            ))
+            cast::<JSFunction, Object, _, DirectHandle<JSFunction>>(get_global_property(c"wide_target".as_ptr()))
         };
         {
             rt::object!(maglev = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).maglev, false));
@@ -6590,7 +6420,7 @@ impl CompilerTestFailedConcurrentCompileReleasesZonesTest {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(OptimizingCompileDispatcher::has_jobs(
+                                assertion_result: AssertionResult::from_bool_2(OptimizingCompileDispatcher::has_jobs(
                                     isolate::Isolate::optimizing_compile_dispatcher(TestWithIsolate::i_isolate(
                                         this as *const TestWithIsolate
                                     ))
@@ -6610,7 +6440,7 @@ impl CompilerTestFailedConcurrentCompileReleasesZonesTest {
                                     TestPartResultType::FatalFailure,
                                     string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                                     961,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         get_bool_assertion_failure_message(
                                             t_3.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -6626,10 +6456,7 @@ impl CompilerTestFailedConcurrentCompileReleasesZonesTest {
                             return;
                         }
                     }
-                    TestWithIsolate::invoke_major_gc(
-                        this as *mut TestWithIsolate,
-                        std::ptr::null_mut::<isolate::Isolate>(),
-                    );
+                    TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
                     let queued_zone_bytes = AccountingAllocator::get_current_memory_usage(isolate::Isolate::allocator(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     ));
@@ -6649,7 +6476,7 @@ impl CompilerTestFailedConcurrentCompileReleasesZonesTest {
                     );
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<usize, usize>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"queued_zone_bytes".as_ptr(),
                             c"finalized_zone_bytes".as_ptr(),
@@ -6700,7 +6527,7 @@ impl CompilerTestFailedConcurrentCompileReleasesZonesTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(JSFunction::tiering_in_progress(
+                        assertion_result: AssertionResult::from_bool_2(JSFunction::tiering_in_progress(
                             wide.arrow().arrow().arrow()
                         )),
                         expected_result: true
@@ -6718,7 +6545,7 @@ impl CompilerTestFailedConcurrentCompileReleasesZonesTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                             984,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -6734,7 +6561,7 @@ impl CompilerTestFailedConcurrentCompileReleasesZonesTest {
                     return;
                 }
             }
-            TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+            TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
             let queued_zone_bytes = AccountingAllocator::get_current_memory_usage(isolate::Isolate::allocator(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             ));
@@ -6748,7 +6575,7 @@ impl CompilerTestFailedConcurrentCompileReleasesZonesTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(JSFunction::tiering_in_progress(
+                        assertion_result: AssertionResult::from_bool_2(JSFunction::tiering_in_progress(
                             wide.arrow().arrow().arrow()
                         )),
                         expected_result: false
@@ -6766,7 +6593,7 @@ impl CompilerTestFailedConcurrentCompileReleasesZonesTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                             990,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -6786,7 +6613,7 @@ impl CompilerTestFailedConcurrentCompileReleasesZonesTest {
             ));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"queued_zone_bytes".as_ptr(),
                     c"finalized_zone_bytes".as_ptr(),
@@ -6820,40 +6647,7 @@ pub static COMPILER_TEST_FAILED_CONCURRENT_COMPILE_RELEASES_ZONES_TEST_TEST_INFO
 
 pub unsafe fn start_compiler_test_failed_concurrent_compile_releases_zones_test_test_info() {
     *COMPILER_TEST_FAILED_CONCURRENT_COMPILE_RELEASES_ZONES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FailedConcurrentCompileReleasesZones".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                878,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
-                878,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
-                878,
-            ),
-            UniquePtrCompilerTestFailedConcurrentCompileReleasesZonesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CompilerTestFailedConcurrentCompileReleasesZonesTest>,
-                    UniquePtrCompilerTestFailedConcurrentCompileReleasesZonesTest,
-                >(TestFactoryImpl::<
-                    CompilerTestFailedConcurrentCompileReleasesZonesTest,
-                >::new_compiler_test_failed_concurrent_compile_releases_zones_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FailedConcurrentCompileReleasesZones".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 878)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 878), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 878), UniquePtrCompilerTestFailedConcurrentCompileReleasesZonesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestFailedConcurrentCompileReleasesZonesTest>(TestFactoryImpl::<CompilerTestFailedConcurrentCompileReleasesZonesTest>::new_compiler_test_failed_concurrent_compile_releases_zones_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6887,7 +6681,7 @@ pub static COMPILER_TEST_FAILED_CONCURRENT_COMPILE_RELEASES_ZONES_TEST_VTABLE: r
     rt::VTable<CompilerTestFailedConcurrentCompileReleasesZonesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestFailedConcurrentCompileReleasesZonesTestVtable {
         destroy: CompilerTestFailedConcurrentCompileReleasesZonesTest::destroy,
         delete: |p0| unsafe {
@@ -6924,12 +6718,8 @@ rt::forward!(DummySourceStream as Delete<(), (), ()>: delete(this: *mut Self) = 
 impl DummySourceStream {
     #[inline]
     pub unsafe fn new(source: *const i8) -> Self {
-        let mut this = Self {
-            base: ExternalSourceStream::new(),
-            source_length: 0,
-            source_buffer: std::ptr::null::<i8>(),
-            done: false,
-        };
+        let mut this =
+            Self { base: ExternalSourceStream::new(), source_length: 0, source_buffer: ptr::null(), done: false };
         this.base.base.vptr = rt::table!(DUMMY_SOURCE_STREAM_VTABLE);
         this.source_length = rt::strlen(source) as i32;
         this.source_buffer = source;
@@ -6965,7 +6755,7 @@ pub struct DummySourceStreamVtable {
 pub static DUMMY_SOURCE_STREAM_VTABLE: rt::Const<(rt::VTable<DummySourceStreamVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DummySourceStreamVtable {
             destroy: DummySourceStream::destroy,
             delete: |p0| unsafe {
@@ -6991,20 +6781,18 @@ impl CompilerTestProfilerEnabledDuringBackgroundCompileTest {
         let source: *const i8 = c"var a = 0;".as_ptr();
         rt::object!(
             streamed_source = StreamedSource::construct_external_source_stream(
-                unique_ptr::<ExternalSourceStream, default_delete<ExternalSourceStream>>::from_unique_ptr::<
-                    unique_ptr<DummySourceStream, default_delete<DummySourceStream>>,
-                    DummySourceStream,
-                >(
-                    &mut rt::scoped(make_unique::<
-                        DummySourceStream,
-                        unique_ptr<DummySourceStream, default_delete<DummySourceStream>>,
-                    >(DummySourceStream::new(source)))
+                unique_ptr::<ExternalSourceStream, default_delete<ExternalSourceStream>>::from_unique_ptr(
+                    &mut rt::scoped(
+                        make_unique::<_, unique_ptr<DummySourceStream, default_delete<DummySourceStream>>>(
+                            DummySourceStream::new(source)
+                        )
+                    )
                     .0
                 ),
                 StreamedSourceEncoding::UTF8
             )
         );
-        rt::scoped!(unique_ptr<ScriptStreamingTask, default_delete<ScriptStreamingTask>>, task = unique_ptr::<ScriptStreamingTask, default_delete<ScriptStreamingTask>>::with_p(ScriptCompiler::start_streaming(TestWithIsolate::isolate(this as *const TestWithIsolate), streamed_source, ScriptType::Classic, ScriptCompiler::NO_COMPILE_OPTIONS, None, std::ptr::null_mut::<rt::c_void>())));
+        rt::scoped!(unique_ptr<ScriptStreamingTask, default_delete<ScriptStreamingTask>>, task = unique_ptr::<ScriptStreamingTask, default_delete<ScriptStreamingTask>>::with_ptr(ScriptCompiler::start_streaming(TestWithIsolate::isolate(this as *const TestWithIsolate), streamed_source, ScriptType::Classic, ScriptCompiler::NO_COMPILE_OPTIONS, None, ptr::null_mut())));
         // Run the background compilation task. DummySourceStream::get_more_data won't
         // block, so it's OK to just join the background task.
         StreamerThread::start_thread_for_task_and_join(task.get());
@@ -7020,45 +6808,38 @@ impl CompilerTestProfilerEnabledDuringBackgroundCompileTest {
         // successfully.
         let script: Local<v8_script::Script> = {
             let mut t = rt::room!(ScriptOrigin);
-            MaybeLocal::<v8_script::Script>::to_local_checked(&mut ScriptCompiler::compile_streamed_source(
+            MaybeLocal::<v8_script::Script>::to_local_checked_script(&mut ScriptCompiler::compile_streamed_source(
                 Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                 streamed_source,
                 TestWithIsolate::new_string(this as *mut TestWithIsolate, source),
                 {
                     ScriptOrigin::construct(
                         &raw mut t,
-                        Local::<Value>::from_local(TestWithIsolate::new_string(
-                            this as *mut TestWithIsolate,
-                            c"foo".as_ptr(),
-                        )),
+                        Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
                         0,
                         0,
                         false,
                         -1,
-                        Local::<Value>::new(),
+                        Local::new(),
                         false,
                         false,
                         false,
-                        Local::<Data>::new(),
+                        Local::new(),
                     );
                     &raw mut t
                 },
             ))
         };
-        let obj = DirectHandle::<Object>::from_direct_handle_js_function(Utils::open_direct_handle_script(Local::<
-            v8_script::Script,
-        >::deref(
-            &raw const script,
-        )));
+        let obj = DirectHandle::<Object>::from_direct_handle_js_function(Utils::open_direct_handle_script(
+            Local::deref(&raw const script),
+        ));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(SharedFunctionInfo::are_source_positions_available::<
-                        isolate::Isolate,
-                    >(
+                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::are_source_positions_available(
                         JSFunction::shared(
-                            cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(obj.deref_object()).arrow()
+                            cast::<JSFunction, Object, _, Tagged<JSFunction>>(obj.deref_object()).arrow()
                         )
                         .arrow(),
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate)
@@ -7078,7 +6859,7 @@ impl CompilerTestProfilerEnabledDuringBackgroundCompileTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/compiler-unittest.cc"),
                         1060,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7103,40 +6884,7 @@ pub static COMPILER_TEST_PROFILER_ENABLED_DURING_BACKGROUND_COMPILE_TEST_TEST_IN
 
 pub unsafe fn start_compiler_test_profiler_enabled_during_background_compile_test_test_info() {
     *COMPILER_TEST_PROFILER_ENABLED_DURING_BACKGROUND_COMPILE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ProfilerEnabledDuringBackgroundCompile".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1030,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
-                1030,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
-                1030,
-            ),
-            UniquePtrCompilerTestProfilerEnabledDuringBackgroundCompileTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CompilerTestProfilerEnabledDuringBackgroundCompileTest>,
-                    UniquePtrCompilerTestProfilerEnabledDuringBackgroundCompileTest,
-                >(TestFactoryImpl::<
-                    CompilerTestProfilerEnabledDuringBackgroundCompileTest,
-                >::new_compiler_test_profiler_enabled_during_background_compile_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProfilerEnabledDuringBackgroundCompile".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1030)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 1030), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 1030), UniquePtrCompilerTestProfilerEnabledDuringBackgroundCompileTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCompilerTestProfilerEnabledDuringBackgroundCompileTest>(TestFactoryImpl::<CompilerTestProfilerEnabledDuringBackgroundCompileTest>::new_compiler_test_profiler_enabled_during_background_compile_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7173,7 +6921,7 @@ pub static COMPILER_TEST_PROFILER_ENABLED_DURING_BACKGROUND_COMPILE_TEST_VTABLE:
     rt::VTable<CompilerTestProfilerEnabledDuringBackgroundCompileTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CompilerTestProfilerEnabledDuringBackgroundCompileTestVtable {
         destroy: CompilerTestProfilerEnabledDuringBackgroundCompileTest::destroy,
         delete: |p0| unsafe {
@@ -7205,7 +6953,7 @@ impl BackgroundMergeTestGCDuringMergeTest {
         let source: *const i8 = c"f = (function f(x) {  let b = x;  return function g() {    return function h() {      return b;    }  }})".as_ptr();
         let mut source_string = Factory::new_string_from_utf8(
             isolate::Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
-            string_view::from_s(source),
+            string_view::from_value(source),
             AllocationType::Young,
         )
         .to_handle_checked();
@@ -7222,8 +6970,8 @@ impl BackgroundMergeTestGCDuringMergeTest {
                 old_g: &raw mut old_g,
             },
         );
-        let old_script = Handle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let old_script = Handle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(old_g.arrow().arrow()).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -7237,14 +6985,12 @@ impl BackgroundMergeTestGCDuringMergeTest {
                     isolate::Isolate::heap_mut(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                 )
             );
-            TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<isolate::Isolate>());
+            TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         }
         check!(
             !JSFunction::is_compiled(
                 old_g.arrow().arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithNativeContext::isolate(
-                    this as *const TestWithNativeContext
-                ))
+                IsolateForSandbox::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
             ),
             c"!old_g->is_compiled(isolate())"
         );
@@ -7296,7 +7042,7 @@ impl BackgroundMergeTestGCDuringMergeTest {
         // the merge mutated the original.
         let unmutated_old_script_list = Factory::copy_weak_fixed_array(
             isolate::Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
-            direct_handle_tagged::<Tagged<WeakFixedArray>, WeakFixedArray>(
+            direct_handle_tagged::<WeakFixedArray, Tagged<WeakFixedArray>>(
                 Script::infos(old_script.arrow().arrow()),
                 TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             ),
@@ -7305,9 +7051,9 @@ impl BackgroundMergeTestGCDuringMergeTest {
             let _scope = rt::scoped(handles::HandleScope::new(TestWithNativeContext::isolate(
                 this as *const TestWithNativeContext,
             )));
-            rt::object!(streamed_source = ScriptStreamingData::construct(unique_ptr::<ExternalSourceStreamBase, default_delete<ExternalSourceStreamBase>>::from_unique_ptr_dummy_source_stream(&mut rt::scoped(make_unique::<DummySourceStream, unique_ptr<DummySourceStream, default_delete<DummySourceStream>>>(DummySourceStream::new(source))).0), StreamedSourceEncoding::UTF8));
+            rt::object!(streamed_source = ScriptStreamingData::construct(unique_ptr::<ExternalSourceStreamBase, default_delete<ExternalSourceStreamBase>>::from_unique_ptr_dummy_source_stream(&mut rt::scoped(make_unique::<_, unique_ptr<DummySourceStream, default_delete<DummySourceStream>>>(DummySourceStream::new(source))).0), StreamedSourceEncoding::UTF8));
             let mut details = CompilationDetails::new();
-            unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::assign_move_unique_ptr(
+            unique_ptr::assign_move_unique_ptr(
                 &raw mut (*streamed_source).task,
                 &mut rt::scoped(make_unique_background_compile_task(
                     streamed_source,
@@ -7316,7 +7062,7 @@ impl BackgroundMergeTestGCDuringMergeTest {
                     ScriptCompiler::NO_COMPILE_OPTIONS,
                     &raw mut details,
                     None,
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                 ))
                 .0,
             );
@@ -7354,7 +7100,7 @@ impl BackgroundMergeTestGCDuringMergeTest {
                     .is_cleared_weak(),
                     c"!unmutated_old_script_list->get(kGId).IsCleared()"
                 );
-                Handle::<JSFunction>::patch_value(&raw mut old_g, <Tagged<JSFunction>>::new());
+                Handle::patch_value(&raw mut old_g, <Tagged<JSFunction>>::new());
                 check!(
                     !<TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
                         Script::infos(old_script.arrow().arrow()).arrow()
@@ -7366,13 +7112,13 @@ impl BackgroundMergeTestGCDuringMergeTest {
                     c"!old_script->infos()->get(kFId).IsCleared()"
                 );
                 BackgroundMergeTask::force_gc_during_next_merge_for_testing();
-                top_level_sfi = DirectHandle::<SharedFunctionInfo>::from_handle(
+                top_level_sfi = DirectHandle::from_handle(
                     BackgroundCompileTask::finalize_script(
                         (*streamed_source).task.arrow(),
                         TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-                        DirectHandle::<String>::from_handle(source_string),
+                        DirectHandle::from_handle(source_string),
                         &ScriptDetails::new(),
-                        MaybeDirectHandle::<Script>::from_handle::<Script>(old_script),
+                        MaybeDirectHandle::from_handle(old_script),
                     )
                     .to_handle_checked(),
                 );
@@ -7402,81 +7148,66 @@ impl BackgroundMergeTestGCDuringMergeTest {
                         ))
                     )
                 );
-                DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(t))
+                DirectHandle::from_handle(JSFunctionBuilder::build(t))
             };
-            let global = DirectHandle::<JSObject>::with_object(
-                <Tagged<JSObject>>::from_tagged::<JSGlobalObject>(Context::global_object(
+            let global = DirectHandle::with_object(
+                <Tagged<JSObject>>::from_tagged(Context::global_object(
                     isolate::Isolate::context(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                         .arrow(),
                 )),
                 TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             );
-            let f =
-                DirectHandle::<JSFunction>::from_handle(
-                    cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
-                        JSReceiver::get_property_str(
-                            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-                            DirectHandle::<JSReceiver>::from_direct_handle_js_object(global),
-                            c"f".as_ptr(),
-                        )
-                        .to_handle_checked(),
-                    ),
-                );
+            let f = DirectHandle::from_handle(cast::<JSFunction, Object, _, Handle<JSFunction>>(
+                JSReceiver::get_property_str(
+                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                    DirectHandle::from_direct_handle_js_object(global),
+                    c"f".as_ptr(),
+                )
+                .to_handle_checked(),
+            ));
             // f should normally be compiled (with the old shared function info but the
             // new bytecode). However, the extra GCs in finalization might cause it to
             // be flushed, so we can't guarantee this check.
             // CHECK(f->is_compiled(isolate()));
 
             // Execute f to get g's SFI (no g bytecode yet)
-            let g =
-                DirectHandle::<JSFunction>::from_handle(
-                    cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
-                        Execution::call(
-                            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-                            DirectHandle::<Object>::from_direct_handle_js_function(f),
-                            DirectHandle::<Object>::from_direct_handle_js_object(global),
-                            ConstVector::<DirectHandle<Object>>::new(),
-                        )
-                        .to_handle_checked(),
-                    ),
-                );
+            let g = DirectHandle::from_handle(cast::<JSFunction, Object, _, Handle<JSFunction>>(
+                Execution::call(
+                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                    DirectHandle::from_direct_handle_js_function(f),
+                    DirectHandle::from_direct_handle_js_object(global),
+                    ConstVector::new(),
+                )
+                .to_handle_checked(),
+            ));
             check!(
                 !JSFunction::is_compiled(
                     g.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<isolate::Isolate>(TestWithNativeContext::isolate(
-                        this as *const TestWithNativeContext
-                    ))
+                    IsolateForSandbox::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                 ),
                 c"!g->is_compiled(isolate())"
             );
             // Execute g's SFI to initialize g's bytecode, and to get h.
-            let h =
-                DirectHandle::<JSFunction>::from_handle(
-                    cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
-                        Execution::call(
-                            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-                            DirectHandle::<Object>::from_direct_handle_js_function(g),
-                            DirectHandle::<Object>::from_direct_handle_js_object(global),
-                            ConstVector::<DirectHandle<Object>>::new(),
-                        )
-                        .to_handle_checked(),
-                    ),
-                );
+            let h = DirectHandle::from_handle(cast::<JSFunction, Object, _, Handle<JSFunction>>(
+                Execution::call(
+                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                    DirectHandle::from_direct_handle_js_function(g),
+                    DirectHandle::from_direct_handle_js_object(global),
+                    ConstVector::new(),
+                )
+                .to_handle_checked(),
+            ));
             check!(
                 JSFunction::is_compiled(
                     g.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<isolate::Isolate>(TestWithNativeContext::isolate(
-                        this as *const TestWithNativeContext
-                    ))
+                    IsolateForSandbox::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                 ),
                 c"g->is_compiled(isolate())"
             );
             check!(
                 !JSFunction::is_compiled(
                     h.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<isolate::Isolate>(TestWithNativeContext::isolate(
-                        this as *const TestWithNativeContext
-                    ))
+                    IsolateForSandbox::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                 ),
                 c"!h->is_compiled(isolate())"
             );
@@ -7533,7 +7264,7 @@ impl BackgroundMergeTestGCDuringMergeTest {
             );
             rt::check!(_cmp, v8_fatal, c"h->shared()->script() == *old_script");
             let _cmp = cmp_eq_impl_shared_function_info(
-                make_weak::<SharedFunctionInfo>(JSFunction::shared(top_level.arrow().arrow().arrow())),
+                make_weak(JSFunction::shared(top_level.arrow().arrow().arrow())),
                 <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
                     Script::infos(old_script.arrow().arrow()).arrow()
                         as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
@@ -7542,7 +7273,7 @@ impl BackgroundMergeTestGCDuringMergeTest {
             );
             rt::check!(_cmp, v8_fatal, c"MakeWeak(top_level->shared()) == old_script->infos()->get(kTopLevelId)");
             let _cmp = cmp_eq_impl_shared_function_info(
-                make_weak::<SharedFunctionInfo>(JSFunction::shared(f.arrow().arrow().arrow())),
+                make_weak(JSFunction::shared(f.arrow().arrow().arrow())),
                 <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
                     Script::infos(old_script.arrow().arrow()).arrow()
                         as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
@@ -7551,7 +7282,7 @@ impl BackgroundMergeTestGCDuringMergeTest {
             );
             rt::check!(_cmp, v8_fatal, c"MakeWeak(f->shared()) == old_script->infos()->get(kFId)");
             let _cmp = cmp_eq_impl_shared_function_info(
-                make_weak::<SharedFunctionInfo>(JSFunction::shared(g.arrow().arrow().arrow())),
+                make_weak(JSFunction::shared(g.arrow().arrow().arrow())),
                 <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
                     Script::infos(old_script.arrow().arrow()).arrow()
                         as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
@@ -7560,7 +7291,7 @@ impl BackgroundMergeTestGCDuringMergeTest {
             );
             rt::check!(_cmp, v8_fatal, c"MakeWeak(g->shared()) == old_script->infos()->get(kGId)");
             let _cmp = cmp_eq_impl_shared_function_info(
-                make_weak::<SharedFunctionInfo>(JSFunction::shared(h.arrow().arrow().arrow())),
+                make_weak(JSFunction::shared(h.arrow().arrow().arrow())),
                 <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
                     Script::infos(old_script.arrow().arrow()).arrow()
                         as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
@@ -7570,7 +7301,7 @@ impl BackgroundMergeTestGCDuringMergeTest {
             rt::check!(_cmp, v8_fatal, c"MakeWeak(h->shared()) == old_script->infos()->get(kHId)");
             // The old top-level died, so we have a new one.
             let _cmp = cmp_ne_impl_shared_function_info(
-                make_weak::<SharedFunctionInfo>(JSFunction::shared(top_level.arrow().arrow().arrow())),
+                make_weak(JSFunction::shared(top_level.arrow().arrow().arrow())),
                 <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
                     unmutated_old_script_list.arrow().arrow().arrow()
                         as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
@@ -7580,7 +7311,7 @@ impl BackgroundMergeTestGCDuringMergeTest {
             rt::check!(_cmp, v8_fatal, c"MakeWeak(top_level->shared()) != unmutated_old_script_list->get(kTopLevelId)");
             // The old f was still alive, so it's the same.
             let _cmp = cmp_eq_impl_shared_function_info(
-                make_weak::<SharedFunctionInfo>(JSFunction::shared(f.arrow().arrow().arrow())),
+                make_weak(JSFunction::shared(f.arrow().arrow().arrow())),
                 <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
                     unmutated_old_script_list.arrow().arrow().arrow()
                         as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
@@ -7590,7 +7321,7 @@ impl BackgroundMergeTestGCDuringMergeTest {
             rt::check!(_cmp, v8_fatal, c"MakeWeak(f->shared()) == unmutated_old_script_list->get(kFId)");
             // The old g was still alive, so it's the same.
             let _cmp = cmp_eq_impl_shared_function_info(
-                make_weak::<SharedFunctionInfo>(JSFunction::shared(g.arrow().arrow().arrow())),
+                make_weak(JSFunction::shared(g.arrow().arrow().arrow())),
                 <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
                     unmutated_old_script_list.arrow().arrow().arrow()
                         as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
@@ -7600,7 +7331,7 @@ impl BackgroundMergeTestGCDuringMergeTest {
             rt::check!(_cmp, v8_fatal, c"MakeWeak(g->shared()) == unmutated_old_script_list->get(kGId)");
             // The old h died, so it's different.
             let _cmp = cmp_ne_impl_shared_function_info(
-                make_weak::<SharedFunctionInfo>(JSFunction::shared(h.arrow().arrow().arrow())),
+                make_weak(JSFunction::shared(h.arrow().arrow().arrow())),
                 <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
                     unmutated_old_script_list.arrow().arrow().arrow()
                         as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
@@ -7616,7 +7347,7 @@ pub static BACKGROUND_MERGE_TEST_GC_DURING_MERGE_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_background_merge_test_gc_during_merge_test_test_info() {
     *BACKGROUND_MERGE_TEST_GC_DURING_MERGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BackgroundMergeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GCDuringMerge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1068)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 1068), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 1068), UniquePtrBackgroundMergeTestGCDuringMergeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BackgroundMergeTestGCDuringMergeTest>, UniquePtrBackgroundMergeTestGCDuringMergeTest>(TestFactoryImpl::<BackgroundMergeTestGCDuringMergeTest>::new_background_merge_test_gc_during_merge_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BackgroundMergeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GCDuringMerge".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1068)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 1068), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 1068), UniquePtrBackgroundMergeTestGCDuringMergeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBackgroundMergeTestGCDuringMergeTest>(TestFactoryImpl::<BackgroundMergeTestGCDuringMergeTest>::new_background_merge_test_gc_during_merge_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7624,7 +7355,7 @@ pub unsafe fn start_background_merge_test_gc_during_merge_test_test_info() {
 #[derive(Clone, Copy)]
 pub struct BackgroundMergeTestGCDuringMergeTestTestBodyClosure {
     pub this_: *mut BackgroundMergeTestGCDuringMergeTest,
-    pub source_string: *mut Handle<String>,
+    pub source_string: *mut Handle<crate::src::objects::string::String>,
     pub old_g: *mut Handle<JSFunction>,
 }
 
@@ -7650,7 +7381,7 @@ impl BackgroundMergeTestGCDuringMergeTestTestBodyClosure {
             &raw mut compilation_details,
         )
         .to_handle_checked();
-        let script = cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let script = cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
             top_level_sfi.arrow().arrow().arrow(),
         ));
         check!(
@@ -7683,7 +7414,7 @@ impl BackgroundMergeTestGCDuringMergeTestTestBodyClosure {
         // h in the script infos list was never initialized by the compilation, so
         // it's the default value for a WeakFixedArray, which is `undefined`.
         check!(
-            is_union_tagged_2::<MaybeObject, Undefined, CastTraitsUndefined, TaggedObject, ()>(<TaggedArrayBase<
+            is_union_tagged_2::<Undefined, MaybeObject, CastTraitsUndefined, TaggedObject, _>(<TaggedArrayBase<
                 WeakFixedArray,
                 MaybeObject,
             >>::get(
@@ -7702,10 +7433,10 @@ impl BackgroundMergeTestGCDuringMergeTestTestBodyClosure {
                     ))
                 )
             );
-            DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(t))
+            DirectHandle::from_handle(JSFunctionBuilder::build(t))
         };
-        let global = DirectHandle::<JSObject>::with_object(
-            <Tagged<JSObject>>::from_tagged::<JSGlobalObject>(Context::global_object(
+        let global = DirectHandle::with_object(
+            <Tagged<JSObject>>::from_tagged(Context::global_object(
                 isolate::Isolate::context(TestWithNativeContext::isolate(
                     (*this).this_ as *const TestWithNativeContext,
                 ))
@@ -7716,76 +7447,66 @@ impl BackgroundMergeTestGCDuringMergeTestTestBodyClosure {
         Execution::call_script(
             TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext),
             top_level,
-            DirectHandle::<Object>::from_direct_handle_js_object(global),
-            DirectHandle::<Object>::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
+            DirectHandle::from_direct_handle_js_object(global),
+            DirectHandle::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
                 isolate::Isolate::factory(TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext))
                     as *mut FactoryBase<Factory>,
             )),
         )
         .check();
-        let f =
-            DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
-                JSReceiver::get_property_str(
-                    TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext),
-                    DirectHandle::<JSReceiver>::from_direct_handle_js_object(global),
-                    c"f".as_ptr(),
-                )
-                .to_handle_checked(),
-            ));
+        let f = DirectHandle::from_handle(cast::<JSFunction, Object, _, Handle<JSFunction>>(
+            JSReceiver::get_property_str(
+                TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext),
+                DirectHandle::from_direct_handle_js_object(global),
+                c"f".as_ptr(),
+            )
+            .to_handle_checked(),
+        ));
         check!(
             JSFunction::is_compiled(
                 f.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithNativeContext::isolate(
-                    (*this).this_ as *const TestWithNativeContext
-                ))
+                IsolateForSandbox::new(TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext))
             ),
             c"f->is_compiled(isolate())"
         );
         // Execute f to get g's SFI (no g bytecode yet)
-        let g = cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
+        let g = cast::<JSFunction, Object, _, Handle<JSFunction>>(
             Execution::call(
                 TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext),
-                DirectHandle::<Object>::from_direct_handle_js_function(f),
-                DirectHandle::<Object>::from_direct_handle_js_object(global),
-                ConstVector::<DirectHandle<Object>>::new(),
+                DirectHandle::from_direct_handle_js_function(f),
+                DirectHandle::from_direct_handle_js_object(global),
+                ConstVector::new(),
             )
             .to_handle_checked(),
         );
         check!(
             !JSFunction::is_compiled(
                 g.arrow().arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithNativeContext::isolate(
-                    (*this).this_ as *const TestWithNativeContext
-                ))
+                IsolateForSandbox::new(TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext))
             ),
             c"!g->is_compiled(isolate())"
         );
         // Execute g's SFI to initialize g's bytecode, and to get h.
-        let h =
-            DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
-                Execution::call(
-                    TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext),
-                    DirectHandle::<Object>::from_handle_js_function(g),
-                    DirectHandle::<Object>::from_direct_handle_js_object(global),
-                    ConstVector::<DirectHandle<Object>>::new(),
-                )
-                .to_handle_checked(),
-            ));
+        let h = DirectHandle::from_handle(cast::<JSFunction, Object, _, Handle<JSFunction>>(
+            Execution::call(
+                TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext),
+                DirectHandle::from_handle_js_function(g),
+                DirectHandle::from_direct_handle_js_object(global),
+                ConstVector::new(),
+            )
+            .to_handle_checked(),
+        ));
         check!(
             JSFunction::is_compiled(
                 g.arrow().arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithNativeContext::isolate(
-                    (*this).this_ as *const TestWithNativeContext
-                ))
+                IsolateForSandbox::new(TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext))
             ),
             c"g->is_compiled(isolate())"
         );
         check!(
             !JSFunction::is_compiled(
                 h.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(TestWithNativeContext::isolate(
-                    (*this).this_ as *const TestWithNativeContext
-                ))
+                IsolateForSandbox::new(TestWithNativeContext::isolate((*this).this_ as *const TestWithNativeContext))
             ),
             c"!h->is_compiled(isolate())"
         );
@@ -7823,7 +7544,7 @@ impl BackgroundMergeTestGCDuringMergeTestTestBodyClosure {
         SharedFunctionInfo::ensure_old_for_testing(JSFunction::shared(f.arrow().arrow().arrow()));
         SharedFunctionInfo::ensure_old_for_testing(JSFunction::shared(g.arrow().arrow()));
         SharedFunctionInfo::ensure_old_for_testing(JSFunction::shared(h.arrow().arrow().arrow()));
-        *(*this).old_g = handles::HandleScope::close_and_escape::<JSFunction>(&raw mut scope, g);
+        *(*this).old_g = handles::HandleScope::close_and_escape::<_, Tagged<JSFunction>>(&raw mut scope, g);
     }
 }
 
@@ -7856,7 +7577,7 @@ pub static BACKGROUND_MERGE_TEST_GC_DURING_MERGE_TEST_VTABLE: rt::Const<(
     rt::VTable<BackgroundMergeTestGCDuringMergeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BackgroundMergeTestGCDuringMergeTestVtable {
         destroy: BackgroundMergeTestGCDuringMergeTest::destroy,
         delete: |p0| unsafe {
@@ -7884,7 +7605,7 @@ impl BackgroundMergeTestMergeWithEvalTest {
         let source: *const i8 = c"var f = () => {  'use strict';  return eval('1');};".as_ptr();
         let source_string = Factory::new_string_from_utf8(
             isolate::Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
-            string_view::from_s(source),
+            string_view::from_value(source),
             AllocationType::Young,
         )
         .to_handle_checked();
@@ -7899,8 +7620,8 @@ impl BackgroundMergeTestMergeWithEvalTest {
             &raw mut compilation_details,
         )
         .to_handle_checked();
-        let old_script = DirectHandle::<Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+        let old_script = DirectHandle::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                 top_level_sfi.arrow().arrow().arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -7915,10 +7636,10 @@ impl BackgroundMergeTestMergeWithEvalTest {
                     ))
                 )
             );
-            DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(t))
+            DirectHandle::from_handle(JSFunctionBuilder::build(t))
         };
-        let global = DirectHandle::<JSObject>::with_object(
-            <Tagged<JSObject>>::from_tagged::<JSGlobalObject>(Context::global_object(
+        let global = DirectHandle::with_object(
+            <Tagged<JSObject>>::from_tagged(Context::global_object(
                 isolate::Isolate::context(TestWithNativeContext::isolate(this as *const TestWithNativeContext)).arrow(),
             )),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -7926,32 +7647,31 @@ impl BackgroundMergeTestMergeWithEvalTest {
         Execution::call_script(
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             top_level,
-            DirectHandle::<Object>::from_direct_handle_js_object(global),
-            DirectHandle::<Object>::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
+            DirectHandle::from_direct_handle_js_object(global),
+            DirectHandle::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
                 isolate::Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                     as *mut FactoryBase<Factory>,
             )),
         )
         .check();
-        let f =
-            DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
-                JSReceiver::get_property_str(
-                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-                    DirectHandle::<JSReceiver>::from_direct_handle_js_object(global),
-                    c"f".as_ptr(),
-                )
-                .to_handle_checked(),
-            ));
+        let f = DirectHandle::from_handle(cast::<JSFunction, Object, _, Handle<JSFunction>>(
+            JSReceiver::get_property_str(
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                DirectHandle::from_direct_handle_js_object(global),
+                c"f".as_ptr(),
+            )
+            .to_handle_checked(),
+        ));
         Execution::call(
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            DirectHandle::<Object>::from_direct_handle_js_function(f),
-            DirectHandle::<Object>::from_direct_handle_js_object(global),
-            ConstVector::<DirectHandle<Object>>::new(),
+            DirectHandle::from_direct_handle_js_function(f),
+            DirectHandle::from_direct_handle_js_object(global),
+            ConstVector::new(),
         )
         .check();
-        rt::object!(streamed_source = ScriptStreamingData::construct(unique_ptr::<ExternalSourceStreamBase, default_delete<ExternalSourceStreamBase>>::from_unique_ptr_dummy_source_stream(&mut rt::scoped(make_unique::<DummySourceStream, unique_ptr<DummySourceStream, default_delete<DummySourceStream>>>(DummySourceStream::new(source))).0), StreamedSourceEncoding::UTF8));
+        rt::object!(streamed_source = ScriptStreamingData::construct(unique_ptr::<ExternalSourceStreamBase, default_delete<ExternalSourceStreamBase>>::from_unique_ptr_dummy_source_stream(&mut rt::scoped(make_unique::<_, unique_ptr<DummySourceStream, default_delete<DummySourceStream>>>(DummySourceStream::new(source))).0), StreamedSourceEncoding::UTF8));
         let mut details = CompilationDetails::new();
-        unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::assign_move_unique_ptr(
+        unique_ptr::assign_move_unique_ptr(
             &raw mut (*streamed_source).task,
             &mut rt::scoped(make_unique_background_compile_task(
                 streamed_source,
@@ -7960,7 +7680,7 @@ impl BackgroundMergeTestMergeWithEvalTest {
                 ScriptCompiler::NO_COMPILE_OPTIONS,
                 &raw mut details,
                 None,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             ))
             .0,
         );
@@ -7971,9 +7691,9 @@ impl BackgroundMergeTestMergeWithEvalTest {
         BackgroundCompileTask::finalize_script(
             (*streamed_source).task.arrow(),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            DirectHandle::<String>::from_handle(source_string),
+            DirectHandle::from_handle(source_string),
             &ScriptDetails::new(),
-            MaybeDirectHandle::<Script>::from_direct_handle(old_script),
+            MaybeDirectHandle::from_direct_handle(old_script),
         );
     }
 }
@@ -7982,7 +7702,7 @@ pub static BACKGROUND_MERGE_TEST_MERGE_WITH_EVAL_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_background_merge_test_merge_with_eval_test_test_info() {
     *BACKGROUND_MERGE_TEST_MERGE_WITH_EVAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BackgroundMergeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeWithEval".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1278)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 1278), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 1278), UniquePtrBackgroundMergeTestMergeWithEvalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BackgroundMergeTestMergeWithEvalTest>, UniquePtrBackgroundMergeTestMergeWithEvalTest>(TestFactoryImpl::<BackgroundMergeTestMergeWithEvalTest>::new_background_merge_test_merge_with_eval_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BackgroundMergeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeWithEval".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1278)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 1278), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(), 1278), UniquePtrBackgroundMergeTestMergeWithEvalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBackgroundMergeTestMergeWithEvalTest>(TestFactoryImpl::<BackgroundMergeTestMergeWithEvalTest>::new_background_merge_test_merge_with_eval_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8014,7 +7734,7 @@ pub static BACKGROUND_MERGE_TEST_MERGE_WITH_EVAL_TEST_VTABLE: rt::Const<(
     rt::VTable<BackgroundMergeTestMergeWithEvalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BackgroundMergeTestMergeWithEvalTestVtable {
         destroy: BackgroundMergeTestMergeWithEvalTest::destroy,
         delete: |p0| unsafe {

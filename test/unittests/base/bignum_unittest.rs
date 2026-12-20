@@ -4,6 +4,7 @@
 //
 // From test/unittests/base/bignum-unittest.cc
 
+use std::ptr;
 use crate::imports::strcmp;
 use crate::lib::memory::{
     UniquePtrBignumTestAddBignumTest, UniquePtrBignumTestAssignPowerUInt16Test, UniquePtrBignumTestAssignTest,
@@ -33,7 +34,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 pub const BUFFER_SIZE: i32 = 1024;
 
 pub unsafe fn assign_hex_string(bignum: *mut Bignum, str_: *const i8) {
-    Bignum::assign_hex_string(bignum, string_view::from_s(str_));
+    Bignum::assign_hex_string(bignum, string_view::from_value(str_));
 }
 
 #[repr(C)]
@@ -52,7 +53,7 @@ impl BignumTestAssignTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -72,7 +73,7 @@ impl BignumTestAssignTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         29,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -89,7 +90,7 @@ impl BignumTestAssignTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"0\", buffer)".as_ptr(),
@@ -119,7 +120,7 @@ impl BignumTestAssignTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -139,7 +140,7 @@ impl BignumTestAssignTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -156,7 +157,7 @@ impl BignumTestAssignTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"A\", buffer)".as_ptr(),
@@ -186,7 +187,7 @@ impl BignumTestAssignTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -206,7 +207,7 @@ impl BignumTestAssignTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         35,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -223,7 +224,7 @@ impl BignumTestAssignTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"20\", buffer)".as_ptr(),
@@ -253,7 +254,7 @@ impl BignumTestAssignTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -273,7 +274,7 @@ impl BignumTestAssignTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         39,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -290,7 +291,7 @@ impl BignumTestAssignTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"0\", buffer)".as_ptr(),
@@ -320,7 +321,7 @@ impl BignumTestAssignTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -340,7 +341,7 @@ impl BignumTestAssignTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         42,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -357,7 +358,7 @@ impl BignumTestAssignTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"A\", buffer)".as_ptr(),
@@ -387,7 +388,7 @@ impl BignumTestAssignTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -407,7 +408,7 @@ impl BignumTestAssignTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         45,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -424,7 +425,7 @@ impl BignumTestAssignTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"20\", buffer)".as_ptr(),
@@ -454,7 +455,7 @@ impl BignumTestAssignTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -474,7 +475,7 @@ impl BignumTestAssignTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         48,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -491,7 +492,7 @@ impl BignumTestAssignTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"100\", buffer)".as_ptr(),
@@ -522,7 +523,7 @@ impl BignumTestAssignTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -542,7 +543,7 @@ impl BignumTestAssignTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         53,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -559,7 +560,7 @@ impl BignumTestAssignTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"12345678\", buffer)".as_ptr(),
@@ -590,7 +591,7 @@ impl BignumTestAssignTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -610,7 +611,7 @@ impl BignumTestAssignTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         58,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -627,7 +628,7 @@ impl BignumTestAssignTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFFFFFFFFFFFFFF\", buffer)".as_ptr(),
@@ -658,7 +659,7 @@ impl BignumTestAssignTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -678,7 +679,7 @@ impl BignumTestAssignTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         63,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -695,7 +696,7 @@ impl BignumTestAssignTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"123456789ABCDEF0\", buffer)".as_ptr(),
@@ -725,7 +726,7 @@ impl BignumTestAssignTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum2,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -745,7 +746,7 @@ impl BignumTestAssignTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         67,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -762,7 +763,7 @@ impl BignumTestAssignTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"123456789ABCDEF0\", buffer)".as_ptr(),
@@ -792,7 +793,7 @@ impl BignumTestAssignTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -812,7 +813,7 @@ impl BignumTestAssignTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         71,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -829,7 +830,7 @@ impl BignumTestAssignTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"0\", buffer)".as_ptr(),
@@ -859,7 +860,7 @@ impl BignumTestAssignTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -879,7 +880,7 @@ impl BignumTestAssignTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         75,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -896,7 +897,7 @@ impl BignumTestAssignTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"123456789ABCDEF0\", buffer)".as_ptr(),
@@ -929,12 +930,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Assign".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -952,7 +953,7 @@ pub unsafe fn start_test_info() {
                 24,
             ),
             UniquePtrBignumTestAssignTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<BignumTestAssignTest>, UniquePtrBignumTestAssignTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrBignumTestAssignTest>(
                     TestFactoryImpl::<BignumTestAssignTest>::new_bignum_test_assign_test(),
                 ))
                 .0,
@@ -986,7 +987,7 @@ pub struct BignumTestAssignTestVtable {
 pub static BIGNUM_TEST_ASSIGN_TEST_VTABLE: rt::Const<(rt::VTable<BignumTestAssignTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BignumTestAssignTestVtable {
             destroy: BignumTestAssignTest::destroy,
             delete: |p0| unsafe {
@@ -1016,7 +1017,7 @@ impl BignumTestShiftLeftTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -1036,7 +1037,7 @@ impl BignumTestShiftLeftTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         84,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1053,7 +1054,7 @@ impl BignumTestShiftLeftTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"0\", buffer)".as_ptr(),
@@ -1084,7 +1085,7 @@ impl BignumTestShiftLeftTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -1104,7 +1105,7 @@ impl BignumTestShiftLeftTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         89,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1121,7 +1122,7 @@ impl BignumTestShiftLeftTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"2\", buffer)".as_ptr(),
@@ -1152,7 +1153,7 @@ impl BignumTestShiftLeftTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -1172,7 +1173,7 @@ impl BignumTestShiftLeftTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         94,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1189,7 +1190,7 @@ impl BignumTestShiftLeftTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"10\", buffer)".as_ptr(),
@@ -1220,7 +1221,7 @@ impl BignumTestShiftLeftTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -1240,7 +1241,7 @@ impl BignumTestShiftLeftTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         99,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1257,7 +1258,7 @@ impl BignumTestShiftLeftTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"100000000\", buffer)".as_ptr(),
@@ -1288,7 +1289,7 @@ impl BignumTestShiftLeftTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -1308,7 +1309,7 @@ impl BignumTestShiftLeftTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         104,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1325,7 +1326,7 @@ impl BignumTestShiftLeftTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"10000000000000000\", buffer)".as_ptr(),
@@ -1356,7 +1357,7 @@ impl BignumTestShiftLeftTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -1376,7 +1377,7 @@ impl BignumTestShiftLeftTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         109,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1393,7 +1394,7 @@ impl BignumTestShiftLeftTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"123456789ABCDEF0000000000000000\", buffer)".as_ptr(),
@@ -1423,7 +1424,7 @@ impl BignumTestShiftLeftTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -1443,7 +1444,7 @@ impl BignumTestShiftLeftTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         112,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1460,7 +1461,7 @@ impl BignumTestShiftLeftTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"2468ACF13579BDE0000000000000000\", buffer)".as_ptr(),
@@ -1493,12 +1494,12 @@ pub static BIGNUM_TEST_SHIFT_LEFT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_bignum_test_shift_left_test_test_info() {
     *BIGNUM_TEST_SHIFT_LEFT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ShiftLeft".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1516,12 +1517,10 @@ pub unsafe fn start_bignum_test_shift_left_test_test_info() {
                 79,
             ),
             UniquePtrBignumTestShiftLeftTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BignumTestShiftLeftTest>,
-                    UniquePtrBignumTestShiftLeftTest,
-                >(
-                    TestFactoryImpl::<BignumTestShiftLeftTest>::new_bignum_test_shift_left_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrBignumTestShiftLeftTest>(TestFactoryImpl::<
+                    BignumTestShiftLeftTest,
+                >::new_bignum_test_shift_left_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1553,7 +1552,7 @@ pub struct BignumTestShiftLeftTestVtable {
 pub static BIGNUM_TEST_SHIFT_LEFT_TEST_VTABLE: rt::Const<(rt::VTable<BignumTestShiftLeftTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BignumTestShiftLeftTestVtable {
             destroy: BignumTestShiftLeftTest::destroy,
             delete: |p0| unsafe {
@@ -1585,7 +1584,7 @@ impl BignumTestAddBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -1605,7 +1604,7 @@ impl BignumTestAddBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         124,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1622,7 +1621,7 @@ impl BignumTestAddBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1\", buffer)".as_ptr(),
@@ -1653,7 +1652,7 @@ impl BignumTestAddBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -1673,7 +1672,7 @@ impl BignumTestAddBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         129,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1690,7 +1689,7 @@ impl BignumTestAddBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"2\", buffer)".as_ptr(),
@@ -1721,7 +1720,7 @@ impl BignumTestAddBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -1741,7 +1740,7 @@ impl BignumTestAddBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         134,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1758,7 +1757,7 @@ impl BignumTestAddBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"10000000\", buffer)".as_ptr(),
@@ -1789,7 +1788,7 @@ impl BignumTestAddBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -1809,7 +1808,7 @@ impl BignumTestAddBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         139,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1826,7 +1825,7 @@ impl BignumTestAddBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"100000000000000\", buffer)".as_ptr(),
@@ -1857,7 +1856,7 @@ impl BignumTestAddBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -1877,7 +1876,7 @@ impl BignumTestAddBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         144,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1894,7 +1893,7 @@ impl BignumTestAddBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"10000000000000000000000000000000000000000001\", buffer)".as_ptr(),
@@ -1926,7 +1925,7 @@ impl BignumTestAddBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -1946,7 +1945,7 @@ impl BignumTestAddBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         151,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1963,7 +1962,7 @@ impl BignumTestAddBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1000000000001\", buffer)".as_ptr(),
@@ -1994,7 +1993,7 @@ impl BignumTestAddBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -2014,7 +2013,7 @@ impl BignumTestAddBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         156,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2031,7 +2030,7 @@ impl BignumTestAddBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"100000FFFFFFF\", buffer)".as_ptr(),
@@ -2062,7 +2061,7 @@ impl BignumTestAddBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -2082,7 +2081,7 @@ impl BignumTestAddBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         161,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2099,7 +2098,7 @@ impl BignumTestAddBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"10000000000000000000000000000001000000000000\", buffer)".as_ptr(),
@@ -2130,7 +2129,7 @@ impl BignumTestAddBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -2150,7 +2149,7 @@ impl BignumTestAddBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         166,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2167,7 +2166,7 @@ impl BignumTestAddBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1000000000000000000000000000000FFFFFFFFFFFF\", buffer)".as_ptr(),
@@ -2199,7 +2198,7 @@ impl BignumTestAddBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -2219,7 +2218,7 @@ impl BignumTestAddBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         172,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2236,7 +2235,7 @@ impl BignumTestAddBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"10000000000001000000000000\", buffer)".as_ptr(),
@@ -2270,7 +2269,7 @@ impl BignumTestAddBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -2290,7 +2289,7 @@ impl BignumTestAddBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         180,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2307,7 +2306,7 @@ impl BignumTestAddBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"10000000000000000000000000001\", buffer)".as_ptr(),
@@ -2338,7 +2337,7 @@ impl BignumTestAddBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -2358,7 +2357,7 @@ impl BignumTestAddBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         185,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2375,7 +2374,7 @@ impl BignumTestAddBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1000000000000000000000FFFFFFF\", buffer)".as_ptr(),
@@ -2406,7 +2405,7 @@ impl BignumTestAddBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -2426,7 +2425,7 @@ impl BignumTestAddBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         190,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2443,7 +2442,7 @@ impl BignumTestAddBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"10000000000000010000000000000000000000000000\", buffer)".as_ptr(),
@@ -2474,7 +2473,7 @@ impl BignumTestAddBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -2494,7 +2493,7 @@ impl BignumTestAddBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         195,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2511,7 +2510,7 @@ impl BignumTestAddBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"100000000000000FFFFFFFFFFFFFFFFFFFFFFFFFFFF\", buffer)".as_ptr(),
@@ -2543,7 +2542,7 @@ impl BignumTestAddBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -2563,7 +2562,7 @@ impl BignumTestAddBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         201,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2580,7 +2579,7 @@ impl BignumTestAddBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"10010000000000000000000000000\", buffer)".as_ptr(),
@@ -2613,12 +2612,12 @@ pub static BIGNUM_TEST_ADD_BIGNUM_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_bignum_test_add_bignum_test_test_info() {
     *BIGNUM_TEST_ADD_BIGNUM_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AddBignum".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2636,12 +2635,10 @@ pub unsafe fn start_bignum_test_add_bignum_test_test_info() {
                 116,
             ),
             UniquePtrBignumTestAddBignumTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BignumTestAddBignumTest>,
-                    UniquePtrBignumTestAddBignumTest,
-                >(
-                    TestFactoryImpl::<BignumTestAddBignumTest>::new_bignum_test_add_bignum_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrBignumTestAddBignumTest>(TestFactoryImpl::<
+                    BignumTestAddBignumTest,
+                >::new_bignum_test_add_bignum_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -2673,7 +2670,7 @@ pub struct BignumTestAddBignumTestVtable {
 pub static BIGNUM_TEST_ADD_BIGNUM_TEST_VTABLE: rt::Const<(rt::VTable<BignumTestAddBignumTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BignumTestAddBignumTestVtable {
             destroy: BignumTestAddBignumTest::destroy,
             delete: |p0| unsafe {
@@ -2705,7 +2702,7 @@ impl BignumTestSubtractBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -2725,7 +2722,7 @@ impl BignumTestSubtractBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         213,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2742,7 +2739,7 @@ impl BignumTestSubtractBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1\", buffer)".as_ptr(),
@@ -2774,7 +2771,7 @@ impl BignumTestSubtractBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -2794,7 +2791,7 @@ impl BignumTestSubtractBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         219,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2811,7 +2808,7 @@ impl BignumTestSubtractBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"2\", buffer)".as_ptr(),
@@ -2843,7 +2840,7 @@ impl BignumTestSubtractBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -2863,7 +2860,7 @@ impl BignumTestSubtractBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         225,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2880,7 +2877,7 @@ impl BignumTestSubtractBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFFFFF\", buffer)".as_ptr(),
@@ -2912,7 +2909,7 @@ impl BignumTestSubtractBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -2932,7 +2929,7 @@ impl BignumTestSubtractBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         231,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2949,7 +2946,7 @@ impl BignumTestSubtractBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFFFFFFFFFFFF\", buffer)".as_ptr(),
@@ -2981,7 +2978,7 @@ impl BignumTestSubtractBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -3001,7 +2998,7 @@ impl BignumTestSubtractBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         237,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3018,7 +3015,7 @@ impl BignumTestSubtractBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"10000000000000000000000000000000000000000000\", buffer)".as_ptr(),
@@ -3050,7 +3047,7 @@ impl BignumTestSubtractBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -3070,7 +3067,7 @@ impl BignumTestSubtractBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         243,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3087,7 +3084,7 @@ impl BignumTestSubtractBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1\", buffer)".as_ptr(),
@@ -3119,7 +3116,7 @@ impl BignumTestSubtractBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -3139,7 +3136,7 @@ impl BignumTestSubtractBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         249,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3156,7 +3153,7 @@ impl BignumTestSubtractBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFFFFF\", buffer)".as_ptr(),
@@ -3188,7 +3185,7 @@ impl BignumTestSubtractBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -3208,7 +3205,7 @@ impl BignumTestSubtractBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         255,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3225,7 +3222,7 @@ impl BignumTestSubtractBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"10000000000000000000000000000000000000000000\", buffer)".as_ptr(),
@@ -3257,7 +3254,7 @@ impl BignumTestSubtractBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -3277,7 +3274,7 @@ impl BignumTestSubtractBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         261,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3294,7 +3291,7 @@ impl BignumTestSubtractBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF\", buffer)".as_ptr(),
@@ -3328,7 +3325,7 @@ impl BignumTestSubtractBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -3348,7 +3345,7 @@ impl BignumTestSubtractBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         269,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3365,7 +3362,7 @@ impl BignumTestSubtractBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFFFFFFFFFFF000000000000\", buffer)".as_ptr(),
@@ -3402,7 +3399,7 @@ impl BignumTestSubtractBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -3422,7 +3419,7 @@ impl BignumTestSubtractBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         280,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3439,7 +3436,7 @@ impl BignumTestSubtractBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"F000000000000000000000000\", buffer)".as_ptr(),
@@ -3475,7 +3472,7 @@ impl BignumTestSubtractBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -3495,7 +3492,7 @@ impl BignumTestSubtractBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         290,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3512,7 +3509,7 @@ impl BignumTestSubtractBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFFFFEFFFFFF800000000\", buffer)".as_ptr(),
@@ -3543,7 +3540,7 @@ impl BignumTestSubtractBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -3563,7 +3560,7 @@ impl BignumTestSubtractBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         295,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3580,7 +3577,7 @@ impl BignumTestSubtractBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF800000000\", buffer)".as_ptr(),
@@ -3611,7 +3608,7 @@ impl BignumTestSubtractBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -3631,7 +3628,7 @@ impl BignumTestSubtractBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         300,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3648,7 +3645,7 @@ impl BignumTestSubtractBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF7FFFFFFFF\", buffer)".as_ptr(),
@@ -3681,12 +3678,12 @@ pub static BIGNUM_TEST_SUBTRACT_BIGNUM_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_bignum_test_subtract_bignum_test_test_info() {
     *BIGNUM_TEST_SUBTRACT_BIGNUM_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SubtractBignum".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3704,10 +3701,7 @@ pub unsafe fn start_bignum_test_subtract_bignum_test_test_info() {
                 205,
             ),
             UniquePtrBignumTestSubtractBignumTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BignumTestSubtractBignumTest>,
-                    UniquePtrBignumTestSubtractBignumTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBignumTestSubtractBignumTest>(
                     TestFactoryImpl::<BignumTestSubtractBignumTest>::new_bignum_test_subtract_bignum_test(),
                 ))
                 .0,
@@ -3741,7 +3735,7 @@ pub struct BignumTestSubtractBignumTestVtable {
 pub static BIGNUM_TEST_SUBTRACT_BIGNUM_TEST_VTABLE: rt::Const<(rt::VTable<BignumTestSubtractBignumTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BignumTestSubtractBignumTestVtable {
             destroy: BignumTestSubtractBignumTest::destroy,
             delete: |p0| unsafe {
@@ -3771,7 +3765,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -3791,7 +3785,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         310,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3808,7 +3802,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"0\", buffer)".as_ptr(),
@@ -3839,7 +3833,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -3859,7 +3853,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         315,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3876,7 +3870,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"A\", buffer)".as_ptr(),
@@ -3907,7 +3901,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -3927,7 +3921,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         320,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3944,7 +3938,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"90000000\", buffer)".as_ptr(),
@@ -3975,7 +3969,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -3995,7 +3989,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         325,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4012,7 +4006,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFF00000000000000\", buffer)".as_ptr(),
@@ -4043,7 +4037,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -4063,7 +4057,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         330,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4080,7 +4074,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFFFFFF00000000000000\", buffer)".as_ptr(),
@@ -4111,7 +4105,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -4131,7 +4125,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         335,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4148,7 +4142,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"12333335552433\", buffer)".as_ptr(),
@@ -4179,7 +4173,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -4199,7 +4193,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         340,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4216,7 +4210,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"12345679998A985433\", buffer)".as_ptr(),
@@ -4247,7 +4241,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -4267,7 +4261,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         345,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4284,7 +4278,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1FFFFFFFFFFFFFFFE\", buffer)".as_ptr(),
@@ -4315,7 +4309,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -4335,7 +4329,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         350,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4352,7 +4346,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"3FFFFFFFFFFFFFFFC\", buffer)".as_ptr(),
@@ -4383,7 +4377,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -4403,7 +4397,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         355,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4420,7 +4414,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"EFFFFFFFFFFFFFFF1\", buffer)".as_ptr(),
@@ -4451,7 +4445,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -4471,7 +4465,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         360,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4488,7 +4482,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFFFEFFFFFFFFFF000001\", buffer)".as_ptr(),
@@ -4521,7 +4515,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -4541,7 +4535,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         367,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4558,7 +4552,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"20000000000000000000000000\", buffer)".as_ptr(),
@@ -4591,7 +4585,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -4611,7 +4605,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         374,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4628,7 +4622,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"F0000000000000000000000000\", buffer)".as_ptr(),
@@ -4661,7 +4655,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -4681,7 +4675,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         381,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4698,7 +4692,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFE00010000000000000000000000000\", buffer)".as_ptr(),
@@ -4731,7 +4725,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -4751,7 +4745,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         388,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4768,7 +4762,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFEFFFF00010000000000000000000000000\", buffer)".as_ptr(),
@@ -4801,7 +4795,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -4821,7 +4815,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         395,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4838,7 +4832,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFEFFFF00010000000000000000000000000\", buffer)".as_ptr(),
@@ -4869,7 +4863,7 @@ impl BignumTestMultiplyUInt32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -4889,7 +4883,7 @@ impl BignumTestMultiplyUInt32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         400,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4906,7 +4900,7 @@ impl BignumTestMultiplyUInt32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"210EDD6D4CDD2580EE80\", buffer)".as_ptr(),
@@ -4939,12 +4933,12 @@ pub static BIGNUM_TEST_MULTIPLY_UINT32_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_bignum_test_multiply_uint32_test_test_info() {
     *BIGNUM_TEST_MULTIPLY_UINT32_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MultiplyUInt32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4962,10 +4956,7 @@ pub unsafe fn start_bignum_test_multiply_uint32_test_test_info() {
                 304,
             ),
             UniquePtrBignumTestMultiplyUInt32Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BignumTestMultiplyUInt32Test>,
-                    UniquePtrBignumTestMultiplyUInt32Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBignumTestMultiplyUInt32Test>(
                     TestFactoryImpl::<BignumTestMultiplyUInt32Test>::new_bignum_test_multiply_uint32_test(),
                 ))
                 .0,
@@ -4999,7 +4990,7 @@ pub struct BignumTestMultiplyUInt32TestVtable {
 pub static BIGNUM_TEST_MULTIPLY_UINT32_TEST_VTABLE: rt::Const<(rt::VTable<BignumTestMultiplyUInt32TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BignumTestMultiplyUInt32TestVtable {
             destroy: BignumTestMultiplyUInt32Test::destroy,
             delete: |p0| unsafe {
@@ -5029,7 +5020,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -5049,7 +5040,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         410,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5066,7 +5057,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"0\", buffer)".as_ptr(),
@@ -5097,7 +5088,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -5117,7 +5108,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         415,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5134,7 +5125,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"A\", buffer)".as_ptr(),
@@ -5165,7 +5156,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -5185,7 +5176,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         420,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5202,7 +5193,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"90000000\", buffer)".as_ptr(),
@@ -5233,7 +5224,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -5253,7 +5244,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         425,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5270,7 +5261,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFF00000000000000\", buffer)".as_ptr(),
@@ -5301,7 +5292,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -5321,7 +5312,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         430,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5338,7 +5329,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFFFFFFFFFFFFFF00000000000000\", buffer)".as_ptr(),
@@ -5369,7 +5360,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -5389,7 +5380,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         435,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5406,7 +5397,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"12333335552433\", buffer)".as_ptr(),
@@ -5437,7 +5428,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -5457,7 +5448,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         440,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5474,7 +5465,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1234567ABCBDCBA985433\", buffer)".as_ptr(),
@@ -5505,7 +5496,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -5525,7 +5516,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         445,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5542,7 +5533,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1FFFFFFFFFFFFFFFE\", buffer)".as_ptr(),
@@ -5573,7 +5564,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -5593,7 +5584,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         450,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5610,7 +5601,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"3FFFFFFFFFFFFFFFC\", buffer)".as_ptr(),
@@ -5641,7 +5632,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -5661,7 +5652,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         455,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5678,7 +5669,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"EFFFFFFFFFFFFFFF1\", buffer)".as_ptr(),
@@ -5709,7 +5700,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -5729,7 +5720,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         460,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5746,7 +5737,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFFFFFFFFFFFFFE0000000000000001\", buffer)".as_ptr(),
@@ -5779,7 +5770,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -5799,7 +5790,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         467,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5816,7 +5807,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"20000000000000000000000000\", buffer)".as_ptr(),
@@ -5849,7 +5840,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -5869,7 +5860,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         474,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5886,7 +5877,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"F0000000000000000000000000\", buffer)".as_ptr(),
@@ -5919,7 +5910,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -5939,7 +5930,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         481,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5956,7 +5947,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFE00010000000000000000000000000\", buffer)".as_ptr(),
@@ -5989,7 +5980,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -6009,7 +6000,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         488,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6026,7 +6017,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFEFFFF00010000000000000000000000000\", buffer)".as_ptr(),
@@ -6059,7 +6050,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -6079,7 +6070,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         495,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6096,7 +6087,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFEFFFFFFFFFFFF00010000000000000000000000000\", buffer)".as_ptr(),
@@ -6127,7 +6118,7 @@ impl BignumTestMultiplyUInt64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -6147,7 +6138,7 @@ impl BignumTestMultiplyUInt64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         500,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6164,7 +6155,7 @@ impl BignumTestMultiplyUInt64Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1E10EE4B11D15A7F3DE7F3C7680000\", buffer)".as_ptr(),
@@ -6197,12 +6188,12 @@ pub static BIGNUM_TEST_MULTIPLY_UINT64_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_bignum_test_multiply_uint64_test_test_info() {
     *BIGNUM_TEST_MULTIPLY_UINT64_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MultiplyUInt64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6220,10 +6211,7 @@ pub unsafe fn start_bignum_test_multiply_uint64_test_test_info() {
                 404,
             ),
             UniquePtrBignumTestMultiplyUInt64Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BignumTestMultiplyUInt64Test>,
-                    UniquePtrBignumTestMultiplyUInt64Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBignumTestMultiplyUInt64Test>(
                     TestFactoryImpl::<BignumTestMultiplyUInt64Test>::new_bignum_test_multiply_uint64_test(),
                 ))
                 .0,
@@ -6257,7 +6245,7 @@ pub struct BignumTestMultiplyUInt64TestVtable {
 pub static BIGNUM_TEST_MULTIPLY_UINT64_TEST_VTABLE: rt::Const<(rt::VTable<BignumTestMultiplyUInt64TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BignumTestMultiplyUInt64TestVtable {
             destroy: BignumTestMultiplyUInt64Test::destroy,
             delete: |p0| unsafe {
@@ -6287,7 +6275,7 @@ impl BignumTestDivideModuloIntBignumTest {
         Bignum::assign_uint16(other, 2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"5".as_ptr(),
                 c"bignum.DivideModuloIntBignum(other)".as_ptr(),
@@ -6316,7 +6304,7 @@ impl BignumTestDivideModuloIntBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -6336,7 +6324,7 @@ impl BignumTestDivideModuloIntBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         513,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6353,7 +6341,7 @@ impl BignumTestDivideModuloIntBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"0\", buffer)".as_ptr(),
@@ -6384,7 +6372,7 @@ impl BignumTestDivideModuloIntBignumTest {
         Bignum::shift_left(other, 500);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"5".as_ptr(),
                 c"bignum.DivideModuloIntBignum(other)".as_ptr(),
@@ -6411,7 +6399,7 @@ impl BignumTestDivideModuloIntBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"0\", buffer)".as_ptr(),
@@ -6440,7 +6428,7 @@ impl BignumTestDivideModuloIntBignumTest {
         Bignum::assign_uint16(other, 2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"5".as_ptr(),
                 c"bignum.DivideModuloIntBignum(other)".as_ptr(),
@@ -6469,7 +6457,7 @@ impl BignumTestDivideModuloIntBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -6489,7 +6477,7 @@ impl BignumTestDivideModuloIntBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         526,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6506,7 +6494,7 @@ impl BignumTestDivideModuloIntBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1\", buffer)".as_ptr(),
@@ -6539,7 +6527,7 @@ impl BignumTestDivideModuloIntBignumTest {
         Bignum::shift_left(other, 500);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"5".as_ptr(),
                 c"bignum.DivideModuloIntBignum(other)".as_ptr(),
@@ -6568,7 +6556,7 @@ impl BignumTestDivideModuloIntBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -6588,7 +6576,7 @@ impl BignumTestDivideModuloIntBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         536,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6605,7 +6593,7 @@ impl BignumTestDivideModuloIntBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1\", buffer)".as_ptr(),
@@ -6638,7 +6626,7 @@ impl BignumTestDivideModuloIntBignumTest {
         Bignum::add_bignum(bignum, third);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0x1234".as_ptr(),
                 c"bignum.DivideModuloIntBignum(other)".as_ptr(),
@@ -6667,7 +6655,7 @@ impl BignumTestDivideModuloIntBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -6687,7 +6675,7 @@ impl BignumTestDivideModuloIntBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         546,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6704,7 +6692,7 @@ impl BignumTestDivideModuloIntBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFF\", buffer)".as_ptr(),
@@ -6733,7 +6721,7 @@ impl BignumTestDivideModuloIntBignumTest {
         assign_hex_string(other, c"1234567890".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"bignum.DivideModuloIntBignum(other)".as_ptr(),
@@ -6762,7 +6750,7 @@ impl BignumTestDivideModuloIntBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -6782,7 +6770,7 @@ impl BignumTestDivideModuloIntBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         552,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6799,7 +6787,7 @@ impl BignumTestDivideModuloIntBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"A\", buffer)".as_ptr(),
@@ -6828,7 +6816,7 @@ impl BignumTestDivideModuloIntBignumTest {
         assign_hex_string(other, c"3789012".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"5".as_ptr(),
                 c"bignum.DivideModuloIntBignum(other)".as_ptr(),
@@ -6857,7 +6845,7 @@ impl BignumTestDivideModuloIntBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -6877,7 +6865,7 @@ impl BignumTestDivideModuloIntBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         558,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6894,7 +6882,7 @@ impl BignumTestDivideModuloIntBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"D9861E\", buffer)".as_ptr(),
@@ -6923,7 +6911,7 @@ impl BignumTestDivideModuloIntBignumTest {
         assign_hex_string(other, c"1FFFFFFF".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"3".as_ptr(),
                 c"bignum.DivideModuloIntBignum(other)".as_ptr(),
@@ -6952,7 +6940,7 @@ impl BignumTestDivideModuloIntBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -6972,7 +6960,7 @@ impl BignumTestDivideModuloIntBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         564,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6989,7 +6977,7 @@ impl BignumTestDivideModuloIntBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"10000004\", buffer)".as_ptr(),
@@ -7018,7 +7006,7 @@ impl BignumTestDivideModuloIntBignumTest {
         assign_hex_string(other, c"12A05F20".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"bignum.DivideModuloIntBignum(other)".as_ptr(),
@@ -7047,7 +7035,7 @@ impl BignumTestDivideModuloIntBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -7067,7 +7055,7 @@ impl BignumTestDivideModuloIntBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         570,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7084,7 +7072,7 @@ impl BignumTestDivideModuloIntBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"2BF41C0\", buffer)".as_ptr(),
@@ -7117,7 +7105,7 @@ impl BignumTestDivideModuloIntBignumTest {
         Bignum::subtract_bignum(other, third);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0x1234".as_ptr(),
                 c"bignum.DivideModuloIntBignum(other)".as_ptr(),
@@ -7146,7 +7134,7 @@ impl BignumTestDivideModuloIntBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -7166,7 +7154,7 @@ impl BignumTestDivideModuloIntBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         580,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7183,7 +7171,7 @@ impl BignumTestDivideModuloIntBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1232DCC\", buffer)".as_ptr(),
@@ -7210,7 +7198,7 @@ impl BignumTestDivideModuloIntBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u16>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"bignum.DivideModuloIntBignum(other)".as_ptr(),
@@ -7239,7 +7227,7 @@ impl BignumTestDivideModuloIntBignumTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -7259,7 +7247,7 @@ impl BignumTestDivideModuloIntBignumTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         583,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7276,7 +7264,7 @@ impl BignumTestDivideModuloIntBignumTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1232DCC\", buffer)".as_ptr(),
@@ -7308,7 +7296,7 @@ pub static BIGNUM_TEST_DIVIDE_MODULO_INT_BIGNUM_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_bignum_test_divide_modulo_int_bignum_test_test_info() {
     *BIGNUM_TEST_DIVIDE_MODULO_INT_BIGNUM_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DivideModuloIntBignum".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 504)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 504), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 504), UniquePtrBignumTestDivideModuloIntBignumTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BignumTestDivideModuloIntBignumTest>, UniquePtrBignumTestDivideModuloIntBignumTest>(TestFactoryImpl::<BignumTestDivideModuloIntBignumTest>::new_bignum_test_divide_modulo_int_bignum_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DivideModuloIntBignum".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 504)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 504), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 504), UniquePtrBignumTestDivideModuloIntBignumTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBignumTestDivideModuloIntBignumTest>(TestFactoryImpl::<BignumTestDivideModuloIntBignumTest>::new_bignum_test_divide_modulo_int_bignum_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7338,7 +7326,7 @@ pub static BIGNUM_TEST_DIVIDE_MODULO_INT_BIGNUM_TEST_VTABLE: rt::Const<(
     rt::VTable<BignumTestDivideModuloIntBignumTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BignumTestDivideModuloIntBignumTestVtable {
         destroy: BignumTestDivideModuloIntBignumTest::destroy,
         delete: |p0| unsafe {
@@ -7366,7 +7354,7 @@ impl BignumTestCompareTest {
         Bignum::assign_uint16(bignum2, 1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"Bignum::Compare(bignum1, bignum2)".as_ptr(),
@@ -7395,7 +7383,7 @@ impl BignumTestCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::equal(bignum1, bignum2)),
+                    assertion_result: AssertionResult::from_bool_2(Bignum::equal(bignum1, bignum2)),
                     expected_result: true
                 }
             );
@@ -7411,7 +7399,7 @@ impl BignumTestCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         593,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7430,7 +7418,7 @@ impl BignumTestCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::less_equal(bignum1, bignum2)),
+                    assertion_result: AssertionResult::from_bool_2(Bignum::less_equal(bignum1, bignum2)),
                     expected_result: true
                 }
             );
@@ -7446,7 +7434,7 @@ impl BignumTestCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         594,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7465,7 +7453,7 @@ impl BignumTestCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Bignum::less(bignum1, bignum2)),
+                    assertion_result: AssertionResult::from_bool_2(!Bignum::less(bignum1, bignum2)),
                     expected_result: true
                 }
             );
@@ -7481,7 +7469,7 @@ impl BignumTestCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         595,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7500,7 +7488,7 @@ impl BignumTestCompareTest {
         Bignum::assign_uint16(bignum2, 1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::Compare(bignum1, bignum2)".as_ptr(),
@@ -7527,7 +7515,7 @@ impl BignumTestCompareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"+1".as_ptr(),
                 c"Bignum::Compare(bignum2, bignum1)".as_ptr(),
@@ -7556,7 +7544,7 @@ impl BignumTestCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Bignum::equal(bignum1, bignum2)),
+                    assertion_result: AssertionResult::from_bool_2(!Bignum::equal(bignum1, bignum2)),
                     expected_result: true
                 }
             );
@@ -7572,7 +7560,7 @@ impl BignumTestCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         601,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7591,7 +7579,7 @@ impl BignumTestCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Bignum::equal(bignum2, bignum1)),
+                    assertion_result: AssertionResult::from_bool_2(!Bignum::equal(bignum2, bignum1)),
                     expected_result: true
                 }
             );
@@ -7607,7 +7595,7 @@ impl BignumTestCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         602,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7626,7 +7614,7 @@ impl BignumTestCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::less_equal(bignum1, bignum2)),
+                    assertion_result: AssertionResult::from_bool_2(Bignum::less_equal(bignum1, bignum2)),
                     expected_result: true
                 }
             );
@@ -7642,7 +7630,7 @@ impl BignumTestCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         603,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7661,7 +7649,7 @@ impl BignumTestCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Bignum::less_equal(bignum2, bignum1)),
+                    assertion_result: AssertionResult::from_bool_2(!Bignum::less_equal(bignum2, bignum1)),
                     expected_result: true
                 }
             );
@@ -7677,7 +7665,7 @@ impl BignumTestCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         604,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7696,7 +7684,7 @@ impl BignumTestCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::less(bignum1, bignum2)),
+                    assertion_result: AssertionResult::from_bool_2(Bignum::less(bignum1, bignum2)),
                     expected_result: true
                 }
             );
@@ -7712,7 +7700,7 @@ impl BignumTestCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         605,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7731,7 +7719,7 @@ impl BignumTestCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Bignum::less(bignum2, bignum1)),
+                    assertion_result: AssertionResult::from_bool_2(!Bignum::less(bignum2, bignum1)),
                     expected_result: true
                 }
             );
@@ -7747,7 +7735,7 @@ impl BignumTestCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         606,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7766,7 +7754,7 @@ impl BignumTestCompareTest {
         assign_hex_string(bignum2, c"1234567890ABCDEF12345".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"Bignum::Compare(bignum1, bignum2)".as_ptr(),
@@ -7795,7 +7783,7 @@ impl BignumTestCompareTest {
         assign_hex_string(bignum2, c"1234567890ABCDEF12346".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::Compare(bignum1, bignum2)".as_ptr(),
@@ -7822,7 +7810,7 @@ impl BignumTestCompareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"+1".as_ptr(),
                 c"Bignum::Compare(bignum2, bignum1)".as_ptr(),
@@ -7853,7 +7841,7 @@ impl BignumTestCompareTest {
         Bignum::shift_left(bignum2, 500);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"Bignum::Compare(bignum1, bignum2)".as_ptr(),
@@ -7884,7 +7872,7 @@ impl BignumTestCompareTest {
         Bignum::shift_left(bignum2, 500);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::Compare(bignum1, bignum2)".as_ptr(),
@@ -7911,7 +7899,7 @@ impl BignumTestCompareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"+1".as_ptr(),
                 c"Bignum::Compare(bignum2, bignum1)".as_ptr(),
@@ -7941,7 +7929,7 @@ impl BignumTestCompareTest {
         assign_hex_string(bignum2, c"10000000000000000".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"Bignum::Compare(bignum1, bignum2)".as_ptr(),
@@ -7968,7 +7956,7 @@ impl BignumTestCompareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"Bignum::Compare(bignum2, bignum1)".as_ptr(),
@@ -7998,7 +7986,7 @@ impl BignumTestCompareTest {
         assign_hex_string(bignum2, c"10000000000000001".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::Compare(bignum1, bignum2)".as_ptr(),
@@ -8025,7 +8013,7 @@ impl BignumTestCompareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"+1".as_ptr(),
                 c"Bignum::Compare(bignum2, bignum1)".as_ptr(),
@@ -8056,7 +8044,7 @@ impl BignumTestCompareTest {
         Bignum::shift_left(bignum2, 32);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::Compare(bignum1, bignum2)".as_ptr(),
@@ -8083,7 +8071,7 @@ impl BignumTestCompareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"+1".as_ptr(),
                 c"Bignum::Compare(bignum2, bignum1)".as_ptr(),
@@ -8113,7 +8101,7 @@ impl BignumTestCompareTest {
         Bignum::shift_left(bignum2, 64);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::Compare(bignum1, bignum2)".as_ptr(),
@@ -8140,7 +8128,7 @@ impl BignumTestCompareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"+1".as_ptr(),
                 c"Bignum::Compare(bignum2, bignum1)".as_ptr(),
@@ -8171,7 +8159,7 @@ impl BignumTestCompareTest {
         Bignum::shift_left(bignum2, 96);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::Compare(bignum1, bignum2)".as_ptr(),
@@ -8198,7 +8186,7 @@ impl BignumTestCompareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"+1".as_ptr(),
                 c"Bignum::Compare(bignum2, bignum1)".as_ptr(),
@@ -8229,7 +8217,7 @@ impl BignumTestCompareTest {
         Bignum::shift_left(bignum2, 95);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"+1".as_ptr(),
                 c"Bignum::Compare(bignum1, bignum2)".as_ptr(),
@@ -8256,7 +8244,7 @@ impl BignumTestCompareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::Compare(bignum2, bignum1)".as_ptr(),
@@ -8287,7 +8275,7 @@ impl BignumTestCompareTest {
         Bignum::shift_left(bignum2, 100);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::Compare(bignum1, bignum2)".as_ptr(),
@@ -8314,7 +8302,7 @@ impl BignumTestCompareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"+1".as_ptr(),
                 c"Bignum::Compare(bignum2, bignum1)".as_ptr(),
@@ -8344,7 +8332,7 @@ impl BignumTestCompareTest {
         Bignum::shift_left(bignum2, 14 * 4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"Bignum::Compare(bignum1, bignum2)".as_ptr(),
@@ -8371,7 +8359,7 @@ impl BignumTestCompareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"Bignum::Compare(bignum2, bignum1)".as_ptr(),
@@ -8401,7 +8389,7 @@ impl BignumTestCompareTest {
         Bignum::shift_left(bignum2, 14 * 4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"+1".as_ptr(),
                 c"Bignum::Compare(bignum1, bignum2)".as_ptr(),
@@ -8428,7 +8416,7 @@ impl BignumTestCompareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::Compare(bignum2, bignum1)".as_ptr(),
@@ -8458,7 +8446,7 @@ impl BignumTestCompareTest {
         Bignum::shift_left(bignum2, 14 * 4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::Compare(bignum1, bignum2)".as_ptr(),
@@ -8485,7 +8473,7 @@ impl BignumTestCompareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"+1".as_ptr(),
                 c"Bignum::Compare(bignum2, bignum1)".as_ptr(),
@@ -8518,12 +8506,12 @@ pub static BIGNUM_TEST_COMPARE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Lat
 pub unsafe fn start_bignum_test_compare_test_test_info() {
     *BIGNUM_TEST_COMPARE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Compare".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -8541,9 +8529,10 @@ pub unsafe fn start_bignum_test_compare_test_test_info() {
                 587,
             ),
             UniquePtrBignumTestCompareTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<BignumTestCompareTest>, UniquePtrBignumTestCompareTest>(
-                    TestFactoryImpl::<BignumTestCompareTest>::new_bignum_test_compare_test(),
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrBignumTestCompareTest>(TestFactoryImpl::<
+                    BignumTestCompareTest,
+                >::new_bignum_test_compare_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -8575,7 +8564,7 @@ pub struct BignumTestCompareTestVtable {
 pub static BIGNUM_TEST_COMPARE_TEST_VTABLE: rt::Const<(rt::VTable<BignumTestCompareTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BignumTestCompareTestVtable {
             destroy: BignumTestCompareTest::destroy,
             delete: |p0| unsafe {
@@ -8605,7 +8594,7 @@ impl BignumTestPlusCompareTest {
         Bignum::assign_uint16(c, 1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -8634,7 +8623,7 @@ impl BignumTestPlusCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::plus_equal(a, b, c)),
+                    assertion_result: AssertionResult::from_bool_2(Bignum::plus_equal(a, b, c)),
                     expected_result: true
                 }
             );
@@ -8650,7 +8639,7 @@ impl BignumTestPlusCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         703,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8669,7 +8658,7 @@ impl BignumTestPlusCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::plus_less_equal(a, b, c)),
+                    assertion_result: AssertionResult::from_bool_2(Bignum::plus_less_equal(a, b, c)),
                     expected_result: true
                 }
             );
@@ -8685,7 +8674,7 @@ impl BignumTestPlusCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         704,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8704,7 +8693,7 @@ impl BignumTestPlusCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Bignum::plus_less(a, b, c)),
+                    assertion_result: AssertionResult::from_bool_2(!Bignum::plus_less(a, b, c)),
                     expected_result: true
                 }
             );
@@ -8720,7 +8709,7 @@ impl BignumTestPlusCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         705,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8740,7 +8729,7 @@ impl BignumTestPlusCompareTest {
         Bignum::assign_uint16(c, 1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -8767,7 +8756,7 @@ impl BignumTestPlusCompareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"+1".as_ptr(),
                 c"Bignum::PlusCompare(c, b, a)".as_ptr(),
@@ -8796,7 +8785,7 @@ impl BignumTestPlusCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Bignum::plus_equal(a, b, c)),
+                    assertion_result: AssertionResult::from_bool_2(!Bignum::plus_equal(a, b, c)),
                     expected_result: true
                 }
             );
@@ -8812,7 +8801,7 @@ impl BignumTestPlusCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         712,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8831,7 +8820,7 @@ impl BignumTestPlusCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Bignum::plus_equal(c, b, a)),
+                    assertion_result: AssertionResult::from_bool_2(!Bignum::plus_equal(c, b, a)),
                     expected_result: true
                 }
             );
@@ -8847,7 +8836,7 @@ impl BignumTestPlusCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         713,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8866,7 +8855,7 @@ impl BignumTestPlusCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::plus_less_equal(a, b, c)),
+                    assertion_result: AssertionResult::from_bool_2(Bignum::plus_less_equal(a, b, c)),
                     expected_result: true
                 }
             );
@@ -8882,7 +8871,7 @@ impl BignumTestPlusCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         714,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8901,7 +8890,7 @@ impl BignumTestPlusCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Bignum::plus_less_equal(c, b, a)),
+                    assertion_result: AssertionResult::from_bool_2(!Bignum::plus_less_equal(c, b, a)),
                     expected_result: true
                 }
             );
@@ -8917,7 +8906,7 @@ impl BignumTestPlusCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         715,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8936,7 +8925,7 @@ impl BignumTestPlusCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::plus_less(a, b, c)),
+                    assertion_result: AssertionResult::from_bool_2(Bignum::plus_less(a, b, c)),
                     expected_result: true
                 }
             );
@@ -8952,7 +8941,7 @@ impl BignumTestPlusCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         716,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8971,7 +8960,7 @@ impl BignumTestPlusCompareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Bignum::plus_less(c, b, a)),
+                    assertion_result: AssertionResult::from_bool_2(!Bignum::plus_less(c, b, a)),
                     expected_result: true
                 }
             );
@@ -8987,7 +8976,7 @@ impl BignumTestPlusCompareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         717,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9007,7 +8996,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"1234567890ABCDEF12345".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"+1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9037,7 +9026,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"1234567890ABCDEF12345".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9068,7 +9057,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"1234567890ABCDEF12345".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9099,7 +9088,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"1234567890ABCDEF12345".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9130,7 +9119,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"1234567890ABCDEF12345".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9161,7 +9150,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"1234567890ABCDEF12345".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9192,7 +9181,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"1234567890ABCDEF12345".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9225,7 +9214,7 @@ impl BignumTestPlusCompareTest {
         Bignum::shift_left(c, 32);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9258,7 +9247,7 @@ impl BignumTestPlusCompareTest {
         Bignum::shift_left(c, 32);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9291,7 +9280,7 @@ impl BignumTestPlusCompareTest {
         Bignum::shift_left(c, 32);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9324,7 +9313,7 @@ impl BignumTestPlusCompareTest {
         Bignum::shift_left(c, 32);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9357,7 +9346,7 @@ impl BignumTestPlusCompareTest {
         Bignum::shift_left(c, 32);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9389,7 +9378,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"1234567890ABCDEF1234500000000".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9421,7 +9410,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"1234567890ABCDEF1234500000000".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9453,7 +9442,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"1234567890ABCDEF1234500000000".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9485,7 +9474,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"1234567890ABCDEF1234500000000".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9517,7 +9506,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"1234567890ABCDEF1234500000000".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9548,7 +9537,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"123456789000000000ABCDEF12345".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9579,7 +9568,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"123456789000000000ABCDEF12345".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9610,7 +9599,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"123456789000000000ABCDEF12345".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9642,7 +9631,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"12345678900000ABCDEF123450000".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9674,7 +9663,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"12345678900000ABCDEF123450000".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9706,7 +9695,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"12345678900000ABCDEF123450001".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9738,7 +9727,7 @@ impl BignumTestPlusCompareTest {
         assign_hex_string(c, c"12345678900000ABCDEF123450000".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"+1".as_ptr(),
                 c"Bignum::PlusCompare(a, b, c)".as_ptr(),
@@ -9771,12 +9760,12 @@ pub static BIGNUM_TEST_PLUS_COMPARE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_bignum_test_plus_compare_test_test_info() {
     *BIGNUM_TEST_PLUS_COMPARE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"PlusCompare".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -9794,11 +9783,8 @@ pub unsafe fn start_bignum_test_plus_compare_test_test_info() {
                 695,
             ),
             UniquePtrBignumTestPlusCompareTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BignumTestPlusCompareTest>,
-                    UniquePtrBignumTestPlusCompareTest,
-                >(
-                    TestFactoryImpl::<BignumTestPlusCompareTest>::new_bignum_test_plus_compare_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrBignumTestPlusCompareTest>(
+                    TestFactoryImpl::<BignumTestPlusCompareTest>::new_bignum_test_plus_compare_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -9831,7 +9817,7 @@ pub struct BignumTestPlusCompareTestVtable {
 pub static BIGNUM_TEST_PLUS_COMPARE_TEST_VTABLE: rt::Const<(rt::VTable<BignumTestPlusCompareTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BignumTestPlusCompareTestVtable {
             destroy: BignumTestPlusCompareTest::destroy,
             delete: |p0| unsafe {
@@ -9861,7 +9847,7 @@ impl BignumTestSquareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -9881,7 +9867,7 @@ impl BignumTestSquareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         887,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9898,7 +9884,7 @@ impl BignumTestSquareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1\", buffer)".as_ptr(),
@@ -9929,7 +9915,7 @@ impl BignumTestSquareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -9949,7 +9935,7 @@ impl BignumTestSquareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         892,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9966,7 +9952,7 @@ impl BignumTestSquareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"4\", buffer)".as_ptr(),
@@ -9997,7 +9983,7 @@ impl BignumTestSquareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -10017,7 +10003,7 @@ impl BignumTestSquareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         897,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10034,7 +10020,7 @@ impl BignumTestSquareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"64\", buffer)".as_ptr(),
@@ -10065,7 +10051,7 @@ impl BignumTestSquareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -10085,7 +10071,7 @@ impl BignumTestSquareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         902,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10102,7 +10088,7 @@ impl BignumTestSquareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFFFFE0000001\", buffer)".as_ptr(),
@@ -10133,7 +10119,7 @@ impl BignumTestSquareTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -10153,7 +10139,7 @@ impl BignumTestSquareTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         907,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10170,7 +10156,7 @@ impl BignumTestSquareTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"FFFFFFFFFFFFFE00000000000001\", buffer)".as_ptr(),
@@ -10203,12 +10189,12 @@ pub static BIGNUM_TEST_SQUARE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late
 pub unsafe fn start_bignum_test_square_test_test_info() {
     *BIGNUM_TEST_SQUARE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Square".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -10226,7 +10212,7 @@ pub unsafe fn start_bignum_test_square_test_test_info() {
                 881,
             ),
             UniquePtrBignumTestSquareTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<BignumTestSquareTest>, UniquePtrBignumTestSquareTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrBignumTestSquareTest>(
                     TestFactoryImpl::<BignumTestSquareTest>::new_bignum_test_square_test(),
                 ))
                 .0,
@@ -10260,7 +10246,7 @@ pub struct BignumTestSquareTestVtable {
 pub static BIGNUM_TEST_SQUARE_TEST_VTABLE: rt::Const<(rt::VTable<BignumTestSquareTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BignumTestSquareTestVtable {
             destroy: BignumTestSquareTest::destroy,
             delete: |p0| unsafe {
@@ -10289,7 +10275,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -10309,7 +10295,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         916,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10326,7 +10312,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1\", buffer)".as_ptr(),
@@ -10356,7 +10342,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -10376,7 +10362,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         920,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10393,7 +10379,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1\", buffer)".as_ptr(),
@@ -10423,7 +10409,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -10443,7 +10429,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         924,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10460,7 +10446,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1\", buffer)".as_ptr(),
@@ -10490,7 +10476,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -10510,7 +10496,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         928,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10527,7 +10513,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1\", buffer)".as_ptr(),
@@ -10557,7 +10543,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -10577,7 +10563,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         932,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10594,7 +10580,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"2\", buffer)".as_ptr(),
@@ -10624,7 +10610,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -10644,7 +10630,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         936,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10661,7 +10647,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"4\", buffer)".as_ptr(),
@@ -10691,7 +10677,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -10711,7 +10697,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         940,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10728,7 +10714,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"10\", buffer)".as_ptr(),
@@ -10758,7 +10744,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -10778,7 +10764,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         944,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10795,7 +10781,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"100\", buffer)".as_ptr(),
@@ -10825,7 +10811,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -10845,7 +10831,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         948,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10862,7 +10848,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"100000\", buffer)".as_ptr(),
@@ -10892,7 +10878,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -10912,7 +10898,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         952,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10929,7 +10915,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"100000000\", buffer)".as_ptr(),
@@ -10959,7 +10945,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -10979,7 +10965,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         956,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10996,7 +10982,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"10000000000000000\", buffer)".as_ptr(),
@@ -11026,7 +11012,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -11046,7 +11032,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         960,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11063,7 +11049,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1000000000000000000000000000000\", buffer)".as_ptr(),
@@ -11093,7 +11079,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -11113,7 +11099,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         964,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11130,7 +11116,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1\", buffer)".as_ptr(),
@@ -11160,7 +11146,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -11180,7 +11166,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         968,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11197,7 +11183,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"A\", buffer)".as_ptr(),
@@ -11227,7 +11213,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -11247,7 +11233,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         972,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11264,7 +11250,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"64\", buffer)".as_ptr(),
@@ -11294,7 +11280,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -11314,7 +11300,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         976,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11331,7 +11317,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"186A0\", buffer)".as_ptr(),
@@ -11361,7 +11347,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -11381,7 +11367,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         980,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11398,7 +11384,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"5F5E100\", buffer)".as_ptr(),
@@ -11428,7 +11414,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -11448,7 +11434,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         984,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11465,7 +11451,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"2386F26FC10000\", buffer)".as_ptr(),
@@ -11495,7 +11481,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -11515,7 +11501,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         988,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11532,7 +11518,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"C9F2C9CD04674EDEA40000000\", buffer)".as_ptr(),
@@ -11562,7 +11548,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -11582,7 +11568,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         992,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11599,7 +11585,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"7E37BE2022C0914B2680000000\", buffer)".as_ptr(),
@@ -11629,7 +11615,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -11649,7 +11635,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         996,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11666,7 +11652,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1\", buffer)".as_ptr(),
@@ -11696,7 +11682,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -11716,7 +11702,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         1000,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11733,7 +11719,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"10000000000000000000000000\", buffer)".as_ptr(),
@@ -11763,7 +11749,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -11783,7 +11769,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         1004,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11800,7 +11786,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(\"1\", buffer)".as_ptr(),
@@ -11830,7 +11816,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -11850,7 +11836,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         1008,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11867,7 +11853,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"0".as_ptr(), c"strcmp(\"1942BB9853FAD924A3D4DD92B89B940E0207BEF05DB9C26BC1B757\" \"80BE0C5A2C2990E02A681224F34ED68558CE4C6E33760931\", buffer)".as_ptr(), &0, &strcmp(c"1942BB9853FAD924A3D4DD92B89B940E0207BEF05DB9C26BC1B75780BE0C5A2C2990E02A681224F34ED68558CE4C6E33760931".as_ptr(), buffer as *const i8));
+            EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"0".as_ptr(), c"strcmp(\"1942BB9853FAD924A3D4DD92B89B940E0207BEF05DB9C26BC1B757\" \"80BE0C5A2C2990E02A681224F34ED68558CE4C6E33760931\", buffer)".as_ptr(), &0, &strcmp(c"1942BB9853FAD924A3D4DD92B89B940E0207BEF05DB9C26BC1B75780BE0C5A2C2990E02A681224F34ED68558CE4C6E33760931".as_ptr(), buffer as *const i8));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -11891,7 +11877,7 @@ impl BignumTestAssignPowerUInt16Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Bignum::to_hex_string(
+                    assertion_result: AssertionResult::from_bool_2(Bignum::to_hex_string(
                         bignum,
                         buffer as *mut i8,
                         BUFFER_SIZE
@@ -11911,7 +11897,7 @@ impl BignumTestAssignPowerUInt16Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/bignum-unittest.cc"),
                         1014,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11928,7 +11914,7 @@ impl BignumTestAssignPowerUInt16Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"0".as_ptr(), c"strcmp(\"FF9D12F09B886C54E77E7439C7D2DED2D34F669654C0C2B6B8C288250\" \"5A2211D0E3DC9A61831349EAE674B11D56E3049D7BD79DAAD6C9FA2BA\" \"528E3A794299F2EE9146A324DAFE3E88967A0358233B543E233E575B9\" \"DD4E3AA7942146426C328FF55BFD5C45E0901B1629260AF9AE2F310C5\" \"50959FAF305C30116D537D80CF6EBDBC15C5694062AF1AC3D956D0A41\" \"B7E1B79FF11E21D83387A1CE1F5882B31E4B5D8DE415BDBE6854466DF\" \"343362267A7E8833119D31D02E18DB5B0E8F6A64B0ED0D0062FFFF\", buffer)".as_ptr(), &0, &strcmp(c"FF9D12F09B886C54E77E7439C7D2DED2D34F669654C0C2B6B8C2882505A2211D0E3DC9A61831349EAE674B11D56E3049D7BD79DAAD6C9FA2BA528E3A794299F2EE9146A324DAFE3E88967A0358233B543E233E575B9DD4E3AA7942146426C328FF55BFD5C45E0901B1629260AF9AE2F310C550959FAF305C30116D537D80CF6EBDBC15C5694062AF1AC3D956D0A41B7E1B79FF11E21D83387A1CE1F5882B31E4B5D8DE415BDBE6854466DF343362267A7E8833119D31D02E18DB5B0E8F6A64B0ED0D0062FFFF".as_ptr(), buffer as *const i8));
+            EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"0".as_ptr(), c"strcmp(\"FF9D12F09B886C54E77E7439C7D2DED2D34F669654C0C2B6B8C288250\" \"5A2211D0E3DC9A61831349EAE674B11D56E3049D7BD79DAAD6C9FA2BA\" \"528E3A794299F2EE9146A324DAFE3E88967A0358233B543E233E575B9\" \"DD4E3AA7942146426C328FF55BFD5C45E0901B1629260AF9AE2F310C5\" \"50959FAF305C30116D537D80CF6EBDBC15C5694062AF1AC3D956D0A41\" \"B7E1B79FF11E21D83387A1CE1F5882B31E4B5D8DE415BDBE6854466DF\" \"343362267A7E8833119D31D02E18DB5B0E8F6A64B0ED0D0062FFFF\", buffer)".as_ptr(), &0, &strcmp(c"FF9D12F09B886C54E77E7439C7D2DED2D34F669654C0C2B6B8C2882505A2211D0E3DC9A61831349EAE674B11D56E3049D7BD79DAAD6C9FA2BA528E3A794299F2EE9146A324DAFE3E88967A0358233B543E233E575B9DD4E3AA7942146426C328FF55BFD5C45E0901B1629260AF9AE2F310C550959FAF305C30116D537D80CF6EBDBC15C5694062AF1AC3D956D0A41B7E1B79FF11E21D83387A1CE1F5882B31E4B5D8DE415BDBE6854466DF343362267A7E8833119D31D02E18DB5B0E8F6A64B0ED0D0062FFFF".as_ptr(), buffer as *const i8));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -11955,12 +11941,12 @@ pub static BIGNUM_TEST_ASSIGN_POWER_UINT16_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_bignum_test_assign_power_uint16_test_test_info() {
     *BIGNUM_TEST_ASSIGN_POWER_UINT16_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AssignPowerUInt16".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -11978,10 +11964,7 @@ pub unsafe fn start_bignum_test_assign_power_uint16_test_test_info() {
                 911,
             ),
             UniquePtrBignumTestAssignPowerUInt16Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BignumTestAssignPowerUInt16Test>,
-                    UniquePtrBignumTestAssignPowerUInt16Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBignumTestAssignPowerUInt16Test>(
                     TestFactoryImpl::<BignumTestAssignPowerUInt16Test>::new_bignum_test_assign_power_uint16_test(),
                 ))
                 .0,
@@ -12016,7 +11999,7 @@ pub static BIGNUM_TEST_ASSIGN_POWER_UINT16_TEST_VTABLE: rt::Const<
     (rt::VTable<BignumTestAssignPowerUInt16TestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BignumTestAssignPowerUInt16TestVtable {
         destroy: BignumTestAssignPowerUInt16Test::destroy,
         delete: |p0| unsafe {

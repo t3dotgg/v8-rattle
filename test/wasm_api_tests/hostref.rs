@@ -4,6 +4,7 @@
 //
 // From test/wasm-api-tests/hostref.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrWasmCapiTestHostRefTest, allocator, make_unique, unique_ptr};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -38,11 +39,11 @@ use crate::third_party::wasm_api::wasm::{
 pub unsafe fn identity_callback(args: *const vec<Val>, results: *mut vec<Val>) -> unique_ptr<Trap, destroyer> {
     {
         rt::temp!(t, Val);
-        Val::copy(t.p(), vec::<Val>::index(args, 0));
+        Val::copy(t.p(), vec::index(args, 0));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index_mut(results, 0), a);
+        Val::assign_move(vec::index_mut(results, 0), a);
     }
-    unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    unique_ptr::from_mutrtcvoid(ptr::null_mut())
 }
 
 #[repr(C)]
@@ -135,12 +136,12 @@ impl WasmCapiTestHostRefTest {
             rt::temp!(t_3, vec<unique_ptr<ValType, destroyer>>);
             rt::temp!(t_4, unique_ptr<ValType, destroyer>);
             rt::temp!(t_2, vec<unique_ptr<ValType, destroyer>>);
-            vec::<unique_ptr<ValType, destroyer>>::make_with_args(t_3.p(), {
+            vec::<unique_ptr<ValType, destroyer>>::make_with_arg(t_3.p(), {
                 *t.p() = ValType::make(ValKind::EXTERNREF);
                 t.live()
             });
             FuncType::make(t_3.live(), {
-                vec::<unique_ptr<ValType, destroyer>>::make_with_args(t_2.p(), {
+                vec::<unique_ptr<ValType, destroyer>>::make_with_arg(t_2.p(), {
                     *t_4.p() = ValType::make(ValKind::EXTERNREF);
                     t_4.live()
                 });
@@ -168,7 +169,7 @@ impl WasmCapiTestHostRefTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Ref::same(
+                    assertion_result: AssertionResult::from_bool_2(Ref::same(
                         rt::scoped(Foreign::copy(host1.arrow())).0.arrow() as *const Ref,
                         host1.get() as *const Ref
                     )),
@@ -187,7 +188,7 @@ impl WasmCapiTestHostRefTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/hostref.cc"),
                         82,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -206,7 +207,7 @@ impl WasmCapiTestHostRefTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Ref::same(
+                    assertion_result: AssertionResult::from_bool_2(Ref::same(
                         rt::scoped(Foreign::copy(host2.arrow())).0.arrow() as *const Ref,
                         host2.get() as *const Ref
                     )),
@@ -225,7 +226,7 @@ impl WasmCapiTestHostRefTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/hostref.cc"),
                         83,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -241,9 +242,9 @@ impl WasmCapiTestHostRefTest {
             }
         }
         let mut val = rt::room!(Val);
-        Val::ref_with_x(
+        Val::ref_with_ref(
             &raw mut val,
-            &mut rt::scoped(unique_ptr::<Ref, destroyer>::from_unique_ptr::<Foreign>(
+            &mut rt::scoped(unique_ptr::<Ref, destroyer>::from_unique_ptr(
                 &mut rt::scoped(Foreign::copy(host1.arrow())).0,
             ))
             .0,
@@ -253,7 +254,7 @@ impl WasmCapiTestHostRefTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Ref::same(
+                    assertion_result: AssertionResult::from_bool_2(Ref::same(
                         rt::scoped(Ref::copy(Val::ref_(&raw const val))).0.arrow(),
                         host1.get() as *const Ref
                     )),
@@ -272,7 +273,7 @@ impl WasmCapiTestHostRefTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/hostref.cc"),
                         85,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -290,11 +291,11 @@ impl WasmCapiTestHostRefTest {
         rt::scoped!(unique_ptr<Ref, destroyer>, ref_ = Val::release_ref(&raw mut val));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<Ref>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"val.ref()".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 Val::ref_(&raw const val),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -319,7 +320,7 @@ impl WasmCapiTestHostRefTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Ref::same(
+                    assertion_result: AssertionResult::from_bool_2(Ref::same(
                         rt::scoped(Ref::copy(ref_.arrow())).0.arrow(),
                         host1.get() as *const Ref
                     )),
@@ -338,7 +339,7 @@ impl WasmCapiTestHostRefTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/hostref.cc"),
                         88,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -355,25 +356,25 @@ impl WasmCapiTestHostRefTest {
         }
         // Interact with the Global.
         let mut args = rt::room!(vec<Val>);
-        vec::<Val>::make_uninitialized(&raw mut args, 2);
+        vec::make_uninitialized(&raw mut args, 2);
         let _args = rt::guard(&raw mut args);
         let mut results = rt::room!(vec<Val>);
-        vec::<Val>::make_uninitialized(&raw mut results, 1);
+        vec::make_uninitialized(&raw mut results, 1);
         let _results = rt::guard(&raw mut results);
         let mut empty_args = rt::room!(vec<Val>);
-        vec::<Val>::make_uninitialized(&raw mut empty_args, 0);
+        vec::make_uninitialized(&raw mut empty_args, 0);
         let _empty_args = rt::guard(&raw mut empty_args);
         let mut empty_rets = rt::room!(vec<Val>);
-        vec::<Val>::make_uninitialized(&raw mut empty_rets, 0);
+        vec::make_uninitialized(&raw mut empty_rets, 0);
         let _empty_rets = rt::guard(&raw mut empty_rets);
         rt::scoped!(unique_ptr<Trap, destroyer>, trap = Func::call(global_get, &raw const empty_args, &raw mut results));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -396,12 +397,12 @@ impl WasmCapiTestHostRefTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Ref, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"results[0].release_ref()".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
-                &rt::scoped(Val::release_ref(vec::<Val>::index_mut(&raw mut results, 0))).0,
+                &ptr::null_mut::<rt::c_void>(),
+                &rt::scoped(Val::release_ref(vec::index_mut(&raw mut results, 0))).0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -425,25 +426,25 @@ impl WasmCapiTestHostRefTest {
             rt::temp!(t, unique_ptr<Foreign, destroyer>);
             rt::temp!(t_2, unique_ptr<Ref, destroyer>);
             rt::temp!(t_3, Val);
-            Val::ref_with_x(t_3.p(), {
+            Val::ref_with_ref(t_3.p(), {
                 *t.p() = Foreign::copy(host1.get());
                 *t_2.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr::<Foreign>(t.live());
                 t_2.live()
             });
             let a = t_3.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_set, &raw const args, &raw mut empty_rets)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -464,17 +465,17 @@ impl WasmCapiTestHostRefTest {
                 }
             }
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_get, &raw const empty_args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -499,8 +500,8 @@ impl WasmCapiTestHostRefTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Ref::same(
-                        rt::scoped(Val::release_ref(vec::<Val>::index_mut(&raw mut results, 0))).0.arrow(),
+                    assertion_result: AssertionResult::from_bool_2(Ref::same(
+                        rt::scoped(Val::release_ref(vec::index_mut(&raw mut results, 0))).0.arrow(),
                         host1.get() as *const Ref
                     )),
                     expected_result: true
@@ -518,7 +519,7 @@ impl WasmCapiTestHostRefTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/hostref.cc"),
                         105,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -537,25 +538,25 @@ impl WasmCapiTestHostRefTest {
             rt::temp!(t, unique_ptr<Foreign, destroyer>);
             rt::temp!(t_2, unique_ptr<Ref, destroyer>);
             rt::temp!(t_3, Val);
-            Val::ref_with_x(t_3.p(), {
+            Val::ref_with_ref(t_3.p(), {
                 *t.p() = Foreign::copy(host2.get());
                 *t_2.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr::<Foreign>(t.live());
                 t_2.live()
             });
             let a = t_3.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_set, &raw const args, &raw mut empty_rets)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -576,17 +577,17 @@ impl WasmCapiTestHostRefTest {
                 }
             }
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_get, &raw const empty_args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -611,8 +612,8 @@ impl WasmCapiTestHostRefTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Ref::same(
-                        rt::scoped(Val::release_ref(vec::<Val>::index_mut(&raw mut results, 0))).0.arrow(),
+                    assertion_result: AssertionResult::from_bool_2(Ref::same(
+                        rt::scoped(Val::release_ref(vec::index_mut(&raw mut results, 0))).0.arrow(),
                         host2.get() as *const Ref
                     )),
                     expected_result: true
@@ -630,7 +631,7 @@ impl WasmCapiTestHostRefTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/hostref.cc"),
                         111,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -648,24 +649,24 @@ impl WasmCapiTestHostRefTest {
         {
             rt::temp!(t, unique_ptr<Ref, destroyer>);
             rt::temp!(t_2, Val);
-            Val::ref_with_x(t_2.p(), {
-                *t.p() = unique_ptr::<Ref, destroyer>::new();
+            Val::ref_with_ref(t_2.p(), {
+                *t.p() = unique_ptr::new();
                 t.live()
             });
             let a = t_2.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_set, &raw const args, &raw mut empty_rets)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -686,17 +687,17 @@ impl WasmCapiTestHostRefTest {
                 }
             }
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_get, &raw const empty_args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -719,12 +720,12 @@ impl WasmCapiTestHostRefTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Ref, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"results[0].release_ref()".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
-                &rt::scoped(Val::release_ref(vec::<Val>::index_mut(&raw mut results, 0))).0,
+                &ptr::null_mut::<rt::c_void>(),
+                &rt::scoped(Val::release_ref(vec::index_mut(&raw mut results, 0))).0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -753,7 +754,7 @@ impl WasmCapiTestHostRefTest {
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"global->get().release_ref()".as_ptr(),
-                    &std::ptr::null_mut::<rt::c_void>(),
+                    &ptr::null_mut::<rt::c_void>(),
                     {
                         Global::get(t.p(), global);
                         *t_2.p() = Val::release_ref(t.live());
@@ -781,25 +782,25 @@ impl WasmCapiTestHostRefTest {
         }
         Global::set(
             global,
-            &rt::scoped(Val::with_r(
-                &mut rt::scoped(unique_ptr::<Ref, destroyer>::from_unique_ptr::<Foreign>(
+            &rt::scoped(Val::with_ref(
+                &mut rt::scoped(unique_ptr::<Ref, destroyer>::from_unique_ptr(
                     &mut rt::scoped(Foreign::copy(host2.arrow())).0,
                 ))
                 .0,
             ))
             .0,
         );
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_get, &raw const empty_args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -824,8 +825,8 @@ impl WasmCapiTestHostRefTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Ref::same(
-                        rt::scoped(Val::release_ref(vec::<Val>::index_mut(&raw mut results, 0))).0.arrow(),
+                    assertion_result: AssertionResult::from_bool_2(Ref::same(
+                        rt::scoped(Val::release_ref(vec::index_mut(&raw mut results, 0))).0.arrow(),
                         host2.get() as *const Ref
                     )),
                     expected_result: true
@@ -843,7 +844,7 @@ impl WasmCapiTestHostRefTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/hostref.cc"),
                         123,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -867,7 +868,7 @@ impl WasmCapiTestHostRefTest {
                     Global::get(t.p(), global);
                     *t_2.p() = Val::release_ref(t.live());
                     AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Ref::same(
+                        assertion_result: AssertionResult::from_bool_2(Ref::same(
                             (*t_2.live()).arrow(),
                             host2.get() as *const Ref,
                         )),
@@ -887,7 +888,7 @@ impl WasmCapiTestHostRefTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/hostref.cc"),
                         124,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -905,21 +906,21 @@ impl WasmCapiTestHostRefTest {
         // Interact with the Table.
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 0);
+            Val::i32_with_i32(t.p(), 0);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -942,12 +943,12 @@ impl WasmCapiTestHostRefTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Ref, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"results[0].release_ref()".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
-                &rt::scoped(Val::release_ref(vec::<Val>::index_mut(&raw mut results, 0))).0,
+                &ptr::null_mut::<rt::c_void>(),
+                &rt::scoped(Val::release_ref(vec::index_mut(&raw mut results, 0))).0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -969,21 +970,21 @@ impl WasmCapiTestHostRefTest {
         }
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 1);
+            Val::i32_with_i32(t.p(), 1);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1006,12 +1007,12 @@ impl WasmCapiTestHostRefTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Ref, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"results[0].release_ref()".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
-                &rt::scoped(Val::release_ref(vec::<Val>::index_mut(&raw mut results, 0))).0,
+                &ptr::null_mut::<rt::c_void>(),
+                &rt::scoped(Val::release_ref(vec::index_mut(&raw mut results, 0))).0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1033,33 +1034,33 @@ impl WasmCapiTestHostRefTest {
         }
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 0);
+            Val::i32_with_i32(t.p(), 0);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
         {
             rt::temp!(t, unique_ptr<Foreign, destroyer>);
             rt::temp!(t_2, unique_ptr<Ref, destroyer>);
             rt::temp!(t_3, Val);
-            Val::ref_with_x(t_3.p(), {
+            Val::ref_with_ref(t_3.p(), {
                 *t.p() = Foreign::copy(host1.get());
                 *t_2.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr::<Foreign>(t.live());
                 t_2.live()
             });
             let a = t_3.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 1), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 1), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_set, &raw const args, &raw mut empty_rets)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1082,33 +1083,33 @@ impl WasmCapiTestHostRefTest {
         }
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 1);
+            Val::i32_with_i32(t.p(), 1);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
         {
             rt::temp!(t, unique_ptr<Foreign, destroyer>);
             rt::temp!(t_2, unique_ptr<Ref, destroyer>);
             rt::temp!(t_3, Val);
-            Val::ref_with_x(t_3.p(), {
+            Val::ref_with_ref(t_3.p(), {
                 *t.p() = Foreign::copy(host2.get());
                 *t_2.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr::<Foreign>(t.live());
                 t_2.live()
             });
             let a = t_3.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 1), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 1), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_set, &raw const args, &raw mut empty_rets)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1131,21 +1132,21 @@ impl WasmCapiTestHostRefTest {
         }
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 0);
+            Val::i32_with_i32(t.p(), 0);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1170,8 +1171,8 @@ impl WasmCapiTestHostRefTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Ref::same(
-                        rt::scoped(Val::release_ref(vec::<Val>::index_mut(&raw mut results, 0))).0.arrow(),
+                    assertion_result: AssertionResult::from_bool_2(Ref::same(
+                        rt::scoped(Val::release_ref(vec::index_mut(&raw mut results, 0))).0.arrow(),
                         host1.get() as *const Ref
                     )),
                     expected_result: true
@@ -1189,7 +1190,7 @@ impl WasmCapiTestHostRefTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/hostref.cc"),
                         146,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1206,21 +1207,21 @@ impl WasmCapiTestHostRefTest {
         }
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 1);
+            Val::i32_with_i32(t.p(), 1);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1245,8 +1246,8 @@ impl WasmCapiTestHostRefTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Ref::same(
-                        rt::scoped(Val::release_ref(vec::<Val>::index_mut(&raw mut results, 0))).0.arrow(),
+                    assertion_result: AssertionResult::from_bool_2(Ref::same(
+                        rt::scoped(Val::release_ref(vec::index_mut(&raw mut results, 0))).0.arrow(),
                         host2.get() as *const Ref
                     )),
                     expected_result: true
@@ -1264,7 +1265,7 @@ impl WasmCapiTestHostRefTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/hostref.cc"),
                         150,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1281,31 +1282,31 @@ impl WasmCapiTestHostRefTest {
         }
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 0);
+            Val::i32_with_i32(t.p(), 0);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
         {
             rt::temp!(t, unique_ptr<Ref, destroyer>);
             rt::temp!(t_2, Val);
-            Val::ref_with_x(t_2.p(), {
-                *t.p() = unique_ptr::<Ref, destroyer>::new();
+            Val::ref_with_ref(t_2.p(), {
+                *t.p() = unique_ptr::new();
                 t.live()
             });
             let a = t_2.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 1), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 1), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_set, &raw const args, &raw mut empty_rets)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1326,17 +1327,17 @@ impl WasmCapiTestHostRefTest {
                 }
             }
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1359,12 +1360,12 @@ impl WasmCapiTestHostRefTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Ref, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"results[0].release_ref()".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
-                &rt::scoped(Val::release_ref(vec::<Val>::index_mut(&raw mut results, 0))).0,
+                &ptr::null_mut::<rt::c_void>(),
+                &rt::scoped(Val::release_ref(vec::index_mut(&raw mut results, 0))).0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1386,11 +1387,11 @@ impl WasmCapiTestHostRefTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Ref, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"table->get(2)".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &rt::scoped(Table::get(table, 2)).0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1414,21 +1415,21 @@ impl WasmCapiTestHostRefTest {
         Table::set(table, 2, host1.get() as *const Ref);
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 2);
+            Val::i32_with_i32(t.p(), 2);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1453,8 +1454,8 @@ impl WasmCapiTestHostRefTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Ref::same(
-                        rt::scoped(Val::release_ref(vec::<Val>::index_mut(&raw mut results, 0))).0.arrow(),
+                    assertion_result: AssertionResult::from_bool_2(Ref::same(
+                        rt::scoped(Val::release_ref(vec::index_mut(&raw mut results, 0))).0.arrow(),
                         host1.get() as *const Ref
                     )),
                     expected_result: true
@@ -1472,7 +1473,7 @@ impl WasmCapiTestHostRefTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/hostref.cc"),
                         164,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1491,7 +1492,7 @@ impl WasmCapiTestHostRefTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Ref::same(
+                    assertion_result: AssertionResult::from_bool_2(Ref::same(
                         rt::scoped(Table::get(table, 2)).0.arrow(),
                         host1.get() as *const Ref
                     )),
@@ -1510,7 +1511,7 @@ impl WasmCapiTestHostRefTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/hostref.cc"),
                         165,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1529,24 +1530,24 @@ impl WasmCapiTestHostRefTest {
         {
             rt::temp!(t, unique_ptr<Ref, destroyer>);
             rt::temp!(t_2, Val);
-            Val::ref_with_x(t_2.p(), {
-                *t.p() = unique_ptr::<Ref, destroyer>::new();
+            Val::ref_with_ref(t_2.p(), {
+                *t.p() = unique_ptr::new();
                 t.live()
             });
             let a = t_2.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(func_call, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1569,12 +1570,12 @@ impl WasmCapiTestHostRefTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Ref, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"results[0].release_ref()".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
-                &rt::scoped(Val::release_ref(vec::<Val>::index_mut(&raw mut results, 0))).0,
+                &ptr::null_mut::<rt::c_void>(),
+                &rt::scoped(Val::release_ref(vec::index_mut(&raw mut results, 0))).0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1598,25 +1599,25 @@ impl WasmCapiTestHostRefTest {
             rt::temp!(t, unique_ptr<Foreign, destroyer>);
             rt::temp!(t_2, unique_ptr<Ref, destroyer>);
             rt::temp!(t_3, Val);
-            Val::ref_with_x(t_3.p(), {
+            Val::ref_with_ref(t_3.p(), {
                 *t.p() = Foreign::copy(host1.get());
                 *t_2.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr::<Foreign>(t.live());
                 t_2.live()
             });
             let a = t_3.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(func_call, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1641,8 +1642,8 @@ impl WasmCapiTestHostRefTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Ref::same(
-                        rt::scoped(Val::release_ref(vec::<Val>::index_mut(&raw mut results, 0))).0.arrow(),
+                    assertion_result: AssertionResult::from_bool_2(Ref::same(
+                        rt::scoped(Val::release_ref(vec::index_mut(&raw mut results, 0))).0.arrow(),
                         host1.get() as *const Ref
                     )),
                     expected_result: true
@@ -1660,7 +1661,7 @@ impl WasmCapiTestHostRefTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/hostref.cc"),
                         175,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1679,25 +1680,25 @@ impl WasmCapiTestHostRefTest {
             rt::temp!(t, unique_ptr<Foreign, destroyer>);
             rt::temp!(t_2, unique_ptr<Ref, destroyer>);
             rt::temp!(t_3, Val);
-            Val::ref_with_x(t_3.p(), {
+            Val::ref_with_ref(t_3.p(), {
                 *t.p() = Foreign::copy(host2.get());
                 *t_2.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr::<Foreign>(t.live());
                 t_2.live()
             });
             let a = t_3.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(func_call, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1722,8 +1723,8 @@ impl WasmCapiTestHostRefTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Ref::same(
-                        rt::scoped(Val::release_ref(vec::<Val>::index_mut(&raw mut results, 0))).0.arrow(),
+                    assertion_result: AssertionResult::from_bool_2(Ref::same(
+                        rt::scoped(Val::release_ref(vec::index_mut(&raw mut results, 0))).0.arrow(),
                         host2.get() as *const Ref
                     )),
                     expected_result: true
@@ -1741,7 +1742,7 @@ impl WasmCapiTestHostRefTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/hostref.cc"),
                         179,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1764,12 +1765,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"HostRef".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1787,12 +1788,10 @@ pub unsafe fn start_test_info() {
                 25,
             ),
             UniquePtrWasmCapiTestHostRefTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmCapiTestHostRefTest>,
-                    UniquePtrWasmCapiTestHostRefTest,
-                >(
-                    TestFactoryImpl::<WasmCapiTestHostRefTest>::new_wasm_capi_test_host_ref_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmCapiTestHostRefTest>(TestFactoryImpl::<
+                    WasmCapiTestHostRefTest,
+                >::new_wasm_capi_test_host_ref_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1824,7 +1823,7 @@ pub struct WasmCapiTestHostRefTestVtable {
 pub static WASM_CAPI_TEST_HOST_REF_TEST_VTABLE: rt::Const<(rt::VTable<WasmCapiTestHostRefTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmCapiTestHostRefTestVtable {
             destroy: WasmCapiTestHostRefTest::destroy,
             delete: |p0| unsafe {

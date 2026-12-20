@@ -8,6 +8,7 @@ pub mod call_tester;
 pub mod code_assembler_tester;
 #[cfg(feature = "tests")]
 pub mod collector;
+#[cfg(feature = "testing")]
 pub mod copies;
 pub mod flag_utils;
 #[cfg(feature = "tests")]
@@ -22,4 +23,5 @@ pub mod types_fuzz;
 pub mod value_helper;
 #[cfg(feature = "unittests")]
 pub mod version_utils;
+#[cfg(feature = "testing")]
 pub mod wasm;

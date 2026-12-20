@@ -9,9 +9,10 @@
 //
 // From third_party/libc++/src/include/deque
 
+use std::ptr;
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::deque;
-use crate::lib::algorithm::{move_, move_backward};
+use crate::lib::algorithm::{move_backward_deque_iterator, move_deque_iterator};
 use crate::lib::compare::{CmpUnspecifiedParam, le_2, strong_ordering};
 use crate::lib::deque::{
     DequeIteratorDeserializationUnit, DequeIteratorString, DequeIteratorV8ConsoleMessage, DequeRecyclingZoneAllocator,
@@ -128,7 +129,7 @@ impl __deque_range {
 
 #[inline]
 pub unsafe fn eq(__lhs: *const __deque_range, __rhs: *const __deque_range) -> bool {
-    deque::eq::<pair<Tagged<String>, i32>>((*__lhs).__pos, (*__rhs).__pos)
+    deque::eq((*__lhs).__pos, (*__rhs).__pos)
 }
 
 #[inline]
@@ -151,7 +152,7 @@ impl DequeConstructTransaction {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        let p = deque::deque::<pair<Tagged<String>, i32>>::__size_mut((*this).__base);
+        let p = deque::deque::__size_mut((*this).__base);
         *p = (*p).wrapping_add(rt::ptr_diff((*this).__pos, (*this).__begin) as usize);
     }
 }
@@ -165,22 +166,13 @@ impl deque::deque<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>
     #[inline]
     pub unsafe fn destroy_v8_console_message(this: *mut Self) {
         Self::clear_v8_console_message(this);
-        let mut i = __split_buffer_pointer_layout::<*mut unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::begin_mut(&raw mut (*this).__map.base);
-        let e =
-            __split_buffer_pointer_layout::<*mut unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::end(
-                &raw mut (*this).__map.base,
-            );
+        let mut i = __split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base);
+        let e = __split_buffer_pointer_layout::end(&raw mut (*this).__map.base);
         while i != e {
-            AllocatorTraitsV8ConsoleMessage::deallocate::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>(
-                Self::__alloc(this),
-                *i,
-                64,
-            );
+            AllocatorTraitsV8ConsoleMessage::deallocate(Self::__alloc(this), *i, 64);
             i = i.add(1);
         }
-        SplitBufferAllocator::<*mut unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::destroy(
-            &raw mut (*this).__map,
-        );
+        SplitBufferAllocator::destroy(&raw mut (*this).__map);
     }
 
     pub unsafe fn pop_front_v8_console_message(this: *mut Self) {
@@ -193,7 +185,11 @@ impl deque::deque<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>
             )
         );
         let a = Self::__alloc(this);
-        AllocatorTraitsV8ConsoleMessage::destroy_unique_ptr(*a, (*__split_buffer_pointer_layout::<*mut unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::begin_mut(&raw mut (*this).__map.base).add((*this).__start / 64)).add((*this).__start % 64));
+        AllocatorTraitsV8ConsoleMessage::destroy_unique_ptr(
+            *a,
+            (*__split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base).add((*this).__start / 64))
+                .add((*this).__start % 64),
+        );
         let p = Self::__size_mut(this);
         *p = (*p).wrapping_sub(1);
         (*this).__start = (*this).__start.wrapping_add(1);
@@ -205,29 +201,16 @@ impl deque::deque<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>
         let a = Self::__alloc(this);
         let mut i = Self::begin_mut::<64>(this);
         let e = Self::end_mut::<64>(this);
-        while !deque::eq::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>(i, e) {
+        while !deque::eq(i, e) {
             AllocatorTraitsV8ConsoleMessage::destroy_unique_ptr(*a, i.deref());
             DequeIteratorV8ConsoleMessage::inc::<64>(&raw mut i);
         }
         *Self::__size_mut(this) = 0;
-        while __split_buffer_pointer_layout::<*mut unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::size(
-            &raw const (*this).__map.base,
-        ) > 2
-        {
-            AllocatorTraitsV8ConsoleMessage::deallocate::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>(
-                a,
-                *SplitBufferAllocator::<*mut unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::front(
-                    &raw mut (*this).__map,
-                ),
-                64,
-            );
-            SplitBufferAllocator::<*mut unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::pop_front(
-                &raw mut (*this).__map,
-            );
+        while __split_buffer_pointer_layout::size(&raw const (*this).__map.base) > 2 {
+            AllocatorTraitsV8ConsoleMessage::deallocate(a, *SplitBufferAllocator::front(&raw mut (*this).__map), 64);
+            SplitBufferAllocator::pop_front(&raw mut (*this).__map);
         }
-        match __split_buffer_pointer_layout::<*mut unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::size(
-            &raw const (*this).__map.base,
-        ) {
+        match __split_buffer_pointer_layout::size(&raw const (*this).__map.base) {
             1 => {
                 (*this).__start = (64isize / 2) as usize;
             }
@@ -243,21 +226,13 @@ impl deque::deque<vector<DeserializationUnit, allocator<DeserializationUnit>>> {
     #[inline]
     pub unsafe fn destroy_deserialization_unit(this: *mut Self) {
         Self::clear_deserialization_unit(this);
-        let mut i = __split_buffer_pointer_layout::<*mut vector<DeserializationUnit, allocator<DeserializationUnit>>>::begin_mut(&raw mut (*this).__map.base);
-        let e = __split_buffer_pointer_layout::<*mut vector<DeserializationUnit, allocator<DeserializationUnit>>>::end(
-            &raw mut (*this).__map.base,
-        );
+        let mut i = __split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base);
+        let e = __split_buffer_pointer_layout::end(&raw mut (*this).__map.base);
         while i != e {
-            AllocatorTraitsDeserializationUnit::deallocate::<vector<DeserializationUnit, allocator<DeserializationUnit>>>(
-                Self::__alloc(this),
-                *i,
-                21,
-            );
+            AllocatorTraitsDeserializationUnit::deallocate(Self::__alloc(this), *i, 21);
             i = i.add(1);
         }
-        SplitBufferAllocator::<*mut vector<DeserializationUnit, allocator<DeserializationUnit>>>::destroy(
-            &raw mut (*this).__map,
-        );
+        SplitBufferAllocator::destroy(&raw mut (*this).__map);
     }
 
     pub unsafe fn emplace_back_deserialization_unit(
@@ -269,15 +244,7 @@ impl deque::deque<vector<DeserializationUnit, allocator<DeserializationUnit>>> {
             Self::__add_back_capacity::<21>(this);
         }
         // __back_spare() >= 1
-        AllocatorTraitsDeserializationUnit::construct::<
-            vector<DeserializationUnit, allocator<DeserializationUnit>>,
-            *mut vector<DeserializationUnit, allocator<DeserializationUnit>>,
-            (),
-            false,
-            (),
-            (),
-            false,
-        >(*a, Self::end_mut::<21>(this).deref(), __args);
+        AllocatorTraitsDeserializationUnit::construct_with_arg(*a, Self::end_mut::<21>(this).deref(), __args);
         let p = Self::__size_mut(this);
         *p = (*p).wrapping_add(1);
         (*DequeIteratorDeserializationUnit::dec::<21>(&mut Self::end_mut::<21>(this))).deref()
@@ -293,7 +260,11 @@ impl deque::deque<vector<DeserializationUnit, allocator<DeserializationUnit>>> {
             )
         );
         let a = Self::__alloc(this);
-        AllocatorTraitsDeserializationUnit::destroy_vector(*a, (*__split_buffer_pointer_layout::<*mut vector<DeserializationUnit, allocator<DeserializationUnit>>>::begin_mut(&raw mut (*this).__map.base).add((*this).__start / 21)).add((*this).__start % 21));
+        AllocatorTraitsDeserializationUnit::destroy_vector(
+            *a,
+            (*__split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base).add((*this).__start / 21))
+                .add((*this).__start % 21),
+        );
         let p = Self::__size_mut(this);
         *p = (*p).wrapping_sub(1);
         (*this).__start = (*this).__start.wrapping_add(1);
@@ -305,29 +276,16 @@ impl deque::deque<vector<DeserializationUnit, allocator<DeserializationUnit>>> {
         let a = Self::__alloc(this);
         let mut i = Self::begin_mut::<21>(this);
         let e = Self::end_mut::<21>(this);
-        while !deque::eq::<vector<DeserializationUnit, allocator<DeserializationUnit>>>(i, e) {
+        while !deque::eq(i, e) {
             AllocatorTraitsDeserializationUnit::destroy_vector(*a, i.deref());
             DequeIteratorDeserializationUnit::inc::<21>(&raw mut i);
         }
         *Self::__size_mut(this) = 0;
-        while __split_buffer_pointer_layout::<*mut vector<DeserializationUnit, allocator<DeserializationUnit>>>::size(
-            &raw const (*this).__map.base,
-        ) > 2
-        {
-            AllocatorTraitsDeserializationUnit::deallocate::<vector<DeserializationUnit, allocator<DeserializationUnit>>>(
-                a,
-                *SplitBufferAllocator::<*mut vector<DeserializationUnit, allocator<DeserializationUnit>>>::front(
-                    &raw mut (*this).__map,
-                ),
-                21,
-            );
-            SplitBufferAllocator::<*mut vector<DeserializationUnit, allocator<DeserializationUnit>>>::pop_front(
-                &raw mut (*this).__map,
-            );
+        while __split_buffer_pointer_layout::size(&raw const (*this).__map.base) > 2 {
+            AllocatorTraitsDeserializationUnit::deallocate(a, *SplitBufferAllocator::front(&raw mut (*this).__map), 21);
+            SplitBufferAllocator::pop_front(&raw mut (*this).__map);
         }
-        match __split_buffer_pointer_layout::<*mut vector<DeserializationUnit, allocator<DeserializationUnit>>>::size(
-            &raw const (*this).__map.base,
-        ) {
+        match __split_buffer_pointer_layout::size(&raw const (*this).__map.base) {
             1 => {
                 (*this).__start = (21isize / 2) as usize;
             }
@@ -345,16 +303,12 @@ impl DequeRecyclingZoneAllocator<DeoptimizationLiteral> {
         this: *const Self,
     ) -> __deque_iterator<DeoptimizationLiteral, *const DeoptimizationLiteral, *const *const DeoptimizationLiteral>
     {
-        let mp = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut DeoptimizationLiteral>::begin(
-            &raw const (*this).__map.base,
-        )
-        .add((*this).__start / 32);
-        __deque_iterator::with_m(
+        let mp = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin(&raw const (*this).__map.base)
+            .add((*this).__start / 32);
+        __deque_iterator::with_value(
             mp,
-            if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut DeoptimizationLiteral>::empty(
-                &raw const (*this).__map.base,
-            ) {
-                std::ptr::null_mut::<DeoptimizationLiteral>()
+            if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::empty(&raw const (*this).__map.base) {
+                ptr::null_mut()
             } else {
                 (*mp).add((*this).__start % 32)
             },
@@ -367,16 +321,11 @@ impl DequeRecyclingZoneAllocator<DeoptimizationLiteral> {
     ) -> __deque_iterator<DeoptimizationLiteral, *const DeoptimizationLiteral, *const *const DeoptimizationLiteral>
     {
         let p = Self::size(this).wrapping_add((*this).__start);
-        let mp = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut DeoptimizationLiteral>::begin(
-            &raw const (*this).__map.base,
-        )
-        .add(p / 32);
-        __deque_iterator::with_m(
+        let mp = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin(&raw const (*this).__map.base).add(p / 32);
+        __deque_iterator::with_value(
             mp,
-            if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut DeoptimizationLiteral>::empty(
-                &raw const (*this).__map.base,
-            ) {
-                std::ptr::null_mut::<DeoptimizationLiteral>()
+            if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::empty(&raw const (*this).__map.base) {
+                ptr::null_mut()
             } else {
                 (*mp).add(p % 32)
             },
@@ -420,77 +369,29 @@ impl deque::deque<PairDefaultForegroundTaskRunnerNestability> {
         *mut PairDefaultForegroundTaskRunnerNestability,
         *mut *mut PairDefaultForegroundTaskRunnerNestability,
     > {
-        rt::check!(!eq_2::<PairDefaultForegroundTaskRunnerNestability>(__f, __deque_iterator::<PairDefaultForegroundTaskRunnerNestability, *const PairDefaultForegroundTaskRunnerNestability, *const *const PairDefaultForegroundTaskRunnerNestability>::new(Self::end_mut::<32>(this))), __libcpp_verbose_abort(c"%s".as_ptr(), c"deque:2334: libc++ Hardening assertion __f != end() failed: deque::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
+        rt::check!(!eq_2(__f, __deque_iterator::new(Self::end_mut::<32>(this))), __libcpp_verbose_abort(c"%s".as_ptr(), c"deque:2334: libc++ Hardening assertion __f != end() failed: deque::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
         let b = Self::begin_mut::<32>(this);
-        let pos = sub_2::<PairDefaultForegroundTaskRunnerNestability, 32>(
-            __f,
-            __deque_iterator::<
-                PairDefaultForegroundTaskRunnerNestability,
-                *const PairDefaultForegroundTaskRunnerNestability,
-                *const *const PairDefaultForegroundTaskRunnerNestability,
-            >::new(b),
-        );
+        let pos = sub_2::<_, 32>(__f, __deque_iterator::new(b));
         let p = b.add::<32>(pos);
         let a = Self::__alloc(this);
         if pos as usize <= Self::size(this).wrapping_sub(1) / 2 {
             // erase from front
-            move_backward::<
-                __deque_iterator<
-                    PairDefaultForegroundTaskRunnerNestability,
-                    *mut PairDefaultForegroundTaskRunnerNestability,
-                    *mut *mut PairDefaultForegroundTaskRunnerNestability,
-                >,
-            >(
-                b,
-                p,
-                next::<
-                    __deque_iterator<
-                        PairDefaultForegroundTaskRunnerNestability,
-                        *mut PairDefaultForegroundTaskRunnerNestability,
-                        *mut *mut PairDefaultForegroundTaskRunnerNestability,
-                    >,
-                >(p, 1),
+            move_backward_deque_iterator(b, p, next(p, 1));
+            allocator_traits::<allocator<PairDefaultForegroundTaskRunnerNestability>>::destroy::<_, (), (), 0>(
+                *a,
+                b.deref(),
             );
-            allocator_traits::<allocator<PairDefaultForegroundTaskRunnerNestability>>::destroy::<
-                PairDefaultForegroundTaskRunnerNestability,
-                (),
-                (),
-                0,
-            >(*a, b.deref());
             let p_2 = Self::__size_mut(this);
             *p_2 = (*p_2).wrapping_sub(1);
             (*this).__start = (*this).__start.wrapping_add(1);
             Self::__maybe_remove_front_spare::<32>(this, true);
         } else {
             // erase from back
-            let i = move_::<
-                __deque_iterator<
-                    PairDefaultForegroundTaskRunnerNestability,
-                    *mut PairDefaultForegroundTaskRunnerNestability,
-                    *mut *mut PairDefaultForegroundTaskRunnerNestability,
-                >,
-                __deque_iterator<
-                    PairDefaultForegroundTaskRunnerNestability,
-                    *mut PairDefaultForegroundTaskRunnerNestability,
-                    *mut *mut PairDefaultForegroundTaskRunnerNestability,
-                >,
-            >(
-                next::<
-                    __deque_iterator<
-                        PairDefaultForegroundTaskRunnerNestability,
-                        *mut PairDefaultForegroundTaskRunnerNestability,
-                        *mut *mut PairDefaultForegroundTaskRunnerNestability,
-                    >,
-                >(p, 1),
-                Self::end_mut::<32>(this),
-                p,
+            let i = move_deque_iterator(next(p, 1), Self::end_mut::<32>(this), p);
+            allocator_traits::<allocator<PairDefaultForegroundTaskRunnerNestability>>::destroy::<_, (), (), 0>(
+                *a,
+                i.deref(),
             );
-            allocator_traits::<allocator<PairDefaultForegroundTaskRunnerNestability>>::destroy::<
-                PairDefaultForegroundTaskRunnerNestability,
-                (),
-                (),
-                0,
-            >(*a, i.deref());
             let p_2 = Self::__size_mut(this);
             *p_2 = (*p_2).wrapping_sub(1);
             Self::__maybe_remove_back_spare::<32>(this, true);
@@ -501,11 +402,10 @@ impl deque::deque<PairDefaultForegroundTaskRunnerNestability> {
 
 impl deque::deque<pair<Tagged<String>, i32>> {
     #[inline]
-    pub unsafe fn __recommend_blocks(__n: usize) -> usize { __n / 32 + (__n % 32 != 0) as usize }
+    pub unsafe fn __recommend_blocks(__n: usize) -> usize { (__n / 32).wrapping_add((__n % 32 != 0) as usize) }
 
     pub unsafe fn from_string(__il: initializer_list<pair<Tagged<String>, i32>>) -> Self {
-        let mut this =
-            Self { __map: SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::new(), __start: 0, __size: 0 };
+        let mut this = Self { __map: SplitBufferAllocator::new(), __start: 0, __size: 0 };
         Self::__append(&raw mut this, __il.begin(), __il.end());
         this
     }
@@ -527,7 +427,7 @@ impl deque::deque<pair<Tagged<String>, i32>> {
         __f: *const pair<Tagged<String>, i32>,
         __l: *const pair<Tagged<String>, i32>,
     ) {
-        Self::__append_with_size(this, __f, distance::<*const pair<Tagged<String>, i32>>(__f, __l) as usize);
+        Self::__append_with_size(this, __f, distance(__f, __l) as usize);
     }
 
     pub unsafe fn __append_with_size(this: *mut Self, mut __f: *const pair<Tagged<String>, i32>, __n: usize) {
@@ -545,10 +445,7 @@ impl deque::deque<pair<Tagged<String>, i32>> {
                 let br = __deque_range::deref(&raw const begin);
                 rt::scoped!(DequeConstructTransaction, tx = DequeConstructTransaction::new(this, br));
                 while tx.__pos != tx.__end {
-                    AllocatorTraitsString::construct_ref_3::<
-                        allocator<pair<Tagged<String>, i32>>,
-                        pair<Tagged<String>, i32>,
-                    >(*a, tx.__pos, *__f);
+                    AllocatorTraitsString::construct_with_arg_ref(*a, tx.__pos, *__f);
                     tx.__pos = tx.__pos.add(1);
                     __f = __f.add(1);
                 }
@@ -562,9 +459,7 @@ impl deque::deque<pair<Tagged<String>, i32>> {
     pub unsafe fn __add_back_capacity_with_n(this: *mut Self, __n: usize) {
         let a = Self::__alloc(this);
         let mut nb = Self::__recommend_blocks(
-            __n.wrapping_add(__split_buffer_pointer_layout::<*mut pair<Tagged<String>, i32>>::empty(
-                &raw const (*this).__map.base,
-            ) as usize),
+            __n.wrapping_add(__split_buffer_pointer_layout::empty(&raw const (*this).__map.base) as usize),
         );
         // Number of unused blocks at front:
         let mut front_capacity = Self::__front_spare(this) / 32;
@@ -576,117 +471,82 @@ impl deque::deque<pair<Tagged<String>, i32>> {
         if nb == 0 {
             (*this).__start = (*this).__start.wrapping_sub(32usize.wrapping_mul(front_capacity));
             while front_capacity > 0 {
-                let mut pt = *SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::front(&raw mut (*this).__map);
-                SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::pop_front(&raw mut (*this).__map);
-                SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::emplace_back(
-                    &raw mut (*this).__map,
-                    &raw mut pt,
-                );
+                let mut pt = *SplitBufferAllocator::front(&raw mut (*this).__map);
+                SplitBufferAllocator::pop_front(&raw mut (*this).__map);
+                SplitBufferAllocator::emplace_back(&raw mut (*this).__map, &raw mut pt);
                 front_capacity = front_capacity.wrapping_sub(1);
             }
         } else if nb
-            <= __split_buffer_pointer_layout::<*mut pair<Tagged<String>, i32>>::capacity(&raw const (*this).__map.base)
-                .wrapping_sub(__split_buffer_pointer_layout::<*mut pair<Tagged<String>, i32>>::size(
-                    &raw const (*this).__map.base,
-                ))
+            <= __split_buffer_pointer_layout::capacity(&raw const (*this).__map.base)
+                .wrapping_sub(__split_buffer_pointer_layout::size(&raw const (*this).__map.base))
         {
             // we can put the new buffers into the map, but don't shift things around
             // until all buffers are allocated.  If we throw, we don't need to fix
             // anything up (any added buffers are undetectible)
             while nb > 0 {
-                if __split_buffer_pointer_layout::<*mut pair<Tagged<String>, i32>>::__back_spare(
-                    &raw const (*this).__map.base,
-                ) == 0
-                {
+                if __split_buffer_pointer_layout::__back_spare(&raw const (*this).__map.base) == 0 {
                     break;
                 }
-                SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::emplace_back(
+                SplitBufferAllocator::emplace_back(
                     &raw mut (*this).__map,
                     &mut AllocatorTraitsString::allocate::<pair<Tagged<String>, i32>>(a, 32),
                 );
                 nb = nb.wrapping_sub(1);
             }
             while nb > 0 {
-                SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::emplace_front(
+                SplitBufferAllocator::emplace_front(
                     &raw mut (*this).__map,
                     &mut AllocatorTraitsString::allocate::<pair<Tagged<String>, i32>>(a, 32),
                 );
                 nb = nb.wrapping_sub(1);
                 front_capacity = front_capacity.wrapping_add(1);
-                (*this).__start = (*this).__start.wrapping_add(
-                    (32 - (__split_buffer_pointer_layout::<*mut pair<Tagged<String>, i32>>::size(
-                        &raw const (*this).__map.base,
-                    ) == 1) as isize) as usize,
-                );
+                (*this).__start =
+                    (*this).__start.wrapping_add(32isize.wrapping_sub(
+                        (__split_buffer_pointer_layout::size(&raw const (*this).__map.base) == 1) as isize,
+                    ) as usize);
             }
             // Done allocating, reorder capacity
             (*this).__start = (*this).__start.wrapping_sub(32usize.wrapping_mul(front_capacity));
             while front_capacity > 0 {
-                let mut pt = *SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::front(&raw mut (*this).__map);
-                SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::pop_front(&raw mut (*this).__map);
-                SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::emplace_back(
-                    &raw mut (*this).__map,
-                    &raw mut pt,
-                );
+                let mut pt = *SplitBufferAllocator::front(&raw mut (*this).__map);
+                SplitBufferAllocator::pop_front(&raw mut (*this).__map);
+                SplitBufferAllocator::emplace_back(&raw mut (*this).__map, &raw mut pt);
                 front_capacity = front_capacity.wrapping_sub(1);
             }
         } else {
             let ds = front_capacity.wrapping_mul(32);
             rt::scoped!(
                 SplitBufferAllocator<*mut pair<Tagged<String>, i32>>,
-                buf = SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::with_cap(
+                buf = SplitBufferAllocator::with_cap(
                     2usize
-                        .wrapping_mul(__split_buffer_pointer_layout::<*mut pair<Tagged<String>, i32>>::capacity(
-                            &raw const (*this).__map.base
-                        ))
-                        .max(nb.wrapping_add(__split_buffer_pointer_layout::<*mut pair<Tagged<String>, i32>>::size(
-                            &raw const (*this).__map.base
-                        ))),
-                    __split_buffer_pointer_layout::<*mut pair<Tagged<String>, i32>>::size(
-                        &raw const (*this).__map.base
-                    )
-                    .wrapping_sub(front_capacity),
-                    *__split_buffer_pointer_layout::<*mut pair<Tagged<String>, i32>>::__get_allocator(
-                        &raw mut (*this).__map.base
-                    )
+                        .wrapping_mul(__split_buffer_pointer_layout::capacity(&raw const (*this).__map.base))
+                        .max(nb.wrapping_add(__split_buffer_pointer_layout::size(&raw const (*this).__map.base))),
+                    __split_buffer_pointer_layout::size(&raw const (*this).__map.base).wrapping_sub(front_capacity),
+                    *__split_buffer_pointer_layout::__get_allocator(&raw mut (*this).__map.base)
                 )
             );
             let mut guard = rt::room!(__exception_guard_noexceptions<AddBackCapacityClosure>);
-            __make_exception_guard::<__exception_guard_noexceptions<AddBackCapacityClosure>, AddBackCapacityClosure>(
-                &raw mut guard,
-                AddBackCapacityClosure { this_: this, __buf: &raw mut buf, __a: a },
-            );
+            __make_exception_guard(&raw mut guard, AddBackCapacityClosure { this_: this, __buf: &raw mut buf, __a: a });
             while nb > 0 {
-                SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::emplace_back(
+                SplitBufferAllocator::emplace_back(
                     &raw mut buf,
                     &mut AllocatorTraitsString::allocate::<pair<Tagged<String>, i32>>(a, 32),
                 );
                 // ASan: this is an empty container, we have to poison the whole block
                 nb = nb.wrapping_sub(1);
             }
-            __exception_guard_noexceptions::<AddBackCapacityClosure>::__complete(&raw mut guard);
+            __exception_guard_noexceptions::__complete(&raw mut guard);
             while front_capacity > 0 {
-                SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::emplace_back(
-                    &raw mut buf,
-                    SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::front(&raw mut (*this).__map),
-                );
-                SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::pop_front(&raw mut (*this).__map);
+                SplitBufferAllocator::emplace_back(&raw mut buf, SplitBufferAllocator::front(&raw mut (*this).__map));
+                SplitBufferAllocator::pop_front(&raw mut (*this).__map);
                 front_capacity = front_capacity.wrapping_sub(1);
             }
-            let mut i =
-                __split_buffer_pointer_layout::<*mut pair<Tagged<String>, i32>>::end(&raw mut (*this).__map.base);
-            while i
-                != __split_buffer_pointer_layout::<*mut pair<Tagged<String>, i32>>::begin_mut(
-                    &raw mut (*this).__map.base,
-                )
-            {
+            let mut i = __split_buffer_pointer_layout::end(&raw mut (*this).__map.base);
+            while i != __split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base) {
                 i = i.sub(1);
-                SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::emplace_front(&raw mut buf, i);
+                SplitBufferAllocator::emplace_front(&raw mut buf, i);
             }
-            SplitBufferAllocator::<*mut pair<Tagged<String>, i32>>::__swap_without_allocator(
-                &raw mut (*this).__map,
-                &raw mut buf,
-            );
+            SplitBufferAllocator::__swap_without_allocator(&raw mut (*this).__map, &raw mut buf);
             (*this).__start = (*this).__start.wrapping_sub(ds);
         }
     }
@@ -702,21 +562,18 @@ pub struct AddBackCapacityClosure {
 
 impl rt::Destroy for deque::deque<__state> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut deque::deque<__state>) { deque::deque::<__state>::destroy_2::<5, 5>(this) }
+    unsafe fn destroy(this: *mut deque::deque<__state>) { deque::deque::destroy_2::<5, 5>(this) }
 }
 
 impl rt::Destroy for deque::deque<pair<Tagged<String>, i32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut deque::deque<pair<Tagged<String>, i32>>) {
-        deque::deque::<pair<Tagged<String>, i32>>::destroy::<32, 32>(this)
-    }
+    unsafe fn destroy(this: *mut deque::deque<pair<Tagged<String>, i32>>) { deque::deque::destroy::<32, 32>(this) }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl rt::Destroy for deque::deque<PairDefaultForegroundTaskRunnerNestability> {
     #[inline(always)]
     unsafe fn destroy(this: *mut deque::deque<PairDefaultForegroundTaskRunnerNestability>) {
-        deque::deque::<PairDefaultForegroundTaskRunnerNestability>::destroy_2::<32, 32>(this)
+        deque::deque::destroy_2::<32, 32>(this)
     }
 }
 
@@ -732,11 +589,8 @@ impl DequeRecyclingZoneAllocator<Handle<TrustedObject>> {
             )
         );
         let p = (*this).__start.wrapping_add(__i);
-        (*SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut Handle<TrustedObject>>::begin(
-            &raw const (*this).__map.base,
-        )
-        .add(p / 64))
-        .add(p % 64)
+        (*SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin(&raw const (*this).__map.base).add(p / 64))
+            .add(p % 64)
     }
 }
 
@@ -747,8 +601,7 @@ impl deque::deque<HeapEntry> {
             __throw_out_of_range_2(c"deque".as_ptr());
         }
         let p = (*this).__start.wrapping_add(__i);
-        (*__split_buffer_pointer_layout::<*mut HeapEntry>::begin_mut(&raw mut (*this).__map.base).add(p / 12))
-            .add(p % 12)
+        (*__split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base).add(p / 12)).add(p % 12)
     }
 
     pub unsafe fn emplace_back_heap_snapshot(
@@ -766,14 +619,7 @@ impl deque::deque<HeapEntry> {
             Self::__add_back_capacity::<12>(this);
         }
         // __back_spare() >= 1
-        allocator_traits::<allocator<HeapEntry>>::construct_ref_0::<
-            HeapSnapshot,
-            HeapEntryType,
-            *const i8,
-            u32,
-            usize,
-            u32,
-        >(
+        allocator_traits::construct_ref_3(
             *a,
             Self::end_mut::<12>(this).deref(),
             *__args,
@@ -786,8 +632,7 @@ impl deque::deque<HeapEntry> {
         );
         let p = Self::__size_mut(this);
         *p = (*p).wrapping_add(1);
-        (*__deque_iterator::<HeapEntry, *mut HeapEntry, *mut *mut HeapEntry>::dec::<12>(&mut Self::end_mut::<12>(this)))
-            .deref()
+        (*__deque_iterator::dec::<12>(&mut Self::end_mut::<12>(this))).deref()
     }
 }
 
@@ -804,20 +649,17 @@ impl DequeRecyclingZoneAllocator<CompressedEntry> {
             Self::__add_back_capacity::<16>(this);
         }
         // __back_spare() >= 1
-        allocator_traits::<RecyclingZoneAllocator<CompressedEntry>>::construct_0_ref::<
-            *mut RecyclingZoneAllocator<CompressedEntry>,
-            CompressedEntry,
-            i32,
-            u32,
-            u32,
-            *mut BitVector,
-        >(a, Self::end_mut::<16>(this).deref(), *__args, *__args_2, *__args_3, *__args_4);
+        allocator_traits::<RecyclingZoneAllocator<CompressedEntry>>::construct_with_4_args(
+            a,
+            Self::end_mut::<16>(this).deref(),
+            *__args,
+            *__args_2,
+            *__args_3,
+            *__args_4,
+        );
         let p = Self::__size_mut(this);
         *p = (*p).wrapping_add(1);
-        (*__deque_iterator::<CompressedEntry, *mut CompressedEntry, *mut *mut CompressedEntry>::dec::<16>(
-            &mut Self::end_mut::<16>(this),
-        ))
-        .deref()
+        (*__deque_iterator::dec::<16>(&mut Self::end_mut::<16>(this))).deref()
     }
 }
 
@@ -828,14 +670,10 @@ impl deque::deque<State> {
             Self::__add_back_capacity::<64>(this);
         }
         // __back_spare() >= 1
-        allocator_traits::<allocator<State>>::construct::<State, Container, (), false, (), (), false>(
-            *a,
-            Self::end_mut::<64>(this).deref(),
-            *__args,
-        );
+        allocator_traits::construct_with_arg(*a, Self::end_mut::<64>(this).deref(), *__args);
         let p = Self::__size_mut(this);
         *p = (*p).wrapping_add(1);
-        (*__deque_iterator::<State, *mut State, *mut *mut State>::dec::<64>(&mut Self::end_mut::<64>(this))).deref()
+        (*__deque_iterator::dec::<64>(&mut Self::end_mut::<64>(this))).deref()
     }
 }
 
@@ -847,10 +685,8 @@ impl deque::deque<__state> {
         }
         // __front_spare() >= 1
         let mut t = Self::begin_mut::<5>(this);
-        let a_2 = (*__deque_iterator::<__state, *mut __state, *mut *mut __state>::dec::<5>(&raw mut t)).deref();
-        allocator_traits::<allocator<__state>>::construct::<__state, *mut __state, (), false, (), (), false>(
-            *a, a_2, __v,
-        );
+        let a_2 = (*__deque_iterator::dec::<5>(&raw mut t)).deref();
+        allocator_traits::construct_with_arg(*a, a_2, __v);
         (*this).__start = (*this).__start.wrapping_sub(1);
         let p = Self::__size_mut(this);
         *p = (*p).wrapping_add(1);
@@ -864,32 +700,31 @@ impl deque::deque<__state> {
         // Else need to allocate 1 buffer, *and* we need to reallocate __map_.
         if Self::__back_spare::<5>(this) >= 5 {
             (*this).__start = (*this).__start.wrapping_add(5);
-            let mut pt = *__split_buffer_pointer_layout::<*mut __state>::back(&raw mut (*this).__map.base);
-            SplitBufferAllocator::<*mut __state>::pop_back(&raw mut (*this).__map);
-            SplitBufferAllocator::<*mut __state>::emplace_front(&raw mut (*this).__map, &raw mut pt);
-        } else if __split_buffer_pointer_layout::<*mut __state>::size(&raw const (*this).__map.base)
-            < __split_buffer_pointer_layout::<*mut __state>::capacity(&raw const (*this).__map.base)
+            let mut pt = *__split_buffer_pointer_layout::back(&raw mut (*this).__map.base);
+            SplitBufferAllocator::pop_back(&raw mut (*this).__map);
+            SplitBufferAllocator::emplace_front(&raw mut (*this).__map, &raw mut pt);
+        } else if __split_buffer_pointer_layout::size(&raw const (*this).__map.base)
+            < __split_buffer_pointer_layout::capacity(&raw const (*this).__map.base)
         {
             // we can put the new buffer into the map, but don't shift things around
             // until all buffers are allocated.  If we throw, we don't need to fix
             // anything up (any added buffers are undetectible)
-            if __split_buffer_pointer_layout::<*mut __state>::__front_spare(&raw const (*this).__map.base) > 0 {
-                SplitBufferAllocator::<*mut __state>::emplace_front(
+            if __split_buffer_pointer_layout::__front_spare(&raw const (*this).__map.base) > 0 {
+                SplitBufferAllocator::emplace_front(
                     &raw mut (*this).__map,
-                    &mut allocator_traits::<allocator<__state>>::allocate::<__state>(a, 5),
+                    &mut allocator_traits::allocate::<__state>(a, 5),
                 );
             } else {
-                SplitBufferAllocator::<*mut __state>::emplace_back(
+                SplitBufferAllocator::emplace_back(
                     &raw mut (*this).__map,
-                    &mut allocator_traits::<allocator<__state>>::allocate::<__state>(a, 5),
+                    &mut allocator_traits::allocate::<__state>(a, 5),
                 );
                 // Done allocating, reorder capacity
-                let mut pt = *__split_buffer_pointer_layout::<*mut __state>::back(&raw mut (*this).__map.base);
-                SplitBufferAllocator::<*mut __state>::pop_back(&raw mut (*this).__map);
-                SplitBufferAllocator::<*mut __state>::emplace_front(&raw mut (*this).__map, &raw mut pt);
+                let mut pt = *__split_buffer_pointer_layout::back(&raw mut (*this).__map.base);
+                SplitBufferAllocator::pop_back(&raw mut (*this).__map);
+                SplitBufferAllocator::emplace_front(&raw mut (*this).__map, &raw mut pt);
             }
-            (*this).__start = if __split_buffer_pointer_layout::<*mut __state>::size(&raw const (*this).__map.base) == 1
-            {
+            (*this).__start = if __split_buffer_pointer_layout::size(&raw const (*this).__map.base) == 1 {
                 (5isize / 2) as usize
             } else {
                 (*this).__start.wrapping_add(5)
@@ -897,36 +732,28 @@ impl deque::deque<__state> {
         } else {
             rt::scoped!(
                 SplitBufferAllocator<*mut __state>,
-                buf = SplitBufferAllocator::<*mut __state>::with_cap(
-                    2usize
-                        .wrapping_mul(__split_buffer_pointer_layout::<*mut __state>::capacity(
-                            &raw const (*this).__map.base
-                        ))
-                        .max(1),
+                buf = SplitBufferAllocator::with_cap(
+                    2usize.wrapping_mul(__split_buffer_pointer_layout::capacity(&raw const (*this).__map.base)).max(1),
                     0,
-                    *__split_buffer_pointer_layout::<*mut __state>::__get_allocator(&raw mut (*this).__map.base)
+                    *__split_buffer_pointer_layout::__get_allocator(&raw mut (*this).__map.base)
                 )
             );
             rt::scoped!(
                 UniquePtrI8State,
-                hold = UniquePtrI8State::with_p_move(
-                    allocator_traits::<allocator<__state>>::allocate::<__state>(a, 5),
-                    __allocator_destructor::<allocator<__state>>::new(a, 5)
+                hold = UniquePtrI8State::with_ptr_move(
+                    allocator_traits::allocate::<__state>(a, 5),
+                    __allocator_destructor::new(a, 5)
                 )
             );
-            SplitBufferAllocator::<*mut __state>::emplace_back(
-                &raw mut buf,
-                &mut UniquePtrI8State::get(&raw const hold),
-            );
+            SplitBufferAllocator::emplace_back(&raw mut buf, &mut UniquePtrI8State::get(&raw const hold));
             UniquePtrI8State::release(&raw mut hold);
-            let mut i = __split_buffer_pointer_layout::<*mut __state>::begin_mut(&raw mut (*this).__map.base);
-            while i != __split_buffer_pointer_layout::<*mut __state>::end(&raw mut (*this).__map.base) {
-                SplitBufferAllocator::<*mut __state>::emplace_back(&raw mut buf, i);
+            let mut i = __split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base);
+            while i != __split_buffer_pointer_layout::end(&raw mut (*this).__map.base) {
+                SplitBufferAllocator::emplace_back(&raw mut buf, i);
                 i = i.add(1);
             }
-            SplitBufferAllocator::<*mut __state>::__swap_without_allocator(&raw mut (*this).__map, &raw mut buf);
-            (*this).__start = if __split_buffer_pointer_layout::<*mut __state>::size(&raw const (*this).__map.base) == 1
-            {
+            SplitBufferAllocator::__swap_without_allocator(&raw mut (*this).__map, &raw mut buf);
+            (*this).__start = if __split_buffer_pointer_layout::size(&raw const (*this).__map.base) == 1 {
                 (5isize / 2) as usize
             } else {
                 (*this).__start.wrapping_add(5)
@@ -934,6 +761,7 @@ impl deque::deque<__state> {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn pop_back_i8(this: *mut Self) {
         rt::check!(
             !Self::empty(this),
@@ -945,10 +773,9 @@ impl deque::deque<__state> {
         );
         let a = Self::__alloc(this);
         let p = Self::size(this).wrapping_add((*this).__start).wrapping_sub(1);
-        allocator_traits::<allocator<__state>>::destroy::<__state, (), (), 0>(
+        allocator_traits::<allocator<__state>>::destroy::<_, (), (), 0>(
             *a,
-            (*__split_buffer_pointer_layout::<*mut __state>::begin_mut(&raw mut (*this).__map.base).add(p / 5))
-                .add(p % 5),
+            (*__split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base).add(p / 5)).add(p % 5),
         );
         let p_2 = Self::__size_mut(this);
         *p_2 = (*p_2).wrapping_sub(1);
@@ -975,28 +802,15 @@ impl deque::deque<*mut TurbofanCompilationJob> {
         *mut *mut *mut TurbofanCompilationJob,
     > {
         rt::check!(le_2(cmp(__f, __l), CmpUnspecifiedParam { _empty: 0 }), __libcpp_verbose_abort(c"%s".as_ptr(), c"deque:2360: libc++ Hardening assertion __f <= __l failed: deque::erase(first, last) called with an invalid range\n".as_ptr()));
-        let n = sub_2::<*mut TurbofanCompilationJob, 64>(__l, __f);
+        let n = sub_2::<_, 64>(__l, __f);
         let mut b = Self::begin_mut::<64>(this);
-        let pos = sub_2::<*mut TurbofanCompilationJob, 64>(
-            __f,
-            __deque_iterator::<
-                *mut TurbofanCompilationJob,
-                *const *mut TurbofanCompilationJob,
-                *const *const *mut TurbofanCompilationJob,
-            >::new(b),
-        );
+        let pos = sub_2::<_, 64>(__f, __deque_iterator::new(b));
         let p = b.add::<64>(pos);
         if n > 0 {
             if pos as usize <= Self::size(this).wrapping_sub(n as usize) / 2 {
                 // erase from front
-                let mut i = move_backward::<
-                    __deque_iterator<
-                        *mut TurbofanCompilationJob,
-                        *mut *mut TurbofanCompilationJob,
-                        *mut *mut *mut TurbofanCompilationJob,
-                    >,
-                >(b, p, p.add::<64>(n));
-                while !deque::eq::<*mut TurbofanCompilationJob>(b, i) {
+                let mut i = move_backward_deque_iterator(b, p, p.add::<64>(n));
+                while !deque::eq(b, i) {
                     __deque_iterator::<
                         *mut TurbofanCompilationJob,
                         *mut *mut TurbofanCompilationJob,
@@ -1009,20 +823,9 @@ impl deque::deque<*mut TurbofanCompilationJob> {
                 while Self::__maybe_remove_front_spare::<64>(this, true) {}
             } else {
                 // erase from back
-                let mut i = move_::<
-                    __deque_iterator<
-                        *mut TurbofanCompilationJob,
-                        *mut *mut TurbofanCompilationJob,
-                        *mut *mut *mut TurbofanCompilationJob,
-                    >,
-                    __deque_iterator<
-                        *mut TurbofanCompilationJob,
-                        *mut *mut TurbofanCompilationJob,
-                        *mut *mut *mut TurbofanCompilationJob,
-                    >,
-                >(p.add::<64>(n), Self::end_mut::<64>(this), p);
+                let mut i = move_deque_iterator(p.add::<64>(n), Self::end_mut::<64>(this), p);
                 let e = Self::end_mut::<64>(this);
-                while !deque::eq::<*mut TurbofanCompilationJob>(i, e) {
+                while !deque::eq(i, e) {
                     __deque_iterator::<
                         *mut TurbofanCompilationJob,
                         *mut *mut TurbofanCompilationJob,
@@ -1043,25 +846,17 @@ pub unsafe fn erase_if(
     __c: *mut deque::deque<*mut TurbofanCompilationJob>,
     __pred: impl Fn(*mut TurbofanCompilationJob) -> bool + Copy,
 ) -> usize {
-    let old_size = deque::deque::<*mut TurbofanCompilationJob>::size(__c);
+    let old_size = deque::deque::size(__c);
     deque::deque::<*mut TurbofanCompilationJob>::erase_turbofan_compilation_job(
         __c,
-        __deque_iterator::<
-            *mut TurbofanCompilationJob,
-            *const *mut TurbofanCompilationJob,
-            *const *const *mut TurbofanCompilationJob,
-        >::new(remove_if_turbofan_compilation_job(
-            deque::deque::<*mut TurbofanCompilationJob>::begin_mut::<64>(__c),
-            deque::deque::<*mut TurbofanCompilationJob>::end_mut::<64>(__c),
+        __deque_iterator::new(remove_if_turbofan_compilation_job(
+            deque::deque::begin_mut::<64>(__c),
+            deque::deque::end_mut::<64>(__c),
             __pred,
         )),
-        __deque_iterator::<
-            *mut TurbofanCompilationJob,
-            *const *mut TurbofanCompilationJob,
-            *const *const *mut TurbofanCompilationJob,
-        >::new(deque::deque::<*mut TurbofanCompilationJob>::end_mut::<64>(__c)),
+        __deque_iterator::new(deque::deque::end_mut::<64>(__c)),
     );
-    old_size.wrapping_sub(deque::deque::<*mut TurbofanCompilationJob>::size(__c))
+    old_size.wrapping_sub(deque::deque::size(__c))
 }
 
 #[cfg(feature = "libv8.so")]

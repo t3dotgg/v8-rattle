@@ -4,6 +4,7 @@
 //
 // From test/unittests/wasm/run-wasm-wrappers-unittest.cc
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_isolate;
 use crate::lib::initializer_list::initializer_list;
@@ -38,7 +39,7 @@ use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
+use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::wasm::value_type::WASM_FUNC_REF;
 use crate::src::wasm::wasm_constants::{EXTERNAL_TABLE, GENERIC_WRAPPER_BUDGET};
@@ -104,7 +105,7 @@ impl WasmExportWrapperCache {
                 check!(value.base.is_weak_weak(), c"value.IsWeak()");
                 let obj = value.base.get_heap_object_assume_weak_weak();
                 check!(is_code_heap_object(obj), c"IsCode(obj)");
-                let code = trusted_cast::<TaggedHeapObject, Tagged<Code>, Code, HeapObject>(obj);
+                let code = trusted_cast::<Code, HeapObject, _, Tagged<Code>>(obj);
                 let _cmp = cmp_eq_impl_code_kind(CodeKind::JS_TO_WASM_FUNCTION, Code::kind(code.arrow()));
                 rt::check!(_cmp, v8_fatal, c"CodeKind::JS_TO_WASM_FUNCTION == code->kind()");
                 num_wrappers = num_wrappers.wrapping_add(1);
@@ -126,7 +127,7 @@ pub unsafe fn compile_module(
     let maybe_instance = compile_and_instantiate_for_testing(
         isolate,
         &raw mut thrower,
-        vector_of_ref::<ZoneBuffer, Vector<u8>, *mut u8>(&raw mut buffer).to_u8_vector(),
+        vector_of_ref::<_, Vector<u8>, _>(&raw mut buffer).to_vector(),
     );
     check_with_msg_2!(!ErrorThrower::error(&raw const thrower), ErrorThrower::error_msg(&raw mut thrower));
     maybe_instance.to_handle_checked()
@@ -153,10 +154,10 @@ pub unsafe fn smi_call(
     let receiver = DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
     ));
-    let result = DirectHandle::<Object>::from_handle(
+    let result = DirectHandle::from_handle(
         Execution::call(
             isolate,
-            DirectHandle::<Object>::from_direct_handle_wasm_exported_function(exported_function),
+            DirectHandle::from_direct_handle_wasm_exported_function(exported_function),
             receiver,
             args,
         )
@@ -213,7 +214,7 @@ impl RunWasmWrappersTestWrapperBudgetTest {
             let instance = compile_module(zone, isolate, builder);
             // Get the exported function and the function data.
             let main_export = get_exported_function(isolate, instance, c"main".as_ptr()).to_handle_checked();
-            let main_function_data = DirectHandle::<WasmExportedFunctionData>::with_object(
+            let main_function_data = DirectHandle::with_object(
                 SharedFunctionInfo::wasm_exported_function_data(
                     JSFunction::shared(main_export.arrow().arrow().arrow() as *const JSFunction).arrow(),
                 ),
@@ -235,12 +236,7 @@ impl RunWasmWrappersTestWrapperBudgetTest {
             const { assert!(GENERIC_WRAPPER_BUDGET > 0) };
             // Call the exported Wasm function.
             let mut params: [DirectHandle<Object>; 2] = [smi_handle(isolate, 6), smi_handle(isolate, 7)];
-            smi_call(
-                isolate,
-                main_export,
-                vector_of_array_ref::<DirectHandle<Object>, 2>(&raw mut params).to_object_direct_handle_vector(),
-                42,
-            );
+            smi_call(isolate, main_export, vector_of_array_ref(&raw mut params).to_vector(), 42);
             // Check that the budget has now a value of (GENERIC_WRAPPER_BUDGET - 1).
             let _cmp = cmp_eq_impl_i32_2(
                 Smi::to_int(Cell::value(
@@ -262,7 +258,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WrapperBudget".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 104)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 104), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 104), UniquePtrRunWasmWrappersTestWrapperBudgetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmWrappersTestWrapperBudgetTest>, UniquePtrRunWasmWrappersTestWrapperBudgetTest>(TestFactoryImpl::<RunWasmWrappersTestWrapperBudgetTest>::new_run_wasm_wrappers_test_wrapper_budget_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WrapperBudget".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 104)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 104), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 104), UniquePtrRunWasmWrappersTestWrapperBudgetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmWrappersTestWrapperBudgetTest>(TestFactoryImpl::<RunWasmWrappersTestWrapperBudgetTest>::new_run_wasm_wrappers_test_wrapper_budget_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -292,7 +288,7 @@ pub static RUN_WASM_WRAPPERS_TEST_WRAPPER_BUDGET_TEST_VTABLE: rt::Const<(
     rt::VTable<RunWasmWrappersTestWrapperBudgetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmWrappersTestWrapperBudgetTestVtable {
         destroy: RunWasmWrappersTestWrapperBudgetTest::destroy,
         delete: |p0| unsafe {
@@ -335,7 +331,7 @@ impl RunWasmWrappersTestWrapperReplacementTest {
             let instance = compile_module(zone, isolate, builder);
             // Get the exported function and the function data.
             let main_export = get_exported_function(isolate, instance, c"main".as_ptr()).to_handle_checked();
-            let main_function_data = DirectHandle::<WasmExportedFunctionData>::with_object(
+            let main_function_data = DirectHandle::with_object(
                 SharedFunctionInfo::wasm_exported_function_data(
                     JSFunction::shared(main_export.arrow().arrow().arrow() as *const JSFunction).arrow(),
                 ),
@@ -370,23 +366,17 @@ impl RunWasmWrappersTestWrapperReplacementTest {
             while i > 0 {
                 {
                     // Verify that the wrapper to be used is the generic one.
-                    wrapper_before_call = direct_handle_tagged::<Tagged<Code>, Code>(
+                    wrapper_before_call = direct_handle_tagged::<Code, Tagged<Code>>(
                         JSFunction::code(
                             main_export.arrow().arrow().arrow() as *const JSFunction,
-                            IsolateForSandbox::new::<Isolate>(isolate),
+                            IsolateForSandbox::new(isolate),
                         ),
                         isolate,
                     );
                     check!(is_generic(wrapper_before_call.deref()), c"IsGeneric(*wrapper_before_call)");
                     // Call the function.
                     let mut params: [DirectHandle<Object>; 1] = [smi_handle(isolate, i)];
-                    smi_call(
-                        isolate,
-                        main_export,
-                        vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut params)
-                            .to_object_direct_handle_vector(),
-                        i,
-                    );
+                    smi_call(isolate, main_export, vector_of_array_ref(&raw mut params).to_vector(), i);
                     // Verify that the budget has now a value of (i - 1).
                     check_eq!(
                         Smi::to_int(Cell::value(
@@ -402,7 +392,7 @@ impl RunWasmWrappersTestWrapperReplacementTest {
             // Get the wrapper-code object after the wrapper replacement.
             let wrapper_after_call = JSFunction::code(
                 main_export.arrow().arrow().arrow() as *const JSFunction,
-                IsolateForSandbox::new::<Isolate>(isolate),
+                IsolateForSandbox::new(isolate),
             );
             // Verify that the budget has been exhausted.
             check_eq!(
@@ -430,7 +420,7 @@ pub static RUN_WASM_WRAPPERS_TEST_WRAPPER_REPLACEMENT_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_run_wasm_wrappers_test_wrapper_replacement_test_test_info() {
     *RUN_WASM_WRAPPERS_TEST_WRAPPER_REPLACEMENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WrapperReplacement".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 152)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 152), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 152), UniquePtrRunWasmWrappersTestWrapperReplacementTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmWrappersTestWrapperReplacementTest>, UniquePtrRunWasmWrappersTestWrapperReplacementTest>(TestFactoryImpl::<RunWasmWrappersTestWrapperReplacementTest>::new_run_wasm_wrappers_test_wrapper_replacement_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WrapperReplacement".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 152)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 152), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 152), UniquePtrRunWasmWrappersTestWrapperReplacementTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmWrappersTestWrapperReplacementTest>(TestFactoryImpl::<RunWasmWrappersTestWrapperReplacementTest>::new_run_wasm_wrappers_test_wrapper_replacement_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -460,7 +450,7 @@ pub static RUN_WASM_WRAPPERS_TEST_WRAPPER_REPLACEMENT_TEST_VTABLE: rt::Const<(
     rt::VTable<RunWasmWrappersTestWrapperReplacementTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmWrappersTestWrapperReplacementTestVtable {
         destroy: RunWasmWrappersTestWrapperReplacementTest::destroy,
         delete: |p0| unsafe {
@@ -534,19 +524,19 @@ impl RunWasmWrappersTestEagerWrapperReplacementTest {
             let mult_export = get_exported_function(isolate, instance, c"mult".as_ptr()).to_handle_checked();
             let id_export = get_exported_function(isolate, instance, c"id".as_ptr()).to_handle_checked();
             // Get the function data for all exported functions.
-            let add_function_data = DirectHandle::<WasmExportedFunctionData>::with_object(
+            let add_function_data = DirectHandle::with_object(
                 SharedFunctionInfo::wasm_exported_function_data(
                     JSFunction::shared(add_export.arrow().arrow().arrow() as *const JSFunction).arrow(),
                 ),
                 isolate,
             );
-            let mult_function_data = DirectHandle::<WasmExportedFunctionData>::with_object(
+            let mult_function_data = DirectHandle::with_object(
                 SharedFunctionInfo::wasm_exported_function_data(
                     JSFunction::shared(mult_export.arrow().arrow().arrow() as *const JSFunction).arrow(),
                 ),
                 isolate,
             );
-            let id_function_data = DirectHandle::<WasmExportedFunctionData>::with_object(
+            let id_function_data = DirectHandle::with_object(
                 SharedFunctionInfo::wasm_exported_function_data(
                     JSFunction::shared(id_export.arrow().arrow().arrow() as *const JSFunction).arrow(),
                 ),
@@ -593,33 +583,28 @@ impl RunWasmWrappersTestEagerWrapperReplacementTest {
             check!(
                 is_generic(JSFunction::code(
                     add_export.arrow().arrow().arrow() as *const JSFunction,
-                    IsolateForSandbox::new::<Isolate>(isolate)
+                    IsolateForSandbox::new(isolate)
                 )),
                 c"IsGeneric(add_export->code(isolate))"
             );
             check!(
                 is_generic(JSFunction::code(
                     mult_export.arrow().arrow().arrow() as *const JSFunction,
-                    IsolateForSandbox::new::<Isolate>(isolate)
+                    IsolateForSandbox::new(isolate)
                 )),
                 c"IsGeneric(mult_export->code(isolate))"
             );
             check!(
                 is_generic(JSFunction::code(
                     id_export.arrow().arrow().arrow() as *const JSFunction,
-                    IsolateForSandbox::new::<Isolate>(isolate)
+                    IsolateForSandbox::new(isolate)
                 )),
                 c"IsGeneric(id_export->code(isolate))"
             );
             // Call the add function to trigger the tier up.
             {
                 let mut params: [DirectHandle<Object>; 2] = [smi_handle(isolate, 10), smi_handle(isolate, 11)];
-                smi_call(
-                    isolate,
-                    add_export,
-                    vector_of_array_ref::<DirectHandle<Object>, 2>(&raw mut params).to_object_direct_handle_vector(),
-                    21,
-                );
+                smi_call(isolate, add_export, vector_of_array_ref(&raw mut params).to_vector(), 21);
                 // Verify that the generic-wrapper budgets for all functions are correct.
                 check_eq!(
                     Smi::to_int(Cell::value(
@@ -655,21 +640,21 @@ impl RunWasmWrappersTestEagerWrapperReplacementTest {
                 check!(
                     is_specific(JSFunction::code(
                         add_export.arrow().arrow().arrow() as *const JSFunction,
-                        IsolateForSandbox::new::<Isolate>(isolate)
+                        IsolateForSandbox::new(isolate)
                     )),
                     c"IsSpecific(add_export->code(isolate))"
                 );
                 check!(
                     is_specific(JSFunction::code(
                         mult_export.arrow().arrow().arrow() as *const JSFunction,
-                        IsolateForSandbox::new::<Isolate>(isolate)
+                        IsolateForSandbox::new(isolate)
                     )),
                     c"IsSpecific(mult_export->code(isolate))"
                 );
                 check!(
                     is_generic(JSFunction::code(
                         id_export.arrow().arrow().arrow() as *const JSFunction,
-                        IsolateForSandbox::new::<Isolate>(isolate)
+                        IsolateForSandbox::new(isolate)
                     )),
                     c"IsGeneric(id_export->code(isolate))"
                 );
@@ -677,12 +662,7 @@ impl RunWasmWrappersTestEagerWrapperReplacementTest {
             // Call the mult function to verify that the compiled wrapper is used.
             {
                 let mut params: [DirectHandle<Object>; 2] = [smi_handle(isolate, 6), smi_handle(isolate, 7)];
-                smi_call(
-                    isolate,
-                    mult_export,
-                    vector_of_array_ref::<DirectHandle<Object>, 2>(&raw mut params).to_object_direct_handle_vector(),
-                    42,
-                );
+                smi_call(isolate, mult_export, vector_of_array_ref(&raw mut params).to_vector(), 42);
                 // Verify that mult's budget is still intact, which means that the call
                 // didn't go through the generic wrapper.
                 let _cmp = cmp_eq_impl_i32_2(
@@ -699,12 +679,7 @@ impl RunWasmWrappersTestEagerWrapperReplacementTest {
             }
             // Call the id function to verify that the generic wrapper is used.
             let mut params: [DirectHandle<Object>; 1] = [smi_handle(isolate, 6)];
-            smi_call(
-                isolate,
-                id_export,
-                vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut params).to_object_direct_handle_vector(),
-                6,
-            );
+            smi_call(isolate, id_export, vector_of_array_ref(&raw mut params).to_vector(), 6);
             // Verify that id's budget decreased by 1, which means that the call
             // used the generic wrapper.
             let _cmp = cmp_eq_impl_i32_2(
@@ -728,7 +703,7 @@ pub static RUN_WASM_WRAPPERS_TEST_EAGER_WRAPPER_REPLACEMENT_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_run_wasm_wrappers_test_eager_wrapper_replacement_test_test_info() {
     *RUN_WASM_WRAPPERS_TEST_EAGER_WRAPPER_REPLACEMENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EagerWrapperReplacement".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 226)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 226), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 226), UniquePtrRunWasmWrappersTestEagerWrapperReplacementTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmWrappersTestEagerWrapperReplacementTest>, UniquePtrRunWasmWrappersTestEagerWrapperReplacementTest>(TestFactoryImpl::<RunWasmWrappersTestEagerWrapperReplacementTest>::new_run_wasm_wrappers_test_eager_wrapper_replacement_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EagerWrapperReplacement".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 226)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 226), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 226), UniquePtrRunWasmWrappersTestEagerWrapperReplacementTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmWrappersTestEagerWrapperReplacementTest>(TestFactoryImpl::<RunWasmWrappersTestEagerWrapperReplacementTest>::new_run_wasm_wrappers_test_eager_wrapper_replacement_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -758,7 +733,7 @@ pub static RUN_WASM_WRAPPERS_TEST_EAGER_WRAPPER_REPLACEMENT_TEST_VTABLE: rt::Con
     rt::VTable<RunWasmWrappersTestEagerWrapperReplacementTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmWrappersTestEagerWrapperReplacementTestVtable {
         destroy: RunWasmWrappersTestEagerWrapperReplacementTest::destroy,
         delete: |p0| unsafe {
@@ -817,37 +792,37 @@ impl RunWasmWrappersTestWrapperReplacementIndirectExportTest {
             // Compile the module.
             let instance = compile_module(zone, isolate, builder);
             // Get the exported table.
-            let table = DirectHandle::<WasmTableObject>::with_object(
-                cast::<TaggedObject, Tagged<WasmTableObject>, WasmTableObject, Object>(<TaggedArrayBase<
-                    FixedArray,
-                    Object,
-                >>::get(
-                    WasmTrustedInstanceData::tables(
-                        WasmInstanceObject::trusted_data(
-                            instance.arrow().arrow().arrow(),
-                            IsolateForSandbox::new::<Isolate>(isolate),
+            let table = DirectHandle::with_object(
+                cast::<WasmTableObject, Object, _, Tagged<WasmTableObject>>(
+                    <TaggedArrayBase<FixedArray, Object>>::get(
+                        WasmTrustedInstanceData::tables(
+                            WasmInstanceObject::trusted_data(
+                                instance.arrow().arrow().arrow(),
+                                IsolateForSandbox::new(isolate),
+                            )
+                            .arrow(),
                         )
-                        .arrow(),
-                    )
-                    .arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    table_index,
-                )),
+                        .arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                        table_index,
+                    ),
+                ),
                 isolate,
             );
             // Get the Wasm function through the exported table.
-            let func_ref = cast::<DirectHandle<Object>, DirectHandle<WasmFuncRef>, WasmFuncRef, Object>(
-                WasmTableObject::get(isolate, table, function_index),
-            );
-            let internal_function = DirectHandle::<WasmInternalFunction>::with_object(
-                WasmFuncRef::internal(func_ref.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)),
+            let func_ref = cast::<WasmFuncRef, Object, _, DirectHandle<WasmFuncRef>>(WasmTableObject::get(
+                isolate,
+                table,
+                function_index,
+            ));
+            let internal_function = DirectHandle::with_object(
+                WasmFuncRef::internal(func_ref.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
                 isolate,
             );
-            let indirect_function =
-                cast::<DirectHandle<JSFunction>, DirectHandle<WasmExportedFunction>, WasmExportedFunction, JSFunction>(
-                    WasmInternalFunction::get_or_create_external(internal_function),
-                );
+            let indirect_function = cast::<WasmExportedFunction, JSFunction, _, DirectHandle<WasmExportedFunction>>(
+                WasmInternalFunction::get_or_create_external(internal_function),
+            );
             // Get the function data.
-            let indirect_function_data = DirectHandle::<WasmExportedFunctionData>::with_object(
+            let indirect_function_data = DirectHandle::with_object(
                 SharedFunctionInfo::wasm_exported_function_data(
                     JSFunction::shared(indirect_function.arrow().arrow().arrow() as *const JSFunction).arrow(),
                 ),
@@ -859,7 +834,7 @@ impl RunWasmWrappersTestWrapperReplacementIndirectExportTest {
             check!(
                 is_generic(JSFunction::code(
                     indirect_function.arrow().arrow().arrow() as *const JSFunction,
-                    IsolateForSandbox::new::<Isolate>(isolate)
+                    IsolateForSandbox::new(isolate)
                 )),
                 c"IsGeneric(indirect_function->code(isolate))"
             );
@@ -879,12 +854,7 @@ impl RunWasmWrappersTestWrapperReplacementIndirectExportTest {
             );
             // Call the Wasm function.
             let mut params: [DirectHandle<Object>; 1] = [smi_handle(isolate, 6)];
-            smi_call(
-                isolate,
-                indirect_function,
-                vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut params).to_object_direct_handle_vector(),
-                6,
-            );
+            smi_call(isolate, indirect_function, vector_of_array_ref(&raw mut params).to_vector(), 6);
             // Verify that the budget is now exhausted and the generic wrapper has been
             // replaced by a specific one.
             check_eq!(
@@ -897,7 +867,7 @@ impl RunWasmWrappersTestWrapperReplacementIndirectExportTest {
             check!(
                 is_specific(JSFunction::code(
                     indirect_function.arrow().arrow().arrow() as *const JSFunction,
-                    IsolateForSandbox::new::<Isolate>(isolate)
+                    IsolateForSandbox::new(isolate)
                 )),
                 c"IsSpecific(indirect_function->code(isolate))"
             );
@@ -911,40 +881,7 @@ pub static RUN_WASM_WRAPPERS_TEST_WRAPPER_REPLACEMENT_INDIRECT_EXPORT_TEST_TEST_
 
 pub unsafe fn start_run_wasm_wrappers_test_wrapper_replacement_indirect_export_test_test_info() {
     *RUN_WASM_WRAPPERS_TEST_WRAPPER_REPLACEMENT_INDIRECT_EXPORT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"WrapperReplacement_IndirectExport".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                335,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
-                335,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
-                335,
-            ),
-            UniquePtrRunWasmWrappersTestWrapperReplacementIndirectExportTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunWasmWrappersTestWrapperReplacementIndirectExportTest>,
-                    UniquePtrRunWasmWrappersTestWrapperReplacementIndirectExportTest,
-                >(TestFactoryImpl::<
-                    RunWasmWrappersTestWrapperReplacementIndirectExportTest,
-                >::new_run_wasm_wrappers_test_wrapper_replacement_indirect_export_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WrapperReplacement_IndirectExport".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 335)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 335), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 335), UniquePtrRunWasmWrappersTestWrapperReplacementIndirectExportTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmWrappersTestWrapperReplacementIndirectExportTest>(TestFactoryImpl::<RunWasmWrappersTestWrapperReplacementIndirectExportTest>::new_run_wasm_wrappers_test_wrapper_replacement_indirect_export_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -976,7 +913,7 @@ pub static RUN_WASM_WRAPPERS_TEST_WRAPPER_REPLACEMENT_INDIRECT_EXPORT_TEST_VTABL
     rt::VTable<RunWasmWrappersTestWrapperReplacementIndirectExportTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmWrappersTestWrapperReplacementIndirectExportTestVtable {
         destroy: RunWasmWrappersTestWrapperReplacementIndirectExportTest::destroy,
         delete: |p0| unsafe {
@@ -1023,13 +960,13 @@ impl RunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest {
             let instance = compile_module(zone, isolate, builder);
             // If the generic wrapper is disabled, this should have compiled a wrapper.
             check_eq!(
-                (if V8_FLAGS.wasm_generic_wrapper.to_bool() { 0 } else { 1 }),
+                (if V8_FLAGS.wasm_generic_wrapper.to_value() { 0 } else { 1 }),
                 WasmExportWrapperCache::count_wrappers_for_testing(isolate),
                 c"v8_flags.wasm_generic_wrapper ? 0 : 1 == WasmExportWrapperCache::CountWrappersForTesting(isolate)"
             );
             // Get the exported function and the function data.
             let main_function = get_exported_function(isolate, instance, c"main".as_ptr()).to_handle_checked();
-            let main_function_data = DirectHandle::<WasmExportedFunctionData>::with_object(
+            let main_function_data = DirectHandle::with_object(
                 SharedFunctionInfo::wasm_exported_function_data(
                     JSFunction::shared(main_function.arrow().arrow().arrow() as *const JSFunction).arrow(),
                 ),
@@ -1043,7 +980,7 @@ impl RunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest {
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             // Call the Wasm function.
-            smi_call(isolate, main_function, ConstVector::<DirectHandle<Object>>::new(), 1);
+            smi_call(isolate, main_function, ConstVector::new(), 1);
             // There should be exactly one compiled wrapper now.
             check_eq!(
                 1,
@@ -1074,7 +1011,7 @@ pub static RUN_WASM_WRAPPERS_TEST_JS_TO_WASM_WRAPPER_GARBAGE_COLLECTION_TEST_TES
 
 pub unsafe fn start_run_wasm_wrappers_test_js_to_wasm_wrapper_garbage_collection_test_test_info() {
     *RUN_WASM_WRAPPERS_TEST_JS_TO_WASM_WRAPPER_GARBAGE_COLLECTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSToWasmWrapperGarbageCollection".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 407)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 407), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 407), UniquePtrRunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest>, UniquePtrRunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest>(TestFactoryImpl::<RunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest>::new_run_wasm_wrappers_test_js_to_wasm_wrapper_garbage_collection_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSToWasmWrapperGarbageCollection".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 407)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 407), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(), 407), UniquePtrRunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest>(TestFactoryImpl::<RunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest>::new_run_wasm_wrappers_test_js_to_wasm_wrapper_garbage_collection_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1106,7 +1043,7 @@ pub static RUN_WASM_WRAPPERS_TEST_JS_TO_WASM_WRAPPER_GARBAGE_COLLECTION_TEST_VTA
     rt::VTable<RunWasmWrappersTestJSToWasmWrapperGarbageCollectionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmWrappersTestJSToWasmWrapperGarbageCollectionTestVtable {
         destroy: RunWasmWrappersTestJSToWasmWrapperGarbageCollectionTest::destroy,
         delete: |p0| unsafe {

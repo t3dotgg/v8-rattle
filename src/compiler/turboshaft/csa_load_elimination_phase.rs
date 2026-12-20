@@ -47,11 +47,11 @@ impl CsaLoadEliminationPhase {
                     ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>,
                 >,
             >,
-            (),
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
+            _,
         >(data, temp_zone);
     }
 }

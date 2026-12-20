@@ -14,6 +14,7 @@
 //
 // From third_party/abseil-cpp/absl/random/internal/uniform_helper.h
 
+use std::marker::PhantomData;
 use crate::imports::nextafter;
 use crate::lib::absl::random::distributions::{IsUniformRangeValid, UniformLowerBound, UniformUpperBound};
 use crate::lib::absl::random::uniform_int_distribution::{uniform_int_distribution, uniform_int_distribution_param_type};
@@ -89,19 +90,19 @@ pub unsafe fn uniform_lower_bound_f64(p1: IntervalOpenClosedTag, a: f64, b: f64)
 
 rt::forward!(IntervalOpenClosedTag as UniformLowerBound<f64>: uniform_lower_bound(p1: Self, a: f64, b: f64) -> f64 = uniform_lower_bound_f64);
 
-pub unsafe fn uniform_lower_bound<Tag: Copy, NumType: Copy>(p1: Tag, a: NumType, p3: NumType) -> NumType { a }
+pub unsafe fn uniform_lower_bound<NumType: Copy, Tag: Copy>(p1: Tag, a: NumType, p3: NumType) -> NumType { a }
 
 impl<T: Copy> UniformLowerBound<T> for IntervalClosedClosedTag {
     #[inline(always)]
     unsafe fn uniform_lower_bound(p1: Self, a: T, p3: T) -> T {
-        uniform_lower_bound::<IntervalClosedClosedTag, T>(p1, a, p3)
+        uniform_lower_bound::<T, IntervalClosedClosedTag>(p1, a, p3)
     }
 }
 
 impl<T: Copy> UniformLowerBound<T> for IntervalClosedOpenTag {
     #[inline(always)]
     unsafe fn uniform_lower_bound(p1: Self, a: T, p3: T) -> T {
-        uniform_lower_bound::<IntervalClosedOpenTag, T>(p1, a, p3)
+        uniform_lower_bound::<T, IntervalClosedOpenTag>(p1, a, p3)
     }
 }
 
@@ -140,20 +141,20 @@ pub unsafe fn uniform_upper_bound_f64(p1: IntervalClosedOpenTag, p2: f64, b: f64
 
 rt::forward!(IntervalClosedOpenTag as UniformUpperBound<f64>: uniform_upper_bound(p1: Self, p2: f64, b: f64) -> f64 = uniform_upper_bound_f64);
 
-pub unsafe fn uniform_upper_bound<Tag: Copy, IntType: Copy>(p1: Tag, p2: IntType, b: IntType) -> IntType { b }
+pub unsafe fn uniform_upper_bound<IntType: Copy, Tag: Copy>(p1: Tag, p2: IntType, b: IntType) -> IntType { b }
 
 impl<T: Copy> UniformUpperBound<T> for IntervalClosedClosedTag {
     #[inline(always)]
     unsafe fn uniform_upper_bound(p1: Self, p2: T, b: T) -> T {
-        uniform_upper_bound::<IntervalClosedClosedTag, T>(p1, p2, b)
+        uniform_upper_bound::<T, IntervalClosedClosedTag>(p1, p2, b)
     }
 }
 
-rt::forward!(IntervalOpenClosedTag as UniformUpperBound<i8>: uniform_upper_bound(p1: Self, p2: i8, b: i8) -> i8 = uniform_upper_bound::<IntervalOpenClosedTag, i8>);
-rt::forward!(IntervalOpenClosedTag as UniformUpperBound<i32>: uniform_upper_bound(p1: Self, p2: i32, b: i32) -> i32 = uniform_upper_bound::<IntervalOpenClosedTag, i32>);
-rt::forward!(IntervalOpenClosedTag as UniformUpperBound<u8>: uniform_upper_bound(p1: Self, p2: u8, b: u8) -> u8 = uniform_upper_bound::<IntervalOpenClosedTag, u8>);
-rt::forward!(IntervalOpenClosedTag as UniformUpperBound<u32>: uniform_upper_bound(p1: Self, p2: u32, b: u32) -> u32 = uniform_upper_bound::<IntervalOpenClosedTag, u32>);
-rt::forward!(IntervalOpenClosedTag as UniformUpperBound<u16>: uniform_upper_bound(p1: Self, p2: u16, b: u16) -> u16 = uniform_upper_bound::<IntervalOpenClosedTag, u16>);
+rt::forward!(IntervalOpenClosedTag as UniformUpperBound<i8>: uniform_upper_bound(p1: Self, p2: i8, b: i8) -> i8 = uniform_upper_bound::<i8, IntervalOpenClosedTag>);
+rt::forward!(IntervalOpenClosedTag as UniformUpperBound<i32>: uniform_upper_bound(p1: Self, p2: i32, b: i32) -> i32 = uniform_upper_bound::<i32, IntervalOpenClosedTag>);
+rt::forward!(IntervalOpenClosedTag as UniformUpperBound<u8>: uniform_upper_bound(p1: Self, p2: u8, b: u8) -> u8 = uniform_upper_bound::<u8, IntervalOpenClosedTag>);
+rt::forward!(IntervalOpenClosedTag as UniformUpperBound<u32>: uniform_upper_bound(p1: Self, p2: u32, b: u32) -> u32 = uniform_upper_bound::<u32, IntervalOpenClosedTag>);
+rt::forward!(IntervalOpenClosedTag as UniformUpperBound<u16>: uniform_upper_bound(p1: Self, p2: u16, b: u16) -> u16 = uniform_upper_bound::<u16, IntervalOpenClosedTag>);
 
 pub unsafe fn uniform_upper_bound_interval_open_closed_tag(p1: IntervalOpenClosedTag, p2: f64, b: f64) -> f64 {
     nextafter(b, f64::MAX)
@@ -186,24 +187,24 @@ pub unsafe fn is_uniform_range_valid(a: f64, b: f64) -> bool { a <= b && isfinit
 
 rt::forward!(f64 as IsUniformRangeValid: is_uniform_range_valid(a: Self, b: Self) -> bool = is_uniform_range_valid);
 
-pub unsafe fn is_uniform_range_valid_a_i8(a: i8, b: i8) -> bool { a <= b }
+pub unsafe fn is_uniform_range_valid_value_i8(a: i8, b: i8) -> bool { a <= b }
 
-pub unsafe fn is_uniform_range_valid_a_i32(a: i32, b: i32) -> bool { a <= b }
+pub unsafe fn is_uniform_range_valid_value_i32(a: i32, b: i32) -> bool { a <= b }
 
-pub unsafe fn is_uniform_range_valid_a_u8(a: u8, b: u8) -> bool { a <= b }
+pub unsafe fn is_uniform_range_valid_value_u8(a: u8, b: u8) -> bool { a <= b }
 
-pub unsafe fn is_uniform_range_valid_a_u32(a: u32, b: u32) -> bool { a <= b }
+pub unsafe fn is_uniform_range_valid_value_u32(a: u32, b: u32) -> bool { a <= b }
 
-pub unsafe fn is_uniform_range_valid_a_usize(a: usize, b: usize) -> bool { a <= b }
+pub unsafe fn is_uniform_range_valid_value_usize(a: usize, b: usize) -> bool { a <= b }
 
-pub unsafe fn is_uniform_range_valid_a_u16(a: u16, b: u16) -> bool { a <= b }
+pub unsafe fn is_uniform_range_valid_value_u16(a: u16, b: u16) -> bool { a <= b }
 
-rt::forward!(i8 as IsUniformRangeValid: is_uniform_range_valid(a: Self, b: Self) -> bool = is_uniform_range_valid_a_i8);
-rt::forward!(i32 as IsUniformRangeValid: is_uniform_range_valid(a: Self, b: Self) -> bool = is_uniform_range_valid_a_i32);
-rt::forward!(u8 as IsUniformRangeValid: is_uniform_range_valid(a: Self, b: Self) -> bool = is_uniform_range_valid_a_u8);
-rt::forward!(u32 as IsUniformRangeValid: is_uniform_range_valid(a: Self, b: Self) -> bool = is_uniform_range_valid_a_u32);
-rt::forward!(usize as IsUniformRangeValid: is_uniform_range_valid(a: Self, b: Self) -> bool = is_uniform_range_valid_a_usize);
-rt::forward!(u16 as IsUniformRangeValid: is_uniform_range_valid(a: Self, b: Self) -> bool = is_uniform_range_valid_a_u16);
+rt::forward!(i8 as IsUniformRangeValid: is_uniform_range_valid(a: Self, b: Self) -> bool = is_uniform_range_valid_value_i8);
+rt::forward!(i32 as IsUniformRangeValid: is_uniform_range_valid(a: Self, b: Self) -> bool = is_uniform_range_valid_value_i32);
+rt::forward!(u8 as IsUniformRangeValid: is_uniform_range_valid(a: Self, b: Self) -> bool = is_uniform_range_valid_value_u8);
+rt::forward!(u32 as IsUniformRangeValid: is_uniform_range_valid(a: Self, b: Self) -> bool = is_uniform_range_valid_value_u32);
+rt::forward!(usize as IsUniformRangeValid: is_uniform_range_valid(a: Self, b: Self) -> bool = is_uniform_range_valid_value_usize);
+rt::forward!(u16 as IsUniformRangeValid: is_uniform_range_valid(a: Self, b: Self) -> bool = is_uniform_range_valid_value_u16);
 
 /// UniformDistributionWrapper is used as the underlying distribution type
 /// by the absl::uniform template function. It selects the proper Abseil
@@ -214,7 +215,7 @@ rt::forward!(u16 as IsUniformRangeValid: is_uniform_range_valid(a: Self, b: Self
 #[derive(Clone, Copy)]
 pub struct UniformDistributionWrapper<NumType, T = uniform_int_distribution<NumType, NumType>> {
     pub base: T,
-    pub _of: std::marker::PhantomData<NumType>,
+    pub _of: PhantomData<NumType>,
 }
 
 impl<NumType: Copy, T: Copy> UniformDistributionWrapper<NumType, uniform_int_distribution<NumType, T>> {
@@ -226,10 +227,10 @@ impl<NumType: Copy, T: Copy> UniformDistributionWrapper<NumType, uniform_int_dis
     {
         Self {
             base: uniform_int_distribution::<NumType, T>::new(
-                uniform_lower_bound::<IntervalClosedClosedTag, NumType>(IntervalClosedClosedTag { _empty: 0 }, lo, hi),
-                uniform_upper_bound::<IntervalClosedClosedTag, NumType>(IntervalClosedClosedTag { _empty: 0 }, lo, hi),
+                uniform_lower_bound(IntervalClosedClosedTag { _empty: 0 }, lo, hi),
+                uniform_upper_bound(IntervalClosedClosedTag { _empty: 0 }, lo, hi),
             ),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -243,14 +244,14 @@ impl<NumType: Copy, T: Copy> UniformDistributionWrapper<NumType, T> {
     {
         Self {
             base: <T as New<NumType>>::new(
-                uniform_lower_bound::<IntervalClosedOpenTag, NumType>(IntervalClosedOpenTag { _empty: 0 }, lo, hi),
+                uniform_lower_bound(IntervalClosedOpenTag { _empty: 0 }, lo, hi),
                 <IntervalClosedOpenTag as UniformUpperBound<NumType>>::uniform_upper_bound(
                     IntervalClosedOpenTag { _empty: 0 },
                     lo,
                     hi,
                 ),
             ),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -273,7 +274,7 @@ impl<NumType: Copy, T: Copy> UniformDistributionWrapper<NumType, T> {
                     hi,
                 ),
             ),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -285,14 +286,14 @@ impl<NumType: Copy, T: Copy> UniformDistributionWrapper<NumType, T> {
     {
         Self {
             base: <T as New<NumType>>::new(
-                uniform_lower_bound::<IntervalClosedOpenTag, NumType>(rt::zeroed!(IntervalClosedOpenTag), lo, hi),
+                uniform_lower_bound::<_, IntervalClosedOpenTag>(rt::zeroed!(IntervalClosedOpenTag), lo, hi),
                 <IntervalClosedOpenTag as UniformUpperBound<NumType>>::uniform_upper_bound(
                     rt::zeroed!(IntervalClosedOpenTag),
                     lo,
                     hi,
                 ),
             ),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -300,7 +301,7 @@ impl<NumType: Copy, T: Copy> UniformDistributionWrapper<NumType, T> {
 impl UniformDistributionWrapper<u32> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: <uniform_int_distribution<u32>>::new(u32::MIN, u32::MAX), _of: std::marker::PhantomData }
+        Self { base: <uniform_int_distribution<u32>>::new(u32::MIN, u32::MAX), _of: PhantomData }
     }
 }
 

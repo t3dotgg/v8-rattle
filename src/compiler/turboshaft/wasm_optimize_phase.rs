@@ -34,7 +34,7 @@ impl WasmOptimizePhase {
         rt::object!(
             scope = UnparkedScopeIfNeeded::construct(
                 PipelineData::broker(data),
-                FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_bool()
+                FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_value()
             )
         );
         CopyingPhase_2::run_late_escape_analysis_reducer(data, temp_zone);

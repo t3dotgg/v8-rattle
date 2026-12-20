@@ -8,6 +8,15 @@ use crate::libc::{self, REG_RIP, SA_SIGINFO, siginfo_t, ucontext_t};
 use crate::{Signature, c_void, fn_address, fn_from_word, is_mark, plain_address, stub, stub_for};
 use core::sync::atomic::{AtomicUsize, Ordering};
 
+unsafe extern "C" {
+    fn rt_warm_up_backtrace();
+}
+
+/// After this, `backtrace` neither loads a library nor gets memory, so a handler may call it (native/backtrace.c).
+pub fn warm_up_backtrace() {
+    unsafe { rt_warm_up_backtrace() }
+}
+
 type Handler = unsafe fn(i32);
 type HandlerWithRegisters = unsafe fn(i32, *mut siginfo_t, *mut ucontext_t);
 

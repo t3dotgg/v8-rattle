@@ -23,6 +23,8 @@ pub const ASCII_MASK: u32 = ONE_IN_EVERY_BYTE << 7;
 pub unsafe fn ascii_range_mask_64(w: u32) -> u32 {
     // Use strict inequalities since in edge cases the function could be
     // further simplified.
+    // DCHECK_LT(0, low);
+    // DCHECK_LT(low, high);
     // Has high bit set in every w byte less than n.
     let tmp1 = (ONE_IN_EVERY_BYTE * (0x7F + b'[' as i32) as u32).wrapping_sub(w);
     // Has high bit set in every w byte greater than m.
@@ -34,6 +36,8 @@ pub unsafe fn ascii_range_mask_64(w: u32) -> u32 {
 pub unsafe fn ascii_range_mask_96(w: u32) -> u32 {
     // Use strict inequalities since in edge cases the function could be
     // further simplified.
+    // DCHECK_LT(0, low);
+    // DCHECK_LT(low, high);
     // Has high bit set in every w byte less than n.
     let tmp1 = (ONE_IN_EVERY_BYTE * (0x7F + b'{' as i32) as u32).wrapping_sub(w);
     // Has high bit set in every w byte greater than m.
@@ -59,6 +63,7 @@ where
     let saved_src = src;
     // We rely on the distance between upper and lower case letters
     // being a known power of 2.
+    // DCHECK_EQ('a' - 'A', 1 << 5);
     // Boundaries for the range of input characters that require conversion.
     let lo: i8 = if N { (b'A' as i8).wrapping_sub(1) } else { (b'a' as i8).wrapping_sub(1) };
     let hi: i8 = if N { (b'Z' as i8).wrapping_add(1) } else { (b'z' as i8).wrapping_add(1) };
@@ -104,6 +109,7 @@ where
     let saved_src = src;
     // We rely on the distance between upper and lower case letters
     // being a known power of 2.
+    // DCHECK_EQ('a' - 'A', 1 << 5);
     // Boundaries for the range of input characters that require conversion.
     let lo: i8 = if N { (b'A' as i8).wrapping_sub(1) } else { (b'a' as i8).wrapping_sub(1) };
     let hi: i8 = if N { (b'Z' as i8).wrapping_add(1) } else { (b'z' as i8).wrapping_add(1) };

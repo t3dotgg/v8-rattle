@@ -5,6 +5,7 @@
 //
 // From src/snapshot/static-roots-gen.cc, src/snapshot/static-roots-gen.h
 
+use std::ptr;
 use crate::instance_types;
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::{dec, hex, ios_base};
@@ -12,9 +13,6 @@ use crate::lib::list::{__list_const_iterator, list, ne_list_const_iterator};
 use crate::lib::map::{MapConstIteratorRootIndex, MapRootIndex, ne_tree_const_iterator};
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str};
-use crate::lib::tree::__tree_node;
-use crate::lib::utility::PairU32ConstRootIndex;
-use crate::opaque::ValueTypeRootIndex;
 use crate::src::base::build_config::REGULAR_PAGE_SIZE;
 use crate::src::base::logging::{check, check_2, check_with_msg};
 use crate::src::common::ptr_compr::V8HeapCompressionScheme;
@@ -23,7 +21,7 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
-use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
+use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::roots::roots::{RootIndex, inc};
 
 #[repr(C)]
@@ -51,7 +49,7 @@ impl StaticRootsTableGenImpl {
         while pos as u16 <= RootIndex::LAST_READ_ONLY_ROOT as u16 {
             let ptr = V8HeapCompressionScheme::compress_object(Isolate::root(isolate, pos).base.ptr());
             list::<RootIndex, allocator<RootIndex>>::push_back_copy(
-                MapRootIndex::index_copy_root_index(&raw mut (*this).sorted_roots, &raw const ptr),
+                MapRootIndex::index_copy(&raw mut (*this).sorted_roots, &raw const ptr),
                 &raw const pos,
             );
             inc(&raw mut pos);
@@ -1120,23 +1118,18 @@ impl StaticRootsTableGen {
 
     pub unsafe fn write_text(isolate: *mut Isolate, file: *const i8) {
         check_2!(file, c"file");
-        rt::object!(out = ofstream::construct_with_s(file, ios_base::BINARY));
+        rt::object!(out = ofstream::construct_with_c_str(file, ios_base::BINARY));
         rt::object!(gen_ = StaticRootsTableGenImpl::construct(isolate));
         let range = StaticRootsTableGenImpl::sorted_roots(gen_);
         let mut begin = MapRootIndex::begin(range);
         let end = MapRootIndex::end(range);
-        while ne_tree_const_iterator::<
-            u32,
-            list<RootIndex, allocator<RootIndex>>,
-            __tree_node<ValueTypeRootIndex, PairU32ConstRootIndex>,
-        >(begin, end)
-        {
+        while ne_tree_const_iterator(begin, end) {
             let entry = MapConstIteratorRootIndex::deref(&raw const begin);
             let ptr = (*entry).first;
             let roots = &raw const (*entry).second;
-            let mut begin_2 = list::<RootIndex, allocator<RootIndex>>::begin(roots);
-            let end_2 = list::<RootIndex, allocator<RootIndex>>::end(roots);
-            while ne_list_const_iterator::<RootIndex>(begin_2, end_2) {
+            let mut begin_2 = list::begin(roots);
+            let end_2 = list::end(roots);
+            while ne_list_const_iterator(begin_2, end_2) {
                 let root = *begin_2.deref();
                 print_str(
                     print_str(
@@ -1154,7 +1147,7 @@ impl StaticRootsTableGen {
                     ),
                     c"\n".as_ptr(),
                 );
-                __list_const_iterator::<RootIndex>::inc(&raw mut begin_2);
+                __list_const_iterator::inc(&raw mut begin_2);
             }
             MapConstIteratorRootIndex::inc(&raw mut begin);
         }
@@ -1162,28 +1155,23 @@ impl StaticRootsTableGen {
 
     /// The source file static_roots.rs, once the read-only heap is there.
     pub unsafe fn write_rust(isolate: *mut Isolate) {
-        rt::object!(out = ofstream::construct_with_s(c"static_roots.rs".as_ptr(), ios_base::BINARY));
+        rt::object!(out = ofstream::construct_with_c_str(c"static_roots.rs".as_ptr(), ios_base::BINARY));
         print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(out as *mut ostream, c"// Copyright 2022 the V8 project authors. All rights reserved.\n".as_ptr()), c"// Use of this source code is governed by a BSD-style license that can be\n".as_ptr()), c"// found in the LICENSE file.\n".as_ptr()), c"\n".as_ptr()), c"//! Where the read-only roots are, as compressed addresses in their order. mksnapshot writes this file.\n".as_ptr()), c"//!\n".as_ptr()), c"//! If the read-only heap has changed (a new root, or an object of another size), write new roots anywhere into this\n".as_ptr()), c"//! list, set IS_OUT_OF_DATE, build mksnapshot without DCHECKs and run it. It makes the heap without this list,\n".as_ptr()), c"//! writes a new static_roots.rs into the current folder, and stops. If the maps of strings have moved, a second\n".as_ptr()), c"//! round is needed. mksnapshot says so.\n".as_ptr()), c"\n".as_ptr()), c"use crate::src::execution::isolate::Isolate;\n".as_ptr()), c"use crate::src::roots::roots::RootIndex;\n".as_ptr()), c"\n".as_ptr()), c"pub const IS_OUT_OF_DATE: bool = false;\n".as_ptr()), c"\n".as_ptr());
         rt::object!(gen_ = StaticRootsTableGenImpl::construct(isolate));
-        let mut prev_name: *const i8 = std::ptr::null::<i8>();
-        let mut first_hole: *const i8 = std::ptr::null::<i8>();
-        let mut last_hole: *const i8 = std::ptr::null::<i8>();
+        let mut prev_name: *const i8 = ptr::null();
+        let mut first_hole: *const i8 = ptr::null();
+        let mut last_hole: *const i8 = ptr::null();
         let mut prev_ptr: u32 = 0;
         let range = StaticRootsTableGenImpl::sorted_roots(gen_);
         let mut begin = MapRootIndex::begin(range);
         let end = MapRootIndex::end(range);
-        while ne_tree_const_iterator::<
-            u32,
-            list<RootIndex, allocator<RootIndex>>,
-            __tree_node<ValueTypeRootIndex, PairU32ConstRootIndex>,
-        >(begin, end)
-        {
+        while ne_tree_const_iterator(begin, end) {
             let parts = MapConstIteratorRootIndex::deref(&raw const begin);
             let ptr = &raw const (*parts).first;
             let roots = &raw const (*parts).second;
-            let mut begin_2 = list::<RootIndex, allocator<RootIndex>>::begin(roots);
-            let end_2 = list::<RootIndex, allocator<RootIndex>>::end(roots);
-            while ne_list_const_iterator::<RootIndex>(begin_2, end_2) {
+            let mut begin_2 = list::begin(roots);
+            let end_2 = list::end(roots);
+            while ne_list_const_iterator(begin_2, end_2) {
                 'next: {
                     let mut root = *begin_2.deref();
                     if *ptr / REGULAR_PAGE_SIZE as u32 != prev_ptr / REGULAR_PAGE_SIZE as u32 {
@@ -1230,8 +1218,7 @@ impl StaticRootsTableGen {
                     }
                     if Map::instance_type(
                         HeapObject::map(
-                            cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(Isolate::root(isolate, root))
-                                .arrow(),
+                            cast::<HeapObject, Object, _, TaggedHeapObject>(Isolate::root(isolate, root)).arrow(),
                         )
                         .arrow(),
                     ) == instance_types::HOLE_TYPE
@@ -1242,7 +1229,7 @@ impl StaticRootsTableGen {
                         }
                     }
                 }
-                __list_const_iterator::<RootIndex>::inc(&raw mut begin_2);
+                __list_const_iterator::inc(&raw mut begin_2);
             }
             MapConstIteratorRootIndex::inc(&raw mut begin);
         }

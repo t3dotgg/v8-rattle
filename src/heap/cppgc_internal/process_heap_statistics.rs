@@ -6,6 +6,7 @@
 
 use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED};
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollectorAllocationObserver;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::atomic::atomic;
 #[cfg(feature = "libv8.so")]
@@ -82,7 +83,7 @@ impl AllocationObserverImpl {
 pub static ALLOCATION_OBSERVER_IMPL_VTABLE: rt::Const<(rt::VTable<AllocationObserverImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AllocationObserverImplVtable {
             allocated_object_size_increased: AllocationObserverImpl::allocated_object_size_increased,
             allocated_object_size_decreased: AllocationObserverImpl::allocated_object_size_decreased,
@@ -96,7 +97,7 @@ impl ProcessHeapStatisticsUpdater {
     /// For cppgc::ProcessHeapStatistics
     #[inline]
     pub unsafe fn increase_total_allocated_object_size(delta: usize) {
-        AtomicBaseTrue::<usize>::fetch_add(
+        AtomicBaseTrue::fetch_add(
             TOTAL_ALLOCATED_OBJECT_SIZE.p() as *mut AtomicBaseTrue<usize>,
             delta,
             MEMORY_ORDER_RELAXED,
@@ -105,7 +106,7 @@ impl ProcessHeapStatisticsUpdater {
 
     #[inline]
     pub unsafe fn decrease_total_allocated_object_size(delta: usize) {
-        AtomicBaseTrue::<usize>::fetch_sub(
+        AtomicBaseTrue::fetch_sub(
             TOTAL_ALLOCATED_OBJECT_SIZE.p() as *mut AtomicBaseTrue<usize>,
             delta,
             MEMORY_ORDER_RELAXED,
@@ -114,20 +115,12 @@ impl ProcessHeapStatisticsUpdater {
 
     #[inline]
     pub unsafe fn increase_total_allocated_space(delta: usize) {
-        AtomicBaseTrue::<usize>::fetch_add(
-            TOTAL_ALLOCATED_SPACE.p() as *mut AtomicBaseTrue<usize>,
-            delta,
-            MEMORY_ORDER_RELAXED,
-        );
+        AtomicBaseTrue::fetch_add(TOTAL_ALLOCATED_SPACE.p() as *mut AtomicBaseTrue<usize>, delta, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn decrease_total_allocated_space(delta: usize) {
-        AtomicBaseTrue::<usize>::fetch_sub(
-            TOTAL_ALLOCATED_SPACE.p() as *mut AtomicBaseTrue<usize>,
-            delta,
-            MEMORY_ORDER_RELAXED,
-        );
+        AtomicBaseTrue::fetch_sub(TOTAL_ALLOCATED_SPACE.p() as *mut AtomicBaseTrue<usize>, delta, MEMORY_ORDER_RELAXED);
     }
 }
 

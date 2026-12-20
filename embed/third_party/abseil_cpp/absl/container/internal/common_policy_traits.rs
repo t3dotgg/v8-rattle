@@ -16,88 +16,34 @@
 // What libv8.so has in another form than third_party/abseil_cpp/absl/container/internal/common_policy_traits.rs, or alone.
 
 use super::*;
+use crate::lib::memory::DestroyAt;
 
-impl<T: Copy, U: Copy> common_policy_traits<FlatHashMapPolicy<T, U>> {
+impl<T: Copy> common_policy_traits<FlatHashSetPolicy<T>> {
     #[inline]
-    pub unsafe fn transfer_zone_allocator(
-        alloc_: *mut ZoneAllocator<pair<T, U>>,
-        new_slot: *mut map_slot_type<T, U>,
-        old_slot: *mut map_slot_type<T, U>,
-    ) where
-        pair<T, U>: ConstructMove<*mut pair<T, U>, 0, (), (), (), (), (), (), (), (), (), ()>
-            + ConstructMove<*mut pair<T, U>, 0, (), (), (), (), (), (), (), (), (), ()>,
+    pub unsafe fn transfer_ptr(alloc_: *mut allocator<T>, new_slot: *mut T, old_slot: *mut T)
+    where
+        T: NewWithZone<*mut T, (), false, (), (), false>,
+        *mut T: DestroyAt<(), 0>,
     {
-        Self::transfer_impl_zone_allocator(
+        Self::transfer_impl_allocator(
             alloc_,
             new_slot,
             old_slot,
-            CommonPolicyTraitsRank2::<FlatHashMapPolicy<T, U>> { _empty: 0, _of: std::marker::PhantomData },
+            CommonPolicyTraitsRank0::<FlatHashSetPolicy<T>> { _empty: 0, _of: PhantomData },
         );
     }
 
     #[inline]
-    pub unsafe fn transfer_allocator(
-        alloc_: *mut allocator<pair<T, U>>,
-        new_slot: *mut map_slot_type<T, U>,
-        old_slot: *mut map_slot_type<T, U>,
+    pub unsafe fn transfer_impl_allocator(
+        alloc_: *mut allocator<T>,
+        new_slot: *mut T,
+        old_slot: *mut T,
+        p4: CommonPolicyTraitsRank0<FlatHashSetPolicy<T>>,
     ) where
-        pair<T, U>: ConstructMove<*mut pair<T, U>, 0, (), (), (), (), (), (), (), (), (), ()>
-            + ConstructMove<*mut pair<T, U>, 0, (), (), (), (), (), (), (), (), (), ()>,
-        U: Destroy<(), (), (), 0, 0, 0>,
+        T: NewWithZone<*mut T, (), false, (), (), false>,
+        *mut T: DestroyAt<(), 0>,
     {
-        Self::transfer_impl_allocator_2(
-            alloc_,
-            new_slot,
-            old_slot,
-            CommonPolicyTraitsRank2::<FlatHashMapPolicy<T, U>> { _empty: 0, _of: std::marker::PhantomData },
-        );
+        Self::construct_allocator::<*mut T>(alloc_, new_slot, Self::element::<_, T, FlatHashSetPolicy<T>>(old_slot));
+        Self::destroy(alloc_, old_slot);
     }
-
-    #[inline]
-    pub unsafe fn transfer_impl_zone_allocator(
-        alloc_: *mut ZoneAllocator<pair<T, U>>,
-        new_slot: *mut map_slot_type<T, U>,
-        old_slot: *mut map_slot_type<T, U>,
-        p4: CommonPolicyTraitsRank2<FlatHashMapPolicy<T, U>>,
-    ) -> false_type
-    where
-        pair<T, U>: ConstructMove<*mut pair<T, U>, 0, (), (), (), (), (), (), (), (), (), ()>
-            + ConstructMove<*mut pair<T, U>, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        FlatHashMapPolicy::<T, U>::transfer_zone_allocator(alloc_, new_slot, old_slot)
-    }
-
-    #[inline]
-    pub unsafe fn transfer_impl_allocator_2(
-        alloc_: *mut allocator<pair<T, U>>,
-        new_slot: *mut map_slot_type<T, U>,
-        old_slot: *mut map_slot_type<T, U>,
-        p4: CommonPolicyTraitsRank2<FlatHashMapPolicy<T, U>>,
-    ) -> false_type
-    where
-        pair<T, U>: ConstructMove<*mut pair<T, U>, 0, (), (), (), (), (), (), (), (), (), ()>
-            + ConstructMove<*mut pair<T, U>, 0, (), (), (), (), (), (), (), (), (), ()>,
-        U: Destroy<(), (), (), 0, 0, 0>,
-    {
-        FlatHashMapPolicy::<T, U>::transfer_allocator_2(alloc_, new_slot, old_slot)
-    }
-}
-
-impl<Policy: Copy> common_policy_traits<Policy> {
-    #[inline]
-    pub unsafe fn construct_tuple<Alloc: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Args1: Copy, Args2: Copy>(
-        alloc_: *mut Alloc,
-        slot: *mut T,
-        args: U,
-        args_2: V,
-        args_3: W,
-    ) where
-        X: ConstructAllocateOp<Alloc, T, U, V, W, Args1, Args2>,
-    {
-        <X as ConstructAllocateOp<Alloc, T, U, V, W, Args1, Args2>>::construct(alloc_, slot, args, args_2, args_3);
-    }
-}
-
-pub trait ConstructAllocateOp<Allocator, T, U, V, W, Args1, Args2>: Sized {
-    unsafe fn construct(alloc_: *mut Allocator, slot: *mut T, args: U, args_2: V, args_3: W);
 }

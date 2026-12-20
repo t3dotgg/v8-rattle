@@ -24,8 +24,8 @@ impl ClampedMulOp {
             return ClampedMulFastOp::do_(x, y);
         }
         let mut result: u32 = 0;
-        let saturated = common_max_or_min_u32(is_value_negative_i32(x) ^ is_value_negative::<u32>(y));
-        if CheckedMulOp::<i32, u32>::do_::<u32>(x, y, &raw mut result) {
+        let saturated = common_max_or_min_u32(is_value_negative_i32(x) ^ is_value_negative(y));
+        if CheckedMulOp::do_(x, y, &raw mut result) {
             return result;
         }
         saturated

@@ -4,6 +4,7 @@
 //
 // From test/unittests/codegen/factory-unittest.cc
 
+use std::ptr;
 use crate::include::v8_internal::MB;
 use crate::lib::memory::{
     UniquePtrArray_2, UniquePtrFactoryCodeBuilderOOMTestFactoryCodeBuilderBuildOOMTest,
@@ -13,7 +14,6 @@ use crate::lib::memory::{
 use crate::lib::string::string;
 use crate::src::base::logging::check;
 use crate::src::codegen::code_desc::CodeDesc;
-use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::common::globals::{AllocationSpace, AllocationType, MAXIMAL_CODE_RANGE_SIZE, PLATFORM_REQUIRES_CODE_RANGE};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
@@ -56,9 +56,9 @@ impl FactoryCodeBuilderTestFactoryCodeBuilderTest {
         desc.instr_size = instruction_size;
         desc.reloc_size = 0;
         desc.constant_pool_size = 0;
-        desc.unwinding_info = std::ptr::null_mut::<u8>();
+        desc.unwinding_info = ptr::null_mut();
         desc.unwinding_info_size = 0;
-        desc.origin = std::ptr::null_mut::<Assembler>();
+        desc.origin = ptr::null_mut();
         let code: DirectHandle<Code> = {
             rt::local!(
                 t = CodeBuilder::construct(
@@ -67,7 +67,7 @@ impl FactoryCodeBuilderTestFactoryCodeBuilderTest {
                     CodeKind::FOR_TESTING
                 )
             );
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         check!(
             Heap::in_space(
@@ -84,7 +84,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FactoryCodeBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Factory_CodeBuilder".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 20)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), 20), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), 20), UniquePtrFactoryCodeBuilderTestFactoryCodeBuilderTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FactoryCodeBuilderTestFactoryCodeBuilderTest>, UniquePtrFactoryCodeBuilderTestFactoryCodeBuilderTest>(TestFactoryImpl::<FactoryCodeBuilderTestFactoryCodeBuilderTest>::new_factory_code_builder_test_factory_code_builder_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FactoryCodeBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Factory_CodeBuilder".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 20)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), 20), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), 20), UniquePtrFactoryCodeBuilderTestFactoryCodeBuilderTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFactoryCodeBuilderTestFactoryCodeBuilderTest>(TestFactoryImpl::<FactoryCodeBuilderTestFactoryCodeBuilderTest>::new_factory_code_builder_test_factory_code_builder_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -120,7 +120,7 @@ pub static FACTORY_CODE_BUILDER_TEST_FACTORY_CODE_BUILDER_TEST_VTABLE: rt::Const
     rt::VTable<FactoryCodeBuilderTestFactoryCodeBuilderTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FactoryCodeBuilderTestFactoryCodeBuilderTestVtable {
         destroy: FactoryCodeBuilderTestFactoryCodeBuilderTest::destroy,
         delete: |p0| unsafe {
@@ -209,7 +209,7 @@ pub struct FactoryCodeBuilderOOMTestVtable {
 pub static FACTORY_CODE_BUILDER_OOM_TEST_VTABLE: rt::Const<(rt::VTable<FactoryCodeBuilderOOMTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FactoryCodeBuilderOOMTestVtable {
             destroy: FactoryCodeBuilderOOMTest::destroy,
             delete: |p0| unsafe {
@@ -243,7 +243,7 @@ impl FactoryCodeBuilderOOMTestFactoryCodeBuilderBuildOOMTest {
                     CodeKind::FOR_TESTING
                 )
             );
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
+            DirectHandle::from_handle(CodeBuilder::build(t))
         };
         check!(!code.is_null(), c"!code.is_null()");
         check!(FactoryCodeBuilderOOMTest::oom_triggered(this as *const FactoryCodeBuilderOOMTest), c"oom_triggered()");
@@ -255,7 +255,7 @@ pub static FACTORY_CODE_BUILDER_OOM_TEST_FACTORY_CODE_BUILDER_BUILD_OOM_TEST_TES
 
 pub unsafe fn start_factory_code_builder_oom_test_factory_code_builder_build_oom_test_test_info() {
     *FACTORY_CODE_BUILDER_OOM_TEST_FACTORY_CODE_BUILDER_BUILD_OOM_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FactoryCodeBuilderOOMTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Factory_CodeBuilder_BuildOOM".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_type_id_factory_code_builder_oom_test(), SuiteApiResolver::<FactoryCodeBuilderOOMTest>::get_set_up_case_or_suite_factory_code_builder_oom_test(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), 78), SuiteApiResolver::<FactoryCodeBuilderOOMTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), 78), UniquePtrFactoryCodeBuilderOOMTestFactoryCodeBuilderBuildOOMTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FactoryCodeBuilderOOMTestFactoryCodeBuilderBuildOOMTest>, UniquePtrFactoryCodeBuilderOOMTestFactoryCodeBuilderBuildOOMTest>(TestFactoryImpl::<FactoryCodeBuilderOOMTestFactoryCodeBuilderBuildOOMTest>::new_factory_code_builder_oom_test_factory_code_builder_build_oom_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FactoryCodeBuilderOOMTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Factory_CodeBuilder_BuildOOM".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_type_id_factory_code_builder_oom_test(), SuiteApiResolver::<FactoryCodeBuilderOOMTest>::get_set_up_case_or_suite_factory_code_builder_oom_test(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), 78), SuiteApiResolver::<FactoryCodeBuilderOOMTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), 78), UniquePtrFactoryCodeBuilderOOMTestFactoryCodeBuilderBuildOOMTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFactoryCodeBuilderOOMTestFactoryCodeBuilderBuildOOMTest>(TestFactoryImpl::<FactoryCodeBuilderOOMTestFactoryCodeBuilderBuildOOMTest>::new_factory_code_builder_oom_test_factory_code_builder_build_oom_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -289,7 +289,7 @@ pub static FACTORY_CODE_BUILDER_OOM_TEST_FACTORY_CODE_BUILDER_BUILD_OOM_TEST_VTA
     rt::VTable<FactoryCodeBuilderOOMTestFactoryCodeBuilderBuildOOMTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FactoryCodeBuilderOOMTestFactoryCodeBuilderBuildOOMTestVtable {
         destroy: FactoryCodeBuilderOOMTestFactoryCodeBuilderBuildOOMTest::destroy,
         delete: |p0| unsafe {
@@ -323,7 +323,7 @@ impl FactoryCodeBuilderOOMTestFactoryCodeBuilderTryBuildOOMTest {
                     CodeKind::FOR_TESTING
                 )
             );
-            MaybeDirectHandle::<Code>::from_maybe_handle(CodeBuilder::try_build(t))
+            MaybeDirectHandle::from_maybe_handle(CodeBuilder::try_build(t))
         };
         check!(code.is_null(), c"code.is_null()");
         check!(
@@ -338,7 +338,7 @@ pub static FACTORY_CODE_BUILDER_OOM_TEST_FACTORY_CODE_BUILDER_TRY_BUILD_OOM_TEST
 
 pub unsafe fn start_factory_code_builder_oom_test_factory_code_builder_try_build_oom_test_test_info() {
     *FACTORY_CODE_BUILDER_OOM_TEST_FACTORY_CODE_BUILDER_TRY_BUILD_OOM_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FactoryCodeBuilderOOMTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Factory_CodeBuilder_TryBuildOOM".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 91)).0, get_type_id_factory_code_builder_oom_test(), SuiteApiResolver::<FactoryCodeBuilderOOMTest>::get_set_up_case_or_suite_factory_code_builder_oom_test(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), 91), SuiteApiResolver::<FactoryCodeBuilderOOMTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), 91), UniquePtrFactoryCodeBuilderOOMTestFactoryCodeBuilderTryBuildOOMTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FactoryCodeBuilderOOMTestFactoryCodeBuilderTryBuildOOMTest>, UniquePtrFactoryCodeBuilderOOMTestFactoryCodeBuilderTryBuildOOMTest>(TestFactoryImpl::<FactoryCodeBuilderOOMTestFactoryCodeBuilderTryBuildOOMTest>::new_factory_code_builder_oom_test_factory_code_builder_try_build_oom_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FactoryCodeBuilderOOMTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Factory_CodeBuilder_TryBuildOOM".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 91)).0, get_type_id_factory_code_builder_oom_test(), SuiteApiResolver::<FactoryCodeBuilderOOMTest>::get_set_up_case_or_suite_factory_code_builder_oom_test(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), 91), SuiteApiResolver::<FactoryCodeBuilderOOMTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/factory-unittest.cc".as_ptr(), 91), UniquePtrFactoryCodeBuilderOOMTestFactoryCodeBuilderTryBuildOOMTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFactoryCodeBuilderOOMTestFactoryCodeBuilderTryBuildOOMTest>(TestFactoryImpl::<FactoryCodeBuilderOOMTestFactoryCodeBuilderTryBuildOOMTest>::new_factory_code_builder_oom_test_factory_code_builder_try_build_oom_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -373,7 +373,7 @@ pub static FACTORY_CODE_BUILDER_OOM_TEST_FACTORY_CODE_BUILDER_TRY_BUILD_OOM_TEST
     rt::VTable<FactoryCodeBuilderOOMTestFactoryCodeBuilderTryBuildOOMTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FactoryCodeBuilderOOMTestFactoryCodeBuilderTryBuildOOMTestVtable {
         destroy: FactoryCodeBuilderOOMTestFactoryCodeBuilderTryBuildOOMTest::destroy,
         delete: |p0| unsafe {

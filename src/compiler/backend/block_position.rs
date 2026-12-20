@@ -4,6 +4,7 @@
 //
 // From src/compiler/backend/block-position.cc, src/compiler/backend/block-position.h
 
+use std::ptr;
 use crate::lib::set::SetRpoNumberAllocator;
 use crate::lib::tree::{__tree_const_iterator, __tree_node_2, ne_tree_const_iterator};
 use crate::lib::utility::pair;
@@ -39,10 +40,10 @@ impl BlockPositionNumberer {
         block: *const InstructionBlock,
         visited: *const SetRpoNumberAllocator,
     ) -> pair<*const InstructionBlock, usize> {
-        let mut best_succ: *const InstructionBlock = std::ptr::null::<InstructionBlock>();
+        let mut best_succ: *const InstructionBlock = ptr::null();
         let mut best_execution_count: usize = 0;
         if InstructionBlock::successor_count(block) == 1 {
-            let index = *ZoneVector::<RpoNumber>::index(InstructionBlock::successors(block), 0);
+            let index = *ZoneVector::index(InstructionBlock::successors(block), 0);
             if !SetRpoNumberAllocator::contains::<__tree_node_2<RpoNumber>, (), ()>(visited, &raw const index) {
                 best_succ = Self::instruction_block_at(this, index);
                 best_execution_count = InstructionBlock::pgo_execution_count(block);
@@ -50,7 +51,7 @@ impl BlockPositionNumberer {
             return pair::with_u1(best_succ, best_execution_count);
         }
         let range = InstructionBlock::successors(block);
-        for index in rt::values(ZoneVector::<RpoNumber>::begin(range), ZoneVector::<RpoNumber>::end(range)) {
+        for index in rt::values(ZoneVector::begin(range), ZoneVector::end(range)) {
             if SetRpoNumberAllocator::contains::<__tree_node_2<RpoNumber>, (), ()>(visited, &raw const index) {
                 continue;
             }
@@ -71,15 +72,13 @@ impl BlockPositionNumberer {
         this: *const Self,
         visited: *const SetRpoNumberAllocator,
     ) -> *const InstructionBlock {
-        let mut best_succ: *const InstructionBlock = std::ptr::null::<InstructionBlock>();
+        let mut best_succ: *const InstructionBlock = ptr::null();
         let mut best_execution_count: usize = 0;
         let mut begin = SetRpoNumberAllocator::begin_2(visited);
         let end = SetRpoNumberAllocator::end_2(visited);
-        while ne_tree_const_iterator::<RpoNumber, __tree_node_2<RpoNumber>>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             'next: {
-                let index = *__tree_const_iterator::<RpoNumber, *mut __tree_node_2<RpoNumber>>::deref::<RpoNumber>(
-                    &raw const begin,
-                );
+                let index = *__tree_const_iterator::deref::<RpoNumber>(&raw const begin);
                 let block = Self::instruction_block_at(this, index) as *const InstructionBlock;
                 let pair { first: succ, second: succ_count } = Self::get_best_successor(this, block, visited);
                 if succ.is_null() {
@@ -91,7 +90,7 @@ impl BlockPositionNumberer {
                     best_succ = succ;
                 }
             }
-            __tree_const_iterator::<RpoNumber, *mut __tree_node_2<RpoNumber>>::inc(&raw mut begin);
+            __tree_const_iterator::inc(&raw mut begin);
         }
         best_succ
     }
@@ -112,7 +111,7 @@ impl BlockPositionNumberer {
                 let v = index;
                 index += 1;
                 *IntVector::index_mut(ret, v) = InstructionBlock::rpo_number(next).to_int();
-                SetRpoNumberAllocator::insert_rpo_number(visited, &mut InstructionBlock::rpo_number(next));
+                SetRpoNumberAllocator::insert_move_4(visited, &mut InstructionBlock::rpo_number(next));
                 let result = Self::get_best_successor(this, next, visited);
                 next = result.first;
             }

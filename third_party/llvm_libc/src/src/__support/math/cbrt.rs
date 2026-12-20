@@ -11,7 +11,7 @@
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
     FPBits, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
 };
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_f64_with_a_f64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_f64_with_f64_with_2_args;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
     exact_add_fast2_sum, exact_mult, quick_mult,
 };
@@ -170,8 +170,8 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
     ));
     // Set a = (-1)^x_sign * 2^(x_e % 3) * (1.mantissa)
     let mut a_bits = x_bits.base.uintval() & 0x800F_FFFF_FFFF_FFFF;
-    a_bits |= ((shift_e + FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS as u32) as usize)
-        << FPLayoutIEEE754Binary64::FRACTION_LEN;
+    a_bits |= (shift_e.wrapping_add(FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS as u32) as usize)
+        .wrapping_shl(FPLayoutIEEE754Binary64::FRACTION_LEN as u32);
     let a = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
         f64,
         { FPType::IEEE754_Binary64 as i32 },
@@ -193,7 +193,7 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
     // Taylor polynomial of (1 + h)^(-1/3):
     //   (1 + h)^(-1/3) = 1 - h/3 + 2 h^2 / 9 - 14 h^3 / 81 + ...
     // e0 = -14 * h^2 / 81 + 2 * h / 9 - 1/3 - relative_error.
-    let e0 = polyeval_f64_with_a_f64(h0, (*ERR_COEFFS.p())[0], (*ERR_COEFFS.p())[1], (*ERR_COEFFS.p())[2]);
+    let e0 = polyeval_f64_with_f64_with_2_args(h0, (*ERR_COEFFS.p())[0], (*ERR_COEFFS.p())[1], (*ERR_COEFFS.p())[2]);
     let x0_h0 = x0 * h0;
     // x1 = x0 (1 - h0/3 + 2 h0^2 / 9 - 14 h0^3 / 81)
     // x1 approximate a^(-2/3) with relative errors bounded by:
@@ -208,7 +208,7 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
             .uintval()
             .wrapping_sub(0x3FF0_0000_0000_0000);
         // Adjust exponent and sign.
-        let r_bits = r_m.wrapping_add((out_e as usize) << FPLayoutIEEE754Binary64::FRACTION_LEN);
+        let r_bits = r_m.wrapping_add((out_e as usize).wrapping_shl(FPLayoutIEEE754Binary64::FRACTION_LEN as u32));
         FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
             f64,
             { FPType::IEEE754_Binary64 as i32 },
@@ -257,72 +257,96 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
     // Apply another Newton iteration with ~126-bit accuracy.
     let x2_f128 = quick_add_128(
         {
-            rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>(x2.hi));
+            rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>(x2.hi));
             *v
         },
         {
-            rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>(x2.lo));
+            rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>(x2.lo));
             *v
         },
     );
     // x2^3
-    let x2_3 = quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
-        &quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const x2_f128, &raw const x2_f128),
+    let x2_3 = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
+        &quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const x2_f128, &raw const x2_f128),
         &raw const x2_f128,
     );
     // a^2
     let a_sq_f128: DyadicFloat<128, 2> = {
         let mut t = rt::room!(DyadicFloat<128, 2>);
         let mut t_2 = rt::room!(DyadicFloat<128, 2>);
-        DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, a);
-        DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t_2, a);
-        quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw mut t, &raw mut t_2)
+        DyadicFloat::construct_from_value::<
+            _,
+            { BigInt::<128, 2>::WORD_COUNT },
+            { FPType::IEEE754_Binary64 as i32 },
+            usize,
+            { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS },
+            { FPLayoutIEEE754Binary64::FRACTION_LEN },
+            { BigInt::<128, 2>::WORD_COUNT },
+        >(&raw mut t, a);
+        DyadicFloat::construct_from_value::<
+            _,
+            { BigInt::<128, 2>::WORD_COUNT },
+            { FPType::IEEE754_Binary64 as i32 },
+            usize,
+            { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS },
+            { FPLayoutIEEE754Binary64::FRACTION_LEN },
+            { BigInt::<128, 2>::WORD_COUNT },
+        >(&raw mut t_2, a);
+        quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw mut t, &raw mut t_2)
     };
     // x2^3 * a^2
     let x2_3_a_sq =
-        quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const x2_3, &raw const a_sq_f128);
+        quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const x2_3, &raw const a_sq_f128);
     // h2 = x2^3 * a^2 - 1
     let h2_f128 = quick_add_128(x2_3_a_sq, {
-        rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>(-1.0));
+        rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>(-1.0));
         *v
     });
-    let h2 = DyadicFloat::<128, 2>::to_f64(&raw const h2_f128);
+    let h2 = DyadicFloat::to_value(&raw const h2_f128);
     // t2 = 1 - h2 / 3
     let t2 = quick_add_128(
         {
-            rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>(1.0));
+            rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>(1.0));
             *v
         },
         {
-            rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>(h2 * -0.3333333333333333));
+            rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>(h2 * -0.3333333333333333));
             *v
         },
     );
     // x3 = x2 * (1 - h2 / 3) ~ a^(-2/3)
-    let x3 = quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const x2_f128, &raw const t2);
+    let x3 = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const x2_f128, &raw const t2);
     // r3 = a * x3 ~ a * a^(-2/3) = a^(1/3)
     let mut r3: DyadicFloat<128, 2> = {
         let mut t = rt::room!(DyadicFloat<128, 2>);
-        DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, a);
-        quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw mut t, &raw const x3)
+        DyadicFloat::construct_from_value::<
+            _,
+            { BigInt::<128, 2>::WORD_COUNT },
+            { FPType::IEEE754_Binary64 as i32 },
+            usize,
+            { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS },
+            { FPLayoutIEEE754Binary64::FRACTION_LEN },
+            { BigInt::<128, 2>::WORD_COUNT },
+        >(&raw mut t, a);
+        quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw mut t, &raw const x3)
     };
     // Check for exact cases:
     let rounding_bits: BigInt<128, 2> = {
         rt::local!(
-            t = BigInt::<128, 2>::construct_from_v_u128(lit_u128(
+            t = BigInt::<128, 2>::construct_from_value_u128(lit_u128(
                 c"0x0000'0000'0000'03FF'FFFF'FFFF'FFFF'FFFF".as_ptr()
             ))
         );
-        bitand::<128, 2, { BigInt::<128, 2>::WORD_COUNT }>(&raw const r3.mantissa, t)
+        bitand::<_, _, { BigInt::<128, 2>::WORD_COUNT }>(&raw const r3.mantissa, t)
     };
-    let mut result = DyadicFloat::<128, 2>::to_f64(&raw const r3);
+    let mut result = DyadicFloat::to_value(&raw const r3);
     if {
         rt::local!(t, BigInt<128, 2>);
         rt::local!(t_2, BigInt<128, 2>);
-        BigInt::<128, 2>::construct_from_v_u128(t, lit_u128(c"0x0000'0000'0000'0000'0000'0000'0000'000F".as_ptr()));
+        BigInt::<128, 2>::construct_from_value_u128(t, lit_u128(c"0x0000'0000'0000'0000'0000'0000'0000'000F".as_ptr()));
         lt(&raw const rounding_bits, t)
-            || ge::<128, 2, { BigInt::<128, 2>::WORD_COUNT }>(&raw const rounding_bits, {
-                BigInt::<128, 2>::construct_from_v_u128(
+            || ge::<_, _, { BigInt::<128, 2>::WORD_COUNT }>(&raw const rounding_bits, {
+                BigInt::<128, 2>::construct_from_value_u128(
                     t_2,
                     lit_u128(c"0x0000'0000'0000'03FF'FFFF'FFFF'FFFF'FFF0".as_ptr()),
                 );
@@ -332,7 +356,7 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
         // Output is exact.
         {
             rt::local!(
-                t = BigInt::<128, 2>::construct_from_v_u128(lit_u128(
+                t = BigInt::<128, 2>::construct_from_value_u128(lit_u128(
                     c"0xFFFF'FFFF'FFFF'FFFF'FFFF'FFFF'FFFF'FFF0".as_ptr()
                 ))
             );
@@ -340,17 +364,17 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
         }
         if {
             rt::local!(
-                t = BigInt::<128, 2>::construct_from_v_u128(lit_u128(
+                t = BigInt::<128, 2>::construct_from_value_u128(lit_u128(
                     c"0x0000'0000'0000'03FF'FFFF'FFFF'FFFF'FFF0".as_ptr()
                 ))
             );
-            ge::<128, 2, { BigInt::<128, 2>::WORD_COUNT }>(&raw const rounding_bits, t)
+            ge::<_, _, { BigInt::<128, 2>::WORD_COUNT }>(&raw const rounding_bits, t)
         } {
             rt::local!(tmp, DyadicFloat<128, 2>);
             {
                 rt::local!(t, BigInt<128, 2>);
-                DyadicFloat::<128, 2>::construct_with_s(tmp, r3.sign, r3.exponent.wrapping_sub(123), *{
-                    BigInt::<128, 2>::construct_from_v_u128(
+                DyadicFloat::<128, 2>::construct_with_sign(tmp, r3.sign, r3.exponent.wrapping_sub(123), *{
+                    BigInt::<128, 2>::construct_from_value_u128(
                         t,
                         lit_u128(c"0x8000'0000'0000'0000'0000'0000'0000'0000".as_ptr()),
                     );
@@ -358,9 +382,9 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
                 });
             }
             let r4 = quick_add_128(r3, *tmp);
-            result = DyadicFloat::<128, 2>::to_f64(&raw const r4);
+            result = DyadicFloat::to_value(&raw const r4);
         } else {
-            result = DyadicFloat::<128, 2>::to_f64(&raw const r3);
+            result = DyadicFloat::to_value(&raw const r3);
         }
     }
     update_exponent(result)

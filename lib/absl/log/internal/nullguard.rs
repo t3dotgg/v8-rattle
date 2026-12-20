@@ -23,6 +23,7 @@
 //
 // From third_party/abseil-cpp/absl/log/internal/nullguard.h
 
+use std::marker::PhantomData;
 use crate::imports::k_char_null;
 use crate::lib::array::array;
 
@@ -30,7 +31,7 @@ use crate::lib::array::array;
 #[derive(Clone, Copy)]
 pub struct NullGuard<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> NullGuard<T> {

@@ -35,25 +35,22 @@ impl RoundingOptions {
         // .increment =
         CapiRoundingOptions {
             largest_unit: if (*this).largest_unit.base.base.base.base.base.has_value() {
-                UnitOption { ok: (*optional::<Unit>::value(&raw const (*this).largest_unit)).as_ffi(), is_ok: true }
+                UnitOption { ok: (*optional::value(&raw const (*this).largest_unit)).as_ffi(), is_ok: true }
             } else {
                 UnitOption { ok: 0, is_ok: false }
             },
             smallest_unit: if (*this).smallest_unit.base.base.base.base.base.has_value() {
-                UnitOption { ok: (*optional::<Unit>::value(&raw const (*this).smallest_unit)).as_ffi(), is_ok: true }
+                UnitOption { ok: (*optional::value(&raw const (*this).smallest_unit)).as_ffi(), is_ok: true }
             } else {
                 UnitOption { ok: 0, is_ok: false }
             },
             rounding_mode: if (*this).rounding_mode.base.base.base.base.base.has_value() {
-                RoundingModeOption {
-                    ok: (*optional::<RoundingMode>::value(&raw const (*this).rounding_mode)).as_ffi(),
-                    is_ok: true,
-                }
+                RoundingModeOption { ok: (*optional::value(&raw const (*this).rounding_mode)).as_ffi(), is_ok: true }
             } else {
                 RoundingModeOption { ok: 0, is_ok: false }
             },
             increment: if (*this).increment.base.base.base.base.base.has_value() {
-                OptionU32 { ok: *optional::<u32>::value(&raw const (*this).increment), is_ok: true }
+                OptionU32 { ok: *optional::value(&raw const (*this).increment), is_ok: true }
             } else {
                 OptionU32 { ok: 0, is_ok: false }
             },

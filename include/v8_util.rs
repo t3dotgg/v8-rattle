@@ -16,6 +16,8 @@ use crate::lib::memory::allocator;
 use crate::lib::tree::{__tree_iterator, __tree_node};
 use crate::lib::utility::pair;
 use crate::opaque::__value_type;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::copies::include::v8_util::{DefaultGlobalMapTraits, DefaultPersistentValueMapTraits};
 #[cfg(feature = "cctest")]
@@ -57,21 +59,19 @@ impl PersistentContainerCallbackType {
 #[derive(Clone, Copy)]
 pub struct StdMapTraits<K, V> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(K, V)>,
+    pub _of: PhantomData<(K, V)>,
 }
 
 impl<K: Copy, V: Copy> StdMapTraits<K, V> {
     #[inline]
-    pub unsafe fn empty(impl_: *mut map<K, usize, less<K>, allocator<pair<K, usize>>>) -> bool {
-        map::<K, usize, less<K>, allocator<pair<K, usize>>>::empty(impl_)
-    }
+    pub unsafe fn empty(impl_: *mut map<K, usize, less<K>, allocator<pair<K, usize>>>) -> bool { map::empty(impl_) }
 
     #[inline]
     pub unsafe fn swap(
         a: *mut map<K, usize, less<K>, allocator<pair<K, usize>>>,
         b: *mut map<K, usize, less<K>, allocator<pair<K, usize>>>,
     ) {
-        swap_map::<K>(a, b);
+        swap_map(a, b);
     }
 
     #[inline]
@@ -79,7 +79,7 @@ impl<K: Copy, V: Copy> StdMapTraits<K, V> {
         impl_: *mut map<K, usize, less<K>, allocator<pair<K, usize>>>,
     ) -> __map_iterator<__tree_iterator<__value_type<K, usize>, *mut __tree_node<__value_type<K, usize>, pair<K, usize>>>>
     {
-        map::<K, usize, less<K>, allocator<pair<K, usize>>>::begin_mut(impl_)
+        map::begin_mut(impl_)
     }
 
     #[inline]
@@ -87,7 +87,7 @@ impl<K: Copy, V: Copy> StdMapTraits<K, V> {
         impl_: *mut map<K, usize, less<K>, allocator<pair<K, usize>>>,
     ) -> __map_iterator<__tree_iterator<__value_type<K, usize>, *mut __tree_node<__value_type<K, usize>, pair<K, usize>>>>
     {
-        map::<K, usize, less<K>, allocator<pair<K, usize>>>::end_mut(impl_)
+        map::end_mut(impl_)
     }
 
     #[inline]
@@ -96,10 +96,7 @@ impl<K: Copy, V: Copy> StdMapTraits<K, V> {
             __tree_iterator<__value_type<K, usize>, *mut __tree_node<__value_type<K, usize>, pair<K, usize>>>,
         >,
     ) -> usize {
-        (*__map_iterator::<
-            __tree_iterator<__value_type<K, usize>, *mut __tree_node<__value_type<K, usize>, pair<K, usize>>>,
-        >::arrow(&raw const it))
-        .second
+        (*__map_iterator::arrow(&raw const it)).second
     }
 }
 
@@ -124,7 +121,7 @@ pub struct PersistentValueMapBase<K, V, Traits> {
     pub isolate: *mut Isolate,
     pub impl_: map<K, usize, less<K>, allocator<pair<K, usize>>>,
     pub label: *const i8,
-    pub _of: std::marker::PhantomData<(K, V, Traits)>,
+    pub _of: PhantomData<(K, V, Traits)>,
 }
 
 /// Helper class for GetReference/SetWithReference. Do not use outside
@@ -133,20 +130,20 @@ pub struct PersistentValueMapBase<K, V, Traits> {
 #[derive(Clone, Copy)]
 pub struct PersistentValueReference<Traits> {
     pub value: usize,
-    pub _of: std::marker::PhantomData<Traits>,
+    pub _of: PhantomData<Traits>,
 }
 
 impl<Traits: Copy> PersistentValueReference<Traits> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value: PERSISTENT_CONTAINER_NOT_FOUND, _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { value: PERSISTENT_CONTAINER_NOT_FOUND, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn new_local(self, isolate: *mut Isolate) -> Local<Object> {
-        Local::<Object>::make_ptr(isolate, ValueHelper::slot_as_value::<Object>(self.value as *mut usize))
+        Local::make_ptr(isolate, ValueHelper::slot_as_value::<Object>(self.value as *mut usize))
     }
 
     #[inline]
-    pub unsafe fn with_value(value: usize) -> Self { Self { value, _of: std::marker::PhantomData } }
+    pub unsafe fn with_value(value: usize) -> Self { Self { value, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, value: usize) { (*this).value = value; }
@@ -183,7 +180,7 @@ impl<Traits: Copy> PersistentValueMapBase<i32, Object, Traits> {
         {
             rt::temp!(t, Global<Object>);
             Self::release::<N, T, U>(t.p(), StdMapTraits::<i32, Object>::remove(&raw mut (*this).impl_, key));
-            Global::<Object>::pass(ret, t.live());
+            Global::pass(ret, t.live());
         }
     }
 
@@ -202,7 +199,7 @@ impl<Traits: Copy> PersistentValueMapBase<i32, Object, Traits> {
             rt::object!(impl_ = MapUsizeI32::construct());
             StdMapTraits::<i32, Object>::swap(&raw mut (*this).impl_, impl_);
             let mut i = StdMapTraits::<i32, Object>::begin(impl_);
-            while ne::<i32, usize, TreeNodeUsizeI32>(i, StdMapTraits::<i32, Object>::end(impl_)) {
+            while ne(i, StdMapTraits::<i32, Object>::end(impl_)) {
                 {
                     rt::temp!(t, Global<Object>);
                     rt::temp!(t_2, Global<Object>);
@@ -234,7 +231,7 @@ impl<Traits: Copy> PersistentValueMapBase<i32, Object, Traits> {
     #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn get_reference(this: *mut Self, key: i32) -> PersistentValueReference<Traits> {
-        PersistentValueReference::<Traits>::with_value(StdMapTraits::<i32, Object>::get(&raw mut (*this).impl_, key))
+        PersistentValueReference::with_value(StdMapTraits::<i32, Object>::get(&raw mut (*this).impl_, key))
     }
 
     #[cfg(feature = "cctest")]
@@ -262,7 +259,7 @@ impl<Traits: Copy> PersistentValueMapBase<i32, Object, Traits> {
         rt::scoped!(Global<Object>, p = Global::<Object>::new());
         *IndirectHandleBase::slot_mut(&raw mut p.base.base) =
             StdMapTraits::<i32, Object>::remove(&raw mut (*this).impl_, *key) as *mut usize;
-        PersistentBase::<Object>::reset(&raw mut p.base);
+        PersistentBase::reset(&raw mut p.base);
     }
 }
 
@@ -270,8 +267,8 @@ impl<K: Copy, V: Copy, Traits: Copy> PersistentValueMapBase<K, V, Traits> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate = isolate;
-        map::<K, usize, less<K>, allocator<pair<K, usize>>>::construct(&raw mut (*this).impl_);
-        (*this).label = std::ptr::null::<i8>();
+        map::construct(&raw mut (*this).impl_);
+        (*this).label = ptr::null();
     }
 
     #[inline]
@@ -301,18 +298,18 @@ impl<K: Copy, V: Copy, Traits: Copy> PersistentValueMapBase<K, V, Traits> {
         rt::scoped!(Global<V>, p = Global::<V>::new());
         *IndirectHandleBase::slot_mut(&raw mut p.base.base) = v as *mut usize;
         if !matches!(PersistentContainerCallbackType::from_raw(N), PersistentContainerCallbackType::NotWeak)
-            && PersistentBase::<V>::is_weak(&raw const p.base)
+            && PersistentBase::is_weak(&raw const p.base)
         {
             <Traits as DisposeCallbackData<T>>::dispose_callback_data(
                 <PersistentBase<V> as ClearWeak<T, U>>::clear_weak(&raw mut p.base),
             );
         }
-        Global::<V>::pass(ret, &raw mut p);
+        Global::pass(ret, &raw mut p);
     }
 
     #[inline]
     pub unsafe fn annotate_strong_retainer(this: *mut Self, persistent: *mut Global<V>) {
-        PersistentBase::<V>::annotate_strong_retainer(persistent as *mut PersistentBase<V>, (*this).label);
+        PersistentBase::annotate_strong_retainer(persistent as *mut PersistentBase<V>, (*this).label);
     }
 }
 
@@ -332,7 +329,7 @@ pub trait DisposeCallbackData<T>: Sized {
 #[derive(Clone, Copy)]
 pub struct GlobalValueMap<Traits> {
     pub base: PersistentValueMapBase<i32, Object, Traits>,
-    pub _of: std::marker::PhantomData<Traits>,
+    pub _of: PhantomData<Traits>,
 }
 
 impl<Traits: Copy> GlobalValueMap<Traits> {
@@ -350,10 +347,7 @@ impl<Traits: Copy> GlobalValueMap<Traits> {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        PersistentValueMapBase::<i32, Object, Traits>::construct(
-            this as *mut PersistentValueMapBase<i32, Object, Traits>,
-            isolate,
-        );
+        PersistentValueMapBase::construct(this as *mut PersistentValueMapBase<i32, Object, Traits>, isolate);
     }
 
     /// Put value into map. Depending on Traits::kIsWeak, the value will be held
@@ -366,10 +360,8 @@ impl<Traits: Copy> GlobalValueMap<Traits> {
     {
         rt::scoped!(
             Global<Object>,
-            persistent = Global::<Object>::with_isolate(
-                PersistentValueMapBase::<i32, Object, Traits>::isolate(
-                    this as *mut PersistentValueMapBase<i32, Object, Traits>
-                ),
+            persistent = Global::with_isolate(
+                PersistentValueMapBase::isolate(this as *mut PersistentValueMapBase<i32, Object, Traits>),
                 value
             )
         );
@@ -388,10 +380,7 @@ impl<Traits: Copy> GlobalValueMap<Traits> {
     ) where
         Self: SetUnique,
     {
-        PersistentValueReference::<Traits>::assign(
-            reference,
-            PersistentValueMapBase::<i32, Object, Traits>::leak(value),
-        );
+        PersistentValueReference::assign(reference, PersistentValueMapBase::<i32, Object, Traits>::leak(value));
         <Self as SetUnique>::set_unique(ret, this, key, value);
     }
 }
@@ -401,6 +390,6 @@ pub trait SetUnique: Sized {
 }
 
 #[cfg(feature = "cctest")]
-rt::forward!(GlobalValueMap<PhantomStdMapTraits> as SetUnique: set_unique(ret: *mut Global<Object>, this: *mut Self, key: *const i32, persistent: *mut Global<Object>) = GlobalValueMap::<PhantomStdMapTraits>::set_unique);
+rt::forward!(GlobalValueMap<PhantomStdMapTraits> as SetUnique: set_unique(ret: *mut Global<Object>, this: *mut Self, key: *const i32, persistent: *mut Global<Object>) = Self::set_unique);
 #[cfg(feature = "cctest")]
-rt::forward!(GlobalValueMap<DefaultGlobalMapTraits> as SetUnique: set_unique(ret: *mut Global<Object>, this: *mut Self, key: *const i32, persistent: *mut Global<Object>) = GlobalValueMap::<DefaultGlobalMapTraits>::set_unique);
+rt::forward!(GlobalValueMap<DefaultGlobalMapTraits> as SetUnique: set_unique(ret: *mut Global<Object>, this: *mut Self, key: *const i32, persistent: *mut Global<Object>) = Self::set_unique);

@@ -4,14 +4,15 @@
 //
 // From src/maglev/maglev-range-verification.cc, src/maglev/maglev-range-verification.h
 
-use crate::include::v8_maybe::Destroy;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::logging::check;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
-use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::maglev::maglev_graph_processor::{BlockProcessResult, ProcessNodeBase, ProcessResult, ProcessingState};
 use crate::src::maglev::maglev_ir::{AssertRangeFloat64, AssertRangeInt32, NodeBase, ValueNode, is_constant_node};
+use crate::src::maglev::maglev_range::Range;
 use crate::src::maglev::maglev_range_analysis::NodeRanges;
 use crate::src::maglev::maglev_reducer::{BasicBlockPosition, MaglevReducerMaglevRangeVerificationProcessor};
 
@@ -29,7 +30,7 @@ impl MaglevRangeVerificationProcessor {
     }
 }
 
-rt::forward!(MaglevRangeVerificationProcessor as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(MaglevRangeVerificationProcessor as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl MaglevRangeVerificationProcessor {
     #[inline]
@@ -46,7 +47,7 @@ impl MaglevRangeVerificationProcessor {
             &raw mut (*this).reducer,
             this,
             graph,
-            std::ptr::null_mut::<MaglevCompilationUnit>(),
+            ptr::null_mut(),
         );
         (*this).ranges = ranges;
     }
@@ -98,15 +99,23 @@ impl MaglevRangeVerificationProcessor {
         }
         if ValueNode::is_int32(node) {
             check!(range.is_int32(), c"range.IsInt32()");
-            MaglevReducerMaglevRangeVerificationProcessor::add_new_node_no_input_conversion_range::<
+            MaglevReducerMaglevRangeVerificationProcessor::add_new_node_no_input_conversion_4::<
                 AssertRangeInt32,
+                *mut Range,
+                _,
+                0,
                 { NodeBase::OPCODE_OF_ASSERT_RANGE_INT32 as u16 },
+                NodeBase,
             >(&raw mut (*this).reducer, initializer_list::of(&[node]), &raw mut range);
         }
         if ValueNode::is_float64(node) {
-            MaglevReducerMaglevRangeVerificationProcessor::add_new_node_no_input_conversion_range::<
+            MaglevReducerMaglevRangeVerificationProcessor::add_new_node_no_input_conversion_4::<
                 AssertRangeFloat64,
+                *mut Range,
+                _,
+                0,
                 { NodeBase::OPCODE_OF_ASSERT_RANGE_FLOAT64 as u16 },
+                NodeBase,
             >(&raw mut (*this).reducer, initializer_list::of(&[node]), &raw mut range);
         }
         // TODO(victorgomes): Add a range verification when a range is narrowed after

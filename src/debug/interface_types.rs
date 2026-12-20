@@ -4,6 +4,7 @@
 //
 // From src/debug/interface-types.h
 
+use std::ptr;
 use crate::include::cppgc::garbage_collected::GarbageCollectedMixin;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_isolate::Isolate;
@@ -123,6 +124,7 @@ impl ConsoleCallArguments {
         if i < 0 || (*this).length <= i {
             return Local::from_local_primitive(undefined(Self::get_isolate(this)));
         }
+        rt::dcheck!(!(*this).values.is_null());
         Local::from_slot((*this).values.offset(i as isize))
     }
 
@@ -142,7 +144,7 @@ impl ConsoleContext {
     pub unsafe fn with_id(id: i32, name: Local<String>) -> Self { Self { id, name } }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { id: 0, name: Local::<String>::new() } }
+    pub unsafe fn new() -> Self { Self { id: 0, name: Local::new() } }
 
     #[inline]
     pub unsafe fn id(self) -> i32 { self.id }
@@ -369,7 +371,7 @@ pub struct ConsoleDelegateVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static CONSOLE_DELEGATE_VTABLE: rt::Const<(rt::VTable<ConsoleDelegateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConsoleDelegateVtable {
         trace: ConsoleDelegate::trace,
         debug: ConsoleDelegate::debug,

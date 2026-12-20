@@ -20,7 +20,7 @@ pub struct TurbofanTypeLowBits {
 
 impl TurbofanTypeLowBits {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 }
 
 #[repr(C)]
@@ -31,7 +31,7 @@ pub struct TurbofanTypeHighBits {
 
 impl TurbofanTypeHighBits {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 }
 
 #[repr(C)]
@@ -114,12 +114,12 @@ impl TurbofanBitsetType {
 impl TurbofanUnionType {
     #[inline]
     pub unsafe fn set_type1(this: *mut Self, value: Tagged<TurbofanType>, mode: WriteBarrierMode) {
-        <TaggedMember<TurbofanType>>::store(&raw mut (*this).type1, &raw mut (*this).base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).type1, &raw mut (*this).base.base, value, mode);
     }
 
     #[inline]
     pub unsafe fn set_type2(this: *mut Self, value: Tagged<TurbofanType>, mode: WriteBarrierMode) {
-        <TaggedMember<TurbofanType>>::store(&raw mut (*this).type2, &raw mut (*this).base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).type2, &raw mut (*this).base.base, value, mode);
     }
 }
 

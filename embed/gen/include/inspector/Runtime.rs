@@ -28,7 +28,7 @@ unsafe extern "C" fn exported_vtable_delete(p0: *mut Exported) {
 
 pub static EXPORTED_VTABLE: rt::Const<(rt::VTable<ExportedVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExportedVtable {
         append_serialized: exported_vtable_append_serialized,
         destroy: exported_vtable_destroy,
@@ -60,7 +60,7 @@ unsafe extern "C" fn remote_object_vtable_delete(p0: *mut RemoteObject) {
 
 pub static REMOTE_OBJECT_VTABLE: rt::Const<(rt::VTable<RemoteObjectVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RemoteObjectVtable {
         append_serialized: remote_object_vtable_append_serialized,
         destroy: remote_object_vtable_destroy,
@@ -89,7 +89,7 @@ unsafe extern "C" fn stack_trace_vtable_delete(p0: *mut StackTrace) {
 
 pub static STACK_TRACE_VTABLE: rt::Const<(rt::VTable<StackTraceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StackTraceVtable {
         append_serialized: stack_trace_vtable_append_serialized,
         destroy: stack_trace_vtable_destroy,
@@ -121,7 +121,7 @@ unsafe extern "C" fn stack_trace_id_vtable_delete(p0: *mut StackTraceId) {
 
 pub static STACK_TRACE_ID_VTABLE: rt::Const<(rt::VTable<StackTraceIdVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StackTraceIdVtable {
         append_serialized: stack_trace_id_vtable_append_serialized,
         destroy: stack_trace_id_vtable_destroy,

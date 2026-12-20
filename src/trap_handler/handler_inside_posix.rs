@@ -4,6 +4,7 @@
 //
 // From src/trap-handler/handler-inside-posix.cc, src/trap-handler/handler-inside-posix.h
 
+use std::ptr;
 use crate::imports::{pthread_sigmask, raise, sigaddset, sigemptyset};
 use crate::lib::atomic::{__atomic_base, __cxx_atomic_base_impl};
 use crate::lib::x86_64_linux_gnu::bits::siginfo_consts::{SI_ASYNCIO, SI_MESGQ, SI_QUEUE, SI_TIMER, SI_USER};
@@ -69,9 +70,7 @@ impl UnmaskOobSignalScope {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        pthread_sigmask(2, &raw const (*this).old_mask, std::ptr::null_mut::<__sigset_t>());
-    }
+    pub unsafe fn destroy(this: *mut Self) { pthread_sigmask(2, &raw const (*this).old_mask, ptr::null_mut()); }
 }
 
 impl rt::Destroy for UnmaskOobSignalScope {

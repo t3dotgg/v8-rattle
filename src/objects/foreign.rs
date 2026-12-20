@@ -77,7 +77,7 @@ impl TrustedForeign {
     /// [foreign_address]: field containing the address of a C object.
     #[inline]
     pub unsafe fn foreign_address(this: *const Self) -> usize {
-        UnalignedValueMember::<usize, 8>::value(&raw const (*this).foreign_address)
+        UnalignedValueMember::value(&raw const (*this).foreign_address)
     }
 
     #[inline]

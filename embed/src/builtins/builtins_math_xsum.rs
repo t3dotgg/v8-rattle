@@ -42,15 +42,15 @@ impl Xsum {
         // so that the loop can handle groups of 4 starting from 63.
         const { assert!(Self::SCHUNKS == 67, "Logic assumes kSchunks is 67") };
         'once: {
-            if *array::<isize, 67>::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
+            if *array::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
                 break 'once;
             }
             u = u.wrapping_sub(1);
-            if *array::<isize, 67>::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
+            if *array::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
                 break 'once;
             }
             u = u.wrapping_sub(1);
-            if *array::<isize, 67>::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
+            if *array::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
                 break 'once;
             }
             u = u.wrapping_sub(1);
@@ -59,10 +59,10 @@ impl Xsum {
             // Search downwards in groups of 4.
             while u >= 0 {
                 // Here, u should be a multiple of 4 minus one, and at least 3.
-                if (*array::<isize, 67>::index_mut(&raw mut (*this).chunk, u as usize)
-                    | *array::<isize, 67>::index_mut(&raw mut (*this).chunk, (u - 1) as usize)
-                    | *array::<isize, 67>::index_mut(&raw mut (*this).chunk, (u - 2) as usize)
-                    | *array::<isize, 67>::index_mut(&raw mut (*this).chunk, (u - 3) as usize))
+                if (*array::index_mut(&raw mut (*this).chunk, u as usize)
+                    | *array::index_mut(&raw mut (*this).chunk, (u - 1) as usize)
+                    | *array::index_mut(&raw mut (*this).chunk, (u - 2) as usize)
+                    | *array::index_mut(&raw mut (*this).chunk, (u - 3) as usize))
                     != 0
                 {
                     break;
@@ -74,15 +74,15 @@ impl Xsum {
                 (*this).adds_until_propagate = Self::SMALL_CARRY_TERMS - 1;
                 return 0;
             }
-            if *array::<isize, 67>::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
+            if *array::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
                 break 'once;
             }
             u -= 1;
-            if *array::<isize, 67>::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
+            if *array::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
                 break 'once;
             }
             u = u.wrapping_sub(1);
-            if *array::<isize, 67>::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
+            if *array::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
                 break 'once;
             }
             u = u.wrapping_sub(1);
@@ -93,10 +93,10 @@ impl Xsum {
         // Quickly skip over unused low-order chunks.
         let limit = u.wrapping_sub(3);
         while i <= limit {
-            if (*array::<isize, 67>::index_mut(&raw mut (*this).chunk, i as usize)
-                | *array::<isize, 67>::index_mut(&raw mut (*this).chunk, i.wrapping_add(1) as usize)
-                | *array::<isize, 67>::index_mut(&raw mut (*this).chunk, i.wrapping_add(2) as usize)
-                | *array::<isize, 67>::index_mut(&raw mut (*this).chunk, i.wrapping_add(3) as usize))
+            if (*array::index_mut(&raw mut (*this).chunk, i as usize)
+                | *array::index_mut(&raw mut (*this).chunk, i.wrapping_add(1) as usize)
+                | *array::index_mut(&raw mut (*this).chunk, i.wrapping_add(2) as usize)
+                | *array::index_mut(&raw mut (*this).chunk, i.wrapping_add(3) as usize))
                 != 0
             {
                 break;
@@ -106,18 +106,18 @@ impl Xsum {
         let mut uix: i32 = -1; // Index of uppermost non-zero chunk found so far.
         'outer: loop {
             'next: {
-                let mut c = *array::<isize, 67>::index_mut(&raw mut (*this).chunk, i as usize);
+                let mut c = *array::index_mut(&raw mut (*this).chunk, i as usize);
                 if c == 0 {
                     i = i.wrapping_add(1);
                     // Find the next non-zero chunk.
                     // We know u is the upper bound, but it might have changed to 0.
-                    while i <= u && *array::<isize, 67>::index_mut(&raw mut (*this).chunk, i as usize) == 0 {
+                    while i <= u && *array::index_mut(&raw mut (*this).chunk, i as usize) == 0 {
                         i = i.wrapping_add(1);
                     }
                     if i > u {
                         break 'outer;
                     }
-                    c = *array::<isize, 67>::index_mut(&raw mut (*this).chunk, i as usize);
+                    c = *array::index_mut(&raw mut (*this).chunk, i as usize);
                 }
                 let chigh = c >> Self::LOW_MANTISSA_BITS;
                 if chigh == 0 {
@@ -137,12 +137,12 @@ impl Xsum {
                 if clow != 0 {
                     uix = i;
                 }
-                *array::<isize, 67>::index_mut(&raw mut (*this).chunk, i as usize) = clow;
+                *array::index_mut(&raw mut (*this).chunk, i as usize) = clow;
                 if i.wrapping_add(1) >= Self::SCHUNKS {
                     Self::add_inf_nan(this, (Self::EXP_MASK << Self::MANTISSA_BITS) | Self::MANTISSA_MASK);
                     u = i;
                 } else {
-                    let p = array::<isize, 67>::index_mut(&raw mut (*this).chunk, i.wrapping_add(1) as usize);
+                    let p = array::index_mut(&raw mut (*this).chunk, i.wrapping_add(1) as usize);
                     *p = (*p).wrapping_add(chigh);
                 }
                 i = i.wrapping_add(1);
@@ -157,10 +157,10 @@ impl Xsum {
         }
         // While the uppermost chunk is negative, with value -1, combine it with
         // the chunk below.
-        while *array::<isize, 67>::index_mut(&raw mut (*this).chunk, uix as usize) == -1 && uix > 0 {
-            let p = array::<isize, 67>::index_mut(&raw mut (*this).chunk, (uix - 1) as usize);
+        while *array::index_mut(&raw mut (*this).chunk, uix as usize) == -1 && uix > 0 {
+            let p = array::index_mut(&raw mut (*this).chunk, (uix - 1) as usize);
             *p = (*p).wrapping_add(-1 * (1 << Self::LOW_MANTISSA_BITS));
-            *array::<isize, 67>::index_mut(&raw mut (*this).chunk, uix as usize) = 0;
+            *array::index_mut(&raw mut (*this).chunk, uix as usize) = 0;
             uix -= 1;
         }
         (*this).adds_until_propagate = Self::SMALL_CARRY_TERMS - 1;

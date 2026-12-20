@@ -14,15 +14,12 @@
 //
 // From third_party/abseil-cpp/absl/random/gaussian_distribution.h
 
-use crate::imports::{exp, log_with_x, zg_};
+use crate::imports::{exp, log_with_f64, zg_};
 use crate::lib::absl::random::internal::fast_uniform_bits::FastUniformBits;
 use crate::lib::absl::random::internal::generate_real::{
     generate_real_from_bits_generate_positive_tag_f64_no_include_zero, generate_real_from_bits_generate_signed_tag,
 };
 use crate::lib::math::abs_f64;
-use crate::test_::unittests::copies::lib::absl::random::internal::fast_uniform_bits::{
-    GENERATE_ITERS, GENERATE_MIN, GENERATE_SHIFT,
-};
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 
 /// absl::gaussian_distribution_base implements the underlying ziggurat algorithm
@@ -98,10 +95,7 @@ impl<RealType: Copy> gaussian_distribution_param_type<RealType> {
 impl<RealType: Copy> gaussian_distribution<RealType> {
     #[inline]
     pub unsafe fn new(mean: RealType, stddev: RealType) -> Self {
-        Self {
-            base: rt::room!(gaussian_distribution_base),
-            param: gaussian_distribution_param_type::<RealType>::new(mean, stddev),
-        }
+        Self { base: rt::room!(gaussian_distribution_base), param: gaussian_distribution_param_type::new(mean, stddev) }
     }
 
     /// Generating functions
@@ -124,7 +118,7 @@ pub trait Call<RealType>: Sized {
 }
 
 impl gaussian_distribution<f64> {
-    pub unsafe fn call_with_p(
+    pub unsafe fn call_with_param_type(
         this: *mut Self,
         g: *mut FuzzingMockStream,
         p: gaussian_distribution_param_type<f64>,
@@ -134,7 +128,7 @@ impl gaussian_distribution<f64> {
 }
 
 impl gaussian_distribution<f32> {
-    pub unsafe fn call_with_p(
+    pub unsafe fn call_with_param_type(
         this: *mut Self,
         g: *mut FuzzingMockStream,
         p: gaussian_distribution_param_type<f32>,
@@ -143,8 +137,8 @@ impl gaussian_distribution<f32> {
     }
 }
 
-rt::forward!(gaussian_distribution<f64> as Call<f64>: call(this: *mut Self, g: *mut FuzzingMockStream, p: gaussian_distribution_param_type<f64>) -> f64 = gaussian_distribution::<f64>::call_with_p);
-rt::forward!(gaussian_distribution<f32> as Call<f32>: call(this: *mut Self, g: *mut FuzzingMockStream, p: gaussian_distribution_param_type<f32>) -> f32 = gaussian_distribution::<f32>::call_with_p);
+rt::forward!(gaussian_distribution<f64> as Call<f64>: call(this: *mut Self, g: *mut FuzzingMockStream, p: gaussian_distribution_param_type<f64>) -> f64 = Self::call_with_param_type);
+rt::forward!(gaussian_distribution<f32> as Call<f32>: call(this: *mut Self, g: *mut FuzzingMockStream, p: gaussian_distribution_param_type<f32>) -> f32 = Self::call_with_param_type);
 
 impl gaussian_distribution_base {
     #[inline]
@@ -155,22 +149,12 @@ impl gaussian_distribution_base {
         loop {
             // R_INV = 1/r, U(0, 1)
             x = Self::R_INV
-                * log_with_x(generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                    FastUniformBits::<usize>::call::<
-                        FuzzingMockStream,
-                        { GENERATE_MIN },
-                        { GENERATE_ITERS },
-                        { GENERATE_SHIFT },
-                    >(&raw mut (*this).fast_u64, g),
+                * log_with_f64(generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
+                    FastUniformBits::call(&raw mut (*this).fast_u64, g),
                     0,
                 ));
-            y = -log_with_x(generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<
-                    FuzzingMockStream,
-                    { GENERATE_MIN },
-                    { GENERATE_ITERS },
-                    { GENERATE_SHIFT },
-                >(&raw mut (*this).fast_u64, g),
+            y = -log_with_f64(generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
+                FastUniformBits::call(&raw mut (*this).fast_u64, g),
                 0,
             ));
             if !(y + y < x * x) {
@@ -189,12 +173,7 @@ impl gaussian_distribution_base {
             // These bits are unused when the generated double is > 1/2^5.
             // This may introduce some bias from the duplicated low bits of small
             // values (those smaller than 1/2^5, which all end up on the left tail).
-            let bits = FastUniformBits::<usize>::call::<
-                FuzzingMockStream,
-                { GENERATE_MIN },
-                { GENERATE_ITERS },
-                { GENERATE_SHIFT },
-            >(&raw mut (*this).fast_u64, g);
+            let bits = FastUniformBits::call(&raw mut (*this).fast_u64, g);
             let i = (bits & Self::MASK) as i32; // pick a random strip
             let j = generate_real_from_bits_generate_signed_tag(bits, 0); // U(-1, 1)
             let x = j * *(&raw const (*zg_.p()).x as *const f64).offset(i as isize);
@@ -211,12 +190,7 @@ impl gaussian_distribution_base {
             }
             // i > 0: Wedge samples using precomputed values.
             let v = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<
-                    FuzzingMockStream,
-                    { GENERATE_MIN },
-                    { GENERATE_ITERS },
-                    { GENERATE_SHIFT },
-                >(&raw mut (*this).fast_u64, g),
+                FastUniformBits::call(&raw mut (*this).fast_u64, g),
                 0,
             ); // U(0, 1)
             if *(&raw const (*zg_.p()).f as *const f64).offset((i + 1) as isize)

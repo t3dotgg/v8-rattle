@@ -9,6 +9,7 @@
 //
 // From third_party/libc++/src/include/__ios/fpos.h, third_party/libc++/src/include/ios
 
+use std::ptr;
 use crate::imports::{basic_ios_vtable, clear, dispose_48, getloc, init_with_sb, ios_base_vtable};
 use crate::lib::locale_dir::{ctype, locale, use_facet_ctype};
 use crate::lib::ostream::ostream;
@@ -16,7 +17,6 @@ use crate::lib::streambuf::streambuf;
 use crate::lib::string::CharTraitsI8;
 use crate::lib::utility::__private_constructor_tag;
 use crate::lib::x86_64_linux_gnu::bits::types::mbstate_t::__mbstate_t;
-use crate::opaque::locale_imp;
 #[cfg(feature = "benchmarks")]
 use crate::imports::dispose_49;
 
@@ -138,7 +138,7 @@ impl ios_base {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         (*this).vptr = (ios_base_vtable.p() as *const usize).add(2) as *const rt::Table;
-        (*this).__loc = locale::new(rt::zeroed!(__private_constructor_tag), std::ptr::null_mut::<locale_imp>());
+        (*this).__loc = locale::new(rt::zeroed!(__private_constructor_tag), ptr::null_mut());
         // Purposefully does no initialization
         //
         // Except for the locale, this is a sentinel to avoid destroying
@@ -335,7 +335,7 @@ impl ios {
     #[inline]
     pub unsafe fn init(this: *mut Self, __sb: *mut streambuf) {
         init_with_sb(this as *mut ios_base, __sb as *mut rt::c_void);
-        (*this).__tie = std::ptr::null_mut::<ostream>();
+        (*this).__tie = ptr::null_mut();
         FillHelper::__init(&raw mut (*this).__fill);
     }
 

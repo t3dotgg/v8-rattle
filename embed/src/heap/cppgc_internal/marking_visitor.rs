@@ -153,7 +153,7 @@ unsafe extern "C" fn marking_visitor_base_vtable_visit_multiple_compressed_membe
 pub static MARKING_VISITOR_BASE_VTABLE: rt::Const<(rt::VTable<MarkingVisitorBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MarkingVisitorBaseVtable {
             destroy: marking_visitor_base_vtable_destroy,
             delete: marking_visitor_base_vtable_delete,
@@ -317,7 +317,7 @@ unsafe extern "C" fn mutator_marking_visitor_vtable_visit_multiple_compressed_me
 pub static MUTATOR_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<MutatorMarkingVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MutatorMarkingVisitorVtable {
             destroy: mutator_marking_visitor_vtable_destroy,
             delete: mutator_marking_visitor_vtable_delete,
@@ -481,7 +481,7 @@ unsafe extern "C" fn concurrent_marking_visitor_vtable_visit_multiple_compressed
 pub static CONCURRENT_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<ConcurrentMarkingVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentMarkingVisitorVtable {
             destroy: concurrent_marking_visitor_vtable_destroy,
             delete: concurrent_marking_visitor_vtable_delete,
@@ -547,7 +547,7 @@ unsafe extern "C" fn root_marking_visitor_vtable_visit_weak_root(
 pub static ROOT_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<RootMarkingVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RootMarkingVisitorVtable {
             destroy: root_marking_visitor_vtable_destroy,
             delete: root_marking_visitor_vtable_delete,
@@ -669,7 +669,7 @@ impl ConcurrentMarkingVisitor {
         callback: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
         deferred_size: usize,
     ) -> bool {
-        WorklistLocal::<ConcurrentMarkingBailoutItem, 64>::push(
+        WorklistLocal::push(
             BasicMarkingState::concurrent_marking_bailout_worklist((*this).base.marking_state),
             ConcurrentMarkingBailoutItem { parameter, callback, bailedout_size: deferred_size },
         );

@@ -4,6 +4,7 @@
 //
 // From src/base/sanitizer/lsan-virtual-address-space.cc, src/base/sanitizer/lsan-virtual-address-space.h
 
+use std::ptr;
 use crate::include::v8_platform::{PagePermissions, SharedMemoryHandle, VirtualAddressSpace};
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::optional::{NULLOPT, PlatformSharedMemoryHandle, optional};
@@ -20,12 +21,9 @@ pub struct LsanVirtualAddressSpace {
 }
 
 impl LsanVirtualAddressSpace {
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<VirtualAddressSpace, default_delete<VirtualAddressSpace>>::destroy::<(), (), ()>(
-            &raw mut (*this).vas,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).vas);
         VirtualAddressSpace::destroy(this as *mut VirtualAddressSpace);
     }
 
@@ -130,7 +128,7 @@ pub struct LsanVirtualAddressSpaceVtable {
 pub static LSAN_VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<LsanVirtualAddressSpaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LsanVirtualAddressSpaceVtable {
             destroy: LsanVirtualAddressSpace::destroy,
             delete: |p0| unsafe {
@@ -195,7 +193,8 @@ impl LsanVirtualAddressSpace {
             VirtualAddressSpace::max_page_permissions(vas.arrow()),
         );
         (*this).base.vptr = rt::table!(LSAN_VIRTUAL_ADDRESS_SPACE_VTABLE);
-        (*this).vas = unique_ptr::<VirtualAddressSpace, default_delete<VirtualAddressSpace>>::new_move(&raw mut vas);
+        (*this).vas = unique_ptr::new_move(&raw mut vas);
+        // DCHECK_NOT_NULL(vas);
     }
 
     #[cfg(not(feature = "libv8.so"))]

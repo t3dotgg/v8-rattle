@@ -5,7 +5,6 @@
 // From src/baseline/baseline-compiler.cc
 
 use crate::builtin_definitions::builtin;
-use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
 use crate::src::baseline::baseline_compiler;
 use crate::src::baseline::baseline_assembler::BaselineAssembler;
@@ -32,8 +31,9 @@ use crate::src::baseline::baseline_compiler::{
     VisitBitwiseXorSmiClosure, VisitDivClosure, VisitDivSmiClosure, VisitModClosure, VisitModSmiClosure,
     VisitMulClosure, VisitMulSmiClosure, VisitShiftLeftClosure, VisitShiftLeftSmiClosure, VisitShiftRightClosure,
     VisitShiftRightLogicalClosure, VisitShiftRightLogicalSmiClosure, VisitShiftRightSmiClosure, VisitSubClosure,
-    VisitSubSmiClosure, check_args_baseline_assembler_2, check_setting_doesnt_clobber_2,
-    check_setting_doesnt_clobber_3, check_setting_doesnt_clobber_register, check_setting_doesnt_clobber_register_2,
+    VisitSubSmiClosure, check_args_baseline_assembler_2, check_setting_doesnt_clobber_with_2_args,
+    check_setting_doesnt_clobber_with_3_args, check_setting_doesnt_clobber_with_4_args,
+    check_setting_doesnt_clobber_with_5_args, check_setting_doesnt_clobber_with_arg,
 };
 use crate::src::baseline::x64::baseline_assembler_x64::PushHelperRegisterList;
 use crate::src::codegen::interface_descriptors::{
@@ -71,12 +71,12 @@ use crate::src::utils::memcopy::mem_copy;
 
 impl BytecodeOffsetTableBuilder {
     pub unsafe fn to_bytecode_offset_table(this: *mut Self, isolate: *mut LocalIsolate) -> Handle<TrustedByteArray> {
-        if vector::<u8, allocator<u8>>::empty(&raw const (*this).bytes) {
+        if vector::empty(&raw const (*this).bytes) {
             return FactoryBase::<LocalFactory>::empty_trusted_byte_array::<LocalIsolate, LocalHeap>(
                 LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
             );
         }
-        let bytes_size = vector::<u8, allocator<u8>>::size(&raw const (*this).bytes) as u32;
+        let bytes_size = vector::size(&raw const (*this).bytes) as u32;
         let table = FactoryBase::<LocalFactory>::new_trusted_byte_array(
             LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
             bytes_size,
@@ -86,7 +86,7 @@ impl BytecodeOffsetTableBuilder {
             PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
                 table.arrow().arrow() as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>
             ) as *mut rt::c_void,
-            vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).bytes) as *const rt::c_void,
+            vector::data_mut(&raw mut (*this).bytes) as *const rt::c_void,
             bytes_size as usize,
         );
         table
@@ -128,7 +128,7 @@ impl ArgumentSettingHelperIsRegister_2<BaselineLeaveFrameDescriptor, 0, i32, i32
     #[inline]
     pub unsafe fn set_0(masm: *mut BaselineAssembler, arg: i32, args: i32) {
         let target = StaticCallInterfaceDescriptor::<BaselineLeaveFrameDescriptor>::get_register_parameter_i32_3(0);
-        check_setting_doesnt_clobber_2::<i32>(target, args);
+        check_setting_doesnt_clobber_with_arg(target, args);
         BaselineAssembler::move_i32(masm, target, arg);
         ArgumentSettingHelper_2::<BaselineLeaveFrameDescriptor, 1, i32>::set_2(masm, args);
     }
@@ -146,13 +146,7 @@ impl ArgumentSettingHelperBaselineOutOfLinePrologueDescriptor0 {
         args_5: Handle<BytecodeArray>,
     ) {
         let target = StaticCallInterfaceDescriptor::<BaselineOutOfLinePrologueDescriptor>::get_register_parameter_baseline_out_of_line_prologue_descriptor(0);
-        check_setting_doesnt_clobber_3::<
-            register_x64::Register,
-            register_x64::Register,
-            i32,
-            register_x64::Register,
-            Handle<BytecodeArray>,
-        >(target, args, args_2, args_3, args_4, args_5);
+        check_setting_doesnt_clobber_with_5_args(target, args, args_2, args_3, args_4, args_5);
         BaselineAssembler::move__2(masm, target, arg);
         ArgumentSettingHelperBaselineOutOfLinePrologueDescriptor1::set(masm, args, args_2, args_3, args_4, args_5);
     }
@@ -169,12 +163,7 @@ impl ArgumentSettingHelperBaselineOutOfLinePrologueDescriptor1 {
         args_4: Handle<BytecodeArray>,
     ) {
         let target = StaticCallInterfaceDescriptor::<BaselineOutOfLinePrologueDescriptor>::get_register_parameter_baseline_out_of_line_prologue_descriptor(1);
-        check_setting_doesnt_clobber_register::<
-            register_x64::Register,
-            i32,
-            register_x64::Register,
-            Handle<BytecodeArray>,
-        >(target, args, args_2, args_3, args_4);
+        check_setting_doesnt_clobber_with_4_args(target, args, args_2, args_3, args_4);
         BaselineAssembler::move__2(masm, target, arg);
         ArgumentSettingHelperBaselineOutOfLinePrologueDescriptor2::set_2(masm, args, args_2, args_3, args_4);
     }
@@ -190,9 +179,7 @@ impl ArgumentSettingHelperBaselineOutOfLinePrologueDescriptor2 {
         args_3: Handle<BytecodeArray>,
     ) {
         let target = StaticCallInterfaceDescriptor::<BaselineOutOfLinePrologueDescriptor>::get_register_parameter_baseline_out_of_line_prologue_descriptor(2);
-        check_setting_doesnt_clobber_register_2::<i32, register_x64::Register, Handle<BytecodeArray>>(
-            target, args, args_2, args_3,
-        );
+        check_setting_doesnt_clobber_with_3_args(target, args, args_2, args_3);
         BaselineAssembler::move__2(masm, target, arg);
         ArgumentSettingHelperBaselineOutOfLinePrologueDescriptor3::set(masm, args, args_2, args_3);
     }
@@ -207,9 +194,7 @@ impl ArgumentSettingHelperBaselineOutOfLinePrologueDescriptor3 {
         args_2: Handle<BytecodeArray>,
     ) {
         let target = StaticCallInterfaceDescriptor::<BaselineOutOfLinePrologueDescriptor>::get_register_parameter_baseline_out_of_line_prologue_descriptor(3);
-        baseline_compiler::check_setting_doesnt_clobber::<register_x64::Register, Handle<BytecodeArray>>(
-            target, args, args_2,
-        );
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
         BaselineAssembler::move_i32(masm, target, arg);
         ArgumentSettingHelperBaselineOutOfLinePrologueDescriptor4::set_4(masm, args, args_2);
     }
@@ -219,7 +204,7 @@ impl ArgumentSettingHelperBaselineOutOfLinePrologueDescriptor4 {
     #[inline]
     pub unsafe fn set_4(masm: *mut BaselineAssembler, arg: register_x64::Register, args: Handle<BytecodeArray>) {
         let target = StaticCallInterfaceDescriptor::<BaselineOutOfLinePrologueDescriptor>::get_register_parameter_baseline_out_of_line_prologue_descriptor(4);
-        check_setting_doesnt_clobber_2::<Handle<BytecodeArray>>(target, args);
+        check_setting_doesnt_clobber_with_arg(target, args);
         BaselineAssembler::move__2(masm, target, arg);
         ArgumentSettingHelper_2::<BaselineOutOfLinePrologueDescriptor, 5, Handle<BytecodeArray>>::set_5(masm, args);
     }
@@ -230,7 +215,7 @@ impl ArgumentSettingHelper_2<BaselineOutOfLinePrologueDescriptor, 5, Handle<Byte
     pub unsafe fn set_5(masm: *mut BaselineAssembler, arg: Handle<BytecodeArray>) {
         let target = StaticCallInterfaceDescriptor::<BaselineOutOfLinePrologueDescriptor>::get_register_parameter_baseline_out_of_line_prologue_descriptor(5);
         check_setting_doesnt_clobber(target);
-        BaselineAssembler::move_heap_object(masm, target, Handle::<HeapObject>::from_handle::<BytecodeArray>(arg));
+        BaselineAssembler::move_heap_object(masm, target, Handle::from_handle(arg));
     }
 }
 
@@ -244,7 +229,7 @@ impl ArgumentSettingHelperCallTrampolineDescriptor0 {
         args_3: RegisterList,
     ) {
         let target = StaticCallInterfaceDescriptor::<CallTrampolineDescriptor>::get_register_parameter_i32_3(0);
-        check_setting_doesnt_clobber_register_2::<u32, RootIndex, RegisterList>(target, args, args_2, args_3);
+        check_setting_doesnt_clobber_with_3_args(target, args, args_2, args_3);
         BaselineAssembler::move__2(masm, target, arg);
         ArgumentSettingHelperCallTrampolineDescriptor1::set(masm, args, args_2, args_3);
     }
@@ -254,7 +239,7 @@ impl ArgumentSettingHelperCallTrampolineDescriptor1 {
     #[inline]
     pub unsafe fn set(masm: *mut BaselineAssembler, arg: u32, args: RootIndex, args_2: RegisterList) {
         let target = StaticCallInterfaceDescriptor::<CallTrampolineDescriptor>::get_register_parameter_i32_3(1);
-        baseline_compiler::check_setting_doesnt_clobber::<RootIndex, RegisterList>(target, args, args_2);
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
         BaselineAssembler::move_i32(masm, target, arg as i32);
         ArgumentSettingHelperNoIsRegister::<CallTrampolineDescriptor, 2, RootIndex, RegisterList>::set::<
             { CallTrampolineDescriptor::STACK_ARGUMENT_ORDER as i32 },
@@ -267,7 +252,7 @@ impl ArgumentSettingHelperCallWithSpreadBaselineDescriptor1 {
     #[inline]
     pub unsafe fn set_1(masm: *mut BaselineAssembler, arg: u32, args: Register, args_2: u32, args_3: RegisterList) {
         let target = StaticCallInterfaceDescriptor::<CallWithSpreadBaselineDescriptor>::get_register_parameter(1);
-        check_setting_doesnt_clobber_register_2::<Register, u32, RegisterList>(target, args, args_2, args_3);
+        check_setting_doesnt_clobber_with_3_args(target, args, args_2, args_3);
         BaselineAssembler::move_i32(masm, target, arg as i32);
         ArgumentSettingHelperCallWithSpreadBaselineDescriptor2::set::<
             3,
@@ -311,9 +296,7 @@ impl ArgumentSettingHelperConstructBaselineDescriptor0 {
         args_5: RegisterList,
     ) {
         let target = StaticCallInterfaceDescriptor::<ConstructBaselineDescriptor>::get_register_parameter_i32_5(0);
-        check_setting_doesnt_clobber_3::<register_x64::Register, u32, u32, RootIndex, RegisterList>(
-            target, args, args_2, args_3, args_4, args_5,
-        );
+        check_setting_doesnt_clobber_with_5_args(target, args, args_2, args_3, args_4, args_5);
         BaselineAssembler::move_(masm, target, arg);
         ArgumentSettingHelperConstructBaselineDescriptor1::set(masm, args, args_2, args_3, args_4, args_5);
     }
@@ -330,9 +313,7 @@ impl ArgumentSettingHelperConstructBaselineDescriptor1 {
         args_4: RegisterList,
     ) {
         let target = StaticCallInterfaceDescriptor::<ConstructBaselineDescriptor>::get_register_parameter_i32_5(1);
-        check_setting_doesnt_clobber_register::<u32, u32, RootIndex, RegisterList>(
-            target, args, args_2, args_3, args_4,
-        );
+        check_setting_doesnt_clobber_with_4_args(target, args, args_2, args_3, args_4);
         BaselineAssembler::move__2(masm, target, arg);
         ArgumentSettingHelperConstructBaselineDescriptor2::set_2(masm, args, args_2, args_3, args_4);
     }
@@ -342,7 +323,7 @@ impl ArgumentSettingHelperConstructBaselineDescriptor2 {
     #[inline]
     pub unsafe fn set_2(masm: *mut BaselineAssembler, arg: u32, args: u32, args_2: RootIndex, args_3: RegisterList) {
         let target = StaticCallInterfaceDescriptor::<ConstructBaselineDescriptor>::get_register_parameter_i32_5(2);
-        check_setting_doesnt_clobber_register_2::<u32, RootIndex, RegisterList>(target, args, args_2, args_3);
+        check_setting_doesnt_clobber_with_3_args(target, args, args_2, args_3);
         BaselineAssembler::move_i32(masm, target, arg as i32);
         ArgumentSettingHelperConstructBaselineDescriptor3::set(masm, args, args_2, args_3);
     }
@@ -352,7 +333,7 @@ impl ArgumentSettingHelperConstructBaselineDescriptor3 {
     #[inline]
     pub unsafe fn set(masm: *mut BaselineAssembler, arg: u32, args: RootIndex, args_2: RegisterList) {
         let target = StaticCallInterfaceDescriptor::<ConstructBaselineDescriptor>::get_register_parameter_i32_5(3);
-        baseline_compiler::check_setting_doesnt_clobber::<RootIndex, RegisterList>(target, args, args_2);
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
         BaselineAssembler::move_i32(masm, target, arg as i32);
         ArgumentSettingHelperNoIsRegister::<ConstructBaselineDescriptor, 4, RootIndex, RegisterList>::set::<
             { ConstructBaselineDescriptor::STACK_ARGUMENT_ORDER as i32 },
@@ -373,9 +354,7 @@ impl ArgumentSettingHelperForInNextDescriptor0 {
         args_5: Operand,
     ) {
         let target = StaticCallInterfaceDescriptor::<ForInNextDescriptor>::get_register_parameter(0);
-        check_setting_doesnt_clobber_3::<Register, Register, Register, Register, Operand>(
-            target, args, args_2, args_3, args_4, args_5,
-        );
+        check_setting_doesnt_clobber_with_5_args(target, args, args_2, args_3, args_4, args_5);
         BaselineAssembler::move_i32(masm, target, arg as i32);
         ArgumentSettingHelperForInNextDescriptor1::set::<2, ()>(masm, args, args_2, args_3, args_4, args_5);
     }
@@ -391,8 +370,8 @@ impl ArgumentSettingHelperGetTemplateObjectDescriptor0 {
         args_3: Operand,
     ) {
         let target = StaticCallInterfaceDescriptor::<GetTemplateObjectDescriptor>::get_register_parameter(0);
-        check_setting_doesnt_clobber_register_2::<Handle<HeapObject>, u32, Operand>(target, args, args_2, args_3);
-        BaselineAssembler::move_heap_object(masm, target, Handle::<HeapObject>::from_handle::<SharedFunctionInfo>(arg));
+        check_setting_doesnt_clobber_with_3_args(target, args, args_2, args_3);
+        BaselineAssembler::move_heap_object(masm, target, Handle::from_handle(arg));
         ArgumentSettingHelperGetTemplateObjectDescriptor1::set::<
             2,
             ArgumentSettingHelper_2<GetTemplateObjectDescriptor, 3, Operand>,
@@ -406,7 +385,7 @@ impl ArgumentSettingHelperLoadBaselineDescriptor0 {
     #[inline]
     pub unsafe fn set(masm: *mut BaselineAssembler, arg: Register, args: Handle<Name>, args_2: TaggedTaggedIndex) {
         let target = StaticCallInterfaceDescriptor::<LoadBaselineDescriptor>::get_register_parameter_i32_4(0);
-        baseline_compiler::check_setting_doesnt_clobber::<Handle<Name>, TaggedTaggedIndex>(target, args, args_2);
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
         BaselineAssembler::move_(masm, target, arg);
         ArgumentSettingHelperLoadBaselineDescriptor1::set_1(masm, args, args_2);
     }
@@ -416,8 +395,8 @@ impl ArgumentSettingHelperLoadBaselineDescriptor1 {
     #[inline]
     pub unsafe fn set_1(masm: *mut BaselineAssembler, arg: Handle<Name>, args: TaggedTaggedIndex) {
         let target = StaticCallInterfaceDescriptor::<LoadBaselineDescriptor>::get_register_parameter_i32_4(1);
-        check_setting_doesnt_clobber_2::<TaggedTaggedIndex>(target, args);
-        BaselineAssembler::move_heap_object(masm, target, Handle::<HeapObject>::from_handle::<Name>(arg));
+        check_setting_doesnt_clobber_with_arg(target, args);
+        BaselineAssembler::move_heap_object(masm, target, Handle::from_handle(arg));
         ArgumentSettingHelper_2::<LoadBaselineDescriptor, 2, TaggedTaggedIndex>::set_2(masm, args);
     }
 }
@@ -426,8 +405,8 @@ impl ArgumentSettingHelperLoadGlobalBaselineDescriptor {
     #[inline]
     pub unsafe fn set_0(masm: *mut BaselineAssembler, arg: Handle<Name>, args: TaggedTaggedIndex) {
         let target = StaticCallInterfaceDescriptor::<LoadGlobalBaselineDescriptor>::get_register_parameter_i32_3(0);
-        check_setting_doesnt_clobber_2::<TaggedTaggedIndex>(target, args);
-        BaselineAssembler::move_heap_object(masm, target, Handle::<HeapObject>::from_handle::<Name>(arg));
+        check_setting_doesnt_clobber_with_arg(target, args);
+        BaselineAssembler::move_heap_object(masm, target, Handle::from_handle(arg));
         ArgumentSettingHelper_2::<LoadGlobalBaselineDescriptor, 1, TaggedTaggedIndex>::set_2(masm, args);
     }
 }
@@ -442,7 +421,7 @@ impl ArgumentSettingHelperLoadWithReceiverBaselineDescriptor1 {
     ) {
         let target =
             StaticCallInterfaceDescriptor::<LoadWithReceiverBaselineDescriptor>::get_register_parameter_i32_2(1);
-        baseline_compiler::check_setting_doesnt_clobber::<Handle<Name>, TaggedTaggedIndex>(target, args, args_2);
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
         BaselineAssembler::move__2(masm, target, arg);
         ArgumentSettingHelperLoadWithReceiverBaselineDescriptor2::set_2(masm, args, args_2);
     }
@@ -453,8 +432,8 @@ impl ArgumentSettingHelperLoadWithReceiverBaselineDescriptor2 {
     pub unsafe fn set_2(masm: *mut BaselineAssembler, arg: Handle<Name>, args: TaggedTaggedIndex) {
         let target =
             StaticCallInterfaceDescriptor::<LoadWithReceiverBaselineDescriptor>::get_register_parameter_i32_2(2);
-        check_setting_doesnt_clobber_2::<TaggedTaggedIndex>(target, args);
-        BaselineAssembler::move_heap_object(masm, target, Handle::<HeapObject>::from_handle::<Name>(arg));
+        check_setting_doesnt_clobber_with_arg(target, args);
+        BaselineAssembler::move_heap_object(masm, target, Handle::from_handle(arg));
         ArgumentSettingHelper_2::<LoadWithReceiverBaselineDescriptor, 3, TaggedTaggedIndex>::set_tagged_index(
             masm, args,
         );
@@ -470,8 +449,8 @@ impl ArgumentSettingHelperLookupBaselineDescriptor {
         args_2: TaggedTaggedIndex,
     ) {
         let target = StaticCallInterfaceDescriptor::<LookupBaselineDescriptor>::get_register_parameter(0);
-        baseline_compiler::check_setting_doesnt_clobber::<TaggedTaggedIndex, TaggedTaggedIndex>(target, args, args_2);
-        BaselineAssembler::move_heap_object(masm, target, Handle::<HeapObject>::from_handle::<Name>(arg));
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
+        BaselineAssembler::move_heap_object(masm, target, Handle::from_handle(arg));
         ArgumentSettingHelperIsRegister_2::<LookupBaselineDescriptor, 1, TaggedTaggedIndex, TaggedTaggedIndex>::set::<
             ArgumentSettingHelper_2<LookupBaselineDescriptor, 2, TaggedTaggedIndex>,
             0,
@@ -489,10 +468,8 @@ impl ArgumentSettingHelperStoreBaselineDescriptorName {
         args_2: TaggedTaggedIndex,
     ) {
         let target = StaticCallInterfaceDescriptor::<StoreBaselineDescriptor>::get_register_parameter_i32_2(1);
-        baseline_compiler::check_setting_doesnt_clobber::<register_x64::Register, TaggedTaggedIndex>(
-            target, args, args_2,
-        );
-        BaselineAssembler::move_heap_object(masm, target, Handle::<HeapObject>::from_handle::<Name>(arg));
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
+        BaselineAssembler::move_heap_object(masm, target, Handle::from_handle(arg));
         ArgumentSettingHelperIsRegister_2::<StoreBaselineDescriptor, 2, register_x64::Register, TaggedTaggedIndex>::set_2(masm, args, args_2);
     }
 }
@@ -501,7 +478,7 @@ impl ArgumentSettingHelperIsRegister_2<StoreBaselineDescriptor, 2, register_x64:
     #[inline]
     pub unsafe fn set_2(masm: *mut BaselineAssembler, arg: register_x64::Register, args: TaggedTaggedIndex) {
         let target = StaticCallInterfaceDescriptor::<StoreBaselineDescriptor>::get_register_parameter_i32_2(2);
-        check_setting_doesnt_clobber_2::<TaggedTaggedIndex>(target, args);
+        check_setting_doesnt_clobber_with_arg(target, args);
         BaselineAssembler::move__2(masm, target, arg);
         ArgumentSettingHelper_2::<StoreBaselineDescriptor, 3, TaggedTaggedIndex>::set_tagged_index(masm, args);
     }
@@ -516,16 +493,14 @@ impl ArgumentSettingHelperStoreGlobalBaselineDescriptor {
         args_2: TaggedTaggedIndex,
     ) {
         let target = StaticCallInterfaceDescriptor::<StoreGlobalBaselineDescriptor>::get_register_parameter_i32_4(0);
-        baseline_compiler::check_setting_doesnt_clobber::<register_x64::Register, TaggedTaggedIndex>(
-            target, args, args_2,
-        );
-        BaselineAssembler::move_heap_object(masm, target, Handle::<HeapObject>::from_handle::<Name>(arg));
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
+        BaselineAssembler::move_heap_object(masm, target, Handle::from_handle(arg));
         ArgumentSettingHelperIsRegister_2::<StoreGlobalBaselineDescriptor, 1, register_x64::Register, TaggedTaggedIndex>::set_2(masm, args, args_2);
     }
 }
 
 pub unsafe fn move_arguments_for_builtin_baseline_leave_frame(masm: *mut BaselineAssembler, args: i32, args_2: i32) {
-    check_args_baseline_assembler_2::<i32, i32>(masm, args, args_2);
+    check_args_baseline_assembler_2(masm, args, args_2);
     ArgumentSettingHelperIsRegister_2::<BaselineLeaveFrameDescriptor, 0, i32, i32>::set_0(masm, args, args_2);
     if StaticCallInterfaceDescriptor::<BaselineLeaveFrameDescriptor>::has_context_parameter::<
         { BaselineLeaveFrameDescriptor::NO_CONTEXT },
@@ -539,7 +514,7 @@ pub unsafe fn move_arguments_for_builtin_baseline_on_stack_replacement(
     args: register_x64::Register,
     args_2: register_x64::Register,
 ) {
-    check_args_baseline_assembler_2::<register_x64::Register, register_x64::Register>(masm, args, args_2);
+    check_args_baseline_assembler_2(masm, args, args_2);
     ArgumentSettingHelperIsRegister_2::<OnStackReplacementDescriptor, 0, register_x64::Register, register_x64::Register>::set_3::<1>(masm, args, args_2);
     if StaticCallInterfaceDescriptor::<OnStackReplacementDescriptor>::has_context_parameter::<{ NO_CONTEXT }>() {
         BaselineAssembler::load_context(masm, CallInterfaceDescriptor::context_register());
@@ -572,7 +547,7 @@ pub unsafe fn move_arguments_for_builtin_fast_new_closure_baseline(
     args: Handle<SharedFunctionInfo>,
     args_2: register_x64::Register,
 ) {
-    check_args_baseline_assembler_2::<Handle<SharedFunctionInfo>, register_x64::Register>(masm, args, args_2);
+    check_args_baseline_assembler_2(masm, args, args_2);
     ArgumentSettingHelperFastNewClosureBaselineDescriptor::set_handle::<1>(masm, args, args_2);
     if StaticCallInterfaceDescriptor::<FastNewClosureBaselineDescriptor>::has_context_parameter::<
         { FastNewClosureBaselineDescriptor::NO_CONTEXT },
@@ -587,9 +562,7 @@ pub unsafe fn move_arguments_for_builtin_store_global_ic_baseline(
     args_2: register_x64::Register,
     args_3: TaggedTaggedIndex,
 ) {
-    baseline_compiler::check_args::<Handle<Name>, register_x64::Register, TaggedTaggedIndex>(
-        masm, args, args_2, args_3,
-    );
+    baseline_compiler::check_args(masm, args, args_2, args_3);
     ArgumentSettingHelperStoreGlobalBaselineDescriptor::set(masm, args, args_2, args_3);
     if StaticCallInterfaceDescriptor::<StoreGlobalBaselineDescriptor>::has_context_parameter::<
         { StoreGlobalBaselineDescriptor::NO_CONTEXT },

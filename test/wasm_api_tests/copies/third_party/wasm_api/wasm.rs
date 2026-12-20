@@ -15,11 +15,11 @@ impl vec<unique_ptr<Extern, destroyer>> {
 
 impl Name {
     #[inline]
-    pub unsafe fn make_with_s(ret: *mut Self, s: *mut string) {
+    pub unsafe fn make_with_string(ret: *mut Self, s: *mut string) {
         *ret = Self::new(string::length(s));
         let _v = rt::guard(ret);
         if Self::to_bool(ret) {
-            strncpy(Self::get_mut(ret), string::data_mut(s), string::length(s));
+            strncpy(Self::get_mut(ret), string::data_mut_i8(s), string::length(s));
         }
         core::mem::forget(_v);
     }
@@ -27,7 +27,7 @@ impl Name {
 
 impl vec<unique_ptr<ValType, destroyer>> {
     #[inline]
-    pub unsafe fn make_with_args_val_type(
+    pub unsafe fn make_with_args(
         ret: *mut Self,
         args: *mut unique_ptr<ValType, destroyer>,
         args_2: *mut unique_ptr<ValType, destroyer>,
@@ -47,20 +47,20 @@ impl vec<unique_ptr<ValType, destroyer>> {
         rt::scoped!(
             [unique_ptr<ValType, destroyer>; 14],
             data = [
-                unique_ptr::<ValType, destroyer>::new_move(args),
-                unique_ptr::<ValType, destroyer>::new_move(args_2),
-                unique_ptr::<ValType, destroyer>::new_move(args_3),
-                unique_ptr::<ValType, destroyer>::new_move(args_4),
-                unique_ptr::<ValType, destroyer>::new_move(args_5),
-                unique_ptr::<ValType, destroyer>::new_move(args_6),
-                unique_ptr::<ValType, destroyer>::new_move(args_7),
-                unique_ptr::<ValType, destroyer>::new_move(args_8),
-                unique_ptr::<ValType, destroyer>::new_move(args_9),
-                unique_ptr::<ValType, destroyer>::new_move(args_10),
-                unique_ptr::<ValType, destroyer>::new_move(args_11),
-                unique_ptr::<ValType, destroyer>::new_move(args_12),
-                unique_ptr::<ValType, destroyer>::new_move(args_13),
-                unique_ptr::<ValType, destroyer>::new_move(args_14)
+                unique_ptr::new_move(args),
+                unique_ptr::new_move(args_2),
+                unique_ptr::new_move(args_3),
+                unique_ptr::new_move(args_4),
+                unique_ptr::new_move(args_5),
+                unique_ptr::new_move(args_6),
+                unique_ptr::new_move(args_7),
+                unique_ptr::new_move(args_8),
+                unique_ptr::new_move(args_9),
+                unique_ptr::new_move(args_10),
+                unique_ptr::new_move(args_11),
+                unique_ptr::new_move(args_12),
+                unique_ptr::new_move(args_13),
+                unique_ptr::new_move(args_14)
             ]
         );
         Self::make_with_size_2(ret, 14, &raw mut data as *mut unique_ptr<ValType, destroyer>);
@@ -90,7 +90,7 @@ impl vec<*mut Extern> {
 
 impl vec<Val> {
     #[inline]
-    pub unsafe fn make_with_args_val(
+    pub unsafe fn make_with_args(
         ret: *mut Self,
         args: *mut Val,
         args_2: *mut Val,

@@ -93,7 +93,7 @@ unsafe extern "C" fn v8_stack_trace_impl_vtable_frames(
 pub static V8_STACK_TRACE_IMPL_VTABLE: rt::Const<(rt::VTable<V8StackTraceImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: V8StackTraceImplVtable {
             first_non_empty_source_url: v8_stack_trace_impl_vtable_first_non_empty_source_url,
             is_empty: v8_stack_trace_impl_vtable_is_empty,
@@ -121,8 +121,7 @@ pub unsafe fn to_frames_vector(
     v8_stack_trace: Local<StackTrace>,
     max_stack_size: i32,
 ) {
-    let frame_count =
-        StackTrace::get_frame_count(Local::<StackTrace>::arrow(&raw const v8_stack_trace)).min(max_stack_size);
+    let frame_count = StackTrace::get_frame_count(Local::arrow(&raw const v8_stack_trace)).min(max_stack_size);
     *ret = VectorStackFrame::with_n(frame_count as usize);
     let _frames = rt::guard(ret);
     for i in 0..frame_count {
@@ -130,14 +129,10 @@ pub unsafe fn to_frames_vector(
             rt::temp!(t, shared_ptr<StackFrame>);
             *t.p() = V8Debugger::symbolize(
                 debugger,
-                StackTrace::get_frame(
-                    Local::<StackTrace>::arrow(&raw const v8_stack_trace),
-                    V8Debugger::isolate(debugger),
-                    i as u32,
-                ),
+                StackTrace::get_frame(Local::arrow(&raw const v8_stack_trace), V8Debugger::isolate(debugger), i as u32),
             );
             let a = t.live();
-            <shared_ptr<StackFrame>>::assign_move(VectorStackFrame::index_mut(ret, i as usize), a);
+            shared_ptr::assign_move(VectorStackFrame::index_mut(ret, i as usize), a);
         }
     }
     core::mem::forget(_frames);
@@ -266,7 +261,7 @@ impl V8StackTraceImpl {
         let _scope = rt::scoped(HandleScope::new(isolate));
         rt::scoped!(VectorStackFrame, frames = VectorStackFrame::new());
         if !v8_stack_trace.base.base.is_empty()
-            && StackTrace::get_frame_count(Local::<StackTrace>::arrow(&raw const v8_stack_trace)) != 0
+            && StackTrace::get_frame_count(Local::arrow(&raw const v8_stack_trace)) != 0
         {
             {
                 rt::temp!(t, VectorStackFrame);
@@ -280,7 +275,7 @@ impl V8StackTraceImpl {
         if !v8_stack_trace.base.base.is_empty() {
             V8Debugger::async_parent_for(
                 debugger,
-                StackTrace::get_id(Local::<StackTrace>::arrow(&raw const v8_stack_trace)),
+                StackTrace::get_id(Local::arrow(&raw const v8_stack_trace)),
                 &raw mut async_parent,
                 external_parent,
             );
@@ -295,14 +290,8 @@ impl V8StackTraceImpl {
             rt::temp!(t, VectorStackFrame);
             let p = rt::operator_new(size_of::<Self>()) as *mut Self;
             *t.p() = VectorStackFrame::new_move(&raw mut frames);
-            Self::construct(
-                p,
-                t.live(),
-                max_async_depth,
-                <shared_ptr<AsyncStackTrace>>::new_copy(async_parent),
-                external_parent,
-            );
-            unique_ptr::<Self, default_delete<Self>>::with_p(p)
+            Self::construct(p, t.live(), max_async_depth, shared_ptr::new_copy(async_parent), external_parent);
+            unique_ptr::<Self, default_delete<Self>>::with_ptr(p)
         }
     }
 
@@ -323,10 +312,10 @@ impl V8StackTraceImpl {
         crate::gen_::include::inspector::Runtime::StackTrace,
         default_delete<crate::gen_::include::inspector::Runtime::StackTrace>,
     > {
-        unique_ptr::from_unique_ptr_2::<Runtime::StackTrace, ProtocolObject<Runtime::StackTrace>>(
+        unique_ptr::from_unique_ptr_2::<_, ProtocolObject<Runtime::StackTrace>>(
             &mut rt::scoped(Self::build_inspector_object_impl_with_max_async_depth(
                 this,
-                std::ptr::null_mut::<V8Debugger>(),
+                ptr::null_mut(),
                 max_async_depth.min((*this).m_max_async_depth),
             ))
             .0,
@@ -357,17 +346,13 @@ impl AsyncStackTrace {
                 let to_skip = skip_frame_count.min(VectorStackFrame::size(&raw const frames) as i32);
                 VectorStackFrame::erase_wrap_iter_ptr___wrap_iter(
                     &raw mut frames,
-                    __wrap_iter::<*const shared_ptr<StackFrame>>::from_ptr(VectorStackFrame::begin_mut(
-                        &raw mut frames,
-                    )),
-                    __wrap_iter::<*const shared_ptr<StackFrame>>::from_ptr(
-                        VectorStackFrame::begin_mut(&raw mut frames).add(to_skip as isize),
-                    ),
+                    __wrap_iter::from_ptr(VectorStackFrame::begin_mut(&raw mut frames)),
+                    __wrap_iter::from_ptr(VectorStackFrame::begin_mut(&raw mut frames).add(to_skip as isize)),
                 );
             }
             V8Debugger::async_parent_for(
                 debugger,
-                StackTrace::get_id(Local::<StackTrace>::arrow(&raw const v8_stack_trace)),
+                StackTrace::get_id(Local::arrow(&raw const v8_stack_trace)),
                 &raw mut async_parent,
                 external_parent,
             );
@@ -376,7 +361,7 @@ impl AsyncStackTrace {
             && !async_parent.to_bool()
             && V8StackTraceId::is_invalid(external_parent)
         {
-            return <shared_ptr<Self>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return <shared_ptr<Self>>::from_mutrtcvoid(ptr::null_mut());
         }
         if async_parent.to_bool()
             && VectorStackFrame::empty(&raw const frames)
@@ -389,10 +374,10 @@ impl AsyncStackTrace {
             rt::temp!(t, VectorStackFrame);
             let p = rt::operator_new(size_of::<Self>()) as *mut Self;
             *t.p() = VectorStackFrame::new_move(&raw mut frames);
-            Self::construct(p, description, t.live(), <shared_ptr<Self>>::new_copy(async_parent), external_parent);
-            <shared_ptr<Self>>::with_p::<
-                unique_ptr<Self, default_delete<Self>>,
+            Self::construct(p, description, t.live(), shared_ptr::new_copy(async_parent), external_parent);
+            <shared_ptr<Self>>::with_ptr::<
                 Self,
+                unique_ptr<Self, default_delete<Self>>,
                 shared_ptr_shared_ptr_default_delete<Self, Self>,
             >(p)
         }

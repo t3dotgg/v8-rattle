@@ -4,7 +4,7 @@
 //
 // From src/torque/ls/globals.h
 
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
 use crate::lib::ostream::{ostream, print_str, print_string};
@@ -120,7 +120,7 @@ impl rt::Destroy for Logger {
 }
 
 rt::forward!(Logger as Construct_2: construct(this: *mut Self) = Self::construct);
-rt::forward!(Logger as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Logger as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

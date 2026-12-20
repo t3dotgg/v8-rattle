@@ -1,5 +1,6 @@
 // From gen/torque-generated/class-debug-readers.cc, gen/torque-generated/class-debug-readers.h
 
+use std::ptr;
 use crate::gen_::torque_generated::debug_macros::{
     tq_debug_field_slice_array_list_objects, tq_debug_field_slice_byte_array_values,
     tq_debug_field_slice_bytecode_array_bytes, tq_debug_field_slice_closure_feedback_cell_array_objects,
@@ -19035,9 +19036,9 @@ impl TqHeapObject {
         TqObject::get_properties(ret, this as *const TqObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, map_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<4, 46>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"map\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Map>\0"),
                 &mut Self::get_map_address(this),
@@ -19101,9 +19102,9 @@ impl TqFixedArrayBase {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, length_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"length\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_length_address(this),
@@ -19164,15 +19165,19 @@ impl TqFixedArray {
         let mut indexed_field_slice_objects =
             tq_debug_field_slice_fixed_array_objects(accessor, (*this).base.base.base.address);
         if matches!(indexed_field_slice_objects.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<8, 49>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"objects\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
-                    &mut (*this).base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_objects.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_objects.value),
                     &mut 4,
                     &raw mut objects_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_objects.validity),
@@ -19261,9 +19266,9 @@ impl TqHeapNumber {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, value_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"value\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::get_value_address(this),
@@ -19327,9 +19332,9 @@ impl TqName {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, raw_hash_field_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut raw_hash_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<16>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"hash_field_type\0"),
                 &mut c"Name::HashFieldType".as_ptr(),
                 &mut 0,
@@ -19339,9 +19344,9 @@ impl TqName {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut raw_hash_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<5>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"hash\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
@@ -19351,9 +19356,9 @@ impl TqName {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut raw_hash_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<18>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"array_index_value\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
@@ -19363,9 +19368,9 @@ impl TqName {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut raw_hash_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<19>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"array_index_length\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
@@ -19375,9 +19380,9 @@ impl TqName {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut raw_hash_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<33>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_internalized_forwarding_index\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -19387,9 +19392,9 @@ impl TqName {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut raw_hash_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<29>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_external_forwarding_index\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -19399,9 +19404,9 @@ impl TqName {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut raw_hash_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<23>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"forwarding_index_value\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
@@ -19411,9 +19416,9 @@ impl TqName {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<15>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"raw_hash_field\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_raw_hash_field_address(this),
@@ -19477,9 +19482,9 @@ impl TqString {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, length_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"length\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_length_address(this),
@@ -19555,9 +19560,9 @@ impl TqSymbol {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<20>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"private_symbol_kind\0"),
                 &mut c"PrivateSymbolKind".as_ptr(),
                 &mut 0,
@@ -19567,9 +19572,9 @@ impl TqSymbol {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<21>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_well_known_symbol\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -19579,9 +19584,9 @@ impl TqSymbol {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<26>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_in_public_symbol_table\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -19591,9 +19596,9 @@ impl TqSymbol {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<22>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_interesting_symbol\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -19603,9 +19608,9 @@ impl TqSymbol {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"flags\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_flags_address(this),
@@ -19617,9 +19622,9 @@ impl TqSymbol {
             .0,
         );
         rt::scoped!(VectorStructProperty, description_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 62>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"description\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::get_description_address(this),
@@ -19751,9 +19756,9 @@ impl TqOddball {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, to_number_raw_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<14>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"to_number_raw\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::get_to_number_raw_address(this),
@@ -19765,9 +19770,9 @@ impl TqOddball {
             .0,
         );
         rt::scoped!(VectorStructProperty, to_string_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"to_string\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_to_string_address(this),
@@ -19779,9 +19784,9 @@ impl TqOddball {
             .0,
         );
         rt::scoped!(VectorStructProperty, to_number_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"to_number\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_to_number_address(this),
@@ -19793,9 +19798,9 @@ impl TqOddball {
             .0,
         );
         rt::scoped!(VectorStructProperty, type_of_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"type_of\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_type_of_address(this),
@@ -19807,9 +19812,9 @@ impl TqOddball {
             .0,
         );
         rt::scoped!(VectorStructProperty, kind_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"kind\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_kind_address(this),
@@ -19960,9 +19965,9 @@ impl TqJSReceiver {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, properties_or_hash_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<19, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"properties_or_hash\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_properties_or_hash_address(this),
@@ -20037,9 +20042,9 @@ impl TqContext {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, length_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"length\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_length_address(this),
@@ -20054,20 +20059,18 @@ impl TqContext {
         let mut indexed_field_slice_elements =
             tq_debug_field_slice_context_elements(accessor, (*this).base.base.address);
         if matches!(indexed_field_slice_elements.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<9, 49>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"elements\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
-                    &mut (*this).base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(*get_mut_1::<
-                        usize,
-                        isize,
-                        isize,
-                    >(
-                        &raw mut indexed_field_slice_elements.value,
-                    )
-                        as usize),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_elements.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_elements.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_elements.value),
                     &mut 4,
                     &raw mut elements_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_elements.validity),
@@ -20126,9 +20129,9 @@ impl TqJSObject {
         TqJSReceiver::get_properties(ret, this as *const TqJSReceiver, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, elements_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 57>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"elements\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArrayBase>\0"),
                 &mut Self::get_elements_address(this),
@@ -20241,9 +20244,9 @@ impl TqJSPromise {
         TqJSObjectWithEmbedderSlots::get_properties(ret, this as *const TqJSObjectWithEmbedderSlots, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, reactions_or_result_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<20, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"reactions_or_result\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_reactions_or_result_address(this),
@@ -20256,9 +20259,9 @@ impl TqJSPromise {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<7>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"status\0"),
                 &mut c"Promise::PromiseState".as_ptr(),
                 &mut 0,
@@ -20268,9 +20271,9 @@ impl TqJSPromise {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<27>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_native_resolver_invoked\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -20280,9 +20283,9 @@ impl TqJSPromise {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_handler\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -20292,9 +20295,9 @@ impl TqJSPromise {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<10>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_silent\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -20304,9 +20307,9 @@ impl TqJSPromise {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"async_task_id\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
@@ -20315,9 +20318,9 @@ impl TqJSPromise {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -20480,9 +20483,9 @@ impl TqJSFunction {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, dispatch_handle_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<16>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"dispatch_handle\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_dispatch_handle_address(this),
@@ -20494,9 +20497,9 @@ impl TqJSFunction {
             .0,
         );
         rt::scoped!(VectorStructProperty, shared_function_info_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 61>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"shared_function_info\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::SharedFunctionInfo>\0"),
                 &mut Self::get_shared_function_info_address(this),
@@ -20508,9 +20511,9 @@ impl TqJSFunction {
             .0,
         );
         rt::scoped!(VectorStructProperty, context_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"context\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Context>\0"),
                 &mut Self::get_context_address(this),
@@ -20522,9 +20525,9 @@ impl TqJSFunction {
             .0,
         );
         rt::scoped!(VectorStructProperty, feedback_cell_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 55>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"feedback_cell\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FeedbackCell>\0"),
                 &mut Self::get_feedback_cell_address(this),
@@ -20618,15 +20621,19 @@ impl TqWeakFixedArray {
         let mut indexed_field_slice_objects =
             tq_debug_field_slice_weak_fixed_array_objects(accessor, (*this).base.base.base.address);
         if matches!(indexed_field_slice_objects.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<8, 49>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"objects\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
-                    &mut (*this).base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_objects.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_objects.value),
                     &mut 4,
                     &raw mut objects_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_objects.validity),
@@ -20682,9 +20689,9 @@ impl TqForeign {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, foreign_address_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<16>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"foreign_address\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_foreign_address_address(this),
@@ -20776,9 +20783,9 @@ impl TqJSProxy {
         TqJSReceiver::get_properties(ret, this as *const TqJSReceiver, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, target_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"target\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_target_address(this),
@@ -20790,9 +20797,9 @@ impl TqJSProxy {
             .0,
         );
         rt::scoped!(VectorStructProperty, handler_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"handler\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_handler_address(this),
@@ -20805,9 +20812,9 @@ impl TqJSProxy {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"flags\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_flags_address(this),
@@ -20911,9 +20918,9 @@ impl TqJSBoundFunction {
         );
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, bound_target_function_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<22, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"bound_target_function\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::get_bound_target_function_address(this),
@@ -20925,9 +20932,9 @@ impl TqJSBoundFunction {
             .0,
         );
         rt::scoped!(VectorStructProperty, bound_this_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"bound_this\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_bound_this_address(this),
@@ -20939,9 +20946,9 @@ impl TqJSBoundFunction {
             .0,
         );
         rt::scoped!(VectorStructProperty, bound_arguments_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"bound_arguments\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_bound_arguments_address(this),
@@ -21025,9 +21032,9 @@ impl TqJSWrappedFunction {
         );
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, wrapped_target_function_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<24, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"wrapped_target_function\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::get_wrapped_target_function_address(this),
@@ -21039,9 +21046,9 @@ impl TqJSWrappedFunction {
             .0,
         );
         rt::scoped!(VectorStructProperty, context_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 56>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"context\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::NativeContext>\0"),
                 &mut Self::get_context_address(this),
@@ -21105,9 +21112,9 @@ impl TqJSAPIObjectWithEmbedderSlots {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, cpp_heap_wrappable_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<19>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"cpp_heap_wrappable\0"),
                 &mut c"CppHeapPointer_t".as_ptr(),
                 &mut Self::get_cpp_heap_wrappable_address(this),
@@ -21204,9 +21211,9 @@ impl TqJSSpecialObject {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, cpp_heap_wrappable_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<19>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"cpp_heap_wrappable\0"),
                 &mut c"CppHeapPointer_t".as_ptr(),
                 &mut Self::get_cpp_heap_wrappable_address(this),
@@ -21496,9 +21503,9 @@ impl TqMap {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, instance_size_in_words_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<23>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"instance_size_in_words\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_instance_size_in_words_address(this),
@@ -21514,9 +21521,9 @@ impl TqMap {
             inobject_properties_start_or_constructor_function_index_struct_field_list = VectorStructProperty::new()
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<56>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"inobject_properties_start_or_constructor_function_index\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_inobject_properties_start_or_constructor_function_index_address(this),
@@ -21532,9 +21539,9 @@ impl TqMap {
             used_or_unused_instance_size_in_words_struct_field_list = VectorStructProperty::new()
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<38>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"used_or_unused_instance_size_in_words\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_used_or_unused_instance_size_in_words_address(this),
@@ -21547,9 +21554,9 @@ impl TqMap {
         );
         rt::scoped!(VectorStructProperty, visitor_id_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<11>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"visitor_id\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_visitor_id_address(this),
@@ -21562,9 +21569,9 @@ impl TqMap {
         );
         rt::scoped!(VectorStructProperty, instance_type_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<14>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"instance_type\0"),
                 &mut c"InstanceType".as_ptr(),
                 &mut Self::get_instance_type_address(this),
@@ -21577,9 +21584,9 @@ impl TqMap {
         );
         rt::scoped!(VectorStructProperty, bit_field_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_callable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21589,9 +21596,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<16>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_undetectable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21601,9 +21608,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<22>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_named_interceptor\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21613,9 +21620,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<23>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_access_check_needed\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21625,9 +21632,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<24>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_indexed_interceptor\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21637,9 +21644,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<15>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_constructor\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21649,9 +21656,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<16>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_extended_map\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21661,9 +21668,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<10>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"bit_field\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_bit_field_address(this),
@@ -21676,9 +21683,9 @@ impl TqMap {
         );
         rt::scoped!(VectorStructProperty, bit_field2_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field2_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<19>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"new_target_is_base\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21688,9 +21695,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field2_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<23>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_immutable_prototype\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21700,9 +21707,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field2_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"elements_kind\0"),
                 &mut c"ElementsKind".as_ptr(),
                 &mut 0,
@@ -21712,9 +21719,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<11>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"bit_field2\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_bit_field2_address(this),
@@ -21727,9 +21734,9 @@ impl TqMap {
         );
         rt::scoped!(VectorStructProperty, bit_field3_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field3_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"enum_length\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
@@ -21739,9 +21746,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field3_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<26>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"number_of_own_descriptors\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
@@ -21751,9 +21758,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field3_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<17>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_prototype_map\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21763,9 +21770,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field3_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<18>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_dictionary_map\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21775,9 +21782,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field3_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<17>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"owns_descriptors\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21787,9 +21794,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field3_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<24>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_in_retained_map_list\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21799,9 +21806,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field3_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_deprecated\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21811,9 +21818,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field3_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_unstable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21823,9 +21830,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field3_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<20>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_migration_target\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21835,9 +21842,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field3_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_extensible\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21847,9 +21854,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field3_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<32>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"may_have_interesting_properties\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -21859,9 +21866,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field3_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<21>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"construction_counter\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
@@ -21871,9 +21878,9 @@ impl TqMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<11>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"bit_field3\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_bit_field3_address(this),
@@ -21885,9 +21892,9 @@ impl TqMap {
             .0,
         );
         rt::scoped!(VectorStructProperty, prototype_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"prototype\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_prototype_address(this),
@@ -21902,9 +21909,9 @@ impl TqMap {
             VectorStructProperty,
             constructor_or_back_pointer_or_native_context_struct_field_list = VectorStructProperty::new()
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<46, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"constructor_or_back_pointer_or_native_context\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_constructor_or_back_pointer_or_native_context_address(this),
@@ -21916,9 +21923,9 @@ impl TqMap {
             .0,
         );
         rt::scoped!(VectorStructProperty, instance_descriptors_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"instance_descriptors\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_instance_descriptors_address(this),
@@ -21930,9 +21937,9 @@ impl TqMap {
             .0,
         );
         rt::scoped!(VectorStructProperty, dependent_code_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"dependent_code\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_dependent_code_address(this),
@@ -21944,9 +21951,9 @@ impl TqMap {
             .0,
         );
         rt::scoped!(VectorStructProperty, prototype_validity_cell_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<24, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"prototype_validity_cell\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_prototype_validity_cell_address(this),
@@ -21961,9 +21968,9 @@ impl TqMap {
             VectorStructProperty,
             transitions_or_prototype_info_struct_field_list = VectorStructProperty::new()
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<30, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"transitions_or_prototype_info\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_transitions_or_prototype_info_address(this),
@@ -22139,9 +22146,9 @@ impl TqWeakCell {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, finalization_registry_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<22, 65>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"finalization_registry\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSFinalizationRegistry>\0"),
                 &mut Self::get_finalization_registry_address(this),
@@ -22153,9 +22160,9 @@ impl TqWeakCell {
             .0,
         );
         rt::scoped!(VectorStructProperty, holdings_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"holdings\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_holdings_address(this),
@@ -22167,9 +22174,9 @@ impl TqWeakCell {
             .0,
         );
         rt::scoped!(VectorStructProperty, target_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"target\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_target_address(this),
@@ -22181,9 +22188,9 @@ impl TqWeakCell {
             .0,
         );
         rt::scoped!(VectorStructProperty, unregister_token_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<17, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"unregister_token\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_unregister_token_address(this),
@@ -22195,9 +22202,9 @@ impl TqWeakCell {
             .0,
         );
         rt::scoped!(VectorStructProperty, prev_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"prev\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_prev_address(this),
@@ -22209,9 +22216,9 @@ impl TqWeakCell {
             .0,
         );
         rt::scoped!(VectorStructProperty, next_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"next\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_next_address(this),
@@ -22223,9 +22230,9 @@ impl TqWeakCell {
             .0,
         );
         rt::scoped!(VectorStructProperty, key_list_prev_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"key_list_prev\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_key_list_prev_address(this),
@@ -22237,9 +22244,9 @@ impl TqWeakCell {
             .0,
         );
         rt::scoped!(VectorStructProperty, key_list_next_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"key_list_next\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_key_list_next_address(this),
@@ -22302,9 +22309,9 @@ impl TqTemplateInfo {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, template_info_flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut template_info_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<13>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_cacheable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -22314,9 +22321,9 @@ impl TqTemplateInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut template_info_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<28>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"should_promote_to_read_only\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -22326,9 +22333,9 @@ impl TqTemplateInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut template_info_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"serial_number\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
@@ -22337,9 +22344,9 @@ impl TqTemplateInfo {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<20, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"template_info_flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_template_info_flags_address(this),
@@ -22435,9 +22442,9 @@ impl TqTemplateInfoWithProperties {
         TqTemplateInfo::get_properties(ret, this as *const TqTemplateInfo, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, number_of_properties_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"number_of_properties\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_number_of_properties_address(this),
@@ -22449,9 +22456,9 @@ impl TqTemplateInfoWithProperties {
             .0,
         );
         rt::scoped!(VectorStructProperty, property_list_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"property_list\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_property_list_address(this),
@@ -22463,9 +22470,9 @@ impl TqTemplateInfoWithProperties {
             .0,
         );
         rt::scoped!(VectorStructProperty, property_accessors_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<19, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"property_accessors\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_property_accessors_address(this),
@@ -22714,9 +22721,9 @@ impl TqFunctionTemplateInfo {
         TqTemplateInfoWithProperties::get_properties(ret, this as *const TqTemplateInfoWithProperties, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, class_name_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 62>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"class_name\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::get_class_name_address(this),
@@ -22728,9 +22735,9 @@ impl TqFunctionTemplateInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, interface_name_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 62>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"interface_name\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::get_interface_name_address(this),
@@ -22742,9 +22749,9 @@ impl TqFunctionTemplateInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, signature_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"signature\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_signature_address(this),
@@ -22756,9 +22763,9 @@ impl TqFunctionTemplateInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, rare_data_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"rare_data\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_rare_data_address(this),
@@ -22770,9 +22777,9 @@ impl TqFunctionTemplateInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, shared_function_info_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"shared_function_info\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_shared_function_info_address(this),
@@ -22784,9 +22791,9 @@ impl TqFunctionTemplateInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, cached_property_name_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"cached_property_name\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_cached_property_name_address(this),
@@ -22798,9 +22805,9 @@ impl TqFunctionTemplateInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, callback_data_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"callback_data\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_callback_data_address(this),
@@ -22813,9 +22820,9 @@ impl TqFunctionTemplateInfo {
         );
         rt::scoped!(VectorStructProperty, flag_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flag_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<32>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_object_template_call_handler\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -22825,9 +22832,9 @@ impl TqFunctionTemplateInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flag_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<17>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_side_effects\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -22837,9 +22844,9 @@ impl TqFunctionTemplateInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flag_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<13>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"undetectable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -22849,9 +22856,9 @@ impl TqFunctionTemplateInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flag_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<19>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"needs_access_check\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -22861,9 +22868,9 @@ impl TqFunctionTemplateInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flag_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<20>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"read_only_prototype\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -22873,9 +22880,9 @@ impl TqFunctionTemplateInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flag_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<17>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"remove_prototype\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -22885,9 +22892,9 @@ impl TqFunctionTemplateInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flag_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<20>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"accept_any_receiver\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -22897,9 +22904,9 @@ impl TqFunctionTemplateInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flag_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<10>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"published\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -22909,9 +22916,9 @@ impl TqFunctionTemplateInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flag_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<43>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"allowed_receiver_instance_type_range_start\0"),
                 &mut c"InstanceType".as_ptr(),
                 &mut 0,
@@ -22921,9 +22928,9 @@ impl TqFunctionTemplateInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flag_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<41>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"allowed_receiver_instance_type_range_end\0"),
                 &mut c"InstanceType".as_ptr(),
                 &mut 0,
@@ -22933,9 +22940,9 @@ impl TqFunctionTemplateInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<5>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"flag\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_flag_address(this),
@@ -22948,9 +22955,9 @@ impl TqFunctionTemplateInfo {
         );
         rt::scoped!(VectorStructProperty, length_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"length\0"),
                 &mut c"int16_t".as_ptr(),
                 &mut Self::get_length_address(this),
@@ -22963,9 +22970,9 @@ impl TqFunctionTemplateInfo {
         );
         rt::scoped!(VectorStructProperty, instance_type_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<14>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"instance_type\0"),
                 &mut c"InstanceType".as_ptr(),
                 &mut Self::get_instance_type_address(this),
@@ -22978,9 +22985,9 @@ impl TqFunctionTemplateInfo {
         );
         rt::scoped!(VectorStructProperty, exception_context_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<18>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"exception_context\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_exception_context_address(this),
@@ -22993,9 +23000,9 @@ impl TqFunctionTemplateInfo {
         );
         rt::scoped!(VectorStructProperty, callback_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<9>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"callback\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_callback_address(this),
@@ -23054,9 +23061,9 @@ impl TqWasmFuncRef {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, trusted_internal_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<17>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"trusted_internal\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_trusted_internal_address(this),
@@ -23146,9 +23153,9 @@ impl TqJSCollection {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, table_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"table\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_table_address(this),
@@ -23328,9 +23335,9 @@ impl TqPromiseCapability {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, promise_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"promise\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_promise_address(this),
@@ -23342,9 +23349,9 @@ impl TqPromiseCapability {
             .0,
         );
         rt::scoped!(VectorStructProperty, resolve_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"resolve\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_resolve_address(this),
@@ -23356,9 +23363,9 @@ impl TqPromiseCapability {
             .0,
         );
         rt::scoped!(VectorStructProperty, reject_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"reject\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_reject_address(this),
@@ -23477,9 +23484,9 @@ impl TqJSArrayBufferView {
         TqJSAPIObjectWithEmbedderSlots::get_properties(ret, this as *const TqJSAPIObjectWithEmbedderSlots, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, buffer_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 56>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"buffer\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSArrayBuffer>\0"),
                 &mut Self::get_buffer_address(this),
@@ -23492,9 +23499,9 @@ impl TqJSArrayBufferView {
         );
         rt::scoped!(VectorStructProperty, bit_field_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<19>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_length_tracking\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -23504,9 +23511,9 @@ impl TqJSArrayBufferView {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<17>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_backed_by_rab\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -23516,9 +23523,9 @@ impl TqJSArrayBufferView {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<10>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"bit_field\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_bit_field_address(this),
@@ -23531,9 +23538,9 @@ impl TqJSArrayBufferView {
         );
         rt::scoped!(VectorStructProperty, raw_byte_offset_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<16>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"raw_byte_offset\0"),
                 &mut c"uintptr_t".as_ptr(),
                 &mut Self::get_raw_byte_offset_address(this),
@@ -23546,9 +23553,9 @@ impl TqJSArrayBufferView {
         );
         rt::scoped!(VectorStructProperty, raw_byte_length_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<16>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"raw_byte_length\0"),
                 &mut c"uintptr_t".as_ptr(),
                 &mut Self::get_raw_byte_length_address(this),
@@ -23650,9 +23657,9 @@ impl TqJSTypedArray {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, raw_length_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<11>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"raw_length\0"),
                 &mut c"uintptr_t".as_ptr(),
                 &mut Self::get_raw_length_address(this),
@@ -23665,9 +23672,9 @@ impl TqJSTypedArray {
         );
         rt::scoped!(VectorStructProperty, external_pointer_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<17>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"external_pointer\0"),
                 &mut c"Address".as_ptr(),
                 &mut Self::get_external_pointer_address(this),
@@ -23679,9 +23686,9 @@ impl TqJSTypedArray {
             .0,
         );
         rt::scoped!(VectorStructProperty, base_pointer_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"base_pointer\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_base_pointer_address(this),
@@ -23755,9 +23762,9 @@ impl TqDataHandler {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, smi_handler_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"smi_handler\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_smi_handler_address(this),
@@ -23769,9 +23776,9 @@ impl TqDataHandler {
             .0,
         );
         rt::scoped!(VectorStructProperty, validity_cell_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"validity_cell\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_validity_cell_address(this),
@@ -24008,9 +24015,9 @@ impl TqInterceptorInfo {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, data_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"data\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_data_address(this),
@@ -24023,9 +24030,9 @@ impl TqInterceptorInfo {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<22>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"can_intercept_symbols\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -24035,9 +24042,9 @@ impl TqInterceptorInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"non_masking\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -24047,9 +24054,9 @@ impl TqInterceptorInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<6>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"named\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -24059,9 +24066,9 @@ impl TqInterceptorInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<19>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_no_side_effect\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -24071,9 +24078,9 @@ impl TqInterceptorInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<28>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_new_callbacks_signature\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -24083,9 +24090,9 @@ impl TqInterceptorInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<25>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_dont_delete_property\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -24095,9 +24102,9 @@ impl TqInterceptorInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"flags\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_flags_address(this),
@@ -24110,9 +24117,9 @@ impl TqInterceptorInfo {
         );
         rt::scoped!(VectorStructProperty, getter_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"getter\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_getter_address(this),
@@ -24125,9 +24132,9 @@ impl TqInterceptorInfo {
         );
         rt::scoped!(VectorStructProperty, setter_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"setter\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_setter_address(this),
@@ -24140,9 +24147,9 @@ impl TqInterceptorInfo {
         );
         rt::scoped!(VectorStructProperty, query_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"query\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_query_address(this),
@@ -24155,9 +24162,9 @@ impl TqInterceptorInfo {
         );
         rt::scoped!(VectorStructProperty, descriptor_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<11>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"descriptor\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_descriptor_address(this),
@@ -24170,9 +24177,9 @@ impl TqInterceptorInfo {
         );
         rt::scoped!(VectorStructProperty, deleter_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<8>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"deleter\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_deleter_address(this),
@@ -24185,9 +24192,9 @@ impl TqInterceptorInfo {
         );
         rt::scoped!(VectorStructProperty, enumerator_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<11>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"enumerator\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_enumerator_address(this),
@@ -24200,9 +24207,9 @@ impl TqInterceptorInfo {
         );
         rt::scoped!(VectorStructProperty, definer_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<8>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"definer\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_definer_address(this),
@@ -24215,9 +24222,9 @@ impl TqInterceptorInfo {
         );
         rt::scoped!(VectorStructProperty, index_of_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<9>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"index_of\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_index_of_address(this),
@@ -24230,9 +24237,9 @@ impl TqInterceptorInfo {
         );
         rt::scoped!(VectorStructProperty, iterable_to_list_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<17>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"iterable_to_list\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_iterable_to_list_address(this),
@@ -24340,9 +24347,9 @@ impl TqAccessCheckInfo {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, callback_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"callback\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_callback_address(this),
@@ -24354,9 +24361,9 @@ impl TqAccessCheckInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, named_interceptor_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<18, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"named_interceptor\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_named_interceptor_address(this),
@@ -24368,9 +24375,9 @@ impl TqAccessCheckInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, indexed_interceptor_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<20, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"indexed_interceptor\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_indexed_interceptor_address(this),
@@ -24382,9 +24389,9 @@ impl TqAccessCheckInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, data_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"data\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_data_address(this),
@@ -24512,9 +24519,9 @@ impl TqAccessorInfo {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, data_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"data\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_data_address(this),
@@ -24526,9 +24533,9 @@ impl TqAccessorInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, name_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 47>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"name\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Name>\0"),
                 &mut Self::get_name_address(this),
@@ -24541,9 +24548,9 @@ impl TqAccessorInfo {
         );
         rt::scoped!(VectorStructProperty, getter_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"getter\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_getter_address(this),
@@ -24556,9 +24563,9 @@ impl TqAccessorInfo {
         );
         rt::scoped!(VectorStructProperty, setter_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"setter\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_setter_address(this),
@@ -24571,9 +24578,9 @@ impl TqAccessorInfo {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<10>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_sloppy\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -24583,9 +24590,9 @@ impl TqAccessorInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<18>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"replace_on_access\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -24595,9 +24602,9 @@ impl TqAccessorInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<24>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"getter_side_effect_type\0"),
                 &mut c"SideEffectType".as_ptr(),
                 &mut 0,
@@ -24607,9 +24614,9 @@ impl TqAccessorInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<24>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"setter_side_effect_type\0"),
                 &mut c"SideEffectType".as_ptr(),
                 &mut 0,
@@ -24619,9 +24626,9 @@ impl TqAccessorInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<19>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"initial_attributes\0"),
                 &mut c"PropertyAttributes".as_ptr(),
                 &mut 0,
@@ -24631,9 +24638,9 @@ impl TqAccessorInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"flags\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_flags_address(this),
@@ -24746,9 +24753,9 @@ impl TqJSSloppyArgumentsObject {
         TqJSArgumentsObject::get_properties(ret, this as *const TqJSArgumentsObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, length_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"length\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_length_address(this),
@@ -24760,9 +24767,9 @@ impl TqJSSloppyArgumentsObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, callee_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"callee\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_callee_address(this),
@@ -24822,9 +24829,9 @@ impl TqJSStrictArgumentsObject {
         TqJSArgumentsObject::get_properties(ret, this as *const TqJSArgumentsObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, length_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"length\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_length_address(this),
@@ -24916,9 +24923,9 @@ impl TqSloppyArgumentsElements {
         TqFixedArrayBase::get_properties(ret, this as *const TqFixedArrayBase, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, context_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"context\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Context>\0"),
                 &mut Self::get_context_address(this),
@@ -24930,9 +24937,9 @@ impl TqSloppyArgumentsElements {
             .0,
         );
         rt::scoped!(VectorStructProperty, arguments_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"arguments\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_arguments_address(this),
@@ -24947,15 +24954,19 @@ impl TqSloppyArgumentsElements {
         let mut indexed_field_slice_objects =
             tq_debug_field_slice_sloppy_arguments_elements_objects(accessor, (*this).base.base.base.address);
         if matches!(indexed_field_slice_objects.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<8, 49>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"objects\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
-                    &mut (*this).base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_objects.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_objects.value),
                     &mut 4,
                     &raw mut objects_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_objects.validity),
@@ -25009,9 +25020,9 @@ impl TqAliasedArgumentsEntry {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, aliased_context_slot_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"aliased_context_slot\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_aliased_context_slot_address(this),
@@ -25138,9 +25149,9 @@ impl TqCallSiteInfo {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, code_object_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<12>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"code_object\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_code_object_address(this),
@@ -25152,9 +25163,9 @@ impl TqCallSiteInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, receiver_or_instance_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"receiver_or_instance\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_receiver_or_instance_address(this),
@@ -25166,9 +25177,9 @@ impl TqCallSiteInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, function_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"function\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_function_address(this),
@@ -25183,9 +25194,9 @@ impl TqCallSiteInfo {
             VectorStructProperty,
             code_offset_or_source_position_struct_field_list = VectorStructProperty::new()
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<31, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"code_offset_or_source_position\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_code_offset_or_source_position_address(this),
@@ -25198,9 +25209,9 @@ impl TqCallSiteInfo {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<8>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_wasm\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -25210,9 +25221,9 @@ impl TqCallSiteInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<10>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_strict\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -25222,9 +25233,9 @@ impl TqCallSiteInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<15>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_constructor\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -25234,9 +25245,9 @@ impl TqCallSiteInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<9>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_async\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -25246,9 +25257,9 @@ impl TqCallSiteInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<11>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_builtin\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -25258,9 +25269,9 @@ impl TqCallSiteInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<28>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_source_position_computed\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -25270,9 +25281,9 @@ impl TqCallSiteInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<27>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_deferred_baseline_frame\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -25281,9 +25292,9 @@ impl TqCallSiteInfo {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -25340,9 +25351,9 @@ impl TqCell {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, maybe_value_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"maybe_value\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_maybe_value_address(this),
@@ -25437,9 +25448,9 @@ impl TqWeakArrayList {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, capacity_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<9>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"capacity\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_capacity_address(this),
@@ -25452,9 +25463,9 @@ impl TqWeakArrayList {
         );
         rt::scoped!(VectorStructProperty, length_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"length\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_length_address(this),
@@ -25469,20 +25480,18 @@ impl TqWeakArrayList {
         let mut indexed_field_slice_objects =
             tq_debug_field_slice_weak_array_list_objects(accessor, (*this).base.base.address);
         if matches!(indexed_field_slice_objects.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<8, 49>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"objects\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
-                    &mut (*this).base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(*get_mut_1::<
-                        usize,
-                        isize,
-                        isize,
-                    >(
-                        &raw mut indexed_field_slice_objects.value,
-                    )
-                        as usize),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_objects.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_objects.value),
                     &mut 4,
                     &raw mut objects_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_objects.validity),
@@ -25543,9 +25552,9 @@ impl TqExposedTrustedObject {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, self_trusted_pointer_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<21>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"self_trusted_pointer\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_self_trusted_pointer_address(this),
@@ -25761,9 +25770,9 @@ impl TqBytecodeArray {
         TqExposedTrustedObject::get_properties(ret, this as *const TqExposedTrustedObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, length_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"length\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_length_address(this),
@@ -25775,9 +25784,9 @@ impl TqBytecodeArray {
             .0,
         );
         rt::scoped!(VectorStructProperty, wrapper_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 58>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"wrapper\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::BytecodeWrapper>\0"),
                 &mut Self::get_wrapper_address(this),
@@ -25789,9 +25798,9 @@ impl TqBytecodeArray {
             .0,
         );
         rt::scoped!(VectorStructProperty, source_position_table_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<22, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"source_position_table\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_source_position_table_address(this),
@@ -25803,9 +25812,9 @@ impl TqBytecodeArray {
             .0,
         );
         rt::scoped!(VectorStructProperty, handler_table_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"handler_table\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_handler_table_address(this),
@@ -25817,9 +25826,9 @@ impl TqBytecodeArray {
             .0,
         );
         rt::scoped!(VectorStructProperty, constant_pool_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"constant_pool\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_constant_pool_address(this),
@@ -25832,9 +25841,9 @@ impl TqBytecodeArray {
         );
         rt::scoped!(VectorStructProperty, frame_size_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<11>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"frame_size\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_frame_size_address(this),
@@ -25847,9 +25856,9 @@ impl TqBytecodeArray {
         );
         rt::scoped!(VectorStructProperty, parameter_size_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<15>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"parameter_size\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::get_parameter_size_address(this),
@@ -25862,9 +25871,9 @@ impl TqBytecodeArray {
         );
         rt::scoped!(VectorStructProperty, max_arguments_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<14>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"max_arguments\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::get_max_arguments_address(this),
@@ -25880,9 +25889,9 @@ impl TqBytecodeArray {
             incoming_new_target_or_generator_register_struct_field_list = VectorStructProperty::new()
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<42>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"incoming_new_target_or_generator_register\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_incoming_new_target_or_generator_register_address(this),
@@ -25898,15 +25907,20 @@ impl TqBytecodeArray {
             tq_debug_field_slice_bytecode_array_bytes(accessor, (*this).base.base.base.base.address);
         if matches!(indexed_field_slice_bytes.validity, MemoryAccessResult::Ok) {
             // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_str::<6>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_str(
                     rt::literal(b"bytes\0"),
                     &mut c"uint8_t".as_ptr(),
-                    &mut (*this).base.base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_bytes.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_bytes.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_bytes.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_bytes.value),
                     &mut 1,
                     &raw mut bytes_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_bytes.validity),
@@ -25962,9 +25976,9 @@ impl TqBytecodeWrapper {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, bytecode_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<9>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"bytecode\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_bytecode_address(this),
@@ -26076,9 +26090,9 @@ impl TqScriptContextTable {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, capacity_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<9>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"capacity\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_capacity_address(this),
@@ -26091,9 +26105,9 @@ impl TqScriptContextTable {
         );
         rt::scoped!(VectorStructProperty, length_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"length\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_length_address(this),
@@ -26105,9 +26119,9 @@ impl TqScriptContextTable {
             .0,
         );
         rt::scoped!(VectorStructProperty, names_to_context_index_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<23, 63>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"names_to_context_index\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::NameToIndexHashTable>\0"),
                 &mut Self::get_names_to_context_index_address(this),
@@ -26122,20 +26136,18 @@ impl TqScriptContextTable {
         let mut indexed_field_slice_objects =
             tq_debug_field_slice_script_context_table_objects(accessor, (*this).base.base.address);
         if matches!(indexed_field_slice_objects.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<8, 50>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"objects\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Context>\0"),
-                    &mut (*this).base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(*get_mut_1::<
-                        usize,
-                        isize,
-                        isize,
-                    >(
-                        &raw mut indexed_field_slice_objects.value,
-                    )
-                        as usize),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_objects.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_objects.value),
                     &mut 4,
                     &raw mut objects_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_objects.validity),
@@ -26242,9 +26254,9 @@ impl TqContextCell {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, tagged_value_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"tagged_value\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_tagged_value_address(this),
@@ -26256,9 +26268,9 @@ impl TqContextCell {
             .0,
         );
         rt::scoped!(VectorStructProperty, dependent_code_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 56>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"dependent_code\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::WeakArrayList>\0"),
                 &mut Self::get_dependent_code_address(this),
@@ -26271,9 +26283,9 @@ impl TqContextCell {
         );
         rt::scoped!(VectorStructProperty, state_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"state\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_state_address(this),
@@ -26286,9 +26298,9 @@ impl TqContextCell {
         );
         rt::scoped!(VectorStructProperty, double_value_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<13>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"double_value\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::get_double_value_address(this),
@@ -26385,9 +26397,9 @@ impl TqScopeInfo {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<11>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"scope_type\0"),
                 &mut c"ScopeType".as_ptr(),
                 &mut 0,
@@ -26397,9 +26409,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<28>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"sloppy_eval_can_extend_vars\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26409,9 +26421,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"language_mode\0"),
                 &mut c"LanguageMode".as_ptr(),
                 &mut 0,
@@ -26421,9 +26433,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<18>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"declaration_scope\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26433,9 +26445,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<18>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"receiver_variable\0"),
                 &mut c"VariableAllocationInfo".as_ptr(),
                 &mut 0,
@@ -26445,9 +26457,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<30>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"class_scope_has_private_brand\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26457,9 +26469,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<25>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_saved_class_variable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26469,9 +26481,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<20>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"allocates_arguments\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26481,9 +26493,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<18>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"function_variable\0"),
                 &mut c"VariableAllocationInfo".as_ptr(),
                 &mut 0,
@@ -26493,9 +26505,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<27>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_inferred_function_name\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26505,9 +26517,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<22>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_simple_parameters\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26517,9 +26529,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"function_kind\0"),
                 &mut c"FunctionKind".as_ptr(),
                 &mut 0,
@@ -26529,9 +26541,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<21>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_outer_scope_info\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26541,9 +26553,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<24>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_debug_evaluate_scope\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26553,9 +26565,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<25>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"force_context_allocation\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26565,9 +26577,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<38>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"private_name_lookup_skips_outer_class\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26577,9 +26589,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<27>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_context_extension_slot\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26589,9 +26601,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<27>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"some_context_has_extension\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26601,9 +26613,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<10>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_hidden\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26613,9 +26625,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<20>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_wrapped_function\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26625,9 +26637,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<18>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_context_cells\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26637,9 +26649,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<22>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_hoisted_in_context\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -26649,9 +26661,9 @@ impl TqScopeInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"flags\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_flags_address(this),
@@ -26663,9 +26675,9 @@ impl TqScopeInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, parameter_count_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"parameter_count\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_parameter_count_address(this),
@@ -26677,9 +26689,9 @@ impl TqScopeInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, context_local_count_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<20, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"context_local_count\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_context_local_count_address(this),
@@ -26691,9 +26703,9 @@ impl TqScopeInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, position_info_struct_field_list = VectorStructProperty::new());
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut position_info_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_i8::<6, 49>(
+            &mut rt::scoped(make_unique_with_args_i32_i8(
                 rt::literal(b"start\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut 0,
@@ -26702,9 +26714,9 @@ impl TqScopeInfo {
             ))
             .0,
         );
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut position_info_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_i8::<4, 49>(
+            &mut rt::scoped(make_unique_with_args_i32_i8(
                 rt::literal(b"end\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut 4,
@@ -26713,9 +26725,9 @@ impl TqScopeInfo {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 1>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"position_info\0"),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
                 &mut Self::get_position_info_address(this),
@@ -26762,15 +26774,19 @@ impl TqFixedDoubleArray {
         let mut indexed_field_slice_values =
             tq_debug_field_slice_fixed_double_array_values(accessor, (*this).base.base.base.address);
         if matches!(indexed_field_slice_values.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<7, 1>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"values\0"),
                     rt::EMPTY.as_ptr() as *const [i8; 1],
-                    &mut (*this).base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_values.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_values.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_values.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_values.value),
                     &mut 8,
                     &raw mut values_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_values.validity),
@@ -26830,15 +26846,19 @@ impl TqByteArray {
             tq_debug_field_slice_byte_array_values(accessor, (*this).base.base.base.address);
         if matches!(indexed_field_slice_values.validity, MemoryAccessResult::Ok) {
             // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_str::<7>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_str(
                     rt::literal(b"values\0"),
                     &mut c"uint8_t".as_ptr(),
-                    &mut (*this).base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_values.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_values.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_values.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_values.value),
                     &mut 1,
                     &raw mut values_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_values.validity),
@@ -26944,9 +26964,9 @@ impl TqRegExpMatchInfo {
         TqFixedArrayBase::get_properties(ret, this as *const TqFixedArrayBase, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, number_of_capture_registers_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<28, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"number_of_capture_registers\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_number_of_capture_registers_address(this),
@@ -26958,9 +26978,9 @@ impl TqRegExpMatchInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, last_subject_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"last_subject\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_last_subject_address(this),
@@ -26972,9 +26992,9 @@ impl TqRegExpMatchInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, last_input_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"last_input\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_last_input_address(this),
@@ -26989,15 +27009,19 @@ impl TqRegExpMatchInfo {
         let mut indexed_field_slice_objects =
             tq_debug_field_slice_regexp_match_info_objects(accessor, (*this).base.base.base.address);
         if matches!(indexed_field_slice_objects.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<8, 49>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"objects\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
-                    &mut (*this).base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_objects.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_objects.value),
                     &mut 4,
                     &raw mut objects_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_objects.validity),
@@ -27053,9 +27077,9 @@ impl TqCppHeapExternalObject {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, cpp_heap_wrappable_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<19>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"cpp_heap_wrappable\0"),
                 &mut c"CppHeapPointer_t".as_ptr(),
                 &mut Self::get_cpp_heap_wrappable_address(this),
@@ -27129,9 +27153,9 @@ impl TqBreakPoint {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, id_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<3, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"id\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_id_address(this),
@@ -27143,9 +27167,9 @@ impl TqBreakPoint {
             .0,
         );
         rt::scoped!(VectorStructProperty, condition_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"condition\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_condition_address(this),
@@ -27219,9 +27243,9 @@ impl TqBreakPointInfo {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, source_position_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"source_position\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_source_position_address(this),
@@ -27233,9 +27257,9 @@ impl TqBreakPointInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, break_points_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"break_points\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_break_points_address(this),
@@ -27394,9 +27418,9 @@ impl TqDebugInfo {
         TqExposedTrustedObject::get_properties(ret, this as *const TqExposedTrustedObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, shared_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 61>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"shared\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::SharedFunctionInfo>\0"),
                 &mut Self::get_shared_address(this),
@@ -27409,9 +27433,9 @@ impl TqDebugInfo {
         );
         rt::scoped!(VectorStructProperty, debugger_hints_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut debugger_hints_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<18>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"side_effect_state\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
@@ -27421,9 +27445,9 @@ impl TqDebugInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut debugger_hints_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<20>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"debug_is_blackboxed\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -27433,9 +27457,9 @@ impl TqDebugInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut debugger_hints_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<29>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"computed_debug_is_blackboxed\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -27445,9 +27469,9 @@ impl TqDebugInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut debugger_hints_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<13>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"debugging_id\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
@@ -27456,9 +27480,9 @@ impl TqDebugInfo {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"debugger_hints\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_debugger_hints_address(this),
@@ -27470,9 +27494,9 @@ impl TqDebugInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, break_points_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"break_points\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_break_points_address(this),
@@ -27485,9 +27509,9 @@ impl TqDebugInfo {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<15>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_break_info\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -27497,9 +27521,9 @@ impl TqDebugInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<29>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"prepared_for_debug_execution\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -27509,9 +27533,9 @@ impl TqDebugInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<18>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_coverage_info\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -27521,9 +27545,9 @@ impl TqDebugInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<15>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"break_at_entry\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -27533,9 +27557,9 @@ impl TqDebugInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<19>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"can_break_at_entry\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -27545,9 +27569,9 @@ impl TqDebugInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<21>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"debug_execution_mode\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -27557,9 +27581,9 @@ impl TqDebugInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<27>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"deoptimized_for_break_info\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -27568,9 +27592,9 @@ impl TqDebugInfo {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -27582,9 +27606,9 @@ impl TqDebugInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, coverage_info_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"coverage_info\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_coverage_info_address(this),
@@ -27596,9 +27620,9 @@ impl TqDebugInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, original_bytecode_array_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<24, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"original_bytecode_array\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_original_bytecode_array_address(this),
@@ -27610,9 +27634,9 @@ impl TqDebugInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, debug_bytecode_array_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"debug_bytecode_array\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_debug_bytecode_array_address(this),
@@ -27675,9 +27699,9 @@ impl TqCoverageInfo {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, slot_count_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<11>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"slot_count\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_slot_count_address(this),
@@ -27690,9 +27714,9 @@ impl TqCoverageInfo {
         );
         rt::scoped!(VectorStructProperty, slots_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut slots_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<22>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"start_source_position\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
@@ -27702,9 +27726,9 @@ impl TqCoverageInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut slots_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<20>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"end_source_position\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 4,
@@ -27714,9 +27738,9 @@ impl TqCoverageInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut slots_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"block_count\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 8,
@@ -27726,9 +27750,9 @@ impl TqCoverageInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut slots_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<8>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"padding\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 12,
@@ -27740,20 +27764,18 @@ impl TqCoverageInfo {
         let mut indexed_field_slice_slots =
             tq_debug_field_slice_coverage_info_slots(accessor, (*this).base.base.address);
         if matches!(indexed_field_slice_slots.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<6, 1>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"slots\0"),
                     rt::EMPTY.as_ptr() as *const [i8; 1],
-                    &mut (*this).base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(*get_mut_1::<
-                        usize,
-                        isize,
-                        isize,
-                    >(
-                        &raw mut indexed_field_slice_slots.value,
-                    )
-                        as usize),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_slots.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_slots.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_slots.value),
                     &mut 16,
                     &raw mut slots_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_slots.validity),
@@ -27858,9 +27880,9 @@ impl TqStackFrameInfo {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, shared_or_script_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<17, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"shared_or_script\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_shared_or_script_address(this),
@@ -27872,9 +27894,9 @@ impl TqStackFrameInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, function_name_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"function_name\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_function_name_address(this),
@@ -27887,9 +27909,9 @@ impl TqStackFrameInfo {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<15>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_constructor\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -27898,9 +27920,9 @@ impl TqStackFrameInfo {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -27915,9 +27937,9 @@ impl TqStackFrameInfo {
             VectorStructProperty,
             bytecode_offset_or_source_position_struct_field_list = VectorStructProperty::new()
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<35, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"bytecode_offset_or_source_position\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_bytecode_offset_or_source_position_address(this),
@@ -27991,9 +28013,9 @@ impl TqStackTraceInfo {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, id_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<3, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"id\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_id_address(this),
@@ -28005,9 +28027,9 @@ impl TqStackTraceInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, frames_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"frames\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_frames_address(this),
@@ -28084,9 +28106,9 @@ impl TqErrorStackData {
             VectorStructProperty,
             raw_data_for_call_site_infos_or_formatted_stack_struct_field_list = VectorStructProperty::new()
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<48, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"raw_data_for_call_site_infos_or_formatted_stack\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_raw_data_for_call_site_infos_or_formatted_stack_address(this),
@@ -28098,9 +28120,9 @@ impl TqErrorStackData {
             .0,
         );
         rt::scoped!(VectorStructProperty, stack_trace_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 57>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"stack_trace\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::StackTraceInfo>\0"),
                 &mut Self::get_stack_trace_address(this),
@@ -28174,9 +28196,9 @@ impl TqDebugScriptScopeInfo {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, numeric_data_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 52>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"numeric_data\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::ByteArray>\0"),
                 &mut Self::get_numeric_data_address(this),
@@ -28188,9 +28210,9 @@ impl TqDebugScriptScopeInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, string_table_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"string_table\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_string_table_address(this),
@@ -28264,9 +28286,9 @@ impl TqEnumCache {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, keys_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"keys\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_keys_address(this),
@@ -28278,9 +28300,9 @@ impl TqEnumCache {
             .0,
         );
         rt::scoped!(VectorStructProperty, indices_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"indices\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_indices_address(this),
@@ -28396,9 +28418,9 @@ impl TqDescriptorArray {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, number_of_all_descriptors_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<26>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"number_of_all_descriptors\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::get_number_of_all_descriptors_address(this),
@@ -28411,9 +28433,9 @@ impl TqDescriptorArray {
         );
         rt::scoped!(VectorStructProperty, number_of_descriptors_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<22>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"number_of_descriptors\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::get_number_of_descriptors_address(this),
@@ -28426,9 +28448,9 @@ impl TqDescriptorArray {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"fast_iterable\0"),
                 &mut c"DescriptorArray::FastIterableState".as_ptr(),
                 &mut 0,
@@ -28438,9 +28460,9 @@ impl TqDescriptorArray {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"flags\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_flags_address(this),
@@ -28452,9 +28474,9 @@ impl TqDescriptorArray {
             .0,
         );
         rt::scoped!(VectorStructProperty, enum_cache_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 52>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"enum_cache\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::EnumCache>\0"),
                 &mut Self::get_enum_cache_address(this),
@@ -28466,9 +28488,9 @@ impl TqDescriptorArray {
             .0,
         );
         rt::scoped!(VectorStructProperty, entries_struct_field_list = VectorStructProperty::new());
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut entries_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_i8::<4, 62>(
+            &mut rt::scoped(make_unique_with_args_i32_i8(
                 rt::literal(b"key\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut 0,
@@ -28477,9 +28499,9 @@ impl TqDescriptorArray {
             ))
             .0,
         );
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut entries_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_i8::<8, 49>(
+            &mut rt::scoped(make_unique_with_args_i32_i8(
                 rt::literal(b"details\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut 4,
@@ -28488,9 +28510,9 @@ impl TqDescriptorArray {
             ))
             .0,
         );
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut entries_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_i8::<6, 49>(
+            &mut rt::scoped(make_unique_with_args_i32_i8(
                 rt::literal(b"value\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut 8,
@@ -28502,20 +28524,18 @@ impl TqDescriptorArray {
         let mut indexed_field_slice_entries =
             tq_debug_field_slice_descriptor_array_entries(accessor, (*this).base.base.address);
         if matches!(indexed_field_slice_entries.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<8, 1>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"entries\0"),
                     rt::EMPTY.as_ptr() as *const [i8; 1],
-                    &mut (*this).base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(*get_mut_1::<
-                        usize,
-                        isize,
-                        isize,
-                    >(
-                        &raw mut indexed_field_slice_entries.value,
-                    )
-                        as usize),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_entries.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_entries.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_entries.value),
                     &mut 12,
                     &raw mut entries_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_entries.validity),
@@ -28569,9 +28589,9 @@ impl TqEmbedderDataArray {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, length_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"length\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_length_address(this),
@@ -28664,9 +28684,9 @@ impl TqFeedbackCell {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, value_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"value\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_value_address(this),
@@ -28679,9 +28699,9 @@ impl TqFeedbackCell {
         );
         rt::scoped!(VectorStructProperty, dispatch_handle_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<16>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"dispatch_handle\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_dispatch_handle_address(this),
@@ -28694,9 +28714,9 @@ impl TqFeedbackCell {
         );
         rt::scoped!(VectorStructProperty, interrupt_budget_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<17>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"interrupt_budget\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_interrupt_budget_address(this),
@@ -28757,15 +28777,19 @@ impl TqClosureFeedbackCellArray {
         let mut indexed_field_slice_objects =
             tq_debug_field_slice_closure_feedback_cell_array_objects(accessor, (*this).base.base.base.address);
         if matches!(indexed_field_slice_objects.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<8, 55>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"objects\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::FeedbackCell>\0"),
-                    &mut (*this).base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_objects.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_objects.value),
                     &mut 4,
                     &raw mut objects_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_objects.validity),
@@ -28962,9 +28986,9 @@ impl TqFeedbackVector {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, length_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"length\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_length_address(this),
@@ -28977,9 +29001,9 @@ impl TqFeedbackVector {
         );
         rt::scoped!(VectorStructProperty, invocation_count_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<17>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"invocation_count\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_invocation_count_address(this),
@@ -28995,9 +29019,9 @@ impl TqFeedbackVector {
             invocation_count_before_stable_struct_field_list = VectorStructProperty::new()
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<31>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"invocation_count_before_stable\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_invocation_count_before_stable_address(this),
@@ -29010,9 +29034,9 @@ impl TqFeedbackVector {
         );
         rt::scoped!(VectorStructProperty, osr_state_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut osr_state_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"osr_urgency\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
@@ -29022,9 +29046,9 @@ impl TqFeedbackVector {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut osr_state_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<28>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"maybe_has_turbofan_osr_code\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -29034,9 +29058,9 @@ impl TqFeedbackVector {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut osr_state_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<26>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"maybe_has_maglev_osr_code\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -29046,9 +29070,9 @@ impl TqFeedbackVector {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut osr_state_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<38>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"dont_use_these_bits_unless_beneficial\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
@@ -29058,9 +29082,9 @@ impl TqFeedbackVector {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<10>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"osr_state\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_osr_state_address(this),
@@ -29073,9 +29097,9 @@ impl TqFeedbackVector {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<20>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"tiering_in_progress\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -29085,9 +29109,9 @@ impl TqFeedbackVector {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<24>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"osr_tiering_in_progress\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -29097,9 +29121,9 @@ impl TqFeedbackVector {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<36>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"interrupt_budget_reset_by_ic_change\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -29109,9 +29133,9 @@ impl TqFeedbackVector {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<36>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"all_your_bits_are_belong_to_jgruber\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
@@ -29121,9 +29145,9 @@ impl TqFeedbackVector {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"flags\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::get_flags_address(this),
@@ -29135,9 +29159,9 @@ impl TqFeedbackVector {
             .0,
         );
         rt::scoped!(VectorStructProperty, shared_function_info_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 61>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"shared_function_info\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::SharedFunctionInfo>\0"),
                 &mut Self::get_shared_function_info_address(this),
@@ -29149,9 +29173,9 @@ impl TqFeedbackVector {
             .0,
         );
         rt::scoped!(VectorStructProperty, closure_feedback_cell_array_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<28, 67>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"closure_feedback_cell_array\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::ClosureFeedbackCellArray>\0"),
                 &mut Self::get_closure_feedback_cell_array_address(this),
@@ -29163,9 +29187,9 @@ impl TqFeedbackVector {
             .0,
         );
         rt::scoped!(VectorStructProperty, parent_feedback_cell_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 55>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"parent_feedback_cell\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FeedbackCell>\0"),
                 &mut Self::get_parent_feedback_cell_address(this),
@@ -29180,20 +29204,18 @@ impl TqFeedbackVector {
         let mut indexed_field_slice_raw_feedback_slots =
             tq_debug_field_slice_feedback_vector_raw_feedback_slots(accessor, (*this).base.base.address);
         if matches!(indexed_field_slice_raw_feedback_slots.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<19, 49>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"raw_feedback_slots\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
-                    &mut (*this).base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(*get_mut_1::<
-                        usize,
-                        isize,
-                        isize,
-                    >(
-                        &raw mut indexed_field_slice_raw_feedback_slots.value,
-                    )
-                        as usize),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_raw_feedback_slots.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_raw_feedback_slots.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_raw_feedback_slots.value),
                     &mut 4,
                     &raw mut raw_feedback_slots_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_raw_feedback_slots.validity),
@@ -29267,9 +29289,9 @@ impl TqFeedbackMetadata {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, slot_count_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<11>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"slot_count\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_slot_count_address(this),
@@ -29282,9 +29304,9 @@ impl TqFeedbackMetadata {
         );
         rt::scoped!(VectorStructProperty, create_closure_slot_count_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<26>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"create_closure_slot_count\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_create_closure_slot_count_address(this),
@@ -29348,9 +29370,9 @@ impl TqTrustedFixedArrayBase {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, length_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"length\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_length_address(this),
@@ -29411,15 +29433,20 @@ impl TqTrustedFixedArray {
         let mut indexed_field_slice_objects =
             tq_debug_field_slice_trusted_fixed_array_objects(accessor, (*this).base.base.base.base.address);
         if matches!(indexed_field_slice_objects.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<8, 49>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"objects\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
-                    &mut (*this).base.base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_objects.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_objects.value),
                     &mut 4,
                     &raw mut objects_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_objects.validity),
@@ -29477,15 +29504,20 @@ impl TqProtectedFixedArray {
         let mut indexed_field_slice_objects =
             tq_debug_field_slice_protected_fixed_array_objects(accessor, (*this).base.base.base.base.address);
         if matches!(indexed_field_slice_objects.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<8, 49>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"objects\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
-                    &mut (*this).base.base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_objects.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_objects.value),
                     &mut 4,
                     &raw mut objects_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_objects.validity),
@@ -29543,15 +29575,19 @@ impl TqWeakHomomorphicFixedArray {
         let mut indexed_field_slice_objects =
             tq_debug_field_slice_weak_homomorphic_fixed_array_objects(accessor, (*this).base.base.base.address);
         if matches!(indexed_field_slice_objects.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<8, 49>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"objects\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
-                    &mut (*this).base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_objects.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_objects.value),
                     &mut 4,
                     &raw mut objects_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_objects.validity),
@@ -29609,15 +29645,20 @@ impl TqTrustedWeakFixedArray {
         let mut indexed_field_slice_objects =
             tq_debug_field_slice_trusted_weak_fixed_array_objects(accessor, (*this).base.base.base.base.address);
         if matches!(indexed_field_slice_objects.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<8, 49>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"objects\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
-                    &mut (*this).base.base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_objects.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_objects.value),
                     &mut 4,
                     &raw mut objects_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_objects.validity),
@@ -29675,15 +29716,20 @@ impl TqProtectedWeakFixedArray {
         let mut indexed_field_slice_objects =
             tq_debug_field_slice_protected_weak_fixed_array_objects(accessor, (*this).base.base.base.base.address);
         if matches!(indexed_field_slice_objects.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<8, 49>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"objects\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
-                    &mut (*this).base.base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_objects.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_objects.value),
                     &mut 4,
                     &raw mut objects_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_objects.validity),
@@ -29775,9 +29821,9 @@ impl TqArrayList {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, capacity_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<9>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"capacity\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_capacity_address(this),
@@ -29790,9 +29836,9 @@ impl TqArrayList {
         );
         rt::scoped!(VectorStructProperty, length_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"length\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_length_address(this),
@@ -29807,20 +29853,18 @@ impl TqArrayList {
         let mut indexed_field_slice_objects =
             tq_debug_field_slice_array_list_objects(accessor, (*this).base.base.address);
         if matches!(indexed_field_slice_objects.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<8, 49>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"objects\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
-                    &mut (*this).base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(*get_mut_1::<
-                        usize,
-                        isize,
-                        isize,
-                    >(
-                        &raw mut indexed_field_slice_objects.value,
-                    )
-                        as usize),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_objects.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_objects.value),
                     &mut 4,
                     &raw mut objects_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_objects.validity),
@@ -29880,15 +29924,20 @@ impl TqTrustedByteArray {
             tq_debug_field_slice_trusted_byte_array_values(accessor, (*this).base.base.base.base.address);
         if matches!(indexed_field_slice_values.validity, MemoryAccessResult::Ok) {
             // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_str::<7>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_str(
                     rt::literal(b"values\0"),
                     &mut c"uint8_t".as_ptr(),
-                    &mut (*this).base.base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_values.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_values.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_values.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_values.value),
                     &mut 1,
                     &raw mut values_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_values.validity),
@@ -29944,9 +29993,9 @@ impl TqTrustedForeign {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, foreign_address_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<16>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"foreign_address\0"),
                 &mut c"Address".as_ptr(),
                 &mut Self::get_foreign_address_address(this),
@@ -30005,9 +30054,9 @@ impl TqUninitializedHeapNumber {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, value_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"value\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::get_value_address(this),
@@ -30157,9 +30206,9 @@ impl TqJSArrayBuffer {
         TqJSAPIObjectWithEmbedderSlots::get_properties(ret, this as *const TqJSAPIObjectWithEmbedderSlots, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, views_or_detach_key_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<20, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"views_or_detach_key\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_views_or_detach_key_address(this),
@@ -30172,9 +30221,9 @@ impl TqJSArrayBuffer {
         );
         rt::scoped!(VectorStructProperty, raw_byte_length_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<16>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"raw_byte_length\0"),
                 &mut c"uintptr_t".as_ptr(),
                 &mut Self::get_raw_byte_length_address(this),
@@ -30187,9 +30236,9 @@ impl TqJSArrayBuffer {
         );
         rt::scoped!(VectorStructProperty, raw_max_byte_length_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<20>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"raw_max_byte_length\0"),
                 &mut c"uintptr_t".as_ptr(),
                 &mut Self::get_raw_max_byte_length_address(this),
@@ -30202,9 +30251,9 @@ impl TqJSArrayBuffer {
         );
         rt::scoped!(VectorStructProperty, backing_store_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<14>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"backing_store\0"),
                 &mut c"Address".as_ptr(),
                 &mut Self::get_backing_store_address(this),
@@ -30217,9 +30266,9 @@ impl TqJSArrayBuffer {
         );
         rt::scoped!(VectorStructProperty, extension_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<10>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"extension\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_extension_address(this),
@@ -30232,9 +30281,9 @@ impl TqJSArrayBuffer {
         );
         rt::scoped!(VectorStructProperty, bit_field_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_external\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -30244,9 +30293,9 @@ impl TqJSArrayBuffer {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_detachable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -30256,9 +30305,9 @@ impl TqJSArrayBuffer {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<13>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"was_detached\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -30268,9 +30317,9 @@ impl TqJSArrayBuffer {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<10>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_shared\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -30280,9 +30329,9 @@ impl TqJSArrayBuffer {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<19>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_resizable_by_js\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -30292,9 +30341,9 @@ impl TqJSArrayBuffer {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<13>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_immutable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -30304,9 +30353,9 @@ impl TqJSArrayBuffer {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<10>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"bit_field\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_bit_field_address(this),
@@ -30398,9 +30447,9 @@ impl TqJSDataViewOrRabGsabDataView {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, data_pointer_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<13>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"data_pointer\0"),
                 &mut c"Address".as_ptr(),
                 &mut Self::get_data_pointer_address(this),
@@ -30516,9 +30565,9 @@ impl TqJSFunctionWithPrototype {
         TqJSFunction::get_properties(ret, this as *const TqJSFunction, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, prototype_or_initial_map_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<25, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"prototype_or_initial_map\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_prototype_or_initial_map_address(this),
@@ -30609,9 +30658,9 @@ impl TqJSArrayIterator {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, iterated_object_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"iterated_object\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::get_iterated_object_address(this),
@@ -30623,9 +30672,9 @@ impl TqJSArrayIterator {
             .0,
         );
         rt::scoped!(VectorStructProperty, next_index_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"next_index\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_next_index_address(this),
@@ -30637,9 +30686,9 @@ impl TqJSArrayIterator {
             .0,
         );
         rt::scoped!(VectorStructProperty, kind_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"kind\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_kind_address(this),
@@ -30701,9 +30750,9 @@ impl TqJSArray {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, length_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"length\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_length_address(this),
@@ -30803,9 +30852,9 @@ impl TqTemplateLiteralObject {
         TqJSArray::get_properties(ret, this as *const TqJSArray, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, raw_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<4, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"raw\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSArray>\0"),
                 &mut Self::get_raw_address(this),
@@ -30817,9 +30866,9 @@ impl TqTemplateLiteralObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, function_literal_id_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<20, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"function_literal_id\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_function_literal_id_address(this),
@@ -30831,9 +30880,9 @@ impl TqTemplateLiteralObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, slot_id_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"slot_id\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_slot_id_address(this),
@@ -30912,9 +30961,9 @@ impl TqJSCollectionIterator {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, table_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"table\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_table_address(this),
@@ -30926,9 +30975,9 @@ impl TqJSCollectionIterator {
             .0,
         );
         rt::scoped!(VectorStructProperty, index_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"index\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_index_address(this),
@@ -30990,9 +31039,9 @@ impl TqJSWeakCollection {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, table_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"table\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_table_address(this),
@@ -31217,9 +31266,9 @@ impl TqJSDisposableStackBase {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, stack_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"stack\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_stack_address(this),
@@ -31232,9 +31281,9 @@ impl TqJSDisposableStackBase {
         );
         rt::scoped!(VectorStructProperty, status_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut status_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<6>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"state\0"),
                 &mut c"DisposableStackState".as_ptr(),
                 &mut 0,
@@ -31244,9 +31293,9 @@ impl TqJSDisposableStackBase {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut status_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"needs_await\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -31256,9 +31305,9 @@ impl TqJSDisposableStackBase {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut status_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_awaited\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -31268,9 +31317,9 @@ impl TqJSDisposableStackBase {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut status_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<25>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"suppressed_error_created\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -31280,9 +31329,9 @@ impl TqJSDisposableStackBase {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut status_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<7>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"length\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
@@ -31291,9 +31340,9 @@ impl TqJSDisposableStackBase {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"status\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_status_address(this),
@@ -31305,9 +31354,9 @@ impl TqJSDisposableStackBase {
             .0,
         );
         rt::scoped!(VectorStructProperty, error_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"error\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_error_address(this),
@@ -31319,9 +31368,9 @@ impl TqJSDisposableStackBase {
             .0,
         );
         rt::scoped!(VectorStructProperty, error_message_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"error_message\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_error_message_address(this),
@@ -31569,9 +31618,9 @@ impl TqJSGeneratorObject {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, function_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"function\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSFunction>\0"),
                 &mut Self::get_function_address(this),
@@ -31583,9 +31632,9 @@ impl TqJSGeneratorObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, context_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"context\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Context>\0"),
                 &mut Self::get_context_address(this),
@@ -31597,9 +31646,9 @@ impl TqJSGeneratorObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, receiver_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"receiver\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_receiver_address(this),
@@ -31611,9 +31660,9 @@ impl TqJSGeneratorObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, input_or_debug_pos_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<19, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"input_or_debug_pos\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_input_or_debug_pos_address(this),
@@ -31625,9 +31674,9 @@ impl TqJSGeneratorObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, resume_mode_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"resume_mode\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_resume_mode_address(this),
@@ -31639,9 +31688,9 @@ impl TqJSGeneratorObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, continuation_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"continuation\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_continuation_address(this),
@@ -31653,9 +31702,9 @@ impl TqJSGeneratorObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, parameters_and_registers_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<25, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"parameters_and_registers\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_parameters_and_registers_address(this),
@@ -31755,9 +31804,9 @@ impl TqJSAsyncFunctionObject {
         TqJSGeneratorObject::get_properties(ret, this as *const TqJSGeneratorObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, promise_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 52>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"promise\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSPromise>\0"),
                 &mut Self::get_promise_address(this),
@@ -31769,9 +31818,9 @@ impl TqJSAsyncFunctionObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, await_resolve_closure_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<22, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"await_resolve_closure\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_await_resolve_closure_address(this),
@@ -31783,9 +31832,9 @@ impl TqJSAsyncFunctionObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, await_reject_closure_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"await_reject_closure\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_await_reject_closure_address(this),
@@ -31865,9 +31914,9 @@ impl TqJSAsyncGeneratorObject {
         TqJSGeneratorObject::get_properties(ret, this as *const TqJSGeneratorObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, queue_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"queue\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_queue_address(this),
@@ -31879,9 +31928,9 @@ impl TqJSAsyncGeneratorObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, is_awaiting_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"is_awaiting\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_is_awaiting_address(this),
@@ -31989,9 +32038,9 @@ impl TqAsyncGeneratorRequest {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, next_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"next\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_next_address(this),
@@ -32003,9 +32052,9 @@ impl TqAsyncGeneratorRequest {
             .0,
         );
         rt::scoped!(VectorStructProperty, resume_mode_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"resume_mode\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_resume_mode_address(this),
@@ -32017,9 +32066,9 @@ impl TqAsyncGeneratorRequest {
             .0,
         );
         rt::scoped!(VectorStructProperty, value_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"value\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_value_address(this),
@@ -32031,9 +32080,9 @@ impl TqAsyncGeneratorRequest {
             .0,
         );
         rt::scoped!(VectorStructProperty, promise_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 52>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"promise\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSPromise>\0"),
                 &mut Self::get_promise_address(this),
@@ -32097,9 +32146,9 @@ impl TqExtendedMap {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, bit_field_ex_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_ex_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<9>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"map_kind\0"),
                 &mut c"ExtendedMapKind".as_ptr(),
                 &mut 0,
@@ -32109,9 +32158,9 @@ impl TqExtendedMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_ex_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<18>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"map_size_in_words\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut 0,
@@ -32121,9 +32170,9 @@ impl TqExtendedMap {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<13>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"bit_field_ex\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_bit_field_ex_address(this),
@@ -32252,9 +32301,9 @@ impl TqJSInterceptorMap {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"flags\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_flags_address(this),
@@ -32270,15 +32319,20 @@ impl TqJSInterceptorMap {
             tq_debug_field_slice_js_interceptor_map_extended_padding(accessor, (*this).base.base.base.base.address);
         if matches!(indexed_field_slice_extended_padding.validity, MemoryAccessResult::Ok) {
             // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_str::<17>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_str(
                     rt::literal(b"extended_padding\0"),
                     &mut c"uint8_t".as_ptr(),
-                    &mut (*this).base.base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_extended_padding.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_extended_padding.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_extended_padding.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_extended_padding.value),
                     &mut 1,
                     &raw mut extended_padding_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_extended_padding.validity),
@@ -32287,9 +32341,9 @@ impl TqJSInterceptorMap {
             );
         }
         rt::scoped!(VectorStructProperty, named_interceptor_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<18, 58>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"named_interceptor\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::InterceptorInfo>\0"),
                 &mut Self::get_named_interceptor_address(this),
@@ -32301,9 +32355,9 @@ impl TqJSInterceptorMap {
             .0,
         );
         rt::scoped!(VectorStructProperty, indexed_interceptor_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<20, 58>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"indexed_interceptor\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::InterceptorInfo>\0"),
                 &mut Self::get_indexed_interceptor_address(this),
@@ -32315,9 +32369,9 @@ impl TqJSInterceptorMap {
             .0,
         );
         rt::scoped!(VectorStructProperty, fast_case_validity_cell_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<24, 47>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"fast_case_validity_cell\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Cell>\0"),
                 &mut Self::get_fast_case_validity_cell_address(this),
@@ -32379,9 +32433,9 @@ impl TqJSIteratorHelper {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, state_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"state\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_state_address(this),
@@ -32430,9 +32484,9 @@ impl TqJSIteratorHelperSimple {
         TqJSIteratorHelper::get_properties(ret, this as *const TqJSIteratorHelper, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, underlying_iterator_struct_field_list = VectorStructProperty::new());
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut underlying_iterator_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_i8::<7, 53>(
+            &mut rt::scoped(make_unique_with_args_i32_i8(
                 rt::literal(b"object\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut 0,
@@ -32441,9 +32495,9 @@ impl TqJSIteratorHelperSimple {
             ))
             .0,
         );
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut underlying_iterator_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_i8::<5, 49>(
+            &mut rt::scoped(make_unique_with_args_i32_i8(
                 rt::literal(b"next\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut 4,
@@ -32452,9 +32506,9 @@ impl TqJSIteratorHelperSimple {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<20, 1>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"underlying_iterator\0"),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
                 &mut Self::get_underlying_iterator_address(this),
@@ -32534,9 +32588,9 @@ impl TqJSIteratorMapHelper {
         TqJSIteratorHelperSimple::get_properties(ret, this as *const TqJSIteratorHelperSimple, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, mapper_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"mapper\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::get_mapper_address(this),
@@ -32548,9 +32602,9 @@ impl TqJSIteratorMapHelper {
             .0,
         );
         rt::scoped!(VectorStructProperty, counter_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"counter\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_counter_address(this),
@@ -32630,9 +32684,9 @@ impl TqJSIteratorFilterHelper {
         TqJSIteratorHelperSimple::get_properties(ret, this as *const TqJSIteratorHelperSimple, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, predicate_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"predicate\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::get_predicate_address(this),
@@ -32644,9 +32698,9 @@ impl TqJSIteratorFilterHelper {
             .0,
         );
         rt::scoped!(VectorStructProperty, counter_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"counter\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_counter_address(this),
@@ -32706,9 +32760,9 @@ impl TqJSIteratorTakeHelper {
         TqJSIteratorHelperSimple::get_properties(ret, this as *const TqJSIteratorHelperSimple, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, remaining_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"remaining\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_remaining_address(this),
@@ -32768,9 +32822,9 @@ impl TqJSIteratorDropHelper {
         TqJSIteratorHelperSimple::get_properties(ret, this as *const TqJSIteratorHelperSimple, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, remaining_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"remaining\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_remaining_address(this),
@@ -32854,9 +32908,9 @@ impl TqJSIteratorFlatMapHelper {
         TqJSIteratorHelperSimple::get_properties(ret, this as *const TqJSIteratorHelperSimple, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, mapper_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"mapper\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::get_mapper_address(this),
@@ -32868,9 +32922,9 @@ impl TqJSIteratorFlatMapHelper {
             .0,
         );
         rt::scoped!(VectorStructProperty, counter_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"counter\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_counter_address(this),
@@ -32882,9 +32936,9 @@ impl TqJSIteratorFlatMapHelper {
             .0,
         );
         rt::scoped!(VectorStructProperty, inner_iterator_struct_field_list = VectorStructProperty::new());
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut inner_iterator_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_i8::<7, 53>(
+            &mut rt::scoped(make_unique_with_args_i32_i8(
                 rt::literal(b"object\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut 0,
@@ -32893,9 +32947,9 @@ impl TqJSIteratorFlatMapHelper {
             ))
             .0,
         );
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut inner_iterator_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_i8::<5, 49>(
+            &mut rt::scoped(make_unique_with_args_i32_i8(
                 rt::literal(b"next\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut 4,
@@ -32904,9 +32958,9 @@ impl TqJSIteratorFlatMapHelper {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 1>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"inner_iterator\0"),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
                 &mut Self::get_inner_iterator_address(this),
@@ -32986,9 +33040,9 @@ impl TqJSIteratorConcatHelper {
         TqJSIteratorHelperSimple::get_properties(ret, this as *const TqJSIteratorHelperSimple, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, iterables_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"iterables\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_iterables_address(this),
@@ -33000,9 +33054,9 @@ impl TqJSIteratorConcatHelper {
             .0,
         );
         rt::scoped!(VectorStructProperty, current_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"current\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_current_address(this),
@@ -33127,9 +33181,9 @@ impl TqJSIteratorZipHelper {
         TqJSIteratorHelper::get_properties(ret, this as *const TqJSIteratorHelper, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, underlying_iterators_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"underlying_iterators\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_underlying_iterators_address(this),
@@ -33141,9 +33195,9 @@ impl TqJSIteratorZipHelper {
             .0,
         );
         rt::scoped!(VectorStructProperty, mode_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"mode\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_mode_address(this),
@@ -33155,9 +33209,9 @@ impl TqJSIteratorZipHelper {
             .0,
         );
         rt::scoped!(VectorStructProperty, active_count_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"active_count\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_active_count_address(this),
@@ -33169,9 +33223,9 @@ impl TqJSIteratorZipHelper {
             .0,
         );
         rt::scoped!(VectorStructProperty, padding_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"padding\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_padding_address(this),
@@ -33231,9 +33285,9 @@ impl TqJSIteratorZipKeyedHelper {
         TqJSIteratorZipHelper::get_properties(ret, this as *const TqJSIteratorZipHelper, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, keys_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"keys\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_keys_address(this),
@@ -33292,9 +33346,9 @@ impl TqJSExternalObject {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, value_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"value\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_value_address(this),
@@ -33402,9 +33456,9 @@ impl TqJSGlobalObject {
         TqJSSpecialObject::get_properties(ret, this as *const TqJSSpecialObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, global_proxy_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 56>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"global_proxy\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSGlobalProxy>\0"),
                 &mut Self::get_global_proxy_address(this),
@@ -33416,9 +33470,9 @@ impl TqJSGlobalObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, global_proxy_for_api_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 56>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"global_proxy_for_api\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSGlobalProxy>\0"),
                 &mut Self::get_global_proxy_for_api_address(this),
@@ -33478,9 +33532,9 @@ impl TqJSPrimitiveWrapper {
         TqJSCustomElementsObject::get_properties(ret, this as *const TqJSCustomElementsObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, value_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"value\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_value_address(this),
@@ -33673,9 +33727,9 @@ impl TqJSMessageObject {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, message_type_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"message_type\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_message_type_address(this),
@@ -33687,9 +33741,9 @@ impl TqJSMessageObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, argument_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"argument\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_argument_address(this),
@@ -33701,9 +33755,9 @@ impl TqJSMessageObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, script_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"script\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Script>\0"),
                 &mut Self::get_script_address(this),
@@ -33715,9 +33769,9 @@ impl TqJSMessageObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, stack_trace_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"stack_trace\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_stack_trace_address(this),
@@ -33729,9 +33783,9 @@ impl TqJSMessageObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, shared_info_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"shared_info\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_shared_info_address(this),
@@ -33743,9 +33797,9 @@ impl TqJSMessageObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, bytecode_offset_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"bytecode_offset\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_bytecode_offset_address(this),
@@ -33757,9 +33811,9 @@ impl TqJSMessageObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, start_position_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"start_position\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_start_position_address(this),
@@ -33771,9 +33825,9 @@ impl TqJSMessageObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, end_position_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"end_position\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_end_position_address(this),
@@ -33785,9 +33839,9 @@ impl TqJSMessageObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, error_level_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"error_level\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_error_level_address(this),
@@ -33982,9 +34036,9 @@ impl TqJSDate {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, value_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"value\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::get_value_address(this),
@@ -33996,9 +34050,9 @@ impl TqJSDate {
             .0,
         );
         rt::scoped!(VectorStructProperty, year_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"year\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_year_address(this),
@@ -34010,9 +34064,9 @@ impl TqJSDate {
             .0,
         );
         rt::scoped!(VectorStructProperty, month_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"month\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_month_address(this),
@@ -34024,9 +34078,9 @@ impl TqJSDate {
             .0,
         );
         rt::scoped!(VectorStructProperty, day_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<4, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"day\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_day_address(this),
@@ -34038,9 +34092,9 @@ impl TqJSDate {
             .0,
         );
         rt::scoped!(VectorStructProperty, weekday_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"weekday\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_weekday_address(this),
@@ -34052,9 +34106,9 @@ impl TqJSDate {
             .0,
         );
         rt::scoped!(VectorStructProperty, hour_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"hour\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_hour_address(this),
@@ -34066,9 +34120,9 @@ impl TqJSDate {
             .0,
         );
         rt::scoped!(VectorStructProperty, min_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<4, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"min\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_min_address(this),
@@ -34080,9 +34134,9 @@ impl TqJSDate {
             .0,
         );
         rt::scoped!(VectorStructProperty, sec_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<4, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"sec\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_sec_address(this),
@@ -34094,9 +34148,9 @@ impl TqJSDate {
             .0,
         );
         rt::scoped!(VectorStructProperty, cache_stamp_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"cache_stamp\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_cache_stamp_address(this),
@@ -34170,9 +34224,9 @@ impl TqJSAsyncFromSyncIterator {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, sync_iterator_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"sync_iterator\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::get_sync_iterator_address(this),
@@ -34184,9 +34238,9 @@ impl TqJSAsyncFromSyncIterator {
             .0,
         );
         rt::scoped!(VectorStructProperty, next_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"next\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_next_address(this),
@@ -34260,9 +34314,9 @@ impl TqJSStringIterator {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, string_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"string\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_string_address(this),
@@ -34274,9 +34328,9 @@ impl TqJSStringIterator {
             .0,
         );
         rt::scoped!(VectorStructProperty, index_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"index\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_index_address(this),
@@ -34320,9 +34374,9 @@ impl TqJSValidIteratorWrapper {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, underlying_struct_field_list = VectorStructProperty::new());
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut underlying_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_i8::<7, 53>(
+            &mut rt::scoped(make_unique_with_args_i32_i8(
                 rt::literal(b"object\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut 0,
@@ -34331,9 +34385,9 @@ impl TqJSValidIteratorWrapper {
             ))
             .0,
         );
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut underlying_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_i8::<5, 49>(
+            &mut rt::scoped(make_unique_with_args_i32_i8(
                 rt::literal(b"next\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut 4,
@@ -34342,9 +34396,9 @@ impl TqJSValidIteratorWrapper {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 1>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"underlying\0"),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
                 &mut Self::get_underlying_address(this),
@@ -34418,9 +34472,9 @@ impl TqJSProxyRevocableResult {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, proxy_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"proxy\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_proxy_address(this),
@@ -34432,9 +34486,9 @@ impl TqJSProxyRevocableResult {
             .0,
         );
         rt::scoped!(VectorStructProperty, revoke_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"revoke\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_revoke_address(this),
@@ -34553,9 +34607,9 @@ impl TqJSRegExpStringIterator {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, iterating_reg_exp_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<18, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"iterating_reg_exp\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::get_iterating_regexp_address(this),
@@ -34567,9 +34621,9 @@ impl TqJSRegExpStringIterator {
             .0,
         );
         rt::scoped!(VectorStructProperty, iterated_string_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"iterated_string\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_iterated_string_address(this),
@@ -34582,9 +34636,9 @@ impl TqJSRegExpStringIterator {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<5>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"done\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -34594,9 +34648,9 @@ impl TqJSRegExpStringIterator {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<7>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"global\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -34606,9 +34660,9 @@ impl TqJSRegExpStringIterator {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<8>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"unicode\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -34617,9 +34671,9 @@ impl TqJSRegExpStringIterator {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -34822,9 +34876,9 @@ impl TqRegExpData {
         TqExposedTrustedObject::get_properties(ret, this as *const TqExposedTrustedObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, type_tag_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"type_tag\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_type_tag_address(this),
@@ -34836,9 +34890,9 @@ impl TqRegExpData {
             .0,
         );
         rt::scoped!(VectorStructProperty, original_source_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"original_source\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_original_source_address(this),
@@ -34850,9 +34904,9 @@ impl TqRegExpData {
             .0,
         );
         rt::scoped!(VectorStructProperty, escaped_source_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"escaped_source\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_escaped_source_address(this),
@@ -34864,9 +34918,9 @@ impl TqRegExpData {
             .0,
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -34878,9 +34932,9 @@ impl TqRegExpData {
             .0,
         );
         rt::scoped!(VectorStructProperty, wrapper_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 60>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"wrapper\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::RegExpDataWrapper>\0"),
                 &mut Self::get_wrapper_address(this),
@@ -34893,9 +34947,9 @@ impl TqRegExpData {
         );
         rt::scoped!(VectorStructProperty, quick_check_mask_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<17>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"quick_check_mask\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_quick_check_mask_address(this),
@@ -34908,9 +34962,9 @@ impl TqRegExpData {
         );
         rt::scoped!(VectorStructProperty, quick_check_value_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<18>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"quick_check_value\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_quick_check_value_address(this),
@@ -34926,34 +34980,29 @@ impl TqRegExpData {
             tq_debug_field_slice_regexp_data_quick_check_reject_bitset(accessor, (*this).base.base.base.base.address);
         if matches!(indexed_field_slice_quick_check_reject_bitset.validity, MemoryAccessResult::Ok) {
             // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_str::<26>(
-                    rt::literal(b"quick_check_reject_bitset\0"),
-                    &mut c"uint32_t".as_ptr(),
-                    &mut (*this)
-                        .base
-                        .base
-                        .base
-                        .base
-                        .address
-                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
-                        .wrapping_add(*get_mut_1::<usize, isize, isize>(
-                            &raw mut indexed_field_slice_quick_check_reject_bitset.value,
-                        ) as usize),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_quick_check_reject_bitset.value),
-                    &mut 4,
-                    &raw mut quick_check_reject_bitset_struct_field_list,
-                    &mut get_array_kind(indexed_field_slice_quick_check_reject_bitset.validity),
-                ))
+                &mut rt::scoped(
+                    make_unique_with_args_i32_isize_str(
+                        rt::literal(b"quick_check_reject_bitset\0"),
+                        &mut c"uint32_t".as_ptr(),
+                        &mut (*this).base.base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
+                            *get_mut_1(&raw mut indexed_field_slice_quick_check_reject_bitset.value) as usize,
+                        ),
+                        get_mut_2_2(&raw mut indexed_field_slice_quick_check_reject_bitset.value),
+                        &mut 4,
+                        &raw mut quick_check_reject_bitset_struct_field_list,
+                        &mut get_array_kind(indexed_field_slice_quick_check_reject_bitset.validity),
+                    ),
+                )
                 .0,
             );
         }
         rt::scoped!(VectorStructProperty, internal_flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<15>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"internal_flags\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_internal_flags_address(this),
@@ -35013,9 +35062,9 @@ impl TqAtomRegExpData {
         TqRegExpData::get_properties(ret, this as *const TqRegExpData, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, pattern_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"pattern\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_pattern_address(this),
@@ -35251,9 +35300,9 @@ impl TqIrRegExpData {
         TqRegExpData::get_properties(ret, this as *const TqRegExpData, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, latin1_bytecode_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"latin1_bytecode\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_latin1_bytecode_address(this),
@@ -35265,9 +35314,9 @@ impl TqIrRegExpData {
             .0,
         );
         rt::scoped!(VectorStructProperty, uc16_bytecode_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"uc16_bytecode\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_uc16_bytecode_address(this),
@@ -35279,9 +35328,9 @@ impl TqIrRegExpData {
             .0,
         );
         rt::scoped!(VectorStructProperty, capture_name_map_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<17, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"capture_name_map\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_capture_name_map_address(this),
@@ -35294,9 +35343,9 @@ impl TqIrRegExpData {
         );
         rt::scoped!(VectorStructProperty, latin1_code_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<12>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"latin1_code\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_latin1_code_address(this),
@@ -35309,9 +35358,9 @@ impl TqIrRegExpData {
         );
         rt::scoped!(VectorStructProperty, uc16_code_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<10>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"uc16_code\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_uc16_code_address(this),
@@ -35323,9 +35372,9 @@ impl TqIrRegExpData {
             .0,
         );
         rt::scoped!(VectorStructProperty, max_register_count_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<19, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"max_register_count\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_max_register_count_address(this),
@@ -35337,9 +35386,9 @@ impl TqIrRegExpData {
             .0,
         );
         rt::scoped!(VectorStructProperty, capture_count_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"capture_count\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_capture_count_address(this),
@@ -35351,9 +35400,9 @@ impl TqIrRegExpData {
             .0,
         );
         rt::scoped!(VectorStructProperty, ticks_until_tier_up_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<20, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"ticks_until_tier_up\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_ticks_until_tier_up_address(this),
@@ -35365,9 +35414,9 @@ impl TqIrRegExpData {
             .0,
         );
         rt::scoped!(VectorStructProperty, backtrack_limit_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"backtrack_limit\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_backtrack_limit_address(this),
@@ -35380,9 +35429,9 @@ impl TqIrRegExpData {
         );
         rt::scoped!(VectorStructProperty, bit_field_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<19>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"can_be_zero_length\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -35392,9 +35441,9 @@ impl TqIrRegExpData {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<21>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_linear_executable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -35403,9 +35452,9 @@ impl TqIrRegExpData {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"bit_field\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_bit_field_address(this),
@@ -35464,9 +35513,9 @@ impl TqRegExpDataWrapper {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, data_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<5>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"data\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_data_address(this),
@@ -35542,9 +35591,9 @@ impl TqJSRegExp {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, data_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<5>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"data\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_data_address(this),
@@ -35556,9 +35605,9 @@ impl TqJSRegExp {
             .0,
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -35703,9 +35752,9 @@ impl TqJSRegExpResult {
         TqJSArray::get_properties(ret, this as *const TqJSArray, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, index_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"index\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_index_address(this),
@@ -35717,9 +35766,9 @@ impl TqJSRegExpResult {
             .0,
         );
         rt::scoped!(VectorStructProperty, input_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"input\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_input_address(this),
@@ -35731,9 +35780,9 @@ impl TqJSRegExpResult {
             .0,
         );
         rt::scoped!(VectorStructProperty, groups_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"groups\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_groups_address(this),
@@ -35745,9 +35794,9 @@ impl TqJSRegExpResult {
             .0,
         );
         rt::scoped!(VectorStructProperty, regexp_input_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"regexp_input\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_regexp_input_address(this),
@@ -35759,9 +35808,9 @@ impl TqJSRegExpResult {
             .0,
         );
         rt::scoped!(VectorStructProperty, regexp_last_index_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<18, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"regexp_last_index\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_regexp_last_index_address(this),
@@ -35821,9 +35870,9 @@ impl TqJSRegExpResultWithIndices {
         TqJSRegExpResult::get_properties(ret, this as *const TqJSRegExpResult, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, indices_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"indices\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_indices_address(this),
@@ -35883,9 +35932,9 @@ impl TqJSRegExpResultIndices {
         TqJSArray::get_properties(ret, this as *const TqJSArray, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, groups_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"groups\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_groups_address(this),
@@ -35942,9 +35991,9 @@ impl TqJSShadowRealm {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, native_context_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 56>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"native_context\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::NativeContext>\0"),
                 &mut Self::get_native_context_address(this),
@@ -36103,9 +36152,9 @@ impl TqJSFinalizationRegistry {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, native_context_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 56>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"native_context\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::NativeContext>\0"),
                 &mut Self::get_native_context_address(this),
@@ -36117,9 +36166,9 @@ impl TqJSFinalizationRegistry {
             .0,
         );
         rt::scoped!(VectorStructProperty, cleanup_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"cleanup\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::get_cleanup_address(this),
@@ -36131,9 +36180,9 @@ impl TqJSFinalizationRegistry {
             .0,
         );
         rt::scoped!(VectorStructProperty, active_cells_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"active_cells\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_active_cells_address(this),
@@ -36145,9 +36194,9 @@ impl TqJSFinalizationRegistry {
             .0,
         );
         rt::scoped!(VectorStructProperty, cleared_cells_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"cleared_cells\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_cleared_cells_address(this),
@@ -36159,9 +36208,9 @@ impl TqJSFinalizationRegistry {
             .0,
         );
         rt::scoped!(VectorStructProperty, key_map_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"key_map\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_key_map_address(this),
@@ -36173,9 +36222,9 @@ impl TqJSFinalizationRegistry {
             .0,
         );
         rt::scoped!(VectorStructProperty, next_dirty_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"next_dirty\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_next_dirty_address(this),
@@ -36188,9 +36237,9 @@ impl TqJSFinalizationRegistry {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<22>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"scheduled_for_cleanup\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -36199,9 +36248,9 @@ impl TqJSFinalizationRegistry {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -36258,9 +36307,9 @@ impl TqJSWeakRef {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, target_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"target\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_target_address(this),
@@ -36352,9 +36401,9 @@ impl TqObjectBoilerplateDescription {
         TqFixedArrayBase::get_properties(ret, this as *const TqFixedArrayBase, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, backing_store_size_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<19, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"backing_store_size\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_backing_store_size_address(this),
@@ -36366,9 +36415,9 @@ impl TqObjectBoilerplateDescription {
             .0,
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -36383,15 +36432,19 @@ impl TqObjectBoilerplateDescription {
         let mut indexed_field_slice_objects =
             tq_debug_field_slice_object_boilerplate_description_objects(accessor, (*this).base.base.base.address);
         if matches!(indexed_field_slice_objects.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<8, 49>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"objects\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
-                    &mut (*this).base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_objects.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_objects.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_objects.value),
                     &mut 4,
                     &raw mut objects_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_objects.validity),
@@ -36462,9 +36515,9 @@ impl TqArrayBoilerplateDescription {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -36476,9 +36529,9 @@ impl TqArrayBoilerplateDescription {
             .0,
         );
         rt::scoped!(VectorStructProperty, constant_elements_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<18, 57>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"constant_elements\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArrayBase>\0"),
                 &mut Self::get_constant_elements_address(this),
@@ -36554,9 +36607,9 @@ impl TqRegExpBoilerplateDescription {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, data_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<5>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"data\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_data_address(this),
@@ -36569,9 +36622,9 @@ impl TqRegExpBoilerplateDescription {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<7>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"global\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -36581,9 +36634,9 @@ impl TqRegExpBoilerplateDescription {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"ignore_case\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -36593,9 +36646,9 @@ impl TqRegExpBoilerplateDescription {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<10>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"multiline\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -36605,9 +36658,9 @@ impl TqRegExpBoilerplateDescription {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<7>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"sticky\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -36617,9 +36670,9 @@ impl TqRegExpBoilerplateDescription {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<8>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"unicode\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -36629,9 +36682,9 @@ impl TqRegExpBoilerplateDescription {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<8>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"dot_all\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -36641,9 +36694,9 @@ impl TqRegExpBoilerplateDescription {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<7>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"linear\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -36653,9 +36706,9 @@ impl TqRegExpBoilerplateDescription {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_indices\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -36665,9 +36718,9 @@ impl TqRegExpBoilerplateDescription {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<13>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"unicode_sets\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -36676,9 +36729,9 @@ impl TqRegExpBoilerplateDescription {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -36837,9 +36890,9 @@ impl TqClassBoilerplate {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, arguments_count_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"arguments_count\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_arguments_count_address(this),
@@ -36851,9 +36904,9 @@ impl TqClassBoilerplate {
             .0,
         );
         rt::scoped!(VectorStructProperty, static_properties_template_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<27, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"static_properties_template\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_static_properties_template_address(this),
@@ -36865,9 +36918,9 @@ impl TqClassBoilerplate {
             .0,
         );
         rt::scoped!(VectorStructProperty, static_elements_template_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<25, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"static_elements_template\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_static_elements_template_address(this),
@@ -36879,9 +36932,9 @@ impl TqClassBoilerplate {
             .0,
         );
         rt::scoped!(VectorStructProperty, static_computed_properties_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<27, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"static_computed_properties\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_static_computed_properties_address(this),
@@ -36893,9 +36946,9 @@ impl TqClassBoilerplate {
             .0,
         );
         rt::scoped!(VectorStructProperty, instance_properties_template_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<29, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"instance_properties_template\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_instance_properties_template_address(this),
@@ -36907,9 +36960,9 @@ impl TqClassBoilerplate {
             .0,
         );
         rt::scoped!(VectorStructProperty, instance_elements_template_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<27, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"instance_elements_template\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_instance_elements_template_address(this),
@@ -36921,9 +36974,9 @@ impl TqClassBoilerplate {
             .0,
         );
         rt::scoped!(VectorStructProperty, instance_computed_properties_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<29, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"instance_computed_properties\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_instance_computed_properties_address(this),
@@ -37014,9 +37067,9 @@ impl TqPrototypeSharedClosureInfo {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, boilerplate_description_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<24, 71>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"boilerplate_description\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::ObjectBoilerplateDescription>\0"),
                 &mut Self::get_boilerplate_description_address(this),
@@ -37028,9 +37081,9 @@ impl TqPrototypeSharedClosureInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, closure_feedback_cell_array_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<28, 67>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"closure_feedback_cell_array\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::ClosureFeedbackCellArray>\0"),
                 &mut Self::get_closure_feedback_cell_array_address(this),
@@ -37042,9 +37095,9 @@ impl TqPrototypeSharedClosureInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, context_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"context\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Context>\0"),
                 &mut Self::get_context_address(this),
@@ -37103,9 +37156,9 @@ impl TqCppGCManagedBase {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, cpp_gc_wrapper_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<15>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"cpp_gc_wrapper\0"),
                 &mut c"CppHeapPointer_t".as_ptr(),
                 &mut Self::get_cpp_gc_wrapper_address(this),
@@ -37179,9 +37232,9 @@ impl TqMegaDomHandler {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, accessor_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"accessor\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_accessor_address(this),
@@ -37193,9 +37246,9 @@ impl TqMegaDomHandler {
             .0,
         );
         rt::scoped!(VectorStructProperty, context_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"context\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_context_address(this),
@@ -37260,9 +37313,9 @@ impl TqMicrotask {
             VectorStructProperty,
             continuation_preserved_embedder_data_struct_field_list = VectorStructProperty::new()
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<37, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"continuation_preserved_embedder_data\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_continuation_preserved_embedder_data_address(this),
@@ -37336,9 +37389,9 @@ impl TqCallbackTask {
         TqMicrotask::get_properties(ret, this as *const TqMicrotask, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, callback_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"callback\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::get_callback_address(this),
@@ -37350,9 +37403,9 @@ impl TqCallbackTask {
             .0,
         );
         rt::scoped!(VectorStructProperty, data_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"data\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_data_address(this),
@@ -37426,9 +37479,9 @@ impl TqCallableTask {
         TqMicrotask::get_properties(ret, this as *const TqMicrotask, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, callable_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"callable\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::get_callable_address(this),
@@ -37440,9 +37493,9 @@ impl TqCallableTask {
             .0,
         );
         rt::scoped!(VectorStructProperty, context_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 56>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"context\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::NativeContext>\0"),
                 &mut Self::get_context_address(this),
@@ -37533,9 +37586,9 @@ impl TqAsyncResumeTask {
         TqMicrotask::get_properties(ret, this as *const TqMicrotask, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, generator_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 60>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"generator\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSGeneratorObject>\0"),
                 &mut Self::get_generator_address(this),
@@ -37547,9 +37600,9 @@ impl TqAsyncResumeTask {
             .0,
         );
         rt::scoped!(VectorStructProperty, value_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"value\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_value_address(this),
@@ -37561,9 +37614,9 @@ impl TqAsyncResumeTask {
             .0,
         );
         rt::scoped!(VectorStructProperty, kind_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"kind\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_kind_address(this),
@@ -37727,9 +37780,9 @@ impl TqModule {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, exports_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"exports\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_exports_address(this),
@@ -37741,9 +37794,9 @@ impl TqModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, hash_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"hash\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_hash_address(this),
@@ -37755,9 +37808,9 @@ impl TqModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, status_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"status\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_status_address(this),
@@ -37769,9 +37822,9 @@ impl TqModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, module_namespace_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<17, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"module_namespace\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_module_namespace_address(this),
@@ -37783,9 +37836,9 @@ impl TqModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, deferred_module_namespace_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<26, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"deferred_module_namespace\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_deferred_module_namespace_address(this),
@@ -37797,9 +37850,9 @@ impl TqModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, exception_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"exception\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_exception_address(this),
@@ -37811,9 +37864,9 @@ impl TqModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, top_level_capability_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"top_level_capability\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_top_level_capability_address(this),
@@ -37878,9 +37931,9 @@ impl TqJSModuleNamespace {
         TqJSSpecialObject::get_properties(ret, this as *const TqJSSpecialObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, module_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"module\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Module>\0"),
                 &mut Self::get_module_address(this),
@@ -37982,9 +38035,9 @@ impl TqScriptOrModule {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, resource_name_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"resource_name\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_resource_name_address(this),
@@ -37996,9 +38049,9 @@ impl TqScriptOrModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, host_defined_options_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"host_defined_options\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_host_defined_options_address(this),
@@ -38201,9 +38254,9 @@ impl TqSmallOrderedHashSet {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, number_of_elements_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<19>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"number_of_elements\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_number_of_elements_address(this),
@@ -38216,9 +38269,9 @@ impl TqSmallOrderedHashSet {
         );
         rt::scoped!(VectorStructProperty, number_of_deleted_elements_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<27>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"number_of_deleted_elements\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_number_of_deleted_elements_address(this),
@@ -38231,9 +38284,9 @@ impl TqSmallOrderedHashSet {
         );
         rt::scoped!(VectorStructProperty, number_of_buckets_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<18>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"number_of_buckets\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_number_of_buckets_address(this),
@@ -38249,15 +38302,19 @@ impl TqSmallOrderedHashSet {
             tq_debug_field_slice_small_ordered_hash_set_padding(accessor, (*this).base.base.base.address);
         if matches!(indexed_field_slice_padding.validity, MemoryAccessResult::Ok) {
             // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_str::<8>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_str(
                     rt::literal(b"padding\0"),
                     &mut c"uint8_t".as_ptr(),
-                    &mut (*this).base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_padding.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_padding.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_padding.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_padding.value),
                     &mut 1,
                     &raw mut padding_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_padding.validity),
@@ -38368,9 +38425,9 @@ impl TqSmallOrderedHashMap {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, number_of_elements_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<19>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"number_of_elements\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_number_of_elements_address(this),
@@ -38383,9 +38440,9 @@ impl TqSmallOrderedHashMap {
         );
         rt::scoped!(VectorStructProperty, number_of_deleted_elements_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<27>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"number_of_deleted_elements\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_number_of_deleted_elements_address(this),
@@ -38398,9 +38455,9 @@ impl TqSmallOrderedHashMap {
         );
         rt::scoped!(VectorStructProperty, number_of_buckets_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<18>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"number_of_buckets\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_number_of_buckets_address(this),
@@ -38416,15 +38473,19 @@ impl TqSmallOrderedHashMap {
             tq_debug_field_slice_small_ordered_hash_map_padding(accessor, (*this).base.base.base.address);
         if matches!(indexed_field_slice_padding.validity, MemoryAccessResult::Ok) {
             // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_str::<8>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_str(
                     rt::literal(b"padding\0"),
                     &mut c"uint8_t".as_ptr(),
-                    &mut (*this).base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_padding.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_padding.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_padding.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_padding.value),
                     &mut 1,
                     &raw mut padding_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_padding.validity),
@@ -38553,9 +38614,9 @@ impl TqSmallOrderedNameDictionary {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, hash_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<5>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"hash\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_hash_address(this),
@@ -38568,9 +38629,9 @@ impl TqSmallOrderedNameDictionary {
         );
         rt::scoped!(VectorStructProperty, number_of_elements_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<19>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"number_of_elements\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_number_of_elements_address(this),
@@ -38583,9 +38644,9 @@ impl TqSmallOrderedNameDictionary {
         );
         rt::scoped!(VectorStructProperty, number_of_deleted_elements_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<27>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"number_of_deleted_elements\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_number_of_deleted_elements_address(this),
@@ -38598,9 +38659,9 @@ impl TqSmallOrderedNameDictionary {
         );
         rt::scoped!(VectorStructProperty, number_of_buckets_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<18>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"number_of_buckets\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_number_of_buckets_address(this),
@@ -38616,15 +38677,19 @@ impl TqSmallOrderedNameDictionary {
             tq_debug_field_slice_small_ordered_name_dictionary_padding1(accessor, (*this).base.base.base.address);
         if matches!(indexed_field_slice_padding_1.validity, MemoryAccessResult::Ok) {
             // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_str::<10>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_str(
                     rt::literal(b"padding_1\0"),
                     &mut c"uint8_t".as_ptr(),
-                    &mut (*this).base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_padding_1.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_padding_1.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_padding_1.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_padding_1.value),
                     &mut 1,
                     &raw mut padding_1_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_padding_1.validity),
@@ -38749,9 +38814,9 @@ impl TqPromiseReaction {
             VectorStructProperty,
             continuation_preserved_embedder_data_struct_field_list = VectorStructProperty::new()
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<37, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"continuation_preserved_embedder_data\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_continuation_preserved_embedder_data_address(this),
@@ -38763,9 +38828,9 @@ impl TqPromiseReaction {
             .0,
         );
         rt::scoped!(VectorStructProperty, next_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"next\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_next_address(this),
@@ -38777,9 +38842,9 @@ impl TqPromiseReaction {
             .0,
         );
         rt::scoped!(VectorStructProperty, reject_handler_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"reject_handler\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_reject_handler_address(this),
@@ -38791,9 +38856,9 @@ impl TqPromiseReaction {
             .0,
         );
         rt::scoped!(VectorStructProperty, fulfill_handler_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"fulfill_handler\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_fulfill_handler_address(this),
@@ -38805,9 +38870,9 @@ impl TqPromiseReaction {
             .0,
         );
         rt::scoped!(VectorStructProperty, promise_or_capability_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<22, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"promise_or_capability\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_promise_or_capability_address(this),
@@ -38920,9 +38985,9 @@ impl TqPromiseReactionJobTask {
         TqMicrotask::get_properties(ret, this as *const TqMicrotask, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, argument_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"argument\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_argument_address(this),
@@ -38934,9 +38999,9 @@ impl TqPromiseReactionJobTask {
             .0,
         );
         rt::scoped!(VectorStructProperty, context_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"context\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Context>\0"),
                 &mut Self::get_context_address(this),
@@ -38948,9 +39013,9 @@ impl TqPromiseReactionJobTask {
             .0,
         );
         rt::scoped!(VectorStructProperty, handler_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"handler\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_handler_address(this),
@@ -38962,9 +39027,9 @@ impl TqPromiseReactionJobTask {
             .0,
         );
         rt::scoped!(VectorStructProperty, promise_or_capability_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<22, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"promise_or_capability\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_promise_or_capability_address(this),
@@ -39128,9 +39193,9 @@ impl TqPromiseResolveThenableJobTask {
         TqMicrotask::get_properties(ret, this as *const TqMicrotask, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, context_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"context\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Context>\0"),
                 &mut Self::get_context_address(this),
@@ -39142,9 +39207,9 @@ impl TqPromiseResolveThenableJobTask {
             .0,
         );
         rt::scoped!(VectorStructProperty, promise_to_resolve_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<19, 52>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"promise_to_resolve\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSPromise>\0"),
                 &mut Self::get_promise_to_resolve_address(this),
@@ -39156,9 +39221,9 @@ impl TqPromiseResolveThenableJobTask {
             .0,
         );
         rt::scoped!(VectorStructProperty, thenable_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"thenable\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::get_thenable_address(this),
@@ -39170,9 +39235,9 @@ impl TqPromiseResolveThenableJobTask {
             .0,
         );
         rt::scoped!(VectorStructProperty, then_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"then\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::get_then_address(this),
@@ -39229,9 +39294,9 @@ impl TqPropertyArray {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, length_and_hash_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"length_and_hash\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_length_and_hash_address(this),
@@ -39339,9 +39404,9 @@ impl TqPropertyCell {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, name_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 47>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"name\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Name>\0"),
                 &mut Self::get_name_address(this),
@@ -39353,9 +39418,9 @@ impl TqPropertyCell {
             .0,
         );
         rt::scoped!(VectorStructProperty, property_details_raw_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"property_details_raw\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_property_details_raw_address(this),
@@ -39367,9 +39432,9 @@ impl TqPropertyCell {
             .0,
         );
         rt::scoped!(VectorStructProperty, value_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"value\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_value_address(this),
@@ -39381,9 +39446,9 @@ impl TqPropertyCell {
             .0,
         );
         rt::scoped!(VectorStructProperty, dependent_code_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 56>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"dependent_code\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::WeakArrayList>\0"),
                 &mut Self::get_dependent_code_address(this),
@@ -39492,9 +39557,9 @@ impl TqPropertyDescriptorObject {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_enumerable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -39504,9 +39569,9 @@ impl TqPropertyDescriptorObject {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<15>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_enumerable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -39516,9 +39581,9 @@ impl TqPropertyDescriptorObject {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<16>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_configurable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -39528,9 +39593,9 @@ impl TqPropertyDescriptorObject {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<17>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_configurable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -39540,9 +39605,9 @@ impl TqPropertyDescriptorObject {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_writable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -39552,9 +39617,9 @@ impl TqPropertyDescriptorObject {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<13>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_writable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -39564,9 +39629,9 @@ impl TqPropertyDescriptorObject {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<10>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_value\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -39576,9 +39641,9 @@ impl TqPropertyDescriptorObject {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<8>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_get\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -39588,9 +39653,9 @@ impl TqPropertyDescriptorObject {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<8>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_set\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -39599,9 +39664,9 @@ impl TqPropertyDescriptorObject {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -39613,9 +39678,9 @@ impl TqPropertyDescriptorObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, value_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"value\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_value_address(this),
@@ -39627,9 +39692,9 @@ impl TqPropertyDescriptorObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, get_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<4, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"get\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_get_address(this),
@@ -39641,9 +39706,9 @@ impl TqPropertyDescriptorObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, set_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<4, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"set\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_set_address(this),
@@ -39820,9 +39885,9 @@ impl TqPrototypeInfo {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, module_namespace_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<17, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"module_namespace\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_module_namespace_address(this),
@@ -39834,9 +39899,9 @@ impl TqPrototypeInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, prototype_users_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"prototype_users\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_prototype_users_address(this),
@@ -39848,9 +39913,9 @@ impl TqPrototypeInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, prototype_chain_enum_cache_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<27, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"prototype_chain_enum_cache\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_prototype_chain_enum_cache_address(this),
@@ -39862,9 +39927,9 @@ impl TqPrototypeInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, registry_slot_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"registry_slot\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_registry_slot_address(this),
@@ -39877,9 +39942,9 @@ impl TqPrototypeInfo {
         );
         rt::scoped!(VectorStructProperty, bit_field_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bit_field_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<15>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"should_be_fast\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -39888,9 +39953,9 @@ impl TqPrototypeInfo {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"bit_field\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_bit_field_address(this),
@@ -39902,9 +39967,9 @@ impl TqPrototypeInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, derived_maps_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"derived_maps\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_derived_maps_address(this),
@@ -39919,9 +39984,9 @@ impl TqPrototypeInfo {
             VectorStructProperty,
             prototype_shared_closure_info_struct_field_list = VectorStructProperty::new()
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<30, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"prototype_shared_closure_info\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_prototype_shared_closure_info_address(this),
@@ -39936,15 +40001,19 @@ impl TqPrototypeInfo {
         let mut indexed_field_slice_cached_handler =
             tq_debug_field_slice_prototype_info_cached_handler(accessor, (*this).base.base.base.address);
         if matches!(indexed_field_slice_cached_handler.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<15, 49>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"cached_handler\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
-                    &mut (*this).base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_cached_handler.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_cached_handler.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_cached_handler.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_cached_handler.value),
                     &mut 4,
                     &raw mut cached_handler_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_cached_handler.validity),
@@ -40287,9 +40356,9 @@ impl TqScript {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, source_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 62>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"source\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::get_source_address(this),
@@ -40301,9 +40370,9 @@ impl TqScript {
             .0,
         );
         rt::scoped!(VectorStructProperty, name_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"name\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_name_address(this),
@@ -40315,9 +40384,9 @@ impl TqScript {
             .0,
         );
         rt::scoped!(VectorStructProperty, line_offset_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"line_offset\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_line_offset_address(this),
@@ -40329,9 +40398,9 @@ impl TqScript {
             .0,
         );
         rt::scoped!(VectorStructProperty, column_offset_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"column_offset\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_column_offset_address(this),
@@ -40343,9 +40412,9 @@ impl TqScript {
             .0,
         );
         rt::scoped!(VectorStructProperty, script_type_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"script_type\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_script_type_address(this),
@@ -40357,9 +40426,9 @@ impl TqScript {
             .0,
         );
         rt::scoped!(VectorStructProperty, line_ends_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"line_ends\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_line_ends_address(this),
@@ -40371,9 +40440,9 @@ impl TqScript {
             .0,
         );
         rt::scoped!(VectorStructProperty, id_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<3, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"id\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_id_address(this),
@@ -40388,9 +40457,9 @@ impl TqScript {
             VectorStructProperty,
             eval_from_shared_or_wrapped_arguments_struct_field_list = VectorStructProperty::new()
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<38, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"eval_from_shared_or_wrapped_arguments\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_eval_from_shared_or_wrapped_arguments_address(this),
@@ -40402,9 +40471,9 @@ impl TqScript {
             .0,
         );
         rt::scoped!(VectorStructProperty, eval_from_position_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<19, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"eval_from_position\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_eval_from_position_address(this),
@@ -40416,9 +40485,9 @@ impl TqScript {
             .0,
         );
         rt::scoped!(VectorStructProperty, eval_from_scope_info_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"eval_from_scope_info\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_eval_from_scope_info_address(this),
@@ -40430,9 +40499,9 @@ impl TqScript {
             .0,
         );
         rt::scoped!(VectorStructProperty, infos_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"infos\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_infos_address(this),
@@ -40447,9 +40516,9 @@ impl TqScript {
             VectorStructProperty,
             compiled_lazy_function_positions_struct_field_list = VectorStructProperty::new()
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<33, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"compiled_lazy_function_positions\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_compiled_lazy_function_positions_address(this),
@@ -40462,9 +40531,9 @@ impl TqScript {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<17>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"compilation_kind\0"),
                 &mut c"Script::CompilationKind".as_ptr(),
                 &mut 0,
@@ -40474,9 +40543,9 @@ impl TqScript {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<18>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"compilation_state\0"),
                 &mut c"Script::CompilationState".as_ptr(),
                 &mut 0,
@@ -40486,9 +40555,9 @@ impl TqScript {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<13>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_repl_mode\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -40498,9 +40567,9 @@ impl TqScript {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<15>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"origin_options\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
@@ -40510,9 +40579,9 @@ impl TqScript {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<15>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"break_on_entry\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -40522,9 +40591,9 @@ impl TqScript {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<22>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"produce_compile_hints\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -40534,9 +40603,9 @@ impl TqScript {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<13>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"deserialized\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -40546,9 +40615,9 @@ impl TqScript {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<20>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"outer_language_mode\0"),
                 &mut c"LanguageMode".as_ptr(),
                 &mut 0,
@@ -40558,9 +40627,9 @@ impl TqScript {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_embedded\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -40569,9 +40638,9 @@ impl TqScript {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -40583,9 +40652,9 @@ impl TqScript {
             .0,
         );
         rt::scoped!(VectorStructProperty, source_url_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 62>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"source_url\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::get_source_url_address(this),
@@ -40597,9 +40666,9 @@ impl TqScript {
             .0,
         );
         rt::scoped!(VectorStructProperty, source_mapping_url_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<19, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"source_mapping_url\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_source_mapping_url_address(this),
@@ -40611,9 +40680,9 @@ impl TqScript {
             .0,
         );
         rt::scoped!(VectorStructProperty, debug_id_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 62>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"debug_id\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::get_debug_id_address(this),
@@ -40625,9 +40694,9 @@ impl TqScript {
             .0,
         );
         rt::scoped!(VectorStructProperty, host_defined_options_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"host_defined_options\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_host_defined_options_address(this),
@@ -40639,9 +40708,9 @@ impl TqScript {
             .0,
         );
         rt::scoped!(VectorStructProperty, source_hash_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 62>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"source_hash\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::get_source_hash_address(this),
@@ -40718,9 +40787,9 @@ impl TqPreparseData {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, data_length_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<12>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"data_length\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_data_length_address(this),
@@ -40733,9 +40802,9 @@ impl TqPreparseData {
         );
         rt::scoped!(VectorStructProperty, children_length_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<16>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"children_length\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_children_length_address(this),
@@ -40809,9 +40878,9 @@ impl TqInterpreterData {
         TqExposedTrustedObject::get_properties(ret, this as *const TqExposedTrustedObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, bytecode_array_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"bytecode_array\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_bytecode_array_address(this),
@@ -40823,9 +40892,9 @@ impl TqInterpreterData {
             .0,
         );
         rt::scoped!(VectorStructProperty, interpreter_trampoline_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<23, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"interpreter_trampoline\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_interpreter_trampoline_address(this),
@@ -41132,9 +41201,9 @@ impl TqSharedFunctionInfo {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, trusted_function_data_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<22>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"trusted_function_data\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_trusted_function_data_address(this),
@@ -41146,9 +41215,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, untrusted_function_data_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<24, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"untrusted_function_data\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_untrusted_function_data_address(this),
@@ -41160,9 +41229,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, name_or_scope_info_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<19, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"name_or_scope_info\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_name_or_scope_info_address(this),
@@ -41177,9 +41246,9 @@ impl TqSharedFunctionInfo {
             VectorStructProperty,
             outer_scope_info_or_feedback_metadata_struct_field_list = VectorStructProperty::new()
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<38, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"outer_scope_info_or_feedback_metadata\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_outer_scope_info_or_feedback_metadata_address(this),
@@ -41191,9 +41260,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, script_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"script\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_script_address(this),
@@ -41206,9 +41275,9 @@ impl TqSharedFunctionInfo {
         );
         rt::scoped!(VectorStructProperty, length_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"length\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::get_length_address(this),
@@ -41221,9 +41290,9 @@ impl TqSharedFunctionInfo {
         );
         rt::scoped!(VectorStructProperty, formal_parameter_count_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<23>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"formal_parameter_count\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::get_formal_parameter_count_address(this),
@@ -41236,9 +41305,9 @@ impl TqSharedFunctionInfo {
         );
         rt::scoped!(VectorStructProperty, function_token_offset_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<22>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"function_token_offset\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::get_function_token_offset_address(this),
@@ -41251,9 +41320,9 @@ impl TqSharedFunctionInfo {
         );
         rt::scoped!(VectorStructProperty, expected_nof_properties_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<24>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"expected_nof_properties\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_expected_nof_properties_address(this),
@@ -41266,9 +41335,9 @@ impl TqSharedFunctionInfo {
         );
         rt::scoped!(VectorStructProperty, flags2_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags2_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<30>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"class_scope_has_private_brand\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41278,9 +41347,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags2_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<40>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_static_private_methods_or_accessors\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41290,9 +41359,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags2_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<23>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_sparkplug_compiling\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41302,9 +41371,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags2_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<26>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"maglev_compilation_failed\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41314,9 +41383,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags2_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<24>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"cached_tiering_decision\0"),
                 &mut c"CachedTieringDecision".as_ptr(),
                 &mut 0,
@@ -41326,9 +41395,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags2_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<38>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"function_context_independent_compiled\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41338,9 +41407,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"flags2\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_flags2_address(this),
@@ -41353,9 +41422,9 @@ impl TqSharedFunctionInfo {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"function_kind\0"),
                 &mut c"FunctionKind".as_ptr(),
                 &mut 0,
@@ -41365,9 +41434,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<10>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_native\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41377,9 +41446,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<10>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_strict\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41389,9 +41458,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<21>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"function_syntax_kind\0"),
                 &mut c"FunctionSyntaxKind".as_ptr(),
                 &mut 0,
@@ -41401,9 +41470,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<21>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_class_constructor\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41413,9 +41482,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<25>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_duplicate_parameters\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41425,9 +41494,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<23>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"allow_lazy_compilation\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41437,9 +41506,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<19>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"function_map_index\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
@@ -41449,9 +41518,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<29>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"disabled_optimization_reason\0"),
                 &mut c"BailoutReason".as_ptr(),
                 &mut 0,
@@ -41461,9 +41530,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<38>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"requires_instance_members_initializer\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41473,9 +41542,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<21>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"construct_as_builtin\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41485,9 +41554,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<31>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"name_should_print_as_anonymous\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41497,9 +41566,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<29>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_reported_binary_coverage\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41509,9 +41578,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<13>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_top_level\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41521,9 +41590,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<21>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"properties_are_final\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41533,9 +41602,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<38>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"private_name_lookup_skips_outer_class\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41545,9 +41614,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<22>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_hoisted_in_context\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41557,9 +41626,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<31>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"class_initializer_allows_await\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -41569,9 +41638,9 @@ impl TqSharedFunctionInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"flags\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_flags_address(this),
@@ -41584,9 +41653,9 @@ impl TqSharedFunctionInfo {
         );
         rt::scoped!(VectorStructProperty, function_literal_id_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<20>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"function_literal_id\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_function_literal_id_address(this),
@@ -41599,9 +41668,9 @@ impl TqSharedFunctionInfo {
         );
         rt::scoped!(VectorStructProperty, unique_id_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<10>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"unique_id\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_unique_id_address(this),
@@ -41614,9 +41683,9 @@ impl TqSharedFunctionInfo {
         );
         rt::scoped!(VectorStructProperty, age_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<4>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"age\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::get_age_address(this),
@@ -41629,9 +41698,9 @@ impl TqSharedFunctionInfo {
         );
         rt::scoped!(VectorStructProperty, feedback_slot_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<14>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"feedback_slot\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::get_feedback_slot_address(this),
@@ -41688,9 +41757,9 @@ impl TqSharedFunctionInfoWrapper {
         TqTrustedObject::get_properties(ret, this as *const TqTrustedObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, shared_info_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 61>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"shared_info\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::SharedFunctionInfo>\0"),
                 &mut Self::get_shared_info_address(this),
@@ -41788,9 +41857,9 @@ impl TqUncompiledData {
         TqExposedTrustedObject::get_properties(ret, this as *const TqExposedTrustedObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, inferred_name_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"inferred_name\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_inferred_name_address(this),
@@ -41803,9 +41872,9 @@ impl TqUncompiledData {
         );
         rt::scoped!(VectorStructProperty, start_position_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<15>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"start_position\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_start_position_address(this),
@@ -41818,9 +41887,9 @@ impl TqUncompiledData {
         );
         rt::scoped!(VectorStructProperty, end_position_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<13>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"end_position\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut Self::get_end_position_address(this),
@@ -41920,9 +41989,9 @@ impl TqUncompiledDataWithPreparseData {
         TqUncompiledData::get_properties(ret, this as *const TqUncompiledData, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, preparse_data_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 55>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"preparse_data\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::PreparseData>\0"),
                 &mut Self::get_preparse_data_address(this),
@@ -41987,9 +42056,9 @@ impl TqUncompiledDataWithoutPreparseDataWithJob {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, job_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<4>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"job\0"),
                 &mut c"Address".as_ptr(),
                 &mut Self::get_job_address(this),
@@ -42054,9 +42123,9 @@ impl TqUncompiledDataWithPreparseDataAndJob {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, job_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<4>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"job\0"),
                 &mut c"Address".as_ptr(),
                 &mut Self::get_job_address(this),
@@ -42215,9 +42284,9 @@ impl TqOnHeapBasicBlockProfilerData {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, block_ids_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 52>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"block_ids\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::ByteArray>\0"),
                 &mut Self::get_block_ids_address(this),
@@ -42229,9 +42298,9 @@ impl TqOnHeapBasicBlockProfilerData {
             .0,
         );
         rt::scoped!(VectorStructProperty, counts_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 52>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"counts\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::ByteArray>\0"),
                 &mut Self::get_counts_address(this),
@@ -42243,9 +42312,9 @@ impl TqOnHeapBasicBlockProfilerData {
             .0,
         );
         rt::scoped!(VectorStructProperty, branches_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 52>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"branches\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::ByteArray>\0"),
                 &mut Self::get_branches_address(this),
@@ -42257,9 +42326,9 @@ impl TqOnHeapBasicBlockProfilerData {
             .0,
         );
         rt::scoped!(VectorStructProperty, name_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"name\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_name_address(this),
@@ -42271,9 +42340,9 @@ impl TqOnHeapBasicBlockProfilerData {
             .0,
         );
         rt::scoped!(VectorStructProperty, schedule_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"schedule\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_schedule_address(this),
@@ -42285,9 +42354,9 @@ impl TqOnHeapBasicBlockProfilerData {
             .0,
         );
         rt::scoped!(VectorStructProperty, code_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"code\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_code_address(this),
@@ -42299,9 +42368,9 @@ impl TqOnHeapBasicBlockProfilerData {
             .0,
         );
         rt::scoped!(VectorStructProperty, hash_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"hash\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_hash_address(this),
@@ -42528,9 +42597,9 @@ impl TqSourceTextModule {
         TqModule::get_properties(ret, this as *const TqModule, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, code_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"code\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_code_address(this),
@@ -42542,9 +42611,9 @@ impl TqSourceTextModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, regular_exports_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"regular_exports\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_regular_exports_address(this),
@@ -42556,9 +42625,9 @@ impl TqSourceTextModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, regular_imports_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"regular_imports\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_regular_imports_address(this),
@@ -42570,9 +42639,9 @@ impl TqSourceTextModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, requested_modules_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<18, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"requested_modules\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_requested_modules_address(this),
@@ -42584,9 +42653,9 @@ impl TqSourceTextModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, import_meta_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"import_meta\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_import_meta_address(this),
@@ -42598,9 +42667,9 @@ impl TqSourceTextModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, cycle_root_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"cycle_root\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_cycle_root_address(this),
@@ -42612,9 +42681,9 @@ impl TqSourceTextModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, async_parent_modules_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 52>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"async_parent_modules\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::ArrayList>\0"),
                 &mut Self::get_async_parent_modules_address(this),
@@ -42626,9 +42695,9 @@ impl TqSourceTextModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, dfs_index_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"dfs_index\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_dfs_index_address(this),
@@ -42640,9 +42709,9 @@ impl TqSourceTextModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, dfs_ancestor_index_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<19, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"dfs_ancestor_index\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_dfs_ancestor_index_address(this),
@@ -42654,9 +42723,9 @@ impl TqSourceTextModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, pending_async_dependencies_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<27, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"pending_async_dependencies\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_pending_async_dependencies_address(this),
@@ -42669,9 +42738,9 @@ impl TqSourceTextModule {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<19>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_toplevel_await\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -42681,9 +42750,9 @@ impl TqSourceTextModule {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<25>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"async_evaluation_ordinal\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
@@ -42692,9 +42761,9 @@ impl TqSourceTextModule {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -42785,9 +42854,9 @@ impl TqModuleRequest {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, specifier_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"specifier\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_specifier_address(this),
@@ -42799,9 +42868,9 @@ impl TqModuleRequest {
             .0,
         );
         rt::scoped!(VectorStructProperty, import_attributes_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<18, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"import_attributes\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_import_attributes_address(this),
@@ -42814,9 +42883,9 @@ impl TqModuleRequest {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<6>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"phase\0"),
                 &mut c"ModuleImportPhase".as_ptr(),
                 &mut 0,
@@ -42826,9 +42895,9 @@ impl TqModuleRequest {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<9>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"position\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
@@ -42837,9 +42906,9 @@ impl TqModuleRequest {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -42998,9 +43067,9 @@ impl TqSourceTextModuleInfoEntry {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, export_name_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 62>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"export_name\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::get_export_name_address(this),
@@ -43012,9 +43081,9 @@ impl TqSourceTextModuleInfoEntry {
             .0,
         );
         rt::scoped!(VectorStructProperty, local_name_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 62>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"local_name\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::get_local_name_address(this),
@@ -43026,9 +43095,9 @@ impl TqSourceTextModuleInfoEntry {
             .0,
         );
         rt::scoped!(VectorStructProperty, import_name_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 62>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"import_name\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::PrimitiveHeapObject>\0"),
                 &mut Self::get_import_name_address(this),
@@ -43040,9 +43109,9 @@ impl TqSourceTextModuleInfoEntry {
             .0,
         );
         rt::scoped!(VectorStructProperty, module_request_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"module_request\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_module_request_address(this),
@@ -43054,9 +43123,9 @@ impl TqSourceTextModuleInfoEntry {
             .0,
         );
         rt::scoped!(VectorStructProperty, cell_index_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"cell_index\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_cell_index_address(this),
@@ -43068,9 +43137,9 @@ impl TqSourceTextModuleInfoEntry {
             .0,
         );
         rt::scoped!(VectorStructProperty, beg_pos_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"beg_pos\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_beg_pos_address(this),
@@ -43082,9 +43151,9 @@ impl TqSourceTextModuleInfoEntry {
             .0,
         );
         rt::scoped!(VectorStructProperty, end_pos_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"end_pos\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_end_pos_address(this),
@@ -43164,9 +43233,9 @@ impl TqConsString {
         TqString::get_properties(ret, this as *const TqString, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, first_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"first\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_first_address(this),
@@ -43178,9 +43247,9 @@ impl TqConsString {
             .0,
         );
         rt::scoped!(VectorStructProperty, second_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"second\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_second_address(this),
@@ -43262,9 +43331,9 @@ impl TqExternalString {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, resource_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<9>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"resource\0"),
                 &mut c"CppHeapPointer_t".as_ptr(),
                 &mut Self::get_resource_address(this),
@@ -43277,9 +43346,9 @@ impl TqExternalString {
         );
         rt::scoped!(VectorStructProperty, resource_data_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<14>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"resource_data\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_resource_data_address(this),
@@ -43463,9 +43532,9 @@ impl TqSeqOneByteString {
             tq_debug_field_slice_seq_one_byte_string_chars(accessor, (*this).base.base.base.base.base.base.address);
         if matches!(indexed_field_slice_chars.validity, MemoryAccessResult::Ok) {
             // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_str::<6>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_str(
                     rt::literal(b"chars\0"),
                     &mut c"char".as_ptr(),
                     &mut (*this)
@@ -43477,10 +43546,8 @@ impl TqSeqOneByteString {
                         .base
                         .address
                         .wrapping_sub(HEAP_OBJECT_TAG as usize)
-                        .wrapping_add(
-                            *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_chars.value) as usize
-                        ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_chars.value),
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_chars.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_chars.value),
                     &mut 1,
                     &raw mut chars_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_chars.validity),
@@ -43544,9 +43611,9 @@ impl TqSeqTwoByteString {
             tq_debug_field_slice_seq_two_byte_string_chars(accessor, (*this).base.base.base.base.base.base.address);
         if matches!(indexed_field_slice_chars.validity, MemoryAccessResult::Ok) {
             // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_str::<6>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_str(
                     rt::literal(b"chars\0"),
                     &mut c"char16_t".as_ptr(),
                     &mut (*this)
@@ -43558,10 +43625,8 @@ impl TqSeqTwoByteString {
                         .base
                         .address
                         .wrapping_sub(HEAP_OBJECT_TAG as usize)
-                        .wrapping_add(
-                            *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_chars.value) as usize
-                        ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_chars.value),
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_chars.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_chars.value),
                     &mut 2,
                     &raw mut chars_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_chars.validity),
@@ -43638,9 +43703,9 @@ impl TqSlicedString {
         TqString::get_properties(ret, this as *const TqString, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, parent_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"parent\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_parent_address(this),
@@ -43652,9 +43717,9 @@ impl TqSlicedString {
             .0,
         );
         rt::scoped!(VectorStructProperty, offset_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"offset\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_offset_address(this),
@@ -43714,9 +43779,9 @@ impl TqThinString {
         TqString::get_properties(ret, this as *const TqString, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, actual_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 61>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"actual\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::InternalizedString>\0"),
                 &mut Self::get_actual_address(this),
@@ -43824,9 +43889,9 @@ impl TqForInEnumeratorHolder {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, enum_cache_map_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 46>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"enum_cache_map\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Map>\0"),
                 &mut Self::get_enum_cache_map_address(this),
@@ -43838,9 +43903,9 @@ impl TqForInEnumeratorHolder {
             .0,
         );
         rt::scoped!(VectorStructProperty, named_keys_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"named_keys\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_named_keys_address(this),
@@ -43852,9 +43917,9 @@ impl TqForInEnumeratorHolder {
             .0,
         );
         rt::scoped!(VectorStructProperty, elements_length_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"elements_length\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_elements_length_address(this),
@@ -43866,9 +43931,9 @@ impl TqForInEnumeratorHolder {
             .0,
         );
         rt::scoped!(VectorStructProperty, cache_length_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"cache_length\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_cache_length_address(this),
@@ -43962,9 +44027,9 @@ impl TqSwissNameDictionary {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, hash_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<5>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"hash\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_hash_address(this),
@@ -43977,9 +44042,9 @@ impl TqSwissNameDictionary {
         );
         rt::scoped!(VectorStructProperty, capacity_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<9>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"capacity\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_capacity_address(this),
@@ -43991,9 +44056,9 @@ impl TqSwissNameDictionary {
             .0,
         );
         rt::scoped!(VectorStructProperty, meta_table_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 52>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"meta_table\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::ByteArray>\0"),
                 &mut Self::get_meta_table_address(this),
@@ -44101,9 +44166,9 @@ impl TqSyntheticModule {
         TqModule::get_properties(ret, this as *const TqModule, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, name_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"name\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_name_address(this),
@@ -44115,9 +44180,9 @@ impl TqSyntheticModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, export_names_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"export_names\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_export_names_address(this),
@@ -44129,9 +44194,9 @@ impl TqSyntheticModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, evaluation_steps_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<17, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"evaluation_steps\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::get_evaluation_steps_address(this),
@@ -44143,9 +44208,9 @@ impl TqSyntheticModule {
             .0,
         );
         rt::scoped!(VectorStructProperty, host_defined_options_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"host_defined_options\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_host_defined_options_address(this),
@@ -44219,9 +44284,9 @@ impl TqTemplateObjectDescription {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, raw_strings_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"raw_strings\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_raw_strings_address(this),
@@ -44233,9 +44298,9 @@ impl TqTemplateObjectDescription {
             .0,
         );
         rt::scoped!(VectorStructProperty, cooked_strings_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"cooked_strings\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_cooked_strings_address(this),
@@ -44428,9 +44493,9 @@ impl TqFunctionTemplateRareData {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, prototype_template_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<19, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"prototype_template\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_prototype_template_address(this),
@@ -44442,9 +44507,9 @@ impl TqFunctionTemplateRareData {
             .0,
         );
         rt::scoped!(VectorStructProperty, prototype_provider_template_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<28, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"prototype_provider_template\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_prototype_provider_template_address(this),
@@ -44456,9 +44521,9 @@ impl TqFunctionTemplateRareData {
             .0,
         );
         rt::scoped!(VectorStructProperty, parent_template_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"parent_template\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_parent_template_address(this),
@@ -44470,9 +44535,9 @@ impl TqFunctionTemplateRareData {
             .0,
         );
         rt::scoped!(VectorStructProperty, named_property_handler_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<23, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"named_property_handler\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_named_property_handler_address(this),
@@ -44484,9 +44549,9 @@ impl TqFunctionTemplateRareData {
             .0,
         );
         rt::scoped!(VectorStructProperty, indexed_property_handler_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<25, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"indexed_property_handler\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_indexed_property_handler_address(this),
@@ -44498,9 +44563,9 @@ impl TqFunctionTemplateRareData {
             .0,
         );
         rt::scoped!(VectorStructProperty, instance_template_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<18, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"instance_template\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_instance_template_address(this),
@@ -44512,9 +44577,9 @@ impl TqFunctionTemplateRareData {
             .0,
         );
         rt::scoped!(VectorStructProperty, instance_call_handler_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<22, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"instance_call_handler\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_instance_call_handler_address(this),
@@ -44526,9 +44591,9 @@ impl TqFunctionTemplateRareData {
             .0,
         );
         rt::scoped!(VectorStructProperty, access_check_info_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<18, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"access_check_info\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_access_check_info_address(this),
@@ -44540,9 +44605,9 @@ impl TqFunctionTemplateRareData {
             .0,
         );
         rt::scoped!(VectorStructProperty, c_function_overloads_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"c_function_overloads\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_c_function_overloads_address(this),
@@ -44616,9 +44681,9 @@ impl TqObjectTemplateInfo {
         TqTemplateInfoWithProperties::get_properties(ret, this as *const TqTemplateInfoWithProperties, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, constructor_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"constructor\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_constructor_address(this),
@@ -44631,9 +44696,9 @@ impl TqObjectTemplateInfo {
         );
         rt::scoped!(VectorStructProperty, data_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut data_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<23>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_immutable_prototype\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -44643,9 +44708,9 @@ impl TqObjectTemplateInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut data_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<13>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"is_code_kind\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -44655,9 +44720,9 @@ impl TqObjectTemplateInfo {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut data_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<21>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"embedder_field_count\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
@@ -44666,9 +44731,9 @@ impl TqObjectTemplateInfo {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"data\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_data_address(this),
@@ -44725,9 +44790,9 @@ impl TqDictionaryTemplateInfo {
         TqTemplateInfo::get_properties(ret, this as *const TqTemplateInfo, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, property_names_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"property_names\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_property_names_address(this),
@@ -44837,9 +44902,9 @@ impl TqTurbofanBitsetType {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, bitset_low_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<22>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"unused_padding_field1\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -44849,9 +44914,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<17>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"other_unsigned31\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -44861,9 +44926,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<17>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"other_unsigned32\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -44873,9 +44938,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<15>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"other_signed32\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -44885,9 +44950,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<13>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"other_number\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -44897,9 +44962,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<13>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"other_string\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -44909,9 +44974,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<11>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"negative31\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -44921,9 +44986,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<5>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"null\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -44933,9 +44998,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<10>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"undefined\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -44945,9 +45010,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<8>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"boolean\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -44957,9 +45022,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<11>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"unsigned30\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -44969,9 +45034,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<11>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"minus_zero\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -44981,9 +45046,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<4>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"nan\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -44993,9 +45058,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<7>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"symbol\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45005,9 +45070,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<20>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"internalized_string\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45017,9 +45082,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<15>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"other_callable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45029,9 +45094,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<13>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"other_object\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45041,9 +45106,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<19>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"other_undetectable\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45053,9 +45118,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<15>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"callable_proxy\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45065,9 +45130,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"other_proxy\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45077,9 +45142,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<18>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"callable_function\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45089,9 +45154,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<18>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"class_constructor\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45101,9 +45166,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<15>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"bound_function\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45113,9 +45178,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<15>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"other_internal\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45125,9 +45190,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<17>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"external_pointer\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45137,9 +45202,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<6>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"array\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45149,9 +45214,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<19>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"unsigned_big_int63\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45161,9 +45226,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<25>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"other_unsigned_big_int64\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45173,9 +45238,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<19>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"negative_big_int63\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45185,9 +45250,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"other_big_int\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45197,9 +45262,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"wasm_object\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45209,9 +45274,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_low_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<18>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"sandboxed_pointer\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45221,9 +45286,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<11>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"bitset_low\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_bitset_low_address(this),
@@ -45236,9 +45301,9 @@ impl TqTurbofanBitsetType {
         );
         rt::scoped!(VectorStructProperty, bitset_high_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_high_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<8>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"machine\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45248,9 +45313,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_high_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<5>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"hole\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45260,9 +45325,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_high_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<15>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"string_wrapper\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45272,9 +45337,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut bitset_high_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"typed_array\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -45284,9 +45349,9 @@ impl TqTurbofanBitsetType {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<12>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"bitset_high\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_bitset_high_address(this),
@@ -45360,9 +45425,9 @@ impl TqTurbofanUnionType {
         TqTurbofanType::get_properties(ret, this as *const TqTurbofanType, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, type1_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 55>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"type1\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::TurbofanType>\0"),
                 &mut Self::get_type1_address(this),
@@ -45374,9 +45439,9 @@ impl TqTurbofanUnionType {
             .0,
         );
         rt::scoped!(VectorStructProperty, type2_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 55>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"type2\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::TurbofanType>\0"),
                 &mut Self::get_type2_address(this),
@@ -45453,9 +45518,9 @@ impl TqTurbofanRangeType {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, min_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<4>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"min\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::get_min_address(this),
@@ -45468,9 +45533,9 @@ impl TqTurbofanRangeType {
         );
         rt::scoped!(VectorStructProperty, max_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<4>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"max\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::get_max_address(this),
@@ -45527,9 +45592,9 @@ impl TqTurbofanHeapConstantType {
         TqTurbofanType::get_properties(ret, this as *const TqTurbofanType, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, constant_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"constant\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_constant_address(this),
@@ -45588,9 +45653,9 @@ impl TqTurbofanOtherNumberConstantType {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, constant_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<9>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"constant\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::get_constant_address(this),
@@ -45733,9 +45798,9 @@ impl TqTurboshaftWord32RangeType {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, from_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<5>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"from\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_from_address(this),
@@ -45748,9 +45813,9 @@ impl TqTurboshaftWord32RangeType {
         );
         rt::scoped!(VectorStructProperty, to_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<3>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"to\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_to_address(this),
@@ -45828,9 +45893,9 @@ impl TqTurboshaftWord32SetType {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, set_size_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<9>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"set_size\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_set_size_address(this),
@@ -45846,15 +45911,20 @@ impl TqTurboshaftWord32SetType {
             tq_debug_field_slice_turboshaft_word32_set_type_elements(accessor, (*this).base.base.base.base.address);
         if matches!(indexed_field_slice_elements.validity, MemoryAccessResult::Ok) {
             // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_str::<9>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_str(
                     rt::literal(b"elements\0"),
                     &mut c"uint32_t".as_ptr(),
-                    &mut (*this).base.base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_elements.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_elements.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_elements.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_elements.value),
                     &mut 4,
                     &raw mut elements_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_elements.validity),
@@ -45997,9 +46067,9 @@ impl TqTurboshaftWord64RangeType {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, from_high_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<10>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"from_high\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_from_high_address(this),
@@ -46012,9 +46082,9 @@ impl TqTurboshaftWord64RangeType {
         );
         rt::scoped!(VectorStructProperty, from_low_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<9>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"from_low\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_from_low_address(this),
@@ -46027,9 +46097,9 @@ impl TqTurboshaftWord64RangeType {
         );
         rt::scoped!(VectorStructProperty, to_high_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<8>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"to_high\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_to_high_address(this),
@@ -46042,9 +46112,9 @@ impl TqTurboshaftWord64RangeType {
         );
         rt::scoped!(VectorStructProperty, to_low_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"to_low\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_to_low_address(this),
@@ -46122,9 +46192,9 @@ impl TqTurboshaftWord64SetType {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, set_size_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<9>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"set_size\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_set_size_address(this),
@@ -46140,15 +46210,20 @@ impl TqTurboshaftWord64SetType {
             tq_debug_field_slice_turboshaft_word64_set_type_elements(accessor, (*this).base.base.base.base.address);
         if matches!(indexed_field_slice_elements.validity, MemoryAccessResult::Ok) {
             // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_str::<9>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_str(
                     rt::literal(b"elements\0"),
                     &mut c"uint32_t".as_ptr(),
-                    &mut (*this).base.base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_elements.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_elements.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_elements.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_elements.value),
                     &mut 4,
                     &raw mut elements_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_elements.validity),
@@ -46209,9 +46284,9 @@ impl TqTurboshaftFloat64Type {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, special_values_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut special_values_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<4>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"nan\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -46221,9 +46296,9 @@ impl TqTurboshaftFloat64Type {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut special_values_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<11>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"minus_zero\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -46233,9 +46308,9 @@ impl TqTurboshaftFloat64Type {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut special_values_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<7>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"unused\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut 0,
@@ -46245,9 +46320,9 @@ impl TqTurboshaftFloat64Type {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<15>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"special_values\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_special_values_address(this),
@@ -46342,9 +46417,9 @@ impl TqTurboshaftFloat64RangeType {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, _padding_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<9>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"_padding\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_padding_address(this),
@@ -46357,9 +46432,9 @@ impl TqTurboshaftFloat64RangeType {
         );
         rt::scoped!(VectorStructProperty, min_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<4>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"min\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::get_min_address(this),
@@ -46372,9 +46447,9 @@ impl TqTurboshaftFloat64RangeType {
         );
         rt::scoped!(VectorStructProperty, max_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<4>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"max\0"),
                 &mut c"double".as_ptr(),
                 &mut Self::get_max_address(this),
@@ -46452,9 +46527,9 @@ impl TqTurboshaftFloat64SetType {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, set_size_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<9>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"set_size\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_set_size_address(this),
@@ -46470,15 +46545,20 @@ impl TqTurboshaftFloat64SetType {
             tq_debug_field_slice_turboshaft_float64_set_type_elements(accessor, (*this).base.base.base.base.address);
         if matches!(indexed_field_slice_elements.validity, MemoryAccessResult::Ok) {
             // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_str::<9>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_str(
                     rt::literal(b"elements\0"),
                     &mut c"double".as_ptr(),
-                    &mut (*this).base.base.base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(
-                        *get_mut_1::<usize, isize, isize>(&raw mut indexed_field_slice_elements.value) as usize,
-                    ),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_elements.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_elements.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_elements.value),
                     &mut 8,
                     &raw mut elements_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_elements.validity),
@@ -46736,9 +46816,9 @@ impl TqSortState {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, receiver_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"receiver\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::get_receiver_address(this),
@@ -46750,9 +46830,9 @@ impl TqSortState {
             .0,
         );
         rt::scoped!(VectorStructProperty, initial_receiver_map_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 46>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"initial_receiver_map\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Map>\0"),
                 &mut Self::get_initial_receiver_map_address(this),
@@ -46764,9 +46844,9 @@ impl TqSortState {
             .0,
         );
         rt::scoped!(VectorStructProperty, initial_receiver_length_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<24, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"initial_receiver_length\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_initial_receiver_length_address(this),
@@ -46778,9 +46858,9 @@ impl TqSortState {
             .0,
         );
         rt::scoped!(VectorStructProperty, user_cmp_fn_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"user_cmp_fn\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_user_cmp_fn_address(this),
@@ -46792,9 +46872,9 @@ impl TqSortState {
             .0,
         );
         rt::scoped!(VectorStructProperty, is_reset_to_generic_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<20, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"is_reset_to_generic\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Boolean>\0"),
                 &mut Self::get_is_reset_to_generic_address(this),
@@ -46806,9 +46886,9 @@ impl TqSortState {
             .0,
         );
         rt::scoped!(VectorStructProperty, min_gallop_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"min_gallop\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_min_gallop_address(this),
@@ -46820,9 +46900,9 @@ impl TqSortState {
             .0,
         );
         rt::scoped!(VectorStructProperty, pending_runs_size_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<18, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"pending_runs_size\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_pending_runs_size_address(this),
@@ -46834,9 +46914,9 @@ impl TqSortState {
             .0,
         );
         rt::scoped!(VectorStructProperty, pending_runs_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"pending_runs\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_pending_runs_address(this),
@@ -46848,9 +46928,9 @@ impl TqSortState {
             .0,
         );
         rt::scoped!(VectorStructProperty, pending_powers_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"pending_powers\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_pending_powers_address(this),
@@ -46862,9 +46942,9 @@ impl TqSortState {
             .0,
         );
         rt::scoped!(VectorStructProperty, work_array_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"work_array\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_work_array_address(this),
@@ -46876,9 +46956,9 @@ impl TqSortState {
             .0,
         );
         rt::scoped!(VectorStructProperty, temp_array_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"temp_array\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_temp_array_address(this),
@@ -46890,9 +46970,9 @@ impl TqSortState {
             .0,
         );
         rt::scoped!(VectorStructProperty, sort_length_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"sort_length\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_sort_length_address(this),
@@ -46904,9 +46984,9 @@ impl TqSortState {
             .0,
         );
         rt::scoped!(VectorStructProperty, number_of_undefined_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<20, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"number_of_undefined\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_number_of_undefined_address(this),
@@ -47065,9 +47145,9 @@ impl TqJSV8BreakIterator {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, locale_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"locale\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_locale_address(this),
@@ -47079,9 +47159,9 @@ impl TqJSV8BreakIterator {
             .0,
         );
         rt::scoped!(VectorStructProperty, icu_iterator_with_text_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<23, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"icu_iterator_with_text\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::get_icu_iterator_with_text_address(this),
@@ -47093,9 +47173,9 @@ impl TqJSV8BreakIterator {
             .0,
         );
         rt::scoped!(VectorStructProperty, bound_adopt_text_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<17, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"bound_adopt_text\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_bound_adopt_text_address(this),
@@ -47107,9 +47187,9 @@ impl TqJSV8BreakIterator {
             .0,
         );
         rt::scoped!(VectorStructProperty, bound_first_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"bound_first\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_bound_first_address(this),
@@ -47121,9 +47201,9 @@ impl TqJSV8BreakIterator {
             .0,
         );
         rt::scoped!(VectorStructProperty, bound_next_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"bound_next\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_bound_next_address(this),
@@ -47135,9 +47215,9 @@ impl TqJSV8BreakIterator {
             .0,
         );
         rt::scoped!(VectorStructProperty, bound_current_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"bound_current\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_bound_current_address(this),
@@ -47149,9 +47229,9 @@ impl TqJSV8BreakIterator {
             .0,
         );
         rt::scoped!(VectorStructProperty, bound_break_type_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<17, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"bound_break_type\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_bound_break_type_address(this),
@@ -47242,9 +47322,9 @@ impl TqJSCollator {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, icu_collator_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"icu_collator\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::get_icu_collator_address(this),
@@ -47256,9 +47336,9 @@ impl TqJSCollator {
             .0,
         );
         rt::scoped!(VectorStructProperty, bound_compare_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"bound_compare\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_bound_compare_address(this),
@@ -47270,9 +47350,9 @@ impl TqJSCollator {
             .0,
         );
         rt::scoped!(VectorStructProperty, locale_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"locale\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_locale_address(this),
@@ -47414,9 +47494,9 @@ impl TqJSDateTimeFormat {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, locale_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"locale\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_locale_address(this),
@@ -47428,9 +47508,9 @@ impl TqJSDateTimeFormat {
             .0,
         );
         rt::scoped!(VectorStructProperty, icu_locale_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"icu_locale\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::get_icu_locale_address(this),
@@ -47442,9 +47522,9 @@ impl TqJSDateTimeFormat {
             .0,
         );
         rt::scoped!(VectorStructProperty, icu_simple_date_format_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<23, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"icu_simple_date_format\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::get_icu_simple_date_format_address(this),
@@ -47456,9 +47536,9 @@ impl TqJSDateTimeFormat {
             .0,
         );
         rt::scoped!(VectorStructProperty, icu_date_interval_format_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<25, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"icu_date_interval_format\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::get_icu_date_interval_format_address(this),
@@ -47470,9 +47550,9 @@ impl TqJSDateTimeFormat {
             .0,
         );
         rt::scoped!(VectorStructProperty, bound_format_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"bound_format\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_bound_format_address(this),
@@ -47485,9 +47565,9 @@ impl TqJSDateTimeFormat {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<11>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"hour_cycle\0"),
                 &mut c"JSDateTimeFormat::HourCycle".as_ptr(),
                 &mut 0,
@@ -47497,9 +47577,9 @@ impl TqJSDateTimeFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<11>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"date_style\0"),
                 &mut c"JSDateTimeFormat::DateTimeStyle".as_ptr(),
                 &mut 0,
@@ -47509,9 +47589,9 @@ impl TqJSDateTimeFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<11>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"time_style\0"),
                 &mut c"JSDateTimeFormat::DateTimeStyle".as_ptr(),
                 &mut 0,
@@ -47521,9 +47601,9 @@ impl TqJSDateTimeFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<31>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"has_to_locale_string_time_zone\0"),
                 &mut c"bool".as_ptr(),
                 &mut 0,
@@ -47533,9 +47613,9 @@ impl TqJSDateTimeFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<31>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"explicit_components_in_options\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
@@ -47544,9 +47624,9 @@ impl TqJSDateTimeFormat {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -47620,9 +47700,9 @@ impl TqJSDisplayNames {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, internal_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"internal\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::get_internal_address(this),
@@ -47635,9 +47715,9 @@ impl TqJSDisplayNames {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<6>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"style\0"),
                 &mut c"JSDisplayNames::Style".as_ptr(),
                 &mut 0,
@@ -47647,9 +47727,9 @@ impl TqJSDisplayNames {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<9>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"fallback\0"),
                 &mut c"JSDisplayNames::Fallback".as_ptr(),
                 &mut 0,
@@ -47659,9 +47739,9 @@ impl TqJSDisplayNames {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<17>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"language_display\0"),
                 &mut c"JSDisplayNames::LanguageDisplay".as_ptr(),
                 &mut 0,
@@ -47670,9 +47750,9 @@ impl TqJSDisplayNames {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -47781,9 +47861,9 @@ impl TqJSDurationFormat {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, style_flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut style_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<6>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"style\0"),
                 &mut c"JSDurationFormat::Style".as_ptr(),
                 &mut 0,
@@ -47793,9 +47873,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut style_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"years_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
@@ -47805,9 +47885,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut style_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<13>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"months_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
@@ -47817,9 +47897,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut style_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"weeks_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
@@ -47829,9 +47909,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut style_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<11>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"days_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
@@ -47841,9 +47921,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut style_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"hours_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
@@ -47853,9 +47933,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut style_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"minutes_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
@@ -47865,9 +47945,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut style_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"seconds_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
@@ -47877,9 +47957,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut style_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<19>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"milliseconds_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
@@ -47889,9 +47969,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut style_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<19>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"microseconds_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
@@ -47901,9 +47981,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut style_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<18>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"nanoseconds_style\0"),
                 &mut c"JSDurationFormat::FieldStyle".as_ptr(),
                 &mut 0,
@@ -47913,9 +47993,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut style_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<10>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"separator\0"),
                 &mut c"JSDurationFormat::Separator".as_ptr(),
                 &mut 0,
@@ -47924,9 +48004,9 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<12, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"style_flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_style_flags_address(this),
@@ -47939,9 +48019,9 @@ impl TqJSDurationFormat {
         );
         rt::scoped!(VectorStructProperty, display_flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut display_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"years_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
@@ -47951,9 +48031,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut display_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<15>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"months_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
@@ -47963,9 +48043,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut display_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"weeks_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
@@ -47975,9 +48055,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut display_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<13>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"days_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
@@ -47987,9 +48067,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut display_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<14>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"hours_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
@@ -47999,9 +48079,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut display_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<16>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"minutes_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
@@ -48011,9 +48091,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut display_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<16>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"seconds_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
@@ -48023,9 +48103,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut display_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<21>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"milliseconds_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
@@ -48035,9 +48115,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut display_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<21>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"microseconds_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
@@ -48047,9 +48127,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut display_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<20>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"nanoseconds_display\0"),
                 &mut c"JSDurationFormat::Display".as_ptr(),
                 &mut 0,
@@ -48059,9 +48139,9 @@ impl TqJSDurationFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut display_flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<18>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"fractional_digits\0"),
                 &mut c"int32_t".as_ptr(),
                 &mut 0,
@@ -48070,9 +48150,9 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"display_flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_display_flags_address(this),
@@ -48084,9 +48164,9 @@ impl TqJSDurationFormat {
             .0,
         );
         rt::scoped!(VectorStructProperty, icu_locale_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"icu_locale\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::get_icu_locale_address(this),
@@ -48098,9 +48178,9 @@ impl TqJSDurationFormat {
             .0,
         );
         rt::scoped!(VectorStructProperty, icu_number_formatter_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"icu_number_formatter\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::get_icu_number_formatter_address(this),
@@ -48191,9 +48271,9 @@ impl TqJSListFormat {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, locale_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"locale\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_locale_address(this),
@@ -48205,9 +48285,9 @@ impl TqJSListFormat {
             .0,
         );
         rt::scoped!(VectorStructProperty, icu_formatter_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"icu_formatter\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::get_icu_formatter_address(this),
@@ -48220,9 +48300,9 @@ impl TqJSListFormat {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<6>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"style\0"),
                 &mut c"JSListFormat::Style".as_ptr(),
                 &mut 0,
@@ -48232,9 +48312,9 @@ impl TqJSListFormat {
             .0,
         );
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<5>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"type\0"),
                 &mut c"JSListFormat::Type".as_ptr(),
                 &mut 0,
@@ -48243,9 +48323,9 @@ impl TqJSListFormat {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -48302,9 +48382,9 @@ impl TqJSLocale {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, icu_locale_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"icu_locale\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::get_icu_locale_address(this),
@@ -48395,9 +48475,9 @@ impl TqJSNumberFormat {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, locale_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"locale\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_locale_address(this),
@@ -48409,9 +48489,9 @@ impl TqJSNumberFormat {
             .0,
         );
         rt::scoped!(VectorStructProperty, icu_number_formatter_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"icu_number_formatter\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::get_icu_number_formatter_address(this),
@@ -48423,9 +48503,9 @@ impl TqJSNumberFormat {
             .0,
         );
         rt::scoped!(VectorStructProperty, bound_format_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"bound_format\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_bound_format_address(this),
@@ -48516,9 +48596,9 @@ impl TqJSPluralRules {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, locale_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"locale\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_locale_address(this),
@@ -48531,9 +48611,9 @@ impl TqJSPluralRules {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<5>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"type\0"),
                 &mut c"JSPluralRules::Type".as_ptr(),
                 &mut 0,
@@ -48542,9 +48622,9 @@ impl TqJSPluralRules {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -48556,9 +48636,9 @@ impl TqJSPluralRules {
             .0,
         );
         rt::scoped!(VectorStructProperty, internal_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"internal\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::get_internal_address(this),
@@ -48666,9 +48746,9 @@ impl TqJSRelativeTimeFormat {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, locale_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"locale\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_locale_address(this),
@@ -48680,9 +48760,9 @@ impl TqJSRelativeTimeFormat {
             .0,
         );
         rt::scoped!(VectorStructProperty, numbering_system_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"numberingSystem\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_numbering_system_address(this),
@@ -48694,9 +48774,9 @@ impl TqJSRelativeTimeFormat {
             .0,
         );
         rt::scoped!(VectorStructProperty, icu_formatter_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"icu_formatter\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::get_icu_formatter_address(this),
@@ -48709,9 +48789,9 @@ impl TqJSRelativeTimeFormat {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<8>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"numeric\0"),
                 &mut c"JSRelativeTimeFormat::Numeric".as_ptr(),
                 &mut 0,
@@ -48720,9 +48800,9 @@ impl TqJSRelativeTimeFormat {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -48813,9 +48893,9 @@ impl TqJSSegmentIterator {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, icu_iterator_with_text_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<23, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"icu_iterator_with_text\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::get_icu_iterator_with_text_address(this),
@@ -48827,9 +48907,9 @@ impl TqJSSegmentIterator {
             .0,
         );
         rt::scoped!(VectorStructProperty, raw_string_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"raw_string\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_raw_string_address(this),
@@ -48842,9 +48922,9 @@ impl TqJSSegmentIterator {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"granularity\0"),
                 &mut c"JSSegmenter::Granularity".as_ptr(),
                 &mut 0,
@@ -48853,9 +48933,9 @@ impl TqJSSegmentIterator {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -48951,9 +49031,9 @@ impl TqJSSegmentDataObject {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, segment_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"segment\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_segment_address(this),
@@ -48965,9 +49045,9 @@ impl TqJSSegmentDataObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, index_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"index\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_index_address(this),
@@ -48979,9 +49059,9 @@ impl TqJSSegmentDataObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, input_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"input\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_input_address(this),
@@ -49043,9 +49123,9 @@ impl TqJSSegmentDataObjectWithIsWordLike {
         TqJSSegmentDataObject::get_properties(ret, this as *const TqJSSegmentDataObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, is_word_like_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"is_word_like\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Boolean>\0"),
                 &mut Self::get_is_word_like_address(this),
@@ -49136,9 +49216,9 @@ impl TqJSSegmenter {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, locale_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"locale\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_locale_address(this),
@@ -49150,9 +49230,9 @@ impl TqJSSegmenter {
             .0,
         );
         rt::scoped!(VectorStructProperty, icu_break_iterator_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<19, 50>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"icu_break_iterator\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Foreign>\0"),
                 &mut Self::get_icu_break_iterator_address(this),
@@ -49165,9 +49245,9 @@ impl TqJSSegmenter {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"granularity\0"),
                 &mut c"JSSegmenter::Granularity".as_ptr(),
                 &mut 0,
@@ -49176,9 +49256,9 @@ impl TqJSSegmenter {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -49269,9 +49349,9 @@ impl TqJSSegments {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, icu_iterator_with_text_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<23, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"icu_iterator_with_text\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::get_icu_iterator_with_text_address(this),
@@ -49283,9 +49363,9 @@ impl TqJSSegments {
             .0,
         );
         rt::scoped!(VectorStructProperty, raw_string_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"raw_string\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_raw_string_address(this),
@@ -49298,9 +49378,9 @@ impl TqJSSegments {
         );
         rt::scoped!(VectorStructProperty, flags_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorStructProperty::push_back(
+        VectorStructProperty::push_back_move(
             &raw mut flags_struct_field_list,
-            &mut rt::scoped(make_unique_with_args_i32_str::<12>(
+            &mut rt::scoped(make_unique_with_args_i32_str(
                 rt::literal(b"granularity\0"),
                 &mut c"JSSegmenter::Granularity".as_ptr(),
                 &mut 0,
@@ -49309,9 +49389,9 @@ impl TqJSSegments {
             ))
             .0,
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_flags_address(this),
@@ -49368,9 +49448,9 @@ impl TqJSTemporalDuration {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, duration_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"duration\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::get_duration_address(this),
@@ -49427,9 +49507,9 @@ impl TqJSTemporalInstant {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, instant_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"instant\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::get_instant_address(this),
@@ -49486,9 +49566,9 @@ impl TqJSTemporalPlainDateTime {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, date_time_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"date_time\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::get_date_time_address(this),
@@ -49545,9 +49625,9 @@ impl TqJSTemporalPlainDate {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, date_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"date\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::get_date_address(this),
@@ -49604,9 +49684,9 @@ impl TqJSTemporalPlainMonthDay {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, month_day_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"month_day\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::get_month_day_address(this),
@@ -49663,9 +49743,9 @@ impl TqJSTemporalPlainTime {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, time_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<5, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"time\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::get_time_address(this),
@@ -49722,9 +49802,9 @@ impl TqJSTemporalPlainYearMonth {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, year_month_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"year_month\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::get_year_month_address(this),
@@ -49781,9 +49861,9 @@ impl TqJSTemporalZonedDateTime {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, zoned_date_time_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<16, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"zoned_date_time\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::get_zoned_date_time_address(this),
@@ -49892,7 +49972,7 @@ impl TqWasmImportData {
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     ) -> Value<*const CanonicalSig> {
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        let mut value: *const CanonicalSig = std::ptr::null::<CanonicalSig>();
+        let mut value: *const CanonicalSig = ptr::null();
         let validity = MemoryAccessResult::from_raw(rt::known(accessor)(
             Self::get_sig_address(this),
             &raw mut value as *mut rt::c_void,
@@ -49930,9 +50010,9 @@ impl TqWasmImportData {
             VectorStructProperty,
             protected_importing_instance_data_struct_field_list = VectorStructProperty::new()
         );
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<34, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"protected_importing_instance_data\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_protected_importing_instance_data_address(this),
@@ -49944,9 +50024,9 @@ impl TqWasmImportData {
             .0,
         );
         rt::scoped!(VectorStructProperty, native_context_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 56>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"native_context\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::NativeContext>\0"),
                 &mut Self::get_native_context_address(this),
@@ -49958,9 +50038,9 @@ impl TqWasmImportData {
             .0,
         );
         rt::scoped!(VectorStructProperty, callable_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"callable\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_callable_address(this),
@@ -49972,9 +50052,9 @@ impl TqWasmImportData {
             .0,
         );
         rt::scoped!(VectorStructProperty, wrapper_budget_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 47>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"wrapper_budget\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Cell>\0"),
                 &mut Self::get_wrapper_budget_address(this),
@@ -49987,9 +50067,9 @@ impl TqWasmImportData {
         );
         rt::scoped!(VectorStructProperty, sig_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<4>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"sig\0"),
                 &mut c"const wasm::CanonicalSig*".as_ptr(),
                 &mut Self::get_sig_address(this),
@@ -50002,9 +50082,9 @@ impl TqWasmImportData {
         );
         rt::scoped!(VectorStructProperty, bit_field_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<10>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"bit_field\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_bit_field_address(this),
@@ -50097,9 +50177,9 @@ impl TqWasmInstanceObject {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, trusted_data_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<13>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"trusted_data\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_trusted_data_address(this),
@@ -50111,9 +50191,9 @@ impl TqWasmInstanceObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, module_object_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"module_object\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::WasmModuleObject>\0"),
                 &mut Self::get_module_object_address(this),
@@ -50125,9 +50205,9 @@ impl TqWasmInstanceObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, exports_object_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 51>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"exports_object\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSObject>\0"),
                 &mut Self::get_exports_object_address(this),
@@ -50218,9 +50298,9 @@ impl TqWasmFastApiCallData {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, signature_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"signature\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_signature_address(this),
@@ -50232,9 +50312,9 @@ impl TqWasmFastApiCallData {
             .0,
         );
         rt::scoped!(VectorStructProperty, callback_data_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"callback_data\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_callback_data_address(this),
@@ -50246,9 +50326,9 @@ impl TqWasmFastApiCallData {
             .0,
         );
         rt::scoped!(VectorStructProperty, cached_map_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"cached_map\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_cached_map_address(this),
@@ -50358,7 +50438,7 @@ impl TqWasmInternalFunction {
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     ) -> Value<*const CanonicalSig> {
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        let mut value: *const CanonicalSig = std::ptr::null::<CanonicalSig>();
+        let mut value: *const CanonicalSig = ptr::null();
         let validity = MemoryAccessResult::from_raw(rt::known(accessor)(
             Self::get_sig_address(this),
             &raw mut value as *mut rt::c_void,
@@ -50375,9 +50455,9 @@ impl TqWasmInternalFunction {
         TqExposedTrustedObject::get_properties(ret, this as *const TqExposedTrustedObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, protected_implicit_arg_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<23, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"protected_implicit_arg\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_protected_implicit_arg_address(this),
@@ -50389,9 +50469,9 @@ impl TqWasmInternalFunction {
             .0,
         );
         rt::scoped!(VectorStructProperty, external_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"external\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_external_address(this),
@@ -50403,9 +50483,9 @@ impl TqWasmInternalFunction {
             .0,
         );
         rt::scoped!(VectorStructProperty, function_index_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"function_index\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_function_index_address(this),
@@ -50418,9 +50498,9 @@ impl TqWasmInternalFunction {
         );
         rt::scoped!(VectorStructProperty, call_target_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<12>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"call_target\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_call_target_address(this),
@@ -50433,9 +50513,9 @@ impl TqWasmInternalFunction {
         );
         rt::scoped!(VectorStructProperty, sig_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<4>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"sig\0"),
                 &mut c"const wasm::CanonicalSig*".as_ptr(),
                 &mut Self::get_sig_address(this),
@@ -50531,9 +50611,9 @@ impl TqWasmFunctionData {
         TqExposedTrustedObject::get_properties(ret, this as *const TqExposedTrustedObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, func_ref_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 54>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"func_ref\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::WasmFuncRef>\0"),
                 &mut Self::get_func_ref_address(this),
@@ -50545,9 +50625,9 @@ impl TqWasmFunctionData {
             .0,
         );
         rt::scoped!(VectorStructProperty, js_promise_flags_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<17, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"js_promise_flags\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_js_promise_flags_address(this),
@@ -50559,9 +50639,9 @@ impl TqWasmFunctionData {
             .0,
         );
         rt::scoped!(VectorStructProperty, protected_internal_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<19, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"protected_internal\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_protected_internal_address(this),
@@ -50699,9 +50779,9 @@ impl TqWasmExportedFunctionData {
         TqWasmFunctionData::get_properties(ret, this as *const TqWasmFunctionData, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, protected_instance_data_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<24, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"protected_instance_data\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_protected_instance_data_address(this),
@@ -50713,9 +50793,9 @@ impl TqWasmExportedFunctionData {
             .0,
         );
         rt::scoped!(VectorStructProperty, function_index_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"function_index\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_function_index_address(this),
@@ -50727,9 +50807,9 @@ impl TqWasmExportedFunctionData {
             .0,
         );
         rt::scoped!(VectorStructProperty, wrapper_budget_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 47>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"wrapper_budget\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Cell>\0"),
                 &mut Self::get_wrapper_budget_address(this),
@@ -50741,9 +50821,9 @@ impl TqWasmExportedFunctionData {
             .0,
         );
         rt::scoped!(VectorStructProperty, packed_args_size_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<17, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"packed_args_size\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_packed_args_size_address(this),
@@ -50756,9 +50836,9 @@ impl TqWasmExportedFunctionData {
         );
         rt::scoped!(VectorStructProperty, c_wrapper_code_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<15>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"c_wrapper_code\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_c_wrapper_code_address(this),
@@ -50818,9 +50898,9 @@ impl TqWasmCapiFunctionData {
         TqWasmFunctionData::get_properties(ret, this as *const TqWasmFunctionData, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, embedder_data_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"embedder_data\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::get_embedder_data_address(this),
@@ -50896,9 +50976,9 @@ impl TqWasmResumeData {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, trusted_suspender_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<18>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"trusted_suspender\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_trusted_suspender_address(this),
@@ -50910,9 +50990,9 @@ impl TqWasmResumeData {
             .0,
         );
         rt::scoped!(VectorStructProperty, on_resume_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"on_resume\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_on_resume_address(this),
@@ -51039,9 +51119,9 @@ impl TqWasmSuspenderObject {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, stack_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"stack\0"),
                 &mut c"Address".as_ptr(),
                 &mut Self::get_stack_address(this),
@@ -51053,9 +51133,9 @@ impl TqWasmSuspenderObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, parent_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"parent\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_parent_address(this),
@@ -51067,9 +51147,9 @@ impl TqWasmSuspenderObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, promise_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"promise\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_promise_address(this),
@@ -51081,9 +51161,9 @@ impl TqWasmSuspenderObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, resume_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"resume\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_resume_address(this),
@@ -51095,9 +51175,9 @@ impl TqWasmSuspenderObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, reject_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"reject\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_reject_address(this),
@@ -51154,9 +51234,9 @@ impl TqWasmContinuationObject {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, stack_obj_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 58>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"stack_obj\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::WasmStackObject>\0"),
                 &mut Self::get_stack_obj_address(this),
@@ -51215,9 +51295,9 @@ impl TqWasmStackObject {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, stack_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<6>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"stack\0"),
                 &mut c"ExternalPointer_t".as_ptr(),
                 &mut Self::get_stack_address(this),
@@ -51274,9 +51354,9 @@ impl TqWasmExceptionTag {
         TqStruct::get_properties(ret, this as *const TqStruct, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, index_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<6, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"index\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_index_address(this),
@@ -51350,9 +51430,9 @@ impl TqWasmModuleObject {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, managed_native_module_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<22, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"managed_native_module\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::get_managed_native_module_address(this),
@@ -51364,9 +51444,9 @@ impl TqWasmModuleObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, script_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"script\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Script>\0"),
                 &mut Self::get_script_address(this),
@@ -51564,9 +51644,9 @@ impl TqWasmTableObject {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, entries_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"entries\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArray>\0"),
                 &mut Self::get_entries_address(this),
@@ -51578,9 +51658,9 @@ impl TqWasmTableObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, current_length_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"current_length\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_current_length_address(this),
@@ -51592,9 +51672,9 @@ impl TqWasmTableObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, maximum_length_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<15, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"maximum_length\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_maximum_length_address(this),
@@ -51606,9 +51686,9 @@ impl TqWasmTableObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, raw_type_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"raw_type\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_raw_type_address(this),
@@ -51621,9 +51701,9 @@ impl TqWasmTableObject {
         );
         rt::scoped!(VectorStructProperty, trusted_dispatch_table_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<23>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"trusted_dispatch_table\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_trusted_dispatch_table_address(this),
@@ -51636,9 +51716,9 @@ impl TqWasmTableObject {
         );
         rt::scoped!(VectorStructProperty, trusted_data_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<13>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"trusted_data\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_trusted_data_address(this),
@@ -51651,9 +51731,9 @@ impl TqWasmTableObject {
         );
         rt::scoped!(VectorStructProperty, address_type_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<13>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"address_type\0"),
                 &mut c"wasm::AddressType".as_ptr(),
                 &mut Self::get_address_type_address(this),
@@ -51666,9 +51746,9 @@ impl TqWasmTableObject {
         );
         rt::scoped!(VectorStructProperty, padding_for_address_type_0_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<27>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"padding_for_address_type_0\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_padding_for_address_type0_address(this),
@@ -51681,9 +51761,9 @@ impl TqWasmTableObject {
         );
         rt::scoped!(VectorStructProperty, padding_for_address_type_1_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<27>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"padding_for_address_type_1\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::get_padding_for_address_type1_address(this),
@@ -51845,9 +51925,9 @@ impl TqWasmMemoryObject {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, array_buffer_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<13, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"array_buffer\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_array_buffer_address(this),
@@ -51859,9 +51939,9 @@ impl TqWasmMemoryObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, managed_backing_store_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<22, 59>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"managed_backing_store\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::CppGCManagedBase>\0"),
                 &mut Self::get_managed_backing_store_address(this),
@@ -51873,9 +51953,9 @@ impl TqWasmMemoryObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, maximum_pages_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<14, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"maximum_pages\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_maximum_pages_address(this),
@@ -51887,9 +51967,9 @@ impl TqWasmMemoryObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, instances_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<10, 56>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"instances\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::WeakArrayList>\0"),
                 &mut Self::get_instances_address(this),
@@ -51902,9 +51982,9 @@ impl TqWasmMemoryObject {
         );
         rt::scoped!(VectorStructProperty, address_type_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<13>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"address_type\0"),
                 &mut c"wasm::AddressType".as_ptr(),
                 &mut Self::get_address_type_address(this),
@@ -51917,9 +51997,9 @@ impl TqWasmMemoryObject {
         );
         rt::scoped!(VectorStructProperty, padding_for_flags_0_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<20>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"padding_for_flags_0\0"),
                 &mut c"uint8_t".as_ptr(),
                 &mut Self::get_padding_for_flags0_address(this),
@@ -51932,9 +52012,9 @@ impl TqWasmMemoryObject {
         );
         rt::scoped!(VectorStructProperty, padding_for_flags_1_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<20>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"padding_for_flags_1\0"),
                 &mut c"uint16_t".as_ptr(),
                 &mut Self::get_padding_for_flags1_address(this),
@@ -52061,9 +52141,9 @@ impl TqWasmGlobalObject {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, trusted_data_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<13>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"trusted_data\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_trusted_data_address(this),
@@ -52075,9 +52155,9 @@ impl TqWasmGlobalObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, buffer_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 57>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"buffer\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::FixedArrayBase>\0"),
                 &mut Self::get_buffer_address(this),
@@ -52089,9 +52169,9 @@ impl TqWasmGlobalObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, offset_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"offset\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_offset_address(this),
@@ -52103,9 +52183,9 @@ impl TqWasmGlobalObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, raw_type_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"raw_type\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_raw_type_address(this),
@@ -52117,9 +52197,9 @@ impl TqWasmGlobalObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, is_mutable_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"is_mutable\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_is_mutable_address(this),
@@ -52211,9 +52291,9 @@ impl TqWasmTagObject {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, tag_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<4, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"tag\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_tag_address(this),
@@ -52225,9 +52305,9 @@ impl TqWasmTagObject {
             .0,
         );
         rt::scoped!(VectorStructProperty, canonical_type_index_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<21, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"canonical_type_index\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_canonical_type_index_address(this),
@@ -52240,9 +52320,9 @@ impl TqWasmTagObject {
         );
         rt::scoped!(VectorStructProperty, trusted_data_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<13>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"trusted_data\0"),
                 &mut c"TrustedPointer_t".as_ptr(),
                 &mut Self::get_trusted_data_address(this),
@@ -52354,9 +52434,9 @@ impl TqWasmTypeInfo {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, canonical_type_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<15>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"canonical_type\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_canonical_type_address(this),
@@ -52369,9 +52449,9 @@ impl TqWasmTypeInfo {
         );
         rt::scoped!(VectorStructProperty, canonical_element_type_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<23>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"canonical_element_type\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_canonical_element_type_address(this),
@@ -52383,9 +52463,9 @@ impl TqWasmTypeInfo {
             .0,
         );
         rt::scoped!(VectorStructProperty, supertypes_length_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<18, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"supertypes_length\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
                 &mut Self::get_supertypes_length_address(this),
@@ -52400,20 +52480,18 @@ impl TqWasmTypeInfo {
         let mut indexed_field_slice_supertypes =
             tq_debug_field_slice_wasm_type_info_supertypes(accessor, (*this).base.base.address);
         if matches!(indexed_field_slice_supertypes.validity, MemoryAccessResult::Ok) {
-            VectorObjectProperty::push_back(
+            VectorObjectProperty::push_back_move(
                 ret,
-                &mut rt::scoped(make_unique_with_args_i32_isize_i8::<11, 49>(
+                &mut rt::scoped(make_unique_with_args_i32_isize_i8(
                     rt::literal(b"supertypes\0"),
                     rt::literal(b"v8::internal::TaggedMember<v8::internal::Object>\0"),
-                    &mut (*this).base.base.address.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(*get_mut_1::<
-                        usize,
-                        isize,
-                        isize,
-                    >(
-                        &raw mut indexed_field_slice_supertypes.value,
-                    )
-                        as usize),
-                    get_mut_2_2::<usize, isize, isize>(&raw mut indexed_field_slice_supertypes.value),
+                    &mut (*this)
+                        .base
+                        .base
+                        .address
+                        .wrapping_sub(HEAP_OBJECT_TAG as usize)
+                        .wrapping_add(*get_mut_1(&raw mut indexed_field_slice_supertypes.value) as usize),
+                    get_mut_2_2(&raw mut indexed_field_slice_supertypes.value),
                     &mut 4,
                     &raw mut supertypes_struct_field_list,
                     &mut get_array_kind(indexed_field_slice_supertypes.validity),
@@ -52530,9 +52608,9 @@ impl TqWasmArray {
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, length_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"length\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_length_address(this),
@@ -52606,9 +52684,9 @@ impl TqWasmCustomMap {
         TqMap::get_properties(ret, this as *const TqMap, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, js_wrapper_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<11, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"js_wrapper\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::HeapObject>\0"),
                 &mut Self::get_js_wrapper_address(this),
@@ -52620,9 +52698,9 @@ impl TqWasmCustomMap {
             .0,
         );
         rt::scoped!(VectorStructProperty, native_context_for_wrapper_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<27, 56>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"native_context_for_wrapper\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::NativeContext>\0"),
                 &mut Self::get_native_context_for_wrapper_address(this),
@@ -52679,9 +52757,9 @@ impl TqWasmCustomMapWrapper {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, wrapped_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<8, 56>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"wrapped\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::WasmCustomMap>\0"),
                 &mut Self::get_wrapped_address(this),
@@ -52756,9 +52834,9 @@ impl TqWasmStringViewIter {
         TqHeapObject::get_properties(ret, this as *const TqHeapObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, string_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<7, 49>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"string\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::String>\0"),
                 &mut Self::get_string_address(this),
@@ -52771,9 +52849,9 @@ impl TqWasmStringViewIter {
         );
         rt::scoped!(VectorStructProperty, offset_struct_field_list = VectorStructProperty::new());
         // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args_5::<7>(
+            &mut rt::scoped(make_unique_with_args_5(
                 rt::literal(b"offset\0"),
                 &mut c"uint32_t".as_ptr(),
                 &mut Self::get_offset_address(this),
@@ -52830,9 +52908,9 @@ impl TqWasmSuspendingObject {
         TqJSObject::get_properties(ret, this as *const TqJSObject, accessor);
         let _result = rt::guard(ret);
         rt::scoped!(VectorStructProperty, callable_struct_field_list = VectorStructProperty::new());
-        VectorObjectProperty::push_back(
+        VectorObjectProperty::push_back_move(
             ret,
-            &mut rt::scoped(make_unique_with_args::<9, 53>(
+            &mut rt::scoped(make_unique_with_args(
                 rt::literal(b"callable\0"),
                 rt::literal(b"v8::internal::TaggedMember<v8::internal::JSReceiver>\0"),
                 &mut Self::get_callable_address(this),

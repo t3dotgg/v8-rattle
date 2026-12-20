@@ -7,6 +7,7 @@
 //
 // From src/base/debug/stack_trace_posix.cc
 
+use std::ptr;
 use crate::imports::{__cxa_demangle, _exit_2, backtrace, backtrace_symbols, backtrace_symbols_fd, sigemptyset, write};
 use crate::lib::memory::{allocator, unique_ptr};
 use crate::lib::ostream::{ostream, print_str};
@@ -63,13 +64,13 @@ pub unsafe fn demangle_symbols(text: *mut string) {
         let _mangled_symbol = rt::guard(&raw mut mangled_symbol);
         // Try to demangle the mangled symbol candidate.
         let mut status: i32 = 0;
-        rt::scoped!(unique_ptr<i8, FreeDeleter>, demangled_symbol = unique_ptr::<i8, FreeDeleter>::with_p(__cxa_demangle(string::c_str(&raw const mangled_symbol), std::ptr::null_mut::<i8>(), std::ptr::null_mut::<usize>(), &raw mut status)));
+        rt::scoped!(unique_ptr<i8, FreeDeleter>, demangled_symbol = unique_ptr::<i8, FreeDeleter>::with_ptr(__cxa_demangle(string::c_str_i8(&raw const mangled_symbol), ptr::null_mut(), ptr::null_mut(), &raw mut status)));
         if status == 0 {
             // Demangling is successful.
             // Remove the mangled symbol.
             string::erase_usize(text, mangled_start, mangled_end.wrapping_sub(mangled_start));
             // Insert the demangled symbol.
-            string::insert_s(text, mangled_start, demangled_symbol.get());
+            string::insert_value(text, mangled_start, demangled_symbol.get());
             // Next time, we'll start right after the demangled symbol we inserted.
             search_from = mangled_start.wrapping_add(rt::strlen(demangled_symbol.get()));
         } else {
@@ -121,7 +122,7 @@ pub struct BacktraceOutputHandlerVtable {
 pub static BACKTRACE_OUTPUT_HANDLER_VTABLE: rt::Const<(rt::VTable<BacktraceOutputHandlerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BacktraceOutputHandlerVtable {
             handle_output: |p0, p1| rt::pure_virtual(),
             output_file_descriptor: BacktraceOutputHandler::output_file_descriptor,
@@ -154,17 +155,17 @@ pub unsafe fn process_backtrace(trace: *const *mut rt::c_void, size: usize, hand
     if rt::load_volatile(IN_SIGNAL_HANDLER.p()) == 0 {
         rt::scoped!(
             unique_ptr<*mut i8, FreeDeleter>,
-            trace_symbols = unique_ptr::<*mut i8, FreeDeleter>::with_p(backtrace_symbols(trace, size as i32))
+            trace_symbols = unique_ptr::<*mut i8, FreeDeleter>::with_ptr(backtrace_symbols(trace, size as i32))
         );
         if trace_symbols.to_bool() {
             for i in 0..size {
                 rt::scoped!(
                     string,
-                    trace_symbol = string::with_s(*trace_symbols.get().add(i), rt::zeroed!(allocator<i8>))
+                    trace_symbol = string::with_value(*trace_symbols.get().add(i), rt::zeroed!(allocator<i8>))
                 );
                 demangle_symbols(&raw mut trace_symbol);
                 BacktraceOutputHandler::handle_output(handler, c"    ".as_ptr());
-                BacktraceOutputHandler::handle_output(handler, string::c_str(&raw const trace_symbol));
+                BacktraceOutputHandler::handle_output(handler, string::c_str_i8(&raw const trace_symbol));
                 BacktraceOutputHandler::handle_output(handler, c"\n".as_ptr());
             }
             printed = true;
@@ -325,7 +326,7 @@ pub struct PrintBacktraceOutputHandlerVtable {
 pub static PRINT_BACKTRACE_OUTPUT_HANDLER_VTABLE: rt::Const<(rt::VTable<PrintBacktraceOutputHandlerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PrintBacktraceOutputHandlerVtable {
             handle_output: PrintBacktraceOutputHandler::handle_output,
             output_file_descriptor: PrintBacktraceOutputHandler::output_file_descriptor,
@@ -371,7 +372,7 @@ pub struct StreamBacktraceOutputHandlerVtable {
 pub static STREAM_BACKTRACE_OUTPUT_HANDLER_VTABLE: rt::Const<(rt::VTable<StreamBacktraceOutputHandlerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StreamBacktraceOutputHandlerVtable {
             handle_output: StreamBacktraceOutputHandler::handle_output,
             output_file_descriptor: |p0| unsafe {
@@ -385,38 +386,9 @@ pub static STREAM_BACKTRACE_OUTPUT_HANDLER_VTABLE: rt::Const<(rt::VTable<StreamB
         },
     },));
 
-pub unsafe fn warm_up_backtrace() {
-    // Warm up stack trace infrastructure. It turns out that on the first
-    // call glibc initializes some internal data structures using pthread_once,
-    // and even backtrace() can call malloc(), leading to hangs.
-    //
-    // Example stack trace snippet (with tcmalloc):
-    //
-    // #8  0x0000000000a173b5 in tc_malloc
-    //             at ./third_party/tcmalloc/chromium/src/debugallocation.cc:1161
-    // #9  0x00007ffff7de7900 in _dl_map_object_deps at dl-deps.c:517
-    // #10 0x00007ffff7ded8a9 in dl_open_worker at dl-open.c:262
-    // #11 0x00007ffff7de9176 in _dl_catch_error at dl-error.c:178
-    // #12 0x00007ffff7ded31a in _dl_open (file=0x7ffff625e298 "libgcc_s.so.1")
-    //             at dl-open.c:639
-    // #13 0x00007ffff6215602 in do_dlopen at dl-libc.c:89
-    // #14 0x00007ffff7de9176 in _dl_catch_error at dl-error.c:178
-    // #15 0x00007ffff62156c4 in dlerror_run at dl-libc.c:48
-    // #16 __GI___libc_dlopen_mode at dl-libc.c:165
-    // #17 0x00007ffff61ef8f5 in init
-    //             at ../sysdeps/x86_64/../ia64/backtrace.c:53
-    // #18 0x00007ffff6aad400 in pthread_once
-    //             at ../nptl/sysdeps/unix/sysv/linux/x86_64/pthread_once.S:104
-    // #19 0x00007ffff61efa14 in __GI___backtrace
-    //             at ../sysdeps/x86_64/../ia64/backtrace.c:104
-    // #20 0x0000000000752a54 in base::debug::StackTrace::StackTrace
-    //             at base/debug/stack_trace_posix.cc:175
-    // #21 0x00000000007a4ae5 in
-    //             base::(anonymous namespace)::stack_dump_signal_handler
-    //             at base/process_util_posix.cc:172
-    // #22 <signal handler called>
-    rt::object!(stack_trace = StackTrace::construct());
-}
+/// Where the program uses its computer's glibc, the first `backtrace()` loads libgcc and gets memory for it, which the report of a crash
+/// can't do. So that happens here. A program that has glibc in it needs nothing of this.
+pub unsafe fn warm_up_backtrace() { rt::warm_up_backtrace(); }
 
 pub unsafe fn enable_in_process_stack_dumping() -> bool {
     // When running in an application, our code typically expects SIGPIPE
@@ -426,8 +398,7 @@ pub unsafe fn enable_in_process_stack_dumping() -> bool {
     rt::memset_inline(sigpipe_action as *mut rt::c_void, 0i32, size_of::<sigaction>());
     (*sigpipe_action).__sigaction_handler.sa_handler = rt::c_callback(rt::fn_from_address::<Option<unsafe fn(i32)>>(1));
     sigemptyset(&raw mut (*sigpipe_action).sa_mask);
-    let mut success =
-        rt::sigaction(13i32, sigpipe_action as *const rt::c_void, std::ptr::null_mut::<rt::c_void>()) == 0;
+    let mut success = rt::sigaction(13i32, sigpipe_action as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
     // Avoid hangs during backtrace initialization, see above.
     warm_up_backtrace();
     rt::local!(action, sigaction);
@@ -440,12 +411,12 @@ pub unsafe fn enable_in_process_stack_dumping() -> bool {
     *(*action).__sigaction_handler.sa_sigaction() =
         rt::c_callback(Some(stack_dump_signal_handler as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
     sigemptyset(&raw mut (*action).sa_mask);
-    success &= rt::sigaction(4i32, action as *const rt::c_void, std::ptr::null_mut::<rt::c_void>()) == 0;
-    success &= rt::sigaction(6i32, action as *const rt::c_void, std::ptr::null_mut::<rt::c_void>()) == 0;
-    success &= rt::sigaction(8i32, action as *const rt::c_void, std::ptr::null_mut::<rt::c_void>()) == 0;
-    success &= rt::sigaction(7i32, action as *const rt::c_void, std::ptr::null_mut::<rt::c_void>()) == 0;
-    success &= rt::sigaction(11i32, action as *const rt::c_void, std::ptr::null_mut::<rt::c_void>()) == 0;
-    success &= rt::sigaction(31i32, action as *const rt::c_void, std::ptr::null_mut::<rt::c_void>()) == 0;
+    success &= rt::sigaction(4i32, action as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
+    success &= rt::sigaction(6i32, action as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
+    success &= rt::sigaction(8i32, action as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
+    success &= rt::sigaction(7i32, action as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
+    success &= rt::sigaction(11i32, action as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
+    success &= rt::sigaction(31i32, action as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
     *DUMP_STACK_IN_SIGNAL_HANDLER.p() = true;
     success
 }
@@ -502,11 +473,11 @@ pub unsafe fn itoa_r(i: isize, buf: *mut i8, sz: usize, base: i32, mut padding: 
     // Make sure we can write at least one NUL byte.
     let mut n: usize = 1;
     if n > sz {
-        return std::ptr::null_mut::<i8>();
+        return ptr::null_mut();
     }
     if base < 2 || base > 16 {
         *buf.add(0) = 0;
-        return std::ptr::null_mut::<i8>();
+        return ptr::null_mut();
     }
     let mut start = buf;
     let mut j = i as usize;
@@ -518,7 +489,7 @@ pub unsafe fn itoa_r(i: isize, buf: *mut i8, sz: usize, base: i32, mut padding: 
         n = n.wrapping_add(1);
         if n > sz {
             *buf.add(0) = 0;
-            return std::ptr::null_mut::<i8>();
+            return ptr::null_mut();
         }
         let v = start;
         start = v.add(1);
@@ -532,7 +503,7 @@ pub unsafe fn itoa_r(i: isize, buf: *mut i8, sz: usize, base: i32, mut padding: 
         n = n.wrapping_add(1);
         if n > sz {
             *buf.add(0) = 0;
-            return std::ptr::null_mut::<i8>();
+            return ptr::null_mut();
         }
         // Output the next digit.
         let v = ptr;

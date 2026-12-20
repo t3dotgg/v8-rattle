@@ -4,6 +4,7 @@
 //
 // From test/unittests/base/macros-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrAlignedAddressTestAlignedAddressTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::src::base::macros::aligned_address;
@@ -28,7 +29,7 @@ impl AlignedAddressTestAlignedAddressTest {
     pub unsafe fn test_body(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, *mut rt::c_void>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"reinterpret_cast<void*>(0xFFFF0)".as_ptr(),
                 c"AlignedAddress(reinterpret_cast<void*>(0xFFFF0), 16)".as_ptr(),
@@ -55,7 +56,7 @@ impl AlignedAddressTestAlignedAddressTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, *mut rt::c_void>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"reinterpret_cast<void*>(0xFFFF0)".as_ptr(),
                 c"AlignedAddress(reinterpret_cast<void*>(0xFFFF2), 16)".as_ptr(),
@@ -82,7 +83,7 @@ impl AlignedAddressTestAlignedAddressTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, *mut rt::c_void>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"reinterpret_cast<void*>(0xFFFF0)".as_ptr(),
                 c"AlignedAddress(reinterpret_cast<void*>(0xFFFF2), 16)".as_ptr(),
@@ -109,7 +110,7 @@ impl AlignedAddressTestAlignedAddressTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, *mut rt::c_void>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"reinterpret_cast<void*>(0xFFFF0)".as_ptr(),
                 c"AlignedAddress(reinterpret_cast<void*>(0xFFFFF), 16)".as_ptr(),
@@ -136,7 +137,7 @@ impl AlignedAddressTestAlignedAddressTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, *mut rt::c_void>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"reinterpret_cast<void*>(0x0)".as_ptr(),
                 c"AlignedAddress(reinterpret_cast<void*>(0xFFFFF), 0x100000)".as_ptr(),
@@ -168,7 +169,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AlignedAddressTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AlignedAddress".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/macros-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 11)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/macros-unittest.cc".as_ptr(), 11), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/macros-unittest.cc".as_ptr(), 11), UniquePtrAlignedAddressTestAlignedAddressTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AlignedAddressTestAlignedAddressTest>, UniquePtrAlignedAddressTestAlignedAddressTest>(TestFactoryImpl::<AlignedAddressTestAlignedAddressTest>::new_aligned_address_test_aligned_address_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AlignedAddressTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AlignedAddress".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/macros-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 11)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/macros-unittest.cc".as_ptr(), 11), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/macros-unittest.cc".as_ptr(), 11), UniquePtrAlignedAddressTestAlignedAddressTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAlignedAddressTestAlignedAddressTest>(TestFactoryImpl::<AlignedAddressTestAlignedAddressTest>::new_aligned_address_test_aligned_address_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -198,7 +199,7 @@ pub static ALIGNED_ADDRESS_TEST_ALIGNED_ADDRESS_TEST_VTABLE: rt::Const<(
     rt::VTable<AlignedAddressTestAlignedAddressTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AlignedAddressTestAlignedAddressTestVtable {
         destroy: AlignedAddressTestAlignedAddressTest::destroy,
         delete: |p0| unsafe {

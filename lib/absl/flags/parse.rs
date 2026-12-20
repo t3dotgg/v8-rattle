@@ -22,7 +22,7 @@
 //
 // From third_party/abseil-cpp/absl/flags/parse.h
 
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::string::string;
 
 /// This type represent information about an unrecognized flag in the command
@@ -42,7 +42,7 @@ impl UnrecognizedFlag {
     pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).flag_name); }
 }
 
-rt::forward!(UnrecognizedFlag as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(UnrecognizedFlag as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 pub type UnrecognizedFlagSource = u32;
 impl UnrecognizedFlag {

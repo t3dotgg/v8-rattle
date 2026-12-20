@@ -46,7 +46,7 @@ impl AddFunc {
     where
         Vec128<T, N>: Add,
     {
-        add::<T, N>(a, b)
+        add(a, b)
     }
 }
 
@@ -63,9 +63,9 @@ pub unsafe fn reduce_across_blocks<T: Copy, const N: usize>(
 #[inline(always)]
 pub unsafe fn reduce_within_blocks(d: Simd<u32, 4>, f: AddFunc, v3210: Vec128<u32, 4>) -> Vec128<u32, 4> {
     let v0123 = reverse4_u32(d, v3210);
-    let v03_12_12_03 = f.call::<u32, 4>(v3210, v0123);
+    let v03_12_12_03 = f.call(v3210, v0123);
     let v12_03_03_12 = reverse2_u32(d, v03_12_12_03);
-    f.call::<u32, 4>(v03_12_12_03, v12_03_03_12)
+    f.call(v03_12_12_03, v12_03_03_12)
 }
 
 rt::forward!(Simd<u32, 4> as ReduceWithinBlocks<u32, 4>: reduce_within_blocks(d: Self, f: AddFunc, v3210: Vec128<u32, 4>) -> Vec128<u32, 4> = reduce_within_blocks);
@@ -73,9 +73,9 @@ rt::forward!(Simd<u32, 4> as ReduceWithinBlocks<u32, 4>: reduce_within_blocks(d:
 #[inline(always)]
 pub unsafe fn reduce_within_blocks_u16(d: Simd<u16, 8>, f: AddFunc, v76543210: Vec128<u16, 8>) -> Vec128<u16, 8> {
     // The upper half is reversed from the lower half; omit for brevity.
-    let v34_25_16_07 = f.call::<u16, 8>(v76543210, reverse8(d, v76543210));
-    let v0347_1625_1625_0347 = f.call::<u16, 8>(v34_25_16_07, reverse4(d, v34_25_16_07));
-    f.call::<u16, 8>(v0347_1625_1625_0347, reverse2(d, v0347_1625_1625_0347))
+    let v34_25_16_07 = f.call(v76543210, reverse8(d, v76543210));
+    let v0347_1625_1625_0347 = f.call(v34_25_16_07, reverse4(d, v34_25_16_07));
+    f.call(v0347_1625_1625_0347, reverse2(d, v0347_1625_1625_0347))
 }
 
 rt::forward!(Simd<u16, 8> as ReduceWithinBlocks<u16, 8>: reduce_within_blocks(d: Self, f: AddFunc, v76543210: Vec128<u16, 8>) -> Vec128<u16, 8> = reduce_within_blocks_u16);
@@ -90,7 +90,7 @@ where
     Simd<T, N>: ReduceWithinBlocks<T, N>,
 {
     let f = rt::room!(AddFunc);
-    v = reduce_across_blocks::<T, N>(d, f, v);
+    v = reduce_across_blocks(d, f, v);
     <Simd<T, N> as ReduceWithinBlocks<T, N>>::reduce_within_blocks(d, f, v)
 }
 
@@ -100,7 +100,7 @@ where
     Vec128<T, N>: GetLane<T>,
     Simd<T, N>: ReduceWithinBlocks<T, N>,
 {
-    <Vec128<T, N> as GetLane<T>>::get_lane(sum_of_lanes::<T, N>(d, v))
+    <Vec128<T, N> as GetLane<T>>::get_lane(sum_of_lanes(d, v))
 }
 
 pub trait GetLane<T>: Sized {
@@ -128,7 +128,7 @@ where
     UnsignedTag: PromoteEvenTo<K, U, M, T, N, Simd<U, M>, Vec128<T, N>>,
 {
     let dw = rt::room::<Simd<U, M>>();
-    add::<U, M>(promote_even_to::<U, M, T, N, K>(dw, v), promote_odd_to::<U, M, T, N, K, L>(dw, v))
+    add(promote_even_to::<_, _, _, _, K>(dw, v), promote_odd_to::<_, _, _, _, K, L>(dw, v))
 }
 
 #[inline(always)]
@@ -147,7 +147,7 @@ where
     Vec128<U, M>: Add + ShiftRight<N2>,
     UnsignedTag: PromoteEvenTo<L, U, M, T, N, Simd<U, M>, Vec128<T, N>>,
 {
-    sums_of2_unsigned_tag::<K, T, N, U, M, L, N2>(type_tag::<0>(), rt::zeroed::<SizeTag<K>>(), v)
+    sums_of2_unsigned_tag::<K, _, _, _, _, L, N2>(type_tag(), rt::zeroed::<SizeTag<K>>(), v)
 }
 
 // ================================================== Operator wrapper
@@ -196,11 +196,11 @@ pub unsafe fn lt<T: Copy, const N: usize>(a: Vec128<T, N>, b: Vec128<T, N>) -> M
 where
     UnsignedTag: Gt<T, N>,
 {
-    lt_2::<T, N>(a, b)
+    lt_2(a, b)
 }
 
 #[inline(always)]
-pub unsafe fn gt(a: Vec128<u16, 8>, b: Vec128<u16, 8>) -> Mask128<u16, 8> { gt_vec128::<u16, 8>(a, b) }
+pub unsafe fn gt(a: Vec128<u16, 8>, b: Vec128<u16, 8>) -> Mask128<u16, 8> { gt_vec128(a, b) }
 
 #[inline(always)]
 pub unsafe fn ge(a: Vec128<i8, 16>, b: Vec128<i8, 16>) -> Mask128<i8, 16> { ge_i8(a, b) }

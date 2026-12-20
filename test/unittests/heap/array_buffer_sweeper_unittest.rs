@@ -4,20 +4,16 @@
 //
 // From test/unittests/heap/array-buffer-sweeper-unittest.cc
 
-use crate::include::v8_isolate;
+use std::ptr;
 use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferAllocator, BackingStoreInitializationMode};
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
+use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_internal::MB;
-use crate::include::v8_isolate::{CreateParams, IsolateScope};
+use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_primitive::String;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::ObjectTemplate;
-use crate::include::v8_value::Value;
 use crate::lib::memory::{
     UniquePtrArrayBufferSweeperTestArrayBufferCompactionTest,
     UniquePtrArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeDecreasesTest,
@@ -37,7 +33,7 @@ use crate::src::api::api::Utils;
 use crate::src::base::logging::{check, check_eq_3, cmp_ne_impl_ptr, v8_fatal};
 use crate::src::common::globals::{AllocationHint, AllocationType};
 use crate::src::copies::base::logging::cmp_eq_impl_u32;
-use crate::src::execution::isolate::Isolate;
+use crate::src::execution::isolate;
 use crate::src::flags::flags::{FlagValue, FlagValues, V8_FLAGS};
 use crate::src::flags::save_flags::SaveFlags;
 use crate::src::handles::handles::DirectHandle;
@@ -139,7 +135,7 @@ pub static ARRAY_BUFFER_SWEEPER_UNINITIALIZED_TEST_VTABLE: rt::Const<(
     rt::VTable<ArrayBufferSweeperUninitializedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ArrayBufferSweeperUninitializedTestVtable {
         destroy: ArrayBufferSweeperUninitializedTest::destroy,
         delete: |p0| unsafe {
@@ -166,18 +162,15 @@ impl ArrayBufferSweeperTestArrayBufferOnlyMCTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).concurrent_array_buffer_sweeping, false);
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
             ))
         );
-        let isolate =
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            );
+        let isolate = WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        );
         rt::object!(
             no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
@@ -187,10 +180,10 @@ impl ArrayBufferSweeperTestArrayBufferOnlyMCTest {
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let ab = ArrayBuffer::make_usize(isolate, 100, BackingStoreInitializationMode::ZeroInitialized);
-            let buf = Utils::open_direct_handle_array_buffer(Local::<ArrayBuffer>::deref(&raw const ab));
+            let buf = Utils::open_direct_handle_array_buffer(Local::deref(&raw const ab));
             extension = JSArrayBuffer::extension(buf.arrow().arrow().arrow());
             check!(
-                (if FlagValues::SINGLE_GENERATION.to_bool() {
+                (if FlagValues::SINGLE_GENERATION.to_value() {
                     is_tracked_old(TestWithHeapInternals::heap(this as *const TestWithHeapInternals), extension)
                 } else {
                     is_tracked_young(TestWithHeapInternals::heap(this as *const TestWithHeapInternals), extension)
@@ -220,7 +213,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_OnlyMC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 68)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 68), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 68), UniquePtrArrayBufferSweeperTestArrayBufferOnlyMCTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ArrayBufferSweeperTestArrayBufferOnlyMCTest>, UniquePtrArrayBufferSweeperTestArrayBufferOnlyMCTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferOnlyMCTest>::new_array_buffer_sweeper_test_array_buffer_only_mc_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_OnlyMC".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 68)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 68), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 68), UniquePtrArrayBufferSweeperTestArrayBufferOnlyMCTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferSweeperTestArrayBufferOnlyMCTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferOnlyMCTest>::new_array_buffer_sweeper_test_array_buffer_only_mc_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -256,7 +249,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_ONLY_MC_TEST_VTABLE: rt::Const
     rt::VTable<ArrayBufferSweeperTestArrayBufferOnlyMCTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ArrayBufferSweeperTestArrayBufferOnlyMCTestVtable {
         destroy: ArrayBufferSweeperTestArrayBufferOnlyMCTest::destroy,
         delete: |p0| unsafe {
@@ -278,26 +271,23 @@ pub struct ArrayBufferSweeperTestArrayBufferOnlyScavengeTest {
 
 impl ArrayBufferSweeperTestArrayBufferOnlyScavengeTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::SINGLE_GENERATION.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
-        if V8_FLAGS.scavenger_chaos_mode.to_bool() {
+        if V8_FLAGS.scavenger_chaos_mode.to_value() {
             return;
         }
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).concurrent_array_buffer_sweeping, false);
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
             ))
         );
-        let isolate =
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            );
+        let isolate = WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        );
         rt::object!(
             no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
@@ -307,7 +297,7 @@ impl ArrayBufferSweeperTestArrayBufferOnlyScavengeTest {
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let ab = ArrayBuffer::make_usize(isolate, 100, BackingStoreInitializationMode::ZeroInitialized);
-            let buf = Utils::open_direct_handle_array_buffer(Local::<ArrayBuffer>::deref(&raw const ab));
+            let buf = Utils::open_direct_handle_array_buffer(Local::deref(&raw const ab));
             extension = JSArrayBuffer::extension(buf.arrow().arrow().arrow());
             check!(
                 is_tracked_young(TestWithHeapInternals::heap(this as *const TestWithHeapInternals), extension),
@@ -337,7 +327,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_ONLY_SCAVENGE_TEST_TEST_INFO: 
 
 pub unsafe fn start_array_buffer_sweeper_test_array_buffer_only_scavenge_test_test_info() {
     *ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_ONLY_SCAVENGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_OnlyScavenge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 92)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 92), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 92), UniquePtrArrayBufferSweeperTestArrayBufferOnlyScavengeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ArrayBufferSweeperTestArrayBufferOnlyScavengeTest>, UniquePtrArrayBufferSweeperTestArrayBufferOnlyScavengeTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferOnlyScavengeTest>::new_array_buffer_sweeper_test_array_buffer_only_scavenge_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_OnlyScavenge".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 92)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 92), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 92), UniquePtrArrayBufferSweeperTestArrayBufferOnlyScavengeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferSweeperTestArrayBufferOnlyScavengeTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferOnlyScavengeTest>::new_array_buffer_sweeper_test_array_buffer_only_scavenge_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -371,7 +361,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_ONLY_SCAVENGE_TEST_VTABLE: rt:
     rt::VTable<ArrayBufferSweeperTestArrayBufferOnlyScavengeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ArrayBufferSweeperTestArrayBufferOnlyScavengeTestVtable {
         destroy: ArrayBufferSweeperTestArrayBufferOnlyScavengeTest::destroy,
         delete: |p0| unsafe {
@@ -393,26 +383,23 @@ pub struct ArrayBufferSweeperTestArrayBufferScavengeAndMCTest {
 
 impl ArrayBufferSweeperTestArrayBufferScavengeAndMCTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::SINGLE_GENERATION.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
-        if V8_FLAGS.scavenger_chaos_mode.to_bool() {
+        if V8_FLAGS.scavenger_chaos_mode.to_value() {
             return;
         }
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).concurrent_array_buffer_sweeping, false);
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
             ))
         );
-        let isolate =
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            );
+        let isolate = WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        );
         rt::object!(
             no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
@@ -422,7 +409,7 @@ impl ArrayBufferSweeperTestArrayBufferScavengeAndMCTest {
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let ab = ArrayBuffer::make_usize(isolate, 100, BackingStoreInitializationMode::ZeroInitialized);
-            let buf = Utils::open_direct_handle_array_buffer(Local::<ArrayBuffer>::deref(&raw const ab));
+            let buf = Utils::open_direct_handle_array_buffer(Local::deref(&raw const ab));
             extension = JSArrayBuffer::extension(buf.arrow().arrow().arrow());
             check!(
                 is_tracked_young(TestWithHeapInternals::heap(this as *const TestWithHeapInternals), extension),
@@ -462,7 +449,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_SCAVENGE_AND_MC_TEST_TEST_INFO
 
 pub unsafe fn start_array_buffer_sweeper_test_array_buffer_scavenge_and_mc_test_test_info() {
     *ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_SCAVENGE_AND_MC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_ScavengeAndMC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 117)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 117), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 117), UniquePtrArrayBufferSweeperTestArrayBufferScavengeAndMCTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ArrayBufferSweeperTestArrayBufferScavengeAndMCTest>, UniquePtrArrayBufferSweeperTestArrayBufferScavengeAndMCTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferScavengeAndMCTest>::new_array_buffer_sweeper_test_array_buffer_scavenge_and_mc_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_ScavengeAndMC".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 117)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 117), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 117), UniquePtrArrayBufferSweeperTestArrayBufferScavengeAndMCTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferSweeperTestArrayBufferScavengeAndMCTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferScavengeAndMCTest>::new_array_buffer_sweeper_test_array_buffer_scavenge_and_mc_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -497,7 +484,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_SCAVENGE_AND_MC_TEST_VTABLE: r
     rt::VTable<ArrayBufferSweeperTestArrayBufferScavengeAndMCTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ArrayBufferSweeperTestArrayBufferScavengeAndMCTestVtable {
         destroy: ArrayBufferSweeperTestArrayBufferScavengeAndMCTest::destroy,
         delete: |p0| unsafe {
@@ -519,13 +506,11 @@ pub struct ArrayBufferSweeperTestArrayBufferCompactionTest {
 
 impl ArrayBufferSweeperTestArrayBufferCompactionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.compact.to_bool() {
+        if !V8_FLAGS.compact.to_value() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
@@ -534,10 +519,9 @@ impl ArrayBufferSweeperTestArrayBufferCompactionTest {
         let _manual_evacuation_candidate_selection_scope =
             rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).concurrent_array_buffer_sweeping, false);
-        let isolate =
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            );
+        let isolate = WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        );
         abandon_currently_free_memory(
             Heap::old_space(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)) as *mut PagedSpace,
         );
@@ -546,7 +530,7 @@ impl ArrayBufferSweeperTestArrayBufferCompactionTest {
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let ab1 = ArrayBuffer::make_usize(isolate, 100, BackingStoreInitializationMode::ZeroInitialized);
-            let buf1 = Utils::open_indirect_handle_array_buffer(Local::<ArrayBuffer>::deref(&raw const ab1));
+            let buf1 = Utils::open_indirect_handle_array_buffer(Local::deref(&raw const ab1));
             check!(
                 is_tracked_js_array_buffer(
                     TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
@@ -564,7 +548,7 @@ impl ArrayBufferSweeperTestArrayBufferCompactionTest {
                 ),
                 c"IsTracked(heap(), *buf1)"
             );
-            PersistentBase::<ArrayBuffer>::reset_with_isolate(&raw mut ab1_global.base, isolate, &raw const ab1);
+            PersistentBase::reset_with_isolate(&raw mut ab1_global.base, isolate, &raw const ab1);
         }
         {
             // We need to invoke GC without stack, otherwise no compaction is
@@ -578,10 +562,10 @@ impl ArrayBufferSweeperTestArrayBufferCompactionTest {
         }
         {
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let buf1 =
-                Utils::open_direct_handle_array_buffer(Local::<ArrayBuffer>::deref(
-                    &PersistentBase::<ArrayBuffer>::get(&raw const ab1_global.base, isolate),
-                ));
+            let buf1 = Utils::open_direct_handle_array_buffer(Local::deref(&PersistentBase::get(
+                &raw const ab1_global.base,
+                isolate,
+            )));
             let page_after_gc = NormalPage::from_heap_object(buf1.deref().base);
             check!(
                 is_tracked_js_array_buffer(
@@ -590,7 +574,7 @@ impl ArrayBufferSweeperTestArrayBufferCompactionTest {
                 ),
                 c"IsTracked(heap(), *buf1)"
             );
-            let _cmp = cmp_ne_impl_ptr::<NormalPage>(page_before_gc, page_after_gc);
+            let _cmp = cmp_ne_impl_ptr(page_before_gc, page_after_gc);
             rt::check!(_cmp, v8_fatal, c"page_before_gc != page_after_gc");
         }
     }
@@ -601,7 +585,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_COMPACTION_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_array_buffer_sweeper_test_array_buffer_compaction_test_test_info() {
     *ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_COMPACTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_Compaction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 146)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 146), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 146), UniquePtrArrayBufferSweeperTestArrayBufferCompactionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ArrayBufferSweeperTestArrayBufferCompactionTest>, UniquePtrArrayBufferSweeperTestArrayBufferCompactionTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferCompactionTest>::new_array_buffer_sweeper_test_array_buffer_compaction_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_Compaction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 146)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 146), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 146), UniquePtrArrayBufferSweeperTestArrayBufferCompactionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferSweeperTestArrayBufferCompactionTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferCompactionTest>::new_array_buffer_sweeper_test_array_buffer_compaction_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -635,7 +619,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_COMPACTION_TEST_VTABLE: rt::Co
     rt::VTable<ArrayBufferSweeperTestArrayBufferCompactionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ArrayBufferSweeperTestArrayBufferCompactionTestVtable {
         destroy: ArrayBufferSweeperTestArrayBufferCompactionTest::destroy,
         delete: |p0| unsafe {
@@ -658,29 +642,26 @@ pub struct ArrayBufferSweeperTestArrayBufferUnregisterDuringSweepTest {
 impl ArrayBufferSweeperTestArrayBufferUnregisterDuringSweepTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
             ))
         );
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).concurrent_array_buffer_sweeping, false);
-        let isolate =
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            );
+        let isolate = WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        );
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let ab = ArrayBuffer::make_usize(isolate, 100, BackingStoreInitializationMode::ZeroInitialized);
-            let buf = Utils::open_direct_handle_array_buffer(Local::<ArrayBuffer>::deref(&raw const ab));
+            let buf = Utils::open_direct_handle_array_buffer(Local::deref(&raw const ab));
             {
                 let _new_handle_scope = rt::scoped(HandleScope::new(isolate));
                 // Allocate another buffer on the same page to force processing a
                 // non-empty set of buffers in the last GC.
                 let ab2 = ArrayBuffer::make_usize(isolate, 100, BackingStoreInitializationMode::ZeroInitialized);
-                let buf2 = Utils::open_direct_handle_array_buffer(Local::<ArrayBuffer>::deref(&raw const ab2));
+                let buf2 = Utils::open_direct_handle_array_buffer(Local::deref(&raw const ab2));
                 check!(
                     is_tracked_js_array_buffer(
                         TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
@@ -716,11 +697,7 @@ impl ArrayBufferSweeperTestArrayBufferUnregisterDuringSweepTest {
             // |detach| will cause the buffer to be |unregister|ed. Without
             // barriers and proper synchronization this will trigger a data race on
             // TSAN.
-            ArrayBuffer::detach_with_key(
-                Local::<ArrayBuffer>::arrow(&raw const ab),
-                Local::<Value>::from_local(Local::<String>::new()),
-            )
-            .check();
+            ArrayBuffer::detach_with_key(Local::arrow(&raw const ab), Local::from_local(Local::new())).check();
         }
     }
 }
@@ -730,7 +707,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_UNREGISTER_DURING_SWEEP_TEST_T
 
 pub unsafe fn start_array_buffer_sweeper_test_array_buffer_unregister_during_sweep_test_test_info() {
     *ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_UNREGISTER_DURING_SWEEP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_UnregisterDuringSweep".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 187)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 187), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 187), UniquePtrArrayBufferSweeperTestArrayBufferUnregisterDuringSweepTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ArrayBufferSweeperTestArrayBufferUnregisterDuringSweepTest>, UniquePtrArrayBufferSweeperTestArrayBufferUnregisterDuringSweepTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferUnregisterDuringSweepTest>::new_array_buffer_sweeper_test_array_buffer_unregister_during_sweep_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_UnregisterDuringSweep".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 187)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 187), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 187), UniquePtrArrayBufferSweeperTestArrayBufferUnregisterDuringSweepTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferSweeperTestArrayBufferUnregisterDuringSweepTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferUnregisterDuringSweepTest>::new_array_buffer_sweeper_test_array_buffer_unregister_during_sweep_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -767,7 +744,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_UNREGISTER_DURING_SWEEP_TEST_V
     rt::VTable<ArrayBufferSweeperTestArrayBufferUnregisterDuringSweepTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ArrayBufferSweeperTestArrayBufferUnregisterDuringSweepTestVtable {
         destroy: ArrayBufferSweeperTestArrayBufferUnregisterDuringSweepTest::destroy,
         delete: |p0| unsafe {
@@ -789,18 +766,16 @@ pub struct ArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTest {
 
 impl ArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
-        if V8_FLAGS.minor_ms.to_bool() {
+        if V8_FLAGS.minor_ms.to_value() {
             return;
         }
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).concurrent_array_buffer_sweeping, false);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).scavenger_precise_object_pinning, false);
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
@@ -808,14 +783,13 @@ impl ArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTest {
         );
         // The test verifies that the marking state is preserved across semispace
         // copy.
-        let isolate =
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            );
+        let isolate = WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        );
         TestWithHeapInternals::seal_current_objects(this as *mut TestWithHeapInternals);
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            let root = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            let root = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
                 WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                     this as *const WithInternalIsolateMixinWithCppHeap,
                 ) as *mut FactoryBase<Factory>,
@@ -826,7 +800,7 @@ impl ArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTest {
             {
                 let _new_handle_scope = rt::scoped(HandleScope::new(isolate));
                 let ab = ArrayBuffer::make_usize(isolate, 100, BackingStoreInitializationMode::ZeroInitialized);
-                let buf = Utils::open_direct_handle_array_buffer(Local::<ArrayBuffer>::deref(&raw const ab));
+                let buf = Utils::open_direct_handle_array_buffer(Local::deref(&raw const ab));
                 <TaggedArrayBase<FixedArray, Object>>::set_value(
                     root.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     0,
@@ -834,9 +808,7 @@ impl ArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTest {
                     DEFAULT_MODE,
                 ); // Buffer that should be promoted as live.
                 MutablePage::mark_never_evacuate(MutablePage::from_heap_object(
-                    WithIsolateScopeMixin::<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >::i_isolate(
+                    WithIsolateScopeMixin::i_isolate(
                         this as *const WithIsolateScopeMixin<
                             WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                         >,
@@ -856,10 +828,7 @@ impl ArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTest {
             check!(
                 is_tracked_js_array_buffer(
                     TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-                    cast::<TaggedObject, Tagged<JSArrayBuffer>, JSArrayBuffer, Object>(<TaggedArrayBase<
-                        FixedArray,
-                        Object,
-                    >>::get(
+                    cast::<JSArrayBuffer, Object, _, _>(<TaggedArrayBase<FixedArray, Object>>::get(
                         root.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         0
                     ))
@@ -880,10 +849,7 @@ impl ArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTest {
             check!(
                 is_tracked_js_array_buffer(
                     TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-                    cast::<TaggedObject, Tagged<JSArrayBuffer>, JSArrayBuffer, Object>(<TaggedArrayBase<
-                        FixedArray,
-                        Object,
-                    >>::get(
+                    cast::<JSArrayBuffer, Object, _, _>(<TaggedArrayBase<FixedArray, Object>>::get(
                         root.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         0
                     ))
@@ -900,7 +866,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_SEMI_SPACE_COPY_THEN_PAGE_PROM
 
 pub unsafe fn start_array_buffer_sweeper_test_array_buffer_semi_space_copy_then_page_promotion_test_test_info() {
     *ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_SEMI_SPACE_COPY_THEN_PAGE_PROMOTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_SemiSpaceCopyThenPagePromotion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 231)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 231), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 231), UniquePtrArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTest>, UniquePtrArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTest>::new_array_buffer_sweeper_test_array_buffer_semi_space_copy_then_page_promotion_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_SemiSpaceCopyThenPagePromotion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 231)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 231), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 231), UniquePtrArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTest>::new_array_buffer_sweeper_test_array_buffer_semi_space_copy_then_page_promotion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -937,7 +903,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_SEMI_SPACE_COPY_THEN_PAGE_PROM
     rt::VTable<ArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTestVtable {
         destroy: ArrayBufferSweeperTestArrayBufferSemiSpaceCopyThenPagePromotionTest::destroy,
         delete: |p0| unsafe {
@@ -959,14 +925,12 @@ pub struct ArrayBufferSweeperTestArrayBufferPagePromotionTest {
 
 impl ArrayBufferSweeperTestArrayBufferPagePromotionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() || FlagValues::SINGLE_GENERATION.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() || FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).concurrent_array_buffer_sweeping, false);
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
@@ -974,14 +938,13 @@ impl ArrayBufferSweeperTestArrayBufferPagePromotionTest {
         );
         // The test verifies that the marking state is preserved across semispace
         // copy.
-        let isolate =
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            );
+        let isolate = WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        );
         TestWithHeapInternals::seal_current_objects(this as *mut TestWithHeapInternals);
         {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            let root = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            let root = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
                 WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                     this as *const WithInternalIsolateMixinWithCppHeap,
                 ) as *mut FactoryBase<Factory>,
@@ -993,7 +956,7 @@ impl ArrayBufferSweeperTestArrayBufferPagePromotionTest {
             {
                 let _new_handle_scope = rt::scoped(HandleScope::new(isolate));
                 let ab = ArrayBuffer::make_usize(isolate, 100, BackingStoreInitializationMode::ZeroInitialized);
-                let buf = Utils::open_direct_handle_array_buffer(Local::<ArrayBuffer>::deref(&raw const ab));
+                let buf = Utils::open_direct_handle_array_buffer(Local::deref(&raw const ab));
                 extension = JSArrayBuffer::extension(buf.arrow().arrow().arrow());
                 <TaggedArrayBase<FixedArray, Object>>::set_value(
                     root.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -1028,7 +991,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_PAGE_PROMOTION_TEST_TEST_INFO:
 
 pub unsafe fn start_array_buffer_sweeper_test_array_buffer_page_promotion_test_test_info() {
     *ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_PAGE_PROMOTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_PagePromotion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 270)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 270), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 270), UniquePtrArrayBufferSweeperTestArrayBufferPagePromotionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ArrayBufferSweeperTestArrayBufferPagePromotionTest>, UniquePtrArrayBufferSweeperTestArrayBufferPagePromotionTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferPagePromotionTest>::new_array_buffer_sweeper_test_array_buffer_page_promotion_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_PagePromotion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 270)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 270), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 270), UniquePtrArrayBufferSweeperTestArrayBufferPagePromotionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferSweeperTestArrayBufferPagePromotionTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferPagePromotionTest>::new_array_buffer_sweeper_test_array_buffer_page_promotion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1063,7 +1026,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_PAGE_PROMOTION_TEST_VTABLE: rt
     rt::VTable<ArrayBufferSweeperTestArrayBufferPagePromotionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ArrayBufferSweeperTestArrayBufferPagePromotionTestVtable {
         destroy: ArrayBufferSweeperTestArrayBufferPagePromotionTest::destroy,
         delete: |p0| unsafe {
@@ -1085,10 +1048,10 @@ pub struct ArrayBufferSweeperUninitializedTestArrayBufferSemiSpaceCopyMultipleTa
 
 impl ArrayBufferSweeperUninitializedTestArrayBufferSemiSpaceCopyMultipleTasksTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if V8_FLAGS.optimize_for_size.to_bool() || FlagValues::SINGLE_GENERATION.to_bool() {
+        if V8_FLAGS.optimize_for_size.to_value() || FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
-        rt::object!(manual_gc_scope = ManualGCScope::construct(std::ptr::null_mut::<Isolate>()));
+        rt::object!(manual_gc_scope = ManualGCScope::construct(ptr::null_mut()));
         // Test allocates JSArrayBuffer on different pages before triggering a
         // full GC that performs the semispace copy. If parallelized, this test
         // ensures proper synchronization in TSAN configurations.
@@ -1097,45 +1060,45 @@ impl ArrayBufferSweeperUninitializedTestArrayBufferSemiSpaceCopyMultipleTasksTes
             (2 * NormalPage::PAGE_SIZE / MB).max(1) as usize,
         );
         rt::object!(create_params = CreateParams::construct());
-        rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_p(ArrayBufferAllocator::new_default_allocator()));
+        rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_ptr(ArrayBufferAllocator::new_default_allocator()));
         (*create_params).array_buffer_allocator = allocator.get();
-        let isolate = v8_isolate::Isolate::make(create_params);
-        let i_isolate = isolate as *mut Isolate;
+        let isolate = Isolate::make(create_params);
+        let i_isolate = isolate as *mut isolate::Isolate;
         {
             let _isolate_scope = rt::scoped(IsolateScope::new(isolate));
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let context = Context::make(
                 isolate,
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::new(),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                ptr::null_mut(),
+                MaybeLocal::new(),
+                MaybeLocal::new(),
+                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                ptr::null_mut(),
+                DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
             );
             rt::object!(context_scope = ContextScope::construct(context));
-            let heap = Isolate::heap_mut(i_isolate);
+            let heap = isolate::Isolate::heap_mut(i_isolate);
             // Ensure heap is in a clean state.
             invoke_major_gc(i_isolate);
             invoke_major_gc(i_isolate);
             let ab1 = ArrayBuffer::make_usize(isolate, 100, BackingStoreInitializationMode::ZeroInitialized);
-            let buf1 = Utils::open_direct_handle_array_buffer(Local::<ArrayBuffer>::deref(&raw const ab1));
+            let buf1 = Utils::open_direct_handle_array_buffer(Local::deref(&raw const ab1));
             HeapInternalsBase::fill_current_page(
                 this as *mut HeapInternalsBase,
                 Heap::new_space(heap),
-                std::ptr::null_mut::<VectorFixedArrayHandle>(),
+                ptr::null_mut(),
             );
             let ab2 = ArrayBuffer::make_usize(isolate, 100, BackingStoreInitializationMode::ZeroInitialized);
-            let buf2 = Utils::open_direct_handle_array_buffer(Local::<ArrayBuffer>::deref(&raw const ab2));
-            let _cmp = cmp_ne_impl_ptr::<NormalPage>(
+            let buf2 = Utils::open_direct_handle_array_buffer(Local::deref(&raw const ab2));
+            let _cmp = cmp_ne_impl_ptr(
                 NormalPage::from_heap_object(buf1.deref().base),
                 NormalPage::from_heap_object(buf2.deref().base),
             );
             rt::check!(_cmp, v8_fatal, c"NormalPage::FromHeapObject(*buf1) != NormalPage::FromHeapObject(*buf2)");
             invoke_atomic_major_gc(i_isolate);
         }
-        v8_isolate::Isolate::dispose(isolate);
+        Isolate::dispose(isolate);
     }
 }
 
@@ -1145,7 +1108,7 @@ pub static ARRAY_BUFFER_SWEEPER_UNINITIALIZED_TEST_ARRAY_BUFFER_SEMI_SPACE_COPY_
 pub unsafe fn start_array_buffer_sweeper_uninitialized_test_array_buffer_semi_space_copy_multiple_tasks_test_test_info()
 {
     *ARRAY_BUFFER_SWEEPER_UNINITIALIZED_TEST_ARRAY_BUFFER_SEMI_SPACE_COPY_MULTIPLE_TASKS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ArrayBufferSweeperUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_SemiSpaceCopyMultipleTasks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 303)).0, get_type_id_array_buffer_sweeper_uninitialized_test(), SuiteApiResolver::<ArrayBufferSweeperUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 303), SuiteApiResolver::<ArrayBufferSweeperUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 303), UniquePtrArrayBufferSweeperUninitializedTestArrayBufferSemiSpaceCopyMultipleTasksTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ArrayBufferSweeperUninitializedTestArrayBufferSemiSpaceCopyMultipleTasksTest>, UniquePtrArrayBufferSweeperUninitializedTestArrayBufferSemiSpaceCopyMultipleTasksTest>(TestFactoryImpl::<ArrayBufferSweeperUninitializedTestArrayBufferSemiSpaceCopyMultipleTasksTest>::new_array_buffer_sweeper_uninitialized_test_array_buffer_semi_space_copy_multiple_tasks_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayBufferSweeperUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_SemiSpaceCopyMultipleTasks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 303)).0, get_type_id_array_buffer_sweeper_uninitialized_test(), SuiteApiResolver::<ArrayBufferSweeperUninitializedTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 303), SuiteApiResolver::<ArrayBufferSweeperUninitializedTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 303), UniquePtrArrayBufferSweeperUninitializedTestArrayBufferSemiSpaceCopyMultipleTasksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferSweeperUninitializedTestArrayBufferSemiSpaceCopyMultipleTasksTest>(TestFactoryImpl::<ArrayBufferSweeperUninitializedTestArrayBufferSemiSpaceCopyMultipleTasksTest>::new_array_buffer_sweeper_uninitialized_test_array_buffer_semi_space_copy_multiple_tasks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1180,7 +1143,7 @@ pub static ARRAY_BUFFER_SWEEPER_UNINITIALIZED_TEST_ARRAY_BUFFER_SEMI_SPACE_COPY_
     (rt::VTable<ArrayBufferSweeperUninitializedTestArrayBufferSemiSpaceCopyMultipleTasksTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ArrayBufferSweeperUninitializedTestArrayBufferSemiSpaceCopyMultipleTasksTestVtable {
         destroy: ArrayBufferSweeperUninitializedTestArrayBufferSemiSpaceCopyMultipleTasksTest::destroy,
         delete: |p0| unsafe {
@@ -1202,13 +1165,12 @@ pub struct ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesTes
 
 impl ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::SINGLE_GENERATION.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
-        let isolate =
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            );
+        let isolate = WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        );
         let backing_store_before = ArrayBufferSweeper::bytes_for_testing(Heap::array_buffer_sweeper(
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         ));
@@ -1234,7 +1196,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_EXTERNAL_BACKING_STORE_SIZE_IN
 
 pub unsafe fn start_array_buffer_sweeper_test_array_buffer_external_backing_store_size_increases_test_test_info() {
     *ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_EXTERNAL_BACKING_STORE_SIZE_INCREASES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_ExternalBackingStoreSizeIncreases".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 339)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 339), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 339), UniquePtrArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesTest>, UniquePtrArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesTest>::new_array_buffer_sweeper_test_array_buffer_external_backing_store_size_increases_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_ExternalBackingStoreSizeIncreases".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 339)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 339), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 339), UniquePtrArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesTest>::new_array_buffer_sweeper_test_array_buffer_external_backing_store_size_increases_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1271,7 +1233,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_EXTERNAL_BACKING_STORE_SIZE_IN
     rt::VTable<ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesTestVtable {
         destroy: ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesTest::destroy,
         delete: |p0| unsafe {
@@ -1293,14 +1255,13 @@ pub struct ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeDecreasesTes
 
 impl ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeDecreasesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::SINGLE_GENERATION.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).concurrent_array_buffer_sweeping, false);
-        let isolate =
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            );
+        let isolate = WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        );
         let backing_store_before = ArrayBufferSweeper::bytes_for_testing(Heap::array_buffer_sweeper(
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         ));
@@ -1329,7 +1290,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_EXTERNAL_BACKING_STORE_SIZE_DE
 
 pub unsafe fn start_array_buffer_sweeper_test_array_buffer_external_backing_store_size_decreases_test_test_info() {
     *ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_EXTERNAL_BACKING_STORE_SIZE_DECREASES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_ExternalBackingStoreSizeDecreases".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 356)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 356), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 356), UniquePtrArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeDecreasesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeDecreasesTest>, UniquePtrArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeDecreasesTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeDecreasesTest>::new_array_buffer_sweeper_test_array_buffer_external_backing_store_size_decreases_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_ExternalBackingStoreSizeDecreases".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 356)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 356), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 356), UniquePtrArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeDecreasesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeDecreasesTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeDecreasesTest>::new_array_buffer_sweeper_test_array_buffer_external_backing_store_size_decreases_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1366,7 +1327,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_EXTERNAL_BACKING_STORE_SIZE_DE
     rt::VTable<ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeDecreasesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeDecreasesTestVtable {
         destroy: ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeDecreasesTest::destroy,
         delete: |p0| unsafe {
@@ -1388,13 +1349,11 @@ pub struct ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesMar
 
 impl ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesMarkCompactTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.compact.to_bool() {
+        if !V8_FLAGS.compact.to_value() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
@@ -1403,10 +1362,9 @@ impl ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesMarkCompa
         let _manual_evacuation_candidate_selection_scope =
             rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).concurrent_array_buffer_sweeping, false);
-        let isolate =
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            );
+        let isolate = WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        );
         abandon_currently_free_memory(
             Heap::old_space(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)) as *mut PagedSpace,
         );
@@ -1424,7 +1382,7 @@ impl ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesMarkCompa
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let ab1 =
                 ArrayBuffer::make_usize(isolate, arraybuffer_size, BackingStoreInitializationMode::ZeroInitialized);
-            let buf1 = Utils::open_indirect_handle_array_buffer(Local::<ArrayBuffer>::deref(&raw const ab1));
+            let buf1 = Utils::open_indirect_handle_array_buffer(Local::deref(&raw const ab1));
             check!(
                 is_tracked_js_array_buffer(
                     TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
@@ -1467,7 +1425,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_EXTERNAL_BACKING_STORE_SIZE_IN
 pub unsafe fn start_array_buffer_sweeper_test_array_buffer_external_backing_store_size_increases_mark_compact_test_test_info()
  {
     *ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_EXTERNAL_BACKING_STORE_SIZE_INCREASES_MARK_COMPACT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_ExternalBackingStoreSizeIncreasesMarkCompact".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 377)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 377), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 377), UniquePtrArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesMarkCompactTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesMarkCompactTest>, UniquePtrArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesMarkCompactTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesMarkCompactTest>::new_array_buffer_sweeper_test_array_buffer_external_backing_store_size_increases_mark_compact_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArrayBuffer_ExternalBackingStoreSizeIncreasesMarkCompact".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 377)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 377), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), 377), UniquePtrArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesMarkCompactTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesMarkCompactTest>(TestFactoryImpl::<ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesMarkCompactTest>::new_array_buffer_sweeper_test_array_buffer_external_backing_store_size_increases_mark_compact_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1505,7 +1463,7 @@ pub static ARRAY_BUFFER_SWEEPER_TEST_ARRAY_BUFFER_EXTERNAL_BACKING_STORE_SIZE_IN
     rt::Const<(rt::VTable<ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesMarkCompactTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesMarkCompactTestVtable {
             destroy: ArrayBufferSweeperTestArrayBufferExternalBackingStoreSizeIncreasesMarkCompactTest::destroy,
             delete: |p0| unsafe {

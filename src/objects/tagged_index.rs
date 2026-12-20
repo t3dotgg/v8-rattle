@@ -37,6 +37,7 @@ const _: () = assert!(SMI_TAG_SIZE == 1);
 impl TaggedIndex {
     /// Convert a value to a TaggedIndex object.
     #[inline]
+    // DCHECK(TaggedIndex::is_valid(value));
     pub unsafe fn from_intptr(value: isize) -> TaggedTaggedIndex {
         TaggedTaggedIndex::new(((value as usize) << SMI_TAG_SIZE) | SMI_TAG as usize)
     }

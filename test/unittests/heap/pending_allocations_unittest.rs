@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/pending-allocations-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrYoungPendingAllocationsTestBasicTrackingAndSnapshotTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -34,7 +35,7 @@ pub struct YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
 
 impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
         TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, false);
@@ -48,7 +49,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(YoungPendingAllocationsSnapshot::contains(
+                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
                         &raw const snap,
                         100
                     )),
@@ -67,7 +68,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
                         26,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -86,7 +87,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(YoungPendingAllocations::contains_synchronized(
+                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocations::contains_synchronized(
                         young, 100
                     )),
                     expected_result: false
@@ -104,7 +105,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
                         27,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -121,7 +122,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"snap.version".as_ptr(),
                 c"1u".as_ptr(),
@@ -152,7 +153,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(YoungPendingAllocationsSnapshot::contains(
+                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
                         &raw const snap,
                         100
                     )),
@@ -171,7 +172,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -190,7 +191,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(YoungPendingAllocationsSnapshot::contains(
+                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
                         &raw const snap,
                         150
                     )),
@@ -209,7 +210,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
                         33,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -228,7 +229,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(YoungPendingAllocationsSnapshot::contains(
+                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
                         &raw const snap,
                         200
                     )),
@@ -247,7 +248,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
                         34,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -266,7 +267,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(YoungPendingAllocations::contains_synchronized(
+                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocations::contains_synchronized(
                         young, 150
                     )),
                     expected_result: true
@@ -284,7 +285,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
                         35,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -301,7 +302,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"snap.version".as_ptr(),
                 c"2u".as_ptr(),
@@ -332,7 +333,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(YoungPendingAllocationsSnapshot::contains(
+                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
                         &raw const snap,
                         150
                     )),
@@ -351,7 +352,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
                         40,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -370,7 +371,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(YoungPendingAllocationsSnapshot::contains(
+                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
                         &raw const snap,
                         300
                     )),
@@ -389,7 +390,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
                         41,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -408,7 +409,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(YoungPendingAllocationsSnapshot::contains(
+                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
                         &raw const snap,
                         301
                     )),
@@ -427,7 +428,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
                         42,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -446,7 +447,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(YoungPendingAllocations::contains_synchronized(
+                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocations::contains_synchronized(
                         young, 300
                     )),
                     expected_result: true
@@ -464,7 +465,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
                         43,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -481,7 +482,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"snap.version".as_ptr(),
                 c"3u".as_ptr(),
@@ -512,7 +513,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(YoungPendingAllocationsSnapshot::contains(
+                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
                         &raw const snap,
                         150
                     )),
@@ -531,7 +532,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
                         48,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -550,7 +551,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(YoungPendingAllocationsSnapshot::contains(
+                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
                         &raw const snap,
                         300
                     )),
@@ -569,7 +570,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
                         49,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -586,7 +587,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"snap.version".as_ptr(),
                 c"4u".as_ptr(),
@@ -617,7 +618,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(YoungPendingAllocationsSnapshot::contains(
+                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
                         &raw const snap,
                         300
                     )),
@@ -636,7 +637,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
                         54,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -655,7 +656,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(YoungPendingAllocations::contains_synchronized(
+                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocations::contains_synchronized(
                         young, 300
                     )),
                     expected_result: false
@@ -673,7 +674,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
                         55,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -690,7 +691,7 @@ impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"snap.version".as_ptr(),
                 c"5u".as_ptr(),
@@ -722,40 +723,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"YoungPendingAllocationsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BasicTrackingAndSnapshot".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                17,
-            ))
-            .0,
-            get_type_id_test_with_heap_internals(),
-            SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
-                17,
-            ),
-            SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
-                17,
-            ),
-            UniquePtrYoungPendingAllocationsTestBasicTrackingAndSnapshotTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<YoungPendingAllocationsTestBasicTrackingAndSnapshotTest>,
-                    UniquePtrYoungPendingAllocationsTestBasicTrackingAndSnapshotTest,
-                >(TestFactoryImpl::<
-                    YoungPendingAllocationsTestBasicTrackingAndSnapshotTest,
-                >::new_young_pending_allocations_test_basic_tracking_and_snapshot_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"YoungPendingAllocationsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BasicTrackingAndSnapshot".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 17)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(), 17), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(), 17), UniquePtrYoungPendingAllocationsTestBasicTrackingAndSnapshotTest::release(&mut rt::scoped(make_unique::<_, UniquePtrYoungPendingAllocationsTestBasicTrackingAndSnapshotTest>(TestFactoryImpl::<YoungPendingAllocationsTestBasicTrackingAndSnapshotTest>::new_young_pending_allocations_test_basic_tracking_and_snapshot_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -787,7 +755,7 @@ pub static YOUNG_PENDING_ALLOCATIONS_TEST_BASIC_TRACKING_AND_SNAPSHOT_TEST_VTABL
     rt::VTable<YoungPendingAllocationsTestBasicTrackingAndSnapshotTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: YoungPendingAllocationsTestBasicTrackingAndSnapshotTestVtable {
         destroy: YoungPendingAllocationsTestBasicTrackingAndSnapshotTest::destroy,
         delete: |p0| unsafe {

@@ -17,7 +17,8 @@
 //
 // From third_party/libc++/src/include/__compare/compare_three_way.h, third_party/libc++/src/include/__compare/ordering.h, third_party/libc++/src/include/__compare/synth_three_way.h
 
-use crate::lib::utility::{CallWithT, Gt, Lt};
+use crate::lib::utility;
+use crate::lib::utility::{CallWithCounter, Gt};
 #[cfg(feature = "shell")]
 use crate::src::d8::d8::ModuleType;
 #[cfg(feature = "v8")]
@@ -108,7 +109,7 @@ pub unsafe fn gt(__v: weak_ordering, p2: CmpUnspecifiedParam) -> bool { __v.__va
 #[inline]
 pub unsafe fn gt_2(__v: weak_ordering, p2: CmpUnspecifiedParam) -> bool { __v.__value > 0 }
 
-rt::forward!(weak_ordering as Lt: lt(__v: Self, p2: CmpUnspecifiedParam) -> bool = lt_weak_ordering_2);
+rt::forward!(weak_ordering as utility::Lt: lt(__v: Self, p2: CmpUnspecifiedParam) -> bool = lt_weak_ordering_2);
 rt::forward!(weak_ordering as Gt: gt(__v: Self, p2: CmpUnspecifiedParam) -> bool = gt_2);
 
 impl weak_ordering {
@@ -216,7 +217,7 @@ pub unsafe fn cmp_2(p1: CmpUnspecifiedParam, __v: strong_ordering) -> strong_ord
     }
 }
 
-rt::forward!(strong_ordering as Lt: lt(__v: Self, p2: CmpUnspecifiedParam) -> bool = lt_strong_ordering_2);
+rt::forward!(strong_ordering as utility::Lt: lt(__v: Self, p2: CmpUnspecifiedParam) -> bool = lt_strong_ordering_2);
 rt::forward!(strong_ordering as Gt: gt(__v: Self, p2: CmpUnspecifiedParam) -> bool = gt_strong_ordering_2);
 
 impl strong_ordering {
@@ -227,6 +228,10 @@ impl strong_ordering {
     pub const GREATER: Self = Self { __value: ord_result::GREATER };
 }
 
+pub trait Lt: Sized {
+    unsafe fn lt(this: Self, other: Self) -> bool;
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Closure {
@@ -235,7 +240,7 @@ pub struct Closure {
 
 impl Closure {
     #[inline]
-    pub unsafe fn call<T: Copy>(this: *const Self, __t: *mut T, __u: *mut T) -> strong_ordering {
+    pub unsafe fn call_ptr<T: Copy>(this: *const Self, __t: *mut T, __u: *mut T) -> strong_ordering {
         if __t < __u {
             strong_ordering::LESS
         } else if __t > __u {
@@ -243,6 +248,20 @@ impl Closure {
         } else {
             strong_ordering::EQUAL
         }
+    }
+
+    #[inline]
+    pub unsafe fn call<_Tp: Copy>(this: *const Self, __t: _Tp, __u: _Tp) -> weak_ordering
+    where
+        _Tp: Lt,
+    {
+        if <_Tp as Lt>::lt(__t, __u) {
+            return weak_ordering::LESS;
+        }
+        if <_Tp as Lt>::lt(__u, __t) {
+            return weak_ordering::GREATER;
+        }
+        weak_ordering::EQUIVALENT
     }
 }
 
@@ -253,20 +272,20 @@ pub const SYNTH_THREE_WAY: Closure = Closure { _empty: 0 };
 pub static SYNTH_THREE_WAY_STATIC: rt::Const<Closure> = rt::Const::new(SYNTH_THREE_WAY);
 
 #[cfg(feature = "v8")]
-rt::forward!(Closure as CallWithT<i32>: call(this: *const Self, __t: i32, __u: i32) -> strong_ordering = Self::call_i32);
+rt::forward!(Closure as CallWithCounter<i32>: call(this: *const Self, __t: i32, __u: i32) -> strong_ordering = Self::call_i32);
 #[cfg(feature = "v8")]
-rt::forward!(Closure as CallWithT<isize>: call(this: *const Self, __t: isize, __u: isize) -> strong_ordering = Self::call_isize);
+rt::forward!(Closure as CallWithCounter<isize>: call(this: *const Self, __t: isize, __u: isize) -> strong_ordering = Self::call_isize);
 #[cfg(feature = "v8")]
-rt::forward!(Closure as CallWithT<usize>: call(this: *const Self, __t: usize, __u: usize) -> strong_ordering = Self::call_usize);
+rt::forward!(Closure as CallWithCounter<usize>: call(this: *const Self, __t: usize, __u: usize) -> strong_ordering = Self::call_usize);
 
-impl<T: Copy> CallWithT<*mut T> for Closure {
+impl<T: Copy> CallWithCounter<*mut T> for Closure {
     #[inline(always)]
     unsafe fn call(this: *const Self, __t: *mut T, __u: *mut T) -> strong_ordering {
-        Closure::call::<T>(this, __t, __u)
+        Closure::call_ptr::<T>(this, __t, __u)
     }
 }
 
 #[cfg(feature = "shell")]
-rt::forward!(Closure as CallWithT<ModuleType>: call(this: *const Self, __t: ModuleType, __u: ModuleType) -> strong_ordering = Self::call_module_type);
+rt::forward!(Closure as CallWithCounter<ModuleType>: call(this: *const Self, __t: ModuleType, __u: ModuleType) -> strong_ordering = Self::call_module_type);
 #[cfg(feature = "shell")]
-rt::forward!(Closure as CallWithT<ScriptType>: call(this: *const Self, __t: ScriptType, __u: ScriptType) -> strong_ordering = Self::call_script_type);
+rt::forward!(Closure as CallWithCounter<ScriptType>: call(this: *const Self, __t: ScriptType, __u: ScriptType) -> strong_ordering = Self::call_script_type);

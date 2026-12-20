@@ -173,11 +173,7 @@ impl SnapshotCreator {
     /// \returns the index for retrieval.
     #[inline(always)]
     pub unsafe fn add_data_context<T: Copy>(this: *mut Self, context: Local<Context>, object: Local<T>) -> usize {
-        Self::add_data_context_usize(
-            this,
-            context,
-            ValueHelper::value_as_address::<T>(Local::<T>::deref(&raw const object)),
-        )
+        Self::add_data_context_usize(this, context, ValueHelper::value_as_address(Local::deref(&raw const object)))
     }
 
     /// Attach arbitrary V8::Data to the isolate snapshot, which can be retrieved
@@ -186,7 +182,7 @@ impl SnapshotCreator {
     /// \returns the index for retrieval.
     #[inline(always)]
     pub unsafe fn add_data<T: Copy>(this: *mut Self, object: Local<T>) -> usize {
-        Self::add_data_usize(this, ValueHelper::value_as_address::<T>(Local::<T>::deref(&raw const object)))
+        Self::add_data_usize(this, ValueHelper::value_as_address(Local::deref(&raw const object)))
     }
 }
 

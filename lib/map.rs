@@ -10,41 +10,48 @@
 // From third_party/libc++/src/include/map
 
 use crate::include::v8_maybe;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::include::v8_platform::Task;
-use crate::lib::{algorithm, memory, tree, utility};
-use crate::lib::algorithm::{EqWithX, UnwrapIterImplFalse, equal};
-use crate::lib::compare::{Closure, strong_ordering, weak_ordering};
+use crate::lib::{memory, tree, utility};
+use crate::lib::algorithm::{CmpWithValue, EqWithValue, UnwrapIterImplFalse, equal};
+use crate::lib::compare::{Closure, weak_ordering};
 use crate::lib::functional::{LessVoid, less};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{Arrow, Deref, Rbegin_2, reverse_iterator};
+use crate::lib::iterator::{Arrow, Deref, Rbegin_3, reverse_iterator};
 use crate::lib::memory::{
-    AllocatorIsize, AllocatorStringPairUsize, AllocatorUsizePairBool, AllocatorUsizePairU32,
+    AllocatorIsize, AllocatorStringPairUsize, AllocatorUsizePairBool, AllocatorUsizePairU32, ConstructAt,
+    ConstructAtI32PiecewiseConstructT, ConstructWithNa, ConstructWithNaWrapperTypeInfo,
     UniquePtrI32VectorDefaultDelete, __static_fancy_pointer_cast, allocator, default_delete, pointer_traits,
-    shared_ptr, unique_ptr, weak_ptr,
+    shared_ptr, unique_ptr, unique_ptr_2, weak_ptr,
 };
 use crate::lib::optional::optional_2;
 use crate::lib::stdexcept::__throw_out_of_range_2;
 use crate::lib::string::{CharTraitsI8, string};
 use crate::lib::string_view::string_view;
 use crate::lib::tree::{
-    Call, CallF64, CallTopLevelLiveRange, CopyConstructTreeBlock, CopyConstructTreeType, CopyConstructTreeU16,
-    FindEqual, FindEqualAstRawString, FindEqualI32, FindEqualI32Pair, GetValue, Greater, Greater_2, Greater_3, Less,
-    Less_2, Less_3, LowerUpperBoundUniqueImpl, MoveAssign, New, NewString, TreeI32Usize, TreeNodeBoolU32,
-    TreeNodeBoolUsizeValueType, TreeNodeI32I32ValueType, TreeNodeI32String, TreeNodeI32StringView, TreeNodeI32U32,
-    TreeNodeI32UnorderedSet, TreeNodeI32Usize, TreeNodeI32Vector, TreeNodeI8UniqueArray, TreeNodeStringBasicStringU32,
-    TreeNodeStringConst, TreeNodeStringMapUsize, TreeNodeTimeTicks, TreeNodeU32F64, TreeNodeU32I32, TreeNodeU32PairU8,
-    TreeNodeU32U32, TreeNodeU32UsizeValueType, TreeNodeU8, TreeNodeU8Ptr, TreeNodeUsizeI32, TreeNodeUsizeString,
-    TreeNodeUsizeUsize, TreeNodeWasmCodePointer, TreeStringBasicStringString, TreeSyncPointState, TreeTask, __tree,
-    __tree_2, __tree_const_iterator, __tree_deleter, __tree_iterator, __tree_node, __tree_node_2, __tree_node_base,
+    CallF64, CallTopLevelLiveRange, CallWithValue, ConstructFromTree, ConstructNode, ConstructNodePiecewiseConstructT,
+    ConstructNodeStr, ConstructNodeU8, CopyConstructTree, FindEqual, FindEqualAstRawString, FindEqualWithHint, Get,
+    GetValue, LowerUpperBoundUniqueImpl, MoveAssign, New, NewString, Release, TreeEmplaceUniqueClosureStringPair,
+    TreeEmplaceUniqueClosureStringPair_2, TreeI32Usize, TreeNodeBoolU32, TreeNodeBoolUsizeValueType,
+    TreeNodeI32I32ValueType, TreeNodeI32String, TreeNodeI32StringView, TreeNodeI32U32, TreeNodeI32UnorderedSet,
+    TreeNodeI32Usize, TreeNodeI32Vector, TreeNodeI8UniqueArray, TreeNodeStringBasicStringU32, TreeNodeStringConst,
+    TreeNodeStringMapUsize, TreeNodeTimeTicks, TreeNodeU32F64, TreeNodeU32I32, TreeNodeU32PairU8, TreeNodeU32U32,
+    TreeNodeU32UsizeValueType, TreeNodeU8, TreeNodeU8Ptr, TreeNodeUsizeI32, TreeNodeUsizeString, TreeNodeUsizeUsize,
+    TreeNodeWasmCodePointer, TreeStringBasicStringString, TreeTask, __tree, __tree_2, __tree_const_iterator,
+    __tree_deleter, __tree_iterator, __tree_node, __tree_node_2, __tree_node_destructor,
 };
-use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_9, forward_as_tuple_move, tuple, tuple_0, tuple_1, tuple_1_2};
+use crate::lib::tuple::{
+    forward_as_tuple, forward_as_tuple_2, forward_as_tuple_with_arg, tuple, tuple_0, tuple_1, tuple_1_2,
+};
 use crate::lib::unordered_set::UnorderedSetI32EqualTo;
 use crate::lib::utility::{
-    CallWithLhs, CallWithT, Cmp, Gt, LazySynthThreeWayComparatorUsize, Lt, PIECEWISE_CONSTRUCT,
+    CallWithCounter, CallWithLhs, Cmp, Gt, LazySynthThreeWayComparatorUsize, Lt, PIECEWISE_CONSTRUCT,
     PIECEWISE_CONSTRUCT_STATIC, PairF64Const, PairStringBasicStringSyncPointState, PairUsizeConstUsize,
+    TryKeyExtractionImpl, TryKeyExtractionImplEmplaceUniqueClosureWithArg1, TryKeyExtractionImplWithArg1,
+    TryKeyExtractionImplWithPc, TryKeyExtractionImplWithWithoutKey, TryKeyExtractionImplWithWithoutKeyU32,
     __default_three_way_comparator, __default_three_way_comparator_2, __eager_compare_result, __lazy_compare_result,
-    __lazy_synth_three_way_comparator, __lazy_synth_three_way_comparator_2, pair, piecewise_construct_t, swap_mut_5,
+    __lazy_synth_three_way_comparator, __lazy_synth_three_way_comparator_2, __priority_tag_0, __priority_tag_1, pair,
+    piecewise_construct_t, swap_mut_5,
 };
 use crate::lib::vector::{VectorI8UniqueArray, VectorU32PairU8, vector};
 use crate::opaque::{ValueTypeSyncPointState, ValueTypeTask, ValueTypeUsize, __value_type};
@@ -52,14 +59,14 @@ use crate::src::base::small_map;
 use crate::src::base::growing_circular_queue::Deallocate;
 use crate::src::base::iterator::Dec;
 use crate::src::base::lazy_instance::Construct;
-use crate::src::base::logging::{EqString, NeWithX};
+use crate::src::base::logging::{EqString, NeWithValue};
 use crate::src::base::platform::time::TimeTicks;
-use crate::src::base::small_map::{Inc, Inc_2, Index, Insert, SmallMapMap, select_equal_key_equal_key};
+use crate::src::base::small_map::{Call, Inc, Inc_2, SmallMapMap, select_equal_key_equal_key};
 use crate::src::base::synchronization_point_support::SyncPointState;
 use crate::src::common::globals::WasmCodePointer;
-use crate::src::handles::handles::Handle;
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::maglev::maglev_known_node_aspects;
+use std::marker::PhantomData;
 #[cfg(feature = "benchmarks")]
 use crate::lib::tree::{TreeNodeCounter, TreeNodeCounterStat};
 #[cfg(feature = "benchmarks")]
@@ -85,7 +92,7 @@ use crate::opaque::ValueTypeRootIndex;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::core_::program::Program;
 #[cfg(feature = "redline")]
-use crate::experimental::redline::core_::selection::{Emplace, SelectorRegistryEntry};
+use crate::experimental::redline::core_::selection::SelectorRegistryEntry;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::engine::fuzzer::SignatureInfo;
 #[cfg(feature = "redline")]
@@ -95,10 +102,7 @@ use crate::experimental::redline::mutators::mutator::Mutator;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::mutators::probing::Hit;
 #[cfg(feature = "redline")]
-use crate::lib::tree::{
-    TreeIteratorSelectorRegistryEntry, TreeIteratorSelectorRegistryEntry_2, TreeIteratorSelectorRegistryEntry_3,
-    TreeNodeSignatureInfo,
-};
+use crate::lib::tree::TreeNodeSignatureInfo;
 #[cfg(feature = "redline")]
 use crate::lib::utility::PairStringBasicStringHit;
 #[cfg(feature = "redline")]
@@ -192,8 +196,6 @@ use crate::lib::utility::{
 #[cfg(feature = "unittests")]
 use crate::opaque::{ValueTypeAllocatedOperand, ValueTypeConstantOperand};
 #[cfg(feature = "unittests")]
-use crate::src::maglev::maglev_kna_map::KnaMap_2;
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::base::smallmap_unittest::MoveOnlyType;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::gap_resolver_unittest::InterpreterStateKey;
@@ -223,6 +225,7 @@ use crate::lib::third_party::icu::source::i18n::unicode::measunit::MeasureUnit;
 use crate::lib::third_party::icu::source::i18n::unicode::smpdtfmt::SimpleDateFormat;
 #[cfg(feature = "v8")]
 use crate::lib::tree::{
+    ConstructNodeAstRawString, ConstructNodeI32Copy, ConstructNodePiecewiseConstructTF64, TreeAssessment,
     TreeCodeEntryMapInfo, TreeConstIteratorUsizeValueType, TreeNodeAllocatedOperand, TreeNodeAssessment,
     TreeNodeAstNodeSourceRanges, TreeNodeAstRawString, TreeNodeBasicBlock, TreeNodeBlockAssessments,
     TreeNodeBoundsCheckInfo, TreeNodeBranchCondition, TreeNodeBreakpointInfo, TreeNodeBytecodeGraphBuilderEnvironment,
@@ -250,9 +253,9 @@ use crate::lib::tree::{
 #[cfg(feature = "v8")]
 use crate::lib::utility::{
     LazySynthThreeWayComparatorI32, LazySynthThreeWayComparatorNode, LazySynthThreeWayComparatorSlotKind,
-    PairCodeAssemblerVariableImplConst, PairIsizeConst, PairLabelConst, PairNativeModuleCacheKeyConst,
-    PairOpIndexConst, PairSlotKindConst, PairString16ConstDisassemblyCollectorImpl, PairString16ConstLocation,
-    PairStringBasicStringCalendar, PairStringBasicStringDateTimePatternGenerator,
+    PairCodeAssemblerVariableImplConst, PairInstructionOperandValueTypeAssessment, PairIsizeConst, PairLabelConst,
+    PairNativeModuleCacheKeyConst, PairOpIndexConst, PairSlotKindConst, PairString16ConstDisassemblyCollectorImpl,
+    PairString16ConstLocation, PairStringBasicStringCalendar, PairStringBasicStringDateTimePatternGenerator,
     PairStringBasicStringSimpleDateFormat, PairUsizeConstAllocationNode, PairUsizeConstWasmCode,
 };
 #[cfg(feature = "v8")]
@@ -328,6 +331,8 @@ use crate::src::diagnostics::compilation_statistics::{OrderedStats, PhaseStats};
 use crate::src::execution::isolate;
 #[cfg(feature = "v8")]
 use crate::src::execution::futex_emulation::HeadAndTail;
+#[cfg(feature = "v8")]
+use crate::src::handles::handles::Handle;
 #[cfg(feature = "v8")]
 use crate::src::heap::base::stack::StackSegment;
 #[cfg(feature = "v8")]
@@ -406,15 +411,19 @@ use crate::src::zone::zone_list::ZoneList;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::array::array;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::iterator::Rend_2;
+use crate::lib::compare::strong_ordering;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::iterator::Rend_3;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::list::list;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::{ConstructWithNaFn, unique_ptr_2};
+use crate::lib::memory::ConstructWithNaFn;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::stdexcept::__throw_out_of_range;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::tree::{ConstructNode, Get, Release, __tree_node_destructor};
+use crate::lib::tree::{ConstructNodeI32, Greater_2, Less_2};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::utility::TryKeyExtractionImplString;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
@@ -459,6 +468,9 @@ use crate::src::compiler::turboshaft::graph::Block;
 use crate::src::heap::mutable_page::MutablePage;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
+use crate::src::maglev::maglev_kna_map::KnaMap_2;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::wasm::value_type::CanonicalTypeIndex;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
@@ -468,7 +480,7 @@ use crate::src::wasm::wasm_opcodes::WasmOpcode;
 #[derive(Clone, Copy)]
 pub struct __map_value_compare<_Key, _CP, _Compare> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(_Key, _CP, _Compare)>,
+    pub _of: PhantomData<(_Key, _CP, _Compare)>,
 }
 
 #[cfg(feature = "benchmarks")]
@@ -615,20 +627,50 @@ pub type MapValueCompareI32I32 = __map_value_compare<i32, pair<i32, i32>, less<i
 impl<_Key: Copy, T: Copy> __map_value_compare<_Key, pair<_Key, T>, less<_Key>> {
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        less::<_Key>::assign(this as *mut less<_Key>, less::<_Key> { _empty: 0, _of: std::marker::PhantomData });
+        less::assign(this as *mut less<_Key>, less::<_Key> { _empty: 0, _of: PhantomData });
         this
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        less::<_Key>::assign_move(this as *mut less<_Key>, less::<_Key> { _empty: 0, _of: std::marker::PhantomData });
+        less::assign_move(this as *mut less<_Key>, less::<_Key> { _empty: 0, _of: PhantomData });
         this
     }
 
     #[inline]
-    pub unsafe fn swap(this: *mut Self, __y: *mut Self) {
-        swap_mut_5::<less<_Key>>(this as *mut less<_Key>, __y as *mut less<_Key>);
+    pub unsafe fn call(self, __x: pair<_Key, T>, __y: pair<_Key, T>) -> bool
+    where
+        less<_Key>: Call<_Key, _Key>,
+    {
+        <less<_Key> as Call<_Key, _Key>>::call(less::<_Key> { _empty: 0, _of: PhantomData }, __x.first, __y.first)
     }
+
+    #[inline]
+    pub unsafe fn call_pair(self, __x: *const pair<_Key, T>, __y: *const pair<_Key, T>) -> bool
+    where
+        less<_Key>: Call<_Key, _Key>,
+    {
+        <less<_Key> as Call<_Key, _Key>>::call(less::<_Key> { _empty: 0, _of: PhantomData }, (*__x).first, (*__y).first)
+    }
+
+    #[inline]
+    pub unsafe fn call_value_pair(self, __x: pair<_Key, T>, __y: _Key) -> bool
+    where
+        less<_Key>: Call<_Key, _Key>,
+    {
+        <less<_Key> as Call<_Key, _Key>>::call(less::<_Key> { _empty: 0, _of: PhantomData }, __x.first, __y)
+    }
+
+    #[inline]
+    pub unsafe fn call_value(self, __x: *const pair<_Key, T>, __y: _Key) -> bool
+    where
+        less<_Key>: Call<_Key, _Key>,
+    {
+        <less<_Key> as Call<_Key, _Key>>::call(less::<_Key> { _empty: 0, _of: PhantomData }, (*__x).first, __y)
+    }
+
+    #[inline]
+    pub unsafe fn swap(this: *mut Self, __y: *mut Self) { swap_mut_5(this as *mut less<_Key>, __y as *mut less<_Key>); }
 }
 
 pub type MapValueCompareI32VoidI32 = __map_value_compare<i32, pair<i32, i32>, LessVoid>;
@@ -1726,59 +1768,86 @@ pub type MapValueCompareHeadAndTailVoidLessVoid =
 
 impl<_Key: Copy, T: Copy> __map_value_compare<_Key, pair<_Key, T>, LessVoid> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { _empty: 0, _of: PhantomData } }
 }
 
 impl<_Key: Copy, T: Copy, _Compare: Copy> __map_value_compare<_Key, pair<_Key, T>, _Compare> {
     #[inline]
-    pub unsafe fn from_c(__c: _Compare) -> Self { Self { _empty: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn from_value(__c: _Compare) -> Self { Self { _empty: 0, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn key_comp(this: *const Self) -> *const _Compare { this as *const _Compare }
 }
 
-impl<T: Copy> __map_value_compare<i32, pair<i32, T>, less<i32>> {
-    #[inline]
-    pub unsafe fn call(self, __x: pair<i32, T>, __y: pair<i32, T>) -> bool {
-        less::<i32> { _empty: 0, _of: std::marker::PhantomData }.call(__x.first, __y.first)
-    }
-}
-
 impl<T: Copy> __map_value_compare<usize, pair<usize, T>, less<usize>> {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn call_2(self, __x: pair<usize, T>, __y: pair<usize, T>) -> bool {
-        less::<usize> { _empty: 0, _of: std::marker::PhantomData }.call(__x.first, __y.first)
+    pub unsafe fn call_value_value_2(self, __x: usize, __y: pair<usize, T>) -> bool {
+        less::<usize> { _empty: 0, _of: PhantomData }.call_usize(__x, __y.first)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn call(self, __x: *const pair<usize, T>, __y: *const pair<usize, T>) -> bool {
-        less::<usize> { _empty: 0, _of: std::marker::PhantomData }.call((*__x).first, (*__y).first)
+    pub unsafe fn call_value_value(self, __x: usize, __y: *const pair<usize, T>) -> bool {
+        less::<usize> { _empty: 0, _of: PhantomData }.call_usize(__x, (*__y).first)
     }
+}
 
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn call_y_2(self, __x: pair<usize, T>, __y: usize) -> bool {
-        less::<usize> { _empty: 0, _of: std::marker::PhantomData }.call(__x.first, __y)
+#[cfg(feature = "v8")]
+rt::forward!(__map_value_compare<f64, PairF64Const, less<f64>> as Call<PairF64Const, PairF64Const>: call(this: Self, __x: PairF64Const, __y: PairF64Const) -> bool = Self::call);
+rt::forward!(MapValueCompareI32I32 as Call<pair<i32, i32>, pair<i32, i32>>: call(this: Self, __x: pair<i32, i32>, __y: pair<i32, i32>) -> bool = Self::call);
+#[cfg(feature = "torque_base")]
+rt::forward!(__map_value_compare<i32, PairI32ConstInstanceTypeTree, less<i32>> as Call<PairI32ConstInstanceTypeTree, PairI32ConstInstanceTypeTree>: call(this: Self, __x: PairI32ConstInstanceTypeTree, __y: PairI32ConstInstanceTypeTree) -> bool = Self::call);
+
+#[cfg(feature = "v8")]
+impl<T: Copy> Call<pair<usize, T>, pair<usize, T>> for __map_value_compare<usize, pair<usize, T>, less<usize>> {
+    #[inline(always)]
+    unsafe fn call(this: Self, __x: pair<usize, T>, __y: pair<usize, T>) -> bool {
+        __map_value_compare::<usize, pair<usize, T>, less<usize>>::call(this, __x, __y)
     }
+}
 
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn call_y(self, __x: *const pair<usize, T>, __y: usize) -> bool {
-        less::<usize> { _empty: 0, _of: std::marker::PhantomData }.call((*__x).first, __y)
+#[cfg(feature = "unittests")]
+rt::forward!(MapValueCompareI32MachineRepresentation as Call<pair<MachineRepresentation, i32>, pair<MachineRepresentation, i32>>: call(this: Self, __x: pair<MachineRepresentation, i32>, __y: pair<MachineRepresentation, i32>) -> bool = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(MapValueCompareI8CharTraitsValueString as CallWithValue<pair<string, Value>, pair<string, Value>>: call(this: Self, __x: *const pair<string, Value>, __y: *const pair<string, Value>) -> bool = Self::call_string);
+
+#[cfg(feature = "v8")]
+impl<T: Copy> CallWithValue<pair<usize, T>, pair<usize, T>>
+    for __map_value_compare<usize, pair<usize, T>, less<usize>>
+{
+    #[inline(always)]
+    unsafe fn call(this: Self, __x: *const pair<usize, T>, __y: *const pair<usize, T>) -> bool {
+        __map_value_compare::<usize, pair<usize, T>, less<usize>>::call_pair(this, __x, __y)
     }
+}
 
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn call_x_2(self, __x: usize, __y: pair<usize, T>) -> bool {
-        less::<usize> { _empty: 0, _of: std::marker::PhantomData }.call(__x, __y.first)
+#[cfg(feature = "unittests")]
+rt::forward!(MapValueCompareStringCrashKeyId as CallWithValue<pair<CrashKeyId, string>, pair<CrashKeyId, string>>: call(this: Self, __x: *const pair<CrashKeyId, string>, __y: *const pair<CrashKeyId, string>) -> bool = Self::call_pair);
+#[cfg(feature = "unittests")]
+rt::forward!(MapValueCompareI8ArrayShuffleKey as CallWithValue<pair<ShuffleKey, array<i8, 16>>, pair<ShuffleKey, array<i8, 16>>>: call(this: Self, __x: *const pair<ShuffleKey, array<i8, 16>>, __y: *const pair<ShuffleKey, array<i8, 16>>) -> bool = Self::call_pair);
+rt::forward!(MapValueCompareI32I32 as Call<pair<i32, i32>, i32>: call(this: Self, __x: pair<i32, i32>, __y: i32) -> bool = Self::call_value_pair);
+
+#[cfg(feature = "v8")]
+impl<T: Copy> Call<pair<usize, T>, usize> for __map_value_compare<usize, pair<usize, T>, less<usize>> {
+    #[inline(always)]
+    unsafe fn call(this: Self, __x: pair<usize, T>, __y: usize) -> bool {
+        __map_value_compare::<usize, pair<usize, T>, less<usize>>::call_value_pair(this, __x, __y)
     }
+}
 
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn call_x(self, __x: usize, __y: *const pair<usize, T>) -> bool {
-        less::<usize> { _empty: 0, _of: std::marker::PhantomData }.call(__x, (*__y).first)
+#[cfg(feature = "unittests")]
+rt::forward!(MapValueCompareI32MachineRepresentation as Call<pair<MachineRepresentation, i32>, MachineRepresentation>: call(this: Self, __x: pair<MachineRepresentation, i32>, __y: MachineRepresentation) -> bool = Self::call_value_pair);
+#[cfg(feature = "unittests")]
+rt::forward!(MapValueCompareI8CharTraitsValueString as CallWithValue<pair<string, Value>, string>: call(this: Self, __x: *const pair<string, Value>, __y: *const string) -> bool = Self::call_value_string);
+#[cfg(feature = "unittests")]
+rt::forward!(MapValueCompareI8CharTraitsValueString as CallWithValue<string, pair<string, Value>>: call(this: Self, __x: *const string, __y: *const pair<string, Value>) -> bool = Self::call_value_value);
+
+#[cfg(feature = "v8")]
+impl<T: Copy> Call<usize, pair<usize, T>> for __map_value_compare<usize, pair<usize, T>, less<usize>> {
+    #[inline(always)]
+    unsafe fn call(this: Self, __x: usize, __y: pair<usize, T>) -> bool {
+        __map_value_compare::<usize, pair<usize, T>, less<usize>>::call_value_value_2(this, __x, __y)
     }
 }
 
@@ -1786,7 +1855,7 @@ impl<T: Copy> __map_value_compare<usize, pair<usize, T>, less<usize>> {
 #[derive(Clone, Copy)]
 pub struct LazySynthThreeWayComparatorMapValueComparePair<_Comparator, _LHS, T> {
     pub __comp: T,
-    pub _of: std::marker::PhantomData<(_Comparator, _LHS)>,
+    pub _of: PhantomData<(_Comparator, _LHS)>,
 }
 
 #[cfg(feature = "benchmarks")]
@@ -2986,10 +3055,8 @@ impl<T: Copy, U: Copy, V: Copy>
     #[inline]
     pub unsafe fn new(__comp: *const __map_value_compare<T, pair<T, U>, V>) -> Self {
         Self {
-            __comp: __lazy_synth_three_way_comparator_2::<V, T>::new(
-                __map_value_compare::<T, pair<T, U>, V>::key_comp(__comp),
-            ),
-            _of: std::marker::PhantomData,
+            __comp: __lazy_synth_three_way_comparator_2::new(__map_value_compare::key_comp(__comp)),
+            _of: PhantomData,
         }
     }
 
@@ -2999,7 +3066,7 @@ impl<T: Copy, U: Copy, V: Copy>
         __lhs: *const pair<T, U>,
         __rhs: *const pair<T, U>,
     ) -> __lazy_compare_result<V, T> {
-        __lazy_synth_three_way_comparator_2::<V, T>::call(
+        __lazy_synth_three_way_comparator_2::call(
             &raw const (*this).__comp,
             &raw const (*__lhs).first,
             &raw const (*__rhs).first,
@@ -3017,12 +3084,8 @@ impl<T: Copy, U: Copy>
     #[inline]
     pub unsafe fn new(__comp: *const __map_value_compare<T, pair<T, U>, LessVoid>) -> Self {
         Self {
-            __comp: __lazy_synth_three_way_comparator::<LessVoid, T, T>::new(*__map_value_compare::<
-                T,
-                pair<T, U>,
-                LessVoid,
-            >::key_comp(__comp)),
-            _of: std::marker::PhantomData,
+            __comp: __lazy_synth_three_way_comparator::new(*__map_value_compare::key_comp(__comp)),
+            _of: PhantomData,
         }
     }
 
@@ -3035,11 +3098,10 @@ impl<T: Copy, U: Copy>
     where
         __default_three_way_comparator_2<T, T>: CallWithLhs<*const T, *const T>,
     {
-        __lazy_synth_three_way_comparator::<LessVoid, T, T>::call::<
-            *const T,
-            *const T,
-            __default_three_way_comparator_2<T, T>,
-        >(&raw const (*__lhs).first, &raw const (*__rhs).first)
+        __lazy_synth_three_way_comparator::<LessVoid, T, T>::call::<_, _, __default_three_way_comparator_2<T, T>>(
+            &raw const (*__lhs).first,
+            &raw const (*__rhs).first,
+        )
     }
 
     #[inline]
@@ -3047,7 +3109,7 @@ impl<T: Copy, U: Copy>
     where
         __default_three_way_comparator<T>: CallWithLhs<T, T>,
     {
-        __lazy_synth_three_way_comparator::<LessVoid, T, T>::call::<T, T, __default_three_way_comparator<T>>(
+        __lazy_synth_three_way_comparator::<LessVoid, T, T>::call::<_, _, __default_three_way_comparator<T>>(
             __lhs.first,
             __rhs.first,
         )
@@ -3058,7 +3120,7 @@ impl<T: Copy, U: Copy>
     where
         __default_three_way_comparator<T>: CallWithLhs<T, T>,
     {
-        __lazy_synth_three_way_comparator::<LessVoid, T, T>::call::<T, T, __default_three_way_comparator<T>>(
+        __lazy_synth_three_way_comparator::<LessVoid, T, T>::call::<_, _, __default_three_way_comparator<T>>(
             (*__lhs).first,
             (*__rhs).first,
         )
@@ -3073,7 +3135,7 @@ impl<T: Copy, U: Copy>
     where
         T: Cmp<V, W>,
     {
-        __lazy_synth_three_way_comparator::<LessVoid, T, T>::call_2::<T, V, W>((*__lhs).first, (*__rhs).first)
+        __lazy_synth_three_way_comparator::<LessVoid, T, T>::call_2::<_, V, W>((*__lhs).first, (*__rhs).first)
     }
 }
 
@@ -3091,10 +3153,10 @@ impl<T: Copy, U: Copy, V: Copy>
         __rhs: *const pair<pair<T, U>, V>,
     ) -> __eager_compare_result
     where
-        *const pair<T, U>: algorithm::Cmp<W, T, U>,
+        *const pair<T, U>: CmpWithValue<W, T, U>,
         W: Lt + Gt,
     {
-        __lazy_synth_three_way_comparator::<LessVoid, pair<T, U>, pair<T, U>>::call_3::<*const pair<T, U>, W, T, U>(
+        __lazy_synth_three_way_comparator::<LessVoid, pair<T, U>, pair<T, U>>::call_3::<_, W, T, U>(
             &raw const (*__lhs).first,
             &raw const (*__rhs).first,
         )
@@ -3107,12 +3169,9 @@ impl<T: Copy, U: Copy, V: Copy>
         __rhs: *const pair<pair<T, U>, V>,
     ) -> __eager_compare_result
     where
-        Closure: CallWithT<T> + CallWithT<U>,
+        Closure: CallWithCounter<T> + CallWithCounter<U>,
     {
-        __lazy_synth_three_way_comparator::<LessVoid, pair<T, U>, pair<T, U>>::call_3::<pair<T, U>, strong_ordering, T, U>(
-            (*__lhs).first,
-            (*__rhs).first,
-        )
+        __lazy_synth_three_way_comparator::<LessVoid, pair<T, U>, pair<T, U>>::call_3((*__lhs).first, (*__rhs).first)
     }
 }
 
@@ -3171,7 +3230,7 @@ impl<T: Copy, U: Copy, V: Copy> CallTopLevelLiveRange<pair<T, U>, pair<T, U>, V,
     }
 }
 
-impl<T: Copy> Call<*const pair<string, T>, string, T, ()>
+impl<T: Copy> tree::Call<*const pair<string, T>, string, T, ()>
     for LazySynthThreeWayComparatorMapValueComparePair<
         __map_value_compare<string, pair<string, T>, LessVoid>,
         pair<string, T>,
@@ -3193,7 +3252,7 @@ impl<T: Copy> Call<*const pair<string, T>, string, T, ()>
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(LazySynthThreeWayComparatorMapValueComparePair<MapValueCompareI32VoidSlotKind, PairSlotKindConst, LazySynthThreeWayComparatorSlotKind> as Call<*const PairSlotKindConst, tuple<SlotKind, i32, *const rt::c_void>, i32, ()>: call(this: *const Self, __lhs: *const PairSlotKindConst, __rhs: *const PairSlotKindConst) -> __eager_compare_result = Self::call_2);
+rt::forward!(LazySynthThreeWayComparatorMapValueComparePair<MapValueCompareI32VoidSlotKind, PairSlotKindConst, LazySynthThreeWayComparatorSlotKind> as tree::Call<*const PairSlotKindConst, tuple<SlotKind, i32, *const rt::c_void>, i32, ()>: call(this: *const Self, __lhs: *const PairSlotKindConst, __rhs: *const PairSlotKindConst) -> __eager_compare_result = Self::call_2);
 
 impl<T: Copy, U: Copy> CallF64<pair<T, U>, T, U>
     for LazySynthThreeWayComparatorMapValueComparePair<
@@ -3215,7 +3274,7 @@ where
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Call<*const pair<i32, T>, i32, T, ()>
+impl<T: Copy> tree::Call<*const pair<i32, T>, i32, T, ()>
     for LazySynthThreeWayComparatorMapValueComparePair<
         __map_value_compare<i32, pair<i32, T>, LessVoid>,
         pair<i32, T>,
@@ -3237,7 +3296,7 @@ impl<T: Copy> Call<*const pair<i32, T>, i32, T, ()>
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Call<*const pair<u32, T>, u32, T, ()>
+impl<T: Copy> tree::Call<*const pair<u32, T>, u32, T, ()>
     for LazySynthThreeWayComparatorMapValueComparePair<
         __map_value_compare<u32, pair<u32, T>, LessVoid>,
         pair<u32, T>,
@@ -3259,7 +3318,7 @@ impl<T: Copy> Call<*const pair<u32, T>, u32, T, ()>
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Call<*const pair<usize, T>, usize, T, ()>
+impl<T: Copy> tree::Call<*const pair<usize, T>, usize, T, ()>
     for LazySynthThreeWayComparatorMapValueComparePair<
         __map_value_compare<usize, pair<usize, T>, LessVoid>,
         pair<usize, T>,
@@ -3281,7 +3340,7 @@ impl<T: Copy> Call<*const pair<usize, T>, usize, T, ()>
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Call<*const pair<pair<i32, String16>, T>, pair<i32, String16>, T, ()>
+impl<T: Copy> tree::Call<*const pair<pair<i32, String16>, T>, pair<i32, String16>, T, ()>
     for LazySynthThreeWayComparatorMapValueComparePair<
         __map_value_compare<pair<i32, String16>, pair<pair<i32, String16>, T>, LessVoid>,
         pair<pair<i32, String16>, T>,
@@ -3303,14 +3362,14 @@ impl<T: Copy> Call<*const pair<pair<i32, String16>, T>, pair<i32, String16>, T, 
 }
 
 #[cfg(feature = "shell")]
-impl<T: Copy, U: Copy> Call<*const pair<pair<string, T>, U>, pair<string, T>, U, ()>
+impl<T: Copy, U: Copy> tree::Call<*const pair<pair<string, T>, U>, pair<string, T>, U, ()>
     for LazySynthThreeWayComparatorMapValueComparePair<
         __map_value_compare<pair<string, T>, pair<pair<string, T>, U>, LessVoid>,
         pair<pair<string, T>, U>,
         __lazy_synth_three_way_comparator<LessVoid, pair<string, T>, pair<string, T>>,
     >
 where
-    Closure: CallWithT<T>,
+    Closure: CallWithCounter<T>,
 {
     #[inline(always)]
     unsafe fn call(
@@ -3327,10 +3386,10 @@ where
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(LazySynthThreeWayComparatorI32Isize as Call<*const pair<pair<isize, isize>, i32>, pair<isize, isize>, i32, ()>: call(this: *const Self, __lhs: *const pair<pair<isize, isize>, i32>, __rhs: *const pair<pair<isize, isize>, i32>) -> __eager_compare_result = Self::call_pair);
+rt::forward!(LazySynthThreeWayComparatorI32Isize as tree::Call<*const pair<pair<isize, isize>, i32>, pair<isize, isize>, i32, ()>: call(this: *const Self, __lhs: *const pair<pair<isize, isize>, i32>, __rhs: *const pair<pair<isize, isize>, i32>) -> __eager_compare_result = Self::call_pair);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Call<*const pair<pair<usize, usize>, T>, pair<usize, usize>, T, ()>
+impl<T: Copy> tree::Call<*const pair<pair<usize, usize>, T>, pair<usize, usize>, T, ()>
     for LazySynthThreeWayComparatorMapValueComparePair<
         __map_value_compare<pair<usize, usize>, pair<pair<usize, usize>, T>, LessVoid>,
         pair<pair<usize, usize>, T>,
@@ -3352,7 +3411,7 @@ impl<T: Copy> Call<*const pair<pair<usize, usize>, T>, pair<usize, usize>, T, ()
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Call<*const pair<pair<*mut Node, usize>, T>, pair<*mut Node, usize>, T, ()>
+impl<T: Copy> tree::Call<*const pair<pair<*mut Node, usize>, T>, pair<*mut Node, usize>, T, ()>
     for LazySynthThreeWayComparatorMapValueComparePair<
         __map_value_compare<pair<*mut Node, usize>, pair<pair<*mut Node, usize>, T>, LessVoid>,
         pair<pair<*mut Node, usize>, T>,
@@ -3374,16 +3433,16 @@ impl<T: Copy> Call<*const pair<pair<*mut Node, usize>, T>, pair<*mut Node, usize
 }
 
 #[cfg(feature = "shell")]
-rt::forward!(LazySynthThreeWayComparatorContextPair as Call<*const PairWorkerConst, shared_ptr<Worker>, pair<Global<Context>, Global<Function>>, ()>: call(this: *const Self, __lhs: *const PairWorkerConst, __rhs: *const PairWorkerConst) -> __eager_compare_result = Self::call_3::<Worker, Worker>);
-rt::forward!(LazySynthThreeWayComparatorI32StringView as Call<*const pair<string_view, i32>, string_view, i32, ()>: call(this: *const Self, __lhs: *const pair<string_view, i32>, __rhs: *const pair<string_view, i32>) -> __eager_compare_result = Self::call_3::<i8, CharTraitsI8>);
+rt::forward!(LazySynthThreeWayComparatorContextPair as tree::Call<*const PairWorkerConst, shared_ptr<Worker>, pair<Global<Context>, Global<Function>>, ()>: call(this: *const Self, __lhs: *const PairWorkerConst, __rhs: *const PairWorkerConst) -> __eager_compare_result = Self::call_3::<Worker, Worker>);
+rt::forward!(LazySynthThreeWayComparatorI32StringView as tree::Call<*const pair<string_view, i32>, string_view, i32, ()>: call(this: *const Self, __lhs: *const pair<string_view, i32>, __rhs: *const pair<string_view, i32>) -> __eager_compare_result = Self::call_3::<i8, CharTraitsI8>);
 #[cfg(feature = "testing")]
-rt::forward!(LazySynthThreeWayComparatorMapValueComparePair<MapValueCompareU16Void, PairU16Const, utility::LazySynthThreeWayComparatorU16> as Call<*const PairU16Const, vector<u16, allocator<u16>>, Global<Module>, ()>: call(this: *const Self, __lhs: *const PairU16Const, __rhs: *const PairU16Const) -> __eager_compare_result = LazySynthThreeWayComparatorMapValueComparePair::<MapValueCompareU16Void, PairU16Const, utility::LazySynthThreeWayComparatorU16>::call_u16);
+rt::forward!(LazySynthThreeWayComparatorMapValueComparePair<MapValueCompareU16Void, PairU16Const, utility::LazySynthThreeWayComparatorU16> as tree::Call<*const PairU16Const, vector<u16, allocator<u16>>, Global<Module>, ()>: call(this: *const Self, __lhs: *const PairU16Const, __rhs: *const PairU16Const) -> __eager_compare_result = Self::call_u16);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LazySynthThreeWayComparatorMapValueCompare<_Comparator, _LHS, _RHS, T> {
     pub __comp: T,
-    pub _of: std::marker::PhantomData<(_Comparator, _LHS, _RHS)>,
+    pub _of: PhantomData<(_Comparator, _LHS, _RHS)>,
 }
 
 #[cfg(feature = "benchmarks")]
@@ -5269,10 +5328,8 @@ impl<_LHS: Copy, T: Copy, U: Copy>
     #[inline]
     pub unsafe fn new(__comp: *const __map_value_compare<_LHS, pair<_LHS, T>, U>) -> Self {
         Self {
-            __comp: __lazy_synth_three_way_comparator_2::<U, _LHS>::new(
-                __map_value_compare::<_LHS, pair<_LHS, T>, U>::key_comp(__comp),
-            ),
-            _of: std::marker::PhantomData,
+            __comp: __lazy_synth_three_way_comparator_2::new(__map_value_compare::key_comp(__comp)),
+            _of: PhantomData,
         }
     }
 
@@ -5282,11 +5339,7 @@ impl<_LHS: Copy, T: Copy, U: Copy>
         __lhs: *const _LHS,
         __rhs: *const pair<_LHS, T>,
     ) -> __lazy_compare_result<U, _LHS> {
-        __lazy_synth_three_way_comparator_2::<U, _LHS>::call(
-            &raw const (*this).__comp,
-            __lhs,
-            &raw const (*__rhs).first,
-        )
+        __lazy_synth_three_way_comparator_2::call(&raw const (*this).__comp, __lhs, &raw const (*__rhs).first)
     }
 }
 
@@ -5301,10 +5354,8 @@ impl<T: Copy, U: Copy, V: Copy, _LHS: Copy>
     #[inline]
     pub unsafe fn new(__comp: *const __map_value_compare<T, pair<T, U>, V>) -> Self {
         Self {
-            __comp: __lazy_synth_three_way_comparator::<V, _LHS, T>::new(
-                *__map_value_compare::<T, pair<T, U>, V>::key_comp(__comp),
-            ),
-            _of: std::marker::PhantomData,
+            __comp: __lazy_synth_three_way_comparator::new(*__map_value_compare::key_comp(__comp)),
+            _of: PhantomData,
         }
     }
 
@@ -5313,7 +5364,7 @@ impl<T: Copy, U: Copy, V: Copy, _LHS: Copy>
     where
         __default_three_way_comparator_2<_LHS, T>: CallWithLhs<W, *const T>,
     {
-        __lazy_synth_three_way_comparator::<V, _LHS, T>::call::<W, *const T, __default_three_way_comparator_2<_LHS, T>>(
+        __lazy_synth_three_way_comparator::<V, _LHS, T>::call::<_, _, __default_three_way_comparator_2<_LHS, T>>(
             __lhs,
             &raw const (*__rhs).first,
         )
@@ -5333,7 +5384,7 @@ impl<_LHS: Copy, T: Copy, U: Copy>
     where
         __default_three_way_comparator<_LHS>: CallWithLhs<_LHS, _LHS>,
     {
-        __lazy_synth_three_way_comparator::<U, _LHS, _LHS>::call::<_LHS, _LHS, __default_three_way_comparator<_LHS>>(
+        __lazy_synth_three_way_comparator::<U, _LHS, _LHS>::call::<_, _, __default_three_way_comparator<_LHS>>(
             __lhs,
             __rhs.first,
         )
@@ -5344,7 +5395,7 @@ impl<_LHS: Copy, T: Copy, U: Copy>
     where
         __default_three_way_comparator<_LHS>: CallWithLhs<_LHS, _LHS>,
     {
-        __lazy_synth_three_way_comparator::<U, _LHS, _LHS>::call::<_LHS, _LHS, __default_three_way_comparator<_LHS>>(
+        __lazy_synth_three_way_comparator::<U, _LHS, _LHS>::call::<_, _, __default_three_way_comparator<_LHS>>(
             __lhs,
             (*__rhs).first,
         )
@@ -5366,10 +5417,10 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
         __rhs: *const pair<pair<T, U>, V>,
     ) -> __eager_compare_result
     where
-        *const pair<T, U>: algorithm::Cmp<X, T, U>,
+        *const pair<T, U>: CmpWithValue<X, T, U>,
         X: Lt + Gt,
     {
-        __lazy_synth_three_way_comparator::<W, pair<T, U>, pair<T, U>>::call_3::<*const pair<T, U>, X, T, U>(
+        __lazy_synth_three_way_comparator::<W, pair<T, U>, pair<T, U>>::call_3::<_, X, T, U>(
             __lhs,
             &raw const (*__rhs).first,
         )
@@ -5391,12 +5442,9 @@ impl<T: Copy, U: Copy, V: Copy>
         __rhs: *const pair<pair<T, U>, V>,
     ) -> __eager_compare_result
     where
-        Closure: CallWithT<T> + CallWithT<U>,
+        Closure: CallWithCounter<T> + CallWithCounter<U>,
     {
-        __lazy_synth_three_way_comparator::<LessVoid, pair<T, U>, pair<T, U>>::call_3::<pair<T, U>, strong_ordering, T, U>(
-            __lhs,
-            (*__rhs).first,
-        )
+        __lazy_synth_three_way_comparator::<LessVoid, pair<T, U>, pair<T, U>>::call_3(__lhs, (*__rhs).first)
     }
 }
 
@@ -5417,7 +5465,7 @@ impl<_LHS: Copy, T: Copy>
     where
         _LHS: Cmp<U, V>,
     {
-        __lazy_synth_three_way_comparator::<LessVoid, _LHS, _LHS>::call_2::<_LHS, U, V>(__lhs, (*__rhs).first)
+        __lazy_synth_three_way_comparator::<LessVoid, _LHS, _LHS>::call_2::<_, U, V>(__lhs, (*__rhs).first)
     }
 }
 
@@ -5456,7 +5504,7 @@ impl<const N: usize>
         __lhs: *const [i8; N],
         __rhs: *const pair<string, JsonValue>,
     ) -> __eager_compare_result {
-        __lazy_synth_three_way_comparator::<LessVoid, [i8; N], string>::call_i8(__lhs, &raw const (*__rhs).first)
+        __lazy_synth_three_way_comparator::call_i8(__lhs, &raw const (*__rhs).first)
     }
 }
 
@@ -5521,7 +5569,7 @@ impl<_LHS: Copy, T: Copy, U: Copy> CallTopLevelLiveRange<_LHS, pair<_LHS, T>, U,
     }
 }
 
-impl<T: Copy, U: Copy> Call<*const string, string, T, ()>
+impl<T: Copy, U: Copy> tree::Call<*const string, string, T, ()>
     for LazySynthThreeWayComparatorMapValueCompare<
         __map_value_compare<string, pair<string, T>, U>,
         string,
@@ -5540,7 +5588,7 @@ impl<T: Copy, U: Copy> Call<*const string, string, T, ()>
     }
 }
 
-impl<T: Copy> Call<string_view, string, T, ()>
+impl<T: Copy> tree::Call<string_view, string, T, ()>
     for LazySynthThreeWayComparatorMapValueCompare<
         __map_value_compare<string, pair<string, T>, LessVoid>,
         string_view,
@@ -5560,7 +5608,7 @@ impl<T: Copy> Call<string_view, string, T, ()>
 }
 
 #[cfg(feature = "builtins")]
-impl<T: Copy> Call<*const i8, string, T, ()>
+impl<T: Copy> tree::Call<*const i8, string, T, ()>
     for LazySynthThreeWayComparatorMapValueCompare<
         __map_value_compare<string, pair<string, T>, LessVoid>,
         *const i8,
@@ -5579,7 +5627,7 @@ impl<T: Copy> Call<*const i8, string, T, ()>
     }
 }
 
-impl<const N: usize, T: Copy> Call<*const [i8; N], string, T, ()>
+impl<const N: usize, T: Copy> tree::Call<*const [i8; N], string, T, ()>
     for LazySynthThreeWayComparatorMapValueCompare<
         __map_value_compare<string, pair<string, T>, LessVoid>,
         [i8; N],
@@ -5599,7 +5647,7 @@ impl<const N: usize, T: Copy> Call<*const [i8; N], string, T, ()>
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(LazySynthThreeWayComparatorI32SlotKind as Call<*const tuple<SlotKind, i32, *const rt::c_void>, tuple<SlotKind, i32, *const rt::c_void>, i32, ()>: call(this: *const Self, __lhs: *const tuple<SlotKind, i32, *const rt::c_void>, __rhs: *const PairSlotKindConst) -> __eager_compare_result = Self::call_3::<*const tuple<SlotKind, i32, *const rt::c_void>>);
+rt::forward!(LazySynthThreeWayComparatorI32SlotKind as tree::Call<*const tuple<SlotKind, i32, *const rt::c_void>, tuple<SlotKind, i32, *const rt::c_void>, i32, ()>: call(this: *const Self, __lhs: *const tuple<SlotKind, i32, *const rt::c_void>, __rhs: *const PairSlotKindConst) -> __eager_compare_result = Self::call_3::<*const tuple<SlotKind, i32, *const rt::c_void>>);
 
 impl<_LHS: Copy, T: Copy, U: Copy> CallF64<_LHS, _LHS, T>
     for LazySynthThreeWayComparatorMapValueCompare<
@@ -5623,7 +5671,7 @@ where
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Call<i32, i32, T, ()>
+impl<T: Copy> tree::Call<i32, i32, T, ()>
     for LazySynthThreeWayComparatorMapValueCompare<
         __map_value_compare<i32, pair<i32, T>, LessVoid>,
         i32,
@@ -5643,7 +5691,7 @@ impl<T: Copy> Call<i32, i32, T, ()>
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Call<u32, u32, T, ()>
+impl<T: Copy> tree::Call<u32, u32, T, ()>
     for LazySynthThreeWayComparatorMapValueCompare<
         __map_value_compare<u32, pair<u32, T>, LessVoid>,
         u32,
@@ -5663,7 +5711,7 @@ impl<T: Copy> Call<u32, u32, T, ()>
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> Call<usize, usize, T, ()>
+impl<T: Copy, U: Copy> tree::Call<usize, usize, T, ()>
     for LazySynthThreeWayComparatorMapValueCompare<
         __map_value_compare<usize, pair<usize, T>, U>,
         usize,
@@ -5682,7 +5730,7 @@ impl<T: Copy, U: Copy> Call<usize, usize, T, ()>
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> Call<*const pair<T, U>, pair<T, U>, V, X>
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> tree::Call<*const pair<T, U>, pair<T, U>, V, X>
     for LazySynthThreeWayComparatorMapValueCompare<
         __map_value_compare<pair<T, U>, pair<pair<T, U>, V>, W>,
         pair<T, U>,
@@ -5690,7 +5738,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> Call<*const pair<T, U>, pair<T
         __lazy_synth_three_way_comparator<W, pair<T, U>, pair<T, U>>,
     >
 where
-    *const pair<T, U>: algorithm::Cmp<X, T, U>,
+    *const pair<T, U>: CmpWithValue<X, T, U>,
     X: Lt + Gt,
 {
     #[inline(always)]
@@ -5708,7 +5756,7 @@ where
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy> Call<pair<T, U>, pair<T, U>, V, ()>
+impl<T: Copy, U: Copy, V: Copy> tree::Call<pair<T, U>, pair<T, U>, V, ()>
     for LazySynthThreeWayComparatorMapValueCompare<
         __map_value_compare<pair<T, U>, pair<pair<T, U>, V>, LessVoid>,
         pair<T, U>,
@@ -5716,7 +5764,7 @@ impl<T: Copy, U: Copy, V: Copy> Call<pair<T, U>, pair<T, U>, V, ()>
         __lazy_synth_three_way_comparator<LessVoid, pair<T, U>, pair<T, U>>,
     >
 where
-    Closure: CallWithT<T> + CallWithT<U>,
+    Closure: CallWithCounter<T> + CallWithCounter<U>,
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, __lhs: pair<T, U>, __rhs: *const pair<pair<T, U>, V>) -> __eager_compare_result {
@@ -5730,17 +5778,17 @@ where
 }
 
 #[cfg(feature = "shell")]
-rt::forward!(LazySynthThreeWayComparatorWorker as Call<shared_ptr<Worker>, shared_ptr<Worker>, pair<Global<Context>, Global<Function>>, ()>: call(this: *const Self, __lhs: shared_ptr<Worker>, __rhs: *const PairWorkerConst) -> __eager_compare_result = Self::call_4::<Worker, Worker>);
-rt::forward!(LazySynthThreeWayComparatorI8CharTraitsI8 as Call<string_view, string_view, i32, ()>: call(this: *const Self, __lhs: string_view, __rhs: *const pair<string_view, i32>) -> __eager_compare_result = Self::call_4::<i8, CharTraitsI8>);
+rt::forward!(LazySynthThreeWayComparatorWorker as tree::Call<shared_ptr<Worker>, shared_ptr<Worker>, pair<Global<Context>, Global<Function>>, ()>: call(this: *const Self, __lhs: shared_ptr<Worker>, __rhs: *const PairWorkerConst) -> __eager_compare_result = Self::call_4::<Worker, Worker>);
+rt::forward!(LazySynthThreeWayComparatorI8CharTraitsI8 as tree::Call<string_view, string_view, i32, ()>: call(this: *const Self, __lhs: string_view, __rhs: *const pair<string_view, i32>) -> __eager_compare_result = Self::call_4::<i8, CharTraitsI8>);
 #[cfg(feature = "testing")]
-rt::forward!(LazySynthThreeWayComparatorU16 as Call<*const vector<u16, allocator<u16>>, vector<u16, allocator<u16>>, Global<Module>, ()>: call(this: *const Self, __lhs: *const vector<u16, allocator<u16>>, __rhs: *const PairU16Const) -> __eager_compare_result = Self::call_u16);
+rt::forward!(LazySynthThreeWayComparatorU16 as tree::Call<*const vector<u16, allocator<u16>>, vector<u16, allocator<u16>>, Global<Module>, ()>: call(this: *const Self, __lhs: *const vector<u16, allocator<u16>>, __rhs: *const PairU16Const) -> __eager_compare_result = Self::call_u16);
 
 #[inline]
 pub unsafe fn swap<_Key: Copy, T: Copy>(
     __x: *mut __map_value_compare<_Key, pair<_Key, T>, less<_Key>>,
     __y: *mut __map_value_compare<_Key, pair<_Key, T>, less<_Key>>,
 ) {
-    __map_value_compare::<_Key, pair<_Key, T>, less<_Key>>::swap(__x, __y);
+    __map_value_compare::swap(__x, __y);
 }
 
 #[repr(C)]
@@ -6379,7 +6427,7 @@ pub type MapIteratorHeadAndTailVoid =
 
 impl<T: Copy, U: Copy, V: Copy> __map_iterator<__tree_iterator<__value_type<T, U>, *mut V>> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __i: __tree_iterator::<__value_type<T, U>, *mut V>::new() } }
+    pub unsafe fn new() -> Self { Self { __i: __tree_iterator::new() } }
 
     #[inline]
     pub unsafe fn from___value_type(__i: __tree_iterator<__value_type<T, U>, *mut V>) -> Self { Self { __i } }
@@ -6404,7 +6452,7 @@ impl<T: Copy, U: Copy, V: Copy> __map_iterator<__tree_iterator<__value_type<T, U
 
     #[inline]
     pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        __tree_iterator::<__value_type<T, U>, *mut V>::inc(&raw mut (*this).__i);
+        __tree_iterator::inc(&raw mut (*this).__i);
         this
     }
 
@@ -6417,7 +6465,7 @@ impl<T: Copy, U: Copy, V: Copy> __map_iterator<__tree_iterator<__value_type<T, U
 
     #[inline]
     pub unsafe fn dec(this: *mut Self) -> *mut Self {
-        __tree_iterator::<__value_type<T, U>, *mut V>::dec(&raw mut (*this).__i);
+        __tree_iterator::dec(&raw mut (*this).__i);
         this
     }
 }
@@ -6438,7 +6486,7 @@ pub unsafe fn eq<T: Copy, U: Copy, V: Copy>(
     __x: __map_iterator<__tree_iterator<__value_type<T, U>, *mut V>>,
     __y: __map_iterator<__tree_iterator<__value_type<T, U>, *mut V>>,
 ) -> bool {
-    tree::eq::<__value_type<T, U>, V>(__x.__i, __y.__i)
+    tree::eq(__x.__i, __y.__i)
 }
 
 #[inline]
@@ -6446,7 +6494,7 @@ pub unsafe fn ne<T: Copy, U: Copy, V: Copy>(
     __x: __map_iterator<__tree_iterator<__value_type<T, U>, *mut V>>,
     __y: __map_iterator<__tree_iterator<__value_type<T, U>, *mut V>>,
 ) -> bool {
-    tree::ne::<__value_type<T, U>, V>(__x.__i, __y.__i)
+    tree::ne(__x.__i, __y.__i)
 }
 
 impl<T: Copy, U: Copy, V: Copy> small_map::New for __map_iterator<__tree_iterator<__value_type<T, U>, *mut V>> {
@@ -6516,7 +6564,7 @@ impl<T: Copy, U: Copy, V: Copy> EqString<__tree_iterator<__value_type<T, U>, *mu
     unsafe fn eq(__x: Self, __y: Self) -> bool { eq::<T, U, V>(__x, __y) }
 }
 
-impl<T: Copy, U: Copy, V: Copy> NeWithX<__tree_iterator<__value_type<T, U>, *mut V>>
+impl<T: Copy, U: Copy, V: Copy> NeWithValue<__tree_iterator<__value_type<T, U>, *mut V>>
     for __map_iterator<__tree_iterator<__value_type<T, U>, *mut V>>
 {
     #[inline(always)]
@@ -6773,7 +6821,7 @@ pub type MapConstIteratorOpIndex =
 
 impl<T: Copy, U: Copy, V: Copy> __map_const_iterator<__tree_const_iterator<__value_type<T, U>, *mut V>> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __i: __tree_const_iterator::<__value_type<T, U>, *mut V>::new() } }
+    pub unsafe fn new() -> Self { Self { __i: __tree_const_iterator::new() } }
 
     #[inline]
     pub unsafe fn from___value_type(__i: __tree_const_iterator<__value_type<T, U>, *mut V>) -> Self { Self { __i } }
@@ -6782,7 +6830,7 @@ impl<T: Copy, U: Copy, V: Copy> __map_const_iterator<__tree_const_iterator<__val
     pub unsafe fn from___value_type_tree_iterator(
         __i: __map_iterator<__tree_iterator<__value_type<T, U>, *mut V>>,
     ) -> Self {
-        Self { __i: __tree_const_iterator::<__value_type<T, U>, *mut V>::from___tree_iterator(__i.__i) }
+        Self { __i: __tree_const_iterator::from___tree_iterator(__i.__i) }
     }
 
     #[inline]
@@ -6805,7 +6853,7 @@ impl<T: Copy, U: Copy, V: Copy> __map_const_iterator<__tree_const_iterator<__val
 
     #[inline]
     pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        __tree_const_iterator::<__value_type<T, U>, *mut V>::inc(&raw mut (*this).__i);
+        __tree_const_iterator::inc(&raw mut (*this).__i);
         this
     }
 
@@ -6818,7 +6866,7 @@ impl<T: Copy, U: Copy, V: Copy> __map_const_iterator<__tree_const_iterator<__val
 
     #[inline]
     pub unsafe fn dec(this: *mut Self) -> *mut Self {
-        __tree_const_iterator::<__value_type<T, U>, *mut V>::dec(&raw mut (*this).__i);
+        __tree_const_iterator::dec(&raw mut (*this).__i);
         this
     }
 
@@ -6835,7 +6883,7 @@ pub unsafe fn eq_tree_const_iterator<T: Copy, U: Copy, V: Copy>(
     __x: __map_const_iterator<__tree_const_iterator<__value_type<T, U>, *mut V>>,
     __y: __map_const_iterator<__tree_const_iterator<__value_type<T, U>, *mut V>>,
 ) -> bool {
-    tree::eq_tree_const_iterator::<__value_type<T, U>, V>(__x.__i, __y.__i)
+    tree::eq_tree_const_iterator(__x.__i, __y.__i)
 }
 
 #[inline]
@@ -6843,7 +6891,7 @@ pub unsafe fn ne_tree_const_iterator<T: Copy, U: Copy, V: Copy>(
     __x: __map_const_iterator<__tree_const_iterator<__value_type<T, U>, *mut V>>,
     __y: __map_const_iterator<__tree_const_iterator<__value_type<T, U>, *mut V>>,
 ) -> bool {
-    tree::ne_tree_const_iterator::<__value_type<T, U>, V>(__x.__i, __y.__i)
+    tree::ne_tree_const_iterator(__x.__i, __y.__i)
 }
 
 impl<T: Copy, U: Copy, V: Copy> v8_maybe::New
@@ -6894,11 +6942,18 @@ impl<T: Copy, U: Copy, V: Copy> EqString<__tree_const_iterator<__value_type<T, U
     unsafe fn eq(__x: Self, __y: Self) -> bool { eq_tree_const_iterator::<T, U, V>(__x, __y) }
 }
 
+impl<T: Copy, U: Copy, V: Copy> NeWithValue<__tree_const_iterator<__value_type<T, U>, *mut V>>
+    for __map_const_iterator<__tree_const_iterator<__value_type<T, U>, *mut V>>
+{
+    #[inline(always)]
+    unsafe fn ne(__x: Self, __y: Self) -> bool { ne_tree_const_iterator::<T, U, V>(__x, __y) }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct map<_Key, _Tp, _Compare, _Allocator> {
     pub __tree: __tree<__value_type<_Key, _Tp>, __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>, _Allocator>,
-    pub _of: std::marker::PhantomData<(_Key, _Tp, _Compare, _Allocator)>,
+    pub _of: PhantomData<(_Key, _Tp, _Compare, _Allocator)>,
 }
 
 #[cfg(feature = "benchmarks")]
@@ -6936,7 +6991,7 @@ pub struct MapPairZoneAllocator<_Key, _Tp, _Compare, T> {
         ZoneAllocator<pair<_Key, _Tp>>,
         ZoneAllocator<T>,
     >,
-    pub _of: std::marker::PhantomData<(_Key, _Tp, _Compare, T)>,
+    pub _of: PhantomData<(_Key, _Tp, _Compare, T)>,
 }
 
 #[cfg(feature = "v8")]
@@ -7761,7 +7816,7 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy, _Allocator: Copy> map<_Key, _Tp, _Co
     pub unsafe fn construct(this: *mut Self) {
         __tree::<__value_type<_Key, _Tp>, __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>, _Allocator>::construct(
             &raw mut (*this).__tree,
-            __map_value_compare::<_Key, pair<_Key, _Tp>, _Compare>::from_c(rt::zeroed::<_Compare>()),
+            __map_value_compare::<_Key, pair<_Key, _Tp>, _Compare>::from_value(rt::zeroed::<_Compare>()),
         );
     }
 
@@ -7782,14 +7837,8 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy, _Allocator: Copy> map<_Key, _Tp, _Co
     ) -> __map_iterator<
         __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     > {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-            _Allocator,
-        >::begin_mut::<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(
-            &raw mut (*this).__tree
+        __map_iterator::from___value_type(__tree::begin_mut::<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(
+            &raw mut (*this).__tree,
         ))
     }
 
@@ -7799,14 +7848,29 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy, _Allocator: Copy> map<_Key, _Tp, _Co
     ) -> __map_iterator<
         __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     > {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree::<
+        __map_iterator::from___value_type(__tree::end_mut::<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(
+            &raw mut (*this).__tree,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn find_mut(
+        this: *mut Self,
+        __k: *const _Key,
+    ) -> __map_iterator<
+        __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+    >
+    where
+        __tree<__value_type<_Key, _Tp>, __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>, _Allocator>:
+            FindEqual<_Key, (), ()>,
+    {
+        __map_iterator::from___value_type(__tree::<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
             _Allocator,
-        >::end_mut::<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(
-            &raw mut (*this).__tree
+        >::find_mut::<_Key, __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>, (), ()>(
+            &raw mut (*this).__tree,
+            __k,
         ))
     }
 }
@@ -7815,102 +7879,130 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy, _Allocator: Copy> map<_Key, _Tp, _Co
 impl<_Key: Copy, _Tp: Copy, _Compare: Copy, T: Copy> MapPairZoneAllocator<_Key, _Tp, _Compare, T> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, __comp: _Compare, __a: ZoneAllocator<pair<_Key, _Tp>>) {
-        __tree_2::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<T>,
-        >::construct_with_a(
+        __tree_2::construct_with_value(
             &raw mut (*this).__tree,
-            __map_value_compare::<_Key, pair<_Key, _Tp>, _Compare>::from_c(__comp),
+            __map_value_compare::<_Key, pair<_Key, _Tp>, _Compare>::from_value(__comp),
             __a,
         );
     }
 
     #[inline]
     pub unsafe fn begin_mut(this: *mut Self) -> __map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>> {
-        __map_iterator::<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>::from___value_type(__tree_2::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<T>,
-        >::begin_mut::<T>(
-            &raw mut (*this).__tree
-        ))
+        __map_iterator::from___value_type(__tree_2::begin_mut::<T>(&raw mut (*this).__tree))
     }
 
     #[inline]
     pub unsafe fn begin(
         this: *const Self,
     ) -> __map_const_iterator<__tree_const_iterator<__value_type<_Key, _Tp>, *mut T>> {
-        __map_const_iterator::<__tree_const_iterator<__value_type<_Key, _Tp>, *mut T>>::from___value_type(__tree_2::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<T>,
-        >::begin(
-            &raw const (*this).__tree,
-        ))
+        __map_const_iterator::from___value_type(__tree_2::begin(&raw const (*this).__tree))
     }
 
     #[inline]
     pub unsafe fn end_mut(this: *mut Self) -> __map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>> {
-        __map_iterator::<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>::from___value_type(__tree_2::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<T>,
-        >::end_mut::<T>(
-            &raw mut (*this).__tree
-        ))
+        __map_iterator::from___value_type(__tree_2::end_mut::<T>(&raw mut (*this).__tree))
     }
 
     #[inline]
     pub unsafe fn end(
         this: *const Self,
     ) -> __map_const_iterator<__tree_const_iterator<__value_type<_Key, _Tp>, *mut T>> {
-        __map_const_iterator::<__tree_const_iterator<__value_type<_Key, _Tp>, *mut T>>::from___value_type(__tree_2::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<T>,
-        >::end(
-            &raw const (*this).__tree,
-        ))
+        __map_const_iterator::from___value_type(__tree_2::end(&raw const (*this).__tree))
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        __tree_2::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<T>,
-        >::size(&raw const (*this).__tree)
-    }
+    pub unsafe fn size(this: *const Self) -> usize { __tree_2::size(&raw const (*this).__tree) }
 
     #[inline]
-    pub unsafe fn emplace<U: Copy, V: Copy, _Args0: Copy, _Args1: Copy>(
+    pub unsafe fn emplace<_Args0: Copy, _Args1: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
         this: *mut Self,
         __args: U,
         __args_2: V,
     ) -> pair<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>
     where
+        unique_ptr_2<T, __tree_node_destructor<ZoneAllocator<T>>>: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithArg1<
+                _Key,
+                U,
+                V,
+                _Tp,
+                T,
+                U,
+                V,
+                pair<__tree_iterator<__value_type<_Key, _Tp>, *mut T>, bool>,
+                _Args0,
+                _Args1,
+            >,
         __tree_2<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
             ZoneAllocator<pair<_Key, _Tp>>,
             ZoneAllocator<T>,
-        >: EmplaceUniqueMut<U, V, _Key, _Tp, T, _Args0, _Args1>,
+        >: FindEqualAstRawString<_Key, W, X>
+            + ConstructNodeAstRawString<U, V, T, _Args0, _Args1>
+            + FindEqualAstRawString<pair<_Key, _Tp>, (), ()>,
+        T: GetValue<pair<_Key, _Tp>>,
     {
-        pair::<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>::from_pair::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut T>,
-        >(<__tree_2<
+        pair::<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>::from_pair(__tree_2::<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
             ZoneAllocator<pair<_Key, _Tp>>,
             ZoneAllocator<T>,
-        > as EmplaceUniqueMut<U, V, _Key, _Tp, T, _Args0, _Args1>>::__emplace_unique(
+        >::__emplace_unique_2::<
+            _Args0,
+            _Args1,
+            U,
+            V,
+            W,
+            X,
+        >(
+            &raw mut (*this).__tree,
+            __args,
+            __args_2,
+        ))
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn emplace_2<_Args0: Copy, _Args1: Copy, U: Copy, V: Copy>(
+        this: *mut Self,
+        __args: *mut U,
+        __args_2: *mut V,
+    ) -> pair<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>
+    where
+        unique_ptr_2<T, __tree_node_destructor<ZoneAllocator<T>>>: rt::Destroy,
+        __priority_tag_0: TryKeyExtractionImplWithWithoutKeyU32<
+                _Key,
+                U,
+                V,
+                _Tp,
+                T,
+                U,
+                V,
+                pair<__tree_iterator<__value_type<_Key, _Tp>, *mut T>, bool>,
+                _Args0,
+                _Args1,
+            >,
+        __tree_2<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            ZoneAllocator<T>,
+        >: FindEqualAstRawString<_Key, (), ()> + FindEqualAstRawString<pair<_Key, _Tp>, (), ()>,
+        T: ConstructWithNaWrapperTypeInfo<*mut ZoneAllocator<T>, U, V, ZoneAllocator<T>, _Args0, _Args1>
+            + GetValue<pair<_Key, _Tp>>,
+    {
+        pair::<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>::from_pair(__tree_2::<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            ZoneAllocator<T>,
+        >::__emplace_unique_3::<
+            _Args0,
+            _Args1,
+            U,
+            V,
+        >(
             &raw mut (*this).__tree,
             __args,
             __args_2,
@@ -7918,62 +8010,88 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy, T: Copy> MapPairZoneAllocator<_Key, 
     }
 
     #[inline]
-    pub unsafe fn insert_pair(
-        this: *mut Self,
-        __v: *mut pair<_Key, _Tp>,
-    ) -> pair<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>
-    where
-        __tree_2<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<T>,
-        >: EmplaceUnique<_Key, _Tp, T>,
-    {
-        pair::<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>::from_pair::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut T>,
-        >(<__tree_2<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<T>,
-        > as EmplaceUnique<_Key, _Tp, T>>::__emplace_unique(&raw mut (*this).__tree, __v))
-    }
-
-    #[inline]
-    pub unsafe fn try_emplace<_Args0: Copy>(
+    pub unsafe fn try_emplace<_Args0: Copy, U: Copy, V: Copy>(
         this: *mut Self,
         __k: *const _Key,
         __args: *mut _Args0,
     ) -> pair<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>
     where
+        unique_ptr_2<T, __tree_node_destructor<ZoneAllocator<T>>>: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithPc<
+                _Key,
+                *const piecewise_construct_t,
+                tuple_1<*const _Key>,
+                *mut tuple_1_2<*mut _Args0>,
+                _Tp,
+                T,
+                *const piecewise_construct_t,
+                *mut tuple_1<*const _Key>,
+                *mut tuple_1_2<*mut _Args0>,
+                pair<__tree_iterator<__value_type<_Key, _Tp>, *mut T>, bool>,
+                tuple_1_2<*mut _Args0>,
+            >,
         __tree_2<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
             ZoneAllocator<pair<_Key, _Tp>>,
             ZoneAllocator<T>,
-        >: EmplaceUniquePiecewiseConstructTCapture<_Key, _Args0, _Tp, T, tuple_1<*const _Key>, tuple_1_2<*mut _Args0>>,
+        >: FindEqualAstRawString<_Key, U, V>
+            + ConstructNodePiecewiseConstructTF64<tuple_1<*const _Key>, tuple_1_2<*mut _Args0>, T>
+            + FindEqualAstRawString<pair<_Key, _Tp>, (), ()>,
+        T: GetValue<pair<_Key, _Tp>>,
     {
-        pair::<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>::from_pair::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut T>,
-        >(<__tree_2<
+        pair::<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>::from_pair(
+            __tree_2::<
+                __value_type<_Key, _Tp>,
+                __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+                ZoneAllocator<pair<_Key, _Tp>>,
+                ZoneAllocator<T>,
+            >::__emplace_unique_piecewise_construct_t::<tuple_1<*const _Key>, tuple_1_2<*mut _Args0>, U, V>(
+                &raw mut (*this).__tree,
+                PIECEWISE_CONSTRUCT_STATIC.p(),
+                &mut forward_as_tuple_with_arg::<_, tuple_1<*const _Key>>(__k),
+                &mut forward_as_tuple_2::<_Args0, _, tuple_1_2<*mut _Args0>>(__args),
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn erase_value<U: Copy, V: Copy>(this: *mut Self, __k: *const _Key) -> usize
+    where
+        __tree_2<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
             ZoneAllocator<pair<_Key, _Tp>>,
             ZoneAllocator<T>,
-        > as EmplaceUniquePiecewiseConstructTCapture<
-            _Key,
-            _Args0,
-            _Tp,
-            T,
-            tuple_1<*const _Key>,
-            tuple_1_2<*mut _Args0>,
-        >>::__emplace_unique(
-            &raw mut (*this).__tree,
-            PIECEWISE_CONSTRUCT_STATIC.p(),
-            &mut forward_as_tuple_9::<*const _Key, tuple_1<*const _Key>>(__k),
-            &mut forward_as_tuple_move::<*mut _Args0, tuple_1_2<*mut _Args0>, _Args0>(__args),
-        ))
+        >: FindEqualAstRawString<_Key, U, V>,
+    {
+        __tree_2::<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            ZoneAllocator<T>,
+        >::__erase_unique::<_Key, U, V>(&raw mut (*this).__tree, __k)
+    }
+
+    #[inline]
+    pub unsafe fn find_mut(
+        this: *mut Self,
+        __k: *const _Key,
+    ) -> __map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>
+    where
+        __tree_2<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            ZoneAllocator<T>,
+        >: FindEqualAstRawString<_Key, (), ()>,
+    {
+        __map_iterator::from___value_type(__tree_2::<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            ZoneAllocator<T>,
+        >::find_mut::<_Key, (), ()>(&raw mut (*this).__tree, __k))
     }
 
     #[inline]
@@ -7987,48 +8105,14 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy, T: Copy> MapPairZoneAllocator<_Key, 
             __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
             ZoneAllocator<pair<_Key, _Tp>>,
             ZoneAllocator<T>,
-        >: FindEqualI32<_Key, U, V>,
+        >: FindEqualAstRawString<_Key, U, V>,
     {
-        __map_const_iterator::<__tree_const_iterator<__value_type<_Key, _Tp>, *mut T>>::from___value_type(__tree_2::<
+        __map_const_iterator::from___value_type(__tree_2::<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
             ZoneAllocator<pair<_Key, _Tp>>,
             ZoneAllocator<T>,
-        >::find::<
-            _Key,
-            U,
-            V,
-        >(
-            &raw const (*this).__tree,
-            __k,
-        ))
-    }
-
-    pub unsafe fn index_copy(this: *mut Self, __k: *const _Key) -> *mut _Tp
-    where
-        T: GetValue<pair<_Key, _Tp>>,
-        __tree_2<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<T>,
-        >: EmplaceUniquePiecewiseConstructT<_Key, _Tp, T, tuple_1<*const _Key>>,
-    {
-        &raw mut (*__tree_iterator::<__value_type<_Key, _Tp>, *mut T>::arrow(
-            &<__tree_2<
-                __value_type<_Key, _Tp>,
-                __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-                ZoneAllocator<pair<_Key, _Tp>>,
-                ZoneAllocator<T>,
-            > as EmplaceUniquePiecewiseConstructT<_Key, _Tp, T, tuple_1<*const _Key>>>::__emplace_unique(
-                &raw mut (*this).__tree,
-                PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_9::<*const _Key, tuple_1<*const _Key>>(__k),
-                &mut forward_as_tuple(),
-            )
-            .first,
-        ))
-        .second
+        >::find::<_Key, U, V>(&raw const (*this).__tree, __k))
     }
 
     pub unsafe fn at(this: *const Self, __k: *const _Key) -> *const _Tp
@@ -8038,45 +8122,96 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy, T: Copy> MapPairZoneAllocator<_Key, 
             __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
             ZoneAllocator<pair<_Key, _Tp>>,
             ZoneAllocator<T>,
-        >: FindEqualI32<_Key, (), ()>,
+        >: FindEqualAstRawString<_Key, (), ()>,
         T: GetValue<pair<_Key, _Tp>>,
     {
-        let __child = <__tree_2<
+        let __child = __tree_2::<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
             ZoneAllocator<pair<_Key, _Tp>>,
             ZoneAllocator<T>,
-        > as FindEqualI32<_Key, (), ()>>::__find_equal(&raw const (*this).__tree, __k)
+        >::__find_equal::<_Key, (), ()>(&raw const (*this).__tree, __k)
         .second;
         if (*__child).is_null() {
             __throw_out_of_range_2(c"map::at:  key not found".as_ptr());
         }
-        &raw const (*<T as GetValue<pair<_Key, _Tp>>>::__get_value(__static_fancy_pointer_cast::<__tree_node_base, T>(
-            *__child,
-        )))
-        .second
+        &raw const (*<T as GetValue<pair<_Key, _Tp>>>::__get_value(__static_fancy_pointer_cast::<_, T>(*__child)))
+            .second
     }
 }
 
 impl<_Tp: Copy, _Compare: Copy> map<string, _Tp, _Compare, allocator<pair<string, _Tp>>> {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, __m: *const Self)
+    pub unsafe fn construct_copy<T: Copy>(this: *mut Self, __m: *const Self)
     where
         __tree<
             __value_type<string, _Tp>,
             __map_value_compare<string, pair<string, _Tp>, _Compare>,
             allocator<pair<string, _Tp>>,
-        >: CopyConstructTreeType<__value_type<string, _Tp>, pair<string, _Tp>>,
+        >: ConstructFromTree<__tree_node<__value_type<string, _Tp>, pair<string, _Tp>>, *const pair<string, _Tp>, T>
+            + ConstructNode<*const pair<string, _Tp>, T, *const pair<string, _Tp>>,
     {
         __tree::<
             __value_type<string, _Tp>,
             __map_value_compare<string, pair<string, _Tp>, _Compare>,
             allocator<pair<string, _Tp>>,
-        >::construct_copy(&raw mut (*this).__tree, &raw const (*__m).__tree);
+        >::construct_copy_2::<*const pair<string, _Tp>, T>(&raw mut (*this).__tree, &raw const (*__m).__tree);
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert_pair_str<T: Copy, U: Copy>(
+        this: *mut Self,
+        __p: *mut pair<*const i8, T>,
+    ) -> pair<
+        __map_iterator<
+            __tree_iterator<__value_type<string, _Tp>, *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>,
+        >,
+        bool,
+    >
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+            __tree_node_destructor<allocator<__tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_0: TryKeyExtractionImplWithWithoutKey<
+                pair<*const i8, T>,
+                __value_type<string, _Tp>,
+                pair<string, _Tp>,
+                pair<
+                    __tree_iterator<
+                        __value_type<string, _Tp>,
+                        *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+                    >,
+                    bool,
+                >,
+                pair<*const i8, T>,
+            >,
+        __tree<
+            __value_type<string, _Tp>,
+            __map_value_compare<string, pair<string, _Tp>, _Compare>,
+            allocator<pair<string, _Tp>>,
+        >: FindEqual<string, (), ()>
+            + ConstructNodeStr<T, _Tp, pair<*const i8, T>>
+            + FindEqual<pair<string, _Tp>, U, ()>,
+    {
+        pair::<
+            __map_iterator<
+                __tree_iterator<
+                    __value_type<string, _Tp>,
+                    *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+                >,
+            >,
+            bool,
+        >::from_pair(__tree::<
+            __value_type<string, _Tp>,
+            __map_value_compare<string, pair<string, _Tp>, _Compare>,
+            allocator<pair<string, _Tp>>,
+        >::__emplace_unique_str::<T, U>(&raw mut (*this).__tree, __p))
     }
 
     #[inline]
-    pub unsafe fn find_mut_less<_K2: Copy, T: Copy>(
+    pub unsafe fn find_mut_less<_K2: Copy>(
         this: *mut Self,
         __k: *const _K2,
     ) -> __map_iterator<
@@ -8087,18 +8222,18 @@ impl<_Tp: Copy, _Compare: Copy> map<string, _Tp, _Compare, allocator<pair<string
             __value_type<string, _Tp>,
             __map_value_compare<string, pair<string, _Tp>, _Compare>,
             allocator<pair<string, _Tp>>,
-        >: FindEqualI32Pair<_K2, T, ()>,
+        >: FindEqual<_K2, (), ()>,
     {
-        __map_iterator::<
-            __tree_iterator<__value_type<string, _Tp>, *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>,
-        >::from___value_type(__tree::<
+        __map_iterator::from___value_type(__tree::<
             __value_type<string, _Tp>,
             __map_value_compare<string, pair<string, _Tp>, _Compare>,
             allocator<pair<string, _Tp>>,
-        >::find_mut::<_K2, __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>, T, ()>(
-            &raw mut (*this).__tree,
-            __k,
-        ))
+        >::find_mut::<
+            _K2,
+            __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+            (),
+            (),
+        >(&raw mut (*this).__tree, __k))
     }
 
     #[inline]
@@ -8116,14 +8251,9 @@ impl<_Tp: Copy, _Compare: Copy> map<string, _Tp, _Compare, allocator<pair<string
             __value_type<string, _Tp>,
             __map_value_compare<string, pair<string, _Tp>, _Compare>,
             allocator<pair<string, _Tp>>,
-        >: FindEqual<_K2>,
+        >: FindEqual<_K2, (), ()>,
     {
-        __map_const_iterator::<
-            __tree_const_iterator<
-                __value_type<string, _Tp>,
-                *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
-            >,
-        >::from___value_type(__tree::<
+        __map_const_iterator::from___value_type(__tree::<
             __value_type<string, _Tp>,
             __map_value_compare<string, pair<string, _Tp>, _Compare>,
             allocator<pair<string, _Tp>>,
@@ -8135,19 +8265,33 @@ impl<_Tp: Copy, _Compare: Copy> map<string, _Tp, _Compare, allocator<pair<string
 
 impl<_Key: Copy> map<_Key, _Key, less<_Key>, allocator<pair<_Key, _Key>>> {
     #[inline]
-    pub unsafe fn construct_copy_map(this: *mut Self, __m: *const Self)
+    pub unsafe fn construct_copy_map<T: Copy>(this: *mut Self, __m: *const Self)
     where
         __tree<
             __value_type<_Key, _Key>,
             __map_value_compare<_Key, pair<_Key, _Key>, less<_Key>>,
             allocator<pair<_Key, _Key>>,
-        >: CopyConstructTreeU16<__value_type<_Key, _Key>, pair<_Key, _Key>>,
+        >: ConstructFromTree<
+                __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
+                T,
+                unique_ptr_2<
+                    __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
+                    __tree_node_destructor<allocator<__tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>>,
+                >,
+            > + ConstructNode<
+                T,
+                unique_ptr_2<
+                    __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
+                    __tree_node_destructor<allocator<__tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>>,
+                >,
+                *const pair<_Key, _Key>,
+            >,
     {
         __tree::<
             __value_type<_Key, _Key>,
             __map_value_compare<_Key, pair<_Key, _Key>, less<_Key>>,
             allocator<pair<_Key, _Key>>,
-        >::construct_copy_tree(&raw mut (*this).__tree, &raw const (*__m).__tree);
+        >::construct_copy::<T>(&raw mut (*this).__tree, &raw const (*__m).__tree);
     }
 
     #[inline]
@@ -8156,15 +8300,9 @@ impl<_Key: Copy> map<_Key, _Key, less<_Key>, allocator<pair<_Key, _Key>>> {
     ) -> __map_iterator<
         __tree_iterator<__value_type<_Key, _Key>, *mut __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>,
     > {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Key>, *mut __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Key>,
-            __map_value_compare<_Key, pair<_Key, _Key>, less<_Key>>,
-            allocator<pair<_Key, _Key>>,
-        >::begin_mut::<__tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>(
-            &raw mut (*this).__tree
-        ))
+        __map_iterator::from___value_type(
+            __tree::begin_mut::<__tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>(&raw mut (*this).__tree),
+        )
     }
 
     #[inline]
@@ -8173,18 +8311,9 @@ impl<_Key: Copy> map<_Key, _Key, less<_Key>, allocator<pair<_Key, _Key>>> {
     ) -> __map_const_iterator<
         __tree_const_iterator<__value_type<_Key, _Key>, *mut __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>,
     > {
-        __map_const_iterator::<
-            __tree_const_iterator<
-                __value_type<_Key, _Key>,
-                *mut __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
-            >,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Key>,
-            __map_value_compare<_Key, pair<_Key, _Key>, less<_Key>>,
-            allocator<pair<_Key, _Key>>,
-        >::begin::<__tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>(
-            &raw const (*this).__tree
-        ))
+        __map_const_iterator::from___value_type(__tree::begin::<
+            __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
+        >(&raw const (*this).__tree))
     }
 
     #[inline]
@@ -8193,14 +8322,8 @@ impl<_Key: Copy> map<_Key, _Key, less<_Key>, allocator<pair<_Key, _Key>>> {
     ) -> __map_iterator<
         __tree_iterator<__value_type<_Key, _Key>, *mut __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>,
     > {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Key>, *mut __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Key>,
-            __map_value_compare<_Key, pair<_Key, _Key>, less<_Key>>,
-            allocator<pair<_Key, _Key>>,
-        >::end_mut::<__tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>(
-            &raw mut (*this).__tree
+        __map_iterator::from___value_type(__tree::end_mut::<__tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>(
+            &raw mut (*this).__tree,
         ))
     }
 
@@ -8210,14 +8333,8 @@ impl<_Key: Copy> map<_Key, _Key, less<_Key>, allocator<pair<_Key, _Key>>> {
     ) -> __map_iterator<
         __tree_iterator<__value_type<_Key, _Key>, *mut __tree_node<__value_type<_Key, _Key>, pair<_Key, _Key>>>,
     > {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Key>, *mut __tree_node<__value_type<_Key, _Key>, pair<_Key, _Key>>>,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Key>,
-            __map_value_compare<_Key, pair<_Key, _Key>, less<_Key>>,
-            allocator<pair<_Key, _Key>>,
-        >::end_mut::<__tree_node<__value_type<_Key, _Key>, pair<_Key, _Key>>>(
-            &raw mut (*this).__tree
+        __map_iterator::from___value_type(__tree::end_mut::<__tree_node<__value_type<_Key, _Key>, pair<_Key, _Key>>>(
+            &raw mut (*this).__tree,
         ))
     }
 
@@ -8227,18 +8344,9 @@ impl<_Key: Copy> map<_Key, _Key, less<_Key>, allocator<pair<_Key, _Key>>> {
     ) -> __map_const_iterator<
         __tree_const_iterator<__value_type<_Key, _Key>, *mut __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>,
     > {
-        __map_const_iterator::<
-            __tree_const_iterator<
-                __value_type<_Key, _Key>,
-                *mut __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
-            >,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Key>,
-            __map_value_compare<_Key, pair<_Key, _Key>, less<_Key>>,
-            allocator<pair<_Key, _Key>>,
-        >::end::<__tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>(
-            &raw const (*this).__tree
-        ))
+        __map_const_iterator::from___value_type(
+            __tree::end::<__tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>(&raw const (*this).__tree),
+        )
     }
 
     #[inline]
@@ -8253,14 +8361,9 @@ impl<_Key: Copy> map<_Key, _Key, less<_Key>, allocator<pair<_Key, _Key>>> {
             __value_type<_Key, _Key>,
             __map_value_compare<_Key, pair<_Key, _Key>, less<_Key>>,
             allocator<pair<_Key, _Key>>,
-        >: FindEqual<_Key>,
+        >: FindEqual<_Key, (), ()>,
     {
-        __map_const_iterator::<
-            __tree_const_iterator<
-                __value_type<_Key, _Key>,
-                *mut __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
-            >,
-        >::from___value_type(__tree::<
+        __map_const_iterator::from___value_type(__tree::<
             __value_type<_Key, _Key>,
             __map_value_compare<_Key, pair<_Key, _Key>, less<_Key>>,
             allocator<pair<_Key, _Key>>,
@@ -8269,26 +8372,62 @@ impl<_Key: Copy> map<_Key, _Key, less<_Key>, allocator<pair<_Key, _Key>>> {
         ))
     }
 
-    pub unsafe fn index_copy(this: *mut Self, __k: *const _Key) -> *mut _Key
+    #[cfg(feature = "v8")]
+    pub unsafe fn index_copy_2(this: *mut Self, __k: *const _Key) -> *mut _Key
     where
+        unique_ptr_2<
+            __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
+            __tree_node_destructor<allocator<__tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithPc<
+                _Key,
+                piecewise_construct_t,
+                tuple_1<*const _Key>,
+                tuple_0,
+                _Key,
+                __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
+                piecewise_construct_t,
+                tuple_1<*const _Key>,
+                tuple_0,
+                pair<
+                    __tree_iterator<
+                        __value_type<_Key, _Key>,
+                        *mut __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
+                    >,
+                    bool,
+                >,
+                tuple_0,
+            >,
         __tree<
             __value_type<_Key, _Key>,
             __map_value_compare<_Key, pair<_Key, _Key>, less<_Key>>,
             allocator<pair<_Key, _Key>>,
-        >: EmplaceUniquePiecewiseConstructT_4<_Key, tuple_1<*const _Key>>,
+        >: FindEqual<_Key, (), ()> + FindEqual<pair<_Key, _Key>, (), ()>,
+        *mut __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>: ConstructAtI32PiecewiseConstructT<
+                allocator<__tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>,
+                piecewise_construct_t,
+                tuple_1<*const _Key>,
+                tuple_0,
+                *mut allocator<__tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>,
+                *const piecewise_construct_t,
+                tuple_1<*const _Key>,
+                tuple_0,
+                (),
+                0,
+            >,
     {
-        &raw mut (*__tree_iterator::<
-            __value_type<_Key, _Key>,
-            *mut __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
-        >::arrow(
-            &<__tree<
+        &raw mut (*__tree_iterator::arrow(
+            &__tree::<
                 __value_type<_Key, _Key>,
                 __map_value_compare<_Key, pair<_Key, _Key>, less<_Key>>,
                 allocator<pair<_Key, _Key>>,
-            > as EmplaceUniquePiecewiseConstructT_4<_Key, tuple_1<*const _Key>>>::__emplace_unique(
+            >::__emplace_unique_tuple_tuple_2::<
+                tuple_1<*const _Key>,
+                __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
+            >(
                 &raw mut (*this).__tree,
                 PIECEWISE_CONSTRUCT,
-                &mut forward_as_tuple_9::<*const _Key, tuple_1<*const _Key>>(__k),
+                &mut forward_as_tuple_with_arg::<_, tuple_1<*const _Key>>(__k),
                 forward_as_tuple(),
             )
             .first,
@@ -8296,26 +8435,62 @@ impl<_Key: Copy> map<_Key, _Key, less<_Key>, allocator<pair<_Key, _Key>>> {
         .second
     }
 
-    pub unsafe fn index_2(this: *mut Self, __k: *mut _Key) -> *mut _Key
+    #[cfg(feature = "v8")]
+    pub unsafe fn index_3(this: *mut Self, __k: *mut _Key) -> *mut _Key
     where
+        unique_ptr_2<
+            __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
+            __tree_node_destructor<allocator<__tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithPc<
+                _Key,
+                piecewise_construct_t,
+                tuple_1_2<*mut _Key>,
+                tuple_0,
+                _Key,
+                __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
+                piecewise_construct_t,
+                tuple_1_2<*mut _Key>,
+                tuple_0,
+                pair<
+                    __tree_iterator<
+                        __value_type<_Key, _Key>,
+                        *mut __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
+                    >,
+                    bool,
+                >,
+                tuple_0,
+            >,
         __tree<
             __value_type<_Key, _Key>,
             __map_value_compare<_Key, pair<_Key, _Key>, less<_Key>>,
             allocator<pair<_Key, _Key>>,
-        >: EmplaceUniquePiecewiseConstructTMove_2<_Key, tuple_1_2<*mut _Key>>,
+        >: FindEqual<_Key, (), ()> + FindEqual<pair<_Key, _Key>, (), ()>,
+        *mut __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>: ConstructAtI32PiecewiseConstructT<
+                allocator<__tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>,
+                piecewise_construct_t,
+                tuple_1_2<*mut _Key>,
+                tuple_0,
+                *mut allocator<__tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>>,
+                *const piecewise_construct_t,
+                tuple_1_2<*mut _Key>,
+                tuple_0,
+                (),
+                0,
+            >,
     {
-        &raw mut (*__tree_iterator::<
-            __value_type<_Key, _Key>,
-            *mut __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
-        >::arrow(
-            &<__tree<
+        &raw mut (*__tree_iterator::arrow(
+            &__tree::<
                 __value_type<_Key, _Key>,
                 __map_value_compare<_Key, pair<_Key, _Key>, less<_Key>>,
                 allocator<pair<_Key, _Key>>,
-            > as EmplaceUniquePiecewiseConstructTMove_2<_Key, tuple_1_2<*mut _Key>>>::__emplace_unique(
+            >::__emplace_unique_tuple_tuple_2::<
+                tuple_1_2<*mut _Key>,
+                __tree_node_2<__value_type<_Key, _Key>, pair<_Key, _Key>>,
+            >(
                 &raw mut (*this).__tree,
                 PIECEWISE_CONSTRUCT,
-                &mut forward_as_tuple_move::<*mut _Key, tuple_1_2<*mut _Key>, _Key>(__k),
+                &mut forward_as_tuple_2::<_Key, _, tuple_1_2<*mut _Key>>(__k),
                 forward_as_tuple(),
             )
             .first,
@@ -8341,7 +8516,7 @@ impl<_Tp: Copy>
             __map_value_compare<*mut Node, pair<*mut Node, _Tp>, less<*mut Node>>,
             ZoneAllocator<pair<*mut Node, _Tp>>,
             ZoneAllocator<__tree_node<__value_type<*mut Node, _Tp>, pair<*mut Node, _Tp>>>,
-        >: CopyConstructTreeBlock<__value_type<*mut Node, _Tp>, pair<*mut Node, _Tp>>,
+        >: CopyConstructTree<__tree_node<__value_type<*mut Node, _Tp>, pair<*mut Node, _Tp>>>,
     {
         __tree_2::<
             __value_type<*mut Node, _Tp>,
@@ -8350,58 +8525,112 @@ impl<_Tp: Copy>
             ZoneAllocator<__tree_node<__value_type<*mut Node, _Tp>, pair<*mut Node, _Tp>>>,
         >::construct_copy(&raw mut (*this).__tree, &raw const (*__m).__tree);
     }
+
+    pub unsafe fn index_copy_node(this: *mut Self, __k: *const *mut Node) -> *mut _Tp
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<*mut Node, _Tp>, pair<*mut Node, _Tp>>,
+            __tree_node_destructor<ZoneAllocator<__tree_node<__value_type<*mut Node, _Tp>, pair<*mut Node, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithPc<
+                *mut Node,
+                *const piecewise_construct_t,
+                tuple_1<*const *mut Node>,
+                *mut tuple_0,
+                _Tp,
+                __tree_node<__value_type<*mut Node, _Tp>, pair<*mut Node, _Tp>>,
+                *const piecewise_construct_t,
+                *mut tuple_1<*const *mut Node>,
+                *mut tuple_0,
+                pair<
+                    __tree_iterator<
+                        __value_type<*mut Node, _Tp>,
+                        *mut __tree_node<__value_type<*mut Node, _Tp>, pair<*mut Node, _Tp>>,
+                    >,
+                    bool,
+                >,
+                tuple_0,
+            >,
+        *mut __tree_node<__value_type<*mut Node, _Tp>, pair<*mut Node, _Tp>>: ConstructAtI32PiecewiseConstructT<
+                *mut ZoneAllocator<__tree_node<__value_type<*mut Node, _Tp>, pair<*mut Node, _Tp>>>,
+                piecewise_construct_t,
+                tuple_1<*const *mut Node>,
+                tuple_0,
+                *mut ZoneAllocator<__tree_node<__value_type<*mut Node, _Tp>, pair<*mut Node, _Tp>>>,
+                *const piecewise_construct_t,
+                tuple_1<*const *mut Node>,
+                tuple_0,
+                (),
+                0,
+            >,
+    {
+        &raw mut (*__tree_iterator::arrow(
+            &__tree_2::<
+                __value_type<*mut Node, _Tp>,
+                __map_value_compare<*mut Node, pair<*mut Node, _Tp>, less<*mut Node>>,
+                ZoneAllocator<pair<*mut Node, _Tp>>,
+                ZoneAllocator<__tree_node<__value_type<*mut Node, _Tp>, pair<*mut Node, _Tp>>>,
+            >::__emplace_unique_piecewise_construct_t::<
+                tuple_1<*const *mut Node>,
+                tuple_0,
+                __map_value_compare<*mut Node, pair<*mut Node, _Tp>, LessVoid>,
+                LazySynthThreeWayComparatorMapValueCompare<
+                    __map_value_compare<*mut Node, pair<*mut Node, _Tp>, LessVoid>,
+                    *mut Node,
+                    pair<*mut Node, _Tp>,
+                    __lazy_synth_three_way_comparator_2<LessVoid, *mut Node>,
+                >,
+            >(
+                &raw mut (*this).__tree,
+                PIECEWISE_CONSTRUCT_STATIC.p(),
+                &mut forward_as_tuple_with_arg::<_, tuple_1<*const *mut Node>>(__k),
+                &mut forward_as_tuple(),
+            )
+            .first,
+        ))
+        .second
+    }
 }
 
 impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>>> {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, __m: *const Self) -> *mut Self
+    pub unsafe fn assign<T: Copy>(this: *mut Self, __m: *const Self) -> *mut Self
     where
         __tree<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             allocator<pair<_Key, _Tp>>,
-        >: Assign,
+        >: Assign<T>,
     {
         <__tree<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             allocator<pair<_Key, _Tp>>,
-        > as Assign>::assign(&raw mut (*this).__tree, &raw const (*__m).__tree);
+        > as Assign<T>>::assign(&raw mut (*this).__tree, &raw const (*__m).__tree);
         this
     }
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, __m: *mut Self) {
-        __tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            allocator<pair<_Key, _Tp>>,
-        >::construct_move(&raw mut (*this).__tree, &raw mut (*__m).__tree);
+        __tree::construct_move(&raw mut (*this).__tree, &raw mut (*__m).__tree);
     }
 
     #[inline]
     pub unsafe fn construct_with_il(this: *mut Self, __il: initializer_list<pair<_Key, _Tp>>, __comp: less<_Key>)
     where
-        __tree<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            allocator<pair<_Key, _Tp>>,
-        >: InsertRangeUnique<*const pair<_Key, _Tp>>,
+        Self: Insert<_Key, _Tp, *const pair<_Key, _Tp>>,
     {
-        __tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            allocator<pair<_Key, _Tp>>,
-        >::construct(
-            &raw mut (*this).__tree, __map_value_compare::<_Key, pair<_Key, _Tp>, less<_Key>>::from_c(__comp)
+        __tree::construct(
+            &raw mut (*this).__tree,
+            __map_value_compare::<_Key, pair<_Key, _Tp>, less<_Key>>::from_value(__comp),
         );
-        Self::insert_first::<*const pair<_Key, _Tp>>(this, __il.begin(), __il.end());
+        <Self as Insert<_Key, _Tp, *const pair<_Key, _Tp>>>::insert(this, __il.begin(), __il.end());
     }
 
     #[inline]
     pub unsafe fn destroy_7(this: *mut Self)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         __tree::<
             __value_type<_Key, _Tp>,
@@ -8413,7 +8642,7 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
     #[inline]
     pub unsafe fn destroy_3(this: *mut Self)
     where
-        _Key: Destroy<(), (), (), 0, 0, 0>,
+        _Key: Dtor<(), (), (), 0, 0, 0>,
     {
         __tree::<
             __value_type<_Key, _Tp>,
@@ -8428,14 +8657,8 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
     ) -> __map_iterator<
         __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     > {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            allocator<pair<_Key, _Tp>>,
-        >::begin_mut::<__tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(
-            &raw mut (*this).__tree
+        __map_iterator::from___value_type(__tree::begin_mut::<__tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(
+            &raw mut (*this).__tree,
         ))
     }
 
@@ -8445,18 +8668,9 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
     ) -> __map_const_iterator<
         __tree_const_iterator<__value_type<_Key, _Tp>, *mut __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     > {
-        __map_const_iterator::<
-            __tree_const_iterator<
-                __value_type<_Key, _Tp>,
-                *mut __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
-            >,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            allocator<pair<_Key, _Tp>>,
-        >::begin::<__tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(
-            &raw const (*this).__tree
-        ))
+        __map_const_iterator::from___value_type(
+            __tree::begin::<__tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(&raw const (*this).__tree),
+        )
     }
 
     #[inline]
@@ -8465,14 +8679,8 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
     ) -> __map_iterator<
         __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     > {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            allocator<pair<_Key, _Tp>>,
-        >::end_mut::<__tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(
-            &raw mut (*this).__tree
+        __map_iterator::from___value_type(__tree::end_mut::<__tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(
+            &raw mut (*this).__tree,
         ))
     }
 
@@ -8482,17 +8690,8 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
     ) -> __map_const_iterator<
         __tree_const_iterator<__value_type<_Key, _Tp>, *mut __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     > {
-        __map_const_iterator::<
-            __tree_const_iterator<
-                __value_type<_Key, _Tp>,
-                *mut __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
-            >,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            allocator<pair<_Key, _Tp>>,
-        >::end::<__tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(
-            &raw const (*this).__tree
+        __map_const_iterator::from___value_type(__tree::end::<__tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(
+            &raw const (*this).__tree,
         ))
     }
 
@@ -8522,40 +8721,266 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        __tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            allocator<pair<_Key, _Tp>>,
-        >::size(&raw const (*this).__tree)
-    }
+    pub unsafe fn size(this: *const Self) -> usize { __tree::size(&raw const (*this).__tree) }
 
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn insert_copy<T: Copy>(
+    pub unsafe fn emplace_ref_move<_Args1: Copy>(
         this: *mut Self,
-        __v: *const pair<_Key, _Tp>,
-    ) -> pair<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>
+        __args: *mut _Key,
+        __args_2: *mut _Args1,
+    ) -> pair<
+        __map_iterator<
+            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >,
+        bool,
+    >
     where
+        unique_ptr_2<
+            __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            __tree_node_destructor<allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithArg1<
+                _Key,
+                *mut _Key,
+                *mut _Args1,
+                _Tp,
+                __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                _Key,
+                *mut _Args1,
+                pair<
+                    __tree_iterator<
+                        __value_type<_Key, _Tp>,
+                        *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    >,
+                    bool,
+                >,
+                *mut _Key,
+                _Args1,
+            >,
         __tree<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             allocator<pair<_Key, _Tp>>,
-        >: EmplaceUniqueIsolate<_Key, _Tp, T, *const pair<_Key, _Tp>>,
+        >: FindEqual<_Key, (), ()> + FindEqual<pair<_Key, _Tp>, (), ()>,
+        *mut pair<_Key, _Tp>: ConstructAt<_Key, *mut _Args1, *mut _Key, _Args1>,
     {
-        pair::<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>::from_pair::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut T>,
-        >(<__tree<
+        pair::<
+            __map_iterator<
+                __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+            >,
+            bool,
+        >::from_pair(__tree::<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             allocator<pair<_Key, _Tp>>,
-        > as EmplaceUniqueIsolate<_Key, _Tp, T, *const pair<_Key, _Tp>>>::__emplace_unique(
+        >::__emplace_unique_ref_move::<_Args1>(&raw mut (*this).__tree, __args, __args_2))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn emplace_ref<_Args1: Copy, T: Copy, U: Copy>(
+        this: *mut Self,
+        __args: *mut _Key,
+        __args_2: *mut T,
+    ) -> pair<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut U>>, bool>
+    where
+        unique_ptr_2<U, __tree_node_destructor<allocator<U>>>: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithArg1<
+                _Key,
+                *mut _Key,
+                *mut T,
+                _Tp,
+                U,
+                _Key,
+                T,
+                pair<__tree_iterator<__value_type<_Key, _Tp>, *mut U>, bool>,
+                *mut _Key,
+                _Args1,
+            >,
+        __tree<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >: FindEqual<_Key, (), ()>
+            + ConstructNodeU8<_Key, T, unique_ptr_2<U, __tree_node_destructor<allocator<U>>>, *mut _Key, _Args1>
+            + FindEqual<pair<_Key, _Tp>, (), ()>,
+        U: GetValue<pair<_Key, _Tp>>,
+    {
+        pair::<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut U>>, bool>::from_pair(__tree::<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >::__emplace_unique_ref::<
+            _Args1,
+            T,
+            U,
+        >(
+            &raw mut (*this).__tree,
+            __args,
+            __args_2,
+        ))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert_pair<T: Copy, U: Copy, V: Copy>(
+        this: *mut Self,
+        __p: *mut pair<_Key, _Tp>,
+    ) -> pair<
+        __map_iterator<
+            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >,
+        bool,
+    >
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            __tree_node_destructor<allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                _Key,
+                *mut pair<_Key, _Tp>,
+                __value_type<_Key, _Tp>,
+                __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                *mut pair<_Key, _Tp>,
+                pair<
+                    __tree_iterator<
+                        __value_type<_Key, _Tp>,
+                        *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    >,
+                    bool,
+                >,
+                pair<_Key, _Tp>,
+            >,
+        __tree<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >: FindEqual<_Key, T, U>
+            + ConstructNode<
+                *mut pair<_Key, _Tp>,
+                unique_ptr_2<
+                    __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    __tree_node_destructor<allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+                >,
+                pair<_Key, _Tp>,
+            > + FindEqual<pair<_Key, _Tp>, V, ()>,
+    {
+        pair::<
+            __map_iterator<
+                __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+            >,
+            bool,
+        >::from_pair(__tree::<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >::__emplace_unique_4::<
+            pair<_Key, _Tp>,
+            *mut pair<_Key, _Tp>,
+            __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            _Key,
+            T,
+            U,
+            unique_ptr_2<
+                __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                __tree_node_destructor<allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+            >,
+            V,
+        >(&raw mut (*this).__tree, __p))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert_pair_move<T: Copy>(
+        this: *mut Self,
+        __v: *mut pair<_Key, _Tp>,
+    ) -> pair<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>
+    where
+        unique_ptr_2<T, __tree_node_destructor<allocator<T>>>: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                _Key,
+                *mut pair<_Key, _Tp>,
+                __value_type<_Key, _Tp>,
+                T,
+                pair<_Key, _Tp>,
+                pair<__tree_iterator<__value_type<_Key, _Tp>, *mut T>, bool>,
+                pair<_Key, _Tp>,
+            >,
+        __tree<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >: FindEqual<_Key, (), ()>
+            + ConstructNode<pair<_Key, _Tp>, unique_ptr_2<T, __tree_node_destructor<allocator<T>>>, pair<_Key, _Tp>>
+            + FindEqual<pair<_Key, _Tp>, (), ()>,
+        T: GetValue<pair<_Key, _Tp>>,
+    {
+        pair::<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>::from_pair(__tree::<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >::__emplace_unique::<
+            pair<_Key, _Tp>,
+            pair<_Key, _Tp>,
+            T,
+            _Key,
+            (),
+            allocator<T>,
+        >(
+            &raw mut (*this).__tree,
+            __v,
+        ))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert<T: Copy, U: Copy, V: Copy>(
+        this: *mut Self,
+        __v: *mut pair<_Key, _Tp>,
+    ) -> pair<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>
+    where
+        U: rt::Destroy + Get<T> + Release<T> + tree::Arrow<T>,
+        __priority_tag_1: TryKeyExtractionImpl<
+                _Key,
+                *mut pair<_Key, _Tp>,
+                __value_type<_Key, _Tp>,
+                T,
+                *mut pair<_Key, _Tp>,
+                pair<__tree_iterator<__value_type<_Key, _Tp>, *mut T>, bool>,
+                pair<_Key, _Tp>,
+            >,
+        __tree<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >: FindEqual<_Key, (), ()>
+            + ConstructNode<*mut pair<_Key, _Tp>, U, pair<_Key, _Tp>>
+            + FindEqual<pair<_Key, _Tp>, V, ()>,
+        T: GetValue<pair<_Key, _Tp>>,
+    {
+        pair::<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>::from_pair(__tree::<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >::__emplace_unique_4::<
+            pair<_Key, _Tp>,
+            *mut pair<_Key, _Tp>,
+            T,
+            _Key,
+            (),
+            (),
+            U,
+            V,
+        >(
             &raw mut (*this).__tree,
             __v,
         ))
     }
 
     #[inline]
-    pub unsafe fn try_emplace_copy<_Args0: Copy>(
+    pub unsafe fn try_emplace_copy<_Args0: Copy, T: Copy>(
         this: *mut Self,
         __k: *const _Key,
         __args: *mut _Args0,
@@ -8566,37 +8991,73 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
         bool,
     >
     where
+        unique_ptr_2<
+            __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            __tree_node_destructor<allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithPc<
+                _Key,
+                *const piecewise_construct_t,
+                tuple_1<*const _Key>,
+                *mut tuple_1_2<*mut _Args0>,
+                _Tp,
+                __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                *const piecewise_construct_t,
+                *mut tuple_1<*const _Key>,
+                *mut tuple_1_2<*mut _Args0>,
+                pair<
+                    __tree_iterator<
+                        __value_type<_Key, _Tp>,
+                        *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    >,
+                    bool,
+                >,
+                tuple_1_2<*mut _Args0>,
+            >,
         __tree<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             allocator<pair<_Key, _Tp>>,
-        >: EmplaceUniquePiecewiseConstructTString<_Key, _Args0, _Tp, tuple_1<*const _Key>, tuple_1_2<*mut _Args0>>,
+        >: FindEqual<_Key, (), ()>
+            + ConstructNodePiecewiseConstructT<
+                tuple_1<*const _Key>,
+                tuple_1_2<*mut _Args0>,
+                unique_ptr_2<
+                    __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    __tree_node_destructor<allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+                >,
+                (),
+            > + FindEqual<pair<_Key, _Tp>, T, ()>,
     {
         pair::<
             __map_iterator<
                 __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
             >,
             bool,
-        >::from_pair::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >(<__tree<
+        >::from_pair(__tree::<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             allocator<pair<_Key, _Tp>>,
-        > as EmplaceUniquePiecewiseConstructTString<
-            _Key,
-            _Args0,
-            _Tp,
+        >::__emplace_unique_tuple::<
             tuple_1<*const _Key>,
             tuple_1_2<*mut _Args0>,
-        >>::__emplace_unique(
+            (),
+            (),
+            unique_ptr_2<
+                __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                __tree_node_destructor<allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+            >,
+            (),
+            T,
+        >(
             &raw mut (*this).__tree,
             PIECEWISE_CONSTRUCT_STATIC.p(),
-            &mut forward_as_tuple_9::<*const _Key, tuple_1<*const _Key>>(__k),
-            &mut forward_as_tuple_move::<*mut _Args0, tuple_1_2<*mut _Args0>, _Args0>(__args),
+            &mut forward_as_tuple_with_arg::<_, tuple_1<*const _Key>>(__k),
+            &mut forward_as_tuple_2::<_Args0, _, tuple_1_2<*mut _Args0>>(__args),
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn erase_tree_iterator_value_type___tree_iterator___map_iterator(
         this: *mut Self,
@@ -8607,23 +9068,16 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
         __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     >
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(
-            __tree::<
-                __value_type<_Key, _Tp>,
-                __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-                allocator<pair<_Key, _Tp>>,
-            >::erase_tree_const_iterator(
-                &raw mut (*this).__tree,
-                __tree_const_iterator::<
-                    __value_type<_Key, _Tp>,
-                    *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
-                >::from___tree_iterator(__p.__i),
-            ),
-        )
+        __map_iterator::from___value_type(__tree::<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >::erase_tree_const_iterator(
+            &raw mut (*this).__tree,
+            __tree_const_iterator::from___tree_iterator(__p.__i),
+        ))
     }
 
     #[inline]
@@ -8631,13 +9085,9 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
         this: *mut Self,
         __p: __map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>,
     ) -> __map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>> {
-        __map_iterator::<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>::from___value_type(__tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            allocator<pair<_Key, _Tp>>,
-        >::erase::<T, allocator<T>>(
+        __map_iterator::from___value_type(__tree::erase::<_, allocator<T>>(
             &raw mut (*this).__tree,
-            __tree_const_iterator::<__value_type<_Key, _Tp>, *mut T>::from___tree_iterator(__p.__i),
+            __tree_const_iterator::from___tree_iterator(__p.__i),
         ))
     }
 
@@ -8651,23 +9101,16 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
         __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     >
     where
-        _Key: Destroy<(), (), (), 0, 0, 0>,
+        _Key: Dtor<(), (), (), 0, 0, 0>,
     {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(
-            __tree::<
-                __value_type<_Key, _Tp>,
-                __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-                allocator<pair<_Key, _Tp>>,
-            >::erase_value_type_2(
-                &raw mut (*this).__tree,
-                __tree_const_iterator::<
-                    __value_type<_Key, _Tp>,
-                    *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
-                >::from___tree_iterator(__p.__i),
-            ),
-        )
+        __map_iterator::from___value_type(__tree::<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >::erase_value_type_2(
+            &raw mut (*this).__tree,
+            __tree_const_iterator::from___tree_iterator(__p.__i),
+        ))
     }
 
     #[inline]
@@ -8680,39 +9123,61 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
         __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     >
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
-        _Key: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        _Key: Dtor<(), (), (), 0, 0, 0>,
     {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(
-            __tree::<
-                __value_type<_Key, _Tp>,
-                __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-                allocator<pair<_Key, _Tp>>,
-            >::erase_value_type(
-                &raw mut (*this).__tree,
-                __tree_const_iterator::<
-                    __value_type<_Key, _Tp>,
-                    *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
-                >::from___tree_iterator(__p.__i),
-            ),
-        )
+        __map_iterator::from___value_type(__tree::<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >::erase_value_type(
+            &raw mut (*this).__tree,
+            __tree_const_iterator::from___tree_iterator(__p.__i),
+        ))
     }
 
     #[inline]
-    pub unsafe fn clear_2(this: *mut Self) {
+    pub unsafe fn erase_value_3(this: *mut Self, __k: *const _Key) -> usize
+    where
+        __tree<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >: FindEqual<_Key, (), ()>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
+    {
         __tree::<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             allocator<pair<_Key, _Tp>>,
-        >::clear(&raw mut (*this).__tree);
+        >::__erase_unique_2::<_Key>(&raw mut (*this).__tree, __k)
     }
+
+    #[inline]
+    pub unsafe fn erase_value_2(this: *mut Self, __k: *const _Key) -> usize
+    where
+        __tree<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >: FindEqual<_Key, (), ()>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        _Key: Dtor<(), (), (), 0, 0, 0>,
+    {
+        __tree::<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >::__erase_unique_4(&raw mut (*this).__tree, __k)
+    }
+
+    #[inline]
+    pub unsafe fn clear_2(this: *mut Self) { __tree::clear(&raw mut (*this).__tree); }
 
     #[inline]
     pub unsafe fn clear_3(this: *mut Self)
     where
-        _Key: Destroy<(), (), (), 0, 0, 0>,
+        _Key: Dtor<(), (), (), 0, 0, 0>,
     {
         __tree::<
             __value_type<_Key, _Tp>,
@@ -8724,8 +9189,8 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
     #[inline]
     pub unsafe fn clear(this: *mut Self)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
-        _Key: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        _Key: Dtor<(), (), (), 0, 0, 0>,
     {
         __tree::<
             __value_type<_Key, _Tp>,
@@ -8739,112 +9204,25 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
         this: *mut Self,
         __k: *const _Key,
     ) -> __map_iterator<
-        __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-    >
-    where
-        __lazy_compare_result<LessVoid, _Key>: Less_2 + Greater_2,
-    {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            allocator<pair<_Key, _Tp>>,
-        >::find_mut_2::<
-            _Key,
-            __map_value_compare<_Key, pair<_Key, _Tp>, LessVoid>,
-            LazySynthThreeWayComparatorMapValueCompare<
-                __map_value_compare<_Key, pair<_Key, _Tp>, LessVoid>,
-                _Key,
-                pair<_Key, _Tp>,
-                __lazy_synth_three_way_comparator_2<LessVoid, _Key>,
-            >,
-        >(&raw mut (*this).__tree, __k))
-    }
-
-    #[inline]
-    pub unsafe fn find_mut_6(
-        this: *mut Self,
-        __k: *const _Key,
-    ) -> __map_iterator<
         __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     >
     where
-        __default_three_way_comparator<_Key>: CallWithLhs<_Key, _Key>,
-    {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree::<
+        __tree<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             allocator<pair<_Key, _Tp>>,
-        >::find_mut_7(&raw mut (*this).__tree, __k))
-    }
-
-    #[inline]
-    pub unsafe fn find_mut_4(
-        this: *mut Self,
-        __k: *const _Key,
-    ) -> __map_iterator<
-        __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-    >
-    where
-        __default_three_way_comparator<_Key>: CallWithLhs<_Key, _Key>,
+        >: FindEqual<_Key, (), ()>,
     {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree::<
+        __map_iterator::from___value_type(__tree::<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             allocator<pair<_Key, _Tp>>,
-        >::find_mut_4(&raw mut (*this).__tree, __k))
-    }
-
-    #[inline]
-    pub unsafe fn find_mut(
-        this: *mut Self,
-        __k: *const _Key,
-    ) -> __map_iterator<
-        __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-    >
-    where
-        __lazy_compare_result<LessVoid, _Key>: Less_2 + Greater_2,
-    {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            allocator<pair<_Key, _Tp>>,
-        >::find_mut_5::<
+        >::find_mut::<
             _Key,
-            __map_value_compare<_Key, pair<_Key, _Tp>, LessVoid>,
-            LazySynthThreeWayComparatorMapValueCompare<
-                __map_value_compare<_Key, pair<_Key, _Tp>, LessVoid>,
-                _Key,
-                pair<_Key, _Tp>,
-                __lazy_synth_three_way_comparator_2<LessVoid, _Key>,
-            >,
+            __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            (),
+            (),
         >(&raw mut (*this).__tree, __k))
-    }
-
-    #[inline]
-    pub unsafe fn find_mut_7(
-        this: *mut Self,
-        __k: *const _Key,
-    ) -> __map_iterator<
-        __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-    >
-    where
-        __lazy_compare_result<LessVoid, _Key>: Less_3 + Greater_3,
-    {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            allocator<pair<_Key, _Tp>>,
-        >::find_mut_8(&raw mut (*this).__tree, __k))
     }
 
     #[inline]
@@ -8859,11 +9237,9 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             allocator<pair<_Key, _Tp>>,
-        >: FindEqual<_Key>,
+        >: FindEqual<_Key, (), ()>,
     {
-        __map_const_iterator::<
-            __tree_const_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree::<
+        __map_const_iterator::from___value_type(__tree::<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             allocator<pair<_Key, _Tp>>,
@@ -8880,7 +9256,7 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
             _Key,
             pair<_Key, _Tp>,
             __lazy_synth_three_way_comparator<less<_Key>, _Key, _Key>,
-        >: Call<*const _Key, _Key, _Tp, T>,
+        >: tree::Call<*const _Key, _Key, _Tp, T>,
     {
         __tree::<
             __value_type<_Key, _Tp>,
@@ -8901,70 +9277,102 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
             allocator<pair<_Key, _Tp>>,
         >: UpperBoundUniqueVoid<_Key, __value_type<_Key, _Tp>, T, U, V>,
     {
-        __map_iterator::<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>::from___value_type(<__tree<
+        __map_iterator::from___value_type(<__tree<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             allocator<pair<_Key, _Tp>>,
-        > as UpperBoundUniqueVoid<
-            _Key,
-            __value_type<_Key, _Tp>,
-            T,
-            U,
-            V,
-        >>::__upper_bound_unique(
+        > as UpperBoundUniqueVoid<_Key, __value_type<_Key, _Tp>, T, U, V>>::__upper_bound_unique(
             &raw mut (*this).__tree,
             __k,
         ))
     }
 
     #[cfg(feature = "torque_base")]
-    pub unsafe fn index_copy_3(this: *mut Self, __k: *const _Key) -> *mut _Tp
+    pub unsafe fn index_copy_4(this: *mut Self, __k: *const _Key) -> *mut _Tp
     where
         unique_ptr_2<
             __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
             __tree_node_destructor<allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
         >: rt::Destroy,
-        __lazy_compare_result<LessVoid, _Key>: Less_3 + Greater_3,
+        __lazy_compare_result<LessVoid, _Key>: Less_2 + Greater_2,
         __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>: ConstructWithNaFn<
                 _Key,
                 allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
                 tuple_1<*const _Key>,
             >,
     {
-        &raw mut (*__tree_iterator::<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>::arrow(&__tree::<__value_type<_Key, _Tp>, __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>, allocator<pair<_Key, _Tp>>>::__emplace_unique_tuple_2(&raw mut (*this).__tree, PIECEWISE_CONSTRUCT_STATIC.p(), &mut forward_as_tuple_9::<*const _Key, tuple_1<*const _Key>>(__k), &mut forward_as_tuple()).first)).second
-    }
-
-    pub unsafe fn index_copy_2(this: *mut Self, __k: *const _Key) -> *mut _Tp
-    where
-        __tree<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            allocator<pair<_Key, _Tp>>,
-        >: EmplaceUniquePiecewiseConstructT_2<_Key, _Tp, tuple_1<*const _Key>>,
-    {
-        &raw mut (*__tree_iterator::<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>::arrow(&<__tree<__value_type<_Key, _Tp>, __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>, allocator<pair<_Key, _Tp>>> as EmplaceUniquePiecewiseConstructT_2<_Key, _Tp, tuple_1<*const _Key>>>::__emplace_unique(&raw mut (*this).__tree, PIECEWISE_CONSTRUCT, &mut forward_as_tuple_9::<*const _Key, tuple_1<*const _Key>>(__k), forward_as_tuple()).first)).second
-    }
-
-    pub unsafe fn index_copy_4(this: *mut Self, __k: *const _Key) -> *mut _Tp
-    where
-        __tree<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            allocator<pair<_Key, _Tp>>,
-        >: EmplaceUniquePiecewiseConstructT_3<_Key, _Tp, tuple_1<*const _Key>>,
-    {
-        &raw mut (*__tree_iterator::<
-            __value_type<_Key, _Tp>,
-            *mut __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
-        >::arrow(
-            &<__tree<
+        &raw mut (*__tree_iterator::arrow(
+            &__tree::<
                 __value_type<_Key, _Tp>,
                 __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
                 allocator<pair<_Key, _Tp>>,
-            > as EmplaceUniquePiecewiseConstructT_3<_Key, _Tp, tuple_1<*const _Key>>>::__emplace_unique(
+            >::__emplace_unique_tuple_tuple_3(
+                &raw mut (*this).__tree,
+                PIECEWISE_CONSTRUCT_STATIC.p(),
+                &mut forward_as_tuple_with_arg::<_, tuple_1<*const _Key>>(__k),
+                &mut forward_as_tuple(),
+            )
+            .first,
+        ))
+        .second
+    }
+
+    #[cfg(feature = "v8")]
+    pub unsafe fn index_copy_3(this: *mut Self, __k: *const _Key) -> *mut _Tp
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            __tree_node_destructor<allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithPc<
+                _Key,
+                piecewise_construct_t,
+                tuple_1<*const _Key>,
+                tuple_0,
+                _Tp,
+                __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                piecewise_construct_t,
+                tuple_1<*const _Key>,
+                tuple_0,
+                pair<
+                    __tree_iterator<
+                        __value_type<_Key, _Tp>,
+                        *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    >,
+                    bool,
+                >,
+                tuple_0,
+            >,
+        __tree<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >: FindEqual<_Key, (), ()> + FindEqual<pair<_Key, _Tp>, (), ()>,
+        *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>: ConstructAtI32PiecewiseConstructT<
+                allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                piecewise_construct_t,
+                tuple_1<*const _Key>,
+                tuple_0,
+                *mut allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                *const piecewise_construct_t,
+                tuple_1<*const _Key>,
+                tuple_0,
+                (),
+                0,
+            >,
+    {
+        &raw mut (*__tree_iterator::arrow(
+            &__tree::<
+                __value_type<_Key, _Tp>,
+                __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+                allocator<pair<_Key, _Tp>>,
+            >::__emplace_unique_tuple_tuple_2::<
+                tuple_1<*const _Key>,
+                __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            >(
                 &raw mut (*this).__tree,
                 PIECEWISE_CONSTRUCT,
-                &mut forward_as_tuple_9::<*const _Key, tuple_1<*const _Key>>(__k),
+                &mut forward_as_tuple_with_arg::<_, tuple_1<*const _Key>>(__k),
                 forward_as_tuple(),
             )
             .first,
@@ -8972,15 +9380,154 @@ impl<_Key: Copy, _Tp: Copy> map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>
         .second
     }
 
-    pub unsafe fn index(this: *mut Self, __k: *mut _Key) -> *mut _Tp
+    #[cfg(feature = "v8")]
+    pub unsafe fn index_copy_5(this: *mut Self, __k: *const _Key) -> *mut _Tp
+    where
+        unique_ptr_2<
+            __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            __tree_node_destructor<allocator<__tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithPc<
+                _Key,
+                piecewise_construct_t,
+                tuple_1<*const _Key>,
+                tuple_0,
+                _Tp,
+                __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                piecewise_construct_t,
+                tuple_1<*const _Key>,
+                tuple_0,
+                pair<
+                    __tree_iterator<
+                        __value_type<_Key, _Tp>,
+                        *mut __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    >,
+                    bool,
+                >,
+                tuple_0,
+            >,
+        __tree<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >: FindEqual<_Key, (), ()> + FindEqual<pair<_Key, _Tp>, (), ()>,
+        *mut __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>: ConstructAtI32PiecewiseConstructT<
+                allocator<__tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                piecewise_construct_t,
+                tuple_1<*const _Key>,
+                tuple_0,
+                *mut allocator<__tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                *const piecewise_construct_t,
+                tuple_1<*const _Key>,
+                tuple_0,
+                (),
+                0,
+            >,
+    {
+        &raw mut (*__tree_iterator::arrow(
+            &__tree::<
+                __value_type<_Key, _Tp>,
+                __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+                allocator<pair<_Key, _Tp>>,
+            >::__emplace_unique_tuple_tuple_2::<
+                tuple_1<*const _Key>,
+                __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            >(
+                &raw mut (*this).__tree,
+                PIECEWISE_CONSTRUCT,
+                &mut forward_as_tuple_with_arg::<_, tuple_1<*const _Key>>(__k),
+                forward_as_tuple(),
+            )
+            .first,
+        ))
+        .second
+    }
+
+    #[cfg(feature = "v8")]
+    pub unsafe fn index_2(this: *mut Self, __k: *mut _Key) -> *mut _Tp
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            __tree_node_destructor<allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithPc<
+                _Key,
+                piecewise_construct_t,
+                tuple_1_2<*mut _Key>,
+                tuple_0,
+                _Tp,
+                __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                piecewise_construct_t,
+                tuple_1_2<*mut _Key>,
+                tuple_0,
+                pair<
+                    __tree_iterator<
+                        __value_type<_Key, _Tp>,
+                        *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    >,
+                    bool,
+                >,
+                tuple_0,
+            >,
+        __tree<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        >: FindEqual<_Key, (), ()> + FindEqual<pair<_Key, _Tp>, (), ()>,
+        *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>: ConstructAtI32PiecewiseConstructT<
+                allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                piecewise_construct_t,
+                tuple_1_2<*mut _Key>,
+                tuple_0,
+                *mut allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                *const piecewise_construct_t,
+                tuple_1_2<*mut _Key>,
+                tuple_0,
+                (),
+                0,
+            >,
+    {
+        &raw mut (*__tree_iterator::arrow(
+            &__tree::<
+                __value_type<_Key, _Tp>,
+                __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+                allocator<pair<_Key, _Tp>>,
+            >::__emplace_unique_tuple_tuple_2::<
+                tuple_1_2<*mut _Key>,
+                __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            >(
+                &raw mut (*this).__tree,
+                PIECEWISE_CONSTRUCT,
+                &mut forward_as_tuple_2::<_Key, _, tuple_1_2<*mut _Key>>(__k),
+                forward_as_tuple(),
+            )
+            .first,
+        ))
+        .second
+    }
+
+    pub unsafe fn at_value(this: *mut Self, __k: *const _Key) -> *mut _Tp
     where
         __tree<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             allocator<pair<_Key, _Tp>>,
-        >: EmplaceUniquePiecewiseConstructTMove_3<_Key, _Tp, tuple_1_2<*mut _Key>>,
+        >: FindEqual<_Key, (), ()>,
     {
-        &raw mut (*__tree_iterator::<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>::arrow(&<__tree<__value_type<_Key, _Tp>, __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>, allocator<pair<_Key, _Tp>>> as EmplaceUniquePiecewiseConstructTMove_3<_Key, _Tp, tuple_1_2<*mut _Key>>>::__emplace_unique(&raw mut (*this).__tree, PIECEWISE_CONSTRUCT, &mut forward_as_tuple_move::<*mut _Key, tuple_1_2<*mut _Key>, _Key>(__k), forward_as_tuple()).first)).second
+        let __child = <__tree<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            allocator<pair<_Key, _Tp>>,
+        > as FindEqual<_Key, (), ()>>::__find_equal(&raw mut (*this).__tree, __k)
+        .second;
+        if (*__child).is_null() {
+            __throw_out_of_range_2(c"map::at:  key not found".as_ptr());
+        }
+        &raw mut (*__tree_node::__get_value(__static_fancy_pointer_cast::<
+            _,
+            __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+        >(*__child)))
+        .second
     }
 }
 
@@ -9007,52 +9554,154 @@ impl<_Key: Copy, _Tp: Copy, T: Copy> MapPairZoneAllocator<_Key, _Tp, less<_Key>,
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, __m: *mut Self) {
-        __tree_2::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<T>,
-        >::construct_move(&raw mut (*this).__tree, &raw mut (*__m).__tree);
+        __tree_2::construct_move(&raw mut (*this).__tree, &raw mut (*__m).__tree);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn erase_k<U: Copy, V: Copy, W: Copy>(this: *mut Self, __k: *const _Key) -> usize
+    pub unsafe fn insert_pair_3<U: Copy, V: Copy>(
+        this: *mut Self,
+        __v: *mut pair<_Key, _Tp>,
+    ) -> pair<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>
     where
+        unique_ptr_2<T, __tree_node_destructor<ZoneAllocator<T>>>: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                _Key,
+                *mut pair<_Key, _Tp>,
+                __value_type<_Key, _Tp>,
+                T,
+                *mut pair<_Key, _Tp>,
+                pair<__tree_iterator<__value_type<_Key, _Tp>, *mut T>, bool>,
+                pair<_Key, _Tp>,
+            >,
         __tree_2<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             ZoneAllocator<pair<_Key, _Tp>>,
             ZoneAllocator<T>,
-        >: FindEqualAstRawString<_Key, U, V, W>,
+        >: FindEqualAstRawString<_Key, U, V> + FindEqualAstRawString<pair<_Key, _Tp>, (), ()>,
+        T: ConstructWithNa<*mut ZoneAllocator<T>, pair<_Key, _Tp>, ZoneAllocator<T>, pair<_Key, _Tp>>
+            + GetValue<pair<_Key, _Tp>>,
     {
-        __tree_2::<
+        pair::<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>::from_pair(__tree_2::<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             ZoneAllocator<pair<_Key, _Tp>>,
             ZoneAllocator<T>,
-        >::__erase_unique::<_Key, U, V, W>(&raw mut (*this).__tree, __k)
+        >::__emplace_unique_5::<
+            pair<_Key, _Tp>,
+            _Key,
+            U,
+            V,
+            (),
+            (),
+        >(
+            &raw mut (*this).__tree,
+            __v,
+        ))
     }
 
-    pub unsafe fn index(this: *mut Self, __k: *mut _Key) -> *mut _Tp
+    #[cfg(not(feature = "libv8.so"))]
+    pub unsafe fn index_copy(this: *mut Self, __k: *const _Key) -> *mut _Tp
     where
+        unique_ptr_2<T, __tree_node_destructor<ZoneAllocator<T>>>: rt::Destroy,
         T: GetValue<pair<_Key, _Tp>>,
+        __priority_tag_1: TryKeyExtractionImplWithPc<
+                _Key,
+                *const piecewise_construct_t,
+                tuple_1<*const _Key>,
+                *mut tuple_0,
+                _Tp,
+                T,
+                *const piecewise_construct_t,
+                *mut tuple_1<*const _Key>,
+                *mut tuple_0,
+                pair<__tree_iterator<__value_type<_Key, _Tp>, *mut T>, bool>,
+                tuple_0,
+            >,
         __tree_2<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             ZoneAllocator<pair<_Key, _Tp>>,
             ZoneAllocator<T>,
-        >: EmplaceUniquePiecewiseConstructTMove<_Key, _Tp, T, tuple_1_2<*mut _Key>>,
+        >: FindEqualAstRawString<_Key, (), ()> + FindEqualAstRawString<pair<_Key, _Tp>, (), ()>,
+        *mut T: ConstructAtI32PiecewiseConstructT<
+                *mut ZoneAllocator<T>,
+                piecewise_construct_t,
+                tuple_1<*const _Key>,
+                tuple_0,
+                *mut ZoneAllocator<T>,
+                *const piecewise_construct_t,
+                tuple_1<*const _Key>,
+                tuple_0,
+                (),
+                0,
+            >,
     {
         &raw mut (*__tree_iterator::<__value_type<_Key, _Tp>, *mut T>::arrow(
-            &<__tree_2<
+            &__tree_2::<
                 __value_type<_Key, _Tp>,
                 __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
                 ZoneAllocator<pair<_Key, _Tp>>,
                 ZoneAllocator<T>,
-            > as EmplaceUniquePiecewiseConstructTMove<_Key, _Tp, T, tuple_1_2<*mut _Key>>>::__emplace_unique(
+            >::__emplace_unique_piecewise_construct_t::<tuple_1<*const _Key>, tuple_0, (), ()>(
                 &raw mut (*this).__tree,
                 PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_move::<*mut _Key, tuple_1_2<*mut _Key>, _Key>(__k),
+                &mut forward_as_tuple_with_arg::<_, tuple_1<*const _Key>>(__k),
+                &mut forward_as_tuple(),
+            )
+            .first,
+        ))
+        .second
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    pub unsafe fn index(this: *mut Self, __k: *mut _Key) -> *mut _Tp
+    where
+        unique_ptr_2<T, __tree_node_destructor<ZoneAllocator<T>>>: rt::Destroy,
+        T: GetValue<pair<_Key, _Tp>>,
+        __priority_tag_1: TryKeyExtractionImplWithPc<
+                _Key,
+                *const piecewise_construct_t,
+                tuple_1_2<*mut _Key>,
+                *mut tuple_0,
+                _Tp,
+                T,
+                *const piecewise_construct_t,
+                *mut tuple_1_2<*mut _Key>,
+                *mut tuple_0,
+                pair<__tree_iterator<__value_type<_Key, _Tp>, *mut T>, bool>,
+                tuple_0,
+            >,
+        __tree_2<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            ZoneAllocator<T>,
+        >: FindEqualAstRawString<_Key, (), ()> + FindEqualAstRawString<pair<_Key, _Tp>, (), ()>,
+        *mut T: ConstructAtI32PiecewiseConstructT<
+                *mut ZoneAllocator<T>,
+                piecewise_construct_t,
+                tuple_1_2<*mut _Key>,
+                tuple_0,
+                *mut ZoneAllocator<T>,
+                *const piecewise_construct_t,
+                tuple_1_2<*mut _Key>,
+                tuple_0,
+                (),
+                0,
+            >,
+    {
+        &raw mut (*__tree_iterator::<__value_type<_Key, _Tp>, *mut T>::arrow(
+            &__tree_2::<
+                __value_type<_Key, _Tp>,
+                __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+                ZoneAllocator<pair<_Key, _Tp>>,
+                ZoneAllocator<T>,
+            >::__emplace_unique_piecewise_construct_t::<tuple_1_2<*mut _Key>, tuple_0, (), ()>(
+                &raw mut (*this).__tree,
+                PIECEWISE_CONSTRUCT_STATIC.p(),
+                &mut forward_as_tuple_2::<_Key, _, tuple_1_2<*mut _Key>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -9099,8 +9748,8 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy> map<_Key, _Tp, _Compare, allocator<p
     #[inline]
     pub unsafe fn destroy_5(this: *mut Self)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
-        _Key: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        _Key: Dtor<(), (), (), 0, 0, 0>,
     {
         __tree::<
             __value_type<_Key, _Tp>,
@@ -9109,32 +9758,207 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy> map<_Key, _Tp, _Compare, allocator<p
         >::destroy_8(&raw mut (*this).__tree);
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn find_mut_5(
+    pub unsafe fn insert_pair_pair_move<T: Copy, U: Copy>(
         this: *mut Self,
-        __k: *const _Key,
-    ) -> __map_iterator<
-        __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-    >
+        __p: *mut pair<_Key, _Tp>,
+    ) -> pair<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>
     where
-        __lazy_compare_result<_Compare, _Key>: Less + Greater,
-    {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree::<
+        unique_ptr_2<T, __tree_node_destructor<allocator<T>>>: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                _Key,
+                *mut pair<_Key, _Tp>,
+                __value_type<_Key, _Tp>,
+                T,
+                pair<_Key, _Tp>,
+                pair<__tree_iterator<__value_type<_Key, _Tp>, *mut T>, bool>,
+                pair<_Key, _Tp>,
+            >,
+        __tree<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
             allocator<pair<_Key, _Tp>>,
-        >::find_mut_6::<
+        >: FindEqual<_Key, U, ()>
+            + ConstructNode<pair<_Key, _Tp>, unique_ptr_2<T, __tree_node_destructor<allocator<T>>>, pair<_Key, _Tp>>
+            + FindEqual<pair<_Key, _Tp>, (), ()>,
+        T: GetValue<pair<_Key, _Tp>>,
+    {
+        pair::<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut T>>, bool>::from_pair(__tree::<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+            allocator<pair<_Key, _Tp>>,
+        >::__emplace_unique::<
+            pair<_Key, _Tp>,
+            pair<_Key, _Tp>,
+            T,
             _Key,
-            LazySynthThreeWayComparatorMapValueCompare<
-                __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-                _Key,
+            U,
+            allocator<T>,
+        >(
+            &raw mut (*this).__tree,
+            __p,
+        ))
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn insert_pair_pair_move_2(
+        this: *mut Self,
+        __p: *mut pair<_Key, _Tp>,
+    ) -> pair<
+        __map_iterator<
+            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >,
+        bool,
+    >
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            __tree_node_destructor<allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+        >: rt::Destroy,
+        __tree<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+            allocator<pair<_Key, _Tp>>,
+        >: FindEqual<_Key, (), ()>
+            + ConstructNodeI32<
+                *mut pair<_Key, _Tp>,
+                unique_ptr_2<
+                    __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    __tree_node_destructor<allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+                >,
                 pair<_Key, _Tp>,
-                __lazy_synth_three_way_comparator_2<_Compare, _Key>,
             >,
-            _Compare,
-        >(&raw mut (*this).__tree, __k))
+    {
+        pair::<
+            __map_iterator<
+                __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+            >,
+            bool,
+        >::from_pair::<
+            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >(__tree::<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+            allocator<pair<_Key, _Tp>>,
+        >::__emplace_unique_pair(&raw mut (*this).__tree, __p))
+    }
+
+    pub unsafe fn index_copy(this: *mut Self, __k: *const _Key) -> *mut _Tp
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            __tree_node_destructor<allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithPc<
+                _Key,
+                *const piecewise_construct_t,
+                tuple_1<*const _Key>,
+                *mut tuple_0,
+                _Tp,
+                __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                *const piecewise_construct_t,
+                *mut tuple_1<*const _Key>,
+                *mut tuple_0,
+                pair<
+                    __tree_iterator<
+                        __value_type<_Key, _Tp>,
+                        *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    >,
+                    bool,
+                >,
+                tuple_0,
+            >,
+        __tree<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+            allocator<pair<_Key, _Tp>>,
+        >: FindEqual<_Key, (), ()>
+            + ConstructNodePiecewiseConstructT<
+                tuple_1<*const _Key>,
+                tuple_0,
+                unique_ptr_2<
+                    __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    __tree_node_destructor<allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+                >,
+                (),
+            > + FindEqual<pair<_Key, _Tp>, (), ()>,
+    {
+        &raw mut (*__tree_iterator::arrow(
+            &__tree::<
+                __value_type<_Key, _Tp>,
+                __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+                allocator<pair<_Key, _Tp>>,
+            >::__emplace_unique_tuple::<
+                tuple_1<*const _Key>,
+                tuple_0,
+                (),
+                (),
+                unique_ptr_2<
+                    __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    __tree_node_destructor<allocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+                >,
+                (),
+                (),
+            >(
+                &raw mut (*this).__tree,
+                PIECEWISE_CONSTRUCT_STATIC.p(),
+                &mut forward_as_tuple_with_arg::<_, tuple_1<*const _Key>>(__k),
+                &mut forward_as_tuple(),
+            )
+            .first,
+        ))
+        .second
+    }
+
+    pub unsafe fn index<T: Copy, U: Copy, V: Copy>(this: *mut Self, __k: *mut _Key) -> *mut _Tp
+    where
+        T: rt::Destroy
+            + Get<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>
+            + Release<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>
+            + tree::Arrow<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        __priority_tag_1: TryKeyExtractionImplWithPc<
+                _Key,
+                *const piecewise_construct_t,
+                tuple_1_2<*mut _Key>,
+                *mut tuple_0,
+                _Tp,
+                __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                *const piecewise_construct_t,
+                *mut tuple_1_2<*mut _Key>,
+                *mut tuple_0,
+                pair<
+                    __tree_iterator<
+                        __value_type<_Key, _Tp>,
+                        *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    >,
+                    bool,
+                >,
+                tuple_0,
+            >,
+        __tree<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+            allocator<pair<_Key, _Tp>>,
+        >: FindEqual<_Key, (), ()>
+            + ConstructNodePiecewiseConstructT<tuple_1_2<*mut _Key>, tuple_0, T, U>
+            + FindEqual<pair<_Key, _Tp>, V, ()>,
+    {
+        &raw mut (*__tree_iterator::arrow(
+            &__tree::<
+                __value_type<_Key, _Tp>,
+                __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+                allocator<pair<_Key, _Tp>>,
+            >::__emplace_unique_tuple::<tuple_1_2<*mut _Key>, tuple_0, (), (), T, U, V>(
+                &raw mut (*this).__tree,
+                PIECEWISE_CONSTRUCT_STATIC.p(),
+                &mut forward_as_tuple_2::<_Key, _, tuple_1_2<*mut _Key>>(__k),
+                &mut forward_as_tuple(),
+            )
+            .first,
+        ))
+        .second
     }
 }
 
@@ -9144,29 +9968,16 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy>
 {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        __tree_2::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::destroy::<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(&raw mut (*this).__tree);
+        __tree_2::destroy::<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(&raw mut (*this).__tree);
     }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool {
-        __tree_2::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::size(&raw const (*this).__tree)
-            == 0
-    }
+    pub unsafe fn empty(this: *const Self) -> bool { __tree_2::size(&raw const (*this).__tree) == 0 }
 
     #[inline]
-    pub unsafe fn insert<T: Copy, _Pp: Copy>(
+    pub unsafe fn insert_pair<T: Copy, U: Copy>(
         this: *mut Self,
-        __p: *mut pair<_Key, T>,
+        __p: *mut pair<_Key, _Tp>,
     ) -> pair<
         __map_iterator<
             __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
@@ -9174,27 +9985,150 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy>
         bool,
     >
     where
+        unique_ptr_2<
+            __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            __tree_node_destructor<ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                _Key,
+                *mut pair<_Key, _Tp>,
+                __value_type<_Key, _Tp>,
+                __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                *mut pair<_Key, _Tp>,
+                pair<
+                    __tree_iterator<
+                        __value_type<_Key, _Tp>,
+                        *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    >,
+                    bool,
+                >,
+                pair<_Key, _Tp>,
+            >,
         __tree_2<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
             ZoneAllocator<pair<_Key, _Tp>>,
             ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >: EmplaceUniqueAstRawString<_Key, T, _Tp, _Pp>,
+        >: FindEqualAstRawString<_Key, T, U> + FindEqualAstRawString<pair<_Key, _Tp>, (), ()>,
     {
         pair::<
             __map_iterator<
                 __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
             >,
             bool,
-        >::from_pair::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >(<__tree_2<
+        >::from_pair(__tree_2::<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
             ZoneAllocator<pair<_Key, _Tp>>,
             ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        > as EmplaceUniqueAstRawString<_Key, T, _Tp, _Pp>>::__emplace_unique(
+        >::__emplace_unique_pair::<T, U>(&raw mut (*this).__tree, __p))
+    }
+
+    #[inline]
+    pub unsafe fn insert<_Pp: Copy, T: Copy, U: Copy, V: Copy>(
+        this: *mut Self,
+        __p: *mut pair<_Key, _Tp>,
+    ) -> pair<
+        __map_iterator<
+            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >,
+        bool,
+    >
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            __tree_node_destructor<ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                _Key,
+                *mut pair<_Key, _Tp>,
+                __value_type<_Key, _Tp>,
+                __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                *mut pair<_Key, _Tp>,
+                pair<
+                    __tree_iterator<
+                        __value_type<_Key, _Tp>,
+                        *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    >,
+                    bool,
+                >,
+                _Pp,
+            >,
+        __tree_2<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >: FindEqualAstRawString<_Key, T, U>
+            + ConstructNodeI32Copy<*mut pair<_Key, _Tp>, __value_type<_Key, _Tp>, pair<_Key, _Tp>, _Pp>
+            + FindEqualAstRawString<pair<_Key, _Tp>, V, ()>,
+    {
+        pair::<
+            __map_iterator<
+                __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+            >,
+            bool,
+        >::from_pair(__tree_2::<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >::__emplace_unique::<_Pp, *mut pair<_Key, _Tp>, _Key, T, U, V>(
             &raw mut (*this).__tree, __p
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn insert_pair_2<T: Copy, U: Copy>(
+        this: *mut Self,
+        __v: *mut pair<_Key, _Tp>,
+    ) -> pair<
+        __map_iterator<
+            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >,
+        bool,
+    >
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            __tree_node_destructor<ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                _Key,
+                *mut pair<_Key, _Tp>,
+                __value_type<_Key, _Tp>,
+                __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                *mut pair<_Key, _Tp>,
+                pair<
+                    __tree_iterator<
+                        __value_type<_Key, _Tp>,
+                        *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    >,
+                    bool,
+                >,
+                pair<_Key, _Tp>,
+            >,
+        __tree_2<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >: FindEqualAstRawString<_Key, T, U>
+            + ConstructNodeI32Copy<*mut pair<_Key, _Tp>, __value_type<_Key, _Tp>, pair<_Key, _Tp>, pair<_Key, _Tp>>
+            + FindEqualAstRawString<pair<_Key, _Tp>, (), ()>,
+    {
+        pair::<
+            __map_iterator<
+                __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+            >,
+            bool,
+        >::from_pair(__tree_2::<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >::__emplace_unique::<pair<_Key, _Tp>, *mut pair<_Key, _Tp>, _Key, T, U, ()>(
+            &raw mut (*this).__tree, __v
         ))
     }
 
@@ -9207,62 +10141,14 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy>
     ) -> __map_iterator<
         __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     > {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(
-            __tree_2::<
-                __value_type<_Key, _Tp>,
-                __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-                ZoneAllocator<pair<_Key, _Tp>>,
-                ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-            >::erase(
-                &raw mut (*this).__tree,
-                __tree_const_iterator::<
-                    __value_type<_Key, _Tp>,
-                    *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
-                >::from___tree_iterator(__p.__i),
-            ),
-        )
+        __map_iterator::from___value_type(__tree_2::erase(
+            &raw mut (*this).__tree,
+            __tree_const_iterator::from___tree_iterator(__p.__i),
+        ))
     }
 
     #[inline]
-    pub unsafe fn clear(this: *mut Self) {
-        __tree_2::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::clear(&raw mut (*this).__tree);
-    }
-
-    #[inline]
-    pub unsafe fn find_mut_2(
-        this: *mut Self,
-        __k: *const _Key,
-    ) -> __map_iterator<
-        __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-    >
-    where
-        __lazy_compare_result<_Compare, _Key>: Less + Greater,
-    {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree_2::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::find_mut_2::<
-            _Key,
-            LazySynthThreeWayComparatorMapValueCompare<
-                __map_value_compare<_Key, pair<_Key, _Tp>, _Compare>,
-                _Key,
-                pair<_Key, _Tp>,
-                __lazy_synth_three_way_comparator_2<_Compare, _Key>,
-            >,
-            _Compare,
-        >(&raw mut (*this).__tree, __k))
-    }
+    pub unsafe fn clear(this: *mut Self) { __tree_2::clear(&raw mut (*this).__tree); }
 }
 
 #[cfg(feature = "v8")]
@@ -9270,23 +10156,17 @@ impl<_Key: Copy, _Tp: Copy>
     MapPairZoneAllocator<_Key, _Tp, less<_Key>, __tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>
 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tree_2::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<__tree_node_2<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::destroy_2(&raw mut (*this).__tree);
-    }
+    pub unsafe fn destroy(this: *mut Self) { __tree_2::destroy_2(&raw mut (*this).__tree); }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<_Key: Copy, T: Copy>
     map<_Key, vector<T, allocator<T>>, less<_Key>, allocator<pair<_Key, vector<T, allocator<T>>>>>
 {
     #[inline]
     pub unsafe fn destroy_8(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         __tree::<
             __value_type<_Key, vector<T, allocator<T>>>,
@@ -9302,7 +10182,7 @@ impl<_Key: Copy, T: Copy>
     #[inline]
     pub unsafe fn destroy_8(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         __tree::<
             __value_type<_Key, unique_ptr<T, default_delete<T>>>,
@@ -9314,8 +10194,8 @@ impl<_Key: Copy, T: Copy>
     #[inline]
     pub unsafe fn destroy_9(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
-        _Key: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
+        _Key: Dtor<(), (), (), 0, 0, 0>,
     {
         __tree::<
             __value_type<_Key, unique_ptr<T, default_delete<T>>>,
@@ -9325,23 +10205,27 @@ impl<_Key: Copy, T: Copy>
     }
 
     #[inline]
-    pub unsafe fn erase_k_2(this: *mut Self, __k: *const _Key) -> usize
+    pub unsafe fn erase_value_4(this: *mut Self, __k: *const _Key) -> usize
     where
-        __default_three_way_comparator<_Key>: CallWithLhs<_Key, _Key>,
-        T: Destroy<(), (), (), 0, 0, 0>,
+        __tree<
+            __value_type<_Key, unique_ptr<T, default_delete<T>>>,
+            __map_value_compare<_Key, pair<_Key, unique_ptr<T, default_delete<T>>>, less<_Key>>,
+            allocator<pair<_Key, unique_ptr<T, default_delete<T>>>>,
+        >: FindEqual<_Key, (), ()>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         __tree::<
             __value_type<_Key, unique_ptr<T, default_delete<T>>>,
             __map_value_compare<_Key, pair<_Key, unique_ptr<T, default_delete<T>>>, less<_Key>>,
             allocator<pair<_Key, unique_ptr<T, default_delete<T>>>>,
-        >::__erase_unique_4(&raw mut (*this).__tree, __k)
+        >::__erase_unique_3(&raw mut (*this).__tree, __k)
     }
 
     #[inline]
     pub unsafe fn clear_4(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
-        _Key: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
+        _Key: Dtor<(), (), (), 0, 0, 0>,
     {
         __tree::<
             __value_type<_Key, unique_ptr<T, default_delete<T>>>,
@@ -9387,7 +10271,7 @@ impl<_Tp: Copy> map<string, _Tp, less<string>, allocator<pair<string, _Tp>>> {
     #[inline]
     pub unsafe fn destroy_6(this: *mut Self)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         __tree::<
             __value_type<string, _Tp>,
@@ -9398,34 +10282,126 @@ impl<_Tp: Copy> map<string, _Tp, less<string>, allocator<pair<string, _Tp>>> {
 
     #[inline]
     pub unsafe fn at_i8<const N: usize>(this: *const Self, __arg: *const [i8; N]) -> *const _Tp {
-        let __child = __tree::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, less<string>>,
-            allocator<pair<string, _Tp>>,
-        >::__find_equal::<
-            [i8; N],
-            LazySynthThreeWayComparatorMapValueCompare<
-                __map_value_compare<string, pair<string, _Tp>, LessVoid>,
-                [i8; N],
-                pair<string, _Tp>,
-                __lazy_synth_three_way_comparator<LessVoid, [i8; N], string>,
-            >,
-        >(&raw const (*this).__tree, __arg)
-        .second;
+        let __child = __tree::__find_equal(&raw const (*this).__tree, __arg).second;
         if (*__child).is_null() {
             __throw_out_of_range_2(c"map::at:  key not found".as_ptr());
         }
-        &raw const (*__tree_node::<__value_type<string, _Tp>, pair<string, _Tp>>::__get_value(
-            __static_fancy_pointer_cast::<__tree_node_base, __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>(
-                *__child,
-            ),
-        ))
+        &raw const (*__tree_node::__get_value(__static_fancy_pointer_cast::<
+            _,
+            __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+        >(*__child)))
         .second
+    }
+
+    #[inline]
+    pub unsafe fn emplace_2<_Args0: Copy, _Args1: Copy, T: Copy, U: Copy>(
+        this: *mut Self,
+        __args: _Args0,
+        __args_2: T,
+    ) -> pair<
+        __map_iterator<
+            __tree_iterator<__value_type<string, _Tp>, *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>,
+        >,
+        bool,
+    >
+    where
+        __priority_tag_1: TryKeyExtractionImplEmplaceUniqueClosureWithArg1<
+                _Tp,
+                _Args0,
+                _Args1,
+                T,
+                pair<
+                    __tree_iterator<
+                        __value_type<string, _Tp>,
+                        *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+                    >,
+                    bool,
+                >,
+                TreeEmplaceUniqueClosureStringPair<
+                    __value_type<string, _Tp>,
+                    __map_value_compare<string, pair<string, _Tp>, less<string>>,
+                    allocator<pair<string, _Tp>>,
+                    _Args0,
+                    _Args1,
+                >,
+                TreeEmplaceUniqueClosureStringPair_2<
+                    __value_type<string, _Tp>,
+                    __map_value_compare<string, pair<string, _Tp>, less<string>>,
+                    allocator<pair<string, _Tp>>,
+                    _Args0,
+                    _Args1,
+                >,
+                U,
+            >,
+    {
+        pair::<
+            __map_iterator<
+                __tree_iterator<
+                    __value_type<string, _Tp>,
+                    *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+                >,
+            >,
+            bool,
+        >::from_pair::<
+            __tree_iterator<__value_type<string, _Tp>, *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>,
+        >(__tree::<
+            __value_type<string, _Tp>,
+            __map_value_compare<string, pair<string, _Tp>, less<string>>,
+            allocator<pair<string, _Tp>>,
+        >::__emplace_unique_3::<_Args0, _Args1, T, U>(&raw mut (*this).__tree, __args, __args_2))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert_pair_string_pair(
+        this: *mut Self,
+        __p: *mut pair<string, _Tp>,
+    ) -> pair<
+        __map_iterator<
+            __tree_iterator<__value_type<string, _Tp>, *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>,
+        >,
+        bool,
+    >
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+            __tree_node_destructor<allocator<__tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                string,
+                *mut pair<string, _Tp>,
+                __value_type<string, _Tp>,
+                __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+                *mut pair<string, _Tp>,
+                pair<
+                    __tree_iterator<
+                        __value_type<string, _Tp>,
+                        *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+                    >,
+                    bool,
+                >,
+                pair<string, _Tp>,
+            >,
+        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>,
+    {
+        pair::<
+            __map_iterator<
+                __tree_iterator<
+                    __value_type<string, _Tp>,
+                    *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+                >,
+            >,
+            bool,
+        >::from_pair(__tree::<
+            __value_type<string, _Tp>,
+            __map_value_compare<string, pair<string, _Tp>, less<string>>,
+            allocator<pair<string, _Tp>>,
+        >::__emplace_unique_string_pair(&raw mut (*this).__tree, __p))
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn insert<T: Copy>(
+    pub unsafe fn insert_string<T: Copy>(
         this: *mut Self,
         __v: *mut pair<string, _Tp>,
     ) -> pair<
@@ -9442,7 +10418,7 @@ impl<_Tp: Copy> map<string, _Tp, less<string>, allocator<pair<string, _Tp>>> {
             __value_type<string, _Tp>,
             __map_value_compare<string, pair<string, _Tp>, less<string>>,
             allocator<pair<string, _Tp>>,
-        >: ConstructNode<*mut pair<string, _Tp>, T, pair<string, _Tp>>,
+        >: ConstructNodeI32<*mut pair<string, _Tp>, T, pair<string, _Tp>>,
     {
         pair::<
             __map_iterator<
@@ -9454,15 +10430,10 @@ impl<_Tp: Copy> map<string, _Tp, less<string>, allocator<pair<string, _Tp>>> {
             bool,
         >::from_pair::<
             __tree_iterator<__value_type<string, _Tp>, *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>,
-        >(__tree::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, less<string>>,
-            allocator<pair<string, _Tp>>,
-        >::__emplace_unique::<*mut pair<string, _Tp>, pair<string, _Tp>, T>(
-            &raw mut (*this).__tree, __v
-        ))
+        >(__tree::__emplace_unique_6::<pair<string, _Tp>, _, T>(&raw mut (*this).__tree, __v))
     }
 
+    #[cfg(feature = "torque_base")]
     #[inline]
     pub unsafe fn find_mut_string(
         this: *mut Self,
@@ -9470,40 +10441,7 @@ impl<_Tp: Copy> map<string, _Tp, less<string>, allocator<pair<string, _Tp>>> {
     ) -> __map_iterator<
         __tree_iterator<__value_type<string, _Tp>, *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>,
     > {
-        __map_iterator::<
-            __tree_iterator<__value_type<string, _Tp>, *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>,
-        >::from___value_type(__tree::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, less<string>>,
-            allocator<pair<string, _Tp>>,
-        >::find_mut::<
-            string,
-            __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
-            LazySynthThreeWayComparatorMapValueCompare<
-                __map_value_compare<string, pair<string, _Tp>, LessVoid>,
-                string,
-                pair<string, _Tp>,
-                __lazy_synth_three_way_comparator<LessVoid, string, string>,
-            >,
-            (),
-        >(&raw mut (*this).__tree, __k))
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn find_mut_string_2(
-        this: *mut Self,
-        __k: *const string,
-    ) -> __map_iterator<
-        __tree_iterator<__value_type<string, _Tp>, *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>,
-    > {
-        __map_iterator::<
-            __tree_iterator<__value_type<string, _Tp>, *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>,
-        >::from___value_type(__tree::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, less<string>>,
-            allocator<pair<string, _Tp>>,
-        >::find_mut_string(&raw mut (*this).__tree, __k))
+        __map_iterator::from___value_type(__tree::find_mut_string(&raw mut (*this).__tree, __k))
     }
 
     #[cfg(feature = "torque_base")]
@@ -9517,37 +10455,151 @@ impl<_Tp: Copy> map<string, _Tp, less<string>, allocator<pair<string, _Tp>>> {
             *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
         >,
     > {
-        __map_const_iterator::<
-            __tree_const_iterator<
-                __value_type<string, _Tp>,
-                *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
-            >,
-        >::from___value_type(__tree::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, less<string>>,
-            allocator<pair<string, _Tp>>,
-        >::find_2(&raw const (*this).__tree, __k))
+        __map_const_iterator::from___value_type(__tree::find_string(&raw const (*this).__tree, __k))
     }
 
-    #[cfg(feature = "builtins")]
-    #[inline]
-    pub unsafe fn find_mut_less_str(
-        this: *mut Self,
-        __k: *const *const i8,
-    ) -> __map_iterator<
-        __tree_iterator<__value_type<string, _Tp>, *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>,
-    > {
-        __map_iterator::<
-            __tree_iterator<__value_type<string, _Tp>, *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>,
-        >::from___value_type(__tree::<
+    pub unsafe fn index_copy_string_2(this: *mut Self, __k: *const string) -> *mut _Tp
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+            __tree_node_destructor<allocator<__tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithPc<
+                string,
+                *const piecewise_construct_t,
+                tuple_1<*const string>,
+                *mut tuple_0,
+                _Tp,
+                __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+                *const piecewise_construct_t,
+                *mut tuple_1<*const string>,
+                *mut tuple_0,
+                pair<
+                    __tree_iterator<
+                        __value_type<string, _Tp>,
+                        *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+                    >,
+                    bool,
+                >,
+                tuple_0,
+            >,
+        __tree<
             __value_type<string, _Tp>,
             __map_value_compare<string, pair<string, _Tp>, less<string>>,
             allocator<pair<string, _Tp>>,
-        >::find_mut_3::<*const i8>(&raw mut (*this).__tree, __k))
+        >: ConstructNodePiecewiseConstructT<
+                tuple_1<*const string>,
+                tuple_0,
+                unique_ptr_2<
+                    __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+                    __tree_node_destructor<allocator<__tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>>,
+                >,
+                (),
+            >,
+    {
+        &raw mut (*__tree_iterator::arrow(
+            &__tree::<
+                __value_type<string, _Tp>,
+                __map_value_compare<string, pair<string, _Tp>, less<string>>,
+                allocator<pair<string, _Tp>>,
+            >::__emplace_unique_tuple::<
+                tuple_1<*const string>,
+                tuple_0,
+                (),
+                (),
+                unique_ptr_2<
+                    __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+                    __tree_node_destructor<allocator<__tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>>,
+                >,
+                (),
+                LazySynthThreeWayComparatorMapValueComparePair<
+                    __map_value_compare<string, pair<string, _Tp>, LessVoid>,
+                    pair<string, _Tp>,
+                    __lazy_synth_three_way_comparator<LessVoid, string, string>,
+                >,
+            >(
+                &raw mut (*this).__tree,
+                PIECEWISE_CONSTRUCT_STATIC.p(),
+                &mut forward_as_tuple_with_arg::<_, tuple_1<*const string>>(__k),
+                &mut forward_as_tuple(),
+            )
+            .first,
+        ))
+        .second
+    }
+
+    pub unsafe fn index_copy_string_3(this: *mut Self, __k: *const string) -> *mut _Tp
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+            __tree_node_destructor<allocator<__tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithPc<
+                string,
+                *const piecewise_construct_t,
+                tuple_1<*const string>,
+                *mut tuple_0,
+                _Tp,
+                __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+                *const piecewise_construct_t,
+                *mut tuple_1<*const string>,
+                *mut tuple_0,
+                pair<
+                    __tree_iterator<
+                        __value_type<string, _Tp>,
+                        *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+                    >,
+                    bool,
+                >,
+                tuple_0,
+            >,
+        __tree<
+            __value_type<string, _Tp>,
+            __map_value_compare<string, pair<string, _Tp>, less<string>>,
+            allocator<pair<string, _Tp>>,
+        >: ConstructNodePiecewiseConstructT<
+                tuple_1<*const string>,
+                tuple_0,
+                unique_ptr_2<
+                    __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+                    __tree_node_destructor<allocator<__tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>>,
+                >,
+                *const string,
+            >,
+    {
+        &raw mut (*__tree_iterator::arrow(
+            &__tree::<
+                __value_type<string, _Tp>,
+                __map_value_compare<string, pair<string, _Tp>, less<string>>,
+                allocator<pair<string, _Tp>>,
+            >::__emplace_unique_tuple::<
+                tuple_1<*const string>,
+                tuple_0,
+                (),
+                (),
+                unique_ptr_2<
+                    __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+                    __tree_node_destructor<allocator<__tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>>,
+                >,
+                *const string,
+                LazySynthThreeWayComparatorMapValueComparePair<
+                    __map_value_compare<string, pair<string, _Tp>, LessVoid>,
+                    pair<string, _Tp>,
+                    __lazy_synth_three_way_comparator<LessVoid, string, string>,
+                >,
+            >(
+                &raw mut (*this).__tree,
+                PIECEWISE_CONSTRUCT_STATIC.p(),
+                &mut forward_as_tuple_with_arg::<_, tuple_1<*const string>>(__k),
+                &mut forward_as_tuple(),
+            )
+            .first,
+        ))
+        .second
     }
 
     #[cfg(feature = "torque_base")]
-    pub unsafe fn index_copy_string_2(this: *mut Self, __k: *const string) -> *mut _Tp
+    pub unsafe fn index_copy_string_4(this: *mut Self, __k: *const string) -> *mut _Tp
     where
         unique_ptr_2<
             __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
@@ -9559,18 +10611,15 @@ impl<_Tp: Copy> map<string, _Tp, less<string>, allocator<pair<string, _Tp>>> {
                 tuple_1<*const string>,
             >,
     {
-        &raw mut (*__tree_iterator::<
-            __value_type<string, _Tp>,
-            *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
-        >::arrow(
+        &raw mut (*__tree_iterator::arrow(
             &__tree::<
                 __value_type<string, _Tp>,
                 __map_value_compare<string, pair<string, _Tp>, less<string>>,
                 allocator<pair<string, _Tp>>,
-            >::__emplace_unique_string_tuple(
+            >::__emplace_unique_string_tuple_piecewise_construct_t(
                 &raw mut (*this).__tree,
                 PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_9::<*const string, tuple_1<*const string>>(__k),
+                &mut forward_as_tuple_with_arg::<_, tuple_1<*const string>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -9587,15 +10636,12 @@ impl<_Tp: Copy> map<string, _Tp, less<string>, allocator<pair<string, _Tp>>> {
         >: rt::Destroy,
         _Tp: v8_maybe::New,
     {
-        &raw mut (*__tree_iterator::<
-            __value_type<string, _Tp>,
-            *mut __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
-        >::arrow(
+        &raw mut (*__tree_iterator::arrow(
             &__tree::<
                 __value_type<string, _Tp>,
                 __map_value_compare<string, pair<string, _Tp>, less<string>>,
                 allocator<pair<string, _Tp>>,
-            >::__emplace_unique_tuple::<
+            >::__emplace_unique_tuple_tuple::<
                 tuple_1<*const string>,
                 unique_ptr_2<
                     __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
@@ -9605,7 +10651,7 @@ impl<_Tp: Copy> map<string, _Tp, less<string>, allocator<pair<string, _Tp>>> {
             >(
                 &raw mut (*this).__tree,
                 PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_9::<*const string, tuple_1<*const string>>(__k),
+                &mut forward_as_tuple_with_arg::<_, tuple_1<*const string>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -9614,28 +10660,14 @@ impl<_Tp: Copy> map<string, _Tp, less<string>, allocator<pair<string, _Tp>>> {
     }
 
     pub unsafe fn at_string(this: *const Self, __k: *const string) -> *const _Tp {
-        let __child = __tree::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, less<string>>,
-            allocator<pair<string, _Tp>>,
-        >::__find_equal::<
-            string,
-            LazySynthThreeWayComparatorMapValueCompare<
-                __map_value_compare<string, pair<string, _Tp>, LessVoid>,
-                string,
-                pair<string, _Tp>,
-                __lazy_synth_three_way_comparator<LessVoid, string, string>,
-            >,
-        >(&raw const (*this).__tree, __k)
-        .second;
+        let __child = __tree::__find_equal(&raw const (*this).__tree, __k).second;
         if (*__child).is_null() {
             __throw_out_of_range_2(c"map::at:  key not found".as_ptr());
         }
-        &raw const (*__tree_node::<__value_type<string, _Tp>, pair<string, _Tp>>::__get_value(
-            __static_fancy_pointer_cast::<__tree_node_base, __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>>(
-                *__child,
-            ),
-        ))
+        &raw const (*__tree_node::__get_value(__static_fancy_pointer_cast::<
+            _,
+            __tree_node<__value_type<string, _Tp>, pair<string, _Tp>>,
+        >(*__child)))
         .second
     }
 }
@@ -9670,14 +10702,8 @@ impl<_Key: Copy, _Tp: Copy, _Allocator: Copy> map<_Key, _Tp, less<_Key>, _Alloca
     ) -> __map_const_iterator<
         __tree_const_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     > {
-        __map_const_iterator::<
-            __tree_const_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            _Allocator,
-        >::begin::<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(
-            &raw const (*this).__tree
+        __map_const_iterator::from___value_type(__tree::begin::<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(
+            &raw const (*this).__tree,
         ))
     }
 
@@ -9687,14 +10713,8 @@ impl<_Key: Copy, _Tp: Copy, _Allocator: Copy> map<_Key, _Tp, less<_Key>, _Alloca
     ) -> __map_const_iterator<
         __tree_const_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     > {
-        __map_const_iterator::<
-            __tree_const_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            _Allocator,
-        >::end::<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(
-            &raw const (*this).__tree
+        __map_const_iterator::from___value_type(__tree::end::<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>(
+            &raw const (*this).__tree,
         ))
     }
 
@@ -9714,46 +10734,49 @@ impl<_Key: Copy, _Tp: Copy, _Allocator: Copy> map<_Key, _Tp, less<_Key>, _Alloca
     }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool {
-        __tree::<__value_type<_Key, _Tp>, __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>, _Allocator>::size(
-            &raw const (*this).__tree,
-        ) == 0
-    }
+    pub unsafe fn empty(this: *const Self) -> bool { __tree::size(&raw const (*this).__tree) == 0 }
 
     #[inline]
-    pub unsafe fn emplace<T: Copy, U: Copy, V: Copy, _Args0: Copy, _Args1: Copy, W: Copy>(
+    pub unsafe fn emplace<_Args0: Copy, _Args1: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(
         this: *mut Self,
         __args: T,
         __args_2: U,
     ) -> pair<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut V>>, bool>
     where
         __tree<__value_type<_Key, _Tp>, __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>, _Allocator>:
-            EmplaceUniqueString<T, U, _Key, _Tp, V, _Args0, _Args1, W>,
+            EmplaceUnique<T, U, _Key, _Tp, V, _Args0, _Args1, W, X, Y, Z>,
     {
-        pair::<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut V>>, bool>::from_pair::<__tree_iterator<__value_type<_Key, _Tp>, *mut V>>(<__tree<__value_type<_Key, _Tp>, __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>, _Allocator> as EmplaceUniqueString<T, U, _Key, _Tp, V, _Args0, _Args1, W>>::__emplace_unique(&raw mut (*this).__tree, __args, __args_2))
+        pair::<__map_iterator<__tree_iterator<__value_type<_Key, _Tp>, *mut V>>, bool>::from_pair(<__tree<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            _Allocator,
+        > as EmplaceUnique<
+            T,
+            U,
+            _Key,
+            _Tp,
+            V,
+            _Args0,
+            _Args1,
+            W,
+            X,
+            Y,
+            Z,
+        >>::__emplace_unique(
+            &raw mut (*this).__tree,
+            __args,
+            __args_2,
+        ))
     }
 
     #[inline]
-    pub unsafe fn insert_first<_InputIterator: Copy>(this: *mut Self, __first: _InputIterator, __last: _InputIterator)
+    pub unsafe fn erase_value<T: Copy, U: Copy>(this: *mut Self, __k: *const _Key) -> usize
     where
         __tree<__value_type<_Key, _Tp>, __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>, _Allocator>:
-            InsertRangeUnique<_InputIterator>,
+            FindEqual<_Key, (), ()>,
+        U: Deallocate<T>,
     {
-        <__tree<__value_type<_Key, _Tp>, __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>, _Allocator> as InsertRangeUnique<_InputIterator>>::__insert_range_unique(&raw mut (*this).__tree, __first, __last);
-    }
-
-    #[inline]
-    pub unsafe fn erase_k<T: Copy>(this: *mut Self, __k: *const _Key) -> usize
-    where
-        LazySynthThreeWayComparatorMapValueCompare<
-            __map_value_compare<_Key, pair<_Key, _Tp>, LessVoid>,
-            _Key,
-            pair<_Key, _Tp>,
-            __lazy_synth_three_way_comparator<LessVoid, _Key, _Key>,
-        >: Call<_Key, _Key, _Tp, ()>,
-        T: Deallocate<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-    {
-        __tree::<__value_type<_Key, _Tp>, __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>, _Allocator>::__erase_unique_3::<T>(&raw mut (*this).__tree, __k)
+        __tree::<__value_type<_Key, _Tp>, __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>, _Allocator>::__erase_unique::<_Key, T, U>(&raw mut (*this).__tree, __k)
     }
 
     #[inline]
@@ -9762,30 +10785,6 @@ impl<_Key: Copy, _Tp: Copy, _Allocator: Copy> map<_Key, _Tp, less<_Key>, _Alloca
             &raw mut (*this).__tree,
             &raw mut (*__m).__tree,
         );
-    }
-
-    #[inline]
-    pub unsafe fn find_mut_3(
-        this: *mut Self,
-        __k: *const _Key,
-    ) -> __map_iterator<
-        __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-    >
-    where
-        LazySynthThreeWayComparatorMapValueCompare<
-            __map_value_compare<_Key, pair<_Key, _Tp>, LessVoid>,
-            _Key,
-            pair<_Key, _Tp>,
-            __lazy_synth_three_way_comparator<LessVoid, _Key, _Key>,
-        >: Call<_Key, _Key, _Tp, ()>,
-    {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            _Allocator,
-        >::find_mut_3::<_Key>(&raw mut (*this).__tree, __k))
     }
 
     #[inline]
@@ -9799,9 +10798,7 @@ impl<_Key: Copy, _Tp: Copy, _Allocator: Copy> map<_Key, _Tp, less<_Key>, _Alloca
         __tree<__value_type<_Key, _Tp>, __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>, _Allocator>:
             LowerUpperBoundUniqueImpl<_Key, T, U>,
     {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree::<
+        __map_iterator::from___value_type(__tree::<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             _Allocator,
@@ -9819,7 +10816,14 @@ impl<_Key: Copy, _Tp: Copy, _Allocator: Copy> map<_Key, _Tp, less<_Key>, _Alloca
         __tree<__value_type<_Key, _Tp>, __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>, _Allocator>:
             UpperBoundUnique<_Key, __value_type<_Key, _Tp>, T, U>,
     {
-        __map_const_iterator::<__tree_const_iterator<__value_type<_Key, _Tp>, *mut T>>::from___value_type(<__tree<__value_type<_Key, _Tp>, __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>, _Allocator> as UpperBoundUnique<_Key, __value_type<_Key, _Tp>, T, U>>::__upper_bound_unique(&raw const (*this).__tree, __k))
+        __map_const_iterator::from___value_type(<__tree<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            _Allocator,
+        > as UpperBoundUnique<_Key, __value_type<_Key, _Tp>, T, U>>::__upper_bound_unique(
+            &raw const (*this).__tree,
+            __k,
+        ))
     }
 }
 
@@ -9830,17 +10834,8 @@ impl<_Key: Copy, _Compare: Copy> map<_Key, _Key, _Compare, allocator<pair<_Key, 
     ) -> __map_const_iterator<
         __tree_const_iterator<__value_type<_Key, _Key>, *mut __tree_node<__value_type<_Key, _Key>, pair<_Key, _Key>>>,
     > {
-        __map_const_iterator::<
-            __tree_const_iterator<
-                __value_type<_Key, _Key>,
-                *mut __tree_node<__value_type<_Key, _Key>, pair<_Key, _Key>>,
-            >,
-        >::from___value_type(__tree::<
-            __value_type<_Key, _Key>,
-            __map_value_compare<_Key, pair<_Key, _Key>, _Compare>,
-            allocator<pair<_Key, _Key>>,
-        >::end::<__tree_node<__value_type<_Key, _Key>, pair<_Key, _Key>>>(
-            &raw const (*this).__tree
+        __map_const_iterator::from___value_type(__tree::end::<__tree_node<__value_type<_Key, _Key>, pair<_Key, _Key>>>(
+            &raw const (*this).__tree,
         ))
     }
 }
@@ -9849,17 +10844,15 @@ impl<_Key: Copy, _Compare: Copy> map<_Key, _Key, _Compare, allocator<pair<_Key, 
 impl JsonObject {
     #[inline]
     pub unsafe fn at_i8_2<const N: usize>(this: *const Self, __arg: *const [i8; N]) -> *const JsonValue {
-        let __child = TreeJsonValue::__find_equal_i8::<N>(&raw const (*this).__tree, __arg).second;
+        let __child = TreeJsonValue::__find_equal_i8(&raw const (*this).__tree, __arg).second;
         if (*__child).is_null() {
             {
                 __throw_out_of_range(c"map::at:  key not found".as_ptr());
                 return rt::nothing();
             };
         }
-        &raw const (*TreeNodeJsonValue::__get_value(
-            __static_fancy_pointer_cast::<__tree_node_base, TreeNodeJsonValue>(*__child),
-        ))
-        .second
+        &raw const (*TreeNodeJsonValue::__get_value(__static_fancy_pointer_cast::<_, TreeNodeJsonValue>(*__child)))
+            .second
     }
 }
 
@@ -9868,9 +10861,10 @@ impl<_Key: Copy, _Tp: Copy>
     MapPairZoneAllocator<_Key, _Tp, less<_Key>, __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>
 {
     #[inline]
-    pub unsafe fn emplace_pair(
+    pub unsafe fn emplace_ref<_Args1: Copy, T: Copy, U: Copy>(
         this: *mut Self,
-        __args: *mut pair<_Key, _Tp>,
+        __args: *mut _Key,
+        __args_2: _Args1,
     ) -> pair<
         __map_iterator<
             __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
@@ -9878,128 +10872,242 @@ impl<_Key: Copy, _Tp: Copy>
         bool,
     >
     where
+        unique_ptr_2<
+            __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            __tree_node_destructor<ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithArg1<
+                _Key,
+                *mut _Key,
+                _Args1,
+                _Tp,
+                __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                *mut _Key,
+                _Args1,
+                pair<
+                    __tree_iterator<
+                        __value_type<_Key, _Tp>,
+                        *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    >,
+                    bool,
+                >,
+                *mut _Key,
+                _Args1,
+            >,
         __tree_2<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             ZoneAllocator<pair<_Key, _Tp>>,
             ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >: EmplaceUnique<_Key, _Tp, __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >: FindEqualAstRawString<_Key, T, U> + FindEqualAstRawString<pair<_Key, _Tp>, (), ()>,
+        *mut pair<_Key, _Tp>: ConstructAt<_Key, _Args1, *mut _Key, _Args1>,
     {
         pair::<
             __map_iterator<
                 __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
             >,
             bool,
-        >::from_pair::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >(<__tree_2<
+        >::from_pair(__tree_2::<
             __value_type<_Key, _Tp>,
             __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
             ZoneAllocator<pair<_Key, _Tp>>,
             ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        > as EmplaceUnique<_Key, _Tp, __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>::__emplace_unique(
+        >::__emplace_unique_ref::<_Args1, T, U>(&raw mut (*this).__tree, __args, __args_2))
+    }
+
+    #[inline]
+    pub unsafe fn emplace_3<T: Copy, U: Copy>(
+        this: *mut Self,
+        __args: *const _Key,
+        __args_2: *const _Tp,
+    ) -> pair<
+        __map_iterator<
+            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >,
+        bool,
+    >
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            __tree_node_destructor<ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithArg1<
+                _Key,
+                *const _Key,
+                *const _Tp,
+                _Tp,
+                __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                *const _Key,
+                *const _Tp,
+                pair<
+                    __tree_iterator<
+                        __value_type<_Key, _Tp>,
+                        *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+                    >,
+                    bool,
+                >,
+                *const _Key,
+                *const _Tp,
+            >,
+        __tree_2<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >: FindEqualAstRawString<_Key, T, U> + FindEqualAstRawString<pair<_Key, _Tp>, (), ()>,
+        *mut pair<_Key, _Tp>: ConstructAt<_Key, *const _Tp, *const _Key, *const _Tp>,
+    {
+        pair::<
+            __map_iterator<
+                __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+            >,
+            bool,
+        >::from_pair(__tree_2::<
+            __value_type<_Key, _Tp>,
+            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >::__emplace_unique_4::<T, U>(&raw mut (*this).__tree, __args, __args_2))
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<_Tp: Copy>
+    MapPairZoneAllocator<MoveKey, _Tp, less<MoveKey>, __tree_node<__value_type<MoveKey, _Tp>, pair<MoveKey, _Tp>>>
+{
+    #[inline]
+    pub unsafe fn emplace_move_key(
+        this: *mut Self,
+        __args: *mut pair<MoveKey, _Tp>,
+    ) -> pair<
+        __map_iterator<
+            __tree_iterator<
+                __value_type<MoveKey, _Tp>,
+                *mut __tree_node<__value_type<MoveKey, _Tp>, pair<MoveKey, _Tp>>,
+            >,
+        >,
+        bool,
+    >
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<MoveKey, _Tp>, pair<MoveKey, _Tp>>,
+            __tree_node_destructor<ZoneAllocator<__tree_node<__value_type<MoveKey, _Tp>, pair<MoveKey, _Tp>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                MoveKey,
+                *mut pair<MoveKey, _Tp>,
+                __value_type<MoveKey, _Tp>,
+                __tree_node<__value_type<MoveKey, _Tp>, pair<MoveKey, _Tp>>,
+                *mut pair<MoveKey, _Tp>,
+                pair<
+                    __tree_iterator<
+                        __value_type<MoveKey, _Tp>,
+                        *mut __tree_node<__value_type<MoveKey, _Tp>, pair<MoveKey, _Tp>>,
+                    >,
+                    bool,
+                >,
+                pair<MoveKey, _Tp>,
+            >,
+    {
+        pair::<
+            __map_iterator<
+                __tree_iterator<
+                    __value_type<MoveKey, _Tp>,
+                    *mut __tree_node<__value_type<MoveKey, _Tp>, pair<MoveKey, _Tp>>,
+                >,
+            >,
+            bool,
+        >::from_pair(__tree_2::<
+            __value_type<MoveKey, _Tp>,
+            __map_value_compare<MoveKey, pair<MoveKey, _Tp>, less<MoveKey>>,
+            ZoneAllocator<pair<MoveKey, _Tp>>,
+            ZoneAllocator<__tree_node<__value_type<MoveKey, _Tp>, pair<MoveKey, _Tp>>>,
+        >::__emplace_unique::<pair<MoveKey, _Tp>, *mut pair<MoveKey, _Tp>, MoveKey, (), (), ()>(
             &raw mut (*this).__tree,
             __args,
         ))
     }
+}
 
-    #[inline]
-    pub unsafe fn erase_k_2(this: *mut Self, __k: *const _Key) -> usize
-    where
-        LazySynthThreeWayComparatorMapValueCompare<
-            __map_value_compare<_Key, pair<_Key, _Tp>, LessVoid>,
-            _Key,
-            pair<_Key, _Tp>,
-            __lazy_synth_three_way_comparator<LessVoid, _Key, _Key>,
-        >: Call<_Key, _Key, _Tp, ()>,
-    {
-        __tree_2::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::__erase_unique_3(&raw mut (*this).__tree, __k)
-    }
-
-    #[inline]
-    pub unsafe fn find_mut_3(
-        this: *mut Self,
-        __k: *const _Key,
-    ) -> __map_iterator<
-        __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+#[cfg(feature = "v8")]
+impl<_Tp: Copy>
+    MapPairZoneAllocator<
+        *mut TopLevelLiveRange,
+        _Tp,
+        less<*mut TopLevelLiveRange>,
+        __tree_node<__value_type<*mut TopLevelLiveRange, _Tp>, pair<*mut TopLevelLiveRange, _Tp>>,
     >
-    where
-        __default_three_way_comparator<_Key>: CallWithLhs<_Key, _Key>,
-    {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree_2::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::find_mut_3(&raw mut (*this).__tree, __k))
-    }
-
+{
     #[inline]
-    pub unsafe fn find_mut_4(
+    pub unsafe fn emplace_top_level_live_range(
         this: *mut Self,
-        __k: *const _Key,
-    ) -> __map_iterator<
-        __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-    >
-    where
-        LazySynthThreeWayComparatorMapValueCompare<
-            __map_value_compare<_Key, pair<_Key, _Tp>, LessVoid>,
-            _Key,
-            pair<_Key, _Tp>,
-            __lazy_synth_three_way_comparator<LessVoid, _Key, _Key>,
-        >: Call<_Key, _Key, _Tp, ()>,
-    {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree_2::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::find_mut_4(&raw mut (*this).__tree, __k))
-    }
-
-    #[inline]
-    pub unsafe fn find_mut(
-        this: *mut Self,
-        __k: *const _Key,
-    ) -> __map_iterator<
-        __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-    >
-    where
-        __lazy_compare_result<LessVoid, _Key>: Less_2 + Greater_2,
-    {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(__tree_2::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            ZoneAllocator<pair<_Key, _Tp>>,
-            ZoneAllocator<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::find_mut::<
-            _Key,
-            __map_value_compare<_Key, pair<_Key, _Tp>, LessVoid>,
-            _Key,
-            LazySynthThreeWayComparatorMapValueCompare<
-                __map_value_compare<_Key, pair<_Key, _Tp>, LessVoid>,
-                _Key,
-                pair<_Key, _Tp>,
-                __lazy_synth_three_way_comparator_2<LessVoid, _Key>,
+        __args: *mut pair<*mut TopLevelLiveRange, _Tp>,
+    ) -> pair<
+        __map_iterator<
+            __tree_iterator<
+                __value_type<*mut TopLevelLiveRange, _Tp>,
+                *mut __tree_node<__value_type<*mut TopLevelLiveRange, _Tp>, pair<*mut TopLevelLiveRange, _Tp>>,
             >,
-        >(&raw mut (*this).__tree, __k))
+        >,
+        bool,
+    >
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<*mut TopLevelLiveRange, _Tp>, pair<*mut TopLevelLiveRange, _Tp>>,
+            __tree_node_destructor<
+                ZoneAllocator<
+                    __tree_node<__value_type<*mut TopLevelLiveRange, _Tp>, pair<*mut TopLevelLiveRange, _Tp>>,
+                >,
+            >,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                *mut TopLevelLiveRange,
+                *mut pair<*mut TopLevelLiveRange, _Tp>,
+                __value_type<*mut TopLevelLiveRange, _Tp>,
+                __tree_node<__value_type<*mut TopLevelLiveRange, _Tp>, pair<*mut TopLevelLiveRange, _Tp>>,
+                *mut pair<*mut TopLevelLiveRange, _Tp>,
+                pair<
+                    __tree_iterator<
+                        __value_type<*mut TopLevelLiveRange, _Tp>,
+                        *mut __tree_node<__value_type<*mut TopLevelLiveRange, _Tp>, pair<*mut TopLevelLiveRange, _Tp>>,
+                    >,
+                    bool,
+                >,
+                pair<*mut TopLevelLiveRange, _Tp>,
+            >,
+    {
+        pair::<
+            __map_iterator<
+                __tree_iterator<
+                    __value_type<*mut TopLevelLiveRange, _Tp>,
+                    *mut __tree_node<__value_type<*mut TopLevelLiveRange, _Tp>, pair<*mut TopLevelLiveRange, _Tp>>,
+                >,
+            >,
+            bool,
+        >::from_pair(__tree_2::<
+            __value_type<*mut TopLevelLiveRange, _Tp>,
+            __map_value_compare<
+                *mut TopLevelLiveRange,
+                pair<*mut TopLevelLiveRange, _Tp>,
+                less<*mut TopLevelLiveRange>,
+            >,
+            ZoneAllocator<pair<*mut TopLevelLiveRange, _Tp>>,
+            ZoneAllocator<__tree_node<__value_type<*mut TopLevelLiveRange, _Tp>, pair<*mut TopLevelLiveRange, _Tp>>>,
+        >::__emplace_unique_5::<
+            pair<*mut TopLevelLiveRange, _Tp>,
+            *mut TopLevelLiveRange,
+            (),
+            (),
+            (),
+            (),
+        >(&raw mut (*this).__tree, __args))
     }
 }
 
 impl<_Tp: Copy, _Allocator: Copy> map<usize, _Tp, less<usize>, _Allocator> {
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn emplace_hint<T: Copy, _Args0: Copy, _Args1: Copy>(
+    pub unsafe fn emplace_hint<_Args0: Copy, _Args1: Copy, T: Copy, U: Copy>(
         this: *mut Self,
         __p: __map_const_iterator<
             __tree_const_iterator<
@@ -10013,14 +11121,49 @@ impl<_Tp: Copy, _Allocator: Copy> map<usize, _Tp, less<usize>, _Allocator> {
         __tree_iterator<__value_type<usize, _Tp>, *mut __tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>>,
     >
     where
+        unique_ptr_2<__tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>, __tree_node_destructor<U>>: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplWithArg1<
+                usize,
+                T,
+                *mut _Tp,
+                _Tp,
+                __tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>,
+                T,
+                *mut _Tp,
+                pair<
+                    __tree_iterator<
+                        __value_type<usize, _Tp>,
+                        *mut __tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>,
+                    >,
+                    bool,
+                >,
+                _Args0,
+                _Args1,
+            >,
         __tree<__value_type<usize, _Tp>, __map_value_compare<usize, pair<usize, _Tp>, less<usize>>, _Allocator>:
-            EmplaceHintUnique<_Tp, T, _Args0, _Args1>,
+            FindEqualWithHint<
+                    __value_type<usize, _Tp>,
+                    __tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>,
+                    usize,
+                    (),
+                > + ConstructNodeU8<
+                    T,
+                    *mut _Tp,
+                    unique_ptr_2<__tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>, __tree_node_destructor<U>>,
+                    _Args0,
+                    _Args1,
+                > + FindEqualWithHint<
+                    __value_type<usize, _Tp>,
+                    __tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>,
+                    pair<usize, _Tp>,
+                    (),
+                >,
     {
-        __map_iterator::<__tree_iterator<__value_type<usize, _Tp>, *mut __tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>>>::from___value_type(<__tree<__value_type<usize, _Tp>, __map_value_compare<usize, pair<usize, _Tp>, less<usize>>, _Allocator> as EmplaceHintUnique<_Tp, T, _Args0, _Args1>>::__emplace_hint_unique(&raw mut (*this).__tree, __p.__i, __args, __args_2).first)
+        __map_iterator::from___value_type(__tree::<__value_type<usize, _Tp>, __map_value_compare<usize, pair<usize, _Tp>, less<usize>>, _Allocator>::__emplace_hint_unique_usize_tree_const_iterator::<_Args0, _Args1, T, U>(&raw mut (*this).__tree, __p.__i, __args, __args_2).first)
     }
 
     #[inline]
-    pub unsafe fn erase_with_l<T: Copy>(
+    pub unsafe fn erase_with_usize<T: Copy>(
         this: *mut Self,
         __f: __map_const_iterator<
             __tree_const_iterator<
@@ -10040,13 +11183,11 @@ impl<_Tp: Copy, _Allocator: Copy> map<usize, _Tp, less<usize>, _Allocator> {
     where
         T: Deallocate<__tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>>,
     {
-        __map_iterator::<
-            __tree_iterator<__value_type<usize, _Tp>, *mut __tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>>,
-        >::from___value_type(__tree::<
+        __map_iterator::from___value_type(__tree::<
             __value_type<usize, _Tp>,
             __map_value_compare<usize, pair<usize, _Tp>, less<usize>>,
             _Allocator,
-        >::erase_with_l::<pair<usize, _Tp>, T>(
+        >::erase_with___tree_const_iterator::<pair<usize, _Tp>, T>(
             &raw mut (*this).__tree, __f.__i, __l.__i
         ))
     }
@@ -10059,13 +11200,7 @@ impl<_Tp: Copy, _Allocator: Copy> map<usize, _Tp, less<usize>, _Allocator> {
     ) -> __map_iterator<
         __tree_iterator<__value_type<usize, _Tp>, *mut __tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>>,
     > {
-        __map_iterator::<
-            __tree_iterator<__value_type<usize, _Tp>, *mut __tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>>,
-        >::from___value_type(__tree::<
-            __value_type<usize, _Tp>,
-            __map_value_compare<usize, pair<usize, _Tp>, less<usize>>,
-            _Allocator,
-        >::__upper_bound_unique_mut_usize(&raw mut (*this).__tree, __k))
+        __map_iterator::from___value_type(__tree::__upper_bound_unique_mut_usize(&raw mut (*this).__tree, __k))
     }
 
     #[cfg(feature = "v8")]
@@ -10076,13 +11211,7 @@ impl<_Tp: Copy, _Allocator: Copy> map<usize, _Tp, less<usize>, _Allocator> {
     ) -> __map_iterator<
         __tree_iterator<__value_type<usize, _Tp>, *mut __tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>>,
     > {
-        __map_iterator::<
-            __tree_iterator<__value_type<usize, _Tp>, *mut __tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>>,
-        >::from___value_type(__tree::<
-            __value_type<usize, _Tp>,
-            __map_value_compare<usize, pair<usize, _Tp>, less<usize>>,
-            _Allocator,
-        >::__upper_bound_unique_mut_usize_2(&raw mut (*this).__tree, __k))
+        __map_iterator::from___value_type(__tree::__upper_bound_unique_mut_usize_2(&raw mut (*this).__tree, __k))
     }
 
     #[cfg(feature = "v8")]
@@ -10093,16 +11222,132 @@ impl<_Tp: Copy, _Allocator: Copy> map<usize, _Tp, less<usize>, _Allocator> {
     ) -> __map_const_iterator<
         __tree_const_iterator<__value_type<usize, _Tp>, *mut __tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>>,
     > {
-        __map_const_iterator::<
-            __tree_const_iterator<
-                __value_type<usize, _Tp>,
-                *mut __tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>,
+        __map_const_iterator::from___value_type(__tree::__upper_bound_unique_usize_2(&raw const (*this).__tree, __k))
+    }
+}
+
+#[cfg(feature = "v8")]
+impl MapPairZoneAllocator<InstructionOperand, *mut Assessment, OperandAsKeyLess, TreeNodeAssessment> {
+    #[inline]
+    pub unsafe fn insert_instruction_operand<T: Copy>(
+        this: *mut Self,
+        __p: *mut pair<InstructionOperand, *mut T>,
+    ) -> pair<MapIteratorAssessment, bool>
+    where
+        __priority_tag_1: TryKeyExtractionImpl<
+                InstructionOperand,
+                *mut pair<InstructionOperand, *mut T>,
+                __value_type<InstructionOperand, *mut Assessment>,
+                TreeNodeAssessment,
+                *mut pair<InstructionOperand, *mut T>,
+                PairInstructionOperandValueTypeAssessment,
+                pair<InstructionOperand, *mut T>,
             >,
-        >::from___value_type(__tree::<
-            __value_type<usize, _Tp>,
-            __map_value_compare<usize, pair<usize, _Tp>, less<usize>>,
-            _Allocator,
-        >::__upper_bound_unique_usize_2(&raw const (*this).__tree, __k))
+    {
+        pair::<MapIteratorAssessment, bool>::from_pair(TreeAssessment::__emplace_unique_instruction_operand(
+            &raw mut (*this).__tree,
+            __p,
+        ))
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> map<*mut T, HeadAndTail, less<*mut T>, allocator<pair<*mut T, HeadAndTail>>> {
+    #[inline]
+    pub unsafe fn insert_copy(
+        this: *mut Self,
+        __v: *const pair<*mut T, HeadAndTail>,
+    ) -> pair<
+        __map_iterator<
+            __tree_iterator<
+                __value_type<*mut T, HeadAndTail>,
+                *mut __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
+            >,
+        >,
+        bool,
+    >
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
+            __tree_node_destructor<
+                allocator<__tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>>,
+            >,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                *mut T,
+                *const pair<*mut T, HeadAndTail>,
+                __value_type<*mut T, HeadAndTail>,
+                __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
+                *const pair<*mut T, HeadAndTail>,
+                pair<
+                    __tree_iterator<
+                        __value_type<*mut T, HeadAndTail>,
+                        *mut __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
+                    >,
+                    bool,
+                >,
+                *const pair<*mut T, HeadAndTail>,
+            >,
+        __tree<
+            __value_type<*mut T, HeadAndTail>,
+            __map_value_compare<*mut T, pair<*mut T, HeadAndTail>, less<*mut T>>,
+            allocator<pair<*mut T, HeadAndTail>>,
+        >: FindEqual<pair<*mut T, HeadAndTail>, (), ()>,
+    {
+        pair::<
+            __map_iterator<
+                __tree_iterator<
+                    __value_type<*mut T, HeadAndTail>,
+                    *mut __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
+                >,
+            >,
+            bool,
+        >::from_pair(__tree::<
+            __value_type<*mut T, HeadAndTail>,
+            __map_value_compare<*mut T, pair<*mut T, HeadAndTail>, less<*mut T>>,
+            allocator<pair<*mut T, HeadAndTail>>,
+        >::__emplace_unique_4::<
+            *const pair<*mut T, HeadAndTail>,
+            *const pair<*mut T, HeadAndTail>,
+            __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
+            *mut T,
+            (),
+            (),
+            unique_ptr_2<
+                __tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>,
+                __tree_node_destructor<
+                    allocator<__tree_node<__value_type<*mut T, HeadAndTail>, pair<*mut T, HeadAndTail>>>,
+                >,
+            >,
+            (),
+        >(&raw mut (*this).__tree, __v))
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+impl<_Key: Copy> map<_Key, i32, less<_Key>, allocator<pair<_Key, i32>>> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn insert_first(this: *mut Self, __first: *const pair<_Key, i32>, __last: *const pair<_Key, i32>)
+    where
+        unique_ptr_2<
+            __tree_node_2<__value_type<_Key, i32>, pair<_Key, i32>>,
+            __tree_node_destructor<allocator<__tree_node_2<__value_type<_Key, i32>, pair<_Key, i32>>>>,
+        >: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplString<_Key, *const pair<_Key, i32>, pair<_Key, i32>>,
+        __map_value_compare<_Key, pair<_Key, i32>, less<_Key>>:
+            Call<pair<_Key, i32>, _Key> + Call<pair<_Key, i32>, pair<_Key, i32>>,
+        __tree<
+            __value_type<_Key, i32>,
+            __map_value_compare<_Key, pair<_Key, i32>, less<_Key>>,
+            allocator<pair<_Key, i32>>,
+        >: FindEqual<_Key, (), ()> + FindEqual<pair<_Key, i32>, (), ()>,
+    {
+        __tree::<
+            __value_type<_Key, i32>,
+            __map_value_compare<_Key, pair<_Key, i32>, less<_Key>>,
+            allocator<pair<_Key, i32>>,
+        >::__insert_range_unique::<_Key>(&raw mut (*this).__tree, __first, __last);
     }
 }
 
@@ -10121,73 +11366,14 @@ impl<_Key: Copy, T: Copy, _Compare: Copy>
             __map_value_compare<_Key, pair<_Key, *mut T>, _Compare>,
             ZoneAllocator<pair<_Key, *mut T>>,
             ZoneAllocator<__tree_node<__value_type<_Key, *mut T>, pair<_Key, *mut T>>>,
-        >: InsertRangeUniqueU32<_InputIterator>,
+        >: InsertRangeUnique<_InputIterator>,
     {
         <__tree_2<
             __value_type<_Key, *mut T>,
             __map_value_compare<_Key, pair<_Key, *mut T>, _Compare>,
             ZoneAllocator<pair<_Key, *mut T>>,
             ZoneAllocator<__tree_node<__value_type<_Key, *mut T>, pair<_Key, *mut T>>>,
-        > as InsertRangeUniqueU32<_InputIterator>>::__insert_range_unique(
-            &raw mut (*this).__tree, __first, __last
-        );
-    }
-}
-
-impl<_Tp: Copy> map<i32, _Tp, less<i32>, allocator<pair<i32, _Tp>>> {
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn erase_k_i32(this: *mut Self, __k: *const i32) -> usize
-    where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
-    {
-        __tree::<__value_type<i32, _Tp>, __map_value_compare<i32, pair<i32, _Tp>, less<i32>>, allocator<pair<i32, _Tp>>>::__erase_unique_i32(&raw mut (*this).__tree, __k)
-    }
-}
-
-impl<_Key: Copy, T: Copy, _Allocator: Copy> map<_Key, *mut T, less<_Key>, _Allocator> {
-    #[inline]
-    pub unsafe fn erase_k_2<U: Copy>(this: *mut Self, __k: *const _Key) -> usize
-    where
-        __default_three_way_comparator<_Key>: CallWithLhs<_Key, _Key>,
-        U: Deallocate<__tree_node<__value_type<_Key, *mut T>, pair<_Key, *mut T>>>,
-    {
-        __tree::<__value_type<_Key, *mut T>, __map_value_compare<_Key, pair<_Key, *mut T>, less<_Key>>, _Allocator>::__erase_unique_4::<U>(&raw mut (*this).__tree, __k)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<_Tp: Copy> map<pair<i32, String16>, _Tp, less<pair<i32, String16>>, allocator<pair<pair<i32, String16>, _Tp>>> {
-    #[inline]
-    pub unsafe fn find_mut_i32(
-        this: *mut Self,
-        __k: *const pair<i32, String16>,
-    ) -> __map_iterator<
-        __tree_iterator<
-            __value_type<pair<i32, String16>, _Tp>,
-            *mut __tree_node<__value_type<pair<i32, String16>, _Tp>, pair<pair<i32, String16>, _Tp>>,
-        >,
-    > {
-        __map_iterator::<
-            __tree_iterator<
-                __value_type<pair<i32, String16>, _Tp>,
-                *mut __tree_node<__value_type<pair<i32, String16>, _Tp>, pair<pair<i32, String16>, _Tp>>,
-            >,
-        >::from___value_type(__tree::<
-            __value_type<pair<i32, String16>, _Tp>,
-            __map_value_compare<pair<i32, String16>, pair<pair<i32, String16>, _Tp>, less<pair<i32, String16>>>,
-            allocator<pair<pair<i32, String16>, _Tp>>,
-        >::find_mut::<
-            pair<i32, String16>,
-            __tree_node<__value_type<pair<i32, String16>, _Tp>, pair<pair<i32, String16>, _Tp>>,
-            LazySynthThreeWayComparatorMapValueCompare<
-                __map_value_compare<pair<i32, String16>, pair<pair<i32, String16>, _Tp>, LessVoid>,
-                pair<i32, String16>,
-                pair<pair<i32, String16>, _Tp>,
-                LazySynthThreeWayComparatorI32,
-            >,
-            weak_ordering,
-        >(&raw mut (*this).__tree, __k))
+        > as InsertRangeUnique<_InputIterator>>::__insert_range_unique(&raw mut (*this).__tree, __first, __last);
     }
 }
 
@@ -10205,19 +11391,10 @@ impl<T: Copy, _Tp: Copy> map<pair<string, T>, _Tp, less<pair<string, T>>, alloca
         >,
     >
     where
-        Closure: CallWithT<T>,
+        Closure: CallWithCounter<T>,
     {
-        __map_iterator::<
-            __tree_iterator<
-                __value_type<pair<string, T>, _Tp>,
-                *mut __tree_node<__value_type<pair<string, T>, _Tp>, pair<pair<string, T>, _Tp>>,
-            >,
-        >::from___value_type(__tree::<
-            __value_type<pair<string, T>, _Tp>,
-            __map_value_compare<pair<string, T>, pair<pair<string, T>, _Tp>, less<pair<string, T>>>,
-            allocator<pair<pair<string, T>, _Tp>>,
-        >::find_mut::<
-            pair<string, T>,
+        __map_iterator::from___value_type(__tree::find_mut::<
+            _,
             __tree_node<__value_type<pair<string, T>, _Tp>, pair<pair<string, T>, _Tp>>,
             LazySynthThreeWayComparatorMapValueCompare<
                 __map_value_compare<pair<string, T>, pair<pair<string, T>, _Tp>, LessVoid>,
@@ -10226,6 +11403,110 @@ impl<T: Copy, _Tp: Copy> map<pair<string, T>, _Tp, less<pair<string, T>>, alloca
                 __lazy_synth_three_way_comparator<LessVoid, pair<string, T>, pair<string, T>>,
             >,
             strong_ordering,
+        >(&raw mut (*this).__tree, __k))
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<_Tp: Copy>
+    MapPairZoneAllocator<
+        InstructionOperand,
+        _Tp,
+        OperandAsKeyLess,
+        __tree_node<__value_type<InstructionOperand, _Tp>, pair<InstructionOperand, _Tp>>,
+    >
+{
+    #[inline]
+    pub unsafe fn find_mut_instruction_operand(
+        this: *mut Self,
+        __k: *const InstructionOperand,
+    ) -> __map_iterator<
+        __tree_iterator<
+            __value_type<InstructionOperand, _Tp>,
+            *mut __tree_node<__value_type<InstructionOperand, _Tp>, pair<InstructionOperand, _Tp>>,
+        >,
+    > {
+        __map_iterator::from___value_type(__tree_2::find_mut::<
+            _,
+            LazySynthThreeWayComparatorMapValueCompare<
+                __map_value_compare<InstructionOperand, pair<InstructionOperand, _Tp>, OperandAsKeyLess>,
+                InstructionOperand,
+                pair<InstructionOperand, _Tp>,
+                __lazy_synth_three_way_comparator_2<OperandAsKeyLess, InstructionOperand>,
+            >,
+            (),
+        >(&raw mut (*this).__tree, __k))
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, _Tp: Copy>
+    MapPairZoneAllocator<*mut T, _Tp, less<*mut T>, __tree_node<__value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>
+{
+    #[inline]
+    pub unsafe fn find_mut_ptr(
+        this: *mut Self,
+        __k: *const *mut T,
+    ) -> __map_iterator<
+        __tree_iterator<__value_type<*mut T, _Tp>, *mut __tree_node<__value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>,
+    >
+    where
+        __tree_2<
+            __value_type<*mut T, _Tp>,
+            __map_value_compare<*mut T, pair<*mut T, _Tp>, less<*mut T>>,
+            ZoneAllocator<pair<*mut T, _Tp>>,
+            ZoneAllocator<__tree_node<__value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>,
+        >: FindEqualAstRawString<
+                *mut T,
+                __map_value_compare<*mut T, pair<*mut T, _Tp>, LessVoid>,
+                LazySynthThreeWayComparatorMapValueCompare<
+                    __map_value_compare<*mut T, pair<*mut T, _Tp>, LessVoid>,
+                    *mut T,
+                    pair<*mut T, _Tp>,
+                    __lazy_synth_three_way_comparator_2<LessVoid, *mut T>,
+                >,
+            >,
+    {
+        __map_iterator::from___value_type(__tree_2::<
+            __value_type<*mut T, _Tp>,
+            __map_value_compare<*mut T, pair<*mut T, _Tp>, less<*mut T>>,
+            ZoneAllocator<pair<*mut T, _Tp>>,
+            ZoneAllocator<__tree_node<__value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>,
+        >::find_mut::<
+            *mut T,
+            __map_value_compare<*mut T, pair<*mut T, _Tp>, LessVoid>,
+            LazySynthThreeWayComparatorMapValueCompare<
+                __map_value_compare<*mut T, pair<*mut T, _Tp>, LessVoid>,
+                *mut T,
+                pair<*mut T, _Tp>,
+                __lazy_synth_three_way_comparator_2<LessVoid, *mut T>,
+            >,
+        >(&raw mut (*this).__tree, __k))
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<_Tp: Copy> map<String16, _Tp, less<String16>, allocator<pair<String16, _Tp>>> {
+    #[inline]
+    pub unsafe fn find_mut_string16(
+        this: *mut Self,
+        __k: *const String16,
+    ) -> __map_iterator<
+        __tree_iterator<
+            __value_type<String16, _Tp>,
+            *mut __tree_node<__value_type<String16, _Tp>, pair<String16, _Tp>>,
+        >,
+    > {
+        __map_iterator::from___value_type(__tree::find_mut::<
+            _,
+            __tree_node<__value_type<String16, _Tp>, pair<String16, _Tp>>,
+            __map_value_compare<String16, pair<String16, _Tp>, LessVoid>,
+            LazySynthThreeWayComparatorMapValueCompare<
+                __map_value_compare<String16, pair<String16, _Tp>, LessVoid>,
+                String16,
+                pair<String16, _Tp>,
+                __lazy_synth_three_way_comparator_2<LessVoid, String16>,
+            >,
         >(&raw mut (*this).__tree, __k))
     }
 }
@@ -10240,11 +11521,9 @@ impl<_Tp: Copy> map<u32, _Tp, less<u32>, allocator<pair<u32, _Tp>>> {
     >
     where
         __tree<__value_type<u32, _Tp>, __map_value_compare<u32, pair<u32, _Tp>, less<u32>>, allocator<pair<u32, _Tp>>>:
-            FindEqual<u32>,
+            FindEqual<u32, (), ()>,
     {
-        __map_const_iterator::<
-            __tree_const_iterator<__value_type<u32, _Tp>, *mut __tree_node_2<__value_type<u32, _Tp>, pair<u32, _Tp>>>,
-        >::from___value_type(__tree::<
+        __map_const_iterator::from___value_type(__tree::<
             __value_type<u32, _Tp>,
             __map_value_compare<u32, pair<u32, _Tp>, less<u32>>,
             allocator<pair<u32, _Tp>>,
@@ -10269,7 +11548,7 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy, _Allocator: Copy> Construct for map<
     unsafe fn construct(this: *mut Self) { map::<_Key, _Tp, _Compare, _Allocator>::construct(this) }
 }
 
-pub trait Assign: Sized {
+pub trait Assign<T>: Sized {
     unsafe fn assign(this: *mut Self, __t: *const Self) -> *mut Self;
 }
 
@@ -10278,28 +11557,20 @@ pub trait Assign_2: Sized {
 }
 
 impl<_Key: Copy, _Tp: Copy>
-    ConstructMove<
-        *mut map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>>>,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    > for map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>>>
+    Ctor<*mut map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>>>, 0, (), (), (), (), (), (), (), (), (), ()>
+    for map<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>>>
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, __m: *mut Self) {
+    unsafe fn ctor(this: *mut Self, __m: *mut Self) {
         map::<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>>>::construct_move(this, __m)
     }
 }
 
-impl<_Key: Copy, _Tp: Copy, _Compare: Copy, T: Copy, U: Copy> Destroy<T, U, (), 0, 0, 0>
+pub trait Insert<_Key, _Tp, _InputIterator>: Sized {
+    unsafe fn insert(this: *mut Self, __first: _InputIterator, __last: _InputIterator);
+}
+
+impl<_Key: Copy, _Tp: Copy, _Compare: Copy, T: Copy, U: Copy> Dtor<T, U, (), 0, 0, 0>
     for map<_Key, _Tp, _Compare, allocator<pair<_Key, _Tp>>>
 where
     __tree_deleter<
@@ -10310,7 +11581,7 @@ where
     >: memory::Call<T, U>,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { map::<_Key, _Tp, _Compare, allocator<pair<_Key, _Tp>>>::destroy::<T, U>(this) }
+    unsafe fn dtor(this: *mut Self) { map::<_Key, _Tp, _Compare, allocator<pair<_Key, _Tp>>>::destroy::<T, U>(this) }
 }
 
 impl<_Key: Copy, _Tp: Copy>
@@ -10433,7 +11704,7 @@ impl<_Key: Copy, _Tp: Copy>
 }
 
 impl<_Key: Copy, _Tp: Copy, _Allocator: Copy>
-    Rbegin_2<
+    Rbegin_3<
         __map_iterator<
             __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
         >,
@@ -10452,7 +11723,7 @@ impl<_Key: Copy, _Tp: Copy, _Allocator: Copy>
 }
 
 #[cfg(feature = "torque_base")]
-rt::forward!(MapSymbolString as Rend_2<MapIteratorSymbol>: rend(this: *mut Self) -> reverse_iterator<MapIteratorSymbol> = Self::rend);
+rt::forward!(MapSymbolString as Rend_3<MapIteratorSymbol>: rend(this: *mut Self) -> reverse_iterator<MapIteratorSymbol> = Self::rend);
 
 #[cfg(feature = "v8")]
 impl<_Key: Copy, _Tp: Copy, _Compare: Copy, T: Copy> small_map::Size for MapPairZoneAllocator<_Key, _Tp, _Compare, T> {
@@ -10465,89 +11736,39 @@ impl<_Key: Copy, _Tp: Copy> small_map::Size for map<_Key, _Tp, less<_Key>, alloc
     unsafe fn size(this: *const Self) -> usize { map::<_Key, _Tp, less<_Key>, allocator<pair<_Key, _Tp>>>::size(this) }
 }
 
-pub trait EmplaceUniqueString<T, U, V, W, X, _Args0, _Args1, Y>: Sized {
+pub trait EmplaceUnique<T, U, V, W, X, _Args0, _Args1, Y, Z, T2, T2_2>: Sized {
     unsafe fn __emplace_unique(
         this: *mut Self,
         __args: T,
         __args_2: U,
     ) -> pair<__tree_iterator<__value_type<V, W>, *mut X>, bool>;
 }
-
-pub trait EmplaceUniqueMut<T, U, V, W, X, _Args0, _Args1>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: T,
-        __args_2: U,
-    ) -> pair<__tree_iterator<__value_type<V, W>, *mut X>, bool>;
-}
-
-pub trait EmplaceUnique<T, U, V>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: *mut pair<T, U>,
-    ) -> pair<__tree_iterator<__value_type<T, U>, *mut V>, bool>;
-}
-
-#[cfg(feature = "redline")]
-rt::forward!(MapSelectorRegistryEntry as Emplace<Program>: emplace(this: *mut Self, __args: *mut string, __args_2: *mut SelectorRegistryEntry<Program>) -> pair<__map_iterator<TreeIteratorSelectorRegistryEntry>, bool> = Self::emplace_selector_registry_entry);
-#[cfg(feature = "redline")]
-rt::forward!(MapSelectorRegistryEntry_2 as Emplace<Generator>: emplace(this: *mut Self, __args: *mut string, __args_2: *mut SelectorRegistryEntry<Generator>) -> pair<__map_iterator<TreeIteratorSelectorRegistryEntry_2>, bool> = Self::emplace_selector_registry_entry);
-#[cfg(feature = "redline")]
-rt::forward!(MapSelectorRegistryEntry_3 as Emplace<Mutator>: emplace(this: *mut Self, __args: *mut string, __args_2: *mut SelectorRegistryEntry<Mutator>) -> pair<__map_iterator<TreeIteratorSelectorRegistryEntry_3>, bool> = Self::emplace_selector_registry_entry);
-
-pub trait EmplaceHintUnique<T, U, _Args0, _Args1>: Sized {
-    unsafe fn __emplace_hint_unique(
-        this: *mut Self,
-        __p: __tree_const_iterator<__value_type<usize, T>, *mut __tree_node<__value_type<usize, T>, pair<usize, T>>>,
-        __args: U,
-        __args_2: *mut T,
-    ) -> pair<__tree_iterator<__value_type<usize, T>, *mut __tree_node<__value_type<usize, T>, pair<usize, T>>>, bool>;
-}
-
-pub trait EmplaceUniqueAstRawString<T, U, V, _Args0>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: *mut pair<T, U>,
-    ) -> pair<__tree_iterator<__value_type<T, V>, *mut __tree_node<__value_type<T, V>, pair<T, V>>>, bool>;
-}
-
-pub trait EmplaceUniqueIsolate<T, U, V, _Args0>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: _Args0,
-    ) -> pair<__tree_iterator<__value_type<T, U>, *mut V>, bool>;
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(MapI32I32Allocator as Insert<i32>: insert(this: *mut Self, __v: *mut pair<i32, i32>) -> pair<MapIteratorI32I32, bool> = Self::insert);
-#[cfg(feature = "v8")]
-rt::forward!(MapOpIndex as Insert<OpIndex>: insert(this: *mut Self, __v: *mut pair<OpIndex, OpIndex>) -> pair<MapIteratorOpIndex, bool> = Self::insert);
 
 pub trait InsertRangeUnique<_InIter>: Sized {
     unsafe fn __insert_range_unique(this: *mut Self, __first: _InIter, __last: _InIter);
 }
 
-pub trait InsertRangeUniqueU32<_InIter>: Sized {
-    unsafe fn __insert_range_unique(this: *mut Self, __first: _InIter, __last: _InIter);
+#[cfg(feature = "unittests")]
+impl<_Key: Copy> Insert<_Key, i32, *const pair<_Key, i32>> for map<_Key, i32, less<_Key>, allocator<pair<_Key, i32>>>
+where
+    unique_ptr_2<
+        __tree_node_2<__value_type<_Key, i32>, pair<_Key, i32>>,
+        __tree_node_destructor<allocator<__tree_node_2<__value_type<_Key, i32>, pair<_Key, i32>>>>,
+    >: rt::Destroy,
+    __priority_tag_1: TryKeyExtractionImplString<_Key, *const pair<_Key, i32>, pair<_Key, i32>>,
+    __map_value_compare<_Key, pair<_Key, i32>, less<_Key>>:
+        Call<pair<_Key, i32>, _Key> + Call<pair<_Key, i32>, pair<_Key, i32>>,
+    __tree<__value_type<_Key, i32>, __map_value_compare<_Key, pair<_Key, i32>, less<_Key>>, allocator<pair<_Key, i32>>>:
+        FindEqual<_Key, (), ()> + FindEqual<pair<_Key, i32>, (), ()>,
+{
+    #[inline(always)]
+    unsafe fn insert(this: *mut Self, __first: *const pair<_Key, i32>, __last: *const pair<_Key, i32>) {
+        map::<_Key, i32, less<_Key>, allocator<pair<_Key, i32>>>::insert_first(this, __first, __last)
+    }
 }
 
-pub trait EmplaceUniquePiecewiseConstructTCapture<T, U, V, W, _Args1, _Args2>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: *const piecewise_construct_t,
-        __args_2: *mut _Args1,
-        __args_3: *mut _Args2,
-    ) -> pair<__tree_iterator<__value_type<T, V>, *mut W>, bool>;
-}
-
-pub trait EmplaceUniquePiecewiseConstructTString<T, U, V, _Args1, _Args2>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: *const piecewise_construct_t,
-        __args_2: *mut _Args1,
-        __args_3: *mut _Args2,
-    ) -> pair<__tree_iterator<__value_type<T, V>, *mut __tree_node<__value_type<T, V>, pair<T, V>>>, bool>;
-}
+#[cfg(feature = "unittests")]
+rt::forward!(ShuffleMap as Insert<ShuffleKey, array<i8, 16>, *const pair<ShuffleKey, array<i8, 16>>>: insert(this: *mut Self, __first: *const pair<ShuffleKey, array<i8, 16>>, __last: *const pair<ShuffleKey, array<i8, 16>>) = Self::insert_first);
 
 pub trait UpperBoundUniqueVoid<_Key, _Tp, T, U, V>: Sized {
     unsafe fn __upper_bound_unique(this: *mut Self, __v: *const _Key) -> __tree_iterator<_Tp, *mut T>;
@@ -10584,104 +11805,6 @@ rt::forward!(MapUsizePairUsize as UpperBound<usize, pair<usize, *mut NativeModul
 #[cfg(feature = "v8")]
 rt::forward!(MapJitAllocation as UpperBound<usize, JitAllocation, TreeNodeJitAllocation, ()>: upper_bound(this: *const Self, __k: *const usize) -> MapConstIteratorJitAllocation = Self::upper_bound_usize);
 
-pub trait EmplaceUniquePiecewiseConstructT<T, U, V, _Args1>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: *const piecewise_construct_t,
-        __args_2: *mut _Args1,
-        __args_3: *mut tuple_0,
-    ) -> pair<__tree_iterator<__value_type<T, U>, *mut V>, bool>;
-}
-
-pub trait EmplaceUniquePiecewiseConstructT_2<T, U, _Args1>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: piecewise_construct_t,
-        __args_2: *mut _Args1,
-        __args_3: tuple_0,
-    ) -> pair<__tree_iterator<__value_type<T, U>, *mut __tree_node<__value_type<T, U>, pair<T, U>>>, bool>;
-}
-
-pub trait EmplaceUniquePiecewiseConstructT_4<T, _Args1>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: piecewise_construct_t,
-        __args_2: *mut _Args1,
-        __args_3: tuple_0,
-    ) -> pair<__tree_iterator<__value_type<T, T>, *mut __tree_node_2<__value_type<T, T>, pair<T, T>>>, bool>;
-}
-
-pub trait EmplaceUniquePiecewiseConstructT_3<T, U, _Args1>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: piecewise_construct_t,
-        __args_2: *mut _Args1,
-        __args_3: tuple_0,
-    ) -> pair<__tree_iterator<__value_type<T, U>, *mut __tree_node_2<__value_type<T, U>, pair<T, U>>>, bool>;
-}
-
-#[cfg(feature = "v8")]
-pub trait EmplaceUniquePiecewiseConstructTCodeAssemblerVariableImpl<T>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: *const piecewise_construct_t,
-        __args_2: *mut tuple_1<*const *mut CodeAssemblerVariableImpl>,
-        __args_3: *mut tuple_0,
-    ) -> pair<
-        __tree_iterator<
-            __value_type<*mut CodeAssemblerVariableImpl, T>,
-            *mut __tree_node<__value_type<*mut CodeAssemblerVariableImpl, T>, pair<*mut CodeAssemblerVariableImpl, T>>,
-        >,
-        bool,
-    >;
-}
-
-#[cfg(feature = "v8")]
-impl<_Tp: Copy>
-    map<*mut CodeAssemblerVariableImpl, _Tp, ImplComparator, allocator<pair<*mut CodeAssemblerVariableImpl, _Tp>>>
-{
-    pub unsafe fn index_copy(this: *mut Self, __k: *const *mut CodeAssemblerVariableImpl) -> *mut _Tp
-    where
-        __tree<
-            __value_type<*mut CodeAssemblerVariableImpl, _Tp>,
-            __map_value_compare<
-                *mut CodeAssemblerVariableImpl,
-                pair<*mut CodeAssemblerVariableImpl, _Tp>,
-                ImplComparator,
-            >,
-            allocator<pair<*mut CodeAssemblerVariableImpl, _Tp>>,
-        >: EmplaceUniquePiecewiseConstructTCodeAssemblerVariableImpl<_Tp>,
-    {
-        &raw mut (*__tree_iterator::<
-            __value_type<*mut CodeAssemblerVariableImpl, _Tp>,
-            *mut __tree_node<
-                __value_type<*mut CodeAssemblerVariableImpl, _Tp>,
-                pair<*mut CodeAssemblerVariableImpl, _Tp>,
-            >,
-        >::arrow(
-            &<__tree<
-                __value_type<*mut CodeAssemblerVariableImpl, _Tp>,
-                __map_value_compare<
-                    *mut CodeAssemblerVariableImpl,
-                    pair<*mut CodeAssemblerVariableImpl, _Tp>,
-                    ImplComparator,
-                >,
-                allocator<pair<*mut CodeAssemblerVariableImpl, _Tp>>,
-            > as EmplaceUniquePiecewiseConstructTCodeAssemblerVariableImpl<_Tp>>::__emplace_unique(
-                &raw mut (*this).__tree,
-                PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_9::<
-                    *const *mut CodeAssemblerVariableImpl,
-                    tuple_1<*const *mut CodeAssemblerVariableImpl>,
-                >(__k),
-                &mut forward_as_tuple(),
-            )
-            .first,
-        ))
-        .second
-    }
-}
-
 #[cfg(feature = "torque_base")]
 impl<_Tp: Copy> map<SourceId, _Tp, less<SourceId>, allocator<pair<SourceId, _Tp>>> {
     pub unsafe fn index_copy_source_id(this: *mut Self, __k: *const SourceId) -> *mut _Tp
@@ -10692,111 +11815,19 @@ impl<_Tp: Copy> map<SourceId, _Tp, less<SourceId>, allocator<pair<SourceId, _Tp>
         >: rt::Destroy,
         _Tp: Construct,
     {
-        &raw mut (*__tree_iterator::<
-            __value_type<SourceId, _Tp>,
-            *mut __tree_node<__value_type<SourceId, _Tp>, pair<SourceId, _Tp>>,
-        >::arrow(
+        &raw mut (*__tree_iterator::arrow(
             &__tree::<
                 __value_type<SourceId, _Tp>,
                 __map_value_compare<SourceId, pair<SourceId, _Tp>, less<SourceId>>,
                 allocator<pair<SourceId, _Tp>>,
-            >::__emplace_unique_source_id_tuple(
+            >::__emplace_unique_source_id(
                 &raw mut (*this).__tree,
                 PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_9::<*const SourceId, tuple_1<*const SourceId>>(__k),
+                &mut forward_as_tuple_with_arg::<_, tuple_1<*const SourceId>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
         ))
-        .second
-    }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(MapCalendar as Index<Calendar>: index(this: *mut Self, __k: *const string) -> *mut unique_ptr<Calendar, default_delete<Calendar>> = Self::index_copy_calendar);
-#[cfg(feature = "v8")]
-rt::forward!(MapDateTimePatternGenerator as Index<DateTimePatternGenerator>: index(this: *mut Self, __k: *const string) -> *mut unique_ptr<DateTimePatternGenerator, default_delete<DateTimePatternGenerator>> = Self::index_copy_date_time_pattern_generator);
-#[cfg(feature = "v8")]
-rt::forward!(MapSimpleDateFormat as Index<SimpleDateFormat>: index(this: *mut Self, __k: *const string) -> *mut unique_ptr<SimpleDateFormat, default_delete<SimpleDateFormat>> = Self::index_copy_simple_date_format);
-
-pub trait EmplaceUniquePiecewiseConstructTMove_2<T, _Args1>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: piecewise_construct_t,
-        __args_2: *mut _Args1,
-        __args_3: tuple_0,
-    ) -> pair<__tree_iterator<__value_type<T, T>, *mut __tree_node_2<__value_type<T, T>, pair<T, T>>>, bool>;
-}
-
-pub trait EmplaceUniquePiecewiseConstructTMove_3<T, U, _Args1>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: piecewise_construct_t,
-        __args_2: *mut _Args1,
-        __args_3: tuple_0,
-    ) -> pair<__tree_iterator<__value_type<T, U>, *mut __tree_node<__value_type<T, U>, pair<T, U>>>, bool>;
-}
-
-pub trait EmplaceUniquePiecewiseConstructTMove<T, U, V, _Args1>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: *const piecewise_construct_t,
-        __args_2: *mut _Args1,
-        __args_3: *mut tuple_0,
-    ) -> pair<__tree_iterator<__value_type<T, U>, *mut V>, bool>;
-}
-
-impl MapSyncPointState {
-    pub unsafe fn index(
-        this: *mut Self,
-        __k: *mut string,
-    ) -> *mut unique_ptr<SyncPointState, default_delete<SyncPointState>> {
-        &raw mut (*__tree_iterator::<
-            ValueTypeSyncPointState,
-            *mut __tree_node<ValueTypeSyncPointState, PairStringBasicStringSyncPointState>,
-        >::arrow(
-            &TreeSyncPointState::__emplace_unique_string_move(
-                &raw mut (*this).__tree,
-                PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_move::<*mut string, tuple_1_2<*mut string>, string>(__k),
-                &mut forward_as_tuple(),
-            )
-            .first,
-        ))
-        .second
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy>
-    map<
-        u32,
-        vector<pair<u32, T>, allocator<pair<u32, T>>>,
-        less<u32>,
-        allocator<pair<u32, vector<pair<u32, T>, allocator<pair<u32, T>>>>>,
-    >
-{
-    #[cfg(feature = "unittests")]
-    pub unsafe fn at_k(this: *mut Self, __k: *const u32) -> *mut vector<pair<u32, T>, allocator<pair<u32, T>>> {
-        let __child = __tree::<
-            __value_type<u32, vector<pair<u32, T>, allocator<pair<u32, T>>>>,
-            __map_value_compare<u32, pair<u32, vector<pair<u32, T>, allocator<pair<u32, T>>>>, less<u32>>,
-            allocator<pair<u32, vector<pair<u32, T>, allocator<pair<u32, T>>>>>,
-        >::__find_equal_mut_6::<u32>(&raw mut (*this).__tree, __k)
-        .second;
-        if (*__child).is_null() {
-            __throw_out_of_range_2(c"map::at:  key not found".as_ptr());
-        }
-        &raw mut (*__tree_node::<
-            __value_type<u32, vector<pair<u32, T>, allocator<pair<u32, T>>>>,
-            pair<u32, vector<pair<u32, T>, allocator<pair<u32, T>>>>,
-        >::__get_value(__static_fancy_pointer_cast::<
-            __tree_node_base,
-            __tree_node<
-                __value_type<u32, vector<pair<u32, T>, allocator<pair<u32, T>>>>,
-                pair<u32, vector<pair<u32, T>, allocator<pair<u32, T>>>>,
-            >,
-        >(*__child)))
         .second
     }
 }
@@ -10810,18 +11841,18 @@ pub trait End_3<_Key, _Tp, T>: Sized {
 }
 
 #[inline]
-pub unsafe fn eq_map<T: Copy, _Key: Copy, _Tp: Copy, U: Copy>(__x: *const T, __y: *const T) -> bool
+pub unsafe fn eq_map<_Key: Copy, _Tp: Copy, T: Copy, U: Copy>(__x: *const T, __y: *const T) -> bool
 where
     T: small_map::Size + Begin_3<_Key, _Tp, U> + End_3<_Key, _Tp, U>,
-    pair<_Key, _Tp>: EqWithX<_Key, _Tp>,
     U: GetValue<pair<_Key, _Tp>>,
+    pair<_Key, _Tp>: EqWithValue<_Key, _Tp>,
 {
     <T as small_map::Size>::size(__x) == <T as small_map::Size>::size(__y)
         && equal::<
+            _,
+            _,
             __map_const_iterator<__tree_const_iterator<__value_type<_Key, _Tp>, *mut U>>,
-            __map_const_iterator<__tree_const_iterator<__value_type<_Key, _Tp>, *mut U>>,
-            __map_const_iterator<__tree_const_iterator<__value_type<_Key, _Tp>, *mut U>>,
-            __map_const_iterator<__tree_const_iterator<__value_type<_Key, _Tp>, *mut U>>,
+            _,
             UnwrapIterImplFalse<__map_const_iterator<__tree_const_iterator<__value_type<_Key, _Tp>, *mut U>>>,
             UnwrapIterImplFalse<__map_const_iterator<__tree_const_iterator<__value_type<_Key, _Tp>, *mut U>>>,
         >(
@@ -10836,7 +11867,7 @@ pub unsafe fn swap_map<_Key: Copy>(
     __x: *mut map<_Key, usize, less<_Key>, allocator<pair<_Key, usize>>>,
     __y: *mut map<_Key, usize, less<_Key>, allocator<pair<_Key, usize>>>,
 ) {
-    map::<_Key, usize, less<_Key>, allocator<pair<_Key, usize>>>::swap(__x, __y);
+    map::swap(__x, __y);
 }
 
 #[cfg(feature = "unittests")]
@@ -10845,14 +11876,14 @@ pub unsafe fn erase_if<const N: usize, const M: usize>(
     __c: *mut MapI32I32Allocator,
     mut __pred: KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_5<KnaMap_2<i32, i32, N, M>>,
 ) -> usize {
-    __libcpp_erase_if_container::<N, M>(__c, &raw mut __pred)
+    __libcpp_erase_if_container(__c, &raw mut __pred)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct multimap<_Key, _Tp, _Compare, _Allocator, T> {
     pub __tree: T,
-    pub _of: std::marker::PhantomData<(_Key, _Tp, _Compare, _Allocator)>,
+    pub _of: PhantomData<(_Key, _Tp, _Compare, _Allocator)>,
 }
 
 #[cfg(feature = "v8")]
@@ -10912,32 +11943,20 @@ impl<_Key: Copy, _Tp: Copy>
             allocator<pair<_Key, _Tp>>,
         >::construct(
             &raw mut (*this).__tree,
-            __map_value_compare::<_Key, pair<_Key, _Tp>, less<_Key>>::from_c(rt::zeroed::<less<_Key>>()),
+            __map_value_compare::<_Key, pair<_Key, _Tp>, less<_Key>>::from_value(rt::zeroed::<less<_Key>>()),
         );
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
-        __tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            allocator<pair<_Key, _Tp>>,
-        >::destroy_7::<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>, ()>(&raw mut (*this).__tree);
+        __tree::destroy_7::<__tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>, ()>(&raw mut (*this).__tree);
     }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool {
-        __tree::<
-            __value_type<_Key, _Tp>,
-            __map_value_compare<_Key, pair<_Key, _Tp>, less<_Key>>,
-            allocator<pair<_Key, _Tp>>,
-        >::size(&raw const (*this).__tree)
-            == 0
-    }
+    pub unsafe fn empty(this: *const Self) -> bool { __tree::size(&raw const (*this).__tree) == 0 }
 }
 
 impl<_Tp: Copy>
@@ -10955,23 +11974,13 @@ impl<_Tp: Copy>
 {
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self) {
-        __tree::<
-            __value_type<usize, _Tp>,
-            __map_value_compare<usize, pair<usize, _Tp>, less<usize>>,
-            allocator<pair<usize, _Tp>>,
-        >::destroy_4::<pair<usize, _Tp>, allocator<__tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>>>(
+        __tree::destroy_4::<pair<usize, _Tp>, allocator<__tree_node<__value_type<usize, _Tp>, pair<usize, _Tp>>>>(
             &raw mut (*this).__tree,
         );
     }
 
     #[inline]
-    pub unsafe fn clear(this: *mut Self) {
-        __tree::<
-            __value_type<usize, _Tp>,
-            __map_value_compare<usize, pair<usize, _Tp>, less<usize>>,
-            allocator<pair<usize, _Tp>>,
-        >::clear(&raw mut (*this).__tree);
-    }
+    pub unsafe fn clear(this: *mut Self) { __tree::clear(&raw mut (*this).__tree); }
 }
 
 impl<_Key: Copy, _Tp: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> multimap<_Key, _Tp, _Compare, _Allocator, T> {
@@ -10984,9 +11993,7 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> multimap<
     where
         T: Begin<__value_type<_Key, _Tp>, __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(<T as Begin<
+        __map_iterator::from___value_type(<T as Begin<
             __value_type<_Key, _Tp>,
             __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
         >>::begin(&raw mut (*this).__tree))
@@ -11001,9 +12008,7 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> multimap<
     where
         T: Begin_2<__value_type<_Key, _Tp>, __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     {
-        __map_const_iterator::<
-            __tree_const_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(<T as Begin_2<
+        __map_const_iterator::from___value_type(<T as Begin_2<
             __value_type<_Key, _Tp>,
             __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
         >>::begin(&raw const (*this).__tree))
@@ -11018,9 +12023,7 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> multimap<
     where
         T: End<__value_type<_Key, _Tp>, __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(<T as End<
+        __map_iterator::from___value_type(<T as End<
             __value_type<_Key, _Tp>,
             __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
         >>::end(&raw mut (*this).__tree))
@@ -11035,9 +12038,7 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> multimap<
     where
         T: End_2<__value_type<_Key, _Tp>, __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
     {
-        __map_const_iterator::<
-            __tree_const_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(<T as End_2<
+        __map_const_iterator::from___value_type(<T as End_2<
             __value_type<_Key, _Tp>,
             __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
         >>::end(&raw const (*this).__tree))
@@ -11052,7 +12053,7 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> multimap<
     }
 
     #[inline]
-    pub unsafe fn emplace<U: Copy, V: Copy, _Args1: Copy>(
+    pub unsafe fn emplace<_Args1: Copy, U: Copy, V: Copy>(
         this: *mut Self,
         __args: U,
         __args_2: V,
@@ -11062,9 +12063,7 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> multimap<
     where
         T: EmplaceMulti<U, V, _Key, _Tp, *mut _Key, _Args1>,
     {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(<T as EmplaceMulti<U, V, _Key, _Tp, *mut _Key, _Args1>>::__emplace_multi(
+        __map_iterator::from___value_type(<T as EmplaceMulti<U, V, _Key, _Tp, *mut _Key, _Args1>>::__emplace_multi(
             &raw mut (*this).__tree,
             __args,
             __args_2,
@@ -11083,17 +12082,14 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> multimap<
     where
         T: Erase<__value_type<_Key, _Tp>, __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>, U>,
     {
-        __map_iterator::<
-            __tree_iterator<__value_type<_Key, _Tp>, *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::from___value_type(
-            <T as Erase<__value_type<_Key, _Tp>, __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>, U>>::erase(
-                &raw mut (*this).__tree,
-                __tree_const_iterator::<
-                    __value_type<_Key, _Tp>,
-                    *mut __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
-                >::from___tree_iterator(__p.__i),
-            ),
-        )
+        __map_iterator::from___value_type(<T as Erase<
+            __value_type<_Key, _Tp>,
+            __tree_node<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            U,
+        >>::erase(
+            &raw mut (*this).__tree,
+            __tree_const_iterator::from___tree_iterator(__p.__i),
+        ))
     }
 }
 

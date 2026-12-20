@@ -96,12 +96,12 @@ impl Random {
 
     #[inline]
     pub unsafe fn pick<T: Copy>(this: *mut Self, items: *const vector<T, allocator<T>>) -> *const T {
-        vector::<T, allocator<T>>::index(items, Self::index(this, vector::<T, allocator<T>>::size(items)))
+        vector::index(items, Self::index(this, vector::size(items)))
     }
 
     #[inline]
     pub unsafe fn pick_mut<T: Copy>(this: *mut Self, items: *mut vector<T, allocator<T>>) -> *mut T {
-        vector::<T, allocator<T>>::index_mut(items, Self::index(this, vector::<T, allocator<T>>::size(items)))
+        vector::index_mut(items, Self::index(this, vector::size(items)))
     }
 
     #[inline]
@@ -114,21 +114,21 @@ impl Random {
     pub unsafe fn weighted(this: *mut Self, weights: *const vector<f64, allocator<f64>>) -> usize {
         let mut total: f64 = 0.0;
         let mut last_positive: usize = 0;
-        for i in 0..vector::<f64, allocator<f64>>::size(weights) {
-            total += *vector::<f64, allocator<f64>>::index(weights, i);
-            if *vector::<f64, allocator<f64>>::index(weights, i) > 0.0 {
+        for i in 0..vector::size(weights) {
+            total += *vector::index(weights, i);
+            if *vector::index(weights, i) > 0.0 {
                 last_positive = i;
             }
         }
         if total <= 0.0 {
-            return Self::index(this, vector::<f64, allocator<f64>>::size(weights));
+            return Self::index(this, vector::size(weights));
         }
         let mut r = Self::double(this) * total;
-        for i in 0..vector::<f64, allocator<f64>>::size(weights) {
-            if r < *vector::<f64, allocator<f64>>::index(weights, i) {
+        for i in 0..vector::size(weights) {
+            if r < *vector::index(weights, i) {
                 return i;
             }
-            r -= *vector::<f64, allocator<f64>>::index(weights, i);
+            r -= *vector::index(weights, i);
         }
         last_positive
     }

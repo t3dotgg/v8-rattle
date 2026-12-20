@@ -4,21 +4,20 @@
 //
 // From test/unittests/heap/cppgc-js/unified-heap-utils.cc, test/unittests/heap/cppgc-js/unified-heap-utils.h
 
+use std::ptr;
 use crate::instance_types;
 use crate::include::v8_isolate;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::heap::HeapSweepingType;
 use crate::include::v8_context::Context;
-use crate::include::v8_data::Data;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
 use crate::include::v8_local_handle::{EscapableHandleScope, Local, MaybeLocal};
 use crate::include::v8_object::{Object, SideEffectType};
 use crate::include::v8_primitive::{NewStringType, String};
 use crate::include::v8_sandbox::ANY_CPP_HEAP_POINTER;
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate};
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{check, cmp_eq_impl_7, cmp_eq_impl_void, v8_fatal};
+use crate::src::base::logging::{check, cmp_eq_impl_11, cmp_eq_impl_void, v8_fatal};
 use crate::src::execution::isolate;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
@@ -30,7 +29,6 @@ use crate::src::objects::cpp_heap_object_wrapper::CppHeapObjectWrapper;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::map::Map;
-use crate::src::objects::tagged::Tagged;
 use crate::src::sandbox::cppheap_pointer_tag::TAG_FOR_TESTING;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use crate::test_::unittests::heap::heap_utils::{
@@ -173,11 +171,7 @@ impl<T: Copy>
     {
         rt::object!(
             stack_scope = EmbedderStackStateScope::construct(
-                WithHeapInternals::<
-                    WithInternalIsolateMixin<
-                        WithIsolateScopeMixin<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>,
-                    >,
-                >::heap(
+                WithHeapInternals::heap(
                     this as *const WithHeapInternals<
                         WithInternalIsolateMixin<
                             WithIsolateScopeMixin<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>,
@@ -188,9 +182,7 @@ impl<T: Copy>
                 EmbedderStackState::NoHeapPointers
             )
         );
-        WithHeapInternals::<
-            WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>>,
-        >::invoke_major_gc(
+        WithHeapInternals::invoke_major_gc(
             this as *mut WithHeapInternals<
                 WithInternalIsolateMixin<
                     WithIsolateScopeMixin<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>,
@@ -242,7 +234,7 @@ pub static WITH_UNIFIED_HEAP_WITH_DEFAULT_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_CUST
     rt::VTable<WithUnifiedHeapVtable<WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithUnifiedHeapVtable::<WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace>> {
         destroy: WithUnifiedHeap::<WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace>>::destroy,
         delete: |p0| unsafe {
@@ -262,7 +254,7 @@ pub static WITH_UNIFIED_HEAP_TEST_WITH_HEAP_INTERNALS_AND_CONTEXT_VTABLE: rt::Co
     rt::VTable<UnifiedHeapTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: UnifiedHeapTestVtable {
         destroy: UnifiedHeapTest::destroy,
         delete: |p0| unsafe {
@@ -283,7 +275,7 @@ pub static WITH_UNIFIED_HEAP_WITH_DEFAULT_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_ALLO
         >,
     )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithUnifiedHeapVtable::<WithContextMixin<WithHeapInternalsWithCppHeapWithAllocationBeforeConfigureHeap>> {
         destroy:
             WithUnifiedHeap::<WithContextMixin<WithHeapInternalsWithCppHeapWithAllocationBeforeConfigureHeap>>::destroy,
@@ -304,7 +296,7 @@ pub static WITH_UNIFIED_HEAP_WITH_DEFAULT_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_CUST
     rt::VTable<WithUnifiedHeapVtable<WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace_2>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithUnifiedHeapVtable::<WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace_2>> {
         destroy: WithUnifiedHeap::<WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace_2>>::destroy,
         delete: |p0| unsafe {
@@ -348,20 +340,20 @@ impl WrapperHelper {
         let function_t = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         if !class_name.is_null() && rt::strlen(class_name) != 0 {
             FunctionTemplate::set_class_name(
-                Local::<FunctionTemplate>::arrow(&raw const function_t),
-                MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+                Local::arrow(&raw const function_t),
+                MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                     isolate,
                     class_name,
                     NewStringType::Normal,
@@ -369,37 +361,33 @@ impl WrapperHelper {
                 )),
             );
         }
-        let function = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const function_t),
+        let function = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const function_t),
             context,
         ));
-        let instance = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
-            Local::<Function>::arrow(&raw const function),
-            context,
-        ));
+        let instance =
+            MaybeLocal::to_local_checked(&mut Function::new_instance(Local::arrow(&raw const function), context));
         Self::set_wrappable_connection(isolate, instance, wrappable_object);
         check!(!instance.base.base.is_empty(), c"!instance.IsEmpty()");
         let _cmp = cmp_eq_impl_void(wrappable_object, Self::read_wrappable_pointer(isolate, instance));
         rt::check!(_cmp, v8_fatal, c"wrappable_object == ReadWrappablePointer(isolate, instance)");
-        let js_obj = Utils::open_direct_handle_object(Local::<Object>::deref(&raw const instance));
-        let _cmp = cmp_eq_impl_7(
+        let js_obj = Utils::open_direct_handle_object(Local::deref(&raw const instance));
+        let _cmp = cmp_eq_impl_11(
             instance_types::JS_API_OBJECT_TYPE,
             Map::instance_type(HeapObject::map(js_obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
         );
         rt::check!(_cmp, v8_fatal, c"i::JS_API_OBJECT_TYPE == js_obj->map()->instance_type()");
-        EscapableHandleScope::escape::<Object>(scope, instance)
+        EscapableHandleScope::escape(scope, instance)
     }
 
     /// Resets the connection of a wrapper (JS) to its wrappable (C++), meaning
     /// that the wrappable object is not longer kept alive by the wrapper object.
     pub unsafe fn reset_wrappable_connection(isolate: *mut v8_isolate::Isolate, api_object: Local<Object>) {
-        let js_obj = Utils::open_direct_handle_object(Local::<Object>::deref(&raw const api_object));
+        let js_obj = Utils::open_direct_handle_object(Local::deref(&raw const api_object));
         CppHeapObjectWrapper::set_cpp_heap_wrappable(
-            &mut CppHeapObjectWrapper::from_js_object(
-                cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(js_obj.deref()),
-            ),
+            &mut CppHeapObjectWrapper::from_js_object(cast::<JSObject, JSReceiver, _, _>(js_obj.deref())),
             IsolateForPointerCompression::new(isolate as *mut isolate::Isolate),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
             TAG_FOR_TESTING,
         );
     }
@@ -411,11 +399,9 @@ impl WrapperHelper {
         api_object: Local<Object>,
         instance: *mut rt::c_void,
     ) {
-        let js_obj = Utils::open_direct_handle_object(Local::<Object>::deref(&raw const api_object));
+        let js_obj = Utils::open_direct_handle_object(Local::deref(&raw const api_object));
         CppHeapObjectWrapper::set_cpp_heap_wrappable(
-            &mut CppHeapObjectWrapper::from_js_object(
-                cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(js_obj.deref()),
-            ),
+            &mut CppHeapObjectWrapper::from_js_object(cast::<JSObject, JSReceiver, _, _>(js_obj.deref())),
             IsolateForPointerCompression::new(isolate as *mut isolate::Isolate),
             instance,
             TAG_FOR_TESTING,
@@ -426,11 +412,8 @@ impl WrapperHelper {
         isolate: *mut v8_isolate::Isolate,
         api_object: Local<Object>,
     ) -> *mut rt::c_void {
-        let js_obj = Utils::open_direct_handle_object(Local::<Object>::deref(&raw const api_object));
-        CppHeapObjectWrapper::from_js_object(cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(
-            js_obj.deref(),
-        ))
-        .get_cpp_heap_wrappable(
+        let js_obj = Utils::open_direct_handle_object(Local::deref(&raw const api_object));
+        CppHeapObjectWrapper::from_js_object(cast::<JSObject, JSReceiver, _, _>(js_obj.deref())).get_cpp_heap_wrappable(
             IsolateForPointerCompression::new(isolate as *mut isolate::Isolate),
             ANY_CPP_HEAP_POINTER,
         )

@@ -11,7 +11,6 @@
 
 use crate::lib::algorithm::{pop_heap, push_heap};
 use crate::lib::deque::{DequeRecyclingZoneAllocator, deque};
-use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
 use crate::lib::queue::{
     PriorityQueueBigUnit, PriorityQueueDelayedEntry, PriorityQueueInliningTree, QueueDelayedEventBase,
@@ -22,10 +21,10 @@ use crate::lib::vector::{swap, vector};
 use crate::src::compiler::backend::register_allocator_verifier::PendingAssessment;
 use crate::src::compiler::node::Node;
 use crate::src::copies::lib::algorithm::make_heap;
-use crate::src::libplatform::default_foreground_task_runner::{DelayedEntry, DelayedEntryCompare};
+use crate::src::libplatform::default_foreground_task_runner::DelayedEntry;
 use crate::src::maglev::maglev_graph::MaglevCallSiteInfoCompare;
 use crate::src::maglev::maglev_graph_builder::MaglevCallSiteInfo;
-use crate::src::wasm::inlining_tree::{InliningTree, TreeNodeOrdering};
+use crate::src::wasm::inlining_tree::InliningTree;
 use crate::src::wasm::wasm_serialization::DeserializationUnit;
 use crate::src::zone::zone_containers::ZoneVector;
 
@@ -38,9 +37,7 @@ impl QueueDeserializationUnit {
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        deque::<vector<DeserializationUnit, allocator<DeserializationUnit>>>::size(&raw const (*this).c)
-    }
+    pub unsafe fn size(this: *const Self) -> usize { deque::size(&raw const (*this).c) }
 
     #[inline]
     pub unsafe fn emplace(
@@ -64,7 +61,7 @@ impl QueueDeserializationUnit {
 impl QueuePendingAssessment {
     #[inline]
     pub unsafe fn front(this: *mut Self) -> *mut pair<*const PendingAssessment, i32> {
-        DequeRecyclingZoneAllocator::<pair<*const PendingAssessment, i32>>::front::<32>(
+        DequeRecyclingZoneAllocator::front::<32>(
             &raw mut (*this).c as *mut DequeRecyclingZoneAllocator<pair<*const PendingAssessment, i32>>,
         )
     }
@@ -82,41 +79,29 @@ impl rt::Destroy for QueueDelayedEventBase {
 
 impl rt::Destroy for queue<*mut Node, deque<*mut Node>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut queue<*mut Node, deque<*mut Node>>) {
-        queue::<*mut Node, deque<*mut Node>>::destroy_2::<64, 64>(this)
-    }
+    unsafe fn destroy(this: *mut queue<*mut Node, deque<*mut Node>>) { queue::destroy_2::<64, 64>(this) }
 }
 
 impl PriorityQueueDelayedEntry {
     #[inline]
-    pub unsafe fn destroy_delayed_entry(this: *mut Self) {
-        vector::<DelayedEntry, allocator<DelayedEntry>>::destroy_2(&raw mut (*this).c);
-    }
+    pub unsafe fn destroy_delayed_entry(this: *mut Self) { vector::destroy_2(&raw mut (*this).c); }
 
     #[inline]
     pub unsafe fn push_move_delayed_entry(this: *mut Self, __v: *mut DelayedEntry) {
-        vector::<DelayedEntry, allocator<DelayedEntry>>::push_back_move_6(&raw mut (*this).c, __v);
-        push_heap::<__wrap_iter<*mut DelayedEntry>, DelayedEntryCompare>(
-            vector::<DelayedEntry, allocator<DelayedEntry>>::begin_mut(&raw mut (*this).c),
-            vector::<DelayedEntry, allocator<DelayedEntry>>::end_mut(&raw mut (*this).c),
-            (*this).comp,
-        );
+        vector::push_back_move_5(&raw mut (*this).c, __v);
+        push_heap(vector::begin_mut(&raw mut (*this).c), vector::end_mut(&raw mut (*this).c), (*this).comp);
     }
 
     #[inline]
     pub unsafe fn pop_delayed_entry(this: *mut Self) {
-        pop_heap::<DelayedEntry, DelayedEntryCompare>(
-            vector::<DelayedEntry, allocator<DelayedEntry>>::begin_mut(&raw mut (*this).c),
-            vector::<DelayedEntry, allocator<DelayedEntry>>::end_mut(&raw mut (*this).c),
-            (*this).comp,
-        );
-        vector::<DelayedEntry, allocator<DelayedEntry>>::pop_back_2(&raw mut (*this).c);
+        pop_heap(vector::begin_mut(&raw mut (*this).c), vector::end_mut(&raw mut (*this).c), (*this).comp);
+        vector::pop_back_2(&raw mut (*this).c);
     }
 
     #[inline]
     pub unsafe fn swap(this: *mut Self, __q: *mut Self) {
-        swap::<DelayedEntry>(&raw mut (*this).c, &raw mut (*__q).c);
-        swap_mut_6::<DelayedEntryCompare>(&raw mut (*this).comp, &raw mut (*__q).comp);
+        swap(&raw mut (*this).c, &raw mut (*__q).c);
+        swap_mut_6(&raw mut (*this).comp, &raw mut (*__q).comp);
     }
 }
 
@@ -142,33 +127,21 @@ impl priority_queue<*mut MaglevCallSiteInfo, ZoneVector<*mut MaglevCallSiteInfo>
         __comp: *const MaglevCallSiteInfoCompare,
         __c: *mut ZoneVector<*mut MaglevCallSiteInfo>,
     ) {
-        ZoneVector::<*mut MaglevCallSiteInfo>::construct_move(&raw mut (*this).c, __c);
-        make_heap(
-            ZoneVector::<*mut MaglevCallSiteInfo>::begin_mut(&raw mut (*this).c),
-            ZoneVector::<*mut MaglevCallSiteInfo>::end_mut(&raw mut (*this).c),
-            (*this).comp,
-        );
+        ZoneVector::construct_move(&raw mut (*this).c, __c);
+        make_heap(ZoneVector::begin_mut(&raw mut (*this).c), ZoneVector::end_mut(&raw mut (*this).c), (*this).comp);
     }
 
     #[inline]
     pub unsafe fn push(this: *mut Self, __v: *const *mut MaglevCallSiteInfo) {
-        ZoneVector::<*mut MaglevCallSiteInfo>::push_back_copy(&raw mut (*this).c, __v);
-        push_heap::<*mut *mut MaglevCallSiteInfo, MaglevCallSiteInfoCompare>(
-            ZoneVector::<*mut MaglevCallSiteInfo>::begin_mut(&raw mut (*this).c),
-            ZoneVector::<*mut MaglevCallSiteInfo>::end_mut(&raw mut (*this).c),
-            (*this).comp,
-        );
+        ZoneVector::push_back_copy(&raw mut (*this).c, __v);
+        push_heap(ZoneVector::begin_mut(&raw mut (*this).c), ZoneVector::end_mut(&raw mut (*this).c), (*this).comp);
     }
 }
 
 impl PriorityQueueInliningTree {
     #[inline]
     pub unsafe fn push(this: *mut Self, __v: *mut InliningTree) {
-        vector::<*mut InliningTree, allocator<*mut InliningTree>>::push_back_copy(&raw mut (*this).c, __v);
-        push_heap::<__wrap_iter<*mut *mut InliningTree>, TreeNodeOrdering>(
-            vector::<*mut InliningTree, allocator<*mut InliningTree>>::begin_mut(&raw mut (*this).c),
-            vector::<*mut InliningTree, allocator<*mut InliningTree>>::end_mut(&raw mut (*this).c),
-            (*this).comp,
-        );
+        vector::push_back_copy(&raw mut (*this).c, __v);
+        push_heap(vector::begin_mut(&raw mut (*this).c), vector::end_mut(&raw mut (*this).c), (*this).comp);
     }
 }

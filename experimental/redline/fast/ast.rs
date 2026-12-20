@@ -4,6 +4,7 @@
 //
 // From experimental/redline/fast/ast.cc, experimental/redline/fast/ast.h
 
+use std::ptr;
 use crate::experimental::redline::fast::arena::{Destroy, New, NewCopy, New_2};
 use crate::experimental::redline::fast::ast_visit::for_each_child_slot;
 use crate::lib::memory::allocator;
@@ -264,12 +265,12 @@ impl Node {
 
     #[inline]
     pub unsafe fn as_mut<T: Copy, const N: u8>(this: *mut Self) -> *mut T {
-        if (*this).kind == NodeKind::from_raw(N) { this as *mut T } else { std::ptr::null_mut::<T>() }
+        if (*this).kind == NodeKind::from_raw(N) { this as *mut T } else { ptr::null_mut() }
     }
 
     #[inline]
     pub unsafe fn as_<T: Copy, const N: u8>(this: *const Self) -> *const T {
-        if (*this).kind == NodeKind::from_raw(N) { this as *const T } else { std::ptr::null::<T>() }
+        if (*this).kind == NodeKind::from_raw(N) { this as *const T } else { ptr::null() }
     }
 
     #[inline]
@@ -324,17 +325,11 @@ pub struct Program {
 impl Program {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            base: (*other).base,
-            body: vector::<*mut Statement, allocator<*mut Statement>>::new_copy(&raw const (*other).body),
-            strict: (*other).strict,
-        }
+        Self { base: (*other).base, body: vector::new_copy(&raw const (*other).body), strict: (*other).strict }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Statement, allocator<*mut Statement>>::destroy(&raw mut (*this).body);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).body); }
 }
 
 rt::forward!(Program as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
@@ -373,7 +368,7 @@ impl ExpressionStatement {
     pub unsafe fn new() -> Self {
         Self {
             base: Statement::new(NodeKind::ExpressionStatement),
-            expression: std::ptr::null_mut::<Expression>(),
+            expression: ptr::null_mut(),
             directive: string_view::new(),
             is_directive: false,
         }
@@ -394,16 +389,11 @@ pub struct BlockStatement {
 impl BlockStatement {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            base: (*other).base,
-            body: vector::<*mut Statement, allocator<*mut Statement>>::new_copy(&raw const (*other).body),
-        }
+        Self { base: (*other).base, body: vector::new_copy(&raw const (*other).body) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Statement, allocator<*mut Statement>>::destroy(&raw mut (*this).body);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).body); }
 }
 
 rt::forward!(BlockStatement as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
@@ -464,11 +454,7 @@ pub struct WithStatement {
 impl WithStatement {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            base: Statement::new(NodeKind::WithStatement),
-            object: std::ptr::null_mut::<Expression>(),
-            body: std::ptr::null_mut::<Statement>(),
-        }
+        Self { base: Statement::new(NodeKind::WithStatement), object: ptr::null_mut(), body: ptr::null_mut() }
     }
 }
 
@@ -484,9 +470,7 @@ pub struct ReturnStatement {
 
 impl ReturnStatement {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { base: Statement::new(NodeKind::ReturnStatement), argument: std::ptr::null_mut::<Expression>() }
-    }
+    pub unsafe fn new() -> Self { Self { base: Statement::new(NodeKind::ReturnStatement), argument: ptr::null_mut() } }
 
     pub const KIND: NodeKind = NodeKind::ReturnStatement;
 }
@@ -504,11 +488,7 @@ pub struct LabeledStatement {
 impl LabeledStatement {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            base: Statement::new(NodeKind::LabeledStatement),
-            label: std::ptr::null_mut::<Identifier>(),
-            body: std::ptr::null_mut::<Statement>(),
-        }
+        Self { base: Statement::new(NodeKind::LabeledStatement), label: ptr::null_mut(), body: ptr::null_mut() }
     }
 }
 
@@ -524,9 +504,7 @@ pub struct BreakStatement {
 
 impl BreakStatement {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { base: Statement::new(NodeKind::BreakStatement), label: std::ptr::null_mut::<Identifier>() }
-    }
+    pub unsafe fn new() -> Self { Self { base: Statement::new(NodeKind::BreakStatement), label: ptr::null_mut() } }
 
     pub const KIND: NodeKind = NodeKind::BreakStatement;
 }
@@ -543,9 +521,7 @@ pub struct ContinueStatement {
 
 impl ContinueStatement {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { base: Statement::new(NodeKind::ContinueStatement), label: std::ptr::null_mut::<Identifier>() }
-    }
+    pub unsafe fn new() -> Self { Self { base: Statement::new(NodeKind::ContinueStatement), label: ptr::null_mut() } }
 
     pub const KIND: NodeKind = NodeKind::ContinueStatement;
 }
@@ -567,9 +543,9 @@ impl IfStatement {
     pub unsafe fn new() -> Self {
         Self {
             base: Statement::new(NodeKind::IfStatement),
-            test: std::ptr::null_mut::<Expression>(),
-            consequent: std::ptr::null_mut::<Statement>(),
-            alternate: std::ptr::null_mut::<Statement>(),
+            test: ptr::null_mut(),
+            consequent: ptr::null_mut(),
+            alternate: ptr::null_mut(),
         }
     }
 
@@ -590,17 +566,11 @@ pub struct SwitchCase {
 impl SwitchCase {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            base: (*other).base,
-            test: (*other).test,
-            consequent: vector::<*mut Statement, allocator<*mut Statement>>::new_copy(&raw const (*other).consequent),
-        }
+        Self { base: (*other).base, test: (*other).test, consequent: vector::new_copy(&raw const (*other).consequent) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Statement, allocator<*mut Statement>>::destroy(&raw mut (*this).consequent);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).consequent); }
 }
 
 rt::forward!(SwitchCase as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
@@ -611,7 +581,7 @@ impl SwitchCase {
     pub unsafe fn new() -> Self {
         Self {
             base: Node::new(NodeKind::SwitchCase),
-            test: std::ptr::null_mut::<Expression>(),
+            test: ptr::null_mut(),
             consequent: vector::<*mut Statement, allocator<*mut Statement>>::new(),
         }
     }
@@ -633,14 +603,12 @@ impl SwitchStatement {
         Self {
             base: (*other).base,
             discriminant: (*other).discriminant,
-            cases: vector::<*mut SwitchCase, allocator<*mut SwitchCase>>::new_copy(&raw const (*other).cases),
+            cases: vector::new_copy(&raw const (*other).cases),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut SwitchCase, allocator<*mut SwitchCase>>::destroy(&raw mut (*this).cases);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).cases); }
 }
 
 rt::forward!(SwitchStatement as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
@@ -651,7 +619,7 @@ impl SwitchStatement {
     pub unsafe fn new() -> Self {
         Self {
             base: Statement::new(NodeKind::SwitchStatement),
-            discriminant: std::ptr::null_mut::<Expression>(),
+            discriminant: ptr::null_mut(),
             cases: vector::<*mut SwitchCase, allocator<*mut SwitchCase>>::new(),
         }
     }
@@ -668,9 +636,7 @@ pub struct ThrowStatement {
 
 impl ThrowStatement {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { base: Statement::new(NodeKind::ThrowStatement), argument: std::ptr::null_mut::<Expression>() }
-    }
+    pub unsafe fn new() -> Self { Self { base: Statement::new(NodeKind::ThrowStatement), argument: ptr::null_mut() } }
 }
 
 rt::forward!(ThrowStatement as New: new() -> Self = Self::new);
@@ -687,11 +653,7 @@ pub struct CatchClause {
 impl CatchClause {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            base: Node::new(NodeKind::CatchClause),
-            param: std::ptr::null_mut::<Expression>(),
-            body: std::ptr::null_mut::<BlockStatement>(),
-        }
+        Self { base: Node::new(NodeKind::CatchClause), param: ptr::null_mut(), body: ptr::null_mut() }
     }
 }
 
@@ -713,9 +675,9 @@ impl TryStatement {
     pub unsafe fn new() -> Self {
         Self {
             base: Statement::new(NodeKind::TryStatement),
-            block: std::ptr::null_mut::<BlockStatement>(),
-            handler: std::ptr::null_mut::<CatchClause>(),
-            finalizer: std::ptr::null_mut::<BlockStatement>(),
+            block: ptr::null_mut(),
+            handler: ptr::null_mut(),
+            finalizer: ptr::null_mut(),
         }
     }
 
@@ -735,11 +697,7 @@ pub struct WhileStatement {
 impl WhileStatement {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            base: Statement::new(NodeKind::WhileStatement),
-            test: std::ptr::null_mut::<Expression>(),
-            body: std::ptr::null_mut::<Statement>(),
-        }
+        Self { base: Statement::new(NodeKind::WhileStatement), test: ptr::null_mut(), body: ptr::null_mut() }
     }
 
     pub const KIND: NodeKind = NodeKind::WhileStatement;
@@ -758,11 +716,7 @@ pub struct DoWhileStatement {
 impl DoWhileStatement {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            base: Statement::new(NodeKind::DoWhileStatement),
-            body: std::ptr::null_mut::<Statement>(),
-            test: std::ptr::null_mut::<Expression>(),
-        }
+        Self { base: Statement::new(NodeKind::DoWhileStatement), body: ptr::null_mut(), test: ptr::null_mut() }
     }
 }
 
@@ -786,10 +740,10 @@ impl ForStatement {
     pub unsafe fn new() -> Self {
         Self {
             base: Statement::new(NodeKind::ForStatement),
-            init: std::ptr::null_mut::<Node>(),
-            test: std::ptr::null_mut::<Expression>(),
-            update: std::ptr::null_mut::<Expression>(),
-            body: std::ptr::null_mut::<Statement>(),
+            init: ptr::null_mut(),
+            test: ptr::null_mut(),
+            update: ptr::null_mut(),
+            body: ptr::null_mut(),
         }
     }
 
@@ -813,9 +767,9 @@ impl ForInStatement {
     pub unsafe fn new() -> Self {
         Self {
             base: Statement::new(NodeKind::ForInStatement),
-            left: std::ptr::null_mut::<Node>(),
-            right: std::ptr::null_mut::<Expression>(),
-            body: std::ptr::null_mut::<Statement>(),
+            left: ptr::null_mut(),
+            right: ptr::null_mut(),
+            body: ptr::null_mut(),
         }
     }
 
@@ -839,9 +793,9 @@ impl ForOfStatement {
     pub unsafe fn new() -> Self {
         Self {
             base: Statement::new(NodeKind::ForOfStatement),
-            left: std::ptr::null_mut::<Node>(),
-            right: std::ptr::null_mut::<Expression>(),
-            body: std::ptr::null_mut::<Statement>(),
+            left: ptr::null_mut(),
+            right: ptr::null_mut(),
+            body: ptr::null_mut(),
             is_await: false,
         }
     }
@@ -874,10 +828,10 @@ impl FunctionData {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            name: std::ptr::null_mut::<Identifier>(),
-            params: vector::<*mut Expression, allocator<*mut Expression>>::new(),
-            body: std::ptr::null_mut::<BlockStatement>(),
-            expression_body: std::ptr::null_mut::<Expression>(),
+            name: ptr::null_mut(),
+            params: vector::new(),
+            body: ptr::null_mut(),
+            expression_body: ptr::null_mut(),
             is_async: false,
             is_generator: false,
             is_arrow: false,
@@ -889,7 +843,7 @@ impl FunctionData {
     pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
             name: (*other).name,
-            params: vector::<*mut Expression, allocator<*mut Expression>>::new_copy(&raw const (*other).params),
+            params: vector::new_copy(&raw const (*other).params),
             body: (*other).body,
             expression_body: (*other).expression_body,
             is_async: (*other).is_async,
@@ -900,9 +854,7 @@ impl FunctionData {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Expression, allocator<*mut Expression>>::destroy(&raw mut (*this).params);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).params); }
 }
 
 #[repr(C)]
@@ -954,11 +906,7 @@ pub struct VariableDeclarator {
 impl VariableDeclarator {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            base: Node::new(NodeKind::VariableDeclarator),
-            target: std::ptr::null_mut::<Expression>(),
-            init: std::ptr::null_mut::<Expression>(),
-        }
+        Self { base: Node::new(NodeKind::VariableDeclarator), target: ptr::null_mut(), init: ptr::null_mut() }
     }
 
     pub const KIND: NodeKind = NodeKind::VariableDeclarator;
@@ -980,16 +928,12 @@ impl VariableDeclaration {
         Self {
             base: (*other).base,
             declaration_kind: (*other).declaration_kind,
-            declarations: vector::<*mut VariableDeclarator, allocator<*mut VariableDeclarator>>::new_copy(
-                &raw const (*other).declarations,
-            ),
+            declarations: vector::new_copy(&raw const (*other).declarations),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut VariableDeclarator, allocator<*mut VariableDeclarator>>::destroy(&raw mut (*this).declarations);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).declarations); }
 }
 
 rt::forward!(VariableDeclaration as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
@@ -1023,13 +967,7 @@ pub struct ClassData {
 
 impl ClassData {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            name: std::ptr::null_mut::<Identifier>(),
-            super_class: std::ptr::null_mut::<Expression>(),
-            body: std::ptr::null_mut::<ClassBody>(),
-        }
-    }
+    pub unsafe fn new() -> Self { Self { name: ptr::null_mut(), super_class: ptr::null_mut(), body: ptr::null_mut() } }
 }
 
 #[repr(C)]
@@ -1246,16 +1184,11 @@ pub struct ArrayExpression {
 impl ArrayExpression {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            base: (*other).base,
-            elements: vector::<*mut Expression, allocator<*mut Expression>>::new_copy(&raw const (*other).elements),
-        }
+        Self { base: (*other).base, elements: vector::new_copy(&raw const (*other).elements) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Expression, allocator<*mut Expression>>::destroy(&raw mut (*this).elements);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).elements); }
 }
 
 rt::forward!(ArrayExpression as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
@@ -1295,8 +1228,8 @@ impl Property {
     pub unsafe fn new() -> Self {
         Self {
             base: Node::new(NodeKind::Property),
-            key: std::ptr::null_mut::<Expression>(),
-            value: std::ptr::null_mut::<Expression>(),
+            key: ptr::null_mut(),
+            value: ptr::null_mut(),
             property_kind: PropertyKind::Init,
             computed: false,
             shorthand: false,
@@ -1320,16 +1253,11 @@ pub struct ObjectExpression {
 impl ObjectExpression {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            base: (*other).base,
-            properties: vector::<*mut Node, allocator<*mut Node>>::new_copy(&raw const (*other).properties),
-        }
+        Self { base: (*other).base, properties: vector::new_copy(&raw const (*other).properties) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Node, allocator<*mut Node>>::destroy(&raw mut (*this).properties);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).properties); }
 }
 
 rt::forward!(ObjectExpression as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
@@ -1453,11 +1381,7 @@ pub struct UnaryExpression {
 impl UnaryExpression {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            base: Expression::new(NodeKind::UnaryExpression),
-            op: UnaryOp::Minus,
-            argument: std::ptr::null_mut::<Expression>(),
-        }
+        Self { base: Expression::new(NodeKind::UnaryExpression), op: UnaryOp::Minus, argument: ptr::null_mut() }
     }
 
     pub const KIND: NodeKind = NodeKind::UnaryExpression;
@@ -1481,7 +1405,7 @@ impl UpdateExpression {
             base: Expression::new(NodeKind::UpdateExpression),
             op: UpdateOp::Increment,
             prefix: false,
-            argument: std::ptr::null_mut::<Expression>(),
+            argument: ptr::null_mut(),
         }
     }
 
@@ -1506,8 +1430,8 @@ impl BinaryExpression {
         Self {
             base: Expression::new(NodeKind::BinaryExpression),
             op: BinaryOp::Add,
-            left: std::ptr::null_mut::<Expression>(),
-            right: std::ptr::null_mut::<Expression>(),
+            left: ptr::null_mut(),
+            right: ptr::null_mut(),
         }
     }
 
@@ -1531,8 +1455,8 @@ impl LogicalExpression {
         Self {
             base: Expression::new(NodeKind::LogicalExpression),
             op: LogicalOp::And,
-            left: std::ptr::null_mut::<Expression>(),
-            right: std::ptr::null_mut::<Expression>(),
+            left: ptr::null_mut(),
+            right: ptr::null_mut(),
         }
     }
 
@@ -1557,8 +1481,8 @@ impl AssignmentExpression {
         Self {
             base: Expression::new(NodeKind::AssignmentExpression),
             op: AssignOp::Assign,
-            left: std::ptr::null_mut::<Expression>(),
-            right: std::ptr::null_mut::<Expression>(),
+            left: ptr::null_mut(),
+            right: ptr::null_mut(),
         }
     }
 
@@ -1585,8 +1509,8 @@ impl MemberExpression {
     pub unsafe fn new() -> Self {
         Self {
             base: Expression::new(NodeKind::MemberExpression),
-            object: std::ptr::null_mut::<Expression>(),
-            property: std::ptr::null_mut::<Expression>(),
+            object: ptr::null_mut(),
+            property: ptr::null_mut(),
             computed: false,
             optional: false,
         }
@@ -1611,9 +1535,9 @@ impl ConditionalExpression {
     pub unsafe fn new() -> Self {
         Self {
             base: Expression::new(NodeKind::ConditionalExpression),
-            test: std::ptr::null_mut::<Expression>(),
-            consequent: std::ptr::null_mut::<Expression>(),
-            alternate: std::ptr::null_mut::<Expression>(),
+            test: ptr::null_mut(),
+            consequent: ptr::null_mut(),
+            alternate: ptr::null_mut(),
         }
     }
 }
@@ -1638,15 +1562,13 @@ impl CallExpression {
         Self {
             base: (*other).base,
             callee: (*other).callee,
-            arguments: vector::<*mut Expression, allocator<*mut Expression>>::new_copy(&raw const (*other).arguments),
+            arguments: vector::new_copy(&raw const (*other).arguments),
             optional: (*other).optional,
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Expression, allocator<*mut Expression>>::destroy(&raw mut (*this).arguments);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).arguments); }
 }
 
 rt::forward!(CallExpression as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
@@ -1657,7 +1579,7 @@ impl CallExpression {
     pub unsafe fn new() -> Self {
         Self {
             base: Expression::new(NodeKind::CallExpression),
-            callee: std::ptr::null_mut::<Expression>(),
+            callee: ptr::null_mut(),
             arguments: vector::<*mut Expression, allocator<*mut Expression>>::new(),
             optional: false,
         }
@@ -1682,14 +1604,12 @@ impl NewExpression {
         Self {
             base: (*other).base,
             callee: (*other).callee,
-            arguments: vector::<*mut Expression, allocator<*mut Expression>>::new_copy(&raw const (*other).arguments),
+            arguments: vector::new_copy(&raw const (*other).arguments),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Expression, allocator<*mut Expression>>::destroy(&raw mut (*this).arguments);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).arguments); }
 }
 
 rt::forward!(NewExpression as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
@@ -1700,7 +1620,7 @@ impl NewExpression {
     pub unsafe fn new() -> Self {
         Self {
             base: Expression::new(NodeKind::NewExpression),
-            callee: std::ptr::null_mut::<Expression>(),
+            callee: ptr::null_mut(),
             arguments: vector::<*mut Expression, allocator<*mut Expression>>::new(),
         }
     }
@@ -1720,18 +1640,11 @@ pub struct SequenceExpression {
 impl SequenceExpression {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            base: (*other).base,
-            expressions: vector::<*mut Expression, allocator<*mut Expression>>::new_copy(
-                &raw const (*other).expressions,
-            ),
-        }
+        Self { base: (*other).base, expressions: vector::new_copy(&raw const (*other).expressions) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Expression, allocator<*mut Expression>>::destroy(&raw mut (*this).expressions);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).expressions); }
 }
 
 rt::forward!(SequenceExpression as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
@@ -1761,11 +1674,7 @@ pub struct YieldExpression {
 impl YieldExpression {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            base: Expression::new(NodeKind::YieldExpression),
-            argument: std::ptr::null_mut::<Expression>(),
-            delegate: false,
-        }
+        Self { base: Expression::new(NodeKind::YieldExpression), argument: ptr::null_mut(), delegate: false }
     }
 }
 
@@ -1780,9 +1689,7 @@ pub struct AwaitExpression {
 
 impl AwaitExpression {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { base: Expression::new(NodeKind::AwaitExpression), argument: std::ptr::null_mut::<Expression>() }
-    }
+    pub unsafe fn new() -> Self { Self { base: Expression::new(NodeKind::AwaitExpression), argument: ptr::null_mut() } }
 
     pub const KIND: NodeKind = NodeKind::AwaitExpression;
 }
@@ -1848,19 +1755,15 @@ impl TemplateLiteral {
     pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
             base: (*other).base,
-            quasis: vector::<*mut TemplateElement, allocator<*mut TemplateElement>>::new_copy(
-                &raw const (*other).quasis,
-            ),
-            expressions: vector::<*mut Expression, allocator<*mut Expression>>::new_copy(
-                &raw const (*other).expressions,
-            ),
+            quasis: vector::new_copy(&raw const (*other).quasis),
+            expressions: vector::new_copy(&raw const (*other).expressions),
         }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Expression, allocator<*mut Expression>>::destroy(&raw mut (*this).expressions);
-        vector::<*mut TemplateElement, allocator<*mut TemplateElement>>::destroy(&raw mut (*this).quasis);
+        vector::destroy(&raw mut (*this).expressions);
+        vector::destroy(&raw mut (*this).quasis);
     }
 }
 
@@ -1893,11 +1796,7 @@ pub struct TaggedTemplateExpression {
 impl TaggedTemplateExpression {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            base: Expression::new(NodeKind::TaggedTemplateExpression),
-            tag: std::ptr::null_mut::<Expression>(),
-            quasi: std::ptr::null_mut::<TemplateLiteral>(),
-        }
+        Self { base: Expression::new(NodeKind::TaggedTemplateExpression), tag: ptr::null_mut(), quasi: ptr::null_mut() }
     }
 }
 
@@ -1935,8 +1834,8 @@ impl ImportExpression {
     pub unsafe fn new() -> Self {
         Self {
             base: Expression::new(NodeKind::ImportExpression),
-            source: std::ptr::null_mut::<Expression>(),
-            options: std::ptr::null_mut::<Expression>(),
+            source: ptr::null_mut(),
+            options: ptr::null_mut(),
             is_defer: false,
         }
     }
@@ -1959,7 +1858,7 @@ pub struct ChainExpression {
 impl ChainExpression {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Expression::new(NodeKind::ChainExpression), expression: std::ptr::null_mut::<Expression>() }
+        Self { base: Expression::new(NodeKind::ChainExpression), expression: ptr::null_mut() }
     }
 
     pub const KIND: NodeKind = NodeKind::ChainExpression;
@@ -1976,9 +1875,7 @@ pub struct SpreadElement {
 
 impl SpreadElement {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { base: Expression::new(NodeKind::SpreadElement), argument: std::ptr::null_mut::<Expression>() }
-    }
+    pub unsafe fn new() -> Self { Self { base: Expression::new(NodeKind::SpreadElement), argument: ptr::null_mut() } }
 
     pub const KIND: NodeKind = NodeKind::SpreadElement;
 }
@@ -1996,16 +1893,11 @@ pub struct ObjectPattern {
 impl ObjectPattern {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            base: (*other).base,
-            properties: vector::<*mut Node, allocator<*mut Node>>::new_copy(&raw const (*other).properties),
-        }
+        Self { base: (*other).base, properties: vector::new_copy(&raw const (*other).properties) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Node, allocator<*mut Node>>::destroy(&raw mut (*this).properties);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).properties); }
 }
 
 rt::forward!(ObjectPattern as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
@@ -2034,16 +1926,11 @@ pub struct ArrayPattern {
 impl ArrayPattern {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            base: (*other).base,
-            elements: vector::<*mut Expression, allocator<*mut Expression>>::new_copy(&raw const (*other).elements),
-        }
+        Self { base: (*other).base, elements: vector::new_copy(&raw const (*other).elements) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Expression, allocator<*mut Expression>>::destroy(&raw mut (*this).elements);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).elements); }
 }
 
 rt::forward!(ArrayPattern as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
@@ -2070,9 +1957,7 @@ pub struct RestElement {
 
 impl RestElement {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { base: Expression::new(NodeKind::RestElement), argument: std::ptr::null_mut::<Expression>() }
-    }
+    pub unsafe fn new() -> Self { Self { base: Expression::new(NodeKind::RestElement), argument: ptr::null_mut() } }
 
     pub const KIND: NodeKind = NodeKind::RestElement;
 }
@@ -2090,11 +1975,7 @@ pub struct AssignmentPattern {
 impl AssignmentPattern {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            base: Expression::new(NodeKind::AssignmentPattern),
-            left: std::ptr::null_mut::<Expression>(),
-            right: std::ptr::null_mut::<Expression>(),
-        }
+        Self { base: Expression::new(NodeKind::AssignmentPattern), left: ptr::null_mut(), right: ptr::null_mut() }
     }
 
     pub const KIND: NodeKind = NodeKind::AssignmentPattern;
@@ -2115,17 +1996,11 @@ pub struct NativeCallExpression {
 impl NativeCallExpression {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            base: (*other).base,
-            name: (*other).name,
-            arguments: vector::<*mut Expression, allocator<*mut Expression>>::new_copy(&raw const (*other).arguments),
-        }
+        Self { base: (*other).base, name: (*other).name, arguments: vector::new_copy(&raw const (*other).arguments) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Expression, allocator<*mut Expression>>::destroy(&raw mut (*this).arguments);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).arguments); }
 }
 
 rt::forward!(NativeCallExpression as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
@@ -2162,8 +2037,8 @@ impl MethodDefinition {
     pub unsafe fn new() -> Self {
         Self {
             base: Node::new(NodeKind::MethodDefinition),
-            key: std::ptr::null_mut::<Expression>(),
-            value: std::ptr::null_mut::<FunctionExpression>(),
+            key: ptr::null_mut(),
+            value: ptr::null_mut(),
             method_kind: MethodKind::Method,
             computed: false,
             is_static: false,
@@ -2193,8 +2068,8 @@ impl PropertyDefinition {
     pub unsafe fn new() -> Self {
         Self {
             base: Node::new(NodeKind::PropertyDefinition),
-            key: std::ptr::null_mut::<Expression>(),
-            value: std::ptr::null_mut::<Expression>(),
+            key: ptr::null_mut(),
+            value: ptr::null_mut(),
             computed: false,
             is_static: false,
             is_auto_accessor: false,
@@ -2216,16 +2091,11 @@ pub struct StaticBlock {
 impl StaticBlock {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            base: (*other).base,
-            body: vector::<*mut Statement, allocator<*mut Statement>>::new_copy(&raw const (*other).body),
-        }
+        Self { base: (*other).base, body: vector::new_copy(&raw const (*other).body) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Statement, allocator<*mut Statement>>::destroy(&raw mut (*this).body);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).body); }
 }
 
 rt::forward!(StaticBlock as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
@@ -2254,16 +2124,11 @@ pub struct ClassBody {
 impl ClassBody {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            base: (*other).base,
-            members: vector::<*mut Node, allocator<*mut Node>>::new_copy(&raw const (*other).members),
-        }
+        Self { base: (*other).base, members: vector::new_copy(&raw const (*other).members) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Node, allocator<*mut Node>>::destroy(&raw mut (*this).members);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).members); }
 }
 
 rt::forward!(ClassBody as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
@@ -2594,22 +2459,22 @@ pub unsafe fn variable_kind_text(kind: VariableKind) -> *const i8 {
 /// Returns the FunctionData of a function-like node, or nullptr.
 pub unsafe fn as_function_data_mut(node: *mut Node) -> *mut FunctionData {
     if node.is_null() {
-        return std::ptr::null_mut::<FunctionData>();
+        return ptr::null_mut();
     }
     match (*node).kind {
         NodeKind::FunctionDeclaration => {
             let p_ = Node::cast_mut::<FunctionDeclaration>(node);
-            if p_.is_null() { std::ptr::null_mut::<FunctionData>() } else { rt::base_after::<Statement, _, _>(p_) }
+            if p_.is_null() { ptr::null_mut() } else { rt::base_after::<Statement, _, _>(p_) }
         }
         NodeKind::FunctionExpression => {
             let p_ = Node::cast_mut::<FunctionExpression>(node);
-            if p_.is_null() { std::ptr::null_mut::<FunctionData>() } else { rt::base_after::<Expression, _, _>(p_) }
+            if p_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(p_) }
         }
         NodeKind::ArrowFunctionExpression => {
             let p_ = Node::cast_mut::<ArrowFunctionExpression>(node);
-            if p_.is_null() { std::ptr::null_mut::<FunctionData>() } else { rt::base_after::<Expression, _, _>(p_) }
+            if p_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(p_) }
         }
-        _ => std::ptr::null_mut::<FunctionData>(),
+        _ => ptr::null_mut(),
     }
 }
 
@@ -2617,18 +2482,18 @@ pub unsafe fn as_function_data(node: *const Node) -> *const FunctionData { as_fu
 
 pub unsafe fn as_class_data_mut(node: *mut Node) -> *mut ClassData {
     if node.is_null() {
-        return std::ptr::null_mut::<ClassData>();
+        return ptr::null_mut();
     }
     match (*node).kind {
         NodeKind::ClassDeclaration => {
             let p_ = Node::cast_mut::<ClassDeclaration>(node);
-            if p_.is_null() { std::ptr::null_mut::<ClassData>() } else { rt::base_after::<Statement, _, _>(p_) }
+            if p_.is_null() { ptr::null_mut() } else { rt::base_after::<Statement, _, _>(p_) }
         }
         NodeKind::ClassExpression => {
             let p_ = Node::cast_mut::<ClassExpression>(node);
-            if p_.is_null() { std::ptr::null_mut::<ClassData>() } else { rt::base_after::<Expression, _, _>(p_) }
+            if p_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(p_) }
         }
-        _ => std::ptr::null_mut::<ClassData>(),
+        _ => ptr::null_mut(),
     }
 }
 

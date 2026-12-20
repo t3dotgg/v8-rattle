@@ -4,13 +4,13 @@
 //
 // From src/compiler/schedule.cc, src/compiler/schedule.h
 
+use std::ptr;
 use crate::lib::ostream::{ostream, print_str, shl, shl_2, shl_3, shl_4};
-use crate::lib::string::CharTraitsI8;
 use crate::src::base::logging::v8_fatal;
 use crate::src::compiler::node::{Node, print_node_ostream};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
-use crate::src::compiler::operator::{Operator, PrintOpcode};
+use crate::src::compiler::operator::{OpShl, Operator};
 use crate::src::compiler::turbofan_types::print_type;
 use crate::src::copies::base::logging::{cmp_eq_impl_basic_block_control, cmp_ne_impl_basic_block_control};
 use crate::src::flags::flags::V8_FLAGS;
@@ -296,13 +296,13 @@ impl BasicBlock {
         (*this).rpo_number = -1;
         (*this).deferred = false;
         (*this).dominator_depth = -1;
-        (*this).dominator = std::ptr::null_mut::<Self>();
-        (*this).rpo_next = std::ptr::null_mut::<Self>();
-        (*this).loop_header = std::ptr::null_mut::<Self>();
-        (*this).loop_end = std::ptr::null_mut::<Self>();
+        (*this).dominator = ptr::null_mut();
+        (*this).rpo_next = ptr::null_mut();
+        (*this).loop_header = ptr::null_mut();
+        (*this).loop_end = ptr::null_mut();
         (*this).loop_depth = 0;
         (*this).control = BasicBlockControl::None;
-        (*this).control_input = std::ptr::null_mut::<Node>();
+        (*this).control_input = ptr::null_mut();
         (*this).nodes = NodeVector::new(zone);
         (*this).successors = BasicBlockVector::new(zone);
         (*this).predecessors = BasicBlockVector::new(zone);
@@ -311,6 +311,8 @@ impl BasicBlock {
 
     pub unsafe fn loop_contains(this: *const Self, block: *mut Self) -> bool {
         // RPO numbers must be initialized.
+        rt::dcheck!(0 <= (*this).rpo_number);
+        rt::dcheck!(0 <= (*block).rpo_number);
         if (*this).loop_end.is_null() {
             // This is not a loop.
             return false;
@@ -365,10 +367,10 @@ impl BasicBlock {
         (*this).loop_number = -1;
         (*this).rpo_number = -1;
         (*this).dominator_depth = -1;
-        (*this).dominator = std::ptr::null_mut::<Self>();
-        (*this).rpo_next = std::ptr::null_mut::<Self>();
-        (*this).loop_header = std::ptr::null_mut::<Self>();
-        (*this).loop_end = std::ptr::null_mut::<Self>();
+        (*this).dominator = ptr::null_mut();
+        (*this).rpo_next = ptr::null_mut();
+        (*this).loop_header = ptr::null_mut();
+        (*this).loop_end = ptr::null_mut();
         (*this).loop_depth = 0;
     }
 
@@ -389,7 +391,7 @@ impl BasicBlock {
         {
             rt::temp!(t, StdoutStream);
             StdoutStream::construct(t.p());
-            shl::<StdoutStream, 2>(shl_3::<StdoutStream, *const Self>(t.live(), this), rt::literal(b"\n\0"));
+            shl(shl_3::<StdoutStream, *const Self>(t.live(), this), rt::literal(b"\n\0"));
         }
     }
 }
@@ -399,7 +401,7 @@ pub unsafe fn print_basic_block(os: *mut ostream, block: *const BasicBlock) -> *
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const BasicBlock>: print_opcode(os: Self, block: *const BasicBlock) -> Self = print_basic_block);
+rt::forward!(*mut ostream as OpShl<*const BasicBlock>: op_shl(os: Self, block: *const BasicBlock) -> Self = print_basic_block);
 
 pub unsafe fn print_basic_block_control(os: *mut ostream, c: *const BasicBlockControl) -> *mut ostream {
     match *c {
@@ -419,7 +421,7 @@ pub unsafe fn print_basic_block_id(os: *mut ostream, id: *const BasicBlockId) ->
     ostream::shl_usize(os, (*id).to_size())
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const BasicBlockId>: print_opcode(os: Self, id: *const BasicBlockId) -> Self = print_basic_block_id);
+rt::forward!(*mut ostream as OpShl<*const BasicBlockId>: op_shl(os: Self, id: *const BasicBlockId) -> Self = print_basic_block_id);
 
 impl Schedule {
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone, node_count_hint: usize) {
@@ -437,7 +439,7 @@ impl Schedule {
         if Node::id(node) < BasicBlockVector::size(&raw const (*this).nodeid_to_block) as u32 {
             return *BasicBlockVector::index(&raw const (*this).nodeid_to_block, Node::id(node) as usize);
         }
-        std::ptr::null_mut::<BasicBlock>()
+        ptr::null_mut()
     }
 
     pub unsafe fn is_scheduled(this: *mut Self, node: *mut Node) -> bool {
@@ -447,13 +449,14 @@ impl Schedule {
         !(*BasicBlockVector::index_mut(&raw mut (*this).nodeid_to_block, Node::id(node) as usize)).is_null()
     }
 
+    // DCHECK(block_id.to_size() < all_blocks.size());
     pub unsafe fn get_block_by_id(this: *mut Self, block_id: BasicBlockId) -> *mut BasicBlock {
         *BasicBlockVector::index_mut(&raw mut (*this).all_blocks, block_id.to_size())
     }
 
     pub unsafe fn clear_block_by_id(this: *mut Self, block_id: BasicBlockId) {
-        *BasicBlockVector::index_mut(&raw mut (*this).all_blocks, block_id.to_size()) =
-            std::ptr::null_mut::<BasicBlock>();
+        // DCHECK(block_id.to_size() < all_blocks.size());
+        *BasicBlockVector::index_mut(&raw mut (*this).all_blocks, block_id.to_size()) = ptr::null_mut();
     }
 
     /// Check if nodes {a} and {b} are in the same block.
@@ -476,17 +479,17 @@ impl Schedule {
     /// BasicBlock building: records that a node will later be added to a block but
     /// doesn't actually add the node to the block.
     pub unsafe fn plan_node(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
-        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
+        if V8_FLAGS.trace_turbo_scheduler.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                shl::<StdoutStream, 2>(
-                    shl_3::<StdoutStream, *const BasicBlockId>(
-                        shl::<StdoutStream, 23>(
-                            shl_4::<StdoutStream, *const i8, CharTraitsI8>(
-                                shl::<StdoutStream, 2>(
-                                    shl_2::<StdoutStream, u32>(
-                                        shl::<StdoutStream, 11>(t.live(), rt::literal(b"Planning #\0")),
+                shl(
+                    shl_3::<_, *const BasicBlockId>(
+                        shl(
+                            shl_4(
+                                shl(
+                                    shl_2(
+                                        shl::<StdoutStream, _>(t.live(), rt::literal(b"Planning #\0")),
                                         Node::id(node),
                                     ),
                                     rt::literal(b":\0"),
@@ -501,24 +504,22 @@ impl Schedule {
                 );
             }
         }
+        rt::dcheck!(Self::block(this, node).is_null());
         Self::set_block_for_node(this, block, node);
     }
 
     /// BasicBlock building: add a node to the end of the block.
     pub unsafe fn add_node(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
-        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
+        if V8_FLAGS.trace_turbo_scheduler.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                shl::<StdoutStream, 2>(
-                    shl_3::<StdoutStream, *const BasicBlockId>(
-                        shl::<StdoutStream, 8>(
-                            shl_4::<StdoutStream, *const i8, CharTraitsI8>(
-                                shl::<StdoutStream, 2>(
-                                    shl_2::<StdoutStream, u32>(
-                                        shl::<StdoutStream, 9>(t.live(), rt::literal(b"Adding #\0")),
-                                        Node::id(node),
-                                    ),
+                shl(
+                    shl_3::<_, *const BasicBlockId>(
+                        shl(
+                            shl_4(
+                                shl(
+                                    shl_2(shl::<StdoutStream, _>(t.live(), rt::literal(b"Adding #\0")), Node::id(node)),
                                     rt::literal(b":\0"),
                                 ),
                                 Operator::mnemonic(Node::op(node)),
@@ -531,6 +532,7 @@ impl Schedule {
                 );
             }
         }
+        rt::dcheck!(Self::block(this, node).is_null() || Self::block(this, node) == block);
         BasicBlock::add_node(block, node);
         Self::set_block_for_node(this, block, node);
     }
@@ -553,6 +555,7 @@ impl Schedule {
     ) {
         let _cmp = cmp_eq_impl_basic_block_control(BasicBlockControl::None, BasicBlock::control(block));
         rt::check!(_cmp, v8_fatal, c"BasicBlock::kNone == block->control()");
+        // DCHECK(IsPotentiallyThrowingCall(call->opcode()));
         BasicBlock::set_control(block, BasicBlockControl::Call);
         Self::add_successor(this, block, success_block);
         Self::add_successor(this, block, exception_block);
@@ -569,6 +572,7 @@ impl Schedule {
     ) {
         let _cmp = cmp_eq_impl_basic_block_control(BasicBlockControl::None, BasicBlock::control(block));
         rt::check!(_cmp, v8_fatal, c"BasicBlock::kNone == block->control()");
+        rt::dcheck!(matches!(Node::opcode(branch), IrOpcodeValue::Branch));
         BasicBlock::set_control(block, BasicBlockControl::Branch);
         Self::add_successor(this, block, tblock);
         Self::add_successor(this, block, fblock);
@@ -585,6 +589,7 @@ impl Schedule {
     ) {
         let _cmp = cmp_eq_impl_basic_block_control(BasicBlockControl::None, BasicBlock::control(block));
         rt::check!(_cmp, v8_fatal, c"BasicBlock::kNone == block->control()");
+        rt::dcheck!(matches!(Node::opcode(sw), IrOpcodeValue::Switch));
         BasicBlock::set_control(block, BasicBlockControl::Switch);
         for index in 0..succ_count {
             Self::add_successor(this, block, *succ_blocks.add(index));
@@ -761,6 +766,7 @@ impl Schedule {
             if matches!(Node::opcode(node), IrOpcodeValue::Phi) {
                 BasicBlock::add_node(to, node);
                 BasicBlock::remove_node(from, BasicBlock::begin_mut(from).add(i));
+                // DCHECK_EQ(nodeid_to_block[node->id()], from);
                 *BasicBlockVector::index_mut(&raw mut (*this).nodeid_to_block, Node::id(node) as usize) = to;
             } else {
                 i += 1;
@@ -823,7 +829,7 @@ impl Schedule {
 
     pub unsafe fn set_block_for_node(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
         if Node::id(node) as usize >= BasicBlockVector::size(&raw const (*this).nodeid_to_block) {
-            BasicBlockVector::resize(&raw mut (*this).nodeid_to_block, Node::id(node).wrapping_add(1) as usize);
+            BasicBlockVector::resize_usize(&raw mut (*this).nodeid_to_block, Node::id(node).wrapping_add(1) as usize);
         }
         *BasicBlockVector::index_mut(&raw mut (*this).nodeid_to_block, Node::id(node) as usize) = block;
     }
@@ -892,4 +898,4 @@ pub unsafe fn print_schedule(os: *mut ostream, s: *const Schedule) -> *mut ostre
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const Schedule>: print_opcode(os: Self, s: *const Schedule) -> Self = print_schedule);
+rt::forward!(*mut ostream as OpShl<*const Schedule>: op_shl(os: Self, s: *const Schedule) -> Self = print_schedule);

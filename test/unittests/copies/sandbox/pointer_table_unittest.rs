@@ -11,13 +11,13 @@ use crate::test_::unittests::sandbox::pointer_table_unittest::SpaceScope;
 impl rt::Destroy for SpaceScope<CppHeapPointerTable, CppHeapPointerTableSpace> {
     #[inline(always)]
     unsafe fn destroy(this: *mut SpaceScope<CppHeapPointerTable, CppHeapPointerTableSpace>) {
-        SpaceScope::<CppHeapPointerTable, CppHeapPointerTableSpace>::destroy::<CppHeapPointerTableEntry>(this)
+        SpaceScope::destroy::<CppHeapPointerTableEntry>(this)
     }
 }
 
 impl rt::Destroy for SpaceScope<ExternalPointerTable> {
     #[inline(always)]
     unsafe fn destroy(this: *mut SpaceScope<ExternalPointerTable>) {
-        <SpaceScope<ExternalPointerTable>>::destroy::<ExternalPointerTableEntry>(this)
+        SpaceScope::destroy::<ExternalPointerTableEntry>(this)
     }
 }

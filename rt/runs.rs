@@ -565,14 +565,20 @@ fn end() -> ! {
     trap()
 }
 
+/// Ends the program if this isn't one of our segments.
+#[inline(always)]
+unsafe fn look_at(segment: *mut Segment) {
+    if (*segment).index >= (*store()).count || (*entry((*segment).index)).segment != segment {
+        end();
+    }
+}
+
 /// Ends the program if this isn't a block.
 #[inline(never)]
 pub unsafe fn free(block: *mut c_void) {
     let (segment, first) = (segment_of(block), block as usize % SEGMENT / PAGE);
     lock();
-    if (*segment).index >= (*store()).count || (*entry((*segment).index)).segment != segment {
-        end();
-    }
+    look_at(segment);
     let pages = *length(segment, first) as usize;
     if pages == 0 || block as usize % PAGE != 0 {
         end();
@@ -599,8 +605,9 @@ pub unsafe fn resize(block: *mut c_void, size: usize) -> bool {
     let (segment, first) = (segment_of(block), block as usize % SEGMENT / PAGE);
     let pages = (size + PAGE - 1) / PAGE;
     lock();
+    look_at(segment);
     let old = *length(segment, first) as usize;
-    if old == 0 {
+    if old == 0 || block as usize % PAGE != 0 {
         end();
     }
     if pages < old {

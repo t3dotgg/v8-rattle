@@ -60,7 +60,7 @@ impl Deoptimizer {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 external_assembler_buffer(
@@ -69,8 +69,8 @@ impl Deoptimizer {
                 )
             )
         );
-        while !RelocIteratorBase::<RelocInfo>::done(it as *const RelocIteratorBase<RelocInfo>) {
-            let info = RelocIteratorBase::<RelocInfo>::rinfo(it as *mut RelocIteratorBase<RelocInfo>);
+        while !RelocIteratorBase::done(it as *const RelocIteratorBase<RelocInfo>) {
+            let info = RelocIteratorBase::rinfo(it as *mut RelocIteratorBase<RelocInfo>);
             if RelocInfo::is_gc_reloc_mode(RelocInfo::rmode(info)) {
                 let next_hole = RelocInfo::target_address_address_for_gc(info);
                 if next_hole > end {
@@ -84,7 +84,7 @@ impl Deoptimizer {
                     RelocInfo::target_address_size_for_gc(info) as i32,
                 );
             }
-            RelocIteratorBase::<RelocInfo>::next(it as *mut RelocIteratorBase<RelocInfo>);
+            RelocIteratorBase::next(it as *mut RelocIteratorBase<RelocInfo>);
         }
         while AssemblerBase::current_pc(masm as *const AssemblerBase) < end {
             Assembler::int3(masm);
@@ -120,7 +120,7 @@ impl Deoptimizer {
                     generating_embedded_builtin: false,
                     code_range_base: 0,
                     collect_win64_unwind_info: false,
-                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
                 },
                 external_assembler_buffer(pc as *mut u8 as *mut rt::c_void, size)
@@ -134,19 +134,15 @@ impl Deoptimizer {
 
 impl RegisterValues {
     pub unsafe fn get_float_register(this: *const Self, n: u32) -> Float32 {
-        read_unaligned_value_2::<Float32>(
-            (&raw const (*this).simd128_registers as *const Simd128).offset(n as isize) as usize
-        )
+        read_unaligned_value_2((&raw const (*this).simd128_registers as *const Simd128).offset(n as isize) as usize)
     }
 
     pub unsafe fn get_double_register(this: *const Self, n: u32) -> Float64 {
-        read_unaligned_value_2::<Float64>(
-            (&raw const (*this).simd128_registers as *const Simd128).offset(n as isize) as usize
-        )
+        read_unaligned_value_2((&raw const (*this).simd128_registers as *const Simd128).offset(n as isize) as usize)
     }
 
     pub unsafe fn set_double_register(this: *mut Self, n: u32, value: Float64) {
-        write_unaligned_value_2::<Float64>(
+        write_unaligned_value_2(
             (&raw mut (*this).simd128_registers as *mut Simd128).offset(n as isize) as usize,
             value,
         );

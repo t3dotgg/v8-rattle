@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc/visitor-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::allocation::{
     AllocationDispatcher, CanContainMixins, Construct, ConstructWithObject, New, make_garbage_collected,
     make_garbage_collected_2, make_garbage_collected_allocation_handle,
@@ -12,9 +13,7 @@ use crate::include::cppgc::garbage_collected::GarbageCollectedMixin;
 use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
 use crate::include::cppgc::internal::pointer_policies::{DijkstraWriteBarrierPolicy, DisabledCheckingPolicy};
 use crate::include::cppgc::liveness_broker::LivenessBroker;
-use crate::include::cppgc::member::{
-    AssigningWriteBarrier, BasicMember, BasicMemberGCedWithComposite, GetRaw, MemberBase, StoreAtomic,
-};
+use crate::include::cppgc::member::{AssigningWriteBarrier, BasicMember, BasicMemberGCedWithComposite, Load, StoreAtomic};
 use crate::include::cppgc::trace_trait::{GetTraceDescriptor, Trace, TraceDescriptor, TraceTraitBase, TraceTraitImpl};
 use crate::include::cppgc::visitor::{CustomWeakCallbackMethod, Visitor};
 use crate::lib::functional::HashPtr;
@@ -43,7 +42,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::MakeGarbageCollected;
 use crate::test_::unittests::heap::cppgc::tests::{TestSupportingAllocationOnly, TestWithHeap};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_ptr_ptr,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_ptr_ptr, expect_eq_3,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -86,7 +85,7 @@ pub struct TraceTraitTestVtable {
 
 pub static TRACE_TRAIT_TEST_VTABLE: rt::Const<(rt::VTable<TraceTraitTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TraceTraitTestVtable {
         destroy: TraceTraitTest::destroy,
         delete: |p0| unsafe {
@@ -132,7 +131,7 @@ pub struct VisitorTestVtable {
 
 pub static VISITOR_TEST_VTABLE: rt::Const<(rt::VTable<VisitorTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorTestVtable {
         destroy: VisitorTest::destroy,
         delete: |p0| unsafe {
@@ -177,11 +176,10 @@ pub struct GCedVtable {
     pub trace: unsafe fn(*const GCed, *mut Visitor),
 }
 
-pub static G_CED_VTABLE: rt::Const<(rt::VTable<GCedVtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: GCedVtable { trace: GCed::trace },
-},));
+pub static G_CED_VTABLE: rt::Const<(rt::VTable<GCedVtable>,)> =
+    rt::Const::new(
+        (rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: GCedVtable { trace: GCed::trace } },),
+    );
 
 rt::forward!(GCed as New: new() -> Self = Self::new);
 
@@ -221,7 +219,7 @@ pub struct GCedMixinVtable {
 
 pub static G_CED_MIXIN_VTABLE: rt::Const<(rt::VTable<GCedMixinVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCedMixinVtable { trace: GCedMixin::trace },
 },));
 
@@ -238,7 +236,7 @@ impl OtherPayload {
     pub unsafe fn new() -> Self { Self { vptr: rt::table!(OTHER_PAYLOAD_VTABLE) } }
 
     #[inline]
-    pub unsafe fn get_dummy(this: *const Self) -> *mut rt::c_void { std::ptr::null_mut::<rt::c_void>() }
+    pub unsafe fn get_dummy(this: *const Self) -> *mut rt::c_void { ptr::null_mut() }
 }
 
 #[repr(C)]
@@ -249,7 +247,7 @@ pub struct OtherPayloadVtable {
 
 pub static OTHER_PAYLOAD_VTABLE: rt::Const<(rt::VTable<OtherPayloadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OtherPayloadVtable { get_dummy: OtherPayload::get_dummy },
 },));
 
@@ -299,17 +297,17 @@ pub static G_CED_MIXIN_APPLICATION_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GCedMixinApplicationVtable { trace: GCedMixinApplication::trace },
     },
     rt::VTable {
         offset_to_top: -(offset_of!(GCedMixinApplication, base_other_payload) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OtherPayloadVtable { get_dummy: |p0| unsafe { OtherPayload::get_dummy(p0) } },
     },
     rt::VTable {
         offset_to_top: -(offset_of!(GCedMixinApplication, base_g_ced_mixin) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GCedMixinVtable {
             trace: |p0, p1| unsafe {
                 GCedMixinApplication::trace(
@@ -335,7 +333,7 @@ impl TraceTraitTestGetObjectStartGCedTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut GCed, *const rt::c_void>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"gced".as_ptr(),
                 c"TraceTrait<GCed>::GetTraceDescriptor(gced).base_object_payload".as_ptr(),
@@ -367,7 +365,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetObjectStartGCed".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 63)).0, get_type_id_trace_trait_test(), SuiteApiResolver::<TraceTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 63), SuiteApiResolver::<TraceTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 63), UniquePtrTraceTraitTestGetObjectStartGCedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TraceTraitTestGetObjectStartGCedTest>, UniquePtrTraceTraitTestGetObjectStartGCedTest>(TestFactoryImpl::<TraceTraitTestGetObjectStartGCedTest>::new_trace_trait_test_get_object_start_g_ced_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetObjectStartGCed".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 63)).0, get_type_id_trace_trait_test(), SuiteApiResolver::<TraceTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 63), SuiteApiResolver::<TraceTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 63), UniquePtrTraceTraitTestGetObjectStartGCedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTraceTraitTestGetObjectStartGCedTest>(TestFactoryImpl::<TraceTraitTestGetObjectStartGCedTest>::new_trace_trait_test_get_object_start_g_ced_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -397,7 +395,7 @@ pub static TRACE_TRAIT_TEST_GET_OBJECT_START_G_CED_TEST_VTABLE: rt::Const<(
     rt::VTable<TraceTraitTestGetObjectStartGCedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TraceTraitTestGetObjectStartGCedTestVtable {
         destroy: TraceTraitTestGetObjectStartGCedTest::destroy,
         delete: |p0| unsafe {
@@ -424,14 +422,11 @@ impl TraceTraitTestGetObjectStartGCedMixinTest {
             AllocationDispatcher<GCedMixinApplication, { CanContainMixins::Yes as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base));
-        let gced_mixin: *mut GCedMixin = if gced_mixin_app.is_null() {
-            std::ptr::null_mut::<GCedMixin>()
-        } else {
-            &raw mut (*gced_mixin_app).base_g_ced_mixin
-        };
+        let gced_mixin: *mut GCedMixin =
+            if gced_mixin_app.is_null() { ptr::null_mut() } else { &raw mut (*gced_mixin_app).base_g_ced_mixin };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut GCedMixinApplication, *const rt::c_void>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"gced_mixin_app".as_ptr(),
                 c"TraceTrait<GCedMixin>::GetTraceDescriptor(gced_mixin) .base_object_payload".as_ptr(),
@@ -464,7 +459,7 @@ pub static TRACE_TRAIT_TEST_GET_OBJECT_START_G_CED_MIXIN_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_trace_trait_test_get_object_start_g_ced_mixin_test_test_info() {
     *TRACE_TRAIT_TEST_GET_OBJECT_START_G_CED_MIXIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetObjectStartGCedMixin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_type_id_trace_trait_test(), SuiteApiResolver::<TraceTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 69), SuiteApiResolver::<TraceTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 69), UniquePtrTraceTraitTestGetObjectStartGCedMixinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TraceTraitTestGetObjectStartGCedMixinTest>, UniquePtrTraceTraitTestGetObjectStartGCedMixinTest>(TestFactoryImpl::<TraceTraitTestGetObjectStartGCedMixinTest>::new_trace_trait_test_get_object_start_g_ced_mixin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetObjectStartGCedMixin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_type_id_trace_trait_test(), SuiteApiResolver::<TraceTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 69), SuiteApiResolver::<TraceTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 69), UniquePtrTraceTraitTestGetObjectStartGCedMixinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTraceTraitTestGetObjectStartGCedMixinTest>(TestFactoryImpl::<TraceTraitTestGetObjectStartGCedMixinTest>::new_trace_trait_test_get_object_start_g_ced_mixin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -494,7 +489,7 @@ pub static TRACE_TRAIT_TEST_GET_OBJECT_START_G_CED_MIXIN_TEST_VTABLE: rt::Const<
     rt::VTable<TraceTraitTestGetObjectStartGCedMixinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TraceTraitTestGetObjectStartGCedMixinTestVtable {
         destroy: TraceTraitTestGetObjectStartGCedMixinTest::destroy,
         delete: |p0| unsafe {
@@ -546,7 +541,7 @@ impl TraceTraitTestTraceGCedTest {
                 }
             }
         }
-        TraceTraitBase::<GCed>::trace_g_ced(std::ptr::null_mut::<Visitor>(), gced as *const rt::c_void);
+        TraceTraitBase::<GCed>::trace_g_ced(ptr::null_mut(), gced as *const rt::c_void);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -582,12 +577,12 @@ pub static TRACE_TRAIT_TEST_TRACE_G_CED_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_trace_trait_test_trace_g_ced_test_test_info() {
     *TRACE_TRAIT_TEST_TRACE_G_CED_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TraceGCed".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -605,10 +600,7 @@ pub unsafe fn start_trace_trait_test_trace_g_ced_test_test_info() {
                 78,
             ),
             UniquePtrTraceTraitTestTraceGCedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TraceTraitTestTraceGCedTest>,
-                    UniquePtrTraceTraitTestTraceGCedTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTraceTraitTestTraceGCedTest>(
                     TestFactoryImpl::<TraceTraitTestTraceGCedTest>::new_trace_trait_test_trace_g_ced_test(),
                 ))
                 .0,
@@ -642,7 +634,7 @@ pub struct TraceTraitTestTraceGCedTestVtable {
 pub static TRACE_TRAIT_TEST_TRACE_G_CED_TEST_VTABLE: rt::Const<(rt::VTable<TraceTraitTestTraceGCedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TraceTraitTestTraceGCedTestVtable {
             destroy: TraceTraitTestTraceGCedTest::destroy,
             delete: |p0| unsafe {
@@ -669,11 +661,8 @@ impl TraceTraitTestTraceGCedMixinTest {
             AllocationDispatcher<GCedMixinApplication, { CanContainMixins::Yes as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base));
-        let gced_mixin: *mut GCedMixin = if gced_mixin_app.is_null() {
-            std::ptr::null_mut::<GCedMixin>()
-        } else {
-            &raw mut (*gced_mixin_app).base_g_ced_mixin
-        };
+        let gced_mixin: *mut GCedMixin =
+            if gced_mixin_app.is_null() { ptr::null_mut() } else { &raw mut (*gced_mixin_app).base_g_ced_mixin };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -701,10 +690,7 @@ impl TraceTraitTestTraceGCedMixinTest {
                 }
             }
         }
-        TraceTraitBase::<GCedMixin>::trace_g_ced_mixin(
-            std::ptr::null_mut::<Visitor>(),
-            gced_mixin as *const rt::c_void,
-        );
+        TraceTraitBase::<GCedMixin>::trace_g_ced_mixin(ptr::null_mut(), gced_mixin as *const rt::c_void);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -740,12 +726,12 @@ pub static TRACE_TRAIT_TEST_TRACE_G_CED_MIXIN_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_trace_trait_test_trace_g_ced_mixin_test_test_info() {
     *TRACE_TRAIT_TEST_TRACE_G_CED_MIXIN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TraceGCedMixin".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -763,10 +749,7 @@ pub unsafe fn start_trace_trait_test_trace_g_ced_mixin_test_test_info() {
                 85,
             ),
             UniquePtrTraceTraitTestTraceGCedMixinTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TraceTraitTestTraceGCedMixinTest>,
-                    UniquePtrTraceTraitTestTraceGCedMixinTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTraceTraitTestTraceGCedMixinTest>(
                     TestFactoryImpl::<TraceTraitTestTraceGCedMixinTest>::new_trace_trait_test_trace_g_ced_mixin_test(),
                 ))
                 .0,
@@ -801,7 +784,7 @@ pub static TRACE_TRAIT_TEST_TRACE_G_CED_MIXIN_TEST_VTABLE: rt::Const<(
     rt::VTable<TraceTraitTestTraceGCedMixinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TraceTraitTestTraceGCedMixinTestVtable {
         destroy: TraceTraitTestTraceGCedMixinTest::destroy,
         delete: |p0| unsafe {
@@ -854,7 +837,7 @@ impl TraceTraitTestTraceGCedThroughTraceDescriptorTest {
             }
         }
         let desc = TraceTraitBase::<GCed>::get_trace_descriptor(gced as *const rt::c_void);
-        rt::known(desc.callback)(std::ptr::null_mut::<Visitor>(), desc.base_object_payload);
+        rt::known(desc.callback)(ptr::null_mut(), desc.base_object_payload);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -890,7 +873,7 @@ pub static TRACE_TRAIT_TEST_TRACE_G_CED_THROUGH_TRACE_DESCRIPTOR_TEST_TEST_INFO:
 
 pub unsafe fn start_trace_trait_test_trace_g_ced_through_trace_descriptor_test_test_info() {
     *TRACE_TRAIT_TEST_TRACE_G_CED_THROUGH_TRACE_DESCRIPTOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TraceGCedThroughTraceDescriptor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 94)).0, get_type_id_trace_trait_test(), SuiteApiResolver::<TraceTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 94), SuiteApiResolver::<TraceTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 94), UniquePtrTraceTraitTestTraceGCedThroughTraceDescriptorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TraceTraitTestTraceGCedThroughTraceDescriptorTest>, UniquePtrTraceTraitTestTraceGCedThroughTraceDescriptorTest>(TestFactoryImpl::<TraceTraitTestTraceGCedThroughTraceDescriptorTest>::new_trace_trait_test_trace_g_ced_through_trace_descriptor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TraceGCedThroughTraceDescriptor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 94)).0, get_type_id_trace_trait_test(), SuiteApiResolver::<TraceTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 94), SuiteApiResolver::<TraceTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 94), UniquePtrTraceTraitTestTraceGCedThroughTraceDescriptorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTraceTraitTestTraceGCedThroughTraceDescriptorTest>(TestFactoryImpl::<TraceTraitTestTraceGCedThroughTraceDescriptorTest>::new_trace_trait_test_trace_g_ced_through_trace_descriptor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -921,7 +904,7 @@ pub static TRACE_TRAIT_TEST_TRACE_G_CED_THROUGH_TRACE_DESCRIPTOR_TEST_VTABLE: rt
     rt::VTable<TraceTraitTestTraceGCedThroughTraceDescriptorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TraceTraitTestTraceGCedThroughTraceDescriptorTestVtable {
         destroy: TraceTraitTestTraceGCedThroughTraceDescriptorTest::destroy,
         delete: |p0| unsafe {
@@ -948,11 +931,8 @@ impl TraceTraitTestTraceGCedMixinThroughTraceDescriptorTest {
             AllocationDispatcher<GCedMixinApplication, { CanContainMixins::Yes as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base));
-        let gced_mixin: *mut GCedMixin = if gced_mixin_app.is_null() {
-            std::ptr::null_mut::<GCedMixin>()
-        } else {
-            &raw mut (*gced_mixin_app).base_g_ced_mixin
-        };
+        let gced_mixin: *mut GCedMixin =
+            if gced_mixin_app.is_null() { ptr::null_mut() } else { &raw mut (*gced_mixin_app).base_g_ced_mixin };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -981,7 +961,7 @@ impl TraceTraitTestTraceGCedMixinThroughTraceDescriptorTest {
             }
         }
         let desc = TraceTraitBase::<GCedMixin>::get_trace_descriptor_void(gced_mixin as *const rt::c_void);
-        rt::known(desc.callback)(std::ptr::null_mut::<Visitor>(), desc.base_object_payload);
+        rt::known(desc.callback)(ptr::null_mut(), desc.base_object_payload);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -1017,7 +997,7 @@ pub static TRACE_TRAIT_TEST_TRACE_G_CED_MIXIN_THROUGH_TRACE_DESCRIPTOR_TEST_TEST
 
 pub unsafe fn start_trace_trait_test_trace_g_ced_mixin_through_trace_descriptor_test_test_info() {
     *TRACE_TRAIT_TEST_TRACE_G_CED_MIXIN_THROUGH_TRACE_DESCRIPTOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TraceGCedMixinThroughTraceDescriptor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 102)).0, get_type_id_trace_trait_test(), SuiteApiResolver::<TraceTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 102), SuiteApiResolver::<TraceTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 102), UniquePtrTraceTraitTestTraceGCedMixinThroughTraceDescriptorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TraceTraitTestTraceGCedMixinThroughTraceDescriptorTest>, UniquePtrTraceTraitTestTraceGCedMixinThroughTraceDescriptorTest>(TestFactoryImpl::<TraceTraitTestTraceGCedMixinThroughTraceDescriptorTest>::new_trace_trait_test_trace_g_ced_mixin_through_trace_descriptor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TraceGCedMixinThroughTraceDescriptor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 102)).0, get_type_id_trace_trait_test(), SuiteApiResolver::<TraceTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 102), SuiteApiResolver::<TraceTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 102), UniquePtrTraceTraitTestTraceGCedMixinThroughTraceDescriptorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTraceTraitTestTraceGCedMixinThroughTraceDescriptorTest>(TestFactoryImpl::<TraceTraitTestTraceGCedMixinThroughTraceDescriptorTest>::new_trace_trait_test_trace_g_ced_mixin_through_trace_descriptor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1049,7 +1029,7 @@ pub static TRACE_TRAIT_TEST_TRACE_G_CED_MIXIN_THROUGH_TRACE_DESCRIPTOR_TEST_VTAB
     rt::VTable<TraceTraitTestTraceGCedMixinThroughTraceDescriptorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TraceTraitTestTraceGCedMixinThroughTraceDescriptorTestVtable {
         destroy: TraceTraitTestTraceGCedMixinThroughTraceDescriptorTest::destroy,
         delete: |p0| unsafe {
@@ -1089,7 +1069,7 @@ pub struct MixinInstanceWithoutTraceVtable {
 pub static MIXIN_INSTANCE_WITHOUT_TRACE_VTABLE: rt::Const<(rt::VTable<MixinInstanceWithoutTraceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MixinInstanceWithoutTraceVtable {
             trace: |p0, p1| unsafe { GCedMixin::trace(p0 as *const GCedMixin, p1) },
         },
@@ -1143,10 +1123,7 @@ impl TraceTraitTestMixinInstanceWithoutTraceTest {
         let mixin_desc = TraceTraitBase::<GCedMixin>::get_trace_descriptor_void(mixin as *const rt::c_void);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<
-                Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
-                Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
-            >(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"mixin_without_trace_desc.callback".as_ptr(),
                 c"mixin_desc.callback".as_ptr(),
@@ -1173,7 +1150,7 @@ impl TraceTraitTestMixinInstanceWithoutTraceTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const rt::c_void, *const rt::c_void>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"mixin_without_trace_desc.base_object_payload".as_ptr(),
                 c"mixin_desc.base_object_payload".as_ptr(),
@@ -1200,7 +1177,7 @@ impl TraceTraitTestMixinInstanceWithoutTraceTest {
         }
         let desc =
             TraceTraitBase::<MixinInstanceWithoutTrace>::get_trace_descriptor(mixin_without_trace as *const rt::c_void);
-        rt::known(desc.callback)(std::ptr::null_mut::<Visitor>(), desc.base_object_payload);
+        rt::known(desc.callback)(ptr::null_mut(), desc.base_object_payload);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -1235,7 +1212,7 @@ pub static TRACE_TRAIT_TEST_MIXIN_INSTANCE_WITHOUT_TRACE_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_trace_trait_test_mixin_instance_without_trace_test_test_info() {
     *TRACE_TRAIT_TEST_MIXIN_INSTANCE_WITHOUT_TRACE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MixinInstanceWithoutTrace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 118)).0, get_type_id_trace_trait_test(), SuiteApiResolver::<TraceTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 118), SuiteApiResolver::<TraceTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 118), UniquePtrTraceTraitTestMixinInstanceWithoutTraceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TraceTraitTestMixinInstanceWithoutTraceTest>, UniquePtrTraceTraitTestMixinInstanceWithoutTraceTest>(TestFactoryImpl::<TraceTraitTestMixinInstanceWithoutTraceTest>::new_trace_trait_test_mixin_instance_without_trace_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MixinInstanceWithoutTrace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 118)).0, get_type_id_trace_trait_test(), SuiteApiResolver::<TraceTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 118), SuiteApiResolver::<TraceTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 118), UniquePtrTraceTraitTestMixinInstanceWithoutTraceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTraceTraitTestMixinInstanceWithoutTraceTest>(TestFactoryImpl::<TraceTraitTestMixinInstanceWithoutTraceTest>::new_trace_trait_test_mixin_instance_without_trace_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1265,7 +1242,7 @@ pub static TRACE_TRAIT_TEST_MIXIN_INSTANCE_WITHOUT_TRACE_TEST_VTABLE: rt::Const<
     rt::VTable<TraceTraitTestMixinInstanceWithoutTraceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TraceTraitTestMixinInstanceWithoutTraceTestVtable {
         destroy: TraceTraitTestMixinInstanceWithoutTraceTest::destroy,
         delete: |p0| unsafe {
@@ -1301,7 +1278,7 @@ impl DispatchingVisitor {
     where
         TraceTraitImpl<T>: GetTraceDescriptor,
     {
-        VisitorBase::trace_raw_for_testing::<T>(&raw mut (*this).base.base, t);
+        VisitorBase::trace_raw_for_testing(&raw mut (*this).base.base, t);
     }
 
     #[inline]
@@ -1372,7 +1349,7 @@ pub struct DispatchingVisitorVtable {
 pub static DISPATCHING_VISITOR_VTABLE: rt::Const<(rt::VTable<DispatchingVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DispatchingVisitorVtable {
             destroy: DispatchingVisitor::destroy,
             delete: |p0| unsafe {
@@ -1430,7 +1407,7 @@ impl CheckingVisitor {
     pub unsafe fn visit(this: *mut Self, t: *const rt::c_void, desc: TraceDescriptor) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const rt::c_void, *const rt::c_void>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"object_".as_ptr(),
                 c"t".as_ptr(),
@@ -1457,7 +1434,7 @@ impl CheckingVisitor {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const rt::c_void, *const rt::c_void>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"payload_".as_ptr(),
                 c"desc.base_object_payload".as_ptr(),
@@ -1495,7 +1472,7 @@ impl CheckingVisitor {
     ) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const rt::c_void, *const rt::c_void>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"object_".as_ptr(),
                 c"t".as_ptr(),
@@ -1522,7 +1499,7 @@ impl CheckingVisitor {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const rt::c_void, *const rt::c_void>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"payload_".as_ptr(),
                 c"desc.base_object_payload".as_ptr(),
@@ -1600,7 +1577,7 @@ pub struct CheckingVisitorVtable {
 
 pub static CHECKING_VISITOR_VTABLE: rt::Const<(rt::VTable<CheckingVisitorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckingVisitorVtable {
         destroy: CheckingVisitor::destroy,
         delete: |p0| unsafe {
@@ -1667,7 +1644,7 @@ impl VisitorTestDispatchTraceGCedTest {
                 }
             }
         }
-        DispatchingVisitor::trace_for_testing::<GCed>(&raw mut visitor.base, gced);
+        DispatchingVisitor::trace_for_testing(&raw mut visitor.base, gced);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -1703,12 +1680,12 @@ pub static VISITOR_TEST_DISPATCH_TRACE_G_CED_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_visitor_test_dispatch_trace_g_ced_test_test_info() {
     *VISITOR_TEST_DISPATCH_TRACE_G_CED_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DispatchTraceGCed".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1726,10 +1703,7 @@ pub unsafe fn start_visitor_test_dispatch_trace_g_ced_test_test_info() {
                 185,
             ),
             UniquePtrVisitorTestDispatchTraceGCedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<VisitorTestDispatchTraceGCedTest>,
-                    UniquePtrVisitorTestDispatchTraceGCedTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrVisitorTestDispatchTraceGCedTest>(
                     TestFactoryImpl::<VisitorTestDispatchTraceGCedTest>::new_visitor_test_dispatch_trace_g_ced_test(),
                 ))
                 .0,
@@ -1764,7 +1738,7 @@ pub static VISITOR_TEST_DISPATCH_TRACE_G_CED_TEST_VTABLE: rt::Const<(
     rt::VTable<VisitorTestDispatchTraceGCedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorTestDispatchTraceGCedTestVtable {
         destroy: VisitorTestDispatchTraceGCedTest::destroy,
         delete: |p0| unsafe {
@@ -1791,15 +1765,12 @@ impl VisitorTestDispatchTraceGCedMixinTest {
             AllocationDispatcher<GCedMixinApplication, { CanContainMixins::Yes as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base));
-        let gced_mixin: *mut GCedMixin = if gced_mixin_app.is_null() {
-            std::ptr::null_mut::<GCedMixin>()
-        } else {
-            &raw mut (*gced_mixin_app).base_g_ced_mixin
-        };
+        let gced_mixin: *mut GCedMixin =
+            if gced_mixin_app.is_null() { ptr::null_mut() } else { &raw mut (*gced_mixin_app).base_g_ced_mixin };
         // Ensure that we indeed test dispatching an inner object.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_ptr::<rt::c_void>(
+            cmp_helper_ne_ptr_ptr(
                 &raw mut gtest_ar,
                 c"static_cast<void*>(gced_mixin_app)".as_ptr(),
                 c"static_cast<void*>(gced_mixin)".as_ptr(),
@@ -1888,7 +1859,7 @@ pub static VISITOR_TEST_DISPATCH_TRACE_G_CED_MIXIN_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_visitor_test_dispatch_trace_g_ced_mixin_test_test_info() {
     *VISITOR_TEST_DISPATCH_TRACE_G_CED_MIXIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchTraceGCedMixin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 193)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 193), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 193), UniquePtrVisitorTestDispatchTraceGCedMixinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<VisitorTestDispatchTraceGCedMixinTest>, UniquePtrVisitorTestDispatchTraceGCedMixinTest>(TestFactoryImpl::<VisitorTestDispatchTraceGCedMixinTest>::new_visitor_test_dispatch_trace_g_ced_mixin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchTraceGCedMixin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 193)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 193), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 193), UniquePtrVisitorTestDispatchTraceGCedMixinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVisitorTestDispatchTraceGCedMixinTest>(TestFactoryImpl::<VisitorTestDispatchTraceGCedMixinTest>::new_visitor_test_dispatch_trace_g_ced_mixin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1918,7 +1889,7 @@ pub static VISITOR_TEST_DISPATCH_TRACE_G_CED_MIXIN_TEST_VTABLE: rt::Const<(
     rt::VTable<VisitorTestDispatchTraceGCedMixinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorTestDispatchTraceGCedMixinTestVtable {
         destroy: VisitorTestDispatchTraceGCedMixinTest::destroy,
         delete: |p0| unsafe {
@@ -1942,19 +1913,19 @@ impl VisitorTestDispatchTraceWeakGCedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>, ref_ = <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base))));
         let mut visitor = CheckingVisitor::with_payload(
-            <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::to_g_ced_ptr(ref_) as *const rt::c_void,
-            <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::to_g_ced_ptr(ref_) as *const rt::c_void,
+            BasicMember::to_ptr(ref_) as *const rt::c_void,
+            BasicMember::to_ptr(ref_) as *const rt::c_void,
         );
         Visitor::trace_g_ced_4(&raw mut visitor.base.base.base, ref_);
         // No marking, so reference should be cleared.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<GCed>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"ref.Get()".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
-                <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(ref_),
+                ptr::null_mut(),
+                BasicMember::get(ref_),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1981,7 +1952,7 @@ pub static VISITOR_TEST_DISPATCH_TRACE_WEAK_G_CED_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_visitor_test_dispatch_trace_weak_g_ced_test_test_info() {
     *VISITOR_TEST_DISPATCH_TRACE_WEAK_G_CED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchTraceWeakGCed".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 205), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 205), UniquePtrVisitorTestDispatchTraceWeakGCedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<VisitorTestDispatchTraceWeakGCedTest>, UniquePtrVisitorTestDispatchTraceWeakGCedTest>(TestFactoryImpl::<VisitorTestDispatchTraceWeakGCedTest>::new_visitor_test_dispatch_trace_weak_g_ced_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchTraceWeakGCed".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 205), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 205), UniquePtrVisitorTestDispatchTraceWeakGCedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVisitorTestDispatchTraceWeakGCedTest>(TestFactoryImpl::<VisitorTestDispatchTraceWeakGCedTest>::new_visitor_test_dispatch_trace_weak_g_ced_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2011,7 +1982,7 @@ pub static VISITOR_TEST_DISPATCH_TRACE_WEAK_G_CED_TEST_VTABLE: rt::Const<(
     rt::VTable<VisitorTestDispatchTraceWeakGCedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorTestDispatchTraceWeakGCedTestVtable {
         destroy: VisitorTestDispatchTraceWeakGCedTest::destroy,
         delete: |p0| unsafe {
@@ -2038,15 +2009,12 @@ impl VisitorTestDispatchTraceWeakGCedMixinTest {
             AllocationDispatcher<GCedMixinApplication, { CanContainMixins::Yes as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base));
-        let gced_mixin: *mut GCedMixin = if gced_mixin_app.is_null() {
-            std::ptr::null_mut::<GCedMixin>()
-        } else {
-            &raw mut (*gced_mixin_app).base_g_ced_mixin
-        };
+        let gced_mixin: *mut GCedMixin =
+            if gced_mixin_app.is_null() { ptr::null_mut() } else { &raw mut (*gced_mixin_app).base_g_ced_mixin };
         // Ensure that we indeed test dispatching an inner object.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_ptr::<rt::c_void>(
+            cmp_helper_ne_ptr_ptr(
                 &raw mut gtest_ar,
                 c"static_cast<void*>(gced_mixin_app)".as_ptr(),
                 c"static_cast<void*>(gced_mixin)".as_ptr(),
@@ -2078,12 +2046,12 @@ impl VisitorTestDispatchTraceWeakGCedMixinTest {
         // No marking, so reference should be cleared.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<GCedMixin>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"ref.Get()".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
-                <BasicMember<GCedMixin, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(ref_),
+                ptr::null_mut(),
+                BasicMember::get(ref_),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2110,7 +2078,7 @@ pub static VISITOR_TEST_DISPATCH_TRACE_WEAK_G_CED_MIXIN_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_visitor_test_dispatch_trace_weak_g_ced_mixin_test_test_info() {
     *VISITOR_TEST_DISPATCH_TRACE_WEAK_G_CED_MIXIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchTraceWeakGCedMixin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 213)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 213), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 213), UniquePtrVisitorTestDispatchTraceWeakGCedMixinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<VisitorTestDispatchTraceWeakGCedMixinTest>, UniquePtrVisitorTestDispatchTraceWeakGCedMixinTest>(TestFactoryImpl::<VisitorTestDispatchTraceWeakGCedMixinTest>::new_visitor_test_dispatch_trace_weak_g_ced_mixin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchTraceWeakGCedMixin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 213)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 213), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 213), UniquePtrVisitorTestDispatchTraceWeakGCedMixinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVisitorTestDispatchTraceWeakGCedMixinTest>(TestFactoryImpl::<VisitorTestDispatchTraceWeakGCedMixinTest>::new_visitor_test_dispatch_trace_weak_g_ced_mixin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2140,7 +2108,7 @@ pub static VISITOR_TEST_DISPATCH_TRACE_WEAK_G_CED_MIXIN_TEST_VTABLE: rt::Const<(
     rt::VTable<VisitorTestDispatchTraceWeakGCedMixinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorTestDispatchTraceWeakGCedMixinTestVtable {
         destroy: VisitorTestDispatchTraceWeakGCedMixinTest::destroy,
         delete: |p0| unsafe {
@@ -2234,7 +2202,7 @@ pub struct WeakCallbackVisitorVtable {
 pub static WEAK_CALLBACK_VISITOR_VTABLE: rt::Const<(rt::VTable<WeakCallbackVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakCallbackVisitorVtable {
             destroy: WeakCallbackVisitor::destroy,
             delete: |p0| unsafe {
@@ -2279,7 +2247,7 @@ impl WeakCallbackDispatcher {
     pub unsafe fn call(broker: LivenessBroker, param: *const rt::c_void) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const rt::c_void, *const rt::c_void>(
+            EqHelper::compare::<*const rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"callback_param".as_ptr(),
                 c"param".as_ptr(),
@@ -2410,7 +2378,7 @@ pub static VISITOR_TEST_DISPATCH_REGISTER_WEAK_CALLBACK_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_visitor_test_dispatch_register_weak_callback_test_test_info() {
     *VISITOR_TEST_DISPATCH_REGISTER_WEAK_CALLBACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchRegisterWeakCallback".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 270)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 270), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 270), UniquePtrVisitorTestDispatchRegisterWeakCallbackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<VisitorTestDispatchRegisterWeakCallbackTest>, UniquePtrVisitorTestDispatchRegisterWeakCallbackTest>(TestFactoryImpl::<VisitorTestDispatchRegisterWeakCallbackTest>::new_visitor_test_dispatch_register_weak_callback_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchRegisterWeakCallback".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 270)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 270), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 270), UniquePtrVisitorTestDispatchRegisterWeakCallbackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVisitorTestDispatchRegisterWeakCallbackTest>(TestFactoryImpl::<VisitorTestDispatchRegisterWeakCallbackTest>::new_visitor_test_dispatch_register_weak_callback_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2440,7 +2408,7 @@ pub static VISITOR_TEST_DISPATCH_REGISTER_WEAK_CALLBACK_TEST_VTABLE: rt::Const<(
     rt::VTable<VisitorTestDispatchRegisterWeakCallbackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorTestDispatchRegisterWeakCallbackTestVtable {
         destroy: VisitorTestDispatchRegisterWeakCallbackTest::destroy,
         delete: |p0| unsafe {
@@ -2532,7 +2500,7 @@ pub static VISITOR_TEST_DISPATCH_REGISTER_WEAK_CALLBACK_METHOD_TEST_TEST_INFO: r
 
 pub unsafe fn start_visitor_test_dispatch_register_weak_callback_method_test_test_info() {
     *VISITOR_TEST_DISPATCH_REGISTER_WEAK_CALLBACK_METHOD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchRegisterWeakCallbackMethod".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 278)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 278), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 278), UniquePtrVisitorTestDispatchRegisterWeakCallbackMethodTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<VisitorTestDispatchRegisterWeakCallbackMethodTest>, UniquePtrVisitorTestDispatchRegisterWeakCallbackMethodTest>(TestFactoryImpl::<VisitorTestDispatchRegisterWeakCallbackMethodTest>::new_visitor_test_dispatch_register_weak_callback_method_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchRegisterWeakCallbackMethod".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 278)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 278), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 278), UniquePtrVisitorTestDispatchRegisterWeakCallbackMethodTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVisitorTestDispatchRegisterWeakCallbackMethodTest>(TestFactoryImpl::<VisitorTestDispatchRegisterWeakCallbackMethodTest>::new_visitor_test_dispatch_register_weak_callback_method_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2562,7 +2530,7 @@ pub static VISITOR_TEST_DISPATCH_REGISTER_WEAK_CALLBACK_METHOD_TEST_VTABLE: rt::
     rt::VTable<VisitorTestDispatchRegisterWeakCallbackMethodTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorTestDispatchRegisterWeakCallbackMethodTestVtable {
         destroy: VisitorTestDispatchRegisterWeakCallbackMethodTest::destroy,
         delete: |p0| unsafe {
@@ -2656,7 +2624,7 @@ pub struct VirtualBaseVtable {
 
 pub static VIRTUAL_BASE_VTABLE: rt::Const<(rt::VTable<VirtualBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VirtualBaseVtable {
         destroy: VirtualBase::destroy,
         delete: |p0| unsafe {
@@ -2710,7 +2678,7 @@ pub struct CompositeWithVtableVtable {
 pub static COMPOSITE_WITH_VTABLE_VTABLE: rt::Const<(rt::VTable<CompositeWithVtableVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CompositeWithVtableVtable {
             destroy: CompositeWithVtable::destroy,
             delete: |p0| unsafe {
@@ -2751,10 +2719,7 @@ impl GCedWithCompositeWithVtable {
 
     #[inline]
     pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::trace_object::<CompositeWithVtable, TraceTraitBase<CompositeWithVtable>>(
-            visitor,
-            &raw const (*this).composite,
-        );
+        Visitor::trace_object::<_, TraceTraitBase<CompositeWithVtable>>(visitor, &raw const (*this).composite);
     }
 }
 
@@ -2772,37 +2737,16 @@ impl VisitorTestDispatchToCompositeObjectTest {
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base));
         let mut visitor = CheckingVisitor::new(gced as *const rt::c_void);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"GCedWithComposite::TraceCount()".as_ptr(),
-                &0,
-                &GCedWithComposite::trace_count(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
-                        348,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_3!(
+            &0,
+            &GCedWithComposite::trace_count(),
+            c"GCedWithComposite::TraceCount()",
+            c"../../test/unittests/heap/cppgc/visitor-unittest.cc"
+        );
         DispatchingVisitor::trace_for_testing_g_ced_with_composite(&raw mut visitor.base, gced);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"GCedWithComposite::kExpectedTraceCount".as_ptr(),
                 c"GCedWithComposite::TraceCount()".as_ptr(),
@@ -2834,7 +2778,7 @@ pub static VISITOR_TEST_DISPATCH_TO_COMPOSITE_OBJECT_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_visitor_test_dispatch_to_composite_object_test_test_info() {
     *VISITOR_TEST_DISPATCH_TO_COMPOSITE_OBJECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchToCompositeObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 345)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 345), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 345), UniquePtrVisitorTestDispatchToCompositeObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<VisitorTestDispatchToCompositeObjectTest>, UniquePtrVisitorTestDispatchToCompositeObjectTest>(TestFactoryImpl::<VisitorTestDispatchToCompositeObjectTest>::new_visitor_test_dispatch_to_composite_object_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchToCompositeObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 345)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 345), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 345), UniquePtrVisitorTestDispatchToCompositeObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVisitorTestDispatchToCompositeObjectTest>(TestFactoryImpl::<VisitorTestDispatchToCompositeObjectTest>::new_visitor_test_dispatch_to_composite_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2864,7 +2808,7 @@ pub static VISITOR_TEST_DISPATCH_TO_COMPOSITE_OBJECT_TEST_VTABLE: rt::Const<(
     rt::VTable<VisitorTestDispatchToCompositeObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorTestDispatchToCompositeObjectTestVtable {
         destroy: VisitorTestDispatchToCompositeObjectTest::destroy,
         delete: |p0| unsafe {
@@ -2894,7 +2838,7 @@ impl VisitorTestDispatchToCompositeObjectWithVtableTest {
         let mut visitor = CheckingVisitor::new(gced as *const rt::c_void);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"GCedWithCompositeWithVtable::TraceCount()".as_ptr(),
@@ -2919,10 +2863,10 @@ impl VisitorTestDispatchToCompositeObjectWithVtableTest {
                 }
             }
         }
-        DispatchingVisitor::trace_for_testing::<GCedWithCompositeWithVtable>(&raw mut visitor.base, gced);
+        DispatchingVisitor::trace_for_testing(&raw mut visitor.base, gced);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"GCedWithCompositeWithVtable::kExpectedTraceCount".as_ptr(),
                 c"GCedWithCompositeWithVtable::TraceCount()".as_ptr(),
@@ -2955,7 +2899,7 @@ pub static VISITOR_TEST_DISPATCH_TO_COMPOSITE_OBJECT_WITH_VTABLE_TEST_TEST_INFO:
 
 pub unsafe fn start_visitor_test_dispatch_to_composite_object_with_vtable_test_test_info() {
     *VISITOR_TEST_DISPATCH_TO_COMPOSITE_OBJECT_WITH_VTABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchToCompositeObjectWithVtable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 354)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 354), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 354), UniquePtrVisitorTestDispatchToCompositeObjectWithVtableTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<VisitorTestDispatchToCompositeObjectWithVtableTest>, UniquePtrVisitorTestDispatchToCompositeObjectWithVtableTest>(TestFactoryImpl::<VisitorTestDispatchToCompositeObjectWithVtableTest>::new_visitor_test_dispatch_to_composite_object_with_vtable_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchToCompositeObjectWithVtable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 354)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 354), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 354), UniquePtrVisitorTestDispatchToCompositeObjectWithVtableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVisitorTestDispatchToCompositeObjectWithVtableTest>(TestFactoryImpl::<VisitorTestDispatchToCompositeObjectWithVtableTest>::new_visitor_test_dispatch_to_composite_object_with_vtable_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2986,7 +2930,7 @@ pub static VISITOR_TEST_DISPATCH_TO_COMPOSITE_OBJECT_WITH_VTABLE_TEST_VTABLE: rt
     rt::VTable<VisitorTestDispatchToCompositeObjectWithVtableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorTestDispatchToCompositeObjectWithVtableTestVtable {
         destroy: VisitorTestDispatchToCompositeObjectWithVtableTest::destroy,
         delete: |p0| unsafe {
@@ -3028,7 +2972,7 @@ impl HashingVisitor {
 
     #[inline]
     pub unsafe fn visit(this: *mut Self, t: *const rt::c_void, desc: TraceDescriptor) {
-        hash_combine::<*const rt::c_void>(&raw mut (*this).hash, desc.base_object_payload);
+        hash_combine(&raw mut (*this).hash, desc.base_object_payload);
         rt::known(desc.callback)(&raw mut (*this).base.base.base, desc.base_object_payload);
     }
 }
@@ -3081,7 +3025,7 @@ pub struct HashingVisitorVtable {
 
 pub static HASHING_VISITOR_VTABLE: rt::Const<(rt::VTable<HashingVisitorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HashingVisitorVtable {
         destroy: HashingVisitor::destroy,
         delete: |p0| unsafe {
@@ -3167,8 +3111,8 @@ impl GCedWithMultipleMember<RawPointer> {
     }
 }
 
-rt::forward!(GCedWithMultipleMember<CompressedPointer> as New: new() -> Self = GCedWithMultipleMember::<CompressedPointer>::new);
-rt::forward!(GCedWithMultipleMember<RawPointer> as Construct: construct(this: *mut Self) = GCedWithMultipleMember::<RawPointer>::construct);
+rt::forward!(GCedWithMultipleMember<CompressedPointer> as New: new() -> Self = Self::new);
+rt::forward!(GCedWithMultipleMember<RawPointer> as Construct: construct(this: *mut Self) = Self::construct);
 
 pub const NUM_ELEMENTS: usize = 17;
 
@@ -3193,25 +3137,24 @@ pub trait ExpectedTraceCount: Sized {
 pub unsafe fn dispatch_multiple_member_test<T: Copy>(handle: *mut AllocationHandle)
 where
     *mut AllocationHandle: MakeGarbageCollected<GCedWithMultipleMember<T>>,
-    T: StoreAtomic,
+    T: StoreAtomic + Load,
     BasicMember<GCedWithComposite, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, T>:
         AssigningWriteBarrier<GCedWithComposite>,
-    MemberBase<T>: GetRaw,
     TraceTraitImpl<GCedWithMultipleMember<T>>: GetTraceDescriptor,
     GCedWithMultipleMember<T>: ExpectedTraceCount,
 {
     let mut hash: usize = 0;
     let holder =
         <*mut AllocationHandle as MakeGarbageCollected<GCedWithMultipleMember<T>>>::make_garbage_collected(handle);
-    hash_combine::<*mut GCedWithMultipleMember<T>>(&raw mut hash, holder);
+    hash_combine(&raw mut hash, holder);
     for i in 0..NUM_ELEMENTS as u32 {
         BasicMember::<GCedWithComposite, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, T>::assign_ptr((&raw mut (*holder).fields as *mut BasicMember<GCedWithComposite, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, T>).offset(i as isize), make_garbage_collected::<GCedWithComposite, AllocationDispatcher<GCedWithComposite, { CanContainMixins::No as i32 }>, 0>(handle));
-        hash_combine::<*mut GCedWithComposite>(&raw mut hash, BasicMember::<GCedWithComposite, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, T>::get((&raw mut (*holder).fields as *mut BasicMember<GCedWithComposite, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, T>).offset(i as isize)));
+        hash_combine(&raw mut hash, BasicMember::<GCedWithComposite, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, T>::get((&raw mut (*holder).fields as *mut BasicMember<GCedWithComposite, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, T>).offset(i as isize)));
     }
     let mut visitor = HashingVisitor::new();
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<u32, usize>(
+        EqHelper::compare::<u32, _>(
             &raw mut gtest_ar,
             c"0u".as_ptr(),
             c"GCType::TraceCount()".as_ptr(),
@@ -3236,10 +3179,10 @@ where
             }
         }
     }
-    DispatchingVisitor::trace_for_testing::<GCedWithMultipleMember<T>>(&raw mut visitor.base, holder);
+    DispatchingVisitor::trace_for_testing(&raw mut visitor.base, holder);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<usize, usize>(
+        EqHelper::compare::<usize, _>(
             &raw mut gtest_ar,
             c"GCType::kExpectedTraceCount".as_ptr(),
             c"GCType::TraceCount()".as_ptr(),
@@ -3287,7 +3230,7 @@ where
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<usize, usize>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"hash".as_ptr(),
             c"visitor.hash()".as_ptr(),
@@ -3332,7 +3275,7 @@ pub static VISITOR_TEST_DISPATCH_TO_MULTIPLE_MEMBER_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_visitor_test_dispatch_to_multiple_member_test_test_info() {
     *VISITOR_TEST_DISPATCH_TO_MULTIPLE_MEMBER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchToMultipleMember".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 424)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 424), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 424), UniquePtrVisitorTestDispatchToMultipleMemberTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<VisitorTestDispatchToMultipleMemberTest>, UniquePtrVisitorTestDispatchToMultipleMemberTest>(TestFactoryImpl::<VisitorTestDispatchToMultipleMemberTest>::new_visitor_test_dispatch_to_multiple_member_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchToMultipleMember".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 424)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 424), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 424), UniquePtrVisitorTestDispatchToMultipleMemberTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVisitorTestDispatchToMultipleMemberTest>(TestFactoryImpl::<VisitorTestDispatchToMultipleMemberTest>::new_visitor_test_dispatch_to_multiple_member_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3362,7 +3305,7 @@ pub static VISITOR_TEST_DISPATCH_TO_MULTIPLE_MEMBER_TEST_VTABLE: rt::Const<(
     rt::VTable<VisitorTestDispatchToMultipleMemberTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorTestDispatchToMultipleMemberTestVtable {
         destroy: VisitorTestDispatchToMultipleMemberTest::destroy,
         delete: |p0| unsafe {
@@ -3395,40 +3338,7 @@ pub static VISITOR_TEST_DISPATCH_TO_MULTIPLE_UNCOMPRESSED_MEMBER_TEST_TEST_INFO:
 
 pub unsafe fn start_visitor_test_dispatch_to_multiple_uncompressed_member_test_test_info() {
     *VISITOR_TEST_DISPATCH_TO_MULTIPLE_UNCOMPRESSED_MEMBER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DispatchToMultipleUncompressedMember".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                429,
-            ))
-            .0,
-            get_type_id_visitor_test(),
-            SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
-                429,
-            ),
-            SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
-                429,
-            ),
-            UniquePtrVisitorTestDispatchToMultipleUncompressedMemberTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<VisitorTestDispatchToMultipleUncompressedMemberTest>,
-                    UniquePtrVisitorTestDispatchToMultipleUncompressedMemberTest,
-                >(TestFactoryImpl::<
-                    VisitorTestDispatchToMultipleUncompressedMemberTest,
-                >::new_visitor_test_dispatch_to_multiple_uncompressed_member_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchToMultipleUncompressedMember".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 429)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 429), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 429), UniquePtrVisitorTestDispatchToMultipleUncompressedMemberTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVisitorTestDispatchToMultipleUncompressedMemberTest>(TestFactoryImpl::<VisitorTestDispatchToMultipleUncompressedMemberTest>::new_visitor_test_dispatch_to_multiple_uncompressed_member_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3460,7 +3370,7 @@ pub static VISITOR_TEST_DISPATCH_TO_MULTIPLE_UNCOMPRESSED_MEMBER_TEST_VTABLE: rt
     rt::VTable<VisitorTestDispatchToMultipleUncompressedMemberTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorTestDispatchToMultipleUncompressedMemberTestVtable {
         destroy: VisitorTestDispatchToMultipleUncompressedMemberTest::destroy,
         delete: |p0| unsafe {
@@ -3575,7 +3485,7 @@ impl VisitorTestDispatchToMultipleCompositeObjectsTest {
         let mut visitor = DispatchingVisitor::new();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"GCedWithMultipleComposite::TraceCount()".as_ptr(),
@@ -3600,10 +3510,10 @@ impl VisitorTestDispatchToMultipleCompositeObjectsTest {
                 }
             }
         }
-        DispatchingVisitor::trace_for_testing::<GCedWithMultipleComposite>(&raw mut visitor, holder);
+        DispatchingVisitor::trace_for_testing(&raw mut visitor, holder);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"GCedWithMultipleComposite::kExpectedTraceCount".as_ptr(),
                 c"GCedWithMultipleComposite::TraceCount()".as_ptr(),
@@ -3636,7 +3546,7 @@ pub static VISITOR_TEST_DISPATCH_TO_MULTIPLE_COMPOSITE_OBJECTS_TEST_TEST_INFO: r
 
 pub unsafe fn start_visitor_test_dispatch_to_multiple_composite_objects_test_test_info() {
     *VISITOR_TEST_DISPATCH_TO_MULTIPLE_COMPOSITE_OBJECTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchToMultipleCompositeObjects".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 476)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 476), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 476), UniquePtrVisitorTestDispatchToMultipleCompositeObjectsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<VisitorTestDispatchToMultipleCompositeObjectsTest>, UniquePtrVisitorTestDispatchToMultipleCompositeObjectsTest>(TestFactoryImpl::<VisitorTestDispatchToMultipleCompositeObjectsTest>::new_visitor_test_dispatch_to_multiple_composite_objects_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchToMultipleCompositeObjects".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 476)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 476), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 476), UniquePtrVisitorTestDispatchToMultipleCompositeObjectsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVisitorTestDispatchToMultipleCompositeObjectsTest>(TestFactoryImpl::<VisitorTestDispatchToMultipleCompositeObjectsTest>::new_visitor_test_dispatch_to_multiple_composite_objects_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3666,7 +3576,7 @@ pub static VISITOR_TEST_DISPATCH_TO_MULTIPLE_COMPOSITE_OBJECTS_TEST_VTABLE: rt::
     rt::VTable<VisitorTestDispatchToMultipleCompositeObjectsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorTestDispatchToMultipleCompositeObjectsTestVtable {
         destroy: VisitorTestDispatchToMultipleCompositeObjectsTest::destroy,
         delete: |p0| unsafe {
@@ -3689,8 +3599,8 @@ pub struct VisitorTestDispatchMultipleInlinedObjectsWithClearedVtableTest {
 impl VisitorTestDispatchMultipleInlinedObjectsWithClearedVtableTest {
     pub unsafe fn test_body(this: *mut Self) {
         let holder = make_garbage_collected_2::<
-            usize,
             GCedWithMultipleCompositeUninitializedVtable,
+            _,
             { CanContainMixins::No as i32 },
         >(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base),
@@ -3699,7 +3609,7 @@ impl VisitorTestDispatchMultipleInlinedObjectsWithClearedVtableTest {
         let mut visitor = DispatchingVisitor::new();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"GCedWithMultipleCompositeUninitializedVtable::TraceCount()".as_ptr(),
@@ -3724,10 +3634,10 @@ impl VisitorTestDispatchMultipleInlinedObjectsWithClearedVtableTest {
                 }
             }
         }
-        DispatchingVisitor::trace_for_testing::<GCedWithMultipleCompositeUninitializedVtable>(&raw mut visitor, holder);
+        DispatchingVisitor::trace_for_testing(&raw mut visitor, holder);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"GCedWithMultipleCompositeUninitializedVtable::kExpectedTraceCount / 2".as_ptr(),
                 c"GCedWithMultipleCompositeUninitializedVtable::TraceCount()".as_ptr(),
@@ -3760,42 +3670,7 @@ pub static VISITOR_TEST_DISPATCH_MULTIPLE_INLINED_OBJECTS_WITH_CLEARED_VTABLE_TE
 
 pub unsafe fn start_visitor_test_dispatch_multiple_inlined_objects_with_cleared_vtable_test_test_info() {
     *VISITOR_TEST_DISPATCH_MULTIPLE_INLINED_OBJECTS_WITH_CLEARED_VTABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DispatchMultipleInlinedObjectsWithClearedVtable".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                486,
-            ))
-            .0,
-            get_type_id_visitor_test(),
-            SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
-                486,
-            ),
-            SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
-                486,
-            ),
-            UniquePtrVisitorTestDispatchMultipleInlinedObjectsWithClearedVtableTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<VisitorTestDispatchMultipleInlinedObjectsWithClearedVtableTest>,
-                        UniquePtrVisitorTestDispatchMultipleInlinedObjectsWithClearedVtableTest,
-                    >(TestFactoryImpl::<
-                        VisitorTestDispatchMultipleInlinedObjectsWithClearedVtableTest,
-                    >::new_visitor_test_dispatch_multiple_inlined_objects_with_cleared_vtable_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DispatchMultipleInlinedObjectsWithClearedVtable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 486)).0, get_type_id_visitor_test(), SuiteApiResolver::<VisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 486), SuiteApiResolver::<VisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(), 486), UniquePtrVisitorTestDispatchMultipleInlinedObjectsWithClearedVtableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrVisitorTestDispatchMultipleInlinedObjectsWithClearedVtableTest>(TestFactoryImpl::<VisitorTestDispatchMultipleInlinedObjectsWithClearedVtableTest>::new_visitor_test_dispatch_multiple_inlined_objects_with_cleared_vtable_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3828,7 +3703,7 @@ pub static VISITOR_TEST_DISPATCH_MULTIPLE_INLINED_OBJECTS_WITH_CLEARED_VTABLE_TE
     rt::VTable<VisitorTestDispatchMultipleInlinedObjectsWithClearedVtableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorTestDispatchMultipleInlinedObjectsWithClearedVtableTestVtable {
         destroy: VisitorTestDispatchMultipleInlinedObjectsWithClearedVtableTest::destroy,
         delete: |p0| unsafe {

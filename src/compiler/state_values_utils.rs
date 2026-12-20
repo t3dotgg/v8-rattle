@@ -4,6 +4,7 @@
 //
 // From src/compiler/state-values-utils.cc, src/compiler/state-values-utils.h
 
+use std::ptr;
 use crate::lib::array::array;
 use crate::src::base::hashmap::{
     CustomMatcherTemplateHashMapImplZoneAllocationPolicy, DEFAULT_HASH_MAP_CAPACITY,
@@ -58,7 +59,7 @@ pub struct StateValuesKey {
 impl StateValuesKey {
     #[inline]
     pub unsafe fn new(count: usize, mask: SparseInputMask, values: *mut *mut Node) -> Self {
-        Self { base: NodeKey::new(std::ptr::null_mut::<Node>()), count, mask, values }
+        Self { base: NodeKey::new(ptr::null_mut()), count, mask, values }
     }
 }
 
@@ -162,8 +163,8 @@ impl StateValuesCache {
             DEFAULT_HASH_MAP_CAPACITY,
             ZoneAllocationPolicy::with_zone(Self::zone(this)),
         );
-        (*this).working_space = ZoneVector::<array<*mut Node, 8>>::new(Self::zone(this));
-        (*this).empty_state_values = std::ptr::null_mut::<Node>();
+        (*this).working_space = ZoneVector::new(Self::zone(this));
+        (*this).empty_state_values = ptr::null_mut();
     }
 
     pub unsafe fn are_keys_equal(key1: *mut rt::c_void, key2: *mut rt::c_void) -> bool {
@@ -187,6 +188,7 @@ impl StateValuesCache {
         if (*key).count != Node::input_count(node) as usize {
             return false;
         }
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::StateValues));
         let node_mask = sparse_input_mask_of(Node::op(node));
         if ne_sparse_input_mask(&raw const node_mask, &raw const (*key).mask) {
             return false;
@@ -227,10 +229,10 @@ impl StateValuesCache {
     }
 
     pub unsafe fn get_working_space(this: *mut Self, level_: usize) -> *mut array<*mut Node, 8> {
-        if ZoneVector::<array<*mut Node, 8>>::size(&raw const (*this).working_space) <= level_ {
-            ZoneVector::<array<*mut Node, 8>>::resize_3(&raw mut (*this).working_space, level_.wrapping_add(1));
+        if ZoneVector::size(&raw const (*this).working_space) <= level_ {
+            ZoneVector::resize_usize_2(&raw mut (*this).working_space, level_.wrapping_add(1));
         }
-        ZoneVector::<array<*mut Node, 8>>::index_mut(&raw mut (*this).working_space, level_)
+        ZoneVector::index_mut(&raw mut (*this).working_space, level_)
     }
 }
 
@@ -258,6 +260,7 @@ impl StateValuesCache {
             &(&raw mut key as *mut rt::c_void),
             hash as u32,
         );
+        rt::dcheck!(!lookup.is_null());
         let node: *mut Node;
         if (*lookup).value.is_null() {
             let node_count = count as i32;
@@ -268,7 +271,7 @@ impl StateValuesCache {
                 nodes,
                 false,
             );
-            let new_key = Zone::make::<NodeKey>(Self::zone(this), NodeKey::new(node));
+            let new_key = Zone::make(Self::zone(this), NodeKey::new(node));
             (*lookup).key = new_key as *mut rt::c_void;
             (*lookup).value = node as *mut rt::c_void;
         } else {
@@ -298,9 +301,10 @@ impl StateValuesCache {
             && *node_count < Self::MAX_INPUT_COUNT
             && virtual_node_count < SparseInputMask::MAX_SPARSE_INPUTS as usize
         {
+            rt::dcheck!(*values_idx <= 2147483647);
             if liveness.is_null() || BytecodeLivenessState::register_is_live(liveness, *values_idx as i32) {
                 input_mask |= (1i32 << virtual_node_count) as u32;
-                *array::<*mut Node, 8>::index_mut(node_buffer, {
+                *array::index_mut(node_buffer, {
                     let v = *node_count;
                     *node_count = v.wrapping_add(1);
                     v
@@ -309,6 +313,8 @@ impl StateValuesCache {
             virtual_node_count += 1;
             *values_idx = (*values_idx).wrapping_add(1);
         }
+        rt::dcheck!(Self::MAX_INPUT_COUNT >= *node_count);
+        rt::dcheck!(SparseInputMask::MAX_SPARSE_INPUTS as usize >= virtual_node_count);
         // Add the end marker at the end of the mask.
         input_mask |= SparseInputMask::END_MARKER.wrapping_shl(virtual_node_count as u32);
         input_mask
@@ -336,6 +342,7 @@ impl StateValuesCache {
                 liveness,
             );
             // Make sure we returned a sparse input mask.
+            rt::dcheck!(input_mask != SparseInputMask::DENSE_BIT_MASK);
         } else {
             while *values_idx < count && node_count < Self::MAX_INPUT_COUNT {
                 if count.wrapping_sub(*values_idx) < Self::MAX_INPUT_COUNT.wrapping_sub(node_count) {
@@ -355,9 +362,14 @@ impl StateValuesCache {
                         liveness,
                     );
                     // Make sure we have exhausted our values.
+                    rt::dcheck!(*values_idx == count);
                     // Make sure we returned a sparse input mask.
+                    rt::dcheck!(input_mask != SparseInputMask::DENSE_BIT_MASK);
                     // Make sure we haven't touched inputs below previous_input_count in the
                     // mask.
+                    rt::dcheck!(
+                        (input_mask & 1i32.wrapping_shl(previous_input_count as u32).wrapping_sub(1) as u32) == 0
+                    );
                     // Mark all previous inputs as live.
                     input_mask |= 1i32.wrapping_shl(previous_input_count as u32).wrapping_sub(1) as u32;
                     break;
@@ -366,7 +378,7 @@ impl StateValuesCache {
                     let subtree = Self::build_tree(this, values_idx, values, count, liveness, level_ - 1);
                     let v = node_count;
                     node_count = v.wrapping_add(1);
-                    *array::<*mut Node, 8>::index_mut(node_buffer, v) = subtree;
+                    *array::index_mut(node_buffer, v) = subtree;
                     // Don't touch the bitmask, so that it stays dense.
                 }
             }
@@ -375,11 +387,12 @@ impl StateValuesCache {
             // Elide the StateValue node if there is only one, dense input. This will
             // only happen if we built a single subtree (as nodes with values are always
             // sparse), and so we can replace ourselves with it.
-            *array::<*mut Node, 8>::index_mut(node_buffer, 0)
+            // DCHECK_EQ((*node_buffer)[0]->opcode(), IrOpcode::StateValues);
+            *array::index_mut(node_buffer, 0)
         } else {
             Self::get_values_node_from_cache(
                 this,
-                array::<*mut Node, 8>::data_mut(node_buffer),
+                array::data_mut(node_buffer),
                 node_count,
                 SparseInputMask::new(input_mask),
             )
@@ -408,7 +421,9 @@ impl StateValuesCache {
         let mut values_idx: usize = 0;
         let tree = Self::build_tree(this, &raw mut values_idx, values, count, liveness, height);
         // The values should be exhausted by the end of build_tree.
+        rt::dcheck!(values_idx == count);
         // The 'tree' must be rooted with a state value node.
+        rt::dcheck!(matches!(Node::opcode(tree), IrOpcodeValue::StateValues));
         tree
     }
 }
@@ -421,6 +436,8 @@ impl StateValuesAccessIterator {
         Self::ensure_valid(this);
     }
 
+    // DCHECK_LE(0, current_depth);
+    // DCHECK_GT(MAX_INLINE_DEPTH, current_depth);
     pub unsafe fn top(this: *mut Self) -> *mut InputIterator {
         (&raw mut (*this).stack as *mut InputIterator).offset((*this).current_depth as isize)
     }
@@ -433,7 +450,10 @@ impl StateValuesAccessIterator {
             SparseInputMask::iterate_over_inputs(&mut sparse_input_mask_of(Node::op(node)), node);
     }
 
-    pub unsafe fn pop(this: *mut Self) { (*this).current_depth = (*this).current_depth.wrapping_sub(1); }
+    pub unsafe fn pop(this: *mut Self) {
+        rt::dcheck!(0 <= (*this).current_depth);
+        (*this).current_depth = (*this).current_depth.wrapping_sub(1);
+    }
 
     pub unsafe fn advance(this: *mut Self) {
         InputIterator::advance(Self::top(this));
@@ -482,17 +502,18 @@ impl StateValuesAccessIterator {
         }
     }
 
-    pub unsafe fn node(this: *mut Self) -> *mut Node {
-        InputIterator::get(Self::top(this), std::ptr::null_mut::<Node>())
-    }
+    // DCHECK(!done());
+    pub unsafe fn node(this: *mut Self) -> *mut Node { InputIterator::get(Self::top(this), ptr::null_mut()) }
 
     pub unsafe fn type_(this: *mut Self) -> MachineType {
         let parent = InputIterator::parent(Self::top(this));
+        rt::dcheck!(!InputIterator::is_empty(Self::top(this)));
         if matches!(Node::opcode(parent), IrOpcodeValue::StateValues) {
             MachineType::AnyTagged()
         } else {
+            rt::dcheck!(matches!(Node::opcode(parent), IrOpcodeValue::TypedStateValues));
             let types = machine_types_of(Node::op(parent));
-            *ZoneVector::<MachineType>::index(types, InputIterator::real_index(Self::top(this)) as usize)
+            *ZoneVector::index(types, InputIterator::real_index(Self::top(this)) as usize)
         }
     }
 
@@ -503,6 +524,7 @@ impl StateValuesAccessIterator {
     }
 
     pub unsafe fn inc(this: *mut Self) -> *mut Self {
+        rt::dcheck!(!Self::done(this));
         Self::advance(this);
         this
     }

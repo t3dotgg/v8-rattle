@@ -58,7 +58,7 @@ pub unsafe fn str_join_ptr(
     end: __wrap_iter<*mut string>,
     separator: string_view,
 ) {
-    join_range_ptr::<*mut string>(ret, start, end, separator);
+    join_range_ptr(ret, start, end, separator);
 }
 
 pub unsafe fn str_join(ret: *mut string, range: *const vector<string, allocator<string>>, separator: string_view) {

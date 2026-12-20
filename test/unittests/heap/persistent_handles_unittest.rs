@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/persistent-handles-unittest.cc
 
+use std::ptr;
 use crate::include::{v8_isolate, v8_local_handle};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::memory::{
@@ -39,7 +40,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::slots::{FullObjectSlot, SLOT_DATA_SIZE_USIZE};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String};
-use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedObject, TaggedReadOnly, TaggedSmi};
+use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedObject, TaggedReadOnly};
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::test_::common::copies::src::base::logging::cmp_eq_impl_f64;
@@ -64,7 +65,7 @@ impl PersistentHandlesTestOrderOfBlocksTest {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let heap = Isolate::heap_mut(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        handle::<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>, ReadOnly<InternalizedString>>(
+        handle::<ReadOnly<InternalizedString>, TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>>(
             ReadOnlyRoots::from_heap(heap).empty_string(),
             isolate,
         );
@@ -79,27 +80,27 @@ impl PersistentHandlesTestOrderOfBlocksTest {
             // fill block
             first_empty =
                 DirectHandle::<String>::from_direct_handle_internalized_string_read_only(direct_handle_tagged::<
-                    TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>,
                     ReadOnly<InternalizedString>,
+                    TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>,
                 >(
                     ReadOnlyRoots::from_heap(heap).empty_string(),
                     isolate,
                 ));
             while (*data).next < (*data).limit {
                 handle::<
-                    TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>,
                     ReadOnly<InternalizedString>,
+                    TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>,
                 >(ReadOnlyRoots::from_heap(heap).empty_string(), isolate);
             }
             // add second block and two more handles on it
             handle::<
-                TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>,
                 ReadOnly<InternalizedString>,
+                TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>,
             >(ReadOnlyRoots::from_heap(heap).empty_string(), isolate);
             last_empty =
                 DirectHandle::<String>::from_direct_handle_internalized_string_read_only(direct_handle_tagged::<
-                    TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>,
                     ReadOnly<InternalizedString>,
+                    TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>,
                 >(
                     ReadOnlyRoots::from_heap(heap).empty_string(),
                     isolate,
@@ -107,20 +108,20 @@ impl PersistentHandlesTestOrderOfBlocksTest {
             // remember next and limit in second block
             next = (*data).next;
             limit = (*data).limit;
-            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::assign_move_unique_ptr(
+            unique_ptr::assign_move_unique_ptr(
                 &raw mut ph,
                 &mut rt::scoped(PersistentHandlesScope::detach(persistent_scope)).0,
             );
         }
-        let _cmp = cmp_eq_impl_ptr_5::<usize>((*ph.arrow()).block_next, next);
+        let _cmp = cmp_eq_impl_ptr_5((*ph.arrow()).block_next, next);
         rt::check!(_cmp, v8_fatal, c"ph->block_next_ == next");
-        let _cmp = cmp_eq_impl_ptr_5::<usize>((*ph.arrow()).block_limit, limit);
+        let _cmp = cmp_eq_impl_ptr_5((*ph.arrow()).block_limit, limit);
         rt::check!(_cmp, v8_fatal, c"ph->block_limit_ == limit");
-        let _cmp = cmp_eq_impl_i32_lhs::<u32>(String::length(first_empty.arrow().arrow().arrow()), 0);
+        let _cmp = cmp_eq_impl_i32_lhs(String::length(first_empty.arrow().arrow().arrow()), 0);
         rt::check!(_cmp, v8_fatal, c"first_empty->length() == 0");
-        let _cmp = cmp_eq_impl_i32_lhs::<u32>(String::length(last_empty.arrow().arrow().arrow()), 0);
+        let _cmp = cmp_eq_impl_i32_lhs(String::length(last_empty.arrow().arrow().arrow()), 0);
         rt::check!(_cmp, v8_fatal, c"last_empty->length() == 0");
-        let _cmp = cmp_eq_impl_tagged_tagged_2::<String, String>(first_empty.deref(), last_empty.deref());
+        let _cmp = cmp_eq_impl_tagged_tagged_2(first_empty.deref(), last_empty.deref());
         rt::check!(_cmp, v8_fatal, c"*first_empty == *last_empty");
     }
 }
@@ -129,7 +130,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PersistentHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderOfBlocks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 17)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 17), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 17), UniquePtrPersistentHandlesTestOrderOfBlocksTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PersistentHandlesTestOrderOfBlocksTest>, UniquePtrPersistentHandlesTestOrderOfBlocksTest>(TestFactoryImpl::<PersistentHandlesTestOrderOfBlocksTest>::new_persistent_handles_test_order_of_blocks_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PersistentHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OrderOfBlocks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 17)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 17), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 17), UniquePtrPersistentHandlesTestOrderOfBlocksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPersistentHandlesTestOrderOfBlocksTest>(TestFactoryImpl::<PersistentHandlesTestOrderOfBlocksTest>::new_persistent_handles_test_order_of_blocks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -165,7 +166,7 @@ pub static PERSISTENT_HANDLES_TEST_ORDER_OF_BLOCKS_TEST_VTABLE: rt::Const<(
     rt::VTable<PersistentHandlesTestOrderOfBlocksTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PersistentHandlesTestOrderOfBlocksTestVtable {
         destroy: PersistentHandlesTestOrderOfBlocksTest::destroy,
         delete: |p0| unsafe {
@@ -225,7 +226,7 @@ pub struct CounterDummyVisitorVtable {
 pub static COUNTER_DUMMY_VISITOR_VTABLE: rt::Const<(rt::VTable<CounterDummyVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CounterDummyVisitorVtable {
             destroy: CounterDummyVisitor::destroy,
             delete: |p0| unsafe {
@@ -300,27 +301,25 @@ impl PersistentHandlesTestIterateTest {
         let verify_handle: Handle<String>;
         {
             rt::object!(persistent_scope = PersistentHandlesScope::construct(isolate));
-            verify_handle = Handle::<String>::from_handle::<ReadOnly<InternalizedString>>(handle::<
-                TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>,
-                ReadOnly<InternalizedString>,
-            >(
-                ReadOnlyRoots::from_heap(heap).empty_string(),
-                isolate,
-            ));
-            let _cmp = cmp_ne_impl_ptr::<usize>(old_limit, (*data).limit);
+            verify_handle =
+                Handle::<String>::from_handle(handle::<
+                    ReadOnly<InternalizedString>,
+                    TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>,
+                >(ReadOnlyRoots::from_heap(heap).empty_string(), isolate));
+            let _cmp = cmp_ne_impl_ptr(old_limit, (*data).limit);
             rt::check!(_cmp, v8_fatal, c"old_limit != data->limit");
             check_eq_3!(
                 count_handles(isolate),
                 handles_in_empty_scope.wrapping_add(2),
                 c"count_handles(isolate) == handles_in_empty_scope + 2"
             );
-            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::assign_move_unique_ptr(
+            unique_ptr::assign_move_unique_ptr(
                 &raw mut ph,
                 &mut rt::scoped(PersistentHandlesScope::detach(persistent_scope)).0,
             );
         }
         PersistentHandles::new_handle_internalized_string(ph.arrow(), ReadOnlyRoots::from_heap(heap).empty_string());
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(count_handles_persistent_handles(ph.get()), 2);
+        let _cmp = cmp_eq_impl_i32_lhs(count_handles_persistent_handles(ph.get()), 2);
         rt::check!(_cmp, v8_fatal, c"count_handles(ph.get()) == 2");
         check_eq_3!(
             count_handles(isolate),
@@ -335,12 +334,12 @@ pub static PERSISTENT_HANDLES_TEST_ITERATE_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_persistent_handles_test_iterate_test_test_info() {
     *PERSISTENT_HANDLES_TEST_ITERATE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"PersistentHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"PersistentHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Iterate".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -358,10 +357,7 @@ pub unsafe fn start_persistent_handles_test_iterate_test_test_info() {
                 81,
             ),
             UniquePtrPersistentHandlesTestIterateTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<PersistentHandlesTestIterateTest>,
-                    UniquePtrPersistentHandlesTestIterateTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrPersistentHandlesTestIterateTest>(
                     TestFactoryImpl::<PersistentHandlesTestIterateTest>::new_persistent_handles_test_iterate_test(),
                 ))
                 .0,
@@ -402,7 +398,7 @@ pub static PERSISTENT_HANDLES_TEST_ITERATE_TEST_VTABLE: rt::Const<(
     rt::VTable<PersistentHandlesTestIterateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PersistentHandlesTestIterateTestVtable {
         destroy: PersistentHandlesTestIterateTest::destroy,
         delete: |p0| unsafe {
@@ -460,7 +456,7 @@ impl PersistentHandlesThread {
         (*this).base.vptr = rt::table!(PERSISTENT_HANDLES_THREAD_VTABLE);
         (*this).heap = heap;
         (*this).handles = VectorHeapNumberHandle::new_move(handles);
-        (*this).ph = unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph);
+        (*this).ph = unique_ptr::new_move(&raw mut ph);
         (*this).number = number;
         (*this).sema_started = sema_started;
         (*this).sema_gc_finished = sema_gc_finished;
@@ -472,36 +468,32 @@ impl PersistentHandlesThread {
             local_heap = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut (*this).ph),
+                unique_ptr::new_move(&raw mut (*this).ph),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
         let _unparked_scope = rt::scoped(UnparkedScope::from_local_heap(local_heap));
         rt::object!(scope = LocalHandleScope::construct_from_local_heap(local_heap));
         for _ in 0..NUM_HANDLES {
-            VectorHeapNumberHandle::push_back_move(
+            VectorHeapNumberHandle::push_back(
                 &raw mut (*this).handles,
-                LocalHeap::new_persistent_handle::<Tagged<HeapNumber>, HeapNumber>(local_heap, (*this).number),
+                LocalHeap::new_persistent_handle::<HeapNumber, _>(local_heap, (*this).number),
             );
         }
         Semaphore::signal((*this).sema_started);
-        LocalHeap::execute_while_parked::<PersistentHandlesThreadRunClosure>(
-            local_heap,
-            PersistentHandlesThreadRunClosure { this_: this },
-        );
+        LocalHeap::execute_while_parked(local_heap, PersistentHandlesThreadRunClosure { this_: this });
         let mut begin = VectorHeapNumberHandle::begin_mut(&raw mut (*this).handles);
         let end = VectorHeapNumberHandle::end_mut(&raw mut (*this).handles);
-        while !eq_wrap_iter::<Handle<HeapNumber>>(begin, end) {
-            let handle = DirectHandle::<HeapNumber>::from_handle(*begin.deref());
+        while !eq_wrap_iter(begin, end) {
+            let handle = DirectHandle::from_handle(*begin.deref());
             let _cmp = cmp_eq_impl_f64(42.0, HeapNumber::value(handle.arrow().arrow().arrow()));
             rt::check!(_cmp, v8_fatal, c"42.0 == handle->value()");
             __wrap_iter::<*mut Handle<HeapNumber>>::inc(&raw mut begin);
         }
-        let _cmp =
-            cmp_eq_impl_i32_lhs::<usize>(VectorHeapNumberHandle::size(&raw const (*this).handles), NUM_HANDLES * 2);
+        let _cmp = cmp_eq_impl_i32_lhs(VectorHeapNumberHandle::size(&raw const (*this).handles), NUM_HANDLES * 2);
         rt::check!(_cmp, v8_fatal, c"handles_.size() == kNumHandles * 2");
         check!(!(*this).ph.to_bool(), c"!ph_");
-        unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::assign_move_unique_ptr(
+        unique_ptr::assign_move_unique_ptr(
             &raw mut (*this).ph,
             &mut rt::scoped(LocalHeap::detach_persistent_handles(local_heap)).0,
         );
@@ -542,7 +534,7 @@ pub struct PersistentHandlesThreadVtable {
 pub static PERSISTENT_HANDLES_THREAD_VTABLE: rt::Const<(rt::VTable<PersistentHandlesThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PersistentHandlesThreadVtable {
             destroy: PersistentHandlesThread::destroy,
             delete: |p0| unsafe {
@@ -575,9 +567,9 @@ impl PersistentHandlesTestCreatePersistentHandlesTest {
             42.0,
         );
         for _ in 0..NUM_HANDLES {
-            VectorHeapNumberHandle::push_back_move(
+            VectorHeapNumberHandle::push_back(
                 &raw mut handles,
-                PersistentHandles::new_handle_handle::<HeapNumber>(ph.arrow(), number),
+                PersistentHandles::new_handle_handle(ph.arrow(), number),
             );
         }
         rt::object!(sema_started = Semaphore::construct(0));
@@ -589,20 +581,20 @@ impl PersistentHandlesTestCreatePersistentHandlesTest {
             PersistentHandlesThread::construct(p, Isolate::heap_mut(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)), {
                 *t.p() = VectorHeapNumberHandle::new_move(&raw mut handles);
                 t.live()
-            }, unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph), number.deref(), sema_started, sema_gc_finished);
-            unique_ptr::<PersistentHandlesThread, default_delete<PersistentHandlesThread>>::with_p(p)
+            }, unique_ptr::new_move(&raw mut ph), number.deref(), sema_started, sema_gc_finished);
+            unique_ptr::<PersistentHandlesThread, default_delete<PersistentHandlesThread>>::with_ptr(p)
         });
         check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
         Semaphore::wait(sema_started);
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         Semaphore::signal(sema_gc_finished);
         Thread::join(thread.arrow() as *mut Thread);
         // get persistent handles back to main thread
-        unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::assign_move_unique_ptr(
+        unique_ptr::assign_move_unique_ptr(
             &raw mut ph,
             &mut rt::scoped(PersistentHandlesThread::detach_persistent_handles(thread.arrow())).0,
         );
-        PersistentHandles::new_handle_handle::<HeapNumber>(ph.arrow(), number);
+        PersistentHandles::new_handle_handle(ph.arrow(), number);
     }
 }
 
@@ -611,7 +603,7 @@ pub static PERSISTENT_HANDLES_TEST_CREATE_PERSISTENT_HANDLES_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_persistent_handles_test_create_persistent_handles_test_test_info() {
     *PERSISTENT_HANDLES_TEST_CREATE_PERSISTENT_HANDLES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PersistentHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CreatePersistentHandles".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 169)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 169), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 169), UniquePtrPersistentHandlesTestCreatePersistentHandlesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PersistentHandlesTestCreatePersistentHandlesTest>, UniquePtrPersistentHandlesTestCreatePersistentHandlesTest>(TestFactoryImpl::<PersistentHandlesTestCreatePersistentHandlesTest>::new_persistent_handles_test_create_persistent_handles_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PersistentHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CreatePersistentHandles".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 169)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 169), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 169), UniquePtrPersistentHandlesTestCreatePersistentHandlesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPersistentHandlesTestCreatePersistentHandlesTest>(TestFactoryImpl::<PersistentHandlesTestCreatePersistentHandlesTest>::new_persistent_handles_test_create_persistent_handles_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -647,7 +639,7 @@ pub static PERSISTENT_HANDLES_TEST_CREATE_PERSISTENT_HANDLES_TEST_VTABLE: rt::Co
     rt::VTable<PersistentHandlesTestCreatePersistentHandlesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PersistentHandlesTestCreatePersistentHandlesTestVtable {
         destroy: PersistentHandlesTestCreatePersistentHandlesTest::destroy,
         delete: |p0| unsafe {
@@ -678,14 +670,14 @@ impl PersistentHandlesTestDereferencePersistentHandleTest {
                     as *mut FactoryBase<Factory>,
                 42.0,
             );
-            PersistentHandles::new_handle_handle::<HeapNumber>(phs.arrow(), number)
+            PersistentHandles::new_handle_handle(phs.arrow(), number)
         };
         {
             rt::object!(
                 local_heap = LocalHeap::construct(
                     Isolate::heap_mut(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
                     ThreadKind::Background,
-                    unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut phs),
+                    unique_ptr::new_move(&raw mut phs),
                     Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
                 )
             );
@@ -701,40 +693,7 @@ pub static PERSISTENT_HANDLES_TEST_DEREFERENCE_PERSISTENT_HANDLE_TEST_TEST_INFO:
 
 pub unsafe fn start_persistent_handles_test_dereference_persistent_handle_test_test_info() {
     *PERSISTENT_HANDLES_TEST_DEREFERENCE_PERSISTENT_HANDLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"PersistentHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DereferencePersistentHandle".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                201,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(),
-                201,
-            ),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(),
-                201,
-            ),
-            UniquePtrPersistentHandlesTestDereferencePersistentHandleTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<PersistentHandlesTestDereferencePersistentHandleTest>,
-                    UniquePtrPersistentHandlesTestDereferencePersistentHandleTest,
-                >(TestFactoryImpl::<
-                    PersistentHandlesTestDereferencePersistentHandleTest,
-                >::new_persistent_handles_test_dereference_persistent_handle_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PersistentHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DereferencePersistentHandle".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 201)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 201), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 201), UniquePtrPersistentHandlesTestDereferencePersistentHandleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPersistentHandlesTestDereferencePersistentHandleTest>(TestFactoryImpl::<PersistentHandlesTestDereferencePersistentHandleTest>::new_persistent_handles_test_dereference_persistent_handle_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -772,7 +731,7 @@ pub static PERSISTENT_HANDLES_TEST_DEREFERENCE_PERSISTENT_HANDLE_TEST_VTABLE: rt
     rt::VTable<PersistentHandlesTestDereferencePersistentHandleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PersistentHandlesTestDereferencePersistentHandleTestVtable {
         destroy: PersistentHandlesTestDereferencePersistentHandleTest::destroy,
         delete: |p0| unsafe {
@@ -805,14 +764,14 @@ impl PersistentHandlesTestDereferencePersistentHandleFailsWhenDisallowedTest {
                     as *mut FactoryBase<Factory>,
                 42.0,
             );
-            PersistentHandles::new_handle_handle::<HeapNumber>(phs.arrow(), number)
+            PersistentHandles::new_handle_handle(phs.arrow(), number)
         };
         {
             rt::object!(
                 local_heap = LocalHeap::construct(
                     Isolate::heap_mut(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
                     ThreadKind::Background,
-                    unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut phs),
+                    unique_ptr::new_move(&raw mut phs),
                     Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
                 )
             );
@@ -829,7 +788,7 @@ pub static PERSISTENT_HANDLES_TEST_DEREFERENCE_PERSISTENT_HANDLE_FAILS_WHEN_DISA
 
 pub unsafe fn start_persistent_handles_test_dereference_persistent_handle_fails_when_disallowed_test_test_info() {
     *PERSISTENT_HANDLES_TEST_DEREFERENCE_PERSISTENT_HANDLE_FAILS_WHEN_DISALLOWED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PersistentHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DereferencePersistentHandleFailsWhenDisallowed".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 217)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 217), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 217), UniquePtrPersistentHandlesTestDereferencePersistentHandleFailsWhenDisallowedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PersistentHandlesTestDereferencePersistentHandleFailsWhenDisallowedTest>, UniquePtrPersistentHandlesTestDereferencePersistentHandleFailsWhenDisallowedTest>(TestFactoryImpl::<PersistentHandlesTestDereferencePersistentHandleFailsWhenDisallowedTest>::new_persistent_handles_test_dereference_persistent_handle_fails_when_disallowed_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PersistentHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DereferencePersistentHandleFailsWhenDisallowed".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 217)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 217), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 217), UniquePtrPersistentHandlesTestDereferencePersistentHandleFailsWhenDisallowedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPersistentHandlesTestDereferencePersistentHandleFailsWhenDisallowedTest>(TestFactoryImpl::<PersistentHandlesTestDereferencePersistentHandleFailsWhenDisallowedTest>::new_persistent_handles_test_dereference_persistent_handle_fails_when_disallowed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -868,7 +827,7 @@ pub static PERSISTENT_HANDLES_TEST_DEREFERENCE_PERSISTENT_HANDLE_FAILS_WHEN_DISA
     rt::VTable<PersistentHandlesTestDereferencePersistentHandleFailsWhenDisallowedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PersistentHandlesTestDereferencePersistentHandleFailsWhenDisallowedTestVtable {
         destroy: PersistentHandlesTestDereferencePersistentHandleFailsWhenDisallowedTest::destroy,
         delete: |p0| unsafe {
@@ -894,15 +853,13 @@ impl PersistentHandlesTestNewPersistentHandleFailsWhenParkedTest {
             local_heap = LocalHeap::construct(
                 Isolate::heap_mut(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>()
-                ),
+                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(ptr::null_mut()),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
         // Fail here in debug mode: Persistent handles can't be created if local heap
         // is parked
-        LocalHeap::new_persistent_handle::<TaggedSmi, Smi>(local_heap, Smi::from_int(1));
+        LocalHeap::new_persistent_handle(local_heap, Smi::from_int(1));
     }
 }
 
@@ -911,7 +868,7 @@ pub static PERSISTENT_HANDLES_TEST_NEW_PERSISTENT_HANDLE_FAILS_WHEN_PARKED_TEST_
 
 pub unsafe fn start_persistent_handles_test_new_persistent_handle_fails_when_parked_test_test_info() {
     *PERSISTENT_HANDLES_TEST_NEW_PERSISTENT_HANDLE_FAILS_WHEN_PARKED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PersistentHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NewPersistentHandleFailsWhenParked".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 235)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 235), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 235), UniquePtrPersistentHandlesTestNewPersistentHandleFailsWhenParkedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PersistentHandlesTestNewPersistentHandleFailsWhenParkedTest>, UniquePtrPersistentHandlesTestNewPersistentHandleFailsWhenParkedTest>(TestFactoryImpl::<PersistentHandlesTestNewPersistentHandleFailsWhenParkedTest>::new_persistent_handles_test_new_persistent_handle_fails_when_parked_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PersistentHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NewPersistentHandleFailsWhenParked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 235)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 235), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 235), UniquePtrPersistentHandlesTestNewPersistentHandleFailsWhenParkedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPersistentHandlesTestNewPersistentHandleFailsWhenParkedTest>(TestFactoryImpl::<PersistentHandlesTestNewPersistentHandleFailsWhenParkedTest>::new_persistent_handles_test_new_persistent_handle_fails_when_parked_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -950,7 +907,7 @@ pub static PERSISTENT_HANDLES_TEST_NEW_PERSISTENT_HANDLE_FAILS_WHEN_PARKED_TEST_
     rt::VTable<PersistentHandlesTestNewPersistentHandleFailsWhenParkedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PersistentHandlesTestNewPersistentHandleFailsWhenParkedTestVtable {
         destroy: PersistentHandlesTestNewPersistentHandleFailsWhenParkedTest::destroy,
         delete: |p0| unsafe {
@@ -984,7 +941,7 @@ impl PersistentHandlesTestNewPersistentHandleFailsWhenParkedExplicitTest {
         );
         // Fail here in debug mode: Persistent handles can't be created if local heap
         // is parked
-        LocalHeap::new_persistent_handle::<TaggedSmi, Smi>(local_heap, Smi::from_int(1));
+        LocalHeap::new_persistent_handle(local_heap, Smi::from_int(1));
     }
 }
 
@@ -994,7 +951,7 @@ pub static PERSISTENT_HANDLES_TEST_NEW_PERSISTENT_HANDLE_FAILS_WHEN_PARKED_EXPLI
 
 pub unsafe fn start_persistent_handles_test_new_persistent_handle_fails_when_parked_explicit_test_test_info() {
     *PERSISTENT_HANDLES_TEST_NEW_PERSISTENT_HANDLE_FAILS_WHEN_PARKED_EXPLICIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PersistentHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NewPersistentHandleFailsWhenParkedExplicit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 242)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 242), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 242), UniquePtrPersistentHandlesTestNewPersistentHandleFailsWhenParkedExplicitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PersistentHandlesTestNewPersistentHandleFailsWhenParkedExplicitTest>, UniquePtrPersistentHandlesTestNewPersistentHandleFailsWhenParkedExplicitTest>(TestFactoryImpl::<PersistentHandlesTestNewPersistentHandleFailsWhenParkedExplicitTest>::new_persistent_handles_test_new_persistent_handle_fails_when_parked_explicit_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PersistentHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NewPersistentHandleFailsWhenParkedExplicit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 242)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 242), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/persistent-handles-unittest.cc".as_ptr(), 242), UniquePtrPersistentHandlesTestNewPersistentHandleFailsWhenParkedExplicitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPersistentHandlesTestNewPersistentHandleFailsWhenParkedExplicitTest>(TestFactoryImpl::<PersistentHandlesTestNewPersistentHandleFailsWhenParkedExplicitTest>::new_persistent_handles_test_new_persistent_handle_fails_when_parked_explicit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1033,7 +990,7 @@ pub static PERSISTENT_HANDLES_TEST_NEW_PERSISTENT_HANDLE_FAILS_WHEN_PARKED_EXPLI
     rt::VTable<PersistentHandlesTestNewPersistentHandleFailsWhenParkedExplicitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PersistentHandlesTestNewPersistentHandleFailsWhenParkedExplicitTestVtable {
         destroy: PersistentHandlesTestNewPersistentHandleFailsWhenParkedExplicitTest::destroy,
         delete: |p0| unsafe {

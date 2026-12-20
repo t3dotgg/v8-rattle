@@ -26,7 +26,7 @@ impl ReadOnlyHeap {
         ) {
             V8::fatal_process_out_of_memory(isolate, c"decommitting WasmNull payload".as_ptr(), NO_OOM_DETAILS.p());
         }
-        if V8_FLAGS.unmap_holes.to_bool() {
+        if V8_FLAGS.unmap_holes.to_value() {
             let object_2 = Isolate::page_allocator(isolate);
             if !((**(object_2 as *const *const PageAllocatorVtable)).decommit_pages)(
                 object_2,
@@ -43,7 +43,7 @@ impl ReadOnlyHeap {
             let object_3 = Isolate::page_allocator(isolate);
             if !((**(object_3 as *const *const PageAllocatorVtable)).decommit_pages)(
                 object_3,
-                &raw mut (*(FactoryBase::<Factory>::property_cell_hole_value::<Isolate>(
+                &raw mut (*(FactoryBase::property_cell_hole_value::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )
                 .arrow()
@@ -60,7 +60,7 @@ impl ReadOnlyHeap {
             let object_4 = Isolate::page_allocator(isolate);
             if !((**(object_4 as *const *const PageAllocatorVtable)).decommit_pages)(
                 object_4,
-                &raw mut (*(FactoryBase::<Factory>::hash_table_hole_value::<Isolate>(
+                &raw mut (*(FactoryBase::<Factory>::hash_table_hole_value(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )
                 .arrow()
@@ -77,7 +77,7 @@ impl ReadOnlyHeap {
             let object_5 = Isolate::page_allocator(isolate);
             if !((**(object_5 as *const *const PageAllocatorVtable)).decommit_pages)(
                 object_5,
-                &raw mut (*(FactoryBase::<Factory>::promise_hole_value::<Isolate>(
+                &raw mut (*(FactoryBase::promise_hole_value::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )
                 .arrow()
@@ -94,7 +94,7 @@ impl ReadOnlyHeap {
             let object_6 = Isolate::page_allocator(isolate);
             if !((**(object_6 as *const *const PageAllocatorVtable)).decommit_pages)(
                 object_6,
-                &raw mut (*(FactoryBase::<Factory>::tdz_hole_value::<Isolate>(
+                &raw mut (*(FactoryBase::tdz_hole_value::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )
                 .arrow()
@@ -107,11 +107,9 @@ impl ReadOnlyHeap {
             let object_7 = Isolate::page_allocator(isolate);
             if !((**(object_7 as *const *const PageAllocatorVtable)).decommit_pages)(
                 object_7,
-                &raw mut (*(FactoryBase::<Factory>::exception::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                )
-                .arrow()
-                .arrow() as *mut Hole))
+                &raw mut (*(FactoryBase::exception::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
+                    .arrow()
+                    .arrow() as *mut Hole))
                     .payload as *mut rt::c_void,
                 Hole::PAYLOAD_SIZE as usize,
             ) {
@@ -124,7 +122,7 @@ impl ReadOnlyHeap {
             let object_8 = Isolate::page_allocator(isolate);
             if !((**(object_8 as *const *const PageAllocatorVtable)).decommit_pages)(
                 object_8,
-                &raw mut (*(FactoryBase::<Factory>::termination_exception::<Isolate>(
+                &raw mut (*(FactoryBase::termination_exception::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )
                 .arrow()
@@ -158,7 +156,7 @@ impl ReadOnlyHeap {
             let object_10 = Isolate::page_allocator(isolate);
             if !((**(object_10 as *const *const PageAllocatorVtable)).decommit_pages)(
                 object_10,
-                &raw mut (*(FactoryBase::<Factory>::arguments_marker::<Isolate>(
+                &raw mut (*(FactoryBase::arguments_marker::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )
                 .arrow()
@@ -173,26 +171,13 @@ impl ReadOnlyHeap {
                 );
             }
             let object_11 = Isolate::page_allocator(isolate);
-            if !((**(object_11 as *const *const PageAllocatorVtable)).decommit_pages)(
-                object_11,
-                &raw mut (*(FactoryBase::<Factory>::optimized_out::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                )
-                .arrow()
-                .arrow() as *mut Hole))
-                    .payload as *mut rt::c_void,
-                Hole::PAYLOAD_SIZE as usize,
-            ) {
-                V8::fatal_process_out_of_memory(
-                    isolate,
-                    c"decommitting OptimizedOut payload".as_ptr(),
-                    NO_OOM_DETAILS.p(),
-                );
+            if !((**(object_11 as *const *const PageAllocatorVtable)).decommit_pages)(object_11, &raw mut (*(FactoryBase::optimized_out::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>).arrow().arrow() as *mut Hole)).payload as *mut rt::c_void, Hole::PAYLOAD_SIZE as usize) {
+                V8::fatal_process_out_of_memory(isolate, c"decommitting OptimizedOut payload".as_ptr(), NO_OOM_DETAILS.p());
             }
             let object_12 = Isolate::page_allocator(isolate);
             if !((**(object_12 as *const *const PageAllocatorVtable)).decommit_pages)(
                 object_12,
-                &raw mut (*(FactoryBase::<Factory>::stale_register::<Isolate>(
+                &raw mut (*(FactoryBase::stale_register::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )
                 .arrow()
@@ -209,7 +194,7 @@ impl ReadOnlyHeap {
             let object_13 = Isolate::page_allocator(isolate);
             if !((**(object_13 as *const *const PageAllocatorVtable)).decommit_pages)(
                 object_13,
-                &raw mut (*(FactoryBase::<Factory>::self_reference_marker::<Isolate>(
+                &raw mut (*(FactoryBase::self_reference_marker::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )
                 .arrow()
@@ -226,7 +211,7 @@ impl ReadOnlyHeap {
             let object_14 = Isolate::page_allocator(isolate);
             if !((**(object_14 as *const *const PageAllocatorVtable)).decommit_pages)(
                 object_14,
-                &raw mut (*(FactoryBase::<Factory>::basic_block_counters_marker::<Isolate>(
+                &raw mut (*(FactoryBase::basic_block_counters_marker::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )
                 .arrow()

@@ -4,6 +4,7 @@
 //
 // From test/unittests/wasm/string-builder-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrStringBuilderDontLeakTest, UniquePtrStringBuilderSimpleTest, UniquePtrStringBuilderSuperLongStringsTest,
     allocator, make_unique,
@@ -40,8 +41,8 @@ impl StringBuilderSimpleTest {
                 &raw mut gtest_ar,
                 c"std::string(sb.start(), sb.length()).c_str()".as_ptr(),
                 c"\"foobar-42\\n\"".as_ptr(),
-                string::c_str(
-                    &rt::scoped(string::with_s_and_n(
+                string::c_str_i8(
+                    &rt::scoped(string::with_value_and_n(
                         StringBuilder::start(sb),
                         StringBuilder::length(sb),
                         rt::zeroed!(allocator<i8>),
@@ -76,12 +77,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Simple".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -99,12 +100,10 @@ pub unsafe fn start_test_info() {
                 12,
             ),
             UniquePtrStringBuilderSimpleTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<StringBuilderSimpleTest>,
-                    UniquePtrStringBuilderSimpleTest,
-                >(
-                    TestFactoryImpl::<StringBuilderSimpleTest>::new_string_builder_simple_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrStringBuilderSimpleTest>(TestFactoryImpl::<
+                    StringBuilderSimpleTest,
+                >::new_string_builder_simple_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -136,7 +135,7 @@ pub struct StringBuilderSimpleTestVtable {
 pub static STRING_BUILDER_SIMPLE_TEST_VTABLE: rt::Const<(rt::VTable<StringBuilderSimpleTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringBuilderSimpleTestVtable {
             destroy: StringBuilderSimpleTest::destroy,
             delete: |p0| unsafe {
@@ -203,12 +202,12 @@ pub static STRING_BUILDER_DONT_LEAK_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_string_builder_dont_leak_test_test_info() {
     *STRING_BUILDER_DONT_LEAK_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DontLeak".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -226,11 +225,8 @@ pub unsafe fn start_string_builder_dont_leak_test_test_info() {
                 19,
             ),
             UniquePtrStringBuilderDontLeakTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<StringBuilderDontLeakTest>,
-                    UniquePtrStringBuilderDontLeakTest,
-                >(
-                    TestFactoryImpl::<StringBuilderDontLeakTest>::new_string_builder_dont_leak_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrStringBuilderDontLeakTest>(
+                    TestFactoryImpl::<StringBuilderDontLeakTest>::new_string_builder_dont_leak_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -263,7 +259,7 @@ pub struct StringBuilderDontLeakTestVtable {
 pub static STRING_BUILDER_DONT_LEAK_TEST_VTABLE: rt::Const<(rt::VTable<StringBuilderDontLeakTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringBuilderDontLeakTestVtable {
             destroy: StringBuilderDontLeakTest::destroy,
             delete: |p0| unsafe {
@@ -300,12 +296,12 @@ pub static STRING_BUILDER_SUPER_LONG_STRINGS_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_string_builder_super_long_strings_test_test_info() {
     *STRING_BUILDER_SUPER_LONG_STRINGS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SuperLongStrings".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -323,10 +319,7 @@ pub unsafe fn start_string_builder_super_long_strings_test_test_info() {
                 32,
             ),
             UniquePtrStringBuilderSuperLongStringsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<StringBuilderSuperLongStringsTest>,
-                    UniquePtrStringBuilderSuperLongStringsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrStringBuilderSuperLongStringsTest>(
                     TestFactoryImpl::<StringBuilderSuperLongStringsTest>::new_string_builder_super_long_strings_test(),
                 ))
                 .0,
@@ -361,7 +354,7 @@ pub static STRING_BUILDER_SUPER_LONG_STRINGS_TEST_VTABLE: rt::Const<(
     rt::VTable<StringBuilderSuperLongStringsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringBuilderSuperLongStringsTestVtable {
         destroy: StringBuilderSuperLongStringsTest::destroy,
         delete: |p0| unsafe {

@@ -4,6 +4,7 @@
 //
 // From src/heap/new-spaces-inl.h, src/heap/new-spaces.cc, src/heap/new-spaces.h
 
+use std::ptr;
 use crate::include::v8_internal::{KB, NULL_ADDRESS};
 use crate::lib::atomic::{MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
@@ -47,6 +48,8 @@ use crate::src::objects::casting::sbx_cast_ptr;
 use crate::src::objects::heap_object::{HeapObject, is_free_space_or_filler};
 use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
 use crate::src::utils::allocation::Malloced;
+#[cfg(feature = "dchecks")]
+use crate::{src::copies::base::macros::is_aligned_usize_i32, src::heap::heap_allocator::HeapAllocator};
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -77,9 +80,7 @@ pub struct SemiSpace {
 
 impl SemiSpace {
     #[inline]
-    pub unsafe fn is_committed(this: *const Self) -> bool {
-        !List::<MutablePage>::empty(&raw const (*this).base.memory_chunk_list)
-    }
+    pub unsafe fn is_committed(this: *const Self) -> bool { !List::empty(&raw const (*this).base.memory_chunk_list) }
 
     /// Returns the start address of the first page of the space.
     #[inline]
@@ -106,7 +107,7 @@ impl SemiSpace {
     /// Returns the current capacity of the semispace using an atomic load.
     #[inline]
     pub unsafe fn current_capacity_safe(this: *const Self) -> usize {
-        AsAtomicWord::relaxed_load::<usize>(&raw const (*this).current_capacity)
+        AsAtomicWord::relaxed_load(&raw const (*this).current_capacity)
     }
 
     #[inline]
@@ -126,14 +127,14 @@ impl SemiSpace {
 
     #[inline]
     pub unsafe fn first_page_mut(this: *mut Self) -> *mut NormalPage {
-        sbx_cast_ptr::<MutablePage, NormalPage, CastTraitsNormalPage>(List::<MutablePage>::front_mut(
+        sbx_cast_ptr::<NormalPage, MutablePage, CastTraitsNormalPage>(List::front_mut(
             &raw mut (*this).base.memory_chunk_list,
         ))
     }
 
     #[inline]
     pub unsafe fn last_page_mut(this: *mut Self) -> *mut NormalPage {
-        sbx_cast_ptr::<MutablePage, NormalPage, CastTraitsNormalPage>(List::<MutablePage>::back_mut(
+        sbx_cast_ptr::<NormalPage, MutablePage, CastTraitsNormalPage>(List::back_mut(
             &raw mut (*this).base.memory_chunk_list,
         ))
     }
@@ -152,13 +153,13 @@ impl SemiSpace {
     pub unsafe fn begin_mut(this: *mut Self) -> PageIterator { PageIterator::new(Self::first_page_mut(this)) }
 
     #[inline]
-    pub unsafe fn end_mut(this: *mut Self) -> PageIterator { PageIterator::new(std::ptr::null_mut::<NormalPage>()) }
+    pub unsafe fn end_mut(this: *mut Self) -> PageIterator { PageIterator::new(ptr::null_mut()) }
 
     #[inline]
     pub unsafe fn begin(this: *const Self) -> ConstPageIterator { ConstPageIterator::new(Self::first_page(this)) }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> ConstPageIterator { ConstPageIterator::new(std::ptr::null::<NormalPage>()) }
+    pub unsafe fn end(this: *const Self) -> ConstPageIterator { ConstPageIterator::new(ptr::null()) }
 }
 
 #[repr(C)]
@@ -185,7 +186,7 @@ pub struct SemiSpaceVtable {
 
 pub static SEMI_SPACE_VTABLE: rt::Const<(rt::VTable<SemiSpaceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SemiSpaceVtable {
         committed_memory: |p0| unsafe { BaseSpace::committed_memory(p0 as *const BaseSpace) },
         committed_physical_memory: SemiSpace::committed_physical_memory,
@@ -235,7 +236,7 @@ pub struct SemiSpaceObjectIteratorVtable {
 pub static SEMI_SPACE_OBJECT_ITERATOR_VTABLE: rt::Const<(rt::VTable<SemiSpaceObjectIteratorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SemiSpaceObjectIteratorVtable {
             destroy: SemiSpaceObjectIterator::destroy,
             delete: |p0| unsafe {
@@ -387,7 +388,7 @@ pub struct NewSpaceVtable {
 
 pub static NEW_SPACE_VTABLE: rt::Const<(rt::VTable<NewSpaceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NewSpaceVtable {
         committed_memory: |p0| unsafe { BaseSpace::committed_memory(p0 as *const BaseSpace) },
         committed_physical_memory: |p0| rt::pure_virtual(),
@@ -465,6 +466,7 @@ pub struct SemiSpaceNewSpace {
 
 impl SemiSpaceNewSpace {
     #[inline]
+    // DCHECK(!v8_flags.minor_ms);
     pub unsafe fn from(space: *mut NewSpace) -> *mut Self { space as *mut Self }
 
     #[inline(always)]
@@ -655,7 +657,7 @@ pub struct SemiSpaceNewSpaceVtable {
 pub static SEMI_SPACE_NEW_SPACE_VTABLE: rt::Const<(rt::VTable<SemiSpaceNewSpaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SemiSpaceNewSpaceVtable {
             committed_memory: SemiSpaceNewSpace::committed_memory,
             committed_physical_memory: SemiSpaceNewSpace::committed_physical_memory,
@@ -744,7 +746,7 @@ impl PagedSpaceForNewSpace {
     #[inline]
     pub unsafe fn garbage_collection_epilogue(this: *mut Self) {
         (*this).base.size_at_last_gc = PagedSpaceBase::size(this as *const PagedSpaceBase);
-        (*this).last_lab_page = std::ptr::null_mut::<NormalPage>();
+        (*this).last_lab_page = ptr::null_mut();
     }
 
     #[inline]
@@ -753,6 +755,7 @@ impl PagedSpaceForNewSpace {
     }
 
     #[inline]
+    // DCHECK_LE(free_list->wasted_bytes(), current_capacity);
     pub unsafe fn usable_capacity(this: *const Self) -> usize {
         (*this).current_capacity.wrapping_sub(FreeList::wasted_bytes((*(this as *const Space)).free_list.arrow()))
     }
@@ -796,7 +799,7 @@ pub struct PagedSpaceForNewSpaceVtable {
 pub static PAGED_SPACE_FOR_NEW_SPACE_VTABLE: rt::Const<(rt::VTable<PagedSpaceForNewSpaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PagedSpaceForNewSpaceVtable {
             committed_memory: |p0| unsafe { BaseSpace::committed_memory(p0 as *const BaseSpace) },
             committed_physical_memory: |p0| unsafe {
@@ -844,6 +847,7 @@ pub struct PagedNewSpace {
 
 impl PagedNewSpace {
     #[inline]
+    // DCHECK(v8_flags.minor_ms);
     pub unsafe fn from(space: *mut NewSpace) -> *mut Self { space as *mut Self }
 
     #[inline(always)]
@@ -1064,7 +1068,7 @@ pub struct PagedNewSpaceVtable {
 
 pub static PAGED_NEW_SPACE_VTABLE: rt::Const<(rt::VTable<PagedNewSpaceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PagedNewSpaceVtable {
         committed_memory: PagedNewSpace::committed_memory,
         committed_physical_memory: PagedNewSpace::committed_physical_memory,
@@ -1132,12 +1136,15 @@ impl SemiSpaceObjectIterator {
         if (*this).current_page.is_null() {
             return TaggedHeapObject::new();
         }
+        rt::dcheck!(BasePage::contains_limit((*this).current_page as *const BasePage, (*this).current_object));
         loop {
             while (*this).current_object < BasePage::area_end((*this).current_page as *const BasePage) {
                 let object = HeapObject::from_address((*this).current_object);
                 let mut object_size = HeapObject::safe_size(object.arrow());
+                // DCHECK_LE(object_size.value(), NormalPage::PAGE_SIZE);
                 let next_object =
                     (*this).current_object.wrapping_add(*SafeHeapObjectSize::value_mut(&raw mut object_size) as usize);
+                rt::dcheck!(next_object > (*this).current_object);
                 (*this).current_object = next_object;
                 if !is_free_space_or_filler(object) {
                     return object;
@@ -1157,10 +1164,24 @@ impl SemiSpaceNewSpace {
     // SemiSpaceNewSpace
 
     #[inline(always)]
-    pub unsafe fn increment_allocation_top(this: *mut Self, new_top: usize) { (*this).allocation_top = new_top; }
+    pub unsafe fn increment_allocation_top(this: *mut Self, new_top: usize) {
+        rt::dcheck!((*this).allocation_top <= new_top);
+        rt::dcheck!(
+            NormalPage::from_allocation_area_address((*this).allocation_top)
+                == NormalPage::from_allocation_area_address(new_top)
+        );
+        (*this).allocation_top = new_top;
+    }
 
     #[inline(always)]
-    pub unsafe fn decrement_allocation_top(this: *mut Self, new_top: usize) { (*this).allocation_top = new_top; }
+    pub unsafe fn decrement_allocation_top(this: *mut Self, new_top: usize) {
+        rt::dcheck!(new_top <= (*this).allocation_top);
+        rt::dcheck!(
+            NormalPage::from_allocation_area_address((*this).allocation_top)
+                == NormalPage::from_allocation_area_address(new_top)
+        );
+        (*this).allocation_top = new_top;
+    }
 
     #[inline(always)]
     pub unsafe fn is_address_below_age_mark(this: *const Self, address: usize) -> bool {
@@ -1173,6 +1194,7 @@ impl SemiSpaceNewSpace {
         let age_mark = (*this).age_mark;
         let on_age_mark_page = MemoryChunk::address(chunk) < age_mark
             && age_mark <= MemoryChunk::address(chunk).wrapping_add(NormalPage::PAGE_SIZE as usize);
+        rt::dcheck!(BasePage::contains_limit(MemoryChunk::metadata(chunk), age_mark) == on_age_mark_page);
         !on_age_mark_page || address < age_mark
     }
 
@@ -1193,32 +1215,29 @@ impl SemiSpace {
             mutable_page,
             if in_to_space { MemoryChunkFlag::TO_PAGE } else { MemoryChunkFlag::FROM_PAGE },
         );
-        let page = sbx_cast_ptr::<MutablePage, NormalPage, CastTraitsNormalPage>(mutable_page);
-        ListNode::<MutablePage>::initialize(MutablePage::list_node(page as *mut MutablePage));
+        let page = sbx_cast_ptr::<NormalPage, MutablePage, CastTraitsNormalPage>(mutable_page);
+        ListNode::initialize(MutablePage::list_node(page as *mut MutablePage));
         check!(MutablePage::is_liveness_clear(page as *const MutablePage), c"page->IsLivenessClear()");
         MemoryChunk::initialization_memory_fence(chunk);
         page
     }
 
     pub unsafe fn construct(this: *mut Self, heap: *mut Heap, semispace: SemiSpaceId) {
-        *(this as *mut Space) = Space::new(
-            heap,
-            AllocationSpace::NEW_SPACE,
-            unique_ptr::<FreeList, default_delete<FreeList>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
-        );
+        *(this as *mut Space) =
+            Space::new(heap, AllocationSpace::NEW_SPACE, unique_ptr::from_mutrtcvoid(ptr::null_mut()));
         (*this).base.base.vptr = rt::table!(SEMI_SPACE_VTABLE);
         (*this).current_capacity = 0;
         (*this).committed_physical_memory = 0;
         (*this).id = semispace;
-        (*this).current_page = std::ptr::null_mut::<NormalPage>();
+        (*this).current_page = ptr::null_mut();
         (*this).quarantined_pages_count = 0;
     }
 
     pub unsafe fn destroy(this: *mut Self) {
         let is_marking = IsolateData::is_marking(Isolate::isolate_data_mut(Heap::isolate((*this).base.base.heap)));
-        while !List::<MutablePage>::empty(&raw const (*this).base.memory_chunk_list) {
-            let page = List::<MutablePage>::front_mut(&raw mut (*this).base.memory_chunk_list);
-            List::<MutablePage>::remove(&raw mut (*this).base.memory_chunk_list, page);
+        while !List::empty(&raw const (*this).base.memory_chunk_list) {
+            let page = List::front_mut(&raw mut (*this).base.memory_chunk_list);
+            List::remove(&raw mut (*this).base.memory_chunk_list, page);
             if is_marking {
                 MutablePage::clear_liveness(page);
             }
@@ -1248,12 +1267,15 @@ impl SemiSpace {
     }
 
     pub unsafe fn shrink_capacity_to(this: *mut Self, capacity: usize) {
+        rt::dcheck!(!!Self::is_committed(this) || BaseSpace::committed_memory(this as *const BaseSpace) == 0);
         // Only the to-space is allowed to have quarantined pages.
+        rt::dcheck!(!!matches!((*this).id, SemiSpaceId::ToSpace) || (*this).quarantined_pages_count == 0);
+        // DCHECK_GE(memory_chunk_list.size(), quarantined_pages_count);
         let quarantined_pages: usize =
             if matches!((*this).id, SemiSpaceId::ToSpace) { (*this).quarantined_pages_count } else { 0 };
         // Quarantined pages are not accounted against the capacity of the space.
         let pages_available_for_allocation =
-            List::<MutablePage>::size(&raw const (*this).base.memory_chunk_list).wrapping_sub(quarantined_pages) as i32;
+            List::size(&raw const (*this).base.memory_chunk_list).wrapping_sub(quarantined_pages) as i32;
         let num_pages =
             ((capacity / NormalPage::PAGE_SIZE as usize) as i32).wrapping_sub(pages_available_for_allocation);
         if num_pages >= 0 {
@@ -1261,15 +1283,24 @@ impl SemiSpace {
             return;
         }
         Self::rewind_pages(this, num_pages.wrapping_neg());
+        rt::dcheck!(
+            capacity.wrapping_add(quarantined_pages.wrapping_mul(NormalPage::PAGE_SIZE as usize))
+                == BaseSpace::committed_memory(this as *const BaseSpace)
+        );
+        // DCHECK_EQ(static_cast<int>(capacity / NormalPage::PAGE_SIZE) + quarantined_pages, memory_chunk_list.size());
     }
 
     pub unsafe fn uncommit(this: *mut Self) {
-        if !List::<MutablePage>::empty(&raw const (*this).base.memory_chunk_list) {
-            Self::rewind_pages(this, List::<MutablePage>::size(&raw const (*this).base.memory_chunk_list) as i32);
+        // DCHECK_EQ(committed_memory(), memory_chunk_list.size() * NormalPage::PAGE_SIZE);
+        if !List::empty(&raw const (*this).base.memory_chunk_list) {
+            Self::rewind_pages(this, List::size(&raw const (*this).base.memory_chunk_list) as i32);
         }
-        (*this).current_page = std::ptr::null_mut::<NormalPage>();
+        (*this).current_page = ptr::null_mut();
         (*this).current_capacity = 0;
         (*this).quarantined_pages_count = 0;
+        rt::dcheck!(Self::committed_physical_memory(this) == 0);
+        rt::dcheck!(BaseSpace::committed_memory(this as *const BaseSpace) == 0);
+        rt::dcheck!(!Self::is_committed(this));
     }
 
     /// Approximate amount of physical memory committed for this space.
@@ -1293,7 +1324,7 @@ impl SemiSpace {
         if new_page.is_null() {
             return false;
         }
-        List::<MutablePage>::push_back(&raw mut (*this).base.memory_chunk_list, new_page as *mut MutablePage);
+        List::push_back(&raw mut (*this).base.memory_chunk_list, new_page as *mut MutablePage);
         Self::increment_committed_physical_memory(
             this,
             MutablePage::committed_physical_memory(new_page as *const MutablePage),
@@ -1310,6 +1341,8 @@ impl SemiSpace {
     }
 
     pub unsafe fn rewind_pages(this: *mut Self, mut num_pages: i32) {
+        rt::dcheck!(num_pages > 0);
+        rt::dcheck!(!Self::last_page_mut(this).is_null());
         BaseSpace::account_uncommitted(this as *mut BaseSpace, num_pages.wrapping_mul(NormalPage::PAGE_SIZE) as usize);
         let mut uncommitted_physical_memory: usize = 0;
         while num_pages > 0 {
@@ -1317,7 +1350,7 @@ impl SemiSpace {
             check_not_null!(last, c"(last) != nullptr");
             uncommitted_physical_memory =
                 uncommitted_physical_memory.wrapping_add(MutablePage::committed_physical_memory(last));
-            List::<MutablePage>::remove(&raw mut (*this).base.memory_chunk_list, last);
+            List::remove(&raw mut (*this).base.memory_chunk_list, last);
             MemoryAllocator::free(
                 Heap::memory_allocator_mut(BaseSpace::heap(this as *const BaseSpace)),
                 MemoryAllocatorFreeMode::Pool,
@@ -1330,7 +1363,7 @@ impl SemiSpace {
 
     /// Iterates all pages and properly initializes page flags for this space.
     pub unsafe fn fix_pages_flags(this: *mut Self) {
-        let to_space_flags = bitor::<MemoryChunkFlag, usize>(
+        let to_space_flags = bitor(
             MutablePage::young_generation_page_flags(IncrementalMarking::marking_mode(Heap::incremental_marking(
                 BaseSpace::heap(this as *const BaseSpace),
             ))),
@@ -1348,11 +1381,13 @@ impl SemiSpace {
                     MemoryChunk::ALL_FLAGS_MASK,
                 );
             } else {
+                rt::dcheck!(matches!((*this).id, SemiSpaceId::FromSpace));
                 // From space must preserve `NEW_SPACE_BELOW_AGE_MARK` which is used for
                 // deciding on whether to copy or promote an object.
                 MutablePage::set_flag_non_executable(page as *mut MutablePage, MemoryChunkFlag::FROM_PAGE);
                 MutablePage::clear_flag_non_executable(page as *mut MutablePage, MemoryChunkFlag::TO_PAGE);
             }
+            rt::dcheck!((*BasePage::chunk_mut(page as *mut BasePage)).in_young_generation());
             PageIterator::inc(&raw mut begin);
         }
     }
@@ -1363,7 +1398,7 @@ impl SemiSpace {
                 (*this).current_page = NormalPage::prev_page(page);
             }
         }
-        List::<MutablePage>::remove(&raw mut (*this).base.memory_chunk_list, page as *mut MutablePage);
+        List::remove(&raw mut (*this).base.memory_chunk_list, page as *mut MutablePage);
         BaseSpace::account_uncommitted(this as *mut BaseSpace, NormalPage::PAGE_SIZE as usize);
         Self::decrement_committed_physical_memory(
             this,
@@ -1372,35 +1407,32 @@ impl SemiSpace {
     }
 
     pub unsafe fn move_page_to_the_end(this: *mut Self, page: *mut NormalPage) {
-        List::<MutablePage>::remove(&raw mut (*this).base.memory_chunk_list, page as *mut MutablePage);
-        List::<MutablePage>::push_back(&raw mut (*this).base.memory_chunk_list, page as *mut MutablePage);
+        rt::dcheck!(MutablePage::owner(page as *const MutablePage) == this as *mut Space);
+        List::remove(&raw mut (*this).base.memory_chunk_list, page as *mut MutablePage);
+        List::push_back(&raw mut (*this).base.memory_chunk_list, page as *mut MutablePage);
         (*this).current_page = page;
     }
 
     pub unsafe fn swap(from: *mut Self, to: *mut Self) {
         // We swap all properties but id.
         swap_mut_mutable_page(&raw mut (*from).base.memory_chunk_list, &raw mut (*to).base.memory_chunk_list);
-        swap_mut::<*mut NormalPage>(&raw mut (*from).current_page, &raw mut (*to).current_page);
-        swap_mut::<usize>(&raw mut (*from).committed_physical_memory, &raw mut (*to).committed_physical_memory);
+        swap_mut(&raw mut (*from).current_page, &raw mut (*to).current_page);
+        swap_mut(&raw mut (*from).committed_physical_memory, &raw mut (*to).committed_physical_memory);
         // Swap committed atomic counters.
-        let to_commited = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        let to_commited = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*to).base.base.committed.base.base,
             MEMORY_ORDER_SEQ_CST,
         );
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+        __atomic_base::store(
             &raw mut (*to).base.base.committed.base.base,
-            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*from).base.base.committed.base.base,
                 MEMORY_ORDER_SEQ_CST,
             ),
             MEMORY_ORDER_SEQ_CST,
         );
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
-            &raw mut (*from).base.base.committed.base.base,
-            to_commited,
-            MEMORY_ORDER_SEQ_CST,
-        );
-        swap_mut::<usize>(&raw mut (*from).quarantined_pages_count, &raw mut (*to).quarantined_pages_count);
+        __atomic_base::store(&raw mut (*from).base.base.committed.base.base, to_commited, MEMORY_ORDER_SEQ_CST);
+        swap_mut(&raw mut (*from).quarantined_pages_count, &raw mut (*to).quarantined_pages_count);
         // Swapping the `memory_cunk_list` essentially swaps out the pages (actual
         // payload) from to and from space.
         Self::fix_pages_flags(to);
@@ -1413,24 +1445,32 @@ impl SemiSpace {
             next_page = NormalPage::next_page_mut((*this).current_page);
         } else {
             // Start allocating on the first page but skip the quarantined pages.
+            // DCHECK_GE(memory_chunk_list.size(), quarantined_pages_count);
             next_page = Self::first_page_mut(this);
             for _ in 0..(*this).quarantined_pages_count {
+                rt::dcheck!(!next_page.is_null());
                 next_page = NormalPage::next_page_mut(next_page);
             }
         }
         if next_page.is_null() && (*this).current_capacity < target_capacity {
+            rt::dcheck!((*this).current_page.is_null() || (*this).current_page == Self::last_page_mut(this));
             if !Self::allocate_fresh_page(this) {
                 return false;
             }
             next_page = Self::last_page_mut(this);
+            rt::dcheck!(!next_page.is_null());
         }
         if next_page.is_null() {
             return false;
         }
         (*this).current_page = next_page;
-        AsAtomicWord::relaxed_store::<usize, AsAtomicImplCastHelper<isize, usize>>(
+        AsAtomicWord::relaxed_store::<_, AsAtomicImplCastHelper<isize, usize>>(
             &raw mut (*this).current_capacity,
             (*this).current_capacity.wrapping_add(NormalPage::PAGE_SIZE as usize),
+        );
+        rt::dcheck!(
+            !((*this).current_capacity > target_capacity)
+                || Heap::is_new_space_allowed_to_grow_above_target_capacity(BaseSpace::heap(this as *const BaseSpace))
         );
         true
     }
@@ -1439,6 +1479,9 @@ impl SemiSpace {
         if !OS::has_lazy_commits() {
             return;
         }
+        rt::dcheck!(
+            (*this).committed_physical_memory <= (*this).committed_physical_memory.wrapping_add(increment_value)
+        );
         (*this).committed_physical_memory = (*this).committed_physical_memory.wrapping_add(increment_value);
     }
 
@@ -1446,12 +1489,16 @@ impl SemiSpace {
         if !OS::has_lazy_commits() {
             return;
         }
+        rt::dcheck!(decrement_value <= (*this).committed_physical_memory);
         (*this).committed_physical_memory = (*this).committed_physical_memory.wrapping_sub(decrement_value);
     }
 
     pub unsafe fn add_range_to_active_system_pages(this: *mut Self, start: usize, end: usize) {
         let page = Self::current_page(this);
         let chunk = BasePage::chunk_mut(page as *mut BasePage);
+        rt::dcheck!(MemoryChunk::address(chunk) <= start);
+        rt::dcheck!(start < end);
+        rt::dcheck!(end <= MemoryChunk::address(chunk).wrapping_add(NormalPage::PAGE_SIZE as usize));
         let added_pages = ActiveSystemPages::add(
             NormalPage::active_system_pages(page),
             MemoryChunk::offset(chunk, start),
@@ -1473,13 +1520,15 @@ impl SemiSpace {
     }
 
     pub unsafe fn reset(this: *mut Self) {
-        (*this).current_page = std::ptr::null_mut::<NormalPage>();
+        (*this).current_page = ptr::null_mut();
         (*this).current_capacity = 0;
         (*this).quarantined_pages_count = 0;
     }
 
     pub unsafe fn move_quarantined_page(this: *mut Self, metadata: *mut NormalPage) {
         let from_space = SemiSpaceNewSpace::from_space_mut(Heap::semi_space_new_space((*this).base.base.heap));
+        rt::dcheck!(from_space as *mut Space == MutablePage::owner(metadata as *const MutablePage));
+        rt::dcheck!(from_space != this);
         Self::remove_page(from_space, metadata);
         BasePage::set_is_quarantined(metadata as *mut BasePage, false);
         MutablePage::clear_flag_non_executable(metadata as *mut MutablePage, MemoryChunkFlag::FROM_PAGE);
@@ -1490,7 +1539,7 @@ impl SemiSpace {
             this,
             MutablePage::committed_physical_memory(metadata as *const MutablePage),
         );
-        List::<MutablePage>::push_front(&raw mut (*this).base.memory_chunk_list, metadata as *mut MutablePage);
+        List::push_front(&raw mut (*this).base.memory_chunk_list, metadata as *mut MutablePage);
         (*this).quarantined_pages_count = (*this).quarantined_pages_count.wrapping_add(1);
     }
 }
@@ -1504,7 +1553,7 @@ impl NewSpace {
             this as *mut SpaceWithLinearArea,
             heap,
             AllocationSpace::NEW_SPACE,
-            unique_ptr::<FreeList, default_delete<FreeList>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
         );
         *(this as *mut *const rt::Table) = rt::table!(NEW_SPACE_VTABLE);
         Mutex::construct(&raw mut (*this).mutex);
@@ -1515,6 +1564,8 @@ impl NewSpace {
     /// Does not clear `will_be_promoted()` to allow for different collector
     /// handling.
     pub unsafe fn promote_page_to_old_space(this: *mut Self, page: *mut NormalPage, free_mode: FreeMode) {
+        rt::dcheck!(BasePage::will_be_promoted(page as *const BasePage));
+        rt::dcheck!((*BasePage::chunk_mut(page as *mut BasePage)).in_young_generation());
         if BasePage::is_quarantined(page as *const BasePage) {
             BasePage::set_is_quarantined(page as *mut BasePage, false);
         }
@@ -1525,6 +1576,7 @@ impl NewSpace {
         BasePage::set_never_allocate_on_chunk(page as *mut BasePage, false);
         Self::remove_page(this, page);
         NormalPage::convert_new_to_old(page, free_mode);
+        // DCHECK(!new_page->Chunk()->in_young_generation());
     }
 }
 
@@ -1551,11 +1603,22 @@ impl SemiSpaceNewSpace {
         (*this).maximum_capacity = max_semispace_capacity;
         (*this).age_mark = NULL_ADDRESS;
         (*this).target_capacity = initial_semispace_capacity;
+        rt::dcheck!(is_aligned_usize_i32(initial_semispace_capacity, NormalPage::PAGE_SIZE));
+        rt::dcheck!(is_aligned_usize_i32((*this).minimum_capacity, NormalPage::PAGE_SIZE));
+        rt::dcheck!(is_aligned_usize_i32((*this).maximum_capacity, NormalPage::PAGE_SIZE));
+        rt::dcheck!(NormalPage::PAGE_SIZE as usize <= (*this).minimum_capacity);
+        rt::dcheck!((*this).minimum_capacity <= (*this).target_capacity);
+        rt::dcheck!((*this).target_capacity <= (*this).maximum_capacity);
     }
 
     /// Grow the capacity of the semispaces.  Assumes that they are not at
     /// their maximum capacity.
-    pub unsafe fn grow(this: *mut Self, new_capacity: usize) { (*this).target_capacity = new_capacity; }
+    pub unsafe fn grow(this: *mut Self, new_capacity: usize) {
+        rt::dcheck!(MemoryChunk::is_aligned(new_capacity));
+        rt::dcheck!((*this).target_capacity <= new_capacity);
+        rt::dcheck!(new_capacity <= (*this).maximum_capacity);
+        (*this).target_capacity = new_capacity;
+    }
 
     pub unsafe fn grow_to_maximum_capacity_for_testing(this: *mut Self) { Self::grow(this, (*this).maximum_capacity); }
 
@@ -1566,6 +1629,7 @@ impl SemiSpaceNewSpace {
         let mut current_page = SemiSpace::first_page_mut(Self::to_space_mut(this));
         let mut i: usize = 0;
         while i < (*this).to_space.quarantined_pages_count {
+            rt::dcheck!(!current_page.is_null());
             MutablePage::set_flag_non_executable(
                 current_page as *mut MutablePage,
                 MemoryChunkFlag::NEW_SPACE_BELOW_AGE_MARK,
@@ -1575,6 +1639,9 @@ impl SemiSpaceNewSpace {
         }
         if (*this).age_mark != 0 {
             let age_mark_page = NormalPage::from_allocation_area_address((*this).age_mark);
+            rt::dcheck!(
+                MutablePage::owner(age_mark_page as *const MutablePage) == Self::to_space_mut(this) as *mut Space
+            );
             // Mark all pages up to (and including) the one containing mark.
             while current_page != age_mark_page {
                 MutablePage::set_flag_non_executable(
@@ -1583,6 +1650,7 @@ impl SemiSpaceNewSpace {
                 );
                 current_page = NormalPage::next_page_mut(current_page);
             }
+            rt::dcheck!(current_page == age_mark_page);
             MutablePage::set_flag_non_executable(
                 current_page as *mut MutablePage,
                 MemoryChunkFlag::NEW_SPACE_BELOW_AGE_MARK,
@@ -1592,6 +1660,10 @@ impl SemiSpaceNewSpace {
 
     /// Shrink the capacity of the semispaces.
     pub unsafe fn shrink(this: *mut Self, new_capacity: usize) {
+        rt::dcheck!(MemoryChunk::is_aligned(new_capacity));
+        rt::dcheck!((*this).minimum_capacity <= new_capacity);
+        rt::dcheck!(new_capacity <= (*this).target_capacity);
+        rt::dcheck!((*this).target_capacity <= (*this).maximum_capacity);
         (*this).target_capacity = new_capacity;
         SemiSpace::shrink_capacity_to(&raw mut (*this).to_space, new_capacity);
         if Self::allocation_top(this) != 0 {}
@@ -1615,6 +1687,10 @@ impl SemiSpaceNewSpace {
     /// are no pages, or the current page is already empty), or true
     /// if successful.
     pub unsafe fn add_fresh_page(this: *mut Self) -> bool {
+        rt::dcheck!(
+            Self::allocation_top(this) == 0
+                || Self::allocation_top(this) == SemiSpace::page_high(&raw const (*this).to_space)
+        );
         if SemiSpace::advance_page(&raw mut (*this).to_space, (*this).target_capacity) {
             Self::reset_allocation_top_to_current_page_start(this);
             return true;
@@ -1627,8 +1703,10 @@ impl SemiSpaceNewSpace {
         size_in_bytes: i32,
         alignment: AllocationAlignment,
     ) -> optional_2<pair<usize, usize>, OptionalMoveBaseUsizePair> {
+        rt::dcheck!((Self::available(this) as i128) < size_in_bytes as i128);
+        rt::dcheck!(!Self::add_fresh_page(this));
         if !SemiSpace::allocate_fresh_page(&raw mut (*this).to_space) {
-            return optional_2::<pair<usize, usize>, OptionalMoveBaseUsizePair>::from_nullopt_t(NULLOPT);
+            return optional_2::from_nullopt_t(NULLOPT);
         }
         Self::allocate(this, size_in_bytes, alignment)
     }
@@ -1641,18 +1719,12 @@ impl SemiSpaceNewSpace {
         let mut parked_size: i32 = 0;
         let mut start: usize = 0;
         let mut it = VectorI32PairUsize::begin_mut(&raw mut (*this).parked_allocation_buffers);
-        while !eq_wrap_iter::<pair<i32, usize>>(
-            it,
-            VectorI32PairUsize::end_mut(&raw mut (*this).parked_allocation_buffers),
-        ) {
+        while !eq_wrap_iter(it, VectorI32PairUsize::end_mut(&raw mut (*this).parked_allocation_buffers)) {
             parked_size = (*it.arrow()).first;
             start = (*it.arrow()).second;
             let filler_size = MainAllocator::get_fill_to_align(start, alignment);
             if size_in_bytes.wrapping_add(filler_size) <= parked_size {
-                VectorI32PairUsize::erase_pair(
-                    &raw mut (*this).parked_allocation_buffers,
-                    __wrap_iter::<*const pair<i32, usize>>::from_ptr(it),
-                );
+                VectorI32PairUsize::erase_pair(&raw mut (*this).parked_allocation_buffers, __wrap_iter::from_ptr(it));
                 let page = NormalPage::from_address(start);
                 // We move a page with a parked allocation to the end of the pages list
                 // to maintain the invariant that the last page is the used one.
@@ -1660,7 +1732,7 @@ impl SemiSpaceNewSpace {
                 Self::set_allocation_top(this, start);
                 return true;
             } else {
-                __wrap_iter::<*mut pair<i32, usize>>::post_inc(&raw mut it, 0);
+                __wrap_iter::post_inc(&raw mut it, 0);
             }
         }
         false
@@ -1717,6 +1789,7 @@ impl SemiSpaceNewSpace {
 
     pub unsafe fn make_unused_pages_in_to_space_iterable(this: *mut Self) {
         if SemiSpace::current_page(Self::to_space_mut(this)).is_null() {
+            // DCHECK(to_space().memory_chunk_list().Empty());
             return;
         }
         let mut it = PageIterator::new(SemiSpace::current_page(Self::to_space_mut(this)));
@@ -1757,7 +1830,7 @@ impl SemiSpaceNewSpace {
         this: *mut Self,
         heap: *mut Heap,
     ) -> unique_ptr<ObjectIterator, default_delete<ObjectIterator>> {
-        unique_ptr::with_p(rt::new_at(
+        unique_ptr::with_ptr(rt::new_at(
             Malloced::operator_new(size_of::<SemiSpaceObjectIterator>()) as *mut SemiSpaceObjectIterator,
             SemiSpaceObjectIterator::new(this),
         ) as *mut ObjectIterator)
@@ -1797,12 +1870,14 @@ impl SemiSpaceNewSpace {
     }
 
     /// Return the available bytes without growing.
+    // DCHECK_GE(Capacity(), Size() - quarantined_size());
     pub unsafe fn available(this: *const Self) -> usize {
         Self::capacity(this).wrapping_sub(Self::size(this).wrapping_sub(Self::quarantined_size(this)))
     }
 
     pub unsafe fn allocated_since_last_gc(this: *const Self) -> usize {
         let current_size = Self::size(this);
+        rt::dcheck!(current_size >= (*this).size_after_last_gc);
         current_size.wrapping_sub((*this).size_after_last_gc)
     }
 
@@ -1817,17 +1892,22 @@ impl SemiSpaceNewSpace {
         SemiSpace::reset(&raw mut (*this).from_space);
         (*this).quarantined_size = 0;
         (*this).allocation_top = NULL_ADDRESS;
+        rt::dcheck!(0 == Self::size(this));
     }
 
     pub unsafe fn garbage_collection_epilogue(this: *mut Self) {
+        rt::dcheck!(!MainAllocator::is_lab_valid(HeapAllocator::new_space_allocator(Heap::allocator(
+            BaseSpace::heap(this as *const BaseSpace)
+        ))));
         Self::set_age_mark_and_below_age_mark_page_flags(this);
         (*this).size_after_last_gc = Self::size(this);
-        if should_zap_garbage() || V8_FLAGS.clear_free_memory.to_bool() {
+        if should_zap_garbage() || V8_FLAGS.clear_free_memory.to_value() {
             Self::zap_unused_memory(this);
         }
         // Shrink from-space down to target_capacity if necessary.
         SemiSpace::shrink_capacity_to(&raw mut (*this).from_space, (*this).target_capacity);
         // to-space always fits into target_capacity after the GC.
+        rt::dcheck!(SemiSpace::current_capacity(&raw const (*this).to_space) <= (*this).target_capacity);
         Self::make_all_pages_in_from_space_iterable(this);
     }
 
@@ -1835,8 +1915,7 @@ impl SemiSpaceNewSpace {
         if !Self::is_from_space_committed(this) {
             return;
         }
-        let mut range =
-            PageRange::new(SemiSpace::first_page_mut(Self::from_space_mut(this)), std::ptr::null_mut::<NormalPage>());
+        let mut range = PageRange::new(SemiSpace::first_page_mut(Self::from_space_mut(this)), ptr::null_mut());
         let mut begin = PageRange::begin(&raw mut range);
         let end = PageRange::end(&raw mut range);
         while begin.ne(end) {
@@ -1854,6 +1933,8 @@ impl SemiSpaceNewSpace {
     /// Removes a page from the space. Assumes the page is in the `from_space` semi
     /// space.
     pub unsafe fn remove_page(this: *mut Self, page: *mut NormalPage) {
+        rt::dcheck!(!MemoryChunk::is_to_page(BasePage::chunk_mut(page as *mut BasePage)));
+        rt::dcheck!(MemoryChunk::is_from_page(BasePage::chunk_mut(page as *mut BasePage)));
         SemiSpace::remove_page(Self::from_space_mut(this), page);
     }
 
@@ -1874,9 +1955,9 @@ impl SemiSpaceNewSpace {
             let aligned_size_in_bytes = size_in_bytes.wrapping_add(filler_size);
             if top.wrapping_add(aligned_size_in_bytes as usize) <= high {
                 Self::increment_allocation_top(this, high);
-                return optional_2::<pair<usize, usize>, OptionalMoveBaseUsizePair>::from_v(
-                    pair::<usize, usize>::with_u1(top, high),
-                );
+                return optional_2::<pair<usize, usize>, OptionalMoveBaseUsizePair>::from_value(pair::with_u1(
+                    top, high,
+                ));
             }
             let remaining_in_page = high.wrapping_sub(top) as i32;
             Heap::create_filler_object_at(
@@ -1889,13 +1970,13 @@ impl SemiSpaceNewSpace {
             Self::set_allocation_top(this, high);
             // We park unused allocation buffer space of allocations happening from the
             // mutator.
-            if V8_FLAGS.allocation_buffer_parking.to_bool()
+            if V8_FLAGS.allocation_buffer_parking.to_value()
                 && matches!(Heap::gc_state(BaseSpace::heap(this as *const BaseSpace)), HeapState::NOT_IN_GC)
                 && remaining_in_page >= NewSpace::ALLOCATION_BUFFER_PARKING_THRESHOLD
             {
-                VectorI32PairUsize::push_back_move(
+                VectorI32PairUsize::push_back(
                     &raw mut (*this).parked_allocation_buffers,
-                    pair::<i32, usize>::with_u1(remaining_in_page, top),
+                    pair::with_u1(remaining_in_page, top),
                 );
             }
         }
@@ -1903,26 +1984,24 @@ impl SemiSpaceNewSpace {
             let start = Self::allocation_top(this);
             let end = SemiSpace::page_high(&raw const (*this).to_space);
             Self::increment_allocation_top(this, end);
-            return optional_2::<pair<usize, usize>, OptionalMoveBaseUsizePair>::from_v(pair::<usize, usize>::with_u1(
-                start, end,
-            ));
+            return optional_2::<pair<usize, usize>, OptionalMoveBaseUsizePair>::from_value(pair::with_u1(start, end));
         }
-        if V8_FLAGS.allocation_buffer_parking.to_bool()
+        if V8_FLAGS.allocation_buffer_parking.to_value()
             && Self::add_parked_allocation_buffer(this, size_in_bytes, alignment)
         {
             let start = Self::allocation_top(this);
             let end = SemiSpace::page_high(&raw const (*this).to_space);
+            rt::dcheck!(start < end);
             Self::increment_allocation_top(this, end);
-            return optional_2::<pair<usize, usize>, OptionalMoveBaseUsizePair>::from_v(pair::<usize, usize>::with_u1(
-                start, end,
-            ));
+            return optional_2::<pair<usize, usize>, OptionalMoveBaseUsizePair>::from_value(pair::with_u1(start, end));
         }
-        optional_2::<pair<usize, usize>, OptionalMoveBaseUsizePair>::from_nullopt_t(NULLOPT)
+        optional_2::from_nullopt_t(NULLOPT)
     }
 
     /// Frees the given memory region. Will be resuable for allocation if this was
     /// the last allocation.
     pub unsafe fn free(this: *mut Self, start: usize, end: usize) {
+        rt::dcheck!(start <= end);
         Heap::create_filler_object_at(
             BaseSpace::heap(this as *const BaseSpace),
             start,
@@ -1973,30 +2052,45 @@ impl PagedSpaceForNewSpace {
         (*this).max_capacity = max_capacity;
         (*this).target_capacity = initial_capacity;
         (*this).current_capacity = 0;
-        (*this).last_lab_page = std::ptr::null_mut::<NormalPage>();
+        (*this).last_lab_page = ptr::null_mut();
+        rt::dcheck!(is_aligned_usize_i32((*this).target_capacity, NormalPage::PAGE_SIZE));
+        rt::dcheck!(is_aligned_usize_i32((*this).min_capacity, NormalPage::PAGE_SIZE));
+        rt::dcheck!(is_aligned_usize_i32((*this).max_capacity, NormalPage::PAGE_SIZE));
+        rt::dcheck!((*this).min_capacity <= (*this).target_capacity);
+        rt::dcheck!((*this).target_capacity <= (*this).max_capacity);
     }
 
     pub unsafe fn initialize_page(this: *mut Self, mutable_page_metadata: *mut MutablePage) -> *mut NormalPage {
+        rt::dcheck!(matches!(BaseSpace::identity(this as *const BaseSpace), AllocationSpace::NEW_SPACE));
         let chunk = BasePage::chunk_mut(mutable_page_metadata as *mut BasePage);
-        let page = sbx_cast_ptr::<MutablePage, NormalPage, CastTraitsNormalPage>(mutable_page_metadata);
+        let page = sbx_cast_ptr::<NormalPage, MutablePage, CastTraitsNormalPage>(mutable_page_metadata);
+        rt::dcheck!(
+            MemoryChunkLayout::allocatable_memory_in_memory_chunk(BasePage::owner_identity(page as *const BasePage))
+                == BasePage::area_size(page as *const BasePage)
+        );
         // Make sure that categories are initialized before freeing the area.
         MutablePage::reset_allocation_statistics(page as *mut MutablePage);
         MutablePage::set_flag_non_executable(page as *mut MutablePage, MemoryChunkFlag::TO_PAGE);
         MutablePage::clear_liveness(page as *mut MutablePage);
         NormalPage::allocate_free_list_categories(page);
         NormalPage::initialize_free_list_categories(page);
-        ListNode::<MutablePage>::initialize(MutablePage::list_node(page as *mut MutablePage));
+        ListNode::initialize(MutablePage::list_node(page as *mut MutablePage));
         MemoryChunk::initialization_memory_fence(chunk);
         page
     }
 
     /// Grow the capacity of the space.
-    pub unsafe fn grow(this: *mut Self, new_capacity: usize) { (*this).target_capacity = new_capacity; }
+    pub unsafe fn grow(this: *mut Self, new_capacity: usize) {
+        rt::dcheck!(Self::total_capacity(this) <= Self::maximum_capacity(this));
+        rt::dcheck!(new_capacity <= Self::maximum_capacity(this));
+        (*this).target_capacity = new_capacity;
+    }
 
     pub unsafe fn grow_to_maximum_capacity_for_testing(this: *mut Self) { Self::grow(this, (*this).max_capacity); }
 
     /// Shrink the capacity of the space.
     pub unsafe fn start_shrinking(this: *mut Self, new_target_capacity: usize) -> bool {
+        // DCHECK(heap()->tracer()->is_in_atomic_pause());
         if new_target_capacity > (*this).target_capacity {
             return false;
         }
@@ -2005,6 +2099,7 @@ impl PagedSpaceForNewSpace {
     }
 
     pub unsafe fn finish_shrinking(this: *mut Self) {
+        // DCHECK(heap()->tracer()->is_in_atomic_pause());
         if (*this).current_capacity > (*this).target_capacity {
             // After a minor GC current_capacity could be still above max_capacity
             // when not enough pages got promoted or died.
@@ -2018,11 +2113,13 @@ impl PagedSpaceForNewSpace {
     }
 
     pub unsafe fn remove_page(this: *mut Self, page: *mut NormalPage) {
+        rt::dcheck!(NormalPage::PAGE_SIZE as usize <= (*this).current_capacity);
         (*this).current_capacity = (*this).current_capacity.wrapping_sub(NormalPage::PAGE_SIZE as usize);
         PagedSpaceBase::remove_page(this as *mut PagedSpaceBase, page);
     }
 
     pub unsafe fn remove_page_from_space(this: *mut Self, page: *mut NormalPage) {
+        rt::dcheck!(NormalPage::PAGE_SIZE as usize <= (*this).current_capacity);
         (*this).current_capacity = (*this).current_capacity.wrapping_sub(NormalPage::PAGE_SIZE as usize);
         PagedSpaceBase::remove_page_from_space_impl(this as *mut PagedSpaceBase, page);
     }
@@ -2043,6 +2140,7 @@ impl PagedSpaceForNewSpace {
     pub unsafe fn allocate_page(this: *mut Self) -> bool {
         // Verify that the free space map is already initialized. Otherwise, new free
         // list entries will be invalid.
+        // DCHECK_NE(NULL_ADDRESS, heap()->isolate()->root(RootIndex::FreeSpaceMap).ptr());
         PagedSpaceBase::try_expand(
             this as *mut PagedSpaceBase,
             Heap::main_thread_local_heap(BaseSpace::heap(this as *const BaseSpace)),
@@ -2051,11 +2149,12 @@ impl PagedSpaceForNewSpace {
     }
 
     pub unsafe fn is_promotion_candidate(this: *const Self, page: *const MutablePage) -> bool {
+        rt::dcheck!(this as *const Space == MutablePage::owner(page) as *const Space);
         if page == (*this).last_lab_page as *const MutablePage {
             return false;
         }
         MutablePage::allocated_lab_size(page)
-            <= (NormalPage::PAGE_SIZE.wrapping_mul(V8_FLAGS.minor_ms_page_promotion_max_lab_threshold.to_i32()) / 100)
+            <= (NormalPage::PAGE_SIZE.wrapping_mul(V8_FLAGS.minor_ms_page_promotion_max_lab_threshold.to_value()) / 100)
                 as usize
     }
 

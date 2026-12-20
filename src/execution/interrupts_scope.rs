@@ -4,7 +4,8 @@
 //
 // From src/execution/interrupts-scope.cc, src/execution/interrupts-scope.h
 
-use crate::include::v8_maybe::Destroy;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::stack_guard::{InterruptFlag, StackGuard};
 
@@ -31,7 +32,7 @@ pub enum InterruptsScopeMode {
 impl InterruptsScope {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, intercept_mask: u32, mode: InterruptsScopeMode) {
-        (*this).stack_guard = std::ptr::null_mut::<StackGuard>();
+        (*this).stack_guard = ptr::null_mut();
         (*this).intercept_mask = intercept_mask;
         (*this).intercepted_flags = 0;
         (*this).mode = mode;
@@ -64,7 +65,7 @@ impl PostponeInterruptsScope {
     pub unsafe fn destroy(this: *mut Self) { InterruptsScope::destroy(this as *mut InterruptsScope); }
 }
 
-rt::forward!(PostponeInterruptsScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(PostponeInterruptsScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl PostponeInterruptsScope {
     #[inline]
@@ -118,7 +119,7 @@ impl InterruptsScope {
     /// SafeForInterruptsScope if any.
     /// Return whether the interrupt has been intercepted.
     pub unsafe fn intercept(this: *mut Self, flag: InterruptFlag) -> bool {
-        let mut last_postpone_scope: *mut Self = std::ptr::null_mut::<Self>();
+        let mut last_postpone_scope: *mut Self = ptr::null_mut();
         let mut current = this;
         'outer: while !current.is_null() {
             'next: {
@@ -131,6 +132,7 @@ impl InterruptsScope {
                     // being intercepted.
                     break 'outer;
                 } else {
+                    rt::dcheck!(matches!((*current).mode, InterruptsScopeMode::PostponeInterrupts));
                     last_postpone_scope = current;
                 }
             }

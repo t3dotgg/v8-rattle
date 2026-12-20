@@ -13,12 +13,10 @@ pub unsafe fn call_once_void(
     init_func: Option<unsafe extern "C" fn(*mut rt::c_void)>,
     args: *mut rt::c_void,
 ) {
-    if __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE)
-        != ONCE_STATE_DONE
-    {
+    if __atomic_base::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE) != ONCE_STATE_DONE {
         {
             rt::temp!(t, function_6);
-            function_6::construct::<CallOnceClosureVoid>(t.p(), CallOnceClosureVoid { init_func, args });
+            function_6::construct(t.p(), CallOnceClosureVoid { init_func, args });
             call_once_impl(once, t.live());
         }
     }

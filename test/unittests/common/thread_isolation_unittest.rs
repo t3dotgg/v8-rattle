@@ -4,7 +4,7 @@
 //
 // From test/unittests/common/thread-isolation-unittest.cc
 
-use crate::include::v8_platform::ThreadIsolatedAllocator;
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrThreadIsolationCatchJitPageOverlapTest, UniquePtrThreadIsolationCatchOOBJitAllocationTest,
     UniquePtrThreadIsolationFreeRangeTest, UniquePtrThreadIsolationInvalidFreeRangeTest,
@@ -12,7 +12,7 @@ use crate::lib::memory::{
     UniquePtrThreadIsolationReuseJitPageTest, UniquePtrThreadIsolationTryLookupStartOfJitAllocationAtTest, allocator,
     default_delete, make_unique, unique_ptr,
 };
-use crate::lib::optional::{NULLOPT_STATIC, nullopt_t, optional};
+use crate::lib::optional::{NULLOPT_STATIC, nullopt_t};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::src::common::code_memory_access::{JitAllocationType, ThreadIsolation, WritableFreeSpace, WritableJitPage};
@@ -43,7 +43,7 @@ pub unsafe fn initialize_thread_isolation() {
     // We don't provide a pkey allocator for the tests in this file, so we need to
     // disable the force_memory_protection_keys flag.
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).force_memory_protection_keys, false);
-    ThreadIsolation::initialize(std::ptr::null_mut::<ThreadIsolatedAllocator>());
+    ThreadIsolation::initialize(ptr::null_mut());
 }
 
 #[repr(C)]
@@ -74,12 +74,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReuseJitPage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -97,10 +97,7 @@ pub unsafe fn start_test_info() {
                 20,
             ),
             UniquePtrThreadIsolationReuseJitPageTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ThreadIsolationReuseJitPageTest>,
-                    UniquePtrThreadIsolationReuseJitPageTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrThreadIsolationReuseJitPageTest>(
                     TestFactoryImpl::<ThreadIsolationReuseJitPageTest>::new_thread_isolation_reuse_jit_page_test(),
                 ))
                 .0,
@@ -135,7 +132,7 @@ pub static THREAD_ISOLATION_REUSE_JIT_PAGE_TEST_VTABLE: rt::Const<
     (rt::VTable<ThreadIsolationReuseJitPageTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ThreadIsolationReuseJitPageTestVtable {
         destroy: ThreadIsolationReuseJitPageTest::destroy,
         delete: |p0| unsafe {
@@ -164,7 +161,7 @@ impl ThreadIsolationCatchJitPageOverlapTest {
         ThreadIsolation::register_jit_page(address1, size);
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, MatcherString);
                     !DeathTest::create(
@@ -183,7 +180,7 @@ impl ThreadIsolationCatchJitPageOverlapTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -233,7 +230,7 @@ pub static THREAD_ISOLATION_CATCH_JIT_PAGE_OVERLAP_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_thread_isolation_catch_jit_page_overlap_test_test_info() {
     *THREAD_ISOLATION_CATCH_JIT_PAGE_OVERLAP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchJitPageOverlap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 39)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 39), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 39), UniquePtrThreadIsolationCatchJitPageOverlapTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadIsolationCatchJitPageOverlapTest>, UniquePtrThreadIsolationCatchJitPageOverlapTest>(TestFactoryImpl::<ThreadIsolationCatchJitPageOverlapTest>::new_thread_isolation_catch_jit_page_overlap_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchJitPageOverlap".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 39)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 39), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 39), UniquePtrThreadIsolationCatchJitPageOverlapTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadIsolationCatchJitPageOverlapTest>(TestFactoryImpl::<ThreadIsolationCatchJitPageOverlapTest>::new_thread_isolation_catch_jit_page_overlap_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -263,7 +260,7 @@ pub static THREAD_ISOLATION_CATCH_JIT_PAGE_OVERLAP_TEST_VTABLE: rt::Const<(
     rt::VTable<ThreadIsolationCatchJitPageOverlapTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ThreadIsolationCatchJitPageOverlapTestVtable {
         destroy: ThreadIsolationCatchJitPageOverlapTest::destroy,
         delete: |p0| unsafe {
@@ -311,12 +308,12 @@ pub static THREAD_ISOLATION_JIT_ALLOCATION_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_thread_isolation_jit_allocation_test_test_info() {
     *THREAD_ISOLATION_JIT_ALLOCATION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"JitAllocation".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -334,10 +331,7 @@ pub unsafe fn start_thread_isolation_jit_allocation_test_test_info() {
                 50,
             ),
             UniquePtrThreadIsolationJitAllocationTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ThreadIsolationJitAllocationTest>,
-                    UniquePtrThreadIsolationJitAllocationTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrThreadIsolationJitAllocationTest>(
                     TestFactoryImpl::<ThreadIsolationJitAllocationTest>::new_thread_isolation_jit_allocation_test(),
                 ))
                 .0,
@@ -372,7 +366,7 @@ pub static THREAD_ISOLATION_JIT_ALLOCATION_TEST_VTABLE: rt::Const<(
     rt::VTable<ThreadIsolationJitAllocationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ThreadIsolationJitAllocationTestVtable {
         destroy: ThreadIsolationJitAllocationTest::destroy,
         delete: |p0| unsafe {
@@ -401,7 +395,7 @@ impl ThreadIsolationCatchOOBJitAllocationTest {
         ThreadIsolation::register_jit_page(address1, size);
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, MatcherString);
                     !DeathTest::create(c"{ ThreadIsolation::RegisterJitAllocationForTesting( address1 + size, 1, JitAllocationType::kInstructionStream); }".as_ptr(), {
@@ -414,7 +408,7 @@ impl ThreadIsolationCatchOOBJitAllocationTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -468,7 +462,7 @@ pub static THREAD_ISOLATION_CATCH_OOB_JIT_ALLOCATION_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_thread_isolation_catch_oob_jit_allocation_test_test_info() {
     *THREAD_ISOLATION_CATCH_OOB_JIT_ALLOCATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchOOBJitAllocation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 75)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 75), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 75), UniquePtrThreadIsolationCatchOOBJitAllocationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadIsolationCatchOOBJitAllocationTest>, UniquePtrThreadIsolationCatchOOBJitAllocationTest>(TestFactoryImpl::<ThreadIsolationCatchOOBJitAllocationTest>::new_thread_isolation_catch_oob_jit_allocation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchOOBJitAllocation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 75)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 75), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 75), UniquePtrThreadIsolationCatchOOBJitAllocationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadIsolationCatchOOBJitAllocationTest>(TestFactoryImpl::<ThreadIsolationCatchOOBJitAllocationTest>::new_thread_isolation_catch_oob_jit_allocation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -498,7 +492,7 @@ pub static THREAD_ISOLATION_CATCH_OOB_JIT_ALLOCATION_TEST_VTABLE: rt::Const<(
     rt::VTable<ThreadIsolationCatchOOBJitAllocationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ThreadIsolationCatchOOBJitAllocationTestVtable {
         destroy: ThreadIsolationCatchOOBJitAllocationTest::destroy,
         delete: |p0| unsafe {
@@ -546,12 +540,12 @@ pub static THREAD_ISOLATION_MERGE_JIT_PAGES_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_thread_isolation_merge_jit_pages_test_test_info() {
     *THREAD_ISOLATION_MERGE_JIT_PAGES_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MergeJitPages".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -569,10 +563,7 @@ pub unsafe fn start_thread_isolation_merge_jit_pages_test_test_info() {
                 90,
             ),
             UniquePtrThreadIsolationMergeJitPagesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ThreadIsolationMergeJitPagesTest>,
-                    UniquePtrThreadIsolationMergeJitPagesTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrThreadIsolationMergeJitPagesTest>(
                     TestFactoryImpl::<ThreadIsolationMergeJitPagesTest>::new_thread_isolation_merge_jit_pages_test(),
                 ))
                 .0,
@@ -607,7 +598,7 @@ pub static THREAD_ISOLATION_MERGE_JIT_PAGES_TEST_VTABLE: rt::Const<(
     rt::VTable<ThreadIsolationMergeJitPagesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ThreadIsolationMergeJitPagesTestVtable {
         destroy: ThreadIsolationMergeJitPagesTest::destroy,
         delete: |p0| unsafe {
@@ -652,7 +643,7 @@ impl ThreadIsolationFreeRangeTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(WritableJitPage::empty(jit_page)),
+                        assertion_result: AssertionResult::from_bool_2(WritableJitPage::empty(jit_page)),
                         expected_result: false
                     }
                 );
@@ -668,7 +659,7 @@ impl ThreadIsolationFreeRangeTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/common/thread-isolation-unittest.cc"),
                             143,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -691,7 +682,7 @@ impl ThreadIsolationFreeRangeTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(WritableJitPage::empty(jit_page)),
+                        assertion_result: AssertionResult::from_bool_2(WritableJitPage::empty(jit_page)),
                         expected_result: false
                     }
                 );
@@ -707,7 +698,7 @@ impl ThreadIsolationFreeRangeTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/common/thread-isolation-unittest.cc"),
                             145,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -730,7 +721,7 @@ impl ThreadIsolationFreeRangeTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(WritableJitPage::empty(jit_page)),
+                        assertion_result: AssertionResult::from_bool_2(WritableJitPage::empty(jit_page)),
                         expected_result: true
                     }
                 );
@@ -746,7 +737,7 @@ impl ThreadIsolationFreeRangeTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/common/thread-isolation-unittest.cc"),
                             147,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -773,7 +764,7 @@ impl ThreadIsolationFreeRangeTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(WritableJitPage::empty(jit_page)),
+                        assertion_result: AssertionResult::from_bool_2(WritableJitPage::empty(jit_page)),
                         expected_result: false
                     }
                 );
@@ -789,7 +780,7 @@ impl ThreadIsolationFreeRangeTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/common/thread-isolation-unittest.cc"),
                             153,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -812,7 +803,7 @@ impl ThreadIsolationFreeRangeTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(WritableJitPage::empty(jit_page)),
+                        assertion_result: AssertionResult::from_bool_2(WritableJitPage::empty(jit_page)),
                         expected_result: true
                     }
                 );
@@ -828,7 +819,7 @@ impl ThreadIsolationFreeRangeTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/common/thread-isolation-unittest.cc"),
                             155,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -850,7 +841,7 @@ impl ThreadIsolationFreeRangeTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(WritableJitPage::empty(jit_page)),
+                        assertion_result: AssertionResult::from_bool_2(WritableJitPage::empty(jit_page)),
                         expected_result: false
                     }
                 );
@@ -866,7 +857,7 @@ impl ThreadIsolationFreeRangeTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/common/thread-isolation-unittest.cc"),
                             159,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -889,7 +880,7 @@ impl ThreadIsolationFreeRangeTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(WritableJitPage::empty(jit_page)),
+                        assertion_result: AssertionResult::from_bool_2(WritableJitPage::empty(jit_page)),
                         expected_result: true
                     }
                 );
@@ -905,7 +896,7 @@ impl ThreadIsolationFreeRangeTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/common/thread-isolation-unittest.cc"),
                             161,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -932,12 +923,12 @@ pub static THREAD_ISOLATION_FREE_RANGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_thread_isolation_free_range_test_test_info() {
     *THREAD_ISOLATION_FREE_RANGE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FreeRange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -955,10 +946,7 @@ pub unsafe fn start_thread_isolation_free_range_test_test_info() {
                 119,
             ),
             UniquePtrThreadIsolationFreeRangeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ThreadIsolationFreeRangeTest>,
-                    UniquePtrThreadIsolationFreeRangeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrThreadIsolationFreeRangeTest>(
                     TestFactoryImpl::<ThreadIsolationFreeRangeTest>::new_thread_isolation_free_range_test(),
                 ))
                 .0,
@@ -992,7 +980,7 @@ pub struct ThreadIsolationFreeRangeTestVtable {
 pub static THREAD_ISOLATION_FREE_RANGE_TEST_VTABLE: rt::Const<(rt::VTable<ThreadIsolationFreeRangeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ThreadIsolationFreeRangeTestVtable {
             destroy: ThreadIsolationFreeRangeTest::destroy,
             delete: |p0| unsafe {
@@ -1026,7 +1014,7 @@ impl ThreadIsolationInvalidFreeRangeTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(WritableJitPage::empty(jit_page)),
+                        assertion_result: AssertionResult::from_bool_2(WritableJitPage::empty(jit_page)),
                         expected_result: false
                     }
                 );
@@ -1042,7 +1030,7 @@ impl ThreadIsolationInvalidFreeRangeTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/common/thread-isolation-unittest.cc"),
                             181,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1060,7 +1048,7 @@ impl ThreadIsolationInvalidFreeRangeTest {
             // We should die when trying to partially free an allocation.
             loop {
                 if jump == 0 && always_true() {
-                    let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                    let mut gtest_dt = ptr::null_mut::<DeathTest>();
                     if {
                         rt::temp!(t, MatcherString);
                         !DeathTest::create(
@@ -1079,7 +1067,7 @@ impl ThreadIsolationInvalidFreeRangeTest {
                     }
                     if !gtest_dt.is_null() {
                         let _gtest_dt_ptr =
-                            rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                            rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                         match DeathTest::assume_role(gtest_dt) {
                             TestRole::OVERSEE_TEST => {
                                 if !DeathTestImpl::passed(
@@ -1137,7 +1125,7 @@ pub static THREAD_ISOLATION_INVALID_FREE_RANGE_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_thread_isolation_invalid_free_range_test_test_info() {
     *THREAD_ISOLATION_INVALID_FREE_RANGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidFreeRange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 169)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 169), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 169), UniquePtrThreadIsolationInvalidFreeRangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadIsolationInvalidFreeRangeTest>, UniquePtrThreadIsolationInvalidFreeRangeTest>(TestFactoryImpl::<ThreadIsolationInvalidFreeRangeTest>::new_thread_isolation_invalid_free_range_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidFreeRange".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 169)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 169), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 169), UniquePtrThreadIsolationInvalidFreeRangeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadIsolationInvalidFreeRangeTest>(TestFactoryImpl::<ThreadIsolationInvalidFreeRangeTest>::new_thread_isolation_invalid_free_range_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1167,7 +1155,7 @@ pub static THREAD_ISOLATION_INVALID_FREE_RANGE_TEST_VTABLE: rt::Const<(
     rt::VTable<ThreadIsolationInvalidFreeRangeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ThreadIsolationInvalidFreeRangeTestVtable {
         destroy: ThreadIsolationInvalidFreeRangeTest::destroy,
         delete: |p0| unsafe {
@@ -1207,7 +1195,7 @@ impl ThreadIsolationTryLookupStartOfJitAllocationAtTest {
         // Outside any JIT page.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<optional<usize>, nullopt_t>(&raw mut gtest_ar, c"ThreadIsolation::TryLookupStartOfJitAllocationAt( address1 - 1, JitAllocationType::kInstructionStream)".as_ptr(), c"std::nullopt".as_ptr(), &ThreadIsolation::try_lookup_start_of_jit_allocation_at(address1 - 1, JitAllocationType::InstructionStream), NULLOPT_STATIC.p());
+            EqHelper::compare::<_, nullopt_t>(&raw mut gtest_ar, c"ThreadIsolation::TryLookupStartOfJitAllocationAt( address1 - 1, JitAllocationType::kInstructionStream)".as_ptr(), c"std::nullopt".as_ptr(), &ThreadIsolation::try_lookup_start_of_jit_allocation_at(address1 - 1, JitAllocationType::InstructionStream), NULLOPT_STATIC.p());
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1228,7 +1216,7 @@ impl ThreadIsolationTryLookupStartOfJitAllocationAtTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<optional<usize>, nullopt_t>(&raw mut gtest_ar, c"ThreadIsolation::TryLookupStartOfJitAllocationAt( address1 + size, JitAllocationType::kInstructionStream)".as_ptr(), c"std::nullopt".as_ptr(), &ThreadIsolation::try_lookup_start_of_jit_allocation_at(address1 + size, JitAllocationType::InstructionStream), NULLOPT_STATIC.p());
+            EqHelper::compare::<_, nullopt_t>(&raw mut gtest_ar, c"ThreadIsolation::TryLookupStartOfJitAllocationAt( address1 + size, JitAllocationType::kInstructionStream)".as_ptr(), c"std::nullopt".as_ptr(), &ThreadIsolation::try_lookup_start_of_jit_allocation_at(address1 + size, JitAllocationType::InstructionStream), NULLOPT_STATIC.p());
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1250,7 +1238,7 @@ impl ThreadIsolationTryLookupStartOfJitAllocationAtTest {
         // Inside JIT page 1, outside alloc1.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<optional<usize>, nullopt_t>(
+            EqHelper::compare::<_, nullopt_t>(
                 &raw mut gtest_ar,
                 c"ThreadIsolation::TryLookupStartOfJitAllocationAt( address1, JitAllocationType::kInstructionStream)"
                     .as_ptr(),
@@ -1278,7 +1266,7 @@ impl ThreadIsolationTryLookupStartOfJitAllocationAtTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<optional<usize>, nullopt_t>(
+            EqHelper::compare::<_, nullopt_t>(
                 &raw mut gtest_ar,
                 c"ThreadIsolation::TryLookupStartOfJitAllocationAt( alloc1 - 1, JitAllocationType::kInstructionStream)"
                     .as_ptr(),
@@ -1309,7 +1297,7 @@ impl ThreadIsolationTryLookupStartOfJitAllocationAtTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<optional<usize>, nullopt_t>(&raw mut gtest_ar, c"ThreadIsolation::TryLookupStartOfJitAllocationAt( alloc1 + alloc1_size, JitAllocationType::kInstructionStream)".as_ptr(), c"std::nullopt".as_ptr(), &ThreadIsolation::try_lookup_start_of_jit_allocation_at(alloc1.wrapping_add(alloc1_size), JitAllocationType::InstructionStream), NULLOPT_STATIC.p());
+            EqHelper::compare::<_, nullopt_t>(&raw mut gtest_ar, c"ThreadIsolation::TryLookupStartOfJitAllocationAt( alloc1 + alloc1_size, JitAllocationType::kInstructionStream)".as_ptr(), c"std::nullopt".as_ptr(), &ThreadIsolation::try_lookup_start_of_jit_allocation_at(alloc1.wrapping_add(alloc1_size), JitAllocationType::InstructionStream), NULLOPT_STATIC.p());
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1439,7 +1427,7 @@ impl ThreadIsolationTryLookupStartOfJitAllocationAtTest {
         // Looking for InstructionStream skips Wasm allocations.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<optional<usize>, nullopt_t>(
+            EqHelper::compare::<_, nullopt_t>(
                 &raw mut gtest_ar,
                 c"ThreadIsolation::TryLookupStartOfJitAllocationAt( wasm_alloc, JitAllocationType::kInstructionStream)"
                     .as_ptr(),
@@ -1470,7 +1458,7 @@ impl ThreadIsolationTryLookupStartOfJitAllocationAtTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<optional<usize>, nullopt_t>(
+            EqHelper::compare::<_, nullopt_t>(
                 &raw mut gtest_ar,
                 c"ThreadIsolation::StartOfJitAllocationAt( wasm_alloc, JitAllocationType::kInstructionStream)".as_ptr(),
                 c"std::nullopt".as_ptr(),
@@ -1557,7 +1545,7 @@ impl ThreadIsolationTryLookupStartOfJitAllocationAtTest {
             rt::object!(locked_page1 = WritableJitPage::construct(address1, size));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<optional<usize>, nullopt_t>(
+                EqHelper::compare::<_, nullopt_t>(
                     &raw mut gtest_ar,
                     c"ThreadIsolation::TryLookupStartOfJitAllocationAt( alloc1, JitAllocationType::kInstructionStream)"
                         .as_ptr(),
@@ -1621,7 +1609,7 @@ pub static THREAD_ISOLATION_TRY_LOOKUP_START_OF_JIT_ALLOCATION_AT_TEST_TEST_INFO
 
 pub unsafe fn start_thread_isolation_try_lookup_start_of_jit_allocation_at_test_test_info() {
     *THREAD_ISOLATION_TRY_LOOKUP_START_OF_JIT_ALLOCATION_AT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryLookupStartOfJitAllocationAt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 190)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 190), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 190), UniquePtrThreadIsolationTryLookupStartOfJitAllocationAtTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadIsolationTryLookupStartOfJitAllocationAtTest>, UniquePtrThreadIsolationTryLookupStartOfJitAllocationAtTest>(TestFactoryImpl::<ThreadIsolationTryLookupStartOfJitAllocationAtTest>::new_thread_isolation_try_lookup_start_of_jit_allocation_at_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryLookupStartOfJitAllocationAt".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 190)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 190), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 190), UniquePtrThreadIsolationTryLookupStartOfJitAllocationAtTest::release(&mut rt::scoped(make_unique::<_, UniquePtrThreadIsolationTryLookupStartOfJitAllocationAtTest>(TestFactoryImpl::<ThreadIsolationTryLookupStartOfJitAllocationAtTest>::new_thread_isolation_try_lookup_start_of_jit_allocation_at_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1651,7 +1639,7 @@ pub static THREAD_ISOLATION_TRY_LOOKUP_START_OF_JIT_ALLOCATION_AT_TEST_VTABLE: r
     rt::VTable<ThreadIsolationTryLookupStartOfJitAllocationAtTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ThreadIsolationTryLookupStartOfJitAllocationAtTestVtable {
         destroy: ThreadIsolationTryLookupStartOfJitAllocationAtTest::destroy,
         delete: |p0| unsafe {

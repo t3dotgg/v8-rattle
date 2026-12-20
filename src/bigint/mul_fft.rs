@@ -497,9 +497,9 @@ pub struct FFTContainer {
 impl FFTContainer {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrArray::<PlatformDeleter, usize>::destroy_2(&raw mut (*this).temp);
-        UniquePtrArray_2::<[*mut usize; 0], *mut *mut usize>::destroy(&raw mut (*this).part);
-        UniquePtrArray::<PlatformDeleter, usize>::destroy_2(&raw mut (*this).storage);
+        UniquePtrArray::destroy_3(&raw mut (*this).temp);
+        UniquePtrArray_2::destroy(&raw mut (*this).part);
+        UniquePtrArray::destroy_3(&raw mut (*this).storage);
     }
 
     /// {n} is the number of chunks, whose length is {K}+1.
@@ -510,15 +510,15 @@ impl FFTContainer {
         (*this).k = k;
         (*this).length = k.wrapping_add(1);
         (*this).processor = processor;
-        (*this).storage = UniquePtrArray::<PlatformDeleter, usize>::with_ptr(
+        (*this).storage = UniquePtrArray::with_ptr(
             Platform::allocate(
                 Processor::platform((*this).processor as *mut Processor),
                 (*this).length.wrapping_mul((*this).n) as usize,
             ),
             PlatformDeleter::new(Processor::platform((*this).processor as *mut Processor)),
         );
-        (*this).part = make_unique_for_overwrite::<*mut usize>(n as usize);
-        (*this).temp = UniquePtrArray::<PlatformDeleter, usize>::with_ptr(
+        (*this).part = make_unique_for_overwrite(n as usize);
+        (*this).temp = UniquePtrArray::with_ptr(
             Platform::allocate(
                 Processor::platform((*this).processor as *mut Processor),
                 (*this).length.wrapping_mul(2) as usize,

@@ -19,64 +19,70 @@
 
 use crate::include::v8_maybe;
 use crate::include::v8_internal::CppHeapPointerTagRange;
-use crate::include::v8_maybe::{AssignMove, NewWithZone};
-use crate::include::v8_platform::{IdleTask, Task, TaskRunner};
+use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
+use crate::include::v8_platform::{IdleTask, Task};
 use crate::lib::{functional, type_traits, utility};
 use crate::lib::absl::functional::function_ref::FunctionRef;
-use crate::lib::algorithm::{CallWithOps, Cmp};
+use crate::lib::algorithm::{CallWithOps, CmpWithValue};
 use crate::lib::array::{array, array_0_2};
 use crate::lib::compare::{strong_ordering, weak_ordering};
-use crate::lib::functional::{__policy_func, __policy_storage};
+use crate::lib::functional::{__policy_func, __policy_storage, function};
 use crate::lib::list::{DeleteNode, __list_imp, list};
-use crate::lib::memory::{NewWith3T, NewWithU1, allocator, default_delete, shared_ptr, unique_ptr};
+use crate::lib::memory::{NewWith3Values, NewWithU1, allocator, default_delete, shared_ptr, unique_ptr};
 use crate::lib::optional::{
     AssignWithTuple, OptionalI32Vector, OptionalStringBasicString, OptionalU8Vector, __optional_destruct_base,
     __optional_move_base, optional, optional_2,
 };
 use crate::lib::set::SetI32Allocator;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::lib::tree::{__tree_const_iterator, __tree_node};
 use crate::lib::type_traits::{
     CallWith12Ops, CallWith2Ops, CallWith2Ops_2, CallWith2Opts, CallWith3Args, CallWith3Inner, CallWith3Ops,
     CallWith4Args, CallWith4Inner, CallWith4Ops, CallWith6Ops, CallWith6Ops_2, CallWith7Ops, CallWith7Ops_2,
-    CallWithArgsAndArgs, CallWithOpts, __invoke, __invoke_10, __invoke_11, __invoke_13, __invoke_16, __invoke_17,
-    __invoke_19, __invoke_6, __invoke_7, __invoke_bytecode_operand_names_operand_2,
-    __invoke_bytecode_operand_names_operand_move, __invoke_formatted_string_part_formatted_string_part,
-    __invoke_formatted_string_part_i8, __invoke_move, __invoke_move_2, __invoke_move_3, __invoke_move_5,
-    __invoke_move_6, __invoke_move_7, __invoke_move_move, __type_list, integral_constant,
+    CallWithArgsAndArgs, CallWithAs, CallWithOpts, __invoke_2, __invoke_3, __invoke_6, __invoke_7,
+    __invoke_bytecode_operand_names_operand_2, __invoke_bytecode_operand_names_operand_move, __invoke_fn_2,
+    __invoke_formatted_string_part_formatted_string_part, __invoke_formatted_string_part_i8, __invoke_move,
+    __invoke_move_2, __invoke_move_3, __invoke_move_4, __invoke_move_5, __invoke_move_6, __invoke_move_move,
+    __invoke_with_2_args, __invoke_with_2_args_2, __invoke_with_2_args_4, __invoke_with_3_args_2,
+    __invoke_with_3_args_5, __type_list, integral_constant,
 };
 use crate::lib::utility::{
     __integer_sequence, __integer_sequence_0, __integer_sequence_2, integer_sequence, integer_sequence_0,
     integer_sequence_1, integer_sequence_2, integer_sequence_4, integer_sequence_5, integer_sequence_7, pair,
 };
-use crate::lib::vector::vector;
+use crate::lib::vector::{VectorConstructTransaction, vector};
 use crate::src::base::{iterator, template_utils};
-use crate::src::base::flags::Flags;
-use crate::src::base::platform::time::TimeTicks;
+use crate::src::base::flags::{Eq, Flags};
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::string_format::{FormattedStringPart, FormattedStringPartI8};
 use crate::src::base::template_utils::{
-    GetOperation, GetScopeInfo, GetScopeInfo_2, NewScopeInfo, NewWithUAndU, NewWithUScopeInfo,
+    GetOperation, GetScopeInfo, GetScopeInfo_2, NewScopeInfo, NewWithValue, NewWithValueAndRegister,
+    NewWithValueScopeInfo,
 };
 use crate::src::common::globals::{
     AllocationAlignment, AllocationType, ConvertReceiverMode, CreateArgumentsType, ExternalArrayType,
     MaybeAssignedFlag, TypedArrayAccessMode,
 };
-use crate::src::handles::handles::Handle;
-use crate::src::heap::memory_pool;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::maglev::maglev_known_node_aspects;
-use crate::src::maglev::maglev_kna_map::ForwardAsTuple;
-use crate::src::maglev::maglev_known_node_aspects::{ForwardAsTupleI32, ForwardAsTupleWord32};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl;
+use crate::src::maglev::maglev_known_node_aspects::{ForwardAsTuple, ForwardAsTupleI32, ForwardAsTupleWord32};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::{aggregate_of_impl, container_of_impl};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    ConstructBool, ConstructI32ArbitraryImpl, GetEdgeSpec, GetElementOfImplCorpusTypeMut, GetMut, GetTupleMut,
-    GetTupleMut_2, GetTupleMut_3, GetU8Tuple, GetWasmOpcode, GetWasmOpcode_2,
+    AggregateOfImpl, AggregateOfImpl1, ConstructBool, ConstructCopyValue, ConstructI32ArbitraryImpl, ConstructI32List,
+    ConstructMoveI32, GetCopyableAny, GetCopyableAnyMut, GetCopyableAnyTupleMut, GetCopyableAnyTupleMut_2,
+    GetCopyableAnyTupleMut_3, GetEdgeSpec, GetElementOfImpl, GetElementOfImplCorpusTypeMut, GetU8Tuple, GetWasmOpcode,
+    GetWasmOpcode_2, NewWithScopesClosure, RequireCustomCorpusType,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
+    ContainerOfImplBase, SequenceContainerOfImpl,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImpl, ElementOfImplCorpusType,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::GetUsize;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "builtins")]
 use crate::lib::type_traits::TypeListJSAny;
 #[cfg(feature = "builtins")]
@@ -90,19 +96,11 @@ use crate::experimental::redline::copies::lib::tuple::{
     TupleThreadStructLaunchClosure, TupleThreadStructRunClosure, get_1_launch_closure, get_1_run_closure,
 };
 #[cfg(feature = "redline")]
-use crate::experimental::redline::core_::builder::BindingInfo;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::engine::fuzzer::LaunchClosure;
 #[cfg(feature = "testing")]
 use crate::lib::filesystem::path;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders;
-#[cfg(feature = "testing")]
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    EqMatcher, GetWithT, Matcher, MatcherBase, MatcherBaseI32Span, MatcherBaseI32Vector, MatcherBaseString,
-    MatcherBaseTask, MatcherBaseU16, MatcherBaseU32, MatcherBaseU8, MatcherBaseUseCounterFeature, MatcherBaseUsize,
-    MatcherInterface, PolymorphicMatcher,
-};
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util;
 #[cfg(feature = "testing")]
@@ -111,15 +109,15 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    CartesianProductHolder, CartesianProductHolderBool, Clone_, ParamGenerator, ParamIterator, TestParamInfo,
-    ValueArray, ValuesInIteratorRangeGeneratorIterator,
+    CartesianProductHolder, CartesianProductHolderBool, Clone_, NewWithValueAndValue, ParamGenerator, ParamIterator,
+    TestParamInfo, ValueArray, ValuesInIteratorRangeGeneratorIterator,
 };
 #[cfg(feature = "torque_base")]
 use crate::src::torque::copies::lib::tuple::{TupleUsizeString, __memberwise_forward_assign_2};
 #[cfg(feature = "unittests")]
 use crate::experimental::fuzztests::modules_fuzztest::{
-    DefaultExportKind, DriverActionKind, DriverActionSpec, EdgeKind, EdgeSpec, ModuleGraphSpec, OpKind,
-    SourceModuleSpec, StmtSpec, SyntheticModuleKind, ThenExportSpec, ThenSettleKind, WrapperKind,
+    DefaultExportKind, DriverActionSpec, EdgeKind, EdgeSpec, ModuleGraphSpec, OpKind, SourceModuleSpec, StmtSpec,
+    SyntheticModuleKind, ThenExportSpec, ThenSettleKind, WrapperKind,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::absl::random::distributions::UniformUpperBound;
@@ -149,7 +147,7 @@ use crate::lib::optional::{
     OptionalStringTupleString, OptionalU8List,
 };
 #[cfg(feature = "unittests")]
-use crate::lib::type_traits::__invoke_ref_ref_ref_2;
+use crate::lib::type_traits::__invoke_with_4_args;
 #[cfg(feature = "unittests")]
 use crate::lib::variant::{
     CopyAssignmentElementOfImplCorpusType, CopyAssignmentElementOfImplCorpusTypeTuple, VariantElementOfImplCorpusType,
@@ -164,8 +162,6 @@ use crate::test_::unittests::api::api_wasm_unittest::{
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::machine_operator_unittest;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::gap_resolver_unittest::InterpreterStateKey;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::regalloc::register_allocator_unittest::ParameterType;
 #[cfg(feature = "unittests")]
@@ -274,8 +270,6 @@ use crate::test_::unittests::regexp::regexp_fuzzer::ArbitraryBytesClosure;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::wasm::run_wasm_simd_unittest::ShuffleKey;
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{
     FuzzBinopOp, FuzzExtMulPairwiseOp, FuzzExtMulPairwiseTree, SimdCrossCompilerDeterminismTest,
 };
@@ -293,7 +287,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of
     AggregateOfImplInitClosureSimd128, AggregateOfImplInitClosure_2, AggregateOfImplInitClosure_3,
     AggregateOfImplSimd128, AggregateOfImplSimd128DomainSimd128, AggregateOfImplSimd128DomainSimd128Domain,
     AggregateOfImplStringValue, AggregateOfImplSubType, AggregateOfImplU8ArbitraryImpl, AggregateOfImplValType,
-    AggregateOfImplYes, AggregateOfImpl_2, NewWith2UCopyableAny,
+    AggregateOfImplYes, AggregateOfImpl_2, NewWith2ValuesCopyableAny,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
@@ -345,6 +339,10 @@ use crate::third_party::fuzztest::src::fuzztest::internal::serialization::{
     FromCorpusClosure, IRObject, IRObjectToCorpusClosure,
 };
 #[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
+    ContainerDictionary, DictionaryEntry,
+};
+#[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::Get_3;
 #[cfg(feature = "v8")]
 use crate::include::v8_context;
@@ -366,7 +364,7 @@ use crate::lib::type_traits::{
     __invoke_bytecode_operand_names_operand_bytecode_operand_names_operand_for_each_operand_closure,
     __invoke_bytecode_operand_names_operand_bytecode_operand_names_operand_raw_match_closure,
     __invoke_bytecode_operand_names_operand_for_each_operand_closure, __invoke_deoptimize_reason,
-    __invoke_get_argument_values_as_tuple_closure, __invoke_instance_type, __invoke_ptr_maglev_assembler,
+    __invoke_get_argument_values_as_tuple_closure, __invoke_instance_type, __invoke_ptr_2,
 };
 #[cfg(feature = "v8")]
 use crate::src::api::api;
@@ -387,8 +385,6 @@ use crate::src::codegen::label::Label;
 #[cfg(feature = "v8")]
 use crate::src::codegen::tnode::TNode;
 #[cfg(feature = "v8")]
-use crate::src::codegen::x64::register_x64;
-#[cfg(feature = "v8")]
 use crate::src::codegen::x64::register_x64::XMMRegister;
 #[cfg(feature = "v8")]
 use crate::src::common::assert_scope::DisallowGarbageCollection;
@@ -396,8 +392,6 @@ use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::operation::Operation;
 #[cfg(feature = "v8")]
 use crate::src::compiler::heap_refs;
-#[cfg(feature = "v8")]
-use crate::src::compiler::backend::instruction::RpoNumber;
 #[cfg(feature = "v8")]
 use crate::src::compiler::common_operator::{DeoptimizeParameters, TrapId};
 #[cfg(feature = "v8")]
@@ -416,8 +410,6 @@ use crate::src::compiler::node::Node;
 #[cfg(feature = "v8")]
 use crate::src::compiler::persistent_map::PersistentMap;
 #[cfg(feature = "v8")]
-use crate::src::compiler::schedule::BasicBlock;
-#[cfg(feature = "v8")]
 use crate::src::compiler::simplified_operator::{
     ElementsTransition, ElementsTransitionWithMultipleSources, GrowFastElementsMode,
 };
@@ -426,27 +418,27 @@ use crate::src::compiler::turboshaft::{assembler, fast_hash, index, operations};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerOpInterface, GraphEmitter, LabelBase_2, LoopLabel_2, ReducerBase, Resolve, ResolveAllClosure, StackBottom,
-    WasmCallBuiltinThroughJumptableClosure,
+    WasmCallBuiltinThroughJumptableClosure, Word32Constant,
 };
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::dead_code_elimination_reducer::OperationStateLiveness;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::fast_hash::{GetTsCallDescriptor, GetTsCallDescriptor_2, GetU16, GetU16_2};
+use crate::src::compiler::turboshaft::fast_hash::{GetTsCallDescriptor, GetTsCallDescriptor_2};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::graph::Block;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index::{BlockIndex, ConstOrV, OpIndex, V, Word32, Word64, WordWithBits};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::{
-    AllocateOp, ArgumentsLengthOpKind, ArraySetOpKind, AtomicRMWOpBinOp, BigIntBinopOpKind, BigIntComparisonOpKind,
+    ArgumentsLengthOpKind, ArraySetOpKind, AtomicRMWOpBinOp, BigIntBinopOpKind, BigIntComparisonOpKind,
     BigIntUnaryOpKind, ChangeOpAssumption, ChangeOpKind, ComparisonOpKind, ConstantOpKind, ConstantOpStorage,
     ConvertJSPrimitiveToUntaggedOpInputAssumptions, ConvertJSPrimitiveToUntaggedOpUntaggedKind,
     ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind, ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind,
     ConvertOpKind, ConvertUntaggedToJSPrimitiveOpInputInterpretation, ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
     DoubleArrayMinMaxOpKind, FindOrderedHashEntryOpKind, FloatBinopOpKind, FloatUnaryOpKind, FrameConstantOpKind,
     GenericBinopOpKind, GenericUnopOpKind, GetArgumentsLengthOpKind, GetArgumentsLengthOpKind_2, GetBool, GetBool_2,
-    GetConvertReceiverMode, GetCreateArgumentsType, GetCreateArgumentsType_2, GetFloatUnaryOpKind,
-    GetFloatUnaryOpKind_2, GetObjectConversion, GetObjectConversionMut, GetObjectConversionMut_2,
+    GetConvertReceiverMode, GetFloatUnaryOpKind, GetFloatUnaryOpKind_2, GetGrowFastElementsMode,
+    GetGrowFastElementsMode_2, GetObjectConversion, GetObjectConversionMut, GetObjectConversionMut_2,
     GetObjectConversion_2, GetOverflowCheckedUnaryOpKind, GetOverflowCheckedUnaryOpKind_2, GetStructType,
     GetStructType_2, JSStackCheckOpKind, LaneKind, LoadOpKind, NewArrayOpKind, NumericKind, ObjectIsOpInputAssumptions,
     ObjectIsOpKind, OpEffects, OverflowCheckedBinopOpKind, OverflowCheckedUnaryOpKind, SameValueOpMode, ShiftOpKind,
@@ -515,10 +507,10 @@ use crate::src::copies::lib::tuple::{
     __tuple_compare_equal_typed_array_access_mode_move, __tuple_compare_equal_typed_array_access_mode_tuple,
     __tuple_compare_equal_u32, __tuple_compare_equal_value_node, __tuple_compare_three_way_op_index,
     __tuple_compare_three_way_slot_kind, apply_try_cse_closure, cmp_value_node, eq_abort_reason, eq_bool,
-    eq_check_type_2, eq_check_type_move, eq_deoptimize_reason, eq_elements_kind, eq_elements_kind_ref,
-    eq_ieee754_function, eq_ieee754_function_2, eq_map_ref, eq_maybe_assigned_flag, eq_name_ref, eq_node_type,
-    eq_number_conversion_mode, eq_string_equal_input_mode, forward_as_tuple_u32, get_assert_condition_0_abort_reason,
-    get_assert_condition_0_deoptimize_reason, get_assert_condition_1_abort_reason,
+    eq_check_type_2, eq_check_type_move, eq_deoptimize_reason_move, eq_deoptimize_reason_ref, eq_elements_kind,
+    eq_elements_kind_ref, eq_ieee754_function, eq_ieee754_function_2, eq_map_ref, eq_maybe_assigned_flag, eq_name_ref,
+    eq_node_type, eq_number_conversion_mode, eq_string_equal_input_mode, forward_as_tuple_u32,
+    get_assert_condition_0_abort_reason, get_assert_condition_0_deoptimize_reason, get_assert_condition_1_abort_reason,
     get_assert_condition_1_deoptimize_reason, get_bool, get_check_type, get_copy_abort_reason,
     get_copy_arguments_length_op_kind_0, get_copy_arguments_length_op_kind_1, get_copy_assert_condition_0_abort_reason,
     get_copy_assert_condition_0_deoptimize_reason, get_copy_assert_condition_1_abort_reason,
@@ -539,9 +531,7 @@ use crate::src::copies::lib::tuple::{
     get_copy_input_input_input_tuple_2, get_copy_input_input_tuple, get_copy_input_smi_0, get_copy_input_smi_1,
     get_copy_input_u32_0, get_copy_input_u32_1, get_copy_internalized_string_ref_0, get_copy_internalized_string_ref_1,
     get_copy_js_primitive_kind_0, get_copy_js_primitive_kind_1, get_copy_js_stack_check_op_kind,
-    get_copy_lazy_deopt_on_throw, get_copy_literal_flag,
-    get_copy_load_op_kind_0_simd128_load_pair_deinterleave_op_kind,
-    get_copy_load_op_kind_1_simd128_load_pair_deinterleave_op_kind, get_copy_load_type, get_copy_map_ref_ptr_0,
+    get_copy_lazy_deopt_on_throw, get_copy_literal_flag, get_copy_load_type, get_copy_map_ref_ptr_0,
     get_copy_map_ref_ptr_1, get_copy_map_ref_zone_compact_set, get_copy_module_type_index, get_copy_name_ref,
     get_copy_new_array_op_kind_0, get_copy_new_array_op_kind_1, get_copy_number_conversion_mode,
     get_copy_numeric_kind_0, get_copy_numeric_kind_1, get_copy_object_conversion_0_lazy_deopt_on_throw,
@@ -553,25 +543,23 @@ use crate::src::copies::lib::tuple::{
     get_copy_root_index, get_copy_same_value_op_mode, get_copy_scope_info_0, get_copy_scope_info_1,
     get_copy_shared_function_info_0, get_copy_shared_function_info_1, get_copy_shift_op_kind_0,
     get_copy_shift_op_kind_1, get_copy_simd128_binop_op_kind, get_copy_simd128_reduce_op_kind,
-    get_copy_simd128_shift_op_kind, get_copy_simd128_shuffle_op_kind_0, get_copy_simd128_shuffle_op_kind_1,
-    get_copy_simd128_splat_op_kind, get_copy_simd128_ternary_op_kind, get_copy_simd128_test_op_kind,
-    get_copy_simd128_unary_op_kind, get_copy_simd256_binop_op_kind, get_copy_simd256_shift_op_kind,
-    get_copy_simd256_splat_op_kind, get_copy_simd256_ternary_op_kind, get_copy_simd256_unary_op_kind,
-    get_copy_simd256_unpack_op_kind, get_copy_stack_check_kind, get_copy_string_at_op_kind,
-    get_copy_string_comparison_op_kind, get_copy_string_equal_input_mode, get_copy_string_to_case_intl_op_kind_0,
-    get_copy_string_to_case_intl_op_kind_1, get_copy_ts_call_descriptor_0, get_copy_ts_call_descriptor_1,
-    get_copy_typed_array_access_mode, get_copy_u16_0, get_copy_u16_1, get_copy_untagged_kind_0,
-    get_copy_untagged_kind_0_2, get_copy_untagged_kind_1, get_copy_untagged_kind_1_2, get_copy_value_node_0,
-    get_copy_value_node_1, get_copy_value_type_0_trap_id, get_copy_value_type_0_value_type, get_copy_value_type_1,
-    get_copy_wasm_type_check_config, get_copy_word32_const_or_v_0, get_copy_word32_const_or_v_1,
-    get_copy_word32_pair_binop_op_kind, get_copy_word64_add_sub128_binop_op_kind, get_copy_word64_mul_wide_op_kind,
+    get_copy_simd128_shift_op_kind, get_copy_simd128_splat_op_kind, get_copy_simd128_ternary_op_kind,
+    get_copy_simd128_test_op_kind, get_copy_simd128_unary_op_kind, get_copy_simd256_binop_op_kind,
+    get_copy_simd256_shift_op_kind, get_copy_simd256_splat_op_kind, get_copy_simd256_ternary_op_kind,
+    get_copy_simd256_unary_op_kind, get_copy_simd256_unpack_op_kind, get_copy_stack_check_kind,
+    get_copy_string_at_op_kind, get_copy_string_comparison_op_kind, get_copy_string_equal_input_mode,
+    get_copy_string_to_case_intl_op_kind_0, get_copy_string_to_case_intl_op_kind_1, get_copy_ts_call_descriptor_0,
+    get_copy_ts_call_descriptor_1, get_copy_typed_array_access_mode, get_copy_u16_0, get_copy_u16_1,
+    get_copy_untagged_kind_0, get_copy_untagged_kind_0_2, get_copy_untagged_kind_1, get_copy_untagged_kind_1_2,
+    get_copy_value_node_0, get_copy_value_node_1, get_copy_value_type_0_trap_id, get_copy_value_type_0_value_type,
+    get_copy_value_type_1, get_copy_wasm_type_check_config, get_copy_word32_const_or_v_0, get_copy_word32_const_or_v_1,
     get_copy_word_unary_op_kind_0, get_copy_word_unary_op_kind_1, get_copy_xmm_register, get_deoptimize_reason,
     get_float64_0, get_float64_1, get_float64_round_kind, get_heap_object_ref_0, get_heap_object_ref_1, get_i32_0,
     get_i32_1, get_ieee754_function, get_ieee754_function_2, get_internalized_string_ref_0,
     get_internalized_string_ref_1, get_literal_flag, get_mut_abort_reason, get_mut_allocation_type_0,
     get_mut_allocation_type_1, get_mut_arguments_length_op_kind_0, get_mut_arguments_length_op_kind_1,
-    get_mut_bigint_binop_op_kind, get_mut_bigint_comparison_op_kind, get_mut_bigint_unary_op_kind, get_mut_block_0,
-    get_mut_block_1, get_mut_block_tree_const_iterator_0, get_mut_block_tree_const_iterator_1, get_mut_bool_0_bool,
+    get_mut_bigint_binop_op_kind, get_mut_bigint_comparison_op_kind, get_mut_bigint_unary_op_kind,
+    get_mut_block_tree_const_iterator_0, get_mut_block_tree_const_iterator_1, get_mut_bool_0_bool,
     get_mut_bool_0_deoptimize_parameters, get_mut_bool_1, get_mut_comparison_op_kind_0, get_mut_comparison_op_kind_1,
     get_mut_constant_op_kind_0, get_mut_constant_op_kind_1, get_mut_convert_op_kind_0, get_mut_convert_op_kind_1,
     get_mut_convert_receiver_mode, get_mut_create_arguments_type_0, get_mut_create_arguments_type_1,
@@ -621,19 +609,15 @@ use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 #[cfg(feature = "v8")]
 use crate::src::execution::isolate;
 #[cfg(feature = "v8")]
+use crate::src::handles::handles::Handle;
+#[cfg(feature = "v8")]
 use crate::src::handles::maybe_handles::MaybeHandle;
-#[cfg(feature = "v8")]
-use crate::src::heap::mutable_page::MutablePage;
-#[cfg(feature = "v8")]
-use crate::src::inspector::string_16::String16;
 #[cfg(feature = "v8")]
 use crate::src::interpreter::bytecode_flags_and_tokens::LiteralFlag;
 #[cfg(feature = "v8")]
 use crate::src::interpreter::bytecode_generator::SlotKind;
 #[cfg(feature = "v8")]
-use crate::src::interpreter::bytecode_register::Register;
-#[cfg(feature = "v8")]
-use crate::src::maglev::{maglev_basic_block, maglev_ir};
+use crate::src::maglev::maglev_ir;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_assembler::{
     MaglevAssembler, MapCompare, PushArgumentsForBuiltinClosure, ValueIsCompressed, ZoneLabelRef,
@@ -644,7 +628,7 @@ use crate::src::maglev::maglev_cse::HashNodeClosure;
 use crate::src::maglev::maglev_ir::{
     ArgsFromToClosure, AssertCondition, BuiltinStringPrototypeCharCodeOrCodePointAtMode,
     CallWithSpreadArgsNoSpreadClosure, CheckMapsWithMigration, CheckType, CheckedInternalizedString,
-    CheckedObjectToIndex, ConstructWithSpreadArgsNoSpreadClosure, Eq, Float64Ieee754BinaryIeee754Function,
+    CheckedObjectToIndex, ConstructWithSpreadArgsNoSpreadClosure, Float64Ieee754BinaryIeee754Function,
     Float64Ieee754UnaryIeee754Function, Float64RoundKind, FunctionEntryStackCheck, HasInPrototypeChain, Input,
     Int32ModulusWithOverflow, Int32ToNumber, IntPtrToNumber, IsArrayLength, LoadContextSlot, LoadDictionaryField,
     LoadType, MaybeGrowFastElements, MigrateMapIfNeeded, NewConsString, NumberConversionMode, PropertyKey,
@@ -652,9 +636,7 @@ use crate::src::maglev::maglev_ir::{
     ToNumberOrNumeric, Uint32ToNumber, ValueNode,
 };
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_kna_map::KnaMapPool;
-#[cfg(feature = "v8")]
-use crate::src::maglev::maglev_known_node_aspects::{AvailableExpression, EqCheckType};
+use crate::src::maglev::maglev_known_node_aspects::EqCheckType;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_node_type::NodeType;
 #[cfg(feature = "v8")]
@@ -714,8 +696,6 @@ use crate::src::objects::union::{Number, Union, Union3};
 #[cfg(feature = "v8")]
 use crate::src::profiler::allocation_tracker::AllocationTracker;
 #[cfg(feature = "v8")]
-use crate::src::profiler::profile_generator::CodeEntryAndPosition;
-#[cfg(feature = "v8")]
 use crate::src::regexp::regexp_bytecode_generator;
 #[cfg(feature = "v8")]
 use crate::src::regexp::regexp_ast::StandardCharacterSet;
@@ -740,7 +720,7 @@ use crate::src::regexp::regexp_code_generator::GetArgumentValuesAsTupleClosure;
 #[cfg(feature = "v8")]
 use crate::src::regexp::regexp_flags::Flag;
 #[cfg(feature = "v8")]
-use crate::src::regexp::regexp_interpreter::{RawMatchClosure, RawMatchClosure_2, RawMatchClosure_56};
+use crate::src::regexp::regexp_interpreter::{RawMatchClosure, RawMatchClosure_26, RawMatchClosure_27};
 #[cfg(feature = "v8")]
 use crate::src::regexp::regexp_macro_assembler::StackCheckFlag;
 #[cfg(feature = "v8")]
@@ -754,6 +734,8 @@ use crate::src::utils::utils::FeedbackSlot;
 #[cfg(feature = "v8")]
 use crate::src::wasm::canonical_types::CanonicalEquality;
 #[cfg(feature = "v8")]
+use crate::src::wasm::struct_types::{ArrayType, StructType};
+#[cfg(feature = "v8")]
 use crate::src::wasm::value_type::{ModuleTypeIndex, ValueType};
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode};
@@ -764,17 +746,11 @@ use crate::src::wasm::well_known_imports::WellKnownImport;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_compact_set;
 #[cfg(feature = "v8")]
-use crate::src::zone::zone::Zone;
-#[cfg(feature = "v8")]
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_containers::ZoneVector;
 #[cfg(feature = "v8")]
-use crate::src::zone::zone_list::ZoneList;
-#[cfg(feature = "v8")]
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::functional::function;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::list::ListElementOfImplCorpusType;
 #[cfg(not(feature = "libv8.so"))]
@@ -787,26 +763,23 @@ use crate::lib::optional::{
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::span::span;
 #[cfg(not(feature = "libv8.so"))]
+use crate::lib::string_view::string_view;
+#[cfg(not(feature = "libv8.so"))]
 use crate::lib::type_traits::{
-    CallWith16Inner, CallWithAlt, CallWithAs, CallWithMin, CallWithTest, __invoke_15, __invoke_20, __invoke_fn_2,
-    __invoke_ref_ref,
+    CallWith16Inner, CallWithAlt, CallWithMin, CallWithTest, __invoke_ref_ref, __invoke_with_2_args_5,
+    __invoke_with_3_args_4,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::unordered_set::UnorderedSetString;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::vector::VectorConstructTransaction;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::handles::handles;
+use crate::src::codegen::compiler;
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support;
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    AggregateOfImpl, AggregateOfImpl1, ConstructCopyI32, ConstructCopyString, ConstructI32List, ConstructMoveI32,
-    GetElementOfImplCorpusType, GetElementOfImplCorpusType_2, GetI32Array, GetTuple, GetTuple_2, GetU8,
-    NewWith2UString, NewWithP, RequireCustomCorpusType,
+    ConstructCopyArbitraryImpl, ConstructCopyI32, GetCopyableAnyTuple, GetCopyableAnyTuple_2,
+    GetElementOfImplCorpusType, GetElementOfImplCorpusType_2, GetU8, NewWith2ValuesString, NewWithDynamicImportData,
 };
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::DomainBase;
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{AnythingMatcher, GetMatcher};
 #[cfg(feature = "v8")]
@@ -847,11 +820,11 @@ use crate::lib::functional::__bind_front_t;
 use crate::lib::mutex::mutex;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::type_traits::__invoke_4;
+use crate::lib::type_traits::__invoke_with_arg_3;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::variant::{
-    UnionElementOfImplCorpusTypeI32, UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8, __traits_2, variant_2,
+    UnionElementOfImplCorpusTypeI32, UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8, __traits, variant_2,
     variant_3,
 };
 #[cfg(feature = "v8")]
@@ -868,16 +841,16 @@ use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::codegen::tnode::{Int32T, IntPtrT, Uint32T, UintPtrT, Word32T};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
+use crate::src::codegen::x64::register_x64;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::common::simd128::Simd128;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::node::{NodeInputs, NodeUses};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::turboshaft::assembler::{EmitProjectionReducer, GeneratingUnreachableOperations};
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::{ReduceConstantContinuation, ReduceOperationWith2Args};
+use crate::src::compiler::schedule::BasicBlock;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::copies::lib::utility::integer_sequence_16;
@@ -889,10 +862,10 @@ use crate::src::copies::lib::vector::VectorBool;
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::backing_store;
+use crate::src::interpreter::bytecode_register::Register;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::script::ScriptType;
+use crate::src::objects::backing_store;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::swiss_hash_table_helpers::BitMask;
@@ -907,9 +880,6 @@ use crate::src::tasks::cancelable_task::TryAbortResult;
 use crate::src::utils::boxed_float::Float32;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::wasm::struct_types::{ArrayType, StructType};
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
 use crate::src::wasm::value_type::{HeapType, IndependentHeapType, IndependentValueType, Nullability};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
@@ -922,19 +892,16 @@ use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::src::zone::zone_containers::{BasicBlockVector, NodeVector};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::{container_of_impl, one_of_impl};
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    ContainerOfImplBase, SequenceContainerOfImpl,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::GetU32;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
-    ContainerDictionary, DictionaryEntry,
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
+    EqMatcher, GetWithValue, Matcher, MatcherBase, MatcherBaseI32Span, MatcherBaseI32Vector, MatcherBaseString,
+    MatcherBaseTask, MatcherBaseU16, MatcherBaseU32, MatcherBaseU8, MatcherBaseUseCounterFeature, MatcherBaseUsize,
+    MatcherInterface, PolymorphicMatcher,
 };
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
@@ -971,8 +938,7 @@ pub unsafe fn __tuple_compare_equal_operation_tuple(
     __x: *const TupleOperation,
     __y: *const tuple_1_2<*mut Operation>,
 ) -> bool {
-    __tuple_compare_equal::<*const TupleOperation, *const tuple_1_2<*mut Operation>>(__x, __y)
-        && *get_copy_operation(__x) == *get_copy_tuple_2::<Operation>(__y)
+    __tuple_compare_equal(__x, __y) && *get_copy_operation(__x) == *get_copy_tuple_2(__y)
 }
 
 #[cfg(feature = "v8")]
@@ -984,7 +950,7 @@ pub unsafe fn __tuple_compare_equal_operation_operation<_Up: Copy, T: Copy>(
 where
     *const _Up: GetOperation<*const Operation, T>,
 {
-    __tuple_compare_equal::<*const TupleOperation, *const _Up>(__x, __y)
+    __tuple_compare_equal(__x, __y)
         && *get_copy_operation(__x) == *<*const _Up as GetOperation<*const Operation, T>>::get(__y)
 }
 
@@ -994,8 +960,26 @@ pub unsafe fn __tuple_compare_equal_bool<_Up: Copy, T: Copy>(__x: *const TupleBo
 where
     *const _Up: GetOperation<*const bool, T>,
 {
-    __tuple_compare_equal::<*const TupleBool, *const _Up>(__x, __y)
+    __tuple_compare_equal(__x, __y)
         && *get_copy_bool_bool(__x) == *<*const _Up as GetOperation<*const bool, T>>::get(__y)
+}
+
+#[cfg(feature = "v8")]
+#[inline]
+pub unsafe fn __tuple_compare_equal_tuple_1<_Tp: Copy, _Up: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
+    __x: *const _Tp,
+    __y: *const _Up,
+) -> bool
+where
+    *const _Tp: maglev_ir::Get<T, 0, U, V>,
+    T: Eq<T>,
+    *const _Up: maglev_ir::Get<T, 0, W, X>,
+{
+    __tuple_compare_equal(__x, __y)
+        && <T as Eq<T>>::eq(
+            *<*const _Tp as maglev_ir::Get<T, 0, U, V>>::get(__x),
+            *<*const _Up as maglev_ir::Get<T, 0, W, X>>::get(__y),
+        )
 }
 
 #[cfg(feature = "v8")]
@@ -1013,6 +997,7 @@ where
             == *<*const _Up as maglev_ir::Get<i32, N, V, W>>::get(__y)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __tuple_compare_equal_i32_1_i32<_Tp: Copy, T: Copy>(
@@ -1022,8 +1007,7 @@ pub unsafe fn __tuple_compare_equal_i32_1_i32<_Tp: Copy, T: Copy>(
 where
     *const _Tp: maglev_ir::Get<i32, 0, i32, T>,
 {
-    __tuple_compare_equal::<*const _Tp, *const tuple_2<*mut i32, *mut T>>(__x, __y)
-        && *<*const _Tp as maglev_ir::Get<i32, 0, i32, T>>::get(__x) == *get_copy_0::<i32, T>(__y)
+    __tuple_compare_equal(__x, __y) && *<*const _Tp as maglev_ir::Get<i32, 0, i32, T>>::get(__x) == *get_copy_0(__y)
 }
 
 pub trait TupleCompareEqualI32Mut<T, U, _Up>: Sized {
@@ -1033,9 +1017,7 @@ pub trait TupleCompareEqualI32Mut<T, U, _Up>: Sized {
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __tuple_compare_equal_i32_1_tuple(__x: *const TupleI32NodeType, __y: *const TupleI32Move) -> bool {
-    __tuple_compare_equal::<*const TupleI32NodeType, *const TupleI32Move>(__x, __y)
-        && *get_copy_0_6::<i32, NodeType, PropertyConstness, PropertyKey, IsArrayLength, OptionalMapRef>(__x)
-            == *get_copy_0_11::<i32>(__y)
+    __tuple_compare_equal(__x, __y) && *get_copy_0_6(__x) == *get_copy_0_11(__y)
 }
 
 #[cfg(feature = "v8")]
@@ -1045,8 +1027,7 @@ pub trait TupleCompareEqualI32<T, _Up>: Sized {
 
 #[inline]
 pub unsafe fn __tuple_compare_equal_i32_1_tuple_2(__x: *const tuple_1_3, __y: *const tuple_1_2<*mut i32>) -> bool {
-    __tuple_compare_equal::<*const tuple_1_3, *const tuple_1_2<*mut i32>>(__x, __y)
-        && *get_copy_tuple_6(__x) == *get_copy_tuple_2::<i32>(__y)
+    __tuple_compare_equal(__x, __y) && *get_copy_tuple_6(__x) == *get_copy_tuple_2(__y)
 }
 
 #[cfg(feature = "v8")]
@@ -1058,40 +1039,36 @@ pub unsafe fn __tuple_compare_equal_deoptimize_reason<_Up: Copy, T: Copy>(
 where
     *const _Up: GetOperation<*const DeoptimizeReason, T>,
 {
-    __tuple_compare_equal::<*const TupleDeoptimizeReason, *const _Up>(__x, __y)
+    __tuple_compare_equal(__x, __y)
         && *get_copy_deoptimize_reason(__x) == *<*const _Up as GetOperation<*const DeoptimizeReason, T>>::get(__y)
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_tuple_1<_Up: Copy, T: Copy>(__x: *const tuple_1_5, __y: *const _Up) -> bool
+pub unsafe fn __tuple_compare_equal_tuple_1_3<_Up: Copy, T: Copy>(__x: *const tuple_1_5, __y: *const _Up) -> bool
 where
     *const _Up: GetOperation<*const u32, T>,
 {
-    __tuple_compare_equal::<*const tuple_1_5, *const _Up>(__x, __y)
-        && *get_copy_tuple_3(__x) == *<*const _Up as GetOperation<*const u32, T>>::get(__y)
+    __tuple_compare_equal(__x, __y) && *get_copy_tuple_3(__x) == *<*const _Up as GetOperation<*const u32, T>>::get(__y)
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_tuple_1_2(__x: *const tuple_1_5, __y: *const tuple_1_2<*mut u32>) -> bool {
-    __tuple_compare_equal::<*const tuple_1_5, *const tuple_1_2<*mut u32>>(__x, __y)
-        && *get_copy_tuple_3(__x) == *get_copy_tuple_2::<u32>(__y)
+pub unsafe fn __tuple_compare_equal_tuple_1_4(__x: *const tuple_1_5, __y: *const tuple_1_2<*mut u32>) -> bool {
+    __tuple_compare_equal(__x, __y) && *get_copy_tuple_3(__x) == *get_copy_tuple_2(__y)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __tuple_compare_equal_float64<_Up: Copy, T: Copy, U: Copy>(
-    __x: *const TupleFloat64,
-    __y: *const _Up,
+pub unsafe fn __tuple_compare_equal_tuple_1_2<_Tp: Copy, T: Copy, U: Copy>(
+    __x: *const _Tp,
+    __y: *const tuple_2<*mut T, *mut U>,
 ) -> bool
 where
-    *const _Up: maglev_ir::Get<Float64, 0, T, U>,
+    *const _Tp: maglev_ir::Get<T, 0, T, U>,
+    T: Eq<T>,
 {
-    __tuple_compare_equal::<*const TupleFloat64, *const _Up>(__x, __y)
-        && (*get_copy_float64_0(__x)).eq(*<*const _Up as maglev_ir::Get<Float64, 0, T, U>>::get(__y))
-}
-
-pub trait TupleCompareEqualFloat64<_Up, T, U>: Sized {
-    unsafe fn __tuple_compare_equal(__x: Self, __y: *const _Up) -> bool;
+    __tuple_compare_equal(__x, __y)
+        && <T as Eq<T>>::eq(*<*const _Tp as maglev_ir::Get<T, 0, T, U>>::get(__x), *get_copy_0(__y))
 }
 
 #[cfg(feature = "v8")]
@@ -1103,7 +1080,7 @@ pub unsafe fn __tuple_compare_equal_object_conversion_object_conversion<_Up: Cop
 where
     *const _Up: GetOperation<*const ObjectConversion, T>,
 {
-    __tuple_compare_equal::<*const TupleObjectConversion, *const _Up>(__x, __y)
+    __tuple_compare_equal(__x, __y)
         && *get_copy_object_conversion_0_object_conversion(__x)
             == *<*const _Up as GetOperation<*const ObjectConversion, T>>::get(__y)
 }
@@ -1114,8 +1091,7 @@ pub unsafe fn __tuple_compare_equal_object_conversion_tuple(
     __x: *const TupleObjectConversion,
     __y: *const tuple_1_2<*mut ObjectConversion>,
 ) -> bool {
-    __tuple_compare_equal::<*const TupleObjectConversion, *const tuple_1_2<*mut ObjectConversion>>(__x, __y)
-        && *get_copy_object_conversion_0_object_conversion(__x) == *get_copy_tuple_2::<ObjectConversion>(__y)
+    __tuple_compare_equal(__x, __y) && *get_copy_object_conversion_0_object_conversion(__x) == *get_copy_tuple_2(__y)
 }
 
 #[cfg(feature = "v8")]
@@ -1124,7 +1100,7 @@ pub unsafe fn __tuple_compare_equal_map_ref<_Up: Copy, T: Copy>(__x: *const Tupl
 where
     *const _Up: GetOperation<*const ZoneCompactSet<MapRef>, T>,
 {
-    __tuple_compare_equal::<*const TupleMapRef, *const _Up>(__x, __y)
+    __tuple_compare_equal(__x, __y)
         && zone_compact_set::eq(
             *get_copy_map_ref_zone_compact_set(__x),
             *<*const _Up as GetOperation<*const ZoneCompactSet<MapRef>, T>>::get(__y),
@@ -1140,25 +1116,25 @@ pub unsafe fn __tuple_compare_equal_heap_object_ref_heap_object_ref<_Up: Copy, T
 where
     *const _Up: maglev_ir::Get<HeapObjectRef, 0, T, U>,
 {
-    __tuple_compare_equal::<*const TupleHeapObjectRef, *const _Up>(__x, __y)
+    __tuple_compare_equal(__x, __y)
         && eq_object_ref(
             (*get_copy_heap_object_ref_0(__x)).base,
             (*<*const _Up as maglev_ir::Get<HeapObjectRef, 0, T, U>>::get(__y)).base,
         )
 }
 
+pub trait TupleCompareEqualHeapObjectRef<_Up, T, U>: Sized {
+    unsafe fn __tuple_compare_equal(__x: Self, __y: *const _Up) -> bool;
+}
+
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __tuple_compare_equal_heap_object_ref_tuple(
     __x: *const TupleHeapObjectRef,
     __y: *const tuple_2<*mut HeapObjectRef, *mut DeoptimizeReason>,
 ) -> bool {
-    __tuple_compare_equal::<*const TupleHeapObjectRef, *const tuple_2<*mut HeapObjectRef, *mut DeoptimizeReason>>(
-        __x, __y,
-    ) && eq_object_ref(
-        (*get_copy_heap_object_ref_0(__x)).base,
-        (*get_copy_0::<HeapObjectRef, DeoptimizeReason>(__y)).base,
-    )
+    __tuple_compare_equal(__x, __y) && eq_object_ref((*get_copy_heap_object_ref_0(__x)).base, (*get_copy_0(__y)).base)
 }
 
 #[cfg(feature = "v8")]
@@ -1170,7 +1146,7 @@ pub unsafe fn __tuple_compare_equal_internalized_string_ref<_Up: Copy, T: Copy, 
 where
     *const _Up: maglev_ir::Get<InternalizedStringRef, 0, T, U>,
 {
-    __tuple_compare_equal::<*const TupleInternalizedStringRef, *const _Up>(__x, __y)
+    __tuple_compare_equal(__x, __y)
         && eq_object_ref(
             (*get_copy_internalized_string_ref_0(__x)).base.base.base.base,
             (*<*const _Up as maglev_ir::Get<InternalizedStringRef, 0, T, U>>::get(__y)).base.base.base.base,
@@ -1183,21 +1159,11 @@ pub unsafe fn __tuple_compare_equal_name_ref<_Up: Copy, T: Copy>(__x: *const Tup
 where
     *const _Up: GetOperation<*const NameRef, T>,
 {
-    __tuple_compare_equal::<*const TupleNameRef, *const _Up>(__x, __y)
+    __tuple_compare_equal(__x, __y)
         && eq_object_ref(
             (*get_copy_name_ref(__x)).base.base,
             (*<*const _Up as GetOperation<*const NameRef, T>>::get(__y)).base.base,
         )
-}
-
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn __tuple_compare_equal_register_1(
-    __x: *const TupleRegisterNodeType,
-    __y: *const tuple_2<*mut Register, *mut u32>,
-) -> bool {
-    __tuple_compare_equal::<*const TupleRegisterNodeType, *const tuple_2<*mut Register, *mut u32>>(__x, __y)
-        && (*get_copy_register_node_type_0(__x)).eq(*get_copy_0::<Register, NodeType>(__y))
 }
 
 #[cfg(feature = "v8")]
@@ -1209,7 +1175,7 @@ pub unsafe fn __tuple_compare_equal_literal_flag<_Up: Copy, T: Copy>(
 where
     *const _Up: GetOperation<*const LiteralFlag, T>,
 {
-    __tuple_compare_equal::<*const TupleLiteralFlag, *const _Up>(__x, __y)
+    __tuple_compare_equal(__x, __y)
         && *get_copy_literal_flag(__x) == *<*const _Up as GetOperation<*const LiteralFlag, T>>::get(__y)
 }
 
@@ -1229,11 +1195,12 @@ where
     *const _Tp: maglev_ir::Get<AssertCondition, 0, AssertCondition, T>,
     *const _Up: maglev_ir::Get<AssertCondition, 0, U, V>,
 {
-    __tuple_compare_equal::<*const _Tp, *const _Up>(__x, __y)
+    __tuple_compare_equal(__x, __y)
         && *<*const _Tp as maglev_ir::Get<AssertCondition, 0, AssertCondition, T>>::get(__x)
             == *<*const _Up as maglev_ir::Get<AssertCondition, 0, U, V>>::get(__y)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __tuple_compare_equal_assert_condition_1_tuple<_Tp: Copy, T: Copy>(
@@ -1243,9 +1210,8 @@ pub unsafe fn __tuple_compare_equal_assert_condition_1_tuple<_Tp: Copy, T: Copy>
 where
     *const _Tp: maglev_ir::Get<AssertCondition, 0, AssertCondition, T>,
 {
-    __tuple_compare_equal::<*const _Tp, *const tuple_2<*mut AssertCondition, *mut T>>(__x, __y)
-        && *<*const _Tp as maglev_ir::Get<AssertCondition, 0, AssertCondition, T>>::get(__x)
-            == *get_copy_0::<AssertCondition, T>(__y)
+    __tuple_compare_equal(__x, __y)
+        && *<*const _Tp as maglev_ir::Get<AssertCondition, 0, AssertCondition, T>>::get(__x) == *get_copy_0(__y)
 }
 
 #[cfg(feature = "v8")]
@@ -1257,7 +1223,7 @@ pub unsafe fn __tuple_compare_equal_check_type_check_type<_Up: Copy, T: Copy>(
 where
     *const _Up: GetOperation<*const CheckType, T>,
 {
-    __tuple_compare_equal::<*const TupleCheckType, *const _Up>(__x, __y)
+    __tuple_compare_equal(__x, __y)
         && *get_copy_check_type(__x) == *<*const _Up as GetOperation<*const CheckType, T>>::get(__y)
 }
 
@@ -1267,20 +1233,19 @@ pub unsafe fn __tuple_compare_equal_check_type_tuple(
     __x: *const TupleCheckType,
     __y: *const tuple_1_2<*mut CheckType>,
 ) -> bool {
-    __tuple_compare_equal::<*const TupleCheckType, *const tuple_1_2<*mut CheckType>>(__x, __y)
-        && *get_copy_check_type(__x) == *get_copy_tuple_2::<CheckType>(__y)
+    __tuple_compare_equal(__x, __y) && *get_copy_check_type(__x) == *get_copy_tuple_2(__y)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __tuple_compare_equal_ieee754_function<_Up: Copy, T: Copy>(
-    __x: *const TupleIeee754Function_2,
+    __x: *const TupleIeee754Function,
     __y: *const _Up,
 ) -> bool
 where
     *const _Up: GetOperation<*const Float64Ieee754BinaryIeee754Function, T>,
 {
-    __tuple_compare_equal::<*const TupleIeee754Function_2, *const _Up>(__x, __y)
+    __tuple_compare_equal(__x, __y)
         && *get_copy_ieee754_function(__x)
             == *<*const _Up as GetOperation<*const Float64Ieee754BinaryIeee754Function, T>>::get(__y)
 }
@@ -1288,13 +1253,13 @@ where
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __tuple_compare_equal_ieee754_function_2<_Up: Copy, T: Copy>(
-    __x: *const TupleIeee754Function,
+    __x: *const TupleIeee754Function_2,
     __y: *const _Up,
 ) -> bool
 where
     *const _Up: GetOperation<*const Float64Ieee754UnaryIeee754Function, T>,
 {
-    __tuple_compare_equal::<*const TupleIeee754Function, *const _Up>(__x, __y)
+    __tuple_compare_equal(__x, __y)
         && *get_copy_ieee754_function_2(__x)
             == *<*const _Up as GetOperation<*const Float64Ieee754UnaryIeee754Function, T>>::get(__y)
 }
@@ -1308,7 +1273,7 @@ pub unsafe fn __tuple_compare_equal_float64_round_kind_float64_round_kind<_Up: C
 where
     *const _Up: GetOperation<*const Float64RoundKind, T>,
 {
-    __tuple_compare_equal::<*const TupleFloat64RoundKind, *const _Up>(__x, __y)
+    __tuple_compare_equal(__x, __y)
         && *get_copy_float64_round_kind(__x) == *<*const _Up as GetOperation<*const Float64RoundKind, T>>::get(__y)
 }
 
@@ -1318,15 +1283,13 @@ pub unsafe fn __tuple_compare_equal_float64_round_kind_tuple(
     __x: *const TupleFloat64RoundKind,
     __y: *const tuple_1_2<*mut Float64RoundKind>,
 ) -> bool {
-    __tuple_compare_equal::<*const TupleFloat64RoundKind, *const tuple_1_2<*mut Float64RoundKind>>(__x, __y)
-        && *get_copy_float64_round_kind(__x) == *get_copy_tuple_2::<Float64RoundKind>(__y)
+    __tuple_compare_equal(__x, __y) && *get_copy_float64_round_kind(__x) == *get_copy_tuple_2(__y)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __tuple_compare_equal_load_type(__x: *const TupleLoadType, __y: *const tuple_1_2<*mut LoadType>) -> bool {
-    __tuple_compare_equal::<*const TupleLoadType, *const tuple_1_2<*mut LoadType>>(__x, __y)
-        && *get_copy_load_type(__x) == *get_copy_tuple_2::<LoadType>(__y)
+    __tuple_compare_equal(__x, __y) && *get_copy_load_type(__x) == *get_copy_tuple_2(__y)
 }
 
 #[cfg(feature = "v8")]
@@ -1338,7 +1301,7 @@ pub unsafe fn __tuple_compare_equal_number_conversion_mode<_Up: Copy, T: Copy>(
 where
     *const _Up: GetOperation<*const NumberConversionMode, T>,
 {
-    __tuple_compare_equal::<*const TupleNumberConversionMode, *const _Up>(__x, __y)
+    __tuple_compare_equal(__x, __y)
         && *get_copy_number_conversion_mode(__x)
             == *<*const _Up as GetOperation<*const NumberConversionMode, T>>::get(__y)
 }
@@ -1352,7 +1315,7 @@ pub unsafe fn __tuple_compare_equal_string_equal_input_mode<_Up: Copy, T: Copy>(
 where
     *const _Up: GetOperation<*const StringEqualInputMode, T>,
 {
-    __tuple_compare_equal::<*const TupleStringEqualInputMode, *const _Up>(__x, __y)
+    __tuple_compare_equal(__x, __y)
         && *get_copy_string_equal_input_mode(__x)
             == *<*const _Up as GetOperation<*const StringEqualInputMode, T>>::get(__y)
 }
@@ -1370,6 +1333,7 @@ where
         && *get_copy_i32_1_deoptimize_reason(__x) == *<*const _Up as maglev_ir::Get_2<DeoptimizeReason, T, U>>::get(__y)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __tuple_compare_equal_tuple_2<_Tp: Copy, T: Copy>(
@@ -1380,17 +1344,17 @@ where
     *const _Tp: TupleCompareEqualI32Mut<T, DeoptimizeReason, tuple_2<*mut T, *mut DeoptimizeReason>>
         + maglev_ir::Get_2<DeoptimizeReason, T, DeoptimizeReason>,
 {
-    <*const _Tp as TupleCompareEqualI32Mut<T, DeoptimizeReason, tuple_2<*mut T, *mut DeoptimizeReason>>>::__tuple_compare_equal(__x, __y) && *<*const _Tp as maglev_ir::Get_2<DeoptimizeReason, T, DeoptimizeReason>>::get(__x) == *get_copy_1::<T, DeoptimizeReason>(__y)
+    <*const _Tp as TupleCompareEqualI32Mut<T, DeoptimizeReason, tuple_2<*mut T, *mut DeoptimizeReason>>>::__tuple_compare_equal(__x, __y) && *<*const _Tp as maglev_ir::Get_2<DeoptimizeReason, T, DeoptimizeReason>>::get(__x) == *get_copy_1(__y)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __tuple_compare_equal_i32_2_i32_ref(
     __x: *const TupleI32MaybeAssignedFlag,
     __y: *const tuple_2<*mut i32, *mut MaybeAssignedFlag>,
 ) -> bool {
-    __tuple_compare_equal_i32_1_i32::<TupleI32MaybeAssignedFlag, MaybeAssignedFlag>(__x, __y)
-        && *get_copy_i32_1_maybe_assigned_flag(__x) == *get_copy_1::<i32, MaybeAssignedFlag>(__y)
+    __tuple_compare_equal_i32_1_i32(__x, __y) && *get_copy_i32_1_maybe_assigned_flag(__x) == *get_copy_1(__y)
 }
 
 #[cfg(feature = "v8")]
@@ -1430,8 +1394,20 @@ where
             *mut OptionalMapRef,
         >,
     >>::__tuple_compare_equal(__x, __y)
-        && *get_copy_1_6::<i32, NodeType, PropertyConstness, PropertyKey, IsArrayLength, OptionalMapRef>(__x)
-            == *get_copy_1_11::<T, NodeType, PropertyConstness, PropertyKey, IsArrayLength, OptionalMapRef>(__y)
+        && *get_copy_1_6(__x) == *get_copy_1_11(__y)
+}
+
+#[cfg(feature = "v8")]
+#[inline]
+pub unsafe fn __tuple_compare_equal_float64<_Up: Copy, T: Copy, U: Copy>(
+    __x: *const TupleFloat64,
+    __y: *const _Up,
+) -> bool
+where
+    *const _Up: maglev_ir::Get<Float64, 0, T, U> + maglev_ir::Get_2<DeoptimizeReason, T, U>,
+{
+    __tuple_compare_equal_tuple_1::<TupleFloat64, _Up, Float64, Float64, DeoptimizeReason, T, U>(__x, __y)
+        && *get_copy_float64_1(__x) == *<*const _Up as maglev_ir::Get_2<DeoptimizeReason, T, U>>::get(__y)
 }
 
 #[cfg(feature = "v8")]
@@ -1441,22 +1417,22 @@ pub unsafe fn __tuple_compare_equal_tuple_2_2<_Tp: Copy, _Up: Copy, T: Copy, U: 
     __y: *const _Up,
 ) -> bool
 where
-    *const _Tp: TupleCompareEqualFloat64<_Up, T, U> + maglev_ir::Get_2<DeoptimizeReason, V, DeoptimizeReason>,
+    *const _Tp: TupleCompareEqualHeapObjectRef<_Up, T, U> + maglev_ir::Get_2<DeoptimizeReason, V, DeoptimizeReason>,
     *const _Up: maglev_ir::Get_2<DeoptimizeReason, T, U>,
 {
-    <*const _Tp as TupleCompareEqualFloat64<_Up, T, U>>::__tuple_compare_equal(__x, __y)
+    <*const _Tp as TupleCompareEqualHeapObjectRef<_Up, T, U>>::__tuple_compare_equal(__x, __y)
         && *<*const _Tp as maglev_ir::Get_2<DeoptimizeReason, V, DeoptimizeReason>>::get(__x)
             == *<*const _Up as maglev_ir::Get_2<DeoptimizeReason, T, U>>::get(__y)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __tuple_compare_equal_register_2(
+pub unsafe fn __tuple_compare_equal_register(
     __x: *const TupleRegisterNodeType,
     __y: *const tuple_2<*mut Register, *mut u32>,
 ) -> bool {
-    __tuple_compare_equal_register_1(__x, __y)
-        && *get_copy_register_node_type_1(__x) == *get_copy_1::<Register, NodeType>(__y)
+    __tuple_compare_equal_tuple_1_2(__x, __y) && *get_copy_register_node_type_1(__x) == *get_copy_1(__y)
 }
 
 #[cfg(feature = "v8")]
@@ -1520,9 +1496,7 @@ where
             >,
         >,
 {
-    __tuple_compare_equal_i32_2_tuple::<T>(__x, __y)
-        && *get_copy_2_6::<i32, NodeType, PropertyConstness, PropertyKey, IsArrayLength, OptionalMapRef>(__x)
-            == *get_copy_2_8::<T, NodeType, PropertyConstness, PropertyKey, IsArrayLength, OptionalMapRef>(__y)
+    __tuple_compare_equal_i32_2_tuple(__x, __y) && *get_copy_2_6(__x) == *get_copy_2_8(__y)
 }
 
 #[cfg(feature = "v8")]
@@ -1551,9 +1525,7 @@ where
             >,
         >,
 {
-    __tuple_compare_equal_i32_3::<T>(__x, __y)
-        && (*get_copy_3_4::<i32, NodeType, PropertyConstness, PropertyKey, IsArrayLength, OptionalMapRef>(__x))
-            .eq(*get_copy_3_5::<T, NodeType, PropertyConstness, PropertyKey, IsArrayLength, OptionalMapRef>(__y))
+    __tuple_compare_equal_i32_3(__x, __y) && (*get_copy_3_4(__x)).eq(*get_copy_3_5(__y))
 }
 
 #[cfg(feature = "v8")]
@@ -1582,9 +1554,7 @@ where
             >,
         >,
 {
-    __tuple_compare_equal_i32_4::<T>(__x, __y)
-        && *get_copy_4_2::<i32, NodeType, PropertyConstness, PropertyKey, IsArrayLength, OptionalMapRef>(__x)
-            == *get_copy_4_3::<T, NodeType, PropertyConstness, PropertyKey, IsArrayLength, OptionalMapRef>(__y)
+    __tuple_compare_equal_i32_4(__x, __y) && *get_copy_4_2(__x) == *get_copy_4_3(__y)
 }
 
 #[cfg(feature = "v8")]
@@ -1613,11 +1583,7 @@ where
             >,
         >,
 {
-    __tuple_compare_equal_i32_5::<T>(__x, __y)
-        && heap_refs::eq::<MapRef>(
-            *get_copy_5::<i32, NodeType, PropertyConstness, PropertyKey, IsArrayLength, OptionalMapRef>(__x),
-            *get_copy_5_2::<T, NodeType, PropertyConstness, PropertyKey, IsArrayLength, OptionalMapRef>(__y),
-        )
+    __tuple_compare_equal_i32_5(__x, __y) && heap_refs::eq(*get_copy_5(__x), *get_copy_5_2(__y))
 }
 
 impl<U: Copy, T: Copy, V: Copy, T_2: Copy> TupleCompareEqual<U, 0, T, V, (), (), ()> for T_2 {
@@ -1646,6 +1612,7 @@ where
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<T: Copy, _Tp: Copy> TupleCompareEqualI32Mut<i32, T, tuple_2<*mut i32, *mut T>> for *const _Tp
 where
@@ -1701,23 +1668,9 @@ where
 {
     #[inline(always)]
     unsafe fn __tuple_compare_equal(__x: Self, __y: *const _Up) -> bool {
-        __tuple_compare_equal_tuple_1::<_Up, T>(__x, __y)
+        __tuple_compare_equal_tuple_1_3::<_Up, T>(__x, __y)
     }
 }
-
-#[cfg(feature = "v8")]
-impl<_Up: Copy, T: Copy, U: Copy> TupleCompareEqualFloat64<_Up, T, U> for *const TupleFloat64
-where
-    *const _Up: maglev_ir::Get<Float64, 0, T, U>,
-{
-    #[inline(always)]
-    unsafe fn __tuple_compare_equal(__x: Self, __y: *const _Up) -> bool {
-        __tuple_compare_equal_float64::<_Up, T, U>(__x, __y)
-    }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(*const TupleFloat64 as TupleCompareEqualI32Mut<Float64, DeoptimizeReason, tuple_2<*mut Float64, *mut DeoptimizeReason>>: __tuple_compare_equal(__x: Self, __y: *const tuple_2<*mut Float64, *mut DeoptimizeReason>) -> bool = crate::src::copies::lib::tuple::__tuple_compare_equal_float64);
 
 #[cfg(feature = "v8")]
 impl<_Up: Copy, T: Copy> TupleCompareEqual<*const _Up, 1, TupleObjectConversion, _Up, T, (), ()>
@@ -1748,7 +1701,7 @@ where
 }
 
 #[cfg(feature = "v8")]
-impl<_Up: Copy, T: Copy, U: Copy> TupleCompareEqualFloat64<_Up, T, U> for *const TupleHeapObjectRef
+impl<_Up: Copy, T: Copy, U: Copy> TupleCompareEqualHeapObjectRef<_Up, T, U> for *const TupleHeapObjectRef
 where
     *const _Up: maglev_ir::Get<HeapObjectRef, 0, T, U>,
 {
@@ -1758,6 +1711,7 @@ where
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl TupleCompareEqualI32Mut<HeapObjectRef, DeoptimizeReason, tuple_2<*mut HeapObjectRef, *mut DeoptimizeReason>>
     for *const TupleHeapObjectRef
@@ -1769,7 +1723,7 @@ impl TupleCompareEqualI32Mut<HeapObjectRef, DeoptimizeReason, tuple_2<*mut HeapO
 }
 
 #[cfg(feature = "v8")]
-impl<_Up: Copy, T: Copy, U: Copy> TupleCompareEqualFloat64<_Up, T, U> for *const TupleInternalizedStringRef
+impl<_Up: Copy, T: Copy, U: Copy> TupleCompareEqualHeapObjectRef<_Up, T, U> for *const TupleInternalizedStringRef
 where
     *const _Up: maglev_ir::Get<InternalizedStringRef, 0, T, U>,
 {
@@ -1779,6 +1733,7 @@ where
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleInternalizedStringRef as TupleCompareEqualI32Mut<InternalizedStringRef, DeoptimizeReason, tuple_2<*mut InternalizedStringRef, *mut DeoptimizeReason>>: __tuple_compare_equal(__x: Self, __y: *const tuple_2<*mut InternalizedStringRef, *mut DeoptimizeReason>) -> bool = crate::src::copies::lib::tuple::__tuple_compare_equal_internalized_string_ref);
 
@@ -1804,6 +1759,7 @@ where
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<T: Copy, _Tp: Copy> TupleCompareEqualI32Mut<AssertCondition, T, tuple_2<*mut AssertCondition, *mut T>>
     for *const _Tp
@@ -1832,8 +1788,8 @@ impl TupleCompareEqual<*const tuple_1_2<*mut CheckType>, 1, TupleCheckType, tupl
 }
 
 #[cfg(feature = "v8")]
-impl<_Up: Copy, T: Copy> TupleCompareEqual<*const _Up, 1, TupleIeee754Function_2, _Up, T, (), ()>
-    for *const TupleIeee754Function_2
+impl<_Up: Copy, T: Copy> TupleCompareEqual<*const _Up, 1, TupleIeee754Function, _Up, T, (), ()>
+    for *const TupleIeee754Function
 where
     *const _Up: GetOperation<*const Float64Ieee754BinaryIeee754Function, T>,
 {
@@ -1844,8 +1800,8 @@ where
 }
 
 #[cfg(feature = "v8")]
-impl<_Up: Copy, T: Copy> TupleCompareEqual<*const _Up, 1, TupleIeee754Function, _Up, T, (), ()>
-    for *const TupleIeee754Function
+impl<_Up: Copy, T: Copy> TupleCompareEqual<*const _Up, 1, TupleIeee754Function_2, _Up, T, (), ()>
+    for *const TupleIeee754Function_2
 where
     *const _Up: GetOperation<*const Float64Ieee754UnaryIeee754Function, T>,
 {
@@ -1910,7 +1866,7 @@ rt::forward!(*const TupleValueNode as TupleCompareEqual<*const TupleValueNode, 1
 #[cfg(feature = "v8")]
 impl<_Up: Copy, _Tp: Copy, T: Copy, U: Copy, V: Copy> TupleCompareEqual<*const _Up, 2, _Tp, _Up, T, U, V> for *const _Tp
 where
-    Self: TupleCompareEqualFloat64<_Up, T, U> + maglev_ir::Get_2<DeoptimizeReason, V, DeoptimizeReason>,
+    Self: TupleCompareEqualHeapObjectRef<_Up, T, U> + maglev_ir::Get_2<DeoptimizeReason, V, DeoptimizeReason>,
     *const _Up: maglev_ir::Get_2<DeoptimizeReason, T, U>,
 {
     #[inline(always)]
@@ -2106,9 +2062,9 @@ impl<const IP: usize, _Hp: Copy> __tuple_leaf<IP, _Hp> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Hp: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Hp: Dtor<(), (), (), 0, 0, 0>,
     {
-        <_Hp as v8_maybe::Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).__value);
+        <_Hp as Dtor<(), (), (), 0, 0, 0>>::dtor(&raw mut (*this).__value);
     }
 
     #[inline]
@@ -2120,24 +2076,21 @@ impl<const IP: usize, _Hp: Copy> __tuple_leaf<IP, _Hp> {
     }
 
     #[inline]
-    pub unsafe fn with_t(__t: _Hp) -> Self { Self { __value: __t } }
+    pub unsafe fn with_value(__t: _Hp) -> Self { Self { __value: __t } }
 
     #[inline]
-    pub unsafe fn with_t_3(__t: *mut _Hp) -> Self { Self { __value: *__t } }
+    pub unsafe fn with_value_3(__t: *mut _Hp) -> Self { Self { __value: *__t } }
 
     #[inline]
-    pub unsafe fn construct_with_t(this: *mut Self, __t: *mut _Hp)
+    pub unsafe fn construct_with_move(this: *mut Self, __t: *mut _Hp)
     where
-        _Hp: memory_pool::ConstructMove<*mut _Hp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Hp: Ctor<*mut _Hp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        <_Hp as memory_pool::ConstructMove<*mut _Hp, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(
-            &raw mut (*this).__value,
-            __t,
-        );
+        <_Hp as Ctor<*mut _Hp, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(&raw mut (*this).__value, __t);
     }
 
     #[inline]
-    pub unsafe fn with_t_2<T: Copy>(__t: T) -> Self
+    pub unsafe fn with_value_2<T: Copy>(__t: T) -> Self
     where
         _Hp: NewWithZone<T, (), false, (), (), false>,
     {
@@ -2145,7 +2098,7 @@ impl<const IP: usize, _Hp: Copy> __tuple_leaf<IP, _Hp> {
     }
 
     #[inline]
-    pub unsafe fn construct_with_t_2(this: *mut Self, __t: *mut _Hp)
+    pub unsafe fn construct_with_move_2(this: *mut Self, __t: *mut _Hp)
     where
         _Hp: NewWithZone<*mut _Hp, (), false, (), (), false>,
     {
@@ -2153,13 +2106,13 @@ impl<const IP: usize, _Hp: Copy> __tuple_leaf<IP, _Hp> {
     }
 
     #[inline]
-    pub unsafe fn with_t_6(__t: *const _Hp) -> Self { Self { __value: *__t } }
+    pub unsafe fn with_value_6(__t: *const _Hp) -> Self { Self { __value: *__t } }
 
     #[inline]
-    pub unsafe fn construct_with_t_3(this: *mut Self, __t: *mut _Hp) { (*this).__value = *__t; }
+    pub unsafe fn construct_with_move_3(this: *mut Self, __t: *mut _Hp) { (*this).__value = *__t; }
 
     #[inline]
-    pub unsafe fn with_t_5<T: Copy>(__t: *mut _Hp) -> Self
+    pub unsafe fn with_value_5<T: Copy>(__t: *mut _Hp) -> Self
     where
         _Hp: NewWithZone<*const _Hp, T, false, (), (), false>,
     {
@@ -2168,7 +2121,7 @@ impl<const IP: usize, _Hp: Copy> __tuple_leaf<IP, _Hp> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn with_t_4<T: Copy, U: Copy>(__t: T) -> Self
+    pub unsafe fn with_value_4<T: Copy, U: Copy>(__t: T) -> Self
     where
         _Hp: api::New<T, U>,
     {
@@ -2178,9 +2131,9 @@ impl<const IP: usize, _Hp: Copy> __tuple_leaf<IP, _Hp> {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, __t: *const Self)
     where
-        _Hp: memory_pool::ConstructMove<*const _Hp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Hp: Ctor<*const _Hp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        <_Hp as memory_pool::ConstructMove<*const _Hp, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(
+        <_Hp as Ctor<*const _Hp, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(
             &raw mut (*this).__value,
             &raw const (*__t).__value,
         );
@@ -2197,9 +2150,9 @@ impl<const IP: usize, _Hp: Copy> __tuple_leaf<IP, _Hp> {
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, __t: *mut Self)
     where
-        _Hp: memory_pool::ConstructMove<*mut _Hp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Hp: Ctor<*mut _Hp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        <_Hp as memory_pool::ConstructMove<*mut _Hp, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(
+        <_Hp as Ctor<*mut _Hp, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(
             &raw mut (*this).__value,
             &raw mut (*__t).__value,
         );
@@ -2229,22 +2182,28 @@ impl<const IP: usize, _Hp: Copy> __tuple_leaf<IP, _Hp> {
 #[cfg(feature = "unittests")]
 impl<const IP: usize, T: Copy> __tuple_leaf<IP, Domain<T>> {
     #[inline]
-    pub unsafe fn destroy_2(this: *mut Self) { Domain::<T>::destroy_2(&raw mut (*this).__value); }
+    pub unsafe fn destroy_2(this: *mut Self) { Domain::destroy_2(&raw mut (*this).__value); }
 
     #[inline]
-    pub unsafe fn construct_with_t_domain(this: *mut Self, __t: *mut Domain<T>)
+    pub unsafe fn construct_with_move_domain(this: *mut Self, __t: *mut Domain<T>)
     where
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<T>: Ctor<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        <Domain<T> as memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(&raw mut (*this).__value, __t);
+        <Domain<T> as Ctor<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(
+            &raw mut (*this).__value,
+            __t,
+        );
     }
 
     #[inline]
     pub unsafe fn construct_move_tuple_leaf(this: *mut Self, __t: *mut Self)
     where
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<T>: Ctor<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        <Domain<T> as memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(&raw mut (*this).__value, &raw const (*__t).__value);
+        <Domain<T> as Ctor<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(
+            &raw mut (*this).__value,
+            &raw const (*__t).__value,
+        );
     }
 }
 
@@ -2256,7 +2215,6 @@ impl<const IP: usize> __tuple_leaf<IP, AggregateOfImplSimd128DomainSimd128Domain
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy>
     __tuple_leaf<IP, AggregateOfImpl1<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W>>
 {
@@ -2288,6 +2246,30 @@ impl<T: Copy> __tuple_leaf<0, ElementOfImpl<vector<T, allocator<T>>>> {
     {
         <ElementOfImpl<vector<T, allocator<T>>>>::destroy_2(&raw mut (*this).__value);
     }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn new_copy_2(__t: *const Self) -> Self
+    where
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+        VectorConstructTransaction<
+            vector<T, allocator<T>>,
+            allocator<vector<T, allocator<T>>>,
+            vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
+        >: rt::Destroy,
+        __policy_func<
+            unsafe fn(
+                *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
+                *const __policy_storage,
+            ),
+        >: functional::NewCopy,
+    {
+        Self {
+            __value: <ElementOfImpl<vector<T, allocator<T>>>>::new_copy_vector_element_of_impl(
+                &raw const (*__t).__value,
+            ),
+        }
+    }
 }
 
 pub type TupleLeafU16ElementOfImpl = __tuple_leaf<0, ElementOfImpl<vector<u16, allocator<u16>>>>;
@@ -2301,13 +2283,13 @@ impl<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     where
         X: aggregate_of_impl::Destroy,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
-        W: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        W: Dtor<(), (), (), 0, 0, 0>,
     {
         <MapImpl<Option<unsafe fn(*mut T, *const U)>, V, T, W, X>>::destroy_2(&raw mut (*this).__value);
     }
 
     #[inline]
-    pub unsafe fn construct_with_t_fn(
+    pub unsafe fn construct_with_move_fn(
         this: *mut Self,
         __t: *mut MapImpl<Option<unsafe fn(*mut T, *const U)>, V, T, W, X>,
     ) where
@@ -2315,18 +2297,6 @@ impl<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
         X: aggregate_of_impl::ConstructMove,
     {
         <MapImpl<Option<unsafe fn(*mut T, *const U)>, V, T, W, X>>::construct_move_fn(&raw mut (*this).__value, __t);
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy_tuple_leaf(this: *mut Self, __t: *const Self)
-    where
-        DomainBase<MapImpl<Option<unsafe fn(*mut T, *const U)>, V, T, W, X>, T, W>: aggregate_of_impl::NewCopy,
-        X: aggregate_of_impl::ConstructCopy,
-    {
-        <MapImpl<Option<unsafe fn(*mut T, *const U)>, V, T, W, X>>::construct_copy_fn(
-            &raw mut (*this).__value,
-            &raw const (*__t).__value,
-        );
     }
 
     #[inline]
@@ -2342,12 +2312,9 @@ impl<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, V: Copy>
     __tuple_leaf<0, SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>
 {
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn destroy_3(this: *mut Self)
     where
@@ -2357,7 +2324,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 *const __policy_storage,
             ),
         >: functional::Destroy,
-        U: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        U: Dtor<(), (), (), 0, 0, 0>,
         __list_imp<V, allocator<V>>: DeleteNode<V>,
     {
         <SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>::destroy_2(
@@ -2366,8 +2333,6 @@ impl<T: Copy, U: Copy, V: Copy>
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
 impl<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     __tuple_leaf<
         IP,
@@ -2378,7 +2343,6 @@ impl<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
         >,
     >
 {
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
@@ -2541,9 +2505,7 @@ pub type TupleLeafCopyableAnyTuple0CopyableAny =
 #[cfg(feature = "unittests")]
 impl<const IP: usize> __tuple_leaf<IP, tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>> {
     #[inline]
-    pub unsafe fn destroy_2(this: *mut Self) {
-        tuple_4::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>::destroy(&raw mut (*this).__value);
-    }
+    pub unsafe fn destroy_2(this: *mut Self) { tuple_4::destroy(&raw mut (*this).__value); }
 }
 
 #[cfg(feature = "v8")]
@@ -2554,14 +2516,14 @@ pub type TupleLeafIdleTask = __tuple_leaf<0, unique_ptr<IdleTask, default_delete
 pub type TupleLeafTask = __tuple_leaf<0, unique_ptr<Task, default_delete<Task>>>;
 
 #[cfg(feature = "unittests")]
-pub type TupleLeafI8 = __tuple_leaf<0, variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+pub type TupleLeafI8 = __tuple_leaf<0, variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type TupleLeafElementOfImplCorpusTypeVariant0 =
-    __tuple_leaf<0, variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
+    __tuple_leaf<0, variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
 
 #[cfg(feature = "unittests")]
-pub type TupleLeafFlag = __tuple_leaf<0, variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+pub type TupleLeafFlag = __tuple_leaf<0, variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
 pub type TupleLeafI32Vector_2 = __tuple_leaf<0, *mut vector<i32, allocator<i32>>>;
 
@@ -2578,7 +2540,8 @@ pub type TupleLeafWasmCode = __tuple_leaf<0, *mut vector<*mut WasmCode, allocato
 #[cfg(feature = "unittests")]
 pub type TupleLeafModuleModule = __tuple_leaf<0, vector<Module, allocator<Module>>>;
 
-#[cfg(feature = "testing")]
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
 impl<const IP: usize> __tuple_leaf<IP, Matcher<f64>> {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -2594,7 +2557,8 @@ pub type TupleLeafTaskMatcher = __tuple_leaf<0, Matcher<unique_ptr<Task, default
 #[cfg(feature = "unittests")]
 pub type TupleLeafFnFunctionRef = __tuple_leaf<0, Matcher<function_ref::FunctionRef<unsafe fn(usize) -> bool>>>;
 
-#[cfg(feature = "testing")]
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
 impl<const IP: usize> __tuple_leaf<IP, Matcher<*mut Node>> {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -2757,7 +2721,8 @@ pub type TupleLeafU8_1 = __tuple_leaf<1, vector<u8, allocator<u8>>>;
 #[cfg(feature = "v8")]
 pub type TupleLeafWellKnownImport = __tuple_leaf<1, *mut vector<WellKnownImport, allocator<WellKnownImport>>>;
 
-#[cfg(feature = "testing")]
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
 impl<const IP: usize> __tuple_leaf<IP, Matcher<*const SourceLocation, SourceLocation>> {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -2766,7 +2731,8 @@ impl<const IP: usize> __tuple_leaf<IP, Matcher<*const SourceLocation, SourceLoca
     }
 }
 
-#[cfg(feature = "testing")]
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
 impl<const IP: usize> __tuple_leaf<IP, Matcher<u32>> {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -2827,7 +2793,7 @@ pub type TupleLeafElementOfImplCorpusTypeListListElementOfImplCorpusType =
 
 #[cfg(feature = "unittests")]
 pub type TupleLeafElementOfImplCorpusTypeVariant2 =
-    __tuple_leaf<2, variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
+    __tuple_leaf<2, variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
 
 pub type TupleLeafU8Ref = __tuple_leaf<2, *mut vector<u8, allocator<u8>>>;
 
@@ -2875,7 +2841,7 @@ pub type TupleLeafU8Optional4 = __tuple_leaf<4, optional<array<u8, 16>>>;
 
 #[cfg(feature = "unittests")]
 pub type TupleLeafElementOfImplCorpusTypeVariant5 =
-    __tuple_leaf<5, *const variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
+    __tuple_leaf<5, *const variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
 
 pub type TupleLeafU8Optional5 = __tuple_leaf<5, optional<array<u8, 16>>>;
 
@@ -2884,11 +2850,11 @@ pub type TupleLeafI32IotaView5 = __tuple_leaf<5, transform_view<ArgsFromToClosur
 
 #[cfg(feature = "unittests")]
 pub type TupleLeafElementOfImplCorpusTypeRefVariant =
-    __tuple_leaf<5, *mut variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
+    __tuple_leaf<5, *mut variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
 
 #[cfg(feature = "unittests")]
 pub type TupleLeafElementOfImplCorpusTypeVariant5ElementOfImplCorpusType =
-    __tuple_leaf<5, variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
+    __tuple_leaf<5, variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
 
 pub type TupleLeafU8Optional6 = __tuple_leaf<6, optional<array<u8, 16>>>;
 
@@ -2931,7 +2897,7 @@ impl<const IP: usize, T: Copy> __tuple_leaf<IP, SmallVector<V<T>, 2>> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         (*this).__value = rt::zeroed::<SmallVector<V<T>, 2>>();
-        <SmallVector<V<T>, 2>>::construct::<{ INLINE_SIZE_2 }>(&raw mut (*this).__value);
+        SmallVector::construct::<{ INLINE_SIZE_2 }>(&raw mut (*this).__value);
     }
 }
 
@@ -2949,25 +2915,52 @@ impl<const IP: usize> __tuple_leaf<IP, optional<bool>> {
 
 impl<const IP: usize> __tuple_leaf<IP, *const i8> {
     #[inline]
-    pub unsafe fn with_t_i8<const N: usize>(__t: *const [i8; N]) -> Self { Self { __value: __t as *const i8 } }
+    pub unsafe fn with_value_i8<const N: usize>(__t: *const [i8; N]) -> Self { Self { __value: __t as *const i8 } }
 }
 
 impl<const IP: usize, T: Copy> __tuple_leaf<IP, *mut T> {
     #[inline]
-    pub unsafe fn with_t_mutrtcvoid<U: Copy>(__t: U) -> Self { Self { __value: std::ptr::null_mut::<T>() } }
+    pub unsafe fn with_value_mutrtcvoid<U: Copy>(__t: U) -> Self { Self { __value: ptr::null_mut() } }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+impl<const IP: usize, T: Copy> __tuple_leaf<IP, vector<T, allocator<T>>> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn with_value_vector(__t: *mut vector<T, allocator<T>>) -> Self
+    where
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    {
+        Self { __value: vector::new_copy(__t) }
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn new_copy_2(__t: *const Self) -> Self
+    where
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    {
+        Self { __value: vector::new_copy(&raw const (*__t).__value) }
+    }
 }
 
 #[cfg(feature = "testing")]
-impl __tuple_leaf<0, ParamGenerator<ValueType>> {
+impl<const IP: usize, T: Copy> __tuple_leaf<IP, ParamGenerator<T>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_t_independent_value_type<T: Copy>(__t: *const ValueArray<T>) -> Self
+    pub unsafe fn with_value_value_array<U: Copy, V: Copy>(__t: *const ValueArray<U>) -> Self
     where
-        ValueArray<T>: ToValueTypeParamGenerator,
+        ValueArray<U>: ToParamGenerator<T, V>,
     {
-        let mut this = Self { __value: rt::room!(ParamGenerator<ValueType>) };
-        <ValueArray<T> as ToValueTypeParamGenerator>::to_value_type_param_generator(&raw mut this.__value, __t);
+        let mut this = Self { __value: rt::room::<ParamGenerator<T>>() };
+        <ValueArray<U> as ToParamGenerator<T, V>>::to_param_generator(&raw mut this.__value, __t);
         this
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn new_move_2(__t: *mut Self) -> Self {
+        Self { __value: ParamGenerator::new_copy(&raw const (*__t).__value) }
     }
 }
 
@@ -2975,7 +2968,7 @@ impl __tuple_leaf<0, ParamGenerator<ValueType>> {
 impl<const IP: usize> __tuple_leaf<IP, ParamIterator<i32>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_t_i32_param_iterator(__t: *mut ParamIterator<i32>) -> Self {
+    pub unsafe fn with_value_i32_param_iterator(__t: *mut ParamIterator<i32>) -> Self {
         Self { __value: ParamIterator::<i32>::new_copy_i32(__t) }
     }
 
@@ -2989,13 +2982,13 @@ impl<const IP: usize> __tuple_leaf<IP, ParamIterator<i32>> {
 #[cfg(feature = "v8")]
 impl<const IP: usize> __tuple_leaf<IP, ConstOrV<Word32, u32>> {
     #[inline]
-    pub unsafe fn with_t_i32(__t: i32) -> Self { Self { __value: ConstOrV::<Word32, u32>::new(__t as u32) } }
+    pub unsafe fn with_value_i32(__t: i32) -> Self { Self { __value: ConstOrV::new(__t as u32) } }
 }
 
 #[cfg(feature = "v8")]
 impl<const IP: usize> __tuple_leaf<IP, ConstOrV<Word64, usize>> {
     #[inline]
-    pub unsafe fn with_t_i32(__t: i32) -> Self { Self { __value: ConstOrV::<Word64, usize>::new(__t as usize) } }
+    pub unsafe fn with_value_i32(__t: i32) -> Self { Self { __value: ConstOrV::new(__t as usize) } }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -3003,60 +2996,35 @@ impl<const IP: usize> __tuple_leaf<IP, ConstOrV<Word64, usize>> {
 impl<const IP: usize> __tuple_leaf<IP, HeapType> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_t_independent_heap_type(__t: IndependentHeapType) -> Self {
+    pub unsafe fn with_value_independent_heap_type(__t: IndependentHeapType) -> Self {
         Self { __value: __t.to_heap_type() }
-    }
-}
-
-#[cfg(feature = "testing")]
-impl<const IP: usize> __tuple_leaf<IP, ParamGenerator<SharedFlag>> {
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn with_t_value_array<T: Copy>(__t: *const ValueArray<FlatTuple<T>>) -> Self
-    where
-        ValueArray<FlatTuple<T>>: ToSharedFlagParamGenerator,
-    {
-        let mut this = Self { __value: rt::room!(ParamGenerator<SharedFlag>) };
-        <ValueArray<FlatTuple<T>> as ToSharedFlagParamGenerator>::to_shared_flag_param_generator(
-            &raw mut this.__value,
-            __t,
-        );
-        this
     }
 }
 
 impl<const IP: usize> __tuple_leaf<IP, usize> {
     #[inline]
-    pub unsafe fn with_t_i32(__t: i32) -> Self { Self { __value: __t as usize } }
+    pub unsafe fn with_value_i32(__t: i32) -> Self { Self { __value: __t as usize } }
 }
 
 #[cfg(feature = "unittests")]
-impl<const IP: usize> __tuple_leaf<IP, ArbitraryImpl<u8>> {
+impl<const IP: usize, T: Copy, U: Copy, V: Copy, W: Copy>
+    __tuple_leaf<
+        IP,
+        MapImpl<Option<unsafe fn(*mut value::Value, *const T)>, U, value::Value, TupleList<list<V, allocator<V>>>, W>,
+    >
+{
     #[inline]
-    pub unsafe fn new_copy_2(__t: *const Self) -> Self {
-        Self { __value: ArbitraryImpl::<u8>::new_copy_2(&raw const (*__t).__value) }
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<const IP: usize, T: Copy> __tuple_leaf<IP, ElementOfImpl<T>> {
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn new_copy_2(__t: *const Self) -> Self
+    pub unsafe fn construct_copy_2(this: *mut Self, __t: *const Self)
     where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewCopy,
+        VectorConstructTransaction<
+            TupleList<list<V, allocator<V>>>,
+            allocator<TupleList<list<V, allocator<V>>>>,
+            vector<TupleList<list<V, allocator<V>>>, allocator<TupleList<list<V, allocator<V>>>>>,
+        >: rt::Destroy,
+        W: ConstructCopyValue,
+        list<V, allocator<V>>: Ctor<*const list<V, allocator<V>>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        Self { __value: <ElementOfImpl<T>>::new_copy_element_of_impl(&raw const (*__t).__value) }
-    }
-}
-
-#[cfg(feature = "testing")]
-impl<const IP: usize, T: Copy> __tuple_leaf<IP, ParamGenerator<T>> {
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn new_move_2(__t: *mut Self) -> Self {
-        Self { __value: ParamGenerator::<T>::new_copy(&raw const (*__t).__value) }
+        <MapImpl<Option<unsafe fn(*mut value::Value, *const T)>, U, value::Value, TupleList<list<V, allocator<V>>>, W>>::construct_copy_fn(&raw mut (*this).__value, &raw const (*__t).__value);
     }
 }
 
@@ -3104,25 +3072,20 @@ impl<const IP: usize> New for __tuple_leaf<IP, optional<bool>> {
 }
 
 #[cfg(feature = "unittests")]
-pub trait ToSharedFlagParamGenerator: Sized {
-    unsafe fn to_shared_flag_param_generator(ret: *mut ParamGenerator<SharedFlag>, this: *const Self);
-}
-
-#[cfg(feature = "unittests")]
-pub trait ToValueTypeParamGenerator: Sized {
-    unsafe fn to_value_type_param_generator(ret: *mut ParamGenerator<ValueType>, this: *const Self);
+pub trait ToParamGenerator<T, U>: Sized {
+    unsafe fn to_param_generator(ret: *mut ParamGenerator<T>, this: *const Self);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleLeafTrue<const IP: usize, _Hp> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<_Hp>,
+    pub _of: PhantomData<_Hp>,
 }
 
 impl<const IP: usize, _Hp: Copy> TupleLeafTrue<IP, _Hp> {
     #[inline]
-    pub unsafe fn new<T: Copy>(__t: T) -> Self { Self { _empty: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn new<T: Copy>(__t: T) -> Self { Self { _empty: 0, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn get_mut(this: *mut Self) -> *mut _Hp { this as *mut _Hp }
@@ -3315,7 +3278,7 @@ pub type TupleImplWasmOpcodeU8ArraySimd128 =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __tuple_impl_7<_Tp0, _Tp1, _Tp2, _Tp7, _Tp8> {
+pub struct __tuple_impl_6<_Tp0, _Tp1, _Tp2, _Tp7, _Tp8> {
     pub base___tuple_leaf: __tuple_leaf<0, _Tp0>,
     pub base___tuple_leaf_: __tuple_leaf<1, _Tp1>,
     pub base___tuple_leaf__: __tuple_leaf<2, _Tp2>,
@@ -3328,8 +3291,9 @@ pub struct __tuple_impl_7<_Tp0, _Tp1, _Tp2, _Tp7, _Tp8> {
     pub base___tuple_leaf_________: __tuple_leaf<9, _Tp8>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-pub type TupleImplRegisterSnapshotMoveRegisterRegister = __tuple_impl_7<
+pub type TupleImplRegisterSnapshotMoveRegisterRegister = __tuple_impl_6<
     *mut *mut MaglevAssembler,
     *mut RegisterSnapshot,
     *mut register_x64::Register,
@@ -3337,8 +3301,9 @@ pub type TupleImplRegisterSnapshotMoveRegisterRegister = __tuple_impl_7<
     *mut ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-pub type TupleImplRegisterSnapshotRegisterMaglevAssembler = __tuple_impl_7<
+pub type TupleImplRegisterSnapshotRegisterMaglevAssembler = __tuple_impl_6<
     *mut MaglevAssembler,
     RegisterSnapshot,
     register_x64::Register,
@@ -3365,7 +3330,7 @@ pub type TupleImplElementOfImplCorpusTypeCopyableAny = TupleImplUsize_4<
     *const ElementOfImplCorpusType,
     *const ElementOfImplCorpusType,
     *const TupleCopyableAnyCopyableAny,
-    *const variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    *const variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
     *const u8,
     *const i32,
     *const bool,
@@ -3398,7 +3363,7 @@ pub type TupleImplElementOfImplCorpusTypeRefElementOfImplCorpusTypeRef = TupleIm
     *mut ElementOfImplCorpusType,
     *mut ElementOfImplCorpusType,
     *mut TupleCopyableAnyCopyableAny,
-    *mut variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    *mut variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
     *mut u8,
     *mut i32,
     *mut bool,
@@ -3409,7 +3374,7 @@ pub type TupleImplElementOfImplCorpusTypeCopyableAnyCopyableAny = TupleImplUsize
     ElementOfImplCorpusType,
     ElementOfImplCorpusType,
     TupleCopyableAnyCopyableAny,
-    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
     u8,
     i32,
     bool,
@@ -3421,7 +3386,7 @@ impl<_Tp0: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy, _Tp7: Copy, _Tp8: Copy>
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp4: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp4: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_leaf::<4, _Tp4>::destroy(&raw mut (*this).base___tuple_leaf____);
     }
@@ -3438,6 +3403,7 @@ pub type TupleImplElementOfImplCorpusTypeOptionalElementOfImplCorpusTypeOptional
     optional<bool>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterRegisterRegisterSnapshot = TupleImplUsize_4<
     RegisterSnapshot,
@@ -3481,6 +3447,7 @@ pub type TupleImplInputMoveInputI32 = __tuple_impl_8<
     *mut transform_view<ConstructWithSpreadArgsNoSpreadClosure>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterMoveRegister = __tuple_impl_8<
     *mut *mut MaglevAssembler,
@@ -3493,6 +3460,7 @@ pub type TupleImplRegisterMoveRegister = __tuple_impl_8<
     *mut ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterMoveMapRef = __tuple_impl_8<
     *mut *mut MaglevAssembler,
@@ -3505,6 +3473,7 @@ pub type TupleImplRegisterMoveMapRef = __tuple_impl_8<
     *mut optional<register_x64::Register>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterRegisterMaglevAssembler = __tuple_impl_8<
     *mut MaglevAssembler,
@@ -3517,6 +3486,7 @@ pub type TupleImplRegisterRegisterMaglevAssembler = __tuple_impl_8<
     ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterMapRef = __tuple_impl_8<
     *mut MaglevAssembler,
@@ -3552,7 +3522,6 @@ pub type TupleImplFuzzExtMulPairwiseOp = __tuple_impl_4<
     *const bool,
 >;
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplModuleTypeIndexCheckForNull = __tuple_impl_4<
     *const StructType,
@@ -3586,7 +3555,7 @@ pub type TupleImplI16U8 = __tuple_impl_4<i16, i16, u16, ZoneVector<u8>, i32, *mu
 #[derive(Clone, Copy)]
 pub struct TupleImplBytecodeOperandNamesOperandCpOffset<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5, _Tp6> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5, _Tp6)>,
+    pub _of: PhantomData<(_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5, _Tp6)>,
 }
 
 #[cfg(feature = "v8")]
@@ -3622,6 +3591,7 @@ pub type TupleImplBytecodeOperandNamesOperandCpOffsetTable = TupleImplBytecodeOp
     integral_constant<BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterStoreContextSlotWithWriteBarrier = __tuple_impl_4<
     register_x64::Register,
@@ -3633,6 +3603,7 @@ pub type TupleImplRegisterStoreContextSlotWithWriteBarrier = __tuple_impl_4<
     ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterBool = __tuple_impl_4<
     register_x64::Register,
@@ -3681,6 +3652,7 @@ pub type TupleImplInputI32 = __tuple_impl_4<
     transform_view<ConstructWithSpreadArgsNoSpreadClosure>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplBuiltinStringPrototypeCharCodeOrCodePointAtModeMove = __tuple_impl_4<
     *mut *mut MaglevAssembler,
@@ -3692,6 +3664,7 @@ pub type TupleImplBuiltinStringPrototypeCharCodeOrCodePointAtModeMove = __tuple_
     *mut register_x64::Register,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefMoveRegisterTrustedPointerTag = __tuple_impl_4<
     *mut *mut MaglevAssembler,
@@ -3703,6 +3676,7 @@ pub type TupleImplZoneLabelRefMoveRegisterTrustedPointerTag = __tuple_impl_4<
     *mut TrustedPointerTag,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefMoveRegisterValueIsCompressed = __tuple_impl_4<
     *mut *mut MaglevAssembler,
@@ -3714,6 +3688,7 @@ pub type TupleImplZoneLabelRefMoveRegisterValueIsCompressed = __tuple_impl_4<
     *mut ValueIsCompressed,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefMoveRegisterValueIsCompressed_2 = __tuple_impl_4<
     *mut *mut MaglevAssembler,
@@ -3725,6 +3700,7 @@ pub type TupleImplZoneLabelRefMoveRegisterValueIsCompressed_2 = __tuple_impl_4<
     *mut ValueIsCompressed,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplBuiltinStringPrototypeCharCodeOrCodePointAtMode = __tuple_impl_4<
     *mut MaglevAssembler,
@@ -3736,6 +3712,7 @@ pub type TupleImplBuiltinStringPrototypeCharCodeOrCodePointAtMode = __tuple_impl
     register_x64::Register,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefRegisterRegister = __tuple_impl_4<
     *mut MaglevAssembler,
@@ -3747,6 +3724,7 @@ pub type TupleImplZoneLabelRefRegisterRegister = __tuple_impl_4<
     TrustedPointerTag,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefRegisterRegister_2 = __tuple_impl_4<
     *mut MaglevAssembler,
@@ -3758,6 +3736,7 @@ pub type TupleImplZoneLabelRefRegisterRegister_2 = __tuple_impl_4<
     ValueIsCompressed,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefRegisterRegister_3 = __tuple_impl_4<
     *mut MaglevAssembler,
@@ -3780,7 +3759,6 @@ pub struct TupleImplUsize_3<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5> {
     pub base___tuple_leaf_____: __tuple_leaf<5, _Tp5>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplModuleTypeIndexBool =
     TupleImplUsize_3<*const StructType, ModuleTypeIndex, i32, bool, CheckForNull, optional<u8>>;
@@ -3824,7 +3802,7 @@ pub type TupleImplI16I32U8 = TupleImplUsize_3<i16, i16, ZoneVector<u8>, i32, *mu
 #[derive(Clone, Copy)]
 pub struct TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperand<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5)>,
+    pub _of: PhantomData<(_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5)>,
 }
 
 #[cfg(feature = "v8")]
@@ -3872,11 +3850,11 @@ pub type TupleImplNodeTypeRef = TupleImplUsize_3<
 #[cfg(feature = "unittests")]
 pub type TupleImplNodeNode = TupleImplUsize_3<*mut Node, *mut Node, *mut Node, *mut Node, *mut Node, *mut Node>;
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplStructType =
     TupleImplUsize_3<AtomicRMWOpBinOp, *const StructType, ModuleTypeIndex, i32, CheckForNull, AtomicMemoryOrder>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterSnapshotRegisterBuiltinStringPrototypeCharCodeOrCodePointAtMode = TupleImplUsize_3<
     BuiltinStringPrototypeCharCodeOrCodePointAtMode,
@@ -3887,6 +3865,7 @@ pub type TupleImplRegisterSnapshotRegisterBuiltinStringPrototypeCharCodeOrCodePo
     register_x64::Register,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterRefRegister = TupleImplUsize_3<
     *mut Input,
@@ -3941,6 +3920,7 @@ pub type TupleImplInputUsizeFeedbackVector = TupleImplUsize_3<
 pub type TupleImplInputUsizeTaggedIndex =
     TupleImplUsize_3<Input, Input, Input, Input, TaggedTaggedIndex, Handle<FeedbackVector>>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplObjectConversionMove = TupleImplUsize_3<
     *mut *mut MaglevAssembler,
@@ -3951,6 +3931,7 @@ pub type TupleImplObjectConversionMove = TupleImplUsize_3<
     *mut ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterMoveRegisterSnapshot = TupleImplUsize_3<
     *mut *mut MaglevAssembler,
@@ -3961,6 +3942,7 @@ pub type TupleImplRegisterMoveRegisterSnapshot = TupleImplUsize_3<
     *mut ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterMoveZoneLabelRefRegister = TupleImplUsize_3<
     *mut *mut MaglevAssembler,
@@ -3971,6 +3953,7 @@ pub type TupleImplRegisterMoveZoneLabelRefRegister = TupleImplUsize_3<
     *mut *mut Int32ToNumber,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterSnapshotMoveZoneLabelRefI32 = TupleImplUsize_3<
     *mut *mut MaglevAssembler,
@@ -3981,6 +3964,7 @@ pub type TupleImplRegisterSnapshotMoveZoneLabelRefI32 = TupleImplUsize_3<
     *mut ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterSnapshotMoveZoneLabelRefRegister = TupleImplUsize_3<
     *mut *mut MaglevAssembler,
@@ -3991,6 +3975,7 @@ pub type TupleImplRegisterSnapshotMoveZoneLabelRefRegister = TupleImplUsize_3<
     *mut ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterSnapshotMoveRegisterZoneLabelRef = TupleImplUsize_3<
     *mut *mut MaglevAssembler,
@@ -4001,6 +3986,7 @@ pub type TupleImplRegisterSnapshotMoveRegisterZoneLabelRef = TupleImplUsize_3<
     *mut register_x64::Register,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterSnapshotMoveMigrateMapIfNeeded = TupleImplUsize_3<
     *mut *mut MaglevAssembler,
@@ -4011,6 +3997,7 @@ pub type TupleImplRegisterSnapshotMoveMigrateMapIfNeeded = TupleImplUsize_3<
     *mut *mut MigrateMapIfNeeded,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefMoveRegisterUsize = TupleImplUsize_3<
     *mut *mut MaglevAssembler,
@@ -4021,6 +4008,7 @@ pub type TupleImplZoneLabelRefMoveRegisterUsize = TupleImplUsize_3<
     *mut *mut MaybeGrowFastElements,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefMoveLoadDictionaryField = TupleImplUsize_3<
     *mut *mut MaglevAssembler,
@@ -4031,6 +4019,7 @@ pub type TupleImplZoneLabelRefMoveLoadDictionaryField = TupleImplUsize_3<
     *mut register_x64::Register,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefMoveReduceInterruptBudgetForLoop = TupleImplUsize_3<
     *mut *mut MaglevAssembler,
@@ -4041,6 +4030,7 @@ pub type TupleImplZoneLabelRefMoveReduceInterruptBudgetForLoop = TupleImplUsize_
     *mut FeedbackSlot,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplObjectConversion = TupleImplUsize_3<
     *mut MaglevAssembler,
@@ -4051,6 +4041,7 @@ pub type TupleImplObjectConversion = TupleImplUsize_3<
     ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterRegisterSnapshotZoneLabelRef = TupleImplUsize_3<
     *mut MaglevAssembler,
@@ -4061,6 +4052,7 @@ pub type TupleImplRegisterRegisterSnapshotZoneLabelRef = TupleImplUsize_3<
     ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterZoneLabelRefRegister = TupleImplUsize_3<
     *mut MaglevAssembler,
@@ -4071,10 +4063,12 @@ pub type TupleImplRegisterZoneLabelRefRegister = TupleImplUsize_3<
     *mut Int32ToNumber,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterSnapshotZoneLabelRefI32 =
     TupleImplUsize_3<*mut MaglevAssembler, RegisterSnapshot, register_x64::Register, Builtin, i32, ZoneLabelRef>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterSnapshotZoneLabelRefRegister = TupleImplUsize_3<
     *mut MaglevAssembler,
@@ -4085,6 +4079,7 @@ pub type TupleImplRegisterSnapshotZoneLabelRefRegister = TupleImplUsize_3<
     ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterSnapshotRegisterMaglevAssembler_2 = TupleImplUsize_3<
     *mut MaglevAssembler,
@@ -4095,6 +4090,7 @@ pub type TupleImplRegisterSnapshotRegisterMaglevAssembler_2 = TupleImplUsize_3<
     register_x64::Register,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterSnapshotMigrateMapIfNeeded = TupleImplUsize_3<
     *mut MaglevAssembler,
@@ -4105,6 +4101,7 @@ pub type TupleImplRegisterSnapshotMigrateMapIfNeeded = TupleImplUsize_3<
     *mut MigrateMapIfNeeded,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefRegisterRegister_4 = TupleImplUsize_3<
     *mut MaglevAssembler,
@@ -4115,6 +4112,7 @@ pub type TupleImplZoneLabelRefRegisterRegister_4 = TupleImplUsize_3<
     *mut MaybeGrowFastElements,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefLoadDictionaryField = TupleImplUsize_3<
     *mut MaglevAssembler,
@@ -4125,6 +4123,7 @@ pub type TupleImplZoneLabelRefLoadDictionaryField = TupleImplUsize_3<
     register_x64::Register,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefReduceInterruptBudgetForLoop = TupleImplUsize_3<
     *mut MaglevAssembler,
@@ -4135,6 +4134,7 @@ pub type TupleImplZoneLabelRefReduceInterruptBudgetForLoop = TupleImplUsize_3<
     FeedbackSlot,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterRegisterSnapshotTrustedPointerTag = TupleImplUsize_3<
     ZoneLabelRef,
@@ -4145,6 +4145,7 @@ pub type TupleImplRegisterRegisterSnapshotTrustedPointerTag = TupleImplUsize_3<
     TrustedPointerTag,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterRegisterSnapshotValueIsCompressed = TupleImplUsize_3<
     ZoneLabelRef,
@@ -4155,6 +4156,7 @@ pub type TupleImplRegisterRegisterSnapshotValueIsCompressed = TupleImplUsize_3<
     ValueIsCompressed,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterRegisterSnapshotValueIsCompressed_2 = TupleImplUsize_3<
     ZoneLabelRef,
@@ -4343,6 +4345,7 @@ pub type TupleImplInputMoveBytecodeArray =
 pub type TupleImplInputMoveInput =
     __tuple_impl_5<*mut Handle<NativeContext>, *mut Input, *mut Input, *mut Input, *mut Input>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterZoneLabelRefToNumberOrNumeric = __tuple_impl_5<
     ObjectConversion,
@@ -4352,6 +4355,7 @@ pub type TupleImplRegisterZoneLabelRefToNumberOrNumeric = __tuple_impl_5<
     ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterFeedbackVector = __tuple_impl_5<
     register_x64::Register,
@@ -4361,6 +4365,7 @@ pub type TupleImplRegisterFeedbackVector = __tuple_impl_5<
     Handle<FeedbackVector>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterZoneLabelRefRegisterSnapshot = __tuple_impl_5<
     register_x64::Register,
@@ -4370,6 +4375,7 @@ pub type TupleImplRegisterZoneLabelRefRegisterSnapshot = __tuple_impl_5<
     ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterInt32ToNumber = __tuple_impl_5<
     register_x64::Register,
@@ -4406,6 +4412,7 @@ pub type TupleImplLoadOpKind = __tuple_impl_5<Simd128LaneMemoryOpMode, LoadOpKin
 pub type TupleImplNameMoveInput =
     __tuple_impl_5<*mut Input, *mut Handle<Name>, *mut Input, *mut TaggedTaggedIndex, *mut Handle<FeedbackVector>>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterRefName = __tuple_impl_5<
     *mut Input,
@@ -4459,6 +4466,7 @@ pub type TupleImplInput5Input_2 = __tuple_impl_5<Input, Input, Input, TaggedTagg
 #[cfg(feature = "v8")]
 pub type TupleImplInput5Input_3 = __tuple_impl_5<Input, Input, Input, Input, TaggedTaggedIndex>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterMoveZoneLabelRefLoadContextSlot = __tuple_impl_5<
     *mut *mut MaglevAssembler,
@@ -4468,6 +4476,7 @@ pub type TupleImplRegisterMoveZoneLabelRefLoadContextSlot = __tuple_impl_5<
     *mut ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterMoveCheckedObjectToIndex = __tuple_impl_5<
     *mut *mut MaglevAssembler,
@@ -4477,6 +4486,7 @@ pub type TupleImplRegisterMoveCheckedObjectToIndex = __tuple_impl_5<
     *mut *mut CheckedObjectToIndex,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterMoveIntPtrToNumber = __tuple_impl_5<
     *mut *mut MaglevAssembler,
@@ -4486,6 +4496,7 @@ pub type TupleImplRegisterMoveIntPtrToNumber = __tuple_impl_5<
     *mut *mut IntPtrToNumber,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterMoveUint32ToNumber = __tuple_impl_5<
     *mut *mut MaglevAssembler,
@@ -4495,6 +4506,7 @@ pub type TupleImplRegisterMoveUint32ToNumber = __tuple_impl_5<
     *mut *mut Uint32ToNumber,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterMoveZoneLabelRefZoneLabelRef = __tuple_impl_5<
     *mut *mut MaglevAssembler,
@@ -4504,6 +4516,7 @@ pub type TupleImplRegisterMoveZoneLabelRefZoneLabelRef = __tuple_impl_5<
     *mut ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplXMMRegisterMove = __tuple_impl_5<
     *mut *mut MaglevAssembler,
@@ -4522,6 +4535,7 @@ pub type TupleImplRegisterSnapshotMoveUsize = __tuple_impl_5<
     *mut *mut CheckMapsWithMigration,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefMoveRegister5 = __tuple_impl_5<
     *mut *mut MaglevAssembler,
@@ -4531,6 +4545,7 @@ pub type TupleImplZoneLabelRefMoveRegister5 = __tuple_impl_5<
     *mut *mut Int32ModulusWithOverflow,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefMoveRegister5_2 = __tuple_impl_5<
     *mut *mut MaglevAssembler,
@@ -4540,6 +4555,7 @@ pub type TupleImplZoneLabelRefMoveRegister5_2 = __tuple_impl_5<
     *mut RegisterSnapshot,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefMoveCheckedInternalizedString = __tuple_impl_5<
     *mut *mut MaglevAssembler,
@@ -4558,6 +4574,7 @@ pub type TupleImplZoneLabelRefMoveFunctionEntryStackCheck = __tuple_impl_5<
     *mut i32,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterZoneLabelRefLoadContextSlot = __tuple_impl_5<
     *mut MaglevAssembler,
@@ -4567,6 +4584,7 @@ pub type TupleImplRegisterZoneLabelRefLoadContextSlot = __tuple_impl_5<
     ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterCheckedObjectToIndex = __tuple_impl_5<
     *mut MaglevAssembler,
@@ -4576,6 +4594,7 @@ pub type TupleImplRegisterCheckedObjectToIndex = __tuple_impl_5<
     *mut CheckedObjectToIndex,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterIntPtrToNumber = __tuple_impl_5<
     *mut MaglevAssembler,
@@ -4585,6 +4604,7 @@ pub type TupleImplRegisterIntPtrToNumber = __tuple_impl_5<
     *mut IntPtrToNumber,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterUint32ToNumber = __tuple_impl_5<
     *mut MaglevAssembler,
@@ -4594,10 +4614,12 @@ pub type TupleImplRegisterUint32ToNumber = __tuple_impl_5<
     *mut Uint32ToNumber,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterZoneLabelRefZoneLabelRef =
     __tuple_impl_5<*mut MaglevAssembler, register_x64::Register, register_x64::Register, ZoneLabelRef, ZoneLabelRef>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplXMMRegister =
     __tuple_impl_5<*mut MaglevAssembler, XMMRegister, register_x64::Register, ZoneLabelRef, ZoneLabelRef>;
@@ -4606,6 +4628,7 @@ pub type TupleImplXMMRegister =
 pub type TupleImplRegisterSnapshotUsize =
     __tuple_impl_5<*mut MaglevAssembler, RegisterSnapshot, ZoneLabelRef, MapCompare, *mut CheckMapsWithMigration>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefRegisterInt32ModulusWithOverflow = __tuple_impl_5<
     *mut MaglevAssembler,
@@ -4615,6 +4638,7 @@ pub type TupleImplZoneLabelRefRegisterInt32ModulusWithOverflow = __tuple_impl_5<
     *mut Int32ModulusWithOverflow,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefRegisterRegisterSnapshot = __tuple_impl_5<
     *mut MaglevAssembler,
@@ -4624,6 +4648,7 @@ pub type TupleImplZoneLabelRefRegisterRegisterSnapshot = __tuple_impl_5<
     RegisterSnapshot,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefCheckedInternalizedString = __tuple_impl_5<
     *mut MaglevAssembler,
@@ -4637,14 +4662,17 @@ pub type TupleImplZoneLabelRefCheckedInternalizedString = __tuple_impl_5<
 pub type TupleImplZoneLabelRefFunctionEntryStackCheck =
     __tuple_impl_5<*mut MaglevAssembler, ZoneLabelRef, *mut FunctionEntryStackCheck, Builtin, i32>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterZoneLabelRefI32 =
     __tuple_impl_5<RegisterSnapshot, register_x64::Register, Builtin, i32, ZoneLabelRef>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterZoneLabelRefRegister_2 =
     __tuple_impl_5<RegisterSnapshot, register_x64::Register, Builtin, register_x64::Register, ZoneLabelRef>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefRegisterRegister_5 = __tuple_impl_5<
     RegisterSnapshot,
@@ -4654,6 +4682,7 @@ pub type TupleImplZoneLabelRefRegisterRegister_5 = __tuple_impl_5<
     register_x64::Register,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplZoneLabelRefRegisterMigrateMapIfNeeded = __tuple_impl_5<
     RegisterSnapshot,
@@ -4663,6 +4692,7 @@ pub type TupleImplZoneLabelRefRegisterMigrateMapIfNeeded = __tuple_impl_5<
     *mut MigrateMapIfNeeded,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplRegisterMaybeGrowFastElements = __tuple_impl_5<
     ZoneLabelRef,
@@ -4672,6 +4702,7 @@ pub type TupleImplRegisterMaybeGrowFastElements = __tuple_impl_5<
     *mut MaybeGrowFastElements,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplLoadDictionaryField = __tuple_impl_5<
     ZoneLabelRef,
@@ -4681,6 +4712,7 @@ pub type TupleImplLoadDictionaryField = __tuple_impl_5<
     register_x64::Register,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplReduceInterruptBudgetForLoop = __tuple_impl_5<
     ZoneLabelRef,
@@ -4807,7 +4839,6 @@ pub type TupleImplUsizeFormattedStringPartUsizeMove_4 = TupleImplUsize_2<
     *mut FormattedStringPart<usize>,
 >;
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplBoolArrayType = TupleImplUsize_2<*const ArrayType, bool, optional<u8>, SharedFlag>;
 
@@ -4830,7 +4861,7 @@ impl<_Tp0: Copy> TupleImplUsize_2<_Tp0, _Tp0, _Tp0, _Tp0> {
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_leaf::<3, _Tp0>::destroy(&raw mut (*this).base___tuple_leaf___);
         __tuple_leaf::<2, _Tp0>::destroy(&raw mut (*this).base___tuple_leaf__);
@@ -4859,10 +4890,10 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy> TupleImplUsize_2<_Tp0, _Tp1
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp3: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp1: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp3: Dtor<(), (), (), 0, 0, 0>,
+        _Tp2: Dtor<(), (), (), 0, 0, 0>,
+        _Tp1: Dtor<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_leaf::<3, _Tp3>::destroy(&raw mut (*this).base___tuple_leaf___);
         __tuple_leaf::<2, _Tp2>::destroy(&raw mut (*this).base___tuple_leaf__);
@@ -4895,10 +4926,10 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy> TupleImplUsize_2<_Tp0, _Tp1
         __args_4: _Tp3,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, _Tp2>::with_t(__args_3),
-            base___tuple_leaf___: __tuple_leaf::<3, _Tp3>::with_t(__args_4),
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
+            base___tuple_leaf___: __tuple_leaf::with_value(__args_4),
         }
     }
 }
@@ -4972,40 +5003,8 @@ impl<T: Copy>
         >: functional::Destroy,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
     {
-        __tuple_leaf::<
-            3,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                ArbitraryImpl<T>,
-                vector<T, allocator<T>>,
-                ContainerDictionary<vector<T, allocator<T>>>,
-                optional_2<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_move_base<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                    >,
-                >,
-            >,
-        >::destroy(&raw mut (*this).base___tuple_leaf___);
-        __tuple_leaf::<
-            2,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    InRangeImpl<i8>,
-                    T,
-                    crate::test_::unittests::copies::lib::tuple::TupleI8,
-                    TupleInRangeImpl<InRangeImpl<i8>>,
-                    vector<T, allocator<T>>,
-                >,
-                list<
-                    crate::test_::unittests::copies::lib::tuple::TupleI8,
-                    allocator<crate::test_::unittests::copies::lib::tuple::TupleI8>,
-                >,
-            >,
-        >::destroy(&raw mut (*this).base___tuple_leaf__);
+        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf___);
+        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf__);
         __tuple_leaf::<
             1,
             SequenceContainerOfImpl<
@@ -5083,7 +5082,7 @@ impl<T: Copy>
                 vector<T, allocator<T>>,
             >,
             list<TupleI8Variant, allocator<TupleI8Variant>>,
-        >: memory_pool::ConstructMove<
+        >: Ctor<
                 *mut SequenceContainerOfImpl<
                     vector<T, allocator<T>>,
                     MapImpl<
@@ -5122,7 +5121,7 @@ impl<T: Copy>
                 crate::test_::unittests::copies::lib::tuple::TupleI8,
                 allocator<crate::test_::unittests::copies::lib::tuple::TupleI8>,
             >,
-        >: memory_pool::ConstructMove<
+        >: Ctor<
                 *mut SequenceContainerOfImpl<
                     vector<T, allocator<T>>,
                     MapImpl<
@@ -5162,7 +5161,7 @@ impl<T: Copy>
                     __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
                 >,
             >,
-        >: memory_pool::ConstructMove<
+        >: Ctor<
                 *mut SequenceContainerOfImpl<
                     vector<T, allocator<T>>,
                     ArbitraryImpl<T>,
@@ -5195,7 +5194,7 @@ impl<T: Copy>
             ),
         >: functional::NewMove,
     {
-        __tuple_leaf::<0, ElementOfImpl<vector<T, allocator<T>>>>::construct_with_t_2(
+        __tuple_leaf::construct_with_move_2(
             this as *mut __tuple_leaf<0, ElementOfImpl<vector<T, allocator<T>>>>,
             __args,
         );
@@ -5213,7 +5212,7 @@ impl<T: Copy>
                 >,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
             >,
-        >::construct_with_t(
+        >::construct_with_move(
             rt::base_after::<__tuple_leaf<0, ElementOfImpl<vector<T, allocator<T>>>>, _, _>(this),
             __args_2,
         );
@@ -5234,7 +5233,7 @@ impl<T: Copy>
                     allocator<crate::test_::unittests::copies::lib::tuple::TupleI8>,
                 >,
             >,
-        >::construct_with_t(&raw mut (*this).base___tuple_leaf__, __args_3);
+        >::construct_with_move(&raw mut (*this).base___tuple_leaf__, __args_3);
         __tuple_leaf::<
             3,
             SequenceContainerOfImpl<
@@ -5250,7 +5249,212 @@ impl<T: Copy>
                     >,
                 >,
             >,
-        >::construct_with_t(&raw mut (*this).base___tuple_leaf___, __args_4);
+        >::construct_with_move(&raw mut (*this).base___tuple_leaf___, __args_4);
+    }
+
+    #[inline]
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
+    where
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+        VectorConstructTransaction<
+            vector<T, allocator<T>>,
+            allocator<vector<T, allocator<T>>>,
+            vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
+        >: rt::Destroy,
+        __policy_func<
+            unsafe fn(
+                *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
+                *const __policy_storage,
+            ),
+        >: functional::NewCopy,
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                OneOfImplI8,
+                T,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8Variant, allocator<TupleI8Variant>>,
+        >: Ctor<
+                *const SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    MapImpl<
+                        ArbitraryBytesClosure<T>,
+                        OneOfImplI8,
+                        T,
+                        TupleI8Variant,
+                        TupleOneOfImpl<OneOfImplI8>,
+                        vector<T, allocator<T>>,
+                    >,
+                    list<TupleI8Variant, allocator<TupleI8Variant>>,
+                >,
+                0,
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+            >,
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                crate::test_::unittests::copies::lib::tuple::TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >,
+            list<
+                crate::test_::unittests::copies::lib::tuple::TupleI8,
+                allocator<crate::test_::unittests::copies::lib::tuple::TupleI8>,
+            >,
+        >: Ctor<
+                *const SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    MapImpl<
+                        ArbitraryBytesClosure<T>,
+                        InRangeImpl<i8>,
+                        T,
+                        crate::test_::unittests::copies::lib::tuple::TupleI8,
+                        TupleInRangeImpl<InRangeImpl<i8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    list<
+                        crate::test_::unittests::copies::lib::tuple::TupleI8,
+                        allocator<crate::test_::unittests::copies::lib::tuple::TupleI8>,
+                    >,
+                >,
+                0,
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+            >,
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            ArbitraryImpl<T>,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
+            optional_2<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
+            >,
+        >: Ctor<
+                *const SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    ArbitraryImpl<T>,
+                    vector<T, allocator<T>>,
+                    ContainerDictionary<vector<T, allocator<T>>>,
+                    optional_2<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_move_base<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                        >,
+                    >,
+                >,
+                0,
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+            >,
+    {
+        *(this as *mut __tuple_leaf<0, ElementOfImpl<vector<T, allocator<T>>>>) =
+            __tuple_leaf::<0, ElementOfImpl<vector<T, allocator<T>>>>::new_copy_2(
+                other as *const __tuple_leaf<0, ElementOfImpl<vector<T, allocator<T>>>>,
+            );
+        __tuple_leaf::<
+            1,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    OneOfImplI8,
+                    T,
+                    TupleI8Variant,
+                    TupleOneOfImpl<OneOfImplI8>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+            >,
+        >::construct_copy(
+            rt::base_after::<__tuple_leaf<0, ElementOfImpl<vector<T, allocator<T>>>>, _, _>(this),
+            (other as *const u8).add(size_of::<__tuple_leaf<0, ElementOfImpl<vector<T, allocator<T>>>>>())
+                as *const __tuple_leaf<
+                    1,
+                    SequenceContainerOfImpl<
+                        vector<T, allocator<T>>,
+                        MapImpl<
+                            ArbitraryBytesClosure<T>,
+                            OneOfImplI8,
+                            T,
+                            TupleI8Variant,
+                            TupleOneOfImpl<OneOfImplI8>,
+                            vector<T, allocator<T>>,
+                        >,
+                        list<TupleI8Variant, allocator<TupleI8Variant>>,
+                    >,
+                >,
+        );
+        __tuple_leaf::<
+            2,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    InRangeImpl<i8>,
+                    T,
+                    crate::test_::unittests::copies::lib::tuple::TupleI8,
+                    TupleInRangeImpl<InRangeImpl<i8>>,
+                    vector<T, allocator<T>>,
+                >,
+                list<
+                    crate::test_::unittests::copies::lib::tuple::TupleI8,
+                    allocator<crate::test_::unittests::copies::lib::tuple::TupleI8>,
+                >,
+            >,
+        >::construct_copy(&raw mut (*this).base___tuple_leaf__, &raw const (*other).base___tuple_leaf__);
+        __tuple_leaf::<
+            3,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                ArbitraryImpl<T>,
+                vector<T, allocator<T>>,
+                ContainerDictionary<vector<T, allocator<T>>>,
+                optional_2<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_move_base<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                    >,
+                >,
+            >,
+        >::construct_copy(&raw mut (*this).base___tuple_leaf___, &raw const (*other).base___tuple_leaf___);
     }
 
     #[inline]
@@ -5267,7 +5471,7 @@ impl<T: Copy>
                 vector<T, allocator<T>>,
             >,
             list<TupleI8Variant, allocator<TupleI8Variant>>,
-        >: memory_pool::ConstructMove<
+        >: Ctor<
                 *mut SequenceContainerOfImpl<
                     vector<T, allocator<T>>,
                     MapImpl<
@@ -5306,7 +5510,7 @@ impl<T: Copy>
                 crate::test_::unittests::copies::lib::tuple::TupleI8,
                 allocator<crate::test_::unittests::copies::lib::tuple::TupleI8>,
             >,
-        >: memory_pool::ConstructMove<
+        >: Ctor<
                 *mut SequenceContainerOfImpl<
                     vector<T, allocator<T>>,
                     MapImpl<
@@ -5346,7 +5550,7 @@ impl<T: Copy>
                     __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
                 >,
             >,
-        >: memory_pool::ConstructMove<
+        >: Ctor<
                 *mut SequenceContainerOfImpl<
                     vector<T, allocator<T>>,
                     ArbitraryImpl<T>,
@@ -5380,9 +5584,7 @@ impl<T: Copy>
         >: functional::NewMove,
     {
         *(this as *mut __tuple_leaf<0, ElementOfImpl<vector<T, allocator<T>>>>) =
-            __tuple_leaf::<0, ElementOfImpl<vector<T, allocator<T>>>>::new_move(
-                other as *mut __tuple_leaf<0, ElementOfImpl<vector<T, allocator<T>>>>,
-            );
+            __tuple_leaf::new_move(other as *mut __tuple_leaf<0, ElementOfImpl<vector<T, allocator<T>>>>);
         __tuple_leaf::<
             1,
             SequenceContainerOfImpl<
@@ -5474,7 +5676,7 @@ impl<_Tp0: Copy, _Tp2: Copy> TupleImplUsize_2<_Tp0, _Tp0, _Tp2, _Tp2> {
     #[inline]
     pub unsafe fn destroy_4(this: *mut Self)
     where
-        _Tp2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp2: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_leaf::<3, _Tp2>::destroy(&raw mut (*this).base___tuple_leaf___);
         __tuple_leaf::<2, _Tp2>::destroy(&raw mut (*this).base___tuple_leaf__);
@@ -5493,7 +5695,7 @@ impl<_Tp0: Copy, _Tp2: Copy, _Tp3: Copy> TupleImplUsize_2<_Tp0, _Tp0, _Tp2, _Tp3
     #[inline]
     pub unsafe fn destroy_5(this: *mut Self)
     where
-        _Tp2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp2: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_leaf::<2, _Tp2>::destroy(&raw mut (*this).base___tuple_leaf__);
     }
@@ -5619,6 +5821,7 @@ pub type TupleImplInputMoveUsizeNativeContext =
 pub type TupleImplInputSharedFunctionInfo =
     TupleImplUsize_2<Handle<SharedFunctionInfo>, Input, i32, Handle<FeedbackVector>>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleImplNameRegister =
     TupleImplUsize_2<register_x64::Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>;
@@ -5671,7 +5874,7 @@ pub type TupleImplWasmOpcodeFuzzBinopOp =
 pub struct __tuple_impl_3_2<_Tp0, _Tp1> {
     pub base___tuple_leaf: __tuple_leaf<1, _Tp1>,
     pub base___tuple_leaf_: __tuple_leaf<2, _Tp1>,
-    pub _of: std::marker::PhantomData<_Tp0>,
+    pub _of: PhantomData<_Tp0>,
 }
 
 #[repr(C)]
@@ -5692,8 +5895,8 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> __tuple_impl_3<_Tp0, _Tp1, _Tp2> {
     #[inline]
     pub unsafe fn destroy_3(this: *mut Self)
     where
-        _Tp2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp1: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp2: Dtor<(), (), (), 0, 0, 0>,
+        _Tp1: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_leaf::<2, _Tp2>::destroy(&raw mut (*this).base___tuple_leaf__);
         __tuple_leaf::<1, _Tp1>::destroy(&raw mut (*this).base___tuple_leaf_);
@@ -5702,9 +5905,9 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> __tuple_impl_3<_Tp0, _Tp1, _Tp2> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp1: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp2: Dtor<(), (), (), 0, 0, 0>,
+        _Tp1: Dtor<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_leaf::<2, _Tp2>::destroy(&raw mut (*this).base___tuple_leaf__);
         __tuple_leaf::<1, _Tp1>::destroy(rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(this));
@@ -5714,20 +5917,19 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> __tuple_impl_3<_Tp0, _Tp1, _Tp2> {
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
-        _Tp2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp1: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp2: Dtor<(), (), (), 0, 0, 0>,
+        _Tp1: Dtor<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_leaf::<2, _Tp2>::destroy(&raw mut (*this).base___tuple_leaf__);
         __tuple_leaf::<1, _Tp1>::destroy(&raw mut (*this).base___tuple_leaf_);
         __tuple_leaf::<0, _Tp0>::destroy(this as *mut __tuple_leaf<0, _Tp0>);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy_6(this: *mut Self)
     where
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_leaf::<0, _Tp0>::destroy(this as *mut __tuple_leaf<0, _Tp0>);
     }
@@ -5749,9 +5951,9 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> __tuple_impl_3<_Tp0, _Tp1, _Tp2> {
     #[inline]
     pub unsafe fn with___forward_args(p1: __forward_args, __args: _Tp0, __args_2: _Tp1, __args_3: _Tp2) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, _Tp2>::with_t(__args_3),
+            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
         }
     }
 
@@ -5763,21 +5965,21 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> __tuple_impl_3<_Tp0, _Tp1, _Tp2> {
         __args_2: *mut _Tp1,
         __args_3: *mut _Tp2,
     ) where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
-        _Tp1: memory_pool::ConstructMove<*mut _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
-        _Tp2: memory_pool::ConstructMove<*mut _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp1: Ctor<*mut _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp2: Ctor<*mut _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        __tuple_leaf::<0, _Tp0>::construct_with_t(this as *mut __tuple_leaf<0, _Tp0>, __args);
-        __tuple_leaf::<1, _Tp1>::construct_with_t(rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(this), __args_2);
-        __tuple_leaf::<2, _Tp2>::construct_with_t(&raw mut (*this).base___tuple_leaf__, __args_3);
+        __tuple_leaf::<0, _Tp0>::construct_with_move(this as *mut __tuple_leaf<0, _Tp0>, __args);
+        __tuple_leaf::<1, _Tp1>::construct_with_move(rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(this), __args_2);
+        __tuple_leaf::<2, _Tp2>::construct_with_move(&raw mut (*this).base___tuple_leaf__, __args_3);
     }
 
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
-        _Tp0: memory_pool::ConstructMove<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
-        _Tp1: memory_pool::ConstructMove<*const _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
-        _Tp2: memory_pool::ConstructMove<*const _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp1: Ctor<*const _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp2: Ctor<*const _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_leaf::<0, _Tp0>::construct_copy(
             this as *mut __tuple_leaf<0, _Tp0>,
@@ -5808,9 +6010,9 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> __tuple_impl_3<_Tp0, _Tp1, _Tp2> {
     }
 
     #[inline]
-    pub unsafe fn construct_copy_3(this: *mut Self, other: *const Self)
+    pub unsafe fn construct_copy_4(this: *mut Self, other: *const Self)
     where
-        _Tp0: memory_pool::ConstructMove<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
         _Tp1: NewWithZone<*const _Tp1, (), false, (), (), false>,
         _Tp2: NewWithZone<*const _Tp2, (), false, (), (), false>,
     {
@@ -5827,9 +6029,9 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> __tuple_impl_3<_Tp0, _Tp1, _Tp2> {
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
-        _Tp1: memory_pool::ConstructMove<*mut _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
-        _Tp2: memory_pool::ConstructMove<*mut _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp1: Ctor<*mut _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp2: Ctor<*mut _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_leaf::<0, _Tp0>::construct_move(
             this as *mut __tuple_leaf<0, _Tp0>,
@@ -5848,7 +6050,7 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> __tuple_impl_3<_Tp0, _Tp1, _Tp2> {
     #[inline]
     pub unsafe fn construct_move_4(this: *mut Self, other: *mut Self)
     where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
         _Tp1: NewWithZone<*mut _Tp1, (), false, (), (), false>,
         _Tp2: NewWithZone<*mut _Tp2, (), false, (), (), false>,
     {
@@ -6016,13 +6218,13 @@ pub type TupleImplFlagsDomainU8 =
 impl<T: Copy> __tuple_impl_3<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>> {
     #[inline]
     pub unsafe fn destroy_4(this: *mut Self) {
-        __tuple_leaf::<2, Domain<vector<T, allocator<T>>>>::destroy(&raw mut (*this).base___tuple_leaf__);
+        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf__);
         __tuple_leaf::<1, Domain<Flags<i32, i32, i32>>>::destroy_2(rt::base_after::<
             __tuple_leaf<0, InGrammarImpl>,
             _,
             _,
         >(this));
-        __tuple_leaf::<0, InGrammarImpl>::destroy(this as *mut __tuple_leaf<0, InGrammarImpl>);
+        __tuple_leaf::destroy(this as *mut __tuple_leaf<0, InGrammarImpl>);
     }
 
     #[inline]
@@ -6038,13 +6240,12 @@ impl<T: Copy> __tuple_impl_3<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain
             default_delete<TypedDomainConcept<vector<T, allocator<T>>>>,
         >: rt::Destroy,
     {
-        *(this as *mut __tuple_leaf<0, InGrammarImpl>) =
-            __tuple_leaf::<0, InGrammarImpl>::with_t_2::<*mut InGrammarImpl>(__args);
-        __tuple_leaf::<1, Domain<Flags<i32, i32, i32>>>::construct_with_t_domain(
+        *(this as *mut __tuple_leaf<0, InGrammarImpl>) = __tuple_leaf::with_value_2(__args);
+        __tuple_leaf::<1, Domain<Flags<i32, i32, i32>>>::construct_with_move_domain(
             rt::base_after::<__tuple_leaf<0, InGrammarImpl>, _, _>(this),
             __args_2,
         );
-        __tuple_leaf::<2, Domain<vector<T, allocator<T>>>>::construct_with_t_domain(
+        __tuple_leaf::<2, Domain<vector<T, allocator<T>>>>::construct_with_move_domain(
             &raw mut (*this).base___tuple_leaf__,
             __args_3,
         );
@@ -6069,7 +6270,7 @@ impl<_Tp0: Copy, _Tp2: Copy> __tuple_impl_3<_Tp0, _Tp0, _Tp2> {
     #[inline]
     pub unsafe fn destroy_5(this: *mut Self)
     where
-        _Tp2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp2: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_leaf::<2, _Tp2>::destroy(&raw mut (*this).base___tuple_leaf__);
     }
@@ -6083,18 +6284,35 @@ impl<_Tp0: Copy, _Tp2: Copy> __tuple_impl_3<_Tp0, _Tp0, _Tp2> {
         __args_3: *mut _Tp2,
     ) where
         _Tp0: NewWithZone<*mut _Tp0, (), false, (), (), false>,
-        _Tp2: memory_pool::ConstructMove<*mut _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp2: Ctor<*mut _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        __tuple_leaf::<0, _Tp0>::construct_with_t_2(this as *mut __tuple_leaf<0, _Tp0>, __args);
-        __tuple_leaf::<1, _Tp0>::construct_with_t_2(rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(this), __args_2);
-        __tuple_leaf::<2, _Tp2>::construct_with_t(&raw mut (*this).base___tuple_leaf__, __args_3);
+        __tuple_leaf::<0, _Tp0>::construct_with_move_2(this as *mut __tuple_leaf<0, _Tp0>, __args);
+        __tuple_leaf::<1, _Tp0>::construct_with_move_2(rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(this), __args_2);
+        __tuple_leaf::<2, _Tp2>::construct_with_move(&raw mut (*this).base___tuple_leaf__, __args_3);
+    }
+
+    #[inline]
+    pub unsafe fn construct_copy_3(this: *mut Self, other: *const Self)
+    where
+        _Tp0: NewWithZone<*const _Tp0, (), false, (), (), false>,
+        _Tp2: Ctor<*const _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
+    {
+        *(this as *mut __tuple_leaf<0, _Tp0>) =
+            __tuple_leaf::<0, _Tp0>::new_copy::<()>(other as *const __tuple_leaf<0, _Tp0>);
+        *rt::base_after::<__tuple_leaf<0, _Tp0>, _, __tuple_leaf<1, _Tp0>>(this) = __tuple_leaf::<1, _Tp0>::new_copy::<()>(
+            (other as *const u8).add(size_of::<__tuple_leaf<0, _Tp0>>()) as *const __tuple_leaf<1, _Tp0>,
+        );
+        __tuple_leaf::<2, _Tp2>::construct_copy(
+            &raw mut (*this).base___tuple_leaf__,
+            &raw const (*other).base___tuple_leaf__,
+        );
     }
 
     #[inline]
     pub unsafe fn construct_move_3(this: *mut Self, other: *mut Self)
     where
         _Tp0: NewWithZone<*mut _Tp0, (), false, (), (), false>,
-        _Tp2: memory_pool::ConstructMove<*mut _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp2: Ctor<*mut _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         *(this as *mut __tuple_leaf<0, _Tp0>) = __tuple_leaf::<0, _Tp0>::new_move(other as *mut __tuple_leaf<0, _Tp0>);
         *rt::base_after::<__tuple_leaf<0, _Tp0>, _, __tuple_leaf<1, _Tp0>>(this) =
@@ -6114,7 +6332,7 @@ pub type TupleImplNodePersistentMapI32 =
 #[derive(Clone, Copy)]
 pub struct TupleImplBytecodeOperandNamesOperand_2<_Tp0, _Tp1, _Tp2> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(_Tp0, _Tp1, _Tp2)>,
+    pub _of: PhantomData<(_Tp0, _Tp1, _Tp2)>,
 }
 
 #[cfg(feature = "v8")]
@@ -6217,8 +6435,8 @@ pub type TupleImplFlagsFlagsU8 = __tuple_impl_3<string, Flags<i32, i32, i32>, ve
 impl<T: Copy> __tuple_impl_3<string, Flags<i32, i32, i32>, vector<T, allocator<T>>> {
     #[inline]
     pub unsafe fn destroy_4(this: *mut Self) {
-        __tuple_leaf::<2, vector<T, allocator<T>>>::destroy(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<0, string>::destroy(this as *mut __tuple_leaf<0, string>);
+        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf__);
+        __tuple_leaf::destroy(this as *mut __tuple_leaf<0, string>);
     }
 
     #[inline]
@@ -6229,22 +6447,18 @@ impl<T: Copy> __tuple_impl_3<string, Flags<i32, i32, i32>, vector<T, allocator<T
         __args_3: *mut vector<T, allocator<T>>,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, string>::with_t_2::<*mut string>(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, Flags<i32, i32, i32>>::with_t(*__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, vector<T, allocator<T>>>::with_t_2::<*mut vector<T, allocator<T>>>(
-                __args_3,
-            ),
+            base___tuple_leaf: __tuple_leaf::with_value_2(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(*__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value_2(__args_3),
         }
     }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, string>::new_move(other as *mut __tuple_leaf<0, string>),
+            base___tuple_leaf: __tuple_leaf::new_move(other as *mut __tuple_leaf<0, string>),
             base___tuple_leaf_: (*other).base___tuple_leaf_,
-            base___tuple_leaf__: __tuple_leaf::<2, vector<T, allocator<T>>>::new_move(
-                &raw mut (*other).base___tuple_leaf__,
-            ),
+            base___tuple_leaf__: __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf__),
         }
     }
 }
@@ -6270,7 +6484,7 @@ pub type TupleImplF64 = __tuple_impl_3<unique_ptr<Task, default_delete<Task>>, f
 
 #[cfg(feature = "unittests")]
 pub type TupleImplElementOfImplCorpusType3 = __tuple_impl_3<
-    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
     ElementOfImplCorpusType,
     ElementOfImplCorpusType,
 >;
@@ -6279,7 +6493,7 @@ pub type TupleImplElementOfImplCorpusType3 = __tuple_impl_3<
 pub type TupleImplBoolElementOfImplCorpusType = __tuple_impl_3<
     VariantElementOfImplCorpusType,
     bool,
-    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -6785,8 +6999,8 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp1: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp1: Dtor<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_leaf::<1, _Tp1>::destroy(rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(this));
         __tuple_leaf::<0, _Tp0>::destroy(this as *mut __tuple_leaf<0, _Tp0>);
@@ -6795,8 +7009,8 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
-        _Tp1: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp1: Dtor<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_leaf::<1, _Tp1>::destroy(&raw mut (*this).base___tuple_leaf_);
         __tuple_leaf::<0, _Tp0>::destroy(this as *mut __tuple_leaf<0, _Tp0>);
@@ -6805,7 +7019,7 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
     #[inline]
     pub unsafe fn destroy_5(this: *mut Self)
     where
-        _Tp1: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp1: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_leaf::<1, _Tp1>::destroy(&raw mut (*this).base___tuple_leaf_);
     }
@@ -6813,7 +7027,7 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
     #[inline]
     pub unsafe fn destroy_4(this: *mut Self)
     where
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_leaf::<0, _Tp0>::destroy(this as *mut __tuple_leaf<0, _Tp0>);
     }
@@ -6833,16 +7047,16 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
     #[inline]
     pub unsafe fn with___forward_args(p1: __forward_args, __args: _Tp0, __args_2: _Tp1) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t(__args_2),
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
         }
     }
 
     #[inline]
     pub unsafe fn with___forward_args_3(p1: __forward_args, __args: _Tp0, __args_2: *const _Tp1) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t_6(__args_2),
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value_6(__args_2),
         }
     }
 
@@ -6853,11 +7067,11 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
         __args: *mut _Tp0,
         __args_2: *mut _Tp1,
     ) where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
-        _Tp1: memory_pool::ConstructMove<*mut _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp1: Ctor<*mut _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        __tuple_leaf::<0, _Tp0>::construct_with_t(this as *mut __tuple_leaf<0, _Tp0>, __args);
-        __tuple_leaf::<1, _Tp1>::construct_with_t(rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(this), __args_2);
+        __tuple_leaf::<0, _Tp0>::construct_with_move(this as *mut __tuple_leaf<0, _Tp0>, __args);
+        __tuple_leaf::<1, _Tp1>::construct_with_move(rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(this), __args_2);
     }
 
     #[inline]
@@ -6870,8 +7084,8 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
         _Tp0: NewWithZone<*mut _Tp0, (), false, (), (), false>,
         _Tp1: NewWithZone<*mut _Tp1, (), false, (), (), false>,
     {
-        __tuple_leaf::<0, _Tp0>::construct_with_t_2(this as *mut __tuple_leaf<0, _Tp0>, __args);
-        __tuple_leaf::<1, _Tp1>::construct_with_t_2(rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(this), __args_2);
+        __tuple_leaf::<0, _Tp0>::construct_with_move_2(this as *mut __tuple_leaf<0, _Tp0>, __args);
+        __tuple_leaf::<1, _Tp1>::construct_with_move_2(rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(this), __args_2);
     }
 
     #[inline]
@@ -6881,8 +7095,8 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
         _Tp1: NewWithZone<U, (), false, (), (), false>,
     {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t_2::<T>(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t_2::<U>(__args_2),
+            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_value_2::<T>(__args),
+            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_value_2::<U>(__args_2),
         }
     }
 
@@ -6892,8 +7106,8 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
         _Tp1: NewWithZone<T, (), false, (), (), false>,
     {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t_2::<T>(__args_2),
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_value_2::<T>(__args_2),
         }
     }
 
@@ -6904,10 +7118,10 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
         __args: *mut _Tp0,
         __args_2: *mut _Tp1,
     ) where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        __tuple_leaf::<0, _Tp0>::construct_with_t(this as *mut __tuple_leaf<0, _Tp0>, __args);
-        (*this).base___tuple_leaf_ = __tuple_leaf::<1, _Tp1>::with_t(*__args_2);
+        __tuple_leaf::<0, _Tp0>::construct_with_move(this as *mut __tuple_leaf<0, _Tp0>, __args);
+        (*this).base___tuple_leaf_ = __tuple_leaf::with_value(*__args_2);
     }
 
     #[inline]
@@ -6916,8 +7130,8 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
         _Tp0: NewWithZone<T, (), false, (), (), false>,
     {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t_2::<T>(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t(*__args_2),
+            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_value_2::<T>(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(*__args_2),
         }
     }
 
@@ -6927,8 +7141,8 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
         _Tp0: NewWithZone<*mut _Tp0, (), false, (), (), false>,
     {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t_2::<*mut _Tp0>(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t(__args_2),
+            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_value_2::<*mut _Tp0>(__args),
+            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_value(__args_2),
         }
     }
 
@@ -6938,17 +7152,17 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
             base___tuple_leaf: rt::room::<__tuple_leaf<0, _Tp0>>(),
             base___tuple_leaf_: rt::room::<__tuple_leaf<1, _Tp1>>(),
         };
-        __tuple_leaf::<0, _Tp0>::construct_with_t_3(&raw mut this as *mut __tuple_leaf<0, _Tp0>, __args);
+        __tuple_leaf::construct_with_move_3(&raw mut this as *mut __tuple_leaf<0, _Tp0>, __args);
         *rt::base_after::<__tuple_leaf<0, _Tp0>, _, __tuple_leaf<1, _Tp1>>(&raw mut this) =
-            __tuple_leaf::<1, _Tp1>::with_t(__args_2);
+            __tuple_leaf::<1, _Tp1>::with_value(__args_2);
         this
     }
 
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
-        _Tp0: memory_pool::ConstructMove<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
-        _Tp1: memory_pool::ConstructMove<*const _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp1: Ctor<*const _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_leaf::<0, _Tp0>::construct_copy(
             this as *mut __tuple_leaf<0, _Tp0>,
@@ -6956,6 +7170,19 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
         );
         __tuple_leaf::<1, _Tp1>::construct_copy(
             rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(this),
+            (other as *const u8).add(size_of::<__tuple_leaf<0, _Tp0>>()) as *const __tuple_leaf<1, _Tp1>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn construct_copy_2(this: *mut Self, other: *const Self)
+    where
+        _Tp0: NewWithZone<*const _Tp0, (), false, (), (), false>,
+        _Tp1: NewWithZone<*const _Tp1, (), false, (), (), false>,
+    {
+        *(this as *mut __tuple_leaf<0, _Tp0>) =
+            __tuple_leaf::<0, _Tp0>::new_copy::<()>(other as *const __tuple_leaf<0, _Tp0>);
+        *rt::base_after::<__tuple_leaf<0, _Tp0>, _, __tuple_leaf<1, _Tp1>>(this) = __tuple_leaf::<1, _Tp1>::new_copy::<()>(
             (other as *const u8).add(size_of::<__tuple_leaf<0, _Tp0>>()) as *const __tuple_leaf<1, _Tp1>,
         );
     }
@@ -6973,10 +7200,10 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
     }
 
     #[inline]
-    pub unsafe fn construct_copy_3(this: *mut Self, other: *const Self)
+    pub unsafe fn construct_copy_4(this: *mut Self, other: *const Self)
     where
         _Tp0: NewWithZone<*const _Tp0, (), false, (), (), false>,
-        _Tp1: memory_pool::ConstructMove<*const _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp1: Ctor<*const _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         *(this as *mut __tuple_leaf<0, _Tp0>) =
             __tuple_leaf::<0, _Tp0>::new_copy::<()>(other as *const __tuple_leaf<0, _Tp0>);
@@ -6989,8 +7216,8 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
-        _Tp1: memory_pool::ConstructMove<*mut _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp1: Ctor<*mut _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_leaf::<0, _Tp0>::construct_move(
             this as *mut __tuple_leaf<0, _Tp0>,
@@ -7028,7 +7255,7 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl<_Tp0, _Tp1> {
     #[inline]
     pub unsafe fn construct_move_3(this: *mut Self, other: *mut Self)
     where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
         _Tp1: NewWithZone<*mut _Tp1, (), false, (), (), false>,
     {
         __tuple_leaf::<0, _Tp0>::construct_move(
@@ -7066,7 +7293,7 @@ pub type TupleImplBlock =
 #[derive(Clone, Copy)]
 pub struct TupleImplBytecodeOperandNamesOperand<_Tp0, _Tp1> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(_Tp0, _Tp1)>,
+    pub _of: PhantomData<(_Tp0, _Tp1)>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -7195,10 +7422,8 @@ impl<_Tp1: Copy> __tuple_impl<unique_ptr<__thread_struct, default_delete<__threa
         __args_2: *mut _Tp1,
     ) -> Self {
         Self {
-            base___tuple_leaf: TupleLeafThreadStruct::with_t_2::<
-                *mut unique_ptr<__thread_struct, default_delete<__thread_struct>>,
-            >(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t_3(__args_2),
+            base___tuple_leaf: TupleLeafThreadStruct::with_value_2(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value_3(__args_2),
         }
     }
 }
@@ -7291,9 +7516,9 @@ pub type TupleImplSharedArrayBufferMatcher = __tuple_impl<Matcher<*mut Isolate>,
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __tuple_impl_6<_Tp0, _Tp1> {
+pub struct __tuple_impl_7<_Tp0, _Tp1> {
     pub base: __tuple_leaf<0, _Tp0>,
-    pub _of: std::marker::PhantomData<_Tp1>,
+    pub _of: PhantomData<_Tp1>,
 }
 
 #[cfg(feature = "unittests")]
@@ -7372,7 +7597,7 @@ impl<_Tp0: Copy> TupleImplUsize<_Tp0> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_leaf::<0, _Tp0>::destroy(this as *mut __tuple_leaf<0, _Tp0>);
     }
@@ -7387,15 +7612,15 @@ impl<_Tp0: Copy> TupleImplUsize<_Tp0> {
 
     #[inline]
     pub unsafe fn with___forward_args(p1: __forward_args, __args: _Tp0) -> Self {
-        Self { base: __tuple_leaf::<0, _Tp0>::with_t(__args) }
+        Self { base: __tuple_leaf::with_value(__args) }
     }
 
     #[inline]
     pub unsafe fn construct_with___forward_args(this: *mut Self, p1: __forward_args, __args: *mut _Tp0)
     where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        __tuple_leaf::<0, _Tp0>::construct_with_t(this as *mut __tuple_leaf<0, _Tp0>, __args);
+        __tuple_leaf::<0, _Tp0>::construct_with_move(this as *mut __tuple_leaf<0, _Tp0>, __args);
     }
 
     #[inline]
@@ -7403,7 +7628,7 @@ impl<_Tp0: Copy> TupleImplUsize<_Tp0> {
     where
         _Tp0: NewWithZone<T, (), false, (), (), false>,
     {
-        Self { base: __tuple_leaf::<0, _Tp0>::with_t_2::<T>(__args) }
+        Self { base: __tuple_leaf::<0, _Tp0>::with_value_2::<T>(__args) }
     }
 
     #[inline]
@@ -7412,18 +7637,18 @@ impl<_Tp0: Copy> TupleImplUsize<_Tp0> {
         _Tp0: NewWithZone<*mut _Tp0, (), false, (), (), false>,
     {
         let mut this = Self { base: rt::room::<__tuple_leaf<0, _Tp0>>() };
-        __tuple_leaf::<0, _Tp0>::construct_with_t_2(&raw mut this as *mut __tuple_leaf<0, _Tp0>, __args);
+        __tuple_leaf::<0, _Tp0>::construct_with_move_2(&raw mut this as *mut __tuple_leaf<0, _Tp0>, __args);
         this
     }
 
     #[inline]
     pub unsafe fn with___forward_args_4(p1: __forward_args, __args: *const _Tp0) -> Self {
-        Self { base: __tuple_leaf::<0, _Tp0>::with_t_6(__args) }
+        Self { base: __tuple_leaf::with_value_6(__args) }
     }
 
     #[inline]
     pub unsafe fn with___forward_args_move_2(p1: __forward_args, __args: *mut _Tp0) -> Self {
-        Self { base: __tuple_leaf::<0, _Tp0>::with_t_3(__args) }
+        Self { base: __tuple_leaf::with_value_3(__args) }
     }
 
     #[cfg(feature = "v8")]
@@ -7432,13 +7657,13 @@ impl<_Tp0: Copy> TupleImplUsize<_Tp0> {
     where
         _Tp0: api::New<T, U>,
     {
-        Self { base: __tuple_leaf::<0, _Tp0>::with_t_4::<T, U>(__args) }
+        Self { base: __tuple_leaf::<0, _Tp0>::with_value_4::<T, U>(__args) }
     }
 
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
-        _Tp0: memory_pool::ConstructMove<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_leaf::<0, _Tp0>::construct_copy(
             this as *mut __tuple_leaf<0, _Tp0>,
@@ -7457,7 +7682,7 @@ impl<_Tp0: Copy> TupleImplUsize<_Tp0> {
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_leaf::<0, _Tp0>::construct_move(
             this as *mut __tuple_leaf<0, _Tp0>,
@@ -7474,12 +7699,9 @@ impl<_Tp0: Copy> TupleImplUsize<_Tp0> {
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, V: Copy>
     TupleImplUsize<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>
 {
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
@@ -7489,7 +7711,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 *const __policy_storage,
             ),
         >: functional::Destroy,
-        U: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        U: Dtor<(), (), (), 0, 0, 0>,
         __list_imp<V, allocator<V>>: DeleteNode<V>,
     {
         __tuple_leaf::<0, SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>::destroy_3(
@@ -7502,14 +7724,14 @@ impl<T: Copy, U: Copy, V: Copy>
 #[derive(Clone, Copy)]
 pub struct TupleImplUsizeBytecodeOperandNamesOperand<_Tp0> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<_Tp0>,
+    pub _of: PhantomData<_Tp0>,
 }
 
 #[cfg(feature = "unittests")]
-pub type TupleImplUsizeI8 = TupleImplUsize<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+pub type TupleImplUsizeI8 = TupleImplUsize<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
-pub type TupleImplUsizeFlag = TupleImplUsize<variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+pub type TupleImplUsizeFlag = TupleImplUsize<variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
 #[cfg(feature = "v8")]
 pub type TupleImplUsizeSmi = TupleImplUsize<V<Union3<Smi, HeapNumber, Undefined>>>;
@@ -7527,34 +7749,34 @@ rt::forward!(TupleImplSourceLocationMatcherIdleTask as Destroy: destroy(this: *m
 #[cfg(feature = "unittests")]
 rt::forward!(TupleImplSourceLocationMatcherTask as Destroy: destroy(this: *mut Self) = Self::destroy_source_location);
 #[cfg(feature = "unittests")]
-rt::forward!(__tuple_impl<Matcher<*mut Isolate>, Matcher<u32>> as Destroy: destroy(this: *mut Self) = __tuple_impl::<Matcher<*mut Isolate>, Matcher<u32>>::destroy_u32);
+rt::forward!(__tuple_impl<Matcher<*mut Isolate>, Matcher<u32>> as Destroy: destroy(this: *mut Self) = Self::destroy_u32);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleImplObjectMatcher as Destroy: destroy(this: *mut Self) = Self::destroy_object);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleImplSharedArrayBufferMatcher as Destroy: destroy(this: *mut Self) = Self::destroy_shared_array_buffer);
 #[cfg(feature = "unittests")]
-rt::forward!(__tuple_impl_6<ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure> as Destroy_5: destroy(this: *mut Self) = __tuple_impl_6::<ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure>::destroy);
+rt::forward!(__tuple_impl_7<ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure> as Destroy_5: destroy(this: *mut Self) = Self::destroy);
 
 impl<_Tp0: Copy> Destroy_5 for TupleImplUsize<_Tp0>
 where
-    _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    _Tp0: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut Self) { TupleImplUsize::<_Tp0>::destroy(this) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleImplUsize<Matcher<EmbedderStackState>> as Destroy_2: destroy(this: *mut Self) = TupleImplUsize::<Matcher<EmbedderStackState>>::destroy_embedder_stack_state);
+rt::forward!(TupleImplUsize<Matcher<EmbedderStackState>> as Destroy_2: destroy(this: *mut Self) = Self::destroy_embedder_stack_state);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleImplUsize<Matcher<GCConfig>> as Destroy_2: destroy(this: *mut Self) = TupleImplUsize::<Matcher<GCConfig>>::destroy_gc_config);
+rt::forward!(TupleImplUsize<Matcher<GCConfig>> as Destroy_2: destroy(this: *mut Self) = Self::destroy_gc_config);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleImplUsize<Matcher<f64>> as Destroy_2: destroy(this: *mut Self) = TupleImplUsize::<Matcher<f64>>::destroy_f64);
+rt::forward!(TupleImplUsize<Matcher<f64>> as Destroy_2: destroy(this: *mut Self) = Self::destroy_f64);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleImplUsize<Matcher<usize>> as Destroy_2: destroy(this: *mut Self) = TupleImplUsize::<Matcher<usize>>::destroy_usize);
+rt::forward!(TupleImplUsize<Matcher<usize>> as Destroy_2: destroy(this: *mut Self) = Self::destroy_usize);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleImplUsize<Matcher<*mut Isolate>> as Destroy_2: destroy(this: *mut Self) = TupleImplUsize::<Matcher<*mut Isolate>>::destroy_isolate);
+rt::forward!(TupleImplUsize<Matcher<*mut Isolate>> as Destroy_2: destroy(this: *mut Self) = Self::destroy_isolate);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleImplUsize<Matcher<function_ref::FunctionRef<unsafe fn(usize) -> bool>>> as Destroy_2: destroy(this: *mut Self) = TupleImplUsize::<Matcher<function_ref::FunctionRef<unsafe fn(usize) -> bool>>>::destroy_fn_function_ref);
+rt::forward!(TupleImplUsize<Matcher<function_ref::FunctionRef<unsafe fn(usize) -> bool>>> as Destroy_2: destroy(this: *mut Self) = Self::destroy_fn_function_ref);
 
 #[cfg(feature = "v8")]
 impl<const N: usize>
@@ -7616,26 +7838,26 @@ impl<_Tp0: Copy, _Tp2: Copy, _Tp4: Copy> TupleImplU32<_Tp0, _Tp2, _Tp4> {
         __args_20: _Tp4,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp0>::with_t(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, _Tp2>::with_t(__args_3),
-            base___tuple_leaf___: __tuple_leaf::<3, i32>::with_t(__args_4),
-            base___tuple_leaf____: __tuple_leaf::<4, _Tp4>::with_t(__args_5),
-            base___tuple_leaf_____: __tuple_leaf::<5, _Tp0>::with_t(__args_6),
-            base___tuple_leaf______: __tuple_leaf::<6, u32>::with_t(__args_7),
-            base___tuple_leaf_______: __tuple_leaf::<7, u32>::with_t(__args_8),
-            base___tuple_leaf________: __tuple_leaf::<8, _Tp0>::with_t(__args_9),
-            base___tuple_leaf_________: __tuple_leaf::<9, i32>::with_t(__args_10),
-            base___tuple_leaf__________: __tuple_leaf::<10, _Tp0>::with_t(__args_11),
-            base___tuple_leaf___________: __tuple_leaf::<11, u32>::with_t(__args_12),
-            base___tuple_leaf____________: __tuple_leaf::<12, u32>::with_t(__args_13),
-            base___tuple_leaf_____________: __tuple_leaf::<13, _Tp4>::with_t(__args_14),
-            base___tuple_leaf______________: __tuple_leaf::<14, u32>::with_t(__args_15),
-            base___tuple_leaf_______________: __tuple_leaf::<15, u32>::with_t(__args_16),
-            base___tuple_leaf________________: __tuple_leaf::<16, _Tp4>::with_t(__args_17),
-            base___tuple_leaf_________________: __tuple_leaf::<17, u32>::with_t(__args_18),
-            base___tuple_leaf__________________: __tuple_leaf::<18, u32>::with_t(__args_19),
-            base___tuple_leaf___________________: __tuple_leaf::<19, _Tp4>::with_t(__args_20),
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
+            base___tuple_leaf___: __tuple_leaf::with_value(__args_4),
+            base___tuple_leaf____: __tuple_leaf::with_value(__args_5),
+            base___tuple_leaf_____: __tuple_leaf::with_value(__args_6),
+            base___tuple_leaf______: __tuple_leaf::with_value(__args_7),
+            base___tuple_leaf_______: __tuple_leaf::with_value(__args_8),
+            base___tuple_leaf________: __tuple_leaf::with_value(__args_9),
+            base___tuple_leaf_________: __tuple_leaf::with_value(__args_10),
+            base___tuple_leaf__________: __tuple_leaf::with_value(__args_11),
+            base___tuple_leaf___________: __tuple_leaf::with_value(__args_12),
+            base___tuple_leaf____________: __tuple_leaf::with_value(__args_13),
+            base___tuple_leaf_____________: __tuple_leaf::with_value(__args_14),
+            base___tuple_leaf______________: __tuple_leaf::with_value(__args_15),
+            base___tuple_leaf_______________: __tuple_leaf::with_value(__args_16),
+            base___tuple_leaf________________: __tuple_leaf::with_value(__args_17),
+            base___tuple_leaf_________________: __tuple_leaf::with_value(__args_18),
+            base___tuple_leaf__________________: __tuple_leaf::with_value(__args_19),
+            base___tuple_leaf___________________: __tuple_leaf::with_value(__args_20),
         }
     }
 }
@@ -7662,22 +7884,22 @@ impl<_Tp0: Copy> __tuple_impl_9<_Tp0> {
         __args_16: _Tp0,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp0>::with_t(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, _Tp0>::with_t(__args_3),
-            base___tuple_leaf___: __tuple_leaf::<3, _Tp0>::with_t(__args_4),
-            base___tuple_leaf____: __tuple_leaf::<4, _Tp0>::with_t(__args_5),
-            base___tuple_leaf_____: __tuple_leaf::<5, _Tp0>::with_t(__args_6),
-            base___tuple_leaf______: __tuple_leaf::<6, _Tp0>::with_t(__args_7),
-            base___tuple_leaf_______: __tuple_leaf::<7, _Tp0>::with_t(__args_8),
-            base___tuple_leaf________: __tuple_leaf::<8, _Tp0>::with_t(__args_9),
-            base___tuple_leaf_________: __tuple_leaf::<9, _Tp0>::with_t(__args_10),
-            base___tuple_leaf__________: __tuple_leaf::<10, _Tp0>::with_t(__args_11),
-            base___tuple_leaf___________: __tuple_leaf::<11, _Tp0>::with_t(__args_12),
-            base___tuple_leaf____________: __tuple_leaf::<12, _Tp0>::with_t(__args_13),
-            base___tuple_leaf_____________: __tuple_leaf::<13, _Tp0>::with_t(__args_14),
-            base___tuple_leaf______________: __tuple_leaf::<14, _Tp0>::with_t(__args_15),
-            base___tuple_leaf_______________: __tuple_leaf::<15, _Tp0>::with_t(__args_16),
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
+            base___tuple_leaf___: __tuple_leaf::with_value(__args_4),
+            base___tuple_leaf____: __tuple_leaf::with_value(__args_5),
+            base___tuple_leaf_____: __tuple_leaf::with_value(__args_6),
+            base___tuple_leaf______: __tuple_leaf::with_value(__args_7),
+            base___tuple_leaf_______: __tuple_leaf::with_value(__args_8),
+            base___tuple_leaf________: __tuple_leaf::with_value(__args_9),
+            base___tuple_leaf_________: __tuple_leaf::with_value(__args_10),
+            base___tuple_leaf__________: __tuple_leaf::with_value(__args_11),
+            base___tuple_leaf___________: __tuple_leaf::with_value(__args_12),
+            base___tuple_leaf____________: __tuple_leaf::with_value(__args_13),
+            base___tuple_leaf_____________: __tuple_leaf::with_value(__args_14),
+            base___tuple_leaf______________: __tuple_leaf::with_value(__args_15),
+            base___tuple_leaf_______________: __tuple_leaf::with_value(__args_16),
         }
     }
 }
@@ -7702,23 +7924,23 @@ impl<_Tp0: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp9: Copy, _Tp
         __args_12: _Tp11,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp0>::with_t(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, _Tp2>::with_t(__args_3),
-            base___tuple_leaf___: __tuple_leaf::<3, _Tp3>::with_t(__args_4),
-            base___tuple_leaf____: __tuple_leaf::<4, _Tp4>::with_t(__args_5),
-            base___tuple_leaf_____: __tuple_leaf::<5, _Tp5>::with_t(__args_6),
-            base___tuple_leaf______: __tuple_leaf::<6, _Tp5>::with_t(__args_7),
-            base___tuple_leaf_______: __tuple_leaf::<7, _Tp5>::with_t(__args_8),
-            base___tuple_leaf________: __tuple_leaf::<8, _Tp5>::with_t(__args_9),
-            base___tuple_leaf_________: __tuple_leaf::<9, _Tp9>::with_t(__args_10),
-            base___tuple_leaf__________: __tuple_leaf::<10, _Tp10>::with_t(__args_11),
-            base___tuple_leaf___________: __tuple_leaf::<11, _Tp11>::with_t(__args_12),
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
+            base___tuple_leaf___: __tuple_leaf::with_value(__args_4),
+            base___tuple_leaf____: __tuple_leaf::with_value(__args_5),
+            base___tuple_leaf_____: __tuple_leaf::with_value(__args_6),
+            base___tuple_leaf______: __tuple_leaf::with_value(__args_7),
+            base___tuple_leaf_______: __tuple_leaf::with_value(__args_8),
+            base___tuple_leaf________: __tuple_leaf::with_value(__args_9),
+            base___tuple_leaf_________: __tuple_leaf::with_value(__args_10),
+            base___tuple_leaf__________: __tuple_leaf::with_value(__args_11),
+            base___tuple_leaf___________: __tuple_leaf::with_value(__args_12),
         }
     }
 }
 
-impl<T: Copy, _Tp1: Copy, _Tp2: Copy, U: Copy, _Tp8: Copy> __tuple_impl_7<*mut T, _Tp1, _Tp2, *mut U, _Tp8> {
+impl<T: Copy, _Tp1: Copy, _Tp2: Copy, U: Copy, _Tp8: Copy> __tuple_impl_6<*mut T, _Tp1, _Tp2, *mut U, _Tp8> {
     #[inline]
     pub unsafe fn new(
         p1: __forward_args,
@@ -7734,16 +7956,16 @@ impl<T: Copy, _Tp1: Copy, _Tp2: Copy, U: Copy, _Tp8: Copy> __tuple_impl_7<*mut T
         __args_10: _Tp8,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, *mut T>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, _Tp2>::with_t(__args_3),
-            base___tuple_leaf___: __tuple_leaf::<3, _Tp2>::with_t(__args_4),
-            base___tuple_leaf____: __tuple_leaf::<4, _Tp2>::with_t(__args_5),
-            base___tuple_leaf_____: __tuple_leaf::<5, _Tp2>::with_t(__args_6),
-            base___tuple_leaf______: __tuple_leaf::<6, _Tp2>::with_t(__args_7),
-            base___tuple_leaf_______: __tuple_leaf::<7, *mut U>::with_t(__args_8),
-            base___tuple_leaf________: __tuple_leaf::<8, _Tp8>::with_t(__args_9),
-            base___tuple_leaf_________: __tuple_leaf::<9, _Tp8>::with_t(__args_10),
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
+            base___tuple_leaf___: __tuple_leaf::with_value(__args_4),
+            base___tuple_leaf____: __tuple_leaf::with_value(__args_5),
+            base___tuple_leaf_____: __tuple_leaf::with_value(__args_6),
+            base___tuple_leaf______: __tuple_leaf::with_value(__args_7),
+            base___tuple_leaf_______: __tuple_leaf::with_value(__args_8),
+            base___tuple_leaf________: __tuple_leaf::with_value(__args_9),
+            base___tuple_leaf_________: __tuple_leaf::with_value(__args_10),
         }
     }
 }
@@ -7765,15 +7987,15 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy, _Tp7: Copy, _Tp
         __args_9: _Tp8,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, _Tp1>::with_t(__args_3),
-            base___tuple_leaf___: __tuple_leaf::<3, _Tp1>::with_t(__args_4),
-            base___tuple_leaf____: __tuple_leaf::<4, _Tp4>::with_t(__args_5),
-            base___tuple_leaf_____: __tuple_leaf::<5, _Tp5>::with_t(__args_6),
-            base___tuple_leaf______: __tuple_leaf::<6, _Tp6>::with_t(__args_7),
-            base___tuple_leaf_______: __tuple_leaf::<7, _Tp7>::with_t(__args_8),
-            base___tuple_leaf________: __tuple_leaf::<8, _Tp8>::with_t(__args_9),
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
+            base___tuple_leaf___: __tuple_leaf::with_value(__args_4),
+            base___tuple_leaf____: __tuple_leaf::with_value(__args_5),
+            base___tuple_leaf_____: __tuple_leaf::with_value(__args_6),
+            base___tuple_leaf______: __tuple_leaf::with_value(__args_7),
+            base___tuple_leaf_______: __tuple_leaf::with_value(__args_8),
+            base___tuple_leaf________: __tuple_leaf::with_value(__args_9),
         }
     }
 }
@@ -7794,14 +8016,14 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp
         __args_8: _Tp7,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, _Tp2>::with_t(__args_3),
-            base___tuple_leaf___: __tuple_leaf::<3, _Tp3>::with_t(__args_4),
-            base___tuple_leaf____: __tuple_leaf::<4, _Tp4>::with_t(__args_5),
-            base___tuple_leaf_____: __tuple_leaf::<5, _Tp5>::with_t(__args_6),
-            base___tuple_leaf______: __tuple_leaf::<6, _Tp6>::with_t(__args_7),
-            base___tuple_leaf_______: __tuple_leaf::<7, _Tp7>::with_t(__args_8),
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
+            base___tuple_leaf___: __tuple_leaf::with_value(__args_4),
+            base___tuple_leaf____: __tuple_leaf::with_value(__args_5),
+            base___tuple_leaf_____: __tuple_leaf::with_value(__args_6),
+            base___tuple_leaf______: __tuple_leaf::with_value(__args_7),
+            base___tuple_leaf_______: __tuple_leaf::with_value(__args_8),
         }
     }
 }
@@ -7821,13 +8043,13 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp
         __args_7: _Tp6,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, _Tp2>::with_t(__args_3),
-            base___tuple_leaf___: __tuple_leaf::<3, _Tp3>::with_t(__args_4),
-            base___tuple_leaf____: __tuple_leaf::<4, _Tp4>::with_t(__args_5),
-            base___tuple_leaf_____: __tuple_leaf::<5, _Tp5>::with_t(__args_6),
-            base___tuple_leaf______: __tuple_leaf::<6, _Tp6>::with_t(__args_7),
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
+            base___tuple_leaf___: __tuple_leaf::with_value(__args_4),
+            base___tuple_leaf____: __tuple_leaf::with_value(__args_5),
+            base___tuple_leaf_____: __tuple_leaf::with_value(__args_6),
+            base___tuple_leaf______: __tuple_leaf::with_value(__args_7),
         }
     }
 }
@@ -7846,12 +8068,12 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy>
         __args_6: _Tp5,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, _Tp2>::with_t(__args_3),
-            base___tuple_leaf___: __tuple_leaf::<3, _Tp3>::with_t(__args_4),
-            base___tuple_leaf____: __tuple_leaf::<4, _Tp4>::with_t(__args_5),
-            base___tuple_leaf_____: __tuple_leaf::<5, _Tp5>::with_t(__args_6),
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
+            base___tuple_leaf___: __tuple_leaf::with_value(__args_4),
+            base___tuple_leaf____: __tuple_leaf::with_value(__args_5),
+            base___tuple_leaf_____: __tuple_leaf::with_value(__args_6),
         }
     }
 }
@@ -7867,11 +8089,11 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy> __tuple_impl_5<
         __args_5: _Tp4,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, _Tp2>::with_t(__args_3),
-            base___tuple_leaf___: __tuple_leaf::<3, _Tp3>::with_t(__args_4),
-            base___tuple_leaf____: __tuple_leaf::<4, _Tp4>::with_t(__args_5),
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
+            base___tuple_leaf___: __tuple_leaf::with_value(__args_4),
+            base___tuple_leaf____: __tuple_leaf::with_value(__args_5),
         }
     }
 }
@@ -7887,18 +8109,18 @@ impl<T: Copy> TupleImplUsize_2<Domain<T>, Domain<T>, Domain<T>, Domain<T>> {
         __args_3: *mut Domain<T>,
         __args_4: *mut Domain<T>,
     ) where
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<T>: Ctor<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        __tuple_leaf::<0, Domain<T>>::construct_with_t_domain(this as *mut __tuple_leaf<0, Domain<T>>, __args);
-        __tuple_leaf::<1, Domain<T>>::construct_with_t_domain(&raw mut (*this).base___tuple_leaf_, __args_2);
-        __tuple_leaf::<2, Domain<T>>::construct_with_t_domain(&raw mut (*this).base___tuple_leaf__, __args_3);
-        __tuple_leaf::<3, Domain<T>>::construct_with_t_domain(&raw mut (*this).base___tuple_leaf___, __args_4);
+        __tuple_leaf::<0, Domain<T>>::construct_with_move_domain(this as *mut __tuple_leaf<0, Domain<T>>, __args);
+        __tuple_leaf::<1, Domain<T>>::construct_with_move_domain(&raw mut (*this).base___tuple_leaf_, __args_2);
+        __tuple_leaf::<2, Domain<T>>::construct_with_move_domain(&raw mut (*this).base___tuple_leaf__, __args_3);
+        __tuple_leaf::<3, Domain<T>>::construct_with_move_domain(&raw mut (*this).base___tuple_leaf___, __args_4);
     }
 
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<T>: Ctor<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_leaf::<0, Domain<T>>::construct_copy(
             this as *mut __tuple_leaf<0, Domain<T>>,
@@ -7921,7 +8143,7 @@ impl<T: Copy> TupleImplUsize_2<Domain<T>, Domain<T>, Domain<T>, Domain<T>> {
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<T>: Ctor<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_leaf::<0, Domain<T>>::construct_move_tuple_leaf(
             this as *mut __tuple_leaf<0, Domain<T>>,
@@ -7957,10 +8179,28 @@ impl<_Tp0: Copy, _Tp1: Copy, T: Copy> TupleImplUsize_2<_Tp0, _Tp1, _Tp1, Arbitra
         _Tp1: NewWithZone<*mut _Tp1, (), false, (), (), false>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewMove,
     {
-        __tuple_leaf::<0, _Tp0>::construct_with_t_2(this as *mut __tuple_leaf<0, _Tp0>, __args);
-        __tuple_leaf::<1, _Tp1>::construct_with_t_2(rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(this), __args_2);
-        __tuple_leaf::<2, _Tp1>::construct_with_t_2(&raw mut (*this).base___tuple_leaf__, __args_3);
-        __tuple_leaf::<3, ArbitraryImpl<T>>::construct_with_t_2(&raw mut (*this).base___tuple_leaf___, __args_4);
+        __tuple_leaf::<0, _Tp0>::construct_with_move_2(this as *mut __tuple_leaf<0, _Tp0>, __args);
+        __tuple_leaf::<1, _Tp1>::construct_with_move_2(rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(this), __args_2);
+        __tuple_leaf::<2, _Tp1>::construct_with_move_2(&raw mut (*this).base___tuple_leaf__, __args_3);
+        __tuple_leaf::<3, ArbitraryImpl<T>>::construct_with_move_2(&raw mut (*this).base___tuple_leaf___, __args_4);
+    }
+
+    #[inline]
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
+    where
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+        _Tp0: NewWithZone<*const _Tp0, (), false, (), (), false>,
+        _Tp1: NewWithZone<*const _Tp1, (), false, (), (), false>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewCopy,
+    {
+        *(this as *mut __tuple_leaf<0, _Tp0>) =
+            __tuple_leaf::<0, _Tp0>::new_copy::<()>(other as *const __tuple_leaf<0, _Tp0>);
+        *rt::base_after::<__tuple_leaf<0, _Tp0>, _, __tuple_leaf<1, _Tp1>>(this) = __tuple_leaf::<1, _Tp1>::new_copy::<()>(
+            (other as *const u8).add(size_of::<__tuple_leaf<0, _Tp0>>()) as *const __tuple_leaf<1, _Tp1>,
+        );
+        (*this).base___tuple_leaf__ = __tuple_leaf::<2, _Tp1>::new_copy::<()>(&raw const (*other).base___tuple_leaf__);
+        (*this).base___tuple_leaf___ =
+            __tuple_leaf::<3, ArbitraryImpl<T>>::new_copy::<()>(&raw const (*other).base___tuple_leaf___);
     }
 
     #[inline]
@@ -7993,10 +8233,10 @@ impl<_Tp0: Copy, _Tp1: Copy> TupleImplUsize_2<_Tp0, _Tp1, _Tp1, _Tp1> {
         _Tp1: NewWithZone<U, (), false, (), (), false>,
     {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t_2::<T>(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t_2::<U>(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, _Tp1>::with_t_2::<U>(__args_3),
-            base___tuple_leaf___: __tuple_leaf::<3, _Tp1>::with_t_2::<U>(__args_4),
+            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_value_2::<T>(__args),
+            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_value_2::<U>(__args_2),
+            base___tuple_leaf__: __tuple_leaf::<2, _Tp1>::with_value_2::<U>(__args_3),
+            base___tuple_leaf___: __tuple_leaf::<3, _Tp1>::with_value_2::<U>(__args_4),
         }
     }
 }
@@ -8012,10 +8252,10 @@ impl<_Tp0: Copy, _Tp1: Copy, T: Copy> TupleImplUsize_2<_Tp0, _Tp1, MapCompare, *
         __args_4: *mut T,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, MapCompare>::with_t_3(__args_3),
-            base___tuple_leaf___: __tuple_leaf::<3, *mut T>::with_t(__args_4),
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value_3(__args_3),
+            base___tuple_leaf___: __tuple_leaf::with_value(__args_4),
         }
     }
 }
@@ -8026,11 +8266,11 @@ impl<_Tp0: Copy, _Tp1: Copy> __tuple_impl_3_2<_Tp0, _Tp1> {
         let mut this = Self {
             base___tuple_leaf: rt::room::<__tuple_leaf<1, _Tp1>>(),
             base___tuple_leaf_: rt::room::<__tuple_leaf<2, _Tp1>>(),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
-        _ = TupleLeafTrue::<0, _Tp0>::new::<_Tp0>(__args);
-        *(&raw mut this as *mut __tuple_leaf<1, _Tp1>) = __tuple_leaf::<1, _Tp1>::with_t(__args_2);
-        this.base___tuple_leaf_ = __tuple_leaf::<2, _Tp1>::with_t(__args_3);
+        _ = TupleLeafTrue::<0, _Tp0>::new(__args);
+        *(&raw mut this as *mut __tuple_leaf<1, _Tp1>) = __tuple_leaf::with_value(__args_2);
+        this.base___tuple_leaf_ = __tuple_leaf::<2, _Tp1>::with_value(__args_3);
         this
     }
 }
@@ -8047,9 +8287,9 @@ impl __tuple_impl_3<*const i8, *const i8, Handle<Smi>> {
         __args_3: Handle<Smi>,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, *const i8>::with_t_i8::<N>(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, *const i8>::with_t_i8::<M>(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, Handle<Smi>>::with_t(__args_3),
+            base___tuple_leaf: __tuple_leaf::with_value_i8(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value_i8(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
         }
     }
 }
@@ -8063,9 +8303,9 @@ impl __tuple_impl_3<*const i8, usize, usize> {
         __args_3: usize,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, *const i8>::with_t_i8::<N>(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, usize>::with_t_i32(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, usize>::with_t(__args_3),
+            base___tuple_leaf: __tuple_leaf::with_value_i8(__args),
+            base___tuple_leaf_: __tuple_leaf::<1, usize>::with_value_i32(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
         }
     }
 
@@ -8077,9 +8317,9 @@ impl __tuple_impl_3<*const i8, usize, usize> {
         __args_3: i32,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, *const i8>::with_t_i8::<N>(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, usize>::with_t_i32(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, usize>::with_t_i32(__args_3),
+            base___tuple_leaf: __tuple_leaf::with_value_i8(__args),
+            base___tuple_leaf_: __tuple_leaf::<1, usize>::with_value_i32(__args_2),
+            base___tuple_leaf__: __tuple_leaf::<2, usize>::with_value_i32(__args_3),
         }
     }
 }
@@ -8094,9 +8334,9 @@ impl __tuple_impl_3<*const i8, Builtin, i32> {
         __args_3: i32,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, *const i8>::with_t_i8::<N>(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, i32>::with_t(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, i32>::with_t(__args_3),
+            base___tuple_leaf: __tuple_leaf::with_value_i8(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
         }
     }
 }
@@ -8110,9 +8350,9 @@ impl __tuple_impl_3<*const i8, ExternalArrayType, usize> {
         __args_3: i32,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, *const i8>::with_t_i8::<N>(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, u32>::with_t(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, usize>::with_t_i32(__args_3),
+            base___tuple_leaf: __tuple_leaf::with_value_i8(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
+            base___tuple_leaf__: __tuple_leaf::<2, usize>::with_value_i32(__args_3),
         }
     }
 }
@@ -8127,9 +8367,9 @@ impl<_Tp0: Copy, T: Copy> __tuple_impl_3<_Tp0, PersistentMap<*mut Node, T>, Pers
         __args_3: *mut PersistentMap<*mut Node, T>,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, PersistentMap<*mut Node, T>>::with_t_6(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, PersistentMap<*mut Node, T>>::with_t_3(__args_3),
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value_6(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value_3(__args_3),
         }
     }
 
@@ -8141,9 +8381,9 @@ impl<_Tp0: Copy, T: Copy> __tuple_impl_3<_Tp0, PersistentMap<*mut Node, T>, Pers
         __args_3: *const PersistentMap<*mut Node, T>,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, _Tp0>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, PersistentMap<*mut Node, T>>::with_t_3(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, PersistentMap<*mut Node, T>>::with_t_6(__args_3),
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value_3(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value_6(__args_3),
         }
     }
 }
@@ -8159,9 +8399,9 @@ impl<T: Copy> __tuple_impl_3<ValueArray<T>, ValueArray<FlatTuple<bool>>, ValueAr
         __args_3: ValueArray<FlatTuple<bool>>,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, ValueArray<T>>::with_t_6(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, ValueArray<FlatTuple<bool>>>::with_t(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, ValueArray<FlatTuple<bool>>>::with_t(__args_3),
+            base___tuple_leaf: __tuple_leaf::with_value_6(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
         }
     }
 }
@@ -8179,12 +8419,12 @@ impl<const N: usize, T: Copy> __tuple_impl_3<V<Object>, ConstOrV<WordWithBits<N>
         ConstOrV<WordWithBits<N>, T>: api::New<V<WordWithBits<N>>, WordWithBits<N>>,
     {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, V<Object>>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, ConstOrV<WordWithBits<N>, T>>::with_t_4::<
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::<1, ConstOrV<WordWithBits<N>, T>>::with_value_4::<
                 V<WordWithBits<N>>,
                 WordWithBits<N>,
             >(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, ConstOrV<Word32, u32>>::with_t_4::<V<Word32>, Word32>(__args_3),
+            base___tuple_leaf__: __tuple_leaf::<2, ConstOrV<Word32, u32>>::with_value_4::<V<Word32>, Word32>(__args_3),
         }
     }
 }
@@ -8194,8 +8434,8 @@ impl<_Tp1: Copy> __tuple_impl<rt::MemberFn, _Tp1> {
     #[inline]
     pub unsafe fn with___forward_args_member(p1: __forward_args, __args: *mut rt::MemberFn, __args_2: _Tp1) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, rt::MemberFn>::with_t_3(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, _Tp1>::with_t(__args_2),
+            base___tuple_leaf: __tuple_leaf::with_value_3(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
         }
     }
 }
@@ -8209,8 +8449,8 @@ impl __tuple_impl<*const i8, i32> {
         __args_2: i32,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, *const i8>::with_t_i8::<N>(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, i32>::with_t(__args_2),
+            base___tuple_leaf: __tuple_leaf::with_value_i8(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
         }
     }
 }
@@ -8226,8 +8466,8 @@ impl<_Tp0: Copy> __tuple_impl<_Tp0, InRangeImpl<u32>> {
     ) where
         _Tp0: NewWithZone<*mut _Tp0, (), false, (), (), false>,
     {
-        __tuple_leaf::<0, _Tp0>::construct_with_t_2(this as *mut __tuple_leaf<0, _Tp0>, __args);
-        __tuple_leaf::<1, InRangeImpl<u32>>::construct_with_t(
+        __tuple_leaf::<0, _Tp0>::construct_with_move_2(this as *mut __tuple_leaf<0, _Tp0>, __args);
+        __tuple_leaf::<1, InRangeImpl<u32>>::construct_with_move(
             rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(this),
             __args_2,
         );
@@ -8255,12 +8495,12 @@ impl<_Tp0: Copy, T: Copy, U: Copy> __tuple_impl<_Tp0, ElementOfImpl<T, U>> {
         __args: *mut _Tp0,
         __args_2: *mut ElementOfImpl<T, U>,
     ) where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
         __policy_func<unsafe fn(*mut U, *const __policy_storage)>: functional::NewMove,
         U: NewWithZone<*mut U, (), false, (), (), false>,
     {
-        __tuple_leaf::<0, _Tp0>::construct_with_t(this as *mut __tuple_leaf<0, _Tp0>, __args);
-        __tuple_leaf::<1, ElementOfImpl<T, U>>::construct_with_t_2(
+        __tuple_leaf::<0, _Tp0>::construct_with_move(this as *mut __tuple_leaf<0, _Tp0>, __args);
+        __tuple_leaf::<1, ElementOfImpl<T, U>>::construct_with_move_2(
             rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(this),
             __args_2,
         );
@@ -8276,16 +8516,16 @@ impl<_Tp0: Copy> __tuple_impl<_Tp0, _Tp0> {
         __args: *mut _Tp0,
         __args_2: *mut _Tp0,
     ) where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        __tuple_leaf::<0, _Tp0>::construct_with_t(this as *mut __tuple_leaf<0, _Tp0>, __args);
-        __tuple_leaf::<1, _Tp0>::construct_with_t(&raw mut (*this).base___tuple_leaf_, __args_2);
+        __tuple_leaf::<0, _Tp0>::construct_with_move(this as *mut __tuple_leaf<0, _Tp0>, __args);
+        __tuple_leaf::<1, _Tp0>::construct_with_move(&raw mut (*this).base___tuple_leaf_, __args_2);
     }
 
     #[inline]
-    pub unsafe fn construct_copy_2(this: *mut Self, other: *const Self)
+    pub unsafe fn construct_copy_3(this: *mut Self, other: *const Self)
     where
-        _Tp0: memory_pool::ConstructMove<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_leaf::<0, _Tp0>::construct_copy(
             this as *mut __tuple_leaf<0, _Tp0>,
@@ -8300,7 +8540,7 @@ impl<_Tp0: Copy> __tuple_impl<_Tp0, _Tp0> {
     #[inline]
     pub unsafe fn construct_move_4(this: *mut Self, other: *mut Self)
     where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_leaf::<0, _Tp0>::construct_move(
             this as *mut __tuple_leaf<0, _Tp0>,
@@ -8327,10 +8567,8 @@ impl<T: Copy, U: Copy> __tuple_impl<ParamIterator<T>, ParamIterator<U>> {
         W: Clone_<U>,
     {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, ParamIterator<T>>::with_t_5::<
-                ValuesInIteratorRangeGeneratorIterator<T, V>,
-            >(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, ParamIterator<U>>::with_t_5::<W>(__args_2),
+            base___tuple_leaf: __tuple_leaf::with_value_5::<ValuesInIteratorRangeGeneratorIterator<T, V>>(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value_5::<W>(__args_2),
         }
     }
 }
@@ -8340,7 +8578,7 @@ impl<T: Copy> TupleImplUsize<ParamGenerator<T>> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn with_forward_args_param_generator(p1: __forward_args, __args: *mut ParamGenerator<T>) -> Self {
-        Self { base: __tuple_leaf::<0, ParamGenerator<T>>::with_t_5::<()>(__args) }
+        Self { base: __tuple_leaf::with_value_5::<()>(__args) }
     }
 }
 
@@ -8352,19 +8590,18 @@ impl TupleImplBoolParamGenerator {
         __t: *const tuple<ValueArray<T>, ValueArray<FlatTuple<bool>>, ValueArray<FlatTuple<bool>>>,
     ) -> Self
     where
-        ValueArray<T>: ToValueTypeParamGenerator,
+        ValueArray<T>: ToParamGenerator<ValueType, ()>,
     {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, ParamGenerator<ValueType>>::with_t_independent_value_type::<T>(
-                get_copy_0_tuple::<ValueArray<T>, ValueArray<FlatTuple<bool>>, ValueArray<FlatTuple<bool>>>(__t),
+            base___tuple_leaf: __tuple_leaf::<0, ParamGenerator<ValueType>>::with_value_value_array::<T, ()>(
+                get_copy_0_tuple(__t),
             ),
-            base___tuple_leaf_: __tuple_leaf::<1, ParamGenerator<bool>>::with_t_bool_value_array(get_copy_1_tuple::<
-                ValueArray<T>,
-                ValueArray<FlatTuple<bool>>,
-                ValueArray<FlatTuple<bool>>,
-            >(__t)),
-            base___tuple_leaf__: __tuple_leaf::<2, ParamGenerator<SharedFlag>>::with_t_value_array::<bool>(
-                get_copy_2_2::<ValueArray<T>, ValueArray<FlatTuple<bool>>, ValueArray<FlatTuple<bool>>>(__t),
+            base___tuple_leaf_: __tuple_leaf::<1, ParamGenerator<bool>>::with_value_value_array::<
+                FlatTuple<bool>,
+                VectorBool,
+            >(get_copy_1_tuple(__t)),
+            base___tuple_leaf__: __tuple_leaf::<2, ParamGenerator<SharedFlag>>::with_value_bool_value_array(
+                get_copy_2_2(__t),
             ),
         }
     }
@@ -8376,8 +8613,8 @@ impl<_Tp0: Copy, T: Copy, U: Copy> __tuple_impl_3<_Tp0, Domain<T>, Domain<U>> {
     pub unsafe fn construct_copy_2(this: *mut Self, other: *const Self)
     where
         _Tp0: NewWithZone<*const _Tp0, (), false, (), (), false>,
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
-        Domain<U>: memory_pool::ConstructMove<*const Domain<U>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<T>: Ctor<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<U>: Ctor<*const Domain<U>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         *(this as *mut __tuple_leaf<0, _Tp0>) =
             __tuple_leaf::<0, _Tp0>::new_copy::<()>(other as *const __tuple_leaf<0, _Tp0>);
@@ -8395,8 +8632,8 @@ impl<_Tp0: Copy, T: Copy, U: Copy> __tuple_impl_3<_Tp0, Domain<T>, Domain<U>> {
     pub unsafe fn construct_move_2(this: *mut Self, other: *mut Self)
     where
         _Tp0: NewWithZone<*mut _Tp0, (), false, (), (), false>,
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
-        Domain<U>: memory_pool::ConstructMove<*const Domain<U>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<T>: Ctor<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<U>: Ctor<*const Domain<U>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         *(this as *mut __tuple_leaf<0, _Tp0>) = __tuple_leaf::<0, _Tp0>::new_move(other as *mut __tuple_leaf<0, _Tp0>);
         __tuple_leaf::<1, Domain<T>>::construct_move_tuple_leaf(
@@ -8441,10 +8678,8 @@ impl<T: Copy, U: Copy> __tuple_impl<ParamGenerator<T>, ParamGenerator<U>> {
     #[inline]
     pub unsafe fn new_move_3(other: *mut Self) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, ParamGenerator<T>>::new_move_2(
-                other as *mut __tuple_leaf<0, ParamGenerator<T>>,
-            ),
-            base___tuple_leaf_: __tuple_leaf::<1, ParamGenerator<U>>::new_move_2(&raw mut (*other).base___tuple_leaf_),
+            base___tuple_leaf: __tuple_leaf::new_move_2(other as *mut __tuple_leaf<0, ParamGenerator<T>>),
+            base___tuple_leaf_: __tuple_leaf::new_move_2(&raw mut (*other).base___tuple_leaf_),
         }
     }
 }
@@ -8587,7 +8822,7 @@ where
             vector<T, allocator<T>>,
         >,
         list<TupleI8Variant, allocator<TupleI8Variant>>,
-    >: memory_pool::ConstructMove<
+    >: Ctor<
             *mut SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
                 MapImpl<
@@ -8626,7 +8861,7 @@ where
             crate::test_::unittests::copies::lib::tuple::TupleI8,
             allocator<crate::test_::unittests::copies::lib::tuple::TupleI8>,
         >,
-    >: memory_pool::ConstructMove<
+    >: Ctor<
             *mut SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
                 MapImpl<
@@ -8666,7 +8901,7 @@ where
                 __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
             >,
         >,
-    >: memory_pool::ConstructMove<
+    >: Ctor<
             *mut SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
                 ArbitraryImpl<T>,
@@ -8792,17 +9027,15 @@ where
 rt::forward!(TupleImplWasmOpcodeElementOfImplFuzzBinopOp as ConstructI32<*mut ElementOfImplWasmOpcode, *mut ElementOfImplWasmOpcode, Domain<Simd128>, FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>>: construct(this: *mut Self, p1: __forward_args, __args: *mut ElementOfImplWasmOpcode, __args_2: *mut ElementOfImplWasmOpcode, __args_3: *mut Domain<Simd128>, __args_4: *mut FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>) = Self::construct);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleImplI32OptionalBool as ConstructI32<optional<i32>, optional<i32>, OptionalU8Vector, optional<bool>>: construct(this: *mut Self, p1: __forward_args, __args: optional<i32>, __args_2: optional<i32>, __args_3: *mut OptionalU8Vector, __args_4: *mut optional<bool>) = Self::construct);
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(TupleImplLoopLabel as Construct<bool, *mut LoopLabel_2, assembler::Label<LabelBase_2<false>>, *mut bool>: construct(this: *mut Self, p1: __forward_args, __args: bool, __args_2: *mut LoopLabel_2, __args_3: *mut assembler::Label<LabelBase_2<false>>) = Self::construct_with___forward_args_bool);
 
-#[cfg(not(feature = "libv8.so"))]
 impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> Construct<*mut _Tp0, *mut _Tp1, _Tp2, _Tp0>
     for __tuple_impl_3<_Tp0, _Tp1, _Tp2>
 where
-    _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
-    _Tp1: memory_pool::ConstructMove<*mut _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
-    _Tp2: memory_pool::ConstructMove<*mut _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
+    _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+    _Tp1: Ctor<*mut _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
+    _Tp2: Ctor<*mut _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct(
@@ -8819,25 +9052,25 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(TupleImplI32OptionalUsize as Construct<optional<i32>, optional<i32>, OptionalU8Vector, optional<i32>>: construct(this: *mut Self, p1: __forward_args, __args: optional<i32>, __args_2: optional<i32>, __args_3: *mut OptionalU8Vector) = Self::construct_with___forward_args_i32);
 #[cfg(feature = "unittests")]
-rt::forward!(__tuple_impl_3<*const i8, *const i8, Handle<Object>> as NewWithFromTupleStr<*const i8, *const i8, Handle<Smi>, tuple<*const i8, *const i8, Handle<Smi>>>: new(p1: __from_tuple, __t: *mut tuple<*const i8, *const i8, Handle<Smi>>) -> Self = __tuple_impl_3::<*const i8, *const i8, Handle<Object>>::with___from_tuple);
+rt::forward!(__tuple_impl_3<*const i8, *const i8, Handle<Object>> as NewWithFromTupleStr<*const i8, *const i8, Handle<Smi>, tuple<*const i8, *const i8, Handle<Smi>>>: new(p1: __from_tuple, __t: *mut tuple<*const i8, *const i8, Handle<Smi>>) -> Self = Self::with___from_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(__tuple_impl_3<HeapType, HeapType, bool> as NewWithFromTupleStr<IndependentHeapType, HeapType, bool, tuple<IndependentHeapType, HeapType, bool>>: new(p1: __from_tuple, __t: *mut tuple<IndependentHeapType, HeapType, bool>) -> Self = __tuple_impl_3::<HeapType, HeapType, bool>::with___from_tuple);
+rt::forward!(__tuple_impl_3<HeapType, HeapType, bool> as NewWithFromTupleStr<IndependentHeapType, HeapType, bool, tuple<IndependentHeapType, HeapType, bool>>: new(p1: __from_tuple, __t: *mut tuple<IndependentHeapType, HeapType, bool>) -> Self = Self::with___from_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(__tuple_impl_3<HeapType, HeapType, bool> as NewWithFromTupleStr<IndependentHeapType, IndependentHeapType, bool, tuple<IndependentHeapType, IndependentHeapType, bool>>: new(p1: __from_tuple, __t: *mut tuple<IndependentHeapType, IndependentHeapType, bool>) -> Self = __tuple_impl_3::<HeapType, HeapType, bool>::with_from_tuple_independent_heap_type);
+rt::forward!(__tuple_impl_3<HeapType, HeapType, bool> as NewWithFromTupleStr<IndependentHeapType, IndependentHeapType, bool, tuple<IndependentHeapType, IndependentHeapType, bool>>: new(p1: __from_tuple, __t: *mut tuple<IndependentHeapType, IndependentHeapType, bool>) -> Self = Self::with_from_tuple_independent_heap_type);
 #[cfg(feature = "unittests")]
-rt::forward!(__tuple_impl<ParamGenerator<i32>, ParamGenerator<TestCaseData>> as NewWithFromTuple<TupleI32ValueArray, *const TupleI32ValueArray>: new(p1: __from_tuple, __t: *const TupleI32ValueArray) -> Self = __tuple_impl::<ParamGenerator<i32>, ParamGenerator<TestCaseData>>::with_from_tuple_test_case_data);
+rt::forward!(__tuple_impl<ParamGenerator<i32>, ParamGenerator<TestCaseData>> as NewWithFromTuple<TupleI32ValueArray, *const TupleI32ValueArray>: new(p1: __from_tuple, __t: *const TupleI32ValueArray) -> Self = Self::with_from_tuple_test_case_data);
 #[cfg(feature = "unittests")]
-rt::forward!(__tuple_impl<ParamGenerator<MachineRepresentation>, ParamGenerator<TupleMachineRepresentationWriteBarrierKind>> as NewWithFromTuple<TupleMachineRepresentationParamGeneratorMachineRepresentation, *const TupleMachineRepresentationParamGeneratorMachineRepresentation>: new(p1: __from_tuple, __t: *const TupleMachineRepresentationParamGeneratorMachineRepresentation) -> Self = __tuple_impl::<ParamGenerator<MachineRepresentation>, ParamGenerator<TupleMachineRepresentationWriteBarrierKind>>::with_from_tuple_machine_representation);
+rt::forward!(__tuple_impl<ParamGenerator<MachineRepresentation>, ParamGenerator<TupleMachineRepresentationWriteBarrierKind>> as NewWithFromTuple<TupleMachineRepresentationParamGeneratorMachineRepresentation, *const TupleMachineRepresentationParamGeneratorMachineRepresentation>: new(p1: __from_tuple, __t: *const TupleMachineRepresentationParamGeneratorMachineRepresentation) -> Self = Self::with_from_tuple_machine_representation);
 #[cfg(feature = "unittests")]
-rt::forward!(__tuple_impl<ParamGenerator<MachineRepresentation>, ParamGenerator<WriteBarrierKind>> as NewWithFromTuple<TupleMachineRepresentationParamGeneratorWriteBarrierKind, *const TupleMachineRepresentationParamGeneratorWriteBarrierKind>: new(p1: __from_tuple, __t: *const TupleMachineRepresentationParamGeneratorWriteBarrierKind) -> Self = __tuple_impl::<ParamGenerator<MachineRepresentation>, ParamGenerator<WriteBarrierKind>>::with_from_tuple_write_barrier_kind);
+rt::forward!(__tuple_impl<ParamGenerator<MachineRepresentation>, ParamGenerator<WriteBarrierKind>> as NewWithFromTuple<TupleMachineRepresentationParamGeneratorWriteBarrierKind, *const TupleMachineRepresentationParamGeneratorWriteBarrierKind>: new(p1: __from_tuple, __t: *const TupleMachineRepresentationParamGeneratorWriteBarrierKind) -> Self = Self::with_from_tuple_write_barrier_kind);
 #[cfg(feature = "unittests")]
-rt::forward!(__tuple_impl<ParamGenerator<ValueType>, ParamGenerator<SharedFlag>> as NewWithFromTuple<TupleIndependentValueTypeSharedFlag, *const TupleIndependentValueTypeSharedFlag>: new(p1: __from_tuple, __t: *const TupleIndependentValueTypeSharedFlag) -> Self = __tuple_impl::<ParamGenerator<ValueType>, ParamGenerator<SharedFlag>>::with_from_tuple_shared_flag);
+rt::forward!(__tuple_impl<ParamGenerator<ValueType>, ParamGenerator<SharedFlag>> as NewWithFromTuple<TupleIndependentValueTypeSharedFlag, *const TupleIndependentValueTypeSharedFlag>: new(p1: __from_tuple, __t: *const TupleIndependentValueTypeSharedFlag) -> Self = Self::with_from_tuple_shared_flag);
 #[cfg(feature = "unittests")]
-rt::forward!(__tuple_impl<HeapType, HeapType> as NewWithFromTupleHeapType<TupleHeapTypeIndependentHeapType>: new(p1: __from_tuple, __t: *mut TupleHeapTypeIndependentHeapType) -> Self = __tuple_impl::<HeapType, HeapType>::with_from_tuple_heap_type);
+rt::forward!(__tuple_impl<HeapType, HeapType> as NewWithFromTupleHeapType<TupleHeapTypeIndependentHeapType>: new(p1: __from_tuple, __t: *mut TupleHeapTypeIndependentHeapType) -> Self = Self::with_from_tuple_heap_type);
 #[cfg(feature = "unittests")]
-rt::forward!(__tuple_impl<HeapType, HeapType> as NewWithFromTupleHeapType<TupleIndependentHeapTypeHeapType>: new(p1: __from_tuple, __t: *mut TupleIndependentHeapTypeHeapType) -> Self = __tuple_impl::<HeapType, HeapType>::with_from_tuple_independent_heap_type);
+rt::forward!(__tuple_impl<HeapType, HeapType> as NewWithFromTupleHeapType<TupleIndependentHeapTypeHeapType>: new(p1: __from_tuple, __t: *mut TupleIndependentHeapTypeHeapType) -> Self = Self::with_from_tuple_independent_heap_type);
 #[cfg(feature = "unittests")]
-rt::forward!(__tuple_impl<HeapType, HeapType> as NewWithFromTupleHeapType<TupleIndependentHeapTypeIndependentHeapType>: new(p1: __from_tuple, __t: *mut TupleIndependentHeapTypeIndependentHeapType) -> Self = __tuple_impl::<HeapType, HeapType>::with_from_tuple_independent_heap_type_2);
+rt::forward!(__tuple_impl<HeapType, HeapType> as NewWithFromTupleHeapType<TupleIndependentHeapTypeIndependentHeapType>: new(p1: __from_tuple, __t: *mut TupleIndependentHeapTypeIndependentHeapType) -> Self = Self::with_from_tuple_independent_heap_type_2);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleImplWasmOpcodeElementOfImplSimd128 as ConstructCopy_2: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
@@ -8850,7 +9083,7 @@ rt::forward!(TupleImplElementOfImplCorpusTypeElementOfImplCorpusTypeU8 as Constr
 #[cfg(feature = "unittests")]
 impl<T: Copy> ConstructCopy for TupleImplUsize_2<Domain<T>, Domain<T>, Domain<T>, Domain<T>>
 where
-    Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
+    Domain<T>: Ctor<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct_copy(this: *mut Self, other: *const Self) {
@@ -8860,20 +9093,248 @@ where
 
 #[cfg(feature = "unittests")]
 rt::forward!(TupleImplFuzzExtMulPairwiseTreeDomain as ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
+
 #[cfg(feature = "unittests")]
-rt::forward!(TupleImplI32ArbitraryImplI32 as ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
+impl<_Tp0: Copy, _Tp1: Copy, T: Copy> ConstructCopy for TupleImplUsize_2<_Tp0, _Tp1, _Tp1, ArbitraryImpl<T>>
+where
+    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    _Tp0: NewWithZone<*const _Tp0, (), false, (), (), false>,
+    _Tp1: NewWithZone<*const _Tp1, (), false, (), (), false>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewCopy,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        TupleImplUsize_2::<_Tp0, _Tp1, _Tp1, ArbitraryImpl<T>>::construct_copy(this, other)
+    }
+}
+
 #[cfg(feature = "unittests")]
-rt::forward!(TupleImplUsize_2<CopyableAny, CopyableAny, CopyableAny, CopyableAny> as NewCopy: new_copy(other: *const Self) -> Self = TupleImplUsize_2::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>::new_copy);
+rt::forward!(TupleImplUsize_2<CopyableAny, CopyableAny, CopyableAny, CopyableAny> as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
+
 #[cfg(feature = "unittests")]
-rt::forward!(TupleImplU8SequenceContainerOfImpl as ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
-#[cfg(feature = "unittests")]
-rt::forward!(TupleImplU16SequenceContainerOfImpl as ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
-#[cfg(feature = "unittests")]
-rt::forward!(TupleImplOpKindWrapperKind as ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
+impl<T: Copy> ConstructCopy
+    for TupleImplUsize_2<
+        ElementOfImpl<vector<T, allocator<T>>>,
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                OneOfImplI8,
+                T,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8Variant, allocator<TupleI8Variant>>,
+        >,
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                crate::test_::unittests::copies::lib::tuple::TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >,
+            list<
+                crate::test_::unittests::copies::lib::tuple::TupleI8,
+                allocator<crate::test_::unittests::copies::lib::tuple::TupleI8>,
+            >,
+        >,
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            ArbitraryImpl<T>,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
+            optional_2<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
+            >,
+        >,
+    >
+where
+    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    VectorConstructTransaction<
+        vector<T, allocator<T>>,
+        allocator<vector<T, allocator<T>>>,
+        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
+    >: rt::Destroy,
+    __policy_func<
+        unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
+    >: functional::NewCopy,
+    SequenceContainerOfImpl<
+        vector<T, allocator<T>>,
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            OneOfImplI8,
+            T,
+            TupleI8Variant,
+            TupleOneOfImpl<OneOfImplI8>,
+            vector<T, allocator<T>>,
+        >,
+        list<TupleI8Variant, allocator<TupleI8Variant>>,
+    >: Ctor<
+            *const SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    OneOfImplI8,
+                    T,
+                    TupleI8Variant,
+                    TupleOneOfImpl<OneOfImplI8>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+            >,
+            0,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+        >,
+    SequenceContainerOfImpl<
+        vector<T, allocator<T>>,
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            InRangeImpl<i8>,
+            T,
+            crate::test_::unittests::copies::lib::tuple::TupleI8,
+            TupleInRangeImpl<InRangeImpl<i8>>,
+            vector<T, allocator<T>>,
+        >,
+        list<
+            crate::test_::unittests::copies::lib::tuple::TupleI8,
+            allocator<crate::test_::unittests::copies::lib::tuple::TupleI8>,
+        >,
+    >: Ctor<
+            *const SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    InRangeImpl<i8>,
+                    T,
+                    crate::test_::unittests::copies::lib::tuple::TupleI8,
+                    TupleInRangeImpl<InRangeImpl<i8>>,
+                    vector<T, allocator<T>>,
+                >,
+                list<
+                    crate::test_::unittests::copies::lib::tuple::TupleI8,
+                    allocator<crate::test_::unittests::copies::lib::tuple::TupleI8>,
+                >,
+            >,
+            0,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+        >,
+    SequenceContainerOfImpl<
+        vector<T, allocator<T>>,
+        ArbitraryImpl<T>,
+        vector<T, allocator<T>>,
+        ContainerDictionary<vector<T, allocator<T>>>,
+        optional_2<
+            DictionaryEntry<vector<T, allocator<T>>>,
+            __optional_move_base<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+            >,
+        >,
+    >: Ctor<
+            *const SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                ArbitraryImpl<T>,
+                vector<T, allocator<T>>,
+                ContainerDictionary<vector<T, allocator<T>>>,
+                optional_2<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_move_base<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                    >,
+                >,
+            >,
+            0,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+        >,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        TupleImplUsize_2::<
+            ElementOfImpl<vector<T, allocator<T>>>,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    OneOfImplI8,
+                    T,
+                    TupleI8Variant,
+                    TupleOneOfImpl<OneOfImplI8>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+            >,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    InRangeImpl<i8>,
+                    T,
+                    crate::test_::unittests::copies::lib::tuple::TupleI8,
+                    TupleInRangeImpl<InRangeImpl<i8>>,
+                    vector<T, allocator<T>>,
+                >,
+                list<
+                    crate::test_::unittests::copies::lib::tuple::TupleI8,
+                    allocator<crate::test_::unittests::copies::lib::tuple::TupleI8>,
+                >,
+            >,
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                ArbitraryImpl<T>,
+                vector<T, allocator<T>>,
+                ContainerDictionary<vector<T, allocator<T>>>,
+                optional_2<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_move_base<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                    >,
+                >,
+            >,
+        >::construct_copy(this, other)
+    }
+}
+
 #[cfg(feature = "unittests")]
 rt::forward!(TupleImplSimd128AggregateOfImpl as ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleImplUsize_2<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny> as NewCopy: new_copy(other: *const Self) -> Self = TupleImplUsize_2::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>::new_copy);
+rt::forward!(TupleImplUsize_2<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny> as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleImplCopyableAnyTupleCopyableAny as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
@@ -8882,10 +9343,6 @@ rt::forward!(TupleImplI32_4U8 as NewCopy: new_copy(other: *const Self) -> Self =
 rt::forward!(TupleImplCopyableAnyCopyableAny as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleImplNodeMatcherNode as NewCopy: new_copy(other: *const Self) -> Self = Self::new_copy);
-#[cfg(feature = "unittests")]
-rt::forward!(__tuple_impl<ElementOfImpl<i32>, ArbitraryImpl<i32>> as ConstructCopy_4: construct_copy(this: *mut Self, other: *const Self) = __tuple_impl::<ElementOfImpl<i32>, ArbitraryImpl<i32>>::construct_copy_i32);
-#[cfg(feature = "unittests")]
-rt::forward!(__tuple_impl<ElementOfImpl<DriverActionKind>, ArbitraryImpl<u8>> as ConstructCopy_4: construct_copy(this: *mut Self, other: *const Self) = __tuple_impl::<ElementOfImpl<DriverActionKind>, ArbitraryImpl<u8>>::construct_copy_driver_action_kind);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleImplWasmOpcodeElementOfImplSimd128 as ConstructMove_2: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
@@ -8898,7 +9355,7 @@ rt::forward!(TupleImplElementOfImplCorpusTypeElementOfImplCorpusTypeU8 as Constr
 #[cfg(feature = "unittests")]
 impl<T: Copy> ConstructMove for TupleImplUsize_2<Domain<T>, Domain<T>, Domain<T>, Domain<T>>
 where
-    Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
+    Domain<T>: Ctor<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct_move(this: *mut Self, other: *mut Self) {
@@ -8925,7 +9382,7 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(TupleImplI32ArbitraryImplBool as ConstructMove: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleImplUsize_2<CopyableAny, CopyableAny, CopyableAny, CopyableAny> as NewMove: new_move(other: *mut Self) -> Self = TupleImplUsize_2::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>::new_move);
+rt::forward!(TupleImplUsize_2<CopyableAny, CopyableAny, CopyableAny, CopyableAny> as NewMove: new_move(other: *mut Self) -> Self = Self::new_move);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> ConstructMove
@@ -8984,7 +9441,7 @@ where
             vector<T, allocator<T>>,
         >,
         list<TupleI8Variant, allocator<TupleI8Variant>>,
-    >: memory_pool::ConstructMove<
+    >: Ctor<
             *mut SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
                 MapImpl<
@@ -9023,7 +9480,7 @@ where
             crate::test_::unittests::copies::lib::tuple::TupleI8,
             allocator<crate::test_::unittests::copies::lib::tuple::TupleI8>,
         >,
-    >: memory_pool::ConstructMove<
+    >: Ctor<
             *mut SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
                 MapImpl<
@@ -9063,7 +9520,7 @@ where
                 __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
             >,
         >,
-    >: memory_pool::ConstructMove<
+    >: Ctor<
             *mut SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
                 ArbitraryImpl<T>,
@@ -9146,7 +9603,7 @@ rt::forward!(TupleImplSimd128AggregateOfImpl as ConstructMove: construct_move(th
 #[cfg(feature = "unittests")]
 rt::forward!(TupleImplWasmOpcodeElementOfImplFuzzBinopOp as ConstructMove: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleImplUsize_2<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny> as NewMove: new_move(other: *mut Self) -> Self = TupleImplUsize_2::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>::new_move);
+rt::forward!(TupleImplUsize_2<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny> as NewMove: new_move(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleImplCopyableAnyTupleCopyableAny as NewMove: new_move(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
@@ -9156,9 +9613,9 @@ rt::forward!(TupleImplCopyableAnyCopyableAny as NewMove: new_move(other: *mut Se
 #[cfg(feature = "unittests")]
 rt::forward!(TupleImplWasmOpcodeFuzzBinopOp as NewMove: new_move(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(__tuple_impl_3<CopyableAny, CopyableAny, CopyableAny> as NewMove_2: new_move(other: *mut Self) -> Self = __tuple_impl_3::<CopyableAny, CopyableAny, CopyableAny>::new_move);
+rt::forward!(__tuple_impl_3<CopyableAny, CopyableAny, CopyableAny> as NewMove_2: new_move(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(__tuple_impl_3<ElementOfImplCorpusType, CopyableAny, CopyableAny> as NewMove_2: new_move(other: *mut Self) -> Self = __tuple_impl_3::<ElementOfImplCorpusType, CopyableAny, CopyableAny>::new_move);
+rt::forward!(__tuple_impl_3<ElementOfImplCorpusType, CopyableAny, CopyableAny> as NewMove_2: new_move(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleImplI32U8 as NewMove_2: new_move(other: *mut Self) -> Self = Self::new_move);
 
@@ -9179,7 +9636,7 @@ pub unsafe fn __memberwise_copy_assign<T: Copy>(
     __source: *const TupleV<V<T>>,
     p3: __integer_sequence_0,
 ) {
-    *get_mut_v_tuple::<T>(__dest) = *get_copy_v_tuple::<T>(__source);
+    *get_mut_v_tuple(__dest) = *get_copy_v_tuple(__source);
     __swallow_move(&mut 0);
 }
 
@@ -9190,18 +9647,19 @@ pub unsafe fn __memberwise_forward_assign<_Dest: Copy, _Source: Copy, _Up0: Copy
     p3: __type_list<_Up0, _Up1>,
     p4: __integer_sequence_2,
 ) where
-    *mut _Dest: GetMut<_Up0, 0, *mut T, U> + GetMut<_Up1, 1, *mut T, U>,
-    *mut _Source: GetMut<_Up0, 0, _Up0, _Up1> + GetMut<_Up1, 1, _Up0, _Up1>,
+    *mut _Dest: GetCopyableAnyMut<_Up0, 0, *mut T, U> + GetCopyableAnyMut<_Up1, 1, *mut T, U>,
+    *mut _Source: GetCopyableAnyMut<_Up0, 0, _Up0, _Up1> + GetCopyableAnyMut<_Up1, 1, _Up0, _Up1>,
 {
-    *<*mut _Dest as GetMut<_Up0, 0, *mut T, U>>::get(__dest) =
-        *<*mut _Source as GetMut<_Up0, 0, _Up0, _Up1>>::get(__source);
+    *<*mut _Dest as GetCopyableAnyMut<_Up0, 0, *mut T, U>>::get(__dest) =
+        *<*mut _Source as GetCopyableAnyMut<_Up0, 0, _Up0, _Up1>>::get(__source);
     __swallow(&mut 0, &mut {
-        *<*mut _Dest as GetMut<_Up1, 1, *mut T, U>>::get(__dest) =
-            *<*mut _Source as GetMut<_Up1, 1, _Up0, _Up1>>::get(__source);
+        *<*mut _Dest as GetCopyableAnyMut<_Up1, 1, *mut T, U>>::get(__dest) =
+            *<*mut _Source as GetCopyableAnyMut<_Up1, 1, _Up0, _Up1>>::get(__source);
         0
     });
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*mut tuple_2<*mut shared_ptr<NativeModule>, *mut bool> as MemberwiseForwardAssign<TupleNativeModule, shared_ptr<NativeModule>, bool>: __memberwise_forward_assign(__dest: Self, __source: *mut TupleNativeModule, p3: __type_list<shared_ptr<NativeModule>, bool>, p4: __integer_sequence_2) = crate::src::copies::lib::tuple::__memberwise_forward_assign);
 #[cfg(feature = "torque_base")]
@@ -9245,84 +9703,84 @@ pub struct tuple_1_2<_Tp0> {
 #[derive(Clone, Copy)]
 pub struct TupleI8<_Tp0> {
     pub __base: __tuple_impl_3_2<_Tp0, i8>,
-    pub _of: std::marker::PhantomData<_Tp0>,
+    pub _of: PhantomData<_Tp0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleF64<_Tp0> {
     pub __base: __tuple_impl_3_2<_Tp0, f64>,
-    pub _of: std::marker::PhantomData<_Tp0>,
+    pub _of: PhantomData<_Tp0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleF32<_Tp0> {
     pub __base: __tuple_impl_3_2<_Tp0, f32>,
-    pub _of: std::marker::PhantomData<_Tp0>,
+    pub _of: PhantomData<_Tp0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TupleI32<_Tp0> {
+pub struct TupleI32_2<_Tp0> {
     pub __base: __tuple_impl_3_2<_Tp0, i32>,
-    pub _of: std::marker::PhantomData<_Tp0>,
+    pub _of: PhantomData<_Tp0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleI64<_Tp0> {
     pub __base: __tuple_impl_3_2<_Tp0, i64>,
-    pub _of: std::marker::PhantomData<_Tp0>,
+    pub _of: PhantomData<_Tp0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleIsize<_Tp0> {
     pub __base: __tuple_impl_3_2<_Tp0, isize>,
-    pub _of: std::marker::PhantomData<_Tp0>,
+    pub _of: PhantomData<_Tp0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleI16<_Tp0> {
     pub __base: __tuple_impl_3_2<_Tp0, i16>,
-    pub _of: std::marker::PhantomData<_Tp0>,
+    pub _of: PhantomData<_Tp0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleU8<_Tp0> {
     pub __base: __tuple_impl_3_2<_Tp0, u8>,
-    pub _of: std::marker::PhantomData<_Tp0>,
+    pub _of: PhantomData<_Tp0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleU32<_Tp0> {
     pub __base: __tuple_impl_3_2<_Tp0, u32>,
-    pub _of: std::marker::PhantomData<_Tp0>,
+    pub _of: PhantomData<_Tp0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleU64<_Tp0> {
     pub __base: __tuple_impl_3_2<_Tp0, u64>,
-    pub _of: std::marker::PhantomData<_Tp0>,
+    pub _of: PhantomData<_Tp0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleUsize<_Tp0> {
     pub __base: __tuple_impl_3_2<_Tp0, usize>,
-    pub _of: std::marker::PhantomData<_Tp0>,
+    pub _of: PhantomData<_Tp0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleU16<_Tp0> {
     pub __base: __tuple_impl_3_2<_Tp0, u16>,
-    pub _of: std::marker::PhantomData<_Tp0>,
+    pub _of: PhantomData<_Tp0>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -9344,12 +9802,15 @@ pub type TupleBoolMoveObjectWord32 = tuple_4<*mut bool, *mut V<Object>, *mut V<W
 #[cfg(feature = "v8")]
 pub type TupleBoolMoveObjectWord64 = tuple_4<*mut bool, *mut V<Object>, *mut V<Word64>, *mut V<Word32>>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleBoolMoveFixedArray = tuple_2<*mut bool, *mut V<Union<FixedArray, FixedDoubleArray>>>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleBoolMoveHeapNumber = tuple_2<*mut bool, *mut V<Union<HeapNumber, Undefined>>>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleBoolMoveSmi = tuple_2<*mut bool, *mut V<Union3<Smi, HeapNumber, Undefined>>>;
 
@@ -9383,8 +9844,8 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> tuple<_Tp0, _Tp1, _Tp2> {
     #[inline]
     pub unsafe fn destroy_3(this: *mut Self)
     where
-        _Tp2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp1: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp2: Dtor<(), (), (), 0, 0, 0>,
+        _Tp1: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_impl_3::<_Tp0, _Tp1, _Tp2>::destroy_3(&raw mut (*this).__base);
     }
@@ -9402,9 +9863,9 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> tuple<_Tp0, _Tp1, _Tp2> {
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
-        _Tp2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp1: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp2: Dtor<(), (), (), 0, 0, 0>,
+        _Tp1: Dtor<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_impl_3::<_Tp0, _Tp1, _Tp2>::destroy(&raw mut (*this).__base);
     }
@@ -9412,18 +9873,17 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> tuple<_Tp0, _Tp1, _Tp2> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp1: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp2: Dtor<(), (), (), 0, 0, 0>,
+        _Tp1: Dtor<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_impl_3::<_Tp0, _Tp1, _Tp2>::destroy_2(&raw mut (*this).__base);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy_5(this: *mut Self)
     where
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_impl_3::<_Tp0, _Tp1, _Tp2>::destroy_6(&raw mut (*this).__base);
     }
@@ -9443,19 +9903,12 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> tuple<_Tp0, _Tp1, _Tp2> {
 
     /// tuple(const T&...) constructors (including allocator_arg_t variants)
     #[inline]
-    pub unsafe fn with_3_t(__t: _Tp0, __t_2: _Tp1, __t_3: _Tp2) -> Self {
-        Self {
-            __base: __tuple_impl_3::<_Tp0, _Tp1, _Tp2>::with___forward_args(
-                __forward_args { _empty: 0 },
-                __t,
-                __t_2,
-                __t_3,
-            ),
-        }
+    pub unsafe fn with_3_values(__t: _Tp0, __t_2: _Tp1, __t_3: _Tp2) -> Self {
+        Self { __base: __tuple_impl_3::with___forward_args(__forward_args { _empty: 0 }, __t, __t_2, __t_3) }
     }
 
     #[inline]
-    pub unsafe fn with_3_u(__u: _Tp0, __u_2: _Tp1, __u_3: _Tp2) -> Self {
+    pub unsafe fn with_3_values_0(__u: _Tp0, __u_2: _Tp1, __u_3: _Tp2) -> Self {
         Self {
             __base: __tuple_impl_3::<_Tp0, _Tp1, _Tp2>::with___forward_args(
                 __forward_args { _empty: 0 },
@@ -9466,10 +9919,13 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> tuple<_Tp0, _Tp1, _Tp2> {
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn construct_with_3_u<T: Copy, U: Copy, _Up0: Copy>(this: *mut Self, __u: T, __u_2: U, __u_3: *mut _Tp2)
-    where
+    pub unsafe fn construct_with_3_values<_Up0: Copy, T: Copy, U: Copy>(
+        this: *mut Self,
+        __u: T,
+        __u_2: U,
+        __u_3: *mut _Tp2,
+    ) where
         __tuple_impl_3<_Tp0, _Tp1, _Tp2>: Construct<T, U, _Tp2, _Up0>,
     {
         <__tuple_impl_3<_Tp0, _Tp1, _Tp2> as Construct<T, U, _Tp2, _Up0>>::construct(
@@ -9485,9 +9941,9 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> tuple<_Tp0, _Tp1, _Tp2> {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
-        _Tp0: memory_pool::ConstructMove<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
-        _Tp1: memory_pool::ConstructMove<*const _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
-        _Tp2: memory_pool::ConstructMove<*const _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp1: Ctor<*const _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp2: Ctor<*const _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_impl_3::<_Tp0, _Tp1, _Tp2>::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
     }
@@ -9505,19 +9961,19 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> tuple<_Tp0, _Tp1, _Tp2> {
     #[inline]
     pub unsafe fn construct_copy_tuple(this: *mut Self, other: *const Self)
     where
-        _Tp0: memory_pool::ConstructMove<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
         _Tp1: NewWithZone<*const _Tp1, (), false, (), (), false>,
         _Tp2: NewWithZone<*const _Tp2, (), false, (), (), false>,
     {
-        __tuple_impl_3::<_Tp0, _Tp1, _Tp2>::construct_copy_3(&raw mut (*this).__base, &raw const (*other).__base);
+        __tuple_impl_3::<_Tp0, _Tp1, _Tp2>::construct_copy_4(&raw mut (*this).__base, &raw const (*other).__base);
     }
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
-        _Tp1: memory_pool::ConstructMove<*mut _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
-        _Tp2: memory_pool::ConstructMove<*mut _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp1: Ctor<*mut _Tp1, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp2: Ctor<*mut _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_impl_3::<_Tp0, _Tp1, _Tp2>::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
     }
@@ -9533,7 +9989,7 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> tuple<_Tp0, _Tp1, _Tp2> {
     #[inline]
     pub unsafe fn construct_move_tuple_move(this: *mut Self, other: *mut Self)
     where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
         _Tp1: NewWithZone<*mut _Tp1, (), false, (), (), false>,
         _Tp2: NewWithZone<*mut _Tp2, (), false, (), (), false>,
     {
@@ -9551,7 +10007,7 @@ impl<T: Copy> TupleBoolV<V<T>> {
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn new(__u: bool, __u_2: V<T>) -> Self {
-        Self { __base: __tuple_impl::<bool, V<T>>::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
+        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
@@ -9576,10 +10032,10 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy> tuple_4<_Tp0, _Tp1, _Tp2, _
     #[inline]
     pub unsafe fn destroy_4(this: *mut Self)
     where
-        _Tp3: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp1: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp3: Dtor<(), (), (), 0, 0, 0>,
+        _Tp2: Dtor<(), (), (), 0, 0, 0>,
+        _Tp1: Dtor<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         TupleImplUsize_2::<_Tp0, _Tp1, _Tp2, _Tp3>::destroy(&raw mut (*this).__base);
     }
@@ -9596,29 +10052,13 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy> tuple_4<_Tp0, _Tp1, _Tp2, _
     }
 
     #[inline]
-    pub unsafe fn with_4_t(__t: _Tp0, __t_2: _Tp1, __t_3: _Tp2, __t_4: _Tp3) -> Self {
-        Self {
-            __base: TupleImplUsize_2::<_Tp0, _Tp1, _Tp2, _Tp3>::with___forward_args(
-                __forward_args { _empty: 0 },
-                __t,
-                __t_2,
-                __t_3,
-                __t_4,
-            ),
-        }
+    pub unsafe fn with_4_values(__t: _Tp0, __t_2: _Tp1, __t_3: _Tp2, __t_4: _Tp3) -> Self {
+        Self { __base: TupleImplUsize_2::with___forward_args(__forward_args { _empty: 0 }, __t, __t_2, __t_3, __t_4) }
     }
 
     #[inline]
-    pub unsafe fn with_4_u(__u: _Tp0, __u_2: _Tp1, __u_3: _Tp2, __u_4: _Tp3) -> Self {
-        Self {
-            __base: TupleImplUsize_2::<_Tp0, _Tp1, _Tp2, _Tp3>::with___forward_args(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-                __u_3,
-                __u_4,
-            ),
-        }
+    pub unsafe fn with_4_values_0(__u: _Tp0, __u_2: _Tp1, __u_3: _Tp2, __u_4: _Tp3) -> Self {
+        Self { __base: TupleImplUsize_2::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2, __u_3, __u_4) }
     }
 
     #[inline]
@@ -9712,7 +10152,7 @@ pub type TupleElementOfImplCorpusTypeElementOfImplCorpusType = tuple_9<
     *const ElementOfImplCorpusType,
     *const ElementOfImplCorpusType,
     *const TupleCopyableAnyCopyableAny,
-    *const variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    *const variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
     *const u8,
     *const i32,
     *const bool,
@@ -10310,7 +10750,6 @@ pub type TupleU32FormattedStringPart =
 pub type TupleU32FormattedStringPartMove =
     tuple_2_3<*const FormattedStringPart<u32>, *mut FormattedStringPartI8<[i8; 5]>>;
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleArrayType = tuple_4<*const ArrayType, bool, optional<u8>, SharedFlag>;
 
@@ -10337,11 +10776,9 @@ pub struct tuple_6<A00, A01, A02, A03, A04, A05> {
     pub __base: TupleImplUsize_3<A00, A01, A02, A03, A04, A05>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleStructTypeBool = tuple_6<*const StructType, ModuleTypeIndex, i32, bool, CheckForNull, optional<u8>>;
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleStructTypeCheckForNull =
     tuple_7<*const StructType, ModuleTypeIndex, i32, CheckForNull, optional<u8>, WriteBarrierKind, StructSetOpKind>;
@@ -10384,13 +10821,13 @@ impl<_Tp0: Copy> tuple_4<_Tp0, _Tp0, _Tp0, _Tp0> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         TupleImplUsize_2::<_Tp0, _Tp0, _Tp0, _Tp0>::destroy_2(&raw mut (*this).__base);
     }
 
     #[inline]
-    pub unsafe fn with_4_u_move(__u: *mut _Tp0, __u_2: *mut _Tp0, __u_3: *mut _Tp0, __u_4: *mut _Tp0) -> Self
+    pub unsafe fn with_4_values_0_move(__u: *mut _Tp0, __u_2: *mut _Tp0, __u_3: *mut _Tp0, __u_4: *mut _Tp0) -> Self
     where
         _Tp0: NewWithZone<*mut _Tp0, (), false, (), (), false>,
     {
@@ -10422,7 +10859,7 @@ impl<_Tp0: Copy> TupleAggregateOfImpl<_Tp0> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         TupleImplUsize::<_Tp0>::destroy(&raw mut (*this).__base);
     }
@@ -10430,7 +10867,7 @@ impl<_Tp0: Copy> TupleAggregateOfImpl<_Tp0> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, __u: *mut _Tp0)
     where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         TupleImplUsize::<_Tp0>::construct_with___forward_args(
             &raw mut (*this).__base,
@@ -10442,7 +10879,7 @@ impl<_Tp0: Copy> TupleAggregateOfImpl<_Tp0> {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
-        _Tp0: memory_pool::ConstructMove<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         TupleImplUsize::<_Tp0>::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
     }
@@ -10450,7 +10887,7 @@ impl<_Tp0: Copy> TupleAggregateOfImpl<_Tp0> {
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         TupleImplUsize::<_Tp0>::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
     }
@@ -10490,7 +10927,7 @@ impl<T: Copy, U: Copy> TupleElementOfImplArbitraryImpl<ElementOfImpl<T>, Arbitra
         __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: functional::Destroy,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
     {
-        __tuple_impl::<ElementOfImpl<T>, ArbitraryImpl<U>>::destroy(&raw mut (*this).__base);
+        __tuple_impl::destroy(&raw mut (*this).__base);
     }
 
     #[inline]
@@ -10499,7 +10936,7 @@ impl<T: Copy, U: Copy> TupleElementOfImplArbitraryImpl<ElementOfImpl<T>, Arbitra
         __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: functional::NewMove,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewMove,
     {
-        __tuple_impl::<ElementOfImpl<T>, ArbitraryImpl<U>>::construct_with___forward_args_2(
+        __tuple_impl::construct_with___forward_args_2(
             &raw mut (*this).__base,
             __forward_args { _empty: 0 },
             __u,
@@ -10510,12 +10947,12 @@ impl<T: Copy, U: Copy> TupleElementOfImplArbitraryImpl<ElementOfImpl<T>, Arbitra
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
-        __tuple_impl<ElementOfImpl<T>, ArbitraryImpl<U>>: ConstructCopy_4,
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+        VectorConstructTransaction<U, allocator<U>, vector<U, allocator<U>>>: rt::Destroy,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewCopy,
+        __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: functional::NewCopy,
     {
-        <__tuple_impl<ElementOfImpl<T>, ArbitraryImpl<U>> as ConstructCopy_4>::construct_copy(
-            &raw mut (*this).__base,
-            &raw const (*other).__base,
-        );
+        __tuple_impl::construct_copy_2(&raw mut (*this).__base, &raw const (*other).__base);
     }
 
     #[inline]
@@ -10524,10 +10961,7 @@ impl<T: Copy, U: Copy> TupleElementOfImplArbitraryImpl<ElementOfImpl<T>, Arbitra
         __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: functional::NewMove,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewMove,
     {
-        __tuple_impl::<ElementOfImpl<T>, ArbitraryImpl<U>>::construct_move_2(
-            &raw mut (*this).__base,
-            &raw mut (*other).__base,
-        );
+        __tuple_impl::construct_move_2(&raw mut (*this).__base, &raw mut (*other).__base);
     }
 }
 
@@ -10662,7 +11096,7 @@ impl<_Tp0: Copy> TupleElementOfImplU32<_Tp0> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_impl::<_Tp0, InRangeImpl<u32>>::destroy(&raw mut (*this).__base);
     }
@@ -10749,7 +11183,7 @@ pub type TupleElementOfImplCorpusTypeRefRefElementOfImplCorpusType = tuple_9<
     *mut ElementOfImplCorpusType,
     *mut ElementOfImplCorpusType,
     *mut TupleCopyableAnyCopyableAny,
-    *mut variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    *mut variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
     *mut u8,
     *mut i32,
     *mut bool,
@@ -10775,7 +11209,7 @@ impl<_Tp0: Copy, _Tp2: Copy> tuple_4<_Tp0, _Tp0, _Tp2, _Tp2> {
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
-        _Tp2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp2: Dtor<(), (), (), 0, 0, 0>,
     {
         TupleImplUsize_2::<_Tp0, _Tp0, _Tp2, _Tp2>::destroy_4(&raw mut (*this).__base);
     }
@@ -10786,7 +11220,7 @@ pub type TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny = tuple_
     ElementOfImplCorpusType,
     ElementOfImplCorpusType,
     TupleCopyableAnyCopyableAny,
-    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
     u8,
     i32,
     bool,
@@ -10798,13 +11232,13 @@ impl<_Tp0: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy, _Tp7: Copy, _Tp8: Copy>
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp4: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp4: Dtor<(), (), (), 0, 0, 0>,
     {
         TupleImplUsize_4::<_Tp0, _Tp0, _Tp4, _Tp5, _Tp6, _Tp7, _Tp8>::destroy(&raw mut (*this).__base);
     }
 
     #[inline]
-    pub unsafe fn with_t(
+    pub unsafe fn with_value(
         __t: _Tp0,
         __t_2: _Tp0,
         __t_3: _Tp0,
@@ -10816,7 +11250,7 @@ impl<_Tp0: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy, _Tp7: Copy, _Tp8: Copy>
         __t_9: _Tp8,
     ) -> Self {
         Self {
-            __base: TupleImplUsize_4::<_Tp0, _Tp0, _Tp4, _Tp5, _Tp6, _Tp7, _Tp8>::new(
+            __base: TupleImplUsize_4::new(
                 __forward_args { _empty: 0 },
                 __t,
                 __t_2,
@@ -10873,7 +11307,7 @@ impl<_Tp0: Copy, _Tp3: Copy, _Tp4: Copy, _Tp10: Copy, _Tp11: Copy>
         __t_12: _Tp11,
     ) -> Self {
         Self {
-            __base: __tuple_impl_2::<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>::new(
+            __base: __tuple_impl_2::new(
                 __forward_args { _empty: 0 },
                 __t,
                 __t_2,
@@ -10892,7 +11326,7 @@ impl<_Tp0: Copy, _Tp3: Copy, _Tp4: Copy, _Tp10: Copy, _Tp11: Copy>
     }
 
     #[inline]
-    pub unsafe fn construct_with_12_u<T: Copy, U: Copy, V: Copy, W: Copy>(
+    pub unsafe fn construct_with_12_values<T: Copy, U: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         __u: T,
         __u_2: T,
@@ -10958,7 +11392,7 @@ impl<T: Copy> TupleInRangeImpl<InRangeImpl<T>> {
     where
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
     {
-        TupleImplUsize::<InRangeImpl<T>>::destroy(&raw mut (*this).__base);
+        TupleImplUsize::destroy(&raw mut (*this).__base);
     }
 
     #[inline]
@@ -10966,17 +11400,13 @@ impl<T: Copy> TupleInRangeImpl<InRangeImpl<T>> {
     where
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewMove,
     {
-        TupleImplUsize::<InRangeImpl<T>>::construct_with___forward_args(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-        );
+        TupleImplUsize::construct_with___forward_args(&raw mut (*this).__base, __forward_args { _empty: 0 }, __u);
     }
 
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
-        InRangeImpl<T>: memory_pool::ConstructMove<*const InRangeImpl<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        InRangeImpl<T>: Ctor<*const InRangeImpl<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         TupleImplUsize::<InRangeImpl<T>>::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
     }
@@ -10986,7 +11416,7 @@ impl<T: Copy> TupleInRangeImpl<InRangeImpl<T>> {
     where
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewMove,
     {
-        TupleImplUsize::<InRangeImpl<T>>::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
+        TupleImplUsize::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
     }
 }
 
@@ -10999,12 +11429,11 @@ pub struct TupleOneOfImpl<_Tp0> {
     pub __base: TupleImplUsize<_Tp0>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<_Tp0: Copy> TupleOneOfImpl<_Tp0> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp0: Dtor<(), (), (), 0, 0, 0>,
     {
         TupleImplUsize::<_Tp0>::destroy(&raw mut (*this).__base);
     }
@@ -11012,7 +11441,7 @@ impl<_Tp0: Copy> TupleOneOfImpl<_Tp0> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, __u: *mut _Tp0)
     where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         TupleImplUsize::<_Tp0>::construct_with___forward_args(
             &raw mut (*this).__base,
@@ -11024,7 +11453,7 @@ impl<_Tp0: Copy> TupleOneOfImpl<_Tp0> {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
-        _Tp0: memory_pool::ConstructMove<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         TupleImplUsize::<_Tp0>::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
     }
@@ -11032,7 +11461,7 @@ impl<_Tp0: Copy> TupleOneOfImpl<_Tp0> {
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
-        _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         TupleImplUsize::<_Tp0>::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
     }
@@ -11045,63 +11474,34 @@ pub struct TupleSequenceContainerOfImpl<_Tp0> {
     pub __base: __tuple_impl<_Tp0, _Tp0>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> TupleSequenceContainerOfImpl<SequenceContainerOfImpl<T, U, V, W, X>> {
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
         ContainerOfImplBase<SequenceContainerOfImpl<T, U, V, W, X>, T, U, V, W, X>: container_of_impl::Destroy,
     {
-        __tuple_impl::<SequenceContainerOfImpl<T, U, V, W, X>, SequenceContainerOfImpl<T, U, V, W, X>>::destroy(
-            &raw mut (*this).__base,
-        );
+        __tuple_impl::destroy(&raw mut (*this).__base);
     }
 
-    #[cfg(feature = "unittests")]
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
         __u: *mut SequenceContainerOfImpl<T, U, V, W, X>,
         __u_2: *mut SequenceContainerOfImpl<T, U, V, W, X>,
     ) where
-        SequenceContainerOfImpl<T, U, V, W, X>: memory_pool::ConstructMove<
-                *mut SequenceContainerOfImpl<T, U, V, W, X>,
-                0,
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-            >,
+        SequenceContainerOfImpl<T, U, V, W, X>:
+            Ctor<*mut SequenceContainerOfImpl<T, U, V, W, X>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_impl::<SequenceContainerOfImpl<T, U, V, W, X>, SequenceContainerOfImpl<T, U, V, W, X>>::construct_with___forward_args(&raw mut (*this).__base, __forward_args { _empty: 0 }, __u, __u_2);
     }
 
-    #[cfg(feature = "unittests")]
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
-        SequenceContainerOfImpl<T, U, V, W, X>: memory_pool::ConstructMove<
-                *const SequenceContainerOfImpl<T, U, V, W, X>,
-                0,
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-            >,
+        SequenceContainerOfImpl<T, U, V, W, X>:
+            Ctor<*const SequenceContainerOfImpl<T, U, V, W, X>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_impl::<SequenceContainerOfImpl<T, U, V, W, X>, SequenceContainerOfImpl<T, U, V, W, X>>::construct_copy(
             &raw mut (*this).__base,
@@ -11109,24 +11509,12 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> TupleSequenceContainerOfImpl<S
         );
     }
 
-    #[cfg(feature = "unittests")]
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
-        SequenceContainerOfImpl<T, U, V, W, X>: memory_pool::ConstructMove<
-                *mut SequenceContainerOfImpl<T, U, V, W, X>,
-                0,
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-            >,
+        SequenceContainerOfImpl<T, U, V, W, X>:
+            Ctor<*mut SequenceContainerOfImpl<T, U, V, W, X>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_impl::<SequenceContainerOfImpl<T, U, V, W, X>, SequenceContainerOfImpl<T, U, V, W, X>>::construct_move(
             &raw mut (*this).__base,
@@ -11141,12 +11529,9 @@ pub struct TupleVector<_Tp0> {
     pub __base: TupleImplUsize<_Tp0>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, V: Copy>
     TupleVector<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>
 {
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
@@ -11156,7 +11541,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 *const __policy_storage,
             ),
         >: functional::Destroy,
-        U: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        U: Dtor<(), (), (), 0, 0, 0>,
         __list_imp<V, allocator<V>>: DeleteNode<V>,
     {
         TupleImplUsize::<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>::destroy_2(
@@ -11164,13 +11549,12 @@ impl<T: Copy, U: Copy, V: Copy>
         );
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
         __u: *mut SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
     ) where
-        SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>: memory_pool::ConstructMove<
+        SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>: Ctor<
                 *mut SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
                 0,
                 (),
@@ -11188,11 +11572,10 @@ impl<T: Copy, U: Copy, V: Copy>
         TupleImplUsize::<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>::construct_with___forward_args(&raw mut (*this).__base, __forward_args { _empty: 0 }, __u);
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
-        SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>: memory_pool::ConstructMove<
+        SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>: Ctor<
                 *const SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
                 0,
                 (),
@@ -11213,11 +11596,10 @@ impl<T: Copy, U: Copy, V: Copy>
         );
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
-        SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>: memory_pool::ConstructMove<
+        SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>: Ctor<
                 *mut SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
                 0,
                 (),
@@ -11264,7 +11646,7 @@ impl<T: Copy> tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T
     }
 
     #[inline]
-    pub unsafe fn construct_with_3_u_pattern_node(
+    pub unsafe fn construct_with_3_values_pattern_node(
         this: *mut Self,
         __u: *mut InGrammarImpl,
         __u_2: *mut Domain<Flags<i32, i32, i32>>,
@@ -11275,7 +11657,13 @@ impl<T: Copy> tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T
             default_delete<TypedDomainConcept<vector<T, allocator<T>>>>,
         >: rt::Destroy,
     {
-        __tuple_impl_3::<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>::construct_with_forward_args_pattern_node(&raw mut (*this).__base, __forward_args { _empty: 0 }, __u, __u_2, __u_3);
+        __tuple_impl_3::construct_with_forward_args_pattern_node(
+            &raw mut (*this).__base,
+            __forward_args { _empty: 0 },
+            __u,
+            __u_2,
+            __u_3,
+        );
     }
 }
 
@@ -11307,14 +11695,8 @@ impl<T: Copy> tuple_2_4<*mut T, *const WasmGlobal> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_u(__u: *mut T, __u_2: *const WasmGlobal) -> Self {
-        Self {
-            __base: __tuple_impl::<*mut T, *const WasmGlobal>::with___forward_args(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-            ),
-        }
+    pub unsafe fn with_value(__u: *mut T, __u_2: *const WasmGlobal) -> Self {
+        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
@@ -11333,7 +11715,7 @@ impl<_Tp0: Copy, _Tp2: Copy, _Tp3: Copy> tuple_4<_Tp0, _Tp0, _Tp2, _Tp3> {
     #[inline]
     pub unsafe fn destroy_3(this: *mut Self)
     where
-        _Tp2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp2: Dtor<(), (), (), 0, 0, 0>,
     {
         TupleImplUsize_2::<_Tp0, _Tp0, _Tp2, _Tp3>::destroy_5(&raw mut (*this).__base);
     }
@@ -11345,17 +11727,16 @@ impl<_Tp0: Copy, _Tp2: Copy> tuple<_Tp0, _Tp0, _Tp2> {
     #[inline]
     pub unsafe fn destroy_4(this: *mut Self)
     where
-        _Tp2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Tp2: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_impl_3::<_Tp0, _Tp0, _Tp2>::destroy_5(&raw mut (*this).__base);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn construct_with_3_u_move(this: *mut Self, __u: *mut _Tp0, __u_2: *mut _Tp0, __u_3: *mut _Tp2)
+    pub unsafe fn construct_with_3_values_move(this: *mut Self, __u: *mut _Tp0, __u_2: *mut _Tp0, __u_3: *mut _Tp2)
     where
         _Tp0: NewWithZone<*mut _Tp0, (), false, (), (), false>,
-        _Tp2: memory_pool::ConstructMove<*mut _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp2: Ctor<*mut _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_impl_3::<_Tp0, _Tp0, _Tp2>::construct_with___forward_args_2(
             &raw mut (*this).__base,
@@ -11367,10 +11748,19 @@ impl<_Tp0: Copy, _Tp2: Copy> tuple<_Tp0, _Tp0, _Tp2> {
     }
 
     #[inline]
+    pub unsafe fn construct_copy_tuple_3(this: *mut Self, other: *const Self)
+    where
+        _Tp0: NewWithZone<*const _Tp0, (), false, (), (), false>,
+        _Tp2: Ctor<*const _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
+    {
+        __tuple_impl_3::<_Tp0, _Tp0, _Tp2>::construct_copy_3(&raw mut (*this).__base, &raw const (*other).__base);
+    }
+
+    #[inline]
     pub unsafe fn construct_move_tuple_move_3(this: *mut Self, other: *mut Self)
     where
         _Tp0: NewWithZone<*mut _Tp0, (), false, (), (), false>,
-        _Tp2: memory_pool::ConstructMove<*mut _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp2: Ctor<*mut _Tp2, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_impl_3::<_Tp0, _Tp0, _Tp2>::construct_move_3(&raw mut (*this).__base, &raw mut (*other).__base);
     }
@@ -11403,7 +11793,7 @@ pub type TupleI32I32Label_2 = tuple_7<i32, i32, u32, u32, i32, *mut Label, *mut 
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TupleI32_2<_Tp0, _Tp2, _Tp4> {
+pub struct TupleI32<_Tp0, _Tp2, _Tp4> {
     pub __base: TupleImplU32<_Tp0, _Tp2, _Tp4>,
 }
 
@@ -11521,21 +11911,21 @@ pub type TupleSimd128ArraySimd128 = tuple_4<array<Simd128, 4>, FuzzExtMulPairwis
 #[derive(Clone, Copy)]
 pub struct TupleBytecodeOperandNamesOperandIntegralConstant<_Tp0, _Tp1> {
     pub __base: TupleImplBytecodeOperandNamesOperand<_Tp0, _Tp0>,
-    pub _of: std::marker::PhantomData<(_Tp0, _Tp1)>,
+    pub _of: PhantomData<(_Tp0, _Tp1)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleBytecodeOperandNamesOperand_2<A00> {
     pub __base: TupleImplUsizeBytecodeOperandNamesOperand<A00>,
-    pub _of: std::marker::PhantomData<A00>,
+    pub _of: PhantomData<A00>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleBytecodeOperandNamesOperand<_Tp0, _Tp1, _Tp2> {
     pub __base: TupleImplBytecodeOperandNamesOperand_2<_Tp0, _Tp0, _Tp0>,
-    pub _of: std::marker::PhantomData<(_Tp0, _Tp1, _Tp2)>,
+    pub _of: PhantomData<(_Tp0, _Tp1, _Tp2)>,
 }
 
 #[cfg(feature = "v8")]
@@ -11619,7 +12009,7 @@ pub type TupleBytecodeOperandNamesOperandOnFailure_3 = TupleBytecodeOperandNames
 #[derive(Clone, Copy)]
 pub struct TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperand<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5> {
     pub __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperand<_Tp0, _Tp0, _Tp0, _Tp0, _Tp0, _Tp0>,
-    pub _of: std::marker::PhantomData<(_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5)>,
+    pub _of: PhantomData<(_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5)>,
 }
 
 #[cfg(feature = "v8")]
@@ -11648,7 +12038,7 @@ pub type TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter =
 #[derive(Clone, Copy)]
 pub struct TupleBytecodeOperandNamesOperandCpOffset<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5, _Tp6> {
     pub __base: TupleImplBytecodeOperandNamesOperandCpOffset<_Tp0, _Tp0, _Tp0, _Tp0, _Tp0, _Tp0, _Tp0>,
-    pub _of: std::marker::PhantomData<(_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5, _Tp6)>,
+    pub _of: PhantomData<(_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5, _Tp6)>,
 }
 
 #[cfg(feature = "v8")]
@@ -11696,33 +12086,29 @@ impl<T: Copy> TupleList<list<T, allocator<T>>> {
     where
         __list_imp<T, allocator<T>>: DeleteNode<T>,
     {
-        TupleImplUsize::<list<T, allocator<T>>>::destroy(&raw mut (*this).__base);
+        TupleImplUsize::destroy(&raw mut (*this).__base);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, __u: *mut list<T, allocator<T>>) {
-        TupleImplUsize::<list<T, allocator<T>>>::construct_with___forward_args(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-        );
+        TupleImplUsize::construct_with___forward_args(&raw mut (*this).__base, __forward_args { _empty: 0 }, __u);
     }
 
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
-        list<T, allocator<T>>:
-            memory_pool::ConstructMove<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        list<T, allocator<T>>: Ctor<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         TupleImplUsize::<list<T, allocator<T>>>::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
     }
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        TupleImplUsize::<list<T, allocator<T>>>::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
+        TupleImplUsize::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub type TupleI32ListRef = tuple_2<*mut list<i32, allocator<i32>>, *mut list<i32, allocator<i32>>>;
 
 #[cfg(not(feature = "libv8.so"))]
@@ -11732,8 +12118,8 @@ pub struct TupleListList<_Tp0> {
     pub __base: __tuple_impl<_Tp0, _Tp0>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> TupleListList<list<T, allocator<T>>> {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         __tuple_impl::<list<T, allocator<T>>, list<T, allocator<T>>>::destroy_3(&raw mut (*this).__base);
@@ -11741,7 +12127,7 @@ impl<T: Copy> TupleListList<list<T, allocator<T>>> {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, __u: *mut list<T, allocator<T>>, __u_2: *mut list<T, allocator<T>>) {
-        __tuple_impl::<list<T, allocator<T>>, list<T, allocator<T>>>::construct_with___forward_args_3(
+        __tuple_impl::construct_with___forward_args_3(
             &raw mut (*this).__base,
             __forward_args { _empty: 0 },
             __u,
@@ -11749,13 +12135,13 @@ impl<T: Copy> TupleListList<list<T, allocator<T>>> {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
-        list<T, allocator<T>>:
-            memory_pool::ConstructMove<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        list<T, allocator<T>>: Ctor<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        __tuple_impl::<list<T, allocator<T>>, list<T, allocator<T>>>::construct_copy_2(
+        __tuple_impl::<list<T, allocator<T>>, list<T, allocator<T>>>::construct_copy_3(
             &raw mut (*this).__base,
             &raw const (*other).__base,
         );
@@ -11763,10 +12149,7 @@ impl<T: Copy> TupleListList<list<T, allocator<T>>> {
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_impl::<list<T, allocator<T>>, list<T, allocator<T>>>::construct_move_4(
-            &raw mut (*this).__base,
-            &raw mut (*other).__base,
-        );
+        __tuple_impl::construct_move_4(&raw mut (*this).__base, &raw mut (*other).__base);
     }
 }
 
@@ -11830,30 +12213,16 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy> tuple_5<_Tp0, _
     }
 
     #[inline]
-    pub unsafe fn with_5_t(__t: _Tp0, __t_2: _Tp1, __t_3: _Tp2, __t_4: _Tp3, __t_5: _Tp4) -> Self {
+    pub unsafe fn with_5_values(__t: _Tp0, __t_2: _Tp1, __t_3: _Tp2, __t_4: _Tp3, __t_5: _Tp4) -> Self {
         Self {
-            __base: __tuple_impl_5::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>::with___forward_args(
-                __forward_args { _empty: 0 },
-                __t,
-                __t_2,
-                __t_3,
-                __t_4,
-                __t_5,
-            ),
+            __base: __tuple_impl_5::with___forward_args(__forward_args { _empty: 0 }, __t, __t_2, __t_3, __t_4, __t_5),
         }
     }
 
     #[inline]
-    pub unsafe fn with_5_u(__u: _Tp0, __u_2: _Tp1, __u_3: _Tp2, __u_4: _Tp3, __u_5: _Tp4) -> Self {
+    pub unsafe fn with_5_values_0(__u: _Tp0, __u_2: _Tp1, __u_3: _Tp2, __u_4: _Tp3, __u_5: _Tp4) -> Self {
         Self {
-            __base: __tuple_impl_5::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>::with___forward_args(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-                __u_3,
-                __u_4,
-                __u_5,
-            ),
+            __base: __tuple_impl_5::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2, __u_3, __u_4, __u_5),
         }
     }
 
@@ -11909,18 +12278,18 @@ pub struct TupleOptionalOptional<_Tp0, _Tp1> {
     pub __base: __tuple_impl<_Tp0, _Tp1>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, U: Copy>
     TupleOptionalOptional<
         optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
         optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
     >
 {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        U: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-        T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        U: Dtor<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_impl::<
             optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
@@ -11929,14 +12298,7 @@ impl<T: Copy, U: Copy>
     }
 
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            __base: __tuple_impl::<
-                optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-                optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
-            >::new(),
-        }
-    }
+    pub unsafe fn new() -> Self { Self { __base: __tuple_impl::new() } }
 }
 
 #[cfg(feature = "unittests")]
@@ -12005,7 +12367,7 @@ impl<T: Copy> TupleOptional<optional_2<T, __optional_move_base<T, __optional_des
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         TupleImplUsize::<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>>::destroy(
             &raw mut (*this).__base,
@@ -12013,9 +12375,7 @@ impl<T: Copy> TupleOptional<optional_2<T, __optional_move_base<T, __optional_des
     }
 
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { __base: TupleImplUsize::<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>>::new() }
-    }
+    pub unsafe fn new() -> Self { Self { __base: TupleImplUsize::new() } }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -12060,7 +12420,7 @@ impl<T: Copy, U: Copy>
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         __tuple_impl::<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>, optional<U>>::destroy_4(
             &raw mut (*this).__base,
@@ -12101,6 +12461,7 @@ pub type TupleElementOfImplCorpusTypeOptionalTuple = TupleOptionalOptional_2<
     optional<bool>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleOperationStateLiveness = tuple_2<
     *mut optional_2<FixedOpIndexSidetable<OperationStateLiveness>, OptionalMoveBaseOperationStateLiveness>,
@@ -12122,19 +12483,12 @@ impl<T: Copy> tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>> {
     }
 
     #[inline]
-    pub unsafe fn with_3_u_flags(
+    pub unsafe fn with_3_values_0_flags(
         __u: *mut string,
         __u_2: *mut Flags<i32, i32, i32>,
         __u_3: *mut vector<T, allocator<T>>,
     ) -> Self {
-        Self {
-            __base: __tuple_impl_3::<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>::with_forward_args_flags(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-                __u_3,
-            ),
-        }
+        Self { __base: __tuple_impl_3::with_forward_args_flags(__forward_args { _empty: 0 }, __u, __u_2, __u_3) }
     }
 }
 
@@ -12186,27 +12540,17 @@ impl<T: Copy> TupleUniquePtr<unique_ptr<T, default_delete<T>>> {
     where
         T: Delete<(), (), ()>,
     {
-        __tuple_impl::<unique_ptr<T, default_delete<T>>, *const SourceLocation>::destroy_4(&raw mut (*this).__base);
+        __tuple_impl::destroy_4(&raw mut (*this).__base);
     }
 
     #[inline]
     pub unsafe fn new(__u: *mut unique_ptr<T, default_delete<T>>, __u_2: *const SourceLocation) -> Self {
-        Self {
-            __base: __tuple_impl::<unique_ptr<T, default_delete<T>>, *const SourceLocation>::with___forward_args_move_2(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-            ),
-        }
+        Self { __base: __tuple_impl::with___forward_args_move_2(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self {
-            __base: __tuple_impl::<unique_ptr<T, default_delete<T>>, *const SourceLocation>::new_move_2(
-                &raw mut (*other).__base,
-            ),
-        }
+        Self { __base: __tuple_impl::new_move_2(&raw mut (*other).__base) }
     }
 }
 
@@ -12220,11 +12564,11 @@ pub struct TupleVariant<_Tp0> {
 }
 
 #[cfg(feature = "unittests")]
-pub type TupleI8Variant = TupleVariant<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+pub type TupleI8Variant = TupleVariant<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type TupleElementOfImplCorpusTypeVariant = tuple<
-    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
     ElementOfImplCorpusType,
     ElementOfImplCorpusType,
 >;
@@ -12233,14 +12577,16 @@ pub type TupleElementOfImplCorpusTypeVariant = tuple<
 pub type TupleElementOfImplCorpusTypeVariantList = tuple<
     VariantElementOfImplCorpusType,
     bool,
-    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type TupleFlagVariant = TupleVariant<variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+pub type TupleFlagVariant = TupleVariant<variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type TupleI32VectorRef = tuple_2<*mut vector<i32, allocator<i32>>, *mut i32>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleWasmCode = tuple_2<
     *mut vector<*mut WasmCode, allocator<*mut WasmCode>>,
@@ -12253,7 +12599,8 @@ pub struct TupleMatcher<_Tp0> {
     pub __base: TupleImplUsize<_Tp0>,
 }
 
-#[cfg(feature = "testing")]
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
 impl<T: Copy> TupleMatcher<Matcher<T>> {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -12301,7 +12648,8 @@ pub type TupleIdleTask = TupleMatcherMatcher<
     Matcher<*const SourceLocation, SourceLocation>,
 >;
 
-#[cfg(feature = "testing")]
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, V: Copy> TupleMatcherMatcher<Matcher<T>, Matcher<U, V>> {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -12314,7 +12662,7 @@ impl<T: Copy, U: Copy, V: Copy> TupleMatcherMatcher<Matcher<T>, Matcher<U, V>> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_u(__u: *mut Matcher<T>, __u_2: *mut Matcher<U, V>) -> Self
+    pub unsafe fn with_value(__u: *mut Matcher<T>, __u_2: *mut Matcher<U, V>) -> Self
     where
         Matcher<T>: NewWithZone<*mut Matcher<T>, (), false, (), (), false>,
         Matcher<U, V>: NewWithZone<*mut Matcher<U, V>, (), false, (), (), false>,
@@ -12386,7 +12734,7 @@ impl<T: Copy> TupleCartesianProductHolder<CartesianProductHolder<T>> {
     where
         T: gtest_param_util::Destroy,
     {
-        TupleImplUsize::<CartesianProductHolder<T>>::destroy(&raw mut (*this).__base);
+        TupleImplUsize::destroy(&raw mut (*this).__base);
     }
 
     #[cfg(feature = "unittests")]
@@ -12395,12 +12743,7 @@ impl<T: Copy> TupleCartesianProductHolder<CartesianProductHolder<T>> {
     where
         T: gtest_param_util::NewMove,
     {
-        Self {
-            __base: TupleImplUsize::<CartesianProductHolder<T>>::with___forward_args_2::<*mut CartesianProductHolder<T>>(
-                __forward_args { _empty: 0 },
-                __u,
-            ),
-        }
+        Self { __base: TupleImplUsize::with___forward_args_2(__forward_args { _empty: 0 }, __u) }
     }
 }
 
@@ -12415,29 +12758,18 @@ pub struct TupleParamGeneratorParamGenerator<_Tp0, _Tp1> {
 impl<T: Copy, U: Copy> TupleParamGeneratorParamGenerator<ParamGenerator<T>, ParamGenerator<U>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tuple_impl::<ParamGenerator<T>, ParamGenerator<U>>::destroy_2(&raw mut (*this).__base);
-    }
+    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy_2(&raw mut (*this).__base); }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn new_param_generator(__t: *const ParamGenerator<T>, __t_2: *const ParamGenerator<U>) -> Self {
-        Self {
-            __base: __tuple_impl::<ParamGenerator<T>, ParamGenerator<U>>::with___forward_args_2::<
-                *const ParamGenerator<T>,
-                *const ParamGenerator<U>,
-            >(__forward_args { _empty: 0 }, __t, __t_2),
-        }
+        Self { __base: __tuple_impl::with___forward_args_2(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            __base: __tuple_impl::<ParamGenerator<T>, ParamGenerator<U>>::new_copy::<(), ()>(
-                &raw const (*other).__base,
-            ),
-        }
+        Self { __base: __tuple_impl::new_copy::<(), ()>(&raw const (*other).__base) }
     }
 
     #[cfg(feature = "unittests")]
@@ -12492,9 +12824,7 @@ pub struct TupleParamIterator<_Tp0, _Tp1> {
 impl<T: Copy, U: Copy> TupleParamIterator<ParamIterator<T>, ParamIterator<U>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tuple_impl::<ParamIterator<T>, ParamIterator<U>>::destroy_2(&raw mut (*this).__base);
-    }
+    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy_2(&raw mut (*this).__base); }
 
     #[cfg(feature = "unittests")]
     #[inline]
@@ -12520,10 +12850,9 @@ impl<T: Copy, U: Copy> TupleParamIterator<ParamIterator<T>, ParamIterator<U>> {
         W: Clone_<U>,
     {
         Self {
-            __base: __tuple_impl::<ParamIterator<T>, ParamIterator<U>>::new_copy::<
-                ValuesInIteratorRangeGeneratorIterator<T, V>,
-                W,
-            >(&raw const (*other).__base),
+            __base: __tuple_impl::new_copy::<ValuesInIteratorRangeGeneratorIterator<T, V>, W>(
+                &raw const (*other).__base,
+            ),
         }
     }
 }
@@ -12587,12 +12916,10 @@ pub struct TupleVSmallVector<_Tp0> {
 #[cfg(feature = "v8")]
 impl<T: Copy> TupleVSmallVector<SmallVector<V<T>, 2>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplUsize::<SmallVector<V<T>, 2>>::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(this: *mut Self) { TupleImplUsize::destroy(&raw mut (*this).__base); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TupleImplUsize::<SmallVector<V<T>, 2>>::construct(&raw mut (*this).__base);
-    }
+    pub unsafe fn construct(this: *mut Self) { TupleImplUsize::construct(&raw mut (*this).__base); }
 }
 
 #[cfg(feature = "v8")]
@@ -12829,18 +13156,22 @@ pub type TupleNativeContextInput = tuple_5<*mut Handle<NativeContext>, *mut Inpu
 #[cfg(feature = "v8")]
 pub type TupleSharedFunctionInfoInput = tuple_4<Handle<SharedFunctionInfo>, Input, i32, Handle<FeedbackVector>>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleObjectConversionRegister =
     tuple_5<ObjectConversion, register_x64::Register, register_x64::Register, *mut ToNumberOrNumeric, ZoneLabelRef>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleRegisterFeedbackVector =
     tuple_4<register_x64::Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleRegisterTaggedIndex =
     tuple_5<register_x64::Register, register_x64::Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleRegisterRegister = tuple_7<
     register_x64::Register,
@@ -12852,14 +13183,17 @@ pub type TupleRegisterRegister = tuple_7<
     ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleRegisterRegisterSnapshot =
     tuple_5<register_x64::Register, register_x64::Register, register_x64::Register, RegisterSnapshot, ZoneLabelRef>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleRegisterZoneLabelRef =
     tuple_5<register_x64::Register, register_x64::Register, register_x64::Register, ZoneLabelRef, *mut Int32ToNumber>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleRegisterMapRef = tuple_7<
     register_x64::Register,
@@ -12909,7 +13243,6 @@ pub type TupleNodeFieldInfo = tuple<
 pub type TupleNodeFieldOrElementValue =
     tuple<*mut Node, PersistentMap<*mut Node, FieldOrElementValue>, PersistentMap<*mut Node, FieldOrElementValue>>;
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleBinOpStructType =
     tuple_6<AtomicRMWOpBinOp, *const StructType, ModuleTypeIndex, i32, CheckForNull, AtomicMemoryOrder>;
@@ -12973,6 +13306,7 @@ pub struct TupleVV<_Tp0> {
     pub __base: __tuple_impl<_Tp0, _Tp0>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleBuiltinStringPrototypeCharCodeOrCodePointAtModeRegisterSnapshot = tuple_6<
     BuiltinStringPrototypeCharCodeOrCodePointAtMode,
@@ -12999,6 +13333,7 @@ pub type TupleInputMoveFeedbackVectorMoveName =
 pub type TupleInputMoveSharedFunctionInfo =
     tuple<*mut Input, *mut Handle<SharedFunctionInfo>, *mut Handle<FeedbackCell>>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleInputMoveFeedbackVectorMoveRegister = tuple_5<
     *mut Input,
@@ -13008,6 +13343,7 @@ pub type TupleInputMoveFeedbackVectorMoveRegister = tuple_5<
     *mut Handle<FeedbackVector>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleInputMoveTaggedIndexRegister = tuple_6<
     *mut Input,
@@ -13146,6 +13482,7 @@ pub type TupleInputTaggedIndexTaggedTaggedIndex =
 #[cfg(feature = "v8")]
 pub type TupleInputTaggedIndexTagged_2 = tuple_5<Input, Input, Input, Input, TaggedTaggedIndex>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveToNumberOrNumeric = tuple_6<
     *mut *mut MaglevAssembler,
@@ -13156,6 +13493,7 @@ pub type TupleMaglevAssemblerMoveToNumberOrNumeric = tuple_6<
     *mut ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveRegisterStoreContextSlotWithWriteBarrier = tuple_8<
     *mut *mut MaglevAssembler,
@@ -13168,6 +13506,7 @@ pub type TupleMaglevAssemblerMoveRegisterStoreContextSlotWithWriteBarrier = tupl
     *mut ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveRegisterSnapshotRegister = tuple_6<
     *mut *mut MaglevAssembler,
@@ -13178,6 +13517,7 @@ pub type TupleMaglevAssemblerMoveRegisterSnapshotRegister = tuple_6<
     *mut ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveZoneLabelRefRegister = tuple_6<
     *mut *mut MaglevAssembler,
@@ -13188,6 +13528,7 @@ pub type TupleMaglevAssemblerMoveZoneLabelRefRegister = tuple_6<
     *mut *mut Int32ToNumber,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveZoneLabelRefLoadContextSlot = tuple_5<
     *mut *mut MaglevAssembler,
@@ -13197,6 +13538,7 @@ pub type TupleMaglevAssemblerMoveZoneLabelRefLoadContextSlot = tuple_5<
     *mut ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveMapRef = tuple_8<
     *mut *mut MaglevAssembler,
@@ -13209,6 +13551,7 @@ pub type TupleMaglevAssemblerMoveMapRef = tuple_8<
     *mut optional<register_x64::Register>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveCheckedObjectToIndex = tuple_5<
     *mut *mut MaglevAssembler,
@@ -13218,6 +13561,7 @@ pub type TupleMaglevAssemblerMoveCheckedObjectToIndex = tuple_5<
     *mut *mut CheckedObjectToIndex,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveIntPtrToNumber = tuple_5<
     *mut *mut MaglevAssembler,
@@ -13227,6 +13571,7 @@ pub type TupleMaglevAssemblerMoveIntPtrToNumber = tuple_5<
     *mut *mut IntPtrToNumber,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveUint32ToNumber = tuple_5<
     *mut *mut MaglevAssembler,
@@ -13236,6 +13581,7 @@ pub type TupleMaglevAssemblerMoveUint32ToNumber = tuple_5<
     *mut *mut Uint32ToNumber,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveZoneLabelRefZoneLabelRef = tuple_5<
     *mut *mut MaglevAssembler,
@@ -13245,6 +13591,7 @@ pub type TupleMaglevAssemblerMoveZoneLabelRefZoneLabelRef = tuple_5<
     *mut ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveZoneLabelRefZoneLabelRef_2 = tuple_5<
     *mut *mut MaglevAssembler,
@@ -13254,6 +13601,7 @@ pub type TupleMaglevAssemblerMoveZoneLabelRefZoneLabelRef_2 = tuple_5<
     *mut ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveRegisterRegister = tuple_7<
     *mut *mut MaglevAssembler,
@@ -13265,6 +13613,7 @@ pub type TupleMaglevAssemblerMoveRegisterRegister = tuple_7<
     *mut register_x64::Register,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveI32RegisterSnapshot = tuple_6<
     *mut *mut MaglevAssembler,
@@ -13275,6 +13624,7 @@ pub type TupleMaglevAssemblerMoveI32RegisterSnapshot = tuple_6<
     *mut ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveRegisterZoneLabelRef = tuple_6<
     *mut *mut MaglevAssembler,
@@ -13288,9 +13638,10 @@ pub type TupleMaglevAssemblerMoveRegisterZoneLabelRef = tuple_6<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct tuple_10<_Tp0, _Tp1, _Tp2, _Tp7, _Tp8> {
-    pub __base: __tuple_impl_7<_Tp0, _Tp1, _Tp2, _Tp7, _Tp8>,
+    pub __base: __tuple_impl_6<_Tp0, _Tp1, _Tp2, _Tp7, _Tp8>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveRegisterRegister_2 = tuple_10<
     *mut *mut MaglevAssembler,
@@ -13300,6 +13651,7 @@ pub type TupleMaglevAssemblerMoveRegisterRegister_2 = tuple_10<
     *mut ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveRegisterRegister_3 = tuple_6<
     *mut *mut MaglevAssembler,
@@ -13310,6 +13662,7 @@ pub type TupleMaglevAssemblerMoveRegisterRegister_3 = tuple_6<
     *mut register_x64::Register,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveRegisterMigrateMapIfNeeded = tuple_6<
     *mut *mut MaglevAssembler,
@@ -13329,6 +13682,7 @@ pub type TupleMaglevAssemblerMoveCheckMapsWithMigration = tuple_5<
     *mut *mut CheckMapsWithMigration,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveRegisterRegisterSnapshot = tuple_7<
     *mut *mut MaglevAssembler,
@@ -13340,6 +13694,7 @@ pub type TupleMaglevAssemblerMoveRegisterRegisterSnapshot = tuple_7<
     *mut TrustedPointerTag,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveRegisterRegisterSnapshot_2 = tuple_7<
     *mut *mut MaglevAssembler,
@@ -13351,6 +13706,7 @@ pub type TupleMaglevAssemblerMoveRegisterRegisterSnapshot_2 = tuple_7<
     *mut ValueIsCompressed,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveRegisterMaybeGrowFastElements = tuple_6<
     *mut *mut MaglevAssembler,
@@ -13361,6 +13717,7 @@ pub type TupleMaglevAssemblerMoveRegisterMaybeGrowFastElements = tuple_6<
     *mut *mut MaybeGrowFastElements,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveRegisterRegisterSnapshot_3 = tuple_7<
     *mut *mut MaglevAssembler,
@@ -13372,6 +13729,7 @@ pub type TupleMaglevAssemblerMoveRegisterRegisterSnapshot_3 = tuple_7<
     *mut ValueIsCompressed,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveInt32ModulusWithOverflow = tuple_5<
     *mut *mut MaglevAssembler,
@@ -13381,6 +13739,7 @@ pub type TupleMaglevAssemblerMoveInt32ModulusWithOverflow = tuple_5<
     *mut *mut Int32ModulusWithOverflow,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveRegisterSnapshotZoneLabelRef = tuple_5<
     *mut *mut MaglevAssembler,
@@ -13390,6 +13749,7 @@ pub type TupleMaglevAssemblerMoveRegisterSnapshotZoneLabelRef = tuple_5<
     *mut RegisterSnapshot,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveRegister = tuple_5<
     *mut *mut MaglevAssembler,
@@ -13403,6 +13763,7 @@ pub type TupleMaglevAssemblerMoveRegister = tuple_5<
 pub type TupleMaglevAssemblerMoveI32ZoneLabelRef =
     tuple_5<*mut *mut MaglevAssembler, *mut ZoneLabelRef, *mut *mut FunctionEntryStackCheck, *mut Builtin, *mut i32>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveRegisterRegister_4 = tuple_6<
     *mut *mut MaglevAssembler,
@@ -13413,6 +13774,7 @@ pub type TupleMaglevAssemblerMoveRegisterRegister_4 = tuple_6<
     *mut register_x64::Register,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMoveRegisterFeedbackSlot = tuple_6<
     *mut *mut MaglevAssembler,
@@ -13423,6 +13785,7 @@ pub type TupleMaglevAssemblerMoveRegisterFeedbackSlot = tuple_6<
     *mut FeedbackSlot,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerToNumberOrNumeric = tuple_6<
     *mut MaglevAssembler,
@@ -13433,6 +13796,7 @@ pub type TupleMaglevAssemblerToNumberOrNumeric = tuple_6<
     ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerRegisterStoreContextSlotWithWriteBarrier = tuple_8<
     *mut MaglevAssembler,
@@ -13445,6 +13809,7 @@ pub type TupleMaglevAssemblerRegisterStoreContextSlotWithWriteBarrier = tuple_8<
     ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerRegisterSnapshotRegister = tuple_6<
     *mut MaglevAssembler,
@@ -13455,6 +13820,7 @@ pub type TupleMaglevAssemblerRegisterSnapshotRegister = tuple_6<
     ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerZoneLabelRefRegister = tuple_6<
     *mut MaglevAssembler,
@@ -13465,10 +13831,12 @@ pub type TupleMaglevAssemblerZoneLabelRefRegister = tuple_6<
     *mut Int32ToNumber,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerZoneLabelRefLoadContextSlot =
     tuple_5<*mut MaglevAssembler, register_x64::Register, register_x64::Register, *mut LoadContextSlot, ZoneLabelRef>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerMapRef = tuple_8<
     *mut MaglevAssembler,
@@ -13481,6 +13849,7 @@ pub type TupleMaglevAssemblerMapRef = tuple_8<
     optional<register_x64::Register>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerCheckedObjectToIndex = tuple_5<
     *mut MaglevAssembler,
@@ -13490,22 +13859,27 @@ pub type TupleMaglevAssemblerCheckedObjectToIndex = tuple_5<
     *mut CheckedObjectToIndex,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerIntPtrToNumber =
     tuple_5<*mut MaglevAssembler, register_x64::Register, register_x64::Register, ZoneLabelRef, *mut IntPtrToNumber>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerUint32ToNumber =
     tuple_5<*mut MaglevAssembler, register_x64::Register, register_x64::Register, ZoneLabelRef, *mut Uint32ToNumber>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerZoneLabelRefZoneLabelRef =
     tuple_5<*mut MaglevAssembler, register_x64::Register, register_x64::Register, ZoneLabelRef, ZoneLabelRef>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerZoneLabelRefZoneLabelRef_2 =
     tuple_5<*mut MaglevAssembler, XMMRegister, register_x64::Register, ZoneLabelRef, ZoneLabelRef>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerRegisterRegister = tuple_7<
     *mut MaglevAssembler,
@@ -13517,10 +13891,12 @@ pub type TupleMaglevAssemblerRegisterRegister = tuple_7<
     register_x64::Register,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerI32RegisterSnapshot =
     tuple_6<*mut MaglevAssembler, RegisterSnapshot, register_x64::Register, Builtin, i32, ZoneLabelRef>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerRegisterZoneLabelRef = tuple_6<
     *mut MaglevAssembler,
@@ -13531,10 +13907,12 @@ pub type TupleMaglevAssemblerRegisterZoneLabelRef = tuple_6<
     ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerRegisterRegister_2 =
     tuple_10<*mut MaglevAssembler, RegisterSnapshot, register_x64::Register, *mut HasInPrototypeChain, ZoneLabelRef>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerRegisterRegister_3 = tuple_6<
     *mut MaglevAssembler,
@@ -13545,6 +13923,7 @@ pub type TupleMaglevAssemblerRegisterRegister_3 = tuple_6<
     register_x64::Register,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerRegisterMigrateMapIfNeeded = tuple_6<
     *mut MaglevAssembler,
@@ -13559,6 +13938,7 @@ pub type TupleMaglevAssemblerRegisterMigrateMapIfNeeded = tuple_6<
 pub type TupleMaglevAssemblerCheckMapsWithMigration =
     tuple_5<*mut MaglevAssembler, RegisterSnapshot, ZoneLabelRef, MapCompare, *mut CheckMapsWithMigration>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerRegisterRegisterSnapshot = tuple_7<
     *mut MaglevAssembler,
@@ -13570,6 +13950,7 @@ pub type TupleMaglevAssemblerRegisterRegisterSnapshot = tuple_7<
     TrustedPointerTag,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerRegisterRegisterSnapshot_2 = tuple_7<
     *mut MaglevAssembler,
@@ -13581,6 +13962,7 @@ pub type TupleMaglevAssemblerRegisterRegisterSnapshot_2 = tuple_7<
     ValueIsCompressed,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerRegisterMaybeGrowFastElements = tuple_6<
     *mut MaglevAssembler,
@@ -13591,6 +13973,7 @@ pub type TupleMaglevAssemblerRegisterMaybeGrowFastElements = tuple_6<
     *mut MaybeGrowFastElements,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerRegisterRegisterSnapshot_3 = tuple_7<
     *mut MaglevAssembler,
@@ -13602,6 +13985,7 @@ pub type TupleMaglevAssemblerRegisterRegisterSnapshot_3 = tuple_7<
     ValueIsCompressed,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerInt32ModulusWithOverflow = tuple_5<
     *mut MaglevAssembler,
@@ -13611,10 +13995,12 @@ pub type TupleMaglevAssemblerInt32ModulusWithOverflow = tuple_5<
     *mut Int32ModulusWithOverflow,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerRegisterSnapshotZoneLabelRef =
     tuple_5<*mut MaglevAssembler, ZoneLabelRef, register_x64::Register, register_x64::Register, RegisterSnapshot>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerRegister = tuple_5<
     *mut MaglevAssembler,
@@ -13628,6 +14014,7 @@ pub type TupleMaglevAssemblerRegister = tuple_5<
 pub type TupleMaglevAssemblerI32ZoneLabelRef =
     tuple_5<*mut MaglevAssembler, ZoneLabelRef, *mut FunctionEntryStackCheck, Builtin, i32>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerRegisterRegister_4 = tuple_6<
     *mut MaglevAssembler,
@@ -13638,6 +14025,7 @@ pub type TupleMaglevAssemblerRegisterRegister_4 = tuple_6<
     register_x64::Register,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleMaglevAssemblerRegisterFeedbackSlot = tuple_6<
     *mut MaglevAssembler,
@@ -13648,14 +14036,17 @@ pub type TupleMaglevAssemblerRegisterFeedbackSlot = tuple_6<
     FeedbackSlot,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleRegisterSnapshotZoneLabelRefI32 =
     tuple_5<RegisterSnapshot, register_x64::Register, Builtin, i32, ZoneLabelRef>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleRegisterSnapshotZoneLabelRefRegister =
     tuple_5<RegisterSnapshot, register_x64::Register, Builtin, register_x64::Register, ZoneLabelRef>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleRegisterSnapshotRegisterRegister = tuple_9<
     RegisterSnapshot,
@@ -13667,22 +14058,27 @@ pub type TupleRegisterSnapshotRegisterRegister = tuple_9<
     ZoneLabelRef,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleRegisterSnapshotRegisterZoneLabelRef =
     tuple_5<RegisterSnapshot, ZoneLabelRef, register_x64::Register, register_x64::Register, register_x64::Register>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleRegisterSnapshotMigrateMapIfNeeded =
     tuple_5<RegisterSnapshot, ZoneLabelRef, register_x64::Register, register_x64::Register, *mut MigrateMapIfNeeded>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleZoneLabelRefRegisterSnapshotI32 =
     tuple_6<ZoneLabelRef, register_x64::Register, i32, register_x64::Register, RegisterSnapshot, TrustedPointerTag>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleZoneLabelRefRegisterSnapshotI32_2 =
     tuple_6<ZoneLabelRef, register_x64::Register, i32, register_x64::Register, RegisterSnapshot, ValueIsCompressed>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleZoneLabelRefMaybeGrowFastElements = tuple_5<
     ZoneLabelRef,
@@ -13692,6 +14088,7 @@ pub type TupleZoneLabelRefMaybeGrowFastElements = tuple_5<
     *mut MaybeGrowFastElements,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleZoneLabelRefRegisterSnapshotRegister = tuple_6<
     ZoneLabelRef,
@@ -13702,6 +14099,7 @@ pub type TupleZoneLabelRefRegisterSnapshotRegister = tuple_6<
     ValueIsCompressed,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleZoneLabelRefRegister = tuple_5<
     ZoneLabelRef,
@@ -13711,6 +14109,7 @@ pub type TupleZoneLabelRefRegister = tuple_5<
     register_x64::Register,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type TupleZoneLabelRefFeedbackSlot = tuple_5<
     ZoneLabelRef,
@@ -13750,19 +14149,18 @@ rt::forward!(TupleValueDomain as aggregate_of_impl::Destroy: destroy(this: *mut 
 #[cfg(feature = "unittests")]
 rt::forward!(TupleSimd128Domain as aggregate_of_impl::Destroy_3: destroy(this: *mut Self) = Self::destroy);
 
-#[cfg(not(feature = "libv8.so"))]
 impl<_Tp0: Copy> aggregate_of_impl::Destroy for TupleAggregateOfImpl<_Tp0>
 where
-    _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    _Tp0: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut Self) { TupleAggregateOfImpl::<_Tp0>::destroy(this) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure> as aggregate_of_impl::Destroy_2: destroy(this: *mut Self) = TupleAggregateOfImpl::<AggregateOfImplConstructorOfClosure>::destroy_field_type);
+rt::forward!(TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure> as aggregate_of_impl::Destroy_2: destroy(this: *mut Self) = Self::destroy_field_type);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleAggregateOfImpl<AggregateOfImpl_2> as aggregate_of_impl::Destroy_2: destroy(this: *mut Self) = TupleAggregateOfImpl::<AggregateOfImpl_2>::destroy_num_type);
+rt::forward!(TupleAggregateOfImpl<AggregateOfImpl_2> as aggregate_of_impl::Destroy_2: destroy(this: *mut Self) = Self::destroy_num_type);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleBoolArbitraryImpl as aggregate_of_impl::Destroy_2: destroy(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
@@ -13770,23 +14168,23 @@ rt::forward!(TupleF64ArbitraryImpl as aggregate_of_impl::Destroy_2: destroy(this
 
 impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy> gmock_matchers::Destroy for tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>
 where
-    _Tp3: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-    _Tp2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-    _Tp1: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-    _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    _Tp3: Dtor<(), (), (), 0, 0, 0>,
+    _Tp2: Dtor<(), (), (), 0, 0, 0>,
+    _Tp1: Dtor<(), (), (), 0, 0, 0>,
+    _Tp0: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut Self) { tuple_4::<_Tp0, _Tp1, _Tp2, _Tp3>::destroy_4(this) }
 }
 
-impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0> for tuple<_Tp0, _Tp1, _Tp2>
+impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> Dtor<(), (), (), 0, 0, 0> for tuple<_Tp0, _Tp1, _Tp2>
 where
-    _Tp2: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-    _Tp1: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
-    _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    _Tp2: Dtor<(), (), (), 0, 0, 0>,
+    _Tp1: Dtor<(), (), (), 0, 0, 0>,
+    _Tp0: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { tuple::<_Tp0, _Tp1, _Tp2>::destroy_2(this) }
+    unsafe fn dtor(this: *mut Self) { tuple::<_Tp0, _Tp1, _Tp2>::destroy_2(this) }
 }
 
 #[cfg(feature = "unittests")]
@@ -13802,9 +14200,9 @@ rt::forward!(TupleStringMap as aggregate_of_impl::Destroy: destroy(this: *mut Se
 #[cfg(feature = "unittests")]
 rt::forward!(TupleI32SetAssociativeContainerOfImpl as aggregate_of_impl::Destroy_3: destroy(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleCopyableAnyCopyableAny as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleCopyableAnyCopyableAny as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleCopyableAny as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleCopyableAny as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy> aggregate_of_impl::Destroy_4
@@ -13824,24 +14222,24 @@ rt::forward!(TupleValueTypeElementOfImpl as aggregate_of_impl::Destroy_2: destro
 #[cfg(feature = "unittests")]
 rt::forward!(TupleWasmOpcodeElementOfImplFloat32 as aggregate_of_impl::Destroy_3: destroy(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleElementOfImplCorpusTypeCopyableAny as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleElementOfImplCorpusTypeCopyableAny as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
-impl<_Tp0: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy, _Tp7: Copy, _Tp8: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0>
+impl<_Tp0: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy, _Tp7: Copy, _Tp8: Copy> Dtor<(), (), (), 0, 0, 0>
     for tuple_9<_Tp0, _Tp0, _Tp4, _Tp5, _Tp6, _Tp7, _Tp8>
 where
-    _Tp4: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    _Tp4: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { tuple_9::<_Tp0, _Tp0, _Tp4, _Tp5, _Tp6, _Tp7, _Tp8>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { tuple_9::<_Tp0, _Tp0, _Tp4, _Tp5, _Tp6, _Tp7, _Tp8>::destroy(this) }
 }
 
-impl<_Tp0: Copy, _Tp3: Copy, _Tp4: Copy, _Tp10: Copy, _Tp11: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0>
+impl<_Tp0: Copy, _Tp3: Copy, _Tp4: Copy, _Tp10: Copy, _Tp11: Copy> Dtor<(), (), (), 0, 0, 0>
     for tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>
 where
     __tuple_impl_2<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>: Destroy_3,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { tuple_12::<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { tuple_12::<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>::destroy(this) }
 }
 
 #[cfg(feature = "unittests")]
@@ -13856,10 +14254,9 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(TupleFnMapImpl as aggregate_of_impl::Destroy: destroy(this: *mut Self) = Self::destroy);
 
-#[cfg(not(feature = "libv8.so"))]
 impl<_Tp0: Copy> aggregate_of_impl::Destroy_2 for TupleOneOfImpl<_Tp0>
 where
-    _Tp0: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    _Tp0: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut Self) { TupleOneOfImpl::<_Tp0>::destroy(this) }
@@ -13868,7 +14265,6 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(TupleConstructorOfClosureOneOfImpl as aggregate_of_impl::Destroy_4: destroy(this: *mut Self) = Self::destroy);
 
-#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> aggregate_of_impl::Destroy_3
     for TupleSequenceContainerOfImpl<SequenceContainerOfImpl<T, U, V, W, X>>
 where
@@ -13880,14 +14276,13 @@ where
     }
 }
 
-#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy> aggregate_of_impl::Destroy
     for TupleVector<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>
 where
     __policy_func<
         unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
     >: functional::Destroy,
-    U: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    U: Dtor<(), (), (), 0, 0, 0>,
     __list_imp<V, allocator<V>>: DeleteNode<V>,
 {
     #[inline(always)]
@@ -13903,67 +14298,67 @@ rt::forward!(TupleSubTypeSequenceContainerOfImpl as aggregate_of_impl::Destroy_3
 #[cfg(feature = "unittests")]
 rt::forward!(TupleNumTypeVariant as aggregate_of_impl::Destroy_2: destroy(this: *mut Self) = Self::destroy);
 
-impl<T: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0> for TupleList<list<T, allocator<T>>>
+impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for TupleList<list<T, allocator<T>>>
 where
     __list_imp<T, allocator<T>>: DeleteNode<T>,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { TupleList::<list<T, allocator<T>>>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { TupleList::<list<T, allocator<T>>>::destroy(this) }
 }
 
-impl<T: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0> for TupleListList<list<T, allocator<T>>> {
+impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for TupleListList<list<T, allocator<T>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { TupleListList::<list<T, allocator<T>>>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { TupleListList::<list<T, allocator<T>>>::destroy(this) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(crate::test_::unittests::copies::lib::tuple::TupleVariant as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(crate::test_::unittests::copies::lib::tuple::TupleVariant as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
-impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0>
+impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy> Dtor<(), (), (), 0, 0, 0>
     for tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>
 where
     __tuple_impl_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>: Destroy_4,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { tuple_5::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { tuple_5::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>::destroy(this) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleI32Set as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleI32Set as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleStringBasicStringCopyableAny as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleStringBasicStringCopyableAny as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleStringBasicStringString as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleStringBasicStringString as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleStringBasicStringI8 as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleStringBasicStringI8 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleTuple<TupleCopyableAny> as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = TupleTuple::<TupleCopyableAny>::destroy);
+rt::forward!(TupleTuple<TupleCopyableAny> as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleU8Tuple as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleU8Tuple as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "redline")]
-rt::forward!(TupleThreadStructRunClosure as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleThreadStructRunClosure as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "redline")]
-rt::forward!(TupleThreadStructLaunchClosure as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleThreadStructLaunchClosure as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleThreadStructTestBodyClosure as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleThreadStructTestBodyClosure as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleThreadStructTestBodyClosure_2 as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleThreadStructTestBodyClosure_2 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleThreadStructTestBodyClosure_3 as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleThreadStructTestBodyClosure_3 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleThreadStructTestBodyClosure_4 as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleThreadStructTestBodyClosure_4 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleThreadStructTestBodyClosure_5 as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleThreadStructTestBodyClosure_5 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleThreadStructTestBodyClosure_6 as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleThreadStructTestBodyClosure_6 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleThreadStructMemberBindFrontT as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleThreadStructMemberBindFrontT as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "wasm_api_tests")]
-rt::forward!(TupleThreadStructFn as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleThreadStructFn as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleI32VectorI32 as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleI32VectorI32 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleModule as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleModule as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> gmock_spec_builders::Destroy_3 for TupleMatcher<Matcher<T>>
@@ -13986,8 +14381,6 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(TupleTaskMatcherF64 as gmock_spec_builders::Destroy_3: destroy(this: *mut Self) = Self::destroy_f64);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleNodeMatcherU32 as gmock_spec_builders::Destroy_3: destroy(this: *mut Self) = Self::destroy_node);
-#[cfg(feature = "unittests")]
 rt::forward!(TupleStringHasSubstrMatcher as gmock_matchers::Destroy: destroy(this: *mut Self) = Self::destroy);
 
 #[cfg(feature = "unittests")]
@@ -14007,9 +14400,9 @@ rt::forward!(TupleMachineRepresentationParamGeneratorWriteBarrierKind as gtest_p
 #[cfg(feature = "unittests")]
 rt::forward!(TupleI32ValueArray as gtest_param_util::Destroy: destroy(this: *mut Self) = Self::destroy);
 #[cfg(feature = "torque_base")]
-rt::forward!(TupleUsizeString as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleUsizeString as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleModuleGraphSpec as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TupleModuleGraphSpec as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, U: Copy> TupleOptionalOptional_3<optional<T>, optional<U>> {
@@ -14034,7 +14427,7 @@ impl<T: Copy> TupleOptional_2<optional<T>> {
 
     #[inline]
     pub unsafe fn from_optional(__u: optional<T>) -> Self {
-        Self { __base: TupleImplUsize::<optional<T>>::with___forward_args(__forward_args { _empty: 0 }, __u) }
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __u) }
     }
 }
 
@@ -14051,31 +14444,29 @@ impl<T: Copy, U: Copy> TupleOptional<optional_2<T, U>> {
 #[cfg(feature = "v8")]
 impl<const N: usize> tuple<SmallVector<V<Object>, 2>, SmallVector<V<WordWithBits<N>>, 2>, SmallVector<V<Word32>, 2>> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        __tuple_impl_3::<SmallVector<V<Object>, 2>, SmallVector<V<WordWithBits<N>>, 2>, SmallVector<V<Word32>, 2>>::construct(&raw mut (*this).__base);
-    }
+    pub unsafe fn construct(this: *mut Self) { __tuple_impl_3::construct(&raw mut (*this).__base); }
 }
 
 #[cfg(feature = "v8")]
 impl<T: Copy> TupleV<V<T>> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __base: TupleImplUsize::<V<T>>::new() } }
+    pub unsafe fn new() -> Self { Self { __base: TupleImplUsize::new() } }
 
     #[inline]
     pub unsafe fn from_v(__t: V<T>) -> Self {
-        Self { __base: TupleImplUsize::<V<T>>::with___forward_args(__forward_args { _empty: 0 }, __t) }
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __t) }
     }
 
     #[inline]
-    pub unsafe fn from_u(__u: V<T>) -> Self {
-        Self { __base: TupleImplUsize::<V<T>>::with___forward_args(__forward_args { _empty: 0 }, __u) }
+    pub unsafe fn from_value(__u: V<T>) -> Self {
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __u) }
     }
 }
 
 #[cfg(feature = "v8")]
 impl<T: Copy> TupleV<index::V<T>> {
     #[inline]
-    pub unsafe fn from_u_2<U: Copy, V: Copy>(__u: U) -> Self
+    pub unsafe fn from_value_2<U: Copy, V: Copy>(__u: U) -> Self
     where
         index::V<T>: api::New<U, V>,
     {
@@ -14088,7 +14479,7 @@ impl<T: Copy> TupleV<V<T>> {
     /// [tuple.assign]
     #[inline]
     pub unsafe fn assign(this: *mut Self, __tuple: *const Self) -> *mut Self {
-        __memberwise_copy_assign::<T>(this, __tuple, rt::zeroed!(__integer_sequence_0));
+        __memberwise_copy_assign(this, __tuple, rt::zeroed!(__integer_sequence_0));
         this
     }
 }
@@ -14096,24 +14487,24 @@ impl<T: Copy> TupleV<V<T>> {
 impl<T: Copy> tuple_1_2<*mut T> {
     #[inline]
     pub unsafe fn new(__t: *mut T) -> Self {
-        Self { __base: TupleImplUsize::<*mut T>::with___forward_args(__forward_args { _empty: 0 }, __t) }
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __t) }
     }
 
     #[inline]
     pub unsafe fn new_2(__u: *mut T) -> Self {
-        Self { __base: TupleImplUsize::<*mut T>::with___forward_args(__forward_args { _empty: 0 }, __u) }
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __u) }
     }
 }
 
 impl<T: Copy> tuple_1<*const T> {
     #[inline]
     pub unsafe fn from_copy(__t: *const T) -> Self {
-        Self { __base: TupleImplUsize::<*const T>::with___forward_args(__forward_args { _empty: 0 }, __t) }
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __t) }
     }
 
     #[inline]
     pub unsafe fn new(__u: *const T) -> Self {
-        Self { __base: TupleImplUsize::<*const T>::with___forward_args(__forward_args { _empty: 0 }, __u) }
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __u) }
     }
 }
 
@@ -14121,22 +14512,18 @@ impl<T: Copy> tuple_1<*const T> {
 impl<T: Copy, U: Copy> tuple_2_2<*const T, *const U> {
     #[inline]
     pub unsafe fn new(__t: *const T, __t_2: *const U) -> Self {
-        Self {
-            __base: __tuple_impl::<*const T, *const U>::with___forward_args(__forward_args { _empty: 0 }, __t, __t_2),
-        }
+        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 
     #[inline]
     pub unsafe fn new_0(__u: *const T, __u_2: *const U) -> Self {
-        Self {
-            __base: __tuple_impl::<*const T, *const U>::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2),
-        }
+        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
 impl<_Tp0: Copy> tuple_16<_Tp0> {
     #[inline]
-    pub unsafe fn with_16_t(
+    pub unsafe fn with_16_values(
         __t: _Tp0,
         __t_2: _Tp0,
         __t_3: _Tp0,
@@ -14155,7 +14542,7 @@ impl<_Tp0: Copy> tuple_16<_Tp0> {
         __t_16: _Tp0,
     ) -> Self {
         Self {
-            __base: __tuple_impl_9::<_Tp0>::with___forward_args(
+            __base: __tuple_impl_9::with___forward_args(
                 __forward_args { _empty: 0 },
                 __t,
                 __t_2,
@@ -14192,16 +14579,7 @@ impl<T: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: 
         __t_7: _Tp6,
     ) -> Self {
         Self {
-            __base: __tuple_impl_4::<*const T, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5, _Tp6>::new(
-                __forward_args { _empty: 0 },
-                __t,
-                __t_2,
-                __t_3,
-                __t_4,
-                __t_5,
-                __t_6,
-                __t_7,
-            ),
+            __base: __tuple_impl_4::new(__forward_args { _empty: 0 }, __t, __t_2, __t_3, __t_4, __t_5, __t_6, __t_7),
         }
     }
 }
@@ -14209,17 +14587,7 @@ impl<T: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: 
 impl<A00: Copy, A01: Copy, A02: Copy, A03: Copy, A04: Copy, A05: Copy> tuple_6<A00, A01, A02, A03, A04, A05> {
     #[inline]
     pub unsafe fn new(__t: A00, __t_2: A01, __t_3: A02, __t_4: A03, __t_5: A04, __t_6: A05) -> Self {
-        Self {
-            __base: TupleImplUsize_3::<A00, A01, A02, A03, A04, A05>::new(
-                __forward_args { _empty: 0 },
-                __t,
-                __t_2,
-                __t_3,
-                __t_4,
-                __t_5,
-                __t_6,
-            ),
-        }
+        Self { __base: TupleImplUsize_3::new(__forward_args { _empty: 0 }, __t, __t_2, __t_3, __t_4, __t_5, __t_6) }
     }
 }
 
@@ -14227,24 +14595,24 @@ impl<A00: Copy, A01: Copy, A02: Copy, A03: Copy, A04: Copy, A05: Copy> tuple_6<A
 impl<T: Copy, U: Copy> tuple_2<*mut T, *mut U> {
     #[inline]
     pub unsafe fn new(__t: *mut T, __t_2: *mut U) -> Self {
-        Self { __base: __tuple_impl::<*mut T, *mut U>::with___forward_args(__forward_args { _empty: 0 }, __t, __t_2) }
+        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 
     #[inline]
     pub unsafe fn new_0(__u: *mut T, __u_2: *mut U) -> Self {
-        Self { __base: __tuple_impl::<*mut T, *mut U>::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
+        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
 impl tuple_1_3 {
     #[inline]
     pub unsafe fn new(__t: i32) -> Self {
-        Self { __base: TupleImplUsize::<i32>::with___forward_args(__forward_args { _empty: 0 }, __t) }
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __t) }
     }
 
     #[inline]
     pub unsafe fn new_2(__u: i32) -> Self {
-        Self { __base: TupleImplUsize::<i32>::with___forward_args(__forward_args { _empty: 0 }, __u) }
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __u) }
     }
 }
 
@@ -14252,7 +14620,7 @@ impl tuple_1_3 {
 impl<T: Copy> TupleI32IotaView<transform_view<T>> {
     #[inline]
     pub unsafe fn new(__t: transform_view<T>) -> Self {
-        Self { __base: TupleImplUsize::<transform_view<T>>::with___forward_args(__forward_args { _empty: 0 }, __t) }
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __t) }
     }
 }
 
@@ -14260,38 +14628,41 @@ impl<T: Copy> TupleI32IotaView<transform_view<T>> {
 impl<T: Copy> tuple<ValueArray<T>, ValueArray<FlatTuple<bool>>, ValueArray<FlatTuple<bool>>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_3_t_independent_value_type(
+    pub unsafe fn with_3_values_independent_value_type(
         __t: *const ValueArray<T>,
         __t_2: ValueArray<FlatTuple<bool>>,
         __t_3: ValueArray<FlatTuple<bool>>,
     ) -> Self {
-        Self { __base: __tuple_impl_3::<ValueArray<T>, ValueArray<FlatTuple<bool>>, ValueArray<FlatTuple<bool>>>::with_forward_args_bool_value_array(__forward_args { _empty: 0 }, __t, __t_2, __t_3) }
+        Self {
+            __base: __tuple_impl_3::with_forward_args_bool_value_array(__forward_args { _empty: 0 }, __t, __t_2, __t_3),
+        }
     }
 }
 
 impl tuple_1_6 {
     #[inline]
     pub unsafe fn new(__t: u8) -> Self {
-        Self { __base: TupleImplUsize::<u8>::with___forward_args(__forward_args { _empty: 0 }, __t) }
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __t) }
     }
 }
 
 impl tuple_1_5 {
     #[inline]
     pub unsafe fn from_copy(__t: u32) -> Self {
-        Self { __base: TupleImplUsize::<u32>::with___forward_args(__forward_args { _empty: 0 }, __t) }
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __t) }
     }
 
     #[inline]
     pub unsafe fn new(__u: u32) -> Self {
-        Self { __base: TupleImplUsize::<u32>::with___forward_args(__forward_args { _empty: 0 }, __u) }
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __u) }
     }
 }
 
+#[cfg(feature = "v8")]
 impl<T: Copy> TupleHandle<Handle<T>> {
     #[inline]
     pub unsafe fn new(__t: Handle<T>) -> Self {
-        Self { __base: TupleImplUsize::<Handle<T>>::with___forward_args(__forward_args { _empty: 0 }, __t) }
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __t) }
     }
 }
 
@@ -14300,73 +14671,49 @@ impl<T: Copy> TupleHandle<Handle<T>> {
 impl<T: Copy> TupleFeedbackVectorFeedbackVector<transform_view<T>> {
     #[inline]
     pub unsafe fn new(__t: Handle<FeedbackVector>, __t_2: transform_view<T>) -> Self {
-        Self {
-            __base: __tuple_impl::<Handle<FeedbackVector>, transform_view<T>>::with___forward_args(
-                __forward_args { _empty: 0 },
-                __t,
-                __t_2,
-            ),
-        }
+        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 }
 
 impl<_Tp0: Copy> TupleI8<_Tp0> {
     #[inline]
     pub unsafe fn new(__u: _Tp0, __u_2: i8, __u_3: i8) -> Self {
-        Self {
-            __base: __tuple_impl_3_2::<_Tp0, i8>::new(__forward_args { _empty: 0 }, __u, __u_2, __u_3),
-            _of: std::marker::PhantomData,
-        }
+        Self { __base: __tuple_impl_3_2::new(__forward_args { _empty: 0 }, __u, __u_2, __u_3), _of: PhantomData }
     }
 }
 
-impl<_Tp0: Copy> TupleI32<_Tp0> {
+impl<_Tp0: Copy> TupleI32_2<_Tp0> {
     #[inline]
     pub unsafe fn new(__u: _Tp0, __u_2: i32, __u_3: i32) -> Self {
-        Self {
-            __base: __tuple_impl_3_2::<_Tp0, i32>::new(__forward_args { _empty: 0 }, __u, __u_2, __u_3),
-            _of: std::marker::PhantomData,
-        }
+        Self { __base: __tuple_impl_3_2::new(__forward_args { _empty: 0 }, __u, __u_2, __u_3), _of: PhantomData }
     }
 }
 
 impl<_Tp0: Copy> TupleU8<_Tp0> {
     #[inline]
     pub unsafe fn new(__u: _Tp0, __u_2: u8, __u_3: u8) -> Self {
-        Self {
-            __base: __tuple_impl_3_2::<_Tp0, u8>::new(__forward_args { _empty: 0 }, __u, __u_2, __u_3),
-            _of: std::marker::PhantomData,
-        }
+        Self { __base: __tuple_impl_3_2::new(__forward_args { _empty: 0 }, __u, __u_2, __u_3), _of: PhantomData }
     }
 }
 
 impl<_Tp0: Copy> TupleU32<_Tp0> {
     #[inline]
     pub unsafe fn new(__u: _Tp0, __u_2: u32, __u_3: u32) -> Self {
-        Self {
-            __base: __tuple_impl_3_2::<_Tp0, u32>::new(__forward_args { _empty: 0 }, __u, __u_2, __u_3),
-            _of: std::marker::PhantomData,
-        }
+        Self { __base: __tuple_impl_3_2::new(__forward_args { _empty: 0 }, __u, __u_2, __u_3), _of: PhantomData }
     }
 }
 
 impl<_Tp0: Copy> TupleU16<_Tp0> {
     #[inline]
     pub unsafe fn new(__u: _Tp0, __u_2: u16, __u_3: u16) -> Self {
-        Self {
-            __base: __tuple_impl_3_2::<_Tp0, u16>::new(__forward_args { _empty: 0 }, __u, __u_2, __u_3),
-            _of: std::marker::PhantomData,
-        }
+        Self { __base: __tuple_impl_3_2::new(__forward_args { _empty: 0 }, __u, __u_2, __u_3), _of: PhantomData }
     }
 }
 
 impl<_Tp0: Copy> TupleF64<_Tp0> {
     #[inline]
     pub unsafe fn new(__u: _Tp0, __u_2: f64, __u_3: f64) -> Self {
-        Self {
-            __base: __tuple_impl_3_2::<_Tp0, f64>::new(__forward_args { _empty: 0 }, __u, __u_2, __u_3),
-            _of: std::marker::PhantomData,
-        }
+        Self { __base: __tuple_impl_3_2::new(__forward_args { _empty: 0 }, __u, __u_2, __u_3), _of: PhantomData }
     }
 }
 
@@ -14375,13 +14722,7 @@ impl<_Tp0: Copy> TupleF64<_Tp0> {
 impl TupleMemberCanonicalEquality {
     #[inline]
     pub unsafe fn new(__u: *mut rt::MemberFn, __u_2: *const CanonicalEquality) -> Self {
-        Self {
-            __base: __tuple_impl::<rt::MemberFn, *const CanonicalEquality>::with___forward_args_member(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-            ),
-        }
+        Self { __base: __tuple_impl::with___forward_args_member(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
@@ -14390,19 +14731,12 @@ impl TupleMemberCanonicalEquality {
 impl tuple<*const i8, *const i8, Handle<Smi>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_3_u_i8<const N: usize, const M: usize>(
+    pub unsafe fn with_3_values_0_i8<const N: usize, const M: usize>(
         __u: *const [i8; N],
         __u_2: *const [i8; M],
         __u_3: Handle<Smi>,
     ) -> Self {
-        Self {
-            __base: __tuple_impl_3::<*const i8, *const i8, Handle<Smi>>::with___forward_args_i8::<N, M>(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-                __u_3,
-            ),
-        }
+        Self { __base: __tuple_impl_3::with___forward_args_i8(__forward_args { _empty: 0 }, __u, __u_2, __u_3) }
     }
 }
 
@@ -14410,38 +14744,20 @@ impl tuple<*const i8, *const i8, Handle<Smi>> {
 impl TupleStr {
     #[inline]
     pub unsafe fn new<const N: usize>(__u: *const [i8; N], __u_2: i32) -> Self {
-        Self {
-            __base: __tuple_impl::<*const i8, i32>::with___forward_args_i8::<N>(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-            ),
-        }
+        Self { __base: __tuple_impl::with___forward_args_i8(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
 impl tuple<*const i8, usize, usize> {
     #[inline]
-    pub unsafe fn with_3_u_i32_move<const N: usize>(__u: *const [i8; N], __u_2: i32, __u_3: usize) -> Self {
-        Self {
-            __base: __tuple_impl_3::<*const i8, usize, usize>::with___forward_args_i32_move::<N>(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-                __u_3,
-            ),
-        }
+    pub unsafe fn with_3_values_0_i32_move<const N: usize>(__u: *const [i8; N], __u_2: i32, __u_3: usize) -> Self {
+        Self { __base: __tuple_impl_3::with___forward_args_i32_move(__forward_args { _empty: 0 }, __u, __u_2, __u_3) }
     }
 
     #[inline]
-    pub unsafe fn with_3_u_i32_move_i32<const N: usize>(__u: *const [i8; N], __u_2: i32, __u_3: i32) -> Self {
+    pub unsafe fn with_3_values_0_i32_move_i32<const N: usize>(__u: *const [i8; N], __u_2: i32, __u_3: i32) -> Self {
         Self {
-            __base: __tuple_impl_3::<*const i8, usize, usize>::with___forward_args_i32_move_i32::<N>(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-                __u_3,
-            ),
+            __base: __tuple_impl_3::with___forward_args_i32_move_i32(__forward_args { _empty: 0 }, __u, __u_2, __u_3),
         }
     }
 }
@@ -14449,27 +14765,20 @@ impl tuple<*const i8, usize, usize> {
 #[cfg(feature = "v8")]
 impl tuple<*const i8, Builtin, i32> {
     #[inline]
-    pub unsafe fn with_3_u_builtin<const N: usize>(__u: *const [i8; N], __u_2: Builtin, __u_3: i32) -> Self {
-        Self {
-            __base: __tuple_impl_3::<*const i8, Builtin, i32>::with_forward_args_builtin::<N>(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-                __u_3,
-            ),
-        }
+    pub unsafe fn with_3_values_0_builtin<const N: usize>(__u: *const [i8; N], __u_2: Builtin, __u_3: i32) -> Self {
+        Self { __base: __tuple_impl_3::with_forward_args_builtin(__forward_args { _empty: 0 }, __u, __u_2, __u_3) }
     }
 }
 
 impl tuple<*const i8, ExternalArrayType, usize> {
     #[inline]
-    pub unsafe fn with_3_u_external_array_type<const N: usize>(
+    pub unsafe fn with_3_values_0_external_array_type<const N: usize>(
         __u: *const [i8; N],
         __u_2: ExternalArrayType,
         __u_3: i32,
     ) -> Self {
         Self {
-            __base: __tuple_impl_3::<*const i8, ExternalArrayType, usize>::with_forward_args_external_array_type::<N>(
+            __base: __tuple_impl_3::with_forward_args_external_array_type(
                 __forward_args { _empty: 0 },
                 __u,
                 __u_2,
@@ -14482,18 +14791,16 @@ impl tuple<*const i8, ExternalArrayType, usize> {
 #[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, _Up1: Copy> tuple_2_3<*const T, *mut _Up1> {
     #[inline]
-    pub unsafe fn with_u(__u: *const T, __u_2: *mut _Up1) -> Self {
-        Self {
-            __base: __tuple_impl::<*const T, *mut _Up1>::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2),
-        }
+    pub unsafe fn with_value(__u: *const T, __u_2: *mut _Up1) -> Self {
+        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
 #[cfg(feature = "unittests")]
 impl crate::test_::unittests::copies::lib::tuple::TupleF64 {
     #[inline]
-    pub unsafe fn from_u(__u: f64) -> Self {
-        Self { __base: TupleImplUsize::<f64>::with___forward_args(__forward_args { _empty: 0 }, __u) }
+    pub unsafe fn from_value(__u: f64) -> Self {
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __u) }
     }
 }
 
@@ -14507,7 +14814,7 @@ impl<T: Copy> tuple_4<Domain<T>, Domain<T>, Domain<T>, Domain<T>> {
         __u_3: *mut Domain<T>,
         __u_4: *mut Domain<T>,
     ) where
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<T>: Ctor<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         TupleImplUsize_2::<Domain<T>, Domain<T>, Domain<T>, Domain<T>>::construct(
             &raw mut (*this).__base,
@@ -14523,7 +14830,7 @@ impl<T: Copy> tuple_4<Domain<T>, Domain<T>, Domain<T>, Domain<T>> {
 impl tuple_1_4 {
     #[inline]
     pub unsafe fn from_move(__u: usize) -> Self {
-        Self { __base: TupleImplUsize::<usize>::with___forward_args(__forward_args { _empty: 0 }, __u) }
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __u) }
     }
 }
 
@@ -14532,17 +14839,7 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy>
 {
     #[inline]
     pub unsafe fn new_0(__u: _Tp0, __u_2: _Tp1, __u_3: _Tp2, __u_4: _Tp3, __u_5: _Tp4, __u_6: _Tp5) -> Self {
-        Self {
-            __base: TupleImplUsize_3::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>::new(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-                __u_3,
-                __u_4,
-                __u_5,
-                __u_6,
-            ),
-        }
+        Self { __base: TupleImplUsize_3::new(__forward_args { _empty: 0 }, __u, __u_2, __u_3, __u_4, __u_5, __u_6) }
     }
 }
 
@@ -14563,7 +14860,7 @@ impl<_Tp0: Copy, _Tp9: Copy> tuple_12<_Tp0, u32, u32, i32, u32, _Tp9, _Tp9, _Tp9
         __u_12: _Tp9,
     ) -> Self {
         Self {
-            __base: __tuple_impl_2::<_Tp0, u32, u32, i32, u32, _Tp9, _Tp9, _Tp9>::new(
+            __base: __tuple_impl_2::new(
                 __forward_args { _empty: 0 },
                 __u,
                 __u_2,
@@ -14596,21 +14893,12 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp
         __u_7: _Tp6,
     ) -> Self {
         Self {
-            __base: __tuple_impl_4::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5, _Tp6>::new(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-                __u_3,
-                __u_4,
-                __u_5,
-                __u_6,
-                __u_7,
-            ),
+            __base: __tuple_impl_4::new(__forward_args { _empty: 0 }, __u, __u_2, __u_3, __u_4, __u_5, __u_6, __u_7),
         }
     }
 }
 
-impl<_Tp0: Copy, _Tp2: Copy, _Tp4: Copy> TupleI32_2<_Tp0, _Tp2, _Tp4> {
+impl<_Tp0: Copy, _Tp2: Copy, _Tp4: Copy> TupleI32<_Tp0, _Tp2, _Tp4> {
     #[inline]
     pub unsafe fn new(
         __u: _Tp0,
@@ -14635,7 +14923,7 @@ impl<_Tp0: Copy, _Tp2: Copy, _Tp4: Copy> TupleI32_2<_Tp0, _Tp2, _Tp4> {
         __u_20: _Tp4,
     ) -> Self {
         Self {
-            __base: TupleImplU32::<_Tp0, _Tp2, _Tp4>::new(
+            __base: TupleImplU32::new(
                 __forward_args { _empty: 0 },
                 __u,
                 __u_2,
@@ -14665,44 +14953,31 @@ impl<_Tp0: Copy, _Tp2: Copy, _Tp4: Copy> TupleI32_2<_Tp0, _Tp2, _Tp4> {
 #[cfg(feature = "v8")]
 impl<_Tp0: Copy, T: Copy> tuple<_Tp0, PersistentMap<*mut Node, T>, PersistentMap<*mut Node, T>> {
     #[inline]
-    pub unsafe fn with_3_u_node(
+    pub unsafe fn with_3_values_0_node(
         __u: _Tp0,
         __u_2: *const PersistentMap<*mut Node, T>,
         __u_3: *mut PersistentMap<*mut Node, T>,
     ) -> Self {
-        Self {
-            __base:
-                __tuple_impl_3::<_Tp0, PersistentMap<*mut Node, T>, PersistentMap<*mut Node, T>>::with_forward_args_node(
-                    __forward_args { _empty: 0 },
-                    __u,
-                    __u_2,
-                    __u_3,
-                ),
-        }
+        Self { __base: __tuple_impl_3::with_forward_args_node(__forward_args { _empty: 0 }, __u, __u_2, __u_3) }
     }
 
     #[inline]
-    pub unsafe fn with_3_u_node_ref(
+    pub unsafe fn with_3_values_0_node_ref(
         __u: _Tp0,
         __u_2: *mut PersistentMap<*mut Node, T>,
         __u_3: *const PersistentMap<*mut Node, T>,
     ) -> Self {
-        Self { __base: __tuple_impl_3::<_Tp0, PersistentMap<*mut Node, T>, PersistentMap<*mut Node, T>>::with_forward_args_node_ref(__forward_args { _empty: 0 }, __u, __u_2, __u_3) }
+        Self { __base: __tuple_impl_3::with_forward_args_node_ref(__forward_args { _empty: 0 }, __u, __u_2, __u_3) }
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy, V: Copy> TupleVariant<variant_2<__traits_2<T, U>, V>> {
+impl<T: Copy, U: Copy, V: Copy> TupleVariant<variant_2<__traits<T, U>, V>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn new(__u: variant_2<__traits_2<T, U>, V>) -> Self {
-        Self {
-            __base: TupleImplUsize::<variant_2<__traits_2<T, U>, V>>::with___forward_args(
-                __forward_args { _empty: 0 },
-                __u,
-            ),
-        }
+    pub unsafe fn new(__u: variant_2<__traits<T, U>, V>) -> Self {
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __u) }
     }
 }
 
@@ -14711,12 +14986,7 @@ impl<T: Copy> TupleParamGenerator<TupleImplUsize<ParamGenerator<T>>> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn new(__u: *mut ParamGenerator<T>) -> Self {
-        Self {
-            __base: TupleImplUsize::<ParamGenerator<T>>::with_forward_args_param_generator(
-                __forward_args { _empty: 0 },
-                __u,
-            ),
-        }
+        Self { __base: TupleImplUsize::with_forward_args_param_generator(__forward_args { _empty: 0 }, __u) }
     }
 }
 
@@ -14725,7 +14995,7 @@ impl<T: Copy> TupleParamGenerator<TupleImplUsize<ParamGenerator<T>>> {
 impl TupleU32Label {
     #[inline]
     pub unsafe fn new(__u: u32, __u_2: *mut Label) -> Self {
-        Self { __base: __tuple_impl::<u32, *mut Label>::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
+        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
@@ -14733,7 +15003,7 @@ impl TupleU32Label {
 impl TupleUsizeUsize {
     #[inline]
     pub unsafe fn new(__u: usize, __u_2: usize) -> Self {
-        Self { __base: __tuple_impl::<usize, usize>::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
+        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
@@ -14742,7 +15012,7 @@ impl TupleUsizeUsize {
 impl TupleU16Label {
     #[inline]
     pub unsafe fn new(__u: u16, __u_2: *mut Label) -> Self {
-        Self { __base: __tuple_impl::<u16, *mut Label>::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
+        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
@@ -14750,13 +15020,7 @@ impl TupleU16Label {
 impl<T: Copy> TupleIsolateLocal<Local<T>> {
     #[inline]
     pub unsafe fn new(__u: *mut Isolate, __u_2: Local<T>) -> Self {
-        Self {
-            __base: __tuple_impl::<*mut Isolate, Local<T>>::with___forward_args(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-            ),
-        }
+        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
@@ -14764,34 +15028,21 @@ impl<T: Copy> TupleIsolateLocal<Local<T>> {
 impl<const N: usize, T: Copy> TupleI8Array<FormattedStringPartI8<[i8; N]>, FormattedStringPart<T>> {
     #[inline]
     pub unsafe fn new(__u: FormattedStringPartI8<[i8; N]>, __u_2: FormattedStringPart<T>) -> Self {
-        Self {
-            __base: __tuple_impl::<FormattedStringPartI8<[i8; N]>, FormattedStringPart<T>>::with___forward_args(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-            ),
-        }
+        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
 impl<const N: usize> TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>> {
     #[inline]
     pub unsafe fn new(__u: FormattedStringPartI8<[i8; N]>) -> Self {
-        Self {
-            __base: TupleImplUsize::<FormattedStringPartI8<[i8; N]>>::with___forward_args(
-                __forward_args { _empty: 0 },
-                __u,
-            ),
-        }
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __u) }
     }
 }
 
 impl<T: Copy> TupleFormattedStringPart<FormattedStringPart<T>> {
     #[inline]
     pub unsafe fn new(__u: FormattedStringPart<T>) -> Self {
-        Self {
-            __base: TupleImplUsize::<FormattedStringPart<T>>::with___forward_args(__forward_args { _empty: 0 }, __u),
-        }
+        Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __u) }
     }
 }
 
@@ -14812,7 +15063,7 @@ impl<T: Copy, U: Copy> TupleConstOrV<ConstOrV<T, U>> {
 
     #[inline]
     pub unsafe fn new_2(__u: U) -> Self {
-        Self { __base: TupleImplUsize::<ConstOrV<T, U>>::with___forward_args_2::<U>(__forward_args { _empty: 0 }, __u) }
+        Self { __base: TupleImplUsize::with___forward_args_2(__forward_args { _empty: 0 }, __u) }
     }
 }
 
@@ -14831,7 +15082,7 @@ impl<A00: Copy, A01: Copy, A02: Copy, A03: Copy, A04: Copy, A05: Copy, A06: Copy
         __u_8: A07,
     ) -> Self {
         Self {
-            __base: __tuple_impl_8::<A00, A01, A02, A03, A04, A05, A06, A07>::new(
+            __base: __tuple_impl_8::new(
                 __forward_args { _empty: 0 },
                 __u,
                 __u_2,
@@ -14849,7 +15100,7 @@ impl<A00: Copy, A01: Copy, A02: Copy, A03: Copy, A04: Copy, A05: Copy, A06: Copy
 #[cfg(feature = "v8")]
 impl<const N: usize, T: Copy> tuple<V<Object>, ConstOrV<WordWithBits<N>, T>, ConstOrV<Word32, u32>> {
     #[inline]
-    pub unsafe fn with_3_u_object(__u: V<Object>, __u_2: V<WordWithBits<N>>, __u_3: V<Word32>) -> Self
+    pub unsafe fn with_3_values_0_object(__u: V<Object>, __u_2: V<WordWithBits<N>>, __u_3: V<Word32>) -> Self
     where
         ConstOrV<WordWithBits<N>, T>: api::New<V<WordWithBits<N>>, WordWithBits<N>>,
     {
@@ -14861,8 +15112,8 @@ impl<const N: usize, T: Copy> tuple<V<Object>, ConstOrV<WordWithBits<N>, T>, Con
 #[cfg(feature = "v8")]
 impl<T: Copy> TupleVV<V<T>> {
     #[inline]
-    pub unsafe fn with_2_u(__u: V<T>, __u_2: V<T>) -> Self {
-        Self { __base: __tuple_impl::<V<T>, V<T>>::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
+    pub unsafe fn with_2_values(__u: V<T>, __u_2: V<T>) -> Self {
+        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
@@ -14881,7 +15132,7 @@ impl<T: Copy, _Tp1: Copy, _Tp2: Copy, U: Copy, _Tp8: Copy> tuple_10<*mut T, _Tp1
         __u_10: _Tp8,
     ) -> Self {
         Self {
-            __base: __tuple_impl_7::<*mut T, _Tp1, _Tp2, *mut U, _Tp8>::new(
+            __base: __tuple_impl_6::new(
                 __forward_args { _empty: 0 },
                 __u,
                 __u_2,
@@ -14901,15 +15152,14 @@ impl<T: Copy, _Tp1: Copy, _Tp2: Copy, U: Copy, _Tp8: Copy> tuple_10<*mut T, _Tp1
 #[cfg(feature = "v8")]
 impl<_Tp0: Copy, _Tp1: Copy, T: Copy> tuple_4<_Tp0, _Tp1, MapCompare, *mut T> {
     #[inline]
-    pub unsafe fn with_4_u_move_map_compare(__u: _Tp0, __u_2: _Tp1, __u_3: *mut MapCompare, __u_4: *mut T) -> Self {
+    pub unsafe fn with_4_values_0_move_map_compare(
+        __u: _Tp0,
+        __u_2: _Tp1,
+        __u_3: *mut MapCompare,
+        __u_4: *mut T,
+    ) -> Self {
         Self {
-            __base: TupleImplUsize_2::<_Tp0, _Tp1, MapCompare, *mut T>::with___forward_args_move(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-                __u_3,
-                __u_4,
-            ),
+            __base: TupleImplUsize_2::with___forward_args_move(__forward_args { _empty: 0 }, __u, __u_2, __u_3, __u_4),
         }
     }
 }
@@ -14919,9 +15169,7 @@ impl<_Tp0: Copy, _Tp1: Copy, T: Copy> tuple_4<_Tp0, _Tp1, MapCompare, *mut T> {
 impl TupleValueNode {
     #[inline]
     pub unsafe fn new(__u: *mut ValueNode, __u_2: i32) -> Self {
-        Self {
-            __base: __tuple_impl::<*mut ValueNode, i32>::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2),
-        }
+        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
@@ -14930,27 +15178,14 @@ impl TupleValueNode {
 impl TupleStandardCharacterSetLabel {
     #[inline]
     pub unsafe fn new(__u: StandardCharacterSet, __u_2: *mut Label) -> Self {
-        Self {
-            __base: __tuple_impl::<StandardCharacterSet, *mut Label>::with___forward_args(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-            ),
-        }
+        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> TupleMemberPtr<*mut T> {
     #[inline]
     pub unsafe fn new(__u: *mut rt::MemberFn, __u_2: *mut T) -> Self {
-        Self {
-            __base: __tuple_impl::<rt::MemberFn, *mut T>::with___forward_args_member(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-            ),
-        }
+        Self { __base: __tuple_impl::with___forward_args_member(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
@@ -14960,8 +15195,8 @@ impl<_Tp0: Copy, T: Copy, U: Copy> tuple<_Tp0, Domain<T>, Domain<U>> {
     pub unsafe fn construct_copy_tuple_2(this: *mut Self, other: *const Self)
     where
         _Tp0: NewWithZone<*const _Tp0, (), false, (), (), false>,
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
-        Domain<U>: memory_pool::ConstructMove<*const Domain<U>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<T>: Ctor<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<U>: Ctor<*const Domain<U>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_impl_3::<_Tp0, Domain<T>, Domain<U>>::construct_copy_2(
             &raw mut (*this).__base,
@@ -14973,8 +15208,8 @@ impl<_Tp0: Copy, T: Copy, U: Copy> tuple<_Tp0, Domain<T>, Domain<U>> {
     pub unsafe fn construct_move_tuple_move_2(this: *mut Self, other: *mut Self)
     where
         _Tp0: NewWithZone<*mut _Tp0, (), false, (), (), false>,
-        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
-        Domain<U>: memory_pool::ConstructMove<*const Domain<U>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<T>: Ctor<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Domain<U>: Ctor<*const Domain<U>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __tuple_impl_3::<_Tp0, Domain<T>, Domain<U>>::construct_move_2(
             &raw mut (*this).__base,
@@ -14990,9 +15225,9 @@ impl TupleValueTypeParamGenerator {
         __t: *const tuple<ValueArray<T>, ValueArray<FlatTuple<bool>>, ValueArray<FlatTuple<bool>>>,
     ) -> Self
     where
-        ValueArray<T>: ToValueTypeParamGenerator,
+        ValueArray<T>: ToParamGenerator<ValueType, ()>,
     {
-        Self { __base: TupleImplBoolParamGenerator::with___from_tuple::<T>(rt::zeroed!(__from_tuple), __t) }
+        Self { __base: TupleImplBoolParamGenerator::with___from_tuple(rt::zeroed!(__from_tuple), __t) }
     }
 }
 
@@ -15012,6 +15247,7 @@ impl TupleHeapTypeHeapType {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<_Up0: Copy, _Up1: Copy> tuple_2<*mut _Up0, *mut _Up1> {
     #[inline]
     pub unsafe fn assign<T: Copy>(this: *mut Self, __tuple: *mut T) -> *mut Self
@@ -15047,6 +15283,7 @@ impl<T: Copy> tuple<*mut TNode<T>, *mut TNode<IntPtrT>, *mut TNode<IntPtrT>> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<T: Copy> tuple_2<*mut Handle<Object>, *mut T> {
     #[inline]
@@ -15054,18 +15291,19 @@ impl<T: Copy> tuple_2<*mut Handle<Object>, *mut T> {
     where
         T: api::New<Handle<U>, U>,
     {
-        *get_mut_0_5::<Handle<Object>, T>(this) = (*__pair).first;
-        *get_mut_1_5::<Handle<Object>, T>(this) = <T as api::New<Handle<U>, U>>::new((*__pair).second);
+        *get_mut_0_5(this) = (*__pair).first;
+        *get_mut_1_5(this) = <T as api::New<Handle<U>, U>>::new((*__pair).second);
         this
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy> tuple_2<*mut TNode<T>, *mut TNode<U>> {
     #[inline]
     pub unsafe fn assign_pair(this: *mut Self, __pair: *mut pair<TNode<T>, TNode<U>>) -> *mut Self {
-        *get_mut_0_5::<TNode<T>, TNode<U>>(this) = (*__pair).first;
-        *get_mut_1_5::<TNode<T>, TNode<U>>(this) = (*__pair).second;
+        *get_mut_0_5(this) = (*__pair).first;
+        *get_mut_1_5(this) = (*__pair).second;
         this
     }
 }
@@ -15073,7 +15311,7 @@ impl<T: Copy, U: Copy> tuple_2<*mut TNode<T>, *mut TNode<U>> {
 impl<_Tp0: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy, _Tp7: Copy, _Tp8: Copy> rt::Destroy
     for tuple_9<_Tp0, _Tp0, _Tp4, _Tp5, _Tp6, _Tp7, _Tp8>
 where
-    _Tp4: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    _Tp4: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut tuple_9<_Tp0, _Tp0, _Tp4, _Tp5, _Tp6, _Tp7, _Tp8>) {
@@ -15094,9 +15332,7 @@ where
 
 impl<T: Copy> rt::Destroy for TupleListList<list<T, allocator<T>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleListList<list<T, allocator<T>>>) {
-        TupleListList::<list<T, allocator<T>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut TupleListList<list<T, allocator<T>>>) { TupleListList::destroy(this) }
 }
 
 impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy> rt::Destroy for tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>
@@ -15112,7 +15348,7 @@ where
 impl<T: Copy, U: Copy> rt::Destroy
     for TupleOptionalOptional_2<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>, optional<U>>
 where
-    T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    T: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn destroy(
@@ -15151,7 +15387,7 @@ where
 impl<T: Copy, U: Copy> rt::Destroy for TupleParamGeneratorParamGenerator<ParamGenerator<T>, ParamGenerator<U>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut TupleParamGeneratorParamGenerator<ParamGenerator<T>, ParamGenerator<U>>) {
-        TupleParamGeneratorParamGenerator::<ParamGenerator<T>, ParamGenerator<U>>::destroy(this)
+        TupleParamGeneratorParamGenerator::destroy(this)
     }
 }
 
@@ -15190,48 +15426,49 @@ where
     }
 }
 
-impl<T: Copy> NewWithT<*mut T> for tuple_1_2<*mut T> {
+impl<T: Copy> NewWithFn<*mut T> for tuple_1_2<*mut T> {
     #[inline(always)]
     unsafe fn new(__t: *mut T) -> Self { tuple_1_2::<*mut T>::new(__t) }
 }
 
-impl<T: Copy> NewWithT<*const T> for tuple_1<*const T> {
+impl<T: Copy> NewWithFn<*const T> for tuple_1<*const T> {
     #[inline(always)]
     unsafe fn new(__t: *const T) -> Self { tuple_1::<*const T>::from_copy(__t) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleBoolBool as handles::New<bool, bool>: new(__t: bool, __t_2: bool) -> Self = Self::new);
+rt::forward!(TupleBoolBool as compiler::New<bool, bool>: new(__t: bool, __t_2: bool) -> Self = Self::new);
 
-impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> NewWith3T<_Tp0, _Tp1, _Tp2, (), ()> for tuple<_Tp0, _Tp1, _Tp2> {
+impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> NewWith3Values<_Tp0, _Tp1, _Tp2, (), ()> for tuple<_Tp0, _Tp1, _Tp2> {
     #[inline(always)]
     unsafe fn new(__t: _Tp0, __t_2: _Tp1, __t_3: _Tp2) -> Self {
-        tuple::<_Tp0, _Tp1, _Tp2>::with_3_t(__t, __t_2, __t_3)
+        tuple::<_Tp0, _Tp1, _Tp2>::with_3_values(__t, __t_2, __t_3)
     }
 }
 
-impl<T: Copy, U: Copy> gmock_matchers::NewWithT<*const T, *const U> for tuple_2_2<*const T, *const U> {
+impl<T: Copy, U: Copy> gmock_matchers::NewWith2Values<*const T, *const U> for tuple_2_2<*const T, *const U> {
     #[inline(always)]
     unsafe fn new(__t: *const T, __t_2: *const U) -> Self { tuple_2_2::<*const T, *const U>::new(__t, __t_2) }
 }
 
-impl<T: Copy, U: Copy> gmock_matchers::NewWithT<*mut T, *mut U> for tuple_2<*mut T, *mut U> {
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy, U: Copy> gmock_matchers::NewWith2Values<*mut T, *mut U> for tuple_2<*mut T, *mut U> {
     #[inline(always)]
     unsafe fn new(__t: *mut T, __t_2: *mut U) -> Self { tuple_2::<*mut T, *mut U>::new(__t, __t_2) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(crate::src::copies::lib::tuple::TupleI32I32 as gmock_matchers::NewWithT<i32, i32>: new(__t: i32, __t_2: i32) -> Self = Self::new);
+rt::forward!(crate::src::copies::lib::tuple::TupleI32I32 as gmock_matchers::NewWith2Values<i32, i32>: new(__t: i32, __t_2: i32) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleI32TestCaseData as handles::New<i32, *const TestCaseData>: new(__t: i32, __t_2: *const TestCaseData) -> Self = Self::new);
+rt::forward!(TupleI32TestCaseData as compiler::New<i32, *const TestCaseData>: new(__t: i32, __t_2: *const TestCaseData) -> Self = Self::new);
 
-impl NewWithT<i32> for tuple_1_3 {
+impl NewWithFn<i32> for tuple_1_3 {
     #[inline(always)]
     unsafe fn new(__t: i32) -> Self { tuple_1_3::new(__t) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(tuple_1_2<*mut rt::c_void> as NewWithT<*const *mut rt::c_void>: new(__t: *const *mut rt::c_void) -> Self = tuple_1_2::<*mut rt::c_void>::from_mutrtcvoid);
+rt::forward!(tuple_1_2<*mut rt::c_void> as NewWithFn<*const *mut rt::c_void>: new(__t: *const *mut rt::c_void) -> Self = Self::from_mutrtcvoid);
 
 #[cfg(feature = "v8")]
 impl<T: Copy> template_utils::New<transform_view<T>> for TupleI32IotaView<transform_view<T>> {
@@ -15240,14 +15477,14 @@ impl<T: Copy> template_utils::New<transform_view<T>> for TupleI32IotaView<transf
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleMatcherMatcher<Matcher<*mut Node>, Matcher<*mut Node>> as gmock_matchers::NewWithT<*const Matcher<*mut Node>, *const Matcher<*mut Node>>: new(__t: *const Matcher<*mut Node>, __t_2: *const Matcher<*mut Node>) -> Self = TupleMatcherMatcher::<Matcher<*mut Node>, Matcher<*mut Node>>::new);
+rt::forward!(TupleMatcherMatcher<Matcher<*mut Node>, Matcher<*mut Node>> as gmock_matchers::NewWith2Values<*const Matcher<*mut Node>, *const Matcher<*mut Node>>: new(__t: *const Matcher<*mut Node>, __t_2: *const Matcher<*mut Node>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleStringHasSubstrMatcher as gmock_matchers::NewWithT<*const PolymorphicMatcher<HasSubstrMatcher>, *const PolymorphicMatcher<HasSubstrMatcher>>: new(__t: *const PolymorphicMatcher<HasSubstrMatcher>, __t_2: *const PolymorphicMatcher<HasSubstrMatcher>) -> Self = Self::new);
+rt::forward!(TupleStringHasSubstrMatcher as gmock_matchers::NewWith2Values<*const PolymorphicMatcher<HasSubstrMatcher>, *const PolymorphicMatcher<HasSubstrMatcher>>: new(__t: *const PolymorphicMatcher<HasSubstrMatcher>, __t_2: *const PolymorphicMatcher<HasSubstrMatcher>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleTryAbortResultEqMatcher as gmock_matchers::NewWithT<EqMatcher<TryAbortResult>, EqMatcher<TryAbortResult>>: new(__t: EqMatcher<TryAbortResult>, __t_2: EqMatcher<TryAbortResult>) -> Self = Self::new);
+rt::forward!(TupleTryAbortResultEqMatcher as gmock_matchers::NewWith2Values<EqMatcher<TryAbortResult>, EqMatcher<TryAbortResult>>: new(__t: EqMatcher<TryAbortResult>, __t_2: EqMatcher<TryAbortResult>) -> Self = Self::new);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> gtest_param_util::NewWithT<*const ParamGenerator<T>, *const ParamGenerator<U>>
+impl<T: Copy, U: Copy> NewWithValueAndValue<*const ParamGenerator<T>, *const ParamGenerator<U>>
     for TupleParamGeneratorParamGenerator<ParamGenerator<T>, ParamGenerator<U>>
 {
     #[inline(always)]
@@ -15257,16 +15494,17 @@ impl<T: Copy, U: Copy> gtest_param_util::NewWithT<*const ParamGenerator<T>, *con
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleMachineRepresentationParamGeneratorMachineRepresentation as gtest_param_util::NewWithT<*const ParamGenerator<MachineRepresentation>, *const CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>>: new(__t: *const ParamGenerator<MachineRepresentation>, __t_2: *const CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>) -> Self = Self::new);
+rt::forward!(TupleMachineRepresentationParamGeneratorMachineRepresentation as NewWithValueAndValue<*const ParamGenerator<MachineRepresentation>, *const CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>>: new(__t: *const ParamGenerator<MachineRepresentation>, __t_2: *const CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleMachineRepresentationParamGeneratorWriteBarrierKind as gtest_param_util::NewWithT<*const ParamGenerator<MachineRepresentation>, *const ValueArray<FlatTuple<WriteBarrierKind>>>: new(__t: *const ParamGenerator<MachineRepresentation>, __t_2: *const ValueArray<FlatTuple<WriteBarrierKind>>) -> Self = Self::new);
+rt::forward!(TupleMachineRepresentationParamGeneratorWriteBarrierKind as NewWithValueAndValue<*const ParamGenerator<MachineRepresentation>, *const ValueArray<FlatTuple<WriteBarrierKind>>>: new(__t: *const ParamGenerator<MachineRepresentation>, __t_2: *const ValueArray<FlatTuple<WriteBarrierKind>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleI32ValueArray as gtest_param_util::NewWithT<ValueArray<FlatTuple3<i32>>, *const ParamGenerator<TestCaseData>>: new(__t: ValueArray<FlatTuple3<i32>>, __t_2: *const ParamGenerator<TestCaseData>) -> Self = Self::new);
+rt::forward!(TupleI32ValueArray as NewWithValueAndValue<ValueArray<FlatTuple3<i32>>, *const ParamGenerator<TestCaseData>>: new(__t: ValueArray<FlatTuple3<i32>>, __t_2: *const ParamGenerator<TestCaseData>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleIndependentValueTypeSharedFlag as gtest_param_util::NewWithT<*const ValueArray<FlatTuple11<IndependentValueType, IndependentHeapType>>, ValueArray<FlatTuple<SharedFlag>>>: new(__t: *const ValueArray<FlatTuple11<IndependentValueType, IndependentHeapType>>, __t_2: ValueArray<FlatTuple<SharedFlag>>) -> Self = Self::new);
+rt::forward!(TupleIndependentValueTypeSharedFlag as NewWithValueAndValue<*const ValueArray<FlatTuple11<IndependentValueType, IndependentHeapType>>, ValueArray<FlatTuple<SharedFlag>>>: new(__t: *const ValueArray<FlatTuple11<IndependentValueType, IndependentHeapType>>, __t_2: ValueArray<FlatTuple<SharedFlag>>) -> Self = Self::new);
 #[cfg(feature = "torque_base")]
-rt::forward!(tuple_2_4<*mut usize, *const __ignore_type> as gmock_matchers::NewWithT<*mut usize, *const __ignore_type>: new(__t: *mut usize, __t_2: *const __ignore_type) -> Self = tuple_2_4::<*mut usize, *const __ignore_type>::new);
+rt::forward!(tuple_2_4<*mut usize, *const __ignore_type> as gmock_matchers::NewWith2Values<*mut usize, *const __ignore_type>: new(__t: *mut usize, __t_2: *const __ignore_type) -> Self = Self::new);
 
+#[cfg(feature = "v8")]
 impl<T: Copy> template_utils::New<Handle<T>> for TupleHandle<Handle<T>> {
     #[inline(always)]
     unsafe fn new(__t: Handle<T>) -> Self { TupleHandle::<Handle<T>>::new(__t) }
@@ -15277,19 +15515,21 @@ rt::forward!(TupleScopeInfo as NewScopeInfo<Handle<ScopeInfo>, u32>: new(__t: Ha
 #[cfg(feature = "v8")]
 rt::forward!(TupleSharedFunctionInfoFeedbackCell as NewScopeInfo<Handle<SharedFunctionInfo>, Handle<FeedbackCell>>: new(__t: Handle<SharedFunctionInfo>, __t_2: Handle<FeedbackCell>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleMachineRepresentationMachineRepresentation as handles::New<MachineRepresentation, TupleMachineRepresentationWriteBarrierKind>: new(__t: MachineRepresentation, __t_2: TupleMachineRepresentationWriteBarrierKind) -> Self = Self::new);
+rt::forward!(TupleMachineRepresentationMachineRepresentation as compiler::New<MachineRepresentation, TupleMachineRepresentationWriteBarrierKind>: new(__t: MachineRepresentation, __t_2: TupleMachineRepresentationWriteBarrierKind) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleMachineRepresentationMachineType as handles::New<MachineRepresentation, MachineType>: new(__t: MachineRepresentation, __t_2: MachineType) -> Self = Self::new);
+rt::forward!(TupleMachineRepresentationMachineType as compiler::New<MachineRepresentation, MachineType>: new(__t: MachineRepresentation, __t_2: MachineType) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleMachineRepresentationWriteBarrierKind as handles::New<MachineRepresentation, WriteBarrierKind>: new(__t: MachineRepresentation, __t_2: WriteBarrierKind) -> Self = Self::new);
+rt::forward!(TupleMachineRepresentationWriteBarrierKind as compiler::New<MachineRepresentation, WriteBarrierKind>: new(__t: MachineRepresentation, __t_2: WriteBarrierKind) -> Self = Self::new);
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(crate::src::copies::lib::tuple::TupleRegisterRegister as NewScopeInfo<register_x64::Register, register_x64::Register>: new(__t: register_x64::Register, __t_2: register_x64::Register) -> Self = Self::new);
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(TupleRegister as template_utils::New<register_x64::Register>: new(__t: register_x64::Register) -> Self = Self::new);
 #[cfg(feature = "v8")]
 rt::forward!(TupleXMMRegister as template_utils::New<XMMRegister>: new(__t: XMMRegister) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleParameterType as handles::New<ParameterType, i32>: new(__t: ParameterType, __t_2: i32) -> Self = Self::new);
+rt::forward!(TupleParameterType as compiler::New<ParameterType, i32>: new(__t: ParameterType, __t_2: i32) -> Self = Self::new);
 
 #[cfg(feature = "v8")]
 impl<T: Copy> template_utils::New<V<T>> for TupleV<V<T>> {
@@ -15306,9 +15546,9 @@ rt::forward!(TupleInputInput as NewScopeInfo<Input, Input>: new(__t: Input, __t_
 #[cfg(feature = "v8")]
 rt::forward!(TupleInput as template_utils::New<Input>: new(__t: Input) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleIndependentHeapTypeIndependentHeapType as gmock_matchers::NewWithT<IndependentHeapType, IndependentHeapType>: new(__t: IndependentHeapType, __t_2: IndependentHeapType) -> Self = Self::new);
+rt::forward!(TupleIndependentHeapTypeIndependentHeapType as gmock_matchers::NewWith2Values<IndependentHeapType, IndependentHeapType>: new(__t: IndependentHeapType, __t_2: IndependentHeapType) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleValueTypeSharedFlagSharedFlagTag as handles::New<ValueType, SharedFlag>: new(__t: ValueType, __t_2: SharedFlag) -> Self = Self::new);
+rt::forward!(TupleValueTypeSharedFlagSharedFlagTag as compiler::New<ValueType, SharedFlag>: new(__t: ValueType, __t_2: SharedFlag) -> Self = Self::new);
 
 pub trait ConstructWasmOpcode<T, _Tp3, U, V, W>: Sized {
     unsafe fn construct(
@@ -15352,23 +15592,23 @@ pub trait ConstructI32<T, U, _Tp2, _Tp3>: Sized {
     );
 }
 
-#[cfg(not(feature = "libv8.so"))]
 pub trait Construct<T, U, _Tp2, _Args0>: Sized {
     unsafe fn construct(this: *mut Self, p1: __forward_args, __args: T, __args_2: U, __args_3: *mut _Tp2);
 }
 
-impl<T: Copy, U: Copy> aggregate_of_impl::NewWithU<*mut T, U> for tuple_1_2<*mut T> {
+impl<T: Copy, U: Copy> NewWithScopesClosure<*mut T, U> for tuple_1_2<*mut T> {
     #[inline(always)]
     unsafe fn new(__u: *mut T) -> Self { tuple_1_2::<*mut T>::new_2(__u) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, U: Copy, V: Copy, W: Copy> NewWithU1<*mut T, *mut U, V, W> for tuple_2<*mut T, *mut U> {
     #[inline(always)]
     unsafe fn new(__u: *mut T, __u_2: *mut U) -> Self { tuple_2::<*mut T, *mut U>::new_0(__u, __u_2) }
 }
 
 #[cfg(feature = "v8")]
-impl functional::NewWith2U<*const CanonicalEquality> for TupleMemberCanonicalEquality {
+impl functional::NewWith2Values<*const CanonicalEquality> for TupleMemberCanonicalEquality {
     #[inline(always)]
     unsafe fn new(__u: *mut rt::MemberFn, __u_2: *const CanonicalEquality) -> Self {
         TupleMemberCanonicalEquality::new(__u, __u_2)
@@ -15376,17 +15616,17 @@ impl functional::NewWith2U<*const CanonicalEquality> for TupleMemberCanonicalEqu
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(TupleBoolLoopLabel as ConstructBool<bool, *mut LoopLabel_2, assembler::Label<LabelBase_2<false>>, *mut bool>: construct(this: *mut Self, __u: bool, __u_2: *mut LoopLabel_2, __u_3: *mut assembler::Label<LabelBase_2<false>>) = Self::construct_with_3_u::<bool, *mut LoopLabel_2, *mut bool>);
+rt::forward!(TupleBoolLoopLabel as ConstructBool<bool, *mut LoopLabel_2, assembler::Label<LabelBase_2<false>>, *mut bool>: construct(this: *mut Self, __u: bool, __u_2: *mut LoopLabel_2, __u_3: *mut assembler::Label<LabelBase_2<false>>) = Self::construct_with_3_values::<*mut bool, bool, *mut LoopLabel_2>);
 #[cfg(feature = "unittests")]
-rt::forward!(tuple<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes> as ConstructBool<*mut AggregateOfImplValType, *mut AggregateOfImplFieldType, AggregateOfImplYes, AggregateOfImplValType>: construct(this: *mut Self, __u: *mut AggregateOfImplValType, __u_2: *mut AggregateOfImplFieldType, __u_3: *mut AggregateOfImplYes) = Self::construct_with_3_u::<*mut AggregateOfImplValType, *mut AggregateOfImplFieldType, AggregateOfImplValType>);
+rt::forward!(tuple<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes> as ConstructBool<*mut AggregateOfImplValType, *mut AggregateOfImplFieldType, AggregateOfImplYes, AggregateOfImplValType>: construct(this: *mut Self, __u: *mut AggregateOfImplValType, __u_2: *mut AggregateOfImplFieldType, __u_3: *mut AggregateOfImplYes) = Self::construct_with_3_values::<AggregateOfImplValType, *mut AggregateOfImplValType, *mut AggregateOfImplFieldType>);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleI32InRangeImpl as ConstructBool<*mut InRangeImpl<i32>, *mut InRangeImpl<i32>, MapImplI32, InRangeImpl<i32>>: construct(this: *mut Self, __u: *mut InRangeImpl<i32>, __u_2: *mut InRangeImpl<i32>, __u_3: *mut MapImplI32) = Self::construct_with_3_u::<*mut InRangeImpl<i32>, *mut InRangeImpl<i32>, InRangeImpl<i32>>);
+rt::forward!(TupleI32InRangeImpl as ConstructBool<*mut InRangeImpl<i32>, *mut InRangeImpl<i32>, MapImplI32, InRangeImpl<i32>>: construct(this: *mut Self, __u: *mut InRangeImpl<i32>, __u_2: *mut InRangeImpl<i32>, __u_3: *mut MapImplI32) = Self::construct_with_3_values::<InRangeImpl<i32>, *mut InRangeImpl<i32>, *mut InRangeImpl<i32>>);
 #[cfg(feature = "unittests")]
-rt::forward!(tuple<SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec> as ConstructBool<*mut SequenceContainerOfImplSourceModuleSpec, *mut SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec, SequenceContainerOfImplSourceModuleSpec>: construct(this: *mut Self, __u: *mut SequenceContainerOfImplSourceModuleSpec, __u_2: *mut SequenceContainerOfImplSyntheticModuleKind, __u_3: *mut SequenceContainerOfImplDriverActionSpec) = Self::construct_with_3_u::<*mut SequenceContainerOfImplSourceModuleSpec, *mut SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplSourceModuleSpec>);
+rt::forward!(tuple<SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec> as ConstructBool<*mut SequenceContainerOfImplSourceModuleSpec, *mut SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec, SequenceContainerOfImplSourceModuleSpec>: construct(this: *mut Self, __u: *mut SequenceContainerOfImplSourceModuleSpec, __u_2: *mut SequenceContainerOfImplSyntheticModuleKind, __u_3: *mut SequenceContainerOfImplDriverActionSpec) = Self::construct_with_3_values::<SequenceContainerOfImplSourceModuleSpec, *mut SequenceContainerOfImplSourceModuleSpec, *mut SequenceContainerOfImplSyntheticModuleKind>);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleU8ListTupleU8 as ConstructBool<*mut list<TupleU8ListU8, allocator<TupleU8ListU8>>, *mut list<ElementOfImplCorpusType, allocator<usize>>, list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>, list<TupleU8ListU8, allocator<TupleU8ListU8>>>: construct(this: *mut Self, __u: *mut list<TupleU8ListU8, allocator<TupleU8ListU8>>, __u_2: *mut list<ElementOfImplCorpusType, allocator<usize>>, __u_3: *mut list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>) = Self::construct_with_3_u::<*mut list<TupleU8ListU8, allocator<TupleU8ListU8>>, *mut list<ElementOfImplCorpusType, allocator<usize>>, list<TupleU8ListU8, allocator<TupleU8ListU8>>>);
+rt::forward!(TupleU8ListTupleU8 as ConstructBool<*mut list<TupleU8ListU8, allocator<TupleU8ListU8>>, *mut list<ElementOfImplCorpusType, allocator<usize>>, list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>, list<TupleU8ListU8, allocator<TupleU8ListU8>>>: construct(this: *mut Self, __u: *mut list<TupleU8ListU8, allocator<TupleU8ListU8>>, __u_2: *mut list<ElementOfImplCorpusType, allocator<usize>>, __u_3: *mut list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>) = Self::construct_with_3_values::<list<TupleU8ListU8, allocator<TupleU8ListU8>>, *mut list<TupleU8ListU8, allocator<TupleU8ListU8>>, *mut list<ElementOfImplCorpusType, allocator<usize>>>);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleI32OptionalI32 as ConstructBool<optional<i32>, optional<i32>, OptionalU8Vector, optional<i32>>: construct(this: *mut Self, __u: optional<i32>, __u_2: optional<i32>, __u_3: *mut OptionalU8Vector) = Self::construct_with_3_u::<optional<i32>, optional<i32>, optional<i32>>);
+rt::forward!(TupleI32OptionalI32 as ConstructBool<optional<i32>, optional<i32>, OptionalU8Vector, optional<i32>>: construct(this: *mut Self, __u: optional<i32>, __u_2: optional<i32>, __u_3: *mut OptionalU8Vector) = Self::construct_with_3_values::<optional<i32>, optional<i32>, optional<i32>>);
 
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy> NewWithU1<bool, V<T>, bool, U> for TupleBoolV<V<T>> {
@@ -15395,9 +15635,9 @@ impl<T: Copy, U: Copy> NewWithU1<bool, V<T>, bool, U> for TupleBoolV<V<T>> {
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(TupleBool as aggregate_of_impl::NewWithU<bool, bool>: new(__u: bool) -> Self = Self::new);
+rt::forward!(TupleBool as NewWithScopesClosure<bool, bool>: new(__u: bool) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(crate::test_::unittests::copies::lib::tuple::TupleI8 as aggregate_of_impl::NewWithU<i8, i8>: new(__u: i8) -> Self = Self::new);
+rt::forward!(crate::test_::unittests::copies::lib::tuple::TupleI8 as NewWithScopesClosure<i8, i8>: new(__u: i8) -> Self = Self::new);
 
 #[cfg(feature = "unittests")]
 impl<const N: usize> iterator::New<*const [i8; N], i32, *const [i8; N], i32> for TupleStr {
@@ -15405,7 +15645,7 @@ impl<const N: usize> iterator::New<*const [i8; N], i32, *const [i8; N], i32> for
     unsafe fn new(__u: *const [i8; N], __u_2: i32) -> Self { TupleStr::new::<N>(__u, __u_2) }
 }
 
-impl<T: Copy, U: Copy> aggregate_of_impl::NewWithU<*const T, U> for tuple_1<*const T> {
+impl<T: Copy, U: Copy> NewWithScopesClosure<*const T, U> for tuple_1<*const T> {
     #[inline(always)]
     unsafe fn new(__u: *const T) -> Self { tuple_1::<*const T>::new(__u) }
 }
@@ -15417,28 +15657,28 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy> iterator::New<*const T, *const U, V, W>
 
 impl<T: Copy, _Up1: Copy> NewWithU1<*const T, *mut _Up1, *const T, _Up1> for tuple_2_3<*const T, *mut _Up1> {
     #[inline(always)]
-    unsafe fn new(__u: *const T, __u_2: *mut _Up1) -> Self { tuple_2_3::<*const T, *mut _Up1>::with_u(__u, __u_2) }
+    unsafe fn new(__u: *const T, __u_2: *mut _Up1) -> Self { tuple_2_3::<*const T, *mut _Up1>::with_value(__u, __u_2) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleEmbedderStackState as aggregate_of_impl::NewWithU<EmbedderStackState, EmbedderStackState>: new(__u: EmbedderStackState) -> Self = Self::new);
+rt::forward!(TupleEmbedderStackState as NewWithScopesClosure<EmbedderStackState, EmbedderStackState>: new(__u: EmbedderStackState) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleGCConfig as aggregate_of_impl::NewWithU<GCConfig, GCConfig>: new(__u: GCConfig) -> Self = Self::new);
+rt::forward!(TupleGCConfig as NewWithScopesClosure<GCConfig, GCConfig>: new(__u: GCConfig) -> Self = Self::new);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> aggregate_of_impl::NewWithU<f64, T> for crate::test_::unittests::copies::lib::tuple::TupleF64 {
+impl<T: Copy> NewWithScopesClosure<f64, T> for crate::test_::unittests::copies::lib::tuple::TupleF64 {
     #[inline(always)]
-    unsafe fn new(__u: f64) -> Self { crate::test_::unittests::copies::lib::tuple::TupleF64::from_u(__u) }
+    unsafe fn new(__u: f64) -> Self { crate::test_::unittests::copies::lib::tuple::TupleF64::from_value(__u) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(crate::test_::unittests::copies::lib::tuple::TupleF32 as aggregate_of_impl::NewWithU<f32, f32>: new(__u: f32) -> Self = Self::new);
+rt::forward!(crate::test_::unittests::copies::lib::tuple::TupleF32 as NewWithScopesClosure<f32, f32>: new(__u: f32) -> Self = Self::new);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> ConstructI32ArbitraryImpl<*mut Domain<T>, *mut Domain<T>, Domain<T>, Domain<T>>
     for tuple_4<Domain<T>, Domain<T>, Domain<T>, Domain<T>>
 where
-    Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
+    Domain<T>: Ctor<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct(
@@ -15453,18 +15693,17 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(tuple<Domain<value::Value>, MapImplValueVector, MapImplStringMap> as ConstructBool<*mut Domain<value::Value>, *mut MapImplValueVector, MapImplStringMap, Domain<value::Value>>: construct(this: *mut Self, __u: *mut Domain<value::Value>, __u_2: *mut MapImplValueVector, __u_3: *mut MapImplStringMap) = tuple::<Domain<value::Value>, MapImplValueVector, MapImplStringMap>::construct_with_3_u_value);
+rt::forward!(tuple<Domain<value::Value>, MapImplValueVector, MapImplStringMap> as ConstructBool<*mut Domain<value::Value>, *mut MapImplValueVector, MapImplStringMap, Domain<value::Value>>: construct(this: *mut Self, __u: *mut Domain<value::Value>, __u_2: *mut MapImplValueVector, __u_3: *mut MapImplStringMap) = Self::construct_with_3_values_value);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleValueDomain as aggregate_of_impl::Construct<Domain<value::Value>>: construct(this: *mut Self, __u: *mut Domain<value::Value>) = Self::construct);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleSimd128DomainDomain as ConstructBool<*mut Domain<Simd128>, *mut Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>: construct(this: *mut Self, __u: *mut Domain<Simd128>, __u_2: *mut Domain<Simd128>, __u_3: *mut Domain<Simd128>) = Self::construct_with_3_u_simd128);
+rt::forward!(TupleSimd128DomainDomain as ConstructBool<*mut Domain<Simd128>, *mut Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>: construct(this: *mut Self, __u: *mut Domain<Simd128>, __u_2: *mut Domain<Simd128>, __u_3: *mut Domain<Simd128>) = Self::construct_with_3_values_simd128);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleSimd128Domain as aggregate_of_impl::ConstructI32<Domain<Simd128>, Domain<Simd128>>: construct(this: *mut Self, __u: *mut Domain<Simd128>, __u_2: *mut Domain<Simd128>) = Self::construct);
 
-#[cfg(not(feature = "libv8.so"))]
 impl<_Tp0: Copy> aggregate_of_impl::Construct<_Tp0> for TupleAggregateOfImpl<_Tp0>
 where
-    _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+    _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct(this: *mut Self, __u: *mut _Tp0) { TupleAggregateOfImpl::<_Tp0>::construct(this, __u) }
@@ -15473,7 +15712,7 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(TupleSimd128AggregateOfImpl as ConstructI32ArbitraryImpl<*mut AggregateOfImplSimd128DomainSimd128Domain, *mut Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool>: construct(this: *mut Self, __u: *mut AggregateOfImplSimd128DomainSimd128Domain, __u_2: *mut Domain<FuzzExtMulPairwiseTree>, __u_3: *mut InRangeImpl<i32>, __u_4: *mut ArbitraryImplBool) = Self::construct_simd128);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleAggregateOfImpl<AggregateOfImpl_2> as map_impl::Construct<AggregateOfImpl_2>: construct(this: *mut Self, __u: *mut AggregateOfImpl_2) = TupleAggregateOfImpl::<AggregateOfImpl_2>::construct_from_num_type);
+rt::forward!(TupleAggregateOfImpl<AggregateOfImpl_2> as map_impl::Construct<AggregateOfImpl_2>: construct(this: *mut Self, __u: *mut AggregateOfImpl_2) = Self::construct_from_num_type);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleBoolArbitraryImpl as map_impl::New<ArbitraryImplBool>: new(__u: *mut ArbitraryImplBool) -> Self = Self::new);
 #[cfg(feature = "unittests")]
@@ -15499,9 +15738,9 @@ rt::forward!(TupleI32OptionalBool as ConstructI32ArbitraryImpl<optional<i32>, op
 #[cfg(feature = "unittests")]
 rt::forward!(TupleI32ArbitraryImplBool as ConstructI32ArbitraryImpl<*mut ArbitraryImpl<i32>, *mut ArbitraryImpl<i32>, SequenceContainerOfImplU8, ArbitraryImplBool>: construct(this: *mut Self, __u: *mut ArbitraryImpl<i32>, __u_2: *mut ArbitraryImpl<i32>, __u_3: *mut SequenceContainerOfImplU8, __u_4: *mut ArbitraryImplBool) = Self::construct_i32);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleI32ArbitraryImplI32 as ConstructBool<*mut ArbitraryImpl<i32>, *mut ArbitraryImpl<i32>, SequenceContainerOfImplU8, ArbitraryImpl<i32>>: construct(this: *mut Self, __u: *mut ArbitraryImpl<i32>, __u_2: *mut ArbitraryImpl<i32>, __u_3: *mut SequenceContainerOfImplU8) = Self::construct_with_3_u_move);
+rt::forward!(TupleI32ArbitraryImplI32 as ConstructBool<*mut ArbitraryImpl<i32>, *mut ArbitraryImpl<i32>, SequenceContainerOfImplU8, ArbitraryImpl<i32>>: construct(this: *mut Self, __u: *mut ArbitraryImpl<i32>, __u_2: *mut ArbitraryImpl<i32>, __u_3: *mut SequenceContainerOfImplU8) = Self::construct_with_3_values_move);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleFuzzExtMulPairwiseTree as ConstructBool<*mut ElementOfImpl<FuzzExtMulPairwiseTree>, *mut ElementOfImpl<FuzzExtMulPairwiseTree>, MapImplWasmOpcode, ElementOfImpl<FuzzExtMulPairwiseTree>>: construct(this: *mut Self, __u: *mut ElementOfImpl<FuzzExtMulPairwiseTree>, __u_2: *mut ElementOfImpl<FuzzExtMulPairwiseTree>, __u_3: *mut MapImplWasmOpcode) = Self::construct_with_3_u_move);
+rt::forward!(TupleFuzzExtMulPairwiseTree as ConstructBool<*mut ElementOfImpl<FuzzExtMulPairwiseTree>, *mut ElementOfImpl<FuzzExtMulPairwiseTree>, MapImplWasmOpcode, ElementOfImpl<FuzzExtMulPairwiseTree>>: construct(this: *mut Self, __u: *mut ElementOfImpl<FuzzExtMulPairwiseTree>, __u_2: *mut ElementOfImpl<FuzzExtMulPairwiseTree>, __u_3: *mut MapImplWasmOpcode) = Self::construct_with_3_values_move);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleStringArbitraryImplValue as aggregate_of_impl::ConstructI32<ArbitraryImplString, Domain<value::Value>>: construct(this: *mut Self, __u: *mut ArbitraryImplString, __u_2: *mut Domain<value::Value>) = Self::construct);
 #[cfg(feature = "unittests")]
@@ -15513,9 +15752,9 @@ rt::forward!(TupleStringMap as aggregate_of_impl::Construct<AssociativeContainer
 #[cfg(feature = "unittests")]
 rt::forward!(TupleI32SetAssociativeContainerOfImpl as aggregate_of_impl::ConstructI32<AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>>: construct(this: *mut Self, __u: *mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, __u_2: *mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>) = Self::construct);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleCopyableAnyCopyableAny as NewWith2UCopyableAny<CopyableAny>: new(__u: *mut CopyableAny, __u_2: *mut CopyableAny) -> Self = Self::new);
+rt::forward!(TupleCopyableAnyCopyableAny as NewWith2ValuesCopyableAny<CopyableAny>: new(__u: *mut CopyableAny, __u_2: *mut CopyableAny) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleCopyableAny as NewWithP<*mut CopyableAny, CopyableAny, (), ()>: new(__u: *mut CopyableAny) -> Self = Self::new);
+rt::forward!(TupleCopyableAny as NewWithDynamicImportData<*mut CopyableAny, CopyableAny, (), ()>: new(__u: *mut CopyableAny) -> Self = Self::new);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy> aggregate_of_impl::ConstructI32<ElementOfImpl<T>, ArbitraryImpl<U>>
@@ -15531,17 +15770,17 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleThenSettleKind as ConstructBool<*mut ElementOfImpl<ThenSettleKind>, *mut ElementOfImpl<OpKind>, ArbitraryImpl<u8>, ElementOfImpl<ThenSettleKind>>: construct(this: *mut Self, __u: *mut ElementOfImpl<ThenSettleKind>, __u_2: *mut ElementOfImpl<OpKind>, __u_3: *mut ArbitraryImpl<u8>) = Self::construct_with_3_u_then_settle_kind);
+rt::forward!(TupleThenSettleKind as ConstructBool<*mut ElementOfImpl<ThenSettleKind>, *mut ElementOfImpl<OpKind>, ArbitraryImpl<u8>, ElementOfImpl<ThenSettleKind>>: construct(this: *mut Self, __u: *mut ElementOfImpl<ThenSettleKind>, __u_2: *mut ElementOfImpl<OpKind>, __u_3: *mut ArbitraryImpl<u8>) = Self::construct_with_3_values_then_settle_kind);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleWasmOpcodeElementOfImplWasmOpcode as ConstructBool<*mut ElementOfImplWasmOpcode, *mut Domain<Float32>, Domain<Float32>, ElementOfImplWasmOpcode>: construct(this: *mut Self, __u: *mut ElementOfImplWasmOpcode, __u_2: *mut Domain<Float32>, __u_3: *mut Domain<Float32>) = Self::construct_with_3_u_wasm_opcode);
+rt::forward!(TupleWasmOpcodeElementOfImplWasmOpcode as ConstructBool<*mut ElementOfImplWasmOpcode, *mut Domain<Float32>, Domain<Float32>, ElementOfImplWasmOpcode>: construct(this: *mut Self, __u: *mut ElementOfImplWasmOpcode, __u_2: *mut Domain<Float32>, __u_3: *mut Domain<Float32>) = Self::construct_with_3_values_wasm_opcode);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleWasmOpcodeElementOfImplFloat32 as aggregate_of_impl::ConstructI32<ElementOfImplWasmOpcode, Domain<Float32>>: construct(this: *mut Self, __u: *mut ElementOfImplWasmOpcode, __u_2: *mut Domain<Float32>) = Self::construct);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleWasmOpcodeElementOfImplBool as ConstructI32ArbitraryImpl<*mut ElementOfImplWasmOpcode, *mut AggregateOfImplSimd128DomainSimd128, InRangeImpl<i32>, ArbitraryImplBool>: construct(this: *mut Self, __u: *mut ElementOfImplWasmOpcode, __u_2: *mut AggregateOfImplSimd128DomainSimd128, __u_3: *mut InRangeImpl<i32>, __u_4: *mut ArbitraryImplBool) = Self::construct_wasm_opcode);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleElementOfImplCorpusTypeU8 as aggregate_of_impl::NewWith2U<ElementOfImplCorpusType, u8>: new(__u: ElementOfImplCorpusType, __u_2: u8) -> Self = Self::new);
+rt::forward!(TupleElementOfImplCorpusTypeU8 as aggregate_of_impl::NewWith2Values<ElementOfImplCorpusType, u8>: new(__u: ElementOfImplCorpusType, __u_2: u8) -> Self = Self::new);
 
-impl aggregate_of_impl::NewWithU<usize, usize> for tuple_1_4 {
+impl NewWithScopesClosure<usize, usize> for tuple_1_4 {
     #[inline(always)]
     unsafe fn new(__u: usize) -> Self { tuple_1_4::from_move(__u) }
 }
@@ -15560,10 +15799,9 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(TupleFnMapImpl as aggregate_of_impl::Construct<MapImplValue>: construct(this: *mut Self, __u: *mut MapImplValue) = Self::construct);
 
-#[cfg(not(feature = "libv8.so"))]
 impl<_Tp0: Copy> aggregate_of_impl::Construct<_Tp0> for TupleOneOfImpl<_Tp0>
 where
-    _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+    _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct(this: *mut Self, __u: *mut _Tp0) { TupleOneOfImpl::<_Tp0>::construct(this, __u) }
@@ -15572,25 +15810,12 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(TupleConstructorOfClosureOneOfImpl as aggregate_of_impl::ConstructI32<OneOfImplConstructorOfClosure, ArbitraryImplBool>: construct(this: *mut Self, __u: *mut OneOfImplConstructorOfClosure, __u_2: *mut ArbitraryImplBool) = Self::construct);
 
-#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     aggregate_of_impl::ConstructI32<SequenceContainerOfImpl<T, U, V, W, X>, SequenceContainerOfImpl<T, U, V, W, X>>
     for TupleSequenceContainerOfImpl<SequenceContainerOfImpl<T, U, V, W, X>>
 where
-    SequenceContainerOfImpl<T, U, V, W, X>: memory_pool::ConstructMove<
-            *mut SequenceContainerOfImpl<T, U, V, W, X>,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >,
+    SequenceContainerOfImpl<T, U, V, W, X>:
+        Ctor<*mut SequenceContainerOfImpl<T, U, V, W, X>, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct(
@@ -15602,12 +15827,11 @@ where
     }
 }
 
-#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy>
     aggregate_of_impl::Construct<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>
     for TupleVector<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>
 where
-    SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>: memory_pool::ConstructMove<
+    SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>: Ctor<
             *mut SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
             0,
             (),
@@ -15636,13 +15860,13 @@ rt::forward!(TupleI32VectorSequenceContainerOfImpl as aggregate_of_impl::Constru
 #[cfg(feature = "unittests")]
 rt::forward!(TupleSubTypeSequenceContainerOfImpl as aggregate_of_impl::ConstructI32<SequenceContainerOfImplConstructorOfClosureSubType, ElementOfImpl<bool, VectorBool>>: construct(this: *mut Self, __u: *mut SequenceContainerOfImplConstructorOfClosureSubType, __u_2: *mut ElementOfImpl<bool, VectorBool>) = Self::construct);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleGenericKind as ConstructBool<*mut VariantOfImplGenericKind, *mut ElementOfImpl<SharedFlag>, ElementOfImpl<Nullability>, VariantOfImplGenericKind>: construct(this: *mut Self, __u: *mut VariantOfImplGenericKind, __u_2: *mut ElementOfImpl<SharedFlag>, __u_3: *mut ElementOfImpl<Nullability>) = Self::construct_with_3_u_generic_kind);
+rt::forward!(TupleGenericKind as ConstructBool<*mut VariantOfImplGenericKind, *mut ElementOfImpl<SharedFlag>, ElementOfImpl<Nullability>, VariantOfImplGenericKind>: construct(this: *mut Self, __u: *mut VariantOfImplGenericKind, __u_2: *mut ElementOfImpl<SharedFlag>, __u_3: *mut ElementOfImpl<Nullability>) = Self::construct_with_3_values_generic_kind);
 #[cfg(feature = "unittests")]
-rt::forward!(tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32> as ConstructBool<*mut VariantOfImplFunctionType, *mut ArbitraryImplBool, OneOfImplU32, VariantOfImplFunctionType>: construct(this: *mut Self, __u: *mut VariantOfImplFunctionType, __u_2: *mut ArbitraryImplBool, __u_3: *mut OneOfImplU32) = tuple::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>::construct_with_3_u_function_type);
+rt::forward!(tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32> as ConstructBool<*mut VariantOfImplFunctionType, *mut ArbitraryImplBool, OneOfImplU32, VariantOfImplFunctionType>: construct(this: *mut Self, __u: *mut VariantOfImplFunctionType, __u_2: *mut ArbitraryImplBool, __u_3: *mut OneOfImplU32) = Self::construct_with_3_values_function_type);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleNumTypeVariant as map_impl::Construct<VariantOfImplNumType>: construct(this: *mut Self, __u: *mut VariantOfImplNumType) = Self::construct);
 #[cfg(feature = "unittests")]
-rt::forward!(tuple<ASTNode, CopyableAny, CopyableAny> as ConstructBool<*mut ASTNode, *mut CopyableAny, CopyableAny, ASTNode>: construct(this: *mut Self, __u: *mut ASTNode, __u_2: *mut CopyableAny, __u_3: *mut CopyableAny) = tuple::<ASTNode, CopyableAny, CopyableAny>::construct_with_3_u_ast_node);
+rt::forward!(tuple<ASTNode, CopyableAny, CopyableAny> as ConstructBool<*mut ASTNode, *mut CopyableAny, CopyableAny, ASTNode>: construct(this: *mut Self, __u: *mut ASTNode, __u_2: *mut CopyableAny, __u_3: *mut CopyableAny) = Self::construct_with_3_values_ast_node);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy>
@@ -15661,7 +15885,7 @@ where
         __u_2: *mut Domain<Flags<i32, i32, i32>>,
         __u_3: *mut Domain<vector<T, allocator<T>>>,
     ) {
-        tuple::<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>::construct_with_3_u_pattern_node(this, __u, __u_2, __u_3)
+        tuple::<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>::construct_with_3_values_pattern_node(this, __u, __u_2, __u_3)
     }
 }
 
@@ -15671,18 +15895,18 @@ impl<T: Copy> iterator::New<*mut T, *const WasmGlobal, *mut *mut T, *mut *const 
 {
     #[inline(always)]
     unsafe fn new(__u: *mut T, __u_2: *const WasmGlobal) -> Self {
-        tuple_2_4::<*mut T, *const WasmGlobal>::with_u(__u, __u_2)
+        tuple_2_4::<*mut T, *const WasmGlobal>::with_value(__u, __u_2)
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(crate::src::copies::lib::tuple::TupleI32I32 as iterator::New<i32, i32, *mut i32, *mut i32>: new(__u: i32, __u_2: i32) -> Self = Self::with_u);
+rt::forward!(crate::src::copies::lib::tuple::TupleI32I32 as iterator::New<i32, i32, *mut i32, *mut i32>: new(__u: i32, __u_2: i32) -> Self = Self::with_value);
 #[cfg(feature = "v8")]
 rt::forward!(TupleI32Label as iterator::New<i32, *mut Label, *mut i32, *mut *mut Label>: new(__u: i32, __u_2: *mut Label) -> Self = Self::new);
 #[cfg(feature = "v8")]
 rt::forward!(TupleI32StackCheckFlag as iterator::New<i32, StackCheckFlag, *mut i32, *mut StackCheckFlag>: new(__u: i32, __u_2: StackCheckFlag) -> Self = Self::new);
 
-impl<T: Copy> aggregate_of_impl::NewWithU<i32, T> for tuple_1_3 {
+impl<T: Copy> NewWithScopesClosure<i32, T> for tuple_1_3 {
     #[inline(always)]
     unsafe fn new(__u: i32) -> Self { tuple_1_3::new_2(__u) }
 }
@@ -15692,13 +15916,12 @@ rt::forward!(crate::src::copies::lib::tuple::TupleI16U32 as iterator::New<i16, u
 #[cfg(feature = "v8")]
 rt::forward!(TupleI16Label as iterator::New<i16, *mut Label, i16, *mut Label>: new(__u: i16, __u_2: *mut Label) -> Self = Self::new);
 #[cfg(feature = "v8")]
-rt::forward!(crate::src::copies::lib::tuple::TupleI16 as aggregate_of_impl::NewWithU<i16, i16>: new(__u: i16) -> Self = Self::new);
+rt::forward!(crate::src::copies::lib::tuple::TupleI16 as NewWithScopesClosure<i16, i16>: new(__u: i16) -> Self = Self::new);
 #[cfg(feature = "v8")]
 rt::forward!(TupleBlockTreeConstIterator as iterator::New<__tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>>, *mut *mut Block, *mut __tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>>, *mut *mut *mut Block>: new(__u: __tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>>, __u_2: *mut *mut Block) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleArray<array<i32, 4>> as aggregate_of_impl::NewWithU<array<i32, 4>, array<i32, 4>>: new(__u: array<i32, 4>) -> Self = TupleArray::<array<i32, 4>>::from_i32);
+rt::forward!(TupleArray<array<i32, 4>> as NewWithScopesClosure<array<i32, 4>, array<i32, 4>>: new(__u: array<i32, 4>) -> Self = Self::from_i32);
 
-#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> ConstructI32List<T, list<T, allocator<T>>, list<T, allocator<T>>>
     for TupleListList<list<T, allocator<T>>>
 {
@@ -15711,32 +15934,29 @@ impl<T: Copy> ConstructI32List<T, list<T, allocator<T>>, list<T, allocator<T>>>
 #[cfg(feature = "unittests")]
 rt::forward!(crate::test_::unittests::copies::lib::tuple::TupleVariant as ConstructI32List<TupleElementOfImplCorpusTypeVariantList, ElementOfImplCorpusType, list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>>: construct(this: *mut Self, __u: *mut list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>, __u_2: *mut ElementOfImplCorpusType) = Self::construct);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleStringBasicStringCopyableAny as NewWith2UCopyableAny<string>: new(__u: *mut string, __u_2: *mut CopyableAny) -> Self = Self::new);
+rt::forward!(TupleStringBasicStringCopyableAny as NewWith2ValuesCopyableAny<string>: new(__u: *mut string, __u_2: *mut CopyableAny) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleStringBasicStringString as NewWith2UString<string, string>: new(__u: *mut string, __u_2: *mut string) -> Self = Self::new);
+rt::forward!(TupleStringBasicStringString as NewWith2ValuesString<string, string>: new(__u: *mut string, __u_2: *mut string) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleStringBasicStringI8 as NewWithP<*mut string, string, (), ()>: new(__u: *mut string) -> Self = Self::new);
+rt::forward!(TupleStringBasicStringI8 as NewWithDynamicImportData<*mut string, string, (), ()>: new(__u: *mut string) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleTuple<TupleCopyableAny> as NewWithP<*mut TupleCopyableAny, TupleCopyableAny, (), ()>: new(__u: *mut TupleCopyableAny) -> Self = TupleTuple::<TupleCopyableAny>::new);
+rt::forward!(TupleTuple<TupleCopyableAny> as NewWithDynamicImportData<*mut TupleCopyableAny, TupleCopyableAny, (), ()>: new(__u: *mut TupleCopyableAny) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleTuple<tuple_1_4> as aggregate_of_impl::NewWithU<tuple_1_4, tuple_1_4>: new(__u: tuple_1_4) -> Self = TupleTuple::<tuple_1_4>::new);
+rt::forward!(TupleTuple<tuple_1_4> as NewWithScopesClosure<tuple_1_4, tuple_1_4>: new(__u: tuple_1_4) -> Self = Self::new);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy>
-    aggregate_of_impl::NewWithU<variant_2<__traits_2<T, U>, V>, variant_2<__traits_2<T, U>, V>>
-    for TupleVariant<variant_2<__traits_2<T, U>, V>>
+impl<T: Copy, U: Copy, V: Copy> NewWithScopesClosure<variant_2<__traits<T, U>, V>, variant_2<__traits<T, U>, V>>
+    for TupleVariant<variant_2<__traits<T, U>, V>>
 {
     #[inline(always)]
-    unsafe fn new(__u: variant_2<__traits_2<T, U>, V>) -> Self {
-        TupleVariant::<variant_2<__traits_2<T, U>, V>>::new(__u)
-    }
+    unsafe fn new(__u: variant_2<__traits<T, U>, V>) -> Self { TupleVariant::<variant_2<__traits<T, U>, V>>::new(__u) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleI32VectorI32 as NewWith2UString<vector<i32, allocator<i32>>, i32>: new(__u: *mut vector<i32, allocator<i32>>, __u_2: *mut i32) -> Self = Self::new);
+rt::forward!(TupleI32VectorI32 as NewWith2ValuesString<vector<i32, allocator<i32>>, i32>: new(__u: *mut vector<i32, allocator<i32>>, __u_2: *mut i32) -> Self = Self::new);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> NewWithU<Matcher<T>> for TupleMatcher<Matcher<T>>
+impl<T: Copy> NewWithElementAccess<Matcher<T>> for TupleMatcher<Matcher<T>>
 where
     Matcher<T>: NewWithZone<*mut Matcher<T>, (), false, (), (), false>,
 {
@@ -15745,7 +15965,7 @@ where
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy> NewWith2U<*mut Matcher<T>, *mut Matcher<U, V>, Matcher<T>, Matcher<U, V>>
+impl<T: Copy, U: Copy, V: Copy> NewWith2Values<*mut Matcher<T>, *mut Matcher<U, V>, Matcher<T>, Matcher<U, V>>
     for TupleMatcherMatcher<Matcher<T>, Matcher<U, V>>
 where
     Matcher<T>: NewWithZone<*mut Matcher<T>, (), false, (), (), false>,
@@ -15753,15 +15973,15 @@ where
 {
     #[inline(always)]
     unsafe fn new(__u: *mut Matcher<T>, __u_2: *mut Matcher<U, V>) -> Self {
-        TupleMatcherMatcher::<Matcher<T>, Matcher<U, V>>::with_u(__u, __u_2)
+        TupleMatcherMatcher::<Matcher<T>, Matcher<U, V>>::with_value(__u, __u_2)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleBoolParamGenerator as NewWith2U<*mut CartesianProductHolderBool, Option<unsafe fn(*mut string, TestParamInfo<TupleBoolBool>)>, CartesianProductHolderBool, Option<unsafe fn(*mut string, TestParamInfo<TupleBoolBool>)>>: new(__u: *mut CartesianProductHolderBool, __u_2: Option<unsafe fn(*mut string, TestParamInfo<TupleBoolBool>)>) -> Self = Self::new);
+rt::forward!(TupleBoolParamGenerator as NewWith2Values<*mut CartesianProductHolderBool, Option<unsafe fn(*mut string, TestParamInfo<TupleBoolBool>)>, CartesianProductHolderBool, Option<unsafe fn(*mut string, TestParamInfo<TupleBoolBool>)>>: new(__u: *mut CartesianProductHolderBool, __u_2: Option<unsafe fn(*mut string, TestParamInfo<TupleBoolBool>)>) -> Self = Self::new);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> NewWithU<CartesianProductHolder<T>> for TupleCartesianProductHolder<CartesianProductHolder<T>>
+impl<T: Copy> NewWithElementAccess<CartesianProductHolder<T>> for TupleCartesianProductHolder<CartesianProductHolder<T>>
 where
     T: gtest_param_util::NewMove,
 {
@@ -15772,10 +15992,10 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleParamGenerator<__tuple_impl_6<ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure>> as NewWith2U<*mut ParamGenerator<path>, *mut GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure, ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure>: new(__u: *mut ParamGenerator<path>, __u_2: *mut GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure) -> Self = TupleParamGenerator::<__tuple_impl_6<ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure>>::new);
+rt::forward!(TupleParamGenerator<__tuple_impl_7<ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure>> as NewWith2Values<*mut ParamGenerator<path>, *mut GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure, ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure>: new(__u: *mut ParamGenerator<path>, __u_2: *mut GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure) -> Self = Self::new);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> NewWithU<ParamGenerator<T>> for TupleParamGenerator<TupleImplUsize<ParamGenerator<T>>> {
+impl<T: Copy> NewWithElementAccess<ParamGenerator<T>> for TupleParamGenerator<TupleImplUsize<ParamGenerator<T>>> {
     #[inline(always)]
     unsafe fn new(__u: *mut ParamGenerator<T>) -> Self {
         TupleParamGenerator::<TupleImplUsize<ParamGenerator<T>>>::new(__u)
@@ -15787,7 +16007,7 @@ rt::forward!(TupleFlagAndName as iterator::New<*mut ValueArray<FlatTuple4<FlagAn
 #[cfg(feature = "unittests")]
 rt::forward!(TupleMicrotaskQueueTestConfig as iterator::New<ValueArray<FlatTuple4<MicrotaskQueueTestConfig>>, *mut GtestMicrotaskQueueTestEvalGenerateNameClosure, ValueArray<FlatTuple4<MicrotaskQueueTestConfig>>, GtestMicrotaskQueueTestEvalGenerateNameClosure>: new(__u: ValueArray<FlatTuple4<MicrotaskQueueTestConfig>>, __u_2: *mut GtestMicrotaskQueueTestEvalGenerateNameClosure) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleU8ElementOfImplCorpusType as aggregate_of_impl::NewWith2U<u8, ElementOfImplCorpusType>: new(__u: u8, __u_2: ElementOfImplCorpusType) -> Self = Self::new);
+rt::forward!(TupleU8ElementOfImplCorpusType as aggregate_of_impl::NewWith2Values<u8, ElementOfImplCorpusType>: new(__u: u8, __u_2: ElementOfImplCorpusType) -> Self = Self::new);
 #[cfg(feature = "v8")]
 rt::forward!(TupleU32Str as iterator::New<u32, *const u8, u32, *const u8>: new(__u: u32, __u_2: *const u8) -> Self = Self::new);
 #[cfg(feature = "v8")]
@@ -15799,13 +16019,13 @@ impl<T: Copy, U: Copy> iterator::New<u32, *mut Label, T, *mut U> for TupleU32Lab
     unsafe fn new(__u: u32, __u_2: *mut Label) -> Self { TupleU32Label::new(__u, __u_2) }
 }
 
-impl aggregate_of_impl::NewWithU<u32, u32> for tuple_1_5 {
+impl NewWithScopesClosure<u32, u32> for tuple_1_5 {
     #[inline(always)]
     unsafe fn new(__u: u32) -> Self { tuple_1_5::new(__u) }
 }
 
 #[cfg(feature = "torque_base")]
-rt::forward!(TupleUsizeString as NewWith2U<usize, *mut string, *mut usize, *mut string>: new(__u: usize, __u_2: *mut string) -> Self = Self::new);
+rt::forward!(TupleUsizeString as NewWith2Values<usize, *mut string, *mut usize, *mut string>: new(__u: usize, __u_2: *mut string) -> Self = Self::new);
 #[cfg(feature = "v8")]
 rt::forward!(TupleU16I32 as iterator::New<u16, i32, u16, i32>: new(__u: u16, __u_2: i32) -> Self = Self::new);
 #[cfg(feature = "v8")]
@@ -15824,9 +16044,9 @@ impl<T: Copy, U: Copy> iterator::New<u16, *mut Label, T, *mut U> for TupleU16Lab
 #[cfg(feature = "v8")]
 rt::forward!(TupleU16StackCheckFlag as iterator::New<u16, StackCheckFlag, u16, StackCheckFlag>: new(__u: u16, __u_2: StackCheckFlag) -> Self = Self::new);
 #[cfg(feature = "v8")]
-rt::forward!(crate::src::copies::lib::tuple::TupleU16 as aggregate_of_impl::NewWithU<u16, u16>: new(__u: u16) -> Self = Self::new);
+rt::forward!(crate::src::copies::lib::tuple::TupleU16 as NewWithScopesClosure<u16, u16>: new(__u: u16) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleModuleGraphSpec as NewWithP<*mut ModuleGraphSpec, ModuleGraphSpec, (), ()>: new(__u: *mut ModuleGraphSpec) -> Self = Self::new);
+rt::forward!(TupleModuleGraphSpec as NewWithDynamicImportData<*mut ModuleGraphSpec, ModuleGraphSpec, (), ()>: new(__u: *mut ModuleGraphSpec) -> Self = Self::new);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleIsolateU32 as gmock_spec_builders::New<u32>: new(__u: *mut Isolate, __u_2: u32) -> Self = Self::new);
 
@@ -15837,10 +16057,10 @@ impl<T: Copy> gmock_spec_builders::New<Local<T>> for TupleIsolateLocal<Local<T>>
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleFnFunctionRef as aggregate_of_impl::NewWithU<function_ref::FunctionRef<unsafe fn(usize) -> bool>, function_ref::FunctionRef<unsafe fn(usize) -> bool>>: new(__u: function_ref::FunctionRef<unsafe fn(usize) -> bool>) -> Self = Self::new);
+rt::forward!(TupleFnFunctionRef as NewWithScopesClosure<function_ref::FunctionRef<unsafe fn(usize) -> bool>, function_ref::FunctionRef<unsafe fn(usize) -> bool>>: new(__u: function_ref::FunctionRef<unsafe fn(usize) -> bool>) -> Self = Self::new);
 
 impl<const N: usize, T: Copy>
-    NewWith2UI8<FormattedStringPartI8<[i8; N]>, FormattedStringPart<T>, *const FormattedStringPartI8<[i8; N]>>
+    NewWith2ValuesI8<FormattedStringPartI8<[i8; N]>, FormattedStringPart<T>, *const FormattedStringPartI8<[i8; N]>>
     for TupleI8Array<FormattedStringPartI8<[i8; N]>, FormattedStringPart<T>>
 {
     #[inline(always)]
@@ -15849,7 +16069,7 @@ impl<const N: usize, T: Copy>
     }
 }
 
-impl<const N: usize> aggregate_of_impl::NewWithU<FormattedStringPartI8<[i8; N]>, FormattedStringPartI8<[i8; N]>>
+impl<const N: usize> NewWithScopesClosure<FormattedStringPartI8<[i8; N]>, FormattedStringPartI8<[i8; N]>>
     for TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>
 {
     #[inline(always)]
@@ -15858,7 +16078,7 @@ impl<const N: usize> aggregate_of_impl::NewWithU<FormattedStringPartI8<[i8; N]>,
     }
 }
 
-impl<T: Copy> aggregate_of_impl::NewWithU<FormattedStringPart<T>, FormattedStringPart<T>>
+impl<T: Copy> NewWithScopesClosure<FormattedStringPart<T>, FormattedStringPart<T>>
     for TupleFormattedStringPart<FormattedStringPart<T>>
 {
     #[inline(always)]
@@ -15866,34 +16086,36 @@ impl<T: Copy> aggregate_of_impl::NewWithU<FormattedStringPart<T>, FormattedStrin
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleU32FormattedStringPartU32 as NewWith2UI8<FormattedStringPart<u32>, FormattedStringPartI8<[i8; 5]>, *const FormattedStringPart<u32>>: new(__u: FormattedStringPart<u32>, __u_2: FormattedStringPartI8<[i8; 5]>) -> Self = Self::new);
+rt::forward!(TupleU32FormattedStringPartU32 as NewWith2ValuesI8<FormattedStringPart<u32>, FormattedStringPartI8<[i8; 5]>, *const FormattedStringPart<u32>>: new(__u: FormattedStringPart<u32>, __u_2: FormattedStringPartI8<[i8; 5]>) -> Self = Self::new);
 #[cfg(feature = "v8")]
-rt::forward!(TupleScopeInfo as NewWithUScopeInfo<Handle<ScopeInfo>, u32, *mut Handle<ScopeInfo>, *mut u32>: new(__u: Handle<ScopeInfo>, __u_2: u32) -> Self = Self::with_u);
+rt::forward!(TupleScopeInfo as NewWithValueScopeInfo<Handle<ScopeInfo>, u32, *mut Handle<ScopeInfo>, *mut u32>: new(__u: Handle<ScopeInfo>, __u_2: u32) -> Self = Self::with_value);
 #[cfg(feature = "v8")]
-rt::forward!(TupleSharedFunctionInfoFeedbackCell as NewWithUScopeInfo<Handle<SharedFunctionInfo>, Handle<FeedbackCell>, *mut Handle<SharedFunctionInfo>, *mut Handle<FeedbackCell>>: new(__u: Handle<SharedFunctionInfo>, __u_2: Handle<FeedbackCell>) -> Self = Self::with_u);
+rt::forward!(TupleSharedFunctionInfoFeedbackCell as NewWithValueScopeInfo<Handle<SharedFunctionInfo>, Handle<FeedbackCell>, *mut Handle<SharedFunctionInfo>, *mut Handle<FeedbackCell>>: new(__u: Handle<SharedFunctionInfo>, __u_2: Handle<FeedbackCell>) -> Self = Self::with_value);
 #[cfg(feature = "v8")]
 rt::forward!(TupleLabelByteArray as iterator::New<*mut Label, Handle<ByteArray>, *mut *mut Label, *mut Handle<ByteArray>>: new(__u: *mut Label, __u_2: Handle<ByteArray>) -> Self = Self::new);
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-rt::forward!(crate::src::copies::lib::tuple::TupleRegisterRegister as NewWithUAndU<register_x64::Register, register_x64::Register, *mut register_x64::Register, *mut register_x64::Register>: new(__u: register_x64::Register, __u_2: register_x64::Register) -> Self = Self::with_u);
+rt::forward!(crate::src::copies::lib::tuple::TupleRegisterRegister as NewWithValueAndRegister<register_x64::Register, register_x64::Register, *mut register_x64::Register, *mut register_x64::Register>: new(__u: register_x64::Register, __u_2: register_x64::Register) -> Self = Self::with_value);
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-rt::forward!(TupleRegister as template_utils::NewWithU<register_x64::Register, *mut register_x64::Register>: new(__u: register_x64::Register) -> Self = Self::from_mut);
+rt::forward!(TupleRegister as NewWithValue<register_x64::Register, *mut register_x64::Register>: new(__u: register_x64::Register) -> Self = Self::from_mut);
 #[cfg(feature = "v8")]
-rt::forward!(TupleXMMRegister as template_utils::NewWithU<XMMRegister, *mut XMMRegister>: new(__u: XMMRegister) -> Self = Self::from_mut);
+rt::forward!(TupleXMMRegister as NewWithValue<XMMRegister, *mut XMMRegister>: new(__u: XMMRegister) -> Self = Self::from_mut);
 
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy> iterator::New<V<T>, V<T>, U, U> for TupleVV<V<T>> {
     #[inline(always)]
-    unsafe fn new(__u: V<T>, __u_2: V<T>) -> Self { TupleVV::<V<T>>::with_2_u(__u, __u_2) }
+    unsafe fn new(__u: V<T>, __u_2: V<T>) -> Self { TupleVV::<V<T>>::with_2_values(__u, __u_2) }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(TupleInputU32 as NewWithUScopeInfo<Input, u32, *mut Input, *mut u32>: new(__u: Input, __u_2: u32) -> Self = Self::with_u);
+rt::forward!(TupleInputU32 as NewWithValueScopeInfo<Input, u32, *mut Input, *mut u32>: new(__u: Input, __u_2: u32) -> Self = Self::with_value);
 #[cfg(feature = "v8")]
-rt::forward!(TupleInputSmi as NewWithUAndU<Input, TaggedSmi, *mut Input, *mut TaggedSmi>: new(__u: Input, __u_2: TaggedSmi) -> Self = Self::with_u);
+rt::forward!(TupleInputSmi as NewWithValueAndRegister<Input, TaggedSmi, *mut Input, *mut TaggedSmi>: new(__u: Input, __u_2: TaggedSmi) -> Self = Self::with_value);
 #[cfg(feature = "v8")]
-rt::forward!(TupleInputInput as NewWithUScopeInfo<Input, Input, *mut Input, *mut Input>: new(__u: Input, __u_2: Input) -> Self = Self::with_u);
+rt::forward!(TupleInputInput as NewWithValueScopeInfo<Input, Input, *mut Input, *mut Input>: new(__u: Input, __u_2: Input) -> Self = Self::with_value);
 #[cfg(feature = "v8")]
-rt::forward!(TupleInput as template_utils::NewWithU<Input, *mut Input>: new(__u: Input) -> Self = Self::from_mut);
+rt::forward!(TupleInput as NewWithValue<Input, *mut Input>: new(__u: Input) -> Self = Self::from_mut);
 #[cfg(feature = "v8")]
 rt::forward!(TupleStandardCharacterSetU32 as iterator::New<StandardCharacterSet, u32, StandardCharacterSet, u32>: new(__u: StandardCharacterSet, __u_2: u32) -> Self = Self::new);
 
@@ -15906,13 +16128,13 @@ impl<T: Copy, U: Copy> iterator::New<StandardCharacterSet, *mut Label, T, *mut U
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleHeapTypeHeapType as iterator::New<HeapType, HeapType, *mut HeapType, *mut HeapType>: new(__u: HeapType, __u_2: HeapType) -> Self = Self::with_u);
+rt::forward!(TupleHeapTypeHeapType as iterator::New<HeapType, HeapType, *mut HeapType, *mut HeapType>: new(__u: HeapType, __u_2: HeapType) -> Self = Self::with_value);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleHeapTypeIndependentHeapType as iterator::New<HeapType, IndependentHeapType, *mut HeapType, *const IndependentHeapType>: new(__u: HeapType, __u_2: IndependentHeapType) -> Self = Self::new);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleIndependentHeapTypeHeapType as iterator::New<IndependentHeapType, HeapType, *const IndependentHeapType, *mut HeapType>: new(__u: IndependentHeapType, __u_2: HeapType) -> Self = Self::new);
 
-impl<T: Copy> functional::NewWith2U<*mut T> for TupleMemberPtr<*mut T> {
+impl<T: Copy> functional::NewWith2Values<*mut T> for TupleMemberPtr<*mut T> {
     #[inline(always)]
     unsafe fn new(__u: *mut rt::MemberFn, __u_2: *mut T) -> Self { TupleMemberPtr::<*mut T>::new(__u, __u_2) }
 }
@@ -15933,23 +16155,12 @@ pub trait NewCopy: Sized {
     unsafe fn new_copy(other: *const Self) -> Self;
 }
 
-pub trait ConstructCopy_4: Sized {
-    unsafe fn construct_copy(this: *mut Self, other: *const Self);
-}
+#[cfg(feature = "unittests")]
+rt::forward!(TupleSimd128Domain as aggregate_of_impl::ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
 
-#[cfg(feature = "unittests")]
-rt::forward!(tuple<Domain<value::Value>, MapImplValueVector, MapImplStringMap> as one_of_impl::ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = tuple::<Domain<value::Value>, MapImplValueVector, MapImplStringMap>::construct_copy_value);
-#[cfg(feature = "unittests")]
-rt::forward!(TupleValueDomain as aggregate_of_impl::ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
-#[cfg(feature = "unittests")]
-rt::forward!(TupleSimd128DomainDomain as memory_pool::ConstructMove<*const TupleSimd128DomainDomain, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_simd128);
-#[cfg(feature = "unittests")]
-rt::forward!(TupleSimd128Domain as ConstructCopyString: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
-
-#[cfg(not(feature = "libv8.so"))]
-impl<_Tp0: Copy> aggregate_of_impl::ConstructCopy for TupleAggregateOfImpl<_Tp0>
+impl<_Tp0: Copy> ConstructCopyValue for TupleAggregateOfImpl<_Tp0>
 where
-    _Tp0: memory_pool::ConstructMove<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+    _Tp0: Ctor<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct_copy(this: *mut Self, other: *const Self) {
@@ -15958,29 +16169,27 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(tuple<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes> as memory_pool::ConstructMove<*const tuple<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(tuple<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes> as Ctor<*const tuple<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleI32InRangeImpl as memory_pool::ConstructMove<*const TupleI32InRangeImpl, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(TupleI32InRangeImpl as Ctor<*const TupleI32InRangeImpl, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(tuple<SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec> as memory_pool::ConstructMove<*const tuple<SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(tuple<SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec> as Ctor<*const tuple<SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32> as memory_pool::ConstructMove<*const tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32> as Ctor<*const tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleU8ListTupleU8 as memory_pool::ConstructMove<*const TupleU8ListTupleU8, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(TupleU8ListTupleU8 as Ctor<*const TupleU8ListTupleU8, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleBoolArbitraryImpl as map_impl::ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleI32ArbitraryImplI32 as memory_pool::ConstructMove<*const TupleI32ArbitraryImplI32, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_i32);
+rt::forward!(TupleStringArbitraryImplValue as aggregate_of_impl::ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleStringArbitraryImplValue as ConstructCopyString: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
-#[cfg(feature = "unittests")]
-rt::forward!(TupleStringArbitraryImplString as aggregate_of_impl::ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(TupleStringArbitraryImplString as ConstructCopyArbitraryImpl: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleU8ArbitraryImpl as ConstructCopyI32: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleStringMap as aggregate_of_impl::ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(TupleStringMap as ConstructCopyValue: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleI32SetAssociativeContainerOfImpl as ConstructCopyString: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(TupleI32SetAssociativeContainerOfImpl as aggregate_of_impl::ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
 
 impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>
     NewWithZone<*const tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>, (), false, (), (), false> for tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>
@@ -16010,7 +16219,10 @@ rt::forward!(TupleCopyableAny as NewWithZone<*const TupleCopyableAny, (), false,
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy> ConstructCopyI32 for TupleElementOfImplArbitraryImpl<ElementOfImpl<T>, ArbitraryImpl<U>>
 where
-    __tuple_impl<ElementOfImpl<T>, ArbitraryImpl<U>>: ConstructCopy_4,
+    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    VectorConstructTransaction<U, allocator<U>, vector<U, allocator<U>>>: rt::Destroy,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::NewCopy,
+    __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: functional::NewCopy,
 {
     #[inline(always)]
     unsafe fn construct_copy(this: *mut Self, other: *const Self) {
@@ -16019,15 +16231,11 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleThenSettleKind as memory_pool::ConstructMove<*const TupleThenSettleKind, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_then_settle_kind);
-#[cfg(feature = "unittests")]
-rt::forward!(TupleFuzzExtMulPairwiseTree as one_of_impl::ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy_fuzz_ext_mul_pairwise_tree);
-#[cfg(feature = "unittests")]
-rt::forward!(TupleWasmOpcodeElementOfImplWasmOpcode as memory_pool::ConstructMove<*const TupleWasmOpcodeElementOfImplWasmOpcode, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_tuple_2);
+rt::forward!(TupleWasmOpcodeElementOfImplWasmOpcode as Ctor<*const TupleWasmOpcodeElementOfImplWasmOpcode, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_tuple_2);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy>
-    memory_pool::ConstructMove<
+    Ctor<
         *const tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>,
         0,
         (),
@@ -16048,7 +16256,7 @@ where
     >: rt::Destroy,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *const Self) {
+    unsafe fn ctor(this: *mut Self, other: *const Self) {
         tuple::<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>::construct_copy_tuple_2(
             this, other,
         )
@@ -16056,28 +16264,16 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleWasmOpcodeElementOfImplFloat32 as ConstructCopyString: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(TupleWasmOpcodeElementOfImplFloat32 as aggregate_of_impl::ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
 
 impl<_Tp0: Copy, _Tp3: Copy, _Tp4: Copy, _Tp10: Copy, _Tp11: Copy>
-    memory_pool::ConstructMove<
-        *const tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    > for tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>
+    Ctor<*const tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>, 0, (), (), (), (), (), (), (), (), (), ()>
+    for tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>
 where
     __tuple_impl_2<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>: ConstructCopy_2,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *const Self) {
+    unsafe fn ctor(this: *mut Self, other: *const Self) {
         tuple_12::<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>::construct_copy(this, other)
     }
 }
@@ -16090,7 +16286,7 @@ rt::forward!(TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny as N
 #[cfg(feature = "unittests")]
 impl<T: Copy> map_impl::ConstructCopy for TupleInRangeImpl<InRangeImpl<T>>
 where
-    InRangeImpl<T>: memory_pool::ConstructMove<*const InRangeImpl<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
+    InRangeImpl<T>: Ctor<*const InRangeImpl<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct_copy(this: *mut Self, other: *const Self) {
@@ -16099,12 +16295,12 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleFnMapImpl as aggregate_of_impl::ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(TupleFnMapImpl as ConstructCopyArbitraryImpl: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
 
 #[cfg(feature = "unittests")]
 impl<_Tp0: Copy> map_impl::ConstructCopy for TupleOneOfImpl<_Tp0>
 where
-    _Tp0: memory_pool::ConstructMove<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+    _Tp0: Ctor<*const _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct_copy(this: *mut Self, other: *const Self) {
@@ -16112,27 +16308,11 @@ where
     }
 }
 
-#[cfg(feature = "unittests")]
-rt::forward!(TupleConstructorOfClosureOneOfImpl as ConstructCopyString: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> ConstructCopyString
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> aggregate_of_impl::ConstructCopy
     for TupleSequenceContainerOfImpl<SequenceContainerOfImpl<T, U, V, W, X>>
 where
-    SequenceContainerOfImpl<T, U, V, W, X>: memory_pool::ConstructMove<
-            *const SequenceContainerOfImpl<T, U, V, W, X>,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >,
+    SequenceContainerOfImpl<T, U, V, W, X>:
+        Ctor<*const SequenceContainerOfImpl<T, U, V, W, X>, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct_copy(this: *mut Self, other: *const Self) {
@@ -16140,11 +16320,10 @@ where
     }
 }
 
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy> aggregate_of_impl::ConstructCopy
+impl<T: Copy, U: Copy, V: Copy> ConstructCopyValue
     for TupleVector<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>
 where
-    SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>: memory_pool::ConstructMove<
+    SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>: Ctor<
             *const SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
             0,
             (),
@@ -16168,57 +16347,51 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleI32VectorSequenceContainerOfImpl as ConstructCopyString: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(TupleI32VectorSequenceContainerOfImpl as aggregate_of_impl::ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
 
 impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>
-    memory_pool::ConstructMove<*const tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>, 0, (), (), (), (), (), (), (), (), (), ()>
+    Ctor<*const tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>, 0, (), (), (), (), (), (), (), (), (), ()>
     for tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>
 where
     __tuple_impl_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>: ConstructCopy_3,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *const Self) {
+    unsafe fn ctor(this: *mut Self, other: *const Self) {
         tuple_5::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>::construct_copy(this, other)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleSubTypeSequenceContainerOfImpl as ConstructCopyString: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(TupleSubTypeSequenceContainerOfImpl as aggregate_of_impl::ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleGenericKind as memory_pool::ConstructMove<*const TupleGenericKind, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_tuple);
+rt::forward!(TupleGenericKind as Ctor<*const TupleGenericKind, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(tuple<ASTNode, CopyableAny, CopyableAny> as memory_pool::ConstructMove<*const tuple<ASTNode, CopyableAny, CopyableAny>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_tuple);
-#[cfg(feature = "unittests")]
-rt::forward!(TupleNumTypeVariant as aggregate_of_impl::ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(tuple<ASTNode, CopyableAny, CopyableAny> as Ctor<*const tuple<ASTNode, CopyableAny, CopyableAny>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_tuple);
 
-impl<T: Copy>
-    memory_pool::ConstructMove<*const TupleList<list<T, allocator<T>>>, 0, (), (), (), (), (), (), (), (), (), ()>
+impl<T: Copy> Ctor<*const TupleList<list<T, allocator<T>>>, 0, (), (), (), (), (), (), (), (), (), ()>
     for TupleList<list<T, allocator<T>>>
 where
-    list<T, allocator<T>>:
-        memory_pool::ConstructMove<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
+    list<T, allocator<T>>: Ctor<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *const Self) {
+    unsafe fn ctor(this: *mut Self, other: *const Self) {
         TupleList::<list<T, allocator<T>>>::construct_copy(this, other)
     }
 }
 
-impl<T: Copy>
-    memory_pool::ConstructMove<*const TupleListList<list<T, allocator<T>>>, 0, (), (), (), (), (), (), (), (), (), ()>
+impl<T: Copy> Ctor<*const TupleListList<list<T, allocator<T>>>, 0, (), (), (), (), (), (), (), (), (), ()>
     for TupleListList<list<T, allocator<T>>>
 where
-    list<T, allocator<T>>:
-        memory_pool::ConstructMove<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
+    list<T, allocator<T>>: Ctor<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *const Self) {
+    unsafe fn ctor(this: *mut Self, other: *const Self) {
         TupleListList::<list<T, allocator<T>>>::construct_copy(this, other)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(crate::test_::unittests::copies::lib::tuple::TupleVariant as memory_pool::ConstructMove<*const crate::test_::unittests::copies::lib::tuple::TupleVariant, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(crate::test_::unittests::copies::lib::tuple::TupleVariant as Ctor<*const crate::test_::unittests::copies::lib::tuple::TupleVariant, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleStringBasicStringCopyableAny as NewWithZone<*const TupleStringBasicStringCopyableAny, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
@@ -16226,11 +16399,11 @@ rt::forward!(TupleStringBasicStringString as NewWithZone<*const TupleStringBasic
 #[cfg(feature = "unittests")]
 rt::forward!(TupleStringBasicStringI8 as NewWithZone<*const TupleStringBasicStringI8, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleTuple<TupleCopyableAny> as NewWithZone<*const TupleTuple<TupleCopyableAny>, (), false, (), (), false>: new(other: *const Self) -> Self = TupleTuple::<TupleCopyableAny>::new_copy);
+rt::forward!(TupleTuple<TupleCopyableAny> as NewWithZone<*const TupleTuple<TupleCopyableAny>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleU8Tuple as memory_pool::ConstructMove<*const TupleU8Tuple, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(TupleU8Tuple as Ctor<*const TupleU8Tuple, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleElementOfImplCorpusTypeVariantList as memory_pool::ConstructMove<*const TupleElementOfImplCorpusTypeVariantList, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_element_of_impl_corpus_type);
+rt::forward!(TupleElementOfImplCorpusTypeVariantList as Ctor<*const TupleElementOfImplCorpusTypeVariantList, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy_element_of_impl_corpus_type);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleI32VectorI32 as NewWithZone<*const TupleI32VectorI32, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 
@@ -16276,18 +16449,17 @@ pub trait NewMove_2: Sized {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(tuple<Domain<value::Value>, MapImplValueVector, MapImplStringMap> as memory_pool::ConstructMove<*mut tuple<Domain<value::Value>, MapImplValueVector, MapImplStringMap>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = tuple::<Domain<value::Value>, MapImplValueVector, MapImplStringMap>::construct_move_value);
+rt::forward!(tuple<Domain<value::Value>, MapImplValueVector, MapImplStringMap> as Ctor<*mut tuple<Domain<value::Value>, MapImplValueVector, MapImplStringMap>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move_value);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleValueDomain as aggregate_of_impl::ConstructMove: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleSimd128DomainDomain as memory_pool::ConstructMove<*mut TupleSimd128DomainDomain, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_simd128);
+rt::forward!(TupleSimd128DomainDomain as Ctor<*mut TupleSimd128DomainDomain, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move_simd128);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleSimd128Domain as ConstructMoveI32: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 
-#[cfg(not(feature = "libv8.so"))]
 impl<_Tp0: Copy> aggregate_of_impl::ConstructMove for TupleAggregateOfImpl<_Tp0>
 where
-    _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+    _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct_move(this: *mut Self, other: *mut Self) {
@@ -16296,21 +16468,21 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(tuple<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes> as memory_pool::ConstructMove<*mut tuple<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(tuple<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes> as Ctor<*mut tuple<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleI32InRangeImpl as memory_pool::ConstructMove<*mut TupleI32InRangeImpl, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(TupleI32InRangeImpl as Ctor<*mut TupleI32InRangeImpl, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(tuple<SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec> as memory_pool::ConstructMove<*mut tuple<SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(tuple<SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec> as Ctor<*mut tuple<SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleU8ListTupleU8 as memory_pool::ConstructMove<*mut TupleU8ListTupleU8, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(TupleU8ListTupleU8 as Ctor<*mut TupleU8ListTupleU8, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleBoolArbitraryImpl as map_impl::NewMove: new_move(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleF64ArbitraryImpl as map_impl::NewMove: new_move(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleI32ArbitraryImplI32 as memory_pool::ConstructMove<*mut TupleI32ArbitraryImplI32, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_tuple_move_3);
+rt::forward!(TupleI32ArbitraryImplI32 as Ctor<*mut TupleI32ArbitraryImplI32, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move_tuple_move_3);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleFuzzExtMulPairwiseTree as memory_pool::ConstructMove<*mut TupleFuzzExtMulPairwiseTree, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_tuple_move_3);
+rt::forward!(TupleFuzzExtMulPairwiseTree as Ctor<*mut TupleFuzzExtMulPairwiseTree, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move_tuple_move_3);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleStringArbitraryImplValue as ConstructMoveI32: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
@@ -16358,13 +16530,13 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleThenSettleKind as memory_pool::ConstructMove<*mut TupleThenSettleKind, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_then_settle_kind);
+rt::forward!(TupleThenSettleKind as Ctor<*mut TupleThenSettleKind, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move_then_settle_kind);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleWasmOpcodeElementOfImplWasmOpcode as memory_pool::ConstructMove<*mut TupleWasmOpcodeElementOfImplWasmOpcode, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_tuple_move_2);
+rt::forward!(TupleWasmOpcodeElementOfImplWasmOpcode as Ctor<*mut TupleWasmOpcodeElementOfImplWasmOpcode, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move_tuple_move_2);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy>
-    memory_pool::ConstructMove<
+    Ctor<
         *mut tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>,
         0,
         (),
@@ -16385,7 +16557,7 @@ where
     >: rt::Destroy,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+    unsafe fn ctor(this: *mut Self, other: *mut Self) {
         tuple::<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>::construct_move_tuple_move_2(this, other)
     }
 }
@@ -16394,25 +16566,13 @@ where
 rt::forward!(TupleWasmOpcodeElementOfImplFloat32 as ConstructMoveI32: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 
 impl<_Tp0: Copy, _Tp3: Copy, _Tp4: Copy, _Tp10: Copy, _Tp11: Copy>
-    memory_pool::ConstructMove<
-        *mut tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    > for tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>
+    Ctor<*mut tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>, 0, (), (), (), (), (), (), (), (), (), ()>
+    for tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>
 where
     __tuple_impl_2<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>: ConstructMove_2,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+    unsafe fn ctor(this: *mut Self, other: *mut Self) {
         tuple_12::<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>::construct_move(this, other)
     }
 }
@@ -16436,10 +16596,9 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(TupleFnMapImpl as aggregate_of_impl::ConstructMove: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 
-#[cfg(not(feature = "libv8.so"))]
 impl<_Tp0: Copy> aggregate_of_impl::ConstructMove for TupleOneOfImpl<_Tp0>
 where
-    _Tp0: memory_pool::ConstructMove<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
+    _Tp0: Ctor<*mut _Tp0, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct_move(this: *mut Self, other: *mut Self) { TupleOneOfImpl::<_Tp0>::construct_move(this, other) }
@@ -16448,24 +16607,11 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(TupleConstructorOfClosureOneOfImpl as ConstructMoveI32: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 
-#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> ConstructMoveI32
     for TupleSequenceContainerOfImpl<SequenceContainerOfImpl<T, U, V, W, X>>
 where
-    SequenceContainerOfImpl<T, U, V, W, X>: memory_pool::ConstructMove<
-            *mut SequenceContainerOfImpl<T, U, V, W, X>,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >,
+    SequenceContainerOfImpl<T, U, V, W, X>:
+        Ctor<*mut SequenceContainerOfImpl<T, U, V, W, X>, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct_move(this: *mut Self, other: *mut Self) {
@@ -16473,11 +16619,10 @@ where
     }
 }
 
-#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy> aggregate_of_impl::ConstructMove
     for TupleVector<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>
 where
-    SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>: memory_pool::ConstructMove<
+    SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>: Ctor<
             *mut SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
             0,
             (),
@@ -16504,13 +16649,13 @@ where
 rt::forward!(TupleI32VectorSequenceContainerOfImpl as ConstructMoveI32: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 
 impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>
-    memory_pool::ConstructMove<*mut tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>, 0, (), (), (), (), (), (), (), (), (), ()>
+    Ctor<*mut tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>, 0, (), (), (), (), (), (), (), (), (), ()>
     for tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>
 where
     __tuple_impl_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>: ConstructMove_3,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+    unsafe fn ctor(this: *mut Self, other: *mut Self) {
         tuple_5::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>::construct_move(this, other)
     }
 }
@@ -16518,38 +16663,36 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(TupleSubTypeSequenceContainerOfImpl as ConstructMoveI32: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleGenericKind as memory_pool::ConstructMove<*mut TupleGenericKind, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_tuple_move);
+rt::forward!(TupleGenericKind as Ctor<*mut TupleGenericKind, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move_tuple_move);
 #[cfg(feature = "unittests")]
-rt::forward!(tuple<ASTNode, CopyableAny, CopyableAny> as memory_pool::ConstructMove<*mut tuple<ASTNode, CopyableAny, CopyableAny>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_tuple_move);
+rt::forward!(tuple<ASTNode, CopyableAny, CopyableAny> as Ctor<*mut tuple<ASTNode, CopyableAny, CopyableAny>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move_tuple_move);
 #[cfg(feature = "unittests")]
-rt::forward!(tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32> as memory_pool::ConstructMove<*mut tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = tuple::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>::construct_move_function_type);
+rt::forward!(tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32> as Ctor<*mut tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move_function_type);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleNumTypeVariant as aggregate_of_impl::ConstructMove: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 
-impl<T: Copy>
-    memory_pool::ConstructMove<*mut TupleList<list<T, allocator<T>>>, 0, (), (), (), (), (), (), (), (), (), ()>
+impl<T: Copy> Ctor<*mut TupleList<list<T, allocator<T>>>, 0, (), (), (), (), (), (), (), (), (), ()>
     for TupleList<list<T, allocator<T>>>
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+    unsafe fn ctor(this: *mut Self, other: *mut Self) {
         TupleList::<list<T, allocator<T>>>::construct_move(this, other)
     }
 }
 
-impl<T: Copy>
-    memory_pool::ConstructMove<*mut TupleListList<list<T, allocator<T>>>, 0, (), (), (), (), (), (), (), (), (), ()>
+impl<T: Copy> Ctor<*mut TupleListList<list<T, allocator<T>>>, 0, (), (), (), (), (), (), (), (), (), ()>
     for TupleListList<list<T, allocator<T>>>
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+    unsafe fn ctor(this: *mut Self, other: *mut Self) {
         TupleListList::<list<T, allocator<T>>>::construct_move(this, other)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(crate::test_::unittests::copies::lib::tuple::TupleVariant as memory_pool::ConstructMove<*mut crate::test_::unittests::copies::lib::tuple::TupleVariant, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(crate::test_::unittests::copies::lib::tuple::TupleVariant as Ctor<*mut crate::test_::unittests::copies::lib::tuple::TupleVariant, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleI32Set as memory_pool::ConstructMove<*mut TupleI32Set, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(TupleI32Set as Ctor<*mut TupleI32Set, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleStringBasicStringCopyableAny as NewWithZone<*mut TupleStringBasicStringCopyableAny, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
@@ -16557,9 +16700,9 @@ rt::forward!(TupleStringBasicStringString as NewWithZone<*mut TupleStringBasicSt
 #[cfg(feature = "unittests")]
 rt::forward!(TupleStringBasicStringI8 as NewWithZone<*mut TupleStringBasicStringI8, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleTuple<TupleCopyableAny> as NewWithZone<*mut TupleTuple<TupleCopyableAny>, (), false, (), (), false>: new(other: *mut Self) -> Self = TupleTuple::<TupleCopyableAny>::new_move);
+rt::forward!(TupleTuple<TupleCopyableAny> as NewWithZone<*mut TupleTuple<TupleCopyableAny>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(TupleU8Tuple as memory_pool::ConstructMove<*mut TupleU8Tuple, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(TupleU8Tuple as Ctor<*mut TupleU8Tuple, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> NewWithZone<*mut TupleUniquePtr<unique_ptr<T, default_delete<T>>>, (), false, (), (), false>
@@ -16570,7 +16713,7 @@ impl<T: Copy> NewWithZone<*mut TupleUniquePtr<unique_ptr<T, default_delete<T>>>,
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TupleElementOfImplCorpusTypeVariantList as memory_pool::ConstructMove<*mut TupleElementOfImplCorpusTypeVariantList, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_element_of_impl_corpus_type);
+rt::forward!(TupleElementOfImplCorpusTypeVariantList as Ctor<*mut TupleElementOfImplCorpusTypeVariantList, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move_element_of_impl_corpus_type);
 #[cfg(feature = "unittests")]
 rt::forward!(TupleI32VectorI32 as NewWithZone<*mut TupleI32VectorI32, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
@@ -16597,7 +16740,7 @@ rt::forward!(TupleUsizeString as NewWithZone<*mut TupleUsizeString, (), false, (
 #[cfg(feature = "unittests")]
 rt::forward!(TupleModuleGraphSpec as NewWithZone<*mut TupleModuleGraphSpec, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "shell")]
-rt::forward!(TuplePromise as memory_pool::ConstructMove<*mut TuplePromise, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_promise);
+rt::forward!(TuplePromise as Ctor<*mut TuplePromise, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move_promise);
 
 pub trait NewWithFromTuple<T, _Tuple>: Sized {
     unsafe fn new(p1: __from_tuple, __t: _Tuple) -> Self;
@@ -16621,9 +16764,9 @@ impl<T: Copy> AssignWithTuple for TupleV<V<T>> {
 #[cfg(feature = "v8")]
 rt::forward!(TupleObjectWord32V as AssignWithTuple: assign(this: *mut Self, __tuple: *const Self) -> *mut Self = Self::assign);
 #[cfg(feature = "shell")]
-rt::forward!(TuplePromise as AssignMove<*mut TuplePromise, (), (), ()>: assign_move(this: *mut Self, __tuple: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(TuplePromise as OpAssign<*mut TuplePromise, (), (), ()>: op_assign(this: *mut Self, __tuple: *mut Self) -> *mut Self = Self::assign_move);
 #[cfg(feature = "v8")]
-rt::forward!(TupleValueNode as AssignMove<*mut TupleValueNode, (), (), ()>: assign_move(this: *mut Self, __tuple: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(TupleValueNode as OpAssign<*mut TupleValueNode, (), (), ()>: op_assign(this: *mut Self, __tuple: *mut Self) -> *mut Self = Self::assign_move);
 
 pub trait MemberwiseForwardAssign<_Source, _Up0, _Up1>: Sized {
     unsafe fn __memberwise_forward_assign(
@@ -16654,62 +16797,62 @@ pub struct tuple_0 {
 
 #[inline]
 pub unsafe fn get_mut_i8_0<_Tp0: Copy>(__t: *mut TupleI8<_Tp0>) -> *mut _Tp0 {
-    TupleLeafTrue::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_mut_f64_0<_Tp0: Copy>(__t: *mut TupleF64<_Tp0>) -> *mut _Tp0 {
-    TupleLeafTrue::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_mut_f32_0<_Tp0: Copy>(__t: *mut TupleF32<_Tp0>) -> *mut _Tp0 {
-    TupleLeafTrue::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
 }
 
 #[inline]
-pub unsafe fn get_mut_i32_0<_Tp0: Copy>(__t: *mut TupleI32<_Tp0>) -> *mut _Tp0 {
-    TupleLeafTrue::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
+pub unsafe fn get_mut_i32_0<_Tp0: Copy>(__t: *mut TupleI32_2<_Tp0>) -> *mut _Tp0 {
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_mut_i64_0<_Tp0: Copy>(__t: *mut TupleI64<_Tp0>) -> *mut _Tp0 {
-    TupleLeafTrue::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_mut_isize_0<_Tp0: Copy>(__t: *mut TupleIsize<_Tp0>) -> *mut _Tp0 {
-    TupleLeafTrue::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_mut_i16_0<_Tp0: Copy>(__t: *mut TupleI16<_Tp0>) -> *mut _Tp0 {
-    TupleLeafTrue::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_mut_u8_0<_Tp0: Copy>(__t: *mut TupleU8<_Tp0>) -> *mut _Tp0 {
-    TupleLeafTrue::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_mut_u32_0<_Tp0: Copy>(__t: *mut TupleU32<_Tp0>) -> *mut _Tp0 {
-    TupleLeafTrue::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_mut_u64_0<_Tp0: Copy>(__t: *mut TupleU64<_Tp0>) -> *mut _Tp0 {
-    TupleLeafTrue::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_mut_usize_0<_Tp0: Copy>(__t: *mut TupleUsize<_Tp0>) -> *mut _Tp0 {
-    TupleLeafTrue::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_mut_u16_0<_Tp0: Copy>(__t: *mut TupleU16<_Tp0>) -> *mut _Tp0 {
-    TupleLeafTrue::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, _Tp0>)
 }
 
 #[inline]
@@ -16719,41 +16862,41 @@ pub unsafe fn get_mut_tuple_ref_3<T: Copy>(__t: *mut tuple_1_2<*mut T>) -> *mut 
 
 #[inline]
 pub unsafe fn get_mut_tuple_ref_2<T: Copy>(__t: *mut tuple_1<*const T>) -> *const T {
-    __tuple_leaf::<0, *const T>::get_mut_2(&raw mut (*__t).__base.base)
+    __tuple_leaf::get_mut_2(&raw mut (*__t).__base.base)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_mut_canonical_equality_0(__t: *mut TupleMemberCanonicalEquality) -> *mut rt::MemberFn {
-    __tuple_leaf::<0, rt::MemberFn>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_mut_v<T: Copy>(__t: *mut TupleBoolV<V<T>>) -> *mut bool {
-    __tuple_leaf::<0, bool>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_0_tuple<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
     __t: *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_0<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(__t: *mut tuple<_Tp0, _Tp1, _Tp2>) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_i8_0_i8(__t: *mut TupleI8I8) -> *mut i8 {
-    __tuple_leaf::<0, i8>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_tuple_ref_5<T: Copy>(__t: *mut tuple_1<*const T>) -> *mut *const T {
-    __tuple_leaf::<0, *const T>::get_mut(&raw mut (*__t).__base.base)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
 }
 
 #[inline]
@@ -16770,7 +16913,7 @@ pub unsafe fn get_mut_0_4<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(__t: *mut tuple<_T
 
 #[inline]
 pub unsafe fn get_mut_0_3<T: Copy, U: Copy>(__t: *mut tuple_2_2<*const T, *const U>) -> *const T {
-    __tuple_leaf::<0, *const T>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
@@ -16801,21 +16944,22 @@ pub unsafe fn get_mut_0_10<_Tp0: Copy>(__t: *mut tuple_16<_Tp0>) -> _Tp0 {
 
 #[inline]
 pub unsafe fn get_mut_0_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(__t: *mut tuple<_Tp0, _Tp1, _Tp2>) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_mut_aggregate_of_impl<_Tp0: Copy>(__t: *mut TupleAggregateOfImpl<_Tp0>) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_mut_0_tuple_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
     __t: *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_mut_0_5<T: Copy, U: Copy>(__t: *mut tuple_2<*mut T, *mut U>) -> *mut T {
     __tuple_leaf::<0, *mut T>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf)
@@ -16826,62 +16970,57 @@ pub unsafe fn get_mut_0_5<T: Copy, U: Copy>(__t: *mut tuple_2<*mut T, *mut U>) -
 pub unsafe fn get_mut_arbitrary_impl_0<T: Copy, U: Copy>(
     __t: *mut TupleElementOfImplArbitraryImpl<ElementOfImpl<T>, ArbitraryImpl<U>>,
 ) -> *mut ElementOfImpl<T> {
-    __tuple_leaf::<0, ElementOfImpl<T>>::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, ElementOfImpl<T>>)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, ElementOfImpl<T>>)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_mut_u32_in_range_impl_0<_Tp0: Copy>(__t: *mut TupleElementOfImplU32<_Tp0>) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_mut_0_7<_Tp0: Copy, _Tp3: Copy, _Tp4: Copy, _Tp10: Copy, _Tp11: Copy>(
     __t: *mut tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>,
 ) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_mut_0_12<_Tp0: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy, _Tp7: Copy, _Tp8: Copy>(
     __t: *mut tuple_9<_Tp0, _Tp0, _Tp4, _Tp5, _Tp6, _Tp7, _Tp8>,
 ) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_mut_0_13<_Tp0: Copy, _Tp2: Copy, _Tp10: Copy>(__t: *mut tuple_13<_Tp0, _Tp2, _Tp10>) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_mut_in_range_impl<T: Copy>(__t: *mut TupleInRangeImpl<InRangeImpl<T>>) -> *mut InRangeImpl<T> {
-    __tuple_leaf::<0, InRangeImpl<T>>::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, InRangeImpl<T>>)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, InRangeImpl<T>>)
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_mut_one_of_impl<_Tp0: Copy>(__t: *mut TupleOneOfImpl<_Tp0>) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_mut_sequence_container_of_impl_0<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __t: *mut TupleSequenceContainerOfImpl<SequenceContainerOfImpl<T, U, V, W, X>>,
 ) -> *mut SequenceContainerOfImpl<T, U, V, W, X> {
-    __tuple_leaf::<0, SequenceContainerOfImpl<T, U, V, W, X>>::get_mut(
-        &raw mut (*__t).__base as *mut __tuple_leaf<0, SequenceContainerOfImpl<T, U, V, W, X>>,
-    )
+    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, SequenceContainerOfImpl<T, U, V, W, X>>)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_mut_vector<T: Copy, U: Copy, V: Copy>(
     __t: *mut TupleVector<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>,
 ) -> *mut SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>> {
-    __tuple_leaf::<0, SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>::get_mut(
+    __tuple_leaf::get_mut(
         &raw mut (*__t).__base
             as *mut __tuple_leaf<0, SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>,
     )
@@ -16891,24 +17030,24 @@ pub unsafe fn get_mut_vector<T: Copy, U: Copy, V: Copy>(
 pub unsafe fn get_mut_0_14<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *mut tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, _Tp0>)
 }
 
 #[inline]
-pub unsafe fn get_mut_0_ptr<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, T: Copy, _Tp5: Copy>(
+pub unsafe fn get_mut_0_ptr<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp5: Copy, T: Copy>(
     __t: *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, *mut T, _Tp5>,
 ) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_array<T: Copy, const N: usize>(__t: *mut TupleArray<array<T, N>>) -> *mut array<T, N> {
-    __tuple_leaf::<0, array<T, N>>::get_mut(&raw mut (*__t).__base.base)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
 }
 
 #[inline]
 pub unsafe fn get_mut_list<T: Copy>(__t: *mut TupleList<list<T, allocator<T>>>) -> *mut list<T, allocator<T>> {
-    __tuple_leaf::<0, list<T, allocator<T>>>::get_mut(&raw mut (*__t).__base.base)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
 }
 
 #[inline]
@@ -16918,60 +17057,54 @@ pub unsafe fn get_mut_optional_0<T: Copy, U: Copy>(
         optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
     >,
 ) -> *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>> {
-    __tuple_leaf::<0, optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>>::get_mut(
-        &raw mut (*__t).__base.base___tuple_leaf,
-    )
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_optional_0_2<T: Copy, U: Copy>(
     __t: *mut TupleOptionalOptional_3<optional<T>, optional<U>>,
 ) -> *mut optional<T> {
-    __tuple_leaf::<0, optional<T>>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_optional_tuple<T: Copy>(__t: *mut TupleOptional_2<optional<T>>) -> *mut optional<T> {
-    __tuple_leaf::<0, optional<T>>::get_mut(&raw mut (*__t).__base.base)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
 }
 
 #[inline]
 pub unsafe fn get_mut_optional_tuple_2<T: Copy>(
     __t: *mut TupleOptional<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>>,
 ) -> *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>> {
-    __tuple_leaf::<0, optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>>::get_mut(
-        &raw mut (*__t).__base.base,
-    )
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
 }
 
 #[inline]
 pub unsafe fn get_mut_optional_0_3<T: Copy, U: Copy>(
     __t: *mut TupleOptionalOptional_2<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>, optional<U>>,
 ) -> *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>> {
-    __tuple_leaf::<0, optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>>::get_mut(
-        &raw mut (*__t).__base.base___tuple_leaf,
-    )
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_tuple_optional<T: Copy, U: Copy>(
     __t: *mut TupleOptional<optional_2<T, U>>,
 ) -> *mut optional_2<T, U> {
-    __tuple_leaf::<0, optional_2<T, U>>::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, optional_2<T, U>>)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, optional_2<T, U>>)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_mut_i32_iota_view<T: Copy>(__t: *mut TupleI32IotaView<transform_view<T>>) -> *mut transform_view<T> {
-    __tuple_leaf::<0, transform_view<T>>::get_mut(&raw mut (*__t).__base.base)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_mut_variant<T: Copy, U: Copy, V: Copy>(
-    __t: *mut TupleVariant<variant_2<__traits_2<T, U>, V>>,
-) -> *mut variant_2<__traits_2<T, U>, V> {
-    __tuple_leaf::<0, variant_2<__traits_2<T, U>, V>>::get_mut(&raw mut (*__t).__base.base)
+    __t: *mut TupleVariant<variant_2<__traits<T, U>, V>>,
+) -> *mut variant_2<__traits<T, U>, V> {
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
 }
 
 #[cfg(feature = "unittests")]
@@ -16979,24 +17112,22 @@ pub unsafe fn get_mut_variant<T: Copy, U: Copy, V: Copy>(
 pub unsafe fn get_mut_param_iterator_0<T: Copy, U: Copy>(
     __t: *mut TupleParamIterator<ParamIterator<T>, ParamIterator<U>>,
 ) -> *mut ParamIterator<T> {
-    __tuple_leaf::<0, ParamIterator<T>>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
-pub unsafe fn get_mut_tuple_ref_6(__t: *mut tuple_1_6) -> *mut u8 {
-    __tuple_leaf::<0, u8>::get_mut(&raw mut (*__t).__base.base)
-}
+pub unsafe fn get_mut_tuple_ref_6(__t: *mut tuple_1_6) -> *mut u8 { __tuple_leaf::get_mut(&raw mut (*__t).__base.base) }
 
 #[inline]
 pub unsafe fn get_mut_tuple_ref_4(__t: *mut tuple_1_5) -> *mut u32 {
-    __tuple_leaf::<0, u32>::get_mut(&raw mut (*__t).__base.base)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
 }
 
 #[inline]
 pub unsafe fn get_mut_0_6<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *mut tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[cfg(feature = "v8")]
@@ -17004,29 +17135,30 @@ pub unsafe fn get_mut_0_6<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: 
 pub unsafe fn get_mut_v_small_vector<T: Copy>(
     __t: *mut TupleVSmallVector<SmallVector<V<T>, 2>>,
 ) -> *mut SmallVector<V<T>, 2> {
-    __tuple_leaf::<0, SmallVector<V<T>, 2>>::get_mut(&raw mut (*__t).__base.base)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
 }
 
+#[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_mut_handle<T: Copy>(__t: *mut TupleHandle<Handle<T>>) -> *mut Handle<T> {
-    __tuple_leaf::<0, Handle<T>>::get_mut(&raw mut (*__t).__base.base)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_mut_v_tuple<T: Copy>(__t: *mut TupleV<V<T>>) -> *mut V<T> {
-    __tuple_leaf::<0, V<T>>::get_mut(&raw mut (*__t).__base.base)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
 }
 
 #[inline]
 pub unsafe fn get_mut_5<
+    const IP: usize,
     _Tp0: Copy,
     _Tp3: Copy,
     _Tp4: Copy,
     _Tp10: Copy,
     _Tp11: Copy,
     T: Copy,
-    const IP: usize,
     const N: usize,
 >(
     __t: *mut tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>,
@@ -17035,31 +17167,31 @@ pub unsafe fn get_mut_5<
 }
 
 #[inline]
-pub unsafe fn get_mut_7<_Tp0: Copy, const IP: usize, const N: usize>(__t: *mut tuple_16<_Tp0>) -> _Tp0 {
+pub unsafe fn get_mut_7<const IP: usize, _Tp0: Copy, const N: usize>(__t: *mut tuple_16<_Tp0>) -> _Tp0 {
     __tuple_leaf::<IP, _Tp0>::get_mut_2((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_mut<
+    const IP: usize,
     _Tp0: Copy,
     _Tp3: Copy,
     _Tp4: Copy,
     _Tp10: Copy,
     _Tp11: Copy,
     T: Copy,
-    const IP: usize,
     const N: usize,
 >(
     __t: *mut tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>,
 ) -> *mut T {
-    __tuple_leaf::<IP, T>::get_mut((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, T>)
+    __tuple_leaf::get_mut((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, T>)
 }
 
 #[inline]
-pub unsafe fn get_mut_3<_Tp0: Copy, _Tp2: Copy, _Tp10: Copy, T: Copy, const IP: usize, const N: usize>(
+pub unsafe fn get_mut_3<const IP: usize, _Tp0: Copy, _Tp2: Copy, _Tp10: Copy, T: Copy, const N: usize>(
     __t: *mut tuple_13<_Tp0, _Tp2, _Tp10>,
 ) -> *mut T {
-    __tuple_leaf::<IP, T>::get_mut((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, T>)
+    __tuple_leaf::get_mut((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, T>)
 }
 
 #[cfg(feature = "unittests")]
@@ -17067,93 +17199,91 @@ pub unsafe fn get_mut_3<_Tp0: Copy, _Tp2: Copy, _Tp10: Copy, T: Copy, const IP: 
 pub unsafe fn get_mut_u8_in_range_impl<const IP: usize, const N: usize>(
     __t: *mut tuple_16<InRangeImpl<u8>>,
 ) -> *mut InRangeImpl<u8> {
-    __tuple_leaf::<IP, InRangeImpl<u8>>::get_mut(
-        (&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, InRangeImpl<u8>>
-    )
+    __tuple_leaf::get_mut((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, InRangeImpl<u8>>)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn get_mut_i32<T: Copy, const IP: usize, const N: usize>(
-    __t: *mut TupleI32_2<i32, Handle<ByteArray>, *mut Label>,
+pub unsafe fn get_mut_i32<const IP: usize, T: Copy, const N: usize>(
+    __t: *mut TupleI32<i32, Handle<ByteArray>, *mut Label>,
 ) -> *mut T {
-    __tuple_leaf::<IP, T>::get_mut((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, T>)
+    __tuple_leaf::get_mut((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, T>)
 }
 
 #[inline]
 pub unsafe fn get_mut_i8_1<_Tp0: Copy>(__t: *mut TupleI8<_Tp0>) -> *mut i8 {
-    __tuple_leaf::<1, i8>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_f64_1<_Tp0: Copy>(__t: *mut TupleF64<_Tp0>) -> *mut f64 {
-    __tuple_leaf::<1, f64>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_f32_1<_Tp0: Copy>(__t: *mut TupleF32<_Tp0>) -> *mut f32 {
-    __tuple_leaf::<1, f32>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
-pub unsafe fn get_mut_i32_1<_Tp0: Copy>(__t: *mut TupleI32<_Tp0>) -> *mut i32 {
-    __tuple_leaf::<1, i32>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_mut_i32_1<_Tp0: Copy>(__t: *mut TupleI32_2<_Tp0>) -> *mut i32 {
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_i64_1<_Tp0: Copy>(__t: *mut TupleI64<_Tp0>) -> *mut i64 {
-    __tuple_leaf::<1, i64>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_isize_1<_Tp0: Copy>(__t: *mut TupleIsize<_Tp0>) -> *mut isize {
-    __tuple_leaf::<1, isize>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_i16_1<_Tp0: Copy>(__t: *mut TupleI16<_Tp0>) -> *mut i16 {
-    __tuple_leaf::<1, i16>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_u8_1<_Tp0: Copy>(__t: *mut TupleU8<_Tp0>) -> *mut u8 {
-    __tuple_leaf::<1, u8>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_u32_1<_Tp0: Copy>(__t: *mut TupleU32<_Tp0>) -> *mut u32 {
-    __tuple_leaf::<1, u32>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_u64_1<_Tp0: Copy>(__t: *mut TupleU64<_Tp0>) -> *mut u64 {
-    __tuple_leaf::<1, u64>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_usize_1<_Tp0: Copy>(__t: *mut TupleUsize<_Tp0>) -> *mut usize {
-    __tuple_leaf::<1, usize>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_mut_u16_1<_Tp0: Copy>(__t: *mut TupleU16<_Tp0>) -> *mut u16 {
-    __tuple_leaf::<1, u16>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_mut_canonical_equality_1(__t: *mut TupleMemberCanonicalEquality) -> *mut *const CanonicalEquality {
-    __tuple_leaf::<1, *const CanonicalEquality>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_mut_1<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(__t: *mut tuple<_Tp0, _Tp1, _Tp2>) -> *mut _Tp1 {
-    __tuple_leaf::<1, _Tp1>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_mut_i8_1_i8(__t: *mut TupleI8I8) -> *mut i8 {
-    __tuple_leaf::<1, i8>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
@@ -17170,7 +17300,7 @@ pub unsafe fn get_mut_1_4<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(__t: *mut tuple<_T
 
 #[inline]
 pub unsafe fn get_mut_1_3<T: Copy, U: Copy>(__t: *mut tuple_2_2<*const T, *const U>) -> *const U {
-    __tuple_leaf::<1, *const U>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
@@ -17203,7 +17333,7 @@ pub unsafe fn get_mut_1_9<_Tp0: Copy>(__t: *mut tuple_16<_Tp0>) -> _Tp0 {
 pub unsafe fn get_mut_1_tuple<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
     __t: *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *mut _Tp1 {
-    __tuple_leaf::<1, _Tp1>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
@@ -17218,6 +17348,7 @@ pub unsafe fn get_mut_1_tuple_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
     __tuple_leaf::<1, _Tp1>::get_mut(rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(&raw mut (*__t).__base))
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_mut_1_5<T: Copy, U: Copy>(__t: *mut tuple_2<*mut T, *mut U>) -> *mut U {
     __tuple_leaf::<1, *mut U>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf_)
@@ -17258,7 +17389,6 @@ pub unsafe fn get_mut_1_13<_Tp0: Copy, _Tp2: Copy, _Tp10: Copy>(__t: *mut tuple_
     __tuple_leaf::<1, _Tp0>::get_mut(rt::base_after::<__tuple_leaf<0, _Tp0>, _, _>(&raw mut (*__t).__base))
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_mut_sequence_container_of_impl_1<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __t: *mut TupleSequenceContainerOfImpl<SequenceContainerOfImpl<T, U, V, W, X>>,
@@ -17278,10 +17408,10 @@ pub unsafe fn get_mut_1_14<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4:
 }
 
 #[inline]
-pub unsafe fn get_mut_1_ptr<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, T: Copy, _Tp5: Copy>(
+pub unsafe fn get_mut_1_ptr<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp5: Copy, T: Copy>(
     __t: *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, *mut T, _Tp5>,
 ) -> *mut _Tp1 {
-    __tuple_leaf::<1, _Tp1>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
@@ -17291,23 +17421,21 @@ pub unsafe fn get_mut_optional_1<T: Copy, U: Copy>(
         optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
     >,
 ) -> *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>> {
-    __tuple_leaf::<1, optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>>::get_mut(
-        &raw mut (*__t).__base.base___tuple_leaf_,
-    )
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_mut_optional_1_2<T: Copy, U: Copy>(
     __t: *mut TupleOptionalOptional_3<optional<T>, optional<U>>,
 ) -> *mut optional<U> {
-    __tuple_leaf::<1, optional<U>>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_mut_optional_1_3<T: Copy, U: Copy>(
     __t: *mut TupleOptionalOptional_2<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>, optional<U>>,
 ) -> *mut optional<U> {
-    __tuple_leaf::<1, optional<U>>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[cfg(feature = "unittests")]
@@ -17315,86 +17443,86 @@ pub unsafe fn get_mut_optional_1_3<T: Copy, U: Copy>(
 pub unsafe fn get_mut_param_iterator_1<T: Copy, U: Copy>(
     __t: *mut TupleParamIterator<ParamIterator<T>, ParamIterator<U>>,
 ) -> *mut ParamIterator<U> {
-    __tuple_leaf::<1, ParamIterator<U>>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
-pub unsafe fn get_mut_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, const IP: usize, const N: usize>(
+pub unsafe fn get_mut_2<const IP: usize, _Tp0: Copy, _Tp1: Copy, _Tp2: Copy, const N: usize>(
     __t: *mut tuple<_Tp0, _Tp1, _Tp2>,
 ) -> *mut _Tp2 {
-    __tuple_leaf::<IP, _Tp2>::get_mut((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, _Tp2>)
+    __tuple_leaf::get_mut((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, _Tp2>)
 }
 
 #[inline]
 pub unsafe fn get_mut_1_6<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *mut tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *mut _Tp1 {
-    __tuple_leaf::<1, _Tp1>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_mut_i8_2<_Tp0: Copy>(__t: *mut TupleI8<_Tp0>) -> *mut i8 {
-    __tuple_leaf::<2, i8>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_mut_f64_2<_Tp0: Copy>(__t: *mut TupleF64<_Tp0>) -> *mut f64 {
-    __tuple_leaf::<2, f64>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_mut_f32_2<_Tp0: Copy>(__t: *mut TupleF32<_Tp0>) -> *mut f32 {
-    __tuple_leaf::<2, f32>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
-pub unsafe fn get_mut_i32_2<_Tp0: Copy>(__t: *mut TupleI32<_Tp0>) -> *mut i32 {
-    __tuple_leaf::<2, i32>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_i32_2<_Tp0: Copy>(__t: *mut TupleI32_2<_Tp0>) -> *mut i32 {
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_mut_i64_2<_Tp0: Copy>(__t: *mut TupleI64<_Tp0>) -> *mut i64 {
-    __tuple_leaf::<2, i64>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_mut_isize_2<_Tp0: Copy>(__t: *mut TupleIsize<_Tp0>) -> *mut isize {
-    __tuple_leaf::<2, isize>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_mut_i16_2<_Tp0: Copy>(__t: *mut TupleI16<_Tp0>) -> *mut i16 {
-    __tuple_leaf::<2, i16>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_mut_u8_2<_Tp0: Copy>(__t: *mut TupleU8<_Tp0>) -> *mut u8 {
-    __tuple_leaf::<2, u8>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_mut_u32_2<_Tp0: Copy>(__t: *mut TupleU32<_Tp0>) -> *mut u32 {
-    __tuple_leaf::<2, u32>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_mut_u64_2<_Tp0: Copy>(__t: *mut TupleU64<_Tp0>) -> *mut u64 {
-    __tuple_leaf::<2, u64>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_mut_usize_2<_Tp0: Copy>(__t: *mut TupleUsize<_Tp0>) -> *mut usize {
-    __tuple_leaf::<2, usize>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_mut_u16_2<_Tp0: Copy>(__t: *mut TupleU16<_Tp0>) -> *mut u16 {
-    __tuple_leaf::<2, u16>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_mut_2_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(__t: *mut tuple<_Tp0, _Tp1, _Tp2>) -> *mut _Tp2 {
-    __tuple_leaf::<2, _Tp2>::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
 }
 
 #[inline]
@@ -17411,6 +17539,7 @@ pub unsafe fn get_mut_2_3<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(__t: *mut tuple<_T
 
 #[inline]
 pub unsafe fn get_mut_6<
+    const IP: usize,
     _Tp0: Copy,
     _Tp4: Copy,
     _Tp5: Copy,
@@ -17418,7 +17547,6 @@ pub unsafe fn get_mut_6<
     _Tp7: Copy,
     _Tp8: Copy,
     T: Copy,
-    const IP: usize,
     const N: usize,
 >(
     __t: *mut tuple_9<_Tp0, _Tp0, _Tp4, _Tp5, _Tp6, _Tp7, _Tp8>,
@@ -17437,26 +17565,27 @@ pub unsafe fn get_mut_2_5<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: 
 pub unsafe fn get_mut_2_tuple<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
     __t: *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *mut _Tp2 {
-    __tuple_leaf::<2, _Tp2>::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
 }
 
 #[inline]
 pub unsafe fn get_mut_tuple_ref<
+    const IP: usize,
     _Tp0: Copy,
     _Tp1: Copy,
     _Tp2: Copy,
     _Tp3: Copy,
     T: Copy,
-    const IP: usize,
     const N: usize,
 >(
     __t: *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *mut T {
-    __tuple_leaf::<IP, T>::get_mut((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, T>)
+    __tuple_leaf::get_mut((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, T>)
 }
 
 #[inline]
 pub unsafe fn get_mut_4<
+    const IP: usize,
     _Tp0: Copy,
     _Tp4: Copy,
     _Tp5: Copy,
@@ -17464,42 +17593,41 @@ pub unsafe fn get_mut_4<
     _Tp7: Copy,
     _Tp8: Copy,
     T: Copy,
-    const IP: usize,
     const N: usize,
 >(
     __t: *mut tuple_9<_Tp0, _Tp0, _Tp4, _Tp5, _Tp6, _Tp7, _Tp8>,
 ) -> *mut T {
-    __tuple_leaf::<IP, T>::get_mut((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, T>)
+    __tuple_leaf::get_mut((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, T>)
 }
 
 #[inline]
 pub unsafe fn get_mut_8<
+    const IP: usize,
     _Tp0: Copy,
     _Tp1: Copy,
     _Tp2: Copy,
     _Tp3: Copy,
     _Tp4: Copy,
     T: Copy,
-    const IP: usize,
     const N: usize,
 >(
     __t: *mut tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *mut T {
-    __tuple_leaf::<IP, T>::get_mut((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, T>)
+    __tuple_leaf::get_mut((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, T>)
 }
 
 #[inline]
-pub unsafe fn get_mut_2_ptr<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, T: Copy, _Tp5: Copy>(
+pub unsafe fn get_mut_2_ptr<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp5: Copy, T: Copy>(
     __t: *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, *mut T, _Tp5>,
 ) -> *mut _Tp2 {
-    __tuple_leaf::<2, _Tp2>::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
 }
 
 #[inline]
 pub unsafe fn get_mut_2_4<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *mut tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *mut _Tp2 {
-    __tuple_leaf::<2, _Tp2>::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
 }
 
 #[inline]
@@ -17520,21 +17648,21 @@ pub unsafe fn get_mut_3_3<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: 
 pub unsafe fn get_mut_3_tuple<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
     __t: *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *mut _Tp3 {
-    __tuple_leaf::<3, _Tp3>::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
 }
 
 #[inline]
-pub unsafe fn get_mut_3_ptr<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, T: Copy, _Tp5: Copy>(
+pub unsafe fn get_mut_3_ptr<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp5: Copy, T: Copy>(
     __t: *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, *mut T, _Tp5>,
 ) -> *mut _Tp3 {
-    __tuple_leaf::<3, _Tp3>::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
 }
 
 #[inline]
 pub unsafe fn get_mut_3_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *mut tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *mut _Tp3 {
-    __tuple_leaf::<3, _Tp3>::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
 }
 
 #[inline]
@@ -17545,24 +17673,24 @@ pub unsafe fn get_mut_4_3<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: 
 }
 
 #[inline]
-pub unsafe fn get_mut_4_ptr<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, T: Copy, _Tp5: Copy>(
+pub unsafe fn get_mut_4_ptr<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp5: Copy, T: Copy>(
     __t: *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, *mut T, _Tp5>,
 ) -> *mut *mut T {
-    __tuple_leaf::<4, *mut T>::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
 }
 
 #[inline]
 pub unsafe fn get_mut_4_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *mut tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *mut _Tp4 {
-    __tuple_leaf::<4, _Tp4>::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
 }
 
 #[inline]
-pub unsafe fn get_mut_5_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, T: Copy, _Tp5: Copy>(
+pub unsafe fn get_mut_5_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp5: Copy, T: Copy>(
     __t: *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, *mut T, _Tp5>,
 ) -> *mut _Tp5 {
-    __tuple_leaf::<5, _Tp5>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_____)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_____)
 }
 
 #[cfg(feature = "unittests")]
@@ -17584,7 +17712,7 @@ impl<_Tp0: Copy> assembler::Get<*mut _Tp0, 0, _Tp0, f32, f32> for *mut TupleF32<
 }
 
 #[cfg(feature = "unittests")]
-impl<_Tp0: Copy> assembler::Get<*mut _Tp0, 0, _Tp0, i32, i32> for *mut TupleI32<_Tp0> {
+impl<_Tp0: Copy> assembler::Get<*mut _Tp0, 0, _Tp0, i32, i32> for *mut TupleI32_2<_Tp0> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *mut _Tp0 { get_mut_i32_0::<_Tp0>(__t) }
 }
@@ -17651,7 +17779,6 @@ impl<T: Copy> utility::Get<*const T> for *mut tuple_1<*const T> {
 rt::forward!(*mut TupleBoolDeoptimizeParameters as GetBool<bool, *const DeoptimizeParameters>: get(__t: Self) -> *mut bool = get_mut_bool_0_deoptimize_parameters);
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleBoolObjectWord32 as template_utils::Get<*mut bool, 0, bool, V<Object>, V<Word32>, V<Word32>, 0>: get(__t: Self) -> *mut bool = get_mut_0_tuple::<bool, V<Object>, V<Word32>, V<Word32>>);
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleArrayType as template_utils::Get<*mut *const ArrayType, 0, *const ArrayType, bool, optional<u8>, SharedFlag, 0>: get(__t: Self) -> *mut *const ArrayType = get_mut_0_tuple::<*const ArrayType, bool, optional<u8>, SharedFlag>);
 
@@ -17720,17 +17847,19 @@ impl<T: Copy> operations::Get<*const T> for *mut tuple_1<*const T> {
     unsafe fn get(__t: Self) -> *mut *const T { get_mut_tuple_ref_5::<T>(__t) }
 }
 
-impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy> GetTupleMut<_Tp0, 0> for *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3> {
+impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy> GetCopyableAnyTupleMut<_Tp0, 0>
+    for *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>
+{
     #[inline(always)]
     unsafe fn get(__t: Self) -> _Tp0 { get_mut_0_tuple_3::<_Tp0, _Tp1, _Tp2, _Tp3>(__t) }
 }
 
-impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> GetTupleMut_3<_Tp0, 0> for *mut tuple<_Tp0, _Tp1, _Tp2> {
+impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy> GetCopyableAnyTupleMut_2<_Tp0, 0> for *mut tuple<_Tp0, _Tp1, _Tp2> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> _Tp0 { get_mut_0_4::<_Tp0, _Tp1, _Tp2>(__t) }
 }
 
-impl<T: Copy, U: Copy> GetTupleMut_2<T, 0> for *mut tuple_2_2<*const T, *const U> {
+impl<T: Copy, U: Copy> GetCopyableAnyTupleMut_3<T, 0> for *mut tuple_2_2<*const T, *const U> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *const T { get_mut_0_3::<T, U>(__t) }
 }
@@ -17753,7 +17882,6 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy> GetU8Tuple<_Tp0
 rt::forward!(*mut tuple_2_2<*const MapRef, *const OptionalObjectRef> as GetBlock<*const MapRef, *const OptionalObjectRef>: get(__t: Self) -> *mut *const MapRef = get_mut_map_ref_ptr_0);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleFuzzExtMulPairwiseOp as type_support::Get<0>: get(__t: Self) -> *const FuzzExtMulPairwiseOp = get_mut_fuzz_ext_mul_pairwise_op_0);
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleStructType as GetStructType<*const StructType, ModuleTypeIndex>: get(__t: Self) -> *mut *const StructType = get_mut_struct_type_0);
 #[cfg(feature = "unittests")]
@@ -17767,7 +17895,7 @@ rt::forward!(*mut crate::test_::unittests::copies::lib::tuple::TupleF32 as opera
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleValueDomain as GetOperation<*mut Domain<value::Value>, Domain<value::Value>>: get(__t: Self) -> *mut Domain<value::Value> = get_mut_value_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleSimd128Domain as aggregate_of_impl::Get<*mut Domain<Simd128>, 0, Domain<Simd128>, Domain<Simd128>>: get(__t: Self) -> *mut Domain<Simd128> = get_mut_simd128_0);
+rt::forward!(*mut TupleSimd128Domain as GetCopyableAny<*mut Domain<Simd128>, 0, Domain<Simd128>, Domain<Simd128>>: get(__t: Self) -> *mut Domain<Simd128> = get_mut_simd128_0);
 
 impl<_Tp0: Copy> GetOperation<*mut _Tp0, _Tp0> for *mut TupleAggregateOfImpl<_Tp0> {
     #[inline(always)]
@@ -17844,21 +17972,22 @@ rt::forward!(*mut TupleBoolArbitraryImpl as GetOperation<*mut ArbitraryImplBool,
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleF64ArbitraryImpl as GetOperation<*mut ArbitraryImplF64, ArbitraryImplF64>: get(__t: Self) -> *mut ArbitraryImplF64 = get_mut_f64_arbitrary_impl);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleStringArbitraryImplValue as aggregate_of_impl::Get<*mut ArbitraryImplString, 0, ArbitraryImplString, Domain<value::Value>>: get(__t: Self) -> *mut ArbitraryImplString = get_mut_value_0);
+rt::forward!(*mut TupleStringArbitraryImplValue as GetCopyableAny<*mut ArbitraryImplString, 0, ArbitraryImplString, Domain<value::Value>>: get(__t: Self) -> *mut ArbitraryImplString = get_mut_value_0);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleStringArbitraryImplString as GetOperation<*mut ArbitraryImplString, ArbitraryImplString>: get(__t: Self) -> *mut ArbitraryImplString = get_mut_string_arbitrary_impl);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleU8ArbitraryImpl as aggregate_of_impl::Get<*mut ArbitraryImpl<u8>, 0, ArbitraryImpl<u8>, ElementOfImpl<EdgeKind>>: get(__t: Self) -> *mut ArbitraryImpl<u8> = get_mut_edge_kind_0);
+rt::forward!(*mut TupleU8ArbitraryImpl as GetCopyableAny<*mut ArbitraryImpl<u8>, 0, ArbitraryImpl<u8>, ElementOfImpl<EdgeKind>>: get(__t: Self) -> *mut ArbitraryImpl<u8> = get_mut_edge_kind_0);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleU32ArbitraryImpl as GetOperation<*mut ArbitraryImpl<u32>, ArbitraryImpl<u32>>: get(__t: Self) -> *mut ArbitraryImpl<u32> = get_mut_u32_arbitrary_impl);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleStringMap as GetOperation<*mut AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>, AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>>: get(__t: Self) -> *mut AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue> = get_mut_string_map);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleI32SetAssociativeContainerOfImpl as aggregate_of_impl::Get<*mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, 0, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>>: get(__t: Self) -> *mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> = get_mut_i32_associative_container_of_impl_0);
+rt::forward!(*mut TupleI32SetAssociativeContainerOfImpl as GetCopyableAny<*mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, 0, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>>: get(__t: Self) -> *mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> = get_mut_i32_associative_container_of_impl_0);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleFlagBitFlagCombinationOfImpl as GetFlag<0>: get(__t: Self) -> *mut BitFlagCombinationOfImpl = get_mut_flag_0);
 
-impl<T: Copy, U: Copy> GetMut<T, 0, *mut T, *mut U> for *mut tuple_2<*mut T, *mut U> {
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy, U: Copy> GetCopyableAnyMut<T, 0, *mut T, *mut U> for *mut tuple_2<*mut T, *mut U> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *mut T { get_mut_0_5::<T, U>(__t) }
 }
@@ -17867,7 +17996,7 @@ impl<T: Copy, U: Copy> GetMut<T, 0, *mut T, *mut U> for *mut tuple_2<*mut T, *mu
 rt::forward!(*mut TupleCopyableAny as operations::Get<CopyableAny>: get(__t: Self) -> *mut CopyableAny = get_mut_copyable_any_tuple);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> aggregate_of_impl::Get<*mut ElementOfImpl<T>, 0, ElementOfImpl<T>, ArbitraryImpl<U>>
+impl<T: Copy, U: Copy> GetCopyableAny<*mut ElementOfImpl<T>, 0, ElementOfImpl<T>, ArbitraryImpl<U>>
     for *mut TupleElementOfImplArbitraryImpl<ElementOfImpl<T>, ArbitraryImpl<U>>
 {
     #[inline(always)]
@@ -17883,7 +18012,7 @@ impl<_Tp0: Copy> GetU32<_Tp0, 0> for *mut TupleElementOfImplU32<_Tp0> {
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleValueTypeElementOfImpl as GetOperation<*mut ElementOfImpl<ValueType>, ElementOfImpl<ValueType>>: get(__t: Self) -> *mut ElementOfImpl<ValueType> = get_mut_value_type);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleWasmOpcodeElementOfImplFloat32 as aggregate_of_impl::Get<*mut ElementOfImplWasmOpcode, 0, ElementOfImplWasmOpcode, Domain<Float32>>: get(__t: Self) -> *mut ElementOfImplWasmOpcode = get_mut_float32_domain_0);
+rt::forward!(*mut TupleWasmOpcodeElementOfImplFloat32 as GetCopyableAny<*mut ElementOfImplWasmOpcode, 0, ElementOfImplWasmOpcode, Domain<Float32>>: get(__t: Self) -> *mut ElementOfImplWasmOpcode = get_mut_float32_domain_0);
 
 impl<_Tp0: Copy, _Tp3: Copy, _Tp4: Copy, _Tp10: Copy, _Tp11: Copy> GetWasmOpcode<_Tp0, 0, 0>
     for *mut tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>
@@ -17915,18 +18044,16 @@ rt::forward!(*mut TupleConstructorOfClosure as GetConstructorOfClosure<VariantOf
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleFnMapImpl as GetOperation<*mut MapImplValue, MapImplValue>: get(__t: Self) -> *mut MapImplValue = get_mut_fn);
 
-#[cfg(not(feature = "libv8.so"))]
 impl<_Tp0: Copy> GetOperation<*mut _Tp0, _Tp0> for *mut TupleOneOfImpl<_Tp0> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *mut _Tp0 { get_mut_one_of_impl::<_Tp0>(__t) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleConstructorOfClosureOneOfImpl as aggregate_of_impl::Get<*mut OneOfImplConstructorOfClosure, 0, OneOfImplConstructorOfClosure, ArbitraryImplBool>: get(__t: Self) -> *mut OneOfImplConstructorOfClosure = get_mut_bool_arbitrary_impl_0);
+rt::forward!(*mut TupleConstructorOfClosureOneOfImpl as GetCopyableAny<*mut OneOfImplConstructorOfClosure, 0, OneOfImplConstructorOfClosure, ArbitraryImplBool>: get(__t: Self) -> *mut OneOfImplConstructorOfClosure = get_mut_bool_arbitrary_impl_0);
 
-#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
-    aggregate_of_impl::Get<
+    GetCopyableAny<
         *mut SequenceContainerOfImpl<T, U, V, W, X>,
         0,
         SequenceContainerOfImpl<T, U, V, W, X>,
@@ -17939,7 +18066,6 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     }
 }
 
-#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy>
     GetOperation<
         *mut SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>,
@@ -17953,7 +18079,7 @@ impl<T: Copy, U: Copy, V: Copy>
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleI32VectorSequenceContainerOfImpl as aggregate_of_impl::Get<*mut SequenceContainerOfImplI32, 0, SequenceContainerOfImplI32, InRangeImpl<i32>>: get(__t: Self) -> *mut SequenceContainerOfImplI32 = get_mut_i32_in_range_impl_0);
+rt::forward!(*mut TupleI32VectorSequenceContainerOfImpl as GetCopyableAny<*mut SequenceContainerOfImplI32, 0, SequenceContainerOfImplI32, InRangeImpl<i32>>: get(__t: Self) -> *mut SequenceContainerOfImplI32 = get_mut_i32_in_range_impl_0);
 
 impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy> GetEdgeSpec<_Tp0, 0, 0>
     for *mut tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>
@@ -17963,7 +18089,7 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy> GetEdgeSpec<_Tp
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleSubTypeSequenceContainerOfImpl as aggregate_of_impl::Get<*mut SequenceContainerOfImplConstructorOfClosureSubType, 0, SequenceContainerOfImplConstructorOfClosureSubType, ElementOfImpl<bool, VectorBool>>: get(__t: Self) -> *mut SequenceContainerOfImplConstructorOfClosureSubType = get_mut_bool_element_of_impl_0);
+rt::forward!(*mut TupleSubTypeSequenceContainerOfImpl as GetCopyableAny<*mut SequenceContainerOfImplConstructorOfClosureSubType, 0, SequenceContainerOfImplConstructorOfClosureSubType, ElementOfImpl<bool, VectorBool>>: get(__t: Self) -> *mut SequenceContainerOfImplConstructorOfClosureSubType = get_mut_bool_element_of_impl_0);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleNumTypeVariant as GetOperation<*mut VariantOfImplNumType, VariantOfImplNumType>: get(__t: Self) -> *mut VariantOfImplNumType = get_mut_num_type);
 
@@ -17972,7 +18098,7 @@ impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, T: Copy, _Tp5: Copy> GetI32
     for *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, *mut T, _Tp5>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut _Tp0 { get_mut_0_ptr::<_Tp0, _Tp1, _Tp2, _Tp3, T, _Tp5>(__t) }
+    unsafe fn get(__t: Self) -> *mut _Tp0 { get_mut_0_ptr::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp5, T>(__t) }
 }
 
 #[cfg(feature = "v8")]
@@ -18009,7 +18135,7 @@ impl<T: Copy> map_impl::Get<list<T, allocator<T>>> for *mut TupleList<list<T, al
 }
 
 impl<T: Copy, U: Copy>
-    aggregate_of_impl::Get<
+    GetCopyableAny<
         *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
         0,
         optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
@@ -18027,9 +18153,9 @@ impl<T: Copy, U: Copy>
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleElementOfImplCorpusTypeOptionalOptionalCopyableAny as aggregate_of_impl::Get<*mut optional<usize>, 0, optional<usize>, OptionalCopyableAny>: get(__t: Self) -> *mut optional<usize> = get_mut_copyable_any_optional_0);
+rt::forward!(*mut TupleElementOfImplCorpusTypeOptionalOptionalCopyableAny as GetCopyableAny<*mut optional<usize>, 0, optional<usize>, OptionalCopyableAny>: get(__t: Self) -> *mut optional<usize> = get_mut_copyable_any_optional_0);
 
-impl<T: Copy, U: Copy> aggregate_of_impl::Get<*mut optional<T>, 0, optional<T>, optional<U>>
+impl<T: Copy, U: Copy> GetCopyableAny<*mut optional<T>, 0, optional<T>, optional<U>>
     for *mut TupleOptionalOptional_3<optional<T>, optional<U>>
 {
     #[inline(always)]
@@ -18054,7 +18180,7 @@ impl<T: Copy>
 }
 
 impl<T: Copy, U: Copy>
-    aggregate_of_impl::Get<
+    GetCopyableAny<
         *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
         0,
         optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
@@ -18087,11 +18213,11 @@ rt::forward!(*mut TupleStringBasicStringI8 as map_impl::Get<string>: get(__t: Se
 rt::forward!(*mut TupleTuple<tuple_1_4> as operations::Get<tuple_1_4>: get(__t: Self) -> *mut tuple_1_4 = get_mut_element_of_impl_corpus_type_tuple);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy> operations::Get<variant_2<__traits_2<T, U>, V>>
-    for *mut TupleVariant<variant_2<__traits_2<T, U>, V>>
+impl<T: Copy, U: Copy, V: Copy> operations::Get<variant_2<__traits<T, U>, V>>
+    for *mut TupleVariant<variant_2<__traits<T, U>, V>>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut variant_2<__traits_2<T, U>, V> { get_mut_variant::<T, U, V>(__t) }
+    unsafe fn get(__t: Self) -> *mut variant_2<__traits<T, U>, V> { get_mut_variant::<T, U, V>(__t) }
 }
 
 #[cfg(feature = "unittests")]
@@ -18167,7 +18293,7 @@ rt::forward!(*mut TupleObjectConversionLazyDeoptOnThrow as GetObjectConversionMu
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleRootIndex as operations::Get<RootIndex>: get(__t: Self) -> *mut RootIndex = get_mut_root_index);
 #[cfg(feature = "builtins")]
-rt::forward!(*mut TupleJSAnyMap as GetMut<TNode<JSAny>, 0, TNode<JSAny>, TNode<Map>>: get(__t: Self) -> *mut TNode<JSAny> = crate::src::builtins::copies::lib::tuple::get_0);
+rt::forward!(*mut TupleJSAnyMap as GetCopyableAnyMut<TNode<JSAny>, 0, TNode<JSAny>, TNode<Map>>: get(__t: Self) -> *mut TNode<JSAny> = crate::src::builtins::copies::lib::tuple::get_0);
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleExternalPointerTagRange as operations::Get<CppHeapPointerTagRange>: get(__t: Self) -> *mut CppHeapPointerTagRange = get_mut_external_pointer_tag_range);
 #[cfg(feature = "v8")]
@@ -18190,8 +18316,6 @@ rt::forward!(*mut TupleBigIntBinopOpKind as GetConvertReceiverMode<BigIntBinopOp
 rt::forward!(*mut TupleBigIntComparisonOpKind as operations::Get<BigIntComparisonOpKind>: get(__t: Self) -> *mut BigIntComparisonOpKind = get_mut_bigint_comparison_op_kind);
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleBigIntUnaryOpKind as operations::Get<BigIntUnaryOpKind>: get(__t: Self) -> *mut BigIntUnaryOpKind = get_mut_bigint_unary_op_kind);
-#[cfg(feature = "v8")]
-rt::forward!(*mut TupleBlock as GetArgumentsLengthOpKind<*mut Block, bool>: get(__t: Self) -> *mut *mut Block = get_mut_block_0);
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleComparisonOpKind as GetBool<ComparisonOpKind, RegisterRepresentation>: get(__t: Self) -> *mut ComparisonOpKind = get_mut_comparison_op_kind_0);
 #[cfg(feature = "v8")]
@@ -18285,7 +18409,7 @@ rt::forward!(*mut TupleWordBinopOpKind as GetBool<WordBinopOpKind, WordRepresent
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleWordUnaryOpKind as GetStructType<WordUnaryOpKind, WordRepresentation>: get(__t: Self) -> *mut WordUnaryOpKind = get_mut_word_unary_op_kind_0);
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleValueNode as GetMut<*mut ValueNode, 0, *mut ValueNode, i32>: get(__t: Self) -> *mut *mut ValueNode = get_mut_value_node_0);
+rt::forward!(*mut TupleValueNode as GetCopyableAnyMut<*mut ValueNode, 0, *mut ValueNode, i32>: get(__t: Self) -> *mut *mut ValueNode = get_mut_value_node_0);
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleStandardCharacterSetLabel as regexp_bytecode_generator::Get<StandardCharacterSet, 0, StandardCharacterSet, *mut Label>: get(__t: Self) -> *mut StandardCharacterSet = get_mut_standard_character_set_0);
 #[cfg(feature = "v8")]
@@ -18299,70 +18423,70 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize> GetWasmOpcode<
     for *mut tuple_12<U, U, V, W, W, W, T, X>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut::<U, V, W, T, X, T, 10, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut::<10, U, V, W, T, X, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize> GetWasmOpcode<T, 11, N>
     for *mut tuple_12<U, U, V, W, W, W, X, T>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut::<U, V, W, X, T, T, 11, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut::<11, U, V, W, X, T, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize> GetWasmOpcode<T, 2, N>
     for *mut tuple_12<T, T, U, V, V, V, W, X>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut::<T, U, V, W, X, T, 2, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut::<2, T, U, V, W, X, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize> GetWasmOpcode<T, 3, N>
     for *mut tuple_12<U, U, T, V, V, V, W, X>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut::<U, T, V, W, X, T, 3, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut::<3, U, T, V, W, X, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize> GetWasmOpcode<T, 4, N>
     for *mut tuple_12<U, U, V, T, T, T, W, X>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut::<U, V, T, W, X, T, 4, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut::<4, U, V, T, W, X, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize> GetWasmOpcode<T, 5, N>
     for *mut tuple_12<U, U, V, T, T, T, W, X>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut::<U, V, T, W, X, T, 5, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut::<5, U, V, T, W, X, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize> GetWasmOpcode<T, 6, N>
     for *mut tuple_12<U, U, V, T, T, T, W, X>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut::<U, V, T, W, X, T, 6, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut::<6, U, V, T, W, X, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize> GetWasmOpcode<T, 7, N>
     for *mut tuple_12<U, U, V, T, T, T, W, X>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut::<U, V, T, W, X, T, 7, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut::<7, U, V, T, W, X, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize> GetWasmOpcode<T, 8, N>
     for *mut tuple_12<U, U, V, T, T, T, W, X>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut::<U, V, T, W, X, T, 8, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut::<8, U, V, T, W, X, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize> GetWasmOpcode<T, 9, N>
     for *mut tuple_12<U, U, V, T, T, T, W, X>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut::<U, V, T, W, X, T, 9, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut::<9, U, V, T, W, X, T, N>(__t) }
 }
 
 #[cfg(feature = "unittests")]
@@ -18429,7 +18553,7 @@ impl<_Tp0: Copy> assembler::Get<*mut f32, 1, _Tp0, f32, f32> for *mut TupleF32<_
 }
 
 #[cfg(feature = "unittests")]
-impl<_Tp0: Copy> assembler::Get<*mut i32, 1, _Tp0, i32, i32> for *mut TupleI32<_Tp0> {
+impl<_Tp0: Copy> assembler::Get<*mut i32, 1, _Tp0, i32, i32> for *mut TupleI32_2<_Tp0> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *mut i32 { get_mut_i32_1::<_Tp0>(__t) }
 }
@@ -18499,17 +18623,19 @@ impl regexp_bytecode_generator::Get<i8, 1, i8, i8> for *mut TupleI8I8 {
     unsafe fn get(__t: Self) -> *mut i8 { get_mut_i8_1_i8(__t) }
 }
 
-impl<_Tp1: Copy, _Tp0: Copy, _Tp2: Copy, _Tp3: Copy> GetTupleMut<_Tp1, 1> for *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3> {
+impl<_Tp1: Copy, _Tp0: Copy, _Tp2: Copy, _Tp3: Copy> GetCopyableAnyTupleMut<_Tp1, 1>
+    for *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>
+{
     #[inline(always)]
     unsafe fn get(__t: Self) -> _Tp1 { get_mut_1_tuple_3::<_Tp0, _Tp1, _Tp2, _Tp3>(__t) }
 }
 
-impl<_Tp1: Copy, _Tp0: Copy, _Tp2: Copy> GetTupleMut_3<_Tp1, 1> for *mut tuple<_Tp0, _Tp1, _Tp2> {
+impl<_Tp1: Copy, _Tp0: Copy, _Tp2: Copy> GetCopyableAnyTupleMut_2<_Tp1, 1> for *mut tuple<_Tp0, _Tp1, _Tp2> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> _Tp1 { get_mut_1_4::<_Tp0, _Tp1, _Tp2>(__t) }
 }
 
-impl<U: Copy, T: Copy> GetTupleMut_2<U, 1> for *mut tuple_2_2<*const T, *const U> {
+impl<U: Copy, T: Copy> GetCopyableAnyTupleMut_3<U, 1> for *mut tuple_2_2<*const T, *const U> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *const U { get_mut_1_3::<T, U>(__t) }
 }
@@ -18530,7 +18656,6 @@ impl<_Tp1: Copy, _Tp0: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy> GetU8Tuple<_Tp1
 
 #[cfg(feature = "v8")]
 rt::forward!(*mut tuple_2_2<*const MapRef, *const OptionalObjectRef> as GetBlock_2<*const OptionalObjectRef, *const MapRef>: get(__t: Self) -> *mut *const OptionalObjectRef = get_mut_map_ref_ptr_1);
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleArrayType as template_utils::Get<*mut bool, 1, *const ArrayType, bool, optional<u8>, SharedFlag, 0>: get(__t: Self) -> *mut bool = get_mut_1_tuple::<*const ArrayType, bool, optional<u8>, SharedFlag>);
 
@@ -18575,7 +18700,6 @@ impl<T: Copy, U: Copy, V: Copy> template_utils::Get<*mut T, 1, WasmOpcode, T, U,
 
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleFuzzExtMulPairwiseOp as type_support::Get<1>: get(__t: Self) -> *const FuzzExtMulPairwiseOp = get_mut_fuzz_ext_mul_pairwise_op_1);
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleStructType as GetStructType_2<ModuleTypeIndex, *const StructType>: get(__t: Self) -> *mut ModuleTypeIndex = get_mut_struct_type_1);
 #[cfg(feature = "unittests")]
@@ -18583,7 +18707,7 @@ rt::forward!(*mut TupleF64F64 as regexp_bytecode_generator::Get<f64, 1, f64, f64
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleF32F32 as regexp_bytecode_generator::Get<f32, 1, f32, f32>: get(__t: Self) -> *mut f32 = crate::test_::unittests::copies::lib::tuple::get_mut_f32_1);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleSimd128Domain as aggregate_of_impl::Get<*mut Domain<Simd128>, 1, Domain<Simd128>, Domain<Simd128>>: get(__t: Self) -> *mut Domain<Simd128> = get_mut_simd128_1);
+rt::forward!(*mut TupleSimd128Domain as GetCopyableAny<*mut Domain<Simd128>, 1, Domain<Simd128>, Domain<Simd128>>: get(__t: Self) -> *mut Domain<Simd128> = get_mut_simd128_1);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleSimd128AggregateOfImpl as template_utils::Get<*mut Domain<FuzzExtMulPairwiseTree>, 1, AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, 0>: get(__t: Self) -> *mut Domain<FuzzExtMulPairwiseTree> = get_mut_1_tuple_2::<AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool>);
 
@@ -18647,21 +18771,22 @@ rt::forward!(*mut TupleNumTypeAggregateOfImpl as variant_of_impl::Get<MapImplSha
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleRecursionGroup as GetRecursionGroup<1>: get(__t: Self) -> *mut AggregateOfImplSubType = get_mut_recursion_group_1);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleStringArbitraryImplValue as aggregate_of_impl::Get<*mut Domain<value::Value>, 1, ArbitraryImplString, Domain<value::Value>>: get(__t: Self) -> *mut Domain<value::Value> = get_mut_value_1);
+rt::forward!(*mut TupleStringArbitraryImplValue as GetCopyableAny<*mut Domain<value::Value>, 1, ArbitraryImplString, Domain<value::Value>>: get(__t: Self) -> *mut Domain<value::Value> = get_mut_value_1);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleU8ArbitraryImpl as aggregate_of_impl::Get<*mut ElementOfImpl<EdgeKind>, 1, ArbitraryImpl<u8>, ElementOfImpl<EdgeKind>>: get(__t: Self) -> *mut ElementOfImpl<EdgeKind> = get_mut_edge_kind_1);
+rt::forward!(*mut TupleU8ArbitraryImpl as GetCopyableAny<*mut ElementOfImpl<EdgeKind>, 1, ArbitraryImpl<u8>, ElementOfImpl<EdgeKind>>: get(__t: Self) -> *mut ElementOfImpl<EdgeKind> = get_mut_edge_kind_1);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleI32SetAssociativeContainerOfImpl as aggregate_of_impl::Get<*mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, 1, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>>: get(__t: Self) -> *mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> = get_mut_i32_associative_container_of_impl_1);
+rt::forward!(*mut TupleI32SetAssociativeContainerOfImpl as GetCopyableAny<*mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, 1, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>>: get(__t: Self) -> *mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> = get_mut_i32_associative_container_of_impl_1);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleFlagBitFlagCombinationOfImpl as GetFlag<1>: get(__t: Self) -> *mut BitFlagCombinationOfImpl = get_mut_flag_1);
 
-impl<U: Copy, T: Copy> GetMut<U, 1, *mut T, *mut U> for *mut tuple_2<*mut T, *mut U> {
+#[cfg(not(feature = "libv8.so"))]
+impl<U: Copy, T: Copy> GetCopyableAnyMut<U, 1, *mut T, *mut U> for *mut tuple_2<*mut T, *mut U> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *mut U { get_mut_1_5::<T, U>(__t) }
 }
 
 #[cfg(feature = "unittests")]
-impl<U: Copy, T: Copy> aggregate_of_impl::Get<*mut ArbitraryImpl<U>, 1, ElementOfImpl<T>, ArbitraryImpl<U>>
+impl<U: Copy, T: Copy> GetCopyableAny<*mut ArbitraryImpl<U>, 1, ElementOfImpl<T>, ArbitraryImpl<U>>
     for *mut TupleElementOfImplArbitraryImpl<ElementOfImpl<T>, ArbitraryImpl<U>>
 {
     #[inline(always)]
@@ -18675,7 +18800,7 @@ impl<_Tp0: Copy> GetU32<InRangeImpl<u32>, 1> for *mut TupleElementOfImplU32<_Tp0
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleWasmOpcodeElementOfImplFloat32 as aggregate_of_impl::Get<*mut Domain<Float32>, 1, ElementOfImplWasmOpcode, Domain<Float32>>: get(__t: Self) -> *mut Domain<Float32> = get_mut_float32_domain_1);
+rt::forward!(*mut TupleWasmOpcodeElementOfImplFloat32 as GetCopyableAny<*mut Domain<Float32>, 1, ElementOfImplWasmOpcode, Domain<Float32>>: get(__t: Self) -> *mut Domain<Float32> = get_mut_float32_domain_1);
 
 impl<_Tp0: Copy, _Tp3: Copy, _Tp4: Copy, _Tp10: Copy, _Tp11: Copy> GetWasmOpcode<_Tp0, 1, 0>
     for *mut tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>
@@ -18698,11 +18823,10 @@ rt::forward!(*mut tuple_16<InRangeImpl<u8>> as GetU8<InRangeImpl<u8>, 1>: get(__
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleConstructorOfClosure as GetConstructorOfClosure<AggregateOfImpl_2, TupleTuple<tuple_1_4>, TupleAggregateOfImpl<AggregateOfImpl_2>, 1>: get(__t: Self) -> *mut MapImplNumType = get_mut_constructor_of_closure_1_constructor_of_closure);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleConstructorOfClosureOneOfImpl as aggregate_of_impl::Get<*mut ArbitraryImplBool, 1, OneOfImplConstructorOfClosure, ArbitraryImplBool>: get(__t: Self) -> *mut ArbitraryImplBool = get_mut_bool_arbitrary_impl_1);
+rt::forward!(*mut TupleConstructorOfClosureOneOfImpl as GetCopyableAny<*mut ArbitraryImplBool, 1, OneOfImplConstructorOfClosure, ArbitraryImplBool>: get(__t: Self) -> *mut ArbitraryImplBool = get_mut_bool_arbitrary_impl_1);
 
-#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
-    aggregate_of_impl::Get<
+    GetCopyableAny<
         *mut SequenceContainerOfImpl<T, U, V, W, X>,
         1,
         SequenceContainerOfImpl<T, U, V, W, X>,
@@ -18716,7 +18840,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleI32VectorSequenceContainerOfImpl as aggregate_of_impl::Get<*mut InRangeImpl<i32>, 1, SequenceContainerOfImplI32, InRangeImpl<i32>>: get(__t: Self) -> *mut InRangeImpl<i32> = get_mut_i32_in_range_impl_1);
+rt::forward!(*mut TupleI32VectorSequenceContainerOfImpl as GetCopyableAny<*mut InRangeImpl<i32>, 1, SequenceContainerOfImplI32, InRangeImpl<i32>>: get(__t: Self) -> *mut InRangeImpl<i32> = get_mut_i32_in_range_impl_1);
 
 impl<_Tp1: Copy, _Tp0: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy> GetEdgeSpec<_Tp1, 1, 0>
     for *mut tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>
@@ -18726,14 +18850,14 @@ impl<_Tp1: Copy, _Tp0: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy> GetEdgeSpec<_Tp
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleSubTypeSequenceContainerOfImpl as aggregate_of_impl::Get<*mut ElementOfImpl<bool, VectorBool>, 1, SequenceContainerOfImplConstructorOfClosureSubType, ElementOfImpl<bool, VectorBool>>: get(__t: Self) -> *mut ElementOfImpl<bool, VectorBool> = get_mut_bool_element_of_impl_1);
+rt::forward!(*mut TupleSubTypeSequenceContainerOfImpl as GetCopyableAny<*mut ElementOfImpl<bool, VectorBool>, 1, SequenceContainerOfImplConstructorOfClosureSubType, ElementOfImpl<bool, VectorBool>>: get(__t: Self) -> *mut ElementOfImpl<bool, VectorBool> = get_mut_bool_element_of_impl_1);
 
 #[cfg(feature = "v8")]
 impl<_Tp1: Copy, _Tp0: Copy, _Tp2: Copy, _Tp3: Copy, T: Copy, _Tp5: Copy> GetI32_3<_Tp1, 1>
     for *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, *mut T, _Tp5>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut _Tp1 { get_mut_1_ptr::<_Tp0, _Tp1, _Tp2, _Tp3, T, _Tp5>(__t) }
+    unsafe fn get(__t: Self) -> *mut _Tp1 { get_mut_1_ptr::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp5, T>(__t) }
 }
 
 #[cfg(feature = "v8")]
@@ -18756,7 +18880,7 @@ rt::forward!(*mut TupleI16I16 as regexp_bytecode_generator::Get<i16, 1, i16, i16
 rt::forward!(*mut TupleBlockTreeConstIterator as GetBlock_2<*mut *mut Block, __tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>>>: get(__t: Self) -> *mut *mut *mut Block = get_mut_block_tree_const_iterator_1);
 
 impl<U: Copy, T: Copy>
-    aggregate_of_impl::Get<
+    GetCopyableAny<
         *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
         1,
         optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
@@ -18774,9 +18898,9 @@ impl<U: Copy, T: Copy>
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleElementOfImplCorpusTypeOptionalOptionalCopyableAny as aggregate_of_impl::Get<*mut OptionalCopyableAny, 1, optional<usize>, OptionalCopyableAny>: get(__t: Self) -> *mut OptionalCopyableAny = get_mut_copyable_any_optional_1);
+rt::forward!(*mut TupleElementOfImplCorpusTypeOptionalOptionalCopyableAny as GetCopyableAny<*mut OptionalCopyableAny, 1, optional<usize>, OptionalCopyableAny>: get(__t: Self) -> *mut OptionalCopyableAny = get_mut_copyable_any_optional_1);
 
-impl<U: Copy, T: Copy> aggregate_of_impl::Get<*mut optional<U>, 1, optional<T>, optional<U>>
+impl<U: Copy, T: Copy> GetCopyableAny<*mut optional<U>, 1, optional<T>, optional<U>>
     for *mut TupleOptionalOptional_3<optional<T>, optional<U>>
 {
     #[inline(always)]
@@ -18784,7 +18908,7 @@ impl<U: Copy, T: Copy> aggregate_of_impl::Get<*mut optional<U>, 1, optional<T>, 
 }
 
 impl<U: Copy, T: Copy>
-    aggregate_of_impl::Get<
+    GetCopyableAny<
         *mut optional<U>,
         1,
         optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
@@ -18797,7 +18921,7 @@ impl<U: Copy, T: Copy>
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleElementOfImplCorpusTypeOptionalTuple as aggregate_of_impl::Get<*mut optional<bool>, 1, optional_2<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant>, optional<bool>>: get(__t: Self) -> *mut optional<bool> = get_mut_bool_optional_1);
+rt::forward!(*mut TupleElementOfImplCorpusTypeOptionalTuple as GetCopyableAny<*mut optional<bool>, 1, optional_2<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant>, optional<bool>>: get(__t: Self) -> *mut optional<bool> = get_mut_bool_optional_1);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut tuple_16<optional<u8>> as GetU8<optional<u8>, 1>: get(__t: Self) -> *mut optional<u8> = get_mut_u8_optional_1);
 #[cfg(feature = "unittests")]
@@ -18856,13 +18980,11 @@ rt::forward!(*mut TupleLabelByteArray as regexp_bytecode_generator::Get<Handle<B
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleObjectConversionLazyDeoptOnThrow as GetObjectConversionMut_2<ObjectConversion>: get(__t: Self) -> *mut LazyDeoptOnThrow = get_mut_object_conversion_1);
 #[cfg(feature = "builtins")]
-rt::forward!(*mut TupleJSAnyMap as GetMut<TNode<Map>, 1, TNode<JSAny>, TNode<Map>>: get(__t: Self) -> *mut TNode<Map> = crate::src::builtins::copies::lib::tuple::get_1);
+rt::forward!(*mut TupleJSAnyMap as GetCopyableAnyMut<TNode<Map>, 1, TNode<JSAny>, TNode<Map>>: get(__t: Self) -> *mut TNode<Map> = crate::src::builtins::copies::lib::tuple::get_1);
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleXsumResult as GetXsumResult<f64, 1>: get(__t: Self) -> *mut f64 = get_mut_xsum_result_1);
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleArgumentsLengthOpKind as GetArgumentsLengthOpKind_2<i32, ArgumentsLengthOpKind>: get(__t: Self) -> *mut i32 = get_mut_arguments_length_op_kind_1);
-#[cfg(feature = "v8")]
-rt::forward!(*mut TupleBlock as GetArgumentsLengthOpKind_2<bool, *mut Block>: get(__t: Self) -> *mut bool = get_mut_block_1);
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleComparisonOpKind as GetBool_2<RegisterRepresentation, ComparisonOpKind>: get(__t: Self) -> *mut RegisterRepresentation = get_mut_comparison_op_kind_1);
 #[cfg(feature = "v8")]
@@ -18908,7 +19030,7 @@ rt::forward!(*mut TupleWordBinopOpKind as GetBool_2<WordRepresentation, WordBino
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleWordUnaryOpKind as GetStructType_2<WordRepresentation, WordUnaryOpKind>: get(__t: Self) -> *mut WordRepresentation = get_mut_word_unary_op_kind_1);
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleValueNode as GetMut<i32, 1, *mut ValueNode, i32>: get(__t: Self) -> *mut i32 = get_mut_value_node_1);
+rt::forward!(*mut TupleValueNode as GetCopyableAnyMut<i32, 1, *mut ValueNode, i32>: get(__t: Self) -> *mut i32 = get_mut_value_node_1);
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleStandardCharacterSetLabel as regexp_bytecode_generator::Get<*mut Label, 1, StandardCharacterSet, *mut Label>: get(__t: Self) -> *mut *mut Label = get_mut_standard_character_set_1);
 #[cfg(feature = "unittests")]
@@ -18933,7 +19055,7 @@ impl<_Tp0: Copy> assembler::Get<*mut f32, 2, _Tp0, f32, f32> for *mut TupleF32<_
 }
 
 #[cfg(feature = "unittests")]
-impl<_Tp0: Copy> assembler::Get<*mut i32, 2, _Tp0, i32, i32> for *mut TupleI32<_Tp0> {
+impl<_Tp0: Copy> assembler::Get<*mut i32, 2, _Tp0, i32, i32> for *mut TupleI32_2<_Tp0> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *mut i32 { get_mut_i32_2::<_Tp0>(__t) }
 }
@@ -18994,12 +19116,14 @@ impl<_Tp2: Copy, _Tp0: Copy, _Tp1: Copy> assembler::Get<*mut _Tp2, 2, _Tp0, _Tp1
     unsafe fn get(__t: Self) -> *mut _Tp2 { get_mut_2_2::<_Tp0, _Tp1, _Tp2>(__t) }
 }
 
-impl<_Tp2: Copy, _Tp0: Copy, _Tp1: Copy, _Tp3: Copy> GetTupleMut<_Tp2, 2> for *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3> {
+impl<_Tp2: Copy, _Tp0: Copy, _Tp1: Copy, _Tp3: Copy> GetCopyableAnyTupleMut<_Tp2, 2>
+    for *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>
+{
     #[inline(always)]
     unsafe fn get(__t: Self) -> _Tp2 { get_mut_2_tuple_2::<_Tp0, _Tp1, _Tp2, _Tp3>(__t) }
 }
 
-impl<_Tp2: Copy, _Tp0: Copy, _Tp1: Copy> GetTupleMut_3<_Tp2, 2> for *mut tuple<_Tp0, _Tp1, _Tp2> {
+impl<_Tp2: Copy, _Tp0: Copy, _Tp1: Copy> GetCopyableAnyTupleMut_2<_Tp2, 2> for *mut tuple<_Tp0, _Tp1, _Tp2> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> _Tp2 { get_mut_2_3::<_Tp0, _Tp1, _Tp2>(__t) }
 }
@@ -19008,49 +19132,49 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> GetElementOfImplCorpu
     for *mut tuple_9<T, T, U, V, W, X, Y>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> T { get_mut_6::<T, U, V, W, X, Y, T, 2, 16>(__t) }
+    unsafe fn get(__t: Self) -> T { get_mut_6::<2, T, U, V, W, X, Y, T, 16>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> GetElementOfImplCorpusTypeMut<T, 3>
     for *mut tuple_9<T, T, U, V, W, X, Y>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> T { get_mut_6::<T, U, V, W, X, Y, T, 3, 24>(__t) }
+    unsafe fn get(__t: Self) -> T { get_mut_6::<3, T, U, V, W, X, Y, T, 24>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> GetElementOfImplCorpusTypeMut<T, 4>
     for *mut tuple_9<U, U, T, V, W, X, Y>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> T { get_mut_6::<U, T, V, W, X, Y, T, 4, 32>(__t) }
+    unsafe fn get(__t: Self) -> T { get_mut_6::<4, U, T, V, W, X, Y, T, 32>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> GetElementOfImplCorpusTypeMut<T, 5>
     for *mut tuple_9<U, U, V, T, W, X, Y>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> T { get_mut_6::<U, V, T, W, X, Y, T, 5, 40>(__t) }
+    unsafe fn get(__t: Self) -> T { get_mut_6::<5, U, V, T, W, X, Y, T, 40>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> GetElementOfImplCorpusTypeMut<T, 6>
     for *mut tuple_9<U, U, V, W, T, X, Y>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> T { get_mut_6::<U, V, W, T, X, Y, T, 6, 48>(__t) }
+    unsafe fn get(__t: Self) -> T { get_mut_6::<6, U, V, W, T, X, Y, T, 48>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> GetElementOfImplCorpusTypeMut<T, 7>
     for *mut tuple_9<U, U, V, W, X, T, Y>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> T { get_mut_6::<U, V, W, X, T, Y, T, 7, 56>(__t) }
+    unsafe fn get(__t: Self) -> T { get_mut_6::<7, U, V, W, X, T, Y, T, 56>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> GetElementOfImplCorpusTypeMut<T, 8>
     for *mut tuple_9<U, U, V, W, X, Y, T>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> T { get_mut_6::<U, V, W, X, Y, T, T, 8, 64>(__t) }
+    unsafe fn get(__t: Self) -> T { get_mut_6::<8, U, V, W, X, Y, T, T, 64>(__t) }
 }
 
 impl<_Tp2: Copy, _Tp0: Copy, _Tp1: Copy, _Tp3: Copy, _Tp4: Copy> GetU8Tuple<_Tp2, 2>
@@ -19060,7 +19184,6 @@ impl<_Tp2: Copy, _Tp0: Copy, _Tp1: Copy, _Tp3: Copy, _Tp4: Copy> GetU8Tuple<_Tp2
     unsafe fn get(__t: Self) -> _Tp2 { get_mut_2_5::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>(__t) }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleArrayType as template_utils::Get<*mut optional<u8>, 2, *const ArrayType, bool, optional<u8>, SharedFlag, 0>: get(__t: Self) -> *mut optional<u8> = get_mut_2_tuple::<*const ArrayType, bool, optional<u8>, SharedFlag>);
 
@@ -19104,7 +19227,7 @@ impl<T: Copy, U: Copy, V: Copy> template_utils::Get<*mut T, 2, WasmOpcode, U, T,
 #[cfg(feature = "unittests")]
 rt::forward!(*mut TupleFuzzExtMulPairwiseOp as type_support::Get_2<2>: get(__t: Self) -> *const WasmOpcode = get_mut_fuzz_ext_mul_pairwise_op_2);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleSimd128AggregateOfImpl as template_utils::Get<*mut InRangeImpl<i32>, 2, AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, 0>: get(__t: Self) -> *mut InRangeImpl<i32> = get_mut_tuple_ref::<AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, InRangeImpl<i32>, 2, 96>);
+rt::forward!(*mut TupleSimd128AggregateOfImpl as template_utils::Get<*mut InRangeImpl<i32>, 2, AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, 0>: get(__t: Self) -> *mut InRangeImpl<i32> = get_mut_tuple_ref::<2, AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, InRangeImpl<i32>, 96>);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy> template_utils::Get<*mut T, 2, ArbitraryImpl<i32>, ArbitraryImpl<i32>, T, U, 0>
@@ -19112,7 +19235,7 @@ impl<T: Copy, U: Copy> template_utils::Get<*mut T, 2, ArbitraryImpl<i32>, Arbitr
 {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *mut T {
-        get_mut_tuple_ref::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, T, U, T, 2, 224>(__t)
+        get_mut_tuple_ref::<2, ArbitraryImpl<i32>, ArbitraryImpl<i32>, T, U, T, 224>(__t)
     }
 }
 
@@ -19120,7 +19243,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, const N: usize> template_utils::Get<*mu
     for *mut tuple_4<ElementOfImpl<U>, V, T, W>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut_tuple_ref::<ElementOfImpl<U>, V, T, W, T, 2, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut_tuple_ref::<2, ElementOfImpl<U>, V, T, W, T, N>(__t) }
 }
 
 #[cfg(feature = "unittests")]
@@ -19128,11 +19251,11 @@ impl<T: Copy, U: Copy, V: Copy> template_utils::Get<*mut T, 2, ElementOfImplWasm
     for *mut tuple_4<ElementOfImplWasmOpcode, U, T, V>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut_tuple_ref::<ElementOfImplWasmOpcode, U, T, V, T, 2, 160>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut_tuple_ref::<2, ElementOfImplWasmOpcode, U, T, V, T, 160>(__t) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleSimd128ArraySimd128 as template_utils::Get<*mut i32, 2, array<Simd128, 4>, FuzzExtMulPairwiseTree, i32, bool, 0>: get(__t: Self) -> *mut i32 = get_mut_tuple_ref::<array<Simd128, 4>, FuzzExtMulPairwiseTree, i32, bool, i32, 2, 104>);
+rt::forward!(*mut TupleSimd128ArraySimd128 as template_utils::Get<*mut i32, 2, array<Simd128, 4>, FuzzExtMulPairwiseTree, i32, bool, 0>: get(__t: Self) -> *mut i32 = get_mut_tuple_ref::<2, array<Simd128, 4>, FuzzExtMulPairwiseTree, i32, bool, i32, 104>);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy, const N: usize>
@@ -19149,12 +19272,12 @@ impl<T: Copy, U: Copy, V: Copy, const N: usize>
     #[inline(always)]
     unsafe fn get(__t: Self) -> *mut T {
         get_mut_tuple_ref::<
+            2,
             optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
             OptionalCopyableAny,
             T,
             V,
             T,
-            2,
             N,
         >(__t)
     }
@@ -19175,21 +19298,21 @@ impl<const N: usize, const M: usize>
     #[inline(always)]
     unsafe fn get(__t: Self) -> *mut OptionalCopyableAny {
         get_mut_tuple_ref::<
-            optional<usize>,
-            optional<usize>,
-            OptionalCopyableAny,
-            OptionalCopyableAny,
-            OptionalCopyableAny,
             N,
+            optional<usize>,
+            optional<usize>,
+            OptionalCopyableAny,
+            OptionalCopyableAny,
+            OptionalCopyableAny,
             M,
         >(__t)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleElementOfImplCorpusTypeOptionalOptionalBool as template_utils::Get<*mut optional<i32>, 2, optional<usize>, OptionalCopyableAnyTupleCopyableAnyCopyableAny_2, optional<i32>, optional<bool>, 0>: get(__t: Self) -> *mut optional<i32> = get_mut_tuple_ref::<optional<usize>, OptionalCopyableAnyTupleCopyableAnyCopyableAny_2, optional<i32>, optional<bool>, optional<i32>, 2, 72>);
+rt::forward!(*mut TupleElementOfImplCorpusTypeOptionalOptionalBool as template_utils::Get<*mut optional<i32>, 2, optional<usize>, OptionalCopyableAnyTupleCopyableAnyCopyableAny_2, optional<i32>, optional<bool>, 0>: get(__t: Self) -> *mut optional<i32> = get_mut_tuple_ref::<2, optional<usize>, OptionalCopyableAnyTupleCopyableAnyCopyableAny_2, optional<i32>, optional<bool>, optional<i32>, 72>);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleSimd128AggregateOfImpl as template_utils::Get<*mut ArbitraryImplBool, 3, AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, 0>: get(__t: Self) -> *mut ArbitraryImplBool = get_mut_tuple_ref::<AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, ArbitraryImplBool, 3, 232>);
+rt::forward!(*mut TupleSimd128AggregateOfImpl as template_utils::Get<*mut ArbitraryImplBool, 3, AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, 0>: get(__t: Self) -> *mut ArbitraryImplBool = get_mut_tuple_ref::<3, AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, ArbitraryImplBool, 232>);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, const N: usize> template_utils::Get<*mut T, 3, ArbitraryImpl<i32>, ArbitraryImpl<i32>, U, T, N>
@@ -19197,7 +19320,7 @@ impl<T: Copy, U: Copy, const N: usize> template_utils::Get<*mut T, 3, ArbitraryI
 {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *mut T {
-        get_mut_tuple_ref::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, U, T, T, 3, N>(__t)
+        get_mut_tuple_ref::<3, ArbitraryImpl<i32>, ArbitraryImpl<i32>, U, T, T, N>(__t)
     }
 }
 
@@ -19205,7 +19328,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, const N: usize> template_utils::Get<*mu
     for *mut tuple_4<ElementOfImpl<U>, V, W, T>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut_tuple_ref::<ElementOfImpl<U>, V, W, T, T, 3, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut_tuple_ref::<3, ElementOfImpl<U>, V, W, T, T, N>(__t) }
 }
 
 #[cfg(feature = "unittests")]
@@ -19213,11 +19336,11 @@ impl<T: Copy, U: Copy, V: Copy, const N: usize> template_utils::Get<*mut T, 3, E
     for *mut tuple_4<ElementOfImplWasmOpcode, U, V, T>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut_tuple_ref::<ElementOfImplWasmOpcode, U, V, T, T, 3, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut_tuple_ref::<3, ElementOfImplWasmOpcode, U, V, T, T, N>(__t) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleSimd128ArraySimd128 as template_utils::Get<*mut bool, 3, array<Simd128, 4>, FuzzExtMulPairwiseTree, i32, bool, 0>: get(__t: Self) -> *mut bool = get_mut_tuple_ref::<array<Simd128, 4>, FuzzExtMulPairwiseTree, i32, bool, bool, 3, 108>);
+rt::forward!(*mut TupleSimd128ArraySimd128 as template_utils::Get<*mut bool, 3, array<Simd128, 4>, FuzzExtMulPairwiseTree, i32, bool, 0>: get(__t: Self) -> *mut bool = get_mut_tuple_ref::<3, array<Simd128, 4>, FuzzExtMulPairwiseTree, i32, bool, bool, 108>);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy, const N: usize>
@@ -19234,82 +19357,82 @@ impl<T: Copy, U: Copy, V: Copy, const N: usize>
     #[inline(always)]
     unsafe fn get(__t: Self) -> *mut T {
         get_mut_tuple_ref::<
+            3,
             optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
             OptionalCopyableAny,
             V,
             T,
             T,
-            3,
             N,
         >(__t)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleElementOfImplCorpusTypeOptionalOptionalBool as template_utils::Get<*mut optional<bool>, 3, optional<usize>, OptionalCopyableAnyTupleCopyableAnyCopyableAny_2, optional<i32>, optional<bool>, 0>: get(__t: Self) -> *mut optional<bool> = get_mut_tuple_ref::<optional<usize>, OptionalCopyableAnyTupleCopyableAnyCopyableAny_2, optional<i32>, optional<bool>, optional<bool>, 3, 80>);
+rt::forward!(*mut TupleElementOfImplCorpusTypeOptionalOptionalBool as template_utils::Get<*mut optional<bool>, 3, optional<usize>, OptionalCopyableAnyTupleCopyableAnyCopyableAny_2, optional<i32>, optional<bool>, 0>: get(__t: Self) -> *mut optional<bool> = get_mut_tuple_ref::<3, optional<usize>, OptionalCopyableAnyTupleCopyableAnyCopyableAny_2, optional<i32>, optional<bool>, optional<bool>, 80>);
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, const N: usize> GetWasmOpcode_2<T, 2, N>
     for *mut tuple_9<T, T, U, V, W, X, Y>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut_4::<T, U, V, W, X, Y, T, 2, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut_4::<2, T, U, V, W, X, Y, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, const N: usize> GetWasmOpcode_2<T, 3, N>
     for *mut tuple_9<T, T, U, V, W, X, Y>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut_4::<T, U, V, W, X, Y, T, 3, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut_4::<3, T, U, V, W, X, Y, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, const N: usize> GetWasmOpcode_2<T, 4, N>
     for *mut tuple_9<U, U, T, V, W, X, Y>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut_4::<U, T, V, W, X, Y, T, 4, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut_4::<4, U, T, V, W, X, Y, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, const N: usize> GetWasmOpcode_2<T, 5, N>
     for *mut tuple_9<U, U, V, T, W, X, Y>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut_4::<U, V, T, W, X, Y, T, 5, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut_4::<5, U, V, T, W, X, Y, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, const N: usize> GetWasmOpcode_2<T, 6, N>
     for *mut tuple_9<U, U, V, W, T, X, Y>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut_4::<U, V, W, T, X, Y, T, 6, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut_4::<6, U, V, W, T, X, Y, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, const N: usize> GetWasmOpcode_2<T, 7, N>
     for *mut tuple_9<U, U, V, W, X, T, Y>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut_4::<U, V, W, X, T, Y, T, 7, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut_4::<7, U, V, W, X, T, Y, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, const N: usize> GetWasmOpcode_2<T, 8, N>
     for *mut tuple_9<U, U, V, W, X, Y, T>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut_4::<U, V, W, X, Y, T, T, 8, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut_4::<8, U, V, W, X, Y, T, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize> GetEdgeSpec<T, 2, N> for *mut tuple_5<U, V, T, W, X> {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut_8::<U, V, T, W, X, T, 2, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut_8::<2, U, V, T, W, X, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize> GetEdgeSpec<T, 3, N> for *mut tuple_5<U, V, W, T, X> {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut_8::<U, V, W, T, X, T, 3, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut_8::<3, U, V, W, T, X, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: usize> GetEdgeSpec<T, 4, N> for *mut tuple_5<U, V, W, X, T> {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut T { get_mut_8::<U, V, W, X, T, T, 4, N>(__t) }
+    unsafe fn get(__t: Self) -> *mut T { get_mut_8::<4, U, V, W, X, T, T, N>(__t) }
 }
 
 #[cfg(feature = "v8")]
@@ -19317,7 +19440,7 @@ impl<_Tp2: Copy, _Tp0: Copy, _Tp1: Copy, _Tp3: Copy, T: Copy, _Tp5: Copy> GetI32
     for *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, *mut T, _Tp5>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut _Tp2 { get_mut_2_ptr::<_Tp0, _Tp1, _Tp2, _Tp3, T, _Tp5>(__t) }
+    unsafe fn get(__t: Self) -> *mut _Tp2 { get_mut_2_ptr::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp5, T>(__t) }
 }
 
 #[cfg(feature = "v8")]
@@ -19327,7 +19450,9 @@ rt::forward!(*mut TupleI32I32Label_2 as GetI32_2<u32, 2>: get(__t: Self) -> *mut
 #[cfg(feature = "unittests")]
 rt::forward!(*mut tuple_16<optional<u8>> as GetU8<optional<u8>, 2>: get(__t: Self) -> *mut optional<u8> = get_mut_u8_optional_2);
 
-impl<_Tp3: Copy, _Tp0: Copy, _Tp1: Copy, _Tp2: Copy> GetTupleMut<_Tp3, 3> for *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3> {
+impl<_Tp3: Copy, _Tp0: Copy, _Tp1: Copy, _Tp2: Copy> GetCopyableAnyTupleMut<_Tp3, 3>
+    for *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>
+{
     #[inline(always)]
     unsafe fn get(__t: Self) -> _Tp3 { get_mut_3_tuple_2::<_Tp0, _Tp1, _Tp2, _Tp3>(__t) }
 }
@@ -19339,7 +19464,6 @@ impl<_Tp3: Copy, _Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp4: Copy> GetU8Tuple<_Tp3
     unsafe fn get(__t: Self) -> _Tp3 { get_mut_3_3::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>(__t) }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleArrayType as template_utils::Get<*mut SharedFlag, 3, *const ArrayType, bool, optional<u8>, SharedFlag, 0>: get(__t: Self) -> *mut SharedFlag = get_mut_3_tuple::<*const ArrayType, bool, optional<u8>, SharedFlag>);
 
@@ -19387,7 +19511,7 @@ impl<_Tp3: Copy, _Tp0: Copy, _Tp1: Copy, _Tp2: Copy, T: Copy, _Tp5: Copy> GetI32
     for *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, *mut T, _Tp5>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut _Tp3 { get_mut_3_ptr::<_Tp0, _Tp1, _Tp2, _Tp3, T, _Tp5>(__t) }
+    unsafe fn get(__t: Self) -> *mut _Tp3 { get_mut_3_ptr::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp5, T>(__t) }
 }
 
 #[cfg(feature = "v8")]
@@ -19412,7 +19536,7 @@ impl<T: Copy, _Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp5: Copy> GetI32
     for *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, *mut T, _Tp5>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut *mut T { get_mut_4_ptr::<_Tp0, _Tp1, _Tp2, _Tp3, T, _Tp5>(__t) }
+    unsafe fn get(__t: Self) -> *mut *mut T { get_mut_4_ptr::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp5, T>(__t) }
 }
 
 #[cfg(feature = "v8")]
@@ -19429,7 +19553,7 @@ impl<_Tp5: Copy, _Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, T: Copy> GetI32
     for *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, *mut T, _Tp5>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut _Tp5 { get_mut_5_2::<_Tp0, _Tp1, _Tp2, _Tp3, T, _Tp5>(__t) }
+    unsafe fn get(__t: Self) -> *mut _Tp5 { get_mut_5_2::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp5, T>(__t) }
 }
 
 #[cfg(feature = "v8")]
@@ -19466,22 +19590,22 @@ pub unsafe fn get_copy_tuple_2<T: Copy>(__t: *const tuple_1_2<*mut T>) -> *mut T
 
 #[inline]
 pub unsafe fn get_copy_tuple_9<T: Copy>(__t: *const tuple_1<*const T>) -> *const T {
-    __tuple_leaf::<0, *const T>::get_2(&raw const (*__t).__base.base)
+    __tuple_leaf::get_2(&raw const (*__t).__base.base)
 }
 
 #[inline]
 pub unsafe fn get_copy_0_tuple<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(__t: *const tuple<_Tp0, _Tp1, _Tp2>) -> *const _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get(&raw const (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_copy_tuple_4<T: Copy>(__t: *const tuple_1<*const T>) -> *const *const T {
-    __tuple_leaf::<0, *const T>::get(&raw const (*__t).__base.base)
+    __tuple_leaf::get(&raw const (*__t).__base.base)
 }
 
 #[inline]
 pub unsafe fn get_copy_0_2<T: Copy, U: Copy>(__t: *const tuple_2_2<*const T, *const U>) -> *const T {
-    __tuple_leaf::<0, *const T>::get_2(&raw const (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_2(&raw const (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
@@ -19493,33 +19617,33 @@ pub unsafe fn get_copy_0_tuple_3<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(__t: *const
 pub unsafe fn get_copy_0_3<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
     __t: *const tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *const _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get(&raw const (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_copy_0_6<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy>(
     __t: *const tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>,
 ) -> *const _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get(&raw const (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_copy_0_tuple_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(
     __t: *const tuple<_Tp0, _Tp1, _Tp2>,
 ) -> *const _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_copy_aggregate_of_impl<_Tp0: Copy>(__t: *const TupleAggregateOfImpl<_Tp0>) -> *const _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_copy_0_4<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
     __t: *const tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *const _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
 }
 
 #[cfg(feature = "unittests")]
@@ -19527,69 +19651,64 @@ pub unsafe fn get_copy_0_4<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
 pub unsafe fn get_copy_arbitrary_impl_0<T: Copy, U: Copy>(
     __t: *const TupleElementOfImplArbitraryImpl<ElementOfImpl<T>, ArbitraryImpl<U>>,
 ) -> *const ElementOfImpl<T> {
-    __tuple_leaf::<0, ElementOfImpl<T>>::get(&raw const (*__t).__base as *const __tuple_leaf<0, ElementOfImpl<T>>)
+    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, ElementOfImpl<T>>)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_copy_u32_0<_Tp0: Copy>(__t: *const TupleElementOfImplU32<_Tp0>) -> *const _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_copy_0_9<_Tp0: Copy, _Tp3: Copy, _Tp4: Copy, _Tp10: Copy, _Tp11: Copy>(
     __t: *const tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>,
 ) -> *const _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_copy_0_10<_Tp0: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy, _Tp7: Copy, _Tp8: Copy>(
     __t: *const tuple_9<_Tp0, _Tp0, _Tp4, _Tp5, _Tp6, _Tp7, _Tp8>,
 ) -> *const _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_copy_0_8<_Tp0: Copy, _Tp2: Copy, _Tp10: Copy>(
     __t: *const tuple_13<_Tp0, _Tp2, _Tp10>,
 ) -> *const _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
 }
 
 #[inline]
 pub unsafe fn get_copy_tuple_5(__t: *const tuple_1_4) -> *const usize {
-    __tuple_leaf::<0, usize>::get(&raw const (*__t).__base.base)
+    __tuple_leaf::get(&raw const (*__t).__base.base)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_copy_in_range_impl<T: Copy>(__t: *const TupleInRangeImpl<InRangeImpl<T>>) -> *const InRangeImpl<T> {
-    __tuple_leaf::<0, InRangeImpl<T>>::get(&raw const (*__t).__base as *const __tuple_leaf<0, InRangeImpl<T>>)
+    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, InRangeImpl<T>>)
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_one_of_impl<_Tp0: Copy>(__t: *const TupleOneOfImpl<_Tp0>) -> *const _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_copy_sequence_container_of_impl_0<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __t: *const TupleSequenceContainerOfImpl<SequenceContainerOfImpl<T, U, V, W, X>>,
 ) -> *const SequenceContainerOfImpl<T, U, V, W, X> {
-    __tuple_leaf::<0, SequenceContainerOfImpl<T, U, V, W, X>>::get(
-        &raw const (*__t).__base as *const __tuple_leaf<0, SequenceContainerOfImpl<T, U, V, W, X>>,
-    )
+    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, SequenceContainerOfImpl<T, U, V, W, X>>)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_copy_vector<T: Copy, U: Copy, V: Copy>(
     __t: *const TupleVector<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>,
 ) -> *const SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>> {
-    __tuple_leaf::<0, SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>::get(
+    __tuple_leaf::get(
         &raw const (*__t).__base
             as *const __tuple_leaf<0, SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>,
     )
@@ -19599,7 +19718,7 @@ pub unsafe fn get_copy_vector<T: Copy, U: Copy, V: Copy>(
 pub unsafe fn get_copy_0_7<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *const tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *const _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
 }
 
 #[cfg(feature = "v8")]
@@ -19617,6 +19736,7 @@ pub unsafe fn get_copy_0_11<T: Copy>(
     __tuple_leaf::<0, *mut T>::get_2(&raw const (*__t).__base.base___tuple_leaf)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_0<T: Copy, U: Copy>(__t: *const tuple_2<*mut T, *mut U>) -> *mut T {
     __tuple_leaf::<0, *mut T>::get_2(&raw const (*__t).__base.base___tuple_leaf)
@@ -19627,44 +19747,36 @@ pub unsafe fn get_copy_0<T: Copy, U: Copy>(__t: *const tuple_2<*mut T, *mut U>) 
 pub unsafe fn get_copy_input_0<_Tp0: Copy, _Tp4: Copy>(
     __t: *const tuple_6<_Tp0, Input, Input, Input, _Tp4, Handle<FeedbackVector>>,
 ) -> *const _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
+    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, _Tp0>)
 }
 
 #[inline]
-pub unsafe fn get_copy_tuple_6(__t: *const tuple_1_3) -> *const i32 {
-    __tuple_leaf::<0, i32>::get(&raw const (*__t).__base.base)
-}
+pub unsafe fn get_copy_tuple_6(__t: *const tuple_1_3) -> *const i32 { __tuple_leaf::get(&raw const (*__t).__base.base) }
 
 #[inline]
 pub unsafe fn get_copy_array<T: Copy, const N: usize>(__t: *const TupleArray<array<T, N>>) -> *const array<T, N> {
-    __tuple_leaf::<0, array<T, N>>::get(&raw const (*__t).__base.base)
+    __tuple_leaf::get(&raw const (*__t).__base.base)
 }
 
 #[inline]
-pub unsafe fn get_copy_bytecode_operand_names_operand<T: Copy, const IP: usize>(
+pub unsafe fn get_copy_bytecode_operand_names_operand<const IP: usize, T: Copy>(
     __t: *const TupleBytecodeOperandNamesOperandIntegralConstant<integral_constant<T>, integral_constant<T>>,
 ) -> *const integral_constant<T> {
-    TupleLeafTrue::<IP, integral_constant<T>>::get(
-        &raw const (*__t).__base as *const TupleLeafTrue<IP, integral_constant<T>>,
-    )
+    TupleLeafTrue::get(&raw const (*__t).__base as *const TupleLeafTrue<IP, integral_constant<T>>)
 }
 
 #[inline]
 pub unsafe fn get_copy_bytecode_operand_names_operand_tuple<T: Copy>(
     __t: *const TupleBytecodeOperandNamesOperand_2<integral_constant<T>>,
 ) -> *const integral_constant<T> {
-    TupleLeafTrue::<0, integral_constant<T>>::get(
-        &raw const (*__t).__base as *const TupleLeafTrue<0, integral_constant<T>>,
-    )
+    TupleLeafTrue::get(&raw const (*__t).__base as *const TupleLeafTrue<0, integral_constant<T>>)
 }
 
 #[inline]
-pub unsafe fn get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple<T: Copy, const IP: usize>(
+pub unsafe fn get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple<const IP: usize, T: Copy>(
     __t: *const TupleBytecodeOperandNamesOperand<integral_constant<T>, integral_constant<T>, integral_constant<T>>,
 ) -> *const integral_constant<T> {
-    TupleLeafTrue::<IP, integral_constant<T>>::get(
-        &raw const (*__t).__base as *const TupleLeafTrue<IP, integral_constant<T>>,
-    )
+    TupleLeafTrue::get(&raw const (*__t).__base as *const TupleLeafTrue<IP, integral_constant<T>>)
 }
 
 #[cfg(feature = "v8")]
@@ -19672,7 +19784,7 @@ pub unsafe fn get_copy_bytecode_operand_names_operand_bytecode_operand_names_ope
 pub unsafe fn get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand<const IP: usize>(
     __t: *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual,
 ) -> *const integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd> {
-    TupleLeafTrue::<IP, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>>::get(
+    TupleLeafTrue::get(
         &raw const (*__t).__base
             as *const TupleLeafTrue<IP, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>>,
     )
@@ -19680,8 +19792,8 @@ pub unsafe fn get_copy_bytecode_operand_names_operand_bytecode_operand_names_ope
 
 #[inline]
 pub unsafe fn get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple<
-    T: Copy,
     const IP: usize,
+    T: Copy,
 >(
     __t: *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperand<
         integral_constant<T>,
@@ -19692,15 +19804,13 @@ pub unsafe fn get_copy_bytecode_operand_names_operand_bytecode_operand_names_ope
         integral_constant<T>,
     >,
 ) -> *const integral_constant<T> {
-    TupleLeafTrue::<IP, integral_constant<T>>::get(
-        &raw const (*__t).__base as *const TupleLeafTrue<IP, integral_constant<T>>,
-    )
+    TupleLeafTrue::get(&raw const (*__t).__base as *const TupleLeafTrue<IP, integral_constant<T>>)
 }
 
 #[inline]
 pub unsafe fn get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3<
-    T: Copy,
     const IP: usize,
+    T: Copy,
 >(
     __t: *const TupleBytecodeOperandNamesOperandCpOffset<
         integral_constant<T>,
@@ -19712,9 +19822,7 @@ pub unsafe fn get_copy_bytecode_operand_names_operand_bytecode_operand_names_ope
         integral_constant<T>,
     >,
 ) -> *const integral_constant<T> {
-    TupleLeafTrue::<IP, integral_constant<T>>::get(
-        &raw const (*__t).__base as *const TupleLeafTrue<IP, integral_constant<T>>,
-    )
+    TupleLeafTrue::get(&raw const (*__t).__base as *const TupleLeafTrue<IP, integral_constant<T>>)
 }
 
 #[cfg(feature = "v8")]
@@ -19724,7 +19832,7 @@ pub unsafe fn get_copy_bytecode_operand_names_operand_bytecode_operand_names_ope
 >(
     __t: *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant,
 ) -> *const integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3> {
-    TupleLeafTrue::<IP, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>>::get(
+    TupleLeafTrue::get(
         &raw const (*__t).__base
             as *const TupleLeafTrue<IP, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>>,
     )
@@ -19737,7 +19845,7 @@ pub unsafe fn get_copy_bytecode_operand_names_operand_bytecode_operand_names_ope
 >(
     __t: *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant,
 ) -> *const integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked> {
-    TupleLeafTrue::<IP, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>>::get(
+    TupleLeafTrue::get(
         &raw const (*__t).__base
             as *const TupleLeafTrue<IP, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>>,
     )
@@ -19747,24 +19855,24 @@ pub unsafe fn get_copy_bytecode_operand_names_operand_bytecode_operand_names_ope
 pub unsafe fn get_copy_list_tuple<T: Copy>(
     __t: *const TupleList<list<T, allocator<T>>>,
 ) -> *const list<T, allocator<T>> {
-    __tuple_leaf::<0, list<T, allocator<T>>>::get(&raw const (*__t).__base.base)
+    __tuple_leaf::get(&raw const (*__t).__base.base)
 }
 
 #[inline]
 pub unsafe fn get_copy_list_0<T: Copy>(
     __t: *const TupleListList<list<T, allocator<T>>>,
 ) -> *const list<T, allocator<T>> {
-    __tuple_leaf::<0, list<T, allocator<T>>>::get(&raw const (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_copy_tuple_7<T: Copy>(__t: *const tuple_1_2<*mut T>) -> *const *mut T {
-    __tuple_leaf::<0, *mut T>::get(&raw const (*__t).__base.base)
+    __tuple_leaf::get(&raw const (*__t).__base.base)
 }
 
 #[inline]
 pub unsafe fn get_copy_tuple_tuple<_Tp0: Copy>(__t: *const TupleTuple<_Tp0>) -> *const _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get(&raw const (*__t).__base.base)
+    __tuple_leaf::get(&raw const (*__t).__base.base)
 }
 
 #[cfg(feature = "unittests")]
@@ -19772,21 +19880,21 @@ pub unsafe fn get_copy_tuple_tuple<_Tp0: Copy>(__t: *const TupleTuple<_Tp0>) -> 
 pub unsafe fn get_copy_source_location_0<T: Copy>(
     __t: *const TupleUniquePtr<unique_ptr<T, default_delete<T>>>,
 ) -> *const unique_ptr<T, default_delete<T>> {
-    __tuple_leaf::<0, unique_ptr<T, default_delete<T>>>::get(&raw const (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_copy_variant<T: Copy, U: Copy, V: Copy>(
-    __t: *const TupleVariant<variant_2<__traits_2<T, U>, V>>,
-) -> *const variant_2<__traits_2<T, U>, V> {
-    __tuple_leaf::<0, variant_2<__traits_2<T, U>, V>>::get(&raw const (*__t).__base.base)
+    __t: *const TupleVariant<variant_2<__traits<T, U>, V>>,
+) -> *const variant_2<__traits<T, U>, V> {
+    __tuple_leaf::get(&raw const (*__t).__base.base)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_copy_matcher_tuple<T: Copy>(__t: *const TupleMatcher<Matcher<T>>) -> *const Matcher<T> {
-    __tuple_leaf::<0, Matcher<T>>::get(&raw const (*__t).__base.base)
+    __tuple_leaf::get(&raw const (*__t).__base.base)
 }
 
 #[cfg(feature = "unittests")]
@@ -19794,7 +19902,7 @@ pub unsafe fn get_copy_matcher_tuple<T: Copy>(__t: *const TupleMatcher<Matcher<T
 pub unsafe fn get_copy_matcher_0<T: Copy, U: Copy, V: Copy>(
     __t: *const TupleMatcherMatcher<Matcher<T>, Matcher<U, V>>,
 ) -> *const Matcher<T> {
-    __tuple_leaf::<0, Matcher<T>>::get(&raw const (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
 }
 
 #[cfg(feature = "unittests")]
@@ -19802,7 +19910,7 @@ pub unsafe fn get_copy_matcher_0<T: Copy, U: Copy, V: Copy>(
 pub unsafe fn get_copy_param_generator_0<T: Copy, U: Copy>(
     __t: *const TupleParamGeneratorParamGenerator<ParamGenerator<T>, ParamGenerator<U>>,
 ) -> *const ParamGenerator<T> {
-    __tuple_leaf::<0, ParamGenerator<T>>::get(&raw const (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
 }
 
 #[cfg(feature = "unittests")]
@@ -19810,56 +19918,53 @@ pub unsafe fn get_copy_param_generator_0<T: Copy, U: Copy>(
 pub unsafe fn get_copy_param_iterator_0<T: Copy, U: Copy>(
     __t: *const TupleParamIterator<ParamIterator<T>, ParamIterator<U>>,
 ) -> *const ParamIterator<T> {
-    __tuple_leaf::<0, ParamIterator<T>>::get(&raw const (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
-pub unsafe fn get_copy_tuple_8(__t: *const tuple_1_6) -> *const u8 {
-    __tuple_leaf::<0, u8>::get(&raw const (*__t).__base.base)
-}
+pub unsafe fn get_copy_tuple_8(__t: *const tuple_1_6) -> *const u8 { __tuple_leaf::get(&raw const (*__t).__base.base) }
 
 #[inline]
-pub unsafe fn get_copy_tuple_3(__t: *const tuple_1_5) -> *const u32 {
-    __tuple_leaf::<0, u32>::get(&raw const (*__t).__base.base)
-}
+pub unsafe fn get_copy_tuple_3(__t: *const tuple_1_5) -> *const u32 { __tuple_leaf::get(&raw const (*__t).__base.base) }
 
 #[inline]
 pub unsafe fn get_copy_0_5<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *const tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *const _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get(&raw const (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_copy_local_0<T: Copy>(__t: *const TupleIsolateLocal<Local<T>>) -> *const *mut Isolate {
-    __tuple_leaf::<0, *mut Isolate>::get(&raw const (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_copy_formatted_string_part_0<const N: usize, T: Copy>(
     __t: *const TupleI8Array<FormattedStringPartI8<[i8; N]>, FormattedStringPart<T>>,
 ) -> *const FormattedStringPartI8<[i8; N]> {
-    __tuple_leaf::<0, FormattedStringPartI8<[i8; N]>>::get(&raw const (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_copy_i8<const N: usize>(
     __t: *const TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>,
 ) -> *const FormattedStringPartI8<[i8; N]> {
-    __tuple_leaf::<0, FormattedStringPartI8<[i8; N]>>::get(&raw const (*__t).__base.base)
+    __tuple_leaf::get(&raw const (*__t).__base.base)
 }
 
 #[inline]
 pub unsafe fn get_copy_formatted_string_part_tuple<T: Copy>(
     __t: *const TupleFormattedStringPart<FormattedStringPart<T>>,
 ) -> *const FormattedStringPart<T> {
-    __tuple_leaf::<0, FormattedStringPart<T>>::get(&raw const (*__t).__base.base)
+    __tuple_leaf::get(&raw const (*__t).__base.base)
 }
 
+#[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_copy_handle<T: Copy>(__t: *const TupleHandle<Handle<T>>) -> *const Handle<T> {
-    __tuple_leaf::<0, Handle<T>>::get(&raw const (*__t).__base.base)
+    __tuple_leaf::get(&raw const (*__t).__base.base)
 }
 
 #[cfg(feature = "v8")]
@@ -19867,12 +19972,13 @@ pub unsafe fn get_copy_handle<T: Copy>(__t: *const TupleHandle<Handle<T>>) -> *c
 pub unsafe fn get_copy_i32_0<T: Copy>(
     __t: *const TupleFeedbackVectorFeedbackVector<transform_view<T>>,
 ) -> *const Handle<FeedbackVector> {
-    __tuple_leaf::<0, Handle<FeedbackVector>>::get(&raw const (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_ptr_0<T: Copy>(__t: *const tuple_2<*mut T, *mut T>) -> *const *mut T {
-    __tuple_leaf::<0, *mut T>::get(&raw const (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
 }
 
 #[cfg(feature = "v8")]
@@ -19880,36 +19986,36 @@ pub unsafe fn get_copy_ptr_0<T: Copy>(__t: *const tuple_2<*mut T, *mut T>) -> *c
 pub unsafe fn get_copy_const_or_v<T: Copy, U: Copy>(
     __t: *const TupleConstOrV<ConstOrV<T, U>>,
 ) -> *const ConstOrV<T, U> {
-    __tuple_leaf::<0, ConstOrV<T, U>>::get(&raw const (*__t).__base.base)
+    __tuple_leaf::get(&raw const (*__t).__base.base)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_copy_v_tuple<T: Copy>(__t: *const TupleV<V<T>>) -> *const V<T> {
-    __tuple_leaf::<0, V<T>>::get(&raw const (*__t).__base.base)
+    __tuple_leaf::get(&raw const (*__t).__base.base)
 }
 
 #[inline]
 pub unsafe fn get_copy_3<
+    const IP: usize,
     _Tp0: Copy,
     _Tp3: Copy,
     _Tp4: Copy,
     _Tp10: Copy,
     _Tp11: Copy,
     T: Copy,
-    const IP: usize,
     const N: usize,
 >(
     __t: *const tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>,
 ) -> *const T {
-    __tuple_leaf::<IP, T>::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<IP, T>)
+    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<IP, T>)
 }
 
 #[inline]
-pub unsafe fn get_copy<_Tp0: Copy, _Tp2: Copy, _Tp10: Copy, T: Copy, const IP: usize, const N: usize>(
+pub unsafe fn get_copy<const IP: usize, _Tp0: Copy, _Tp2: Copy, _Tp10: Copy, T: Copy, const N: usize>(
     __t: *const tuple_13<_Tp0, _Tp2, _Tp10>,
 ) -> *const T {
-    __tuple_leaf::<IP, T>::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<IP, T>)
+    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<IP, T>)
 }
 
 #[cfg(feature = "unittests")]
@@ -19917,32 +20023,30 @@ pub unsafe fn get_copy<_Tp0: Copy, _Tp2: Copy, _Tp10: Copy, T: Copy, const IP: u
 pub unsafe fn get_copy_u8<const IP: usize, const N: usize>(
     __t: *const tuple_16<InRangeImpl<u8>>,
 ) -> *const InRangeImpl<u8> {
-    __tuple_leaf::<IP, InRangeImpl<u8>>::get(
-        (&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<IP, InRangeImpl<u8>>
-    )
+    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<IP, InRangeImpl<u8>>)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_copy_v<T: Copy>(__t: *const TupleBoolV<V<T>>) -> *const V<T> {
-    __tuple_leaf::<1, V<T>>::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_copy_1_3<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
     __t: *const tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *const _Tp1 {
-    __tuple_leaf::<1, _Tp1>::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_copy_1_tuple<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(__t: *const tuple<_Tp0, _Tp1, _Tp2>) -> *const _Tp1 {
-    __tuple_leaf::<1, _Tp1>::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_copy_1_2<T: Copy, U: Copy>(__t: *const tuple_2_2<*const T, *const U>) -> *const U {
-    __tuple_leaf::<1, *const U>::get_2(&raw const (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_2(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
@@ -19954,14 +20058,14 @@ pub unsafe fn get_copy_1_tuple_3<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(__t: *const
 pub unsafe fn get_copy_1_6<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy>(
     __t: *const tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>,
 ) -> *const _Tp1 {
-    __tuple_leaf::<1, _Tp1>::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_copy_1_tuple_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(
     __t: *const tuple<_Tp0, _Tp1, _Tp2>,
 ) -> *const _Tp1 {
-    __tuple_leaf::<1, _Tp1>::get(
+    __tuple_leaf::get(
         (&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, _Tp0>>()) as *const __tuple_leaf<1, _Tp1>
     )
 }
@@ -19970,7 +20074,7 @@ pub unsafe fn get_copy_1_tuple_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(
 pub unsafe fn get_copy_1_4<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
     __t: *const tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *const _Tp1 {
-    __tuple_leaf::<1, _Tp1>::get(
+    __tuple_leaf::get(
         (&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, _Tp0>>()) as *const __tuple_leaf<1, _Tp1>
     )
 }
@@ -19980,26 +20084,22 @@ pub unsafe fn get_copy_1_4<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
 pub unsafe fn get_copy_arbitrary_impl_1<T: Copy, U: Copy>(
     __t: *const TupleElementOfImplArbitraryImpl<ElementOfImpl<T>, ArbitraryImpl<U>>,
 ) -> *const ArbitraryImpl<U> {
-    __tuple_leaf::<1, ArbitraryImpl<U>>::get(
-        (&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, ElementOfImpl<T>>>())
-            as *const __tuple_leaf<1, ArbitraryImpl<U>>,
-    )
+    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, ElementOfImpl<T>>>())
+        as *const __tuple_leaf<1, ArbitraryImpl<U>>)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_copy_u32_1<_Tp0: Copy>(__t: *const TupleElementOfImplU32<_Tp0>) -> *const InRangeImpl<u32> {
-    __tuple_leaf::<1, InRangeImpl<u32>>::get(
-        (&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, _Tp0>>())
-            as *const __tuple_leaf<1, InRangeImpl<u32>>,
-    )
+    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, _Tp0>>())
+        as *const __tuple_leaf<1, InRangeImpl<u32>>)
 }
 
 #[inline]
 pub unsafe fn get_copy_1_9<_Tp0: Copy, _Tp3: Copy, _Tp4: Copy, _Tp10: Copy, _Tp11: Copy>(
     __t: *const tuple_12<_Tp0, _Tp0, _Tp3, _Tp4, _Tp4, _Tp4, _Tp10, _Tp11>,
 ) -> *const _Tp0 {
-    __tuple_leaf::<1, _Tp0>::get(
+    __tuple_leaf::get(
         (&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, _Tp0>>()) as *const __tuple_leaf<1, _Tp0>
     )
 }
@@ -20008,7 +20108,7 @@ pub unsafe fn get_copy_1_9<_Tp0: Copy, _Tp3: Copy, _Tp4: Copy, _Tp10: Copy, _Tp1
 pub unsafe fn get_copy_1_10<_Tp0: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy, _Tp7: Copy, _Tp8: Copy>(
     __t: *const tuple_9<_Tp0, _Tp0, _Tp4, _Tp5, _Tp6, _Tp7, _Tp8>,
 ) -> *const _Tp0 {
-    __tuple_leaf::<1, _Tp0>::get(
+    __tuple_leaf::get(
         (&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, _Tp0>>()) as *const __tuple_leaf<1, _Tp0>
     )
 }
@@ -20017,17 +20117,16 @@ pub unsafe fn get_copy_1_10<_Tp0: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy, _Tp7
 pub unsafe fn get_copy_1_7<_Tp0: Copy, _Tp2: Copy, _Tp10: Copy>(
     __t: *const tuple_13<_Tp0, _Tp2, _Tp10>,
 ) -> *const _Tp0 {
-    __tuple_leaf::<1, _Tp0>::get(
+    __tuple_leaf::get(
         (&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, _Tp0>>()) as *const __tuple_leaf<1, _Tp0>
     )
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_copy_sequence_container_of_impl_1<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __t: *const TupleSequenceContainerOfImpl<SequenceContainerOfImpl<T, U, V, W, X>>,
 ) -> *const SequenceContainerOfImpl<T, U, V, W, X> {
-    __tuple_leaf::<1, SequenceContainerOfImpl<T, U, V, W, X>>::get(
+    __tuple_leaf::get(
         (&raw const (*__t).__base as *const u8)
             .add(size_of::<__tuple_leaf<0, SequenceContainerOfImpl<T, U, V, W, X>>>())
             as *const __tuple_leaf<1, SequenceContainerOfImpl<T, U, V, W, X>>,
@@ -20038,7 +20137,7 @@ pub unsafe fn get_copy_sequence_container_of_impl_1<T: Copy, U: Copy, V: Copy, W
 pub unsafe fn get_copy_1_8<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *const tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *const _Tp1 {
-    __tuple_leaf::<1, _Tp1>::get(
+    __tuple_leaf::get(
         (&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, _Tp0>>()) as *const __tuple_leaf<1, _Tp1>
     )
 }
@@ -20050,6 +20149,7 @@ pub unsafe fn get_copy_1_11<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy
     __tuple_leaf::<1, *mut U>::get_2(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_1<T: Copy, U: Copy>(__t: *const tuple_2<*mut T, *mut U>) -> *mut U {
     __tuple_leaf::<1, *mut U>::get_2(&raw const (*__t).__base.base___tuple_leaf_)
@@ -20057,33 +20157,33 @@ pub unsafe fn get_copy_1<T: Copy, U: Copy>(__t: *const tuple_2<*mut T, *mut U>) 
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn get_copy_input<_Tp0: Copy, _Tp4: Copy, T: Copy, const IP: usize, const N: usize>(
+pub unsafe fn get_copy_input<const IP: usize, _Tp0: Copy, _Tp4: Copy, T: Copy, const N: usize>(
     __t: *const tuple_6<_Tp0, Input, Input, Input, _Tp4, Handle<FeedbackVector>>,
 ) -> *const T {
-    __tuple_leaf::<IP, T>::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<IP, T>)
+    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<IP, T>)
 }
 
 #[inline]
 pub unsafe fn get_copy_tuple<
+    const IP: usize,
     _Tp0: Copy,
     _Tp1: Copy,
     _Tp2: Copy,
     _Tp3: Copy,
     _Tp4: Copy,
     T: Copy,
-    const IP: usize,
     const N: usize,
 >(
     __t: *const tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *const T {
-    __tuple_leaf::<IP, T>::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<IP, T>)
+    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<IP, T>)
 }
 
 #[inline]
 pub unsafe fn get_copy_list_1<T: Copy>(
     __t: *const TupleListList<list<T, allocator<T>>>,
 ) -> *const list<T, allocator<T>> {
-    __tuple_leaf::<1, list<T, allocator<T>>>::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
 #[cfg(feature = "unittests")]
@@ -20091,7 +20191,7 @@ pub unsafe fn get_copy_list_1<T: Copy>(
 pub unsafe fn get_copy_source_location_1<T: Copy>(
     __t: *const TupleUniquePtr<unique_ptr<T, default_delete<T>>>,
 ) -> *const SourceLocation {
-    __tuple_leaf::<1, *const SourceLocation>::get_2(&raw const (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_2(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
 #[cfg(feature = "unittests")]
@@ -20099,7 +20199,7 @@ pub unsafe fn get_copy_source_location_1<T: Copy>(
 pub unsafe fn get_copy_matcher_1<T: Copy, U: Copy, V: Copy>(
     __t: *const TupleMatcherMatcher<Matcher<T>, Matcher<U, V>>,
 ) -> *const Matcher<U, V> {
-    __tuple_leaf::<1, Matcher<U, V>>::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
 #[cfg(feature = "unittests")]
@@ -20107,7 +20207,7 @@ pub unsafe fn get_copy_matcher_1<T: Copy, U: Copy, V: Copy>(
 pub unsafe fn get_copy_param_generator_1<T: Copy, U: Copy>(
     __t: *const TupleParamGeneratorParamGenerator<ParamGenerator<T>, ParamGenerator<U>>,
 ) -> *const ParamGenerator<U> {
-    __tuple_leaf::<1, ParamGenerator<U>>::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
 #[cfg(feature = "unittests")]
@@ -20115,27 +20215,27 @@ pub unsafe fn get_copy_param_generator_1<T: Copy, U: Copy>(
 pub unsafe fn get_copy_param_iterator_1<T: Copy, U: Copy>(
     __t: *const TupleParamIterator<ParamIterator<T>, ParamIterator<U>>,
 ) -> *const ParamIterator<U> {
-    __tuple_leaf::<1, ParamIterator<U>>::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_copy_1_5<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *const tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *const _Tp1 {
-    __tuple_leaf::<1, _Tp1>::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_copy_local_1<T: Copy>(__t: *const TupleIsolateLocal<Local<T>>) -> *const Local<T> {
-    __tuple_leaf::<1, Local<T>>::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_copy_formatted_string_part_1<const N: usize, T: Copy>(
     __t: *const TupleI8Array<FormattedStringPartI8<[i8; N]>, FormattedStringPart<T>>,
 ) -> *const FormattedStringPart<T> {
-    __tuple_leaf::<1, FormattedStringPart<T>>::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
 #[cfg(feature = "v8")]
@@ -20143,7 +20243,7 @@ pub unsafe fn get_copy_formatted_string_part_1<const N: usize, T: Copy>(
 pub unsafe fn get_copy_i32_1<T: Copy>(
     __t: *const TupleFeedbackVectorFeedbackVector<transform_view<T>>,
 ) -> *const transform_view<T> {
-    __tuple_leaf::<1, transform_view<T>>::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
@@ -20154,15 +20254,16 @@ pub unsafe fn get_copy_1_move_2<T: Copy, U: Copy, V: Copy, W: Copy>(
 }
 
 #[inline]
-pub unsafe fn get_copy_1_move<T: Copy, U: Copy, V: Copy, W: Copy, _Tp4: Copy>(
+pub unsafe fn get_copy_1_move<_Tp4: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
     __t: *const tuple_5<*mut T, *mut U, *mut V, *mut W, _Tp4>,
 ) -> *mut U {
     __tuple_leaf::<1, *mut U>::get_2(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_ptr_1<T: Copy>(__t: *const tuple_2<*mut T, *mut T>) -> *const *mut T {
-    __tuple_leaf::<1, *mut T>::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
 }
 
 #[cfg(feature = "v8")]
@@ -20177,12 +20278,12 @@ pub unsafe fn get_copy_move_1<T: Copy, U: Copy, V: Copy, W: Copy>(
 pub unsafe fn get_copy_2_tuple<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
     __t: *const tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *const _Tp2 {
-    __tuple_leaf::<2, _Tp2>::get(&raw const (*__t).__base.base___tuple_leaf__)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf__)
 }
 
 #[inline]
 pub unsafe fn get_copy_2_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(__t: *const tuple<_Tp0, _Tp1, _Tp2>) -> *const _Tp2 {
-    __tuple_leaf::<2, _Tp2>::get(&raw const (*__t).__base.base___tuple_leaf__)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf__)
 }
 
 #[inline]
@@ -20194,25 +20295,26 @@ pub unsafe fn get_copy_2_4<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(__t: *const tuple
 pub unsafe fn get_copy_2_6<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy>(
     __t: *const tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>,
 ) -> *const _Tp2 {
-    __tuple_leaf::<2, _Tp2>::get(&raw const (*__t).__base.base___tuple_leaf__)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf__)
 }
 
 #[inline]
 pub unsafe fn get_copy_2_3<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, const N: usize>(
     __t: *const tuple<_Tp0, _Tp1, _Tp2>,
 ) -> *const _Tp2 {
-    __tuple_leaf::<2, _Tp2>::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<2, _Tp2>)
+    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<2, _Tp2>)
 }
 
 #[inline]
-pub unsafe fn get_copy_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, T: Copy, const IP: usize, const N: usize>(
+pub unsafe fn get_copy_2<const IP: usize, _Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, T: Copy, const N: usize>(
     __t: *const tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *const T {
-    __tuple_leaf::<IP, T>::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<IP, T>)
+    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<IP, T>)
 }
 
 #[inline]
 pub unsafe fn get_copy_4<
+    const IP: usize,
     _Tp0: Copy,
     _Tp4: Copy,
     _Tp5: Copy,
@@ -20220,12 +20322,11 @@ pub unsafe fn get_copy_4<
     _Tp7: Copy,
     _Tp8: Copy,
     T: Copy,
-    const IP: usize,
     const N: usize,
 >(
     __t: *const tuple_9<_Tp0, _Tp0, _Tp4, _Tp5, _Tp6, _Tp7, _Tp8>,
 ) -> *const T {
-    __tuple_leaf::<IP, T>::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<IP, T>)
+    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<IP, T>)
 }
 
 #[inline]
@@ -20239,7 +20340,7 @@ pub unsafe fn get_copy_2_8<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
 pub unsafe fn get_copy_2_5<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *const tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *const _Tp2 {
-    __tuple_leaf::<2, _Tp2>::get(&raw const (*__t).__base.base___tuple_leaf__)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf__)
 }
 
 #[inline]
@@ -20250,7 +20351,7 @@ pub unsafe fn get_copy_2_move<T: Copy, U: Copy, V: Copy, W: Copy>(
 }
 
 #[inline]
-pub unsafe fn get_copy_2_7<T: Copy, U: Copy, V: Copy, W: Copy, _Tp4: Copy>(
+pub unsafe fn get_copy_2_7<_Tp4: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
     __t: *const tuple_5<*mut T, *mut U, *mut V, *mut W, _Tp4>,
 ) -> *mut V {
     __tuple_leaf::<2, *mut V>::get_2(&raw const (*__t).__base.base___tuple_leaf__)
@@ -20266,24 +20367,24 @@ pub unsafe fn get_copy_move_2<T: Copy, U: Copy, V: Copy, W: Copy>(
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn get_copy_input_input<T: Copy, const IP: usize, const N: usize>(
+pub unsafe fn get_copy_input_input<const IP: usize, T: Copy, const N: usize>(
     __t: *const TupleInputTaggedIndexTaggedI32,
 ) -> *const T {
-    __tuple_leaf::<IP, T>::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<IP, T>)
+    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(N) as *const __tuple_leaf<IP, T>)
 }
 
 #[inline]
 pub unsafe fn get_copy_3_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
     __t: *const tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *const _Tp3 {
-    __tuple_leaf::<3, _Tp3>::get(&raw const (*__t).__base.base___tuple_leaf___)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf___)
 }
 
 #[inline]
 pub unsafe fn get_copy_3_4<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy>(
     __t: *const tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>,
 ) -> *const _Tp3 {
-    __tuple_leaf::<3, _Tp3>::get(&raw const (*__t).__base.base___tuple_leaf___)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf___)
 }
 
 #[inline]
@@ -20297,7 +20398,7 @@ pub unsafe fn get_copy_3_5<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
 pub unsafe fn get_copy_3_tuple<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *const tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *const _Tp3 {
-    __tuple_leaf::<3, _Tp3>::get(&raw const (*__t).__base.base___tuple_leaf___)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf___)
 }
 
 #[inline]
@@ -20308,7 +20409,7 @@ pub unsafe fn get_copy_3_3<T: Copy, U: Copy, V: Copy, W: Copy>(
 }
 
 #[inline]
-pub unsafe fn get_copy_3_move<T: Copy, U: Copy, V: Copy, W: Copy, _Tp4: Copy>(
+pub unsafe fn get_copy_3_move<_Tp4: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
     __t: *const tuple_5<*mut T, *mut U, *mut V, *mut W, _Tp4>,
 ) -> *mut W {
     __tuple_leaf::<3, *mut W>::get_2(&raw const (*__t).__base.base___tuple_leaf___)
@@ -20326,7 +20427,7 @@ pub unsafe fn get_copy_move_3<T: Copy, U: Copy, V: Copy, W: Copy>(
 pub unsafe fn get_copy_4_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy>(
     __t: *const tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>,
 ) -> *const _Tp4 {
-    __tuple_leaf::<4, _Tp4>::get(&raw const (*__t).__base.base___tuple_leaf____)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf____)
 }
 
 #[inline]
@@ -20340,11 +20441,11 @@ pub unsafe fn get_copy_4_3<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
 pub unsafe fn get_copy_4_tuple<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *const tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *const _Tp4 {
-    __tuple_leaf::<4, _Tp4>::get(&raw const (*__t).__base.base___tuple_leaf____)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf____)
 }
 
 #[inline]
-pub unsafe fn get_copy_4_move<T: Copy, U: Copy, V: Copy, W: Copy, _Tp4: Copy>(
+pub unsafe fn get_copy_4_move<_Tp4: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
     __t: *const tuple_5<*mut T, *mut U, *mut V, *mut W, _Tp4>,
 ) -> _Tp4 {
     __tuple_leaf::<4, _Tp4>::get_2(&raw const (*__t).__base.base___tuple_leaf____)
@@ -20362,7 +20463,7 @@ pub unsafe fn get_copy_move_4<T: Copy, U: Copy, V: Copy, W: Copy>(
 pub unsafe fn get_copy_5<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy>(
     __t: *const tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>,
 ) -> *const _Tp5 {
-    __tuple_leaf::<5, _Tp5>::get(&raw const (*__t).__base.base___tuple_leaf_____)
+    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_____)
 }
 
 #[inline]
@@ -20418,7 +20519,6 @@ impl<T: Copy, U: Copy> maglev_ir::Get<T, 0, *const T, *const U> for *const tuple
 rt::forward!(*const tuple_2_2<*const MapRef, *const OptionalObjectRef> as GetBytecodeOperandNamesOperand<*const MapRef, 0, *const MapRef, *const OptionalObjectRef>: get(__t: Self) -> *const *const MapRef = get_copy_map_ref_ptr_0);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleTSCallDescriptor as GetTsCallDescriptor<*const TSCallDescriptor, OpEffects>: get(__t: Self) -> *const *const TSCallDescriptor = get_copy_ts_call_descriptor_0);
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleArrayType as template_utils::Get<*const *const ArrayType, 0, *const ArrayType, bool, optional<u8>, SharedFlag, 0>: get(__t: Self) -> *const *const ArrayType = get_copy_0_3::<*const ArrayType, bool, optional<u8>, SharedFlag>);
 
@@ -20474,6 +20574,7 @@ impl<const N: usize, T: Copy, const M: usize, U: Copy>
     }
 }
 
+#[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy> template_utils::Get<*const Handle<T>, 0, Handle<T>, U, V, W, 0>
     for *const tuple_4<Handle<T>, U, V, W>
 {
@@ -20481,6 +20582,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy> template_utils::Get<*const Handle<T>, 0
     unsafe fn get(__t: Self) -> *const Handle<T> { get_copy_0_3::<Handle<T>, U, V, W>(__t) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleRegisterFeedbackVector as template_utils::Get<*const register_x64::Register, 0, register_x64::Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>, 0>: get(__t: Self) -> *const register_x64::Register = get_copy_0_3::<register_x64::Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>);
 #[cfg(feature = "v8")]
@@ -20508,6 +20610,14 @@ impl<T: Copy, U: Copy, V: Copy> template_utils::Get<*const Input, 0, Input, T, U
 
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleWasmOpcodeBoolSimd128 as template_utils::Get<*const WasmOpcode, 0, WasmOpcode, array<Simd128, 3>, i32, bool, 0>: get(__t: Self) -> *const WasmOpcode = get_copy_0_3::<WasmOpcode, array<Simd128, 3>, i32, bool>);
+
+impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy> gmock_matchers::GetStructType<_Tp0, 0>
+    for *const tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>
+{
+    #[inline(always)]
+    unsafe fn get(__t: Self) -> *const _Tp0 { get_copy_0_6::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>(__t) }
+}
+
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleEmbedderStackState as GetOperation<*const EmbedderStackState, EmbedderStackState>: get(__t: Self) -> *const EmbedderStackState = get_copy_embedder_stack_state);
 #[cfg(feature = "unittests")]
@@ -20517,12 +20627,11 @@ rt::forward!(*const crate::test_::unittests::copies::lib::tuple::TupleF64 as Get
 #[cfg(feature = "unittests")]
 rt::forward!(*const crate::test_::unittests::copies::lib::tuple::TupleF32 as GetOperation<*const f32, f32>: get(__t: Self) -> *const f32 = get_copy_f32);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleValueDomain as GetI32Array<Domain<value::Value>>: get(__t: Self) -> *const Domain<value::Value> = get_copy_value_tuple);
+rt::forward!(*const TupleValueDomain as aggregate_of_impl::Get<Domain<value::Value>>: get(__t: Self) -> *const Domain<value::Value> = get_copy_value_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleSimd128Domain as aggregate_of_impl::GetI32<Domain<Simd128>, 0, Domain<Simd128>, Domain<Simd128>>: get(__t: Self) -> *const Domain<Simd128> = get_copy_simd128_0);
+rt::forward!(*const TupleSimd128Domain as GetElementOfImpl<Domain<Simd128>, 0, Domain<Simd128>, Domain<Simd128>>: get(__t: Self) -> *const Domain<Simd128> = get_copy_simd128_0);
 
-#[cfg(not(feature = "libv8.so"))]
-impl<_Tp0: Copy> GetI32Array<_Tp0> for *const TupleAggregateOfImpl<_Tp0> {
+impl<_Tp0: Copy> aggregate_of_impl::Get<_Tp0> for *const TupleAggregateOfImpl<_Tp0> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *const _Tp0 { get_copy_aggregate_of_impl::<_Tp0>(__t) }
 }
@@ -20568,30 +20677,30 @@ rt::forward!(*const TupleNumTypeAggregateOfImpl as one_of_impl::Get<AggregateOfI
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleRecursionGroup as one_of_impl::Get<AggregateOfImplSubType, 0, AggregateOfImplSubType, AggregateOfImplSubType>: get(__t: Self) -> *const AggregateOfImplSubType = get_copy_recursion_group_0);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleBoolArbitraryImpl as GetI32Array<ArbitraryImplBool>: get(__t: Self) -> *const ArbitraryImplBool = get_copy_bool_tuple);
+rt::forward!(*const TupleBoolArbitraryImpl as aggregate_of_impl::Get<ArbitraryImplBool>: get(__t: Self) -> *const ArbitraryImplBool = get_copy_bool_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleF64ArbitraryImpl as GetI32Array<ArbitraryImplF64>: get(__t: Self) -> *const ArbitraryImplF64 = get_copy_f64_arbitrary_impl);
+rt::forward!(*const TupleF64ArbitraryImpl as aggregate_of_impl::Get<ArbitraryImplF64>: get(__t: Self) -> *const ArbitraryImplF64 = get_copy_f64_arbitrary_impl);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleStringArbitraryImplValue as aggregate_of_impl::GetI32<ArbitraryImplString, 0, ArbitraryImplString, Domain<value::Value>>: get(__t: Self) -> *const ArbitraryImplString = get_copy_value_0);
+rt::forward!(*const TupleStringArbitraryImplValue as GetElementOfImpl<ArbitraryImplString, 0, ArbitraryImplString, Domain<value::Value>>: get(__t: Self) -> *const ArbitraryImplString = get_copy_value_0);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleStringArbitraryImplString as GetI32Array<ArbitraryImplString>: get(__t: Self) -> *const ArbitraryImplString = get_copy_string_arbitrary_impl);
+rt::forward!(*const TupleStringArbitraryImplString as aggregate_of_impl::Get<ArbitraryImplString>: get(__t: Self) -> *const ArbitraryImplString = get_copy_string_arbitrary_impl);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleU8ArbitraryImpl as aggregate_of_impl::GetI32<ArbitraryImpl<u8>, 0, ArbitraryImpl<u8>, ElementOfImpl<EdgeKind>>: get(__t: Self) -> *const ArbitraryImpl<u8> = get_copy_edge_kind_0);
+rt::forward!(*const TupleU8ArbitraryImpl as GetElementOfImpl<ArbitraryImpl<u8>, 0, ArbitraryImpl<u8>, ElementOfImpl<EdgeKind>>: get(__t: Self) -> *const ArbitraryImpl<u8> = get_copy_edge_kind_0);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleU32ArbitraryImpl as GetI32Array<ArbitraryImpl<u32>>: get(__t: Self) -> *const ArbitraryImpl<u32> = get_copy_u32_arbitrary_impl);
+rt::forward!(*const TupleU32ArbitraryImpl as aggregate_of_impl::Get<ArbitraryImpl<u32>>: get(__t: Self) -> *const ArbitraryImpl<u32> = get_copy_u32_arbitrary_impl);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleStringMap as GetI32Array<AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>>: get(__t: Self) -> *const AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue> = get_copy_string_map);
+rt::forward!(*const TupleStringMap as aggregate_of_impl::Get<AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>>: get(__t: Self) -> *const AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue> = get_copy_string_map);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleI32SetAssociativeContainerOfImpl as aggregate_of_impl::GetI32<AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, 0, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>>: get(__t: Self) -> *const AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> = get_copy_i32_set_0);
+rt::forward!(*const TupleI32SetAssociativeContainerOfImpl as GetElementOfImpl<AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, 0, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>>: get(__t: Self) -> *const AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> = get_copy_i32_set_0);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleFlagBitFlagCombinationOfImpl as aggregate_of_impl::GetI32<BitFlagCombinationOfImpl, 0, BitFlagCombinationOfImpl, BitFlagCombinationOfImpl>: get(__t: Self) -> *const BitFlagCombinationOfImpl = get_copy_flag_0);
+rt::forward!(*const TupleFlagBitFlagCombinationOfImpl as GetElementOfImpl<BitFlagCombinationOfImpl, 0, BitFlagCombinationOfImpl, BitFlagCombinationOfImpl>: get(__t: Self) -> *const BitFlagCombinationOfImpl = get_copy_flag_0);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleCopyableAnyCopyableAny as GetTuple<CopyableAny, CopyableAny>: get(__t: Self) -> *const CopyableAny = get_copy_copyable_any_copyable_any_0);
+rt::forward!(*const TupleCopyableAnyCopyableAny as GetCopyableAnyTuple<CopyableAny, CopyableAny>: get(__t: Self) -> *const CopyableAny = get_copy_copyable_any_copyable_any_0);
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleCopyableAny as GetOperation<*const CopyableAny, CopyableAny>: get(__t: Self) -> *const CopyableAny = get_copy_copyable_any_tuple);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> aggregate_of_impl::GetI32<ElementOfImpl<T>, 0, ElementOfImpl<T>, ArbitraryImpl<U>>
+impl<T: Copy, U: Copy> GetElementOfImpl<ElementOfImpl<T>, 0, ElementOfImpl<T>, ArbitraryImpl<U>>
     for *const TupleElementOfImplArbitraryImpl<ElementOfImpl<T>, ArbitraryImpl<U>>
 {
     #[inline(always)]
@@ -20599,15 +20708,15 @@ impl<T: Copy, U: Copy> aggregate_of_impl::GetI32<ElementOfImpl<T>, 0, ElementOfI
 }
 
 #[cfg(feature = "unittests")]
-impl<_Tp0: Copy> aggregate_of_impl::GetI32<_Tp0, 0, _Tp0, InRangeImpl<u32>> for *const TupleElementOfImplU32<_Tp0> {
+impl<_Tp0: Copy> GetElementOfImpl<_Tp0, 0, _Tp0, InRangeImpl<u32>> for *const TupleElementOfImplU32<_Tp0> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *const _Tp0 { get_copy_u32_0::<_Tp0>(__t) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleValueTypeElementOfImpl as GetI32Array<ElementOfImpl<ValueType>>: get(__t: Self) -> *const ElementOfImpl<ValueType> = get_copy_value_type);
+rt::forward!(*const TupleValueTypeElementOfImpl as aggregate_of_impl::Get<ElementOfImpl<ValueType>>: get(__t: Self) -> *const ElementOfImpl<ValueType> = get_copy_value_type);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleWasmOpcodeElementOfImplFloat32 as aggregate_of_impl::GetI32<ElementOfImplWasmOpcode, 0, ElementOfImplWasmOpcode, Domain<Float32>>: get(__t: Self) -> *const ElementOfImplWasmOpcode = get_copy_float32_domain_0);
+rt::forward!(*const TupleWasmOpcodeElementOfImplFloat32 as GetElementOfImpl<ElementOfImplWasmOpcode, 0, ElementOfImplWasmOpcode, Domain<Float32>>: get(__t: Self) -> *const ElementOfImplWasmOpcode = get_copy_float32_domain_0);
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleElementOfImplCorpusTypeCopyableAny as GetElementOfImplCorpusType<CopyableAny>: get(__t: Self) -> *const ElementOfImplCorpusType = get_copy_copyable_any_element_of_impl_corpus_type_0);
 #[cfg(feature = "unittests")]
@@ -20619,10 +20728,10 @@ impl GetOperation<*const usize, usize> for *const tuple_1_4 {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleI8InRangeImpl as aggregate_of_impl::GetI32<InRangeImpl<i8>, 0, InRangeImpl<i8>, ElementOfImpl<i8>>: get(__t: Self) -> *const InRangeImpl<i8> = get_copy_i8_element_of_impl_0);
+rt::forward!(*const TupleI8InRangeImpl as GetElementOfImpl<InRangeImpl<i8>, 0, InRangeImpl<i8>, ElementOfImpl<i8>>: get(__t: Self) -> *const InRangeImpl<i8> = get_copy_i8_element_of_impl_0);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> GetI32Array<InRangeImpl<T>> for *const TupleInRangeImpl<InRangeImpl<T>> {
+impl<T: Copy> aggregate_of_impl::Get<InRangeImpl<T>> for *const TupleInRangeImpl<InRangeImpl<T>> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *const InRangeImpl<T> { get_copy_in_range_impl::<T>(__t) }
 }
@@ -20630,20 +20739,18 @@ impl<T: Copy> GetI32Array<InRangeImpl<T>> for *const TupleInRangeImpl<InRangeImp
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleConstructorOfClosure as one_of_impl::Get<MapImplNumTypeVariant, 0, MapImplNumTypeVariant, MapImplNumType>: get(__t: Self) -> *const MapImplNumTypeVariant = get_copy_constructor_of_closure_0_constructor_of_closure);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleFnMapImpl as GetI32Array<MapImplValue>: get(__t: Self) -> *const MapImplValue = get_copy_fn_map_impl);
+rt::forward!(*const TupleFnMapImpl as aggregate_of_impl::Get<MapImplValue>: get(__t: Self) -> *const MapImplValue = get_copy_fn_map_impl);
 
-#[cfg(not(feature = "libv8.so"))]
-impl<_Tp0: Copy> GetI32Array<_Tp0> for *const TupleOneOfImpl<_Tp0> {
+impl<_Tp0: Copy> aggregate_of_impl::Get<_Tp0> for *const TupleOneOfImpl<_Tp0> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *const _Tp0 { get_copy_one_of_impl::<_Tp0>(__t) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleConstructorOfClosureOneOfImpl as aggregate_of_impl::GetI32<OneOfImplConstructorOfClosure, 0, OneOfImplConstructorOfClosure, ArbitraryImplBool>: get(__t: Self) -> *const OneOfImplConstructorOfClosure = get_copy_bool_arbitrary_impl_0);
+rt::forward!(*const TupleConstructorOfClosureOneOfImpl as GetElementOfImpl<OneOfImplConstructorOfClosure, 0, OneOfImplConstructorOfClosure, ArbitraryImplBool>: get(__t: Self) -> *const OneOfImplConstructorOfClosure = get_copy_bool_arbitrary_impl_0);
 
-#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
-    aggregate_of_impl::GetI32<
+    GetElementOfImpl<
         SequenceContainerOfImpl<T, U, V, W, X>,
         0,
         SequenceContainerOfImpl<T, U, V, W, X>,
@@ -20656,8 +20763,8 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     }
 }
 
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy> GetI32Array<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>
+impl<T: Copy, U: Copy, V: Copy>
+    aggregate_of_impl::Get<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>
     for *const TupleVector<SequenceContainerOfImpl<vector<T, allocator<T>>, U, list<V, allocator<V>>>>
 {
     #[inline(always)]
@@ -20667,11 +20774,11 @@ impl<T: Copy, U: Copy, V: Copy> GetI32Array<SequenceContainerOfImpl<vector<T, al
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleI32VectorSequenceContainerOfImpl as aggregate_of_impl::GetI32<SequenceContainerOfImplI32, 0, SequenceContainerOfImplI32, InRangeImpl<i32>>: get(__t: Self) -> *const SequenceContainerOfImplI32 = get_copy_i32_in_range_impl_0);
+rt::forward!(*const TupleI32VectorSequenceContainerOfImpl as GetElementOfImpl<SequenceContainerOfImplI32, 0, SequenceContainerOfImplI32, InRangeImpl<i32>>: get(__t: Self) -> *const SequenceContainerOfImplI32 = get_copy_i32_in_range_impl_0);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleSubTypeSequenceContainerOfImpl as aggregate_of_impl::GetI32<SequenceContainerOfImplConstructorOfClosureSubType, 0, SequenceContainerOfImplConstructorOfClosureSubType, ElementOfImpl<bool, VectorBool>>: get(__t: Self) -> *const SequenceContainerOfImplConstructorOfClosureSubType = get_copy_bool_element_of_impl_0);
+rt::forward!(*const TupleSubTypeSequenceContainerOfImpl as GetElementOfImpl<SequenceContainerOfImplConstructorOfClosureSubType, 0, SequenceContainerOfImplConstructorOfClosureSubType, ElementOfImpl<bool, VectorBool>>: get(__t: Self) -> *const SequenceContainerOfImplConstructorOfClosureSubType = get_copy_bool_element_of_impl_0);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleNumTypeVariant as GetI32Array<VariantOfImplNumType>: get(__t: Self) -> *const VariantOfImplNumType = get_copy_num_type);
+rt::forward!(*const TupleNumTypeVariant as aggregate_of_impl::Get<VariantOfImplNumType>: get(__t: Self) -> *const VariantOfImplNumType = get_copy_num_type);
 #[cfg(feature = "unittests")]
 rt::forward!(*const crate::src::copies::lib::tuple::TupleI32I32 as gmock_matchers::Get<i32, 0, i32, i32>: get(__t: Self) -> *const i32 = get_copy_i32_i32_0);
 #[cfg(feature = "v8")]
@@ -20694,7 +20801,7 @@ impl<T: Copy, const IP: usize>
     for *const TupleBytecodeOperandNamesOperandIntegralConstant<integral_constant<T>, integral_constant<T>>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *const integral_constant<T> { get_copy_bytecode_operand_names_operand::<T, IP>(__t) }
+    unsafe fn get(__t: Self) -> *const integral_constant<T> { get_copy_bytecode_operand_names_operand::<IP, T>(__t) }
 }
 
 impl<T: Copy> GetBigint<integral_constant<T>> for *const TupleBytecodeOperandNamesOperand_2<integral_constant<T>> {
@@ -20727,7 +20834,7 @@ impl<T: Copy> GetOperation<*const list<T, allocator<T>>, list<T, allocator<T>>>
     unsafe fn get(__t: Self) -> *const list<T, allocator<T>> { get_copy_list_tuple::<T>(__t) }
 }
 
-impl<T: Copy> aggregate_of_impl::Get<*const list<T, allocator<T>>, 0, list<T, allocator<T>>, list<T, allocator<T>>>
+impl<T: Copy> GetCopyableAny<*const list<T, allocator<T>>, 0, list<T, allocator<T>>, list<T, allocator<T>>>
     for *const TupleListList<list<T, allocator<T>>>
 {
     #[inline(always)]
@@ -20742,9 +20849,9 @@ impl<T: Copy> GetOperation<*const *mut T, *mut T> for *const tuple_1_2<*mut T> {
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleI32IotaView<transform_view<CallWithSpreadArgsNoSpreadClosure>> as GetOperation<*const transform_view<CallWithSpreadArgsNoSpreadClosure>, transform_view<CallWithSpreadArgsNoSpreadClosure>>: get(__t: Self) -> *const transform_view<CallWithSpreadArgsNoSpreadClosure> = get_copy_i32_iota_view);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleStringBasicStringCopyableAny as aggregate_of_impl::Get<*const string, 0, string, CopyableAny>: get(__t: Self) -> *const string = get_copy_copyable_any_string_0);
+rt::forward!(*const TupleStringBasicStringCopyableAny as GetCopyableAny<*const string, 0, string, CopyableAny>: get(__t: Self) -> *const string = get_copy_copyable_any_string_0);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleStringBasicStringString as aggregate_of_impl::Get<*const string, 0, string, string>: get(__t: Self) -> *const string = get_copy_string_basic_string_0);
+rt::forward!(*const TupleStringBasicStringString as GetCopyableAny<*const string, 0, string, string>: get(__t: Self) -> *const string = get_copy_string_basic_string_0);
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleStringBasicStringI8 as GetOperation<*const string, string>: get(__t: Self) -> *const string = get_copy_string_tuple);
 
@@ -20768,19 +20875,19 @@ impl<T: Copy>
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy> GetOperation<*const variant_2<__traits_2<T, U>, V>, variant_2<__traits_2<T, U>, V>>
-    for *const TupleVariant<variant_2<__traits_2<T, U>, V>>
+impl<T: Copy, U: Copy, V: Copy> GetOperation<*const variant_2<__traits<T, U>, V>, variant_2<__traits<T, U>, V>>
+    for *const TupleVariant<variant_2<__traits<T, U>, V>>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *const variant_2<__traits_2<T, U>, V> { get_copy_variant::<T, U, V>(__t) }
+    unsafe fn get(__t: Self) -> *const variant_2<__traits<T, U>, V> { get_copy_variant::<T, U, V>(__t) }
 }
 
 #[cfg(feature = "unittests")]
 rt::forward!(*const crate::test_::unittests::copies::lib::tuple::TupleElementOfImplCorpusTypeVariant as GetOperation<*const variant_3<8, CopyAssignmentElementOfImplCorpusType>, variant_3<8, CopyAssignmentElementOfImplCorpusType>>: get(__t: Self) -> *const variant_3<8, CopyAssignmentElementOfImplCorpusType> = get_copy_element_of_impl_corpus_type_tuple);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleElementOfImplCorpusTypeVariantVariant as GetTuple<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, bool>: get(__t: Self) -> *const variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple> = get_copy_bool_0_element_of_impl_corpus_type);
+rt::forward!(*const TupleElementOfImplCorpusTypeVariantVariant as GetCopyableAnyTuple<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, bool>: get(__t: Self) -> *const variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple> = get_copy_bool_0_element_of_impl_corpus_type);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleI32VectorI32 as aggregate_of_impl::Get<*const vector<i32, allocator<i32>>, 0, vector<i32, allocator<i32>>, i32>: get(__t: Self) -> *const vector<i32, allocator<i32>> = get_copy_i32_i32_vector_0);
+rt::forward!(*const TupleI32VectorI32 as GetCopyableAny<*const vector<i32, allocator<i32>>, 0, vector<i32, allocator<i32>>, i32>: get(__t: Self) -> *const vector<i32, allocator<i32>> = get_copy_i32_i32_vector_0);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy> GetMatcher<Matcher<T>, 0, Matcher<T>, Matcher<U, V>>
@@ -20795,18 +20902,20 @@ rt::forward!(*const TupleStringHasSubstrMatcher as GetMatcher<PolymorphicMatcher
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleTryAbortResultEqMatcher as GetMatcher<EqMatcher<TryAbortResult>, 0, EqMatcher<TryAbortResult>, EqMatcher<TryAbortResult>>: get(__t: Self) -> *const EqMatcher<TryAbortResult> = get_copy_try_abort_result_0);
 
-impl GetOperation<*const u8, u8> for *const tuple_1_6 {
-    #[inline(always)]
-    unsafe fn get(__t: Self) -> *const u8 { get_copy_tuple_8(__t) }
-}
-
 impl GetOperation<*const u32, u32> for *const tuple_1_5 {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *const u32 { get_copy_tuple_3(__t) }
 }
 
+impl<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy> GetUsize<_Tp0, 0>
+    for *const tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>
+{
+    #[inline(always)]
+    unsafe fn get(__t: Self) -> *const _Tp0 { get_copy_0_5::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>(__t) }
+}
+
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleU16RegisterRepresentation as GetU16<u16, RegisterRepresentation>: get(__t: Self) -> *const u16 = get_copy_u16_0);
+rt::forward!(*const TupleU16RegisterRepresentation as fast_hash::Get<u16, RegisterRepresentation>: get(__t: Self) -> *const u16 = get_copy_u16_0);
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleIsolateU32 as gmock_matchers::Get<*mut Isolate, 0, *mut Isolate, u32>: get(__t: Self) -> *const *mut Isolate = crate::test_::unittests::copies::lib::tuple::get_copy_u32_0);
 
@@ -20821,37 +20930,31 @@ rt::forward!(*const TupleFnFunctionRef as GetOperation<*const function_ref::Func
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleLazyDeoptOnThrow as GetOperation<*const LazyDeoptOnThrow, LazyDeoptOnThrow>: get(__t: Self) -> *const LazyDeoptOnThrow = get_copy_lazy_deopt_on_throw);
 
-impl<const N: usize, T: Copy> GetI8<FormattedStringPartI8<[i8; N]>, FormattedStringPart<T>>
+impl<const N: usize, T: Copy> GetI8_2<FormattedStringPartI8<[i8; N]>, FormattedStringPart<T>>
     for *const TupleI8Array<FormattedStringPartI8<[i8; N]>, FormattedStringPart<T>>
 {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *const FormattedStringPartI8<[i8; N]> { get_copy_formatted_string_part_0::<N, T>(__t) }
 }
 
-#[cfg(feature = "v8")]
-impl<const N: usize> gmock_internal_utils::Get<*const FormattedStringPartI8<[i8; N]>, FormattedStringPartI8<[i8; N]>>
-    for *const TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>
-{
+impl<const N: usize> GetI8<FormattedStringPartI8<[i8; N]>> for *const TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *const FormattedStringPartI8<[i8; N]> { get_copy_i8::<N>(__t) }
 }
 
-#[cfg(feature = "unittests")]
-impl<T: Copy> gmock_internal_utils::Get<*const FormattedStringPart<T>, FormattedStringPart<T>>
-    for *const TupleFormattedStringPart<FormattedStringPart<T>>
-{
+impl<T: Copy> GetI8<FormattedStringPart<T>> for *const TupleFormattedStringPart<FormattedStringPart<T>> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *const FormattedStringPart<T> { get_copy_formatted_string_part_tuple::<T>(__t) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleU32FormattedStringPartU32 as GetI8<FormattedStringPart<u32>, FormattedStringPartI8<[i8; 5]>>: get(__t: Self) -> *const FormattedStringPart<u32> = get_copy_i8_array_0);
+rt::forward!(*const TupleU32FormattedStringPartU32 as GetI8_2<FormattedStringPart<u32>, FormattedStringPartI8<[i8; 5]>>: get(__t: Self) -> *const FormattedStringPart<u32> = get_copy_i8_array_0);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleAbortReason as GetOperation<*const AbortReason, AbortReason>: get(__t: Self) -> *const AbortReason = get_copy_abort_reason);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleConvertReceiverMode as GetOperation<*const ConvertReceiverMode, ConvertReceiverMode>: get(__t: Self) -> *const ConvertReceiverMode = get_copy_convert_receiver_mode);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleCreateArgumentsType as GetCreateArgumentsType<CreateArgumentsType, i32>: get(__t: Self) -> *const CreateArgumentsType = get_copy_create_arguments_type_0);
+rt::forward!(*const TupleCreateArgumentsType as fast_hash::Get<CreateArgumentsType, i32>: get(__t: Self) -> *const CreateArgumentsType = get_copy_create_arguments_type_0);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleDeoptimizeReason as GetOperation<*const DeoptimizeReason, DeoptimizeReason>: get(__t: Self) -> *const DeoptimizeReason = get_copy_deoptimize_reason);
 #[cfg(feature = "v8")]
@@ -20859,6 +20962,7 @@ rt::forward!(*const TupleElementsKind as GetOperation<*const ElementsKind, Eleme
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleFloat64 as maglev_ir::Get<Float64, 0, Float64, DeoptimizeReason>: get(__t: Self) -> *const Float64 = get_copy_float64_0);
 
+#[cfg(feature = "v8")]
 impl<T: Copy> GetOperation<*const Handle<T>, Handle<T>> for *const TupleHandle<Handle<T>> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *const Handle<T> { get_copy_handle::<T>(__t) }
@@ -20886,8 +20990,10 @@ rt::forward!(*const TupleMachineRepresentationWriteBarrierKind as machine_operat
 rt::forward!(*const TupleObjectConversionLazyDeoptOnThrow as GetObjectConversion<ObjectConversion, LazyDeoptOnThrow>: get(__t: Self) -> *const ObjectConversion = get_copy_object_conversion_0_lazy_deopt_on_throw);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleObjectConversion as GetOperation<*const ObjectConversion, ObjectConversion>: get(__t: Self) -> *const ObjectConversion = get_copy_object_conversion_0_object_conversion);
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*const crate::src::copies::lib::tuple::TupleRegisterRegister as GetScopeInfo<register_x64::Register, register_x64::Register>: get(__t: Self) -> *const register_x64::Register = get_copy_register_register_0);
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleRegister as GetOperation<*const register_x64::Register, register_x64::Register>: get(__t: Self) -> *const register_x64::Register = get_copy_register_register_tuple);
 #[cfg(feature = "v8")]
@@ -20916,7 +21022,7 @@ rt::forward!(*const TupleElementsTransitionWithMultipleSources as GetOperation<*
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleFeedbackSource as GetOperation<*const FeedbackSource, FeedbackSource>: get(__t: Self) -> *const FeedbackSource = get_copy_feedback_source);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleGrowFastElementsMode as fast_hash::Get<GrowFastElementsMode, FeedbackSource>: get(__t: Self) -> *const GrowFastElementsMode = get_copy_grow_fast_elements_mode_0);
+rt::forward!(*const TupleGrowFastElementsMode as GetGrowFastElementsMode<GrowFastElementsMode>: get(__t: Self) -> *const GrowFastElementsMode = get_copy_grow_fast_elements_mode_0);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleHeapObjectRef as maglev_ir::Get<HeapObjectRef, 0, HeapObjectRef, DeoptimizeReason>: get(__t: Self) -> *const HeapObjectRef = get_copy_heap_object_ref_0);
 #[cfg(feature = "v8")]
@@ -20928,7 +21034,7 @@ rt::forward!(*const TupleStackCheckKind as GetOperation<*const StackCheckKind, S
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleWasmTypeCheckConfig as GetOperation<*const WasmTypeCheckConfig, WasmTypeCheckConfig>: get(__t: Self) -> *const WasmTypeCheckConfig = get_copy_wasm_type_check_config);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleArgumentsLengthOpKind as GetCreateArgumentsType<ArgumentsLengthOpKind, i32>: get(__t: Self) -> *const ArgumentsLengthOpKind = get_copy_arguments_length_op_kind_0);
+rt::forward!(*const TupleArgumentsLengthOpKind as fast_hash::Get<ArgumentsLengthOpKind, i32>: get(__t: Self) -> *const ArgumentsLengthOpKind = get_copy_arguments_length_op_kind_0);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleBigIntBinopOpKind as GetOperation<*const BigIntBinopOpKind, BigIntBinopOpKind>: get(__t: Self) -> *const BigIntBinopOpKind = get_copy_bigint_binop_op_kind);
 #[cfg(feature = "v8")]
@@ -20945,11 +21051,11 @@ impl<T: Copy, U: Copy> GetOperation<*const ConstOrV<T, U>, ConstOrV<T, U>> for *
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleWord32ConstOrV as aggregate_of_impl::Get<*const ConstOrV<Word32, u32>, 0, ConstOrV<Word32, u32>, ConstOrV<Word32, u32>>: get(__t: Self) -> *const ConstOrV<Word32, u32> = get_copy_word32_const_or_v_0);
+rt::forward!(*const TupleWord32ConstOrV as GetCopyableAny<*const ConstOrV<Word32, u32>, 0, ConstOrV<Word32, u32>, ConstOrV<Word32, u32>>: get(__t: Self) -> *const ConstOrV<Word32, u32> = get_copy_word32_const_or_v_0);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleUntaggedKind as GetObjectConversion<ConvertJSPrimitiveToUntaggedOpUntaggedKind, ConvertJSPrimitiveToUntaggedOpInputAssumptions>: get(__t: Self) -> *const ConvertJSPrimitiveToUntaggedOpUntaggedKind = get_copy_untagged_kind_0);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleJSPrimitiveKind as fast_hash::Get<ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind, FeedbackSource>: get(__t: Self) -> *const ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind = get_copy_js_primitive_kind_0);
+rt::forward!(*const TupleJSPrimitiveKind as GetGrowFastElementsMode<ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind>: get(__t: Self) -> *const ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind = get_copy_js_primitive_kind_0);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleConvertOpKind as GetObjectConversion<ConvertOpKind, ConvertOpKind>: get(__t: Self) -> *const ConvertOpKind = get_copy_convert_op_kind_0);
 #[cfg(feature = "v8")]
@@ -20967,15 +21073,13 @@ rt::forward!(*const TupleGenericUnopOpKind as GetObjectConversion<GenericUnopOpK
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleJSStackCheckOpKind as GetOperation<*const JSStackCheckOpKind, JSStackCheckOpKind>: get(__t: Self) -> *const JSStackCheckOpKind = get_copy_js_stack_check_op_kind);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleLoadOpKind as GetU16<LoadOpKind, Simd128LoadPairDeinterleaveOpKind>: get(__t: Self) -> *const LoadOpKind = get_copy_load_op_kind_0_simd128_load_pair_deinterleave_op_kind);
-#[cfg(feature = "v8")]
 rt::forward!(*const TupleNewArrayOpKind as GetObjectConversion<NewArrayOpKind, AllocationType>: get(__t: Self) -> *const NewArrayOpKind = get_copy_new_array_op_kind_0);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleNumericKind as GetFloatUnaryOpKind<NumericKind>: get(__t: Self) -> *const NumericKind = get_copy_numeric_kind_0);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleObjectIsOpKind as GetObjectConversion<ObjectIsOpKind, ObjectIsOpInputAssumptions>: get(__t: Self) -> *const ObjectIsOpKind = get_copy_object_is_op_kind_0);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleOpEffects as GetCreateArgumentsType<OpEffects, bool>: get(__t: Self) -> *const OpEffects = get_copy_op_effects_0);
+rt::forward!(*const TupleOpEffects as fast_hash::Get<OpEffects, bool>: get(__t: Self) -> *const OpEffects = get_copy_op_effects_0);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleOverflowCheckedUnaryOpKind as GetOverflowCheckedUnaryOpKind<OverflowCheckedUnaryOpKind>: get(__t: Self) -> *const OverflowCheckedUnaryOpKind = get_copy_overflow_checked_unary_op_kind_0);
 #[cfg(feature = "v8")]
@@ -20990,8 +21094,6 @@ rt::forward!(*const TupleSimd128BinopOpKind as GetOperation<*const Simd128BinopO
 rt::forward!(*const TupleSimd128ReduceOpKind as GetOperation<*const Simd128ReduceOpKind, Simd128ReduceOpKind>: get(__t: Self) -> *const Simd128ReduceOpKind = get_copy_simd128_reduce_op_kind);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleSimd128ShiftOpKind as GetOperation<*const Simd128ShiftOpKind, Simd128ShiftOpKind>: get(__t: Self) -> *const Simd128ShiftOpKind = get_copy_simd128_shift_op_kind);
-#[cfg(feature = "v8")]
-rt::forward!(*const TupleSimd128ShuffleOpKind as fast_hash::Get<Simd128ShuffleOpKind, array<u8, 16>>: get(__t: Self) -> *const Simd128ShuffleOpKind = get_copy_simd128_shuffle_op_kind_0);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleSimd128SplatOpKind as GetOperation<*const Simd128SplatOpKind, Simd128SplatOpKind>: get(__t: Self) -> *const Simd128SplatOpKind = get_copy_simd128_splat_op_kind);
 #[cfg(feature = "v8")]
@@ -21028,13 +21130,10 @@ impl<T: Copy> GetBigint<V<T>> for *const TupleV<V<T>> {
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleWord32PairBinopOpKind as GetOperation<*const Word32PairBinopOpKind, Word32PairBinopOpKind>: get(__t: Self) -> *const Word32PairBinopOpKind = get_copy_word32_pair_binop_op_kind);
-#[cfg(feature = "v8")]
-rt::forward!(*const TupleWord64AddSub128BinopOpKind as GetOperation<*const Word64AddSub128BinopOpKind, Word64AddSub128BinopOpKind>: get(__t: Self) -> *const Word64AddSub128BinopOpKind = get_copy_word64_add_sub128_binop_op_kind);
-#[cfg(feature = "v8")]
-rt::forward!(*const TupleWord64MulWideOpKind as GetOperation<*const Word64MulWideOpKind, Word64MulWideOpKind>: get(__t: Self) -> *const Word64MulWideOpKind = get_copy_word64_mul_wide_op_kind);
-#[cfg(feature = "v8")]
 rt::forward!(*const TupleWordUnaryOpKind as GetOverflowCheckedUnaryOpKind<WordUnaryOpKind>: get(__t: Self) -> *const WordUnaryOpKind = get_copy_word_unary_op_kind_0);
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+rt::forward!(*const TupleRegisterNodeType as maglev_ir::Get<Register, 0, Register, NodeType>: get(__t: Self) -> *const Register = get_copy_register_node_type_0);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleLiteralFlag as GetOperation<*const LiteralFlag, LiteralFlag>: get(__t: Self) -> *const LiteralFlag = get_copy_literal_flag);
 #[cfg(feature = "v8")]
@@ -21044,9 +21143,9 @@ rt::forward!(*const TupleAssertConditionDeoptimizeReason as maglev_ir::Get<Asser
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleCheckType as GetOperation<*const CheckType, CheckType>: get(__t: Self) -> *const CheckType = get_copy_check_type);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleIeee754Function_2 as GetOperation<*const Float64Ieee754BinaryIeee754Function, Float64Ieee754BinaryIeee754Function>: get(__t: Self) -> *const Float64Ieee754BinaryIeee754Function = get_copy_ieee754_function);
+rt::forward!(*const TupleIeee754Function as GetOperation<*const Float64Ieee754BinaryIeee754Function, Float64Ieee754BinaryIeee754Function>: get(__t: Self) -> *const Float64Ieee754BinaryIeee754Function = get_copy_ieee754_function);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleIeee754Function as GetOperation<*const Float64Ieee754UnaryIeee754Function, Float64Ieee754UnaryIeee754Function>: get(__t: Self) -> *const Float64Ieee754UnaryIeee754Function = get_copy_ieee754_function_2);
+rt::forward!(*const TupleIeee754Function_2 as GetOperation<*const Float64Ieee754UnaryIeee754Function, Float64Ieee754UnaryIeee754Function>: get(__t: Self) -> *const Float64Ieee754UnaryIeee754Function = get_copy_ieee754_function_2);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleFloat64RoundKind as GetOperation<*const Float64RoundKind, Float64RoundKind>: get(__t: Self) -> *const Float64RoundKind = get_copy_float64_round_kind);
 #[cfg(feature = "v8")]
@@ -21082,7 +21181,6 @@ impl<T: Copy> template_utils::Get_2<V<T>, 1, bool, V<T>> for *const TupleBoolV<V
 
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleBoolObjectWord32 as template_utils::Get<*const V<Object>, 1, bool, V<Object>, V<Word32>, V<Word32>, 0>: get(__t: Self) -> *const V<Object> = get_copy_1_3::<bool, V<Object>, V<Word32>, V<Word32>>);
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleArrayType as template_utils::Get<*const bool, 1, *const ArrayType, bool, optional<u8>, SharedFlag, 0>: get(__t: Self) -> *const bool = get_copy_1_3::<*const ArrayType, bool, optional<u8>, SharedFlag>);
 
@@ -21137,6 +21235,7 @@ impl<T: Copy, const N: usize, const M: usize, U: Copy>
     }
 }
 
+#[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy> template_utils::Get<*const T, 1, Handle<U>, T, V, W, 0>
     for *const tuple_4<Handle<U>, T, V, W>
 {
@@ -21144,6 +21243,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy> template_utils::Get<*const T, 1, Handle
     unsafe fn get(__t: Self) -> *const T { get_copy_1_3::<Handle<U>, T, V, W>(__t) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleRegisterFeedbackVector as template_utils::Get<*const Handle<Name>, 1, register_x64::Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>, 0>: get(__t: Self) -> *const Handle<Name> = get_copy_1_3::<register_x64::Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>);
 #[cfg(feature = "v8")]
@@ -21188,8 +21288,16 @@ impl<U: Copy, T: Copy> maglev_ir::Get_2<U, *const T, *const U> for *const tuple_
 rt::forward!(*const tuple_2_2<*const MapRef, *const OptionalObjectRef> as GetBytecodeOperandNamesOperand<*const OptionalObjectRef, 1, *const MapRef, *const OptionalObjectRef>: get(__t: Self) -> *const *const OptionalObjectRef = get_copy_map_ref_ptr_1);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleTSCallDescriptor as GetTsCallDescriptor_2<OpEffects, *const TSCallDescriptor>: get(__t: Self) -> *const OpEffects = get_copy_ts_call_descriptor_1);
+
+impl<_Tp1: Copy, _Tp0: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy> gmock_matchers::GetStructType<_Tp1, 1>
+    for *const tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>
+{
+    #[inline(always)]
+    unsafe fn get(__t: Self) -> *const _Tp1 { get_copy_1_6::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>(__t) }
+}
+
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleSimd128Domain as aggregate_of_impl::GetI32<Domain<Simd128>, 1, Domain<Simd128>, Domain<Simd128>>: get(__t: Self) -> *const Domain<Simd128> = get_copy_simd128_1);
+rt::forward!(*const TupleSimd128Domain as GetElementOfImpl<Domain<Simd128>, 1, Domain<Simd128>, Domain<Simd128>>: get(__t: Self) -> *const Domain<Simd128> = get_copy_simd128_1);
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleSimd128AggregateOfImpl as template_utils::Get<*const Domain<FuzzExtMulPairwiseTree>, 1, AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, 0>: get(__t: Self) -> *const Domain<FuzzExtMulPairwiseTree> = get_copy_1_4::<AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool>);
 
@@ -21230,18 +21338,18 @@ rt::forward!(*const TupleNumTypeAggregateOfImpl as one_of_impl::Get<MapImplShare
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleRecursionGroup as one_of_impl::Get<AggregateOfImplSubType, 1, AggregateOfImplSubType, AggregateOfImplSubType>: get(__t: Self) -> *const AggregateOfImplSubType = get_copy_recursion_group_1);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleStringArbitraryImplValue as aggregate_of_impl::GetI32<Domain<value::Value>, 1, ArbitraryImplString, Domain<value::Value>>: get(__t: Self) -> *const Domain<value::Value> = get_copy_value_1);
+rt::forward!(*const TupleStringArbitraryImplValue as GetElementOfImpl<Domain<value::Value>, 1, ArbitraryImplString, Domain<value::Value>>: get(__t: Self) -> *const Domain<value::Value> = get_copy_value_1);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleU8ArbitraryImpl as aggregate_of_impl::GetI32<ElementOfImpl<EdgeKind>, 1, ArbitraryImpl<u8>, ElementOfImpl<EdgeKind>>: get(__t: Self) -> *const ElementOfImpl<EdgeKind> = get_copy_edge_kind_1);
+rt::forward!(*const TupleU8ArbitraryImpl as GetElementOfImpl<ElementOfImpl<EdgeKind>, 1, ArbitraryImpl<u8>, ElementOfImpl<EdgeKind>>: get(__t: Self) -> *const ElementOfImpl<EdgeKind> = get_copy_edge_kind_1);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleI32SetAssociativeContainerOfImpl as aggregate_of_impl::GetI32<AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, 1, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>>: get(__t: Self) -> *const AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> = get_copy_i32_set_1);
+rt::forward!(*const TupleI32SetAssociativeContainerOfImpl as GetElementOfImpl<AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, 1, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>>: get(__t: Self) -> *const AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> = get_copy_i32_set_1);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleFlagBitFlagCombinationOfImpl as aggregate_of_impl::GetI32<BitFlagCombinationOfImpl, 1, BitFlagCombinationOfImpl, BitFlagCombinationOfImpl>: get(__t: Self) -> *const BitFlagCombinationOfImpl = get_copy_flag_1);
+rt::forward!(*const TupleFlagBitFlagCombinationOfImpl as GetElementOfImpl<BitFlagCombinationOfImpl, 1, BitFlagCombinationOfImpl, BitFlagCombinationOfImpl>: get(__t: Self) -> *const BitFlagCombinationOfImpl = get_copy_flag_1);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleCopyableAnyCopyableAny as GetTuple_2<CopyableAny, CopyableAny>: get(__t: Self) -> *const CopyableAny = get_copy_copyable_any_copyable_any_1);
+rt::forward!(*const TupleCopyableAnyCopyableAny as GetCopyableAnyTuple_2<CopyableAny, CopyableAny>: get(__t: Self) -> *const CopyableAny = get_copy_copyable_any_copyable_any_1);
 
 #[cfg(feature = "unittests")]
-impl<U: Copy, T: Copy> aggregate_of_impl::GetI32<ArbitraryImpl<U>, 1, ElementOfImpl<T>, ArbitraryImpl<U>>
+impl<U: Copy, T: Copy> GetElementOfImpl<ArbitraryImpl<U>, 1, ElementOfImpl<T>, ArbitraryImpl<U>>
     for *const TupleElementOfImplArbitraryImpl<ElementOfImpl<T>, ArbitraryImpl<U>>
 {
     #[inline(always)]
@@ -21249,29 +21357,26 @@ impl<U: Copy, T: Copy> aggregate_of_impl::GetI32<ArbitraryImpl<U>, 1, ElementOfI
 }
 
 #[cfg(feature = "unittests")]
-impl<_Tp0: Copy> aggregate_of_impl::GetI32<InRangeImpl<u32>, 1, _Tp0, InRangeImpl<u32>>
-    for *const TupleElementOfImplU32<_Tp0>
-{
+impl<_Tp0: Copy> GetElementOfImpl<InRangeImpl<u32>, 1, _Tp0, InRangeImpl<u32>> for *const TupleElementOfImplU32<_Tp0> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *const InRangeImpl<u32> { get_copy_u32_1::<_Tp0>(__t) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleWasmOpcodeElementOfImplFloat32 as aggregate_of_impl::GetI32<Domain<Float32>, 1, ElementOfImplWasmOpcode, Domain<Float32>>: get(__t: Self) -> *const Domain<Float32> = get_copy_float32_domain_1);
+rt::forward!(*const TupleWasmOpcodeElementOfImplFloat32 as GetElementOfImpl<Domain<Float32>, 1, ElementOfImplWasmOpcode, Domain<Float32>>: get(__t: Self) -> *const Domain<Float32> = get_copy_float32_domain_1);
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleElementOfImplCorpusTypeCopyableAny as GetElementOfImplCorpusType_2<CopyableAny>: get(__t: Self) -> *const CopyableAny = get_copy_copyable_any_element_of_impl_corpus_type_1);
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleElementOfImplCorpusTypeU8 as GetElementOfImplCorpusType_2<u8>: get(__t: Self) -> *const u8 = get_copy_u8_1);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleI8InRangeImpl as aggregate_of_impl::GetI32<ElementOfImpl<i8>, 1, InRangeImpl<i8>, ElementOfImpl<i8>>: get(__t: Self) -> *const ElementOfImpl<i8> = get_copy_i8_element_of_impl_1);
+rt::forward!(*const TupleI8InRangeImpl as GetElementOfImpl<ElementOfImpl<i8>, 1, InRangeImpl<i8>, ElementOfImpl<i8>>: get(__t: Self) -> *const ElementOfImpl<i8> = get_copy_i8_element_of_impl_1);
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleConstructorOfClosure as one_of_impl::Get<MapImplNumType, 1, MapImplNumTypeVariant, MapImplNumType>: get(__t: Self) -> *const MapImplNumType = get_copy_constructor_of_closure_1_constructor_of_closure);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleConstructorOfClosureOneOfImpl as aggregate_of_impl::GetI32<ArbitraryImplBool, 1, OneOfImplConstructorOfClosure, ArbitraryImplBool>: get(__t: Self) -> *const ArbitraryImplBool = get_copy_bool_arbitrary_impl_1);
+rt::forward!(*const TupleConstructorOfClosureOneOfImpl as GetElementOfImpl<ArbitraryImplBool, 1, OneOfImplConstructorOfClosure, ArbitraryImplBool>: get(__t: Self) -> *const ArbitraryImplBool = get_copy_bool_arbitrary_impl_1);
 
-#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
-    aggregate_of_impl::GetI32<
+    GetElementOfImpl<
         SequenceContainerOfImpl<T, U, V, W, X>,
         1,
         SequenceContainerOfImpl<T, U, V, W, X>,
@@ -21285,15 +21390,15 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleI32VectorSequenceContainerOfImpl as aggregate_of_impl::GetI32<InRangeImpl<i32>, 1, SequenceContainerOfImplI32, InRangeImpl<i32>>: get(__t: Self) -> *const InRangeImpl<i32> = get_copy_i32_in_range_impl_1);
+rt::forward!(*const TupleI32VectorSequenceContainerOfImpl as GetElementOfImpl<InRangeImpl<i32>, 1, SequenceContainerOfImplI32, InRangeImpl<i32>>: get(__t: Self) -> *const InRangeImpl<i32> = get_copy_i32_in_range_impl_1);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleSubTypeSequenceContainerOfImpl as aggregate_of_impl::GetI32<ElementOfImpl<bool, VectorBool>, 1, SequenceContainerOfImplConstructorOfClosureSubType, ElementOfImpl<bool, VectorBool>>: get(__t: Self) -> *const ElementOfImpl<bool, VectorBool> = get_copy_bool_element_of_impl_1);
+rt::forward!(*const TupleSubTypeSequenceContainerOfImpl as GetElementOfImpl<ElementOfImpl<bool, VectorBool>, 1, SequenceContainerOfImplConstructorOfClosureSubType, ElementOfImpl<bool, VectorBool>>: get(__t: Self) -> *const ElementOfImpl<bool, VectorBool> = get_copy_bool_element_of_impl_1);
 #[cfg(feature = "unittests")]
 rt::forward!(*const crate::src::copies::lib::tuple::TupleI32I32 as gmock_matchers::Get<i32, 1, i32, i32>: get(__t: Self) -> *const i32 = get_copy_i32_i32_1);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleI32DeoptimizeReason as maglev_ir::Get_2<DeoptimizeReason, i32, DeoptimizeReason>: get(__t: Self) -> *const DeoptimizeReason = get_copy_i32_1_deoptimize_reason);
 
-impl<T: Copy> aggregate_of_impl::Get<*const list<T, allocator<T>>, 1, list<T, allocator<T>>, list<T, allocator<T>>>
+impl<T: Copy> GetCopyableAny<*const list<T, allocator<T>>, 1, list<T, allocator<T>>, list<T, allocator<T>>>
     for *const TupleListList<list<T, allocator<T>>>
 {
     #[inline(always)]
@@ -21301,9 +21406,9 @@ impl<T: Copy> aggregate_of_impl::Get<*const list<T, allocator<T>>, 1, list<T, al
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleStringBasicStringCopyableAny as aggregate_of_impl::Get<*const CopyableAny, 1, string, CopyableAny>: get(__t: Self) -> *const CopyableAny = get_copy_copyable_any_string_1);
+rt::forward!(*const TupleStringBasicStringCopyableAny as GetCopyableAny<*const CopyableAny, 1, string, CopyableAny>: get(__t: Self) -> *const CopyableAny = get_copy_copyable_any_string_1);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleStringBasicStringString as aggregate_of_impl::Get<*const string, 1, string, string>: get(__t: Self) -> *const string = get_copy_string_basic_string_1);
+rt::forward!(*const TupleStringBasicStringString as GetCopyableAny<*const string, 1, string, string>: get(__t: Self) -> *const string = get_copy_string_basic_string_1);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> gmock_matchers::Get<SourceLocation, 1, unique_ptr<T, default_delete<T>>, *const SourceLocation>
@@ -21314,9 +21419,9 @@ impl<T: Copy> gmock_matchers::Get<SourceLocation, 1, unique_ptr<T, default_delet
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleElementOfImplCorpusTypeVariantVariant as GetTuple_2<bool, variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>: get(__t: Self) -> *const bool = get_copy_bool_1_element_of_impl_corpus_type);
+rt::forward!(*const TupleElementOfImplCorpusTypeVariantVariant as GetCopyableAnyTuple_2<bool, variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>: get(__t: Self) -> *const bool = get_copy_bool_1_element_of_impl_corpus_type);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleI32VectorI32 as aggregate_of_impl::Get<*const i32, 1, vector<i32, allocator<i32>>, i32>: get(__t: Self) -> *const i32 = get_copy_i32_i32_vector_1);
+rt::forward!(*const TupleI32VectorI32 as GetCopyableAny<*const i32, 1, vector<i32, allocator<i32>>, i32>: get(__t: Self) -> *const i32 = get_copy_i32_i32_vector_1);
 
 #[cfg(feature = "unittests")]
 impl<U: Copy, V: Copy, T: Copy> GetMatcher<Matcher<U, V>, 1, Matcher<T>, Matcher<U, V>>
@@ -21330,8 +21435,16 @@ impl<U: Copy, V: Copy, T: Copy> GetMatcher<Matcher<U, V>, 1, Matcher<T>, Matcher
 rt::forward!(*const TupleStringHasSubstrMatcher as GetMatcher<PolymorphicMatcher<HasSubstrMatcher>, 1, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>>: get(__t: Self) -> *const PolymorphicMatcher<HasSubstrMatcher> = get_copy_string_has_substr_matcher_1);
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleTryAbortResultEqMatcher as GetMatcher<EqMatcher<TryAbortResult>, 1, EqMatcher<TryAbortResult>, EqMatcher<TryAbortResult>>: get(__t: Self) -> *const EqMatcher<TryAbortResult> = get_copy_try_abort_result_1);
+
+impl<_Tp1: Copy, _Tp0: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy> GetUsize<_Tp1, 1>
+    for *const tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>
+{
+    #[inline(always)]
+    unsafe fn get(__t: Self) -> *const _Tp1 { get_copy_1_5::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>(__t) }
+}
+
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleU16RegisterRepresentation as GetU16_2<RegisterRepresentation, u16>: get(__t: Self) -> *const RegisterRepresentation = get_copy_u16_1);
+rt::forward!(*const TupleU16RegisterRepresentation as fast_hash::Get_2<RegisterRepresentation, u16>: get(__t: Self) -> *const RegisterRepresentation = get_copy_u16_1);
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleIsolateU32 as gmock_matchers::Get<u32, 1, *mut Isolate, u32>: get(__t: Self) -> *const u32 = crate::test_::unittests::copies::lib::tuple::get_copy_u32_1);
 
@@ -21341,7 +21454,7 @@ impl<T: Copy> gmock_matchers::Get<Local<T>, 1, *mut Isolate, Local<T>> for *cons
     unsafe fn get(__t: Self) -> *const Local<T> { get_copy_local_1::<T>(__t) }
 }
 
-impl<T: Copy, const N: usize> GetI8_2<FormattedStringPart<T>, FormattedStringPartI8<[i8; N]>>
+impl<T: Copy, const N: usize> GetI8_3<FormattedStringPart<T>, FormattedStringPartI8<[i8; N]>>
     for *const TupleI8Array<FormattedStringPartI8<[i8; N]>, FormattedStringPart<T>>
 {
     #[inline(always)]
@@ -21349,9 +21462,9 @@ impl<T: Copy, const N: usize> GetI8_2<FormattedStringPart<T>, FormattedStringPar
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleU32FormattedStringPartU32 as GetI8_2<FormattedStringPartI8<[i8; 5]>, FormattedStringPart<u32>>: get(__t: Self) -> *const FormattedStringPartI8<[i8; 5]> = get_copy_i8_array_1);
+rt::forward!(*const TupleU32FormattedStringPartU32 as GetI8_3<FormattedStringPartI8<[i8; 5]>, FormattedStringPart<u32>>: get(__t: Self) -> *const FormattedStringPartI8<[i8; 5]> = get_copy_i8_array_1);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleCreateArgumentsType as GetCreateArgumentsType_2<i32, CreateArgumentsType>: get(__t: Self) -> *const i32 = get_copy_create_arguments_type_1);
+rt::forward!(*const TupleCreateArgumentsType as fast_hash::Get_2<i32, CreateArgumentsType>: get(__t: Self) -> *const i32 = get_copy_create_arguments_type_1);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleFloat64 as maglev_ir::Get_2<DeoptimizeReason, Float64, DeoptimizeReason>: get(__t: Self) -> *const DeoptimizeReason = get_copy_float64_1);
 
@@ -21375,6 +21488,7 @@ rt::forward!(*const TupleMachineRepresentationMachineType as machine_operator_un
 rt::forward!(*const TupleMachineRepresentationWriteBarrierKind as machine_operator_unittest::Get_2<WriteBarrierKind, MachineRepresentation>: get(__t: Self) -> *const WriteBarrierKind = get_copy_write_barrier_kind_1);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleObjectConversionLazyDeoptOnThrow as GetObjectConversion_2<LazyDeoptOnThrow, ObjectConversion>: get(__t: Self) -> *const LazyDeoptOnThrow = get_copy_object_conversion_1);
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*const crate::src::copies::lib::tuple::TupleRegisterRegister as GetScopeInfo_2<register_x64::Register, register_x64::Register>: get(__t: Self) -> *const register_x64::Register = get_copy_register_register_1);
 
@@ -21387,21 +21501,21 @@ impl<T: Copy> gmock_matchers::Get<*mut T, 1, *mut T, *mut T> for *const tuple_2<
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleCheckForNull as GetObjectConversion_2<SharedFlag, CheckForNull>: get(__t: Self) -> *const SharedFlag = get_copy_check_for_null_1);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleGrowFastElementsMode as fast_hash::Get_2<FeedbackSource, GrowFastElementsMode>: get(__t: Self) -> *const FeedbackSource = get_copy_grow_fast_elements_mode_1);
+rt::forward!(*const TupleGrowFastElementsMode as GetGrowFastElementsMode_2<GrowFastElementsMode>: get(__t: Self) -> *const FeedbackSource = get_copy_grow_fast_elements_mode_1);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleHeapObjectRef as maglev_ir::Get_2<DeoptimizeReason, HeapObjectRef, DeoptimizeReason>: get(__t: Self) -> *const DeoptimizeReason = get_copy_heap_object_ref_1);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleInternalizedStringRef as maglev_ir::Get_2<DeoptimizeReason, InternalizedStringRef, DeoptimizeReason>: get(__t: Self) -> *const DeoptimizeReason = get_copy_internalized_string_ref_1);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleArgumentsLengthOpKind as GetCreateArgumentsType_2<i32, ArgumentsLengthOpKind>: get(__t: Self) -> *const i32 = get_copy_arguments_length_op_kind_1);
+rt::forward!(*const TupleArgumentsLengthOpKind as fast_hash::Get_2<i32, ArgumentsLengthOpKind>: get(__t: Self) -> *const i32 = get_copy_arguments_length_op_kind_1);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleBlock as GetTsCallDescriptor_2<bool, *mut Block>: get(__t: Self) -> *const bool = get_copy_block_1);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleWord32ConstOrV as aggregate_of_impl::Get<*const ConstOrV<Word32, u32>, 1, ConstOrV<Word32, u32>, ConstOrV<Word32, u32>>: get(__t: Self) -> *const ConstOrV<Word32, u32> = get_copy_word32_const_or_v_1);
+rt::forward!(*const TupleWord32ConstOrV as GetCopyableAny<*const ConstOrV<Word32, u32>, 1, ConstOrV<Word32, u32>, ConstOrV<Word32, u32>>: get(__t: Self) -> *const ConstOrV<Word32, u32> = get_copy_word32_const_or_v_1);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleUntaggedKind as GetObjectConversion_2<ConvertJSPrimitiveToUntaggedOpInputAssumptions, ConvertJSPrimitiveToUntaggedOpUntaggedKind>: get(__t: Self) -> *const ConvertJSPrimitiveToUntaggedOpInputAssumptions = get_copy_untagged_kind_1);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleJSPrimitiveKind as fast_hash::Get_2<FeedbackSource, ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind>: get(__t: Self) -> *const FeedbackSource = get_copy_js_primitive_kind_1);
+rt::forward!(*const TupleJSPrimitiveKind as GetGrowFastElementsMode_2<ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind>: get(__t: Self) -> *const FeedbackSource = get_copy_js_primitive_kind_1);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleConvertOpKind as GetObjectConversion_2<ConvertOpKind, ConvertOpKind>: get(__t: Self) -> *const ConvertOpKind = get_copy_convert_op_kind_1);
 #[cfg(feature = "v8")]
@@ -21411,21 +21525,17 @@ rt::forward!(*const TupleGenericBinopOpKind as GetObjectConversion_2<LazyDeoptOn
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleGenericUnopOpKind as GetObjectConversion_2<LazyDeoptOnThrow, GenericUnopOpKind>: get(__t: Self) -> *const LazyDeoptOnThrow = get_copy_generic_unop_op_kind_1);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleLoadOpKind as GetU16_2<Simd128LoadPairDeinterleaveOpKind, LoadOpKind>: get(__t: Self) -> *const Simd128LoadPairDeinterleaveOpKind = get_copy_load_op_kind_1_simd128_load_pair_deinterleave_op_kind);
-#[cfg(feature = "v8")]
 rt::forward!(*const TupleNewArrayOpKind as GetObjectConversion_2<AllocationType, NewArrayOpKind>: get(__t: Self) -> *const AllocationType = get_copy_new_array_op_kind_1);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleNumericKind as GetFloatUnaryOpKind_2<NumericKind>: get(__t: Self) -> *const FloatRepresentation = get_copy_numeric_kind_1);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleObjectIsOpKind as GetObjectConversion_2<ObjectIsOpInputAssumptions, ObjectIsOpKind>: get(__t: Self) -> *const ObjectIsOpInputAssumptions = get_copy_object_is_op_kind_1);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleOpEffects as GetCreateArgumentsType_2<bool, OpEffects>: get(__t: Self) -> *const bool = get_copy_op_effects_1);
+rt::forward!(*const TupleOpEffects as fast_hash::Get_2<bool, OpEffects>: get(__t: Self) -> *const bool = get_copy_op_effects_1);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleOverflowCheckedUnaryOpKind as GetOverflowCheckedUnaryOpKind_2<OverflowCheckedUnaryOpKind>: get(__t: Self) -> *const WordRepresentation = get_copy_overflow_checked_unary_op_kind_1);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleShiftOpKind as GetOverflowCheckedUnaryOpKind_2<ShiftOpKind>: get(__t: Self) -> *const WordRepresentation = get_copy_shift_op_kind_1);
-#[cfg(feature = "v8")]
-rt::forward!(*const TupleSimd128ShuffleOpKind as fast_hash::Get_2<array<u8, 16>, Simd128ShuffleOpKind>: get(__t: Self) -> *const array<u8, 16> = get_copy_simd128_shuffle_op_kind_1);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleStringToCaseIntlOpKind as GetObjectConversion_2<LazyDeoptOnThrow, StringToCaseIntlOpKind>: get(__t: Self) -> *const LazyDeoptOnThrow = get_copy_string_to_case_intl_op_kind_1);
 #[cfg(feature = "v8")]
@@ -21452,7 +21562,6 @@ rt::forward!(*const TupleValueTypeTrapId as GetObjectConversion_2<TrapId, ValueT
 rt::forward!(*const TupleWasmOpcodeWasmOpcodeSimd128 as registration::Get<1>: get(__t: Self) -> *const WasmOpcode = get_copy_wasm_opcode_1);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleBoolObjectWord32 as template_utils::Get<*const V<Word32>, 2, bool, V<Object>, V<Word32>, V<Word32>, 0>: get(__t: Self) -> *const V<Word32> = get_copy_2_tuple::<bool, V<Object>, V<Word32>, V<Word32>>);
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleArrayType as template_utils::Get<*const optional<u8>, 2, *const ArrayType, bool, optional<u8>, SharedFlag, 0>: get(__t: Self) -> *const optional<u8> = get_copy_2_tuple::<*const ArrayType, bool, optional<u8>, SharedFlag>);
 
@@ -21507,6 +21616,7 @@ impl<const N: usize, const M: usize, T: Copy, U: Copy>
     }
 }
 
+#[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy> template_utils::Get<*const T, 2, Handle<U>, V, T, W, 0>
     for *const tuple_4<Handle<U>, V, T, W>
 {
@@ -21514,6 +21624,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy> template_utils::Get<*const T, 2, Handle
     unsafe fn get(__t: Self) -> *const T { get_copy_2_tuple::<Handle<U>, V, T, W>(__t) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleRegisterFeedbackVector as template_utils::Get<*const TaggedTaggedIndex, 2, register_x64::Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>, 0>: get(__t: Self) -> *const TaggedTaggedIndex = get_copy_2_tuple::<register_x64::Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>);
 #[cfg(feature = "v8")]
@@ -21548,22 +21659,29 @@ impl<_Tp2: Copy, _Tp0: Copy, _Tp1: Copy> assembler::Get<*const _Tp2, 2, _Tp0, _T
     unsafe fn get(__t: Self) -> *const _Tp2 { get_copy_2_2::<_Tp0, _Tp1, _Tp2>(__t) }
 }
 
+impl<_Tp2: Copy, _Tp0: Copy, _Tp1: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy> gmock_matchers::GetStructType<_Tp2, 2>
+    for *const tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>
+{
+    #[inline(always)]
+    unsafe fn get(__t: Self) -> *const _Tp2 { get_copy_2_6::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>(__t) }
+}
+
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleSimd128AggregateOfImpl as template_utils::Get<*const InRangeImpl<i32>, 2, AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, 0>: get(__t: Self) -> *const InRangeImpl<i32> = get_copy_2::<AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, InRangeImpl<i32>, 2, 96>);
+rt::forward!(*const TupleSimd128AggregateOfImpl as template_utils::Get<*const InRangeImpl<i32>, 2, AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, 0>: get(__t: Self) -> *const InRangeImpl<i32> = get_copy_2::<2, AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, InRangeImpl<i32>, 96>);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy> template_utils::Get<*const T, 2, ArbitraryImpl<i32>, ArbitraryImpl<i32>, T, U, 0>
     for *const tuple_4<ArbitraryImpl<i32>, ArbitraryImpl<i32>, T, U>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *const T { get_copy_2::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, T, U, T, 2, 224>(__t) }
+    unsafe fn get(__t: Self) -> *const T { get_copy_2::<2, ArbitraryImpl<i32>, ArbitraryImpl<i32>, T, U, T, 224>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, const N: usize> template_utils::Get<*const T, 2, ElementOfImpl<U>, V, T, W, N>
     for *const tuple_4<ElementOfImpl<U>, V, T, W>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *const T { get_copy_2::<ElementOfImpl<U>, V, T, W, T, 2, N>(__t) }
+    unsafe fn get(__t: Self) -> *const T { get_copy_2::<2, ElementOfImpl<U>, V, T, W, T, N>(__t) }
 }
 
 #[cfg(feature = "unittests")]
@@ -21571,31 +21689,31 @@ impl<T: Copy, U: Copy, V: Copy> template_utils::Get<*const T, 2, ElementOfImplWa
     for *const tuple_4<ElementOfImplWasmOpcode, U, T, V>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *const T { get_copy_2::<ElementOfImplWasmOpcode, U, T, V, T, 2, 160>(__t) }
+    unsafe fn get(__t: Self) -> *const T { get_copy_2::<2, ElementOfImplWasmOpcode, U, T, V, T, 160>(__t) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleCopyableAnyTupleCopyableAny as template_utils::Get<*const i32, 2, tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyableAny, i32, bool, 0>: get(__t: Self) -> *const i32 = get_copy_2::<tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyableAny, i32, bool, i32, 2, 80>);
+rt::forward!(*const TupleCopyableAnyTupleCopyableAny as template_utils::Get<*const i32, 2, tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyableAny, i32, bool, 0>: get(__t: Self) -> *const i32 = get_copy_2::<2, tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyableAny, i32, bool, i32, 80>);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleNodeMatcherNode as template_utils::Get<*const Matcher<*mut Node>, 2, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, 0>: get(__t: Self) -> *const Matcher<*mut Node> = get_copy_2::<Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, 2, 48>);
+rt::forward!(*const TupleNodeMatcherNode as template_utils::Get<*const Matcher<*mut Node>, 2, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, 0>: get(__t: Self) -> *const Matcher<*mut Node> = get_copy_2::<2, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, 48>);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleStringEndsWithMatcher as template_utils::Get<*const PolymorphicMatcher<HasSubstrMatcher>, 2, PolymorphicMatcher<EndsWithMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, 0>: get(__t: Self) -> *const PolymorphicMatcher<HasSubstrMatcher> = get_copy_2::<PolymorphicMatcher<EndsWithMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, 2, 48>);
+rt::forward!(*const TupleStringEndsWithMatcher as template_utils::Get<*const PolymorphicMatcher<HasSubstrMatcher>, 2, PolymorphicMatcher<EndsWithMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, 0>: get(__t: Self) -> *const PolymorphicMatcher<HasSubstrMatcher> = get_copy_2::<2, PolymorphicMatcher<EndsWithMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, 48>);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleSimd128AggregateOfImpl as template_utils::Get<*const ArbitraryImplBool, 3, AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, 0>: get(__t: Self) -> *const ArbitraryImplBool = get_copy_2::<AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, ArbitraryImplBool, 3, 232>);
+rt::forward!(*const TupleSimd128AggregateOfImpl as template_utils::Get<*const ArbitraryImplBool, 3, AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, 0>: get(__t: Self) -> *const ArbitraryImplBool = get_copy_2::<3, AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, ArbitraryImplBool, 232>);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, const N: usize> template_utils::Get<*const T, 3, ArbitraryImpl<i32>, ArbitraryImpl<i32>, U, T, N>
     for *const tuple_4<ArbitraryImpl<i32>, ArbitraryImpl<i32>, U, T>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *const T { get_copy_2::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, U, T, T, 3, N>(__t) }
+    unsafe fn get(__t: Self) -> *const T { get_copy_2::<3, ArbitraryImpl<i32>, ArbitraryImpl<i32>, U, T, T, N>(__t) }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, const N: usize> template_utils::Get<*const T, 3, ElementOfImpl<U>, V, W, T, N>
     for *const tuple_4<ElementOfImpl<U>, V, W, T>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *const T { get_copy_2::<ElementOfImpl<U>, V, W, T, T, 3, N>(__t) }
+    unsafe fn get(__t: Self) -> *const T { get_copy_2::<3, ElementOfImpl<U>, V, W, T, T, N>(__t) }
 }
 
 #[cfg(feature = "unittests")]
@@ -21603,20 +21721,27 @@ impl<T: Copy, U: Copy, V: Copy, const N: usize> template_utils::Get<*const T, 3,
     for *const tuple_4<ElementOfImplWasmOpcode, U, V, T>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *const T { get_copy_2::<ElementOfImplWasmOpcode, U, V, T, T, 3, N>(__t) }
+    unsafe fn get(__t: Self) -> *const T { get_copy_2::<3, ElementOfImplWasmOpcode, U, V, T, T, N>(__t) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleCopyableAnyTupleCopyableAny as template_utils::Get<*const bool, 3, tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyableAny, i32, bool, 0>: get(__t: Self) -> *const bool = get_copy_2::<tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyableAny, i32, bool, bool, 3, 84>);
+rt::forward!(*const TupleCopyableAnyTupleCopyableAny as template_utils::Get<*const bool, 3, tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyableAny, i32, bool, 0>: get(__t: Self) -> *const bool = get_copy_2::<3, tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyableAny, i32, bool, bool, 84>);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleNodeMatcherNode as template_utils::Get<*const Matcher<*mut Node>, 3, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, 0>: get(__t: Self) -> *const Matcher<*mut Node> = get_copy_2::<Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, 3, 72>);
+rt::forward!(*const TupleNodeMatcherNode as template_utils::Get<*const Matcher<*mut Node>, 3, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, 0>: get(__t: Self) -> *const Matcher<*mut Node> = get_copy_2::<3, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, Matcher<*mut Node>, 72>);
 #[cfg(feature = "unittests")]
-rt::forward!(*const TupleStringEndsWithMatcher as template_utils::Get<*const PolymorphicMatcher<HasSubstrMatcher>, 3, PolymorphicMatcher<EndsWithMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, 0>: get(__t: Self) -> *const PolymorphicMatcher<HasSubstrMatcher> = get_copy_2::<PolymorphicMatcher<EndsWithMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, 3, 72>);
+rt::forward!(*const TupleStringEndsWithMatcher as template_utils::Get<*const PolymorphicMatcher<HasSubstrMatcher>, 3, PolymorphicMatcher<EndsWithMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, 0>: get(__t: Self) -> *const PolymorphicMatcher<HasSubstrMatcher> = get_copy_2::<3, PolymorphicMatcher<EndsWithMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>, 72>);
+
+impl<_Tp2: Copy, _Tp0: Copy, _Tp1: Copy, _Tp3: Copy, _Tp4: Copy> GetUsize<_Tp2, 2>
+    for *const tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>
+{
+    #[inline(always)]
+    unsafe fn get(__t: Self) -> *const _Tp2 { get_copy_2_5::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>(__t) }
+}
+
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleWasmOpcodeWasmOpcodeSimd128 as registration::Get<2>: get(__t: Self) -> *const WasmOpcode = get_copy_wasm_opcode_2);
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleBoolObjectWord32 as template_utils::Get<*const V<Word32>, 3, bool, V<Object>, V<Word32>, V<Word32>, 0>: get(__t: Self) -> *const V<Word32> = get_copy_3_2::<bool, V<Object>, V<Word32>, V<Word32>>);
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleArrayType as template_utils::Get<*const SharedFlag, 3, *const ArrayType, bool, optional<u8>, SharedFlag, 0>: get(__t: Self) -> *const SharedFlag = get_copy_3_2::<*const ArrayType, bool, optional<u8>, SharedFlag>);
 
@@ -21671,6 +21796,7 @@ impl<T: Copy, const N: usize, U: Copy, const M: usize>
     }
 }
 
+#[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy> template_utils::Get<*const T, 3, Handle<U>, V, W, T, 0>
     for *const tuple_4<Handle<U>, V, W, T>
 {
@@ -21678,6 +21804,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy> template_utils::Get<*const T, 3, Handle
     unsafe fn get(__t: Self) -> *const T { get_copy_3_2::<Handle<U>, V, W, T>(__t) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleRegisterFeedbackVector as template_utils::Get<*const Handle<FeedbackVector>, 3, register_x64::Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>, 0>: get(__t: Self) -> *const Handle<FeedbackVector> = get_copy_3_2::<register_x64::Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>);
 #[cfg(feature = "v8")]
@@ -21703,8 +21830,45 @@ impl<T: Copy, U: Copy, V: Copy> template_utils::Get<*const T, 3, Input, U, V, T,
 
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleWasmOpcodeBoolSimd128 as template_utils::Get<*const bool, 3, WasmOpcode, array<Simd128, 3>, i32, bool, 0>: get(__t: Self) -> *const bool = get_copy_3_2::<WasmOpcode, array<Simd128, 3>, i32, bool>);
+
+impl<_Tp3: Copy, _Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp4: Copy, _Tp5: Copy> gmock_matchers::GetStructType<_Tp3, 3>
+    for *const tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>
+{
+    #[inline(always)]
+    unsafe fn get(__t: Self) -> *const _Tp3 { get_copy_3_4::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>(__t) }
+}
+
+impl<_Tp3: Copy, _Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp4: Copy> GetUsize<_Tp3, 3>
+    for *const tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>
+{
+    #[inline(always)]
+    unsafe fn get(__t: Self) -> *const _Tp3 { get_copy_3_tuple::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>(__t) }
+}
+
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleWasmOpcodeWasmOpcodeSimd128 as registration::Get<3>: get(__t: Self) -> *const WasmOpcode = get_copy_wasm_opcode_3);
+
+impl<_Tp4: Copy, _Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp5: Copy> gmock_matchers::GetStructType<_Tp4, 4>
+    for *const tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>
+{
+    #[inline(always)]
+    unsafe fn get(__t: Self) -> *const _Tp4 { get_copy_4_2::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>(__t) }
+}
+
+impl<_Tp4: Copy, _Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy> GetUsize<_Tp4, 4>
+    for *const tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>
+{
+    #[inline(always)]
+    unsafe fn get(__t: Self) -> *const _Tp4 { get_copy_4_tuple::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>(__t) }
+}
+
+impl<_Tp5: Copy, _Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy> gmock_matchers::GetStructType<_Tp5, 5>
+    for *const tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>
+{
+    #[inline(always)]
+    unsafe fn get(__t: Self) -> *const _Tp5 { get_copy_5::<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>(__t) }
+}
+
 #[cfg(feature = "unittests")]
 rt::forward!(*const TupleWasmOpcodeWasmOpcodeSimd128 as registration::Get_2<i32, 5>: get(__t: Self) -> *const i32 = get_copy_wasm_opcode_5);
 #[cfg(feature = "unittests")]
@@ -21717,6 +21881,7 @@ pub unsafe fn get_move_tuple<T: Copy>(__t: *mut tuple_1_2<*mut T>) -> *mut T {
     __tuple_leaf::<0, *mut T>::get_mut_2(&raw mut (*__t).__base.base)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_0_3<T: Copy, U: Copy>(__t: *mut tuple_2<*mut T, *mut U>) -> *mut T {
     __tuple_leaf::<0, *mut T>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf)
@@ -21739,7 +21904,7 @@ pub unsafe fn get_0_2<_Tp0: Copy, _Tp1: Copy, T: Copy>(__t: *mut tuple<_Tp0, _Tp
 pub unsafe fn get_ptr_0_matcher_base<T: Copy, U: Copy, V: Copy>(
     __t: *mut tuple_2_2<*const MatcherBase<T, U>, *const V>,
 ) -> *mut *const MatcherBase<T, U> {
-    __tuple_leaf::<0, *const MatcherBase<T, U>>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
@@ -21751,39 +21916,33 @@ pub unsafe fn get_0_move<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, T: Copy
 
 #[inline]
 pub unsafe fn get_formatted_string_part_move_0<T: Copy, U: Copy>(__t: *mut tuple_2_3<*const T, *mut U>) -> *const T {
-    __tuple_leaf::<0, *const T>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_0<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(__t: *mut tuple<_Tp0, _Tp1, _Tp2>) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
-pub unsafe fn get_bytecode_operand_names_operand<T: Copy, const IP: usize>(
+pub unsafe fn get_bytecode_operand_names_operand<const IP: usize, T: Copy>(
     __t: *mut TupleBytecodeOperandNamesOperandIntegralConstant<integral_constant<T>, integral_constant<T>>,
 ) -> *mut integral_constant<T> {
-    TupleLeafTrue::<IP, integral_constant<T>>::get_mut(
-        &raw mut (*__t).__base as *mut TupleLeafTrue<IP, integral_constant<T>>,
-    )
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<IP, integral_constant<T>>)
 }
 
 #[inline]
 pub unsafe fn get_bytecode_operand_names_operand_tuple<T: Copy>(
     __t: *mut TupleBytecodeOperandNamesOperand_2<integral_constant<T>>,
 ) -> *mut integral_constant<T> {
-    TupleLeafTrue::<0, integral_constant<T>>::get_mut(
-        &raw mut (*__t).__base as *mut TupleLeafTrue<0, integral_constant<T>>,
-    )
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<0, integral_constant<T>>)
 }
 
 #[inline]
-pub unsafe fn get_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple<T: Copy, const IP: usize>(
+pub unsafe fn get_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple<const IP: usize, T: Copy>(
     __t: *mut TupleBytecodeOperandNamesOperand<integral_constant<T>, integral_constant<T>, integral_constant<T>>,
 ) -> *mut integral_constant<T> {
-    TupleLeafTrue::<IP, integral_constant<T>>::get_mut(
-        &raw mut (*__t).__base as *mut TupleLeafTrue<IP, integral_constant<T>>,
-    )
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<IP, integral_constant<T>>)
 }
 
 #[cfg(feature = "v8")]
@@ -21791,7 +21950,7 @@ pub unsafe fn get_bytecode_operand_names_operand_bytecode_operand_names_operand_
 pub unsafe fn get_bytecode_operand_names_operand_bytecode_operand_names_operand<const IP: usize>(
     __t: *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual,
 ) -> *mut integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd> {
-    TupleLeafTrue::<IP, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>>::get_mut(
+    TupleLeafTrue::get_mut(
         &raw mut (*__t).__base
             as *mut TupleLeafTrue<IP, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>>,
     )
@@ -21799,8 +21958,8 @@ pub unsafe fn get_bytecode_operand_names_operand_bytecode_operand_names_operand<
 
 #[inline]
 pub unsafe fn get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple<
-    T: Copy,
     const IP: usize,
+    T: Copy,
 >(
     __t: *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperand<
         integral_constant<T>,
@@ -21811,15 +21970,13 @@ pub unsafe fn get_bytecode_operand_names_operand_bytecode_operand_names_operand_
         integral_constant<T>,
     >,
 ) -> *mut integral_constant<T> {
-    TupleLeafTrue::<IP, integral_constant<T>>::get_mut(
-        &raw mut (*__t).__base as *mut TupleLeafTrue<IP, integral_constant<T>>,
-    )
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<IP, integral_constant<T>>)
 }
 
 #[inline]
 pub unsafe fn get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2<
-    T: Copy,
     const IP: usize,
+    T: Copy,
 >(
     __t: *mut TupleBytecodeOperandNamesOperandCpOffset<
         integral_constant<T>,
@@ -21831,9 +21988,7 @@ pub unsafe fn get_bytecode_operand_names_operand_bytecode_operand_names_operand_
         integral_constant<T>,
     >,
 ) -> *mut integral_constant<T> {
-    TupleLeafTrue::<IP, integral_constant<T>>::get_mut(
-        &raw mut (*__t).__base as *mut TupleLeafTrue<IP, integral_constant<T>>,
-    )
+    TupleLeafTrue::get_mut(&raw mut (*__t).__base as *mut TupleLeafTrue<IP, integral_constant<T>>)
 }
 
 #[cfg(feature = "v8")]
@@ -21841,7 +21996,7 @@ pub unsafe fn get_bytecode_operand_names_operand_bytecode_operand_names_operand_
 pub unsafe fn get<const IP: usize>(
     __t: *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant,
 ) -> *mut integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3> {
-    TupleLeafTrue::<IP, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>>::get_mut(
+    TupleLeafTrue::get_mut(
         &raw mut (*__t).__base
             as *mut TupleLeafTrue<IP, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>>,
     )
@@ -21854,7 +22009,7 @@ pub unsafe fn get_bytecode_operand_names_operand_bytecode_operand_names_operand_
 >(
     __t: *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant,
 ) -> *mut integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked> {
-    TupleLeafTrue::<IP, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>>::get_mut(
+    TupleLeafTrue::get_mut(
         &raw mut (*__t).__base
             as *mut TupleLeafTrue<IP, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>>,
     )
@@ -21865,76 +22020,73 @@ pub unsafe fn get_bytecode_operand_names_operand_bytecode_operand_names_operand_
 pub unsafe fn get_source_location_0<T: Copy>(
     __t: *mut TupleUniquePtr<unique_ptr<T, default_delete<T>>>,
 ) -> *mut unique_ptr<T, default_delete<T>> {
-    __tuple_leaf::<0, unique_ptr<T, default_delete<T>>>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_local_0<T: Copy>(__t: *mut TupleIsolateLocal<Local<T>>) -> *mut *mut Isolate {
-    __tuple_leaf::<0, *mut Isolate>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_ptr_tuple<T: Copy>(__t: *mut tuple_1_2<*mut T>) -> *mut *mut T {
-    __tuple_leaf::<0, *mut T>::get_mut(&raw mut (*__t).__base.base)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
 }
 
 #[inline]
 pub unsafe fn get_i8<const N: usize>(
     __t: *mut TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>,
 ) -> *mut FormattedStringPartI8<[i8; N]> {
-    __tuple_leaf::<0, FormattedStringPartI8<[i8; N]>>::get_mut(&raw mut (*__t).__base.base)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
 }
 
 #[inline]
 pub unsafe fn get_formatted_string_part_tuple<T: Copy>(
     __t: *mut TupleFormattedStringPart<FormattedStringPart<T>>,
 ) -> *mut FormattedStringPart<T> {
-    __tuple_leaf::<0, FormattedStringPart<T>>::get_mut(&raw mut (*__t).__base.base)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
 }
 
 #[inline]
-pub unsafe fn get_tuple(__t: *mut tuple_1_5) -> *mut u32 {
-    __tuple_leaf::<0, u32>::get_mut(&raw mut (*__t).__base.base)
-}
+pub unsafe fn get_tuple(__t: *mut tuple_1_5) -> *mut u32 { __tuple_leaf::get_mut(&raw mut (*__t).__base.base) }
 
 #[inline]
 pub unsafe fn get_0_4<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *mut tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_0_6<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy>(
     __t: *mut tuple_7<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5, _Tp6>,
 ) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[inline]
 pub unsafe fn get_0_tuple<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
     __t: *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_ptr_0_ptr<T: Copy, U: Copy>(__t: *mut tuple_2<*mut T, *mut U>) -> *mut *mut T {
-    __tuple_leaf::<0, *mut T>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn get_v<T: Copy>(__t: *mut TupleV<V<T>>) -> *mut V<T> {
-    __tuple_leaf::<0, V<T>>::get_mut(&raw mut (*__t).__base.base)
-}
+pub unsafe fn get_v<T: Copy>(__t: *mut TupleV<V<T>>) -> *mut V<T> { __tuple_leaf::get_mut(&raw mut (*__t).__base.base) }
 
 #[inline]
 pub unsafe fn get_0_5<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy>(
     __t: *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>,
 ) -> *mut _Tp0 {
-    __tuple_leaf::<0, _Tp0>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
 #[cfg(feature = "v8")]
@@ -21945,6 +22097,7 @@ pub unsafe fn get_move_0_move<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __tuple_leaf::<0, *mut *mut MaglevAssembler>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_register_move_0<T: Copy, U: Copy, V: Copy, W: Copy>(
@@ -21962,6 +22115,7 @@ pub unsafe fn get_register_move_0<T: Copy, U: Copy, V: Copy, W: Copy>(
     __tuple_leaf::<0, *mut *mut MaglevAssembler>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_move_0_register<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
@@ -21970,6 +22124,7 @@ pub unsafe fn get_move_0_register<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __tuple_leaf::<0, *mut *mut MaglevAssembler>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_register_0<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
@@ -21984,9 +22139,10 @@ pub unsafe fn get_register_0<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
         _Tp7,
     >,
 ) -> *mut *mut MaglevAssembler {
-    __tuple_leaf::<0, *mut MaglevAssembler>::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_1_3<T: Copy, U: Copy>(__t: *mut tuple_2<*mut T, *mut U>) -> *mut U {
     __tuple_leaf::<1, *mut U>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf_)
@@ -22009,7 +22165,7 @@ pub unsafe fn get_1_2<_Tp0: Copy, _Tp1: Copy, T: Copy>(__t: *mut tuple<_Tp0, _Tp
 pub unsafe fn get_matcher_interface<T: Copy, U: Copy, V: Copy>(
     __t: *mut tuple_2_2<*const MatcherBase<T, U>, *const MatcherInterface<V>>,
 ) -> *mut *const MatcherInterface<V> {
-    __tuple_leaf::<1, *const MatcherInterface<V>>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
@@ -22029,51 +22185,52 @@ pub unsafe fn get_formatted_string_part_move_1<T: Copy, U: Copy>(__t: *mut tuple
 pub unsafe fn get_source_location_1<T: Copy>(
     __t: *mut TupleUniquePtr<unique_ptr<T, default_delete<T>>>,
 ) -> *const SourceLocation {
-    __tuple_leaf::<1, *const SourceLocation>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_1<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(__t: *mut tuple<_Tp0, _Tp1, _Tp2>) -> *mut _Tp1 {
-    __tuple_leaf::<1, _Tp1>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_local_1<T: Copy>(__t: *mut TupleIsolateLocal<Local<T>>) -> *mut Local<T> {
-    __tuple_leaf::<1, Local<T>>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_1_4<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *mut tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *mut _Tp1 {
-    __tuple_leaf::<1, _Tp1>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_1_6<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy>(
     __t: *mut tuple_7<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5, _Tp6>,
 ) -> *mut _Tp1 {
-    __tuple_leaf::<1, _Tp1>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_1_tuple<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
     __t: *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *mut _Tp1 {
-    __tuple_leaf::<1, _Tp1>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_ptr_1<T: Copy, U: Copy>(__t: *mut tuple_2<*mut T, *mut U>) -> *mut *mut U {
-    __tuple_leaf::<1, *mut U>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
 pub unsafe fn get_1_5<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy>(
     __t: *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>,
 ) -> *mut _Tp1 {
-    __tuple_leaf::<1, _Tp1>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[cfg(feature = "v8")]
@@ -22084,6 +22241,7 @@ pub unsafe fn get_move_1_move<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __tuple_leaf::<1, *mut T>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_register_move_1<T: Copy, U: Copy, V: Copy, W: Copy>(
@@ -22101,6 +22259,7 @@ pub unsafe fn get_register_move_1<T: Copy, U: Copy, V: Copy, W: Copy>(
     __tuple_leaf::<1, *mut register_x64::Register>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_move_1_register<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
@@ -22109,6 +22268,7 @@ pub unsafe fn get_move_1_register<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __tuple_leaf::<1, *mut T>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_register_1<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
@@ -22123,7 +22283,7 @@ pub unsafe fn get_register_1<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
         _Tp7,
     >,
 ) -> *mut register_x64::Register {
-    __tuple_leaf::<1, register_x64::Register>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
 }
 
 #[inline]
@@ -22149,33 +22309,33 @@ pub unsafe fn get_2_move<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, T: Copy
 pub unsafe fn get_2_3<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *mut tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *mut _Tp2 {
-    __tuple_leaf::<2, _Tp2>::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
 }
 
 #[inline]
 pub unsafe fn get_2_5<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy>(
     __t: *mut tuple_7<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5, _Tp6>,
 ) -> *mut _Tp2 {
-    __tuple_leaf::<2, _Tp2>::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
 }
 
 #[inline]
 pub unsafe fn get_2_tuple<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
     __t: *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *mut _Tp2 {
-    __tuple_leaf::<2, _Tp2>::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
 }
 
 #[inline]
 pub unsafe fn get_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy>(__t: *mut tuple<_Tp0, _Tp1, _Tp2>) -> *mut _Tp2 {
-    __tuple_leaf::<2, _Tp2>::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
 }
 
 #[inline]
 pub unsafe fn get_2_4<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy>(
     __t: *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>,
 ) -> *mut _Tp2 {
-    __tuple_leaf::<2, _Tp2>::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
 }
 
 #[cfg(feature = "v8")]
@@ -22186,6 +22346,7 @@ pub unsafe fn get_move_2_move<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __tuple_leaf::<2, *mut U>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf__)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_register_move_2<T: Copy, U: Copy, V: Copy, W: Copy>(
@@ -22203,6 +22364,7 @@ pub unsafe fn get_register_move_2<T: Copy, U: Copy, V: Copy, W: Copy>(
     __tuple_leaf::<2, *mut register_x64::Register>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf__)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_move_2_register<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
@@ -22213,12 +22375,13 @@ pub unsafe fn get_move_2_register<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn get_register_snapshot<T: Copy, const IP: usize, const N: usize>(
+pub unsafe fn get_register_snapshot<const IP: usize, T: Copy, const N: usize>(
     __t: *mut TupleMaglevAssemblerMoveRegisterRegister_2,
 ) -> *mut T {
     __tuple_leaf::<IP, *mut T>::get_mut_2((&raw mut (*__t).__base as *mut u8).add(N) as *mut __tuple_leaf<IP, *mut T>)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_register_2<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
@@ -22233,7 +22396,7 @@ pub unsafe fn get_register_2<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
         _Tp7,
     >,
 ) -> *mut register_x64::Register {
-    __tuple_leaf::<2, register_x64::Register>::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
 }
 
 #[inline]
@@ -22254,28 +22417,28 @@ pub unsafe fn get_3_move<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, T: Copy
 pub unsafe fn get_3<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *mut tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *mut _Tp3 {
-    __tuple_leaf::<3, _Tp3>::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
 }
 
 #[inline]
 pub unsafe fn get_3_3<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy>(
     __t: *mut tuple_7<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5, _Tp6>,
 ) -> *mut _Tp3 {
-    __tuple_leaf::<3, _Tp3>::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
 }
 
 #[inline]
 pub unsafe fn get_3_tuple<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy>(
     __t: *mut tuple_4<_Tp0, _Tp1, _Tp2, _Tp3>,
 ) -> *mut _Tp3 {
-    __tuple_leaf::<3, _Tp3>::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
 }
 
 #[inline]
 pub unsafe fn get_3_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy>(
     __t: *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>,
 ) -> *mut _Tp3 {
-    __tuple_leaf::<3, _Tp3>::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
 }
 
 #[cfg(feature = "v8")]
@@ -22286,6 +22449,7 @@ pub unsafe fn get_move_3_move<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __tuple_leaf::<3, *mut V>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf___)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_register_move_3<T: Copy, U: Copy, V: Copy, W: Copy>(
@@ -22303,6 +22467,7 @@ pub unsafe fn get_register_move_3<T: Copy, U: Copy, V: Copy, W: Copy>(
     __tuple_leaf::<3, *mut T>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf___)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_move_3_register<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
@@ -22311,6 +22476,7 @@ pub unsafe fn get_move_3_register<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __tuple_leaf::<3, *mut V>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf___)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_register_3<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
@@ -22325,7 +22491,7 @@ pub unsafe fn get_register_3<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
         _Tp7,
     >,
 ) -> *mut _Tp3 {
-    __tuple_leaf::<3, _Tp3>::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
 }
 
 #[inline]
@@ -22339,21 +22505,21 @@ pub unsafe fn get_4_2<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, T: Copy>(
 pub unsafe fn get_4<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy>(
     __t: *mut tuple_5<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4>,
 ) -> *mut _Tp4 {
-    __tuple_leaf::<4, _Tp4>::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
 }
 
 #[inline]
 pub unsafe fn get_4_3<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy>(
     __t: *mut tuple_7<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5, _Tp6>,
 ) -> *mut _Tp4 {
-    __tuple_leaf::<4, _Tp4>::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
 }
 
 #[inline]
 pub unsafe fn get_4_tuple_move<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy>(
     __t: *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>,
 ) -> *mut _Tp4 {
-    __tuple_leaf::<4, _Tp4>::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
 }
 
 #[cfg(feature = "v8")]
@@ -22364,6 +22530,7 @@ pub unsafe fn get_move_4_move<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __tuple_leaf::<4, *mut W>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf____)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_register_move_4<T: Copy, U: Copy, V: Copy, W: Copy>(
@@ -22381,6 +22548,7 @@ pub unsafe fn get_register_move_4<T: Copy, U: Copy, V: Copy, W: Copy>(
     __tuple_leaf::<4, *mut U>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf____)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_move_4_register<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
@@ -22389,6 +22557,7 @@ pub unsafe fn get_move_4_register<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __tuple_leaf::<4, *mut register_x64::Register>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf____)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_register_4<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
@@ -22403,21 +22572,21 @@ pub unsafe fn get_register_4<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
         _Tp7,
     >,
 ) -> *mut _Tp4 {
-    __tuple_leaf::<4, _Tp4>::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
 }
 
 #[inline]
 pub unsafe fn get_5<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy>(
     __t: *mut tuple_7<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5, _Tp6>,
 ) -> *mut _Tp5 {
-    __tuple_leaf::<5, _Tp5>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_____)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_____)
 }
 
 #[inline]
 pub unsafe fn get_5_tuple_move<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy>(
     __t: *mut tuple_6<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5>,
 ) -> *mut _Tp5 {
-    __tuple_leaf::<5, _Tp5>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_____)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_____)
 }
 
 #[cfg(feature = "v8")]
@@ -22428,6 +22597,7 @@ pub unsafe fn get_move_5_move<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __tuple_leaf::<5, *mut X>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf_____)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_register_move_5<T: Copy, U: Copy, V: Copy, W: Copy>(
@@ -22445,6 +22615,7 @@ pub unsafe fn get_register_move_5<T: Copy, U: Copy, V: Copy, W: Copy>(
     __tuple_leaf::<5, *mut V>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf_____)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_move_5_register<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
@@ -22453,6 +22624,7 @@ pub unsafe fn get_move_5_register<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __tuple_leaf::<5, *mut W>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf_____)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_register_5<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
@@ -22467,16 +22639,17 @@ pub unsafe fn get_register_5<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
         _Tp7,
     >,
 ) -> *mut _Tp5 {
-    __tuple_leaf::<5, _Tp5>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_____)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_____)
 }
 
 #[inline]
 pub unsafe fn get_6<_Tp0: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp6: Copy>(
     __t: *mut tuple_7<_Tp0, _Tp1, _Tp2, _Tp3, _Tp4, _Tp5, _Tp6>,
 ) -> *mut _Tp6 {
-    __tuple_leaf::<6, _Tp6>::get_mut(&raw mut (*__t).__base.base___tuple_leaf______)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf______)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_register_move_6<T: Copy, U: Copy, V: Copy, W: Copy>(
@@ -22494,6 +22667,7 @@ pub unsafe fn get_register_move_6<T: Copy, U: Copy, V: Copy, W: Copy>(
     __tuple_leaf::<6, *mut ZoneLabelRef>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf______)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_move_6<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
@@ -22502,6 +22676,7 @@ pub unsafe fn get_move_6<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __tuple_leaf::<6, *mut X>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf______)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_register_6<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
@@ -22516,9 +22691,10 @@ pub unsafe fn get_register_6<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
         _Tp7,
     >,
 ) -> *mut ZoneLabelRef {
-    __tuple_leaf::<6, ZoneLabelRef>::get_mut(&raw mut (*__t).__base.base___tuple_leaf______)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf______)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_register_move_7<T: Copy, U: Copy, V: Copy, W: Copy>(
@@ -22536,6 +22712,7 @@ pub unsafe fn get_register_move_7<T: Copy, U: Copy, V: Copy, W: Copy>(
     __tuple_leaf::<7, *mut W>::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf_______)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn get_register_7<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
@@ -22550,22 +22727,24 @@ pub unsafe fn get_register_7<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
         _Tp7,
     >,
 ) -> *mut _Tp7 {
-    __tuple_leaf::<7, _Tp7>::get_mut(&raw mut (*__t).__base.base___tuple_leaf_______)
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_______)
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleOperation as gmock_internal_utils::Get<*mut Operation, Operation>: get(__t: Self) -> *mut Operation = get_operation);
+rt::forward!(*mut TupleOperation as gmock_internal_utils::Get<Operation>: get(__t: Self) -> *mut Operation = get_operation);
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleBool as gmock_internal_utils::Get<*mut bool, bool>: get(__t: Self) -> *mut bool = get_bool);
+rt::forward!(*mut TupleBool as gmock_internal_utils::Get<bool>: get(__t: Self) -> *mut bool = get_bool);
 
 #[cfg(feature = "testing")]
-impl<T: Copy, U: Copy, V: Copy> GetWithT<MatcherBase<T, U>, 0> for *mut tuple_2_2<*const MatcherBase<T, U>, *const V> {
+impl<T: Copy, U: Copy, V: Copy> GetWithValue<MatcherBase<T, U>, 0>
+    for *mut tuple_2_2<*const MatcherBase<T, U>, *const V>
+{
     #[inline(always)]
     unsafe fn get(__t: Self) -> *mut *const MatcherBase<T, U> { get_ptr_0_matcher_base::<T, U, V>(__t) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut crate::test_::unittests::copies::lib::tuple::TupleF64 as gmock_internal_utils::Get<*mut f64, f64>: get(__t: Self) -> *mut f64 = get_f64);
+rt::forward!(*mut crate::test_::unittests::copies::lib::tuple::TupleF64 as gmock_internal_utils::Get<f64>: get(__t: Self) -> *mut f64 = get_f64);
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleI32DeoptimizeReason as Get<i32, DeoptimizeReason>: get(__t: Self) -> *mut i32 = get_i32_0);
 
@@ -22575,7 +22754,7 @@ impl<T: Copy, const IP: usize>
     for *mut TupleBytecodeOperandNamesOperandIntegralConstant<integral_constant<T>, integral_constant<T>>
 {
     #[inline(always)]
-    unsafe fn get(__t: Self) -> *mut integral_constant<T> { get_bytecode_operand_names_operand::<T, IP>(__t) }
+    unsafe fn get(__t: Self) -> *mut integral_constant<T> { get_bytecode_operand_names_operand::<IP, T>(__t) }
 }
 
 #[cfg(feature = "v8")]
@@ -22591,21 +22770,21 @@ impl<T: Copy, const IP: usize>
 {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *mut integral_constant<T> {
-        get_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<T, IP>(__t)
+        get_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<IP, T>(__t)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut tuple_1_4 as gmock_internal_utils::Get<*mut usize, usize>: get(__t: Self) -> *mut usize = get_usize);
+rt::forward!(*mut tuple_1_4 as gmock_internal_utils::Get<usize>: get(__t: Self) -> *mut usize = get_usize);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> gmock_internal_utils::Get<*mut *mut T, *mut T> for *mut tuple_1_2<*mut T> {
+impl<T: Copy> gmock_internal_utils::Get<*mut T> for *mut tuple_1_2<*mut T> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *mut *mut T { get_ptr_tuple::<T>(__t) }
 }
 
 #[cfg(feature = "v8")]
-impl<const N: usize> gmock_internal_utils::Get<*mut FormattedStringPartI8<[i8; N]>, FormattedStringPartI8<[i8; N]>>
+impl<const N: usize> gmock_internal_utils::Get<FormattedStringPartI8<[i8; N]>>
     for *mut TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>
 {
     #[inline(always)]
@@ -22613,7 +22792,7 @@ impl<const N: usize> gmock_internal_utils::Get<*mut FormattedStringPartI8<[i8; N
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> gmock_internal_utils::Get<*mut FormattedStringPart<T>, FormattedStringPart<T>>
+impl<T: Copy> gmock_internal_utils::Get<FormattedStringPart<T>>
     for *mut TupleFormattedStringPart<FormattedStringPart<T>>
 {
     #[inline(always)]
@@ -22621,10 +22800,10 @@ impl<T: Copy> gmock_internal_utils::Get<*mut FormattedStringPart<T>, FormattedSt
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleDeoptimizeReason as gmock_internal_utils::Get<*mut DeoptimizeReason, DeoptimizeReason>: get(__t: Self) -> *mut DeoptimizeReason = get_deoptimize_reason);
+rt::forward!(*mut TupleDeoptimizeReason as gmock_internal_utils::Get<DeoptimizeReason>: get(__t: Self) -> *mut DeoptimizeReason = get_deoptimize_reason);
 
 #[cfg(feature = "v8")]
-impl gmock_internal_utils::Get<*mut u32, u32> for *mut tuple_1_5 {
+impl gmock_internal_utils::Get<u32> for *mut tuple_1_5 {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *mut u32 { get_tuple(__t) }
 }
@@ -22632,7 +22811,8 @@ impl gmock_internal_utils::Get<*mut u32, u32> for *mut tuple_1_5 {
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleFloat64 as Get<Float64, DeoptimizeReason>: get(__t: Self) -> *mut Float64 = get_float64_0);
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleObjectConversion as gmock_internal_utils::Get<*mut ObjectConversion, ObjectConversion>: get(__t: Self) -> *mut ObjectConversion = get_object_conversion);
+rt::forward!(*mut TupleObjectConversion as gmock_internal_utils::Get<ObjectConversion>: get(__t: Self) -> *mut ObjectConversion = get_object_conversion);
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*mut crate::src::copies::lib::tuple::TupleRegisterZoneLabelRef as GetRegister<register_x64::Register, ZoneLabelRef>: get(__t: Self) -> *mut register_x64::Register = crate::src::copies::lib::tuple::get_register_0);
 #[cfg(feature = "v8")]
@@ -22640,10 +22820,10 @@ rt::forward!(*mut TupleHeapObjectRef as Get<HeapObjectRef, DeoptimizeReason>: ge
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleInternalizedStringRef as Get<InternalizedStringRef, DeoptimizeReason>: get(__t: Self) -> *mut InternalizedStringRef = get_internalized_string_ref_0);
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleNameRef as gmock_internal_utils::Get<*mut NameRef, NameRef>: get(__t: Self) -> *mut NameRef = get_name_ref);
+rt::forward!(*mut TupleNameRef as gmock_internal_utils::Get<NameRef>: get(__t: Self) -> *mut NameRef = get_name_ref);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> gmock_internal_utils::Get<*mut V<T>, V<T>> for *mut TupleV<V<T>> {
+impl<T: Copy> gmock_internal_utils::Get<V<T>> for *mut TupleV<V<T>> {
     #[inline(always)]
     unsafe fn get(__t: Self) -> *mut V<T> { get_v::<T>(__t) }
 }
@@ -22651,28 +22831,28 @@ impl<T: Copy> gmock_internal_utils::Get<*mut V<T>, V<T>> for *mut TupleV<V<T>> {
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleVV<V<Word32>> as GetRegister<V<Word32>, V<Word32>>: get(__t: Self) -> *mut V<Word32> = get_word32_0);
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleLiteralFlag as gmock_internal_utils::Get<*mut LiteralFlag, LiteralFlag>: get(__t: Self) -> *mut LiteralFlag = get_literal_flag);
+rt::forward!(*mut TupleLiteralFlag as gmock_internal_utils::Get<LiteralFlag>: get(__t: Self) -> *mut LiteralFlag = get_literal_flag);
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleAssertConditionAbortReason as Get<AssertCondition, AbortReason>: get(__t: Self) -> *mut AssertCondition = get_assert_condition_0_abort_reason);
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleAssertConditionDeoptimizeReason as Get<AssertCondition, DeoptimizeReason>: get(__t: Self) -> *mut AssertCondition = get_assert_condition_0_deoptimize_reason);
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleCheckType as gmock_internal_utils::Get<*mut CheckType, CheckType>: get(__t: Self) -> *mut CheckType = get_check_type);
+rt::forward!(*mut TupleCheckType as gmock_internal_utils::Get<CheckType>: get(__t: Self) -> *mut CheckType = get_check_type);
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleIeee754Function_2 as gmock_internal_utils::Get<*mut Float64Ieee754BinaryIeee754Function, Float64Ieee754BinaryIeee754Function>: get(__t: Self) -> *mut Float64Ieee754BinaryIeee754Function = get_ieee754_function);
+rt::forward!(*mut TupleIeee754Function as gmock_internal_utils::Get<Float64Ieee754BinaryIeee754Function>: get(__t: Self) -> *mut Float64Ieee754BinaryIeee754Function = get_ieee754_function);
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleIeee754Function as gmock_internal_utils::Get<*mut Float64Ieee754UnaryIeee754Function, Float64Ieee754UnaryIeee754Function>: get(__t: Self) -> *mut Float64Ieee754UnaryIeee754Function = get_ieee754_function_2);
+rt::forward!(*mut TupleIeee754Function_2 as gmock_internal_utils::Get<Float64Ieee754UnaryIeee754Function>: get(__t: Self) -> *mut Float64Ieee754UnaryIeee754Function = get_ieee754_function_2);
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleFloat64RoundKind as gmock_internal_utils::Get<*mut Float64RoundKind, Float64RoundKind>: get(__t: Self) -> *mut Float64RoundKind = get_float64_round_kind);
+rt::forward!(*mut TupleFloat64RoundKind as gmock_internal_utils::Get<Float64RoundKind>: get(__t: Self) -> *mut Float64RoundKind = get_float64_round_kind);
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleNumberConversionMode as gmock_internal_utils::Get<*mut NumberConversionMode, NumberConversionMode>: get(__t: Self) -> *mut NumberConversionMode = get_number_conversion_mode);
+rt::forward!(*mut TupleNumberConversionMode as gmock_internal_utils::Get<NumberConversionMode>: get(__t: Self) -> *mut NumberConversionMode = get_number_conversion_mode);
 #[cfg(feature = "v8")]
-rt::forward!(*mut TupleStringEqualInputMode as gmock_internal_utils::Get<*mut StringEqualInputMode, StringEqualInputMode>: get(__t: Self) -> *mut StringEqualInputMode = get_string_equal_input_mode);
+rt::forward!(*mut TupleStringEqualInputMode as gmock_internal_utils::Get<StringEqualInputMode>: get(__t: Self) -> *mut StringEqualInputMode = get_string_equal_input_mode);
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleZoneLabelRef as GetRegister<ZoneLabelRef, *mut maglev_ir::Node>: get(__t: Self) -> *mut ZoneLabelRef = get_zone_label_ref_0);
 
 #[cfg(feature = "unittests")]
-impl<V: Copy, T: Copy, U: Copy> GetWithT<MatcherInterface<V>, 1>
+impl<V: Copy, T: Copy, U: Copy> GetWithValue<MatcherInterface<V>, 1>
     for *mut tuple_2_2<*const MatcherBase<T, U>, *const MatcherInterface<V>>
 {
     #[inline(always)]
@@ -22683,6 +22863,7 @@ impl<V: Copy, T: Copy, U: Copy> GetWithT<MatcherInterface<V>, 1>
 rt::forward!(*mut TupleI32DeoptimizeReason as Get_2<DeoptimizeReason, i32>: get(__t: Self) -> *mut DeoptimizeReason = get_i32_1);
 #[cfg(feature = "v8")]
 rt::forward!(*mut TupleFloat64 as Get_2<DeoptimizeReason, Float64>: get(__t: Self) -> *mut DeoptimizeReason = get_float64_1);
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*mut crate::src::copies::lib::tuple::TupleRegisterZoneLabelRef as GetRegister_2<ZoneLabelRef, register_x64::Register>: get(__t: Self) -> *mut ZoneLabelRef = crate::src::copies::lib::tuple::get_register_1);
 #[cfg(feature = "v8")]
@@ -22721,32 +22902,37 @@ where
     <*const TupleValueNode as maglev_ir::Get<_T1, N, *mut ValueNode, i32>>::get(__tup)
 }
 
-pub trait NewWithT<T>: Sized {
+pub trait NewWithFn<T>: Sized {
     unsafe fn new(__t: T) -> Self;
 }
 
 // tie
 
 #[inline]
-pub unsafe fn tie_8<T: Copy, U: Copy, V: Copy, W: Copy>(__t: T, __t_2: U, __t_3: V, __t_4: W) -> tuple_4<T, U, V, W> {
-    tuple_4::<T, U, V, W>::with_4_t(__t, __t_2, __t_3, __t_4)
+pub unsafe fn tie_with_4_args<T: Copy, U: Copy, V: Copy, W: Copy>(
+    __t: T,
+    __t_2: U,
+    __t_3: V,
+    __t_4: W,
+) -> tuple_4<T, U, V, W> {
+    tuple_4::with_4_values(__t, __t_2, __t_3, __t_4)
 }
 
 #[inline]
-pub unsafe fn tie_3<T: Copy, U: Copy, V: Copy>(__t: T, __t_2: U, __t_3: V) -> tuple<T, U, V> {
-    tuple::<T, U, V>::with_3_t(__t, __t_2, __t_3)
+pub unsafe fn tie_with_3_args<T: Copy, U: Copy, V: Copy>(__t: T, __t_2: U, __t_3: V) -> tuple<T, U, V> {
+    tuple::with_3_values(__t, __t_2, __t_3)
 }
 
 #[inline]
-pub unsafe fn tie<T: Copy, U: Copy, V: Copy>(__t: T, __t_2: U) -> V
+pub unsafe fn tie_with_2_args<T: Copy, U: Copy, V: Copy>(__t: T, __t_2: U) -> V
 where
-    V: gmock_matchers::NewWithT<T, U>,
+    V: gmock_matchers::NewWith2Values<T, U>,
 {
-    <V as gmock_matchers::NewWithT<T, U>>::new(__t, __t_2)
+    <V as gmock_matchers::NewWith2Values<T, U>>::new(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn tie_6<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+pub unsafe fn tie_with_9_args<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
     __t: T,
     __t_2: T,
     __t_3: T,
@@ -22757,11 +22943,11 @@ pub unsafe fn tie_6<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
     __t_8: X,
     __t_9: Y,
 ) -> tuple_9<T, T, U, V, W, X, Y> {
-    tuple_9::with_t(__t, __t_2, __t_3, __t_4, __t_5, __t_6, __t_7, __t_8, __t_9)
+    tuple_9::with_value(__t, __t_2, __t_3, __t_4, __t_5, __t_6, __t_7, __t_8, __t_9)
 }
 
 #[inline]
-pub unsafe fn tie_4<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
+pub unsafe fn tie_with_12_args<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __t: T,
     __t_2: T,
     __t_3: T,
@@ -22779,26 +22965,26 @@ pub unsafe fn tie_4<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
 }
 
 #[inline]
-pub unsafe fn tie_2<T: Copy, U: Copy>(__t: T) -> U
+pub unsafe fn tie_with_arg<T: Copy, U: Copy>(__t: T) -> U
 where
-    U: NewWithT<T>,
+    U: NewWithFn<T>,
 {
-    <U as NewWithT<T>>::new(__t)
+    <U as NewWithFn<T>>::new(__t)
 }
 
 #[inline]
-pub unsafe fn tie_7<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
+pub unsafe fn tie_with_5_args<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __t: T,
     __t_2: U,
     __t_3: V,
     __t_4: W,
     __t_5: X,
 ) -> tuple_5<T, U, V, W, X> {
-    tuple_5::<T, U, V, W, X>::with_5_t(__t, __t_2, __t_3, __t_4, __t_5)
+    tuple_5::with_5_values(__t, __t_2, __t_3, __t_4, __t_5)
 }
 
 #[inline]
-pub unsafe fn tie_5<T: Copy>(
+pub unsafe fn tie_with_16_args<T: Copy>(
     __t: T,
     __t_2: T,
     __t_3: T,
@@ -22816,17 +23002,17 @@ pub unsafe fn tie_5<T: Copy>(
     __t_15: T,
     __t_16: T,
 ) -> tuple_16<T> {
-    tuple_16::with_16_t(
+    tuple_16::with_16_values(
         __t, __t_2, __t_3, __t_4, __t_5, __t_6, __t_7, __t_8, __t_9, __t_10, __t_11, __t_12, __t_13, __t_14, __t_15,
         __t_16,
     )
 }
 
-pub trait NewWithU<_Tp0>: Sized {
+pub trait NewWithElementAccess<_Tp0>: Sized {
     unsafe fn new(__u: *mut _Tp0) -> Self;
 }
 
-pub trait NewWith2U<T, U, _Up0, _Up1>: Sized {
+pub trait NewWith2Values<T, U, _Up0, _Up1>: Sized {
     unsafe fn new(__u: T, __u_2: U) -> Self;
 }
 
@@ -22837,7 +23023,7 @@ pub unsafe fn make_tuple_builtin<const N: usize>(
     __t_2: Builtin,
     __t_3: i32,
 ) -> tuple<*const i8, Builtin, i32> {
-    tuple::<*const i8, Builtin, i32>::with_3_u_builtin::<N>(__t, __t_2, __t_3)
+    tuple::with_3_values_0_builtin(__t, __t_2, __t_3)
 }
 
 #[cfg(feature = "unittests")]
@@ -22847,16 +23033,16 @@ pub unsafe fn make_tuple_i8_smi<const N: usize, const M: usize>(
     __t_2: *const [i8; M],
     __t_3: Handle<Smi>,
 ) -> tuple<*const i8, *const i8, Handle<Smi>> {
-    tuple::<*const i8, *const i8, Handle<Smi>>::with_3_u_i8::<N, M>(__t, __t_2, __t_3)
+    tuple::with_3_values_0_i8(__t, __t_2, __t_3)
 }
 
 #[inline]
 pub unsafe fn make_tuple_i8<const N: usize>(__t: *const [i8; N]) -> tuple_1<*const i8> {
-    tuple_1::<*const i8>::from_copy(__t as *const i8)
+    tuple_1::from_copy(__t as *const i8)
 }
 
 #[inline]
-pub unsafe fn make_tuple_2<T: Copy, U: Copy, V: Copy, _Tp0: Copy, _Tp1: Copy>(__t: T, __t_2: U) -> V
+pub unsafe fn make_tuple_with_2_args<_Tp0: Copy, _Tp1: Copy, T: Copy, U: Copy, V: Copy>(__t: T, __t_2: U) -> V
 where
     V: iterator::New<T, U, _Tp0, _Tp1>,
 {
@@ -22864,7 +23050,7 @@ where
 }
 
 #[inline]
-pub unsafe fn make_tuple_6<T: Copy>(
+pub unsafe fn make_tuple_with_6_args_2<T: Copy>(
     __t: T,
     __t_2: T,
     __t_3: T,
@@ -22876,34 +23062,34 @@ pub unsafe fn make_tuple_6<T: Copy>(
 }
 
 #[inline]
-pub unsafe fn make_tuple_11<T: Copy>(__t: T, __t_2: T, __t_3: T, __t_4: T) -> tuple_4<T, T, T, T> {
-    tuple_4::<T, T, T, T>::with_4_t(__t, __t_2, __t_3, __t_4)
+pub unsafe fn make_tuple_with_4_args_2<T: Copy>(__t: T, __t_2: T, __t_3: T, __t_4: T) -> tuple_4<T, T, T, T> {
+    tuple_4::with_4_values(__t, __t_2, __t_3, __t_4)
 }
 
 #[inline]
-pub unsafe fn make_tuple_12<T: Copy>(__t: T, __t_2: T, __t_3: T) -> tuple<T, T, T> {
-    tuple::<T, T, T>::with_3_t(__t, __t_2, __t_3)
+pub unsafe fn make_tuple_with_3_args_2<T: Copy>(__t: T, __t_2: T, __t_3: T) -> tuple<T, T, T> {
+    tuple::with_3_values(__t, __t_2, __t_3)
 }
 
 #[inline]
-pub unsafe fn make_tuple_4<T: Copy, U: Copy>(__t: T, __t_2: T) -> U
+pub unsafe fn make_tuple_with_2_args_3<T: Copy, U: Copy>(__t: T, __t_2: T) -> U
 where
-    U: gmock_matchers::NewWithT<T, T>,
+    U: gmock_matchers::NewWith2Values<T, T>,
 {
-    <U as gmock_matchers::NewWithT<T, T>>::new(__t, __t_2)
+    <U as gmock_matchers::NewWith2Values<T, T>>::new(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_14<T: Copy, U: Copy>(__t: T) -> U
+pub unsafe fn make_tuple_with_arg_2<T: Copy, U: Copy>(__t: T) -> U
 where
-    U: NewWithT<T>,
+    U: NewWithFn<T>,
 {
-    <U as NewWithT<T>>::new(__t)
+    <U as NewWithFn<T>>::new(__t)
 }
 
 #[inline]
-pub unsafe fn make_tuple<T: Copy, U: Copy, V: Copy>(__t: T, __t_2: U, __t_3: V) -> tuple<T, U, V> {
-    tuple::<T, U, V>::with_3_u(__t, __t_2, __t_3)
+pub unsafe fn make_tuple_with_3_args<T: Copy, U: Copy, V: Copy>(__t: T, __t_2: U, __t_3: V) -> tuple<T, U, V> {
+    tuple::with_3_values_0(__t, __t_2, __t_3)
 }
 
 #[cfg(feature = "v8")]
@@ -22913,11 +23099,11 @@ pub unsafe fn make_tuple_node<T: Copy, U: Copy>(
     __t_2: *const PersistentMap<*mut Node, U>,
     __t_3: *mut PersistentMap<*mut Node, U>,
 ) -> tuple<T, PersistentMap<*mut Node, U>, PersistentMap<*mut Node, U>> {
-    tuple::<T, PersistentMap<*mut Node, U>, PersistentMap<*mut Node, U>>::with_3_u_node(__t, __t_2, __t_3)
+    tuple::with_3_values_0_node(__t, __t_2, __t_3)
 }
 
 #[inline]
-pub unsafe fn make_tuple_5<T: Copy, U: Copy, V: Copy>(
+pub unsafe fn make_tuple_with_6_args<T: Copy, U: Copy, V: Copy>(
     __t: T,
     __t_2: T,
     __t_3: U,
@@ -22929,7 +23115,7 @@ pub unsafe fn make_tuple_5<T: Copy, U: Copy, V: Copy>(
 }
 
 #[inline]
-pub unsafe fn make_tuple_9<T: Copy, U: Copy>(
+pub unsafe fn make_tuple_with_12_args<T: Copy, U: Copy>(
     __t: T,
     __t_2: T,
     __t_3: u32,
@@ -22947,7 +23133,7 @@ pub unsafe fn make_tuple_9<T: Copy, U: Copy>(
 }
 
 #[inline]
-pub unsafe fn make_tuple_8<T: Copy, U: Copy, V: Copy, W: Copy>(
+pub unsafe fn make_tuple_with_7_args<T: Copy, U: Copy, V: Copy, W: Copy>(
     __t: T,
     __t_2: T,
     __t_3: U,
@@ -22960,7 +23146,7 @@ pub unsafe fn make_tuple_8<T: Copy, U: Copy, V: Copy, W: Copy>(
 }
 
 #[inline]
-pub unsafe fn make_tuple_7<T: Copy, U: Copy, V: Copy>(
+pub unsafe fn make_tuple_with_20_args<T: Copy, U: Copy, V: Copy>(
     __t: T,
     __t_2: T,
     __t_3: U,
@@ -22981,8 +23167,8 @@ pub unsafe fn make_tuple_7<T: Copy, U: Copy, V: Copy>(
     __t_18: u32,
     __t_19: u32,
     __t_20: V,
-) -> TupleI32_2<T, U, V> {
-    TupleI32_2::new(
+) -> TupleI32<T, U, V> {
+    TupleI32::new(
         __t, __t_2, __t_3, __t_4, __t_5, __t_6, __t_7, __t_8, __t_9, __t_10, __t_11, __t_12, __t_13, __t_14, __t_15,
         __t_16, __t_17, __t_18, __t_19, __t_20,
     )
@@ -22995,59 +23181,62 @@ pub unsafe fn make_tuple_node_ref<T: Copy, U: Copy>(
     __t_2: *mut PersistentMap<*mut Node, U>,
     __t_3: *const PersistentMap<*mut Node, U>,
 ) -> tuple<T, PersistentMap<*mut Node, U>, PersistentMap<*mut Node, U>> {
-    tuple::<T, PersistentMap<*mut Node, U>, PersistentMap<*mut Node, U>>::with_3_u_node_ref(__t, __t_2, __t_3)
+    tuple::with_3_values_0_node_ref(__t, __t_2, __t_3)
 }
 
 #[inline]
-pub unsafe fn make_tuple_13<T: Copy, U: Copy, _Tp0: Copy>(__t: T) -> U
+pub unsafe fn make_tuple_with_arg<_Tp0: Copy, T: Copy, U: Copy>(__t: T) -> U
 where
-    U: aggregate_of_impl::NewWithU<T, _Tp0>,
+    U: NewWithScopesClosure<T, _Tp0>,
 {
-    <U as aggregate_of_impl::NewWithU<T, _Tp0>>::new(__t)
+    <U as NewWithScopesClosure<T, _Tp0>>::new(__t)
 }
 
 #[inline]
-pub unsafe fn make_tuple_move<T: Copy, _Tp0: Copy>(ret: *mut T, __t: *mut _Tp0)
+pub unsafe fn make_tuple<_Tp0: Copy, T: Copy>(ret: *mut T, __t: *mut _Tp0)
 where
-    T: NewWithU<_Tp0>,
+    T: NewWithElementAccess<_Tp0>,
 {
-    *ret = <T as NewWithU<_Tp0>>::new(__t);
+    *ret = <T as NewWithElementAccess<_Tp0>>::new(__t);
 }
 
 #[inline]
-pub unsafe fn make_tuple_3<T: Copy, U: Copy, V: Copy, _Tp0: Copy, _Tp1: Copy>(ret: *mut T, __t: U, __t_2: V)
+pub unsafe fn make_tuple_with_2_args_2<_Tp0: Copy, _Tp1: Copy, T: Copy, U: Copy, V: Copy>(ret: *mut T, __t: U, __t_2: V)
 where
-    T: NewWith2U<U, V, _Tp0, _Tp1>,
+    T: NewWith2Values<U, V, _Tp0, _Tp1>,
 {
-    *ret = <T as NewWith2U<U, V, _Tp0, _Tp1>>::new(__t, __t_2);
+    *ret = <T as NewWith2Values<U, V, _Tp0, _Tp1>>::new(__t, __t_2);
 }
 
 #[inline]
-pub unsafe fn make_tuple_10<T: Copy>(__t: u16, __t_2: u16, __t_3: u16, __t_4: T) -> tuple_4<u16, u16, u16, T> {
-    tuple_4::<u16, u16, u16, T>::with_4_u(__t, __t_2, __t_3, __t_4)
+pub unsafe fn make_tuple_with_4_args<T: Copy>(__t: u16, __t_2: u16, __t_3: u16, __t_4: T) -> tuple_4<u16, u16, u16, T> {
+    tuple_4::with_4_values_0(__t, __t_2, __t_3, __t_4)
 }
 
 #[inline]
 pub unsafe fn forward_as_tuple() -> tuple_0 { rt::zeroed!(tuple_0) }
 
 #[inline]
-pub unsafe fn forward_as_tuple_9<_Tp0: Copy, T: Copy>(__t: _Tp0) -> T
+pub unsafe fn forward_as_tuple_with_arg<_Tp0: Copy, T: Copy>(__t: _Tp0) -> T
 where
-    T: NewWithT<_Tp0>,
+    T: NewWithFn<_Tp0>,
 {
-    <T as NewWithT<_Tp0>>::new(__t)
+    <T as NewWithFn<_Tp0>>::new(__t)
 }
 
 #[inline]
-pub unsafe fn forward_as_tuple_move<T: Copy, U: Copy, _Tp0: Copy>(__t: T) -> U
+pub unsafe fn forward_as_tuple_2<_Tp0: Copy, T: Copy, U: Copy>(__t: T) -> U
 where
-    U: aggregate_of_impl::NewWithU<T, _Tp0>,
+    U: NewWithScopesClosure<T, _Tp0>,
 {
-    <U as aggregate_of_impl::NewWithU<T, _Tp0>>::new(__t)
+    <U as NewWithScopesClosure<T, _Tp0>>::new(__t)
 }
 
 #[inline]
-pub unsafe fn forward_as_tuple_2<T: Copy, U: Copy, V: Copy, _Tp0: Copy, _Tp1: Copy>(__t: T, __t_2: *mut U) -> V
+pub unsafe fn forward_as_tuple_with_2_args<_Tp0: Copy, _Tp1: Copy, T: Copy, U: Copy, V: Copy>(
+    __t: T,
+    __t_2: *mut U,
+) -> V
 where
     V: NewWithU1<T, *mut U, _Tp0, _Tp1>,
 {
@@ -23055,41 +23244,45 @@ where
 }
 
 #[inline]
-pub unsafe fn forward_as_tuple_6<T: Copy, U: Copy, V: Copy, W: Copy>(
+pub unsafe fn forward_as_tuple_with_4_args<T: Copy, U: Copy, V: Copy, W: Copy>(
     __t: T,
     __t_2: U,
     __t_3: V,
     __t_4: W,
 ) -> tuple_4<T, U, V, W> {
-    tuple_4::<T, U, V, W>::with_4_u(__t, __t_2, __t_3, __t_4)
+    tuple_4::with_4_values_0(__t, __t_2, __t_3, __t_4)
 }
 
 #[inline]
-pub unsafe fn forward_as_tuple_7<T: Copy, U: Copy, V: Copy>(__t: T, __t_2: U, __t_3: *mut V) -> tuple<T, U, *mut V> {
-    tuple::<T, U, *mut V>::with_3_u(__t, __t_2, __t_3)
+pub unsafe fn forward_as_tuple_with_3_args<T: Copy, U: Copy, V: Copy>(
+    __t: T,
+    __t_2: U,
+    __t_3: *mut V,
+) -> tuple<T, U, *mut V> {
+    tuple::with_3_values_0(__t, __t_2, __t_3)
 }
 
 #[inline]
-pub unsafe fn forward_as_tuple_3<_Tp0: Copy, _Tp1: Copy, T: Copy>(__t: _Tp0, __t_2: _Tp1) -> T
+pub unsafe fn forward_as_tuple_with_2_args_2<_Tp0: Copy, _Tp1: Copy, T: Copy>(__t: _Tp0, __t_2: _Tp1) -> T
 where
-    T: gmock_matchers::NewWithT<_Tp0, _Tp1>,
+    T: gmock_matchers::NewWith2Values<_Tp0, _Tp1>,
 {
-    <T as gmock_matchers::NewWithT<_Tp0, _Tp1>>::new(__t, __t_2)
+    <T as gmock_matchers::NewWith2Values<_Tp0, _Tp1>>::new(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn forward_as_tuple_5<T: Copy, U: Copy, V: Copy, W: Copy, _Tp4: Copy>(
+pub unsafe fn forward_as_tuple_4<_Tp4: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
     __t: T,
     __t_2: U,
     __t_3: V,
     __t_4: W,
     __t_5: *mut _Tp4,
 ) -> tuple_5<T, U, V, W, *mut _Tp4> {
-    tuple_5::<T, U, V, W, *mut _Tp4>::with_5_u(__t, __t_2, __t_3, __t_4, __t_5)
+    tuple_5::with_5_values_0(__t, __t_2, __t_3, __t_4, __t_5)
 }
 
 #[inline]
-pub unsafe fn forward_as_tuple_formatted_string_part<const N: usize, T: Copy, const M: usize>(
+pub unsafe fn forward_as_tuple_usize<const N: usize, T: Copy, const M: usize>(
     __t: *const FormattedStringPartI8<[i8; N]>,
     __t_2: *const FormattedStringPart<T>,
     __t_3: *const FormattedStringPartI8<[i8; M]>,
@@ -23100,25 +23293,20 @@ pub unsafe fn forward_as_tuple_formatted_string_part<const N: usize, T: Copy, co
     *const FormattedStringPartI8<[i8; M]>,
     *const FormattedStringPart<usize>,
 > {
-    tuple_4::<
-        *const FormattedStringPartI8<[i8; N]>,
-        *const FormattedStringPart<T>,
-        *const FormattedStringPartI8<[i8; M]>,
-        *const FormattedStringPart<usize>,
-    >::with_4_t(__t, __t_2, __t_3, __t_4)
+    tuple_4::with_4_values(__t, __t_2, __t_3, __t_4)
 }
 
 #[inline]
-pub unsafe fn forward_as_tuple_8<T: Copy, U: Copy, V: Copy>(
+pub unsafe fn forward_as_tuple_with_3_args_2<T: Copy, U: Copy, V: Copy>(
     __t: *const T,
     __t_2: *const U,
     __t_3: *const V,
 ) -> tuple<*const T, *const U, *const V> {
-    tuple::<*const T, *const U, *const V>::with_3_t(__t, __t_2, __t_3)
+    tuple::with_3_values(__t, __t_2, __t_3)
 }
 
 #[inline]
-pub unsafe fn forward_as_tuple_4<T: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy>(
+pub unsafe fn forward_as_tuple_move<_Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp4: Copy, _Tp5: Copy, T: Copy>(
     __t: *mut T,
     __t_2: *mut _Tp1,
     __t_3: *mut _Tp2,
@@ -23129,9 +23317,10 @@ pub unsafe fn forward_as_tuple_4<T: Copy, _Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _T
     tuple_6::new_0(__t, __t_2, __t_3, __t_4, __t_5, __t_6)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn forward_as_tuple_register_2<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
+pub unsafe fn forward_as_tuple_3<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _Tp7: Copy>(
     __t: *mut *mut MaglevAssembler,
     __t_2: *mut register_x64::Register,
     __t_3: *mut register_x64::Register,
@@ -23153,9 +23342,10 @@ pub unsafe fn forward_as_tuple_register_2<_Tp3: Copy, _Tp4: Copy, _Tp5: Copy, _T
     tuple_8::new(__t, __t_2, __t_3, __t_4, __t_5, __t_6, __t_7, __t_8)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn forward_as_tuple_register<_Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp5: Copy, _Tp6: Copy>(
+pub unsafe fn forward_as_tuple_maglev_assembler<_Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp5: Copy, _Tp6: Copy>(
     __t: *mut *mut MaglevAssembler,
     __t_2: *mut _Tp1,
     __t_3: *mut _Tp2,
@@ -23175,217 +23365,26 @@ pub unsafe fn forward_as_tuple_register<_Tp1: Copy, _Tp2: Copy, _Tp3: Copy, _Tp5
     tuple_7::new_0(__t, __t_2, __t_3, __t_4, __t_5, __t_6, __t_7)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-rt::forward!(*mut Operation as ForwardAsTuple<tuple_1_2<*mut Operation>, *mut Operation>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut Operation> = forward_as_tuple_9::<*mut Operation, tuple_1_2<*mut Operation>>);
-
-impl<T: Copy> ForwardAsTuple<tuple_1<*const T>, *const T> for *const T {
-    #[inline(always)]
-    unsafe fn forward_as_tuple(__t: Self) -> tuple_1<*const T> {
-        forward_as_tuple_9::<*const T, tuple_1<*const T>>(__t)
-    }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(*mut *const AllocateOp as ForwardAsTuple<tuple_1_2<*mut *const AllocateOp>, *mut *const AllocateOp>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut *const AllocateOp> = forward_as_tuple_9::<*mut *const AllocateOp, tuple_1_2<*mut *const AllocateOp>>);
-rt::forward!(*mut i32 as ForwardAsTuple<tuple_1_2<*mut i32>, *mut i32>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut i32> = forward_as_tuple_9::<*mut i32, tuple_1_2<*mut i32>>);
-rt::forward!(*mut usize as ForwardAsTuple<tuple_1_2<*mut usize>, *mut usize>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut usize> = forward_as_tuple_9::<*mut usize, tuple_1_2<*mut usize>>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut ElementsKind as ForwardAsTuple<tuple_1_2<*mut ElementsKind>, *mut ElementsKind>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut ElementsKind> = forward_as_tuple_9::<*mut ElementsKind, tuple_1_2<*mut ElementsKind>>);
-
-impl ForwardAsTuple<tuple_1_2<*mut u32>, *mut u32> for *mut u32 {
-    #[inline(always)]
-    unsafe fn forward_as_tuple(__t: Self) -> tuple_1_2<*mut u32> {
-        forward_as_tuple_9::<*mut u32, tuple_1_2<*mut u32>>(__t)
-    }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(*mut ObjectConversion as ForwardAsTuple<tuple_1_2<*mut ObjectConversion>, *mut ObjectConversion>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut ObjectConversion> = forward_as_tuple_9::<*mut ObjectConversion, tuple_1_2<*mut ObjectConversion>>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut NameRef as ForwardAsTuple<tuple_1_2<*mut NameRef>, *mut NameRef>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut NameRef> = forward_as_tuple_9::<*mut NameRef, tuple_1_2<*mut NameRef>>);
-
-impl<T: Copy> ForwardAsTuple<tuple_1_2<*mut *mut T>, *mut *mut T> for *mut *mut T {
-    #[inline(always)]
-    unsafe fn forward_as_tuple(__t: Self) -> tuple_1_2<*mut *mut T> {
-        forward_as_tuple_9::<*mut *mut T, tuple_1_2<*mut *mut T>>(__t)
-    }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(*mut CheckType as ForwardAsTuple<tuple_1_2<*mut CheckType>, *mut CheckType>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut CheckType> = forward_as_tuple_9::<*mut CheckType, tuple_1_2<*mut CheckType>>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut Float64RoundKind as ForwardAsTuple<tuple_1_2<*mut Float64RoundKind>, *mut Float64RoundKind>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut Float64RoundKind> = forward_as_tuple_9::<*mut Float64RoundKind, tuple_1_2<*mut Float64RoundKind>>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut LoadType as ForwardAsTuple<tuple_1_2<*mut LoadType>, *mut LoadType>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut LoadType> = forward_as_tuple_9::<*mut LoadType, tuple_1_2<*mut LoadType>>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut Operation as ForwardAsTuple<tuple_1_2<*mut Operation>, Operation>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut Operation> = forward_as_tuple_move::<*mut Operation, tuple_1_2<*mut Operation>, Operation>);
-rt::forward!(*mut bool as ForwardAsTuple<tuple_1_2<*mut bool>, bool>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut bool> = forward_as_tuple_move::<*mut bool, tuple_1_2<*mut bool>, bool>);
-
-impl<T: Copy, U: Copy> ForwardAsTuple<T, string> for U
-where
-    T: aggregate_of_impl::NewWithU<Self, string>,
-{
-    #[inline(always)]
-    unsafe fn forward_as_tuple(__t: Self) -> T { forward_as_tuple_move::<U, T, string>(__t) }
-}
-
-impl<T: Copy> ForwardAsTuple<tuple_1_2<*mut *const T>, *const T> for *mut *const T {
-    #[inline(always)]
-    unsafe fn forward_as_tuple(__t: Self) -> tuple_1_2<*mut *const T> {
-        forward_as_tuple_move::<*mut *const T, tuple_1_2<*mut *const T>, *const T>(__t)
-    }
-}
-
-rt::forward!(*mut f64 as ForwardAsTuple<tuple_1_2<*mut f64>, f64>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut f64> = forward_as_tuple_move::<*mut f64, tuple_1_2<*mut f64>, f64>);
-rt::forward!(*mut i32 as ForwardAsTuple<tuple_1_2<*mut i32>, i32>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut i32> = forward_as_tuple_move::<*mut i32, tuple_1_2<*mut i32>, i32>);
-#[cfg(feature = "redline")]
-rt::forward!(*mut BindingInfo as ForwardAsTuple<tuple_1_2<*mut BindingInfo>, BindingInfo>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut BindingInfo> = forward_as_tuple_move::<*mut BindingInfo, tuple_1_2<*mut BindingInfo>, BindingInfo>);
-
-impl<T: Copy, U: Copy> ForwardAsTuple<tuple_1_2<*mut pair<T, U>>, pair<T, U>> for *mut pair<T, U> {
-    #[inline(always)]
-    unsafe fn forward_as_tuple(__t: Self) -> tuple_1_2<*mut pair<T, U>> {
-        forward_as_tuple_move::<*mut pair<T, U>, tuple_1_2<*mut pair<T, U>>, pair<T, U>>(__t)
-    }
-}
-
-rt::forward!(*mut string_view as ForwardAsTuple<tuple_1_2<*mut string_view>, string_view>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut string_view> = forward_as_tuple_move::<*mut string_view, tuple_1_2<*mut string_view>, string_view>);
-rt::forward!(*mut vector<u16, allocator<u16>> as ForwardAsTuple<tuple_1_2<*mut vector<u16, allocator<u16>>>, vector<u16, allocator<u16>>>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut vector<u16, allocator<u16>>> = forward_as_tuple_move::<*mut vector<u16, allocator<u16>>, tuple_1_2<*mut vector<u16, allocator<u16>>>, vector<u16, allocator<u16>>>);
-
-impl ForwardAsTuple<tuple_1_2<*mut u32>, u32> for *mut u32 {
-    #[inline(always)]
-    unsafe fn forward_as_tuple(__t: Self) -> tuple_1_2<*mut u32> {
-        forward_as_tuple_move::<*mut u32, tuple_1_2<*mut u32>, u32>(__t)
-    }
-}
-
-rt::forward!(*mut usize as ForwardAsTuple<tuple_1_2<*mut usize>, usize>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut usize> = forward_as_tuple_move::<*mut usize, tuple_1_2<*mut usize>, usize>);
-rt::forward!(*mut *mut TaskRunner as ForwardAsTuple<tuple_1_2<*mut *mut TaskRunner>, *mut TaskRunner>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut *mut TaskRunner> = forward_as_tuple_move::<*mut *mut TaskRunner, tuple_1_2<*mut *mut TaskRunner>, *mut TaskRunner>);
-rt::forward!(*mut TimeTicks as ForwardAsTuple<tuple_1_2<*mut TimeTicks>, TimeTicks>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut TimeTicks> = forward_as_tuple_move::<*mut TimeTicks, tuple_1_2<*mut TimeTicks>, TimeTicks>);
-
-impl<const N: usize> ForwardAsTuple<tuple_1_2<*mut FormattedStringPartI8<[i8; N]>>, FormattedStringPartI8<[i8; N]>>
-    for *mut FormattedStringPartI8<[i8; N]>
-{
-    #[inline(always)]
-    unsafe fn forward_as_tuple(__t: Self) -> tuple_1_2<*mut FormattedStringPartI8<[i8; N]>> {
-        forward_as_tuple_move::<
-            *mut FormattedStringPartI8<[i8; N]>,
-            tuple_1_2<*mut FormattedStringPartI8<[i8; N]>>,
-            FormattedStringPartI8<[i8; N]>,
-        >(__t)
-    }
-}
-
-impl<T: Copy> ForwardAsTuple<tuple_1_2<*mut FormattedStringPart<T>>, FormattedStringPart<T>>
-    for *mut FormattedStringPart<T>
-{
-    #[inline(always)]
-    unsafe fn forward_as_tuple(__t: Self) -> tuple_1_2<*mut FormattedStringPart<T>> {
-        forward_as_tuple_move::<
-            *mut FormattedStringPart<T>,
-            tuple_1_2<*mut FormattedStringPart<T>>,
-            FormattedStringPart<T>,
-        >(__t)
-    }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(*mut CodeEntryAndPosition as ForwardAsTuple<tuple_1_2<*mut CodeEntryAndPosition>, CodeEntryAndPosition>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut CodeEntryAndPosition> = forward_as_tuple_move::<*mut CodeEntryAndPosition, tuple_1_2<*mut CodeEntryAndPosition>, CodeEntryAndPosition>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut DeoptimizeReason as ForwardAsTuple<tuple_1_2<*mut DeoptimizeReason>, DeoptimizeReason>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut DeoptimizeReason> = forward_as_tuple_move::<*mut DeoptimizeReason, tuple_1_2<*mut DeoptimizeReason>, DeoptimizeReason>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut InstanceType as ForwardAsTuple<tuple_1_2<*mut InstanceType>, InstanceType>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut InstanceType> = forward_as_tuple_move::<*mut InstanceType, tuple_1_2<*mut InstanceType>, InstanceType>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut *mut isolate::Isolate as ForwardAsTuple<tuple_1_2<*mut *mut isolate::Isolate>, *mut isolate::Isolate>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut *mut isolate::Isolate> = forward_as_tuple_move::<*mut *mut isolate::Isolate, tuple_1_2<*mut *mut isolate::Isolate>, *mut isolate::Isolate>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut *mut MutablePage as ForwardAsTuple<tuple_1_2<*mut *mut MutablePage>, *mut MutablePage>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut *mut MutablePage> = forward_as_tuple_move::<*mut *mut MutablePage, tuple_1_2<*mut *mut MutablePage>, *mut MutablePage>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut ObjectConversion as ForwardAsTuple<tuple_1_2<*mut ObjectConversion>, ObjectConversion>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut ObjectConversion> = forward_as_tuple_move::<*mut ObjectConversion, tuple_1_2<*mut ObjectConversion>, ObjectConversion>);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut ScriptType as ForwardAsTuple<tuple_1_2<*mut ScriptType>, ScriptType>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut ScriptType> = forward_as_tuple_move::<*mut ScriptType, tuple_1_2<*mut ScriptType>, ScriptType>);
-rt::forward!(*mut TypedArrayAccessMode as ForwardAsTuple<tuple_1_2<*mut TypedArrayAccessMode>, TypedArrayAccessMode>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut TypedArrayAccessMode> = forward_as_tuple_move::<*mut TypedArrayAccessMode, tuple_1_2<*mut TypedArrayAccessMode>, TypedArrayAccessMode>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut *mut Zone as ForwardAsTuple<tuple_1_2<*mut *mut Zone>, *mut Zone>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut *mut Zone> = forward_as_tuple_move::<*mut *mut Zone, tuple_1_2<*mut *mut Zone>, *mut Zone>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut ZoneCompactSet<MapRef> as ForwardAsTuple<tuple_1_2<*mut ZoneCompactSet<MapRef>>, ZoneCompactSet<MapRef>>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut ZoneCompactSet<MapRef>> = forward_as_tuple_move::<*mut ZoneCompactSet<MapRef>, tuple_1_2<*mut ZoneCompactSet<MapRef>>, ZoneCompactSet<MapRef>>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut *mut ZoneList<i32> as ForwardAsTuple<tuple_1_2<*mut *mut ZoneList<i32>>, *mut ZoneList<i32>>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut *mut ZoneList<i32>> = forward_as_tuple_move::<*mut *mut ZoneList<i32>, tuple_1_2<*mut *mut ZoneList<i32>>, *mut ZoneList<i32>>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut RpoNumber as ForwardAsTuple<tuple_1_2<*mut RpoNumber>, RpoNumber>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut RpoNumber> = forward_as_tuple_move::<*mut RpoNumber, tuple_1_2<*mut RpoNumber>, RpoNumber>);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut InterpreterStateKey as ForwardAsTuple<tuple_1_2<*mut InterpreterStateKey>, InterpreterStateKey>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut InterpreterStateKey> = forward_as_tuple_move::<*mut InterpreterStateKey, tuple_1_2<*mut InterpreterStateKey>, InterpreterStateKey>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut BlockIndex as ForwardAsTuple<tuple_1_2<*mut BlockIndex>, BlockIndex>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut BlockIndex> = forward_as_tuple_move::<*mut BlockIndex, tuple_1_2<*mut BlockIndex>, BlockIndex>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut OpIndex as ForwardAsTuple<tuple_1_2<*mut OpIndex>, OpIndex>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut OpIndex> = forward_as_tuple_move::<*mut OpIndex, tuple_1_2<*mut OpIndex>, OpIndex>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut *mut maglev_basic_block::BasicBlock as ForwardAsTuple<tuple_1_2<*mut *mut maglev_basic_block::BasicBlock>, *mut maglev_basic_block::BasicBlock>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut *mut maglev_basic_block::BasicBlock> = forward_as_tuple_move::<*mut *mut maglev_basic_block::BasicBlock, tuple_1_2<*mut *mut maglev_basic_block::BasicBlock>, *mut maglev_basic_block::BasicBlock>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut BuiltinStringPrototypeCharCodeOrCodePointAtMode as ForwardAsTuple<tuple_1_2<*mut BuiltinStringPrototypeCharCodeOrCodePointAtMode>, BuiltinStringPrototypeCharCodeOrCodePointAtMode>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut BuiltinStringPrototypeCharCodeOrCodePointAtMode> = forward_as_tuple_move::<*mut BuiltinStringPrototypeCharCodeOrCodePointAtMode, tuple_1_2<*mut BuiltinStringPrototypeCharCodeOrCodePointAtMode>, BuiltinStringPrototypeCharCodeOrCodePointAtMode>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut CheckType as ForwardAsTuple<tuple_1_2<*mut CheckType>, CheckType>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut CheckType> = forward_as_tuple_move::<*mut CheckType, tuple_1_2<*mut CheckType>, CheckType>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut Float64Ieee754BinaryIeee754Function as ForwardAsTuple<tuple_1_2<*mut Float64Ieee754BinaryIeee754Function>, Float64Ieee754BinaryIeee754Function>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut Float64Ieee754BinaryIeee754Function> = forward_as_tuple_move::<*mut Float64Ieee754BinaryIeee754Function, tuple_1_2<*mut Float64Ieee754BinaryIeee754Function>, Float64Ieee754BinaryIeee754Function>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut Float64Ieee754UnaryIeee754Function as ForwardAsTuple<tuple_1_2<*mut Float64Ieee754UnaryIeee754Function>, Float64Ieee754UnaryIeee754Function>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut Float64Ieee754UnaryIeee754Function> = forward_as_tuple_move::<*mut Float64Ieee754UnaryIeee754Function, tuple_1_2<*mut Float64Ieee754UnaryIeee754Function>, Float64Ieee754UnaryIeee754Function>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut Float64RoundKind as ForwardAsTuple<tuple_1_2<*mut Float64RoundKind>, Float64RoundKind>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut Float64RoundKind> = forward_as_tuple_move::<*mut Float64RoundKind, tuple_1_2<*mut Float64RoundKind>, Float64RoundKind>);
-
-#[cfg(feature = "v8")]
-impl<T: Copy, const N: usize, U: Copy, const M: usize>
-    ForwardAsTuple<tuple_1_2<*mut *mut KnaMapPool<T, T, N, U, M>>, *mut KnaMapPool<T, T, N, U, M>>
-    for *mut *mut KnaMapPool<T, T, N, U, M>
-{
-    #[inline(always)]
-    unsafe fn forward_as_tuple(__t: Self) -> tuple_1_2<*mut *mut KnaMapPool<T, T, N, U, M>> {
-        forward_as_tuple_move::<
-            *mut *mut KnaMapPool<T, T, N, U, M>,
-            tuple_1_2<*mut *mut KnaMapPool<T, T, N, U, M>>,
-            *mut KnaMapPool<T, T, N, U, M>,
-        >(__t)
-    }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(*mut AvailableExpression as ForwardAsTuple<tuple_1_2<*mut AvailableExpression>, AvailableExpression>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut AvailableExpression> = forward_as_tuple_move::<*mut AvailableExpression, tuple_1_2<*mut AvailableExpression>, AvailableExpression>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut LoadType as ForwardAsTuple<tuple_1_2<*mut LoadType>, LoadType>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut LoadType> = forward_as_tuple_move::<*mut LoadType, tuple_1_2<*mut LoadType>, LoadType>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut *mut MaglevAssembler as ForwardAsTuple<tuple_1_2<*mut *mut MaglevAssembler>, *mut MaglevAssembler>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut *mut MaglevAssembler> = forward_as_tuple_move::<*mut *mut MaglevAssembler, tuple_1_2<*mut *mut MaglevAssembler>, *mut MaglevAssembler>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut NumberConversionMode as ForwardAsTuple<tuple_1_2<*mut NumberConversionMode>, NumberConversionMode>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut NumberConversionMode> = forward_as_tuple_move::<*mut NumberConversionMode, tuple_1_2<*mut NumberConversionMode>, NumberConversionMode>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut StringEqualInputMode as ForwardAsTuple<tuple_1_2<*mut StringEqualInputMode>, StringEqualInputMode>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut StringEqualInputMode> = forward_as_tuple_move::<*mut StringEqualInputMode, tuple_1_2<*mut StringEqualInputMode>, StringEqualInputMode>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut *mut ValueNode as ForwardAsTuple<tuple_1_2<*mut *mut ValueNode>, *mut ValueNode>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut *mut ValueNode> = forward_as_tuple_move::<*mut *mut ValueNode, tuple_1_2<*mut *mut ValueNode>, *mut ValueNode>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut *mut NativeModule as ForwardAsTuple<tuple_1_2<*mut *mut NativeModule>, *mut NativeModule>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut *mut NativeModule> = forward_as_tuple_move::<*mut *mut NativeModule, tuple_1_2<*mut *mut NativeModule>, *mut NativeModule>);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut ShuffleKey as ForwardAsTuple<tuple_1_2<*mut ShuffleKey>, ShuffleKey>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut ShuffleKey> = forward_as_tuple_move::<*mut ShuffleKey, tuple_1_2<*mut ShuffleKey>, ShuffleKey>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut String16 as ForwardAsTuple<tuple_1_2<*mut String16>, String16>: forward_as_tuple(__t: Self) -> tuple_1_2<*mut String16> = forward_as_tuple_move::<*mut String16, tuple_1_2<*mut String16>, String16>);
-
-#[cfg(feature = "v8")]
-impl<T: Copy> maglev_known_node_aspects::ForwardAsTuple<*mut V<T>, tuple_2<*mut bool, *mut V<T>>, bool, V<T>>
-    for *mut bool
-{
+impl<T: Copy> ForwardAsTuple<*mut V<T>, tuple_2<*mut bool, *mut V<T>>, bool, V<T>> for *mut bool {
     #[inline(always)]
     unsafe fn forward_as_tuple(__t: Self, __t_2: *mut V<T>) -> tuple_2<*mut bool, *mut V<T>> {
-        forward_as_tuple_2::<*mut bool, V<T>, tuple_2<*mut bool, *mut V<T>>, bool, V<T>>(__t, __t_2)
+        forward_as_tuple_with_2_args::<bool, V<T>, *mut bool, V<T>, tuple_2<*mut bool, *mut V<T>>>(__t, __t_2)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl<T: Copy> maglev_known_node_aspects::ForwardAsTuple<*mut V<T>, tuple_2<*mut bool, *mut V<T>>, bool, *mut V<T>>
-    for *mut bool
-{
+impl<T: Copy> ForwardAsTuple<*mut V<T>, tuple_2<*mut bool, *mut V<T>>, bool, *mut V<T>> for *mut bool {
     #[inline(always)]
     unsafe fn forward_as_tuple(__t: Self, __t_2: *mut V<T>) -> tuple_2<*mut bool, *mut V<T>> {
-        forward_as_tuple_2::<*mut bool, V<T>, tuple_2<*mut bool, *mut V<T>>, bool, *mut V<T>>(__t, __t_2)
+        forward_as_tuple_with_2_args::<bool, *mut V<T>, *mut bool, V<T>, tuple_2<*mut bool, *mut V<T>>>(__t, __t_2)
     }
 }
 
 impl<T: Copy, const N: usize>
-    maglev_known_node_aspects::ForwardAsTuple<
+    ForwardAsTuple<
         *mut FormattedStringPart<T>,
         tuple_2_3<*const FormattedStringPartI8<[i8; N]>, *mut FormattedStringPart<T>>,
         *const FormattedStringPartI8<[i8; N]>,
@@ -23397,60 +23396,60 @@ impl<T: Copy, const N: usize>
         __t: Self,
         __t_2: *mut FormattedStringPart<T>,
     ) -> tuple_2_3<*const FormattedStringPartI8<[i8; N]>, *mut FormattedStringPart<T>> {
-        forward_as_tuple_2::<
+        forward_as_tuple_with_2_args::<
+            *const FormattedStringPartI8<[i8; N]>,
+            FormattedStringPart<T>,
             *const FormattedStringPartI8<[i8; N]>,
             FormattedStringPart<T>,
             tuple_2_3<*const FormattedStringPartI8<[i8; N]>, *mut FormattedStringPart<T>>,
-            *const FormattedStringPartI8<[i8; N]>,
-            FormattedStringPart<T>,
         >(__t, __t_2)
     }
 }
 
-rt::forward!(*const FormattedStringPart<u32> as maglev_known_node_aspects::ForwardAsTuple<*mut FormattedStringPartI8<[i8; 5]>, TupleU32FormattedStringPartMove, *const FormattedStringPart<u32>, FormattedStringPartI8<[i8; 5]>>: forward_as_tuple(__t: Self, __t_2: *mut FormattedStringPartI8<[i8; 5]>) -> TupleU32FormattedStringPartMove = forward_as_tuple_2::<*const FormattedStringPart<u32>, FormattedStringPartI8<[i8; 5]>, TupleU32FormattedStringPartMove, *const FormattedStringPart<u32>, FormattedStringPartI8<[i8; 5]>>);
-rt::forward!(*mut i32 as maglev_known_node_aspects::ForwardAsTuple<*mut MaybeAssignedFlag, tuple_2<*mut i32, *mut MaybeAssignedFlag>, *mut i32, MaybeAssignedFlag>: forward_as_tuple(__t: Self, __t_2: *mut MaybeAssignedFlag) -> tuple_2<*mut i32, *mut MaybeAssignedFlag> = forward_as_tuple_2::<*mut i32, MaybeAssignedFlag, tuple_2<*mut i32, *mut MaybeAssignedFlag>, *mut i32, MaybeAssignedFlag>);
+rt::forward!(*const FormattedStringPart<u32> as ForwardAsTuple<*mut FormattedStringPartI8<[i8; 5]>, TupleU32FormattedStringPartMove, *const FormattedStringPart<u32>, FormattedStringPartI8<[i8; 5]>>: forward_as_tuple(__t: Self, __t_2: *mut FormattedStringPartI8<[i8; 5]>) -> TupleU32FormattedStringPartMove = forward_as_tuple_with_2_args::<*const FormattedStringPart<u32>, FormattedStringPartI8<[i8; 5]>, *const FormattedStringPart<u32>, FormattedStringPartI8<[i8; 5]>, TupleU32FormattedStringPartMove>);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(*mut i32 as ForwardAsTuple<*mut MaybeAssignedFlag, tuple_2<*mut i32, *mut MaybeAssignedFlag>, *mut i32, MaybeAssignedFlag>: forward_as_tuple(__t: Self, __t_2: *mut MaybeAssignedFlag) -> tuple_2<*mut i32, *mut MaybeAssignedFlag> = forward_as_tuple_with_2_args::<*mut i32, MaybeAssignedFlag, *mut i32, MaybeAssignedFlag, tuple_2<*mut i32, *mut MaybeAssignedFlag>>);
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-rt::forward!(*mut *mut Isolate as maglev_known_node_aspects::ForwardAsTuple<*mut Local<v8_context::Context>, tuple_2<*mut *mut Isolate, *mut Local<v8_context::Context>>, *mut Isolate, Local<v8_context::Context>>: forward_as_tuple(__t: Self, __t_2: *mut Local<v8_context::Context>) -> tuple_2<*mut *mut Isolate, *mut Local<v8_context::Context>> = forward_as_tuple_2::<*mut *mut Isolate, Local<v8_context::Context>, tuple_2<*mut *mut Isolate, *mut Local<v8_context::Context>>, *mut Isolate, Local<v8_context::Context>>);
+rt::forward!(*mut *mut Isolate as ForwardAsTuple<*mut Local<v8_context::Context>, tuple_2<*mut *mut Isolate, *mut Local<v8_context::Context>>, *mut Isolate, Local<v8_context::Context>>: forward_as_tuple(__t: Self, __t_2: *mut Local<v8_context::Context>) -> tuple_2<*mut *mut Isolate, *mut Local<v8_context::Context>> = forward_as_tuple_with_2_args::<*mut Isolate, Local<v8_context::Context>, *mut *mut Isolate, Local<v8_context::Context>, tuple_2<*mut *mut Isolate, *mut Local<v8_context::Context>>>);
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl<T: Copy>
-    maglev_known_node_aspects::ForwardAsTuple<
-        *mut DeoptimizeReason,
-        tuple_2<*mut T, *mut DeoptimizeReason>,
-        T,
-        DeoptimizeReason,
-    > for *mut T
+impl<T: Copy> ForwardAsTuple<*mut DeoptimizeReason, tuple_2<*mut T, *mut DeoptimizeReason>, T, DeoptimizeReason>
+    for *mut T
 {
     #[inline(always)]
     unsafe fn forward_as_tuple(__t: Self, __t_2: *mut DeoptimizeReason) -> tuple_2<*mut T, *mut DeoptimizeReason> {
-        forward_as_tuple_2::<*mut T, DeoptimizeReason, tuple_2<*mut T, *mut DeoptimizeReason>, T, DeoptimizeReason>(
-            __t, __t_2,
-        )
+        forward_as_tuple_with_2_args::<
+            T,
+            DeoptimizeReason,
+            *mut T,
+            DeoptimizeReason,
+            tuple_2<*mut T, *mut DeoptimizeReason>,
+        >(__t, __t_2)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-rt::forward!(*mut Register as maglev_known_node_aspects::ForwardAsTuple<*mut NodeType, tuple_2<*mut Register, *mut u32>, Register, NodeType>: forward_as_tuple(__t: Self, __t_2: *mut NodeType) -> tuple_2<*mut Register, *mut u32> = forward_as_tuple_2::<*mut Register, NodeType, tuple_2<*mut Register, *mut u32>, Register, NodeType>);
+rt::forward!(*mut Register as ForwardAsTuple<*mut NodeType, tuple_2<*mut Register, *mut u32>, Register, NodeType>: forward_as_tuple(__t: Self, __t_2: *mut NodeType) -> tuple_2<*mut Register, *mut u32> = forward_as_tuple_with_2_args::<Register, NodeType, *mut Register, NodeType, tuple_2<*mut Register, *mut u32>>);
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-rt::forward!(*mut AssertCondition as maglev_known_node_aspects::ForwardAsTuple<*mut AbortReason, tuple_2<*mut AssertCondition, *mut AbortReason>, AssertCondition, AbortReason>: forward_as_tuple(__t: Self, __t_2: *mut AbortReason) -> tuple_2<*mut AssertCondition, *mut AbortReason> = forward_as_tuple_2::<*mut AssertCondition, AbortReason, tuple_2<*mut AssertCondition, *mut AbortReason>, AssertCondition, AbortReason>);
+rt::forward!(*mut AssertCondition as ForwardAsTuple<*mut AbortReason, tuple_2<*mut AssertCondition, *mut AbortReason>, AssertCondition, AbortReason>: forward_as_tuple(__t: Self, __t_2: *mut AbortReason) -> tuple_2<*mut AssertCondition, *mut AbortReason> = forward_as_tuple_with_2_args::<AssertCondition, AbortReason, *mut AssertCondition, AbortReason, tuple_2<*mut AssertCondition, *mut AbortReason>>);
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl<T: Copy>
-    maglev_known_node_aspects::ForwardAsTuple<
-        *mut *mut T,
-        tuple_2<*mut *mut MaglevAssembler, *mut *mut T>,
-        *mut MaglevAssembler,
-        *mut T,
-    > for *mut *mut MaglevAssembler
+impl<T: Copy> ForwardAsTuple<*mut *mut T, tuple_2<*mut *mut MaglevAssembler, *mut *mut T>, *mut MaglevAssembler, *mut T>
+    for *mut *mut MaglevAssembler
 {
     #[inline(always)]
     unsafe fn forward_as_tuple(__t: Self, __t_2: *mut *mut T) -> tuple_2<*mut *mut MaglevAssembler, *mut *mut T> {
-        forward_as_tuple_2::<
+        forward_as_tuple_with_2_args::<
+            *mut MaglevAssembler,
+            *mut T,
             *mut *mut MaglevAssembler,
             *mut T,
             tuple_2<*mut *mut MaglevAssembler, *mut *mut T>,
-            *mut MaglevAssembler,
-            *mut T,
         >(__t, __t_2)
     }
 }
@@ -23458,47 +23457,46 @@ impl<T: Copy>
 impl<U: Copy, V: Copy, T: Copy, W: Copy, X: Copy, T_2: Copy> ForwardAsTupleWord32<U, *mut V, T, W, X> for T_2 {
     #[inline(always)]
     unsafe fn forward_as_tuple(__t: Self, __t_2: U, __t_3: *mut V) -> tuple<T_2, U, *mut V> {
-        forward_as_tuple_7::<T_2, U, V>(__t, __t_2, __t_3)
+        forward_as_tuple_with_3_args::<T_2, U, V>(__t, __t_2, __t_3)
     }
 }
 
-impl<T: Copy, U: Copy>
-    maglev_known_node_aspects::ForwardAsTuple<*const T, tuple_2_2<*const U, *const T>, *const U, *const T>
-    for *const U
-{
+impl<T: Copy, U: Copy> ForwardAsTuple<*const T, tuple_2_2<*const U, *const T>, *const U, *const T> for *const U {
     #[inline(always)]
     unsafe fn forward_as_tuple(__t: Self, __t_2: *const T) -> tuple_2_2<*const U, *const T> {
-        forward_as_tuple_3::<*const U, *const T, tuple_2_2<*const U, *const T>>(__t, __t_2)
+        forward_as_tuple_with_2_args_2::<*const U, *const T, tuple_2_2<*const U, *const T>>(__t, __t_2)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<T: Copy>
-    maglev_known_node_aspects::ForwardAsTuple<
-        *mut DeoptimizeReason,
-        tuple_2<*mut T, *mut DeoptimizeReason>,
-        *mut T,
-        *mut DeoptimizeReason,
-    > for *mut T
+    ForwardAsTuple<*mut DeoptimizeReason, tuple_2<*mut T, *mut DeoptimizeReason>, *mut T, *mut DeoptimizeReason>
+    for *mut T
 {
     #[inline(always)]
     unsafe fn forward_as_tuple(__t: Self, __t_2: *mut DeoptimizeReason) -> tuple_2<*mut T, *mut DeoptimizeReason> {
-        forward_as_tuple_3::<*mut T, *mut DeoptimizeReason, tuple_2<*mut T, *mut DeoptimizeReason>>(__t, __t_2)
+        forward_as_tuple_with_2_args_2::<*mut T, *mut DeoptimizeReason, tuple_2<*mut T, *mut DeoptimizeReason>>(
+            __t, __t_2,
+        )
     }
 }
 
-rt::forward!(*mut i32 as maglev_known_node_aspects::ForwardAsTuple<*mut MaybeAssignedFlag, tuple_2<*mut i32, *mut MaybeAssignedFlag>, *mut i32, *mut MaybeAssignedFlag>: forward_as_tuple(__t: Self, __t_2: *mut MaybeAssignedFlag) -> tuple_2<*mut i32, *mut MaybeAssignedFlag> = forward_as_tuple_3::<*mut i32, *mut MaybeAssignedFlag, tuple_2<*mut i32, *mut MaybeAssignedFlag>>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut JSTypedArrayRef as maglev_known_node_aspects::ForwardAsTuple<*mut ElementsKind, tuple_2<*mut JSTypedArrayRef, *mut ElementsKind>, *mut JSTypedArrayRef, *mut ElementsKind>: forward_as_tuple(__t: Self, __t_2: *mut ElementsKind) -> tuple_2<*mut JSTypedArrayRef, *mut ElementsKind> = forward_as_tuple_3::<*mut JSTypedArrayRef, *mut ElementsKind, tuple_2<*mut JSTypedArrayRef, *mut ElementsKind>>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut Register as maglev_known_node_aspects::ForwardAsTuple<*mut NodeType, tuple_2<*mut Register, *mut u32>, *mut Register, *mut NodeType>: forward_as_tuple(__t: Self, __t_2: *mut NodeType) -> tuple_2<*mut Register, *mut u32> = forward_as_tuple_3::<*mut Register, *mut NodeType, tuple_2<*mut Register, *mut u32>>);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(*mut Option<unsafe fn()> as maglev_known_node_aspects::ForwardAsTuple<*mut Option<unsafe fn()>, tuple_2<*mut Option<unsafe fn()>, *mut Option<unsafe fn()>>, *mut Option<unsafe fn()>, *mut Option<unsafe fn()>>: forward_as_tuple(__t: Self, __t_2: Self) -> tuple_2<*mut Option<unsafe fn()>, *mut Option<unsafe fn()>> = forward_as_tuple_3::<*mut Option<unsafe fn()>, *mut Option<unsafe fn()>, tuple_2<*mut Option<unsafe fn()>, *mut Option<unsafe fn()>>>);
+rt::forward!(*mut i32 as ForwardAsTuple<*mut MaybeAssignedFlag, tuple_2<*mut i32, *mut MaybeAssignedFlag>, *mut i32, *mut MaybeAssignedFlag>: forward_as_tuple(__t: Self, __t_2: *mut MaybeAssignedFlag) -> tuple_2<*mut i32, *mut MaybeAssignedFlag> = forward_as_tuple_with_2_args_2::<*mut i32, *mut MaybeAssignedFlag, tuple_2<*mut i32, *mut MaybeAssignedFlag>>);
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+rt::forward!(*mut JSTypedArrayRef as ForwardAsTuple<*mut ElementsKind, tuple_2<*mut JSTypedArrayRef, *mut ElementsKind>, *mut JSTypedArrayRef, *mut ElementsKind>: forward_as_tuple(__t: Self, __t_2: *mut ElementsKind) -> tuple_2<*mut JSTypedArrayRef, *mut ElementsKind> = forward_as_tuple_with_2_args_2::<*mut JSTypedArrayRef, *mut ElementsKind, tuple_2<*mut JSTypedArrayRef, *mut ElementsKind>>);
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+rt::forward!(*mut Register as ForwardAsTuple<*mut NodeType, tuple_2<*mut Register, *mut u32>, *mut Register, *mut NodeType>: forward_as_tuple(__t: Self, __t_2: *mut NodeType) -> tuple_2<*mut Register, *mut u32> = forward_as_tuple_with_2_args_2::<*mut Register, *mut NodeType, tuple_2<*mut Register, *mut u32>>);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(*mut Option<unsafe fn()> as ForwardAsTuple<*mut Option<unsafe fn()>, tuple_2<*mut Option<unsafe fn()>, *mut Option<unsafe fn()>>, *mut Option<unsafe fn()>, *mut Option<unsafe fn()>>: forward_as_tuple(__t: Self, __t_2: Self) -> tuple_2<*mut Option<unsafe fn()>, *mut Option<unsafe fn()>> = forward_as_tuple_with_2_args_2::<*mut Option<unsafe fn()>, *mut Option<unsafe fn()>, tuple_2<*mut Option<unsafe fn()>, *mut Option<unsafe fn()>>>);
 
 impl<U: Copy, V: Copy, T: Copy> ForwardAsTupleWord32<*const U, *const V, *const T, *const U, *const V> for *const T {
     #[inline(always)]
     unsafe fn forward_as_tuple(__t: Self, __t_2: *const U, __t_3: *const V) -> tuple<*const T, *const U, *const V> {
-        forward_as_tuple_8::<T, U, V>(__t, __t_2, __t_3)
+        forward_as_tuple_with_3_args_2::<T, U, V>(__t, __t_2, __t_3)
     }
 }
 
@@ -23527,7 +23525,7 @@ impl<T: Copy>
         __t_5: *mut IsArrayLength,
         __t_6: *mut OptionalMapRef,
     ) -> TupleI32Move {
-        forward_as_tuple_4::<i32, NodeType, PropertyConstness, PropertyKey, IsArrayLength, OptionalMapRef>(
+        forward_as_tuple_move::<NodeType, PropertyConstness, PropertyKey, IsArrayLength, OptionalMapRef, i32>(
             __t, __t_2, __t_3, __t_4, __t_5, __t_6,
         )
     }
@@ -23546,7 +23544,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> ForwardAsTupleI32<T, U, V, W, 
         __t_5: *mut W,
         __t_6: *mut X,
     ) -> tuple_6<*mut *mut MaglevAssembler, *mut T, *mut U, *mut V, *mut W, *mut X> {
-        forward_as_tuple_4::<*mut MaglevAssembler, T, U, V, W, X>(__t, __t_2, __t_3, __t_4, __t_5, __t_6)
+        forward_as_tuple_move::<T, U, V, W, X, *mut MaglevAssembler>(__t, __t_2, __t_3, __t_4, __t_5, __t_6)
     }
 }
 
@@ -23563,32 +23561,34 @@ where
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn eq_operation<T: Copy, _Up0: Copy>(__x: *const TupleOperation, __y: *const T) -> bool
+pub unsafe fn eq_operation<_Up0: Copy, T: Copy>(__x: *const TupleOperation, __y: *const T) -> bool
 where
     *const T: GetOperation<*const Operation, _Up0>,
 {
-    __tuple_compare_equal_operation_operation::<T, _Up0>(__x, __y)
+    __tuple_compare_equal_operation_operation::<_, _Up0>(__x, __y)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn eq_i32<T: Copy, _Up0: Copy, _Up1: Copy>(__x: *const TupleI32DeoptimizeReason, __y: *const T) -> bool
+pub unsafe fn eq_i32<_Up0: Copy, _Up1: Copy, T: Copy>(__x: *const TupleI32DeoptimizeReason, __y: *const T) -> bool
 where
     *const T: maglev_ir::Get<i32, 0, _Up0, _Up1> + maglev_ir::Get_2<DeoptimizeReason, _Up0, _Up1>,
 {
-    __tuple_compare_equal_i32_2_i32_tuple::<T, _Up0, _Up1>(__x, __y)
+    __tuple_compare_equal_i32_2_i32_tuple::<_, _Up0, _Up1>(__x, __y)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn eq_2<T: Copy, _Tp0: Copy>(__x: *const T, __y: *const tuple_2<*mut _Tp0, *mut DeoptimizeReason>) -> bool
+pub unsafe fn eq_2<_Tp0: Copy, T: Copy>(__x: *const T, __y: *const tuple_2<*mut _Tp0, *mut DeoptimizeReason>) -> bool
 where
     *const T: TupleCompareEqualI32Mut<_Tp0, DeoptimizeReason, tuple_2<*mut _Tp0, *mut DeoptimizeReason>>
         + maglev_ir::Get_2<DeoptimizeReason, _Tp0, DeoptimizeReason>,
 {
-    __tuple_compare_equal_tuple_2::<T, _Tp0>(__x, __y)
+    __tuple_compare_equal_tuple_2(__x, __y)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn eq_i32_ref(
@@ -23600,7 +23600,16 @@ pub unsafe fn eq_i32_ref(
 
 #[inline]
 pub unsafe fn eq_tuple(__x: *const tuple_1_5, __y: *const tuple_1_2<*mut u32>) -> bool {
-    __tuple_compare_equal_tuple_1_2(__x, __y)
+    __tuple_compare_equal_tuple_1_4(__x, __y)
+}
+
+#[cfg(feature = "v8")]
+#[inline]
+pub unsafe fn eq_float64<_Up0: Copy, _Up1: Copy, T: Copy>(__x: *const TupleFloat64, __y: *const T) -> bool
+where
+    *const T: maglev_ir::Get<Float64, 0, _Up0, _Up1> + maglev_ir::Get_2<DeoptimizeReason, _Up0, _Up1>,
+{
+    __tuple_compare_equal_float64::<_, _Up0, _Up1>(__x, __y)
 }
 
 #[cfg(feature = "v8")]
@@ -23612,43 +23621,44 @@ pub unsafe fn eq_object_conversion(
     __tuple_compare_equal_object_conversion_tuple(__x, __y)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn eq_register(__x: *const TupleRegisterNodeType, __y: *const tuple_2<*mut Register, *mut u32>) -> bool {
-    __tuple_compare_equal_register_2(__x, __y)
+    __tuple_compare_equal_register(__x, __y)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn eq_assert_condition_abort_reason<T: Copy, _Up0: Copy, _Up1: Copy>(
+pub unsafe fn eq_assert_condition_abort_reason<_Up0: Copy, _Up1: Copy, T: Copy>(
     __x: *const TupleAssertConditionAbortReason,
     __y: *const T,
 ) -> bool
 where
     *const T: maglev_ir::Get<AssertCondition, 0, _Up0, _Up1> + maglev_ir::Get_2<AbortReason, _Up0, _Up1>,
 {
-    __tuple_compare_equal_assert_condition_2::<T, _Up0, _Up1>(__x, __y)
+    __tuple_compare_equal_assert_condition_2::<_, _Up0, _Up1>(__x, __y)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn eq_assert_condition_deoptimize_reason<T: Copy, _Up0: Copy, _Up1: Copy>(
+pub unsafe fn eq_assert_condition_deoptimize_reason<_Up0: Copy, _Up1: Copy, T: Copy>(
     __x: *const TupleAssertConditionDeoptimizeReason,
     __y: *const T,
 ) -> bool
 where
     *const T: maglev_ir::Get<AssertCondition, 0, _Up0, _Up1> + maglev_ir::Get_2<DeoptimizeReason, _Up0, _Up1>,
 {
-    __tuple_compare_equal_assert_condition_2_2::<T, _Up0, _Up1>(__x, __y)
+    __tuple_compare_equal_assert_condition_2_2::<_, _Up0, _Up1>(__x, __y)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn eq_check_type<T: Copy, _Up0: Copy>(__x: *const TupleCheckType, __y: *const T) -> bool
+pub unsafe fn eq_check_type<_Up0: Copy, T: Copy>(__x: *const TupleCheckType, __y: *const T) -> bool
 where
     *const T: GetOperation<*const CheckType, _Up0>,
 {
-    __tuple_compare_equal_check_type_check_type::<T, _Up0>(__x, __y)
+    __tuple_compare_equal_check_type_check_type::<_, _Up0>(__x, __y)
 }
 
 #[cfg(feature = "v8")]
@@ -23661,10 +23671,10 @@ pub unsafe fn eq_float64_round_kind(
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(tuple_0 as Eq<tuple_0, ()>: eq(__x: Self, __y: Self) -> bool = eq::<tuple_0, tuple_0, 0, tuple_0, tuple_0, (), (), ()>);
+rt::forward!(tuple_0 as maglev_ir::Eq<tuple_0, ()>: eq(__x: Self, __y: Self) -> bool = eq::<tuple_0, tuple_0, 0, tuple_0, tuple_0, (), (), ()>);
 
 #[cfg(feature = "v8")]
-impl Eq<*const tuple_1_2<*mut Operation>, ()> for *const TupleOperation {
+impl maglev_ir::Eq<*const tuple_1_2<*mut Operation>, ()> for *const TupleOperation {
     #[inline(always)]
     unsafe fn eq(__x: Self, __y: *const tuple_1_2<*mut Operation>) -> bool {
         eq::<
@@ -23681,12 +23691,12 @@ impl Eq<*const tuple_1_2<*mut Operation>, ()> for *const TupleOperation {
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleBool as Eq<*const TupleBool, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleBool, *const TupleBool, 1, TupleBool, TupleBool, bool, (), ()>);
+rt::forward!(*const TupleBool as maglev_ir::Eq<*const TupleBool, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleBool, *const TupleBool, 1, TupleBool, TupleBool, bool, (), ()>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleBool as Eq<*const tuple_1<*const bool>, ()>: eq(__x: Self, __y: *const tuple_1<*const bool>) -> bool = eq::<*const TupleBool, *const tuple_1<*const bool>, 1, TupleBool, tuple_1<*const bool>, *const bool, (), ()>);
+rt::forward!(*const TupleBool as maglev_ir::Eq<*const tuple_1<*const bool>, ()>: eq(__x: Self, __y: *const tuple_1<*const bool>) -> bool = eq::<*const TupleBool, *const tuple_1<*const bool>, 1, TupleBool, tuple_1<*const bool>, *const bool, (), ()>);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Eq<*const T, ()> for *const tuple_1_3
+impl<T: Copy> maglev_ir::Eq<*const T, ()> for *const tuple_1_3
 where
     Self: TupleCompareEqual<*const T, 1, tuple_1_3, T, (), (), ()>,
 {
@@ -23697,7 +23707,7 @@ where
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> Eq<*const tuple_6<T, U, V, W, X, Y>, ()>
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> maglev_ir::Eq<*const tuple_6<T, U, V, W, X, Y>, ()>
     for *const TupleI32NodeType
 where
     Self:
@@ -23719,12 +23729,12 @@ where
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleDeoptimizeReason as Eq<*const tuple_1<*const DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_1<*const DeoptimizeReason>) -> bool = eq::<*const TupleDeoptimizeReason, *const tuple_1<*const DeoptimizeReason>, 1, TupleDeoptimizeReason, tuple_1<*const DeoptimizeReason>, *const DeoptimizeReason, (), ()>);
+rt::forward!(*const TupleDeoptimizeReason as maglev_ir::Eq<*const tuple_1<*const DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_1<*const DeoptimizeReason>) -> bool = eq::<*const TupleDeoptimizeReason, *const tuple_1<*const DeoptimizeReason>, 1, TupleDeoptimizeReason, tuple_1<*const DeoptimizeReason>, *const DeoptimizeReason, (), ()>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleDeoptimizeReason as Eq<*const TupleDeoptimizeReason, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleDeoptimizeReason, *const TupleDeoptimizeReason, 1, TupleDeoptimizeReason, TupleDeoptimizeReason, DeoptimizeReason, (), ()>);
+rt::forward!(*const TupleDeoptimizeReason as maglev_ir::Eq<*const TupleDeoptimizeReason, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleDeoptimizeReason, *const TupleDeoptimizeReason, 1, TupleDeoptimizeReason, TupleDeoptimizeReason, DeoptimizeReason, (), ()>);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Eq<*const T, ()> for *const TupleElementsKind
+impl<T: Copy> maglev_ir::Eq<*const T, ()> for *const TupleElementsKind
 where
     Self: TupleCompareEqual<*const T, 1, TupleElementsKind, T, (), (), ()>,
 {
@@ -23735,7 +23745,7 @@ where
 }
 
 #[cfg(feature = "v8")]
-impl Eq<*const tuple_1<*const u32>, ()> for *const tuple_1_5 {
+impl maglev_ir::Eq<*const tuple_1<*const u32>, ()> for *const tuple_1_5 {
     #[inline(always)]
     unsafe fn eq(__x: Self, __y: *const tuple_1<*const u32>) -> bool {
         eq::<*const tuple_1_5, *const tuple_1<*const u32>, 1, tuple_1_5, tuple_1<*const u32>, *const u32, (), ()>(
@@ -23745,7 +23755,7 @@ impl Eq<*const tuple_1<*const u32>, ()> for *const tuple_1_5 {
 }
 
 #[cfg(feature = "v8")]
-impl Eq<*const tuple_1_5, ()> for *const tuple_1_5 {
+impl maglev_ir::Eq<*const tuple_1_5, ()> for *const tuple_1_5 {
     #[inline(always)]
     unsafe fn eq(__x: Self, __y: Self) -> bool {
         eq::<*const tuple_1_5, *const tuple_1_5, 1, tuple_1_5, tuple_1_5, u32, (), ()>(__x, __y)
@@ -23753,16 +23763,12 @@ impl Eq<*const tuple_1_5, ()> for *const tuple_1_5 {
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleFloat64 as Eq<*const tuple_2_2<*const Float64, *const DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_2_2<*const Float64, *const DeoptimizeReason>) -> bool = eq::<*const TupleFloat64, *const tuple_2_2<*const Float64, *const DeoptimizeReason>, 2, TupleFloat64, tuple_2_2<*const Float64, *const DeoptimizeReason>, *const Float64, *const DeoptimizeReason, Float64>);
+rt::forward!(*const TupleObjectConversion as maglev_ir::Eq<*const tuple_1<*const ObjectConversion>, ()>: eq(__x: Self, __y: *const tuple_1<*const ObjectConversion>) -> bool = eq::<*const TupleObjectConversion, *const tuple_1<*const ObjectConversion>, 1, TupleObjectConversion, tuple_1<*const ObjectConversion>, *const ObjectConversion, (), ()>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleFloat64 as Eq<*const TupleFloat64, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleFloat64, *const TupleFloat64, 2, TupleFloat64, TupleFloat64, Float64, DeoptimizeReason, Float64>);
-#[cfg(feature = "v8")]
-rt::forward!(*const TupleObjectConversion as Eq<*const tuple_1<*const ObjectConversion>, ()>: eq(__x: Self, __y: *const tuple_1<*const ObjectConversion>) -> bool = eq::<*const TupleObjectConversion, *const tuple_1<*const ObjectConversion>, 1, TupleObjectConversion, tuple_1<*const ObjectConversion>, *const ObjectConversion, (), ()>);
-#[cfg(feature = "v8")]
-rt::forward!(*const TupleObjectConversion as Eq<*const TupleObjectConversion, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleObjectConversion, *const TupleObjectConversion, 1, TupleObjectConversion, TupleObjectConversion, ObjectConversion, (), ()>);
+rt::forward!(*const TupleObjectConversion as maglev_ir::Eq<*const TupleObjectConversion, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleObjectConversion, *const TupleObjectConversion, 1, TupleObjectConversion, TupleObjectConversion, ObjectConversion, (), ()>);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Eq<*const T, ()> for *const TupleTypedArrayAccessMode
+impl<T: Copy> maglev_ir::Eq<*const T, ()> for *const TupleTypedArrayAccessMode
 where
     Self: TupleCompareEqual<*const T, 1, TupleTypedArrayAccessMode, T, (), (), ()>,
 {
@@ -23773,24 +23779,24 @@ where
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleMapRef as Eq<*const tuple_1<*const ZoneCompactSet<MapRef>>, ()>: eq(__x: Self, __y: *const tuple_1<*const ZoneCompactSet<MapRef>>) -> bool = eq::<*const TupleMapRef, *const tuple_1<*const ZoneCompactSet<MapRef>>, 1, TupleMapRef, tuple_1<*const ZoneCompactSet<MapRef>>, *const ZoneCompactSet<MapRef>, (), ()>);
+rt::forward!(*const TupleMapRef as maglev_ir::Eq<*const tuple_1<*const ZoneCompactSet<MapRef>>, ()>: eq(__x: Self, __y: *const tuple_1<*const ZoneCompactSet<MapRef>>) -> bool = eq::<*const TupleMapRef, *const tuple_1<*const ZoneCompactSet<MapRef>>, 1, TupleMapRef, tuple_1<*const ZoneCompactSet<MapRef>>, *const ZoneCompactSet<MapRef>, (), ()>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleMapRef as Eq<*const TupleMapRef, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleMapRef, *const TupleMapRef, 1, TupleMapRef, TupleMapRef, ZoneCompactSet<MapRef>, (), ()>);
+rt::forward!(*const TupleMapRef as maglev_ir::Eq<*const TupleMapRef, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleMapRef, *const TupleMapRef, 1, TupleMapRef, TupleMapRef, ZoneCompactSet<MapRef>, (), ()>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleHeapObjectRef as Eq<*const tuple_2_2<*const HeapObjectRef, *const DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_2_2<*const HeapObjectRef, *const DeoptimizeReason>) -> bool = eq::<*const TupleHeapObjectRef, *const tuple_2_2<*const HeapObjectRef, *const DeoptimizeReason>, 2, TupleHeapObjectRef, tuple_2_2<*const HeapObjectRef, *const DeoptimizeReason>, *const HeapObjectRef, *const DeoptimizeReason, HeapObjectRef>);
+rt::forward!(*const TupleHeapObjectRef as maglev_ir::Eq<*const tuple_2_2<*const HeapObjectRef, *const DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_2_2<*const HeapObjectRef, *const DeoptimizeReason>) -> bool = eq::<*const TupleHeapObjectRef, *const tuple_2_2<*const HeapObjectRef, *const DeoptimizeReason>, 2, TupleHeapObjectRef, tuple_2_2<*const HeapObjectRef, *const DeoptimizeReason>, *const HeapObjectRef, *const DeoptimizeReason, HeapObjectRef>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleHeapObjectRef as Eq<*const TupleHeapObjectRef, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleHeapObjectRef, *const TupleHeapObjectRef, 2, TupleHeapObjectRef, TupleHeapObjectRef, HeapObjectRef, DeoptimizeReason, HeapObjectRef>);
+rt::forward!(*const TupleHeapObjectRef as maglev_ir::Eq<*const TupleHeapObjectRef, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleHeapObjectRef, *const TupleHeapObjectRef, 2, TupleHeapObjectRef, TupleHeapObjectRef, HeapObjectRef, DeoptimizeReason, HeapObjectRef>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleInternalizedStringRef as Eq<*const tuple_2_2<*const InternalizedStringRef, *const DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_2_2<*const InternalizedStringRef, *const DeoptimizeReason>) -> bool = eq::<*const TupleInternalizedStringRef, *const tuple_2_2<*const InternalizedStringRef, *const DeoptimizeReason>, 2, TupleInternalizedStringRef, tuple_2_2<*const InternalizedStringRef, *const DeoptimizeReason>, *const InternalizedStringRef, *const DeoptimizeReason, InternalizedStringRef>);
+rt::forward!(*const TupleInternalizedStringRef as maglev_ir::Eq<*const tuple_2_2<*const InternalizedStringRef, *const DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_2_2<*const InternalizedStringRef, *const DeoptimizeReason>) -> bool = eq::<*const TupleInternalizedStringRef, *const tuple_2_2<*const InternalizedStringRef, *const DeoptimizeReason>, 2, TupleInternalizedStringRef, tuple_2_2<*const InternalizedStringRef, *const DeoptimizeReason>, *const InternalizedStringRef, *const DeoptimizeReason, InternalizedStringRef>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleInternalizedStringRef as Eq<*const TupleInternalizedStringRef, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleInternalizedStringRef, *const TupleInternalizedStringRef, 2, TupleInternalizedStringRef, TupleInternalizedStringRef, InternalizedStringRef, DeoptimizeReason, InternalizedStringRef>);
+rt::forward!(*const TupleInternalizedStringRef as maglev_ir::Eq<*const TupleInternalizedStringRef, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleInternalizedStringRef, *const TupleInternalizedStringRef, 2, TupleInternalizedStringRef, TupleInternalizedStringRef, InternalizedStringRef, DeoptimizeReason, InternalizedStringRef>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleNameRef as Eq<*const tuple_1<*const NameRef>, ()>: eq(__x: Self, __y: *const tuple_1<*const NameRef>) -> bool = eq::<*const TupleNameRef, *const tuple_1<*const NameRef>, 1, TupleNameRef, tuple_1<*const NameRef>, *const NameRef, (), ()>);
+rt::forward!(*const TupleNameRef as maglev_ir::Eq<*const tuple_1<*const NameRef>, ()>: eq(__x: Self, __y: *const tuple_1<*const NameRef>) -> bool = eq::<*const TupleNameRef, *const tuple_1<*const NameRef>, 1, TupleNameRef, tuple_1<*const NameRef>, *const NameRef, (), ()>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleNameRef as Eq<*const TupleNameRef, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleNameRef, *const TupleNameRef, 1, TupleNameRef, TupleNameRef, NameRef, (), ()>);
+rt::forward!(*const TupleNameRef as maglev_ir::Eq<*const TupleNameRef, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleNameRef, *const TupleNameRef, 1, TupleNameRef, TupleNameRef, NameRef, (), ()>);
 
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy> Eq<*const tuple_4<T, U, V, W>, ()>
+impl<T: Copy, U: Copy, V: Copy, W: Copy> maglev_ir::Eq<*const tuple_4<T, U, V, W>, ()>
     for *const tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>
 where
     Self: TupleCompareEqual<
@@ -23819,7 +23825,7 @@ where
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> Eq<*const T, U> for *const TupleLiteralFlag
+impl<T: Copy, U: Copy> maglev_ir::Eq<*const T, U> for *const TupleLiteralFlag
 where
     *const T: GetOperation<*const LiteralFlag, U>,
 {
@@ -23830,7 +23836,7 @@ where
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Eq<*const T, ()> for *const TupleBuiltinStringPrototypeCharCodeOrCodePointAtMode
+impl<T: Copy> maglev_ir::Eq<*const T, ()> for *const TupleBuiltinStringPrototypeCharCodeOrCodePointAtMode
 where
     Self: TupleCompareEqual<*const T, 1, TupleBuiltinStringPrototypeCharCodeOrCodePointAtMode, T, (), (), ()>,
 {
@@ -23850,7 +23856,7 @@ where
 }
 
 #[cfg(feature = "v8")]
-impl Eq<*const tuple_1_2<*mut CheckType>, ()> for *const TupleCheckType {
+impl maglev_ir::Eq<*const tuple_1_2<*mut CheckType>, ()> for *const TupleCheckType {
     #[inline(always)]
     unsafe fn eq(__x: Self, __y: *const tuple_1_2<*mut CheckType>) -> bool {
         eq::<
@@ -23867,20 +23873,20 @@ impl Eq<*const tuple_1_2<*mut CheckType>, ()> for *const TupleCheckType {
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleIeee754Function_2 as Eq<*const tuple_1<*const Float64Ieee754BinaryIeee754Function>, ()>: eq(__x: Self, __y: *const tuple_1<*const Float64Ieee754BinaryIeee754Function>) -> bool = eq::<*const TupleIeee754Function_2, *const tuple_1<*const Float64Ieee754BinaryIeee754Function>, 1, TupleIeee754Function_2, tuple_1<*const Float64Ieee754BinaryIeee754Function>, *const Float64Ieee754BinaryIeee754Function, (), ()>);
+rt::forward!(*const TupleIeee754Function as maglev_ir::Eq<*const tuple_1<*const Float64Ieee754BinaryIeee754Function>, ()>: eq(__x: Self, __y: *const tuple_1<*const Float64Ieee754BinaryIeee754Function>) -> bool = eq::<*const TupleIeee754Function, *const tuple_1<*const Float64Ieee754BinaryIeee754Function>, 1, TupleIeee754Function, tuple_1<*const Float64Ieee754BinaryIeee754Function>, *const Float64Ieee754BinaryIeee754Function, (), ()>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleIeee754Function_2 as Eq<*const TupleIeee754Function_2, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleIeee754Function_2, *const TupleIeee754Function_2, 1, TupleIeee754Function_2, TupleIeee754Function_2, Float64Ieee754BinaryIeee754Function, (), ()>);
+rt::forward!(*const TupleIeee754Function as maglev_ir::Eq<*const TupleIeee754Function, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleIeee754Function, *const TupleIeee754Function, 1, TupleIeee754Function, TupleIeee754Function, Float64Ieee754BinaryIeee754Function, (), ()>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleIeee754Function as Eq<*const tuple_1<*const Float64Ieee754UnaryIeee754Function>, ()>: eq(__x: Self, __y: *const tuple_1<*const Float64Ieee754UnaryIeee754Function>) -> bool = eq::<*const TupleIeee754Function, *const tuple_1<*const Float64Ieee754UnaryIeee754Function>, 1, TupleIeee754Function, tuple_1<*const Float64Ieee754UnaryIeee754Function>, *const Float64Ieee754UnaryIeee754Function, (), ()>);
+rt::forward!(*const TupleIeee754Function_2 as maglev_ir::Eq<*const tuple_1<*const Float64Ieee754UnaryIeee754Function>, ()>: eq(__x: Self, __y: *const tuple_1<*const Float64Ieee754UnaryIeee754Function>) -> bool = eq::<*const TupleIeee754Function_2, *const tuple_1<*const Float64Ieee754UnaryIeee754Function>, 1, TupleIeee754Function_2, tuple_1<*const Float64Ieee754UnaryIeee754Function>, *const Float64Ieee754UnaryIeee754Function, (), ()>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleIeee754Function as Eq<*const TupleIeee754Function, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleIeee754Function, *const TupleIeee754Function, 1, TupleIeee754Function, TupleIeee754Function, Float64Ieee754UnaryIeee754Function, (), ()>);
+rt::forward!(*const TupleIeee754Function_2 as maglev_ir::Eq<*const TupleIeee754Function_2, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleIeee754Function_2, *const TupleIeee754Function_2, 1, TupleIeee754Function_2, TupleIeee754Function_2, Float64Ieee754UnaryIeee754Function, (), ()>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleFloat64RoundKind as Eq<*const tuple_1<*const Float64RoundKind>, ()>: eq(__x: Self, __y: *const tuple_1<*const Float64RoundKind>) -> bool = eq::<*const TupleFloat64RoundKind, *const tuple_1<*const Float64RoundKind>, 1, TupleFloat64RoundKind, tuple_1<*const Float64RoundKind>, *const Float64RoundKind, (), ()>);
+rt::forward!(*const TupleFloat64RoundKind as maglev_ir::Eq<*const tuple_1<*const Float64RoundKind>, ()>: eq(__x: Self, __y: *const tuple_1<*const Float64RoundKind>) -> bool = eq::<*const TupleFloat64RoundKind, *const tuple_1<*const Float64RoundKind>, 1, TupleFloat64RoundKind, tuple_1<*const Float64RoundKind>, *const Float64RoundKind, (), ()>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleFloat64RoundKind as Eq<*const TupleFloat64RoundKind, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleFloat64RoundKind, *const TupleFloat64RoundKind, 1, TupleFloat64RoundKind, TupleFloat64RoundKind, Float64RoundKind, (), ()>);
+rt::forward!(*const TupleFloat64RoundKind as maglev_ir::Eq<*const TupleFloat64RoundKind, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleFloat64RoundKind, *const TupleFloat64RoundKind, 1, TupleFloat64RoundKind, TupleFloat64RoundKind, Float64RoundKind, (), ()>);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Eq<*const T, ()> for *const TupleLoadType
+impl<T: Copy> maglev_ir::Eq<*const T, ()> for *const TupleLoadType
 where
     Self: TupleCompareEqual<*const T, 1, TupleLoadType, T, (), (), ()>,
 {
@@ -23891,49 +23897,52 @@ where
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleNumberConversionMode as Eq<*const tuple_1<*const NumberConversionMode>, ()>: eq(__x: Self, __y: *const tuple_1<*const NumberConversionMode>) -> bool = eq::<*const TupleNumberConversionMode, *const tuple_1<*const NumberConversionMode>, 1, TupleNumberConversionMode, tuple_1<*const NumberConversionMode>, *const NumberConversionMode, (), ()>);
+rt::forward!(*const TupleNumberConversionMode as maglev_ir::Eq<*const tuple_1<*const NumberConversionMode>, ()>: eq(__x: Self, __y: *const tuple_1<*const NumberConversionMode>) -> bool = eq::<*const TupleNumberConversionMode, *const tuple_1<*const NumberConversionMode>, 1, TupleNumberConversionMode, tuple_1<*const NumberConversionMode>, *const NumberConversionMode, (), ()>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleNumberConversionMode as Eq<*const TupleNumberConversionMode, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleNumberConversionMode, *const TupleNumberConversionMode, 1, TupleNumberConversionMode, TupleNumberConversionMode, NumberConversionMode, (), ()>);
+rt::forward!(*const TupleNumberConversionMode as maglev_ir::Eq<*const TupleNumberConversionMode, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleNumberConversionMode, *const TupleNumberConversionMode, 1, TupleNumberConversionMode, TupleNumberConversionMode, NumberConversionMode, (), ()>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleStringEqualInputMode as Eq<*const tuple_1<*const StringEqualInputMode>, ()>: eq(__x: Self, __y: *const tuple_1<*const StringEqualInputMode>) -> bool = eq::<*const TupleStringEqualInputMode, *const tuple_1<*const StringEqualInputMode>, 1, TupleStringEqualInputMode, tuple_1<*const StringEqualInputMode>, *const StringEqualInputMode, (), ()>);
+rt::forward!(*const TupleStringEqualInputMode as maglev_ir::Eq<*const tuple_1<*const StringEqualInputMode>, ()>: eq(__x: Self, __y: *const tuple_1<*const StringEqualInputMode>) -> bool = eq::<*const TupleStringEqualInputMode, *const tuple_1<*const StringEqualInputMode>, 1, TupleStringEqualInputMode, tuple_1<*const StringEqualInputMode>, *const StringEqualInputMode, (), ()>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleStringEqualInputMode as Eq<*const TupleStringEqualInputMode, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleStringEqualInputMode, *const TupleStringEqualInputMode, 1, TupleStringEqualInputMode, TupleStringEqualInputMode, StringEqualInputMode, (), ()>);
+rt::forward!(*const TupleStringEqualInputMode as maglev_ir::Eq<*const TupleStringEqualInputMode, ()>: eq(__x: Self, __y: Self) -> bool = eq::<*const TupleStringEqualInputMode, *const TupleStringEqualInputMode, 1, TupleStringEqualInputMode, TupleStringEqualInputMode, StringEqualInputMode, (), ()>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleOperation as Eq<*const TupleOperation, ()>: eq(__x: Self, __y: Self) -> bool = eq_operation::<TupleOperation, Operation>);
+rt::forward!(*const TupleOperation as maglev_ir::Eq<*const TupleOperation, ()>: eq(__x: Self, __y: Self) -> bool = eq_operation::<Operation, TupleOperation>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleOperation as Eq<*const tuple_1<*const Operation>, ()>: eq(__x: Self, __y: *const tuple_1<*const Operation>) -> bool = eq_operation::<tuple_1<*const Operation>, *const Operation>);
+rt::forward!(*const TupleOperation as maglev_ir::Eq<*const tuple_1<*const Operation>, ()>: eq(__x: Self, __y: *const tuple_1<*const Operation>) -> bool = eq_operation::<*const Operation, tuple_1<*const Operation>>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleBool as Eq<*const tuple_1_2<*mut bool>, ()>: eq(__x: Self, __y: *const tuple_1_2<*mut bool>) -> bool = eq_bool);
+rt::forward!(*const TupleBool as maglev_ir::Eq<*const tuple_1_2<*mut bool>, ()>: eq(__x: Self, __y: *const tuple_1_2<*mut bool>) -> bool = eq_bool);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleI32DeoptimizeReason as Eq<*const tuple_2_2<*const i32, *const DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_2_2<*const i32, *const DeoptimizeReason>) -> bool = eq_i32::<tuple_2_2<*const i32, *const DeoptimizeReason>, *const i32, *const DeoptimizeReason>);
+rt::forward!(*const TupleI32DeoptimizeReason as maglev_ir::Eq<*const tuple_2_2<*const i32, *const DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_2_2<*const i32, *const DeoptimizeReason>) -> bool = eq_i32::<*const i32, *const DeoptimizeReason, tuple_2_2<*const i32, *const DeoptimizeReason>>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleI32DeoptimizeReason as Eq<*const TupleI32DeoptimizeReason, ()>: eq(__x: Self, __y: Self) -> bool = eq_i32::<TupleI32DeoptimizeReason, i32, DeoptimizeReason>);
+rt::forward!(*const TupleI32DeoptimizeReason as maglev_ir::Eq<*const TupleI32DeoptimizeReason, ()>: eq(__x: Self, __y: Self) -> bool = eq_i32::<i32, DeoptimizeReason, TupleI32DeoptimizeReason>);
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleI32DeoptimizeReason as Eq<*const tuple_2<*mut i32, *mut DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_2<*mut i32, *mut DeoptimizeReason>) -> bool = eq_2::<TupleI32DeoptimizeReason, i32>);
-#[cfg(feature = "v8")]
-rt::forward!(*const TupleFloat64 as Eq<*const tuple_2<*mut Float64, *mut DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_2<*mut Float64, *mut DeoptimizeReason>) -> bool = eq_2::<TupleFloat64, Float64>);
+rt::forward!(*const TupleI32DeoptimizeReason as maglev_ir::Eq<*const tuple_2<*mut i32, *mut DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_2<*mut i32, *mut DeoptimizeReason>) -> bool = eq_2::<i32, TupleI32DeoptimizeReason>);
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl Eq<*const tuple_2<*mut HeapObjectRef, *mut DeoptimizeReason>, ()> for *const TupleHeapObjectRef {
+impl maglev_ir::Eq<*const tuple_2<*mut HeapObjectRef, *mut DeoptimizeReason>, ()> for *const TupleHeapObjectRef {
     #[inline(always)]
     unsafe fn eq(__x: Self, __y: *const tuple_2<*mut HeapObjectRef, *mut DeoptimizeReason>) -> bool {
-        eq_2::<TupleHeapObjectRef, HeapObjectRef>(__x, __y)
+        eq_2::<HeapObjectRef, TupleHeapObjectRef>(__x, __y)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleInternalizedStringRef as Eq<*const tuple_2<*mut InternalizedStringRef, *mut DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_2<*mut InternalizedStringRef, *mut DeoptimizeReason>) -> bool = eq_2::<TupleInternalizedStringRef, InternalizedStringRef>);
+rt::forward!(*const TupleInternalizedStringRef as maglev_ir::Eq<*const tuple_2<*mut InternalizedStringRef, *mut DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_2<*mut InternalizedStringRef, *mut DeoptimizeReason>) -> bool = eq_2::<InternalizedStringRef, TupleInternalizedStringRef>);
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl Eq<*const tuple_2<*mut AssertCondition, *mut DeoptimizeReason>, ()>
+impl maglev_ir::Eq<*const tuple_2<*mut AssertCondition, *mut DeoptimizeReason>, ()>
     for *const TupleAssertConditionDeoptimizeReason
 {
     #[inline(always)]
     unsafe fn eq(__x: Self, __y: *const tuple_2<*mut AssertCondition, *mut DeoptimizeReason>) -> bool {
-        eq_2::<TupleAssertConditionDeoptimizeReason, AssertCondition>(__x, __y)
+        eq_2::<AssertCondition, TupleAssertConditionDeoptimizeReason>(__x, __y)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl maglev_known_node_aspects::Eq<i32, MaybeAssignedFlag> for *const TupleI32MaybeAssignedFlag {
     #[inline(always)]
@@ -23941,67 +23950,85 @@ impl maglev_known_node_aspects::Eq<i32, MaybeAssignedFlag> for *const TupleI32Ma
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleI32MaybeAssignedFlag as Eq<*const TupleI32MaybeAssignedFlag, ()>: eq(__x: Self, __y: Self) -> bool = eq_maybe_assigned_flag);
+rt::forward!(*const TupleI32MaybeAssignedFlag as maglev_ir::Eq<*const TupleI32MaybeAssignedFlag, ()>: eq(__x: Self, __y: Self) -> bool = eq_maybe_assigned_flag);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleDeoptimizeReason as Eq<*const tuple_1_2<*mut DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_1_2<*mut DeoptimizeReason>) -> bool = eq_deoptimize_reason);
+rt::forward!(*const TupleDeoptimizeReason as maglev_ir::Eq<*const tuple_1_2<*mut DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_1_2<*mut DeoptimizeReason>) -> bool = eq_deoptimize_reason_move);
 
 #[cfg(feature = "v8")]
-impl Eq<*const tuple_1_2<*mut u32>, ()> for *const tuple_1_5 {
+impl maglev_ir::Eq<*const tuple_1_2<*mut u32>, ()> for *const tuple_1_5 {
     #[inline(always)]
     unsafe fn eq(__x: Self, __y: *const tuple_1_2<*mut u32>) -> bool { eq_tuple(__x, __y) }
 }
 
 #[cfg(feature = "v8")]
-impl Eq<*const tuple_1_2<*mut ObjectConversion>, ()> for *const TupleObjectConversion {
+rt::forward!(*const TupleFloat64 as maglev_ir::Eq<*const tuple_2_2<*const Float64, *const DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_2_2<*const Float64, *const DeoptimizeReason>) -> bool = eq_float64::<*const Float64, *const DeoptimizeReason, tuple_2_2<*const Float64, *const DeoptimizeReason>>);
+#[cfg(feature = "v8")]
+rt::forward!(*const TupleFloat64 as maglev_ir::Eq<*const TupleFloat64, ()>: eq(__x: Self, __y: Self) -> bool = eq_float64::<Float64, DeoptimizeReason, TupleFloat64>);
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+rt::forward!(*const TupleFloat64 as maglev_ir::Eq<*const tuple_2<*mut Float64, *mut DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_2<*mut Float64, *mut DeoptimizeReason>) -> bool = eq_deoptimize_reason_ref);
+
+#[cfg(feature = "v8")]
+impl maglev_ir::Eq<*const tuple_1_2<*mut ObjectConversion>, ()> for *const TupleObjectConversion {
     #[inline(always)]
     unsafe fn eq(__x: Self, __y: *const tuple_1_2<*mut ObjectConversion>) -> bool { eq_object_conversion(__x, __y) }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleMapRef as Eq<*const tuple_1_2<*mut ZoneCompactSet<MapRef>>, ()>: eq(__x: Self, __y: *const tuple_1_2<*mut ZoneCompactSet<MapRef>>) -> bool = eq_map_ref);
+rt::forward!(*const TupleMapRef as maglev_ir::Eq<*const tuple_1_2<*mut ZoneCompactSet<MapRef>>, ()>: eq(__x: Self, __y: *const tuple_1_2<*mut ZoneCompactSet<MapRef>>) -> bool = eq_map_ref);
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 rt::forward!(*const TupleJSTypedArrayRef as maglev_known_node_aspects::Eq<JSTypedArrayRef, ElementsKind>: eq(__x: Self, __y: *const tuple_2<*mut JSTypedArrayRef, *mut ElementsKind>) -> bool = eq_elements_kind_ref);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleJSTypedArrayRef as Eq<*const TupleJSTypedArrayRef, ()>: eq(__x: Self, __y: Self) -> bool = eq_elements_kind);
+rt::forward!(*const TupleJSTypedArrayRef as maglev_ir::Eq<*const TupleJSTypedArrayRef, ()>: eq(__x: Self, __y: Self) -> bool = eq_elements_kind);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleNameRef as Eq<*const tuple_1_2<*mut NameRef>, ()>: eq(__x: Self, __y: *const tuple_1_2<*mut NameRef>) -> bool = eq_name_ref);
+rt::forward!(*const TupleNameRef as maglev_ir::Eq<*const tuple_1_2<*mut NameRef>, ()>: eq(__x: Self, __y: *const tuple_1_2<*mut NameRef>) -> bool = eq_name_ref);
+
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleRegisterNodeType as Eq<*const TupleRegisterNodeType, ()>: eq(__x: Self, __y: Self) -> bool = eq_node_type);
+impl maglev_ir::Eq<*const tuple_2<*mut Register, *mut u32>, ()> for *const TupleRegisterNodeType {
+    #[inline(always)]
+    unsafe fn eq(__x: Self, __y: *const tuple_2<*mut Register, *mut u32>) -> bool { eq_register(__x, __y) }
+}
+
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleAssertConditionAbortReason as Eq<*const tuple_2_2<*const AssertCondition, *const AbortReason>, ()>: eq(__x: Self, __y: *const tuple_2_2<*const AssertCondition, *const AbortReason>) -> bool = eq_assert_condition_abort_reason::<tuple_2_2<*const AssertCondition, *const AbortReason>, *const AssertCondition, *const AbortReason>);
+rt::forward!(*const TupleRegisterNodeType as maglev_ir::Eq<*const TupleRegisterNodeType, ()>: eq(__x: Self, __y: Self) -> bool = eq_node_type);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleAssertConditionAbortReason as Eq<*const TupleAssertConditionAbortReason, ()>: eq(__x: Self, __y: Self) -> bool = eq_assert_condition_abort_reason::<TupleAssertConditionAbortReason, AssertCondition, AbortReason>);
+rt::forward!(*const TupleAssertConditionAbortReason as maglev_ir::Eq<*const tuple_2_2<*const AssertCondition, *const AbortReason>, ()>: eq(__x: Self, __y: *const tuple_2_2<*const AssertCondition, *const AbortReason>) -> bool = eq_assert_condition_abort_reason::<*const AssertCondition, *const AbortReason, tuple_2_2<*const AssertCondition, *const AbortReason>>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleAssertConditionAbortReason as Eq<*const tuple_2<*mut AssertCondition, *mut AbortReason>, ()>: eq(__x: Self, __y: *const tuple_2<*mut AssertCondition, *mut AbortReason>) -> bool = eq_abort_reason);
+rt::forward!(*const TupleAssertConditionAbortReason as maglev_ir::Eq<*const TupleAssertConditionAbortReason, ()>: eq(__x: Self, __y: Self) -> bool = eq_assert_condition_abort_reason::<AssertCondition, AbortReason, TupleAssertConditionAbortReason>);
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleAssertConditionDeoptimizeReason as Eq<*const tuple_2_2<*const AssertCondition, *const DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_2_2<*const AssertCondition, *const DeoptimizeReason>) -> bool = eq_assert_condition_deoptimize_reason::<tuple_2_2<*const AssertCondition, *const DeoptimizeReason>, *const AssertCondition, *const DeoptimizeReason>);
+rt::forward!(*const TupleAssertConditionAbortReason as maglev_ir::Eq<*const tuple_2<*mut AssertCondition, *mut AbortReason>, ()>: eq(__x: Self, __y: *const tuple_2<*mut AssertCondition, *mut AbortReason>) -> bool = eq_abort_reason);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleAssertConditionDeoptimizeReason as Eq<*const TupleAssertConditionDeoptimizeReason, ()>: eq(__x: Self, __y: Self) -> bool = eq_assert_condition_deoptimize_reason::<TupleAssertConditionDeoptimizeReason, AssertCondition, DeoptimizeReason>);
+rt::forward!(*const TupleAssertConditionDeoptimizeReason as maglev_ir::Eq<*const tuple_2_2<*const AssertCondition, *const DeoptimizeReason>, ()>: eq(__x: Self, __y: *const tuple_2_2<*const AssertCondition, *const DeoptimizeReason>) -> bool = eq_assert_condition_deoptimize_reason::<*const AssertCondition, *const DeoptimizeReason, tuple_2_2<*const AssertCondition, *const DeoptimizeReason>>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleCheckType as Eq<*const tuple_1<*const CheckType>, ()>: eq(__x: Self, __y: *const tuple_1<*const CheckType>) -> bool = eq_check_type::<tuple_1<*const CheckType>, *const CheckType>);
+rt::forward!(*const TupleAssertConditionDeoptimizeReason as maglev_ir::Eq<*const TupleAssertConditionDeoptimizeReason, ()>: eq(__x: Self, __y: Self) -> bool = eq_assert_condition_deoptimize_reason::<AssertCondition, DeoptimizeReason, TupleAssertConditionDeoptimizeReason>);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleCheckType as Eq<*const TupleCheckType, ()>: eq(__x: Self, __y: Self) -> bool = eq_check_type::<TupleCheckType, CheckType>);
+rt::forward!(*const TupleCheckType as maglev_ir::Eq<*const tuple_1<*const CheckType>, ()>: eq(__x: Self, __y: *const tuple_1<*const CheckType>) -> bool = eq_check_type::<*const CheckType, tuple_1<*const CheckType>>);
+#[cfg(feature = "v8")]
+rt::forward!(*const TupleCheckType as maglev_ir::Eq<*const TupleCheckType, ()>: eq(__x: Self, __y: Self) -> bool = eq_check_type::<CheckType, TupleCheckType>);
 #[cfg(feature = "v8")]
 rt::forward!(*const tuple<CheckType, InstanceType, InstanceType> as EqCheckType<*const CheckType, *const InstanceType>: eq(__x: Self, __y: *const tuple<*const CheckType, *const InstanceType, *const InstanceType>) -> bool = crate::src::copies::lib::tuple::eq_check_type);
 #[cfg(feature = "v8")]
 rt::forward!(*const tuple<CheckType, InstanceType, InstanceType> as EqCheckType<*mut CheckType, *mut InstanceType>: eq(__x: Self, __y: *const tuple<*mut CheckType, *mut InstanceType, *mut InstanceType>) -> bool = eq_check_type_move);
 #[cfg(feature = "v8")]
-rt::forward!(*const tuple<CheckType, InstanceType, InstanceType> as Eq<*const tuple<CheckType, InstanceType, InstanceType>, ()>: eq(__x: Self, __y: Self) -> bool = eq_check_type_2);
+rt::forward!(*const tuple<CheckType, InstanceType, InstanceType> as maglev_ir::Eq<*const tuple<CheckType, InstanceType, InstanceType>, ()>: eq(__x: Self, __y: Self) -> bool = eq_check_type_2);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleIeee754Function_2 as Eq<*const tuple_1_2<*mut Float64Ieee754BinaryIeee754Function>, ()>: eq(__x: Self, __y: *const tuple_1_2<*mut Float64Ieee754BinaryIeee754Function>) -> bool = eq_ieee754_function);
+rt::forward!(*const TupleIeee754Function as maglev_ir::Eq<*const tuple_1_2<*mut Float64Ieee754BinaryIeee754Function>, ()>: eq(__x: Self, __y: *const tuple_1_2<*mut Float64Ieee754BinaryIeee754Function>) -> bool = eq_ieee754_function);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleIeee754Function as Eq<*const tuple_1_2<*mut Float64Ieee754UnaryIeee754Function>, ()>: eq(__x: Self, __y: *const tuple_1_2<*mut Float64Ieee754UnaryIeee754Function>) -> bool = eq_ieee754_function_2);
+rt::forward!(*const TupleIeee754Function_2 as maglev_ir::Eq<*const tuple_1_2<*mut Float64Ieee754UnaryIeee754Function>, ()>: eq(__x: Self, __y: *const tuple_1_2<*mut Float64Ieee754UnaryIeee754Function>) -> bool = eq_ieee754_function_2);
 
 #[cfg(feature = "v8")]
-impl Eq<*const tuple_1_2<*mut Float64RoundKind>, ()> for *const TupleFloat64RoundKind {
+impl maglev_ir::Eq<*const tuple_1_2<*mut Float64RoundKind>, ()> for *const TupleFloat64RoundKind {
     #[inline(always)]
     unsafe fn eq(__x: Self, __y: *const tuple_1_2<*mut Float64RoundKind>) -> bool { eq_float64_round_kind(__x, __y) }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleNumberConversionMode as Eq<*const tuple_1_2<*mut NumberConversionMode>, ()>: eq(__x: Self, __y: *const tuple_1_2<*mut NumberConversionMode>) -> bool = eq_number_conversion_mode);
+rt::forward!(*const TupleNumberConversionMode as maglev_ir::Eq<*const tuple_1_2<*mut NumberConversionMode>, ()>: eq(__x: Self, __y: *const tuple_1_2<*mut NumberConversionMode>) -> bool = eq_number_conversion_mode);
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleStringEqualInputMode as Eq<*const tuple_1_2<*mut StringEqualInputMode>, ()>: eq(__x: Self, __y: *const tuple_1_2<*mut StringEqualInputMode>) -> bool = eq_string_equal_input_mode);
+rt::forward!(*const TupleStringEqualInputMode as maglev_ir::Eq<*const tuple_1_2<*mut StringEqualInputMode>, ()>: eq(__x: Self, __y: *const tuple_1_2<*mut StringEqualInputMode>) -> bool = eq_string_equal_input_mode);
 
 pub trait TupleCompareThreeWay<_Ret>: Sized {
     unsafe fn __tuple_compare_three_way(__x: Self, __y: Self, p3: integer_sequence<usize>) -> _Ret;
@@ -24020,18 +24047,18 @@ where
     <*const tuple<_Tp0, _Tp1, _Tp2> as TupleCompareThreeWay<T>>::__tuple_compare_three_way(
         __x,
         __y,
-        integer_sequence::<usize> { _empty: 0, _of: std::marker::PhantomData },
+        integer_sequence::<usize> { _empty: 0, _of: PhantomData },
     )
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*const TupleValueNode as Cmp<strong_ordering, *mut ValueNode, i32>: cmp(__x: Self, __y: Self) -> strong_ordering = cmp_value_node);
+rt::forward!(*const TupleValueNode as CmpWithValue<strong_ordering, *mut ValueNode, i32>: cmp(__x: Self, __y: Self) -> strong_ordering = cmp_value_node);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_cat<_Types, _I0, _J0> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(_Types, _I0, _J0)>,
+    pub _of: PhantomData<(_Types, _I0, _J0)>,
 }
 
 pub type TupleCatI8 =
@@ -24069,48 +24096,56 @@ impl __tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0> {
     #[inline]
     pub unsafe fn call<_Tuple0: Copy, T: Copy>(this: *mut Self, __t: tuple_0, __t0: *mut _Tuple0) -> tuple_1_2<*mut T>
     where
-        *mut _Tuple0: gmock_internal_utils::Get<*mut T, T>,
+        *mut _Tuple0: gmock_internal_utils::Get<T>,
     {
-        forward_as_tuple_move::<*mut T, tuple_1_2<*mut T>, T>(
-            <*mut _Tuple0 as gmock_internal_utils::Get<*mut T, T>>::get(__t0),
+        forward_as_tuple_2::<T, _, _>(<*mut _Tuple0 as gmock_internal_utils::Get<T>>::get(__t0))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn call_tuple_formatted_string_part_tuple<_Tuple1: Copy, T: Copy, U: Copy, V: Copy>(
+        this: *mut Self,
+        __t: tuple_0,
+        __t0: *const T,
+        __t1: *mut _Tuple1,
+    ) -> tuple_2_3<*const U, *mut V>
+    where
+        *mut _Tuple1: gmock_internal_utils::Get<V>,
+        *const T: GetI8<U>,
+    {
+        __tuple_cat::<tuple_1<*const U>, __integer_sequence_0, __integer_sequence_0>::call(
+            &mut rt::zeroed::<__tuple_cat<tuple_1<*const U>, __integer_sequence_0, __integer_sequence_0>>(),
+            forward_as_tuple_with_arg::<_, tuple_1<*const U>>(<*const T as GetI8<U>>::get(__t0)),
+            __t1,
         )
     }
 
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn call_tuple<
+        _Tuple0: Copy,
+        _Tuple1: Copy,
         T: Copy,
         U: Copy,
         V: Copy,
         W: Copy,
         X: Copy,
-        _Tuple1: Copy,
         Y: Copy,
         Z: Copy,
-        T2: Copy,
-        T2_2: Copy,
-        T2_3: Copy,
-        T2_4: Copy,
     >(
         this: *mut Self,
         __t: tuple_0,
-        __t0: T,
-        __t1: U,
-    ) -> V
+        __t0: *mut _Tuple0,
+        __t1: T,
+    ) -> U
     where
-        __tuple_cat<W, __integer_sequence_0, X>: Call<W, U, V, _Tuple1, Y, Z, T2>,
-        T2_2: ForwardAsTuple<W, T2_3>,
-        T: gmock_internal_utils::Get<T2_2, T2_4>,
+        __tuple_cat<tuple_1_2<*mut V>, __integer_sequence_0, W>: Call<tuple_1_2<*mut V>, T, U, _Tuple1, X, Y, Z>,
+        *mut _Tuple0: gmock_internal_utils::Get<V>,
     {
-        <__tuple_cat<W, __integer_sequence_0, X> as Call<W, U, V, _Tuple1, Y, Z, T2>>::call(
-            &mut rt::zeroed::<__tuple_cat<W, __integer_sequence_0, X>>(),
-            <T2_2 as ForwardAsTuple<W, T2_3>>::forward_as_tuple(<T as gmock_internal_utils::Get<T2_2, T2_4>>::get(
-                __t0,
-            )),
-            __t1,
-        )
+        <__tuple_cat<tuple_1_2<*mut V>, __integer_sequence_0, W> as Call<tuple_1_2<*mut V>, T, U, _Tuple1, X, Y, Z>>::call(&mut rt::zeroed::<__tuple_cat<tuple_1_2<*mut V>, __integer_sequence_0, W>>(), forward_as_tuple_2::<V, _, tuple_1_2<*mut V>>(<*mut _Tuple0 as gmock_internal_utils::Get<V>>::get(__t0)), __t1)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn call_tuple_bool<T: Copy>(
@@ -24119,9 +24154,9 @@ impl __tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0> {
         __t0: *mut TupleBool,
         __t1: *mut TupleV<V<T>>,
     ) -> tuple_2<*mut bool, *mut V<T>> {
-        __tuple_cat::<tuple_1_2<*mut bool>, __integer_sequence_0, __integer_sequence_0>::call_v_tuple_ref::<T>(
+        __tuple_cat::call_v_tuple_ref(
             &mut rt::zeroed!(__tuple_cat<tuple_1_2<*mut bool>, __integer_sequence_0, __integer_sequence_0>),
-            forward_as_tuple_move::<*mut bool, tuple_1_2<*mut bool>, bool>(get_bool(__t0)),
+            forward_as_tuple_2::<bool, _, _>(get_bool(__t0)),
             __t1,
         )
     }
@@ -24135,12 +24170,7 @@ impl<T: Copy> __tuple_cat<tuple_1_2<*mut T>, __integer_sequence_0, __integer_seq
         mut __t: tuple_1_2<*mut T>,
         __t0: *mut tuple<U, V, W>,
     ) -> tuple_4<*mut T, *mut U, *mut V, *mut W> {
-        forward_as_tuple_6::<*mut T, *mut U, *mut V, *mut W>(
-            get_mut_tuple_ref_3::<T>(&raw mut __t),
-            get_0::<U, V, W>(__t0),
-            get_1::<U, V, W>(__t0),
-            get_2::<U, V, W>(__t0),
-        )
+        forward_as_tuple_with_4_args(get_mut_tuple_ref_3(&raw mut __t), get_0(__t0), get_1(__t0), get_2(__t0))
     }
 }
 
@@ -24154,8 +24184,8 @@ impl<T: Copy> __tuple_cat<tuple_1_2<*mut T>, __integer_sequence_0, __integer_seq
     where
         *mut _Tuple0: GetRegister<U, V> + GetRegister_2<V, U>,
     {
-        forward_as_tuple_7::<*mut T, *mut U, V>(
-            get_mut_tuple_ref_3::<T>(&raw mut __t),
+        forward_as_tuple_with_3_args(
+            get_mut_tuple_ref_3(&raw mut __t),
             <*mut _Tuple0 as GetRegister<U, V>>::get(__t0),
             <*mut _Tuple0 as GetRegister_2<V, U>>::get(__t0),
         )
@@ -24173,15 +24203,16 @@ impl<_Types: Copy> __tuple_cat<_Types, __integer_sequence_0, __integer_sequence_
     where
         T: NewWithU1<U, *mut V, W, V>,
         *mut _Types: utility::Get<U>,
-        *mut _Tuple0: gmock_internal_utils::Get<*mut V, V>,
+        *mut _Tuple0: gmock_internal_utils::Get<V>,
     {
-        forward_as_tuple_2::<U, V, T, W, V>(
+        forward_as_tuple_with_2_args::<W, V, _, _, _>(
             <*mut _Types as utility::Get<U>>::get(&raw mut __t),
-            <*mut _Tuple0 as gmock_internal_utils::Get<*mut V, V>>::get(__t0),
+            <*mut _Tuple0 as gmock_internal_utils::Get<V>>::get(__t0),
         )
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl __tuple_cat<tuple_1_2<*mut bool>, __integer_sequence_0, __integer_sequence_0> {
     #[cfg(feature = "v8")]
     #[inline]
@@ -24190,9 +24221,9 @@ impl __tuple_cat<tuple_1_2<*mut bool>, __integer_sequence_0, __integer_sequence_
         mut __t: tuple_1_2<*mut bool>,
         __t0: *mut TupleV<V<T>>,
     ) -> tuple_2<*mut bool, *mut V<T>> {
-        forward_as_tuple_2::<*mut bool, V<T>, tuple_2<*mut bool, *mut V<T>>, bool, *mut V<T>>(
-            get_mut_tuple_ref_3::<bool>(&raw mut __t),
-            get_mut_v_tuple::<T>(__t0),
+        forward_as_tuple_with_2_args::<bool, *mut V<T>, _, _, _>(
+            get_mut_tuple_ref_3(&raw mut __t),
+            get_mut_v_tuple(__t0),
         )
     }
 }
@@ -24200,7 +24231,7 @@ impl __tuple_cat<tuple_1_2<*mut bool>, __integer_sequence_0, __integer_sequence_
 impl __tuple_cat<tuple_1_2<*mut bool>, __integer_sequence_0, __integer_sequence> {
     #[inline]
     pub unsafe fn call(this: *mut Self, mut __t: tuple_1_2<*mut bool>, __t0: tuple_0) -> tuple_1_2<*mut bool> {
-        forward_as_tuple_move::<*mut bool, tuple_1_2<*mut bool>, bool>(get_mut_tuple_ref_3::<bool>(&raw mut __t))
+        forward_as_tuple_2::<bool, _, _>(get_mut_tuple_ref_3(&raw mut __t))
     }
 }
 
@@ -24234,38 +24265,12 @@ impl<const N: usize, T: Copy, const M: usize>
         *const FormattedStringPart<usize>,
         *mut FormattedStringPartI8<[i8; 2]>,
     > {
-        forward_as_tuple_5::<
-            *const FormattedStringPartI8<[i8; N]>,
-            *const FormattedStringPart<T>,
-            *const FormattedStringPartI8<[i8; M]>,
-            *const FormattedStringPart<usize>,
-            FormattedStringPartI8<[i8; 2]>,
-        >(
-            get_mut_0_tuple_3::<
-                *const FormattedStringPartI8<[i8; N]>,
-                *const FormattedStringPart<T>,
-                *const FormattedStringPartI8<[i8; M]>,
-                *const FormattedStringPart<usize>,
-            >(&raw mut __t),
-            get_mut_1_tuple_3::<
-                *const FormattedStringPartI8<[i8; N]>,
-                *const FormattedStringPart<T>,
-                *const FormattedStringPartI8<[i8; M]>,
-                *const FormattedStringPart<usize>,
-            >(&raw mut __t),
-            get_mut_2_tuple_2::<
-                *const FormattedStringPartI8<[i8; N]>,
-                *const FormattedStringPart<T>,
-                *const FormattedStringPartI8<[i8; M]>,
-                *const FormattedStringPart<usize>,
-            >(&raw mut __t),
-            get_mut_3_tuple_2::<
-                *const FormattedStringPartI8<[i8; N]>,
-                *const FormattedStringPart<T>,
-                *const FormattedStringPartI8<[i8; M]>,
-                *const FormattedStringPart<usize>,
-            >(&raw mut __t),
-            get_i8::<2>(__t0),
+        forward_as_tuple_4(
+            get_mut_0_tuple_3(&raw mut __t),
+            get_mut_1_tuple_3(&raw mut __t),
+            get_mut_2_tuple_2(&raw mut __t),
+            get_mut_3_tuple_2(&raw mut __t),
+            get_i8(__t0),
         )
     }
 }
@@ -24297,28 +24302,11 @@ impl<const N: usize, T: Copy, const M: usize>
         *const FormattedStringPartI8<[i8; M]>,
         *mut FormattedStringPart<U>,
     > {
-        forward_as_tuple_6::<
-            *const FormattedStringPartI8<[i8; N]>,
-            *const FormattedStringPart<T>,
-            *const FormattedStringPartI8<[i8; M]>,
-            *mut FormattedStringPart<U>,
-        >(
-            get_mut_0_4::<
-                *const FormattedStringPartI8<[i8; N]>,
-                *const FormattedStringPart<T>,
-                *const FormattedStringPartI8<[i8; M]>,
-            >(&raw mut __t),
-            get_mut_1_4::<
-                *const FormattedStringPartI8<[i8; N]>,
-                *const FormattedStringPart<T>,
-                *const FormattedStringPartI8<[i8; M]>,
-            >(&raw mut __t),
-            get_mut_2_3::<
-                *const FormattedStringPartI8<[i8; N]>,
-                *const FormattedStringPart<T>,
-                *const FormattedStringPartI8<[i8; M]>,
-            >(&raw mut __t),
-            get_formatted_string_part_tuple::<U>(__t0),
+        forward_as_tuple_with_4_args(
+            get_mut_0_4(&raw mut __t),
+            get_mut_1_4(&raw mut __t),
+            get_mut_2_3(&raw mut __t),
+            get_formatted_string_part_tuple(__t0),
         )
     }
 }
@@ -24332,16 +24320,17 @@ impl<T: Copy, U: Copy> __tuple_cat<tuple_2_2<*const T, *const U>, __integer_sequ
         __t0: *mut _Tuple0,
     ) -> tuple<*const T, *const U, *mut V>
     where
-        *mut _Tuple0: gmock_internal_utils::Get<*mut V, V>,
+        *mut _Tuple0: gmock_internal_utils::Get<V>,
     {
-        forward_as_tuple_7::<*const T, *const U, V>(
-            get_mut_0_3::<T, U>(&raw mut __t),
-            get_mut_1_3::<T, U>(&raw mut __t),
-            <*mut _Tuple0 as gmock_internal_utils::Get<*mut V, V>>::get(__t0),
+        forward_as_tuple_with_3_args(
+            get_mut_0_3(&raw mut __t),
+            get_mut_1_3(&raw mut __t),
+            <*mut _Tuple0 as gmock_internal_utils::Get<V>>::get(__t0),
         )
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl __tuple_cat<tuple_1_2<*mut *mut MaglevAssembler>, __integer_sequence_0, __integer_sequence_7> {
     #[inline]
@@ -24359,19 +24348,20 @@ impl __tuple_cat<tuple_1_2<*mut *mut MaglevAssembler>, __integer_sequence_0, __i
         *mut ZoneLabelRef,
         *mut W,
     > {
-        forward_as_tuple_register_2::<T, U, V, W>(
-            get_mut_tuple_ref_3::<*mut MaglevAssembler>(&raw mut __t),
-            get_0_6::<register_x64::Register, register_x64::Register, T, U, V, ZoneLabelRef, W>(__t0),
-            get_1_6::<register_x64::Register, register_x64::Register, T, U, V, ZoneLabelRef, W>(__t0),
-            get_2_5::<register_x64::Register, register_x64::Register, T, U, V, ZoneLabelRef, W>(__t0),
-            get_3_3::<register_x64::Register, register_x64::Register, T, U, V, ZoneLabelRef, W>(__t0),
-            get_4_3::<register_x64::Register, register_x64::Register, T, U, V, ZoneLabelRef, W>(__t0),
-            get_5::<register_x64::Register, register_x64::Register, T, U, V, ZoneLabelRef, W>(__t0),
-            get_6::<register_x64::Register, register_x64::Register, T, U, V, ZoneLabelRef, W>(__t0),
+        forward_as_tuple_3(
+            get_mut_tuple_ref_3(&raw mut __t),
+            get_0_6(__t0),
+            get_1_6(__t0),
+            get_2_5(__t0),
+            get_3_3(__t0),
+            get_4_3(__t0),
+            get_5(__t0),
+            get_6(__t0),
         )
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl __tuple_cat<tuple_1_2<*mut *mut MaglevAssembler>, __integer_sequence_0, __integer_sequence_6> {
     #[inline]
@@ -24380,14 +24370,14 @@ impl __tuple_cat<tuple_1_2<*mut *mut MaglevAssembler>, __integer_sequence_0, __i
         mut __t: tuple_1_2<*mut *mut MaglevAssembler>,
         __t0: *mut tuple_6<T, U, V, register_x64::Register, W, X>,
     ) -> tuple_7<*mut *mut MaglevAssembler, *mut T, *mut U, *mut V, *mut register_x64::Register, *mut W, *mut X> {
-        forward_as_tuple_register::<T, U, V, W, X>(
-            get_mut_tuple_ref_3::<*mut MaglevAssembler>(&raw mut __t),
-            get_0_5::<T, U, V, register_x64::Register, W, X>(__t0),
-            get_1_5::<T, U, V, register_x64::Register, W, X>(__t0),
-            get_2_4::<T, U, V, register_x64::Register, W, X>(__t0),
-            get_3_2::<T, U, V, register_x64::Register, W, X>(__t0),
-            get_4_tuple_move::<T, U, V, register_x64::Register, W, X>(__t0),
-            get_5_tuple_move::<T, U, V, register_x64::Register, W, X>(__t0),
+        forward_as_tuple_maglev_assembler(
+            get_mut_tuple_ref_3(&raw mut __t),
+            get_0_5(__t0),
+            get_1_5(__t0),
+            get_2_4(__t0),
+            get_3_2(__t0),
+            get_4_tuple_move(__t0),
+            get_5_tuple_move(__t0),
         )
     }
 }
@@ -24400,13 +24390,13 @@ impl __tuple_cat<tuple_1_2<*mut *mut MaglevAssembler>, __integer_sequence_0, __i
         mut __t: tuple_1_2<*mut *mut MaglevAssembler>,
         __t0: *mut tuple_5<T, U, V, W, X>,
     ) -> tuple_6<*mut *mut MaglevAssembler, *mut T, *mut U, *mut V, *mut W, *mut X> {
-        forward_as_tuple_4::<*mut MaglevAssembler, T, U, V, W, X>(
-            get_mut_tuple_ref_3::<*mut MaglevAssembler>(&raw mut __t),
-            get_0_4::<T, U, V, W, X>(__t0),
-            get_1_4::<T, U, V, W, X>(__t0),
-            get_2_3::<T, U, V, W, X>(__t0),
-            get_3::<T, U, V, W, X>(__t0),
-            get_4::<T, U, V, W, X>(__t0),
+        forward_as_tuple_move(
+            get_mut_tuple_ref_3(&raw mut __t),
+            get_0_4(__t0),
+            get_1_4(__t0),
+            get_2_3(__t0),
+            get_3(__t0),
+            get_4(__t0),
         )
     }
 }
@@ -24419,12 +24409,12 @@ impl __tuple_cat<tuple_1_2<*mut *mut MaglevAssembler>, __integer_sequence_0, __i
         mut __t: tuple_1_2<*mut *mut MaglevAssembler>,
         __t0: *mut tuple_4<T, U, V, W>,
     ) -> tuple_5<*mut *mut MaglevAssembler, *mut T, *mut U, *mut V, *mut W> {
-        forward_as_tuple_5::<*mut *mut MaglevAssembler, *mut T, *mut U, *mut V, W>(
-            get_mut_tuple_ref_3::<*mut MaglevAssembler>(&raw mut __t),
-            get_0_tuple::<T, U, V, W>(__t0),
-            get_1_tuple::<T, U, V, W>(__t0),
-            get_2_tuple::<T, U, V, W>(__t0),
-            get_3_tuple::<T, U, V, W>(__t0),
+        forward_as_tuple_4(
+            get_mut_tuple_ref_3(&raw mut __t),
+            get_0_tuple(__t0),
+            get_1_tuple(__t0),
+            get_2_tuple(__t0),
+            get_3_tuple(__t0),
         )
     }
 }
@@ -24471,32 +24461,7 @@ impl __tuple_cat<tuple_0, __integer_sequence, __integer_sequence_4> {
                     __integer_sequence_0,
                 >,
             >(),
-            forward_as_tuple_formatted_string_part::<N, T, M>(
-                get_copy_0_3::<
-                    FormattedStringPartI8<[i8; N]>,
-                    FormattedStringPart<T>,
-                    FormattedStringPartI8<[i8; M]>,
-                    FormattedStringPart<usize>,
-                >(__t0),
-                get_copy_1_3::<
-                    FormattedStringPartI8<[i8; N]>,
-                    FormattedStringPart<T>,
-                    FormattedStringPartI8<[i8; M]>,
-                    FormattedStringPart<usize>,
-                >(__t0),
-                get_copy_2_tuple::<
-                    FormattedStringPartI8<[i8; N]>,
-                    FormattedStringPart<T>,
-                    FormattedStringPartI8<[i8; M]>,
-                    FormattedStringPart<usize>,
-                >(__t0),
-                get_copy_3_2::<
-                    FormattedStringPartI8<[i8; N]>,
-                    FormattedStringPart<T>,
-                    FormattedStringPartI8<[i8; M]>,
-                    FormattedStringPart<usize>,
-                >(__t0),
-            ),
+            forward_as_tuple_usize(get_copy_0_3(__t0), get_copy_1_3(__t0), get_copy_2_tuple(__t0), get_copy_3_2(__t0)),
             __t1,
         )
     }
@@ -24524,7 +24489,7 @@ impl __tuple_cat<tuple_0, __integer_sequence, __integer_sequence_3> {
             >,
             __integer_sequence_3,
             __integer_sequence_0,
-        >::call::<U>(
+        >::call(
             &mut rt::zeroed::<
                 __tuple_cat<
                     tuple<
@@ -24536,21 +24501,7 @@ impl __tuple_cat<tuple_0, __integer_sequence, __integer_sequence_3> {
                     __integer_sequence_0,
                 >,
             >(),
-            forward_as_tuple_8::<FormattedStringPartI8<[i8; N]>, FormattedStringPart<T>, FormattedStringPartI8<[i8; M]>>(
-                get_copy_0_tuple::<
-                    FormattedStringPartI8<[i8; N]>,
-                    FormattedStringPart<T>,
-                    FormattedStringPartI8<[i8; M]>,
-                >(__t0),
-                get_copy_1_tuple::<
-                    FormattedStringPartI8<[i8; N]>,
-                    FormattedStringPart<T>,
-                    FormattedStringPartI8<[i8; M]>,
-                >(__t0),
-                get_copy_2_2::<FormattedStringPartI8<[i8; N]>, FormattedStringPart<T>, FormattedStringPartI8<[i8; M]>>(
-                    __t0,
-                ),
-            ),
+            forward_as_tuple_with_3_args_2(get_copy_0_tuple(__t0), get_copy_1_tuple(__t0), get_copy_2_2(__t0)),
             __t1,
         )
     }
@@ -24559,21 +24510,21 @@ impl __tuple_cat<tuple_0, __integer_sequence, __integer_sequence_3> {
 impl __tuple_cat<tuple_0, __integer_sequence, __integer_sequence_2> {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn call_tuple<T: Copy, _Tuple1: Copy, U: Copy, V: Copy, W: Copy>(
+    pub unsafe fn call_tuple<_Tuple1: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         __t: tuple_0,
         __t0: *const T,
         __t1: *mut _Tuple1,
     ) -> tuple<*const U, *const V, *mut W>
     where
-        *mut _Tuple1: gmock_internal_utils::Get<*mut W, W>,
-        *const T: GetI8<U, V> + GetI8_2<V, U>,
+        *mut _Tuple1: gmock_internal_utils::Get<W>,
+        *const T: GetI8_2<U, V> + GetI8_3<V, U>,
     {
-        __tuple_cat::<tuple_2_2<*const U, *const V>, __integer_sequence_2, __integer_sequence_0>::call::<_Tuple1, W>(
+        __tuple_cat::<tuple_2_2<*const U, *const V>, __integer_sequence_2, __integer_sequence_0>::call(
             &mut rt::zeroed::<__tuple_cat<tuple_2_2<*const U, *const V>, __integer_sequence_2, __integer_sequence_0>>(),
-            forward_as_tuple_3::<*const U, *const V, tuple_2_2<*const U, *const V>>(
-                <*const T as GetI8<U, V>>::get(__t0),
-                <*const T as GetI8_2<V, U>>::get(__t0),
+            forward_as_tuple_with_2_args_2::<_, _, tuple_2_2<*const U, *const V>>(
+                <*const T as GetI8_2<U, V>>::get(__t0),
+                <*const T as GetI8_3<V, U>>::get(__t0),
             ),
             __t1,
         )
@@ -24590,9 +24541,9 @@ impl __tuple_cat<tuple_0, __integer_sequence, __integer_sequence> {
         __t1: *mut _Tuple1,
     ) -> tuple_1_2<*mut T>
     where
-        *mut _Tuple1: gmock_internal_utils::Get<*mut T, T>,
+        *mut _Tuple1: gmock_internal_utils::Get<T>,
     {
-        __tuple_cat::<tuple_0, __integer_sequence, __integer_sequence_0>::call::<_Tuple1, T>(
+        __tuple_cat::<tuple_0, __integer_sequence, __integer_sequence_0>::call(
             &mut rt::zeroed!(__tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0>),
             forward_as_tuple(),
             __t1,
@@ -24609,7 +24560,7 @@ pub trait GetRegister_2<_Tp1, _Tp0>: Sized {
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(__tuple_cat<tuple_1_2<*mut bool>, __integer_sequence_0, __integer_sequence_3> as Call<tuple_1_2<*mut bool>, *mut TupleObjectWord32V, TupleBoolMoveObjectWord32, *mut TupleObjectWord32V, (), (), ()>: call(this: *mut Self, __t: tuple_1_2<*mut bool>, __t0: *mut TupleObjectWord32V) -> TupleBoolMoveObjectWord32 = __tuple_cat::<tuple_1_2<*mut bool>, __integer_sequence_0, __integer_sequence_3>::call_object);
+rt::forward!(__tuple_cat<tuple_1_2<*mut bool>, __integer_sequence_0, __integer_sequence_3> as Call<tuple_1_2<*mut bool>, *mut TupleObjectWord32V, TupleBoolMoveObjectWord32, *mut TupleObjectWord32V, (), (), ()>: call(this: *mut Self, __t: tuple_1_2<*mut bool>, __t0: *mut TupleObjectWord32V) -> TupleBoolMoveObjectWord32 = Self::call_object);
 
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy>
@@ -24646,7 +24597,7 @@ impl<_Types: Copy, _Tuple0: Copy, T: Copy, U: Copy, V: Copy, W: Copy> Call<_Type
 where
     T: NewWithU1<U, *mut V, W, V>,
     *mut _Types: utility::Get<U>,
-    *mut _Tuple0: gmock_internal_utils::Get<*mut V, V>,
+    *mut _Tuple0: gmock_internal_utils::Get<V>,
 {
     #[inline(always)]
     unsafe fn call(this: *mut Self, __t: _Types, __t0: *mut _Tuple0) -> T {
@@ -24664,8 +24615,9 @@ impl<T: Copy> Call<tuple_1_2<*mut bool>, tuple_0, tuple_1_2<*mut bool>, T, (), (
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(__tuple_cat<tuple_1_2<*mut *mut MaglevAssembler>, __integer_sequence_0, __integer_sequence_9> as Call<tuple_1_2<*mut *mut MaglevAssembler>, *mut TupleRegisterSnapshotRegisterRegister, TupleMaglevAssemblerMoveRegisterRegister_2, TupleRegisterSnapshotRegisterRegister, (), (), ()>: call(this: *mut Self, __t: tuple_1_2<*mut *mut MaglevAssembler>, __t0: *mut TupleRegisterSnapshotRegisterRegister) -> TupleMaglevAssemblerMoveRegisterRegister_2 = __tuple_cat::<tuple_1_2<*mut *mut MaglevAssembler>, __integer_sequence_0, __integer_sequence_9>::call);
+rt::forward!(__tuple_cat<tuple_1_2<*mut *mut MaglevAssembler>, __integer_sequence_0, __integer_sequence_9> as Call<tuple_1_2<*mut *mut MaglevAssembler>, *mut TupleRegisterSnapshotRegisterRegister, TupleMaglevAssemblerMoveRegisterRegister_2, TupleRegisterSnapshotRegisterRegister, (), (), ()>: call(this: *mut Self, __t: tuple_1_2<*mut *mut MaglevAssembler>, __t0: *mut TupleRegisterSnapshotRegisterRegister) -> TupleMaglevAssemblerMoveRegisterRegister_2 = Self::call);
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy>
     Call<
@@ -24711,6 +24663,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     Call<
@@ -24794,11 +24747,15 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
     }
 }
 
-pub trait GetI8<_Tp0, _Tp1>: Sized {
+pub trait GetI8_2<_Tp0, _Tp1>: Sized {
     unsafe fn get(__t: Self) -> *const _Tp0;
 }
 
-pub trait GetI8_2<_Tp1, _Tp0>: Sized {
+pub trait GetI8<_Tp0>: Sized {
+    unsafe fn get(__t: Self) -> *const _Tp0;
+}
+
+pub trait GetI8_3<_Tp1, _Tp0>: Sized {
     unsafe fn get(__t: Self) -> *const _Tp1;
 }
 
@@ -24830,9 +24787,6 @@ impl<const N: usize, T: Copy, const M: usize>
             FormattedStringPart<usize>,
         >,
         TupleI8ArrayI8<FormattedStringPartI8<[i8; 2]>>,
-        (),
-        (),
-        (),
         (),
         (),
         (),
@@ -24880,9 +24834,6 @@ impl<const N: usize, T: Copy, const M: usize, U: Copy>
         (),
         (),
         (),
-        (),
-        (),
-        (),
     > for __tuple_cat<tuple_0, __integer_sequence, __integer_sequence_3>
 {
     #[inline(always)]
@@ -24905,24 +24856,11 @@ impl<const N: usize, T: Copy, const M: usize, U: Copy>
 
 #[cfg(feature = "v8")]
 impl<T: Copy, _Tuple1: Copy, U: Copy, V: Copy, W: Copy>
-    CallTuple<
-        *const T,
-        *mut _Tuple1,
-        tuple<*const U, *const V, *mut W>,
-        *const T,
-        _Tuple1,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    > for __tuple_cat<tuple_0, __integer_sequence, __integer_sequence_2>
+    CallTuple<*const T, *mut _Tuple1, tuple<*const U, *const V, *mut W>, *const T, _Tuple1, (), (), (), (), ()>
+    for __tuple_cat<tuple_0, __integer_sequence, __integer_sequence_2>
 where
-    *mut _Tuple1: gmock_internal_utils::Get<*mut W, W>,
-    *const T: GetI8<U, V> + GetI8_2<V, U>,
+    *mut _Tuple1: gmock_internal_utils::Get<W>,
+    *const T: GetI8_2<U, V> + GetI8_3<V, U>,
 {
     #[inline(always)]
     unsafe fn call(
@@ -24931,59 +24869,61 @@ where
         __t0: *const T,
         __t1: *mut _Tuple1,
     ) -> tuple<*const U, *const V, *mut W> {
-        __tuple_cat::<tuple_0, __integer_sequence, __integer_sequence_2>::call_tuple::<T, _Tuple1, U, V, W>(
+        __tuple_cat::<tuple_0, __integer_sequence, __integer_sequence_2>::call_tuple::<_Tuple1, T, U, V, W>(
             this, __t, __t0, __t1,
         )
     }
 }
 
 #[cfg(feature = "v8")]
-impl<
-    T: Copy,
-    U: Copy,
-    V: Copy,
-    W: Copy,
-    _Tuple1: Copy,
-    W_2: Copy,
-    X: Copy,
-    Y: Copy,
-    Z: Copy,
-    T2: Copy,
-    T2_2: Copy,
-    T2_3: Copy,
-    T2_4: Copy,
-> CallTuple<T, U, V, W, _Tuple1, W_2, X, Y, Z, T2, T2_2, T2_3, T2_4>
+impl<T: Copy, _Tuple1: Copy, U: Copy, V: Copy>
+    CallTuple<*const T, *mut _Tuple1, tuple_2_3<*const U, *mut V>, *const T, _Tuple1, (), (), (), (), ()>
     for __tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0>
 where
-    __tuple_cat<W_2, __integer_sequence_0, X>: Call<W_2, U, V, _Tuple1, Y, Z, T2>,
-    T2_2: ForwardAsTuple<W_2, T2_3>,
-    T: gmock_internal_utils::Get<T2_2, T2_4>,
+    *mut _Tuple1: gmock_internal_utils::Get<V>,
+    *const T: GetI8<U>,
 {
     #[inline(always)]
-    unsafe fn call(this: *mut Self, __t: tuple_0, __t0: T, __t1: U) -> V {
-        __tuple_cat::<tuple_0, __integer_sequence, __integer_sequence_0>::call_tuple::<
+    unsafe fn call(this: *mut Self, __t: tuple_0, __t0: *const T, __t1: *mut _Tuple1) -> tuple_2_3<*const U, *mut V> {
+        __tuple_cat::<tuple_0, __integer_sequence, __integer_sequence_0>::call_tuple_formatted_string_part_tuple::<
+            _Tuple1,
             T,
             U,
             V,
-            W_2,
-            X,
+        >(this, __t, __t0, __t1)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<_Tuple0: Copy, T: Copy, U: Copy, _Tuple1: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>
+    CallTuple<*mut _Tuple0, T, U, _Tuple0, _Tuple1, V, W, X, Y, Z>
+    for __tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0>
+where
+    __tuple_cat<tuple_1_2<*mut V>, __integer_sequence_0, W>: Call<tuple_1_2<*mut V>, T, U, _Tuple1, X, Y, Z>,
+    *mut _Tuple0: gmock_internal_utils::Get<V>,
+{
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, __t: tuple_0, __t0: *mut _Tuple0, __t1: T) -> U {
+        __tuple_cat::<tuple_0, __integer_sequence, __integer_sequence_0>::call_tuple::<
+            _Tuple0,
             _Tuple1,
+            T,
+            U,
+            V,
+            W,
+            X,
             Y,
             Z,
-            T2,
-            T2_2,
-            T2_3,
-            T2_4,
         >(this, __t, __t0, __t1)
     }
 }
 
 #[cfg(feature = "v8")]
 impl<_Tuple1: Copy, T: Copy>
-    CallTuple<tuple_0, *mut _Tuple1, tuple_1_2<*mut T>, *const tuple_0, _Tuple1, (), (), (), (), (), (), (), ()>
+    CallTuple<tuple_0, *mut _Tuple1, tuple_1_2<*mut T>, *const tuple_0, _Tuple1, (), (), (), (), ()>
     for __tuple_cat<tuple_0, __integer_sequence, __integer_sequence>
 where
-    *mut _Tuple1: gmock_internal_utils::Get<*mut T, T>,
+    *mut _Tuple1: gmock_internal_utils::Get<T>,
 {
     #[inline(always)]
     unsafe fn call(this: *mut Self, __t: tuple_0, __t0: tuple_0, __t1: *mut _Tuple1) -> tuple_1_2<*mut T> {
@@ -24991,19 +24931,20 @@ where
     }
 }
 
-pub trait NewWith2UI8<_Tp0, _Tp1, _Up0>: Sized {
+pub trait NewWith2ValuesI8<_Tp0, _Tp1, _Up0>: Sized {
     unsafe fn new(__u: _Tp0, __u_2: _Tp1) -> Self;
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn __tuple_cat_select_element_wise<T: Copy, U: Copy, _TupleDst: Copy, V: Copy>(
+pub unsafe fn __tuple_cat_select_element_wise<_TupleDst: Copy, T: Copy, U: Copy, V: Copy>(
     __src: *mut tuple_2<*mut T, *mut U>,
     p2: __integer_sequence_2,
 ) -> _TupleDst
 where
     _TupleDst: NewWithU1<T, U, T, V>,
 {
-    <_TupleDst as NewWithU1<T, U, T, V>>::new(*get_0_3::<T, U>(__src), *get_1_3::<T, U>(__src))
+    <_TupleDst as NewWithU1<T, U, T, V>>::new(*get_0_3(__src), *get_1_3(__src))
 }
 
 #[cfg(feature = "v8")]
@@ -25012,12 +24953,7 @@ pub unsafe fn __tuple_cat_select_element_wise_4_tuple<T: Copy, U: Copy, V: Copy,
     __src: *mut tuple_4<*mut T, *mut U, *mut V, *mut W>,
     p2: __integer_sequence_4,
 ) -> tuple_4<T, U, V, W> {
-    tuple_4::<T, U, V, W>::with_4_u(
-        *get_0_tuple_2::<*mut T, *mut U, *mut V, W>(__src),
-        *get_1_tuple_2::<*mut T, *mut U, *mut V, W>(__src),
-        *get_2_tuple_2::<*mut T, *mut U, *mut V, W>(__src),
-        *get_3_tuple_2::<*mut T, *mut U, *mut V, W>(__src),
-    )
+    tuple_4::with_4_values_0(*get_0_tuple_2(__src), *get_1_tuple_2(__src), *get_2_tuple_2(__src), *get_3_tuple_2(__src))
 }
 
 #[cfg(feature = "v8")]
@@ -25026,22 +24962,18 @@ pub unsafe fn __tuple_cat_select_element_wise_3_tuple<T: Copy, U: Copy, V: Copy>
     __src: *mut tuple<*mut T, *mut U, *mut V>,
     p2: __integer_sequence_3,
 ) -> tuple<T, U, V> {
-    tuple::<T, U, V>::with_3_u(
-        *get_0_2::<*mut T, *mut U, V>(__src),
-        *get_1_2::<*mut T, *mut U, V>(__src),
-        *get_2_2::<*mut T, *mut U, *mut V>(__src),
-    )
+    tuple::with_3_values_0(*get_0_2(__src), *get_1_2(__src), *get_2_2(__src))
 }
 
 #[inline]
-pub unsafe fn __tuple_cat_select_element_wise_0<T: Copy, _TupleDst: Copy>(
+pub unsafe fn __tuple_cat_select_element_wise_0<_TupleDst: Copy, T: Copy>(
     __src: *mut tuple_1_2<*mut T>,
     p2: __integer_sequence_0,
 ) -> _TupleDst
 where
-    _TupleDst: aggregate_of_impl::NewWithU<T, T>,
+    _TupleDst: NewWithScopesClosure<T, T>,
 {
-    <_TupleDst as aggregate_of_impl::NewWithU<T, T>>::new(*get_move_tuple::<T>(__src))
+    <_TupleDst as NewWithScopesClosure<T, T>>::new(*get_move_tuple(__src))
 }
 
 #[cfg(feature = "v8")]
@@ -25062,48 +24994,12 @@ pub unsafe fn __tuple_cat_select_element_wise_5_i8<const N: usize, T: Copy, cons
     FormattedStringPart<usize>,
     FormattedStringPartI8<[i8; 2]>,
 > {
-    tuple_5::<
-        FormattedStringPartI8<[i8; N]>,
-        FormattedStringPart<T>,
-        FormattedStringPartI8<[i8; M]>,
-        FormattedStringPart<usize>,
-        FormattedStringPartI8<[i8; 2]>,
-    >::with_5_u(
-        *get_0_move::<
-            *const FormattedStringPartI8<[i8; N]>,
-            *const FormattedStringPart<T>,
-            *const FormattedStringPartI8<[i8; M]>,
-            *const FormattedStringPart<usize>,
-            FormattedStringPartI8<[i8; 2]>,
-        >(__src),
-        *get_1_move::<
-            *const FormattedStringPartI8<[i8; N]>,
-            *const FormattedStringPart<T>,
-            *const FormattedStringPartI8<[i8; M]>,
-            *const FormattedStringPart<usize>,
-            FormattedStringPartI8<[i8; 2]>,
-        >(__src),
-        *get_2_move::<
-            *const FormattedStringPartI8<[i8; N]>,
-            *const FormattedStringPart<T>,
-            *const FormattedStringPartI8<[i8; M]>,
-            *const FormattedStringPart<usize>,
-            FormattedStringPartI8<[i8; 2]>,
-        >(__src),
-        *get_3_move::<
-            *const FormattedStringPartI8<[i8; N]>,
-            *const FormattedStringPart<T>,
-            *const FormattedStringPartI8<[i8; M]>,
-            *const FormattedStringPart<usize>,
-            FormattedStringPartI8<[i8; 2]>,
-        >(__src),
-        *get_4_2::<
-            *const FormattedStringPartI8<[i8; N]>,
-            *const FormattedStringPart<T>,
-            *const FormattedStringPartI8<[i8; M]>,
-            *const FormattedStringPart<usize>,
-            FormattedStringPartI8<[i8; 2]>,
-        >(__src),
+    tuple_5::with_5_values_0(
+        *get_0_move(__src),
+        *get_1_move(__src),
+        *get_2_move(__src),
+        *get_3_move(__src),
+        *get_4_2(__src),
     )
 }
 
@@ -25123,37 +25019,7 @@ pub unsafe fn __tuple_cat_select_element_wise_4_i8<const N: usize, T: Copy, cons
     FormattedStringPartI8<[i8; M]>,
     FormattedStringPart<U>,
 > {
-    tuple_4::<
-        FormattedStringPartI8<[i8; N]>,
-        FormattedStringPart<T>,
-        FormattedStringPartI8<[i8; M]>,
-        FormattedStringPart<U>,
-    >::with_4_u(
-        *get_0_tuple_2::<
-            *const FormattedStringPartI8<[i8; N]>,
-            *const FormattedStringPart<T>,
-            *const FormattedStringPartI8<[i8; M]>,
-            FormattedStringPart<U>,
-        >(__src),
-        *get_1_tuple_2::<
-            *const FormattedStringPartI8<[i8; N]>,
-            *const FormattedStringPart<T>,
-            *const FormattedStringPartI8<[i8; M]>,
-            FormattedStringPart<U>,
-        >(__src),
-        *get_2_tuple_2::<
-            *const FormattedStringPartI8<[i8; N]>,
-            *const FormattedStringPart<T>,
-            *const FormattedStringPartI8<[i8; M]>,
-            FormattedStringPart<U>,
-        >(__src),
-        *get_3_tuple_2::<
-            *const FormattedStringPartI8<[i8; N]>,
-            *const FormattedStringPart<T>,
-            *const FormattedStringPartI8<[i8; M]>,
-            FormattedStringPart<U>,
-        >(__src),
-    )
+    tuple_4::with_4_values_0(*get_0_tuple_2(__src), *get_1_tuple_2(__src), *get_2_tuple_2(__src), *get_3_tuple_2(__src))
 }
 
 #[cfg(feature = "v8")]
@@ -25162,24 +25028,20 @@ pub unsafe fn __tuple_cat_select_element_wise_3_formatted_string_part<T: Copy, U
     __src: *mut tuple<*const T, *const U, *mut V>,
     p2: __integer_sequence_3,
 ) -> tuple<T, U, V> {
-    tuple::<T, U, V>::with_3_u(
-        *get_0_2::<*const T, *const U, V>(__src),
-        *get_1_2::<*const T, *const U, V>(__src),
-        *get_2_2::<*const T, *const U, *mut V>(__src),
-    )
+    tuple::with_3_values_0(*get_0_2(__src), *get_1_2(__src), *get_2_2(__src))
 }
 
 #[inline]
-pub unsafe fn __tuple_cat_select_element_wise_2<T: Copy, U: Copy, _TupleDst: Copy>(
+pub unsafe fn __tuple_cat_select_element_wise_2<_TupleDst: Copy, T: Copy, U: Copy>(
     __src: *mut tuple_2_3<*const T, *mut U>,
     p2: __integer_sequence_2,
 ) -> _TupleDst
 where
-    _TupleDst: NewWith2UI8<T, U, *const T>,
+    _TupleDst: NewWith2ValuesI8<T, U, *const T>,
 {
-    <_TupleDst as NewWith2UI8<T, U, *const T>>::new(
-        *get_formatted_string_part_move_0::<T, U>(__src),
-        *get_formatted_string_part_move_1::<T, U>(__src),
+    <_TupleDst as NewWith2ValuesI8<T, U, *const T>>::new(
+        *get_formatted_string_part_move_0(__src),
+        *get_formatted_string_part_move_1(__src),
     )
 }
 
@@ -25190,15 +25052,16 @@ pub unsafe fn __tuple_cat_select_element_wise_6<T: Copy, U: Copy, V: Copy, W: Co
     p2: __integer_sequence_6,
 ) -> tuple_6<*mut MaglevAssembler, T, U, V, W, X> {
     tuple_6::new_0(
-        *get_move_0_move::<T, U, V, W, X>(__src),
-        *get_move_1_move::<T, U, V, W, X>(__src),
-        *get_move_2_move::<T, U, V, W, X>(__src),
-        *get_move_3_move::<T, U, V, W, X>(__src),
-        *get_move_4_move::<T, U, V, W, X>(__src),
-        *get_move_5_move::<T, U, V, W, X>(__src),
+        *get_move_0_move(__src),
+        *get_move_1_move(__src),
+        *get_move_2_move(__src),
+        *get_move_3_move(__src),
+        *get_move_4_move(__src),
+        *get_move_5_move(__src),
     )
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __tuple_cat_select_element_wise_8<T: Copy, U: Copy, V: Copy, W: Copy>(
@@ -25215,14 +25078,14 @@ pub unsafe fn __tuple_cat_select_element_wise_8<T: Copy, U: Copy, V: Copy, W: Co
     p2: __integer_sequence_8,
 ) -> tuple_8<*mut MaglevAssembler, register_x64::Register, register_x64::Register, T, U, V, ZoneLabelRef, W> {
     tuple_8::new(
-        *get_register_move_0::<T, U, V, W>(__src),
-        *get_register_move_1::<T, U, V, W>(__src),
-        *get_register_move_2::<T, U, V, W>(__src),
-        *get_register_move_3::<T, U, V, W>(__src),
-        *get_register_move_4::<T, U, V, W>(__src),
-        *get_register_move_5::<T, U, V, W>(__src),
-        *get_register_move_6::<T, U, V, W>(__src),
-        *get_register_move_7::<T, U, V, W>(__src),
+        *get_register_move_0(__src),
+        *get_register_move_1(__src),
+        *get_register_move_2(__src),
+        *get_register_move_3(__src),
+        *get_register_move_4(__src),
+        *get_register_move_5(__src),
+        *get_register_move_6(__src),
+        *get_register_move_7(__src),
     )
 }
 
@@ -25232,15 +25095,16 @@ pub unsafe fn __tuple_cat_select_element_wise_5_maglev_assembler<T: Copy, U: Cop
     __src: *mut tuple_5<*mut *mut MaglevAssembler, *mut T, *mut U, *mut V, *mut W>,
     p2: __integer_sequence_5,
 ) -> tuple_5<*mut MaglevAssembler, T, U, V, W> {
-    tuple_5::<*mut MaglevAssembler, T, U, V, W>::with_5_u(
-        *get_0_move::<*mut *mut MaglevAssembler, *mut T, *mut U, *mut V, W>(__src),
-        *get_1_move::<*mut *mut MaglevAssembler, *mut T, *mut U, *mut V, W>(__src),
-        *get_2_move::<*mut *mut MaglevAssembler, *mut T, *mut U, *mut V, W>(__src),
-        *get_3_move::<*mut *mut MaglevAssembler, *mut T, *mut U, *mut V, W>(__src),
-        *get_4_2::<*mut *mut MaglevAssembler, *mut T, *mut U, *mut V, W>(__src),
+    tuple_5::with_5_values_0(
+        *get_0_move(__src),
+        *get_1_move(__src),
+        *get_2_move(__src),
+        *get_3_move(__src),
+        *get_4_2(__src),
     )
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __tuple_cat_select_element_wise_7<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
@@ -25248,16 +25112,17 @@ pub unsafe fn __tuple_cat_select_element_wise_7<T: Copy, U: Copy, V: Copy, W: Co
     p2: __integer_sequence_7,
 ) -> tuple_7<*mut MaglevAssembler, T, U, V, register_x64::Register, W, X> {
     tuple_7::new_0(
-        *get_move_0_register::<T, U, V, W, X>(__src),
-        *get_move_1_register::<T, U, V, W, X>(__src),
-        *get_move_2_register::<T, U, V, W, X>(__src),
-        *get_move_3_register::<T, U, V, W, X>(__src),
-        *get_move_4_register::<T, U, V, W, X>(__src),
-        *get_move_5_register::<T, U, V, W, X>(__src),
-        *get_move_6::<T, U, V, W, X>(__src),
+        *get_move_0_register(__src),
+        *get_move_1_register(__src),
+        *get_move_2_register(__src),
+        *get_move_3_register(__src),
+        *get_move_4_register(__src),
+        *get_move_5_register(__src),
+        *get_move_6(__src),
     )
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<_TupleDst: Copy, T: Copy, U: Copy, V: Copy> TupleCatSelectElementWise<_TupleDst, V>
     for *mut tuple_2<*mut T, *mut U>
 where
@@ -25265,7 +25130,7 @@ where
 {
     #[inline(always)]
     unsafe fn __tuple_cat_select_element_wise(__src: Self, p2: __integer_sequence_2) -> _TupleDst {
-        __tuple_cat_select_element_wise::<T, U, _TupleDst, V>(__src, p2)
+        __tuple_cat_select_element_wise::<_TupleDst, T, U, V>(__src, p2)
     }
 }
 
@@ -25375,11 +25240,11 @@ impl<T: Copy, U: Copy, V: Copy> TupleCatSelectElementWiseI8<T, U, V, tuple<T, U,
 
 impl<_TupleDst: Copy, T: Copy, U: Copy> TupleCatSelectElementWise<_TupleDst, ()> for *mut tuple_2_3<*const T, *mut U>
 where
-    _TupleDst: NewWith2UI8<T, U, *const T>,
+    _TupleDst: NewWith2ValuesI8<T, U, *const T>,
 {
     #[inline(always)]
     unsafe fn __tuple_cat_select_element_wise(__src: Self, p2: __integer_sequence_2) -> _TupleDst {
-        __tuple_cat_select_element_wise_2::<T, U, _TupleDst>(__src, p2)
+        __tuple_cat_select_element_wise_2::<_TupleDst, T, U>(__src, p2)
     }
 }
 
@@ -25403,7 +25268,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
     }
 }
 
-pub trait CallTuple<T, U, V, _Tuple0, _Tuple1, W, X, Y, Z, T2, T2_2, T2_3, T2_4>: Sized {
+pub trait CallTuple<T, U, V, _Tuple0, _Tuple1, W, X, Y, Z, T2>: Sized {
     unsafe fn call(this: *mut Self, __t: tuple_0, __t0: T, __t1: U) -> V;
 }
 
@@ -25427,28 +25292,16 @@ pub trait TupleCatSelectElementWiseMaglevAssembler<T, U, V, W, X, _TupleDst>: Si
 }
 
 #[inline]
-pub unsafe fn tuple_cat<
-    T: Copy,
-    U: Copy,
-    V: Copy,
-    W: Copy,
-    X: Copy,
-    _Tuple0: Copy,
-    _Tuples0: Copy,
-    Y: Copy,
-    Z: Copy,
-    T2: Copy,
-    T2_2: Copy,
->(
+pub unsafe fn tuple_cat<_Tuple0: Copy, _Tuples0: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(
     __t0: T,
     __tpls: U,
 ) -> V
 where
-    V: aggregate_of_impl::NewWithU<W, W>,
+    V: NewWithScopesClosure<W, W>,
     __tuple_cat<tuple_0, __integer_sequence, X>:
-        CallTuple<T, U, tuple_1_2<*mut W>, _Tuple0, _Tuples0, Y, Z, (), (), (), T2, T2_2, T2_2>,
+        CallTuple<T, U, tuple_1_2<*mut W>, _Tuple0, _Tuples0, Y, Z, (), (), ()>,
 {
-    __tuple_cat_select_element_wise_0::<W, V>(
+    __tuple_cat_select_element_wise_0(
         &mut <__tuple_cat<tuple_0, __integer_sequence, X> as CallTuple<
             T,
             U,
@@ -25460,9 +25313,6 @@ where
             (),
             (),
             (),
-            T2,
-            T2_2,
-            T2_2,
         >>::call(
             &mut rt::zeroed::<__tuple_cat<tuple_0, __integer_sequence, X>>(), rt::zeroed!(tuple_0), __t0, __tpls
         ),
@@ -25473,8 +25323,9 @@ where
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn tuple_cat_tuple_tuple_2<
-    T: Copy,
+    _Tuple0: Copy,
     _Tuples0: Copy,
+    T: Copy,
     U: Copy,
     V: Copy,
     W: Copy,
@@ -25485,11 +25336,8 @@ pub unsafe fn tuple_cat_tuple_tuple_2<
     T2_2: Copy,
     T2_3: Copy,
     T2_4: Copy,
-    _Tuple0: Copy,
     T2_5: Copy,
     T2_6: Copy,
-    T2_7: Copy,
-    T2_8: Copy,
 >(
     __t0: T,
     __tpls: *mut _Tuples0,
@@ -25497,21 +25345,8 @@ pub unsafe fn tuple_cat_tuple_tuple_2<
 where
     *mut tuple_5<Z, T2, T2_2, T2_3, *mut Y>:
         TupleCatSelectElementWiseMaglevAssembler<U, V, W, X, Y, tuple_5<U, V, W, X, Y>>,
-    __tuple_cat<tuple_0, __integer_sequence, T2_4>: CallTuple<
-            T,
-            *mut _Tuples0,
-            tuple_5<Z, T2, T2_2, T2_3, *mut Y>,
-            _Tuple0,
-            _Tuples0,
-            T2_5,
-            T2_6,
-            (),
-            (),
-            (),
-            T2_7,
-            T2_8,
-            T2_8,
-        >,
+    __tuple_cat<tuple_0, __integer_sequence, T2_4>:
+        CallTuple<T, *mut _Tuples0, tuple_5<Z, T2, T2_2, T2_3, *mut Y>, _Tuple0, _Tuples0, T2_5, T2_6, (), (), ()>,
 {
     <*mut tuple_5<Z, T2, T2_2, T2_3, *mut Y> as TupleCatSelectElementWiseMaglevAssembler<
         U,
@@ -25532,9 +25367,6 @@ where
             (),
             (),
             (),
-            T2_7,
-            T2_8,
-            T2_8,
         >>::call(
             &mut rt::zeroed::<__tuple_cat<tuple_0, __integer_sequence, T2_4>>(),
             rt::zeroed!(tuple_0),
@@ -25548,6 +25380,8 @@ where
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn tuple_cat_tuple<
+    _Tuple0: Copy,
+    _Tuples0: Copy,
     T: Copy,
     U: Copy,
     V: Copy,
@@ -25558,12 +25392,8 @@ pub unsafe fn tuple_cat_tuple<
     T2: Copy,
     T2_2: Copy,
     T2_3: Copy,
-    _Tuple0: Copy,
-    _Tuples0: Copy,
     T2_4: Copy,
     T2_5: Copy,
-    T2_6: Copy,
-    T2_7: Copy,
 >(
     __t0: T,
     __tpls: *mut U,
@@ -25571,27 +25401,25 @@ pub unsafe fn tuple_cat_tuple<
 where
     *mut tuple_4<Z, T2, T2_2, *mut Y>: TupleCatSelectElementWise_2<V, W, X, Y, tuple_4<V, W, X, Y>>,
     __tuple_cat<tuple_0, __integer_sequence, T2_3>:
-        CallTuple<T, *mut U, tuple_4<Z, T2, T2_2, *mut Y>, _Tuple0, _Tuples0, T2_4, T2_5, (), (), (), T2_6, T2_7, T2_7>,
+        CallTuple<T, *mut U, tuple_4<Z, T2, T2_2, *mut Y>, _Tuple0, _Tuples0, T2_4, T2_5, (), (), ()>,
 {
-    <*mut tuple_4<Z, T2, T2_2, *mut Y> as TupleCatSelectElementWise_2<V, W, X, Y, tuple_4<V, W, X, Y>>>::__tuple_cat_select_element_wise(&mut <__tuple_cat<tuple_0, __integer_sequence, T2_3> as CallTuple<T, *mut U, tuple_4<Z, T2, T2_2, *mut Y>, _Tuple0, _Tuples0, T2_4, T2_5, (), (), (), T2_6, T2_7, T2_7>>::call(&mut rt::zeroed::<__tuple_cat<tuple_0, __integer_sequence, T2_3>>(), rt::zeroed!(tuple_0), __t0, __tpls), rt::zeroed!(__integer_sequence_4))
+    <*mut tuple_4<Z, T2, T2_2, *mut Y> as TupleCatSelectElementWise_2<V, W, X, Y, tuple_4<V, W, X, Y>>>::__tuple_cat_select_element_wise(&mut <__tuple_cat<tuple_0, __integer_sequence, T2_3> as CallTuple<T, *mut U, tuple_4<Z, T2, T2_2, *mut Y>, _Tuple0, _Tuples0, T2_4, T2_5, (), (), ()>>::call(&mut rt::zeroed::<__tuple_cat<tuple_0, __integer_sequence, T2_3>>(), rt::zeroed!(tuple_0), __t0, __tpls), rt::zeroed!(__integer_sequence_4))
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn tuple_cat_tuple_tuple_3<
-    T: Copy,
+    _Tuple0: Copy,
     _Tuples0: Copy,
+    T: Copy,
     U: Copy,
     V: Copy,
     W: Copy,
     X: Copy,
     Y: Copy,
     Z: Copy,
-    _Tuple0: Copy,
     T2: Copy,
     T2_2: Copy,
-    T2_3: Copy,
-    T2_4: Copy,
 >(
     __t0: T,
     __tpls: *mut _Tuples0,
@@ -25599,7 +25427,7 @@ pub unsafe fn tuple_cat_tuple_tuple_3<
 where
     *mut tuple<X, Y, *mut W>: TupleCatSelectElementWiseI8<U, V, W, tuple<U, V, W>>,
     __tuple_cat<tuple_0, __integer_sequence, Z>:
-        CallTuple<T, *mut _Tuples0, tuple<X, Y, *mut W>, _Tuple0, _Tuples0, T2, T2_2, (), (), (), T2_3, T2_4, T2_4>,
+        CallTuple<T, *mut _Tuples0, tuple<X, Y, *mut W>, _Tuple0, _Tuples0, T2, T2_2, (), (), ()>,
 {
     <*mut tuple<X, Y, *mut W> as TupleCatSelectElementWiseI8<U, V, W, tuple<U, V, W>>>::__tuple_cat_select_element_wise(
         &mut <__tuple_cat<tuple_0, __integer_sequence, Z> as CallTuple<
@@ -25613,9 +25441,6 @@ where
             (),
             (),
             (),
-            T2_3,
-            T2_4,
-            T2_4,
         >>::call(
             &mut rt::zeroed::<__tuple_cat<tuple_0, __integer_sequence, Z>>(), rt::zeroed!(tuple_0), __t0, __tpls
         ),
@@ -25623,46 +25448,39 @@ where
     )
 }
 
-#[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn tuple_cat_tuple_tuple<
-    T: Copy,
+    _Tuple0: Copy,
     _Tuples0: Copy,
+    T: Copy,
     U: Copy,
     V: Copy,
     W: Copy,
     X: Copy,
     Y: Copy,
     Z: Copy,
-    T2: Copy,
-    T2_2: Copy,
 >(
     __t0: T,
     __tpls: *mut _Tuples0,
 ) -> U
 where
     *mut V: TupleCatSelectElementWise<U, W>,
-    V: NewWithU1<Y, *mut Z, T2, Z>,
-    *mut X: utility::Get<Y>,
-    *mut _Tuples0: gmock_internal_utils::Get<*mut Z, Z>,
-    Y: ForwardAsTuple<X, T2>,
-    T: gmock_internal_utils::Get<Y, T2_2>,
+    __tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0>:
+        CallTuple<T, *mut _Tuples0, V, _Tuple0, _Tuples0, X, Y, Z, W, X>,
 {
     <*mut V as TupleCatSelectElementWise<U, W>>::__tuple_cat_select_element_wise(
-        &mut __tuple_cat::<tuple_0, __integer_sequence, __integer_sequence_0>::call_tuple::<
+        &mut <__tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0> as CallTuple<
             T,
             *mut _Tuples0,
             V,
-            X,
-            __integer_sequence_0,
+            _Tuple0,
             _Tuples0,
+            X,
             Y,
             Z,
-            T2,
-            Y,
-            T2,
-            T2_2,
-        >(
+            W,
+            X,
+        >>::call(
             &mut rt::zeroed!(__tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0>),
             rt::zeroed!(tuple_0),
             __t0,
@@ -25675,8 +25493,8 @@ where
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn tuple_cat_bool<T: Copy>(__t0: *mut TupleBool, __tpls: *mut TupleV<V<T>>) -> TupleBoolV<V<T>> {
-    __tuple_cat_select_element_wise::<bool, V<T>, TupleBoolV<V<T>>, *mut V<T>>(
-        &mut __tuple_cat::<tuple_0, __integer_sequence, __integer_sequence_0>::call_tuple_bool::<T>(
+    __tuple_cat_select_element_wise::<_, _, _, *mut V<T>>(
+        &mut __tuple_cat::call_tuple_bool(
             &mut rt::zeroed!(__tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0>),
             rt::zeroed!(tuple_0),
             __t0,
@@ -25692,20 +25510,17 @@ pub unsafe fn tuple_cat_maglev_assembler_tuple<T: Copy, U: Copy, V: Copy, W: Cop
     __t0: *mut tuple_1_2<*mut MaglevAssembler>,
     __tpls: *mut tuple_5<T, U, V, W, X>,
 ) -> tuple_6<*mut MaglevAssembler, T, U, V, W, X> {
-    __tuple_cat_select_element_wise_6::<T, U, V, W, X>(
+    __tuple_cat_select_element_wise_6(
         &mut __tuple_cat::<tuple_0, __integer_sequence, __integer_sequence_0>::call_tuple::<
-            *mut tuple_1_2<*mut MaglevAssembler>,
-            *mut tuple_5<T, U, V, W, X>,
-            tuple_6<*mut *mut MaglevAssembler, *mut T, *mut U, *mut V, *mut W, *mut X>,
-            tuple_1_2<*mut *mut MaglevAssembler>,
-            __integer_sequence_5,
+            _,
             tuple_5<T, U, V, W, X>,
-            (),
-            (),
-            (),
-            *mut *mut MaglevAssembler,
-            *mut MaglevAssembler,
-            *mut MaglevAssembler,
+            _,
+            tuple_6<*mut *mut MaglevAssembler, *mut T, *mut U, *mut V, *mut W, *mut X>,
+            _,
+            __integer_sequence_5,
+            _,
+            _,
+            _,
         >(
             &mut rt::zeroed!(__tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0>),
             rt::zeroed!(tuple_0),
@@ -25716,16 +25531,18 @@ pub unsafe fn tuple_cat_maglev_assembler_tuple<T: Copy, U: Copy, V: Copy, W: Cop
     )
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn tuple_cat_maglev_assembler_register<T: Copy, U: Copy, V: Copy, W: Copy>(
     __t0: *mut tuple_1_2<*mut MaglevAssembler>,
     __tpls: *mut tuple_7<register_x64::Register, register_x64::Register, T, U, V, ZoneLabelRef, W>,
 ) -> tuple_8<*mut MaglevAssembler, register_x64::Register, register_x64::Register, T, U, V, ZoneLabelRef, W> {
-    __tuple_cat_select_element_wise_8::<T, U, V, W>(
+    __tuple_cat_select_element_wise_8(
         &mut __tuple_cat::<tuple_0, __integer_sequence, __integer_sequence_0>::call_tuple::<
-            *mut tuple_1_2<*mut MaglevAssembler>,
-            *mut tuple_7<register_x64::Register, register_x64::Register, T, U, V, ZoneLabelRef, W>,
+            _,
+            tuple_7<register_x64::Register, register_x64::Register, T, U, V, ZoneLabelRef, W>,
+            _,
             tuple_8<
                 *mut *mut MaglevAssembler,
                 *mut register_x64::Register,
@@ -25736,15 +25553,11 @@ pub unsafe fn tuple_cat_maglev_assembler_register<T: Copy, U: Copy, V: Copy, W: 
                 *mut ZoneLabelRef,
                 *mut W,
             >,
-            tuple_1_2<*mut *mut MaglevAssembler>,
+            _,
             __integer_sequence_7,
-            tuple_7<register_x64::Register, register_x64::Register, T, U, V, ZoneLabelRef, W>,
-            (),
-            (),
-            (),
-            *mut *mut MaglevAssembler,
-            *mut MaglevAssembler,
-            *mut MaglevAssembler,
+            _,
+            _,
+            _,
         >(
             &mut rt::zeroed!(__tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0>),
             rt::zeroed!(tuple_0),
@@ -25755,26 +25568,24 @@ pub unsafe fn tuple_cat_maglev_assembler_register<T: Copy, U: Copy, V: Copy, W: 
     )
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn tuple_cat_maglev_assembler_tuple_2<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     __t0: *mut tuple_1_2<*mut MaglevAssembler>,
     __tpls: *mut tuple_6<T, U, V, register_x64::Register, W, X>,
 ) -> tuple_7<*mut MaglevAssembler, T, U, V, register_x64::Register, W, X> {
-    __tuple_cat_select_element_wise_7::<T, U, V, W, X>(
+    __tuple_cat_select_element_wise_7(
         &mut __tuple_cat::<tuple_0, __integer_sequence, __integer_sequence_0>::call_tuple::<
-            *mut tuple_1_2<*mut MaglevAssembler>,
-            *mut tuple_6<T, U, V, register_x64::Register, W, X>,
-            tuple_7<*mut *mut MaglevAssembler, *mut T, *mut U, *mut V, *mut register_x64::Register, *mut W, *mut X>,
-            tuple_1_2<*mut *mut MaglevAssembler>,
-            __integer_sequence_6,
+            _,
             tuple_6<T, U, V, register_x64::Register, W, X>,
-            (),
-            (),
-            (),
-            *mut *mut MaglevAssembler,
-            *mut MaglevAssembler,
-            *mut MaglevAssembler,
+            _,
+            tuple_7<*mut *mut MaglevAssembler, *mut T, *mut U, *mut V, *mut register_x64::Register, *mut W, *mut X>,
+            _,
+            __integer_sequence_6,
+            _,
+            _,
+            _,
         >(
             &mut rt::zeroed!(__tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0>),
             rt::zeroed!(tuple_0),
@@ -25792,7 +25603,7 @@ pub trait InvokeGetArgumentValuesAsTupleClosure<T, U, V, W, X, _Args0, _Args1, _
 }
 
 #[cfg(feature = "v8")]
-pub trait InvokeRegisterRegister<_Args2, _Args3, _Args4, _Args5, _Args6, _Args0>: Sized {
+pub trait Invoke2Registers<_Args2, _Args3, _Args4, _Args5, _Args6, _Args0>: Sized {
     unsafe fn __invoke(
         __args: Self,
         __args_2: *mut MaglevAssembler,
@@ -25804,8 +25615,9 @@ pub trait InvokeRegisterRegister<_Args2, _Args3, _Args4, _Args5, _Args6, _Args0>
     );
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-pub trait InvokeRegisterRegisterRegister<_Args4, _Args5, _Args6, _Args8, _Args0>: Sized {
+pub trait Invoke3Registers<_Args4, _Args5, _Args6, _Args8, _Args0>: Sized {
     unsafe fn __invoke(
         __args: Self,
         __args_2: *mut MaglevAssembler,
@@ -25847,6 +25659,7 @@ pub trait InvokeWithArgs<_Args2, _Args3, _Args4, _Args0>: Sized {
     );
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub trait InvokeBuiltinStringPrototypeCharCodeOrCodePointAtMode<_Args2, _Args3, _Args4, _Args6, _Args7, _Args0>:
     Sized
@@ -25896,7 +25709,7 @@ pub unsafe fn __apply_tuple_impl_move_2_ref<_Fn: Copy, T: Copy, U: Copy, V: Copy
     _Fn: CallWith2Ops_2<*mut U, *mut V, W, X, 0, 0, 0, 0, 0, 0, ()>,
     *mut T: GetBlock<U, V> + GetBlock_2<V, U>,
 {
-    __invoke_move_5::<_Fn, *mut U, *mut V, W, X, 0, 0, 0, 0, 0, 0, ()>(
+    __invoke_move_4::<_, _, _, W, X, 0, 0, 0, 0, 0, 0, ()>(
         __f,
         <*mut T as GetBlock<U, V>>::get(__t),
         <*mut T as GetBlock_2<V, U>>::get(__t),
@@ -25926,7 +25739,7 @@ where
     _Fn: CallWithOps<V, W, U, V, W, X, N, M, K, L, N2, N2_2, ()>,
     *const T: GetBytecodeOperandNamesOperand<V, 0, V, W> + GetBytecodeOperandNamesOperand<W, 1, V, W>,
 {
-    __invoke_13::<_Fn, V, W, U, V, W, X, N, M, K, L, N2, N2_2, ()>(
+    __invoke_with_3_args_2::<_, _, _, U, V, W, X, N, M, K, L, N2, N2_2, ()>(
         __f,
         *<*const T as GetBytecodeOperandNamesOperand<V, 0, V, W>>::get(__t),
         *<*const T as GetBytecodeOperandNamesOperand<W, 1, V, W>>::get(__t),
@@ -25934,15 +25747,15 @@ where
 }
 
 #[inline]
-pub unsafe fn __apply_tuple_impl<T: Copy, U: Copy, _Fn: Copy, const N: u16>(
+pub unsafe fn __apply_tuple_impl<_Fn: Copy, T: Copy, U: Copy, const N: u16>(
     __f: T,
     __t: tuple_0,
     p3: integer_sequence_0<usize>,
 ) -> U
 where
-    T: type_traits::Invoke<U, _Fn, N, (), ()>,
+    T: type_traits::Invoke<U, _Fn, N>,
 {
-    <T as type_traits::Invoke<U, _Fn, N, (), ()>>::__invoke(__f)
+    <T as type_traits::Invoke<U, _Fn, N>>::__invoke(__f)
 }
 
 #[inline]
@@ -25952,10 +25765,10 @@ pub unsafe fn __apply_tuple_impl_move_0<_Fn: Copy, _Tuple: Copy, T: Copy, U: Cop
     p3: integer_sequence_1,
 ) -> T
 where
-    _Tuple: GetOperation<U, V>,
     _Fn: CallWithArgsAndArgs<U, T, V, W, 0, 0, 0>,
+    _Tuple: GetOperation<U, V>,
 {
-    __invoke_17::<_Fn, U, T, V, W, 0, 0, 0>(__f, <_Tuple as GetOperation<U, V>>::get(__t))
+    __invoke_with_2_args_2::<_, _, T, V, W, 0, 0, 0>(__f, <_Tuple as GetOperation<U, V>>::get(__t))
 }
 
 #[inline]
@@ -25975,13 +25788,13 @@ pub unsafe fn __apply_tuple_impl_move_2_3<
     p3: integer_sequence_2<usize>,
 ) -> T
 where
-    _Tuple: aggregate_of_impl::Get<U, 0, V, W> + aggregate_of_impl::Get<X, 1, V, W>,
+    _Tuple: GetCopyableAny<U, 0, V, W> + GetCopyableAny<X, 1, V, W>,
     _Fn: CallWithOps<U, X, T, V, W, Y, 0, 0, 0, 0, 0, 0, Z>,
 {
-    __invoke_13::<_Fn, U, X, T, V, W, Y, 0, 0, 0, 0, 0, 0, Z>(
+    __invoke_with_3_args_2::<_, _, _, T, V, W, Y, 0, 0, 0, 0, 0, 0, Z>(
         __f,
-        <_Tuple as aggregate_of_impl::Get<U, 0, V, W>>::get(__t),
-        <_Tuple as aggregate_of_impl::Get<X, 1, V, W>>::get(__t),
+        <_Tuple as GetCopyableAny<U, 0, V, W>>::get(__t),
+        <_Tuple as GetCopyableAny<X, 1, V, W>>::get(__t),
     )
 }
 
@@ -26001,64 +25814,31 @@ pub unsafe fn __apply_tuple_impl_move_0_tuple<
     p3: integer_sequence_1,
 ) -> U
 where
-    *const T: GetBigint<V>,
     _Fn: CallWithArgsAndArgs<V, U, V, W, N, M, K>,
+    *const T: GetBigint<V>,
 {
-    __invoke_17::<_Fn, V, U, V, W, N, M, K>(__f, *<*const T as GetBigint<V>>::get(__t))
+    __invoke_with_2_args_2::<_, _, U, V, W, N, M, K>(__f, *<*const T as GetBigint<V>>::get(__t))
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __apply_tuple_impl_resolve_all_closure<
-    T: Copy,
-    const N: usize,
-    U: Copy,
-    V: Copy,
-    W: Copy,
-    X: Copy,
-    Y: Copy,
->(
+pub unsafe fn __apply_tuple_impl_resolve_all_closure<T: Copy, const N: usize, U: Copy, V: Copy>(
     __f: *mut ResolveAllClosure<T, tuple<index::V<Object>, ConstOrV<WordWithBits<N>, U>, ConstOrV<Word32, u32>>>,
     __t: *const tuple<index::V<Object>, ConstOrV<WordWithBits<N>, U>, ConstOrV<Word32, u32>>,
     p3: integer_sequence<usize>,
 ) -> tuple<index::V<Object>, index::V<WordWithBits<N>>, index::V<Word32>>
 where
-    AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, V>>>>: Resolve<WordWithBits<N>, U>,
-    T: GeneratingUnreachableOperations,
-    EmitProjectionReducer<W>: ReduceOperationWith2Args<usize, ReduceConstantContinuation<W>, X, Y>,
+    AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, V>>>>:
+        Resolve<WordWithBits<N>, U, (), (), (), (), ()> + Word32Constant,
 {
-    __invoke_7::<
-        ResolveAllClosure<T, tuple<index::V<Object>, ConstOrV<WordWithBits<N>, U>, ConstOrV<Word32, u32>>>,
-        index::V<Object>,
-        *const ConstOrV<WordWithBits<N>, U>,
-        *const ConstOrV<Word32, u32>,
-        tuple<index::V<Object>, index::V<WordWithBits<N>>, index::V<Word32>>,
-        index::V<Object>,
-        ConstOrV<WordWithBits<N>, U>,
-        ConstOrV<Word32, u32>,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        V,
-        W,
-        X,
-        Y,
-    >(
+    __invoke_3::<_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, V>(
         __f,
-        *get_copy_0_tuple::<index::V<Object>, ConstOrV<WordWithBits<N>, U>, ConstOrV<Word32, u32>>(__t),
-        get_copy_1_tuple::<index::V<Object>, ConstOrV<WordWithBits<N>, U>, ConstOrV<Word32, u32>>(__t),
-        get_copy_2_2::<index::V<Object>, ConstOrV<WordWithBits<N>, U>, ConstOrV<Word32, u32>>(__t),
+        *get_copy_0_tuple(__t),
+        get_copy_1_tuple(__t),
+        get_copy_2_2(__t),
     )
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __apply_tuple_impl_wasm_call_builtin_through_jumptable_closure<T: Copy, U: Copy>(
@@ -26067,15 +25847,9 @@ pub unsafe fn __apply_tuple_impl_wasm_call_builtin_through_jumptable_closure<T: 
     __t: *const TupleV<V<String>>,
     p3: integer_sequence_1,
 ) {
-    __invoke_move_7::<
-        SmallVector<OpIndex, 1>,
-        WasmCallBuiltinThroughJumptableClosure<ReducerBase<GraphEmitter<StackBottom<T, U>>>>,
-        V<String>,
-        *const V<String>,
-    >(ret, __f, *get_copy_v_tuple::<String>(__t));
+    __invoke_move_6::<_, _, _, *const V<String>>(ret, __f, *get_copy_v_tuple(__t));
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __apply_tuple_impl_push_arguments_for_builtin_closure<
@@ -26092,10 +25866,7 @@ pub unsafe fn __apply_tuple_impl_push_arguments_for_builtin_closure<
     PushAllHelper<U>: PushWithMasm<U, M> + PushReverse<U, M>,
     *mut V: operations::Get<U>,
 {
-    __invoke::<PushArgumentsForBuiltinClosure<T, U>, U, *mut U, N, (), 0, 0, M>(
-        __f,
-        *<*mut V as operations::Get<U>>::get(__t),
-    );
+    __invoke_with_2_args::<_, _, _, N, _, _, 0, M>(__f, *<*mut V as operations::Get<U>>::get(__t));
 }
 
 #[cfg(feature = "v8")]
@@ -26115,9 +25886,9 @@ pub unsafe fn __apply_tuple_impl_move_0_move<
 ) -> T
 where
     _Fn: CallWithOpts<U, T, N, V, W>,
-    *mut _Tuple: gmock_internal_utils::Get<*mut U, U>,
+    *mut _Tuple: gmock_internal_utils::Get<U>,
 {
-    __invoke_19::<_Fn, U, T, N, V, W>(__f, <*mut _Tuple as gmock_internal_utils::Get<*mut U, U>>::get(__t))
+    __invoke_with_2_args_4::<_, _, T, N, V, W>(__f, <*mut _Tuple as gmock_internal_utils::Get<U>>::get(__t))
 }
 
 #[inline]
@@ -26138,7 +25909,7 @@ where
     _Fn: CallWith2Opts<U, V, T, N, W>,
     *mut _Tuple: Get<U, V> + Get_2<V, U>,
 {
-    __invoke_move_move::<_Fn, U, V, T, N, W>(
+    __invoke_move_move::<_, _, _, T, N, W>(
         __f,
         <*mut _Tuple as Get<U, V>>::get(__t),
         <*mut _Tuple as Get_2<V, U>>::get(__t),
@@ -26147,7 +25918,7 @@ where
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __apply_tuple_impl_hash_node_closure<T: Copy, _Tuple: Copy, U: Copy, const N: u16>(
+pub unsafe fn __apply_tuple_impl_hash_node_closure<_Tuple: Copy, T: Copy, U: Copy, const N: u16>(
     __f: *mut HashNodeClosure<T>,
     __t: *mut _Tuple,
     p3: integer_sequence_2<usize>,
@@ -26155,7 +25926,7 @@ pub unsafe fn __apply_tuple_impl_hash_node_closure<T: Copy, _Tuple: Copy, U: Cop
 where
     *mut _Tuple: Get<U, DeoptimizeReason> + Get_2<DeoptimizeReason, U>,
 {
-    __invoke_deoptimize_reason::<T, U, N>(
+    __invoke_deoptimize_reason::<_, _, N>(
         __f,
         <*mut _Tuple as Get<U, DeoptimizeReason>>::get(__t),
         <*mut _Tuple as Get_2<DeoptimizeReason, U>>::get(__t),
@@ -26172,12 +25943,7 @@ pub unsafe fn __apply_tuple_impl_move_3_check_type<_Fn: Copy, T: Copy>(
 where
     _Fn: CallWith3Opts<T>,
 {
-    __invoke_instance_type::<_Fn, T>(
-        __f,
-        get_0::<CheckType, InstanceType, InstanceType>(__t),
-        get_1::<CheckType, InstanceType, InstanceType>(__t),
-        get_2::<CheckType, InstanceType, InstanceType>(__t),
-    )
+    __invoke_instance_type::<_, T>(__f, get_0(__t), get_1(__t), get_2(__t))
 }
 
 #[cfg(feature = "v8")]
@@ -26210,27 +25976,13 @@ pub unsafe fn __apply_tuple_impl_for_each_operand_closure_2<
             (),
         >,
 {
-    __invoke_move_5::<
-        ForEachOperandClosure<T>,
-        integral_constant<U>,
-        integral_constant<U>,
-        integral_constant<U>,
-        integral_constant<U>,
-        N,
-        M,
-        K,
-        L,
-        N2,
-        N2_2,
-        (),
-    >(
+    __invoke_move_4::<_, _, _, integral_constant<U>, integral_constant<U>, N, M, K, L, N2, N2_2, ()>(
         __f,
-        *get_copy_bytecode_operand_names_operand::<U, 0>(__t),
-        *get_copy_bytecode_operand_names_operand::<U, 1>(__t),
+        *get_copy_bytecode_operand_names_operand::<0, _>(__t),
+        *get_copy_bytecode_operand_names_operand::<1, _>(__t),
     );
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __apply_tuple_impl_for_each_operand_closure_0<T: Copy, U: Copy, const N: i32, V: Copy, const M: i32>(
@@ -26240,10 +25992,7 @@ pub unsafe fn __apply_tuple_impl_for_each_operand_closure_0<T: Copy, U: Copy, co
 ) where
     T: Call_4<N, V, M>,
 {
-    __invoke::<ForEachOperandClosure<T>, integral_constant<U>, integral_constant<U>, N, V, M, 0, 0>(
-        __f,
-        *get_copy_bytecode_operand_names_operand_tuple::<U>(__t),
-    );
+    __invoke_with_2_args::<_, _, _, N, V, M, 0, _>(__f, *get_copy_bytecode_operand_names_operand_tuple(__t));
 }
 
 #[cfg(feature = "v8")]
@@ -26266,24 +26015,11 @@ pub unsafe fn __apply_tuple_impl_for_each_operand_closure_3<
 ) where
     ForEachOperandClosure<T>: CallWith3Ops<integral_constant<U>, integral_constant<U>, integral_constant<U>, N, M, K, L, N2, N2_2, N2_3, N2_4>,
 {
-    __invoke_10::<
-        ForEachOperandClosure<T>,
-        integral_constant<U>,
-        integral_constant<U>,
-        integral_constant<U>,
-        N,
-        M,
-        K,
-        L,
-        N2,
-        N2_2,
-        N2_3,
-        N2_4,
-    >(
+    __invoke_6::<_, _, _, _, N, M, K, L, N2, N2_2, N2_3, N2_4>(
         __f,
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<U, 0>(__t),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<U, 1>(__t),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<U, 2>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<0, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<1, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<2, _>(__t),
     );
 }
 
@@ -26301,13 +26037,7 @@ pub unsafe fn __apply_tuple_impl_for_each_operand_closure_4<T: Copy>(
             integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
         >,
 {
-    __invoke_move_3::<
-        ForEachOperandClosure<T>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-    >(
+    __invoke_move_3(
         __f,
         *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<0>(__t),
         *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<1>(__t),
@@ -26345,8 +26075,8 @@ pub unsafe fn __apply_tuple_impl_for_each_operand_closure_6<
     ForEachOperandClosure<T>: CallWith6Ops<U, integral_constant<U>, N, M, K, L, N2, N2_2, N2_3, N2_4, N2_5>,
 {
     __invoke_bytecode_operand_names_operand_bytecode_operand_names_operand::<
-        T,
-        U,
+        _,
+        _,
         N,
         M,
         K,
@@ -26359,28 +26089,28 @@ pub unsafe fn __apply_tuple_impl_for_each_operand_closure_6<
     >(
         __f,
         *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            U,
             0,
+            _,
         >(__t),
         *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            U,
             1,
+            _,
         >(__t),
         *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            U,
             2,
+            _,
         >(__t),
         *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            U,
             3,
+            _,
         >(__t),
         *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            U,
             4,
+            _,
         >(__t),
         *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            U,
             5,
+            _,
         >(__t),
     );
 }
@@ -26413,27 +26143,27 @@ pub unsafe fn __apply_tuple_impl_for_each_operand_closure_7<
 ) where
     ForEachOperandClosure<T>: CallWith7Ops_2<U, integral_constant<U>, N, M, K, L, N2, N2_2, N2_3, N2_4>,
 {
-    __invoke_bytecode_operand_names_operand_for_each_operand_closure::<T, U, N, M, K, L, N2, N2_2, N2_3, N2_4>(
+    __invoke_bytecode_operand_names_operand_for_each_operand_closure::<_, _, N, M, K, L, N2, N2_2, N2_3, N2_4>(
         __f,
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<U, 0>(
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<0, _>(
             __t,
         ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<U, 1>(
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<1, _>(
             __t,
         ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<U, 2>(
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<2, _>(
             __t,
         ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<U, 3>(
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<3, _>(
             __t,
         ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<U, 4>(
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<4, _>(
             __t,
         ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<U, 5>(
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<5, _>(
             __t,
         ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<U, 6>(
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<6, _>(
             __t,
         ),
     );
@@ -26448,7 +26178,7 @@ pub unsafe fn __apply_tuple_impl_for_each_operand_closure_20<T: Copy>(
 ) where
     ForEachOperandClosure<T>: CallWith20Ops,
 {
-    __invoke_bytecode_operand_names_operand_bytecode_operand_names_operand_for_each_operand_closure::<T>(
+    __invoke_bytecode_operand_names_operand_bytecode_operand_names_operand_for_each_operand_closure(
         __f,
         *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<0>(
             __t,
@@ -26528,14 +26258,7 @@ pub unsafe fn __apply_tuple_impl_for_each_operand_closure_12<T: Copy>(
             integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
         >,
 {
-    __invoke_6::<
-        ForEachOperandClosure<T>,
-        integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-    >(
+    __invoke_2(
         __f,
         *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<0>(
             __t,
@@ -26595,14 +26318,13 @@ pub unsafe fn __apply_tuple_impl_get_argument_values_as_tuple_closure_2<
 where
     V: iterator::New<u16, W, u16, W>,
 {
-    __invoke_bytecode_operand_names_operand::<T, U, V, W, N, M, K, L>(
+    __invoke_bytecode_operand_names_operand::<_, _, V, W, N, M, K, L>(
         __f,
-        *get_copy_bytecode_operand_names_operand::<U, 0>(__t),
-        *get_copy_bytecode_operand_names_operand::<U, 1>(__t),
+        *get_copy_bytecode_operand_names_operand::<0, _>(__t),
+        *get_copy_bytecode_operand_names_operand::<1, _>(__t),
     )
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __apply_tuple_impl_get_argument_values_as_tuple_closure_3<
@@ -26624,33 +26346,11 @@ pub unsafe fn __apply_tuple_impl_get_argument_values_as_tuple_closure_3<
     __t: *const TupleBytecodeOperandNamesOperand<integral_constant<U>, integral_constant<U>, integral_constant<U>>,
     p3: integer_sequence<usize>,
 ) -> tuple<V, W, *mut Label> {
-    __invoke_7::<
-        GetArgumentValuesAsTupleClosure<T>,
-        integral_constant<U>,
-        integral_constant<U>,
-        integral_constant<U>,
-        tuple<V, W, *mut Label>,
-        integral_constant<U>,
-        integral_constant<U>,
-        integral_constant<U>,
-        N,
-        M,
-        K,
-        L,
-        N2,
-        N2_2,
-        N2_3,
-        N2_4,
-        N2_5,
-        (),
-        (),
-        (),
-        (),
-    >(
+    __invoke_3::<_, _, _, _, tuple<V, W, *mut Label>, _, _, _, N, M, K, L, N2, N2_2, N2_3, N2_4, N2_5, _>(
         __f,
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<U, 0>(__t),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<U, 1>(__t),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<U, 2>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<0, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<1, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<2, _>(__t),
     )
 }
 
@@ -26661,14 +26361,15 @@ pub unsafe fn __apply_tuple_impl_get_argument_values_as_tuple_closure_0<T: Copy,
     __t: *const TupleBytecodeOperandNamesOperand_2<integral_constant<U>>,
     p3: integer_sequence_1,
 ) -> tuple_1_2<*mut Label> {
-    __invoke_get_argument_values_as_tuple_closure::<T, U, N, M>(
+    __invoke_get_argument_values_as_tuple_closure::<_, _, N, M>(
         __f,
-        *get_copy_bytecode_operand_names_operand_tuple::<U>(__t),
+        *get_copy_bytecode_operand_names_operand_tuple(__t),
     )
 }
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_tuple<
+    _Fn: Copy,
     T: Copy,
     U: Copy,
     V: Copy,
@@ -26676,7 +26377,6 @@ pub unsafe fn __apply_tuple_impl_tuple<
     X: Copy,
     Y: Copy,
     Z: Copy,
-    _Fn: Copy,
     T2: Copy,
 >(
     __f: T,
@@ -26741,41 +26441,27 @@ pub unsafe fn __apply_tuple_impl_get_argument_values_as_tuple_closure_7<
     >,
     p3: integer_sequence_7<usize>,
 ) -> tuple_7<i16, i16, u16, V, i32, *mut Label, *mut Label> {
-    __invoke_bytecode_operand_names_operand_move::<
-        GetArgumentValuesAsTupleClosure<T>,
-        U,
-        V,
-        *mut Label,
-        N,
-        M,
-        K,
-        L,
-        N2,
-        N2_2,
-        N2_3,
-        N2_4,
-        N2_5,
-    >(
+    __invoke_bytecode_operand_names_operand_move::<_, _, V, _, N, M, K, L, N2, N2_2, N2_3, N2_4, N2_5>(
         __f,
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<U, 0>(
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<0, _>(
             __t,
         ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<U, 1>(
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<1, _>(
             __t,
         ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<U, 2>(
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<2, _>(
             __t,
         ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<U, 3>(
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<3, _>(
             __t,
         ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<U, 4>(
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<4, _>(
             __t,
         ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<U, 5>(
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<5, _>(
             __t,
         ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<U, 6>(
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<6, _>(
             __t,
         ),
     )
@@ -26792,7 +26478,7 @@ where
     _Fn: CallWithOps<V, V, U, W, W, (), 0, 0, 0, 0, 0, 0, ()>,
     *mut T: regexp_bytecode_generator::Get<V, 0, V, V> + regexp_bytecode_generator::Get<V, 1, V, V>,
 {
-    __invoke_13::<_Fn, V, V, U, W, W, (), 0, 0, 0, 0, 0, 0, ()>(
+    __invoke_with_3_args_2::<_, _, _, U, W, W, (), 0, 0, 0, 0, 0, 0, ()>(
         __f,
         *<*mut T as regexp_bytecode_generator::Get<V, 0, V, V>>::get(__t),
         *<*mut T as regexp_bytecode_generator::Get<V, 1, V, V>>::get(__t),
@@ -26816,24 +26502,24 @@ pub unsafe fn __apply_tuple_impl_raw_match_closure_6<_Fn: Copy, T: Copy, U: Copy
 where
     _Fn: CallWith6Ops_2<T, U, u32, integral_constant<T>>,
 {
-    __invoke_bytecode_operand_names_operand_2::<_Fn, T, U, u32>(
+    __invoke_bytecode_operand_names_operand_2::<_, _, U, u32>(
         __f,
-        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<T, 0>(
+        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<0, _>(
             __t,
         ),
-        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<T, 1>(
+        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<1, _>(
             __t,
         ),
-        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<T, 2>(
+        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<2, _>(
             __t,
         ),
-        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<T, 3>(
+        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<3, _>(
             __t,
         ),
-        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<T, 4>(
+        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<4, _>(
             __t,
         ),
-        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<T, 5>(
+        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<5, _>(
             __t,
         ),
     )
@@ -26856,27 +26542,27 @@ pub unsafe fn __apply_tuple_impl_raw_match_closure_7<_Fn: Copy, T: Copy, U: Copy
 where
     _Fn: CallWith7Ops<T, U, u32, integral_constant<T>, 0, 0, 0, 0, 0, 0, 0, 0, 0>,
 {
-    __invoke_bytecode_operand_names_operand_move::<_Fn, T, U, u32, 0, 0, 0, 0, 0, 0, 0, 0, 0>(
+    __invoke_bytecode_operand_names_operand_move::<_, _, U, u32, 0, 0, 0, 0, 0, 0, 0, 0, 0>(
         __f,
-        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<T, 0>(
+        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<0, _>(
             __t,
         ),
-        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<T, 1>(
+        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<1, _>(
             __t,
         ),
-        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<T, 2>(
+        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<2, _>(
             __t,
         ),
-        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<T, 3>(
+        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<3, _>(
             __t,
         ),
-        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<T, 4>(
+        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<4, _>(
             __t,
         ),
-        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<T, 5>(
+        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<5, _>(
             __t,
         ),
-        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<T, 6>(
+        *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<6, _>(
             __t,
         ),
     )
@@ -26885,11 +26571,11 @@ where
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __apply_tuple_impl_raw_match_closure_12<T: Copy>(
-    __f: *mut RawMatchClosure_2<T>,
+    __f: *mut RawMatchClosure_26<T>,
     __t: *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant,
     p3: integer_sequence_12,
 ) -> TupleI16U32U32 {
-    __invoke_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<RawMatchClosure_2<T>, u32>(
+    __invoke_bytecode_operand_names_operand_bytecode_operand_names_operand_2(
         __f,
         *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<0>(__t),
         *get_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<1>(__t),
@@ -26909,11 +26595,11 @@ pub unsafe fn __apply_tuple_impl_raw_match_closure_12<T: Copy>(
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __apply_tuple_impl_raw_match_closure_20<T: Copy>(
-    __f: *mut RawMatchClosure_56<T>,
+    __f: *mut RawMatchClosure_27<T>,
     __t: *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant,
     p3: integer_sequence_20,
-) -> TupleI32_2<i16, *const u8, u32> {
-    __invoke_bytecode_operand_names_operand_bytecode_operand_names_operand_raw_match_closure::<T>(
+) -> TupleI32<i16, *const u8, u32> {
+    __invoke_bytecode_operand_names_operand_bytecode_operand_names_operand_raw_match_closure(
         __f,
         *get::<0>(__t),
         *get::<1>(__t),
@@ -26946,13 +26632,12 @@ pub unsafe fn __apply_tuple_impl_move_0_2<_Fn: Copy, T: Copy, U: Copy, V: Copy, 
     p3: integer_sequence_1,
 ) -> U
 where
-    *mut T: operations::Get<V>,
     _Fn: CallWithArgsAndArgs<V, U, W, (), 0, 0, 0>,
+    *mut T: operations::Get<V>,
 {
-    __invoke_17::<_Fn, V, U, W, (), 0, 0, 0>(__f, *<*mut T as operations::Get<V>>::get(__t))
+    __invoke_with_2_args_2::<_, _, U, W, (), 0, 0, 0>(__f, *<*mut T as operations::Get<V>>::get(__t))
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __apply_tuple_impl_move_3<_Fn: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
@@ -26961,11 +26646,11 @@ pub unsafe fn __apply_tuple_impl_move_3<_Fn: Copy, T: Copy, U: Copy, V: Copy, W:
     p3: integer_sequence<usize>,
 ) -> U
 where
-    _Fn: CallWith3Args<V, W, W, U, X, Y, Y, 0, 0, 0, 0, 0, 0, 0, 0, 0, (), (), (), ()>,
+    _Fn: CallWith3Args<V, W, W, U, X, Y, Y, 0, 0, 0, 0, 0, 0, 0, 0, 0, ()>,
     *mut T:
         assembler::Get<*mut V, 0, V, W, W> + assembler::Get<*mut W, 1, V, W, W> + assembler::Get<*mut W, 2, V, W, W>,
 {
-    __invoke_7::<_Fn, V, W, W, U, X, Y, Y, 0, 0, 0, 0, 0, 0, 0, 0, 0, (), (), (), ()>(
+    __invoke_3::<_, _, _, _, U, X, Y, Y, 0, 0, 0, 0, 0, 0, 0, 0, 0, ()>(
         __f,
         *<*mut T as assembler::Get<*mut V, 0, V, W, W>>::get(__t),
         *<*mut T as assembler::Get<*mut W, 1, V, W, W>>::get(__t),
@@ -26980,16 +26665,7 @@ pub unsafe fn __apply_tuple_impl_raw_match_closure_4<T: Copy>(
     __t: *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual,
     p3: integer_sequence_4<usize>,
 ) -> tuple_4<u16, u16, u16, u32> {
-    __invoke_move::<
-        RawMatchClosure<T>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        tuple_4<u16, u16, u16, u32>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-    >(
+    __invoke_move(
         __f,
         *get_bytecode_operand_names_operand_bytecode_operand_names_operand::<0>(__t),
         *get_bytecode_operand_names_operand_bytecode_operand_names_operand::<1>(__t),
@@ -26998,12 +26674,11 @@ pub unsafe fn __apply_tuple_impl_raw_match_closure_4<T: Copy>(
     )
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn __apply_tuple_impl_move_4<
-    T: Copy,
     _Fn: Copy,
     _Tuple: Copy,
+    T: Copy,
     U: Copy,
     V: Copy,
     W: Copy,
@@ -27019,25 +26694,25 @@ pub unsafe fn __apply_tuple_impl_move_4<
     __t: _Tuple,
     p3: integer_sequence_4<usize>,
 ) where
-    _Tuple: template_utils::Get<U, 0, V, W, X, Y, 0>
-        + template_utils::Get<Z, 1, V, W, X, Y, 0>
-        + template_utils::Get<T2, 2, V, W, X, Y, 0>
-        + template_utils::Get<T2_2, 3, V, W, X, Y, N>,
-    _Fn: CallWith4Inner<T, U, Z, T2, T2_2, V, W, X, Y>,
+    _Fn: CallWith4Inner<T, U, V, W, X, Y, Z, T2, T2_2>,
+    _Tuple: template_utils::Get<U, 0, Y, Z, T2, T2_2, 0>
+        + template_utils::Get<V, 1, Y, Z, T2, T2_2, 0>
+        + template_utils::Get<W, 2, Y, Z, T2, T2_2, 0>
+        + template_utils::Get<X, 3, Y, Z, T2, T2_2, N>,
 {
-    __invoke_move_2::<T, _Fn, U, Z, T2, T2_2, V, W, X, Y>(
+    __invoke_move_2::<_, _, _, _, _, _, Y, Z, T2, T2_2>(
         ret,
         __f,
-        <_Tuple as template_utils::Get<U, 0, V, W, X, Y, 0>>::get(__t),
-        <_Tuple as template_utils::Get<Z, 1, V, W, X, Y, 0>>::get(__t),
-        <_Tuple as template_utils::Get<T2, 2, V, W, X, Y, 0>>::get(__t),
-        <_Tuple as template_utils::Get<T2_2, 3, V, W, X, Y, N>>::get(__t),
+        <_Tuple as template_utils::Get<U, 0, Y, Z, T2, T2_2, 0>>::get(__t),
+        <_Tuple as template_utils::Get<V, 1, Y, Z, T2, T2_2, 0>>::get(__t),
+        <_Tuple as template_utils::Get<W, 2, Y, Z, T2, T2_2, 0>>::get(__t),
+        <_Tuple as template_utils::Get<X, 3, Y, Z, T2, T2_2, N>>::get(__t),
     );
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn __apply_tuple_impl_move_3_2<T: Copy, _Fn: Copy, _Tuple: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
+pub unsafe fn __apply_tuple_impl_move_3_2<_Fn: Copy, _Tuple: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     ret: *mut T,
     __f: *mut _Fn,
     __t: _Tuple,
@@ -27046,7 +26721,7 @@ pub unsafe fn __apply_tuple_impl_move_3_2<T: Copy, _Fn: Copy, _Tuple: Copy, U: C
     _Fn: CallWith3Inner<T, U, U, V, W, W, X>,
     _Tuple: assembler::Get<U, 0, W, W, X> + assembler::Get<U, 1, W, W, X> + assembler::Get<V, 2, W, W, X>,
 {
-    __invoke_11::<T, _Fn, U, U, V, W, W, X>(
+    __invoke_7::<_, _, _, _, _, W, W, X>(
         ret,
         __f,
         <_Tuple as assembler::Get<U, 0, W, W, X>>::get(__t),
@@ -27056,35 +26731,34 @@ pub unsafe fn __apply_tuple_impl_move_3_2<T: Copy, _Fn: Copy, _Tuple: Copy, U: C
 }
 
 #[inline]
-pub unsafe fn __apply_tuple_impl_move_2_2<T: Copy, _Fn: Copy, _Tuple: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
+pub unsafe fn __apply_tuple_impl_move_2_2<_Fn: Copy, _Tuple: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     ret: *mut T,
     __f: *mut _Fn,
     __t: _Tuple,
     p3: integer_sequence_2<usize>,
 ) where
     _Fn: CallWith2Ops<T, U, V, W, X>,
-    _Tuple: aggregate_of_impl::Get<U, 0, W, X> + aggregate_of_impl::Get<V, 1, W, X>,
+    _Tuple: GetCopyableAny<U, 0, W, X> + GetCopyableAny<V, 1, W, X>,
 {
-    __invoke_move_6::<T, _Fn, U, V, W, X>(
+    __invoke_move_5::<_, _, _, _, W, X>(
         ret,
         __f,
-        <_Tuple as aggregate_of_impl::Get<U, 0, W, X>>::get(__t),
-        <_Tuple as aggregate_of_impl::Get<V, 1, W, X>>::get(__t),
+        <_Tuple as GetCopyableAny<U, 0, W, X>>::get(__t),
+        <_Tuple as GetCopyableAny<V, 1, W, X>>::get(__t),
     );
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn __apply_tuple_impl_move_0_3<T: Copy, _Fn: Copy, _Tuple: Copy, U: Copy, V: Copy>(
+pub unsafe fn __apply_tuple_impl_move_0_3<_Fn: Copy, _Tuple: Copy, T: Copy, U: Copy, V: Copy>(
     ret: *mut T,
     __f: *mut _Fn,
     __t: _Tuple,
     p3: integer_sequence_1,
 ) where
-    _Tuple: GetOperation<U, V>,
     _Fn: CallWithAs<T, U, V>,
+    _Tuple: GetOperation<U, V>,
 {
-    __invoke_move_7::<T, _Fn, U, V>(ret, __f, <_Tuple as GetOperation<U, V>>::get(__t));
+    __invoke_move_6::<_, _, _, V>(ret, __f, <_Tuple as GetOperation<U, V>>::get(__t));
 }
 
 #[inline]
@@ -27108,7 +26782,7 @@ where
         + template_utils::Get<*mut U, 2, T, U, U, V, N>
         + template_utils::Get<*mut V, 3, T, U, U, V, M>,
 {
-    __invoke_move::<_Fn, *mut T, *mut U, *mut V, W, T, U, V>(
+    __invoke_move::<_, _, _, _, W, T, U, V>(
         __f,
         <*mut tuple_4<T, U, U, V> as template_utils::Get<*mut T, 0, T, U, U, V, 0>>::get(__t),
         <*mut tuple_4<T, U, U, V> as template_utils::Get<*mut U, 1, T, U, U, V, 0>>::get(__t),
@@ -27119,10 +26793,10 @@ where
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_init_closure<
+    _Fn: Copy,
     T: Copy,
     U: Copy,
     V: Copy,
-    _Fn: Copy,
     W: Copy,
     X: Copy,
     Y: Copy,
@@ -27135,16 +26809,9 @@ pub unsafe fn __apply_tuple_impl_init_closure<
 ) where
     _Fn: CallWith3Inner<tuple<T, U, V>, *mut W, *mut X, *mut Y, W, X, Y>,
 {
-    __invoke_11::<tuple<T, U, V>, _Fn, *mut W, *mut X, *mut Y, W, X, Y>(
-        ret,
-        __f,
-        get_mut_0_2::<W, X, Y>(__t),
-        get_mut_1_2::<W, X, Y>(__t),
-        get_mut_2::<W, X, Y, 2, N>(__t),
-    );
+    __invoke_7::<_, _, _, _, _, W, X, Y>(ret, __f, get_mut_0_2(__t), get_mut_1_2(__t), get_mut_2::<2, _, _, _, N>(__t));
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn __apply_tuple_impl_init_closure_2<
     _Fn: Copy,
@@ -27161,13 +26828,13 @@ pub unsafe fn __apply_tuple_impl_init_closure_2<
     p3: integer_sequence<usize>,
 ) -> tuple<W, X, Y>
 where
-    _Fn: CallWith3Args<*mut T, *mut U, *mut V, tuple<W, X, Y>, T, U, V, 0, 0, 0, 0, 0, 0, 0, 0, 0, (), (), (), ()>,
+    _Fn: CallWith3Args<*mut T, *mut U, *mut V, tuple<W, X, Y>, T, U, V, 0, 0, 0, 0, 0, 0, 0, 0, 0, ()>,
 {
-    __invoke_7::<_Fn, *mut T, *mut U, *mut V, tuple<W, X, Y>, T, U, V, 0, 0, 0, 0, 0, 0, 0, 0, 0, (), (), (), ()>(
+    __invoke_3::<_, _, _, _, tuple<W, X, Y>, T, U, V, 0, 0, 0, 0, 0, 0, 0, 0, 0, ()>(
         __f,
-        get_mut_0_2::<T, U, V>(__t),
-        get_mut_1_2::<T, U, V>(__t),
-        get_mut_2::<T, U, V, 2, N>(__t),
+        get_mut_0_2(__t),
+        get_mut_1_2(__t),
+        get_mut_2::<2, _, _, _, N>(__t),
     )
 }
 
@@ -27197,7 +26864,7 @@ where
         + GetU8<T, 14>
         + GetU8<T, 15>,
 {
-    __invoke_ref_ref::<_Fn, T, U>(
+    __invoke_ref_ref::<_, _, U>(
         __f,
         <*mut tuple_16<T> as GetU8<T, 0>>::get(__t),
         <*mut tuple_16<T> as GetU8<T, 1>>::get(__t),
@@ -27231,7 +26898,7 @@ pub unsafe fn __apply_tuple_impl_test_closure_4<T: Copy, U: Copy, V: Copy, W: Co
         + template_utils::Get<*mut W, 2, U, V, W, X, 0>
         + template_utils::Get<*mut X, 3, U, V, W, X, 0>,
 {
-    __invoke_move_3::<FixtureDriverTestClosure<T, tuple_4<U, V, W, X>>, *mut U, *mut V, *mut W, *mut X>(
+    __invoke_move_3(
         __f,
         <*mut tuple_4<U, V, W, X> as template_utils::Get<*mut U, 0, U, V, W, X, 0>>::get(__t),
         <*mut tuple_4<U, V, W, X> as template_utils::Get<*mut V, 1, U, V, W, X, 0>>::get(__t),
@@ -27249,12 +26916,7 @@ pub unsafe fn __apply_tuple_impl_test_closure_3<T: Copy, U: Copy, V: Copy, W: Co
 ) where
     FixtureDriverTestClosure<T, tuple<U, V, W>>: CallWith3Ops<*mut U, *mut V, *mut W, 0, 0, 0, 0, 0, 0, 0, 0>,
 {
-    __invoke_10::<FixtureDriverTestClosure<T, tuple<U, V, W>>, *mut U, *mut V, *mut W, 0, 0, 0, 0, 0, 0, 0, 0>(
-        __f,
-        get_mut_0::<U, V, W>(__t),
-        get_mut_1::<U, V, W>(__t),
-        get_mut_2_2::<U, V, W>(__t),
-    );
+    __invoke_6::<_, _, _, _, 0, 0, 0, 0, 0, 0, 0, 0>(__f, get_mut_0(__t), get_mut_1(__t), get_mut_2_2(__t));
 }
 
 #[cfg(feature = "unittests")]
@@ -27267,7 +26929,7 @@ pub unsafe fn __apply_tuple_impl_test_closure_0<_Fn: Copy, T: Copy, U: Copy>(
     _Fn: CallWithAlt<*mut U, *mut U, 0, (), 0, 0>,
     *mut T: map_impl::Get<U>,
 {
-    __invoke::<_Fn, *mut U, *mut U, 0, (), 0, 0, 0>(__f, <*mut T as map_impl::Get<U>>::get(__t));
+    __invoke_with_2_args::<_, _, *mut U, 0, (), 0, 0, 0>(__f, <*mut T as map_impl::Get<U>>::get(__t));
 }
 
 #[cfg(feature = "unittests")]
@@ -27281,7 +26943,7 @@ where
     T: CallWithTest<*mut T, W, V, (), (), (), (), (), (), (), (), (), ()>,
     *mut U: operations::Get<W>,
 {
-    __invoke_20::<*mut T, W, V, T, (), (), (), (), (), (), (), (), (), ()>(
+    __invoke_with_2_args_5::<_, _, V, T, (), (), (), (), (), (), (), (), (), ()>(
         __f,
         *<*mut U as operations::Get<W>>::get(__t),
     )
@@ -27298,7 +26960,7 @@ where
     T: CallWithMin<*mut T, V, V>,
     *mut U: regexp_bytecode_generator::Get<V, 0, V, V> + regexp_bytecode_generator::Get<V, 1, V, V>,
 {
-    __invoke_15::<*mut T, V, V, T>(
+    __invoke_with_3_args_4::<_, _, V, T>(
         __f,
         *<*mut U as regexp_bytecode_generator::Get<V, 0, V, V>>::get(__t),
         *<*mut U as regexp_bytecode_generator::Get<V, 1, V, V>>::get(__t),
@@ -27317,7 +26979,7 @@ where
     *mut U:
         assembler::Get<*mut W, 0, W, X, X> + assembler::Get<*mut X, 1, W, X, X> + assembler::Get<*mut X, 2, W, X, X>,
 {
-    __invoke_ref_ref_ref_2::<T, W, X, V>(
+    __invoke_with_4_args::<_, _, _, V>(
         __f,
         *<*mut U as assembler::Get<*mut W, 0, W, X, X>>::get(__t),
         *<*mut U as assembler::Get<*mut X, 1, W, X, X>>::get(__t),
@@ -27335,7 +26997,7 @@ pub unsafe fn __apply_tuple_impl_tuple_2<T: Copy>(
 where
     ImplUniform<T>: backing_store::Call<*mut ImplUniform<T>, T>,
 {
-    __invoke_4::<*mut ImplUniform<T>, T, ImplUniform<T>>(__f)
+    __invoke_with_arg_3::<_, T, ImplUniform<T>>(__f)
 }
 
 #[inline]
@@ -27350,47 +27012,16 @@ pub unsafe fn __apply_tuple_impl_fn_5<T: Copy, const N: usize, const M: usize, U
     >,
     p3: integer_sequence_5<usize>,
 ) -> array<i8, N> {
-    __invoke_formatted_string_part_i8::<T, N, M, U, K>(
+    __invoke_formatted_string_part_i8::<T, N, _, _, _>(
         __f,
-        *get_copy_0_5::<
-            FormattedStringPartI8<[i8; M]>,
-            FormattedStringPart<U>,
-            FormattedStringPartI8<[i8; K]>,
-            FormattedStringPart<usize>,
-            FormattedStringPartI8<[i8; 2]>,
-        >(__t),
-        *get_copy_1_5::<
-            FormattedStringPartI8<[i8; M]>,
-            FormattedStringPart<U>,
-            FormattedStringPartI8<[i8; K]>,
-            FormattedStringPart<usize>,
-            FormattedStringPartI8<[i8; 2]>,
-        >(__t),
-        *get_copy_2_5::<
-            FormattedStringPartI8<[i8; M]>,
-            FormattedStringPart<U>,
-            FormattedStringPartI8<[i8; K]>,
-            FormattedStringPart<usize>,
-            FormattedStringPartI8<[i8; 2]>,
-        >(__t),
-        *get_copy_3_tuple::<
-            FormattedStringPartI8<[i8; M]>,
-            FormattedStringPart<U>,
-            FormattedStringPartI8<[i8; K]>,
-            FormattedStringPart<usize>,
-            FormattedStringPartI8<[i8; 2]>,
-        >(__t),
-        *get_copy_4_tuple::<
-            FormattedStringPartI8<[i8; M]>,
-            FormattedStringPart<U>,
-            FormattedStringPartI8<[i8; K]>,
-            FormattedStringPart<usize>,
-            FormattedStringPartI8<[i8; 2]>,
-        >(__t),
+        *get_copy_0_5(__t),
+        *get_copy_1_5(__t),
+        *get_copy_2_5(__t),
+        *get_copy_3_tuple(__t),
+        *get_copy_4_tuple(__t),
     )
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __apply_tuple_impl_fn_0<T: Copy, const N: usize, U: Copy, V: Copy>(
     __f: Option<unsafe fn(T) -> array<i8, N>>,
@@ -27398,9 +27029,9 @@ pub unsafe fn __apply_tuple_impl_fn_0<T: Copy, const N: usize, U: Copy, V: Copy>
     p3: integer_sequence_1,
 ) -> array<i8, N>
 where
-    *const U: gmock_internal_utils::Get<*const V, V>,
+    *const U: GetI8<V>,
 {
-    __invoke_fn_2::<T, N, V>(__f, *<*const U as gmock_internal_utils::Get<*const V, V>>::get(__t))
+    __invoke_fn_2::<T, N, _>(__f, *<*const U as GetI8<V>>::get(__t))
 }
 
 #[inline]
@@ -27409,10 +27040,10 @@ pub unsafe fn __apply_tuple_impl_fn_2<T: Copy, const N: usize, const M: usize>(
     __t: *const TupleI8Array<FormattedStringPartI8<[i8; M]>, FormattedStringPart<T>>,
     p3: integer_sequence_2<usize>,
 ) -> array<i8, N> {
-    __invoke_16::<usize, T, array<i8, N>, FormattedStringPartI8<[i8; M]>, FormattedStringPart<T>>(
+    __invoke_with_3_args_5::<usize, T, array<i8, N>, _, _>(
         __f,
-        *get_copy_formatted_string_part_0::<M, T>(__t),
-        *get_copy_formatted_string_part_1::<M, T>(__t),
+        *get_copy_formatted_string_part_0(__t),
+        *get_copy_formatted_string_part_1(__t),
     )
 }
 
@@ -27422,11 +27053,11 @@ pub unsafe fn __apply_tuple_impl_fn_3<T: Copy, const N: usize, U: Copy, V: Copy,
     __t: *const tuple<U, V, W>,
     p3: integer_sequence<usize>,
 ) -> array<i8, N> {
-    __invoke_formatted_string_part_formatted_string_part::<T, N, U, V, W>(
+    __invoke_formatted_string_part_formatted_string_part::<T, N, _, _, _>(
         __f,
-        *get_copy_0_tuple::<U, V, W>(__t),
-        *get_copy_1_tuple::<U, V, W>(__t),
-        *get_copy_2_2::<U, V, W>(__t),
+        *get_copy_0_tuple(__t),
+        *get_copy_1_tuple(__t),
+        *get_copy_2_2(__t),
     )
 }
 
@@ -27449,9 +27080,9 @@ pub unsafe fn __apply_tuple_impl_fn_ref_6<
     p3: integer_sequence_6,
 ) where
     Option<unsafe fn(*mut MaglevAssembler, T, U, V, W, X)>:
-        InvokeRegisterRegister<Y, Z, T2, T2_2, T2_3, *mut Option<unsafe fn(*mut MaglevAssembler, T, U, V, W, X)>>,
+        Invoke2Registers<Y, Z, T2, T2_2, T2_3, *mut Option<unsafe fn(*mut MaglevAssembler, T, U, V, W, X)>>,
 {
-    <Option<unsafe fn(*mut MaglevAssembler, T, U, V, W, X)> as InvokeRegisterRegister<
+    <Option<unsafe fn(*mut MaglevAssembler, T, U, V, W, X)> as Invoke2Registers<
         Y,
         Z,
         T2,
@@ -27460,15 +27091,16 @@ pub unsafe fn __apply_tuple_impl_fn_ref_6<
         *mut Option<unsafe fn(*mut MaglevAssembler, T, U, V, W, X)>,
     >>::__invoke(
         __f,
-        *get_0_5::<*mut MaglevAssembler, Y, Z, T2, T2_2, T2_3>(__t),
-        *get_1_5::<*mut MaglevAssembler, Y, Z, T2, T2_2, T2_3>(__t),
-        *get_2_4::<*mut MaglevAssembler, Y, Z, T2, T2_2, T2_3>(__t),
-        *get_3_2::<*mut MaglevAssembler, Y, Z, T2, T2_2, T2_3>(__t),
-        *get_4_tuple_move::<*mut MaglevAssembler, Y, Z, T2, T2_2, T2_3>(__t),
-        *get_5_tuple_move::<*mut MaglevAssembler, Y, Z, T2, T2_2, T2_3>(__t),
+        *get_0_5(__t),
+        *get_1_5(__t),
+        *get_2_4(__t),
+        *get_3_2(__t),
+        *get_4_tuple_move(__t),
+        *get_5_tuple_move(__t),
     );
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __apply_tuple_impl_fn_ref_8<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(
@@ -27476,15 +27108,10 @@ pub unsafe fn __apply_tuple_impl_fn_ref_8<T: Copy, U: Copy, V: Copy, W: Copy, X:
     __t: *mut tuple_8<*mut MaglevAssembler, register_x64::Register, register_x64::Register, X, Y, V, ZoneLabelRef, Z>,
     p3: integer_sequence_8,
 ) where
-    Option<unsafe fn(*mut MaglevAssembler, u8, u8, T, U, V, usize, W)>: InvokeRegisterRegisterRegister<
-            X,
-            Y,
-            V,
-            Z,
-            *mut Option<unsafe fn(*mut MaglevAssembler, u8, u8, T, U, V, usize, W)>,
-        >,
+    Option<unsafe fn(*mut MaglevAssembler, u8, u8, T, U, V, usize, W)>:
+        Invoke3Registers<X, Y, V, Z, *mut Option<unsafe fn(*mut MaglevAssembler, u8, u8, T, U, V, usize, W)>>,
 {
-    <Option<unsafe fn(*mut MaglevAssembler, u8, u8, T, U, V, usize, W)> as InvokeRegisterRegisterRegister<
+    <Option<unsafe fn(*mut MaglevAssembler, u8, u8, T, U, V, usize, W)> as Invoke3Registers<
         X,
         Y,
         V,
@@ -27492,14 +27119,14 @@ pub unsafe fn __apply_tuple_impl_fn_ref_8<T: Copy, U: Copy, V: Copy, W: Copy, X:
         *mut Option<unsafe fn(*mut MaglevAssembler, u8, u8, T, U, V, usize, W)>,
     >>::__invoke(
         __f,
-        *get_register_0::<X, Y, V, Z>(__t),
-        *get_register_1::<X, Y, V, Z>(__t),
-        *get_register_2::<X, Y, V, Z>(__t),
-        *get_register_3::<X, Y, V, Z>(__t),
-        *get_register_4::<X, Y, V, Z>(__t),
-        *get_register_5::<X, Y, V, Z>(__t),
-        *get_register_6::<X, Y, V, Z>(__t),
-        *get_register_7::<X, Y, V, Z>(__t),
+        *get_register_0(__t),
+        *get_register_1(__t),
+        *get_register_2(__t),
+        *get_register_3(__t),
+        *get_register_4(__t),
+        *get_register_5(__t),
+        *get_register_6(__t),
+        *get_register_7(__t),
     );
 }
 
@@ -27519,14 +27146,7 @@ pub unsafe fn __apply_tuple_impl_fn_ref_5<T: Copy, U: Copy, V: Copy, W: Copy, X:
         Z,
         T2,
         *mut Option<unsafe fn(*mut MaglevAssembler, T, U, V, W)>,
-    >>::__invoke(
-        __f,
-        *get_0_4::<*mut MaglevAssembler, X, Y, Z, T2>(__t),
-        *get_1_4::<*mut MaglevAssembler, X, Y, Z, T2>(__t),
-        *get_2_3::<*mut MaglevAssembler, X, Y, Z, T2>(__t),
-        *get_3::<*mut MaglevAssembler, X, Y, Z, T2>(__t),
-        *get_4::<*mut MaglevAssembler, X, Y, Z, T2>(__t),
-    );
+    >>::__invoke(__f, *get_0_4(__t), *get_1_4(__t), *get_2_3(__t), *get_3(__t), *get_4(__t));
 }
 
 #[cfg(feature = "v8")]
@@ -27542,12 +27162,7 @@ pub unsafe fn __apply_tuple_impl_fn_ref_3<T: Copy, U: Copy, V: Copy, W: Copy>(
         V,
         W,
         *mut Option<unsafe fn(*mut MaglevAssembler, T, U)>,
-    >>::__invoke(
-        __f,
-        *get_0::<*mut MaglevAssembler, V, W>(__t),
-        *get_1::<*mut MaglevAssembler, V, W>(__t),
-        *get_2::<*mut MaglevAssembler, V, W>(__t),
-    );
+    >>::__invoke(__f, *get_0(__t), *get_1(__t), *get_2(__t));
 }
 
 #[cfg(feature = "v8")]
@@ -27565,15 +27180,10 @@ pub unsafe fn __apply_tuple_impl_fn_ref_4<T: Copy, U: Copy, V: Copy, W: Copy, X:
         X,
         Y,
         *mut Option<unsafe fn(*mut MaglevAssembler, T, U, V)>,
-    >>::__invoke(
-        __f,
-        *get_0_tuple::<*mut MaglevAssembler, W, X, Y>(__t),
-        *get_1_tuple::<*mut MaglevAssembler, W, X, Y>(__t),
-        *get_2_tuple::<*mut MaglevAssembler, W, X, Y>(__t),
-        *get_3_tuple::<*mut MaglevAssembler, W, X, Y>(__t),
-    );
+    >>::__invoke(__f, *get_0_tuple(__t), *get_1_tuple(__t), *get_2_tuple(__t), *get_3_tuple(__t));
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __apply_tuple_impl_fn_ref_7<
@@ -27601,9 +27211,10 @@ pub unsafe fn __apply_tuple_impl_fn_ref_7<
             *mut Option<unsafe fn(*mut MaglevAssembler, T, U, V, u8, W, X)>,
         >,
 {
-    <Option<unsafe fn(*mut MaglevAssembler, T, U, V, u8, W, X)> as InvokeBuiltinStringPrototypeCharCodeOrCodePointAtMode<Y, Z, T2, T2_2, T2_3, *mut Option<unsafe fn(*mut MaglevAssembler, T, U, V, u8, W, X)>>>::__invoke(__f, *get_0_6::<*mut MaglevAssembler, Y, Z, T2, register_x64::Register, T2_2, T2_3>(__t), *get_1_6::<*mut MaglevAssembler, Y, Z, T2, register_x64::Register, T2_2, T2_3>(__t), *get_2_5::<*mut MaglevAssembler, Y, Z, T2, register_x64::Register, T2_2, T2_3>(__t), *get_3_3::<*mut MaglevAssembler, Y, Z, T2, register_x64::Register, T2_2, T2_3>(__t), *get_4_3::<*mut MaglevAssembler, Y, Z, T2, register_x64::Register, T2_2, T2_3>(__t), *get_5::<*mut MaglevAssembler, Y, Z, T2, register_x64::Register, T2_2, T2_3>(__t), *get_6::<*mut MaglevAssembler, Y, Z, T2, register_x64::Register, T2_2, T2_3>(__t));
+    <Option<unsafe fn(*mut MaglevAssembler, T, U, V, u8, W, X)> as InvokeBuiltinStringPrototypeCharCodeOrCodePointAtMode<Y, Z, T2, T2_2, T2_3, *mut Option<unsafe fn(*mut MaglevAssembler, T, U, V, u8, W, X)>>>::__invoke(__f, *get_0_6(__t), *get_1_6(__t), *get_2_5(__t), *get_3_3(__t), *get_4_3(__t), *get_5(__t), *get_6(__t));
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __apply_tuple_impl_fn_ref_2<T: Copy>(
@@ -27611,11 +27222,7 @@ pub unsafe fn __apply_tuple_impl_fn_ref_2<T: Copy>(
     __t: *mut tuple_2<*mut MaglevAssembler, *mut T>,
     p3: integer_sequence_2<usize>,
 ) {
-    __invoke_ptr_maglev_assembler::<T>(
-        __f,
-        *get_ptr_0_ptr::<MaglevAssembler, T>(__t),
-        *get_ptr_1::<MaglevAssembler, T>(__t),
-    );
+    __invoke_ptr_2(__f, *get_ptr_0_ptr(__t), *get_ptr_1(__t));
 }
 
 impl<T: Copy, _Fn: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
@@ -27993,7 +27600,7 @@ where
 {
     #[inline(always)]
     unsafe fn __apply_tuple_impl(__f: Self, __t: *const U, p3: integer_sequence_4<usize>) -> V {
-        __apply_tuple_impl_tuple::<T, U, V, W, X, Y, Z, _Fn, T2>(__f, __t, p3)
+        __apply_tuple_impl_tuple::<_Fn, T, U, V, W, X, Y, Z, T2>(__f, __t, p3)
     }
 }
 
@@ -28184,7 +27791,7 @@ impl<T: Copy>
         *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant,
         u32,
         TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant,
-    > for *mut RawMatchClosure_2<T>
+    > for *mut RawMatchClosure_26<T>
 {
     #[inline(always)]
     unsafe fn __apply_tuple_impl(
@@ -28378,7 +27985,7 @@ impl<Y: Copy, Z: Copy, T2: Copy, T2_2: Copy, T2_3: Copy, T: Copy, U: Copy, V: Co
         0,
     > for Option<unsafe fn(*mut MaglevAssembler, T, U, V, W, X)>
 where
-    Self: InvokeRegisterRegister<Y, Z, T2, T2_2, T2_3, *mut Self>,
+    Self: Invoke2Registers<Y, Z, T2, T2_2, T2_3, *mut Self>,
 {
     #[inline(always)]
     unsafe fn __apply_tuple_impl(
@@ -28434,6 +28041,7 @@ where
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<Y: Copy, Z: Copy, T2: Copy, T2_2: Copy, T2_3: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     ApplyTupleImpl_4<
@@ -28462,6 +28070,7 @@ where
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<T: Copy>
     ApplyTupleImpl<
@@ -28670,10 +28279,10 @@ pub trait ApplyTupleImplRawMatchClosure_4<T, U, _Tuple>: Sized {
 
 #[inline]
 pub unsafe fn apply_2<
-    T: Copy,
-    U: Copy,
     _Fn: Copy,
     _Tuple: Copy,
+    T: Copy,
+    U: Copy,
     const N: i32,
     const M: i32,
     const K: i32,
@@ -28699,11 +28308,11 @@ pub unsafe fn apply_2<
 
 #[inline]
 pub unsafe fn apply<
+    _Fn: Copy,
+    _Tuple: Copy,
     T: Copy,
     U: Copy,
     V: Copy,
-    _Fn: Copy,
-    _Tuple: Copy,
     W: Copy,
     X: Copy,
     Y: Copy,
@@ -28728,20 +28337,20 @@ where
 }
 
 #[inline]
-pub unsafe fn apply_tuple_3<T: Copy, U: Copy, _Fn: Copy, const N: u16>(__f: T, __t: tuple_0) -> U
+pub unsafe fn apply_tuple_3<_Fn: Copy, T: Copy, U: Copy, const N: u16>(__f: T, __t: tuple_0) -> U
 where
-    T: type_traits::Invoke<U, _Fn, N, (), ()>,
+    T: type_traits::Invoke<U, _Fn, N>,
 {
-    __apply_tuple_impl::<T, U, _Fn, N>(__f, __t, rt::zeroed!(integer_sequence_0<usize>))
+    __apply_tuple_impl::<_Fn, T, U, N>(__f, __t, rt::zeroed!(integer_sequence_0<usize>))
 }
 
 #[inline]
-pub unsafe fn apply_move_3<_Fn: Copy, _Tuple: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(__f: *mut _Fn, __t: _Tuple) -> T
+pub unsafe fn apply_move_4<_Fn: Copy, _Tuple: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(__f: *mut _Fn, __t: _Tuple) -> T
 where
-    _Tuple: GetOperation<U, V>,
     _Fn: CallWithArgsAndArgs<U, T, V, W, 0, 0, 0>,
+    _Tuple: GetOperation<U, V>,
 {
-    __apply_tuple_impl_move_0::<_Fn, _Tuple, T, U, V, W>(__f, __t, rt::zeroed!(integer_sequence_1))
+    __apply_tuple_impl_move_0::<_, _, T, U, V, W>(__f, __t, rt::zeroed!(integer_sequence_1))
 }
 
 #[inline]
@@ -28750,10 +28359,10 @@ pub unsafe fn apply_move_9<_Fn: Copy, _Tuple: Copy, T: Copy, U: Copy, V: Copy, W
     __t: _Tuple,
 ) -> T
 where
-    _Tuple: aggregate_of_impl::Get<U, 0, V, W> + aggregate_of_impl::Get<X, 1, V, W>,
+    _Tuple: GetCopyableAny<U, 0, V, W> + GetCopyableAny<X, 1, V, W>,
     _Fn: CallWithOps<U, X, T, V, W, Y, 0, 0, 0, 0, 0, 0, Z>,
 {
-    __apply_tuple_impl_move_2_3::<_Fn, _Tuple, T, U, V, W, X, Y, Z>(__f, __t, rt::zeroed!(integer_sequence_2<usize>))
+    __apply_tuple_impl_move_2_3::<_, _, T, U, V, W, X, Y, Z>(__f, __t, rt::zeroed!(integer_sequence_2<usize>))
 }
 
 #[inline]
@@ -28762,25 +28371,23 @@ pub unsafe fn apply_move_11<_Fn: Copy, T: Copy, U: Copy, V: Copy, W: Copy, const
     __t: *const T,
 ) -> U
 where
-    *const T: GetBigint<V>,
     _Fn: CallWithArgsAndArgs<V, U, V, W, N, M, K>,
+    *const T: GetBigint<V>,
 {
-    __apply_tuple_impl_move_0_tuple::<_Fn, T, U, V, W, N, M, K>(__f, __t, rt::zeroed!(integer_sequence_1))
+    __apply_tuple_impl_move_0_tuple::<_, _, U, V, W, N, M, K>(__f, __t, rt::zeroed!(integer_sequence_1))
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn apply_resolve_all_closure<T: Copy, const N: usize, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+pub unsafe fn apply_resolve_all_closure<T: Copy, const N: usize, U: Copy, V: Copy>(
     __f: *mut ResolveAllClosure<T, tuple<index::V<Object>, ConstOrV<WordWithBits<N>, U>, ConstOrV<Word32, u32>>>,
     __t: *const tuple<index::V<Object>, ConstOrV<WordWithBits<N>, U>, ConstOrV<Word32, u32>>,
 ) -> tuple<index::V<Object>, index::V<WordWithBits<N>>, index::V<Word32>>
 where
-    AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, V>>>>: Resolve<WordWithBits<N>, U>,
-    T: GeneratingUnreachableOperations,
-    EmitProjectionReducer<W>: ReduceOperationWith2Args<usize, ReduceConstantContinuation<W>, X, Y>,
+    AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, V>>>>:
+        Resolve<WordWithBits<N>, U, (), (), (), (), ()> + Word32Constant,
 {
-    __apply_tuple_impl_resolve_all_closure::<T, N, U, V, W, X, Y>(__f, __t, rt::zeroed!(integer_sequence<usize>))
+    __apply_tuple_impl_resolve_all_closure::<_, _, _, V>(__f, __t, rt::zeroed!(integer_sequence<usize>))
 }
 
 #[cfg(feature = "v8")]
@@ -28790,12 +28397,7 @@ pub unsafe fn apply_wasm_call_builtin_through_jumptable_closure<T: Copy, U: Copy
     __f: *mut WasmCallBuiltinThroughJumptableClosure<ReducerBase<GraphEmitter<StackBottom<T, U>>>>,
     __t: *const TupleV<V<String>>,
 ) {
-    __apply_tuple_impl_wasm_call_builtin_through_jumptable_closure::<T, U>(
-        ret,
-        __f,
-        __t,
-        rt::zeroed!(integer_sequence_1),
-    );
+    __apply_tuple_impl_wasm_call_builtin_through_jumptable_closure(ret, __f, __t, rt::zeroed!(integer_sequence_1));
 }
 
 #[inline]
@@ -28816,9 +28418,9 @@ pub unsafe fn apply_move_move<_Fn: Copy, _Tuple: Copy, T: Copy, U: Copy, const N
 ) -> T
 where
     _Fn: CallWithOpts<U, T, N, V, W>,
-    *mut _Tuple: gmock_internal_utils::Get<*mut U, U>,
+    *mut _Tuple: gmock_internal_utils::Get<U>,
 {
-    __apply_tuple_impl_move_0_move::<_Fn, _Tuple, T, U, N, V, W>(__f, __t, rt::zeroed!(integer_sequence_1))
+    __apply_tuple_impl_move_0_move::<_, _, T, U, N, V, W>(__f, __t, rt::zeroed!(integer_sequence_1))
 }
 
 #[inline]
@@ -28830,19 +28432,19 @@ where
     _Fn: CallWith2Opts<U, V, T, N, W>,
     *mut _Tuple: Get<U, V> + Get_2<V, U>,
 {
-    __apply_tuple_impl_move_2_move::<_Fn, _Tuple, T, U, V, N, W>(__f, __t, rt::zeroed!(integer_sequence_2<usize>))
+    __apply_tuple_impl_move_2_move::<_, _, T, U, V, N, W>(__f, __t, rt::zeroed!(integer_sequence_2<usize>))
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn apply_hash_node_closure<T: Copy, _Tuple: Copy, U: Copy, const N: u16>(
+pub unsafe fn apply_hash_node_closure<_Tuple: Copy, T: Copy, U: Copy, const N: u16>(
     __f: *mut HashNodeClosure<T>,
     __t: *mut _Tuple,
 ) -> usize
 where
     *mut _Tuple: Get<U, DeoptimizeReason> + Get_2<DeoptimizeReason, U>,
 {
-    __apply_tuple_impl_hash_node_closure::<T, _Tuple, U, N>(__f, __t, rt::zeroed!(integer_sequence_2<usize>))
+    __apply_tuple_impl_hash_node_closure::<_, _, U, N>(__f, __t, rt::zeroed!(integer_sequence_2<usize>))
 }
 
 #[cfg(feature = "v8")]
@@ -28854,15 +28456,15 @@ pub unsafe fn apply_move_check_type<_Fn: Copy, T: Copy>(
 where
     _Fn: CallWith3Opts<T>,
 {
-    __apply_tuple_impl_move_3_check_type::<_Fn, T>(__f, __t, rt::zeroed!(integer_sequence<usize>))
+    __apply_tuple_impl_move_3_check_type::<_, T>(__f, __t, rt::zeroed!(integer_sequence<usize>))
 }
 
 #[inline]
 pub unsafe fn apply_6<
-    T: Copy,
-    U: Copy,
     _Fn: Copy,
     _Tuple: Copy,
+    T: Copy,
+    U: Copy,
     const N: u8,
     const M: u8,
     const K: i32,
@@ -28885,7 +28487,7 @@ pub unsafe fn apply_6<
 }
 
 #[inline]
-pub unsafe fn apply_3<T: Copy, U: Copy, _Fn: Copy, _Tuple: Copy>(__f: T, __t: U)
+pub unsafe fn apply_3<_Fn: Copy, _Tuple: Copy, T: Copy, U: Copy>(__f: T, __t: U)
 where
     T: ApplyTupleImplFn<U, _Fn, _Tuple>,
 {
@@ -28895,10 +28497,10 @@ where
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn apply_tuple<
-    T: Copy,
-    U: Copy,
     _Fn: Copy,
     _Tuple: Copy,
+    T: Copy,
+    U: Copy,
     const N: u8,
     const M: i32,
     const K: i32,
@@ -28923,10 +28525,10 @@ pub unsafe fn apply_tuple<
 
 #[inline]
 pub unsafe fn apply_tuple_2<
-    T: Copy,
-    U: Copy,
     _Fn: Copy,
     _Tuple: Copy,
+    T: Copy,
+    U: Copy,
     const N: u8,
     const M: i32,
     const K: i32,
@@ -28956,7 +28558,7 @@ pub unsafe fn apply_for_each_operand_closure<T: Copy>(
 ) where
     ForEachOperandClosure<T>: CallWith20Ops,
 {
-    __apply_tuple_impl_for_each_operand_closure_20::<T>(__f, __t, rt::zeroed!(integer_sequence_20));
+    __apply_tuple_impl_for_each_operand_closure_20(__f, __t, rt::zeroed!(integer_sequence_20));
 }
 
 #[cfg(feature = "v8")]
@@ -28986,7 +28588,7 @@ pub unsafe fn apply_get_argument_values_as_tuple_closure<
 where
     V: iterator::New<u16, W, u16, W>,
 {
-    __apply_tuple_impl_get_argument_values_as_tuple_closure_2::<T, U, V, W, N, M, K, L>(
+    __apply_tuple_impl_get_argument_values_as_tuple_closure_2::<_, _, V, W, N, M, K, L>(
         __f,
         __t,
         rt::zeroed!(integer_sequence_2<usize>),
@@ -28995,10 +28597,10 @@ where
 
 #[inline]
 pub unsafe fn apply_5<
-    T: Copy,
-    _Tuple: Copy,
-    U: Copy,
     _Fn: Copy,
+    _Tuple: Copy,
+    T: Copy,
+    U: Copy,
     V: Copy,
     W: Copy,
     const N: u8,
@@ -29030,16 +28632,16 @@ pub unsafe fn apply_get_argument_values_as_tuple_closure_2<T: Copy, U: Copy, con
     __f: *mut GetArgumentValuesAsTupleClosure<T>,
     __t: *const TupleBytecodeOperandNamesOperand_2<integral_constant<U>>,
 ) -> tuple_1_2<*mut Label> {
-    __apply_tuple_impl_get_argument_values_as_tuple_closure_0::<T, U, N, M>(__f, __t, rt::zeroed!(integer_sequence_1))
+    __apply_tuple_impl_get_argument_values_as_tuple_closure_0::<_, _, N, M>(__f, __t, rt::zeroed!(integer_sequence_1))
 }
 
 #[inline]
 pub unsafe fn apply_4<
+    _Fn: Copy,
+    _Tuple: Copy,
     T: Copy,
     U: Copy,
     V: Copy,
-    _Fn: Copy,
-    _Tuple: Copy,
     W: Copy,
     X: Copy,
     Y: Copy,
@@ -29063,7 +28665,7 @@ where
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn apply_move_bytecode_operand_names_operand_2<_Fn: Copy, T: Copy, U: Copy, V: Copy, _Tuple: Copy>(
+pub unsafe fn apply_move_bytecode_operand_names_operand_2<_Fn: Copy, _Tuple: Copy, T: Copy, U: Copy, V: Copy>(
     __f: *mut _Fn,
     __t: T,
 ) -> tuple_6<i16, i16, U, i32, V, V>
@@ -29080,10 +28682,10 @@ where
 #[inline]
 pub unsafe fn apply_move_bytecode_operand_names_operand<
     _Fn: Copy,
+    _Tuple: Copy,
     T: Copy,
     U: Copy,
     V: Copy,
-    _Tuple: Copy,
     const N: u8,
     const M: u8,
     const K: i32,
@@ -29105,7 +28707,7 @@ where
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn apply_move_bytecode_operand_names_operand_3<_Fn: Copy, T: Copy, U: Copy, _Tuple: Copy>(
+pub unsafe fn apply_move_bytecode_operand_names_operand_3<_Fn: Copy, _Tuple: Copy, T: Copy, U: Copy>(
     __f: *mut _Fn,
     __t: T,
 ) -> tuple_12<i16, u32, u32, i32, u32, U, U, U>
@@ -29122,23 +28724,22 @@ where
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn apply_raw_match_closure<T: Copy>(
-    __f: *mut RawMatchClosure_56<T>,
+    __f: *mut RawMatchClosure_27<T>,
     __t: *mut TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant,
-) -> TupleI32_2<i16, *const u8, u32> {
-    __apply_tuple_impl_raw_match_closure_20::<T>(__f, __t, rt::zeroed!(integer_sequence_20))
+) -> TupleI32<i16, *const u8, u32> {
+    __apply_tuple_impl_raw_match_closure_20(__f, __t, rt::zeroed!(integer_sequence_20))
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn apply_move<_Fn: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(__f: *mut _Fn, __t: *mut T) -> U
 where
-    *mut T: operations::Get<V>,
     _Fn: CallWithArgsAndArgs<V, U, W, (), 0, 0, 0>,
+    *mut T: operations::Get<V>,
 {
-    __apply_tuple_impl_move_0_2::<_Fn, T, U, V, W>(__f, __t, rt::zeroed!(integer_sequence_1))
+    __apply_tuple_impl_move_0_2::<_, _, U, V, W>(__f, __t, rt::zeroed!(integer_sequence_1))
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn apply_move_2<_Fn: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
@@ -29146,19 +28747,18 @@ pub unsafe fn apply_move_2<_Fn: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Cop
     __t: *mut T,
 ) -> U
 where
-    _Fn: CallWith3Args<V, W, W, U, X, Y, Y, 0, 0, 0, 0, 0, 0, 0, 0, 0, (), (), (), ()>,
+    _Fn: CallWith3Args<V, W, W, U, X, Y, Y, 0, 0, 0, 0, 0, 0, 0, 0, 0, ()>,
     *mut T:
         assembler::Get<*mut V, 0, V, W, W> + assembler::Get<*mut W, 1, V, W, W> + assembler::Get<*mut W, 2, V, W, W>,
 {
-    __apply_tuple_impl_move_3::<_Fn, T, U, V, W, X, Y>(__f, __t, rt::zeroed!(integer_sequence<usize>))
+    __apply_tuple_impl_move_3::<_, _, U, V, W, X, Y>(__f, __t, rt::zeroed!(integer_sequence<usize>))
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn apply_move_6<
-    T: Copy,
     _Fn: Copy,
     _Tuple: Copy,
+    T: Copy,
     U: Copy,
     V: Copy,
     W: Copy,
@@ -29173,13 +28773,13 @@ pub unsafe fn apply_move_6<
     __f: *mut _Fn,
     __t: _Tuple,
 ) where
-    _Tuple: template_utils::Get<U, 0, V, W, X, Y, 0>
-        + template_utils::Get<Z, 1, V, W, X, Y, 0>
-        + template_utils::Get<T2, 2, V, W, X, Y, 0>
-        + template_utils::Get<T2_2, 3, V, W, X, Y, N>,
-    _Fn: CallWith4Inner<T, U, Z, T2, T2_2, V, W, X, Y>,
+    _Fn: CallWith4Inner<T, U, V, W, X, Y, Z, T2, T2_2>,
+    _Tuple: template_utils::Get<U, 0, Y, Z, T2, T2_2, 0>
+        + template_utils::Get<V, 1, Y, Z, T2, T2_2, 0>
+        + template_utils::Get<W, 2, Y, Z, T2, T2_2, 0>
+        + template_utils::Get<X, 3, Y, Z, T2, T2_2, N>,
 {
-    __apply_tuple_impl_move_4::<T, _Fn, _Tuple, U, V, W, X, Y, Z, T2, T2_2, N>(
+    __apply_tuple_impl_move_4::<_, _, _, U, V, W, X, Y, Z, T2, T2_2, N>(
         ret,
         __f,
         __t,
@@ -29189,7 +28789,7 @@ pub unsafe fn apply_move_6<
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn apply_move_7<T: Copy, _Fn: Copy, _Tuple: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
+pub unsafe fn apply_move_7<_Fn: Copy, _Tuple: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     ret: *mut T,
     __f: *mut _Fn,
     __t: _Tuple,
@@ -29197,52 +28797,50 @@ pub unsafe fn apply_move_7<T: Copy, _Fn: Copy, _Tuple: Copy, U: Copy, V: Copy, W
     _Fn: CallWith3Inner<T, U, U, V, W, W, X>,
     _Tuple: assembler::Get<U, 0, W, W, X> + assembler::Get<U, 1, W, W, X> + assembler::Get<V, 2, W, W, X>,
 {
-    __apply_tuple_impl_move_3_2::<T, _Fn, _Tuple, U, V, W, X>(ret, __f, __t, rt::zeroed!(integer_sequence<usize>));
+    __apply_tuple_impl_move_3_2::<_, _, _, U, V, W, X>(ret, __f, __t, rt::zeroed!(integer_sequence<usize>));
 }
 
 #[inline]
-pub unsafe fn apply_move_5<T: Copy, _Fn: Copy, _Tuple: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
+pub unsafe fn apply_move_5<_Fn: Copy, _Tuple: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
     ret: *mut T,
     __f: *mut _Fn,
     __t: _Tuple,
 ) where
     _Fn: CallWith2Ops<T, U, V, W, X>,
-    _Tuple: aggregate_of_impl::Get<U, 0, W, X> + aggregate_of_impl::Get<V, 1, W, X>,
+    _Tuple: GetCopyableAny<U, 0, W, X> + GetCopyableAny<V, 1, W, X>,
 {
-    __apply_tuple_impl_move_2_2::<T, _Fn, _Tuple, U, V, W, X>(ret, __f, __t, rt::zeroed!(integer_sequence_2<usize>));
+    __apply_tuple_impl_move_2_2::<_, _, _, U, V, W, X>(ret, __f, __t, rt::zeroed!(integer_sequence_2<usize>));
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn apply_move_4<T: Copy, _Fn: Copy, _Tuple: Copy, U: Copy, V: Copy>(ret: *mut T, __f: *mut _Fn, __t: _Tuple)
+pub unsafe fn apply_move_3<_Fn: Copy, _Tuple: Copy, T: Copy, U: Copy, V: Copy>(ret: *mut T, __f: *mut _Fn, __t: _Tuple)
 where
-    _Tuple: GetOperation<U, V>,
     _Fn: CallWithAs<T, U, V>,
+    _Tuple: GetOperation<U, V>,
 {
-    __apply_tuple_impl_move_0_3::<T, _Fn, _Tuple, U, V>(ret, __f, __t, rt::zeroed!(integer_sequence_1));
+    __apply_tuple_impl_move_0_3::<_, _, _, U, V>(ret, __f, __t, rt::zeroed!(integer_sequence_1));
 }
 
 #[inline]
-pub unsafe fn apply_init_closure<T: Copy, U: Copy, V: Copy, _Fn: Copy, W: Copy, X: Copy, Y: Copy, const N: usize>(
+pub unsafe fn apply_init_closure<_Fn: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, const N: usize>(
     ret: *mut tuple<T, U, V>,
     __f: *mut _Fn,
     __t: *mut tuple<W, X, Y>,
 ) where
     _Fn: CallWith3Inner<tuple<T, U, V>, *mut W, *mut X, *mut Y, W, X, Y>,
 {
-    __apply_tuple_impl_init_closure::<T, U, V, _Fn, W, X, Y, N>(ret, __f, __t, rt::zeroed!(integer_sequence<usize>));
+    __apply_tuple_impl_init_closure::<_, _, _, _, _, _, _, N>(ret, __f, __t, rt::zeroed!(integer_sequence<usize>));
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn apply_init_closure_2<_Fn: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, const N: usize>(
     __f: *mut _Fn,
     __t: *mut tuple<T, U, V>,
 ) -> tuple<W, X, Y>
 where
-    _Fn: CallWith3Args<*mut T, *mut U, *mut V, tuple<W, X, Y>, T, U, V, 0, 0, 0, 0, 0, 0, 0, 0, 0, (), (), (), ()>,
+    _Fn: CallWith3Args<*mut T, *mut U, *mut V, tuple<W, X, Y>, T, U, V, 0, 0, 0, 0, 0, 0, 0, 0, 0, ()>,
 {
-    __apply_tuple_impl_init_closure_2::<_Fn, T, U, V, W, X, Y, N>(__f, __t, rt::zeroed!(integer_sequence<usize>))
+    __apply_tuple_impl_init_closure_2::<_, _, _, _, W, X, Y, N>(__f, __t, rt::zeroed!(integer_sequence<usize>))
 }
 
 #[cfg(feature = "unittests")]
@@ -29267,7 +28865,7 @@ where
         + GetU8<T, 14>
         + GetU8<T, 15>,
 {
-    __apply_tuple_impl_move_16::<_Fn, T, U>(__f, __t, rt::zeroed!(integer_sequence_16))
+    __apply_tuple_impl_move_16::<_, _, U>(__f, __t, rt::zeroed!(integer_sequence_16))
 }
 
 #[cfg(feature = "unittests")]
@@ -29277,7 +28875,7 @@ where
     _Fn: CallWithAlt<*mut U, *mut U, 0, (), 0, 0>,
     *mut T: map_impl::Get<U>,
 {
-    __apply_tuple_impl_test_closure_0::<_Fn, T, U>(__f, __t, rt::zeroed!(integer_sequence_1));
+    __apply_tuple_impl_test_closure_0::<_, _, U>(__f, __t, rt::zeroed!(integer_sequence_1));
 }
 
 #[cfg(feature = "unittests")]
@@ -29287,7 +28885,7 @@ where
     T: CallWithTest<*mut T, W, V, (), (), (), (), (), (), (), (), (), ()>,
     *mut U: operations::Get<W>,
 {
-    __apply_tuple_impl_ref_0::<T, U, V, W>(__f, __t, rt::zeroed!(integer_sequence_1))
+    __apply_tuple_impl_ref_0::<_, _, V, W>(__f, __t, rt::zeroed!(integer_sequence_1))
 }
 
 #[cfg(feature = "unittests")]
@@ -29297,7 +28895,7 @@ where
     T: CallWithMin<*mut T, V, V>,
     *mut U: regexp_bytecode_generator::Get<V, 0, V, V> + regexp_bytecode_generator::Get<V, 1, V, V>,
 {
-    __apply_tuple_impl_ref_2::<T, U, V>(__f, __t, rt::zeroed!(integer_sequence_2<usize>))
+    __apply_tuple_impl_ref_2::<_, _, V>(__f, __t, rt::zeroed!(integer_sequence_2<usize>))
 }
 
 #[cfg(feature = "unittests")]
@@ -29306,7 +28904,7 @@ pub unsafe fn apply_impl_uniform<T: Copy>(__f: *mut ImplUniform<T>, __t: tuple_0
 where
     ImplUniform<T>: backing_store::Call<*mut ImplUniform<T>, T>,
 {
-    __apply_tuple_impl_tuple_2::<T>(__f, __t, rt::zeroed!(integer_sequence_0<usize>))
+    __apply_tuple_impl_tuple_2(__f, __t, rt::zeroed!(integer_sequence_0<usize>))
 }
 
 #[inline]
@@ -29320,36 +28918,31 @@ pub unsafe fn apply_fn_i8<T: Copy, const N: usize, const M: usize, U: Copy, cons
         FormattedStringPartI8<[i8; 2]>,
     >,
 ) -> array<i8, N> {
-    __apply_tuple_impl_fn_5::<T, N, M, U, K>(__f, __t, rt::zeroed!(integer_sequence_5<usize>))
+    __apply_tuple_impl_fn_5::<T, N, _, _, _>(__f, __t, rt::zeroed!(integer_sequence_5<usize>))
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn apply_fn_formatted_string_part_tuple<T: Copy, const N: usize, U: Copy, V: Copy>(
     __f: Option<unsafe fn(T) -> array<i8, N>>,
     __t: *const U,
 ) -> array<i8, N>
 where
-    *const U: gmock_internal_utils::Get<*const V, V>,
+    *const U: GetI8<V>,
 {
-    __apply_tuple_impl_fn_0::<T, N, U, V>(__f, __t, rt::zeroed!(integer_sequence_1))
+    __apply_tuple_impl_fn_0::<T, N, _, V>(__f, __t, rt::zeroed!(integer_sequence_1))
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn apply_fn_ref_2<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(
     __f: Option<unsafe fn(*mut MaglevAssembler, u8, u8, T, U, V, usize, W)>,
     __t: *mut tuple_8<*mut MaglevAssembler, register_x64::Register, register_x64::Register, X, Y, V, ZoneLabelRef, Z>,
 ) where
-    Option<unsafe fn(*mut MaglevAssembler, u8, u8, T, U, V, usize, W)>: InvokeRegisterRegisterRegister<
-            X,
-            Y,
-            V,
-            Z,
-            *mut Option<unsafe fn(*mut MaglevAssembler, u8, u8, T, U, V, usize, W)>,
-        >,
+    Option<unsafe fn(*mut MaglevAssembler, u8, u8, T, U, V, usize, W)>:
+        Invoke3Registers<X, Y, V, Z, *mut Option<unsafe fn(*mut MaglevAssembler, u8, u8, T, U, V, usize, W)>>,
 {
-    __apply_tuple_impl_fn_ref_8::<T, U, V, W, X, Y, Z>(__f, __t, rt::zeroed!(integer_sequence_8));
+    __apply_tuple_impl_fn_ref_8::<T, U, _, W, _, _, _>(__f, __t, rt::zeroed!(integer_sequence_8));
 }
 
 #[cfg(feature = "v8")]
@@ -29361,14 +28954,14 @@ pub unsafe fn apply_fn_ref<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy,
     Option<unsafe fn(*mut MaglevAssembler, T, U, V, W)>:
         InvokeRegister<X, Y, Z, T2, *mut Option<unsafe fn(*mut MaglevAssembler, T, U, V, W)>>,
 {
-    __apply_tuple_impl_fn_ref_5::<T, U, V, W, X, Y, Z, T2>(__f, __t, rt::zeroed!(integer_sequence_5<usize>));
+    __apply_tuple_impl_fn_ref_5::<T, U, V, W, _, _, _, _>(__f, __t, rt::zeroed!(integer_sequence_5<usize>));
 }
 
 #[cfg(feature = "v8")]
 impl<T: Copy> Apply<tuple_0, ResolveAllClosure<T, tuple_0>, *const tuple_0, 0> for *mut ResolveAllClosure<T, tuple_0> {
     #[inline(always)]
     unsafe fn apply(__f: Self, __t: tuple_0) -> tuple_0 {
-        apply_tuple_3::<*mut ResolveAllClosure<T, tuple_0>, tuple_0, ResolveAllClosure<T, tuple_0>, 0>(__f, __t)
+        apply_tuple_3::<ResolveAllClosure<T, tuple_0>, *mut ResolveAllClosure<T, tuple_0>, tuple_0, 0>(__f, __t)
     }
 }
 
@@ -29376,7 +28969,7 @@ impl<T: Copy> Apply<tuple_0, ResolveAllClosure<T, tuple_0>, *const tuple_0, 0> f
 impl<T: Copy, const N: u16> Apply<usize, HashNodeClosure<T>, tuple_0, N> for *mut HashNodeClosure<T> {
     #[inline(always)]
     unsafe fn apply(__f: Self, __t: tuple_0) -> usize {
-        apply_tuple_3::<*mut HashNodeClosure<T>, usize, HashNodeClosure<T>, N>(__f, __t)
+        apply_tuple_3::<HashNodeClosure<T>, *mut HashNodeClosure<T>, usize, N>(__f, __t)
     }
 }
 
@@ -29384,7 +28977,7 @@ impl<T: Copy, const N: u16> Apply<usize, HashNodeClosure<T>, tuple_0, N> for *mu
 impl<T: Copy, const N: u16> Apply<*mut T, TryCSEClosure<T>, tuple_0, N> for *mut TryCSEClosure<T> {
     #[inline(always)]
     unsafe fn apply(__f: Self, __t: tuple_0) -> *mut T {
-        apply_tuple_3::<*mut TryCSEClosure<T>, *mut T, TryCSEClosure<T>, N>(__f, __t)
+        apply_tuple_3::<TryCSEClosure<T>, *mut TryCSEClosure<T>, *mut T, N>(__f, __t)
     }
 }
 
@@ -29395,9 +28988,9 @@ impl<T: Copy, const N: u16> Apply<*mut T, TryCSEClosure<T, array<*mut ValueNode,
     #[inline(always)]
     unsafe fn apply(__f: Self, __t: tuple_0) -> *mut T {
         apply_tuple_3::<
+            TryCSEClosure<T, array<*mut ValueNode, 2>>,
             *mut TryCSEClosure<T, array<*mut ValueNode, 2>>,
             *mut T,
-            TryCSEClosure<T, array<*mut ValueNode, 2>>,
             N,
         >(__f, __t)
     }
@@ -29410,16 +29003,16 @@ impl<T: Copy, const N: u16> Apply<*mut T, TryCSEClosure<T, array_0_2<*mut ValueN
     #[inline(always)]
     unsafe fn apply(__f: Self, __t: tuple_0) -> *mut T {
         apply_tuple_3::<
+            TryCSEClosure<T, array_0_2<*mut ValueNode>>,
             *mut TryCSEClosure<T, array_0_2<*mut ValueNode>>,
             *mut T,
-            TryCSEClosure<T, array_0_2<*mut ValueNode>>,
             N,
         >(__f, __t)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(Option<unsafe fn() -> array<i8, 1>> as Apply<array<i8, 1>, Option<unsafe fn() -> array<i8, 1>>, *const tuple_0, 0>: apply(__f: Self, __t: tuple_0) -> array<i8, 1> = apply_tuple_3::<Option<unsafe fn() -> array<i8, 1>>, array<i8, 1>, Option<unsafe fn() -> array<i8, 1>>, 0>);
+rt::forward!(Option<unsafe fn() -> array<i8, 1>> as Apply<array<i8, 1>, Option<unsafe fn() -> array<i8, 1>>, *const tuple_0, 0>: apply(__f: Self, __t: tuple_0) -> array<i8, 1> = apply_tuple_3::<Option<unsafe fn() -> array<i8, 1>>, Option<unsafe fn() -> array<i8, 1>>, array<i8, 1>, 0>);
 #[cfg(feature = "v8")]
 rt::forward!(*mut TryCSEClosure<NewConsString, array<*mut ValueNode, 3>> as Apply<*mut NewConsString, TryCSEClosure<NewConsString, array<*mut ValueNode, 3>>, tuple_0, 0>: apply(__f: Self, __t: tuple_0) -> *mut NewConsString = apply_try_cse_closure);
 
@@ -29431,12 +29024,12 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2
         N,
     > for *mut tuple_4<Y, Z, T2, T2_2>
 where
+    AggregateOfImplInitClosure_3<T, { RequireCustomCorpusType::No as i32 }, U, V, W, X>:
+        CallWith4Inner<tuple_4<Y, Z, T2, T2_2>, *mut U, *mut V, *mut W, *mut X, U, V, W, X>,
     *mut tuple_4<U, V, W, X>: template_utils::Get<*mut U, 0, U, V, W, X, 0>
         + template_utils::Get<*mut V, 1, U, V, W, X, 0>
         + template_utils::Get<*mut W, 2, U, V, W, X, 0>
         + template_utils::Get<*mut X, 3, U, V, W, X, N>,
-    AggregateOfImplInitClosure_3<T, { RequireCustomCorpusType::No as i32 }, U, V, W, X>:
-        CallWith4Inner<tuple_4<Y, Z, T2, T2_2>, *mut U, *mut V, *mut W, *mut X, U, V, W, X>,
 {
     #[inline(always)]
     unsafe fn apply(
@@ -29445,98 +29038,98 @@ where
         __t: *mut tuple_4<U, V, W, X>,
     ) {
         apply_move_6::<
-            tuple_4<Y, Z, T2, T2_2>,
             AggregateOfImplInitClosure_3<T, { RequireCustomCorpusType::No as i32 }, U, V, W, X>,
             *mut tuple_4<U, V, W, X>,
+            tuple_4<Y, Z, T2, T2_2>,
             *mut U,
+            *mut V,
+            *mut W,
+            *mut X,
             U,
             V,
             W,
             X,
-            *mut V,
-            *mut W,
-            *mut X,
             N,
         >(ret, __f, __t)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut IRObject as aggregate_of_impl::Apply<FromCorpusClosure<TupleI32I32U8Allocator>, *const TupleI32I32U8Allocator, 0>: apply(ret: Self, __f: *mut FromCorpusClosure<TupleI32I32U8Allocator>, __t: *const TupleI32I32U8Allocator) = apply_move_6::<IRObject, FromCorpusClosure<TupleI32I32U8Allocator>, *const TupleI32I32U8Allocator, *const i32, i32, i32, vector<u8, allocator<u8>>, bool, *const i32, *const vector<u8, allocator<u8>>, *const bool, 0>);
+rt::forward!(*mut IRObject as aggregate_of_impl::Apply<FromCorpusClosure<TupleI32I32U8Allocator>, *const TupleI32I32U8Allocator, 0>: apply(ret: Self, __f: *mut FromCorpusClosure<TupleI32I32U8Allocator>, __t: *const TupleI32I32U8Allocator) = apply_move_6::<FromCorpusClosure<TupleI32I32U8Allocator>, *const TupleI32I32U8Allocator, IRObject, *const i32, *const i32, *const vector<u8, allocator<u8>>, *const bool, i32, i32, vector<u8, allocator<u8>>, bool, 0>);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut OptionalI32TupleBool as aggregate_of_impl::Apply<IRObjectToCorpusClosure<TupleI32I32U8Allocator>, *mut TupleI32OptionalBool, 0>: apply(ret: Self, __f: *mut IRObjectToCorpusClosure<TupleI32I32U8Allocator>, __t: *mut TupleI32OptionalBool) = apply_move_6::<OptionalI32TupleBool, IRObjectToCorpusClosure<TupleI32I32U8Allocator>, *mut TupleI32OptionalBool, *mut optional<i32>, optional<i32>, optional<i32>, OptionalU8Vector, optional<bool>, *mut optional<i32>, *mut OptionalU8Vector, *mut optional<bool>, 0>);
+rt::forward!(*mut OptionalI32TupleBool as aggregate_of_impl::Apply<IRObjectToCorpusClosure<TupleI32I32U8Allocator>, *mut TupleI32OptionalBool, 0>: apply(ret: Self, __f: *mut IRObjectToCorpusClosure<TupleI32I32U8Allocator>, __t: *mut TupleI32OptionalBool) = apply_move_6::<IRObjectToCorpusClosure<TupleI32I32U8Allocator>, *mut TupleI32OptionalBool, OptionalI32TupleBool, *mut optional<i32>, *mut optional<i32>, *mut OptionalU8Vector, *mut optional<bool>, optional<i32>, optional<i32>, OptionalU8Vector, optional<bool>, 0>);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut tuple<CopyableAny, CopyableAny, CopyableAny> as aggregate_of_impl::Apply<AggregateOfImplInitClosureSimd128, *mut TupleSimd128DomainDomain, 0>: apply(ret: Self, __f: *mut AggregateOfImplInitClosureSimd128, __t: *mut TupleSimd128DomainDomain) = apply_move_7::<tuple<CopyableAny, CopyableAny, CopyableAny>, AggregateOfImplInitClosureSimd128, *mut TupleSimd128DomainDomain, *mut Domain<Simd128>, *mut Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>);
+rt::forward!(*mut tuple<CopyableAny, CopyableAny, CopyableAny> as aggregate_of_impl::Apply<AggregateOfImplInitClosureSimd128, *mut TupleSimd128DomainDomain, 0>: apply(ret: Self, __f: *mut AggregateOfImplInitClosureSimd128, __t: *mut TupleSimd128DomainDomain) = apply_move_7::<AggregateOfImplInitClosureSimd128, *mut TupleSimd128DomainDomain, tuple<CopyableAny, CopyableAny, CopyableAny>, *mut Domain<Simd128>, *mut Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut IRObject as aggregate_of_impl::Apply<FromCorpusClosure<TupleI32I32U8>, *const TupleI32I32U8, 0>: apply(ret: Self, __f: *mut FromCorpusClosure<TupleI32I32U8>, __t: *const TupleI32I32U8) = apply_move_7::<IRObject, FromCorpusClosure<TupleI32I32U8>, *const TupleI32I32U8, *const i32, *const vector<u8, allocator<u8>>, i32, vector<u8, allocator<u8>>>);
+rt::forward!(*mut IRObject as aggregate_of_impl::Apply<FromCorpusClosure<TupleI32I32U8>, *const TupleI32I32U8, 0>: apply(ret: Self, __f: *mut FromCorpusClosure<TupleI32I32U8>, __t: *const TupleI32I32U8) = apply_move_7::<FromCorpusClosure<TupleI32I32U8>, *const TupleI32I32U8, IRObject, *const i32, *const vector<u8, allocator<u8>>, i32, vector<u8, allocator<u8>>>);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut OptionalI32TupleU8 as aggregate_of_impl::Apply<IRObjectToCorpusClosure<TupleI32I32U8>, *mut TupleI32OptionalI32, 0>: apply(ret: Self, __f: *mut IRObjectToCorpusClosure<TupleI32I32U8>, __t: *mut TupleI32OptionalI32) = apply_move_7::<OptionalI32TupleU8, IRObjectToCorpusClosure<TupleI32I32U8>, *mut TupleI32OptionalI32, *mut optional<i32>, *mut OptionalU8Vector, optional<i32>, OptionalU8Vector>);
+rt::forward!(*mut OptionalI32TupleU8 as aggregate_of_impl::Apply<IRObjectToCorpusClosure<TupleI32I32U8>, *mut TupleI32OptionalI32, 0>: apply(ret: Self, __f: *mut IRObjectToCorpusClosure<TupleI32I32U8>, __t: *mut TupleI32OptionalI32) = apply_move_7::<IRObjectToCorpusClosure<TupleI32I32U8>, *mut TupleI32OptionalI32, OptionalI32TupleU8, *mut optional<i32>, *mut OptionalU8Vector, optional<i32>, OptionalU8Vector>);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, const N: i32, U: Copy, V: Copy, W: Copy, X: Copy>
-    aggregate_of_impl::Apply<AggregateOfImplInitClosure_2<T, N, U, V>, *mut W, 0> for *mut X
+    aggregate_of_impl::Apply<AggregateOfImplInitClosure<T, N, U, V>, *mut W, 0> for *mut X
 where
-    AggregateOfImplInitClosure_2<T, N, U, V>: CallWith2Ops<X, *mut U, *mut V, U, V>,
-    *mut W: aggregate_of_impl::Get<*mut U, 0, U, V> + aggregate_of_impl::Get<*mut V, 1, U, V>,
+    AggregateOfImplInitClosure<T, N, U, V>: CallWith2Ops<X, *mut U, *mut V, U, V>,
+    *mut W: GetCopyableAny<*mut U, 0, U, V> + GetCopyableAny<*mut V, 1, U, V>,
 {
     #[inline(always)]
-    unsafe fn apply(ret: Self, __f: *mut AggregateOfImplInitClosure_2<T, N, U, V>, __t: *mut W) {
-        apply_move_5::<X, AggregateOfImplInitClosure_2<T, N, U, V>, *mut W, *mut U, *mut V, U, V>(ret, __f, __t)
+    unsafe fn apply(ret: Self, __f: *mut AggregateOfImplInitClosure<T, N, U, V>, __t: *mut W) {
+        apply_move_5::<AggregateOfImplInitClosure<T, N, U, V>, *mut W, X, *mut U, *mut V, U, V>(ret, __f, __t)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut IRObject as aggregate_of_impl::Apply<FromCorpusClosure<TupleStringBasicStringString>, *const TupleStringBasicStringString, 0>: apply(ret: Self, __f: *mut FromCorpusClosure<TupleStringBasicStringString>, __t: *const TupleStringBasicStringString) = apply_move_5::<IRObject, FromCorpusClosure<TupleStringBasicStringString>, *const TupleStringBasicStringString, *const string, *const string, string, string>);
+rt::forward!(*mut IRObject as aggregate_of_impl::Apply<FromCorpusClosure<TupleStringBasicStringString>, *const TupleStringBasicStringString, 0>: apply(ret: Self, __f: *mut FromCorpusClosure<TupleStringBasicStringString>, __t: *const TupleStringBasicStringString) = apply_move_5::<FromCorpusClosure<TupleStringBasicStringString>, *const TupleStringBasicStringString, IRObject, *const string, *const string, string, string>);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut IRObject as aggregate_of_impl::Apply<FromCorpusClosure<TupleI32VectorI32>, *const TupleI32VectorI32, 0>: apply(ret: Self, __f: *mut FromCorpusClosure<TupleI32VectorI32>, __t: *const TupleI32VectorI32) = apply_move_5::<IRObject, FromCorpusClosure<TupleI32VectorI32>, *const TupleI32VectorI32, *const vector<i32, allocator<i32>>, *const i32, vector<i32, allocator<i32>>, i32>);
+rt::forward!(*mut IRObject as aggregate_of_impl::Apply<FromCorpusClosure<TupleI32VectorI32>, *const TupleI32VectorI32, 0>: apply(ret: Self, __f: *mut FromCorpusClosure<TupleI32VectorI32>, __t: *const TupleI32VectorI32) = apply_move_5::<FromCorpusClosure<TupleI32VectorI32>, *const TupleI32VectorI32, IRObject, *const vector<i32, allocator<i32>>, *const i32, vector<i32, allocator<i32>>, i32>);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut OptionalStringTupleString as aggregate_of_impl::Apply<IRObjectToCorpusClosure<TupleStringBasicStringString>, *mut TupleOptionalOptional<OptionalStringBasicString, OptionalStringBasicString>, 0>: apply(ret: Self, __f: *mut IRObjectToCorpusClosure<TupleStringBasicStringString>, __t: *mut TupleOptionalOptional<OptionalStringBasicString, OptionalStringBasicString>) = apply_move_5::<OptionalStringTupleString, IRObjectToCorpusClosure<TupleStringBasicStringString>, *mut TupleOptionalOptional<OptionalStringBasicString, OptionalStringBasicString>, *mut OptionalStringBasicString, *mut OptionalStringBasicString, OptionalStringBasicString, OptionalStringBasicString>);
+rt::forward!(*mut OptionalStringTupleString as aggregate_of_impl::Apply<IRObjectToCorpusClosure<TupleStringBasicStringString>, *mut TupleOptionalOptional<OptionalStringBasicString, OptionalStringBasicString>, 0>: apply(ret: Self, __f: *mut IRObjectToCorpusClosure<TupleStringBasicStringString>, __t: *mut TupleOptionalOptional<OptionalStringBasicString, OptionalStringBasicString>) = apply_move_5::<IRObjectToCorpusClosure<TupleStringBasicStringString>, *mut TupleOptionalOptional<OptionalStringBasicString, OptionalStringBasicString>, OptionalStringTupleString, *mut OptionalStringBasicString, *mut OptionalStringBasicString, OptionalStringBasicString, OptionalStringBasicString>);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut OptionalI32VectorTuple as aggregate_of_impl::Apply<IRObjectToCorpusClosure<TupleI32VectorI32>, *mut TupleOptionalOptional_2<OptionalI32Vector, optional<i32>>, 0>: apply(ret: Self, __f: *mut IRObjectToCorpusClosure<TupleI32VectorI32>, __t: *mut TupleOptionalOptional_2<OptionalI32Vector, optional<i32>>) = apply_move_5::<OptionalI32VectorTuple, IRObjectToCorpusClosure<TupleI32VectorI32>, *mut TupleOptionalOptional_2<OptionalI32Vector, optional<i32>>, *mut OptionalI32Vector, *mut optional<i32>, OptionalI32Vector, optional<i32>>);
+rt::forward!(*mut OptionalI32VectorTuple as aggregate_of_impl::Apply<IRObjectToCorpusClosure<TupleI32VectorI32>, *mut TupleOptionalOptional_2<OptionalI32Vector, optional<i32>>, 0>: apply(ret: Self, __f: *mut IRObjectToCorpusClosure<TupleI32VectorI32>, __t: *mut TupleOptionalOptional_2<OptionalI32Vector, optional<i32>>) = apply_move_5::<IRObjectToCorpusClosure<TupleI32VectorI32>, *mut TupleOptionalOptional_2<OptionalI32Vector, optional<i32>>, OptionalI32VectorTuple, *mut OptionalI32Vector, *mut optional<i32>, OptionalI32Vector, optional<i32>>);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy>
-    aggregate_of_impl::Apply<AggregateOfImplInitClosure<T, { RequireCustomCorpusType::No as i32 }, U>, *mut V, 0>
+    aggregate_of_impl::Apply<AggregateOfImplInitClosure_2<T, { RequireCustomCorpusType::No as i32 }, U>, *mut V, 0>
     for *mut W
 where
+    AggregateOfImplInitClosure_2<T, { RequireCustomCorpusType::No as i32 }, U>: CallWithAs<W, *mut U, U>,
     *mut V: GetOperation<*mut U, U>,
-    AggregateOfImplInitClosure<T, { RequireCustomCorpusType::No as i32 }, U>: CallWithAs<W, *mut U, U>,
 {
     #[inline(always)]
     unsafe fn apply(
         ret: Self,
-        __f: *mut AggregateOfImplInitClosure<T, { RequireCustomCorpusType::No as i32 }, U>,
+        __f: *mut AggregateOfImplInitClosure_2<T, { RequireCustomCorpusType::No as i32 }, U>,
         __t: *mut V,
     ) {
-        apply_move_4::<W, AggregateOfImplInitClosure<T, { RequireCustomCorpusType::No as i32 }, U>, *mut V, *mut U, U>(
+        apply_move_3::<AggregateOfImplInitClosure_2<T, { RequireCustomCorpusType::No as i32 }, U>, *mut V, W, *mut U, U>(
             ret, __f, __t,
         )
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleList<list<VariantVariant, allocator<VariantVariant>>> as aggregate_of_impl::Apply<AggregateOfImplInitClosure<Module, { RequireCustomCorpusType::Yes as i32 }, SequenceContainerOfImplRecursionGroup>, *mut TupleVector<SequenceContainerOfImplRecursionGroup>, 0>: apply(ret: Self, __f: *mut AggregateOfImplInitClosure<Module, { RequireCustomCorpusType::Yes as i32 }, SequenceContainerOfImplRecursionGroup>, __t: *mut TupleVector<SequenceContainerOfImplRecursionGroup>) = apply_move_4::<TupleList<list<VariantVariant, allocator<VariantVariant>>>, AggregateOfImplInitClosure<Module, { RequireCustomCorpusType::Yes as i32 }, SequenceContainerOfImplRecursionGroup>, *mut TupleVector<SequenceContainerOfImplRecursionGroup>, *mut SequenceContainerOfImplRecursionGroup, SequenceContainerOfImplRecursionGroup>);
+rt::forward!(*mut TupleList<list<VariantVariant, allocator<VariantVariant>>> as aggregate_of_impl::Apply<AggregateOfImplInitClosure_2<Module, { RequireCustomCorpusType::Yes as i32 }, SequenceContainerOfImplRecursionGroup>, *mut TupleVector<SequenceContainerOfImplRecursionGroup>, 0>: apply(ret: Self, __f: *mut AggregateOfImplInitClosure_2<Module, { RequireCustomCorpusType::Yes as i32 }, SequenceContainerOfImplRecursionGroup>, __t: *mut TupleVector<SequenceContainerOfImplRecursionGroup>) = apply_move_3::<AggregateOfImplInitClosure_2<Module, { RequireCustomCorpusType::Yes as i32 }, SequenceContainerOfImplRecursionGroup>, *mut TupleVector<SequenceContainerOfImplRecursionGroup>, TupleList<list<VariantVariant, allocator<VariantVariant>>>, *mut SequenceContainerOfImplRecursionGroup, SequenceContainerOfImplRecursionGroup>);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy> aggregate_of_impl::Apply<MapImplInitClosure<T, U>, *mut V, 0> for *mut W
 where
-    *mut V: GetOperation<*mut U, U>,
     MapImplInitClosure<T, U>: CallWithAs<W, *mut U, U>,
+    *mut V: GetOperation<*mut U, U>,
 {
     #[inline(always)]
     unsafe fn apply(ret: Self, __f: *mut MapImplInitClosure<T, U>, __t: *mut V) {
-        apply_move_4::<W, MapImplInitClosure<T, U>, *mut V, *mut U, U>(ret, __f, __t)
+        apply_move_3::<MapImplInitClosure<T, U>, *mut V, W, *mut U, U>(ret, __f, __t)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut IRObject as aggregate_of_impl::Apply<FromCorpusClosure<tuple_1_3>, *const tuple_1_3, 0>: apply(ret: Self, __f: *mut FromCorpusClosure<tuple_1_3>, __t: *const tuple_1_3) = apply_move_4::<IRObject, FromCorpusClosure<tuple_1_3>, *const tuple_1_3, *const i32, i32>);
+rt::forward!(*mut IRObject as aggregate_of_impl::Apply<FromCorpusClosure<tuple_1_3>, *const tuple_1_3, 0>: apply(ret: Self, __f: *mut FromCorpusClosure<tuple_1_3>, __t: *const tuple_1_3) = apply_move_3::<FromCorpusClosure<tuple_1_3>, *const tuple_1_3, IRObject, *const i32, i32>);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut IRObject as aggregate_of_impl::Apply<FromCorpusClosure<TupleStringBasicStringI8>, *const TupleStringBasicStringI8, 0>: apply(ret: Self, __f: *mut FromCorpusClosure<TupleStringBasicStringI8>, __t: *const TupleStringBasicStringI8) = apply_move_4::<IRObject, FromCorpusClosure<TupleStringBasicStringI8>, *const TupleStringBasicStringI8, *const string, string>);
+rt::forward!(*mut IRObject as aggregate_of_impl::Apply<FromCorpusClosure<TupleStringBasicStringI8>, *const TupleStringBasicStringI8, 0>: apply(ret: Self, __f: *mut FromCorpusClosure<TupleStringBasicStringI8>, __t: *const TupleStringBasicStringI8) = apply_move_3::<FromCorpusClosure<TupleStringBasicStringI8>, *const TupleStringBasicStringI8, IRObject, *const string, string>);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut OptionalStringTupleI8 as aggregate_of_impl::Apply<IRObjectToCorpusClosure<TupleStringBasicStringI8>, *mut TupleOptional<OptionalStringBasicString>, 0>: apply(ret: Self, __f: *mut IRObjectToCorpusClosure<TupleStringBasicStringI8>, __t: *mut TupleOptional<OptionalStringBasicString>) = apply_move_4::<OptionalStringTupleI8, IRObjectToCorpusClosure<TupleStringBasicStringI8>, *mut TupleOptional<OptionalStringBasicString>, *mut OptionalStringBasicString, OptionalStringBasicString>);
+rt::forward!(*mut OptionalStringTupleI8 as aggregate_of_impl::Apply<IRObjectToCorpusClosure<TupleStringBasicStringI8>, *mut TupleOptional<OptionalStringBasicString>, 0>: apply(ret: Self, __f: *mut IRObjectToCorpusClosure<TupleStringBasicStringI8>, __t: *mut TupleOptional<OptionalStringBasicString>) = apply_move_3::<IRObjectToCorpusClosure<TupleStringBasicStringI8>, *mut TupleOptional<OptionalStringBasicString>, OptionalStringTupleI8, *mut OptionalStringBasicString, OptionalStringBasicString>);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>> as aggregate_of_impl::Apply<AggregateOfImplInitClosure<type_canonicalization_fuzztest::StructType, { RequireCustomCorpusType::Yes as i32 }, SequenceContainerOfImplFieldType>, *mut TupleVector<SequenceContainerOfImplFieldType>, 0>: apply(ret: Self, __f: *mut AggregateOfImplInitClosure<type_canonicalization_fuzztest::StructType, { RequireCustomCorpusType::Yes as i32 }, SequenceContainerOfImplFieldType>, __t: *mut TupleVector<SequenceContainerOfImplFieldType>) = apply_field_type_vector);
+rt::forward!(*mut TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>> as aggregate_of_impl::Apply<AggregateOfImplInitClosure_2<type_canonicalization_fuzztest::StructType, { RequireCustomCorpusType::Yes as i32 }, SequenceContainerOfImplFieldType>, *mut TupleVector<SequenceContainerOfImplFieldType>, 0>: apply(ret: Self, __f: *mut AggregateOfImplInitClosure_2<type_canonicalization_fuzztest::StructType, { RequireCustomCorpusType::Yes as i32 }, SequenceContainerOfImplFieldType>, __t: *mut TupleVector<SequenceContainerOfImplFieldType>) = apply_field_type_vector);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut IRObject as aggregate_of_impl::Apply<FromCorpusClosure<array<i32, 4>>, *const array<i32, 4>, 0>: apply(ret: Self, __f: *mut FromCorpusClosure<array<i32, 4>>, __t: *const array<i32, 4>) = apply_i32_array);
 #[cfg(feature = "unittests")]
@@ -29548,16 +29141,10 @@ pub unsafe fn make_from_tuple_f64<_Tp: Copy>(__tuple: *mut crate::test_::unittes
 where
     _Tp: NewWithMean,
 {
-    apply_move::<
-        MakeFromTupleClosure<_Tp, *mut crate::test_::unittests::copies::lib::tuple::TupleF64>,
-        crate::test_::unittests::copies::lib::tuple::TupleF64,
-        _Tp,
-        f64,
-        *mut f64,
-    >(
+    apply_move(
         &mut MakeFromTupleClosure::<_Tp, *mut crate::test_::unittests::copies::lib::tuple::TupleF64> {
             _empty: 0,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
         __tuple,
     )
@@ -29565,15 +29152,15 @@ where
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn make_from_tuple<T: Copy, _Tp: Copy, U: Copy, V: Copy>(__tuple: *mut T) -> _Tp
+pub unsafe fn make_from_tuple<_Tp: Copy, T: Copy, U: Copy, V: Copy>(__tuple: *mut T) -> _Tp
 where
     MakeFromTupleClosure<_Tp, *mut T>:
-        CallWith3Args<U, V, V, _Tp, *mut U, *mut V, *mut V, 0, 0, 0, 0, 0, 0, 0, 0, 0, (), (), (), ()>,
+        CallWith3Args<U, V, V, _Tp, *mut U, *mut V, *mut V, 0, 0, 0, 0, 0, 0, 0, 0, 0, ()>,
     *mut T:
         assembler::Get<*mut U, 0, U, V, V> + assembler::Get<*mut V, 1, U, V, V> + assembler::Get<*mut V, 2, U, V, V>,
 {
-    apply_move_2::<MakeFromTupleClosure<_Tp, *mut T>, T, _Tp, U, V, *mut U, *mut V>(
-        &mut MakeFromTupleClosure::<_Tp, *mut T> { _empty: 0, _of: std::marker::PhantomData },
+    apply_move_2::<_, _, _, U, V, *mut U, *mut V>(
+        &mut MakeFromTupleClosure::<_Tp, *mut T> { _empty: 0, _of: PhantomData },
         __tuple,
     )
 }
@@ -29589,34 +29176,28 @@ where
     *mut T: regexp_bytecode_generator::Get<U, 0, U, U> + regexp_bytecode_generator::Get<U, 1, U, U>,
 {
     apply::<
+        _,
+        *mut T,
         *mut MakeFromTupleClosure<UniformDistributionWrapper<U, V>, *mut T>,
-        *mut T,
-        UniformDistributionWrapper<U, V>,
-        MakeFromTupleClosure<UniformDistributionWrapper<U, V>, *mut T>,
-        *mut T,
+        _,
+        _,
         U,
         *mut U,
-        (),
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-    >(
-        &mut MakeFromTupleClosure::<UniformDistributionWrapper<U, V>, *mut T> {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        },
-        __tuple,
-    )
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+    >(&mut MakeFromTupleClosure::<UniformDistributionWrapper<U, V>, *mut T> { _empty: 0, _of: PhantomData }, __tuple)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MakeFromTupleClosure<_Tp, _Tuple> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(_Tp, _Tuple)>,
+    pub _of: PhantomData<(_Tp, _Tuple)>,
 }
 
 #[cfg(feature = "unittests")]
@@ -29705,7 +29286,7 @@ pub type MakeFromTupleClosureF64 =
 #[cfg(feature = "unittests")]
 pub type MakeFromTupleClosureIntervalClosedOpenTagI32 = MakeFromTupleClosure<
     UniformDistributionWrapper<i32, uniform_int_distribution<i32, u32>>,
-    *mut TupleI32<IntervalClosedOpenTag>,
+    *mut TupleI32_2<IntervalClosedOpenTag>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -29721,7 +29302,7 @@ pub type MakeFromTupleClosureI32ZipfDistribution =
 #[cfg(feature = "unittests")]
 pub type MakeFromTupleClosureIntervalClosedClosedTagI32 = MakeFromTupleClosure<
     UniformDistributionWrapper<i32, uniform_int_distribution<i32, u32>>,
-    *mut TupleI32<IntervalClosedClosedTag>,
+    *mut TupleI32_2<IntervalClosedClosedTag>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -29730,7 +29311,7 @@ pub type MakeFromTupleClosureUsize = MakeFromTupleClosure<zipf_distribution<usiz
 #[cfg(feature = "unittests")]
 pub type MakeFromTupleClosureIntervalOpenClosedTagI32 = MakeFromTupleClosure<
     UniformDistributionWrapper<i32, uniform_int_distribution<i32, u32>>,
-    *mut TupleI32<IntervalOpenClosedTag>,
+    *mut TupleI32_2<IntervalOpenClosedTag>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -29741,28 +29322,8 @@ pub type MakeFromTupleClosureIntervalClosedOpenTagF64 = MakeFromTupleClosure<
 
 #[cfg(feature = "unittests")]
 impl<W: Copy, T: Copy, U: Copy, V: Copy>
-    CallWith3Args<
-        W,
-        T,
-        T,
-        UniformDistributionWrapper<T, U>,
-        *mut W,
-        *mut T,
-        *mut T,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        (),
-        (),
-        (),
-        (),
-    > for MakeFromTupleClosure<UniformDistributionWrapper<T, U>, *mut V>
+    CallWith3Args<W, T, T, UniformDistributionWrapper<T, U>, *mut W, *mut T, *mut T, 0, 0, 0, 0, 0, 0, 0, 0, 0, ()>
+    for MakeFromTupleClosure<UniformDistributionWrapper<T, U>, *mut V>
 where
     UniformDistributionWrapper<T, U>: NewWithIntervalClosedClosedTag<W, T>,
 {
@@ -29800,28 +29361,8 @@ where
 
 #[cfg(feature = "unittests")]
 impl<T: Copy>
-    CallWith3Args<
-        T,
-        f64,
-        f64,
-        zipf_distribution<T>,
-        *mut T,
-        *mut f64,
-        *mut f64,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        (),
-        (),
-        (),
-        (),
-    > for MakeFromTupleClosure<zipf_distribution<T>, *mut tuple<T, f64, f64>>
+    CallWith3Args<T, f64, f64, zipf_distribution<T>, *mut T, *mut f64, *mut f64, 0, 0, 0, 0, 0, 0, 0, 0, 0, ()>
+    for MakeFromTupleClosure<zipf_distribution<T>, *mut tuple<T, f64, f64>>
 where
     zipf_distribution_param_type<T>: crate::lib::absl::random::zipf_distribution::Construct<T>,
 {

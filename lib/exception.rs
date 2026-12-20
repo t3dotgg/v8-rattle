@@ -8,6 +8,7 @@
 //
 // From third_party/libc++/src/include/__exception/exception.h, third_party/libc++/src/include/__exception/exception_ptr.h
 
+use std::ptr;
 use crate::imports::{dispose_36, exception_vtable};
 #[cfg(feature = "unittests")]
 use crate::imports::dispose_37;
@@ -39,10 +40,10 @@ pub struct exception_ptr {
 
 impl exception_ptr {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __ptr: std::ptr::null_mut::<rt::c_void>() } }
+    pub unsafe fn new() -> Self { Self { __ptr: ptr::null_mut() } }
 
     #[inline]
-    pub unsafe fn from_mutrtcvoid(p1: *mut rt::c_void) -> Self { Self { __ptr: std::ptr::null_mut::<rt::c_void>() } }
+    pub unsafe fn from_mutrtcvoid(p1: *mut rt::c_void) -> Self { Self { __ptr: ptr::null_mut() } }
 }
 
 #[inline]

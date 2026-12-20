@@ -4,6 +4,8 @@
 //
 // From test/common/collector.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::vector::VectorCollectorChunk_2;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::{ConstVector, Vector};
@@ -18,9 +20,9 @@ impl Collector<i32> {
             current_chunk: rt::room!(UniqueArray<i32>),
             index: 0,
             size: 0,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
-        <UniqueArray<i32>>::new_for_overwrite(&raw mut this.current_chunk, initial_capacity as usize);
+        UniqueArray::new_for_overwrite(&raw mut this.current_chunk, initial_capacity as usize);
         this.index = 0;
         this.size = 0;
         this
@@ -29,7 +31,7 @@ impl Collector<i32> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).vptr = rt::table!(COLLECTOR_VTABLE);
-        <UniqueArray<i32>>::destroy(&raw mut (*this).current_chunk);
+        UniqueArray::destroy(&raw mut (*this).current_chunk);
         VectorCollectorChunk_2::destroy_2(&raw mut (*this).chunks);
     }
 
@@ -37,9 +39,9 @@ impl Collector<i32> {
     /// elements to the vector, and return it.
     #[inline]
     pub unsafe fn to_vector(ret: *mut UniqueArray<i32>, this: *mut Self) {
-        <UniqueArray<i32>>::new_for_overwrite(ret, (*this).size as usize);
+        UniqueArray::new_for_overwrite(ret, (*this).size as usize);
         let _new_store = rt::guard(ret);
-        Self::write_to(this, Vector::<i32>::from_span(<UniqueArray<i32>>::as_span(ret)));
+        Self::write_to(this, Vector::from_span(UniqueArray::as_span(ret)));
         core::mem::forget(_new_store);
     }
 
@@ -61,12 +63,10 @@ impl Collector<i8> {
     /// is alive.
     #[inline]
     pub unsafe fn add_block(this: *mut Self, source: ConstVector<i8>) -> Vector<i8> {
-        if source.length()
-            > (<UniqueArray<i8>>::size(&raw const (*this).current_chunk) as i32).wrapping_sub((*this).index)
-        {
+        if source.length() > (UniqueArray::size(&raw const (*this).current_chunk) as i32).wrapping_sub((*this).index) {
             Self::grow(this, source.length());
         }
-        let position = <UniqueArray<i8>>::begin(&raw const (*this).current_chunk).offset((*this).index as isize);
+        let position = <UniqueArray<i8>>::begin_i8(&raw const (*this).current_chunk).offset((*this).index as isize);
         (*this).index = (*this).index.wrapping_add(source.length());
         (*this).size = (*this).size.wrapping_add(source.length());
         let mut i: i32 = 0;
@@ -92,7 +92,7 @@ impl rt::Destroy for Collector<i32> {
 
 pub static COLLECTOR_VTABLE: rt::Const<(rt::VTable<CollectorVtable<i32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CollectorVtable::<i32> {
         destroy: Collector::<i32>::destroy,
         delete: |p0| unsafe {
@@ -101,18 +101,15 @@ pub static COLLECTOR_VTABLE: rt::Const<(rt::VTable<CollectorVtable<i32>>,)> = rt
         },
         reset: Collector::<i32>::reset,
         new_chunk: Collector::<i32>::new_chunk_by_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 impl SequenceCollector<i8> {
     #[inline]
     pub unsafe fn new(initial_capacity: i32) -> Self {
-        let mut this = Self {
-            base: Collector::<i8>::new(initial_capacity),
-            sequence_start: NO_SEQUENCE,
-            _of: std::marker::PhantomData,
-        };
+        let mut this =
+            Self { base: Collector::<i8>::new(initial_capacity), sequence_start: NO_SEQUENCE, _of: PhantomData };
         this.base.vptr = rt::table!(SEQUENCE_COLLECTOR_I8_VTABLE);
         this
     }
@@ -132,11 +129,8 @@ impl SequenceCollector<i8> {
 impl SequenceCollector<i32> {
     #[inline]
     pub unsafe fn new(initial_capacity: i32) -> Self {
-        let mut this = Self {
-            base: Collector::<i32>::new(initial_capacity),
-            sequence_start: NO_SEQUENCE,
-            _of: std::marker::PhantomData,
-        };
+        let mut this =
+            Self { base: Collector::<i32>::new(initial_capacity), sequence_start: NO_SEQUENCE, _of: PhantomData };
         this.base.vptr = rt::table!(SEQUENCE_COLLECTOR_I32_VTABLE);
         this
     }
@@ -170,7 +164,7 @@ impl rt::Destroy for SequenceCollector<i8> {
 pub static SEQUENCE_COLLECTOR_I8_VTABLE: rt::Const<(rt::VTable<SequenceCollectorVtable<i8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SequenceCollectorVtable::<i8> {
             destroy: SequenceCollector::<i8>::destroy,
             delete: |p0| unsafe {
@@ -179,7 +173,7 @@ pub static SEQUENCE_COLLECTOR_I8_VTABLE: rt::Const<(rt::VTable<SequenceCollector
             },
             reset: SequenceCollector::<i8>::reset,
             new_chunk: SequenceCollector::<i8>::new_chunk_by_pointer,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -191,7 +185,7 @@ impl rt::Destroy for SequenceCollector<i32> {
 pub static SEQUENCE_COLLECTOR_I32_VTABLE: rt::Const<(rt::VTable<SequenceCollectorVtable<i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SequenceCollectorVtable::<i32> {
             destroy: SequenceCollector::<i32>::destroy,
             delete: |p0| unsafe {
@@ -200,6 +194,6 @@ pub static SEQUENCE_COLLECTOR_I32_VTABLE: rt::Const<(rt::VTable<SequenceCollecto
             },
             reset: SequenceCollector::<i32>::reset,
             new_chunk: SequenceCollector::<i32>::new_chunk_by_pointer,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));

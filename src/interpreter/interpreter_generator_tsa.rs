@@ -4,6 +4,7 @@
 //
 // From src/interpreter/interpreter-generator-tsa.cc
 
+use std::ptr;
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, smi_values_are32_bits};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::initializer_list::initializer_list;
@@ -23,15 +24,12 @@ use crate::src::codegen::interface_descriptors::{
 use crate::src::codegen::turboshaft_builtins_assembler::{BuiltinsReducer, FeedbackCollectorReducer};
 use crate::src::common::globals::{SYSTEM_POINTER_SIZE, UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX};
 use crate::src::compiler::code_assembler::MessageWithSourceLocation;
-use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::linkage::Linkage;
 use crate::src::compiler::turboshaft::assembler::{
-    Asm_3, AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer, CatchScopeImpl, EmitProjectionReducer, Var,
+    Asm, AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer, CatchScopeImpl, EmitProjectionReducer, Var,
 };
 use crate::src::compiler::turboshaft::graph::Graph;
-use crate::src::compiler::turboshaft::index::{
-    CallTarget, ConstOrV, OpIndex, OptionalOpIndex, V, Word32, Word64, eq_op_index,
-};
+use crate::src::compiler::turboshaft::index::{ConstOrV, OpIndex, OptionalOpIndex, V, Word32, Word64, eq_op_index};
 use crate::src::compiler::turboshaft::operations::{LoadOpKind, TSCallDescriptor};
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::representations::MemoryRepresentation;
@@ -46,7 +44,6 @@ use crate::src::interpreter::interpreter::BytecodeHandlerData;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::objects::Object;
-use crate::src::objects::smi::Smi;
 use crate::src::zone::zone::Zone;
 
 #[repr(C)]
@@ -72,29 +69,23 @@ impl BytecodeHandlerReducer {
         BuiltinsReducer::construct(this as *mut BuiltinsReducer);
         (*this).isolate = PipelineData::isolate(AssemblerBytecodeHandlerReducer::data(Self::asm(this)));
         (*this).graph_zone = PipelineData::graph_zone(AssemblerBytecodeHandlerReducer::data(Self::asm(this)));
-        (*this).data = optional::<BytecodeHandlerData>::deref_mut(PipelineData::bytecode_handler_data(
-            AssemblerBytecodeHandlerReducer::data(Self::asm(this)),
-        ));
+        (*this).data = optional::deref_mut(PipelineData::bytecode_handler_data(AssemblerBytecodeHandlerReducer::data(
+            Self::asm(this),
+        )));
         (*this).bytecode_offset_parameter = OpIndex::new();
         (*this).dispatch_table_parameter = OpIndex::new();
-        (*this).accumulator = Var::<Object, AssemblerBytecodeHandlerReducer>::new::<
-            Self,
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-        >(this);
+        (*this).accumulator = Var::new::<_, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(this);
         (*this).interpreted_frame_pointer = Var::<Word64, AssemblerBytecodeHandlerReducer>::new_2::<
-            Self,
+            _,
             EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
         >(this);
         (*this).bytecode_offset = Var::<Word64, AssemblerBytecodeHandlerReducer>::new_2::<
-            Self,
+            _,
             EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
         >(this);
-        (*this).bytecode_array = Var::<Object, AssemblerBytecodeHandlerReducer>::new::<
-            Self,
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-        >(this);
+        (*this).bytecode_array = Var::new::<_, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(this);
         (*this).dispatch_table = Var::<Word64, AssemblerBytecodeHandlerReducer>::new_2::<
-            Self,
+            _,
             EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
         >(this);
     }
@@ -109,6 +100,7 @@ impl BytecodeHandlerReducer {
         // If the following check fails the handler does not use the
         // accumulator in the way described in the bytecode definitions in
         // bytecodes.h.
+        // DCHECK_EQ(data.implicit_register_use, Bytecodes::get_implicit_register_use(data.bytecode));
         BuiltinsReducer::destroy(this as *mut BuiltinsReducer);
     }
 
@@ -120,49 +112,44 @@ impl BytecodeHandlerReducer {
         bytecode_offset: V<Word64>,
         dispatch_table: V<Word64>,
     ) {
-        Var::<Object, AssemblerBytecodeHandlerReducer>::assign::<
-            V<Object>,
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-            List1_2,
-        >(&raw mut (*this).accumulator, accumulator);
-        Var::<Object, AssemblerBytecodeHandlerReducer>::assign::<
-            V<Object>,
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-            List1_2,
-        >(&raw mut (*this).bytecode_array, V::<Object>::from_v::<BytecodeArray>(bytecode_array));
-        Var::<Word64, AssemblerBytecodeHandlerReducer>::assign::<
-            ConstOrV<Word64, usize>,
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-            List1_2,
-        >(&raw mut (*this).bytecode_offset, ConstOrV::<Word64, usize>::from_v(bytecode_offset));
-        Var::<Word64, AssemblerBytecodeHandlerReducer>::assign::<
-            ConstOrV<Word64, usize>,
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-            List1_2,
-        >(&raw mut (*this).dispatch_table, ConstOrV::<Word64, usize>::from_v(dispatch_table));
+        Var::assign::<_, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>, List1_2, (), (), (), (), ()>(
+            &raw mut (*this).accumulator,
+            accumulator,
+        );
+        Var::assign::<_, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>, List1_2, (), (), (), (), ()>(
+            &raw mut (*this).bytecode_array,
+            V::<Object>::from_v(bytecode_array),
+        );
+        Var::assign::<_, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>, List1_2, (), (), (), (), ()>(
+            &raw mut (*this).bytecode_offset,
+            ConstOrV::<Word64, usize>::from_v(bytecode_offset),
+        );
+        Var::assign::<_, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>, List1_2, (), (), (), (), ()>(
+            &raw mut (*this).dispatch_table,
+            ConstOrV::<Word64, usize>::from_v(dispatch_table),
+        );
     }
 
     #[inline]
     pub unsafe fn get_accumulator(this: *mut Self) -> V<Object> {
+        // DCHECK(Bytecodes::reads_accumulator(data.bytecode));
         Self::track_register_use(this, implicit_register_use::READ_ACCUMULATOR);
-        Var::<Object, AssemblerBytecodeHandlerReducer>::to_object_v_2::<
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-        >(&raw const (*this).accumulator)
+        Var::to_v::<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(&raw const (*this).accumulator)
     }
 
     #[inline]
     pub unsafe fn set_accumulator(this: *mut Self, value: V<Object>) {
+        // DCHECK(Bytecodes::writes_accumulator(data.bytecode));
         Self::track_register_use(this, implicit_register_use::WRITE_ACCUMULATOR);
-        Var::<Object, AssemblerBytecodeHandlerReducer>::assign::<
-            V<Object>,
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-            List1_2,
-        >(&raw mut (*this).accumulator, value);
+        Var::assign::<_, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>, List1_2, (), (), (), (), ()>(
+            &raw mut (*this).accumulator,
+            value,
+        );
     }
 
     #[inline]
     pub unsafe fn get_context(this: *mut Self) -> V<Context> {
-        V::<Context>::cast::<Object>(Self::load_register(this, Register::current_context()))
+        V::cast(Self::load_register(this, Register::current_context()))
     }
 
     #[inline]
@@ -174,8 +161,8 @@ impl BytecodeHandlerReducer {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1607_VALUE.p() }),
             ),
         );
-        let target_offset =
-            Self::advance(this, ConstOrV::<Word64, usize>::new(Self::current_bytecode_size(this) as usize));
+        // DCHECK_IMPLIES(Bytecodes::makes_call_along_critical_path(data.bytecode), data.made_call);
+        let target_offset = Self::advance(this, ConstOrV::new(Self::current_bytecode_size(this) as usize));
         let target_bytecode = Self::load_bytecode(this, target_offset);
         Self::dispatch_to_bytecode_with_optional_star_lookahead(this, target_bytecode);
     }
@@ -211,9 +198,9 @@ impl BytecodeHandlerReducer {
             this,
             &InterpreterDispatchDescriptor::new().base.base,
             handler_entry,
-            Var::<Object, AssemblerBytecodeHandlerReducer>::get::<
-                EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-            >(&raw const (*this).accumulator),
+            Var::get::<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(
+                &raw const (*this).accumulator,
+            ),
             bytecode_offset,
             Self::bytecode_array_tagged_pointer(this),
             Self::dispatch_table_pointer(this),
@@ -233,6 +220,7 @@ impl BytecodeHandlerReducer {
         args_3: V<BytecodeArray>,
         args_4: V<Word64>,
     ) {
+        // DCHECK_EQ(descriptor.GetParameterCount(), sizeof...(Args));
         let call_descriptor = Linkage::get_bytecode_dispatch_call_descriptor(
             ZoneWithName::to_zone_ptr((*this).graph_zone),
             descriptor,
@@ -243,7 +231,7 @@ impl BytecodeHandlerReducer {
             CanThrow::new(false),
             LazyDeoptOnThrow::new(false),
             ZoneWithName::to_zone_ptr((*this).graph_zone),
-            std::ptr::null::<JSWasmCallParameters>(),
+            ptr::null(),
         );
         let mut t = rt::room!([OpIndex; 4]);
         *(&raw mut t as *mut OpIndex) = args.base;
@@ -253,8 +241,8 @@ impl BytecodeHandlerReducer {
         let arguments = initializer_list::<OpIndex>::of(&raw mut t);
         AssemblerOpInterfaceBytecodeHandlerReducer::tail_call_assembler(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            V::<CallTarget>::from_v::<Word64>(target),
-            vector_of_initializer_list::<OpIndex>(arguments),
+            V::from_v(target),
+            vector_of_initializer_list(arguments),
             ts_call_descriptor,
         );
     }
@@ -266,11 +254,10 @@ impl BytecodeHandlerReducer {
             ConstOrV::<Word64, usize>::from_v(Self::bytecode_offset(this)),
             delta,
         );
-        Var::<Word64, AssemblerBytecodeHandlerReducer>::assign::<
-            ConstOrV<Word64, usize>,
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-            List1_2,
-        >(&raw mut (*this).bytecode_offset, ConstOrV::<Word64, usize>::from_v(next_offset));
+        Var::assign::<_, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>, List1_2, (), (), (), (), ()>(
+            &raw mut (*this).bytecode_offset,
+            ConstOrV::<Word64, usize>::from_v(next_offset),
+        );
         next_offset
     }
 
@@ -287,16 +274,21 @@ impl BytecodeHandlerReducer {
 
     #[inline]
     pub unsafe fn get_interpreted_frame_pointer(this: *mut Self) -> V<Word64> {
-        if !Var::<Word64, AssemblerBytecodeHandlerReducer>::get::<
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-        >(&raw const (*this).interpreted_frame_pointer)
+        if !Var::get::<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(
+            &raw const (*this).interpreted_frame_pointer,
+        )
         .base
         .valid()
         {
-            Var::<Word64, AssemblerBytecodeHandlerReducer>::assign::<
-                ConstOrV<Word64, usize>,
+            Var::assign::<
+                _,
                 EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
                 List1_2,
+                (),
+                (),
+                (),
+                (),
+                (),
             >(
                 &raw mut (*this).interpreted_frame_pointer,
                 ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::parent_frame_pointer(
@@ -307,10 +299,15 @@ impl BytecodeHandlerReducer {
             && (*(*this).data).made_call
             && (*(*this).data).reloaded_frame_ptr
         {
-            Var::<Word64, AssemblerBytecodeHandlerReducer>::assign::<
-                ConstOrV<Word64, usize>,
+            Var::assign::<
+                _,
                 EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
                 List1_2,
+                (),
+                (),
+                (),
+                (),
+                (),
             >(
                 &raw mut (*this).interpreted_frame_pointer,
                 ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::parent_frame_pointer(
@@ -319,9 +316,9 @@ impl BytecodeHandlerReducer {
             );
             (*(*this).data).reloaded_frame_ptr = true;
         }
-        Var::<Word64, AssemblerBytecodeHandlerReducer>::to_word64_v::<
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-        >(&raw const (*this).interpreted_frame_pointer)
+        Var::to_v::<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(
+            &raw const (*this).interpreted_frame_pointer,
+        )
     }
 
     #[inline]
@@ -329,23 +326,28 @@ impl BytecodeHandlerReducer {
         if Bytecodes::makes_call_along_critical_path((*(*this).data).bytecode)
             && (*(*this).data).made_call
             && eq_op_index(
-                Var::<Word64, AssemblerBytecodeHandlerReducer>::to_optional_op_index::<
-                    EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-                >(&raw const (*this).bytecode_offset),
+                Var::to_optional_op_index::<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(
+                    &raw const (*this).bytecode_offset,
+                ),
                 (*this).bytecode_offset_parameter,
             )
         {
-            Var::<Word64, AssemblerBytecodeHandlerReducer>::assign::<
-                ConstOrV<Word64, usize>,
+            Var::assign::<
+                _,
                 EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
                 List1_2,
+                (),
+                (),
+                (),
+                (),
+                (),
             >(
                 &raw mut (*this).bytecode_offset, ConstOrV::<Word64, usize>::from_v(Self::reload_bytecode_offset(this))
             );
         }
-        Var::<Word64, AssemblerBytecodeHandlerReducer>::to_word64_v::<
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-        >(&raw const (*this).bytecode_offset)
+        Var::to_v::<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(
+            &raw const (*this).bytecode_offset,
+        )
     }
 
     #[inline]
@@ -359,14 +361,14 @@ impl BytecodeHandlerReducer {
         AssemblerOpInterfaceBytecodeHandlerReducer::word_ptr_add(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             ConstOrV::<Word64, usize>::from_v(offset),
-            ConstOrV::<Word64, usize>::new(1),
+            ConstOrV::new(1),
         )
     }
 
     #[inline]
     pub unsafe fn load_bytecode(this: *mut Self, bytecode_offset: V<Word64>) -> V<Word64> {
-        let bytecode = V::<Word32>::from_op_index(
-            AssemblerOpInterfaceBytecodeHandlerReducer::load_optional_op_index_number_builtins_reducer(
+        let bytecode =
+            V::<Word32>::from_op_index(AssemblerOpInterfaceBytecodeHandlerReducer::load_optional_op_index_assembler(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 Self::bytecode_array_tagged_pointer(this).base,
                 OptionalOpIndex::from_op_index(bytecode_offset.base),
@@ -374,8 +376,7 @@ impl BytecodeHandlerReducer {
                 MemoryRepresentation::uint8(),
                 HEAP_OBJECT_TAG,
                 0,
-            ),
-        );
+            ));
         AssemblerOpInterfaceBytecodeHandlerReducer::change_uint32_to_uint_ptr(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             bytecode,
@@ -400,15 +401,17 @@ impl BytecodeHandlerReducer {
         } else {
             AssemblerOpInterfaceBytecodeHandlerReducer::change_int32_to_int_ptr(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::untag_smi_assembler(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    V::<Smi>::from_op_index(AssemblerOpInterfaceBytecodeHandlerReducer::load_off_heap_i32(
+                ConstOrV::<Word32, u32>::from_v(
+                    AssemblerOpInterfaceBytecodeHandlerReducer::untag_smi_bytecode_handler_reducer(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        base.base,
-                        index,
-                        MemoryRepresentation::tagged_signed(),
-                    )),
-                )),
+                        V::from_op_index(AssemblerOpInterfaceBytecodeHandlerReducer::load_off_heap_i32(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            base.base,
+                            index,
+                            MemoryRepresentation::tagged_signed(),
+                        )),
+                    ),
+                ),
             )
         }
     }
@@ -419,16 +422,21 @@ impl BytecodeHandlerReducer {
         if Bytecodes::makes_call_along_critical_path((*(*this).data).bytecode)
             && (*(*this).data).made_call
             && eq_op_index(
-                Var::<Word64, AssemblerBytecodeHandlerReducer>::to_optional_op_index::<
-                    EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-                >(&raw const (*this).dispatch_table),
+                Var::to_optional_op_index::<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(
+                    &raw const (*this).dispatch_table,
+                ),
                 (*this).dispatch_table_parameter,
             )
         {
-            Var::<Word64, AssemblerBytecodeHandlerReducer>::assign::<
-                ConstOrV<Word64, usize>,
+            Var::assign::<
+                _,
                 EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
                 List1_2,
+                (),
+                (),
+                (),
+                (),
+                (),
             >(
                 &raw mut (*this).dispatch_table,
                 ConstOrV::<Word64, usize>::from_op_index(
@@ -439,9 +447,9 @@ impl BytecodeHandlerReducer {
                 ),
             );
         }
-        Var::<Word64, AssemblerBytecodeHandlerReducer>::to_word64_v::<
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-        >(&raw const (*this).dispatch_table)
+        Var::to_v::<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(
+            &raw const (*this).dispatch_table,
+        )
     }
 
     #[inline]
@@ -449,16 +457,19 @@ impl BytecodeHandlerReducer {
         // Force a re-load of the bytecode array after every call in case the
         // debugger has been activated.
         if !(*(*this).data).bytecode_array_valid {
-            Var::<Object, AssemblerBytecodeHandlerReducer>::assign::<
-                V<Object>,
+            Var::assign::<
+                _,
                 EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
                 List1_2,
+                (),
+                (),
+                (),
+                (),
+                (),
             >(&raw mut (*this).bytecode_array, Self::load_register(this, Register::bytecode_array()));
             (*(*this).data).bytecode_array_valid = true;
         }
-        V::cast_op_index(Var::<Object, AssemblerBytecodeHandlerReducer>::to_op_index::<List1_2>(
-            &raw const (*this).bytecode_array,
-        ))
+        V::cast_op_index(Var::to_op_index::<List1_2>(&raw const (*this).bytecode_array))
     }
 
     #[inline]
@@ -483,7 +494,7 @@ impl BytecodeHandlerReducer {
     }
 }
 
-rt::forward!(BytecodeHandlerReducer as Asm_3<AssemblerBytecodeHandlerReducer>: asm(this: *mut Self) -> *mut AssemblerBytecodeHandlerReducer = Self::asm);
+rt::forward!(BytecodeHandlerReducer as Asm<AssemblerBytecodeHandlerReducer>: asm(this: *mut Self) -> *mut AssemblerBytecodeHandlerReducer = Self::asm);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -518,25 +529,25 @@ impl NumberBuiltinsBytecodeHandlerAssembler {
             )),
         );
         // Initialize parameters.
-        let acc = AssemblerOpInterfaceBytecodeHandlerReducer::parameter_object(
+        let acc = AssemblerOpInterfaceBytecodeHandlerReducer::parameter::<Object>(
             rt::base_after::<AssemblerData, _, _>(NumberBuiltinsReducer::asm(&raw mut (*this).base.base_reducer_stack)),
             InterpreterDispatchDescriptorParameterIndices::Accumulator as i32,
-            std::ptr::null::<i8>(),
+            ptr::null(),
         );
         let bytecode_offset = AssemblerOpInterfaceBytecodeHandlerReducer::parameter_word64(
             rt::base_after::<AssemblerData, _, _>(NumberBuiltinsReducer::asm(&raw mut (*this).base.base_reducer_stack)),
             InterpreterDispatchDescriptorParameterIndices::BytecodeOffset as i32,
-            std::ptr::null::<i8>(),
+            ptr::null(),
         );
-        let bytecode_array = AssemblerOpInterfaceBytecodeHandlerReducer::parameter_bytecode_array(
+        let bytecode_array = AssemblerOpInterfaceBytecodeHandlerReducer::parameter::<BytecodeArray>(
             rt::base_after::<AssemblerData, _, _>(NumberBuiltinsReducer::asm(&raw mut (*this).base.base_reducer_stack)),
             InterpreterDispatchDescriptorParameterIndices::BytecodeArray as i32,
-            std::ptr::null::<i8>(),
+            ptr::null(),
         );
         let dispatch_table = AssemblerOpInterfaceBytecodeHandlerReducer::parameter_word64(
             rt::base_after::<AssemblerData, _, _>(NumberBuiltinsReducer::asm(&raw mut (*this).base.base_reducer_stack)),
             InterpreterDispatchDescriptorParameterIndices::DispatchTable as i32,
-            std::ptr::null::<i8>(),
+            ptr::null(),
         );
         BytecodeHandlerReducer::initialize_parameters(
             rt::base_after::<AssemblerData, _, _>(NumberBuiltinsReducer::asm(&raw mut (*this).base.base_reducer_stack)),
@@ -574,7 +585,7 @@ impl BitwiseNotAssemblerTS {
                 ConstOrV::<Word64, usize>::from_v(BytecodeHandlerReducer::bytecode_offset(
                     &raw mut (*this).base.base.base_reducer_stack as *mut BytecodeHandlerReducer,
                 )),
-                ConstOrV::<Word64, usize>::new(BytecodeHandlerReducer::operand_offset(
+                ConstOrV::new(BytecodeHandlerReducer::operand_offset(
                     &raw mut (*this).base.base.base_reducer_stack as *const BytecodeHandlerReducer,
                     UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX,
                 ) as usize),

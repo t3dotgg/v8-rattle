@@ -14,19 +14,17 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/arbitrary_impl.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
-use crate::lib::functional;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::absl::random::distributions::{INTERVAL_CLOSED_CLOSED, bernoulli, uniform_bit_gen_ref, uniform_tag};
-use crate::lib::absl::random::internal::uniform_helper::IntervalClosedClosedTag;
 use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
-use crate::lib::absl::random::uniform_real_distribution::uniform_real_distribution;
-use crate::lib::functional::{NewCopy, NewMove, __policy_func, __policy_storage};
+use crate::lib::array::array;
+use crate::lib::functional::{Destroy, NewCopy, NewMove, __policy_func, __policy_storage};
 use crate::lib::math::{isfinite_f64, isnan_f64};
 use crate::lib::memory::allocator;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::vector::{VectorConstructTransaction, vector};
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::third_party::abseil_cpp::absl::status::status::{Status, ok_status};
 use crate::third_party::fuzztest::src::fuzztest::domain_core::New;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
@@ -40,11 +38,11 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base:
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::special_values::{SpecialValues, SpecialValuesF64};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::value_mutation_helpers::{
-    choose_one_or_f64, choose_one_or_i32_array, choose_one_or_u16, choose_one_or_u32_array, random_bit_flip_i32,
-    random_bit_flip_i8, random_bit_flip_u16, random_bit_flip_u32, random_bit_flip_u8,
-    random_walk_or_uniform_or_dict_i32, random_walk_or_uniform_or_dict_i8, random_walk_or_uniform_or_dict_u16,
-    random_walk_or_uniform_or_dict_u32, random_walk_or_uniform_or_dict_u8, run_one_mutate_closure, shrink_towards_f64,
-    shrink_towards_i32, shrink_towards_i8, shrink_towards_u16, shrink_towards_u32, shrink_towards_u8,
+    choose_one_or_f64, random_bit_flip_i32, random_bit_flip_i8, random_bit_flip_u16, random_bit_flip_u32,
+    random_bit_flip_u8, random_walk_or_uniform_or_dict_i32, random_walk_or_uniform_or_dict_i8,
+    random_walk_or_uniform_or_dict_u16, random_walk_or_uniform_or_dict_u32, random_walk_or_uniform_or_dict_u8,
+    run_one_mutate_closure, shrink_towards_f64, shrink_towards_i32, shrink_towards_i8, shrink_towards_u16,
+    shrink_towards_u32, shrink_towards_u8,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::printer::GetPrinter;
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
@@ -80,8 +78,8 @@ impl ArbitraryImplBool {
 }
 
 rt::forward!(ArbitraryImplBool as NewWithZone<*mut ArbitraryImplBool, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(ArbitraryImplBool as ConstructMove<*const ArbitraryImplBool, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(ArbitraryImplBool as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ArbitraryImplBool as Ctor<*const ArbitraryImplBool, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(ArbitraryImplBool as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl ArbitraryImplBool {
     #[inline]
@@ -89,9 +87,9 @@ impl ArbitraryImplBool {
         let mut seed =
             DomainBaseBoolArbitraryImpl::maybe_get_random_seed(this as *mut DomainBaseBoolArbitraryImpl, prng);
         if seed.to_bool() {
-            return *optional::<bool>::deref_mut(&raw mut seed);
+            return *optional::deref_mut(&raw mut seed);
         }
-        uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(&raw mut prng, 0, 2) != 0
+        uniform_bit_gen_ref::<i32, _>(&raw mut prng, 0, 2) != 0
     }
 
     #[inline]
@@ -156,22 +154,10 @@ impl ArbitraryImpl<i8> {
     pub unsafe fn new() -> Self {
         Self {
             base: DomainBaseI8ArbitraryImpl::new_2(),
-            temporary_dict: IntegerDictionary::<i8>::new(),
-            permanent_dict: IntegerDictionary::<i8>::new(),
+            temporary_dict: IntegerDictionary::new(),
+            permanent_dict: IntegerDictionary::new(),
             permanent_dict_candidate: optional::<i8>::new_2(),
         }
-    }
-
-    #[inline]
-    pub unsafe fn init(this: *mut Self, prng: BitGenRef) -> i8 {
-        let mut seed = DomainBaseI8ArbitraryImpl::maybe_get_random_seed_bit_gen_ref_3(
-            this as *mut DomainBaseI8ArbitraryImpl,
-            prng,
-        );
-        if seed.to_bool() {
-            return *optional::<i8>::deref_mut(&raw mut seed);
-        }
-        Self::choose_from_all(prng)
     }
 
     #[inline]
@@ -182,7 +168,7 @@ impl ArbitraryImpl<i8> {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        optional::<i8>::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
+        optional::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
         if only_shrink {
             if *val == 0 {
                 return;
@@ -217,21 +203,9 @@ impl ArbitraryImpl<i8> {
     }
 
     #[inline]
-    pub unsafe fn get_random_corpus_value_i8(this: *mut Self, prng: BitGenRef) -> i8 {
-        let mut seed = DomainBaseI8ArbitraryImpl::maybe_get_random_seed_bit_gen_ref_3(
-            this as *mut DomainBaseI8ArbitraryImpl,
-            prng,
-        );
-        if seed.to_bool() {
-            return *optional::<i8>::deref_mut(&raw mut seed);
-        }
-        Self::choose_from_all(prng)
-    }
-
-    #[inline]
     pub unsafe fn update_memory_dictionary(this: *mut Self, val: *const i8, cmp_tables: *const TablesOfRecentCompares) {
         if !cmp_tables.is_null() {
-            IntegerDictionary::<i8>::match_entries_from_table_of_recent_compares::<u8, 4096, 1>(
+            IntegerDictionary::<i8>::match_entries_from_table_of_recent_compares::<u8, _, _>(
                 &raw mut (*this).temporary_dict,
                 *val,
                 cmp_tables,
@@ -239,36 +213,38 @@ impl ArbitraryImpl<i8> {
                 i8::MAX,
             );
             if (*this).permanent_dict_candidate.base.base.base.base.base.has_value()
-                && IntegerDictionary::<i8>::size(&raw const (*this).permanent_dict) < PERMANENT_DICT_MAX_SIZE
+                && IntegerDictionary::size(&raw const (*this).permanent_dict) < PERMANENT_DICT_MAX_SIZE
             {
-                IntegerDictionary::<i8>::add_entry_2(
+                IntegerDictionary::add_entry(
                     &raw mut (*this).permanent_dict,
-                    *optional::<i8>::deref_mut(&raw mut (*this).permanent_dict_candidate),
+                    *optional::deref_mut(&raw mut (*this).permanent_dict_candidate),
                 );
-                optional::<i8>::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
+                optional::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
             }
         }
     }
 
     #[inline]
     pub unsafe fn choose_from_all(mut prng: BitGenRef) -> i8 {
-        uniform_tag::<IntervalClosedClosedTag, i8, uniform_int_distribution<i8, u8>>(
-            INTERVAL_CLOSED_CLOSED,
-            &raw mut prng,
-            i8::MIN,
-            i8::MAX,
-        )
+        uniform_tag::<i8, _, _>(INTERVAL_CLOSED_CLOSED, &raw mut prng, i8::MIN, i8::MAX)
     }
 }
 
 impl<T: Copy> ArbitraryImpl<T> {
     #[inline]
-    pub unsafe fn new_copy_2(other: *const Self) -> Self
+    pub unsafe fn new_copy(other: *const Self) -> Self
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
     {
-        Self { base: DomainBase::<ArbitraryImpl<T>, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>::new_copy_domain_base_6(other as *const DomainBase<Self, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>), temporary_dict: IntegerDictionary::<T>::new_copy_2(&raw const (*other).temporary_dict), permanent_dict: IntegerDictionary::<T>::new_copy_2(&raw const (*other).permanent_dict), permanent_dict_candidate: (*other).permanent_dict_candidate }
+        Self {
+            base: DomainBase::<ArbitraryImpl<T>, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>::new_copy(
+                other as *const DomainBase<Self, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>,
+            ),
+            temporary_dict: IntegerDictionary::new_copy(&raw const (*other).temporary_dict),
+            permanent_dict: IntegerDictionary::new_copy(&raw const (*other).permanent_dict),
+            permanent_dict_candidate: (*other).permanent_dict_candidate,
+        }
     }
 
     #[inline]
@@ -280,8 +256,8 @@ impl<T: Copy> ArbitraryImpl<T> {
             base: DomainBase::<ArbitraryImpl<T>, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>::new_move(
                 other as *mut DomainBase<Self, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>,
             ),
-            temporary_dict: IntegerDictionary::<T>::new_move(&raw mut (*other).temporary_dict),
-            permanent_dict: IntegerDictionary::<T>::new_move(&raw mut (*other).permanent_dict),
+            temporary_dict: IntegerDictionary::new_move(&raw mut (*other).temporary_dict),
+            permanent_dict: IntegerDictionary::new_move(&raw mut (*other).permanent_dict),
             permanent_dict_candidate: (*other).permanent_dict_candidate,
         }
     }
@@ -289,22 +265,43 @@ impl<T: Copy> ArbitraryImpl<T> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Destroy,
     {
-        IntegerDictionary::<T>::destroy(&raw mut (*this).permanent_dict);
-        IntegerDictionary::<T>::destroy(&raw mut (*this).temporary_dict);
+        IntegerDictionary::destroy(&raw mut (*this).permanent_dict);
+        IntegerDictionary::destroy(&raw mut (*this).temporary_dict);
         DomainBase::<ArbitraryImpl<T>, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>::destroy(
             this as *mut DomainBase<Self, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>,
         );
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self
+    pub unsafe fn init_2(this: *mut Self, prng: BitGenRef) -> T
     where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+        DomainBase<Self, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>: MaybeGetRandomSeed<T>,
+        Self: ChooseFromAll<T>,
     {
-        Self { base: DomainBase::<ArbitraryImpl<T>, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>::new_copy_domain_base_2(other as *const DomainBase<Self, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>), temporary_dict: IntegerDictionary::<T>::new_copy(&raw const (*other).temporary_dict), permanent_dict: IntegerDictionary::<T>::new_copy(&raw const (*other).permanent_dict), permanent_dict_candidate: (*other).permanent_dict_candidate }
+        let mut seed = <DomainBase<Self, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>> as MaybeGetRandomSeed<T>>::maybe_get_random_seed(this as *mut DomainBase<Self, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>, prng);
+        if seed.to_bool() {
+            return *optional::deref_mut(&raw mut seed);
+        }
+        <Self as ChooseFromAll<T>>::choose_from_all(prng)
+    }
+
+    #[inline]
+    pub unsafe fn init(this: *mut Self, prng: BitGenRef) -> T
+    where
+        DomainBase<Self, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>: MaybeGetRandomSeed<T>,
+        *const array<T, 4>: ChooseOneOr<T>,
+        SpecialValues<T>: Get<T>,
+        Self: ChooseFromAll<T>,
+    {
+        let mut seed = <DomainBase<Self, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>> as MaybeGetRandomSeed<T>>::maybe_get_random_seed(this as *mut DomainBase<Self, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>, prng);
+        if seed.to_bool() {
+            return *optional::deref_mut(&raw mut seed);
+        }
+        <*const array<T, 4> as ChooseOneOr<T>>::choose_one_or(&<SpecialValues<T> as Get<T>>::get(), prng, move || {
+            <Self as ChooseFromAll<T>>::choose_from_all(prng)
+        })
     }
 
     #[inline]
@@ -315,7 +312,7 @@ impl<T: Copy> ArbitraryImpl<T> {
     {
         let mut seed = <DomainBase<Self, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>> as MaybeGetRandomSeed<T>>::maybe_get_random_seed(this as *mut DomainBase<Self, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>, prng);
         if seed.to_bool() {
-            return *optional::<T>::deref_mut(&raw mut seed);
+            return *optional::deref_mut(&raw mut seed);
         }
         <Self as ChooseFromAll<T>>::choose_from_all(prng)
     }
@@ -335,22 +332,10 @@ impl ArbitraryImpl<i32> {
     pub unsafe fn new() -> Self {
         Self {
             base: DomainBaseI32ArbitraryImpl::new_2(),
-            temporary_dict: IntegerDictionary::<i32>::new(),
-            permanent_dict: IntegerDictionary::<i32>::new(),
+            temporary_dict: IntegerDictionary::new(),
+            permanent_dict: IntegerDictionary::new(),
             permanent_dict_candidate: optional::<i32>::new_2(),
         }
-    }
-
-    #[inline]
-    pub unsafe fn init(this: *mut Self, prng: BitGenRef) -> i32 {
-        let mut seed = DomainBaseI32ArbitraryImpl::maybe_get_random_seed_bit_gen_ref_3(
-            this as *mut DomainBaseI32ArbitraryImpl,
-            prng,
-        );
-        if seed.to_bool() {
-            return *optional::<i32>::deref_mut(&raw mut seed);
-        }
-        choose_one_or_i32_array(&SpecialValues::<i32>::get(), prng, move || Self::choose_from_all(prng))
     }
 
     #[inline]
@@ -361,7 +346,7 @@ impl ArbitraryImpl<i32> {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        optional::<i32>::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
+        optional::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
         if only_shrink {
             if *val == 0 {
                 return;
@@ -402,7 +387,7 @@ impl ArbitraryImpl<i32> {
         cmp_tables: *const TablesOfRecentCompares,
     ) {
         if !cmp_tables.is_null() {
-            IntegerDictionary::<i32>::match_entries_from_table_of_recent_compares::<u32, 1024, 4>(
+            IntegerDictionary::<i32>::match_entries_from_table_of_recent_compares::<u32, _, _>(
                 &raw mut (*this).temporary_dict,
                 *val,
                 cmp_tables,
@@ -410,25 +395,20 @@ impl ArbitraryImpl<i32> {
                 i32::MAX,
             );
             if (*this).permanent_dict_candidate.base.base.base.base.base.has_value()
-                && IntegerDictionary::<i32>::size(&raw const (*this).permanent_dict) < PERMANENT_DICT_MAX_SIZE
+                && IntegerDictionary::size(&raw const (*this).permanent_dict) < PERMANENT_DICT_MAX_SIZE
             {
-                IntegerDictionary::<i32>::add_entry(
+                IntegerDictionary::add_entry(
                     &raw mut (*this).permanent_dict,
-                    *optional::<i32>::deref_mut(&raw mut (*this).permanent_dict_candidate),
+                    *optional::deref_mut(&raw mut (*this).permanent_dict_candidate),
                 );
-                optional::<i32>::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
+                optional::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
             }
         }
     }
 
     #[inline]
     pub unsafe fn choose_from_all(mut prng: BitGenRef) -> i32 {
-        uniform_tag::<IntervalClosedClosedTag, i32, uniform_int_distribution<i32, u32>>(
-            INTERVAL_CLOSED_CLOSED,
-            &raw mut prng,
-            i32::MIN,
-            i32::MAX,
-        )
+        uniform_tag::<i32, _, _>(INTERVAL_CLOSED_CLOSED, &raw mut prng, i32::MIN, i32::MAX)
     }
 }
 
@@ -437,22 +417,10 @@ impl ArbitraryImpl<u8> {
     pub unsafe fn new() -> Self {
         Self {
             base: DomainBaseU8ArbitraryImpl::new_2(),
-            temporary_dict: IntegerDictionary::<u8>::new(),
-            permanent_dict: IntegerDictionary::<u8>::new(),
+            temporary_dict: IntegerDictionary::new(),
+            permanent_dict: IntegerDictionary::new(),
             permanent_dict_candidate: optional::<u8>::new_2(),
         }
-    }
-
-    #[inline]
-    pub unsafe fn init(this: *mut Self, prng: BitGenRef) -> u8 {
-        let mut seed = DomainBaseU8ArbitraryImpl::maybe_get_random_seed_bit_gen_ref_3(
-            this as *mut DomainBaseU8ArbitraryImpl,
-            prng,
-        );
-        if seed.to_bool() {
-            return *optional::<u8>::deref_mut(&raw mut seed);
-        }
-        Self::choose_from_all(prng)
     }
 
     #[inline]
@@ -463,7 +431,7 @@ impl ArbitraryImpl<u8> {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        optional::<u8>::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
+        optional::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
         if only_shrink {
             if *val == 0 {
                 return;
@@ -498,21 +466,9 @@ impl ArbitraryImpl<u8> {
     }
 
     #[inline]
-    pub unsafe fn get_random_corpus_value_u8(this: *mut Self, prng: BitGenRef) -> u8 {
-        let mut seed = DomainBaseU8ArbitraryImpl::maybe_get_random_seed_bit_gen_ref_3(
-            this as *mut DomainBaseU8ArbitraryImpl,
-            prng,
-        );
-        if seed.to_bool() {
-            return *optional::<u8>::deref_mut(&raw mut seed);
-        }
-        Self::choose_from_all(prng)
-    }
-
-    #[inline]
     pub unsafe fn update_memory_dictionary(this: *mut Self, val: *const u8, cmp_tables: *const TablesOfRecentCompares) {
         if !cmp_tables.is_null() {
-            IntegerDictionary::<u8>::match_entries_from_table_of_recent_compares::<u8, 4096, 1>(
+            IntegerDictionary::<u8>::match_entries_from_table_of_recent_compares::<u8, _, _>(
                 &raw mut (*this).temporary_dict,
                 *val,
                 cmp_tables,
@@ -520,25 +476,20 @@ impl ArbitraryImpl<u8> {
                 u8::MAX,
             );
             if (*this).permanent_dict_candidate.base.base.base.base.base.has_value()
-                && IntegerDictionary::<u8>::size(&raw const (*this).permanent_dict) < PERMANENT_DICT_MAX_SIZE
+                && IntegerDictionary::size(&raw const (*this).permanent_dict) < PERMANENT_DICT_MAX_SIZE
             {
-                IntegerDictionary::<u8>::add_entry_2(
+                IntegerDictionary::add_entry(
                     &raw mut (*this).permanent_dict,
-                    *optional::<u8>::deref_mut(&raw mut (*this).permanent_dict_candidate),
+                    *optional::deref_mut(&raw mut (*this).permanent_dict_candidate),
                 );
-                optional::<u8>::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
+                optional::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
             }
         }
     }
 
     #[inline]
     pub unsafe fn choose_from_all(mut prng: BitGenRef) -> u8 {
-        uniform_tag::<IntervalClosedClosedTag, u8, uniform_int_distribution<u8>>(
-            INTERVAL_CLOSED_CLOSED,
-            &raw mut prng,
-            u8::MIN,
-            u8::MAX,
-        )
+        uniform_tag::<u8, _, uniform_int_distribution<u8>>(INTERVAL_CLOSED_CLOSED, &raw mut prng, u8::MIN, u8::MAX)
     }
 }
 
@@ -547,22 +498,20 @@ impl ArbitraryImpl<u32> {
     pub unsafe fn new() -> Self {
         Self {
             base: DomainBaseU32ArbitraryImpl::new_2(),
-            temporary_dict: IntegerDictionary::<u32>::new(),
-            permanent_dict: IntegerDictionary::<u32>::new(),
+            temporary_dict: IntegerDictionary::new(),
+            permanent_dict: IntegerDictionary::new(),
             permanent_dict_candidate: optional::<u32>::new_2(),
         }
     }
 
     #[inline]
-    pub unsafe fn init(this: *mut Self, prng: BitGenRef) -> u32 {
-        let mut seed = DomainBaseU32ArbitraryImpl::maybe_get_random_seed_bit_gen_ref_3(
-            this as *mut DomainBaseU32ArbitraryImpl,
-            prng,
-        );
-        if seed.to_bool() {
-            return *optional::<u32>::deref_mut(&raw mut seed);
+    pub unsafe fn new_copy_u32(other: *const Self) -> Self {
+        Self {
+            base: DomainBaseU32ArbitraryImpl::new_copy_domain_base_5(other as *const DomainBaseU32ArbitraryImpl),
+            temporary_dict: IntegerDictionary::<u32>::new_copy_u32(&raw const (*other).temporary_dict),
+            permanent_dict: IntegerDictionary::<u32>::new_copy_u32(&raw const (*other).permanent_dict),
+            permanent_dict_candidate: (*other).permanent_dict_candidate,
         }
-        choose_one_or_u32_array(&SpecialValues::<u32>::get(), prng, move || Self::choose_from_all(prng))
     }
 
     #[inline]
@@ -573,7 +522,7 @@ impl ArbitraryImpl<u32> {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        optional::<u32>::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
+        optional::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
         if only_shrink {
             if *val == 0 {
                 return;
@@ -614,7 +563,7 @@ impl ArbitraryImpl<u32> {
         cmp_tables: *const TablesOfRecentCompares,
     ) {
         if !cmp_tables.is_null() {
-            IntegerDictionary::<u32>::match_entries_from_table_of_recent_compares::<u32, 1024, 4>(
+            IntegerDictionary::<u32>::match_entries_from_table_of_recent_compares::<u32, _, _>(
                 &raw mut (*this).temporary_dict,
                 *val,
                 cmp_tables,
@@ -622,25 +571,20 @@ impl ArbitraryImpl<u32> {
                 u32::MAX,
             );
             if (*this).permanent_dict_candidate.base.base.base.base.base.has_value()
-                && IntegerDictionary::<u32>::size(&raw const (*this).permanent_dict) < PERMANENT_DICT_MAX_SIZE
+                && IntegerDictionary::<u32>::size_u32(&raw const (*this).permanent_dict) < PERMANENT_DICT_MAX_SIZE
             {
-                IntegerDictionary::<u32>::add_entry(
+                IntegerDictionary::<u32>::add_entry_u32(
                     &raw mut (*this).permanent_dict,
-                    *optional::<u32>::deref_mut(&raw mut (*this).permanent_dict_candidate),
+                    *optional::deref_mut(&raw mut (*this).permanent_dict_candidate),
                 );
-                optional::<u32>::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
+                optional::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
             }
         }
     }
 
     #[inline]
     pub unsafe fn choose_from_all(mut prng: BitGenRef) -> u32 {
-        uniform_tag::<IntervalClosedClosedTag, u32, uniform_int_distribution<u32>>(
-            INTERVAL_CLOSED_CLOSED,
-            &raw mut prng,
-            u32::MIN,
-            u32::MAX,
-        )
+        uniform_tag::<u32, _, uniform_int_distribution<u32>>(INTERVAL_CLOSED_CLOSED, &raw mut prng, u32::MIN, u32::MAX)
     }
 }
 
@@ -649,20 +593,10 @@ impl ArbitraryImpl<u16> {
     pub unsafe fn new() -> Self {
         Self {
             base: DomainBaseU16ArbitraryImpl::new_2(),
-            temporary_dict: IntegerDictionary::<u16>::new(),
-            permanent_dict: IntegerDictionary::<u16>::new(),
+            temporary_dict: IntegerDictionary::new(),
+            permanent_dict: IntegerDictionary::new(),
             permanent_dict_candidate: optional::<u16>::new_2(),
         }
-    }
-
-    #[inline]
-    pub unsafe fn init(this: *mut Self, prng: BitGenRef) -> u16 {
-        let mut seed =
-            DomainBaseU16ArbitraryImpl::maybe_get_random_seed_u16(this as *mut DomainBaseU16ArbitraryImpl, prng);
-        if seed.to_bool() {
-            return *optional::<u16>::deref_mut(&raw mut seed);
-        }
-        choose_one_or_u16(&SpecialValues::<u16>::get(), prng, move || Self::choose_from_all(prng))
     }
 
     #[inline]
@@ -673,7 +607,7 @@ impl ArbitraryImpl<u16> {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        optional::<u16>::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
+        optional::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
         if only_shrink {
             if *val == 0 {
                 return;
@@ -714,7 +648,7 @@ impl ArbitraryImpl<u16> {
         cmp_tables: *const TablesOfRecentCompares,
     ) {
         if !cmp_tables.is_null() {
-            IntegerDictionary::<u16>::match_entries_from_table_of_recent_compares::<u16, 2048, 2>(
+            IntegerDictionary::<u16>::match_entries_from_table_of_recent_compares::<u16, _, _>(
                 &raw mut (*this).temporary_dict,
                 *val,
                 cmp_tables,
@@ -722,45 +656,22 @@ impl ArbitraryImpl<u16> {
                 u16::MAX,
             );
             if (*this).permanent_dict_candidate.base.base.base.base.base.has_value()
-                && IntegerDictionary::<u16>::size(&raw const (*this).permanent_dict) < PERMANENT_DICT_MAX_SIZE
+                && IntegerDictionary::size(&raw const (*this).permanent_dict) < PERMANENT_DICT_MAX_SIZE
             {
-                IntegerDictionary::<u16>::add_entry(
+                IntegerDictionary::add_entry(
                     &raw mut (*this).permanent_dict,
-                    *optional::<u16>::deref_mut(&raw mut (*this).permanent_dict_candidate),
+                    *optional::deref_mut(&raw mut (*this).permanent_dict_candidate),
                 );
-                optional::<u16>::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
+                optional::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
             }
         }
     }
 
     #[inline]
     pub unsafe fn choose_from_all(mut prng: BitGenRef) -> u16 {
-        uniform_tag::<IntervalClosedClosedTag, u16, uniform_int_distribution<u16>>(
-            INTERVAL_CLOSED_CLOSED,
-            &raw mut prng,
-            u16::MIN,
-            u16::MAX,
-        )
+        uniform_tag::<u16, _, uniform_int_distribution<u16>>(INTERVAL_CLOSED_CLOSED, &raw mut prng, u16::MIN, u16::MAX)
     }
 }
-
-impl<T: Copy> NewWithZone<*mut ArbitraryImpl<T>, (), false, (), (), false> for ArbitraryImpl<T>
-where
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-{
-    #[inline(always)]
-    unsafe fn new(other: *mut Self) -> Self { ArbitraryImpl::<T>::new_move(other) }
-}
-
-impl<T: Copy> Destroy<(), (), (), 0, 0, 0> for ArbitraryImpl<T>
-where
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { ArbitraryImpl::<T>::destroy(this) }
-}
-
-rt::forward!(ArbitraryImpl<i32> as New: new() -> Self = ArbitraryImpl::<i32>::new);
 
 impl<T: Copy> NewWithZone<*const ArbitraryImpl<T>, (), false, (), (), false> for ArbitraryImpl<T>
 where
@@ -771,30 +682,36 @@ where
     unsafe fn new(other: *const Self) -> Self { ArbitraryImpl::<T>::new_copy(other) }
 }
 
-rt::forward!(ArbitraryImpl<u8> as New: new() -> Self = ArbitraryImpl::<u8>::new);
-rt::forward!(ArbitraryImpl<u32> as New: new() -> Self = ArbitraryImpl::<u32>::new);
-rt::forward!(ArbitraryImpl<u16> as New: new() -> Self = ArbitraryImpl::<u16>::new);
+impl<T: Copy> NewWithZone<*mut ArbitraryImpl<T>, (), false, (), (), false> for ArbitraryImpl<T>
+where
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+{
+    #[inline(always)]
+    unsafe fn new(other: *mut Self) -> Self { ArbitraryImpl::<T>::new_move(other) }
+}
+
+impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for ArbitraryImpl<T>
+where
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Destroy,
+{
+    #[inline(always)]
+    unsafe fn dtor(this: *mut Self) { ArbitraryImpl::<T>::destroy(this) }
+}
+
+rt::forward!(ArbitraryImpl<i32> as New: new() -> Self = Self::new);
+rt::forward!(ArbitraryImpl<u8> as New: new() -> Self = Self::new);
+rt::forward!(ArbitraryImpl<u32> as New: new() -> Self = Self::new);
+rt::forward!(ArbitraryImpl<u16> as New: new() -> Self = Self::new);
 
 pub const PERMANENT_DICT_MAX_SIZE: usize = 512;
 
 impl<T: Copy> rt::Destroy for ArbitraryImpl<T>
 where
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Destroy,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArbitraryImpl<T>) { ArbitraryImpl::<T>::destroy(this) }
 }
-
-rt::forward!(ArbitraryImpl<i8> as Init<i8>: init(this: *mut Self, prng: BitGenRef) -> i8 = ArbitraryImpl::<i8>::init);
-rt::forward!(ArbitraryImpl<i32> as Init<i32>: init(this: *mut Self, prng: BitGenRef) -> i32 = ArbitraryImpl::<i32>::init);
-rt::forward!(ArbitraryImpl<u8> as Init<u8>: init(this: *mut Self, prng: BitGenRef) -> u8 = ArbitraryImpl::<u8>::init);
-rt::forward!(ArbitraryImpl<u32> as Init<u32>: init(this: *mut Self, prng: BitGenRef) -> u32 = ArbitraryImpl::<u32>::init);
-rt::forward!(ArbitraryImpl<u16> as Init<u16>: init(this: *mut Self, prng: BitGenRef) -> u16 = ArbitraryImpl::<u16>::init);
-rt::forward!(ArbitraryImpl<i8> as Mutate<i8, (), (), (), (), false>: mutate(this: *mut Self, val: *mut i8, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = ArbitraryImpl::<i8>::mutate);
-rt::forward!(ArbitraryImpl<i32> as Mutate<i32, (), (), (), (), false>: mutate(this: *mut Self, val: *mut i32, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = ArbitraryImpl::<i32>::mutate);
-rt::forward!(ArbitraryImpl<u8> as Mutate<u8, (), (), (), (), false>: mutate(this: *mut Self, val: *mut u8, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = ArbitraryImpl::<u8>::mutate);
-rt::forward!(ArbitraryImpl<u32> as Mutate<u32, (), (), (), (), false>: mutate(this: *mut Self, val: *mut u32, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = ArbitraryImpl::<u32>::mutate);
-rt::forward!(ArbitraryImpl<u16> as Mutate<u16, (), (), (), (), false>: mutate(this: *mut Self, val: *mut u16, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = ArbitraryImpl::<u16>::mutate);
 
 pub trait ChooseFromAll<T>: Sized {
     unsafe fn choose_from_all(prng: BitGenRef) -> T;
@@ -803,6 +720,25 @@ pub trait ChooseFromAll<T>: Sized {
 pub trait MaybeGetRandomSeed<ValueType>: Sized {
     unsafe fn maybe_get_random_seed(this: *mut Self, prng: BitGenRef) -> optional<ValueType>;
 }
+
+pub trait Get<T>: Sized {
+    unsafe fn get() -> array<T, 4>;
+}
+
+pub trait ChooseOneOr<T>: Sized {
+    unsafe fn choose_one_or(values: Self, prng: BitGenRef, f: impl Fn() -> T + Copy) -> T;
+}
+
+rt::forward!(ArbitraryImpl<i8> as Init<i8>: init(this: *mut Self, prng: BitGenRef) -> i8 = Self::init_2);
+rt::forward!(ArbitraryImpl<u8> as Init<u8>: init(this: *mut Self, prng: BitGenRef) -> u8 = Self::init_2);
+rt::forward!(ArbitraryImpl<i32> as Init<i32>: init(this: *mut Self, prng: BitGenRef) -> i32 = Self::init);
+rt::forward!(ArbitraryImpl<u32> as Init<u32>: init(this: *mut Self, prng: BitGenRef) -> u32 = Self::init);
+rt::forward!(ArbitraryImpl<u16> as Init<u16>: init(this: *mut Self, prng: BitGenRef) -> u16 = Self::init);
+rt::forward!(ArbitraryImpl<i8> as Mutate<i8, (), (), (), (), false>: mutate(this: *mut Self, val: *mut i8, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
+rt::forward!(ArbitraryImpl<i32> as Mutate<i32, (), (), (), (), false>: mutate(this: *mut Self, val: *mut i32, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
+rt::forward!(ArbitraryImpl<u8> as Mutate<u8, (), (), (), (), false>: mutate(this: *mut Self, val: *mut u8, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
+rt::forward!(ArbitraryImpl<u32> as Mutate<u32, (), (), (), (), false>: mutate(this: *mut Self, val: *mut u32, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
+rt::forward!(ArbitraryImpl<u16> as Mutate<u16, (), (), (), (), false>: mutate(this: *mut Self, val: *mut u16, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
 
 impl<T: Copy> GetRandomCorpusValue<T> for ArbitraryImpl<T>
 where
@@ -815,8 +751,8 @@ where
     }
 }
 
-rt::forward!(ArbitraryImpl<i32> as UpdateMemoryDictionary<i32, (), ()>: update_memory_dictionary(this: *mut Self, val: *const i32, cmp_tables: *const TablesOfRecentCompares) = ArbitraryImpl::<i32>::update_memory_dictionary);
-rt::forward!(ArbitraryImpl<u8> as UpdateMemoryDictionary<u8, (), ()>: update_memory_dictionary(this: *mut Self, val: *const u8, cmp_tables: *const TablesOfRecentCompares) = ArbitraryImpl::<u8>::update_memory_dictionary);
+rt::forward!(ArbitraryImpl<i32> as UpdateMemoryDictionary<i32, (), (), 0, 0>: update_memory_dictionary(this: *mut Self, val: *const i32, cmp_tables: *const TablesOfRecentCompares) = Self::update_memory_dictionary);
+rt::forward!(ArbitraryImpl<u8> as UpdateMemoryDictionary<u8, (), (), 0, 0>: update_memory_dictionary(this: *mut Self, val: *const u8, cmp_tables: *const TablesOfRecentCompares) = Self::update_memory_dictionary);
 
 impl<T: Copy> ValidateCorpusValue<T, (), (), (), (), ()> for ArbitraryImpl<T> {
     #[inline(always)]
@@ -830,9 +766,11 @@ impl<T: Copy> GetPrinter<IntegralPrinter> for ArbitraryImpl<T> {
     unsafe fn get_printer(this: *const Self) -> IntegralPrinter { ArbitraryImpl::<T>::get_printer(this) }
 }
 
-rt::forward!(ArbitraryImpl<i32> as ChooseFromAll<i32>: choose_from_all(prng: BitGenRef) -> i32 = ArbitraryImpl::<i32>::choose_from_all);
-rt::forward!(ArbitraryImpl<u32> as ChooseFromAll<u32>: choose_from_all(prng: BitGenRef) -> u32 = ArbitraryImpl::<u32>::choose_from_all);
-rt::forward!(ArbitraryImpl<u16> as ChooseFromAll<u16>: choose_from_all(prng: BitGenRef) -> u16 = ArbitraryImpl::<u16>::choose_from_all);
+rt::forward!(ArbitraryImpl<i8> as ChooseFromAll<i8>: choose_from_all(prng: BitGenRef) -> i8 = Self::choose_from_all);
+rt::forward!(ArbitraryImpl<i32> as ChooseFromAll<i32>: choose_from_all(prng: BitGenRef) -> i32 = Self::choose_from_all);
+rt::forward!(ArbitraryImpl<u8> as ChooseFromAll<u8>: choose_from_all(prng: BitGenRef) -> u8 = Self::choose_from_all);
+rt::forward!(ArbitraryImpl<u32> as ChooseFromAll<u32>: choose_from_all(prng: BitGenRef) -> u32 = Self::choose_from_all);
+rt::forward!(ArbitraryImpl<u16> as ChooseFromAll<u16>: choose_from_all(prng: BitGenRef) -> u16 = Self::choose_from_all);
 
 /// Arbitrary for floats.
 #[repr(C)]
@@ -844,7 +782,7 @@ pub struct ArbitraryImplF64 {
 impl ArbitraryImplF64 {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { base: DomainBaseF64::new_copy_domain_base_2(other as *const DomainBaseF64) }
+        Self { base: DomainBaseF64::new_copy(other as *const DomainBaseF64) }
     }
 
     #[inline]
@@ -859,11 +797,11 @@ impl ArbitraryImplF64 {
     pub unsafe fn init(this: *mut Self, mut prng: BitGenRef) -> f64 {
         let mut seed = DomainBaseF64::maybe_get_random_seed_f64(this as *mut DomainBaseF64, prng);
         if seed.to_bool() {
-            return *optional::<f64>::deref_mut(&raw mut seed);
+            return *optional::deref_mut(&raw mut seed);
         }
         choose_one_or_f64(&SpecialValuesF64::get(), prng, {
             let prng = &raw mut prng;
-            move || uniform_bit_gen_ref::<f64, uniform_real_distribution<f64>>(prng, 0.0, 1.0)
+            move || uniform_bit_gen_ref::<f64, _>(prng, 0.0, 1.0)
         })
     }
 
@@ -920,7 +858,7 @@ impl ArbitraryImplF64 {
 
 rt::forward!(ArbitraryImplF64 as NewWithZone<*const ArbitraryImplF64, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(ArbitraryImplF64 as NewWithZone<*mut ArbitraryImplF64, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(ArbitraryImplF64 as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ArbitraryImplF64 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1006,9 +944,9 @@ impl ArbitraryImplString {
     }
 }
 
-rt::forward!(ArbitraryImplString as ConstructMove<*const ArbitraryImplString, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(ArbitraryImplString as ConstructMove<*mut ArbitraryImplString, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(ArbitraryImplString as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ArbitraryImplString as Ctor<*const ArbitraryImplString, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(ArbitraryImplString as Ctor<*mut ArbitraryImplString, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(ArbitraryImplString as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for ArbitraryImplString {
     #[inline(always)]

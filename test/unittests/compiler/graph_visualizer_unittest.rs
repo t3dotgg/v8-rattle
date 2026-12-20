@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/graph-visualizer-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrGraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest,
     UniquePtrGraphVisualizerTestNodeWithNullControlReachableFromEndTest,
@@ -85,13 +86,13 @@ impl GraphVisualizerTestNodeWithNullInputReachableFromEndTest {
         let start = TFGraph::new_node_2(graph, CommonOperatorBuilder::start(common, 0));
         TFGraph::set_start(graph, start);
         let k = TFGraph::new_node_2(graph, CommonOperatorBuilder::int32_constant(common, 0));
-        let phi = TFGraph::new_node_node_operator_node(
+        let phi = TFGraph::new_node_with_2_nodes(
             graph,
             CommonOperatorBuilder::phi(common, MachineRepresentation::Tagged, 1),
             k,
             start,
         );
-        Node::replace_input(phi, 0, std::ptr::null_mut::<Node>());
+        Node::replace_input(phi, 0, ptr::null_mut());
         TFGraph::set_end(graph, phi);
         rt::local!(table = SourcePositionTable::construct(graph));
         rt::local!(table2 = NodeOriginTable::construct(graph));
@@ -107,7 +108,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeWithNullInputReachableFromEnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 32)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 32), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 32), UniquePtrGraphVisualizerTestNodeWithNullInputReachableFromEndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GraphVisualizerTestNodeWithNullInputReachableFromEndTest>, UniquePtrGraphVisualizerTestNodeWithNullInputReachableFromEndTest>(TestFactoryImpl::<GraphVisualizerTestNodeWithNullInputReachableFromEndTest>::new_graph_visualizer_test_node_with_null_input_reachable_from_end_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeWithNullInputReachableFromEnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 32)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 32), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 32), UniquePtrGraphVisualizerTestNodeWithNullInputReachableFromEndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGraphVisualizerTestNodeWithNullInputReachableFromEndTest>(TestFactoryImpl::<GraphVisualizerTestNodeWithNullInputReachableFromEndTest>::new_graph_visualizer_test_node_with_null_input_reachable_from_end_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -139,7 +140,7 @@ pub static GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_INPUT_REACHABLE_FROM_END_TEST_VT
     rt::VTable<GraphVisualizerTestNodeWithNullInputReachableFromEndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GraphVisualizerTestNodeWithNullInputReachableFromEndTestVtable {
         destroy: GraphVisualizerTestNodeWithNullInputReachableFromEndTest::destroy,
         delete: |p0| unsafe {
@@ -166,13 +167,13 @@ impl GraphVisualizerTestNodeWithNullControlReachableFromEndTest {
         let start = TFGraph::new_node_2(graph, CommonOperatorBuilder::start(common, 0));
         TFGraph::set_start(graph, start);
         let k = TFGraph::new_node_2(graph, CommonOperatorBuilder::int32_constant(common, 0));
-        let phi = TFGraph::new_node_node_operator_node(
+        let phi = TFGraph::new_node_with_2_nodes(
             graph,
             CommonOperatorBuilder::phi(common, MachineRepresentation::Tagged, 1),
             k,
             start,
         );
-        Node::replace_input(phi, 1, std::ptr::null_mut::<Node>());
+        Node::replace_input(phi, 1, ptr::null_mut());
         TFGraph::set_end(graph, phi);
         rt::local!(table = SourcePositionTable::construct(graph));
         rt::local!(table2 = NodeOriginTable::construct(graph));
@@ -189,7 +190,7 @@ pub static GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_CONTROL_REACHABLE_FROM_END_TEST_
 
 pub unsafe fn start_graph_visualizer_test_node_with_null_control_reachable_from_end_test_test_info() {
     *GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_CONTROL_REACHABLE_FROM_END_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeWithNullControlReachableFromEnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 49)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 49), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 49), UniquePtrGraphVisualizerTestNodeWithNullControlReachableFromEndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GraphVisualizerTestNodeWithNullControlReachableFromEndTest>, UniquePtrGraphVisualizerTestNodeWithNullControlReachableFromEndTest>(TestFactoryImpl::<GraphVisualizerTestNodeWithNullControlReachableFromEndTest>::new_graph_visualizer_test_node_with_null_control_reachable_from_end_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeWithNullControlReachableFromEnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 49)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 49), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 49), UniquePtrGraphVisualizerTestNodeWithNullControlReachableFromEndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGraphVisualizerTestNodeWithNullControlReachableFromEndTest>(TestFactoryImpl::<GraphVisualizerTestNodeWithNullControlReachableFromEndTest>::new_graph_visualizer_test_node_with_null_control_reachable_from_end_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -222,7 +223,7 @@ pub static GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_CONTROL_REACHABLE_FROM_END_TEST_
     rt::VTable<GraphVisualizerTestNodeWithNullControlReachableFromEndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GraphVisualizerTestNodeWithNullControlReachableFromEndTestVtable {
         destroy: GraphVisualizerTestNodeWithNullControlReachableFromEndTest::destroy,
         delete: |p0| unsafe {
@@ -249,13 +250,13 @@ impl GraphVisualizerTestNodeWithNullInputReachableFromStartTest {
         let start = TFGraph::new_node_2(graph, CommonOperatorBuilder::start(common, 0));
         TFGraph::set_start(graph, start);
         let k = TFGraph::new_node_2(graph, CommonOperatorBuilder::int32_constant(common, 0));
-        let phi = TFGraph::new_node_node_operator_node(
+        let phi = TFGraph::new_node_with_2_nodes(
             graph,
             CommonOperatorBuilder::phi(common, MachineRepresentation::Tagged, 1),
             k,
             start,
         );
-        Node::replace_input(phi, 0, std::ptr::null_mut::<Node>());
+        Node::replace_input(phi, 0, ptr::null_mut());
         TFGraph::set_end(graph, start);
         rt::local!(table = SourcePositionTable::construct(graph));
         rt::local!(table2 = NodeOriginTable::construct(graph));
@@ -272,7 +273,7 @@ pub static GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_INPUT_REACHABLE_FROM_START_TEST_
 
 pub unsafe fn start_graph_visualizer_test_node_with_null_input_reachable_from_start_test_test_info() {
     *GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_INPUT_REACHABLE_FROM_START_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeWithNullInputReachableFromStart".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 66)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 66), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 66), UniquePtrGraphVisualizerTestNodeWithNullInputReachableFromStartTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GraphVisualizerTestNodeWithNullInputReachableFromStartTest>, UniquePtrGraphVisualizerTestNodeWithNullInputReachableFromStartTest>(TestFactoryImpl::<GraphVisualizerTestNodeWithNullInputReachableFromStartTest>::new_graph_visualizer_test_node_with_null_input_reachable_from_start_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeWithNullInputReachableFromStart".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 66)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 66), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 66), UniquePtrGraphVisualizerTestNodeWithNullInputReachableFromStartTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGraphVisualizerTestNodeWithNullInputReachableFromStartTest>(TestFactoryImpl::<GraphVisualizerTestNodeWithNullInputReachableFromStartTest>::new_graph_visualizer_test_node_with_null_input_reachable_from_start_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -305,7 +306,7 @@ pub static GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_INPUT_REACHABLE_FROM_START_TEST_
     rt::VTable<GraphVisualizerTestNodeWithNullInputReachableFromStartTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GraphVisualizerTestNodeWithNullInputReachableFromStartTestVtable {
         destroy: GraphVisualizerTestNodeWithNullInputReachableFromStartTest::destroy,
         delete: |p0| unsafe {
@@ -331,8 +332,8 @@ impl GraphVisualizerTestNodeWithNullControlReachableFromStartTest {
         rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let start = TFGraph::new_node_2(graph, CommonOperatorBuilder::start(common, 0));
         TFGraph::set_start(graph, start);
-        let merge = TFGraph::new_node_node_operator_node(graph, CommonOperatorBuilder::merge(common, 2), start, start);
-        Node::replace_input(merge, 1, std::ptr::null_mut::<Node>());
+        let merge = TFGraph::new_node_with_2_nodes(graph, CommonOperatorBuilder::merge(common, 2), start, start);
+        Node::replace_input(merge, 1, ptr::null_mut());
         TFGraph::set_end(graph, merge);
         rt::local!(table = SourcePositionTable::construct(graph));
         rt::local!(table2 = NodeOriginTable::construct(graph));
@@ -349,42 +350,7 @@ pub static GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_CONTROL_REACHABLE_FROM_START_TES
 
 pub unsafe fn start_graph_visualizer_test_node_with_null_control_reachable_from_start_test_test_info() {
     *GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_CONTROL_REACHABLE_FROM_START_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NodeWithNullControlReachableFromStart".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                83,
-            ))
-            .0,
-            get_type_id_test_with_zone(),
-            SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
-                83,
-            ),
-            SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
-                83,
-            ),
-            UniquePtrGraphVisualizerTestNodeWithNullControlReachableFromStartTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<GraphVisualizerTestNodeWithNullControlReachableFromStartTest>,
-                        UniquePtrGraphVisualizerTestNodeWithNullControlReachableFromStartTest,
-                    >(TestFactoryImpl::<
-                        GraphVisualizerTestNodeWithNullControlReachableFromStartTest,
-                    >::new_graph_visualizer_test_node_with_null_control_reachable_from_start_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeWithNullControlReachableFromStart".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 83)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 83), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 83), UniquePtrGraphVisualizerTestNodeWithNullControlReachableFromStartTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGraphVisualizerTestNodeWithNullControlReachableFromStartTest>(TestFactoryImpl::<GraphVisualizerTestNodeWithNullControlReachableFromStartTest>::new_graph_visualizer_test_node_with_null_control_reachable_from_start_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -417,7 +383,7 @@ pub static GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_CONTROL_REACHABLE_FROM_START_TES
     rt::VTable<GraphVisualizerTestNodeWithNullControlReachableFromStartTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GraphVisualizerTestNodeWithNullControlReachableFromStartTestVtable {
         destroy: GraphVisualizerTestNodeWithNullControlReachableFromStartTest::destroy,
         delete: |p0| unsafe {
@@ -443,16 +409,16 @@ impl GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest {
         rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let start = TFGraph::new_node_2(graph, CommonOperatorBuilder::start(common, 0));
         TFGraph::set_start(graph, start);
-        let n2 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), TFGraph::start(graph));
-        let n3 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), TFGraph::start(graph));
-        let n4 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), n2);
-        let n5 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), n2);
-        let n6 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), n3);
-        let n7 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), n3);
-        let n8 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), n5);
-        let n9 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), n5);
-        let n10 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), n9);
-        let n11 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), n9);
+        let n2 = TFGraph::new_node_with_node(graph, DUMMY_OPERATOR1.p(), TFGraph::start(graph));
+        let n3 = TFGraph::new_node_with_node(graph, DUMMY_OPERATOR1.p(), TFGraph::start(graph));
+        let n4 = TFGraph::new_node_with_node(graph, DUMMY_OPERATOR1.p(), n2);
+        let n5 = TFGraph::new_node_with_node(graph, DUMMY_OPERATOR1.p(), n2);
+        let n6 = TFGraph::new_node_with_node(graph, DUMMY_OPERATOR1.p(), n3);
+        let n7 = TFGraph::new_node_with_node(graph, DUMMY_OPERATOR1.p(), n3);
+        let n8 = TFGraph::new_node_with_node(graph, DUMMY_OPERATOR1.p(), n5);
+        let n9 = TFGraph::new_node_with_node(graph, DUMMY_OPERATOR1.p(), n5);
+        let n10 = TFGraph::new_node_with_node(graph, DUMMY_OPERATOR1.p(), n9);
+        let n11 = TFGraph::new_node_with_node(graph, DUMMY_OPERATOR1.p(), n9);
         let mut end_dependencies: [*mut Node; 6] = [n4, n8, n10, n11, n6, n7];
         let end = TFGraph::new_node_with_input_count(
             graph,
@@ -477,7 +443,7 @@ pub static GRAPH_VISUALIZER_TEST_NODE_NETWORK_OF_DUMMIES_REACHABLE_FROM_END_TEST
 
 pub unsafe fn start_graph_visualizer_test_node_network_of_dummies_reachable_from_end_test_test_info() {
     *GRAPH_VISUALIZER_TEST_NODE_NETWORK_OF_DUMMIES_REACHABLE_FROM_END_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeNetworkOfDummiesReachableFromEnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 98)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 98), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 98), UniquePtrGraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest>, UniquePtrGraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest>(TestFactoryImpl::<GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest>::new_graph_visualizer_test_node_network_of_dummies_reachable_from_end_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeNetworkOfDummiesReachableFromEnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 98)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 98), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 98), UniquePtrGraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest>(TestFactoryImpl::<GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest>::new_graph_visualizer_test_node_network_of_dummies_reachable_from_end_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -510,7 +476,7 @@ pub static GRAPH_VISUALIZER_TEST_NODE_NETWORK_OF_DUMMIES_REACHABLE_FROM_END_TEST
     rt::VTable<GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTestVtable {
         destroy: GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest::destroy,
         delete: |p0| unsafe {
@@ -555,7 +521,7 @@ pub static GRAPH_VISUALIZER_TEST_TEST_SOURCE_ID_ASSIGNER_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_graph_visualizer_test_test_source_id_assigner_test_test_info() {
     *GRAPH_VISUALIZER_TEST_TEST_SOURCE_ID_ASSIGNER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestSourceIdAssigner".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 123), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 123), UniquePtrGraphVisualizerTestTestSourceIdAssignerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GraphVisualizerTestTestSourceIdAssignerTest>, UniquePtrGraphVisualizerTestTestSourceIdAssignerTest>(TestFactoryImpl::<GraphVisualizerTestTestSourceIdAssignerTest>::new_graph_visualizer_test_test_source_id_assigner_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestSourceIdAssigner".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 123), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(), 123), UniquePtrGraphVisualizerTestTestSourceIdAssignerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGraphVisualizerTestTestSourceIdAssignerTest>(TestFactoryImpl::<GraphVisualizerTestTestSourceIdAssignerTest>::new_graph_visualizer_test_test_source_id_assigner_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -585,7 +551,7 @@ pub static GRAPH_VISUALIZER_TEST_TEST_SOURCE_ID_ASSIGNER_TEST_VTABLE: rt::Const<
     rt::VTable<GraphVisualizerTestTestSourceIdAssignerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GraphVisualizerTestTestSourceIdAssignerTestVtable {
         destroy: GraphVisualizerTestTestSourceIdAssignerTest::destroy,
         delete: |p0| unsafe {

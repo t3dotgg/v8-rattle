@@ -4,12 +4,12 @@
 //
 // From src/builtins/builtins-weak-refs.cc
 
+use std::ptr;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::globals::AllocationType;
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::execution::isolate::Isolate;
-use crate::src::execution::messages::MessageLocation;
+use crate::src::execution::isolate::{Isolate, throw_new_error_return_failure};
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
@@ -19,6 +19,8 @@ use crate::src::objects::js_weak_refs::JSFinalizationRegistry;
 use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::TaggedObject;
 use crate::src::objects::union::JSAny;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_context_heap_object};
 
 impl CppBuiltin {
     /// https://tc39.es/ecma262/#sec-finalization-registry.prototype.unregister
@@ -28,6 +30,7 @@ impl CppBuiltin {
         isolate: *mut Isolate,
     ) -> usize {
         // https://tc39.es/ecma262/#sec-finalization-registry.prototype.unregister
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_finalization_registry_unregister(args, isolate).base.ptr()
     }
@@ -46,10 +49,10 @@ pub unsafe fn builtin_impl_finalization_registry_unregister(
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any(
+                Factory::new_type_error_with_2_args_js_any_handle(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    FactoryBase::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         method_name,
                         AllocationType::Young,
@@ -60,43 +63,27 @@ pub unsafe fn builtin_impl_finalization_registry_unregister(
                 .base
                 .base,
             ),
-            std::ptr::null_mut::<MessageLocation>(),
+            ptr::null_mut(),
             false,
         );
     }
     let finalization_registry =
-        cast::<Handle<JSAny>, Handle<JSFinalizationRegistry>, JSFinalizationRegistry, JSAny>(args.receiver());
+        cast::<JSFinalizationRegistry, JSAny, _, Handle<JSFinalizationRegistry>>(args.receiver());
     let unregister_token = args.at_or_undefined(isolate, 1);
     // 3. If CanBeHeldWeakly(unregisterToken) is false, throw a TypeError
     // exception.
     if !Object::can_be_held_weakly(unregister_token.deref_object()) {
-        return Isolate::throw(
+        throw_new_error_return_failure!(
             isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args::<Handle<Object>, Object>(
-                    Isolate::factory(isolate),
-                    MessageTemplate::InvalidWeakRefsUnregisterToken,
-                    unregister_token,
-                )
-                .deref()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
+            new_type_error_with_args_object_handle(MessageTemplate::InvalidWeakRefsUnregisterToken, unregister_token)
         );
     }
     let success = JSFinalizationRegistry::unregister(
-        DirectHandle::<JSFinalizationRegistry>::from_handle(finalization_registry),
-        DirectHandle::<HeapObject>::from_handle(cast::<Handle<Object>, Handle<HeapObject>, HeapObject, Object>(
-            unregister_token,
-        )),
+        DirectHandle::from_handle(finalization_registry),
+        DirectHandle::from_handle(cast::<HeapObject, Object, _, Handle<HeapObject>>(unregister_token)),
         isolate,
     );
     TaggedObject::from_tagged_impl(
-        FactoryBase::<Factory>::to_boolean(Isolate::factory(isolate) as *mut FactoryBase<Factory>, success)
-            .deref()
-            .base
-            .base,
+        FactoryBase::to_boolean(Isolate::factory(isolate) as *mut FactoryBase<Factory>, success).deref().base.base,
     )
 }

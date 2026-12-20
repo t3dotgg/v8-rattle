@@ -14,20 +14,19 @@ use crate::include::v8_promise::PromiseState;
 use crate::include::v8_script::StreamedSourceEncoding;
 use crate::lib::compare::{CmpUnspecifiedParam, ge};
 use crate::lib::map::{MapIteratorJitAllocation, MapIteratorU8Ptr, eq, ne};
-use crate::lib::tree::{TreeNodeJitAllocation, TreeNodeU8Ptr};
 use crate::lib::tuple::tuple_2_2;
 use crate::src::ast::scopes::ScopeLookupMode;
-use crate::src::base::address_region::AddressRegion;
-use crate::src::base::flags::Flags;
+use crate::src::base::logging;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::thread_id::ThreadId;
 use crate::src::codegen::bailout_reason::BailoutReason;
 use crate::src::codegen::compiler::CompilationJobStatus;
-use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, MachineType};
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic};
 use crate::src::codegen::reloc_info::RelocInfoMode;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister, YMMRegister};
-use crate::src::common::code_memory_access::{JitAllocation, JitAllocationType};
-use crate::src::common::globals::{AllocationSpace, DeoptimizeKind, HeapObjectReferenceType, InlineCacheState, ScopeType};
+use crate::src::common::code_memory_access::JitAllocationType;
+use crate::src::common::globals::{
+    AllocationSpace, DeoptimizeKind, HeapObjectReferenceType, InlineCacheState, ResultSentinel, ScopeType,
+};
 use crate::src::compiler::node;
 use crate::src::compiler::backend::code_generator::CodeGenResult;
 use crate::src::compiler::backend::register_allocator::LifetimePosition;
@@ -46,16 +45,15 @@ use crate::src::compiler::turboshaft::operations::{
 use crate::src::compiler::turboshaft::random_rescheduling_phase::OpState;
 use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
 use crate::src::compiler::turboshaft::utils::any_of;
-use crate::src::compiler::use_info::{Truncation, TypeCheckKind};
+use crate::src::compiler::use_info::TypeCheckKind;
 use crate::src::debug::debug_interface::Builtin;
 use crate::src::deoptimizer::translated_state::{
-    HandleState, MaterializationState, StorageKind, TranslatedFrameIterator, TranslatedFrameKind, TranslatedValueKind,
+    HandleState, MaterializationState, StorageKind, TranslatedFrameKind, TranslatedValueKind,
 };
 use crate::src::deoptimizer::translation_opcode::TranslationOpcode;
 use crate::src::flags::flags_impl::SetBy;
 use crate::src::handles::handles::Handle;
 use crate::src::heap::heap::HeapState;
-use crate::src::heap::memory_chunk::MemoryChunkFlag;
 use crate::src::ic::ic::FastCloneObjectMode;
 use crate::src::init::v8::V8StartupState;
 use crate::src::interpreter::bytecodes;
@@ -73,7 +71,6 @@ use crate::src::objects::function_kind::FunctionKind;
 use crate::src::objects::function_syntax_kind::FunctionSyntaxKind;
 use crate::src::objects::hole::TheHole;
 use crate::src::objects::instance_type::InstanceType;
-use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_array_buffer::{ArrayBufferExtensionAge, GcState};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
@@ -101,13 +98,9 @@ use crate::src::wasm::canonical_types::CanonicalTypeKind;
 use crate::src::wasm::module_instantiate::ImportCallKind;
 use crate::src::wasm::stacks::{StackMemory, StackState};
 use crate::src::wasm::streaming_decoder::StreamState;
-use crate::src::wasm::value_type::{CanonicalValueType, IndependentValueType, ModuleTypeIndex, ValueKind, ValueType};
+use crate::src::wasm::value_type::{IndependentValueType, ValueKind, ValueType};
 use crate::src::wasm::wasm_code_manager::WasmCodeKind;
 use crate::src::wasm::wasm_module::WasmModule;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::base::logging;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::common::globals::ResultSentinel;
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_i8(lhs: i8, rhs: i8) -> bool { lhs == rhs }
@@ -117,33 +110,13 @@ pub unsafe fn cmp_eq_impl_ptr_ptr___value_type___tree_iterator___map_iterator(
     lhs: MapIteratorU8Ptr,
     rhs: MapIteratorU8Ptr,
 ) -> bool {
-    eq::<*mut *const rt::c_void, *mut u8, TreeNodeU8Ptr>(lhs, rhs)
+    eq(lhs, rhs)
 }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_address_region(lhs: AddressRegion, rhs: AddressRegion) -> bool { lhs.eq(rhs) }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_memory_chunk_flag(
-    lhs: Flags<MemoryChunkFlag, usize>,
-    rhs: Flags<MemoryChunkFlag, usize>,
-) -> bool {
-    lhs.eq(rhs)
-}
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_thread_id(lhs: ThreadId, rhs: ThreadId) -> bool { lhs.eq(rhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_full_maybe_object_slot(lhs: FullMaybeObjectSlot, rhs: FullMaybeObjectSlot) -> bool {
     lhs.base.eq(rhs.base)
 }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_internal_index(lhs: InternalIndex, rhs: InternalIndex) -> bool { lhs.eq(rhs) }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_machine_type(lhs: MachineType, rhs: MachineType) -> bool { lhs.eq(rhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_heap_object(lhs: TaggedHeapObject, rhs: Tagged<Script>) -> bool { lhs.base.eq(rhs.base.base) }
@@ -207,21 +180,10 @@ pub unsafe fn cmp_eq_impl_shared_function_info(
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_translated_frame_iterator(
-    lhs: TranslatedFrameIterator,
-    rhs: TranslatedFrameIterator,
-) -> bool {
-    lhs.eq(rhs)
-}
-
-#[inline(always)]
 pub unsafe fn cmp_eq_impl_xmm_register(lhs: XMMRegister, rhs: XMMRegister) -> bool { lhs.base.eq(rhs.base) }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_ymm_register(lhs: YMMRegister, rhs: YMMRegister) -> bool { lhs.base.base.eq(rhs.base.base) }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_truncation(lhs: Truncation, rhs: Truncation) -> bool { lhs.eq(rhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_register_representation(lhs: RegisterRepresentation, rhs: RegisterRepresentation) -> bool {
@@ -229,18 +191,11 @@ pub unsafe fn cmp_eq_impl_register_representation(lhs: RegisterRepresentation, r
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_canonical_value_type(lhs: CanonicalValueType, rhs: CanonicalValueType) -> bool { lhs.eq(rhs) }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_module_type_index(lhs: ModuleTypeIndex, rhs: ModuleTypeIndex) -> bool { lhs.eq(rhs) }
-
-#[inline(always)]
 pub unsafe fn cmp_eq_impl_value_type(lhs: ValueType, rhs: IndependentValueType) -> bool { rhs.eq(lhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_wasm_module(lhs: *const WasmModule, rhs: *const WasmModule) -> bool { lhs == rhs }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_void_2(lhs: *mut *const rt::c_void, rhs: *mut *const rt::c_void) -> bool { lhs == rhs }
 
@@ -256,7 +211,6 @@ pub unsafe fn cmp_eq_impl_f64(lhs: i32, rhs: f64) -> bool { lhs as f64 == rhs }
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_isize_3(lhs: i32, rhs: isize) -> bool { lhs as isize == rhs }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_i32(lhs: i32, rhs: ResultSentinel) -> bool { lhs == rhs }
 
@@ -397,7 +351,7 @@ pub unsafe fn cmp_eq_impl_shared_function_info_inlineability(
     lhs: SharedFunctionInfoInlineability,
     rhs: any_of<tuple_2_2<*const SharedFunctionInfoInlineability, *const SharedFunctionInfoInlineability>>,
 ) -> bool {
-    utils::eq::<SharedFunctionInfoInlineability>(lhs, rhs)
+    utils::eq(lhs, rhs)
 }
 
 #[inline(always)]
@@ -521,9 +475,7 @@ pub unsafe fn cmp_eq_impl_wasm_code_kind(lhs: WasmCodeKind, rhs: WasmCodeKind) -
 pub unsafe fn cmp_eq_impl_idle_task_support(lhs: IdleTaskSupport, rhs: IdleTaskSupport) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_ne_impl_usize(lhs: MapIteratorJitAllocation, rhs: MapIteratorJitAllocation) -> bool {
-    ne::<usize, JitAllocation, TreeNodeJitAllocation>(lhs, rhs)
-}
+pub unsafe fn cmp_ne_impl_usize(lhs: MapIteratorJitAllocation, rhs: MapIteratorJitAllocation) -> bool { ne(lhs, rhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_register(lhs: Register, rhs: Register) -> bool { lhs.base.ne(rhs.base) }
@@ -748,18 +700,15 @@ pub unsafe fn cmp_le_impl_i32_u32(lhs: i32, rhs: u32) -> bool { lhs <= 0 || lhs 
 #[inline(always)]
 pub unsafe fn cmp_le_impl_i32_u16(lhs: i32, rhs: u16) -> bool { lhs <= 0 || lhs as u32 <= rhs as u32 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_i32_2(lhs: i32, rhs: u32) -> bool { !logging::cmp_eq_impl_i32_2(lhs, rhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_u16(lhs: u16, rhs: i32) -> bool { cmp_eq_impl_i32_2(rhs, lhs) }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_u32(lhs: u32, rhs: i32) -> bool { cmp_ne_impl_i32_2(rhs, lhs) }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
 pub unsafe fn cmp_ge_impl_u32_2(lhs: u32, rhs: i32) -> bool { cmp_le_impl_i32_u32(rhs, lhs) }
 

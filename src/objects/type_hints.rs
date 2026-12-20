@@ -5,7 +5,7 @@
 // From src/objects/type-hints.cc, src/objects/type-hints.h
 
 use crate::lib::ostream::{ostream, print_str};
-use crate::src::compiler::js_operator::PrintCompareOperationHint;
+use crate::src::compiler::js_operator::OpShl;
 
 /// Type hints for an binary operation.
 #[repr(u8)]
@@ -81,7 +81,7 @@ pub unsafe fn print_binary_operation_hint(os: *mut ostream, hint: BinaryOperatio
     }
 }
 
-rt::forward!(*mut ostream as PrintCompareOperationHint<BinaryOperationHint>: print_compare_operation_hint(os: Self, hint: BinaryOperationHint) -> Self = print_binary_operation_hint);
+rt::forward!(*mut ostream as OpShl<BinaryOperationHint>: op_shl(os: Self, hint: BinaryOperationHint) -> Self = print_binary_operation_hint);
 
 pub unsafe fn print_compare_operation_hint(os: *mut ostream, hint: CompareOperationHint) -> *mut ostream {
     match hint {
@@ -102,7 +102,7 @@ pub unsafe fn print_compare_operation_hint(os: *mut ostream, hint: CompareOperat
     }
 }
 
-rt::forward!(*mut ostream as PrintCompareOperationHint<CompareOperationHint>: print_compare_operation_hint(os: Self, hint: CompareOperationHint) -> Self = print_compare_operation_hint);
+rt::forward!(*mut ostream as OpShl<CompareOperationHint>: op_shl(os: Self, hint: CompareOperationHint) -> Self = print_compare_operation_hint);
 
 pub unsafe fn print_for_in_hint(os: *mut ostream, hint: ForInHint) -> *mut ostream {
     match hint {

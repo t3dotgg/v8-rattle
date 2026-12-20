@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/opcodes-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrIrOpcodeTestIsCommonOpcodeTest, UniquePtrIrOpcodeTestIsComparisonOpcodeTest,
     UniquePtrIrOpcodeTestIsConstantOpcodeTest, UniquePtrIrOpcodeTestIsControlOpcodeTest,
@@ -12,7 +13,7 @@ use crate::lib::memory::{
 use crate::lib::string::string;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -2424,9 +2425,9 @@ impl IrOpcodeTestIsCommonOpcodeTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             96,
-                            Message::shl_2::<IrOpcodeValue>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<7>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -2443,7 +2444,7 @@ impl IrOpcodeTestIsCommonOpcodeTest {
                     while !opcode_done {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<bool, bool>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"IsCommonOpcode(opcode)".as_ptr(),
                                 c"IrOpcode::IsCommonOpcode(opcode)".as_ptr(),
@@ -2481,12 +2482,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsCommonOpcode".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2504,10 +2505,7 @@ pub unsafe fn start_test_info() {
                 95,
             ),
             UniquePtrIrOpcodeTestIsCommonOpcodeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<IrOpcodeTestIsCommonOpcodeTest>,
-                    UniquePtrIrOpcodeTestIsCommonOpcodeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrIrOpcodeTestIsCommonOpcodeTest>(
                     TestFactoryImpl::<IrOpcodeTestIsCommonOpcodeTest>::new_ir_opcode_test_is_common_opcode_test(),
                 ))
                 .0,
@@ -2541,7 +2539,7 @@ pub struct IrOpcodeTestIsCommonOpcodeTestVtable {
 pub static IR_OPCODE_TEST_IS_COMMON_OPCODE_TEST_VTABLE: rt::Const<(rt::VTable<IrOpcodeTestIsCommonOpcodeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IrOpcodeTestIsCommonOpcodeTestVtable {
             destroy: IrOpcodeTestIsCommonOpcodeTest::destroy,
             delete: |p0| unsafe {
@@ -2574,9 +2572,9 @@ impl IrOpcodeTestIsControlOpcodeTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             102,
-                            Message::shl_2::<IrOpcodeValue>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<7>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -2591,33 +2589,14 @@ impl IrOpcodeTestIsControlOpcodeTest {
                     }
                     let _gtest_trace = rt::guard(gtest_trace);
                     while !opcode_done {
-                        {
-                            let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<bool, bool>(
-                                &raw mut gtest_ar,
-                                c"IsControlOpcode(opcode)".as_ptr(),
-                                c"IrOpcode::IsControlOpcode(opcode)".as_ptr(),
-                                &is_control_opcode(opcode),
-                                &IrOpcode::is_control_opcode(opcode),
-                            );
-                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                {
-                                    rt::temp!(t, Message);
-                                    rt::temp!(t_2, AssertHelper);
-                                    Message::construct(t.p());
-                                    let a = t.live() as *const Message;
-                                    AssertHelper::construct(
-                                        t_2.p(),
-                                        TestPartResultType::NonFatalFailure,
-                                        c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                                        103,
-                                        AssertionResult::failure_message(&raw const gtest_ar),
-                                    );
-                                    AssertHelper::assign(t_2.live(), a);
-                                }
-                            }
-                        }
+                        expect_eq!(
+                            t,
+                            &is_control_opcode(opcode),
+                            &IrOpcode::is_control_opcode(opcode),
+                            c"IsControlOpcode(opcode)",
+                            c"IrOpcode::IsControlOpcode(opcode)",
+                            c"../../test/unittests/compiler/opcodes-unittest.cc"
+                        );
                         opcode_done = true;
                     }
                 }
@@ -2631,12 +2610,12 @@ pub static IR_OPCODE_TEST_IS_CONTROL_OPCODE_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_ir_opcode_test_is_control_opcode_test_test_info() {
     *IR_OPCODE_TEST_IS_CONTROL_OPCODE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsControlOpcode".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2654,10 +2633,7 @@ pub unsafe fn start_ir_opcode_test_is_control_opcode_test_test_info() {
                 101,
             ),
             UniquePtrIrOpcodeTestIsControlOpcodeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<IrOpcodeTestIsControlOpcodeTest>,
-                    UniquePtrIrOpcodeTestIsControlOpcodeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrIrOpcodeTestIsControlOpcodeTest>(
                     TestFactoryImpl::<IrOpcodeTestIsControlOpcodeTest>::new_ir_opcode_test_is_control_opcode_test(),
                 ))
                 .0,
@@ -2692,7 +2668,7 @@ pub static IR_OPCODE_TEST_IS_CONTROL_OPCODE_TEST_VTABLE: rt::Const<(
     rt::VTable<IrOpcodeTestIsControlOpcodeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IrOpcodeTestIsControlOpcodeTestVtable {
         destroy: IrOpcodeTestIsControlOpcodeTest::destroy,
         delete: |p0| unsafe {
@@ -2725,9 +2701,9 @@ impl IrOpcodeTestIsJsOpcodeTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             108,
-                            Message::shl_2::<IrOpcodeValue>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<7>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -2744,7 +2720,7 @@ impl IrOpcodeTestIsJsOpcodeTest {
                     while !opcode_done {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<bool, bool>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"IsJsOpcode(opcode)".as_ptr(),
                                 c"IrOpcode::IsJsOpcode(opcode)".as_ptr(),
@@ -2782,12 +2758,12 @@ pub static IR_OPCODE_TEST_IS_JS_OPCODE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_ir_opcode_test_is_js_opcode_test_test_info() {
     *IR_OPCODE_TEST_IS_JS_OPCODE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsJsOpcode".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2805,10 +2781,7 @@ pub unsafe fn start_ir_opcode_test_is_js_opcode_test_test_info() {
                 107,
             ),
             UniquePtrIrOpcodeTestIsJsOpcodeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<IrOpcodeTestIsJsOpcodeTest>,
-                    UniquePtrIrOpcodeTestIsJsOpcodeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrIrOpcodeTestIsJsOpcodeTest>(
                     TestFactoryImpl::<IrOpcodeTestIsJsOpcodeTest>::new_ir_opcode_test_is_js_opcode_test(),
                 ))
                 .0,
@@ -2842,7 +2815,7 @@ pub struct IrOpcodeTestIsJsOpcodeTestVtable {
 pub static IR_OPCODE_TEST_IS_JS_OPCODE_TEST_VTABLE: rt::Const<(rt::VTable<IrOpcodeTestIsJsOpcodeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IrOpcodeTestIsJsOpcodeTestVtable {
             destroy: IrOpcodeTestIsJsOpcodeTest::destroy,
             delete: |p0| unsafe {
@@ -2875,9 +2848,9 @@ impl IrOpcodeTestIsConstantOpcodeTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             114,
-                            Message::shl_2::<IrOpcodeValue>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<7>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -2894,7 +2867,7 @@ impl IrOpcodeTestIsConstantOpcodeTest {
                     while !opcode_done {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<bool, bool>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"IsConstantOpcode(opcode)".as_ptr(),
                                 c"IrOpcode::IsConstantOpcode(opcode)".as_ptr(),
@@ -2932,12 +2905,12 @@ pub static IR_OPCODE_TEST_IS_CONSTANT_OPCODE_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_ir_opcode_test_is_constant_opcode_test_test_info() {
     *IR_OPCODE_TEST_IS_CONSTANT_OPCODE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsConstantOpcode".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2955,10 +2928,7 @@ pub unsafe fn start_ir_opcode_test_is_constant_opcode_test_test_info() {
                 113,
             ),
             UniquePtrIrOpcodeTestIsConstantOpcodeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<IrOpcodeTestIsConstantOpcodeTest>,
-                    UniquePtrIrOpcodeTestIsConstantOpcodeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrIrOpcodeTestIsConstantOpcodeTest>(
                     TestFactoryImpl::<IrOpcodeTestIsConstantOpcodeTest>::new_ir_opcode_test_is_constant_opcode_test(),
                 ))
                 .0,
@@ -2993,7 +2963,7 @@ pub static IR_OPCODE_TEST_IS_CONSTANT_OPCODE_TEST_VTABLE: rt::Const<(
     rt::VTable<IrOpcodeTestIsConstantOpcodeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IrOpcodeTestIsConstantOpcodeTestVtable {
         destroy: IrOpcodeTestIsConstantOpcodeTest::destroy,
         delete: |p0| unsafe {
@@ -3026,9 +2996,9 @@ impl IrOpcodeTestIsComparisonOpcodeTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             120,
-                            Message::shl_2::<IrOpcodeValue>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<7>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -3045,7 +3015,7 @@ impl IrOpcodeTestIsComparisonOpcodeTest {
                     while !opcode_done {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<bool, bool>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"IsComparisonOpcode(opcode)".as_ptr(),
                                 c"IrOpcode::IsComparisonOpcode(opcode)".as_ptr(),
@@ -3083,12 +3053,12 @@ pub static IR_OPCODE_TEST_IS_COMPARISON_OPCODE_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_ir_opcode_test_is_comparison_opcode_test_test_info() {
     *IR_OPCODE_TEST_IS_COMPARISON_OPCODE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsComparisonOpcode".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3106,10 +3076,7 @@ pub unsafe fn start_ir_opcode_test_is_comparison_opcode_test_test_info() {
                 119,
             ),
             UniquePtrIrOpcodeTestIsComparisonOpcodeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<IrOpcodeTestIsComparisonOpcodeTest>,
-                    UniquePtrIrOpcodeTestIsComparisonOpcodeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrIrOpcodeTestIsComparisonOpcodeTest>(
                     TestFactoryImpl::<IrOpcodeTestIsComparisonOpcodeTest>::new_ir_opcode_test_is_comparison_opcode_test(
                     ),
                 ))
@@ -3145,7 +3112,7 @@ pub static IR_OPCODE_TEST_IS_COMPARISON_OPCODE_TEST_VTABLE: rt::Const<(
     rt::VTable<IrOpcodeTestIsComparisonOpcodeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IrOpcodeTestIsComparisonOpcodeTestVtable {
         destroy: IrOpcodeTestIsComparisonOpcodeTest::destroy,
         delete: |p0| unsafe {
@@ -3178,9 +3145,9 @@ impl IrOpcodeTestMnemonicTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             126,
-                            Message::shl_2::<IrOpcodeValue>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<7>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -3235,12 +3202,12 @@ pub static IR_OPCODE_TEST_MNEMONIC_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt:
 pub unsafe fn start_ir_opcode_test_mnemonic_test_test_info() {
     *IR_OPCODE_TEST_MNEMONIC_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Mnemonic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3258,12 +3225,10 @@ pub unsafe fn start_ir_opcode_test_mnemonic_test_test_info() {
                 125,
             ),
             UniquePtrIrOpcodeTestMnemonicTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<IrOpcodeTestMnemonicTest>,
-                    UniquePtrIrOpcodeTestMnemonicTest,
-                >(
-                    TestFactoryImpl::<IrOpcodeTestMnemonicTest>::new_ir_opcode_test_mnemonic_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrIrOpcodeTestMnemonicTest>(TestFactoryImpl::<
+                    IrOpcodeTestMnemonicTest,
+                >::new_ir_opcode_test_mnemonic_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -3295,7 +3260,7 @@ pub struct IrOpcodeTestMnemonicTestVtable {
 pub static IR_OPCODE_TEST_MNEMONIC_TEST_VTABLE: rt::Const<(rt::VTable<IrOpcodeTestMnemonicTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IrOpcodeTestMnemonicTestVtable {
             destroy: IrOpcodeTestMnemonicTest::destroy,
             delete: |p0| unsafe {

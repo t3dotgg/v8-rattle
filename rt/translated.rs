@@ -150,10 +150,29 @@ macro_rules! forward {
             unsafe fn $name() -> $result { &$value }
         }
     };
+    ($type:ty as $trait:path: $name:ident() -> $result:ty = const $value:expr) => {
+        impl $trait for $type {
+            #[inline(always)]
+            unsafe fn $name() -> $result { $value }
+        }
+    };
     ($type:ty as $trait:path: $name:ident($($argument:ident: $of:ty),*) $(-> $result:ty)? = $function:expr) => {
         impl $trait for $type {
             #[inline(always)]
             unsafe fn $name($($argument: $of),*) $(-> $result)? { $function($($argument),*) }
+        }
+    };
+    ($type:ty as $trait:path: $name:ident(&self $(, $argument:ident: $of:ty)*) $(-> $result:ty)? = $function:expr) => {
+        impl $trait for $type {
+            #[inline(always)]
+            unsafe fn $name(&self $(, $argument: $of)*) $(-> $result)? { $function(self $(, $argument)*) }
+        }
+    };
+    // The trait's method takes a reference for all types, and this type's own takes the value.
+    ($type:ty as $trait:path: $name:ident(self $(, $argument:ident: $of:ty)*) $(-> $result:ty)? = $function:expr) => {
+        impl $trait for $type {
+            #[inline(always)]
+            unsafe fn $name(&self $(, $argument: $of)*) $(-> $result)? { $function(*self $(, $argument)*) }
         }
     };
 }

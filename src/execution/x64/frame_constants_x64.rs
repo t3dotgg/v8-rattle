@@ -5,6 +5,7 @@
 //
 // From src/execution/x64/frame-constants-x64.cc, src/execution/x64/frame-constants-x64.h
 
+use std::marker::PhantomData;
 use crate::src::base::logging::unreachable;
 use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::x64::register_x64::{RBP, RSI, Register, XMMRegister};
@@ -91,16 +92,14 @@ pub struct WasmDebugBreakFrameConstants {
 }
 
 impl WasmDebugBreakFrameConstants {
-    pub const PUSHED_GP_REGS: RegListBase<Register> =
-        RegListBase::<Register> { regs: 37839, _of: std::marker::PhantomData };
+    pub const PUSHED_GP_REGS: RegListBase<Register> = RegListBase::<Register> { regs: 37839, _of: PhantomData };
 }
 
 pub static PUSHED_GP_REGS_STATIC: rt::Const<RegListBase<Register>> =
     rt::Const::new(WasmDebugBreakFrameConstants::PUSHED_GP_REGS);
 
 impl WasmDebugBreakFrameConstants {
-    pub const PUSHED_FP_REGS: RegListBase<XMMRegister> =
-        RegListBase::<XMMRegister> { regs: 255, _of: std::marker::PhantomData };
+    pub const PUSHED_FP_REGS: RegListBase<XMMRegister> = RegListBase::<XMMRegister> { regs: 255, _of: PhantomData };
 }
 
 pub static PUSHED_FP_REGS_STATIC: rt::Const<RegListBase<XMMRegister>> =
@@ -120,6 +119,7 @@ impl WasmDebugBreakFrameConstants {
     /// Offsets are fp-relative.
     #[inline]
     pub unsafe fn get_pushed_gp_register_offset(reg_code: i32) -> i32 {
+        // DCHECK_NE(0, PUSHED_GP_REGS.bits() & (1 << reg_code));
         let lower_regs = Self::PUSHED_GP_REGS.bits() as u32 & 1u32.wrapping_shl(reg_code as u32).wrapping_sub(1);
         Self::LAST_PUSHED_GP_REGISTER_OFFSET
             .wrapping_add((count_population_u32(lower_regs) as i32).wrapping_mul(SYSTEM_POINTER_SIZE))
@@ -127,6 +127,7 @@ impl WasmDebugBreakFrameConstants {
 
     #[inline]
     pub unsafe fn get_pushed_fp_register_offset(reg_code: i32) -> i32 {
+        // DCHECK_NE(0, PUSHED_FP_REGS.bits() & (1 << reg_code));
         let lower_regs = Self::PUSHED_FP_REGS.bits() as u32 & 1u32.wrapping_shl(reg_code as u32).wrapping_sub(1);
         Self::LAST_PUSHED_FP_REGISTER_OFFSET
             .wrapping_add((count_population_u32(lower_regs) as i32).wrapping_mul(SIMD128_SIZE))

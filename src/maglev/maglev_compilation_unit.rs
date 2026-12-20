@@ -4,6 +4,7 @@
 //
 // From src/maglev/maglev-compilation-unit.cc, src/maglev/maglev-compilation-unit.h
 
+use std::ptr;
 use crate::instance_types;
 use crate::lib::optional::{NULLOPT, OptionalMoveBaseContextRef, nullopt_t, optional, optional_2};
 use crate::lib::utility::{make_pair, pair};
@@ -27,6 +28,8 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged::Tagged;
 use crate::src::utils::utils::BytecodeOffset;
 use crate::src::zone::zone::Zone;
+#[cfg(feature = "dchecks")]
+use crate::{src::compiler::heap_refs::eq_object_ref};
 
 /// Bundles a static ScopeInfoRef with the distance (in Context::previous() hops)
 /// from this scope to MaglevCompilationUnit::specialization_context().
@@ -84,19 +87,17 @@ impl ContextScopeInfo {
 
     #[inline]
     pub unsafe fn has_outer_scope_info(self) -> bool {
-        ScopeInfoRef::has_outer_scope_info(ArrowOperatorHelper::<ScopeInfoRef>::arrow(&mut self.scope_info.arrow()))
+        ScopeInfoRef::has_outer_scope_info(ArrowOperatorHelper::arrow(&mut self.scope_info.arrow()))
     }
 
     #[inline]
     pub unsafe fn has_context_extension_slot(self) -> bool {
-        ScopeInfoRef::has_context_extension_slot(ArrowOperatorHelper::<ScopeInfoRef>::arrow(
-            &mut self.scope_info.arrow(),
-        ))
+        ScopeInfoRef::has_context_extension_slot(ArrowOperatorHelper::arrow(&mut self.scope_info.arrow()))
     }
 
     #[inline]
     pub unsafe fn scope_type(self) -> ScopeType {
-        ScopeInfoRef::scope_type(ArrowOperatorHelper::<ScopeInfoRef>::arrow(&mut self.scope_info.arrow()))
+        ScopeInfoRef::scope_type(ArrowOperatorHelper::arrow(&mut self.scope_info.arrow()))
     }
 
     #[inline]
@@ -104,27 +105,30 @@ impl ContextScopeInfo {
         if !(*this).has_value() || (*this).specialization_context_distance == Self::NO_DISTANCE {
             return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        optional::from_v_2((*this).specialization_context_distance)
+        optional::from_value_2((*this).specialization_context_distance)
     }
 
     #[inline]
     pub unsafe fn push(self, inner_scope: ScopeInfoRef) -> Self {
         let mut inner_dist = optional::<usize>::new_2();
         if self.specialization_context_distance != Self::NO_DISTANCE {
-            inner_dist = optional::<usize>::from_v(self.specialization_context_distance.wrapping_add(1));
+            inner_dist = optional::from_value(self.specialization_context_distance.wrapping_add(1));
         }
         Self::with_scope_info(OptionalScopeInfoRef::from_ref_scope_info_ref(inner_scope), inner_dist)
     }
 
     #[inline]
     pub unsafe fn outer_scope_info(self, broker: *mut JSHeapBroker) -> Self {
+        rt::dcheck!(self.has_value());
+        rt::dcheck!(self.has_outer_scope_info());
         let mut outer_dist = optional::<usize>::new_2();
         if self.specialization_context_distance != Self::NO_DISTANCE {
-            outer_dist = optional::<usize>::from_v(self.specialization_context_distance.wrapping_sub(1));
+            rt::dcheck!(self.specialization_context_distance > 0);
+            outer_dist = optional::from_value(self.specialization_context_distance.wrapping_sub(1));
         }
         Self::with_scope_info(
             OptionalScopeInfoRef::from_ref_scope_info_ref(ScopeInfoRef::outer_scope_info(
-                ArrowOperatorHelper::<ScopeInfoRef>::arrow(&mut self.scope_info.arrow()),
+                ArrowOperatorHelper::arrow(&mut self.scope_info.arrow()),
                 broker,
             )),
             outer_dist,
@@ -157,7 +161,7 @@ pub struct MaglevCompilationUnit {
 impl MaglevCompilationUnit {
     #[inline]
     pub unsafe fn make(zone: *mut Zone, info: *mut MaglevCompilationInfo, function: Handle<JSFunction>) -> *mut Self {
-        Zone::make_maglev_compilation_unit(zone, info, DirectHandle::<JSFunction>::from_handle(function))
+        Zone::make_maglev_compilation_unit(zone, info, DirectHandle::from_handle(function))
     }
 
     #[inline]
@@ -251,9 +255,11 @@ impl MaglevCompilationUnit {
     }
 
     #[inline]
+    // DCHECK(specialization_context_initialized);
     pub unsafe fn specialization_context(this: *const Self) -> OptionalContextRef { (*this).specialization_context }
 
     #[inline]
+    // DCHECK(specialization_context_initialized);
     pub unsafe fn incoming_context_scope_info(this: *const Self) -> ContextScopeInfo {
         (*this).incoming_context_scope_info
     }
@@ -262,25 +268,26 @@ impl MaglevCompilationUnit {
         Self::construct_with_caller_and_shared_function_info(
             this,
             info,
-            std::ptr::null::<Self>(),
-            make_ref_handle::<SharedFunctionInfo, SharedFunctionInfoRef>(
+            ptr::null(),
+            make_ref_handle(
                 MaglevCompilationInfo::broker(info),
-                JSHeapBroker::canonical_persistent_handle::<SharedFunctionInfo>(
+                JSHeapBroker::canonical_persistent_handle(
                     MaglevCompilationInfo::broker(info),
                     JSFunction::shared(function.arrow().arrow().arrow()),
                 ),
             ),
-            make_ref_handle::<FeedbackCell, FeedbackCellRef>(
+            make_ref_handle(
                 MaglevCompilationInfo::broker(info),
-                JSHeapBroker::canonical_persistent_handle::<FeedbackCell>(
+                JSHeapBroker::canonical_persistent_handle(
                     MaglevCompilationInfo::broker(info),
                     JSFunction::raw_feedback_cell(function.arrow().arrow().arrow()),
                 ),
             ),
-            std::ptr::null_mut::<ValueNode>(),
-            std::ptr::null_mut::<ValueNode>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             OptionalBytecodeArrayRef::from_nullopt_t(NULLOPT),
         );
+        rt::dcheck!(JSHeapBroker::is_main_thread(MaglevCompilationInfo::broker(info)));
     }
 
     pub unsafe fn construct_with_shared_function_info(
@@ -293,22 +300,21 @@ impl MaglevCompilationUnit {
         Self::construct_with_caller_and_shared_function_info(
             this,
             info,
-            std::ptr::null::<Self>(),
-            make_ref_handle::<SharedFunctionInfo, SharedFunctionInfoRef>(
-                MaglevCompilationInfo::broker(info),
-                shared_function_info,
-            ),
-            make_ref::<Tagged<FeedbackCell>, FeedbackCellRef, FeedbackCell>(
+            ptr::null(),
+            make_ref_handle(MaglevCompilationInfo::broker(info), shared_function_info),
+            make_ref::<FeedbackCell, _, _>(
                 MaglevCompilationInfo::broker(info),
                 JSFunction::raw_feedback_cell(function.arrow().arrow().arrow()),
             ),
-            std::ptr::null_mut::<ValueNode>(),
-            std::ptr::null_mut::<ValueNode>(),
-            OptionalBytecodeArrayRef::from_ref_bytecode_array_ref(make_ref_handle::<BytecodeArray, BytecodeArrayRef>(
+            ptr::null_mut(),
+            ptr::null_mut(),
+            OptionalBytecodeArrayRef::from_ref_bytecode_array_ref(make_ref_handle(
                 MaglevCompilationInfo::broker(info),
                 bytecode,
             )),
         );
+        // DCHECK(info->broker()->IsCanonicalHandle(shared_function_info));
+        // DCHECK(info->broker()->IsCanonicalHandle(bytecode));
     }
 
     pub unsafe fn construct_with_caller_and_shared_function_info(
@@ -333,18 +339,17 @@ impl MaglevCompilationUnit {
         (*this).feedback_cell = OptionalFeedbackCellRef::from_ref_feedback_cell_ref(feedback_cell);
         (*this).specialization_context = OptionalContextRef::new();
         (*this).incoming_context_scope_info = ContextScopeInfo::new();
-        (*this).register_count = BytecodeArrayRef::register_count(ArrowOperatorHelper::<BytecodeArrayRef>::arrow(
-            &mut (*this).bytecode.arrow(),
-        ));
-        (*this).parameter_count = BytecodeArrayRef::parameter_count(ArrowOperatorHelper::<BytecodeArrayRef>::arrow(
-            &mut (*this).bytecode.arrow(),
-        ));
-        (*this).max_arguments = BytecodeArrayRef::max_arguments(ArrowOperatorHelper::<BytecodeArrayRef>::arrow(
-            &mut (*this).bytecode.arrow(),
-        ));
+        (*this).register_count =
+            BytecodeArrayRef::register_count(ArrowOperatorHelper::arrow(&mut (*this).bytecode.arrow()));
+        (*this).parameter_count =
+            BytecodeArrayRef::parameter_count(ArrowOperatorHelper::arrow(&mut (*this).bytecode.arrow()));
+        (*this).max_arguments =
+            BytecodeArrayRef::max_arguments(ArrowOperatorHelper::arrow(&mut (*this).bytecode.arrow()));
         (*this).inlining_depth = if caller.is_null() { 0 } else { (*caller).inlining_depth.wrapping_add(1) };
         // Check that the parameter count in the bytecode and in the shared function
         // info are consistent.
+        // DCHECK_EQ(bytecode->parameter_count(), shared_function_info
+        //     .internal_formal_parameter_count_with_receiver_deprecated());
         if !caller.is_null() {
             Self::initialize_specialization_context_for_inlined(this, context, function);
         }
@@ -374,21 +379,18 @@ pub unsafe fn find_module_or_script_context(
     loop {
         let instance_type = MapRef::instance_type(&HeapObjectRef::map(&raw const current.base, broker));
         if instance_type == instance_types::NATIVE_CONTEXT_TYPE {
-            return optional_2::<pair<ContextRef, usize>, OptionalMoveBaseContextRef>::from_nullopt_t(NULLOPT);
+            return optional_2::from_nullopt_t(NULLOPT);
         }
         if instance_type == instance_types::MODULE_CONTEXT_TYPE || instance_type == instance_types::SCRIPT_CONTEXT_TYPE
         {
-            return optional_2::<pair<ContextRef, usize>, OptionalMoveBaseContextRef>::from_v(make_pair::<
-                ContextRef,
-                usize,
-            >(
-                current, dist
+            return optional_2::<pair<ContextRef, usize>, OptionalMoveBaseContextRef>::from_value(make_pair(
+                current, dist,
             ));
         }
         let mut step: usize = 1;
         current = ContextRef::previous(&raw const current, broker, &raw mut step);
         if step != 0 {
-            return optional_2::<pair<ContextRef, usize>, OptionalMoveBaseContextRef>::from_nullopt_t(NULLOPT);
+            return optional_2::from_nullopt_t(NULLOPT);
         }
         dist = dist.wrapping_add(1);
     }
@@ -409,16 +411,16 @@ impl MaglevCompilationUnit {
                     != instance_types::NATIVE_CONTEXT_TYPE
                 {
                     (*this).specialization_context = OptionalContextRef::from_ref_context_ref(current);
-                    optional::<usize>::assign_v_usize(&raw mut distance, 0);
+                    optional::<usize>::assign_value_usize(&raw mut distance, 0);
                 }
-            } else if V8_FLAGS.always_specialize_for_script_context.to_bool() {
+            } else if V8_FLAGS.always_specialize_for_script_context.to_value() {
                 let mut found = find_module_or_script_context(Self::broker(this), current);
                 if optional_2::<pair<ContextRef, usize>, OptionalMoveBaseContextRef>::to_bool(&raw const found) {
                     (*this).specialization_context = OptionalContextRef::from_ref_context_ref(
                         (*optional_2::<pair<ContextRef, usize>, OptionalMoveBaseContextRef>::arrow_mut(&raw mut found))
                             .first,
                     );
-                    distance = optional::<usize>::from_v_ref(
+                    distance = optional::from_value_ref(
                         (*optional_2::<pair<ContextRef, usize>, OptionalMoveBaseContextRef>::arrow_mut(&raw mut found))
                             .second,
                     );
@@ -430,12 +432,14 @@ impl MaglevCompilationUnit {
     }
 
     pub unsafe fn initialize_specialization_context_for_top_level(this: *mut Self) {
+        rt::dcheck!(!Self::is_inline(this));
+        // DCHECK(!specialization_context_initialized);
         let pair { first: scope_info, second: has_incoming_context_scope } =
             get_incoming_context_scope_info(Self::broker(this), (*this).shared_function_info.deref());
-        if V8_FLAGS.always_specialize_for_script_context.to_bool() {
-            let func_ref = make_ref_assume_memory_fence_handle::<JSFunction, JSFunctionRef>(
+        if V8_FLAGS.always_specialize_for_script_context.to_value() {
+            let func_ref = make_ref_assume_memory_fence_handle::<_, JSFunctionRef>(
                 Self::broker(this),
-                JSHeapBroker::canonical_persistent_handle_handle::<JSFunction>(
+                JSHeapBroker::canonical_persistent_handle_handle::<_, Tagged<JSFunction>>(
                     Self::broker(this),
                     MaglevCompilationInfo::toplevel_function((*this).info),
                 ),
@@ -460,9 +464,13 @@ impl MaglevCompilationUnit {
         context: *mut ValueNode,
         function: *mut ValueNode,
     ) {
+        rt::dcheck!(Self::is_inline(this));
+        rt::dcheck!(!context.is_null());
+        rt::dcheck!(!function.is_null());
+        // DCHECK(!specialization_context_initialized);
         let pair { first: scope_info, second: has_incoming_context_scope } =
             get_incoming_context_scope_info(Self::broker(this), (*this).shared_function_info.deref());
-        if !V8_FLAGS.always_specialize_for_script_context.to_bool() || !has_incoming_context_scope {
+        if !V8_FLAGS.always_specialize_for_script_context.to_value() || !has_incoming_context_scope {
             (*this).incoming_context_scope_info = ContextScopeInfo::with_scope_info(
                 OptionalScopeInfoRef::from_ref_scope_info_ref(scope_info),
                 optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT),
@@ -480,7 +488,7 @@ impl MaglevCompilationUnit {
                 ObjectRef::as_context(&HeapConstant::ref_(constant_context).base),
                 scope_info,
                 has_incoming_context_scope,
-                V8_FLAGS.maglev_function_context_specialization.to_bool(),
+                V8_FLAGS.maglev_function_context_specialization.to_value(),
             );
             return;
         }
@@ -496,6 +504,11 @@ impl MaglevCompilationUnit {
             { NodeBase::OPCODE_OF_FAST_CREATE_CLOSURE as u16 },
         >(&raw mut (*function).base.base);
         if !fast_closure.is_null() {
+            // DCHECK_EQ(fast_closure->shared_function_info(), *shared_function_info);
+            rt::dcheck!(eq_object_ref(
+                FastCreateClosure::context_scope_info(fast_closure).value().base.base,
+                scope_info.base.base
+            ));
             (*this).specialization_context = FastCreateClosure::specialization_context(fast_closure);
             (*this).incoming_context_scope_info = FastCreateClosure::context_scope_info(fast_closure);
             return;
@@ -504,6 +517,11 @@ impl MaglevCompilationUnit {
             &raw mut (*function).base.base,
         );
         if !slow_closure.is_null() {
+            // DCHECK_EQ(slow_closure->shared_function_info(), *shared_function_info);
+            rt::dcheck!(eq_object_ref(
+                CreateClosure::context_scope_info(slow_closure).value().base.base,
+                scope_info.base.base
+            ));
             (*this).specialization_context = CreateClosure::specialization_context(slow_closure);
             (*this).incoming_context_scope_info = CreateClosure::context_scope_info(slow_closure);
             return;
@@ -533,7 +551,7 @@ impl MaglevCompilationUnit {
                             ))
                             .first,
                         );
-                        distance = optional::<usize>::from_v_ref(dist);
+                        distance = optional::from_value_ref(dist);
                         break;
                     }
                     if !ScopeInfoRef::has_outer_scope_info(&raw const curr) {
@@ -577,6 +595,7 @@ impl MaglevCompilationUnit {
         MaglevCompilationInfo::has_graph_labeller((*this).info)
     }
 
+    // DCHECK(has_graph_labeller());
     pub unsafe fn graph_labeller(this: *const Self) -> *mut MaglevGraphLabeller {
         MaglevCompilationInfo::graph_labeller((*this).info)
     }

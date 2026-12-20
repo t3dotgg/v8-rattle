@@ -14,53 +14,41 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/container_memory.h
 
-use crate::lib::functional::equal_to;
+use std::marker::PhantomData;
 use crate::lib::set::SetItem;
 use crate::lib::utility::pair;
 use crate::src::base::hashing::hash;
 use crate::src::torque::earley_parser::{Item, Symbol};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement, HashElement, HashElementUsize, HashKeyItem, HashKeyUsizePair,
+    HashElement, HashElementUsize, HashKeyItem, HashKeyUsizePair,
 };
 
 impl HashElementUsize {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_usize(
         this: *const Self,
         key: *const pair<usize, *mut Symbol>,
         p2: *const pair<usize, *mut Symbol>,
         p3: *mut SetItem,
     ) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        hash::<pair<usize, *mut Symbol>> { _empty: 0, _of: std::marker::PhantomData }.call_usize(key) ^ (*this).seed
-    }
-
-    #[inline]
-    pub unsafe fn call_usize_pair(this: *const Self, key: *const pair<usize, *mut Symbol>) -> usize {
-        // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        hash::<pair<usize, *mut Symbol>> { _empty: 0, _of: std::marker::PhantomData }.call_usize(key) ^ (*this).seed
+        hash::<pair<usize, *mut Symbol>> { _empty: 0, _of: PhantomData }.call_usize(key) ^ (*this).seed
     }
 }
 
 impl HashElement<hash<Item>, false, 8> {
     #[inline]
-    pub unsafe fn call(this: *const Self, key: *const Item, p2: *mut Item) -> usize {
+    pub unsafe fn call_item(this: *const Self, key: *const Item, p2: *mut Item) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        hash::<Item> { _empty: 0, _of: std::marker::PhantomData }.call_2(key) ^ (*this).seed
-    }
-
-    #[inline]
-    pub unsafe fn call_item(this: *const Self, key: *const Item) -> usize {
-        // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        hash::<Item> { _empty: 0, _of: std::marker::PhantomData }.call_2(key) ^ (*this).seed
+        hash::<Item> { _empty: 0, _of: PhantomData }.call_2(key) ^ (*this).seed
     }
 }
 
 impl HashKeyUsizePair {
     #[inline]
     pub unsafe fn call_usize(this: *const Self, seed: usize) -> usize {
-        HashElementUsize::call_usize_pair(
-            &HashElementUsize::new(hash::<pair<usize, *mut Symbol>> { _empty: 0, _of: std::marker::PhantomData }, seed),
+        HashElementUsize::call(
+            &HashElementUsize::new(hash::<pair<usize, *mut Symbol>> { _empty: 0, _of: PhantomData }, seed),
             &raw const (*this).key,
         )
     }
@@ -73,13 +61,6 @@ impl HashKeyUsizePair {
 impl HashKeyItem {
     #[inline]
     pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
-}
-
-impl EqualElement<Item, equal_to<Item>, *const Item> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, lhs: *const Item, p2: *mut Item) -> bool {
-        return equal_to::<Item> { _empty: 0, _of: std::marker::PhantomData }.call_2(lhs, (*this).rhs);
-    }
 }
 
 /// Type erased function to apply `Fn` to data inside of the `*slot_ptr`.
@@ -97,7 +78,7 @@ pub unsafe fn type_erased_deref_and_apply_to_slot_fn_usize(
     // `IsLayoutCompatible` guarantees that `std::pair<const T, mapped_type>` is
     // standard-layout.
     let slot: *const pair<usize, *mut Symbol> = (slot_ptr as *const *const pair<usize, *mut Symbol>).read_unaligned();
-    HashElementUsize::call_usize_pair(&HashElementUsize::new(*f, seed), slot)
+    HashElementUsize::call(&HashElementUsize::new(*f, seed), slot)
 }
 
 pub unsafe fn type_erased_deref_and_apply_to_slot_fn_item(
@@ -113,5 +94,5 @@ pub unsafe fn type_erased_deref_and_apply_to_slot_fn_item(
     // `IsLayoutCompatible` guarantees that `std::pair<const T, mapped_type>` is
     // standard-layout.
     let slot: *const Item = (slot_ptr as *const *const Item).read_unaligned();
-    HashElement::<hash<Item>, false, 8>::call_item(&HashElement::<hash<Item>, false, 8>::new(*f, seed), slot)
+    HashElement::<hash<Item>, false, 8>::call(&HashElement::<hash<Item>, false, 8>::new(*f, seed), slot)
 }

@@ -115,7 +115,7 @@ unsafe extern "C" fn microtask_queue_vtable_get_microtasks_policy(p0: *const Mic
 
 pub static MICROTASK_QUEUE_VTABLE: rt::Const<(rt::VTable<MicrotaskQueueVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MicrotaskQueueVtable {
         destroy: microtask_queue_vtable_destroy,
         delete: microtask_queue_vtable_delete,

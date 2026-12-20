@@ -6,6 +6,7 @@
 // What libv8.so has in another form than src/codegen/compiler.rs, or alone.
 
 use super::*;
+#[cfg(feature = "v8")]
 use crate::include::v8_platform::TracingControllerVtable;
 
 #[repr(C)]
@@ -60,33 +61,31 @@ impl BackgroundCompileTask {
         (*this).flags = UnoptimizedCompileFlags::for_toplevel_compile(
             isolate,
             true,
-            construct_language_mode(V8_FLAGS.use_strict.to_bool()),
+            construct_language_mode(V8_FLAGS.use_strict.to_value()),
             REPLMode::No,
             type_,
-            (options & ScriptCompiler::EAGER_COMPILE) == 0 && V8_FLAGS.lazy_streaming.to_bool(),
+            (options & ScriptCompiler::EAGER_COMPILE) == 0 && V8_FLAGS.lazy_streaming.to_value(),
         );
         (*this).compile_state = UnoptimizedCompileState::new();
-        (*this).character_stream = unique_ptr::<Utf16CharacterStream, default_delete<Utf16CharacterStream>>::with_p(
-            ScannerStream::for_external_source_stream_base(
-                (*streamed_data).source_stream.get(),
-                (*streamed_data).encoding,
-            ),
-        );
-        (*this).stack_size = V8_FLAGS.stack_size.to_i32();
+        (*this).character_stream = unique_ptr::with_ptr(ScannerStream::for_external_source_stream_base(
+            (*streamed_data).source_stream.get(),
+            (*streamed_data).encoding,
+        ));
+        (*this).stack_size = V8_FLAGS.stack_size.to_value();
         (*this).worker_thread_runtime_call_stats =
             Counters::worker_thread_runtime_call_stats(Isolate::counters(isolate));
         (*this).timer = Counters::compile_script_on_background(Isolate::counters(isolate));
         (*this).compilation_details = compilation_details;
-        (*this).persistent_handles = unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new();
-        (*this).outer_function_sfi = MaybeHandle::<SharedFunctionInfo>::new();
-        (*this).script = Handle::<Script>::new();
+        (*this).persistent_handles = unique_ptr::new();
+        (*this).outer_function_sfi = MaybeHandle::new();
+        (*this).script = Handle::new();
         (*this).is_compiled_scope = shared_function_info::IsCompiledScope::new();
         (*this).finalize_unoptimized_compilation_data = FinalizeUnoptimizedCompilationDataList::new();
         (*this).jobs_to_retry_finalization_on_main_thread = DeferredFinalizationJobDataList::new();
-        <SmallVector<UseCounterFeature, 8>>::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).use_counts);
+        SmallVector::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).use_counts);
         (*this).total_preparse_skipped = 0;
         (*this).debug_magic_comment_locations = DebugMagicCommentLocations::new();
-        (*this).input_shared_info = MaybeHandle::<SharedFunctionInfo>::new();
+        (*this).input_shared_info = MaybeHandle::new();
         (*this).start_position = 0;
         (*this).end_position = 0;
         (*this).function_literal_id = FUNCTION_LITERAL_ID_TOP_LEVEL;
@@ -97,12 +96,12 @@ impl BackgroundCompileTask {
         }
         UnoptimizedCompileFlags::set_compile_hints_magic_enabled(
             &raw mut (*this).flags,
-            V8_FLAGS.compile_hints_magic.to_bool()
+            V8_FLAGS.compile_hints_magic.to_value()
                 || (options & ScriptCompiler::FOLLOW_COMPILE_HINTS_MAGIC_COMMENT) as i32 != 0,
         );
         UnoptimizedCompileFlags::set_compile_hints_per_function_magic_enabled(
             &raw mut (*this).flags,
-            V8_FLAGS.compile_hints_magic.to_bool()
+            V8_FLAGS.compile_hints_magic.to_value()
                 || (options & ScriptCompiler::FOLLOW_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT) as i32 != 0,
         );
     }
@@ -123,7 +122,7 @@ pub unsafe fn compile_script_on_main_thread(
     rt::object!(
         main_thread_timer = NestedTimedHistogramScope::construct(
             Counters::compile_script_main_thread(Isolate::counters(isolate)),
-            std::ptr::null_mut::<Isolate>()
+            ptr::null_mut()
         )
     );
     rt::object!(
@@ -133,7 +132,7 @@ pub unsafe fn compile_script_on_main_thread(
             } else {
                 Counters::compile_script_main_thread_classic(Isolate::counters(isolate))
             },
-            std::ptr::null_mut::<Isolate>()
+            ptr::null_mut()
         )
     );
     rt::scoped!(UnoptimizedCompileState, compile_state = UnoptimizedCompileState::new());
@@ -169,7 +168,7 @@ unsafe extern "C" fn source_stream_vtable_get_more_data(p0: *mut SourceStream, p
 
 pub static SOURCE_STREAM_VTABLE: rt::Const<(rt::VTable<SourceStreamVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SourceStreamVtable {
         destroy: source_stream_vtable_destroy,
         delete: source_stream_vtable_delete,
@@ -204,7 +203,7 @@ pub unsafe fn get_shared_function_info_for_script_impl(
     } else {
         0
     };
-    let language_mode = construct_language_mode(V8_FLAGS.use_strict.to_bool());
+    let language_mode = construct_language_mode(V8_FLAGS.use_strict.to_value());
     let compilation_cache = Isolate::compilation_cache(isolate);
     // For extensions or REPL mode scripts neither do a compilation cache lookup,
     // nor put the compilation result back into the cache.
@@ -222,9 +221,9 @@ pub unsafe fn get_shared_function_info_for_script_impl(
         let lookup_result = CompilationCache::lookup_script(compilation_cache, source, script_details, language_mode);
         (*compilation_details).in_memory_cache_result = categorize_lookup_result(&raw const lookup_result);
         maybe_script = CompilationCacheScriptLookupResult::script(&raw const lookup_result);
-        maybe_result = MaybeDirectHandle::<SharedFunctionInfo>::from_maybe_handle(
-            CompilationCacheScriptLookupResult::toplevel_sfi(&raw const lookup_result),
-        );
+        maybe_result = MaybeDirectHandle::from_maybe_handle(CompilationCacheScriptLookupResult::toplevel_sfi(
+            &raw const lookup_result,
+        ));
         is_compiled_scope = CompilationCacheScriptLookupResult::is_compiled_scope(&raw const lookup_result);
         if !maybe_result.is_null() {
             ScriptCompileTimerScope::set_hit_isolate_cache(compile_timer);
@@ -234,7 +233,7 @@ pub unsafe fn get_shared_function_info_for_script_impl(
             rt::object!(
                 timer = NestedTimedHistogramScope::construct(
                     Counters::compile_deserialize(Isolate::counters(isolate)),
-                    std::ptr::null_mut::<Isolate>()
+                    ptr::null_mut()
                 )
             );
             rt::object!(
@@ -244,7 +243,7 @@ pub unsafe fn get_shared_function_info_for_script_impl(
                     } else {
                         Counters::compile_deserialize_classic(Isolate::counters(isolate))
                     },
-                    std::ptr::null_mut::<Isolate>()
+                    ptr::null_mut()
                 )
             );
             if !deserialize_task.is_null() {
@@ -252,7 +251,7 @@ pub unsafe fn get_shared_function_info_for_script_impl(
                 maybe_result = BackgroundDeserializeTask::finish(
                     deserialize_task,
                     isolate,
-                    DirectHandle::<String>::from_handle(source),
+                    DirectHandle::from_handle(source),
                     script_details,
                 );
                 // It is possible at this point that there is a Script object for this
@@ -277,7 +276,7 @@ pub unsafe fn get_shared_function_info_for_script_impl(
                 rt::object!(
                     main_thread_timer = NestedTimedHistogramScope::construct(
                         Counters::compile_deserialize_main_thread(Isolate::counters(isolate)),
-                        std::ptr::null_mut::<Isolate>()
+                        ptr::null_mut()
                     )
                 );
                 rt::object!(
@@ -287,15 +286,15 @@ pub unsafe fn get_shared_function_info_for_script_impl(
                         } else {
                             Counters::compile_deserialize_main_thread_classic(Isolate::counters(isolate))
                         },
-                        std::ptr::null_mut::<Isolate>()
+                        ptr::null_mut()
                     )
                 );
                 maybe_result = CodeSerializer::deserialize(
                     isolate,
                     cached_data,
-                    DirectHandle::<String>::from_handle(source),
+                    DirectHandle::from_handle(source),
                     script_details,
-                    MaybeDirectHandle::<Script>::from_maybe_handle(maybe_script),
+                    MaybeDirectHandle::from_maybe_handle(maybe_script),
                 );
             }
             let mut consuming_code_cache_succeeded = false;
@@ -317,7 +316,7 @@ pub unsafe fn get_shared_function_info_for_script_impl(
     }
     if maybe_result.is_null() {
         // No cache entry found compile the script.
-        if V8_FLAGS.stress_background_compile.to_bool()
+        if V8_FLAGS.stress_background_compile.to_value()
             && can_background_compile(script_details, extension, compile_options, natives)
         {
             // If the --stress-background-compile flag is set, do the actual
@@ -335,7 +334,7 @@ pub unsafe fn get_shared_function_info_for_script_impl(
                 language_mode,
                 (*script_details).repl_mode,
                 script_type,
-                V8_FLAGS.lazy.to_bool(),
+                V8_FLAGS.lazy.to_value(),
             );
             UnoptimizedCompileFlags::set_is_eager(
                 &raw mut flags,
@@ -343,12 +342,12 @@ pub unsafe fn get_shared_function_info_for_script_impl(
             );
             UnoptimizedCompileFlags::set_compile_hints_magic_enabled(
                 &raw mut flags,
-                V8_FLAGS.compile_hints_magic.to_bool()
+                V8_FLAGS.compile_hints_magic.to_value()
                     || (compile_options & ScriptCompiler::FOLLOW_COMPILE_HINTS_MAGIC_COMMENT) as i32 != 0,
             );
             UnoptimizedCompileFlags::set_compile_hints_per_function_magic_enabled(
                 &raw mut flags,
-                V8_FLAGS.compile_hints_magic.to_bool()
+                V8_FLAGS.compile_hints_magic.to_value()
                     || (compile_options & ScriptCompiler::FOLLOW_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT) as i32 != 0,
             );
             let mut script = DirectHandle::<Script>::new();
@@ -357,7 +356,7 @@ pub unsafe fn get_shared_function_info_for_script_impl(
             }
             maybe_result = compile_script_on_main_thread(
                 flags,
-                DirectHandle::<String>::from_handle(source),
+                DirectHandle::from_handle(source),
                 script_details,
                 natives,
                 extension,
@@ -380,10 +379,8 @@ pub unsafe fn get_shared_function_info_for_script_impl(
     if (compile_options & ScriptCompiler::PRODUCE_COMPILE_HINTS) as i32 != 0 && maybe_result.to_handle(&raw mut result)
     {
         Script::set_produce_compile_hints(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
-                result.arrow().arrow().arrow(),
-            ))
-            .arrow(),
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(result.arrow().arrow().arrow()))
+                .arrow(),
             true,
         );
     }
@@ -406,9 +403,9 @@ impl Compiler {
             isolate,
             source,
             script_details,
-            std::ptr::null_mut::<Extension>(),
-            std::ptr::null_mut::<AlignedCachedData>(),
-            std::ptr::null_mut::<BackgroundDeserializeTask>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             compile_hint_callback,
             compile_hint_callback_data,
             compile_options,
@@ -428,10 +425,7 @@ impl Compiler {
         function: DirectHandle<JSFunction>,
         is_compiled_scope: *mut shared_function_info::IsCompiledScope,
     ) {
-        let shared = DirectHandle::<SharedFunctionInfo>::with_object(
-            JSFunction::shared(function.arrow().arrow().arrow()),
-            isolate,
-        );
+        let shared = DirectHandle::with_object(JSFunction::shared(function.arrow().arrow().arrow()), isolate);
         // If code is compiled to bytecode, then allocate a
         // feedback and check for optimized code.
         if (*is_compiled_scope).is_compiled() && SharedFunctionInfo::has_bytecode_array(shared.arrow().arrow().arrow())
@@ -444,8 +438,8 @@ impl Compiler {
             || SharedFunctionInfo::is_wrapped(shared.arrow().arrow().arrow())
         {
             // If it's a top-level script, report compilation to the debugger.
-            let script = DirectHandle::<Script>::with_object(
-                cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+            let script = DirectHandle::with_object(
+                cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
                     shared.arrow().arrow().arrow(),
                 )),
                 isolate,
@@ -496,14 +490,5 @@ impl Compiler {
                 Script::trace_script_rundown_sources(script.arrow().arrow().arrow());
             }
         }
-    }
-}
-
-impl ScriptStreamingData {
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::destroy_2::<()>(
-            &raw mut (*this).task,
-        );
-        unique_ptr::<ExternalSourceStreamBase, default_delete<ExternalSourceStreamBase>>::destroy_external_source_stream_base(&raw mut (*this).source_stream);
     }
 }

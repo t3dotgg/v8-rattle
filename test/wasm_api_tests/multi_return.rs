@@ -4,6 +4,7 @@
 //
 // From test/wasm-api-tests/multi-return.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrWasmCapiTestMultiReturnTest, allocator, make_unique, unique_ptr};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -28,29 +29,29 @@ use crate::third_party::wasm_api::wasm::{Extern, Func, FuncType, Trap, Val, ValK
 pub unsafe fn callback(args: *const vec<Val>, results: *mut vec<Val>) -> unique_ptr<Trap, destroyer> {
     {
         rt::temp!(t, Val);
-        Val::copy(t.p(), vec::<Val>::index(args, 3));
+        Val::copy(t.p(), vec::index(args, 3));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index_mut(results, 0), a);
+        Val::assign_move(vec::index_mut(results, 0), a);
     }
     {
         rt::temp!(t, Val);
-        Val::copy(t.p(), vec::<Val>::index(args, 1));
+        Val::copy(t.p(), vec::index(args, 1));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index_mut(results, 1), a);
+        Val::assign_move(vec::index_mut(results, 1), a);
     }
     {
         rt::temp!(t, Val);
-        Val::copy(t.p(), vec::<Val>::index(args, 2));
+        Val::copy(t.p(), vec::index(args, 2));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index_mut(results, 2), a);
+        Val::assign_move(vec::index_mut(results, 2), a);
     }
     {
         rt::temp!(t, Val);
-        Val::copy(t.p(), vec::<Val>::index(args, 0));
+        Val::copy(t.p(), vec::index(args, 0));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index_mut(results, 3), a);
+        Val::assign_move(vec::index_mut(results, 3), a);
     }
-    unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    unique_ptr::from_mutrtcvoid(ptr::null_mut())
 }
 
 #[repr(C)]
@@ -100,7 +101,7 @@ impl WasmCapiTestMultiReturnTest {
             &raw mut sig,
         );
         let mut types = rt::room!(vec<unique_ptr<ValType, destroyer>>);
-        vec::<unique_ptr<ValType, destroyer>>::make_with_args_move(
+        vec::make_with_4_args(
             &raw mut types,
             &mut rt::scoped(ValType::make(ValKind::I32)).0,
             &mut rt::scoped(ValType::make(ValKind::I64)).0,
@@ -129,36 +130,36 @@ impl WasmCapiTestMultiReturnTest {
             rt::temp!(t_2, Val);
             rt::temp!(t_3, Val);
             rt::temp!(t_4, Val);
-            Val::i32_with_x(t.p(), 1);
-            vec::<Val>::make_with_args_move(
+            Val::i32_with_i32(t.p(), 1);
+            vec::make_with_4_args(
                 &raw mut args,
                 t.live(),
                 {
-                    Val::i64_with_x(t_2.p(), 2);
+                    Val::i64_with_isize(t_2.p(), 2);
                     t_2.live()
                 },
                 {
-                    Val::i64_with_x(t_3.p(), 3);
+                    Val::i64_with_isize(t_3.p(), 3);
                     t_3.live()
                 },
                 {
-                    Val::i32_with_x(t_4.p(), 4);
+                    Val::i32_with_i32(t_4.p(), 4);
                     t_4.live()
                 },
             );
         }
         let _args = rt::guard(&raw mut args);
         let mut results = rt::room!(vec<Val>);
-        vec::<Val>::make_uninitialized(&raw mut results, 4);
+        vec::make_uninitialized(&raw mut results, 4);
         let _results = rt::guard(&raw mut results);
         rt::scoped!(unique_ptr<Trap, destroyer>, trap = Func::call(run_func, &raw const args, &raw mut results));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -181,12 +182,12 @@ impl WasmCapiTestMultiReturnTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"4".as_ptr(),
                 c"results[0].i32()".as_ptr(),
                 &4,
-                &Val::i32(vec::<Val>::index_mut(&raw mut results, 0)),
+                &Val::i32(vec::index_mut(&raw mut results, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -208,12 +209,12 @@ impl WasmCapiTestMultiReturnTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"3".as_ptr(),
                 c"results[1].i64()".as_ptr(),
                 &3,
-                &Val::i64(vec::<Val>::index_mut(&raw mut results, 1)),
+                &Val::i64(vec::index_mut(&raw mut results, 1)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -235,12 +236,12 @@ impl WasmCapiTestMultiReturnTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"results[2].i64()".as_ptr(),
                 &2,
-                &Val::i64(vec::<Val>::index_mut(&raw mut results, 2)),
+                &Val::i64(vec::index_mut(&raw mut results, 2)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -262,12 +263,12 @@ impl WasmCapiTestMultiReturnTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"results[3].i32()".as_ptr(),
                 &1,
-                &Val::i32(vec::<Val>::index_mut(&raw mut results, 3)),
+                &Val::i32(vec::index_mut(&raw mut results, 3)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -295,12 +296,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MultiReturn".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/wasm-api-tests/multi-return.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -318,10 +319,7 @@ pub unsafe fn start_test_info() {
                 26,
             ),
             UniquePtrWasmCapiTestMultiReturnTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmCapiTestMultiReturnTest>,
-                    UniquePtrWasmCapiTestMultiReturnTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmCapiTestMultiReturnTest>(
                     TestFactoryImpl::<WasmCapiTestMultiReturnTest>::new_wasm_capi_test_multi_return_test(),
                 ))
                 .0,
@@ -355,7 +353,7 @@ pub struct WasmCapiTestMultiReturnTestVtable {
 pub static WASM_CAPI_TEST_MULTI_RETURN_TEST_VTABLE: rt::Const<(rt::VTable<WasmCapiTestMultiReturnTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmCapiTestMultiReturnTestVtable {
             destroy: WasmCapiTestMultiReturnTest::destroy,
             delete: |p0| unsafe {

@@ -4,8 +4,12 @@
 //
 // From src/codegen/register-base.h
 
+use std::marker::PhantomData;
 use crate::lib::ostream::{ostream, print_str};
-use crate::src::codegen::x64::register_x64::Register;
+use crate::src::codegen::x64::register_x64::{
+    Register, XMMRegister, YMMRegister, register_name, register_name_xmm_register, register_name_ymm_register,
+};
+use crate::src::maglev::maglev_graph_printer::OpShl;
 
 /// Base type for CPU Registers.
 ///
@@ -23,7 +27,7 @@ use crate::src::codegen::x64::register_x64::Register;
 #[derive(Clone, Copy)]
 pub struct RegisterBase<SubType> {
     pub reg_code: i8,
-    pub _of: std::marker::PhantomData<SubType>,
+    pub _of: PhantomData<SubType>,
 }
 
 pub const CODE_NO_REG: i8 = -1;
@@ -60,7 +64,7 @@ impl<SubType: Copy> RegisterBase<SubType> {
     pub unsafe fn ne(self, other: Self) -> bool { self.reg_code != other.reg_code }
 
     #[inline]
-    pub unsafe fn new(code: i32) -> Self { Self { reg_code: code as i8, _of: std::marker::PhantomData } }
+    pub unsafe fn new(code: i32) -> Self { Self { reg_code: code as i8, _of: PhantomData } }
 }
 
 impl RegisterBase<Register> {
@@ -74,13 +78,17 @@ pub trait New: Sized {
 }
 
 #[inline]
-pub unsafe fn print_register<RegType: Copy>(os: *mut ostream, reg: RegType) -> *mut ostream
-where
-    RegType: RegisterName,
-{
-    print_str(os, <RegType as RegisterName>::register_name(reg))
+pub unsafe fn print_register(os: *mut ostream, reg: Register) -> *mut ostream { print_str(os, register_name(reg)) }
+
+#[inline]
+pub unsafe fn print_xmm_register(os: *mut ostream, reg: XMMRegister) -> *mut ostream {
+    print_str(os, register_name_xmm_register(reg))
 }
 
-pub trait RegisterName: Sized {
-    unsafe fn register_name(reg: Self) -> *const i8;
+#[inline]
+pub unsafe fn print_ymm_register(os: *mut ostream, reg: YMMRegister) -> *mut ostream {
+    print_str(os, register_name_ymm_register(reg))
 }
+
+rt::forward!(*mut ostream as OpShl<Register>: op_shl(os: Self, reg: Register) -> Self = print_register);
+rt::forward!(*mut ostream as OpShl<XMMRegister>: op_shl(os: Self, reg: XMMRegister) -> Self = print_xmm_register);

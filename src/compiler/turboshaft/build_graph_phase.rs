@@ -34,6 +34,7 @@ impl BuildGraphPhase {
         schedule: *mut Schedule,
         linkage: *mut Linkage,
     ) -> optional<BailoutReason> {
+        rt::dcheck!(!schedule.is_null());
         rt::object!(scope = UnparkedScopeIfNeeded::construct(PipelineData::broker(data), true));
         let bailout = build_graph(data, schedule, temp_zone, linkage);
         if bailout.to_bool() {

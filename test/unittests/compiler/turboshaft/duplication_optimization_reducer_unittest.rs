@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc
 
+use std::ptr;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::array::array;
 use crate::lib::memory::{
@@ -31,7 +32,7 @@ use crate::src::compiler::turboshaft::assembler::{
 };
 use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer;
 use crate::src::compiler::turboshaft::graph::{Graph, OperationIterator};
-use crate::src::compiler::turboshaft::index::{BlockIndex, ConstOrV, V, Word32};
+use crate::src::compiler::turboshaft::index::{ConstOrV, V, Word32};
 use crate::src::compiler::turboshaft::operations::{
     BranchOp, ComparisonOp, ComparisonOpKind, Opcode, Operation, OperationT, ParameterOp, SelectOp,
 };
@@ -40,10 +41,10 @@ use crate::test_::unittests::compiler::turboshaft::reducer_test::{Call_2, Reduce
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
     AssemblerDuplicationOptimizationReducer, AssemblerVariableReducer,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_block_index;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_duplication_optimization_reducer_test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_ptr_mutrtcvoid,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_3,
+    cmp_helper_ne_ptr_mutrtcvoid,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -89,7 +90,7 @@ pub static DUPLICATION_OPTIMIZATION_REDUCER_TEST_VTABLE: rt::Const<(
     rt::VTable<DuplicationOptimizationReducerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DuplicationOptimizationReducerTestVtable {
         destroy: DuplicationOptimizationReducerTest::destroy,
         delete: |p0| unsafe {
@@ -105,10 +106,10 @@ pub static DUPLICATION_OPTIMIZATION_REDUCER_TEST_VTABLE: rt::Const<(
 
 /// Returns the branch on the comparison (the other branch is on a parameter).
 pub unsafe fn get_branch_on_comparison(test: *mut TestInstance) -> *const BranchOp {
-    let mut result: *const BranchOp = std::ptr::null::<BranchOp>();
+    let mut result: *const BranchOp = ptr::null();
     let range = Graph::all_operations_mut(TestInstance::graph(test));
-    let mut begin = iterator_range::<OperationIterator<*mut Graph>>::begin_2(&raw const range);
-    let end = iterator_range::<OperationIterator<*mut Graph>>::end_2(&raw const range);
+    let mut begin = iterator_range::begin_2(&raw const range);
+    let end = iterator_range::end_2(&raw const range);
     while begin.ne(end) {
         'next: {
             let op = OperationIterator::<*mut Graph>::deref(&raw mut begin) as *const Operation;
@@ -135,8 +136,8 @@ pub unsafe fn get_branch_on_comparison(test: *mut TestInstance) -> *const Branch
 pub unsafe fn count_unused_comparisons(test: *mut TestInstance) -> usize {
     let mut count: usize = 0;
     let range = Graph::all_operations_mut(TestInstance::graph(test));
-    let mut begin = iterator_range::<OperationIterator<*mut Graph>>::begin_2(&raw const range);
-    let end = iterator_range::<OperationIterator<*mut Graph>>::end_2(&raw const range);
+    let mut begin = iterator_range::begin_2(&raw const range);
+    let end = iterator_range::end_2(&raw const range);
     while begin.ne(end) {
         let op = OperationIterator::<*mut Graph>::deref(&raw mut begin) as *const Operation;
         if Operation::is::<{ OperationT::<ComparisonOp>::OPCODE as u8 }>(op) && (*op).saturated_use_count.is(0) {
@@ -172,8 +173,8 @@ impl DuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTest {
         TestInstance::run::<
             AssemblerDuplicationOptimizationReducer,
             DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>>,
-            (),
-            (),
+            _,
+            _,
         >(test);
         let branch = get_branch_on_comparison(test);
         let graph = TestInstance::graph(test) as *const Graph;
@@ -183,12 +184,12 @@ impl DuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTest {
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_mutrtcvoid::<ComparisonOp>(
+            cmp_helper_ne_ptr_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"condition".as_ptr(),
                 c"nullptr".as_ptr(),
                 &raw const condition,
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -212,7 +213,7 @@ impl DuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<ComparisonOpKind, ComparisonOpKind>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"ComparisonOp::Kind::kEqual".as_ptr(),
                 c"condition->kind".as_ptr(),
@@ -240,7 +241,7 @@ impl DuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<BlockIndex, BlockIndex>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"graph.BlockOf(branch.condition())".as_ptr(),
                 c"graph.BlockOf(graph.Index(branch))".as_ptr(),
@@ -269,7 +270,7 @@ impl DuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTest {
         // The original comparison is still in the graph, but unused.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2u".as_ptr(),
                 c"test.CountOp(Opcode::kComparison)".as_ptr(),
@@ -297,7 +298,7 @@ impl DuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"CountUnusedComparisons(test)".as_ptr(),
@@ -330,7 +331,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SinkComparisonIntoBranchBlock".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 53)).0, get_type_id_duplication_optimization_reducer_test(), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 53), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 53), UniquePtrDuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTest>, UniquePtrDuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTest>(TestFactoryImpl::<DuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTest>::new_duplication_optimization_reducer_test_sink_comparison_into_branch_block_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SinkComparisonIntoBranchBlock".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 53)).0, get_type_id_duplication_optimization_reducer_test(), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 53), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 53), UniquePtrDuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTest>(TestFactoryImpl::<DuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTest>::new_duplication_optimization_reducer_test_sink_comparison_into_branch_block_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -346,7 +347,7 @@ impl DuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTestTestBody
         let a = TestInstance::get_parameter::<Word32>(asm, 0);
         let b = TestInstance::get_parameter::<Word32>(asm, 1);
         let c = TestInstance::get_parameter::<Word32>(asm, 2);
-        let comparison = AssemblerOpInterfaceVariableReducer::word32_equal(
+        let comparison = AssemblerOpInterfaceVariableReducer::word32_equal_assembler_op_interface(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(a),
             ConstOrV::<Word32, u32>::from_v(b),
@@ -355,95 +356,70 @@ impl DuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTestTestBody
         // another block.
         {
             let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConditionWithHint::new(c, BranchHint::None),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                         rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        ConditionWithHint::new(c, BranchHint::None),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            2,
-                        )
-                        .base,
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+                        2,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
             }
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            );
         }
         {
             let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConditionWithHint::new(comparison, BranchHint::None),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                         rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        ConditionWithHint::new(comparison, BranchHint::None),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            1,
-                        )
-                        .base,
-                    );
-                } else if iteration == 1 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_else(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            0,
-                        )
-                        .base,
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+                        1,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
             }
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_else(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
+                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                        0,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
+            }
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            );
         }
     }
 }
@@ -481,7 +457,7 @@ pub static DUPLICATION_OPTIMIZATION_REDUCER_TEST_SINK_COMPARISON_INTO_BRANCH_BLO
     rt::VTable<DuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTestVtable {
         destroy: DuplicationOptimizationReducerTestSinkComparisonIntoBranchBlockTest::destroy,
         delete: |p0| unsafe {
@@ -519,26 +495,26 @@ impl DuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTest {
         TestInstance::run::<
             AssemblerDuplicationOptimizationReducer,
             DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>>,
-            (),
-            (),
+            _,
+            _,
         >(test);
         let graph = TestInstance::graph(test) as *const Graph;
-        let mut select: *const SelectOp = std::ptr::null::<SelectOp>();
+        let mut select: *const SelectOp = ptr::null();
         let range = Graph::all_operations(graph);
-        let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range);
-        let end = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
             let s = Operation::try_cast::<SelectOp, { OperationT::<SelectOp>::OPCODE as u8 }>(op);
             if !s.is_null() {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare_ptr_mutrtcvoid_2::<SelectOp>(
+                    EqHelper::compare_ptr_mutrtcvoid_2(
                         &raw mut gtest_ar,
                         c"select".as_ptr(),
                         c"nullptr".as_ptr(),
                         &raw const select,
-                        &std::ptr::null_mut::<rt::c_void>(),
+                        &ptr::null_mut::<rt::c_void>(),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -559,12 +535,12 @@ impl DuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_mutrtcvoid::<SelectOp>(
+            cmp_helper_ne_ptr_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"select".as_ptr(),
                 c"nullptr".as_ptr(),
                 &raw const select,
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -590,7 +566,7 @@ impl DuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Operation::is::<
+                    assertion_result: AssertionResult::from_bool_2(Operation::is::<
                         { OperationT::<ComparisonOp>::OPCODE as u8 },
                     >(Graph::get(
                         graph,
@@ -613,7 +589,7 @@ impl DuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTest {
                             c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc",
                         ),
                         110,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -631,7 +607,7 @@ impl DuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<BlockIndex, BlockIndex>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"graph.BlockOf(select->cond())".as_ptr(),
                 c"graph.BlockOf(graph.Index(*select))".as_ptr(),
@@ -659,7 +635,7 @@ impl DuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"CountUnusedComparisons(test)".as_ptr(),
@@ -694,7 +670,7 @@ pub static DUPLICATION_OPTIMIZATION_REDUCER_TEST_SINK_COMPARISON_INTO_SELECT_BLO
 
 pub unsafe fn start_duplication_optimization_reducer_test_sink_comparison_into_select_block_test_test_info() {
     *DUPLICATION_OPTIMIZATION_REDUCER_TEST_SINK_COMPARISON_INTO_SELECT_BLOCK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SinkComparisonIntoSelectBlock".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 87)).0, get_type_id_duplication_optimization_reducer_test(), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 87), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 87), UniquePtrDuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTest>, UniquePtrDuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTest>(TestFactoryImpl::<DuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTest>::new_duplication_optimization_reducer_test_sink_comparison_into_select_block_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SinkComparisonIntoSelectBlock".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 87)).0, get_type_id_duplication_optimization_reducer_test(), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 87), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 87), UniquePtrDuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTest>(TestFactoryImpl::<DuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTest>::new_duplication_optimization_reducer_test_sink_comparison_into_select_block_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -710,48 +686,35 @@ impl DuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTestTestBody
         let a = TestInstance::get_parameter::<Word32>(asm, 0);
         let b = TestInstance::get_parameter::<Word32>(asm, 1);
         let c = TestInstance::get_parameter::<Word32>(asm, 2);
-        let comparison = AssemblerOpInterfaceVariableReducer::word32_equal(
+        let comparison = AssemblerOpInterfaceVariableReducer::word32_equal_assembler_op_interface(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(a),
             ConstOrV::<Word32, u32>::from_v(b),
         );
         {
             let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConditionWithHint::new(c, BranchHint::None),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                         rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        ConditionWithHint::new(c, BranchHint::None),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            2,
-                        )
-                        .base,
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+                        2,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
             }
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            );
         }
         AssemblerOpInterfaceVariableReducer::return_(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
@@ -798,7 +761,7 @@ pub static DUPLICATION_OPTIMIZATION_REDUCER_TEST_SINK_COMPARISON_INTO_SELECT_BLO
     rt::VTable<DuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTestVtable {
         destroy: DuplicationOptimizationReducerTestSinkComparisonIntoSelectBlockTest::destroy,
         delete: |p0| unsafe {
@@ -837,12 +800,12 @@ impl DuplicationOptimizationReducerTestKeepComparisonInBranchBlockTest {
         TestInstance::run::<
             AssemblerDuplicationOptimizationReducer,
             DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>>,
-            (),
-            (),
+            _,
+            _,
         >(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"test.CountOp(Opcode::kComparison)".as_ptr(),
@@ -872,7 +835,7 @@ impl DuplicationOptimizationReducerTestKeepComparisonInBranchBlockTest {
         let graph = TestInstance::graph(test) as *const Graph;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<BlockIndex, BlockIndex>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"graph.BlockOf(branch.condition())".as_ptr(),
                 c"graph.BlockOf(graph.Index(branch))".as_ptr(),
@@ -907,7 +870,7 @@ pub static DUPLICATION_OPTIMIZATION_REDUCER_TEST_KEEP_COMPARISON_IN_BRANCH_BLOCK
 
 pub unsafe fn start_duplication_optimization_reducer_test_keep_comparison_in_branch_block_test_test_info() {
     *DUPLICATION_OPTIMIZATION_REDUCER_TEST_KEEP_COMPARISON_IN_BRANCH_BLOCK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"KeepComparisonInBranchBlock".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 117)).0, get_type_id_duplication_optimization_reducer_test(), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 117), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 117), UniquePtrDuplicationOptimizationReducerTestKeepComparisonInBranchBlockTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DuplicationOptimizationReducerTestKeepComparisonInBranchBlockTest>, UniquePtrDuplicationOptimizationReducerTestKeepComparisonInBranchBlockTest>(TestFactoryImpl::<DuplicationOptimizationReducerTestKeepComparisonInBranchBlockTest>::new_duplication_optimization_reducer_test_keep_comparison_in_branch_block_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"KeepComparisonInBranchBlock".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 117)).0, get_type_id_duplication_optimization_reducer_test(), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 117), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 117), UniquePtrDuplicationOptimizationReducerTestKeepComparisonInBranchBlockTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDuplicationOptimizationReducerTestKeepComparisonInBranchBlockTest>(TestFactoryImpl::<DuplicationOptimizationReducerTestKeepComparisonInBranchBlockTest>::new_duplication_optimization_reducer_test_keep_comparison_in_branch_block_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -925,102 +888,77 @@ impl DuplicationOptimizationReducerTestKeepComparisonInBranchBlockTestTestBodyCl
         let c = TestInstance::get_parameter::<Word32>(asm, 2);
         {
             let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConditionWithHint::new(c, BranchHint::None),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                         rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        ConditionWithHint::new(c, BranchHint::None),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            2,
-                        )
-                        .base,
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+                        2,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
             }
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            );
         }
         {
             let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConditionWithHint::new(
+                    AssemblerOpInterfaceVariableReducer::word32_equal_assembler_op_interface(
                         rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                        ConstOrV::<Word32, u32>::from_v(a),
+                        ConstOrV::<Word32, u32>::from_v(b),
+                    ),
+                    BranchHint::None,
+                ),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                         rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        ConditionWithHint::new(
-                            AssemblerOpInterfaceVariableReducer::word32_equal(
-                                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                ConstOrV::<Word32, u32>::from_v(a),
-                                ConstOrV::<Word32, u32>::from_v(b),
-                            ),
-                            BranchHint::None,
-                        ),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            1,
-                        )
-                        .base,
-                    );
-                } else if iteration == 1 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_else(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            0,
-                        )
-                        .base,
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+                        1,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
             }
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_else(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
+                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                        0,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
+            }
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            );
         }
     }
 }
@@ -1058,7 +996,7 @@ pub static DUPLICATION_OPTIMIZATION_REDUCER_TEST_KEEP_COMPARISON_IN_BRANCH_BLOCK
     rt::VTable<DuplicationOptimizationReducerTestKeepComparisonInBranchBlockTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DuplicationOptimizationReducerTestKeepComparisonInBranchBlockTestVtable {
         destroy: DuplicationOptimizationReducerTestKeepComparisonInBranchBlockTest::destroy,
         delete: |p0| unsafe {
@@ -1098,12 +1036,12 @@ impl DuplicationOptimizationReducerTestKeepComparisonNotInPredecessorTest {
         TestInstance::run::<
             AssemblerDuplicationOptimizationReducer,
             DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>>,
-            (),
-            (),
+            _,
+            _,
         >(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"test.CountOp(Opcode::kComparison)".as_ptr(),
@@ -1133,7 +1071,7 @@ impl DuplicationOptimizationReducerTestKeepComparisonNotInPredecessorTest {
         let graph = TestInstance::graph(test) as *const Graph;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_block_index(
+            cmp_helper_ne_3(
                 &raw mut gtest_ar,
                 c"graph.BlockOf(branch.condition())".as_ptr(),
                 c"graph.BlockOf(graph.Index(branch))".as_ptr(),
@@ -1168,7 +1106,7 @@ pub static DUPLICATION_OPTIMIZATION_REDUCER_TEST_KEEP_COMPARISON_NOT_IN_PREDECES
 
 pub unsafe fn start_duplication_optimization_reducer_test_keep_comparison_not_in_predecessor_test_test_info() {
     *DUPLICATION_OPTIMIZATION_REDUCER_TEST_KEEP_COMPARISON_NOT_IN_PREDECESSOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"KeepComparisonNotInPredecessor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 144)).0, get_type_id_duplication_optimization_reducer_test(), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 144), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 144), UniquePtrDuplicationOptimizationReducerTestKeepComparisonNotInPredecessorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DuplicationOptimizationReducerTestKeepComparisonNotInPredecessorTest>, UniquePtrDuplicationOptimizationReducerTestKeepComparisonNotInPredecessorTest>(TestFactoryImpl::<DuplicationOptimizationReducerTestKeepComparisonNotInPredecessorTest>::new_duplication_optimization_reducer_test_keep_comparison_not_in_predecessor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"KeepComparisonNotInPredecessor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 144)).0, get_type_id_duplication_optimization_reducer_test(), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 144), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 144), UniquePtrDuplicationOptimizationReducerTestKeepComparisonNotInPredecessorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDuplicationOptimizationReducerTestKeepComparisonNotInPredecessorTest>(TestFactoryImpl::<DuplicationOptimizationReducerTestKeepComparisonNotInPredecessorTest>::new_duplication_optimization_reducer_test_keep_comparison_not_in_predecessor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1185,140 +1123,102 @@ impl DuplicationOptimizationReducerTestKeepComparisonNotInPredecessorTestTestBod
         let b = TestInstance::get_parameter::<Word32>(asm, 1);
         let c = TestInstance::get_parameter::<Word32>(asm, 2);
         let d = TestInstance::get_parameter::<Word32>(asm, 3);
-        let comparison = AssemblerOpInterfaceVariableReducer::word32_equal(
+        let comparison = AssemblerOpInterfaceVariableReducer::word32_equal_assembler_op_interface(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(a),
             ConstOrV::<Word32, u32>::from_v(b),
         );
         {
             let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConditionWithHint::new(c, BranchHint::None),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                         rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        ConditionWithHint::new(c, BranchHint::None),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            2,
-                        )
-                        .base,
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+                        2,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
             }
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            );
         }
         {
             let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConditionWithHint::new(d, BranchHint::None),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                         rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        ConditionWithHint::new(d, BranchHint::None),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            3,
-                        )
-                        .base,
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+                        3,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
             }
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            );
         }
         {
             let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConditionWithHint::new(comparison, BranchHint::None),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                         rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        ConditionWithHint::new(comparison, BranchHint::None),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            1,
-                        )
-                        .base,
-                    );
-                } else if iteration == 1 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_else(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            0,
-                        )
-                        .base,
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+                        1,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
             }
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_else(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
+                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                        0,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
+            }
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            );
         }
     }
 }
@@ -1357,7 +1257,7 @@ pub static DUPLICATION_OPTIMIZATION_REDUCER_TEST_KEEP_COMPARISON_NOT_IN_PREDECES
     rt::VTable<DuplicationOptimizationReducerTestKeepComparisonNotInPredecessorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DuplicationOptimizationReducerTestKeepComparisonNotInPredecessorTestVtable {
         destroy: DuplicationOptimizationReducerTestKeepComparisonNotInPredecessorTest::destroy,
         delete: |p0| unsafe {
@@ -1396,14 +1296,14 @@ impl DuplicationOptimizationReducerTestSinkComparisonWithSharedInputTest {
         TestInstance::run::<
             AssemblerDuplicationOptimizationReducer,
             DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>>,
-            (),
-            (),
+            _,
+            _,
         >(test);
         let branch = get_branch_on_comparison(test);
         let graph = TestInstance::graph(test) as *const Graph;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<BlockIndex, BlockIndex>(
+            EqHelper::compare_2(
                 &raw mut gtest_ar,
                 c"graph.BlockOf(branch.condition())".as_ptr(),
                 c"graph.BlockOf(graph.Index(branch))".as_ptr(),
@@ -1431,7 +1331,7 @@ impl DuplicationOptimizationReducerTestSinkComparisonWithSharedInputTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"CountUnusedComparisons(test)".as_ptr(),
@@ -1466,7 +1366,7 @@ pub static DUPLICATION_OPTIMIZATION_REDUCER_TEST_SINK_COMPARISON_WITH_SHARED_INP
 
 pub unsafe fn start_duplication_optimization_reducer_test_sink_comparison_with_shared_input_test_test_info() {
     *DUPLICATION_OPTIMIZATION_REDUCER_TEST_SINK_COMPARISON_WITH_SHARED_INPUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SinkComparisonWithSharedInput".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 175)).0, get_type_id_duplication_optimization_reducer_test(), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 175), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 175), UniquePtrDuplicationOptimizationReducerTestSinkComparisonWithSharedInputTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DuplicationOptimizationReducerTestSinkComparisonWithSharedInputTest>, UniquePtrDuplicationOptimizationReducerTestSinkComparisonWithSharedInputTest>(TestFactoryImpl::<DuplicationOptimizationReducerTestSinkComparisonWithSharedInputTest>::new_duplication_optimization_reducer_test_sink_comparison_with_shared_input_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SinkComparisonWithSharedInput".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 175)).0, get_type_id_duplication_optimization_reducer_test(), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 175), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 175), UniquePtrDuplicationOptimizationReducerTestSinkComparisonWithSharedInputTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDuplicationOptimizationReducerTestSinkComparisonWithSharedInputTest>(TestFactoryImpl::<DuplicationOptimizationReducerTestSinkComparisonWithSharedInputTest>::new_duplication_optimization_reducer_test_sink_comparison_with_shared_input_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1483,136 +1383,98 @@ impl DuplicationOptimizationReducerTestSinkComparisonWithSharedInputTestTestBody
         let b = TestInstance::get_parameter::<Word32>(asm, 1);
         let c = TestInstance::get_parameter::<Word32>(asm, 2);
         let d = TestInstance::get_parameter::<Word32>(asm, 3);
-        let comparison = AssemblerOpInterfaceVariableReducer::word32_equal(
+        let comparison = AssemblerOpInterfaceVariableReducer::word32_equal_assembler_op_interface(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(a),
             ConstOrV::<Word32, u32>::from_v(b),
         );
         {
             let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConditionWithHint::new(c, BranchHint::None),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                         rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        ConditionWithHint::new(c, BranchHint::None),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            2,
-                        )
-                        .base,
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+                        2,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
             }
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            );
         }
         {
             let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConditionWithHint::new(d, BranchHint::None),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                         rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        ConditionWithHint::new(d, BranchHint::None),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            3,
-                        )
-                        .base,
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+                        3,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
             }
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            );
         }
         {
             let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        ConditionWithHint::new(comparison, BranchHint::None),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        a.base,
-                    );
-                } else if iteration == 1 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_else(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            0,
-                        )
-                        .base,
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConditionWithHint::new(comparison, BranchHint::None),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    a.base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
             }
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_else(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
+                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                        0,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
+            }
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            );
         }
     }
 }
@@ -1650,7 +1512,7 @@ pub static DUPLICATION_OPTIMIZATION_REDUCER_TEST_SINK_COMPARISON_WITH_SHARED_INP
     rt::VTable<DuplicationOptimizationReducerTestSinkComparisonWithSharedInputTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DuplicationOptimizationReducerTestSinkComparisonWithSharedInputTestVtable {
         destroy: DuplicationOptimizationReducerTestSinkComparisonWithSharedInputTest::destroy,
         delete: |p0| unsafe {
@@ -1690,12 +1552,12 @@ impl DuplicationOptimizationReducerTestKeepComparisonOutOfLoopHeaderTest {
         TestInstance::run::<
             AssemblerDuplicationOptimizationReducer,
             DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>>,
-            (),
-            (),
+            _,
+            _,
         >(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"test.CountOp(Opcode::kComparison)".as_ptr(),
@@ -1730,7 +1592,7 @@ pub static DUPLICATION_OPTIMIZATION_REDUCER_TEST_KEEP_COMPARISON_OUT_OF_LOOP_HEA
 
 pub unsafe fn start_duplication_optimization_reducer_test_keep_comparison_out_of_loop_header_test_test_info() {
     *DUPLICATION_OPTIMIZATION_REDUCER_TEST_KEEP_COMPARISON_OUT_OF_LOOP_HEADER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"KeepComparisonOutOfLoopHeader".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 207)).0, get_type_id_duplication_optimization_reducer_test(), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 207), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 207), UniquePtrDuplicationOptimizationReducerTestKeepComparisonOutOfLoopHeaderTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DuplicationOptimizationReducerTestKeepComparisonOutOfLoopHeaderTest>, UniquePtrDuplicationOptimizationReducerTestKeepComparisonOutOfLoopHeaderTest>(TestFactoryImpl::<DuplicationOptimizationReducerTestKeepComparisonOutOfLoopHeaderTest>::new_duplication_optimization_reducer_test_keep_comparison_out_of_loop_header_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"KeepComparisonOutOfLoopHeader".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 207)).0, get_type_id_duplication_optimization_reducer_test(), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 207), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 207), UniquePtrDuplicationOptimizationReducerTestKeepComparisonOutOfLoopHeaderTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDuplicationOptimizationReducerTestKeepComparisonOutOfLoopHeaderTest>(TestFactoryImpl::<DuplicationOptimizationReducerTestKeepComparisonOutOfLoopHeaderTest>::new_duplication_optimization_reducer_test_keep_comparison_out_of_loop_header_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1746,7 +1608,7 @@ impl DuplicationOptimizationReducerTestKeepComparisonOutOfLoopHeaderTestTestBody
         let a = TestInstance::get_parameter::<Word32>(asm, 0);
         let b = TestInstance::get_parameter::<Word32>(asm, 1);
         let c = TestInstance::get_parameter::<Word32>(asm, 2);
-        let comparison = AssemblerOpInterfaceVariableReducer::word32_equal(
+        let comparison = AssemblerOpInterfaceVariableReducer::word32_equal_assembler_op_interface(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(a),
             ConstOrV::<Word32, u32>::from_v(b),
@@ -1759,23 +1621,21 @@ impl DuplicationOptimizationReducerTestKeepComparisonOutOfLoopHeaderTestTestBody
             )
         );
         AssemblerOpInterfaceVariableReducer::control_flow_helper_goto_loop_label_ref::<
-            LabelBase<true, Word32>,
-            LabelBaseBlockData<true, Word32>,
-            optional_2<TupleV<V<Word32>>, OptionalMoveBaseWord32Tuple>,
+            _,
+            _,
+            _,
             *const TupleConstOrV<ConstOrV<Word32, u32>>,
             TupleV<V<Word32>>,
             TupleConstOrV<ConstOrV<Word32, u32>>,
             (),
-            (),
-            (),
-            (),
+            List1_3,
             List1_3,
         >(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             loop_,
             &TupleConstOrV::<ConstOrV<Word32, u32>>::new(c),
         );
-        let (mut run_loop_215, mut iteration) = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_loop::<
+        let (run_loop_215, iteration) = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_loop::<
             LabelBase<true, Word32>,
             LabelBaseBlockData<true, Word32>,
             optional_2<TupleV<V<Word32>>, OptionalMoveBaseWord32Tuple>,
@@ -1791,68 +1651,53 @@ impl DuplicationOptimizationReducerTestKeepComparisonOutOfLoopHeaderTestTestBody
             SourceLocation::current_if_debug(),
         )
         .parts();
-        while run_loop_215 {
+        if run_loop_215 {
             {
                 let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-                let mut iteration: i32 = 0;
-                let mut bound = false as i32;
-                while iteration < 3 {
-                    if iteration == 2 {
-                        AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            &raw mut state,
-                        );
-                    } else if iteration == 0 && {
-                        bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            ConditionWithHint::new(comparison, BranchHint::None),
-                            &raw mut state,
-                        ) as i32;
-                        bound
-                    } != 0
-                    {
-                        AssemblerOpInterfaceVariableReducer::return_(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            a.base,
-                        );
-                    }
-                    if bound != 0 {
-                        AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            &raw mut state,
-                        );
-                    }
-                    bound = false as i32;
-                    iteration += 1;
+                if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    ConditionWithHint::new(comparison, BranchHint::None),
+                    &raw mut state,
+                ) {
+                    AssemblerOpInterfaceVariableReducer::return_(
+                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                        a.base,
+                    );
+                    AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                        &raw mut state,
+                    );
                 }
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
             }
             AssemblerOpInterfaceVariableReducer::control_flow_helper_goto_loop_label_ref::<
-                LabelBase<true, Word32>,
-                LabelBaseBlockData<true, Word32>,
-                optional_2<TupleV<V<Word32>>, OptionalMoveBaseWord32Tuple>,
+                _,
+                _,
+                _,
                 *const TupleConstOrV<ConstOrV<Word32, u32>>,
                 TupleV<V<Word32>>,
                 TupleConstOrV<ConstOrV<Word32, u32>>,
                 (),
-                (),
-                (),
-                (),
+                List1_3,
                 List1_3,
             >(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 loop_,
-                &TupleConstOrV::<ConstOrV<Word32, u32>>::new(AssemblerOpInterfaceVariableReducer::word32_add(
-                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                    ConstOrV::<Word32, u32>::from_v(iteration),
-                    ConstOrV::<Word32, u32>::new(1),
-                )),
+                &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
+                    AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
+                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                        ConstOrV::<Word32, u32>::from_v(iteration),
+                        ConstOrV::<Word32, u32>::new(1),
+                    ),
+                ),
             );
-            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_loop::<
-                LabelBase<true, Word32>,
-                LabelBaseBlockData<true, Word32>,
-                optional_2<TupleV<V<Word32>>, OptionalMoveBaseWord32Tuple>,
-            >(rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), loop_);
-            run_loop_215 = false;
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_loop::<_, _, _, List1_3>(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                loop_,
+            );
         }
     }
 }
@@ -1891,7 +1736,7 @@ pub static DUPLICATION_OPTIMIZATION_REDUCER_TEST_KEEP_COMPARISON_OUT_OF_LOOP_HEA
     rt::VTable<DuplicationOptimizationReducerTestKeepComparisonOutOfLoopHeaderTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DuplicationOptimizationReducerTestKeepComparisonOutOfLoopHeaderTestVtable {
         destroy: DuplicationOptimizationReducerTestKeepComparisonOutOfLoopHeaderTest::destroy,
         delete: |p0| unsafe {
@@ -1931,12 +1776,12 @@ impl DuplicationOptimizationReducerTestKeepComparisonWithEarlierUseTest {
         TestInstance::run::<
             AssemblerDuplicationOptimizationReducer,
             DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>>,
-            (),
-            (),
+            _,
+            _,
         >(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"test.CountOp(Opcode::kComparison)".as_ptr(),
@@ -1964,7 +1809,7 @@ impl DuplicationOptimizationReducerTestKeepComparisonWithEarlierUseTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"CountUnusedComparisons(test)".as_ptr(),
@@ -1999,7 +1844,7 @@ pub static DUPLICATION_OPTIMIZATION_REDUCER_TEST_KEEP_COMPARISON_WITH_EARLIER_US
 
 pub unsafe fn start_duplication_optimization_reducer_test_keep_comparison_with_earlier_use_test_test_info() {
     *DUPLICATION_OPTIMIZATION_REDUCER_TEST_KEEP_COMPARISON_WITH_EARLIER_USE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"KeepComparisonWithEarlierUse".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 231)).0, get_type_id_duplication_optimization_reducer_test(), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 231), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 231), UniquePtrDuplicationOptimizationReducerTestKeepComparisonWithEarlierUseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DuplicationOptimizationReducerTestKeepComparisonWithEarlierUseTest>, UniquePtrDuplicationOptimizationReducerTestKeepComparisonWithEarlierUseTest>(TestFactoryImpl::<DuplicationOptimizationReducerTestKeepComparisonWithEarlierUseTest>::new_duplication_optimization_reducer_test_keep_comparison_with_earlier_use_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"KeepComparisonWithEarlierUse".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 231)).0, get_type_id_duplication_optimization_reducer_test(), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 231), SuiteApiResolver::<DuplicationOptimizationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc".as_ptr(), 231), UniquePtrDuplicationOptimizationReducerTestKeepComparisonWithEarlierUseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDuplicationOptimizationReducerTestKeepComparisonWithEarlierUseTest>(TestFactoryImpl::<DuplicationOptimizationReducerTestKeepComparisonWithEarlierUseTest>::new_duplication_optimization_reducer_test_keep_comparison_with_earlier_use_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2014,102 +1859,77 @@ impl DuplicationOptimizationReducerTestKeepComparisonWithEarlierUseTestTestBodyC
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let a = TestInstance::get_parameter::<Word32>(asm, 0);
         let b = TestInstance::get_parameter::<Word32>(asm, 1);
-        let comparison = AssemblerOpInterfaceVariableReducer::word32_equal(
+        let comparison = AssemblerOpInterfaceVariableReducer::word32_equal_assembler_op_interface(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(a),
             ConstOrV::<Word32, u32>::from_v(b),
         );
         {
             let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConditionWithHint::new(comparison, BranchHint::None),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                         rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        ConditionWithHint::new(comparison, BranchHint::None),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            2,
-                        )
-                        .base,
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+                        2,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
             }
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            );
         }
         {
             let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConditionWithHint::new(comparison, BranchHint::None),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                         rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        ConditionWithHint::new(comparison, BranchHint::None),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            1,
-                        )
-                        .base,
-                    );
-                } else if iteration == 1 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_else(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::return_(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                            0,
-                        )
-                        .base,
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+                        1,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
             }
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_else(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::return_(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
+                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                        0,
+                    )
+                    .base,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
+            }
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            );
         }
     }
 }
@@ -2148,7 +1968,7 @@ pub static DUPLICATION_OPTIMIZATION_REDUCER_TEST_KEEP_COMPARISON_WITH_EARLIER_US
     rt::VTable<DuplicationOptimizationReducerTestKeepComparisonWithEarlierUseTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DuplicationOptimizationReducerTestKeepComparisonWithEarlierUseTestVtable {
         destroy: DuplicationOptimizationReducerTestKeepComparisonWithEarlierUseTest::destroy,
         delete: |p0| unsafe {

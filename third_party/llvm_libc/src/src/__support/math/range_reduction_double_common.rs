@@ -9,6 +9,7 @@
 // From third_party/llvm-libc/src/src/__support/math/range_reduction_double_common.h
 
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPLayoutIEEE754Binary64, FPStorage, FPType};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add_128, quick_mul};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::x86_64::nearest_integer::nearest_integer;
@@ -191,33 +192,33 @@ impl LargeRangeReduction {
     #[inline]
     pub unsafe fn accurate(this: *const Self) -> DyadicFloat<128, 2> {
         // y_lo = x * c_lo + pm.lo
-        rt::local!(DyadicFloat<128, 2>, y_lo_0 = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>((*this).x_reduced * (*(&raw const (*ONE_TWENTY_EIGHT_OVER_PI.p())[0]).offset((*this).idx as isize))[3]));
+        rt::local!(DyadicFloat<128, 2>, y_lo_0 = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>((*this).x_reduced * (*(&raw const (*ONE_TWENTY_EIGHT_OVER_PI.p())[0]).offset((*this).idx as isize))[3]));
         let y_lo_1 = quick_add_128(
             {
-                rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>((*this).y_lo));
+                rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>((*this).y_lo));
                 *v
             },
             *y_lo_0,
         );
         let y_mid_f128 = quick_add_128(
             {
-                rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>((*this).y_mid.lo));
+                rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>((*this).y_mid.lo));
                 *v
             },
             y_lo_1,
         );
         let y_hi_f128 = quick_add_128(
             {
-                rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>((*this).y_hi));
+                rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>((*this).y_hi));
                 *v
             },
             {
-                rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>((*this).y_mid.hi));
+                rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>((*this).y_mid.hi));
                 *v
             },
         );
         let y = quick_add_128(y_hi_f128, y_mid_f128);
-        quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const y, PI_OVER_128_F128.p())
+        quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const y, PI_OVER_128_F128.p())
     }
 }
 
@@ -237,36 +238,51 @@ pub unsafe fn range_reduction_small_f128(x: f64) -> DyadicFloat<128, 2> {
     let one_twenty_eight_over_pi_d: f64 = 40.74366543152521;
     let prod_hi = x * one_twenty_eight_over_pi_d;
     let kd = nearest_integer(prod_hi);
-    rt::local!(DyadicFloat<128, 2>, mk_f128 = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>(-kd));
-    rt::local!(DyadicFloat<128, 2>, x_f128 = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>(x));
+    rt::local!(DyadicFloat<128, 2>, mk_f128 = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>(-kd));
+    rt::local!(DyadicFloat<128, 2>, x_f128 = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>(x));
     let p_hi: DyadicFloat<128, 2> = {
         let mut t = rt::room!(DyadicFloat<128, 2>);
-        DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>(
-            &raw mut t,
-            (*ONE_TWENTY_EIGHT_OVER_PI.p())[3][0],
-        );
-        quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(x_f128, &raw mut t)
+        DyadicFloat::construct_from_value::<
+            _,
+            { BigInt::<128, 2>::WORD_COUNT },
+            { FPType::IEEE754_Binary64 as i32 },
+            usize,
+            { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS },
+            { FPLayoutIEEE754Binary64::FRACTION_LEN },
+            { BigInt::<128, 2>::WORD_COUNT },
+        >(&raw mut t, (*ONE_TWENTY_EIGHT_OVER_PI.p())[3][0]);
+        quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(x_f128, &raw mut t)
     };
     let p_mid: DyadicFloat<128, 2> = {
         let mut t = rt::room!(DyadicFloat<128, 2>);
-        DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>(
-            &raw mut t,
-            (*ONE_TWENTY_EIGHT_OVER_PI.p())[3][1],
-        );
-        quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(x_f128, &raw mut t)
+        DyadicFloat::construct_from_value::<
+            _,
+            { BigInt::<128, 2>::WORD_COUNT },
+            { FPType::IEEE754_Binary64 as i32 },
+            usize,
+            { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS },
+            { FPLayoutIEEE754Binary64::FRACTION_LEN },
+            { BigInt::<128, 2>::WORD_COUNT },
+        >(&raw mut t, (*ONE_TWENTY_EIGHT_OVER_PI.p())[3][1]);
+        quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(x_f128, &raw mut t)
     };
     let p_lo: DyadicFloat<128, 2> = {
         let mut t = rt::room!(DyadicFloat<128, 2>);
-        DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>(
-            &raw mut t,
-            (*ONE_TWENTY_EIGHT_OVER_PI.p())[3][2],
-        );
-        quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(x_f128, &raw mut t)
+        DyadicFloat::construct_from_value::<
+            _,
+            { BigInt::<128, 2>::WORD_COUNT },
+            { FPType::IEEE754_Binary64 as i32 },
+            usize,
+            { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS },
+            { FPLayoutIEEE754Binary64::FRACTION_LEN },
+            { BigInt::<128, 2>::WORD_COUNT },
+        >(&raw mut t, (*ONE_TWENTY_EIGHT_OVER_PI.p())[3][2]);
+        quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(x_f128, &raw mut t)
     };
     let s_hi = quick_add_128(p_hi, *mk_f128);
     let s_lo = quick_add_128(p_mid, p_lo);
     let y = quick_add_128(s_hi, s_lo);
-    quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
+    quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
         &raw const y,
         RANGE_REDUCTION_SMALL_F128_PI_OVER_128_F128.p(),
     )

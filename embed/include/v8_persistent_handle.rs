@@ -65,7 +65,7 @@ unsafe extern "C" fn persistent_handle_visitor_vtable_visit_persistent_handle(
 pub static PERSISTENT_HANDLE_VISITOR_VTABLE: rt::Const<(rt::VTable<PersistentHandleVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PersistentHandleVisitorVtable {
             destroy: persistent_handle_visitor_vtable_destroy,
             delete: persistent_handle_visitor_vtable_delete,

@@ -15,11 +15,11 @@ use crate::src::objects::fixed_array::FixedArray;
 impl Utils {
     #[inline]
     pub unsafe fn fixed_array_to_local(obj: Handle<FixedArray>) -> Local<v8_data::FixedArray> {
-        Self::fixed_array_to_local_direct_handle(DirectHandle::<FixedArray>::from_handle(obj))
+        Self::fixed_array_to_local_direct_handle(DirectHandle::from_handle(obj))
     }
 
     #[inline]
     pub unsafe fn open_handle(handle: Local<String>) -> Handle<string::String> {
-        Self::open_handle_ptr(Local::<String>::deref(&raw const handle))
+        Self::open_handle_ptr(Local::deref(&raw const handle))
     }
 }

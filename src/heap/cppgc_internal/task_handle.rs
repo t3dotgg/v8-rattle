@@ -4,7 +4,7 @@
 //
 // From src/heap/cppgc-internal/task-handle.h
 
-use crate::lib::memory::{make_shared, shared_ptr};
+use crate::lib::memory::{make_shared_with_arg, shared_ptr};
 
 /// A handle that is used for cancelling individual tasks.
 #[repr(C)]
@@ -15,18 +15,16 @@ pub struct SingleThreadedHandle {
 
 impl SingleThreadedHandle {
     #[inline]
-    pub unsafe fn new_copy(other: Self) -> Self {
-        Self { is_cancelled: <shared_ptr<bool>>::new_copy(other.is_cancelled) }
-    }
+    pub unsafe fn new_copy(other: Self) -> Self { Self { is_cancelled: shared_ptr::new_copy(other.is_cancelled) } }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        <shared_ptr<bool>>::assign_move(&raw mut (*this).is_cancelled, &raw mut (*other).is_cancelled);
+        shared_ptr::assign_move(&raw mut (*this).is_cancelled, &raw mut (*other).is_cancelled);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <shared_ptr<bool>>::destroy(&raw mut (*this).is_cancelled); }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).is_cancelled); }
 }
 
 #[repr(C)]
@@ -41,12 +39,13 @@ impl SingleThreadedHandle {
     pub unsafe fn new() -> Self { Self { is_cancelled: <shared_ptr<bool>>::new() } }
 
     #[inline]
-    pub unsafe fn with_non_empty_tag(p1: NonEmptyTag) -> Self {
-        Self { is_cancelled: make_shared::<bool, bool, bool>(false) }
-    }
+    pub unsafe fn with_non_empty_tag(p1: NonEmptyTag) -> Self { Self { is_cancelled: make_shared_with_arg(false) } }
 
     #[inline]
-    pub unsafe fn cancel(this: *mut Self) { *(*this).is_cancelled.deref() = true; }
+    pub unsafe fn cancel(this: *mut Self) {
+        // DCHECK(is_cancelled);
+        *(*this).is_cancelled.deref() = true;
+    }
 
     #[inline]
     pub unsafe fn cancel_if_non_empty(this: *mut Self) {
@@ -56,6 +55,7 @@ impl SingleThreadedHandle {
     }
 
     #[inline]
+    // DCHECK(is_cancelled);
     pub unsafe fn is_canceled(self) -> bool { *self.is_cancelled.deref() }
 
     /// A handle is active if it is non-empty and not cancelled.

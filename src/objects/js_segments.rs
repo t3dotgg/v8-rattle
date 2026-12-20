@@ -6,8 +6,7 @@
 
 use crate::imports::get_char32_start;
 use crate::include::v8_internal::ICU_BREAK_ITERATOR_TAG;
-use crate::include::v8_maybe::NULL_MAYBE;
-use crate::lib::memory::{default_delete, make_shared_0, shared_ptr, unique_ptr};
+use crate::lib::memory::{default_delete, make_shared_with_3_args, shared_ptr, unique_ptr};
 use crate::lib::third_party::icu::source::common::unicode::brkiter::{BreakIterator, BreakIteratorVtable};
 use crate::lib::third_party::icu::source::common::unicode::ubrk::{
     UBRK_WORD_IDEO, UBRK_WORD_IDEO_LIMIT, UBRK_WORD_KANA, UBRK_WORD_KANA_LIMIT, UBRK_WORD_LETTER,
@@ -16,12 +15,11 @@ use crate::lib::third_party::icu::source::common::unicode::ubrk::{
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::src::base::bit_field::BitField;
 use crate::src::common::globals::{AllocationType, NewJSObjectType};
-use crate::src::execution::isolate::Isolate;
+use crate::src::execution::isolate::{Isolate, assign_return_on_exception};
 use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::Context;
@@ -32,11 +30,9 @@ use crate::src::objects::js_segmenter::{JSSegmenter, JSSegmenterGranularity};
 use crate::src::objects::managed::{CppGCManaged, CppGCManagedPtr, Managed, ManagedPtr, TypeIdForManaged};
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
-use crate::src::objects::oddball::{Boolean, Undefined};
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::Tagged;
 use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
-use crate::src::objects::union::Number;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -61,11 +57,14 @@ impl JSSegmentsFlags {
 
     #[inline]
     pub unsafe fn with_granularity(self, value: JSSegmenterGranularity) -> Self {
-        self.base.with::<JSSegmenterGranularity, 0, 2, { <BitField<JSSegmenterGranularity, 0, 2>>::MASK_JS_SEGMENTER_GRANULARITY }, 0, 0, 0, 0>(value)
+        self.base
+            .with::<_, 0, 2, { <BitField<JSSegmenterGranularity, 0, 2>>::MASK_JS_SEGMENTER_GRANULARITY }, 0, 0, 0, 0>(
+                value,
+            )
     }
 
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 }
 
 rt::forward!(JSSegmentsFlags as New<u32>: new(p1: u32) -> Self = Self::new);
@@ -80,12 +79,9 @@ impl JSSegments {
     /// SegmentIterator accessors.
     #[inline]
     pub unsafe fn icu_iterator_with_text(this: *const Self) -> Tagged<CppGCManaged<IcuBreakIteratorWithText>> {
-        cast::<
-            Tagged<CppGCManaged<IcuBreakIteratorWithText>>,
-            Tagged<CppGCManaged<IcuBreakIteratorWithText>>,
-            CppGCManaged<IcuBreakIteratorWithText>,
-            CppGCManaged<IcuBreakIteratorWithText>,
-        >((*this).icu_iterator_with_text.load())
+        cast::<CppGCManaged<IcuBreakIteratorWithText>, CppGCManaged<IcuBreakIteratorWithText>, _, _>(
+            (*this).icu_iterator_with_text.load(),
+        )
     }
 
     #[inline]
@@ -94,12 +90,7 @@ impl JSSegments {
         value: Tagged<CppGCManaged<IcuBreakIteratorWithText>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<CppGCManaged<IcuBreakIteratorWithText>>>::store(
-            &raw mut (*this).icu_iterator_with_text,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store(&raw mut (*this).icu_iterator_with_text, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -107,7 +98,7 @@ impl JSSegments {
 
     #[inline]
     pub unsafe fn set_raw_string(this: *mut Self, value: Tagged<String>, mode: WriteBarrierMode) {
-        <TaggedMember<String>>::store(&raw mut (*this).raw_string, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).raw_string, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -134,44 +125,38 @@ impl JSSegments {
     ) -> MaybeDirectHandle<Self> {
         rt::scoped!(unique_ptr<BreakIterator, default_delete<BreakIterator>>, cloned_iterator = {
             rt::temp!(t, ManagedPtr<BreakIterator>);
-            *t.p() = Managed::<BreakIterator>::ptr::<{ ICU_BREAK_ITERATOR_TAG }>(JSSegmenter::icu_break_iterator(segmenter.arrow().arrow().arrow()).arrow());
+            *t.p() = Managed::ptr::<{ ICU_BREAK_ITERATOR_TAG }>(JSSegmenter::icu_break_iterator(segmenter.arrow().arrow().arrow()).arrow());
             let object = ManagedPtr::<BreakIterator>::arrow(t.live()) as *const BreakIterator;
-            unique_ptr::<BreakIterator, default_delete<BreakIterator>>::with_p(((**(object as *const *const BreakIteratorVtable)).clone)(object))
+            unique_ptr::<BreakIterator, default_delete<BreakIterator>>::with_ptr(((**(object as *const *const BreakIteratorVtable)).clone)(object))
         });
         rt::scoped!(
             shared_ptr<IcuBreakIteratorWithText>,
-            iterator_with_text = make_shared_0::<
-                *mut Isolate,
-                *mut unique_ptr<BreakIterator, default_delete<BreakIterator>>,
-                *mut DirectHandle<String>,
-                IcuBreakIteratorWithText,
-                *mut *mut Isolate,
-                unique_ptr<BreakIterator, default_delete<BreakIterator>>,
-                *mut DirectHandle<String>,
-            >(isolate, &raw mut cloned_iterator, &raw mut string)
+            iterator_with_text = make_shared_with_3_args::<IcuBreakIteratorWithText, _, _, _, _, _, _>(
+                isolate,
+                &raw mut cloned_iterator,
+                &raw mut string
+            )
         );
-        let managed = DirectHandle::<CppGCManaged<IcuBreakIteratorWithText>>::from_handle(CppGCManaged::<
-            IcuBreakIteratorWithText,
-        >::create(
+        let managed = DirectHandle::from_handle(CppGCManaged::<IcuBreakIteratorWithText>::create(
             isolate,
             0,
-            <shared_ptr<IcuBreakIteratorWithText>>::new_copy(iterator_with_text),
+            shared_ptr::new_copy(iterator_with_text),
             AllocationType::Young,
         ));
         // 1. Let internalSlotsList be « [[SegmentsSegmenter]], [[SegmentsString]] ».
         // 2. Let segments be ! ObjectCreate(%Segments.prototype%, internalSlotsList).
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             Context::intl_segments_map(Isolate::native_context(isolate).arrow().arrow() as *const Context),
             isolate,
         );
-        let result = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_from_map(
+        let result = DirectHandle::from_handle(Factory::new_js_object_from_map(
             Isolate::factory(isolate),
             map,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+            MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        let segments = cast::<DirectHandle<JSObject>, DirectHandle<Self>, Self, JSObject>(result);
+        let segments = cast::<Self, JSObject, _, DirectHandle<Self>>(result);
         Self::set_flags(segments.arrow().arrow().arrow(), JSSegmentsFlags::new(0));
         // 3. Set segments.[[SegmentsSegmenter]] to segmenter.
         Self::set_icu_iterator_with_text(
@@ -197,27 +182,25 @@ impl JSSegments {
     ) -> MaybeDirectHandle<Object> {
         rt::scoped!(
             CppGCManagedPtr<IcuBreakIteratorWithText>,
-            iterator_with_text = CppGCManaged::<IcuBreakIteratorWithText>::ptr::<
-                { TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 },
-            >(Self::icu_iterator_with_text(segments.arrow().arrow().arrow()).arrow())
+            iterator_with_text = CppGCManaged::ptr::<{ TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 }>(
+                Self::icu_iterator_with_text(segments.arrow().arrow().arrow()).arrow()
+            )
         );
         // 5. Let len be the length of string.
-        let unicode_string = IcuBreakIteratorWithText::text(CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow_mut(
-            &raw mut iterator_with_text,
-        )) as *const UnicodeString;
+        let unicode_string = IcuBreakIteratorWithText::text(CppGCManagedPtr::arrow_mut(&raw mut iterator_with_text))
+            as *const UnicodeString;
         let len = UnicodeString::length(unicode_string);
         // 7. If n < 0 or n ≥ len, return undefined.
         if n_double < 0.0 || n_double >= len as f64 {
-            return MaybeDirectHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::undefined_value(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
             ));
         }
         let mut n: i32 = rt::f64_to_i32(n_double);
         // n may point to the surrogate tail- adjust it back to the lead.
         n = get_char32_start(unicode_string, n);
-        let break_iterator = IcuBreakIteratorWithText::iterator(
-            CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow_mut(&raw mut iterator_with_text),
-        );
+        let break_iterator =
+            IcuBreakIteratorWithText::iterator(CppGCManagedPtr::arrow_mut(&raw mut iterator_with_text));
         // 8. Let startIndex be ! FindBoundary(segmenter, string, n, before).
         let start_index: i32 =
             if ((**(break_iterator as *const *const BreakIteratorVtable)).is_boundary)(break_iterator, n) != 0 {
@@ -229,11 +212,11 @@ impl JSSegments {
         let end_index: i32 = ((**(break_iterator as *const *const BreakIteratorVtable)).following)(break_iterator, n);
         // 10. Return ! CreateSegmentDataObject(segmenter, string, startIndex,
         // endIndex).
-        MaybeDirectHandle::from_maybe_direct_handle::<JSSegmentDataObject>(Self::create_segment_data_object(
+        MaybeDirectHandle::from_maybe_direct_handle(Self::create_segment_data_object(
             isolate,
             Self::granularity(segments.arrow().arrow().arrow()),
             break_iterator,
-            direct_handle_tagged::<Tagged<String>, String>(Self::raw_string(segments.arrow().arrow().arrow()), isolate),
+            direct_handle_tagged::<String, Tagged<String>>(Self::raw_string(segments.arrow().arrow().arrow()), isolate),
             unicode_string,
             start_index,
             end_index,
@@ -263,8 +246,11 @@ impl JSSegments {
         let factory = Isolate::factory(isolate);
         // 1. Let len be the length of string.
         // 2. Assert: startIndex ≥ 0.
+        rt::dcheck!(start_index >= 0);
         // 3. Assert: endIndex ≤ len.
+        rt::dcheck!(end_index <= UnicodeString::length(unicode_string));
         // 4. Assert: startIndex < endIndex.
+        rt::dcheck!(start_index < end_index);
         // 5. Let result be ! ObjectCreate(%ObjectPrototype%).
         let map = DirectHandle::<Map>::with_object(
             if matches!(granularity, JSSegmenterGranularity::WORD) {
@@ -276,34 +262,29 @@ impl JSSegments {
             },
             isolate,
         );
-        let result = DirectHandle::<JSSegmentDataObject>::from_handle(cast::<
-            Handle<JSObject>,
-            Handle<JSSegmentDataObject>,
-            JSSegmentDataObject,
-            JSObject,
-        >(Factory::new_js_object_from_map(
-            factory,
-            map,
-            AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
-            NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-        )));
+        let result = DirectHandle::from_handle(cast::<JSSegmentDataObject, JSObject, _, Handle<JSSegmentDataObject>>(
+            Factory::new_js_object_from_map(
+                factory,
+                map,
+                AllocationType::Young,
+                MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+            ),
+        ));
         // 6. Let segment be the String value equal to the substring of string
         // consisting of the code units at indices startIndex (inclusive) through
         // endIndex (exclusive).
         let mut segment = DirectHandle::<String>::new();
-        if !Intl::to_string_with_begin(isolate, unicode_string, start_index, end_index).to(&raw mut segment) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
-        let index = DirectHandle::<Number>::from_handle(FactoryBase::<Factory>::new_number_from_int(
+        assign_return_on_exception!(
+            &raw mut segment,
+            Intl::to_string_with_begin(isolate, unicode_string, start_index, end_index)
+        );
+        let index = DirectHandle::from_handle(FactoryBase::<Factory>::new_number_from_int(
             factory as *mut FactoryBase<Factory>,
             start_index,
         ));
         // 7. Perform ! CreateDataPropertyOrThrow(result, "segment", segment).
-        let raw =
-            cast::<Tagged<JSSegmentDataObject>, Tagged<JSSegmentDataObject>, JSSegmentDataObject, JSSegmentDataObject>(
-                result.deref(),
-            );
+        let raw = cast::<JSSegmentDataObject, JSSegmentDataObject, _, Tagged<JSSegmentDataObject>>(result.deref());
         JSSegmentDataObject::set_segment(raw.arrow(), segment.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         // 8. Perform ! CreateDataPropertyOrThrow(result, "index", startIndex).
         JSSegmentDataObject::set_index(raw.arrow(), index.deref_2(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
@@ -314,17 +295,17 @@ impl JSSegments {
         if matches!(granularity, JSSegmenterGranularity::WORD) {
             // a. Let isWordLike be a Boolean value indicating whether the segment in
             //    string is "word-like" according to locale segmenter.[[Locale]].
-            let is_word_like = DirectHandle::<Boolean>::from_handle(FactoryBase::<Factory>::to_boolean(
+            let is_word_like = DirectHandle::from_handle(FactoryBase::to_boolean(
                 factory as *mut FactoryBase<Factory>,
                 current_segment_is_word_like(break_iterator),
             ));
             // b. Perform ! CreateDataPropertyOrThrow(result, "isWordLike", isWordLike).
             JSSegmentDataObjectWithIsWordLike::set_is_word_like(
                 cast::<
-                    Tagged<JSSegmentDataObject>,
-                    Tagged<JSSegmentDataObjectWithIsWordLike>,
                     JSSegmentDataObjectWithIsWordLike,
                     JSSegmentDataObject,
+                    _,
+                    Tagged<JSSegmentDataObjectWithIsWordLike>,
                 >(raw)
                 .arrow(),
                 is_word_like.deref(),

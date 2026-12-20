@@ -30,6 +30,6 @@ impl FactoryBase<Factory> {
         );
         let p = HeapObject::operator_new(size_of::<HeapNumber>(), &raw const witness) as *mut HeapNumber;
         HeapNumber::construct(p, &raw const witness, value);
-        handle_ptr::<HeapNumber>(p, Self::isolate(this))
+        handle_ptr(p, Self::isolate(this))
     }
 }

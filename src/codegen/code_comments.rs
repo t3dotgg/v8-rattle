@@ -4,7 +4,7 @@
 //
 // From src/codegen/code-comments.cc, src/codegen/code-comments.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
@@ -14,6 +14,8 @@ use crate::src::base::memory::read_unaligned_value;
 use crate::src::codegen::x64::assembler_x64::{Assembler, EnsureSpace};
 use crate::src::common::globals::UINT32_SIZE;
 use crate::src::copies::base::logging::cmp_eq_impl_u32;
+#[cfg(feature = "dchecks")]
+use crate::{include::v8_internal::NULL_ADDRESS};
 
 // InstructionStream comments section layout:
 // byte count              content
@@ -42,7 +44,7 @@ impl CodeCommentEntry {
 }
 
 rt::forward!(CodeCommentEntry as NewWithZone<*mut CodeCommentEntry, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(CodeCommentEntry as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CodeCommentEntry as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for CodeCommentEntry {
     #[inline(always)]
@@ -58,14 +60,10 @@ pub struct CodeCommentsWriter {
 
 impl CodeCommentsWriter {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { byte_count: 0, comments: vector::<CodeCommentEntry, allocator<CodeCommentEntry>>::new() }
-    }
+    pub unsafe fn new() -> Self { Self { byte_count: 0, comments: vector::new() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<CodeCommentEntry, allocator<CodeCommentEntry>>::destroy_2(&raw mut (*this).comments);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy_2(&raw mut (*this).comments); }
 }
 
 #[repr(C)]
@@ -99,6 +97,9 @@ impl CodeCommentsIterator {
         (*this).code_comments_start = code_comments_start;
         (*this).code_comments_size = code_comments_size;
         (*this).current_entry = code_comments_start.wrapping_add(OFFSET_TO_FIRST_COMMENT_ENTRY as usize);
+        rt::dcheck!(NULL_ADDRESS != code_comments_start);
+        // DCHECK_IMPLIES(code_comments_size, code_comments_size ==
+        //     base::ReadUnalignedValue<uint32_t>(code_comments_start));
     }
 
     pub unsafe fn size(this: *const Self) -> u32 { (*this).code_comments_size }
@@ -111,11 +112,11 @@ impl CodeCommentsIterator {
     }
 
     pub unsafe fn get_comment_size(this: *const Self) -> u32 {
-        read_unaligned_value::<u32>((*this).current_entry.wrapping_add(OFFSET_TO_COMMENT_SIZE as usize))
+        read_unaligned_value((*this).current_entry.wrapping_add(OFFSET_TO_COMMENT_SIZE as usize))
     }
 
     pub unsafe fn get_pc_offset(this: *const Self) -> u32 {
-        read_unaligned_value::<u32>((*this).current_entry + OFFSET_TO_PC_OFFSET as usize)
+        read_unaligned_value((*this).current_entry + OFFSET_TO_PC_OFFSET as usize)
     }
 
     pub unsafe fn next(this: *mut Self) {
@@ -131,11 +132,8 @@ impl CodeCommentsIterator {
 impl CodeCommentsWriter {
     pub unsafe fn emit(this: *mut Self, assm: *mut Assembler) {
         Assembler::dd(assm, Self::section_size(this));
-        let mut i = vector::<CodeCommentEntry, allocator<CodeCommentEntry>>::begin_mut(&raw mut (*this).comments);
-        while !eq_wrap_iter::<CodeCommentEntry>(
-            i,
-            vector::<CodeCommentEntry, allocator<CodeCommentEntry>>::end_mut(&raw mut (*this).comments),
-        ) {
+        let mut i = vector::begin_mut(&raw mut (*this).comments);
+        while !eq_wrap_iter(i, vector::end_mut(&raw mut (*this).comments)) {
             Assembler::dd(assm, (*i.arrow()).pc_offset);
             Assembler::dd(assm, CodeCommentEntry::comment_length(i.arrow()));
             let range = &raw mut (*i.arrow()).comment;
@@ -152,15 +150,10 @@ impl CodeCommentsWriter {
         rt::scoped!(CodeCommentEntry, entry = CodeCommentEntry { pc_offset, comment: string::new_move(comment) });
         let v = CodeCommentEntry::size(&raw const entry);
         (*this).byte_count = (*this).byte_count.wrapping_add(v);
-        vector::<CodeCommentEntry, allocator<CodeCommentEntry>>::push_back_move_6(
-            &raw mut (*this).comments,
-            &raw mut entry,
-        );
+        vector::push_back_move_5(&raw mut (*this).comments, &raw mut entry);
     }
 
-    pub unsafe fn entry_count(this: *const Self) -> usize {
-        vector::<CodeCommentEntry, allocator<CodeCommentEntry>>::size(&raw const (*this).comments)
-    }
+    pub unsafe fn entry_count(this: *const Self) -> usize { vector::size(&raw const (*this).comments) }
 
     pub unsafe fn section_size(this: *const Self) -> u32 {
         (OFFSET_TO_FIRST_COMMENT_ENTRY as u32).wrapping_add((*this).byte_count)

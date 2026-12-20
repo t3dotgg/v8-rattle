@@ -30,15 +30,19 @@ impl BytecodeIterator {
 
     #[inline]
     pub unsafe fn advance(this: *mut Self) {
+        rt::dcheck!(!Self::done(this));
         (*this).cursor = (*this).cursor.offset(Self::current_size(this) as isize);
     }
 
     #[inline]
+    // DCHECK(!done());
+    // DCHECK_LE(cursor + sizeof(uint32_t), end);
     pub unsafe fn current_bytecode(this: *const Self) -> Bytecode {
         Bytecodes::from_ptr((*this).cursor as *const rt::c_void)
     }
 
     #[inline]
+    // DCHECK(!done());
     pub unsafe fn current_size(this: *const Self) -> u8 { Bytecodes::size(Self::current_bytecode(this)) }
 
     #[inline]
@@ -71,7 +75,7 @@ impl BytecodeIterator {
             PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
                 as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>);
         (*this).end =
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::end(bytecode.arrow().arrow().arrow()
+            PrimitiveArrayBase::end(bytecode.arrow().arrow().arrow()
                 as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>);
         (*this).cursor = (*this).start.offset(offset as isize);
         LocalHeap::add_gc_epilogue_callback(
@@ -100,10 +104,8 @@ impl BytecodeIterator {
         );
         if start != (*this).start {
             (*this).start = start;
-            let end = PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::end(
-                (*this).bytecode.arrow().arrow().arrow()
-                    as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
-            );
+            let end = PrimitiveArrayBase::end((*this).bytecode.arrow().arrow().arrow()
+                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>);
             let distance_to_end = rt::ptr_diff((*this).end, (*this).cursor) as usize;
             (*this).cursor = end.offset((distance_to_end as isize).wrapping_neg());
             (*this).end = end;

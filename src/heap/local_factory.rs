@@ -65,7 +65,7 @@ rt::forward!(LocalFactory as CanAllocateInReadOnlySpace: can_allocate_in_read_on
 impl LocalFactory {
     #[inline]
     pub unsafe fn function_length_accessor(this: *mut Self) -> DirectHandle<AccessorInfo> {
-        DirectHandle::<AccessorInfo>::from_handle(unchecked_cast::<Object, AccessorInfo>(Isolate::root_handle(
+        DirectHandle::from_handle(unchecked_cast::<AccessorInfo, _>(Isolate::root_handle(
             (*Self::isolate(this)).isolate,
             RootIndex::FunctionLengthAccessor,
         )))
@@ -73,7 +73,7 @@ impl LocalFactory {
 
     #[inline]
     pub unsafe fn function_name_accessor(this: *mut Self) -> DirectHandle<AccessorInfo> {
-        DirectHandle::<AccessorInfo>::from_handle(unchecked_cast::<Object, AccessorInfo>(Isolate::root_handle(
+        DirectHandle::from_handle(unchecked_cast::<AccessorInfo, _>(Isolate::root_handle(
             (*Self::isolate(this)).isolate,
             RootIndex::FunctionNameAccessor,
         )))
@@ -81,7 +81,7 @@ impl LocalFactory {
 
     #[inline]
     pub unsafe fn function_prototype_accessor(this: *mut Self) -> DirectHandle<AccessorInfo> {
-        DirectHandle::<AccessorInfo>::from_handle(unchecked_cast::<Object, AccessorInfo>(Isolate::root_handle(
+        DirectHandle::from_handle(unchecked_cast::<AccessorInfo, _>(Isolate::root_handle(
             (*Self::isolate(this)).isolate,
             RootIndex::FunctionPrototypeAccessor,
         )))
@@ -120,7 +120,7 @@ impl LocalFactory {
         // For now, prevent accidentally creating more scripts that don't get added to
         // the script list with a simple DCHECK.
         let script_id = Script::id(script.arrow().arrow().arrow());
-        if V8_FLAGS.log.to_bool() {
+        if V8_FLAGS.log.to_value() {
             LocalLogger::script_event(LocalIsolate::v8_file_logger(Self::isolate(this)), script_event_type, script_id);
         }
     }
@@ -138,6 +138,7 @@ impl LocalFactory {
         alignment: AllocationAlignment,
         hint: AllocationHint,
     ) -> TaggedHeapObject {
+        rt::dcheck!(matches!(allocation, AllocationType::Old | AllocationType::SharedOld | AllocationType::Trusted));
         HeapObject::from_address(LocalHeap::allocate_raw_or_fail(
             LocalIsolate::heap_mut(Self::isolate(this)),
             size,

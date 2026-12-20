@@ -7,6 +7,7 @@
 
 use super::*;
 use crate::include::v8_platform::{JobDelegateVtable, JobHandleVtable};
+use crate::lib::tuple::TupleNativeModuleRef;
 
 impl CompilationStateImpl {
     #[inline]
@@ -25,19 +26,15 @@ impl CompilationStateImpl {
             &raw mut (*this).publish_state as *mut PublishState,
             rt::len(&raw const (*this).publish_state),
         );
-        <UniqueArray<u8>>::destroy(&raw mut (*this).compilation_progress);
+        UniqueArray::destroy(&raw mut (*this).compilation_progress);
         VectorCompilationEventCallback::destroy_2(&raw mut (*this).callbacks);
         Mutex::destroy(&raw mut (*this).callbacks_mutex);
-        <shared_ptr<WireBytesStorage>>::destroy(&raw mut (*this).wire_bytes_storage);
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::destroy_job_handle(
-            &raw mut (*this).nonblocking_compile_job,
-        );
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::destroy_job_handle(
-            &raw mut (*this).blocking_liftoff_compile_job,
-        );
+        shared_ptr::destroy(&raw mut (*this).wire_bytes_storage);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).nonblocking_compile_job);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).blocking_liftoff_compile_job);
         Mutex::destroy(&raw mut (*this).mutex);
         CompilationUnitQueues::destroy(&raw mut (*this).compilation_unit_queues);
-        weak_ptr::<NativeModule>::destroy(&raw mut (*this).native_module_weak);
+        weak_ptr::destroy(&raw mut (*this).native_module_weak);
     }
 }
 
@@ -49,7 +46,7 @@ pub unsafe fn execute_compilation_units(
 ) -> CompilationExecutionResult {
     let _native_module = rt::guard(&raw mut native_module);
     // Compilation must be disabled in jitless mode.
-    check!(!FlagValues::WASM_JITLESS.to_bool(), c"!v8_flags.wasm_jitless");
+    check!(!FlagValues::WASM_JITLESS.to_value(), c"!v8_flags.wasm_jitless");
     // These fields are initialized in a {BackgroundCompileScope} before
     // starting compilation.
     rt::scoped!(OptionalCompilationEnv, env = OptionalCompilationEnv::new());
@@ -75,20 +72,20 @@ pub unsafe fn execute_compilation_units(
     {
         rt::scoped!(
             BackgroundCompileScope,
-            compile_scope = BackgroundCompileScope::new(weak_ptr::<NativeModule>::new_copy(native_module))
+            compile_scope = BackgroundCompileScope::new(weak_ptr::new_copy(native_module))
         );
         if BackgroundCompileScope::cancelled(&raw const compile_scope) {
             return CompilationExecutionResult::Yield;
         }
-        OptionalCompilationEnv::emplace_move(
+        OptionalCompilationEnv::emplace(
             &raw mut env,
             &mut rt::scoped(CompilationEnv::for_module(compile_scope.native_module())).0,
         );
-        <shared_ptr<WireBytesStorage>>::assign_move(
+        shared_ptr::assign_move(
             &raw mut wire_bytes,
             &mut rt::scoped(CompilationStateImpl::get_wire_bytes_storage(compile_scope.compilation_state())).0,
         );
-        shared_ptr::<WasmModule, *const WasmModule>::assign_move(
+        shared_ptr::assign_move(
             &raw mut module,
             &mut rt::scoped(NativeModule::shared_module(compile_scope.native_module())).0,
         );
@@ -98,17 +95,17 @@ pub unsafe fn execute_compilation_units(
             return CompilationExecutionResult::NoMoreUnits;
         }
     }
-    if FlagValues::TRACE_WASM_COMPILER.to_bool() {
-        print_f(c"ExecuteCompilationUnits (task id %d)\n".as_ptr(), rt::va!(task_id));
+    if FlagValues::TRACE_WASM_COMPILER.to_value() {
+        printf(c"ExecuteCompilationUnits (task id %d)\n".as_ptr(), rt::va!(task_id));
     }
     rt::scoped!(vector<WasmCompilationResult, allocator<WasmCompilationResult>>, results_to_publish = vector::<WasmCompilationResult, allocator<WasmCompilationResult>>::new());
     loop {
-        let current_tier = (*optional::<WasmCompilationUnit>::arrow_mut_2(&raw mut unit)).tier();
+        let current_tier = (*optional::arrow_mut_2(&raw mut unit)).tier();
         get_compilation_event_name(
-            *optional::<WasmCompilationUnit>::value_mut(&raw mut unit),
+            *optional::value_mut(&raw mut unit),
             OptionalCompilationEnv::value_mut(&raw mut env),
         );
-        while (*optional::<WasmCompilationUnit>::arrow_mut_2(&raw mut unit)).tier() == current_tier {
+        while (*optional::arrow_mut_2(&raw mut unit)).tier() == current_tier {
             // Track detected features on a per-function basis before collecting them
             // into {global_detected_features}.
             let mut per_function_detected_features = WasmDetectedFeatures::new();
@@ -116,7 +113,7 @@ pub unsafe fn execute_compilation_units(
             rt::object!(
                 WasmCompilationResult,
                 result = WasmCompilationUnit::execute_compilation(
-                    optional::<WasmCompilationUnit>::arrow_mut_2(&raw mut unit),
+                    optional::arrow_mut_2(&raw mut unit),
                     OptionalCompilationEnv::value_mut(&raw mut env),
                     wire_bytes.get(),
                     counter_updates,
@@ -130,15 +127,13 @@ pub unsafe fn execute_compilation_units(
             let compilation_succeeded = WasmCompilationResult::succeeded(result);
             let result_tier = (*result).result_tier;
             // We don't eagerly compile import wrappers any more.
-            vector::<WasmCompilationResult, allocator<WasmCompilationResult>>::emplace_back_11::<
-                *mut WasmCompilationResult,
-            >(&raw mut results_to_publish, result);
+            vector::emplace_back_with_arg_3(&raw mut results_to_publish, result);
             let yield_ =
                 !delegate.is_null() && ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate);
             // (synchronized): Publish the compilation result and get the next unit.
             rt::scoped!(
                 BackgroundCompileScope,
-                compile_scope = BackgroundCompileScope::new(weak_ptr::<NativeModule>::new_copy(native_module))
+                compile_scope = BackgroundCompileScope::new(weak_ptr::new_copy(native_module))
             );
             if BackgroundCompileScope::cancelled(&raw const compile_scope) {
                 return CompilationExecutionResult::Yield;
@@ -147,10 +142,8 @@ pub unsafe fn execute_compilation_units(
                 CompilationStateImpl::set_error(compile_scope.compilation_state());
                 return CompilationExecutionResult::NoMoreUnits;
             }
-            if matches!(
-                (*optional::<WasmCompilationUnit>::arrow_mut_2(&raw mut unit)).for_debugging(),
-                ForDebugging::NotForDebugging
-            ) && result_tier != current_tier
+            if matches!((*optional::arrow_mut_2(&raw mut unit)).for_debugging(), ForDebugging::NotForDebugging)
+                && result_tier != current_tier
             {
                 NativeModule::add_liftoff_bailout(compile_scope.native_module());
             }
@@ -166,21 +159,18 @@ pub unsafe fn execute_compilation_units(
                 })
                 .to_bool()
             {
-                rt::object!(vector<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>, unpublished_code = NativeModule::add_compiled_code_vector(compile_scope.native_module(), vector_of::<vector<WasmCompilationResult, allocator<WasmCompilationResult>>, WasmCompilationResult>(&raw mut results_to_publish)));
+                rt::object!(vector<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>, unpublished_code = NativeModule::add_compiled_code_vector(compile_scope.native_module(), vector_of(&raw mut results_to_publish)));
                 DelayedCounterUpdates::add_all(
                     NativeModule::counter_updates(compile_scope.native_module()),
                     counter_updates,
                 );
-                vector::<WasmCompilationResult, allocator<WasmCompilationResult>>::clear_2(&raw mut results_to_publish);
+                vector::clear_2(&raw mut results_to_publish);
                 // Flush detected features before publishing code, which may trigger
                 // {FinishedBlockingCompilation} and publish detected features.
                 CompilationStateImpl::on_detected_features(compile_scope.compilation_state(), global_detected_features);
                 CompilationStateImpl::schedule_publish_compilation_results(
                     compile_scope.compilation_state(),
-                    &mut rt::scoped(vector::<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>::new_move(
-                        unpublished_code,
-                    ))
-                    .0,
+                    &mut rt::scoped(vector::new_move(unpublished_code)).0,
                     phase,
                 );
                 return if yield_ {
@@ -191,33 +181,23 @@ pub unsafe fn execute_compilation_units(
             }
             // Publish after finishing a certain amount of units, to avoid
             // contention when all threads publish at the end.
-            let batch_full = CompilationUnitQueuesQueue::should_publish(
-                queue,
-                vector::<WasmCompilationResult, allocator<WasmCompilationResult>>::size(&raw const results_to_publish)
-                    as i32,
-            );
+            let batch_full =
+                CompilationUnitQueuesQueue::should_publish(queue, vector::size(&raw const results_to_publish) as i32);
             // Also publish each time the compilation tier changes from Liftoff to
             // TurboFan, such that we immediately publish the baseline compilation
             // results to start execution, and do not wait for a batch to fill up.
-            let liftoff_finished = (*optional::<WasmCompilationUnit>::arrow_mut_2(&raw mut unit)).tier()
-                != current_tier
-                && matches!(
-                    (*optional::<WasmCompilationUnit>::arrow_mut_2(&raw mut unit)).tier(),
-                    ExecutionTier::Turbofan
-                );
+            let liftoff_finished = (*optional::arrow_mut_2(&raw mut unit)).tier() != current_tier
+                && matches!((*optional::arrow_mut_2(&raw mut unit)).tier(), ExecutionTier::Turbofan);
             if batch_full || liftoff_finished {
-                rt::object!(vector<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>, unpublished_code = NativeModule::add_compiled_code_vector(compile_scope.native_module(), vector_of::<vector<WasmCompilationResult, allocator<WasmCompilationResult>>, WasmCompilationResult>(&raw mut results_to_publish)));
-                vector::<WasmCompilationResult, allocator<WasmCompilationResult>>::clear_2(&raw mut results_to_publish);
+                rt::object!(vector<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>, unpublished_code = NativeModule::add_compiled_code_vector(compile_scope.native_module(), vector_of(&raw mut results_to_publish)));
+                vector::clear_2(&raw mut results_to_publish);
                 // Flush detected features before publishing code, which may trigger
                 // {FinishedBlockingCompilation} and publish detected features.
                 CompilationStateImpl::on_detected_features(compile_scope.compilation_state(), global_detected_features);
                 global_detected_features = WasmDetectedFeatures::new();
                 CompilationStateImpl::schedule_publish_compilation_results(
                     compile_scope.compilation_state(),
-                    &mut rt::scoped(vector::<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>::new_move(
-                        unpublished_code,
-                    ))
-                    .0,
+                    &mut rt::scoped(vector::new_move(unpublished_code)).0,
                     phase,
                 );
             }
@@ -257,7 +237,7 @@ unsafe extern "C" fn background_compile_job_vtable_get_max_concurrency(
 pub static BACKGROUND_COMPILE_JOB_VTABLE: rt::Const<(rt::VTable<BackgroundCompileJobVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BackgroundCompileJobVtable {
             destroy: background_compile_job_vtable_destroy,
             delete: background_compile_job_vtable_delete,
@@ -289,7 +269,7 @@ pub static ASYNC_COMPILE_JOB_COMPILE_TASK_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AsyncCompileJobCompileTaskVtable {
             destroy: AsyncCompileJobCompileTask::destroy,
             delete: |p0| unsafe {
@@ -302,7 +282,7 @@ pub static ASYNC_COMPILE_JOB_COMPILE_TASK_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(AsyncCompileJobCompileTask, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: async_compile_job_compile_task_vtable_destroy,
             delete: async_compile_job_compile_task_vtable_delete,
@@ -332,25 +312,6 @@ pub struct ValidateFunctionsStreamingJobData {
 
 impl ValidateFunctionsStreamingJobData {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            units: <UniqueArray<ValidateFunctionsStreamingJobDataUnit>>::new(),
-            next_available_unit: AtomicPtr::<
-                *mut ValidateFunctionsStreamingJobDataUnit,
-                __cxx_atomic_base_impl<*mut ValidateFunctionsStreamingJobDataUnit>,
-            >::new(),
-            end_of_available_units: AtomicPtr::<
-                *mut ValidateFunctionsStreamingJobDataUnit,
-                __cxx_atomic_base_impl<*mut ValidateFunctionsStreamingJobDataUnit>,
-            >::new(),
-            found_error: AtomicBool::from_d(false),
-            detected_features: AtomicWasmDetectedFeatures::new(),
-        }
-    }
-}
-
-impl ValidateFunctionsStreamingJobData {
-    #[inline]
     pub unsafe fn add_unit(
         this: *mut Self,
         declared_func_index: i32,
@@ -359,19 +320,13 @@ impl ValidateFunctionsStreamingJobData {
     ) {
         // Write new unit to {*end}, then increment {end}. There is only one thread
         // adding new units, so no further synchronization needed.
-        let mut ptr = __atomic_base::<
-            *mut ValidateFunctionsStreamingJobDataUnit,
-            __cxx_atomic_base_impl<*mut ValidateFunctionsStreamingJobDataUnit>,
-        >::load(&raw const (*this).end_of_available_units.base, MEMORY_ORDER_RELAXED);
+        let mut ptr = __atomic_base::load(&raw const (*this).end_of_available_units.base, MEMORY_ORDER_RELAXED);
         // Check invariant: {next <= end}.
         *ptr = ValidateFunctionsStreamingJobDataUnit { func_index: declared_func_index, code };
         ptr = ptr.add(1);
         // Use release semantics, so whoever loads this pointer (using acquire
         // semantics) sees all our previous stores.
-        __atomic_base::<
-            *mut ValidateFunctionsStreamingJobDataUnit,
-            __cxx_atomic_base_impl<*mut ValidateFunctionsStreamingJobDataUnit>,
-        >::store(&raw mut (*this).end_of_available_units.base, ptr, MEMORY_ORDER_RELEASE);
+        __atomic_base::store(&raw mut (*this).end_of_available_units.base, ptr, MEMORY_ORDER_RELEASE);
         let total_units_added =
             rt::ptr_diff(ptr, <UniqueArray<ValidateFunctionsStreamingJobDataUnit>>::begin(&raw const (*this).units))
                 as usize;
@@ -420,11 +375,7 @@ impl ValidateFunctionsStreamingJob {
                 )
             );
             if VoidResult::failed(result) {
-                __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
-                    &raw mut (*(*this).data).found_error.base,
-                    true,
-                    MEMORY_ORDER_RELAXED,
-                );
+                __atomic_base::store(&raw mut (*(*this).data).found_error.base, true, MEMORY_ORDER_RELAXED);
                 break;
             }
             // After validating one function, check if we should yield.
@@ -471,7 +422,7 @@ unsafe extern "C" fn validate_functions_streaming_job_vtable_get_max_concurrency
 pub static VALIDATE_FUNCTIONS_STREAMING_JOB_VTABLE: rt::Const<(rt::VTable<ValidateFunctionsStreamingJobVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ValidateFunctionsStreamingJobVtable {
             destroy: validate_functions_streaming_job_vtable_destroy,
             delete: validate_functions_streaming_job_vtable_delete,
@@ -504,13 +455,13 @@ impl AsyncCompileJob {
         // Update the compilation state with feature detected during module decoding
         // and (potentially) validation. We will publish all features below, in the
         // current isolate, so ignore the return value here.
-        use_!(Use::new::<WasmDetectedFeatures>(&mut CompilationStateImpl::update_detected_features(
+        use_!(Use::new(&mut CompilationStateImpl::update_detected_features(
             compilation_state,
             (*this).detected_features
         )));
         // If experimental PGO via files is enabled, load profile information now that
         // we have all wire bytes and know that the module is valid.
-        if V8_FLAGS.wasm_pgo_from_file.to_bool() {
+        if V8_FLAGS.wasm_pgo_from_file.to_value() {
             rt::scoped!(unique_ptr<ProfileInformation, default_delete<ProfileInformation>>, pgo_info = load_profile_from_file(module, NativeModule::wire_bytes(native_module.arrow())));
             if pgo_info.to_bool() {
                 CompilationStateImpl::apply_pgo_info_late(compilation_state, pgo_info.get());
@@ -521,21 +472,21 @@ impl AsyncCompileJob {
         if !is_after_deserialization {
             // Prepare runtime objects.
             let source_url: string_view = if (*this).stream.to_bool() {
-                string::to_string_view(StreamingDecoder::url((*this).stream.arrow()))
+                string::to_basic_string_view(StreamingDecoder::url((*this).stream.arrow()))
             } else {
                 string_view::new()
             };
             let script =
                 WasmEngine::get_or_create_script(get_wasm_engine(), isolate, &raw const native_module, source_url);
-            module_object = WasmModuleObject::make(isolate, script, MaybeDirectHandle::<Map>::new());
+            module_object = WasmModuleObject::make(isolate, script, MaybeDirectHandle::new());
         }
         // We should only get here if compilation succeeded.
         let mut compile_event = WasmModuleCompiled {
             async_: true,
-            streamed: !eq_x::<StreamingDecoder>((*this).stream, std::ptr::null_mut::<rt::c_void>()),
+            streamed: !eq_value((*this).stream, ptr::null_mut()),
             cached: cache_hit,
             deserialized: is_after_deserialization,
-            lazy: V8_FLAGS.wasm_lazy_compilation.to_bool(),
+            lazy: V8_FLAGS.wasm_lazy_compilation.to_value(),
             success: true,
             code_size_in_bytes: NativeModule::generated_code_size(native_module.arrow()),
             liftoff_bailout_count: NativeModule::liftoff_bailout_count(native_module.arrow()),
@@ -570,7 +521,7 @@ impl AsyncCompileJob {
         DelayedCounterUpdates::publish(&raw mut (*this).delayed_counters, isolate);
         let context_id = Isolate::get_or_register_recorder_context_id(
             isolate,
-            DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
+            DirectHandle::from_handle(Isolate::native_context(isolate)),
         );
         Recorder::add_main_thread_event_wasm_module_compiled(
             (*Isolate::metrics_recorder(isolate)).arrow(),
@@ -579,9 +530,7 @@ impl AsyncCompileJob {
         );
         // If we have a decoding metrics event (from non-streaming compilation),
         // publish it now.
-        if __optional_storage_base::<WasmModuleDecoded, OptionalDestructBaseTrue<WasmModuleDecoded>>::has_value_2(
-            &raw const (*this).decoding_metrics_event.base.base.base.base.base,
-        ) {
+        if __optional_storage_base::has_value_2(&raw const (*this).decoding_metrics_event.base.base.base.base.base) {
             Recorder::add_main_thread_event_wasm_module_decoded(
                 (*Isolate::metrics_recorder(isolate)).arrow(),
                 OptionalWasmModuleDecoded::value_mut(&raw mut (*this).decoding_metrics_event),
@@ -589,20 +538,16 @@ impl AsyncCompileJob {
             );
         }
         // Finish the wasm script now and make it public to the debugger.
-        let script = DirectHandle::<Script>::with_object(
-            WasmModuleObject::script(module_object.arrow().arrow().arrow()),
-            isolate,
-        );
-        let sourcemap_symbol = *array::<WasmDebugSymbols, 3>::index(
-            &raw const (*module).debug_symbols,
-            WasmDebugSymbolsType::SourceMap as usize,
-        );
+        let script =
+            DirectHandle::with_object(WasmModuleObject::script(module_object.arrow().arrow().arrow()), isolate);
+        let sourcemap_symbol =
+            *array::index(&raw const (*module).debug_symbols, WasmDebugSymbolsType::SourceMap as usize);
         if !matches!(sourcemap_symbol.type_, WasmDebugSymbolsType::None_) && !sourcemap_symbol.external_url.is_empty() {
             let wire_bytes = ModuleWireBytes::new(NativeModule::wire_bytes(native_module.arrow()));
             let external_url = ModuleWireBytes::get_name_or_null(&raw const wire_bytes, sourcemap_symbol.external_url);
-            let src_map_str = MaybeDirectHandle::<String>::from_maybe_handle(Factory::new_string_from_utf8(
+            let src_map_str = MaybeDirectHandle::from_maybe_handle(Factory::new_string_from_utf8(
                 Isolate::factory(isolate),
-                string_view::with_s(external_url.data(), external_url.size()),
+                string_view::with_value(external_url.data(), external_url.size()),
                 AllocationType::Old,
             ));
             Script::set_source_mapping_url(
@@ -632,7 +577,7 @@ impl AsyncCompileJob {
             // We have to make sure that an "incumbent context" is available in case the
             // module's start function calls out to Blink.
             let backup_incumbent_context =
-                Utils::to_local::<NativeContext, v8_context::Context>((*this).isolate_specific_info.incumbent_context);
+                Utils::to_local::<_, v8_context::Context>((*this).isolate_specific_info.incumbent_context);
             rt::object!(incumbent = BackupIncumbentScope::construct(backup_incumbent_context));
             CompilationResultResolver::on_compilation_succeeded((*this).resolver.arrow(), module_object);
         }
@@ -676,8 +621,8 @@ impl AsyncCompileJob {
             )
         );
         rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(isolate, (*this).api_method_name));
-        if Result::<shared_ptr<WasmModule>>::failed(result) {
-            ErrorThrower::compile_failed(&raw mut thrower, Result::<shared_ptr<WasmModule>>::error_move(result));
+        if Result::failed(result) {
+            ErrorThrower::compile_failed(&raw mut thrower, Result::error_move(result));
         } else {
             // The only possible reason why {result} might be okay is if the failure
             // was due to compile-time imports checking.
@@ -698,15 +643,15 @@ impl AsyncCompileJob {
             ErrorThrower::compile_error(
                 &raw mut thrower,
                 c"%s".as_ptr(),
-                rt::va!(string::c_str(WasmError::message(error))),
+                rt::va!(string::c_str_i8(WasmError::message(error))),
             );
         }
         let mut compile_event = WasmModuleCompiled {
             async_: true,
-            streamed: !eq_x::<StreamingDecoder>((*this).stream, std::ptr::null_mut::<rt::c_void>()),
+            streamed: !eq_value((*this).stream, ptr::null_mut()),
             cached: false,
             deserialized: false,
-            lazy: V8_FLAGS.wasm_lazy_compilation.to_bool(),
+            lazy: V8_FLAGS.wasm_lazy_compilation.to_value(),
             success: false,
             code_size_in_bytes: 0,
             liftoff_bailout_count: 0,
@@ -718,7 +663,7 @@ impl AsyncCompileJob {
         }
         let context_id = Isolate::get_or_register_recorder_context_id(
             isolate,
-            DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
+            DirectHandle::from_handle(Isolate::native_context(isolate)),
         );
         Recorder::add_main_thread_event_wasm_module_compiled(
             (*Isolate::metrics_recorder(isolate)).arrow(),
@@ -727,9 +672,7 @@ impl AsyncCompileJob {
         );
         // If we have a decoding metrics event (from non-streaming compilation),
         // publish it now.
-        if __optional_storage_base::<WasmModuleDecoded, OptionalDestructBaseTrue<WasmModuleDecoded>>::has_value_2(
-            &raw const (*this).decoding_metrics_event.base.base.base.base.base,
-        ) {
+        if __optional_storage_base::has_value_2(&raw const (*this).decoding_metrics_event.base.base.base.base.base) {
             Recorder::add_main_thread_event_wasm_module_decoded(
                 (*Isolate::metrics_recorder(isolate)).arrow(),
                 OptionalWasmModuleDecoded::value_mut(&raw mut (*this).decoding_metrics_event),
@@ -739,8 +682,104 @@ impl AsyncCompileJob {
         DelayedCounterUpdates::publish(&raw mut (*job.arrow()).delayed_counters, isolate);
         CompilationResultResolver::on_compilation_failed(
             (*this).resolver.arrow(),
-            DirectHandle::<JSAny>::from_direct_handle_js_object(ErrorThrower::reify(&raw mut thrower)),
+            DirectHandle::from_direct_handle_js_object(ErrorThrower::reify(&raw mut thrower)),
         );
+    }
+}
+
+impl PrepareNativeModule {
+    #[inline]
+    pub unsafe fn run_in_background(this: *mut Self, job: *mut AsyncCompileJob) {
+        trace_compile!(c"(2) Prepare and start compile...\n".as_ptr());
+        let streaming = (*job).wire_bytes.length() == 0;
+        rt::scoped!(shared_ptr<NativeModule>, final_native_module = <shared_ptr<NativeModule>>::new());
+        let mut cache_hit = false;
+        if streaming {
+            // Streaming compilation already checked for cache hits.
+            AsyncCompileJob::create_native_module(
+                job,
+                shared_ptr::new_copy((*this).module),
+                (*this).code_size_estimate,
+            );
+            shared_ptr::assign(&raw mut final_native_module, (*job).new_native_module);
+        } else {
+            {
+                rt::temp!(t, TupleNativeModule);
+                *t.p() = AsyncCompileJob::get_or_create_native_module(
+                    job,
+                    shared_ptr::new_copy((*this).module),
+                    (*this).code_size_estimate,
+                );
+                let a = t.live();
+                TupleNativeModuleRef::assign(
+                    &mut tie_with_2_args::<_, _, TupleNativeModuleRef>(
+                        &raw mut final_native_module,
+                        &raw mut cache_hit,
+                    ),
+                    a,
+                );
+            }
+        }
+        if cache_hit {
+            // Finish compilation synchronously.
+            // Pass the native module here so we know that this was a cache hit and
+            // report this properly in UKM events.
+            AsyncCompileJob::do_sync::<FinishCompilation, shared_ptr<NativeModule>, _>(
+                job,
+                &raw mut final_native_module,
+            );
+            return;
+        }
+        if !streaming && !(*this).functions_are_validated {
+            // If we are not streaming and did not get a cache hit, we might have hit
+            // the path where the streaming decoder got a prefix cache hit, but the
+            // module then turned out to be invalid, and we are running it through
+            // non-streaming decoding again. In this case, function bodies have not
+            // been validated yet (would have happened in the {DecodeModule} phase
+            // if we would not come via the non-streaming path). Thus do this now.
+            {
+                rt::object!(WasmError, error = validate_functions(final_native_module.deref()));
+                if WasmError::to_bool(error) {
+                    // Fail compilation synchronously.
+                    {
+                        rt::temp!(t, string);
+                        add_str_copy(
+                            t.p(),
+                            c"PrepareNativeModule ValidateFunctions: ".as_ptr(),
+                            WasmError::message(error),
+                        );
+                        AsyncCompileJob::do_sync::<AsyncCompileJobFail, string, *mut string>(job, t.live());
+                    }
+                    return;
+                }
+            }
+        }
+        let compilation_state = impl_mut(NativeModule::compilation_state((*job).new_native_module.arrow()));
+        CompilationStateImpl::add_callback(
+            compilation_state,
+            unique_ptr::<CompilationEventCallback, default_delete<CompilationEventCallback>>::from_unique_ptr(
+                &mut rt::scoped(make_unique::<
+                    _,
+                    unique_ptr<CompilationStateCallback, default_delete<CompilationStateCallback>>,
+                >(CompilationStateCallback::new(job)))
+                .0,
+            ),
+        );
+        if (*this).start_compilation {
+            // TODO(13209): Use PGO for async compilation, if available.
+            let no_profile_information: *mut ProfileInformation = ptr::null_mut();
+            rt::scoped!(unique_ptr<CompilationUnitBuilder, default_delete<CompilationUnitBuilder>>, builder = initialize_compilation(final_native_module.get(), no_profile_information));
+            CompilationStateImpl::initialize_compilation_units(
+                compilation_state,
+                unique_ptr::new_move(&raw mut builder),
+            );
+            // In single-threaded mode there are no worker tasks that will do the
+            // compilation. We call {WaitForCompilationEvent} here so that the current
+            // thread participates and finishes the compilation.
+            if V8_FLAGS.wasm_num_compilation_tasks.to_value() == 0 || FlagValues::WASM_JITLESS.to_value() {
+                CompilationStateImpl::wait_for_blocking_compile_job(compilation_state);
+            }
+        }
     }
 }
 
@@ -761,9 +800,7 @@ impl AsyncStreamingProcessor {
                 &raw const (*(*this).job).compile_imports,
             );
         }
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::destroy_job_handle(
-            &raw mut (*this).validate_functions_job_handle,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).validate_functions_job_handle);
         ValidateFunctionsStreamingJobData::destroy(&raw mut (*this).validate_functions_job_data);
         unique_ptr::<CompilationUnitBuilder, default_delete<CompilationUnitBuilder>>::destroy_2::<()>(
             &raw mut (*this).compilation_unit_builder,
@@ -774,84 +811,6 @@ impl AsyncStreamingProcessor {
 }
 
 impl AsyncStreamingProcessor {
-    /// Process a function body.
-    pub unsafe fn process_function_body(this: *mut Self, bytes: ConstVector<u8>, offset: u32) -> bool {
-        if FlagValues::TRACE_WASM_STREAMING.to_bool() {
-            print_f(c"Process function body %d ...\n".as_ptr(), rt::va!((*this).num_functions));
-        }
-        let func_index = (*ModuleDecoder::module(&raw const (*this).decoder))
-            .num_imported_functions
-            .wrapping_add((*this).num_functions as u32);
-        (*this).num_functions = (*this).num_functions.wrapping_add(1);
-        // In case of {prefix_cache_hit} we still need the function body to be
-        // decoded. Otherwise a later cache miss cannot be handled.
-        // Note: since {decoder} is a {ModuleDecoder}, it doesn't actually decode
-        // or validate the instructions in the function body; it only sets the right
-        // {WireBytesRef} on the {WasmFunction}.
-        ModuleDecoder::decode_function_body(&raw mut (*this).decoder, func_index, bytes.size() as u32, offset);
-        if (*this).prefix_cache_hit {
-            // Don't compile yet if we might have a cache hit.
-            return true;
-        }
-        let module = ModuleDecoder::module(&raw const (*this).decoder) as *const WasmModule;
-        let enabled_features = (*(*this).job).enabled_features;
-        // For async streaming compilation, we instruct the compile task (if any)
-        // to take care of validation. For lazily compiled functions, we create a
-        // validation task. See {decode_wasm_module} for an overview of the function
-        // body validation strategy.
-        let compilation_state = impl_mut(NativeModule::compilation_state((*(*this).job).new_native_module.arrow()));
-        let compiled = CompilationStateImpl::initialize_compilation_unit_for_single_function(
-            compilation_state,
-            (*this).compilation_unit_builder.get(),
-            func_index as i32,
-            MUST_VALIDATE,
-        );
-        if !compiled {
-            if !(*this).validate_functions_job_handle.to_bool() {
-                ValidateFunctionsStreamingJobData::initialize(
-                    &raw mut (*this).validate_functions_job_data,
-                    (*module).num_declared_functions as i32,
-                );
-                unique_ptr::<JobHandle, default_delete<JobHandle>>::assign_move_job_handle(
-                    &raw mut (*this).validate_functions_job_handle,
-                    &mut rt::scoped(Platform::create_job(
-                        V8::get_current_platform(),
-                        TaskPriority::UserVisible,
-                        unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
-                            unique_ptr<ValidateFunctionsStreamingJob, default_delete<ValidateFunctionsStreamingJob>>,
-                            ValidateFunctionsStreamingJob,
-                        >(
-                            &mut rt::scoped(make_unique::<
-                                ValidateFunctionsStreamingJob,
-                                unique_ptr<
-                                    ValidateFunctionsStreamingJob,
-                                    default_delete<ValidateFunctionsStreamingJob>,
-                                >,
-                            >(ValidateFunctionsStreamingJob::new(
-                                module,
-                                enabled_features,
-                                &raw mut (*this).validate_functions_job_data,
-                            )))
-                            .0,
-                        ),
-                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_399_VALUE.p() }),
-                    ))
-                    .0,
-                );
-            }
-            // {bytes} is part of a section buffer owned by the streaming decoder. The
-            // streaming decoder is held alive by the {AsyncCompileJob}, so we can just
-            // use the {bytes} vector as long as the {AsyncCompileJob} is still running.
-            ValidateFunctionsStreamingJobData::add_unit(
-                &raw mut (*this).validate_functions_job_data,
-                func_index as i32,
-                bytes,
-                (*this).validate_functions_job_handle.get(),
-            );
-        }
-        true
-    }
-
     /// Finish the processing of the stream.
     pub unsafe fn on_finished_stream(this: *mut Self, bytes: *mut UniqueArray<u8, *const u8>, after_error: bool) {
         trace_streaming!(c"Finish stream...\n".as_ptr());
@@ -860,14 +819,10 @@ impl AsyncStreamingProcessor {
             Result<shared_ptr<WasmModule>>,
             module_result = ModuleDecoder::finish_decoding(&raw mut (*this).decoder)
         );
-        if Result::<shared_ptr<WasmModule>>::failed(module_result) {
+        if Result::failed(module_result) {
             {
                 rt::temp!(t, string);
-                add_str_copy(
-                    t.p(),
-                    c"ModuleDecoder: ".as_ptr(),
-                    WasmError::message(Result::<shared_ptr<WasmModule>>::error(module_result)),
-                );
+                add_str_copy(t.p(), c"ModuleDecoder: ".as_ptr(), WasmError::message(Result::error(module_result)));
                 string::assign_move(&raw mut failure_reason, t.live());
             }
         } else if after_error {
@@ -882,26 +837,24 @@ impl AsyncStreamingProcessor {
             // instead.
             let object = (*this).validate_functions_job_handle.arrow();
             ((**(object as *const *const JobHandleVtable)).join)(object);
-            unique_ptr::<JobHandle, default_delete<JobHandle>>::reset_job_handle(
+            unique_ptr::<JobHandle, default_delete<JobHandle>>::reset_ptr::<(), (), ()>(
                 &raw mut (*this).validate_functions_job_handle,
-                std::ptr::null_mut::<JobHandle>(),
+                ptr::null_mut(),
             );
-            if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(
-                &raw const (*this).validate_functions_job_data.found_error.base,
-            ) && string::empty(&raw const failure_reason)
+            if __atomic_base::to_value(&raw const (*this).validate_functions_job_data.found_error.base)
+                && string::empty(&raw const failure_reason)
             {
                 string::assign_str_2(&raw mut failure_reason, c"FunctionValidation failed".as_ptr());
             }
-            let a = __atomic_base::<WasmDetectedFeatures, __cxx_atomic_base_impl<WasmDetectedFeatures>>::load(
+            let a = __atomic_base::load(
                 &raw const (*this).validate_functions_job_data.detected_features.base,
                 MEMORY_ORDER_RELAXED,
             )
             .base;
-            EnumSet::<WasmDetectedFeature, usize>::bitor_assign(&raw mut (*(*this).job).detected_features.base, a);
+            EnumSet::bitor_assign(&raw mut (*(*this).job).detected_features.base, a);
         }
-        (*(*this).job).wire_bytes =
-            ModuleWireBytes::new(ConstVector::<u8>::from_span(UniqueArray::<u8, *const u8>::as_span(bytes)));
-        UniqueArray::<u8, *const u8>::assign(&raw mut (*(*this).job).bytes_copy, bytes);
+        (*(*this).job).wire_bytes = ModuleWireBytes::new(ConstVector::from_span(UniqueArray::as_span(bytes)));
+        UniqueArray::assign(&raw mut (*(*this).job).bytes_copy, bytes);
         if string::empty(&raw const failure_reason) {
             let mut detected_imports_features = WasmDetectedFeatures::new();
             // TODO(jkummerow): We should probably do this before creating compilation
@@ -923,7 +876,7 @@ impl AsyncStreamingProcessor {
                         string::assign_move(&raw mut failure_reason, t.live());
                     }
                 } else {
-                    EnumSet::<WasmDetectedFeature, usize>::bitor_assign(
+                    EnumSet::bitor_assign(
                         &raw mut (*(*this).job).detected_features.base,
                         detected_imports_features.base,
                     );
@@ -960,12 +913,12 @@ impl AsyncStreamingProcessor {
                 );
                 (*this).owns_cache_entry = false;
             }
-            AsyncCompileJob::do_sync::<*mut string, AsyncCompileJobFail, string>((*this).job, &raw mut failure_reason);
+            AsyncCompileJob::do_sync::<AsyncCompileJobFail, string, _>((*this).job, &raw mut failure_reason);
             return;
         }
         rt::scoped!(
             shared_ptr<WasmModule>,
-            module = <shared_ptr<WasmModule>>::new_move(Result::<shared_ptr<WasmModule>>::value_move(module_result))
+            module = <shared_ptr<WasmModule>>::new_move(Result::value_move(module_result))
         );
         if (*this).prefix_cache_hit {
             // Restart as an asynchronous, non-streaming compilation. Most likely
@@ -991,7 +944,7 @@ impl AsyncStreamingProcessor {
         Histogram::add_sample(num_functions_histogram, (*this).num_functions);
         rt::scoped!(
             shared_ptr<NativeModule>,
-            final_native_module = <shared_ptr<NativeModule>>::new_copy((*(*this).job).new_native_module)
+            final_native_module = shared_ptr::new_copy((*(*this).job).new_native_module)
         );
         let mut cache_hit = false;
         if !final_native_module.to_bool() {
@@ -1007,12 +960,11 @@ impl AsyncStreamingProcessor {
                     code_size_estimate_2,
                 );
                 let a = t.live();
-                tuple_2::<*mut shared_ptr<NativeModule>, *mut bool>::assign::<TupleNativeModule>(
-                    &mut tie::<
-                        *mut shared_ptr<NativeModule>,
-                        *mut bool,
-                        tuple_2<*mut shared_ptr<NativeModule>, *mut bool>,
-                    >(&raw mut final_native_module, &raw mut cache_hit),
+                TupleNativeModuleRef::assign(
+                    &mut tie_with_2_args::<_, _, TupleNativeModuleRef>(
+                        &raw mut final_native_module,
+                        &raw mut cache_hit,
+                    ),
                     a,
                 );
             }
@@ -1022,19 +974,19 @@ impl AsyncStreamingProcessor {
                 // compilation progress here.
                 CompilationStateImpl::initialize_compilation_progress(
                     impl_mut(NativeModule::compilation_state(final_native_module.arrow())),
-                    std::ptr::null_mut::<ProfileInformation>(),
+                    ptr::null_mut(),
                 );
             }
         } else {
             {
                 rt::temp!(t, UniqueArray<u8, *const u8>);
                 NativeModule::set_wire_bytes(final_native_module.arrow(), {
-                    UniqueArray::<u8, *const u8>::construct(t.p(), &raw mut (*(*this).job).bytes_copy);
+                    UniqueArray::construct(t.p(), &raw mut (*(*this).job).bytes_copy);
                     t.live()
                 });
             }
         }
-        if V8_FLAGS.wasm_num_compilation_tasks.to_i32() == 0 || FlagValues::WASM_JITLESS.to_bool() {
+        if V8_FLAGS.wasm_num_compilation_tasks.to_value() == 0 || FlagValues::WASM_JITLESS.to_value() {
             // In single-threaded mode there are no worker tasks that will do the
             // compilation. We call {wait_for_blocking_compile_job} here so that the current
             // thread participates and finishes the compilation.
@@ -1048,19 +1000,19 @@ impl AsyncStreamingProcessor {
         if !cache_hit && needs_finish {
             let failed =
                 CompilationState::failed(NativeModule::compilation_state((*(*this).job).new_native_module.arrow()));
-            <shared_ptr<NativeModule>>::assign_move(
+            shared_ptr::assign_move(
                 &raw mut final_native_module,
                 &mut rt::scoped(WasmEngine::update_native_module_cache(
                     get_wasm_engine(),
                     failed,
-                    <shared_ptr<NativeModule>>::new_copy((*(*this).job).new_native_module),
+                    shared_ptr::new_copy((*(*this).job).new_native_module),
                     isolate,
                 ))
                 .0,
             );
             (*this).owns_cache_entry = false;
             if failed {
-                AsyncCompileJob::do_sync::<*const [i8; 24], AsyncCompileJobFail, *const [i8; 24]>(
+                AsyncCompileJob::do_sync::<AsyncCompileJobFail, *const [i8; 24], _>(
                     (*this).job,
                     rt::literal(b"CompilationState failed\0"),
                 );
@@ -1075,7 +1027,7 @@ impl AsyncStreamingProcessor {
             // `DisallowJavascriptExecutionScope`, see crbug.com/590127500), where
             // resolving compilation promises or running instantiation JS synchronously
             // on the `finish` call stack is unsafe.
-            AsyncCompileJob::do_sync::<*mut shared_ptr<NativeModule>, FinishCompilation, shared_ptr<NativeModule>>(
+            AsyncCompileJob::do_sync::<FinishCompilation, shared_ptr<NativeModule>, _>(
                 (*this).job,
                 &raw mut final_native_module,
             );
@@ -1087,9 +1039,9 @@ impl AsyncStreamingProcessor {
         if (*this).validate_functions_job_handle.to_bool() {
             let object = (*this).validate_functions_job_handle.arrow();
             ((**(object as *const *const JobHandleVtable)).cancel)(object);
-            unique_ptr::<JobHandle, default_delete<JobHandle>>::reset_job_handle(
+            unique_ptr::<JobHandle, default_delete<JobHandle>>::reset_ptr::<(), (), ()>(
                 &raw mut (*this).validate_functions_job_handle,
-                std::ptr::null_mut::<JobHandle>(),
+                ptr::null_mut(),
             );
         }
         if (*this).owns_cache_entry {
@@ -1108,53 +1060,6 @@ impl AsyncStreamingProcessor {
 }
 
 impl CompilationStateImpl {
-    /// Call right after the constructor, after the {compilation_state} field in
-    /// the {NativeModule} has been initialized.
-    pub unsafe fn init_compile_job(this: *mut Self) {
-        // Create the job, but don't spawn workers yet. This will happen on
-        // {notify_concurrency_increase}.
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::assign_move_job_handle(
-            &raw mut (*this).blocking_liftoff_compile_job,
-            &mut rt::scoped(Platform::create_job(
-                V8::get_current_platform(),
-                TaskPriority::UserVisible,
-                unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
-                    unique_ptr<BackgroundCompileJob, default_delete<BackgroundCompileJob>>,
-                    BackgroundCompileJob,
-                >(
-                    &mut rt::scoped(make_unique_background_compile_job(
-                        (*this).native_module_weak,
-                        &mut CompilationPhase::BlockingLiftoff,
-                        &mut IsolateGroup::current(),
-                    ))
-                    .0,
-                ),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_839_VALUE.p() }),
-            ))
-            .0,
-        );
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::assign_move_job_handle(
-            &raw mut (*this).nonblocking_compile_job,
-            &mut rt::scoped(Platform::create_job(
-                V8::get_current_platform(),
-                TaskPriority::UserVisible,
-                unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
-                    unique_ptr<BackgroundCompileJob, default_delete<BackgroundCompileJob>>,
-                    BackgroundCompileJob,
-                >(
-                    &mut rt::scoped(make_unique_background_compile_job(
-                        (*this).native_module_weak,
-                        &mut CompilationPhase::Nonblocking,
-                        &mut IsolateGroup::current(),
-                    ))
-                    .0,
-                ),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_155_VALUE.p() }),
-            ))
-            .0,
-        );
-    }
-
     /// Inserts new functions to compile and kicks off compilation.
     pub unsafe fn commit_compilation_units(
         this: *mut Self,
@@ -1223,7 +1128,7 @@ pub static TRIGGER_CODE_CACHING_AFTER_TIMEOUT_TASK_VTABLE: rt::Const<(
     rt::VTable<TriggerCodeCachingAfterTimeoutTaskVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TriggerCodeCachingAfterTimeoutTaskVtable {
         destroy: trigger_code_caching_after_timeout_task_vtable_destroy,
         delete: trigger_code_caching_after_timeout_task_vtable_delete,
@@ -1278,7 +1183,7 @@ pub static TIER_UP_ALL_FUNCTIONS_DUMMY_DELEGATE_VTABLE: rt::Const<
     (rt::VTable<TierUpAllFunctionsDummyDelegateVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TierUpAllFunctionsDummyDelegateVtable {
         should_yield: tier_up_all_functions_dummy_delegate_vtable_should_yield,
         notify_concurrency_increase: tier_up_all_functions_dummy_delegate_vtable_notify_concurrency_increase,

@@ -18,7 +18,7 @@ impl streambuf {
     #[inline]
     pub unsafe fn sputbackc(this: *mut Self, __c: i8) -> i32 {
         let mut guard = rt::room!(__scope_guard<SputbackcClosure>);
-        __make_scope_guard::<SputbackcClosure>(&raw mut guard, SputbackcClosure { this_: this });
+        __make_scope_guard(&raw mut guard, SputbackcClosure { this_: this });
         if Self::eback(this) == Self::gptr(this) || !CharTraitsI8::eq_2(__c, *Self::gptr(this).sub(1)) {
             return ((**(this as *const *const StreambufVtable)).pbackfail)(this, CharTraitsI8::to_int_type_2(__c));
         }

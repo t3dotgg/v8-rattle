@@ -4,6 +4,7 @@
 //
 // From src/heap/base/worklist.h
 
+use std::ptr;
 use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED};
 use crate::src::base::platform::mutex::MutexGuard;
 use crate::src::heap::base::worklist::{SegmentBase, TestWorklist, WorklistLocal, WorklistSegment};
@@ -17,54 +18,54 @@ impl TestWorklist {
     /// should be removed.
     pub unsafe fn update(this: *mut Self, callback: impl Fn(*mut SomeObject, *mut *mut SomeObject) -> bool + Copy) {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
-        let mut prev: *mut WorklistSegment<*mut SomeObject, 64> =
-            std::ptr::null_mut::<WorklistSegment<*mut SomeObject, 64>>();
+        let mut prev: *mut WorklistSegment<*mut SomeObject, 64> = ptr::null_mut();
         let mut current = (*this).top;
         let mut num_deleted: usize = 0;
         while !current.is_null() {
-            WorklistSegment::<*mut SomeObject, 64>::update(current, callback);
+            WorklistSegment::update(current, callback);
             if (*current).base.is_empty() {
+                // DCHECK_LT(0U, size);
                 num_deleted = num_deleted.wrapping_add(1);
                 if prev.is_null() {
                     (*this).top = (*current).next();
                 } else {
-                    WorklistSegment::<*mut SomeObject, 64>::set_next(prev, (*current).next());
+                    WorklistSegment::set_next(prev, (*current).next());
                 }
                 let tmp = current;
                 current = (*current).next();
-                WorklistSegment::<*mut SomeObject, 64>::delete(tmp);
+                WorklistSegment::delete(tmp);
             } else {
                 prev = current;
                 current = (*current).next();
             }
         }
-        AtomicBaseTrue::<usize>::fetch_sub(&raw mut (*this).size.base, num_deleted, MEMORY_ORDER_RELAXED);
+        AtomicBaseTrue::fetch_sub(&raw mut (*this).size.base, num_deleted, MEMORY_ORDER_RELAXED);
     }
 
     pub unsafe fn update_2(this: *mut Self, callback: impl Fn(*mut SomeObject, *mut *mut SomeObject) -> bool + Copy) {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
-        let mut prev: *mut WorklistSegment<*mut SomeObject, 64> =
-            std::ptr::null_mut::<WorklistSegment<*mut SomeObject, 64>>();
+        let mut prev: *mut WorklistSegment<*mut SomeObject, 64> = ptr::null_mut();
         let mut current = (*this).top;
         let mut num_deleted: usize = 0;
         while !current.is_null() {
-            WorklistSegment::<*mut SomeObject, 64>::update_2(current, callback);
+            WorklistSegment::update_2(current, callback);
             if (*current).base.is_empty() {
+                // DCHECK_LT(0U, size);
                 num_deleted = num_deleted.wrapping_add(1);
                 if prev.is_null() {
                     (*this).top = (*current).next();
                 } else {
-                    WorklistSegment::<*mut SomeObject, 64>::set_next(prev, (*current).next());
+                    WorklistSegment::set_next(prev, (*current).next());
                 }
                 let tmp = current;
                 current = (*current).next();
-                WorklistSegment::<*mut SomeObject, 64>::delete(tmp);
+                WorklistSegment::delete(tmp);
             } else {
                 prev = current;
                 current = (*current).next();
             }
         }
-        AtomicBaseTrue::<usize>::fetch_sub(&raw mut (*this).size.base, num_deleted, MEMORY_ORDER_RELAXED);
+        AtomicBaseTrue::fetch_sub(&raw mut (*this).size.base, num_deleted, MEMORY_ORDER_RELAXED);
     }
 }
 

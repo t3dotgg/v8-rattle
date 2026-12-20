@@ -21,7 +21,7 @@ pub unsafe fn __bit_ceil_u8(__t: u8) -> u8 {
     rt::check!(n != 8, __libcpp_verbose_abort(c"%s".as_ptr(), c"bit_ceil.h:31: libc++ Hardening assertion __n != numeric_limits<_Tp>::digits failed: Bad input to bit_ceil\n".as_ptr()));
     let extra = (32i32 - 8) as u32;
     let ret_val: u32 = 1u32.wrapping_shl(n.wrapping_add(extra));
-    (ret_val >> extra) as u8
+    ret_val.wrapping_shr(extra) as u8
 }
 
 #[inline]

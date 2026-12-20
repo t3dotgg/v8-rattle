@@ -25,29 +25,36 @@ impl LocalHeap {
         (*this).state = AtomicThreadState::new(LocalHeapThreadState::parked());
         (*this).allocation_failed = false;
         (*this).nested_parked_scopes = 0;
-        (*this).saved_current_local_heap = std::ptr::null_mut::<Self>();
-        (*this).saved_current_isolate = std::ptr::null_mut::<Isolate>();
-        (*this).prev = std::ptr::null_mut::<Self>();
-        (*this).next = std::ptr::null_mut::<Self>();
+        (*this).saved_current_local_heap = ptr::null_mut();
+        (*this).saved_current_isolate = ptr::null_mut();
+        (*this).prev = ptr::null_mut();
+        (*this).next = ptr::null_mut();
         let p = rt::operator_new(size_of::<LocalHandles>()) as *mut LocalHandles;
         LocalHandles::construct(p);
-        (*this).handles = unique_ptr::<LocalHandles, default_delete<LocalHandles>>::with_p(p);
-        (*this).persistent_handles =
-            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut persistent_handles);
-        (*this).marking_barrier = unique_ptr::<MarkingBarrier, default_delete<MarkingBarrier>>::new();
-        (*this).boostable_priority =
-            unique_ptr::<ScopedBoostablePriority, default_delete<ScopedBoostablePriority>>::new();
+        (*this).handles = unique_ptr::with_ptr(p);
+        (*this).persistent_handles = unique_ptr::new_move(&raw mut persistent_handles);
+        (*this).marking_barrier = unique_ptr::new();
+        (*this).boostable_priority = unique_ptr::new();
         (*this).gc_epilogue_callbacks = GCCallbacksInSafepoint::new();
-        <SmallVector<*mut GCRootsProvider, 4>>::construct::<{ INLINE_SIZE_4 }>(&raw mut (*this).roots_providers);
+        SmallVector::construct::<{ INLINE_SIZE_4 }>(&raw mut (*this).roots_providers);
         HeapAllocator::construct(&raw mut (*this).heap_allocator, this);
-        (*this).saved_marking_barrier = std::ptr::null_mut::<MarkingBarrier>();
+        (*this).saved_marking_barrier = ptr::null_mut();
         Stack::construct(&raw mut (*this).stack);
         (*this).stack_start_scope = OptionalStackStartScope::new();
         if !Self::is_main_thread(this) {
             HeapAllocator::setup(&raw mut (*this).heap_allocator);
             Self::set_up_marking_barrier(this);
             let object = V8::get_current_platform();
-            unique_ptr::<ScopedBoostablePriority, default_delete<ScopedBoostablePriority>>::assign_move_scoped_boostable_priority(&raw mut (*this).boostable_priority, &mut rt::scoped(rt::same_bytes::<_, unique_ptr<ScopedBoostablePriority, default_delete<ScopedBoostablePriority>>>(((**(object as *const *const PlatformVtable)).create_boostable_priority_scope)(object))).0);
+            unique_ptr::assign_move::<(), (), ()>(
+                &raw mut (*this).boostable_priority,
+                &mut rt::scoped(rt::same_bytes::<
+                    _,
+                    unique_ptr<ScopedBoostablePriority, default_delete<ScopedBoostablePriority>>,
+                >(
+                    ((**(object as *const *const PlatformVtable)).create_boostable_priority_scope)(object)
+                ))
+                .0,
+            );
         }
         IsolateSafepoint::add_local_heap(Heap::safepoint((*this).heap), this, move || {
             if !Self::is_main_thread(this) {
@@ -85,34 +92,6 @@ impl LocalHeap {
         );
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        // Park thread since removing the local heap could block.
-        Self::ensure_parked_before_destruction(this);
-        IsolateSafepoint::remove_local_heap(Heap::safepoint((*this).heap), this, move || {
-            Self::free_linear_allocation_areas(this);
-            if !Self::is_main_thread(this) {
-                MarkingBarrier::publish_if_needed((*this).marking_barrier.arrow());
-                MarkingBarrier::publish_shared_if_needed((*this).marking_barrier.arrow());
-                WriteBarrier::set_for_thread((*this).saved_marking_barrier);
-            }
-        });
-        if !Self::is_main_thread(this) {
-            Isolate::set_current((*this).saved_current_isolate);
-            Self::set_current((*this).saved_current_local_heap);
-        }
-        OptionalStackStartScope::destroy(&raw mut (*this).stack_start_scope);
-        Stack::destroy(&raw mut (*this).stack);
-        HeapAllocator::destroy(&raw mut (*this).heap_allocator);
-        <SmallVector<*mut GCRootsProvider, 4>>::destroy(&raw mut (*this).roots_providers);
-        GCCallbacksInSafepoint::destroy(&raw mut (*this).gc_epilogue_callbacks);
-        unique_ptr::<ScopedBoostablePriority, default_delete<ScopedBoostablePriority>>::destroy_scoped_boostable_priority(&raw mut (*this).boostable_priority);
-        unique_ptr::<MarkingBarrier, default_delete<MarkingBarrier>>::destroy_2::<()>(&raw mut (*this).marking_barrier);
-        unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::destroy_2::<()>(
-            &raw mut (*this).persistent_handles,
-        );
-        unique_ptr::<LocalHandles, default_delete<LocalHandles>>::destroy_2::<()>(&raw mut (*this).handles);
-    }
-
     pub unsafe fn boost_priority(this: *mut Self) {
         if (*this).boostable_priority.to_bool() {
             let object = (*this).boostable_priority.arrow();
@@ -125,18 +104,6 @@ impl LocalHeap {
             let object = (*this).boostable_priority.arrow();
             ((**(object as *const *const ScopedBoostablePriorityVtable)).reset)(object);
         }
-    }
-
-    pub unsafe fn set_up_marking_barrier(this: *mut Self) {
-        unique_ptr::<MarkingBarrier, default_delete<MarkingBarrier>>::assign_move_unique_ptr(
-            &raw mut (*this).marking_barrier,
-            &mut rt::scoped(make_unique_4::<
-                *mut Self,
-                unique_ptr<MarkingBarrier, default_delete<MarkingBarrier>>,
-                MarkingBarrier,
-            >(this))
-            .0,
-        );
     }
 }
 

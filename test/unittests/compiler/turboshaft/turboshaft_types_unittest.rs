@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc
 
+use std::ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrTurboshaftTypesTestFloat32LeastUpperBoundTest, UniquePtrTurboshaftTypesTestFloat32Test,
@@ -69,7 +70,7 @@ pub struct TurboshaftTypesTestVtable {
 pub static TURBOSHAFT_TYPES_TEST_VTABLE: rt::Const<(rt::VTable<TurboshaftTypesTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftTypesTestVtable {
             destroy: TurboshaftTypesTest::destroy,
             delete: |p0| unsafe {
@@ -98,7 +99,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::constant(0),
                         &raw const t
                     )),
@@ -117,7 +118,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         25,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -136,7 +137,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::constant(800),
                         &raw const t
                     )),
@@ -155,7 +156,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         26,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -174,7 +175,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::constant(max_value),
                         &raw const t
                     )),
@@ -193,7 +194,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         27,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -212,7 +213,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::<u32>::of(&[0, 1]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -234,7 +235,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         28,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -253,7 +254,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::of(&[0, max_value]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -275,7 +276,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         29,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -294,9 +295,9 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
-                            initializer_list::of(&[3, 9, max_value - 1]),
+                            initializer_list::of(&[3, 9, max_value.wrapping_sub(1)]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
                         &raw const t
@@ -316,7 +317,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         30,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -335,7 +336,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             0,
                             10,
@@ -358,7 +359,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         31,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -377,7 +378,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             800,
                             1200,
@@ -400,7 +401,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -419,10 +420,10 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             1,
-                            max_value - 1,
+                            max_value.wrapping_sub(1),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
                         &raw const t
@@ -442,7 +443,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         33,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -461,7 +462,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             0,
                             max_value,
@@ -484,7 +485,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         34,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -503,9 +504,9 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
-                            max_value - 20,
+                            max_value.wrapping_sub(20),
                             20,
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
@@ -526,7 +527,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         35,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -545,7 +546,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             1000,
                             999,
@@ -568,7 +569,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         36,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -587,7 +588,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::any(),
                         &raw const t
                     )),
@@ -606,7 +607,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         37,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -625,7 +626,10 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(&raw const t, &raw const t)),
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
+                        &raw const t,
+                        &raw const t
+                    )),
                     expected_result: true
                 }
             );
@@ -641,7 +645,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         38,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -666,7 +670,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::constant(0),
                         &raw const t
                     )),
@@ -685,7 +689,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         44,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -704,7 +708,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::constant(99),
                         &raw const t
                     )),
@@ -723,7 +727,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         45,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -742,7 +746,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::constant(100),
                         &raw const t
                     )),
@@ -761,7 +765,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         46,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -780,7 +784,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::constant(250),
                         &raw const t
                     )),
@@ -799,7 +803,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         47,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -818,7 +822,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::constant(300),
                         &raw const t
                     )),
@@ -837,7 +841,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         48,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -856,7 +860,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::constant(301),
                         &raw const t
                     )),
@@ -875,7 +879,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         49,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -894,7 +898,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::<u32>::of(&[0, 150]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -916,7 +920,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         50,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -935,7 +939,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::<u32>::of(&[99, 100]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -957,7 +961,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         51,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -972,7 +976,7 @@ impl TurboshaftTypesTestWord32Test {
                 }
             }
         }
-        expect_true_4!(
+        expect_true_3!(
             Word32Type::is_subtype_of(
                 &Word32Type::set_initializer_list(
                     initializer_list::<u32>::of(&[100, 105]),
@@ -987,7 +991,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::<u32>::of(&[150, 200, 250]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -1009,7 +1013,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         53,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1028,7 +1032,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::<u32>::of(&[150, 300]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -1050,7 +1054,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         54,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1069,7 +1073,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::<u32>::of(&[300, 301]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -1091,7 +1095,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         55,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1110,7 +1114,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             50,
                             150,
@@ -1133,7 +1137,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         56,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1152,7 +1156,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             99,
                             150,
@@ -1175,7 +1179,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         57,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1194,7 +1198,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             100,
                             150,
@@ -1217,7 +1221,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         58,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1236,7 +1240,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             150,
                             250,
@@ -1259,7 +1263,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         59,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1278,7 +1282,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             250,
                             300,
@@ -1301,7 +1305,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         60,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1320,7 +1324,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             250,
                             301,
@@ -1343,7 +1347,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         61,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1362,7 +1366,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             99,
                             301,
@@ -1385,7 +1389,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         62,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1404,7 +1408,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             800,
                             9000,
@@ -1427,7 +1431,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         63,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1446,9 +1450,9 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
-                            max_value - 100,
+                            max_value.wrapping_sub(100),
                             100,
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
@@ -1469,7 +1473,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         65,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1488,7 +1492,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             250,
                             200,
@@ -1511,7 +1515,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         66,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1530,7 +1534,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::any(),
                         &raw const t
                     )),
@@ -1549,7 +1553,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         67,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1568,7 +1572,10 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(&raw const t, &raw const t)),
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
+                        &raw const t,
+                        &raw const t
+                    )),
                     expected_result: true
                 }
             );
@@ -1584,7 +1591,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         68,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1600,7 +1607,7 @@ impl TurboshaftTypesTestWord32Test {
             }
         }
         // Range (wrapping)
-        let large_value = max_value - 1000;
+        let large_value = max_value.wrapping_sub(1000);
         let t = Word32Type::range_with_from(
             large_value,
             800,
@@ -1610,7 +1617,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::constant(0),
                         &raw const t
                     )),
@@ -1629,7 +1636,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         75,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1648,7 +1655,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::constant(800),
                         &raw const t
                     )),
@@ -1667,7 +1674,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         76,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1686,7 +1693,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::constant(801),
                         &raw const t
                     )),
@@ -1705,7 +1712,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         77,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1724,7 +1731,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::constant(5000),
                         &raw const t
                     )),
@@ -1743,7 +1750,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         78,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1762,8 +1769,8 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
-                        &Word32Type::constant(large_value - 1),
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
+                        &Word32Type::constant(large_value.wrapping_sub(1)),
                         &raw const t
                     )),
                     expected_result: true
@@ -1781,7 +1788,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         79,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1800,7 +1807,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::constant(large_value),
                         &raw const t
                     )),
@@ -1819,7 +1826,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         80,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1838,8 +1845,8 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
-                        &Word32Type::constant(large_value + 5),
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
+                        &Word32Type::constant(large_value.wrapping_add(5)),
                         &raw const t
                     )),
                     expected_result: true
@@ -1857,7 +1864,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         81,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1876,7 +1883,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::constant(max_value),
                         &raw const t
                     )),
@@ -1895,7 +1902,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         82,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1914,7 +1921,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::<u32>::of(&[0, 800]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -1936,7 +1943,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         83,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1955,7 +1962,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::<u32>::of(&[0, 801]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -1977,7 +1984,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         84,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1996,7 +2003,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::<u32>::of(&[0, 600, 900]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -2018,7 +2025,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         85,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2037,7 +2044,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::of(&[0, max_value]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -2059,7 +2066,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         86,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2078,9 +2085,9 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
-                            initializer_list::of(&[100, max_value - 100]),
+                            initializer_list::of(&[100, max_value.wrapping_sub(100)]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
                         &raw const t
@@ -2100,7 +2107,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         87,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2119,9 +2126,9 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
-                            initializer_list::of(&[large_value - 1, large_value + 5]),
+                            initializer_list::of(&[large_value.wrapping_sub(1), large_value.wrapping_add(5)]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
                         &raw const t
@@ -2141,7 +2148,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         89,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2161,9 +2168,13 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
-                            initializer_list::of(&[large_value, large_value + 5, max_value - 5]),
+                            initializer_list::of(&[
+                                large_value,
+                                large_value.wrapping_add(5),
+                                max_value.wrapping_sub(5)
+                            ]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
                         &raw const t
@@ -2183,7 +2194,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         92,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_3.p(), &raw const gtest_are_.assertion_result, c"Word32Type::Set({large_value, large_value + 5, max_value - 5}, zone()) .IsSubtypeOf(t)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_3.live()
                         }),
@@ -2196,7 +2207,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             0,
                             800,
@@ -2219,7 +2230,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         93,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2238,7 +2249,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             100,
                             300,
@@ -2261,7 +2272,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         94,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2280,7 +2291,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             0,
                             801,
@@ -2303,7 +2314,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         95,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2322,10 +2333,10 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             200,
-                            max_value - 200,
+                            max_value.wrapping_sub(200),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
                         &raw const t
@@ -2345,7 +2356,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         97,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2364,9 +2375,9 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
-                            large_value - 1,
+                            large_value.wrapping_sub(1),
                             max_value,
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
@@ -2387,7 +2398,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         99,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2406,7 +2417,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             large_value,
                             max_value,
@@ -2429,7 +2440,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         101,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2448,10 +2459,10 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
-                            large_value + 100,
-                            max_value - 100,
+                            large_value.wrapping_add(100),
+                            max_value.wrapping_sub(100),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
                         &raw const t
@@ -2471,7 +2482,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         103,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2491,7 +2502,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             large_value,
                             800,
@@ -2514,7 +2525,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         104,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2529,55 +2540,25 @@ impl TurboshaftTypesTestWord32Test {
                 }
             }
         }
+        expect_true_4!(
+            Word32Type::is_subtype_of(
+                &Word32Type::range_with_from(
+                    large_value.wrapping_add(100),
+                    700,
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
+                ),
+                &raw const t
+            ),
+            c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
+            c"Word32Type::Range(large_value + 100, 700, zone()).IsSubtypeOf(t)"
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
-                            large_value + 100,
-                            700,
-                            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-                        ),
-                        &raw const t
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_4.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
-                        106,
-                        string::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_3.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"Word32Type::Range(large_value + 100, 700, zone()).IsSubtypeOf(t)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_3.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_4.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
-                        &Word32Type::range_with_from(
-                            large_value - 1,
+                            large_value.wrapping_sub(1),
                             799,
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
@@ -2598,7 +2579,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         108,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2617,9 +2598,9 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
-                            large_value + 1,
+                            large_value.wrapping_add(1),
                             801,
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
@@ -2640,7 +2621,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         110,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2659,7 +2640,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             5000,
                             100,
@@ -2682,7 +2663,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         111,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2701,7 +2682,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::any(),
                         &raw const t
                     )),
@@ -2720,7 +2701,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         112,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2739,7 +2720,10 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(&raw const t, &raw const t)),
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
+                        &raw const t,
+                        &raw const t
+                    )),
                     expected_result: true
                 }
             );
@@ -2755,7 +2739,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         113,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2781,7 +2765,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::constant(0),
                         &raw const t
                     )),
@@ -2800,7 +2784,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         120,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2819,7 +2803,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::constant(3),
                         &raw const t
                     )),
@@ -2838,7 +2822,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         121,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2857,7 +2841,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::constant(4),
                         &raw const t
                     )),
@@ -2876,7 +2860,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         122,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2895,7 +2879,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::constant(5),
                         &raw const t
                     )),
@@ -2914,7 +2898,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         123,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2933,7 +2917,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::constant(889),
                         &raw const t
                     )),
@@ -2952,7 +2936,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         124,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2971,7 +2955,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::constant(890),
                         &raw const t
                     )),
@@ -2990,7 +2974,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         125,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3009,7 +2993,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::<u32>::of(&[0, 4]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -3031,7 +3015,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         126,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3050,7 +3034,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::<u32>::of(&[4, 90]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -3072,7 +3056,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         127,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3091,7 +3075,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::<u32>::of(&[4, 890]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -3113,7 +3097,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         128,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3132,7 +3116,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::<u32>::of(&[0, 4, 890]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -3154,7 +3138,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         129,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3173,7 +3157,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::<u32>::of(&[4, 890, 1000]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -3195,7 +3179,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         130,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3214,7 +3198,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::set_initializer_list(
                             initializer_list::of(&[890, max_value]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -3236,7 +3220,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         131,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3255,7 +3239,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             0,
                             100,
@@ -3278,7 +3262,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         132,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3297,7 +3281,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             4,
                             890,
@@ -3320,7 +3304,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         133,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3339,7 +3323,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             800,
                             900,
@@ -3362,7 +3346,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         134,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3393,7 +3377,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
                             890,
                             4,
@@ -3416,7 +3400,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         136,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3435,9 +3419,9 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::range_with_from(
-                            max_value - 5,
+                            max_value.wrapping_sub(5),
                             4,
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
@@ -3458,7 +3442,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         137,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3477,7 +3461,7 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word32Type::is_subtype_of(
                         &Word32Type::any(),
                         &raw const t
                     )),
@@ -3496,7 +3480,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         138,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3515,7 +3499,10 @@ impl TurboshaftTypesTestWord32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(&raw const t, &raw const t)),
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
+                        &raw const t,
+                        &raw const t
+                    )),
                     expected_result: true
                 }
             );
@@ -3531,7 +3518,7 @@ impl TurboshaftTypesTestWord32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         139,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3554,12 +3541,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Word32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3577,10 +3564,7 @@ pub unsafe fn start_test_info() {
                 19,
             ),
             UniquePtrTurboshaftTypesTestWord32Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftTypesTestWord32Test>,
-                    UniquePtrTurboshaftTypesTestWord32Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTurboshaftTypesTestWord32Test>(
                     TestFactoryImpl::<TurboshaftTypesTestWord32Test>::new_turboshaft_types_test_word32_test(),
                 ))
                 .0,
@@ -3614,7 +3598,7 @@ pub struct TurboshaftTypesTestWord32TestVtable {
 pub static TURBOSHAFT_TYPES_TEST_WORD32_TEST_VTABLE: rt::Const<(rt::VTable<TurboshaftTypesTestWord32TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftTypesTestWord32TestVtable {
             destroy: TurboshaftTypesTestWord32Test::destroy,
             delete: |p0| unsafe {
@@ -3643,7 +3627,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::constant(0),
                         &raw const t
                     )),
@@ -3662,7 +3646,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         149,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3681,7 +3665,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::constant(800),
                         &raw const t
                     )),
@@ -3700,7 +3684,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         150,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3719,7 +3703,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::constant(max_value),
                         &raw const t
                     )),
@@ -3738,7 +3722,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         151,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3757,7 +3741,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::<usize>::of(&[0, 1]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -3779,7 +3763,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         152,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3798,7 +3782,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::of(&[0, max_value]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -3820,7 +3804,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         153,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3839,9 +3823,9 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
-                            initializer_list::of(&[3, 9, max_value - 1]),
+                            initializer_list::of(&[3, 9, max_value.wrapping_sub(1)]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
                         &raw const t
@@ -3861,7 +3845,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         154,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3880,7 +3864,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             0,
                             10,
@@ -3903,7 +3887,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         155,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3922,7 +3906,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             800,
                             1200,
@@ -3945,7 +3929,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         156,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3964,10 +3948,10 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             1,
-                            max_value - 1,
+                            max_value.wrapping_sub(1),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
                         &raw const t
@@ -3987,7 +3971,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         157,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4006,7 +3990,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             0,
                             max_value,
@@ -4029,7 +4013,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         158,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4048,9 +4032,9 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
-                            max_value - 20,
+                            max_value.wrapping_sub(20),
                             20,
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
@@ -4071,7 +4055,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         159,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4090,7 +4074,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             1000,
                             999,
@@ -4113,7 +4097,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         160,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4132,7 +4116,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::any(),
                         &raw const t
                     )),
@@ -4151,7 +4135,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         161,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4170,7 +4154,10 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(&raw const t, &raw const t)),
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
+                        &raw const t,
+                        &raw const t
+                    )),
                     expected_result: true
                 }
             );
@@ -4186,7 +4173,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         162,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4211,7 +4198,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::constant(0),
                         &raw const t
                     )),
@@ -4230,7 +4217,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         168,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4249,7 +4236,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::constant(99),
                         &raw const t
                     )),
@@ -4268,7 +4255,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         169,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4287,7 +4274,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::constant(100),
                         &raw const t
                     )),
@@ -4306,7 +4293,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         170,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4325,7 +4312,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::constant(250),
                         &raw const t
                     )),
@@ -4344,7 +4331,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         171,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4363,7 +4350,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::constant(300),
                         &raw const t
                     )),
@@ -4382,7 +4369,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         172,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4401,7 +4388,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::constant(301),
                         &raw const t
                     )),
@@ -4420,7 +4407,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         173,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4439,7 +4426,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::<usize>::of(&[0, 150]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -4461,7 +4448,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         174,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4480,7 +4467,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::<usize>::of(&[99, 100]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -4502,7 +4489,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         175,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4521,7 +4508,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::<usize>::of(&[100, 105]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -4543,7 +4530,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         176,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4562,7 +4549,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::<usize>::of(&[150, 200, 250]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -4584,7 +4571,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         177,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4603,7 +4590,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::<usize>::of(&[150, 300]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -4625,7 +4612,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         178,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4644,7 +4631,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::<usize>::of(&[300, 301]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -4666,7 +4653,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         179,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4685,7 +4672,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             50,
                             150,
@@ -4708,7 +4695,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         180,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4727,7 +4714,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             99,
                             150,
@@ -4750,7 +4737,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         181,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4769,7 +4756,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             100,
                             150,
@@ -4792,7 +4779,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         182,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4811,7 +4798,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             150,
                             250,
@@ -4834,7 +4821,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         183,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4853,7 +4840,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             250,
                             300,
@@ -4876,7 +4863,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         184,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4895,7 +4882,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             250,
                             301,
@@ -4918,7 +4905,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         185,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4937,7 +4924,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             99,
                             301,
@@ -4960,7 +4947,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         186,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4979,7 +4966,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             800,
                             9000,
@@ -5002,7 +4989,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         187,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5021,9 +5008,9 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
-                            max_value - 100,
+                            max_value.wrapping_sub(100),
                             100,
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
@@ -5044,7 +5031,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         189,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5063,7 +5050,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             250,
                             200,
@@ -5086,7 +5073,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         190,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5105,7 +5092,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::any(),
                         &raw const t
                     )),
@@ -5124,7 +5111,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         191,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5143,7 +5130,10 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(&raw const t, &raw const t)),
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
+                        &raw const t,
+                        &raw const t
+                    )),
                     expected_result: true
                 }
             );
@@ -5159,7 +5149,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         192,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5175,7 +5165,7 @@ impl TurboshaftTypesTestWord64Test {
             }
         }
         // Range (wrapping)
-        let large_value = max_value - 1000;
+        let large_value = max_value.wrapping_sub(1000);
         let t = Word64Type::range_with_from(
             large_value,
             800,
@@ -5185,7 +5175,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::constant(0),
                         &raw const t
                     )),
@@ -5204,7 +5194,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         199,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5223,7 +5213,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::constant(800),
                         &raw const t
                     )),
@@ -5242,7 +5232,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         200,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5261,7 +5251,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::constant(801),
                         &raw const t
                     )),
@@ -5280,7 +5270,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         201,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5299,7 +5289,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::constant(5000),
                         &raw const t
                     )),
@@ -5318,7 +5308,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         202,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5337,8 +5327,8 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
-                        &Word64Type::constant(large_value - 1),
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
+                        &Word64Type::constant(large_value.wrapping_sub(1)),
                         &raw const t
                     )),
                     expected_result: true
@@ -5356,7 +5346,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         203,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5375,7 +5365,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::constant(large_value),
                         &raw const t
                     )),
@@ -5394,7 +5384,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         204,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5413,8 +5403,8 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
-                        &Word64Type::constant(large_value + 5),
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
+                        &Word64Type::constant(large_value.wrapping_add(5)),
                         &raw const t
                     )),
                     expected_result: true
@@ -5432,7 +5422,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         205,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5451,7 +5441,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::constant(max_value),
                         &raw const t
                     )),
@@ -5470,7 +5460,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         206,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5485,22 +5475,52 @@ impl TurboshaftTypesTestWord64Test {
                 }
             }
         }
-        expect_true_3!(
-            Word64Type::is_subtype_of(
-                &Word64Type::set_initializer_list(
-                    initializer_list::<usize>::of(&[0, 800]),
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-                ),
-                &raw const t
-            ),
-            c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
-            c"Word64Type::Set({0, 800}, zone()).IsSubtypeOf(t)"
-        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
+                        &Word64Type::set_initializer_list(
+                            initializer_list::<usize>::of(&[0, 800]),
+                            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
+                        ),
+                        &raw const t
+                    )),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_2, Message);
+                    rt::temp!(t_3, string);
+                    rt::temp!(t_4, AssertHelper);
+                    Message::construct(t_2.p());
+                    let a = t_2.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_4.p(),
+                        TestPartResultType::NonFatalFailure,
+                        string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
+                        207,
+                        string::to_basic_string_view({
+                            get_bool_assertion_failure_message(
+                                t_3.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"Word64Type::Set({0, 800}, zone()).IsSubtypeOf(t)".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_3.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_4.live(), a);
+                }
+            }
+        }
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::<usize>::of(&[0, 801]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -5522,7 +5542,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         208,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5541,7 +5561,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::<usize>::of(&[0, 600, 900]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -5563,7 +5583,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         209,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5582,7 +5602,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::of(&[0, max_value]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -5604,7 +5624,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         210,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5623,9 +5643,9 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
-                            initializer_list::of(&[100, max_value - 100]),
+                            initializer_list::of(&[100, max_value.wrapping_sub(100)]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
                         &raw const t
@@ -5645,7 +5665,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         211,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5664,9 +5684,9 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
-                            initializer_list::of(&[large_value - 1, large_value + 5]),
+                            initializer_list::of(&[large_value.wrapping_sub(1), large_value.wrapping_add(5)]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
                         &raw const t
@@ -5686,7 +5706,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         213,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5706,9 +5726,13 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
-                            initializer_list::of(&[large_value, large_value + 5, max_value - 5]),
+                            initializer_list::of(&[
+                                large_value,
+                                large_value.wrapping_add(5),
+                                max_value.wrapping_sub(5)
+                            ]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
                         &raw const t
@@ -5728,7 +5752,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         216,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_3.p(), &raw const gtest_are_.assertion_result, c"Word64Type::Set({large_value, large_value + 5, max_value - 5}, zone()) .IsSubtypeOf(t)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_3.live()
                         }),
@@ -5741,7 +5765,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             0,
                             800,
@@ -5764,7 +5788,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         217,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5783,7 +5807,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             100,
                             300,
@@ -5806,7 +5830,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         218,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5825,7 +5849,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             0,
                             801,
@@ -5848,7 +5872,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         219,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5867,10 +5891,10 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             200,
-                            max_value - 200,
+                            max_value.wrapping_sub(200),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
                         &raw const t
@@ -5890,7 +5914,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         221,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5909,9 +5933,9 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
-                            large_value - 1,
+                            large_value.wrapping_sub(1),
                             max_value,
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
@@ -5932,7 +5956,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         223,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5951,7 +5975,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             large_value,
                             max_value,
@@ -5974,7 +5998,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         225,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5993,10 +6017,10 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
-                            large_value + 100,
-                            max_value - 100,
+                            large_value.wrapping_add(100),
+                            max_value.wrapping_sub(100),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
                         &raw const t
@@ -6016,7 +6040,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         227,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6036,7 +6060,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             large_value,
                             800,
@@ -6059,7 +6083,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         228,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6078,9 +6102,9 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
-                            large_value + 100,
+                            large_value.wrapping_add(100),
                             700,
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
@@ -6101,7 +6125,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         230,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6120,9 +6144,9 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
-                            large_value - 1,
+                            large_value.wrapping_sub(1),
                             799,
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
@@ -6143,7 +6167,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         232,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6162,9 +6186,9 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
-                            large_value + 1,
+                            large_value.wrapping_add(1),
                             801,
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
@@ -6185,7 +6209,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         234,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6204,7 +6228,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             5000,
                             100,
@@ -6227,7 +6251,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         235,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6246,7 +6270,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::any(),
                         &raw const t
                     )),
@@ -6265,7 +6289,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         236,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6284,7 +6308,10 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(&raw const t, &raw const t)),
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
+                        &raw const t,
+                        &raw const t
+                    )),
                     expected_result: true
                 }
             );
@@ -6300,7 +6327,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         237,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6326,7 +6353,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::constant(0),
                         &raw const t
                     )),
@@ -6345,7 +6372,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         244,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6364,7 +6391,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::constant(3),
                         &raw const t
                     )),
@@ -6383,7 +6410,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         245,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6402,7 +6429,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::constant(4),
                         &raw const t
                     )),
@@ -6421,7 +6448,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         246,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6440,7 +6467,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::constant(5),
                         &raw const t
                     )),
@@ -6459,7 +6486,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         247,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6478,7 +6505,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::constant(889),
                         &raw const t
                     )),
@@ -6497,7 +6524,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         248,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6516,7 +6543,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::constant(890),
                         &raw const t
                     )),
@@ -6535,7 +6562,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         249,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6554,7 +6581,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::<usize>::of(&[0, 4]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -6576,7 +6603,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         250,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6595,7 +6622,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::<usize>::of(&[4, 90]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -6617,7 +6644,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         251,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6636,7 +6663,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::<usize>::of(&[4, 890]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -6658,7 +6685,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         252,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6677,7 +6704,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::<usize>::of(&[0, 4, 890]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -6699,7 +6726,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         253,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6718,7 +6745,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::<usize>::of(&[4, 890, 1000]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -6740,7 +6767,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         254,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6759,7 +6786,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::set_initializer_list(
                             initializer_list::of(&[890, max_value]),
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
@@ -6781,7 +6808,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         255,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6800,7 +6827,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             0,
                             100,
@@ -6823,7 +6850,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         256,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6842,7 +6869,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             4,
                             890,
@@ -6865,7 +6892,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         257,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6884,7 +6911,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             800,
                             900,
@@ -6907,7 +6934,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         258,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6926,7 +6953,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             800,
                             100,
@@ -6949,7 +6976,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         259,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6968,7 +6995,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
                             890,
                             4,
@@ -6991,7 +7018,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         260,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7010,9 +7037,9 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::range_with_from(
-                            max_value - 5,
+                            max_value.wrapping_sub(5),
                             4,
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         ),
@@ -7033,7 +7060,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         261,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7052,7 +7079,7 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Word64Type::is_subtype_of(
                         &Word64Type::any(),
                         &raw const t
                     )),
@@ -7071,7 +7098,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         262,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7090,7 +7117,10 @@ impl TurboshaftTypesTestWord64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(&raw const t, &raw const t)),
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
+                        &raw const t,
+                        &raw const t
+                    )),
                     expected_result: true
                 }
             );
@@ -7106,7 +7136,7 @@ impl TurboshaftTypesTestWord64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         263,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7129,12 +7159,12 @@ pub static TURBOSHAFT_TYPES_TEST_WORD64_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_turboshaft_types_test_word64_test_test_info() {
     *TURBOSHAFT_TYPES_TEST_WORD64_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Word64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7152,10 +7182,7 @@ pub unsafe fn start_turboshaft_types_test_word64_test_test_info() {
                 143,
             ),
             UniquePtrTurboshaftTypesTestWord64Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftTypesTestWord64Test>,
-                    UniquePtrTurboshaftTypesTestWord64Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTurboshaftTypesTestWord64Test>(
                     TestFactoryImpl::<TurboshaftTypesTestWord64Test>::new_turboshaft_types_test_word64_test(),
                 ))
                 .0,
@@ -7189,7 +7216,7 @@ pub struct TurboshaftTypesTestWord64TestVtable {
 pub static TURBOSHAFT_TYPES_TEST_WORD64_TEST_VTABLE: rt::Const<(rt::VTable<TurboshaftTypesTestWord64TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftTypesTestWord64TestVtable {
             destroy: TurboshaftTypesTestWord64Test::destroy,
             delete: |p0| unsafe {
@@ -7229,7 +7256,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::nan::<{ Float32Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -7250,7 +7277,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 279,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_5.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7269,7 +7296,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::constant(0.0),
                                 &raw const t
                             )),
@@ -7290,7 +7317,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 280,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7309,7 +7336,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::minus_zero::<{ Float32Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -7330,7 +7357,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 281,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7349,7 +7376,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::constant(391.113),
                                 &raw const t
                             )),
@@ -7370,7 +7397,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 282,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7389,7 +7416,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::<f32>::of(&[0.13, 91.0]),
                                     sv,
@@ -7414,7 +7441,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 283,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7433,7 +7460,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::of(&[-100.4, large_value]),
                                     sv,
@@ -7458,7 +7485,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 285,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7477,7 +7504,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::of(&[-inf, inf]),
                                     sv,
@@ -7502,7 +7529,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 286,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7521,7 +7548,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     0.0,
                                     inf,
@@ -7547,7 +7574,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 287,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7566,7 +7593,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     -inf,
                                     12.3,
@@ -7592,7 +7619,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 288,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7611,7 +7638,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     -inf,
                                     inf,
@@ -7637,7 +7664,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 289,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7656,7 +7683,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::any(sv),
                                 &raw const t
                             )),
@@ -7677,7 +7704,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 290,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7696,7 +7723,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &raw const t,
                                 &raw const t
                             )),
@@ -7717,7 +7744,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 291,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7747,7 +7774,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::nan::<{ Float32Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -7768,7 +7795,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 298,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7793,7 +7820,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::minus_zero::<{ Float32Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -7814,7 +7841,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 300,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7833,7 +7860,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::constant(391.113),
                                 &raw const t
                             )),
@@ -7854,7 +7881,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 301,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7871,7 +7898,7 @@ impl TurboshaftTypesTestFloat32Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Set({0.13f, 91.0f}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -7905,7 +7932,7 @@ impl TurboshaftTypesTestFloat32Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Set({-100.4f, large_value}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -7939,7 +7966,7 @@ impl TurboshaftTypesTestFloat32Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Set({-inf, inf}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -7973,7 +8000,7 @@ impl TurboshaftTypesTestFloat32Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Range(0.0f, inf, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -8008,7 +8035,7 @@ impl TurboshaftTypesTestFloat32Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Range(-inf, 12.3f, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -8043,7 +8070,7 @@ impl TurboshaftTypesTestFloat32Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Range(-inf, inf, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -8078,7 +8105,7 @@ impl TurboshaftTypesTestFloat32Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Any(sv).IsSubtypeOf(t)".as_ptr(),
@@ -8107,7 +8134,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &raw const t,
                                 &raw const t
                             )),
@@ -8128,7 +8155,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 316,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8163,7 +8190,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::nan::<{ Float32Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -8184,7 +8211,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 324,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8203,7 +8230,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::constant(-100.0),
                                 &raw const t
                             )),
@@ -8224,7 +8251,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 325,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8243,7 +8270,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::constant(-1.01),
                                 &raw const t
                             )),
@@ -8264,7 +8291,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 326,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8283,7 +8310,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::constant(-1.0),
                                 &raw const t
                             )),
@@ -8304,7 +8331,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 327,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8323,7 +8350,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::constant(-0.99),
                                 &raw const t
                             )),
@@ -8344,7 +8371,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 328,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8363,7 +8390,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::minus_zero::<{ Float32Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -8384,7 +8411,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 329,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8403,7 +8430,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::constant(0.0),
                                 &raw const t
                             )),
@@ -8424,7 +8451,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 330,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8443,7 +8470,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::constant(3.14159),
                                 &raw const t
                             )),
@@ -8464,7 +8491,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 331,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8483,7 +8510,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::constant(3.15),
                                 &raw const t
                             )),
@@ -8504,7 +8531,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 332,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8523,7 +8550,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::<f32>::of(&[-0.5]),
                                     sv,
@@ -8548,7 +8575,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 333,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8567,7 +8594,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::<f32>::of(&[-1.1, 1.5]),
                                     sv,
@@ -8592,7 +8619,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 334,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8611,7 +8638,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::<f32>::of(&[-0.9, 1.88]),
                                     sv,
@@ -8636,7 +8663,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 335,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8655,7 +8682,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::<f32>::of(&[0.0, 3.142]),
                                     sv,
@@ -8680,7 +8707,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 336,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8699,7 +8726,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::of(&[-inf, 0.3]),
                                     sv,
@@ -8724,7 +8751,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 337,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8743,7 +8770,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     -inf,
                                     0.0,
@@ -8769,7 +8796,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 338,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8788,7 +8815,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     -1.01,
                                     0.0,
@@ -8814,7 +8841,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 339,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8833,7 +8860,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     -1.0,
                                     1.0,
@@ -8859,7 +8886,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 340,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8878,7 +8905,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     0.0,
                                     3.14159,
@@ -8904,7 +8931,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 341,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8923,7 +8950,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     0.0,
                                     3.142,
@@ -8949,7 +8976,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 342,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8968,7 +8995,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     3.0,
                                     inf,
@@ -8994,7 +9021,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 343,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9013,7 +9040,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::any(sv),
                                 &raw const t
                             )),
@@ -9034,7 +9061,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 344,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9053,7 +9080,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &raw const t,
                                 &raw const t
                             )),
@@ -9074,7 +9101,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 345,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9109,7 +9136,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::nan::<{ Float32Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -9130,7 +9157,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 352,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9149,7 +9176,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::constant(-100.0),
                                 &raw const t
                             )),
@@ -9170,7 +9197,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 353,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9189,7 +9216,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::constant(-1.01),
                                 &raw const t
                             )),
@@ -9210,7 +9237,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 354,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9229,7 +9256,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::constant(-1.0),
                                 &raw const t
                             )),
@@ -9250,7 +9277,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 355,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9269,7 +9296,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::constant(-0.99),
                                 &raw const t
                             )),
@@ -9290,7 +9317,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 356,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9309,7 +9336,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::minus_zero::<{ Float32Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -9330,7 +9357,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 357,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9349,7 +9376,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::constant(0.0),
                                 &raw const t
                             )),
@@ -9370,7 +9397,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 358,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9389,7 +9416,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::constant(3.14159),
                                 &raw const t
                             )),
@@ -9410,7 +9437,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 359,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9429,7 +9456,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::constant(3.15),
                                 &raw const t
                             )),
@@ -9450,7 +9477,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 360,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9467,7 +9494,7 @@ impl TurboshaftTypesTestFloat32Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Set({-0.5f}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -9503,7 +9530,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::<f32>::of(&[-1.1, 1.5]),
                                     sv,
@@ -9528,7 +9555,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 362,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9545,7 +9572,7 @@ impl TurboshaftTypesTestFloat32Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Set({-0.9f, 1.88f}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -9581,7 +9608,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::<f32>::of(&[0.0, 3.142]),
                                     sv,
@@ -9606,7 +9633,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 365,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9625,7 +9652,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::of(&[-inf, 0.3]),
                                     sv,
@@ -9650,7 +9677,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 366,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9669,7 +9696,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     -inf,
                                     0.0,
@@ -9695,7 +9722,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 367,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9714,7 +9741,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     -1.01,
                                     0.0,
@@ -9740,7 +9767,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 368,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9757,7 +9784,7 @@ impl TurboshaftTypesTestFloat32Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Range(-1.0f, 1.0f, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -9792,7 +9819,7 @@ impl TurboshaftTypesTestFloat32Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Range(0.0f, 3.14159f, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -9829,7 +9856,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     0.0,
                                     3.142,
@@ -9855,7 +9882,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 373,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9874,7 +9901,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     3.0,
                                     inf,
@@ -9900,7 +9927,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 374,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9919,7 +9946,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::any(sv),
                                 &raw const t
                             )),
@@ -9940,7 +9967,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 375,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9959,7 +9986,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &raw const t,
                                 &raw const t
                             )),
@@ -9980,7 +10007,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 376,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10014,7 +10041,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::nan::<{ Float32Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -10035,7 +10062,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 383,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10054,7 +10081,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::constant(-100.0),
                                 &raw const t
                             )),
@@ -10075,7 +10102,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 384,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10094,7 +10121,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::constant(-1.01),
                                 &raw const t
                             )),
@@ -10115,7 +10142,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 385,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10134,7 +10161,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::constant(-1.0),
                                 &raw const t
                             )),
@@ -10155,7 +10182,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 386,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10174,7 +10201,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::constant(1.0),
                                 &raw const t
                             )),
@@ -10195,7 +10222,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 387,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10214,7 +10241,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::constant(3.14159),
                                 &raw const t
                             )),
@@ -10235,7 +10262,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 388,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10254,7 +10281,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::constant(3.1415),
                                 &raw const t
                             )),
@@ -10275,7 +10302,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 389,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10294,7 +10321,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::constant(inf),
                                 &raw const t
                             )),
@@ -10315,7 +10342,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 390,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10334,7 +10361,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::of(&[-inf, 0.0]),
                                     sv,
@@ -10359,7 +10386,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 391,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10378,7 +10405,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::<f32>::of(&[-1.0, 0.0]),
                                     sv,
@@ -10403,7 +10430,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 392,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10422,7 +10449,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::<f32>::of(&[-1.0, 3.14159]),
                                     sv,
@@ -10447,7 +10474,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 393,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10466,7 +10493,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::<f32>::of(&[3.14159, 3.1416]),
                                     sv,
@@ -10491,7 +10518,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 395,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10510,7 +10537,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     -inf,
                                     -1.0,
@@ -10536,7 +10563,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 396,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10555,7 +10582,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     -1.01,
                                     -1.0,
@@ -10581,7 +10608,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 397,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10600,7 +10627,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     -1.0,
                                     3.14159,
@@ -10626,7 +10653,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 399,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10645,7 +10672,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     3.14159,
                                     4.0,
@@ -10671,7 +10698,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 400,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10690,7 +10717,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::any(sv),
                                 &raw const t
                             )),
@@ -10711,7 +10738,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 401,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10730,7 +10757,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &raw const t,
                                 &raw const t
                             )),
@@ -10751,7 +10778,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 402,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10785,7 +10812,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::nan::<{ Float32Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -10806,7 +10833,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 410,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10825,7 +10852,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::constant(-100.0),
                                 &raw const t
                             )),
@@ -10846,7 +10873,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 411,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10865,7 +10892,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::constant(-1.01),
                                 &raw const t
                             )),
@@ -10886,7 +10913,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 412,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10905,7 +10932,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::constant(-1.0),
                                 &raw const t
                             )),
@@ -10926,7 +10953,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 413,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10945,7 +10972,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::constant(1.0),
                                 &raw const t
                             )),
@@ -10966,7 +10993,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 414,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10985,7 +11012,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &Float32Type::constant(3.14159),
                                 &raw const t
                             )),
@@ -11006,7 +11033,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 415,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11025,7 +11052,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::constant(3.1415),
                                 &raw const t
                             )),
@@ -11046,7 +11073,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 416,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11065,7 +11092,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::constant(inf),
                                 &raw const t
                             )),
@@ -11086,7 +11113,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 417,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11105,7 +11132,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::of(&[-inf, 0.0]),
                                     sv,
@@ -11130,7 +11157,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 418,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11149,7 +11176,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::<f32>::of(&[-1.0, 0.0]),
                                     sv,
@@ -11174,7 +11201,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 419,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11191,7 +11218,7 @@ impl TurboshaftTypesTestFloat32Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float32Type::Set({-1.0f, 3.14159f}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -11227,7 +11254,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::set_initializer_list(
                                     initializer_list::<f32>::of(&[3.14159, 3.1416]),
                                     sv,
@@ -11252,7 +11279,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 423,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11271,7 +11298,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     -inf,
                                     -1.0,
@@ -11297,7 +11324,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 424,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11316,7 +11343,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     -1.01,
                                     -1.0,
@@ -11342,7 +11369,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 425,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11361,7 +11388,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     -1.0,
                                     3.14159,
@@ -11387,7 +11414,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 427,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11406,7 +11433,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::range_with_min_u32(
                                     3.14159,
                                     4.0,
@@ -11432,7 +11459,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 428,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11451,7 +11478,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                                 &Float32Type::any(sv),
                                 &raw const t
                             )),
@@ -11472,7 +11499,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 429,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11491,7 +11518,7 @@ impl TurboshaftTypesTestFloat32Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                                 &raw const t,
                                 &raw const t
                             )),
@@ -11512,7 +11539,7 @@ impl TurboshaftTypesTestFloat32Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 430,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11534,13 +11561,10 @@ impl TurboshaftTypesTestFloat32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                         &Float32Type::minus_zero::<{ Float32Type::KIND as u8 }>(),
-                        &Float32Type::set::<f32>(
-                            &rt::scoped(vector::<f32, allocator<f32>>::from_initializer_list(
-                                initializer_list::<f32>::of(&[0.0, 1.0])
-                            ))
-                            .0,
+                        &Float32Type::set(
+                            &rt::scoped(vector::from_initializer_list(initializer_list::<f32>::of(&[0.0, 1.0]))).0,
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         )
                     )),
@@ -11559,7 +11583,7 @@ impl TurboshaftTypesTestFloat32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         436,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11579,7 +11603,7 @@ impl TurboshaftTypesTestFloat32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                         &Float32Type::constant(0.0),
                         &Float32Type::minus_zero::<{ Float32Type::KIND as u8 }>()
                     )),
@@ -11598,7 +11622,7 @@ impl TurboshaftTypesTestFloat32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         438,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11617,7 +11641,7 @@ impl TurboshaftTypesTestFloat32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                         &Float32Type::set_initializer_list(
                             initializer_list::<f32>::of(&[3.2]),
                             minus_zero as u32,
@@ -11645,7 +11669,7 @@ impl TurboshaftTypesTestFloat32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         441,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"Float32Type::Set({3.2f}, kMinusZero, zone()) .IsSubtypeOf(Float32Type::Range(0.0f, 4.0f, kMinusZero, zone()))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -11658,7 +11682,7 @@ impl TurboshaftTypesTestFloat32Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Float32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Float32Type::is_subtype_of(
                         &Float32Type::set_initializer_list(
                             initializer_list::<f32>::of(&[-1.0, 0.0]),
                             minus_zero as u32,
@@ -11685,7 +11709,7 @@ impl TurboshaftTypesTestFloat32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         443,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"!Float32Type::Set({-1.0f, 0.0f}, kMinusZero, zone()) .IsSubtypeOf(Float32Type::Range(-inf, 0.0f, zone()))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -11702,12 +11726,12 @@ pub static TURBOSHAFT_TYPES_TEST_FLOAT32_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_turboshaft_types_test_float32_test_test_info() {
     *TURBOSHAFT_TYPES_TEST_FLOAT32_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Float32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -11725,10 +11749,7 @@ pub unsafe fn start_turboshaft_types_test_float32_test_test_info() {
                 267,
             ),
             UniquePtrTurboshaftTypesTestFloat32Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftTypesTestFloat32Test>,
-                    UniquePtrTurboshaftTypesTestFloat32Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTurboshaftTypesTestFloat32Test>(
                     TestFactoryImpl::<TurboshaftTypesTestFloat32Test>::new_turboshaft_types_test_float32_test(),
                 ))
                 .0,
@@ -11762,7 +11783,7 @@ pub struct TurboshaftTypesTestFloat32TestVtable {
 pub static TURBOSHAFT_TYPES_TEST_FLOAT32_TEST_VTABLE: rt::Const<(rt::VTable<TurboshaftTypesTestFloat32TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftTypesTestFloat32TestVtable {
             destroy: TurboshaftTypesTestFloat32Test::destroy,
             delete: |p0| unsafe {
@@ -11802,7 +11823,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::nan::<{ Float64Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -11823,7 +11844,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 459,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_5.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11842,7 +11863,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::constant(0.0),
                                 &raw const t
                             )),
@@ -11863,7 +11884,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 460,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11882,7 +11903,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::minus_zero::<{ Float64Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -11903,7 +11924,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 461,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11922,7 +11943,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::constant(391.113),
                                 &raw const t
                             )),
@@ -11943,7 +11964,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 462,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11962,7 +11983,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::<f64>::of(&[0.13, 91.0]),
                                     sv,
@@ -11987,7 +12008,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 463,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12006,7 +12027,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::of(&[-100.4, large_value]),
                                     sv,
@@ -12031,7 +12052,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 465,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12050,7 +12071,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::of(&[-inf, inf]),
                                     sv,
@@ -12075,7 +12096,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 466,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12094,7 +12115,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     0.0,
                                     inf,
@@ -12120,7 +12141,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 467,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12139,7 +12160,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     -inf,
                                     12.3,
@@ -12165,7 +12186,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 468,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12184,7 +12205,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     -inf,
                                     inf,
@@ -12210,7 +12231,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 469,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12229,7 +12250,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::any(sv),
                                 &raw const t
                             )),
@@ -12250,7 +12271,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 470,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12269,7 +12290,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &raw const t,
                                 &raw const t
                             )),
@@ -12290,7 +12311,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 471,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12320,7 +12341,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::nan::<{ Float64Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -12341,7 +12362,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 478,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12360,7 +12381,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::constant(0.0),
                                 &raw const t
                             )),
@@ -12381,7 +12402,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 479,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12400,7 +12421,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::minus_zero::<{ Float64Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -12421,7 +12442,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 480,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12440,7 +12461,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::constant(391.113),
                                 &raw const t
                             )),
@@ -12461,7 +12482,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 481,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12478,7 +12499,7 @@ impl TurboshaftTypesTestFloat64Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Set({0.13, 91.0}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -12512,7 +12533,7 @@ impl TurboshaftTypesTestFloat64Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Set({-100.4, large_value}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -12546,7 +12567,7 @@ impl TurboshaftTypesTestFloat64Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Set({-inf, inf}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -12580,7 +12601,7 @@ impl TurboshaftTypesTestFloat64Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Range(0.0, inf, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -12615,7 +12636,7 @@ impl TurboshaftTypesTestFloat64Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Range(-inf, 12.3, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -12650,7 +12671,7 @@ impl TurboshaftTypesTestFloat64Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Range(-inf, inf, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -12685,7 +12706,7 @@ impl TurboshaftTypesTestFloat64Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Any(sv).IsSubtypeOf(t)".as_ptr(),
@@ -12714,7 +12735,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &raw const t,
                                 &raw const t
                             )),
@@ -12735,7 +12756,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 496,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12770,7 +12791,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::nan::<{ Float64Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -12791,7 +12812,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 504,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12810,7 +12831,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::constant(-100.0),
                                 &raw const t
                             )),
@@ -12831,7 +12852,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 505,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12850,7 +12871,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::constant(-1.01),
                                 &raw const t
                             )),
@@ -12871,7 +12892,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 506,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12890,7 +12911,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::constant(-1.0),
                                 &raw const t
                             )),
@@ -12911,7 +12932,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 507,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12930,7 +12951,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::constant(-0.99),
                                 &raw const t
                             )),
@@ -12951,7 +12972,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 508,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12970,7 +12991,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::minus_zero::<{ Float64Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -12991,7 +13012,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 509,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13010,7 +13031,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::constant(0.0),
                                 &raw const t
                             )),
@@ -13031,7 +13052,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 510,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13050,7 +13071,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::constant(3.14159),
                                 &raw const t
                             )),
@@ -13071,7 +13092,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 511,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13090,7 +13111,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::constant(3.15),
                                 &raw const t
                             )),
@@ -13111,7 +13132,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 512,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13130,7 +13151,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::<f64>::of(&[-0.5]),
                                     sv,
@@ -13155,7 +13176,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 513,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13174,7 +13195,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::<f64>::of(&[-1.1, 1.5]),
                                     sv,
@@ -13199,7 +13220,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 514,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13218,7 +13239,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::<f64>::of(&[-0.9, 1.88]),
                                     sv,
@@ -13243,7 +13264,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 515,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13262,7 +13283,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::<f64>::of(&[0.0, 3.142]),
                                     sv,
@@ -13287,7 +13308,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 516,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13306,7 +13327,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::of(&[-inf, 0.3]),
                                     sv,
@@ -13331,7 +13352,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 517,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13350,7 +13371,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     -inf,
                                     0.0,
@@ -13376,7 +13397,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 518,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13395,7 +13416,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     -1.01,
                                     0.0,
@@ -13421,7 +13442,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 519,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13440,7 +13461,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     -1.0,
                                     1.0,
@@ -13466,7 +13487,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 520,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13485,7 +13506,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     0.0,
                                     3.14159,
@@ -13511,7 +13532,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 521,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13530,7 +13551,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     0.0,
                                     3.142,
@@ -13556,7 +13577,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 522,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13575,7 +13596,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     3.0,
                                     inf,
@@ -13601,7 +13622,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 523,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13620,7 +13641,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::any(sv),
                                 &raw const t
                             )),
@@ -13641,7 +13662,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 524,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13660,7 +13681,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &raw const t,
                                 &raw const t
                             )),
@@ -13681,7 +13702,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 525,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13716,7 +13737,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::nan::<{ Float64Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -13737,7 +13758,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 532,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13756,7 +13777,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::constant(-100.0),
                                 &raw const t
                             )),
@@ -13777,7 +13798,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 533,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13796,7 +13817,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::constant(-1.01),
                                 &raw const t
                             )),
@@ -13817,7 +13838,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 534,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13836,7 +13857,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::constant(-1.0),
                                 &raw const t
                             )),
@@ -13857,7 +13878,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 535,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13876,7 +13897,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::constant(-0.99),
                                 &raw const t
                             )),
@@ -13897,7 +13918,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 536,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13916,7 +13937,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::minus_zero::<{ Float64Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -13937,7 +13958,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 537,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13956,7 +13977,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::constant(0.0),
                                 &raw const t
                             )),
@@ -13977,7 +13998,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 538,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13996,7 +14017,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::constant(3.14159),
                                 &raw const t
                             )),
@@ -14017,7 +14038,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 539,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14036,7 +14057,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::constant(3.15),
                                 &raw const t
                             )),
@@ -14057,7 +14078,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 540,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14074,7 +14095,7 @@ impl TurboshaftTypesTestFloat64Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Set({-0.5}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -14110,7 +14131,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::<f64>::of(&[-1.1, 1.5]),
                                     sv,
@@ -14135,7 +14156,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 542,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14152,7 +14173,7 @@ impl TurboshaftTypesTestFloat64Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Set({-0.9, 1.88}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -14188,7 +14209,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::<f64>::of(&[0.0, 3.142]),
                                     sv,
@@ -14213,7 +14234,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 545,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14232,7 +14253,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::of(&[-inf, 0.3]),
                                     sv,
@@ -14257,7 +14278,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 546,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14276,7 +14297,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     -inf,
                                     0.0,
@@ -14302,7 +14323,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 547,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14333,7 +14354,7 @@ impl TurboshaftTypesTestFloat64Test {
                 );
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Range(-1.0, 1.0, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -14368,7 +14389,7 @@ impl TurboshaftTypesTestFloat64Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Range(0.0, 3.14159, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -14405,7 +14426,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     0.0,
                                     3.142,
@@ -14431,7 +14452,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 553,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14450,7 +14471,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     3.0,
                                     inf,
@@ -14476,7 +14497,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 554,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14495,7 +14516,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::any(sv),
                                 &raw const t
                             )),
@@ -14516,7 +14537,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 555,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14535,7 +14556,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &raw const t,
                                 &raw const t
                             )),
@@ -14556,7 +14577,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 556,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14590,7 +14611,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::nan::<{ Float64Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -14611,7 +14632,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 563,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14630,7 +14651,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::constant(-100.0),
                                 &raw const t
                             )),
@@ -14651,7 +14672,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 564,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14670,7 +14691,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::constant(-1.01),
                                 &raw const t
                             )),
@@ -14691,7 +14712,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 565,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14710,7 +14731,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::constant(-1.0),
                                 &raw const t
                             )),
@@ -14731,7 +14752,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 566,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14750,7 +14771,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::constant(1.0),
                                 &raw const t
                             )),
@@ -14771,7 +14792,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 567,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14790,7 +14811,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::constant(3.14159),
                                 &raw const t
                             )),
@@ -14811,7 +14832,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 568,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14830,7 +14851,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::constant(3.1415),
                                 &raw const t
                             )),
@@ -14851,7 +14872,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 569,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14870,7 +14891,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::constant(inf),
                                 &raw const t
                             )),
@@ -14891,7 +14912,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 570,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14910,7 +14931,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::of(&[-inf, 0.0]),
                                     sv,
@@ -14935,7 +14956,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 571,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14954,7 +14975,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::<f64>::of(&[-1.0, 0.0]),
                                     sv,
@@ -14979,7 +15000,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 572,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14998,7 +15019,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::<f64>::of(&[-1.0, 3.14159]),
                                     sv,
@@ -15023,7 +15044,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 573,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15042,7 +15063,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::<f64>::of(&[3.14159, 3.1416]),
                                     sv,
@@ -15067,7 +15088,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 575,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15086,7 +15107,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     -inf,
                                     -1.0,
@@ -15112,7 +15133,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 576,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15131,7 +15152,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     -1.01,
                                     -1.0,
@@ -15157,7 +15178,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 577,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15176,7 +15197,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     -1.0,
                                     3.14159,
@@ -15202,7 +15223,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 578,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15221,7 +15242,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     3.14159,
                                     4.0,
@@ -15247,7 +15268,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 579,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15266,7 +15287,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::any(sv),
                                 &raw const t
                             )),
@@ -15287,7 +15308,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 580,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15306,7 +15327,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &raw const t,
                                 &raw const t
                             )),
@@ -15327,7 +15348,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 581,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15361,7 +15382,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::nan::<{ Float64Type::KIND as u8 }>(),
                                 &raw const t
                             )),
@@ -15382,7 +15403,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 588,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15401,7 +15422,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::constant(-100.0),
                                 &raw const t
                             )),
@@ -15422,7 +15443,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 589,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15441,7 +15462,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::constant(-1.01),
                                 &raw const t
                             )),
@@ -15462,7 +15483,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 590,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15481,7 +15502,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::constant(-1.0),
                                 &raw const t
                             )),
@@ -15502,7 +15523,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 591,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15521,7 +15542,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::constant(1.0),
                                 &raw const t
                             )),
@@ -15542,7 +15563,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 592,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15561,7 +15582,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &Float64Type::constant(3.14159),
                                 &raw const t
                             )),
@@ -15582,7 +15603,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 593,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15601,7 +15622,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::constant(3.1415),
                                 &raw const t
                             )),
@@ -15622,7 +15643,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 594,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15641,7 +15662,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::constant(inf),
                                 &raw const t
                             )),
@@ -15662,7 +15683,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 595,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15681,7 +15702,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::of(&[-inf, 0.0]),
                                     sv,
@@ -15706,7 +15727,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 596,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15725,7 +15746,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::<f64>::of(&[-1.0, 0.0]),
                                     sv,
@@ -15750,7 +15771,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 597,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15767,7 +15788,7 @@ impl TurboshaftTypesTestFloat64Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<bool, bool>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"!with_nan".as_ptr(),
                         c"Float64Type::Set({-1.0, 3.14159}, sv, zone()).IsSubtypeOf(t)".as_ptr(),
@@ -15803,7 +15824,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::set_initializer_list(
                                     initializer_list::<f64>::of(&[3.14159, 3.1416]),
                                     sv,
@@ -15828,7 +15849,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 601,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15847,7 +15868,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     -inf,
                                     -1.0,
@@ -15873,7 +15894,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 602,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15892,7 +15913,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     -1.01,
                                     -1.0,
@@ -15918,7 +15939,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 603,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15937,7 +15958,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     -1.0,
                                     3.14159,
@@ -15963,7 +15984,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 604,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15982,7 +16003,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::range_with_min_u32(
                                     3.14159,
                                     4.0,
@@ -16008,7 +16029,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 605,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16027,7 +16048,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                                 &Float64Type::any(sv),
                                 &raw const t
                             )),
@@ -16048,7 +16069,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 606,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16067,7 +16088,7 @@ impl TurboshaftTypesTestFloat64Test {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                            assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                                 &raw const t,
                                 &raw const t
                             )),
@@ -16088,7 +16109,7 @@ impl TurboshaftTypesTestFloat64Test {
                                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc",
                                 ),
                                 607,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16110,13 +16131,10 @@ impl TurboshaftTypesTestFloat64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                         &Float64Type::minus_zero::<{ Float64Type::KIND as u8 }>(),
-                        &Float64Type::set::<f64>(
-                            &rt::scoped(vector::<f64, allocator<f64>>::from_initializer_list(
-                                initializer_list::<f64>::of(&[0.0, 1.0])
-                            ))
-                            .0,
+                        &Float64Type::set(
+                            &rt::scoped(vector::from_initializer_list(initializer_list::<f64>::of(&[0.0, 1.0]))).0,
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         )
                     )),
@@ -16135,7 +16153,7 @@ impl TurboshaftTypesTestFloat64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         613,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16155,7 +16173,7 @@ impl TurboshaftTypesTestFloat64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!Float64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(!Float64Type::is_subtype_of(
                         &Float64Type::constant(0.0),
                         &Float64Type::minus_zero::<{ Float64Type::KIND as u8 }>()
                     )),
@@ -16174,7 +16192,7 @@ impl TurboshaftTypesTestFloat64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         615,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16193,7 +16211,7 @@ impl TurboshaftTypesTestFloat64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                         &Float64Type::set_initializer_list(
                             initializer_list::<f64>::of(&[3.2]),
                             minus_zero as u32,
@@ -16221,7 +16239,7 @@ impl TurboshaftTypesTestFloat64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         618,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"Float64Type::Set({3.2}, kMinusZero, zone()) .IsSubtypeOf(Float64Type::Range(0.0, 4.0, kMinusZero, zone()))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -16234,7 +16252,7 @@ impl TurboshaftTypesTestFloat64Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                         &Float64Type::set_initializer_list(
                             initializer_list::<f64>::of(&[0.0]),
                             minus_zero as u32,
@@ -16262,7 +16280,7 @@ impl TurboshaftTypesTestFloat64Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         621,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"Float64Type::Set({0.0}, kMinusZero, zone()) .IsSubtypeOf(Float64Type::Range(-inf, 0.0, kMinusZero, zone()))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -16279,12 +16297,12 @@ pub static TURBOSHAFT_TYPES_TEST_FLOAT64_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_turboshaft_types_test_float64_test_test_info() {
     *TURBOSHAFT_TYPES_TEST_FLOAT64_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Float64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -16302,10 +16320,7 @@ pub unsafe fn start_turboshaft_types_test_float64_test_test_info() {
                 447,
             ),
             UniquePtrTurboshaftTypesTestFloat64Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TurboshaftTypesTestFloat64Test>,
-                    UniquePtrTurboshaftTypesTestFloat64Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTurboshaftTypesTestFloat64Test>(
                     TestFactoryImpl::<TurboshaftTypesTestFloat64Test>::new_turboshaft_types_test_float64_test(),
                 ))
                 .0,
@@ -16339,7 +16354,7 @@ pub struct TurboshaftTypesTestFloat64TestVtable {
 pub static TURBOSHAFT_TYPES_TEST_FLOAT64_TEST_VTABLE: rt::Const<(rt::VTable<TurboshaftTypesTestFloat64TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftTypesTestFloat64TestVtable {
             destroy: TurboshaftTypesTestFloat64Test::destroy,
             delete: |p0| unsafe {
@@ -16365,7 +16380,7 @@ impl TurboshaftTypesTestWord32LeastUpperBoundTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_subtype_of(
                         expected,
                         &Word32Type::least_upper_bound(
                             lhs,
@@ -16388,7 +16403,7 @@ impl TurboshaftTypesTestWord32LeastUpperBoundTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         629,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16558,7 +16573,7 @@ pub static TURBOSHAFT_TYPES_TEST_WORD32_LEAST_UPPER_BOUND_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_turboshaft_types_test_word32_least_upper_bound_test_test_info() {
     *TURBOSHAFT_TYPES_TEST_WORD32_LEAST_UPPER_BOUND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word32LeastUpperBound".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 625)).0, get_type_id_turboshaft_types_test(), SuiteApiResolver::<TurboshaftTypesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 625), SuiteApiResolver::<TurboshaftTypesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 625), UniquePtrTurboshaftTypesTestWord32LeastUpperBoundTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftTypesTestWord32LeastUpperBoundTest>, UniquePtrTurboshaftTypesTestWord32LeastUpperBoundTest>(TestFactoryImpl::<TurboshaftTypesTestWord32LeastUpperBoundTest>::new_turboshaft_types_test_word32_least_upper_bound_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word32LeastUpperBound".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 625)).0, get_type_id_turboshaft_types_test(), SuiteApiResolver::<TurboshaftTypesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 625), SuiteApiResolver::<TurboshaftTypesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 625), UniquePtrTurboshaftTypesTestWord32LeastUpperBoundTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftTypesTestWord32LeastUpperBoundTest>(TestFactoryImpl::<TurboshaftTypesTestWord32LeastUpperBoundTest>::new_turboshaft_types_test_word32_least_upper_bound_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16588,7 +16603,7 @@ pub static TURBOSHAFT_TYPES_TEST_WORD32_LEAST_UPPER_BOUND_TEST_VTABLE: rt::Const
     rt::VTable<TurboshaftTypesTestWord32LeastUpperBoundTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftTypesTestWord32LeastUpperBoundTestVtable {
         destroy: TurboshaftTypesTestWord32LeastUpperBoundTest::destroy,
         delete: |p0| unsafe {
@@ -16614,7 +16629,7 @@ impl TurboshaftTypesTestWord64LeastUpperBoundTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_subtype_of(
                         expected,
                         &Word64Type::least_upper_bound(
                             lhs,
@@ -16637,7 +16652,7 @@ impl TurboshaftTypesTestWord64LeastUpperBoundTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         670,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16808,7 +16823,7 @@ pub static TURBOSHAFT_TYPES_TEST_WORD64_LEAST_UPPER_BOUND_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_turboshaft_types_test_word64_least_upper_bound_test_test_info() {
     *TURBOSHAFT_TYPES_TEST_WORD64_LEAST_UPPER_BOUND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64LeastUpperBound".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 666)).0, get_type_id_turboshaft_types_test(), SuiteApiResolver::<TurboshaftTypesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 666), SuiteApiResolver::<TurboshaftTypesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 666), UniquePtrTurboshaftTypesTestWord64LeastUpperBoundTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftTypesTestWord64LeastUpperBoundTest>, UniquePtrTurboshaftTypesTestWord64LeastUpperBoundTest>(TestFactoryImpl::<TurboshaftTypesTestWord64LeastUpperBoundTest>::new_turboshaft_types_test_word64_least_upper_bound_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Word64LeastUpperBound".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 666)).0, get_type_id_turboshaft_types_test(), SuiteApiResolver::<TurboshaftTypesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 666), SuiteApiResolver::<TurboshaftTypesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 666), UniquePtrTurboshaftTypesTestWord64LeastUpperBoundTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftTypesTestWord64LeastUpperBoundTest>(TestFactoryImpl::<TurboshaftTypesTestWord64LeastUpperBoundTest>::new_turboshaft_types_test_word64_least_upper_bound_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16838,7 +16853,7 @@ pub static TURBOSHAFT_TYPES_TEST_WORD64_LEAST_UPPER_BOUND_TEST_VTABLE: rt::Const
     rt::VTable<TurboshaftTypesTestWord64LeastUpperBoundTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftTypesTestWord64LeastUpperBoundTestVtable {
         destroy: TurboshaftTypesTestWord64LeastUpperBoundTest::destroy,
         delete: |p0| unsafe {
@@ -16864,7 +16879,7 @@ impl TurboshaftTypesTestFloat32LeastUpperBoundTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Float32Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Float32Type::is_subtype_of(
                         expected,
                         &Float32Type::least_upper_bound(
                             lhs,
@@ -16887,7 +16902,7 @@ impl TurboshaftTypesTestFloat32LeastUpperBoundTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         711,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16999,11 +17014,8 @@ impl TurboshaftTypesTestFloat32LeastUpperBoundTest {
         check_lub_is(
             &raw const lhs,
             &Float32Type::constant(17.14),
-            &Float32Type::set::<f32>(
-                &rt::scoped(vector::<f32, allocator<f32>>::from_initializer_list(initializer_list::<f32>::of(&[
-                    -0.04, 17.14,
-                ])))
-                .0,
+            &Float32Type::set(
+                &rt::scoped(vector::from_initializer_list(initializer_list::<f32>::of(&[-0.04, 17.14]))).0,
                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
@@ -17040,7 +17052,7 @@ pub static TURBOSHAFT_TYPES_TEST_FLOAT32_LEAST_UPPER_BOUND_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_turboshaft_types_test_float32_least_upper_bound_test_test_info() {
     *TURBOSHAFT_TYPES_TEST_FLOAT32_LEAST_UPPER_BOUND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float32LeastUpperBound".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 707)).0, get_type_id_turboshaft_types_test(), SuiteApiResolver::<TurboshaftTypesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 707), SuiteApiResolver::<TurboshaftTypesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 707), UniquePtrTurboshaftTypesTestFloat32LeastUpperBoundTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftTypesTestFloat32LeastUpperBoundTest>, UniquePtrTurboshaftTypesTestFloat32LeastUpperBoundTest>(TestFactoryImpl::<TurboshaftTypesTestFloat32LeastUpperBoundTest>::new_turboshaft_types_test_float32_least_upper_bound_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float32LeastUpperBound".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 707)).0, get_type_id_turboshaft_types_test(), SuiteApiResolver::<TurboshaftTypesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 707), SuiteApiResolver::<TurboshaftTypesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 707), UniquePtrTurboshaftTypesTestFloat32LeastUpperBoundTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftTypesTestFloat32LeastUpperBoundTest>(TestFactoryImpl::<TurboshaftTypesTestFloat32LeastUpperBoundTest>::new_turboshaft_types_test_float32_least_upper_bound_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17070,7 +17082,7 @@ pub static TURBOSHAFT_TYPES_TEST_FLOAT32_LEAST_UPPER_BOUND_TEST_VTABLE: rt::Cons
     rt::VTable<TurboshaftTypesTestFloat32LeastUpperBoundTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftTypesTestFloat32LeastUpperBoundTestVtable {
         destroy: TurboshaftTypesTestFloat32LeastUpperBoundTest::destroy,
         delete: |p0| unsafe {
@@ -17096,7 +17108,7 @@ impl TurboshaftTypesTestFloat64LeastUpperBoundTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Float64Type::is_subtype_of(
+                    assertion_result: AssertionResult::from_bool_2(Float64Type::is_subtype_of(
                         expected,
                         &Float64Type::least_upper_bound(
                             lhs,
@@ -17119,7 +17131,7 @@ impl TurboshaftTypesTestFloat64LeastUpperBoundTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         750,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17231,11 +17243,8 @@ impl TurboshaftTypesTestFloat64LeastUpperBoundTest {
         check_lub_is(
             &raw const lhs,
             &Float64Type::constant(17.14),
-            &Float64Type::set::<f64>(
-                &rt::scoped(vector::<f64, allocator<f64>>::from_initializer_list(initializer_list::<f64>::of(&[
-                    -0.04, 17.14,
-                ])))
-                .0,
+            &Float64Type::set(
+                &rt::scoped(vector::from_initializer_list(initializer_list::<f64>::of(&[-0.04, 17.14]))).0,
                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
@@ -17272,7 +17281,7 @@ pub static TURBOSHAFT_TYPES_TEST_FLOAT64_LEAST_UPPER_BOUND_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_turboshaft_types_test_float64_least_upper_bound_test_test_info() {
     *TURBOSHAFT_TYPES_TEST_FLOAT64_LEAST_UPPER_BOUND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64LeastUpperBound".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 746)).0, get_type_id_turboshaft_types_test(), SuiteApiResolver::<TurboshaftTypesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 746), SuiteApiResolver::<TurboshaftTypesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 746), UniquePtrTurboshaftTypesTestFloat64LeastUpperBoundTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftTypesTestFloat64LeastUpperBoundTest>, UniquePtrTurboshaftTypesTestFloat64LeastUpperBoundTest>(TestFactoryImpl::<TurboshaftTypesTestFloat64LeastUpperBoundTest>::new_turboshaft_types_test_float64_least_upper_bound_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64LeastUpperBound".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 746)).0, get_type_id_turboshaft_types_test(), SuiteApiResolver::<TurboshaftTypesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 746), SuiteApiResolver::<TurboshaftTypesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 746), UniquePtrTurboshaftTypesTestFloat64LeastUpperBoundTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftTypesTestFloat64LeastUpperBoundTest>(TestFactoryImpl::<TurboshaftTypesTestFloat64LeastUpperBoundTest>::new_turboshaft_types_test_float64_least_upper_bound_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17302,7 +17311,7 @@ pub static TURBOSHAFT_TYPES_TEST_FLOAT64_LEAST_UPPER_BOUND_TEST_VTABLE: rt::Cons
     rt::VTable<TurboshaftTypesTestFloat64LeastUpperBoundTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftTypesTestFloat64LeastUpperBoundTestVtable {
         destroy: TurboshaftTypesTestFloat64LeastUpperBoundTest::destroy,
         delete: |p0| unsafe {
@@ -17335,12 +17344,12 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
         // res: |---|                            |---|
         //       res_to (20)             res_from (max - 100)
         let lhs = Word32Type::range_with_from(
-            max32 - 100,
+            max32.wrapping_sub(100),
             50,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let rhs = Word32Type::range_with_from(
-            max32 - 200,
+            max32.wrapping_sub(200),
             20,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
@@ -17348,7 +17357,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_wrapping(&raw const lhs)),
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_wrapping(&raw const lhs)),
                     expected_result: true
                 }
             );
@@ -17364,7 +17373,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         800,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17383,7 +17392,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_wrapping(&raw const rhs)),
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_wrapping(&raw const rhs)),
                     expected_result: true
                 }
             );
@@ -17399,7 +17408,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         801,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17424,7 +17433,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Type::is_word32(&raw const res)),
+                    assertion_result: AssertionResult::from_bool_2(Type::is_word32(&raw const res)),
                     expected_result: true
                 }
             );
@@ -17440,7 +17449,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         805,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17460,7 +17469,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_wrapping(Type::as_word32(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_wrapping(Type::as_word32(
                         &raw const res
                     ))),
                     expected_result: true
@@ -17478,7 +17487,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         806,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17497,10 +17506,10 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::equals(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::equals(
                         Type::as_word32(&raw const res),
                         &Word32Type::range_with_from(
-                            max32 - 100,
+                            max32.wrapping_sub(100),
                             20,
                             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                         )
@@ -17520,7 +17529,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         808,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17539,7 +17548,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(
                         Type::as_word32(&raw const res),
                         0
                     )),
@@ -17558,7 +17567,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         809,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17577,7 +17586,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(
                         Type::as_word32(&raw const res),
                         20
                     )),
@@ -17596,7 +17605,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         810,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17615,7 +17624,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(
                         Type::as_word32(&raw const res),
                         21
                     )),
@@ -17634,7 +17643,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         811,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17653,9 +17662,9 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(
                         Type::as_word32(&raw const res),
-                        max32 - 101
+                        max32.wrapping_sub(101)
                     )),
                     expected_result: false
                 }
@@ -17672,7 +17681,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         812,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17691,9 +17700,9 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(
                         Type::as_word32(&raw const res),
-                        max32 - 100
+                        max32.wrapping_sub(100)
                     )),
                     expected_result: true
                 }
@@ -17710,7 +17719,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         813,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17729,7 +17738,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(
                         Type::as_word32(&raw const res),
                         max32
                     )),
@@ -17748,7 +17757,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         814,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17788,7 +17797,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_wrapping(&raw const lhs)),
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_wrapping(&raw const lhs)),
                     expected_result: true
                 }
             );
@@ -17804,7 +17813,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         831,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17823,7 +17832,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_wrapping(&raw const rhs)),
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_wrapping(&raw const rhs)),
                     expected_result: true
                 }
             );
@@ -17839,7 +17848,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         832,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17866,7 +17875,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Type::is_invalid(&raw const res_precise)),
+                    assertion_result: AssertionResult::from_bool_2(Type::is_invalid(&raw const res_precise)),
                     expected_result: true
                 }
             );
@@ -17882,7 +17891,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         838,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17909,7 +17918,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Type::is_word32(&raw const res_over)),
+                    assertion_result: AssertionResult::from_bool_2(Type::is_word32(&raw const res_over)),
                     expected_result: true
                 }
             );
@@ -17925,7 +17934,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         844,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17945,7 +17954,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_wrapping(Type::as_word32(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_wrapping(Type::as_word32(
                         &raw const res_over
                     ))),
                     expected_result: true
@@ -17963,7 +17972,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         845,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17982,7 +17991,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(&raw const lhs, 2438280307)),
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(&raw const lhs, 2438280307)),
                     expected_result: true
                 }
             );
@@ -17998,7 +18007,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         846,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18017,7 +18026,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(&raw const rhs, 2438280307)),
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(&raw const rhs, 2438280307)),
                     expected_result: true
                 }
             );
@@ -18033,7 +18042,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         847,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18052,7 +18061,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(
                         Type::as_word32(&raw const res_over),
                         2438280307
                     )),
@@ -18071,7 +18080,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         848,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18090,7 +18099,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(
                         Type::as_word32(&raw const res_over),
                         0
                     )),
@@ -18109,7 +18118,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         849,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18128,7 +18137,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(
                         Type::as_word32(&raw const res_over),
                         u32::MAX
                     )),
@@ -18147,7 +18156,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         850,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18174,7 +18183,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Type::is_word32(&raw const res_glb)),
+                    assertion_result: AssertionResult::from_bool_2(Type::is_word32(&raw const res_glb)),
                     expected_result: true
                 }
             );
@@ -18190,7 +18199,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         856,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18210,7 +18219,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_wrapping(Type::as_word32(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_wrapping(Type::as_word32(
                         &raw const res_glb
                     ))),
                     expected_result: true
@@ -18228,7 +18237,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         857,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18247,7 +18256,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(
                         Type::as_word32(&raw const res_glb),
                         0
                     )),
@@ -18266,7 +18275,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         858,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18285,7 +18294,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(
                         Type::as_word32(&raw const res_glb),
                         u32::MAX
                     )),
@@ -18304,7 +18313,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         859,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18323,7 +18332,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(
                         Type::as_word32(&raw const res_glb),
                         2438280307
                     )),
@@ -18342,7 +18351,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         860,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18368,7 +18377,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
         //   res_to (0)                   res_from (max)
         // -> {0, max} (normalized to Set)
         let lhs = Word32Type::range_with_from(
-            max32 - 10,
+            max32.wrapping_sub(10),
             0,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
@@ -18381,7 +18390,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_wrapping(&raw const lhs)),
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_wrapping(&raw const lhs)),
                     expected_result: true
                 }
             );
@@ -18397,7 +18406,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         876,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18416,7 +18425,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_wrapping(&raw const rhs)),
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_wrapping(&raw const rhs)),
                     expected_result: true
                 }
             );
@@ -18432,7 +18441,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         877,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18457,7 +18466,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Type::is_word32(&raw const res)),
+                    assertion_result: AssertionResult::from_bool_2(Type::is_word32(&raw const res)),
                     expected_result: true
                 }
             );
@@ -18473,7 +18482,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         881,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18493,7 +18502,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::is_set(Type::as_word32(&raw const res))),
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::is_set(Type::as_word32(&raw const res))),
                     expected_result: true
                 }
             );
@@ -18509,7 +18518,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         882,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18526,7 +18535,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"res.AsWord32().set_size()".as_ptr(),
                 c"2".as_ptr(),
@@ -18555,7 +18564,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(
                         Type::as_word32(&raw const res),
                         0
                     )),
@@ -18574,7 +18583,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         884,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18593,7 +18602,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(
                         Type::as_word32(&raw const res),
                         max32
                     )),
@@ -18612,7 +18621,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         885,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18631,7 +18640,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(
                         Type::as_word32(&raw const res),
                         1
                     )),
@@ -18650,7 +18659,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         886,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18669,9 +18678,9 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word32Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word32Type::contains(
                         Type::as_word32(&raw const res),
-                        max32 - 1
+                        max32.wrapping_sub(1)
                     )),
                     expected_result: false
                 }
@@ -18688,7 +18697,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         887,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18706,7 +18715,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
         // 4. Same test with Word64Type
         let max64: usize = usize::MAX;
         let lhs = Word64Type::range_with_from(
-            max64 - 10,
+            max64.wrapping_sub(10),
             0,
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
@@ -18719,7 +18728,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_wrapping(&raw const lhs)),
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_wrapping(&raw const lhs)),
                     expected_result: true
                 }
             );
@@ -18735,7 +18744,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         895,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18754,7 +18763,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_wrapping(&raw const rhs)),
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_wrapping(&raw const rhs)),
                     expected_result: true
                 }
             );
@@ -18770,7 +18779,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         896,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18795,7 +18804,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Type::is_word64(&raw const res)),
+                    assertion_result: AssertionResult::from_bool_2(Type::is_word64(&raw const res)),
                     expected_result: true
                 }
             );
@@ -18811,7 +18820,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         900,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18831,7 +18840,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::is_set(Type::as_word64(&raw const res))),
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::is_set(Type::as_word64(&raw const res))),
                     expected_result: true
                 }
             );
@@ -18847,7 +18856,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         901,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18864,7 +18873,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"res.AsWord64().set_size()".as_ptr(),
                 c"2".as_ptr(),
@@ -18893,7 +18902,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::contains(
                         Type::as_word64(&raw const res),
                         0
                     )),
@@ -18912,7 +18921,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         903,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18931,7 +18940,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Word64Type::contains(
+                    assertion_result: AssertionResult::from_bool_2(Word64Type::contains(
                         Type::as_word64(&raw const res),
                         max64
                     )),
@@ -18950,7 +18959,7 @@ impl TurboshaftTypesTestWordIntersectWrappingRangesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc"),
                         904,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18973,7 +18982,7 @@ pub static TURBOSHAFT_TYPES_TEST_WORD_INTERSECT_WRAPPING_RANGES_TEST_TEST_INFO: 
 
 pub unsafe fn start_turboshaft_types_test_word_intersect_wrapping_ranges_test_test_info() {
     *TURBOSHAFT_TYPES_TEST_WORD_INTERSECT_WRAPPING_RANGES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WordIntersectWrappingRanges".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 785)).0, get_type_id_turboshaft_types_test(), SuiteApiResolver::<TurboshaftTypesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 785), SuiteApiResolver::<TurboshaftTypesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 785), UniquePtrTurboshaftTypesTestWordIntersectWrappingRangesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TurboshaftTypesTestWordIntersectWrappingRangesTest>, UniquePtrTurboshaftTypesTestWordIntersectWrappingRangesTest>(TestFactoryImpl::<TurboshaftTypesTestWordIntersectWrappingRangesTest>::new_turboshaft_types_test_word_intersect_wrapping_ranges_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WordIntersectWrappingRanges".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 785)).0, get_type_id_turboshaft_types_test(), SuiteApiResolver::<TurboshaftTypesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 785), SuiteApiResolver::<TurboshaftTypesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(), 785), UniquePtrTurboshaftTypesTestWordIntersectWrappingRangesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTurboshaftTypesTestWordIntersectWrappingRangesTest>(TestFactoryImpl::<TurboshaftTypesTestWordIntersectWrappingRangesTest>::new_turboshaft_types_test_word_intersect_wrapping_ranges_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -19003,7 +19012,7 @@ pub static TURBOSHAFT_TYPES_TEST_WORD_INTERSECT_WRAPPING_RANGES_TEST_VTABLE: rt:
     rt::VTable<TurboshaftTypesTestWordIntersectWrappingRangesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TurboshaftTypesTestWordIntersectWrappingRangesTestVtable {
         destroy: TurboshaftTypesTestWordIntersectWrappingRangesTest::destroy,
         delete: |p0| unsafe {

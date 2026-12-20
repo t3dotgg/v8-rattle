@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc/weak-container-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::allocation::{AllocationDispatcher, CanContainMixins, New, make_garbage_collected};
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::heap::{HeapMarkingType, HeapSweepingType};
@@ -84,16 +85,9 @@ impl WeakContainerTest {
             rt::temp!(t_2, unique_ptr<Marker, default_delete<Marker>>);
             let p = Heap::as_base_mut(Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap)));
             *t.p() = TestWithPlatform::get_platform_handle(&raw const (*this).base.base);
-            *t_2.p() = make_unique_8::<HeapBase, *mut Platform, MarkingConfig, Marker>(
-                p,
-                &raw mut (*(*t.live()).get()).base.base,
-                config,
-            );
+            *t_2.p() = make_unique_8(p, (*t.live()).get() as *mut Platform, config);
             let a = t_2.live();
-            unique_ptr::<MarkerBase, default_delete<MarkerBase>>::assign::<Marker, default_delete<Marker>>(
-                TestWithHeap::get_marker_ref(this as *mut TestWithHeap),
-                a,
-            );
+            unique_ptr::assign(TestWithHeap::get_marker_ref(this as *mut TestWithHeap), a);
         }
         MarkerBase::start_marking((*TestWithHeap::get_marker_ref(this as *mut TestWithHeap)).arrow());
     }
@@ -106,7 +100,7 @@ impl WeakContainerTest {
         )));
         unique_ptr::<MarkerBase, default_delete<MarkerBase>>::reset_ptr::<(), (), ()>(
             TestWithHeap::get_marker_ref(this as *mut TestWithHeap),
-            std::ptr::null_mut::<MarkerBase>(),
+            ptr::null_mut(),
         );
         StatsCollector::notify_sweeping_completed(
             HeapBase::stats_collector(
@@ -134,7 +128,7 @@ pub struct WeakContainerTestVtable {
 pub static WEAK_CONTAINER_TEST_VTABLE: rt::Const<(rt::VTable<WeakContainerTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakContainerTestVtable {
             destroy: WeakContainerTest::destroy,
             delete: |p0| unsafe {
@@ -167,7 +161,7 @@ rt::forward!(TraceableGCed as New: new() -> Self = Self::new);
 impl TraceableGCed {
     #[inline]
     pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {
-        AtomicBaseTrue::<usize>::fetch_add(
+        AtomicBaseTrue::fetch_add(
             &raw mut (*(this as *mut Self)).n_trace_calls as *mut AtomicBaseTrue<usize>,
             1,
             MEMORY_ORDER_RELAXED,
@@ -249,11 +243,11 @@ impl WeakContainerTestTraceableGCedTracedTest {
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         (*obj).n_trace_calls = 0;
         WeakContainerTest::start_marking(this as *mut WeakContainerTest);
-        Visitor::trace_weak_container::<TraceableGCed, TraceTraitBase<TraceableGCed>, TraceTraitTraceableGCed>(
+        Visitor::trace_weak_container::<_, TraceTraitBase<TraceableGCed>, TraceTraitTraceableGCed>(
             MarkerBase::visitor((*TestWithHeap::get_marker_ref(&raw mut (*this).base.base)).arrow()),
             obj,
             Some(empty_weak_callback_plain),
-            std::ptr::null::<rt::c_void>(),
+            ptr::null(),
         );
         WeakContainerTest::finish_marking(this as *mut WeakContainerTest, EmbedderStackState::NoHeapPointers);
         {
@@ -285,7 +279,7 @@ impl WeakContainerTestTraceableGCedTracedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"SizeOf<TraceableGCed>()".as_ptr(),
                 c"GetMarkedBytes()".as_ptr(),
@@ -317,7 +311,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TraceableGCedTraced".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 90)).0, get_type_id_weak_container_test(), SuiteApiResolver::<WeakContainerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 90), SuiteApiResolver::<WeakContainerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 90), UniquePtrWeakContainerTestTraceableGCedTracedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakContainerTestTraceableGCedTracedTest>, UniquePtrWeakContainerTestTraceableGCedTracedTest>(TestFactoryImpl::<WeakContainerTestTraceableGCedTracedTest>::new_weak_container_test_traceable_g_ced_traced_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TraceableGCedTraced".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 90)).0, get_type_id_weak_container_test(), SuiteApiResolver::<WeakContainerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 90), SuiteApiResolver::<WeakContainerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 90), UniquePtrWeakContainerTestTraceableGCedTracedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakContainerTestTraceableGCedTracedTest>(TestFactoryImpl::<WeakContainerTestTraceableGCedTracedTest>::new_weak_container_test_traceable_g_ced_traced_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -347,7 +341,7 @@ pub static WEAK_CONTAINER_TEST_TRACEABLE_G_CED_TRACED_TEST_VTABLE: rt::Const<(
     rt::VTable<WeakContainerTestTraceableGCedTracedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakContainerTestTraceableGCedTracedTestVtable {
         destroy: WeakContainerTestTraceableGCedTracedTest::destroy,
         delete: |p0| unsafe {
@@ -376,16 +370,16 @@ impl WeakContainerTestNonTraceableGCedNotTracedTest {
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         (*obj).n_trace_calls = 0;
         WeakContainerTest::start_marking(this as *mut WeakContainerTest);
-        Visitor::trace_weak_container::<NonTraceableGCed, TraceTraitBase<NonTraceableGCed>, TraceTraitNonTraceableGCed>(
+        Visitor::trace_weak_container::<_, TraceTraitBase<NonTraceableGCed>, TraceTraitNonTraceableGCed>(
             MarkerBase::visitor((*TestWithHeap::get_marker_ref(&raw mut (*this).base.base)).arrow()),
             obj,
             Some(empty_weak_callback_plain),
-            std::ptr::null::<rt::c_void>(),
+            ptr::null(),
         );
         WeakContainerTest::finish_marking(this as *mut WeakContainerTest, EmbedderStackState::NoHeapPointers);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"obj->n_trace_calls".as_ptr(),
@@ -412,7 +406,7 @@ impl WeakContainerTestNonTraceableGCedNotTracedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"SizeOf<NonTraceableGCed>()".as_ptr(),
                 c"GetMarkedBytes()".as_ptr(),
@@ -445,7 +439,7 @@ pub static WEAK_CONTAINER_TEST_NON_TRACEABLE_G_CED_NOT_TRACED_TEST_TEST_INFO: rt
 
 pub unsafe fn start_weak_container_test_non_traceable_g_ced_not_traced_test_test_info() {
     *WEAK_CONTAINER_TEST_NON_TRACEABLE_G_CED_NOT_TRACED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NonTraceableGCedNotTraced".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 101)).0, get_type_id_weak_container_test(), SuiteApiResolver::<WeakContainerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 101), SuiteApiResolver::<WeakContainerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 101), UniquePtrWeakContainerTestNonTraceableGCedNotTracedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakContainerTestNonTraceableGCedNotTracedTest>, UniquePtrWeakContainerTestNonTraceableGCedNotTracedTest>(TestFactoryImpl::<WeakContainerTestNonTraceableGCedNotTracedTest>::new_weak_container_test_non_traceable_g_ced_not_traced_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NonTraceableGCedNotTraced".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 101)).0, get_type_id_weak_container_test(), SuiteApiResolver::<WeakContainerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 101), SuiteApiResolver::<WeakContainerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 101), UniquePtrWeakContainerTestNonTraceableGCedNotTracedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakContainerTestNonTraceableGCedNotTracedTest>(TestFactoryImpl::<WeakContainerTestNonTraceableGCedNotTracedTest>::new_weak_container_test_non_traceable_g_ced_not_traced_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -475,7 +469,7 @@ pub static WEAK_CONTAINER_TEST_NON_TRACEABLE_G_CED_NOT_TRACED_TEST_VTABLE: rt::C
     rt::VTable<WeakContainerTestNonTraceableGCedNotTracedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakContainerTestNonTraceableGCedNotTracedTestVtable {
         destroy: WeakContainerTestNonTraceableGCedNotTracedTest::destroy,
         delete: |p0| unsafe {
@@ -504,11 +498,11 @@ impl WeakContainerTestNonTraceableGCedNotTracedConservativelyTest {
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         (*obj).n_trace_calls = 0;
         WeakContainerTest::start_marking(this as *mut WeakContainerTest);
-        Visitor::trace_weak_container::<NonTraceableGCed, TraceTraitBase<NonTraceableGCed>, TraceTraitNonTraceableGCed>(
+        Visitor::trace_weak_container::<_, TraceTraitBase<NonTraceableGCed>, TraceTraitNonTraceableGCed>(
             MarkerBase::visitor((*TestWithHeap::get_marker_ref(&raw mut (*this).base.base)).arrow()),
             obj,
             Some(empty_weak_callback_plain),
-            std::ptr::null::<rt::c_void>(),
+            ptr::null(),
         );
         WeakContainerTest::finish_marking(this as *mut WeakContainerTest, EmbedderStackState::MayContainHeapPointers);
         {
@@ -540,7 +534,7 @@ impl WeakContainerTestNonTraceableGCedNotTracedConservativelyTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"SizeOf<NonTraceableGCed>()".as_ptr(),
                 c"GetMarkedBytes()".as_ptr(),
@@ -573,42 +567,7 @@ pub static WEAK_CONTAINER_TEST_NON_TRACEABLE_G_CED_NOT_TRACED_CONSERVATIVELY_TES
 
 pub unsafe fn start_weak_container_test_non_traceable_g_ced_not_traced_conservatively_test_test_info() {
     *WEAK_CONTAINER_TEST_NON_TRACEABLE_G_CED_NOT_TRACED_CONSERVATIVELY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NonTraceableGCedNotTracedConservatively".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                112,
-            ))
-            .0,
-            get_type_id_weak_container_test(),
-            SuiteApiResolver::<WeakContainerTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
-                112,
-            ),
-            SuiteApiResolver::<WeakContainerTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
-                112,
-            ),
-            UniquePtrWeakContainerTestNonTraceableGCedNotTracedConservativelyTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<WeakContainerTestNonTraceableGCedNotTracedConservativelyTest>,
-                        UniquePtrWeakContainerTestNonTraceableGCedNotTracedConservativelyTest,
-                    >(TestFactoryImpl::<
-                        WeakContainerTestNonTraceableGCedNotTracedConservativelyTest,
-                    >::new_weak_container_test_non_traceable_g_ced_not_traced_conservatively_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NonTraceableGCedNotTracedConservatively".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 112)).0, get_type_id_weak_container_test(), SuiteApiResolver::<WeakContainerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 112), SuiteApiResolver::<WeakContainerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 112), UniquePtrWeakContainerTestNonTraceableGCedNotTracedConservativelyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakContainerTestNonTraceableGCedNotTracedConservativelyTest>(TestFactoryImpl::<WeakContainerTestNonTraceableGCedNotTracedConservativelyTest>::new_weak_container_test_non_traceable_g_ced_not_traced_conservatively_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -641,7 +600,7 @@ pub static WEAK_CONTAINER_TEST_NON_TRACEABLE_G_CED_NOT_TRACED_CONSERVATIVELY_TES
     rt::VTable<WeakContainerTestNonTraceableGCedNotTracedConservativelyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakContainerTestNonTraceableGCedNotTracedConservativelyTestVtable {
         destroy: WeakContainerTestNonTraceableGCedNotTracedConservativelyTest::destroy,
         delete: |p0| unsafe {
@@ -670,16 +629,16 @@ impl WeakContainerTestPreciseGCTracesWeakContainerWhenTracedTest {
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         (*obj).n_trace_calls = 0;
         WeakContainerTest::start_marking(this as *mut WeakContainerTest);
-        Visitor::trace_weak_container::<TraceableGCed, TraceTraitBase<TraceableGCed>, TraceTraitTraceableGCed>(
+        Visitor::trace_weak_container::<_, TraceTraitBase<TraceableGCed>, TraceTraitTraceableGCed>(
             MarkerBase::visitor((*TestWithHeap::get_marker_ref(&raw mut (*this).base.base)).arrow()),
             obj,
             Some(empty_weak_callback_plain),
-            std::ptr::null::<rt::c_void>(),
+            ptr::null(),
         );
         WeakContainerTest::finish_marking(this as *mut WeakContainerTest, EmbedderStackState::NoHeapPointers);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"obj->n_trace_calls".as_ptr(),
@@ -706,7 +665,7 @@ impl WeakContainerTestPreciseGCTracesWeakContainerWhenTracedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"SizeOf<TraceableGCed>()".as_ptr(),
                 c"GetMarkedBytes()".as_ptr(),
@@ -739,7 +698,7 @@ pub static WEAK_CONTAINER_TEST_PRECISE_GC_TRACES_WEAK_CONTAINER_WHEN_TRACED_TEST
 
 pub unsafe fn start_weak_container_test_precise_gc_traces_weak_container_when_traced_test_test_info() {
     *WEAK_CONTAINER_TEST_PRECISE_GC_TRACES_WEAK_CONTAINER_WHEN_TRACED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PreciseGCTracesWeakContainerWhenTraced".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_type_id_weak_container_test(), SuiteApiResolver::<WeakContainerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 123), SuiteApiResolver::<WeakContainerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 123), UniquePtrWeakContainerTestPreciseGCTracesWeakContainerWhenTracedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakContainerTestPreciseGCTracesWeakContainerWhenTracedTest>, UniquePtrWeakContainerTestPreciseGCTracesWeakContainerWhenTracedTest>(TestFactoryImpl::<WeakContainerTestPreciseGCTracesWeakContainerWhenTracedTest>::new_weak_container_test_precise_gc_traces_weak_container_when_traced_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PreciseGCTracesWeakContainerWhenTraced".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_type_id_weak_container_test(), SuiteApiResolver::<WeakContainerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 123), SuiteApiResolver::<WeakContainerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 123), UniquePtrWeakContainerTestPreciseGCTracesWeakContainerWhenTracedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakContainerTestPreciseGCTracesWeakContainerWhenTracedTest>(TestFactoryImpl::<WeakContainerTestPreciseGCTracesWeakContainerWhenTracedTest>::new_weak_container_test_precise_gc_traces_weak_container_when_traced_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -772,7 +731,7 @@ pub static WEAK_CONTAINER_TEST_PRECISE_GC_TRACES_WEAK_CONTAINER_WHEN_TRACED_TEST
     rt::VTable<WeakContainerTestPreciseGCTracesWeakContainerWhenTracedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakContainerTestPreciseGCTracesWeakContainerWhenTracedTestVtable {
         destroy: WeakContainerTestPreciseGCTracesWeakContainerWhenTracedTest::destroy,
         delete: |p0| unsafe {
@@ -801,16 +760,16 @@ impl WeakContainerTestConservativeGCTracesWeakContainerTest {
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         (*obj).n_trace_calls = 0;
         WeakContainerTest::start_marking(this as *mut WeakContainerTest);
-        Visitor::trace_weak_container::<TraceableGCed, TraceTraitBase<TraceableGCed>, TraceTraitTraceableGCed>(
+        Visitor::trace_weak_container::<_, TraceTraitBase<TraceableGCed>, TraceTraitTraceableGCed>(
             MarkerBase::visitor((*TestWithHeap::get_marker_ref(&raw mut (*this).base.base)).arrow()),
             obj,
             Some(empty_weak_callback_plain),
-            std::ptr::null::<rt::c_void>(),
+            ptr::null(),
         );
         WeakContainerTest::finish_marking(this as *mut WeakContainerTest, EmbedderStackState::MayContainHeapPointers);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2u".as_ptr(),
                 c"obj->n_trace_calls".as_ptr(),
@@ -837,7 +796,7 @@ impl WeakContainerTestConservativeGCTracesWeakContainerTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"SizeOf<TraceableGCed>()".as_ptr(),
                 c"GetMarkedBytes()".as_ptr(),
@@ -870,40 +829,7 @@ pub static WEAK_CONTAINER_TEST_CONSERVATIVE_GC_TRACES_WEAK_CONTAINER_TEST_TEST_I
 
 pub unsafe fn start_weak_container_test_conservative_gc_traces_weak_container_test_test_info() {
     *WEAK_CONTAINER_TEST_CONSERVATIVE_GC_TRACES_WEAK_CONTAINER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ConservativeGCTracesWeakContainer".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                134,
-            ))
-            .0,
-            get_type_id_weak_container_test(),
-            SuiteApiResolver::<WeakContainerTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
-                134,
-            ),
-            SuiteApiResolver::<WeakContainerTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
-                134,
-            ),
-            UniquePtrWeakContainerTestConservativeGCTracesWeakContainerTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WeakContainerTestConservativeGCTracesWeakContainerTest>,
-                    UniquePtrWeakContainerTestConservativeGCTracesWeakContainerTest,
-                >(TestFactoryImpl::<
-                    WeakContainerTestConservativeGCTracesWeakContainerTest,
-                >::new_weak_container_test_conservative_gc_traces_weak_container_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConservativeGCTracesWeakContainer".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 134)).0, get_type_id_weak_container_test(), SuiteApiResolver::<WeakContainerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 134), SuiteApiResolver::<WeakContainerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 134), UniquePtrWeakContainerTestConservativeGCTracesWeakContainerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakContainerTestConservativeGCTracesWeakContainerTest>(TestFactoryImpl::<WeakContainerTestConservativeGCTracesWeakContainerTest>::new_weak_container_test_conservative_gc_traces_weak_container_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -935,7 +861,7 @@ pub static WEAK_CONTAINER_TEST_CONSERVATIVE_GC_TRACES_WEAK_CONTAINER_TEST_VTABLE
     rt::VTable<WeakContainerTestConservativeGCTracesWeakContainerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakContainerTestConservativeGCTracesWeakContainerTestVtable {
         destroy: WeakContainerTestConservativeGCTracesWeakContainerTest::destroy,
         delete: |p0| unsafe {
@@ -964,16 +890,16 @@ impl WeakContainerTestConservativeGCTracesWeakContainerOnceTest {
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         (*obj).n_trace_calls = 0;
         WeakContainerTest::start_marking(this as *mut WeakContainerTest);
-        Visitor::trace_weak_container::<NonTraceableGCed, TraceTraitBase<NonTraceableGCed>, TraceTraitNonTraceableGCed>(
+        Visitor::trace_weak_container::<_, TraceTraitBase<NonTraceableGCed>, TraceTraitNonTraceableGCed>(
             MarkerBase::visitor((*TestWithHeap::get_marker_ref(&raw mut (*this).base.base)).arrow()),
             obj,
             Some(empty_weak_callback_plain),
-            std::ptr::null::<rt::c_void>(),
+            ptr::null(),
         );
         WeakContainerTest::finish_marking(this as *mut WeakContainerTest, EmbedderStackState::MayContainHeapPointers);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"obj->n_trace_calls".as_ptr(),
@@ -1000,7 +926,7 @@ impl WeakContainerTestConservativeGCTracesWeakContainerOnceTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"SizeOf<NonTraceableGCed>()".as_ptr(),
                 c"GetMarkedBytes()".as_ptr(),
@@ -1033,7 +959,7 @@ pub static WEAK_CONTAINER_TEST_CONSERVATIVE_GC_TRACES_WEAK_CONTAINER_ONCE_TEST_T
 
 pub unsafe fn start_weak_container_test_conservative_gc_traces_weak_container_once_test_test_info() {
     *WEAK_CONTAINER_TEST_CONSERVATIVE_GC_TRACES_WEAK_CONTAINER_ONCE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConservativeGCTracesWeakContainerOnce".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 145)).0, get_type_id_weak_container_test(), SuiteApiResolver::<WeakContainerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 145), SuiteApiResolver::<WeakContainerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 145), UniquePtrWeakContainerTestConservativeGCTracesWeakContainerOnceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakContainerTestConservativeGCTracesWeakContainerOnceTest>, UniquePtrWeakContainerTestConservativeGCTracesWeakContainerOnceTest>(TestFactoryImpl::<WeakContainerTestConservativeGCTracesWeakContainerOnceTest>::new_weak_container_test_conservative_gc_traces_weak_container_once_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConservativeGCTracesWeakContainerOnce".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 145)).0, get_type_id_weak_container_test(), SuiteApiResolver::<WeakContainerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 145), SuiteApiResolver::<WeakContainerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 145), UniquePtrWeakContainerTestConservativeGCTracesWeakContainerOnceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakContainerTestConservativeGCTracesWeakContainerOnceTest>(TestFactoryImpl::<WeakContainerTestConservativeGCTracesWeakContainerOnceTest>::new_weak_container_test_conservative_gc_traces_weak_container_once_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1066,7 +992,7 @@ pub static WEAK_CONTAINER_TEST_CONSERVATIVE_GC_TRACES_WEAK_CONTAINER_ONCE_TEST_V
     rt::VTable<WeakContainerTestConservativeGCTracesWeakContainerOnceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakContainerTestConservativeGCTracesWeakContainerOnceTestVtable {
         destroy: WeakContainerTestConservativeGCTracesWeakContainerOnceTest::destroy,
         delete: |p0| unsafe {
@@ -1098,7 +1024,7 @@ impl WeakCallback {
 
 pub static N_CALLBACK_CALLED: rt::Global<usize> = rt::Global::new(0);
 
-pub static WEAK_CALLBACK_OBJ: rt::Global<*const rt::c_void> = rt::Global::new(std::ptr::null::<rt::c_void>());
+pub static WEAK_CALLBACK_OBJ: rt::Global<*const rt::c_void> = rt::Global::new(ptr::null());
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1114,9 +1040,9 @@ impl WeakContainerTestWeakContainerWeakCallbackCalledTest {
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         *N_CALLBACK_CALLED.p() = 0;
-        *WEAK_CALLBACK_OBJ.p() = std::ptr::null::<rt::c_void>();
+        *WEAK_CALLBACK_OBJ.p() = ptr::null();
         WeakContainerTest::start_marking(this as *mut WeakContainerTest);
-        Visitor::trace_weak_container::<TraceableGCed, TraceTraitBase<TraceableGCed>, TraceTraitTraceableGCed>(
+        Visitor::trace_weak_container::<_, TraceTraitBase<TraceableGCed>, TraceTraitTraceableGCed>(
             MarkerBase::visitor((*TestWithHeap::get_marker_ref(&raw mut (*this).base.base)).arrow()),
             obj,
             Some(WeakCallback::callback_plain),
@@ -1152,7 +1078,7 @@ impl WeakContainerTestWeakContainerWeakCallbackCalledTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"SizeOf<TraceableGCed>()".as_ptr(),
                 c"GetMarkedBytes()".as_ptr(),
@@ -1179,7 +1105,7 @@ impl WeakContainerTestWeakContainerWeakCallbackCalledTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut TraceableGCed, *const rt::c_void>(
+            EqHelper::compare::<_, *const rt::c_void>(
                 &raw mut gtest_ar,
                 c"obj".as_ptr(),
                 c"WeakCallback::obj".as_ptr(),
@@ -1212,40 +1138,7 @@ pub static WEAK_CONTAINER_TEST_WEAK_CONTAINER_WEAK_CALLBACK_CALLED_TEST_TEST_INF
 
 pub unsafe fn start_weak_container_test_weak_container_weak_callback_called_test_test_info() {
     *WEAK_CONTAINER_TEST_WEAK_CONTAINER_WEAK_CALLBACK_CALLED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"WeakContainerWeakCallbackCalled".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                175,
-            ))
-            .0,
-            get_type_id_weak_container_test(),
-            SuiteApiResolver::<WeakContainerTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
-                175,
-            ),
-            SuiteApiResolver::<WeakContainerTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
-                175,
-            ),
-            UniquePtrWeakContainerTestWeakContainerWeakCallbackCalledTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WeakContainerTestWeakContainerWeakCallbackCalledTest>,
-                    UniquePtrWeakContainerTestWeakContainerWeakCallbackCalledTest,
-                >(TestFactoryImpl::<
-                    WeakContainerTestWeakContainerWeakCallbackCalledTest,
-                >::new_weak_container_test_weak_container_weak_callback_called_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakContainerWeakCallbackCalled".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 175)).0, get_type_id_weak_container_test(), SuiteApiResolver::<WeakContainerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 175), SuiteApiResolver::<WeakContainerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(), 175), UniquePtrWeakContainerTestWeakContainerWeakCallbackCalledTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakContainerTestWeakContainerWeakCallbackCalledTest>(TestFactoryImpl::<WeakContainerTestWeakContainerWeakCallbackCalledTest>::new_weak_container_test_weak_container_weak_callback_called_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1277,7 +1170,7 @@ pub static WEAK_CONTAINER_TEST_WEAK_CONTAINER_WEAK_CALLBACK_CALLED_TEST_VTABLE: 
     rt::VTable<WeakContainerTestWeakContainerWeakCallbackCalledTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakContainerTestWeakContainerWeakCallbackCalledTestVtable {
         destroy: WeakContainerTestWeakContainerWeakCallbackCalledTest::destroy,
         delete: |p0| unsafe {

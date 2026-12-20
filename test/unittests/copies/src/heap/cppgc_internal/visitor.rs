@@ -11,7 +11,7 @@ use crate::test_::unittests::heap::cppgc::visitor_unittest::{GCedMixin, GCedWith
 impl VisitorBase {
     #[inline]
     pub unsafe fn trace_raw_for_testing_g_ced_mixin(visitor: *mut Visitor, t: *const GCedMixin) {
-        Visitor::trace_impl_2::<GCedMixin>(visitor, t);
+        Visitor::trace_impl_2(visitor, t);
     }
 
     #[inline]

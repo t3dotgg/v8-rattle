@@ -29,6 +29,8 @@
 //
 // From third_party/googletest/src/googlemock/include/gmock/gmock-actions.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_isolate::Isolate;
@@ -80,7 +82,7 @@ impl BuiltInDefaultValueGetter<Maybe<u32>> {
 
 impl BuiltInDefaultValueGetter<Reduction> {
     #[inline]
-    pub unsafe fn get() -> Reduction { Reduction::new(std::ptr::null_mut::<Node>()) }
+    pub unsafe fn get() -> Reduction { Reduction::new(ptr::null_mut()) }
 }
 
 impl BuiltInDefaultValue<Maybe<bool>> {
@@ -111,7 +113,7 @@ impl BuiltInDefaultValuePtr {
     pub unsafe fn exists() -> bool { true }
 
     #[inline]
-    pub unsafe fn get() -> *const i8 { std::ptr::null::<i8>() }
+    pub unsafe fn get() -> *const i8 { ptr::null() }
 }
 
 impl StdFunctionAdaptor<OnceImpl<i32, usize>> {
@@ -165,32 +167,26 @@ impl StdFunctionAdaptor<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClos
 impl OnceActionIgnoreIncomingArgumentsU32 {
     #[inline]
     pub unsafe fn call(this: *mut Self, p1: *mut *mut Isolate, p2: *mut Local<SharedArrayBuffer>) -> Maybe<u32> {
-        OnceImpl::<Maybe<u32>, Maybe<u32>>::call(&raw mut (*this).callable)
+        OnceImpl::call(&raw mut (*this).callable)
     }
 }
 
 impl OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>> {
     #[inline]
-    pub unsafe fn call(this: *mut Self, p1: *mut *mut Node) -> Reduction {
-        OnceImpl::<Reduction, Reduction>::call(&raw mut (*this).callable)
-    }
+    pub unsafe fn call(this: *mut Self, p1: *mut *mut Node) -> Reduction { OnceImpl::call(&raw mut (*this).callable) }
 }
 
 impl OnceAction<function_2<usize>> {
     /// Invoke the underlying action callable with which we were constructed,
     /// handing it the supplied arguments.
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> usize { function_2::<usize>::call(&raw const (*this).function) }
+    pub unsafe fn call(this: *mut Self) -> usize { function_2::call(&raw const (*this).function) }
 }
 
 impl OnceAction_2 {
     #[inline]
     pub unsafe fn call(this: *mut Self, args: *mut Isolate, args_2: u32) -> MaybeLocal<SharedArrayBuffer> {
-        function_4::<*mut Isolate, u32, MaybeLocal<SharedArrayBuffer>>::call_2(
-            &raw const (*this).function,
-            args,
-            args_2,
-        )
+        function_4::call_2(&raw const (*this).function, args, args_2)
     }
 }
 
@@ -207,7 +203,7 @@ impl ValueProducer<Reduction> {
     pub unsafe fn destroy(this: *mut Self) {}
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(VALUE_PRODUCER_VTABLE), _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(VALUE_PRODUCER_VTABLE), _of: PhantomData } }
 }
 
 #[repr(C)]
@@ -264,7 +260,7 @@ impl DefaultValue<Reduction> {
         if !p.is_null() {
             ValueProducer::<Reduction>::delete(p);
         }
-        *DEFAULT_VALUE_PRODUCER_REDUCTION.p() = std::ptr::null_mut::<ValueProducer<Reduction>>();
+        *DEFAULT_VALUE_PRODUCER_REDUCTION.p() = ptr::null_mut();
     }
 
     /// Returns true if and only if the user has set the default value for type T.
@@ -413,7 +409,7 @@ impl DefaultValue<MaybeLocal<SharedArrayBuffer>> {
 pub static VALUE_PRODUCER_VTABLE: rt::Const<(rt::VTable<ValueProducerVtable<Reduction>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ValueProducerVtable::<Reduction> {
             destroy: ValueProducer::<Reduction>::destroy,
             delete: |p0| unsafe {
@@ -427,7 +423,7 @@ pub static VALUE_PRODUCER_VTABLE: rt::Const<(rt::VTable<ValueProducerVtable<Redu
 pub static FIXED_VALUE_PRODUCER_VTABLE: rt::Const<(rt::VTable<FixedValueProducerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FixedValueProducerVtable {
             destroy: FixedValueProducer::destroy,
             delete: |p0| unsafe {
@@ -438,35 +434,30 @@ pub static FIXED_VALUE_PRODUCER_VTABLE: rt::Const<(rt::VTable<FixedValueProducer
         },
     },));
 
-pub static DEFAULT_VALUE_PRODUCER_BOOL: rt::Global<*mut ValueProducer<bool>> =
-    rt::Global::new(std::ptr::null_mut::<ValueProducer<bool>>());
+pub static DEFAULT_VALUE_PRODUCER_BOOL: rt::Global<*mut ValueProducer<bool>> = rt::Global::new(ptr::null_mut());
 
-pub static DEFAULT_VALUE_PRODUCER_STR: rt::Global<*mut ValueProducer<*const i8>> =
-    rt::Global::new(std::ptr::null_mut::<ValueProducer<*const i8>>());
+pub static DEFAULT_VALUE_PRODUCER_STR: rt::Global<*mut ValueProducer<*const i8>> = rt::Global::new(ptr::null_mut());
 
 pub static DEFAULT_VALUE_PRODUCER_EMBEDDER_STACK_STATE: rt::Global<*mut ValueProducer<optional<EmbedderStackState>>> =
-    rt::Global::new(std::ptr::null_mut::<ValueProducer<optional<EmbedderStackState>>>());
+    rt::Global::new(ptr::null_mut());
 
-pub static DEFAULT_VALUE_PRODUCER_I32: rt::Global<*mut ValueProducer<optional<i32>>> =
-    rt::Global::new(std::ptr::null_mut::<ValueProducer<optional<i32>>>());
+pub static DEFAULT_VALUE_PRODUCER_I32: rt::Global<*mut ValueProducer<optional<i32>>> = rt::Global::new(ptr::null_mut());
 
-pub static DEFAULT_VALUE_PRODUCER_USIZE: rt::Global<*mut ValueProducer<usize>> =
-    rt::Global::new(std::ptr::null_mut::<ValueProducer<usize>>());
+pub static DEFAULT_VALUE_PRODUCER_USIZE: rt::Global<*mut ValueProducer<usize>> = rt::Global::new(ptr::null_mut());
 
 pub static DEFAULT_VALUE_PRODUCER_BOOL_MAYBE: rt::Global<*mut ValueProducer<Maybe<bool>>> =
-    rt::Global::new(std::ptr::null_mut::<ValueProducer<Maybe<bool>>>());
+    rt::Global::new(ptr::null_mut());
 
-pub static DEFAULT_VALUE_PRODUCER_U32: rt::Global<*mut ValueProducer<Maybe<u32>>> =
-    rt::Global::new(std::ptr::null_mut::<ValueProducer<Maybe<u32>>>());
+pub static DEFAULT_VALUE_PRODUCER_U32: rt::Global<*mut ValueProducer<Maybe<u32>>> = rt::Global::new(ptr::null_mut());
 
 pub static DEFAULT_VALUE_PRODUCER_OBJECT: rt::Global<*mut ValueProducer<MaybeLocal<Object>>> =
-    rt::Global::new(std::ptr::null_mut::<ValueProducer<MaybeLocal<Object>>>());
+    rt::Global::new(ptr::null_mut());
 
 pub static DEFAULT_VALUE_PRODUCER_SHARED_ARRAY_BUFFER: rt::Global<*mut ValueProducer<MaybeLocal<SharedArrayBuffer>>> =
-    rt::Global::new(std::ptr::null_mut::<ValueProducer<MaybeLocal<SharedArrayBuffer>>>());
+    rt::Global::new(ptr::null_mut());
 
 pub static DEFAULT_VALUE_PRODUCER_REDUCTION: rt::Global<*mut ValueProducer<Reduction>> =
-    rt::Global::new(std::ptr::null_mut::<ValueProducer<Reduction>>());
+    rt::Global::new(ptr::null_mut());
 
 impl Action<function_3<*mut FunctionRef<unsafe fn(usize) -> bool>>> {
     /// Performs the action.  Note that this method is const even though
@@ -483,7 +474,7 @@ impl Action<function_3<*mut FunctionRef<unsafe fn(usize) -> bool>>> {
                 795,
             );
         }
-        apply::<FunctionRef<unsafe fn(usize) -> bool>, bool, TupleFnFunctionRef>(&raw const (*this).fun, &raw mut args)
+        apply(&raw const (*this).fun, &raw mut args)
     }
 }
 
@@ -496,7 +487,7 @@ impl Action<function_2<*const i8>> {
                 795,
             );
         }
-        apply_tuple_4::<*const i8>(&raw const (*this).fun, args)
+        apply_tuple_4(&raw const (*this).fun, args)
     }
 }
 
@@ -548,7 +539,7 @@ impl Action<function<*const __policy_storage, usize>> {
                 795,
             );
         }
-        gmock_internal_utils::apply_tuple::<usize, tuple_1_4>(&raw const (*this).fun, &raw mut args);
+        gmock_internal_utils::apply_tuple(&raw const (*this).fun, &raw mut args);
     }
 }
 
@@ -564,9 +555,7 @@ impl ImplState<Local<SharedArrayBuffer>, MaybeLocal<SharedArrayBuffer>> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, input_value_in: Local<SharedArrayBuffer>) {
         (*this).input_value = input_value_in;
-        (*this).value = implicit_cast_::<MaybeLocal<SharedArrayBuffer>>(MaybeLocal::<SharedArrayBuffer>::from_local(
-            (*this).input_value,
-        ));
+        (*this).value = implicit_cast_(MaybeLocal::from_local((*this).input_value));
     }
 }
 
@@ -574,7 +563,7 @@ impl ImplState<Maybe<u32>, Maybe<u32>> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, input_value_in: Maybe<u32>) {
         (*this).input_value = input_value_in;
-        (*this).value = implicit_cast_::<Maybe<u32>>((*this).input_value);
+        (*this).value = implicit_cast_((*this).input_value);
     }
 }
 
@@ -585,18 +574,15 @@ impl OnceImpl<i32, usize> {
 
 impl ReturnAction<i32> {
     #[inline]
-    pub unsafe fn to_fn_once_action_usize(ret: *mut OnceAction<function_2<usize>>, this: *mut Self) {
+    pub unsafe fn to_once_action_usize(ret: *mut OnceAction<function_2<usize>>, this: *mut Self) {
         // NOLINT
-        OnceAction::<function_2<usize>>::construct::<OnceImpl<i32, usize>, OnceImpl<i32, usize>>(
-            ret,
-            rt::scoped(OnceImpl::<i32, usize>::new((*this).value)).0,
-        );
+        OnceAction::construct::<OnceImpl<i32, usize>, _>(ret, rt::scoped(OnceImpl::<i32, usize>::new((*this).value)).0);
     }
 
     #[inline]
-    pub unsafe fn to_fn_action_usize(ret: *mut Action<function_2<usize>>, this: *const Self) {
+    pub unsafe fn to_action_usize(ret: *mut Action<function_2<usize>>, this: *const Self) {
         // NOLINT
-        Action::<function_2<usize>>::construct::<ReturnActionImpl<i32, usize>, ReturnActionImpl<i32, usize>>(
+        Action::construct::<ReturnActionImpl<i32, usize>, _>(
             ret,
             rt::scoped(ReturnActionImpl::<i32, usize>::new((*this).value)).0,
         );

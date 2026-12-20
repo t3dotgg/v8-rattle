@@ -3,6 +3,7 @@
 //
 // From third_party/icu/source/common/unicode/localematcher.h
 
+use std::ptr;
 use crate::imports::{dispose_6, dispose_7, dispose_8};
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_ZERO_ERROR};
@@ -220,15 +221,15 @@ impl LocaleMatcherBuilder {
     pub unsafe fn new() -> Self {
         Self {
             error_code: U_ZERO_ERROR,
-            supported_locales: std::ptr::null_mut::<UVector>(),
+            supported_locales: ptr::null_mut(),
             threshold_distance: -1,
             demotion: ULOCMATCH_DEMOTION_REGION,
-            default_locale: std::ptr::null_mut::<Locale>(),
+            default_locale: ptr::null_mut(),
             with_default: true,
             favor: ULOCMATCH_FAVOR_LANGUAGE,
             direction: ULOCMATCH_DIRECTION_WITH_ONE_WAY,
-            max_distance_desired: std::ptr::null_mut::<Locale>(),
-            max_distance_supported: std::ptr::null_mut::<Locale>(),
+            max_distance_desired: ptr::null_mut(),
+            max_distance_supported: ptr::null_mut(),
         }
     }
 }

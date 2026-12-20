@@ -4,7 +4,8 @@
 //
 // From src/compiler/turboshaft/loop-unrolling-reducer.cc, src/compiler/turboshaft/loop-unrolling-reducer.h
 
-use crate::lib::hash_table::{HashNodeLoopInfo, __hash_const_iterator};
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::unordered_map::{UnorderedMapPairZoneAllocator, __hash_map_const_iterator, eq_hash_const_iterator};
@@ -30,7 +31,7 @@ use crate::src::compiler::turboshaft::assembler::{
 use crate::src::compiler::turboshaft::branch_elimination_reducer::{BranchEliminationReducer, Construct, Destroy};
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, OperationIterator};
-use crate::src::compiler::turboshaft::index::{Any, AnyOrNone, None_, OpIndex, V, Word};
+use crate::src::compiler::turboshaft::index::{None_, OpIndex, V, Word};
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducerMachineOptimizationReducer;
 use crate::src::compiler::turboshaft::loop_finder::{ConfigFlags, LoopFinder, LoopFinderLoopInfo};
 use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
@@ -82,15 +83,19 @@ impl IterationCount {
     pub unsafe fn new() -> Self { Self { kind: IterationCountKind::Unknown, count: 0 } }
 
     #[inline]
+    // DCHECK_NE(kind, Kind::Exact);
     pub unsafe fn with_kind(kind: IterationCountKind) -> Self { Self { kind, count: 0 } }
 
     #[inline]
+    // DCHECK_EQ(kind, any_of(Kind::Exact, Kind::Approx));
     pub unsafe fn with_kind_and_count(kind: IterationCountKind, count: usize) -> Self { Self { kind, count } }
 
     #[inline]
+    // DCHECK_EQ(kind, Kind::Exact);
     pub unsafe fn exact_count(self) -> usize { self.count }
 
     #[inline]
+    // DCHECK_EQ(kind, Kind::Approx);
     pub unsafe fn approx_count(self) -> usize { self.count }
 
     #[inline]
@@ -189,9 +194,7 @@ pub struct LoopUnrollingAnalyzer {
 impl LoopUnrollingAnalyzer {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <ZoneUnorderedMap<*const Block, IterationCount, hash<*const Block>>>::destroy(
-            &raw mut (*this).loop_iteration_count,
-        );
+        ZoneUnorderedMap::destroy(&raw mut (*this).loop_iteration_count);
         LoopFinder::destroy(&raw mut (*this).loop_finder);
     }
 
@@ -216,13 +219,9 @@ impl LoopUnrollingAnalyzer {
             &raw mut (*this).loop_finder,
             phase_zone,
             input_graph,
-            EnumSet::<ConfigFlags, i8> { bits: 1, _of: std::marker::PhantomData },
+            EnumSet::<ConfigFlags, i8> { bits: 1, _of: PhantomData },
         );
-        <ZoneUnorderedMap<*const Block, IterationCount, hash<*const Block>>>::construct(
-            &raw mut (*this).loop_iteration_count,
-            phase_zone,
-            0,
-        );
+        ZoneUnorderedMap::construct(&raw mut (*this).loop_iteration_count, phase_zone, 0);
         (*this).canonical_loop_matcher = StaticCanonicalForLoopMatcher::new(&raw const (*this).matcher);
         (*this).is_wasm = is_wasm;
         (*this).max_loop_size_for_partial_unrolling = if (*this).is_wasm {
@@ -237,6 +236,7 @@ impl LoopUnrollingAnalyzer {
 
     #[inline]
     pub unsafe fn should_fully_unroll_loop(this: *const Self, loop_header: *const Block) -> bool {
+        rt::dcheck!(Block::is_loop(loop_header));
         let header_info = LoopFinder::get_loop_info(&raw const (*this).loop_finder, loop_header);
         if header_info.has_inner_loops {
             return false;
@@ -250,11 +250,13 @@ impl LoopUnrollingAnalyzer {
 
     #[inline]
     pub unsafe fn should_partially_unroll_loop(this: *const Self, loop_header: *const Block) -> bool {
+        rt::dcheck!(Block::is_loop(loop_header));
         let info = LoopFinder::get_loop_info(&raw const (*this).loop_finder, loop_header);
         !info.has_inner_loops && !info.has_any_call && info.op_count < (*this).max_loop_size_for_partial_unrolling
     }
 
     #[inline]
+    // DCHECK(loop_header->is_loop());
     pub unsafe fn get_loop_op_count(this: *mut Self, loop_header: *const Block) -> usize {
         LoopFinder::get_loop_info(&raw const (*this).loop_finder, loop_header).op_count
     }
@@ -293,16 +295,13 @@ impl LoopUnrollingAnalyzer {
 
     #[inline]
     pub unsafe fn get_iteration_count(this: *const Self, loop_header: *const Block) -> IterationCount {
+        rt::dcheck!(Block::is_loop(loop_header));
         let it = <UnorderedMapPairZoneAllocator<*const Block, IterationCount, hash<*const Block>>>::find(
             &raw const (*this).loop_iteration_count.base,
             &raw const loop_header,
         );
-        if eq_hash_const_iterator::<*const Block, IterationCount>(
-            it,
-            <UnorderedMapPairZoneAllocator<*const Block, IterationCount, hash<*const Block>>>::end(
-                &raw const (*this).loop_iteration_count.base,
-            ),
-        ) {
+        if eq_hash_const_iterator(it, UnorderedMapPairZoneAllocator::end(&raw const (*this).loop_iteration_count.base))
+        {
             return IterationCount::unknown();
         }
         (*it.arrow()).second
@@ -402,7 +401,6 @@ impl<Next: Copy> LoopStackCheckElisionReducer<Next> {
         (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn bind<T: Copy, U: Copy, V: Copy>(this: *mut Self, new_block: *mut Block)
     where
@@ -415,7 +413,7 @@ impl<Next: Copy> LoopStackCheckElisionReducer<Next> {
         if Block::is_loop(new_block) {
             let origin = Block::origin_for_block_end(new_block);
             if !origin.is_null() {
-                if RawHashSetU32U32FlatHashSetPolicy::contains::<u32, u32, FlatHashSetPolicy<u32>>(
+                if RawHashSetU32U32FlatHashSetPolicy::contains::<_, u32, FlatHashSetPolicy<u32>, FlatHashSetPolicy<u32>>(
                     &raw const (*(*this).stack_checks_to_remove).base.base,
                     &Block::index(origin).id(),
                 ) {
@@ -455,9 +453,7 @@ impl LoopStackCheckElisionReducerReducerBase {
             (*this).skip_next_stack_check = false;
             return V::new();
         }
-        V::from_op_index(UniformReducerAdapter::<
-            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
-        >::reduce_input_graph_js_stack_check(
+        V::from_op_index(UniformReducerAdapter::reduce_input_graph_js_stack_check(
             this as *mut UniformReducerAdapter<
                 ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
             >,
@@ -476,9 +472,7 @@ impl LoopStackCheckElisionReducerReducerBase {
             (*this).skip_next_stack_check = false;
             return V::invalid();
         }
-        V::from_op_index(UniformReducerAdapter::<
-            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
-        >::reduce_input_graph_wasm_stack_check(
+        V::from_op_index(UniformReducerAdapter::reduce_input_graph_wasm_stack_check(
             this as *mut UniformReducerAdapter<
                 ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
             >,
@@ -520,12 +514,10 @@ impl LoopStackCheckElisionReducer<LoopUnrollingReducer> {
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 pub trait Bind<T, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>: Sized {
     unsafe fn bind(this: *mut Self, new_block: *mut Block);
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<Next: Copy, T: Copy, U: Copy, V: Copy> Bind<T, U, V, (), (), (), (), (), (), (), ()>
     for LoopStackCheckElisionReducer<Next>
 where
@@ -559,11 +551,7 @@ pub struct LoopUnrollingReducer {
 impl LoopUnrollingReducer {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        MachineOptimizationReducer::<
-            EmitProjectionReducer<
-                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
-            >,
-        >::construct::<
+        MachineOptimizationReducer::construct::<
             AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
             List1ValueNumberingReducer,
             (),
@@ -586,18 +574,14 @@ impl LoopUnrollingReducer {
         (*this).stack_checks_to_remove = Graph::stack_checks_to_remove(
             AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer::input_graph(Self::asm(this)),
         );
-        (*this).current_loop_header = std::ptr::null::<Block>();
+        (*this).current_loop_header = ptr::null();
         (*this).broker =
             PipelineData::broker(AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer::data(Self::asm(this)));
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        MachineOptimizationReducer::<
-            EmitProjectionReducer<
-                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
-            >,
-        >::destroy(
+        MachineOptimizationReducer::destroy(
             this as *mut MachineOptimizationReducer<
                 EmitProjectionReducer<
                     ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
@@ -644,9 +628,7 @@ impl LoopUnrollingReducer {
                 return V::new();
             }
         }
-        V::from_op_index(UniformReducerAdapter::<
-            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
-        >::reduce_input_graph_goto(
+        V::from_op_index(UniformReducerAdapter::reduce_input_graph_goto(
             this as *mut UniformReducerAdapter<
                 ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
             >,
@@ -655,7 +637,6 @@ impl LoopUnrollingReducer {
         ))
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_input_graph_branch(this: *mut Self, ig_idx: V<None_>, branch: *const BranchOp) -> V<None_> {
         if matches!((*this).unrolling, UnrollingStatus::RemoveLoop) {
@@ -673,19 +654,16 @@ impl LoopUnrollingReducer {
                 AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer::goto::<
                     LoopStackCheckElisionReducer<Self>,
                     ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
-                    EmitProjectionReducer<
-                        ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
-                    >,
+                    AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
                     GraphEmitter<
                         StackBottom<
                             AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
                             List1ValueNumberingReducer,
                         >,
                     >,
-                    AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    GraphVisitor::<LoopStackCheckElisionReducer<Self>>::map_to_new_graph(
+                    GraphVisitor::map_to_new_graph(
                         (Self::asm(this) as *const u8).add(size_of::<AssemblerData>())
                             as *const GraphVisitor<LoopStackCheckElisionReducer<Self>>,
                         (*branch).if_false,
@@ -696,19 +674,16 @@ impl LoopUnrollingReducer {
                 AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer::goto::<
                     LoopStackCheckElisionReducer<Self>,
                     ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
-                    EmitProjectionReducer<
-                        ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
-                    >,
+                    AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
                     GraphEmitter<
                         StackBottom<
                             AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
                             List1ValueNumberingReducer,
                         >,
                     >,
-                    AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    GraphVisitor::<LoopStackCheckElisionReducer<Self>>::map_to_new_graph(
+                    GraphVisitor::map_to_new_graph(
                         (Self::asm(this) as *const u8).add(size_of::<AssemblerData>())
                             as *const GraphVisitor<LoopStackCheckElisionReducer<Self>>,
                         (*branch).if_true,
@@ -721,11 +696,10 @@ impl LoopUnrollingReducer {
                 // thus still emit the branch, which will lead to the loop being emitted
                 // (unless some other reducers in the stack manage to get rid of the
                 // loop).
+                // DCHECK(is_true_in_loop && is_false_in_loop);
             }
         }
-        V::from_op_index(UniformReducerAdapter::<
-            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
-        >::reduce_input_graph_branch(
+        V::from_op_index(UniformReducerAdapter::reduce_input_graph_branch(
             this as *mut UniformReducerAdapter<
                 ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
             >,
@@ -741,9 +715,7 @@ impl LoopUnrollingReducer {
         check: *const JSStackCheckOp,
     ) -> V<None_> {
         if should_skip_optimization_step() || !(*this).skip_next_stack_check {
-            return V::from_op_index(UniformReducerAdapter::<
-                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
-            >::reduce_input_graph_js_stack_check(
+            return V::from_op_index(UniformReducerAdapter::reduce_input_graph_js_stack_check(
                 this as *mut UniformReducerAdapter<
                     ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
                 >,
@@ -761,9 +733,7 @@ impl LoopUnrollingReducer {
         check: *const WasmStackCheckOp,
     ) -> V<None_> {
         if should_skip_optimization_step() || !(*this).skip_next_stack_check {
-            return V::from_op_index(UniformReducerAdapter::<
-                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
-            >::reduce_input_graph_wasm_stack_check(
+            return V::from_op_index(UniformReducerAdapter::reduce_input_graph_wasm_stack_check(
                 this as *mut UniformReducerAdapter<
                     ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
                 >,
@@ -793,7 +763,7 @@ impl LoopUnrollingReducer {
                 // its PendingLoopPhis into regular Phis).
                 AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer::finalize_loop(
                     Self::asm(this),
-                    *optional::<*mut Block>::deref_mut(&raw mut output_graph_header),
+                    *optional::deref_mut(&raw mut output_graph_header),
                 );
             }
             return true;
@@ -801,8 +771,9 @@ impl LoopUnrollingReducer {
         false
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn partially_unroll_loop(this: *mut Self, header: *const Block) -> bool {
+        // DCHECK_EQ(unrolling, UnrollingStatus::NotUnrolling);
+        // DCHECK(!skip_next_stack_check);
         if !VariableReducer::<LoopStackCheckElisionReducer<Self>>::can_create_n_variables::<
             AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
         >(
@@ -817,7 +788,8 @@ impl LoopUnrollingReducer {
         let _loop_body = rt::guard(&raw mut loop_body);
         (*this).current_loop_header = header;
         let unroll_count = LoopUnrollingAnalyzer::get_partial_unroll_count((*this).analyzer, header);
-        let _set_true = rt::scoped(ScopedModification::<bool>::new(
+        // DCHECK_GT(unroll_count, 0);
+        let _set_true = rt::scoped(ScopedModification::new(
             GraphVisitor::<LoopStackCheckElisionReducer<Self>>::turn_loop_without_backedge_into_merge(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             ),
@@ -826,8 +798,7 @@ impl LoopUnrollingReducer {
         // We remove the stack check of all iterations but the last one.
         // Emitting the 1st iteration of the loop (with a proper loop header). We
         // remove the stack check of all iterations except the last one.
-        let _skip_stack_checks =
-            rt::scoped(ScopedModification::<bool>::new(&raw mut (*this).skip_next_stack_check, true));
+        let _skip_stack_checks = rt::scoped(ScopedModification::new(&raw mut (*this).skip_next_stack_check, true));
         let output_graph_header: *mut Block = {
             rt::temp!(t, ZoneSetBlock);
             GraphVisitor::<LoopStackCheckElisionReducer<Self>>::clone_sub_graph::<
@@ -844,7 +815,7 @@ impl LoopUnrollingReducer {
                 /* keep_loop_kinds */ true,
             )
         };
-        if Self::stop_unrolling_if_unreachable(this, optional::<*mut Block>::from_v_ref(output_graph_header)) {
+        if Self::stop_unrolling_if_unreachable(this, optional::from_value_ref(output_graph_header)) {
             return true;
         }
         // Emitting the subsequent folded iterations. We set `unrolling` to
@@ -853,12 +824,12 @@ impl LoopUnrollingReducer {
         for i in 0..unroll_count.wrapping_sub(1) {
             let is_last_iteration = i == unroll_count.wrapping_sub(2);
             let skip_stack_check = !is_last_iteration
-                || RawHashSetU32U32FlatHashSetPolicy::contains::<u32, u32, FlatHashSetPolicy<u32>>(
+                || RawHashSetU32U32FlatHashSetPolicy::contains::<_, u32, FlatHashSetPolicy<u32>, FlatHashSetPolicy<u32>>(
                     &raw const (*(*this).stack_checks_to_remove).base.base,
                     &Block::index(header).id(),
                 );
             let _inner_skip_stack_checks =
-                rt::scoped(ScopedModification::<bool>::new(&raw mut (*this).skip_next_stack_check, skip_stack_check));
+                rt::scoped(ScopedModification::new(&raw mut (*this).skip_next_stack_check, skip_stack_check));
             {
                 rt::temp!(t, ZoneSetBlock);
                 GraphVisitor::<LoopStackCheckElisionReducer<Self>>::clone_sub_graph::<
@@ -875,24 +846,22 @@ impl LoopUnrollingReducer {
                     /* keep_loop_kinds */ false,
                 );
             }
-            if Self::stop_unrolling_if_unreachable(this, optional::<*mut Block>::from_v_ref(output_graph_header)) {
+            if Self::stop_unrolling_if_unreachable(this, optional::from_value_ref(output_graph_header)) {
                 return true;
             }
         }
         // ReduceInputGraphGoto ignores backedge Gotos while Unrolling is true, which
         // means that we are still missing the loop's backedge, which we thus emit
         // now.
+        // DCHECK(output_graph_header->is_loop());
         let backedge_block = AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer::current_block(Self::asm(this));
         AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer::goto::<
             LoopStackCheckElisionReducer<Self>,
             ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
-            EmitProjectionReducer<
-                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLoopUnrollingReducer>,
-            >,
+            AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
             GraphEmitter<
                 StackBottom<AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer, List1ValueNumberingReducer>,
             >,
-            AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
         >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), output_graph_header);
         Self::fix_loop_phis(this, header, output_graph_header, backedge_block);
         (*this).unrolling = UnrollingStatus::NotUnrolling;
@@ -916,6 +885,8 @@ impl LoopUnrollingReducer {
         // phis -> output loop phis (using the loop header's snapshot). Then, we
         // restore the backedge snapshot to compute the mapping input graph 2nd phi
         // input to output graph 2nd phi input.
+        // DCHECK(input_graph_loop->is_loop());
+        // DCHECK(output_graph_loop->is_loop());
         // The mapping InputGraphPhi -> OutputGraphPendingPhi should be retrieved from
         // `output_graph_loop`'s snapshot (the current mapping is for the latest
         // folded loop iteration, not for the loop header).
@@ -939,14 +910,14 @@ impl LoopUnrollingReducer {
             Block::begin(input_graph_loop),
             Block::end(input_graph_loop),
         );
-        let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range);
-        let end = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range);
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
         while begin.ne(end) {
             'next: {
                 let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
                 let input_phi = Operation::try_cast::<PhiOp, { OperationT::<PhiOp>::OPCODE as u8 }>(op);
                 if !input_phi.is_null() {
-                    let phi_index = GraphVisitor::<LoopStackCheckElisionReducer<Self>>::map_to_new_graph_op_index_op_index_can_be_invalid::<AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), Graph::index(AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer::input_graph(Self::asm(this)), &raw const (*input_phi).base.base), -1);
+                    let phi_index = GraphVisitor::<LoopStackCheckElisionReducer<Self>>::map_to_new_graph_op_index_op_index_can_be_invalid::<AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), Graph::index(AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer::input_graph(Self::asm(this)), input_phi as *const Operation), -1);
                     if !phi_index.valid() || !Block::contains(output_graph_loop, phi_index) {
                         // Unused phis are skipped, so they are not be mapped to anything in
                         // the new graph. If the phi is reduced to an operation from a
@@ -954,10 +925,7 @@ impl LoopUnrollingReducer {
                         // header to take care of.
                         break 'next;
                     }
-                    <SmallVector<pair<*const PhiOp, OpIndex>, 16>>::push_back(
-                        phis,
-                        pair::<*const PhiOp, OpIndex>::with_u1(input_phi, phi_index),
-                    );
+                    SmallVector::push_back(phis, pair::with_u1(input_phi, phi_index));
                 }
             }
             OperationIterator::<*const Graph>::inc(&raw mut begin);
@@ -975,10 +943,7 @@ impl LoopUnrollingReducer {
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             backedge_block,
         );
-        for at_2 in rt::each(
-            <SmallVector<pair<*const PhiOp, OpIndex>, 16>>::begin_mut(phis),
-            <SmallVector<pair<*const PhiOp, OpIndex>, 16>>::end_mut(phis),
-        ) {
+        for at_2 in rt::each(SmallVector::begin_mut(phis), SmallVector::end_mut(phis)) {
             let pair { first: input_phi, second: output_phi_index } = *at_2;
             ReducerBase::<
                 GraphEmitter<
@@ -1001,6 +966,8 @@ impl LoopUnrollingReducer {
     }
 
     pub unsafe fn remove_loop(this: *mut Self, header: *const Block) -> bool {
+        // DCHECK_EQ(unrolling, UnrollingStatus::NotUnrolling);
+        // DCHECK(!skip_next_stack_check);
         if !VariableReducer::<LoopStackCheckElisionReducer<Self>>::can_create_n_variables::<
             AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
         >(
@@ -1028,8 +995,9 @@ impl LoopUnrollingReducer {
     }
 
     pub unsafe fn fully_unroll_loop(this: *mut Self, header: *const Block) -> bool {
-        let _skip_stack_checks =
-            rt::scoped(ScopedModification::<bool>::new(&raw mut (*this).skip_next_stack_check, true));
+        // DCHECK_EQ(unrolling, UnrollingStatus::NotUnrolling);
+        // DCHECK(!skip_next_stack_check);
+        let _skip_stack_checks = rt::scoped(ScopedModification::new(&raw mut (*this).skip_next_stack_check, true));
         if !VariableReducer::<LoopStackCheckElisionReducer<Self>>::can_create_n_variables::<
             AssemblerLoopStackCheckElisionReducerLoopUnrollingReducer,
         >(
@@ -1098,20 +1066,20 @@ pub enum UnrollingStatus {
 impl LoopUnrollingAnalyzer {
     pub unsafe fn detect_unrollable_loops(this: *mut Self) {
         let range = LoopFinder::loop_headers(&raw const (*this).loop_finder);
-        let mut begin = <UnorderedMapPairZoneAllocator<*const Block, LoopFinderLoopInfo, hash<*const Block>>>::begin(
+        let mut begin = UnorderedMapPairZoneAllocator::begin(
             range as *const UnorderedMapPairZoneAllocator<*const Block, LoopFinderLoopInfo, hash<*const Block>>,
         );
-        let end = <UnorderedMapPairZoneAllocator<*const Block, LoopFinderLoopInfo, hash<*const Block>>>::end(
+        let end = UnorderedMapPairZoneAllocator::end(
             range as *const UnorderedMapPairZoneAllocator<*const Block, LoopFinderLoopInfo, hash<*const Block>>,
         );
-        while !eq_hash_const_iterator::<*const Block, LoopFinderLoopInfo>(begin, end) {
+        while !eq_hash_const_iterator(begin, end) {
             let parts = begin.deref();
             let start = &raw const (*parts).first;
             let info = &raw const (*parts).second;
             let mut iter_count = Self::get_loop_iteration_count(this, info);
-            <UnorderedMapPairZoneAllocator<*const Block, IterationCount, hash<*const Block>>>::insert(
+            UnorderedMapPairZoneAllocator::insert_block(
                 &raw mut (*this).loop_iteration_count.base,
-                &mut pair::<*const Block, IterationCount>::with_u1(*start, iter_count),
+                &mut pair::with_u1(*start, iter_count),
             );
             if Self::should_fully_unroll_loop(this, *start) || Self::should_partially_unroll_loop(this, *start) {
                 (*this).can_unroll_at_least_one_loop = true;
@@ -1122,12 +1090,13 @@ impl LoopUnrollingAnalyzer {
                     &mut Block::index(*start).id(),
                 );
             }
-            __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeLoopInfo>>::inc(&raw mut begin);
+            __hash_map_const_iterator::inc(&raw mut begin);
         }
     }
 
     pub unsafe fn get_loop_iteration_count(this: *const Self, info: *const LoopFinderLoopInfo) -> IterationCount {
         let start = (*info).start;
+        rt::dcheck!(Block::is_loop(start));
         // Checking that the condition for the loop can be computed statically, and
         // that the loop contains no more than MAX_LOOP_ITERATIONS_FOR_FULL_UNROLLING
         // iterations.
@@ -1169,7 +1138,7 @@ impl StaticCanonicalForLoopMatcher {
         phi: *mut OpIndex,
         cst: *mut usize,
     ) -> bool {
-        let cond = (*(*this).matcher).get(V::<AnyOrNone>::from_op_index(cond_idx));
+        let cond = (*(*this).matcher).get(V::from_op_index(cond_idx));
         let cmp = Operation::try_cast::<ComparisonOp, { OperationT::<ComparisonOp>::OPCODE as u8 }>(cond);
         if !cmp.is_null() {
             *cmp_op = Self::comparison_kind_to_cmp_op((*cmp).kind);
@@ -1178,13 +1147,13 @@ impl StaticCanonicalForLoopMatcher {
         }
         let left = Operation::input(cond, 0);
         let right = Operation::input(cond, 1);
-        if (*(*this).matcher).match_phi(V::<Any>::from_op_index(left), optional::<i32>::from_v(2)) {
-            if (*(*this).matcher).match_unsigned_integral_constant(V::<Any>::from_op_index(right), cst) {
+        if (*(*this).matcher).match_phi(V::from_op_index(left), optional::from_value(2)) {
+            if (*(*this).matcher).match_unsigned_integral_constant(V::from_op_index(right), cst) {
                 *phi = left;
                 return true;
             }
-        } else if (*(*this).matcher).match_phi(V::<Any>::from_op_index(right), optional::<i32>::from_v(2)) {
-            if (*(*this).matcher).match_unsigned_integral_constant(V::<Any>::from_op_index(left), cst) {
+        } else if (*(*this).matcher).match_phi(V::from_op_index(right), optional::from_value(2)) {
+            if (*(*this).matcher).match_unsigned_integral_constant(V::from_op_index(left), cst) {
                 *cmp_op = Self::invert_comparison_op(*cmp_op);
                 *phi = right;
                 return true;
@@ -1202,17 +1171,13 @@ impl StaticCanonicalForLoopMatcher {
         binop_rep: *mut WordRepresentation,
     ) -> bool {
         let proj = (*(*this).matcher)
-            .try_cast::<ProjectionOp, { OperationT::<ProjectionOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_op_index(idx));
+            .try_cast::<ProjectionOp, { OperationT::<ProjectionOp>::OPCODE as u8 }>(V::from_op_index(idx));
         if !proj.is_null() {
             if (*proj).index as i32 != OverflowCheckedBinopOp::VALUE_INDEX {
                 return false;
             }
             let binop = (*(*this).matcher)
-                .try_cast::<OverflowCheckedBinopOp, { OperationT::<OverflowCheckedBinopOp>::OPCODE as u8 }>(V::<
-                    AnyOrNone,
-                >::from_v::<
-                    Any,
-                >(
+                .try_cast::<OverflowCheckedBinopOp, { OperationT::<OverflowCheckedBinopOp>::OPCODE as u8 }>(V::from_v(
                     ProjectionOp::input(proj),
                 ));
             if !binop.is_null() {
@@ -1235,13 +1200,13 @@ impl StaticCanonicalForLoopMatcher {
         binop_rep: *mut WordRepresentation,
     ) -> bool {
         let mut kind = WordBinopOpKind::Add;
-        if OperationMatcher::match_word_binop::<ValueMatchWord>(
+        if OperationMatcher::match_word_binop(
             (*this).matcher,
-            V::<Any>::from_op_index(idx),
+            V::from_op_index(idx),
             ValueMatchWord::new(left),
             ValueMatchWord::new(right),
-            OptionMatch::<WordBinopOpKind>::from_ptr(&raw mut kind),
-            OptionMatch::<WordRepresentation>::from_ptr(binop_rep),
+            OptionMatch::from_ptr(&raw mut kind),
+            OptionMatch::from_ptr(binop_rep),
         ) && Self::binop_kind_is_supported(kind)
         {
             *binop_op = Self::binop_from_word_binop_kind(kind);
@@ -1267,7 +1232,7 @@ impl StaticCanonicalForLoopMatcher {
             // in another loop.
             return IterationCount::new();
         }
-        let phi = (*(*this).matcher).cast::<PhiOp>(V::<AnyOrNone>::from_op_index(phi_idx));
+        let phi = (*(*this).matcher).cast::<PhiOp>(V::from_op_index(phi_idx));
         // We have: phi(..., ...) cmp_op cmp_cst
         // eg, for (i = ...; i < 42; ...)
         let mut phi_cst: usize = 0;
@@ -1299,9 +1264,7 @@ impl StaticCanonicalForLoopMatcher {
                     // We have: phi(phi_cst, phi binop_op ...) cmp_op cmp_cst
                     // eg, for (i = 0; i < 42; i = i + ...)
                     let mut binop_cst: usize = 0;
-                    if (*(*this).matcher)
-                        .match_unsigned_integral_constant(V::<Any>::from_v::<Word>(right), &raw mut binop_cst)
-                    {
+                    if (*(*this).matcher).match_unsigned_integral_constant(V::from_v(right), &raw mut binop_cst) {
                         // We have: phi(phi_cst, phi binop_op binop_cst) cmp_op cmp_cst
                         // eg, for (i = 0; i < 42; i = i + 2)
                         return Self::count_iterations(
@@ -1323,9 +1286,7 @@ impl StaticCanonicalForLoopMatcher {
                     // simulate i = i op cst.
                     if Self::binop_is_commutative(binop_op) {
                         let mut binop_cst: usize = 0;
-                        if (*(*this).matcher)
-                            .match_unsigned_integral_constant(V::<Any>::from_v::<Word>(left), &raw mut binop_cst)
-                        {
+                        if (*(*this).matcher).match_unsigned_integral_constant(V::from_v(left), &raw mut binop_cst) {
                             // We have: phi(phi_cst, binop_cst binop_op phi) cmp_op cmp_cst
                             // eg, for (i = 0; i < 42; i = 2 + i)
                             return Self::count_iterations(
@@ -1377,6 +1338,7 @@ impl StaticCanonicalForLoopMatcher {
 
     #[inline]
     pub unsafe fn binop_from_word_binop_kind(kind: WordBinopOpKind) -> StaticCanonicalForLoopMatcherBinOp {
+        rt::dcheck!(Self::binop_kind_is_supported(kind));
         match kind {
             WordBinopOpKind::Add => StaticCanonicalForLoopMatcherBinOp::Add,
             WordBinopOpKind::Mul => StaticCanonicalForLoopMatcherBinOp::Mul,
@@ -1445,22 +1407,23 @@ pub unsafe fn next_i32(
     binop_rep: WordRepresentation,
 ) -> optional<i32> {
     match binop_op {
-        StaticCanonicalForLoopMatcherBinOp::BitwiseAnd => optional::<i32>::from_v(val & incr),
-        StaticCanonicalForLoopMatcherBinOp::BitwiseOr => optional::<i32>::from_v(val | incr),
-        StaticCanonicalForLoopMatcherBinOp::BitwiseXor => optional::<i32>::from_v(val ^ incr),
+        StaticCanonicalForLoopMatcherBinOp::BitwiseAnd => optional::from_value(val & incr),
+        StaticCanonicalForLoopMatcherBinOp::BitwiseOr => optional::from_value(val | incr),
+        StaticCanonicalForLoopMatcherBinOp::BitwiseXor => optional::from_value(val ^ incr),
         StaticCanonicalForLoopMatcherBinOp::Add | StaticCanonicalForLoopMatcherBinOp::OverflowCheckedAdd => {
             if eq(binop_rep.base.base, WordRepresentation::word32().base.base) {
                 let mut res: i32 = 0;
                 if signed_add_overflow32(val, incr, &raw mut res) {
                     return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
                 }
-                optional::<i32>::from_v(res)
+                optional::from_value(res)
             } else {
+                // DCHECK_EQ(binop_rep, WordRepresentation::word64());
                 let mut res: isize = 0;
                 if signed_add_overflow64(val as isize, incr as isize, &raw mut res) {
                     return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
                 }
-                optional::<i32>::from_v(res as i32)
+                optional::from_value(res as i32)
             }
         }
         StaticCanonicalForLoopMatcherBinOp::Mul | StaticCanonicalForLoopMatcherBinOp::OverflowCheckedMul => {
@@ -1469,13 +1432,14 @@ pub unsafe fn next_i32(
                 if signed_mul_overflow32(val, incr, &raw mut res) {
                     return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
                 }
-                optional::<i32>::from_v(res)
+                optional::from_value(res)
             } else {
+                // DCHECK_EQ(binop_rep, WordRepresentation::word64());
                 let mut res: isize = 0;
                 if signed_mul_overflow64(val as isize, incr as isize, &raw mut res) {
                     return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
                 }
-                optional::<i32>::from_v(res as i32)
+                optional::from_value(res as i32)
             }
         }
         StaticCanonicalForLoopMatcherBinOp::Sub | StaticCanonicalForLoopMatcherBinOp::OverflowCheckedSub => {
@@ -1484,13 +1448,14 @@ pub unsafe fn next_i32(
                 if signed_sub_overflow32(val, incr, &raw mut res) {
                     return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
                 }
-                optional::<i32>::from_v(res)
+                optional::from_value(res)
             } else {
+                // DCHECK_EQ(binop_rep, WordRepresentation::word64());
                 let mut res: isize = 0;
                 if signed_sub_overflow64(val as isize, incr as isize, &raw mut res) {
                     return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
                 }
-                optional::<i32>::from_v(res as i32)
+                optional::from_value(res as i32)
             }
         }
     }
@@ -1503,22 +1468,23 @@ pub unsafe fn next_isize(
     binop_rep: WordRepresentation,
 ) -> optional<isize> {
     match binop_op {
-        StaticCanonicalForLoopMatcherBinOp::BitwiseAnd => optional::<isize>::from_v(val & incr),
-        StaticCanonicalForLoopMatcherBinOp::BitwiseOr => optional::<isize>::from_v(val | incr),
-        StaticCanonicalForLoopMatcherBinOp::BitwiseXor => optional::<isize>::from_v(val ^ incr),
+        StaticCanonicalForLoopMatcherBinOp::BitwiseAnd => optional::from_value(val & incr),
+        StaticCanonicalForLoopMatcherBinOp::BitwiseOr => optional::from_value(val | incr),
+        StaticCanonicalForLoopMatcherBinOp::BitwiseXor => optional::from_value(val ^ incr),
         StaticCanonicalForLoopMatcherBinOp::Add | StaticCanonicalForLoopMatcherBinOp::OverflowCheckedAdd => {
             if eq(binop_rep.base.base, WordRepresentation::word32().base.base) {
                 let mut res: i32 = 0;
                 if signed_add_overflow32(val as i32, incr as i32, &raw mut res) {
                     return optional::<isize>::from_nullopt_t_isize(NULLOPT);
                 }
-                optional::<isize>::from_v(res as isize)
+                optional::from_value(res as isize)
             } else {
+                // DCHECK_EQ(binop_rep, WordRepresentation::word64());
                 let mut res: isize = 0;
                 if signed_add_overflow64(val, incr, &raw mut res) {
                     return optional::<isize>::from_nullopt_t_isize(NULLOPT);
                 }
-                optional::<isize>::from_v(res)
+                optional::from_value(res)
             }
         }
         StaticCanonicalForLoopMatcherBinOp::Mul | StaticCanonicalForLoopMatcherBinOp::OverflowCheckedMul => {
@@ -1527,13 +1493,14 @@ pub unsafe fn next_isize(
                 if signed_mul_overflow32(val as i32, incr as i32, &raw mut res) {
                     return optional::<isize>::from_nullopt_t_isize(NULLOPT);
                 }
-                optional::<isize>::from_v(res as isize)
+                optional::from_value(res as isize)
             } else {
+                // DCHECK_EQ(binop_rep, WordRepresentation::word64());
                 let mut res: isize = 0;
                 if signed_mul_overflow64(val, incr, &raw mut res) {
                     return optional::<isize>::from_nullopt_t_isize(NULLOPT);
                 }
-                optional::<isize>::from_v(res)
+                optional::from_value(res)
             }
         }
         StaticCanonicalForLoopMatcherBinOp::Sub | StaticCanonicalForLoopMatcherBinOp::OverflowCheckedSub => {
@@ -1542,13 +1509,14 @@ pub unsafe fn next_isize(
                 if signed_sub_overflow32(val as i32, incr as i32, &raw mut res) {
                     return optional::<isize>::from_nullopt_t_isize(NULLOPT);
                 }
-                optional::<isize>::from_v(res as isize)
+                optional::from_value(res as isize)
             } else {
+                // DCHECK_EQ(binop_rep, WordRepresentation::word64());
                 let mut res: isize = 0;
                 if signed_sub_overflow64(val, incr, &raw mut res) {
                     return optional::<isize>::from_nullopt_t_isize(NULLOPT);
                 }
-                optional::<isize>::from_v(res)
+                optional::from_value(res)
             }
         }
     }
@@ -1561,22 +1529,23 @@ pub unsafe fn next_u32(
     binop_rep: WordRepresentation,
 ) -> optional<u32> {
     match binop_op {
-        StaticCanonicalForLoopMatcherBinOp::BitwiseAnd => optional::<u32>::from_v(val & incr),
-        StaticCanonicalForLoopMatcherBinOp::BitwiseOr => optional::<u32>::from_v(val | incr),
-        StaticCanonicalForLoopMatcherBinOp::BitwiseXor => optional::<u32>::from_v(val ^ incr),
+        StaticCanonicalForLoopMatcherBinOp::BitwiseAnd => optional::from_value(val & incr),
+        StaticCanonicalForLoopMatcherBinOp::BitwiseOr => optional::from_value(val | incr),
+        StaticCanonicalForLoopMatcherBinOp::BitwiseXor => optional::from_value(val ^ incr),
         StaticCanonicalForLoopMatcherBinOp::Add | StaticCanonicalForLoopMatcherBinOp::OverflowCheckedAdd => {
             if eq(binop_rep.base.base, WordRepresentation::word32().base.base) {
                 let mut res: i32 = 0;
                 if signed_add_overflow32(val as i32, incr as i32, &raw mut res) {
                     return optional::<u32>::from_nullopt_t_u32(NULLOPT);
                 }
-                optional::<u32>::from_v(res as u32)
+                optional::from_value(res as u32)
             } else {
+                // DCHECK_EQ(binop_rep, WordRepresentation::word64());
                 let mut res: isize = 0;
                 if signed_add_overflow64(val as isize, incr as isize, &raw mut res) {
                     return optional::<u32>::from_nullopt_t_u32(NULLOPT);
                 }
-                optional::<u32>::from_v(res as u32)
+                optional::from_value(res as u32)
             }
         }
         StaticCanonicalForLoopMatcherBinOp::Mul | StaticCanonicalForLoopMatcherBinOp::OverflowCheckedMul => {
@@ -1585,13 +1554,14 @@ pub unsafe fn next_u32(
                 if signed_mul_overflow32(val as i32, incr as i32, &raw mut res) {
                     return optional::<u32>::from_nullopt_t_u32(NULLOPT);
                 }
-                optional::<u32>::from_v(res as u32)
+                optional::from_value(res as u32)
             } else {
+                // DCHECK_EQ(binop_rep, WordRepresentation::word64());
                 let mut res: isize = 0;
                 if signed_mul_overflow64(val as isize, incr as isize, &raw mut res) {
                     return optional::<u32>::from_nullopt_t_u32(NULLOPT);
                 }
-                optional::<u32>::from_v(res as u32)
+                optional::from_value(res as u32)
             }
         }
         StaticCanonicalForLoopMatcherBinOp::Sub | StaticCanonicalForLoopMatcherBinOp::OverflowCheckedSub => {
@@ -1600,13 +1570,14 @@ pub unsafe fn next_u32(
                 if signed_sub_overflow32(val as i32, incr as i32, &raw mut res) {
                     return optional::<u32>::from_nullopt_t_u32(NULLOPT);
                 }
-                optional::<u32>::from_v(res as u32)
+                optional::from_value(res as u32)
             } else {
+                // DCHECK_EQ(binop_rep, WordRepresentation::word64());
                 let mut res: isize = 0;
                 if signed_sub_overflow64(val as isize, incr as isize, &raw mut res) {
                     return optional::<u32>::from_nullopt_t_u32(NULLOPT);
                 }
-                optional::<u32>::from_v(res as u32)
+                optional::from_value(res as u32)
             }
         }
     }
@@ -1619,22 +1590,23 @@ pub unsafe fn next_usize(
     binop_rep: WordRepresentation,
 ) -> optional<usize> {
     match binop_op {
-        StaticCanonicalForLoopMatcherBinOp::BitwiseAnd => optional::<usize>::from_v(val & incr),
-        StaticCanonicalForLoopMatcherBinOp::BitwiseOr => optional::<usize>::from_v(val | incr),
-        StaticCanonicalForLoopMatcherBinOp::BitwiseXor => optional::<usize>::from_v(val ^ incr),
+        StaticCanonicalForLoopMatcherBinOp::BitwiseAnd => optional::from_value(val & incr),
+        StaticCanonicalForLoopMatcherBinOp::BitwiseOr => optional::from_value(val | incr),
+        StaticCanonicalForLoopMatcherBinOp::BitwiseXor => optional::from_value(val ^ incr),
         StaticCanonicalForLoopMatcherBinOp::Add | StaticCanonicalForLoopMatcherBinOp::OverflowCheckedAdd => {
             if eq(binop_rep.base.base, WordRepresentation::word32().base.base) {
                 let mut res: i32 = 0;
                 if signed_add_overflow32(val as i32, incr as i32, &raw mut res) {
                     return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
                 }
-                optional::<usize>::from_v(res as usize)
+                optional::from_value(res as usize)
             } else {
+                // DCHECK_EQ(binop_rep, WordRepresentation::word64());
                 let mut res: isize = 0;
                 if signed_add_overflow64(val as isize, incr as isize, &raw mut res) {
                     return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
                 }
-                optional::<usize>::from_v(res as usize)
+                optional::from_value(res as usize)
             }
         }
         StaticCanonicalForLoopMatcherBinOp::Mul | StaticCanonicalForLoopMatcherBinOp::OverflowCheckedMul => {
@@ -1643,13 +1615,14 @@ pub unsafe fn next_usize(
                 if signed_mul_overflow32(val as i32, incr as i32, &raw mut res) {
                     return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
                 }
-                optional::<usize>::from_v(res as usize)
+                optional::from_value(res as usize)
             } else {
+                // DCHECK_EQ(binop_rep, WordRepresentation::word64());
                 let mut res: isize = 0;
                 if signed_mul_overflow64(val as isize, incr as isize, &raw mut res) {
                     return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
                 }
-                optional::<usize>::from_v(res as usize)
+                optional::from_value(res as usize)
             }
         }
         StaticCanonicalForLoopMatcherBinOp::Sub | StaticCanonicalForLoopMatcherBinOp::OverflowCheckedSub => {
@@ -1658,13 +1631,14 @@ pub unsafe fn next_usize(
                 if signed_sub_overflow32(val as i32, incr as i32, &raw mut res) {
                     return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
                 }
-                optional::<usize>::from_v(res as usize)
+                optional::from_value(res as usize)
             } else {
+                // DCHECK_EQ(binop_rep, WordRepresentation::word64());
                 let mut res: isize = 0;
                 if signed_sub_overflow64(val as isize, incr as isize, &raw mut res) {
                     return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
                 }
-                optional::<usize>::from_v(res as usize)
+                optional::from_value(res as usize)
             }
         }
     }
@@ -1752,12 +1726,16 @@ impl StaticCanonicalForLoopMatcher {
         binop_rep: WordRepresentation,
         loop_if_cond_is: bool,
     ) -> IterationCount {
+        // DCHECK_EQ(std::is_unsigned_v<Int>, (cmp_op == CmpOp::kUnsignedLessThan || cmp_op ==
+        //     CmpOp::UnsignedLessThanOrEqual || cmp_op == CmpOp::kUnsignedGreaterThan || cmp_op ==
+        //     CmpOp::UnsignedGreaterThanOrEqual));
         // It's a bit hard to compute the number of iterations without some kind of
         // (simple) SMT solver, especially when taking overflows into account. Thus,
         // we just simulate the evolution of the loop counter: we repeatedly compute
         // `init binop_op binop_cst`, and compare the result with `max`. This is
         // somewhat inefficient, so it should only be done if `MAX_EXACT_ITER` is
         // small.
+        // DCHECK_LE(MAX_EXACT_ITER, 10);
         let mut curr = init;
         let mut iter_count: usize = 0;
         while iter_count < Self::MAX_EXACT_ITER {
@@ -1766,7 +1744,7 @@ impl StaticCanonicalForLoopMatcher {
             }
             let mut next = next_i32(curr, binop_cst, binop_op, binop_rep);
             if next.to_bool() {
-                curr = *optional::<i32>::deref_mut(&raw mut next);
+                curr = *optional::deref_mut(&raw mut next);
             } else {
                 // There was an overflow, bailing out.
                 break;
@@ -1782,7 +1760,7 @@ impl StaticCanonicalForLoopMatcher {
         }
         // Trying to figure out an approximate number of iterations
         if matches!(binop_op, StaticCanonicalForLoopMatcherBinOp::Add) {
-            if eq_3::<CmpOp>(
+            if eq_3(
                 cmp_op,
                 AnyOfCmpOp::new(
                     &CmpOp::UnsignedLessThan,
@@ -1800,10 +1778,12 @@ impl StaticCanonicalForLoopMatcher {
                     // eventually stop.
                     return IterationCount::new();
                 }
+                // DCHECK(!div_will_overflow(max - init, binop_cst));
                 let quotient: i32 = rt::div(max.wrapping_sub(init), binop_cst);
+                // DCHECK_GE(quotient, 0);
                 return IterationCount::approx(quotient as usize);
             }
-            if eq_3::<CmpOp>(
+            if eq_3(
                 cmp_op,
                 AnyOfCmpOp::new(
                     &CmpOp::UnsignedGreaterThan,
@@ -1825,6 +1805,7 @@ impl StaticCanonicalForLoopMatcher {
                     return IterationCount::new();
                 }
                 let quotient: i32 = rt::div(max.wrapping_sub(init), binop_cst);
+                // DCHECK_GE(quotient, 0);
                 return IterationCount::approx(quotient as usize);
             }
             if matches!(cmp_op, CmpOp::Equal) && !sub_will_overflow_i32(max, init) && !loop_if_cond_is {
@@ -1850,6 +1831,7 @@ impl StaticCanonicalForLoopMatcher {
                     return IterationCount::new();
                 }
                 let quotient: i32 = rt::div(max.wrapping_sub(init), binop_cst);
+                // DCHECK_GE(quotient, 0);
                 return IterationCount::approx(quotient as usize);
             }
         }
@@ -1866,12 +1848,16 @@ impl StaticCanonicalForLoopMatcher {
         binop_rep: WordRepresentation,
         loop_if_cond_is: bool,
     ) -> IterationCount {
+        // DCHECK_EQ(std::is_unsigned_v<Int>, (cmp_op == CmpOp::kUnsignedLessThan || cmp_op ==
+        //     CmpOp::UnsignedLessThanOrEqual || cmp_op == CmpOp::kUnsignedGreaterThan || cmp_op ==
+        //     CmpOp::UnsignedGreaterThanOrEqual));
         // It's a bit hard to compute the number of iterations without some kind of
         // (simple) SMT solver, especially when taking overflows into account. Thus,
         // we just simulate the evolution of the loop counter: we repeatedly compute
         // `init binop_op binop_cst`, and compare the result with `max`. This is
         // somewhat inefficient, so it should only be done if `MAX_EXACT_ITER` is
         // small.
+        // DCHECK_LE(MAX_EXACT_ITER, 10);
         let mut curr = init;
         let mut iter_count: usize = 0;
         while iter_count < Self::MAX_EXACT_ITER {
@@ -1880,7 +1866,7 @@ impl StaticCanonicalForLoopMatcher {
             }
             let mut next = next_isize(curr, binop_cst, binop_op, binop_rep);
             if next.to_bool() {
-                curr = *optional::<isize>::deref_mut(&raw mut next);
+                curr = *optional::deref_mut(&raw mut next);
             } else {
                 // There was an overflow, bailing out.
                 break;
@@ -1896,7 +1882,7 @@ impl StaticCanonicalForLoopMatcher {
         }
         // Trying to figure out an approximate number of iterations
         if matches!(binop_op, StaticCanonicalForLoopMatcherBinOp::Add) {
-            if eq_3::<CmpOp>(
+            if eq_3(
                 cmp_op,
                 AnyOfCmpOp::new(
                     &CmpOp::UnsignedLessThan,
@@ -1914,10 +1900,12 @@ impl StaticCanonicalForLoopMatcher {
                     // eventually stop.
                     return IterationCount::new();
                 }
+                // DCHECK(!div_will_overflow(max - init, binop_cst));
                 let quotient: isize = rt::div(max.wrapping_sub(init), binop_cst);
+                // DCHECK_GE(quotient, 0);
                 return IterationCount::approx(quotient as usize);
             }
-            if eq_3::<CmpOp>(
+            if eq_3(
                 cmp_op,
                 AnyOfCmpOp::new(
                     &CmpOp::UnsignedGreaterThan,
@@ -1939,6 +1927,7 @@ impl StaticCanonicalForLoopMatcher {
                     return IterationCount::new();
                 }
                 let quotient: isize = rt::div(max.wrapping_sub(init), binop_cst);
+                // DCHECK_GE(quotient, 0);
                 return IterationCount::approx(quotient as usize);
             }
             if matches!(cmp_op, CmpOp::Equal) && !sub_will_overflow_isize(max, init) && !loop_if_cond_is {
@@ -1964,6 +1953,7 @@ impl StaticCanonicalForLoopMatcher {
                     return IterationCount::new();
                 }
                 let quotient: isize = rt::div(max.wrapping_sub(init), binop_cst);
+                // DCHECK_GE(quotient, 0);
                 return IterationCount::approx(quotient as usize);
             }
         }
@@ -1980,12 +1970,16 @@ impl StaticCanonicalForLoopMatcher {
         binop_rep: WordRepresentation,
         loop_if_cond_is: bool,
     ) -> IterationCount {
+        // DCHECK_EQ(std::is_unsigned_v<Int>, (cmp_op == CmpOp::kUnsignedLessThan || cmp_op ==
+        //     CmpOp::UnsignedLessThanOrEqual || cmp_op == CmpOp::kUnsignedGreaterThan || cmp_op ==
+        //     CmpOp::UnsignedGreaterThanOrEqual));
         // It's a bit hard to compute the number of iterations without some kind of
         // (simple) SMT solver, especially when taking overflows into account. Thus,
         // we just simulate the evolution of the loop counter: we repeatedly compute
         // `init binop_op binop_cst`, and compare the result with `max`. This is
         // somewhat inefficient, so it should only be done if `MAX_EXACT_ITER` is
         // small.
+        // DCHECK_LE(MAX_EXACT_ITER, 10);
         let mut curr = init;
         let mut iter_count: usize = 0;
         while iter_count < Self::MAX_EXACT_ITER {
@@ -1994,7 +1988,7 @@ impl StaticCanonicalForLoopMatcher {
             }
             let mut next = next_u32(curr, binop_cst, binop_op, binop_rep);
             if next.to_bool() {
-                curr = *optional::<u32>::deref_mut(&raw mut next);
+                curr = *optional::deref_mut(&raw mut next);
             } else {
                 // There was an overflow, bailing out.
                 break;
@@ -2010,7 +2004,7 @@ impl StaticCanonicalForLoopMatcher {
         }
         // Trying to figure out an approximate number of iterations
         if matches!(binop_op, StaticCanonicalForLoopMatcherBinOp::Add) {
-            if eq_3::<CmpOp>(
+            if eq_3(
                 cmp_op,
                 AnyOfCmpOp::new(
                     &CmpOp::UnsignedLessThan,
@@ -2028,10 +2022,12 @@ impl StaticCanonicalForLoopMatcher {
                     // eventually stop.
                     return IterationCount::new();
                 }
+                // DCHECK(!div_will_overflow(max - init, binop_cst));
                 let quotient = max.wrapping_sub(init) / binop_cst;
+                // DCHECK_GE(quotient, 0);
                 return IterationCount::approx(quotient as usize);
             }
-            if eq_3::<CmpOp>(
+            if eq_3(
                 cmp_op,
                 AnyOfCmpOp::new(
                     &CmpOp::UnsignedGreaterThan,
@@ -2049,10 +2045,11 @@ impl StaticCanonicalForLoopMatcher {
                     // eventually stop.
                     return IterationCount::new();
                 }
-                if div_will_overflow::<u32>(max.wrapping_sub(init), binop_cst) {
+                if div_will_overflow(max.wrapping_sub(init), binop_cst) {
                     return IterationCount::new();
                 }
                 let quotient = max.wrapping_sub(init) / binop_cst;
+                // DCHECK_GE(quotient, 0);
                 return IterationCount::approx(quotient as usize);
             }
             if matches!(cmp_op, CmpOp::Equal) && !sub_will_overflow_u32(max, init) && !loop_if_cond_is {
@@ -2068,7 +2065,7 @@ impl StaticCanonicalForLoopMatcher {
                     // eventually stop.
                     return IterationCount::new();
                 }
-                if div_will_overflow::<u32>(max.wrapping_sub(init), binop_cst) {
+                if div_will_overflow(max.wrapping_sub(init), binop_cst) {
                     return IterationCount::new();
                 }
                 let remainder = max.wrapping_sub(init) % binop_cst;
@@ -2078,6 +2075,7 @@ impl StaticCanonicalForLoopMatcher {
                     return IterationCount::new();
                 }
                 let quotient = max.wrapping_sub(init) / binop_cst;
+                // DCHECK_GE(quotient, 0);
                 return IterationCount::approx(quotient as usize);
             }
         }
@@ -2094,12 +2092,16 @@ impl StaticCanonicalForLoopMatcher {
         binop_rep: WordRepresentation,
         loop_if_cond_is: bool,
     ) -> IterationCount {
+        // DCHECK_EQ(std::is_unsigned_v<Int>, (cmp_op == CmpOp::kUnsignedLessThan || cmp_op ==
+        //     CmpOp::UnsignedLessThanOrEqual || cmp_op == CmpOp::kUnsignedGreaterThan || cmp_op ==
+        //     CmpOp::UnsignedGreaterThanOrEqual));
         // It's a bit hard to compute the number of iterations without some kind of
         // (simple) SMT solver, especially when taking overflows into account. Thus,
         // we just simulate the evolution of the loop counter: we repeatedly compute
         // `init binop_op binop_cst`, and compare the result with `max`. This is
         // somewhat inefficient, so it should only be done if `MAX_EXACT_ITER` is
         // small.
+        // DCHECK_LE(MAX_EXACT_ITER, 10);
         let mut curr = init;
         let mut iter_count: usize = 0;
         while iter_count < Self::MAX_EXACT_ITER {
@@ -2108,7 +2110,7 @@ impl StaticCanonicalForLoopMatcher {
             }
             let mut next = next_usize(curr, binop_cst, binop_op, binop_rep);
             if next.to_bool() {
-                curr = *optional::<usize>::deref_mut(&raw mut next);
+                curr = *optional::deref_mut(&raw mut next);
             } else {
                 // There was an overflow, bailing out.
                 break;
@@ -2124,7 +2126,7 @@ impl StaticCanonicalForLoopMatcher {
         }
         // Trying to figure out an approximate number of iterations
         if matches!(binop_op, StaticCanonicalForLoopMatcherBinOp::Add) {
-            if eq_3::<CmpOp>(
+            if eq_3(
                 cmp_op,
                 AnyOfCmpOp::new(
                     &CmpOp::UnsignedLessThan,
@@ -2142,10 +2144,12 @@ impl StaticCanonicalForLoopMatcher {
                     // eventually stop.
                     return IterationCount::new();
                 }
+                // DCHECK(!div_will_overflow(max - init, binop_cst));
                 let quotient = max.wrapping_sub(init) / binop_cst;
+                // DCHECK_GE(quotient, 0);
                 return IterationCount::approx(quotient);
             }
-            if eq_3::<CmpOp>(
+            if eq_3(
                 cmp_op,
                 AnyOfCmpOp::new(
                     &CmpOp::UnsignedGreaterThan,
@@ -2163,10 +2167,11 @@ impl StaticCanonicalForLoopMatcher {
                     // eventually stop.
                     return IterationCount::new();
                 }
-                if div_will_overflow::<usize>(max.wrapping_sub(init), binop_cst) {
+                if div_will_overflow(max.wrapping_sub(init), binop_cst) {
                     return IterationCount::new();
                 }
                 let quotient = max.wrapping_sub(init) / binop_cst;
+                // DCHECK_GE(quotient, 0);
                 return IterationCount::approx(quotient);
             }
             if matches!(cmp_op, CmpOp::Equal) && !sub_will_overflow_usize(max, init) && !loop_if_cond_is {
@@ -2182,7 +2187,7 @@ impl StaticCanonicalForLoopMatcher {
                     // eventually stop.
                     return IterationCount::new();
                 }
-                if div_will_overflow::<usize>(max.wrapping_sub(init), binop_cst) {
+                if div_will_overflow(max.wrapping_sub(init), binop_cst) {
                     return IterationCount::new();
                 }
                 let remainder = max.wrapping_sub(init) % binop_cst;
@@ -2192,6 +2197,7 @@ impl StaticCanonicalForLoopMatcher {
                     return IterationCount::new();
                 }
                 let quotient = max.wrapping_sub(init) / binop_cst;
+                // DCHECK_GE(quotient, 0);
                 return IterationCount::approx(quotient);
             }
         }
@@ -2229,6 +2235,7 @@ impl StaticCanonicalForLoopMatcher {
                         loop_if_cond_is,
                     )
                 } else {
+                    rt::dcheck!(eq(binop_rep.base.base, WordRepresentation::word64().base.base));
                     Self::count_iterations_impl_isize(
                         this,
                         initial_input as isize,
@@ -2257,6 +2264,7 @@ impl StaticCanonicalForLoopMatcher {
                         loop_if_cond_is,
                     )
                 } else {
+                    rt::dcheck!(eq(binop_rep.base.base, WordRepresentation::word64().base.base));
                     Self::count_iterations_impl_usize(
                         this,
                         initial_input,
@@ -2298,9 +2306,3 @@ impl StaticCanonicalForLoopMatcher {
         }
     }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../../embed/src/compiler/turboshaft/loop_unrolling_reducer.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

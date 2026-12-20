@@ -5,6 +5,7 @@
 //
 // From src/compiler/allocation-builder-inl.h, src/compiler/allocation-builder.h
 
+use std::ptr;
 use crate::instance_types;
 use crate::src::base::logging::check_gt;
 use crate::src::base::strong_alias::SharedFlag;
@@ -49,13 +50,13 @@ pub struct AllocationBuilder {
 impl AllocationBuilder {
     #[inline]
     pub unsafe fn new(jsgraph: *mut JSGraph, broker: *mut JSHeapBroker, effect: *mut Node, control: *mut Node) -> Self {
-        Self { jsgraph, broker, allocation: std::ptr::null_mut::<Node>(), effect, control }
+        Self { jsgraph, broker, allocation: ptr::null_mut(), effect, control }
     }
 
     /// Primitive store into a field.
     #[inline]
     pub unsafe fn store(this: *mut Self, access: *const FieldAccess, value: *mut Node) {
-        (*this).effect = TFGraph::new_node_node_node_node_16(
+        (*this).effect = TFGraph::new_node_with_4_nodes(
             Self::graph(this),
             SimplifiedOperatorBuilder::store_field(Self::simplified(this), access, true),
             (*this).allocation,
@@ -73,7 +74,7 @@ impl AllocationBuilder {
         index: *mut Node,
         value: *mut Node,
     ) {
-        (*this).effect = TFGraph::new_node_node_node_node_15(
+        (*this).effect = TFGraph::new_node_with_5_nodes(
             Self::graph(this),
             SimplifiedOperatorBuilder::store_element(Self::simplified(this), access),
             (*this).allocation,
@@ -112,7 +113,7 @@ impl AllocationBuilder {
 
     #[inline]
     pub unsafe fn finish(this: *mut Self) -> *mut Node {
-        TFGraph::new_node_node_operator_node(
+        TFGraph::new_node_with_2_nodes(
             Self::graph(this),
             CommonOperatorBuilder::finish_region(Self::common(this)),
             (*this).allocation,
@@ -143,12 +144,13 @@ impl AllocationBuilder {
     #[inline]
     pub unsafe fn allocate(this: *mut Self, size: i32, allocation: AllocationType, type_: Type) {
         check_gt!(size, 0, c"size > 0");
-        (*this).effect = TFGraph::new_node_operator_node(
+        rt::dcheck!(size <= Heap::max_regular_heap_object_size(Isolate::heap_mut(Self::isolate(this)), allocation));
+        (*this).effect = TFGraph::new_node_with_node(
             Self::graph(this),
             CommonOperatorBuilder::begin_region(Self::common(this), RegionObservability::NotObservable),
             (*this).effect,
         );
-        (*this).allocation = TFGraph::new_node_node_node_operator_3(
+        (*this).allocation = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             SimplifiedOperatorBuilder::allocate(Self::simplified(this), type_, allocation),
             JSGraph::constant_no_hole(Self::jsgraph(this), size as f64),
@@ -161,6 +163,8 @@ impl AllocationBuilder {
     /// Compound allocation of a context.
     #[inline]
     pub unsafe fn allocate_context(this: *mut Self, variadic_part_length: i32, map: MapRef) {
+        // DCHECK(base::IsInRange(map.instance_type(), FIRST_CONTEXT_TYPE, LAST_CONTEXT_TYPE));
+        rt::dcheck!(instance_types::NATIVE_CONTEXT_TYPE != MapRef::instance_type(&raw const map));
         let size = Context::size_for(variadic_part_length);
         Self::allocate(this, size, AllocationType::Young, Type::other_internal());
         Self::store_object_ref(
@@ -178,6 +182,10 @@ impl AllocationBuilder {
     /// Compound allocation of a FixedArray.
     #[inline]
     pub unsafe fn can_allocate_array(this: *mut Self, length: i32, map: MapRef, allocation: AllocationType) -> bool {
+        rt::dcheck!(
+            MapRef::instance_type(&raw const map) == instance_types::FIXED_ARRAY_TYPE
+                || MapRef::instance_type(&raw const map) == instance_types::FIXED_DOUBLE_ARRAY_TYPE
+        );
         let size: i32 = if MapRef::instance_type(&raw const map) == instance_types::FIXED_ARRAY_TYPE {
             <TaggedArrayBase<FixedArray, Object>>::size_for(length)
         } else {
@@ -189,6 +197,7 @@ impl AllocationBuilder {
     /// Compound allocation of a FixedArray.
     #[inline]
     pub unsafe fn allocate_array(this: *mut Self, length: i32, map: MapRef, allocation: AllocationType) {
+        rt::dcheck!(Self::can_allocate_array(this, length, map, allocation));
         let size: i32 = if MapRef::instance_type(&raw const map) == instance_types::FIXED_ARRAY_TYPE {
             <TaggedArrayBase<FixedArray, Object>>::size_for(length)
         } else {
@@ -226,6 +235,7 @@ impl AllocationBuilder {
         map: MapRef,
         allocation: AllocationType,
     ) {
+        rt::dcheck!(Self::can_allocate_sloppy_argument_elements(this, length, map, allocation));
         let size = <TaggedArrayBase<SloppyArgumentsElements, Union<Smi, Hole>>>::size_for(length);
         Self::allocate(this, size, allocation, Type::other_internal());
         Self::store_object_ref(

@@ -42,7 +42,7 @@ unsafe extern "C" fn embedder_roots_handler_vtable_try_reset_root(
 pub static EMBEDDER_ROOTS_HANDLER_VTABLE: rt::Const<(rt::VTable<EmbedderRootsHandlerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: EmbedderRootsHandlerVtable {
             destroy: embedder_roots_handler_vtable_destroy,
             delete: embedder_roots_handler_vtable_delete,

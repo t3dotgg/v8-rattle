@@ -4,13 +4,14 @@
 //
 // From test/unittests/compiler/basic-block-profiler-unittest.cc
 
+use std::ptr;
 use crate::lib::list::ListBasicBlockProfilerData;
 use crate::lib::memory::{
     UniquePtrBasicBlockProfilerTestProfileDiamondTest, UniquePtrBasicBlockProfilerTestProfileLoopTest, allocator,
     make_unique,
 };
 use crate::lib::string::string;
-use crate::src::base::logging::{check_eq, check_eq_2, check_ne};
+use crate::src::base::logging::{check_eq, check_eq_2, check_ne_2};
 use crate::src::base::macros::arraysize;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::common::globals::BranchHint;
@@ -44,20 +45,20 @@ impl BasicBlockProfilerTester {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base_call_helper.vptr = rt::table!(BASIC_BLOCK_PROFILER_TESTER_VTABLE);
-        FlagScope::<bool>::destroy(&raw mut (*this).flag_scope);
+        FlagScope::destroy(&raw mut (*this).flag_scope);
         RawMachineAssemblerTester::<i32>::destroy(this as *mut RawMachineAssemblerTester<i32>);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+        RawMachineAssemblerTester::<i32>::construct_with_arg(
             this as *mut RawMachineAssemblerTester<i32>,
             isolate,
             zone,
             MachineType::Int32(),
         );
         (*this).base.base_call_helper.vptr = rt::table!(BASIC_BLOCK_PROFILER_TESTER_VTABLE);
-        FlagScope::<bool>::construct(&raw mut (*this).flag_scope, &raw mut (*V8_FLAGS.p()).turbo_profiling, true);
+        FlagScope::construct(&raw mut (*this).flag_scope, &raw mut (*V8_FLAGS.p()).turbo_profiling, true);
     }
 
     #[inline]
@@ -71,7 +72,7 @@ impl BasicBlockProfilerTester {
     #[inline]
     pub unsafe fn expect(this: *mut Self, size: usize, expected: *mut u32) {
         let l = BasicBlockProfiler::data_list(BasicBlockProfiler::get());
-        check_ne!(0, ListBasicBlockProfilerData::size(l) as i32, c"0 != static_cast<int>(l->size())");
+        check_ne_2!(0, ListBasicBlockProfilerData::size(l) as i32, c"0 != static_cast<int>(l->size())");
         let data = (*ListBasicBlockProfilerData::back(l)).get() as *const BasicBlockProfilerData;
         check_eq!(
             size as i32,
@@ -87,7 +88,7 @@ impl BasicBlockProfilerTester {
     #[inline]
     pub unsafe fn set_counts(this: *mut Self, size: usize, new_counts: *mut u32) {
         let l = BasicBlockProfiler::data_list(BasicBlockProfiler::get());
-        check_ne!(0, ListBasicBlockProfilerData::size(l) as i32, c"0 != static_cast<int>(l->size())");
+        check_ne_2!(0, ListBasicBlockProfilerData::size(l) as i32, c"0 != static_cast<int>(l->size())");
         let data = (*ListBasicBlockProfilerData::back(l)).get();
         check_eq!(
             size as i32,
@@ -117,16 +118,14 @@ impl rt::Destroy for BasicBlockProfilerTester {
 pub static BASIC_BLOCK_PROFILER_TESTER_VTABLE: rt::Const<(rt::VTable<BasicBlockProfilerTesterVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BasicBlockProfilerTesterVtable {
             destroy: BasicBlockProfilerTester::destroy,
             delete: |p0| unsafe {
                 BasicBlockProfilerTester::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            generate: |p0| unsafe {
-                RawMachineAssemblerTester::<i32>::generate(p0 as *mut RawMachineAssemblerTester<i32>)
-            },
+            generate: |p0| unsafe { RawMachineAssemblerTester::generate(p0 as *mut RawMachineAssemblerTester<i32>) },
         },
     },));
 
@@ -163,23 +162,23 @@ impl BasicBlockProfilerTestProfileDiamondTest {
             &raw mut (*m).base.base_raw_machine_assembler,
             RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, 0),
         );
-        RawMachineAssemblerTester::<i32>::generate_code(m as *mut RawMachineAssemblerTester<i32>);
+        RawMachineAssemblerTester::generate_code(m as *mut RawMachineAssemblerTester<i32>);
         {
             let mut expected: [u32; 7] = [0, 0, 0, 0, 0, 0, 0];
             BasicBlockProfilerTester::expect(m, arraysize!(expected), &raw mut expected as *mut u32);
         }
-        CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, 0);
+        CallHelper::call_with_arg(m as *mut CallHelper<i32>, 0);
         {
             let mut expected: [u32; 7] = [1, 1, 1, 0, 0, 1, 0];
             BasicBlockProfilerTester::expect(m, arraysize!(expected), &raw mut expected as *mut u32);
         }
         BasicBlockProfilerTester::reset_counts(m);
-        CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, 1);
+        CallHelper::call_with_arg(m as *mut CallHelper<i32>, 1);
         {
             let mut expected: [u32; 7] = [1, 0, 0, 1, 1, 1, 0];
             BasicBlockProfilerTester::expect(m, arraysize!(expected), &raw mut expected as *mut u32);
         }
-        CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, 0);
+        CallHelper::call_with_arg(m as *mut CallHelper<i32>, 0);
         {
             let mut expected: [u32; 7] = [2, 1, 1, 1, 1, 2, 0];
             BasicBlockProfilerTester::expect(m, arraysize!(expected), &raw mut expected as *mut u32);
@@ -190,8 +189,8 @@ impl BasicBlockProfilerTestProfileDiamondTest {
             [u32::MAX - 1, u32::MAX - 1, u32::MAX - 1, u32::MAX - 1, u32::MAX - 1, u32::MAX - 1, 0];
         BasicBlockProfilerTester::set_counts(m, arraysize!(near_overflow), &raw mut near_overflow as *mut u32);
         BasicBlockProfilerTester::expect(m, arraysize!(near_overflow), &raw mut near_overflow as *mut u32);
-        CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, 0);
-        CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, 0);
+        CallHelper::call_with_arg(m as *mut CallHelper<i32>, 0);
+        CallHelper::call_with_arg(m as *mut CallHelper<i32>, 0);
         let mut expected: [u32; 7] = [u32::MAX, u32::MAX, u32::MAX, u32::MAX - 1, u32::MAX - 1, u32::MAX, 0];
         BasicBlockProfilerTester::expect(m, arraysize!(expected), &raw mut expected as *mut u32);
     }
@@ -201,7 +200,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BasicBlockProfilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProfileDiamond".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(), 57), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(), 57), UniquePtrBasicBlockProfilerTestProfileDiamondTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BasicBlockProfilerTestProfileDiamondTest>, UniquePtrBasicBlockProfilerTestProfileDiamondTest>(TestFactoryImpl::<BasicBlockProfilerTestProfileDiamondTest>::new_basic_block_profiler_test_profile_diamond_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BasicBlockProfilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProfileDiamond".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(), 57), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(), 57), UniquePtrBasicBlockProfilerTestProfileDiamondTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBasicBlockProfilerTestProfileDiamondTest>(TestFactoryImpl::<BasicBlockProfilerTestProfileDiamondTest>::new_basic_block_profiler_test_profile_diamond_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -231,7 +230,7 @@ pub static BASIC_BLOCK_PROFILER_TEST_PROFILE_DIAMOND_TEST_VTABLE: rt::Const<(
     rt::VTable<BasicBlockProfilerTestProfileDiamondTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BasicBlockProfilerTestProfileDiamondTestVtable {
         destroy: BasicBlockProfilerTestProfileDiamondTest::destroy,
         delete: |p0| unsafe {
@@ -287,7 +286,7 @@ impl BasicBlockProfilerTestProfileLoopTest {
         RawMachineAssembler::goto(&raw mut (*m).base.base_raw_machine_assembler, &raw mut header);
         RawMachineAssembler::bind(&raw mut (*m).base.base_raw_machine_assembler, &raw mut end);
         RawMachineAssembler::return_(&raw mut (*m).base.base_raw_machine_assembler, one);
-        RawMachineAssemblerTester::<i32>::generate_code(m as *mut RawMachineAssemblerTester<i32>);
+        RawMachineAssemblerTester::generate_code(m as *mut RawMachineAssemblerTester<i32>);
         {
             let mut expected: [u32; 7] = [0, 0, 0, 0, 0, 0, 0];
             BasicBlockProfilerTester::expect(m, arraysize!(expected), &raw mut expected as *mut u32);
@@ -299,7 +298,7 @@ impl BasicBlockProfilerTestProfileLoopTest {
                 BasicBlockProfilerTester::reset_counts(m);
                 check_eq!(
                     1,
-                    CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, *(&raw mut runs as *mut u32).add(i) as i32),
+                    CallHelper::call_with_arg(m as *mut CallHelper<i32>, *(&raw mut runs as *mut u32).add(i) as i32),
                     c"1 == m.Call(static_cast<int>(runs[i]))"
                 );
                 let mut expected: [u32; 7] = [
@@ -322,7 +321,7 @@ pub static BASIC_BLOCK_PROFILER_TEST_PROFILE_LOOP_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_basic_block_profiler_test_profile_loop_test_test_info() {
     *BASIC_BLOCK_PROFILER_TEST_PROFILE_LOOP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BasicBlockProfilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProfileLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 117)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(), 117), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(), 117), UniquePtrBasicBlockProfilerTestProfileLoopTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BasicBlockProfilerTestProfileLoopTest>, UniquePtrBasicBlockProfilerTestProfileLoopTest>(TestFactoryImpl::<BasicBlockProfilerTestProfileLoopTest>::new_basic_block_profiler_test_profile_loop_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BasicBlockProfilerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ProfileLoop".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 117)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(), 117), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(), 117), UniquePtrBasicBlockProfilerTestProfileLoopTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBasicBlockProfilerTestProfileLoopTest>(TestFactoryImpl::<BasicBlockProfilerTestProfileLoopTest>::new_basic_block_profiler_test_profile_loop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -352,7 +351,7 @@ pub static BASIC_BLOCK_PROFILER_TEST_PROFILE_LOOP_TEST_VTABLE: rt::Const<(
     rt::VTable<BasicBlockProfilerTestProfileLoopTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BasicBlockProfilerTestProfileLoopTestVtable {
         destroy: BasicBlockProfilerTestProfileLoopTest::destroy,
         delete: |p0| unsafe {

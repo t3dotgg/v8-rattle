@@ -4,11 +4,10 @@
 //
 // From src/compiler/node-aux-data.h
 
-use crate::src::base::hashing::hash;
 use crate::src::compiler::node_aux_data::NodeAuxDataMap;
 use crate::src::zone::zone_containers::ZoneUnorderedMap;
 
 impl NodeAuxDataMap {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <ZoneUnorderedMap<u32, i32, hash<u32>>>::destroy(&raw mut (*this).map); }
+    pub unsafe fn destroy(this: *mut Self) { ZoneUnorderedMap::destroy(&raw mut (*this).map); }
 }

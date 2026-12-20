@@ -6,7 +6,6 @@
 // What libv8.so has in another form than src/base/lazy_instance.rs, or alone.
 
 use super::*;
-use crate::include::v8_platform::PageAllocator;
 use crate::src::base::once::call_once_void;
 
 impl ThreadSafeInitOnceTrait {
@@ -21,7 +20,7 @@ impl ThreadSafeInitOnceTrait {
 }
 
 impl LazyMutex {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<8>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -31,8 +30,4 @@ impl LazyMutex {
             &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
         );
     }
-}
-
-pub trait ConstructWithPlatformAllocator<T>: Sized {
-    unsafe fn construct(this: *mut Self, platform_allocator: *mut PageAllocator, desired_heap_size: T);
 }

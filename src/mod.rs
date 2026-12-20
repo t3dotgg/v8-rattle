@@ -7,7 +7,6 @@ pub mod baseline;
 #[cfg(feature = "v8")]
 pub mod bigint;
 pub mod builtins;
-#[cfg(feature = "v8")]
 pub mod codegen;
 pub mod common;
 pub mod compiler;
@@ -34,6 +33,7 @@ pub mod flags;
 #[cfg(feature = "v8")]
 #[path = "gen/mod.rs"]
 pub mod gen_;
+#[cfg(feature = "v8")]
 pub mod handles;
 pub mod heap;
 #[cfg(feature = "v8")]

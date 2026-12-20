@@ -4,16 +4,16 @@
 //
 // From experimental/redline/engine/d8_flags.cc, experimental/redline/engine/d8_flags.h
 
-use crate::experimental::redline::copies::lib::algorithm;
+use std::ptr;
 use crate::experimental::redline::copies::lib::algorithm::{remove_if_string, remove_if_string_2};
 use crate::experimental::redline::core_::random::Random;
 use crate::experimental::redline::core_::tunable::Tunable;
 use crate::imports::strtoll;
-use crate::lib::algorithm::{any_of_string, find_if_string, iter_swap_string_wrap_iter};
+use crate::lib::algorithm::{any_of_4, any_of_ptr, find_if_3, iter_swap_string_wrap_iter};
 use crate::lib::compare::{CmpUnspecifiedParam, lt_strong_ordering_2};
-use crate::lib::iterator::{__wrap_iter, cmp_ptr, eq_wrap_iter, size_array_3};
+use crate::lib::iterator::{__wrap_iter, cmp_ptr, eq_wrap_iter, size_array};
 use crate::lib::memory::allocator;
-use crate::lib::string::{add, add_str, add_str_string, eq_str, string};
+use crate::lib::string::{add_str, add_string, add_string_string, eq_str, string};
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::vector::vector;
 use crate::third_party::libc__::src::src::string::{to_string, to_string_isize};
@@ -1818,19 +1818,14 @@ pub unsafe fn flag_prefix(flag: string_view) -> string_view {
 
 pub unsafe fn flag_int_value(flag: *const string) -> isize {
     let eq = string::find_2(flag, b'=' as i8, 0);
-    (if eq == usize::MAX {
-        -1i64
-    } else {
-        strtoll(string::c_str(flag).add(eq).add(1), std::ptr::null_mut::<*mut i8>(), 10)
-    }) as isize
+    (if eq == usize::MAX { -1i64 } else { strtoll(string::c_str_i8(flag).add(eq).add(1), ptr::null_mut(), 10) })
+        as isize
 }
 
 pub unsafe fn contains_flag(list: *const vector<string, allocator<string>>, name: string_view) -> bool {
-    any_of_string(
-        vector::<string, allocator<string>>::begin(list),
-        vector::<string, allocator<string>>::end(list),
-        move |f: *const string| eq(name, string::to_string_view(f)),
-    )
+    any_of_ptr::<_, string>(vector::begin(list), vector::end(list), move |f: *const string| {
+        eq(name, string::to_basic_string_view(f))
+    })
 }
 
 /// Removes duplicate, orphan and clashing flags from `flags`.
@@ -1839,44 +1834,44 @@ pub unsafe fn sanitize_d8_flags(
     fixed_args: *const vector<string, allocator<string>>,
 ) {
     rt::scoped!(vector<string, allocator<string>>, deduped = vector::<string, allocator<string>>::new());
-    vector::<string, allocator<string>>::reserve(&raw mut deduped, vector::<string, allocator<string>>::size(flags));
-    for flag in rt::each(
-        vector::<string, allocator<string>>::begin_mut(flags).__i,
-        vector::<string, allocator<string>>::end_mut(flags).__i,
-    ) {
-        let prefix = flag_prefix(string::to_string_view(flag));
-        let seen = algorithm::any_of_string(
-            vector::<string, allocator<string>>::begin_mut(&raw mut deduped),
-            vector::<string, allocator<string>>::end_mut(&raw mut deduped),
-            move |existing: *const string| eq(flag_prefix(string::to_string_view(existing)), prefix),
+    vector::<string, allocator<string>>::reserve_string(
+        &raw mut deduped,
+        vector::<string, allocator<string>>::size_string(flags),
+    );
+    for flag in rt::each(vector::begin_mut(flags).__i, vector::end_mut(flags).__i) {
+        let prefix = flag_prefix(string::to_basic_string_view(flag));
+        let seen = any_of_4::<_, *const string>(
+            vector::begin_mut(&raw mut deduped),
+            vector::end_mut(&raw mut deduped),
+            move |existing: *const string| eq(flag_prefix(string::to_basic_string_view(existing)), prefix),
         );
         if !seen {
             vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(&raw mut deduped, flag);
         }
     }
-    vector::<string, allocator<string>>::assign_move_move(flags, &raw mut deduped);
+    vector::assign_move_move(flags, &raw mut deduped);
     let has_fixed = move |name: string_view| contains_flag(fixed_args, name);
     let has_any = move |name: string_view| contains_flag(flags, name) || contains_flag(fixed_args, name);
     let remove_exact = move |name: string_view| {
-        vector::<string, allocator<string>>::erase_wrap_iter_ptr___wrap_iter(
+        vector::erase_wrap_iter_ptr___wrap_iter(
             flags,
-            __wrap_iter::<*const string>::from_ptr(remove_if_string(
-                vector::<string, allocator<string>>::begin_mut(flags),
-                vector::<string, allocator<string>>::end_mut(flags),
-                move |flag: *const string| eq(name, string::to_string_view(flag)),
+            __wrap_iter::from_ptr(remove_if_string(
+                vector::begin_mut(flags),
+                vector::end_mut(flags),
+                move |flag: *const string| eq(name, string::to_basic_string_view(flag)),
             )),
-            __wrap_iter::<*const string>::from_ptr(vector::<string, allocator<string>>::end_mut(flags)),
+            __wrap_iter::from_ptr(vector::end_mut(flags)),
         );
     };
     let remove_prefix = move |prefix: string_view| {
-        vector::<string, allocator<string>>::erase_wrap_iter_ptr___wrap_iter(
+        vector::erase_wrap_iter_ptr___wrap_iter(
             flags,
-            __wrap_iter::<*const string>::from_ptr(remove_if_string_2(
-                vector::<string, allocator<string>>::begin_mut(flags),
-                vector::<string, allocator<string>>::end_mut(flags),
-                move |flag: *const string| eq(flag_prefix(string::to_string_view(flag)), prefix),
+            __wrap_iter::from_ptr(remove_if_string_2(
+                vector::begin_mut(flags),
+                vector::end_mut(flags),
+                move |flag: *const string| eq(flag_prefix(string::to_basic_string_view(flag)), prefix),
             )),
-            __wrap_iter::<*const string>::from_ptr(vector::<string, allocator<string>>::end_mut(flags)),
+            __wrap_iter::from_ptr(vector::end_mut(flags)),
         );
     };
     // --maglev-as-top-tier turns off Turbofan and Turbolev, and turns on Maglev.
@@ -1966,26 +1961,23 @@ pub unsafe fn sanitize_d8_flags(
     {
         remove_prefix(string_view::of(c"--scavenger-chaos-mode-threshold"));
     }
-    let size_it = find_if_string(
-        vector::<string, allocator<string>>::begin_mut(flags),
-        vector::<string, allocator<string>>::end_mut(flags),
-        |flag: *const string| {
-            eq(flag_prefix(string::to_string_view(flag)), string_view::of(c"--max-inlined-bytecode-size"))
-        },
-    );
-    let cum_it = find_if_string(
-        vector::<string, allocator<string>>::begin_mut(flags),
-        vector::<string, allocator<string>>::end_mut(flags),
-        |flag: *const string| {
-            eq(flag_prefix(string::to_string_view(flag)), string_view::of(c"--max-inlined-bytecode-size-cumulative"))
-        },
-    );
-    if !eq_wrap_iter::<string>(cum_it, vector::<string, allocator<string>>::end_mut(flags)) {
-        if eq_wrap_iter::<string>(size_it, vector::<string, allocator<string>>::end_mut(flags))
+    let size_it =
+        find_if_3::<_, *const string>(vector::begin_mut(flags), vector::end_mut(flags), |flag: *const string| {
+            eq(flag_prefix(string::to_basic_string_view(flag)), string_view::of(c"--max-inlined-bytecode-size"))
+        });
+    let cum_it =
+        find_if_3::<_, *const string>(vector::begin_mut(flags), vector::end_mut(flags), |flag: *const string| {
+            eq(
+                flag_prefix(string::to_basic_string_view(flag)),
+                string_view::of(c"--max-inlined-bytecode-size-cumulative"),
+            )
+        });
+    if !eq_wrap_iter(cum_it, vector::end_mut(flags)) {
+        if eq_wrap_iter(size_it, vector::end_mut(flags))
             || flag_int_value(cum_it.deref()) < flag_int_value(size_it.deref())
         {
-            vector::<string, allocator<string>>::erase(flags, __wrap_iter::<*const string>::from_ptr(cum_it));
-        } else if lt_strong_ordering_2(cmp_ptr::<string>(cum_it, size_it), CmpUnspecifiedParam { _empty: 0 }) {
+            vector::erase(flags, __wrap_iter::from_ptr(cum_it));
+        } else if lt_strong_ordering_2(cmp_ptr(cum_it, size_it), CmpUnspecifiedParam { _empty: 0 }) {
             iter_swap_string_wrap_iter(size_it, cum_it);
         }
     }
@@ -2022,7 +2014,7 @@ pub unsafe fn random_d8_flags(
     profile: D8FlagProfile,
     fixed_args: *const vector<string, allocator<string>>,
 ) {
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _flags = rt::guard(ret);
     let maybe = move |probability: *const Tunable, mut flag: *const i8| -> bool {
         if Random::chance(rng, Tunable::call(probability)) {
@@ -2037,13 +2029,13 @@ pub unsafe fn random_d8_flags(
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
         rt::temp!(t_4, string);
-        add(
+        add_string_string(
             t_4.p(),
             {
-                add_str_string(
+                add_string(
                     t_2.p(),
                     {
-                        *t.p() = string::with_s(flag, rt::zeroed!(allocator<i8>));
+                        *t.p() = string::with_value(flag, rt::zeroed!(allocator<i8>));
                         t.live()
                     },
                     c"=".as_ptr(),
@@ -2055,7 +2047,7 @@ pub unsafe fn random_d8_flags(
                 t_3.live()
             },
         );
-        vector::<string, allocator<string>>::push_back(ret, t_4.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(ret, t_4.live());
     };
     let maybe_value =
         move |probability: *const Tunable, flag: *const i8, min: *const Tunable, max: *const Tunable| -> bool {
@@ -2127,7 +2119,7 @@ pub unsafe fn random_d8_flags(
                     to_string_isize(t.p(), size);
                     t.live()
                 });
-                vector::<string, allocator<string>>::push_back(ret, t_2.live());
+                vector::<string, allocator<string>>::push_back_string_basic_string(ret, t_2.live());
             }
             if Random::chance(rng, Tunable::call(FLAGS_TURBOLEV_INLINED_SIZE_CUMULATIVE.p())) {
                 add_value(
@@ -2193,14 +2185,11 @@ pub unsafe fn random_d8_flags(
     maybe(FLAGS_PROTO_ASSIGN_SEQ_OPT_COUNT_ONE.p(), c"--proto-assign-seq-opt-count=1".as_ptr());
     let verify_roll = Random::double(rng);
     if verify_roll < Tunable::call(FLAGS_VERIFY_BYTECODE_FULL.p()) {
-        vector::<string, allocator<string>>::emplace_back_i8_array::<23>(ret, rt::literal(b"--verify-bytecode-full\0"));
+        vector::<string, allocator<string>>::emplace_back_i8_array(ret, rt::literal(b"--verify-bytecode-full\0"));
     } else if verify_roll
         < Tunable::call(FLAGS_VERIFY_BYTECODE_FULL.p()) + Tunable::call(FLAGS_VERIFY_BYTECODE_LIGHT.p())
     {
-        vector::<string, allocator<string>>::emplace_back_i8_array::<24>(
-            ret,
-            rt::literal(b"--verify-bytecode-light\0"),
-        );
+        vector::<string, allocator<string>>::emplace_back_i8_array(ret, rt::literal(b"--verify-bytecode-light\0"));
     }
     maybe(FLAGS_STRESS_LAZY_SOURCE_POSITIONS.p(), c"--stress-lazy-source-positions".as_ptr());
     maybe(FLAGS_STRESS_LAZY.p(), c"--stress-lazy".as_ptr());
@@ -2220,7 +2209,7 @@ pub unsafe fn random_d8_flags(
     );
     if Random::chance(rng, Tunable::call(FLAGS_DEOPT_EVERY_N_TIMES.p())) {
         let n = *(DEOPT_EVERY_N_TIMES_VALUES.p() as *const i32)
-            .add(Random::index(rng, size_array_3::<i32, 7>(DEOPT_EVERY_N_TIMES_VALUES.p())));
+            .add(Random::index(rng, size_array::<i32, 7>(DEOPT_EVERY_N_TIMES_VALUES.p())));
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
@@ -2228,7 +2217,7 @@ pub unsafe fn random_d8_flags(
                 to_string(t.p(), n);
                 t.live()
             });
-            vector::<string, allocator<string>>::push_back(ret, t_2.live());
+            vector::<string, allocator<string>>::push_back_string_basic_string(ret, t_2.live());
         }
     }
     maybe(FLAGS_NO_USE_IC.p(), c"--no-use-ic".as_ptr());
@@ -2300,20 +2289,14 @@ pub unsafe fn combine_d8_flags(
     rng: *mut Random,
     fixed_args: *const vector<string, allocator<string>>,
 ) {
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _combined = rt::guard(ret);
-    for flag in rt::each(
-        vector::<string, allocator<string>>::begin(base).__i,
-        vector::<string, allocator<string>>::end(base).__i,
-    ) {
+    for flag in rt::each(vector::begin(base).__i, vector::end(base).__i) {
         if Random::chance(rng, Tunable::call(FLAGS_TARGET_KEEP_CHANCE.p())) {
             vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, flag);
         }
     }
-    for flag in rt::each(
-        vector::<string, allocator<string>>::begin(extra).__i,
-        vector::<string, allocator<string>>::end(extra).__i,
-    ) {
+    for flag in rt::each(vector::begin(extra).__i, vector::end(extra).__i) {
         vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, flag);
     }
     sanitize_d8_flags(ret, fixed_args);

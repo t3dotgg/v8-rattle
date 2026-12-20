@@ -4,6 +4,7 @@
 //
 // From test/wasm-api-tests/wasm-api-test.h
 
+use std::ptr;
 use crate::lib::memory::{default_delete, make_unique_2, unique_ptr};
 use crate::lib::string_view::string_view;
 use crate::src::base::vector::{ConstVector, Vector, vector_of_ref};
@@ -16,9 +17,11 @@ use crate::src::zone::zone::Zone;
 use crate::test_::wasm_api_tests::copies::lib::memory::make_unique;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestSetupShouldBeSpelledSetUp};
 use crate::third_party::wasm_api::wasm::{
-    Config, Engine, Extern, Func, FuncType, Global, Instance, Memory, Module, Name, Store, Table, Trap, ValKind,
-    ValType, destroyer, vec,
+    Config, Engine, Extern, Func, FuncType, Global, Instance, Memory, Module, Name, Store, Table, ValKind, ValType,
+    destroyer, vec,
 };
+#[cfg(feature = "dchecks")]
+use crate::{third_party::wasm_api::wasm::ExternKind};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -43,17 +46,15 @@ impl WasmCapiTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(WASM_CAPI_TEST_VTABLE);
-        unique_ptr::<FuncType, destroyer>::destroy::<(), (), ()>(&raw mut (*this).cpp_i_i_sig);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).cpp_i_i_sig);
         Name::destroy_2(&raw mut (*this).binary);
-        vec::<unique_ptr<Extern, destroyer>>::destroy(&raw mut (*this).exports);
-        unique_ptr::<Instance, destroyer>::destroy::<(), (), ()>(&raw mut (*this).instance);
-        unique_ptr::<Module, destroyer>::destroy::<(), (), ()>(&raw mut (*this).module);
-        unique_ptr::<Store, destroyer>::destroy::<(), (), ()>(&raw mut (*this).store);
+        vec::destroy(&raw mut (*this).exports);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).instance);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).module);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).store);
         unique_ptr::<Zone, default_delete<Zone>>::destroy_2::<()>(&raw mut (*this).zone);
-        unique_ptr::<AccountingAllocator, default_delete<AccountingAllocator>>::destroy::<(), (), ()>(
-            &raw mut (*this).allocator,
-        );
-        unique_ptr::<Engine, destroyer>::destroy::<(), (), ()>(&raw mut (*this).engine);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).allocator);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).engine);
         Test::destroy(this as *mut Test);
     }
 
@@ -62,19 +63,19 @@ impl WasmCapiTest {
         Test::construct(this as *mut Test);
         (*this).base.vptr = rt::table!(WASM_CAPI_TEST_VTABLE);
         (*this).engine = { Engine::make(&mut rt::scoped(Config::make()).0) };
-        (*this).allocator = make_unique_2::<AccountingAllocator>();
+        (*this).allocator = make_unique_2();
         (*this).zone = make_unique((*this).allocator.get(), c"WasmCapiTest".as_ptr());
         (*this).wire_bytes = ZoneBuffer::new((*this).zone.get(), ZoneBuffer::INITIAL_SIZE);
         (*this).builder = Zone::make_zone::<WasmModuleBuilder>((*this).zone.arrow(), (*this).zone.get());
-        (*this).store = unique_ptr::<Store, destroyer>::new();
-        (*this).module = unique_ptr::<Module, destroyer>::new();
-        (*this).instance = unique_ptr::<Instance, destroyer>::new();
-        vec::<unique_ptr<Extern, destroyer>>::make(&raw mut (*this).exports);
+        (*this).store = unique_ptr::new();
+        (*this).module = unique_ptr::new();
+        (*this).instance = unique_ptr::new();
+        vec::make(&raw mut (*this).exports);
         Name::make(&raw mut (*this).binary);
-        (*this).cpp_i_i_sig = unique_ptr::<FuncType, destroyer>::new();
+        (*this).cpp_i_i_sig = unique_ptr::new();
         (*this).wasm_i_i_sig_types = [WASM_I32.to_value_type(), WASM_I32.to_value_type()];
         (*this).wasm_i_i_sig = FunctionSig::new(1, 1, &raw mut (*this).wasm_i_i_sig_types as *const ValueType);
-        unique_ptr::<Store, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).store,
             &mut rt::scoped(Store::make((*this).engine.get())).0,
         );
@@ -84,18 +85,18 @@ impl WasmCapiTest {
             rt::temp!(t_4, unique_ptr<ValType, destroyer>);
             rt::temp!(t_2, vec<unique_ptr<ValType, destroyer>>);
             rt::temp!(t_5, unique_ptr<FuncType, destroyer>);
-            vec::<unique_ptr<ValType, destroyer>>::make_with_args(t_3.p(), {
+            vec::<unique_ptr<ValType, destroyer>>::make_with_arg(t_3.p(), {
                 *t.p() = ValType::make(ValKind::I32);
                 t.live()
             });
             *t_5.p() = FuncType::make(t_3.live(), {
-                vec::<unique_ptr<ValType, destroyer>>::make_with_args(t_2.p(), {
+                vec::<unique_ptr<ValType, destroyer>>::make_with_arg(t_2.p(), {
                     *t_4.p() = ValType::make(ValKind::I32);
                     t_4.live()
                 });
                 t_2.live()
             });
-            unique_ptr::<FuncType, destroyer>::assign_move::<(), (), ()>(&raw mut (*this).cpp_i_i_sig, t_5.live());
+            unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).cpp_i_i_sig, t_5.live());
         }
     }
 
@@ -130,29 +131,25 @@ impl WasmCapiTest {
                 Name::assign_move(&raw mut (*this).binary, t.live());
             }
         }
-        unique_ptr::<Module, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).module,
             &mut rt::scoped(Module::make((*this).store.get(), &raw const (*this).binary)).0,
         );
+        // DCHECK_NE(module.get(), nullptr);
     }
 
     #[inline]
     pub unsafe fn instantiate(this: *mut Self, imports: *mut vec<*mut Extern>) {
         Self::compile(this);
-        unique_ptr::<Instance, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).instance,
-            &mut rt::scoped(Instance::make(
-                (*this).store.get(),
-                (*this).module.get(),
-                imports,
-                std::ptr::null_mut::<unique_ptr<Trap, destroyer>>(),
-            ))
-            .0,
+            &mut rt::scoped(Instance::make((*this).store.get(), (*this).module.get(), imports, ptr::null_mut())).0,
         );
+        // DCHECK_NE(instance.get(), nullptr);
         {
             rt::temp!(t, vec<unique_ptr<Extern, destroyer>>);
             Instance::exports(t.p(), (*this).instance.arrow());
-            vec::<unique_ptr<Extern, destroyer>>::assign_move(&raw mut (*this).exports, t.live());
+            vec::assign_move(&raw mut (*this).exports, t.live());
         }
     }
 
@@ -179,50 +176,62 @@ impl WasmCapiTest {
 
     #[inline]
     pub unsafe fn get_exported_function(this: *mut Self, index: usize) -> *mut Func {
-        let exported = (*vec::<unique_ptr<Extern, destroyer>>::index_mut(&raw mut (*this).exports, index)).get();
+        // DCHECK_GT(exports.size(), index);
+        let exported = (*vec::index_mut(&raw mut (*this).exports, index)).get();
+        rt::dcheck!(matches!(Extern::kind(exported), ExternKind::FUNC));
         let func = Extern::func_mut(exported);
+        rt::dcheck!(!func.is_null());
         func
     }
 
     #[inline]
     pub unsafe fn get_exported_global(this: *mut Self, index: usize) -> *mut Global {
-        let exported = (*vec::<unique_ptr<Extern, destroyer>>::index_mut(&raw mut (*this).exports, index)).get();
+        // DCHECK_GT(exports.size(), index);
+        let exported = (*vec::index_mut(&raw mut (*this).exports, index)).get();
+        rt::dcheck!(matches!(Extern::kind(exported), ExternKind::GLOBAL));
         let global = Extern::global_mut(exported);
+        rt::dcheck!(!global.is_null());
         global
     }
 
     #[inline]
     pub unsafe fn get_exported_memory(this: *mut Self, index: usize) -> *mut Memory {
-        let exported = (*vec::<unique_ptr<Extern, destroyer>>::index_mut(&raw mut (*this).exports, index)).get();
+        // DCHECK_GT(exports.size(), index);
+        let exported = (*vec::index_mut(&raw mut (*this).exports, index)).get();
+        rt::dcheck!(matches!(Extern::kind(exported), ExternKind::MEMORY));
         let memory = Extern::memory_mut(exported);
+        rt::dcheck!(!memory.is_null());
         memory
     }
 
     #[inline]
     pub unsafe fn get_exported_table(this: *mut Self, index: usize) -> *mut Table {
-        let exported = (*vec::<unique_ptr<Extern, destroyer>>::index_mut(&raw mut (*this).exports, index)).get();
+        // DCHECK_GT(exports.size(), index);
+        let exported = (*vec::index_mut(&raw mut (*this).exports, index)).get();
+        rt::dcheck!(matches!(Extern::kind(exported), ExternKind::TABLE));
         let table = Extern::table_mut(exported);
+        rt::dcheck!(!table.is_null());
         table
     }
 
     #[inline]
     pub unsafe fn reset_module(this: *mut Self) {
-        unique_ptr::<Module, destroyer>::reset(&raw mut (*this).module, std::ptr::null_mut::<Module>());
+        unique_ptr::<Module, destroyer>::reset(&raw mut (*this).module, ptr::null_mut());
     }
 
     #[inline]
     pub unsafe fn shutdown(this: *mut Self) {
         vec::<unique_ptr<Extern, destroyer>>::reset(&raw mut (*this).exports);
-        unique_ptr::<Instance, destroyer>::reset(&raw mut (*this).instance, std::ptr::null_mut::<Instance>());
-        unique_ptr::<Module, destroyer>::reset(&raw mut (*this).module, std::ptr::null_mut::<Module>());
-        unique_ptr::<Store, destroyer>::reset(&raw mut (*this).store, std::ptr::null_mut::<Store>());
-        (*this).builder = std::ptr::null_mut::<WasmModuleBuilder>();
-        unique_ptr::<Zone, default_delete<Zone>>::reset::<()>(&raw mut (*this).zone, std::ptr::null_mut::<Zone>());
+        unique_ptr::<Instance, destroyer>::reset(&raw mut (*this).instance, ptr::null_mut());
+        unique_ptr::<Module, destroyer>::reset(&raw mut (*this).module, ptr::null_mut());
+        unique_ptr::<Store, destroyer>::reset(&raw mut (*this).store, ptr::null_mut());
+        (*this).builder = ptr::null_mut();
+        unique_ptr::<Zone, default_delete<Zone>>::reset::<()>(&raw mut (*this).zone, ptr::null_mut());
         unique_ptr::<AccountingAllocator, default_delete<AccountingAllocator>>::reset_ptr::<(), (), ()>(
             &raw mut (*this).allocator,
-            std::ptr::null_mut::<AccountingAllocator>(),
+            ptr::null_mut(),
         );
-        unique_ptr::<Engine, destroyer>::reset(&raw mut (*this).engine, std::ptr::null_mut::<Engine>());
+        unique_ptr::<Engine, destroyer>::reset(&raw mut (*this).engine, ptr::null_mut());
     }
 
     #[inline]
@@ -245,7 +254,7 @@ impl WasmCapiTest {
 
     #[inline]
     pub unsafe fn wire_bytes(this: *mut Self) -> ConstVector<u8> {
-        vector_of_ref::<ZoneBuffer, Vector<u8>, *mut u8>(&raw mut (*this).wire_bytes).to_u8_vector()
+        vector_of_ref::<_, Vector<u8>, _>(&raw mut (*this).wire_bytes).to_vector()
     }
 
     #[inline]
@@ -268,7 +277,7 @@ pub struct WasmCapiTestVtable {
 
 pub static WASM_CAPI_TEST_VTABLE: rt::Const<(rt::VTable<WasmCapiTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmCapiTestVtable {
         destroy: WasmCapiTest::destroy,
         delete: |p0| unsafe {

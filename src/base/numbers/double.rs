@@ -9,10 +9,10 @@ use crate::src::base::numbers::diy_fp::DiyFp;
 
 /// We assume that doubles and uint64_t have the same endianness.
 #[inline]
-pub unsafe fn double_to_uint64(d: f64) -> usize { bit_cast::<f64, usize>(&raw const d) }
+pub unsafe fn double_to_uint64(d: f64) -> usize { bit_cast(&raw const d) }
 
 #[inline]
-pub unsafe fn uint64_to_double(d64: usize) -> f64 { bit_cast::<usize, f64>(&raw const d64) }
+pub unsafe fn uint64_to_double(d64: usize) -> f64 { bit_cast(&raw const d64) }
 
 /// Helper functions for doubles.
 #[repr(C)]
@@ -46,11 +46,14 @@ impl Double {
     /// The value encoded by this Double must be greater or equal to +0.0.
     /// It must not be special (infinity, or NaN).
     #[inline]
-    pub unsafe fn as_diy_fp(self) -> DiyFp { DiyFp::with_f(self.significand(), self.exponent()) }
+    // DCHECK_GT(Sign(), 0);
+    // DCHECK(!is_special());
+    pub unsafe fn as_diy_fp(self) -> DiyFp { DiyFp::with_usize(self.significand(), self.exponent()) }
 
     /// The value encoded by this Double must be strictly greater than 0.
     #[inline]
     pub unsafe fn as_normalized_diy_fp(self) -> DiyFp {
+        rt::dcheck!(self.value() > 0.0);
         let mut f = self.significand();
         let mut e = self.exponent();
         // The current double could be a denormal.
@@ -61,7 +64,7 @@ impl Double {
         // Do the final shifts in one go.
         f <<= DiyFp::SIGNIFICAND_SIZE - Self::SIGNIFICAND_SIZE;
         e = e.wrapping_sub(DiyFp::SIGNIFICAND_SIZE - Self::SIGNIFICAND_SIZE);
-        DiyFp::with_f(f, e)
+        DiyFp::with_usize(f, e)
     }
 
     /// Returns the double's bit as uint64.
@@ -135,8 +138,10 @@ impl Double {
     /// Precondition: the value encoded by this Double must be greater than 0.
     #[inline]
     pub unsafe fn normalized_boundaries(self, out_m_minus: *mut DiyFp, out_m_plus: *mut DiyFp) {
+        rt::dcheck!(self.value() > 0.0);
         let v = self.as_diy_fp();
-        let m_plus = DiyFp::normalize_with_a(DiyFp::with_f((v.f() << 1).wrapping_add(1), v.e().wrapping_sub(1)));
+        let m_plus =
+            DiyFp::normalize_with_diy_fp(DiyFp::with_usize((v.f() << 1).wrapping_add(1), v.e().wrapping_sub(1)));
         let mut m_minus: DiyFp = if (self.as_uint64() & Self::SIGNIFICAND_MASK) == 0 && v.e() != Self::DENORMAL_EXPONENT
         {
             // The boundary is closer. Think of v = 1000e10 and v- = 9999e9.
@@ -145,9 +150,9 @@ impl Double {
             // The only exception is for the smallest normal: the largest denormal is
             // at the same distance as its successor.
             // Note: denormals have the same exponent as the smallest normals.
-            DiyFp::with_f((v.f() << 2).wrapping_sub(1), v.e().wrapping_sub(2))
+            DiyFp::with_usize((v.f() << 2).wrapping_sub(1), v.e().wrapping_sub(2))
         } else {
-            DiyFp::with_f((v.f() << 1).wrapping_sub(1), v.e().wrapping_sub(1))
+            DiyFp::with_usize((v.f() << 1).wrapping_sub(1), v.e().wrapping_sub(1))
         };
         DiyFp::set_f(&raw mut m_minus, m_minus.f().wrapping_shl(m_minus.e().wrapping_sub(m_plus.e()) as u32));
         DiyFp::set_e(&raw mut m_minus, m_plus.e());

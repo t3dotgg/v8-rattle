@@ -23,6 +23,7 @@
 //
 // From third_party/abseil-cpp/absl/profiling/internal/sample_recorder.h
 
+use std::ptr;
 use crate::imports::forget_deadlock_info;
 use crate::lib::absl::synchronization::mutex::{Mutex, MutexLock};
 use crate::lib::atomic::{
@@ -48,12 +49,7 @@ pub struct Sample {
 impl Sample {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            init_mu: Mutex::new(),
-            next: std::ptr::null_mut::<HashtablezInfo>(),
-            dead: std::ptr::null_mut::<HashtablezInfo>(),
-            weight: 0,
-        }
+        Self { init_mu: Mutex::new(), next: ptr::null_mut(), dead: ptr::null_mut(), weight: 0 }
     }
 }
 
@@ -100,29 +96,29 @@ pub struct HashtablezSampler {
 impl HashtablezSampler {
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).dropped_samples = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
-        (*this).size_estimate = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
-        (*this).max_samples = atomic::<usize, AtomicBaseTrue<usize>>::from_d((1i32 << 20) as usize);
-        (*this).all = AtomicPtr::<*mut HashtablezInfo>::from_d(std::ptr::null_mut::<HashtablezInfo>());
+        (*this).dropped_samples = atomic::from_value(0);
+        (*this).size_estimate = atomic::from_value(0);
+        (*this).max_samples = atomic::from_value((1i32 << 20) as usize);
+        (*this).all = AtomicPtr::<*mut HashtablezInfo>::from_value(ptr::null_mut());
         HashtablezInfo::construct(&raw mut (*this).graveyard);
-        (*this).dispose = AtomicPtr::<Option<unsafe fn(*const HashtablezInfo)>>::from_d(None);
+        (*this).dispose = AtomicPtr::<Option<unsafe fn(*const HashtablezInfo)>>::from_value(None);
         rt::object!(l = MutexLock::construct(&raw mut (*(&raw mut (*this).graveyard as *mut Sample)).init_mu));
         (*(&raw mut (*this).graveyard as *mut Sample)).dead = &raw mut (*this).graveyard;
     }
 
     pub unsafe fn push_new(this: *mut Self, sample: *mut HashtablezInfo) {
-        (*(sample as *mut Sample)).next = __atomic_base::<
-            *mut HashtablezInfo,
-            __cxx_atomic_base_impl<*mut HashtablezInfo>,
-        >::load(&raw const (*this).all.base, MEMORY_ORDER_RELAXED);
-        while !__atomic_base::<*mut HashtablezInfo, __cxx_atomic_base_impl<*mut HashtablezInfo>>::compare_exchange_weak_with_f(&raw mut (*this).all.base, &raw mut (*(sample as *mut Sample)).next, sample, MEMORY_ORDER_RELEASE, MEMORY_ORDER_RELAXED) {}
+        (*(sample as *mut Sample)).next = __atomic_base::load(&raw const (*this).all.base, MEMORY_ORDER_RELAXED);
+        while !__atomic_base::compare_exchange_weak_with_memory_order(
+            &raw mut (*this).all.base,
+            &raw mut (*(sample as *mut Sample)).next,
+            sample,
+            MEMORY_ORDER_RELEASE,
+            MEMORY_ORDER_RELAXED,
+        ) {}
     }
 
     pub unsafe fn push_dead(this: *mut Self, sample: *mut HashtablezInfo) {
-        let dispose = __atomic_base::<
-            Option<unsafe fn(*const HashtablezInfo)>,
-            __cxx_atomic_base_impl<Option<unsafe fn(*const HashtablezInfo)>>,
-        >::load(&raw const (*this).dispose.base, MEMORY_ORDER_RELAXED);
+        let dispose = __atomic_base::load(&raw const (*this).dispose.base, MEMORY_ORDER_RELAXED);
         if dispose.is_some() {
             rt::known(dispose)(sample);
         }
@@ -152,7 +148,7 @@ impl HashtablezSampler {
             // when it is empty.
             sample = (*(&raw mut (*this).graveyard as *mut Sample)).dead;
             if sample == &raw mut (*this).graveyard {
-                return std::ptr::null_mut::<HashtablezInfo>();
+                return ptr::null_mut();
             }
             (*(&raw mut (*this).graveyard as *mut Sample)).dead = (*(sample as *mut Sample)).dead;
             // Release the global graveyard lock early, before the potentially slow
@@ -166,7 +162,7 @@ impl HashtablezSampler {
         // Currently many clients have prepare_for_sampling marked as
         // ABSL_EXCLUSIVE_LOCKS_REQUIRED.
         HashtablezInfo::prepare_for_sampling(sample, args, args_2, args_3, args_4, args_5);
-        (*(sample as *mut Sample)).dead = std::ptr::null_mut::<HashtablezInfo>();
+        (*(sample as *mut Sample)).dead = ptr::null_mut();
         sample
     }
 
@@ -179,16 +175,16 @@ impl HashtablezSampler {
         args_4: *mut usize,
         args_5: *mut u16,
     ) -> *mut HashtablezInfo {
-        let size = AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).size_estimate.base, 1, MEMORY_ORDER_RELAXED);
+        let size = AtomicBaseTrue::fetch_add(&raw mut (*this).size_estimate.base, 1, MEMORY_ORDER_RELAXED);
         if size
-            > __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            > __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*this).max_samples.base.base,
                 MEMORY_ORDER_RELAXED,
             )
         {
-            AtomicBaseTrue::<usize>::fetch_sub(&raw mut (*this).size_estimate.base, 1, MEMORY_ORDER_RELAXED);
-            AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).dropped_samples.base, 1, MEMORY_ORDER_RELAXED);
-            return std::ptr::null_mut::<HashtablezInfo>();
+            AtomicBaseTrue::fetch_sub(&raw mut (*this).size_estimate.base, 1, MEMORY_ORDER_RELAXED);
+            AtomicBaseTrue::fetch_add(&raw mut (*this).dropped_samples.base, 1, MEMORY_ORDER_RELAXED);
+            return ptr::null_mut();
         }
         let mut sample = Self::pop_dead(this, *args, *args_2, *args_3, *args_4, *args_5);
         if sample.is_null() {
@@ -216,19 +212,15 @@ impl HashtablezSampler {
     /// Unregisters the sample.
     pub unsafe fn unregister(this: *mut Self, sample: *mut HashtablezInfo) {
         Self::push_dead(this, sample);
-        AtomicBaseTrue::<usize>::fetch_sub(&raw mut (*this).size_estimate.base, 1, MEMORY_ORDER_RELAXED);
+        AtomicBaseTrue::fetch_sub(&raw mut (*this).size_estimate.base, 1, MEMORY_ORDER_RELAXED);
     }
 
     pub unsafe fn set_max_samples(this: *mut Self, max: usize) {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
-            &raw mut (*this).max_samples.base.base,
-            max,
-            MEMORY_ORDER_RELEASE,
-        );
+        __atomic_base::store(&raw mut (*this).max_samples.base.base, max, MEMORY_ORDER_RELEASE);
     }
 
     pub unsafe fn get_max_samples(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*this).max_samples.base.base,
             MEMORY_ORDER_ACQUIRE,
         )

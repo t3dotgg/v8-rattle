@@ -30,11 +30,11 @@ pub unsafe fn print_instruction_starts_as_json(out: *mut ostream, s: Instruction
     print_str(out, c", \"instructionOffsetToPCOffset\": {".as_ptr());
     let mut needs_comma = false;
     let mut i: usize = 0;
-    while i < ZoneVector::<TurbolizerInstructionStartInfo>::size(s.instr_starts) {
+    while i < ZoneVector::size(s.instr_starts) {
         if needs_comma {
             print_str(out, c", ".as_ptr());
         }
-        let info = ZoneVector::<TurbolizerInstructionStartInfo>::index(s.instr_starts, i);
+        let info = ZoneVector::index(s.instr_starts, i);
         print_str(ostream::shl_usize(print_str(out, c"\"".as_ptr()), i), c"\": {".as_ptr());
         ostream::shl_i32(print_str(out, c"\"gap\": ".as_ptr()), (*info).gap_pc_offset);
         ostream::shl_i32(print_str(out, c", \"arch\": ".as_ptr()), (*info).arch_instr_pc_offset);

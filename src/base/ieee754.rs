@@ -38,7 +38,7 @@ pub unsafe fn acos(x: f64) -> f64 { crate::third_party::llvm_libc::src::src::__s
 pub unsafe fn acosh(x: f64) -> f64 {
     let mut hx: i32 = 0;
     let mut lx: u32 = 0;
-    let bits = bit_cast::<f64, usize>(&raw const x);
+    let bits = bit_cast::<usize, _>(&raw const x);
     hx = (bits >> 32) as i32;
     lx = (bits & 0xFFFFFFFF) as u32;
     let t: f64;
@@ -87,7 +87,7 @@ pub unsafe fn asin(x: f64) -> f64 { crate::third_party::llvm_libc::src::src::__s
 pub unsafe fn asinh(x: f64) -> f64 {
     let mut t = 0.0f64;
     let mut hx: i32 = 0;
-    let bits = bit_cast::<f64, usize>(&raw const x);
+    let bits = bit_cast::<usize, _>(&raw const x);
     hx = (bits >> 32) as i32;
     let ix = hx & 0x7FFFFFFF;
     if ix >= 0x7FF00000 {
@@ -151,7 +151,7 @@ pub unsafe fn exp(x: f64) -> f64 { exp_double_eval::exp(x) }
 pub unsafe fn atanh(mut x: f64) -> f64 {
     let mut hx: i32 = 0;
     let mut lx: u32 = 0;
-    let mut bits = bit_cast::<f64, usize>(&raw const x);
+    let mut bits = bit_cast::<usize, _>(&raw const x);
     hx = (bits >> 32) as i32;
     lx = (bits & 0xFFFFFFFF) as u32;
     let ix = hx & 0x7FFFFFFF;
@@ -166,10 +166,10 @@ pub unsafe fn atanh(mut x: f64) -> f64 {
         // x<2**-28
         return x;
     }
-    let mut bits = bit_cast::<f64, usize>(&raw const x);
+    let mut bits = bit_cast::<usize, _>(&raw const x);
     bits &= 0x0000_0000_FFFF_FFFF;
     bits |= (ix as usize) << 32;
-    x = bit_cast::<usize, f64>(&raw const bits);
+    x = bit_cast::<f64, _>(&raw const bits);
     let mut t: f64;
     if ix < 0x3FE00000 {
         // x < 0.5

@@ -4,6 +4,7 @@
 //
 // From src/objects/js-duration-format-inl.h, src/objects/js-duration-format.cc, src/objects/js-duration-format.h
 
+use std::ptr;
 use crate::imports;
 use crate::imports::{
     adopt_symbols, assign_move_localized_number_formatter, clone, constrain_category, construct_6, construct_copy,
@@ -16,15 +17,13 @@ use crate::imports::{
     set_unicode_keyword_value, sign, to_skeleton, unit, unit_width_move, zero_fill_to,
 };
 use crate::include::v8_internal::{ICU_LOCALE_TAG, ICU_LOCALIZED_NUMBER_FORMATTER_TAG, KB};
-use crate::include::v8_maybe::{Destroy, Maybe, NULL_MAYBE, just};
+use crate::include::v8_maybe::{Dtor, Maybe, NULL_MAYBE, just};
 use crate::lib::array::{array, to_array_2, to_array_4};
 use crate::lib::functional::less;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::map::{
-    LazySynthThreeWayComparatorStringBasicStringI8, MapIteratorStringConst, MapStringBasicStringString, ne,
-};
+use crate::lib::map::{MapIteratorStringConst, MapStringBasicStringString, ne};
 use crate::lib::memory::{
-    allocator, default_delete, make_shared, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
+    allocator, default_delete, make_shared_with_arg, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
 };
 use crate::lib::optional::optional;
 use crate::lib::set::SetStringString;
@@ -57,7 +56,6 @@ use crate::lib::third_party::icu::source::i18n::unicode::unumberformatter::{
 use crate::lib::third_party::icu::source::i18n::unicode::unumberoptions::{
     UNUM_GROUPING_OFF, UNUM_ROUND_DOWN, UNUM_ROUND_HALFUP,
 };
-use crate::lib::tree::TreeNodeStringConst;
 use crate::lib::vector::{VectorPart, vector};
 use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_10, BIT_FIELD_SHIFT_13, BIT_FIELD_SHIFT_16,
@@ -69,16 +67,16 @@ use crate::src::base::logging::{check_4, unreachable, v8_fatal};
 use crate::src::builtins::builtins_intl::Make;
 use crate::src::common::globals::{AllocationType, NewJSObjectType, ShouldThrow};
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::copies::lib::math::pow_x_rtf80;
+use crate::src::copies::lib::math::pow_value_rtf80;
 use crate::src::execution::isolate::{
-    Isolate, StackLimitCheck, assign_return_on_exception_4, maybe_return, throw_new_error_2,
+    Isolate, StackLimitCheck, assign_return_on_exception, assign_return_on_exception_2, assign_return_on_exception_3,
+    maybe_return, throw_new_error,
 };
-use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::Context;
@@ -93,7 +91,6 @@ use crate::src::objects::js_temporal_helpers::DurationRecord;
 use crate::src::objects::js_temporal_objects::to_temporal_duration_as_record;
 use crate::src::objects::managed::{Managed, ManagedPtr};
 use crate::src::objects::map::Map;
-use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::option_utils::{
     get_number_option, get_options_object, get_string_option_string_view_field_style,
@@ -311,7 +308,10 @@ impl StyleFlags {
 
     #[inline]
     pub unsafe fn with_style(self, value: JSDurationFormatStyle) -> Self {
-        self.base.with::<JSDurationFormatStyle, 0, 2, { <BitField<JSDurationFormatStyle, 0, 2>>::MASK_JS_DURATION_FORMAT_STYLE }, 0, 0, 0, 0>(value)
+        self.base
+            .with::<_, 0, 2, { <BitField<JSDurationFormatStyle, 0, 2>>::MASK_JS_DURATION_FORMAT_STYLE }, 0, 0, 0, 0>(
+                value,
+            )
     }
 
     #[inline]
@@ -447,7 +447,7 @@ impl StyleFlags {
 
     #[inline]
     pub unsafe fn with_separator(self, value: JSDurationFormatSeparator) -> Self {
-        self.base.with::<JSDurationFormatSeparator, 28, 2, { <BitField<JSDurationFormatSeparator, 28, 2>>::MASK_JS_DURATION_FORMAT_SEPARATOR }, 0, 0, 0, 0>(value)
+        self.base.with::<_, 28, 2, { <BitField<JSDurationFormatSeparator, 28, 2>>::MASK_JS_DURATION_FORMAT_SEPARATOR }, 0, 0, 0, 0>(value)
     }
 }
 
@@ -503,12 +503,12 @@ impl JSDurationFormat {
 
 impl DisplayFlags {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 }
 
 impl StyleFlags {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 }
 
 rt::forward!(DisplayFlags as New<u32>: new(p1: u32) -> Self = Self::new);
@@ -539,21 +539,23 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn icu_locale(this: *const Self) -> Tagged<Managed<Locale>> {
-        cast::<Tagged<Foreign>, Tagged<Managed<Locale>>, Managed<Locale>, Foreign>((*this).icu_locale.load())
+        cast::<Managed<Locale>, Foreign, _, _>((*this).icu_locale.load())
     }
 
     #[inline]
     pub unsafe fn set_icu_locale(this: *mut Self, value: Tagged<Managed<Locale>>, mode: WriteBarrierMode) {
-        <TaggedMember<Foreign>>::store(
+        TaggedMember::store(
             &raw mut (*this).icu_locale,
             &raw mut (*this).base.base.base,
-            <Tagged<Foreign>>::from_tagged::<Managed<Locale>>(value),
+            <Tagged<Foreign>>::from_tagged(value),
             mode,
         );
     }
 
     #[inline]
     pub unsafe fn set_years_display(this: *mut Self, value: JSDurationFormatDisplay) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(JSDurationFormatDisplay::Always as i32 >= value as i32);
         Self::set_display_flags(this, Self::display_flags(this).with_years_display(value));
     }
 
@@ -569,11 +571,15 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_months_display(this: *mut Self, value: JSDurationFormatDisplay) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(JSDurationFormatDisplay::Always as i32 >= value as i32);
         Self::set_display_flags(this, Self::display_flags(this).with_months_display(value));
     }
 
     #[inline]
     pub unsafe fn set_weeks_display(this: *mut Self, value: JSDurationFormatDisplay) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(JSDurationFormatDisplay::Always as i32 >= value as i32);
         Self::set_display_flags(this, Self::display_flags(this).with_weeks_display(value));
     }
 
@@ -589,6 +595,8 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_days_display(this: *mut Self, value: JSDurationFormatDisplay) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(JSDurationFormatDisplay::Always as i32 >= value as i32);
         Self::set_display_flags(this, Self::display_flags(this).with_days_display(value));
     }
 
@@ -599,6 +607,8 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_hours_display(this: *mut Self, value: JSDurationFormatDisplay) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(JSDurationFormatDisplay::Always as i32 >= value as i32);
         Self::set_display_flags(this, Self::display_flags(this).with_hours_display(value));
     }
 
@@ -609,6 +619,8 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_minutes_display(this: *mut Self, value: JSDurationFormatDisplay) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(JSDurationFormatDisplay::Always as i32 >= value as i32);
         Self::set_display_flags(this, Self::display_flags(this).with_minutes_display(value));
     }
 
@@ -619,6 +631,8 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_seconds_display(this: *mut Self, value: JSDurationFormatDisplay) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(JSDurationFormatDisplay::Always as i32 >= value as i32);
         Self::set_display_flags(this, Self::display_flags(this).with_seconds_display(value));
     }
 
@@ -629,6 +643,8 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_milliseconds_display(this: *mut Self, value: JSDurationFormatDisplay) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(JSDurationFormatDisplay::Always as i32 >= value as i32);
         Self::set_display_flags(this, Self::display_flags(this).with_milliseconds_display(value));
     }
 
@@ -639,6 +655,8 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_microseconds_display(this: *mut Self, value: JSDurationFormatDisplay) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(JSDurationFormatDisplay::Always as i32 >= value as i32);
         Self::set_display_flags(this, Self::display_flags(this).with_microseconds_display(value));
     }
 
@@ -649,11 +667,15 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_nanoseconds_display(this: *mut Self, value: JSDurationFormatDisplay) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(JSDurationFormatDisplay::Always as i32 >= value as i32);
         Self::set_display_flags(this, Self::display_flags(this).with_nanoseconds_display(value));
     }
 
     #[inline]
     pub unsafe fn set_style(this: *mut Self, value: JSDurationFormatStyle) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(JSDurationFormatStyle::Digital as i32 >= value as i32);
         Self::set_style_flags(this, Self::style_flags(this).with_style(value));
     }
 
@@ -665,11 +687,15 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_separator(this: *mut Self, value: JSDurationFormatSeparator) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(JSDurationFormatSeparator::MAX as i32 >= value as i32);
         Self::set_style_flags(this, Self::style_flags(this).with_separator(value));
     }
 
     #[inline]
     pub unsafe fn set_years_style(this: *mut Self, value: FieldStyle) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(FieldStyle::STYLE3_MAX as i32 >= value as i32);
         Self::set_style_flags(this, Self::style_flags(this).with_years_style(value));
     }
 
@@ -681,11 +707,15 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_months_style(this: *mut Self, value: FieldStyle) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(FieldStyle::STYLE3_MAX as i32 >= value as i32);
         Self::set_style_flags(this, Self::style_flags(this).with_months_style(value));
     }
 
     #[inline]
     pub unsafe fn set_weeks_style(this: *mut Self, value: FieldStyle) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(FieldStyle::STYLE3_MAX as i32 >= value as i32);
         Self::set_style_flags(this, Self::style_flags(this).with_weeks_style(value));
     }
 
@@ -697,6 +727,8 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_days_style(this: *mut Self, value: FieldStyle) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(FieldStyle::STYLE3_MAX as i32 >= value as i32);
         Self::set_style_flags(this, Self::style_flags(this).with_days_style(value));
     }
 
@@ -705,6 +737,8 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_hours_style(this: *mut Self, value: FieldStyle) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(FieldStyle::STYLE5_MAX as i32 >= value as i32);
         Self::set_style_flags(this, Self::style_flags(this).with_hours_style(value));
     }
 
@@ -713,6 +747,8 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_minutes_style(this: *mut Self, value: FieldStyle) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(FieldStyle::STYLE5_MAX as i32 >= value as i32);
         Self::set_style_flags(this, Self::style_flags(this).with_minutes_style(value));
     }
 
@@ -721,6 +757,8 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_seconds_style(this: *mut Self, value: FieldStyle) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(FieldStyle::STYLE5_MAX as i32 >= value as i32);
         Self::set_style_flags(this, Self::style_flags(this).with_seconds_style(value));
     }
 
@@ -729,6 +767,8 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_milliseconds_style(this: *mut Self, value: FieldStyle) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(FieldStyle::STYLE4_MAX as i32 >= value as i32);
         Self::set_style_flags(this, Self::style_flags(this).with_milliseconds_style(value));
     }
 
@@ -737,6 +777,8 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_microseconds_style(this: *mut Self, value: FieldStyle) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(FieldStyle::STYLE4_MAX as i32 >= value as i32);
         Self::set_style_flags(this, Self::style_flags(this).with_microseconds_style(value));
     }
 
@@ -745,25 +787,27 @@ impl JSDurationFormat {
 
     #[inline]
     pub unsafe fn set_nanoseconds_style(this: *mut Self, value: FieldStyle) {
+        // DCHECK(B::is_valid(value));
+        rt::dcheck!(FieldStyle::STYLE4_MAX as i32 >= value as i32);
         Self::set_style_flags(this, Self::style_flags(this).with_nanoseconds_style(value));
     }
 
     #[inline]
     pub unsafe fn set_fractional_digits(this: *mut Self, digits: i32) {
+        rt::dcheck!((0 <= digits && digits <= 9) || digits as u32 == Self::UNDEFINED_FRACTIONAL_DIGITS);
         Self::set_display_flags(this, Self::display_flags(this).with_fractional_digits(digits));
     }
 
     #[inline]
     pub unsafe fn fractional_digits(this: *const Self) -> i32 {
         let v = Self::display_flags(this).fractional_digits();
+        rt::dcheck!((0 <= v && v <= 9) || v as u32 == Self::UNDEFINED_FRACTIONAL_DIGITS);
         v
     }
 
     #[inline]
     pub unsafe fn icu_number_formatter(this: *const Self) -> Tagged<Managed<LocalizedNumberFormatter>> {
-        cast::<Tagged<Foreign>, Tagged<Managed<LocalizedNumberFormatter>>, Managed<LocalizedNumberFormatter>, Foreign>(
-            (*this).icu_number_formatter.load(),
-        )
+        cast::<Managed<LocalizedNumberFormatter>, Foreign, _, _>((*this).icu_number_formatter.load())
     }
 
     #[inline]
@@ -772,10 +816,10 @@ impl JSDurationFormat {
         value: Tagged<Managed<LocalizedNumberFormatter>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Foreign>>::store(
+        TaggedMember::store(
             &raw mut (*this).icu_number_formatter,
             &raw mut (*this).base.base.base,
-            <Tagged<Foreign>>::from_tagged::<Managed<LocalizedNumberFormatter>>(value),
+            <Tagged<Foreign>>::from_tagged(value),
             mode,
         );
     }
@@ -862,7 +906,7 @@ pub unsafe fn get_duration_unit_options(
     let mut style = FieldStyle::Long;
     // 1. Let style be ? GetOption(options, unit, "string", stylesList,
     // undefined).
-    if !Maybe::<FieldStyle>::to(
+    if !Maybe::to(
         &get_string_option_string_view_field_style(
             isolate,
             options,
@@ -870,10 +914,11 @@ pub unsafe fn get_duration_unit_options(
             method_name,
             value_strings,
             value_enums,
-            optional::<FieldStyle>::from_v(FieldStyle::Undefined),
+            optional::from_value(FieldStyle::Undefined),
         ),
         &raw mut style,
     ) {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
     }
     // 2. Let displayDefault be "always".
@@ -937,28 +982,24 @@ pub unsafe fn get_duration_unit_options(
     // 6. Let display be ? GetOption(options, displayField, "string", « "auto",
     // "always" », displayDefault).
     let mut display = JSDurationFormatDisplay::Auto;
-    if !Maybe::<JSDurationFormatDisplay>::to(
+    if !Maybe::to(
         &get_string_option_string_view_js_duration_format_display(
             isolate,
             options,
             display_field,
             method_name,
-            span::<string_view, *const string_view>::from_array::<2>(
-                &to_array_2::<*const [string_view; 2], string_view>(&[
-                    string_view::of(c"auto"),
-                    string_view::of(c"always"),
-                ]),
-            ),
-            span::<JSDurationFormatDisplay, *const JSDurationFormatDisplay>::from_array::<2>(&array::<
-                JSDurationFormatDisplay,
-                2,
-            > {
+            span::from_array::<2>(&to_array_2::<_, *const [string_view; 2]>(&[
+                string_view::of(c"auto"),
+                string_view::of(c"always"),
+            ])),
+            span::from_array(&array::<JSDurationFormatDisplay, 2> {
                 __elems: [JSDurationFormatDisplay::Auto, JSDurationFormatDisplay::Always],
             }),
-            optional::<JSDurationFormatDisplay>::from_v_ref(display_default),
+            optional::from_value_ref(display_default),
         ),
         &raw mut display,
     ) {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
     }
     // 7. If display is "always" and style is "fractional", then
@@ -967,19 +1008,17 @@ pub unsafe fn get_duration_unit_options(
         Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_range_error_with_2_args_direct_handle::<JSReceiver>(
+                Factory::new_range_error_with_2_args_js_receiver(
                     Isolate::factory(isolate),
                     MessageTemplate::Invalid,
-                    FactoryBase::<Factory>::object_string_2::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
+                    FactoryBase::object_string_2::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
                     options,
                 )
                 .deref()
                 .base
                 .base,
             ),
-            std::ptr::null_mut::<MessageLocation>(),
+            ptr::null_mut(),
             false,
         );
         return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
@@ -992,19 +1031,17 @@ pub unsafe fn get_duration_unit_options(
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    Factory::new_range_error_with_2_args_direct_handle::<JSReceiver>(
+                    Factory::new_range_error_with_2_args_js_receiver(
                         Isolate::factory(isolate),
                         MessageTemplate::Invalid,
-                        FactoryBase::<Factory>::object_string_2::<Isolate>(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                        ),
+                        FactoryBase::object_string_2::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
                         options,
                     )
                     .deref()
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
@@ -1018,19 +1055,17 @@ pub unsafe fn get_duration_unit_options(
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    Factory::new_range_error_with_2_args_direct_handle::<JSReceiver>(
+                    Factory::new_range_error_with_2_args_js_receiver(
                         Isolate::factory(isolate),
                         MessageTemplate::Invalid,
-                        FactoryBase::<Factory>::object_string_2::<Isolate>(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                        ),
+                        FactoryBase::object_string_2::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
                         options,
                     )
                     .deref()
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
@@ -1042,7 +1077,7 @@ pub unsafe fn get_duration_unit_options(
         }
     }
     // 8. Return the Record { [[Style]]: style, [[Display]]: display }.
-    just::<DurationUnitOptions>(DurationUnitOptions { style, display })
+    just(DurationUnitOptions { style, display })
 }
 
 pub unsafe fn get_separator(l: *const Locale) -> JSDurationFormatSeparator {
@@ -1088,19 +1123,16 @@ impl JSDurationFormat {
             Intl::canonicalize_locale_list(t.p(), isolate, locales, false);
             !Maybe::<vector<string, allocator<string>>>::to_string(t.live(), &raw mut requested_locales)
         } {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // 4. Let options be ? GetOptionsObject(options).
         let mut options = DirectHandle::<JSReceiver>::new();
-        if !get_options_object(isolate, input_options, method_name).to(&raw mut options) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception!(&raw mut options, get_options_object(isolate, input_options, method_name));
         // 5. Let matcher be ? GetOption(options, "localeMatcher", "string", «
         // "lookup", "best fit" », "best fit").
         let mut matcher = MatcherOption::BestFit;
-        if !Maybe::<MatcherOption>::to(&Intl::get_locale_matcher(isolate, options, method_name), &raw mut matcher) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception_2!(&raw mut matcher, Intl::get_locale_matcher(isolate, options, method_name));
         // 6. Let numberingSystem be ? GetOption(options, "numberingSystem", "string",
         // undefined, undefined).
         //
@@ -1112,12 +1144,10 @@ impl JSDurationFormat {
         // Intl::get_numbering_system.
         rt::scoped!(string, numbering_system_str = string::new());
         let mut get = false;
-        if !Maybe::<bool>::to(
-            &Intl::get_numbering_system_isolate(isolate, options, method_name, &raw mut numbering_system_str),
+        assign_return_on_exception_2!(
             &raw mut get,
-        ) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+            Intl::get_numbering_system_isolate(isolate, options, method_name, &raw mut numbering_system_str)
+        );
         // 8. Let opt be the Record { [[localeMatcher]]: matcher, [[nu]]:
         // numberingSystem }.
         // 9. Let r be ResolveLocale(%DurationFormat%.[[AvailableLocales]],
@@ -1135,10 +1165,10 @@ impl JSDurationFormat {
                 &raw const requested_locales,
                 matcher,
                 {
-                    SetStringString::construct_with_il(
+                    SetStringString::construct_with_il_string_2(
                         t_3.p(),
                         initializer_list::<string>::of({
-                            *t.p() = [string::with_s(c"nu".as_ptr(), rt::zeroed!(allocator<i8>))];
+                            *t.p() = [string::with_value(c"nu".as_ptr(), rt::zeroed!(allocator<i8>))];
                             t.live()
                         }),
                         rt::zeroed!(less<string>),
@@ -1146,17 +1176,9 @@ impl JSDurationFormat {
                     t_3.live()
                 },
             );
-            !Maybe::<ResolvedLocale>::to_ptr_2(t_2.live(), r)
+            !Maybe::to_ptr_2(t_2.live(), r)
         } {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
         }
         // 10. Let locale be r.[[locale]].
         rt::object!(Locale, r_locale = construct_copy(&raw const (*r).icu_locale));
@@ -1164,17 +1186,14 @@ impl JSDurationFormat {
         // 11. Set durationFormat.[[Locale]] to locale.
         // 12. Set durationFormat.[[NumberingSystem]] to r.[[nu]].
         if get {
-            let nu_extension_it = MapStringBasicStringString::find_mut_less::<
-                [i8; 3],
-                LazySynthThreeWayComparatorStringBasicStringI8,
-            >(&raw mut (*r).extensions, rt::literal(b"nu\0"));
-            if ne::<string, string, TreeNodeStringConst>(
-                nu_extension_it,
-                MapStringBasicStringString::end_mut_2(&raw mut (*r).extensions),
-            ) && !eq(
-                &raw const (*MapIteratorStringConst::arrow(&raw const nu_extension_it)).second,
-                &raw const numbering_system_str,
-            ) && Intl::is_valid_numbering_system(&raw const numbering_system_str)
+            let nu_extension_it =
+                MapStringBasicStringString::find_mut_less(&raw mut (*r).extensions, rt::literal(b"nu\0"));
+            if ne(nu_extension_it, MapStringBasicStringString::end_mut_2(&raw mut (*r).extensions))
+                && !eq(
+                    &raw const (*MapIteratorStringConst::arrow(&raw const nu_extension_it)).second,
+                    &raw const numbering_system_str,
+                )
+                && Intl::is_valid_numbering_system(&raw const numbering_system_str)
             {
                 set_unicode_keyword_value(
                     r_locale,
@@ -1182,9 +1201,10 @@ impl JSDurationFormat {
                         rt::local!(StringPiece, v = construct_from_str(c"nu".as_ptr()));
                         *v
                     },
-                    StringPiece::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                    StringPiece::from_mutrtcvoid(ptr::null_mut()),
                     &raw mut status,
                 );
+                rt::dcheck!(u_success(status) != 0);
             }
         }
         rt::object!(Locale, icu_locale = construct_copy(r_locale));
@@ -1198,56 +1218,48 @@ impl JSDurationFormat {
                 StringPiece::from_string(&raw const numbering_system_str),
                 &raw mut status,
             );
+            rt::dcheck!(u_success(status) != 0);
         }
         rt::object!(string, numbering_system = Intl::get_numbering_system(r_locale));
         let separator = get_separator(r_locale);
         // 13. Let style be ? GetOption(options, "style", "string", « "long", "short",
         // "narrow", "digital" », "long").
         let mut style = JSDurationFormatStyle::Long;
-        if !Maybe::<JSDurationFormatStyle>::to(
-            &get_string_option_string_view_js_duration_format_style(
+        assign_return_on_exception_2!(
+            &raw mut style,
+            get_string_option_string_view_js_duration_format_style(
                 isolate,
                 options,
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::style_string::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                ),
+                DirectHandle::from_handle_internalized_string(FactoryBase::style_string::<Isolate>(Isolate::factory(
+                    isolate
+                )
+                    as *mut FactoryBase<Factory>)),
                 method_name,
-                span::<string_view, *const string_view>::from_array::<4>(&to_array_4::<
-                    *const [string_view; 4],
-                    string_view,
-                >(&[
+                span::from_array::<4>(&to_array_4::<_, *const [string_view; 4]>(&[
                     string_view::of(c"long"),
                     string_view::of(c"short"),
                     string_view::of(c"narrow"),
-                    string_view::of(c"digital"),
+                    string_view::of(c"digital")
                 ])),
-                span::<JSDurationFormatStyle, *const JSDurationFormatStyle>::from_array::<4>(&array::<
-                    JSDurationFormatStyle,
-                    4,
-                > {
+                span::from_array(&array::<JSDurationFormatStyle, 4> {
                     __elems: [
                         JSDurationFormatStyle::Long,
                         JSDurationFormatStyle::Short,
                         JSDurationFormatStyle::Narrow,
-                        JSDurationFormatStyle::Digital,
-                    ],
+                        JSDurationFormatStyle::Digital
+                    ]
                 }),
-                optional::<JSDurationFormatStyle>::from_v(JSDurationFormatStyle::Short),
-            ),
-            &raw mut style,
-        ) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+                optional::from_value(JSDurationFormatStyle::Short)
+            )
+        );
         // 14. Set durationFormat.[[Style]] to style.
         // 15. Set durationFormat.[[DataLocale]] to r.[[dataLocale]].
         let managed_locale = Managed::<Locale>::from(
             isolate,
             0,
-            <shared_ptr<Locale>>::with_p::<
-                unique_ptr<Locale, default_delete<Locale>>,
+            shared_ptr::with_ptr::<
                 Locale,
+                unique_ptr<Locale, default_delete<Locale>>,
                 shared_ptr_shared_ptr_default_delete<Locale, Locale>,
             >(clone(icu_locale)),
             AllocationType::Young,
@@ -1283,266 +1295,267 @@ impl JSDurationFormat {
         // relevant to Intl.DurationFormat constructor
         // [[YearsStyle]] [[YearsDisplay]] "years" « "long", "short",
         // "narrow" » "short"
-        if !Maybe::<DurationUnitOptions>::to(
+        if !Maybe::to(
             &get_duration_unit_options(
                 isolate,
                 Unit::Years,
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::years_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::years_display_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
+                DirectHandle::from_handle_internalized_string(FactoryBase::years_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
+                DirectHandle::from_handle_internalized_string(FactoryBase::years_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
                 options,
                 style,
                 span::<string_view, *const string_view>::from_array::<3>(LONG_SHORT_NARROW_STRINGS.p()),
-                span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_ENUMS.p()),
+                span::<FieldStyle, *const FieldStyle>::from_value_field_style(*LONG_SHORT_NARROW_ENUMS.p()),
                 FieldStyle::Short,
                 FieldStyle::Undefined,
             ),
             &raw mut years_option,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // [[MonthsStyle]] [[MonthsDisplay]] "months" « "long",
         // "short", "narrow" » "short"
-        if !Maybe::<DurationUnitOptions>::to(
+        if !Maybe::to(
             &get_duration_unit_options(
                 isolate,
                 Unit::Months,
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::months_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::months_display_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
+                DirectHandle::from_handle_internalized_string(FactoryBase::months_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
+                DirectHandle::from_handle_internalized_string(FactoryBase::months_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
                 options,
                 style,
                 span::<string_view, *const string_view>::from_array::<3>(LONG_SHORT_NARROW_STRINGS.p()),
-                span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_ENUMS.p()),
+                span::<FieldStyle, *const FieldStyle>::from_value_field_style(*LONG_SHORT_NARROW_ENUMS.p()),
                 FieldStyle::Short,
                 years_option.style,
             ),
             &raw mut months_option,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // [[WeeksStyle]] [[WeeksDisplay]] "weeks" « "long", "short",
         // "narrow" » "short"
-        if !Maybe::<DurationUnitOptions>::to(
+        if !Maybe::to(
             &get_duration_unit_options(
                 isolate,
                 Unit::Weeks,
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::weeks_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::weeks_display_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
+                DirectHandle::from_handle_internalized_string(FactoryBase::weeks_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
+                DirectHandle::from_handle_internalized_string(FactoryBase::weeks_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
                 options,
                 style,
                 span::<string_view, *const string_view>::from_array::<3>(LONG_SHORT_NARROW_STRINGS.p()),
-                span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_ENUMS.p()),
+                span::<FieldStyle, *const FieldStyle>::from_value_field_style(*LONG_SHORT_NARROW_ENUMS.p()),
                 FieldStyle::Short,
                 months_option.style,
             ),
             &raw mut weeks_option,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // [[DaysStyle]] [[DaysDisplay]] "days" « "long", "short", "narrow" »
         // "short"
-        if !Maybe::<DurationUnitOptions>::to(
+        if !Maybe::to(
             &get_duration_unit_options(
                 isolate,
                 Unit::Days,
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::days_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::days_display_string::<
-                    Isolate,
-                >(
-                    factory as *mut FactoryBase<Factory>
+                DirectHandle::from_handle_internalized_string(FactoryBase::days_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
+                DirectHandle::from_handle_internalized_string(FactoryBase::days_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
                 )),
                 options,
                 style,
                 span::<string_view, *const string_view>::from_array::<3>(LONG_SHORT_NARROW_STRINGS.p()),
-                span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_ENUMS.p()),
+                span::<FieldStyle, *const FieldStyle>::from_value_field_style(*LONG_SHORT_NARROW_ENUMS.p()),
                 FieldStyle::Short,
                 weeks_option.style,
             ),
             &raw mut days_option,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // [[HoursStyle]] [[HoursDisplay]] "hours" « "long", "short",
         // "narrow", "numeric", "2-digit" » "numeric"
-        if !Maybe::<DurationUnitOptions>::to(
+        if !Maybe::to(
             &get_duration_unit_options(
                 isolate,
                 Unit::Hours,
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::hours_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::hours_display_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
+                DirectHandle::from_handle_internalized_string(FactoryBase::hours_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
+                DirectHandle::from_handle_internalized_string(FactoryBase::hours_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
                 options,
                 style,
                 span::<string_view, *const string_view>::from_array::<5>(LONG_SHORT_NARROW_NUMERIC2_DIGIT_STRINGS.p()),
-                span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_NUMERIC2_DIGIT_ENUMS.p()),
+                span::<FieldStyle, *const FieldStyle>::from_value_field_style(
+                    *LONG_SHORT_NARROW_NUMERIC2_DIGIT_ENUMS.p(),
+                ),
                 FieldStyle::Numeric,
                 days_option.style,
             ),
             &raw mut hours_option,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // [[MinutesStyle]] [[MinutesDisplay]] "minutes" « "long",
         // "short", "narrow", "numeric", "2-digit" » "numeric"
-        if !Maybe::<DurationUnitOptions>::to(
+        if !Maybe::to(
             &get_duration_unit_options(
                 isolate,
                 Unit::Minutes,
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::minutes_string::<
-                    Isolate,
-                >(
-                    factory as *mut FactoryBase<Factory>
+                DirectHandle::from_handle_internalized_string(FactoryBase::minutes_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::minutes_display_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
+                DirectHandle::from_handle_internalized_string(FactoryBase::minutes_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
                 options,
                 style,
                 span::<string_view, *const string_view>::from_array::<5>(LONG_SHORT_NARROW_NUMERIC2_DIGIT_STRINGS.p()),
-                span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_NUMERIC2_DIGIT_ENUMS.p()),
+                span::<FieldStyle, *const FieldStyle>::from_value_field_style(
+                    *LONG_SHORT_NARROW_NUMERIC2_DIGIT_ENUMS.p(),
+                ),
                 FieldStyle::Numeric,
                 hours_option.style,
             ),
             &raw mut minutes_option,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // [[SecondsStyle]] [[SecondsDisplay]] "seconds" « "long",
         // "short", "narrow", "numeric", "2-digit" »
-        if !Maybe::<DurationUnitOptions>::to(
+        if !Maybe::to(
             &get_duration_unit_options(
                 isolate,
                 Unit::Seconds,
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::seconds_string::<
-                    Isolate,
-                >(
-                    factory as *mut FactoryBase<Factory>
+                DirectHandle::from_handle_internalized_string(FactoryBase::seconds_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::seconds_display_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
+                DirectHandle::from_handle_internalized_string(FactoryBase::seconds_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
                 options,
                 style,
                 span::<string_view, *const string_view>::from_array::<5>(LONG_SHORT_NARROW_NUMERIC2_DIGIT_STRINGS.p()),
-                span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_NUMERIC2_DIGIT_ENUMS.p()),
+                span::<FieldStyle, *const FieldStyle>::from_value_field_style(
+                    *LONG_SHORT_NARROW_NUMERIC2_DIGIT_ENUMS.p(),
+                ),
                 FieldStyle::Numeric,
                 minutes_option.style,
             ),
             &raw mut seconds_option,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // [[MillisecondsStyle]] [[MillisecondsDisplay]] "milliseconds" «
         // "long", "short", "narrow", "numeric" » "numeric"
-        if !Maybe::<DurationUnitOptions>::to(
+        if !Maybe::to(
             &get_duration_unit_options(
                 isolate,
                 Unit::Milliseconds,
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::milliseconds_string::<
-                    Isolate,
-                >(
-                    factory as *mut FactoryBase<Factory>
+                DirectHandle::from_handle_internalized_string(FactoryBase::milliseconds_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::milliseconds_display_string::<Isolate>(
-                        factory as *mut FactoryBase<Factory>,
-                    ),
-                ),
+                DirectHandle::from_handle_internalized_string(FactoryBase::milliseconds_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
                 options,
                 style,
                 span::<string_view, *const string_view>::from_array::<4>(LONG_SHORT_NARROW_NUMERIC_STRINGS.p()),
-                span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_NUMERIC_ENUMS.p()),
+                span::<FieldStyle, *const FieldStyle>::from_value_field_style(*LONG_SHORT_NARROW_NUMERIC_ENUMS.p()),
                 FieldStyle::Numeric,
                 seconds_option.style,
             ),
             &raw mut milliseconds_option,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // [[MicrosecondsStyle]] [[MicrosecondsDisplay]] "microseconds" «
         // "long", "short", "narrow", "numeric" » "numeric"
-        if !Maybe::<DurationUnitOptions>::to(
+        if !Maybe::to(
             &get_duration_unit_options(
                 isolate,
                 Unit::Microseconds,
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::microseconds_string::<
-                    Isolate,
-                >(
-                    factory as *mut FactoryBase<Factory>
+                DirectHandle::from_handle_internalized_string(FactoryBase::microseconds_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::microseconds_display_string::<Isolate>(
-                        factory as *mut FactoryBase<Factory>,
-                    ),
-                ),
+                DirectHandle::from_handle_internalized_string(FactoryBase::microseconds_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
                 options,
                 style,
                 span::<string_view, *const string_view>::from_array::<4>(LONG_SHORT_NARROW_NUMERIC_STRINGS.p()),
-                span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_NUMERIC_ENUMS.p()),
+                span::<FieldStyle, *const FieldStyle>::from_value_field_style(*LONG_SHORT_NARROW_NUMERIC_ENUMS.p()),
                 FieldStyle::Numeric,
                 milliseconds_option.style,
             ),
             &raw mut microseconds_option,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // [[NanosecondsStyle]] [[NanosecondsDisplay]] "nanoseconds" «
         // "long", "short", "narrow", "numeric" » "numeric"
-        if !Maybe::<DurationUnitOptions>::to(
+        if !Maybe::to(
             &get_duration_unit_options(
                 isolate,
                 Unit::Nanoseconds,
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::nanoseconds_string::<
-                    Isolate,
-                >(
-                    factory as *mut FactoryBase<Factory>
+                DirectHandle::from_handle_internalized_string(FactoryBase::nanoseconds_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::nanoseconds_display_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
+                DirectHandle::from_handle_internalized_string(FactoryBase::nanoseconds_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
                 options,
                 style,
                 span::<string_view, *const string_view>::from_array::<4>(LONG_SHORT_NARROW_NUMERIC_STRINGS.p()),
-                span::<FieldStyle, *const FieldStyle>::from_r_field_style(*LONG_SHORT_NARROW_NUMERIC_ENUMS.p()),
+                span::<FieldStyle, *const FieldStyle>::from_value_field_style(*LONG_SHORT_NARROW_NUMERIC_ENUMS.p()),
                 FieldStyle::Numeric,
                 microseconds_option.style,
             ),
             &raw mut nanoseconds_option,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // 18. Set durationFormat.[[FractionalDigits]] to ? GetNumberOption(options,
         // "fractionalDigits", 0, 9, undefined).
         let mut fractional_digits: i32 = 0;
-        if !Maybe::<i32>::to(
+        if !Maybe::<i32>::to_i32(
             &get_number_option(
                 isolate,
                 options,
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::fractional_digits_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
+                DirectHandle::from_handle_internalized_string(FactoryBase::fractional_digits_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
                 0,
                 9,
                 Self::UNDEFINED_FRACTIONAL_DIGITS as i32,
             ),
             &raw mut fractional_digits,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         rt::local!(fmt, LocalizedNumberFormatter);
@@ -1567,22 +1580,18 @@ impl JSDurationFormat {
                 adopt_symbols(
                     t.p(),
                     fmt as *const NumberFormatterSettings<LocalizedNumberFormatter>,
-                    create_instance_by_name(string::c_str(numbering_system), &raw mut status),
+                    create_instance_by_name(string::c_str_i8(numbering_system), &raw mut status),
                 );
                 assign_move_localized_number_formatter(fmt, t.live());
             }
+            rt::dcheck!(u_success(status) != 0);
         }
-        let managed_number_formatter = Managed::<LocalizedNumberFormatter>::from(
-            isolate,
-            0,
-            make_shared::<*mut LocalizedNumberFormatter, LocalizedNumberFormatter, *mut LocalizedNumberFormatter>(fmt),
-            AllocationType::Young,
-        );
+        let managed_number_formatter =
+            Managed::<LocalizedNumberFormatter>::from(isolate, 0, make_shared_with_arg(fmt), AllocationType::Young);
         // 19. Return durationFormat.
-        let duration_format =
-            DirectHandle::<Self>::from_handle(cast::<Handle<JSObject>, Handle<Self>, Self, JSObject>(
-                Factory::new_fast_or_slow_js_object_from_map(factory, map),
-            ));
+        let duration_format = DirectHandle::from_handle(cast::<Self, JSObject, _, Handle<Self>>(
+            Factory::new_fast_or_slow_js_object_from_map(factory, map),
+        ));
         Self::set_style_flags(duration_format.arrow().arrow().arrow(), StyleFlags::new(0));
         Self::set_display_flags(duration_format.arrow().arrow().arrow(), DisplayFlags::new(0));
         Self::set_style(duration_format.arrow().arrow().arrow(), style);
@@ -1627,16 +1636,16 @@ rt::forward!(JSDurationFormat as Make: make(isolate: *mut Isolate, map: DirectHa
 pub unsafe fn style_to_string(isolate: *mut Isolate, style: JSDurationFormatStyle) -> DirectHandle<String> {
     match style {
         JSDurationFormatStyle::Long => DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::long_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            FactoryBase::long_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         ),
         JSDurationFormatStyle::Short => DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::short_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            FactoryBase::short_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         ),
         JSDurationFormatStyle::Narrow => DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::narrow_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            FactoryBase::narrow_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         ),
         JSDurationFormatStyle::Digital => DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::digital_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            FactoryBase::digital_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         ),
     }
 }
@@ -1644,19 +1653,23 @@ pub unsafe fn style_to_string(isolate: *mut Isolate, style: JSDurationFormatStyl
 pub unsafe fn style_to_string_field_style(isolate: *mut Isolate, style: FieldStyle) -> DirectHandle<String> {
     match style {
         FieldStyle::Long => DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::long_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            FactoryBase::long_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         ),
-        FieldStyle::Short => DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::short_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        ),
-        FieldStyle::Narrow => DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::narrow_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        ),
+        FieldStyle::Short => {
+            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::short_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            ))
+        }
+        FieldStyle::Narrow => {
+            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::narrow_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            ))
+        }
         FieldStyle::Numeric => DirectHandle::<String>::from_handle_internalized_string(
             FactoryBase::<Factory>::numeric_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         ),
         FieldStyle::_2Digit => DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::two_digit_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            FactoryBase::two_digit_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         ),
         FieldStyle::Fractional => {
             // Step 3 in Intl.DurationFormat.prototype.resolvedOptions ( )
@@ -1673,22 +1686,20 @@ pub unsafe fn style_to_string_field_style(isolate: *mut Isolate, style: FieldSty
 pub unsafe fn display_to_string(isolate: *mut Isolate, display: JSDurationFormatDisplay) -> DirectHandle<String> {
     match display {
         JSDurationFormatDisplay::Auto => DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::auto_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            FactoryBase::auto_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         ),
-        JSDurationFormatDisplay::Always => {
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::always_string::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            ))
-        }
+        JSDurationFormatDisplay::Always => DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::always_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
     }
 }
 
 impl JSDurationFormat {
     pub unsafe fn resolved_options(isolate: *mut Isolate, format: DirectHandle<Self>) -> DirectHandle<JSObject> {
         let factory = Isolate::factory(isolate);
-        let options = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+        let options = DirectHandle::from_handle(Factory::new_js_object(
             factory,
-            DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+            DirectHandle::from_handle(Isolate::object_function(isolate)),
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
@@ -1700,7 +1711,7 @@ impl JSDurationFormat {
                 Intl::to_language_tag(
                     t_2.p(),
                     ManagedPtr::<Locale>::deref({
-                        *t.p() = Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(
+                        *t.p() = Managed::ptr::<{ ICU_LOCALE_TAG }>(
                             Self::icu_locale(format.arrow().arrow().arrow()).arrow(),
                         );
                         t.live()
@@ -1708,9 +1719,9 @@ impl JSDurationFormat {
                 );
                 t_2.live()
             });
-            DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
                 factory as *mut FactoryBase<Factory>,
-                string::c_str(t_3.live()),
+                string::c_str_i8(t_3.live()),
                 AllocationType::Young,
             ))
         };
@@ -1718,17 +1729,16 @@ impl JSDurationFormat {
         rt::object!(
             UnicodeString,
             skeleton = to_skeleton(
-                ManagedPtr::<LocalizedNumberFormatter>::arrow(
-                    &mut rt::scoped(
-                        Managed::<LocalizedNumberFormatter>::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
-                            Self::icu_number_formatter(format.arrow().arrow().arrow()).arrow()
-                        )
-                    )
+                ManagedPtr::arrow(
+                    &mut rt::scoped(Managed::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
+                        Self::icu_number_formatter(format.arrow().arrow().arrow()).arrow()
+                    ))
                     .0
                 ) as *const NumberFormatterSettings<LocalizedNumberFormatter>,
                 &raw mut status
             )
         );
+        rt::dcheck!(u_success(status) != 0);
         let mut numbering_system = DirectHandle::<String>::new();
         rt::check!(!{
             rt::temp!(t, UnicodeString);
@@ -1739,433 +1749,436 @@ impl JSDurationFormat {
         // #table-durationformat-resolvedoptions-properties
         // Table 4: Resolved Options of DurationFormat Instances
         // [[Locale]] "locale"
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::locale_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::locale_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
                 DirectHandle::<Object>::from_direct_handle(locale),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
         // [[NumberingSystem]] "numberingSystem"
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::numbering_system_string(
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::numbering_system_string(
                     factory as *mut FactoryBase<Factory>,
                 )),
                 DirectHandle::<Object>::from_direct_handle(numbering_system),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
         // [[Style]] "style"
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::style_string::<Isolate>(
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::style_string::<Isolate>(
                     factory as *mut FactoryBase<Factory>,
                 )),
                 DirectHandle::<Object>::from_direct_handle(style_to_string(
                     isolate,
                     Self::style(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::years_string::<Isolate>(
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::years_string::<Isolate>(
                     factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<Object>::from_direct_handle(style_to_string_field_style(
+                DirectHandle::from_direct_handle(style_to_string_field_style(
                     isolate,
                     Self::years_style(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::years_display_string::<
-                    Isolate,
-                >(
-                    factory as *mut FactoryBase<Factory>
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::years_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<Object>::from_direct_handle(display_to_string(
+                DirectHandle::from_direct_handle(display_to_string(
                     isolate,
                     Self::years_display(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::months_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
-                DirectHandle::<Object>::from_direct_handle(style_to_string_field_style(
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::months_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
+                DirectHandle::from_direct_handle(style_to_string_field_style(
                     isolate,
                     Self::months_style(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::months_display_string::<
-                    Isolate,
-                >(
-                    factory as *mut FactoryBase<Factory>
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::months_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<Object>::from_direct_handle(display_to_string(
+                DirectHandle::from_direct_handle(display_to_string(
                     isolate,
                     Self::months_display(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::weeks_string::<Isolate>(
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::weeks_string::<Isolate>(
                     factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<Object>::from_direct_handle(style_to_string_field_style(
+                DirectHandle::from_direct_handle(style_to_string_field_style(
                     isolate,
                     Self::weeks_style(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::weeks_display_string::<
-                    Isolate,
-                >(
-                    factory as *mut FactoryBase<Factory>
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::weeks_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<Object>::from_direct_handle(display_to_string(
+                DirectHandle::from_direct_handle(display_to_string(
                     isolate,
                     Self::weeks_display(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::days_string::<Isolate>(
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::days_string::<Isolate>(
                     factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<Object>::from_direct_handle(style_to_string_field_style(
+                DirectHandle::from_direct_handle(style_to_string_field_style(
                     isolate,
                     Self::days_style(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::days_display_string::<
-                    Isolate,
-                >(
-                    factory as *mut FactoryBase<Factory>
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::days_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<Object>::from_direct_handle(display_to_string(
+                DirectHandle::from_direct_handle(display_to_string(
                     isolate,
                     Self::days_display(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::hours_string::<Isolate>(
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::hours_string::<Isolate>(
                     factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<Object>::from_direct_handle(style_to_string_field_style(
+                DirectHandle::from_direct_handle(style_to_string_field_style(
                     isolate,
                     Self::hours_style(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::hours_display_string::<
-                    Isolate,
-                >(
-                    factory as *mut FactoryBase<Factory>
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::hours_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<Object>::from_direct_handle(display_to_string(
+                DirectHandle::from_direct_handle(display_to_string(
                     isolate,
                     Self::hours_display(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::minutes_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
-                DirectHandle::<Object>::from_direct_handle(style_to_string_field_style(
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::minutes_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
+                DirectHandle::from_direct_handle(style_to_string_field_style(
                     isolate,
                     Self::minutes_style(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::minutes_display_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
-                DirectHandle::<Object>::from_direct_handle(display_to_string(
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::minutes_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
+                DirectHandle::from_direct_handle(display_to_string(
                     isolate,
                     Self::minutes_display(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::seconds_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
-                DirectHandle::<Object>::from_direct_handle(style_to_string_field_style(
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::seconds_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
+                DirectHandle::from_direct_handle(style_to_string_field_style(
                     isolate,
                     Self::seconds_style(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::seconds_display_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
-                DirectHandle::<Object>::from_direct_handle(display_to_string(
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::seconds_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
+                DirectHandle::from_direct_handle(display_to_string(
                     isolate,
                     Self::seconds_display(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::milliseconds_string::<
-                    Isolate,
-                >(
-                    factory as *mut FactoryBase<Factory>
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::milliseconds_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<Object>::from_direct_handle(style_to_string_field_style(
+                DirectHandle::from_direct_handle(style_to_string_field_style(
                     isolate,
                     Self::milliseconds_style(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::milliseconds_display_string::<Isolate>(
-                        factory as *mut FactoryBase<Factory>,
-                    ),
-                ),
-                DirectHandle::<Object>::from_direct_handle(display_to_string(
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::milliseconds_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
+                DirectHandle::from_direct_handle(display_to_string(
                     isolate,
                     Self::milliseconds_display(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::microseconds_string::<
-                    Isolate,
-                >(
-                    factory as *mut FactoryBase<Factory>
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::microseconds_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<Object>::from_direct_handle(style_to_string_field_style(
+                DirectHandle::from_direct_handle(style_to_string_field_style(
                     isolate,
                     Self::microseconds_style(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::microseconds_display_string::<Isolate>(
-                        factory as *mut FactoryBase<Factory>,
-                    ),
-                ),
-                DirectHandle::<Object>::from_direct_handle(display_to_string(
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::microseconds_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
+                DirectHandle::from_direct_handle(display_to_string(
                     isolate,
                     Self::microseconds_display(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::nanoseconds_string::<
-                    Isolate,
-                >(
-                    factory as *mut FactoryBase<Factory>
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::nanoseconds_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
                 )),
-                DirectHandle::<Object>::from_direct_handle(style_to_string_field_style(
+                DirectHandle::from_direct_handle(style_to_string_field_style(
                     isolate,
                     Self::nanoseconds_style(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
-        if !Maybe::<bool>::to(
+        if !Maybe::to(
             &JSReceiver::create_data_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                DirectHandle::<Name>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::nanoseconds_display_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                ),
-                DirectHandle::<Object>::from_direct_handle(display_to_string(
+                DirectHandle::from_direct_handle_js_object(options),
+                DirectHandle::from_handle_internalized_string(FactoryBase::nanoseconds_display_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
+                DirectHandle::from_direct_handle(display_to_string(
                     isolate,
                     Self::nanoseconds_display(format.arrow().arrow().arrow()),
                 )),
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             ),
             &raw mut created,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return DirectHandle::new();
         }
         rt::check!(created, v8_fatal, c"created");
@@ -2176,23 +2189,22 @@ impl JSDurationFormat {
         // i. If v is not undefined, set v to 𝔽(v).
         if Self::UNDEFINED_FRACTIONAL_DIGITS != fractional_digits as u32 {
             let fractional_digits_obj =
-                direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(fractional_digits), isolate);
+                direct_handle_tagged::<Smi, TaggedSmi>(Smi::from_int(fractional_digits), isolate);
             // f. If v is not undefined, then
             // i. Perform ! CreateDataPropertyOrThrow(options, p, v).
-            if !Maybe::<bool>::to(
+            if !Maybe::to(
                 &JSReceiver::create_data_property(
                     isolate,
-                    DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-                    DirectHandle::<Name>::from_handle_internalized_string(
-                        FactoryBase::<Factory>::fractional_digits_string::<Isolate>(
-                            factory as *mut FactoryBase<Factory>,
-                        ),
-                    ),
+                    DirectHandle::from_direct_handle_js_object(options),
+                    DirectHandle::from_handle_internalized_string(FactoryBase::fractional_digits_string::<Isolate>(
+                        factory as *mut FactoryBase<Factory>,
+                    )),
                     DirectHandle::<Object>::from_direct_handle_smi(fractional_digits_obj),
-                    just::<ShouldThrow>(ShouldThrow::DontThrow),
+                    just(ShouldThrow::DontThrow),
                 ),
                 &raw mut created,
             ) {
+                rt::dcheck!(Isolate::has_exception(isolate));
                 return DirectHandle::new();
             }
             rt::check!(created, v8_fatal, c"created");
@@ -2233,8 +2245,8 @@ impl Part {
     }
 }
 
-rt::forward!(Part as ConstructMove<*mut Part, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(Part as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Part as Ctor<*mut Part, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(Part as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -2289,6 +2301,7 @@ pub unsafe fn output(
     }
     let mut status = U_ZERO_ERROR;
     rt::object!(FormattedNumber, formatted = format_double(nf_opts, value, &raw mut status));
+    rt::dcheck!(u_success(status) != 0);
     formatted_to_parts(type_, formatted, add_to_last, display_negative_sign, separator, parts, strings)
 }
 
@@ -2305,20 +2318,15 @@ pub unsafe fn formatted_to_parts(
     rt::local!(unit_string, UnicodeString);
     ((**(formatted as *const *const FormattedNumberVtable)).to_string)(unit_string, formatted, &raw mut status);
     let _unit_string = rt::guard(unit_string);
+    rt::dcheck!(u_success(status) != 0);
     let mut p = rt::room!(Part);
     p.part_type = PartType::Formatted;
-    p.type_ = string::with_s(type_, rt::zeroed!(allocator<i8>));
+    p.type_ = string::with_value(type_, rt::zeroed!(allocator<i8>));
     construct_move_formatted_number(&raw mut p.formatted, formatted);
     let _p = rt::guard(&raw mut p);
-    if add_to_last && !vector::<UnicodeString, allocator<UnicodeString>>::empty(strings) {
-        UnicodeString::append(
-            vector::<UnicodeString, allocator<UnicodeString>>::back_mut(strings),
-            separator_to_char(separator),
-        );
-        UnicodeString::add_assign_unicode_string(
-            vector::<UnicodeString, allocator<UnicodeString>>::back_mut(strings),
-            unit_string,
-        );
+    if add_to_last && !vector::empty(strings) {
+        UnicodeString::append(vector::back_mut(strings), separator_to_char(separator));
+        UnicodeString::add_assign_unicode_string(vector::back_mut(strings), unit_string);
         if !parts.is_null() {
             rt::scoped!(FormattedNumber, dummy = FormattedNumber::new());
             let mut s = rt::room!(Part);
@@ -2326,16 +2334,16 @@ pub unsafe fn formatted_to_parts(
             s.type_ = string::new();
             construct_move_formatted_number(&raw mut s.formatted, &raw mut dummy);
             let _s = rt::guard(&raw mut s);
-            vector::<Part, allocator<Part>>::push_back_move_2(VectorPart::back_mut(parts), &raw mut s);
-            vector::<Part, allocator<Part>>::push_back_move_2(VectorPart::back_mut(parts), &raw mut p);
+            vector::push_back_move_2(VectorPart::back_mut(parts), &raw mut s);
+            vector::push_back_move_2(VectorPart::back_mut(parts), &raw mut p);
         }
         return display_negative_sign;
     }
     vector::<UnicodeString, allocator<UnicodeString>>::push_back_copy_unicode_string(strings, unit_string);
     if !parts.is_null() {
         rt::scoped!(vector<Part, allocator<Part>>, v = vector::<Part, allocator<Part>>::new());
-        vector::<Part, allocator<Part>>::push_back_move_2(&raw mut v, &raw mut p);
-        VectorPart::push_back(parts, &raw mut v);
+        vector::push_back_move_2(&raw mut v, &raw mut p);
+        VectorPart::push_back_move(parts, &raw mut v);
     }
     display_negative_sign
 }
@@ -2512,7 +2520,7 @@ pub unsafe fn output_fractional(
         });
         assign_move_localized_number_formatter(nf_opts, t_2.live());
     }
-    let factor = rt::f80_to_i64(pow_x_rtf80(rt::f80_from_bits(0xa000000000000000, 0x4002), power_of_ten)) as isize;
+    let factor = rt::f80_to_i64(pow_value_rtf80(rt::f80_from_bits(0xa000000000000000, 0x4002), power_of_ten)) as isize;
     let bound: isize = rt::div(isize::MAX, factor).wrapping_sub(1);
     let mut status = U_ZERO_ERROR;
     // Use faster ICU API formatInt if the value fit the precision int64_t,
@@ -2541,7 +2549,7 @@ pub unsafe fn output_fractional(
             formatted = format_decimal(
                 nf_opts,
                 {
-                    rt::local!(StringPiece, v = construct_from_str(string::c_str(digits)));
+                    rt::local!(StringPiece, v = construct_from_str(string::c_str_i8(digits)));
                     *v
                 },
                 &raw mut status
@@ -3071,21 +3079,22 @@ pub unsafe fn partition_duration_format_pattern_js_array(
     let mut status = U_ZERO_ERROR;
     rt::object!(
         Locale,
-        icu_locale = construct_copy(ManagedPtr::<Locale>::deref(
-            &mut rt::scoped(Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(
+        icu_locale = construct_copy(ManagedPtr::deref(
+            &mut rt::scoped(Managed::ptr::<{ ICU_LOCALE_TAG }>(
                 JSDurationFormat::icu_locale(df.arrow().arrow().arrow()).arrow()
             ))
             .0
         ))
     );
-    rt::scoped!(unique_ptr<ListFormatter, default_delete<ListFormatter>>, formatter = unique_ptr::<ListFormatter, default_delete<ListFormatter>>::with_p(create_instance_u_list_formatter_type(icu_locale, type_, list_style, &raw mut status)));
+    rt::scoped!(unique_ptr<ListFormatter, default_delete<ListFormatter>>, formatter = unique_ptr::<ListFormatter, default_delete<ListFormatter>>::with_ptr(create_instance_u_list_formatter_type(icu_locale, type_, list_style, &raw mut status)));
+    // DCHECK(U_SUCCESS(status));
     rt::scoped!(VectorPart, list = VectorPart::new());
     let parts = &raw mut list;
     rt::scoped!(vector<UnicodeString, allocator<UnicodeString>>, string_list = vector::<UnicodeString, allocator<UnicodeString>>::new());
     duration_record_to_list_of_formatted_number(
         df,
-        ManagedPtr::<LocalizedNumberFormatter>::deref(
-            &mut rt::scoped(Managed::<LocalizedNumberFormatter>::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
+        ManagedPtr::deref(
+            &mut rt::scoped(Managed::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
                 JSDurationFormat::icu_number_formatter(df.arrow().arrow().arrow()).arrow(),
             ))
             .0,
@@ -3098,11 +3107,12 @@ pub unsafe fn partition_duration_format_pattern_js_array(
         FormattedList,
         formatted = format_strings_to_value(
             formatter.arrow(),
-            vector::<UnicodeString, allocator<UnicodeString>>::data_mut(&raw mut string_list),
-            vector::<UnicodeString, allocator<UnicodeString>>::size(&raw const string_list) as i32,
+            vector::data_mut(&raw mut string_list),
+            vector::size(&raw const string_list) as i32,
             &raw mut status
         )
     );
+    // DCHECK(U_SUCCESS(status));
     formatted_list_to_js_array(
         isolate,
         formatted as *const FormattedValue,
@@ -3130,21 +3140,22 @@ pub unsafe fn partition_duration_format_pattern_string(
     let mut status = U_ZERO_ERROR;
     rt::object!(
         Locale,
-        icu_locale = construct_copy(ManagedPtr::<Locale>::deref(
-            &mut rt::scoped(Managed::<Locale>::ptr::<{ ICU_LOCALE_TAG }>(
+        icu_locale = construct_copy(ManagedPtr::deref(
+            &mut rt::scoped(Managed::ptr::<{ ICU_LOCALE_TAG }>(
                 JSDurationFormat::icu_locale(df.arrow().arrow().arrow()).arrow()
             ))
             .0
         ))
     );
-    rt::scoped!(unique_ptr<ListFormatter, default_delete<ListFormatter>>, formatter = unique_ptr::<ListFormatter, default_delete<ListFormatter>>::with_p(create_instance_u_list_formatter_type(icu_locale, type_, list_style, &raw mut status)));
+    rt::scoped!(unique_ptr<ListFormatter, default_delete<ListFormatter>>, formatter = unique_ptr::<ListFormatter, default_delete<ListFormatter>>::with_ptr(create_instance_u_list_formatter_type(icu_locale, type_, list_style, &raw mut status)));
+    // DCHECK(U_SUCCESS(status));
     rt::scoped!(VectorPart, list = VectorPart::new());
-    let parts: *mut VectorPart = std::ptr::null_mut::<VectorPart>();
+    let parts: *mut VectorPart = ptr::null_mut();
     rt::scoped!(vector<UnicodeString, allocator<UnicodeString>>, string_list = vector::<UnicodeString, allocator<UnicodeString>>::new());
     duration_record_to_list_of_formatted_number(
         df,
-        ManagedPtr::<LocalizedNumberFormatter>::deref(
-            &mut rt::scoped(Managed::<LocalizedNumberFormatter>::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
+        ManagedPtr::deref(
+            &mut rt::scoped(Managed::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
                 JSDurationFormat::icu_number_formatter(df.arrow().arrow().arrow()).arrow(),
             ))
             .0,
@@ -3157,11 +3168,12 @@ pub unsafe fn partition_duration_format_pattern_string(
         FormattedList,
         formatted = format_strings_to_value(
             formatter.arrow(),
-            vector::<UnicodeString, allocator<UnicodeString>>::data_mut(&raw mut string_list),
-            vector::<UnicodeString, allocator<UnicodeString>>::size(&raw const string_list) as i32,
+            vector::data_mut(&raw mut string_list),
+            vector::size(&raw const string_list) as i32,
             &raw mut status
         )
     );
+    // DCHECK(U_SUCCESS(status));
     formatted_to_string(
         isolate,
         formatted as *const FormattedValue,
@@ -3195,10 +3207,8 @@ where
     // 2. Perform ? RequireInternalSlot(df, [[InitializedDurationFormat]]).
     let mut record = rt::room!(DurationRecord);
     // 3. Let duration be ?ToTemporalDuration(durationLike).
-    if !Maybe::<DurationRecord>::to_ptr(
-        &to_temporal_duration_as_record(isolate, duration, method_name),
-        &raw mut record,
-    ) {
+    if !Maybe::to_ptr(&to_temporal_duration_as_record(isolate, duration, method_name), &raw mut record) {
+        // DCHECK((isolate)->has_exception());
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     // 5. Let parts be ! PartitionDurationFormatPattern(df, record).
@@ -3210,6 +3220,7 @@ where
     )
 }
 
+// DCHECK_NULL(parts);
 pub unsafe fn formatted_to_string(
     isolate: *mut Isolate,
     formatted: *const FormattedValue,
@@ -3225,8 +3236,9 @@ pub unsafe fn formatted_list_to_js_array(
     parts: *const VectorPart,
     separator: JSDurationFormatSeparator,
 ) -> MaybeDirectHandle<JSArray> {
+    rt::dcheck!(!parts.is_null());
     let factory = Isolate::factory(isolate);
-    let array = DirectHandle::<JSArray>::from_handle(Factory::new_js_array(
+    let array = DirectHandle::from_handle(Factory::new_js_array(
         factory,
         0,
         ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
@@ -3246,35 +3258,29 @@ pub unsafe fn formatted_list_to_js_array(
         if ConstrainedFieldPosition::get_field(cfpos) == ULISTFMT_ELEMENT_FIELD as i32 {
             let range = VectorPart::at(parts, part_index as usize);
             part_index = part_index.wrapping_add(1);
-            for it in rt::each(
-                vector::<Part, allocator<Part>>::begin(range).__i,
-                vector::<Part, allocator<Part>>::end(range).__i,
-            ) {
+            for it in rt::each(vector::begin(range).__i, vector::end(range).__i) {
                 match (*it).part_type {
                     PartType::Separator => {
                         rt::object!(UnicodeString, sep = construct_from_u16(separator_to_char(separator)));
                         let mut separator_string = DirectHandle::<String>::new();
-                        if !Intl::to_string(isolate, sep).to_direct_handle(&raw mut separator_string) {
-                            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-                        }
+                        assign_return_on_exception_3!(&raw mut separator_string, Intl::to_string(isolate, sep));
                         Intl::add_element(
                             isolate,
                             array,
                             index as u32,
-                            DirectHandle::<String>::from_handle_internalized_string(
-                                FactoryBase::<Factory>::literal_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-                            ),
+                            DirectHandle::from_handle_internalized_string(FactoryBase::literal_string::<Isolate>(
+                                factory as *mut FactoryBase<Factory>,
+                            )),
                             separator_string,
                         );
                         index = index.wrapping_add(1);
                     }
                     PartType::Formatted => {
-                        let type_string =
-                            DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
-                                factory as *mut FactoryBase<Factory>,
-                                string::c_str(&raw const (*it).type_),
-                                AllocationType::Young,
-                            ));
+                        let type_string = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
+                            factory as *mut FactoryBase<Factory>,
+                            string::c_str_i8(&raw const (*it).type_),
+                            AllocationType::Young,
+                        ));
                         let index_after_add = Intl::add_number_elements(
                             isolate,
                             &raw const (*it).formatted.base,
@@ -3283,30 +3289,27 @@ pub unsafe fn formatted_list_to_js_array(
                             type_string,
                         );
                         maybe_return!(index_after_add, MaybeDirectHandle::<JSArray>::new());
-                        index = Maybe::<i32>::from_just(&raw const index_after_add);
+                        index = Maybe::from_just(&raw const index_after_add);
                     }
                 }
             }
         } else {
             let mut substring = DirectHandle::<String>::new();
-            if !Intl::to_string_with_begin(
-                isolate,
-                string,
-                ConstrainedFieldPosition::get_start(cfpos),
-                ConstrainedFieldPosition::get_limit(cfpos),
-            )
-            .to(&raw mut substring)
-            {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            assign_return_on_exception!(
+                &raw mut substring,
+                Intl::to_string_with_begin(
+                    isolate,
+                    string,
+                    ConstrainedFieldPosition::get_start(cfpos),
+                    ConstrainedFieldPosition::get_limit(cfpos)
+                )
+            );
             Intl::add_element(
                 isolate,
                 array,
                 index as u32,
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::literal_string::<
-                    Isolate,
-                >(
-                    factory as *mut FactoryBase<Factory>
+                DirectHandle::from_handle_internalized_string(FactoryBase::literal_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
                 )),
                 substring,
             );
@@ -3314,9 +3317,9 @@ pub unsafe fn formatted_list_to_js_array(
         }
     }
     if u_failure(status) != 0 {
-        throw_new_error_2!(isolate);
+        throw_new_error!(isolate, new_type_error(MessageTemplate::IcuError));
     }
-    JSObject::validate_elements(isolate, <Tagged<JSObject>>::from_tagged::<JSArray>(array.deref()));
+    JSObject::validate_elements(isolate, Tagged::from_tagged(array.deref()));
     MaybeDirectHandle::from_direct_handle(array)
 }
 
@@ -3327,7 +3330,7 @@ impl JSDurationFormat {
         duration: DirectHandle<Object>,
     ) -> MaybeDirectHandle<String> {
         let method_name: *const i8 = c"Intl.DurationFormat.prototype.format".as_ptr();
-        format_common::<String>(isolate, df, duration, method_name)
+        format_common(isolate, df, duration, method_name)
     }
 
     pub unsafe fn format_to_parts(
@@ -3336,7 +3339,7 @@ impl JSDurationFormat {
         duration: DirectHandle<Object>,
     ) -> MaybeDirectHandle<JSArray> {
         let method_name: *const i8 = c"Intl.DurationFormat.prototype.formatToParts".as_ptr();
-        format_common::<JSArray>(isolate, df, duration, method_name)
+        format_common(isolate, df, duration, method_name)
     }
 
     pub unsafe fn get_available_locales() -> *const SetStringString { JSNumberFormat::get_available_locales() }
@@ -3350,27 +3353,22 @@ impl JSDurationFormat {
         let method_name: *const i8 = c"Temporal.Duration.prototype.toLocaleString".as_ptr();
         // 3. Let formatter be ? Construct(%Intl.DurationFormat%, « locales,
         // options »).
-        let constructor = DirectHandle::<JSFunction>::with_object(
+        let constructor = DirectHandle::with_object(
             Context::intl_duration_format_function(
                 Context::native_context(Isolate::context(isolate).arrow()).arrow() as *const Context
             ),
             isolate,
         );
-        let map = DirectHandle::<Map>::from_handle(
+        let map = DirectHandle::from_handle(
             JSFunction::get_derived_map(
                 isolate,
                 constructor,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_function(constructor),
+                DirectHandle::from_direct_handle_js_function(constructor),
             )
             .to_handle_checked(),
         );
         let mut df = DirectHandle::<Self>::new();
-        assign_return_on_exception_4!(&raw mut df, Self::make(isolate, map, locales, options, method_name));
-        format_common::<String>(
-            isolate,
-            df,
-            DirectHandle::<Object>::from_direct_handle_js_receiver(duration),
-            method_name,
-        )
+        assign_return_on_exception!(&raw mut df, Self::make(isolate, map, locales, options, method_name));
+        format_common(isolate, df, DirectHandle::from_direct_handle_js_receiver(duration), method_name)
     }
 }

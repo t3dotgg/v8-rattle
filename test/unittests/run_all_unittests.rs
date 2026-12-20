@@ -4,6 +4,7 @@
 //
 // From test/unittests/run-all-unittests.cc
 
+use std::ptr;
 use crate::imports::{
     __errno_location, _exit_2, close, dup2, fcntl_2, fflush, fork, getpgrp, getpid, kill, open64, parse_command_line,
     pipe, stderr, stdout, strcmp, waitpid, write,
@@ -11,14 +12,13 @@ use crate::imports::{
 use crate::include::v8_platform;
 use crate::include::v8_initialization::V8;
 use crate::lib::memory::allocator;
-use crate::lib::string::{add, add_str, add_str_string, string};
+use crate::lib::string::{add_str, add_string, add_string_string, string};
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::poll2::poll;
-use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
 use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
-use crate::src::base::logging::{check, check_eq, check_ge, check_ne};
+use crate::src::base::logging::{check, check_eq, check_ge, check_ne_2};
 use crate::src::base::page_allocator::PageAllocator;
 use crate::src::heap::cppgc_internal::platform::{initialize_process, shutdown_process};
 use crate::third_party::fuzztest::src::fuzztest::init_fuzztest::init_fuzz_test;
@@ -73,7 +73,7 @@ pub struct CppGCEnvironmentVtable {
 
 pub static CPP_GC_ENVIRONMENT_VTABLE: rt::Const<(rt::VTable<CppGCEnvironmentVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CppGCEnvironmentVtable {
         destroy: CppGCEnvironment::destroy,
         delete: |p0| unsafe {
@@ -103,7 +103,7 @@ pub unsafe fn extract_fork_server_flag(argc: *mut i32, argv: *mut *mut i8) -> bo
         }
         read_idx += 1;
     }
-    *argv.offset(write_idx as isize) = std::ptr::null_mut::<i8>();
+    *argv.offset(write_idx as isize) = ptr::null_mut();
     *argc = write_idx;
     found
 }
@@ -203,8 +203,8 @@ pub unsafe fn run_fork_server() -> i32 {
     check_ge!(ctrl_out_fd, 0, c"ctrl_out_fd >= 0");
     let devnull = open64(c"/dev/null".as_ptr(), 2);
     check_ge!(devnull, 0, c"devnull >= 0");
-    check_ne!(dup2(devnull, 0), -1, c"dup2(devnull, 0) != -1");
-    check_ne!(dup2(devnull, 1), -1, c"dup2(devnull, 1) != -1");
+    check_ne_2!(dup2(devnull, 0), -1, c"dup2(devnull, 0) != -1");
+    check_ne_2!(dup2(devnull, 1), -1, c"dup2(devnull, 1) != -1");
     close(devnull);
     rt::scoped!(string, test_filter = string::new());
     while read_line(ctrl_in_fd, &raw mut test_filter) {
@@ -222,14 +222,14 @@ pub unsafe fn run_fork_server() -> i32 {
             close(ctrl_out_fd);
             close(out_pipe[0]);
             close(err_pipe[0]);
-            check_ne!(dup2(out_pipe[1], 1), -1, c"dup2(out_pipe[1], 1) != -1");
-            check_ne!(dup2(err_pipe[1], 2), -1, c"dup2(err_pipe[1], 2) != -1");
+            check_ne_2!(dup2(out_pipe[1], 1), -1, c"dup2(out_pipe[1], 1) != -1");
+            check_ne_2!(dup2(err_pipe[1], 2), -1, c"dup2(err_pipe[1], 2) != -1");
             close(out_pipe[1]);
             close(err_pipe[1]);
             string::assign_str_str_2(FLAGS_GTEST_FILTER.p(), &raw const test_filter);
             let ret_ = run_all_tests();
             // Flush all open FILE* streams before LSan, which calls _exit() on leaks.
-            fflush(std::ptr::null_mut::<IOFILE>());
+            fflush(ptr::null_mut());
             // Skip static destructors in the disposable child process.
             _exit_2(ret_);
         }
@@ -249,7 +249,7 @@ pub unsafe fn run_fork_server() -> i32 {
                 kill(0, 9);
             } else {
                 kill(pid, 9);
-                while waitpid(pid, std::ptr::null_mut::<i32>(), 0) < 0 && *__errno_location() == 4 {}
+                while waitpid(pid, ptr::null_mut(), 0) < 0 && *__errno_location() == 4 {}
             }
             break;
         }
@@ -279,16 +279,16 @@ pub unsafe fn run_fork_server() -> i32 {
             rt::temp!(t_2, string);
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
-            add(
+            add_string_string(
                 t_8.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add(
+                            add_string_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
                                             add_str(t_5.p(), c"RES ".as_ptr(), {
@@ -317,20 +317,20 @@ pub unsafe fn run_fork_server() -> i32 {
                     t_7.live()
                 },
             );
-            add_str_string(&raw mut header, t_8.live(), c"\n".as_ptr());
+            add_string(&raw mut header, t_8.live(), c"\n".as_ptr());
         }
         let _header = rt::guard(&raw mut header);
         if !write_all(
             ctrl_out_fd,
-            string::data_mut(&raw mut header) as *const rt::c_void,
+            string::data_mut_i8(&raw mut header) as *const rt::c_void,
             string::size(&raw const header),
         ) || !write_all(
             ctrl_out_fd,
-            string::data_mut(&raw mut stdout_data) as *const rt::c_void,
+            string::data_mut_i8(&raw mut stdout_data) as *const rt::c_void,
             string::size(&raw const stdout_data),
         ) || !write_all(
             ctrl_out_fd,
-            string::data_mut(&raw mut stderr_data) as *const rt::c_void,
+            string::data_mut_i8(&raw mut stderr_data) as *const rt::c_void,
             string::size(&raw const stderr_data),
         ) {
             break;
@@ -360,7 +360,7 @@ pub unsafe fn main_(mut argc: i32, mut argv: *mut *mut i8) -> i32 {
     V8::set_flags_from_command_line(&raw mut argc, argv, true);
     V8::initialize_external_startup_data(*argv.add(0));
     check!(
-        V8::initialize_icu_default_location(*argv.add(0), std::ptr::null::<i8>()),
+        V8::initialize_icu_default_location(*argv.add(0), ptr::null()),
         c"v8::V8::InitializeICUDefaultLocation(argv[0])"
     );
     {

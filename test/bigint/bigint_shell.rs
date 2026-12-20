@@ -4,10 +4,11 @@
 //
 // From test/bigint/bigint-shell.cc
 
+use std::ptr;
 use crate::imports::{__errno_location, cerr, cout, get_current_time_nanos, strcmp, strncmp, strtol};
 use crate::lib::memory::{UniquePtrArray_2, allocator, unique_ptr};
 use crate::lib::ostream::{ostream, print_str, print_string};
-use crate::lib::string::{add, string};
+use crate::lib::string::{add_string_string, string};
 use crate::src::base::logging::check;
 use crate::src::bigint::bigint::{
     BARRETT_THRESHOLD, BURNIKEL_THRESHOLD, DIGIT_BITS, DefaultPlatform, Digits, FFT_THRESHOLD,
@@ -245,7 +246,7 @@ pub static CONVERSION_CHARS: rt::Const<[i8; 37]> = rt::Const::new(rt::chars(b"01
 pub unsafe fn format_hex(ret: *mut string, mut x: Digits) {
     Digits::normalize(&raw mut x);
     if Digits::len(&raw mut x) == 0 {
-        *ret = string::with_s(c"0".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c"0".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let mut msd = Digits::msd(&raw mut x);
@@ -259,10 +260,10 @@ pub unsafe fn format_hex(ret: *mut string, mut x: Digits) {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
-            add(
+            add_string_string(
                 t_3.p(),
                 {
-                    *t.p() = string::with_s(c"<BigInt with ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"<BigInt with ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 },
                 {
@@ -270,8 +271,8 @@ pub unsafe fn format_hex(ret: *mut string, mut x: Digits) {
                     t_2.live()
                 },
             );
-            add(ret, t_3.live(), {
-                *t_4.p() = string::with_s(c" bits>".as_ptr(), rt::zeroed!(allocator<i8>));
+            add_string_string(ret, t_3.live(), {
+                *t_4.p() = string::with_value(c" bits>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             });
         }
@@ -305,7 +306,7 @@ pub unsafe fn format_hex(ret: *mut string, mut x: Digits) {
         msd = msd >> 4;
     }
     check!(pos == -1, c"pos == -1");
-    *ret = string::with_s_and_n(result.get(), chars, rt::zeroed!(allocator<i8>));
+    *ret = string::with_value_and_n(result.get(), chars, rt::zeroed!(allocator<i8>));
 }
 
 #[repr(C)]
@@ -660,13 +661,13 @@ impl ThresholdRunner {
 
     #[inline]
     pub unsafe fn divide_schoolbook(processor: *mut ProcessorImpl, mut z: RWDigits, mut a: Digits, mut b: Digits) {
-        let mut ignored_remainder = RWDigits::new(std::ptr::null_mut::<usize>(), 0);
+        let mut ignored_remainder = RWDigits::new(ptr::null_mut(), 0);
         ProcessorImpl::divide_schoolbook(processor, &raw mut z, &raw mut ignored_remainder, &raw mut a, &raw mut b);
     }
 
     #[inline]
     pub unsafe fn burnikel(processor: *mut ProcessorImpl, z: RWDigits, a: Digits, b: Digits) {
-        let ignored_remainder = RWDigits::new(std::ptr::null_mut::<usize>(), 0);
+        let ignored_remainder = RWDigits::new(ptr::null_mut(), 0);
         ProcessorImpl::divide_burnikel_ziegler(processor, z, ignored_remainder, a, b);
     }
 
@@ -736,9 +737,7 @@ pub struct Runner {
 
 impl Runner {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<Processor, ProcessorDestroyer>::destroy_7(&raw mut (*this).processor);
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy_7(&raw mut (*this).processor); }
 
     #[inline]
     pub unsafe fn new() -> Self {
@@ -749,15 +748,15 @@ impl Runner {
             runs: 1,
             random_seed: 314159265359,
             rng: rt::zeroed!(RNG),
-            processor: unique_ptr::<Processor, ProcessorDestroyer>::new(),
-            platform: std::ptr::null_mut::<Platform>(),
+            processor: unique_ptr::new(),
+            platform: ptr::null_mut(),
         }
     }
 
     #[inline]
     pub unsafe fn initialize(this: *mut Self) {
         RNG::initialize(&raw mut (*this).rng, (*this).random_seed);
-        unique_ptr::<Processor, ProcessorDestroyer>::reset_ptr_5(
+        unique_ptr::reset_ptr_5(
             &raw mut (*this).processor,
             Processor::make(rt::new_at(
                 rt::operator_new(size_of::<DefaultPlatform>()) as *mut DefaultPlatform,
@@ -780,6 +779,7 @@ impl Runner {
             // Probably just --help, do nothing.
         } else if matches!((*this).op, Operation::Thresholds) {
             Self::run_thresholds(this);
+            // DCHECK(false);  // Unreachable.
         }
         0
     }
@@ -874,14 +874,14 @@ impl Runner {
         print_str(
             print_string(
                 print_str(cerr.p(), c"Expected: ".as_ptr()),
-                &rt::scoped(string::with_s_and_n(expected, expected_length as usize, rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value_and_n(expected, expected_length as usize, rt::zeroed!(allocator<i8>))).0,
             ),
             c"\n".as_ptr(),
         );
         print_str(
             print_string(
                 print_str(cerr.p(), c"Actual:   ".as_ptr()),
-                &rt::scoped(string::with_s_and_n(actual, actual_length as usize, rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value_and_n(actual, actual_length as usize, rt::zeroed!(allocator<i8>))).0,
             ),
             c"\n".as_ptr(),
         );
@@ -903,7 +903,7 @@ impl Runner {
         print_str(
             print_string(
                 print_str(cerr.p(), c"Input:    ".as_ptr()),
-                &rt::scoped(string::with_s_and_n(input, input_length as usize, rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value_and_n(input, input_length as usize, rt::zeroed!(allocator<i8>))).0,
             ),
             c"\n".as_ptr(),
         );
@@ -988,6 +988,7 @@ impl Runner {
                 Self::test_to_string(this, &raw mut count);
                 i += 1;
             }
+            // DCHECK(false);  // Unreachable.
         }
         if (*this).error {
             return 1;
@@ -1496,7 +1497,7 @@ impl Runner {
 
     #[inline]
     pub unsafe fn parse_int_i32(this: *mut Self, s: *mut i8, out: *mut i32) -> bool {
-        let mut end = std::ptr::null_mut::<i8>();
+        let mut end = ptr::null_mut::<i8>();
         if *s.add(0) == 0 {
             return false;
         }
@@ -1511,7 +1512,7 @@ impl Runner {
 
     #[inline]
     pub unsafe fn parse_int_isize(this: *mut Self, s: *mut i8, out: *mut isize) -> bool {
-        let mut end = std::ptr::null_mut::<i8>();
+        let mut end = ptr::null_mut::<i8>();
         if *s.add(0) == 0 {
             return false;
         }
@@ -1606,6 +1607,7 @@ impl Runner {
 
     #[inline]
     pub unsafe fn generate_random_string(this: *mut Self, mut str_: *mut i8, len: i32, radix: i32) {
+        rt::dcheck!(2 <= radix && radix <= 36);
         if len == 0 {
             return;
         }

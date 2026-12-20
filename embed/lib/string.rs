@@ -36,7 +36,6 @@
 // What libv8.so has in another form than lib/string.rs, or alone.
 
 use super::*;
-use crate::lib::functional::EqWithLhs;
 #[cfg(feature = "v8")]
 use crate::include::v8_isolate::Isolate;
 
@@ -69,7 +68,3 @@ pub unsafe fn __constexpr_memmove_fn_const(
     );
     __dest
 }
-
-rt::forward!(*const string as EqWithLhs<string>: eq(__lhs: Self, __rhs: Self) -> bool = eq);
-
-rt::forward!(*const string as EqWithLhs<i8>: eq(__lhs: Self, __rhs: *const i8) -> bool = eq_str);

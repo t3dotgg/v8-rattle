@@ -4,7 +4,8 @@
 //
 // From src/compiler/turboshaft/wasm-turboshaft-compiler.cc, src/compiler/turboshaft/wasm-turboshaft-compiler.h
 
-use crate::lib::memory::{Delete, default_delete, unique_ptr};
+use std::ptr;
+use crate::lib::memory::{Delete, unique_ptr};
 use crate::src::codegen::compiler::{CompilationJobState, OptimizedCompilationJob};
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::compiler::pipeline::Pipeline;
@@ -14,7 +15,7 @@ use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::logging::counters::DelayedCounterUpdates;
 use crate::src::logging::runtime_call_stats::RuntimeCallStats;
 use crate::src::wasm::compilation_environment::CompilationEnv;
-use crate::src::wasm::function_compiler::{AssumptionsJournal, WasmCompilationResult};
+use crate::src::wasm::function_compiler::WasmCompilationResult;
 use crate::src::wasm::wasm_features::WasmDetectedFeatures;
 
 #[repr(C)]
@@ -60,7 +61,7 @@ pub struct TurboshaftCompilationJobVtable {
 pub static TURBOSHAFT_COMPILATION_JOB_VTABLE: rt::Const<(rt::VTable<TurboshaftCompilationJobVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TurboshaftCompilationJobVtable {
             destroy: TurboshaftCompilationJob::destroy,
             delete: |p0| unsafe {
@@ -84,9 +85,10 @@ pub unsafe fn execute_turboshaft_wasm_compilation(
 ) {
     Pipeline::generate_wasm_code(ret, env, data, detected, counter_updates);
     let _result = rt::guard(ret);
-    unique_ptr::<AssumptionsJournal, default_delete<AssumptionsJournal>>::assign_move_unique_ptr(
-        &raw mut (*ret).assumptions,
-        &raw mut (*data).assumptions,
-    );
+    // DCHECK(result.succeeded());
+    // DCHECK_EQ(wasm::ExecutionTier::Turbofan, result.result_tier);
+    // DCHECK_NULL(result.assumptions);
+    unique_ptr::assign_move_unique_ptr(&raw mut (*ret).assumptions, &raw mut (*data).assumptions);
+    // DCHECK_IMPLIES(result.assumptions, !result.assumptions->empty());
     core::mem::forget(_result);
 }

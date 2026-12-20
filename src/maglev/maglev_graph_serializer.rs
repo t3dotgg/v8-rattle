@@ -4,13 +4,12 @@
 //
 // From src/maglev/maglev-graph-serializer.cc, src/maglev/maglev-graph-serializer.h
 
+use std::ptr;
 use crate::lib::algorithm::replace;
 use crate::lib::array::array;
 use crate::lib::fstream::{filebuf, ofstream};
-use crate::lib::hash_table::{
-    HashNodeI32DeoptFrame, HashNodeI32VirtualObject, __hash_const_iterator, __hash_iterator, __hash_node,
-    eq_hash_const_iterator, ne_hash_const_iterator,
-};
+use crate::lib::functional::__hash_impl;
+use crate::lib::hash_table::{__hash_const_iterator, eq_hash_const_iterator, ne_hash_const_iterator};
 use crate::lib::ios::{IosVtable, ios, ios_base};
 use crate::lib::memory::{UniquePtrArray_2, allocator};
 use crate::lib::ostream::{OstreamVtable, ostream, print_i8, print_str, print_string};
@@ -27,7 +26,7 @@ use crate::lib::vector::{VectorSharedFunctionInfoHandle, vector};
 use crate::src::base::logging::unreachable;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::string_format::{JSONEscaped, print_json_escaped};
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
 use crate::src::codegen::optimized_compilation_info::InlinedFunctionHolder;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
@@ -67,7 +66,7 @@ use crate::src::objects::oddball_predicates::is_undefined;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{String, SubStringRange, SubStringRangeIterator};
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::tagged_impl::print_with_os;
 use crate::src::objects::union::Union;
 use crate::src::utils::ostreams::{AsEscapedUC16ForJSON, print_as_escaped_uc16_for_json};
@@ -121,7 +120,7 @@ pub static MAGLEV_JSON_FILE_VTABLE: rt::Const<(rt::VTableOf<MaglevJsonFileVtable
         rt::VTableOf {
             offsets: [offset_of!(MaglevJsonFile, base) as isize],
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: MaglevJsonFileVtable {
                 destroy: maglev_json_file_vtable_destroy,
                 delete: maglev_json_file_vtable_delete,
@@ -130,7 +129,7 @@ pub static MAGLEV_JSON_FILE_VTABLE: rt::Const<(rt::VTableOf<MaglevJsonFileVtable
         rt::VTableOf {
             offsets: [-(offset_of!(MaglevJsonFile, base) as isize)],
             offset_to_top: -(offset_of!(MaglevJsonFile, base) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: IosVtable { destroy: maglev_json_file_vtable_destroy_2, delete: maglev_json_file_vtable_delete_2 },
         },
     ));
@@ -168,25 +167,25 @@ static MAGLEV_JSON_FILE_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [176],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OfstreamVtable { destroy: maglev_json_file_vtt_destroy, delete: maglev_json_file_vtt_delete },
     },
     rt::VTableOf {
         offsets: [-176],
         offset_to_top: -176,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IosVtable { destroy: maglev_json_file_vtt_destroy_2, delete: maglev_json_file_vtt_delete_2 },
     },
     rt::VTableOf {
         offsets: [176],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OstreamVtable { destroy: maglev_json_file_vtt_destroy_3, delete: maglev_json_file_vtt_delete_3 },
     },
     rt::VTableOf {
         offsets: [-176],
         offset_to_top: -176,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IosVtable { destroy: maglev_json_file_vtt_destroy_4, delete: maglev_json_file_vtt_delete_4 },
     },
 ));
@@ -225,65 +224,70 @@ pub unsafe fn get_maglev_visualizer_log_file_name(
     };
     let optimization_id = MaglevCompilationInfo::optimization_id(info);
     if string::length(&raw const debug_name) > 0 {
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(&raw mut filename),
+        snprintf(
+            <span<i8>>::from_array_mut_i8(&raw mut filename),
             c"%s-%s-%i".as_ptr(),
-            rt::va!(file_prefix, string::c_str(&raw const debug_name), optimization_id),
+            rt::va!(file_prefix, string::c_str_i8(&raw const debug_name), optimization_id),
         );
     } else {
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(&raw mut filename),
+        snprintf(
+            <span<i8>>::from_array_mut_i8(&raw mut filename),
             c"%s-none-%i".as_ptr(),
             rt::va!(file_prefix, optimization_id),
         );
     }
     replace(
-        array::<i8, 256>::begin_mut(&raw mut filename),
-        array::<i8, 256>::begin_mut(&raw mut filename).add(array::<i8, 256>::size_2(&raw const filename) as isize),
+        array::<i8, 256>::begin_mut_i8(&raw mut filename),
+        array::<i8, 256>::begin_mut_i8(&raw mut filename).add(array::size_2(&raw const filename) as isize),
         &(b'/' as i8),
         &(b'_' as i8),
     );
     replace(
-        array::<i8, 256>::begin_mut(&raw mut filename),
-        array::<i8, 256>::begin_mut(&raw mut filename).add(array::<i8, 256>::size_2(&raw const filename) as isize),
+        array::<i8, 256>::begin_mut_i8(&raw mut filename),
+        array::<i8, 256>::begin_mut_i8(&raw mut filename).add(array::size_2(&raw const filename) as isize),
         &(b' ' as i8),
         &(b'_' as i8),
     );
     replace(
-        array::<i8, 256>::begin_mut(&raw mut filename),
-        array::<i8, 256>::begin_mut(&raw mut filename).add(array::<i8, 256>::size_2(&raw const filename) as isize),
+        array::<i8, 256>::begin_mut_i8(&raw mut filename),
+        array::<i8, 256>::begin_mut_i8(&raw mut filename).add(array::size_2(&raw const filename) as isize),
         &(b':' as i8),
         &(b'-' as i8),
     );
     rt::local!(base_dir, array<i8, 256>);
     if !optional_base_dir.is_null() {
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(base_dir),
+        snprintf(
+            <span<i8>>::from_array_mut_i8(base_dir),
             c"%s%c".as_ptr(),
             rt::va!(optional_base_dir, OS::directory_separator() as i32),
         );
     } else {
-        *array::<i8, 256>::index_mut(base_dir, 0) = 0;
+        *array::index_mut(base_dir, 0) = 0;
     }
     rt::local!(full_filename, array<i8, 256>);
     if phase.is_null() {
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(full_filename),
+        snprintf(
+            <span<i8>>::from_array_mut_i8(full_filename),
             c"%s%s.%s".as_ptr(),
-            rt::va!(array::<i8, 256>::data_mut(base_dir), array::<i8, 256>::data_mut(&raw mut filename), suffix),
+            rt::va!(array::<i8, 256>::data_mut_i8(base_dir), array::<i8, 256>::data_mut_i8(&raw mut filename), suffix),
         );
     } else {
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(full_filename),
+        snprintf(
+            <span<i8>>::from_array_mut_i8(full_filename),
             c"%s%s-%s.%s".as_ptr(),
-            rt::va!(array::<i8, 256>::data_mut(base_dir), array::<i8, 256>::data_mut(&raw mut filename), phase, suffix),
+            rt::va!(
+                array::<i8, 256>::data_mut_i8(base_dir),
+                array::<i8, 256>::data_mut_i8(&raw mut filename),
+                phase,
+                suffix
+            ),
         );
     }
-    let buffer = rt::operator_new_array(array::<i8, 256>::size_2(full_filename) * size_of::<i8>()) as *mut i8;
+    let buffer = rt::operator_new_array(array::size_2(full_filename) * size_of::<i8>()) as *mut i8;
     rt::memcpy_inline(
         buffer as *mut rt::c_void,
-        array::<i8, 256>::data_mut(full_filename) as *const rt::c_void,
-        array::<i8, 256>::size_2(full_filename),
+        array::<i8, 256>::data_mut_i8(full_filename) as *const rt::c_void,
+        array::size_2(full_filename),
     );
     UniquePtrArray_2::with_ptr(buffer)
 }
@@ -337,7 +341,7 @@ impl VirtualIdAssigner {
 
     #[inline]
     pub unsafe fn process(this: *mut Self, node: *mut NodeBase, state: *const ProcessingState) -> ProcessResult {
-        *UnorderedMapBasicBlockNodeBase::index_copy_node_base(
+        *UnorderedMapBasicBlockNodeBase::index_copy_ptr(
             &raw mut (*(*this).writer).node_to_block,
             &raw const node as *const *const NodeBase,
         ) = ProcessingState::block(state);
@@ -393,6 +397,7 @@ impl JSONMaglevGraphWriter {
         (*this).os = os;
         (*this).graph = graph;
         (*this).labeller = Graph::graph_labeller(graph);
+        rt::dcheck!(!(*this).labeller.is_null());
     }
 
     #[inline]
@@ -417,7 +422,7 @@ impl JSONMaglevGraphWriter {
         if frame.is_null() {
             return;
         }
-        if ne_hash_const_iterator::<*const DeoptFrame, *const DeoptFrame>(
+        if ne_hash_const_iterator(
             UnorderedSetDeoptFrame::find_mut(&raw mut (*this).printed_deopt_frames, &raw const frame),
             UnorderedSetDeoptFrame::end_mut(&raw mut (*this).printed_deopt_frames),
         ) {
@@ -434,7 +439,7 @@ impl JSONMaglevGraphWriter {
             Self::print_virtual_object_and_dependencies(this, vo, block, first);
             VirtualObjectListIterator::inc(&raw mut begin);
         }
-        let id = *UnorderedMapI32DeoptFrame::index_copy_4(&raw mut (*this).deopt_frame_ids, &raw const frame);
+        let id = *UnorderedMapI32DeoptFrame::index_copy(&raw mut (*this).deopt_frame_ids, &raw const frame);
         Self::print_deopt_frame_node(this, frame, id, block, first);
         UnorderedSetDeoptFrame::insert_copy(&raw mut (*this).printed_deopt_frames, &raw const frame);
     }
@@ -449,7 +454,7 @@ impl JSONMaglevGraphWriter {
         if vo.is_null() {
             return;
         }
-        if ne_hash_const_iterator::<*const VirtualObject, *const VirtualObject>(
+        if ne_hash_const_iterator(
             UnorderedSetVirtualObject::find_mut(&raw mut (*this).printed_virtual_objects, &raw const vo),
             UnorderedSetVirtualObject::end_mut(&raw mut (*this).printed_virtual_objects),
         ) {
@@ -470,7 +475,7 @@ impl JSONMaglevGraphWriter {
             }
             i += 1;
         }
-        let id = *UnorderedMapI32VirtualObject::index_copy_4(&raw mut (*this).virtual_object_ids, &raw const vo);
+        let id = *UnorderedMapI32VirtualObject::index_copy(&raw mut (*this).virtual_object_ids, &raw const vo);
         Self::print_virtual_object_node(this, vo, id, block, first);
         UnorderedSetVirtualObject::insert_copy(&raw mut (*this).printed_virtual_objects, &raw const vo);
     }
@@ -503,8 +508,8 @@ impl JSONMaglevGraphWriter {
 
     #[inline]
     pub unsafe fn print_nodes(this: *mut Self) {
-        let mut printer = GraphProcessor::<NodePrinter>::new::<Self>(this);
-        GraphProcessor::<NodePrinter>::process_graph(&raw mut printer, (*this).graph);
+        let mut printer = GraphProcessor::<NodePrinter>::new(this);
+        GraphProcessor::process_graph(&raw mut printer, (*this).graph);
     }
 
     #[inline]
@@ -588,16 +593,16 @@ impl JSONMaglevGraphWriter {
             }
             if BasicBlock::has_phi(block) {
                 let range = BasicBlock::phis(block);
-                let mut begin = <ThreadedListBase<Phi>>::begin_mut(range);
-                let end = <ThreadedListBase<Phi>>::end_mut(range);
+                let mut begin = ThreadedListBase::begin_mut(range);
+                let end = ThreadedListBase::end_mut(range);
                 while !begin.eq(end) {
-                    let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin) as *const Phi;
+                    let phi = *ThreadedListBaseIterator::deref(&raw mut begin) as *const Phi;
                     Self::print_edges_for_node(this, &raw const (*phi).base.base, block, &raw mut first);
-                    <ThreadedListBaseIterator<Phi>>::inc(&raw mut begin);
+                    ThreadedListBaseIterator::inc(&raw mut begin);
                 }
             }
             let range = BasicBlock::nodes(block);
-            for at_3 in rt::each(ZoneVector::<*mut Node>::begin_mut(range), ZoneVector::<*mut Node>::end_mut(range)) {
+            for at_3 in rt::each(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
                 let node = *at_3 as *const Node;
                 if node.is_null() {
                     continue;
@@ -615,21 +620,21 @@ impl JSONMaglevGraphWriter {
         }
         let mut begin = UnorderedMapI32DeoptFrame::begin_mut(&raw mut (*this).deopt_frame_ids);
         let end = UnorderedMapI32DeoptFrame::end_mut(&raw mut (*this).deopt_frame_ids);
-        while !eq::<*const DeoptFrame, i32>(begin, end) {
+        while !eq(begin, end) {
             let parts = begin.deref() as *const pair<*const DeoptFrame, i32>;
             let frame = &raw const (*parts).first;
             let id = &raw const (*parts).second;
             Self::print_edges_for_deopt_frame(this, *frame, *id, &raw mut first);
-            __hash_map_iterator::<__hash_iterator<*mut HashNodeI32DeoptFrame>>::inc(&raw mut begin);
+            __hash_map_iterator::inc(&raw mut begin);
         }
         let mut begin_2 = UnorderedMapI32VirtualObject::begin_mut(&raw mut (*this).virtual_object_ids);
         let end_2 = UnorderedMapI32VirtualObject::end_mut(&raw mut (*this).virtual_object_ids);
-        while !eq::<*const VirtualObject, i32>(begin_2, end_2) {
+        while !eq(begin_2, end_2) {
             let parts = begin_2.deref() as *const pair<*const VirtualObject, i32>;
             let vo = &raw const (*parts).first;
             let id = &raw const (*parts).second;
             Self::print_edges_for_virtual_object(this, *vo, *id, &raw mut first);
-            __hash_map_iterator::<__hash_iterator<*mut HashNodeI32VirtualObject>>::inc(&raw mut begin_2);
+            __hash_map_iterator::inc(&raw mut begin_2);
         }
     }
 
@@ -657,18 +662,12 @@ impl JSONMaglevGraphWriter {
         if NodeBase::is::<{ NodeBase::OPCODE_OF_PHI as u16 }>(node) {
             let phi = NodeBase::cast::<Phi>(node);
             if Phi::is_exception_phi(phi) {
-                let it = UnorderedMapNodeBase::find_mut_ptr(&raw mut (*this).exception_sources, &raw const block);
-                if !eq::<*const BasicBlock, vector<*const NodeBase, allocator<*const NodeBase>>>(
-                    it,
-                    UnorderedMapNodeBase::end_mut(&raw mut (*this).exception_sources),
-                ) {
+                let it = UnorderedMapNodeBase::find_mut_3(&raw mut (*this).exception_sources, &raw const block);
+                if !eq(it, UnorderedMapNodeBase::end_mut(&raw mut (*this).exception_sources)) {
                     rt::scoped!(UnorderedSetI32EqualTo, printed_sources = UnorderedSetI32EqualTo::new());
                     let range = &raw mut (*it.arrow()).second;
-                    for source in rt::values(
-                        vector::<*const NodeBase, allocator<*const NodeBase>>::begin_mut(range).__i,
-                        vector::<*const NodeBase, allocator<*const NodeBase>>::end_mut(range).__i,
-                    ) {
-                        let mut value_source: *const NodeBase = std::ptr::null::<NodeBase>();
+                    for source in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+                        let mut value_source: *const NodeBase = ptr::null();
                         if Phi::owner(phi).eq(Register::virtual_accumulator()) {
                             if matches!(NodeBase::opcode(source), Opcode::Throw) {
                                 value_source = &raw const (*NodeBase::input_node(source, 0)).base.base;
@@ -693,13 +692,16 @@ impl JSONMaglevGraphWriter {
                         if !value_source.is_null() {
                             let source_id = MaglevGraphLabeller::node_id((*this).labeller, value_source);
                             if source_id >= 0
-                                && eq_hash_const_iterator::<i32, i32>(
-                                    UnorderedSetI32EqualTo::find_mut(&raw mut printed_sources, &raw const source_id),
+                                && eq_hash_const_iterator(
+                                    UnorderedSetI32EqualTo::find_mut_2::<__hash_impl<i32>>(
+                                        &raw mut printed_sources,
+                                        &raw const source_id,
+                                    ),
                                     UnorderedSetI32EqualTo::end_mut(&raw mut printed_sources),
                                 )
                             {
                                 Self::print_virtual_edge(this, source_id, target_id, c"value".as_ptr(), first);
-                                UnorderedSetI32EqualTo::insert_copy(&raw mut printed_sources, &raw const source_id);
+                                UnorderedSetI32EqualTo::insert_copy_2(&raw mut printed_sources, &raw const source_id);
                             }
                         }
                     }
@@ -707,14 +709,14 @@ impl JSONMaglevGraphWriter {
             }
         }
         if NodeBase::properties(node).has_eager_deopt_info() {
-            let frame_id = *UnorderedMapI32DeoptFrame::index_move_3(
+            let frame_id = *UnorderedMapI32DeoptFrame::index_move_2(
                 &raw mut (*this).deopt_frame_ids,
                 &mut DeoptInfo::top_frame(NodeBase::eager_deopt_info(node) as *const DeoptInfo),
             );
             Self::print_virtual_edge(this, frame_id, target_id, c"frame-state".as_ptr(), first);
         }
         if NodeBase::properties(node).can_lazy_deopt() {
-            let frame_id = *UnorderedMapI32DeoptFrame::index_move_3(
+            let frame_id = *UnorderedMapI32DeoptFrame::index_move_2(
                 &raw mut (*this).deopt_frame_ids,
                 &mut DeoptInfo::top_frame(NodeBase::lazy_deopt_info(node) as *const DeoptInfo),
             );
@@ -784,27 +786,20 @@ impl JSONMaglevGraphWriter {
                 }
             });
             if BasicBlock::is_exception_handler_block(block) {
-                let it = UnorderedMapNodeBase::find_mut_ptr(
+                let it = UnorderedMapNodeBase::find_mut_3(
                     &raw mut (*this).exception_sources,
                     &raw const block as *const *const BasicBlock,
                 );
-                if !eq::<*const BasicBlock, vector<*const NodeBase, allocator<*const NodeBase>>>(
-                    it,
-                    UnorderedMapNodeBase::end_mut(&raw mut (*this).exception_sources),
-                ) {
+                if !eq(it, UnorderedMapNodeBase::end_mut(&raw mut (*this).exception_sources)) {
                     rt::scoped!(UnorderedSetI32EqualTo, pred_ids = UnorderedSetI32EqualTo::new());
                     let range = &raw mut (*it.arrow()).second;
-                    for source in rt::values(
-                        vector::<*const NodeBase, allocator<*const NodeBase>>::begin_mut(range).__i,
-                        vector::<*const NodeBase, allocator<*const NodeBase>>::end_mut(range).__i,
-                    ) {
-                        let block_it =
-                            UnorderedMapBasicBlockNodeBase::find_mut(&raw mut (*this).node_to_block, &raw const source);
-                        if !eq::<*const NodeBase, *const BasicBlock>(
-                            block_it,
-                            UnorderedMapBasicBlockNodeBase::end_mut(&raw mut (*this).node_to_block),
-                        ) {
-                            UnorderedSetI32EqualTo::insert(
+                    for source in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+                        let block_it = UnorderedMapBasicBlockNodeBase::find_mut_2(
+                            &raw mut (*this).node_to_block,
+                            &raw const source,
+                        );
+                        if !eq(block_it, UnorderedMapBasicBlockNodeBase::end_mut(&raw mut (*this).node_to_block)) {
+                            UnorderedSetI32EqualTo::insert_move(
                                 &raw mut pred_ids,
                                 &mut (BasicBlock::id((*block_it.arrow()).second) as i32),
                             );
@@ -812,14 +807,14 @@ impl JSONMaglevGraphWriter {
                     }
                     let mut begin = UnorderedSetI32EqualTo::begin_mut(&raw mut pred_ids);
                     let end = UnorderedSetI32EqualTo::end_mut(&raw mut pred_ids);
-                    while ne_hash_const_iterator::<i32, i32>(begin, end) {
+                    while ne_hash_const_iterator(begin, end) {
                         let pred_id = *begin.deref();
                         if !first_pred {
                             print_str((*this).os, c", ".as_ptr());
                         }
                         first_pred = false;
                         ostream::shl_i32((*this).os, pred_id);
-                        __hash_const_iterator::<*mut __hash_node<i32, i32>>::inc(&raw mut begin);
+                        __hash_const_iterator::inc(&raw mut begin);
                     }
                 }
             }
@@ -830,8 +825,8 @@ impl JSONMaglevGraphWriter {
     #[inline]
     pub unsafe fn initialize_virtual_node_ids(this: *mut Self) {
         (*this).next_virtual_id = MaglevGraphLabeller::max_node_id((*this).labeller).wrapping_add(1);
-        let mut assigner = GraphProcessor::<VirtualIdAssigner>::new::<Self>(this);
-        GraphProcessor::<VirtualIdAssigner>::process_graph(&raw mut assigner, (*this).graph);
+        let mut assigner = GraphProcessor::<VirtualIdAssigner>::new(this);
+        GraphProcessor::process_graph(&raw mut assigner, (*this).graph);
     }
 
     #[inline]
@@ -841,8 +836,8 @@ impl JSONMaglevGraphWriter {
             if ExceptionHandlerInfo::has_exception_handler(info) && !ExceptionHandlerInfo::should_lazy_deopt(info) {
                 let catch_block = ExceptionHandlerInfo::catch_block(info);
                 if !catch_block.is_null() {
-                    vector::<*const NodeBase, allocator<*const NodeBase>>::push_back_copy(
-                        UnorderedMapNodeBase::index_copy_basic_block(
+                    vector::push_back_copy(
+                        UnorderedMapNodeBase::index_copy_4(
                             &raw mut (*this).exception_sources,
                             &raw const catch_block as *const *const BasicBlock,
                         ),
@@ -871,15 +866,15 @@ impl JSONMaglevGraphWriter {
         if frame.is_null() {
             return;
         }
-        if !eq::<*const DeoptFrame, i32>(
-            UnorderedMapI32DeoptFrame::find_mut(&raw mut (*this).deopt_frame_ids, &raw const frame),
+        if !eq(
+            UnorderedMapI32DeoptFrame::find_mut_2(&raw mut (*this).deopt_frame_ids, &raw const frame),
             UnorderedMapI32DeoptFrame::end_mut(&raw mut (*this).deopt_frame_ids),
         ) {
             return;
         }
         let v = (*this).next_virtual_id;
         (*this).next_virtual_id = v.wrapping_add(1);
-        *UnorderedMapI32DeoptFrame::index_copy_4(&raw mut (*this).deopt_frame_ids, &raw const frame) = v;
+        *UnorderedMapI32DeoptFrame::index_copy(&raw mut (*this).deopt_frame_ids, &raw const frame) = v;
         let vos = DeoptFrame::get_virtual_objects(frame);
         let mut begin = vos.begin();
         let end = vos.end();
@@ -898,15 +893,15 @@ impl JSONMaglevGraphWriter {
         if vo.is_null() {
             return;
         }
-        if !eq::<*const VirtualObject, i32>(
-            UnorderedMapI32VirtualObject::find_mut(&raw mut (*this).virtual_object_ids, &raw const vo),
+        if !eq(
+            UnorderedMapI32VirtualObject::find_mut_2(&raw mut (*this).virtual_object_ids, &raw const vo),
             UnorderedMapI32VirtualObject::end_mut(&raw mut (*this).virtual_object_ids),
         ) {
             return;
         }
         let v = (*this).next_virtual_id;
         (*this).next_virtual_id = v.wrapping_add(1);
-        *UnorderedMapI32VirtualObject::index_copy_4(&raw mut (*this).virtual_object_ids, &raw const vo) = v;
+        *UnorderedMapI32VirtualObject::index_copy(&raw mut (*this).virtual_object_ids, &raw const vo) = v;
         let mut i: i32 = 0;
         while i < VirtualObject::slot_count(vo) {
             let val = VirtualObject::get_by_index(vo, i as u32);
@@ -923,10 +918,11 @@ impl JSONMaglevGraphWriter {
     pub unsafe fn get_value_node_id(this: *mut Self, mut val: *const ValueNode, vos: *const VirtualObjectList) -> i32 {
         val = ValueNode::unwrap_identities(val);
         if NodeBase::is::<{ NodeBase::OPCODE_OF_VIRTUAL_OBJECT as u16 }>(&raw const (*val).base.base) {
-            let it = UnorderedMapI32VirtualObject::find_mut(
+            let it = UnorderedMapI32VirtualObject::find_mut_2(
                 &raw mut (*this).virtual_object_ids,
                 &NodeBase::cast::<VirtualObject>(&raw const (*val).base.base),
             );
+            // DCHECK(it != virtual_object_ids.end());
             return (*it.arrow()).second;
         }
         if matches!(NodeBase::opcode(&raw const (*val).base.base), Opcode::InlinedAllocation) && !(*vos).is_empty() {
@@ -934,10 +930,11 @@ impl JSONMaglevGraphWriter {
             if InlinedAllocation::has_been_analysed(alloc_) && InlinedAllocation::has_been_elided(alloc_) {
                 let vo = VirtualObjectList::find_allocated_with(vos, alloc_);
                 if !vo.is_null() {
-                    let it = UnorderedMapI32VirtualObject::find_mut(
+                    let it = UnorderedMapI32VirtualObject::find_mut_2(
                         &raw mut (*this).virtual_object_ids,
                         &raw const vo as *const *const VirtualObject,
                     );
+                    // DCHECK(it != virtual_object_ids.end());
                     return (*it.arrow()).second;
                 }
             }
@@ -1107,7 +1104,7 @@ impl JSONMaglevGraphWriter {
     #[inline]
     pub unsafe fn print_edges_for_deopt_frame(this: *mut Self, frame: *const DeoptFrame, id: i32, first: *mut bool) {
         if !DeoptFrame::parent(frame).is_null() {
-            let parent_id = *UnorderedMapI32DeoptFrame::index_move_3(
+            let parent_id = *UnorderedMapI32DeoptFrame::index_move_2(
                 &raw mut (*this).deopt_frame_ids,
                 &mut DeoptFrame::parent(frame),
             );
@@ -1270,10 +1267,8 @@ pub unsafe fn json_print_all_source_with_positions(
     {
         DirectHandle::<Script>::new()
     } else {
-        direct_handle_tagged::<Tagged<Script>, Script>(
-            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
-                shared_info.arrow().arrow(),
-            )),
+        direct_handle_tagged::<Script, Tagged<Script>>(
+            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(shared_info.arrow().arrow())),
             isolate,
         )
     };
@@ -1283,35 +1278,33 @@ pub unsafe fn json_print_all_source_with_positions(
         MaglevCompilationInfo::function_name(info),
         script,
         isolate,
-        DirectHandle::<SharedFunctionInfo>::from_handle(shared_info),
+        DirectHandle::from_handle(shared_info),
         true,
     );
     let inlined = Graph::inlined_functions(graph) as *const ZoneVector<InlinedFunctionHolder>;
     rt::scoped!(
         SourceIdAssigner,
-        id_assigner = SourceIdAssigner::new(ZoneVector::<InlinedFunctionHolder>::size(Graph::inlined_functions(graph)))
+        id_assigner = SourceIdAssigner::new(ZoneVector::size(Graph::inlined_functions(graph)))
     );
     let mut id: u32 = 0;
-    while (id as usize) < ZoneVector::<InlinedFunctionHolder>::size(inlined) {
+    while (id as usize) < ZoneVector::size(inlined) {
         print_str(os, c", ".as_ptr());
-        let shared = (*ZoneVector::<InlinedFunctionHolder>::index(inlined, id as usize)).shared_info;
+        let shared = (*ZoneVector::index(inlined, id as usize)).shared_info;
         let source_id = SourceIdAssigner::get_id_for(&raw mut id_assigner, shared);
         json_print_function_source(
             os,
             source_id,
-            &rt::scoped(string::with_s(
+            &rt::scoped(string::with_value(
                 rt::scoped(SharedFunctionInfo::debug_name_c_str(shared.arrow().arrow())).0.get(),
                 rt::zeroed!(allocator<i8>),
             ))
             .0,
-            direct_handle_tagged::<Tagged<Script>, Script>(
-                cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
-                    shared.arrow().arrow(),
-                )),
+            direct_handle_tagged::<Script, Tagged<Script>>(
+                cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(shared.arrow().arrow())),
                 isolate,
             ),
             isolate,
-            DirectHandle::<SharedFunctionInfo>::from_handle(shared),
+            DirectHandle::from_handle(shared),
             true,
         );
         id = id.wrapping_add(1);
@@ -1363,33 +1356,31 @@ pub unsafe fn json_print_all_bytecode_sources(
     isolate: *mut Isolate,
 ) {
     print_str(os, c"\"bytecodeSources\" : {".as_ptr());
-    let bytecode_array = DirectHandle::<BytecodeArray>::from_handle(BytecodeArrayRef::object(
-        &MaglevCompilationUnit::bytecode(MaglevCompilationInfo::toplevel_compilation_unit(info)),
-    ));
+    let bytecode_array = DirectHandle::from_handle(BytecodeArrayRef::object(&MaglevCompilationUnit::bytecode(
+        MaglevCompilationInfo::toplevel_compilation_unit(info),
+    )));
     let feedback_vector = JSFunction::feedback_vector(MaglevCompilationInfo::toplevel_function(info).arrow().arrow());
     json_print_bytecode_source(os, -1, MaglevCompilationInfo::function_name(info), bytecode_array, feedback_vector);
     let inlined = Graph::inlined_functions(graph) as *const ZoneVector<InlinedFunctionHolder>;
     rt::scoped!(
         SourceIdAssigner,
-        id_assigner = SourceIdAssigner::new(ZoneVector::<InlinedFunctionHolder>::size(Graph::inlined_functions(graph)))
+        id_assigner = SourceIdAssigner::new(ZoneVector::size(Graph::inlined_functions(graph)))
     );
     let mut id: u32 = 0;
-    while (id as usize) < ZoneVector::<InlinedFunctionHolder>::size(inlined) {
-        let shared = (*ZoneVector::<InlinedFunctionHolder>::index(inlined, id as usize)).shared_info;
+    while (id as usize) < ZoneVector::size(inlined) {
+        let shared = (*ZoneVector::index(inlined, id as usize)).shared_info;
         print_str(os, c", ".as_ptr());
         let source_id = SourceIdAssigner::get_id_for(&raw mut id_assigner, shared);
         json_print_bytecode_source(
             os,
             source_id,
-            &rt::scoped(string::with_s(
+            &rt::scoped(string::with_value(
                 rt::scoped(SharedFunctionInfo::debug_name_c_str(shared.arrow().arrow())).0.get(),
                 rt::zeroed!(allocator<i8>),
             ))
             .0,
-            DirectHandle::<BytecodeArray>::from_handle(
-                (*ZoneVector::<InlinedFunctionHolder>::index(inlined, id as usize)).bytecode_array,
-            ),
-            <Tagged<FeedbackVector>>::new(),
+            DirectHandle::from_handle((*ZoneVector::index(inlined, id as usize)).bytecode_array),
+            Tagged::new(),
         );
         id = id.wrapping_add(1);
     }
@@ -1421,8 +1412,8 @@ pub unsafe fn json_print_function_source(
             print_str(
                 escaped_name as *mut ostream,
                 rt::scoped(String::to_c_string(
-                    cast::<TaggedObject, Tagged<String>, String, Object>(source_name).arrow(),
-                    std::ptr::null_mut::<usize>(),
+                    cast::<String, Object, _, Tagged<String>>(source_name).arrow(),
+                    ptr::null_mut(),
                 ))
                 .0
                 .get(),
@@ -1437,9 +1428,7 @@ pub unsafe fn json_print_function_source(
             let no_gc = DisallowGarbageCollection::new();
             let len = SharedFunctionInfo::end_position(shared.arrow().arrow().arrow()).wrapping_sub(start);
             let mut source = SubStringRange::new(
-                cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-                    Script::source(script.arrow().arrow().arrow()),
-                ),
+                cast::<String, Union<String, Undefined>, _, _>(Script::source(script.arrow().arrow().arrow())),
                 &raw const no_gc,
                 start,
                 len,
@@ -1478,13 +1467,13 @@ impl MaglevJsonFile {
         info: *mut MaglevCompilationInfo,
         mode: u32,
     ) {
-        ofstream::construct_base_with_s(
+        ofstream::construct_base_with_c_str(
             this as *mut ofstream,
             vtt.add(1),
             rt::scoped(get_maglev_visualizer_log_file_name(
                 info,
-                V8_FLAGS.trace_turbo_path.to_str(),
-                std::ptr::null::<i8>(),
+                V8_FLAGS.trace_turbo_path.to_value(),
+                ptr::null(),
                 c"json".as_ptr(),
             ))
             .0

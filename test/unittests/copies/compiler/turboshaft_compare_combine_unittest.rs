@@ -4,12 +4,13 @@
 //
 // From test/unittests/compiler/turboshaft-compare-combine-unittest.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::array::array;
 use crate::src::base::logging::check_eq_2;
 use crate::src::base::vector::ConstVector;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::compiler::turboshaft::assembler::AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer;
-use crate::src::compiler::turboshaft::graph::Block;
 use crate::src::compiler::turboshaft::index::{OpIndex, V, Word32};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::HandleScope;
@@ -60,11 +61,11 @@ impl CombineCompares<4, u32, 4, 5> {
             graph_shape: shape,
             invert_pattern,
             branch_pattern,
-            blocka: std::ptr::null_mut::<Block>(),
-            blockb: std::ptr::null_mut::<Block>(),
+            blocka: ptr::null_mut(),
+            blockb: ptr::null_mut(),
             logic_ops,
             compare_ops,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -72,8 +73,8 @@ impl CombineCompares<4, u32, 4, 5> {
     pub unsafe fn expected(this: *mut Self, inputs: *mut array<u32, 4>) -> u32 {
         rt::local!(compare_results, array<u32, 5>);
         for i in 0..Self::NUM_COMPARES {
-            let cmp_lhs = *array::<u32, 4>::at_mut(inputs, (2 * i % NUM_INPUTS) as usize);
-            let cmp_rhs = *array::<u32, 4>::at_mut(inputs, ((2 * i + 1) % NUM_INPUTS) as usize);
+            let cmp_lhs = *array::at_mut(inputs, (2u32.wrapping_mul(i) % NUM_INPUTS) as usize);
+            let cmp_rhs = *array::at_mut(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NUM_INPUTS) as usize);
             let mut cmpw = CompareWrapper::new(Self::compare_opcode(this, i));
             let cmp_res = CombineCompareWord32::<4, 4, 5>::eval_compare(
                 this as *const CombineCompareWord32<4, 4, 5>,
@@ -83,14 +84,13 @@ impl CombineCompares<4, u32, 4, 5> {
             );
             // Invert every other compare, starting with the first.
             if Self::should_invert_compare(this) && i % 1 != 0 {
-                *array::<u32, 5>::index_mut(compare_results, i as usize) = Self::invert_compare(this, cmp_res);
+                *array::index_mut(compare_results, i as usize) = Self::invert_compare(this, cmp_res);
             } else {
-                *array::<u32, 5>::index_mut(compare_results, i as usize) = cmp_res;
+                *array::index_mut(compare_results, i as usize) = cmp_res;
             }
         }
         let mut logicw = IntBinopWrapper::<u32>::new(Self::logic_opcode(this, 0));
-        let first_combine = logicw
-            .eval(*array::<u32, 5>::index_mut(compare_results, 0), *array::<u32, 5>::index_mut(compare_results, 1));
+        let first_combine = logicw.eval(*array::index_mut(compare_results, 0), *array::index_mut(compare_results, 1));
         if matches!(Self::graph_shape(this), GraphShape::Unbalanced) {
             let mut combine = first_combine;
             for i in 1..4u32 {
@@ -99,7 +99,7 @@ impl CombineCompares<4, u32, 4, 5> {
                     combine = Self::invert_logic(this, combine);
                 }
                 logicw = IntBinopWrapper::<u32>::new(Self::logic_opcode(this, i));
-                combine = logicw.eval(*array::<u32, 5>::at_mut(compare_results, (i + 1) as usize), combine);
+                combine = logicw.eval(*array::at_mut(compare_results, (i + 1) as usize), combine);
             }
             Self::expected_return(this, combine)
         } else {
@@ -107,9 +107,9 @@ impl CombineCompares<4, u32, 4, 5> {
             let mut first_layer_logic = array::<u32, 2> { __elems: [first_combine, 0] };
             for i in 1..num_first_layer_logic {
                 logicw = IntBinopWrapper::<u32>::new(Self::logic_opcode(this, i));
-                *array::<u32, 2>::index_mut(&raw mut first_layer_logic, i as usize) = logicw.eval(
-                    *array::<u32, 5>::at_mut(compare_results, (2 * i) as usize),
-                    *array::<u32, 5>::at_mut(compare_results, (2 * i + 1) as usize),
+                *array::index_mut(&raw mut first_layer_logic, i as usize) = logicw.eval(
+                    *array::at_mut(compare_results, (2 * i) as usize),
+                    *array::at_mut(compare_results, (2 * i + 1) as usize),
                 );
             }
             let mut combine = first_combine;
@@ -119,7 +119,7 @@ impl CombineCompares<4, u32, 4, 5> {
                 combine = Self::invert_logic(this, combine);
             }
             for i in 1..num_first_layer_logic {
-                let mut logic_res = *array::<u32, 2>::at_mut(&raw mut first_layer_logic, i as usize);
+                let mut logic_res = *array::at_mut(&raw mut first_layer_logic, i as usize);
                 if Self::should_invert_logic(this) && i % 2 == 0 {
                     logic_res = Self::invert_logic(this, logic_res);
                 }
@@ -150,11 +150,11 @@ impl CombineCompares<5, u32, 5, 6> {
             graph_shape: shape,
             invert_pattern,
             branch_pattern,
-            blocka: std::ptr::null_mut::<Block>(),
-            blockb: std::ptr::null_mut::<Block>(),
+            blocka: ptr::null_mut(),
+            blockb: ptr::null_mut(),
             logic_ops,
             compare_ops,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -162,21 +162,21 @@ impl CombineCompares<5, u32, 5, 6> {
     pub unsafe fn build_graph_5(this: *mut Self, inputs: *mut array<OpIndex, 4>) {
         let mut compares = array::<V<Word32>, 6>::new_2();
         for i in 0..Self::NUM_COMPARES {
-            let a = *array::<OpIndex, 4>::at_mut(inputs, (2 * i % NUM_INPUTS) as usize);
-            let b = *array::<OpIndex, 4>::at_mut(inputs, ((2 * i + 1) % NUM_INPUTS) as usize);
+            let a = *array::at_mut(inputs, (2u32.wrapping_mul(i) % NUM_INPUTS) as usize);
+            let b = *array::at_mut(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NUM_INPUTS) as usize);
             let cmp = Self::make_compare(this, Self::compare_opcode(this, i), a, b);
             // Invert every other compare, starting with the first.
             if Self::should_invert_compare(this) && i % 1 != 0 {
-                *array::<V<Word32>, 6>::index_mut(&raw mut compares, i as usize) = Self::make_not_compare(this, cmp);
+                *array::index_mut(&raw mut compares, i as usize) = Self::make_not_compare(this, cmp);
             } else {
-                *array::<V<Word32>, 6>::index_mut(&raw mut compares, i as usize) = cmp;
+                *array::index_mut(&raw mut compares, i as usize) = cmp;
             }
         }
         let first_combine = Self::make_binop(
             this,
             Self::logic_opcode(this, 0),
-            *array::<V<Word32>, 6>::index_mut(&raw mut compares, 0),
-            *array::<V<Word32>, 6>::index_mut(&raw mut compares, 1),
+            *array::index_mut(&raw mut compares, 0),
+            *array::index_mut(&raw mut compares, 1),
         );
         if matches!(Self::graph_shape(this), GraphShape::Unbalanced) {
             let mut combine = first_combine;
@@ -188,7 +188,7 @@ impl CombineCompares<5, u32, 5, 6> {
                 combine = Self::make_binop(
                     this,
                     Self::logic_opcode(this, i),
-                    *array::<V<Word32>, 6>::at_mut(&raw mut compares, (i + 1) as usize),
+                    *array::at_mut(&raw mut compares, (i + 1) as usize),
                     combine,
                 );
             }
@@ -198,11 +198,11 @@ impl CombineCompares<5, u32, 5, 6> {
             let mut first_layer_logic =
                 array::<V<Word32>, 3> { __elems: [first_combine, V::<Word32>::new(), V::<Word32>::new()] };
             for i in 1..num_first_layer_logic {
-                *array::<V<Word32>, 3>::index_mut(&raw mut first_layer_logic, i as usize) = Self::make_binop(
+                *array::index_mut(&raw mut first_layer_logic, i as usize) = Self::make_binop(
                     this,
                     Self::logic_opcode(this, i),
-                    *array::<V<Word32>, 6>::at_mut(&raw mut compares, (2 * i) as usize),
-                    *array::<V<Word32>, 6>::at_mut(&raw mut compares, (2 * i + 1) as usize),
+                    *array::at_mut(&raw mut compares, (2 * i) as usize),
+                    *array::at_mut(&raw mut compares, (2 * i + 1) as usize),
                 );
             }
             let mut combine = first_combine;
@@ -212,7 +212,7 @@ impl CombineCompares<5, u32, 5, 6> {
                 combine = Self::make_not_logic(this, combine);
             }
             for i in 1..num_first_layer_logic {
-                let mut logic_node = *array::<V<Word32>, 3>::at_mut(&raw mut first_layer_logic, i as usize);
+                let mut logic_node = *array::at_mut(&raw mut first_layer_logic, i as usize);
                 if Self::should_invert_logic(this) && i % 2 == 0 {
                     logic_node = Self::make_not_logic(this, logic_node);
                 }
@@ -227,8 +227,8 @@ impl CombineCompares<5, u32, 5, 6> {
     pub unsafe fn expected(this: *mut Self, inputs: *mut array<u32, 4>) -> u32 {
         rt::local!(compare_results, array<u32, 6>);
         for i in 0..Self::NUM_COMPARES {
-            let cmp_lhs = *array::<u32, 4>::at_mut(inputs, (2 * i % NUM_INPUTS) as usize);
-            let cmp_rhs = *array::<u32, 4>::at_mut(inputs, ((2 * i + 1) % NUM_INPUTS) as usize);
+            let cmp_lhs = *array::at_mut(inputs, (2u32.wrapping_mul(i) % NUM_INPUTS) as usize);
+            let cmp_rhs = *array::at_mut(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NUM_INPUTS) as usize);
             let mut cmpw = CompareWrapper::new(Self::compare_opcode(this, i));
             let cmp_res = CombineCompareWord32::<5, 5, 6>::eval_compare(
                 this as *const CombineCompareWord32<5, 5, 6>,
@@ -238,14 +238,13 @@ impl CombineCompares<5, u32, 5, 6> {
             );
             // Invert every other compare, starting with the first.
             if Self::should_invert_compare(this) && i % 1 != 0 {
-                *array::<u32, 6>::index_mut(compare_results, i as usize) = Self::invert_compare(this, cmp_res);
+                *array::index_mut(compare_results, i as usize) = Self::invert_compare(this, cmp_res);
             } else {
-                *array::<u32, 6>::index_mut(compare_results, i as usize) = cmp_res;
+                *array::index_mut(compare_results, i as usize) = cmp_res;
             }
         }
         let mut logicw = IntBinopWrapper::<u32>::new(Self::logic_opcode(this, 0));
-        let first_combine = logicw
-            .eval(*array::<u32, 6>::index_mut(compare_results, 0), *array::<u32, 6>::index_mut(compare_results, 1));
+        let first_combine = logicw.eval(*array::index_mut(compare_results, 0), *array::index_mut(compare_results, 1));
         if matches!(Self::graph_shape(this), GraphShape::Unbalanced) {
             let mut combine = first_combine;
             for i in 1..5u32 {
@@ -254,7 +253,7 @@ impl CombineCompares<5, u32, 5, 6> {
                     combine = Self::invert_logic(this, combine);
                 }
                 logicw = IntBinopWrapper::<u32>::new(Self::logic_opcode(this, i));
-                combine = logicw.eval(*array::<u32, 6>::at_mut(compare_results, (i + 1) as usize), combine);
+                combine = logicw.eval(*array::at_mut(compare_results, (i + 1) as usize), combine);
             }
             Self::expected_return(this, combine)
         } else {
@@ -262,9 +261,9 @@ impl CombineCompares<5, u32, 5, 6> {
             let mut first_layer_logic = array::<u32, 3> { __elems: [first_combine, 0, 0] };
             for i in 1..num_first_layer_logic {
                 logicw = IntBinopWrapper::<u32>::new(Self::logic_opcode(this, i));
-                *array::<u32, 3>::index_mut(&raw mut first_layer_logic, i as usize) = logicw.eval(
-                    *array::<u32, 6>::at_mut(compare_results, (2 * i) as usize),
-                    *array::<u32, 6>::at_mut(compare_results, (2 * i + 1) as usize),
+                *array::index_mut(&raw mut first_layer_logic, i as usize) = logicw.eval(
+                    *array::at_mut(compare_results, (2 * i) as usize),
+                    *array::at_mut(compare_results, (2 * i + 1) as usize),
                 );
             }
             let mut combine = first_combine;
@@ -274,7 +273,7 @@ impl CombineCompares<5, u32, 5, 6> {
                 combine = Self::invert_logic(this, combine);
             }
             for i in 1..num_first_layer_logic {
-                let mut logic_res = *array::<u32, 3>::at_mut(&raw mut first_layer_logic, i as usize);
+                let mut logic_res = *array::at_mut(&raw mut first_layer_logic, i as usize);
                 if Self::should_invert_logic(this) && i % 2 == 0 {
                     logic_res = Self::invert_logic(this, logic_res);
                 }
@@ -303,11 +302,11 @@ impl CombineCompares<1, f64, 1, 2> {
             graph_shape: shape,
             invert_pattern,
             branch_pattern,
-            blocka: std::ptr::null_mut::<Block>(),
-            blockb: std::ptr::null_mut::<Block>(),
+            blocka: ptr::null_mut(),
+            blockb: ptr::null_mut(),
             logic_ops,
             compare_ops,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -328,11 +327,11 @@ impl CombineCompares<1, f32, 1, 2> {
             graph_shape: shape,
             invert_pattern,
             branch_pattern,
-            blocka: std::ptr::null_mut::<Block>(),
-            blockb: std::ptr::null_mut::<Block>(),
+            blocka: ptr::null_mut(),
+            blockb: ptr::null_mut(),
             logic_ops,
             compare_ops,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -353,11 +352,11 @@ impl CombineCompares<1, u32, 1, 2> {
             graph_shape: shape,
             invert_pattern,
             branch_pattern,
-            blocka: std::ptr::null_mut::<Block>(),
-            blockb: std::ptr::null_mut::<Block>(),
+            blocka: ptr::null_mut(),
+            blockb: ptr::null_mut(),
             logic_ops,
             compare_ops,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -378,11 +377,11 @@ impl CombineCompares<1, usize, 1, 2> {
             graph_shape: shape,
             invert_pattern,
             branch_pattern,
-            blocka: std::ptr::null_mut::<Block>(),
-            blockb: std::ptr::null_mut::<Block>(),
+            blocka: ptr::null_mut(),
+            blockb: ptr::null_mut(),
             logic_ops,
             compare_ops,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -403,11 +402,11 @@ impl CombineCompares<2, f64, 2, 3> {
             graph_shape: shape,
             invert_pattern,
             branch_pattern,
-            blocka: std::ptr::null_mut::<Block>(),
-            blockb: std::ptr::null_mut::<Block>(),
+            blocka: ptr::null_mut(),
+            blockb: ptr::null_mut(),
             logic_ops,
             compare_ops,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -428,11 +427,11 @@ impl CombineCompares<2, f32, 2, 3> {
             graph_shape: shape,
             invert_pattern,
             branch_pattern,
-            blocka: std::ptr::null_mut::<Block>(),
-            blockb: std::ptr::null_mut::<Block>(),
+            blocka: ptr::null_mut(),
+            blockb: ptr::null_mut(),
             logic_ops,
             compare_ops,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -453,11 +452,11 @@ impl CombineCompares<2, u32, 2, 3> {
             graph_shape: shape,
             invert_pattern,
             branch_pattern,
-            blocka: std::ptr::null_mut::<Block>(),
-            blockb: std::ptr::null_mut::<Block>(),
+            blocka: ptr::null_mut(),
+            blockb: ptr::null_mut(),
             logic_ops,
             compare_ops,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -478,11 +477,11 @@ impl CombineCompares<2, usize, 2, 3> {
             graph_shape: shape,
             invert_pattern,
             branch_pattern,
-            blocka: std::ptr::null_mut::<Block>(),
-            blockb: std::ptr::null_mut::<Block>(),
+            blocka: ptr::null_mut(),
+            blockb: ptr::null_mut(),
             logic_ops,
             compare_ops,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -503,11 +502,11 @@ impl CombineCompares<3, u32, 3, 4> {
             graph_shape: shape,
             invert_pattern,
             branch_pattern,
-            blocka: std::ptr::null_mut::<Block>(),
-            blockb: std::ptr::null_mut::<Block>(),
+            blocka: ptr::null_mut(),
+            blockb: ptr::null_mut(),
             logic_ops,
             compare_ops,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -528,11 +527,11 @@ impl CombineCompares<3, usize, 3, 4> {
             graph_shape: shape,
             invert_pattern,
             branch_pattern,
-            blocka: std::ptr::null_mut::<Block>(),
-            blockb: std::ptr::null_mut::<Block>(),
+            blocka: ptr::null_mut(),
+            blockb: ptr::null_mut(),
             logic_ops,
             compare_ops,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -712,7 +711,7 @@ impl CombineCompares<3, usize, 3, 4> {
 pub static COMBINE_COMPARES_1_F64_VTABLE: rt::Const<(rt::VTable<CombineComparesVtable<1, f64, 1, 2>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineComparesVtable::<1, f64, 1, 2> {
             eval_compare: |p0, p1, p2, p3| rt::pure_virtual(),
             zero: |p0| rt::pure_virtual(),
@@ -724,7 +723,7 @@ pub static COMBINE_COMPARES_1_F64_VTABLE: rt::Const<(rt::VTable<CombineComparesV
 pub static COMBINE_COMPARES_1_F32_VTABLE: rt::Const<(rt::VTable<CombineComparesVtable<1, f32, 1, 2>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineComparesVtable::<1, f32, 1, 2> {
             eval_compare: |p0, p1, p2, p3| rt::pure_virtual(),
             zero: |p0| rt::pure_virtual(),
@@ -736,7 +735,7 @@ pub static COMBINE_COMPARES_1_F32_VTABLE: rt::Const<(rt::VTable<CombineComparesV
 pub static COMBINE_COMPARES_1_U32_VTABLE: rt::Const<(rt::VTable<CombineComparesVtable<1, u32, 1, 2>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineComparesVtable::<1, u32, 1, 2> {
             eval_compare: |p0, p1, p2, p3| rt::pure_virtual(),
             zero: |p0| rt::pure_virtual(),
@@ -748,7 +747,7 @@ pub static COMBINE_COMPARES_1_U32_VTABLE: rt::Const<(rt::VTable<CombineComparesV
 pub static COMBINE_COMPARES_1_USIZE_VTABLE: rt::Const<(rt::VTable<CombineComparesVtable<1, usize, 1, 2>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineComparesVtable::<1, usize, 1, 2> {
             eval_compare: |p0, p1, p2, p3| rt::pure_virtual(),
             zero: |p0| rt::pure_virtual(),
@@ -760,7 +759,7 @@ pub static COMBINE_COMPARES_1_USIZE_VTABLE: rt::Const<(rt::VTable<CombineCompare
 pub static COMBINE_COMPARES_2_F64_VTABLE: rt::Const<(rt::VTable<CombineComparesVtable<2, f64, 2, 3>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineComparesVtable::<2, f64, 2, 3> {
             eval_compare: |p0, p1, p2, p3| rt::pure_virtual(),
             zero: |p0| rt::pure_virtual(),
@@ -772,7 +771,7 @@ pub static COMBINE_COMPARES_2_F64_VTABLE: rt::Const<(rt::VTable<CombineComparesV
 pub static COMBINE_COMPARES_2_F32_VTABLE: rt::Const<(rt::VTable<CombineComparesVtable<2, f32, 2, 3>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineComparesVtable::<2, f32, 2, 3> {
             eval_compare: |p0, p1, p2, p3| rt::pure_virtual(),
             zero: |p0| rt::pure_virtual(),
@@ -784,7 +783,7 @@ pub static COMBINE_COMPARES_2_F32_VTABLE: rt::Const<(rt::VTable<CombineComparesV
 pub static COMBINE_COMPARES_2_U32_VTABLE: rt::Const<(rt::VTable<CombineComparesVtable<2, u32, 2, 3>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineComparesVtable::<2, u32, 2, 3> {
             eval_compare: |p0, p1, p2, p3| rt::pure_virtual(),
             zero: |p0| rt::pure_virtual(),
@@ -796,7 +795,7 @@ pub static COMBINE_COMPARES_2_U32_VTABLE: rt::Const<(rt::VTable<CombineComparesV
 pub static COMBINE_COMPARES_2_USIZE_VTABLE: rt::Const<(rt::VTable<CombineComparesVtable<2, usize, 2, 3>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineComparesVtable::<2, usize, 2, 3> {
             eval_compare: |p0, p1, p2, p3| rt::pure_virtual(),
             zero: |p0| rt::pure_virtual(),
@@ -808,7 +807,7 @@ pub static COMBINE_COMPARES_2_USIZE_VTABLE: rt::Const<(rt::VTable<CombineCompare
 pub static COMBINE_COMPARES_3_U32_VTABLE: rt::Const<(rt::VTable<CombineComparesVtable<3, u32, 3, 4>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineComparesVtable::<3, u32, 3, 4> {
             eval_compare: |p0, p1, p2, p3| rt::pure_virtual(),
             zero: |p0| rt::pure_virtual(),
@@ -820,7 +819,7 @@ pub static COMBINE_COMPARES_3_U32_VTABLE: rt::Const<(rt::VTable<CombineComparesV
 pub static COMBINE_COMPARES_3_USIZE_VTABLE: rt::Const<(rt::VTable<CombineComparesVtable<3, usize, 3, 4>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineComparesVtable::<3, usize, 3, 4> {
             eval_compare: |p0, p1, p2, p3| rt::pure_virtual(),
             zero: |p0| rt::pure_virtual(),
@@ -832,7 +831,7 @@ pub static COMBINE_COMPARES_3_USIZE_VTABLE: rt::Const<(rt::VTable<CombineCompare
 pub static COMBINE_COMPARES_4_VTABLE: rt::Const<(rt::VTable<CombineComparesVtable<4, u32, 4, 5>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineComparesVtable::<4, u32, 4, 5> {
             eval_compare: |p0, p1, p2, p3| rt::pure_virtual(),
             zero: |p0| rt::pure_virtual(),
@@ -844,7 +843,7 @@ pub static COMBINE_COMPARES_4_VTABLE: rt::Const<(rt::VTable<CombineComparesVtabl
 pub static COMBINE_COMPARES_5_VTABLE: rt::Const<(rt::VTable<CombineComparesVtable<5, u32, 5, 6>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineComparesVtable::<5, u32, 5, 6> {
             eval_compare: |p0, p1, p2, p3| rt::pure_virtual(),
             zero: |p0| rt::pure_virtual(),
@@ -876,7 +875,7 @@ impl CombineCompareWord32<1, 1, 2> {
     #[inline]
     pub unsafe fn zero(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
-            &raw mut (*CombineCompares::<1, u32, 1, 2>::m(this as *const CombineCompares<1, u32, 1, 2>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<1, u32, 1, 2>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -888,7 +887,7 @@ impl CombineCompareWord32<1, 1, 2> {
     #[inline]
     pub unsafe fn one(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
-            &raw mut (*CombineCompares::<1, u32, 1, 2>::m(this as *const CombineCompares<1, u32, 1, 2>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<1, u32, 1, 2>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -900,7 +899,7 @@ impl CombineCompareWord32<1, 1, 2> {
     #[inline]
     pub unsafe fn thirty_two(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
-            &raw mut (*CombineCompares::<1, u32, 1, 2>::m(this as *const CombineCompares<1, u32, 1, 2>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<1, u32, 1, 2>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -933,7 +932,7 @@ impl CombineCompareWord32<2, 2, 3> {
     #[inline]
     pub unsafe fn zero(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
-            &raw mut (*CombineCompares::<2, u32, 2, 3>::m(this as *const CombineCompares<2, u32, 2, 3>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<2, u32, 2, 3>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -945,7 +944,7 @@ impl CombineCompareWord32<2, 2, 3> {
     #[inline]
     pub unsafe fn one(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
-            &raw mut (*CombineCompares::<2, u32, 2, 3>::m(this as *const CombineCompares<2, u32, 2, 3>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<2, u32, 2, 3>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -957,7 +956,7 @@ impl CombineCompareWord32<2, 2, 3> {
     #[inline]
     pub unsafe fn thirty_two(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
-            &raw mut (*CombineCompares::<2, u32, 2, 3>::m(this as *const CombineCompares<2, u32, 2, 3>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<2, u32, 2, 3>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -990,7 +989,7 @@ impl CombineCompareWord32<3, 3, 4> {
     #[inline]
     pub unsafe fn zero(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
-            &raw mut (*CombineCompares::<3, u32, 3, 4>::m(this as *const CombineCompares<3, u32, 3, 4>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<3, u32, 3, 4>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1002,7 +1001,7 @@ impl CombineCompareWord32<3, 3, 4> {
     #[inline]
     pub unsafe fn one(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
-            &raw mut (*CombineCompares::<3, u32, 3, 4>::m(this as *const CombineCompares<3, u32, 3, 4>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<3, u32, 3, 4>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1014,7 +1013,7 @@ impl CombineCompareWord32<3, 3, 4> {
     #[inline]
     pub unsafe fn thirty_two(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
-            &raw mut (*CombineCompares::<3, u32, 3, 4>::m(this as *const CombineCompares<3, u32, 3, 4>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<3, u32, 3, 4>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1047,7 +1046,7 @@ impl CombineCompareWord32<4, 4, 5> {
     #[inline]
     pub unsafe fn zero(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
-            &raw mut (*CombineCompares::<4, u32, 4, 5>::m(this as *const CombineCompares<4, u32, 4, 5>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<4, u32, 4, 5>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1059,7 +1058,7 @@ impl CombineCompareWord32<4, 4, 5> {
     #[inline]
     pub unsafe fn one(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
-            &raw mut (*CombineCompares::<4, u32, 4, 5>::m(this as *const CombineCompares<4, u32, 4, 5>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<4, u32, 4, 5>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1071,7 +1070,7 @@ impl CombineCompareWord32<4, 4, 5> {
     #[inline]
     pub unsafe fn thirty_two(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
-            &raw mut (*CombineCompares::<4, u32, 4, 5>::m(this as *const CombineCompares<4, u32, 4, 5>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<4, u32, 4, 5>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1104,7 +1103,7 @@ impl CombineCompareWord32<5, 5, 6> {
     #[inline]
     pub unsafe fn zero(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
-            &raw mut (*CombineCompares::<5, u32, 5, 6>::m(this as *const CombineCompares<5, u32, 5, 6>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<5, u32, 5, 6>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1116,7 +1115,7 @@ impl CombineCompareWord32<5, 5, 6> {
     #[inline]
     pub unsafe fn one(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
-            &raw mut (*CombineCompares::<5, u32, 5, 6>::m(this as *const CombineCompares<5, u32, 5, 6>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<5, u32, 5, 6>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1128,7 +1127,7 @@ impl CombineCompareWord32<5, 5, 6> {
     #[inline]
     pub unsafe fn thirty_two(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word32_constant_i32(
-            &raw mut (*CombineCompares::<5, u32, 5, 6>::m(this as *const CombineCompares<5, u32, 5, 6>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<5, u32, 5, 6>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1141,7 +1140,7 @@ impl CombineCompareWord32<5, 5, 6> {
 pub static COMBINE_COMPARE_WORD32_1_VTABLE: rt::Const<(rt::VTable<CombineCompareWord32Vtable<1, 1, 2>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineCompareWord32Vtable::<1, 1, 2> {
             eval_compare: CombineCompareWord32::<1, 1, 2>::eval_compare,
             zero: CombineCompareWord32::<1, 1, 2>::zero,
@@ -1153,7 +1152,7 @@ pub static COMBINE_COMPARE_WORD32_1_VTABLE: rt::Const<(rt::VTable<CombineCompare
 pub static COMBINE_COMPARE_WORD32_2_VTABLE: rt::Const<(rt::VTable<CombineCompareWord32Vtable<2, 2, 3>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineCompareWord32Vtable::<2, 2, 3> {
             eval_compare: CombineCompareWord32::<2, 2, 3>::eval_compare,
             zero: CombineCompareWord32::<2, 2, 3>::zero,
@@ -1165,7 +1164,7 @@ pub static COMBINE_COMPARE_WORD32_2_VTABLE: rt::Const<(rt::VTable<CombineCompare
 pub static COMBINE_COMPARE_WORD32_3_VTABLE: rt::Const<(rt::VTable<CombineCompareWord32Vtable<3, 3, 4>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineCompareWord32Vtable::<3, 3, 4> {
             eval_compare: CombineCompareWord32::<3, 3, 4>::eval_compare,
             zero: CombineCompareWord32::<3, 3, 4>::zero,
@@ -1177,7 +1176,7 @@ pub static COMBINE_COMPARE_WORD32_3_VTABLE: rt::Const<(rt::VTable<CombineCompare
 pub static COMBINE_COMPARE_WORD32_4_VTABLE: rt::Const<(rt::VTable<CombineCompareWord32Vtable<4, 4, 5>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineCompareWord32Vtable::<4, 4, 5> {
             eval_compare: CombineCompareWord32::<4, 4, 5>::eval_compare,
             zero: CombineCompareWord32::<4, 4, 5>::zero,
@@ -1189,7 +1188,7 @@ pub static COMBINE_COMPARE_WORD32_4_VTABLE: rt::Const<(rt::VTable<CombineCompare
 pub static COMBINE_COMPARE_WORD32_5_VTABLE: rt::Const<(rt::VTable<CombineCompareWord32Vtable<5, 5, 6>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineCompareWord32Vtable::<5, 5, 6> {
             eval_compare: CombineCompareWord32::<5, 5, 6>::eval_compare,
             zero: CombineCompareWord32::<5, 5, 6>::zero,
@@ -1221,7 +1220,7 @@ impl CombineCompareWord64<1, 1, 2> {
     #[inline]
     pub unsafe fn zero(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word64_constant(
-            &raw mut (*CombineCompares::<1, usize, 1, 2>::m(this as *const CombineCompares<1, usize, 1, 2>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<1, usize, 1, 2>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1233,7 +1232,7 @@ impl CombineCompareWord64<1, 1, 2> {
     #[inline]
     pub unsafe fn one(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word64_constant(
-            &raw mut (*CombineCompares::<1, usize, 1, 2>::m(this as *const CombineCompares<1, usize, 1, 2>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<1, usize, 1, 2>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1245,7 +1244,7 @@ impl CombineCompareWord64<1, 1, 2> {
     #[inline]
     pub unsafe fn thirty_two(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word64_constant(
-            &raw mut (*CombineCompares::<1, usize, 1, 2>::m(this as *const CombineCompares<1, usize, 1, 2>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<1, usize, 1, 2>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1278,7 +1277,7 @@ impl CombineCompareWord64<2, 2, 3> {
     #[inline]
     pub unsafe fn zero(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word64_constant(
-            &raw mut (*CombineCompares::<2, usize, 2, 3>::m(this as *const CombineCompares<2, usize, 2, 3>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<2, usize, 2, 3>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1290,7 +1289,7 @@ impl CombineCompareWord64<2, 2, 3> {
     #[inline]
     pub unsafe fn one(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word64_constant(
-            &raw mut (*CombineCompares::<2, usize, 2, 3>::m(this as *const CombineCompares<2, usize, 2, 3>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<2, usize, 2, 3>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1302,7 +1301,7 @@ impl CombineCompareWord64<2, 2, 3> {
     #[inline]
     pub unsafe fn thirty_two(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word64_constant(
-            &raw mut (*CombineCompares::<2, usize, 2, 3>::m(this as *const CombineCompares<2, usize, 2, 3>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<2, usize, 2, 3>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1335,7 +1334,7 @@ impl CombineCompareWord64<3, 3, 4> {
     #[inline]
     pub unsafe fn zero(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word64_constant(
-            &raw mut (*CombineCompares::<3, usize, 3, 4>::m(this as *const CombineCompares<3, usize, 3, 4>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<3, usize, 3, 4>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1347,7 +1346,7 @@ impl CombineCompareWord64<3, 3, 4> {
     #[inline]
     pub unsafe fn one(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word64_constant(
-            &raw mut (*CombineCompares::<3, usize, 3, 4>::m(this as *const CombineCompares<3, usize, 3, 4>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<3, usize, 3, 4>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1359,7 +1358,7 @@ impl CombineCompareWord64<3, 3, 4> {
     #[inline]
     pub unsafe fn thirty_two(this: *const Self) -> OpIndex {
         AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::word64_constant(
-            &raw mut (*CombineCompares::<3, usize, 3, 4>::m(this as *const CombineCompares<3, usize, 3, 4>))
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<3, usize, 3, 4>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1372,7 +1371,7 @@ impl CombineCompareWord64<3, 3, 4> {
 pub static COMBINE_COMPARE_WORD64_1_VTABLE: rt::Const<(rt::VTable<CombineCompareWord64Vtable<1, 1, 2>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineCompareWord64Vtable::<1, 1, 2> {
             eval_compare: CombineCompareWord64::<1, 1, 2>::eval_compare,
             zero: CombineCompareWord64::<1, 1, 2>::zero,
@@ -1384,7 +1383,7 @@ pub static COMBINE_COMPARE_WORD64_1_VTABLE: rt::Const<(rt::VTable<CombineCompare
 pub static COMBINE_COMPARE_WORD64_2_VTABLE: rt::Const<(rt::VTable<CombineCompareWord64Vtable<2, 2, 3>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineCompareWord64Vtable::<2, 2, 3> {
             eval_compare: CombineCompareWord64::<2, 2, 3>::eval_compare,
             zero: CombineCompareWord64::<2, 2, 3>::zero,
@@ -1396,7 +1395,7 @@ pub static COMBINE_COMPARE_WORD64_2_VTABLE: rt::Const<(rt::VTable<CombineCompare
 pub static COMBINE_COMPARE_WORD64_3_VTABLE: rt::Const<(rt::VTable<CombineCompareWord64Vtable<3, 3, 4>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineCompareWord64Vtable::<3, 3, 4> {
             eval_compare: CombineCompareWord64::<3, 3, 4>::eval_compare,
             zero: CombineCompareWord64::<3, 3, 4>::zero,
@@ -1427,8 +1426,8 @@ impl CombineCompareFloat32<1, 1, 2> {
 
     #[inline]
     pub unsafe fn zero(this: *const Self) -> OpIndex {
-        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_constant_f32(
-            &raw mut (*CombineCompares::<1, f32, 1, 2>::m(this as *const CombineCompares<1, f32, 1, 2>))
+        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_constant_f32_2(
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<1, f32, 1, 2>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1439,8 +1438,8 @@ impl CombineCompareFloat32<1, 1, 2> {
 
     #[inline]
     pub unsafe fn one(this: *const Self) -> OpIndex {
-        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_constant_f32(
-            &raw mut (*CombineCompares::<1, f32, 1, 2>::m(this as *const CombineCompares<1, f32, 1, 2>))
+        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_constant_f32_2(
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<1, f32, 1, 2>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1451,8 +1450,8 @@ impl CombineCompareFloat32<1, 1, 2> {
 
     #[inline]
     pub unsafe fn thirty_two(this: *const Self) -> OpIndex {
-        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_constant_f32(
-            &raw mut (*CombineCompares::<1, f32, 1, 2>::m(this as *const CombineCompares<1, f32, 1, 2>))
+        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_constant_f32_2(
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<1, f32, 1, 2>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1484,8 +1483,8 @@ impl CombineCompareFloat32<2, 2, 3> {
 
     #[inline]
     pub unsafe fn zero(this: *const Self) -> OpIndex {
-        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_constant_f32(
-            &raw mut (*CombineCompares::<2, f32, 2, 3>::m(this as *const CombineCompares<2, f32, 2, 3>))
+        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_constant_f32_2(
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<2, f32, 2, 3>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1496,8 +1495,8 @@ impl CombineCompareFloat32<2, 2, 3> {
 
     #[inline]
     pub unsafe fn one(this: *const Self) -> OpIndex {
-        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_constant_f32(
-            &raw mut (*CombineCompares::<2, f32, 2, 3>::m(this as *const CombineCompares<2, f32, 2, 3>))
+        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_constant_f32_2(
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<2, f32, 2, 3>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1508,8 +1507,8 @@ impl CombineCompareFloat32<2, 2, 3> {
 
     #[inline]
     pub unsafe fn thirty_two(this: *const Self) -> OpIndex {
-        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_constant_f32(
-            &raw mut (*CombineCompares::<2, f32, 2, 3>::m(this as *const CombineCompares<2, f32, 2, 3>))
+        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float32_constant_f32_2(
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<2, f32, 2, 3>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1522,7 +1521,7 @@ impl CombineCompareFloat32<2, 2, 3> {
 pub static COMBINE_COMPARE_FLOAT32_1_VTABLE: rt::Const<(rt::VTable<CombineCompareFloat32Vtable<1, 1, 2>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineCompareFloat32Vtable::<1, 1, 2> {
             eval_compare: CombineCompareFloat32::<1, 1, 2>::eval_compare,
             zero: CombineCompareFloat32::<1, 1, 2>::zero,
@@ -1534,7 +1533,7 @@ pub static COMBINE_COMPARE_FLOAT32_1_VTABLE: rt::Const<(rt::VTable<CombineCompar
 pub static COMBINE_COMPARE_FLOAT32_2_VTABLE: rt::Const<(rt::VTable<CombineCompareFloat32Vtable<2, 2, 3>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineCompareFloat32Vtable::<2, 2, 3> {
             eval_compare: CombineCompareFloat32::<2, 2, 3>::eval_compare,
             zero: CombineCompareFloat32::<2, 2, 3>::zero,
@@ -1565,8 +1564,14 @@ impl CombineCompareFloat64<1, 1, 2> {
 
     #[inline]
     pub unsafe fn zero(this: *const Self) -> OpIndex {
-        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_constant_f64(
-            &raw mut (*CombineCompares::<1, f64, 1, 2>::m(this as *const CombineCompares<1, f64, 1, 2>))
+        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_constant_f64::<
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<1, f64, 1, 2>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1577,8 +1582,14 @@ impl CombineCompareFloat64<1, 1, 2> {
 
     #[inline]
     pub unsafe fn one(this: *const Self) -> OpIndex {
-        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_constant_f64(
-            &raw mut (*CombineCompares::<1, f64, 1, 2>::m(this as *const CombineCompares<1, f64, 1, 2>))
+        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_constant_f64::<
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<1, f64, 1, 2>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1589,8 +1600,14 @@ impl CombineCompareFloat64<1, 1, 2> {
 
     #[inline]
     pub unsafe fn thirty_two(this: *const Self) -> OpIndex {
-        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_constant_f64(
-            &raw mut (*CombineCompares::<1, f64, 1, 2>::m(this as *const CombineCompares<1, f64, 1, 2>))
+        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_constant_f64::<
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<1, f64, 1, 2>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1622,8 +1639,14 @@ impl CombineCompareFloat64<2, 2, 3> {
 
     #[inline]
     pub unsafe fn zero(this: *const Self) -> OpIndex {
-        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_constant_f64(
-            &raw mut (*CombineCompares::<2, f64, 2, 3>::m(this as *const CombineCompares<2, f64, 2, 3>))
+        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_constant_f64::<
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<2, f64, 2, 3>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1634,8 +1657,14 @@ impl CombineCompareFloat64<2, 2, 3> {
 
     #[inline]
     pub unsafe fn one(this: *const Self) -> OpIndex {
-        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_constant_f64(
-            &raw mut (*CombineCompares::<2, f64, 2, 3>::m(this as *const CombineCompares<2, f64, 2, 3>))
+        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_constant_f64::<
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<2, f64, 2, 3>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1646,8 +1675,14 @@ impl CombineCompareFloat64<2, 2, 3> {
 
     #[inline]
     pub unsafe fn thirty_two(this: *const Self) -> OpIndex {
-        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_constant_f64(
-            &raw mut (*CombineCompares::<2, f64, 2, 3>::m(this as *const CombineCompares<2, f64, 2, 3>))
+        AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer::float64_constant_f64::<
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(
+            &raw mut (*CombineCompares::m(this as *const CombineCompares<2, f64, 2, 3>))
                 .base_assembler
                 .base_reducer_stack
                 as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
@@ -1660,7 +1695,7 @@ impl CombineCompareFloat64<2, 2, 3> {
 pub static COMBINE_COMPARE_FLOAT64_1_VTABLE: rt::Const<(rt::VTable<CombineCompareFloat64Vtable<1, 1, 2>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineCompareFloat64Vtable::<1, 1, 2> {
             eval_compare: CombineCompareFloat64::<1, 1, 2>::eval_compare,
             zero: CombineCompareFloat64::<1, 1, 2>::zero,
@@ -1672,7 +1707,7 @@ pub static COMBINE_COMPARE_FLOAT64_1_VTABLE: rt::Const<(rt::VTable<CombineCompar
 pub static COMBINE_COMPARE_FLOAT64_2_VTABLE: rt::Const<(rt::VTable<CombineCompareFloat64Vtable<2, 2, 3>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CombineCompareFloat64Vtable::<2, 2, 3> {
             eval_compare: CombineCompareFloat64::<2, 2, 3>::eval_compare,
             zero: CombineCompareFloat64::<2, 2, 3>::zero,
@@ -1688,10 +1723,10 @@ pub unsafe fn combine_compare_logic3_zero_combine_compare_word32(
     input_vector: *const ConstVector<u32>,
 ) {
     let branch_pattern = BranchPattern::None;
-    let cmp0 = *array::<TurboshaftComparison, 6>::index(cmp_opcodes, 0);
-    let cmp1 = *array::<TurboshaftComparison, 6>::index(cmp_opcodes, 1);
-    let cmp2 = *array::<TurboshaftComparison, 6>::index(cmp_opcodes, 2);
-    let cmp3 = *array::<TurboshaftComparison, 6>::index(cmp_opcodes, 3);
+    let cmp0 = *array::index(cmp_opcodes, 0);
+    let cmp1 = *array::index(cmp_opcodes, 1);
+    let cmp2 = *array::index(cmp_opcodes, 2);
+    let cmp3 = *array::index(cmp_opcodes, 3);
     let compare_ops = array::<TurboshaftComparison, 4> { __elems: [cmp0, cmp1, cmp2, cmp3] };
     for logic0 in rt::values_in(LOGIC_OPCODES.p()) {
         for logic1 in rt::values_in(LOGIC_OPCODES.p()) {
@@ -1703,7 +1738,7 @@ pub unsafe fn combine_compare_logic3_zero_combine_compare_word32(
                             zone = Zone::construct(Isolate::allocator(isolate), c"CombineCompareLogic3Zero".as_ptr())
                         );
                         rt::object!(
-                            m = RawMachineAssemblerTester::<u32>::construct_machine_type(
+                            m = RawMachineAssemblerTester::<u32>::construct_with_4_args(
                                 isolate,
                                 zone,
                                 rt::known(input_type)(),
@@ -1723,13 +1758,13 @@ pub unsafe fn combine_compare_logic3_zero_combine_compare_word32(
                         );
                         let mut inputs = array::<OpIndex, 4> {
                             __elems: [
-                                RawMachineAssemblerTester::<u32>::parameter(m, 0),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 1),
+                                RawMachineAssemblerTester::parameter(m, 0),
+                                RawMachineAssemblerTester::parameter(m, 1),
                                 CombineCompareWord32::<3, 3, 4>::zero(&raw const gen_),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 3),
+                                RawMachineAssemblerTester::parameter(m, 3),
                             ],
                         };
-                        CombineCompares::<3, u32, 3, 4>::build_graph::<{ NUM_COMPARES_3 }>(
+                        CombineCompares::build_graph::<{ NUM_COMPARES_3 }>(
                             &raw mut gen_ as *mut CombineCompares<3, u32, 3, 4>,
                             &raw mut inputs,
                         );
@@ -1740,8 +1775,7 @@ pub unsafe fn combine_compare_logic3_zero_combine_compare_word32(
                                     &raw mut gen_ as *mut CombineCompares<3, u32, 3, 4>,
                                     &raw mut call_inputs,
                                 );
-                                let actual =
-                                    CallHelper::<u32>::call_8::<u32, u32, u32>(m as *mut CallHelper<u32>, a, b, b, a);
+                                let actual = CallHelper::call_with_4_args(m as *mut CallHelper<u32>, a, b, b, a);
                                 check_eq_2!(expected, actual, c"expected == actual");
                             }
                         }
@@ -1759,10 +1793,10 @@ pub unsafe fn combine_compare_logic3_zero_combine_compare_word64(
     input_vector: *const ConstVector<usize>,
 ) {
     let branch_pattern = BranchPattern::None;
-    let cmp0 = *array::<TurboshaftComparison, 5>::index(cmp_opcodes, 0);
-    let cmp1 = *array::<TurboshaftComparison, 5>::index(cmp_opcodes, 1);
-    let cmp2 = *array::<TurboshaftComparison, 5>::index(cmp_opcodes, 2);
-    let cmp3 = *array::<TurboshaftComparison, 5>::index(cmp_opcodes, 3);
+    let cmp0 = *array::index(cmp_opcodes, 0);
+    let cmp1 = *array::index(cmp_opcodes, 1);
+    let cmp2 = *array::index(cmp_opcodes, 2);
+    let cmp3 = *array::index(cmp_opcodes, 3);
     let compare_ops = array::<TurboshaftComparison, 4> { __elems: [cmp0, cmp1, cmp2, cmp3] };
     for logic0 in rt::values_in(LOGIC_OPCODES.p()) {
         for logic1 in rt::values_in(LOGIC_OPCODES.p()) {
@@ -1774,7 +1808,7 @@ pub unsafe fn combine_compare_logic3_zero_combine_compare_word64(
                             zone = Zone::construct(Isolate::allocator(isolate), c"CombineCompareLogic3Zero".as_ptr())
                         );
                         rt::object!(
-                            m = RawMachineAssemblerTester::<u32>::construct_machine_type(
+                            m = RawMachineAssemblerTester::<u32>::construct_with_4_args(
                                 isolate,
                                 zone,
                                 rt::known(input_type)(),
@@ -1794,13 +1828,13 @@ pub unsafe fn combine_compare_logic3_zero_combine_compare_word64(
                         );
                         let mut inputs = array::<OpIndex, 4> {
                             __elems: [
-                                RawMachineAssemblerTester::<u32>::parameter(m, 0),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 1),
+                                RawMachineAssemblerTester::parameter(m, 0),
+                                RawMachineAssemblerTester::parameter(m, 1),
                                 CombineCompareWord64::<3, 3, 4>::zero(&raw const gen_),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 3),
+                                RawMachineAssemblerTester::parameter(m, 3),
                             ],
                         };
-                        CombineCompares::<3, usize, 3, 4>::build_graph::<{ NUM_COMPARES_3 }>(
+                        CombineCompares::build_graph::<{ NUM_COMPARES_3 }>(
                             &raw mut gen_ as *mut CombineCompares<3, usize, 3, 4>,
                             &raw mut inputs,
                         );
@@ -1812,13 +1846,7 @@ pub unsafe fn combine_compare_logic3_zero_combine_compare_word64(
                                         &raw mut gen_ as *mut CombineCompares<3, usize, 3, 4>,
                                         &raw mut call_inputs,
                                     );
-                                let actual = CallHelper::<u32>::call_8::<usize, usize, usize>(
-                                    m as *mut CallHelper<u32>,
-                                    a,
-                                    b,
-                                    b,
-                                    a,
-                                );
+                                let actual = CallHelper::call_with_4_args(m as *mut CallHelper<u32>, a, b, b, a);
                                 check_eq_2!(expected, actual, c"expected == actual");
                             }
                         }
@@ -1836,10 +1864,10 @@ pub unsafe fn combine_compare_logic3_one_combine_compare_word32(
     input_vector: *const ConstVector<u32>,
 ) {
     let branch_pattern = BranchPattern::None;
-    let cmp0 = *array::<TurboshaftComparison, 6>::index(cmp_opcodes, 4);
-    let cmp1 = *array::<TurboshaftComparison, 6>::index(cmp_opcodes, 1);
-    let cmp2 = *array::<TurboshaftComparison, 6>::index(cmp_opcodes, 2);
-    let cmp3 = *array::<TurboshaftComparison, 6>::index(cmp_opcodes, 0);
+    let cmp0 = *array::index(cmp_opcodes, 4);
+    let cmp1 = *array::index(cmp_opcodes, 1);
+    let cmp2 = *array::index(cmp_opcodes, 2);
+    let cmp3 = *array::index(cmp_opcodes, 0);
     let compare_ops = array::<TurboshaftComparison, 4> { __elems: [cmp0, cmp1, cmp2, cmp3] };
     for logic0 in rt::values_in(LOGIC_OPCODES.p()) {
         for logic1 in rt::values_in(LOGIC_OPCODES.p()) {
@@ -1851,7 +1879,7 @@ pub unsafe fn combine_compare_logic3_one_combine_compare_word32(
                             zone = Zone::construct(Isolate::allocator(isolate), c"CombineCompareLogic3One".as_ptr())
                         );
                         rt::object!(
-                            m = RawMachineAssemblerTester::<u32>::construct_machine_type(
+                            m = RawMachineAssemblerTester::<u32>::construct_with_4_args(
                                 isolate,
                                 zone,
                                 rt::known(input_type)(),
@@ -1872,12 +1900,12 @@ pub unsafe fn combine_compare_logic3_one_combine_compare_word32(
                         let mut inputs = array::<OpIndex, 4> {
                             __elems: [
                                 CombineCompareWord32::<3, 3, 4>::one(&raw const gen_),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 1),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 2),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 3),
+                                RawMachineAssemblerTester::parameter(m, 1),
+                                RawMachineAssemblerTester::parameter(m, 2),
+                                RawMachineAssemblerTester::parameter(m, 3),
                             ],
                         };
-                        CombineCompares::<3, u32, 3, 4>::build_graph::<{ NUM_COMPARES_3 }>(
+                        CombineCompares::build_graph::<{ NUM_COMPARES_3 }>(
                             &raw mut gen_ as *mut CombineCompares<3, u32, 3, 4>,
                             &raw mut inputs,
                         );
@@ -1888,8 +1916,7 @@ pub unsafe fn combine_compare_logic3_one_combine_compare_word32(
                                     &raw mut gen_ as *mut CombineCompares<3, u32, 3, 4>,
                                     &raw mut call_inputs,
                                 );
-                                let actual =
-                                    CallHelper::<u32>::call_8::<u32, u32, u32>(m as *mut CallHelper<u32>, a, b, b, a);
+                                let actual = CallHelper::call_with_4_args(m as *mut CallHelper<u32>, a, b, b, a);
                                 check_eq_2!(expected, actual, c"expected == actual");
                             }
                         }
@@ -1907,10 +1934,10 @@ pub unsafe fn combine_compare_logic3_one_combine_compare_word64(
     input_vector: *const ConstVector<usize>,
 ) {
     let branch_pattern = BranchPattern::None;
-    let cmp0 = *array::<TurboshaftComparison, 5>::index(cmp_opcodes, 4);
-    let cmp1 = *array::<TurboshaftComparison, 5>::index(cmp_opcodes, 1);
-    let cmp2 = *array::<TurboshaftComparison, 5>::index(cmp_opcodes, 2);
-    let cmp3 = *array::<TurboshaftComparison, 5>::index(cmp_opcodes, 0);
+    let cmp0 = *array::index(cmp_opcodes, 4);
+    let cmp1 = *array::index(cmp_opcodes, 1);
+    let cmp2 = *array::index(cmp_opcodes, 2);
+    let cmp3 = *array::index(cmp_opcodes, 0);
     let compare_ops = array::<TurboshaftComparison, 4> { __elems: [cmp0, cmp1, cmp2, cmp3] };
     for logic0 in rt::values_in(LOGIC_OPCODES.p()) {
         for logic1 in rt::values_in(LOGIC_OPCODES.p()) {
@@ -1922,7 +1949,7 @@ pub unsafe fn combine_compare_logic3_one_combine_compare_word64(
                             zone = Zone::construct(Isolate::allocator(isolate), c"CombineCompareLogic3One".as_ptr())
                         );
                         rt::object!(
-                            m = RawMachineAssemblerTester::<u32>::construct_machine_type(
+                            m = RawMachineAssemblerTester::<u32>::construct_with_4_args(
                                 isolate,
                                 zone,
                                 rt::known(input_type)(),
@@ -1943,12 +1970,12 @@ pub unsafe fn combine_compare_logic3_one_combine_compare_word64(
                         let mut inputs = array::<OpIndex, 4> {
                             __elems: [
                                 CombineCompareWord64::<3, 3, 4>::one(&raw const gen_),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 1),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 2),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 3),
+                                RawMachineAssemblerTester::parameter(m, 1),
+                                RawMachineAssemblerTester::parameter(m, 2),
+                                RawMachineAssemblerTester::parameter(m, 3),
                             ],
                         };
-                        CombineCompares::<3, usize, 3, 4>::build_graph::<{ NUM_COMPARES_3 }>(
+                        CombineCompares::build_graph::<{ NUM_COMPARES_3 }>(
                             &raw mut gen_ as *mut CombineCompares<3, usize, 3, 4>,
                             &raw mut inputs,
                         );
@@ -1960,13 +1987,7 @@ pub unsafe fn combine_compare_logic3_one_combine_compare_word64(
                                         &raw mut gen_ as *mut CombineCompares<3, usize, 3, 4>,
                                         &raw mut call_inputs,
                                     );
-                                let actual = CallHelper::<u32>::call_8::<usize, usize, usize>(
-                                    m as *mut CallHelper<u32>,
-                                    a,
-                                    b,
-                                    b,
-                                    a,
-                                );
+                                let actual = CallHelper::call_with_4_args(m as *mut CallHelper<u32>, a, b, b, a);
                                 check_eq_2!(expected, actual, c"expected == actual");
                             }
                         }
@@ -1984,10 +2005,10 @@ pub unsafe fn combine_compare_logic3_thirty_two_combine_compare_word32(
     input_vector: *const ConstVector<u32>,
 ) {
     let branch_pattern = BranchPattern::None;
-    let cmp0 = *array::<TurboshaftComparison, 6>::index(cmp_opcodes, 0);
-    let cmp1 = *array::<TurboshaftComparison, 6>::index(cmp_opcodes, 3);
-    let cmp2 = *array::<TurboshaftComparison, 6>::index(cmp_opcodes, 2);
-    let cmp3 = *array::<TurboshaftComparison, 6>::index(cmp_opcodes, 4);
+    let cmp0 = *array::index(cmp_opcodes, 0);
+    let cmp1 = *array::index(cmp_opcodes, 3);
+    let cmp2 = *array::index(cmp_opcodes, 2);
+    let cmp3 = *array::index(cmp_opcodes, 4);
     let compare_ops = array::<TurboshaftComparison, 4> { __elems: [cmp0, cmp1, cmp2, cmp3] };
     for logic0 in rt::values_in(LOGIC_OPCODES.p()) {
         for logic1 in rt::values_in(LOGIC_OPCODES.p()) {
@@ -2000,7 +2021,7 @@ pub unsafe fn combine_compare_logic3_thirty_two_combine_compare_word32(
                                 Zone::construct(Isolate::allocator(isolate), c"CombineCompareLogic3ThirtyTwo".as_ptr())
                         );
                         rt::object!(
-                            m = RawMachineAssemblerTester::<u32>::construct_machine_type(
+                            m = RawMachineAssemblerTester::<u32>::construct_with_4_args(
                                 isolate,
                                 zone,
                                 rt::known(input_type)(),
@@ -2020,13 +2041,13 @@ pub unsafe fn combine_compare_logic3_thirty_two_combine_compare_word32(
                         );
                         let mut inputs = array::<OpIndex, 4> {
                             __elems: [
-                                RawMachineAssemblerTester::<u32>::parameter(m, 0),
+                                RawMachineAssemblerTester::parameter(m, 0),
                                 CombineCompareWord32::<3, 3, 4>::thirty_two(&raw const gen_),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 2),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 3),
+                                RawMachineAssemblerTester::parameter(m, 2),
+                                RawMachineAssemblerTester::parameter(m, 3),
                             ],
                         };
-                        CombineCompares::<3, u32, 3, 4>::build_graph::<{ NUM_COMPARES_3 }>(
+                        CombineCompares::build_graph::<{ NUM_COMPARES_3 }>(
                             &raw mut gen_ as *mut CombineCompares<3, u32, 3, 4>,
                             &raw mut inputs,
                         );
@@ -2037,8 +2058,7 @@ pub unsafe fn combine_compare_logic3_thirty_two_combine_compare_word32(
                                     &raw mut gen_ as *mut CombineCompares<3, u32, 3, 4>,
                                     &raw mut call_inputs,
                                 );
-                                let actual =
-                                    CallHelper::<u32>::call_8::<u32, u32, u32>(m as *mut CallHelper<u32>, a, b, b, a);
+                                let actual = CallHelper::call_with_4_args(m as *mut CallHelper<u32>, a, b, b, a);
                                 check_eq_2!(expected, actual, c"expected == actual");
                             }
                         }
@@ -2056,10 +2076,10 @@ pub unsafe fn combine_compare_logic3_thirty_two_combine_compare_word64(
     input_vector: *const ConstVector<usize>,
 ) {
     let branch_pattern = BranchPattern::None;
-    let cmp0 = *array::<TurboshaftComparison, 5>::index(cmp_opcodes, 0);
-    let cmp1 = *array::<TurboshaftComparison, 5>::index(cmp_opcodes, 3);
-    let cmp2 = *array::<TurboshaftComparison, 5>::index(cmp_opcodes, 2);
-    let cmp3 = *array::<TurboshaftComparison, 5>::index(cmp_opcodes, 4);
+    let cmp0 = *array::index(cmp_opcodes, 0);
+    let cmp1 = *array::index(cmp_opcodes, 3);
+    let cmp2 = *array::index(cmp_opcodes, 2);
+    let cmp3 = *array::index(cmp_opcodes, 4);
     let compare_ops = array::<TurboshaftComparison, 4> { __elems: [cmp0, cmp1, cmp2, cmp3] };
     for logic0 in rt::values_in(LOGIC_OPCODES.p()) {
         for logic1 in rt::values_in(LOGIC_OPCODES.p()) {
@@ -2072,7 +2092,7 @@ pub unsafe fn combine_compare_logic3_thirty_two_combine_compare_word64(
                                 Zone::construct(Isolate::allocator(isolate), c"CombineCompareLogic3ThirtyTwo".as_ptr())
                         );
                         rt::object!(
-                            m = RawMachineAssemblerTester::<u32>::construct_machine_type(
+                            m = RawMachineAssemblerTester::<u32>::construct_with_4_args(
                                 isolate,
                                 zone,
                                 rt::known(input_type)(),
@@ -2092,13 +2112,13 @@ pub unsafe fn combine_compare_logic3_thirty_two_combine_compare_word64(
                         );
                         let mut inputs = array::<OpIndex, 4> {
                             __elems: [
-                                RawMachineAssemblerTester::<u32>::parameter(m, 0),
+                                RawMachineAssemblerTester::parameter(m, 0),
                                 CombineCompareWord64::<3, 3, 4>::thirty_two(&raw const gen_),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 2),
-                                RawMachineAssemblerTester::<u32>::parameter(m, 3),
+                                RawMachineAssemblerTester::parameter(m, 2),
+                                RawMachineAssemblerTester::parameter(m, 3),
                             ],
                         };
-                        CombineCompares::<3, usize, 3, 4>::build_graph::<{ NUM_COMPARES_3 }>(
+                        CombineCompares::build_graph::<{ NUM_COMPARES_3 }>(
                             &raw mut gen_ as *mut CombineCompares<3, usize, 3, 4>,
                             &raw mut inputs,
                         );
@@ -2110,13 +2130,7 @@ pub unsafe fn combine_compare_logic3_thirty_two_combine_compare_word64(
                                         &raw mut gen_ as *mut CombineCompares<3, usize, 3, 4>,
                                         &raw mut call_inputs,
                                     );
-                                let actual = CallHelper::<u32>::call_8::<usize, usize, usize>(
-                                    m as *mut CallHelper<u32>,
-                                    a,
-                                    b,
-                                    b,
-                                    a,
-                                );
+                                let actual = CallHelper::call_with_4_args(m as *mut CallHelper<u32>, a, b, b, a);
                                 check_eq_2!(expected, actual, c"expected == actual");
                             }
                         }

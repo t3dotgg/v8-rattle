@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/checkpoint-elimination-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrCheckpointEliminationTestCheckpointChainTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -80,7 +81,7 @@ pub struct CheckpointEliminationTestVtable {
 pub static CHECKPOINT_ELIMINATION_TEST_VTABLE: rt::Const<(rt::VTable<CheckpointEliminationTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckpointEliminationTestVtable {
             destroy: CheckpointEliminationTest::destroy,
             delete: |p0| unsafe {
@@ -124,7 +125,7 @@ impl CheckpointEliminationTestCheckpointChainTest {
     pub unsafe fn test_body(this: *mut Self) {
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let frame_state = GraphTest::empty_frame_state(this as *mut GraphTest);
-        let checkpoint1 = TFGraph::new_node_node_node_operator_3(
+        let checkpoint1 = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::checkpoint(GraphTest::common(this as *mut GraphTest)),
             frame_state,
@@ -132,8 +133,8 @@ impl CheckpointEliminationTestCheckpointChainTest {
             control,
         );
         let effect_link =
-            TFGraph::new_node_operator_node(GraphTest::graph(this as *mut GraphTest), OP_NO_WRITE.p(), checkpoint1);
-        let checkpoint2 = TFGraph::new_node_node_node_operator_3(
+            TFGraph::new_node_with_node(GraphTest::graph(this as *mut GraphTest), OP_NO_WRITE.p(), checkpoint1);
+        let checkpoint2 = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::checkpoint(GraphTest::common(this as *mut GraphTest)),
             frame_state,
@@ -145,7 +146,7 @@ impl CheckpointEliminationTestCheckpointChainTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -161,7 +162,7 @@ impl CheckpointEliminationTestCheckpointChainTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/checkpoint-elimination-unittest.cc"),
                         53,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -179,7 +180,7 @@ impl CheckpointEliminationTestCheckpointChainTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"effect_link".as_ptr(),
                 c"r.replacement()".as_ptr(),
@@ -211,7 +212,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CheckpointEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckpointChain".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/checkpoint-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 44)).0, get_type_id_checkpoint_elimination_test(), SuiteApiResolver::<CheckpointEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/checkpoint-elimination-unittest.cc".as_ptr(), 44), SuiteApiResolver::<CheckpointEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/checkpoint-elimination-unittest.cc".as_ptr(), 44), UniquePtrCheckpointEliminationTestCheckpointChainTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CheckpointEliminationTestCheckpointChainTest>, UniquePtrCheckpointEliminationTestCheckpointChainTest>(TestFactoryImpl::<CheckpointEliminationTestCheckpointChainTest>::new_checkpoint_elimination_test_checkpoint_chain_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CheckpointEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckpointChain".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/checkpoint-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 44)).0, get_type_id_checkpoint_elimination_test(), SuiteApiResolver::<CheckpointEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/checkpoint-elimination-unittest.cc".as_ptr(), 44), SuiteApiResolver::<CheckpointEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/checkpoint-elimination-unittest.cc".as_ptr(), 44), UniquePtrCheckpointEliminationTestCheckpointChainTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCheckpointEliminationTestCheckpointChainTest>(TestFactoryImpl::<CheckpointEliminationTestCheckpointChainTest>::new_checkpoint_elimination_test_checkpoint_chain_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -245,7 +246,7 @@ pub static CHECKPOINT_ELIMINATION_TEST_CHECKPOINT_CHAIN_TEST_VTABLE: rt::Const<(
     rt::VTable<CheckpointEliminationTestCheckpointChainTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CheckpointEliminationTestCheckpointChainTestVtable {
         destroy: CheckpointEliminationTestCheckpointChainTest::destroy,
         delete: |p0| unsafe {

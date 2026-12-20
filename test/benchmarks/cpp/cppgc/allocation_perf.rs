@@ -4,6 +4,7 @@
 //
 // From test/benchmarks/cpp/cppgc/allocation_perf.cc
 
+use std::ptr;
 use crate::include::cppgc::heap;
 use crate::include::cppgc::allocation::{
     AllocationDispatcher, CanContainMixins, make_garbage_collected_allocation_handle,
@@ -52,7 +53,7 @@ impl AllocateTinyBenchmark {
             >(heap::Heap::get_allocation_handle(BenchmarkWithHeap::heap(
                 this as *const BenchmarkWithHeap,
             )));
-            do_not_optimize::<*mut TinyObject>(&raw mut result);
+            do_not_optimize(&raw mut result);
             StateIterator::inc(&raw mut begin);
         }
         State::set_bytes_processed(st, State::iterations(st).wrapping_mul(size_of::<TinyObject>() as isize));
@@ -69,10 +70,9 @@ pub static BENCHMARK_UNIQ_2_ALLOCATE_TINY_BENCHMARK: rt::Late<*const Benchmark> 
 
 pub unsafe fn start_benchmark_uniq_2_allocate_tiny_benchmark() {
     *BENCHMARK_UNIQ_2_ALLOCATE_TINY_BENCHMARK.start() = {
-        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr::<
-            unique_ptr<AllocateTinyBenchmark, default_delete<AllocateTinyBenchmark>>,
-            AllocateTinyBenchmark,
-        >(&mut rt::scoped(make_unique_2::<AllocateTinyBenchmark>()).0))
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<AllocateTinyBenchmark>()).0,
+        ))
     };
 }
 
@@ -86,7 +86,7 @@ impl AllocateTinyBenchmark {
         *(this as *mut *const rt::Table) = rt::table!(ALLOCATE_TINY_BENCHMARK_VTABLE);
         Benchmark::set_name(
             this as *mut Benchmark,
-            &rt::scoped(string::with_s(c"Allocate/Tiny".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"Allocate/Tiny".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 }
@@ -107,7 +107,7 @@ pub struct AllocateTinyBenchmarkVtable {
 pub static ALLOCATE_TINY_BENCHMARK_VTABLE: rt::Const<(rt::VTable<AllocateTinyBenchmarkVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AllocateTinyBenchmarkVtable {
             destroy: AllocateTinyBenchmark::destroy,
             delete: |p0| unsafe {
@@ -154,7 +154,7 @@ impl AllocateLargeBenchmark {
             >(heap::Heap::get_allocation_handle(BenchmarkWithHeap::heap(
                 this as *const BenchmarkWithHeap,
             )));
-            do_not_optimize::<*mut LargeObject>(&raw mut result);
+            do_not_optimize(&raw mut result);
             StateIterator::inc(&raw mut begin);
         }
         State::set_bytes_processed(st, State::iterations(st).wrapping_mul(size_of::<LargeObject>() as isize));
@@ -171,10 +171,9 @@ pub static BENCHMARK_UNIQ_3_ALLOCATE_LARGE_BENCHMARK: rt::Late<*const Benchmark>
 
 pub unsafe fn start_benchmark_uniq_3_allocate_large_benchmark() {
     *BENCHMARK_UNIQ_3_ALLOCATE_LARGE_BENCHMARK.start() = {
-        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr::<
-            unique_ptr<AllocateLargeBenchmark, default_delete<AllocateLargeBenchmark>>,
-            AllocateLargeBenchmark,
-        >(&mut rt::scoped(make_unique_2::<AllocateLargeBenchmark>()).0))
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<AllocateLargeBenchmark>()).0,
+        ))
     };
 }
 
@@ -188,7 +187,7 @@ impl AllocateLargeBenchmark {
         *(this as *mut *const rt::Table) = rt::table!(ALLOCATE_LARGE_BENCHMARK_VTABLE);
         Benchmark::set_name(
             this as *mut Benchmark,
-            &rt::scoped(string::with_s(c"Allocate/Large".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"Allocate/Large".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 }
@@ -209,7 +208,7 @@ pub struct AllocateLargeBenchmarkVtable {
 pub static ALLOCATE_LARGE_BENCHMARK_VTABLE: rt::Const<(rt::VTable<AllocateLargeBenchmarkVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AllocateLargeBenchmarkVtable {
             destroy: AllocateLargeBenchmark::destroy,
             delete: |p0| unsafe {

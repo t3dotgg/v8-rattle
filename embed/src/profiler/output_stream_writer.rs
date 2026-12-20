@@ -19,7 +19,7 @@ impl OutputStreamWriter {
             chunk_pos: 0,
             aborted: false,
         };
-        <UniqueArray<i8>>::new_for_overwrite(&raw mut this.chunk, this.chunk_size as usize);
+        UniqueArray::new_for_overwrite(&raw mut this.chunk, this.chunk_size as usize);
         this.chunk_pos = 0;
         this.aborted = false;
         this
@@ -49,7 +49,7 @@ impl OutputStreamWriter {
         if matches!(
             WriteResult::from_raw(((**((*this).stream as *const *const OutputStreamVtable)).write_ascii_chunk)(
                 (*this).stream,
-                <UniqueArray<i8>>::begin(&raw const (*this).chunk),
+                <UniqueArray<i8>>::begin_i8(&raw const (*this).chunk),
                 (*this).chunk_pos
             )),
             WriteResult::Abort

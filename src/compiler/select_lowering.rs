@@ -4,8 +4,7 @@
 //
 // From src/compiler/select-lowering.cc, src/compiler/select-lowering.h
 
-use crate::lib::array::array;
-use crate::src::codegen::machine_type::MachineRepresentation;
+use std::ptr;
 use crate::src::compiler::common_operator::select_parameters_of;
 use crate::src::compiler::graph_assembler::{GraphAssembler, GraphAssemblerLabel, JSGraphAssembler};
 use crate::src::compiler::graph_reducer::{Reducer, Reduction};
@@ -45,7 +44,7 @@ pub struct SelectLoweringVtable {
 
 pub static SELECT_LOWERING_VTABLE: rt::Const<(rt::VTable<SelectLoweringVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SelectLoweringVtable {
         destroy: SelectLowering::destroy,
         delete: |p0| unsafe {
@@ -90,20 +89,13 @@ impl SelectLowering {
             reset_gasm = true;
         }
         let mut done = rt::room!(GraphAssemblerLabel<1>);
-        GraphAssembler::make_label_machine_representation(
-            &raw mut done,
-            Self::gasm(this) as *mut GraphAssembler,
-            p.representation(),
-        );
-        GraphAssembler::goto_if::<*mut Node>(Self::gasm(this) as *mut GraphAssembler, condition, &raw mut done, vtrue);
-        GraphAssembler::goto::<*mut Node>(Self::gasm(this) as *mut GraphAssembler, &raw mut done, vfalse);
-        GraphAssembler::bind::<1, array<*mut Node, 1>, array<MachineRepresentation, 1>>(
-            Self::gasm(this) as *mut GraphAssembler,
-            &raw mut done,
-        );
+        GraphAssembler::make_label_with_rep(&raw mut done, Self::gasm(this) as *mut GraphAssembler, p.representation());
+        GraphAssembler::goto_if(Self::gasm(this) as *mut GraphAssembler, condition, &raw mut done, vtrue);
+        GraphAssembler::goto(Self::gasm(this) as *mut GraphAssembler, &raw mut done, vfalse);
+        GraphAssembler::bind(Self::gasm(this) as *mut GraphAssembler, &raw mut done);
         if reset_gasm {
             GraphAssembler::reset(Self::gasm(this) as *mut GraphAssembler);
         }
-        Reducer::changed(<GraphAssemblerLabel<1>>::phi_at(&raw mut done, 0))
+        Reducer::changed(GraphAssemblerLabel::phi_at(&raw mut done, 0))
     }
 }

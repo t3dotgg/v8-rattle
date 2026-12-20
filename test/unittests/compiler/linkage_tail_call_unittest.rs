@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/linkage-tail-call-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrLinkageTailCallDifferingReturnTest, UniquePtrLinkageTailCallEmptyToEmptyTest,
     UniquePtrLinkageTailCallMatchingStackParametersExtraCalleeRegistersAndStackTest,
@@ -25,14 +26,14 @@ use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::signature::LocationSignature;
-use crate::src::codegen::x64::register_x64::{Register, argument_padding_slots};
+use crate::src::codegen::x64::register_x64::argument_padding_slots;
 use crate::src::common::globals::{INVALID_WASM_SIGNATURE_HASH, kDontAdaptArgumentsSentinel};
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, call_descriptor_of};
 use crate::src::compiler::linkage::{
     CallDescriptor, CallDescriptorFlag, CallDescriptorKind, NO_CALLEE_SAVED, NO_CALLEE_SAVED_FP,
 };
 use crate::src::compiler::node::Node;
-use crate::src::compiler::operator::{Operator, OperatorProperty};
+use crate::src::compiler::operator::OperatorProperty;
 use crate::src::sandbox::code_entrypoint_tag::CODE_ENTRYPOINT_TAG_FOR_TESTING;
 use crate::src::zone::zone::Zone;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_linkage_tail_call;
@@ -73,6 +74,7 @@ impl LinkageTailCall {
         this: *mut Self,
         locations: *mut LocationSignature,
     ) -> *mut CallDescriptor {
+        // DCHECK(arraysize(kMachineTypes) >= locations->return_count() + locations->parameter_count());
         let mut stack_arguments: usize = 0;
         for i in 0..LocationSignature::parameter_count(locations) {
             if LocationSignature::get_param(locations, i).is_caller_frame_slot() {
@@ -112,7 +114,7 @@ impl LinkageTailCall {
                 /* flags, */ CallDescriptorFlag::NoFlags,
             ),
             c"test-tail-call".as_ptr(),
-            RegListBase::<Register>::new(),
+            RegListBase::new(),
             stack_returns,
             INVALID_WASM_SIGNATURE_HASH,
             kDontAdaptArgumentsSentinel,
@@ -143,7 +145,7 @@ pub struct LinkageTailCallVtable {
 
 pub static LINKAGE_TAIL_CALL_VTABLE: rt::Const<(rt::VTable<LinkageTailCallVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LinkageTailCallVtable {
         destroy: LinkageTailCall::destroy,
         delete: |p0| unsafe {
@@ -165,18 +167,17 @@ pub struct LinkageTailCallEmptyToEmptyTest {
 
 impl LinkageTailCallEmptyToEmptyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut locations = LocationSignature::new(0, 0, std::ptr::null::<LinkageLocation>());
+        let mut locations = LocationSignature::new(0, 0, ptr::null());
         let desc = LinkageTailCall::new_standard_call_descriptor(this as *mut LinkageTailCall, &raw mut locations);
         rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let op = CommonOperatorBuilder::call(common, desc);
-        let node =
-            Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, std::ptr::null::<*mut Node>(), false);
+        let node = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, ptr::null(), false);
         let callee = call_descriptor_of(Node::op(node));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CallDescriptor::can_tail_call(desc, callee)),
+                    assertion_result: AssertionResult::from_bool_2(CallDescriptor::can_tail_call(desc, callee)),
                     expected_result: true
                 }
             );
@@ -192,7 +193,7 @@ impl LinkageTailCallEmptyToEmptyTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc"),
                         74,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -210,7 +211,7 @@ impl LinkageTailCallEmptyToEmptyTest {
         let stack_param_delta = CallDescriptor::get_stack_parameter_delta(callee, desc);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"stack_param_delta".as_ptr(),
@@ -243,12 +244,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EmptyToEmpty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -266,10 +267,7 @@ pub unsafe fn start_test_info() {
                 67,
             ),
             UniquePtrLinkageTailCallEmptyToEmptyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LinkageTailCallEmptyToEmptyTest>,
-                    UniquePtrLinkageTailCallEmptyToEmptyTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLinkageTailCallEmptyToEmptyTest>(
                     TestFactoryImpl::<LinkageTailCallEmptyToEmptyTest>::new_linkage_tail_call_empty_to_empty_test(),
                 ))
                 .0,
@@ -304,7 +302,7 @@ pub static LINKAGE_TAIL_CALL_EMPTY_TO_EMPTY_TEST_VTABLE: rt::Const<(
     rt::VTable<LinkageTailCallEmptyToEmptyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LinkageTailCallEmptyToEmptyTestVtable {
         destroy: LinkageTailCallEmptyToEmptyTest::destroy,
         delete: |p0| unsafe {
@@ -335,13 +333,12 @@ impl LinkageTailCallSameReturnTest {
         let desc2 = LinkageTailCall::new_standard_call_descriptor(this as *mut LinkageTailCall, &raw mut locations1);
         rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let op = CommonOperatorBuilder::call(common, desc2);
-        let node =
-            Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, std::ptr::null::<*mut Node>(), false);
+        let node = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, ptr::null(), false);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CallDescriptor::can_tail_call(
+                    assertion_result: AssertionResult::from_bool_2(CallDescriptor::can_tail_call(
                         desc1,
                         call_descriptor_of(Node::op(node))
                     )),
@@ -360,7 +357,7 @@ impl LinkageTailCallSameReturnTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc"),
                         92,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -378,7 +375,7 @@ impl LinkageTailCallSameReturnTest {
         let stack_param_delta = CallDescriptor::get_stack_parameter_delta(desc2, desc1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"stack_param_delta".as_ptr(),
@@ -411,12 +408,12 @@ pub static LINKAGE_TAIL_CALL_SAME_RETURN_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_linkage_tail_call_same_return_test_test_info() {
     *LINKAGE_TAIL_CALL_SAME_RETURN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SameReturn".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -434,10 +431,7 @@ pub unsafe fn start_linkage_tail_call_same_return_test_test_info() {
                 80,
             ),
             UniquePtrLinkageTailCallSameReturnTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LinkageTailCallSameReturnTest>,
-                    UniquePtrLinkageTailCallSameReturnTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLinkageTailCallSameReturnTest>(
                     TestFactoryImpl::<LinkageTailCallSameReturnTest>::new_linkage_tail_call_same_return_test(),
                 ))
                 .0,
@@ -471,7 +465,7 @@ pub struct LinkageTailCallSameReturnTestVtable {
 pub static LINKAGE_TAIL_CALL_SAME_RETURN_TEST_VTABLE: rt::Const<(rt::VTable<LinkageTailCallSameReturnTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LinkageTailCallSameReturnTestVtable {
             destroy: LinkageTailCallSameReturnTest::destroy,
             delete: |p0| unsafe {
@@ -505,8 +499,7 @@ impl LinkageTailCallDifferingReturnTest {
         let desc2 = LinkageTailCall::new_standard_call_descriptor(this as *mut LinkageTailCall, &raw mut locations2);
         rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let op = CommonOperatorBuilder::call(common, desc2);
-        let node =
-            Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, std::ptr::null::<*mut Node>(), false);
+        let node = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, ptr::null(), false);
         expect_false_4!(
             CallDescriptor::can_tail_call(desc1, call_descriptor_of(Node::op(node))),
             c"../../test/unittests/compiler/linkage-tail-call-unittest.cc",
@@ -520,12 +513,12 @@ pub static LINKAGE_TAIL_CALL_DIFFERING_RETURN_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_linkage_tail_call_differing_return_test_test_info() {
     *LINKAGE_TAIL_CALL_DIFFERING_RETURN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DifferingReturn".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -543,10 +536,7 @@ pub unsafe fn start_linkage_tail_call_differing_return_test_test_info() {
                 98,
             ),
             UniquePtrLinkageTailCallDifferingReturnTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LinkageTailCallDifferingReturnTest>,
-                    UniquePtrLinkageTailCallDifferingReturnTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLinkageTailCallDifferingReturnTest>(
                     TestFactoryImpl::<LinkageTailCallDifferingReturnTest>::new_linkage_tail_call_differing_return_test(
                     ),
                 ))
@@ -582,7 +572,7 @@ pub static LINKAGE_TAIL_CALL_DIFFERING_RETURN_TEST_VTABLE: rt::Const<(
     rt::VTable<LinkageTailCallDifferingReturnTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LinkageTailCallDifferingReturnTestVtable {
         destroy: LinkageTailCallDifferingReturnTest::destroy,
         delete: |p0| unsafe {
@@ -618,13 +608,12 @@ impl LinkageTailCallMoreRegisterParametersCalleeTest {
         let desc2 = LinkageTailCall::new_standard_call_descriptor(this as *mut LinkageTailCall, &raw mut locations2);
         rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let op = CommonOperatorBuilder::call(common, desc2);
-        let node =
-            Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, std::ptr::null::<*mut Node>(), false);
+        let node = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, ptr::null(), false);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CallDescriptor::can_tail_call(
+                    assertion_result: AssertionResult::from_bool_2(CallDescriptor::can_tail_call(
                         desc1,
                         call_descriptor_of(Node::op(node))
                     )),
@@ -643,7 +632,7 @@ impl LinkageTailCallMoreRegisterParametersCalleeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc"),
                         131,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -661,7 +650,7 @@ impl LinkageTailCallMoreRegisterParametersCalleeTest {
         let stack_param_delta = CallDescriptor::get_stack_parameter_delta(desc2, desc1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"stack_param_delta".as_ptr(),
@@ -694,7 +683,7 @@ pub static LINKAGE_TAIL_CALL_MORE_REGISTER_PARAMETERS_CALLEE_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_linkage_tail_call_more_register_parameters_callee_test_test_info() {
     *LINKAGE_TAIL_CALL_MORE_REGISTER_PARAMETERS_CALLEE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoreRegisterParametersCallee".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 116)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 116), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 116), UniquePtrLinkageTailCallMoreRegisterParametersCalleeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LinkageTailCallMoreRegisterParametersCalleeTest>, UniquePtrLinkageTailCallMoreRegisterParametersCalleeTest>(TestFactoryImpl::<LinkageTailCallMoreRegisterParametersCalleeTest>::new_linkage_tail_call_more_register_parameters_callee_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoreRegisterParametersCallee".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 116)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 116), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 116), UniquePtrLinkageTailCallMoreRegisterParametersCalleeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLinkageTailCallMoreRegisterParametersCalleeTest>(TestFactoryImpl::<LinkageTailCallMoreRegisterParametersCalleeTest>::new_linkage_tail_call_more_register_parameters_callee_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -724,7 +713,7 @@ pub static LINKAGE_TAIL_CALL_MORE_REGISTER_PARAMETERS_CALLEE_TEST_VTABLE: rt::Co
     rt::VTable<LinkageTailCallMoreRegisterParametersCalleeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LinkageTailCallMoreRegisterParametersCalleeTestVtable {
         destroy: LinkageTailCallMoreRegisterParametersCalleeTest::destroy,
         delete: |p0| unsafe {
@@ -760,13 +749,12 @@ impl LinkageTailCallMoreRegisterParametersCallerTest {
         let desc2 = LinkageTailCall::new_standard_call_descriptor(this as *mut LinkageTailCall, &raw mut locations2);
         rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let op = CommonOperatorBuilder::call(common, desc2);
-        let node =
-            Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, std::ptr::null::<*mut Node>(), false);
+        let node = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, ptr::null(), false);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CallDescriptor::can_tail_call(
+                    assertion_result: AssertionResult::from_bool_2(CallDescriptor::can_tail_call(
                         desc1,
                         call_descriptor_of(Node::op(node))
                     )),
@@ -785,7 +773,7 @@ impl LinkageTailCallMoreRegisterParametersCallerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc"),
                         152,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -803,7 +791,7 @@ impl LinkageTailCallMoreRegisterParametersCallerTest {
         let stack_param_delta = CallDescriptor::get_stack_parameter_delta(desc2, desc1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"stack_param_delta".as_ptr(),
@@ -836,7 +824,7 @@ pub static LINKAGE_TAIL_CALL_MORE_REGISTER_PARAMETERS_CALLER_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_linkage_tail_call_more_register_parameters_caller_test_test_info() {
     *LINKAGE_TAIL_CALL_MORE_REGISTER_PARAMETERS_CALLER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoreRegisterParametersCaller".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 137)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 137), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 137), UniquePtrLinkageTailCallMoreRegisterParametersCallerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LinkageTailCallMoreRegisterParametersCallerTest>, UniquePtrLinkageTailCallMoreRegisterParametersCallerTest>(TestFactoryImpl::<LinkageTailCallMoreRegisterParametersCallerTest>::new_linkage_tail_call_more_register_parameters_caller_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoreRegisterParametersCaller".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 137)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 137), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 137), UniquePtrLinkageTailCallMoreRegisterParametersCallerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLinkageTailCallMoreRegisterParametersCallerTest>(TestFactoryImpl::<LinkageTailCallMoreRegisterParametersCallerTest>::new_linkage_tail_call_more_register_parameters_caller_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -866,7 +854,7 @@ pub static LINKAGE_TAIL_CALL_MORE_REGISTER_PARAMETERS_CALLER_TEST_VTABLE: rt::Co
     rt::VTable<LinkageTailCallMoreRegisterParametersCallerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LinkageTailCallMoreRegisterParametersCallerTestVtable {
         destroy: LinkageTailCallMoreRegisterParametersCallerTest::destroy,
         delete: |p0| unsafe {
@@ -904,13 +892,12 @@ impl LinkageTailCallMoreRegisterAndStackParametersCalleeTest {
         let desc2 = LinkageTailCall::new_standard_call_descriptor(this as *mut LinkageTailCall, &raw mut locations2);
         rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let op = CommonOperatorBuilder::call(common, desc2);
-        let node =
-            Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, std::ptr::null::<*mut Node>(), false);
+        let node = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, ptr::null(), false);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CallDescriptor::can_tail_call(
+                    assertion_result: AssertionResult::from_bool_2(CallDescriptor::can_tail_call(
                         desc1,
                         call_descriptor_of(Node::op(node))
                     )),
@@ -929,7 +916,7 @@ impl LinkageTailCallMoreRegisterAndStackParametersCalleeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc"),
                         173,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -949,7 +936,7 @@ impl LinkageTailCallMoreRegisterAndStackParametersCalleeTest {
         let expected: i32 = 1i32.wrapping_add(argument_padding_slots(1));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"expected".as_ptr(),
                 c"stack_param_delta".as_ptr(),
@@ -982,7 +969,7 @@ pub static LINKAGE_TAIL_CALL_MORE_REGISTER_AND_STACK_PARAMETERS_CALLEE_TEST_TEST
 
 pub unsafe fn start_linkage_tail_call_more_register_and_stack_parameters_callee_test_test_info() {
     *LINKAGE_TAIL_CALL_MORE_REGISTER_AND_STACK_PARAMETERS_CALLEE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoreRegisterAndStackParametersCallee".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 158)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 158), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 158), UniquePtrLinkageTailCallMoreRegisterAndStackParametersCalleeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LinkageTailCallMoreRegisterAndStackParametersCalleeTest>, UniquePtrLinkageTailCallMoreRegisterAndStackParametersCalleeTest>(TestFactoryImpl::<LinkageTailCallMoreRegisterAndStackParametersCalleeTest>::new_linkage_tail_call_more_register_and_stack_parameters_callee_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoreRegisterAndStackParametersCallee".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 158)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 158), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 158), UniquePtrLinkageTailCallMoreRegisterAndStackParametersCalleeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLinkageTailCallMoreRegisterAndStackParametersCalleeTest>(TestFactoryImpl::<LinkageTailCallMoreRegisterAndStackParametersCalleeTest>::new_linkage_tail_call_more_register_and_stack_parameters_callee_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1014,7 +1001,7 @@ pub static LINKAGE_TAIL_CALL_MORE_REGISTER_AND_STACK_PARAMETERS_CALLEE_TEST_VTAB
     rt::VTable<LinkageTailCallMoreRegisterAndStackParametersCalleeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LinkageTailCallMoreRegisterAndStackParametersCalleeTestVtable {
         destroy: LinkageTailCallMoreRegisterAndStackParametersCalleeTest::destroy,
         delete: |p0| unsafe {
@@ -1052,13 +1039,12 @@ impl LinkageTailCallMoreRegisterAndStackParametersCallerTest {
         let desc2 = LinkageTailCall::new_standard_call_descriptor(this as *mut LinkageTailCall, &raw mut locations2);
         rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let op = CommonOperatorBuilder::call(common, desc2);
-        let node =
-            Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, std::ptr::null::<*mut Node>(), false);
+        let node = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, op, 0, ptr::null(), false);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CallDescriptor::can_tail_call(
+                    assertion_result: AssertionResult::from_bool_2(CallDescriptor::can_tail_call(
                         desc1,
                         call_descriptor_of(Node::op(node))
                     )),
@@ -1077,7 +1063,7 @@ impl LinkageTailCallMoreRegisterAndStackParametersCallerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc"),
                         196,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1097,7 +1083,7 @@ impl LinkageTailCallMoreRegisterAndStackParametersCallerTest {
         let expected: i32 = -1 - argument_padding_slots(1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"expected".as_ptr(),
                 c"stack_param_delta".as_ptr(),
@@ -1130,7 +1116,7 @@ pub static LINKAGE_TAIL_CALL_MORE_REGISTER_AND_STACK_PARAMETERS_CALLER_TEST_TEST
 
 pub unsafe fn start_linkage_tail_call_more_register_and_stack_parameters_caller_test_test_info() {
     *LINKAGE_TAIL_CALL_MORE_REGISTER_AND_STACK_PARAMETERS_CALLER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoreRegisterAndStackParametersCaller".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 181)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 181), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 181), UniquePtrLinkageTailCallMoreRegisterAndStackParametersCallerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LinkageTailCallMoreRegisterAndStackParametersCallerTest>, UniquePtrLinkageTailCallMoreRegisterAndStackParametersCallerTest>(TestFactoryImpl::<LinkageTailCallMoreRegisterAndStackParametersCallerTest>::new_linkage_tail_call_more_register_and_stack_parameters_caller_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoreRegisterAndStackParametersCaller".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 181)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 181), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 181), UniquePtrLinkageTailCallMoreRegisterAndStackParametersCallerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLinkageTailCallMoreRegisterAndStackParametersCallerTest>(TestFactoryImpl::<LinkageTailCallMoreRegisterAndStackParametersCallerTest>::new_linkage_tail_call_more_register_and_stack_parameters_caller_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1162,7 +1148,7 @@ pub static LINKAGE_TAIL_CALL_MORE_REGISTER_AND_STACK_PARAMETERS_CALLER_TEST_VTAB
     rt::VTable<LinkageTailCallMoreRegisterAndStackParametersCallerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LinkageTailCallMoreRegisterAndStackParametersCallerTestVtable {
         destroy: LinkageTailCallMoreRegisterAndStackParametersCallerTest::destroy,
         delete: |p0| unsafe {
@@ -1196,36 +1182,29 @@ impl LinkageTailCallMatchingStackParametersTest {
         // Callee
         let desc2 = LinkageTailCall::new_standard_call_descriptor(this as *mut LinkageTailCall, &raw mut locations1);
         rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        let p0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            std::ptr::null::<Operator>(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let p0 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, ptr::null(), 0, ptr::null(), false);
         let p1 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 0, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 0, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let p2 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 1, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 1, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let p3 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 2, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 2, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let mut parameters: [*mut Node; 4] = [p0, p1, p2, p3];
@@ -1242,7 +1221,7 @@ impl LinkageTailCallMatchingStackParametersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CallDescriptor::can_tail_call(
+                    assertion_result: AssertionResult::from_bool_2(CallDescriptor::can_tail_call(
                         desc1,
                         call_descriptor_of(Node::op(node))
                     )),
@@ -1261,7 +1240,7 @@ impl LinkageTailCallMatchingStackParametersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc"),
                         224,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1279,7 +1258,7 @@ impl LinkageTailCallMatchingStackParametersTest {
         let stack_param_delta = CallDescriptor::get_stack_parameter_delta(desc2, desc1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"stack_param_delta".as_ptr(),
@@ -1311,7 +1290,7 @@ pub static LINKAGE_TAIL_CALL_MATCHING_STACK_PARAMETERS_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_linkage_tail_call_matching_stack_parameters_test_test_info() {
     *LINKAGE_TAIL_CALL_MATCHING_STACK_PARAMETERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MatchingStackParameters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 204)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 204), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 204), UniquePtrLinkageTailCallMatchingStackParametersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LinkageTailCallMatchingStackParametersTest>, UniquePtrLinkageTailCallMatchingStackParametersTest>(TestFactoryImpl::<LinkageTailCallMatchingStackParametersTest>::new_linkage_tail_call_matching_stack_parameters_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MatchingStackParameters".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 204)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 204), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 204), UniquePtrLinkageTailCallMatchingStackParametersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLinkageTailCallMatchingStackParametersTest>(TestFactoryImpl::<LinkageTailCallMatchingStackParametersTest>::new_linkage_tail_call_matching_stack_parameters_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1341,7 +1320,7 @@ pub static LINKAGE_TAIL_CALL_MATCHING_STACK_PARAMETERS_TEST_VTABLE: rt::Const<(
     rt::VTable<LinkageTailCallMatchingStackParametersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LinkageTailCallMatchingStackParametersTestVtable {
         destroy: LinkageTailCallMatchingStackParametersTest::destroy,
         delete: |p0| unsafe {
@@ -1375,36 +1354,29 @@ impl LinkageTailCallNonMatchingStackParametersTest {
         // Callee
         let desc2 = LinkageTailCall::new_standard_call_descriptor(this as *mut LinkageTailCall, &raw mut locations1);
         rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        let p0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            std::ptr::null::<Operator>(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let p0 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, ptr::null(), 0, ptr::null(), false);
         let p1 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 0, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 0, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let p2 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 2, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 2, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let p3 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 1, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 1, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let mut parameters: [*mut Node; 4] = [p0, p1, p2, p3];
@@ -1421,7 +1393,7 @@ impl LinkageTailCallNonMatchingStackParametersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CallDescriptor::can_tail_call(
+                    assertion_result: AssertionResult::from_bool_2(CallDescriptor::can_tail_call(
                         desc1,
                         call_descriptor_of(Node::op(node))
                     )),
@@ -1440,7 +1412,7 @@ impl LinkageTailCallNonMatchingStackParametersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc"),
                         250,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1458,7 +1430,7 @@ impl LinkageTailCallNonMatchingStackParametersTest {
         let stack_param_delta = CallDescriptor::get_stack_parameter_delta(desc2, desc1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"stack_param_delta".as_ptr(),
@@ -1490,7 +1462,7 @@ pub static LINKAGE_TAIL_CALL_NON_MATCHING_STACK_PARAMETERS_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_linkage_tail_call_non_matching_stack_parameters_test_test_info() {
     *LINKAGE_TAIL_CALL_NON_MATCHING_STACK_PARAMETERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NonMatchingStackParameters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 230)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 230), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 230), UniquePtrLinkageTailCallNonMatchingStackParametersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LinkageTailCallNonMatchingStackParametersTest>, UniquePtrLinkageTailCallNonMatchingStackParametersTest>(TestFactoryImpl::<LinkageTailCallNonMatchingStackParametersTest>::new_linkage_tail_call_non_matching_stack_parameters_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NonMatchingStackParameters".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 230)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 230), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 230), UniquePtrLinkageTailCallNonMatchingStackParametersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLinkageTailCallNonMatchingStackParametersTest>(TestFactoryImpl::<LinkageTailCallNonMatchingStackParametersTest>::new_linkage_tail_call_non_matching_stack_parameters_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1520,7 +1492,7 @@ pub static LINKAGE_TAIL_CALL_NON_MATCHING_STACK_PARAMETERS_TEST_VTABLE: rt::Cons
     rt::VTable<LinkageTailCallNonMatchingStackParametersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LinkageTailCallNonMatchingStackParametersTestVtable {
         destroy: LinkageTailCallNonMatchingStackParametersTest::destroy,
         delete: |p0| unsafe {
@@ -1556,36 +1528,29 @@ impl LinkageTailCallMatchingStackParametersExtraCallerRegistersTest {
         // Callee
         let desc2 = LinkageTailCall::new_standard_call_descriptor(this as *mut LinkageTailCall, &raw mut locations1);
         rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        let p0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            std::ptr::null::<Operator>(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let p0 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, ptr::null(), 0, ptr::null(), false);
         let p1 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 0, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 0, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let p2 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 1, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 1, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let p3 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 2, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 2, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let mut parameters: [*mut Node; 4] = [p0, p1, p2, p3];
@@ -1602,7 +1567,7 @@ impl LinkageTailCallMatchingStackParametersExtraCallerRegistersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CallDescriptor::can_tail_call(
+                    assertion_result: AssertionResult::from_bool_2(CallDescriptor::can_tail_call(
                         desc1,
                         call_descriptor_of(Node::op(node))
                     )),
@@ -1621,7 +1586,7 @@ impl LinkageTailCallMatchingStackParametersExtraCallerRegistersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc"),
                         277,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1639,7 +1604,7 @@ impl LinkageTailCallMatchingStackParametersExtraCallerRegistersTest {
         let stack_param_delta = CallDescriptor::get_stack_parameter_delta(desc2, desc1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"stack_param_delta".as_ptr(),
@@ -1672,42 +1637,7 @@ pub static LINKAGE_TAIL_CALL_MATCHING_STACK_PARAMETERS_EXTRA_CALLER_REGISTERS_TE
 
 pub unsafe fn start_linkage_tail_call_matching_stack_parameters_extra_caller_registers_test_test_info() {
     *LINKAGE_TAIL_CALL_MATCHING_STACK_PARAMETERS_EXTRA_CALLER_REGISTERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"MatchingStackParametersExtraCallerRegisters".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                256,
-            ))
-            .0,
-            get_type_id_linkage_tail_call(),
-            SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
-                256,
-            ),
-            SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
-                256,
-            ),
-            UniquePtrLinkageTailCallMatchingStackParametersExtraCallerRegistersTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<LinkageTailCallMatchingStackParametersExtraCallerRegistersTest>,
-                        UniquePtrLinkageTailCallMatchingStackParametersExtraCallerRegistersTest,
-                    >(TestFactoryImpl::<
-                        LinkageTailCallMatchingStackParametersExtraCallerRegistersTest,
-                    >::new_linkage_tail_call_matching_stack_parameters_extra_caller_registers_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MatchingStackParametersExtraCallerRegisters".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 256)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 256), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 256), UniquePtrLinkageTailCallMatchingStackParametersExtraCallerRegistersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLinkageTailCallMatchingStackParametersExtraCallerRegistersTest>(TestFactoryImpl::<LinkageTailCallMatchingStackParametersExtraCallerRegistersTest>::new_linkage_tail_call_matching_stack_parameters_extra_caller_registers_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1740,7 +1670,7 @@ pub static LINKAGE_TAIL_CALL_MATCHING_STACK_PARAMETERS_EXTRA_CALLER_REGISTERS_TE
     rt::VTable<LinkageTailCallMatchingStackParametersExtraCallerRegistersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LinkageTailCallMatchingStackParametersExtraCallerRegistersTestVtable {
         destroy: LinkageTailCallMatchingStackParametersExtraCallerRegistersTest::destroy,
         delete: |p0| unsafe {
@@ -1776,44 +1706,37 @@ impl LinkageTailCallMatchingStackParametersExtraCalleeRegistersTest {
         // Callee
         let desc2 = LinkageTailCall::new_standard_call_descriptor(this as *mut LinkageTailCall, &raw mut locations1);
         rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        let p0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            std::ptr::null::<Operator>(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let p0 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, ptr::null(), 0, ptr::null(), false);
         let p1 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 0, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 0, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let p2 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 1, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 1, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let p3 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 2, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 2, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let p4 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 3, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 3, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let mut parameters: [*mut Node; 5] = [p0, p1, p2, p3, p4];
@@ -1830,7 +1753,7 @@ impl LinkageTailCallMatchingStackParametersExtraCalleeRegistersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CallDescriptor::can_tail_call(
+                    assertion_result: AssertionResult::from_bool_2(CallDescriptor::can_tail_call(
                         desc1,
                         call_descriptor_of(Node::op(node))
                     )),
@@ -1849,7 +1772,7 @@ impl LinkageTailCallMatchingStackParametersExtraCalleeRegistersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc"),
                         305,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1867,7 +1790,7 @@ impl LinkageTailCallMatchingStackParametersExtraCalleeRegistersTest {
         let stack_param_delta = CallDescriptor::get_stack_parameter_delta(desc2, desc1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"stack_param_delta".as_ptr(),
@@ -1900,42 +1823,7 @@ pub static LINKAGE_TAIL_CALL_MATCHING_STACK_PARAMETERS_EXTRA_CALLEE_REGISTERS_TE
 
 pub unsafe fn start_linkage_tail_call_matching_stack_parameters_extra_callee_registers_test_test_info() {
     *LINKAGE_TAIL_CALL_MATCHING_STACK_PARAMETERS_EXTRA_CALLEE_REGISTERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"MatchingStackParametersExtraCalleeRegisters".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                283,
-            ))
-            .0,
-            get_type_id_linkage_tail_call(),
-            SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
-                283,
-            ),
-            SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
-                283,
-            ),
-            UniquePtrLinkageTailCallMatchingStackParametersExtraCalleeRegistersTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<LinkageTailCallMatchingStackParametersExtraCalleeRegistersTest>,
-                        UniquePtrLinkageTailCallMatchingStackParametersExtraCalleeRegistersTest,
-                    >(TestFactoryImpl::<
-                        LinkageTailCallMatchingStackParametersExtraCalleeRegistersTest,
-                    >::new_linkage_tail_call_matching_stack_parameters_extra_callee_registers_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MatchingStackParametersExtraCalleeRegisters".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 283)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 283), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 283), UniquePtrLinkageTailCallMatchingStackParametersExtraCalleeRegistersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLinkageTailCallMatchingStackParametersExtraCalleeRegistersTest>(TestFactoryImpl::<LinkageTailCallMatchingStackParametersExtraCalleeRegistersTest>::new_linkage_tail_call_matching_stack_parameters_extra_callee_registers_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1968,7 +1856,7 @@ pub static LINKAGE_TAIL_CALL_MATCHING_STACK_PARAMETERS_EXTRA_CALLEE_REGISTERS_TE
     rt::VTable<LinkageTailCallMatchingStackParametersExtraCalleeRegistersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LinkageTailCallMatchingStackParametersExtraCalleeRegistersTestVtable {
         destroy: LinkageTailCallMatchingStackParametersExtraCalleeRegistersTest::destroy,
         delete: |p0| unsafe {
@@ -2005,44 +1893,37 @@ impl LinkageTailCallMatchingStackParametersExtraCallerRegistersAndStackTest {
         let mut locations2 = LocationSignature::new(1, 3, &raw mut location_array as *const LinkageLocation);
         let desc2 = LinkageTailCall::new_standard_call_descriptor(this as *mut LinkageTailCall, &raw mut locations2);
         rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        let p0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            std::ptr::null::<Operator>(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let p0 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, ptr::null(), 0, ptr::null(), false);
         let p1 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 0, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 0, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let p2 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 1, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 1, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let p3 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 2, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 2, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let p4 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 3, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 3, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let mut parameters: [*mut Node; 5] = [p0, p1, p2, p3, p4];
@@ -2059,7 +1940,7 @@ impl LinkageTailCallMatchingStackParametersExtraCallerRegistersAndStackTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CallDescriptor::can_tail_call(
+                    assertion_result: AssertionResult::from_bool_2(CallDescriptor::can_tail_call(
                         desc1,
                         call_descriptor_of(Node::op(node))
                     )),
@@ -2078,7 +1959,7 @@ impl LinkageTailCallMatchingStackParametersExtraCallerRegistersAndStackTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc"),
                         333,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2098,7 +1979,7 @@ impl LinkageTailCallMatchingStackParametersExtraCallerRegistersAndStackTest {
         let expected = argument_padding_slots(1).wrapping_sub(1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"expected".as_ptr(),
                 c"stack_param_delta".as_ptr(),
@@ -2132,7 +2013,7 @@ pub static LINKAGE_TAIL_CALL_MATCHING_STACK_PARAMETERS_EXTRA_CALLER_REGISTERS_AN
 
 pub unsafe fn start_linkage_tail_call_matching_stack_parameters_extra_caller_registers_and_stack_test_test_info() {
     *LINKAGE_TAIL_CALL_MATCHING_STACK_PARAMETERS_EXTRA_CALLER_REGISTERS_AND_STACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MatchingStackParametersExtraCallerRegistersAndStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 311)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 311), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 311), UniquePtrLinkageTailCallMatchingStackParametersExtraCallerRegistersAndStackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LinkageTailCallMatchingStackParametersExtraCallerRegistersAndStackTest>, UniquePtrLinkageTailCallMatchingStackParametersExtraCallerRegistersAndStackTest>(TestFactoryImpl::<LinkageTailCallMatchingStackParametersExtraCallerRegistersAndStackTest>::new_linkage_tail_call_matching_stack_parameters_extra_caller_registers_and_stack_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MatchingStackParametersExtraCallerRegistersAndStack".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 311)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 311), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 311), UniquePtrLinkageTailCallMatchingStackParametersExtraCallerRegistersAndStackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLinkageTailCallMatchingStackParametersExtraCallerRegistersAndStackTest>(TestFactoryImpl::<LinkageTailCallMatchingStackParametersExtraCallerRegistersAndStackTest>::new_linkage_tail_call_matching_stack_parameters_extra_caller_registers_and_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2165,7 +2046,7 @@ pub static LINKAGE_TAIL_CALL_MATCHING_STACK_PARAMETERS_EXTRA_CALLER_REGISTERS_AN
     rt::VTable<LinkageTailCallMatchingStackParametersExtraCallerRegistersAndStackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LinkageTailCallMatchingStackParametersExtraCallerRegistersAndStackTestVtable {
         destroy: LinkageTailCallMatchingStackParametersExtraCallerRegistersAndStackTest::destroy,
         delete: |p0| unsafe {
@@ -2202,44 +2083,37 @@ impl LinkageTailCallMatchingStackParametersExtraCalleeRegistersAndStackTest {
         let mut locations2 = LocationSignature::new(1, 5, &raw mut location_array as *const LinkageLocation);
         let desc2 = LinkageTailCall::new_standard_call_descriptor(this as *mut LinkageTailCall, &raw mut locations2);
         rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        let p0 = Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            std::ptr::null::<Operator>(),
-            0,
-            std::ptr::null::<*mut Node>(),
-            false,
-        );
+        let p0 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, ptr::null(), 0, ptr::null(), false);
         let p1 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 0, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 0, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let p2 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 1, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 1, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let p3 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 2, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 2, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let p4 = Node::make(
             TestWithZone::zone(this as *mut TestWithZone),
             0,
-            CommonOperatorBuilder::parameter(common, 3, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(common, 3, ptr::null()),
             0,
-            std::ptr::null::<*mut Node>(),
+            ptr::null(),
             false,
         );
         let mut parameters: [*mut Node; 5] = [p0, p1, p2, p3, p4];
@@ -2256,7 +2130,7 @@ impl LinkageTailCallMatchingStackParametersExtraCalleeRegistersAndStackTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CallDescriptor::can_tail_call(
+                    assertion_result: AssertionResult::from_bool_2(CallDescriptor::can_tail_call(
                         desc1,
                         call_descriptor_of(Node::op(node))
                     )),
@@ -2275,7 +2149,7 @@ impl LinkageTailCallMatchingStackParametersExtraCalleeRegistersAndStackTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc"),
                         363,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2295,7 +2169,7 @@ impl LinkageTailCallMatchingStackParametersExtraCalleeRegistersAndStackTest {
         let expected: i32 = 1i32.wrapping_sub(argument_padding_slots(1));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"expected".as_ptr(),
                 c"stack_param_delta".as_ptr(),
@@ -2329,7 +2203,7 @@ pub static LINKAGE_TAIL_CALL_MATCHING_STACK_PARAMETERS_EXTRA_CALLEE_REGISTERS_AN
 
 pub unsafe fn start_linkage_tail_call_matching_stack_parameters_extra_callee_registers_and_stack_test_test_info() {
     *LINKAGE_TAIL_CALL_MATCHING_STACK_PARAMETERS_EXTRA_CALLEE_REGISTERS_AND_STACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MatchingStackParametersExtraCalleeRegistersAndStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 341)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 341), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 341), UniquePtrLinkageTailCallMatchingStackParametersExtraCalleeRegistersAndStackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LinkageTailCallMatchingStackParametersExtraCalleeRegistersAndStackTest>, UniquePtrLinkageTailCallMatchingStackParametersExtraCalleeRegistersAndStackTest>(TestFactoryImpl::<LinkageTailCallMatchingStackParametersExtraCalleeRegistersAndStackTest>::new_linkage_tail_call_matching_stack_parameters_extra_callee_registers_and_stack_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MatchingStackParametersExtraCalleeRegistersAndStack".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 341)).0, get_type_id_linkage_tail_call(), SuiteApiResolver::<LinkageTailCall>::get_set_up_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 341), SuiteApiResolver::<LinkageTailCall>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(), 341), UniquePtrLinkageTailCallMatchingStackParametersExtraCalleeRegistersAndStackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLinkageTailCallMatchingStackParametersExtraCalleeRegistersAndStackTest>(TestFactoryImpl::<LinkageTailCallMatchingStackParametersExtraCalleeRegistersAndStackTest>::new_linkage_tail_call_matching_stack_parameters_extra_callee_registers_and_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2362,7 +2236,7 @@ pub static LINKAGE_TAIL_CALL_MATCHING_STACK_PARAMETERS_EXTRA_CALLEE_REGISTERS_AN
     rt::VTable<LinkageTailCallMatchingStackParametersExtraCalleeRegistersAndStackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LinkageTailCallMatchingStackParametersExtraCalleeRegistersAndStackTestVtable {
         destroy: LinkageTailCallMatchingStackParametersExtraCalleeRegistersAndStackTest::destroy,
         delete: |p0| unsafe {

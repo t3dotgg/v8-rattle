@@ -4,12 +4,12 @@
 //
 // From test/wasm-api-tests/startup-errors.cc
 
+use std::ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{UniquePtrWasmCapiTestStartupErrorsTest, allocator, make_unique, unique_ptr};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::src::codegen::signature::FunctionSig;
-use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_module_builder::{ImportEncoding, WasmFunctionBuilder, WasmModuleBuilder};
 use crate::src::wasm::wasm_opcodes::{EXPR_END, EXPR_UNREACHABLE};
 use crate::test_::wasm_api_tests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_capi_test;
@@ -24,12 +24,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{cmp_helper_streq, make_and_register_test_info};
-use crate::third_party::wasm_api::wasm::{
-    Extern, Frame, Func, FuncType, Instance, Name, Trap, Val, ValType, destroyer, vec,
-};
+use crate::third_party::wasm_api::wasm::{Extern, Func, FuncType, Instance, Name, Trap, Val, ValType, destroyer, vec};
 
 pub unsafe fn dummy_callback(args: *const vec<Val>, results: *mut vec<Val>) -> unique_ptr<Trap, destroyer> {
-    unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    unique_ptr::from_mutrtcvoid(ptr::null_mut())
 }
 
 #[repr(C)]
@@ -40,7 +38,7 @@ pub struct WasmCapiTestStartupErrorsTest {
 
 impl WasmCapiTestStartupErrorsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let sig = FunctionSig::new(0, 0, std::ptr::null::<ValueType>());
+        let sig = FunctionSig::new(0, 0, ptr::null());
         let start_func =
             WasmModuleBuilder::add_function(WasmCapiTest::builder(this as *mut WasmCapiTest), &raw const sig);
         WasmFunctionBuilder::emit_code(start_func, initializer_list::of(&[EXPR_UNREACHABLE as u8, EXPR_END as u8]));
@@ -63,11 +61,11 @@ impl WasmCapiTestStartupErrorsTest {
         rt::scoped!(unique_ptr<Instance, destroyer>, instance = Instance::make(WasmCapiTest::store(this as *mut WasmCapiTest), WasmCapiTest::module(this as *mut WasmCapiTest), &raw const bad_imports, &raw mut trap));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Instance, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"instance".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const instance,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -90,11 +88,11 @@ impl WasmCapiTestStartupErrorsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_unique_ptr::<Trap>(
+            cmp_helper_ne_unique_ptr(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -144,11 +142,11 @@ impl WasmCapiTestStartupErrorsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Frame, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap->origin()".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &rt::scoped(Trap::origin(trap.arrow())).0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -170,23 +168,23 @@ impl WasmCapiTestStartupErrorsTest {
             }
         }
         // Don't crash if there is no {trap}.
-        unique_ptr::<Instance, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut instance,
             &mut rt::scoped(Instance::make(
                 WasmCapiTest::store(this as *mut WasmCapiTest),
                 WasmCapiTest::module(this as *mut WasmCapiTest),
                 &raw const bad_imports,
-                std::ptr::null_mut::<unique_ptr<Trap, destroyer>>(),
+                ptr::null_mut(),
             ))
             .0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Instance, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"instance".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const instance,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -221,7 +219,7 @@ impl WasmCapiTestStartupErrorsTest {
         let mut good_imports = rt::room!(vec<*mut Extern>);
         vec::<*mut Extern>::make_with_args_func(&raw mut good_imports, good_func.get());
         let _good_imports = rt::guard(&raw mut good_imports);
-        unique_ptr::<Instance, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut instance,
             &mut rt::scoped(Instance::make(
                 WasmCapiTest::store(this as *mut WasmCapiTest),
@@ -233,11 +231,11 @@ impl WasmCapiTestStartupErrorsTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Instance, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"instance".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const instance,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -260,11 +258,11 @@ impl WasmCapiTestStartupErrorsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_unique_ptr::<Trap>(
+            cmp_helper_ne_unique_ptr(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const trap,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -320,11 +318,11 @@ impl WasmCapiTestStartupErrorsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_unique_ptr::<Frame>(
+            cmp_helper_ne_unique_ptr(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap->origin()".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &rt::scoped(Trap::origin(trap.arrow())).0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -346,23 +344,23 @@ impl WasmCapiTestStartupErrorsTest {
             }
         }
         // Don't crash if there is no {trap}.
-        unique_ptr::<Instance, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut instance,
             &mut rt::scoped(Instance::make(
                 WasmCapiTest::store(this as *mut WasmCapiTest),
                 WasmCapiTest::module(this as *mut WasmCapiTest),
                 &raw const good_imports,
-                std::ptr::null_mut::<unique_ptr<Trap, destroyer>>(),
+                ptr::null_mut(),
             ))
             .0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut rt::c_void, unique_ptr<Instance, destroyer>>(
+            EqHelper::compare::<*mut rt::c_void, _>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"instance".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const instance,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -391,12 +389,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StartupErrors".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/wasm-api-tests/startup-errors.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -414,10 +412,7 @@ pub unsafe fn start_test_info() {
                 19,
             ),
             UniquePtrWasmCapiTestStartupErrorsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmCapiTestStartupErrorsTest>,
-                    UniquePtrWasmCapiTestStartupErrorsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmCapiTestStartupErrorsTest>(
                     TestFactoryImpl::<WasmCapiTestStartupErrorsTest>::new_wasm_capi_test_startup_errors_test(),
                 ))
                 .0,
@@ -451,7 +446,7 @@ pub struct WasmCapiTestStartupErrorsTestVtable {
 pub static WASM_CAPI_TEST_STARTUP_ERRORS_TEST_VTABLE: rt::Const<(rt::VTable<WasmCapiTestStartupErrorsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmCapiTestStartupErrorsTestVtable {
             destroy: WasmCapiTestStartupErrorsTest::destroy,
             delete: |p0| unsafe {

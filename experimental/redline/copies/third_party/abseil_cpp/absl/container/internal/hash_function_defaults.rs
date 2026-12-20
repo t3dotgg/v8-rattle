@@ -44,6 +44,7 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/hash_function_defaults.h
 
+use std::marker::PhantomData;
 use crate::experimental::redline::fast::ast::{Identifier, Node};
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashWithSeed};
@@ -51,8 +52,8 @@ use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashWithS
 impl HashEqHash<*const Node> {
     #[inline]
     pub unsafe fn hash_with_seed_identifier(self, ptr: *mut Identifier, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash::<*const Node, *const Node>(
-            Hash::<*const Node> { _empty: 0, _of: std::marker::PhantomData },
+        rt::zeroed!(HashWithSeed).hash(
+            Hash::<*const Node> { _empty: 0, _of: PhantomData },
             &raw const (*ptr).base.base,
             seed,
         )

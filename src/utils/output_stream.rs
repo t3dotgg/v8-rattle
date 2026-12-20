@@ -4,6 +4,7 @@
 //
 // From src/utils/output-stream.cc, src/utils/output-stream.h
 
+use std::ptr;
 use crate::include::v8_profiler::{HeapStatsUpdate, OutputStream, WriteResult};
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
@@ -24,7 +25,7 @@ impl FileOutputStream {
     pub unsafe fn construct(this: *mut Self, filename: *const i8) {
         *(this as *mut OutputStream) = OutputStream::new();
         (*this).base.vptr = rt::table!(FILE_OUTPUT_STREAM_VTABLE);
-        ofstream::construct_with_s(&raw mut (*this).os, filename, ios_base::OUT);
+        ofstream::construct_with_c_str(&raw mut (*this).os, filename, ios_base::OUT);
     }
 
     #[inline]
@@ -59,7 +60,7 @@ impl rt::Destroy for FileOutputStream {
 #[cfg(not(feature = "libv8.so"))]
 pub static FILE_OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<FileOutputStreamVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FileOutputStreamVtable {
         destroy: FileOutputStream::destroy,
         delete: |p0| unsafe {
@@ -122,7 +123,7 @@ impl rt::Destroy for StringOutputStream {
 pub static STRING_OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<StringOutputStreamVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StringOutputStreamVtable {
             destroy: StringOutputStream::destroy,
             delete: |p0| unsafe {

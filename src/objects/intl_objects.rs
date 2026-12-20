@@ -4,6 +4,8 @@
 //
 // From src/objects/intl-objects.cc, src/objects/intl-objects.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::{
     add_supported_locale, adopt_default, assign, assign_move, build, build_mut, canonicalize, clear_extensions,
     clone_2, construct_2, construct_3, construct_9, construct_copy, construct_from_str, construct_from_str_2,
@@ -20,19 +22,20 @@ use crate::imports::{
 };
 use crate::include::v8_internal::{ICU_COLLATOR_TAG, ICU_LOCALIZED_NUMBER_FORMATTER_TAG, KB, ManagedTypeId};
 use crate::include::v8_maybe::{
-    AssignMove, ConstructMove, Construct_3, Destroy, Maybe, NULL_MAYBE, New, just, just_3, just_5, just_copy_2,
-    just_copy_3, just_copy_4, nothing_3, nothing_4, nothing_5,
+    ConstructMove, Construct_3, Dtor, Maybe, NULL_MAYBE, New, OpAssign, just, just_3, just_5, just_copy_2, just_copy_3,
+    just_copy_4, nothing_3, nothing_4, nothing_5,
 };
-use crate::lib::functional;
-use crate::lib::algorithm::{find_wrap_iter_2, replace};
+use crate::lib::{algorithm, functional};
+use crate::lib::algorithm::{__unwrap_iter_impl, find_wrap_iter_2, replace, sort};
 use crate::lib::array::{array, to_array_2, to_array_3};
 use crate::lib::functional::{__policy_storage, function_3, function_5, less};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::map::MapStringBasicStringString;
 use crate::lib::memory::{
-    ConstructWithImpl, UniquePtrArray_2, UniquePtrDefaultDelete, allocator, default_delete, eq_unique_ptr, eq_x,
-    shared_ptr, static_pointer_cast_u_memory, unique_ptr,
+    ConstructWithImpl, UniquePtrArray_2, UniquePtrDefaultDelete, UniquePtrStringTreeNode,
+    UniquePtrStringValueTypeString, allocator, default_delete, eq_unique_ptr, eq_value, shared_ptr,
+    static_pointer_cast_u_memory, unique_ptr,
 };
 use crate::lib::optional::optional;
 use crate::lib::set::SetStringString;
@@ -80,7 +83,6 @@ use crate::lib::tree::{__tree_const_iterator, __tree_node, ne_tree_const_iterato
 use crate::lib::type_traits::{CallWithSeed, CallWithValue};
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
-use crate::opaque::UResourceBundle;
 use crate::src::base::lazy_instance::{
     Construct, DefaultConstructTrait, LazyInstanceImpl, LazyInstanceImplCheckCalendar,
     LazyInstanceImplSkipResourceCheck,
@@ -88,20 +90,19 @@ use crate::src::base::lazy_instance::{
 use crate::src::base::logging::{check, check_4, cmp_le_impl_i32, fatal, unreachable, v8_fatal};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::timezone_cache::{TimezoneCache, TimezoneCacheTimeZoneDetection};
-use crate::src::base::vector::{ConstVector, vector_of_2};
+use crate::src::base::vector::{ConstVector, vector_of_3};
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationHint, AllocationType, MAX_UINT32, NewJSObjectType};
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::copies::include::v8_maybe::nothing_bool;
-use crate::src::copies::lib::algorithm::{sort_string, transform_i8_2};
+use crate::src::copies::include::v8_maybe::{just_string, nothing_bool};
+use crate::src::copies::lib::algorithm::transform_i8_2;
 use crate::src::copies::lib::array::to_array;
 use crate::src::copies::lib::memory::static_pointer_cast;
 use crate::src::execution::isolate::{
-    ICUObjectCacheType, Isolate, StackLimitCheck, assign_return_on_exception, assign_return_on_exception_4,
-    maybe_return, throw_new_error,
+    ICUObjectCacheType, Isolate, StackLimitCheck, assign_return_on_exception, assign_return_on_exception_3,
+    assign_return_on_exception_4, maybe_return, throw_new_error, throw_new_error_2,
 };
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::execution::messages::MessageLocation;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, DirectHandleVector, Handle, handle, indirect_handle_with_isolate};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
@@ -113,7 +114,6 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::{Context, ContextField};
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
-use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{is_js_locale, is_js_receiver, is_string};
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_collator::JSCollator;
@@ -124,7 +124,6 @@ use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration};
 use crate::src::objects::managed::{Managed, ManagedPtr};
 use crate::src::objects::map::Map;
-use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::is_undefined_object;
 use crate::src::objects::option_utils::{
@@ -134,16 +133,18 @@ use crate::src::objects::option_utils::{
 };
 use crate::src::objects::property_details::{NONE, PropertyAttributes};
 use crate::src::objects::string::{
-    EqualityType, FlatContent, InternalizedString, SeqOneByteString, SeqString, SeqTwoByteString, String,
+    ConsString, EqualityType, FlatContent, SeqOneByteString, SeqString, SeqTwoByteString, String,
 };
 use crate::src::objects::tagged::{Tagged, TaggedObject};
-use crate::src::objects::union::JSAny;
+use crate::src::objects::union::{JSAny, Numeric};
 use crate::src::sandbox::check::sbxcheck_le;
 use crate::src::strings::char_predicates::{is_ascii_lower, is_ascii_upper, to_ascii_lower, to_ascii_upper};
 use crate::src::strings::string_case::{fast_ascii_case_prefix_length, fast_ascii_convert};
 use crate::src::strings::unicode::{ToLowercase, ToUppercase};
 use crate::src::utils::allocation::new_array;
 use crate::src::utils::memcopy::{copy_chars_u16_u8, copy_chars_u8_u16, copy_chars_u8_u16_2};
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_seq_one_byte_string_heap_object};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -338,17 +339,17 @@ pub struct SkipResourceCheck {
 
 impl SkipResourceCheck {
     #[inline]
-    pub unsafe fn key() -> *const i8 { std::ptr::null::<i8>() }
+    pub unsafe fn key() -> *const i8 { ptr::null() }
 
     #[inline]
-    pub unsafe fn path() -> *const i8 { std::ptr::null::<i8>() }
+    pub unsafe fn path() -> *const i8 { ptr::null() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AvailableLocales<C> {
     pub set: SetStringString,
-    pub _of: std::marker::PhantomData<C>,
+    pub _of: PhantomData<C>,
 }
 
 impl<C: Copy> AvailableLocales<C> {
@@ -360,15 +361,17 @@ impl<C: Copy> AvailableLocales<C> {
         SetStringString::construct(&raw mut (*this).set);
         let mut status = U_ZERO_ERROR;
         let uenum = uloc_open_available_by_type_78(ULOC_AVAILABLE_WITH_LEGACY_ALIASES, &raw mut status);
+        // DCHECK(U_SUCCESS(status));
         rt::scoped!(vector<string, allocator<string>>, all_locales = vector::<string, allocator<string>>::new());
-        let mut loc = std::ptr::null::<i8>();
+        let mut loc = ptr::null::<i8>();
         while !({
-            loc = uenum_next_78(uenum, std::ptr::null_mut::<i32>(), &raw mut status);
+            loc = uenum_next_78(uenum, ptr::null_mut(), &raw mut status);
             loc
         })
         .is_null()
         {
-            rt::scoped!(string, locstr = string::with_s(loc, rt::zeroed!(allocator<i8>)));
+            // DCHECK(U_SUCCESS(status));
+            rt::scoped!(string, locstr = string::with_value(loc, rt::zeroed!(allocator<i8>)));
             replace(string::begin_mut(&raw mut locstr), string::end_mut(&raw mut locstr), &(b'_' as i8), &(b'-' as i8));
             // Handle special case
             if eq_str(&raw const locstr, c"en-US-POSIX".as_ptr()) {
@@ -421,7 +424,10 @@ impl ResolvedLocale {
     pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
         string::assign_str_str_2(&raw mut (*this).locale, &raw const (*other).locale);
         assign(&raw mut (*this).icu_locale, &raw const (*other).icu_locale);
-        MapStringBasicStringString::assign(&raw mut (*this).extensions, &raw const (*other).extensions);
+        MapStringBasicStringString::assign::<UniquePtrStringValueTypeString>(
+            &raw mut (*this).extensions,
+            &raw const (*other).extensions,
+        );
         this
     }
 
@@ -443,8 +449,8 @@ impl Intl {
 
 rt::forward!(ResolvedLocale as Construct_3: construct(this: *mut Self) = Self::construct);
 rt::forward!(ResolvedLocale as ConstructMove: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(ResolvedLocale as AssignMove<*const ResolvedLocale, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(ResolvedLocale as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ResolvedLocale as OpAssign<*const ResolvedLocale, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
+rt::forward!(ResolvedLocale as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 rt::forward!(SkipResourceCheck as Key: key() -> *const i8 = Self::key);
 rt::forward!(SkipResourceCheck as Path: path() -> *const i8 = Self::path);
 
@@ -480,6 +486,7 @@ pub unsafe fn from_icu_length(value: i32) -> u32 {
 }
 
 #[inline]
+// DCHECK_LE(ch, MAX_UINT8);
 pub unsafe fn as_one_byte(ch: u16) -> u8 { ch as u8 }
 
 pub static TO_LOWER: rt::Const<[u8; 256]> = rt::Const::new([
@@ -508,8 +515,9 @@ pub unsafe fn to_latin1_lower(ch: u8) -> u8 {
 /// Does not work for U+00DF (sharp-s), U+00B5 (micron), U+00FF, or two-byte
 /// values.
 #[inline]
+// DCHECK(ch != 0xDF && ch != 0xB5 && ch != 0xFF);
 pub unsafe fn to_latin1_upper(ch: u8) -> u8 {
-    ch & !(((is_ascii_lower::<u8>(ch) || ((ch & 0xE0) == 0xE0 && ch != 0xF7)) as u8) << 5)
+    ch & !(((is_ascii_lower(ch) || ((ch & 0xE0) == 0xE0 && ch != 0xF7)) as u8) << 5)
 }
 
 pub unsafe fn to_upper_fast_ascii(src: ConstVector<u16>, result: DirectHandle<SeqOneByteString>) -> bool {
@@ -639,7 +647,7 @@ pub unsafe fn to_upper_with_sharp_s_u16(src: ConstVector<u16>, result: DirectHan
 pub unsafe fn find_first_upper_or_non_ascii(s: Tagged<String>, length: u32) -> u32 {
     for index in 0..length {
         let ch = String::get(s.arrow(), index);
-        if is_ascii_upper::<u16>(ch) || (ch as i32 & !0x7F) != 0 {
+        if is_ascii_upper(ch) || (ch as i32 & !0x7F) != 0 {
             return index;
         }
     }
@@ -651,6 +659,7 @@ pub unsafe fn get_u_char_buffer_from_flat(
     dest: *mut UniquePtrArray_2<[u16; 0], *mut u16>,
     length: u32,
 ) -> *const u16 {
+    // DCHECK(flat.is_flat());
     if FlatContent::is_one_byte(flat) {
         if !(*dest).to_bool() {
             UniquePtrArray_2::<[u16; 0], *mut u16>::reset_with_ptr(dest, new_array::<u16>(length as usize));
@@ -670,15 +679,11 @@ pub unsafe fn make_js_collator(
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSCollator> {
     let mut map = DirectHandle::<Map>::new();
-    if !JSFunction::get_derived_map(
-        isolate,
-        constructor,
-        DirectHandle::<JSReceiver>::from_direct_handle_js_function(constructor),
-    )
-    .to_direct_handle(&raw mut map)
-    {
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-    }
+    // DCHECK((isolate)->has_exception());
+    assign_return_on_exception_3!(
+        &raw mut map,
+        JSFunction::get_derived_map(isolate, constructor, DirectHandle::from_direct_handle_js_function(constructor))
+    );
     MaybeDirectHandle::from_maybe_handle(JSCollator::make(isolate, map, locales, options, method_name))
 }
 
@@ -690,15 +695,11 @@ pub unsafe fn make_js_number_format(
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSNumberFormat> {
     let mut map = DirectHandle::<Map>::new();
-    if !JSFunction::get_derived_map(
-        isolate,
-        constructor,
-        DirectHandle::<JSReceiver>::from_direct_handle_js_function(constructor),
-    )
-    .to_direct_handle(&raw mut map)
-    {
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-    }
+    // DCHECK((isolate)->has_exception());
+    assign_return_on_exception_3!(
+        &raw mut map,
+        JSFunction::get_derived_map(isolate, constructor, DirectHandle::from_direct_handle_js_function(constructor))
+    );
     JSNumberFormat::make(isolate, map, locales, options, method_name)
 }
 
@@ -706,8 +707,10 @@ impl IcuBreakIteratorWithText {
     /// Adopts the given iterator with an empty string.
     pub unsafe fn construct(this: *mut Self, mut iterator: unique_ptr<BreakIterator, default_delete<BreakIterator>>) {
         let _iterator = rt::guard(&raw mut iterator);
-        (*this).text = unique_ptr::<UnicodeString, default_delete<UnicodeString>>::new();
-        (*this).iterator = unique_ptr::<BreakIterator, default_delete<BreakIterator>>::new_move(&raw mut iterator);
+        (*this).text = unique_ptr::new();
+        (*this).iterator = unique_ptr::new_move(&raw mut iterator);
+        // DCHECK_NOT_NULL(iterator);
+        // DCHECK_EQ(iterator->getText().getLength(), 0);
     }
 }
 
@@ -722,15 +725,15 @@ impl IcuBreakIteratorWithText {
         string: DirectHandle<String>,
     ) {
         let _iterator = rt::guard(&raw mut iterator);
-        (*this).text = unique_ptr::<UnicodeString, default_delete<UnicodeString>>::new();
-        (*this).iterator = unique_ptr::<BreakIterator, default_delete<BreakIterator>>::new_move(&raw mut iterator);
+        (*this).text = unique_ptr::new();
+        (*this).iterator = unique_ptr::new_move(&raw mut iterator);
+        // DCHECK_NOT_NULL(iterator);
         Self::set_text(this, isolate, string);
     }
 
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).text = unique_ptr::<UnicodeString, default_delete<UnicodeString>>::new_move(&raw mut (*other).text);
-        (*this).iterator =
-            unique_ptr::<BreakIterator, default_delete<BreakIterator>>::new_move(&raw mut (*other).iterator);
+        (*this).text = unique_ptr::new_move(&raw mut (*other).text);
+        (*this).iterator = unique_ptr::new_move(&raw mut (*other).iterator);
     }
 
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
@@ -751,11 +754,11 @@ impl IcuBreakIteratorWithText {
     }
 }
 
-rt::forward!(IcuBreakIteratorWithText as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(IcuBreakIteratorWithText as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl IcuBreakIteratorWithText {
     pub unsafe fn set_text(this: *mut Self, isolate: *mut Isolate, mut string: DirectHandle<String>) {
-        string = String::flatten_isolate_string_direct_handle(isolate, string, AllocationType::Young);
+        string = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, string, AllocationType::Young);
         {
             rt::temp!(t, UnicodeString);
             Intl::to_icu_unicode_string(t.p(), isolate, string, 0);
@@ -764,10 +767,7 @@ impl IcuBreakIteratorWithText {
                 clone_2(t.live()),
             );
         }
-        if eq_unique_ptr::<UnicodeString, default_delete<UnicodeString>>(
-            (*this).text,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if eq_unique_ptr((*this).text, ptr::null_mut()) {
             V8::fatal_process_out_of_memory(isolate, c"IcuBreakIteratorWithText::SetText".as_ptr(), NO_OOM_DETAILS.p());
         }
         let object = (*this).iterator.arrow();
@@ -785,6 +785,7 @@ impl Intl {
         string: DirectHandle<String>,
         offset: u32,
     ) {
+        // DCHECK(string->is_flat());
         let no_gc = DisallowGarbageCollection::new();
         rt::scoped!(UniquePtrArray_2<[u16; 0], *mut u16>, sap = UniquePtrArray_2::<[u16; 0], *mut u16>::new());
         // Short one-byte strings can be expanded on the stack to avoid allocating a
@@ -819,6 +820,7 @@ impl Intl {
 }
 
 pub unsafe fn to_icu_string_piece(isolate: *mut Isolate, string: DirectHandle<String>, offset: u32) -> StringPiece {
+    // DCHECK(string->is_flat());
     let no_gc = DisallowGarbageCollection::new();
     let mut flat = rt::room!(FlatContent);
     String::get_flat_content(&raw mut flat, string.arrow().arrow().arrow(), &raw const no_gc);
@@ -854,27 +856,27 @@ pub unsafe fn locale_convert_case(
     let mut result = Handle::<SeqTwoByteString>::new();
     rt::scoped!(UniquePtrArray_2<[u16; 0], *mut u16>, sap = UniquePtrArray_2::<[u16; 0], *mut u16>::new());
     if dest_length == 0 {
-        return MaybeHandle::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase<Factory>));
+        return MaybeHandle::from_handle(FactoryBase::<Factory>::empty_string(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        ));
     }
     // This is not a real loop. It'll be executed only once (no overflow) or
     // twice (overflow).
     for _ in 0..2i32 {
         // Case conversion can increase the string length (e.g. sharp-S => SS) so
         // that we have to handle range_error exceptions here.
-        if !FactoryBase::<Factory>::new_raw_two_byte_string(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            dest_length,
-            AllocationType::Young,
-            AllocationHint::new(),
-        )
-        .to(&raw mut result)
-        {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        // DCHECK((isolate)->has_exception());
+        assign_return_on_exception_4!(
+            &raw mut result,
+            FactoryBase::new_raw_two_byte_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                dest_length,
+                AllocationType::Young,
+                AllocationHint::new()
+            )
+        );
         let no_gc = DisallowGarbageCollection::new();
+        // DCHECK(s->is_flat());
         let mut flat = rt::room!(FlatContent);
         String::get_flat_content(&raw mut flat, s.arrow().arrow().arrow(), &raw const no_gc);
         let src = get_u_char_buffer_from_flat(&raw const flat, &raw mut sap, src_length);
@@ -895,14 +897,13 @@ pub unsafe fn locale_convert_case(
     // leading to an unterminated string (U_STRING_NOT_TERMINATED_WARNING).
     // Only in rare cases, it'll be shorter than the destination buffer and
     // |result| has to be truncated.
+    rt::dcheck!(u_success(status) != 0);
     if status == U_STRING_NOT_TERMINATED_WARNING {
-        return MaybeHandle::from_handle::<SeqTwoByteString>(result);
+        // DCHECK(dest_length == result->length());
+        return MaybeHandle::from_handle(result);
     }
-    MaybeHandle::from_handle::<String>(SeqString::truncate(
-        isolate,
-        Handle::<SeqString>::from_handle::<SeqTwoByteString>(result),
-        dest_length,
-    ))
+    // DCHECK(dest_length < result->length());
+    MaybeHandle::from_handle(SeqString::truncate(isolate, Handle::from_handle(result), dest_length))
 }
 
 impl Intl {
@@ -911,17 +912,21 @@ impl Intl {
     /// one-byte sliced string with a two-byte parent string.
     /// Called from TF builtins.
     pub unsafe fn convert_one_byte_to_lower(src: Tagged<String>, dst: Tagged<String>) -> Tagged<String> {
+        // DCHECK_EQ(src->length(), dst->length());
+        // DCHECK(src->is_one_byte_representation());
+        // DCHECK(src->is_flat());
+        rt::dcheck!(is_seq_one_byte_string_heap_object(dst.base));
         let no_gc = DisallowGarbageCollection::new();
         let length = String::length(src.arrow());
         let mut src_flat = rt::room!(FlatContent);
         String::get_flat_content(&raw mut src_flat, src.arrow(), &raw const no_gc);
         let dst_data = SeqOneByteString::get_chars(
-            cast::<Tagged<String>, Tagged<SeqOneByteString>, SeqOneByteString, String>(dst).arrow(),
+            cast::<SeqOneByteString, String, _, Tagged<SeqOneByteString>>(dst).arrow(),
             no_gc,
         );
         if FlatContent::is_one_byte(&raw const src_flat) {
             let src_data = FlatContent::to_one_byte_vector(&raw const src_flat).begin();
-            let ascii_prefix_length = fast_ascii_convert::<{ ToLowercase::IS_TO_LOWER }, 64, 91>(
+            let ascii_prefix_length = fast_ascii_convert::<{ ToLowercase::IS_TO_LOWER }, 64, _>(
                 dst_data as *mut i8,
                 src_data as *const i8,
                 length,
@@ -935,6 +940,7 @@ impl Intl {
                 *dst_data.offset(index as isize) = to_latin1_lower(*src_data.offset(index as isize));
             }
         } else {
+            rt::dcheck!(FlatContent::is_two_byte(&raw const src_flat));
             let index_to_first_unprocessed = find_first_upper_or_non_ascii(src, length);
             if index_to_first_unprocessed == length {
                 return src;
@@ -973,11 +979,11 @@ impl Intl {
         if is_short {
             let is_lower_ascii = find_first_upper_or_non_ascii(s.deref(), length) == length;
             if is_lower_ascii {
-                return MaybeHandle::from_handle::<String>(indirect_handle_with_isolate::<String>(s, isolate));
+                return MaybeHandle::from_handle(indirect_handle_with_isolate(s, isolate));
             }
         }
-        let result = DirectHandle::<SeqOneByteString>::from_handle(
-            FactoryBase::<Factory>::new_raw_one_byte_string(
+        let result = DirectHandle::from_handle(
+            FactoryBase::new_raw_one_byte_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 length,
                 AllocationType::Young,
@@ -985,11 +991,8 @@ impl Intl {
             )
             .to_handle_checked(),
         );
-        MaybeHandle::from_handle::<String>(handle::<Tagged<String>, String>(
-            Self::convert_one_byte_to_lower(
-                s.deref(),
-                <Tagged<String>>::from_tagged::<SeqOneByteString>(result.deref()),
-            ),
+        MaybeHandle::from_handle(handle::<String, Tagged<String>>(
+            Self::convert_one_byte_to_lower(s.deref(), Tagged::from_tagged(result.deref())),
             isolate,
         ))
     }
@@ -1003,24 +1006,23 @@ impl Intl {
                 let mut flat = rt::room!(FlatContent);
                 String::get_flat_content(&raw mut flat, s.arrow().arrow().arrow(), &raw const no_gc);
                 if FlatContent::is_one_byte(&raw const flat) {
-                    prefix = fast_ascii_case_prefix_length::<{ ToUppercase::IS_TO_LOWER }, 96, 123>(
+                    prefix = fast_ascii_case_prefix_length::<{ ToUppercase::IS_TO_LOWER }, 96, _>(
                         FlatContent::to_one_byte_vector(&raw const flat).begin() as *const i8,
                         length,
                     );
                     if prefix == length {
-                        return MaybeDirectHandle::from_handle::<String>(indirect_handle_with_isolate::<String>(
-                            s, isolate,
-                        ));
+                        return MaybeDirectHandle::from_handle(indirect_handle_with_isolate(s, isolate));
                     }
                 }
             }
-            let mut result = FactoryBase::<Factory>::new_raw_one_byte_string(
+            let mut result = FactoryBase::new_raw_one_byte_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 length,
                 AllocationType::Young,
                 AllocationHint::new(),
             )
             .to_handle_checked();
+            // DCHECK(s->is_flat());
             let mut sharp_s_count: u32 = 0;
             let is_result_single_byte: bool = {
                 let no_gc = DisallowGarbageCollection::new();
@@ -1034,14 +1036,14 @@ impl Intl {
                         src.begin() as *const rt::c_void,
                         prefix as usize,
                     );
-                    let ascii_prefix_length = fast_ascii_convert::<{ ToUppercase::IS_TO_LOWER }, 96, 123>(
+                    let ascii_prefix_length = fast_ascii_convert::<{ ToUppercase::IS_TO_LOWER }, 96, _>(
                         (SeqOneByteString::get_chars(result.arrow().arrow(), no_gc) as *mut i8).offset(prefix as isize),
                         (src.begin() as *const i8).offset(prefix as isize),
                         length.wrapping_sub(prefix),
                     )
                     .wrapping_add(prefix);
                     if ascii_prefix_length == length {
-                        return MaybeDirectHandle::from_handle::<SeqOneByteString>(result);
+                        return MaybeDirectHandle::from_handle(result);
                     }
                     // If not ASCII, we keep the result up to index_to_first_unprocessed and
                     // process the rest.
@@ -1051,9 +1053,10 @@ impl Intl {
                         &raw mut sharp_s_count,
                     )
                 } else {
+                    rt::dcheck!(FlatContent::is_two_byte(&raw const flat));
                     let src = FlatContent::to_uc16_vector(&raw const flat);
-                    if to_upper_fast_ascii(src, DirectHandle::<SeqOneByteString>::from_handle(result)) {
-                        return MaybeDirectHandle::from_handle::<SeqOneByteString>(result);
+                    if to_upper_fast_ascii(src, DirectHandle::from_handle(result)) {
+                        return MaybeDirectHandle::from_handle(result);
                     }
                     to_upper_one_byte_u16(src, dest, &raw mut sharp_s_count)
                 }
@@ -1064,35 +1067,34 @@ impl Intl {
                 return MaybeDirectHandle::from_maybe_handle(locale_convert_case(isolate, s, true, rt::EMPTY.as_ptr()));
             }
             if sharp_s_count == 0 {
-                return MaybeDirectHandle::from_handle::<SeqOneByteString>(result);
+                return MaybeDirectHandle::from_handle(result);
             }
             // We have sharp_s_count sharp-s characters, but the result is still
             // in the Latin-1 range.
-            if !FactoryBase::<Factory>::new_raw_one_byte_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                length.wrapping_add(sharp_s_count),
-                AllocationType::Young,
-                AllocationHint::new(),
-            )
-            .to(&raw mut result)
-            {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            assign_return_on_exception!(
+                &raw mut result,
+                FactoryBase::new_raw_one_byte_string(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    length.wrapping_add(sharp_s_count),
+                    AllocationType::Young,
+                    AllocationHint::new()
+                )
+            );
             let no_gc = DisallowGarbageCollection::new();
             let mut flat = rt::room!(FlatContent);
             String::get_flat_content(&raw mut flat, s.arrow().arrow().arrow(), &raw const no_gc);
             if FlatContent::is_one_byte(&raw const flat) {
                 to_upper_with_sharp_s_u8(
                     FlatContent::to_one_byte_vector(&raw const flat),
-                    DirectHandle::<SeqOneByteString>::from_handle(result),
+                    DirectHandle::from_handle(result),
                 );
             } else {
                 to_upper_with_sharp_s_u16(
                     FlatContent::to_uc16_vector(&raw const flat),
-                    DirectHandle::<SeqOneByteString>::from_handle(result),
+                    DirectHandle::from_handle(result),
                 );
             }
-            return MaybeDirectHandle::from_handle::<SeqOneByteString>(result);
+            return MaybeDirectHandle::from_handle(result);
         }
         MaybeDirectHandle::from_maybe_handle(locale_convert_case(isolate, s, true, rt::EMPTY.as_ptr()))
     }
@@ -1106,12 +1108,12 @@ impl Intl {
         // to assume that for given locale NumberingSystem constructor produces the
         // same digits as NumberFormat/Calendar would.
         let mut status = U_ZERO_ERROR;
-        rt::scoped!(unique_ptr<NumberingSystem, default_delete<NumberingSystem>>, numbering_system = unique_ptr::<NumberingSystem, default_delete<NumberingSystem>>::with_p(create_instance_4(icu_locale, &raw mut status)));
+        rt::scoped!(unique_ptr<NumberingSystem, default_delete<NumberingSystem>>, numbering_system = unique_ptr::<NumberingSystem, default_delete<NumberingSystem>>::with_ptr(create_instance_4(icu_locale, &raw mut status)));
         if u_success(status) != 0 && is_algorithmic(numbering_system.arrow()) == 0 {
-            *ret = string::with_s(get_name_2(numbering_system.arrow()), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(get_name_2(numbering_system.arrow()), rt::zeroed!(allocator<i8>));
             return;
         }
-        *ret = string::with_s(c"latn".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c"latn".as_ptr(), rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -1120,10 +1122,10 @@ pub unsafe fn create_icu_locale(ret: *mut Maybe<Locale>, bcp47_locale: *const st
     let mut status = U_ZERO_ERROR;
     rt::object!(Locale, icu_locale = for_language_tag(StringPiece::from_string(bcp47_locale), &raw mut status));
     if u_failure(status) != 0 || Locale::is_bogus(icu_locale) != 0 {
-        nothing_5::<Locale>(ret);
+        nothing_5(ret);
         return;
     }
-    just_copy_2::<Locale>(ret, icu_locale);
+    just_copy_2(ret, icu_locale);
 }
 
 impl Intl {
@@ -1131,7 +1133,7 @@ impl Intl {
     pub unsafe fn to_string(isolate: *mut Isolate, string: *const UnicodeString) -> MaybeHandle<String> {
         Factory::new_string_from_two_byte(
             Isolate::factory(isolate),
-            ConstVector::<u16>::with_data(
+            ConstVector::with_data(
                 UnicodeString::get_buffer(string),
                 from_icu_length(UnicodeString::length(string)) as usize,
             ),
@@ -1167,35 +1169,35 @@ pub unsafe fn inner_add_element(
     let factory = Isolate::factory(isolate);
     let element = Factory::new_js_object(
         factory,
-        DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+        DirectHandle::from_handle(Isolate::object_function(isolate)),
         AllocationType::Young,
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     );
     JSObject::add_property(
         isolate,
-        DirectHandle::<JSObject>::from_handle(element),
-        DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::type_string::<Isolate>(
+        DirectHandle::from_handle(element),
+        DirectHandle::from_handle_internalized_string(FactoryBase::type_string::<Isolate>(
             factory as *mut FactoryBase<Factory>,
         )),
-        DirectHandle::<Object>::from_direct_handle(field_type_string),
+        DirectHandle::from_direct_handle(field_type_string),
         NONE,
     );
     JSObject::add_property(
         isolate,
-        DirectHandle::<JSObject>::from_handle(element),
-        DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::value_string(
+        DirectHandle::from_handle(element),
+        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::value_string(
             factory as *mut FactoryBase<Factory>,
         )),
-        DirectHandle::<Object>::from_direct_handle(value),
+        DirectHandle::from_direct_handle(value),
         NONE,
     );
     // TODO(victorgomes): Temporarily forcing a fatal error here in case of
     // overflow, until Intl::add_element can handle exceptions.
     if JSObject::add_data_element(
         isolate,
-        DirectHandle::<JSObject>::from_direct_handle_js_array(array),
+        DirectHandle::from_direct_handle_js_array(array),
         index,
-        DirectHandle::<Object>::from_handle_js_object(element),
+        DirectHandle::from_handle_js_object(element),
         NONE,
     )
     .is_nothing()
@@ -1237,13 +1239,12 @@ impl Intl {
         //   type: $field_type_string, value: $value,
         //   $additional_property_name: $additional_property_value
         // }
-        let element =
-            DirectHandle::<JSObject>::from_handle(inner_add_element(isolate, array, index, field_type_string, value));
+        let element = DirectHandle::from_handle(inner_add_element(isolate, array, index, field_type_string, value));
         JSObject::add_property(
             isolate,
             element,
-            DirectHandle::<Name>::from_direct_handle(additional_property_name),
-            DirectHandle::<Object>::from_direct_handle(additional_property_value),
+            DirectHandle::from_direct_handle(additional_property_name),
+            DirectHandle::from_direct_handle(additional_property_value),
             NONE,
         );
     }
@@ -1254,7 +1255,7 @@ impl Intl {
 /// If locale has a script tag then return true and the locale without the
 /// script else return false and an empty string.
 pub unsafe fn remove_locale_script_tag(icu_locale: *const string, locale_less_script: *mut string) -> bool {
-    rt::object!(Locale, new_locale = create_canonical(string::c_str(icu_locale)));
+    rt::object!(Locale, new_locale = create_canonical(string::c_str_i8(icu_locale)));
     let icu_script = get_script(new_locale);
     if icu_script.is_null() || rt::strlen(icu_script) == 0 {
         string::assign_move(locale_less_script, &mut rt::scoped(string::new()).0);
@@ -1262,11 +1263,7 @@ pub unsafe fn remove_locale_script_tag(icu_locale: *const string, locale_less_sc
     }
     let icu_language = get_language(new_locale);
     let icu_country = get_country(new_locale);
-    rt::object!(
-        Locale,
-        short_locale =
-            construct_with_language(icu_language, icu_country, std::ptr::null::<i8>(), std::ptr::null::<i8>())
-    );
+    rt::object!(Locale, short_locale = construct_with_language(icu_language, icu_country, ptr::null(), ptr::null()));
     string::assign_str_2(locale_less_script, get_name(short_locale));
     true
 }
@@ -1279,7 +1276,7 @@ pub unsafe fn validate_resource(locale: *mut Locale, path: *const i8, key: *cons
         if key.is_null() {
             result = true;
         } else {
-            let key_bundle = ures_get_by_key_78(bundle, key, std::ptr::null_mut::<UResourceBundle>(), &raw mut status);
+            let key_bundle = ures_get_by_key_78(bundle, key, ptr::null_mut(), &raw mut status);
             result = !key_bundle.is_null() && status == U_ZERO_ERROR;
             ures_close_78(key_bundle);
         }
@@ -1288,7 +1285,7 @@ pub unsafe fn validate_resource(locale: *mut Locale, path: *const i8, key: *cons
     if !result {
         if *get_country(locale).add(0) != 0 && *get_script(locale).add(0) != 0 {
             // Fallback to try without country.
-            rt::scoped!(string, without_country = string::with_s(get_language(locale), rt::zeroed!(allocator<i8>)));
+            rt::scoped!(string, without_country = string::with_value(get_language(locale), rt::zeroed!(allocator<i8>)));
             string::assign_str_str_2(
                 &raw mut without_country,
                 string::append_i8(string::append_i8(&raw mut without_country, c"-".as_ptr()), get_script(locale)),
@@ -1297,24 +1294,24 @@ pub unsafe fn validate_resource(locale: *mut Locale, path: *const i8, key: *cons
                 rt::temp!(t, Locale);
                 construct_with_language(
                     t.p(),
-                    string::c_str(&raw const without_country),
-                    std::ptr::null::<i8>(),
-                    std::ptr::null::<i8>(),
-                    std::ptr::null::<i8>(),
+                    string::c_str_i8(&raw const without_country),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
                 );
                 validate_resource(t.live(), path, key)
             };
         } else if *get_country(locale).add(0) != 0 || *get_script(locale).add(0) != 0 {
             // Fallback to try with only language.
-            rt::scoped!(string, language = string::with_s(get_language(locale), rt::zeroed!(allocator<i8>)));
+            rt::scoped!(string, language = string::with_value(get_language(locale), rt::zeroed!(allocator<i8>)));
             return {
                 rt::temp!(t, Locale);
                 construct_with_language(
                     t.p(),
-                    string::c_str(&raw const language),
-                    std::ptr::null::<i8>(),
-                    std::ptr::null::<i8>(),
-                    std::ptr::null::<i8>(),
+                    string::c_str_i8(&raw const language),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
                 );
                 validate_resource(t.live(), path, key)
             };
@@ -1336,20 +1333,11 @@ impl Intl {
     ) {
         SetStringString::construct(ret);
         let _locales = rt::guard(ret);
-        for locale in rt::each(
-            vector::<string, allocator<string>>::begin(icu_available_locales).__i,
-            vector::<string, allocator<string>>::end(icu_available_locales).__i,
-        ) {
+        for locale in rt::each(vector::begin(icu_available_locales).__i, vector::end(icu_available_locales).__i) {
             if !path.is_null() || !validate_key.is_null() {
                 if {
                     rt::temp!(t, Locale);
-                    construct_with_language(
-                        t.p(),
-                        string::c_str(locale),
-                        std::ptr::null::<i8>(),
-                        std::ptr::null::<i8>(),
-                        std::ptr::null::<i8>(),
-                    );
+                    construct_with_language(t.p(), string::c_str_i8(locale), ptr::null(), ptr::null(), ptr::null());
                     !validate_resource(t.live(), path, validate_key)
                 } {
                     // FIXME(chromium:1215606) Find a better fix for nb->no fallback
@@ -1359,20 +1347,14 @@ impl Intl {
                     // Try no for nb
                     if {
                         rt::temp!(t, Locale);
-                        construct_with_language(
-                            t.p(),
-                            c"no".as_ptr(),
-                            std::ptr::null::<i8>(),
-                            std::ptr::null::<i8>(),
-                            std::ptr::null::<i8>(),
-                        );
+                        construct_with_language(t.p(), c"no".as_ptr(), ptr::null(), ptr::null(), ptr::null());
                         !validate_resource(t.live(), path, validate_key)
                     } {
                         continue;
                     }
                 }
             }
-            SetStringString::insert_copy_string(ret, locale);
+            SetStringString::insert_copy::<__tree_node<string, string>, (), (), UniquePtrStringTreeNode>(ret, locale);
             rt::scoped!(string, shortened_locale = string::new());
             if remove_locale_script_tag(locale, &raw mut shortened_locale) {
                 replace(
@@ -1381,7 +1363,10 @@ impl Intl {
                     &(b'_' as i8),
                     &(b'-' as i8),
                 );
-                SetStringString::insert_copy_string(ret, &raw const shortened_locale);
+                SetStringString::insert_copy::<__tree_node<string, string>, (), (), UniquePtrStringTreeNode>(
+                    ret,
+                    &raw const shortened_locale,
+                );
             }
         }
         core::mem::forget(_locales);
@@ -1393,10 +1378,11 @@ impl Intl {
         Locale::to_language_tag(&raw mut res, locale, &raw mut status);
         let _res = rt::guard(&raw mut res);
         if u_failure(status) != 0 {
-            nothing_4::<string>(ret);
+            nothing_4(ret);
             return;
         }
-        just_copy_3::<string>(ret, &raw const res);
+        rt::dcheck!(u_success(status) != 0);
+        just_copy_4(ret, &raw const res);
     }
 
     /// In ECMA 402 v1, Intl constructors supported a mode of operation
@@ -1416,28 +1402,29 @@ impl Intl {
         has_initialized_slot: bool,
     ) -> MaybeDirectHandle<Object> {
         let mut obj_ordinary_has_instance = DirectHandle::<Object>::new();
-        assign_return_on_exception!(
+        assign_return_on_exception_3!(
             &raw mut obj_ordinary_has_instance,
             Object::ordinary_has_instance(
                 isolate,
-                DirectHandle::<JSAny>::from_direct_handle_js_function(constructor),
-                DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver)
+                DirectHandle::from_direct_handle_js_function(constructor),
+                DirectHandle::from_direct_handle_js_receiver(receiver)
             )
         );
-        let ordinary_has_instance = Object::boolean_value::<Isolate>(obj_ordinary_has_instance.deref_object(), isolate);
+        let ordinary_has_instance = Object::boolean_value(obj_ordinary_has_instance.deref_object(), isolate);
         // 2. If receiver does not have an [[Initialized...]] internal slot
         //    and ? OrdinaryHasInstance(constructor, receiver) is true, then
         if !has_initialized_slot && ordinary_has_instance {
             // 2. a. Let new_receiver be ? Get(receiver, %Intl%.[[FallbackSymbol]]).
             let mut new_receiver = DirectHandle::<Object>::new();
-            assign_return_on_exception!(
+            assign_return_on_exception_3!(
                 &raw mut new_receiver,
                 JSReceiver::get_property(
                     isolate,
                     receiver,
-                    DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::intl_fallback_symbol::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ))
+                    DirectHandle::from_handle_symbol(FactoryBase::intl_fallback_symbol::<Isolate>(Isolate::factory(
+                        isolate
+                    )
+                        as *mut FactoryBase<Factory>))
                 )
             );
             return MaybeDirectHandle::from_direct_handle(new_receiver);
@@ -1448,7 +1435,7 @@ impl Intl {
 
 pub unsafe fn is_two_letter_language(locale: string_view) -> bool {
     // Two letters, both in range 'a'-'z'...
-    locale.length() == 2 && is_ascii_lower::<i8>(*locale.index(0)) && is_ascii_lower::<i8>(*locale.index(1))
+    locale.length() == 2 && is_ascii_lower(*locale.index(0)) && is_ascii_lower(*locale.index(1))
 }
 
 pub unsafe fn is_deprecated_or_legacy_language(locale: string_view) -> bool {
@@ -1482,26 +1469,18 @@ pub unsafe fn canonicalize_language_tag(
     // range_error exception.
 
     if is_string(locale_in.deref_object()) {
-        locale_str = cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(locale_in);
+        locale_str = cast::<String, Object, _, DirectHandle<String>>(locale_in);
     } else if is_js_receiver(locale_in.deref_object()) {
-        if !Object::to_string_object_direct_handle(isolate, locale_in).to(&raw mut locale_str) {
-            *ret = Maybe::<string>::from_null_maybe_type(NULL_MAYBE);
-            return;
-        }
-    } else {
-        Isolate::throw(
-            isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::LanguageID).deref().base.base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
+        assign_return_on_exception!(
+            &raw mut locale_str,
+            Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>(isolate, locale_in),
+            ret
         );
-        *ret = Maybe::<string>::from_null_maybe_type(NULL_MAYBE);
-        return;
+    } else {
+        throw_new_error_2!(isolate, new_type_error(MessageTemplate::LanguageID), ret);
     }
     rt::object!(string, locale = String::to_std_string(locale_str.arrow().arrow().arrow()));
-    Intl::validate_and_canonicalize_unicode_locale_id(ret, isolate, string::to_string_view(locale));
+    Intl::validate_and_canonicalize_unicode_locale_id(ret, isolate, string::to_basic_string_view(locale));
 }
 
 impl Intl {
@@ -1514,36 +1493,27 @@ impl Intl {
         locale_in: string_view,
     ) {
         if !is_structurally_valid_language_tag(locale_in) {
-            Isolate::throw(
+            throw_new_error!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error_with_args_string(
-                        Isolate::factory(isolate),
-                        MessageTemplate::InvalidLanguageTag,
-                        Factory::new_string_from_utf8(Isolate::factory(isolate), locale_in, AllocationType::Young)
-                            .to_handle_checked(),
-                    )
-                    .deref()
-                    .base
-                    .base,
+                new_range_error_with_args_string_handle(
+                    MessageTemplate::InvalidLanguageTag,
+                    Factory::new_string_from_utf8(Isolate::factory(isolate), locale_in, AllocationType::Young)
+                        .to_handle_checked()
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                ret
             );
-            *ret = Maybe::<string>::from_null_maybe_type(NULL_MAYBE);
-            return;
         }
-        rt::scoped!(string, locale = string::with_t(locale_in, rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, locale = string::with_string_view(locale_in, rt::zeroed!(allocator<i8>)));
         // Optimize for the most common case: a 2-letter language code in the
         // canonical form/lowercase that is not one of the deprecated codes
         // (in, iw, ji, jw). Don't check for ~70 of 3-letter deprecated language
         // codes. Instead, let them be handled by ICU in the slow path. However,
         // fast-track 'fil' (3-letter canonical code).
-        if (is_two_letter_language(string::to_string_view(&raw const locale))
-            && !is_deprecated_or_legacy_language(string::to_string_view(&raw const locale)))
+        if (is_two_letter_language(string::to_basic_string_view(&raw const locale))
+            && !is_deprecated_or_legacy_language(string::to_basic_string_view(&raw const locale)))
             || eq_str(&raw const locale, c"fil".as_ptr())
         {
-            just_copy_3::<string>(ret, &raw const locale);
+            just_copy_4(ret, &raw const locale);
             return;
         }
         // Because per BCP 47 2.1.1 language tags are case-insensitive, lowercase
@@ -1568,7 +1538,19 @@ impl Intl {
         // without Chromium patches or ICU 62 or earlier.
         rt::object!(Locale, icu_locale = for_language_tag(StringPiece::from_string(&raw const locale), &raw mut error));
         if u_failure(error) != 0 || Locale::is_bogus(icu_locale) != 0 {
-            throw_new_error!(isolate, locale, ret);
+            throw_new_error!(
+                isolate,
+                new_range_error_with_args_string_handle(
+                    MessageTemplate::InvalidLanguageTag,
+                    Factory::new_string_from_utf8(
+                        Isolate::factory(isolate),
+                        string::to_basic_string_view(&raw const locale),
+                        AllocationType::Young
+                    )
+                    .to_handle_checked()
+                ),
+                ret
+            );
         }
         // Use LocaleBuilder to validate locale.
         {
@@ -1589,11 +1571,35 @@ impl Intl {
         }
         canonicalize(icu_locale, &raw mut error);
         if u_failure(error) != 0 || Locale::is_bogus(icu_locale) != 0 {
-            throw_new_error!(isolate, locale, ret);
+            throw_new_error!(
+                isolate,
+                new_range_error_with_args_string_handle(
+                    MessageTemplate::InvalidLanguageTag,
+                    Factory::new_string_from_utf8(
+                        Isolate::factory(isolate),
+                        string::to_basic_string_view(&raw const locale),
+                        AllocationType::Young
+                    )
+                    .to_handle_checked()
+                ),
+                ret
+            );
         }
         rt::object!(Maybe<string>, maybe_to_language_tag = Self::to_language_tag(icu_locale));
-        if Maybe::<string>::is_nothing_2(maybe_to_language_tag) {
-            throw_new_error!(isolate, locale, ret);
+        if Maybe::is_nothing_2(maybe_to_language_tag) {
+            throw_new_error!(
+                isolate,
+                new_range_error_with_args_string_handle(
+                    MessageTemplate::InvalidLanguageTag,
+                    Factory::new_string_from_utf8(
+                        Isolate::factory(isolate),
+                        string::to_basic_string_view(&raw const locale),
+                        AllocationType::Young
+                    )
+                    .to_handle_checked()
+                ),
+                ret
+            );
         }
         *ret = Maybe::<string>::new_move(maybe_to_language_tag);
     }
@@ -1610,10 +1616,7 @@ impl Intl {
         // 1. If locales is undefined, then
         if is_undefined_object(locales.deref_object()) {
             // 1a. Return a new empty List.
-            just_5::<vector<string, allocator<string>>>(
-                ret,
-                &mut rt::scoped(vector::<string, allocator<string>>::new()).0,
-            );
+            just_5(ret, &mut rt::scoped(vector::<string, allocator<string>>::new()).0);
             return;
         }
         // 2. Let seen be a new empty List.
@@ -1626,13 +1629,10 @@ impl Intl {
             // call CanonializeLanguageTag again.
             {
                 rt::temp!(t, string);
-                JSLocale::to_string(
-                    t.p(),
-                    cast::<DirectHandle<Object>, DirectHandle<JSLocale>, JSLocale, Object>(locales),
-                );
-                vector::<string, allocator<string>>::push_back(&raw mut seen, t.live());
+                JSLocale::to_string(t.p(), cast::<JSLocale, Object, _, _>(locales));
+                vector::<string, allocator<string>>::push_back_string_basic_string(&raw mut seen, t.live());
             }
-            just_copy_3::<vector<string, allocator<string>>>(ret, &raw const seen);
+            just_string(ret, &raw const seen);
             return;
         }
         if is_string(locales.deref_object()) {
@@ -1643,31 +1643,29 @@ impl Intl {
             if {
                 rt::temp!(t, Maybe<string>);
                 canonicalize_language_tag(t.p(), isolate, locales);
-                !Maybe::<string>::to_ptr_2(t.live(), &raw mut canonicalized_tag)
+                !Maybe::to_ptr_2(t.live(), &raw mut canonicalized_tag)
             } {
-                nothing_4::<vector<string, allocator<string>>>(ret);
+                nothing_4(ret);
                 return;
             }
             vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
                 &raw mut seen,
                 &raw const canonicalized_tag,
             );
-            just_copy_3::<vector<string, allocator<string>>>(ret, &raw const seen);
+            just_string(ret, &raw const seen);
             return;
         }
         // 4. Else,
         // 4a. Let O be ? ToObject(locales).
         let mut o = DirectHandle::<JSReceiver>::new();
-        if !Object::to_object_object_direct_handle(isolate, locales, std::ptr::null::<i8>()).to(&raw mut o) {
-            *ret = Maybe::<vector<string, allocator<string>>>::from_null_maybe_type(NULL_MAYBE);
-            return;
-        }
+        assign_return_on_exception!(
+            &raw mut o,
+            Object::to_object_object_direct_handle(isolate, locales, ptr::null()),
+            ret
+        );
         // 5. Let len be ? ToLength(? Get(O, "length")).
         let mut length_obj = DirectHandle::<Object>::new();
-        if !Object::get_length_from_array_like(isolate, o).to(&raw mut length_obj) {
-            *ret = Maybe::<vector<string, allocator<string>>>::from_null_maybe_type(NULL_MAYBE);
-            return;
-        }
+        assign_return_on_exception!(&raw mut length_obj, Object::get_length_from_array_like(isolate, o), ret);
         // TODO(jkummerow): Spec violation: strictly speaking, we have to iterate
         // up to 2^53-1 if {length_obj} says so. Since cases above 2^32 probably
         // don't happen in practice (and would be very slow if they do), we'll keep
@@ -1689,17 +1687,18 @@ impl Intl {
             );
             let maybe_found = JSReceiver::has_property(it);
             if maybe_found.is_empty() {
-                nothing_4::<vector<string, allocator<string>>>(ret);
+                nothing_4(ret);
                 return;
             }
             // 7c. If kPresent is true, then
-            if !Maybe::<bool>::from_just(&raw const maybe_found) {
+            if !Maybe::from_just(&raw const maybe_found) {
                 continue;
             }
             // 7c i. Let kValue be ? Get(O, Pk).
             let mut k_value = DirectHandle::<Object>::new();
             if !Object::get_property(it, false).to_direct_handle(&raw mut k_value) {
-                *ret = Maybe::<vector<string, allocator<string>>>::from_null_maybe_type(NULL_MAYBE);
+                rt::dcheck!(Isolate::has_exception(isolate));
+                *ret = Maybe::from_null_maybe_type(NULL_MAYBE);
                 return;
             }
             // 7c ii. If Type(kValue) is not String or Object, throw a type_error
@@ -1711,10 +1710,7 @@ impl Intl {
                 // 7c iii. 1. Let tag be kValue.[[Locale]].
                 {
                     rt::temp!(t, string);
-                    JSLocale::to_string(
-                        t.p(),
-                        cast::<DirectHandle<Object>, DirectHandle<JSLocale>, JSLocale, Object>(k_value),
-                    );
+                    JSLocale::to_string(t.p(), cast::<JSLocale, Object, _, _>(k_value));
                     string::assign_move(&raw mut canonicalized_tag, t.live());
                 }
                 // 7c iv. Else,
@@ -1726,21 +1722,21 @@ impl Intl {
                 if {
                     rt::temp!(t, Maybe<string>);
                     canonicalize_language_tag(t.p(), isolate, k_value);
-                    !Maybe::<string>::to_ptr_2(t.live(), &raw mut canonicalized_tag)
+                    !Maybe::to_ptr_2(t.live(), &raw mut canonicalized_tag)
                 } {
-                    nothing_4::<vector<string, allocator<string>>>(ret);
+                    nothing_4(ret);
                     return;
                 }
             }
             // 7c vi. If canonicalizedTag is not an element of seen, append
             // canonicalizedTag as the last element of seen.
-            if eq_wrap_iter::<string>(
-                find_wrap_iter_2::<string, string>(
-                    vector::<string, allocator<string>>::begin_mut(&raw mut seen),
-                    vector::<string, allocator<string>>::end_mut(&raw mut seen),
+            if eq_wrap_iter(
+                find_wrap_iter_2(
+                    vector::begin_mut(&raw mut seen),
+                    vector::end_mut(&raw mut seen),
                     &raw const canonicalized_tag,
                 ),
-                vector::<string, allocator<string>>::end_mut(&raw mut seen),
+                vector::end_mut(&raw mut seen),
             ) {
                 vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
                     &raw mut seen,
@@ -1750,12 +1746,12 @@ impl Intl {
             // 7d. Increase k by 1. (See loop header.)
             // Optimization: some callers only need one result.
             if only_return_one_result {
-                just_copy_3::<vector<string, allocator<string>>>(ret, &raw const seen);
+                just_string(ret, &raw const seen);
                 return;
             }
         }
         // 8. Return seen.
-        just_copy_3::<vector<string, allocator<string>>>(ret, &raw const seen);
+        just_string(ret, &raw const seen);
     }
 
     /// https://tc39.es/ecma402/#sup-string.prototype.tolocalelowercase
@@ -1785,19 +1781,21 @@ impl Intl {
         } {
             return MaybeDirectHandle::new();
         }
-        let mut requested_locale =
-            string::to_string_view(if vector::<string, allocator<string>>::empty(&raw const requested_locales) {
+        let mut requested_locale = string::to_basic_string_view(
+            if vector::<string, allocator<string>>::empty_string(&raw const requested_locales) {
                 Isolate::default_locale(isolate)
             } else {
-                vector::<string, allocator<string>>::index_mut(&raw mut requested_locales, 0)
-            });
+                vector::<string, allocator<string>>::index_mut_string(&raw mut requested_locales, 0)
+            },
+        );
         let dash = requested_locale.find_i8(b'-' as i8, 0);
         if dash != usize::MAX {
             requested_locale = requested_locale.substr_i8(0, dash);
         }
         // Primary language tag can be up to 8 characters long in theory.
         // https://tools.ietf.org/html/bcp47#section-2.2.1
-        s = String::flatten_isolate_string_direct_handle(isolate, s, AllocationType::Young);
+        // DCHECK_LE(requested_locale.length(), 8);
+        s = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, s, AllocationType::Young);
         // All the languages requiring special-handling have two-letter codes.
         // Note that we have to check for '!= 2' here because private-use language
         // tags (x-foo) or grandfathered irregular tags (e.g. i-enochian) would have
@@ -1813,17 +1811,17 @@ impl Intl {
         // mapping of ASCII range characters are different in those locales.
         // Greek (el) does not require any adjustment.
         if Self::locale_requires_special_case_mapping(requested_locale) {
-            MaybeDirectHandle::<String>::from_maybe_handle(locale_convert_case(
+            MaybeDirectHandle::from_maybe_handle(locale_convert_case(
                 isolate,
                 s,
                 to_upper,
-                string::c_str(&rt::scoped(string::with_t(requested_locale, rt::zeroed!(allocator<i8>))).0),
+                string::c_str_i8(&rt::scoped(string::with_string_view(requested_locale, rt::zeroed!(allocator<i8>))).0),
             ))
         } else {
             if to_upper {
                 return Self::convert_to_upper(isolate, s);
             }
-            MaybeDirectHandle::<String>::from_maybe_handle(Self::convert_to_lower(isolate, s))
+            MaybeDirectHandle::from_maybe_handle(Self::convert_to_lower(isolate, s))
         }
     }
 }
@@ -1855,7 +1853,7 @@ impl Intl {
         // CollatorAllowsFastComparison.
         if is_undefined_object(locales.deref_object()) {
             let default_locale = <IsolateT as DefaultLocale>::default_locale(isolate);
-            let default_view = string::to_string_view(default_locale);
+            let default_view = string::to_basic_string_view(default_locale);
             for fast_locale in rt::each_in(<IsolateT as FastLocales>::value().p()) {
                 if eq(*fast_locale, default_view) {
                     return CompareStringsOptions::TryFastPath;
@@ -1866,11 +1864,11 @@ impl Intl {
         if !is_string(locales.deref_object()) {
             return CompareStringsOptions::None;
         }
-        let locales_string = cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(locales);
+        let locales_string = cast::<String, Object, _, DirectHandle<String>>(locales);
         for fast_locale in rt::each_in(<IsolateT as FastLocales>::value().p()) {
             if <String as IsEqualTo<i8, IsolateT, { EqualityType::WholeString as i32 }>>::is_equal_to(
                 locales_string.arrow().arrow().arrow(),
-                vector_of_2::<string_view, ConstVector<i8>, *const i8, string_view>(*fast_locale),
+                vector_of_3::<_, ConstVector<i8>, _>(*fast_locale),
                 isolate,
             ) {
                 return CompareStringsOptions::TryFastPath;
@@ -1940,7 +1938,7 @@ impl Intl {
             && is_undefined_object(options.deref_object());
         // We may be able to take the fast path, depending on the `locales` and
         // `options` arguments.
-        let compare_strings_options = Self::compare_strings_options_for::<Isolate>(isolate, locales, options);
+        let compare_strings_options = Self::compare_strings_options_for(isolate, locales, options);
         if can_cache {
             // Both locales and options are undefined, check the cache.
             rt::scoped!(
@@ -1955,8 +1953,8 @@ impl Intl {
                 )
             );
             // We may use the cached icu::Collator for a fast path.
-            if !eq_x::<Collator>(cached_icu_collator, std::ptr::null_mut::<rt::c_void>()) {
-                return optional::from_v(Self::compare_strings(
+            if !eq_value(cached_icu_collator, ptr::null_mut()) {
+                return optional::from_value(Self::compare_strings(
                     isolate,
                     cached_icu_collator.deref(),
                     string1,
@@ -1965,8 +1963,8 @@ impl Intl {
                 ));
             }
         }
-        let constructor = DirectHandle::<JSFunction>::with_object(
-            cast::<Tagged<JSFunction>, Tagged<JSFunction>, JSFunction, JSFunction>(Context::intl_collator_function(
+        let constructor = DirectHandle::with_object(
+            cast::<JSFunction, JSFunction, _, Tagged<JSFunction>>(Context::intl_collator_function(
                 Context::native_context(Isolate::context(isolate).arrow()).arrow() as *const Context,
             )),
             isolate,
@@ -1978,7 +1976,7 @@ impl Intl {
         }
         rt::scoped!(
             ManagedPtr<Collator>,
-            icu_collator = Managed::<Collator>::ptr::<{ ICU_COLLATOR_TAG }>(
+            icu_collator = Managed::ptr::<{ ICU_COLLATOR_TAG }>(
                 JSCollator::icu_collator(collator.arrow().arrow().arrow()).arrow()
             )
         );
@@ -1987,14 +1985,14 @@ impl Intl {
                 isolate,
                 ICUObjectCacheType::DefaultCollator,
                 locales,
-                <shared_ptr<UMemory>>::from_shared_ptr::<Collator>(
-                    &mut rt::scoped(ManagedPtr::<Collator>::as_shared_ptr(&raw mut icu_collator)).0,
+                <shared_ptr<UMemory>>::from_shared_ptr(
+                    &mut rt::scoped(ManagedPtr::as_shared_ptr(&raw mut icu_collator)).0,
                 ),
             );
         }
-        optional::from_v(Self::compare_strings(
+        optional::from_value(Self::compare_strings(
             isolate,
-            ManagedPtr::<Collator>::deref(&raw mut icu_collator),
+            ManagedPtr::deref(&raw mut icu_collator),
             string1,
             string2,
             compare_strings_options,
@@ -2323,10 +2321,12 @@ pub unsafe fn fast_compare_string_flat_content(
     }
 }
 
+// DCHECK_EQ(string.length(), string_length);
 pub unsafe fn char_is_ascii_or_out_of_bounds(string: *const FlatContent, string_length: u32, index: u32) -> bool {
     index >= string_length || (FlatContent::get(string, index) as i32 & !0x7f) == 0
 }
 
+// DCHECK_EQ(string.length(), string_length);
 pub unsafe fn char_can_fast_compare_or_out_of_bounds(
     string: *const FlatContent,
     string_length: u32,
@@ -2395,7 +2395,11 @@ pub unsafe fn try_fast_compare_strings(
     // by implementing comparison through string iteration. This has visible
     // performance benefits (e.g. 7% on CDJS) but complicates the code. Consider
     // doing this in the future.
+    // DCHECK(string1->is_flat());
+    // DCHECK(string2->is_flat());
     *processed_until_out = 0;
+    // DCHECK(!SharedStringAccessGuardIfNeeded::is_needed(*string1));
+    // DCHECK(!SharedStringAccessGuardIfNeeded::is_needed(*string2));
     let length1 = String::length(string1.arrow().arrow().arrow());
     let length2 = String::length(string2.arrow().arrow().arrow());
     let common_length = length1.min(length2);
@@ -2406,6 +2410,7 @@ pub unsafe fn try_fast_compare_strings(
     let mut flat2 = rt::room!(FlatContent);
     String::get_flat_content(&raw mut flat2, string2.arrow().arrow().arrow(), &raw const no_gc);
     if !fast_compare_string_flat_content(&raw const flat1, &raw const flat2, common_length, &raw mut d) {
+        rt::dcheck!(d.l1_result == UCOL_EQUAL);
         return FastCompareStringsData::fast_compare_failed(&raw const d, processed_until_out);
     }
     // The result is only valid if the last processed character is not followed
@@ -2417,7 +2422,7 @@ pub unsafe fn try_fast_compare_strings(
         return FastCompareStringsData::fast_compare_failed(&raw const d, processed_until_out);
     }
     if d.l1_result != UCOL_EQUAL {
-        return optional::from_v_ref(d.l1_result);
+        return optional::from_value_ref(d.l1_result);
     }
     // Strings are L1-equal up to their common length, length differences win.
     let length_result = to_u_collation_result(length1, length2);
@@ -2429,10 +2434,10 @@ pub unsafe fn try_fast_compare_strings(
         {
             return FastCompareStringsData::fast_compare_failed(&raw const d, processed_until_out);
         }
-        return optional::from_v(length_result);
+        return optional::from_value(length_result);
     }
     // L1-equal and same length, the L3 result wins.
-    optional::from_v_ref(d.l3_result)
+    optional::from_value_ref(d.l3_result)
 }
 
 impl Intl {
@@ -2454,14 +2459,14 @@ impl Intl {
         compare_strings_options: CompareStringsOptions,
     ) -> i32 {
         // Early return for identical strings.
-        if string1.is_identical_to_direct_handle::<String>(string2) {
+        if string1.is_identical_to_direct_handle(string2) {
             return UCOL_EQUAL;
         }
         // We cannot return early for 0-length strings because of Unicode
         // ignorable characters. See also crbug.com/1347690.
 
-        string1 = String::flatten_isolate_string_direct_handle(isolate, string1, AllocationType::Young);
-        string2 = String::flatten_isolate_string_direct_handle(isolate, string2, AllocationType::Young);
+        string1 = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, string1, AllocationType::Young);
+        string2 = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, string2, AllocationType::Young);
         let mut processed_until: u32 = 0;
         if matches!(compare_strings_options, CompareStringsOptions::TryFastPath) {
             let mut maybe_result = optional::<i32>::from_optional(&mut try_fast_compare_strings(
@@ -2472,7 +2477,7 @@ impl Intl {
                 &raw mut processed_until,
             ));
             if maybe_result.base.base.base.base.base.has_value() {
-                return *optional::<i32>::value_mut(&raw mut maybe_result);
+                return *optional::value_mut(&raw mut maybe_result);
             }
         }
         let mut result: UCollationResult = 0;
@@ -2487,6 +2492,7 @@ impl Intl {
                     &raw const string_piece2,
                     &raw mut status,
                 );
+                rt::dcheck!(u_success(status) != 0);
                 return result;
             }
         }
@@ -2498,6 +2504,7 @@ impl Intl {
             string_val2,
             &raw mut status,
         );
+        rt::dcheck!(u_success(status) != 0);
         result
     }
 
@@ -2510,9 +2517,10 @@ impl Intl {
         method_name: *const i8,
     ) -> MaybeDirectHandle<String> {
         let mut numeric_obj = Handle::<Object>::new();
-        if !Object::to_numeric_handle(isolate, num).to(&raw mut numeric_obj) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception!(
+            &raw mut numeric_obj,
+            Object::to_numeric::<_, MaybeHandle<Object>, MaybeHandle<Numeric>>(isolate, num)
+        );
         // We only cache the instance when locales is a string/undefined and
         // options is undefined, as that is the only case when the specified
         // side-effects of examining those arguments are unobservable.
@@ -2533,16 +2541,14 @@ impl Intl {
             // We may use the cached formatter for a fast path. Do not copy it. ICU
             // builds an optimized formatter inside it after a few calls, and the
             // copy constructor drops that optimized formatter.
-            if !eq_x::<LocalizedNumberFormatter>(cached_number_format, std::ptr::null_mut::<rt::c_void>()) {
+            if !eq_value(cached_number_format, ptr::null_mut()) {
                 return JSNumberFormat::format_numeric(isolate, cached_number_format.get(), numeric_obj);
             }
         }
-        let constructor = DirectHandle::<JSFunction>::with_object(
-            cast::<Tagged<JSFunction>, Tagged<JSFunction>, JSFunction, JSFunction>(
-                Context::intl_number_format_function(
-                    Context::native_context(Isolate::context(isolate).arrow()).arrow() as *const Context,
-                ),
-            ),
+        let constructor = DirectHandle::with_object(
+            cast::<JSFunction, JSFunction, _, Tagged<JSFunction>>(Context::intl_number_format_function(
+                Context::native_context(Isolate::context(isolate).arrow()).arrow() as *const Context,
+            )),
             isolate,
         );
         let mut number_format = DirectHandle::<JSNumberFormat>::new();
@@ -2557,13 +2563,13 @@ impl Intl {
             Isolate::stack_overflow(isolate);
             return MaybeDirectHandle::new();
         }
-        assign_return_on_exception_4!(
+        assign_return_on_exception!(
             &raw mut number_format,
             make_js_number_format(isolate, constructor, locales, options, method_name)
         );
         rt::scoped!(
             ManagedPtr<LocalizedNumberFormatter>,
-            lfmt = Managed::<LocalizedNumberFormatter>::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
+            lfmt = Managed::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
                 JSNumberFormat::icu_number_formatter(number_format.arrow().arrow().arrow()).arrow()
             )
         );
@@ -2573,13 +2579,13 @@ impl Intl {
                 ICUObjectCacheType::DefaultNumberFormat,
                 locales,
                 <shared_ptr<UMemory>>::from_shared_ptr_localized_number_formatter(
-                    &mut rt::scoped(ManagedPtr::<LocalizedNumberFormatter>::as_shared_ptr(&raw mut lfmt)).0,
+                    &mut rt::scoped(ManagedPtr::as_shared_ptr(&raw mut lfmt)).0,
                 ),
             );
         }
         // Return FormatNumber(numberFormat, x).
 
-        JSNumberFormat::format_numeric(isolate, ManagedPtr::<LocalizedNumberFormatter>::raw(&raw mut lfmt), numeric_obj)
+        JSNumberFormat::format_numeric(isolate, ManagedPtr::raw(&raw mut lfmt), numeric_obj)
     }
 }
 
@@ -2606,34 +2612,33 @@ impl Intl {
         // 1. Let mnid be ? GetNumberOption(options, "minimumIntegerDigits,", 1, 21,
         // 1).
         let mut mnid: i32 = 1;
-        if !Maybe::<i32>::to(
+        if !Maybe::<i32>::to_i32(
             &get_number_option(
                 isolate,
                 options,
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::minimum_integer_digits_string::<Isolate>(
-                        factory as *mut FactoryBase<Factory>,
-                    ),
-                ),
+                DirectHandle::from_handle_internalized_string(FactoryBase::minimum_integer_digits_string::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                )),
                 1,
                 21,
                 1,
             ),
             &raw mut mnid,
         ) {
-            return nothing_3::<NumberFormatDigitOptions>();
+            return nothing_3();
         }
         // 2. Let mnfd be ? Get(options, "minimumFractionDigits").
         let mut mnfd_obj = DirectHandle::<Object>::new();
         if !JSReceiver::get_property(
             isolate,
             options,
-            DirectHandle::<Name>::from_handle_internalized_string(
-                FactoryBase::<Factory>::minimum_fraction_digits_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-            ),
+            DirectHandle::from_handle_internalized_string(FactoryBase::minimum_fraction_digits_string::<Isolate>(
+                factory as *mut FactoryBase<Factory>,
+            )),
         )
         .to_direct_handle(&raw mut mnfd_obj)
         {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
         }
         // 3. Let mxfd be ? Get(options, "maximumFractionDigits").
@@ -2641,12 +2646,13 @@ impl Intl {
         if !JSReceiver::get_property(
             isolate,
             options,
-            DirectHandle::<Name>::from_handle_internalized_string(
-                FactoryBase::<Factory>::maximum_fraction_digits_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-            ),
+            DirectHandle::from_handle_internalized_string(FactoryBase::maximum_fraction_digits_string::<Isolate>(
+                factory as *mut FactoryBase<Factory>,
+            )),
         )
         .to_direct_handle(&raw mut mxfd_obj)
         {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
         }
         // 4.  Let mnsd be ? Get(options, "minimumSignificantDigits").
@@ -2654,14 +2660,13 @@ impl Intl {
         if !JSReceiver::get_property(
             isolate,
             options,
-            DirectHandle::<Name>::from_handle_internalized_string(
-                FactoryBase::<Factory>::minimum_significant_digits_string::<Isolate>(
-                    factory as *mut FactoryBase<Factory>,
-                ),
-            ),
+            DirectHandle::from_handle_internalized_string(FactoryBase::minimum_significant_digits_string::<Isolate>(
+                factory as *mut FactoryBase<Factory>,
+            )),
         )
         .to_direct_handle(&raw mut mnsd_obj)
         {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
         }
         // 5. Let mxsd be ? Get(options, "maximumSignificantDigits").
@@ -2669,14 +2674,13 @@ impl Intl {
         if !JSReceiver::get_property(
             isolate,
             options,
-            DirectHandle::<Name>::from_handle_internalized_string(
-                FactoryBase::<Factory>::maximum_significant_digits_string::<Isolate>(
-                    factory as *mut FactoryBase<Factory>,
-                ),
-            ),
+            DirectHandle::from_handle_internalized_string(FactoryBase::maximum_significant_digits_string::<Isolate>(
+                factory as *mut FactoryBase<Factory>,
+            )),
         )
         .to_direct_handle(&raw mut mxsd_obj)
         {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
         }
         digit_options.rounding_priority = RoundingPriority::Auto;
@@ -2689,37 +2693,26 @@ impl Intl {
         let maybe_rounding_increment = get_number_option(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::<Factory>::rounding_increment_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-            ),
+            DirectHandle::from_handle_internalized_string(FactoryBase::rounding_increment_string::<Isolate>(
+                factory as *mut FactoryBase<Factory>,
+            )),
             1,
             5000,
             1,
         );
-        if !Maybe::<i32>::to(&raw const maybe_rounding_increment, &raw mut digit_options.rounding_increment) {
-            return nothing_3::<NumberFormatDigitOptions>();
+        if !Maybe::<i32>::to_i32(&raw const maybe_rounding_increment, &raw mut digit_options.rounding_increment) {
+            return nothing_3();
         }
         // 8. If roundingIncrement is not in « 1, 2, 5, 10, 20, 25, 50, 100, 200, 250,
         // 500, 1000, 2000, 2500, 5000 », throw a range_error exception.
         if !is_valid_rounding_increment(digit_options.rounding_increment) {
-            Isolate::throw(
+            throw_new_error_2!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error_with_args_internalized_string(
-                        Isolate::factory(isolate),
-                        MessageTemplate::PropertyValueOutOfRange,
-                        FactoryBase::<Factory>::rounding_increment_string::<Isolate>(
-                            factory as *mut FactoryBase<Factory>,
-                        ),
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                new_range_error_with_args_internalized_string(
+                    MessageTemplate::PropertyValueOutOfRange,
+                    FactoryBase::rounding_increment_string::<Isolate>(factory as *mut FactoryBase<Factory>)
+                )
             );
-            return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
         }
         // 9. Let roundingMode be ? GetOption(options, "roundingMode", string, «
         // "ceil", "floor", "expand", "trunc", "halfCeil", "halfFloor", "halfExpand",
@@ -2727,13 +2720,11 @@ impl Intl {
         let maybe_rounding_mode = get_string_option_string_view_rounding_mode(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::rounding_mode_string::<
-                Isolate,
-            >(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            DirectHandle::from_handle_internalized_string(FactoryBase::rounding_mode_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            span::<string_view, *const string_view>::from_array::<9>(&to_array(&[
+            span::from_array(&to_array(&[
                 string_view::of(c"ceil"),
                 string_view::of(c"floor"),
                 string_view::of(c"expand"),
@@ -2744,7 +2735,7 @@ impl Intl {
                 string_view::of(c"halfTrunc"),
                 string_view::of(c"halfEven"),
             ])),
-            span::<IntlRoundingMode, *const IntlRoundingMode>::from_array::<9>(&array::<IntlRoundingMode, 9> {
+            span::from_array(&array::<IntlRoundingMode, 9> {
                 __elems: [
                     IntlRoundingMode::Ceil,
                     IntlRoundingMode::Floor,
@@ -2757,63 +2748,52 @@ impl Intl {
                     IntlRoundingMode::HalfEven,
                 ],
             }),
-            optional::<IntlRoundingMode>::from_v(IntlRoundingMode::HalfExpand),
+            optional::from_value(IntlRoundingMode::HalfExpand),
         );
         maybe_return!(maybe_rounding_mode, nothing_3::<NumberFormatDigitOptions>());
-        digit_options.rounding_mode = Maybe::<IntlRoundingMode>::from_just(&raw const maybe_rounding_mode);
+        digit_options.rounding_mode = Maybe::from_just(&raw const maybe_rounding_mode);
         // 10. Let roundingPriority be ? GetOption(options, "roundingPriority",
         // "string", « "auto", "morePrecision", "lessPrecision" », "auto").
 
         let maybe_rounding_priority = get_string_option_string_view_rounding_priority(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::<Factory>::rounding_priority_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
+            DirectHandle::from_handle_internalized_string(FactoryBase::rounding_priority_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
             service,
-            span::<string_view, *const string_view>::from_array::<3>(
-                &to_array_3::<*const [string_view; 3], string_view>(&[
-                    string_view::of(c"auto"),
-                    string_view::of(c"morePrecision"),
-                    string_view::of(c"lessPrecision"),
-                ]),
-            ),
-            span::<RoundingPriority, *const RoundingPriority>::from_array::<3>(&array::<RoundingPriority, 3> {
+            span::from_array::<3>(&to_array_3::<_, *const [string_view; 3]>(&[
+                string_view::of(c"auto"),
+                string_view::of(c"morePrecision"),
+                string_view::of(c"lessPrecision"),
+            ])),
+            span::from_array(&array::<RoundingPriority, 3> {
                 __elems: [RoundingPriority::Auto, RoundingPriority::MorePrecision, RoundingPriority::LessPrecision],
             }),
-            optional::<RoundingPriority>::from_v(RoundingPriority::Auto),
+            optional::from_value(RoundingPriority::Auto),
         );
         maybe_return!(maybe_rounding_priority, nothing_3::<NumberFormatDigitOptions>());
-        digit_options.rounding_priority = Maybe::<RoundingPriority>::from_just(&raw const maybe_rounding_priority);
+        digit_options.rounding_priority = Maybe::from_just(&raw const maybe_rounding_priority);
         // 11. Let trailingZeroDisplay be ? GetOption(options, "trailingZeroDisplay",
         // string, « "auto", "stripIfInteger" », "auto").
         let maybe_trailing_zero_display = get_string_option_string_view_trailing_zero_display(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::<Factory>::trailing_zero_display_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
+            DirectHandle::from_handle_internalized_string(FactoryBase::trailing_zero_display_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
             service,
-            span::<string_view, *const string_view>::from_array::<2>(
-                &to_array_2::<*const [string_view; 2], string_view>(&[
-                    string_view::of(c"auto"),
-                    string_view::of(c"stripIfInteger"),
-                ]),
-            ),
-            span::<TrailingZeroDisplay, *const TrailingZeroDisplay>::from_array::<2>(
-                &array::<TrailingZeroDisplay, 2> {
-                    __elems: [TrailingZeroDisplay::Auto, TrailingZeroDisplay::StripIfInteger],
-                },
-            ),
-            optional::<TrailingZeroDisplay>::from_v(TrailingZeroDisplay::Auto),
+            span::from_array::<2>(&to_array_2::<_, *const [string_view; 2]>(&[
+                string_view::of(c"auto"),
+                string_view::of(c"stripIfInteger"),
+            ])),
+            span::from_array(&array::<TrailingZeroDisplay, 2> {
+                __elems: [TrailingZeroDisplay::Auto, TrailingZeroDisplay::StripIfInteger],
+            }),
+            optional::from_value(TrailingZeroDisplay::Auto),
         );
         maybe_return!(maybe_trailing_zero_display, nothing_3::<NumberFormatDigitOptions>());
-        digit_options.trailing_zero_display =
-            Maybe::<TrailingZeroDisplay>::from_just(&raw const maybe_trailing_zero_display);
+        digit_options.trailing_zero_display = Maybe::from_just(&raw const maybe_trailing_zero_display);
         // 12. NOTE: All fields required by SetNumberFormatDigitOptions have now been
         // read from options. The remainder of this AO interprets the options and may
         // throw exceptions.
@@ -2849,44 +2829,44 @@ impl Intl {
                 // i. Set intlObj.[[MinimumSignificantDigits]] to ?
                 // default_number_option(mnsd, 1, 21, 1).
                 let mut mnsd: i32 = 0;
-                if !Maybe::<i32>::to(
+                if !Maybe::<i32>::to_i32(
                     &default_number_option(
                         isolate,
                         mnsd_obj,
                         1,
                         21,
                         1,
-                        DirectHandle::<String>::from_handle_internalized_string(
-                            FactoryBase::<Factory>::minimum_significant_digits_string::<Isolate>(
+                        DirectHandle::from_handle_internalized_string(
+                            FactoryBase::minimum_significant_digits_string::<Isolate>(
                                 factory as *mut FactoryBase<Factory>,
                             ),
                         ),
                     ),
                     &raw mut mnsd,
                 ) {
-                    return nothing_3::<NumberFormatDigitOptions>();
+                    return nothing_3();
                 }
                 digit_options.minimum_significant_digits = mnsd;
                 // ii. Set intlObj.[[MaximumSignificantDigits]] to ?
                 // default_number_option(mxsd, intlObj.[[MinimumSignificantDigits]], 21,
                 // 21).
                 let mut mxsd: i32 = 0;
-                if !Maybe::<i32>::to(
+                if !Maybe::<i32>::to_i32(
                     &default_number_option(
                         isolate,
                         mxsd_obj,
                         mnsd,
                         21,
                         21,
-                        DirectHandle::<String>::from_handle_internalized_string(
-                            FactoryBase::<Factory>::maximum_significant_digits_string::<Isolate>(
+                        DirectHandle::from_handle_internalized_string(
+                            FactoryBase::maximum_significant_digits_string::<Isolate>(
                                 factory as *mut FactoryBase<Factory>,
                             ),
                         ),
                     ),
                     &raw mut mxsd,
                 ) {
-                    return nothing_3::<NumberFormatDigitOptions>();
+                    return nothing_3();
                 }
                 digit_options.maximum_significant_digits = mxsd;
             } else {
@@ -2897,27 +2877,28 @@ impl Intl {
                 digit_options.maximum_significant_digits = 21;
             }
         }
-        let mxfd_str = DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::maximum_fraction_digits_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-        );
+        let mxfd_str =
+            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::maximum_fraction_digits_string::<
+                Isolate,
+            >(factory as *mut FactoryBase<Factory>));
         // 25. If needFd is true, then
         if need_fd {
             // a. If hasFd is true, then
             if has_fd {
                 let mnfd_str = DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::minimum_fraction_digits_string::<Isolate>(
-                        factory as *mut FactoryBase<Factory>,
-                    ),
+                    FactoryBase::minimum_fraction_digits_string::<Isolate>(factory as *mut FactoryBase<Factory>),
                 );
                 // i. Let mnfd be ? DefaultNumberOption(mnfd, 0, 100, undefined).
                 let mut mnfd: i32 = 0;
-                if !Maybe::<i32>::to(&default_number_option(isolate, mnfd_obj, 0, 100, -1, mnfd_str), &raw mut mnfd) {
-                    return nothing_3::<NumberFormatDigitOptions>();
+                if !Maybe::<i32>::to_i32(&default_number_option(isolate, mnfd_obj, 0, 100, -1, mnfd_str), &raw mut mnfd)
+                {
+                    return nothing_3();
                 }
                 // ii. Let mxfd be ? DefaultNumberOption(mxfd, 0, 100, undefined).
                 let mut mxfd: i32 = 0;
-                if !Maybe::<i32>::to(&default_number_option(isolate, mxfd_obj, 0, 100, -1, mxfd_str), &raw mut mxfd) {
-                    return nothing_3::<NumberFormatDigitOptions>();
+                if !Maybe::<i32>::to_i32(&default_number_option(isolate, mxfd_obj, 0, 100, -1, mxfd_str), &raw mut mxfd)
+                {
+                    return nothing_3();
                 }
                 // iii. If mnfd is undefined, set mnfd to min(mnfdDefault, mxfd).
                 if is_undefined_object(mnfd_obj.deref_object()) {
@@ -2929,22 +2910,13 @@ impl Intl {
                 } else if mnfd > mxfd {
                     // v. Else if mnfd is greater than mxfd, throw a RangeError
                     // exception.
-                    Isolate::throw(
+                    throw_new_error_2!(
                         isolate,
-                        TaggedObject::from_tagged_impl(
-                            Factory::new_range_error_with_args::<String>(
-                                Isolate::factory(isolate),
-                                MessageTemplate::PropertyValueOutOfRange,
-                                mxfd_str,
-                            )
-                            .deref()
-                            .base
-                            .base,
-                        ),
-                        std::ptr::null_mut::<MessageLocation>(),
-                        false,
+                        new_range_error_with_args_string_direct_handle(
+                            MessageTemplate::PropertyValueOutOfRange,
+                            mxfd_str
+                        )
                     );
-                    return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
                 }
                 // vi. Set intlObj.[[MinimumFractionDigits]] to mnfd.
                 digit_options.minimum_fraction_digits = mnfd;
@@ -3000,7 +2972,7 @@ impl Intl {
                             .base
                             .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
@@ -3008,25 +2980,13 @@ impl Intl {
             // b. If intlObj.[[MaximumFractionDigits]] is not equal to
             // intlObj.[[MinimumFractionDigits]], throw a range_error exception.
             if digit_options.maximum_fraction_digits != digit_options.minimum_fraction_digits {
-                Isolate::throw(
+                throw_new_error_2!(
                     isolate,
-                    TaggedObject::from_tagged_impl(
-                        Factory::new_range_error_with_args::<String>(
-                            Isolate::factory(isolate),
-                            MessageTemplate::PropertyValueOutOfRange,
-                            mxfd_str,
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
+                    new_range_error_with_args_string_direct_handle(MessageTemplate::PropertyValueOutOfRange, mxfd_str)
                 );
-                return Maybe::from_null_maybe_type_null_maybe_type(NULL_MAYBE);
             }
         }
-        just_copy_4::<NumberFormatDigitOptions>(&raw const digit_options)
+        just_copy_3(&raw const digit_options)
     }
 }
 
@@ -3041,7 +3001,7 @@ pub unsafe fn best_available_locale(
     loop {
         // 2.a. If availableLocales contains an element equal to candidate, return
         //      candidate.
-        if ne_tree_const_iterator::<string, __tree_node<string, string>>(
+        if ne_tree_const_iterator(
             SetStringString::find::<__tree_node<string, string>, (), ()>(available_locales, candidate),
             SetStringString::end(available_locales),
         ) {
@@ -3101,6 +3061,7 @@ pub unsafe fn parse_bcp47_locale(ret: *mut ParsedLocale, locale: string_view) {
         // Check to make sure that this really is a grandfathered or
         // privateuse extension. ICU can sometimes mess up the
         // canonicalization.
+        // DCHECK(locale[0] == 'x' || locale[0] == 'i');
         string::assign_2(&raw mut (*ret).no_extensions_locale, locale);
         core::mem::forget(_parsed_locale);
         return;
@@ -3120,9 +3081,10 @@ pub unsafe fn parse_bcp47_locale(ret: *mut ParsedLocale, locale: string_view) {
         return;
     }
     let mut unicode_extension_end = length;
+    rt::dcheck!(length > 2);
     // Find the end of the extension production as per the bcp47 grammar
     // by looking for '-' followed by 2 chars and then another '-'.
-    let mut i = unicode_extension_start + 1;
+    let mut i = unicode_extension_start.wrapping_add(1);
     'outer: while i < length.wrapping_sub(2) {
         'next: {
             if *locale.index(i) as u8 != b'-' {
@@ -3153,20 +3115,17 @@ pub unsafe fn lookup_supported_locales(
     requested_locales: *const vector<string, allocator<string>>,
 ) {
     // 1. Let subset be a new empty List.
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _subset = rt::guard(ret);
     // 2. For each element locale of requestedLocales in List order, do
-    for locale in rt::each(
-        vector::<string, allocator<string>>::begin(requested_locales).__i,
-        vector::<string, allocator<string>>::end(requested_locales).__i,
-    ) {
+    for locale in rt::each(vector::begin(requested_locales).__i, vector::end(requested_locales).__i) {
         // 2. a. Let noExtensionsLocale be the String value that is locale
         //       with all Unicode locale extension sequences removed.
         rt::scoped!(
             string,
             no_extension_locale = {
                 rt::temp!(t, ParsedLocale);
-                parse_bcp47_locale(t.p(), string::to_string_view(locale));
+                parse_bcp47_locale(t.p(), string::to_basic_string_view(locale));
                 string::new_move(&raw mut (*t.live()).no_extensions_locale)
             }
         );
@@ -3206,7 +3165,7 @@ pub unsafe fn build_locale_matcher(
     }
     set_default_locale(&raw mut builder, default_locale);
     let mut it = SetStringString::begin(available_locales);
-    while ne_tree_const_iterator::<string, __tree_node<string, string>>(it, SetStringString::end(available_locales)) {
+    while ne_tree_const_iterator(it, SetStringString::end(available_locales)) {
         {
             *status = U_ZERO_ERROR;
             rt::object!(
@@ -3215,10 +3174,7 @@ pub unsafe fn build_locale_matcher(
                     {
                         rt::local!(
                             StringPiece,
-                            v = construct_from_str(string::c_str(__tree_const_iterator::<
-                                string,
-                                *mut __tree_node<string, string>,
-                            >::arrow(&raw const it)))
+                            v = construct_from_str(string::c_str_i8(__tree_const_iterator::arrow(&raw const it)))
                         );
                         *v
                     },
@@ -3230,7 +3186,7 @@ pub unsafe fn build_locale_matcher(
                 add_supported_locale(&raw mut builder, l);
             }
         }
-        __tree_const_iterator::<string, *mut __tree_node<string, string>>::inc(&raw mut it);
+        __tree_const_iterator::inc(&raw mut it);
     }
     build(ret, &raw const builder, status);
 }
@@ -3246,8 +3202,7 @@ pub struct Iterator {
 impl Iterator {
     #[inline]
     pub unsafe fn new(locales: *const vector<Locale, allocator<Locale>>) -> Self {
-        let mut this =
-            Self { base: LocaleIterator::new(), locales, iter: vector::<Locale, allocator<Locale>>::cbegin(locales) };
+        let mut this = Self { base: LocaleIterator::new(), locales, iter: vector::cbegin(locales) };
         this.base.vptr = rt::table!(ITERATOR_VTABLE);
         this
     }
@@ -3257,14 +3212,11 @@ impl Iterator {
 
     #[inline]
     pub unsafe fn has_next(this: *const Self) -> i8 {
-        !eq_wrap_iter_wrap_iter::<Locale>((*this).iter, vector::<Locale, allocator<Locale>>::cend((*this).locales))
-            as i8
+        !eq_wrap_iter_wrap_iter((*this).iter, vector::cend((*this).locales)) as i8
     }
 
     #[inline]
-    pub unsafe fn next(this: *mut Self) -> *const Locale {
-        __wrap_iter::<*const Locale>::post_inc(&raw mut (*this).iter, 0).deref()
-    }
+    pub unsafe fn next(this: *mut Self) -> *const Locale { __wrap_iter::post_inc(&raw mut (*this).iter, 0).deref() }
 }
 
 #[repr(C)]
@@ -3290,7 +3242,7 @@ unsafe extern "C" fn iterator_vtable_has_next(p0: *const Iterator) -> i8 { Itera
 unsafe extern "C" fn iterator_vtable_next(p0: *mut Iterator) -> *const Locale { Iterator::next(p0) }
 pub static ITERATOR_VTABLE: rt::Const<(rt::VTable<IteratorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IteratorVtable {
         destroy: iterator_vtable_destroy,
         delete: iterator_vtable_delete,
@@ -3323,10 +3275,7 @@ pub unsafe fn best_fit_matcher(
 ) {
     let mut status = U_ZERO_ERROR;
     rt::scoped!(vector<Locale, allocator<Locale>>, locales = vector::<Locale, allocator<Locale>>::new());
-    for locale_str in rt::each(
-        vector::<string, allocator<string>>::begin(requested_locales).__i,
-        vector::<string, allocator<string>>::end(requested_locales).__i,
-    ) {
+    for locale_str in rt::each(vector::begin(requested_locales).__i, vector::end(requested_locales).__i) {
         rt::object!(Locale, locale = for_language_tag(StringPiece::from_string(locale_str), &raw mut status));
         if u_success(status) != 0 {
             vector::<Locale, allocator<Locale>>::push_back_copy_locale(&raw mut locales, locale);
@@ -3357,6 +3306,7 @@ pub unsafe fn best_fit_matcher(
         Locale::to_language_tag(ret, t_3.live(), &raw mut status);
     }
     let _bestfit = rt::guard(ret);
+    rt::dcheck!(u_success(status) != 0);
     core::mem::forget(_bestfit);
 }
 
@@ -3370,18 +3320,18 @@ pub unsafe fn best_fit_supported_locales(
 ) {
     let mut status = U_ZERO_ERROR;
     rt::object!(LocaleMatcher, matcher = build_locale_matcher(isolate, available_locales, &raw mut status));
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _result = rt::guard(ret);
     if u_success(status) != 0 {
-        let mut it = vector::<string, allocator<string>>::cbegin(requested_locales);
-        while !eq_wrap_iter_wrap_iter::<string>(it, vector::<string, allocator<string>>::cend(requested_locales)) {
+        let mut it = vector::cbegin(requested_locales);
+        while !eq_wrap_iter_wrap_iter(it, vector::cend(requested_locales)) {
             'next: {
                 status = U_ZERO_ERROR;
                 rt::object!(
                     Locale,
                     desired = for_language_tag(
                         {
-                            rt::local!(StringPiece, v = construct_from_str(string::c_str(it.arrow())));
+                            rt::local!(StringPiece, v = construct_from_str(string::c_str_i8(it.arrow())));
                             *v
                         },
                         &raw mut status
@@ -3407,7 +3357,7 @@ pub unsafe fn best_fit_supported_locales(
                 }
                 vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, &raw const bestfit);
             }
-            __wrap_iter::<*const string>::post_inc(&raw mut it, 0);
+            __wrap_iter::post_inc(&raw mut it, 0);
         }
     }
     core::mem::forget(_result);
@@ -3421,28 +3371,28 @@ pub unsafe fn create_array_from_list(
 ) -> MaybeDirectHandle<JSArray> {
     let factory = Isolate::factory(isolate);
     // Let array be ! ArrayCreate(0).
-    let array = DirectHandle::<JSArray>::from_handle(Factory::new_js_array(
+    let array = DirectHandle::from_handle(Factory::new_js_array(
         factory,
         0,
         ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
         AllocationType::Young,
     ));
-    let length = vector::<string, allocator<string>>::size(elements) as u32;
+    let length = vector::<string, allocator<string>>::size_string(elements) as u32;
     // 3. Let n be 0.
     // 4. For each element e of elements, do
     for i in 0..length {
         // a. Let status be CreateDataProperty(array, ! ToString(n), e).
-        let part = vector::<string, allocator<string>>::index_mut(elements, i as usize) as *const string;
-        let value = DirectHandle::<String>::from_handle(
-            Factory::new_string_from_utf8(factory, string::to_string_view(part), AllocationType::Young)
+        let part = vector::<string, allocator<string>>::index_mut_string(elements, i as usize) as *const string;
+        let value = DirectHandle::from_handle(
+            Factory::new_string_from_utf8(factory, string::to_basic_string_view(part), AllocationType::Young)
                 .to_handle_checked(),
         );
         maybe_return!(
             JSObject::add_data_element(
                 isolate,
-                DirectHandle::<JSObject>::from_direct_handle_js_array(array),
+                DirectHandle::from_direct_handle_js_array(array),
                 i,
-                DirectHandle::<Object>::from_direct_handle(value),
+                DirectHandle::from_direct_handle(value),
                 attr
             ),
             MaybeDirectHandle::<JSArray>::new()
@@ -3464,22 +3414,20 @@ pub unsafe fn supported_locales(
     rt::scoped!(vector<string, allocator<string>>, supported_locales = vector::<string, allocator<string>>::new());
     // 1. Set options to ? CoerceOptionsToObject(options).
     let mut options_obj = DirectHandle::<JSReceiver>::new();
-    if !coerce_options_to_object(isolate, options, method_name).to(&raw mut options_obj) {
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-    }
+    assign_return_on_exception!(&raw mut options_obj, coerce_options_to_object(isolate, options, method_name));
     // 2. Let matcher be ? GetOption(options, "localeMatcher", "string",
     //       « "lookup", "best fit" », "best fit").
     let maybe_locale_matcher = Intl::get_locale_matcher(isolate, options_obj, method_name);
     maybe_return!(maybe_locale_matcher, MaybeDirectHandle::<JSObject>::new());
-    let matcher = Maybe::<MatcherOption>::from_just(&raw const maybe_locale_matcher);
+    let matcher = Maybe::from_just(&raw const maybe_locale_matcher);
     // 3. If matcher is "best fit", then
     //    a. Let supportedLocales be BestFitSupportedLocales(availableLocales,
     //       requestedLocales).
-    if matches!(matcher, MatcherOption::BestFit) && V8_FLAGS.harmony_intl_best_fit_matcher.to_bool() {
+    if matches!(matcher, MatcherOption::BestFit) && V8_FLAGS.harmony_intl_best_fit_matcher.to_value() {
         {
             rt::temp!(t, vector<string, allocator<string>>);
             best_fit_supported_locales(t.p(), isolate, available_locales, requested_locales);
-            vector::<string, allocator<string>>::assign_move_move(&raw mut supported_locales, t.live());
+            vector::assign_move_move(&raw mut supported_locales, t.live());
         }
     } else {
         // 4. Else,
@@ -3488,13 +3436,16 @@ pub unsafe fn supported_locales(
         {
             rt::temp!(t, vector<string, allocator<string>>);
             lookup_supported_locales(t.p(), available_locales, requested_locales);
-            vector::<string, allocator<string>>::assign_move_move(&raw mut supported_locales, t.live());
+            vector::assign_move_move(&raw mut supported_locales, t.live());
         }
     }
     // 5. Return CreateArrayFromList(supportedLocales).
-    MaybeDirectHandle::from_maybe_direct_handle::<JSArray>(create_array_from_list(
+    MaybeDirectHandle::from_maybe_direct_handle(create_array_from_list(
         isolate,
-        &mut rt::scoped(vector::<string, allocator<string>>::new_copy_vector_2(&raw const supported_locales)).0,
+        &mut rt::scoped(vector::<string, allocator<string>>::new_copy_string_basic_string(
+            &raw const supported_locales,
+        ))
+        .0,
         NONE,
     ))
 }
@@ -3510,28 +3461,29 @@ impl Intl {
             Maybe<vector<string, allocator<string>>>,
             maybe_ll = Self::canonicalize_locale_list(isolate, locales, false)
         );
-        if Maybe::<vector<string, allocator<string>>>::is_empty_2(maybe_ll) {
+        if Maybe::is_empty_2(maybe_ll) {
             return MaybeDirectHandle::<JSArray>::new();
         }
         // 2. Return CreateArrayFromList(ll).
         {
             rt::temp!(t, vector<string, allocator<string>>);
-            Maybe::<vector<string, allocator<string>>>::from_just_2(t.p(), maybe_ll);
+            Maybe::<vector<string, allocator<string>>>::from_just_string_vector(t.p(), maybe_ll);
             create_array_from_list(isolate, t.live(), NONE)
         }
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn available_collations(isolate: *mut Isolate) -> MaybeDirectHandle<JSArray> {
     let mut status = U_ZERO_ERROR;
-    rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_p(get_keyword_values(c"collation".as_ptr(), &raw mut status)));
+    rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_ptr(get_keyword_values(c"collation".as_ptr(), &raw mut status)));
     if u_failure(status) != 0 {
-        throw_new_error!(isolate);
+        throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
     }
     {
         rt::temp!(t, function_5<*mut string, *const __policy_storage, *const i8>);
         rt::temp!(t_2, function_3<*const i8>);
-        function_5::<*mut string, *const __policy_storage, *const i8>::construct::<AvailableCollationsClosure>(
+        function_5::<*mut string, *const __policy_storage, *const i8>::construct(
             t.p(),
             AvailableCollationsClosure { _empty: 0 },
         );
@@ -3557,7 +3509,7 @@ pub struct AvailableCollationsClosure {
 impl AvailableCollationsClosure {
     #[inline]
     pub unsafe fn call(ret: *mut string, this: *const Self, value: *const i8) {
-        *ret = string::with_s(uloc_to_unicode_locale_type_78(c"co".as_ptr(), value), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(uloc_to_unicode_locale_type_78(c"co".as_ptr(), value), rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -3568,23 +3520,19 @@ pub unsafe fn vector_to_js_array(
     array: *const vector<string, allocator<string>>,
 ) -> MaybeDirectHandle<JSArray> {
     let factory = Isolate::factory(isolate);
-    let fixed_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+    let fixed_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
         factory as *mut FactoryBase<Factory>,
-        vector::<string, allocator<string>>::size(array) as u32,
+        vector::<string, allocator<string>>::size_string(array) as u32,
         AllocationType::Young,
         AllocationHint::new(),
     ));
     let mut index: u32 = 0;
-    for item in rt::each(
-        vector::<string, allocator<string>>::begin(array).__i,
-        vector::<string, allocator<string>>::end(array).__i,
-    ) {
-        let str_ =
-            DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked_string_view(
-                factory as *mut FactoryBase<Factory>,
-                string::to_string_view(item),
-                AllocationType::Young,
-            ));
+    for item in rt::each(vector::begin(array).__i, vector::end(array).__i) {
+        let str_ = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked_string_view(
+            factory as *mut FactoryBase<Factory>,
+            string::to_basic_string_view(item),
+            AllocationType::Young,
+        ));
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             fixed_array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             index,
@@ -3593,9 +3541,9 @@ pub unsafe fn vector_to_js_array(
         );
         index = index.wrapping_add(1);
     }
-    MaybeDirectHandle::from_handle::<JSArray>(Factory::new_js_array_with_elements(
+    MaybeDirectHandle::from_handle(Factory::new_js_array_with_elements(
         factory,
-        DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(fixed_array),
+        DirectHandle::from_direct_handle_fixed_array(fixed_array),
         ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
         AllocationType::Young,
     ))
@@ -3610,13 +3558,14 @@ pub struct ResourceAvailableCurrencies {
 impl ResourceAvailableCurrencies {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { list: vector::<string, allocator<string>>::new() };
+        let mut this = Self { list: vector::new() };
         let mut status = U_ZERO_ERROR;
         let uenum = ucurr_open_iso_currencies_78(UCURR_COMMON | UCURR_NON_DEPRECATED, &raw mut status);
-        let mut next: *const i8 = std::ptr::null::<i8>();
+        rt::dcheck!(u_success(status) != 0);
+        let mut next: *const i8 = ptr::null();
         while u_success(status) != 0
             && !({
-                next = uenum_next_78(uenum, std::ptr::null_mut::<i32>(), &raw mut status);
+                next = uenum_next_78(uenum, ptr::null_mut(), &raw mut status);
                 next
             })
             .is_null()
@@ -3634,9 +3583,9 @@ impl ResourceAvailableCurrencies {
         Self::add_if_available(&raw mut this, c"XDR".as_ptr());
         Self::add_if_available(&raw mut this, c"XSU".as_ptr());
         Self::add_if_available(&raw mut this, c"ZWL".as_ptr());
-        sort_string(
-            vector::<string, allocator<string>>::begin_mut(&raw mut this.list),
-            vector::<string, allocator<string>>::end_mut(&raw mut this.list),
+        sort::<_, *mut string, _, __unwrap_iter_impl<__wrap_iter<*mut string>>>(
+            vector::begin_mut(&raw mut this.list),
+            vector::end_mut(&raw mut this.list),
         );
         uenum_close_78(uenum);
         this
@@ -3654,14 +3603,14 @@ impl ResourceAvailableCurrencies {
             get_terminated_buffer(code),
             c"en".as_ptr(),
             UCURR_LONG_NAME,
-            std::ptr::null_mut::<i8>(),
+            ptr::null_mut(),
             &raw mut len,
             &raw mut status,
         );
         if u_success(status) != 0 && u_strcmp_78(result, get_terminated_buffer(code)) != 0 {
-            vector::<string, allocator<string>>::push_back(
+            vector::<string, allocator<string>>::push_back_string_basic_string(
                 &raw mut (*this).list,
-                &mut rt::scoped(string::with_s(currency, rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(currency, rt::zeroed!(allocator<i8>))).0,
             );
         }
     }
@@ -3684,46 +3633,31 @@ pub unsafe fn available_currencies(isolate: *mut Isolate) -> MaybeDirectHandle<J
     vector_to_js_array(isolate, get_available_currencies())
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn available_numbering_systems(isolate: *mut Isolate) -> MaybeDirectHandle<JSArray> {
     let mut status = U_ZERO_ERROR;
-    rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_p(get_available_names(&raw mut status)));
+    rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_ptr(get_available_names(&raw mut status)));
     if u_failure(status) != 0 {
-        throw_new_error!(isolate);
+        throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
     }
     // Need to filter out isAlgorithmic
     {
         rt::temp!(t, function_5<*mut string, *const __policy_storage, *const i8>);
         rt::temp!(t_2, function_3<*const i8>);
-        function_5::<*mut string, *const __policy_storage, *const i8>::construct::<AvailableNumberingSystemsClosure_2>(
+        function_5::<*mut string, *const __policy_storage, *const i8>::construct(
             t.p(),
-            AvailableNumberingSystemsClosure_2 { _empty: 0 },
+            AvailableNumberingSystemsClosure { _empty: 0 },
         );
         Intl::to_js_array(
             isolate,
             t.live(),
             enumeration.get(),
             {
-                <function_3<*const i8>>::construct_2::<AvailableNumberingSystemsClosure>(
-                    t_2.p(),
-                    AvailableNumberingSystemsClosure { _empty: 0 },
-                );
+                <function_3<*const i8>>::construct_2(t_2.p(), AvailableNumberingSystemsClosure_2 { _empty: 0 });
                 t_2.live()
             },
             true,
         )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AvailableNumberingSystemsClosure_2 {
-    pub _empty: u8,
-}
-
-impl AvailableNumberingSystemsClosure_2 {
-    #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, value: *const i8) {
-        *ret = string::with_s(uloc_to_unicode_locale_type_78(c"nu".as_ptr(), value), rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -3735,31 +3669,45 @@ pub struct AvailableNumberingSystemsClosure {
 
 impl AvailableNumberingSystemsClosure {
     #[inline]
+    pub unsafe fn call(ret: *mut string, this: *const Self, value: *const i8) {
+        *ret = string::with_value(uloc_to_unicode_locale_type_78(c"nu".as_ptr(), value), rt::zeroed!(allocator<i8>));
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AvailableNumberingSystemsClosure_2 {
+    pub _empty: u8,
+}
+
+impl AvailableNumberingSystemsClosure_2 {
+    #[inline]
     pub unsafe fn call(this: *const Self, value: *const i8) -> bool {
         let mut status = U_ZERO_ERROR;
-        rt::scoped!(unique_ptr<NumberingSystem, default_delete<NumberingSystem>>, numbering_system = unique_ptr::<NumberingSystem, default_delete<NumberingSystem>>::with_p(create_instance_by_name(value, &raw mut status)));
+        rt::scoped!(unique_ptr<NumberingSystem, default_delete<NumberingSystem>>, numbering_system = unique_ptr::<NumberingSystem, default_delete<NumberingSystem>>::with_ptr(create_instance_by_name(value, &raw mut status)));
         // Skip algorithmic one since chrome filter out the resource.
         u_failure(status) != 0 || is_algorithmic(numbering_system.arrow()) != 0
     }
 }
 
-rt::forward!(AvailableNumberingSystemsClosure_2 as CallWithValue<string, *const i8>: call(ret: *mut string, this: *const Self, value: *const i8) = Self::call);
-rt::forward!(AvailableNumberingSystemsClosure as CallWithSeed<*const i8, bool, 0, 0>: call(this: *const Self, value: *const i8) -> bool = Self::call);
+rt::forward!(AvailableNumberingSystemsClosure as CallWithValue<string, *const i8>: call(ret: *mut string, this: *const Self, value: *const i8) = Self::call);
+rt::forward!(AvailableNumberingSystemsClosure_2 as CallWithSeed<*const i8, bool, 0, 0>: call(this: *const Self, value: *const i8) -> bool = Self::call);
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn available_time_zones(isolate: *mut Isolate) -> MaybeDirectHandle<JSArray> {
     let mut status = U_ZERO_ERROR;
-    rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_p(create_time_zone_id_enumeration(UCAL_ZONE_TYPE_CANONICAL_LOCATION, std::ptr::null::<i8>(), std::ptr::null::<i32>(), &raw mut status)));
+    rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_ptr(create_time_zone_id_enumeration(UCAL_ZONE_TYPE_CANONICAL_LOCATION, ptr::null(), ptr::null(), &raw mut status)));
     if u_failure(status) != 0 {
-        throw_new_error!(isolate);
+        throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
     }
     Intl::to_js_array(
         isolate,
-        &mut rt::scoped(function_5::<*mut string, *const __policy_storage, *const i8>::from_mutrtcvoid(
-            std::ptr::null_mut::<rt::c_void>(),
-        ))
+        &mut rt::scoped(
+            function_5::<*mut string, *const __policy_storage, *const i8>::from_mutrtcvoid(ptr::null_mut()),
+        )
         .0,
         enumeration.get(),
-        &mut rt::scoped(<function_3<*const i8>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0,
+        &mut rt::scoped(<function_3<*const i8>>::from_mutrtcvoid(ptr::null_mut())).0,
         true,
     )
 }
@@ -3767,7 +3715,7 @@ pub unsafe fn available_time_zones(isolate: *mut Isolate) -> MaybeDirectHandle<J
 pub unsafe fn available_units(isolate: *mut Isolate) -> MaybeDirectHandle<JSArray> {
     let factory = Isolate::factory(isolate);
     rt::object!(SetStringString, sanctioned = Intl::sanctioned_simple_units());
-    let fixed_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+    let fixed_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
         factory as *mut FactoryBase<Factory>,
         SetStringString::size(sanctioned) as u32,
         AllocationType::Young,
@@ -3776,14 +3724,13 @@ pub unsafe fn available_units(isolate: *mut Isolate) -> MaybeDirectHandle<JSArra
     let mut index: u32 = 0;
     let mut begin = SetStringString::begin_mut(sanctioned);
     let end = SetStringString::end_mut(sanctioned);
-    while ne_tree_const_iterator::<string, __tree_node<string, string>>(begin, end) {
-        let item = __tree_const_iterator::<string, *mut __tree_node<string, string>>::deref::<string>(&raw const begin);
-        let str_ =
-            DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked_string_view(
-                factory as *mut FactoryBase<Factory>,
-                string::to_string_view(item),
-                AllocationType::Young,
-            ));
+    while ne_tree_const_iterator(begin, end) {
+        let item = __tree_const_iterator::deref::<string>(&raw const begin);
+        let str_ = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked_string_view(
+            factory as *mut FactoryBase<Factory>,
+            string::to_basic_string_view(item),
+            AllocationType::Young,
+        ));
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             fixed_array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             index,
@@ -3791,11 +3738,11 @@ pub unsafe fn available_units(isolate: *mut Isolate) -> MaybeDirectHandle<JSArra
             DEFAULT_MODE,
         );
         index = index.wrapping_add(1);
-        __tree_const_iterator::<string, *mut __tree_node<string, string>>::inc(&raw mut begin);
+        __tree_const_iterator::inc(&raw mut begin);
     }
-    MaybeDirectHandle::from_handle::<JSArray>(Factory::new_js_array_with_elements(
+    MaybeDirectHandle::from_handle(Factory::new_js_array_with_elements(
         factory,
-        DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(fixed_array),
+        DirectHandle::from_direct_handle_fixed_array(fixed_array),
         ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
         AllocationType::Young,
     ))
@@ -3810,9 +3757,10 @@ impl Intl {
         let factory = Isolate::factory(isolate);
         // 1. 1. Let key be ? ToString(key).
         let mut key_str = DirectHandle::<String>::new();
-        if !Object::to_string_object_direct_handle(isolate, key_obj).to(&raw mut key_str) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception!(
+            &raw mut key_str,
+            Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>(isolate, key_obj)
+        );
         // 2. If key is "calendar", then
         if String::equals(
             FactoryBase::<Factory>::calendar_string(factory as *mut FactoryBase<Factory>).arrow().arrow()
@@ -3833,7 +3781,7 @@ impl Intl {
         }
         // 4. Else if key is "currency", then
         if String::equals(
-            FactoryBase::<Factory>::currency_string::<Isolate>(factory as *mut FactoryBase<Factory>).arrow().arrow()
+            FactoryBase::currency_string::<Isolate>(factory as *mut FactoryBase<Factory>).arrow().arrow()
                 as *const String,
             key_str.deref(),
         ) {
@@ -3851,7 +3799,7 @@ impl Intl {
         }
         // 6. Else if key is "timeZone", then
         if String::equals(
-            FactoryBase::<Factory>::time_zone_string::<Isolate>(factory as *mut FactoryBase<Factory>).arrow().arrow()
+            FactoryBase::time_zone_string::<Isolate>(factory as *mut FactoryBase<Factory>).arrow().arrow()
                 as *const String,
             key_str.deref(),
         ) {
@@ -3870,23 +3818,14 @@ impl Intl {
         // a. Throw a RangeError exception.
         // 9. Return ! CreateArrayFromList( list ).
 
-        Isolate::throw(
+        throw_new_error!(
             isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_range_error_with_2_args::<DirectHandle<String>, String>(
-                    Isolate::factory(isolate),
-                    MessageTemplate::Invalid,
-                    Factory::new_string_from_static_chars::<4>(factory, rt::literal(b"key\0"), AllocationType::Young),
-                    key_str,
-                )
-                .deref()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
+            new_range_error_with_2_args_string_direct_handle_string(
+                MessageTemplate::Invalid,
+                Factory::new_string_from_static_chars(factory, rt::literal(b"key\0"), AllocationType::Young),
+                key_str
+            )
         );
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
 
     /// ECMA 402 Intl.*.supportedLocalesOf
@@ -3904,28 +3843,28 @@ impl Intl {
             Maybe<vector<string, allocator<string>>>,
             requested_locales = Self::canonicalize_locale_list(isolate, locales, false)
         );
-        if Maybe::<vector<string, allocator<string>>>::is_empty_2(requested_locales) {
+        if Maybe::is_empty_2(requested_locales) {
             return MaybeDirectHandle::<JSObject>::new();
         }
         // Return ? SupportedLocales(availableLocales, requestedLocales, options).
         {
             rt::temp!(t, vector<string, allocator<string>>);
-            Maybe::<vector<string, allocator<string>>>::from_just_2(t.p(), requested_locales);
+            Maybe::<vector<string, allocator<string>>>::from_just_string_vector(t.p(), requested_locales);
             supported_locales(isolate, method_name, available_locales, t.live(), options)
         }
     }
 }
 
 pub unsafe fn is_valid_extension_calendar(locale: *const Locale, key: *const i8, value: *const string) -> bool {
-    let legacy_type = uloc_to_legacy_type_78(key, string::c_str(value));
+    let legacy_type = uloc_to_legacy_type_78(key, string::c_str_i8(value));
     if legacy_type.is_null() {
         return false;
     }
     let mut status = U_ZERO_ERROR;
     rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = {
         rt::temp!(t, Locale);
-        construct_with_language(t.p(), get_base_name(locale), std::ptr::null::<i8>(), std::ptr::null::<i8>(), std::ptr::null::<i8>());
-        unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_p(get_keyword_values_for_locale(key, t.live(), false as i8, &raw mut status))
+        construct_with_language(t.p(), get_base_name(locale), ptr::null(), ptr::null(), ptr::null());
+        unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_ptr(get_keyword_values_for_locale(key, t.live(), false as i8, &raw mut status))
     });
     if u_failure(status) != 0 {
         return false;
@@ -3946,15 +3885,15 @@ pub unsafe fn is_valid_extension_calendar(locale: *const Locale, key: *const i8,
 }
 
 pub unsafe fn is_valid_extension_collator(locale: *const Locale, key: *const i8, value: *const string) -> bool {
-    let legacy_type = uloc_to_legacy_type_78(key, string::c_str(value));
+    let legacy_type = uloc_to_legacy_type_78(key, string::c_str_i8(value));
     if legacy_type.is_null() {
         return false;
     }
     let mut status = U_ZERO_ERROR;
     rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = {
         rt::temp!(t, Locale);
-        construct_with_language(t.p(), get_base_name(locale), std::ptr::null::<i8>(), std::ptr::null::<i8>(), std::ptr::null::<i8>());
-        unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_p(get_keyword_values_for_locale_2(key, t.live(), false as i8, &raw mut status))
+        construct_with_language(t.p(), get_base_name(locale), ptr::null(), ptr::null(), ptr::null());
+        unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_ptr(get_keyword_values_for_locale_2(key, t.live(), false as i8, &raw mut status))
     });
     if u_failure(status) != 0 {
         return false;
@@ -3978,19 +3917,19 @@ impl Intl {
     /// Check the collation is valid or not for that locale.
     pub unsafe fn is_valid_collation(locale: *const Locale, value: *const string) -> bool {
         rt::object!(
-            invalid_values = SetStringString::construct_with_il(
+            invalid_values = SetStringString::construct_with_il_string_2(
                 initializer_list::<string>::of(
                     &rt::scoped([
-                        string::with_s(c"standard".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(c"search".as_ptr(), rt::zeroed!(allocator<i8>))
+                        string::with_value(c"standard".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"search".as_ptr(), rt::zeroed!(allocator<i8>))
                     ])
                     .0
                 ),
                 rt::zeroed!(less<string>)
             )
         );
-        if ne_tree_const_iterator::<string, __tree_node<string, string>>(
-            SetStringString::find_mut_string(invalid_values, value),
+        if ne_tree_const_iterator(
+            SetStringString::find_mut::<__tree_node<string, string>, (), ()>(invalid_values, value),
             SetStringString::end_mut(invalid_values),
         ) {
             return false;
@@ -4013,37 +3952,34 @@ impl Intl {
     /// Check the numberingSystem is valid.
     pub unsafe fn is_valid_numbering_system(value: *const string) -> bool {
         rt::object!(
-            invalid_values = SetStringString::construct_with_il(
+            invalid_values = SetStringString::construct_with_il_string_2(
                 initializer_list::<string>::of(
                     &rt::scoped([
-                        string::with_s(c"native".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(c"traditio".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(c"finance".as_ptr(), rt::zeroed!(allocator<i8>))
+                        string::with_value(c"native".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"traditio".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"finance".as_ptr(), rt::zeroed!(allocator<i8>))
                     ])
                     .0
                 ),
                 rt::zeroed!(less<string>)
             )
         );
-        if ne_tree_const_iterator::<string, __tree_node<string, string>>(
-            SetStringString::find_mut_string(invalid_values, value),
+        if ne_tree_const_iterator(
+            SetStringString::find_mut::<__tree_node<string, string>, (), ()>(invalid_values, value),
             SetStringString::end_mut(invalid_values),
         ) {
             return false;
         }
         let mut status = U_ZERO_ERROR;
-        rt::scoped!(unique_ptr<NumberingSystem, default_delete<NumberingSystem>>, numbering_system = unique_ptr::<NumberingSystem, default_delete<NumberingSystem>>::with_p(create_instance_by_name(string::c_str(value), &raw mut status)));
+        rt::scoped!(unique_ptr<NumberingSystem, default_delete<NumberingSystem>>, numbering_system = unique_ptr::<NumberingSystem, default_delete<NumberingSystem>>::with_ptr(create_instance_by_name(string::c_str_i8(value), &raw mut status)));
         u_success(status) != 0
-            && !eq_unique_ptr::<NumberingSystem, default_delete<NumberingSystem>>(
-                numbering_system,
-                std::ptr::null_mut::<rt::c_void>(),
-            )
+            && !eq_unique_ptr(numbering_system, ptr::null_mut())
             && is_algorithmic(numbering_system.arrow()) == 0
     }
 }
 
 pub unsafe fn is_well_formed_numbering_system(value: *const string) -> bool {
-    JSLocale::is38_alpha_num_list(string::to_string_view(value))
+    JSLocale::is38_alpha_num_list(string::to_basic_string_view(value))
 }
 
 pub unsafe fn lookup_and_validate_unicode_extensions(
@@ -4056,7 +3992,7 @@ pub unsafe fn lookup_and_validate_unicode_extensions(
     let mut status = U_ZERO_ERROR;
     rt::object!(LocaleBuilder, builder = construct_2());
     clear_extensions(set_locale(builder, icu_locale));
-    rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, keywords = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_p(create_keywords(icu_locale, &raw mut status)));
+    rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, keywords = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_ptr(create_keywords(icu_locale, &raw mut status)));
     if u_failure(status) != 0 {
         core::mem::forget(_extensions);
         return;
@@ -4093,7 +4029,7 @@ pub unsafe fn lookup_and_validate_unicode_extensions(
             *(value as *mut i8).offset(value_len as isize) = 0;
             let bcp47_key = uloc_to_unicode_locale_key_78(keyword);
             if !bcp47_key.is_null()
-                && ne_tree_const_iterator::<string, __tree_node<string, string>>(
+                && ne_tree_const_iterator(
                     SetStringString::find_str(relevant_keys, &raw const bcp47_key),
                     SetStringString::end(relevant_keys),
                 )
@@ -4104,96 +4040,96 @@ pub unsafe fn lookup_and_validate_unicode_extensions(
                 if strcmp(c"ca".as_ptr(), bcp47_key) == 0 {
                     is_valid_value = Intl::is_valid_calendar(
                         icu_locale,
-                        &rt::scoped(string::with_s(bcp47_value, rt::zeroed!(allocator<i8>))).0,
+                        &rt::scoped(string::with_value(bcp47_value, rt::zeroed!(allocator<i8>))).0,
                     );
                 } else if strcmp(c"co".as_ptr(), bcp47_key) == 0 {
                     is_valid_value = Intl::is_valid_collation(
                         icu_locale,
-                        &rt::scoped(string::with_s(bcp47_value, rt::zeroed!(allocator<i8>))).0,
+                        &rt::scoped(string::with_value(bcp47_value, rt::zeroed!(allocator<i8>))).0,
                     );
                 } else if strcmp(c"hc".as_ptr(), bcp47_key) == 0 {
                     // https://www.unicode.org/repos/cldr/tags/latest/common/bcp47/calendar.xml
                     rt::object!(
-                        valid_values = SetStringString::construct_with_il(
+                        valid_values = SetStringString::construct_with_il_string_2(
                             initializer_list::<string>::of(
                                 &rt::scoped([
-                                    string::with_s(c"h11".as_ptr(), rt::zeroed!(allocator<i8>)),
-                                    string::with_s(c"h12".as_ptr(), rt::zeroed!(allocator<i8>)),
-                                    string::with_s(c"h23".as_ptr(), rt::zeroed!(allocator<i8>)),
-                                    string::with_s(c"h24".as_ptr(), rt::zeroed!(allocator<i8>))
+                                    string::with_value(c"h11".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                    string::with_value(c"h12".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                    string::with_value(c"h23".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                    string::with_value(c"h24".as_ptr(), rt::zeroed!(allocator<i8>))
                                 ])
                                 .0
                             ),
                             rt::zeroed!(less<string>)
                         )
                     );
-                    is_valid_value = ne_tree_const_iterator::<string, __tree_node<string, string>>(
+                    is_valid_value = ne_tree_const_iterator(
                         SetStringString::find_str_mut(valid_values, &raw const bcp47_value),
                         SetStringString::end_mut(valid_values),
                     );
                 } else if strcmp(c"lb".as_ptr(), bcp47_key) == 0 {
                     // https://www.unicode.org/repos/cldr/tags/latest/common/bcp47/segmentation.xml
                     rt::object!(
-                        valid_values = SetStringString::construct_with_il(
+                        valid_values = SetStringString::construct_with_il_string_2(
                             initializer_list::<string>::of(
                                 &rt::scoped([
-                                    string::with_s(c"strict".as_ptr(), rt::zeroed!(allocator<i8>)),
-                                    string::with_s(c"normal".as_ptr(), rt::zeroed!(allocator<i8>)),
-                                    string::with_s(c"loose".as_ptr(), rt::zeroed!(allocator<i8>))
+                                    string::with_value(c"strict".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                    string::with_value(c"normal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                    string::with_value(c"loose".as_ptr(), rt::zeroed!(allocator<i8>))
                                 ])
                                 .0
                             ),
                             rt::zeroed!(less<string>)
                         )
                     );
-                    is_valid_value = ne_tree_const_iterator::<string, __tree_node<string, string>>(
+                    is_valid_value = ne_tree_const_iterator(
                         SetStringString::find_str_mut(valid_values, &raw const bcp47_value),
                         SetStringString::end_mut(valid_values),
                     );
                 } else if strcmp(c"kn".as_ptr(), bcp47_key) == 0 {
                     // https://www.unicode.org/repos/cldr/tags/latest/common/bcp47/collation.xml
                     rt::object!(
-                        valid_values = SetStringString::construct_with_il(
+                        valid_values = SetStringString::construct_with_il_string_2(
                             initializer_list::<string>::of(
                                 &rt::scoped([
-                                    string::with_s(c"true".as_ptr(), rt::zeroed!(allocator<i8>)),
-                                    string::with_s(c"false".as_ptr(), rt::zeroed!(allocator<i8>))
+                                    string::with_value(c"true".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                    string::with_value(c"false".as_ptr(), rt::zeroed!(allocator<i8>))
                                 ])
                                 .0
                             ),
                             rt::zeroed!(less<string>)
                         )
                     );
-                    is_valid_value = ne_tree_const_iterator::<string, __tree_node<string, string>>(
+                    is_valid_value = ne_tree_const_iterator(
                         SetStringString::find_str_mut(valid_values, &raw const bcp47_value),
                         SetStringString::end_mut(valid_values),
                     );
                 } else if strcmp(c"kf".as_ptr(), bcp47_key) == 0 {
                     // https://www.unicode.org/repos/cldr/tags/latest/common/bcp47/collation.xml
                     rt::object!(
-                        valid_values = SetStringString::construct_with_il(
+                        valid_values = SetStringString::construct_with_il_string_2(
                             initializer_list::<string>::of(
                                 &rt::scoped([
-                                    string::with_s(c"upper".as_ptr(), rt::zeroed!(allocator<i8>)),
-                                    string::with_s(c"lower".as_ptr(), rt::zeroed!(allocator<i8>)),
-                                    string::with_s(c"false".as_ptr(), rt::zeroed!(allocator<i8>))
+                                    string::with_value(c"upper".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                    string::with_value(c"lower".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                    string::with_value(c"false".as_ptr(), rt::zeroed!(allocator<i8>))
                                 ])
                                 .0
                             ),
                             rt::zeroed!(less<string>)
                         )
                     );
-                    is_valid_value = ne_tree_const_iterator::<string, __tree_node<string, string>>(
+                    is_valid_value = ne_tree_const_iterator(
                         SetStringString::find_str_mut(valid_values, &raw const bcp47_value),
                         SetStringString::end_mut(valid_values),
                     );
                 } else if strcmp(c"nu".as_ptr(), bcp47_key) == 0 {
                     is_valid_value = Intl::is_valid_numbering_system(
-                        &rt::scoped(string::with_s(bcp47_value, rt::zeroed!(allocator<i8>))).0,
+                        &rt::scoped(string::with_value(bcp47_value, rt::zeroed!(allocator<i8>))).0,
                     );
                 }
                 if is_valid_value {
-                    MapStringBasicStringString::insert_pair(
+                    MapStringBasicStringString::insert_pair_string_basic_string(
                         ret,
                         &mut rt::scoped(pair::<string, string>::with_u1_str_ref(bcp47_key, &raw mut bcp47_value)).0,
                     );
@@ -4234,13 +4170,10 @@ pub unsafe fn lookup_matcher(
     // 1. Let result be a new Record.
     let _result = rt::scoped(string::new());
     // 2. For each element locale of requestedLocales in List order, do
-    for locale in rt::each(
-        vector::<string, allocator<string>>::begin(requested_locales).__i,
-        vector::<string, allocator<string>>::end(requested_locales).__i,
-    ) {
+    for locale in rt::each(vector::begin(requested_locales).__i, vector::end(requested_locales).__i) {
         // 2. a. Let noExtensionsLocale be the String value that is locale
         //       with all Unicode locale extension sequences removed.
-        rt::object!(ParsedLocale, parsed_locale = parse_bcp47_locale(string::to_string_view(locale)));
+        rt::object!(ParsedLocale, parsed_locale = parse_bcp47_locale(string::to_basic_string_view(locale)));
         // 2. b. Let availableLocale be
         //       best_available_locale(availableLocales, noExtensionsLocale).
         best_available_locale(
@@ -4299,7 +4232,7 @@ impl Intl {
         relevant_extension_keys: *const SetStringString,
     ) {
         rt::scoped!(string, locale = string::new());
-        if matches!(matcher, MatcherOption::BestFit) && V8_FLAGS.harmony_intl_best_fit_matcher.to_bool() {
+        if matches!(matcher, MatcherOption::BestFit) && V8_FLAGS.harmony_intl_best_fit_matcher.to_value() {
             {
                 rt::temp!(t, string);
                 best_fit_matcher(t.p(), isolate, available_locales, requested_locales);
@@ -4313,8 +4246,8 @@ impl Intl {
             }
         }
         rt::object!(Maybe<Locale>, maybe_icu_locale = create_icu_locale(&raw const locale));
-        if Maybe::<Locale>::is_empty_2(maybe_icu_locale) {
-            nothing_5::<ResolvedLocale>(ret);
+        if Maybe::is_empty_2(maybe_icu_locale) {
+            nothing_5(ret);
             return;
         }
         rt::object!(Locale, icu_locale = Maybe::<Locale>::from_just_locale(maybe_icu_locale));
@@ -4336,8 +4269,11 @@ impl Intl {
             let v = t.p();
             (*v).locale = string::new_copy(&raw const canonicalized_locale);
             construct_copy(&raw mut (*v).icu_locale, icu_locale);
-            MapStringBasicStringString::construct_copy_string(&raw mut (*v).extensions, extensions);
-            just_3::<ResolvedLocale>(ret, t.live());
+            MapStringBasicStringString::construct_copy::<UniquePtrStringValueTypeString>(
+                &raw mut (*v).extensions,
+                extensions,
+            );
+            just_3(ret, t.live());
         }
     }
 
@@ -4355,81 +4291,73 @@ impl Intl {
             form_mode = UNORM2_COMPOSE;
         } else {
             let mut form = DirectHandle::<String>::new();
-            assign_return_on_exception_4!(&raw mut form, Object::to_string_object_direct_handle(isolate, form_input));
+            assign_return_on_exception!(
+                &raw mut form,
+                Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>(isolate, form_input)
+            );
             if String::equals_isolate(
                 isolate,
                 form,
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::nfc_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                )),
+                DirectHandle::from_handle_internalized_string(FactoryBase::nfc_string::<Isolate>(Isolate::factory(
+                    isolate,
+                )
+                    as *mut FactoryBase<Factory>)),
             ) {
                 form_name = c"nfc".as_ptr();
                 form_mode = UNORM2_COMPOSE;
             } else if String::equals_isolate(
                 isolate,
                 form,
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::nfd_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                )),
+                DirectHandle::from_handle_internalized_string(FactoryBase::nfd_string::<Isolate>(Isolate::factory(
+                    isolate,
+                )
+                    as *mut FactoryBase<Factory>)),
             ) {
                 form_name = c"nfc".as_ptr();
                 form_mode = UNORM2_DECOMPOSE;
             } else if String::equals_isolate(
                 isolate,
                 form,
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::nfkc_string::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                ),
+                DirectHandle::from_handle_internalized_string(FactoryBase::nfkc_string::<Isolate>(Isolate::factory(
+                    isolate,
+                )
+                    as *mut FactoryBase<Factory>)),
             ) {
                 form_name = c"nfkc".as_ptr();
                 form_mode = UNORM2_COMPOSE;
             } else if String::equals_isolate(
                 isolate,
                 form,
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::nfkd_string::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                ),
+                DirectHandle::from_handle_internalized_string(FactoryBase::nfkd_string::<Isolate>(Isolate::factory(
+                    isolate,
+                )
+                    as *mut FactoryBase<Factory>)),
             ) {
                 form_name = c"nfkc".as_ptr();
                 form_mode = UNORM2_DECOMPOSE;
             } else {
-                let valid_forms = DirectHandle::<String>::from_handle(Factory::new_string_from_static_chars::<21>(
+                let valid_forms = DirectHandle::from_handle(Factory::new_string_from_static_chars(
                     Isolate::factory(isolate),
                     rt::literal(b"NFC, NFD, NFKC, NFKD\0"),
                     AllocationType::Young,
                 ));
-                Isolate::throw(
+                throw_new_error!(
                     isolate,
-                    TaggedObject::from_tagged_impl(
-                        Factory::new_range_error_with_args::<String>(
-                            Isolate::factory(isolate),
-                            MessageTemplate::NormalizationForm,
-                            valid_forms,
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
+                    new_range_error_with_args_string_direct_handle(MessageTemplate::NormalizationForm, valid_forms)
                 );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
         }
         let length = to_icu_length(String::length(string.arrow().arrow().arrow()));
-        string = String::flatten_isolate_string_direct_handle(isolate, string, AllocationType::Young);
+        string = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, string, AllocationType::Young);
         rt::object!(result = UnicodeString::construct());
         let _sap = rt::scoped(UniquePtrArray_2::<[u16; 0], *mut u16>::new());
         let mut status = U_ZERO_ERROR;
         rt::object!(UnicodeString, input = Self::to_icu_unicode_string(isolate, string, 0));
         // Getting a singleton. Should not free it.
-        let normalizer = get_instance(std::ptr::null::<i8>(), form_name, form_mode, &raw mut status);
+        let normalizer = get_instance(ptr::null(), form_name, form_mode, &raw mut status);
         // This should only fail on OOM
         check_4!(u_success(status), c"U_SUCCESS(status)");
+        rt::dcheck!(!normalizer.is_null());
         let normalized_prefix_length: i32 = ((**(normalizer as *const *const Normalizer2Vtable)).span_quick_check_yes)(
             normalizer,
             input,
@@ -4455,15 +4383,7 @@ impl Intl {
             &raw mut status,
         );
         if u_failure(status) != 0 {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_type_error(MessageTemplate::IcuError));
         }
         MaybeDirectHandle::from_maybe_handle(Self::to_string(isolate, result))
     }
@@ -4485,7 +4405,7 @@ impl ICUTimezoneCache {
     pub unsafe fn construct(this: *mut Self) {
         *(this as *mut TimezoneCache) = TimezoneCache::new();
         (*this).base.vptr = rt::table!(ICU_TIMEZONE_CACHE_VTABLE);
-        (*this).timezone = std::ptr::null_mut::<TimeZone>();
+        (*this).timezone = ptr::null_mut();
         (*this).timezone_name = string::new();
         (*this).dst_timezone_name = string::new();
         Self::clear(this, TimezoneCacheTimeZoneDetection::Skip);
@@ -4514,7 +4434,7 @@ pub struct ICUTimezoneCacheVtable {
 
 pub static ICU_TIMEZONE_CACHE_VTABLE: rt::Const<(rt::VTable<ICUTimezoneCacheVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ICUTimezoneCacheVtable {
         local_timezone: ICUTimezoneCache::local_timezone,
         daylight_savings_offset: ICUTimezoneCache::daylight_savings_offset,
@@ -4540,7 +4460,8 @@ impl ICUTimezoneCache {
             rt::scoped!(StringByteSink, byte_sink = StringByteSink::new(name));
             to_utf8(result, &raw mut byte_sink.base);
         }
-        string::c_str(name)
+        // DCHECK(!name->empty());
+        string::c_str_i8(name)
     }
 
     pub unsafe fn get_time_zone(this: *mut Self) -> *mut TimeZone {
@@ -4607,7 +4528,7 @@ impl ICUTimezoneCache {
         if !(*this).timezone.is_null() {
             ((**((*this).timezone as *const *const TimeZoneVtable)).delete)((*this).timezone);
         }
-        (*this).timezone = std::ptr::null_mut::<TimeZone>();
+        (*this).timezone = ptr::null_mut();
         string::clear(&raw mut (*this).timezone_name);
         string::clear(&raw mut (*this).dst_timezone_name);
         if matches!(time_zone_detection, TimezoneCacheTimeZoneDetection::Redetect) {
@@ -4618,7 +4539,7 @@ impl ICUTimezoneCache {
 
 impl Intl {
     pub unsafe fn create_time_zone_cache() -> *mut TimezoneCache {
-        if V8_FLAGS.icu_timezone_data.to_bool() {
+        if V8_FLAGS.icu_timezone_data.to_value() {
             let p = rt::operator_new(size_of::<ICUTimezoneCache>()) as *mut ICUTimezoneCache;
             ICUTimezoneCache::construct(p);
             p as *mut TimezoneCache
@@ -4636,22 +4557,16 @@ impl Intl {
         get_string_option_string_view_matcher_option(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::locale_matcher_string::<
-                Isolate,
-            >(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            DirectHandle::from_handle_internalized_string(FactoryBase::locale_matcher_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             method_name,
-            span::<string_view, *const string_view>::from_array::<2>(
-                &to_array_2::<*const [string_view; 2], string_view>(&[
-                    string_view::of(c"best fit"),
-                    string_view::of(c"lookup"),
-                ]),
-            ),
-            span::<MatcherOption, *const MatcherOption>::from_array::<2>(&array::<MatcherOption, 2> {
-                __elems: [MatcherOption::BestFit, MatcherOption::Lookup],
-            }),
-            optional::<MatcherOption>::from_v(MatcherOption::BestFit),
+            span::from_array::<2>(&to_array_2::<_, *const [string_view; 2]>(&[
+                string_view::of(c"best fit"),
+                string_view::of(c"lookup"),
+            ])),
+            span::from_array(&array::<MatcherOption, 2> { __elems: [MatcherOption::BestFit, MatcherOption::Lookup] }),
+            optional::from_value(MatcherOption::BestFit),
         )
     }
 
@@ -4666,14 +4581,14 @@ impl Intl {
         let maybe = get_string_option(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::numbering_system_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::numbering_system_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             method_name,
             &raw mut output,
         );
         maybe_return!(maybe, nothing_bool());
-        if Maybe::<bool>::from_just(&raw const maybe) {
+        if Maybe::from_just(&raw const maybe) {
             {
                 rt::temp!(t, string);
                 String::to_std_string(t.p(), output.arrow().arrow().arrow());
@@ -4683,7 +4598,7 @@ impl Intl {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_range_error_with_2_args_direct_handle::<String>(
+                        Factory::new_range_error_with_2_args_string_direct_handle_internalized_string(
                             Isolate::factory(isolate),
                             MessageTemplate::Invalid,
                             FactoryBase::<Factory>::numbering_system_string(
@@ -4695,20 +4610,18 @@ impl Intl {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
             }
-            return just::<bool>(true);
+            return just(true);
         }
-        just::<bool>(false)
+        just(false)
     }
 
     pub unsafe fn get_available_locales() -> *const SetStringString {
-        AvailableLocales::<SkipResourceCheck>::get(LazyInstanceImplSkipResourceCheck::pointer::<24>(
-            AVAILABLE_LOCALES.p(),
-        ))
+        AvailableLocales::get(LazyInstanceImplSkipResourceCheck::pointer::<24>(AVAILABLE_LOCALES.p()))
     }
 }
 
@@ -4725,7 +4638,7 @@ impl CheckCalendar {
     pub unsafe fn key() -> *const i8 { c"calendar".as_ptr() }
 
     #[inline]
-    pub unsafe fn path() -> *const i8 { std::ptr::null::<i8>() }
+    pub unsafe fn path() -> *const i8 { ptr::null() }
 }
 
 rt::forward!(CheckCalendar as Key: key() -> *const i8 = Self::key);
@@ -4733,7 +4646,7 @@ rt::forward!(CheckCalendar as Path: path() -> *const i8 = Self::path);
 
 impl Intl {
     pub unsafe fn get_available_locales_for_date_format() -> *const SetStringString {
-        AvailableLocales::<CheckCalendar>::get(LazyInstanceImplCheckCalendar::pointer::<24>(
+        AvailableLocales::get(LazyInstanceImplCheckCalendar::pointer::<24>(
             GET_AVAILABLE_LOCALES_FOR_DATE_FORMAT_AVAILABLE_LOCALES.p(),
         ))
     }
@@ -4755,10 +4668,8 @@ impl Intl {
         match (*part).field_id as UNumberFormatFields {
             UNUM_INTEGER_FIELD => {
                 if is_nan {
-                    return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::nan_string_2::<
-                        Isolate,
-                    >(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    return DirectHandle::from_handle_internalized_string(FactoryBase::nan_string_2::<Isolate>(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     ));
                 }
                 // en-US-POSIX output "INF" for Infinity
@@ -4778,78 +4689,50 @@ impl Intl {
                                 },
                             ))
                 } {
-                    return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::infinity_string_2::<
-                        Isolate,
-                    >(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    return DirectHandle::from_handle_internalized_string(FactoryBase::infinity_string_2::<Isolate>(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     ));
                 }
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::integer_string::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                )
-            }
-            UNUM_FRACTION_FIELD => {
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::fraction_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::integer_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 ))
             }
-            UNUM_DECIMAL_SEPARATOR_FIELD => {
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::decimal_string::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                )
-            }
-            UNUM_GROUPING_SEPARATOR_FIELD => {
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::group_string::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                )
-            }
-            UNUM_CURRENCY_FIELD => {
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::currency_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ))
-            }
-            UNUM_PERCENT_FIELD => {
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::percent_sign_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ))
-            }
+            UNUM_FRACTION_FIELD => DirectHandle::<String>::from_handle_internalized_string(
+                FactoryBase::fraction_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            ),
+            UNUM_DECIMAL_SEPARATOR_FIELD => DirectHandle::<String>::from_handle_internalized_string(
+                FactoryBase::decimal_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            ),
+            UNUM_GROUPING_SEPARATOR_FIELD => DirectHandle::<String>::from_handle_internalized_string(
+                FactoryBase::group_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            ),
+            UNUM_CURRENCY_FIELD => DirectHandle::<String>::from_handle_internalized_string(
+                FactoryBase::currency_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            ),
+            UNUM_PERCENT_FIELD => DirectHandle::<String>::from_handle_internalized_string(
+                FactoryBase::percent_sign_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            ),
             UNUM_SIGN_FIELD => DirectHandle::<String>::from_handle_internalized_string(
                 if UnicodeString::char_at(text, (*part).begin_pos) == b'+' as u16 {
-                    FactoryBase::<Factory>::plus_sign_string::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    )
+                    FactoryBase::plus_sign_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
                 } else {
-                    FactoryBase::<Factory>::minus_sign_string::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    )
+                    FactoryBase::minus_sign_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
                 },
             ),
             UNUM_EXPONENT_SYMBOL_FIELD => DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::<Factory>::exponent_separator_string::<Isolate>(
+                FactoryBase::exponent_separator_string::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 ),
             ),
-            UNUM_EXPONENT_SIGN_FIELD => DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::<Factory>::exponent_minus_sign_string::<Isolate>(
+            UNUM_EXPONENT_SIGN_FIELD => {
+                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::exponent_minus_sign_string::<
+                    Isolate,
+                >(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
+                ))
+            }
             UNUM_EXPONENT_FIELD => DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::<Factory>::exponent_integer_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
+                FactoryBase::exponent_integer_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
             ),
             UNUM_PERMILL_FIELD => {
                 // We're not creating any permill formatter, and it's not even clear how
@@ -4857,15 +4740,13 @@ impl Intl {
                 unreachable!()
             }
             UNUM_COMPACT_FIELD => DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::<Factory>::compact_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
+                FactoryBase::compact_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
             ),
             UNUM_MEASURE_UNIT_FIELD => DirectHandle::<String>::from_handle_internalized_string(
                 FactoryBase::<Factory>::unit_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
             ),
             UNUM_APPROXIMATELY_SIGN_FIELD => DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::<Factory>::approximately_sign_string::<Isolate>(
+                FactoryBase::approximately_sign_string::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 ),
             ),
@@ -4884,19 +4765,12 @@ impl Intl {
         ((**(formatted as *const *const FormattedValueVtable)).to_string)(result, formatted, &raw mut status);
         let _result = rt::guard(result);
         if u_failure(status) != 0 {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_type_error(MessageTemplate::IcuError));
         }
         MaybeDirectHandle::from_maybe_handle(Self::to_string(isolate, result))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn to_js_array(
         isolate: *mut Isolate,
         transforms: *const function_5<*mut string, *const __policy_storage, *const i8>,
@@ -4908,24 +4782,21 @@ impl Intl {
         rt::scoped!(vector<string, allocator<string>>, array = vector::<string, allocator<string>>::new());
         let mut item: *const i8 = ((**(enumeration as *const *const StringEnumerationVtable)).next)(
             enumeration,
-            std::ptr::null_mut::<i32>(),
+            ptr::null_mut(),
             &raw mut status,
         );
         while u_success(status) != 0 && !item.is_null() {
             {
-                rt::scoped!(string, current = string::with_s(item, rt::zeroed!(allocator<i8>)));
-                if !functional::eq::<function_5<*mut string, *const __policy_storage, *const i8>>(
-                    transforms,
-                    std::ptr::null_mut::<rt::c_void>(),
-                ) {
+                rt::scoped!(string, current = string::with_value(item, rt::zeroed!(allocator<i8>)));
+                if !functional::eq(transforms, ptr::null_mut()) {
                     {
                         rt::temp!(t, string);
                         function_5::<*mut string, *const __policy_storage, *const i8>::call(t.p(), transforms, item);
                         string::assign_move(&raw mut current, t.live());
                     }
                 }
-                if functional::eq::<function_3<*const i8>>(removes, std::ptr::null_mut::<rt::c_void>())
-                    || !<function_3<*const i8>>::call(removes, string::c_str(&raw const current))
+                if functional::eq(removes, ptr::null_mut())
+                    || !function_3::call(removes, string::c_str_i8(&raw const current))
                 {
                     vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
                         &raw mut array,
@@ -4935,14 +4806,14 @@ impl Intl {
             }
             item = ((**(enumeration as *const *const StringEnumerationVtable)).next)(
                 enumeration,
-                std::ptr::null_mut::<i32>(),
+                ptr::null_mut(),
                 &raw mut status,
             );
         }
         if sort {
-            sort_string(
-                vector::<string, allocator<string>>::begin_mut(&raw mut array),
-                vector::<string, allocator<string>>::end_mut(&raw mut array),
+            algorithm::sort::<_, *mut string, _, __unwrap_iter_impl<__wrap_iter<*mut string>>>(
+                vector::begin_mut(&raw mut array),
+                vector::end_mut(&raw mut array),
             );
         }
         vector_to_js_array(isolate, &raw const array)
@@ -4957,52 +4828,52 @@ impl Intl {
         {
             rt::temp!(t, [string; 45]);
             let a = t.p() as *mut string;
-            *a = string::with_s(c"acre".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(1) = string::with_s(c"bit".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(2) = string::with_s(c"byte".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(3) = string::with_s(c"celsius".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(4) = string::with_s(c"centimeter".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(5) = string::with_s(c"day".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(6) = string::with_s(c"degree".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(7) = string::with_s(c"fahrenheit".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(8) = string::with_s(c"fluid-ounce".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(9) = string::with_s(c"foot".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(10) = string::with_s(c"gallon".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(11) = string::with_s(c"gigabit".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(12) = string::with_s(c"gigabyte".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(13) = string::with_s(c"gram".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(14) = string::with_s(c"hectare".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(15) = string::with_s(c"hour".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(16) = string::with_s(c"inch".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(17) = string::with_s(c"kilobit".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(18) = string::with_s(c"kilobyte".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(19) = string::with_s(c"kilogram".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(20) = string::with_s(c"kilometer".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(21) = string::with_s(c"liter".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(22) = string::with_s(c"megabit".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(23) = string::with_s(c"megabyte".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(24) = string::with_s(c"meter".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(25) = string::with_s(c"microsecond".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(26) = string::with_s(c"mile".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(27) = string::with_s(c"mile-scandinavian".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(28) = string::with_s(c"millimeter".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(29) = string::with_s(c"milliliter".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(30) = string::with_s(c"millisecond".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(31) = string::with_s(c"minute".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(32) = string::with_s(c"month".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(33) = string::with_s(c"nanosecond".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(34) = string::with_s(c"ounce".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(35) = string::with_s(c"percent".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(36) = string::with_s(c"petabyte".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(37) = string::with_s(c"pound".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(38) = string::with_s(c"second".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(39) = string::with_s(c"stone".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(40) = string::with_s(c"terabit".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(41) = string::with_s(c"terabyte".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(42) = string::with_s(c"week".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(43) = string::with_s(c"yard".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(44) = string::with_s(c"year".as_ptr(), rt::zeroed!(allocator<i8>));
-            SetStringString::construct_with_il(
+            *a = string::with_value(c"acre".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(1) = string::with_value(c"bit".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(2) = string::with_value(c"byte".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(3) = string::with_value(c"celsius".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(4) = string::with_value(c"centimeter".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(5) = string::with_value(c"day".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(6) = string::with_value(c"degree".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(7) = string::with_value(c"fahrenheit".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(8) = string::with_value(c"fluid-ounce".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(9) = string::with_value(c"foot".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(10) = string::with_value(c"gallon".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(11) = string::with_value(c"gigabit".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(12) = string::with_value(c"gigabyte".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(13) = string::with_value(c"gram".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(14) = string::with_value(c"hectare".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(15) = string::with_value(c"hour".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(16) = string::with_value(c"inch".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(17) = string::with_value(c"kilobit".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(18) = string::with_value(c"kilobyte".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(19) = string::with_value(c"kilogram".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(20) = string::with_value(c"kilometer".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(21) = string::with_value(c"liter".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(22) = string::with_value(c"megabit".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(23) = string::with_value(c"megabyte".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(24) = string::with_value(c"meter".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(25) = string::with_value(c"microsecond".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(26) = string::with_value(c"mile".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(27) = string::with_value(c"mile-scandinavian".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(28) = string::with_value(c"millimeter".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(29) = string::with_value(c"milliliter".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(30) = string::with_value(c"millisecond".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(31) = string::with_value(c"minute".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(32) = string::with_value(c"month".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(33) = string::with_value(c"nanosecond".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(34) = string::with_value(c"ounce".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(35) = string::with_value(c"percent".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(36) = string::with_value(c"petabyte".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(37) = string::with_value(c"pound".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(38) = string::with_value(c"second".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(39) = string::with_value(c"stone".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(40) = string::with_value(c"terabit".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(41) = string::with_value(c"terabyte".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(42) = string::with_value(c"week".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(43) = string::with_value(c"yard".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(44) = string::with_value(c"year".as_ptr(), rt::zeroed!(allocator<i8>));
+            SetStringString::construct_with_il_string_2(
                 ret,
                 initializer_list::<string>::of(t.live()),
                 rt::zeroed!(less<string>),
@@ -5039,12 +4910,12 @@ impl Intl {
         // UTC index is 0
         // TODO(b/401065166) Potentially store constant somewhere
         if index == 0 {
-            *ret = string::with_s(c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_p(create_enumeration()));
+        rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_ptr(create_enumeration()));
         let mut curr: i32 = 0;
-        let mut id = std::ptr::null::<i8>();
+        let mut id = ptr::null::<i8>();
         let mut status = U_ZERO_ERROR;
         while u_success(status) != 0
             && curr < index
@@ -5052,7 +4923,7 @@ impl Intl {
                 let object = enumeration.arrow();
                 id = ((**(object as *const *const StringEnumerationVtable)).next)(
                     object,
-                    std::ptr::null_mut::<i32>(),
+                    ptr::null_mut(),
                     &raw mut status,
                 );
                 id
@@ -5064,7 +4935,7 @@ impl Intl {
         }
         check_4!(u_success(status), c"U_SUCCESS(status)");
         check!(!id.is_null(), c"id != nullptr");
-        *ret = string::with_s(id, rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(id, rt::zeroed!(allocator<i8>));
     }
 
     /// Return the index of timezone which later could be used with
@@ -5073,40 +4944,37 @@ impl Intl {
     pub unsafe fn get_time_zone_index(isolate: *mut Isolate, identifier: DirectHandle<String>) -> i32 {
         if String::equals(
             identifier.arrow().arrow().arrow(),
-            <Tagged<String>>::from_tagged::<InternalizedString>(
-                FactoryBase::<Factory>::utc_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
-                    .deref(),
+            Tagged::from_tagged(
+                FactoryBase::utc_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>).deref(),
             ),
         ) {
             return 0;
         }
         rt::scoped!(
             string,
-            identifier_str = string::with_s(
-                rt::scoped(String::to_c_string(identifier.arrow().arrow().arrow(), std::ptr::null_mut::<usize>()))
-                    .0
-                    .get(),
+            identifier_str = string::with_value(
+                rt::scoped(String::to_c_string(identifier.arrow().arrow().arrow(), ptr::null_mut())).0.get(),
                 rt::zeroed!(allocator<i8>)
             )
         );
         rt::scoped!(unique_ptr<TimeZone, default_delete<TimeZone>>, tz = {
             rt::temp!(t, UnicodeString);
-            construct_from_str_2(t.p(), string::c_str(&raw const identifier_str));
-            unique_ptr::<TimeZone, default_delete<TimeZone>>::with_p(create_time_zone(t.live()))
+            construct_from_str_2(t.p(), string::c_str_i8(&raw const identifier_str));
+            unique_ptr::<TimeZone, default_delete<TimeZone>>::with_ptr(create_time_zone(t.live()))
         });
         if !Self::is_valid_time_zone_name(tz.deref()) {
             return -1;
         }
-        rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_p(create_enumeration()));
+        rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, enumeration = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_ptr(create_enumeration()));
         let mut curr: i32 = 0;
-        let mut id = std::ptr::null::<i8>();
+        let mut id = ptr::null::<i8>();
         let mut status = U_ZERO_ERROR;
         while u_success(status) != 0
             && !({
                 let object = enumeration.arrow();
                 id = ((**(object as *const *const StringEnumerationVtable)).next)(
                     object,
-                    std::ptr::null_mut::<i32>(),
+                    ptr::null_mut(),
                     &raw mut status,
                 );
                 id
@@ -5135,6 +5003,7 @@ impl FormatRangeSourceTracker {
     }
 
     pub unsafe fn add(this: *mut Self, field: i32, start: i32, limit: i32) {
+        rt::dcheck!(field < 2);
         *(&raw mut (*this).start as *mut i32).offset(field as isize) = start;
         *(&raw mut (*this).limit as *mut i32).offset(field as isize) = limit;
     }
@@ -5149,6 +5018,7 @@ impl FormatRangeSourceTracker {
         source
     }
 
+    // DCHECK_LT(field, 2);
     pub unsafe fn field_contains(this: *const Self, field: i32, start: i32, limit: i32) -> bool {
         *(&raw const (*this).start as *const i32).offset(field as isize) <= start
             && start <= *(&raw const (*this).limit as *const i32).offset(field as isize)
@@ -5161,22 +5031,14 @@ impl Intl {
     pub unsafe fn source_string(isolate: *mut Isolate, source: FormatRangeSource) -> DirectHandle<String> {
         match source {
             FormatRangeSource::Shared => DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::<Factory>::shared_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+                FactoryBase::shared_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
             ),
-            FormatRangeSource::StartRange => {
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::start_range_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ))
-            }
-            FormatRangeSource::EndRange => {
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::end_range_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ))
-            }
+            FormatRangeSource::StartRange => DirectHandle::<String>::from_handle_internalized_string(
+                FactoryBase::start_range_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            ),
+            FormatRangeSource::EndRange => DirectHandle::<String>::from_handle_internalized_string(
+                FactoryBase::end_range_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            ),
         }
     }
 
@@ -5218,8 +5080,8 @@ impl Intl {
                     t_2.live()
                 })
         } {
-            return MaybeHandle::from_handle::<InternalizedString>(FactoryBase::<Factory>::utc_string::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            return MaybeHandle::from_handle(FactoryBase::utc_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
             ));
         }
         // If the id is in the format of GMT[+-]hh:mm, change it to
@@ -5269,7 +5131,7 @@ impl Intl {
                     t_2.live()
                 })
         } {
-            *ret = string::with_s(c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         rt::scoped!(string, result = string::new());
@@ -5294,7 +5156,7 @@ impl Intl {
     pub unsafe fn default_time_zone(ret: *mut string) {
         rt::object!(id = UnicodeString::construct());
         {
-            rt::scoped!(unique_ptr<TimeZone, default_delete<TimeZone>>, tz = unique_ptr::<TimeZone, default_delete<TimeZone>>::with_p(create_default()));
+            rt::scoped!(unique_ptr<TimeZone, default_delete<TimeZone>>, tz = unique_ptr::<TimeZone, default_delete<TimeZone>>::with_ptr(create_default()));
             TimeZone::get_id(tz.arrow(), id);
         }
         let mut status = U_ZERO_ERROR;
@@ -5303,7 +5165,7 @@ impl Intl {
         if u_success(status) == 0 {
             // System timezone APIs can't be trusted to return real, canonicalizeable
             // timezones, so we return UTC when we can't canonicalize it.
-            *ret = string::with_s(c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         Self::time_zone_id_to_string(ret, canonical);
@@ -5311,11 +5173,12 @@ impl Intl {
 }
 
 pub unsafe fn create_basic_time_zone_from_index(time_zone_index: i32) -> *const BasicTimeZone {
+    rt::dcheck!(time_zone_index != 0);
     rt::temp!(t, string);
     rt::temp!(t_2, UnicodeString);
     construct_with_src(
         t_2.p(),
-        string::c_str({
+        string::c_str_i8({
             Intl::time_zone_id_from_index(t.p(), time_zone_index);
             t.live()
         }),
@@ -5343,18 +5206,14 @@ pub unsafe fn approximate_millisecond_epoch(
     nanosecond_epoch: DirectHandle<BigInt>,
     direction: Direction,
 ) -> isize {
-    let one_million = DirectHandle::<BigInt>::from_handle(BigInt::from_uint64::<Isolate, Factory>(
-        isolate,
-        1000000,
-        AllocationType::Young,
-    ));
+    let one_million =
+        DirectHandle::from_handle(BigInt::from_uint64::<Isolate, Factory>(isolate, 1000000, AllocationType::Young));
     let mut ms = BigInt::as_int64(
         BigInt::divide(isolate, nanosecond_epoch, one_million).to_handle_checked().arrow().arrow(),
-        std::ptr::null_mut::<bool>(),
+        ptr::null_mut(),
     );
-    let remainder = DirectHandle::<BigInt>::from_handle(
-        BigInt::remainder(isolate, nanosecond_epoch, one_million).to_handle_checked(),
-    );
+    let remainder =
+        DirectHandle::from_handle(BigInt::remainder(isolate, nanosecond_epoch, one_million).to_handle_checked());
     // If the nanosecond_epoch is not on the exact millisecond
     if BigInt::to_boolean(remainder.arrow().arrow().arrow()) {
         if matches!(direction, Direction::Past) {
@@ -5378,16 +5237,8 @@ pub unsafe fn millisecond_to_nanosecond(isolate: *mut Isolate, ms: isize) -> Dir
     DirectHandle::from_handle(
         BigInt::multiply(
             isolate,
-            DirectHandle::<BigInt>::from_handle(BigInt::from_int64::<Isolate, Factory>(
-                isolate,
-                ms,
-                AllocationType::Young,
-            )),
-            DirectHandle::<BigInt>::from_handle(BigInt::from_uint64::<Isolate, Factory>(
-                isolate,
-                1000000,
-                AllocationType::Young,
-            )),
+            DirectHandle::from_handle(BigInt::from_int64::<Isolate, Factory>(isolate, ms, AllocationType::Young)),
+            DirectHandle::from_handle(BigInt::from_uint64::<Isolate, Factory>(isolate, 1000000, AllocationType::Young)),
         )
         .to_handle_checked(),
     )
@@ -5406,8 +5257,7 @@ impl Intl {
     ) -> DirectHandle<Object> {
         rt::scoped!(
             UniquePtrDefaultDelete<BasicTimeZone>,
-            basic_time_zone =
-                UniquePtrDefaultDelete::<BasicTimeZone>::with_p(create_basic_time_zone_from_index(time_zone_index))
+            basic_time_zone = UniquePtrDefaultDelete::with_ptr(create_basic_time_zone_from_index(time_zone_index))
         );
         rt::object!(TimeZoneTransition, icu_transition = construct_9());
         let has_transition: i8 = match transition {
@@ -5476,8 +5326,7 @@ impl Intl {
     ) {
         rt::scoped!(
             UniquePtrDefaultDelete<BasicTimeZone>,
-            basic_time_zone =
-                UniquePtrDefaultDelete::<BasicTimeZone>::with_p(create_basic_time_zone_from_index(time_zone_index))
+            basic_time_zone = UniquePtrDefaultDelete::with_ptr(create_basic_time_zone_from_index(time_zone_index))
         );
         let time_ms = approximate_millisecond_epoch(isolate, nanosecond_epoch, Direction::Past);
         let mut raw_offset: i32 = 0;
@@ -5493,6 +5342,7 @@ impl Intl {
             &raw mut dst_offset,
             &raw mut status,
         );
+        rt::dcheck!(u_success(status) != 0);
         // offset for time_ms interpreted as before a time zone
         // transition
         let offset_former = raw_offset.wrapping_add(dst_offset) as isize;
@@ -5506,22 +5356,23 @@ impl Intl {
             &raw mut dst_offset,
             &raw mut status,
         );
+        rt::dcheck!(u_success(status) != 0);
         // offset for time_ms interpreted as after a time zone
         // transition
         let offset_latter = raw_offset.wrapping_add(dst_offset) as isize;
-        *ret = DirectHandleVector::<BigInt>::new(isolate);
+        *ret = DirectHandleVector::new(isolate);
         let _result = rt::guard(ret);
         if offset_former == offset_latter {
             // For most of the time, when either interpretation are the same, we are not
             // in a moment of offset transition based on rule changing: Just return that
             // value.
-            DirectHandleVector::<BigInt>::push_back(ret, millisecond_to_nanosecond(isolate, offset_former));
+            DirectHandleVector::push_back(ret, millisecond_to_nanosecond(isolate, offset_former));
         } else if offset_former > offset_latter {
             // When the input represents a local time repeating multiple times at a
             // negative time zone transition (e.g. when the daylight saving time ends
             // or the time zone offset is decreased due to a time zone rule change).
-            DirectHandleVector::<BigInt>::push_back(ret, millisecond_to_nanosecond(isolate, offset_former));
-            DirectHandleVector::<BigInt>::push_back(ret, millisecond_to_nanosecond(isolate, offset_latter));
+            DirectHandleVector::push_back(ret, millisecond_to_nanosecond(isolate, offset_former));
+            DirectHandleVector::push_back(ret, millisecond_to_nanosecond(isolate, offset_latter));
         } else {
             // If the offset after the transition is greater than the offset before the
             // transition, that mean it is in the moment the time "skip" an hour, or two
@@ -5540,8 +5391,7 @@ impl Intl {
     ) -> isize {
         rt::scoped!(
             UniquePtrDefaultDelete<BasicTimeZone>,
-            basic_time_zone =
-                UniquePtrDefaultDelete::<BasicTimeZone>::with_p(create_basic_time_zone_from_index(time_zone_index))
+            basic_time_zone = UniquePtrDefaultDelete::with_ptr(create_basic_time_zone_from_index(time_zone_index))
         );
         let time_ms = approximate_millisecond_epoch(isolate, nanosecond_epoch, Direction::Past);
         let mut raw_offset: i32 = 0;
@@ -5556,7 +5406,14 @@ impl Intl {
             &raw mut dst_offset,
             &raw mut status,
         );
+        rt::dcheck!(u_success(status) != 0);
         // Turn ms into ns
         raw_offset.wrapping_add(dst_offset) as isize * 1000000
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/objects/intl_objects.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

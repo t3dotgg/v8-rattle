@@ -14,6 +14,7 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/common_policy_traits.h
 
+use std::marker::PhantomData;
 use crate::experimental::redline::fast::ast::Node;
 use crate::experimental::redline::fast::scope::{Binding, Scope};
 use crate::lib::memory::allocator;
@@ -49,10 +50,7 @@ impl common_policy_traits<FlatHashMapPolicy<*const Node, *mut Node>> {
             alloc_,
             new_slot,
             old_slot,
-            CommonPolicyTraitsRank2::<FlatHashMapPolicy<*const Node, *mut Node>> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
+            CommonPolicyTraitsRank2::<FlatHashMapPolicy<*const Node, *mut Node>> { _empty: 0, _of: PhantomData },
         );
     }
 
@@ -83,7 +81,7 @@ impl common_policy_traits<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>> 
             old_slot,
             CommonPolicyTraitsRank2::<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>> {
                 _empty: 0,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
         );
     }
@@ -110,10 +108,7 @@ impl common_policy_traits<FlatHashMapPolicy<string_view, *mut Binding>> {
             alloc_,
             new_slot,
             old_slot,
-            CommonPolicyTraitsRank2::<FlatHashMapPolicy<string_view, *mut Binding>> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
+            CommonPolicyTraitsRank2::<FlatHashMapPolicy<string_view, *mut Binding>> { _empty: 0, _of: PhantomData },
         );
     }
 

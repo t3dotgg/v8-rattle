@@ -4,8 +4,10 @@
 //
 // From src/torque/earley-parser.cc, src/torque/earley-parser.h
 
-use crate::include::v8_maybe::{Destroy, New, NewWithZone};
-use crate::lib::algorithm::{Eq, reverse_ptr_ptr___wrap_iter};
+use std::marker::PhantomData;
+use std::ptr;
+use crate::include::v8_maybe::{Dtor, New, NewWithZone};
+use crate::lib::algorithm::{Eq, reverse_ptr___wrap_iter};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{distance, reverse_iterator};
 use crate::lib::map::{MapIteratorSymbol, MapSymbolFn, MapSymbolString, __map_iterator, ne};
@@ -17,18 +19,18 @@ use crate::lib::optional::{
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::set::SetItem;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::{add_str, add_str_copy, add_str_string, eq, string};
-use crate::lib::tree::{TreeIteratorSymbol, TreeNodeSymbolFn, __tree_const_iterator, __tree_node, ne_tree_const_iterator};
+use crate::lib::string::{add_str, add_str_copy, add_string, eq, string};
+use crate::lib::tree::{TreeIteratorSymbol, __tree_const_iterator, __tree_node, ne_tree_const_iterator};
 use crate::lib::utility::{PairRawHashSetIteratorBool_18, pair};
 use crate::lib::vector::{
     GenericParameters, JsonArray, LabelAndTypesVector, NameVector, VectorDeclaration, VectorRule,
     VectorStringPairJsonValue_2, VectorSymbol, swap, vector,
 };
 use crate::src::base::contextual::{ContextualVariable, ContextualVariableScope};
-use crate::src::base::hashing::{HashValueWithP, hash};
+use crate::src::base::hashing::{HashValueWithCreateArrayParameters, hash};
 use crate::src::base::iterator::{iterator_range, reversed};
 use crate::src::base::logging::{check, cmp_lt_impl_usize, v8_fatal};
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::numbers::integer_literal::IntegerLiteral;
 use crate::src::torque::ast::{
     Annotation, AnnotationParameter, BitFieldDeclaration, ClassBody, ClassFieldExpression, Declaration, Expression,
@@ -62,7 +64,7 @@ use crate::src::torque::torque_parser::{
     make_cpp_include_declaration, make_extern_const_declaration, make_external_runtime, make_intrinsic_declaration,
     make_namespace_declaration, make_struct_declaration,
 };
-use crate::src::torque::utils::{report_error, string_literal_quote};
+use crate::src::torque::utils::{report_error_with_arg, string_literal_quote};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     RawHashSetHash, RawHashSetIteratorHash, RawHashSetUsize, ne_3,
@@ -381,7 +383,7 @@ impl ParseResultHolder<pair<string, JsonValue>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_STRING_PAIR_VTABLE);
-        pair::<string, JsonValue>::destroy_3(&raw mut (*this).value);
+        pair::destroy_3(&raw mut (*this).value);
         ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
     }
 
@@ -393,7 +395,7 @@ impl ParseResultHolder<pair<string, JsonValue>> {
         );
 
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_STRING_PAIR_VTABLE);
-        (*this).value = pair::<string, JsonValue>::new_move_pair_move_2(value);
+        (*this).value = pair::new_move_pair_move_2(value);
     }
 }
 
@@ -438,7 +440,7 @@ impl ParseResultHolder<vector<string, allocator<string>>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_STRING_VECTOR_VTABLE);
-        vector::<string, allocator<string>>::destroy_4(&raw mut (*this).value);
+        vector::destroy_4(&raw mut (*this).value);
         ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
     }
 
@@ -447,7 +449,7 @@ impl ParseResultHolder<vector<string, allocator<string>>> {
         ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_7.p());
 
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_STRING_VECTOR_VTABLE);
-        (*this).value = vector::<string, allocator<string>>::new_move(value);
+        (*this).value = vector::new_move(value);
     }
 }
 
@@ -472,7 +474,7 @@ impl ParseResultHolder<vector<Annotation, allocator<Annotation>>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_ANNOTATION_VECTOR_VTABLE);
-        vector::<Annotation, allocator<Annotation>>::destroy_4(&raw mut (*this).value);
+        vector::destroy_4(&raw mut (*this).value);
         ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
     }
 
@@ -481,7 +483,7 @@ impl ParseResultHolder<vector<Annotation, allocator<Annotation>>> {
         ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_21.p());
 
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_ANNOTATION_VECTOR_VTABLE);
-        (*this).value = vector::<Annotation, allocator<Annotation>>::new_move(value);
+        (*this).value = vector::new_move(value);
     }
 }
 
@@ -489,7 +491,7 @@ impl ParseResultHolder<vector<BitFieldDeclaration, allocator<BitFieldDeclaration
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_BIT_FIELD_DECLARATION_VECTOR_VTABLE);
-        vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::destroy_3(&raw mut (*this).value);
+        vector::destroy_3(&raw mut (*this).value);
         ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
     }
 
@@ -498,7 +500,7 @@ impl ParseResultHolder<vector<BitFieldDeclaration, allocator<BitFieldDeclaration
         ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_33.p());
 
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_BIT_FIELD_DECLARATION_VECTOR_VTABLE);
-        (*this).value = vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::new_move(value);
+        (*this).value = vector::new_move(value);
     }
 }
 
@@ -506,7 +508,7 @@ impl ParseResultHolder<vector<ClassFieldExpression, allocator<ClassFieldExpressi
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_CLASS_FIELD_EXPRESSION_VECTOR_VTABLE);
-        vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::destroy_4(&raw mut (*this).value);
+        vector::destroy_4(&raw mut (*this).value);
         ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
     }
 
@@ -518,7 +520,7 @@ impl ParseResultHolder<vector<ClassFieldExpression, allocator<ClassFieldExpressi
         ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_31.p());
 
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_CLASS_FIELD_EXPRESSION_VECTOR_VTABLE);
-        (*this).value = vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::new_move(value);
+        (*this).value = vector::new_move(value);
     }
 }
 
@@ -526,7 +528,7 @@ impl ParseResultHolder<vector<*mut Declaration, allocator<*mut Declaration>>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_DECLARATION_PTR_VTABLE);
-        vector::<*mut Declaration, allocator<*mut Declaration>>::destroy_3(&raw mut (*this).value);
+        vector::destroy_3(&raw mut (*this).value);
         ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
     }
 
@@ -535,7 +537,7 @@ impl ParseResultHolder<vector<*mut Declaration, allocator<*mut Declaration>>> {
         ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_37.p());
 
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_DECLARATION_PTR_VTABLE);
-        (*this).value = vector::<*mut Declaration, allocator<*mut Declaration>>::new_move(value);
+        (*this).value = vector::new_move(value);
     }
 }
 
@@ -543,7 +545,7 @@ impl ParseResultHolder<vector<EnumEntry, allocator<EnumEntry>>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_ENUM_ENTRY_VECTOR_VTABLE);
-        vector::<EnumEntry, allocator<EnumEntry>>::destroy_4(&raw mut (*this).value);
+        vector::destroy_4(&raw mut (*this).value);
         ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
     }
 
@@ -552,7 +554,7 @@ impl ParseResultHolder<vector<EnumEntry, allocator<EnumEntry>>> {
         ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_18.p());
 
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_ENUM_ENTRY_VECTOR_VTABLE);
-        (*this).value = vector::<EnumEntry, allocator<EnumEntry>>::new_move(value);
+        (*this).value = vector::new_move(value);
     }
 }
 
@@ -560,7 +562,7 @@ impl ParseResultHolder<vector<*mut Expression, allocator<*mut Expression>>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_EXPRESSION_VECTOR_VTABLE);
-        vector::<*mut Expression, allocator<*mut Expression>>::destroy_3(&raw mut (*this).value);
+        vector::destroy_3(&raw mut (*this).value);
         ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
     }
 
@@ -569,7 +571,7 @@ impl ParseResultHolder<vector<*mut Expression, allocator<*mut Expression>>> {
         ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_39.p());
 
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_EXPRESSION_VECTOR_VTABLE);
-        (*this).value = vector::<*mut Expression, allocator<*mut Expression>>::new_move(value);
+        (*this).value = vector::new_move(value);
     }
 }
 
@@ -611,7 +613,7 @@ impl ParseResultHolder<vector<NameAndExpression, allocator<NameAndExpression>>> 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_NAME_AND_EXPRESSION_VECTOR_VTABLE);
-        vector::<NameAndExpression, allocator<NameAndExpression>>::destroy_3(&raw mut (*this).value);
+        vector::destroy_3(&raw mut (*this).value);
         ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
     }
 
@@ -620,7 +622,7 @@ impl ParseResultHolder<vector<NameAndExpression, allocator<NameAndExpression>>> 
         ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_30.p());
 
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_NAME_AND_EXPRESSION_VECTOR_VTABLE);
-        (*this).value = vector::<NameAndExpression, allocator<NameAndExpression>>::new_move(value);
+        (*this).value = vector::new_move(value);
     }
 }
 
@@ -628,7 +630,7 @@ impl ParseResultHolder<vector<NameAndTypeExpression, allocator<NameAndTypeExpres
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_NAME_AND_TYPE_EXPRESSION_VECTOR_VTABLE);
-        vector::<NameAndTypeExpression, allocator<NameAndTypeExpression>>::destroy_3(&raw mut (*this).value);
+        vector::destroy_3(&raw mut (*this).value);
         ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
     }
 
@@ -640,7 +642,7 @@ impl ParseResultHolder<vector<NameAndTypeExpression, allocator<NameAndTypeExpres
         ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_27.p());
 
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_NAME_AND_TYPE_EXPRESSION_VECTOR_VTABLE);
-        (*this).value = vector::<NameAndTypeExpression, allocator<NameAndTypeExpression>>::new_move(value);
+        (*this).value = vector::new_move(value);
     }
 }
 
@@ -648,7 +650,7 @@ impl ParseResultHolder<vector<*mut Statement, allocator<*mut Statement>>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_STATEMENT_VECTOR_VTABLE);
-        vector::<*mut Statement, allocator<*mut Statement>>::destroy_3(&raw mut (*this).value);
+        vector::destroy_3(&raw mut (*this).value);
         ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
     }
 
@@ -657,7 +659,7 @@ impl ParseResultHolder<vector<*mut Statement, allocator<*mut Statement>>> {
         ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_36.p());
 
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_STATEMENT_VECTOR_VTABLE);
-        (*this).value = vector::<*mut Statement, allocator<*mut Statement>>::new_move(value);
+        (*this).value = vector::new_move(value);
     }
 }
 
@@ -665,7 +667,7 @@ impl ParseResultHolder<vector<StructFieldExpression, allocator<StructFieldExpres
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_STRUCT_FIELD_EXPRESSION_VECTOR_VTABLE);
-        vector::<StructFieldExpression, allocator<StructFieldExpression>>::destroy_3(&raw mut (*this).value);
+        vector::destroy_3(&raw mut (*this).value);
         ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
     }
 
@@ -677,7 +679,7 @@ impl ParseResultHolder<vector<StructFieldExpression, allocator<StructFieldExpres
         ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_32.p());
 
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_STRUCT_FIELD_EXPRESSION_VECTOR_VTABLE);
-        (*this).value = vector::<StructFieldExpression, allocator<StructFieldExpression>>::new_move(value);
+        (*this).value = vector::new_move(value);
     }
 }
 
@@ -685,7 +687,7 @@ impl ParseResultHolder<vector<*mut TryHandler, allocator<*mut TryHandler>>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_TRY_HANDLER_VECTOR_VTABLE);
-        vector::<*mut TryHandler, allocator<*mut TryHandler>>::destroy_3(&raw mut (*this).value);
+        vector::destroy_3(&raw mut (*this).value);
         ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
     }
 
@@ -694,7 +696,7 @@ impl ParseResultHolder<vector<*mut TryHandler, allocator<*mut TryHandler>>> {
         ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_46.p());
 
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_TRY_HANDLER_VECTOR_VTABLE);
-        (*this).value = vector::<*mut TryHandler, allocator<*mut TryHandler>>::new_move(value);
+        (*this).value = vector::new_move(value);
     }
 }
 
@@ -702,7 +704,7 @@ impl ParseResultHolder<vector<*mut TypeExpression, allocator<*mut TypeExpression
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_TYPE_EXPRESSION_VECTOR_VTABLE);
-        vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::destroy_3(&raw mut (*this).value);
+        vector::destroy_3(&raw mut (*this).value);
         ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
     }
 
@@ -711,7 +713,7 @@ impl ParseResultHolder<vector<*mut TypeExpression, allocator<*mut TypeExpression
         ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_42.p());
 
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_TYPE_EXPRESSION_VECTOR_VTABLE);
-        (*this).value = vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new_move(value);
+        (*this).value = vector::new_move(value);
     }
 }
 
@@ -719,7 +721,7 @@ impl ParseResultHolder<vector<TypeswitchCase, allocator<TypeswitchCase>>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_TYPESWITCH_CASE_VECTOR_VTABLE);
-        vector::<TypeswitchCase, allocator<TypeswitchCase>>::destroy_3(&raw mut (*this).value);
+        vector::destroy_3(&raw mut (*this).value);
         ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
     }
 
@@ -728,7 +730,7 @@ impl ParseResultHolder<vector<TypeswitchCase, allocator<TypeswitchCase>>> {
         ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_50.p());
 
         (*this).base.vptr = rt::table!(PARSE_RESULT_HOLDER_TYPESWITCH_CASE_VECTOR_VTABLE);
-        (*this).value = vector::<TypeswitchCase, allocator<TypeswitchCase>>::new_move(value);
+        (*this).value = vector::new_move(value);
     }
 }
 
@@ -1390,7 +1392,7 @@ pub static PARSE_RESULT_HOLDER_57_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::T
 pub struct ParseResultHolderVtable<T, U = ParseResultHolder<T>> {
     pub destroy: unsafe fn(*mut U),
     pub delete: unsafe fn(*mut U),
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub static PARSE_RESULT_HOLDER_BOOL_VTABLE: rt::Const<(
@@ -1404,7 +1406,7 @@ pub static PARSE_RESULT_HOLDER_BOOL_VTABLE: rt::Const<(
             ParseResultHolder_2::<bool>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1418,7 +1420,7 @@ pub static PARSE_RESULT_HOLDER_F64_VTABLE: rt::Const<(rt::VTable<ParseResultHold
                 ParseResultHolder::<f64>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1433,7 +1435,7 @@ pub static PARSE_RESULT_HOLDER_I32_VTABLE: rt::Const<(
             ParseResultHolder_2::<i32>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1449,7 +1451,7 @@ pub static PARSE_RESULT_HOLDER_I32_OPTIONAL_VTABLE: rt::Const<(rt::VTable<ParseR
                 ParseResultHolder_2::<optional<i32>>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1464,7 +1466,7 @@ pub static PARSE_RESULT_HOLDER_STRING_OPTIONAL_VTABLE: rt::Const<(
             ParseResultHolder::<OptionalStringBasicString>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1479,7 +1481,7 @@ pub static PARSE_RESULT_HOLDER_TYPE_EXPRESSION_VECTOR_OPTIONAL_VTABLE: rt::Const
             ParseResultHolder::<OptionalTypeExpression>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1494,7 +1496,7 @@ pub static PARSE_RESULT_HOLDER_ANNOTATION_PARAMETER_OPTIONAL_VTABLE: rt::Const<(
             ParseResultHolder::<OptionalAnnotationParameter>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1509,7 +1511,7 @@ pub static PARSE_RESULT_HOLDER_CLASS_BODY_VTABLE: rt::Const<(
             ParseResultHolder::<optional<*mut ClassBody>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1524,7 +1526,7 @@ pub static PARSE_RESULT_HOLDER_EXPRESSION_OPTIONAL_VTABLE: rt::Const<(
             ParseResultHolder::<optional<*mut Expression>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1539,7 +1541,7 @@ pub static PARSE_RESULT_HOLDER_IDENTIFIER_OPTIONAL_VTABLE: rt::Const<(
             ParseResultHolder::<optional<*mut Identifier>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1554,7 +1556,7 @@ pub static PARSE_RESULT_HOLDER_IMPLICIT_PARAMETERS_OPTIONAL_VTABLE: rt::Const<(
             ParseResultHolder::<OptionalImplicitParameters>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1569,7 +1571,7 @@ pub static PARSE_RESULT_HOLDER_STATEMENT_OPTIONAL_VTABLE: rt::Const<(
             ParseResultHolder::<optional<*mut Statement>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1584,7 +1586,7 @@ pub static PARSE_RESULT_HOLDER_TYPE_EXPRESSION_OPTIONAL_VTABLE: rt::Const<(
             ParseResultHolder::<optional<*mut TypeExpression>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1599,7 +1601,7 @@ pub static PARSE_RESULT_HOLDER_STRING_PAIR_VTABLE: rt::Const<(
             ParseResultHolder::<pair<string, JsonValue>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1613,7 +1615,7 @@ pub static PARSE_RESULT_HOLDER_STRING_BASIC_STRING_VTABLE: rt::Const<(rt::VTable
                 ParseResultHolder::<string>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1628,7 +1630,7 @@ pub static PARSE_RESULT_HOLDER_STRING_PAIR_VECTOR_VTABLE: rt::Const<(
             ParseResultHolder::<VectorStringPairJsonValue_2>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1646,7 +1648,7 @@ pub static PARSE_RESULT_HOLDER_STRING_VECTOR_VTABLE: rt::Const<(
             ParseResultHolder::<vector<string, allocator<string>>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1661,7 +1663,7 @@ pub static PARSE_RESULT_HOLDER_DECLARATION_VECTOR_VTABLE: rt::Const<(
             ParseResultHolder::<VectorDeclaration>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1679,7 +1681,7 @@ pub static PARSE_RESULT_HOLDER_ANNOTATION_VECTOR_VTABLE: rt::Const<(
             ParseResultHolder::<vector<Annotation, allocator<Annotation>>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1697,7 +1699,7 @@ pub static PARSE_RESULT_HOLDER_BIT_FIELD_DECLARATION_VECTOR_VTABLE: rt::Const<(
             ParseResultHolder::<vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1715,7 +1717,7 @@ pub static PARSE_RESULT_HOLDER_CLASS_FIELD_EXPRESSION_VECTOR_VTABLE: rt::Const<(
             ParseResultHolder::<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1733,7 +1735,7 @@ pub static PARSE_RESULT_HOLDER_DECLARATION_PTR_VTABLE: rt::Const<(
             ParseResultHolder::<vector<*mut Declaration, allocator<*mut Declaration>>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1751,7 +1753,7 @@ pub static PARSE_RESULT_HOLDER_ENUM_ENTRY_VECTOR_VTABLE: rt::Const<(
             ParseResultHolder::<vector<EnumEntry, allocator<EnumEntry>>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1769,7 +1771,7 @@ pub static PARSE_RESULT_HOLDER_EXPRESSION_VECTOR_VTABLE: rt::Const<(
             ParseResultHolder::<vector<*mut Expression, allocator<*mut Expression>>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1784,7 +1786,7 @@ pub static PARSE_RESULT_HOLDER_GENERIC_PARAMETERS_VTABLE: rt::Const<(
             ParseResultHolder::<GenericParameters>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1799,7 +1801,7 @@ pub static PARSE_RESULT_HOLDER_LABEL_AND_TYPES_VECTOR_VTABLE: rt::Const<(
             ParseResultHolder::<LabelAndTypesVector>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1817,7 +1819,7 @@ pub static PARSE_RESULT_HOLDER_NAME_AND_EXPRESSION_VECTOR_VTABLE: rt::Const<(
             ParseResultHolder::<vector<NameAndExpression, allocator<NameAndExpression>>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1835,7 +1837,7 @@ pub static PARSE_RESULT_HOLDER_NAME_AND_TYPE_EXPRESSION_VECTOR_VTABLE: rt::Const
             ParseResultHolder::<vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1853,7 +1855,7 @@ pub static PARSE_RESULT_HOLDER_STATEMENT_VECTOR_VTABLE: rt::Const<(
             ParseResultHolder::<vector<*mut Statement, allocator<*mut Statement>>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1871,7 +1873,7 @@ pub static PARSE_RESULT_HOLDER_STRUCT_FIELD_EXPRESSION_VECTOR_VTABLE: rt::Const<
             ParseResultHolder::<vector<StructFieldExpression, allocator<StructFieldExpression>>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1889,7 +1891,7 @@ pub static PARSE_RESULT_HOLDER_TRY_HANDLER_VECTOR_VTABLE: rt::Const<(
             ParseResultHolder::<vector<*mut TryHandler, allocator<*mut TryHandler>>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1907,7 +1909,7 @@ pub static PARSE_RESULT_HOLDER_TYPE_EXPRESSION_VECTOR_VTABLE: rt::Const<(
             ParseResultHolder::<vector<*mut TypeExpression, allocator<*mut TypeExpression>>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1925,7 +1927,7 @@ pub static PARSE_RESULT_HOLDER_TYPESWITCH_CASE_VECTOR_VTABLE: rt::Const<(
             ParseResultHolder::<vector<TypeswitchCase, allocator<TypeswitchCase>>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1939,7 +1941,7 @@ pub static PARSE_RESULT_HOLDER_JSON_ARRAY_VTABLE: rt::Const<(rt::VTable<ParseRes
                 ParseResultHolder::<JsonArray>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1954,7 +1956,7 @@ pub static PARSE_RESULT_HOLDER_INTEGER_LITERAL_VTABLE: rt::Const<(
             ParseResultHolder::<IntegerLiteral>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1968,7 +1970,7 @@ pub static PARSE_RESULT_HOLDER_ANNOTATION_VTABLE: rt::Const<(rt::VTable<ParseRes
                 ParseResultHolder::<Annotation>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -1983,7 +1985,7 @@ pub static PARSE_RESULT_HOLDER_ANNOTATION_PARAMETER_VTABLE: rt::Const<(
             ParseResultHolder::<AnnotationParameter>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1998,7 +2000,7 @@ pub static PARSE_RESULT_HOLDER_BIT_FIELD_DECLARATION_VTABLE: rt::Const<(
             ParseResultHolder::<BitFieldDeclaration>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2013,7 +2015,7 @@ pub static PARSE_RESULT_HOLDER_CLASS_FIELD_EXPRESSION_VTABLE: rt::Const<(
             ParseResultHolder::<ClassFieldExpression>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2027,7 +2029,7 @@ pub static PARSE_RESULT_HOLDER_DECLARATION_VTABLE: rt::Const<(rt::VTable<ParseRe
                 ParseResultHolder::<*mut Declaration>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -2041,7 +2043,7 @@ pub static PARSE_RESULT_HOLDER_ENUM_ENTRY_VTABLE: rt::Const<(rt::VTable<ParseRes
                 ParseResultHolder::<EnumEntry>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -2055,7 +2057,7 @@ pub static PARSE_RESULT_HOLDER_EXPRESSION_VTABLE: rt::Const<(rt::VTable<ParseRes
                 ParseResultHolder::<*mut Expression>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -2070,7 +2072,7 @@ pub static PARSE_RESULT_HOLDER_EXPRESSION_WITH_SOURCE_VTABLE: rt::Const<(
             ParseResultHolder::<ExpressionWithSource>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2085,7 +2087,7 @@ pub static PARSE_RESULT_HOLDER_GENERIC_PARAMETER_VTABLE: rt::Const<(
             ParseResultHolder::<GenericParameter>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2099,7 +2101,7 @@ pub static PARSE_RESULT_HOLDER_IDENTIFIER_VTABLE: rt::Const<(rt::VTable<ParseRes
                 ParseResultHolder::<*mut Identifier>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -2114,7 +2116,7 @@ pub static PARSE_RESULT_HOLDER_IMPLICIT_PARAMETERS_VTABLE: rt::Const<(
             ParseResultHolder::<ImplicitParameters>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2129,7 +2131,7 @@ pub static PARSE_RESULT_HOLDER_INCREMENT_DECREMENT_OPERATOR_VTABLE: rt::Const<(
             ParseResultHolder_2::<IncrementDecrementOperator>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2144,7 +2146,7 @@ pub static PARSE_RESULT_HOLDER_LABEL_AND_TYPES_VTABLE: rt::Const<
             ParseResultHolder::<LabelAndTypes>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2159,7 +2161,7 @@ pub static PARSE_RESULT_HOLDER_NAME_AND_EXPRESSION_VTABLE: rt::Const<(
             ParseResultHolder::<NameAndExpression>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2174,7 +2176,7 @@ pub static PARSE_RESULT_HOLDER_NAME_AND_TYPE_EXPRESSION_VTABLE: rt::Const<(
             ParseResultHolder::<NameAndTypeExpression>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2188,7 +2190,7 @@ pub static PARSE_RESULT_HOLDER_PARAMETER_LIST_VTABLE: rt::Const<(rt::VTable<Pars
                 ParseResultHolder::<ParameterList>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -2202,7 +2204,7 @@ pub static PARSE_RESULT_HOLDER_STATEMENT_VTABLE: rt::Const<(rt::VTable<ParseResu
                 ParseResultHolder::<*mut Statement>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -2217,7 +2219,7 @@ pub static PARSE_RESULT_HOLDER_STRUCT_FIELD_EXPRESSION_VTABLE: rt::Const<(
             ParseResultHolder::<StructFieldExpression>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2231,7 +2233,7 @@ pub static PARSE_RESULT_HOLDER_TRY_HANDLER_VTABLE: rt::Const<(rt::VTable<ParseRe
                 ParseResultHolder::<*mut TryHandler>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -2246,7 +2248,7 @@ pub static PARSE_RESULT_HOLDER_TYPE_EXPRESSION_VTABLE: rt::Const<(
             ParseResultHolder::<*mut TypeExpression>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2261,7 +2263,7 @@ pub static PARSE_RESULT_HOLDER_TYPESWITCH_CASE_VTABLE: rt::Const<(
             ParseResultHolder::<TypeswitchCase>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -2275,66 +2277,66 @@ pub static PARSE_RESULT_HOLDER_JSON_VALUE_VTABLE: rt::Const<(rt::VTable<ParseRes
                 ParseResultHolder::<JsonValue>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
-rt::forward!(ParseResultHolder_2<bool> as ConstructBool<bool>: construct(this: *mut Self, value: bool) = ParseResultHolder_2::<bool>::construct);
-rt::forward!(ParseResultHolder<f64> as ConstructBool<f64>: construct(this: *mut Self, value: f64) = ParseResultHolder::<f64>::construct);
-rt::forward!(ParseResultHolder_2<i32> as ConstructBool<i32>: construct(this: *mut Self, value: i32) = ParseResultHolder_2::<i32>::construct);
-rt::forward!(ParseResultHolder_2<optional<i32>> as ConstructBool<optional<i32>>: construct(this: *mut Self, value: optional<i32>) = ParseResultHolder_2::<optional<i32>>::construct);
-rt::forward!(ParseResultHolder<OptionalStringBasicString> as ConstructOptional<string>: construct(this: *mut Self, value: *mut OptionalStringBasicString) = ParseResultHolder::<OptionalStringBasicString>::construct);
-rt::forward!(ParseResultHolder<OptionalTypeExpression> as ConstructOptional<vector<*mut TypeExpression, allocator<*mut TypeExpression>>>: construct(this: *mut Self, value: *mut OptionalTypeExpression) = ParseResultHolder::<OptionalTypeExpression>::construct);
-rt::forward!(ParseResultHolder<OptionalAnnotationParameter> as ConstructOptional<AnnotationParameter>: construct(this: *mut Self, value: *mut OptionalAnnotationParameter) = ParseResultHolder::<OptionalAnnotationParameter>::construct);
-rt::forward!(ParseResultHolder<optional<*mut ClassBody>> as ConstructBool<optional<*mut ClassBody>>: construct(this: *mut Self, value: optional<*mut ClassBody>) = ParseResultHolder::<optional<*mut ClassBody>>::construct);
-rt::forward!(ParseResultHolder<optional<*mut Expression>> as ConstructBool<optional<*mut Expression>>: construct(this: *mut Self, value: optional<*mut Expression>) = ParseResultHolder::<optional<*mut Expression>>::construct);
-rt::forward!(ParseResultHolder<optional<*mut Identifier>> as ConstructBool<optional<*mut Identifier>>: construct(this: *mut Self, value: optional<*mut Identifier>) = ParseResultHolder::<optional<*mut Identifier>>::construct);
-rt::forward!(ParseResultHolder<OptionalImplicitParameters> as ConstructOptional<ImplicitParameters>: construct(this: *mut Self, value: *mut OptionalImplicitParameters) = ParseResultHolder::<OptionalImplicitParameters>::construct);
-rt::forward!(ParseResultHolder<optional<*mut Statement>> as ConstructBool<optional<*mut Statement>>: construct(this: *mut Self, value: optional<*mut Statement>) = ParseResultHolder::<optional<*mut Statement>>::construct);
-rt::forward!(ParseResultHolder<optional<*mut TypeExpression>> as ConstructBool<optional<*mut TypeExpression>>: construct(this: *mut Self, value: optional<*mut TypeExpression>) = ParseResultHolder::<optional<*mut TypeExpression>>::construct);
-rt::forward!(ParseResultHolder<string> as Construct<string>: construct(this: *mut Self, value: *mut string) = ParseResultHolder::<string>::construct);
-rt::forward!(ParseResultHolder<VectorStringPairJsonValue_2> as Construct<VectorStringPairJsonValue_2>: construct(this: *mut Self, value: *mut VectorStringPairJsonValue_2) = ParseResultHolder::<VectorStringPairJsonValue_2>::construct);
-rt::forward!(ParseResultHolder<vector<string, allocator<string>>> as Construct<vector<string, allocator<string>>>: construct(this: *mut Self, value: *mut vector<string, allocator<string>>) = ParseResultHolder::<vector<string, allocator<string>>>::construct);
-rt::forward!(ParseResultHolder<VectorDeclaration> as Construct<VectorDeclaration>: construct(this: *mut Self, value: *mut VectorDeclaration) = ParseResultHolder::<VectorDeclaration>::construct);
-rt::forward!(ParseResultHolder<vector<Annotation, allocator<Annotation>>> as Construct<vector<Annotation, allocator<Annotation>>>: construct(this: *mut Self, value: *mut vector<Annotation, allocator<Annotation>>) = ParseResultHolder::<vector<Annotation, allocator<Annotation>>>::construct);
-rt::forward!(ParseResultHolder<vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>> as Construct<vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>>: construct(this: *mut Self, value: *mut vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>) = ParseResultHolder::<vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>>::construct);
-rt::forward!(ParseResultHolder<vector<ClassFieldExpression, allocator<ClassFieldExpression>>> as Construct<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>: construct(this: *mut Self, value: *mut vector<ClassFieldExpression, allocator<ClassFieldExpression>>) = ParseResultHolder::<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>::construct);
-rt::forward!(ParseResultHolder<vector<*mut Declaration, allocator<*mut Declaration>>> as Construct<vector<*mut Declaration, allocator<*mut Declaration>>>: construct(this: *mut Self, value: *mut vector<*mut Declaration, allocator<*mut Declaration>>) = ParseResultHolder::<vector<*mut Declaration, allocator<*mut Declaration>>>::construct);
-rt::forward!(ParseResultHolder<vector<EnumEntry, allocator<EnumEntry>>> as Construct<vector<EnumEntry, allocator<EnumEntry>>>: construct(this: *mut Self, value: *mut vector<EnumEntry, allocator<EnumEntry>>) = ParseResultHolder::<vector<EnumEntry, allocator<EnumEntry>>>::construct);
-rt::forward!(ParseResultHolder<vector<*mut Expression, allocator<*mut Expression>>> as Construct<vector<*mut Expression, allocator<*mut Expression>>>: construct(this: *mut Self, value: *mut vector<*mut Expression, allocator<*mut Expression>>) = ParseResultHolder::<vector<*mut Expression, allocator<*mut Expression>>>::construct);
-rt::forward!(ParseResultHolder<GenericParameters> as Construct<GenericParameters>: construct(this: *mut Self, value: *mut GenericParameters) = ParseResultHolder::<GenericParameters>::construct);
-rt::forward!(ParseResultHolder<LabelAndTypesVector> as Construct<LabelAndTypesVector>: construct(this: *mut Self, value: *mut LabelAndTypesVector) = ParseResultHolder::<LabelAndTypesVector>::construct);
-rt::forward!(ParseResultHolder<vector<NameAndExpression, allocator<NameAndExpression>>> as Construct<vector<NameAndExpression, allocator<NameAndExpression>>>: construct(this: *mut Self, value: *mut vector<NameAndExpression, allocator<NameAndExpression>>) = ParseResultHolder::<vector<NameAndExpression, allocator<NameAndExpression>>>::construct);
-rt::forward!(ParseResultHolder<vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>> as Construct<vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>>: construct(this: *mut Self, value: *mut vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>) = ParseResultHolder::<vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>>::construct);
-rt::forward!(ParseResultHolder<vector<*mut Statement, allocator<*mut Statement>>> as Construct<vector<*mut Statement, allocator<*mut Statement>>>: construct(this: *mut Self, value: *mut vector<*mut Statement, allocator<*mut Statement>>) = ParseResultHolder::<vector<*mut Statement, allocator<*mut Statement>>>::construct);
-rt::forward!(ParseResultHolder<vector<StructFieldExpression, allocator<StructFieldExpression>>> as Construct<vector<StructFieldExpression, allocator<StructFieldExpression>>>: construct(this: *mut Self, value: *mut vector<StructFieldExpression, allocator<StructFieldExpression>>) = ParseResultHolder::<vector<StructFieldExpression, allocator<StructFieldExpression>>>::construct);
-rt::forward!(ParseResultHolder<vector<*mut TryHandler, allocator<*mut TryHandler>>> as Construct<vector<*mut TryHandler, allocator<*mut TryHandler>>>: construct(this: *mut Self, value: *mut vector<*mut TryHandler, allocator<*mut TryHandler>>) = ParseResultHolder::<vector<*mut TryHandler, allocator<*mut TryHandler>>>::construct);
-rt::forward!(ParseResultHolder<vector<*mut TypeExpression, allocator<*mut TypeExpression>>> as Construct<vector<*mut TypeExpression, allocator<*mut TypeExpression>>>: construct(this: *mut Self, value: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>) = ParseResultHolder::<vector<*mut TypeExpression, allocator<*mut TypeExpression>>>::construct);
-rt::forward!(ParseResultHolder<vector<TypeswitchCase, allocator<TypeswitchCase>>> as Construct<vector<TypeswitchCase, allocator<TypeswitchCase>>>: construct(this: *mut Self, value: *mut vector<TypeswitchCase, allocator<TypeswitchCase>>) = ParseResultHolder::<vector<TypeswitchCase, allocator<TypeswitchCase>>>::construct);
-rt::forward!(ParseResultHolder<JsonArray> as Construct<JsonArray>: construct(this: *mut Self, value: *mut JsonArray) = ParseResultHolder::<JsonArray>::construct);
-rt::forward!(ParseResultHolder<IntegerLiteral> as ConstructBool<IntegerLiteral>: construct(this: *mut Self, value: IntegerLiteral) = ParseResultHolder::<IntegerLiteral>::construct);
-rt::forward!(ParseResultHolder<Annotation> as ConstructAnnotation<Annotation>: construct(this: *mut Self, value: *mut Annotation) = ParseResultHolder::<Annotation>::construct);
-rt::forward!(ParseResultHolder<AnnotationParameter> as Construct<AnnotationParameter>: construct(this: *mut Self, value: *mut AnnotationParameter) = ParseResultHolder::<AnnotationParameter>::construct);
-rt::forward!(ParseResultHolder<BitFieldDeclaration> as ConstructBool<BitFieldDeclaration>: construct(this: *mut Self, value: BitFieldDeclaration) = ParseResultHolder::<BitFieldDeclaration>::construct);
-rt::forward!(ParseResultHolder<ClassFieldExpression> as Construct<ClassFieldExpression>: construct(this: *mut Self, value: *mut ClassFieldExpression) = ParseResultHolder::<ClassFieldExpression>::construct);
-rt::forward!(ParseResultHolder<*mut Declaration> as ConstructBool<*mut Declaration>: construct(this: *mut Self, value: *mut Declaration) = ParseResultHolder::<*mut Declaration>::construct);
-rt::forward!(ParseResultHolder<EnumEntry> as ConstructAnnotation<EnumEntry>: construct(this: *mut Self, value: *mut EnumEntry) = ParseResultHolder::<EnumEntry>::construct);
-rt::forward!(ParseResultHolder<*mut Expression> as ConstructBool<*mut Expression>: construct(this: *mut Self, value: *mut Expression) = ParseResultHolder::<*mut Expression>::construct);
-rt::forward!(ParseResultHolder<ExpressionWithSource> as Construct<ExpressionWithSource>: construct(this: *mut Self, value: *mut ExpressionWithSource) = ParseResultHolder::<ExpressionWithSource>::construct);
-rt::forward!(ParseResultHolder<GenericParameter> as ConstructBool<GenericParameter>: construct(this: *mut Self, value: GenericParameter) = ParseResultHolder::<GenericParameter>::construct);
-rt::forward!(ParseResultHolder<*mut Identifier> as ConstructBool<*mut Identifier>: construct(this: *mut Self, value: *mut Identifier) = ParseResultHolder::<*mut Identifier>::construct);
-rt::forward!(ParseResultHolder<ImplicitParameters> as Construct<ImplicitParameters>: construct(this: *mut Self, value: *mut ImplicitParameters) = ParseResultHolder::<ImplicitParameters>::construct);
-rt::forward!(ParseResultHolder_2<IncrementDecrementOperator> as ConstructBool<IncrementDecrementOperator>: construct(this: *mut Self, value: IncrementDecrementOperator) = ParseResultHolder_2::<IncrementDecrementOperator>::construct);
-rt::forward!(ParseResultHolder<LabelAndTypes> as Construct<LabelAndTypes>: construct(this: *mut Self, value: *mut LabelAndTypes) = ParseResultHolder::<LabelAndTypes>::construct);
-rt::forward!(ParseResultHolder<NameAndExpression> as ConstructBool<NameAndExpression>: construct(this: *mut Self, value: NameAndExpression) = ParseResultHolder::<NameAndExpression>::construct);
-rt::forward!(ParseResultHolder<NameAndTypeExpression> as ConstructBool<NameAndTypeExpression>: construct(this: *mut Self, value: NameAndTypeExpression) = ParseResultHolder::<NameAndTypeExpression>::construct);
-rt::forward!(ParseResultHolder<ParameterList> as Construct<ParameterList>: construct(this: *mut Self, value: *mut ParameterList) = ParseResultHolder::<ParameterList>::construct);
-rt::forward!(ParseResultHolder<*mut Statement> as ConstructBool<*mut Statement>: construct(this: *mut Self, value: *mut Statement) = ParseResultHolder::<*mut Statement>::construct);
-rt::forward!(ParseResultHolder<StructFieldExpression> as ConstructBool<StructFieldExpression>: construct(this: *mut Self, value: StructFieldExpression) = ParseResultHolder::<StructFieldExpression>::construct);
-rt::forward!(ParseResultHolder<*mut TryHandler> as ConstructBool<*mut TryHandler>: construct(this: *mut Self, value: *mut TryHandler) = ParseResultHolder::<*mut TryHandler>::construct);
-rt::forward!(ParseResultHolder<*mut TypeExpression> as ConstructBool<*mut TypeExpression>: construct(this: *mut Self, value: *mut TypeExpression) = ParseResultHolder::<*mut TypeExpression>::construct);
-rt::forward!(ParseResultHolder<TypeswitchCase> as ConstructBool<TypeswitchCase>: construct(this: *mut Self, value: TypeswitchCase) = ParseResultHolder::<TypeswitchCase>::construct);
-rt::forward!(ParseResultHolder<JsonValue> as Construct<JsonValue>: construct(this: *mut Self, value: *mut JsonValue) = ParseResultHolder::<JsonValue>::construct);
+rt::forward!(ParseResultHolder_2<bool> as ConstructBool<bool>: construct(this: *mut Self, value: bool) = Self::construct);
+rt::forward!(ParseResultHolder<f64> as ConstructBool<f64>: construct(this: *mut Self, value: f64) = Self::construct);
+rt::forward!(ParseResultHolder_2<i32> as ConstructBool<i32>: construct(this: *mut Self, value: i32) = Self::construct);
+rt::forward!(ParseResultHolder_2<optional<i32>> as ConstructBool<optional<i32>>: construct(this: *mut Self, value: optional<i32>) = Self::construct);
+rt::forward!(ParseResultHolder<OptionalStringBasicString> as ConstructOptional<string>: construct(this: *mut Self, value: *mut OptionalStringBasicString) = Self::construct);
+rt::forward!(ParseResultHolder<OptionalTypeExpression> as ConstructOptional<vector<*mut TypeExpression, allocator<*mut TypeExpression>>>: construct(this: *mut Self, value: *mut OptionalTypeExpression) = Self::construct);
+rt::forward!(ParseResultHolder<OptionalAnnotationParameter> as ConstructOptional<AnnotationParameter>: construct(this: *mut Self, value: *mut OptionalAnnotationParameter) = Self::construct);
+rt::forward!(ParseResultHolder<optional<*mut ClassBody>> as ConstructBool<optional<*mut ClassBody>>: construct(this: *mut Self, value: optional<*mut ClassBody>) = Self::construct);
+rt::forward!(ParseResultHolder<optional<*mut Expression>> as ConstructBool<optional<*mut Expression>>: construct(this: *mut Self, value: optional<*mut Expression>) = Self::construct);
+rt::forward!(ParseResultHolder<optional<*mut Identifier>> as ConstructBool<optional<*mut Identifier>>: construct(this: *mut Self, value: optional<*mut Identifier>) = Self::construct);
+rt::forward!(ParseResultHolder<OptionalImplicitParameters> as ConstructOptional<ImplicitParameters>: construct(this: *mut Self, value: *mut OptionalImplicitParameters) = Self::construct);
+rt::forward!(ParseResultHolder<optional<*mut Statement>> as ConstructBool<optional<*mut Statement>>: construct(this: *mut Self, value: optional<*mut Statement>) = Self::construct);
+rt::forward!(ParseResultHolder<optional<*mut TypeExpression>> as ConstructBool<optional<*mut TypeExpression>>: construct(this: *mut Self, value: optional<*mut TypeExpression>) = Self::construct);
+rt::forward!(ParseResultHolder<string> as Construct<string>: construct(this: *mut Self, value: *mut string) = Self::construct);
+rt::forward!(ParseResultHolder<VectorStringPairJsonValue_2> as Construct<VectorStringPairJsonValue_2>: construct(this: *mut Self, value: *mut VectorStringPairJsonValue_2) = Self::construct);
+rt::forward!(ParseResultHolder<vector<string, allocator<string>>> as Construct<vector<string, allocator<string>>>: construct(this: *mut Self, value: *mut vector<string, allocator<string>>) = Self::construct);
+rt::forward!(ParseResultHolder<VectorDeclaration> as Construct<VectorDeclaration>: construct(this: *mut Self, value: *mut VectorDeclaration) = Self::construct);
+rt::forward!(ParseResultHolder<vector<Annotation, allocator<Annotation>>> as Construct<vector<Annotation, allocator<Annotation>>>: construct(this: *mut Self, value: *mut vector<Annotation, allocator<Annotation>>) = Self::construct);
+rt::forward!(ParseResultHolder<vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>> as Construct<vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>>: construct(this: *mut Self, value: *mut vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>) = Self::construct);
+rt::forward!(ParseResultHolder<vector<ClassFieldExpression, allocator<ClassFieldExpression>>> as Construct<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>: construct(this: *mut Self, value: *mut vector<ClassFieldExpression, allocator<ClassFieldExpression>>) = Self::construct);
+rt::forward!(ParseResultHolder<vector<*mut Declaration, allocator<*mut Declaration>>> as Construct<vector<*mut Declaration, allocator<*mut Declaration>>>: construct(this: *mut Self, value: *mut vector<*mut Declaration, allocator<*mut Declaration>>) = Self::construct);
+rt::forward!(ParseResultHolder<vector<EnumEntry, allocator<EnumEntry>>> as Construct<vector<EnumEntry, allocator<EnumEntry>>>: construct(this: *mut Self, value: *mut vector<EnumEntry, allocator<EnumEntry>>) = Self::construct);
+rt::forward!(ParseResultHolder<vector<*mut Expression, allocator<*mut Expression>>> as Construct<vector<*mut Expression, allocator<*mut Expression>>>: construct(this: *mut Self, value: *mut vector<*mut Expression, allocator<*mut Expression>>) = Self::construct);
+rt::forward!(ParseResultHolder<GenericParameters> as Construct<GenericParameters>: construct(this: *mut Self, value: *mut GenericParameters) = Self::construct);
+rt::forward!(ParseResultHolder<LabelAndTypesVector> as Construct<LabelAndTypesVector>: construct(this: *mut Self, value: *mut LabelAndTypesVector) = Self::construct);
+rt::forward!(ParseResultHolder<vector<NameAndExpression, allocator<NameAndExpression>>> as Construct<vector<NameAndExpression, allocator<NameAndExpression>>>: construct(this: *mut Self, value: *mut vector<NameAndExpression, allocator<NameAndExpression>>) = Self::construct);
+rt::forward!(ParseResultHolder<vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>> as Construct<vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>>: construct(this: *mut Self, value: *mut vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>) = Self::construct);
+rt::forward!(ParseResultHolder<vector<*mut Statement, allocator<*mut Statement>>> as Construct<vector<*mut Statement, allocator<*mut Statement>>>: construct(this: *mut Self, value: *mut vector<*mut Statement, allocator<*mut Statement>>) = Self::construct);
+rt::forward!(ParseResultHolder<vector<StructFieldExpression, allocator<StructFieldExpression>>> as Construct<vector<StructFieldExpression, allocator<StructFieldExpression>>>: construct(this: *mut Self, value: *mut vector<StructFieldExpression, allocator<StructFieldExpression>>) = Self::construct);
+rt::forward!(ParseResultHolder<vector<*mut TryHandler, allocator<*mut TryHandler>>> as Construct<vector<*mut TryHandler, allocator<*mut TryHandler>>>: construct(this: *mut Self, value: *mut vector<*mut TryHandler, allocator<*mut TryHandler>>) = Self::construct);
+rt::forward!(ParseResultHolder<vector<*mut TypeExpression, allocator<*mut TypeExpression>>> as Construct<vector<*mut TypeExpression, allocator<*mut TypeExpression>>>: construct(this: *mut Self, value: *mut vector<*mut TypeExpression, allocator<*mut TypeExpression>>) = Self::construct);
+rt::forward!(ParseResultHolder<vector<TypeswitchCase, allocator<TypeswitchCase>>> as Construct<vector<TypeswitchCase, allocator<TypeswitchCase>>>: construct(this: *mut Self, value: *mut vector<TypeswitchCase, allocator<TypeswitchCase>>) = Self::construct);
+rt::forward!(ParseResultHolder<JsonArray> as Construct<JsonArray>: construct(this: *mut Self, value: *mut JsonArray) = Self::construct);
+rt::forward!(ParseResultHolder<IntegerLiteral> as ConstructBool<IntegerLiteral>: construct(this: *mut Self, value: IntegerLiteral) = Self::construct);
+rt::forward!(ParseResultHolder<Annotation> as ConstructAnnotation<Annotation>: construct(this: *mut Self, value: *mut Annotation) = Self::construct);
+rt::forward!(ParseResultHolder<AnnotationParameter> as Construct<AnnotationParameter>: construct(this: *mut Self, value: *mut AnnotationParameter) = Self::construct);
+rt::forward!(ParseResultHolder<BitFieldDeclaration> as ConstructBool<BitFieldDeclaration>: construct(this: *mut Self, value: BitFieldDeclaration) = Self::construct);
+rt::forward!(ParseResultHolder<ClassFieldExpression> as Construct<ClassFieldExpression>: construct(this: *mut Self, value: *mut ClassFieldExpression) = Self::construct);
+rt::forward!(ParseResultHolder<*mut Declaration> as ConstructBool<*mut Declaration>: construct(this: *mut Self, value: *mut Declaration) = Self::construct);
+rt::forward!(ParseResultHolder<EnumEntry> as ConstructAnnotation<EnumEntry>: construct(this: *mut Self, value: *mut EnumEntry) = Self::construct);
+rt::forward!(ParseResultHolder<*mut Expression> as ConstructBool<*mut Expression>: construct(this: *mut Self, value: *mut Expression) = Self::construct);
+rt::forward!(ParseResultHolder<ExpressionWithSource> as Construct<ExpressionWithSource>: construct(this: *mut Self, value: *mut ExpressionWithSource) = Self::construct);
+rt::forward!(ParseResultHolder<GenericParameter> as ConstructBool<GenericParameter>: construct(this: *mut Self, value: GenericParameter) = Self::construct);
+rt::forward!(ParseResultHolder<*mut Identifier> as ConstructBool<*mut Identifier>: construct(this: *mut Self, value: *mut Identifier) = Self::construct);
+rt::forward!(ParseResultHolder<ImplicitParameters> as Construct<ImplicitParameters>: construct(this: *mut Self, value: *mut ImplicitParameters) = Self::construct);
+rt::forward!(ParseResultHolder_2<IncrementDecrementOperator> as ConstructBool<IncrementDecrementOperator>: construct(this: *mut Self, value: IncrementDecrementOperator) = Self::construct);
+rt::forward!(ParseResultHolder<LabelAndTypes> as Construct<LabelAndTypes>: construct(this: *mut Self, value: *mut LabelAndTypes) = Self::construct);
+rt::forward!(ParseResultHolder<NameAndExpression> as ConstructBool<NameAndExpression>: construct(this: *mut Self, value: NameAndExpression) = Self::construct);
+rt::forward!(ParseResultHolder<NameAndTypeExpression> as ConstructBool<NameAndTypeExpression>: construct(this: *mut Self, value: NameAndTypeExpression) = Self::construct);
+rt::forward!(ParseResultHolder<ParameterList> as Construct<ParameterList>: construct(this: *mut Self, value: *mut ParameterList) = Self::construct);
+rt::forward!(ParseResultHolder<*mut Statement> as ConstructBool<*mut Statement>: construct(this: *mut Self, value: *mut Statement) = Self::construct);
+rt::forward!(ParseResultHolder<StructFieldExpression> as ConstructBool<StructFieldExpression>: construct(this: *mut Self, value: StructFieldExpression) = Self::construct);
+rt::forward!(ParseResultHolder<*mut TryHandler> as ConstructBool<*mut TryHandler>: construct(this: *mut Self, value: *mut TryHandler) = Self::construct);
+rt::forward!(ParseResultHolder<*mut TypeExpression> as ConstructBool<*mut TypeExpression>: construct(this: *mut Self, value: *mut TypeExpression) = Self::construct);
+rt::forward!(ParseResultHolder<TypeswitchCase> as ConstructBool<TypeswitchCase>: construct(this: *mut Self, value: TypeswitchCase) = Self::construct);
+rt::forward!(ParseResultHolder<JsonValue> as Construct<JsonValue>: construct(this: *mut Self, value: *mut JsonValue) = Self::construct);
 
 impl ParseResultHolderBase {
     pub unsafe fn cast_2<T: Copy>(this: *mut Self) -> *mut T
@@ -2372,24 +2374,14 @@ pub struct ParseResult {
 
 impl ParseResult {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self {
-            value: unique_ptr::<ParseResultHolderBase, default_delete<ParseResultHolderBase>>::new_move(
-                &raw mut (*other).value,
-            ),
-        }
-    }
+    pub unsafe fn new_move(other: *mut Self) -> Self { Self { value: unique_ptr::new_move(&raw mut (*other).value) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<ParseResultHolderBase, default_delete<ParseResultHolderBase>>::destroy::<(), (), ()>(
-            &raw mut (*this).value,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).value); }
 }
 
 rt::forward!(ParseResult as NewWithZone<*mut ParseResult, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(ParseResult as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ParseResult as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl ParseResult {
     #[inline]
@@ -2398,13 +2390,12 @@ impl ParseResult {
         U: ConstructBool<T>,
     {
         Self {
-            value: unique_ptr::<ParseResultHolderBase, default_delete<ParseResultHolderBase>>::with_p({
+            value: unique_ptr::with_ptr({
                 let p = rt::operator_new(size_of::<U>()) as *mut U;
 
                 <U as ConstructBool<T>>::construct(p, x);
                 p
-            }
-                as *mut ParseResultHolderBase),
+            } as *mut ParseResultHolderBase),
         }
     }
 
@@ -2420,7 +2411,7 @@ impl ParseResult {
         Self {
             value: {
                 rt::temp!(t, optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>);
-                unique_ptr::<ParseResultHolderBase, default_delete<ParseResultHolderBase>>::with_p({
+                unique_ptr::<ParseResultHolderBase, default_delete<ParseResultHolderBase>>::with_ptr({
                     let p = rt::operator_new(size_of::<
                         ParseResultHolder<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>>,
                     >())
@@ -2446,7 +2437,7 @@ impl ParseResult {
         Self {
             value: {
                 rt::temp!(t, T);
-                unique_ptr::<ParseResultHolderBase, default_delete<ParseResultHolderBase>>::with_p({
+                unique_ptr::<ParseResultHolderBase, default_delete<ParseResultHolderBase>>::with_ptr({
                     let p = rt::operator_new(size_of::<ParseResultHolder<T>>()) as *mut ParseResultHolder<T>;
 
                     <ParseResultHolder<T> as Construct<T>>::construct(p, {
@@ -2463,20 +2454,17 @@ impl ParseResult {
     #[inline]
     pub unsafe fn new_3<T: Copy>(x: *mut T) -> Self
     where
-        T: rt::Destroy + ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>,
+        T: rt::Destroy + Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>,
         ParseResultHolder<T>: ConstructAnnotation<T>,
     {
         Self {
             value: {
                 rt::temp!(t, T);
-                unique_ptr::<ParseResultHolderBase, default_delete<ParseResultHolderBase>>::with_p({
+                unique_ptr::<ParseResultHolderBase, default_delete<ParseResultHolderBase>>::with_ptr({
                     let p = rt::operator_new(size_of::<ParseResultHolder<T>>()) as *mut ParseResultHolder<T>;
 
                     <ParseResultHolder<T> as ConstructAnnotation<T>>::construct(p, {
-                        <T as ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(
-                            t.p(),
-                            x,
-                        );
+                        <T as Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(t.p(), x);
                         t.live()
                     });
                     p
@@ -2515,12 +2503,12 @@ impl ParseResult {
         Self {
             value: {
                 rt::temp!(t, pair<string, JsonValue>);
-                unique_ptr::<ParseResultHolderBase, default_delete<ParseResultHolderBase>>::with_p({
+                unique_ptr::<ParseResultHolderBase, default_delete<ParseResultHolderBase>>::with_ptr({
                     let p = rt::operator_new(size_of::<ParseResultHolder<pair<string, JsonValue>>>())
                         as *mut ParseResultHolder<pair<string, JsonValue>>;
 
                     ParseResultHolder::<pair<string, JsonValue>>::construct(p, {
-                        *t.p() = pair::<string, JsonValue>::new_move_pair_move_2(x);
+                        *t.p() = pair::new_move_pair_move_2(x);
                         t.live()
                     });
                     p
@@ -2583,23 +2571,18 @@ pub struct ParseResultIterator {
 
 impl ParseResultIterator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<ParseResult, allocator<ParseResult>>::destroy_4(&raw mut (*this).results);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy_4(&raw mut (*this).results); }
 
     #[inline]
     pub unsafe fn new(results: *mut vector<ParseResult, allocator<ParseResult>>, matched_input: MatchedInput) -> Self {
-        Self { results: vector::<ParseResult, allocator<ParseResult>>::new_move(results), i: 0, matched_input }
+        Self { results: vector::new_move(results), i: 0, matched_input }
     }
 
     #[inline]
     pub unsafe fn next(this: *mut Self) -> ParseResult {
-        let _cmp: bool = cmp_lt_impl_usize(
-            (*this).i,
-            vector::<ParseResult, allocator<ParseResult>>::size(&raw const (*this).results),
-        );
+        let _cmp: bool = cmp_lt_impl_usize((*this).i, vector::size(&raw const (*this).results));
         rt::check!(_cmp, v8_fatal, c"i_ < results_.size()");
-        ParseResult::new_move(vector::<ParseResult, allocator<ParseResult>>::index_mut(&raw mut (*this).results, {
+        ParseResult::new_move(vector::index_mut(&raw mut (*this).results, {
             let v = (*this).i;
             (*this).i = v.wrapping_add(1);
             v
@@ -2654,10 +2637,10 @@ impl ParseResultIterator {
     #[inline]
     pub unsafe fn next_as_4<T: Copy>(ret: *mut T, this: *mut Self)
     where
-        T: ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>,
+        T: Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>,
         ParseResultHolder<T>: Id,
     {
-        <T as ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(
+        <T as Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(
             ret,
             ParseResult::cast_move::<T>(&mut rt::scoped(Self::next(this)).0),
         );
@@ -2673,9 +2656,7 @@ impl ParseResultIterator {
     }
 
     #[inline]
-    pub unsafe fn has_next(this: *const Self) -> bool {
-        (*this).i < vector::<ParseResult, allocator<ParseResult>>::size(&raw const (*this).results)
-    }
+    pub unsafe fn has_next(this: *const Self) -> bool { (*this).i < vector::size(&raw const (*this).results) }
 
     #[inline]
     pub unsafe fn matched_input(this: *const Self) -> *const MatchedInput { &raw const (*this).matched_input }
@@ -2695,17 +2676,12 @@ pub struct LexerResult {
 
 impl LexerResult {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            token_symbols: vector::<*mut Symbol, allocator<*mut Symbol>>::new(),
-            token_contents: vector::<MatchedInput, allocator<MatchedInput>>::new(),
-        }
-    }
+    pub unsafe fn new() -> Self { Self { token_symbols: vector::new(), token_contents: vector::new() } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<MatchedInput, allocator<MatchedInput>>::destroy_3(&raw mut (*this).token_contents);
-        vector::<*mut Symbol, allocator<*mut Symbol>>::destroy_3(&raw mut (*this).token_symbols);
+        vector::destroy_3(&raw mut (*this).token_contents);
+        vector::destroy_3(&raw mut (*this).token_symbols);
     }
 }
 
@@ -2720,7 +2696,7 @@ pub unsafe fn default_action(ret: *mut OptionalParseResult, child_results: *mut 
         *ret = OptionalParseResult::from_nullopt_t(NULLOPT);
         return;
     }
-    *ret = { OptionalParseResult::from_v(&mut rt::scoped(ParseResultIterator::next(child_results)).0) };
+    *ret = { OptionalParseResult::from_value(&mut rt::scoped(ParseResultIterator::next(child_results)).0) };
 }
 
 #[inline]
@@ -2777,7 +2753,7 @@ impl AsSingletonVectorClosure {
         ret: *mut OptionalParseResult,
         child_results: *mut ParseResultIterator,
     ) {
-        Self::call_make_intrinsic_declaration(ret, std::ptr::null::<Self>(), child_results);
+        Self::call_make_intrinsic_declaration(ret, ptr::null(), child_results);
     }
 
     #[inline]
@@ -2785,7 +2761,7 @@ impl AsSingletonVectorClosure {
         ret: *mut OptionalParseResult,
         child_results: *mut ParseResultIterator,
     ) {
-        Self::call_make_extern_const_declaration(ret, std::ptr::null::<Self>(), child_results);
+        Self::call_make_extern_const_declaration(ret, ptr::null(), child_results);
     }
 
     #[inline]
@@ -2793,7 +2769,7 @@ impl AsSingletonVectorClosure {
         ret: *mut OptionalParseResult,
         child_results: *mut ParseResultIterator,
     ) {
-        Self::call_make_struct_declaration(ret, std::ptr::null::<Self>(), child_results);
+        Self::call_make_struct_declaration(ret, ptr::null(), child_results);
     }
 
     #[inline]
@@ -2801,7 +2777,7 @@ impl AsSingletonVectorClosure {
         ret: *mut OptionalParseResult,
         child_results: *mut ParseResultIterator,
     ) {
-        Self::call_make_cpp_include_declaration(ret, std::ptr::null::<Self>(), child_results);
+        Self::call_make_cpp_include_declaration(ret, ptr::null(), child_results);
     }
 
     #[inline]
@@ -2809,7 +2785,7 @@ impl AsSingletonVectorClosure {
         ret: *mut OptionalParseResult,
         child_results: *mut ParseResultIterator,
     ) {
-        Self::call_make_bit_field_struct_declaration(ret, std::ptr::null::<Self>(), child_results);
+        Self::call_make_bit_field_struct_declaration(ret, ptr::null(), child_results);
     }
 
     #[inline]
@@ -2817,7 +2793,7 @@ impl AsSingletonVectorClosure {
         ret: *mut OptionalParseResult,
         child_results: *mut ParseResultIterator,
     ) {
-        Self::call_make_external_runtime(ret, std::ptr::null::<Self>(), child_results);
+        Self::call_make_external_runtime(ret, ptr::null(), child_results);
     }
 
     #[inline]
@@ -2825,7 +2801,7 @@ impl AsSingletonVectorClosure {
         ret: *mut OptionalParseResult,
         child_results: *mut ParseResultIterator,
     ) {
-        Self::call_make_namespace_declaration(ret, std::ptr::null::<Self>(), child_results);
+        Self::call_make_namespace_declaration(ret, ptr::null(), child_results);
     }
 
     #[inline]
@@ -2891,8 +2867,8 @@ impl AsSingletonVectorClosure {
             return;
         }
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Declaration, allocator<*mut Declaration>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(
                         vector::<*mut Declaration, allocator<*mut Declaration>>::from_initializer_list_ptr(
                             initializer_list::of(&[*ParseResult::cast::<*mut Declaration>(
@@ -2921,8 +2897,8 @@ impl AsSingletonVectorClosure {
             return;
         }
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Declaration, allocator<*mut Declaration>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(
                         vector::<*mut Declaration, allocator<*mut Declaration>>::from_initializer_list_ptr(
                             initializer_list::of(&[*ParseResult::cast::<*mut Declaration>(
@@ -2951,8 +2927,8 @@ impl AsSingletonVectorClosure {
             return;
         }
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Declaration, allocator<*mut Declaration>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(
                         vector::<*mut Declaration, allocator<*mut Declaration>>::from_initializer_list_ptr(
                             initializer_list::of(&[*ParseResult::cast::<*mut Declaration>(
@@ -2981,8 +2957,8 @@ impl AsSingletonVectorClosure {
             return;
         }
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Declaration, allocator<*mut Declaration>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(
                         vector::<*mut Declaration, allocator<*mut Declaration>>::from_initializer_list_ptr(
                             initializer_list::of(&[*ParseResult::cast::<*mut Declaration>(
@@ -3011,8 +2987,8 @@ impl AsSingletonVectorClosure {
             return;
         }
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Declaration, allocator<*mut Declaration>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(
                         vector::<*mut Declaration, allocator<*mut Declaration>>::from_initializer_list_ptr(
                             initializer_list::of(&[*ParseResult::cast::<*mut Declaration>(
@@ -3041,8 +3017,8 @@ impl AsSingletonVectorClosure {
             return;
         }
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Declaration, allocator<*mut Declaration>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(
                         vector::<*mut Declaration, allocator<*mut Declaration>>::from_initializer_list_ptr(
                             initializer_list::of(&[*ParseResult::cast::<*mut Declaration>(
@@ -3071,8 +3047,8 @@ impl AsSingletonVectorClosure {
             return;
         }
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Declaration, allocator<*mut Declaration>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(
                         vector::<*mut Declaration, allocator<*mut Declaration>>::from_initializer_list_ptr(
                             initializer_list::of(&[*ParseResult::cast::<*mut Declaration>(
@@ -3103,21 +3079,17 @@ impl Rule {
     pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
             left_hand_side: (*other).left_hand_side,
-            right_hand_side: vector::<*mut Symbol, allocator<*mut Symbol>>::new_copy_2(
-                &raw const (*other).right_hand_side,
-            ),
+            right_hand_side: vector::new_copy_2(&raw const (*other).right_hand_side),
             action: (*other).action,
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut Symbol, allocator<*mut Symbol>>::destroy_3(&raw mut (*this).right_hand_side);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy_3(&raw mut (*this).right_hand_side); }
 }
 
 rt::forward!(Rule as NewWithZone<*const Rule, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(Rule as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Rule as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Rule {
     #[inline]
@@ -3125,14 +3097,11 @@ impl Rule {
         right_hand_side: *mut vector<*mut Symbol, allocator<*mut Symbol>>,
         action: Option<unsafe fn(*mut OptionalParseResult, *mut ParseResultIterator)>,
     ) -> Self {
-        Self {
-            left_hand_side: std::ptr::null_mut::<Symbol>(),
-            right_hand_side: vector::<*mut Symbol, allocator<*mut Symbol>>::new_move(right_hand_side),
-            action,
-        }
+        Self { left_hand_side: ptr::null_mut(), right_hand_side: vector::new_move(right_hand_side), action }
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(left_hand_side);
     pub unsafe fn left(this: *const Self) -> *mut Symbol { (*this).left_hand_side }
 
     #[inline]
@@ -3142,6 +3111,7 @@ impl Rule {
 
     #[inline]
     pub unsafe fn set_left_hand_side(this: *mut Self, left_hand_side: *mut Symbol) {
+        rt::dcheck!((*this).left_hand_side.is_null());
         (*this).left_hand_side = left_hand_side;
     }
 }
@@ -3169,7 +3139,7 @@ impl Symbol {
     pub unsafe fn destroy(this: *mut Self) { VectorRule::destroy_6(&raw mut (*this).rules); }
 }
 
-rt::forward!(Symbol as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Symbol as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Symbol {
     #[inline]
@@ -3195,11 +3165,11 @@ impl Symbol {
 
     #[inline]
     pub unsafe fn add_rule(this: *mut Self, rule: *const Rule) {
-        VectorRule::push_back_move_5(
+        VectorRule::push_back_move_4(
             &raw mut (*this).rules,
-            &mut rt::scoped(make_unique_with_args_4::<*const Rule, Rule>(rule)).0,
+            &mut rt::scoped(make_unique_with_args_4::<Rule, _>(rule)).0,
         );
-        Rule::set_left_hand_side((*VectorRule::back_mut(&raw mut (*this).rules)).arrow(), this);
+        Rule::set_left_hand_side((*VectorRule::back_mut_rule(&raw mut (*this).rules)).arrow(), this);
     }
 }
 
@@ -3209,7 +3179,7 @@ impl rt::Destroy for Symbol {
 }
 
 rt::forward!(Symbol as New: new() -> Self = Self::new);
-rt::forward!(Symbol as ConstructMove<initializer_list<Rule>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, rules: initializer_list<Rule>) = Self::construct);
+rt::forward!(Symbol as Ctor<initializer_list<Rule>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, rules: initializer_list<Rule>) = Self::construct);
 
 /// Items are the core datastructure of Earley's algorithm.
 /// They consist of a (partially) matched rule, a marked position inside of the
@@ -3231,12 +3201,14 @@ pub struct Item {
 impl Item {
     #[inline]
     pub unsafe fn new(rule: *const Rule, mark: usize, start: usize, pos: usize) -> Self {
-        Self { rule, mark, start, pos, prev: std::ptr::null::<Self>(), child: std::ptr::null::<Self>() }
+        // DCHECK_LE(mark, right().size());
+        Self { rule, mark, start, pos, prev: ptr::null(), child: ptr::null() }
     }
 
     /// A complete item has the mark at the right end, which means the input range
     /// matches the complete rule.
     #[inline]
+    // DCHECK_LE(mark, right().size());
     pub unsafe fn is_complete(this: *const Self) -> bool {
         (*this).mark == vector::<*mut Symbol, allocator<*mut Symbol>>::size(Self::right(this))
     }
@@ -3244,6 +3216,8 @@ impl Item {
     /// The symbol right after the mark is expected at {pos} for this item to
     /// advance.
     #[inline]
+    // DCHECK(!is_complete());
+    // DCHECK_LT(mark, right().size());
     pub unsafe fn next_symbol(this: *const Self) -> *mut Symbol {
         *vector::<*mut Symbol, allocator<*mut Symbol>>::index(Self::right(this), (*this).mark)
     }
@@ -3254,6 +3228,10 @@ impl Item {
     /// We create a new item, which moves the mark one forward.
     #[inline]
     pub unsafe fn advance(this: *const Self, new_pos: usize, child: *const Self) -> Self {
+        // DCHECK(child->is_complete());
+        // DCHECK_EQ(pos(), child->start());
+        // DCHECK_EQ(new_pos, child->pos());
+        // DCHECK_EQ(next_symbol(), child->left());
         if !child.is_null() {}
         let mut result: Self = Self::new((*this).rule, (*this).mark.wrapping_add(1), (*this).start, new_pos);
         result.prev = this;
@@ -3263,15 +3241,11 @@ impl Item {
 
     #[inline]
     pub unsafe fn get_matched_input(this: *const Self, tokens: *const LexerResult) -> MatchedInput {
-        let start: *const MatchedInput =
-            vector::<MatchedInput, allocator<MatchedInput>>::index(&raw const (*tokens).token_contents, (*this).start);
+        let start: *const MatchedInput = vector::index(&raw const (*tokens).token_contents, (*this).start);
         let end: *const MatchedInput = if (*this).start == (*this).pos {
-            vector::<MatchedInput, allocator<MatchedInput>>::index(&raw const (*tokens).token_contents, (*this).start)
+            vector::index(&raw const (*tokens).token_contents, (*this).start)
         } else {
-            vector::<MatchedInput, allocator<MatchedInput>>::index(
-                &raw const (*tokens).token_contents,
-                (*this).pos.wrapping_sub(1),
-            )
+            vector::index(&raw const (*tokens).token_contents, (*this).pos.wrapping_sub(1))
         };
         let _cmp: bool = cmp_eq_impl_source_id((*start).pos.source, (*end).pos.source);
         rt::check!(_cmp, v8_fatal, c"start.pos.source == end.pos.source");
@@ -3315,7 +3289,7 @@ impl Item {
 }
 
 rt::forward!(Item as Eq: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
-rt::forward!(*const Item as HashValueWithP: hash_value(i: Self) -> usize = hash_value);
+rt::forward!(*const Item as HashValueWithCreateArrayParameters: hash_value(i: Self) -> usize = hash_value);
 
 impl Symbol {
     #[inline]
@@ -3325,6 +3299,8 @@ impl Symbol {
         item: *const Item,
         tokens: *const LexerResult,
     ) {
+        rt::dcheck!(Item::is_complete(item));
+        rt::dcheck!(Item::left(item) == this);
         rt::ok!(Rule::run_action(ret, Item::rule(item), item, tokens));
     }
 }
@@ -3384,7 +3360,7 @@ impl Lexer {
 
     #[inline]
     pub unsafe fn pattern(this: *mut Self, pattern: Option<unsafe fn(*mut *const i8) -> bool>) -> *mut Symbol {
-        MapSymbolFn::index_copy_3(&raw mut (*this).patterns, &raw const pattern)
+        MapSymbolFn::index_copy_4(&raw mut (*this).patterns, &raw const pattern)
     }
 
     #[inline]
@@ -3395,7 +3371,7 @@ impl Lexer {
 
 impl LexerClosure {
     #[inline]
-    pub unsafe fn __invoke(p1: *mut *const i8) -> bool { Self::call(std::ptr::null::<Self>(), p1) }
+    pub unsafe fn __invoke(p1: *mut *const i8) -> bool { Self::call(ptr::null(), p1) }
 
     #[inline]
     pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut *const i8) -> bool> { Some(Self::__invoke) }
@@ -3474,9 +3450,9 @@ impl Grammar {
     /// This is necessary to define helpers that create new symbols.
     #[inline]
     pub unsafe fn new_symbol(this: *mut Self, rules: initializer_list<Rule>) -> *mut Symbol {
-        rt::scoped!(unique_ptr<Symbol, default_delete<Symbol>>, symbol = make_unique_with_args_3::<initializer_list<Rule>, Symbol>(rules));
+        rt::scoped!(unique_ptr<Symbol, default_delete<Symbol>>, symbol = make_unique_with_args_3::<Symbol, _>(rules));
         let result: *mut Symbol = symbol.get();
-        VectorSymbol::push_back_move_5(&raw mut (*this).generated_symbols, &raw mut symbol);
+        VectorSymbol::push_back_move_4(&raw mut (*this).generated_symbols, &raw mut symbol);
         result
     }
 
@@ -3487,7 +3463,7 @@ impl Grammar {
         *ret = {
             rt::temp!(t, string);
             rt::temp!(t_2, ParseResult);
-            OptionalParseResult::from_v({
+            OptionalParseResult::from_value({
                 *t_2.p() = ParseResult::new::<string>({
                     MatchedInput::to_string(t.p(), ParseResultIterator::matched_input(child_results));
                     t.live()
@@ -3504,11 +3480,7 @@ impl Grammar {
         Self::new_symbol(
             this,
             initializer_list::<Rule>::of(
-                &rt::scoped([Rule::new(
-                    &mut rt::scoped(vector::<*mut Symbol, allocator<*mut Symbol>>::new_move(symbols)).0,
-                    Some(default_action),
-                )])
-                .0,
+                &rt::scoped([Rule::new(&mut rt::scoped(vector::new_move(symbols)).0, Some(default_action))]).0,
             ),
         )
     }
@@ -3519,7 +3491,9 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(&mut rt::scoped(ParseResult::new_2::<bool, ParseResultHolder_2<bool>>(false)).0)
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new_2::<_, ParseResultHolder_2<bool>>(false)).0,
+            )
         };
     }
 
@@ -3529,7 +3503,7 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(&mut rt::scoped(ParseResult::new_2::<bool, ParseResultHolder_2<bool>>(true)).0)
+            OptionalParseResult::from_value(&mut rt::scoped(ParseResult::new_2::<_, ParseResultHolder_2<bool>>(true)).0)
         };
     }
 
@@ -3539,11 +3513,10 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new_2::<
-                    IncrementDecrementOperator,
-                    ParseResultHolder_2<IncrementDecrementOperator>,
-                >(IncrementDecrementOperator::Decrement))
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new_2::<_, ParseResultHolder_2<IncrementDecrementOperator>>(
+                    IncrementDecrementOperator::Decrement,
+                ))
                 .0,
             )
         };
@@ -3555,11 +3528,10 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new_2::<
-                    IncrementDecrementOperator,
-                    ParseResultHolder_2<IncrementDecrementOperator>,
-                >(IncrementDecrementOperator::Increment))
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new_2::<_, ParseResultHolder_2<IncrementDecrementOperator>>(
+                    IncrementDecrementOperator::Increment,
+                ))
                 .0,
             )
         };
@@ -3568,7 +3540,7 @@ impl Grammar {
     #[inline]
     pub unsafe fn yield_default_value_i32(ret: *mut OptionalParseResult, child_results: *mut ParseResultIterator) {
         *ret = {
-            OptionalParseResult::from_v(
+            OptionalParseResult::from_value(
                 &mut rt::scoped(ParseResult::new_2::<optional<i32>, ParseResultHolder_2<optional<i32>>>(
                     optional::<i32>::new_2(),
                 ))
@@ -3583,11 +3555,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::from_optional::<string>(
-                    &mut rt::scoped(OptionalStringBasicString::new()).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::from_optional(&mut rt::scoped(OptionalStringBasicString::new()).0)).0,
             )
         };
     }
@@ -3598,11 +3567,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::from_optional::<
-                    vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
-                >(&mut rt::scoped(OptionalTypeExpression::new()).0))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::from_optional(&mut rt::scoped(OptionalTypeExpression::new()).0)).0,
             )
         };
     }
@@ -3613,11 +3579,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::from_optional::<AnnotationParameter>(
-                    &mut rt::scoped(OptionalAnnotationParameter::new()).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::from_optional(&mut rt::scoped(OptionalAnnotationParameter::new()).0)).0,
             )
         };
     }
@@ -3628,7 +3591,7 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
+            OptionalParseResult::from_value(
                 &mut rt::scoped(ParseResult::new_2::<
                     optional<*mut ClassBody>,
                     ParseResultHolder<optional<*mut ClassBody>>,
@@ -3644,7 +3607,7 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
+            OptionalParseResult::from_value(
                 &mut rt::scoped(ParseResult::new_2::<
                     optional<*mut Expression>,
                     ParseResultHolder<optional<*mut Expression>>,
@@ -3660,7 +3623,7 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
+            OptionalParseResult::from_value(
                 &mut rt::scoped(ParseResult::new_2::<
                     optional<*mut Identifier>,
                     ParseResultHolder<optional<*mut Identifier>>,
@@ -3676,11 +3639,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::from_optional::<ImplicitParameters>(
-                    &mut rt::scoped(OptionalImplicitParameters::new()).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::from_optional(&mut rt::scoped(OptionalImplicitParameters::new()).0)).0,
             )
         };
     }
@@ -3691,7 +3651,7 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
+            OptionalParseResult::from_value(
                 &mut rt::scoped(ParseResult::new_2::<
                     optional<*mut Statement>,
                     ParseResultHolder<optional<*mut Statement>>,
@@ -3707,7 +3667,7 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
+            OptionalParseResult::from_value(
                 &mut rt::scoped(ParseResult::new_2::<
                     optional<*mut TypeExpression>,
                     ParseResultHolder<optional<*mut TypeExpression>>,
@@ -3723,11 +3683,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<VectorStringPairJsonValue_2>(
-                    &mut rt::scoped(VectorStringPairJsonValue_2::new()).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(VectorStringPairJsonValue_2::new()).0)).0,
             )
         };
     }
@@ -3738,11 +3695,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<string, allocator<string>>>(
-                    &mut rt::scoped(vector::<string, allocator<string>>::new()).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::<string, allocator<string>>::new()).0)).0,
             )
         };
     }
@@ -3753,8 +3707,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<VectorDeclaration>(&mut rt::scoped(VectorDeclaration::new()).0)).0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(VectorDeclaration::new()).0)).0,
             )
         };
     }
@@ -3765,8 +3719,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<Annotation, allocator<Annotation>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(vector::<Annotation, allocator<Annotation>>::new()).0,
                 ))
                 .0,
@@ -3780,8 +3734,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::new()).0,
                 ))
                 .0,
@@ -3795,8 +3749,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::new()).0,
                 ))
                 .0,
@@ -3810,8 +3764,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Declaration, allocator<*mut Declaration>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(vector::<*mut Declaration, allocator<*mut Declaration>>::new()).0,
                 ))
                 .0,
@@ -3825,8 +3779,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Expression, allocator<*mut Expression>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new()).0,
                 ))
                 .0,
@@ -3840,8 +3794,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<GenericParameters>(&mut rt::scoped(GenericParameters::new()).0)).0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(GenericParameters::new()).0)).0,
             )
         };
     }
@@ -3852,9 +3806,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<LabelAndTypesVector>(&mut rt::scoped(LabelAndTypesVector::new()).0))
-                    .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(LabelAndTypesVector::new()).0)).0,
             )
         };
     }
@@ -3865,8 +3818,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<NameAndExpression, allocator<NameAndExpression>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(vector::<NameAndExpression, allocator<NameAndExpression>>::new()).0,
                 ))
                 .0,
@@ -3880,8 +3833,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(vector::<NameAndTypeExpression, allocator<NameAndTypeExpression>>::new()).0,
                 ))
                 .0,
@@ -3895,8 +3848,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Statement, allocator<*mut Statement>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new()).0,
                 ))
                 .0,
@@ -3910,8 +3863,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<StructFieldExpression, allocator<StructFieldExpression>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(vector::<StructFieldExpression, allocator<StructFieldExpression>>::new()).0,
                 ))
                 .0,
@@ -3925,8 +3878,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut TryHandler, allocator<*mut TryHandler>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(vector::<*mut TryHandler, allocator<*mut TryHandler>>::new()).0,
                 ))
                 .0,
@@ -3940,8 +3893,8 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut TypeExpression, allocator<*mut TypeExpression>>>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new()).0,
                 ))
                 .0,
@@ -3955,9 +3908,7 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<JsonArray>(&mut rt::scoped(JsonArray::new()).0)).0,
-            )
+            OptionalParseResult::from_value(&mut rt::scoped(ParseResult::new(&mut rt::scoped(JsonArray::new()).0)).0)
         };
     }
 
@@ -3967,16 +3918,16 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<ParameterList>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(ParameterList {
                         names: NameVector::new(),
-                        types: vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new(),
+                        types: vector::new(),
                         implicit_kind: ImplicitKind::NoImplicit,
                         implicit_kind_pos: SourcePosition::invalid(),
                         implicit_count: 0,
                         has_varargs: false,
-                        arguments_variable: string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)),
+                        arguments_variable: string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)),
                     })
                     .0,
                 ))
@@ -3987,10 +3938,10 @@ impl Grammar {
 
     #[inline]
     pub unsafe fn cast_parse_result_i32(ret: *mut OptionalParseResult, child_results: *mut ParseResultIterator) {
-        let result: optional<i32> = optional::<i32>::from_v(ParseResultIterator::next_as_3::<i32>(child_results));
+        let result: optional<i32> = optional::<i32>::from_value(ParseResultIterator::next_as_3::<i32>(child_results));
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new_2::<optional<i32>, ParseResultHolder_2<optional<i32>>>(result)).0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new_2::<_, ParseResultHolder_2<optional<i32>>>(result)).0,
             )
         };
     }
@@ -4004,7 +3955,7 @@ impl Grammar {
             OptionalStringBasicString,
             result = {
                 rt::temp!(t, string);
-                OptionalStringBasicString::from_v({
+                OptionalStringBasicString::from_value({
                     ParseResultIterator::next_as_2::<string>(t.p(), child_results);
                     t.live()
                 })
@@ -4013,7 +3964,7 @@ impl Grammar {
         *ret = {
             rt::temp!(t, OptionalStringBasicString);
             rt::temp!(t_2, ParseResult);
-            OptionalParseResult::from_v({
+            OptionalParseResult::from_value({
                 *t_2.p() = ParseResult::from_optional::<string>({
                     OptionalStringBasicString::construct_move_optional_move(t.p(), &raw mut result);
                     t.live()
@@ -4029,11 +3980,11 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut result = rt::room!(VectorStringPairJsonValue_2);
-        ParseResultIterator::next_as_2::<VectorStringPairJsonValue_2>(&raw mut result, child_results);
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<VectorStringPairJsonValue_2>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(VectorStringPairJsonValue_2::new_move(&raw mut result)).0,
                 ))
                 .0,
@@ -4047,14 +3998,11 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut result = rt::room!(vector<string, allocator<string>>);
-        ParseResultIterator::next_as_2::<vector<string, allocator<string>>>(&raw mut result, child_results);
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<string, allocator<string>>>(
-                    &mut rt::scoped(vector::<string, allocator<string>>::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4065,14 +4013,11 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut result = rt::room!(VectorDeclaration);
-        ParseResultIterator::next_as_2::<VectorDeclaration>(&raw mut result, child_results);
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<VectorDeclaration>(
-                    &mut rt::scoped(VectorDeclaration::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(VectorDeclaration::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4080,14 +4025,11 @@ impl Grammar {
     #[inline]
     pub unsafe fn cast_parse_result_annotation(ret: *mut OptionalParseResult, child_results: *mut ParseResultIterator) {
         let mut result = rt::room!(vector<Annotation, allocator<Annotation>>);
-        ParseResultIterator::next_as_2::<vector<Annotation, allocator<Annotation>>>(&raw mut result, child_results);
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<Annotation, allocator<Annotation>>>(
-                    &mut rt::scoped(vector::<Annotation, allocator<Annotation>>::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4098,20 +4040,11 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut result = rt::room!(vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>);
-        ParseResultIterator::next_as_2::<vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>>(
-            &raw mut result,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<BitFieldDeclaration, allocator<BitFieldDeclaration>>>(
-                    &mut rt::scoped(vector::<BitFieldDeclaration, allocator<BitFieldDeclaration>>::new_move(
-                        &raw mut result,
-                    ))
-                    .0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4122,20 +4055,11 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut result = rt::room!(vector<ClassFieldExpression, allocator<ClassFieldExpression>>);
-        ParseResultIterator::next_as_2::<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>(
-            &raw mut result,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>(
-                    &mut rt::scoped(vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::new_move(
-                        &raw mut result,
-                    ))
-                    .0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4146,18 +4070,11 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut result = rt::room!(vector<*mut Declaration, allocator<*mut Declaration>>);
-        ParseResultIterator::next_as_2::<vector<*mut Declaration, allocator<*mut Declaration>>>(
-            &raw mut result,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Declaration, allocator<*mut Declaration>>>(
-                    &mut rt::scoped(vector::<*mut Declaration, allocator<*mut Declaration>>::new_move(&raw mut result))
-                        .0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4168,17 +4085,11 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut result = rt::room!(vector<*mut Expression, allocator<*mut Expression>>);
-        ParseResultIterator::next_as_2::<vector<*mut Expression, allocator<*mut Expression>>>(
-            &raw mut result,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Expression, allocator<*mut Expression>>>(
-                    &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4189,14 +4100,11 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut result = rt::room!(GenericParameters);
-        ParseResultIterator::next_as_2::<GenericParameters>(&raw mut result, child_results);
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<GenericParameters>(
-                    &mut rt::scoped(GenericParameters::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(GenericParameters::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4207,14 +4115,11 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut result = rt::room!(LabelAndTypesVector);
-        ParseResultIterator::next_as_2::<LabelAndTypesVector>(&raw mut result, child_results);
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<LabelAndTypesVector>(
-                    &mut rt::scoped(LabelAndTypesVector::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(LabelAndTypesVector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4225,20 +4130,11 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut result = rt::room!(vector<NameAndExpression, allocator<NameAndExpression>>);
-        ParseResultIterator::next_as_2::<vector<NameAndExpression, allocator<NameAndExpression>>>(
-            &raw mut result,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<NameAndExpression, allocator<NameAndExpression>>>(
-                    &mut rt::scoped(vector::<NameAndExpression, allocator<NameAndExpression>>::new_move(
-                        &raw mut result,
-                    ))
-                    .0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4249,20 +4145,11 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut result = rt::room!(vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>);
-        ParseResultIterator::next_as_2::<vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>>(
-            &raw mut result,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>>(
-                    &mut rt::scoped(vector::<NameAndTypeExpression, allocator<NameAndTypeExpression>>::new_move(
-                        &raw mut result,
-                    ))
-                    .0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4273,17 +4160,11 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut result = rt::room!(vector<*mut Statement, allocator<*mut Statement>>);
-        ParseResultIterator::next_as_2::<vector<*mut Statement, allocator<*mut Statement>>>(
-            &raw mut result,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Statement, allocator<*mut Statement>>>(
-                    &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4294,20 +4175,11 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut result = rt::room!(vector<StructFieldExpression, allocator<StructFieldExpression>>);
-        ParseResultIterator::next_as_2::<vector<StructFieldExpression, allocator<StructFieldExpression>>>(
-            &raw mut result,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<StructFieldExpression, allocator<StructFieldExpression>>>(
-                    &mut rt::scoped(vector::<StructFieldExpression, allocator<StructFieldExpression>>::new_move(
-                        &raw mut result,
-                    ))
-                    .0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4318,17 +4190,11 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut result = rt::room!(vector<*mut TryHandler, allocator<*mut TryHandler>>);
-        ParseResultIterator::next_as_2::<vector<*mut TryHandler, allocator<*mut TryHandler>>>(
-            &raw mut result,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut TryHandler, allocator<*mut TryHandler>>>(
-                    &mut rt::scoped(vector::<*mut TryHandler, allocator<*mut TryHandler>>::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4342,7 +4208,7 @@ impl Grammar {
             OptionalTypeExpression,
             result = {
                 rt::temp!(t, vector<*mut TypeExpression, allocator<*mut TypeExpression>>);
-                OptionalTypeExpression::from_v({
+                OptionalTypeExpression::from_value({
                     ParseResultIterator::next_as_2::<vector<*mut TypeExpression, allocator<*mut TypeExpression>>>(
                         t.p(),
                         child_results,
@@ -4354,7 +4220,7 @@ impl Grammar {
         *ret = {
             rt::temp!(t, OptionalTypeExpression);
             rt::temp!(t_2, ParseResult);
-            OptionalParseResult::from_v({
+            OptionalParseResult::from_value({
                 *t_2.p() = ParseResult::from_optional::<vector<*mut TypeExpression, allocator<*mut TypeExpression>>>({
                     OptionalTypeExpression::construct_move_optional_move(t.p(), &raw mut result);
                     t.live()
@@ -4370,20 +4236,11 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut result = rt::room!(vector<*mut TypeExpression, allocator<*mut TypeExpression>>);
-        ParseResultIterator::next_as_2::<vector<*mut TypeExpression, allocator<*mut TypeExpression>>>(
-            &raw mut result,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut TypeExpression, allocator<*mut TypeExpression>>>(
-                    &mut rt::scoped(vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new_move(
-                        &raw mut result,
-                    ))
-                    .0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4391,12 +4248,11 @@ impl Grammar {
     #[inline]
     pub unsafe fn cast_parse_result_json_array(ret: *mut OptionalParseResult, child_results: *mut ParseResultIterator) {
         let mut result = rt::room!(JsonArray);
-        ParseResultIterator::next_as_2::<JsonArray>(&raw mut result, child_results);
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<JsonArray>(&mut rt::scoped(JsonArray::new_move(&raw mut result)).0))
-                    .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(JsonArray::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4410,7 +4266,7 @@ impl Grammar {
             OptionalAnnotationParameter,
             result = {
                 rt::temp!(t, AnnotationParameter);
-                OptionalAnnotationParameter::from_v({
+                OptionalAnnotationParameter::from_value({
                     ParseResultIterator::next_as_2::<AnnotationParameter>(t.p(), child_results);
                     t.live()
                 })
@@ -4419,7 +4275,7 @@ impl Grammar {
         *ret = {
             rt::temp!(t, OptionalAnnotationParameter);
             rt::temp!(t_2, ParseResult);
-            OptionalParseResult::from_v({
+            OptionalParseResult::from_value({
                 *t_2.p() = ParseResult::from_optional::<AnnotationParameter>({
                     OptionalAnnotationParameter::construct_move_optional_move(t.p(), &raw mut result);
                     t.live()
@@ -4435,14 +4291,10 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let result: optional<*mut Expression> =
-            optional::<*mut Expression>::from_v(ParseResultIterator::next_as::<*mut Expression>(child_results));
+            optional::<*mut Expression>::from_value(ParseResultIterator::next_as::<*mut Expression>(child_results));
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new_2::<
-                    optional<*mut Expression>,
-                    ParseResultHolder<optional<*mut Expression>>,
-                >(result))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new_2::<_, ParseResultHolder<optional<*mut Expression>>>(result)).0,
             )
         };
     }
@@ -4450,14 +4302,10 @@ impl Grammar {
     #[inline]
     pub unsafe fn cast_parse_result_identifier(ret: *mut OptionalParseResult, child_results: *mut ParseResultIterator) {
         let result: optional<*mut Identifier> =
-            optional::<*mut Identifier>::from_v(ParseResultIterator::next_as::<*mut Identifier>(child_results));
+            optional::<*mut Identifier>::from_value(ParseResultIterator::next_as::<*mut Identifier>(child_results));
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new_2::<
-                    optional<*mut Identifier>,
-                    ParseResultHolder<optional<*mut Identifier>>,
-                >(result))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new_2::<_, ParseResultHolder<optional<*mut Identifier>>>(result)).0,
             )
         };
     }
@@ -4471,7 +4319,7 @@ impl Grammar {
             OptionalImplicitParameters,
             result = {
                 rt::temp!(t, ImplicitParameters);
-                OptionalImplicitParameters::from_v({
+                OptionalImplicitParameters::from_value({
                     ParseResultIterator::next_as_2::<ImplicitParameters>(t.p(), child_results);
                     t.live()
                 })
@@ -4480,7 +4328,7 @@ impl Grammar {
         *ret = {
             rt::temp!(t, OptionalImplicitParameters);
             rt::temp!(t_2, ParseResult);
-            OptionalParseResult::from_v({
+            OptionalParseResult::from_value({
                 *t_2.p() = ParseResult::from_optional::<ImplicitParameters>({
                     OptionalImplicitParameters::construct_move_optional_move(t.p(), &raw mut result);
                     t.live()
@@ -4496,14 +4344,11 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut result = rt::room!(ParameterList);
-        ParseResultIterator::next_as_2::<ParameterList>(&raw mut result, child_results);
+        ParseResultIterator::next_as_2(&raw mut result, child_results);
         let _result = rt::guard(&raw mut result);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<ParameterList>(
-                    &mut rt::scoped(ParameterList::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(ParameterList::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -4514,14 +4359,10 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let result: optional<*mut Statement> =
-            optional::<*mut Statement>::from_v(ParseResultIterator::next_as::<*mut Statement>(child_results));
+            optional::<*mut Statement>::from_value(ParseResultIterator::next_as::<*mut Statement>(child_results));
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new_2::<
-                    optional<*mut Statement>,
-                    ParseResultHolder<optional<*mut Statement>>,
-                >(result))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new_2::<_, ParseResultHolder<optional<*mut Statement>>>(result)).0,
             )
         };
     }
@@ -4531,15 +4372,12 @@ impl Grammar {
         ret: *mut OptionalParseResult,
         child_results: *mut ParseResultIterator,
     ) {
-        let result: optional<*mut TypeExpression> =
-            optional::<*mut TypeExpression>::from_v(ParseResultIterator::next_as::<*mut TypeExpression>(child_results));
+        let result: optional<*mut TypeExpression> = optional::<*mut TypeExpression>::from_value(
+            ParseResultIterator::next_as::<*mut TypeExpression>(child_results),
+        );
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new_2::<
-                    optional<*mut TypeExpression>,
-                    ParseResultHolder<optional<*mut TypeExpression>>,
-                >(result))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new_2::<_, ParseResultHolder<optional<*mut TypeExpression>>>(result)).0,
             )
         };
     }
@@ -5176,10 +5014,10 @@ impl Grammar {
         ParseResultIterator::next_as_string(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
         rt::scoped!(VectorStringPairJsonValue_2, result = VectorStringPairJsonValue_2::new());
-        VectorStringPairJsonValue_2::push_back_string_json_value(&raw mut result, &raw mut x);
+        VectorStringPairJsonValue_2::push_back_string_pair_json_value(&raw mut result, &raw mut x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<VectorStringPairJsonValue_2>(
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(
                     &mut rt::scoped(VectorStringPairJsonValue_2::new_move(&raw mut result)).0,
                 ))
                 .0,
@@ -5193,16 +5031,13 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut x = rt::room!(string);
-        ParseResultIterator::next_as_2::<string>(&raw mut x, child_results);
+        ParseResultIterator::next_as_2(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
         rt::scoped!(vector<string, allocator<string>>, result = vector::<string, allocator<string>>::new());
-        vector::<string, allocator<string>>::push_back_move_5(&raw mut result, &raw mut x);
+        vector::push_back_move_4(&raw mut result, &raw mut x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<string, allocator<string>>>(
-                    &mut rt::scoped(vector::<string, allocator<string>>::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -5213,19 +5048,13 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut x = rt::room!(vector<*mut Declaration, allocator<*mut Declaration>>);
-        ParseResultIterator::next_as_2::<vector<*mut Declaration, allocator<*mut Declaration>>>(
-            &raw mut x,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
         rt::scoped!(VectorDeclaration, result = VectorDeclaration::new());
-        VectorDeclaration::push_back_move_5(&raw mut result, &raw mut x);
+        VectorDeclaration::push_back_move_4(&raw mut result, &raw mut x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<VectorDeclaration>(
-                    &mut rt::scoped(VectorDeclaration::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(VectorDeclaration::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -5236,16 +5065,13 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut x = rt::room!(Annotation);
-        ParseResultIterator::next_as_4::<Annotation>(&raw mut x, child_results);
+        ParseResultIterator::next_as_4(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
         rt::scoped!(vector<Annotation, allocator<Annotation>>, result = vector::<Annotation, allocator<Annotation>>::new());
-        vector::<Annotation, allocator<Annotation>>::push_back_move_10(&raw mut result, &raw mut x);
+        vector::push_back_move_9(&raw mut result, &raw mut x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<Annotation, allocator<Annotation>>>(
-                    &mut rt::scoped(vector::<Annotation, allocator<Annotation>>::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -5256,19 +5082,13 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut x = rt::room!(ClassFieldExpression);
-        ParseResultIterator::next_as_2::<ClassFieldExpression>(&raw mut x, child_results);
+        ParseResultIterator::next_as_2(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
         rt::scoped!(vector<ClassFieldExpression, allocator<ClassFieldExpression>>, result = vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::new());
-        vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::push_back_move_8(&raw mut result, &raw mut x);
+        vector::push_back_move_7(&raw mut result, &raw mut x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>(
-                    &mut rt::scoped(vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::new_move(
-                        &raw mut result,
-                    ))
-                    .0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -5283,14 +5103,10 @@ impl Grammar {
             vector<*mut Declaration, allocator<*mut Declaration>>,
             result = vector::<*mut Declaration, allocator<*mut Declaration>>::new()
         );
-        vector::<*mut Declaration, allocator<*mut Declaration>>::push_back_move_7(&raw mut result, x);
+        vector::push_back_move_6(&raw mut result, x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Declaration, allocator<*mut Declaration>>>(
-                    &mut rt::scoped(vector::<*mut Declaration, allocator<*mut Declaration>>::new_move(&raw mut result))
-                        .0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -5305,13 +5121,10 @@ impl Grammar {
             vector<*mut Expression, allocator<*mut Expression>>,
             result = vector::<*mut Expression, allocator<*mut Expression>>::new()
         );
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_move_7(&raw mut result, x);
+        vector::push_back_move_6(&raw mut result, x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Expression, allocator<*mut Expression>>>(
-                    &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -5323,13 +5136,10 @@ impl Grammar {
     ) {
         let mut x: GenericParameter = ParseResultIterator::next_as::<GenericParameter>(child_results);
         rt::scoped!(GenericParameters, result = GenericParameters::new());
-        GenericParameters::push_back_move_9(&raw mut result, &raw mut x);
+        GenericParameters::push_back_move_8(&raw mut result, &raw mut x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<GenericParameters>(
-                    &mut rt::scoped(GenericParameters::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(GenericParameters::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -5340,16 +5150,13 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut x = rt::room!(LabelAndTypes);
-        ParseResultIterator::next_as_2::<LabelAndTypes>(&raw mut x, child_results);
+        ParseResultIterator::next_as_2(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
         rt::scoped!(LabelAndTypesVector, result = LabelAndTypesVector::new());
-        LabelAndTypesVector::push_back_move_8(&raw mut result, &raw mut x);
+        LabelAndTypesVector::push_back_move_7(&raw mut result, &raw mut x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<LabelAndTypesVector>(
-                    &mut rt::scoped(LabelAndTypesVector::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(LabelAndTypesVector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -5361,16 +5168,10 @@ impl Grammar {
     ) {
         let x: NameAndExpression = ParseResultIterator::next_as::<NameAndExpression>(child_results);
         rt::scoped!(vector<NameAndExpression, allocator<NameAndExpression>>, result = vector::<NameAndExpression, allocator<NameAndExpression>>::new());
-        vector::<NameAndExpression, allocator<NameAndExpression>>::push_back_move_7(&raw mut result, x);
+        vector::push_back_move_6(&raw mut result, x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<NameAndExpression, allocator<NameAndExpression>>>(
-                    &mut rt::scoped(vector::<NameAndExpression, allocator<NameAndExpression>>::new_move(
-                        &raw mut result,
-                    ))
-                    .0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -5382,16 +5183,10 @@ impl Grammar {
     ) {
         let x: NameAndTypeExpression = ParseResultIterator::next_as::<NameAndTypeExpression>(child_results);
         rt::scoped!(vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>, result = vector::<NameAndTypeExpression, allocator<NameAndTypeExpression>>::new());
-        vector::<NameAndTypeExpression, allocator<NameAndTypeExpression>>::push_back_move_7(&raw mut result, x);
+        vector::push_back_move_6(&raw mut result, x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>>(
-                    &mut rt::scoped(vector::<NameAndTypeExpression, allocator<NameAndTypeExpression>>::new_move(
-                        &raw mut result,
-                    ))
-                    .0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -5406,13 +5201,10 @@ impl Grammar {
             vector<*mut Statement, allocator<*mut Statement>>,
             result = vector::<*mut Statement, allocator<*mut Statement>>::new()
         );
-        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move_7(&raw mut result, x);
+        vector::push_back_move_6(&raw mut result, x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Statement, allocator<*mut Statement>>>(
-                    &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -5427,13 +5219,10 @@ impl Grammar {
             vector<*mut TryHandler, allocator<*mut TryHandler>>,
             result = vector::<*mut TryHandler, allocator<*mut TryHandler>>::new()
         );
-        vector::<*mut TryHandler, allocator<*mut TryHandler>>::push_back_move_7(&raw mut result, x);
+        vector::push_back_move_6(&raw mut result, x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut TryHandler, allocator<*mut TryHandler>>>(
-                    &mut rt::scoped(vector::<*mut TryHandler, allocator<*mut TryHandler>>::new_move(&raw mut result)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -5448,16 +5237,10 @@ impl Grammar {
             vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
             result = vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new()
         );
-        vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::push_back_move_7(&raw mut result, x);
+        vector::push_back_move_6(&raw mut result, x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut TypeExpression, allocator<*mut TypeExpression>>>(
-                    &mut rt::scoped(vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new_move(
-                        &raw mut result,
-                    ))
-                    .0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -5468,14 +5251,13 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut x = rt::room!(JsonValue);
-        ParseResultIterator::next_as_2::<JsonValue>(&raw mut x, child_results);
+        ParseResultIterator::next_as_2(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
         rt::scoped!(JsonArray, result = JsonArray::new());
-        JsonArray::push_back_move_8(&raw mut result, &raw mut x);
+        JsonArray::push_back_move_7(&raw mut result, &raw mut x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<JsonArray>(&mut rt::scoped(JsonArray::new_move(&raw mut result)).0))
-                    .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(JsonArray::new_move(&raw mut result)).0)).0,
             )
         };
     }
@@ -5486,18 +5268,16 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut l = rt::room!(VectorStringPairJsonValue_2);
-        ParseResultIterator::next_as_2::<VectorStringPairJsonValue_2>(&raw mut l, child_results);
+        ParseResultIterator::next_as_2(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let mut x = rt::room!(pair<string, JsonValue>);
         ParseResultIterator::next_as_string(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        VectorStringPairJsonValue_2::push_back_string_json_value(&raw mut l, &raw mut x);
+        VectorStringPairJsonValue_2::push_back_string_pair_json_value(&raw mut l, &raw mut x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<VectorStringPairJsonValue_2>(
-                    &mut rt::scoped(VectorStringPairJsonValue_2::new_move(&raw mut l)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(VectorStringPairJsonValue_2::new_move(&raw mut l)).0))
+                    .0,
             )
         };
     }
@@ -5508,18 +5288,15 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut l = rt::room!(vector<string, allocator<string>>);
-        ParseResultIterator::next_as_2::<vector<string, allocator<string>>>(&raw mut l, child_results);
+        ParseResultIterator::next_as_2(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let mut x = rt::room!(string);
-        ParseResultIterator::next_as_2::<string>(&raw mut x, child_results);
+        ParseResultIterator::next_as_2(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        vector::<string, allocator<string>>::push_back_move_5(&raw mut l, &raw mut x);
+        vector::push_back_move_4(&raw mut l, &raw mut x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<string, allocator<string>>>(
-                    &mut rt::scoped(vector::<string, allocator<string>>::new_move(&raw mut l)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut l)).0)).0,
             )
         };
     }
@@ -5530,21 +5307,15 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut l = rt::room!(VectorDeclaration);
-        ParseResultIterator::next_as_2::<VectorDeclaration>(&raw mut l, child_results);
+        ParseResultIterator::next_as_2(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let mut x = rt::room!(vector<*mut Declaration, allocator<*mut Declaration>>);
-        ParseResultIterator::next_as_2::<vector<*mut Declaration, allocator<*mut Declaration>>>(
-            &raw mut x,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        VectorDeclaration::push_back_move_5(&raw mut l, &raw mut x);
+        VectorDeclaration::push_back_move_4(&raw mut l, &raw mut x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<VectorDeclaration>(
-                    &mut rt::scoped(VectorDeclaration::new_move(&raw mut l)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(VectorDeclaration::new_move(&raw mut l)).0)).0,
             )
         };
     }
@@ -5555,18 +5326,15 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut l = rt::room!(vector<Annotation, allocator<Annotation>>);
-        ParseResultIterator::next_as_2::<vector<Annotation, allocator<Annotation>>>(&raw mut l, child_results);
+        ParseResultIterator::next_as_2(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let mut x = rt::room!(Annotation);
-        ParseResultIterator::next_as_4::<Annotation>(&raw mut x, child_results);
+        ParseResultIterator::next_as_4(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        vector::<Annotation, allocator<Annotation>>::push_back_move_10(&raw mut l, &raw mut x);
+        vector::push_back_move_9(&raw mut l, &raw mut x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<Annotation, allocator<Annotation>>>(
-                    &mut rt::scoped(vector::<Annotation, allocator<Annotation>>::new_move(&raw mut l)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut l)).0)).0,
             )
         };
     }
@@ -5577,24 +5345,15 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut l = rt::room!(vector<ClassFieldExpression, allocator<ClassFieldExpression>>);
-        ParseResultIterator::next_as_2::<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>(
-            &raw mut l,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let mut x = rt::room!(ClassFieldExpression);
-        ParseResultIterator::next_as_2::<ClassFieldExpression>(&raw mut x, child_results);
+        ParseResultIterator::next_as_2(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::push_back_move_8(&raw mut l, &raw mut x);
+        vector::push_back_move_7(&raw mut l, &raw mut x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<ClassFieldExpression, allocator<ClassFieldExpression>>>(
-                    &mut rt::scoped(vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::new_move(
-                        &raw mut l,
-                    ))
-                    .0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut l)).0)).0,
             )
         };
     }
@@ -5605,19 +5364,13 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut l = rt::room!(vector<*mut Declaration, allocator<*mut Declaration>>);
-        ParseResultIterator::next_as_2::<vector<*mut Declaration, allocator<*mut Declaration>>>(
-            &raw mut l,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let x: *mut Declaration = ParseResultIterator::next_as::<*mut Declaration>(child_results);
-        vector::<*mut Declaration, allocator<*mut Declaration>>::push_back_move_7(&raw mut l, x);
+        vector::push_back_move_6(&raw mut l, x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Declaration, allocator<*mut Declaration>>>(
-                    &mut rt::scoped(vector::<*mut Declaration, allocator<*mut Declaration>>::new_move(&raw mut l)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut l)).0)).0,
             )
         };
     }
@@ -5628,19 +5381,13 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut l = rt::room!(vector<*mut Expression, allocator<*mut Expression>>);
-        ParseResultIterator::next_as_2::<vector<*mut Expression, allocator<*mut Expression>>>(
-            &raw mut l,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let x: *mut Expression = ParseResultIterator::next_as::<*mut Expression>(child_results);
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_move_7(&raw mut l, x);
+        vector::push_back_move_6(&raw mut l, x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Expression, allocator<*mut Expression>>>(
-                    &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_move(&raw mut l)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut l)).0)).0,
             )
         };
     }
@@ -5651,16 +5398,13 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut l = rt::room!(GenericParameters);
-        ParseResultIterator::next_as_2::<GenericParameters>(&raw mut l, child_results);
+        ParseResultIterator::next_as_2(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let mut x: GenericParameter = ParseResultIterator::next_as::<GenericParameter>(child_results);
-        GenericParameters::push_back_move_9(&raw mut l, &raw mut x);
+        GenericParameters::push_back_move_8(&raw mut l, &raw mut x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<GenericParameters>(
-                    &mut rt::scoped(GenericParameters::new_move(&raw mut l)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(GenericParameters::new_move(&raw mut l)).0)).0,
             )
         };
     }
@@ -5671,18 +5415,15 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut l = rt::room!(LabelAndTypesVector);
-        ParseResultIterator::next_as_2::<LabelAndTypesVector>(&raw mut l, child_results);
+        ParseResultIterator::next_as_2(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let mut x = rt::room!(LabelAndTypes);
-        ParseResultIterator::next_as_2::<LabelAndTypes>(&raw mut x, child_results);
+        ParseResultIterator::next_as_2(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        LabelAndTypesVector::push_back_move_8(&raw mut l, &raw mut x);
+        LabelAndTypesVector::push_back_move_7(&raw mut l, &raw mut x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<LabelAndTypesVector>(
-                    &mut rt::scoped(LabelAndTypesVector::new_move(&raw mut l)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(LabelAndTypesVector::new_move(&raw mut l)).0)).0,
             )
         };
     }
@@ -5693,19 +5434,13 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut l = rt::room!(vector<NameAndExpression, allocator<NameAndExpression>>);
-        ParseResultIterator::next_as_2::<vector<NameAndExpression, allocator<NameAndExpression>>>(
-            &raw mut l,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let x: NameAndExpression = ParseResultIterator::next_as::<NameAndExpression>(child_results);
-        vector::<NameAndExpression, allocator<NameAndExpression>>::push_back_move_7(&raw mut l, x);
+        vector::push_back_move_6(&raw mut l, x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<NameAndExpression, allocator<NameAndExpression>>>(
-                    &mut rt::scoped(vector::<NameAndExpression, allocator<NameAndExpression>>::new_move(&raw mut l)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut l)).0)).0,
             )
         };
     }
@@ -5716,22 +5451,13 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut l = rt::room!(vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>);
-        ParseResultIterator::next_as_2::<vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>>(
-            &raw mut l,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let x: NameAndTypeExpression = ParseResultIterator::next_as::<NameAndTypeExpression>(child_results);
-        vector::<NameAndTypeExpression, allocator<NameAndTypeExpression>>::push_back_move_7(&raw mut l, x);
+        vector::push_back_move_6(&raw mut l, x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<NameAndTypeExpression, allocator<NameAndTypeExpression>>>(
-                    &mut rt::scoped(vector::<NameAndTypeExpression, allocator<NameAndTypeExpression>>::new_move(
-                        &raw mut l,
-                    ))
-                    .0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut l)).0)).0,
             )
         };
     }
@@ -5742,16 +5468,13 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut l = rt::room!(vector<*mut Statement, allocator<*mut Statement>>);
-        ParseResultIterator::next_as_2::<vector<*mut Statement, allocator<*mut Statement>>>(&raw mut l, child_results);
+        ParseResultIterator::next_as_2(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let x: *mut Statement = ParseResultIterator::next_as::<*mut Statement>(child_results);
-        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move_7(&raw mut l, x);
+        vector::push_back_move_6(&raw mut l, x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut Statement, allocator<*mut Statement>>>(
-                    &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(&raw mut l)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut l)).0)).0,
             )
         };
     }
@@ -5762,19 +5485,13 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut l = rt::room!(vector<*mut TryHandler, allocator<*mut TryHandler>>);
-        ParseResultIterator::next_as_2::<vector<*mut TryHandler, allocator<*mut TryHandler>>>(
-            &raw mut l,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let x: *mut TryHandler = ParseResultIterator::next_as::<*mut TryHandler>(child_results);
-        vector::<*mut TryHandler, allocator<*mut TryHandler>>::push_back_move_7(&raw mut l, x);
+        vector::push_back_move_6(&raw mut l, x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut TryHandler, allocator<*mut TryHandler>>>(
-                    &mut rt::scoped(vector::<*mut TryHandler, allocator<*mut TryHandler>>::new_move(&raw mut l)).0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut l)).0)).0,
             )
         };
     }
@@ -5785,22 +5502,13 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut l = rt::room!(vector<*mut TypeExpression, allocator<*mut TypeExpression>>);
-        ParseResultIterator::next_as_2::<vector<*mut TypeExpression, allocator<*mut TypeExpression>>>(
-            &raw mut l,
-            child_results,
-        );
+        ParseResultIterator::next_as_2(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let x: *mut TypeExpression = ParseResultIterator::next_as::<*mut TypeExpression>(child_results);
-        vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::push_back_move_7(&raw mut l, x);
+        vector::push_back_move_6(&raw mut l, x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<vector<*mut TypeExpression, allocator<*mut TypeExpression>>>(
-                    &mut rt::scoped(vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::new_move(
-                        &raw mut l,
-                    ))
-                    .0,
-                ))
-                .0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(vector::new_move(&raw mut l)).0)).0,
             )
         };
     }
@@ -5811,15 +5519,15 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         let mut l = rt::room!(JsonArray);
-        ParseResultIterator::next_as_2::<JsonArray>(&raw mut l, child_results);
+        ParseResultIterator::next_as_2(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let mut x = rt::room!(JsonValue);
-        ParseResultIterator::next_as_2::<JsonValue>(&raw mut x, child_results);
+        ParseResultIterator::next_as_2(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        JsonArray::push_back_move_8(&raw mut l, &raw mut x);
+        JsonArray::push_back_move_7(&raw mut l, &raw mut x);
         *ret = {
-            OptionalParseResult::from_v(
-                &mut rt::scoped(ParseResult::new::<JsonArray>(&mut rt::scoped(JsonArray::new_move(&raw mut l)).0)).0,
+            OptionalParseResult::from_value(
+                &mut rt::scoped(ParseResult::new(&mut rt::scoped(JsonArray::new_move(&raw mut l)).0)).0,
             )
         };
     }
@@ -5832,7 +5540,7 @@ impl Grammar {
         element: *mut Symbol,
         mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::new());
         {
             rt::temp!(t, vector<*mut Symbol, allocator<*mut Symbol>>);
             let mut t_2 = rt::room!([*mut Symbol; 3]);
@@ -5846,9 +5554,7 @@ impl Grammar {
                     *t_6.p() = [
                         Rule::new(
                             {
-                                *t.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                    initializer_list::of(&[element]),
-                                );
+                                *t.p() = vector::from_initializer_list_ptr(initializer_list::of(&[element]));
                                 t.live()
                             },
                             Some(Self::make_singleton_vector_string_pair),
@@ -5856,16 +5562,11 @@ impl Grammar {
                         if separator.to_bool() {
                             Rule::new(
                                 {
-                                    *t_3.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
-                                            t_2 = [
-                                                list,
-                                                *optional::<*mut Symbol>::deref_mut(&raw mut separator),
-                                                element,
-                                            ];
+                                    *t_3.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
+                                            t_2 = [list, *optional::deref_mut(&raw mut separator), element];
                                             &raw const t_2
-                                        }),
-                                    );
+                                        }));
                                     t_3.live()
                                 },
                                 Some(Self::make_extended_vector_string_pair),
@@ -5873,12 +5574,11 @@ impl Grammar {
                         } else {
                             Rule::new(
                                 {
-                                    *t_5.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
+                                    *t_5.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
                                             t_4 = [list, element];
                                             &raw const t_4
-                                        }),
-                                    );
+                                        }));
                                     t_5.live()
                                 },
                                 Some(Self::make_extended_vector_string_pair),
@@ -5898,7 +5598,7 @@ impl Grammar {
         element: *mut Symbol,
         mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::new());
         {
             rt::temp!(t, vector<*mut Symbol, allocator<*mut Symbol>>);
             let mut t_2 = rt::room!([*mut Symbol; 3]);
@@ -5912,9 +5612,7 @@ impl Grammar {
                     *t_6.p() = [
                         Rule::new(
                             {
-                                *t.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                    initializer_list::of(&[element]),
-                                );
+                                *t.p() = vector::from_initializer_list_ptr(initializer_list::of(&[element]));
                                 t.live()
                             },
                             Some(Self::make_singleton_vector_string_basic_string),
@@ -5922,16 +5620,11 @@ impl Grammar {
                         if separator.to_bool() {
                             Rule::new(
                                 {
-                                    *t_3.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
-                                            t_2 = [
-                                                list,
-                                                *optional::<*mut Symbol>::deref_mut(&raw mut separator),
-                                                element,
-                                            ];
+                                    *t_3.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
+                                            t_2 = [list, *optional::deref_mut(&raw mut separator), element];
                                             &raw const t_2
-                                        }),
-                                    );
+                                        }));
                                     t_3.live()
                                 },
                                 Some(Self::make_extended_vector_string_basic_string),
@@ -5939,12 +5632,11 @@ impl Grammar {
                         } else {
                             Rule::new(
                                 {
-                                    *t_5.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
+                                    *t_5.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
                                             t_4 = [list, element];
                                             &raw const t_4
-                                        }),
-                                    );
+                                        }));
                                     t_5.live()
                                 },
                                 Some(Self::make_extended_vector_string_basic_string),
@@ -5964,7 +5656,7 @@ impl Grammar {
         element: *mut Symbol,
         mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::new());
         {
             rt::temp!(t, vector<*mut Symbol, allocator<*mut Symbol>>);
             let mut t_2 = rt::room!([*mut Symbol; 3]);
@@ -5978,9 +5670,7 @@ impl Grammar {
                     *t_6.p() = [
                         Rule::new(
                             {
-                                *t.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                    initializer_list::of(&[element]),
-                                );
+                                *t.p() = vector::from_initializer_list_ptr(initializer_list::of(&[element]));
                                 t.live()
                             },
                             Some(Self::make_singleton_vector_declaration_vector),
@@ -5988,16 +5678,11 @@ impl Grammar {
                         if separator.to_bool() {
                             Rule::new(
                                 {
-                                    *t_3.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
-                                            t_2 = [
-                                                list,
-                                                *optional::<*mut Symbol>::deref_mut(&raw mut separator),
-                                                element,
-                                            ];
+                                    *t_3.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
+                                            t_2 = [list, *optional::deref_mut(&raw mut separator), element];
                                             &raw const t_2
-                                        }),
-                                    );
+                                        }));
                                     t_3.live()
                                 },
                                 Some(Self::make_extended_vector_declaration_vector),
@@ -6005,12 +5690,11 @@ impl Grammar {
                         } else {
                             Rule::new(
                                 {
-                                    *t_5.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
+                                    *t_5.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
                                             t_4 = [list, element];
                                             &raw const t_4
-                                        }),
-                                    );
+                                        }));
                                     t_5.live()
                                 },
                                 Some(Self::make_extended_vector_declaration_vector),
@@ -6030,7 +5714,7 @@ impl Grammar {
         element: *mut Symbol,
         mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::new());
         {
             rt::temp!(t, vector<*mut Symbol, allocator<*mut Symbol>>);
             let mut t_2 = rt::room!([*mut Symbol; 3]);
@@ -6044,9 +5728,7 @@ impl Grammar {
                     *t_6.p() = [
                         Rule::new(
                             {
-                                *t.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                    initializer_list::of(&[element]),
-                                );
+                                *t.p() = vector::from_initializer_list_ptr(initializer_list::of(&[element]));
                                 t.live()
                             },
                             Some(Self::make_singleton_vector_annotation),
@@ -6054,16 +5736,11 @@ impl Grammar {
                         if separator.to_bool() {
                             Rule::new(
                                 {
-                                    *t_3.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
-                                            t_2 = [
-                                                list,
-                                                *optional::<*mut Symbol>::deref_mut(&raw mut separator),
-                                                element,
-                                            ];
+                                    *t_3.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
+                                            t_2 = [list, *optional::deref_mut(&raw mut separator), element];
                                             &raw const t_2
-                                        }),
-                                    );
+                                        }));
                                     t_3.live()
                                 },
                                 Some(Self::make_extended_vector_annotation),
@@ -6071,12 +5748,11 @@ impl Grammar {
                         } else {
                             Rule::new(
                                 {
-                                    *t_5.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
+                                    *t_5.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
                                             t_4 = [list, element];
                                             &raw const t_4
-                                        }),
-                                    );
+                                        }));
                                     t_5.live()
                                 },
                                 Some(Self::make_extended_vector_annotation),
@@ -6096,7 +5772,7 @@ impl Grammar {
         element: *mut Symbol,
         mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::new());
         {
             rt::temp!(t, vector<*mut Symbol, allocator<*mut Symbol>>);
             let mut t_2 = rt::room!([*mut Symbol; 3]);
@@ -6110,9 +5786,7 @@ impl Grammar {
                     *t_6.p() = [
                         Rule::new(
                             {
-                                *t.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                    initializer_list::of(&[element]),
-                                );
+                                *t.p() = vector::from_initializer_list_ptr(initializer_list::of(&[element]));
                                 t.live()
                             },
                             Some(Self::make_singleton_vector_class_field_expression),
@@ -6120,16 +5794,11 @@ impl Grammar {
                         if separator.to_bool() {
                             Rule::new(
                                 {
-                                    *t_3.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
-                                            t_2 = [
-                                                list,
-                                                *optional::<*mut Symbol>::deref_mut(&raw mut separator),
-                                                element,
-                                            ];
+                                    *t_3.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
+                                            t_2 = [list, *optional::deref_mut(&raw mut separator), element];
                                             &raw const t_2
-                                        }),
-                                    );
+                                        }));
                                     t_3.live()
                                 },
                                 Some(Self::make_extended_vector_class_field_expression),
@@ -6137,12 +5806,11 @@ impl Grammar {
                         } else {
                             Rule::new(
                                 {
-                                    *t_5.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
+                                    *t_5.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
                                             t_4 = [list, element];
                                             &raw const t_4
-                                        }),
-                                    );
+                                        }));
                                     t_5.live()
                                 },
                                 Some(Self::make_extended_vector_class_field_expression),
@@ -6162,7 +5830,7 @@ impl Grammar {
         element: *mut Symbol,
         mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::new());
         {
             rt::temp!(t, vector<*mut Symbol, allocator<*mut Symbol>>);
             let mut t_2 = rt::room!([*mut Symbol; 3]);
@@ -6176,9 +5844,7 @@ impl Grammar {
                     *t_6.p() = [
                         Rule::new(
                             {
-                                *t.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                    initializer_list::of(&[element]),
-                                );
+                                *t.p() = vector::from_initializer_list_ptr(initializer_list::of(&[element]));
                                 t.live()
                             },
                             Some(Self::make_singleton_vector_declaration),
@@ -6186,16 +5852,11 @@ impl Grammar {
                         if separator.to_bool() {
                             Rule::new(
                                 {
-                                    *t_3.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
-                                            t_2 = [
-                                                list,
-                                                *optional::<*mut Symbol>::deref_mut(&raw mut separator),
-                                                element,
-                                            ];
+                                    *t_3.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
+                                            t_2 = [list, *optional::deref_mut(&raw mut separator), element];
                                             &raw const t_2
-                                        }),
-                                    );
+                                        }));
                                     t_3.live()
                                 },
                                 Some(Self::make_extended_vector_declaration),
@@ -6203,12 +5864,11 @@ impl Grammar {
                         } else {
                             Rule::new(
                                 {
-                                    *t_5.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
+                                    *t_5.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
                                             t_4 = [list, element];
                                             &raw const t_4
-                                        }),
-                                    );
+                                        }));
                                     t_5.live()
                                 },
                                 Some(Self::make_extended_vector_declaration),
@@ -6228,7 +5888,7 @@ impl Grammar {
         element: *mut Symbol,
         mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::new());
         {
             rt::temp!(t, vector<*mut Symbol, allocator<*mut Symbol>>);
             let mut t_2 = rt::room!([*mut Symbol; 3]);
@@ -6242,9 +5902,7 @@ impl Grammar {
                     *t_6.p() = [
                         Rule::new(
                             {
-                                *t.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                    initializer_list::of(&[element]),
-                                );
+                                *t.p() = vector::from_initializer_list_ptr(initializer_list::of(&[element]));
                                 t.live()
                             },
                             Some(Self::make_singleton_vector_expression),
@@ -6252,16 +5910,11 @@ impl Grammar {
                         if separator.to_bool() {
                             Rule::new(
                                 {
-                                    *t_3.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
-                                            t_2 = [
-                                                list,
-                                                *optional::<*mut Symbol>::deref_mut(&raw mut separator),
-                                                element,
-                                            ];
+                                    *t_3.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
+                                            t_2 = [list, *optional::deref_mut(&raw mut separator), element];
                                             &raw const t_2
-                                        }),
-                                    );
+                                        }));
                                     t_3.live()
                                 },
                                 Some(Self::make_extended_vector_expression),
@@ -6269,12 +5922,11 @@ impl Grammar {
                         } else {
                             Rule::new(
                                 {
-                                    *t_5.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
+                                    *t_5.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
                                             t_4 = [list, element];
                                             &raw const t_4
-                                        }),
-                                    );
+                                        }));
                                     t_5.live()
                                 },
                                 Some(Self::make_extended_vector_expression),
@@ -6294,7 +5946,7 @@ impl Grammar {
         element: *mut Symbol,
         mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::new());
         {
             rt::temp!(t, vector<*mut Symbol, allocator<*mut Symbol>>);
             let mut t_2 = rt::room!([*mut Symbol; 3]);
@@ -6308,9 +5960,7 @@ impl Grammar {
                     *t_6.p() = [
                         Rule::new(
                             {
-                                *t.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                    initializer_list::of(&[element]),
-                                );
+                                *t.p() = vector::from_initializer_list_ptr(initializer_list::of(&[element]));
                                 t.live()
                             },
                             Some(Self::make_singleton_vector_generic_parameter),
@@ -6318,16 +5968,11 @@ impl Grammar {
                         if separator.to_bool() {
                             Rule::new(
                                 {
-                                    *t_3.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
-                                            t_2 = [
-                                                list,
-                                                *optional::<*mut Symbol>::deref_mut(&raw mut separator),
-                                                element,
-                                            ];
+                                    *t_3.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
+                                            t_2 = [list, *optional::deref_mut(&raw mut separator), element];
                                             &raw const t_2
-                                        }),
-                                    );
+                                        }));
                                     t_3.live()
                                 },
                                 Some(Self::make_extended_vector_generic_parameter),
@@ -6335,12 +5980,11 @@ impl Grammar {
                         } else {
                             Rule::new(
                                 {
-                                    *t_5.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
+                                    *t_5.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
                                             t_4 = [list, element];
                                             &raw const t_4
-                                        }),
-                                    );
+                                        }));
                                     t_5.live()
                                 },
                                 Some(Self::make_extended_vector_generic_parameter),
@@ -6360,7 +6004,7 @@ impl Grammar {
         element: *mut Symbol,
         mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::new());
         {
             rt::temp!(t, vector<*mut Symbol, allocator<*mut Symbol>>);
             let mut t_2 = rt::room!([*mut Symbol; 3]);
@@ -6374,9 +6018,7 @@ impl Grammar {
                     *t_6.p() = [
                         Rule::new(
                             {
-                                *t.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                    initializer_list::of(&[element]),
-                                );
+                                *t.p() = vector::from_initializer_list_ptr(initializer_list::of(&[element]));
                                 t.live()
                             },
                             Some(Self::make_singleton_vector_label_and_types),
@@ -6384,16 +6026,11 @@ impl Grammar {
                         if separator.to_bool() {
                             Rule::new(
                                 {
-                                    *t_3.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
-                                            t_2 = [
-                                                list,
-                                                *optional::<*mut Symbol>::deref_mut(&raw mut separator),
-                                                element,
-                                            ];
+                                    *t_3.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
+                                            t_2 = [list, *optional::deref_mut(&raw mut separator), element];
                                             &raw const t_2
-                                        }),
-                                    );
+                                        }));
                                     t_3.live()
                                 },
                                 Some(Self::make_extended_vector_label_and_types),
@@ -6401,12 +6038,11 @@ impl Grammar {
                         } else {
                             Rule::new(
                                 {
-                                    *t_5.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
+                                    *t_5.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
                                             t_4 = [list, element];
                                             &raw const t_4
-                                        }),
-                                    );
+                                        }));
                                     t_5.live()
                                 },
                                 Some(Self::make_extended_vector_label_and_types),
@@ -6426,7 +6062,7 @@ impl Grammar {
         element: *mut Symbol,
         mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::new());
         {
             rt::temp!(t, vector<*mut Symbol, allocator<*mut Symbol>>);
             let mut t_2 = rt::room!([*mut Symbol; 3]);
@@ -6440,9 +6076,7 @@ impl Grammar {
                     *t_6.p() = [
                         Rule::new(
                             {
-                                *t.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                    initializer_list::of(&[element]),
-                                );
+                                *t.p() = vector::from_initializer_list_ptr(initializer_list::of(&[element]));
                                 t.live()
                             },
                             Some(Self::make_singleton_vector_name_and_expression),
@@ -6450,16 +6084,11 @@ impl Grammar {
                         if separator.to_bool() {
                             Rule::new(
                                 {
-                                    *t_3.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
-                                            t_2 = [
-                                                list,
-                                                *optional::<*mut Symbol>::deref_mut(&raw mut separator),
-                                                element,
-                                            ];
+                                    *t_3.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
+                                            t_2 = [list, *optional::deref_mut(&raw mut separator), element];
                                             &raw const t_2
-                                        }),
-                                    );
+                                        }));
                                     t_3.live()
                                 },
                                 Some(Self::make_extended_vector_name_and_expression),
@@ -6467,12 +6096,11 @@ impl Grammar {
                         } else {
                             Rule::new(
                                 {
-                                    *t_5.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
+                                    *t_5.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
                                             t_4 = [list, element];
                                             &raw const t_4
-                                        }),
-                                    );
+                                        }));
                                     t_5.live()
                                 },
                                 Some(Self::make_extended_vector_name_and_expression),
@@ -6492,7 +6120,7 @@ impl Grammar {
         element: *mut Symbol,
         mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::new());
         {
             rt::temp!(t, vector<*mut Symbol, allocator<*mut Symbol>>);
             let mut t_2 = rt::room!([*mut Symbol; 3]);
@@ -6506,9 +6134,7 @@ impl Grammar {
                     *t_6.p() = [
                         Rule::new(
                             {
-                                *t.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                    initializer_list::of(&[element]),
-                                );
+                                *t.p() = vector::from_initializer_list_ptr(initializer_list::of(&[element]));
                                 t.live()
                             },
                             Some(Self::make_singleton_vector_name_and_type_expression),
@@ -6516,16 +6142,11 @@ impl Grammar {
                         if separator.to_bool() {
                             Rule::new(
                                 {
-                                    *t_3.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
-                                            t_2 = [
-                                                list,
-                                                *optional::<*mut Symbol>::deref_mut(&raw mut separator),
-                                                element,
-                                            ];
+                                    *t_3.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
+                                            t_2 = [list, *optional::deref_mut(&raw mut separator), element];
                                             &raw const t_2
-                                        }),
-                                    );
+                                        }));
                                     t_3.live()
                                 },
                                 Some(Self::make_extended_vector_name_and_type_expression),
@@ -6533,12 +6154,11 @@ impl Grammar {
                         } else {
                             Rule::new(
                                 {
-                                    *t_5.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
+                                    *t_5.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
                                             t_4 = [list, element];
                                             &raw const t_4
-                                        }),
-                                    );
+                                        }));
                                     t_5.live()
                                 },
                                 Some(Self::make_extended_vector_name_and_type_expression),
@@ -6558,7 +6178,7 @@ impl Grammar {
         element: *mut Symbol,
         mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::new());
         {
             rt::temp!(t, vector<*mut Symbol, allocator<*mut Symbol>>);
             let mut t_2 = rt::room!([*mut Symbol; 3]);
@@ -6572,9 +6192,7 @@ impl Grammar {
                     *t_6.p() = [
                         Rule::new(
                             {
-                                *t.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                    initializer_list::of(&[element]),
-                                );
+                                *t.p() = vector::from_initializer_list_ptr(initializer_list::of(&[element]));
                                 t.live()
                             },
                             Some(Self::make_singleton_vector_statement),
@@ -6582,16 +6200,11 @@ impl Grammar {
                         if separator.to_bool() {
                             Rule::new(
                                 {
-                                    *t_3.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
-                                            t_2 = [
-                                                list,
-                                                *optional::<*mut Symbol>::deref_mut(&raw mut separator),
-                                                element,
-                                            ];
+                                    *t_3.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
+                                            t_2 = [list, *optional::deref_mut(&raw mut separator), element];
                                             &raw const t_2
-                                        }),
-                                    );
+                                        }));
                                     t_3.live()
                                 },
                                 Some(Self::make_extended_vector_statement),
@@ -6599,12 +6212,11 @@ impl Grammar {
                         } else {
                             Rule::new(
                                 {
-                                    *t_5.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
+                                    *t_5.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
                                             t_4 = [list, element];
                                             &raw const t_4
-                                        }),
-                                    );
+                                        }));
                                     t_5.live()
                                 },
                                 Some(Self::make_extended_vector_statement),
@@ -6624,7 +6236,7 @@ impl Grammar {
         element: *mut Symbol,
         mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::new());
         {
             rt::temp!(t, vector<*mut Symbol, allocator<*mut Symbol>>);
             let mut t_2 = rt::room!([*mut Symbol; 3]);
@@ -6638,9 +6250,7 @@ impl Grammar {
                     *t_6.p() = [
                         Rule::new(
                             {
-                                *t.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                    initializer_list::of(&[element]),
-                                );
+                                *t.p() = vector::from_initializer_list_ptr(initializer_list::of(&[element]));
                                 t.live()
                             },
                             Some(Self::make_singleton_vector_try_handler),
@@ -6648,16 +6258,11 @@ impl Grammar {
                         if separator.to_bool() {
                             Rule::new(
                                 {
-                                    *t_3.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
-                                            t_2 = [
-                                                list,
-                                                *optional::<*mut Symbol>::deref_mut(&raw mut separator),
-                                                element,
-                                            ];
+                                    *t_3.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
+                                            t_2 = [list, *optional::deref_mut(&raw mut separator), element];
                                             &raw const t_2
-                                        }),
-                                    );
+                                        }));
                                     t_3.live()
                                 },
                                 Some(Self::make_extended_vector_try_handler),
@@ -6665,12 +6270,11 @@ impl Grammar {
                         } else {
                             Rule::new(
                                 {
-                                    *t_5.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
+                                    *t_5.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
                                             t_4 = [list, element];
                                             &raw const t_4
-                                        }),
-                                    );
+                                        }));
                                     t_5.live()
                                 },
                                 Some(Self::make_extended_vector_try_handler),
@@ -6690,7 +6294,7 @@ impl Grammar {
         element: *mut Symbol,
         mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::new());
         {
             rt::temp!(t, vector<*mut Symbol, allocator<*mut Symbol>>);
             let mut t_2 = rt::room!([*mut Symbol; 3]);
@@ -6704,9 +6308,7 @@ impl Grammar {
                     *t_6.p() = [
                         Rule::new(
                             {
-                                *t.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                    initializer_list::of(&[element]),
-                                );
+                                *t.p() = vector::from_initializer_list_ptr(initializer_list::of(&[element]));
                                 t.live()
                             },
                             Some(Self::make_singleton_vector_type_expression),
@@ -6714,16 +6316,11 @@ impl Grammar {
                         if separator.to_bool() {
                             Rule::new(
                                 {
-                                    *t_3.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
-                                            t_2 = [
-                                                list,
-                                                *optional::<*mut Symbol>::deref_mut(&raw mut separator),
-                                                element,
-                                            ];
+                                    *t_3.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
+                                            t_2 = [list, *optional::deref_mut(&raw mut separator), element];
                                             &raw const t_2
-                                        }),
-                                    );
+                                        }));
                                     t_3.live()
                                 },
                                 Some(Self::make_extended_vector_type_expression),
@@ -6731,12 +6328,11 @@ impl Grammar {
                         } else {
                             Rule::new(
                                 {
-                                    *t_5.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
+                                    *t_5.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
                                             t_4 = [list, element];
                                             &raw const t_4
-                                        }),
-                                    );
+                                        }));
                                     t_5.live()
                                 },
                                 Some(Self::make_extended_vector_type_expression),
@@ -6756,7 +6352,7 @@ impl Grammar {
         element: *mut Symbol,
         mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::new());
         {
             rt::temp!(t, vector<*mut Symbol, allocator<*mut Symbol>>);
             let mut t_2 = rt::room!([*mut Symbol; 3]);
@@ -6770,9 +6366,7 @@ impl Grammar {
                     *t_6.p() = [
                         Rule::new(
                             {
-                                *t.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                    initializer_list::of(&[element]),
-                                );
+                                *t.p() = vector::from_initializer_list_ptr(initializer_list::of(&[element]));
                                 t.live()
                             },
                             Some(Self::make_singleton_vector_json_value),
@@ -6780,16 +6374,11 @@ impl Grammar {
                         if separator.to_bool() {
                             Rule::new(
                                 {
-                                    *t_3.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
-                                            t_2 = [
-                                                list,
-                                                *optional::<*mut Symbol>::deref_mut(&raw mut separator),
-                                                element,
-                                            ];
+                                    *t_3.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
+                                            t_2 = [list, *optional::deref_mut(&raw mut separator), element];
                                             &raw const t_2
-                                        }),
-                                    );
+                                        }));
                                     t_3.live()
                                 },
                                 Some(Self::make_extended_vector_json_value),
@@ -6797,12 +6386,11 @@ impl Grammar {
                         } else {
                             Rule::new(
                                 {
-                                    *t_5.p() = vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list_ptr(
-                                        initializer_list::<*mut Symbol>::of({
+                                    *t_5.p() =
+                                        vector::from_initializer_list_ptr(initializer_list::<*mut Symbol>::of({
                                             t_4 = [list, element];
                                             &raw const t_4
-                                        }),
-                                    );
+                                        }));
                                     t_5.live()
                                 },
                                 Some(Self::make_extended_vector_json_value),
@@ -6828,7 +6416,7 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn optional<T: Copy, T_2: Copy>(this: *mut Self, x: *mut Symbol) -> *mut Symbol
+    pub unsafe fn optional<T_2: Copy, T: Copy>(this: *mut Self, x: *mut Symbol) -> *mut Symbol
     where
         Self: TryOrDefault_2<T, T_2>,
     {
@@ -6930,7 +6518,7 @@ impl LineAndColumnTracker {
     #[inline]
     pub unsafe fn advance(this: *mut Self, mut from: *const i8, to: *const i8) {
         (*this).previous = (*this).current;
-        (*this).current.offset = (*this).current.offset.wrapping_add(distance::<*const i8>(from, to) as i32);
+        (*this).current.offset = (*this).current.offset.wrapping_add(distance(from, to) as i32);
         while from != to {
             if *from as u8 == b'\n' {
                 (*this).current.line = (*this).current.line.wrapping_add(1);
@@ -6960,10 +6548,7 @@ impl Rule {
             rt::local!(range, vector<*const Item, allocator<*const Item>>);
             Item::children(range, completed_item);
             let _range = rt::guard(range);
-            for child in rt::values(
-                vector::<*const Item, allocator<*const Item>>::begin_mut(range).__i,
-                vector::<*const Item, allocator<*const Item>>::end_mut(range).__i,
-            ) {
+            for child in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                 if child.is_null() {
                     continue;
                 }
@@ -6971,10 +6556,7 @@ impl Rule {
                 rt::ok!(Symbol::run_action(&raw mut child_result, Item::left(child), child, tokens));
                 let _child_result = rt::guard(&raw mut child_result);
                 if OptionalParseResult::to_bool(&raw const child_result) {
-                    vector::<ParseResult, allocator<ParseResult>>::push_back_move_8(
-                        &raw mut results,
-                        OptionalParseResult::deref_mut(&raw mut child_result),
-                    );
+                    vector::push_back_move_7(&raw mut results, OptionalParseResult::deref_mut(&raw mut child_result));
                 }
             }
         }
@@ -6987,10 +6569,7 @@ impl Rule {
         let _pos_scope = rt::guard(pos_scope);
         rt::scoped!(
             ParseResultIterator,
-            iterator = ParseResultIterator::new(
-                &mut rt::scoped(vector::<ParseResult, allocator<ParseResult>>::new_move(&raw mut results)).0,
-                matched_input
-            )
+            iterator = ParseResultIterator::new(&mut rt::scoped(vector::new_move(&raw mut results)).0, matched_input)
         );
         rt::ok!(rt::known((*this).action)(ret, &raw mut iterator));
         let _result = rt::guard(ret);
@@ -7013,18 +6592,16 @@ impl Symbol {
 impl Item {
     /// Collect the items representing the AST children of this completed item.
     pub unsafe fn children(ret: *mut vector<*const Self, allocator<*const Self>>, this: *const Self) {
-        *ret = vector::<*const Self, allocator<*const Self>>::new();
+        *ret = vector::new();
         let _children = rt::guard(ret);
         let mut current = this;
         while !(*current).prev.is_null() {
-            vector::<*const Self, allocator<*const Self>>::push_back_copy_5(ret, (*current).child);
+            vector::push_back_copy_4(ret, (*current).child);
             current = (*current).prev;
         }
         // The above loop collects the child nodes in reversed order.
-        reverse_ptr_ptr___wrap_iter::<Self>(
-            vector::<*const Self, allocator<*const Self>>::begin_mut(ret),
-            vector::<*const Self, allocator<*const Self>>::end_mut(ret),
-        );
+        reverse_ptr___wrap_iter::<*const Self>(vector::begin_mut(ret), vector::end_mut(ret));
+        // DCHECK_EQ(children.size(), right().size());
         core::mem::forget(_children);
     }
 
@@ -7054,10 +6631,7 @@ impl Item {
             rt::local!(range, vector<*const Self, allocator<*const Self>>);
             Self::children(range, this);
             let _range = rt::guard(range);
-            for item in rt::values(
-                vector::<*const Self, allocator<*const Self>>::begin_mut(range).__i,
-                vector::<*const Self, allocator<*const Self>>::end_mut(range).__i,
-            ) {
+            for item in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                 if item.is_null() {
                     continue;
                 }
@@ -7083,6 +6657,7 @@ impl Item {
 
     /// Check if {other} results in the same AST as this Item.
     pub unsafe fn check_ambiguity(this: *const Self, other: *const Self, tokens: *const LexerResult) {
+        rt::dcheck!(Self::eq(this, other));
         if (*this).child != (*other).child {
             rt::local!(s, stringstream);
             stringstream::construct(s);
@@ -7127,7 +6702,7 @@ impl Item {
             {
                 rt::temp!(t, string);
                 {
-                    report_error::<*mut string, string>({
+                    report_error_with_arg::<string, *mut string>({
                         stringstream::str(t.p(), s);
                         t.live()
                     });
@@ -7182,7 +6757,7 @@ impl Item {
             {
                 rt::temp!(t, string);
                 {
-                    report_error::<*mut string, string>({
+                    report_error_with_arg::<string, *mut string>({
                         stringstream::str(t.p(), s);
                         t.live()
                     });
@@ -7216,7 +6791,7 @@ impl Lexer {
     ) {
         *ret = LexerResult::new();
         let _result = rt::guard(ret);
-        let begin: *const i8 = string::c_str(input);
+        let begin: *const i8 = string::c_str_i8(input);
         let end = begin.add(string::size(input));
         let mut pos = begin;
         let mut token_start = pos;
@@ -7227,6 +6802,7 @@ impl Lexer {
         while pos != end {
             token_start = pos;
             let symbol: *mut Symbol = Self::match_token(this, &raw mut pos, end);
+            rt::dcheck!(!!symbol.is_null() || pos != token_start);
             let token_end = pos;
             LineAndColumnTracker::advance(&raw mut line_column_tracker, token_start, token_end);
             if symbol.is_null() {
@@ -7241,7 +6817,7 @@ impl Lexer {
                     rt::temp!(t_2, string);
                     rt::temp!(t_3, string);
                     {
-                        report_error::<*mut string, string>({
+                        report_error_with_arg::<string, *mut string>({
                             add_str(t_3.p(), c"Lexer Error: unknown token ".as_ptr(), {
                                 string_literal_quote(t_2.p(), {
                                     *t.p() = string::with_first_str(
@@ -7259,8 +6835,8 @@ impl Lexer {
                     }
                 }
             }
-            vector::<*mut Symbol, allocator<*mut Symbol>>::push_back_copy_5(&raw mut (*ret).token_symbols, symbol);
-            vector::<MatchedInput, allocator<MatchedInput>>::push_back_move_9(
+            vector::push_back_copy_4(&raw mut (*ret).token_symbols, symbol);
+            vector::push_back_move_8(
                 &raw mut (*ret).token_contents,
                 &mut MatchedInput::new(
                     token_start,
@@ -7273,7 +6849,7 @@ impl Lexer {
         }
         // Add an additional token position to simplify corner cases.
         LineAndColumnTracker::advance(&raw mut line_column_tracker, token_start, pos);
-        vector::<MatchedInput, allocator<MatchedInput>>::push_back_move_9(
+        vector::push_back_move_8(
             &raw mut (*ret).token_contents,
             &mut MatchedInput::new(pos, pos, LineAndColumnTracker::to_source_position(&raw mut line_column_tracker)),
         );
@@ -7282,34 +6858,32 @@ impl Lexer {
 
     pub unsafe fn match_token(this: *mut Self, pos: *mut *const i8, end: *const i8) -> *mut Symbol {
         let token_start = *pos;
-        let mut symbol: *mut Symbol = std::ptr::null_mut::<Symbol>();
+        let mut symbol: *mut Symbol = ptr::null_mut();
         // Find longest matching pattern.
         let mut begin: __map_iterator<TreeIteratorSymbol> = MapSymbolFn::begin_mut(&raw mut (*this).patterns);
         let end_2: __map_iterator<TreeIteratorSymbol> = MapSymbolFn::end_mut(&raw mut (*this).patterns);
-        while ne::<Option<unsafe fn(*mut *const i8) -> bool>, Symbol, TreeNodeSymbolFn>(begin, end_2) {
+        while ne(begin, end_2) {
             let pair: *mut pair<Option<unsafe fn(*mut *const i8) -> bool>, Symbol> =
-                __map_iterator::<TreeIteratorSymbol>::deref(&raw const begin);
+                __map_iterator::deref(&raw const begin);
             let mut token_end = token_start;
             let match_pattern = (*pair).first;
             if rt::known(match_pattern)(&raw mut token_end) && token_end > *pos {
                 *pos = token_end;
                 symbol = &raw mut (*pair).second;
             }
-            __map_iterator::<TreeIteratorSymbol>::inc(&raw mut begin);
+            __map_iterator::inc(&raw mut begin);
         }
         let pattern_size = rt::ptr_diff(*pos, token_start) as usize;
         // Now check for keywords. Prefer keywords over patterns unless the pattern is
         // longer. Iterate from the end to ensure that if one keyword is a prefix of
         // another, we first try to match the longer one.
         let range: iterator_range<reverse_iterator<MapIteratorSymbol>> =
-            reversed::<*mut MapSymbolString, reverse_iterator<MapIteratorSymbol>, MapSymbolString>(
-                &raw mut (*this).keywords,
-            );
+            reversed::<_, MapIteratorSymbol, _>(&raw mut (*this).keywords);
         let mut begin_2: reverse_iterator<MapIteratorSymbol> = range.begin();
         let end_3: reverse_iterator<MapIteratorSymbol> = range.end();
         while iterator::ne(begin_2, end_3) {
             'next: {
-                let parts: *mut pair<string, Symbol> = begin_2.deref_2::<*mut pair<string, Symbol>>();
+                let parts: *mut pair<string, Symbol> = begin_2.deref_3::<*mut pair<string, Symbol>>();
                 let keyword = &raw const (*parts).first;
                 let keyword_symbol = &raw mut (*parts).second;
                 if (rt::ptr_diff(end, token_start) as usize) < string::size(keyword) {
@@ -7330,12 +6904,12 @@ impl Lexer {
                     return keyword_symbol;
                 }
             }
-            reverse_iterator::<MapIteratorSymbol>::inc_2(&raw mut begin_2);
+            reverse_iterator::inc(&raw mut begin_2);
         }
         if pattern_size > 0 {
             return symbol;
         }
-        std::ptr::null_mut::<Symbol>()
+        ptr::null_mut()
     }
 }
 
@@ -7381,37 +6955,32 @@ pub unsafe fn run_earley_algorithm(
         ))
         .0,
     );
-    vector::<Item, allocator<Item>>::push_back_move_9(
-        &raw mut worklist,
-        &mut Item::new(Symbol::rule(&raw const top_level, 0), 0, 0, 0),
-    );
-    let input_length: usize = vector::<*mut Symbol, allocator<*mut Symbol>>::size(&raw const (*tokens).token_symbols);
+    vector::push_back_move_8(&raw mut worklist, &mut Item::new(Symbol::rule(&raw const top_level, 0), 0, 0, 0));
+    let input_length: usize = vector::size(&raw const (*tokens).token_symbols);
     let mut pos: usize = 0;
     while pos <= input_length {
-        while !vector::<Item, allocator<Item>>::empty(&raw const worklist) {
+        while !vector::empty(&raw const worklist) {
             let insert_result: PairRawHashSetIteratorBool_18 = RawHashSetHash::<NodeHashSetPolicy, hash<Item>>::insert(
                 processed as *mut RawHashSetHash<NodeHashSetPolicy, hash<Item>>,
-                vector::<Item, allocator<Item>>::back_mut(&raw mut worklist),
+                vector::<Item, allocator<Item>>::back_mut_item(&raw mut worklist),
             );
-            let item: *const Item = RawHashSetIteratorHash::<NodeHashSetPolicy, hash<Item>, *mut Item>::deref(
-                &raw const insert_result.first,
-            );
-            let last_token =
-                *vector::<MatchedInput, allocator<MatchedInput>>::index(&raw const (*tokens).token_contents, pos);
+            let item: *const Item = RawHashSetIteratorHash::deref::<*const Item, ()>(&raw const insert_result.first);
+            rt::dcheck!(pos == Item::pos(item));
+            let last_token = *vector::index(&raw const (*tokens).token_contents, pos);
             *ContextualVariable::<CurrentSourcePosition, SourcePosition>::get() = last_token.pos;
             let is_new = insert_result.second;
             if !is_new {
                 rt::ok!(Item::check_ambiguity(
                     item,
-                    vector::<Item, allocator<Item>>::back_mut(&raw mut worklist),
+                    vector::<Item, allocator<Item>>::back_mut_item(&raw mut worklist),
                     tokens
                 ));
             }
-            vector::<Item, allocator<Item>>::pop_back(&raw mut worklist);
+            vector::pop_back(&raw mut worklist);
             if !is_new {
                 continue;
             }
-            vector::<*const Item, allocator<*const Item>>::push_back_move_7(&raw mut debug_trace, item);
+            vector::push_back_move_6(&raw mut debug_trace, item);
             if Item::is_complete(item) {
                 // 'Complete' phase: Advance all items that were waiting to match this
                 // symbol next.
@@ -7423,39 +6992,30 @@ pub unsafe fn run_earley_algorithm(
                     SetItem::begin_mut(range);
                 let end: __tree_const_iterator<*const Item, *mut __tree_node<*const Item, *const Item>> =
                     SetItem::end_mut(range);
-                while ne_tree_const_iterator::<*const Item, __tree_node<*const Item, *const Item>>(begin, end) {
-                    let parent =
-                        *__tree_const_iterator::<*const Item, *mut __tree_node<*const Item, *const Item>>::deref::<
-                            *const Item,
-                        >(&raw const begin);
-                    vector::<Item, allocator<Item>>::push_back_move_9(
-                        &raw mut worklist,
-                        &mut Item::advance(parent, pos, item),
-                    );
-                    __tree_const_iterator::<*const Item, *mut __tree_node<*const Item, *const Item>>::inc(
-                        &raw mut begin,
-                    );
+                while ne_tree_const_iterator(begin, end) {
+                    let parent = *__tree_const_iterator::deref::<*const Item>(&raw const begin);
+                    vector::push_back_move_8(&raw mut worklist, &mut Item::advance(parent, pos, item));
+                    __tree_const_iterator::inc(&raw mut begin);
                 }
             } else {
                 let next: *mut Symbol = Item::next_symbol(item);
                 // 'Scan' phase: Check if {next} is the next symbol in the input (this
                 // is never the case if {next} is a non-terminal).
-                if pos < vector::<*mut Symbol, allocator<*mut Symbol>>::size(&raw const (*tokens).token_symbols)
-                    && *vector::<*mut Symbol, allocator<*mut Symbol>>::index(&raw const (*tokens).token_symbols, pos)
-                        == next
+                if pos < vector::size(&raw const (*tokens).token_symbols)
+                    && *vector::index(&raw const (*tokens).token_symbols, pos) == next
                 {
-                    vector::<Item, allocator<Item>>::push_back_move_9(
+                    vector::push_back_move_8(
                         &raw mut future_items,
-                        &mut Item::advance(item, pos.wrapping_add(1), std::ptr::null::<Item>()),
+                        &mut Item::advance(item, pos.wrapping_add(1), ptr::null()),
                     );
                 }
                 // 'Predict' phase: Add items for every rule of the non-terminal.
                 if !Symbol::is_terminal(next) {
                     // Remember that this item is waiting for completion with {next}.
-                    SetItem::insert(
+                    SetItem::insert_move_3::<__tree_node<*const Item, *const Item>>(
                         raw_hash_map::<RawHashSetUsize>::index_usize(
                             &raw mut waiting.base,
-                            &mut pair::<usize, *mut Symbol>::with_u1(pos, next),
+                            &mut pair::with_u1(pos, next),
                         ),
                         &mut { item },
                     );
@@ -7481,33 +7041,28 @@ pub unsafe fn run_earley_algorithm(
                     // (that is, it matched zero tokens), we might not yet have
                     // predicted all items it can complete with. Thus we check for the
                     // existence of such items here and complete them immediately.
-                    if ne_3::<NodeHashSetPolicy, hash<Item>, *mut Item>(
+                    if ne_3(
                         &raw const already_completed,
-                        &RawHashSetHash::<NodeHashSetPolicy, hash<Item>>::end::<*mut Item>(
+                        &RawHashSetHash::end::<*mut Item>(
                             processed as *mut RawHashSetHash<NodeHashSetPolicy, hash<Item>>,
                         ),
                     ) {
-                        vector::<Item, allocator<Item>>::push_back_move_9(
+                        vector::push_back_move_8(
                             &raw mut worklist,
                             &mut Item::advance(
                                 item,
                                 pos,
-                                RawHashSetIteratorHash::<NodeHashSetPolicy, hash<Item>, *mut Item>::deref(
-                                    &raw const already_completed,
-                                ),
+                                RawHashSetIteratorHash::deref::<*const Item, ()>(&raw const already_completed),
                             ),
                         );
                     } else {
-                        vector::<Item, allocator<Item>>::push_back_move_9(
-                            &raw mut worklist,
-                            &mut Item::new(rule, 0, pos, pos),
-                        );
+                        vector::push_back_move_8(&raw mut worklist, &mut Item::new(rule, 0, pos, pos));
                     }
                     i += 1;
                 }
             }
         }
-        swap::<Item>(&raw mut worklist, &raw mut future_items);
+        swap(&raw mut worklist, &raw mut future_items);
         pos = pos.wrapping_add(1);
     }
     let final_item: RawHashSetIteratorHash<NodeHashSetPolicy, hash<Item>, *mut Item> =
@@ -7515,23 +7070,16 @@ pub unsafe fn run_earley_algorithm(
             processed as *mut RawHashSetHash<NodeHashSetPolicy, hash<Item>>,
             &Item::new(Symbol::rule(&raw const top_level, 0), 1, 0, input_length),
         );
-    if ne_3::<NodeHashSetPolicy, hash<Item>, *mut Item>(
+    if ne_3(
         &raw const final_item,
-        &RawHashSetHash::<NodeHashSetPolicy, hash<Item>>::end::<*mut Item>(
-            processed as *mut RawHashSetHash<NodeHashSetPolicy, hash<Item>>,
-        ),
+        &RawHashSetHash::end::<*mut Item>(processed as *mut RawHashSetHash<NodeHashSetPolicy, hash<Item>>),
     ) {
         // Success: The {top_level} rule matches the complete input.
         return {
             rt::temp!(t, vector<*const Item, allocator<*const Item>>);
             *vector::<*const Item, allocator<*const Item>>::index_mut(
                 {
-                    Item::children(
-                        t.p(),
-                        RawHashSetIteratorHash::<NodeHashSetPolicy, hash<Item>, *mut Item>::arrow::<*const Item>(
-                            &raw const final_item,
-                        ),
-                    );
+                    Item::children(t.p(), RawHashSetIteratorHash::arrow::<*const Item, ()>(&raw const final_item));
                     t.live()
                 },
                 0,
@@ -7539,22 +7087,19 @@ pub unsafe fn run_earley_algorithm(
         };
     }
     rt::scoped!(string, reason = string::new());
-    let last_item = *vector::<*const Item, allocator<*const Item>>::back_mut(&raw mut debug_trace);
-    if Item::pos(last_item) < vector::<*mut Symbol, allocator<*mut Symbol>>::size(&raw const (*tokens).token_symbols) {
+    let last_item = *vector::<*const Item, allocator<*const Item>>::back_mut_item_ptr(&raw mut debug_trace);
+    if Item::pos(last_item) < vector::size(&raw const (*tokens).token_symbols) {
         let mut next_token = rt::room!(string);
         MatchedInput::to_string(
             &raw mut next_token,
-            vector::<MatchedInput, allocator<MatchedInput>>::index(
-                &raw const (*tokens).token_contents,
-                Item::pos(last_item),
-            ),
+            vector::index(&raw const (*tokens).token_contents, Item::pos(last_item)),
         );
         let _next_token = rt::guard(&raw mut next_token);
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             string::assign_move(&raw mut reason, {
-                add_str_string(
+                add_string(
                     t_2.p(),
                     {
                         add_str_copy(t.p(), c"unexpected token \"".as_ptr(), &raw const next_token);
@@ -7571,7 +7116,7 @@ pub unsafe fn run_earley_algorithm(
     {
         rt::temp!(t, string);
         {
-            report_error::<*mut string, string>({
+            report_error_with_arg::<string, *mut string>({
                 add_str_copy(t.p(), c"Parser Error: ".as_ptr(), &raw const reason);
                 t.live()
             });
@@ -7623,7 +7168,7 @@ pub struct MatchAnyCharClosure {
 
 impl MatchAnyCharClosure {
     #[inline]
-    pub unsafe fn __invoke(c: i8) -> bool { Self::call(std::ptr::null::<Self>(), c) }
+    pub unsafe fn __invoke(c: i8) -> bool { Self::call(ptr::null(), c) }
 
     #[inline]
     pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(i8) -> bool> { Some(Self::__invoke) }

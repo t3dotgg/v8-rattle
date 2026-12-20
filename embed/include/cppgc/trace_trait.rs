@@ -21,19 +21,6 @@ pub struct TraceDescriptor {
     pub callback: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
 }
 
-impl<T: Copy> TraceTraitBase<T> {
-    #[inline]
-    pub unsafe fn trace_compactable_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {}
-
-    #[inline]
-    pub unsafe fn trace_g_ced(visitor: *mut Visitor, self_: *const rt::c_void)
-    where
-        T: DynTrace,
-    {
-        <T as DynTrace>::dyn_trace(self_ as *const T, visitor);
-    }
-}
-
 impl TraceTraitBase<MicrotaskQueue> {
     #[inline]
     pub unsafe fn trace_microtask_queue(visitor: *mut Visitor, self_: *const rt::c_void) {
@@ -47,35 +34,37 @@ impl TraceTraitBase<MicrotaskQueue> {
 
 impl TraceTraitBase<GCedBuffer> {
     pub unsafe extern "C" fn trace_c_g_ced_buffer(p0: *mut Visitor, p1: *const rt::c_void) {
-        Self::trace_compactable_g_ced(p0, p1)
+        Self::trace_g_ced_buffer(p0, p1)
     }
 }
 
 impl TraceTraitBase<CppGCManagedWrapper> {
     pub unsafe extern "C" fn trace_c_cpp_gc_managed_wrapper(p0: *mut Visitor, p1: *const rt::c_void) {
-        Self::trace_compactable_g_ced(p0, p1)
+        Self::trace_cpp_gc_managed_wrapper(p0, p1)
     }
 }
 
 impl TraceTraitBase<EmbedderDataSlotWrapper> {
     pub unsafe extern "C" fn trace_c_embedder_data_slot_wrapper(p0: *mut Visitor, p1: *const rt::c_void) {
-        Self::trace_compactable_g_ced(p0, p1)
+        Self::trace_embedder_data_slot_wrapper(p0, p1)
     }
 }
 
 impl TraceTraitBase<ExternalStringResourceWrapper> {
     pub unsafe extern "C" fn trace_c_external_string_resource_wrapper(p0: *mut Visitor, p1: *const rt::c_void) {
-        Self::trace_compactable_g_ced(p0, p1)
+        Self::trace_external_string_resource_wrapper(p0, p1)
     }
 }
 
 impl TraceTraitBase<microtask_queue::MicrotaskQueue> {
-    pub unsafe extern "C" fn trace_c_microtask_queue(p0: *mut Visitor, p1: *const rt::c_void) { Self::trace(p0, p1) }
+    pub unsafe extern "C" fn trace_c_microtask_queue(p0: *mut Visitor, p1: *const rt::c_void) {
+        Self::trace_microtask_queue(p0, p1)
+    }
 }
 
 impl TraceTraitBase<WasmMemoryMapDescriptor> {
     pub unsafe extern "C" fn trace_c_wasm_memory_map_descriptor(p0: *mut Visitor, p1: *const rt::c_void) {
-        Self::trace(p0, p1)
+        Self::trace_wasm_memory_map_descriptor(p0, p1)
     }
 }
 
@@ -91,23 +80,32 @@ impl TraceTraitBase<ChannelWrapper> {
 }
 
 impl TraceTraitBase<TaskInfo> {
-    pub unsafe extern "C" fn trace_c_task_info(p0: *mut Visitor, p1: *const rt::c_void) { Self::trace_g_ced(p0, p1) }
+    #[inline]
+    pub unsafe fn trace_task_info(visitor: *mut Visitor, self_: *const rt::c_void) {
+        TaskInfo::dyn_trace(self_ as *const TaskInfo, visitor);
+    }
+
+    pub unsafe extern "C" fn trace_c_task_info(p0: *mut Visitor, p1: *const rt::c_void) {
+        Self::trace_task_info(p0, p1)
+    }
 }
 
 impl TraceTraitBase<CommandLineAPIData> {
     pub unsafe extern "C" fn trace_c_command_line_api_data(p0: *mut Visitor, p1: *const rt::c_void) {
-        Self::trace(p0, p1)
+        Self::trace_command_line_api_data(p0, p1)
     }
 }
 
 impl TraceTraitBase<CommandLineAPIScopeData> {
     pub unsafe extern "C" fn trace_c_command_line_api_scope_data(p0: *mut Visitor, p1: *const rt::c_void) {
-        Self::trace(p0, p1)
+        Self::trace_command_line_api_scope_data(p0, p1)
     }
 }
 
 impl TraceTraitBase<V8Console> {
-    pub unsafe extern "C" fn trace_c_v8_console(p0: *mut Visitor, p1: *const rt::c_void) { Self::trace(p0, p1) }
+    pub unsafe extern "C" fn trace_c_v8_console(p0: *mut Visitor, p1: *const rt::c_void) {
+        Self::trace_v8_console(p0, p1)
+    }
 }
 
 impl TraceTraitBase<ManagedChannel> {
@@ -119,14 +117,6 @@ impl TraceTraitBase<ManagedChannel> {
     pub unsafe extern "C" fn trace_c_managed_channel(p0: *mut Visitor, p1: *const rt::c_void) {
         Self::trace_managed_channel(p0, p1)
     }
-}
-
-pub trait Trace: Sized {
-    unsafe fn trace(this: *const Self, visitor: *mut Visitor);
-}
-
-pub trait DynTrace: Sized {
-    unsafe fn dyn_trace(this: *const Self, visitor: *mut Visitor);
 }
 
 impl TraceTraitImpl<MicrotaskQueue> {

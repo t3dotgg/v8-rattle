@@ -39,7 +39,7 @@ impl BasicPersistent<GCedWithCppHeapExternalJSRef, StrongPersistentPolicy> {
         root_visitor: *mut RootVisitor,
         ptr: *const rt::c_void,
     ) {
-        RootVisitor::trace::<GCedWithCppHeapExternalJSRef>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -67,7 +67,7 @@ impl BasicPersistent<TestGarbagedCollectedData, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_test_garbaged_collected_data(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<TestGarbagedCollectedData>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 

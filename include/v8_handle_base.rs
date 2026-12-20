@@ -4,6 +4,7 @@
 //
 // From include/v8-handle-base.h
 
+use std::ptr;
 use crate::include::v8_internal::ValueHelper;
 
 #[repr(C)]
@@ -40,10 +41,10 @@ impl IndirectHandleBase {
 
     /// Sets the handle to be empty. IsEmpty() will then return true.
     #[inline(always)]
-    pub unsafe fn clear(this: *mut Self) { (*this).location = std::ptr::null_mut::<usize>(); }
+    pub unsafe fn clear(this: *mut Self) { (*this).location = ptr::null_mut(); }
 
     #[inline(always)]
-    pub unsafe fn new() -> Self { Self { location: std::ptr::null_mut::<usize>() } }
+    pub unsafe fn new() -> Self { Self { location: ptr::null_mut() } }
 
     #[inline(always)]
     pub unsafe fn with_location(location: *mut usize) -> Self { Self { location } }

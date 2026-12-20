@@ -1,8 +1,8 @@
 pub mod base;
 pub mod baseline;
+pub mod codegen;
 pub mod common;
 pub mod compiler;
-pub mod handles;
 pub mod heap;
 pub mod include;
 pub mod lib;

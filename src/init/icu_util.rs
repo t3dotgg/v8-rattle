@@ -4,6 +4,7 @@
 //
 // From src/init/icu_util.cc
 
+use std::ptr;
 use crate::imports::{atexit, udata_set_common_data_78, udata_set_file_access_78};
 use crate::lib::memory::{UniquePtrArray_2, default_delete, unique_ptr};
 use crate::lib::third_party::icu::source::common::unicode::udata::UDATA_ONLY_PACKAGES;
@@ -12,8 +13,7 @@ use crate::src::base::file_utils::relative_path;
 use crate::src::base::platform::platform::{FileMode, MemoryMappedFile};
 use crate::src::base::platform::platform_posix::PosixMemoryMappedFile;
 
-pub static G_ICU_DATA_FILE: rt::Global<*mut MemoryMappedFile> =
-    rt::Global::new(std::ptr::null_mut::<MemoryMappedFile>());
+pub static G_ICU_DATA_FILE: rt::Global<*mut MemoryMappedFile> = rt::Global::new(ptr::null_mut());
 
 pub unsafe fn free_icu_data_file() {
     let p = *G_ICU_DATA_FILE.p();
@@ -46,12 +46,12 @@ pub unsafe fn initialize_icu(icu_data_file: *const i8) -> bool {
     if !(*G_ICU_DATA_FILE.p()).is_null() {
         return true;
     }
-    rt::scoped!(unique_ptr<MemoryMappedFile, default_delete<MemoryMappedFile>>, file = unique_ptr::<MemoryMappedFile, default_delete<MemoryMappedFile>>::with_p(MemoryMappedFile::open(icu_data_file, FileMode::ReadOnly)));
+    rt::scoped!(unique_ptr<MemoryMappedFile, default_delete<MemoryMappedFile>>, file = unique_ptr::<MemoryMappedFile, default_delete<MemoryMappedFile>>::with_ptr(MemoryMappedFile::open(icu_data_file, FileMode::ReadOnly)));
     // Empty files are opened but not mapped.
     if !file.to_bool() || PosixMemoryMappedFile::memory(file.arrow() as *const PosixMemoryMappedFile).is_null() {
         return false;
     }
-    *G_ICU_DATA_FILE.p() = unique_ptr::<MemoryMappedFile, default_delete<MemoryMappedFile>>::release(&raw mut file);
+    *G_ICU_DATA_FILE.p() = unique_ptr::release(&raw mut file);
     atexit(rt::c_callback(Some(free_icu_data_file as unsafe fn())));
     let data = PosixMemoryMappedFile::memory(*G_ICU_DATA_FILE.p() as *const PosixMemoryMappedFile) as *const rt::c_void;
     let mut err = U_ZERO_ERROR;

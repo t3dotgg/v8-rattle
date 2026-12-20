@@ -131,19 +131,19 @@ impl Execution {
             *(&raw mut t as *mut *const string).add(1) = &raw const (*this).stderr_output;
             let range = initializer_list::<*const string>::of(&raw mut t);
             for output in rt::values(range.begin(), range.end()) {
-                let mut rest = string::to_string_view(output);
+                let mut rest = string::to_basic_string_view(output);
                 while !rest.empty() {
                     let newline = rest.find_i8(b'\n' as i8, 0);
                     let line = rest.substr_i8(0, newline);
                     let error = error_in(line);
                     if !error.empty() {
-                        *ret = string::with_t(error, rt::zeroed!(allocator<i8>));
+                        *ret = string::with_string_view(error, rt::zeroed!(allocator<i8>));
                         return;
                     }
                     if newline == usize::MAX {
                         break;
                     }
-                    string_view::remove_prefix(&raw mut rest, newline + 1);
+                    string_view::remove_prefix(&raw mut rest, newline.wrapping_add(1));
                 }
             }
         }
@@ -159,7 +159,7 @@ impl Execution {
             return false;
         }
         rt::object!(string, signature = Self::exception_signature(this));
-        if !string::to_string_view(signature).starts_with_str_2(c"SyntaxError".as_ptr()) {
+        if !string::to_basic_string_view(signature).starts_with_str_2(c"SyntaxError".as_ptr()) {
             return false;
         }
         {

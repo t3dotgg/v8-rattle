@@ -9,6 +9,7 @@
 //
 // From third_party/libc++/src/include/__charconv/chars_format.h, third_party/libc++/src/include/__charconv/tables.h, third_party/libc++/src/include/__charconv/to_chars_base_10.h, third_party/libc++/src/include/__charconv/to_chars_integral.h, third_party/libc++/src/include/__charconv/to_chars_result.h, third_party/libc++/src/include/__charconv/traits.h
 
+use std::marker::PhantomData;
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::bit::{__countl_zero, __countl_zero_u32};
 use crate::lib::system_error::{errc, errc_};
@@ -379,7 +380,7 @@ pub unsafe fn __to_chars_itoa_i32(
         *v = b'-' as i8;
         x = __complement(x);
     }
-    __to_chars_itoa_false_type::<u32, 10, TraitsBaseU32>(__first, __last, x, rt::zeroed!(false_type))
+    __to_chars_itoa_false_type::<_, 10, TraitsBaseU32>(__first, __last, x, rt::zeroed!(false_type))
 }
 
 #[inline]
@@ -396,7 +397,7 @@ pub unsafe fn __to_chars_itoa_isize(
         *v = b'-' as i8;
         x = __complement_usize(x);
     }
-    __to_chars_itoa_false_type::<usize, 20, TraitsBaseUsize>(__first, __last, x, rt::zeroed!(false_type))
+    __to_chars_itoa_false_type::<_, 20, TraitsBaseUsize>(__first, __last, x, rt::zeroed!(false_type))
 }
 
 #[inline]
@@ -538,7 +539,7 @@ pub unsafe fn to_chars_i32(__first: *mut i8, __last: *mut i8, __value: i32) -> t
         __first,
         __last,
         __value,
-        false_type { _empty: 0, _of: std::marker::PhantomData },
+        false_type { _empty: 0, _of: PhantomData },
     ))
 }
 
@@ -548,7 +549,7 @@ pub unsafe fn to_chars_i64(__first: *mut i8, __last: *mut i8, __value: i64) -> t
         __first,
         __last,
         __value as isize,
-        false_type { _empty: 0, _of: std::marker::PhantomData },
+        false_type { _empty: 0, _of: PhantomData },
     ))
 }
 
@@ -558,7 +559,7 @@ pub unsafe fn to_chars_isize(__first: *mut i8, __last: *mut i8, __value: isize) 
         __first,
         __last,
         __value,
-        false_type { _empty: 0, _of: std::marker::PhantomData },
+        false_type { _empty: 0, _of: PhantomData },
     ))
 }
 
@@ -571,11 +572,11 @@ pub unsafe fn to_chars<_Tp: Copy, const N: isize, T: Copy>(
 where
     T: Width<_Tp> + Convert<_Tp>,
 {
-    __to_chars_result::to_to_chars_result(&mut __to_chars_itoa_false_type::<_Tp, N, T>(
+    __to_chars_result::to_to_chars_result(&mut __to_chars_itoa_false_type::<_, N, T>(
         __first,
         __last,
         __value,
-        false_type { _empty: 0, _of: std::marker::PhantomData },
+        false_type { _empty: 0, _of: PhantomData },
     ))
 }
 
@@ -588,17 +589,17 @@ where
         __first,
         __last,
         __value,
-        false_type { _empty: 0, _of: std::marker::PhantomData },
+        false_type { _empty: 0, _of: PhantomData },
     ))
 }
 
 #[inline]
 pub unsafe fn to_chars_u64(__first: *mut i8, __last: *mut i8, __value: u64) -> to_chars_result {
-    __to_chars_result::to_to_chars_result(&mut __to_chars_itoa_false_type::<usize, 20, TraitsBaseUsize>(
+    __to_chars_result::to_to_chars_result(&mut __to_chars_itoa_false_type::<_, 20, TraitsBaseUsize>(
         __first,
         __last,
         __value as usize,
-        false_type { _empty: 0, _of: std::marker::PhantomData },
+        false_type { _empty: 0, _of: PhantomData },
     ))
 }
 

@@ -4,6 +4,7 @@
 //
 // From src/compiler/type-narrowing-reducer.cc, src/compiler/type-narrowing-reducer.h
 
+use std::ptr;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
@@ -50,7 +51,7 @@ impl rt::Destroy for TypeNarrowingReducer {
 pub static TYPE_NARROWING_REDUCER_VTABLE: rt::Const<(rt::VTable<TypeNarrowingReducerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TypeNarrowingReducerVtable {
             destroy: TypeNarrowingReducer::destroy,
             delete: |p0| unsafe {

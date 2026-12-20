@@ -4,12 +4,13 @@
 //
 // From test/unittests/heap/memory-measurement-unittest.cc
 
+use std::ptr;
 use crate::include::libplatform::libplatform::{IdleTaskSupport, PriorityMode};
 use crate::include::v8_array_buffer::{ArrayBuffer, BackingStoreInitializationMode};
 use crate::include::v8_context::Context;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_maybe::{Destroy, New};
+use crate::include::v8_maybe::{Dtor, New};
 use crate::include::v8_platform::{
     BlockingType, HighAllocationThroughputObserver, IdleTask, JobHandle, PageAllocator, Platform, ScopedBlockingCall,
     ScopedBoostablePriority, Task, TaskPriority, TaskRunner, ThreadIsolatedAllocator, TracingController,
@@ -29,7 +30,7 @@ use crate::lib::memory::{
     UniquePtrMemoryMeasurementTestPartiallyInitializedJSFunctionTest,
     UniquePtrMemoryMeasurementWithMockPlatformTestLazyMemoryMeasurementTest,
     UniquePtrMemoryMeasurementWithMockPlatformTestRandomizedTimeoutTest, allocator, default_delete, eq_unique_ptr,
-    make_shared_2, make_unique, shared_ptr, unique_ptr,
+    make_shared, make_unique, shared_ptr, unique_ptr,
 };
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
@@ -45,14 +46,11 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::memory_measurement::{NativeContextInferrer, NativeContextStats};
 use crate::src::init::v8::V8;
 use crate::src::libplatform::default_platform::DefaultPlatform;
-use crate::src::objects::contexts;
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_objects::JSGlobalObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
-use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::TaggedObject;
 use crate::src::objects::tagged_field::TaggedField;
@@ -106,7 +104,7 @@ impl TestResource {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(TEST_RESOURCE_VTABLE);
-        delete_array::<u16>((*this).data);
+        delete_array((*this).data);
         ExternalStringResource::destroy(this as *mut ExternalStringResource);
     }
 
@@ -135,7 +133,7 @@ pub struct TestResourceVtable {
 
 pub static TEST_RESOURCE_VTABLE: rt::Const<(rt::VTable<TestResourceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestResourceVtable {
         destroy: TestResource::destroy,
         delete: |p0| unsafe {
@@ -201,7 +199,7 @@ pub struct MockMeasureMemoryDelegateVtable {
 pub static MOCK_MEASURE_MEMORY_DELEGATE_VTABLE: rt::Const<(rt::VTable<MockMeasureMemoryDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MockMeasureMemoryDelegateVtable {
             destroy: MockMeasureMemoryDelegate::destroy,
             delete: |p0| unsafe {
@@ -224,8 +222,7 @@ pub struct MockTaskRunner {
 impl MockTaskRunner {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this =
-            Self { base: TaskRunner::new(), delay: -1.0, task: unique_ptr::<Task, default_delete<Task>>::new() };
+        let mut this = Self { base: TaskRunner::new(), delay: -1.0, task: unique_ptr::new() };
         this.base.vptr = rt::table!(MOCK_TASK_RUNNER_VTABLE);
         this
     }
@@ -236,13 +233,13 @@ impl MockTaskRunner {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(MOCK_TASK_RUNNER_VTABLE);
-        unique_ptr::<Task, default_delete<Task>>::destroy::<(), (), ()>(&raw mut (*this).task);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).task);
         TaskRunner::destroy(this as *mut TaskRunner);
     }
 }
 
 rt::forward!(MockTaskRunner as New: new() -> Self = Self::new);
-rt::forward!(MockTaskRunner as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::dyn_destroy);
+rt::forward!(MockTaskRunner as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::dyn_destroy);
 
 impl MockTaskRunner {
     #[inline]
@@ -252,7 +249,7 @@ impl MockTaskRunner {
         location: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        unique_ptr::<Task, default_delete<Task>>::assign_move::<(), (), ()>(&raw mut (*this).task, &raw mut task);
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).task, &raw mut task);
     }
 
     #[inline]
@@ -264,7 +261,7 @@ impl MockTaskRunner {
         let _task = rt::guard(&raw mut task);
         TaskRunner::post_task(
             this as *mut TaskRunner,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
+            unique_ptr::new_move(&raw mut task),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_218_VALUE.p() }),
         );
     }
@@ -280,7 +277,7 @@ impl MockTaskRunner {
         (*this).delay = delay_in_seconds;
         TaskRunner::post_task(
             this as *mut TaskRunner,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
+            unique_ptr::new_move(&raw mut task),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_182_VALUE.p() }),
         );
     }
@@ -293,12 +290,7 @@ impl MockTaskRunner {
         location: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        Self::post_delayed_task_impl(
-            this,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
-            delay_in_seconds,
-            location,
-        );
+        Self::post_delayed_task_impl(this, unique_ptr::new_move(&raw mut task), delay_in_seconds, location);
     }
 
     #[inline]
@@ -321,16 +313,14 @@ impl MockTaskRunner {
     pub unsafe fn non_nestable_delayed_tasks_enabled(this: *const Self) -> bool { true }
 
     #[inline]
-    pub unsafe fn pending_task(this: *const Self) -> bool {
-        !eq_unique_ptr::<Task, default_delete<Task>>((*this).task, std::ptr::null_mut::<rt::c_void>())
-    }
+    pub unsafe fn pending_task(this: *const Self) -> bool { !eq_unique_ptr((*this).task, ptr::null_mut()) }
 
     #[inline]
     pub unsafe fn delay(this: *const Self) -> f64 { (*this).delay }
 
     #[inline]
     pub unsafe fn perform_task(this: *mut Self) {
-        rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut (*this).task));
+        rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = unique_ptr::new_move(&raw mut (*this).task));
         Task::run(task.arrow());
     }
 }
@@ -352,7 +342,7 @@ pub struct MockTaskRunnerVtable {
 
 pub static MOCK_TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<MockTaskRunnerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MockTaskRunnerVtable {
         idle_tasks_enabled: MockTaskRunner::idle_tasks_enabled,
         non_nestable_tasks_enabled: MockTaskRunner::non_nestable_tasks_enabled,
@@ -391,12 +381,12 @@ impl MockPlatform {
             this as *mut DefaultPlatform,
             0,
             IdleTaskSupport::Disabled,
-            unique_ptr::<TracingController, default_delete<TracingController>>::new(),
+            unique_ptr::new(),
             PriorityMode::DontApply,
         );
         (*this).base.base.vptr = rt::table!(MOCK_PLATFORM_VTABLE);
         (*this).default_platform = default_platform;
-        (*this).task_runner = make_shared_2::<MockTaskRunner>();
+        (*this).task_runner = make_shared();
         check_not_null!((*this).default_platform, c"(default_platform_) != nullptr");
         DefaultPlatform::ensure_background_task_runner_initialized(this as *mut DefaultPlatform);
         V8::set_platform_for_testing(this as *mut Platform);
@@ -408,7 +398,7 @@ impl MockPlatform {
         if V8::get_current_platform() == this as *mut Platform {
             V8::set_platform_for_testing((*this).default_platform);
         }
-        <shared_ptr<MockTaskRunner>>::destroy(&raw mut (*this).task_runner);
+        shared_ptr::destroy(&raw mut (*this).task_runner);
         DefaultPlatform::destroy(this as *mut DefaultPlatform);
     }
 
@@ -418,7 +408,7 @@ impl MockPlatform {
         p1: *mut Isolate,
         p2: TaskPriority,
     ) -> shared_ptr<TaskRunner> {
-        <shared_ptr<TaskRunner>>::from_shared_ptr_copy::<MockTaskRunner>((*this).task_runner)
+        <shared_ptr<TaskRunner>>::from_shared_ptr_copy((*this).task_runner)
     }
 
     #[inline]
@@ -467,7 +457,7 @@ pub struct MockPlatformVtable {
 
 pub static MOCK_PLATFORM_VTABLE: rt::Const<(rt::VTable<MockPlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MockPlatformVtable {
         destroy: MockPlatform::destroy,
         delete: |p0| unsafe {
@@ -576,7 +566,7 @@ pub struct WithMockPlatformMixinVtable {
 pub static WITH_MOCK_PLATFORM_MIXIN_VTABLE: rt::Const<(rt::VTable<WithMockPlatformMixinVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithMockPlatformMixinVtable {
             destroy: WithMockPlatformMixin::destroy,
             delete: |p0| unsafe {
@@ -598,35 +588,28 @@ pub struct MemoryMeasurementTestNativeContextInferrerGlobalObjectTest {
 
 impl MemoryMeasurementTestNativeContextInferrerGlobalObjectTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let global =
-            DirectHandle::<JSGlobalObject>::with_object(
-                NativeContext::global_object(
-                    WithInternalIsolateMixinWithCppHeap::native_context(
-                        this as *const WithInternalIsolateMixinWithCppHeap,
-                    )
+        let global = DirectHandle::with_object(
+            NativeContext::global_object(
+                WithInternalIsolateMixinWithCppHeap::native_context(this as *const WithInternalIsolateMixinWithCppHeap)
                     .arrow()
                     .arrow()
                     .arrow(),
-                ),
-                WithIsolateScopeMixin::<
+            ),
+            WithIsolateScopeMixin::i_isolate(
+                this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                    >,
-                ),
-            );
+                >,
+            ),
+        );
         let mut inferrer = rt::room!(NativeContextInferrer);
         let mut inferred_context: usize = 0;
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(NativeContextInferrer::infer(
+                    assertion_result: AssertionResult::from_bool_2(NativeContextInferrer::infer(
                         &raw mut inferrer,
-                        PtrComprCageBase::from_isolate(WithIsolateScopeMixin::<
-                            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                        >::i_isolate(
+                        PtrComprCageBase::from_isolate(WithIsolateScopeMixin::i_isolate(
                             this as *const WithIsolateScopeMixin<
                                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                             >
@@ -650,7 +633,7 @@ impl MemoryMeasurementTestNativeContextInferrerGlobalObjectTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/memory-measurement-unittest.cc"),
                         160,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -667,7 +650,7 @@ impl MemoryMeasurementTestNativeContextInferrerGlobalObjectTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"native_context()->ptr()".as_ptr(),
                 c"inferred_context".as_ptr(),
@@ -706,7 +689,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NativeContextInferrerGlobalObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 154)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 154), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 154), UniquePtrMemoryMeasurementTestNativeContextInferrerGlobalObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MemoryMeasurementTestNativeContextInferrerGlobalObjectTest>, UniquePtrMemoryMeasurementTestNativeContextInferrerGlobalObjectTest>(TestFactoryImpl::<MemoryMeasurementTestNativeContextInferrerGlobalObjectTest>::new_memory_measurement_test_native_context_inferrer_global_object_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NativeContextInferrerGlobalObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 154)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 154), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 154), UniquePtrMemoryMeasurementTestNativeContextInferrerGlobalObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryMeasurementTestNativeContextInferrerGlobalObjectTest>(TestFactoryImpl::<MemoryMeasurementTestNativeContextInferrerGlobalObjectTest>::new_memory_measurement_test_native_context_inferrer_global_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -743,7 +726,7 @@ pub static MEMORY_MEASUREMENT_TEST_NATIVE_CONTEXT_INFERRER_GLOBAL_OBJECT_TEST_VT
     rt::VTable<MemoryMeasurementTestNativeContextInferrerGlobalObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryMeasurementTestNativeContextInferrerGlobalObjectTestVtable {
         destroy: MemoryMeasurementTestNativeContextInferrerGlobalObjectTest::destroy,
         delete: |p0| unsafe {
@@ -765,7 +748,7 @@ pub struct MemoryMeasurementTestNativeContextInferrerJSFunctionTest {
 
 impl MemoryMeasurementTestNativeContextInferrerJSFunctionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let function = DirectHandle::<HeapObject>::from_handle(WithInternalIsolateMixinWithCppHeap::run_js(
+        let function = DirectHandle::from_handle(WithInternalIsolateMixinWithCppHeap::run_js(
             this as *mut WithInternalIsolateMixinWithCppHeap,
             c"(function () { return 1; })".as_ptr(),
         ));
@@ -775,11 +758,9 @@ impl MemoryMeasurementTestNativeContextInferrerJSFunctionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(NativeContextInferrer::infer(
+                    assertion_result: AssertionResult::from_bool_2(NativeContextInferrer::infer(
                         &raw mut inferrer,
-                        PtrComprCageBase::from_isolate(WithIsolateScopeMixin::<
-                            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                        >::i_isolate(
+                        PtrComprCageBase::from_isolate(WithIsolateScopeMixin::i_isolate(
                             this as *const WithIsolateScopeMixin<
                                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                             >
@@ -803,7 +784,7 @@ impl MemoryMeasurementTestNativeContextInferrerJSFunctionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/memory-measurement-unittest.cc"),
                         170,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -820,7 +801,7 @@ impl MemoryMeasurementTestNativeContextInferrerJSFunctionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"native_context()->ptr()".as_ptr(),
                 c"inferred_context".as_ptr(),
@@ -860,7 +841,7 @@ pub static MEMORY_MEASUREMENT_TEST_NATIVE_CONTEXT_INFERRER_JS_FUNCTION_TEST_TEST
 
 pub unsafe fn start_memory_measurement_test_native_context_inferrer_js_function_test_test_info() {
     *MEMORY_MEASUREMENT_TEST_NATIVE_CONTEXT_INFERRER_JS_FUNCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NativeContextInferrerJSFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 164)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 164), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 164), UniquePtrMemoryMeasurementTestNativeContextInferrerJSFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MemoryMeasurementTestNativeContextInferrerJSFunctionTest>, UniquePtrMemoryMeasurementTestNativeContextInferrerJSFunctionTest>(TestFactoryImpl::<MemoryMeasurementTestNativeContextInferrerJSFunctionTest>::new_memory_measurement_test_native_context_inferrer_js_function_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NativeContextInferrerJSFunction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 164)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 164), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 164), UniquePtrMemoryMeasurementTestNativeContextInferrerJSFunctionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryMeasurementTestNativeContextInferrerJSFunctionTest>(TestFactoryImpl::<MemoryMeasurementTestNativeContextInferrerJSFunctionTest>::new_memory_measurement_test_native_context_inferrer_js_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -896,7 +877,7 @@ pub static MEMORY_MEASUREMENT_TEST_NATIVE_CONTEXT_INFERRER_JS_FUNCTION_TEST_VTAB
     rt::VTable<MemoryMeasurementTestNativeContextInferrerJSFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryMeasurementTestNativeContextInferrerJSFunctionTestVtable {
         destroy: MemoryMeasurementTestNativeContextInferrerJSFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -918,7 +899,7 @@ pub struct MemoryMeasurementTestNativeContextInferrerJSObjectTest {
 
 impl MemoryMeasurementTestNativeContextInferrerJSObjectTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let object = DirectHandle::<HeapObject>::from_handle(WithInternalIsolateMixinWithCppHeap::run_js(
+        let object = DirectHandle::from_handle(WithInternalIsolateMixinWithCppHeap::run_js(
             this as *mut WithInternalIsolateMixinWithCppHeap,
             c"({a : 10})".as_ptr(),
         ));
@@ -928,11 +909,9 @@ impl MemoryMeasurementTestNativeContextInferrerJSObjectTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(NativeContextInferrer::infer(
+                    assertion_result: AssertionResult::from_bool_2(NativeContextInferrer::infer(
                         &raw mut inferrer,
-                        PtrComprCageBase::from_isolate(WithIsolateScopeMixin::<
-                            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                        >::i_isolate(
+                        PtrComprCageBase::from_isolate(WithIsolateScopeMixin::i_isolate(
                             this as *const WithIsolateScopeMixin<
                                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                             >
@@ -956,7 +935,7 @@ impl MemoryMeasurementTestNativeContextInferrerJSObjectTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/memory-measurement-unittest.cc"),
                         179,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -973,7 +952,7 @@ impl MemoryMeasurementTestNativeContextInferrerJSObjectTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"native_context()->ptr()".as_ptr(),
                 c"inferred_context".as_ptr(),
@@ -1013,40 +992,7 @@ pub static MEMORY_MEASUREMENT_TEST_NATIVE_CONTEXT_INFERRER_JS_OBJECT_TEST_TEST_I
 
 pub unsafe fn start_memory_measurement_test_native_context_inferrer_js_object_test_test_info() {
     *MEMORY_MEASUREMENT_TEST_NATIVE_CONTEXT_INFERRER_JS_OBJECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NativeContextInferrerJSObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                174,
-            ))
-            .0,
-            get_type_id_test_with_heap_internals_and_context(),
-            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
-                174,
-            ),
-            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
-                174,
-            ),
-            UniquePtrMemoryMeasurementTestNativeContextInferrerJSObjectTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemoryMeasurementTestNativeContextInferrerJSObjectTest>,
-                    UniquePtrMemoryMeasurementTestNativeContextInferrerJSObjectTest,
-                >(TestFactoryImpl::<
-                    MemoryMeasurementTestNativeContextInferrerJSObjectTest,
-                >::new_memory_measurement_test_native_context_inferrer_js_object_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NativeContextInferrerJSObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 174)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 174), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 174), UniquePtrMemoryMeasurementTestNativeContextInferrerJSObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryMeasurementTestNativeContextInferrerJSObjectTest>(TestFactoryImpl::<MemoryMeasurementTestNativeContextInferrerJSObjectTest>::new_memory_measurement_test_native_context_inferrer_js_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1082,7 +1028,7 @@ pub static MEMORY_MEASUREMENT_TEST_NATIVE_CONTEXT_INFERRER_JS_OBJECT_TEST_VTABLE
     rt::VTable<MemoryMeasurementTestNativeContextInferrerJSObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryMeasurementTestNativeContextInferrerJSObjectTestVtable {
         destroy: MemoryMeasurementTestNativeContextInferrerJSObjectTest::destroy,
         delete: |p0| unsafe {
@@ -1104,7 +1050,7 @@ pub struct MemoryMeasurementTestNativeContextStatsMergeTest {
 
 impl MemoryMeasurementTestNativeContextStatsMergeTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let object = DirectHandle::<HeapObject>::from_handle(WithInternalIsolateMixinWithCppHeap::run_js(
+        let object = DirectHandle::from_handle(WithInternalIsolateMixinWithCppHeap::run_js(
             this as *mut WithInternalIsolateMixinWithCppHeap,
             c"({a : 10})".as_ptr(),
         ));
@@ -1137,7 +1083,7 @@ impl MemoryMeasurementTestNativeContextStatsMergeTest {
         NativeContextStats::merge(&raw mut stats1, &raw const stats2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"30u".as_ptr(),
                 c"stats1.Get(native_context()->ptr())".as_ptr(),
@@ -1180,7 +1126,7 @@ pub static MEMORY_MEASUREMENT_TEST_NATIVE_CONTEXT_STATS_MERGE_TEST_TEST_INFO: rt
 
 pub unsafe fn start_memory_measurement_test_native_context_stats_merge_test_test_info() {
     *MEMORY_MEASUREMENT_TEST_NATIVE_CONTEXT_STATS_MERGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NativeContextStatsMerge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 183), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 183), UniquePtrMemoryMeasurementTestNativeContextStatsMergeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MemoryMeasurementTestNativeContextStatsMergeTest>, UniquePtrMemoryMeasurementTestNativeContextStatsMergeTest>(TestFactoryImpl::<MemoryMeasurementTestNativeContextStatsMergeTest>::new_memory_measurement_test_native_context_stats_merge_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NativeContextStatsMerge".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 183), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 183), UniquePtrMemoryMeasurementTestNativeContextStatsMergeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryMeasurementTestNativeContextStatsMergeTest>(TestFactoryImpl::<MemoryMeasurementTestNativeContextStatsMergeTest>::new_memory_measurement_test_native_context_stats_merge_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1214,7 +1160,7 @@ pub static MEMORY_MEASUREMENT_TEST_NATIVE_CONTEXT_STATS_MERGE_TEST_VTABLE: rt::C
     rt::VTable<MemoryMeasurementTestNativeContextStatsMergeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryMeasurementTestNativeContextStatsMergeTestVtable {
         destroy: MemoryMeasurementTestNativeContextStatsMergeTest::destroy,
         delete: |p0| unsafe {
@@ -1237,14 +1183,13 @@ pub struct MemoryMeasurementTestNativeContextStatsArrayBuffersTest {
 impl MemoryMeasurementTestNativeContextStatsArrayBuffersTest {
     pub unsafe fn test_body(this: *mut Self) {
         let array_buffer = ArrayBuffer::make_usize(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             1000,
             BackingStoreInitializationMode::ZeroInitialized,
         );
-        let i_array_buffer =
-            Utils::open_direct_handle_array_buffer(Local::<ArrayBuffer>::deref(&raw const array_buffer));
+        let i_array_buffer = Utils::open_direct_handle_array_buffer(Local::deref(&raw const array_buffer));
         rt::scoped!(NativeContextStats, stats = NativeContextStats::new());
         NativeContextStats::increment_size(
             &raw mut stats,
@@ -1260,7 +1205,7 @@ impl MemoryMeasurementTestNativeContextStatsArrayBuffersTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1010u".as_ptr(),
                 c"stats.Get(native_context()->ptr())".as_ptr(),
@@ -1303,40 +1248,7 @@ pub static MEMORY_MEASUREMENT_TEST_NATIVE_CONTEXT_STATS_ARRAY_BUFFERS_TEST_TEST_
 
 pub unsafe fn start_memory_measurement_test_native_context_stats_array_buffers_test_test_info() {
     *MEMORY_MEASUREMENT_TEST_NATIVE_CONTEXT_STATS_ARRAY_BUFFERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NativeContextStatsArrayBuffers".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                192,
-            ))
-            .0,
-            get_type_id_test_with_heap_internals_and_context(),
-            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
-                192,
-            ),
-            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
-                192,
-            ),
-            UniquePtrMemoryMeasurementTestNativeContextStatsArrayBuffersTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemoryMeasurementTestNativeContextStatsArrayBuffersTest>,
-                    UniquePtrMemoryMeasurementTestNativeContextStatsArrayBuffersTest,
-                >(TestFactoryImpl::<
-                    MemoryMeasurementTestNativeContextStatsArrayBuffersTest,
-                >::new_memory_measurement_test_native_context_stats_array_buffers_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NativeContextStatsArrayBuffers".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 192)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 192), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 192), UniquePtrMemoryMeasurementTestNativeContextStatsArrayBuffersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryMeasurementTestNativeContextStatsArrayBuffersTest>(TestFactoryImpl::<MemoryMeasurementTestNativeContextStatsArrayBuffersTest>::new_memory_measurement_test_native_context_stats_array_buffers_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1372,7 +1284,7 @@ pub static MEMORY_MEASUREMENT_TEST_NATIVE_CONTEXT_STATS_ARRAY_BUFFERS_TEST_VTABL
     rt::VTable<MemoryMeasurementTestNativeContextStatsArrayBuffersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryMeasurementTestNativeContextStatsArrayBuffersTestVtable {
         destroy: MemoryMeasurementTestNativeContextStatsArrayBuffersTest::destroy,
         delete: |p0| unsafe {
@@ -1400,13 +1312,13 @@ impl MemoryMeasurementTestNativeContextStatsExternalStringTest {
             rt::operator_new(size_of::<TestResource>()) as *mut TestResource,
             TestResource::new(two_byte_source),
         );
-        let string = MaybeLocal::<String>::to_local_checked(&mut String::new_external_two_byte(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let string = MaybeLocal::to_local_checked(&mut String::new_external_two_byte(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             resource as *mut ExternalStringResource,
         ));
-        let i_string = Utils::open_direct_handle_string(Local::<String>::deref(&raw const string));
+        let i_string = Utils::open_direct_handle_string(Local::deref(&raw const string));
         rt::scoped!(NativeContextStats, stats = NativeContextStats::new());
         NativeContextStats::increment_size(
             &raw mut stats,
@@ -1422,7 +1334,7 @@ impl MemoryMeasurementTestNativeContextStatsExternalStringTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"10u + 10u * 2".as_ptr(),
                 c"stats.Get(native_context()->ptr())".as_ptr(),
@@ -1465,7 +1377,7 @@ pub static MEMORY_MEASUREMENT_TEST_NATIVE_CONTEXT_STATS_EXTERNAL_STRING_TEST_TES
 
 pub unsafe fn start_memory_measurement_test_native_context_stats_external_string_test_test_info() {
     *MEMORY_MEASUREMENT_TEST_NATIVE_CONTEXT_STATS_EXTERNAL_STRING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NativeContextStatsExternalString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 203)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 203), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 203), UniquePtrMemoryMeasurementTestNativeContextStatsExternalStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MemoryMeasurementTestNativeContextStatsExternalStringTest>, UniquePtrMemoryMeasurementTestNativeContextStatsExternalStringTest>(TestFactoryImpl::<MemoryMeasurementTestNativeContextStatsExternalStringTest>::new_memory_measurement_test_native_context_stats_external_string_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NativeContextStatsExternalString".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 203)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 203), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 203), UniquePtrMemoryMeasurementTestNativeContextStatsExternalStringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryMeasurementTestNativeContextStatsExternalStringTest>(TestFactoryImpl::<MemoryMeasurementTestNativeContextStatsExternalStringTest>::new_memory_measurement_test_native_context_stats_external_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1501,7 +1413,7 @@ pub static MEMORY_MEASUREMENT_TEST_NATIVE_CONTEXT_STATS_EXTERNAL_STRING_TEST_VTA
     rt::VTable<MemoryMeasurementTestNativeContextStatsExternalStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryMeasurementTestNativeContextStatsExternalStringTestVtable {
         destroy: MemoryMeasurementTestNativeContextStatsExternalStringTest::destroy,
         delete: |p0| unsafe {
@@ -1526,22 +1438,19 @@ impl MemoryMeasurementWithMockPlatformTestRandomizedTimeoutTest {
         rt::scoped!(vector<f64, allocator<f64>>, delays = vector::<f64, allocator<f64>>::new());
         for _ in 0..10i32 {
             Isolate::measure_memory(
-                WithIsolateMixin::<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                WithIsolateMixin::v8_isolate(
                     this as *const WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
                 ),
-                unique_ptr::<MeasureMemoryDelegate, default_delete<MeasureMemoryDelegate>>::from_unique_ptr::<
-                    unique_ptr<MockMeasureMemoryDelegate, default_delete<MockMeasureMemoryDelegate>>,
-                    MockMeasureMemoryDelegate,
-                >(
+                unique_ptr::<MeasureMemoryDelegate, default_delete<MeasureMemoryDelegate>>::from_unique_ptr(
                     &mut rt::scoped(make_unique::<
-                        MockMeasureMemoryDelegate,
+                        _,
                         unique_ptr<MockMeasureMemoryDelegate, default_delete<MockMeasureMemoryDelegate>>,
                     >(MockMeasureMemoryDelegate::new()))
                     .0,
                 ),
                 MeasureMemoryExecution::Default,
             );
-            vector::<f64, allocator<f64>>::push_back_move(
+            vector::push_back(
                 &raw mut delays,
                 MockPlatform::delay(WithMockPlatformMixin::mock_platform(this as *mut WithMockPlatformMixin)),
             );
@@ -1549,7 +1458,7 @@ impl MemoryMeasurementWithMockPlatformTestRandomizedTimeoutTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(MockPlatform::pending_task(
+                        assertion_result: AssertionResult::from_bool_2(MockPlatform::pending_task(
                             WithMockPlatformMixin::mock_platform(this as *mut WithMockPlatformMixin)
                         )),
                         expected_result: true
@@ -1567,7 +1476,7 @@ impl MemoryMeasurementWithMockPlatformTestRandomizedTimeoutTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/heap/memory-measurement-unittest.cc"),
                             220,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1585,18 +1494,15 @@ impl MemoryMeasurementWithMockPlatformTestRandomizedTimeoutTest {
             }
             MockPlatform::perform_task(WithMockPlatformMixin::mock_platform(this as *mut WithMockPlatformMixin));
         }
-        sort_wrap_iter::<f64>(
-            vector::<f64, allocator<f64>>::begin_mut(&raw mut delays),
-            vector::<f64, allocator<f64>>::end_mut(&raw mut delays),
-        );
+        sort_wrap_iter(vector::begin_mut(&raw mut delays), vector::end_mut(&raw mut delays));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_lt_f64(
                 &raw mut gtest_ar,
                 c"delays[0]".as_ptr(),
                 c"delays.back()".as_ptr(),
-                vector::<f64, allocator<f64>>::index_mut(&raw mut delays, 0),
-                vector::<f64, allocator<f64>>::back_mut(&raw mut delays),
+                vector::index_mut(&raw mut delays, 0),
+                vector::back_mut(&raw mut delays),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1624,7 +1530,7 @@ pub static MEMORY_MEASUREMENT_WITH_MOCK_PLATFORM_TEST_RANDOMIZED_TIMEOUT_TEST_TE
 
 pub unsafe fn start_memory_measurement_with_mock_platform_test_randomized_timeout_test_test_info() {
     *MEMORY_MEASUREMENT_WITH_MOCK_PLATFORM_TEST_RANDOMIZED_TIMEOUT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MemoryMeasurementWithMockPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomizedTimeout".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 215)).0, get_type_id_test_with_platform_with_mock_platform_mixin(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>>>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 215), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 215), UniquePtrMemoryMeasurementWithMockPlatformTestRandomizedTimeoutTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MemoryMeasurementWithMockPlatformTestRandomizedTimeoutTest>, UniquePtrMemoryMeasurementWithMockPlatformTestRandomizedTimeoutTest>(TestFactoryImpl::<MemoryMeasurementWithMockPlatformTestRandomizedTimeoutTest>::new_memory_measurement_with_mock_platform_test_randomized_timeout_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryMeasurementWithMockPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomizedTimeout".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 215)).0, get_type_id_test_with_platform_with_mock_platform_mixin(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>>>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 215), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 215), UniquePtrMemoryMeasurementWithMockPlatformTestRandomizedTimeoutTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryMeasurementWithMockPlatformTestRandomizedTimeoutTest>(TestFactoryImpl::<MemoryMeasurementWithMockPlatformTestRandomizedTimeoutTest>::new_memory_measurement_with_mock_platform_test_randomized_timeout_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1659,7 +1565,7 @@ pub static MEMORY_MEASUREMENT_WITH_MOCK_PLATFORM_TEST_RANDOMIZED_TIMEOUT_TEST_VT
     rt::VTable<MemoryMeasurementWithMockPlatformTestRandomizedTimeoutTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryMeasurementWithMockPlatformTestRandomizedTimeoutTestVtable {
         destroy: MemoryMeasurementWithMockPlatformTestRandomizedTimeoutTest::destroy,
         delete: |p0| unsafe {
@@ -1682,15 +1588,12 @@ pub struct MemoryMeasurementWithMockPlatformTestLazyMemoryMeasurementTest {
 impl MemoryMeasurementWithMockPlatformTestLazyMemoryMeasurementTest {
     pub unsafe fn test_body(this: *mut Self) {
         Isolate::measure_memory(
-            WithIsolateMixin::<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
             ),
-            unique_ptr::<MeasureMemoryDelegate, default_delete<MeasureMemoryDelegate>>::from_unique_ptr::<
-                unique_ptr<MockMeasureMemoryDelegate, default_delete<MockMeasureMemoryDelegate>>,
-                MockMeasureMemoryDelegate,
-            >(
+            unique_ptr::<MeasureMemoryDelegate, default_delete<MeasureMemoryDelegate>>::from_unique_ptr(
                 &mut rt::scoped(make_unique::<
-                    MockMeasureMemoryDelegate,
+                    _,
                     unique_ptr<MockMeasureMemoryDelegate, default_delete<MockMeasureMemoryDelegate>>,
                 >(MockMeasureMemoryDelegate::new()))
                 .0,
@@ -1701,7 +1604,7 @@ impl MemoryMeasurementWithMockPlatformTestLazyMemoryMeasurementTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockPlatform::pending_task(
+                    assertion_result: AssertionResult::from_bool_2(MockPlatform::pending_task(
                         WithMockPlatformMixin::mock_platform(this as *mut WithMockPlatformMixin)
                     )),
                     expected_result: false
@@ -1719,7 +1622,7 @@ impl MemoryMeasurementWithMockPlatformTestLazyMemoryMeasurementTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/memory-measurement-unittest.cc"),
                         230,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1742,48 +1645,7 @@ pub static MEMORY_MEASUREMENT_WITH_MOCK_PLATFORM_TEST_LAZY_MEMORY_MEASUREMENT_TE
 
 pub unsafe fn start_memory_measurement_with_mock_platform_test_lazy_memory_measurement_test_test_info() {
     *MEMORY_MEASUREMENT_WITH_MOCK_PLATFORM_TEST_LAZY_MEMORY_MEASUREMENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(
-                c"MemoryMeasurementWithMockPlatformTest".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            c"LazyMemoryMeasurement".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                227,
-            ))
-            .0,
-            get_type_id_test_with_platform_with_mock_platform_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 227
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 227
-            ),
-            UniquePtrMemoryMeasurementWithMockPlatformTestLazyMemoryMeasurementTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<MemoryMeasurementWithMockPlatformTestLazyMemoryMeasurementTest>,
-                        UniquePtrMemoryMeasurementWithMockPlatformTestLazyMemoryMeasurementTest,
-                    >(TestFactoryImpl::<
-                        MemoryMeasurementWithMockPlatformTestLazyMemoryMeasurementTest,
-                    >::new_memory_measurement_with_mock_platform_test_lazy_memory_measurement_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryMeasurementWithMockPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LazyMemoryMeasurement".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 227)).0, get_type_id_test_with_platform_with_mock_platform_mixin(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>>>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 227), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 227), UniquePtrMemoryMeasurementWithMockPlatformTestLazyMemoryMeasurementTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryMeasurementWithMockPlatformTestLazyMemoryMeasurementTest>(TestFactoryImpl::<MemoryMeasurementWithMockPlatformTestLazyMemoryMeasurementTest>::new_memory_measurement_with_mock_platform_test_lazy_memory_measurement_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1818,7 +1680,7 @@ pub static MEMORY_MEASUREMENT_WITH_MOCK_PLATFORM_TEST_LAZY_MEMORY_MEASUREMENT_TE
     rt::VTable<MemoryMeasurementWithMockPlatformTestLazyMemoryMeasurementTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryMeasurementWithMockPlatformTestLazyMemoryMeasurementTestVtable {
         destroy: MemoryMeasurementWithMockPlatformTestLazyMemoryMeasurementTest::destroy,
         delete: |p0| unsafe {
@@ -1840,9 +1702,7 @@ pub struct MemoryMeasurementTestPartiallyInitializedJSFunctionTest {
 
 impl MemoryMeasurementTestPartiallyInitializedJSFunctionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        let isolate = WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
@@ -1852,18 +1712,15 @@ impl MemoryMeasurementTestPartiallyInitializedJSFunctionTest {
             WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                 this as *const WithInternalIsolateMixinWithCppHeap,
             ),
-            DirectHandle::<crate::src::objects::string::String>::from_handle(
-                FactoryBase::<Factory>::new_string_from_ascii_checked(
-                    WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                        this as *const WithInternalIsolateMixinWithCppHeap,
-                    ) as *mut FactoryBase<Factory>,
-                    c"test".as_ptr(),
-                    AllocationType::Young,
-                ),
-            ),
+            DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
+                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
+                    this as *const WithInternalIsolateMixinWithCppHeap,
+                ) as *mut FactoryBase<Factory>,
+                c"test".as_ptr(),
+                AllocationType::Young,
+            )),
         );
-        let context =
-            Handle::<contexts::Context>::with_object(JSFunction::context(js_function.arrow().arrow()), isolate);
+        let context = Handle::with_object(JSFunction::context(js_function.arrow().arrow()), isolate);
         // 1. Start simulating deserialization.
         isolate::Isolate::register_deserializer_started(isolate);
         // 2. Set the context field to the uninitialized sentinel.
@@ -1874,22 +1731,23 @@ impl MemoryMeasurementTestPartiallyInitializedJSFunctionTest {
         // 3. Request memory measurement and run all tasks. GC that runs as part
         // of the measurement should not crash.
         Isolate::measure_memory(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            unique_ptr::<MeasureMemoryDelegate, default_delete<MeasureMemoryDelegate>>::from_unique_ptr::<
-                unique_ptr<MockMeasureMemoryDelegate, default_delete<MockMeasureMemoryDelegate>>,
-                MockMeasureMemoryDelegate,
-            >(
+            unique_ptr::<MeasureMemoryDelegate, default_delete<MeasureMemoryDelegate>>::from_unique_ptr(
                 &mut rt::scoped(make_unique::<
-                    MockMeasureMemoryDelegate,
+                    _,
                     unique_ptr<MockMeasureMemoryDelegate, default_delete<MockMeasureMemoryDelegate>>,
                 >(MockMeasureMemoryDelegate::new()))
                 .0,
             ),
             MeasureMemoryExecution::Eager,
         );
-        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::empty_message_queues(this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>);
+        WithIsolateScopeMixin::empty_message_queues(
+            this as *mut WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
+        );
         // 4. Restore the value and complete deserialization.
         <TaggedField<Object, 20>>::store_object::<20>(
             js_function.deref().base,
@@ -1904,40 +1762,7 @@ pub static MEMORY_MEASUREMENT_TEST_PARTIALLY_INITIALIZED_JS_FUNCTION_TEST_TEST_I
 
 pub unsafe fn start_memory_measurement_test_partially_initialized_js_function_test_test_info() {
     *MEMORY_MEASUREMENT_TEST_PARTIALLY_INITIALIZED_JS_FUNCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"PartiallyInitializedJSFunction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                233,
-            ))
-            .0,
-            get_type_id_test_with_heap_internals_and_context(),
-            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
-                233,
-            ),
-            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
-                233,
-            ),
-            UniquePtrMemoryMeasurementTestPartiallyInitializedJSFunctionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemoryMeasurementTestPartiallyInitializedJSFunctionTest>,
-                    UniquePtrMemoryMeasurementTestPartiallyInitializedJSFunctionTest,
-                >(TestFactoryImpl::<
-                    MemoryMeasurementTestPartiallyInitializedJSFunctionTest,
-                >::new_memory_measurement_test_partially_initialized_js_function_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PartiallyInitializedJSFunction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 233)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 233), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 233), UniquePtrMemoryMeasurementTestPartiallyInitializedJSFunctionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryMeasurementTestPartiallyInitializedJSFunctionTest>(TestFactoryImpl::<MemoryMeasurementTestPartiallyInitializedJSFunctionTest>::new_memory_measurement_test_partially_initialized_js_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1973,7 +1798,7 @@ pub static MEMORY_MEASUREMENT_TEST_PARTIALLY_INITIALIZED_JS_FUNCTION_TEST_VTABLE
     rt::VTable<MemoryMeasurementTestPartiallyInitializedJSFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryMeasurementTestPartiallyInitializedJSFunctionTestVtable {
         destroy: MemoryMeasurementTestPartiallyInitializedJSFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -1995,22 +1820,17 @@ pub struct MemoryMeasurementTestPartiallyInitializedContextTest {
 
 impl MemoryMeasurementTestPartiallyInitializedContextTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        let isolate = WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
         );
-        let scope_info =
-            DirectHandle::<ScopeInfo>::from_handle(FactoryBase::<Factory>::global_this_binding_scope_info::<
-                isolate::Isolate,
-            >(
-                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ) as *mut FactoryBase<Factory>,
-            ));
-        let context = indirect_handle_with_isolate::<contexts::Context>(
+        let scope_info = DirectHandle::from_handle(FactoryBase::global_this_binding_scope_info::<isolate::Isolate>(
+            WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
+                this as *const WithInternalIsolateMixinWithCppHeap,
+            ) as *mut FactoryBase<Factory>,
+        ));
+        let context = indirect_handle_with_isolate(
             Factory::new_script_context(
                 WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
                     this as *const WithInternalIsolateMixinWithCppHeap,
@@ -2020,9 +1840,8 @@ impl MemoryMeasurementTestPartiallyInitializedContextTest {
             ),
             isolate,
         );
-        let map = Handle::<Map>::with_object(HeapObject::map(context.arrow().arrow() as *const HeapObject), isolate);
-        let saved_native_context =
-            Handle::<NativeContext>::with_object(Map::native_context(map.arrow().arrow()), isolate);
+        let map = Handle::with_object(HeapObject::map(context.arrow().arrow() as *const HeapObject), isolate);
+        let saved_native_context = Handle::with_object(Map::native_context(map.arrow().arrow()), isolate);
         // 1. Start simulating deserialization.
         isolate::Isolate::register_deserializer_started(isolate);
         // 2. Set the native context field to the uninitialized sentinel.
@@ -2033,22 +1852,23 @@ impl MemoryMeasurementTestPartiallyInitializedContextTest {
         // 3. Request memory measurement and run all tasks. GC that runs as part
         // of the measurement should not crash.
         Isolate::measure_memory(
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            unique_ptr::<MeasureMemoryDelegate, default_delete<MeasureMemoryDelegate>>::from_unique_ptr::<
-                unique_ptr<MockMeasureMemoryDelegate, default_delete<MockMeasureMemoryDelegate>>,
-                MockMeasureMemoryDelegate,
-            >(
+            unique_ptr::<MeasureMemoryDelegate, default_delete<MeasureMemoryDelegate>>::from_unique_ptr(
                 &mut rt::scoped(make_unique::<
-                    MockMeasureMemoryDelegate,
+                    _,
                     unique_ptr<MockMeasureMemoryDelegate, default_delete<MockMeasureMemoryDelegate>>,
                 >(MockMeasureMemoryDelegate::new()))
                 .0,
             ),
             MeasureMemoryExecution::Eager,
         );
-        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::empty_message_queues(this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>);
+        WithIsolateScopeMixin::empty_message_queues(
+            this as *mut WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
+        );
         // 4. Restore the value and complete deserialization.
         <TaggedField<Object, 20>>::store_object::<20>(
             map.deref().base,
@@ -2063,40 +1883,7 @@ pub static MEMORY_MEASUREMENT_TEST_PARTIALLY_INITIALIZED_CONTEXT_TEST_TEST_INFO:
 
 pub unsafe fn start_memory_measurement_test_partially_initialized_context_test_test_info() {
     *MEMORY_MEASUREMENT_TEST_PARTIALLY_INITIALIZED_CONTEXT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"PartiallyInitializedContext".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                256,
-            ))
-            .0,
-            get_type_id_test_with_heap_internals_and_context(),
-            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
-                256,
-            ),
-            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
-                256,
-            ),
-            UniquePtrMemoryMeasurementTestPartiallyInitializedContextTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemoryMeasurementTestPartiallyInitializedContextTest>,
-                    UniquePtrMemoryMeasurementTestPartiallyInitializedContextTest,
-                >(TestFactoryImpl::<
-                    MemoryMeasurementTestPartiallyInitializedContextTest,
-                >::new_memory_measurement_test_partially_initialized_context_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PartiallyInitializedContext".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 256)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 256), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), 256), UniquePtrMemoryMeasurementTestPartiallyInitializedContextTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryMeasurementTestPartiallyInitializedContextTest>(TestFactoryImpl::<MemoryMeasurementTestPartiallyInitializedContextTest>::new_memory_measurement_test_partially_initialized_context_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2132,7 +1919,7 @@ pub static MEMORY_MEASUREMENT_TEST_PARTIALLY_INITIALIZED_CONTEXT_TEST_VTABLE: rt
     rt::VTable<MemoryMeasurementTestPartiallyInitializedContextTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryMeasurementTestPartiallyInitializedContextTestVtable {
         destroy: MemoryMeasurementTestPartiallyInitializedContextTest::destroy,
         delete: |p0| unsafe {

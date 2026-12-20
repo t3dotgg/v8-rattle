@@ -65,13 +65,13 @@ pub unsafe fn negate_with_wraparound(a: isize) -> isize {
 #[inline]
 pub unsafe fn shl_with_wraparound_i32(a: i32, b: i32) -> i32 {
     let mask = (size_of::<i32>() * 8 - 1) as u32;
-    ((a as u32) << (b as u32 & mask)) as i32
+    (a as u32).wrapping_shl(b as u32 & mask) as i32
 }
 
 #[inline]
 pub unsafe fn shl_with_wraparound_isize(a: isize, b: isize) -> isize {
     let mask: usize = size_of::<isize>() * 8 - 1;
-    ((a as usize) << (b as usize & mask)) as isize
+    (a as usize).wrapping_shl((b as usize & mask) as u32) as isize
 }
 
 /// Returns the quotient x/y, avoiding C++ undefined behavior if y == 0.

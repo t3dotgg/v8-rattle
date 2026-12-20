@@ -86,8 +86,8 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
     let recip = x_abs < y_abs;
     let mut min_abs: usize = if recip { x_abs } else { y_abs };
     let mut max_abs: usize = if !recip { x_abs } else { y_abs };
-    let mut min_exp = (min_abs >> FPLayoutIEEE754Binary64::FRACTION_LEN) as u32;
-    let mut max_exp = (max_abs >> FPLayoutIEEE754Binary64::FRACTION_LEN) as u32;
+    let mut min_exp = min_abs.wrapping_shr(FPLayoutIEEE754Binary64::FRACTION_LEN as u32) as u32;
+    let mut max_exp = max_abs.wrapping_shr(FPLayoutIEEE754Binary64::FRACTION_LEN as u32) as u32;
     let mut num = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
         f64,
         { FPType::IEEE754_Binary64 as i32 },
@@ -154,8 +154,8 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
         }
         min_abs = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(num).base.uintval();
         max_abs = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(den).base.uintval();
-        min_exp = (min_abs >> FPLayoutIEEE754Binary64::FRACTION_LEN) as u32;
-        max_exp = (max_abs >> FPLayoutIEEE754Binary64::FRACTION_LEN) as u32;
+        min_exp = min_abs.wrapping_shr(FPLayoutIEEE754Binary64::FRACTION_LEN as u32) as u32;
+        max_exp = max_abs.wrapping_shr(FPLayoutIEEE754Binary64::FRACTION_LEN as u32) as u32;
     }
     let final_sign = *(IS_NEG.p() as *const f64).offset(((x_sign != y_sign) != recip) as isize);
     let const_term = *((&raw const (*(&raw const (*CONST_ADJ.p())[0]).offset(x_sign as isize))[0])

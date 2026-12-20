@@ -62,6 +62,22 @@ pub fn gap<T>(what: &str) -> T {
     }
 }
 
+/// Says which `rt::dcheck!` failed, as V8's DCHECK does, and ends the process.
+#[cold]
+#[inline(never)]
+pub fn dcheck_failed(what: &str, file: &str, line: u32) -> ! {
+    let (mut digits, mut at, mut rest) = ([0u8; 10], 10, line);
+    while at == 10 || rest != 0 {
+        at -= 1;
+        digits[at] = b'0' + (rest % 10) as u8;
+        rest /= 10;
+    }
+    for text in [b"\n\n#\n# Fatal error in ", file.as_bytes(), b", line ", &digits[at..], b"\n# Debug check failed: ", what.as_bytes(), b".\n#\n"] {
+        unsafe { crate::libc::write(2, text.as_ptr().cast(), text.len()) };
+    }
+    crate::trap()
+}
+
 /// What a table of virtual functions has for one without a body.
 #[cold]
 #[inline(never)]

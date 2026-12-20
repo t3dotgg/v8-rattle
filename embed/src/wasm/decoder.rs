@@ -17,18 +17,14 @@ impl Decoder {
         rt::local!(buffer, array<i8, 256>);
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start_of_any(&raw mut args as *mut rt::VaList, va_);
-        let len = vsn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(buffer),
-            format,
-            &raw mut args as *mut __va_list_tag,
-        );
+        let len = vsnprintf(<span<i8>>::from_array_mut_i8(buffer), format, &raw mut args as *mut __va_list_tag);
         check_lt!(0, len, c"0 < len");
         WasmError::assign_move(
             &raw mut (*this).error,
             &mut rt::scoped(WasmError::with_offset(
                 offset,
-                &mut rt::scoped(string::with_s_and_n(
-                    array::<i8, 256>::data_mut(buffer),
+                &mut rt::scoped(string::with_value_and_n(
+                    array::<i8, 256>::data_mut_i8(buffer),
                     len as usize,
                     rt::zeroed!(allocator<i8>),
                 ))

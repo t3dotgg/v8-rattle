@@ -58,11 +58,7 @@ pub struct StatsCounter {
 impl StatsCounter {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            counters: std::ptr::null_mut::<Counters>(),
-            name: std::ptr::null::<i8>(),
-            ptr: AtomicPtrI32::from_d(std::ptr::null_mut::<atomic<i32, AtomicBaseTrue<i32>>>()),
-        }
+        Self { counters: ptr::null_mut(), name: ptr::null(), ptr: AtomicPtrI32::from_value(ptr::null_mut()) }
     }
 }
 
@@ -82,12 +78,6 @@ pub struct Histogram {
 
 impl Histogram {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).histogram = AtomicPtr::<*mut rt::c_void, __cxx_atomic_base_impl<*mut rt::c_void>>::new();
-        Mutex::construct(&raw mut (*this).mutex);
-    }
-
-    #[inline]
     pub unsafe fn initialize(
         this: *mut Self,
         name: *const i8,
@@ -102,7 +92,7 @@ impl Histogram {
         (*this).num_buckets = num_buckets;
         AtomicPtr::<*mut rt::c_void, __cxx_atomic_base_impl<*mut rt::c_void>>::assign(
             &raw mut (*this).histogram,
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
         );
         (*this).counters = counters;
     }
@@ -113,7 +103,7 @@ impl Histogram {
     pub unsafe fn reset(this: *mut Self) {
         AtomicPtr::<*mut rt::c_void, __cxx_atomic_base_impl<*mut rt::c_void>>::assign(
             &raw mut (*this).histogram,
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
         );
     }
 }
@@ -161,60 +151,5 @@ impl Counters {
         StatsTable::set_create_histogram_function(&raw mut (*this).stats_table, f);
         let mut resetter = HistogramResetter::new(this);
         CountersVisitor::start(&raw mut resetter.base);
-    }
-}
-
-impl DelayedCounterUpdates {
-    #[inline(never)]
-    pub unsafe fn publish_impl(this: *mut Self, isolate: *mut Isolate) {
-        rt::scoped!(vector<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>, updates = vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::new());
-        {
-            let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-            vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::swap(
-                &raw mut updates,
-                &raw mut (*this).outstanding_updates,
-            );
-            __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
-                &raw mut (*this).has_updates.base,
-                false,
-                MEMORY_ORDER_RELAXED,
-            );
-        }
-        for update in rt::each(
-            vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::begin_mut(&raw mut updates).__i,
-            vector::<VariantStatsCounterUpdate, allocator<VariantStatsCounterUpdate>>::end_mut(&raw mut updates).__i,
-        ) {
-            let histogram_update = get_if_2::<VariantStatsCounterUpdate, HistogramUpdate, 0>(update);
-            if !histogram_update.is_null() {
-                let object = Isolate::counters(isolate);
-                let histogram: *mut Histogram =
-                    (*histogram_update).fn_.get::<unsafe fn(*mut Counters) -> *mut Histogram, _>(object)(
-                        (*histogram_update).fn_.adjust(object),
-                    );
-                Histogram::add_sample(histogram, (*histogram_update).sample);
-            } else {
-                let timed_histogram_update = get_if_2::<VariantStatsCounterUpdate, TimedHistogramUpdate, 1>(update);
-                if !timed_histogram_update.is_null() {
-                    let object = Isolate::counters(isolate);
-                    let histogram: *mut TimedHistogram = (*timed_histogram_update).fn_.get::<unsafe fn(
-                        *mut Counters,
-                    )
-                        -> *mut TimedHistogram, _>(
-                        object
-                    )(
-                        (*timed_histogram_update).fn_.adjust(object)
-                    );
-                    TimedHistogram::add_timed_sample(histogram, (*timed_histogram_update).sample);
-                } else {
-                    let stats_counter_update = *get_3::<VariantStatsCounterUpdate, StatsCounterUpdate, 0>(update);
-                    let object = Isolate::counters(isolate);
-                    let stats_counter: *mut StatsCounter =
-                        stats_counter_update.fn_.get::<unsafe fn(*mut Counters) -> *mut StatsCounter, _>(object)(
-                            stats_counter_update.fn_.adjust(object),
-                        );
-                    StatsCounter::increment(stats_counter, stats_counter_update.increment);
-                }
-            }
-        }
     }
 }

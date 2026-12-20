@@ -4,27 +4,27 @@
 //
 // From src/maglev/maglev-known-node-aspects.cc, src/maglev/maglev-known-node-aspects.h
 
+use std::ptr;
 use crate::imports::cout;
-use crate::lib::algorithm::any_of_const_iterator;
-use crate::lib::array::{array, array_0_2};
+use crate::lib::algorithm::{any_of_4, any_of_const_iterator};
+use crate::lib::array::array;
 use crate::lib::compare::{CmpUnspecifiedParam, lt_strong_ordering_2};
 use crate::lib::memory::unique_ptr;
 use crate::lib::ostream::print_str;
 use crate::lib::set::{SetPropertyKey, SetValueNodeTuple, SetValueNodeZoneAllocator};
-use crate::lib::tree::{__tree_const_iterator, __tree_node, ne_tree_const_iterator};
-use crate::lib::tuple::{eq, forward_as_tuple, forward_as_tuple_6, tuple_0, tuple_4};
+use crate::lib::tree::{__tree_const_iterator, ne_tree_const_iterator};
+use crate::lib::tuple::{eq, forward_as_tuple, forward_as_tuple_with_4_args, tuple_0, tuple_4};
 use crate::lib::utility::{make_pair, pair};
 use crate::src::base::vector::ConstVector;
 use crate::src::compiler::heap_refs::{MapRef, NameRef, WeakHomomorphicFixedArrayRef};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
-use crate::src::copies::lib::algorithm::{any_of_map_ref, find_const_iterator, find_map_ref};
+use crate::src::copies::lib::algorithm::{find_const_iterator, find_map_ref};
 use crate::src::copies::lib::tuple::{TupleValueNode, cmp_value_node, eq_i32, get_copy_value_node_0, get_copy_value_node_1};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::maglev::maglev_interpreter_frame_state::LoopEffects;
 use crate::src::maglev::maglev_ir::{
     CallBuiltin, CheckHomomorphicMap, CheckType, EnsureWritableFastElements, Float64ToSilencedFloat64,
-    GetContinuationPreservedEmbedderData, MaybeGrowFastElements, NewConsString, Node, NodeBase, Opcode, PropertyKey,
-    StoreMap, ValueNode,
+    MaybeGrowFastElements, NewConsString, Node, NodeBase, Opcode, PropertyKey, StoreMap, ValueNode,
 };
 use crate::src::maglev::maglev_kna_map::{
     DefaultMergeFunc, KnaMap, KnaMapConstIteratorAvailableExpression, KnaMapPropertyKey, KnaMapValueNode,
@@ -33,8 +33,8 @@ use crate::src::maglev::maglev_kna_map::{
 use crate::src::maglev::maglev_known_node_aspects::{
     AvailableExpression, IgnoreListCursor, IsCompatibleWithLoopHeaderClosure, KNAPool, KnownMapsMerger,
     KnownNodeAspects, KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure, KnownNodeAspectsDeleter,
-    KnownNodeAspectsMergeForLoopClosure_13, KnownNodeAspectsMergeForLoopClosure_7,
-    KnownNodeAspectsMergeForLoopClosure_8, KnownNodeAspectsMergeForLoopClosure_9, NodeInfo, RemapLoopHeaderPhisClosure,
+    KnownNodeAspectsMergeForLoopClosure_10, KnownNodeAspectsMergeForLoopClosure_13,
+    KnownNodeAspectsMergeForLoopClosure_5, KnownNodeAspectsMergeForLoopClosure_9, NodeInfo, RemapLoopHeaderPhisClosure,
     UnwrapIdentitiesAndPhisInKeysClosure, aspect_includes, same_value,
 };
 use crate::src::maglev::maglev_node_type::{
@@ -101,7 +101,7 @@ impl KNAPool {
         }
         let p = mem as *mut KnownNodeAspects;
         KnownNodeAspects::construct_with_other(p, args, *args_2, *args_3);
-        unique_ptr::with_p(p)
+        unique_ptr::with_ptr(p)
     }
 
     #[inline]
@@ -118,7 +118,7 @@ impl KNAPool {
         }
         let p = mem as *mut KnownNodeAspects;
         KnownNodeAspects::construct_copy(p, args);
-        unique_ptr::with_p(p)
+        unique_ptr::with_ptr(p)
     }
 
     #[inline]
@@ -135,7 +135,7 @@ impl KNAPool {
         }
         let p = mem as *mut KnownNodeAspects;
         KnownNodeAspects::construct(p, *args);
-        unique_ptr::with_p(p)
+        unique_ptr::with_ptr(p)
     }
 }
 
@@ -146,7 +146,7 @@ impl KnownNodeAspects {
             return false;
         }
         let mut any_stale = false;
-        KnaMap::<*mut ValueNode, NodeInfo, 8, 9>::mutate_values_closure(&raw mut (*this).node_infos, {
+        KnaMap::mutate_values::<*mut ValueNode>(&raw mut (*this).node_infos, {
             let any_stale = &raw mut any_stale;
             move |_: *mut ValueNode, info: *mut NodeInfo| {
                 *any_stale |= NodeInfo::mark_maps_stale_if_any_closure(info, condition);
@@ -164,7 +164,7 @@ impl KnownNodeAspects {
             return false;
         }
         let mut any_stale = false;
-        KnaMap::<*mut ValueNode, NodeInfo, 8, 9>::mutate_values_closure(&raw mut (*this).node_infos, {
+        KnaMap::mutate_values::<*mut ValueNode>(&raw mut (*this).node_infos, {
             let any_stale = &raw mut any_stale;
             move |_: *mut ValueNode, info: *mut NodeInfo| {
                 *any_stale |=
@@ -177,7 +177,7 @@ impl KnownNodeAspects {
     }
 
     #[inline]
-    pub unsafe fn find_expression_check_homomorphic_map(
+    pub unsafe fn find_expression_name_ref(
         this: *mut Self,
         hash: u32,
         inputs: *mut array<*mut ValueNode, 1>,
@@ -186,22 +186,23 @@ impl KnownNodeAspects {
         args_3: *mut i32,
         args_4: *mut CheckType,
     ) -> *mut CheckHomomorphicMap {
-        let it =
-            KnaMap::<u32, AvailableExpression, 8, 9>::find(&raw const (*this).available_expressions, &raw const hash);
+        let it = KnaMap::find(&raw const (*this).available_expressions, &raw const hash);
         if KnaMapConstIteratorAvailableExpression::eq(
             &raw const it,
-            &KnaMap::<u32, AvailableExpression, 8, 9>::end(&raw const (*this).available_expressions),
+            &KnaMap::end(&raw const (*this).available_expressions),
         ) {
-            return std::ptr::null_mut::<CheckHomomorphicMap>();
+            return ptr::null_mut();
         }
         let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
         if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
             KnaMap::<u32, AvailableExpression, 8, 9>::erase(&raw mut (*this).available_expressions, &raw const hash);
-            return std::ptr::null_mut::<CheckHomomorphicMap>();
+            return ptr::null_mut();
         }
         let sanity_check = NodeBase::is::<{ NodeBase::OPCODE_OF_CHECK_HOMOMORPHIC_MAP as u16 }>(candidate)
             && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        // DCHECK_IMPLIES(sanity_check, (static_properties_for_opcode(op) & candidate->properties()) ==
+        //     candidate->properties());
         let epoch_check = !Node::needs_epoch_check(FIND_EXPRESSION_OP_CHECK_HOMOMORPHIC_MAP)
             || (*this).effect_epoch
                 <= (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.effect_epoch;
@@ -210,22 +211,17 @@ impl KnownNodeAspects {
                 *const tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>,
                 *const tuple_4<*mut NameRef, *mut WeakHomomorphicFixedArrayRef, *mut i32, *mut CheckType>,
                 4,
-                tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>,
-                tuple_4<*mut NameRef, *mut WeakHomomorphicFixedArrayRef, *mut i32, *mut CheckType>,
-                (),
-                (),
-                (),
+                _,
+                _,
+                _,
+                _,
+                _,
             >(
                 &CheckHomomorphicMap::options(candidate as *const CheckHomomorphicMap),
-                &forward_as_tuple_6::<*mut NameRef, *mut WeakHomomorphicFixedArrayRef, *mut i32, *mut CheckType>(
-                    args, args_2, args_3, args_4,
-                ),
+                &forward_as_tuple_with_4_args(args, args_2, args_3, args_4),
             ) {
                 let mut i: i32 = 0;
-                for inp in rt::each(
-                    array::<*mut ValueNode, 1>::begin_mut(inputs).__i,
-                    array::<*mut ValueNode, 1>::end_mut(inputs).__i,
-                ) {
+                for inp in rt::each(array::begin_mut(inputs).__i, array::end_mut(inputs).__i) {
                     if ValueNode::unwrap_identities_mut(*inp)
                         != ValueNode::unwrap_identities_mut(NodeBase::input_mut(candidate, i).node())
                     {
@@ -241,42 +237,40 @@ impl KnownNodeAspects {
         if !epoch_check {
             KnaMap::<u32, AvailableExpression, 8, 9>::erase(&raw mut (*this).available_expressions, &raw const hash);
         }
-        std::ptr::null_mut::<CheckHomomorphicMap>()
+        ptr::null_mut()
     }
 
     #[inline]
-    pub unsafe fn find_expression_float64_to_silenced_float64(
+    pub unsafe fn find_expression_u32_float64_to_silenced_float64(
         this: *mut Self,
         hash: u32,
         inputs: *mut array<*mut ValueNode, 1>,
     ) -> *mut Float64ToSilencedFloat64 {
-        let it =
-            KnaMap::<u32, AvailableExpression, 8, 9>::find(&raw const (*this).available_expressions, &raw const hash);
+        let it = KnaMap::find(&raw const (*this).available_expressions, &raw const hash);
         if KnaMapConstIteratorAvailableExpression::eq(
             &raw const it,
-            &KnaMap::<u32, AvailableExpression, 8, 9>::end(&raw const (*this).available_expressions),
+            &KnaMap::end(&raw const (*this).available_expressions),
         ) {
-            return std::ptr::null_mut::<Float64ToSilencedFloat64>();
+            return ptr::null_mut();
         }
         let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
         if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
             KnaMap::<u32, AvailableExpression, 8, 9>::erase(&raw mut (*this).available_expressions, &raw const hash);
-            return std::ptr::null_mut::<Float64ToSilencedFloat64>();
+            return ptr::null_mut();
         }
         let sanity_check = NodeBase::is::<{ NodeBase::OPCODE_OF_FLOAT64_TO_SILENCED_FLOAT64 as u16 }>(candidate)
             && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        // DCHECK_IMPLIES(sanity_check, (static_properties_for_opcode(op) & candidate->properties()) ==
+        //     candidate->properties());
         let epoch_check = true;
         if sanity_check && epoch_check {
-            if eq::<tuple_0, tuple_0, 0, tuple_0, tuple_0, (), (), ()>(
+            if eq::<_, _, _, tuple_0, tuple_0, _, _, _>(
                 Float64ToSilencedFloat64::options(candidate as *const Float64ToSilencedFloat64),
                 forward_as_tuple(),
             ) {
                 let mut i: i32 = 0;
-                for inp in rt::each(
-                    array::<*mut ValueNode, 1>::begin_mut(inputs).__i,
-                    array::<*mut ValueNode, 1>::end_mut(inputs).__i,
-                ) {
+                for inp in rt::each(array::begin_mut(inputs).__i, array::end_mut(inputs).__i) {
                     if ValueNode::unwrap_identities_mut(*inp)
                         != ValueNode::unwrap_identities_mut(NodeBase::input_mut(candidate, i).node())
                     {
@@ -292,92 +286,37 @@ impl KnownNodeAspects {
         if !epoch_check {
             KnaMap::<u32, AvailableExpression, 8, 9>::erase(&raw mut (*this).available_expressions, &raw const hash);
         }
-        std::ptr::null_mut::<Float64ToSilencedFloat64>()
+        ptr::null_mut()
     }
 
     #[inline]
-    pub unsafe fn find_expression_get_continuation_preserved_embedder_data(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut array_0_2<*mut ValueNode>,
-    ) -> *mut GetContinuationPreservedEmbedderData {
-        let it =
-            KnaMap::<u32, AvailableExpression, 8, 9>::find(&raw const (*this).available_expressions, &raw const hash);
-        if KnaMapConstIteratorAvailableExpression::eq(
-            &raw const it,
-            &KnaMap::<u32, AvailableExpression, 8, 9>::end(&raw const (*this).available_expressions),
-        ) {
-            return std::ptr::null_mut::<GetContinuationPreservedEmbedderData>();
-        }
-        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
-        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap::<u32, AvailableExpression, 8, 9>::erase(&raw mut (*this).available_expressions, &raw const hash);
-            return std::ptr::null_mut::<GetContinuationPreservedEmbedderData>();
-        }
-        let sanity_check =
-            NodeBase::is::<{ NodeBase::OPCODE_OF_GET_CONTINUATION_PRESERVED_EMBEDDER_DATA as u16 }>(candidate)
-                && NodeBase::input_count(candidate) as usize == (*inputs).size();
-        let epoch_check = !Node::needs_epoch_check(FIND_EXPRESSION_OP_GET_CONTINUATION_PRESERVED_EMBEDDER_DATA)
-            || (*this).effect_epoch
-                <= (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.effect_epoch;
-        if sanity_check && epoch_check {
-            if eq::<tuple_0, tuple_0, 0, tuple_0, tuple_0, (), (), ()>(NodeBase::options(candidate), forward_as_tuple())
-            {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    array_0_2::<*mut ValueNode>::begin(inputs).__i,
-                    array_0_2::<*mut ValueNode>::end(inputs).__i,
-                ) {
-                    if ValueNode::unwrap_identities_mut(*inp)
-                        != ValueNode::unwrap_identities_mut(NodeBase::input_mut(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).size() {
-                    return candidate as *mut GetContinuationPreservedEmbedderData;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap::<u32, AvailableExpression, 8, 9>::erase(&raw mut (*this).available_expressions, &raw const hash);
-        }
-        std::ptr::null_mut::<GetContinuationPreservedEmbedderData>()
-    }
-
-    #[inline]
-    pub unsafe fn find_expression_new_cons_string(
+    pub unsafe fn find_expression_u32_new_cons_string(
         this: *mut Self,
         hash: u32,
         inputs: *mut array<*mut ValueNode, 3>,
     ) -> *mut NewConsString {
-        let it =
-            KnaMap::<u32, AvailableExpression, 8, 9>::find(&raw const (*this).available_expressions, &raw const hash);
+        let it = KnaMap::find(&raw const (*this).available_expressions, &raw const hash);
         if KnaMapConstIteratorAvailableExpression::eq(
             &raw const it,
-            &KnaMap::<u32, AvailableExpression, 8, 9>::end(&raw const (*this).available_expressions),
+            &KnaMap::end(&raw const (*this).available_expressions),
         ) {
-            return std::ptr::null_mut::<NewConsString>();
+            return ptr::null_mut();
         }
         let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
         if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
             KnaMap::<u32, AvailableExpression, 8, 9>::erase(&raw mut (*this).available_expressions, &raw const hash);
-            return std::ptr::null_mut::<NewConsString>();
+            return ptr::null_mut();
         }
         let sanity_check = NodeBase::is::<{ NodeBase::OPCODE_OF_NEW_CONS_STRING as u16 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == array::<*mut ValueNode, 3>::size_2(inputs);
+            && NodeBase::input_count(candidate) as usize == array::size_2(inputs);
+        // DCHECK_IMPLIES(sanity_check, (static_properties_for_opcode(op) & candidate->properties()) ==
+        //     candidate->properties());
         let epoch_check = true;
         if sanity_check && epoch_check {
-            if eq::<tuple_0, tuple_0, 0, tuple_0, tuple_0, (), (), ()>(NodeBase::options(candidate), forward_as_tuple())
-            {
+            if eq::<_, _, _, tuple_0, tuple_0, _, _, _>(NodeBase::options(candidate), forward_as_tuple()) {
                 let mut i: i32 = 0;
-                for inp in rt::each(
-                    array::<*mut ValueNode, 3>::begin_mut(inputs).__i,
-                    array::<*mut ValueNode, 3>::end_mut(inputs).__i,
-                ) {
+                for inp in rt::each(array::begin_mut(inputs).__i, array::end_mut(inputs).__i) {
                     if ValueNode::unwrap_identities_mut(*inp)
                         != ValueNode::unwrap_identities_mut(NodeBase::input_mut(candidate, i).node())
                     {
@@ -385,7 +324,7 @@ impl KnownNodeAspects {
                     }
                     i = i.wrapping_add(1);
                 }
-                if i as usize == array::<*mut ValueNode, 3>::size_2(inputs) {
+                if i as usize == array::size_2(inputs) {
                     return candidate as *mut NewConsString;
                 }
             }
@@ -393,7 +332,7 @@ impl KnownNodeAspects {
         if !epoch_check {
             KnaMap::<u32, AvailableExpression, 8, 9>::erase(&raw mut (*this).available_expressions, &raw const hash);
         }
-        std::ptr::null_mut::<NewConsString>()
+        ptr::null_mut()
     }
 }
 
@@ -986,7 +925,7 @@ impl KnownNodeAspects {
         Self::increment_effect_epoch(this);
         KnaMapValueNode::clear(&raw mut (*this).loaded_tagged_keyed_properties);
         if Self::clear_loaded_properties_for_key(this, PropertyKey::elements()) {
-            if V8_FLAGS.trace_maglev_kna.to_bool() && is_tracing_enabled {
+            if V8_FLAGS.trace_maglev_kna.to_value() && is_tracing_enabled {
                 print_str(cout.p(), c"  * Removing non-constant cached [Elements]".as_ptr());
             }
         }
@@ -1004,12 +943,12 @@ impl KnownNodeAspects {
         KnaMapValueNode::clear(&raw mut (*this).loaded_tagged_keyed_properties);
         if Self::clear_loaded_properties_for_key(this, PropertyKey::new(JSHeapBroker::length_string(broker).base.base))
         {
-            if V8_FLAGS.trace_maglev_kna.to_bool() && is_tracing_enabled {
+            if V8_FLAGS.trace_maglev_kna.to_value() && is_tracing_enabled {
                 print_str(cout.p(), c"  * Removing non-constant cached \"length\" property".as_ptr());
             }
         }
         if Self::clear_loaded_properties_for_key(this, PropertyKey::elements()) {
-            if V8_FLAGS.trace_maglev_kna.to_bool() && is_tracing_enabled {
+            if V8_FLAGS.trace_maglev_kna.to_value() && is_tracing_enabled {
                 print_str(cout.p(), c"  * Removing non-constant cached [Elements]".as_ptr());
             }
         }
@@ -1094,7 +1033,7 @@ impl KnownMapsMerger<ConstVector<MapRef>> {
 
     #[inline]
     pub unsafe fn requested_maps_admit_smis(this: *const Self) -> bool {
-        any_of_map_ref((*(*this).requested_maps).begin(), (*(*this).requested_maps).end(), |map: MapRef| {
+        any_of_4((*(*this).requested_maps).begin(), (*(*this).requested_maps).end(), |map: MapRef| {
             MapRef::is_heap_number_map(&raw const map)
         })
     }
@@ -1182,7 +1121,7 @@ impl KnownMapsMerger<ZoneCompactSet<MapRef>> {
 /// which may also mutate the value and decides whether the entry survives;
 /// entries only in the right map are dropped. Both functors see keys in
 /// ascending order.
-pub unsafe fn destructively_merge(
+pub unsafe fn destructively_merge_tuple(
     lhs_map: *mut KnaMap<TupleValueNode, *mut ValueNode, 8, 9>,
     rhs_map: *const KnaMap<TupleValueNode, *mut ValueNode, 8, 9>,
     merge: *mut DefaultMergeFunc,
@@ -1196,13 +1135,35 @@ pub unsafe fn destructively_merge(
     );
 }
 
+pub unsafe fn destructively_merge(
+    lhs_map: *mut KnaMap<*mut ValueNode, *mut ValueNode, 8, 9>,
+    rhs_map: *const KnaMap<*mut ValueNode, *mut ValueNode, 8, 9>,
+    merge: *mut DefaultMergeFunc,
+    keep_lhs_only: *mut NeverKeepLhsOnly,
+) {
+    KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::destructively_merge_with_default_merge_func(
+        lhs_map,
+        rhs_map,
+        merge,
+        keep_lhs_only,
+    );
+}
+
 /// Destructively intersects the right map into the left map, such that the
 /// left map is mutated to become the result of the intersection. Values that
 /// are in both maps are passed to the merging function to be merged with each
 /// other -- again, the LHS here is expected to be mutated.
-pub unsafe fn destructively_intersect(
+pub unsafe fn destructively_intersect_tuple(
     lhs_map: *mut KnaMap<TupleValueNode, *mut ValueNode, 8, 9>,
     rhs_map: *const KnaMap<TupleValueNode, *mut ValueNode, 8, 9>,
+    func: *mut DefaultMergeFunc,
+) {
+    destructively_merge_tuple(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
+}
+
+pub unsafe fn destructively_intersect(
+    lhs_map: *mut KnaMap<*mut ValueNode, *mut ValueNode, 8, 9>,
+    rhs_map: *const KnaMap<*mut ValueNode, *mut ValueNode, 8, 9>,
     func: *mut DefaultMergeFunc,
 ) {
     destructively_merge(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
@@ -1211,79 +1172,46 @@ pub unsafe fn destructively_intersect(
 impl IgnoreListCursor<TupleValueNode> {
     #[inline]
     pub unsafe fn contains(this: *mut Self, key: *const TupleValueNode) -> bool {
-        while ne_tree_const_iterator::<TupleValueNode, __tree_node<TupleValueNode, TupleValueNode>>(
-            (*this).it,
-            SetValueNodeTuple::end((*this).set as *const SetValueNodeTuple),
-        ) && lt_strong_ordering_2(
-            cmp_value_node(
-                __tree_const_iterator::<TupleValueNode, *mut __tree_node<TupleValueNode, TupleValueNode>>::deref::<
-                    TupleValueNode,
-                >(&raw const (*this).it),
-                key,
-            ),
-            CmpUnspecifiedParam { _empty: 0 },
-        ) {
-            __tree_const_iterator::<TupleValueNode, *mut __tree_node<TupleValueNode, TupleValueNode>>::inc(
-                &raw mut (*this).it,
-            );
+        while ne_tree_const_iterator((*this).it, SetValueNodeTuple::end((*this).set as *const SetValueNodeTuple))
+            && lt_strong_ordering_2(
+                cmp_value_node(__tree_const_iterator::deref::<TupleValueNode>(&raw const (*this).it), key),
+                CmpUnspecifiedParam { _empty: 0 },
+            )
+        {
+            __tree_const_iterator::inc(&raw mut (*this).it);
         }
-        ne_tree_const_iterator::<TupleValueNode, __tree_node<TupleValueNode, TupleValueNode>>(
-            (*this).it,
-            SetValueNodeTuple::end((*this).set as *const SetValueNodeTuple),
-        ) && eq_i32(
-            __tree_const_iterator::<TupleValueNode, *mut __tree_node<TupleValueNode, TupleValueNode>>::deref::<
-                TupleValueNode,
-            >(&raw const (*this).it),
-            key,
-        )
+        ne_tree_const_iterator((*this).it, SetValueNodeTuple::end((*this).set as *const SetValueNodeTuple))
+            && eq_i32(__tree_const_iterator::deref::<TupleValueNode>(&raw const (*this).it), key)
     }
 }
 
 impl IgnoreListCursor<PropertyKey> {
     #[inline]
     pub unsafe fn contains(this: *mut Self, key: *const PropertyKey) -> bool {
-        while ne_tree_const_iterator::<PropertyKey, __tree_node<PropertyKey, PropertyKey>>(
-            (*this).it,
-            SetPropertyKey::end((*this).set as *const SetPropertyKey),
-        ) && (*__tree_const_iterator::<PropertyKey, *mut __tree_node<PropertyKey, PropertyKey>>::deref::<
-            PropertyKey,
-        >(&raw const (*this).it))
-        .lt(*key)
+        while ne_tree_const_iterator((*this).it, SetPropertyKey::end((*this).set as *const SetPropertyKey))
+            && (*__tree_const_iterator::deref::<PropertyKey>(&raw const (*this).it)).lt(*key)
         {
-            __tree_const_iterator::<PropertyKey, *mut __tree_node<PropertyKey, PropertyKey>>::inc(&raw mut (*this).it);
+            __tree_const_iterator::inc(&raw mut (*this).it);
         }
-        ne_tree_const_iterator::<PropertyKey, __tree_node<PropertyKey, PropertyKey>>(
-            (*this).it,
-            SetPropertyKey::end((*this).set as *const SetPropertyKey),
-        ) && (*__tree_const_iterator::<PropertyKey, *mut __tree_node<PropertyKey, PropertyKey>>::deref::<PropertyKey>(
-            &raw const (*this).it,
-        ))
-        .eq(*key)
+        ne_tree_const_iterator((*this).it, SetPropertyKey::end((*this).set as *const SetPropertyKey))
+            && (*__tree_const_iterator::deref::<PropertyKey>(&raw const (*this).it)).eq(*key)
     }
 }
 
 impl IgnoreListCursor<*mut ValueNode> {
     #[inline]
     pub unsafe fn contains(this: *mut Self, key: *const *mut ValueNode) -> bool {
-        while ne_tree_const_iterator::<*mut ValueNode, __tree_node<*mut ValueNode, *mut ValueNode>>(
+        while ne_tree_const_iterator(
             (*this).it,
             SetValueNodeZoneAllocator::end((*this).set as *const SetValueNodeZoneAllocator),
-        ) && *__tree_const_iterator::<*mut ValueNode, *mut __tree_node<*mut ValueNode, *mut ValueNode>>::deref::<
-            *mut ValueNode,
-        >(&raw const (*this).it)
-            < *key
+        ) && *__tree_const_iterator::deref::<*mut ValueNode>(&raw const (*this).it) < *key
         {
-            __tree_const_iterator::<*mut ValueNode, *mut __tree_node<*mut ValueNode, *mut ValueNode>>::inc(
-                &raw mut (*this).it,
-            );
+            __tree_const_iterator::inc(&raw mut (*this).it);
         }
-        ne_tree_const_iterator::<*mut ValueNode, __tree_node<*mut ValueNode, *mut ValueNode>>(
+        ne_tree_const_iterator(
             (*this).it,
             SetValueNodeZoneAllocator::end((*this).set as *const SetValueNodeZoneAllocator),
-        ) && *__tree_const_iterator::<*mut ValueNode, *mut __tree_node<*mut ValueNode, *mut ValueNode>>::deref::<
-            *mut ValueNode,
-        >(&raw const (*this).it)
-            == *key
+        ) && *__tree_const_iterator::deref::<*mut ValueNode>(&raw const (*this).it) == *key
     }
 
     #[inline]
@@ -1333,7 +1261,7 @@ pub struct MaybeEmptyAspectIncludesClosure {
 impl MaybeEmptyAspectIncludesClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, x: *const KnaMap<*mut ValueNode, *mut ValueNode, 8, 9>) -> bool {
-        KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::empty(x)
+        KnaMap::empty(x)
     }
 }
 
@@ -1342,12 +1270,7 @@ pub unsafe fn maybe_null_aspect_includes(
     bs: *const KnaMap<TupleValueNode, *mut ValueNode, 8, 9>,
     compare: Option<unsafe fn(*mut ValueNode, *mut ValueNode) -> bool>,
 ) -> bool {
-    aspect_includes::<TupleValueNode, *mut ValueNode, *mut ValueNode, MaybeNullAspectIncludesClosure>(
-        as_,
-        bs,
-        compare,
-        MaybeNullAspectIncludesClosure { _empty: 0 },
-    )
+    aspect_includes(as_, bs, compare, MaybeNullAspectIncludesClosure { _empty: 0 })
 }
 
 #[repr(C)]
@@ -1361,19 +1284,19 @@ impl MaybeNullAspectIncludesClosure {
     pub unsafe fn call(this: *const Self, x: *mut ValueNode) -> bool { x.is_null() }
 }
 
-impl KnownNodeAspectsMergeForLoopClosure_8 {
+impl KnownNodeAspectsMergeForLoopClosure_9 {
     #[inline]
     pub unsafe fn call(this: *const Self, key: TupleValueNode, l: *mut ValueNode, r: *mut ValueNode) -> bool {
-        l == r || KnownNodeAspectsMergeForLoopClosure_7::call((*this).same_load, l, r)
+        l == r || KnownNodeAspectsMergeForLoopClosure_5::call((*this).same_load, l, r)
     }
 }
 
-impl KnownNodeAspectsMergeForLoopClosure_9 {
+impl KnownNodeAspectsMergeForLoopClosure_10 {
     #[inline]
     pub unsafe fn call(this: *const Self, key: TupleValueNode, l: *mut ValueNode, r: *mut ValueNode) -> bool {
         l == r
             || (KnownNodeAspectsMergeForLoopClosure_13::call((*this).context_slot_invariant, &raw const key)
-                && KnownNodeAspectsMergeForLoopClosure_7::call((*this).same_load, l, r))
+                && KnownNodeAspectsMergeForLoopClosure_5::call((*this).same_load, l, r))
     }
 }
 
@@ -1383,28 +1306,26 @@ impl KnownNodeAspects {
         remap: *mut UnwrapIdentitiesAndPhisInKeysClosure,
     ) {
         let remap_loaded_properties = move |map: *mut KnaMapPropertyKey| {
-            KnaMapPropertyKey::mutate_values_closure(
+            KnaMapPropertyKey::mutate_values::<PropertyKey>(
                 map,
                 move |_: PropertyKey, objects: *mut KnaMap<*mut ValueNode, *mut ValueNode, 8, 9>| {
-                    KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::remap_keys::<UnwrapIdentitiesAndPhisInKeysClosure>(
-                        objects, remap,
-                    );
+                    KnaMap::remap_keys_ref(objects, remap);
                 },
             );
         };
         remap_loaded_properties(&raw mut (*this).loaded_properties);
         remap_loaded_properties(&raw mut (*this).loaded_constant_properties);
-        KnaMapValueNode::remap_keys(
+        KnaMapValueNode::remap_keys::<pair<*mut ValueNode, *mut ValueNode>>(
             &raw mut (*this).loaded_tagged_keyed_properties,
             move |key: pair<*mut ValueNode, *mut ValueNode>| {
-                make_pair::<*mut ValueNode, *mut ValueNode>(
+                make_pair(
                     UnwrapIdentitiesAndPhisInKeysClosure::call(remap, key.first),
                     UnwrapIdentitiesAndPhisInKeysClosure::call(remap, key.second),
                 )
             },
         );
         let remap_context_slots = move |m: *mut KnaMap<TupleValueNode, *mut ValueNode, 8, 9>| {
-            KnaMap::<TupleValueNode, *mut ValueNode, 8, 9>::remap_keys(m, move |key: *const TupleValueNode| {
+            KnaMap::remap_keys::<*const TupleValueNode>(m, move |key: *const TupleValueNode| {
                 TupleValueNode::new(
                     UnwrapIdentitiesAndPhisInKeysClosure::call(remap, *get_copy_value_node_0(key)),
                     *get_copy_value_node_1(key),
@@ -1423,46 +1344,36 @@ impl KnownNodeAspects {
         let remap_loaded_properties = {
             let remap_value = &raw mut remap_value;
             move |map: *mut KnaMapPropertyKey| {
-                KnaMapPropertyKey::mutate_values_closure(
+                KnaMapPropertyKey::mutate_values::<PropertyKey>(
                     map,
                     move |_: PropertyKey, objects: *mut KnaMap<*mut ValueNode, *mut ValueNode, 8, 9>| {
-                        KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::remap_keys::<RemapLoopHeaderPhisClosure>(
-                            objects, remap,
-                        );
-                        KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::mutate_values::<
-                            RemapPropertyAndContextNodesClosure,
-                        >(objects, remap_value);
+                        KnaMap::remap_keys_ref(objects, remap);
+                        KnaMap::mutate_values_2(objects, remap_value);
                     },
                 );
             }
         };
         remap_loaded_properties(&raw mut (*this).loaded_properties);
         remap_loaded_properties(&raw mut (*this).loaded_constant_properties);
-        KnaMapValueNode::remap_keys(
+        KnaMapValueNode::remap_keys::<pair<*mut ValueNode, *mut ValueNode>>(
             &raw mut (*this).loaded_tagged_keyed_properties,
             move |key: pair<*mut ValueNode, *mut ValueNode>| {
-                make_pair::<*mut ValueNode, *mut ValueNode>(
+                make_pair(
                     RemapLoopHeaderPhisClosure::call(remap, key.first),
                     RemapLoopHeaderPhisClosure::call(remap, key.second),
                 )
             },
         );
-        KnaMapValueNode::mutate_values::<RemapPropertyAndContextNodesClosure>(
-            &raw mut (*this).loaded_tagged_keyed_properties,
-            &raw mut remap_value,
-        );
+        KnaMapValueNode::mutate_values_2(&raw mut (*this).loaded_tagged_keyed_properties, &raw mut remap_value);
         let remap_value = &raw mut remap_value;
         let remap_context_slots = move |m: *mut KnaMap<TupleValueNode, *mut ValueNode, 8, 9>| {
-            KnaMap::<TupleValueNode, *mut ValueNode, 8, 9>::remap_keys(m, move |key: *const TupleValueNode| {
+            KnaMap::remap_keys::<*const TupleValueNode>(m, move |key: *const TupleValueNode| {
                 TupleValueNode::new(
                     RemapLoopHeaderPhisClosure::call(remap, *get_copy_value_node_0(key)),
                     *get_copy_value_node_1(key),
                 )
             });
-            KnaMap::<TupleValueNode, *mut ValueNode, 8, 9>::mutate_values::<RemapPropertyAndContextNodesClosure>(
-                m,
-                remap_value,
-            );
+            KnaMap::mutate_values_2(m, remap_value);
         };
         remap_context_slots(&raw mut (*this).loaded_context_constants);
         remap_context_slots(&raw mut (*this).loaded_context_slots);

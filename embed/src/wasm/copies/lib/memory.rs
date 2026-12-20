@@ -23,7 +23,7 @@ impl __shared_ptr_emplace<ManagedData> {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_MANAGED_DATA_VTABLE);
         allocator_traits::<allocator<ManagedData>>::construct_managed_data(
-            allocator::<ManagedData> { _empty: 0, _of: std::marker::PhantomData },
+            allocator::<ManagedData> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
             __args_2,

@@ -116,7 +116,7 @@ impl AnyCalendarKind {
                 len: s.size(),
             }));
         if result.is_ok {
-            optional::<Self>::from_v(Self::from_ffi(result.ok))
+            optional::from_value(Self::from_ffi(result.ok))
         } else {
             optional::<Self>::from_nullopt_t(NULLOPT)
         }
@@ -130,7 +130,7 @@ impl AnyCalendarKind {
                 len: s.size(),
             }));
         if result.is_ok {
-            optional::<Self>::from_v(Self::from_ffi(result.ok))
+            optional::from_value(Self::from_ffi(result.ok))
         } else {
             optional::<Self>::from_nullopt_t(NULLOPT)
         }

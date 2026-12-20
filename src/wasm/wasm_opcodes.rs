@@ -5,6 +5,7 @@
 //
 // From src/wasm/wasm-opcodes-inl.h, src/wasm/wasm-opcodes.cc, src/wasm/wasm-opcodes.h
 
+use std::ptr;
 use crate::lib::array::array;
 use crate::lib::ostream::{ostream, print_i8, print_str};
 use crate::src::base::logging::unreachable;
@@ -2114,7 +2115,7 @@ pub static TYPES_V_LL: rt::Const<[ValueType; 3]> = rt::Const::new([
 pub static TYPES_V_V: rt::Const<[ValueType; 1]> = rt::Const::new([ValueType { base: ValueTypeBase { bit_field: 2 } }]);
 
 pub static CACHED_SIGS: rt::Const<[*const FunctionSig; 60]> = rt::Const::new([
-    std::ptr::null::<FunctionSig>(),
+    ptr::null(),
     SIG_S_S.p(),
     SIG_S_F.p(),
     SIG_S_D.p(),
@@ -3749,11 +3750,13 @@ impl WasmOpcodes {
     #[inline]
     pub unsafe fn signature(opcode: WasmOpcode) -> *const FunctionSig {
         match Self::extract_prefix(opcode) as WasmOpcode {
+            // DCHECK_GT(impl::SHORT_SIG_TABLE.size(), opcode);
             0 => *(CACHED_SIGS.p() as *const *const FunctionSig)
                 .offset(*array::<WasmOpcodeSig, 256>::index(SHORT_SIG_TABLE.p(), opcode as usize) as isize),
             SIMD_PREFIX => {
                 // Handle SIMD MVP opcodes (in [0xfd00, 0xfdff]).
                 if opcode as i32 <= 0xfdff {
+                    rt::dcheck!(0xfd00 <= opcode as i32);
                     return *(CACHED_SIGS.p() as *const *const FunctionSig).offset(
                         *array::<WasmOpcodeSig, 256>::index(SIMD_EXPR_SIG_TABLE.p(), (opcode & 0xff) as i32 as usize)
                             as isize,
@@ -3768,7 +3771,7 @@ impl WasmOpcodes {
                         ) as isize,
                     );
                 }
-                std::ptr::null::<FunctionSig>()
+                ptr::null()
             }
             NUMERIC_PREFIX => *(CACHED_SIGS.p() as *const *const FunctionSig).offset(
                 *array::<WasmOpcodeSig, 256>::index(NUMERIC_EXPR_SIG_TABLE.p(), (opcode & 0xff) as i32 as usize)
@@ -3806,7 +3809,7 @@ pub unsafe fn print_function_sig(os: *mut ostream, sig: *const FunctionSig) -> *
         print_i8(os, ret_.base.short_name());
     }
     print_str(os, c"_".as_ptr());
-    if FunctionSig::parameter_count(sig) == 0 {
+    if FunctionSig::parameter_count_value_type(sig) == 0 {
         print_str(os, c"v".as_ptr());
     }
     let range_2 = FunctionSig::parameters(sig);
@@ -3817,7 +3820,7 @@ pub unsafe fn print_function_sig(os: *mut ostream, sig: *const FunctionSig) -> *
 }
 
 pub unsafe fn is_js_compatible_signature(sig: *const CanonicalSig) -> bool {
-    let range = Signature::<CanonicalValueType>::all(sig as *const Signature<CanonicalValueType>);
+    let range = Signature::all(sig as *const Signature<CanonicalValueType>);
     for type_ in rt::values(range.begin(), range.end()) {
         if WASM_S128.eq_canonical_value_type(type_) {
             return false;

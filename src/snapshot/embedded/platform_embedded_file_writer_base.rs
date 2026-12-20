@@ -4,6 +4,7 @@
 //
 // From src/snapshot/embedded/platform-embedded-file-writer-base.cc, src/snapshot/embedded/platform-embedded-file-writer-base.h
 
+use std::ptr;
 use crate::lib::memory::{Delete, allocator, default_delete, make_unique, make_unique_embedded_target_arch, unique_ptr};
 use crate::lib::string::{eq_str, string};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
@@ -74,7 +75,7 @@ pub struct PlatformEmbeddedFileWriterBase {
 impl PlatformEmbeddedFileWriterBase {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(PLATFORM_EMBEDDED_FILE_WRITER_BASE_VTABLE), fp: std::ptr::null_mut::<IOFILE>() }
+        Self { vptr: rt::table!(PLATFORM_EMBEDDED_FILE_WRITER_BASE_VTABLE), fp: ptr::null_mut() }
     }
 
     #[inline(always)]
@@ -268,7 +269,7 @@ pub struct PlatformEmbeddedFileWriterBaseVtable {
 pub static PLATFORM_EMBEDDED_FILE_WRITER_BASE_VTABLE: rt::Const<(rt::VTable<PlatformEmbeddedFileWriterBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PlatformEmbeddedFileWriterBaseVtable {
             destroy: PlatformEmbeddedFileWriterBase::destroy,
             delete: |p0| unsafe {
@@ -369,7 +370,7 @@ pub unsafe fn to_embedded_target_arch(s: *const i8) -> EmbeddedTargetArch {
     if s.is_null() {
         return default_embedded_target_arch();
     }
-    rt::scoped!(string, string = string::with_s(s, rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, string = string::with_value(s, rt::zeroed!(allocator<i8>)));
     if eq_str(&raw const string, c"arm".as_ptr()) {
         EmbeddedTargetArch::Arm
     } else if eq_str(&raw const string, c"arm64".as_ptr()) {
@@ -389,7 +390,7 @@ pub unsafe fn to_embedded_target_os(s: *const i8) -> EmbeddedTargetOs {
     if s.is_null() {
         return default_embedded_target_os();
     }
-    rt::scoped!(string, string = string::with_s(s, rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, string = string::with_value(s, rt::zeroed!(allocator<i8>)));
     // Python 3.9+ on IBM i returns os400 as sys.platform instead of aix
     if eq_str(&raw const string, c"aix".as_ptr()) || eq_str(&raw const string, c"os400".as_ptr()) {
         EmbeddedTargetOs::AIX
@@ -438,10 +439,7 @@ pub unsafe fn new_platform_embedded_file_writer(
         }
     }
     if matches!(embedded_target_os, EmbeddedTargetOs::AIX) {
-        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::from_unique_ptr::<
-            unique_ptr<PlatformEmbeddedFileWriterAIX, default_delete<PlatformEmbeddedFileWriterAIX>>,
-            PlatformEmbeddedFileWriterAIX,
-        >(
+        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::from_unique_ptr(
             &mut rt::scoped(make_unique_embedded_target_arch::<PlatformEmbeddedFileWriterAIX>(
                 embedded_target_arch,
                 embedded_target_os,
@@ -449,10 +447,7 @@ pub unsafe fn new_platform_embedded_file_writer(
             .0,
         )
     } else if matches!(embedded_target_os, EmbeddedTargetOs::Mac) {
-        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::from_unique_ptr::<
-            unique_ptr<PlatformEmbeddedFileWriterMac, default_delete<PlatformEmbeddedFileWriterMac>>,
-            PlatformEmbeddedFileWriterMac,
-        >(
+        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::from_unique_ptr(
             &mut rt::scoped(make_unique_embedded_target_arch::<PlatformEmbeddedFileWriterMac>(
                 embedded_target_arch,
                 embedded_target_os,
@@ -460,10 +455,7 @@ pub unsafe fn new_platform_embedded_file_writer(
             .0,
         )
     } else if matches!(embedded_target_os, EmbeddedTargetOs::Win) {
-        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::from_unique_ptr::<
-            unique_ptr<PlatformEmbeddedFileWriterWin, default_delete<PlatformEmbeddedFileWriterWin>>,
-            PlatformEmbeddedFileWriterWin,
-        >(
+        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::from_unique_ptr(
             &mut rt::scoped(make_unique_embedded_target_arch::<PlatformEmbeddedFileWriterWin>(
                 embedded_target_arch,
                 embedded_target_os,
@@ -471,10 +463,7 @@ pub unsafe fn new_platform_embedded_file_writer(
             .0,
         )
     } else if matches!(embedded_target_os, EmbeddedTargetOs::ZOS) {
-        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::from_unique_ptr::<
-            unique_ptr<PlatformEmbeddedFileWriterZOS, default_delete<PlatformEmbeddedFileWriterZOS>>,
-            PlatformEmbeddedFileWriterZOS,
-        >(
+        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::from_unique_ptr(
             &mut rt::scoped(make_unique_embedded_target_arch::<PlatformEmbeddedFileWriterZOS>(
                 embedded_target_arch,
                 embedded_target_os,
@@ -482,12 +471,9 @@ pub unsafe fn new_platform_embedded_file_writer(
             .0,
         )
     } else {
-        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::from_unique_ptr::<
-            unique_ptr<PlatformEmbeddedFileWriterGeneric, default_delete<PlatformEmbeddedFileWriterGeneric>>,
-            PlatformEmbeddedFileWriterGeneric,
-        >(
+        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::from_unique_ptr(
             &mut rt::scoped(make_unique::<
-                PlatformEmbeddedFileWriterGeneric,
+                _,
                 unique_ptr<PlatformEmbeddedFileWriterGeneric, default_delete<PlatformEmbeddedFileWriterGeneric>>,
             >(PlatformEmbeddedFileWriterGeneric::new(
                 embedded_target_arch,

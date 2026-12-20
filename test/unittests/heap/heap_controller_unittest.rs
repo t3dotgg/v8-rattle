@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/heap-controller-unittest.cc
 
+use std::ptr;
 use crate::include::v8_internal::MB;
 use crate::lib::memory::{
     UniquePtrMemoryControllerTestHeapGrowingFactorTest, UniquePtrMemoryControllerTestMaxHeapGrowingFactorTest,
@@ -15,11 +16,10 @@ use crate::src::common::globals::HeapGrowingMode;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_controller::{BaseControllerTrait, MemoryController, V8HeapTrait};
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_floating_point_eq;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
 use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_floating_point_eq,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -39,7 +39,13 @@ pub unsafe fn check_equal_rounded(mut expected: f64, mut actual: f64) {
     actual = round(actual);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        cmp_helper_floating_point_eq(&raw mut gtest_ar, c"expected".as_ptr(), c"actual".as_ptr(), expected, actual);
+        cmp_helper_floating_point_eq::<_, usize, 15>(
+            &raw mut gtest_ar,
+            c"expected".as_ptr(),
+            c"actual".as_ptr(),
+            expected,
+            actual,
+        );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -70,35 +76,35 @@ impl MemoryControllerTestHeapGrowingFactorTest {
     pub unsafe fn test_body(this: *mut Self) {
         check_equal_rounded(
             BaseControllerTrait::MAX_GROWING_FACTOR,
-            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_v_i32(34), 1.0, 4.0),
+            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_value_i32(34), 1.0, 4.0),
         );
         check_equal_rounded(
             3.553,
-            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_v_i32(45), 1.0, 4.0),
+            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_value_i32(45), 1.0, 4.0),
         );
         check_equal_rounded(
             2.830,
-            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_v_i32(50), 1.0, 4.0),
+            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_value_i32(50), 1.0, 4.0),
         );
         check_equal_rounded(
             1.478,
-            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_v_i32(100), 1.0, 4.0),
+            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_value_i32(100), 1.0, 4.0),
         );
         check_equal_rounded(
             1.193,
-            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_v_i32(200), 1.0, 4.0),
+            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_value_i32(200), 1.0, 4.0),
         );
         check_equal_rounded(
             1.121,
-            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_v_i32(300), 1.0, 4.0),
+            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_value_i32(300), 1.0, 4.0),
         );
         check_equal_rounded(
-            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_v_i32(300), 1.0, 4.0),
-            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_v_i32(600), 2.0, 4.0),
+            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_value_i32(300), 1.0, 4.0),
+            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_value_i32(600), 2.0, 4.0),
         );
         check_equal_rounded(
             BaseControllerTrait::MIN_GROWING_FACTOR,
-            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_v_i32(400), 1.0, 4.0),
+            MemoryController::<V8HeapTrait>::dynamic_growing_factor(optional::<f64>::from_value_i32(400), 1.0, 4.0),
         );
     }
 }
@@ -107,7 +113,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MemoryControllerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HeapGrowingFactor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), 41), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), 41), UniquePtrMemoryControllerTestHeapGrowingFactorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MemoryControllerTestHeapGrowingFactorTest>, UniquePtrMemoryControllerTestHeapGrowingFactorTest>(TestFactoryImpl::<MemoryControllerTestHeapGrowingFactorTest>::new_memory_controller_test_heap_growing_factor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryControllerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HeapGrowingFactor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), 41), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), 41), UniquePtrMemoryControllerTestHeapGrowingFactorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryControllerTestHeapGrowingFactorTest>(TestFactoryImpl::<MemoryControllerTestHeapGrowingFactorTest>::new_memory_controller_test_heap_growing_factor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -143,7 +149,7 @@ pub static MEMORY_CONTROLLER_TEST_HEAP_GROWING_FACTOR_TEST_VTABLE: rt::Const<(
     rt::VTable<MemoryControllerTestHeapGrowingFactorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryControllerTestHeapGrowingFactorTestVtable {
         destroy: MemoryControllerTestHeapGrowingFactorTest::destroy,
         delete: |p0| unsafe {
@@ -190,7 +196,7 @@ pub static MEMORY_CONTROLLER_TEST_MAX_HEAP_GROWING_FACTOR_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_memory_controller_test_max_heap_growing_factor_test_test_info() {
     *MEMORY_CONTROLLER_TEST_MAX_HEAP_GROWING_FACTOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MemoryControllerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MaxHeapGrowingFactor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), 55), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), 55), UniquePtrMemoryControllerTestMaxHeapGrowingFactorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MemoryControllerTestMaxHeapGrowingFactorTest>, UniquePtrMemoryControllerTestMaxHeapGrowingFactorTest>(TestFactoryImpl::<MemoryControllerTestMaxHeapGrowingFactorTest>::new_memory_controller_test_max_heap_growing_factor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryControllerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MaxHeapGrowingFactor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), 55), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), 55), UniquePtrMemoryControllerTestMaxHeapGrowingFactorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryControllerTestMaxHeapGrowingFactorTest>(TestFactoryImpl::<MemoryControllerTestMaxHeapGrowingFactorTest>::new_memory_controller_test_max_heap_growing_factor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -226,7 +232,7 @@ pub static MEMORY_CONTROLLER_TEST_MAX_HEAP_GROWING_FACTOR_TEST_VTABLE: rt::Const
     rt::VTable<MemoryControllerTestMaxHeapGrowingFactorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryControllerTestMaxHeapGrowingFactorTestVtable {
         destroy: MemoryControllerTestMaxHeapGrowingFactorTest::destroy,
         delete: |p0| unsafe {
@@ -258,13 +264,13 @@ impl MemoryControllerTestOldGenerationAllocationLimitTest {
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             Heap::physical_memory(heap),
             max_old_generation_size,
-            optional::<f64>::from_v_ref(gc_speed),
+            optional::from_value_ref(gc_speed),
             mutator_speed,
             HeapGrowingMode::Default,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(&raw mut gtest_ar, c"static_cast<size_t>(old_gen_size * factor + new_space_capacity)".as_ptr(), c"V8HeapTrait::BoundAllocationLimit( old_gen_size, old_gen_size * factor, 0u, max_old_generation_size, new_space_capacity)".as_ptr(), &rt::f64_to_usize(old_gen_size as f64 * factor + new_space_capacity as f64), &V8HeapTrait::bound_allocation_limit(old_gen_size, rt::f64_to_usize(old_gen_size as f64 * factor), 0, max_old_generation_size, new_space_capacity));
+            EqHelper::compare::<usize, _>(&raw mut gtest_ar, c"static_cast<size_t>(old_gen_size * factor + new_space_capacity)".as_ptr(), c"V8HeapTrait::BoundAllocationLimit( old_gen_size, old_gen_size * factor, 0u, max_old_generation_size, new_space_capacity)".as_ptr(), &rt::f64_to_usize(old_gen_size as f64 * factor + new_space_capacity as f64), &V8HeapTrait::bound_allocation_limit(old_gen_size, rt::f64_to_usize(old_gen_size as f64 * factor), 0, max_old_generation_size, new_space_capacity));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -287,7 +293,7 @@ impl MemoryControllerTestOldGenerationAllocationLimitTest {
         let min_old_generation_size: usize = 2usize.wrapping_mul(rt::f64_to_usize(old_gen_size as f64 * factor));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(&raw mut gtest_ar, c"min_old_generation_size".as_ptr(), c"V8HeapTrait::BoundAllocationLimit( old_gen_size, old_gen_size * factor, min_old_generation_size, max_old_generation_size, new_space_capacity)".as_ptr(), &raw const min_old_generation_size, &V8HeapTrait::bound_allocation_limit(old_gen_size, rt::f64_to_usize(old_gen_size as f64 * factor), min_old_generation_size, max_old_generation_size, new_space_capacity));
+            EqHelper::compare(&raw mut gtest_ar, c"min_old_generation_size".as_ptr(), c"V8HeapTrait::BoundAllocationLimit( old_gen_size, old_gen_size * factor, min_old_generation_size, max_old_generation_size, new_space_capacity)".as_ptr(), &raw const min_old_generation_size, &V8HeapTrait::bound_allocation_limit(old_gen_size, rt::f64_to_usize(old_gen_size as f64 * factor), min_old_generation_size, max_old_generation_size, new_space_capacity));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -314,40 +320,7 @@ pub static MEMORY_CONTROLLER_TEST_OLD_GENERATION_ALLOCATION_LIMIT_TEST_TEST_INFO
 
 pub unsafe fn start_memory_controller_test_old_generation_allocation_limit_test_test_info() {
     *MEMORY_CONTROLLER_TEST_OLD_GENERATION_ALLOCATION_LIMIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemoryControllerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"OldGenerationAllocationLimit".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                74,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(),
-                74,
-            ),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(),
-                74,
-            ),
-            UniquePtrMemoryControllerTestOldGenerationAllocationLimitTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemoryControllerTestOldGenerationAllocationLimitTest>,
-                    UniquePtrMemoryControllerTestOldGenerationAllocationLimitTest,
-                >(TestFactoryImpl::<
-                    MemoryControllerTestOldGenerationAllocationLimitTest,
-                >::new_memory_controller_test_old_generation_allocation_limit_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryControllerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OldGenerationAllocationLimit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 74)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), 74), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), 74), UniquePtrMemoryControllerTestOldGenerationAllocationLimitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryControllerTestOldGenerationAllocationLimitTest>(TestFactoryImpl::<MemoryControllerTestOldGenerationAllocationLimitTest>::new_memory_controller_test_old_generation_allocation_limit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -385,7 +358,7 @@ pub static MEMORY_CONTROLLER_TEST_OLD_GENERATION_ALLOCATION_LIMIT_TEST_VTABLE: r
     rt::VTable<MemoryControllerTestOldGenerationAllocationLimitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryControllerTestOldGenerationAllocationLimitTestVtable {
         destroy: MemoryControllerTestOldGenerationAllocationLimitTest::destroy,
         delete: |p0| unsafe {

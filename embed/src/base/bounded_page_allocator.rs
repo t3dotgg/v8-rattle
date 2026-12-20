@@ -195,7 +195,7 @@ unsafe extern "C" fn bounded_page_allocator_vtable_can_allocate_shared_pages(p0:
 pub static BOUNDED_PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<BoundedPageAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BoundedPageAllocatorVtable {
             destroy: bounded_page_allocator_vtable_destroy,
             delete: bounded_page_allocator_vtable_delete,
@@ -268,7 +268,7 @@ impl BoundedPageAllocator {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if size == 0 || size > RegionAllocator::size(&raw const (*this).region_allocator) {
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::RanOutOfReservation;
-            return std::ptr::null_mut::<rt::c_void>();
+            return ptr::null_mut();
         }
         let mut address = RegionAllocator::ALLOCATION_FAILURE;
         let hint_address = hint.address() as usize;
@@ -298,7 +298,7 @@ impl BoundedPageAllocator {
         }
         if address == RegionAllocator::ALLOCATION_FAILURE {
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::RanOutOfReservation;
-            return std::ptr::null_mut::<rt::c_void>();
+            return ptr::null_mut();
         }
         let ptr = address as *mut rt::c_void;
         // It's assumed that free regions are in kNoAccess/kNoAccessWillJitLater
@@ -328,16 +328,12 @@ impl BoundedPageAllocator {
         }
         // This most likely means that we ran out of memory.
         check_eq_3!(
-            RegionAllocator::free_region(
-                &raw mut (*this).region_allocator,
-                address,
-                std::ptr::null_mut::<AddressRegion>()
-            ),
+            RegionAllocator::free_region(&raw mut (*this).region_allocator, address, ptr::null_mut()),
             size,
             c"region_allocator_.FreeRegion(address) == size"
         );
         (*this).allocation_status = BoundedPageAllocatorAllocationStatus::FailedToCommit;
-        std::ptr::null_mut::<rt::c_void>()
+        ptr::null_mut()
     }
 
     /// Allocates pages at given address, returns true on success.
@@ -370,11 +366,7 @@ impl BoundedPageAllocator {
         ) {
             // This most likely means that we ran out of memory.
             check_eq_3!(
-                RegionAllocator::free_region(
-                    &raw mut (*this).region_allocator,
-                    address,
-                    std::ptr::null_mut::<AddressRegion>()
-                ),
+                RegionAllocator::free_region(&raw mut (*this).region_allocator, address, ptr::null_mut()),
                 size,
                 c"region_allocator_.FreeRegion(address) == size"
             );
@@ -417,7 +409,7 @@ impl BoundedPageAllocator {
         ) {
             if allocated_old_size < allocated_new_size {
                 // This most likely means that we ran out of memory.
-                check_eq_3!(RegionAllocator::trim_region(&raw mut (*this).region_allocator, address_at, allocated_old_size, std::ptr::null_mut::<AddressRegion>()), allocated_new_size.wrapping_sub(allocated_old_size), c"region_allocator_.TrimRegion(address_at, allocated_old_size) == allocated_new_size - allocated_old_size");
+                check_eq_3!(RegionAllocator::trim_region(&raw mut (*this).region_allocator, address_at, allocated_old_size, ptr::null_mut()), allocated_new_size.wrapping_sub(allocated_old_size), c"region_allocator_.TrimRegion(address_at, allocated_old_size) == allocated_new_size - allocated_old_size");
             }
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::FailedToCommit;
             return false;
@@ -503,11 +495,7 @@ impl BoundedPageAllocator {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         check_eq_3!(
             size,
-            RegionAllocator::free_region(
-                &raw mut (*this).region_allocator,
-                address,
-                std::ptr::null_mut::<AddressRegion>()
-            ),
+            RegionAllocator::free_region(&raw mut (*this).region_allocator, address, ptr::null_mut()),
             c"size == region_allocator_.FreeRegion(address)"
         );
         success
@@ -528,7 +516,7 @@ impl BoundedPageAllocator {
                 &raw mut (*this).region_allocator,
                 address,
                 new_allocated_size,
-                std::ptr::null_mut::<AddressRegion>(),
+                ptr::null_mut(),
             );
         }
         // Keep the region in "used" state just uncommit some pages.

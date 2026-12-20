@@ -29,7 +29,7 @@ pub unsafe fn print_string_wrap_iter(
     let mut separator: *const i8 = rt::EMPTY.as_ptr();
     print_str(os, (*range).start_bracket);
     let mut it = (*range).start;
-    while !eq_wrap_iter_wrap_iter::<string>(it, (*range).end) {
+    while !eq_wrap_iter_wrap_iter(it, (*range).end) {
         crate::lib::ostream::print_string(print_str(os, separator), it.deref());
         __wrap_iter::<*const string>::inc(&raw mut it);
         separator = (*range).separator;

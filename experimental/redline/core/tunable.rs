@@ -4,15 +4,16 @@
 //
 // From experimental/redline/core/tunable.cc, experimental/redline/core/tunable.h
 
+use std::ptr;
 use crate::experimental::redline::base::json::JsonObject;
 use crate::experimental::redline::base::log::string_printf;
-use crate::experimental::redline::copies::lib::algorithm::sort;
 use crate::imports::{abort, stderr, strtod};
+use crate::lib::algorithm::{__unwrap_iter_impl, sort_with_comp_2};
 use crate::lib::compare::{CmpUnspecifiedParam, lt_strong_ordering_2};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::math::isfinite_f64;
 use crate::lib::memory::allocator;
-use crate::lib::string::{CharTraitsI8, add_str, add_str_copy, add_str_string, string};
+use crate::lib::string::{add_str, add_str_copy, add_string, string};
 use crate::lib::string_view::{cmp, eq, string_view};
 use crate::lib::vector::vector;
 
@@ -91,12 +92,10 @@ pub struct TunableRegistry {
 
 impl TunableRegistry {
     #[inline]
-    pub unsafe fn new() -> Self { Self { tunables: vector::<*mut Tunable, allocator<*mut Tunable>>::new() } }
+    pub unsafe fn new() -> Self { Self { tunables: vector::new() } }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        vector::<*mut Tunable, allocator<*mut Tunable>>::size(&raw const (*this).tunables)
-    }
+    pub unsafe fn size(this: *const Self) -> usize { vector::size(&raw const (*this).tunables) }
 }
 
 impl Tunable {
@@ -143,29 +142,28 @@ impl TunableRegistry {
             );
             abort();
         }
-        vector::<*mut Tunable, allocator<*mut Tunable>>::push_back_copy(&raw mut (*this).tunables, tunable);
+        vector::push_back_copy(&raw mut (*this).tunables, tunable);
     }
 
     pub unsafe fn find(this: *const Self, name: string_view) -> *const Tunable {
-        let mut begin = vector::<*mut Tunable, allocator<*mut Tunable>>::begin(&raw const (*this).tunables);
-        let end = vector::<*mut Tunable, allocator<*mut Tunable>>::end(&raw const (*this).tunables);
-        while !eq_wrap_iter_wrap_iter::<*mut Tunable>(begin, end) {
+        let mut begin = vector::begin(&raw const (*this).tunables);
+        let end = vector::end(&raw const (*this).tunables);
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             let t = *begin.deref() as *const Tunable;
             if eq(Tunable::name(t), name) {
                 return t;
             }
             __wrap_iter::<*const *mut Tunable>::inc(&raw mut begin);
         }
-        std::ptr::null::<Tunable>()
+        ptr::null()
     }
 
     /// Sets a tunable; false with *error for an unknown name or a value
     /// outside its range.
     pub unsafe fn set(this: *mut Self, name: string_view, value: f64, error: *mut string) -> bool {
-        for t in rt::values(
-            vector::<*mut Tunable, allocator<*mut Tunable>>::begin_mut(&raw mut (*this).tunables).__i,
-            vector::<*mut Tunable, allocator<*mut Tunable>>::end_mut(&raw mut (*this).tunables).__i,
-        ) {
+        for t in
+            rt::values(vector::begin_mut(&raw mut (*this).tunables).__i, vector::end_mut(&raw mut (*this).tunables).__i)
+        {
             if !eq(Tunable::name(t), name) {
                 continue;
             }
@@ -215,11 +213,11 @@ impl TunableRegistry {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
                     rt::temp!(t_3, string);
-                    add_str_string(
+                    add_string(
                         t_3.p(),
                         {
                             add_str(t_2.p(), c"--tunable expects NAME=VALUE, got '".as_ptr(), {
-                                *t.p() = string::with_t(item, rt::zeroed!(allocator<i8>));
+                                *t.p() = string::with_string_view(item, rt::zeroed!(allocator<i8>));
                                 t.live()
                             });
                             t_2.live()
@@ -230,14 +228,20 @@ impl TunableRegistry {
                 }
                 return false;
             }
-            let mut end: *mut i8 = std::ptr::null_mut::<i8>();
-            rt::scoped!(string, text = string::with_t(item.substr_i8(eq + 1, usize::MAX), rt::zeroed!(allocator<i8>)));
-            let value = strtod(string::c_str(&raw const text), &raw mut end);
-            if end as *const i8 == string::c_str(&raw const text) || *end != 0 {
+            let mut end: *mut i8 = ptr::null_mut();
+            rt::scoped!(
+                string,
+                text = string::with_string_view(
+                    item.substr_i8(eq.wrapping_add(1), usize::MAX),
+                    rt::zeroed!(allocator<i8>)
+                )
+            );
+            let value = strtod(string::c_str_i8(&raw const text), &raw mut end);
+            if end as *const i8 == string::c_str_i8(&raw const text) || *end != 0 {
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str_copy(t.p(), c"--tunable: '".as_ptr(), &raw const text);
@@ -258,10 +262,9 @@ impl TunableRegistry {
 
     /// Back to the defaults (tests).
     pub unsafe fn reset(this: *mut Self) {
-        for t in rt::values(
-            vector::<*mut Tunable, allocator<*mut Tunable>>::begin_mut(&raw mut (*this).tunables).__i,
-            vector::<*mut Tunable, allocator<*mut Tunable>>::end_mut(&raw mut (*this).tunables).__i,
-        ) {
+        for t in
+            rt::values(vector::begin_mut(&raw mut (*this).tunables).__i, vector::end_mut(&raw mut (*this).tunables).__i)
+        {
             (*t).value = (*t).default;
         }
     }
@@ -269,18 +272,15 @@ impl TunableRegistry {
     /// sorted by name
     pub unsafe fn all(ret: *mut vector<*const Tunable, allocator<*const Tunable>>, this: *const Self) {
         *ret = vector::<*const Tunable, allocator<*const Tunable>>::with_first_first_tunable(
-            vector::<*mut Tunable, allocator<*mut Tunable>>::begin(&raw const (*this).tunables),
-            vector::<*mut Tunable, allocator<*mut Tunable>>::end(&raw const (*this).tunables),
+            vector::begin(&raw const (*this).tunables),
+            vector::end(&raw const (*this).tunables),
         );
         let _all = rt::guard(ret);
-        sort(
-            vector::<*const Tunable, allocator<*const Tunable>>::begin_mut(ret),
-            vector::<*const Tunable, allocator<*const Tunable>>::end_mut(ret),
+        sort_with_comp_2::<_, *const Tunable, *mut *const Tunable, __unwrap_iter_impl<__wrap_iter<*mut *const Tunable>>>(
+            vector::begin_mut(ret),
+            vector::end_mut(ret),
             |a: *const Tunable, b: *const Tunable| {
-                lt_strong_ordering_2(
-                    cmp::<i8, CharTraitsI8>(Tunable::name(a), Tunable::name(b)),
-                    CmpUnspecifiedParam { _empty: 0 },
-                )
+                lt_strong_ordering_2(cmp(Tunable::name(a), Tunable::name(b)), CmpUnspecifiedParam { _empty: 0 })
             },
         );
         core::mem::forget(_all);
@@ -292,10 +292,7 @@ impl TunableRegistry {
         let _out = rt::guard(ret);
         {
             rt::object!(vector<*const Tunable, allocator<*const Tunable>>, range = Self::all(this));
-            for t in rt::values(
-                vector::<*const Tunable, allocator<*const Tunable>>::begin_mut(range).__i,
-                vector::<*const Tunable, allocator<*const Tunable>>::end_mut(range).__i,
-            ) {
+            for t in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                 {
                     rt::temp!(t_2, string);
                     string_printf(
@@ -324,10 +321,7 @@ impl TunableRegistry {
         rt::scoped!(JsonObject, o = JsonObject::new());
         {
             rt::object!(vector<*const Tunable, allocator<*const Tunable>>, range = Self::all(this));
-            for t in rt::values(
-                vector::<*const Tunable, allocator<*const Tunable>>::begin_mut(range).__i,
-                vector::<*const Tunable, allocator<*const Tunable>>::end_mut(range).__i,
-            ) {
+            for t in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                 if !Tunable::is_default(t) {
                     JsonObject::add_f64(&raw mut o, Tunable::name(t), Tunable::call(t));
                 }
@@ -341,10 +335,7 @@ impl TunableRegistry {
         rt::scoped!(JsonObject, o = JsonObject::new());
         {
             rt::object!(vector<*const Tunable, allocator<*const Tunable>>, range = Self::all(this));
-            for t in rt::values(
-                vector::<*const Tunable, allocator<*const Tunable>>::begin_mut(range).__i,
-                vector::<*const Tunable, allocator<*const Tunable>>::end_mut(range).__i,
-            ) {
+            for t in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                 JsonObject::add_f64(&raw mut o, Tunable::name(t), Tunable::call(t));
             }
         }

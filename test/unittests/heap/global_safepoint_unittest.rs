@@ -4,12 +4,11 @@
 //
 // From test/unittests/heap/global-safepoint-unittest.cc
 
+use std::ptr;
 use crate::include::v8_isolate::{Isolate, IsolateScope};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_primitive::{NewStringType, String};
 use crate::include::v8_script::Script;
-use crate::include::v8_value::Value;
 use crate::lib::memory::{
     Delete, UniquePtrGlobalSafepointTestInterruptTest, allocator, default_delete, make_unique, unique_ptr,
 };
@@ -82,24 +81,21 @@ impl InfiniteLooperThread {
         let v8_isolate = IsolateWithContextWrapper::v8_isolate(isolate_wrapper);
         let _isolate_scope = rt::scoped(IsolateScope::new(v8_isolate));
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
-        let source = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        let source = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             v8_isolate,
             c"for(;;) {}".as_ptr(),
             NewStringType::Normal,
             -1,
         ));
         let context = Isolate::get_current_context(v8_isolate);
-        let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
-            context,
-            source,
-            std::ptr::null_mut::<ScriptOrigin>(),
-        ));
+        let script =
+            MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(context, source, ptr::null_mut()));
         Semaphore::signal((*this).sema_ready as *mut Semaphore);
         ParkingSemaphore::parked_wait_local_isolate(
             (*this).sema_execute_start,
             isolate::Isolate::main_thread_local_isolate(IsolateWithContextWrapper::isolate(isolate_wrapper)),
         );
-        use_!(Use::new::<MaybeLocal<Value>>(&mut Script::run(Local::<Script>::arrow(&raw const script), context)));
+        use_!(Use::new(&mut Script::run(Local::arrow(&raw const script), context)));
         Semaphore::signal((*this).sema_execute_complete as *mut Semaphore);
     }
 }
@@ -117,7 +113,7 @@ pub struct InfiniteLooperThreadVtable {
 pub static INFINITE_LOOPER_THREAD_VTABLE: rt::Const<(rt::VTable<InfiniteLooperThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: InfiniteLooperThreadVtable {
             destroy: InfiniteLooperThread::destroy,
             delete: |p0| unsafe {
@@ -139,9 +135,7 @@ pub struct GlobalSafepointTestInterruptTest {
 impl GlobalSafepointTestInterruptTest {
     pub unsafe fn test_body(this: *mut Self) {
         let threads: i32 = 4;
-        let i_main_isolate = WithIsolateScopeMixin::<
-            WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        let i_main_isolate = WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>,
             >,
@@ -153,7 +147,7 @@ impl GlobalSafepointTestInterruptTest {
         for _ in 0..threads {
             rt::scoped!(unique_ptr<InfiniteLooperThread, default_delete<InfiniteLooperThread>>, thread = make_unique_0_infinite_looper_thread(sema_ready, sema_execute_start, sema_execute_complete));
             check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
-            VectorInfiniteLooperThread::push_back(&raw mut threads_2, &raw mut thread);
+            VectorInfiniteLooperThread::push_back_move(&raw mut threads_2, &raw mut thread);
         }
         let local_isolate = isolate::Isolate::main_thread_local_isolate(i_main_isolate);
         for _ in 0..threads {
@@ -181,7 +175,7 @@ impl GlobalSafepointTestInterruptTest {
         for _ in 0..threads {
             ParkingSemaphore::parked_wait_local_isolate(sema_execute_complete, local_isolate);
         }
-        ParkingThread::parked_join_all_local_isolate::<InfiniteLooperThread>(local_isolate, &raw const threads_2);
+        ParkingThread::parked_join_all_local_isolate(local_isolate, &raw const threads_2);
     }
 }
 
@@ -190,12 +184,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GlobalSafepointTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"GlobalSafepointTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Interrupt".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/global-safepoint-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -213,10 +207,7 @@ pub unsafe fn start_test_info() {
                 64,
             ),
             UniquePtrGlobalSafepointTestInterruptTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<GlobalSafepointTestInterruptTest>,
-                    UniquePtrGlobalSafepointTestInterruptTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrGlobalSafepointTestInterruptTest>(
                     TestFactoryImpl::<GlobalSafepointTestInterruptTest>::new_global_safepoint_test_interrupt_test(),
                 ))
                 .0,
@@ -257,7 +248,7 @@ pub static GLOBAL_SAFEPOINT_TEST_INTERRUPT_TEST_VTABLE: rt::Const<(
     rt::VTable<GlobalSafepointTestInterruptTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GlobalSafepointTestInterruptTestVtable {
         destroy: GlobalSafepointTestInterruptTest::destroy,
         delete: |p0| unsafe {

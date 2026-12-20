@@ -10,7 +10,7 @@ use crate::direct as heap;
 use crate::heap;
 
 pub use heap::{calloc, malloc_usable_size};
-#[cfg(not(any(feature = "swap", feature = "rattle")))]
+#[cfg(any(feature = "interpret", not(any(feature = "swap", feature = "rattle"))))]
 use crate::libc;
 
 #[cfg(feature = "swap")]
@@ -39,11 +39,11 @@ pub unsafe fn new_nothrow(size: usize) -> *mut c_void {
 }
 #[cfg(any(feature = "interpret", not(any(feature = "swap", feature = "rattle"))))]
 pub use aligned as new_aligned_nothrow;
-#[cfg(not(any(feature = "swap", feature = "rattle")))]
+#[cfg(any(feature = "interpret", not(any(feature = "swap", feature = "rattle"))))]
 pub use aligned as new_aligned;
-#[cfg(not(any(feature = "swap", feature = "rattle")))]
+#[cfg(any(feature = "interpret", not(any(feature = "swap", feature = "rattle"))))]
 pub use crate::libc::{free as delete, malloc as new};
-#[cfg(not(any(feature = "swap", feature = "rattle")))]
+#[cfg(any(feature = "interpret", not(any(feature = "swap", feature = "rattle"))))]
 pub unsafe fn delete_aligned(p: *mut c_void, _align: usize) {
     libc::free(p);
 }
@@ -61,7 +61,7 @@ pub unsafe fn operator_new_aligned(size: usize, align: usize) -> *mut c_void {
     room
 }
 
-#[cfg(not(any(feature = "swap", feature = "rattle")))]
+#[cfg(any(feature = "interpret", not(any(feature = "swap", feature = "rattle"))))]
 pub unsafe fn aligned(size: usize, align: usize) -> *mut c_void {
     let mut room = core::ptr::null_mut::<c_void>();
     let align = if align < 8 { 8 } else { align };

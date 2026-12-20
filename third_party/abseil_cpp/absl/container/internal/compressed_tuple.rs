@@ -31,6 +31,8 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/compressed_tuple.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::absl::types::source_location::SourceLocation;
 use crate::lib::memory::allocator;
 use crate::lib::string_view::string_view;
@@ -54,7 +56,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::btree::btree_node
 #[derive(Clone, Copy)]
 pub struct Storage<T, const I: usize, Tag> {
     pub value: T,
-    pub _of: std::marker::PhantomData<Tag>,
+    pub _of: PhantomData<Tag>,
 }
 
 pub type StorageSourceLocationSourceLocation =
@@ -83,13 +85,13 @@ pub type StorageU8Usize = Storage<usize, 1, StorageTag<allocator<u8>, usize>>;
 impl<T: Copy> Storage<*mut T, 1, StorageTag<allocator<T>, *mut T>> {
     #[inline]
     pub unsafe fn new_mutrtcvoid(p1: in_place_t, v: *mut *mut rt::c_void) -> Self {
-        Self { value: std::ptr::null_mut::<T>(), _of: std::marker::PhantomData }
+        Self { value: ptr::null_mut(), _of: PhantomData }
     }
 }
 
 impl<T: Copy, const I: usize, Tag: Copy> Storage<T, I, Tag> {
     #[inline]
-    pub unsafe fn new(p1: in_place_t, v: T) -> Self { Self { value: v, _of: std::marker::PhantomData } }
+    pub unsafe fn new(p1: in_place_t, v: T) -> Self { Self { value: v, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn get(this: *const Self) -> *const T { &raw const (*this).value }
@@ -100,7 +102,7 @@ impl<T: Copy, const I: usize, Tag: Copy> Storage<T, I, Tag> {
 
 impl<T: Copy> Storage<usize, 1, StorageTag<allocator<T>, usize>> {
     #[inline]
-    pub unsafe fn new_u32(p1: in_place_t, v: u32) -> Self { Self { value: v as usize, _of: std::marker::PhantomData } }
+    pub unsafe fn new_u32(p1: in_place_t, v: u32) -> Self { Self { value: v as usize, _of: PhantomData } }
 }
 
 impl<T: Copy> New<*mut *mut rt::c_void, *mut rt::c_void> for Storage<*mut T, 1, StorageTag<allocator<T>, *mut T>> {
@@ -121,7 +123,7 @@ impl<T: Copy> New<u32, u32> for Storage<usize, 1, StorageTag<allocator<T>, usize
 #[derive(Clone, Copy)]
 pub struct StorageUseBase<T, const I: usize, Tag> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(T, Tag)>,
+    pub _of: PhantomData<(T, Tag)>,
 }
 
 pub type StorageSourceLocationPtr =
@@ -152,7 +154,7 @@ pub type StorageUsizeU8 = StorageUseBase<allocator<u8>, 0, StorageTag<allocator<
 
 impl<T: Copy, const I: usize, Tag: Copy> StorageUseBase<T, I, Tag> {
     #[inline]
-    pub unsafe fn new(p1: in_place_t, v: T) -> Self { Self { _empty: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn new(p1: in_place_t, v: T) -> Self { Self { _empty: 0, _of: PhantomData } }
 }
 
 impl<T: Copy, Tag: Copy> StorageUseBase<T, 0, Tag> {
@@ -169,7 +171,7 @@ impl<T: Copy, const I: usize, Tag: Copy> StorageUseBase<allocator<T>, I, Tag> {
 #[derive(Clone, Copy)]
 pub struct CompressedTupleImpl<D, I, T, const N: usize, U> {
     pub base: Storage<T, N, U>,
-    pub _of: std::marker::PhantomData<(D, I, U)>,
+    pub _of: PhantomData<(D, I, U)>,
 }
 
 #[cfg(feature = "v8")]
@@ -253,12 +255,11 @@ impl<T: Copy, U: Copy>
     >
 {
     #[inline]
-    pub unsafe fn new<V: Copy, Vs1: Copy>(p1: in_place_t, args: allocator<T>, args_2: V) -> Self
+    pub unsafe fn new<Vs1: Copy, V: Copy>(p1: in_place_t, args: allocator<T>, args_2: V) -> Self
     where
         Storage<U, 1, StorageTag<allocator<T>, U>>: New<V, Vs1>,
     {
-        let mut this =
-            Self { base: rt::room::<Storage<U, 1, StorageTag<allocator<T>, U>>>(), _of: std::marker::PhantomData };
+        let mut this = Self { base: rt::room::<Storage<U, 1, StorageTag<allocator<T>, U>>>(), _of: PhantomData };
         _ = StorageUseBase::<allocator<T>, 0, StorageTag<allocator<T>, U>>::new(IN_PLACE, args);
         *(&raw mut this as *mut Storage<U, 1, StorageTag<allocator<T>, U>>) =
             <Storage<U, 1, StorageTag<allocator<T>, U>> as New<V, Vs1>>::new(IN_PLACE, args_2);
@@ -277,10 +278,7 @@ impl<T: Copy>
 {
     #[inline]
     pub unsafe fn new(p1: in_place_t, args: usize, args_2: allocator<T>) -> Self {
-        let this = Self {
-            base: Storage::<usize, 0, StorageTag<usize, allocator<T>>>::new(IN_PLACE, args),
-            _of: std::marker::PhantomData,
-        };
+        let this = Self { base: Storage::new(IN_PLACE, args), _of: PhantomData };
         _ = StorageUseBase::<allocator<T>, 1, StorageTag<usize, allocator<T>>>::new(IN_PLACE, args_2);
         this
     }
@@ -309,7 +307,7 @@ where
             U_2,
             1,
             StorageTag<allocator<T>, U_2>,
-        >::new::<V, Vs1>(p1, args, args_2)
+        >::new::<Vs1, V>(p1, args, args_2)
     }
 }
 
@@ -355,7 +353,7 @@ impl<T: Copy> NewWithArgs<usize, allocator<T>, *mut usize, *const allocator<T>>
 pub struct CompressedTuple<Ts0, Ts1, T, const N: usize> {
     pub base:
         CompressedTupleImpl<CompressedTuple<Ts0, Ts1, T, N>, integer_sequence_2<usize>, T, N, StorageTag<Ts0, Ts1>>,
-    pub _of: std::marker::PhantomData<(Ts0, Ts1)>,
+    pub _of: PhantomData<(Ts0, Ts1)>,
 }
 
 pub type CompressedTupleSourceLocation =
@@ -383,7 +381,7 @@ pub type CompressedTupleStringView = CompressedTuple<usize, allocator<string_vie
 
 impl<Ts0: Copy, Ts1: Copy, T: Copy, const N: usize> CompressedTuple<Ts0, Ts1, T, N> {
     #[inline]
-    pub unsafe fn new<U: Copy, First: Copy, Vs0: Copy>(first: Ts0, base: U) -> Self
+    pub unsafe fn new<First: Copy, Vs0: Copy, U: Copy>(first: Ts0, base: U) -> Self
     where
         CompressedTupleImpl<Self, integer_sequence_2<usize>, T, N, StorageTag<Ts0, Ts1>>:
             NewWithArgs<Ts0, U, First, Vs0>,
@@ -395,39 +393,31 @@ impl<Ts0: Copy, Ts1: Copy, T: Copy, const N: usize> CompressedTuple<Ts0, Ts1, T,
                 First,
                 Vs0,
             >>::new(IN_PLACE, first, base),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn get_mut<U: Copy, const M: usize>(this: *mut Self) -> *mut allocator<U> {
-        StorageUseBase::<allocator<U>, M, StorageTag<Ts0, Ts1>>::get_mut(
-            this as *mut StorageUseBase<allocator<U>, M, StorageTag<Ts0, Ts1>>,
-        )
+        StorageUseBase::get_mut(this as *mut StorageUseBase<allocator<U>, M, StorageTag<Ts0, Ts1>>)
     }
 }
 
 impl<T: Copy, Ts1: Copy> CompressedTuple<allocator<T>, Ts1, Ts1, 1> {
     #[inline]
-    pub unsafe fn get_mut_1(this: *mut Self) -> *mut Ts1 {
-        Storage::<Ts1, 1, StorageTag<allocator<T>, Ts1>>::get_mut(&raw mut (*this).base.base)
-    }
+    pub unsafe fn get_mut_1(this: *mut Self) -> *mut Ts1 { Storage::get_mut(&raw mut (*this).base.base) }
 }
 
 impl<T: Copy> CompressedTuple<allocator<T>, usize, usize, 1> {
     #[inline]
     pub unsafe fn get_0(this: *const Self) -> *const allocator<T> {
-        StorageUseBase::<allocator<T>, 0, StorageTag<allocator<T>, usize>>::get(
-            this as *const StorageUseBase<allocator<T>, 0, StorageTag<allocator<T>, usize>>,
-        )
+        StorageUseBase::get(this as *const StorageUseBase<allocator<T>, 0, StorageTag<allocator<T>, usize>>)
     }
 }
 
 impl<Ts0: Copy, Ts1: Copy, const N: usize> CompressedTuple<Ts0, Ts1, usize, N> {
     #[inline]
-    pub unsafe fn get(this: *const Self) -> *const usize {
-        Storage::<usize, N, StorageTag<Ts0, Ts1>>::get(&raw const (*this).base.base)
-    }
+    pub unsafe fn get(this: *const Self) -> *const usize { Storage::get(&raw const (*this).base.base) }
 }
 
 pub trait NewWithArgs<T, U, Vs0, Vs1>: Sized {

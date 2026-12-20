@@ -38,14 +38,14 @@ impl WasmGCOptimizePhase {
         rt::object!(
             scope = UnparkedScopeIfNeeded::construct(
                 PipelineData::broker(data),
-                FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_bool()
+                FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_value()
             )
         );
         CopyingPhase2::run_pipeline_data::<
             AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
             WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer>,
             WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer>,
-            (),
+            _,
             AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
             List1ReducerBase,
         >(data, temp_zone);

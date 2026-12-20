@@ -4,6 +4,7 @@
 //
 // From test/unittests/utils/bit-vector-unittest.cc
 
+use std::ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrBitVectorTestBigBitVectorIteratorTest, UniquePtrBitVectorTestBoundedAddRemoveAndCopyFromTest,
@@ -20,7 +21,7 @@ use crate::src::utils::bit_vector::{BitVector, BitVectorIterator, BitVectorRever
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_zone;
 use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_2,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_2, expect_true_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -48,7 +49,7 @@ impl BitVectorTestSmallBitVectorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 1)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 1)),
                     expected_result: true
                 }
             );
@@ -64,7 +65,7 @@ impl BitVectorTestSmallBitVectorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         21,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -84,7 +85,7 @@ impl BitVectorTestSmallBitVectorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 0)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 0)),
                     expected_result: false
                 }
             );
@@ -100,7 +101,7 @@ impl BitVectorTestSmallBitVectorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         23,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -124,7 +125,7 @@ impl BitVectorTestSmallBitVectorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 0)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 0)),
                     expected_result: false
                 }
             );
@@ -140,7 +141,7 @@ impl BitVectorTestSmallBitVectorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         29,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -159,7 +160,7 @@ impl BitVectorTestSmallBitVectorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 1)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 1)),
                     expected_result: true
                 }
             );
@@ -175,7 +176,7 @@ impl BitVectorTestSmallBitVectorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         30,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -198,12 +199,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SmallBitVector".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -221,10 +222,7 @@ pub unsafe fn start_test_info() {
                 18,
             ),
             UniquePtrBitVectorTestSmallBitVectorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BitVectorTestSmallBitVectorTest>,
-                    UniquePtrBitVectorTestSmallBitVectorTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestSmallBitVectorTest>(
                     TestFactoryImpl::<BitVectorTestSmallBitVectorTest>::new_bit_vector_test_small_bit_vector_test(),
                 ))
                 .0,
@@ -259,7 +257,7 @@ pub static BIT_VECTOR_TEST_SMALL_BIT_VECTOR_TEST_VTABLE: rt::Const<(
     rt::VTable<BitVectorTestSmallBitVectorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BitVectorTestSmallBitVectorTestVtable {
         destroy: BitVectorTestSmallBitVectorTest::destroy,
         delete: |p0| unsafe {
@@ -290,13 +288,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
         let end = BitVector::end(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorIterator>(
-                &raw mut gtest_ar,
-                c"iter".as_ptr(),
-                c"end".as_ptr(),
-                &raw const iter,
-                &raw const end,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -317,7 +309,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"27".as_ptr(),
                 c"*iter".as_ptr(),
@@ -345,13 +337,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
         BitVectorIterator::inc(&raw mut iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorIterator>(
-                &raw mut gtest_ar,
-                c"iter".as_ptr(),
-                c"end".as_ptr(),
-                &raw const iter,
-                &raw const end,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -372,7 +358,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"30".as_ptr(),
                 c"*iter".as_ptr(),
@@ -400,13 +386,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
         BitVectorIterator::inc(&raw mut iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorIterator>(
-                &raw mut gtest_ar,
-                c"iter".as_ptr(),
-                c"end".as_ptr(),
-                &raw const iter,
-                &raw const end,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -427,7 +407,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"31".as_ptr(),
                 c"*iter".as_ptr(),
@@ -455,13 +435,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
         BitVectorIterator::inc(&raw mut iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorIterator>(
-                &raw mut gtest_ar,
-                c"iter".as_ptr(),
-                c"end".as_ptr(),
-                &raw const iter,
-                &raw const end,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -482,7 +456,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"33".as_ptr(),
                 c"*iter".as_ptr(),
@@ -512,7 +486,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(IteratorBase::eq(
+                    assertion_result: AssertionResult::from_bool_2(IteratorBase::eq(
                         &raw const iter.base,
                         &raw const end.base
                     )),
@@ -531,7 +505,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         53,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -550,7 +524,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!IteratorBase::eq(
+                    assertion_result: AssertionResult::from_bool_2(!IteratorBase::eq(
                         &raw const iter.base,
                         &raw const end.base
                     )),
@@ -569,7 +543,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         54,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -588,13 +562,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
         let rend = BitVector::rend(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorReverseIterator>(
-                &raw mut gtest_ar,
-                c"riter".as_ptr(),
-                c"rend".as_ptr(),
-                &raw const riter,
-                &raw const rend,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -615,7 +583,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"33".as_ptr(),
                 c"*riter".as_ptr(),
@@ -643,13 +611,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
         BitVectorReverseIterator::inc(&raw mut riter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorReverseIterator>(
-                &raw mut gtest_ar,
-                c"riter".as_ptr(),
-                c"rend".as_ptr(),
-                &raw const riter,
-                &raw const rend,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -670,7 +632,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"31".as_ptr(),
                 c"*riter".as_ptr(),
@@ -698,13 +660,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
         BitVectorReverseIterator::inc(&raw mut riter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorReverseIterator>(
-                &raw mut gtest_ar,
-                c"riter".as_ptr(),
-                c"rend".as_ptr(),
-                &raw const riter,
-                &raw const rend,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -725,7 +681,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"30".as_ptr(),
                 c"*riter".as_ptr(),
@@ -753,13 +709,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
         BitVectorReverseIterator::inc(&raw mut riter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorReverseIterator>(
-                &raw mut gtest_ar,
-                c"riter".as_ptr(),
-                c"rend".as_ptr(),
-                &raw const riter,
-                &raw const rend,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -780,7 +730,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"27".as_ptr(),
                 c"*riter".as_ptr(),
@@ -810,7 +760,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(IteratorBase::eq(
+                    assertion_result: AssertionResult::from_bool_2(IteratorBase::eq(
                         &raw const riter.base,
                         &raw const rend.base
                     )),
@@ -829,7 +779,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         70,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -848,7 +798,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!IteratorBase::eq(
+                    assertion_result: AssertionResult::from_bool_2(!IteratorBase::eq(
                         &raw const riter.base,
                         &raw const rend.base
                     )),
@@ -867,7 +817,7 @@ impl BitVectorTestSmallBitVectorIteratorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         71,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -889,7 +839,7 @@ pub static BIT_VECTOR_TEST_SMALL_BIT_VECTOR_ITERATOR_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_bit_vector_test_small_bit_vector_iterator_test_test_info() {
     *BIT_VECTOR_TEST_SMALL_BIT_VECTOR_ITERATOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallBitVectorIterator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 33)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 33), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 33), UniquePtrBitVectorTestSmallBitVectorIteratorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BitVectorTestSmallBitVectorIteratorTest>, UniquePtrBitVectorTestSmallBitVectorIteratorTest>(TestFactoryImpl::<BitVectorTestSmallBitVectorIteratorTest>::new_bit_vector_test_small_bit_vector_iterator_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallBitVectorIterator".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 33)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 33), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 33), UniquePtrBitVectorTestSmallBitVectorIteratorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestSmallBitVectorIteratorTest>(TestFactoryImpl::<BitVectorTestSmallBitVectorIteratorTest>::new_bit_vector_test_small_bit_vector_iterator_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -919,7 +869,7 @@ pub static BIT_VECTOR_TEST_SMALL_BIT_VECTOR_ITERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable<BitVectorTestSmallBitVectorIteratorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BitVectorTestSmallBitVectorIteratorTestVtable {
         destroy: BitVectorTestSmallBitVectorIteratorTest::destroy,
         delete: |p0| unsafe {
@@ -950,7 +900,7 @@ impl BitVectorTestUnionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 0)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 0)),
                     expected_result: true
                 }
             );
@@ -966,7 +916,7 @@ impl BitVectorTestUnionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         80,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -985,7 +935,7 @@ impl BitVectorTestUnionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 1)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 1)),
                     expected_result: true
                 }
             );
@@ -1001,7 +951,7 @@ impl BitVectorTestUnionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         81,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1024,12 +974,12 @@ pub static BIT_VECTOR_TEST_UNION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::L
 pub unsafe fn start_bit_vector_test_union_test_test_info() {
     *BIT_VECTOR_TEST_UNION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Union".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1047,11 +997,10 @@ pub unsafe fn start_bit_vector_test_union_test_test_info() {
                 74,
             ),
             UniquePtrBitVectorTestUnionTest::release(
-                &mut rt::scoped(
-                    make_unique::<TestFactoryImpl<BitVectorTestUnionTest>, UniquePtrBitVectorTestUnionTest>(
-                        TestFactoryImpl::<BitVectorTestUnionTest>::new_bit_vector_test_union_test(),
-                    ),
-                )
+                &mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestUnionTest>(TestFactoryImpl::<
+                    BitVectorTestUnionTest,
+                >::new_bit_vector_test_union_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1083,7 +1032,7 @@ pub struct BitVectorTestUnionTestVtable {
 pub static BIT_VECTOR_TEST_UNION_TEST_VTABLE: rt::Const<(rt::VTable<BitVectorTestUnionTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BitVectorTestUnionTestVtable {
             destroy: BitVectorTestUnionTest::destroy,
             delete: |p0| unsafe {
@@ -1113,7 +1062,7 @@ impl BitVectorTestCopyFromTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(w, 0)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(w, 0)),
                     expected_result: true
                 }
             );
@@ -1129,7 +1078,7 @@ impl BitVectorTestCopyFromTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         89,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1150,7 +1099,7 @@ impl BitVectorTestCopyFromTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(u, 0)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(u, 0)),
                     expected_result: true
                 }
             );
@@ -1166,7 +1115,7 @@ impl BitVectorTestCopyFromTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         92,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1185,7 +1134,7 @@ impl BitVectorTestCopyFromTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(u, 1)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(u, 1)),
                     expected_result: true
                 }
             );
@@ -1201,7 +1150,7 @@ impl BitVectorTestCopyFromTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         93,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1221,7 +1170,7 @@ impl BitVectorTestCopyFromTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 0)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 0)),
                     expected_result: true
                 }
             );
@@ -1237,7 +1186,7 @@ impl BitVectorTestCopyFromTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         95,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1256,7 +1205,7 @@ impl BitVectorTestCopyFromTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 1)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 1)),
                     expected_result: true
                 }
             );
@@ -1272,7 +1221,7 @@ impl BitVectorTestCopyFromTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         96,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1295,12 +1244,12 @@ pub static BIT_VECTOR_TEST_COPY_FROM_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_bit_vector_test_copy_from_test_test_info() {
     *BIT_VECTOR_TEST_COPY_FROM_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CopyFrom".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1318,11 +1267,8 @@ pub unsafe fn start_bit_vector_test_copy_from_test_test_info() {
                 84,
             ),
             UniquePtrBitVectorTestCopyFromTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BitVectorTestCopyFromTest>,
-                    UniquePtrBitVectorTestCopyFromTest,
-                >(
-                    TestFactoryImpl::<BitVectorTestCopyFromTest>::new_bit_vector_test_copy_from_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestCopyFromTest>(
+                    TestFactoryImpl::<BitVectorTestCopyFromTest>::new_bit_vector_test_copy_from_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1355,7 +1301,7 @@ pub struct BitVectorTestCopyFromTestVtable {
 pub static BIT_VECTOR_TEST_COPY_FROM_TEST_VTABLE: rt::Const<(rt::VTable<BitVectorTestCopyFromTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BitVectorTestCopyFromTestVtable {
             destroy: BitVectorTestCopyFromTest::destroy,
             delete: |p0| unsafe {
@@ -1386,7 +1332,7 @@ impl BitVectorTestUnion2Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 0)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 0)),
                     expected_result: true
                 }
             );
@@ -1402,7 +1348,7 @@ impl BitVectorTestUnion2Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         105,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1417,41 +1363,11 @@ impl BitVectorTestUnion2Test {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 33)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        106,
-                        string::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(33)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_4!(
+            BitVector::contains(v, 33),
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            c"v.Contains(33)"
+        );
     }
 }
 
@@ -1460,12 +1376,12 @@ pub static BIT_VECTOR_TEST_UNION2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_bit_vector_test_union2_test_test_info() {
     *BIT_VECTOR_TEST_UNION2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Union2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1483,12 +1399,10 @@ pub unsafe fn start_bit_vector_test_union2_test_test_info() {
                 99,
             ),
             UniquePtrBitVectorTestUnion2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BitVectorTestUnion2Test>,
-                    UniquePtrBitVectorTestUnion2Test,
-                >(
-                    TestFactoryImpl::<BitVectorTestUnion2Test>::new_bit_vector_test_union2_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestUnion2Test>(TestFactoryImpl::<
+                    BitVectorTestUnion2Test,
+                >::new_bit_vector_test_union2_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1520,7 +1434,7 @@ pub struct BitVectorTestUnion2TestVtable {
 pub static BIT_VECTOR_TEST_UNION2_TEST_VTABLE: rt::Const<(rt::VTable<BitVectorTestUnion2TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BitVectorTestUnion2TestVtable {
             destroy: BitVectorTestUnion2Test::destroy,
             delete: |p0| unsafe {
@@ -1552,7 +1466,7 @@ impl BitVectorTestIntersectTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 32)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 32)),
                     expected_result: false
                 }
             );
@@ -1568,7 +1482,7 @@ impl BitVectorTestIntersectTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         116,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1587,7 +1501,7 @@ impl BitVectorTestIntersectTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 33)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 33)),
                     expected_result: true
                 }
             );
@@ -1603,7 +1517,7 @@ impl BitVectorTestIntersectTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         117,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1624,7 +1538,7 @@ impl BitVectorTestIntersectTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(r, 32)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(r, 32)),
                     expected_result: false
                 }
             );
@@ -1640,7 +1554,7 @@ impl BitVectorTestIntersectTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         120,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1659,7 +1573,7 @@ impl BitVectorTestIntersectTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(r, 33)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(r, 33)),
                     expected_result: true
                 }
             );
@@ -1675,7 +1589,7 @@ impl BitVectorTestIntersectTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         121,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1698,12 +1612,12 @@ pub static BIT_VECTOR_TEST_INTERSECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_bit_vector_test_intersect_test_test_info() {
     *BIT_VECTOR_TEST_INTERSECT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Intersect".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1721,11 +1635,8 @@ pub unsafe fn start_bit_vector_test_intersect_test_test_info() {
                 109,
             ),
             UniquePtrBitVectorTestIntersectTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BitVectorTestIntersectTest>,
-                    UniquePtrBitVectorTestIntersectTest,
-                >(
-                    TestFactoryImpl::<BitVectorTestIntersectTest>::new_bit_vector_test_intersect_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestIntersectTest>(
+                    TestFactoryImpl::<BitVectorTestIntersectTest>::new_bit_vector_test_intersect_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1758,7 +1669,7 @@ pub struct BitVectorTestIntersectTestVtable {
 pub static BIT_VECTOR_TEST_INTERSECT_TEST_VTABLE: rt::Const<(rt::VTable<BitVectorTestIntersectTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BitVectorTestIntersectTestVtable {
             destroy: BitVectorTestIntersectTest::destroy,
             delete: |p0| unsafe {
@@ -1787,7 +1698,7 @@ impl BitVectorTestResizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 32)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 32)),
                     expected_result: true
                 }
             );
@@ -1803,7 +1714,7 @@ impl BitVectorTestResizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         128,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1822,7 +1733,7 @@ impl BitVectorTestResizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 33)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 33)),
                     expected_result: true
                 }
             );
@@ -1838,7 +1749,7 @@ impl BitVectorTestResizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         129,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1857,7 +1768,7 @@ impl BitVectorTestResizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 22)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 22)),
                     expected_result: false
                 }
             );
@@ -1873,7 +1784,7 @@ impl BitVectorTestResizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         130,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1892,7 +1803,7 @@ impl BitVectorTestResizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 34)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 34)),
                     expected_result: false
                 }
             );
@@ -1908,7 +1819,7 @@ impl BitVectorTestResizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         131,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1928,7 +1839,7 @@ impl BitVectorTestResizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 32)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 32)),
                     expected_result: true
                 }
             );
@@ -1944,7 +1855,7 @@ impl BitVectorTestResizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         133,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1963,7 +1874,7 @@ impl BitVectorTestResizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 33)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 33)),
                     expected_result: true
                 }
             );
@@ -1979,7 +1890,7 @@ impl BitVectorTestResizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         134,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1998,7 +1909,7 @@ impl BitVectorTestResizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 22)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 22)),
                     expected_result: false
                 }
             );
@@ -2014,7 +1925,7 @@ impl BitVectorTestResizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         135,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2033,7 +1944,7 @@ impl BitVectorTestResizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 34)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 34)),
                     expected_result: false
                 }
             );
@@ -2049,7 +1960,7 @@ impl BitVectorTestResizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         136,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2068,7 +1979,7 @@ impl BitVectorTestResizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 43)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 43)),
                     expected_result: false
                 }
             );
@@ -2084,7 +1995,7 @@ impl BitVectorTestResizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         137,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2104,7 +2015,7 @@ impl BitVectorTestResizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 32)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 32)),
                     expected_result: true
                 }
             );
@@ -2120,7 +2031,7 @@ impl BitVectorTestResizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         139,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2139,7 +2050,7 @@ impl BitVectorTestResizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 33)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 33)),
                     expected_result: true
                 }
             );
@@ -2155,7 +2066,7 @@ impl BitVectorTestResizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         140,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2174,7 +2085,7 @@ impl BitVectorTestResizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 22)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 22)),
                     expected_result: false
                 }
             );
@@ -2190,7 +2101,7 @@ impl BitVectorTestResizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         141,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2209,7 +2120,7 @@ impl BitVectorTestResizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 34)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 34)),
                     expected_result: false
                 }
             );
@@ -2225,7 +2136,7 @@ impl BitVectorTestResizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         142,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2244,7 +2155,7 @@ impl BitVectorTestResizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 43)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 43)),
                     expected_result: false
                 }
             );
@@ -2260,7 +2171,7 @@ impl BitVectorTestResizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         143,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2279,7 +2190,7 @@ impl BitVectorTestResizeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 243)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 243)),
                     expected_result: false
                 }
             );
@@ -2295,7 +2206,7 @@ impl BitVectorTestResizeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         144,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2318,12 +2229,12 @@ pub static BIT_VECTOR_TEST_RESIZE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_bit_vector_test_resize_test_test_info() {
     *BIT_VECTOR_TEST_RESIZE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Resize".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2341,12 +2252,10 @@ pub unsafe fn start_bit_vector_test_resize_test_test_info() {
                 124,
             ),
             UniquePtrBitVectorTestResizeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BitVectorTestResizeTest>,
-                    UniquePtrBitVectorTestResizeTest,
-                >(
-                    TestFactoryImpl::<BitVectorTestResizeTest>::new_bit_vector_test_resize_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestResizeTest>(TestFactoryImpl::<
+                    BitVectorTestResizeTest,
+                >::new_bit_vector_test_resize_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -2378,7 +2287,7 @@ pub struct BitVectorTestResizeTestVtable {
 pub static BIT_VECTOR_TEST_RESIZE_TEST_VTABLE: rt::Const<(rt::VTable<BitVectorTestResizeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BitVectorTestResizeTestVtable {
             destroy: BitVectorTestResizeTest::destroy,
             delete: |p0| unsafe {
@@ -2409,13 +2318,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         let mut end = BitVector::end(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorIterator>(
-                &raw mut gtest_ar,
-                c"iter".as_ptr(),
-                c"end".as_ptr(),
-                &raw const iter,
-                &raw const end,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2436,7 +2339,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"27".as_ptr(),
                 c"*iter".as_ptr(),
@@ -2464,13 +2367,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         BitVectorIterator::inc(&raw mut iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorIterator>(
-                &raw mut gtest_ar,
-                c"iter".as_ptr(),
-                c"end".as_ptr(),
-                &raw const iter,
-                &raw const end,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2491,7 +2388,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"300".as_ptr(),
                 c"*iter".as_ptr(),
@@ -2519,13 +2416,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         BitVectorIterator::inc(&raw mut iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorIterator>(
-                &raw mut gtest_ar,
-                c"iter".as_ptr(),
-                c"end".as_ptr(),
-                &raw const iter,
-                &raw const end,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2546,7 +2437,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"499".as_ptr(),
                 c"*iter".as_ptr(),
@@ -2574,13 +2465,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         BitVectorIterator::inc(&raw mut iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_5::<BitVectorIterator>(
-                &raw mut gtest_ar,
-                c"iter".as_ptr(),
-                c"end".as_ptr(),
-                &raw const iter,
-                &raw const end,
-            );
+            EqHelper::compare_8(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2603,13 +2488,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         let mut rend = BitVector::rend(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorReverseIterator>(
-                &raw mut gtest_ar,
-                c"riter".as_ptr(),
-                c"rend".as_ptr(),
-                &raw const riter,
-                &raw const rend,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2630,7 +2509,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"499".as_ptr(),
                 c"*riter".as_ptr(),
@@ -2658,13 +2537,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         BitVectorReverseIterator::inc(&raw mut riter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorReverseIterator>(
-                &raw mut gtest_ar,
-                c"riter".as_ptr(),
-                c"rend".as_ptr(),
-                &raw const riter,
-                &raw const rend,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2685,7 +2558,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"300".as_ptr(),
                 c"*riter".as_ptr(),
@@ -2713,13 +2586,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         BitVectorReverseIterator::inc(&raw mut riter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorReverseIterator>(
-                &raw mut gtest_ar,
-                c"riter".as_ptr(),
-                c"rend".as_ptr(),
-                &raw const riter,
-                &raw const rend,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2740,7 +2607,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"27".as_ptr(),
                 c"*riter".as_ptr(),
@@ -2768,7 +2635,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         BitVectorReverseIterator::inc(&raw mut riter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_5::<BitVectorReverseIterator>(
+            EqHelper::compare_8(
                 &raw mut gtest_ar,
                 c"riter".as_ptr(),
                 c"rend".as_ptr(),
@@ -2802,13 +2669,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         end = BitVector::end(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorIterator>(
-                &raw mut gtest_ar,
-                c"iter".as_ptr(),
-                c"end".as_ptr(),
-                &raw const iter,
-                &raw const end,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2829,7 +2690,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"499".as_ptr(),
                 c"*iter".as_ptr(),
@@ -2857,13 +2718,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         BitVectorIterator::inc(&raw mut iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorIterator>(
-                &raw mut gtest_ar,
-                c"iter".as_ptr(),
-                c"end".as_ptr(),
-                &raw const iter,
-                &raw const end,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2884,7 +2739,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"500".as_ptr(),
                 c"*iter".as_ptr(),
@@ -2912,13 +2767,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         BitVectorIterator::inc(&raw mut iter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_5::<BitVectorIterator>(
-                &raw mut gtest_ar,
-                c"iter".as_ptr(),
-                c"end".as_ptr(),
-                &raw const iter,
-                &raw const end,
-            );
+            EqHelper::compare_8(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2941,13 +2790,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         rend = BitVector::rend(v);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorReverseIterator>(
-                &raw mut gtest_ar,
-                c"riter".as_ptr(),
-                c"rend".as_ptr(),
-                &raw const riter,
-                &raw const rend,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2968,7 +2811,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"500".as_ptr(),
                 c"*riter".as_ptr(),
@@ -2996,13 +2839,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         BitVectorReverseIterator::inc(&raw mut riter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2::<BitVectorReverseIterator>(
-                &raw mut gtest_ar,
-                c"riter".as_ptr(),
-                c"rend".as_ptr(),
-                &raw const riter,
-                &raw const rend,
-            );
+            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -3023,7 +2860,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"499".as_ptr(),
                 c"*riter".as_ptr(),
@@ -3051,7 +2888,7 @@ impl BitVectorTestBigBitVectorIteratorTest {
         BitVectorReverseIterator::inc(&raw mut riter);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_5::<BitVectorReverseIterator>(
+            EqHelper::compare_8(
                 &raw mut gtest_ar,
                 c"riter".as_ptr(),
                 c"rend".as_ptr(),
@@ -3083,7 +2920,7 @@ pub static BIT_VECTOR_TEST_BIG_BIT_VECTOR_ITERATOR_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_bit_vector_test_big_bit_vector_iterator_test_test_info() {
     *BIT_VECTOR_TEST_BIG_BIT_VECTOR_ITERATOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BigBitVectorIterator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 147), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 147), UniquePtrBitVectorTestBigBitVectorIteratorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BitVectorTestBigBitVectorIteratorTest>, UniquePtrBitVectorTestBigBitVectorIteratorTest>(TestFactoryImpl::<BitVectorTestBigBitVectorIteratorTest>::new_bit_vector_test_big_bit_vector_iterator_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BigBitVectorIterator".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 147), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 147), UniquePtrBitVectorTestBigBitVectorIteratorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestBigBitVectorIteratorTest>(TestFactoryImpl::<BitVectorTestBigBitVectorIteratorTest>::new_bit_vector_test_big_bit_vector_iterator_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3113,7 +2950,7 @@ pub static BIT_VECTOR_TEST_BIG_BIT_VECTOR_ITERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable<BitVectorTestBigBitVectorIteratorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BitVectorTestBigBitVectorIteratorTestVtable {
         destroy: BitVectorTestBigBitVectorIteratorTest::destroy,
         delete: |p0| unsafe {
@@ -3142,7 +2979,7 @@ impl BitVectorTestMoveConstructorInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 12)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 12)),
                     expected_result: true
                 }
             );
@@ -3158,7 +2995,7 @@ impl BitVectorTestMoveConstructorInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         209,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3177,7 +3014,7 @@ impl BitVectorTestMoveConstructorInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 29)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 29)),
                     expected_result: true
                 }
             );
@@ -3193,7 +3030,7 @@ impl BitVectorTestMoveConstructorInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         210,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3212,7 +3049,7 @@ impl BitVectorTestMoveConstructorInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 22)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 22)),
                     expected_result: false
                 }
             );
@@ -3228,7 +3065,7 @@ impl BitVectorTestMoveConstructorInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         211,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3247,7 +3084,7 @@ impl BitVectorTestMoveConstructorInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 28)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 28)),
                     expected_result: false
                 }
             );
@@ -3263,7 +3100,7 @@ impl BitVectorTestMoveConstructorInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         212,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3283,7 +3120,7 @@ impl BitVectorTestMoveConstructorInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 12)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 12)),
                     expected_result: true
                 }
             );
@@ -3299,7 +3136,7 @@ impl BitVectorTestMoveConstructorInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         214,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3318,7 +3155,7 @@ impl BitVectorTestMoveConstructorInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 29)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 29)),
                     expected_result: true
                 }
             );
@@ -3334,7 +3171,7 @@ impl BitVectorTestMoveConstructorInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         215,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3353,7 +3190,7 @@ impl BitVectorTestMoveConstructorInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 22)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 22)),
                     expected_result: false
                 }
             );
@@ -3369,7 +3206,7 @@ impl BitVectorTestMoveConstructorInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         216,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3388,7 +3225,7 @@ impl BitVectorTestMoveConstructorInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 28)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 28)),
                     expected_result: false
                 }
             );
@@ -3404,7 +3241,7 @@ impl BitVectorTestMoveConstructorInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         217,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3432,7 +3269,7 @@ impl BitVectorTestMoveConstructorInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 12)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 12)),
                     expected_result: true
                 }
             );
@@ -3448,7 +3285,7 @@ impl BitVectorTestMoveConstructorInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         224,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3467,7 +3304,7 @@ impl BitVectorTestMoveConstructorInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 29)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 29)),
                     expected_result: true
                 }
             );
@@ -3483,7 +3320,7 @@ impl BitVectorTestMoveConstructorInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         225,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3502,7 +3339,7 @@ impl BitVectorTestMoveConstructorInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 22)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 22)),
                     expected_result: false
                 }
             );
@@ -3518,7 +3355,7 @@ impl BitVectorTestMoveConstructorInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         226,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3537,7 +3374,7 @@ impl BitVectorTestMoveConstructorInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 28)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 28)),
                     expected_result: false
                 }
             );
@@ -3553,7 +3390,7 @@ impl BitVectorTestMoveConstructorInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         227,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3575,7 +3412,7 @@ pub static BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_INLINE_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_bit_vector_test_move_constructor_inline_test_test_info() {
     *BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_INLINE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoveConstructorInline".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 205), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 205), UniquePtrBitVectorTestMoveConstructorInlineTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BitVectorTestMoveConstructorInlineTest>, UniquePtrBitVectorTestMoveConstructorInlineTest>(TestFactoryImpl::<BitVectorTestMoveConstructorInlineTest>::new_bit_vector_test_move_constructor_inline_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoveConstructorInline".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 205), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 205), UniquePtrBitVectorTestMoveConstructorInlineTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestMoveConstructorInlineTest>(TestFactoryImpl::<BitVectorTestMoveConstructorInlineTest>::new_bit_vector_test_move_constructor_inline_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3605,7 +3442,7 @@ pub static BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_INLINE_TEST_VTABLE: rt::Const<(
     rt::VTable<BitVectorTestMoveConstructorInlineTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BitVectorTestMoveConstructorInlineTestVtable {
         destroy: BitVectorTestMoveConstructorInlineTest::destroy,
         delete: |p0| unsafe {
@@ -3634,7 +3471,7 @@ impl BitVectorTestMoveAssignInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 12)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 12)),
                     expected_result: true
                 }
             );
@@ -3650,7 +3487,7 @@ impl BitVectorTestMoveAssignInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         234,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3669,7 +3506,7 @@ impl BitVectorTestMoveAssignInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 29)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 29)),
                     expected_result: true
                 }
             );
@@ -3685,7 +3522,7 @@ impl BitVectorTestMoveAssignInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         235,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3704,7 +3541,7 @@ impl BitVectorTestMoveAssignInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 22)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 22)),
                     expected_result: false
                 }
             );
@@ -3720,7 +3557,7 @@ impl BitVectorTestMoveAssignInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         236,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3739,7 +3576,7 @@ impl BitVectorTestMoveAssignInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 28)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 28)),
                     expected_result: false
                 }
             );
@@ -3755,7 +3592,7 @@ impl BitVectorTestMoveAssignInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         237,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3776,7 +3613,7 @@ impl BitVectorTestMoveAssignInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 12)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 12)),
                     expected_result: true
                 }
             );
@@ -3792,7 +3629,7 @@ impl BitVectorTestMoveAssignInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         240,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3811,7 +3648,7 @@ impl BitVectorTestMoveAssignInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 29)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 29)),
                     expected_result: true
                 }
             );
@@ -3827,7 +3664,7 @@ impl BitVectorTestMoveAssignInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         241,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3846,7 +3683,7 @@ impl BitVectorTestMoveAssignInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 22)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 22)),
                     expected_result: false
                 }
             );
@@ -3862,7 +3699,7 @@ impl BitVectorTestMoveAssignInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         242,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3881,7 +3718,7 @@ impl BitVectorTestMoveAssignInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 28)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 28)),
                     expected_result: false
                 }
             );
@@ -3897,7 +3734,7 @@ impl BitVectorTestMoveAssignInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         243,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3925,7 +3762,7 @@ impl BitVectorTestMoveAssignInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 12)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 12)),
                     expected_result: true
                 }
             );
@@ -3941,7 +3778,7 @@ impl BitVectorTestMoveAssignInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         250,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3960,7 +3797,7 @@ impl BitVectorTestMoveAssignInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 29)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 29)),
                     expected_result: true
                 }
             );
@@ -3976,7 +3813,7 @@ impl BitVectorTestMoveAssignInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         251,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3995,7 +3832,7 @@ impl BitVectorTestMoveAssignInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 22)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 22)),
                     expected_result: false
                 }
             );
@@ -4011,7 +3848,7 @@ impl BitVectorTestMoveAssignInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         252,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4030,7 +3867,7 @@ impl BitVectorTestMoveAssignInlineTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 28)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 28)),
                     expected_result: false
                 }
             );
@@ -4046,7 +3883,7 @@ impl BitVectorTestMoveAssignInlineTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         253,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4069,12 +3906,12 @@ pub static BIT_VECTOR_TEST_MOVE_ASSIGN_INLINE_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_bit_vector_test_move_assign_inline_test_test_info() {
     *BIT_VECTOR_TEST_MOVE_ASSIGN_INLINE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MoveAssignInline".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4092,10 +3929,7 @@ pub unsafe fn start_bit_vector_test_move_assign_inline_test_test_info() {
                 230,
             ),
             UniquePtrBitVectorTestMoveAssignInlineTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BitVectorTestMoveAssignInlineTest>,
-                    UniquePtrBitVectorTestMoveAssignInlineTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestMoveAssignInlineTest>(
                     TestFactoryImpl::<BitVectorTestMoveAssignInlineTest>::new_bit_vector_test_move_assign_inline_test(),
                 ))
                 .0,
@@ -4130,7 +3964,7 @@ pub static BIT_VECTOR_TEST_MOVE_ASSIGN_INLINE_TEST_VTABLE: rt::Const<(
     rt::VTable<BitVectorTestMoveAssignInlineTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BitVectorTestMoveAssignInlineTestVtable {
         destroy: BitVectorTestMoveAssignInlineTest::destroy,
         delete: |p0| unsafe {
@@ -4159,7 +3993,7 @@ impl BitVectorTestMoveConstructorLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 31)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 31)),
                     expected_result: true
                 }
             );
@@ -4175,7 +4009,7 @@ impl BitVectorTestMoveConstructorLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         260,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4194,7 +4028,7 @@ impl BitVectorTestMoveConstructorLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 133)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 133)),
                     expected_result: true
                 }
             );
@@ -4210,7 +4044,7 @@ impl BitVectorTestMoveConstructorLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         261,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4229,7 +4063,7 @@ impl BitVectorTestMoveConstructorLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 22)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 22)),
                     expected_result: false
                 }
             );
@@ -4245,7 +4079,7 @@ impl BitVectorTestMoveConstructorLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         262,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4264,7 +4098,7 @@ impl BitVectorTestMoveConstructorLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 134)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 134)),
                     expected_result: false
                 }
             );
@@ -4280,7 +4114,7 @@ impl BitVectorTestMoveConstructorLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         263,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4300,7 +4134,7 @@ impl BitVectorTestMoveConstructorLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 31)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 31)),
                     expected_result: true
                 }
             );
@@ -4316,7 +4150,7 @@ impl BitVectorTestMoveConstructorLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         265,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4335,7 +4169,7 @@ impl BitVectorTestMoveConstructorLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 133)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 133)),
                     expected_result: true
                 }
             );
@@ -4351,7 +4185,7 @@ impl BitVectorTestMoveConstructorLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         266,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4370,7 +4204,7 @@ impl BitVectorTestMoveConstructorLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 22)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 22)),
                     expected_result: false
                 }
             );
@@ -4386,7 +4220,7 @@ impl BitVectorTestMoveConstructorLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         267,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4405,7 +4239,7 @@ impl BitVectorTestMoveConstructorLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 134)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 134)),
                     expected_result: false
                 }
             );
@@ -4421,7 +4255,7 @@ impl BitVectorTestMoveConstructorLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         268,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4449,7 +4283,7 @@ impl BitVectorTestMoveConstructorLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 31)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 31)),
                     expected_result: true
                 }
             );
@@ -4465,7 +4299,7 @@ impl BitVectorTestMoveConstructorLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         275,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4484,7 +4318,7 @@ impl BitVectorTestMoveConstructorLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 133)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 133)),
                     expected_result: true
                 }
             );
@@ -4500,7 +4334,7 @@ impl BitVectorTestMoveConstructorLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         276,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4519,7 +4353,7 @@ impl BitVectorTestMoveConstructorLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 22)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 22)),
                     expected_result: false
                 }
             );
@@ -4535,7 +4369,7 @@ impl BitVectorTestMoveConstructorLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         277,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4554,7 +4388,7 @@ impl BitVectorTestMoveConstructorLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 134)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 134)),
                     expected_result: false
                 }
             );
@@ -4570,7 +4404,7 @@ impl BitVectorTestMoveConstructorLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         278,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4592,7 +4426,7 @@ pub static BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_LARGE_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_bit_vector_test_move_constructor_large_test_test_info() {
     *BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_LARGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoveConstructorLarge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 256)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 256), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 256), UniquePtrBitVectorTestMoveConstructorLargeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BitVectorTestMoveConstructorLargeTest>, UniquePtrBitVectorTestMoveConstructorLargeTest>(TestFactoryImpl::<BitVectorTestMoveConstructorLargeTest>::new_bit_vector_test_move_constructor_large_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoveConstructorLarge".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 256)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 256), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 256), UniquePtrBitVectorTestMoveConstructorLargeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestMoveConstructorLargeTest>(TestFactoryImpl::<BitVectorTestMoveConstructorLargeTest>::new_bit_vector_test_move_constructor_large_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4622,7 +4456,7 @@ pub static BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_LARGE_TEST_VTABLE: rt::Const<(
     rt::VTable<BitVectorTestMoveConstructorLargeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BitVectorTestMoveConstructorLargeTestVtable {
         destroy: BitVectorTestMoveConstructorLargeTest::destroy,
         delete: |p0| unsafe {
@@ -4651,7 +4485,7 @@ impl BitVectorTestMoveAssignLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 31)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 31)),
                     expected_result: true
                 }
             );
@@ -4667,7 +4501,7 @@ impl BitVectorTestMoveAssignLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         285,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4686,7 +4520,7 @@ impl BitVectorTestMoveAssignLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 133)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 133)),
                     expected_result: true
                 }
             );
@@ -4702,7 +4536,7 @@ impl BitVectorTestMoveAssignLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         286,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4721,7 +4555,7 @@ impl BitVectorTestMoveAssignLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 22)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 22)),
                     expected_result: false
                 }
             );
@@ -4737,7 +4571,7 @@ impl BitVectorTestMoveAssignLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         287,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4756,7 +4590,7 @@ impl BitVectorTestMoveAssignLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(v, 134)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 134)),
                     expected_result: false
                 }
             );
@@ -4772,7 +4606,7 @@ impl BitVectorTestMoveAssignLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         288,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4793,7 +4627,7 @@ impl BitVectorTestMoveAssignLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 31)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 31)),
                     expected_result: true
                 }
             );
@@ -4809,7 +4643,7 @@ impl BitVectorTestMoveAssignLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         291,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4828,7 +4662,7 @@ impl BitVectorTestMoveAssignLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 133)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 133)),
                     expected_result: true
                 }
             );
@@ -4844,7 +4678,7 @@ impl BitVectorTestMoveAssignLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         292,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4863,7 +4697,7 @@ impl BitVectorTestMoveAssignLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 22)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 22)),
                     expected_result: false
                 }
             );
@@ -4879,7 +4713,7 @@ impl BitVectorTestMoveAssignLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         293,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4898,7 +4732,7 @@ impl BitVectorTestMoveAssignLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 134)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 134)),
                     expected_result: false
                 }
             );
@@ -4914,7 +4748,7 @@ impl BitVectorTestMoveAssignLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         294,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4942,7 +4776,7 @@ impl BitVectorTestMoveAssignLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 31)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 31)),
                     expected_result: true
                 }
             );
@@ -4958,7 +4792,7 @@ impl BitVectorTestMoveAssignLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         301,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4977,7 +4811,7 @@ impl BitVectorTestMoveAssignLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 133)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 133)),
                     expected_result: true
                 }
             );
@@ -4993,7 +4827,7 @@ impl BitVectorTestMoveAssignLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         302,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5012,7 +4846,7 @@ impl BitVectorTestMoveAssignLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 22)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 22)),
                     expected_result: false
                 }
             );
@@ -5028,7 +4862,7 @@ impl BitVectorTestMoveAssignLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         303,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5047,7 +4881,7 @@ impl BitVectorTestMoveAssignLargeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BitVector::contains(a, 134)),
+                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 134)),
                     expected_result: false
                 }
             );
@@ -5063,7 +4897,7 @@ impl BitVectorTestMoveAssignLargeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                         304,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5086,12 +4920,12 @@ pub static BIT_VECTOR_TEST_MOVE_ASSIGN_LARGE_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_bit_vector_test_move_assign_large_test_test_info() {
     *BIT_VECTOR_TEST_MOVE_ASSIGN_LARGE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MoveAssignLarge".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5109,10 +4943,7 @@ pub unsafe fn start_bit_vector_test_move_assign_large_test_test_info() {
                 281,
             ),
             UniquePtrBitVectorTestMoveAssignLargeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BitVectorTestMoveAssignLargeTest>,
-                    UniquePtrBitVectorTestMoveAssignLargeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestMoveAssignLargeTest>(
                     TestFactoryImpl::<BitVectorTestMoveAssignLargeTest>::new_bit_vector_test_move_assign_large_test(),
                 ))
                 .0,
@@ -5147,7 +4978,7 @@ pub static BIT_VECTOR_TEST_MOVE_ASSIGN_LARGE_TEST_VTABLE: rt::Const<(
     rt::VTable<BitVectorTestMoveAssignLargeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BitVectorTestMoveAssignLargeTestVtable {
         destroy: BitVectorTestMoveAssignLargeTest::destroy,
         delete: |p0| unsafe {
@@ -5213,7 +5044,7 @@ impl BitVectorTestBoundedAddRemoveAndCopyFromTest {
                             let expected = i >= start && i < start.wrapping_add(count);
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<bool, bool>(
+                                EqHelper::compare(
                                     &raw mut gtest_ar,
                                     c"expected".as_ptr(),
                                     c"added.Contains(i)".as_ptr(),
@@ -5249,7 +5080,7 @@ impl BitVectorTestBoundedAddRemoveAndCopyFromTest {
                             let expected = i < start || i >= start.wrapping_add(count);
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<bool, bool>(
+                                EqHelper::compare(
                                     &raw mut gtest_ar,
                                     c"expected".as_ptr(),
                                     c"removed.Contains(i)".as_ptr(),
@@ -5299,7 +5130,7 @@ impl BitVectorTestBoundedAddRemoveAndCopyFromTest {
                             if i >= start && i < start.wrapping_add(count) {
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<bool, bool>(
+                                    EqHelper::compare(
                                         &raw mut gtest_ar,
                                         c"src.Contains(i)".as_ptr(),
                                         c"dst_ones.Contains(i)".as_ptr(),
@@ -5326,7 +5157,7 @@ impl BitVectorTestBoundedAddRemoveAndCopyFromTest {
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<bool, bool>(
+                                    EqHelper::compare(
                                         &raw mut gtest_ar,
                                         c"src.Contains(i)".as_ptr(),
                                         c"dst_zeros.Contains(i)".as_ptr(),
@@ -5356,7 +5187,7 @@ impl BitVectorTestBoundedAddRemoveAndCopyFromTest {
                                     rt::scoped!(
                                         AssertionResultExpectation,
                                         gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool(BitVector::contains(
+                                            assertion_result: AssertionResult::from_bool_2(BitVector::contains(
                                                 dst_ones, i
                                             )),
                                             expected_result: true
@@ -5374,7 +5205,7 @@ impl BitVectorTestBoundedAddRemoveAndCopyFromTest {
                                                 TestPartResultType::NonFatalFailure,
                                                 string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                                                 345,
-                                                string::to_string_view({
+                                                string::to_basic_string_view({
                                                     get_bool_assertion_failure_message(
                                                         t_4.p(),
                                                         &raw const gtest_are_.assertion_result,
@@ -5393,7 +5224,7 @@ impl BitVectorTestBoundedAddRemoveAndCopyFromTest {
                                     rt::scoped!(
                                         AssertionResultExpectation,
                                         gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool(BitVector::contains(
+                                            assertion_result: AssertionResult::from_bool_2(BitVector::contains(
                                                 dst_zeros, i
                                             )),
                                             expected_result: false
@@ -5411,7 +5242,7 @@ impl BitVectorTestBoundedAddRemoveAndCopyFromTest {
                                                 TestPartResultType::NonFatalFailure,
                                                 string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
                                                 346,
-                                                string::to_string_view({
+                                                string::to_basic_string_view({
                                                     get_bool_assertion_failure_message(
                                                         t_4.p(),
                                                         &raw const gtest_are_.assertion_result,
@@ -5440,7 +5271,7 @@ pub static BIT_VECTOR_TEST_BOUNDED_ADD_REMOVE_AND_COPY_FROM_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_bit_vector_test_bounded_add_remove_and_copy_from_test_test_info() {
     *BIT_VECTOR_TEST_BOUNDED_ADD_REMOVE_AND_COPY_FROM_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BoundedAddRemoveAndCopyFrom".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 307)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 307), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 307), UniquePtrBitVectorTestBoundedAddRemoveAndCopyFromTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BitVectorTestBoundedAddRemoveAndCopyFromTest>, UniquePtrBitVectorTestBoundedAddRemoveAndCopyFromTest>(TestFactoryImpl::<BitVectorTestBoundedAddRemoveAndCopyFromTest>::new_bit_vector_test_bounded_add_remove_and_copy_from_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BoundedAddRemoveAndCopyFrom".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 307)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 307), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 307), UniquePtrBitVectorTestBoundedAddRemoveAndCopyFromTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestBoundedAddRemoveAndCopyFromTest>(TestFactoryImpl::<BitVectorTestBoundedAddRemoveAndCopyFromTest>::new_bit_vector_test_bounded_add_remove_and_copy_from_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5470,7 +5301,7 @@ pub static BIT_VECTOR_TEST_BOUNDED_ADD_REMOVE_AND_COPY_FROM_TEST_VTABLE: rt::Con
     rt::VTable<BitVectorTestBoundedAddRemoveAndCopyFromTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BitVectorTestBoundedAddRemoveAndCopyFromTestVtable {
         destroy: BitVectorTestBoundedAddRemoveAndCopyFromTest::destroy,
         delete: |p0| unsafe {

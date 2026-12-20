@@ -190,8 +190,8 @@ pub static LOG2_R_DD: rt::Const<[NumberPair; 128]> = rt::Const::new([
 /// value into the subnormal value.
 #[inline]
 pub unsafe fn ziv_test_denorm(hi: i32, mid: f64, lo: f64, mut err: f64, is_neg: bool) -> optional {
-    let scale_u = (hi.wrapping_add(2045) as usize) << FPLayoutIEEE754Binary64::FRACTION_LEN;
-    let exp_scale = bit_cast::<usize, f64>(&raw const scale_u);
+    let scale_u = (hi.wrapping_add(2045) as usize).wrapping_shl(FPLayoutIEEE754Binary64::FRACTION_LEN as u32);
+    let exp_scale = bit_cast::<f64, _>(&raw const scale_u);
     let mid_hi = mid * exp_scale;
     let lo_scaled = lo * exp_scale;
     let mut extra_factor: f64 = 0.0;
@@ -219,8 +219,8 @@ pub unsafe fn ziv_test_denorm(hi: i32, mid: f64, lo: f64, mut err: f64, is_neg: 
     let upper = extra_factor + (mid_hi + lo_u);
     let lower = extra_factor + (mid_hi + lo_l);
     if upper == lower {
-        return optional::from_f64(bit_cast::<usize, f64>(
-            &bit_cast::<f64, usize>(&raw const upper).wrapping_sub(scale_down),
+        return optional::from_f64(bit_cast::<f64, _>(
+            &bit_cast::<usize, _>(&raw const upper).wrapping_sub(scale_down),
         ));
     }
     optional::new(NULLOPT)

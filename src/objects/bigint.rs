@@ -17,10 +17,9 @@
 //
 // From src/objects/bigint.cc, src/objects/bigint.h
 
+use std::ptr;
 use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just};
-use crate::lib::atomic::{
-    AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic,
-};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, __atomic_base, atomic};
 use crate::lib::math::{isfinite_f64, isnan_f64};
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::utility::pair;
@@ -56,8 +55,10 @@ use crate::src::copies::base::bits::count_leading_zeros_usize;
 use crate::src::copies::include::v8_maybe::{nothing_bool, nothing_comparison_result};
 use crate::src::copies::lib::math::abs;
 use crate::src::execution::isolate;
+use crate::src::execution::isolate::{
+    assign_return_on_exception, assign_return_on_exception_4, throw_new_error, throw_new_error_2, throw_new_error_4,
+};
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::execution::messages::MessageLocation;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, indirect_handle_with_isolate};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
@@ -75,12 +76,14 @@ use crate::src::objects::objects::{ComparisonResult, Object};
 use crate::src::objects::oddball::is_boolean;
 use crate::src::objects::primitive_heap_object::PrimitiveHeapObject;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, SeqOneByteString, SeqTwoByteString, String};
+use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, String};
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_field::UnalignedValueMember;
 use crate::src::objects::union::Number;
 use crate::src::sandbox::check::sbxcheck;
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_heap_number, src::objects::object_predicates::is_number};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -95,10 +98,7 @@ const _: () = assert!(BigIntBase::DIGIT_SIZE == SYSTEM_POINTER_SIZE as u32);
 impl BigIntBase {
     #[inline]
     pub unsafe fn length(this: *const Self) -> u32 {
-        BitField::<u32, 8, 24, u32>::decode::<{ BIT_FIELD_MASK_8 }, { BIT_FIELD_SHIFT_8 }>(__atomic_base::<
-            u32,
-            __cxx_atomic_base_impl<u32>,
-        >::load(
+        BitField::<u32, 8, 24, u32>::decode::<{ BIT_FIELD_MASK_8 }, { BIT_FIELD_SHIFT_8 }>(__atomic_base::load(
             &raw const (*this).bitfield.base.base,
             MEMORY_ORDER_RELAXED,
         ))
@@ -107,10 +107,7 @@ impl BigIntBase {
     /// For use by the GC.
     #[inline]
     pub unsafe fn length_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> u32 {
-        BitField::<u32, 8, 24, u32>::decode::<{ BIT_FIELD_MASK_8 }, { BIT_FIELD_SHIFT_8 }>(__atomic_base::<
-            u32,
-            __cxx_atomic_base_impl<u32>,
-        >::load(
+        BitField::<u32, 8, 24, u32>::decode::<{ BIT_FIELD_MASK_8 }, { BIT_FIELD_SHIFT_8 }>(__atomic_base::load(
             &raw const (*this).bitfield.base.base,
             MEMORY_ORDER_ACQUIRE,
         ))
@@ -131,10 +128,7 @@ impl BigIntBase {
     /// sign() == true means negative.
     #[inline]
     pub unsafe fn sign(this: *const Self) -> bool {
-        <BitField<bool, 0, 1>>::decode::<{ <BitField<bool, 0, 1>>::MASK_BOOL }>(__atomic_base::<
-            u32,
-            __cxx_atomic_base_impl<u32>,
-        >::load(
+        <BitField<bool, 0, 1>>::decode::<{ <BitField<bool, 0, 1>>::MASK_BOOL }>(__atomic_base::load(
             &raw const (*this).bitfield.base.base,
             MEMORY_ORDER_RELAXED,
         ))
@@ -142,7 +136,7 @@ impl BigIntBase {
 
     #[inline]
     pub unsafe fn digit(this: *const Self, n: u32) -> usize {
-        UnalignedValueMember::<usize, 8>::value(
+        UnalignedValueMember::value(
             (Self::raw_digits(this) as *const UnalignedValueMember<usize, 8>).offset(n as isize),
         )
     }
@@ -243,20 +237,18 @@ impl MutableBigInt {
         if length > BigIntBase::MAX_LENGTH {
             return <*mut IsolateT as ThrowBigintTooBig<Self>>::throw_bigint_too_big(isolate);
         }
-        let result = cast::<Handle<FreshlyAllocatedBigInt>, Handle<Self>, Self, FreshlyAllocatedBigInt>(
-            FactoryBase::<T>::new_bigint::<IsolateT>(
-                <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
-                length,
-                allocation,
-            ),
-        );
+        let result = cast::<Self, FreshlyAllocatedBigInt, _, Handle<Self>>(FactoryBase::<T>::new_bigint::<IsolateT>(
+            <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+            length,
+            allocation,
+        ));
         Self::initialize_bitfield(result.arrow().arrow(), false, length);
-        MaybeHandle::from_handle::<Self>(result)
+        MaybeHandle::from_handle(result)
     }
 
     pub unsafe fn make_immutable_handle(result: Handle<Self>) -> Handle<BigInt> {
         Self::canonicalize(result.deref());
-        cast::<Handle<Self>, Handle<BigInt>, BigInt, Self>(result)
+        cast::<BigInt, Self, _, _>(result)
     }
 
     #[inline]
@@ -264,13 +256,10 @@ impl MutableBigInt {
 
     #[inline]
     pub unsafe fn set_sign(this: *mut Self, new_sign: bool) {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        __atomic_base::store(
             &raw mut (*this).base.base.bitfield.base.base,
             <BitField<bool, 0, 1>>::update::<{ <BitField<bool, 0, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0>(
-                __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-                    &raw const (*this).base.base.bitfield.base.base,
-                    MEMORY_ORDER_RELAXED,
-                ),
+                __atomic_base::load(&raw const (*this).base.base.bitfield.base.base, MEMORY_ORDER_RELAXED),
                 new_sign,
             ),
             MEMORY_ORDER_RELAXED,
@@ -279,18 +268,14 @@ impl MutableBigInt {
 
     #[inline]
     pub unsafe fn set_length(this: *mut Self, new_length: u32, p2: ReleaseStoreTag) {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        __atomic_base::store(
             &raw mut (*this).base.base.bitfield.base.base,
             BitField::<u32, 8, 24, u32>::update_u32::<
                 { BIT_FIELD_MASK_8 },
                 { BitField::<u32, 8, 24, u32>::MAX },
                 { BIT_FIELD_SHIFT_8 },
             >(
-                __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-                    &raw const (*this).base.base.bitfield.base.base,
-                    MEMORY_ORDER_RELAXED,
-                ),
-                new_length,
+                __atomic_base::load(&raw const (*this).base.base.bitfield.base.base, MEMORY_ORDER_RELAXED), new_length
             ),
             MEMORY_ORDER_RELAXED,
         );
@@ -298,7 +283,7 @@ impl MutableBigInt {
 
     #[inline]
     pub unsafe fn initialize_bitfield(this: *mut Self, sign: bool, length: u32) {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        __atomic_base::store(
             &raw mut (*this).base.base.bitfield.base.base,
             BitField::<u32, 8, 24, u32>::encode::<{ BitField::<u32, 8, 24, u32>::MAX }, { BIT_FIELD_SHIFT_8 }>(length)
                 | <BitField<bool, 0, 1>>::encode::<{ BIT_FIELD_SHIFT_0 }>(sign),
@@ -338,21 +323,10 @@ pub unsafe fn throw_bigint_too_big<T: Copy>(isolate: *mut isolate::Isolate) -> M
     // range_error from being thrown. As this is a performance optimization, this
     // behavior is accepted. To prevent the correctness fuzzer from detecting this
     // difference, we crash the program.
-    if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+    if V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
         fatal_no_security_impact(c"Aborting on invalid BigInt length".as_ptr(), rt::va!());
     }
-    isolate::Isolate::throw(
-        isolate,
-        TaggedObject::from_tagged_impl(
-            factory::Factory::new_range_error(isolate::Isolate::factory(isolate), MessageTemplate::BigIntTooBig)
-                .deref()
-                .base
-                .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    );
-    return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
+    throw_new_error_2!(isolate, new_range_error(MessageTemplate::BigIntTooBig));
 }
 
 pub unsafe fn throw_bigint_too_big_mutable_bigint(isolate: *mut LocalIsolate) -> MaybeHandle<MutableBigInt> {
@@ -362,7 +336,7 @@ pub unsafe fn throw_bigint_too_big_mutable_bigint(isolate: *mut LocalIsolate) ->
     // range_error from being thrown. As this is a performance optimization, this
     // behavior is accepted. To prevent the correctness fuzzer from detecting this
     // difference, we crash the program.
-    if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+    if V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
         fatal_no_security_impact(c"Aborting on invalid BigInt length".as_ptr(), rt::va!());
     }
     LocalIsolate::throw(
@@ -388,15 +362,14 @@ impl MutableBigInt {
         if value == 0 {
             return Self::zero::<isolate::Isolate, factory::Factory>(isolate, AllocationType::Young);
         }
-        let result = cast::<Handle<FreshlyAllocatedBigInt>, Handle<Self>, Self, FreshlyAllocatedBigInt>(FactoryBase::<
-            factory::Factory,
-        >::new_bigint::<
-            isolate::Isolate,
-        >(
-            isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-            1,
-            AllocationType::Young,
-        ));
+        let result =
+            cast::<Self, FreshlyAllocatedBigInt, _, Handle<Self>>(FactoryBase::<factory::Factory>::new_bigint::<
+                isolate::Isolate,
+            >(
+                isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                1,
+                AllocationType::Young,
+            ));
         let sign = value < 0;
         Self::initialize_bitfield(result.arrow().arrow(), sign, 1);
         if !sign {
@@ -411,23 +384,25 @@ impl MutableBigInt {
     }
 
     pub unsafe fn new_from_double(isolate: *mut isolate::Isolate, value: f64) -> Handle<BigInt> {
+        rt::dcheck!(value == rt::math::floor(value));
         if value == 0.0 {
             return Self::zero::<isolate::Isolate, factory::Factory>(isolate, AllocationType::Young);
         }
         let sign = value < 0.0; // -0 was already handled above.
-        let double_bits = bit_cast::<f64, usize>(&raw const value);
+        let double_bits = bit_cast::<usize, _>(&raw const value);
         let raw_exponent = (double_bits >> Double::PHYSICAL_SIGNIFICAND_SIZE) as i32 & 0x7FF;
+        rt::dcheck!(raw_exponent != 0x7FF);
+        rt::dcheck!(raw_exponent >= 0x3FF);
         let exponent = (raw_exponent - 0x3FF) as u32;
         let digits = exponent / BigIntBase::DIGIT_BITS + 1;
-        let result = cast::<Handle<FreshlyAllocatedBigInt>, Handle<Self>, Self, FreshlyAllocatedBigInt>(FactoryBase::<
-            factory::Factory,
-        >::new_bigint::<
-            isolate::Isolate,
-        >(
-            isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-            digits,
-            AllocationType::Young,
-        ));
+        let result =
+            cast::<Self, FreshlyAllocatedBigInt, _, Handle<Self>>(FactoryBase::<factory::Factory>::new_bigint::<
+                isolate::Isolate,
+            >(
+                isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                digits,
+                AllocationType::Young,
+            ));
         Self::initialize_bitfield(result.arrow().arrow(), sign, digits);
         // We construct a BigInt from the double {value} by shifting its mantissa
         // according to its exponent and mapping the bit pattern onto digits.
@@ -454,6 +429,7 @@ impl MutableBigInt {
             digit = mantissa.wrapping_shr(remaining_mantissa_bits);
             mantissa = mantissa.wrapping_shl(64u32.wrapping_sub(remaining_mantissa_bits));
         } else {
+            rt::dcheck!(msd_topbit >= mantissa_top_bit);
             digit = mantissa << (msd_topbit - mantissa_top_bit);
             mantissa = 0;
         }
@@ -468,6 +444,7 @@ impl MutableBigInt {
                     digit = mantissa >> 32;
                     mantissa = mantissa << 32;
                 } else {
+                    rt::dcheck!(size_of::<usize>() == 8);
                     digit = mantissa;
                     mantissa = 0;
                 }
@@ -507,7 +484,7 @@ impl MutableBigInt {
         if !maybe.to_handle(&raw mut result) {
             return MaybeHandle::new();
         }
-        MaybeHandle::from_handle::<BigInt>(Self::make_immutable_handle(result))
+        MaybeHandle::from_handle(Self::make_immutable_handle(result))
     }
 
     pub unsafe fn make_immutable_handle_with_length(
@@ -515,16 +492,19 @@ impl MutableBigInt {
         length: u32,
         top_digit: usize,
     ) -> Handle<BigInt> {
+        // DCHECK_EQ(length, result->length());
+        // DCHECK_IMPLIES(length > 0, top_digit == result->digit(length - 1));
         if top_digit == 0 {
             Self::canonicalize_slow(result.deref(), length);
         }
-        cast::<Handle<Self>, Handle<BigInt>, BigInt, Self>(result)
+        cast::<BigInt, Self, _, _>(result)
     }
 
     #[inline(never)]
     pub unsafe fn canonicalize_slow(result: Tagged<Self>, old_length: u32) {
         let mut new_length = old_length;
         if new_length > 0 {
+            // DCHECK_EQ(0, result->digit(new_length - 1));
             new_length = new_length.wrapping_sub(1);
             while new_length > 0 && BigIntBase::digit(result.arrow() as *const BigIntBase, new_length - 1) == 0 {
                 new_length -= 1;
@@ -551,7 +531,9 @@ impl MutableBigInt {
                 // TODO(jkummerow): If we cache a canonical 0n, return that here.
             }
         }
+        // DCHECK_IMPLIES(result->length() > 0, result->digit(result->length() - 1) != 0);  // MSD is non-zero.
         // Callers that don't require trimming must ensure this themselves.
+        // DCHECK_IMPLIES(result->length() == 0, result->sign() == false);
     }
 
     #[inline(always)]
@@ -566,6 +548,8 @@ impl MutableBigInt {
 
     #[inline(always)]
     pub unsafe fn canonicalize_with_length(result: Tagged<Self>, length: u32, top_digit: usize) {
+        // DCHECK_EQ(length, result->length());
+        // DCHECK_IMPLIES(length > 0, result->digit(length - 1) == top_digit);
         if top_digit != 0 {
             return;
         }
@@ -598,6 +582,7 @@ impl BigInt {
         IsolateT: Factory<T> + BigintProcessor,
     {
         let digits = FromStringAccumulator::result_length(accumulator);
+        // DCHECK_LE(digits, kMaxLength);
         let result = MutableBigInt::make::<IsolateT, T>(isolate, digits, allocation).to_handle_checked();
         let status = Processor::from_string(
             <IsolateT as BigintProcessor>::bigint_processor(isolate),
@@ -611,7 +596,7 @@ impl BigInt {
         if digits > 0 {
             MutableBigInt::set_sign(result.arrow().arrow(), negative);
         }
-        MaybeHandle::from_handle::<Self>(MutableBigInt::make_immutable_handle(result))
+        MaybeHandle::from_handle(MutableBigInt::make_immutable_handle(result))
     }
 
     pub unsafe fn from_int64<IsolateT: Copy, T: Copy>(
@@ -629,13 +614,14 @@ impl BigInt {
             return MutableBigInt::zero::<IsolateT, T>(isolate, allocation);
         }
         let length: u32 = 64 / BigIntBase::DIGIT_BITS;
-        let result = cast::<Handle<FreshlyAllocatedBigInt>, Handle<MutableBigInt>, MutableBigInt, FreshlyAllocatedBigInt>(
-            FactoryBase::<T>::new_bigint::<IsolateT>(
+        let result =
+            cast::<MutableBigInt, FreshlyAllocatedBigInt, _, Handle<MutableBigInt>>(FactoryBase::<T>::new_bigint::<
+                IsolateT,
+            >(
                 <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                 length,
                 allocation,
-            ),
-        );
+            ));
         let sign = n < 0;
         MutableBigInt::initialize_bitfield(result.arrow().arrow(), sign, length);
         let absolute: usize = if !sign {
@@ -664,13 +650,14 @@ impl BigInt {
             return MutableBigInt::zero::<IsolateT, T>(isolate, allocation);
         }
         let length: u32 = 64 / BigIntBase::DIGIT_BITS;
-        let result = cast::<Handle<FreshlyAllocatedBigInt>, Handle<MutableBigInt>, MutableBigInt, FreshlyAllocatedBigInt>(
-            FactoryBase::<T>::new_bigint::<IsolateT>(
+        let result =
+            cast::<MutableBigInt, FreshlyAllocatedBigInt, _, Handle<MutableBigInt>>(FactoryBase::<T>::new_bigint::<
+                IsolateT,
+            >(
                 <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                 length,
                 allocation,
-            ),
-        );
+            ));
         MutableBigInt::initialize_bitfield(result.arrow().arrow(), false, length);
         MutableBigInt::set_64_bits(result.arrow().arrow(), n);
         MutableBigInt::make_immutable_handle(result)
@@ -682,9 +669,9 @@ impl BigInt {
     pub unsafe fn unary_minus(isolate: *mut isolate::Isolate, x: DirectHandle<Self>) -> Handle<Self> {
         // Special case: There is no -0n.
         if BigIntBase::is_zero(x.arrow().arrow().arrow() as *const BigIntBase) {
-            return indirect_handle_with_isolate::<Self>(x, isolate);
+            return indirect_handle_with_isolate(x, isolate);
         }
-        let result = MutableBigInt::copy(isolate, DirectHandle::<BigIntBase>::from_direct_handle_bigint(x));
+        let result = MutableBigInt::copy(isolate, DirectHandle::from_direct_handle_bigint(x));
         MutableBigInt::set_sign(
             result.arrow().arrow(),
             !BigIntBase::sign(x.arrow().arrow().arrow() as *const BigIntBase),
@@ -695,18 +682,13 @@ impl BigInt {
     pub unsafe fn bitwise_not(isolate: *mut isolate::Isolate, x: DirectHandle<Self>) -> MaybeDirectHandle<Self> {
         let result: MaybeHandle<MutableBigInt> = if BigIntBase::sign(x.arrow().arrow().arrow() as *const BigIntBase) {
             // ~(-x) == ~(~(x-1)) == x-1
-            MaybeHandle::<MutableBigInt>::from_handle::<MutableBigInt>(MutableBigInt::absolute_sub_one(
+            MaybeHandle::<MutableBigInt>::from_handle(MutableBigInt::absolute_sub_one(
                 isolate,
-                DirectHandle::<BigIntBase>::from_direct_handle_bigint(x),
+                DirectHandle::from_direct_handle_bigint(x),
             ))
         } else {
             // ~x == -x-1 == -(x+1)
-            MutableBigInt::absolute_add_one(
-                isolate,
-                DirectHandle::<BigIntBase>::from_direct_handle_bigint(x),
-                true,
-                <Tagged<MutableBigInt>>::new(),
-            )
+            MutableBigInt::absolute_add_one(isolate, DirectHandle::from_direct_handle_bigint(x), true, Tagged::new())
         };
         MaybeDirectHandle::from_maybe_handle(MutableBigInt::make_immutable(result))
     }
@@ -718,30 +700,21 @@ impl BigInt {
     ) -> MaybeDirectHandle<Self> {
         // 1. If exponent is < 0, throw a RangeError exception.
         if BigIntBase::sign(exponent.arrow().arrow().arrow() as *const BigIntBase) {
-            isolate::Isolate::throw(
+            throw_new_error!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_range_error_with_args_string(
+                new_range_error_with_args_string_handle(
+                    MessageTemplate::MustBePositive,
+                    factory::Factory::new_string_from_static_chars(
                         isolate::Isolate::factory(isolate),
-                        MessageTemplate::MustBePositive,
-                        factory::Factory::new_string_from_static_chars::<9>(
-                            isolate::Isolate::factory(isolate),
-                            rt::literal(b"Exponent\0"),
-                            AllocationType::Young,
-                        ),
+                        rt::literal(b"Exponent\0"),
+                        AllocationType::Young
                     )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                )
             );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // 2. If base is 0n and exponent is 0n, return 1n.
         if BigIntBase::is_zero(exponent.arrow().arrow().arrow() as *const BigIntBase) {
-            return MaybeDirectHandle::from_handle::<Self>(MutableBigInt::new_from_int(isolate, 1));
+            return MaybeDirectHandle::from_handle(MutableBigInt::new_from_int(isolate, 1));
         }
         // 3. Return a BigInt representing the mathematical value of base raised
         //    to the power exponent.
@@ -755,7 +728,7 @@ impl BigInt {
             if BigIntBase::sign(base.arrow().arrow().arrow() as *const BigIntBase)
                 && (BigIntBase::digit(exponent.arrow().arrow().arrow() as *const BigIntBase, 0) & 1) == 0
             {
-                return MaybeDirectHandle::from_handle::<Self>(Self::unary_minus(isolate, base));
+                return MaybeDirectHandle::from_handle(Self::unary_minus(isolate, base));
             }
             // (-1) ** odd_number == -1; 1 ** anything == 1.
             return MaybeDirectHandle::from_direct_handle(base);
@@ -794,7 +767,7 @@ impl BigInt {
             if BigIntBase::sign(base.arrow().arrow().arrow() as *const BigIntBase) {
                 MutableBigInt::set_sign(result.arrow().arrow(), (n & 1) != 0);
             }
-            return MaybeDirectHandle::from_handle::<Self>(MutableBigInt::make_immutable_handle(result));
+            return MaybeDirectHandle::from_handle(MutableBigInt::make_immutable_handle(result));
         }
         let mut result = DirectHandle::<Self>::new();
         let mut running_square = base;
@@ -805,7 +778,7 @@ impl BigInt {
         n >>= 1;
         while n != 0 {
             let mut maybe_result =
-                MaybeDirectHandle::<Self>::from_maybe_handle(Self::multiply(isolate, running_square, running_square));
+                MaybeDirectHandle::from_maybe_handle(Self::multiply(isolate, running_square, running_square));
             if !maybe_result.to_handle(&raw mut running_square) {
                 return maybe_result;
             }
@@ -814,7 +787,7 @@ impl BigInt {
                     result = running_square;
                 } else {
                     maybe_result =
-                        MaybeDirectHandle::<Self>::from_maybe_handle(Self::multiply(isolate, result, running_square));
+                        MaybeDirectHandle::from_maybe_handle(Self::multiply(isolate, result, running_square));
                     if !maybe_result.to_handle(&raw mut result) {
                         return maybe_result;
                     }
@@ -831,10 +804,10 @@ impl BigInt {
         y: DirectHandle<Self>,
     ) -> MaybeHandle<Self> {
         if BigIntBase::is_zero(x.arrow().arrow().arrow() as *const BigIntBase) {
-            return MaybeHandle::from_handle::<Self>(indirect_handle_with_isolate::<Self>(x, isolate));
+            return MaybeHandle::from_handle(indirect_handle_with_isolate(x, isolate));
         }
         if BigIntBase::is_zero(y.arrow().arrow().arrow() as *const BigIntBase) {
-            return MaybeHandle::from_handle::<Self>(indirect_handle_with_isolate::<Self>(y, isolate));
+            return MaybeHandle::from_handle(indirect_handle_with_isolate(y, isolate));
         }
         let result_length = multiply_result_length(
             BigIntBase::digits(x.arrow().arrow().arrow() as *const BigIntBase),
@@ -854,7 +827,7 @@ impl BigInt {
         let pair { first: success, second: top_digit } = multiply_small(&raw mut z, &raw mut x_2, &raw mut y_2);
         if success {
             MutableBigInt::set_sign(result.arrow().arrow(), result_sign);
-            return MaybeHandle::from_handle::<Self>(MutableBigInt::make_immutable_handle_with_length(
+            return MaybeHandle::from_handle(MutableBigInt::make_immutable_handle_with_length(
                 result,
                 Digits::len(&raw mut z.base),
                 top_digit,
@@ -871,7 +844,7 @@ impl BigInt {
             return MaybeHandle::new();
         }
         MutableBigInt::set_sign(result.arrow().arrow(), result_sign);
-        MaybeHandle::from_handle::<Self>(MutableBigInt::make_immutable_handle(result))
+        MaybeHandle::from_handle(MutableBigInt::make_immutable_handle(result))
     }
 
     pub unsafe fn divide(
@@ -881,21 +854,7 @@ impl BigInt {
     ) -> MaybeHandle<Self> {
         // 1. If y is 0n, throw a RangeError exception.
         if BigIntBase::is_zero(y.arrow().arrow().arrow() as *const BigIntBase) {
-            isolate::Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_range_error(
-                        isolate::Isolate::factory(isolate),
-                        MessageTemplate::BigIntDivZero,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error_2!(isolate, new_range_error(MessageTemplate::BigIntDivZero));
         }
         // 2. Let quotient be the mathematical value of x divided by y.
         // 3. Return a BigInt representing quotient rounded towards 0 to the next
@@ -905,7 +864,7 @@ impl BigInt {
             BigIntBase::digits(y.arrow().arrow().arrow() as *const BigIntBase),
         ) < 0
         {
-            return MaybeHandle::from_handle::<Self>(Self::zero::<isolate::Isolate, factory::Factory>(
+            return MaybeHandle::from_handle(Self::zero::<isolate::Isolate, factory::Factory>(
                 isolate,
                 AllocationType::Young,
             ));
@@ -917,7 +876,7 @@ impl BigInt {
         {
             return MaybeHandle::from_handle::<Self>(
                 if result_sign == BigIntBase::sign(x.arrow().arrow().arrow() as *const BigIntBase) {
-                    indirect_handle_with_isolate::<Self>(x, isolate)
+                    indirect_handle_with_isolate(x, isolate)
                 } else {
                     Self::unary_minus(isolate, x)
                 },
@@ -939,7 +898,7 @@ impl BigInt {
         let pair { first: success, second: top_digit } = divide_small(&raw mut z, x_2, &raw mut y_2);
         if success {
             MutableBigInt::set_sign(quotient.arrow().arrow(), result_sign);
-            return MaybeHandle::from_handle::<Self>(MutableBigInt::make_immutable_handle_with_length(
+            return MaybeHandle::from_handle(MutableBigInt::make_immutable_handle_with_length(
                 quotient,
                 Digits::len(&raw mut z.base),
                 top_digit,
@@ -956,7 +915,7 @@ impl BigInt {
             return MaybeHandle::new();
         }
         MutableBigInt::set_sign(quotient.arrow().arrow(), result_sign);
-        MaybeHandle::from_handle::<Self>(MutableBigInt::make_immutable_handle(quotient))
+        MaybeHandle::from_handle(MutableBigInt::make_immutable_handle(quotient))
     }
 
     pub unsafe fn remainder(
@@ -966,21 +925,7 @@ impl BigInt {
     ) -> MaybeHandle<Self> {
         // 1. If y is 0n, throw a RangeError exception.
         if BigIntBase::is_zero(y.arrow().arrow().arrow() as *const BigIntBase) {
-            isolate::Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_range_error(
-                        isolate::Isolate::factory(isolate),
-                        MessageTemplate::BigIntDivZero,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error_2!(isolate, new_range_error(MessageTemplate::BigIntDivZero));
         }
         // 2. Return the BigInt representing x modulo y.
         // See https://github.com/tc39/proposal-bigint/issues/84 though.
@@ -989,12 +934,12 @@ impl BigInt {
             BigIntBase::digits(y.arrow().arrow().arrow() as *const BigIntBase),
         ) < 0
         {
-            return MaybeHandle::from_handle::<Self>(indirect_handle_with_isolate::<Self>(x, isolate));
+            return MaybeHandle::from_handle(indirect_handle_with_isolate(x, isolate));
         }
         if BigIntBase::length(y.arrow().arrow().arrow() as *const BigIntBase) == 1
             && BigIntBase::digit(y.arrow().arrow().arrow() as *const BigIntBase, 0) == 1
         {
-            return MaybeHandle::from_handle::<Self>(Self::zero::<isolate::Isolate, factory::Factory>(
+            return MaybeHandle::from_handle(Self::zero::<isolate::Isolate, factory::Factory>(
                 isolate,
                 AllocationType::Young,
             ));
@@ -1015,7 +960,7 @@ impl BigInt {
                 remainder.arrow().arrow(),
                 BigIntBase::sign(x.arrow().arrow().arrow() as *const BigIntBase),
             );
-            return MaybeHandle::from_handle::<Self>(MutableBigInt::make_immutable_handle_with_length(
+            return MaybeHandle::from_handle(MutableBigInt::make_immutable_handle_with_length(
                 remainder,
                 Digits::len(&raw mut z.base),
                 top_digit,
@@ -1035,7 +980,7 @@ impl BigInt {
             remainder.arrow().arrow(),
             BigIntBase::sign(x.arrow().arrow().arrow() as *const BigIntBase),
         );
-        MaybeHandle::from_handle::<Self>(MutableBigInt::make_immutable_handle(remainder))
+        MaybeHandle::from_handle(MutableBigInt::make_immutable_handle(remainder))
     }
 
     pub unsafe fn add(
@@ -1044,10 +989,10 @@ impl BigInt {
         y: DirectHandle<Self>,
     ) -> MaybeHandle<Self> {
         if BigIntBase::is_zero(x.arrow().arrow().arrow() as *const BigIntBase) {
-            return MaybeHandle::from_handle::<Self>(indirect_handle_with_isolate::<Self>(y, isolate));
+            return MaybeHandle::from_handle(indirect_handle_with_isolate(y, isolate));
         }
         if BigIntBase::is_zero(y.arrow().arrow().arrow() as *const BigIntBase) {
-            return MaybeHandle::from_handle::<Self>(indirect_handle_with_isolate::<Self>(x, isolate));
+            return MaybeHandle::from_handle(indirect_handle_with_isolate(x, isolate));
         }
         let xsign = BigIntBase::sign(x.arrow().arrow().arrow() as *const BigIntBase);
         let ysign = BigIntBase::sign(y.arrow().arrow().arrow() as *const BigIntBase);
@@ -1071,7 +1016,7 @@ impl BigInt {
             ysign,
         );
         MutableBigInt::set_sign(result.arrow().arrow(), result_sign);
-        MaybeHandle::from_handle::<Self>(MutableBigInt::make_immutable_handle(result))
+        MaybeHandle::from_handle(MutableBigInt::make_immutable_handle(result))
     }
 
     pub unsafe fn subtract(
@@ -1080,10 +1025,10 @@ impl BigInt {
         y: DirectHandle<Self>,
     ) -> MaybeHandle<Self> {
         if BigIntBase::is_zero(y.arrow().arrow().arrow() as *const BigIntBase) {
-            return MaybeHandle::from_handle::<Self>(indirect_handle_with_isolate::<Self>(x, isolate));
+            return MaybeHandle::from_handle(indirect_handle_with_isolate(x, isolate));
         }
         if BigIntBase::is_zero(x.arrow().arrow().arrow() as *const BigIntBase) {
-            return MaybeHandle::from_handle::<Self>(Self::unary_minus(isolate, y));
+            return MaybeHandle::from_handle(Self::unary_minus(isolate, y));
         }
         let xsign = BigIntBase::sign(x.arrow().arrow().arrow() as *const BigIntBase);
         let ysign = BigIntBase::sign(y.arrow().arrow().arrow() as *const BigIntBase);
@@ -1107,7 +1052,7 @@ impl BigInt {
             ysign,
         );
         MutableBigInt::set_sign(result.arrow().arrow(), result_sign);
-        MaybeHandle::from_handle::<Self>(MutableBigInt::make_immutable_handle(result))
+        MaybeHandle::from_handle(MutableBigInt::make_immutable_handle(result))
     }
 }
 
@@ -1169,35 +1114,29 @@ impl BigInt {
     /// Other parts of the public interface.
     pub unsafe fn increment(isolate: *mut isolate::Isolate, x: DirectHandle<Self>) -> MaybeHandle<Self> {
         if BigIntBase::sign(x.arrow().arrow().arrow() as *const BigIntBase) {
-            let result =
-                MutableBigInt::absolute_sub_one(isolate, DirectHandle::<BigIntBase>::from_direct_handle_bigint(x));
+            let result = MutableBigInt::absolute_sub_one(isolate, DirectHandle::from_direct_handle_bigint(x));
             MutableBigInt::set_sign(result.arrow().arrow(), true);
-            MaybeHandle::<Self>::from_handle::<Self>(MutableBigInt::make_immutable_handle(result))
+            MaybeHandle::<Self>::from_handle(MutableBigInt::make_immutable_handle(result))
         } else {
             MutableBigInt::make_immutable(MutableBigInt::absolute_add_one(
                 isolate,
-                DirectHandle::<BigIntBase>::from_direct_handle_bigint(x),
+                DirectHandle::from_direct_handle_bigint(x),
                 false,
-                <Tagged<MutableBigInt>>::new(),
+                Tagged::new(),
             ))
         }
     }
 
     pub unsafe fn decrement(isolate: *mut isolate::Isolate, x: DirectHandle<Self>) -> MaybeHandle<Self> {
         let result: MaybeHandle<MutableBigInt> = if BigIntBase::sign(x.arrow().arrow().arrow() as *const BigIntBase) {
-            MutableBigInt::absolute_add_one(
-                isolate,
-                DirectHandle::<BigIntBase>::from_direct_handle_bigint(x),
-                true,
-                <Tagged<MutableBigInt>>::new(),
-            )
+            MutableBigInt::absolute_add_one(isolate, DirectHandle::from_direct_handle_bigint(x), true, Tagged::new())
         } else if BigIntBase::is_zero(x.arrow().arrow().arrow() as *const BigIntBase) {
             // TODO(jkummerow): Consider caching a canonical -1n BigInt.
-            return MaybeHandle::<Self>::from_handle::<Self>(MutableBigInt::new_from_int(isolate, -1));
+            return MaybeHandle::from_handle(MutableBigInt::new_from_int(isolate, -1));
         } else {
-            MaybeHandle::<MutableBigInt>::from_handle::<MutableBigInt>(MutableBigInt::absolute_sub_one(
+            MaybeHandle::<MutableBigInt>::from_handle(MutableBigInt::absolute_sub_one(
                 isolate,
-                DirectHandle::<BigIntBase>::from_direct_handle_bigint(x),
+                DirectHandle::from_direct_handle_bigint(x),
             ))
         };
         MutableBigInt::make_immutable(result)
@@ -1209,18 +1148,18 @@ impl BigInt {
         y: DirectHandle<String>,
     ) -> Maybe<ComparisonResult> {
         // a. Let ny be StringToBigInt(y);
-        let maybe_ny = MaybeDirectHandle::<Self>::from_maybe_handle(string_to_bigint(isolate, y));
+        let maybe_ny = MaybeDirectHandle::from_maybe_handle(string_to_bigint(isolate, y));
         // b. If ny is NaN, return undefined.
         let mut ny = DirectHandle::<Self>::new();
         if !maybe_ny.to_handle(&raw mut ny) {
             if isolate::Isolate::has_exception(isolate) {
                 return nothing_comparison_result();
             } else {
-                return just::<ComparisonResult>(ComparisonResult::Undefined);
+                return just(ComparisonResult::Undefined);
             }
         }
         // c. Return BigInt::lessThan(x, ny).
-        just::<ComparisonResult>(Self::compare_to_bigint(x, ny))
+        just(Self::compare_to_bigint(x, ny))
     }
 
     pub unsafe fn equal_to_string(
@@ -1229,21 +1168,22 @@ impl BigInt {
         y: DirectHandle<String>,
     ) -> Maybe<bool> {
         // a. Let n be StringToBigInt(y).
-        let maybe_n = MaybeDirectHandle::<Self>::from_maybe_handle(string_to_bigint(isolate, y));
+        let maybe_n = MaybeDirectHandle::from_maybe_handle(string_to_bigint(isolate, y));
         // b. If n is NaN, return false.
         let mut n = DirectHandle::<Self>::new();
         if !maybe_n.to_handle(&raw mut n) {
             if isolate::Isolate::has_exception(isolate) {
                 return nothing_bool();
             } else {
-                return just::<bool>(false);
+                return just(false);
             }
         }
         // c. Return the result of x == n.
-        just::<bool>(Self::equal_to_bigint(x.deref(), n.deref()))
+        just(Self::equal_to_bigint(x.deref(), n.deref()))
     }
 
     pub unsafe fn equal_to_number(x: DirectHandle<Self>, y: DirectHandle<Object>) -> bool {
+        rt::dcheck!(is_number(y.deref_object()));
         // a. If x or y are any of NaN, +∞, or -∞, return false.
         // b. If the mathematical value of x is equal to the mathematical value of y,
         //    return true, otherwise return false.
@@ -1258,13 +1198,14 @@ impl BigInt {
                 && BigIntBase::digit(x.arrow().arrow().arrow() as *const BigIntBase, 0)
                     == abs(value as isize) as usize;
         }
-        let value = HeapNumber::value(
-            cast::<DirectHandle<Object>, DirectHandle<HeapNumber>, HeapNumber, Object>(y).arrow().arrow().arrow(),
-        );
+        rt::dcheck!(is_heap_number(y.deref_object()));
+        let value =
+            HeapNumber::value(cast::<HeapNumber, Object, _, DirectHandle<HeapNumber>>(y).arrow().arrow().arrow());
         matches!(Self::compare_to_double(x, value), ComparisonResult::Equal)
     }
 
     pub unsafe fn compare_to_number(x: DirectHandle<Self>, y: DirectHandle<Object>) -> ComparisonResult {
+        rt::dcheck!(is_number(y.deref_object()));
         if HeapObject::is_smi_object(y.deref_object()) {
             let x_sign = BigIntBase::sign(x.arrow().arrow().arrow() as *const BigIntBase);
             let y_value = Smi::to_int(y.deref_object());
@@ -1273,6 +1214,7 @@ impl BigInt {
                 return unequal_sign(x_sign);
             }
             if BigIntBase::is_zero(x.arrow().arrow().arrow() as *const BigIntBase) {
+                rt::dcheck!(!y_sign);
                 return if y_value == 0 { ComparisonResult::Equal } else { ComparisonResult::LessThan };
             }
             // Any multi-digit BigInt is bigger than a Smi.
@@ -1289,9 +1231,9 @@ impl BigInt {
             }
             return ComparisonResult::Equal;
         }
-        let value = HeapNumber::value(
-            cast::<DirectHandle<Object>, DirectHandle<HeapNumber>, HeapNumber, Object>(y).arrow().arrow().arrow(),
-        );
+        rt::dcheck!(is_heap_number(y.deref_object()));
+        let value =
+            HeapNumber::value(cast::<HeapNumber, Object, _, DirectHandle<HeapNumber>>(y).arrow().arrow().arrow());
         Self::compare_to_double(x, value)
     }
 
@@ -1313,6 +1255,7 @@ impl BigInt {
             return unequal_sign(x_sign);
         }
         if y == 0.0 {
+            rt::dcheck!(!x_sign);
             return if BigIntBase::is_zero(x.arrow().arrow().arrow() as *const BigIntBase) {
                 ComparisonResult::Equal
             } else {
@@ -1320,16 +1263,19 @@ impl BigInt {
             };
         }
         if BigIntBase::is_zero(x.arrow().arrow().arrow() as *const BigIntBase) {
+            rt::dcheck!(!y_sign);
             return ComparisonResult::LessThan;
         }
-        let double_bits = bit_cast::<f64, usize>(&raw const y);
+        let double_bits = bit_cast::<usize, _>(&raw const y);
         let raw_exponent = (double_bits >> Double::PHYSICAL_SIGNIFICAND_SIZE) as i32 & 0x7FF;
         let mut mantissa = double_bits & Double::SIGNIFICAND_MASK;
         // Non-finite doubles are handled above.
+        rt::dcheck!(raw_exponent != 0x7FF);
         let exponent = raw_exponent - 0x3FF;
         if exponent < 0 {
             // The absolute value of the double is less than 1. Only 0n has an
             // absolute value smaller than that, but we've already covered that case.
+            // DCHECK(!x->is_zero());
             return absolute_greater(x_sign);
         }
         let x_length = BigIntBase::length(x.arrow().arrow().arrow() as *const BigIntBase);
@@ -1360,6 +1306,7 @@ impl BigInt {
         let mantissa_top_bit: u32 = 52; // 0-indexed.
         // 0-indexed position of {x}'s most significant bit within the {msd}.
         let msd_topbit = (BigIntBase::DIGIT_BITS - 1).wrapping_sub(msd_leading_zeros);
+        rt::dcheck!(msd_topbit == (x_bitlength - 1) % BigIntBase::DIGIT_BITS);
         // Shifted chunk of {mantissa} for comparing with {digit}.
         // Number of unprocessed bits in {mantissa}. We'll keep them shifted to
         // the left (i.e. most significant part) of the underlying uint64_t.
@@ -1372,6 +1319,7 @@ impl BigInt {
             compare_mantissa = mantissa.wrapping_shr(remaining_mantissa_bits);
             mantissa = mantissa.wrapping_shl(64u32.wrapping_sub(remaining_mantissa_bits));
         } else {
+            rt::dcheck!(msd_topbit >= mantissa_top_bit);
             compare_mantissa = mantissa.wrapping_shl(msd_topbit - mantissa_top_bit);
             mantissa = 0;
         }
@@ -1409,6 +1357,7 @@ impl BigInt {
         }
         // Integer parts are equal; check whether {y} has a fractional part.
         if mantissa != 0 {
+            rt::dcheck!(remaining_mantissa_bits > 0);
             return absolute_less(x_sign);
         }
         ComparisonResult::Equal
@@ -1421,6 +1370,7 @@ pub unsafe fn right_trim_string(
     chars_allocated: i32,
     chars_written: i32,
 ) {
+    rt::dcheck!(chars_written <= chars_allocated);
     if chars_written == chars_allocated {
         return;
     }
@@ -1450,11 +1400,10 @@ impl BigInt {
         should_throw: ShouldThrow,
     ) -> MaybeHandle<String> {
         if BigIntBase::is_zero(bigint.arrow().arrow().arrow() as *const BigIntBase) {
-            return MaybeHandle::from_handle::<InternalizedString>(FactoryBase::<factory::Factory>::zero_string::<
-                isolate::Isolate,
-            >(
-                isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-            ));
+            return MaybeHandle::from_handle(FactoryBase::zero_string::<isolate::Isolate>(isolate::Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<factory::Factory>));
         }
         let sign = BigIntBase::sign(bigint.arrow().arrow().arrow() as *const BigIntBase);
         let chars_allocated: u32;
@@ -1472,7 +1421,7 @@ impl BigInt {
             // make the computations below always precise (after rounding).
             let shifted_bits_per_char: u32 = 425;
             chars_allocated = (bit_length << shift) / shifted_bits_per_char + 1 + sign as u32;
-            result = FactoryBase::<factory::Factory>::new_raw_one_byte_string(
+            result = FactoryBase::new_raw_one_byte_string(
                 isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                 chars_allocated,
                 AllocationType::Young,
@@ -1494,6 +1443,7 @@ impl BigInt {
             if out == start {
                 chars_written = chars_allocated;
             } else {
+                rt::dcheck!(start < out);
                 // The result is one character shorter than predicted. This is
                 // unavoidable, e.g. a 4-bit BigInt can be as big as "10" or as small as
                 // "9", so we must allocate 2 characters for it, and will only later find
@@ -1508,6 +1458,7 @@ impl BigInt {
             }
         } else {
             // Generic path, handles anything.
+            rt::dcheck!(radix >= 2 && radix <= 36);
             chars_allocated = to_string_result_length(
                 BigIntBase::digits(bigint.arrow().arrow().arrow() as *const BigIntBase),
                 radix,
@@ -1519,7 +1470,7 @@ impl BigInt {
                         isolate,
                         factory::Factory::new_invalid_string_length_error(isolate::Isolate::factory(isolate))
                             .deref_object(),
-                        std::ptr::null_mut::<MessageLocation>(),
+                        ptr::null_mut(),
                         false,
                     );
                     return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
@@ -1527,7 +1478,7 @@ impl BigInt {
                     return MaybeHandle::new();
                 }
             }
-            result = FactoryBase::<factory::Factory>::new_raw_one_byte_string(
+            result = FactoryBase::new_raw_one_byte_string(
                 isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                 chars_allocated,
                 AllocationType::Young,
@@ -1553,13 +1504,8 @@ impl BigInt {
         }
         // Right-trim any over-allocation (which can happen due to conservative
         // estimates).
-        right_trim_string(
-            isolate,
-            DirectHandle::<SeqOneByteString>::from_handle(result),
-            chars_allocated as i32,
-            chars_written as i32,
-        );
-        MaybeHandle::from_handle::<SeqOneByteString>(result)
+        right_trim_string(isolate, DirectHandle::from_handle(result), chars_allocated as i32, chars_written as i32);
+        MaybeHandle::from_handle(result)
     }
 
     /// Like the above, but adapted for the needs of producing error messages:
@@ -1570,17 +1516,15 @@ impl BigInt {
         bigint: DirectHandle<Self>,
     ) -> DirectHandle<String> {
         if BigIntBase::is_zero(bigint.arrow().arrow().arrow() as *const BigIntBase) {
-            return DirectHandle::from_handle_internalized_string(FactoryBase::<factory::Factory>::zero_string::<
-                isolate::Isolate,
-            >(
-                isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
+            return DirectHandle::from_handle_internalized_string(FactoryBase::zero_string::<isolate::Isolate>(
+                isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             ));
         }
         // The threshold is chosen such that the operation will be fast enough to
         // not need interrupt checks. This function is meant for producing human-
         // readable error messages, so super-long results aren't useful anyway.
         if BigIntBase::length(bigint.arrow().arrow().arrow() as *const BigIntBase) > 100 {
-            return DirectHandle::from_handle(factory::Factory::new_string_from_static_chars::<22>(
+            return DirectHandle::from_handle(factory::Factory::new_string_from_static_chars(
                 isolate::Isolate::factory(isolate),
                 rt::literal(b"<a very large BigInt>\0"),
                 AllocationType::Young,
@@ -1591,8 +1535,9 @@ impl BigInt {
             10,
             BigIntBase::sign(bigint.arrow().arrow().arrow() as *const BigIntBase),
         );
-        let result = DirectHandle::<SeqOneByteString>::from_handle(
-            FactoryBase::<factory::Factory>::new_raw_one_byte_string(
+        rt::dcheck!(chars_allocated <= String::MAX_LENGTH);
+        let result = DirectHandle::from_handle(
+            FactoryBase::new_raw_one_byte_string(
                 isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                 chars_allocated,
                 AllocationType::Young,
@@ -1615,39 +1560,21 @@ impl BigInt {
             10,
             BigIntBase::sign(bigint.arrow().arrow().arrow() as *const BigIntBase),
         );
+        // DCHECK_EQ(status, bigint::Status::kOk);
         right_trim_string(isolate, result, chars_allocated as i32, chars_written as i32);
         DirectHandle::from_direct_handle_seq_one_byte_string(result)
     }
 
     pub unsafe fn from_number(isolate: *mut isolate::Isolate, number: DirectHandle<Object>) -> MaybeHandle<Self> {
+        rt::dcheck!(is_number(number.deref_object()));
         if HeapObject::is_smi_object(number.deref_object()) {
-            return MaybeHandle::from_handle::<Self>(MutableBigInt::new_from_int(
-                isolate,
-                Smi::to_int(number.deref_object()),
-            ));
+            return MaybeHandle::from_handle(MutableBigInt::new_from_int(isolate, Smi::to_int(number.deref_object())));
         }
-        let value = HeapNumber::value(
-            cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(number.deref_object()).arrow(),
-        );
+        let value = HeapNumber::value(cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(number.deref_object()).arrow());
         if !isfinite_f64(value) || double_to_integer(value) != value {
-            isolate::Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_range_error_with_args_object(
-                        isolate::Isolate::factory(isolate),
-                        MessageTemplate::BigIntFromNumber,
-                        number,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error_4!(isolate, new_range_error_with_args_object(MessageTemplate::BigIntFromNumber, number));
         }
-        MaybeHandle::from_handle::<Self>(MutableBigInt::new_from_double(isolate, value))
+        MaybeHandle::from_handle(MutableBigInt::new_from_double(isolate, value))
     }
 
     /// ECMAScript's ToBigInt (throws for Number input)
@@ -1656,47 +1583,43 @@ impl BigInt {
         mut obj: DirectHandle<Object>,
     ) -> MaybeDirectHandle<Self> {
         if is_js_receiver(obj.deref_object()) {
-            if !JSReceiver::to_primitive_direct_handle(
-                isolate,
-                cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(obj),
-                ToPrimitiveHint::Number,
-            )
-            .to(&raw mut obj)
-            {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            // DCHECK((isolate)->has_exception());
+            assign_return_on_exception!(
+                &raw mut obj,
+                JSReceiver::to_primitive_direct_handle(
+                    isolate,
+                    cast::<JSReceiver, Object, _, _>(obj),
+                    ToPrimitiveHint::Number
+                )
+            );
         }
         if is_boolean(obj.deref_object()) {
-            return MaybeDirectHandle::from_handle::<Self>(MutableBigInt::new_from_int(
+            return MaybeDirectHandle::from_handle(MutableBigInt::new_from_int(
                 isolate,
-                Object::boolean_value::<isolate::Isolate>(obj.deref_object(), isolate) as i32,
+                Object::boolean_value(obj.deref_object(), isolate) as i32,
             ));
         }
         if is_bigint(obj.deref_object()) {
-            return MaybeDirectHandle::from_direct_handle(
-                cast::<DirectHandle<Object>, DirectHandle<Self>, Self, Object>(obj),
-            );
+            return MaybeDirectHandle::from_direct_handle(cast::<Self, Object, _, DirectHandle<Self>>(obj));
         }
         if is_string(obj.deref_object()) {
             let mut n = DirectHandle::<Self>::new();
-            if !string_to_bigint(isolate, cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(obj))
-                .to_handle_direct_handle(&raw mut n)
-            {
+            if !string_to_bigint(isolate, cast::<String, Object, _, _>(obj)).to_handle_direct_handle(&raw mut n) {
                 if isolate::Isolate::has_exception(isolate) {
                     return MaybeDirectHandle::new();
                 } else {
-                    let mut str_ = cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(obj);
+                    let mut str_ = cast::<String, Object, _, DirectHandle<String>>(obj);
                     let max_rendered_length: u32 = 1000;
                     if String::length(str_.arrow().arrow().arrow()) > max_rendered_length {
                         let factory = isolate::Isolate::factory(isolate);
-                        let prefix = DirectHandle::<String>::from_handle(factory::Factory::new_proper_sub_string(
+                        let prefix = DirectHandle::from_handle(factory::Factory::new_proper_sub_string(
                             factory,
                             str_,
                             0,
                             max_rendered_length,
                         ));
-                        let ellipsis = DirectHandle::<SeqTwoByteString>::from_handle(
-                            FactoryBase::<factory::Factory>::new_raw_two_byte_string(
+                        let ellipsis = DirectHandle::from_handle(
+                            FactoryBase::new_raw_two_byte_string(
                                 factory as *mut FactoryBase<factory::Factory>,
                                 1,
                                 AllocationType::Young,
@@ -1711,98 +1634,65 @@ impl BigInt {
                         str_ = FactoryBase::<factory::Factory>::new_cons_string_left_direct_handle(
                             factory as *mut FactoryBase<factory::Factory>,
                             prefix,
-                            cast::<DirectHandle<SeqTwoByteString>, DirectHandle<String>, String, SeqTwoByteString>(
-                                ellipsis,
-                            ),
+                            cast::<String, SeqTwoByteString, _, _>(ellipsis),
                             AllocationType::Young,
                         )
                         .to_handle_checked();
                     }
-                    isolate::Isolate::throw(
+                    throw_new_error!(
                         isolate,
-                        TaggedObject::from_tagged_impl(
-                            factory::Factory::new_syntax_error_with_args_direct_handle(
-                                isolate::Isolate::factory(isolate),
-                                MessageTemplate::BigIntFromObject,
-                                str_,
-                            )
-                            .deref()
-                            .base
-                            .base,
-                        ),
-                        std::ptr::null_mut::<MessageLocation>(),
-                        false,
+                        new_syntax_error_with_args_direct_handle(MessageTemplate::BigIntFromObject, str_)
                     );
-                    return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
                 }
             }
             return MaybeDirectHandle::from_direct_handle(n);
         }
-        isolate::Isolate::throw(
+        throw_new_error!(
             isolate,
-            TaggedObject::from_tagged_impl(
-                factory::Factory::new_type_error_with_args_object(
-                    isolate::Isolate::factory(isolate),
-                    MessageTemplate::BigIntFromObject,
-                    obj,
-                )
-                .deref()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
+            new_type_error_with_args_object_direct_handle(MessageTemplate::BigIntFromObject, obj)
         );
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
 
     pub unsafe fn from_object_handle(isolate: *mut isolate::Isolate, mut obj: Handle<Object>) -> MaybeHandle<Self> {
         if is_js_receiver(obj.deref_object()) {
-            if !JSReceiver::to_primitive_handle(
-                isolate,
-                cast::<Handle<Object>, Handle<JSReceiver>, JSReceiver, Object>(obj),
-                ToPrimitiveHint::Number,
-            )
-            .to(&raw mut obj)
-            {
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            assign_return_on_exception_4!(
+                &raw mut obj,
+                JSReceiver::to_primitive_handle(
+                    isolate,
+                    cast::<JSReceiver, Object, _, _>(obj),
+                    ToPrimitiveHint::Number
+                )
+            );
         }
         if is_boolean(obj.deref_object()) {
-            return MaybeHandle::from_handle::<Self>(MutableBigInt::new_from_int(
+            return MaybeHandle::from_handle(MutableBigInt::new_from_int(
                 isolate,
-                Object::boolean_value::<isolate::Isolate>(obj.deref_object(), isolate) as i32,
+                Object::boolean_value(obj.deref_object(), isolate) as i32,
             ));
         }
         if is_bigint(obj.deref_object()) {
-            return MaybeHandle::from_handle::<Self>(cast::<Handle<Object>, Handle<Self>, Self, Object>(obj));
+            return MaybeHandle::from_handle(cast::<Self, Object, _, Handle<Self>>(obj));
         }
         if is_string(obj.deref_object()) {
             let mut n = Handle::<Self>::new();
-            if !string_to_bigint(
-                isolate,
-                DirectHandle::<String>::from_handle(cast::<Handle<Object>, Handle<String>, String, Object>(obj)),
-            )
-            .to_handle(&raw mut n)
+            if !string_to_bigint(isolate, DirectHandle::from_handle(cast::<String, Object, _, Handle<String>>(obj)))
+                .to_handle(&raw mut n)
             {
                 if isolate::Isolate::has_exception(isolate) {
                     return MaybeHandle::new();
                 } else {
-                    let mut str_ =
-                        DirectHandle::<String>::from_handle(cast::<Handle<Object>, Handle<String>, String, Object>(
-                            obj,
-                        ));
+                    let mut str_ = DirectHandle::from_handle(cast::<String, Object, _, Handle<String>>(obj));
                     let max_rendered_length: u32 = 1000;
                     if String::length(str_.arrow().arrow().arrow()) > max_rendered_length {
                         let factory = isolate::Isolate::factory(isolate);
-                        let prefix = DirectHandle::<String>::from_handle(factory::Factory::new_proper_sub_string(
+                        let prefix = DirectHandle::from_handle(factory::Factory::new_proper_sub_string(
                             factory,
                             str_,
                             0,
                             max_rendered_length,
                         ));
-                        let ellipsis = DirectHandle::<SeqTwoByteString>::from_handle(
-                            FactoryBase::<factory::Factory>::new_raw_two_byte_string(
+                        let ellipsis = DirectHandle::from_handle(
+                            FactoryBase::new_raw_two_byte_string(
                                 factory as *mut FactoryBase<factory::Factory>,
                                 1,
                                 AllocationType::Young,
@@ -1817,49 +1707,20 @@ impl BigInt {
                         str_ = FactoryBase::<factory::Factory>::new_cons_string_left_direct_handle(
                             factory as *mut FactoryBase<factory::Factory>,
                             prefix,
-                            cast::<DirectHandle<SeqTwoByteString>, DirectHandle<String>, String, SeqTwoByteString>(
-                                ellipsis,
-                            ),
+                            cast::<String, SeqTwoByteString, _, _>(ellipsis),
                             AllocationType::Young,
                         )
                         .to_handle_checked();
                     }
-                    isolate::Isolate::throw(
+                    throw_new_error_4!(
                         isolate,
-                        TaggedObject::from_tagged_impl(
-                            factory::Factory::new_syntax_error_with_args_direct_handle(
-                                isolate::Isolate::factory(isolate),
-                                MessageTemplate::BigIntFromObject,
-                                str_,
-                            )
-                            .deref()
-                            .base
-                            .base,
-                        ),
-                        std::ptr::null_mut::<MessageLocation>(),
-                        false,
+                        new_syntax_error_with_args_direct_handle(MessageTemplate::BigIntFromObject, str_)
                     );
-                    return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
                 }
             }
-            return MaybeHandle::from_handle::<Self>(n);
+            return MaybeHandle::from_handle(n);
         }
-        isolate::Isolate::throw(
-            isolate,
-            TaggedObject::from_tagged_impl(
-                factory::Factory::new_type_error_with_args::<Handle<Object>, Object>(
-                    isolate::Isolate::factory(isolate),
-                    MessageTemplate::BigIntFromObject,
-                    obj,
-                )
-                .deref()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
-        return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
+        throw_new_error_4!(isolate, new_type_error_with_args_object_handle(MessageTemplate::BigIntFromObject, obj));
     }
 
     /// "The Number value for x", see:
@@ -1867,7 +1728,7 @@ impl BigInt {
     /// Returns a Smi or HeapNumber.
     pub unsafe fn to_number(isolate: *mut isolate::Isolate, x: DirectHandle<Self>) -> DirectHandle<Number> {
         if BigIntBase::is_zero(x.arrow().arrow().arrow() as *const BigIntBase) {
-            return DirectHandle::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(Smi::zero(), isolate));
+            return DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(Smi::zero(), isolate));
         }
         if BigIntBase::length(x.arrow().arrow().arrow() as *const BigIntBase) == 1
             && BigIntBase::digit(x.arrow().arrow().arrow() as *const BigIntBase, 0) < Smi::MAX_VALUE as usize
@@ -1876,12 +1737,12 @@ impl BigInt {
             if BigIntBase::sign(x.arrow().arrow().arrow() as *const BigIntBase) {
                 value = value.wrapping_neg();
             }
-            return DirectHandle::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            return DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                 Smi::from_int(value),
                 isolate,
             ));
         }
-        let result = MutableBigInt::to_double(DirectHandle::<BigIntBase>::from_direct_handle_bigint(x));
+        let result = MutableBigInt::to_double(DirectHandle::from_direct_handle_bigint(x));
         DirectHandle::from_handle_heap_number(FactoryBase::<factory::Factory>::new_heap_number_young(
             isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             result,
@@ -1907,6 +1768,8 @@ impl MutableBigInt {
         let mut current_digit = x_msd;
         let mut digit_index = x_length.wrapping_sub(1);
         let shift = msd_leading_zeros.wrapping_add(1) + (64 - BigIntBase::DIGIT_BITS);
+        rt::dcheck!(1 <= shift);
+        rt::dcheck!(shift <= 64);
         let mut mantissa: usize = if shift == 64 { 0 } else { current_digit.wrapping_shl(shift) };
         mantissa >>= 12;
         let mut mantissa_bits_unset = shift.wrapping_sub(12) as i32;
@@ -1918,6 +1781,7 @@ impl MutableBigInt {
             mantissa_bits_unset -= BigIntBase::DIGIT_BITS as i32;
         }
         if mantissa_bits_unset > 0 && digit_index > 0 {
+            rt::dcheck!((mantissa_bits_unset as i128) < BigIntBase::DIGIT_BITS as i128);
             digit_index -= 1;
             current_digit = BigIntBase::digit(x.arrow().arrow().arrow(), digit_index);
             mantissa |= current_digit.wrapping_shr(BigIntBase::DIGIT_BITS.wrapping_sub(mantissa_bits_unset as u32));
@@ -1944,7 +1808,7 @@ impl MutableBigInt {
         let sign_bit: usize = if BigIntBase::sign(x.arrow().arrow().arrow()) { 1 << 63 } else { 0 };
         exponent = exponent.wrapping_add(0x3FF) << Double::PHYSICAL_SIGNIFICAND_SIZE;
         let double_bits = sign_bit | exponent | mantissa;
-        bit_cast::<usize, f64>(&raw const double_bits)
+        bit_cast(&raw const double_bits)
     }
 
     /// This is its own function to simplify control flow. The meaning of the
@@ -1962,6 +1826,7 @@ impl MutableBigInt {
             // There are unconsumed bits in {current_digit}.
             mantissa_bits_unset.wrapping_neg().wrapping_sub(1)
         } else {
+            rt::dcheck!(mantissa_bits_unset == 0);
             // {current_digit} fit the mantissa exactly; look at the next digit.
             if digit_index == 0 {
                 return MutableBigIntRounding::RoundDown;
@@ -2014,13 +1879,14 @@ impl MutableBigInt {
             }
         }
         let result_length = input_length.wrapping_add(will_overflow as u32);
-        let mut result = Handle::<Self>::with_object(result_storage, isolate);
+        let mut result = Handle::with_object(result_storage, isolate);
         if result_storage.base.is_null() {
             if !Self::make::<isolate::Isolate, factory::Factory>(isolate, result_length, AllocationType::Young)
                 .to_handle(&raw mut result)
             {
                 return MaybeHandle::new();
             }
+            // DCHECK(result->length() == result_length);
         }
         if input_length == 0 {
             Self::set_digit(result.arrow().arrow(), 0, 1);
@@ -2030,11 +1896,12 @@ impl MutableBigInt {
             add_one(Self::rw_digits(result.arrow().arrow()), BigIntBase::digits(x.arrow().arrow().arrow()));
         }
         Self::set_sign(result.arrow().arrow(), sign);
-        MaybeHandle::from_handle::<Self>(result)
+        MaybeHandle::from_handle(result)
     }
 
     /// Subtracts 1 from the absolute value of {x}. {x} must not be zero.
     pub unsafe fn absolute_sub_one(isolate: *mut isolate::Isolate, x: DirectHandle<BigIntBase>) -> Handle<Self> {
+        // DCHECK(!x->is_zero());
         let length = BigIntBase::length(x.arrow().arrow().arrow());
         let result = Self::make::<isolate::Isolate, factory::Factory>(isolate, length, AllocationType::Young)
             .to_handle_checked();
@@ -2087,6 +1954,7 @@ impl BigInt {
     pub unsafe fn serialize_digits(this: *mut Self, storage: *mut u8, storage_length: usize) {
         let num_digits_to_write = storage_length / BigIntBase::DIGIT_SIZE as usize;
         // {storage_length} should have been computed from {length()}.
+        rt::dcheck!(num_digits_to_write == BigIntBase::length(this as *const BigIntBase) as usize);
         rt::memcpy(
             storage as *mut rt::c_void,
             BigIntBase::raw_digits_mut(this as *mut BigIntBase) as *const rt::c_void,
@@ -2102,26 +1970,28 @@ impl BigInt {
         digits_storage: ConstVector<u8>,
     ) -> MaybeDirectHandle<Self> {
         let bytelength = BitField::<u32, 1, 31, u32>::decode::<{ BIT_FIELD_MASK_1 }, { BIT_FIELD_SHIFT_1 }>(bitfield);
+        // DCHECK_EQ(static_cast<uint32_t>(digits_storage.length()), bytelength);
         let sign = <BitField<bool, 0, 1>>::decode::<{ <BitField<bool, 0, 1>>::MASK_BOOL }>(bitfield);
         let length = bytelength.wrapping_add(BigIntBase::DIGIT_SIZE).wrapping_sub(1) / BigIntBase::DIGIT_SIZE; // Round up.
         // There is no -0n. Reject corrupted serialized data.
         if length == 0 && sign == true {
             return MaybeDirectHandle::new();
         }
-        let result = cast::<Handle<FreshlyAllocatedBigInt>, Handle<MutableBigInt>, MutableBigInt, FreshlyAllocatedBigInt>(
-            FactoryBase::<factory::Factory>::new_bigint::<isolate::Isolate>(
-                isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                length,
-                AllocationType::Young,
-            ),
-        );
+        let result =
+            cast::<MutableBigInt, FreshlyAllocatedBigInt, _, Handle<MutableBigInt>>(
+                FactoryBase::<factory::Factory>::new_bigint::<isolate::Isolate>(
+                    isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    length,
+                    AllocationType::Young,
+                ),
+            );
         MutableBigInt::initialize_bitfield(result.arrow().arrow(), sign, length);
         let digits = BigIntBase::raw_digits_mut(result.arrow().arrow() as *mut BigIntBase)
             as *mut UnalignedValueMember<usize, 8>;
         rt::memcpy(digits as *mut rt::c_void, digits_storage.begin() as *const rt::c_void, bytelength as usize);
         let padding_start = (digits as usize).wrapping_add(bytelength as usize) as *mut rt::c_void;
         rt::memset(padding_start, 0i32, (length * BigIntBase::DIGIT_SIZE).wrapping_sub(bytelength) as usize);
-        MaybeDirectHandle::from_handle::<Self>(MutableBigInt::make_immutable_handle(result))
+        MaybeDirectHandle::from_handle(MutableBigInt::make_immutable_handle(result))
     }
 
     pub unsafe fn as_int_n(isolate: *mut isolate::Isolate, n: usize, x: DirectHandle<Self>) -> DirectHandle<Self> {
@@ -2167,7 +2037,7 @@ impl BigInt {
             return MaybeDirectHandle::from_direct_handle(x);
         }
         if n == 0 {
-            return MaybeDirectHandle::from_handle::<Self>(MutableBigInt::zero::<isolate::Isolate, factory::Factory>(
+            return MaybeDirectHandle::from_handle(MutableBigInt::zero::<isolate::Isolate, factory::Factory>(
                 isolate,
                 AllocationType::Young,
             ));
@@ -2212,7 +2082,8 @@ impl BigInt {
                 n as u32,
             );
         }
-        MaybeDirectHandle::from_handle::<Self>(MutableBigInt::make_immutable_handle(result))
+        // DCHECK(!result->sign());
+        MaybeDirectHandle::from_handle(MutableBigInt::make_immutable_handle(result))
     }
 
     pub unsafe fn from_words64(
@@ -2225,13 +2096,14 @@ impl BigInt {
             return MaybeDirectHandle::from_maybe_handle(throw_bigint_too_big::<Self>(isolate));
         }
         if words64_count == 0 {
-            return MaybeDirectHandle::from_handle::<Self>(MutableBigInt::zero::<isolate::Isolate, factory::Factory>(
+            return MaybeDirectHandle::from_handle(MutableBigInt::zero::<isolate::Isolate, factory::Factory>(
                 isolate,
                 AllocationType::Young,
             ));
         }
         const { assert!(BigIntBase::DIGIT_BITS == 64 || BigIntBase::DIGIT_BITS == 32) };
         let mut length: u32 = 64 / BigIntBase::DIGIT_BITS * words64_count;
+        rt::dcheck!(length > 0);
         if BigIntBase::DIGIT_BITS == 32 && (*words.offset((words64_count - 1) as isize) as u64) < 1 << 32 {
             length = length.wrapping_sub(1);
         }
@@ -2258,7 +2130,7 @@ impl BigInt {
                 i = i.wrapping_add(2);
             }
         }
-        MaybeDirectHandle::from_handle::<Self>(MutableBigInt::make_immutable_handle(result))
+        MaybeDirectHandle::from_handle(MutableBigInt::make_immutable_handle(result))
     }
 
     pub unsafe fn words64_count(this: *mut Self) -> u32 {
@@ -2273,12 +2145,15 @@ impl BigInt {
     }
 
     pub unsafe fn to_words_array64(this: *mut Self, sign_bit: *mut i32, words64_count: *mut u32, words: *mut usize) {
+        rt::dcheck!(!sign_bit.is_null());
+        rt::dcheck!(!words64_count.is_null());
         *sign_bit = BigIntBase::sign(this as *const BigIntBase) as i32;
         let mut available_words = *words64_count;
         *words64_count = Self::words64_count(this);
         if available_words == 0 {
             return;
         }
+        rt::dcheck!(!words.is_null());
         let len = BigIntBase::length(this as *const BigIntBase);
         if BigIntBase::DIGIT_BITS == 64 {
             let mut i: u32 = 0;
@@ -2372,9 +2247,9 @@ impl BigIntBase {
 }
 
 pub unsafe fn mutable_bigint_absolute_add_and_canonicalize(result_addr: usize, x_addr: usize, y_addr: usize) {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
-    let y = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(y_addr));
-    let result = cast::<TaggedObject, Tagged<MutableBigInt>, MutableBigInt, Object>(TaggedObject::with_o(result_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
+    let y = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(y_addr));
+    let result = cast::<MutableBigInt, Object, _, Tagged<MutableBigInt>>(TaggedObject::with_usize(result_addr));
     let mut r = MutableBigInt::rw_digits(result.arrow());
     let top_digit = add_digits_(
         r,
@@ -2388,9 +2263,9 @@ pub unsafe fn mutable_bigint_absolute_add_and_canonicalize(result_addr: usize, x
 }
 
 pub unsafe fn mutable_bigint_absolute_sub_and_canonicalize(result_addr: usize, x_addr: usize, y_addr: usize) {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
-    let y = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(y_addr));
-    let result = cast::<TaggedObject, Tagged<MutableBigInt>, MutableBigInt, Object>(TaggedObject::with_o(result_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
+    let y = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(y_addr));
+    let result = cast::<MutableBigInt, Object, _, Tagged<MutableBigInt>>(TaggedObject::with_usize(result_addr));
     let mut r = MutableBigInt::rw_digits(result.arrow());
     let top_digit = subtract_digits_(
         r,
@@ -2408,9 +2283,9 @@ pub unsafe fn mutable_bigint_absolute_mul_and_canonicalize(
     y_addr: usize,
     isolate_addr: usize,
 ) -> i32 {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
-    let y = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(y_addr));
-    let result = cast::<TaggedObject, Tagged<MutableBigInt>, MutableBigInt, Object>(TaggedObject::with_o(result_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
+    let y = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(y_addr));
+    let result = cast::<MutableBigInt, Object, _, Tagged<MutableBigInt>>(TaggedObject::with_usize(result_addr));
     let mut x_2 = BigIntBase::digits(x.arrow() as *const BigIntBase);
     let mut y_2 = BigIntBase::digits(y.arrow() as *const BigIntBase);
     let mut z = MutableBigInt::rw_digits(result.arrow());
@@ -2435,9 +2310,10 @@ pub unsafe fn mutable_bigint_absolute_div_and_canonicalize(
     y_addr: usize,
     isolate_addr: usize,
 ) -> i32 {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
-    let y = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(y_addr));
-    let result = cast::<TaggedObject, Tagged<MutableBigInt>, MutableBigInt, Object>(TaggedObject::with_o(result_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
+    let y = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(y_addr));
+    let result = cast::<MutableBigInt, Object, _, Tagged<MutableBigInt>>(TaggedObject::with_usize(result_addr));
+    // DCHECK_GE(result->length(), bigint::divide_result_length(x->digits(), y->digits()));
     let mut x_2 = BigIntBase::digits(x.arrow() as *const BigIntBase);
     let mut y_2 = BigIntBase::digits(y.arrow() as *const BigIntBase);
     let mut z = MutableBigInt::rw_digits(result.arrow());
@@ -2462,9 +2338,9 @@ pub unsafe fn mutable_bigint_absolute_mod_and_canonicalize(
     y_addr: usize,
     isolate_addr: usize,
 ) -> i32 {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
-    let y = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(y_addr));
-    let result = cast::<TaggedObject, Tagged<MutableBigInt>, MutableBigInt, Object>(TaggedObject::with_o(result_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
+    let y = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(y_addr));
+    let result = cast::<MutableBigInt, Object, _, Tagged<MutableBigInt>>(TaggedObject::with_usize(result_addr));
     // Check for the cached fast path first. This code is tuned to avoid
     // overhead, which includes ordering operations such that as little
     // spilling as possible is necessary.
@@ -2527,9 +2403,9 @@ pub unsafe fn mutable_bigint_absolute_mod_and_canonicalize(
 pub const CACHING_THRESHOLD: i32 = 100;
 
 pub unsafe fn mutable_bigint_bitwise_and_pos_pos_and_canonicalize(result_addr: usize, x_addr: usize, y_addr: usize) {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
-    let y = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(y_addr));
-    let result = cast::<TaggedObject, Tagged<MutableBigInt>, MutableBigInt, Object>(TaggedObject::with_o(result_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
+    let y = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(y_addr));
+    let result = cast::<MutableBigInt, Object, _, Tagged<MutableBigInt>>(TaggedObject::with_usize(result_addr));
     bitwise_and_pos_pos(
         MutableBigInt::rw_digits(result.arrow()),
         BigIntBase::digits(x.arrow() as *const BigIntBase),
@@ -2539,9 +2415,9 @@ pub unsafe fn mutable_bigint_bitwise_and_pos_pos_and_canonicalize(result_addr: u
 }
 
 pub unsafe fn mutable_bigint_bitwise_and_neg_neg_and_canonicalize(result_addr: usize, x_addr: usize, y_addr: usize) {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
-    let y = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(y_addr));
-    let result = cast::<TaggedObject, Tagged<MutableBigInt>, MutableBigInt, Object>(TaggedObject::with_o(result_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
+    let y = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(y_addr));
+    let result = cast::<MutableBigInt, Object, _, Tagged<MutableBigInt>>(TaggedObject::with_usize(result_addr));
     bitwise_and_neg_neg(
         MutableBigInt::rw_digits(result.arrow()),
         BigIntBase::digits(x.arrow() as *const BigIntBase),
@@ -2551,9 +2427,9 @@ pub unsafe fn mutable_bigint_bitwise_and_neg_neg_and_canonicalize(result_addr: u
 }
 
 pub unsafe fn mutable_bigint_bitwise_and_pos_neg_and_canonicalize(result_addr: usize, x_addr: usize, y_addr: usize) {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
-    let y = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(y_addr));
-    let result = cast::<TaggedObject, Tagged<MutableBigInt>, MutableBigInt, Object>(TaggedObject::with_o(result_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
+    let y = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(y_addr));
+    let result = cast::<MutableBigInt, Object, _, Tagged<MutableBigInt>>(TaggedObject::with_usize(result_addr));
     bitwise_and_pos_neg(
         MutableBigInt::rw_digits(result.arrow()),
         BigIntBase::digits(x.arrow() as *const BigIntBase),
@@ -2563,9 +2439,9 @@ pub unsafe fn mutable_bigint_bitwise_and_pos_neg_and_canonicalize(result_addr: u
 }
 
 pub unsafe fn mutable_bigint_bitwise_or_pos_pos_and_canonicalize(result_addr: usize, x_addr: usize, y_addr: usize) {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
-    let y = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(y_addr));
-    let result = cast::<TaggedObject, Tagged<MutableBigInt>, MutableBigInt, Object>(TaggedObject::with_o(result_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
+    let y = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(y_addr));
+    let result = cast::<MutableBigInt, Object, _, Tagged<MutableBigInt>>(TaggedObject::with_usize(result_addr));
     bitwise_or_pos_pos(
         MutableBigInt::rw_digits(result.arrow()),
         BigIntBase::digits(x.arrow() as *const BigIntBase),
@@ -2575,9 +2451,9 @@ pub unsafe fn mutable_bigint_bitwise_or_pos_pos_and_canonicalize(result_addr: us
 }
 
 pub unsafe fn mutable_bigint_bitwise_or_neg_neg_and_canonicalize(result_addr: usize, x_addr: usize, y_addr: usize) {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
-    let y = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(y_addr));
-    let result = cast::<TaggedObject, Tagged<MutableBigInt>, MutableBigInt, Object>(TaggedObject::with_o(result_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
+    let y = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(y_addr));
+    let result = cast::<MutableBigInt, Object, _, Tagged<MutableBigInt>>(TaggedObject::with_usize(result_addr));
     bitwise_or_neg_neg(
         MutableBigInt::rw_digits(result.arrow()),
         BigIntBase::digits(x.arrow() as *const BigIntBase),
@@ -2587,9 +2463,9 @@ pub unsafe fn mutable_bigint_bitwise_or_neg_neg_and_canonicalize(result_addr: us
 }
 
 pub unsafe fn mutable_bigint_bitwise_or_pos_neg_and_canonicalize(result_addr: usize, x_addr: usize, y_addr: usize) {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
-    let y = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(y_addr));
-    let result = cast::<TaggedObject, Tagged<MutableBigInt>, MutableBigInt, Object>(TaggedObject::with_o(result_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
+    let y = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(y_addr));
+    let result = cast::<MutableBigInt, Object, _, Tagged<MutableBigInt>>(TaggedObject::with_usize(result_addr));
     bitwise_or_pos_neg(
         MutableBigInt::rw_digits(result.arrow()),
         BigIntBase::digits(x.arrow() as *const BigIntBase),
@@ -2599,9 +2475,9 @@ pub unsafe fn mutable_bigint_bitwise_or_pos_neg_and_canonicalize(result_addr: us
 }
 
 pub unsafe fn mutable_bigint_bitwise_xor_pos_pos_and_canonicalize(result_addr: usize, x_addr: usize, y_addr: usize) {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
-    let y = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(y_addr));
-    let result = cast::<TaggedObject, Tagged<MutableBigInt>, MutableBigInt, Object>(TaggedObject::with_o(result_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
+    let y = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(y_addr));
+    let result = cast::<MutableBigInt, Object, _, Tagged<MutableBigInt>>(TaggedObject::with_usize(result_addr));
     bitwise_xor_pos_pos(
         MutableBigInt::rw_digits(result.arrow()),
         BigIntBase::digits(x.arrow() as *const BigIntBase),
@@ -2611,9 +2487,9 @@ pub unsafe fn mutable_bigint_bitwise_xor_pos_pos_and_canonicalize(result_addr: u
 }
 
 pub unsafe fn mutable_bigint_bitwise_xor_neg_neg_and_canonicalize(result_addr: usize, x_addr: usize, y_addr: usize) {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
-    let y = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(y_addr));
-    let result = cast::<TaggedObject, Tagged<MutableBigInt>, MutableBigInt, Object>(TaggedObject::with_o(result_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
+    let y = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(y_addr));
+    let result = cast::<MutableBigInt, Object, _, Tagged<MutableBigInt>>(TaggedObject::with_usize(result_addr));
     bitwise_xor_neg_neg(
         MutableBigInt::rw_digits(result.arrow()),
         BigIntBase::digits(x.arrow() as *const BigIntBase),
@@ -2623,9 +2499,9 @@ pub unsafe fn mutable_bigint_bitwise_xor_neg_neg_and_canonicalize(result_addr: u
 }
 
 pub unsafe fn mutable_bigint_bitwise_xor_pos_neg_and_canonicalize(result_addr: usize, x_addr: usize, y_addr: usize) {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
-    let y = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(y_addr));
-    let result = cast::<TaggedObject, Tagged<MutableBigInt>, MutableBigInt, Object>(TaggedObject::with_o(result_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
+    let y = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(y_addr));
+    let result = cast::<MutableBigInt, Object, _, Tagged<MutableBigInt>>(TaggedObject::with_usize(result_addr));
     bitwise_xor_pos_neg(
         MutableBigInt::rw_digits(result.arrow()),
         BigIntBase::digits(x.arrow() as *const BigIntBase),
@@ -2635,8 +2511,8 @@ pub unsafe fn mutable_bigint_bitwise_xor_pos_neg_and_canonicalize(result_addr: u
 }
 
 pub unsafe fn mutable_bigint_left_shift_and_canonicalize(result_addr: usize, x_addr: usize, shift: isize) {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
-    let result = cast::<TaggedObject, Tagged<MutableBigInt>, MutableBigInt, Object>(TaggedObject::with_o(result_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
+    let result = cast::<MutableBigInt, Object, _, Tagged<MutableBigInt>>(TaggedObject::with_usize(result_addr));
     left_shift(
         MutableBigInt::rw_digits(result.arrow()),
         BigIntBase::digits(x.arrow() as *const BigIntBase),
@@ -2646,7 +2522,7 @@ pub unsafe fn mutable_bigint_left_shift_and_canonicalize(result_addr: usize, x_a
 }
 
 pub unsafe fn right_shift_result_length(x_addr: usize, x_sign: u32, shift: isize) -> u32 {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
     let mut state = RightShiftState::new();
     let length = bigint::right_shift_result_length(
         BigIntBase::digits(x.arrow() as *const BigIntBase),
@@ -2657,6 +2533,7 @@ pub unsafe fn right_shift_result_length(x_addr: usize, x_sign: u32, shift: isize
     // Must match the same-named constant in builtins-bigint.tq!
     // TODO(jkummerow): Make this more robust.
     // {length} should be non-negative and fit in 30 bits.
+    rt::dcheck!(length >> MUST_ROUND_DOWN_BIT_SHIFT == 0);
     ((state.must_round_down as u32) << MUST_ROUND_DOWN_BIT_SHIFT) | length
 }
 
@@ -2670,8 +2547,8 @@ pub unsafe fn mutable_bigint_right_shift_and_canonicalize(
     shift: isize,
     must_round_down: u32,
 ) {
-    let x = cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(TaggedObject::with_o(x_addr));
-    let result = cast::<TaggedObject, Tagged<MutableBigInt>, MutableBigInt, Object>(TaggedObject::with_o(result_addr));
+    let x = cast::<BigInt, Object, _, Tagged<BigInt>>(TaggedObject::with_usize(x_addr));
+    let result = cast::<MutableBigInt, Object, _, Tagged<MutableBigInt>>(TaggedObject::with_usize(result_addr));
     let state = RightShiftState { must_round_down: must_round_down == 1 };
     right_shift(
         MutableBigInt::rw_digits(result.arrow()),

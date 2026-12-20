@@ -4,6 +4,7 @@
 //
 // From experimental/redline/fast/parser.cc, experimental/redline/fast/parser.h
 
+use std::ptr;
 use crate::experimental::redline::base::log::string_printf;
 use crate::experimental::redline::fast::arena::{Destroy, New, New_2};
 use crate::experimental::redline::fast::ast::{
@@ -25,7 +26,7 @@ use crate::experimental::redline::fast::lexer::{Lexer, LexerState, Tok, Token, i
 use crate::experimental::redline::fast::tree::Tree;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{allocator, default_delete, make_unique, unique_ptr};
-use crate::lib::string::{add, add_str_copy, add_str_string, eq_str, string};
+use crate::lib::string::{add_str_copy, add_string, add_string_string, eq_str, string};
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::vector::vector;
 
@@ -102,7 +103,7 @@ pub struct Parser {
 impl Parser {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<ParserFunctionState, allocator<ParserFunctionState>>::destroy(&raw mut (*this).function_stack);
+        vector::destroy(&raw mut (*this).function_stack);
         ParseError::destroy(&raw mut (*this).error);
         Lexer::destroy(&raw mut (*this).lexer);
     }
@@ -151,7 +152,7 @@ impl Parser {
     pub unsafe fn check_name(this: *const Self, name: string_view) -> bool {
         matches!(Self::peek_type(this), Tok::Name)
             && !(*Self::cur(this)).has_escape
-            && eq(name, string::to_string_view(&raw const (*Self::cur(this)).value))
+            && eq(name, string::to_basic_string_view(&raw const (*Self::cur(this)).value))
     }
 
     #[inline]
@@ -195,7 +196,7 @@ impl Parser {
 
     #[inline]
     pub unsafe fn intern(this: *mut Self, text: *const string) -> string_view {
-        Tree::intern((*this).tree, string::to_string_view(text))
+        Tree::intern((*this).tree, string::to_basic_string_view(text))
     }
 
     #[inline]
@@ -460,7 +461,7 @@ impl ParseError {
         string_printf(
             ret,
             c"%d:%d: %s".as_ptr(),
-            rt::va!((*this).line, (*this).column, string::c_str(&raw const (*this).message)),
+            rt::va!((*this).line, (*this).column, string::c_str_i8(&raw const (*this).message)),
         );
     }
 }
@@ -475,7 +476,7 @@ impl Parser {
         options: *const ParseOptions,
         error: *mut ParseError,
     ) -> unique_ptr<Tree, default_delete<Tree>> {
-        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = make_unique::<Tree, unique_ptr<Tree, default_delete<Tree>>>(Tree::new()));
+        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = make_unique::<_, unique_ptr<Tree, default_delete<Tree>>>(Tree::new()));
         Tree::set_source(tree.arrow(), source);
         rt::object!(parser = Self::construct(tree.get(), Tree::source(tree.arrow()), options));
         let program = Self::parse_program(parser);
@@ -483,7 +484,7 @@ impl Parser {
             if !error.is_null() {
                 ParseError::assign(error, &raw const (*parser).error);
             }
-            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
         }
         Tree::set_root(tree.arrow(), program);
         unique_ptr::new_move(&raw mut tree)
@@ -507,7 +508,7 @@ impl Parser {
             if !error.is_null() {
                 ParseError::assign(error, &raw const (*parser).error);
             }
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         expression
     }
@@ -521,7 +522,7 @@ impl Parser {
         (*this).failed = false;
         (*this).error = ParseError::new();
         (*this).function_state = ParserFunctionState::new();
-        (*this).function_stack = vector::<ParserFunctionState, allocator<ParserFunctionState>>::new();
+        (*this).function_stack = vector::new();
         (*this).depth = 0;
         (*this).function_state.strict = (*options).strict;
     }
@@ -638,10 +639,10 @@ impl Parser {
             Tok::Name => {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                if Self::is_reserved_word_in_context(this, string::to_string_view(&raw const (*token).value)) {
-                    *t_2.p() = string::with_s(c"Unexpected reserved word".as_ptr(), rt::zeroed!(allocator<i8>));
+                if Self::is_reserved_word_in_context(this, string::to_basic_string_view(&raw const (*token).value)) {
+                    *t_2.p() = string::with_value(c"Unexpected reserved word".as_ptr(), rt::zeroed!(allocator<i8>));
                 } else {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str_copy(t.p(), c"Unexpected identifier '".as_ptr(), &raw const (*token).value);
@@ -660,17 +661,17 @@ impl Parser {
                 rt::temp!(t_2, string);
                 rt::temp!(t_4, string);
                 rt::temp!(t_3, string);
-                add_str_string(
+                add_string(
                     t_3.p(),
                     {
-                        add(
+                        add_string_string(
                             t_4.p(),
                             {
-                                *t.p() = string::with_s(c"Unexpected token '".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *t.p() = string::with_value(c"Unexpected token '".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t.live()
                             },
                             {
-                                *t_2.p() = string::with_t(
+                                *t_2.p() = string::with_string_view(
                                     Lexer::token_text(&raw const (*this).lexer, token),
                                     rt::zeroed!(allocator<i8>),
                                 );
@@ -713,7 +714,7 @@ impl Parser {
             // lenient
             return true;
         }
-        !Self::is_reserved_word_in_context(this, string::to_string_view(&raw const (*Self::cur(this)).value))
+        !Self::is_reserved_word_in_context(this, string::to_basic_string_view(&raw const (*Self::cur(this)).value))
     }
 
     pub unsafe fn token_can_start_property_name(type_: Tok) -> bool {
@@ -809,22 +810,22 @@ impl Parser {
         let program = Self::make_2::<Program>(this, 0);
         Self::advance(this);
         if Self::has_error(this) {
-            return std::ptr::null_mut::<Program>();
+            return ptr::null_mut();
         }
         let mut strict = (*this).function_state.strict;
         if !Self::parse_directive_prologue(this, &raw mut (*program).body, &raw mut strict) {
-            return std::ptr::null_mut::<Program>();
+            return ptr::null_mut();
         }
         (*program).strict = strict;
         while !Self::check(this, Tok::EOF) {
             if Self::has_error(this) {
-                return std::ptr::null_mut::<Program>();
+                return ptr::null_mut();
             }
             let statement = Self::parse_statement_list_item(this);
             if statement.is_null() {
-                return std::ptr::null_mut::<Program>();
+                return ptr::null_mut();
             }
-            vector::<*mut Statement, allocator<*mut Statement>>::push_back_copy(&raw mut (*program).body, statement);
+            vector::push_back_copy(&raw mut (*program).body, statement);
         }
         (*program).base.end = (*this).source.size() as i32;
         program
@@ -844,7 +845,7 @@ impl Parser {
             if statement.is_null() {
                 return false;
             }
-            vector::<*mut Statement, allocator<*mut Statement>>::push_back_copy(body, statement);
+            vector::push_back_copy(body, statement);
             let expression_statement =
                 Node::as_mut::<ExpressionStatement, { ExpressionStatement::KIND as u8 }>(statement as *mut Node);
             if expression_statement.is_null() {
@@ -853,7 +854,9 @@ impl Parser {
             let literal = Node::as_mut::<StringLiteral, { StringLiteral::KIND as u8 }>(
                 (*expression_statement).expression as *mut Node,
             );
-            if literal.is_null() || (*literal).base.base.start != start || (*literal).base.base.end != string_token.end
+            if literal.is_null()
+                || (*(literal as *mut Node)).start != start
+                || (*(literal as *mut Node)).end != string_token.end
             {
                 // e.g. "a" + b; or "a".length; -- not a directive
                 return true;
@@ -880,34 +883,35 @@ impl Parser {
         if (*this).depth > MAX_DEPTH {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 Self::start_pos(this),
             );
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if Self::has_error(this) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         let start = Self::start_pos(this);
         match Self::peek_type(this) {
             Tok::LeftBrace => Self::parse_block(this) as *mut Statement,
             Tok::Semicolon => {
                 Self::advance(this);
-                Self::finish::<EmptyStatement>(this, Self::make::<EmptyStatement>(this, start)) as *mut Statement
+                Self::finish(this, Self::make::<EmptyStatement>(this, start)) as *mut Statement
             }
             Tok::Var => Self::parse_variable_statement(this, VariableKind::Var, start),
             Tok::Const => {
                 if single_statement {
                     Self::fail(
                         this,
-                        &rt::scoped(string::with_s(
+                        &rt::scoped(string::with_value(
                             c"Lexical declaration cannot appear in a single-statement context".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         ))
                         .0,
                         start,
                     );
-                    return std::ptr::null_mut::<Statement>();
+                    return ptr::null_mut();
                 }
                 Self::parse_variable_statement(this, VariableKind::Const, start)
             }
@@ -925,9 +929,9 @@ impl Parser {
             Tok::Debugger => {
                 Self::advance(this);
                 if !Self::consume_semicolon(this) {
-                    return std::ptr::null_mut::<Statement>();
+                    return ptr::null_mut();
                 }
-                Self::finish::<DebuggerStatement>(this, Self::make::<DebuggerStatement>(this, start)) as *mut Statement
+                Self::finish(this, Self::make::<DebuggerStatement>(this, start)) as *mut Statement
             }
             Tok::Function => {
                 if {
@@ -945,14 +949,14 @@ impl Parser {
                 } {
                     Self::fail(
                         this,
-                        &rt::scoped(string::with_s(
+                        &rt::scoped(string::with_value(
                             c"Function declarations are not allowed in a single-statement context".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         ))
                         .0,
                         start,
                     );
-                    return std::ptr::null_mut::<Statement>();
+                    return ptr::null_mut();
                 }
                 Self::parse_function_declaration(this, start, false)
             }
@@ -960,14 +964,14 @@ impl Parser {
                 if single_statement {
                     Self::fail(
                         this,
-                        &rt::scoped(string::with_s(
+                        &rt::scoped(string::with_value(
                             c"Class declaration cannot appear in a single-statement context".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         ))
                         .0,
                         start,
                     );
-                    return std::ptr::null_mut::<Statement>();
+                    return ptr::null_mut();
                 }
                 Self::parse_class_declaration(this)
             }
@@ -978,22 +982,23 @@ impl Parser {
                 }
                 Self::fail(
                     this,
-                    &rt::scoped(string::with_s(
+                    &rt::scoped(string::with_value(
                         c"Cannot use import statement outside a module".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
                     .0,
                     start,
                 );
-                std::ptr::null_mut::<Statement>()
+                ptr::null_mut()
             }
             Tok::Export => {
                 Self::fail(
                     this,
-                    &rt::scoped(string::with_s(c"Unexpected token 'export'".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"Unexpected token 'export'".as_ptr(), rt::zeroed!(allocator<i8>)))
+                        .0,
                     start,
                 );
-                std::ptr::null_mut::<Statement>()
+                ptr::null_mut()
             }
             Tok::Name => {
                 if (*Self::cur(this)).has_escape {
@@ -1012,14 +1017,14 @@ impl Parser {
                         } {
                             Self::fail(
                                 this,
-                                &rt::scoped(string::with_s(
+                                &rt::scoped(string::with_value(
                                     c"Lexical declaration cannot appear in a single-statement context".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
                                 ))
                                 .0,
                                 start,
                             );
-                            return std::ptr::null_mut::<Statement>();
+                            return ptr::null_mut();
                         }
                     } else if Self::is_let_declaration_start(this) {
                         return Self::parse_variable_statement(this, VariableKind::Let, start);
@@ -1031,14 +1036,14 @@ impl Parser {
                         if single_statement {
                             Self::fail(
                                 this,
-                                &rt::scoped(string::with_s(
+                                &rt::scoped(string::with_value(
                                     c"Async functions can only be declared at the top level or inside a block".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
                                 ))
                                 .0,
                                 start,
                             );
-                            return std::ptr::null_mut::<Statement>();
+                            return ptr::null_mut();
                         }
                         Self::advance(this);
                         return Self::parse_function_declaration(this, start, true);
@@ -1070,33 +1075,33 @@ impl Parser {
     pub unsafe fn parse_block(this: *mut Self) -> *mut BlockStatement {
         let block = Self::make_2::<BlockStatement>(this, Self::start_pos(this));
         if !Self::expect(this, Tok::LeftBrace) {
-            return std::ptr::null_mut::<BlockStatement>();
+            return ptr::null_mut();
         }
         while !Self::check(this, Tok::RightBrace) {
             if Self::has_error(this) || Self::check(this, Tok::EOF) {
                 Self::fail_unexpected(this);
-                return std::ptr::null_mut::<BlockStatement>();
+                return ptr::null_mut();
             }
             let statement = Self::parse_statement_list_item(this);
             if statement.is_null() {
-                return std::ptr::null_mut::<BlockStatement>();
+                return ptr::null_mut();
             }
-            vector::<*mut Statement, allocator<*mut Statement>>::push_back_copy(&raw mut (*block).body, statement);
+            vector::push_back_copy(&raw mut (*block).body, statement);
         }
         Self::advance(this);
-        Self::finish::<BlockStatement>(this, block)
+        Self::finish(this, block)
     }
 
     pub unsafe fn parse_variable_statement(this: *mut Self, kind: VariableKind, start: i32) -> *mut Statement {
         Self::advance(this); // var / let / const / using
         let declaration = Self::parse_variable_declaration_list(this, kind, start, false, false);
         if declaration.is_null() {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if !Self::consume_semicolon(this) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
-        Self::finish::<VariableDeclaration>(this, declaration) as *mut Statement
+        Self::finish(this, declaration) as *mut Statement
     }
 
     pub unsafe fn parse_variable_declaration_list(
@@ -1112,12 +1117,12 @@ impl Parser {
             let declarator = Self::make::<VariableDeclarator>(this, Self::start_pos(this));
             (*declarator).target = Self::parse_binding_pattern(this);
             if (*declarator).target.is_null() {
-                return std::ptr::null_mut::<VariableDeclaration>();
+                return ptr::null_mut();
             }
             if Self::eat(this, Tok::Assign) {
                 (*declarator).init = Self::parse_assignment(this, no_in);
                 if (*declarator).init.is_null() {
-                    return std::ptr::null_mut::<VariableDeclaration>();
+                    return ptr::null_mut();
                 }
             } else if !for_init
                 && (matches!(kind, VariableKind::Const)
@@ -1127,51 +1132,48 @@ impl Parser {
                 // but a missing initializer makes the tree lie about the semantics.
                 Self::fail(
                     this,
-                    &rt::scoped(string::with_s(
+                    &rt::scoped(string::with_value(
                         c"Missing initializer in declaration".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
                     .0,
                     Self::prev_end(this),
                 );
-                return std::ptr::null_mut::<VariableDeclaration>();
+                return ptr::null_mut();
             }
-            Self::finish::<VariableDeclarator>(this, declarator);
-            vector::<*mut VariableDeclarator, allocator<*mut VariableDeclarator>>::push_back_copy(
-                &raw mut (*declaration).declarations,
-                declarator,
-            );
+            Self::finish(this, declarator);
+            vector::push_back_copy(&raw mut (*declaration).declarations, declarator);
             if !Self::eat(this, Tok::Comma) {
                 break;
             }
         }
-        Self::finish::<VariableDeclaration>(this, declaration)
+        Self::finish(this, declaration)
     }
 
     pub unsafe fn parse_if_statement(this: *mut Self) -> *mut Statement {
         let statement = Self::make::<IfStatement>(this, Self::start_pos(this));
         Self::advance(this);
         if !Self::expect(this, Tok::LeftParen) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         (*statement).test = Self::parse_expression(this, false);
         if (*statement).test.is_null() {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if !Self::expect(this, Tok::RightParen) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         (*statement).consequent = Self::parse_statement(this, true);
         if (*statement).consequent.is_null() {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if Self::eat(this, Tok::Else) {
             (*statement).alternate = Self::parse_statement(this, true);
             if (*statement).alternate.is_null() {
-                return std::ptr::null_mut::<Statement>();
+                return ptr::null_mut();
             }
         }
-        Self::finish::<IfStatement>(this, statement) as *mut Statement
+        Self::finish(this, statement) as *mut Statement
     }
 
     pub unsafe fn parse_for_statement(this: *mut Self) -> *mut Statement {
@@ -1183,10 +1185,10 @@ impl Parser {
             Self::advance(this);
         }
         if !Self::expect(this, Tok::LeftParen) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
-        let mut init: *mut Node = std::ptr::null_mut::<Node>();
-        let mut left: *mut Node = std::ptr::null_mut::<Node>();
+        let mut init: *mut Node = ptr::null_mut();
+        let mut left: *mut Node = ptr::null_mut();
         let mut is_declaration = false;
         let mut kind = VariableKind::Var;
         if Self::check(this, Tok::Var) {
@@ -1223,7 +1225,7 @@ impl Parser {
             Self::advance(this); // var / let / const / using
             let declaration = Self::parse_variable_declaration_list(this, kind, declaration_start, true, true);
             if declaration.is_null() {
-                return std::ptr::null_mut::<Statement>();
+                return ptr::null_mut();
             }
             if Self::check(this, Tok::In) || Self::check_name(this, string_view::of(c"of")) {
                 left = &raw mut (*declaration).base.base;
@@ -1233,7 +1235,7 @@ impl Parser {
         } else {
             let mut expression = Self::parse_expression(this, true);
             if expression.is_null() {
-                return std::ptr::null_mut::<Statement>();
+                return ptr::null_mut();
             }
             if Self::check(this, Tok::In) || Self::check_name(this, string_view::of(c"of")) {
                 if (*expression).base.is::<{ ObjectExpression::KIND as u8 }>()
@@ -1241,19 +1243,19 @@ impl Parser {
                 {
                     expression = Self::to_pattern(this, expression, false);
                     if expression.is_null() {
-                        return std::ptr::null_mut::<Statement>();
+                        return ptr::null_mut();
                     }
                 } else if !Self::is_valid_simple_assignment_target(this, expression) {
                     Self::fail(
                         this,
-                        &rt::scoped(string::with_s(
+                        &rt::scoped(string::with_value(
                             c"Invalid left-hand side in for-loop".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         ))
                         .0,
                         (*expression).base.start,
                     );
-                    return std::ptr::null_mut::<Statement>();
+                    return ptr::null_mut();
                 }
                 left = expression as *mut Node;
             } else {
@@ -1266,14 +1268,14 @@ impl Parser {
             let right: *mut Expression =
                 if is_of { Self::parse_assignment(this, false) } else { Self::parse_expression(this, false) };
             if right.is_null() {
-                return std::ptr::null_mut::<Statement>();
+                return ptr::null_mut();
             }
             if !Self::expect(this, Tok::RightParen) {
-                return std::ptr::null_mut::<Statement>();
+                return ptr::null_mut();
             }
             let body = Self::parse_statement(this, true);
             if body.is_null() {
-                return std::ptr::null_mut::<Statement>();
+                return ptr::null_mut();
             }
             if is_of {
                 let statement = Self::make::<ForOfStatement>(this, start);
@@ -1281,74 +1283,74 @@ impl Parser {
                 (*statement).right = right;
                 (*statement).body = body;
                 (*statement).is_await = is_await;
-                return Self::finish::<ForOfStatement>(this, statement) as *mut Statement;
+                return Self::finish(this, statement) as *mut Statement;
             }
             if is_await {
                 Self::fail(
                     this,
-                    &rt::scoped(string::with_s(c"Unexpected token 'in'".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"Unexpected token 'in'".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                     start,
                 );
-                return std::ptr::null_mut::<Statement>();
+                return ptr::null_mut();
             }
             let statement = Self::make::<ForInStatement>(this, start);
             (*statement).left = left;
             (*statement).right = right;
             (*statement).body = body;
-            return Self::finish::<ForInStatement>(this, statement) as *mut Statement;
+            return Self::finish(this, statement) as *mut Statement;
         }
         if is_await {
             Self::fail_unexpected(this);
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         let statement = Self::make::<ForStatement>(this, start);
         (*statement).init = init;
         if !Self::expect(this, Tok::Semicolon) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if !Self::check(this, Tok::Semicolon) {
             (*statement).test = Self::parse_expression(this, false);
             if (*statement).test.is_null() {
-                return std::ptr::null_mut::<Statement>();
+                return ptr::null_mut();
             }
         }
         if !Self::expect(this, Tok::Semicolon) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if !Self::check(this, Tok::RightParen) {
             (*statement).update = Self::parse_expression(this, false);
             if (*statement).update.is_null() {
-                return std::ptr::null_mut::<Statement>();
+                return ptr::null_mut();
             }
         }
         if !Self::expect(this, Tok::RightParen) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         (*statement).body = Self::parse_statement(this, true);
         if (*statement).body.is_null() {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
-        Self::finish::<ForStatement>(this, statement) as *mut Statement
+        Self::finish(this, statement) as *mut Statement
     }
 
     pub unsafe fn parse_while_statement(this: *mut Self) -> *mut Statement {
         let statement = Self::make::<WhileStatement>(this, Self::start_pos(this));
         Self::advance(this);
         if !Self::expect(this, Tok::LeftParen) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         (*statement).test = Self::parse_expression(this, false);
         if (*statement).test.is_null() {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if !Self::expect(this, Tok::RightParen) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         (*statement).body = Self::parse_statement(this, true);
         if (*statement).body.is_null() {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
-        Self::finish::<WhileStatement>(this, statement) as *mut Statement
+        Self::finish(this, statement) as *mut Statement
     }
 
     pub unsafe fn parse_do_while_statement(this: *mut Self) -> *mut Statement {
@@ -1356,47 +1358,47 @@ impl Parser {
         Self::advance(this);
         (*statement).body = Self::parse_statement(this, true);
         if (*statement).body.is_null() {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if !Self::expect(this, Tok::While) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if !Self::expect(this, Tok::LeftParen) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         (*statement).test = Self::parse_expression(this, false);
         if (*statement).test.is_null() {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if !Self::expect(this, Tok::RightParen) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         // A semicolon after do-while is optional even without a newline.
         Self::eat(this, Tok::Semicolon);
-        Self::finish::<DoWhileStatement>(this, statement) as *mut Statement
+        Self::finish(this, statement) as *mut Statement
     }
 
     pub unsafe fn parse_break_continue(this: *mut Self, is_break: bool) -> *mut Statement {
         let start = Self::start_pos(this);
         Self::advance(this);
-        let mut label: *mut Identifier = std::ptr::null_mut::<Identifier>();
+        let mut label: *mut Identifier = ptr::null_mut();
         if Self::check(this, Tok::Name) && !(*Self::cur(this)).newline_before && Self::is_identifier_token(this) {
             label = Self::parse_binding_identifier(this);
             if label.is_null() {
-                return std::ptr::null_mut::<Statement>();
+                return ptr::null_mut();
             }
         }
         if !Self::consume_semicolon(this) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if is_break {
             let statement = Self::make::<BreakStatement>(this, start);
             (*statement).label = label;
-            return Self::finish::<BreakStatement>(this, statement) as *mut Statement;
+            return Self::finish(this, statement) as *mut Statement;
         }
         let statement = Self::make::<ContinueStatement>(this, start);
         (*statement).label = label;
-        Self::finish::<ContinueStatement>(this, statement) as *mut Statement
+        Self::finish(this, statement) as *mut Statement
     }
 
     pub unsafe fn parse_return_statement(this: *mut Self) -> *mut Statement {
@@ -1405,66 +1407,66 @@ impl Parser {
         if !Self::check(this, Tok::Semicolon) && !Self::can_insert_semicolon(this) {
             (*statement).argument = Self::parse_expression(this, false);
             if (*statement).argument.is_null() {
-                return std::ptr::null_mut::<Statement>();
+                return ptr::null_mut();
             }
         }
         if !Self::consume_semicolon(this) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
-        Self::finish::<ReturnStatement>(this, statement) as *mut Statement
+        Self::finish(this, statement) as *mut Statement
     }
 
     pub unsafe fn parse_with_statement(this: *mut Self) -> *mut Statement {
         let statement = Self::make::<WithStatement>(this, Self::start_pos(this));
         Self::advance(this);
         if !Self::expect(this, Tok::LeftParen) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         (*statement).object = Self::parse_expression(this, false);
         if (*statement).object.is_null() {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if !Self::expect(this, Tok::RightParen) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         (*statement).body = Self::parse_statement(this, true);
         if (*statement).body.is_null() {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
-        Self::finish::<WithStatement>(this, statement) as *mut Statement
+        Self::finish(this, statement) as *mut Statement
     }
 
     pub unsafe fn parse_switch_statement(this: *mut Self) -> *mut Statement {
         let statement = Self::make_2::<SwitchStatement>(this, Self::start_pos(this));
         Self::advance(this);
         if !Self::expect(this, Tok::LeftParen) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         (*statement).discriminant = Self::parse_expression(this, false);
         if (*statement).discriminant.is_null() {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if !Self::expect(this, Tok::RightParen) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if !Self::expect(this, Tok::LeftBrace) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         while !Self::check(this, Tok::RightBrace) {
             if Self::has_error(this) {
-                return std::ptr::null_mut::<Statement>();
+                return ptr::null_mut();
             }
             let switch_case = Self::make_2::<SwitchCase>(this, Self::start_pos(this));
             if Self::eat(this, Tok::Case) {
                 (*switch_case).test = Self::parse_expression(this, false);
                 if (*switch_case).test.is_null() {
-                    return std::ptr::null_mut::<Statement>();
+                    return ptr::null_mut();
                 }
             } else if !Self::expect(this, Tok::Default) {
-                return std::ptr::null_mut::<Statement>();
+                return ptr::null_mut();
             }
             if !Self::expect(this, Tok::Colon) {
-                return std::ptr::null_mut::<Statement>();
+                return ptr::null_mut();
             }
             while !Self::check(this, Tok::Case)
                 && !Self::check(this, Tok::Default)
@@ -1472,24 +1474,18 @@ impl Parser {
             {
                 if Self::has_error(this) || Self::check(this, Tok::EOF) {
                     Self::fail_unexpected(this);
-                    return std::ptr::null_mut::<Statement>();
+                    return ptr::null_mut();
                 }
                 let consequent = Self::parse_statement_list_item(this);
                 if consequent.is_null() {
-                    return std::ptr::null_mut::<Statement>();
+                    return ptr::null_mut();
                 }
-                vector::<*mut Statement, allocator<*mut Statement>>::push_back_copy(
-                    &raw mut (*switch_case).consequent,
-                    consequent,
-                );
+                vector::push_back_copy(&raw mut (*switch_case).consequent, consequent);
             }
-            vector::<*mut SwitchCase, allocator<*mut SwitchCase>>::push_back_move(
-                &raw mut (*statement).cases,
-                Self::finish::<SwitchCase>(this, switch_case),
-            );
+            vector::push_back(&raw mut (*statement).cases, Self::finish(this, switch_case));
         }
         Self::advance(this);
-        Self::finish::<SwitchStatement>(this, statement) as *mut Statement
+        Self::finish(this, statement) as *mut Statement
     }
 
     pub unsafe fn parse_throw_statement(this: *mut Self) -> *mut Statement {
@@ -1498,19 +1494,19 @@ impl Parser {
         if (*Self::cur(this)).newline_before {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(c"Illegal newline after throw".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"Illegal newline after throw".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 Self::start_pos(this),
             );
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         (*statement).argument = Self::parse_expression(this, false);
         if (*statement).argument.is_null() {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if !Self::consume_semicolon(this) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
-        Self::finish::<ThrowStatement>(this, statement) as *mut Statement
+        Self::finish(this, statement) as *mut Statement
     }
 
     pub unsafe fn parse_try_statement(this: *mut Self) -> *mut Statement {
@@ -1518,7 +1514,7 @@ impl Parser {
         Self::advance(this);
         (*statement).block = Self::parse_block(this);
         if (*statement).block.is_null() {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if Self::check(this, Tok::Catch) {
             let handler = Self::make::<CatchClause>(this, Self::start_pos(this));
@@ -1526,34 +1522,37 @@ impl Parser {
             if Self::eat(this, Tok::LeftParen) {
                 (*handler).param = Self::parse_binding_pattern(this);
                 if (*handler).param.is_null() {
-                    return std::ptr::null_mut::<Statement>();
+                    return ptr::null_mut();
                 }
                 if !Self::expect(this, Tok::RightParen) {
-                    return std::ptr::null_mut::<Statement>();
+                    return ptr::null_mut();
                 }
             }
             (*handler).body = Self::parse_block(this);
             if (*handler).body.is_null() {
-                return std::ptr::null_mut::<Statement>();
+                return ptr::null_mut();
             }
-            (*statement).handler = Self::finish::<CatchClause>(this, handler);
+            (*statement).handler = Self::finish(this, handler);
         }
         if Self::eat(this, Tok::Finally) {
             (*statement).finalizer = Self::parse_block(this);
             if (*statement).finalizer.is_null() {
-                return std::ptr::null_mut::<Statement>();
+                return ptr::null_mut();
             }
         }
         if (*statement).handler.is_null() && (*statement).finalizer.is_null() {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(c"Missing catch or finally after try".as_ptr(), rt::zeroed!(allocator<i8>)))
-                    .0,
+                &rt::scoped(string::with_value(
+                    c"Missing catch or finally after try".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
                 Self::start_pos(this),
             );
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
-        Self::finish::<TryStatement>(this, statement) as *mut Statement
+        Self::finish(this, statement) as *mut Statement
     }
 
     pub unsafe fn parse_expression_or_labeled_statement(this: *mut Self) -> *mut Statement {
@@ -1564,25 +1563,25 @@ impl Parser {
                 let statement = Self::make::<LabeledStatement>(this, start);
                 (*statement).label = Self::parse_binding_identifier(this);
                 if (*statement).label.is_null() {
-                    return std::ptr::null_mut::<Statement>();
+                    return ptr::null_mut();
                 }
                 Self::advance(this); // ':'
                 (*statement).body = Self::parse_statement(this, true);
                 if (*statement).body.is_null() {
-                    return std::ptr::null_mut::<Statement>();
+                    return ptr::null_mut();
                 }
-                return Self::finish::<LabeledStatement>(this, statement) as *mut Statement;
+                return Self::finish(this, statement) as *mut Statement;
             }
         }
         let statement = Self::make::<ExpressionStatement>(this, start);
         (*statement).expression = Self::parse_expression(this, false);
         if (*statement).expression.is_null() {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if !Self::consume_semicolon(this) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
-        Self::finish::<ExpressionStatement>(this, statement) as *mut Statement
+        Self::finish(this, statement) as *mut Statement
     }
 
     pub unsafe fn parse_function_declaration(this: *mut Self, start: i32, is_async: bool) -> *mut Statement {
@@ -1592,42 +1591,45 @@ impl Parser {
         (*fn_).base_function_data.is_generator = Self::eat(this, Tok::Mul);
         (*fn_).base_function_data.name = Self::parse_binding_identifier(this);
         if (*fn_).base_function_data.name.is_null() {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if !Self::parse_function_rest(
             this,
-            if fn_.is_null() { std::ptr::null_mut::<FunctionData>() } else { rt::base_after::<Statement, _, _>(fn_) },
+            if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Statement, _, _>(fn_) },
             start,
             false,
             false,
             false,
             false,
         ) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
-        Self::finish::<FunctionDeclaration>(this, fn_) as *mut Statement
+        Self::finish(this, fn_) as *mut Statement
     }
 
     pub unsafe fn parse_class_declaration(this: *mut Self) -> *mut Statement {
         let cls = Self::make::<ClassDeclaration>(this, Self::start_pos(this));
         if !Self::parse_class(
             this,
-            if cls.is_null() { std::ptr::null_mut::<ClassData>() } else { &raw mut (*cls).base_class_data },
+            if cls.is_null() { ptr::null_mut() } else { &raw mut (*cls).base_class_data },
             (*cls).base_statement.base.start,
             false,
         ) {
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
         if (*cls).base_class_data.name.is_null() {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(c"Class declarations require a name".as_ptr(), rt::zeroed!(allocator<i8>)))
-                    .0,
+                &rt::scoped(string::with_value(
+                    c"Class declarations require a name".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
                 (*cls).base_statement.base.start,
             );
-            return std::ptr::null_mut::<Statement>();
+            return ptr::null_mut();
         }
-        Self::finish::<ClassDeclaration>(this, cls) as *mut Statement
+        Self::finish(this, cls) as *mut Statement
     }
 
     // ---------------------------------------------------------------------------
@@ -1643,10 +1645,7 @@ impl Parser {
         p5: bool,
         p6: bool,
     ) -> bool {
-        vector::<ParserFunctionState, allocator<ParserFunctionState>>::push_back_copy(
-            &raw mut (*this).function_stack,
-            (*this).function_state,
-        );
+        vector::push_back_copy(&raw mut (*this).function_stack, (*this).function_state);
         let mut state = ParserFunctionState::new();
         state.is_async = (*fn_).is_async;
         state.is_generator = (*fn_).is_generator;
@@ -1656,9 +1655,8 @@ impl Parser {
         (*this).function_state = state;
         let ok = Self::parse_formal_parameters(this, fn_) && Self::parse_function_body(this, fn_);
         (*fn_).strict = (*this).function_state.strict;
-        (*this).function_state =
-            *vector::<ParserFunctionState, allocator<ParserFunctionState>>::back_mut(&raw mut (*this).function_stack);
-        vector::<ParserFunctionState, allocator<ParserFunctionState>>::pop_back(&raw mut (*this).function_stack);
+        (*this).function_state = *vector::back_mut(&raw mut (*this).function_stack);
+        vector::pop_back(&raw mut (*this).function_stack);
         ok
     }
 
@@ -1677,10 +1675,7 @@ impl Parser {
                 if (*rest).argument.is_null() {
                     return false;
                 }
-                vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
-                    &raw mut (*fn_).params,
-                    Self::finish::<RestElement>(this, rest) as *mut Expression,
-                );
+                vector::push_back(&raw mut (*fn_).params, Self::finish(this, rest) as *mut Expression);
                 if !Self::check(this, Tok::RightParen) {
                     return Self::fail_unexpected(this);
                 }
@@ -1690,7 +1685,7 @@ impl Parser {
             if param.is_null() {
                 return false;
             }
-            vector::<*mut Expression, allocator<*mut Expression>>::push_back_copy(&raw mut (*fn_).params, param);
+            vector::push_back_copy(&raw mut (*fn_).params, param);
             if !Self::check(this, Tok::RightParen) && !Self::expect(this, Tok::Comma) {
                 return false;
             }
@@ -1715,10 +1710,10 @@ impl Parser {
             if statement.is_null() {
                 return false;
             }
-            vector::<*mut Statement, allocator<*mut Statement>>::push_back_copy(&raw mut (*body).body, statement);
+            vector::push_back_copy(&raw mut (*body).body, statement);
         }
         Self::advance(this);
-        (*fn_).body = Self::finish::<BlockStatement>(this, body);
+        (*fn_).body = Self::finish(this, body);
         true
     }
 
@@ -1726,11 +1721,7 @@ impl Parser {
         if Self::check(this, Tok::LeftBrace) {
             return Self::parse_function_body(
                 this,
-                if arrow.is_null() {
-                    std::ptr::null_mut::<FunctionData>()
-                } else {
-                    rt::base_after::<Expression, _, _>(arrow)
-                },
+                if arrow.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(arrow) },
             );
         }
         (*arrow).base_function_data.expression_body = Self::parse_assignment(this, false);
@@ -1747,45 +1738,39 @@ impl Parser {
         (*arrow).base_function_data.is_arrow = true;
         (*arrow).base_function_data.is_async = is_async;
         let mut i: usize = 0;
-        while i < vector::<*mut Expression, allocator<*mut Expression>>::size(params) {
-            let mut param = *vector::<*mut Expression, allocator<*mut Expression>>::index_mut(params, i);
+        while i < vector::size(params) {
+            let mut param = *vector::index_mut(params, i);
             let spread = Node::as_mut::<SpreadElement, { SpreadElement::KIND as u8 }>(param as *mut Node);
             if !spread.is_null() {
-                if i + 1 != vector::<*mut Expression, allocator<*mut Expression>>::size(params) {
+                if i + 1 != vector::size(params) {
                     Self::fail(
                         this,
-                        &rt::scoped(string::with_s(
+                        &rt::scoped(string::with_value(
                             c"Rest parameter must be last formal parameter".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         ))
                         .0,
-                        (*spread).base.base.start,
+                        (*(spread as *mut Node)).start,
                     );
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
-                let rest = Self::make::<RestElement>(this, (*spread).base.base.start);
+                let rest = Self::make::<RestElement>(this, (*(spread as *mut Node)).start);
                 (*rest).argument = Self::to_pattern(this, (*spread).argument, true);
                 if (*rest).argument.is_null() {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
-                (*rest).base.base.end = (*spread).base.base.end;
+                (*rest).base.base.end = (*(spread as *mut Node)).end;
                 param = rest as *mut Expression;
             } else {
                 param = Self::to_pattern(this, param, true);
                 if param.is_null() {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
             }
-            vector::<*mut Expression, allocator<*mut Expression>>::push_back_copy(
-                &raw mut (*arrow).base_function_data.params,
-                param,
-            );
+            vector::push_back_copy(&raw mut (*arrow).base_function_data.params, param);
             i += 1;
         }
-        vector::<ParserFunctionState, allocator<ParserFunctionState>>::push_back_copy(
-            &raw mut (*this).function_stack,
-            (*this).function_state,
-        );
+        vector::push_back_copy(&raw mut (*this).function_stack, (*this).function_state);
         let mut state = ParserFunctionState::new();
         state.is_async = is_async;
         state.is_generator = false;
@@ -1795,13 +1780,12 @@ impl Parser {
         (*this).function_state = state;
         let ok = Self::parse_arrow_body(this, arrow);
         (*arrow).base_function_data.strict = (*this).function_state.strict;
-        (*this).function_state =
-            *vector::<ParserFunctionState, allocator<ParserFunctionState>>::back_mut(&raw mut (*this).function_stack);
-        vector::<ParserFunctionState, allocator<ParserFunctionState>>::pop_back(&raw mut (*this).function_stack);
+        (*this).function_state = *vector::back_mut(&raw mut (*this).function_stack);
+        vector::pop_back(&raw mut (*this).function_stack);
         if !ok {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
-        Self::finish::<ArrowFunctionExpression>(this, arrow) as *mut Expression
+        Self::finish(this, arrow) as *mut Expression
     }
 
     pub unsafe fn parse_class(this: *mut Self, cls: *mut ClassData, p2: i32, p3: bool) -> bool {
@@ -1811,7 +1795,8 @@ impl Parser {
         if (*this).depth > MAX_DEPTH {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 Self::start_pos(this),
             );
             return false;
@@ -1846,10 +1831,10 @@ impl Parser {
             if member.is_null() {
                 return false;
             }
-            vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut (*body).members, member);
+            vector::push_back_copy(&raw mut (*body).members, member);
         }
         Self::advance(this);
-        (*cls).body = Self::finish::<ClassBody>(this, body);
+        (*cls).body = Self::finish(this, body);
         (*this).function_state.strict = saved_strict;
         true
     }
@@ -1864,10 +1849,7 @@ impl Parser {
                 Self::advance(this);
                 let block = Self::make_2::<StaticBlock>(this, start);
                 Self::advance(this); // '{'
-                vector::<ParserFunctionState, allocator<ParserFunctionState>>::push_back_copy(
-                    &raw mut (*this).function_stack,
-                    (*this).function_state,
-                );
+                vector::push_back_copy(&raw mut (*this).function_stack, (*this).function_state);
                 let mut state = ParserFunctionState::new();
                 state.in_function = true;
                 state.in_static_block = true;
@@ -1884,22 +1866,15 @@ impl Parser {
                         ok = false;
                         break;
                     }
-                    vector::<*mut Statement, allocator<*mut Statement>>::push_back_copy(
-                        &raw mut (*block).body,
-                        statement,
-                    );
+                    vector::push_back_copy(&raw mut (*block).body, statement);
                 }
-                (*this).function_state = *vector::<ParserFunctionState, allocator<ParserFunctionState>>::back_mut(
-                    &raw mut (*this).function_stack,
-                );
-                vector::<ParserFunctionState, allocator<ParserFunctionState>>::pop_back(
-                    &raw mut (*this).function_stack,
-                );
+                (*this).function_state = *vector::back_mut(&raw mut (*this).function_stack);
+                vector::pop_back(&raw mut (*this).function_stack);
                 if !ok {
-                    return std::ptr::null_mut::<Node>();
+                    return ptr::null_mut();
                 }
                 Self::advance(this); // '}'
-                return Self::finish::<StaticBlock>(this, block) as *mut Node;
+                return Self::finish(this, block) as *mut Node;
             }
             let mut is_modifier =
                 !matches!((*next).type_, Tok::LeftParen | Tok::Assign | Tok::Semicolon | Tok::RightBrace);
@@ -1962,7 +1937,7 @@ impl Parser {
         let key_start = Self::start_pos(this);
         let key = Self::parse_property_key(this, &raw mut computed, true);
         if key.is_null() {
-            return std::ptr::null_mut::<Node>();
+            return ptr::null_mut();
         }
         if !is_auto_accessor && (Self::check(this, Tok::LeftParen) || is_accessor || is_async || is_generator) {
             let method = Self::make::<MethodDefinition>(this, start);
@@ -1990,21 +1965,17 @@ impl Parser {
             (*fn_).base_function_data.is_generator = is_generator;
             if !Self::parse_function_rest(
                 this,
-                if fn_.is_null() {
-                    std::ptr::null_mut::<FunctionData>()
-                } else {
-                    rt::base_after::<Expression, _, _>(fn_)
-                },
+                if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(fn_) },
                 key_start,
                 true,
                 matches!(method_kind, MethodKind::Get),
                 matches!(method_kind, MethodKind::Set),
                 matches!((*method).method_kind, MethodKind::Constructor),
             ) {
-                return std::ptr::null_mut::<Node>();
+                return ptr::null_mut();
             }
-            (*method).value = Self::finish::<FunctionExpression>(this, fn_);
-            return Self::finish::<MethodDefinition>(this, method) as *mut Node;
+            (*method).value = Self::finish(this, fn_);
+            return Self::finish(this, method) as *mut Node;
         }
         // Field definition.
         let field = Self::make::<PropertyDefinition>(this, start);
@@ -2013,28 +1984,23 @@ impl Parser {
         (*field).is_static = is_static;
         (*field).is_auto_accessor = is_auto_accessor;
         if Self::eat(this, Tok::Assign) {
-            vector::<ParserFunctionState, allocator<ParserFunctionState>>::push_back_copy(
-                &raw mut (*this).function_stack,
-                (*this).function_state,
-            );
+            vector::push_back_copy(&raw mut (*this).function_stack, (*this).function_state);
             let mut state = ParserFunctionState::new();
             state.in_function = true;
             state.in_class_field_init = true;
             state.strict = true;
             (*this).function_state = state;
             (*field).value = Self::parse_assignment(this, false);
-            (*this).function_state = *vector::<ParserFunctionState, allocator<ParserFunctionState>>::back_mut(
-                &raw mut (*this).function_stack,
-            );
-            vector::<ParserFunctionState, allocator<ParserFunctionState>>::pop_back(&raw mut (*this).function_stack);
+            (*this).function_state = *vector::back_mut(&raw mut (*this).function_stack);
+            vector::pop_back(&raw mut (*this).function_stack);
             if (*field).value.is_null() {
-                return std::ptr::null_mut::<Node>();
+                return ptr::null_mut();
             }
         }
         if !Self::consume_semicolon(this) {
-            return std::ptr::null_mut::<Node>();
+            return ptr::null_mut();
         }
-        Self::finish::<PropertyDefinition>(this, field) as *mut Node
+        Self::finish(this, field) as *mut Node
     }
 
     pub unsafe fn parse_property_key(this: *mut Self, computed: *mut bool, allow_private: bool) -> *mut Expression {
@@ -2046,49 +2012,49 @@ impl Parser {
                 string::assign_str_str_2(&raw mut (*literal).value, &raw const (*Self::cur(this)).value);
                 (*literal).raw = Self::slice(this, (*Self::cur(this)).start, (*Self::cur(this)).end);
                 Self::advance(this);
-                Self::finish::<StringLiteral>(this, literal) as *mut Expression
+                Self::finish(this, literal) as *mut Expression
             }
             Tok::Number => {
                 let literal = Self::make::<NumericLiteral>(this, start);
                 (*literal).value = (*Self::cur(this)).number_value;
                 (*literal).raw = Self::slice(this, (*Self::cur(this)).start, (*Self::cur(this)).end);
                 Self::advance(this);
-                Self::finish::<NumericLiteral>(this, literal) as *mut Expression
+                Self::finish(this, literal) as *mut Expression
             }
             Tok::BigInt => {
                 let literal = Self::make::<BigIntLiteral>(this, start);
                 (*literal).raw = Self::slice(this, (*Self::cur(this)).start, (*Self::cur(this)).end);
                 Self::advance(this);
-                Self::finish::<BigIntLiteral>(this, literal) as *mut Expression
+                Self::finish(this, literal) as *mut Expression
             }
             Tok::LeftBracket => {
                 Self::advance(this);
                 *computed = true;
                 let key = Self::parse_assignment(this, false);
                 if key.is_null() {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 if !Self::expect(this, Tok::RightBracket) {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 key
             }
             Tok::PrivateName => {
                 if !allow_private {
                     Self::fail_unexpected(this);
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 let id = Self::make::<PrivateIdentifier>(this, start);
                 (*id).name = Self::intern(this, &raw const (*Self::cur(this)).value);
                 Self::advance(this);
-                Self::finish::<PrivateIdentifier>(this, id) as *mut Expression
+                Self::finish(this, id) as *mut Expression
             }
             _ => {
                 if Self::check(this, Tok::Name) || is_keyword(Self::peek_type(this)) {
                     return Self::parse_identifier_name(this) as *mut Expression;
                 }
                 Self::fail_unexpected(this);
-                std::ptr::null_mut::<Expression>()
+                ptr::null_mut()
             }
         }
     }
@@ -2101,27 +2067,21 @@ impl Parser {
         let start = Self::start_pos(this);
         let expression = Self::parse_assignment(this, no_in);
         if expression.is_null() {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         if !Self::check(this, Tok::Comma) {
             return expression;
         }
         let sequence = Self::make_2::<SequenceExpression>(this, start);
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_copy(
-            &raw mut (*sequence).expressions,
-            expression,
-        );
+        vector::push_back_copy(&raw mut (*sequence).expressions, expression);
         while Self::eat(this, Tok::Comma) {
             let next = Self::parse_assignment(this, no_in);
             if next.is_null() {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
-            vector::<*mut Expression, allocator<*mut Expression>>::push_back_copy(
-                &raw mut (*sequence).expressions,
-                next,
-            );
+            vector::push_back_copy(&raw mut (*sequence).expressions, next);
         }
-        Self::finish::<SequenceExpression>(this, sequence) as *mut Expression
+        Self::finish(this, sequence) as *mut Expression
     }
 
     pub unsafe fn parse_assignment(this: *mut Self, no_in: bool) -> *mut Expression {
@@ -2129,13 +2089,14 @@ impl Parser {
         if (*this).depth > MAX_DEPTH {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 Self::start_pos(this),
             );
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         if Self::has_error(this) {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         if Self::check_name(this, string_view::of(c"yield"))
             && ((*this).function_state.is_generator || (*this).function_state.strict)
@@ -2145,7 +2106,7 @@ impl Parser {
             }
             // `yield` in strict non-generator code is a reserved word.
             Self::fail_unexpected(this);
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         let start = Self::start_pos(this);
         // Single-identifier arrow function: x => ...
@@ -2157,15 +2118,12 @@ impl Parser {
             if matches!((*next).type_, Tok::Arrow) && !(*next).newline_before {
                 let param = Self::parse_binding_identifier(this);
                 if param.is_null() {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 Self::advance(this); // =>
                 return Self::parse_arrow_from_params(
                     this,
-                    &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                        initializer_list::of(&[param as *mut Expression]),
-                    ))
-                    .0,
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[param as *mut Expression]))).0,
                     start,
                     false,
                 );
@@ -2179,15 +2137,12 @@ impl Parser {
             if matches!((*next).type_, Tok::Arrow) && !(*next).newline_before {
                 let param = Self::parse_binding_identifier(this);
                 if param.is_null() {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 Self::advance(this); // =>
                 return Self::parse_arrow_from_params(
                     this,
-                    &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                        initializer_list::of(&[param as *mut Expression]),
-                    ))
-                    .0,
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[param as *mut Expression]))).0,
                     start,
                     false,
                 );
@@ -2196,27 +2151,20 @@ impl Parser {
                 rt::object!(Token, next2 = Self::peek_next2(this));
                 if matches!((*next2).type_, Tok::Arrow) && !(*next2).newline_before {
                     Self::advance(this); // async
-                    vector::<ParserFunctionState, allocator<ParserFunctionState>>::push_back_copy(
-                        &raw mut (*this).function_stack,
-                        (*this).function_state,
-                    );
+                    vector::push_back_copy(&raw mut (*this).function_stack, (*this).function_state);
                     (*this).function_state.is_async = true;
                     let param = Self::parse_binding_identifier(this);
-                    (*this).function_state = *vector::<ParserFunctionState, allocator<ParserFunctionState>>::back_mut(
-                        &raw mut (*this).function_stack,
-                    );
-                    vector::<ParserFunctionState, allocator<ParserFunctionState>>::pop_back(
-                        &raw mut (*this).function_stack,
-                    );
+                    (*this).function_state = *vector::back_mut(&raw mut (*this).function_stack);
+                    vector::pop_back(&raw mut (*this).function_stack);
                     if param.is_null() {
-                        return std::ptr::null_mut::<Expression>();
+                        return ptr::null_mut();
                     }
                     Self::advance(this); // =>
                     return Self::parse_arrow_from_params(
                         this,
-                        &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                            initializer_list::of(&[param as *mut Expression]),
-                        ))
+                        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                            param as *mut Expression
+                        ])))
                         .0,
                         start,
                         true,
@@ -2226,7 +2174,7 @@ impl Parser {
         }
         let mut left = Self::parse_conditional(this, no_in);
         if left.is_null() {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         let mut op = AssignOp::Assign;
         if !assign_op_of_token(Self::peek_type(this), &raw mut op) {
@@ -2234,7 +2182,7 @@ impl Parser {
         }
         if Self::is_bare_arrow(this, left) {
             Self::fail_unexpected(this);
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         if matches!(op, AssignOp::Assign)
             && ((*left).base.is::<{ ObjectExpression::KIND as u8 }>()
@@ -2242,19 +2190,19 @@ impl Parser {
         {
             left = Self::to_pattern(this, left, false);
             if left.is_null() {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
         } else if !Self::is_valid_simple_assignment_target(this, left) {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(
+                &rt::scoped(string::with_value(
                     c"Invalid left-hand side in assignment".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
                 .0,
                 (*left).base.start,
             );
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         Self::advance(this); // operator
         let assignment = Self::make::<AssignmentExpression>(this, (*left).base.start);
@@ -2262,39 +2210,39 @@ impl Parser {
         (*assignment).left = left;
         (*assignment).right = Self::parse_assignment(this, no_in);
         if (*assignment).right.is_null() {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
-        Self::finish::<AssignmentExpression>(this, assignment) as *mut Expression
+        Self::finish(this, assignment) as *mut Expression
     }
 
     pub unsafe fn parse_yield(this: *mut Self, no_in: bool) -> *mut Expression {
         let yield_ = Self::make::<YieldExpression>(this, Self::start_pos(this));
         Self::advance(this); // yield
         if (*Self::cur(this)).newline_before {
-            return Self::finish::<YieldExpression>(this, yield_) as *mut Expression;
+            return Self::finish(this, yield_) as *mut Expression;
         }
         if Self::eat(this, Tok::Mul) {
             (*yield_).delegate = true;
             (*yield_).argument = Self::parse_assignment(this, no_in);
             if (*yield_).argument.is_null() {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
-            return Self::finish::<YieldExpression>(this, yield_) as *mut Expression;
+            return Self::finish(this, yield_) as *mut Expression;
         }
         if Self::token_starts_expression(this) {
             (*yield_).argument = Self::parse_assignment(this, no_in);
             if (*yield_).argument.is_null() {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
         }
-        Self::finish::<YieldExpression>(this, yield_) as *mut Expression
+        Self::finish(this, yield_) as *mut Expression
     }
 
     pub unsafe fn parse_conditional(this: *mut Self, no_in: bool) -> *mut Expression {
         let start = Self::start_pos(this);
         let test = Self::parse_binary(this, 0, no_in);
         if test.is_null() {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         if !Self::check(this, Tok::Question) {
             return test;
@@ -2307,16 +2255,16 @@ impl Parser {
         (*conditional).test = test;
         (*conditional).consequent = Self::parse_assignment(this, false);
         if (*conditional).consequent.is_null() {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         if !Self::expect(this, Tok::Colon) {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         (*conditional).alternate = Self::parse_assignment(this, no_in);
         if (*conditional).alternate.is_null() {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
-        Self::finish::<ConditionalExpression>(this, conditional) as *mut Expression
+        Self::finish(this, conditional) as *mut Expression
     }
 
     pub unsafe fn parse_binary(this: *mut Self, min_precedence: i32, no_in: bool) -> *mut Expression {
@@ -2326,10 +2274,11 @@ impl Parser {
         if (*this).depth > MAX_DEPTH {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 Self::start_pos(this),
             );
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         let start = Self::start_pos(this);
         let mut left: *mut Expression;
@@ -2338,16 +2287,16 @@ impl Parser {
             rt::object!(Token, next = Self::peek_next(this));
             if !matches!((*next).type_, Tok::In) || no_in {
                 Self::fail_unexpected(this);
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             let id = Self::make::<PrivateIdentifier>(this, start);
             (*id).name = Self::intern(this, &raw const (*Self::cur(this)).value);
             Self::advance(this);
-            left = Self::finish::<PrivateIdentifier>(this, id) as *mut Expression;
+            left = Self::finish(this, id) as *mut Expression;
         } else {
             left = Self::parse_unary(this);
             if left.is_null() {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             if Self::is_bare_arrow(this, left) {
                 return left;
@@ -2372,11 +2321,14 @@ impl Parser {
             if (*this).depth.wrapping_add(chain_depth) > MAX_DEPTH {
                 Self::fail(
                     this,
-                    &rt::scoped(string::with_s(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
-                        .0,
+                    &rt::scoped(string::with_value(
+                        c"Maximum nesting depth exceeded".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
                     Self::start_pos(this),
                 );
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             Self::advance(this);
             // `**` is right-associative.
@@ -2384,20 +2336,20 @@ impl Parser {
                 if matches!(bin_op, BinaryOp::Exp) && !is_logical { precedence - 1 } else { precedence };
             let right = Self::parse_binary(this, right_min, no_in);
             if right.is_null() {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             if is_logical {
                 let logical = Self::make::<LogicalExpression>(this, start);
                 (*logical).op = log_op;
                 (*logical).left = left;
                 (*logical).right = right;
-                left = Self::finish::<LogicalExpression>(this, logical) as *mut Expression;
+                left = Self::finish(this, logical) as *mut Expression;
             } else {
                 let binary = Self::make::<BinaryExpression>(this, start);
                 (*binary).op = bin_op;
                 (*binary).left = left;
                 (*binary).right = right;
-                left = Self::finish::<BinaryExpression>(this, binary) as *mut Expression;
+                left = Self::finish(this, binary) as *mut Expression;
             }
         }
         left
@@ -2408,10 +2360,11 @@ impl Parser {
         if (*this).depth > MAX_DEPTH {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 Self::start_pos(this),
             );
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         let start = Self::start_pos(this);
         let mut op = UnaryOp::Minus;
@@ -2449,9 +2402,9 @@ impl Parser {
             (*unary).op = op;
             (*unary).argument = Self::parse_unary(this);
             if (*unary).argument.is_null() {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
-            return Self::finish::<UnaryExpression>(this, unary) as *mut Expression;
+            return Self::finish(this, unary) as *mut Expression;
         }
         if Self::check(this, Tok::Inc) || Self::check(this, Tok::Dec) {
             let update = Self::make::<UpdateExpression>(this, start);
@@ -2460,30 +2413,30 @@ impl Parser {
             Self::advance(this);
             (*update).argument = Self::parse_unary(this);
             if (*update).argument.is_null() {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             if !Self::is_valid_simple_assignment_target(this, (*update).argument) {
                 Self::fail(
                     this,
-                    &rt::scoped(string::with_s(
+                    &rt::scoped(string::with_value(
                         c"Invalid left-hand side expression in prefix operation".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
                     .0,
                     (*(*update).argument).base.start,
                 );
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
-            return Self::finish::<UpdateExpression>(this, update) as *mut Expression;
+            return Self::finish(this, update) as *mut Expression;
         }
         if Self::check_name(this, string_view::of(c"await")) && (*this).function_state.is_async {
             let await_expression = Self::make::<AwaitExpression>(this, start);
             Self::advance(this);
             (*await_expression).argument = Self::parse_unary(this);
             if (*await_expression).argument.is_null() {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
-            return Self::finish::<AwaitExpression>(this, await_expression) as *mut Expression;
+            return Self::finish(this, await_expression) as *mut Expression;
         }
         Self::parse_postfix(this)
     }
@@ -2492,27 +2445,27 @@ impl Parser {
         let start = Self::start_pos(this);
         let expression = Self::parse_left_hand_side(this);
         if expression.is_null() {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         if (Self::check(this, Tok::Inc) || Self::check(this, Tok::Dec)) && !(*Self::cur(this)).newline_before {
             if !Self::is_valid_simple_assignment_target(this, expression) {
                 Self::fail(
                     this,
-                    &rt::scoped(string::with_s(
+                    &rt::scoped(string::with_value(
                         c"Invalid left-hand side expression in postfix operation".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
                     .0,
                     (*expression).base.start,
                 );
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             let update = Self::make::<UpdateExpression>(this, start);
             (*update).op = if Self::check(this, Tok::Inc) { UpdateOp::Increment } else { UpdateOp::Decrement };
             (*update).prefix = false;
             (*update).argument = expression;
             Self::advance(this);
-            return Self::finish::<UpdateExpression>(this, update) as *mut Expression;
+            return Self::finish(this, update) as *mut Expression;
         }
         expression
     }
@@ -2521,7 +2474,7 @@ impl Parser {
         let start = Self::start_pos(this);
         let base = Self::parse_primary(this);
         if base.is_null() {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         if Self::is_bare_arrow(this, base) {
             return base;
@@ -2546,7 +2499,7 @@ impl Parser {
         let mut chain_depth: i32 = 0;
         loop {
             if Self::has_error(this) {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             if Self::check(this, Tok::Period) {
                 Self::advance(this);
@@ -2556,29 +2509,29 @@ impl Parser {
                     let id = Self::make::<PrivateIdentifier>(this, Self::start_pos(this));
                     (*id).name = Self::intern(this, &raw const (*Self::cur(this)).value);
                     Self::advance(this);
-                    (*member).property = Self::finish::<PrivateIdentifier>(this, id) as *mut Expression;
+                    (*member).property = Self::finish(this, id) as *mut Expression;
                 } else {
                     (*member).property = Self::parse_identifier_name(this) as *mut Expression;
                     if (*member).property.is_null() {
-                        return std::ptr::null_mut::<Expression>();
+                        return ptr::null_mut();
                     }
                 }
-                base = Self::finish::<MemberExpression>(this, member) as *mut Expression;
+                base = Self::finish(this, member) as *mut Expression;
             } else if Self::check(this, Tok::QuestionPeriod) {
                 Self::advance(this);
                 optional_chained = true;
                 if Self::check(this, Tok::LeftParen) {
                     if no_calls {
                         Self::fail_unexpected(this);
-                        return std::ptr::null_mut::<Expression>();
+                        return ptr::null_mut();
                     }
                     let call = Self::make_2::<CallExpression>(this, start);
                     (*call).callee = base;
                     (*call).optional = true;
                     if !Self::parse_arguments(this, &raw mut (*call).arguments) {
-                        return std::ptr::null_mut::<Expression>();
+                        return ptr::null_mut();
                     }
-                    base = Self::finish::<CallExpression>(this, call) as *mut Expression;
+                    base = Self::finish(this, call) as *mut Expression;
                 } else if Self::check(this, Tok::LeftBracket) {
                     Self::advance(this);
                     let member = Self::make::<MemberExpression>(this, start);
@@ -2587,12 +2540,12 @@ impl Parser {
                     (*member).optional = true;
                     (*member).property = Self::parse_expression(this, false);
                     if (*member).property.is_null() {
-                        return std::ptr::null_mut::<Expression>();
+                        return ptr::null_mut();
                     }
                     if !Self::expect(this, Tok::RightBracket) {
-                        return std::ptr::null_mut::<Expression>();
+                        return ptr::null_mut();
                     }
-                    base = Self::finish::<MemberExpression>(this, member) as *mut Expression;
+                    base = Self::finish(this, member) as *mut Expression;
                 } else if Self::check(this, Tok::PrivateName) {
                     let member = Self::make::<MemberExpression>(this, start);
                     (*member).object = base;
@@ -2600,17 +2553,17 @@ impl Parser {
                     let id = Self::make::<PrivateIdentifier>(this, Self::start_pos(this));
                     (*id).name = Self::intern(this, &raw const (*Self::cur(this)).value);
                     Self::advance(this);
-                    (*member).property = Self::finish::<PrivateIdentifier>(this, id) as *mut Expression;
-                    base = Self::finish::<MemberExpression>(this, member) as *mut Expression;
+                    (*member).property = Self::finish(this, id) as *mut Expression;
+                    base = Self::finish(this, member) as *mut Expression;
                 } else {
                     let member = Self::make::<MemberExpression>(this, start);
                     (*member).object = base;
                     (*member).optional = true;
                     (*member).property = Self::parse_identifier_name(this) as *mut Expression;
                     if (*member).property.is_null() {
-                        return std::ptr::null_mut::<Expression>();
+                        return ptr::null_mut();
                     }
-                    base = Self::finish::<MemberExpression>(this, member) as *mut Expression;
+                    base = Self::finish(this, member) as *mut Expression;
                 }
             } else if Self::check(this, Tok::LeftBracket) {
                 Self::advance(this);
@@ -2619,60 +2572,54 @@ impl Parser {
                 (*member).computed = true;
                 (*member).property = Self::parse_expression(this, false);
                 if (*member).property.is_null() {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 if !Self::expect(this, Tok::RightBracket) {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
-                base = Self::finish::<MemberExpression>(this, member) as *mut Expression;
+                base = Self::finish(this, member) as *mut Expression;
             } else if !no_calls && Self::check(this, Tok::LeftParen) {
                 rt::scoped!(
                     vector<*mut Expression, allocator<*mut Expression>>,
                     arguments = vector::<*mut Expression, allocator<*mut Expression>>::new()
                 );
                 if !Self::parse_arguments(this, &raw mut arguments) {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 if maybe_async_arrow && Self::check(this, Tok::Arrow) && !(*Self::cur(this)).newline_before {
                     Self::advance(this); // =>
                     return Self::parse_arrow_from_params(
                         this,
-                        &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_move(
-                            &raw mut arguments,
-                        ))
-                        .0,
+                        &mut rt::scoped(vector::new_move(&raw mut arguments)).0,
                         start,
                         true,
                     );
                 }
                 let call = Self::make_2::<CallExpression>(this, start);
                 (*call).callee = base;
-                vector::<*mut Expression, allocator<*mut Expression>>::assign_move(
-                    &raw mut (*call).arguments,
-                    &raw mut arguments,
-                );
-                base = Self::finish::<CallExpression>(this, call) as *mut Expression;
+                vector::assign_move(&raw mut (*call).arguments, &raw mut arguments);
+                base = Self::finish(this, call) as *mut Expression;
             } else if Self::check(this, Tok::TemplateHead) || Self::check(this, Tok::NoSubstitutionTemplate) {
                 if optional_chained {
                     Self::fail(
                         this,
-                        &rt::scoped(string::with_s(
+                        &rt::scoped(string::with_value(
                             c"Invalid tagged template on optional chain".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         ))
                         .0,
                         Self::start_pos(this),
                     );
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 let tagged = Self::make::<TaggedTemplateExpression>(this, start);
                 (*tagged).tag = base;
                 let quasi = Self::parse_template_literal(this, true);
                 if quasi.is_null() {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 (*tagged).quasi = Node::cast_mut::<TemplateLiteral>(quasi as *mut Node);
-                base = Self::finish::<TaggedTemplateExpression>(this, tagged) as *mut Expression;
+                base = Self::finish(this, tagged) as *mut Expression;
             } else {
                 break;
             }
@@ -2680,18 +2627,21 @@ impl Parser {
             if (*this).depth.wrapping_add(chain_depth) > MAX_DEPTH {
                 Self::fail(
                     this,
-                    &rt::scoped(string::with_s(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
-                        .0,
+                    &rt::scoped(string::with_value(
+                        c"Maximum nesting depth exceeded".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
                     Self::start_pos(this),
                 );
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             maybe_async_arrow = false;
         }
         if optional_chained {
             let chain = Self::make::<ChainExpression>(this, start);
             (*chain).expression = base;
-            return Self::finish::<ChainExpression>(this, chain) as *mut Expression;
+            return Self::finish(this, chain) as *mut Expression;
         }
         base
     }
@@ -2711,7 +2661,7 @@ impl Parser {
             if argument.is_null() {
                 return false;
             }
-            vector::<*mut Expression, allocator<*mut Expression>>::push_back_copy(arguments, argument);
+            vector::push_back_copy(arguments, argument);
             if !Self::check(this, Tok::RightParen) && !Self::expect(this, Tok::Comma) {
                 return false;
             }
@@ -2725,9 +2675,9 @@ impl Parser {
             Self::advance(this);
             (*spread).argument = Self::parse_assignment(this, false);
             if (*spread).argument.is_null() {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
-            return Self::finish::<SpreadElement>(this, spread) as *mut Expression;
+            return Self::finish(this, spread) as *mut Expression;
         }
         Self::parse_assignment(this, false)
     }
@@ -2737,22 +2687,23 @@ impl Parser {
         if (*this).depth > MAX_DEPTH {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 Self::start_pos(this),
             );
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         let start = Self::start_pos(this);
         Self::advance(this); // new
         if Self::eat(this, Tok::Period) {
             if !Self::check_name(this, string_view::of(c"target")) {
                 Self::fail_unexpected(this);
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             Self::advance(this);
             let meta = Self::make::<MetaProperty>(this, start);
             (*meta).meta_kind = MetaPropertyKind::NewTarget;
-            return Self::finish::<MetaProperty>(this, meta) as *mut Expression;
+            return Self::finish(this, meta) as *mut Expression;
         }
         let new_expression = Self::make_2::<NewExpression>(this, start);
         let callee_start = Self::start_pos(this);
@@ -2761,37 +2712,37 @@ impl Parser {
         } else if Self::check(this, Tok::Import) {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(c"Cannot use new with import".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"Cannot use new with import".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 Self::start_pos(this),
             );
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         } else {
             Self::parse_primary(this)
         };
         if callee.is_null() {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         callee = Self::parse_subscripts(this, callee, callee_start, true);
         if callee.is_null() {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         if (*callee).base.is::<{ ChainExpression::KIND as u8 }>() {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(
+                &rt::scoped(string::with_value(
                     c"Invalid optional chain from new expression".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
                 .0,
                 (*callee).base.start,
             );
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         (*new_expression).callee = callee;
         if Self::check(this, Tok::LeftParen) && !Self::parse_arguments(this, &raw mut (*new_expression).arguments) {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
-        Self::finish::<NewExpression>(this, new_expression) as *mut Expression
+        Self::finish(this, new_expression) as *mut Expression
     }
 
     pub unsafe fn parse_super(this: *mut Self) -> *mut Expression {
@@ -2801,12 +2752,16 @@ impl Parser {
         {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(c"'super' keyword unexpected here".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(
+                    c"'super' keyword unexpected here".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
                 (*super_).base.base.start,
             );
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
-        Self::finish::<Super>(this, super_) as *mut Expression
+        Self::finish(this, super_) as *mut Expression
     }
 
     pub unsafe fn parse_import_expression_or_meta(this: *mut Self) -> *mut Expression {
@@ -2819,33 +2774,33 @@ impl Parser {
                 is_defer = true;
             } else {
                 if !Self::expect_name(this, string_view::of(c"meta")) {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 let meta = Self::make::<MetaProperty>(this, start);
                 (*meta).meta_kind = MetaPropertyKind::ImportMeta;
-                return Self::finish::<MetaProperty>(this, meta) as *mut Expression;
+                return Self::finish(this, meta) as *mut Expression;
             }
         }
         let import = Self::make::<ImportExpression>(this, start);
         (*import).is_defer = is_defer;
         if !Self::expect(this, Tok::LeftParen) {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         (*import).source = Self::parse_assignment(this, false);
         if (*import).source.is_null() {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         if Self::eat(this, Tok::Comma) && !Self::check(this, Tok::RightParen) {
             (*import).options = Self::parse_assignment(this, false);
             if (*import).options.is_null() {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             Self::eat(this, Tok::Comma);
         }
         if !Self::expect(this, Tok::RightParen) {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
-        Self::finish::<ImportExpression>(this, import) as *mut Expression
+        Self::finish(this, import) as *mut Expression
     }
 
     pub unsafe fn parse_native_call(this: *mut Self) -> *mut Expression {
@@ -2853,14 +2808,14 @@ impl Parser {
         Self::advance(this); // %
         if !Self::check(this, Tok::Name) && !is_keyword(Self::peek_type(this)) {
             Self::fail_unexpected(this);
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         (*call).name = Self::intern(this, &raw const (*Self::cur(this)).value);
         Self::advance(this);
         if !Self::parse_arguments(this, &raw mut (*call).arguments) {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
-        Self::finish::<NativeCallExpression>(this, call) as *mut Expression
+        Self::finish(this, call) as *mut Expression
     }
 
     pub unsafe fn parse_primary(this: *mut Self) -> *mut Expression {
@@ -2868,37 +2823,37 @@ impl Parser {
         match Self::peek_type(this) {
             Tok::This => {
                 Self::advance(this);
-                Self::finish::<ThisExpression>(this, Self::make::<ThisExpression>(this, start)) as *mut Expression
+                Self::finish(this, Self::make::<ThisExpression>(this, start)) as *mut Expression
             }
             Tok::Null => {
                 Self::advance(this);
-                Self::finish::<NullLiteral>(this, Self::make::<NullLiteral>(this, start)) as *mut Expression
+                Self::finish(this, Self::make::<NullLiteral>(this, start)) as *mut Expression
             }
             Tok::True | Tok::False => {
                 let literal = Self::make::<BooleanLiteral>(this, start);
                 (*literal).value = Self::check(this, Tok::True);
                 Self::advance(this);
-                Self::finish::<BooleanLiteral>(this, literal) as *mut Expression
+                Self::finish(this, literal) as *mut Expression
             }
             Tok::Number => {
                 let literal = Self::make::<NumericLiteral>(this, start);
                 (*literal).value = (*Self::cur(this)).number_value;
                 (*literal).raw = Self::slice(this, (*Self::cur(this)).start, (*Self::cur(this)).end);
                 Self::advance(this);
-                Self::finish::<NumericLiteral>(this, literal) as *mut Expression
+                Self::finish(this, literal) as *mut Expression
             }
             Tok::BigInt => {
                 let literal = Self::make::<BigIntLiteral>(this, start);
                 (*literal).raw = Self::slice(this, (*Self::cur(this)).start, (*Self::cur(this)).end);
                 Self::advance(this);
-                Self::finish::<BigIntLiteral>(this, literal) as *mut Expression
+                Self::finish(this, literal) as *mut Expression
             }
             Tok::String => {
                 let literal = Self::make_2::<StringLiteral>(this, start);
                 string::assign_str_str_2(&raw mut (*literal).value, &raw const (*Self::cur(this)).value);
                 (*literal).raw = Self::slice(this, (*Self::cur(this)).start, (*Self::cur(this)).end);
                 Self::advance(this);
-                Self::finish::<StringLiteral>(this, literal) as *mut Expression
+                Self::finish(this, literal) as *mut Expression
             }
             Tok::Div | Tok::AssignDiv => {
                 if !Lexer::rescan_as_regexp(&raw mut (*this).lexer) {
@@ -2907,18 +2862,18 @@ impl Parser {
                         &rt::scoped(if Lexer::has_error(&raw const (*this).lexer) {
                             string::new_copy(Lexer::error(&raw const (*this).lexer))
                         } else {
-                            string::with_s(c"Invalid regular expression".as_ptr(), rt::zeroed!(allocator<i8>))
+                            string::with_value(c"Invalid regular expression".as_ptr(), rt::zeroed!(allocator<i8>))
                         })
                         .0,
                         start,
                     );
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 let literal = Self::make::<RegExpLiteral>(this, start);
                 (*literal).pattern = Self::intern(this, &raw const (*Self::cur(this)).value);
                 (*literal).regexp_flags = Self::intern(this, &raw const (*Self::cur(this)).flags);
                 Self::advance(this);
-                Self::finish::<RegExpLiteral>(this, literal) as *mut Expression
+                Self::finish(this, literal) as *mut Expression
             }
             Tok::TemplateHead | Tok::NoSubstitutionTemplate => Self::parse_template_literal(this, false),
             Tok::LeftParen => Self::parse_parenthesized(this),
@@ -2929,13 +2884,13 @@ impl Parser {
                 let cls = Self::make::<ClassExpression>(this, start);
                 if !Self::parse_class(
                     this,
-                    if cls.is_null() { std::ptr::null_mut::<ClassData>() } else { &raw mut (*cls).base_class_data },
+                    if cls.is_null() { ptr::null_mut() } else { &raw mut (*cls).base_class_data },
                     start,
                     true,
                 ) {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
-                Self::finish::<ClassExpression>(this, cls) as *mut Expression
+                Self::finish(this, cls) as *mut Expression
             }
             Tok::New => Self::parse_new_expression(this),
             Tok::Super => Self::parse_super(this),
@@ -2945,7 +2900,7 @@ impl Parser {
                     return Self::parse_native_call(this);
                 }
                 Self::fail_unexpected(this);
-                std::ptr::null_mut::<Expression>()
+                ptr::null_mut()
             }
             Tok::Name => {
                 if Self::check_name(this, string_view::of(c"async")) {
@@ -2959,7 +2914,7 @@ impl Parser {
             }
             _ => {
                 Self::fail_unexpected(this);
-                std::ptr::null_mut::<Expression>()
+                ptr::null_mut()
             }
         }
     }
@@ -2967,35 +2922,35 @@ impl Parser {
     pub unsafe fn parse_identifier_reference(this: *mut Self) -> *mut Expression {
         if !Self::is_identifier_token(this) {
             Self::fail_unexpected(this);
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         let id = Self::make::<Identifier>(this, Self::start_pos(this));
         (*id).name = Self::intern(this, &raw const (*Self::cur(this)).value);
         Self::advance(this);
-        Self::finish::<Identifier>(this, id) as *mut Expression
+        Self::finish(this, id) as *mut Expression
     }
 
     /// any name incl. reserved words
     pub unsafe fn parse_identifier_name(this: *mut Self) -> *mut Identifier {
         if !Self::check(this, Tok::Name) && !is_keyword(Self::peek_type(this)) {
             Self::fail_unexpected(this);
-            return std::ptr::null_mut::<Identifier>();
+            return ptr::null_mut();
         }
         let id = Self::make::<Identifier>(this, Self::start_pos(this));
         (*id).name = Self::intern(this, &raw const (*Self::cur(this)).value);
         Self::advance(this);
-        Self::finish::<Identifier>(this, id)
+        Self::finish(this, id)
     }
 
     pub unsafe fn parse_binding_identifier(this: *mut Self) -> *mut Identifier {
         if !Self::is_identifier_token(this) {
             Self::fail_unexpected(this);
-            return std::ptr::null_mut::<Identifier>();
+            return ptr::null_mut();
         }
         let id = Self::make::<Identifier>(this, Self::start_pos(this));
         (*id).name = Self::intern(this, &raw const (*Self::cur(this)).value);
         Self::advance(this);
-        Self::finish::<Identifier>(this, id)
+        Self::finish(this, id)
     }
 
     /// Identifier / ObjectPattern / ArrayPattern
@@ -3004,10 +2959,11 @@ impl Parser {
         if (*this).depth > MAX_DEPTH {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 Self::start_pos(this),
             );
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         let start = Self::start_pos(this);
         if Self::check(this, Tok::LeftBracket) {
@@ -3015,13 +2971,13 @@ impl Parser {
             Self::advance(this);
             while !Self::check(this, Tok::RightBracket) {
                 if Self::has_error(this) {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 if Self::check(this, Tok::Comma) {
                     Self::advance(this);
-                    vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
+                    vector::<*mut Expression, allocator<*mut Expression>>::push_back(
                         &raw mut (*pattern).elements,
-                        std::ptr::null_mut::<Expression>(),
+                        ptr::null_mut(),
                     );
                     continue;
                 }
@@ -3030,56 +2986,47 @@ impl Parser {
                     Self::advance(this);
                     (*rest).argument = Self::parse_binding_pattern(this);
                     if (*rest).argument.is_null() {
-                        return std::ptr::null_mut::<Expression>();
+                        return ptr::null_mut();
                     }
-                    vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
-                        &raw mut (*pattern).elements,
-                        Self::finish::<RestElement>(this, rest) as *mut Expression,
-                    );
+                    vector::push_back(&raw mut (*pattern).elements, Self::finish(this, rest) as *mut Expression);
                     if !Self::check(this, Tok::RightBracket) {
                         Self::fail_unexpected(this);
-                        return std::ptr::null_mut::<Expression>();
+                        return ptr::null_mut();
                     }
                     break;
                 }
                 let element = Self::parse_binding_element(this);
                 if element.is_null() {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
-                vector::<*mut Expression, allocator<*mut Expression>>::push_back_copy(
-                    &raw mut (*pattern).elements,
-                    element,
-                );
+                vector::push_back_copy(&raw mut (*pattern).elements, element);
                 if !Self::check(this, Tok::RightBracket) && !Self::expect(this, Tok::Comma) {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
             }
             if !Self::expect(this, Tok::RightBracket) {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
-            return Self::finish::<ArrayPattern>(this, pattern) as *mut Expression;
+            return Self::finish(this, pattern) as *mut Expression;
         }
         if Self::check(this, Tok::LeftBrace) {
             let pattern = Self::make_2::<ObjectPattern>(this, start);
             Self::advance(this);
             while !Self::check(this, Tok::RightBrace) {
                 if Self::has_error(this) {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 if Self::check(this, Tok::Ellipsis) {
                     let rest = Self::make::<RestElement>(this, Self::start_pos(this));
                     Self::advance(this);
                     (*rest).argument = Self::parse_binding_identifier(this) as *mut Expression;
                     if (*rest).argument.is_null() {
-                        return std::ptr::null_mut::<Expression>();
+                        return ptr::null_mut();
                     }
-                    vector::<*mut Node, allocator<*mut Node>>::push_back_move(
-                        &raw mut (*pattern).properties,
-                        Self::finish::<RestElement>(this, rest) as *mut Node,
-                    );
+                    vector::push_back(&raw mut (*pattern).properties, Self::finish(this, rest) as *mut Node);
                     if !Self::check(this, Tok::RightBrace) {
                         Self::fail_unexpected(this);
-                        return std::ptr::null_mut::<Expression>();
+                        return ptr::null_mut();
                     }
                     break;
                 }
@@ -3088,61 +3035,58 @@ impl Parser {
                 let key_is_plain_name = Self::check(this, Tok::Name);
                 (*property).key = Self::parse_property_key(this, &raw mut computed, false);
                 if (*property).key.is_null() {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 (*property).computed = computed;
                 if Self::eat(this, Tok::Colon) {
                     (*property).value = Self::parse_binding_element(this);
                     if (*property).value.is_null() {
-                        return std::ptr::null_mut::<Expression>();
+                        return ptr::null_mut();
                     }
                 } else {
                     if !key_is_plain_name || computed {
                         Self::fail_unexpected(this);
-                        return std::ptr::null_mut::<Expression>();
+                        return ptr::null_mut();
                     }
                     let key = Node::cast_mut::<Identifier>((*property).key as *mut Node);
                     if Self::is_reserved_word_in_context(this, (*key).name) {
                         Self::fail(
                             this,
-                            &rt::scoped(string::with_s(
+                            &rt::scoped(string::with_value(
                                 c"Unexpected reserved word".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             ))
                             .0,
-                            (*key).base.base.start,
+                            (*(key as *mut Node)).start,
                         );
-                        return std::ptr::null_mut::<Expression>();
+                        return ptr::null_mut();
                     }
                     (*property).shorthand = true;
-                    let value = Self::make::<Identifier>(this, (*key).base.base.start);
+                    let value = Self::make::<Identifier>(this, (*(key as *mut Node)).start);
                     (*value).name = (*key).name;
-                    (*value).base.base.end = (*key).base.base.end;
+                    (*value).base.base.end = (*(key as *mut Node)).end;
                     if Self::check(this, Tok::Assign) {
                         Self::advance(this);
-                        let with_default = Self::make::<AssignmentPattern>(this, (*key).base.base.start);
+                        let with_default = Self::make::<AssignmentPattern>(this, (*(key as *mut Node)).start);
                         (*with_default).left = value as *mut Expression;
                         (*with_default).right = Self::parse_assignment(this, false);
                         if (*with_default).right.is_null() {
-                            return std::ptr::null_mut::<Expression>();
+                            return ptr::null_mut();
                         }
-                        (*property).value = Self::finish::<AssignmentPattern>(this, with_default) as *mut Expression;
+                        (*property).value = Self::finish(this, with_default) as *mut Expression;
                     } else {
                         (*property).value = value as *mut Expression;
                     }
                 }
-                vector::<*mut Node, allocator<*mut Node>>::push_back_move(
-                    &raw mut (*pattern).properties,
-                    Self::finish::<Property>(this, property) as *mut Node,
-                );
+                vector::push_back(&raw mut (*pattern).properties, Self::finish(this, property) as *mut Node);
                 if !Self::check(this, Tok::RightBrace) && !Self::expect(this, Tok::Comma) {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
             }
             if !Self::expect(this, Tok::RightBrace) {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
-            return Self::finish::<ObjectPattern>(this, pattern) as *mut Expression;
+            return Self::finish(this, pattern) as *mut Expression;
         }
         Self::parse_binding_identifier(this) as *mut Expression
     }
@@ -3152,7 +3096,7 @@ impl Parser {
         let start = Self::start_pos(this);
         let target = Self::parse_binding_pattern(this);
         if target.is_null() {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         if !Self::check(this, Tok::Assign) {
             return target;
@@ -3162,9 +3106,9 @@ impl Parser {
         (*pattern).left = target;
         (*pattern).right = Self::parse_assignment(this, false);
         if (*pattern).right.is_null() {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
-        Self::finish::<AssignmentPattern>(this, pattern) as *mut Expression
+        Self::finish(this, pattern) as *mut Expression
     }
 
     pub unsafe fn parse_parenthesized(this: *mut Self) -> *mut Expression {
@@ -3179,80 +3123,63 @@ impl Parser {
         let mut trailing_comma_pos: i32 = -1;
         while !Self::check(this, Tok::RightParen) {
             if Self::has_error(this) {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             if Self::check(this, Tok::Ellipsis) {
                 let spread = Self::make::<SpreadElement>(this, Self::start_pos(this));
                 Self::advance(this);
                 (*spread).argument = Self::parse_binding_pattern(this);
                 if (*spread).argument.is_null() {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
-                vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
-                    &raw mut items,
-                    Self::finish::<SpreadElement>(this, spread) as *mut Expression,
-                );
+                vector::push_back(&raw mut items, Self::finish(this, spread) as *mut Expression);
                 has_rest = true;
                 if !Self::check(this, Tok::RightParen) {
                     Self::fail_unexpected(this);
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 break;
             }
             let item = Self::parse_assignment(this, false);
             if item.is_null() {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
-            vector::<*mut Expression, allocator<*mut Expression>>::push_back_copy(&raw mut items, item);
+            vector::push_back_copy(&raw mut items, item);
             if Self::check(this, Tok::RightParen) {
                 break;
             }
             trailing_comma_pos = Self::start_pos(this);
             if !Self::expect(this, Tok::Comma) {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             trailing_comma = Self::check(this, Tok::RightParen);
         }
         if !Self::expect(this, Tok::RightParen) {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         if Self::check(this, Tok::Arrow) && !(*Self::cur(this)).newline_before {
             Self::advance(this); // =>
             return Self::parse_arrow_from_params(
                 this,
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_move(&raw mut items)).0,
+                &mut rt::scoped(vector::new_move(&raw mut items)).0,
                 start,
                 false,
             );
         }
-        if vector::<*mut Expression, allocator<*mut Expression>>::empty(&raw const items) || has_rest || trailing_comma
-        {
+        if vector::empty(&raw const items) || has_rest || trailing_comma {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(c"Unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                if has_rest || vector::<*mut Expression, allocator<*mut Expression>>::empty(&raw const items) {
-                    Self::prev_end(this)
-                } else {
-                    trailing_comma_pos
-                },
+                &rt::scoped(string::with_value(c"Unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                if has_rest || vector::empty(&raw const items) { Self::prev_end(this) } else { trailing_comma_pos },
             );
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
-        if vector::<*mut Expression, allocator<*mut Expression>>::size(&raw const items) == 1 {
-            return *vector::<*mut Expression, allocator<*mut Expression>>::index_mut(&raw mut items, 0);
+        if vector::size(&raw const items) == 1 {
+            return *vector::index_mut(&raw mut items, 0);
         }
-        let sequence = Self::make_2::<SequenceExpression>(
-            this,
-            (**vector::<*mut Expression, allocator<*mut Expression>>::index_mut(&raw mut items, 0)).base.start,
-        );
-        vector::<*mut Expression, allocator<*mut Expression>>::assign_move(
-            &raw mut (*sequence).expressions,
-            &raw mut items,
-        );
-        (*sequence).base.base.end =
-            (**vector::<*mut Expression, allocator<*mut Expression>>::back_mut(&raw mut (*sequence).expressions))
-                .base
-                .end;
+        let sequence = Self::make_2::<SequenceExpression>(this, (**vector::index_mut(&raw mut items, 0)).base.start);
+        vector::assign_move(&raw mut (*sequence).expressions, &raw mut items);
+        (*sequence).base.base.end = (**vector::back_mut(&raw mut (*sequence).expressions)).base.end;
         sequence as *mut Expression
     }
 
@@ -3261,27 +3188,27 @@ impl Parser {
         Self::advance(this); // [
         while !Self::check(this, Tok::RightBracket) {
             if Self::has_error(this) {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             if Self::check(this, Tok::Comma) {
                 Self::advance(this);
-                vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
+                vector::<*mut Expression, allocator<*mut Expression>>::push_back(
                     &raw mut (*array).elements,
-                    std::ptr::null_mut::<Expression>(),
+                    ptr::null_mut(),
                 );
                 continue;
             }
             let element = Self::parse_spread_or_assignment(this);
             if element.is_null() {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
-            vector::<*mut Expression, allocator<*mut Expression>>::push_back_copy(&raw mut (*array).elements, element);
+            vector::push_back_copy(&raw mut (*array).elements, element);
             if !Self::check(this, Tok::RightBracket) && !Self::expect(this, Tok::Comma) {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
         }
         Self::advance(this); // ]
-        Self::finish::<ArrayExpression>(this, array) as *mut Expression
+        Self::finish(this, array) as *mut Expression
     }
 
     pub unsafe fn parse_object_literal(this: *mut Self) -> *mut Expression {
@@ -3289,19 +3216,19 @@ impl Parser {
         Self::advance(this); // {
         while !Self::check(this, Tok::RightBrace) {
             if Self::has_error(this) {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             let property = Self::parse_object_property(this);
             if property.is_null() {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
-            vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut (*object).properties, property);
+            vector::push_back_copy(&raw mut (*object).properties, property);
             if !Self::check(this, Tok::RightBrace) && !Self::expect(this, Tok::Comma) {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
         }
         Self::advance(this); // }
-        Self::finish::<ObjectExpression>(this, object) as *mut Expression
+        Self::finish(this, object) as *mut Expression
     }
 
     pub unsafe fn parse_object_property(this: *mut Self) -> *mut Node {
@@ -3311,9 +3238,9 @@ impl Parser {
             Self::advance(this);
             (*spread).argument = Self::parse_assignment(this, false);
             if (*spread).argument.is_null() {
-                return std::ptr::null_mut::<Node>();
+                return ptr::null_mut();
             }
-            return Self::finish::<SpreadElement>(this, spread) as *mut Node;
+            return Self::finish(this, spread) as *mut Node;
         }
         let property = Self::make::<Property>(this, start);
         let mut is_async = false;
@@ -3346,7 +3273,7 @@ impl Parser {
         let key_start = Self::start_pos(this);
         (*property).key = Self::parse_property_key(this, &raw mut computed, false);
         if (*property).key.is_null() {
-            return std::ptr::null_mut::<Node>();
+            return ptr::null_mut();
         }
         (*property).computed = computed;
         let is_accessor = !matches!((*property).property_kind, PropertyKind::Init);
@@ -3356,61 +3283,57 @@ impl Parser {
             (*fn_).base_function_data.is_generator = is_generator;
             if !Self::parse_function_rest(
                 this,
-                if fn_.is_null() {
-                    std::ptr::null_mut::<FunctionData>()
-                } else {
-                    rt::base_after::<Expression, _, _>(fn_)
-                },
+                if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(fn_) },
                 key_start,
                 true,
                 matches!((*property).property_kind, PropertyKind::Get),
                 matches!((*property).property_kind, PropertyKind::Set),
                 false,
             ) {
-                return std::ptr::null_mut::<Node>();
+                return ptr::null_mut();
             }
-            (*property).value = Self::finish::<FunctionExpression>(this, fn_) as *mut Expression;
+            (*property).value = Self::finish(this, fn_) as *mut Expression;
             (*property).method = !is_accessor;
-            return Self::finish::<Property>(this, property) as *mut Node;
+            return Self::finish(this, property) as *mut Node;
         }
         if Self::eat(this, Tok::Colon) {
             (*property).value = Self::parse_assignment(this, false);
             if (*property).value.is_null() {
-                return std::ptr::null_mut::<Node>();
+                return ptr::null_mut();
             }
-            return Self::finish::<Property>(this, property) as *mut Node;
+            return Self::finish(this, property) as *mut Node;
         }
         // Shorthand `{a}` or cover-initialized `{a = 1}` (only valid as a pattern).
         if !key_is_plain_name || computed {
             Self::fail_unexpected(this);
-            return std::ptr::null_mut::<Node>();
+            return ptr::null_mut();
         }
         let key = Node::cast_mut::<Identifier>((*property).key as *mut Node);
         if Self::is_reserved_word_in_context(this, (*key).name) {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(c"Unexpected reserved word".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                (*key).base.base.start,
+                &rt::scoped(string::with_value(c"Unexpected reserved word".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                (*(key as *mut Node)).start,
             );
-            return std::ptr::null_mut::<Node>();
+            return ptr::null_mut();
         }
         (*property).shorthand = true;
-        let value = Self::make::<Identifier>(this, (*key).base.base.start);
+        let value = Self::make::<Identifier>(this, (*(key as *mut Node)).start);
         (*value).name = (*key).name;
-        (*value).base.base.end = (*key).base.base.end;
+        (*value).base.base.end = (*(key as *mut Node)).end;
         if Self::check(this, Tok::Assign) {
             Self::advance(this);
-            let with_default = Self::make::<AssignmentPattern>(this, (*key).base.base.start);
+            let with_default = Self::make::<AssignmentPattern>(this, (*(key as *mut Node)).start);
             (*with_default).left = value as *mut Expression;
             (*with_default).right = Self::parse_assignment(this, false);
             if (*with_default).right.is_null() {
-                return std::ptr::null_mut::<Node>();
+                return ptr::null_mut();
             }
-            (*property).value = Self::finish::<AssignmentPattern>(this, with_default) as *mut Expression;
+            (*property).value = Self::finish(this, with_default) as *mut Expression;
         } else {
             (*property).value = value as *mut Expression;
         }
-        Self::finish::<Property>(this, property) as *mut Node
+        Self::finish(this, property) as *mut Node
     }
 
     pub unsafe fn parse_template_literal(this: *mut Self, tagged: bool) -> *mut Expression {
@@ -3428,7 +3351,7 @@ impl Parser {
             if !tagged && !(*token).cooked_valid {
                 Self::fail(
                     this,
-                    &rt::scoped(string::with_s(
+                    &rt::scoped(string::with_value(
                         c"Invalid escape sequence in template".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -3438,36 +3361,30 @@ impl Parser {
                 return false;
             }
             (*element).base.end = (*token).end;
-            vector::<*mut TemplateElement, allocator<*mut TemplateElement>>::push_back_copy(
-                &raw mut (*literal).quasis,
-                element,
-            );
+            vector::push_back_copy(&raw mut (*literal).quasis, element);
             true
         };
         rt::scoped!(Token, token = Token::new_copy(Self::cur(this)));
         if !add_quasi(&raw const token) {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         if matches!(token.type_, Tok::NoSubstitutionTemplate) {
             Self::advance(this);
-            return Self::finish::<TemplateLiteral>(this, literal) as *mut Expression;
+            return Self::finish(this, literal) as *mut Expression;
         }
         Self::advance(this); // past the head
         loop {
             if Self::has_error(this) {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             let expression = Self::parse_expression(this, false);
             if expression.is_null() {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
-            vector::<*mut Expression, allocator<*mut Expression>>::push_back_copy(
-                &raw mut (*literal).expressions,
-                expression,
-            );
+            vector::push_back_copy(&raw mut (*literal).expressions, expression);
             if !Self::check(this, Tok::RightBrace) {
                 Self::fail_unexpected(this);
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             if !Lexer::rescan_as_template_continuation(&raw mut (*this).lexer) {
                 Self::fail(
@@ -3475,23 +3392,23 @@ impl Parser {
                     &rt::scoped(if Lexer::has_error(&raw const (*this).lexer) {
                         string::new_copy(Lexer::error(&raw const (*this).lexer))
                     } else {
-                        string::with_s(c"Unterminated template".as_ptr(), rt::zeroed!(allocator<i8>))
+                        string::with_value(c"Unterminated template".as_ptr(), rt::zeroed!(allocator<i8>))
                     })
                     .0,
                     Self::start_pos(this),
                 );
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             Token::assign(&raw mut token, Self::cur(this));
             if !add_quasi(&raw const token) {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
             Self::advance(this);
             if matches!(token.type_, Tok::TemplateTail) {
                 break;
             }
         }
-        Self::finish::<TemplateLiteral>(this, literal) as *mut Expression
+        Self::finish(this, literal) as *mut Expression
     }
 
     pub unsafe fn parse_function_expression(this: *mut Self, start: i32, is_async: bool) -> *mut Expression {
@@ -3502,34 +3419,29 @@ impl Parser {
         if !Self::check(this, Tok::LeftParen) {
             // The name of a function expression is bound inside the function, so
             // yield/await keyword-ness follows the function's own kind.
-            vector::<ParserFunctionState, allocator<ParserFunctionState>>::push_back_copy(
-                &raw mut (*this).function_stack,
-                (*this).function_state,
-            );
+            vector::push_back_copy(&raw mut (*this).function_stack, (*this).function_state);
             (*this).function_state.is_async = is_async;
             (*this).function_state.is_generator = (*fn_).base_function_data.is_generator;
             (*this).function_state.in_static_block = false;
             (*fn_).base_function_data.name = Self::parse_binding_identifier(this);
-            (*this).function_state = *vector::<ParserFunctionState, allocator<ParserFunctionState>>::back_mut(
-                &raw mut (*this).function_stack,
-            );
-            vector::<ParserFunctionState, allocator<ParserFunctionState>>::pop_back(&raw mut (*this).function_stack);
+            (*this).function_state = *vector::back_mut(&raw mut (*this).function_stack);
+            vector::pop_back(&raw mut (*this).function_stack);
             if (*fn_).base_function_data.name.is_null() {
-                return std::ptr::null_mut::<Expression>();
+                return ptr::null_mut();
             }
         }
         if !Self::parse_function_rest(
             this,
-            if fn_.is_null() { std::ptr::null_mut::<FunctionData>() } else { rt::base_after::<Expression, _, _>(fn_) },
+            if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(fn_) },
             start,
             false,
             false,
             false,
             false,
         ) {
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
-        Self::finish::<FunctionExpression>(this, fn_) as *mut Expression
+        Self::finish(this, fn_) as *mut Expression
     }
 
     // ---------------------------------------------------------------------------
@@ -3551,10 +3463,11 @@ impl Parser {
         if (*this).depth > MAX_DEPTH {
             Self::fail(
                 this,
-                &rt::scoped(string::with_s(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 (*expression).base.start,
             );
-            return std::ptr::null_mut::<Expression>();
+            return ptr::null_mut();
         }
         match (*expression).base.kind {
             NodeKind::Identifier => return expression,
@@ -3569,61 +3482,53 @@ impl Parser {
             }
             NodeKind::ObjectExpression => {
                 let object = Node::cast_mut::<ObjectExpression>(expression as *mut Node);
-                let pattern = Self::make_2::<ObjectPattern>(this, (*object).base.base.start);
-                (*pattern).base.base.end = (*object).base.base.end;
+                let pattern = Self::make_2::<ObjectPattern>(this, (*(object as *mut Node)).start);
+                (*pattern).base.base.end = (*(object as *mut Node)).end;
                 let mut i: usize = 0;
-                while i < vector::<*mut Node, allocator<*mut Node>>::size(&raw const (*object).properties) {
+                while i < vector::size(&raw const (*object).properties) {
                     'next: {
-                        let entry =
-                            *vector::<*mut Node, allocator<*mut Node>>::index_mut(&raw mut (*object).properties, i);
+                        let entry = *vector::index_mut(&raw mut (*object).properties, i);
                         let spread = Node::as_mut::<SpreadElement, { SpreadElement::KIND as u8 }>(entry);
                         if !spread.is_null() {
-                            if i + 1 != vector::<*mut Node, allocator<*mut Node>>::size(&raw const (*object).properties)
-                            {
+                            if i + 1 != vector::size(&raw const (*object).properties) {
                                 Self::fail(
                                     this,
-                                    &rt::scoped(string::with_s(
+                                    &rt::scoped(string::with_value(
                                         c"Rest element must be last element".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     ))
                                     .0,
-                                    (*spread).base.base.start,
+                                    (*(spread as *mut Node)).start,
                                 );
-                                return std::ptr::null_mut::<Expression>();
+                                return ptr::null_mut();
                             }
-                            let rest = Self::make::<RestElement>(this, (*spread).base.base.start);
-                            (*rest).base.base.end = (*spread).base.base.end;
+                            let rest = Self::make::<RestElement>(this, (*(spread as *mut Node)).start);
+                            (*rest).base.base.end = (*(spread as *mut Node)).end;
                             (*rest).argument = Self::to_pattern(this, (*spread).argument, binding);
                             if (*rest).argument.is_null() {
-                                return std::ptr::null_mut::<Expression>();
+                                return ptr::null_mut();
                             }
-                            vector::<*mut Node, allocator<*mut Node>>::push_back_move(
-                                &raw mut (*pattern).properties,
-                                &raw mut (*rest).base.base,
-                            );
+                            vector::push_back(&raw mut (*pattern).properties, &raw mut (*rest).base.base);
                             break 'next;
                         }
                         let property = Node::cast_mut::<Property>(entry);
                         if (*property).method || !matches!((*property).property_kind, PropertyKind::Init) {
                             Self::fail(
                                 this,
-                                &rt::scoped(string::with_s(
+                                &rt::scoped(string::with_value(
                                     c"Invalid destructuring assignment target".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
                                 ))
                                 .0,
-                                (*property).base.start,
+                                (*(property as *mut Node)).start,
                             );
-                            return std::ptr::null_mut::<Expression>();
+                            return ptr::null_mut();
                         }
                         (*property).value = Self::to_pattern(this, (*property).value, binding);
                         if (*property).value.is_null() {
-                            return std::ptr::null_mut::<Expression>();
+                            return ptr::null_mut();
                         }
-                        vector::<*mut Node, allocator<*mut Node>>::push_back_move(
-                            &raw mut (*pattern).properties,
-                            property as *mut Node,
-                        );
+                        vector::push_back(&raw mut (*pattern).properties, property as *mut Node);
                     }
                     i += 1;
                 }
@@ -3631,60 +3536,47 @@ impl Parser {
             }
             NodeKind::ArrayExpression => {
                 let array = Node::cast_mut::<ArrayExpression>(expression as *mut Node);
-                let pattern = Self::make_2::<ArrayPattern>(this, (*array).base.base.start);
-                (*pattern).base.base.end = (*array).base.base.end;
+                let pattern = Self::make_2::<ArrayPattern>(this, (*(array as *mut Node)).start);
+                (*pattern).base.base.end = (*(array as *mut Node)).end;
                 let mut i: usize = 0;
-                while i < vector::<*mut Expression, allocator<*mut Expression>>::size(&raw const (*array).elements) {
+                while i < vector::size(&raw const (*array).elements) {
                     'next: {
-                        let element = *vector::<*mut Expression, allocator<*mut Expression>>::index_mut(
-                            &raw mut (*array).elements,
-                            i,
-                        );
+                        let element = *vector::index_mut(&raw mut (*array).elements, i);
                         if element.is_null() {
-                            vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
+                            vector::<*mut Expression, allocator<*mut Expression>>::push_back(
                                 &raw mut (*pattern).elements,
-                                std::ptr::null_mut::<Expression>(),
+                                ptr::null_mut(),
                             );
                             break 'next;
                         }
                         let spread = Node::as_mut::<SpreadElement, { SpreadElement::KIND as u8 }>(element as *mut Node);
                         if !spread.is_null() {
-                            if i + 1
-                                != vector::<*mut Expression, allocator<*mut Expression>>::size(
-                                    &raw const (*array).elements,
-                                )
-                            {
+                            if i + 1 != vector::size(&raw const (*array).elements) {
                                 Self::fail(
                                     this,
-                                    &rt::scoped(string::with_s(
+                                    &rt::scoped(string::with_value(
                                         c"Rest element must be last element".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     ))
                                     .0,
-                                    (*spread).base.base.start,
+                                    (*(spread as *mut Node)).start,
                                 );
-                                return std::ptr::null_mut::<Expression>();
+                                return ptr::null_mut();
                             }
-                            let rest = Self::make::<RestElement>(this, (*spread).base.base.start);
-                            (*rest).base.base.end = (*spread).base.base.end;
+                            let rest = Self::make::<RestElement>(this, (*(spread as *mut Node)).start);
+                            (*rest).base.base.end = (*(spread as *mut Node)).end;
                             (*rest).argument = Self::to_pattern(this, (*spread).argument, binding);
                             if (*rest).argument.is_null() {
-                                return std::ptr::null_mut::<Expression>();
+                                return ptr::null_mut();
                             }
-                            vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
-                                &raw mut (*pattern).elements,
-                                rest as *mut Expression,
-                            );
+                            vector::push_back(&raw mut (*pattern).elements, rest as *mut Expression);
                             break 'next;
                         }
                         let converted = Self::to_pattern(this, element, binding);
                         if converted.is_null() {
-                            return std::ptr::null_mut::<Expression>();
+                            return ptr::null_mut();
                         }
-                        vector::<*mut Expression, allocator<*mut Expression>>::push_back_copy(
-                            &raw mut (*pattern).elements,
-                            converted,
-                        );
+                        vector::push_back_copy(&raw mut (*pattern).elements, converted);
                     }
                     i += 1;
                 }
@@ -3695,11 +3587,11 @@ impl Parser {
                 if !matches!((*assignment).op, AssignOp::Assign) {
                     break 'switch;
                 }
-                let pattern = Self::make::<AssignmentPattern>(this, (*assignment).base.base.start);
-                (*pattern).base.base.end = (*assignment).base.base.end;
+                let pattern = Self::make::<AssignmentPattern>(this, (*(assignment as *mut Node)).start);
+                (*pattern).base.base.end = (*(assignment as *mut Node)).end;
                 (*pattern).left = Self::to_pattern(this, (*assignment).left, binding);
                 if (*pattern).left.is_null() {
-                    return std::ptr::null_mut::<Expression>();
+                    return ptr::null_mut();
                 }
                 (*pattern).right = (*assignment).right;
                 return pattern as *mut Expression;
@@ -3708,7 +3600,7 @@ impl Parser {
         }
         Self::fail(
             this,
-            &rt::scoped(string::with_s(
+            &rt::scoped(string::with_value(
                 if binding {
                     c"Invalid destructuring assignment target".as_ptr()
                 } else {
@@ -3719,6 +3611,6 @@ impl Parser {
             .0,
             (*expression).base.start,
         );
-        std::ptr::null_mut::<Expression>()
+        ptr::null_mut()
     }
 }

@@ -34,30 +34,20 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_
 
 pub unsafe fn many_conditions(input: *mut vector<i32, allocator<i32>>, failure: i32) {
     let mut i: i32 = 0;
-    if vector::<i32, allocator<i32>>::size(input) > 4 {
-        if *vector::<i32, allocator<i32>>::index_mut(input, 0) >= 1500
-            && *vector::<i32, allocator<i32>>::index_mut(input, 0) <= 2000
-        {
+    if vector::size(input) > 4 {
+        if *vector::index_mut(input, 0) >= 1500 && *vector::index_mut(input, 0) <= 2000 {
             i = i.wrapping_add(1);
         }
-        if *vector::<i32, allocator<i32>>::index_mut(input, 1) >= 250
-            && *vector::<i32, allocator<i32>>::index_mut(input, 1) <= 500
-        {
+        if *vector::index_mut(input, 1) >= 250 && *vector::index_mut(input, 1) <= 500 {
             i = i.wrapping_add(1);
         }
-        if *vector::<i32, allocator<i32>>::index_mut(input, 2) >= 200
-            && *vector::<i32, allocator<i32>>::index_mut(input, 2) <= 250
-        {
+        if *vector::index_mut(input, 2) >= 200 && *vector::index_mut(input, 2) <= 250 {
             i = i.wrapping_add(1);
         }
-        if *vector::<i32, allocator<i32>>::index_mut(input, 3) >= 150
-            && *vector::<i32, allocator<i32>>::index_mut(input, 3) <= 200
-        {
+        if *vector::index_mut(input, 3) >= 150 && *vector::index_mut(input, 3) <= 200 {
             i = i.wrapping_add(1);
         }
-        if *vector::<i32, allocator<i32>>::index_mut(input, 4) >= 3
-            && *vector::<i32, allocator<i32>>::index_mut(input, 4) <= 20
-        {
+        if *vector::index_mut(input, 4) >= 3 && *vector::index_mut(input, 4) <= 20 {
             i = i.wrapping_add(1);
         }
     }
@@ -91,6 +81,7 @@ pub unsafe fn many_conditions(input: *mut vector<i32, allocator<i32>>, failure: 
             2 => {
                 // The message here needs to be different enough from the one above to
                 // avoid grouping the resulting test cases.
+                rt::dcheck!(false);
             }
             3 => {
                 // Fake Heap-buffer-overflow.
@@ -120,9 +111,9 @@ pub unsafe fn start_fuzztest_reg_smoke_test_many_conditions() {
             TupleI32VectorI32,
         >(&mut RegistrationToken { _empty: 0 }, {
             RegistrationI32VectorDefaultRegistrationBase::with_domains_move::<
-                TupleI32VectorI32,
                 SequenceContainerOfImplI32,
                 InRangeImpl<i32>,
+                TupleI32VectorI32,
                 TupleI32VectorI32,
                 TupleI32VectorSequenceContainerOfImpl,
             >(
@@ -131,15 +122,15 @@ pub unsafe fn start_fuzztest_reg_smoke_test_many_conditions() {
                     get_registration::<unsafe fn(*mut vector<i32, allocator<i32>>, i32), DefaultRegistrationBaseI32>(
                         t_2.p(),
                         {
-                            *t.p() = string::with_s(c"SmokeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t.p() = string::with_value(c"SmokeTest".as_ptr(), rt::zeroed!(allocator<i8>));
                             t.live()
                         },
                         {
-                            *t_6.p() = string::with_s(c"ManyConditions".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t_6.p() = string::with_value(c"ManyConditions".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_6.live()
                         },
                         {
-                            *t_7.p() = string::with_s(
+                            *t_7.p() = string::with_value(
                                 c"../../test/unittests/fuzztest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
@@ -152,19 +143,19 @@ pub unsafe fn start_fuzztest_reg_smoke_test_many_conditions() {
                 },
                 {
                     vector_of::<
-                        i32,
                         InRangeImpl<i32>,
+                        i32,
                         vector<i32, allocator<i32>>,
                         ContainerDictionary<vector<i32, allocator<i32>>>,
                         OptionalI32VectorDictionaryEntry,
                     >(t_3.p(), {
-                        in_range::<i32>(t_4.p(), 1, 2000);
+                        in_range(t_4.p(), 1, 2000);
                         t_4.live()
                     });
                     t_3.live()
                 },
                 {
-                    in_range::<i32>(t_5.p(), 0, 3);
+                    in_range(t_5.p(), 0, 3);
                     t_5.live()
                 },
             );
@@ -210,15 +201,16 @@ pub unsafe fn start_fuzztest_reg_smoke_test_single_string() {
             get_registration::<unsafe fn(*mut string), DefaultRegistrationBase1<string>>(
                 t_4.p(),
                 {
-                    *t.p() = string::with_s(c"SmokeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"SmokeTest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 },
                 {
-                    *t_2.p() = string::with_s(c"SingleString".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"SingleString".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 {
-                    *t_3.p() = string::with_s(c"../../test/unittests/fuzztest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_3.p() =
+                        string::with_value(c"../../test/unittests/fuzztest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 70,

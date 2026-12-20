@@ -89,7 +89,7 @@ unsafe extern "C" fn external_source_stream_base_vtable_delete(p0: *mut External
 pub static EXTERNAL_SOURCE_STREAM_BASE_VTABLE: rt::Const<(rt::VTable<ExternalSourceStreamBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExternalSourceStreamBaseVtable {
             destroy: external_source_stream_base_vtable_destroy,
             delete: external_source_stream_base_vtable_delete,
@@ -115,7 +115,7 @@ unsafe extern "C" fn external_source_stream_vtable_get_more_data(
 pub static EXTERNAL_SOURCE_STREAM_VTABLE: rt::Const<(rt::VTable<ExternalSourceStreamVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExternalSourceStreamVtable {
             destroy: external_source_stream_vtable_destroy,
             delete: external_source_stream_vtable_delete,
@@ -141,7 +141,7 @@ unsafe extern "C" fn flexible_external_source_stream_vtable_get_next_chunk(
 pub static FLEXIBLE_EXTERNAL_SOURCE_STREAM_VTABLE: rt::Const<(rt::VTable<FlexibleExternalSourceStreamVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FlexibleExternalSourceStreamVtable {
             destroy: flexible_external_source_stream_vtable_destroy,
             delete: flexible_external_source_stream_vtable_delete,

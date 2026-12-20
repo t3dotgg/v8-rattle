@@ -4,19 +4,18 @@
 //
 // From experimental/fuzztests/modules-fuzztest.cc
 
-use crate::include::v8_microtask_queue;
+use std::ptr;
 use crate::include::v8_callbacks::ModuleImportPhase;
 use crate::include::v8_container::Array;
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
+use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_data::{Data, FixedArray};
 use crate::include::v8_exception::{Exception, TryCatch};
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_internal::KB;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, LocalVector, MaybeLocal};
-use crate::include::v8_maybe::{AssignMove, Destroy, Maybe, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
 use crate::include::v8_message::{Message, ScriptOrigin};
 use crate::include::v8_object::{NONE, Object, SideEffectType};
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
@@ -24,29 +23,30 @@ use crate::include::v8_primitive::{
     Boolean, Int32, Integer, Name, NewStringType, Number, String, Utf8Value, null, undefined,
 };
 use crate::include::v8_promise::{Promise, PromiseResolver};
-use crate::include::v8_script::{
-    CachedData, ConsumeCodeCacheTask, Module, ModuleStatus, NoCacheReason, Script, ScriptCompiler, ScriptCompilerSource,
-};
+use crate::include::v8_script::{Module, ModuleStatus, NoCacheReason, Script, ScriptCompiler, ScriptCompilerSource};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Template};
 use crate::include::v8_value::Value;
 use crate::lib::memory;
 use crate::lib::absl::strings::str_format::FormatSink;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::list::{ListElementOfImplCorpusType, list};
 use crate::lib::map::{
-    LazySynthThreeWayComparatorModuleI8, MapExportSnapshot, MapIteratorExportSnapshot, MapModuleStringBasicString,
-    __map_const_iterator, __map_iterator, eq, ne, ne_tree_const_iterator,
+    LazySynthThreeWayComparatorExportSnapshot, LazySynthThreeWayComparatorModuleString, MapExportSnapshot,
+    MapIteratorExportSnapshot, MapModuleStringBasicString, __map_const_iterator, __map_iterator, eq, ne,
+    ne_tree_const_iterator,
 };
-use crate::lib::memory::{Delete, allocator};
+use crate::lib::memory::{Delete, allocator, unique_ptr_2};
 use crate::lib::optional::optional;
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::span::span;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::{add, add_copy, add_copy_copy_str, add_str, add_str_copy, add_str_string, eq_str, string};
-use crate::lib::tree::{TreeConstIteratorStringModule, TreeIteratorModule, TreeNodeExportSnapshot, TreeNodeModule};
+use crate::lib::string::{
+    add_str, add_str_copy, add_string, add_string_copy, add_string_string, add_string_string_copy, eq_str, string,
+};
+use crate::lib::tree::{TreeNodeExportSnapshot, TreeNodeModule, __tree_node_destructor};
 use crate::lib::tuple::{TupleAggregateOfImpl, TupleElementOfImplArbitraryImpl, TupleU8ListU8};
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorStringLocal, vector};
@@ -65,24 +65,21 @@ use crate::src::objects::hash_table::HashTableBase;
 use crate::src::objects::heap_object::is_js_module_namespace;
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::is_undefined;
-use crate::src::objects::tagged::{Tagged, TaggedUnion};
+use crate::src::objects::tagged::Tagged;
 use crate::src::objects::union::Union;
 use crate::test_::unittests::copies::lib::tuple::{
     TupleElementOfImplCorpusTypeU8, TupleModuleGraphSpec, TupleU8ArbitraryImpl, TupleU8ElementOfImplCorpusType,
     TupleU8Tuple,
 };
 use crate::test_::unittests::copies::src::base::logging::cmp_ne_impl_module_status;
-use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::domain_core::{
-    struct_of_module_graph_spec, struct_of_source_module_spec, struct_of_stmt_spec, struct_of_then_export_spec,
-};
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::AggregateOfImplU8InRangeImplSourceModuleSpec;
 use crate::test_::unittests::test_utils::{CountersMode, WithDefaultPlatformMixin, WithIsolateMixin, WithIsolateScopeMixin};
-use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter;
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
-    arbitrary, element_of, in_range, struct_of_3, vector_of, vector_of_2,
+    arbitrary, element_of, in_range, struct_of_3, struct_of_module_graph_spec, struct_of_source_module_spec,
+    struct_of_stmt_spec, struct_of_then_export_spec, vector_of, vector_of_2,
 };
 use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{
-    Construct, GoogleTestFixtureAdapter, GoogleTestFixtureAdapterVtable,
+    Construct, Destroy, GoogleTestFixtureAdapter, GoogleTestFixtureAdapterVtable,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
     AggregateOfImplDriverActionKind, AggregateOfImplDriverActionSpec, AggregateOfImplOpKind, AggregateOfImplU8,
@@ -111,16 +108,14 @@ use rt::offset_of;
 
 /// Provide operator<< and AbslStringify for domain structs that implement
 /// Print(std::ostream&), matching test/unittests/wasm/*-fuzztest.cc.
-pub unsafe fn print_driver_action_spec<T: Copy>(os: *mut ostream, t: *const T) -> *mut ostream
-where
-    T: Print,
-{
-    <T as Print>::print(t, os);
+pub unsafe fn print_driver_action_spec(os: *mut ostream, t: *const DriverActionSpec) -> *mut ostream {
+    DriverActionSpec::print(t, os);
     os
 }
 
-pub trait Print: Sized {
-    unsafe fn print(this: *const Self, os: *mut ostream);
+pub unsafe fn print_source_module_spec(os: *mut ostream, t: *const SourceModuleSpec) -> *mut ostream {
+    SourceModuleSpec::print(t, os);
+    os
 }
 
 pub unsafe fn absl_stringify<T: Copy>(sink: *mut FormatSink, t: *const T)
@@ -132,8 +127,12 @@ where
     {
         rt::temp!(t_2, string);
         ostringstream::str(t_2.p(), os);
-        FormatSink::append(sink, string::to_string_view(t_2.live()));
+        FormatSink::append(sink, string::to_basic_string_view(t_2.live()));
     }
+}
+
+pub trait Print: Sized {
+    unsafe fn print(this: *const Self, os: *mut ostream);
 }
 
 #[repr(u8)]
@@ -465,45 +464,45 @@ impl SourceModuleSpec {
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            edges: vector::<EdgeSpec, allocator<EdgeSpec>>::new_move(&raw mut (*other).edges),
+            edges: vector::new_move(&raw mut (*other).edges),
             default_export: (*other).default_export,
             extra_export_flags: (*other).extra_export_flags,
             then_export: (*other).then_export,
-            statements: vector::<StmtSpec, allocator<StmtSpec>>::new_move(&raw mut (*other).statements),
+            statements: vector::new_move(&raw mut (*other).statements),
         }
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        vector::<EdgeSpec, allocator<EdgeSpec>>::assign_move(&raw mut (*this).edges, &raw mut (*other).edges);
+        vector::assign_move(&raw mut (*this).edges, &raw mut (*other).edges);
         (*this).default_export = (*other).default_export;
         (*this).extra_export_flags = (*other).extra_export_flags;
         (*this).then_export = (*other).then_export;
-        vector::<StmtSpec, allocator<StmtSpec>>::assign_move(&raw mut (*this).statements, &raw mut (*other).statements);
+        vector::assign_move(&raw mut (*this).statements, &raw mut (*other).statements);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<StmtSpec, allocator<StmtSpec>>::destroy(&raw mut (*this).statements);
-        vector::<EdgeSpec, allocator<EdgeSpec>>::destroy(&raw mut (*this).edges);
+        vector::destroy(&raw mut (*this).statements);
+        vector::destroy(&raw mut (*this).edges);
     }
 }
 
 rt::forward!(SourceModuleSpec as NewWithZone<*mut SourceModuleSpec, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(SourceModuleSpec as AssignMove<*mut SourceModuleSpec, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(SourceModuleSpec as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(SourceModuleSpec as OpAssign<*mut SourceModuleSpec, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(SourceModuleSpec as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl SourceModuleSpec {
     #[inline]
     pub unsafe fn print(this: *const Self, os: *mut ostream) {
         print_str(os, c"Mod{edges=[".as_ptr());
         let mut i: usize = 0;
-        while i < vector::<EdgeSpec, allocator<EdgeSpec>>::size(&raw const (*this).edges) {
+        while i < vector::size(&raw const (*this).edges) {
             if i > 0 {
                 print_str(os, c", ".as_ptr());
             }
-            EdgeSpec::print(vector::<EdgeSpec, allocator<EdgeSpec>>::index(&raw const (*this).edges, i), os);
+            EdgeSpec::print(vector::index(&raw const (*this).edges, i), os);
             i += 1;
         }
         print_str(
@@ -519,11 +518,11 @@ impl SourceModuleSpec {
         ThenExportSpec::print(&raw const (*this).then_export, os);
         print_str(os, c", stmts=[".as_ptr());
         let mut i: usize = 0;
-        while i < vector::<StmtSpec, allocator<StmtSpec>>::size(&raw const (*this).statements) {
+        while i < vector::size(&raw const (*this).statements) {
             if i > 0 {
                 print_str(os, c", ".as_ptr());
             }
-            StmtSpec::print(vector::<StmtSpec, allocator<StmtSpec>>::index(&raw const (*this).statements, i), os);
+            StmtSpec::print(vector::index(&raw const (*this).statements, i), os);
             i += 1;
         }
         print_str(os, c"]}".as_ptr());
@@ -640,56 +639,44 @@ impl ModuleGraphSpec {
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            source_modules: vector::<SourceModuleSpec, allocator<SourceModuleSpec>>::new_move(
-                &raw mut (*other).source_modules,
-            ),
-            synthetic_modules: vector::<SyntheticModuleKind, allocator<SyntheticModuleKind>>::new_move(
-                &raw mut (*other).synthetic_modules,
-            ),
-            actions: vector::<DriverActionSpec, allocator<DriverActionSpec>>::new_move(&raw mut (*other).actions),
+            source_modules: vector::new_move(&raw mut (*other).source_modules),
+            synthetic_modules: vector::new_move(&raw mut (*other).synthetic_modules),
+            actions: vector::new_move(&raw mut (*other).actions),
         }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<DriverActionSpec, allocator<DriverActionSpec>>::destroy(&raw mut (*this).actions);
-        vector::<SyntheticModuleKind, allocator<SyntheticModuleKind>>::destroy(&raw mut (*this).synthetic_modules);
-        vector::<SourceModuleSpec, allocator<SourceModuleSpec>>::destroy_2(&raw mut (*this).source_modules);
+        vector::destroy(&raw mut (*this).actions);
+        vector::destroy(&raw mut (*this).synthetic_modules);
+        vector::destroy_2(&raw mut (*this).source_modules);
     }
 }
 
 rt::forward!(ModuleGraphSpec as NewWithZone<*mut ModuleGraphSpec, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(ModuleGraphSpec as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ModuleGraphSpec as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl ModuleGraphSpec {
     #[inline]
     pub unsafe fn print(this: *const Self, os: *mut ostream) {
         print_str(os, c"ModuleGraphSpec{\n".as_ptr());
         let mut i: usize = 0;
-        while i < vector::<SourceModuleSpec, allocator<SourceModuleSpec>>::size(&raw const (*this).source_modules) {
+        while i < vector::size(&raw const (*this).source_modules) {
             print_str(
-                print_driver_action_spec::<SourceModuleSpec>(
+                print_source_module_spec(
                     print_str(ostream::shl_usize(print_str(os, c"  ./m".as_ptr()), i), c".mjs: ".as_ptr()),
-                    vector::<SourceModuleSpec, allocator<SourceModuleSpec>>::index(
-                        &raw const (*this).source_modules,
-                        i,
-                    ),
+                    vector::index(&raw const (*this).source_modules, i),
                 ),
                 c"\n".as_ptr(),
             );
             i += 1;
         }
         let mut i: usize = 0;
-        while i < vector::<SyntheticModuleKind, allocator<SyntheticModuleKind>>::size(
-            &raw const (*this).synthetic_modules,
-        ) {
+        while i < vector::size(&raw const (*this).synthetic_modules) {
             print_str(
                 ostream::shl_i32(
                     print_str(ostream::shl_usize(print_str(os, c"  ./s".as_ptr()), i), c".syn: kind=".as_ptr()),
-                    *vector::<SyntheticModuleKind, allocator<SyntheticModuleKind>>::index(
-                        &raw const (*this).synthetic_modules,
-                        i,
-                    ) as i32,
+                    *vector::index(&raw const (*this).synthetic_modules, i) as i32,
                 ),
                 c"\n".as_ptr(),
             );
@@ -697,14 +684,11 @@ impl ModuleGraphSpec {
         }
         print_str(os, c"  actions: [".as_ptr());
         let mut i: usize = 0;
-        while i < vector::<DriverActionSpec, allocator<DriverActionSpec>>::size(&raw const (*this).actions) {
+        while i < vector::size(&raw const (*this).actions) {
             if i > 0 {
                 print_str(os, c", ".as_ptr());
             }
-            print_driver_action_spec::<DriverActionSpec>(
-                os,
-                vector::<DriverActionSpec, allocator<DriverActionSpec>>::index(&raw const (*this).actions, i),
-            );
+            print_driver_action_spec(os, vector::index(&raw const (*this).actions, i));
             i += 1;
         }
         print_str(os, c"]\n}".as_ptr());
@@ -761,7 +745,7 @@ pub struct WithModuleFeatureFlagsMixinVtable {
 pub static WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE: rt::Const<(rt::VTable<WithModuleFeatureFlagsMixinVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithModuleFeatureFlagsMixinVtable {
             destroy: WithModuleFeatureFlagsMixin::destroy,
             delete: |p0| unsafe {
@@ -820,18 +804,13 @@ impl ModuleGraphTest {
         *(this as *mut *const rt::Table) = rt::table!(MODULE_GRAPH_TEST_VTABLE);
         (*this).allow_terminate = false;
         (*this).dynamic_import_count = 0;
-        (*this).module_names = vector::<string, allocator<string>>::new();
+        (*this).module_names = vector::new();
         MapModuleStringBasicString::construct(&raw mut (*this).module_map);
         MapExportSnapshot::construct(&raw mut (*this).export_snapshots);
         // Centipede has a default stack limit of 128kB. Lower V8's stack limit so
         // stack overflows are caught by V8's stack guard before Centipede crashes.
         Isolate::set_stack_limit(
-            WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+            WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -842,12 +821,7 @@ impl ModuleGraphTest {
             Stack::get_stack_start().to_usize().wrapping_sub((100 * KB) as usize),
         );
         Isolate::set_host_import_module_dynamically_callback(
-            WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+            WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -858,12 +832,7 @@ impl ModuleGraphTest {
             Some(Self::host_import_module_dynamically_callback_plain),
         );
         Isolate::set_host_import_module_with_phase_dynamically_callback(
-            WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+            WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -874,12 +843,7 @@ impl ModuleGraphTest {
             Some(Self::host_import_module_with_phase_dynamically_callback_plain),
         );
         Isolate::set_host_initialize_import_meta_object_callback(
-            WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+            WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -896,11 +860,11 @@ impl ModuleGraphTest {
         *(this as *mut *const rt::Table) = rt::table!(MODULE_GRAPH_TEST_VTABLE);
         MapModuleStringBasicString::clear(&raw mut (*this).module_map);
         if *ACTIVE_INSTANCE.p() == this {
-            *ACTIVE_INSTANCE.p() = std::ptr::null_mut::<Self>();
+            *ACTIVE_INSTANCE.p() = ptr::null_mut();
         }
         MapExportSnapshot::destroy_3(&raw mut (*this).export_snapshots);
         MapModuleStringBasicString::destroy_5(&raw mut (*this).module_map);
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).module_names);
+        vector::destroy_2(&raw mut (*this).module_names);
         WithIsolateScopeMixin::<
             WithIsolateMixin<
                 WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -920,20 +884,20 @@ impl ModuleGraphTest {
 
     #[inline]
     pub unsafe fn target_name(ret: *mut string, this: *const Self, idx: u8) {
-        if vector::<string, allocator<string>>::empty(&raw const (*this).module_names) {
-            *ret = string::with_s(c"./m0.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
+        if vector::<string, allocator<string>>::empty_string(&raw const (*this).module_names) {
+            *ret = string::with_value(c"./m0.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        *ret = string::new_copy(vector::<string, allocator<string>>::index(
+        *ret = string::new_copy(vector::<string, allocator<string>>::index_string(
             &raw const (*this).module_names,
-            rt::rem(idx as usize, vector::<string, allocator<string>>::size(&raw const (*this).module_names)),
+            rt::rem(idx as usize, vector::<string, allocator<string>>::size_string(&raw const (*this).module_names)),
         ));
     }
 
     #[inline]
     pub unsafe fn source_target_name(ret: *mut string, this: *const Self, idx: u8, num_source: usize) {
         if num_source == 0 {
-            *ret = string::with_s(c"./m0.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"./m0.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         {
@@ -943,7 +907,7 @@ impl ModuleGraphTest {
                 to_string_usize(t.p(), idx as usize % num_source);
                 t.live()
             });
-            add_str_string(ret, t_2.live(), c".mjs".as_ptr());
+            add_string(ret, t_2.live(), c".mjs".as_ptr());
         }
     }
 
@@ -952,21 +916,20 @@ impl ModuleGraphTest {
         isolate: *mut Isolate,
         import_attributes: Local<FixedArray>,
     ) -> bool {
-        if import_attributes.base.base.is_empty()
-            || FixedArray::length(Local::<FixedArray>::arrow(&raw const import_attributes)) == 0
+        if import_attributes.base.base.is_empty() || FixedArray::length(Local::arrow(&raw const import_attributes)) == 0
         {
             return false;
         }
         rt::object!(
             key = Utf8Value::construct(
                 isolate,
-                FixedArray::get(Local::<FixedArray>::arrow(&raw const import_attributes), 0).as_value()
+                FixedArray::get(Local::arrow(&raw const import_attributes), 0).as_value()
             )
         );
         rt::object!(
             val = Utf8Value::construct(
                 isolate,
-                FixedArray::get(Local::<FixedArray>::arrow(&raw const import_attributes), 1).as_value()
+                FixedArray::get(Local::arrow(&raw const import_attributes), 1).as_value()
             )
         );
         {
@@ -975,7 +938,7 @@ impl ModuleGraphTest {
             (!Utf8Value::deref_mut(key).is_null()
                 && !eq_str(
                     {
-                        *t.p() = string::with_s(Utf8Value::deref_mut(key), rt::zeroed!(allocator<i8>));
+                        *t.p() = string::with_value(Utf8Value::deref_mut(key), rt::zeroed!(allocator<i8>));
                         t.live()
                     },
                     c"type".as_ptr(),
@@ -983,7 +946,7 @@ impl ModuleGraphTest {
                 || (!Utf8Value::deref_mut(val).is_null()
                     && !eq_str(
                         {
-                            *t_2.p() = string::with_s(Utf8Value::deref_mut(val), rt::zeroed!(allocator<i8>));
+                            *t_2.p() = string::with_value(Utf8Value::deref_mut(val), rt::zeroed!(allocator<i8>));
                             t_2.live()
                         },
                         c"json".as_ptr(),
@@ -1052,7 +1015,7 @@ pub struct ModuleGraphTestVtable {
 
 pub static MODULE_GRAPH_TEST_VTABLE: rt::Const<(rt::VTable<ModuleGraphTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ModuleGraphTestVtable {
         destroy: ModuleGraphTest::destroy,
         delete: |p0| unsafe {
@@ -1067,9 +1030,9 @@ pub static MODULE_GRAPH_TEST_VTABLE: rt::Const<(rt::VTable<ModuleGraphTestVtable
 },));
 
 rt::forward!(ModuleGraphTest as Construct: construct(this: *mut Self) = Self::construct);
-rt::forward!(ModuleGraphTest as googletest_fixture_adapter::Destroy: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ModuleGraphTest as Destroy: destroy(this: *mut Self) = Self::destroy);
 
-pub static ACTIVE_INSTANCE: rt::Global<*mut ModuleGraphTest> = rt::Global::new(std::ptr::null_mut::<ModuleGraphTest>());
+pub static ACTIVE_INSTANCE: rt::Global<*mut ModuleGraphTest> = rt::Global::new(ptr::null_mut());
 
 impl ModuleGraphTest {
     pub unsafe fn resolve_module_callback(
@@ -1080,17 +1043,17 @@ impl ModuleGraphTest {
     ) -> MaybeLocal<Module> {
         let isolate = Isolate::get_current();
         if (*ACTIVE_INSTANCE.p()).is_null() {
-            Isolate::throw_error::<19, 19>(isolate, rt::literal(b"No active instance\0"));
+            Isolate::throw_error::<19, _>(isolate, rt::literal(b"No active instance\0"));
             return MaybeLocal::new();
         }
         if Self::has_unsupported_import_attributes(isolate, import_attributes) {
-            Isolate::throw_error::<29, 29>(isolate, rt::literal(b"Unsupported import attribute\0"));
+            Isolate::throw_error::<29, _>(isolate, rt::literal(b"Unsupported import attribute\0"));
             return MaybeLocal::new();
         }
         rt::object!(spec_utf8 = Utf8Value::construct(isolate, Local::<Value>::from_local(specifier)));
         rt::scoped!(
             string,
-            key = string::with_s(
+            key = string::with_value(
                 if !Utf8Value::deref_mut(spec_utf8).is_null() {
                     Utf8Value::deref_mut(spec_utf8)
                 } else {
@@ -1099,18 +1062,13 @@ impl ModuleGraphTest {
                 rt::zeroed!(allocator<i8>)
             )
         );
-        let it =
-            MapModuleStringBasicString::find_mut_string(&raw mut (**ACTIVE_INSTANCE.p()).module_map, &raw const key);
-        if eq::<string, Global<Module>, TreeNodeModule>(
-            it,
-            MapModuleStringBasicString::end_mut(&raw mut (**ACTIVE_INSTANCE.p()).module_map),
-        ) {
-            Isolate::throw_error::<17, 17>(isolate, rt::literal(b"Module not found\0"));
+        let it = MapModuleStringBasicString::find_mut(&raw mut (**ACTIVE_INSTANCE.p()).module_map, &raw const key);
+        if eq(it, MapModuleStringBasicString::end_mut(&raw mut (**ACTIVE_INSTANCE.p()).module_map)) {
+            Isolate::throw_error::<17, _>(isolate, rt::literal(b"Module not found\0"));
             return MaybeLocal::new();
         }
-        MaybeLocal::from_local(PersistentBase::<Module>::get(
-            &raw mut (*__map_iterator::<TreeIteratorModule>::arrow(&raw const it)).second
-                as *const PersistentBase<Module>,
+        MaybeLocal::from_local(PersistentBase::get(
+            &raw mut (*__map_iterator::arrow(&raw const it)).second as *const PersistentBase<Module>,
             isolate,
         ))
     }
@@ -1127,13 +1085,13 @@ impl ModuleGraphTest {
     ) -> MaybeLocal<Object> {
         let isolate = Isolate::get_current();
         if (*ACTIVE_INSTANCE.p()).is_null() || Self::has_unsupported_import_attributes(isolate, import_attributes) {
-            Isolate::throw_error::<29, 29>(isolate, rt::literal(b"Unsupported import attribute\0"));
+            Isolate::throw_error::<29, _>(isolate, rt::literal(b"Unsupported import attribute\0"));
             return MaybeLocal::new();
         }
         rt::object!(spec_utf8 = Utf8Value::construct(isolate, Local::<Value>::from_local(specifier)));
         rt::scoped!(
             string,
-            key = string::with_s(
+            key = string::with_value(
                 if !Utf8Value::deref_mut(spec_utf8).is_null() {
                     Utf8Value::deref_mut(spec_utf8)
                 } else {
@@ -1143,23 +1101,20 @@ impl ModuleGraphTest {
             )
         );
         if string::find_str(&raw const key, c".syn".as_ptr(), 0) != usize::MAX
-            || eq::<string, Global<Module>, TreeNodeModule>(
-                MapModuleStringBasicString::find_mut_string(
-                    &raw mut (**ACTIVE_INSTANCE.p()).module_map,
-                    &raw const key,
-                ),
+            || eq(
+                MapModuleStringBasicString::find_mut(&raw mut (**ACTIVE_INSTANCE.p()).module_map, &raw const key),
                 MapModuleStringBasicString::end_mut(&raw mut (**ACTIVE_INSTANCE.p()).module_map),
             )
         {
             Isolate::throw_exception(
                 isolate,
                 Exception::syntax_error(
-                    String::new_from_utf8_literal_with_type::<27, 27>(
+                    String::new_from_utf8_literal_with_type::<27, _>(
                         isolate,
                         rt::literal(b"Source phase not supported\0"),
                         NewStringType::Normal,
                     ),
-                    Local::<Value>::new(),
+                    Local::new(),
                 ),
             );
             return MaybeLocal::new();
@@ -1188,12 +1143,12 @@ impl ModuleGraphTest {
     ) {
         let isolate = Isolate::get_current();
         let url_key =
-            String::new_from_utf8_literal_with_type::<4, 4>(isolate, rt::literal(b"url\0"), NewStringType::Normal);
-        use_2!(Use::new::<Maybe<bool>>(&mut Object::create_data_property(
-            Local::<Object>::arrow(&raw const meta),
+            String::new_from_utf8_literal_with_type::<4, _>(isolate, rt::literal(b"url\0"), NewStringType::Normal);
+        use_2!(Use::new(&mut Object::create_data_property(
+            Local::arrow(&raw const meta),
             context,
             Local::<Name>::from_local(url_key),
-            Module::get_resource_name(Local::<Module>::arrow(&raw const module))
+            Module::get_resource_name(Local::arrow(&raw const module))
         )));
     }
 
@@ -1204,17 +1159,17 @@ impl ModuleGraphTest {
         let data = FunctionCallbackInfo::<Value>::data_v2(info).as_value().as_array();
         let mut resolver_val = Local::<Value>::new();
         let mut ns_val = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(
-            &Object::get_u32(Local::<Array>::arrow(&raw const data) as *mut Object, context, 0),
+        if !MaybeLocal::to_local(
+            &Object::get_u32(Local::arrow(&raw const data) as *mut Object, context, 0),
             &raw mut resolver_val,
-        ) || !MaybeLocal::<Value>::to_local(
-            &Object::get_u32(Local::<Array>::arrow(&raw const data) as *mut Object, context, 1),
+        ) || !MaybeLocal::to_local(
+            &Object::get_u32(Local::arrow(&raw const data) as *mut Object, context, 1),
             &raw mut ns_val,
         ) {
             return;
         }
-        use_2!(Use::new::<Maybe<bool>>(&mut PromiseResolver::resolve(
-            Local::<PromiseResolver>::arrow(&resolver_val.as_promise_resolver()),
+        use_2!(Use::new(&mut PromiseResolver::resolve(
+            Local::arrow(&resolver_val.as_promise_resolver()),
             context,
             ns_val
         )));
@@ -1226,8 +1181,8 @@ impl ModuleGraphTest {
         let context = Isolate::get_current_context(isolate);
         let data = FunctionCallbackInfo::<Value>::data_v2(info).as_value().as_array();
         let mut resolver_val = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(
-            &Object::get_u32(Local::<Array>::arrow(&raw const data) as *mut Object, context, 0),
+        if !MaybeLocal::to_local(
+            &Object::get_u32(Local::arrow(&raw const data) as *mut Object, context, 0),
             &raw mut resolver_val,
         ) {
             return;
@@ -1237,8 +1192,8 @@ impl ModuleGraphTest {
         } else {
             undefined(isolate).as_value()
         };
-        use_2!(Use::new::<Maybe<bool>>(&mut PromiseResolver::reject(
-            Local::<PromiseResolver>::arrow(&resolver_val.as_promise_resolver()),
+        use_2!(Use::new(&mut PromiseResolver::reject(
+            Local::arrow(&resolver_val.as_promise_resolver()),
             context,
             reason
         )));
@@ -1256,35 +1211,35 @@ impl ModuleGraphTest {
         let mut phase_val = Local::<Value>::new();
         let mut invalid_attrs_val = Local::<Value>::new();
         let mut resolver_val = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(
-            &Object::get_u32(Local::<Array>::arrow(&raw const data) as *mut Object, context, 0),
+        if !MaybeLocal::to_local(
+            &Object::get_u32(Local::arrow(&raw const data) as *mut Object, context, 0),
             &raw mut spec_val,
-        ) || !MaybeLocal::<Value>::to_local(
-            &Object::get_u32(Local::<Array>::arrow(&raw const data) as *mut Object, context, 1),
+        ) || !MaybeLocal::to_local(
+            &Object::get_u32(Local::arrow(&raw const data) as *mut Object, context, 1),
             &raw mut phase_val,
-        ) || !MaybeLocal::<Value>::to_local(
-            &Object::get_u32(Local::<Array>::arrow(&raw const data) as *mut Object, context, 2),
+        ) || !MaybeLocal::to_local(
+            &Object::get_u32(Local::arrow(&raw const data) as *mut Object, context, 2),
             &raw mut invalid_attrs_val,
-        ) || !MaybeLocal::<Value>::to_local(
-            &Object::get_u32(Local::<Array>::arrow(&raw const data) as *mut Object, context, 3),
+        ) || !MaybeLocal::to_local(
+            &Object::get_u32(Local::arrow(&raw const data) as *mut Object, context, 3),
             &raw mut resolver_val,
         ) {
             return;
         }
         let mut resolver = resolver_val.as_promise_resolver();
-        let phase = ModuleImportPhase::from_raw(Int32::value(Local::<Int32>::arrow(&phase_val.as_int32())));
-        let invalid_attrs = Value::boolean_value(Local::<Value>::arrow(&raw const invalid_attrs_val), isolate);
+        let phase = ModuleImportPhase::from_raw(Int32::value(Local::arrow(&phase_val.as_int32())));
+        let invalid_attrs = Value::boolean_value(Local::arrow(&raw const invalid_attrs_val), isolate);
         if invalid_attrs {
-            use_!(Use::new::<Maybe<bool>>(&mut PromiseResolver::reject(
-                Local::<PromiseResolver>::arrow(&raw const resolver),
+            use_!(Use::new(&mut PromiseResolver::reject(
+                Local::arrow(&raw const resolver),
                 context,
                 Exception::error(
-                    String::new_from_utf8_literal_with_type::<29, 29>(
+                    String::new_from_utf8_literal_with_type::<29, _>(
                         isolate,
                         rt::literal(b"Unsupported import attribute\0"),
                         NewStringType::Normal
                     ),
-                    Local::<Value>::new()
+                    Local::new()
                 )
             )));
             return;
@@ -1299,50 +1254,36 @@ impl ModuleGraphTest {
                 } else if TryCatch::has_caught(try_catch) {
                     let exception = TryCatch::exception(try_catch);
                     TryCatch::reset(try_catch);
-                    use_2!(Use::new::<Maybe<bool>>(&mut PromiseResolver::reject(
-                        Local::<PromiseResolver>::arrow(resolver),
-                        context,
-                        exception
-                    )));
+                    use_2!(Use::new(&mut PromiseResolver::reject(Local::arrow(resolver), context, exception)));
                 }
             }
         };
         if matches!(phase, ModuleImportPhase::Source) {
             let mut source_obj = Local::<Object>::new();
-            if !MaybeLocal::<Object>::to_local(
-                &Self::resolve_module_source_callback(
-                    context,
-                    spec_val.as_string(),
-                    Local::<FixedArray>::new(),
-                    Local::<Module>::new(),
-                ),
+            if !MaybeLocal::to_local(
+                &Self::resolve_module_source_callback(context, spec_val.as_string(), Local::new(), Local::new()),
                 &raw mut source_obj,
             ) {
                 reject_from_try_catch();
                 return;
             }
-            use_!(Use::new::<Maybe<bool>>(&mut PromiseResolver::resolve(
-                Local::<PromiseResolver>::arrow(&raw const resolver),
+            use_!(Use::new(&mut PromiseResolver::resolve(
+                Local::arrow(&raw const resolver),
                 context,
                 Local::<Value>::from_local_object(source_obj)
             )));
             return;
         }
         let mut root_module = Local::<Module>::new();
-        if !MaybeLocal::<Module>::to_local(
-            &Self::resolve_module_callback(
-                context,
-                spec_val.as_string(),
-                Local::<FixedArray>::new(),
-                Local::<Module>::new(),
-            ),
+        if !MaybeLocal::to_local(
+            &Self::resolve_module_callback(context, spec_val.as_string(), Local::new(), Local::new()),
             &raw mut root_module,
         ) {
             reject_from_try_catch();
             return;
         }
         if !Module::instantiate_module_2(
-            Local::<Module>::arrow(&raw const root_module),
+            Local::arrow(&raw const root_module),
             context,
             Some(Self::resolve_module_callback_plain),
             Some(Self::resolve_module_source_callback_plain),
@@ -1354,32 +1295,31 @@ impl ModuleGraphTest {
         }
         let mut maybe_result_promise = MaybeLocal::<Promise>::new();
         if matches!(phase, ModuleImportPhase::Evaluation) {
-            maybe_result_promise = Module::evaluate(Local::<Module>::arrow(&raw const root_module), context);
+            maybe_result_promise = Module::evaluate(Local::arrow(&raw const root_module), context);
         } else if !Isolate::is_execution_terminating(isolate) {
-            maybe_result_promise =
-                Module::evaluate_for_import_defer(Local::<Module>::arrow(&raw const root_module), context);
+            maybe_result_promise = Module::evaluate_for_import_defer(Local::arrow(&raw const root_module), context);
         }
         let mut result_promise = Local::<Promise>::new();
-        if !MaybeLocal::<Promise>::to_local(&raw const maybe_result_promise, &raw mut result_promise) {
+        if !MaybeLocal::to_local(&raw const maybe_result_promise, &raw mut result_promise) {
             reject_from_try_catch();
             return;
         }
-        let module_ns = Module::get_module_namespace(Local::<Module>::arrow(&raw const root_module), phase);
+        let module_ns = Module::get_module_namespace(Local::arrow(&raw const root_module), phase);
         let resolution_data = Array::make(isolate, 2);
         if Object::set_prototype(
-            Local::<Array>::arrow(&raw const resolution_data) as *mut Object,
+            Local::arrow(&raw const resolution_data) as *mut Object,
             context,
-            Local::<Value>::from_local_primitive(null(isolate)),
+            Local::from_local_primitive(null(isolate)),
         )
         .is_nothing()
             || Object::set_u32(
-                Local::<Array>::arrow(&raw const resolution_data) as *mut Object,
+                Local::arrow(&raw const resolution_data) as *mut Object,
                 context,
                 0,
-                Local::<Value>::from_local_promise_resolver(resolver),
+                Local::from_local_promise_resolver(resolver),
             )
             .is_nothing()
-            || Object::set_u32(Local::<Array>::arrow(&raw const resolution_data) as *mut Object, context, 1, module_ns)
+            || Object::set_u32(Local::arrow(&raw const resolution_data) as *mut Object, context, 1, module_ns)
                 .is_nothing()
         {
             if Isolate::is_execution_terminating(isolate) {
@@ -1389,28 +1329,28 @@ impl ModuleGraphTest {
         }
         let mut callback_success = Local::<Function>::new();
         let mut callback_failure = Local::<Function>::new();
-        if !MaybeLocal::<Function>::to_local(
+        if !MaybeLocal::to_local(
             &Function::make(
                 context,
                 Some(Self::module_resolution_success_callback),
-                Local::<Data>::from_local_array(resolution_data),
+                Local::from_local_array(resolution_data),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
             ),
             &raw mut callback_success,
-        ) || !MaybeLocal::<Function>::to_local(
+        ) || !MaybeLocal::to_local(
             &Function::make(
                 context,
                 Some(Self::module_resolution_failure_callback),
-                Local::<Data>::from_local_array(resolution_data),
+                Local::from_local_array(resolution_data),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
             ),
             &raw mut callback_failure,
         ) || Promise::then_with_on_rejected(
-            Local::<Promise>::arrow(&raw const result_promise),
+            Local::arrow(&raw const result_promise),
             context,
             callback_success,
             callback_failure,
@@ -1451,7 +1391,7 @@ impl ModuleGraphTest {
             return MaybeLocal::new();
         }
         let mut resolver = Local::<PromiseResolver>::new();
-        if !MaybeLocal::<PromiseResolver>::to_local(&PromiseResolver::make(context), &raw mut resolver) {
+        if !MaybeLocal::to_local(&PromiseResolver::make(context), &raw mut resolver) {
             return MaybeLocal::new();
         }
         if (*ACTIVE_INSTANCE.p()).is_null() || {
@@ -1460,67 +1400,60 @@ impl ModuleGraphTest {
             *p
         } > Self::MAX_DYNAMIC_IMPORTS_PER_ITERATION
         {
-            use_!(Use::new::<Maybe<bool>>(&mut PromiseResolver::reject(
-                Local::<PromiseResolver>::arrow(&raw const resolver),
+            use_!(Use::new(&mut PromiseResolver::reject(
+                Local::arrow(&raw const resolver),
                 context,
                 Exception::error(
-                    String::new_from_utf8_literal_with_type::<29, 29>(
+                    String::new_from_utf8_literal_with_type::<29, _>(
                         isolate,
                         rt::literal(b"Dynamic import limit reached\0"),
                         NewStringType::Normal
                     ),
-                    Local::<Value>::new()
+                    Local::new()
                 )
             )));
-            return MaybeLocal::from_local(PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(
-                &raw const resolver,
-            )));
+            return MaybeLocal::from_local(PromiseResolver::get_promise(Local::arrow(&raw const resolver)));
         }
         let invalid_attrs = Self::has_unsupported_import_attributes(isolate, import_attributes);
         let data = Array::make(isolate, 4);
         if Object::set_prototype(
-            Local::<Array>::arrow(&raw const data) as *mut Object,
+            Local::arrow(&raw const data) as *mut Object,
             context,
-            Local::<Value>::from_local_primitive(null(isolate)),
+            Local::from_local_primitive(null(isolate)),
         )
         .is_nothing()
+            || Object::set_u32(Local::arrow(&raw const data) as *mut Object, context, 0, Local::from_local(specifier))
+                .is_nothing()
             || Object::set_u32(
-                Local::<Array>::arrow(&raw const data) as *mut Object,
-                context,
-                0,
-                Local::<Value>::from_local(specifier),
-            )
-            .is_nothing()
-            || Object::set_u32(
-                Local::<Array>::arrow(&raw const data) as *mut Object,
+                Local::arrow(&raw const data) as *mut Object,
                 context,
                 1,
-                Local::<Value>::from_local_integer(Integer::make(isolate, phase as i32)),
+                Local::from_local_integer(Integer::make(isolate, phase as i32)),
             )
             .is_nothing()
             || Object::set_u32(
-                Local::<Array>::arrow(&raw const data) as *mut Object,
+                Local::arrow(&raw const data) as *mut Object,
                 context,
                 2,
-                Local::<Value>::from_local_boolean(Boolean::make(isolate, invalid_attrs)),
+                Local::from_local_boolean(Boolean::make(isolate, invalid_attrs)),
             )
             .is_nothing()
             || Object::set_u32(
-                Local::<Array>::arrow(&raw const data) as *mut Object,
+                Local::arrow(&raw const data) as *mut Object,
                 context,
                 3,
-                Local::<Value>::from_local_promise_resolver(resolver),
+                Local::from_local_promise_resolver(resolver),
             )
             .is_nothing()
         {
             return MaybeLocal::new();
         }
         let mut microtask_fn = Local::<Function>::new();
-        if !MaybeLocal::<Function>::to_local(
+        if !MaybeLocal::to_local(
             &Function::make(
                 context,
                 Some(Self::do_dynamic_import_microtask),
-                Local::<Data>::from_local_array(data),
+                Local::from_local_array(data),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
@@ -1530,11 +1463,11 @@ impl ModuleGraphTest {
             return MaybeLocal::new();
         }
         MicrotaskQueue::enqueue_microtask_isolate(
-            Context::get_microtask_queue(Local::<Context>::arrow(&raw const context)) as *mut MicrotaskQueue,
+            Context::get_microtask_queue(Local::arrow(&raw const context)) as *mut MicrotaskQueue,
             isolate,
             microtask_fn,
         );
-        MaybeLocal::from_local(PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const resolver)))
+        MaybeLocal::from_local(PromiseResolver::get_promise(Local::arrow(&raw const resolver)))
     }
 
     pub unsafe fn synthetic_module_evaluation_steps(
@@ -1544,42 +1477,40 @@ impl ModuleGraphTest {
         let isolate = Isolate::get_current();
         let i_isolate = isolate as *mut isolate::Isolate;
         let mut kind = SyntheticModuleKind::Fulfill;
-        let host_options = Module::get_synthetic_module_host_defined_options(Local::<Module>::arrow(&raw const module));
+        let host_options = Module::get_synthetic_module_host_defined_options(Local::arrow(&raw const module));
         if !host_options.base.base.is_empty()
-            && Data::is_value(Local::<Data>::arrow(&raw const host_options))
-            && Value::is_int32(Local::<Value>::arrow(&host_options.as_value()))
+            && Data::is_value(Local::arrow(&raw const host_options))
+            && Value::is_int32(Local::arrow(&host_options.as_value()))
         {
-            kind = SyntheticModuleKind::from_raw(Int32::value(Local::<Int32>::arrow(&host_options.as_int32())) as u8);
+            kind = SyntheticModuleKind::from_raw(Int32::value(Local::arrow(&host_options.as_int32())) as u8);
         }
         let default_name =
-            String::new_from_utf8_literal_with_type::<8, 8>(isolate, rt::literal(b"default\0"), NewStringType::Normal);
+            String::new_from_utf8_literal_with_type::<8, _>(isolate, rt::literal(b"default\0"), NewStringType::Normal);
         let val_name =
-            String::new_from_utf8_literal_with_type::<4, 4>(isolate, rt::literal(b"val\0"), NewStringType::Normal);
-        use_!(Use::new::<Maybe<bool>>(&mut Module::set_synthetic_module_export(
-            Local::<Module>::arrow(&raw const module),
+            String::new_from_utf8_literal_with_type::<4, _>(isolate, rt::literal(b"val\0"), NewStringType::Normal);
+        use_!(Use::new(&mut Module::set_synthetic_module_export(
+            Local::arrow(&raw const module),
             isolate,
             default_name,
             Local::<Value>::from_local_number(Number::make_i32(isolate, 42))
         )));
-        use_!(Use::new::<Maybe<bool>>(&mut Module::set_synthetic_module_export(
-            Local::<Module>::arrow(&raw const module),
+        use_!(Use::new(&mut Module::set_synthetic_module_export(
+            Local::arrow(&raw const module),
             isolate,
             val_name,
             Local::<Value>::from_local_number(Number::make_i32(isolate, 42))
         )));
         let resolve_undefined = move || -> MaybeLocal<Promise> {
             let mut resolver = Local::<PromiseResolver>::new();
-            if !MaybeLocal::<PromiseResolver>::to_local(&PromiseResolver::make(context), &raw mut resolver) {
+            if !MaybeLocal::to_local(&PromiseResolver::make(context), &raw mut resolver) {
                 return MaybeLocal::new();
             }
-            use_!(Use::new::<Maybe<bool>>(&mut PromiseResolver::resolve(
-                Local::<PromiseResolver>::arrow(&raw const resolver),
+            use_!(Use::new(&mut PromiseResolver::resolve(
+                Local::arrow(&raw const resolver),
                 context,
                 Local::<Value>::from_local_primitive(undefined(isolate))
             )));
-            MaybeLocal::<Promise>::from_local(PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(
-                &raw const resolver,
-            )))
+            MaybeLocal::from_local(PromiseResolver::get_promise(Local::arrow(&raw const resolver)))
         };
         match kind {
             SyntheticModuleKind::Fulfill => resolve_undefined(),
@@ -1587,12 +1518,12 @@ impl ModuleGraphTest {
                 Isolate::throw_exception(
                     isolate,
                     Exception::error(
-                        String::new_from_utf8_literal_with_type::<16, 16>(
+                        String::new_from_utf8_literal_with_type::<16, _>(
                             isolate,
                             rt::literal(b"synthetic throw\0"),
                             NewStringType::Normal,
                         ),
-                        Local::<Value>::new(),
+                        Local::new(),
                     ),
                 );
                 MaybeLocal::<Promise>::new()
@@ -1606,33 +1537,23 @@ impl ModuleGraphTest {
             }
             SyntheticModuleKind::ReentrantDeferAccess => {
                 if !(*ACTIVE_INSTANCE.p()).is_null() {
-                    let it = MapModuleStringBasicString::find_mut_less::<[i8; 9], LazySynthThreeWayComparatorModuleI8>(
+                    let it = MapModuleStringBasicString::find_mut_less(
                         &raw mut (**ACTIVE_INSTANCE.p()).module_map,
                         rt::literal(b"./m0.mjs\0"),
                     );
-                    if ne::<string, Global<Module>, TreeNodeModule>(
-                        it,
-                        MapModuleStringBasicString::end_mut(&raw mut (**ACTIVE_INSTANCE.p()).module_map),
-                    ) {
-                        let m0 = PersistentBase::<Module>::get(
-                            &raw mut (*__map_iterator::<TreeIteratorModule>::arrow(&raw const it)).second
-                                as *const PersistentBase<Module>,
+                    if ne(it, MapModuleStringBasicString::end_mut(&raw mut (**ACTIVE_INSTANCE.p()).module_map)) {
+                        let m0 = PersistentBase::get(
+                            &raw mut (*__map_iterator::arrow(&raw const it)).second as *const PersistentBase<Module>,
                             isolate,
                         );
-                        if Module::get_status(Local::<Module>::arrow(&raw const m0)) as i32
-                            >= ModuleStatus::Instantiated as i32
-                            && !matches!(
-                                Module::get_status(Local::<Module>::arrow(&raw const m0)),
-                                ModuleStatus::Evaluating
-                            )
+                        if Module::get_status(Local::arrow(&raw const m0)) as i32 >= ModuleStatus::Instantiated as i32
+                            && !matches!(Module::get_status(Local::arrow(&raw const m0)), ModuleStatus::Evaluating)
                         {
-                            let ns = Module::get_module_namespace(
-                                Local::<Module>::arrow(&raw const m0),
-                                ModuleImportPhase::Defer,
-                            );
+                            let ns =
+                                Module::get_module_namespace(Local::arrow(&raw const m0), ModuleImportPhase::Defer);
                             rt::object!(tc = TryCatch::construct(isolate));
-                            use_!(Use::new::<MaybeLocal<Value>>(&mut Object::get(
-                                Local::<Object>::arrow(&ns.as_()),
+                            use_!(Use::new(&mut Object::get(
+                                Local::arrow(&ns.as_()),
                                 context,
                                 Local::<Value>::from_local(val_name)
                             )));
@@ -1667,12 +1588,12 @@ impl ModuleGraphTest {
         let _tgt = rt::guard(&raw mut tgt);
         rt::scoped!(
             string,
-            ns = if vector::<string, allocator<string>>::empty(ns_vars) {
-                string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))
+            ns = if vector::<string, allocator<string>>::empty_string(ns_vars) {
+                string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))
             } else {
-                string::new_copy(vector::<string, allocator<string>>::index(
+                string::new_copy(vector::<string, allocator<string>>::index_string(
                     ns_vars,
-                    rt::rem(target as usize, vector::<string, allocator<string>>::size(ns_vars)),
+                    rt::rem(target as usize, vector::<string, allocator<string>>::size_string(ns_vars)),
                 ))
             }
         );
@@ -1683,18 +1604,18 @@ impl ModuleGraphTest {
                 {
                     rt::temp!(t, string);
                     add_str_copy(t.p(), c"await ".as_ptr(), promise_expr);
-                    add_str_string(ret, t.live(), c";".as_ptr());
+                    add_string(ret, t.live(), c";".as_ptr());
                 }
                 return;
             }
-            add_copy_copy_str(ret, promise_expr, c".then(() => {}, e => {});".as_ptr());
+            add_string_copy(ret, promise_expr, c".then(() => {}, e => {});".as_ptr());
         };
         match op {
             OpKind::Nop => {
-                *ret = string::with_s(c";".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret = string::with_value(c";".as_ptr(), rt::zeroed!(allocator<i8>));
             }
             OpKind::AwaitZero => {
-                *ret = string::with_s(
+                *ret = string::with_value(
                     if allow_await { c"await 0;".as_ptr() } else { c"Promise.resolve(0);".as_ptr() },
                     rt::zeroed!(allocator<i8>),
                 );
@@ -1702,13 +1623,13 @@ impl ModuleGraphTest {
             OpKind::AwaitPromiseResolve => {
                 maybe_await(
                     ret,
-                    &rt::scoped(string::with_s(c"Promise.resolve(1)".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"Promise.resolve(1)".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 );
             }
             OpKind::AwaitPromiseReject => {
                 maybe_await(
                     ret,
-                    &rt::scoped(string::with_s(
+                    &rt::scoped(string::with_value(
                         c"Promise.reject(new Error('reject'))".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -1718,13 +1639,13 @@ impl ModuleGraphTest {
             OpKind::AwaitPending => {
                 maybe_await(
                     ret,
-                    &rt::scoped(string::with_s(c"new Promise(() => {})".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"new Promise(() => {})".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 );
             }
             OpKind::AwaitResumable => {
                 maybe_await(
                     ret,
-                    &rt::scoped(string::with_s(
+                    &rt::scoped(string::with_value(
                         c"new Promise(r => { (globalThis.__resumables ??= []).push(r); })".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -1734,7 +1655,7 @@ impl ModuleGraphTest {
             OpKind::AwaitThenable => {
                 maybe_await(
                     ret,
-                    &rt::scoped(string::with_s(
+                    &rt::scoped(string::with_value(
                         c"({ then(r) { terminate(); r(1); } })".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -1744,7 +1665,7 @@ impl ModuleGraphTest {
             OpKind::AwaitDynamicImport => {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                add_str_string(
+                add_string(
                     t_2.p(),
                     {
                         add_str_copy(t.p(), c"import('".as_ptr(), &raw const tgt);
@@ -1759,14 +1680,14 @@ impl ModuleGraphTest {
                     {
                         rt::temp!(t, string);
                         add_str_copy(t.p(), c"{ const d = await import.defer('".as_ptr(), &raw const tgt);
-                        add_str_string(ret, t.live(), c"'); d.then; d.val; }".as_ptr());
+                        add_string(ret, t.live(), c"'); d.then; d.val; }".as_ptr());
                     }
                     return;
                 }
                 {
                     rt::temp!(t, string);
                     add_str_copy(t.p(), c"import.defer('".as_ptr(), &raw const tgt);
-                    add_str_string(ret, t.live(), c"').then(d => { try { d.val; } catch (e) {} }, e => {});".as_ptr());
+                    add_string(ret, t.live(), c"').then(d => { try { d.val; } catch (e) {} }, e => {});".as_ptr());
                 }
             }
             OpKind::ThrowError => {
@@ -1776,12 +1697,12 @@ impl ModuleGraphTest {
                     to_string_usize(t.p(), mod_idx);
                     t.live()
                 });
-                add_str_string(ret, t_2.live(), c"');".as_ptr());
+                add_string(ret, t_2.live(), c"');".as_ptr());
             }
             OpKind::ThrowDefaultFlag => {
-                add_str_string(
+                add_string(
                     ret,
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"globalThis.__throwDef = 1; ".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -1790,10 +1711,10 @@ impl ModuleGraphTest {
                 );
             }
             OpKind::Terminate => {
-                *ret = string::with_s(c"terminate();".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret = string::with_value(c"terminate();".as_ptr(), rt::zeroed!(allocator<i8>));
             }
             OpKind::StackOverflow => {
-                *ret = string::with_s(
+                *ret = string::with_value(
                     c"(function overflow(a) { return overflow(a + 1); })(0);".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -1801,17 +1722,17 @@ impl ModuleGraphTest {
             OpKind::DynamicImport => {
                 rt::temp!(t, string);
                 add_str_copy(t.p(), c"import('".as_ptr(), &raw const tgt);
-                add_str_string(ret, t.live(), c"').then(x => x.val, e => {});".as_ptr());
+                add_string(ret, t.live(), c"').then(x => x.val, e => {});".as_ptr());
             }
             OpKind::DynamicImportDefer => {
                 rt::temp!(t, string);
                 add_str_copy(t.p(), c"import.defer('".as_ptr(), &raw const tgt);
-                add_str_string(ret, t.live(), c"').then(x => { try { x.val; } catch (e) {} }, e => {});".as_ptr());
+                add_string(ret, t.live(), c"').then(x => { try { x.val; } catch (e) {} }, e => {});".as_ptr());
             }
             OpKind::DynamicImportSource => {
                 rt::temp!(t, string);
                 add_str_copy(t.p(), c"import.source('".as_ptr(), &raw const tgt);
-                add_str_string(ret, t.live(), c"').then(() => {}, e => {});".as_ptr());
+                add_string(ret, t.live(), c"').then(() => {}, e => {});".as_ptr());
             }
             OpKind::BadDynamicImport => {
                 rt::temp!(t, string);
@@ -1820,11 +1741,11 @@ impl ModuleGraphTest {
                     c"import({ toString() { throw new Error('spec'); } }).then(() => {}, e => {}); import('".as_ptr(),
                     &raw const tgt,
                 );
-                add_str_string(ret, t.live(), c"', { with: { unsupported: 'x' } }).then(() => {}, e => {}); import('./does_not_exist.mjs').then(() => {}, e => {});".as_ptr());
+                add_string(ret, t.live(), c"', { with: { unsupported: 'x' } }).then(() => {}, e => {}); import('./does_not_exist.mjs').then(() => {}, e => {});".as_ptr());
             }
             OpKind::NsGetVal => {
                 if string::empty(&raw const ns) {
-                    *ret = string::with_s(c";".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *ret = string::with_value(c";".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 {
@@ -1834,16 +1755,16 @@ impl ModuleGraphTest {
                     rt::temp!(t_4, string);
                     rt::temp!(t_5, string);
                     rt::temp!(t_6, string);
-                    add_copy(
+                    add_string_string_copy(
                         t_6.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_5.p(),
                                 {
-                                    add(
+                                    add_string_string(
                                         t_4.p(),
                                         {
-                                            add_str_string(
+                                            add_string(
                                                 t_2.p(),
                                                 {
                                                     add_str_copy(t.p(), c"if (typeof globalThis.__accessNs === 'function') globalThis.__accessNs(".as_ptr(), &raw const ns);
@@ -1866,12 +1787,12 @@ impl ModuleGraphTest {
                         },
                         &raw const ns,
                     );
-                    add_str_string(ret, t_6.live(), c"');".as_ptr());
+                    add_string(ret, t_6.live(), c"');".as_ptr());
                 }
             }
             OpKind::NsReflectAndKeys => {
                 if string::empty(&raw const ns) {
-                    *ret = string::with_s(c";".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *ret = string::with_value(c";".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 {
@@ -1890,34 +1811,34 @@ impl ModuleGraphTest {
                     rt::temp!(t_13, string);
                     rt::temp!(t_14, string);
                     rt::temp!(t_15, string);
-                    add_copy(
+                    add_string_string_copy(
                         t_15.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_14.p(),
                                 {
-                                    add_copy(
+                                    add_string_string_copy(
                                         t_13.p(),
                                         {
-                                            add_str_string(
+                                            add_string(
                                                 t_12.p(),
                                                 {
-                                                    add_copy(
+                                                    add_string_string_copy(
                                                         t_11.p(),
                                                         {
-                                                            add_str_string(
+                                                            add_string(
                                                                 t_10.p(),
                                                                 {
-                                                                    add_copy(
+                                                                    add_string_string_copy(
                                                                         t_9.p(),
                                                                         {
-                                                                            add_str_string(t_8.p(), {
-                                                    add_copy(t_7.p(), {
-                                                        add_str_string(t_6.p(), {
-                                                            add_copy(t_5.p(), {
-                                                                add_str_string(t_4.p(), {
-                                                                    add_copy(t_3.p(), {
-                                                                        add_str_string(t_2.p(), {
+                                                                            add_string(t_8.p(), {
+                                                    add_string_string_copy(t_7.p(), {
+                                                        add_string(t_6.p(), {
+                                                            add_string_string_copy(t_5.p(), {
+                                                                add_string(t_4.p(), {
+                                                                    add_string_string_copy(t_3.p(), {
+                                                                        add_string(t_2.p(), {
                                                                             add_str_copy(t.p(), c"Object.keys(".as_ptr(), &raw const ns);
                                                                             t.live()
                                                                         }, c"); for (const k of Reflect.ownKeys(".as_ptr());
@@ -1961,12 +1882,12 @@ impl ModuleGraphTest {
                         },
                         &raw const ns,
                     );
-                    add_str_string(ret, t_15.live(), c") break;".as_ptr());
+                    add_string(ret, t_15.live(), c") break;".as_ptr());
                 }
             }
             OpKind::NsMutateAndIntegrity => {
                 if string::empty(&raw const ns) {
-                    *ret = string::with_s(c";".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *ret = string::with_value(c";".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 {
@@ -1989,38 +1910,38 @@ impl ModuleGraphTest {
                     rt::temp!(t_17, string);
                     rt::temp!(t_18, string);
                     rt::temp!(t_19, string);
-                    add_copy(
+                    add_string_string_copy(
                         t_19.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_18.p(),
                                 {
-                                    add_copy(
+                                    add_string_string_copy(
                                         t_17.p(),
                                         {
-                                            add_str_string(
+                                            add_string(
                                                 t_16.p(),
                                                 {
-                                                    add_copy(
+                                                    add_string_string_copy(
                                                         t_15.p(),
                                                         {
-                                                            add_str_string(
+                                                            add_string(
                                                                 t_14.p(),
                                                                 {
-                                                                    add_copy(
+                                                                    add_string_string_copy(
                                                                         t_13.p(),
                                                                         {
-                                                                            add_str_string(t_12.p(), {
-                                                    add_copy(t_11.p(), {
-                                                        add_str_string(t_10.p(), {
-                                                            add_copy(t_9.p(), {
-                                                                add_str_string(t_8.p(), {
-                                                                    add_copy(t_7.p(), {
-                                                                        add_str_string(t_6.p(), {
-                                                                            add_copy(t_5.p(), {
-                                                                                add_str_string(t_4.p(), {
-                                                                                    add_copy(t_3.p(), {
-                                                                                        add_str_string(t_2.p(), {
+                                                                            add_string(t_12.p(), {
+                                                    add_string_string_copy(t_11.p(), {
+                                                        add_string(t_10.p(), {
+                                                            add_string_string_copy(t_9.p(), {
+                                                                add_string(t_8.p(), {
+                                                                    add_string_string_copy(t_7.p(), {
+                                                                        add_string(t_6.p(), {
+                                                                            add_string_string_copy(t_5.p(), {
+                                                                                add_string(t_4.p(), {
+                                                                                    add_string_string_copy(t_3.p(), {
+                                                                                        add_string(t_2.p(), {
                                                                                             add_str_copy(t.p(), c"try { Object.defineProperty(".as_ptr(), &raw const ns);
                                                                                             t.live()
                                                                                         }, c", 'val', { value: ".as_ptr());
@@ -2072,12 +1993,12 @@ impl ModuleGraphTest {
                         },
                         &raw const ns,
                     );
-                    add_str_string(ret, t_19.live(), c", null); } catch (e) {}".as_ptr());
+                    add_string(ret, t_19.live(), c", null); } catch (e) {}".as_ptr());
                 }
             }
             OpKind::NsSpreadAndProxy => {
                 if string::empty(&raw const ns) {
-                    *ret = string::with_s(c";".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *ret = string::with_value(c";".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 {
@@ -2092,26 +2013,26 @@ impl ModuleGraphTest {
                     rt::temp!(t_9, string);
                     rt::temp!(t_10, string);
                     rt::temp!(t_11, string);
-                    add_copy(
+                    add_string_string_copy(
                         t_11.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_10.p(),
                                 {
-                                    add_copy(
+                                    add_string_string_copy(
                                         t_9.p(),
                                         {
-                                            add_str_string(
+                                            add_string(
                                                 t_8.p(),
                                                 {
-                                                    add_copy(
+                                                    add_string_string_copy(
                                                         t_7.p(),
                                                         {
-                                                            add_str_string(t_6.p(), {
-                                            add_copy(t_5.p(), {
-                                                add_str_string(t_4.p(), {
-                                                    add_copy(t_3.p(), {
-                                                        add_str_string(t_2.p(), {
+                                                            add_string(t_6.p(), {
+                                            add_string_string_copy(t_5.p(), {
+                                                add_string(t_4.p(), {
+                                                    add_string_string_copy(t_3.p(), {
+                                                        add_string(t_2.p(), {
                                                             add_str_copy(t.p(), c"try { JSON.stringify(".as_ptr(), &raw const ns);
                                                             t.live()
                                                         }, c"); ({ ...".as_ptr());
@@ -2143,17 +2064,17 @@ impl ModuleGraphTest {
                         },
                         &raw const ns,
                     );
-                    add_str_string(ret, t_11.live(), c"[Symbol.toStringTag]; } catch (e) {}".as_ptr());
+                    add_string(ret, t_11.live(), c"[Symbol.toStringTag]; } catch (e) {}".as_ptr());
                 }
             }
             OpKind::ImportMeta => {
-                *ret = string::with_s(
+                *ret = string::with_value(
                     c"import.meta.url; Object.keys(import.meta); import.meta.x = 1;".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
             }
             OpKind::TriggerGC => {
-                *ret = string::with_s(c"if (typeof gc === 'function') gc();".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret = string::with_value(c"if (typeof gc === 'function') gc();".as_ptr(), rt::zeroed!(allocator<i8>));
             }
         }
     }
@@ -2498,7 +2419,7 @@ impl ModuleGraphTest {
                     rt::temp!(t_2, string);
                     rt::temp!(t_3, string);
                     rt::temp!(t_4, string);
-                    add_str_string(
+                    add_string(
                         t_3.p(),
                         {
                             add_str(t_2.p(), c"opt_m".as_ptr(), {
@@ -2509,7 +2430,7 @@ impl ModuleGraphTest {
                         },
                         c"_".as_ptr(),
                     );
-                    add(&raw mut fn_, t_3.live(), {
+                    add_string_string(&raw mut fn_, t_3.live(), {
                         to_string_usize(t_4.p(), stmt_id);
                         t_4.live()
                     });
@@ -2685,10 +2606,7 @@ impl ModuleGraphTest {
         // then/statements).
         let mut eid: usize = 0;
         let mut has_circular_export = false;
-        for edge in rt::each(
-            vector::<EdgeSpec, allocator<EdgeSpec>>::begin(&raw const (*m).edges).__i,
-            vector::<EdgeSpec, allocator<EdgeSpec>>::end(&raw const (*m).edges).__i,
-        ) {
+        for edge in rt::each(vector::begin(&raw const (*m).edges).__i, vector::end(&raw const (*m).edges).__i) {
             eid = eid.wrapping_add(1);
             let mut dst = rt::room!(string);
             Self::target_name(&raw mut dst, this, (*edge).target);
@@ -2798,7 +2716,10 @@ impl ModuleGraphTest {
                             to_string_usize(t.p(), eid);
                             t.live()
                         });
-                        vector::<string, allocator<string>>::push_back(&raw mut ns_vars, t_2.live());
+                        vector::<string, allocator<string>>::push_back_string_basic_string(
+                            &raw mut ns_vars,
+                            t_2.live(),
+                        );
                     }
                 }
                 EdgeKind::StaticDefaultAndNamespace => {
@@ -2828,7 +2749,10 @@ impl ModuleGraphTest {
                             to_string_usize(t.p(), eid);
                             t.live()
                         });
-                        vector::<string, allocator<string>>::push_back(&raw mut ns_vars, t_2.live());
+                        vector::<string, allocator<string>>::push_back_string_basic_string(
+                            &raw mut ns_vars,
+                            t_2.live(),
+                        );
                     }
                     print_str(
                         ostream::shl_usize(print_str(body as *mut ostream, c"try { def_".as_ptr()), eid),
@@ -2985,7 +2909,10 @@ impl ModuleGraphTest {
                             to_string_usize(t.p(), eid);
                             t.live()
                         });
-                        vector::<string, allocator<string>>::push_back(&raw mut ns_vars, t_2.live());
+                        vector::<string, allocator<string>>::push_back_string_basic_string(
+                            &raw mut ns_vars,
+                            t_2.live(),
+                        );
                     }
                 }
                 EdgeKind::SourceStatic => {
@@ -3236,13 +3163,13 @@ impl ModuleGraphTest {
         }
         // Composable statements.
         let mut i: usize = 0;
-        while i < vector::<StmtSpec, allocator<StmtSpec>>::size(&raw const (*m).statements) {
+        while i < vector::size(&raw const (*m).statements) {
             {
                 rt::temp!(t, string);
                 Self::emit_stmt(
                     t.p(),
                     this,
-                    vector::<StmtSpec, allocator<StmtSpec>>::index(&raw const (*m).statements, i),
+                    vector::index(&raw const (*m).statements, i),
                     mod_idx,
                     i + 1,
                     &raw const ns_vars,
@@ -3255,7 +3182,7 @@ impl ModuleGraphTest {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             ostringstream::str(t.p(), head);
-            add(ret, t.live(), {
+            add_string_string(ret, t.live(), {
                 ostringstream::str(t_2.p(), body);
                 t_2.live()
             });
@@ -3270,12 +3197,7 @@ impl ModuleGraphTest {
         global_name: *const i8,
     ) -> bool {
         rt::object!(
-            try_catch = TryCatch::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+            try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3284,24 +3206,16 @@ impl ModuleGraphTest {
                 >
             ))
         );
-        if (Module::get_status(Local::<Module>::arrow(&raw const target_mod)) as i32)
-            < ModuleStatus::Instantiated as i32
-        {
-            use_2!(Use::new::<Maybe<bool>>(&mut Module::instantiate_module_2(
-                Local::<Module>::arrow(&raw const target_mod),
+        if (Module::get_status(Local::arrow(&raw const target_mod)) as i32) < ModuleStatus::Instantiated as i32 {
+            use_2!(Use::new(&mut Module::instantiate_module_2(
+                Local::arrow(&raw const target_mod),
                 context,
                 Some(Self::resolve_module_callback_plain),
                 Some(Self::resolve_module_source_callback_plain)
             )));
         }
-        if (Module::get_status(Local::<Module>::arrow(&raw const target_mod)) as i32)
-            < ModuleStatus::Instantiated as i32
-            || Isolate::is_execution_terminating(WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+        if (Module::get_status(Local::arrow(&raw const target_mod)) as i32) < ModuleStatus::Instantiated as i32
+            || Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3312,14 +3226,9 @@ impl ModuleGraphTest {
         {
             return false;
         }
-        let ns = Module::get_module_namespace(Local::<Module>::arrow(&raw const target_mod), phase);
-        let key = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-            WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+        let ns = Module::get_module_namespace(Local::arrow(&raw const target_mod), phase);
+        let key = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
+            WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3332,18 +3241,13 @@ impl ModuleGraphTest {
             -1,
         ));
         Object::set(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+            Local::arrow(&Context::global(Local::arrow(&raw const context))),
             context,
-            Local::<Value>::from_local(key),
+            Local::from_local(key),
             ns,
         )
         .from_maybe(&false)
-            && !Isolate::is_execution_terminating(WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+            && !Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3357,17 +3261,12 @@ impl ModuleGraphTest {
         let mut any_new_ns = false;
         let mut begin = MapModuleStringBasicString::begin(&raw const (*this).module_map);
         let end = MapModuleStringBasicString::end(&raw const (*this).module_map);
-        while ne_tree_const_iterator::<string, Global<Module>, TreeNodeModule>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             'next: {
-                let pair = __map_const_iterator::<TreeConstIteratorStringModule>::deref(&raw const begin);
-                let mod_ = PersistentBase::<Module>::get(
+                let pair = __map_const_iterator::deref(&raw const begin);
+                let mod_ = PersistentBase::get(
                     &raw const (*pair).second as *const PersistentBase<Module>,
-                    WithIsolateScopeMixin::<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >::isolate(
+                    WithIsolateScopeMixin::isolate(
                         this as *const WithIsolateScopeMixin<
                             WithIsolateMixin<
                                 WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3376,34 +3275,31 @@ impl ModuleGraphTest {
                         >,
                     ),
                 );
-                let i_mod = Utils::open_direct_handle_module(Local::<Module>::deref(&raw const mod_));
+                let i_mod = Utils::open_direct_handle_module(Local::deref(&raw const mod_));
                 if (module::Module::status(i_mod.arrow().arrow().arrow()) as i32) < module::ModuleStatus::Linked as i32
                 {
                     break 'next;
                 }
                 let has_eval_ns = !is_undefined(module::Module::module_namespace(i_mod.arrow().arrow().arrow()).base)
                     && is_js_module_namespace(Cell::value(
-                        cast::<TaggedUnion<Union<Cell, Undefined>>, Tagged<Cell>, Cell, Union<Cell, Undefined>>(
-                            module::Module::module_namespace(i_mod.arrow().arrow().arrow()),
-                        )
+                        cast::<Cell, Union<Cell, Undefined>, _, Tagged<Cell>>(module::Module::module_namespace(
+                            i_mod.arrow().arrow().arrow(),
+                        ))
                         .arrow(),
                     ));
                 let has_defer_ns =
                     !is_undefined(module::Module::deferred_module_namespace(i_mod.arrow().arrow().arrow()).base)
                         && is_js_module_namespace(Cell::value(
-                            cast::<TaggedUnion<Union<Cell, Undefined>>, Tagged<Cell>, Cell, Union<Cell, Undefined>>(
+                            cast::<Cell, Union<Cell, Undefined>, _, Tagged<Cell>>(
                                 module::Module::deferred_module_namespace(i_mod.arrow().arrow().arrow()),
                             )
                             .arrow(),
                         ));
-                let it = MapExportSnapshot::find_mut_string(
+                let it = MapExportSnapshot::find_mut(
                     &raw mut (*(this as *mut Self)).export_snapshots,
                     &raw const (*pair).first,
                 );
-                if eq::<string, ExportSnapshot, TreeNodeExportSnapshot>(
-                    it,
-                    MapExportSnapshot::end_mut(&raw mut (*(this as *mut Self)).export_snapshots),
-                ) {
+                if eq(it, MapExportSnapshot::end_mut(&raw mut (*(this as *mut Self)).export_snapshots)) {
                     if has_eval_ns || has_defer_ns {
                         any_new_ns = true;
                     }
@@ -3413,20 +3309,15 @@ impl ModuleGraphTest {
                     any_new_ns = true;
                 }
             }
-            __map_const_iterator::<TreeConstIteratorStringModule>::inc(&raw mut begin);
+            __map_const_iterator::inc(&raw mut begin);
         }
         let mut begin_2 = MapModuleStringBasicString::begin(&raw const (*this).module_map);
         let end_2 = MapModuleStringBasicString::end(&raw const (*this).module_map);
-        while ne_tree_const_iterator::<string, Global<Module>, TreeNodeModule>(begin_2, end_2) {
-            let pair = __map_const_iterator::<TreeConstIteratorStringModule>::deref(&raw const begin_2);
-            let mod_ = PersistentBase::<Module>::get(
+        while ne_tree_const_iterator(begin_2, end_2) {
+            let pair = __map_const_iterator::deref(&raw const begin_2);
+            let mod_ = PersistentBase::get(
                 &raw const (*pair).second as *const PersistentBase<Module>,
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >::isolate(
+                WithIsolateScopeMixin::isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<
                             WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3435,36 +3326,46 @@ impl ModuleGraphTest {
                     >,
                 ),
             );
-            let status = Module::get_status(Local::<Module>::arrow(&raw const mod_));
+            let status = Module::get_status(Local::arrow(&raw const mod_));
             let _cmp = cmp_ne_impl_module_status(status, ModuleStatus::Instantiating);
             rt::check!(_cmp, v8_fatal, c"status != v8::Module::kInstantiating");
             if matches!(status, ModuleStatus::Errored) {
                 check!(
-                    !Module::get_exception(Local::<Module>::arrow(&raw const mod_)).base.base.is_empty(),
+                    !Module::get_exception(Local::arrow(&raw const mod_)).base.base.is_empty(),
                     c"!mod->GetException().IsEmpty()"
                 );
             }
-            let i_mod = Utils::open_direct_handle_module(Local::<Module>::deref(&raw const mod_));
+            let i_mod = Utils::open_direct_handle_module(Local::deref(&raw const mod_));
             if module::Module::status(i_mod.arrow().arrow().arrow()) as i32 >= module::ModuleStatus::Linked as i32 {
                 let nof = HashTableBase::number_of_elements(
                     module::Module::exports(i_mod.arrow().arrow().arrow()).arrow() as *const HashTableBase,
                 ) as i32;
                 let has_eval_ns = !is_undefined(module::Module::module_namespace(i_mod.arrow().arrow().arrow()).base)
                     && is_js_module_namespace(Cell::value(
-                        cast::<TaggedUnion<Union<Cell, Undefined>>, Tagged<Cell>, Cell, Union<Cell, Undefined>>(
-                            module::Module::module_namespace(i_mod.arrow().arrow().arrow()),
-                        )
+                        cast::<Cell, Union<Cell, Undefined>, _, Tagged<Cell>>(module::Module::module_namespace(
+                            i_mod.arrow().arrow().arrow(),
+                        ))
                         .arrow(),
                     ));
                 let has_defer_ns =
                     !is_undefined(module::Module::deferred_module_namespace(i_mod.arrow().arrow().arrow()).base)
                         && is_js_module_namespace(Cell::value(
-                            cast::<TaggedUnion<Union<Cell, Undefined>>, Tagged<Cell>, Cell, Union<Cell, Undefined>>(
+                            cast::<Cell, Union<Cell, Undefined>, _, Tagged<Cell>>(
                                 module::Module::deferred_module_namespace(i_mod.arrow().arrow().arrow()),
                             )
                             .arrow(),
                         ));
-                let pair { first: it, second: inserted } = MapExportSnapshot::emplace_export_snapshot(
+                let pair { first: it, second: inserted } = MapExportSnapshot::emplace::<
+                    *const string,
+                    ExportSnapshot,
+                    _,
+                    *mut ExportSnapshot,
+                    TreeNodeExportSnapshot,
+                    (),
+                    (),
+                    unique_ptr_2<TreeNodeExportSnapshot, __tree_node_destructor<allocator<TreeNodeExportSnapshot>>>,
+                    LazySynthThreeWayComparatorExportSnapshot,
+                >(
                     &raw mut (*(this as *mut Self)).export_snapshots,
                     &raw const (*pair).first,
                     &mut ExportSnapshot { num_elements: nof, has_eval_ns, has_defer_ns },
@@ -3484,17 +3385,12 @@ impl ModuleGraphTest {
                         (*MapIteratorExportSnapshot::arrow(&raw const it)).second.has_defer_ns || has_defer_ns;
                 }
             }
-            __map_const_iterator::<TreeConstIteratorStringModule>::inc(&raw mut begin_2);
+            __map_const_iterator::inc(&raw mut begin_2);
         }
     }
 
     pub unsafe fn run_script_ignoring_exceptions(this: *mut Self, context: Local<Context>, source: *const string) {
-        if Isolate::is_execution_terminating(WithIsolateScopeMixin::<
-            WithIsolateMixin<
-                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                { CountersMode::NoCounters as u32 },
-            >,
-        >::isolate(
+        if Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<
                     WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3505,12 +3401,7 @@ impl ModuleGraphTest {
             return;
         }
         rt::object!(
-            try_catch = TryCatch::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+            try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3520,14 +3411,9 @@ impl ModuleGraphTest {
             ))
         );
         let mut src_str = Local::<String>::new();
-        if !MaybeLocal::<String>::to_local(
+        if !MaybeLocal::to_local(
             &String::new_from_utf8(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >::isolate(
+                WithIsolateScopeMixin::isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<
                             WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3535,7 +3421,7 @@ impl ModuleGraphTest {
                         >,
                     >,
                 ),
-                string::c_str(source),
+                string::c_str_i8(source),
                 NewStringType::Normal,
                 -1,
             ),
@@ -3543,12 +3429,7 @@ impl ModuleGraphTest {
         ) {
             return;
         }
-        if Isolate::is_execution_terminating(WithIsolateScopeMixin::<
-            WithIsolateMixin<
-                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                { CountersMode::NoCounters as u32 },
-            >,
-        >::isolate(
+        if Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<
                     WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3559,18 +3440,10 @@ impl ModuleGraphTest {
             return;
         }
         let mut script = Local::<Script>::new();
-        if !MaybeLocal::<Script>::to_local(
-            &Script::compile(context, src_str, std::ptr::null_mut::<ScriptOrigin>()),
-            &raw mut script,
-        ) {
+        if !MaybeLocal::to_local(&Script::compile(context, src_str, ptr::null_mut()), &raw mut script) {
             return;
         }
-        if Isolate::is_execution_terminating(WithIsolateScopeMixin::<
-            WithIsolateMixin<
-                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                { CountersMode::NoCounters as u32 },
-            >,
-        >::isolate(
+        if Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<
                     WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3580,16 +3453,11 @@ impl ModuleGraphTest {
         )) {
             return;
         }
-        use_2!(Use::new::<MaybeLocal<Value>>(&mut Script::run(Local::<Script>::arrow(&raw const script), context)));
+        use_2!(Use::new(&mut Script::run(Local::arrow(&raw const script), context)));
     }
 
     pub unsafe fn fuzz_module_graph(this: *mut Self, spec_: *const ModuleGraphSpec) {
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<
-            WithIsolateMixin<
-                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                { CountersMode::NoCounters as u32 },
-            >,
-        >::isolate(
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<
                     WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3600,16 +3468,11 @@ impl ModuleGraphTest {
         *ACTIVE_INSTANCE.p() = this;
         (*this).allow_terminate = true;
         (*this).dynamic_import_count = 0;
-        vector::<string, allocator<string>>::clear_2(&raw mut (*this).module_names);
+        vector::clear_2(&raw mut (*this).module_names);
         MapModuleStringBasicString::clear(&raw mut (*this).module_map);
         MapExportSnapshot::clear_3(&raw mut (*this).export_snapshots);
         let global_template = ObjectTemplate::make(
-            WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+            WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3617,16 +3480,11 @@ impl ModuleGraphTest {
                     >,
                 >,
             ),
-            Local::<FunctionTemplate>::new(),
+            Local::new(),
         );
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
-            WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+            Local::arrow(&raw const global_template) as *mut Template,
+            WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3636,12 +3494,7 @@ impl ModuleGraphTest {
             ),
             c"terminate".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >::isolate(
+                WithIsolateScopeMixin::isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<
                             WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3650,12 +3503,12 @@ impl ModuleGraphTest {
                     >,
                 ),
                 Some(Self::terminate_callback),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -3663,12 +3516,7 @@ impl ModuleGraphTest {
             NONE,
         );
         let context = Context::make(
-            WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+            WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3676,20 +3524,18 @@ impl ModuleGraphTest {
                     >,
                 >,
             ),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::from_local(global_template),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<v8_microtask_queue::MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::from_local(global_template),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        Self::run_script_ignoring_exceptions(this, context, &rt::scoped(string::with_s(c"globalThis.__nsReaders = {};globalThis.__accessNs = function(ns, id) {  const fn = (globalThis.__nsReaders[id] ??= new Function('ns',    'for (let i = 0; i < 4; i++) {' +    '  try { ns.val; } catch (e) {}' +    '  try { ns.l_val; } catch (e) {}' +    '  try { ns.fn; } catch (e) {}' +    '  try { ns.default; } catch (e) {}' +    '  try { ns.then; } catch (e) {}' +    '  try { ns[\"quoted name\"]; } catch (e) {}' +    '  try { ns[\"another one\"]; } catch (e) {}' +    '  try { ns.hoisted; } catch (e) {}' +    '  try { ns.Klass; } catch (e) {}' +    '  try { ns.afn; } catch (e) {}' +    '  try { ns.gen; } catch (e) {}' +    '  try { ns.late; } catch (e) {}' +    '  try { ns.d1; } catch (e) {}' +    '  try { ns.d2; } catch (e) {}' +    '}'));  fn(ns);  for (let i = 0; i < 4; i++) {    try { ns.val; } catch (e) {}    try { ns.l_val; } catch (e) {}    try { ns.default; } catch (e) {}    try { ns.then; } catch (e) {}    try { ns['quoted name']; } catch (e) {}    try { ns.hoisted; } catch (e) {}  }};".as_ptr(), rt::zeroed!(allocator<i8>))).0);
-        let num_source =
-            vector::<SourceModuleSpec, allocator<SourceModuleSpec>>::size(&raw const (*spec_).source_modules);
-        let num_synth =
-            vector::<SyntheticModuleKind, allocator<SyntheticModuleKind>>::size(&raw const (*spec_).synthetic_modules);
+        Self::run_script_ignoring_exceptions(this, context, &rt::scoped(string::with_value(c"globalThis.__nsReaders = {};globalThis.__accessNs = function(ns, id) {  const fn = (globalThis.__nsReaders[id] ??= new Function('ns',    'for (let i = 0; i < 4; i++) {' +    '  try { ns.val; } catch (e) {}' +    '  try { ns.l_val; } catch (e) {}' +    '  try { ns.fn; } catch (e) {}' +    '  try { ns.default; } catch (e) {}' +    '  try { ns.then; } catch (e) {}' +    '  try { ns[\"quoted name\"]; } catch (e) {}' +    '  try { ns[\"another one\"]; } catch (e) {}' +    '  try { ns.hoisted; } catch (e) {}' +    '  try { ns.Klass; } catch (e) {}' +    '  try { ns.afn; } catch (e) {}' +    '  try { ns.gen; } catch (e) {}' +    '  try { ns.late; } catch (e) {}' +    '  try { ns.d1; } catch (e) {}' +    '  try { ns.d2; } catch (e) {}' +    '}'));  fn(ns);  for (let i = 0; i < 4; i++) {    try { ns.val; } catch (e) {}    try { ns.l_val; } catch (e) {}    try { ns.default; } catch (e) {}    try { ns.then; } catch (e) {}    try { ns['quoted name']; } catch (e) {}    try { ns.hoisted; } catch (e) {}  }};".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+        let num_source = vector::size(&raw const (*spec_).source_modules);
+        let num_synth = vector::size(&raw const (*spec_).synthetic_modules);
         if num_source == 0 {
             return;
         }
@@ -3698,7 +3544,7 @@ impl ModuleGraphTest {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
-                add_str_string(
+                add_string(
                     t_3.p(),
                     {
                         add_str(t_2.p(), c"./m".as_ptr(), {
@@ -3709,7 +3555,10 @@ impl ModuleGraphTest {
                     },
                     c".mjs".as_ptr(),
                 );
-                vector::<string, allocator<string>>::push_back(&raw mut (*this).module_names, t_3.live());
+                vector::<string, allocator<string>>::push_back_string_basic_string(
+                    &raw mut (*this).module_names,
+                    t_3.live(),
+                );
             }
         }
         for j in 0..num_synth {
@@ -3717,7 +3566,7 @@ impl ModuleGraphTest {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
-                add_str_string(
+                add_string(
                     t_3.p(),
                     {
                         add_str(t_2.p(), c"./s".as_ptr(), {
@@ -3728,7 +3577,10 @@ impl ModuleGraphTest {
                     },
                     c".syn".as_ptr(),
                 );
-                vector::<string, allocator<string>>::push_back(&raw mut (*this).module_names, t_3.live());
+                vector::<string, allocator<string>>::push_back_string_basic_string(
+                    &raw mut (*this).module_names,
+                    t_3.live(),
+                );
             }
         }
         // 1. Compile all source text modules.
@@ -3741,7 +3593,7 @@ impl ModuleGraphTest {
                     to_string_usize(t.p(), i);
                     t.live()
                 });
-                add_str_string(&raw mut name, t_2.live(), c".mjs".as_ptr());
+                add_string(&raw mut name, t_2.live(), c".mjs".as_ptr());
             }
             let _name = rt::guard(&raw mut name);
             rt::object!(
@@ -3749,20 +3601,12 @@ impl ModuleGraphTest {
                 source_code = Self::build_module_source(
                     this,
                     i,
-                    vector::<SourceModuleSpec, allocator<SourceModuleSpec>>::index(
-                        &raw const (*spec_).source_modules,
-                        i
-                    ),
+                    vector::index(&raw const (*spec_).source_modules, i),
                     num_source
                 )
             );
             rt::object!(
-                try_catch = TryCatch::construct(WithIsolateScopeMixin::<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >::isolate(
+                try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<
                             WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3771,13 +3615,8 @@ impl ModuleGraphTest {
                     >
                 ))
             );
-            let url_str = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >::isolate(
+            let url_str = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
+                WithIsolateScopeMixin::isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<
                             WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3785,19 +3624,14 @@ impl ModuleGraphTest {
                         >,
                     >,
                 ),
-                string::c_str(&raw const name),
+                string::c_str_i8(&raw const name),
                 NewStringType::Normal,
                 -1,
             ));
             let mut src_str = Local::<String>::new();
-            if !MaybeLocal::<String>::to_local(
+            if !MaybeLocal::to_local(
                 &String::new_from_utf8(
-                    WithIsolateScopeMixin::<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >::isolate(
+                    WithIsolateScopeMixin::isolate(
                         this as *const WithIsolateScopeMixin<
                             WithIsolateMixin<
                                 WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3805,7 +3639,7 @@ impl ModuleGraphTest {
                             >,
                         >,
                     ),
-                    string::c_str(source_code),
+                    string::c_str_i8(source_code),
                     NewStringType::Normal,
                     -1,
                 ),
@@ -3829,22 +3663,12 @@ impl ModuleGraphTest {
             );
             rt::scoped!(
                 ScriptCompilerSource,
-                source = ScriptCompilerSource::with_origin(
-                    src_str,
-                    origin,
-                    std::ptr::null_mut::<CachedData>(),
-                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
-                )
+                source = ScriptCompilerSource::with_origin(src_str, origin, ptr::null_mut(), ptr::null_mut())
             );
             let mut mod_ = Local::<Module>::new();
-            if MaybeLocal::<Module>::to_local(
+            if MaybeLocal::to_local(
                 &ScriptCompiler::compile_module(
-                    WithIsolateScopeMixin::<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >::isolate(
+                    WithIsolateScopeMixin::isolate(
                         this as *const WithIsolateScopeMixin<
                             WithIsolateMixin<
                                 WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3858,16 +3682,21 @@ impl ModuleGraphTest {
                 ),
                 &raw mut mod_,
             ) {
-                MapModuleStringBasicString::emplace_module(
+                MapModuleStringBasicString::emplace::<
+                    *mut string,
+                    Global<Module>,
+                    _,
+                    *mut Global<Module>,
+                    TreeNodeModule,
+                    (),
+                    (),
+                    unique_ptr_2<TreeNodeModule, __tree_node_destructor<allocator<TreeNodeModule>>>,
+                    LazySynthThreeWayComparatorModuleString,
+                >(
                     &raw mut (*this).module_map,
                     &raw mut name,
-                    &mut rt::scoped(Global::<Module>::with_isolate(
-                        WithIsolateScopeMixin::<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >::isolate(
+                    &mut rt::scoped(Global::with_isolate(
+                        WithIsolateScopeMixin::isolate(
                             this as *const WithIsolateScopeMixin<
                                 WithIsolateMixin<
                                     WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3882,13 +3711,8 @@ impl ModuleGraphTest {
             }
         }
         // 2. Create synthetic modules.
-        let default_export_name = String::new_from_utf8_literal_with_type::<8, 8>(
-            WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+        let default_export_name = String::new_from_utf8_literal_with_type::<8, _>(
+            WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3899,13 +3723,8 @@ impl ModuleGraphTest {
             rt::literal(b"default\0"),
             NewStringType::Normal,
         );
-        let val_export_name = String::new_from_utf8_literal_with_type::<4, 4>(
-            WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+        let val_export_name = String::new_from_utf8_literal_with_type::<4, _>(
+            WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3930,16 +3749,11 @@ impl ModuleGraphTest {
                     to_string_usize(t.p(), j);
                     t.live()
                 });
-                add_str_string(&raw mut name, t_2.live(), c".syn".as_ptr());
+                add_string(&raw mut name, t_2.live(), c".syn".as_ptr());
             }
             let _name = rt::guard(&raw mut name);
-            let name_str = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >::isolate(
+            let name_str = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
+                WithIsolateScopeMixin::isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<
                             WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3947,17 +3761,12 @@ impl ModuleGraphTest {
                         >,
                     >,
                 ),
-                string::c_str(&raw const name),
+                string::c_str_i8(&raw const name),
                 NewStringType::Normal,
                 -1,
             ));
             let host_options = Local::<Data>::from_local_integer(Integer::make(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >::isolate(
+                WithIsolateScopeMixin::isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<
                             WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3965,18 +3774,10 @@ impl ModuleGraphTest {
                         >,
                     >,
                 ),
-                *vector::<SyntheticModuleKind, allocator<SyntheticModuleKind>>::index(
-                    &raw const (*spec_).synthetic_modules,
-                    j,
-                ) as i32,
+                *vector::index(&raw const (*spec_).synthetic_modules, j) as i32,
             ));
             let synth = Module::create_synthetic_module(
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >::isolate(
+                WithIsolateScopeMixin::isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<
                             WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -3985,20 +3786,25 @@ impl ModuleGraphTest {
                     >,
                 ),
                 name_str,
-                &span::<Local<String>, *const Local<String>>::from_r_vector(&raw mut synth_exports),
+                &span::from_value_vector(&raw mut synth_exports),
                 Some(Self::synthetic_module_evaluation_steps_plain),
                 host_options,
             );
-            MapModuleStringBasicString::emplace_module(
+            MapModuleStringBasicString::emplace::<
+                *mut string,
+                Global<Module>,
+                _,
+                *mut Global<Module>,
+                TreeNodeModule,
+                (),
+                (),
+                unique_ptr_2<TreeNodeModule, __tree_node_destructor<allocator<TreeNodeModule>>>,
+                LazySynthThreeWayComparatorModuleString,
+            >(
                 &raw mut (*this).module_map,
                 &raw mut name,
-                &mut rt::scoped(Global::<Module>::with_isolate(
-                    WithIsolateScopeMixin::<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >::isolate(
+                &mut rt::scoped(Global::with_isolate(
+                    WithIsolateScopeMixin::isolate(
                         this as *const WithIsolateScopeMixin<
                             WithIsolateMixin<
                                 WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4015,29 +3821,19 @@ impl ModuleGraphTest {
             return;
         }
         // 3. Execute multi-step driver actions.
-        for action in rt::each(
-            vector::<DriverActionSpec, allocator<DriverActionSpec>>::begin(&raw const (*spec_).actions).__i,
-            vector::<DriverActionSpec, allocator<DriverActionSpec>>::end(&raw const (*spec_).actions).__i,
-        ) {
+        for action in
+            rt::each(vector::begin(&raw const (*spec_).actions).__i, vector::end(&raw const (*spec_).actions).__i)
+        {
             let mut target_name = rt::room!(string);
             Self::target_name(&raw mut target_name, this, (*action).target);
             let _target_name = rt::guard(&raw mut target_name);
-            let it = MapModuleStringBasicString::find_mut_string(&raw mut (*this).module_map, &raw const target_name);
-            if eq::<string, Global<Module>, TreeNodeModule>(
-                it,
-                MapModuleStringBasicString::end_mut(&raw mut (*this).module_map),
-            ) {
+            let it = MapModuleStringBasicString::find_mut(&raw mut (*this).module_map, &raw const target_name);
+            if eq(it, MapModuleStringBasicString::end_mut(&raw mut (*this).module_map)) {
                 continue;
             }
-            let target_mod = PersistentBase::<Module>::get(
-                &raw mut (*__map_iterator::<TreeIteratorModule>::arrow(&raw const it)).second
-                    as *const PersistentBase<Module>,
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >::isolate(
+            let target_mod = PersistentBase::get(
+                &raw mut (*__map_iterator::arrow(&raw const it)).second as *const PersistentBase<Module>,
+                WithIsolateScopeMixin::isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<
                             WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4049,12 +3845,7 @@ impl ModuleGraphTest {
             match (*action).kind {
                 DriverActionKind::Instantiate => {
                     rt::object!(
-                        try_catch = TryCatch::construct(WithIsolateScopeMixin::<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >::isolate(
+                        try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
                             this as *const WithIsolateScopeMixin<
                                 WithIsolateMixin<
                                     WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4063,8 +3854,8 @@ impl ModuleGraphTest {
                             >
                         ))
                     );
-                    use_!(Use::new::<Maybe<bool>>(&mut Module::instantiate_module_2(
-                        Local::<Module>::arrow(&raw const target_mod),
+                    use_!(Use::new(&mut Module::instantiate_module_2(
+                        Local::arrow(&raw const target_mod),
                         context,
                         Some(Self::resolve_module_callback_plain),
                         Some(Self::resolve_module_source_callback_plain)
@@ -4072,12 +3863,7 @@ impl ModuleGraphTest {
                 }
                 DriverActionKind::Evaluate => {
                     rt::object!(
-                        try_catch = TryCatch::construct(WithIsolateScopeMixin::<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >::isolate(
+                        try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
                             this as *const WithIsolateScopeMixin<
                                 WithIsolateMixin<
                                     WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4087,18 +3873,13 @@ impl ModuleGraphTest {
                         ))
                     );
                     if Module::instantiate_module_2(
-                        Local::<Module>::arrow(&raw const target_mod),
+                        Local::arrow(&raw const target_mod),
                         context,
                         Some(Self::resolve_module_callback_plain),
                         Some(Self::resolve_module_source_callback_plain),
                     )
                     .from_maybe(&false)
-                        && !Isolate::is_execution_terminating(WithIsolateScopeMixin::<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >::isolate(
+                        && !Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
                             this as *const WithIsolateScopeMixin<
                                 WithIsolateMixin<
                                     WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4107,20 +3888,12 @@ impl ModuleGraphTest {
                             >,
                         ))
                     {
-                        use_2!(Use::new::<MaybeLocal<Promise>>(&mut Module::evaluate(
-                            Local::<Module>::arrow(&raw const target_mod),
-                            context
-                        )));
+                        use_2!(Use::new(&mut Module::evaluate(Local::arrow(&raw const target_mod), context)));
                     }
                 }
                 DriverActionKind::EvaluateForImportDefer => {
                     rt::object!(
-                        try_catch = TryCatch::construct(WithIsolateScopeMixin::<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >::isolate(
+                        try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
                             this as *const WithIsolateScopeMixin<
                                 WithIsolateMixin<
                                     WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4130,18 +3903,13 @@ impl ModuleGraphTest {
                         ))
                     );
                     if Module::instantiate_module_2(
-                        Local::<Module>::arrow(&raw const target_mod),
+                        Local::arrow(&raw const target_mod),
                         context,
                         Some(Self::resolve_module_callback_plain),
                         Some(Self::resolve_module_source_callback_plain),
                     )
                     .from_maybe(&false)
-                        && !Isolate::is_execution_terminating(WithIsolateScopeMixin::<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >::isolate(
+                        && !Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
                             this as *const WithIsolateScopeMixin<
                                 WithIsolateMixin<
                                     WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4150,20 +3918,15 @@ impl ModuleGraphTest {
                             >,
                         ))
                     {
-                        use_2!(Use::new::<MaybeLocal<Promise>>(&mut Module::evaluate_for_import_defer(
-                            Local::<Module>::arrow(&raw const target_mod),
+                        use_2!(Use::new(&mut Module::evaluate_for_import_defer(
+                            Local::arrow(&raw const target_mod),
                             context
                         )));
                     }
                 }
                 DriverActionKind::EvaluateWithMicrotaskTerminate => {
                     rt::object!(
-                        try_catch = TryCatch::construct(WithIsolateScopeMixin::<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >::isolate(
+                        try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
                             this as *const WithIsolateScopeMixin<
                                 WithIsolateMixin<
                                     WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4173,18 +3936,13 @@ impl ModuleGraphTest {
                         ))
                     );
                     if Module::instantiate_module_2(
-                        Local::<Module>::arrow(&raw const target_mod),
+                        Local::arrow(&raw const target_mod),
                         context,
                         Some(Self::resolve_module_callback_plain),
                         Some(Self::resolve_module_source_callback_plain),
                     )
                     .from_maybe(&false)
-                        && !Isolate::is_execution_terminating(WithIsolateScopeMixin::<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >::isolate(
+                        && !Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
                             this as *const WithIsolateScopeMixin<
                                 WithIsolateMixin<
                                     WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4196,18 +3954,13 @@ impl ModuleGraphTest {
                         Self::run_script_ignoring_exceptions(
                             this,
                             context,
-                            &rt::scoped(string::with_s(
+                            &rt::scoped(string::with_value(
                                 c"Promise.resolve().then(() => { terminate(); });".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             ))
                             .0,
                         );
-                        if !Isolate::is_execution_terminating(WithIsolateScopeMixin::<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >::isolate(
+                        if !Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
                             this as *const WithIsolateScopeMixin<
                                 WithIsolateMixin<
                                     WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4215,10 +3968,7 @@ impl ModuleGraphTest {
                                 >,
                             >,
                         )) {
-                            use_2!(Use::new::<MaybeLocal<Promise>>(&mut Module::evaluate(
-                                Local::<Module>::arrow(&raw const target_mod),
-                                context
-                            )));
+                            use_2!(Use::new(&mut Module::evaluate(Local::arrow(&raw const target_mod), context)));
                         }
                     }
                 }
@@ -4233,7 +3983,7 @@ impl ModuleGraphTest {
                         {
                             rt::temp!(t, string);
                             rt::temp!(t_2, string);
-                            add_str_string(t_2.p(), {
+                            add_string(t_2.p(), {
                                 add_str_copy(t.p(), c"try { globalThis.__accessNs(__ns, '".as_ptr(), &raw const target_name);
                                 t.live()
                             }, c"'); } catch (e) {} try { for (const k of Reflect.ownKeys(__ns)) { try { __ns[k]; } catch (e) {} try { Object.getOwnPropertyDescriptor(__ns, k); } catch (e) {} } } catch (e) {} try { Object.keys(__ns); } catch (e) {}".as_ptr());
@@ -4252,7 +4002,7 @@ impl ModuleGraphTest {
                         {
                             rt::temp!(t, string);
                             rt::temp!(t_2, string);
-                            add_str_string(t_2.p(), {
+                            add_string(t_2.p(), {
                                 add_str_copy(t.p(), c"try { __def_ns.then; } catch (e) {} try { __def_ns[Symbol.toStringTag]; } catch (e) {} try { globalThis.__accessNs(__def_ns, 'defer_".as_ptr(), &raw const target_name);
                                 t.live()
                             }, c"'); } catch (e) {} try { for (const k of Reflect.ownKeys(__def_ns)) { try { __def_ns[k]; } catch (e) {} try { Object.getOwnPropertyDescriptor(__def_ns, k); } catch (e) {} } } catch (e) {} try { Object.keys(__def_ns); } catch (e) {}".as_ptr());
@@ -4271,7 +4021,7 @@ impl ModuleGraphTest {
                         Self::run_script_ignoring_exceptions(
                             this,
                             context,
-                            &rt::scoped(string::with_s(
+                            &rt::scoped(string::with_value(
                                 c"Promise.resolve().then(() => { terminate(); }); try { __def_ns.val; } catch (e) {}"
                                     .as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4283,7 +4033,7 @@ impl ModuleGraphTest {
                 DriverActionKind::DynamicImportJS => {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str_copy(t.p(), c"import('".as_ptr(), &raw const target_name);
@@ -4296,7 +4046,7 @@ impl ModuleGraphTest {
                 DriverActionKind::DynamicImportDeferJS => {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str_copy(t.p(), c"try { import.defer('".as_ptr(), &raw const target_name);
@@ -4309,7 +4059,7 @@ impl ModuleGraphTest {
                 DriverActionKind::DynamicImportSourceJS => {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str_copy(t.p(), c"try { import.source('".as_ptr(), &raw const target_name);
@@ -4320,16 +4070,11 @@ impl ModuleGraphTest {
                     Self::run_script_ignoring_exceptions(this, context, t_2.live());
                 }
                 DriverActionKind::ResumeTla => {
-                    Self::run_script_ignoring_exceptions(this, context, &rt::scoped(string::with_s(c"if (Array.isArray(globalThis.__resumables)) { for (const r of globalThis.__resumables.splice(0)) { try { r(); } catch (e) {} } }".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+                    Self::run_script_ignoring_exceptions(this, context, &rt::scoped(string::with_value(c"if (Array.isArray(globalThis.__resumables)) { for (const r of globalThis.__resumables.splice(0)) { try { r(); } catch (e) {} } }".as_ptr(), rt::zeroed!(allocator<i8>))).0);
                 }
                 DriverActionKind::DrainMicrotasks => {
                     rt::object!(
-                        try_catch = TryCatch::construct(WithIsolateScopeMixin::<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >::isolate(
+                        try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
                             this as *const WithIsolateScopeMixin<
                                 WithIsolateMixin<
                                     WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4338,12 +4083,7 @@ impl ModuleGraphTest {
                             >
                         ))
                     );
-                    Isolate::perform_microtask_checkpoint(WithIsolateScopeMixin::<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >::isolate(
+                    Isolate::perform_microtask_checkpoint(WithIsolateScopeMixin::isolate(
                         this as *const WithIsolateScopeMixin<
                             WithIsolateMixin<
                                 WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4353,21 +4093,16 @@ impl ModuleGraphTest {
                     ));
                 }
                 DriverActionKind::CheckStalledTlaAndGC => {
-                    if Module::is_source_text_module(Local::<Module>::arrow(&raw const target_mod))
-                        && Module::get_status(Local::<Module>::arrow(&raw const target_mod)) as i32
+                    if Module::is_source_text_module(Local::arrow(&raw const target_mod))
+                        && Module::get_status(Local::arrow(&raw const target_mod)) as i32
                             >= ModuleStatus::Instantiated as i32
                     {
                         {
                             rt::temp!(t, pair<LocalVector<Module>, LocalVector<Message>>);
                             Module::get_stalled_top_level_await_messages(
                                 t.p(),
-                                Local::<Module>::arrow(&raw const target_mod),
-                                WithIsolateScopeMixin::<
-                                    WithIsolateMixin<
-                                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                        { CountersMode::NoCounters as u32 },
-                                    >,
-                                >::isolate(
+                                Local::arrow(&raw const target_mod),
+                                WithIsolateScopeMixin::isolate(
                                     this as *const WithIsolateScopeMixin<
                                         WithIsolateMixin<
                                             WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4379,42 +4114,27 @@ impl ModuleGraphTest {
                             [Use::new::<pair<LocalVector<Module>, LocalVector<Message>>>(t.live())];
                         }
                     }
-                    WithIsolateScopeMixin::<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >::invoke_minor_gc(
+                    WithIsolateScopeMixin::invoke_minor_gc(
                         this as *mut WithIsolateScopeMixin<
                             WithIsolateMixin<
                                 WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
                                 { CountersMode::NoCounters as u32 },
                             >,
                         >,
-                        std::ptr::null_mut::<isolate::Isolate>(),
+                        ptr::null_mut(),
                     );
-                    WithIsolateScopeMixin::<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >::invoke_major_gc(
+                    WithIsolateScopeMixin::invoke_major_gc(
                         this as *mut WithIsolateScopeMixin<
                             WithIsolateMixin<
                                 WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
                                 { CountersMode::NoCounters as u32 },
                             >,
                         >,
-                        std::ptr::null_mut::<isolate::Isolate>(),
+                        ptr::null_mut(),
                     );
                 }
             }
-            Isolate::cancel_terminate_execution(WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+            Isolate::cancel_terminate_execution(WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4426,12 +4146,7 @@ impl ModuleGraphTest {
         }
         // Final cleanup: disable termination and drain any remaining microtasks.
         (*this).allow_terminate = false;
-        Isolate::cancel_terminate_execution(WithIsolateScopeMixin::<
-            WithIsolateMixin<
-                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                { CountersMode::NoCounters as u32 },
-            >,
-        >::isolate(
+        Isolate::cancel_terminate_execution(WithIsolateScopeMixin::isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<
                     WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4441,12 +4156,7 @@ impl ModuleGraphTest {
         ));
         {
             rt::object!(
-                try_catch = TryCatch::construct(WithIsolateScopeMixin::<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >::isolate(
+                try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<
                             WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4455,12 +4165,7 @@ impl ModuleGraphTest {
                     >
                 ))
             );
-            Isolate::perform_microtask_checkpoint(WithIsolateScopeMixin::<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >::isolate(
+            Isolate::perform_microtask_checkpoint(WithIsolateScopeMixin::isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4469,12 +4174,7 @@ impl ModuleGraphTest {
                 >,
             ));
         }
-        Isolate::cancel_terminate_execution(WithIsolateScopeMixin::<
-            WithIsolateMixin<
-                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                { CountersMode::NoCounters as u32 },
-            >,
-        >::isolate(
+        Isolate::cancel_terminate_execution(WithIsolateScopeMixin::isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<
                     WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
@@ -4490,7 +4190,7 @@ impl ModuleGraphTest {
 // FuzzTest domain construction.
 
 pub unsafe fn any_edge_kind(ret: *mut ElementOfImpl<EdgeKind>) {
-    element_of::<EdgeKind>(
+    element_of(
         ret,
         initializer_list::of(&[
             EdgeKind::StaticNamed,
@@ -4532,7 +4232,7 @@ pub unsafe fn any_edge_spec(ret: *mut AggregateOfImplU8) {
 }
 
 pub unsafe fn any_default_export_kind(ret: *mut ElementOfImpl<DefaultExportKind>) {
-    element_of::<DefaultExportKind>(
+    element_of(
         ret,
         initializer_list::of(&[
             DefaultExportKind::Function,
@@ -4548,7 +4248,7 @@ pub unsafe fn any_default_export_kind(ret: *mut ElementOfImpl<DefaultExportKind>
 }
 
 pub unsafe fn any_extra_export_flags(ret: *mut InRangeImpl<u8>) {
-    in_range::<u8>(
+    in_range(
         ret,
         0,
         ExtraExportFlags::ExtraQuotedNames as u8
@@ -4560,7 +4260,7 @@ pub unsafe fn any_extra_export_flags(ret: *mut InRangeImpl<u8>) {
 }
 
 pub unsafe fn any_wrapper_kind(ret: *mut ElementOfImpl<WrapperKind>) {
-    element_of::<WrapperKind>(
+    element_of(
         ret,
         initializer_list::of(&[
             WrapperKind::None,
@@ -4582,7 +4282,7 @@ pub unsafe fn any_wrapper_kind(ret: *mut ElementOfImpl<WrapperKind>) {
 }
 
 pub unsafe fn any_op_kind(ret: *mut ElementOfImpl<OpKind>) {
-    element_of::<OpKind>(
+    element_of(
         ret,
         initializer_list::of(&[
             OpKind::Nop,
@@ -4644,7 +4344,7 @@ pub unsafe fn any_then_export_spec(ret: *mut AggregateOfImplU8ArbitraryImpl) {
         rt::temp!(t_4, ElementOfImpl<ThenSettleKind>);
         rt::temp!(t_2, ElementOfImpl<OpKind>);
         rt::temp!(t_3, ArbitraryImpl<u8>);
-        element_of::<ThenSettleKind>(
+        element_of(
             t_4.p(),
             initializer_list::<ThenSettleKind>::of({
                 t = [
@@ -4688,8 +4388,8 @@ pub unsafe fn any_source_module_spec(ret: *mut AggregateOfImplU8InRangeImplSourc
                 ContainerOfImplBaseEdgeSpec::with_min_size(
                     {
                         vector_of::<
-                            EdgeSpec,
                             AggregateOfImplU8,
+                            EdgeSpec,
                             list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
                             bool,
                             optional<bool>,
@@ -4726,8 +4426,8 @@ pub unsafe fn any_source_module_spec(ret: *mut AggregateOfImplU8InRangeImplSourc
                         ContainerOfImplBaseOpKind::with_min_size(
                             {
                                 vector_of::<
-                                    StmtSpec,
                                     AggregateOfImplOpKind,
+                                    StmtSpec,
                                     ListElementOfImplCorpusType,
                                     bool,
                                     optional<bool>,
@@ -4749,7 +4449,7 @@ pub unsafe fn any_source_module_spec(ret: *mut AggregateOfImplU8InRangeImplSourc
 }
 
 pub unsafe fn any_synthetic_module_kind(ret: *mut ElementOfImpl<SyntheticModuleKind>) {
-    element_of::<SyntheticModuleKind>(
+    element_of(
         ret,
         initializer_list::of(&[
             SyntheticModuleKind::Fulfill,
@@ -4765,7 +4465,7 @@ pub unsafe fn any_driver_action_spec(ret: *mut AggregateOfImplDriverActionKind) 
         let mut t = rt::room!([DriverActionKind; 13]);
         rt::temp!(t_3, ElementOfImpl<DriverActionKind>);
         rt::temp!(t_2, ArbitraryImpl<u8>);
-        element_of::<DriverActionKind>(
+        element_of(
             t_3.p(),
             initializer_list::<DriverActionKind>::of({
                 t = [
@@ -4816,8 +4516,8 @@ pub unsafe fn any_module_graph_spec(ret: *mut AggregateOfImplDriverActionSpec) {
                 ContainerOfImplBaseU8InRangeImpl::with_min_size(
                     {
                         vector_of::<
-                            SourceModuleSpec,
                             AggregateOfImplU8InRangeImplSourceModuleSpec,
+                            SourceModuleSpec,
                             list<TupleU8ListU8, allocator<TupleU8ListU8>>,
                             bool,
                             optional<bool>,
@@ -4842,8 +4542,8 @@ pub unsafe fn any_module_graph_spec(ret: *mut AggregateOfImplDriverActionSpec) {
                         ContainerOfImplBaseSyntheticModuleKind::with_min_size(
                             {
                                 vector_of_2::<
-                                    SyntheticModuleKind,
                                     ElementOfImpl<SyntheticModuleKind>,
+                                    SyntheticModuleKind,
                                     list<ElementOfImplCorpusType, allocator<usize>>,
                                     bool,
                                     optional<bool>,
@@ -4867,8 +4567,8 @@ pub unsafe fn any_module_graph_spec(ret: *mut AggregateOfImplDriverActionSpec) {
                         ContainerOfImplBaseDriverActionSpec::with_min_size(
                             {
                                 vector_of::<
-                                    DriverActionSpec,
                                     AggregateOfImplDriverActionKind,
+                                    DriverActionSpec,
                                     list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
                                     bool,
                                     optional<bool>,
@@ -4955,7 +4655,7 @@ pub static MODULE_GRAPH_FUZZ_TEST_VTABLE: rt::Const<(
     rt::VTableOf {
         offsets: [offset_of!(ModuleGraphFuzzTest, base_instantiation_type) as isize],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ModuleGraphFuzzTestVtable {
             destroy: ModuleGraphFuzzTest::destroy,
             delete: |p0| unsafe {
@@ -4987,7 +4687,7 @@ pub static MODULE_GRAPH_FUZZ_TEST_VTABLE: rt::Const<(
             -(offset_of!(ModuleGraphFuzzTest, base_instantiation_type) as isize),
         ],
         offset_to_top: -(offset_of!(ModuleGraphFuzzTest, base_instantiation_type) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 ModuleGraphFuzzTest::destroy(
@@ -5025,7 +4725,7 @@ static MODULE_GRAPH_FUZZ_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [2360],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GoogleTestFixtureAdapterVtable::<ModuleGraphTest> {
             destroy: GoogleTestFixtureAdapter::<ModuleGraphTest>::destroy,
             delete: |p0| unsafe {
@@ -5041,7 +4741,7 @@ static MODULE_GRAPH_FUZZ_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [-2360, -2360, -2360],
         offset_to_top: -2360,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 GoogleTestFixtureAdapter::<ModuleGraphTest>::destroy(
@@ -5097,8 +4797,8 @@ pub unsafe fn start_fuzztest_reg_module_graph_fuzz_test_fuzz_module_graph() {
                 rt::MemberFn,
                 DefaultRegistrationBase1<ModuleGraphSpec>,
             >::with_domains_move::<
-                TupleModuleGraphSpec,
                 AggregateOfImplDriverActionSpec,
+                TupleModuleGraphSpec,
                 TupleU8Tuple,
                 TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>,
             >(
@@ -5107,15 +4807,15 @@ pub unsafe fn start_fuzztest_reg_module_graph_fuzz_test_fuzz_module_graph() {
                     get_registration_with_fixture::<ModuleGraphFuzzTest, DefaultRegistrationBase1<ModuleGraphSpec>>(
                         t_2.p(),
                         {
-                            *t.p() = string::with_s(c"ModuleGraphFuzzTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t.p() = string::with_value(c"ModuleGraphFuzzTest".as_ptr(), rt::zeroed!(allocator<i8>));
                             t.live()
                         },
                         {
-                            *t_4.p() = string::with_s(c"FuzzModuleGraph".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t_4.p() = string::with_value(c"FuzzModuleGraph".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         {
-                            *t_5.p() = string::with_s(
+                            *t_5.p() = string::with_value(
                                 c"../../experimental/fuzztests/modules-fuzztest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );

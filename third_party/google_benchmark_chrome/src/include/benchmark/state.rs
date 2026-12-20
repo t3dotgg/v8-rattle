@@ -14,9 +14,11 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/state.h
 
-use crate::lib::map::UserCounters;
-use crate::lib::memory::allocator;
+use std::ptr;
+use crate::lib::map::{LazySynthThreeWayComparatorCounterString, UserCounters};
+use crate::lib::memory::{allocator, unique_ptr_2};
 use crate::lib::string::string;
+use crate::lib::tree::{TreeNodeCounter, __tree_node_destructor};
 use crate::lib::vector::vector;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::{Counter, CounterFlags};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::managers::ProfilerManager;
@@ -51,7 +53,7 @@ impl State {
     pub unsafe fn destroy(this: *mut Self) {
         string::destroy(&raw mut (*this).name);
         UserCounters::destroy_3(&raw mut (*this).counters);
-        vector::<isize, allocator<isize>>::destroy(&raw mut (*this).range);
+        vector::destroy(&raw mut (*this).range);
     }
 
     /// Only valid while the benchmark loop is running.
@@ -73,9 +75,13 @@ impl State {
     #[cfg(feature = "cppgc_benchmarks")]
     #[inline(always)]
     pub unsafe fn set_bytes_processed(this: *mut Self, bytes: isize) {
-        *UserCounters::index_counter(
+        *UserCounters::index::<
+            unique_ptr_2<TreeNodeCounter, __tree_node_destructor<allocator<TreeNodeCounter>>>,
+            *mut string,
+            LazySynthThreeWayComparatorCounterString,
+        >(
             &raw mut (*this).counters,
-            &mut rt::scoped(string::with_s(c"bytes_per_second".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"bytes_per_second".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         ) = Counter::new(bytes as f64, CounterFlags::IsRate, Counter::IS1024);
     }
 
@@ -105,7 +111,7 @@ pub struct StateIterator {
 
 impl StateIterator {
     #[inline(always)]
-    pub unsafe fn new() -> Self { Self { cached: 0, parent: std::ptr::null_mut::<State>() } }
+    pub unsafe fn new() -> Self { Self { cached: 0, parent: ptr::null_mut() } }
 
     #[inline(always)]
     pub unsafe fn with_st(st: *mut State) -> Self {

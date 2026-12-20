@@ -4,6 +4,8 @@
 //
 // From include/cppgc/custom-space.h
 
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -59,7 +61,7 @@ pub struct CustomSpaceBaseVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static CUSTOM_SPACE_BASE_VTABLE: rt::Const<(rt::VTable<CustomSpaceBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CustomSpaceBaseVtable {
         destroy: CustomSpaceBase::destroy,
         delete: |p0| unsafe {
@@ -93,7 +95,7 @@ rt::forward!(CustomSpaceBase as Delete<(), (), ()>: delete(this: *mut Self) = Se
 #[derive(Clone, Copy)]
 pub struct CustomSpace<ConcreteCustomSpace> {
     pub base: CustomSpaceBase,
-    pub _of: std::marker::PhantomData<ConcreteCustomSpace>,
+    pub _of: PhantomData<ConcreteCustomSpace>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -104,7 +106,7 @@ pub struct CustomSpaceVtable<ConcreteCustomSpace> {
     pub delete: unsafe fn(*mut CustomSpace<ConcreteCustomSpace>),
     pub get_custom_space_index: unsafe fn(*const CustomSpace<ConcreteCustomSpace>) -> CustomSpaceIndex,
     pub is_compactable: unsafe fn(*const CustomSpace<ConcreteCustomSpace>) -> bool,
-    pub _of: std::marker::PhantomData<ConcreteCustomSpace>,
+    pub _of: PhantomData<ConcreteCustomSpace>,
 }
 
 #[cfg(feature = "libv8.so")]

@@ -8,4 +8,4 @@
 use super::*;
 use crate::lib::memory::ConstructWithHeap_2;
 
-rt::forward!(YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }> as ConstructWithHeap_2<Heap>: construct(this: *mut Self, heap: *mut Heap) = YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::construct_from_parallel);
+rt::forward!(YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }> as ConstructWithHeap_2<Heap>: construct(this: *mut Self, heap: *mut Heap) = Self::construct_from_parallel);

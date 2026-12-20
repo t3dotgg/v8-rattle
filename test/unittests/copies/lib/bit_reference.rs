@@ -19,7 +19,7 @@ use crate::src::copies::lib::vector::VectorBool;
 impl __bit_iterator<VectorBool, false, *mut usize> {
     #[inline]
     pub unsafe fn deref(self) -> __bit_reference<VectorBool> {
-        __bit_reference::<VectorBool>::new(self.__seg, 1usize.wrapping_shl(self.__ctz))
+        __bit_reference::new(self.__seg, 1usize.wrapping_shl(self.__ctz))
     }
 
     #[inline]
@@ -79,7 +79,7 @@ impl SpecializedAlgorithmCopy {
         mut __result: __bit_iterator<VectorBool, false, *mut usize>,
     ) -> __bit_iterator<VectorBool, false, *mut usize> {
         let bits_per_word: i32 = 64;
-        let mut n = sub::<VectorBool>(__last, __first);
+        let mut n = sub(__last, __first);
         if n > 0 {
             // do first word
             if __first.__ctz != 0 {
@@ -99,7 +99,7 @@ impl SpecializedAlgorithmCopy {
             // __first.__ctz_ == 0;
             // do middle words
             let nw = (n / bits_per_word as isize) as usize;
-            copy::<*const usize, *mut usize, *const usize>(__first.__seg, __first.__seg.add(nw), __result.__seg);
+            copy::<_, _, *const usize>(__first.__seg, __first.__seg.add(nw), __result.__seg);
             n = n.wrapping_sub((nw as isize).wrapping_mul(bits_per_word as isize));
             __result.__seg = __result.__seg.add(nw);
             // do last word
@@ -122,7 +122,7 @@ impl SpecializedAlgorithmCopy {
         mut __result: __bit_iterator<VectorBool, false, *mut usize>,
     ) -> __bit_iterator<VectorBool, false, *mut usize> {
         let bits_per_word: i32 = 64;
-        let mut n = sub::<VectorBool>(__last, __first);
+        let mut n = sub(__last, __first);
         if n > 0 {
             // do first word
             if __first.__ctz != 0 {
@@ -144,7 +144,7 @@ impl SpecializedAlgorithmCopy {
                 __result.__ctz = (ddn.wrapping_add(__result.__ctz as usize) % bits_per_word as usize) as u32;
                 dn = dn.wrapping_sub(ddn as isize);
                 if dn > 0 {
-                    m = __trailing_mask((bits_per_word as isize - dn) as u32);
+                    m = __trailing_mask((bits_per_word as isize).wrapping_sub(dn) as u32);
                     *__result.__seg &= !m;
                     *__result.__seg |= b.wrapping_shr((__first.__ctz as usize).wrapping_add(ddn) as u32);
                     __result.__ctz = dn as u32;

@@ -20,7 +20,7 @@ impl GraphBuildingVisitor {
             (*this).graph_builder,
             (*this).parent_scope,
             HeapObjectHeader::from_object(desc.base_object_payload),
-            string::to_string_view(&raw const (*this).edge_name),
+            string::to_basic_string_view(&raw const (*this).edge_name),
         );
     }
 
@@ -40,7 +40,7 @@ impl GraphBuildingVisitor {
             (*this).graph_builder,
             (*this).parent_scope,
             container_header,
-            string::to_string_view(&raw const (*this).edge_name),
+            string::to_basic_string_view(&raw const (*this).edge_name),
         );
     }
 }
@@ -199,7 +199,7 @@ unsafe extern "C" fn graph_building_visitor_vtable_visit_2(
 pub static GRAPH_BUILDING_VISITOR_VTABLE: rt::Const<(rt::VTable<GraphBuildingVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GraphBuildingVisitorVtable {
             destroy: graph_building_visitor_vtable_destroy,
             delete: graph_building_visitor_vtable_delete,
@@ -387,7 +387,7 @@ unsafe extern "C" fn pre_pass_visitor_vtable_visit_2(p0: *mut PrePassVisitor, p1
 
 pub static PRE_PASS_VISITOR_VTABLE: rt::Const<(rt::VTable<PrePassVisitorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PrePassVisitorVtable {
         destroy: pre_pass_visitor_vtable_destroy,
         delete: pre_pass_visitor_vtable_delete,
@@ -417,7 +417,7 @@ impl PrePassIterator {
         }
         PrePassVisitor::set_current_header(&raw mut (*this).visitor, header);
         HeapObjectHeader::trace_impl_non_atomic(header, &raw mut (*this).visitor.base.base);
-        PrePassVisitor::set_current_header(&raw mut (*this).visitor, std::ptr::null::<HeapObjectHeader>());
+        PrePassVisitor::set_current_header(&raw mut (*this).visitor, ptr::null());
         true
     }
 }
@@ -503,7 +503,7 @@ unsafe extern "C" fn graph_building_root_visitor_vtable_visit_weak_root(
 pub static GRAPH_BUILDING_ROOT_VISITOR_VTABLE: rt::Const<(rt::VTable<GraphBuildingRootVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GraphBuildingRootVisitorVtable {
             destroy: graph_building_root_visitor_vtable_destroy,
             delete: graph_building_root_visitor_vtable_delete,
@@ -616,7 +616,7 @@ pub static GRAPH_BUILDING_STACK_VISITOR_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GraphBuildingStackVisitorVtable {
             destroy: GraphBuildingStackVisitor::destroy,
             delete: |p0| unsafe {
@@ -633,7 +633,7 @@ pub static GRAPH_BUILDING_STACK_VISITOR_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(GraphBuildingStackVisitor, base_stack_visitor) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StackVisitorVtable {
             destroy: |p0| unsafe {
                 GraphBuildingStackVisitor::destroy(
@@ -661,7 +661,7 @@ pub static GRAPH_BUILDING_STACK_VISITOR_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(GraphBuildingStackVisitor, base_visitor) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VisitorVtable {
             destroy: graph_building_stack_visitor_vtable_destroy,
             delete: graph_building_stack_visitor_vtable_delete,

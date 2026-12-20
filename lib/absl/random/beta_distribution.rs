@@ -14,7 +14,7 @@
 //
 // From third_party/abseil-cpp/absl/random/beta_distribution.h
 
-use crate::imports::{exp, log_with_x};
+use crate::imports::{exp, log_with_f64};
 use crate::lib::math;
 use crate::lib::absl::random::internal::fast_uniform_bits::FastUniformBits;
 use crate::lib::absl::random::internal::generate_real::{
@@ -22,9 +22,6 @@ use crate::lib::absl::random::internal::generate_real::{
     generate_real_from_bits_generate_positive_tag_f64_no_include_zero,
 };
 use crate::lib::math::{isfinite, isfinite_f64, isinf, isinf_f64, log, sqrt};
-use crate::test_::unittests::copies::lib::absl::random::internal::fast_uniform_bits::{
-    GENERATE_ITERS, GENERATE_MIN, GENERATE_SHIFT,
-};
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 
 /// absl::beta_distribution:
@@ -147,7 +144,7 @@ impl beta_distribution_param_type<f64> {
             return;
         }
         (*this).x = (*this).a + (*this).b;
-        (*this).log_x = log_with_x((*this).x);
+        (*this).log_x = log_with_f64((*this).x);
         if (*this).a <= 1.0 {
             (*this).method = CHENG_BA;
             (*this).y = 1.0 / (*this).a;
@@ -166,12 +163,12 @@ impl beta_distribution_param_type<f64> {
     /// The threshold for whether std::exp(1/a) is finite.
     /// Note that this value is quite large, and a smaller a_ is NOT abnormal.
     #[inline]
-    pub unsafe fn threshold_for_small_a() -> f64 { 1.0 / log_with_x(f64::MAX) }
+    pub unsafe fn threshold_for_small_a() -> f64 { 1.0 / log_with_f64(f64::MAX) }
 
     /// The threshold for whether a * std::log(a) is finite.
     #[inline]
     pub unsafe fn threshold_for_large_a() -> f64 {
-        exp(log_with_x(f64::MAX) - log_with_x(log_with_x(f64::MAX)) - Self::threshold_padding())
+        exp(log_with_f64(f64::MAX) - log_with_f64(log_with_f64(f64::MAX)) - Self::threshold_padding())
     }
 
     /// Pad the threshold for large A for long double on PPC. This is done via a
@@ -274,8 +271,7 @@ impl beta_distribution<f64> {
             // Returns 0 or 1 with equal probability.
             let mut fast_u8 = rt::room!(FastUniformBits<u8>);
             // pick any single bit.
-            return ((FastUniformBits::<u8>::call::<FuzzingMockStream, 0, 0, 0>(&raw mut fast_u8, g) & 0x10) != 0) as u8
-                as f64;
+            return ((FastUniformBits::call(&raw mut fast_u8, g) & 0x10) != 0) as u8 as f64;
         }
         (*p).x
     }
@@ -296,21 +292,11 @@ impl beta_distribution<f64> {
         let mut z = 0.0f64;
         loop {
             u = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<
-                    FuzzingMockStream,
-                    { GENERATE_MIN },
-                    { GENERATE_ITERS },
-                    { GENERATE_SHIFT },
-                >(&raw mut (*this).fast_u64, g),
+                FastUniformBits::call(&raw mut (*this).fast_u64, g),
                 0,
             );
             v = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<
-                    FuzzingMockStream,
-                    { GENERATE_MIN },
-                    { GENERATE_ITERS },
-                    { GENERATE_SHIFT },
-                >(&raw mut (*this).fast_u64, g),
+                FastUniformBits::call(&raw mut (*this).fast_u64, g),
                 0,
             );
             // Direct method. std::pow is slow for float, so rely on the optimizer to
@@ -330,13 +316,13 @@ impl beta_distribution<f64> {
             // Log transform.
             // x = log( pow(u, p.a_) ), y = log( pow(v, p.b_) )
             // since u, v <= 1.0,  x, y < 0.
-            x = log_with_x(u) * (*p).a;
-            y = log_with_x(v) * (*p).b;
+            x = log_with_f64(u) * (*p).a;
+            y = log_with_f64(v) * (*p).b;
             if !isfinite_f64(x) || !isfinite_f64(y) {
                 continue;
             }
             // z = log( pow(u, a) + pow(v, b) )
-            z = if x > y { x + log_with_x(1.0 + exp(y - x)) } else { y + log_with_x(1.0 + exp(x - y)) };
+            z = if x > y { x + log_with_f64(1.0 + exp(y - x)) } else { y + log_with_f64(1.0 + exp(x - y)) };
             // Reject iff log(x+y) > 0.
             if z > 0.0 {
                 continue;
@@ -366,24 +352,14 @@ impl beta_distribution<f64> {
         let mut lhs = 0.0f64;
         loop {
             u1 = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<
-                    FuzzingMockStream,
-                    { GENERATE_MIN },
-                    { GENERATE_ITERS },
-                    { GENERATE_SHIFT },
-                >(&raw mut (*this).fast_u64, g),
+                FastUniformBits::call(&raw mut (*this).fast_u64, g),
                 0,
             );
             u2 = generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
-                FastUniformBits::<usize>::call::<
-                    FuzzingMockStream,
-                    { GENERATE_MIN },
-                    { GENERATE_ITERS },
-                    { GENERATE_SHIFT },
-                >(&raw mut (*this).fast_u64, g),
+                FastUniformBits::call(&raw mut (*this).fast_u64, g),
                 0,
             );
-            v = (*p).y * log_with_x(u1 / (1.0 - u1));
+            v = (*p).y * log_with_f64(u1 / (1.0 - u1));
             w = (*p).a * exp(v);
             bw_inv = 1.0 / ((*p).b + w);
             r = (*p).gamma * v - LOG_FOUR_F64;
@@ -392,11 +368,11 @@ impl beta_distribution<f64> {
             if !use_algorithm_ba && s + ALGORITHM_CHENG_S_F64 >= 5.0 * z {
                 break;
             }
-            t = log_with_x(z);
+            t = log_with_f64(z);
             if !use_algorithm_ba && s >= t {
                 break;
             }
-            lhs = (*p).x * ((*p).log_x + log_with_x(bw_inv)) + r;
+            lhs = (*p).x * ((*p).log_x + log_with_f64(bw_inv)) + r;
             if lhs >= t {
                 break;
             }
@@ -424,8 +400,7 @@ impl beta_distribution<f32> {
             // Returns 0 or 1 with equal probability.
             let mut fast_u8 = rt::room!(FastUniformBits<u8>);
             // pick any single bit.
-            return ((FastUniformBits::<u8>::call::<FuzzingMockStream, 0, 0, 0>(&raw mut fast_u8, g) & 0x10) != 0) as u8
-                as f32;
+            return ((FastUniformBits::call(&raw mut fast_u8, g) & 0x10) != 0) as u8 as f32;
         }
         (*p).x
     }
@@ -446,21 +421,11 @@ impl beta_distribution<f32> {
         let mut z = 0.0f32;
         loop {
             u = generate_real_from_bits_generate_positive_tag_f32_no_include_zero(
-                FastUniformBits::<usize>::call::<
-                    FuzzingMockStream,
-                    { GENERATE_MIN },
-                    { GENERATE_ITERS },
-                    { GENERATE_SHIFT },
-                >(&raw mut (*this).fast_u64, g),
+                FastUniformBits::call(&raw mut (*this).fast_u64, g),
                 0,
             );
             v = generate_real_from_bits_generate_positive_tag_f32_no_include_zero(
-                FastUniformBits::<usize>::call::<
-                    FuzzingMockStream,
-                    { GENERATE_MIN },
-                    { GENERATE_ITERS },
-                    { GENERATE_SHIFT },
-                >(&raw mut (*this).fast_u64, g),
+                FastUniformBits::call(&raw mut (*this).fast_u64, g),
                 0,
             );
             // Direct method. std::pow is slow for float, so rely on the optimizer to
@@ -504,21 +469,11 @@ impl beta_distribution<f32> {
         let mut lhs = 0.0f32;
         loop {
             u1 = generate_real_from_bits_generate_positive_tag_f32_no_include_zero(
-                FastUniformBits::<usize>::call::<
-                    FuzzingMockStream,
-                    { GENERATE_MIN },
-                    { GENERATE_ITERS },
-                    { GENERATE_SHIFT },
-                >(&raw mut (*this).fast_u64, g),
+                FastUniformBits::call(&raw mut (*this).fast_u64, g),
                 0,
             );
             u2 = generate_real_from_bits_generate_positive_tag_f32_no_include_zero(
-                FastUniformBits::<usize>::call::<
-                    FuzzingMockStream,
-                    { GENERATE_MIN },
-                    { GENERATE_ITERS },
-                    { GENERATE_SHIFT },
-                >(&raw mut (*this).fast_u64, g),
+                FastUniformBits::call(&raw mut (*this).fast_u64, g),
                 0,
             );
             v = (*p).y * log(u1 / (1.0 - u1));
@@ -551,10 +506,10 @@ impl<RealType: Copy> beta_distribution<RealType> {
         Self: AlgorithmJoehnk<RealType> + AlgorithmCheng<RealType> + DegenerateCase<RealType>,
     {
         // NOLINT(runtime/references)
-        Self::call_with_p(this, g, &raw const (*this).param)
+        Self::call_with_param_type(this, g, &raw const (*this).param)
     }
 
-    pub unsafe fn call_with_p(
+    pub unsafe fn call_with_param_type(
         this: *mut Self,
         g: *mut FuzzingMockStream,
         p: *const beta_distribution_param_type<RealType>,
@@ -583,12 +538,12 @@ pub const ALGORITHM_CHENG_S_F32: f32 = 2.609438;
 
 pub const ALGORITHM_CHENG_S_F64: f64 = 2.6094379124341005;
 
-rt::forward!(beta_distribution<f64> as DegenerateCase<f64>: degenerate_case(this: *mut Self, g: *mut FuzzingMockStream, p: *const beta_distribution_param_type<f64>) -> f64 = beta_distribution::<f64>::degenerate_case);
-rt::forward!(beta_distribution<f32> as DegenerateCase<f32>: degenerate_case(this: *mut Self, g: *mut FuzzingMockStream, p: *const beta_distribution_param_type<f32>) -> f32 = beta_distribution::<f32>::degenerate_case);
-rt::forward!(beta_distribution<f64> as AlgorithmJoehnk<f64>: algorithm_joehnk(this: *mut Self, g: *mut FuzzingMockStream, p: *const beta_distribution_param_type<f64>) -> f64 = beta_distribution::<f64>::algorithm_joehnk);
-rt::forward!(beta_distribution<f32> as AlgorithmJoehnk<f32>: algorithm_joehnk(this: *mut Self, g: *mut FuzzingMockStream, p: *const beta_distribution_param_type<f32>) -> f32 = beta_distribution::<f32>::algorithm_joehnk);
-rt::forward!(beta_distribution<f64> as AlgorithmCheng<f64>: algorithm_cheng(this: *mut Self, g: *mut FuzzingMockStream, p: *const beta_distribution_param_type<f64>) -> f64 = beta_distribution::<f64>::algorithm_cheng);
-rt::forward!(beta_distribution<f32> as AlgorithmCheng<f32>: algorithm_cheng(this: *mut Self, g: *mut FuzzingMockStream, p: *const beta_distribution_param_type<f32>) -> f32 = beta_distribution::<f32>::algorithm_cheng);
+rt::forward!(beta_distribution<f64> as DegenerateCase<f64>: degenerate_case(this: *mut Self, g: *mut FuzzingMockStream, p: *const beta_distribution_param_type<f64>) -> f64 = Self::degenerate_case);
+rt::forward!(beta_distribution<f32> as DegenerateCase<f32>: degenerate_case(this: *mut Self, g: *mut FuzzingMockStream, p: *const beta_distribution_param_type<f32>) -> f32 = Self::degenerate_case);
+rt::forward!(beta_distribution<f64> as AlgorithmJoehnk<f64>: algorithm_joehnk(this: *mut Self, g: *mut FuzzingMockStream, p: *const beta_distribution_param_type<f64>) -> f64 = Self::algorithm_joehnk);
+rt::forward!(beta_distribution<f32> as AlgorithmJoehnk<f32>: algorithm_joehnk(this: *mut Self, g: *mut FuzzingMockStream, p: *const beta_distribution_param_type<f32>) -> f32 = Self::algorithm_joehnk);
+rt::forward!(beta_distribution<f64> as AlgorithmCheng<f64>: algorithm_cheng(this: *mut Self, g: *mut FuzzingMockStream, p: *const beta_distribution_param_type<f64>) -> f64 = Self::algorithm_cheng);
+rt::forward!(beta_distribution<f32> as AlgorithmCheng<f32>: algorithm_cheng(this: *mut Self, g: *mut FuzzingMockStream, p: *const beta_distribution_param_type<f32>) -> f32 = Self::algorithm_cheng);
 
 pub trait DegenerateCase<RealType>: Sized {
     unsafe fn degenerate_case(

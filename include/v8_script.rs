@@ -11,6 +11,7 @@ use crate::include::v8_primitive::String;
 use crate::include::v8_value::Value;
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::codegen::compiler::{BackgroundDeserializeTask, ScriptStreamingData};
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -514,7 +515,7 @@ impl ExternalSourceStreamBase {
 pub static EXTERNAL_SOURCE_STREAM_BASE_VTABLE: rt::Const<(rt::VTable<ExternalSourceStreamBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExternalSourceStreamBaseVtable {
             destroy: ExternalSourceStreamBase::destroy,
             delete: |p0| unsafe {
@@ -537,7 +538,7 @@ impl ExternalSourceStream {
 pub static EXTERNAL_SOURCE_STREAM_VTABLE: rt::Const<(rt::VTable<ExternalSourceStreamVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExternalSourceStreamVtable {
             destroy: ExternalSourceStream::destroy,
             delete: |p0| unsafe {
@@ -561,7 +562,7 @@ impl FlexibleExternalSourceStream {
 pub static FLEXIBLE_EXTERNAL_SOURCE_STREAM_VTABLE: rt::Const<(rt::VTable<FlexibleExternalSourceStreamVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FlexibleExternalSourceStreamVtable {
             destroy: FlexibleExternalSourceStream::destroy,
             delete: |p0| unsafe {
@@ -618,12 +619,10 @@ impl ScriptCompilerSource {
             resource_options: ScriptOrigin::options(origin),
             source_map_url: ScriptOrigin::source_map_url(origin),
             host_defined_options: ScriptOrigin::get_host_defined_options(origin),
-            cached_data: unique_ptr::<CachedData, default_delete<CachedData>>::with_p(data),
-            consume_cache_task: unique_ptr::<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>::with_p(
-                consume_cache_task,
-            ),
+            cached_data: unique_ptr::with_ptr(data),
+            consume_cache_task: unique_ptr::with_ptr(consume_cache_task),
             compile_hint_callback: None,
-            compile_hint_callback_data: std::ptr::null_mut::<rt::c_void>(),
+            compile_hint_callback_data: ptr::null_mut(),
             compilation_details: CompilationDetails::new(),
         }
     }
@@ -637,18 +636,16 @@ impl ScriptCompilerSource {
     ) -> Self {
         Self {
             source_string: string,
-            resource_name: Local::<Value>::new(),
+            resource_name: Local::new(),
             resource_line_offset: -1,
             resource_column_offset: -1,
             resource_options: ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
-            source_map_url: Local::<Value>::new(),
-            host_defined_options: Local::<Data>::new(),
-            cached_data: unique_ptr::<CachedData, default_delete<CachedData>>::with_p(data),
-            consume_cache_task: unique_ptr::<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>::with_p(
-                consume_cache_task,
-            ),
+            source_map_url: Local::new(),
+            host_defined_options: Local::new(),
+            cached_data: unique_ptr::with_ptr(data),
+            consume_cache_task: unique_ptr::with_ptr(consume_cache_task),
             compile_hint_callback: None,
-            compile_hint_callback_data: std::ptr::null_mut::<rt::c_void>(),
+            compile_hint_callback_data: ptr::null_mut(),
             compilation_details: CompilationDetails::new(),
         }
     }
@@ -669,8 +666,8 @@ impl ScriptCompilerSource {
             resource_options: ScriptOrigin::options(origin),
             source_map_url: ScriptOrigin::source_map_url(origin),
             host_defined_options: ScriptOrigin::get_host_defined_options(origin),
-            cached_data: unique_ptr::<CachedData, default_delete<CachedData>>::new(),
-            consume_cache_task: unique_ptr::<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>::new(),
+            cached_data: unique_ptr::new(),
+            consume_cache_task: unique_ptr::new(),
             compile_hint_callback: callback,
             compile_hint_callback_data: callback_data,
             compilation_details: CompilationDetails::new(),

@@ -35,15 +35,12 @@ impl ToStringRoundingOptions {
         CapiToStringRoundingOptions {
             precision: Precision::as_ffi(&raw const (*this).precision),
             smallest_unit: if (*this).smallest_unit.base.base.base.base.base.has_value() {
-                UnitOption { ok: (*optional::<Unit>::value(&raw const (*this).smallest_unit)).as_ffi(), is_ok: true }
+                UnitOption { ok: (*optional::value(&raw const (*this).smallest_unit)).as_ffi(), is_ok: true }
             } else {
                 UnitOption { ok: 0, is_ok: false }
             },
             rounding_mode: if (*this).rounding_mode.base.base.base.base.base.has_value() {
-                RoundingModeOption {
-                    ok: (*optional::<RoundingMode>::value(&raw const (*this).rounding_mode)).as_ffi(),
-                    is_ok: true,
-                }
+                RoundingModeOption { ok: (*optional::value(&raw const (*this).rounding_mode)).as_ffi(), is_ok: true }
             } else {
                 RoundingModeOption { ok: 0, is_ok: false }
             },

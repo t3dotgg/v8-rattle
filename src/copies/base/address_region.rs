@@ -10,7 +10,7 @@ use crate::src::base::vector::Vector;
 /// Construct an AddressRegion from a start pointer and a size.
 #[inline]
 pub unsafe fn address_region_of_ptr(ptr: *mut u8, size: usize) -> AddressRegion {
-    AddressRegion::with_address(ptr as usize, size_of::<u8>() * size)
+    AddressRegion::with_address(ptr as usize, size_of::<u8>().wrapping_mul(size))
 }
 
 /// Construct an AddressRegion from anything providing a {data()} and {size()}

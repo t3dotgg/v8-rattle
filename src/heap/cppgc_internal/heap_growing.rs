@@ -4,9 +4,10 @@
 //
 // From src/heap/cppgc-internal/heap-growing.cc, src/heap/cppgc-internal/heap-growing.h
 
+use std::ptr;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::heap::{HeapMarkingType, HeapResourceConstraints, HeapSweepingType};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::copies::lib::memory::make_unique_heap_growing_impl;
@@ -93,7 +94,7 @@ pub struct HeapGrowingImplVtable {
 
 pub static HEAP_GROWING_IMPL_VTABLE: rt::Const<(rt::VTable<HeapGrowingImplVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapGrowingImplVtable {
         allocated_object_size_increased: HeapGrowingImpl::allocated_object_size_increased,
         allocated_object_size_decreased: HeapGrowingImpl::allocated_object_size_decreased,
@@ -141,7 +142,7 @@ impl HeapGrowingImpl {
     }
 }
 
-rt::forward!(HeapGrowingImpl as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(HeapGrowingImpl as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl HeapGrowingImpl {
     pub unsafe fn allocated_object_size_increased(this: *mut Self, p1: usize) {

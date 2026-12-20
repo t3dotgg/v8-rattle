@@ -1,5 +1,6 @@
 // From third_party/google_benchmark_chrome/src/src/log.h
 
+use std::ptr;
 use crate::imports::clog;
 use crate::lib::ostream::{ostream, print_i8, print_str, print_string, print_string_view};
 use crate::lib::string::string;
@@ -71,7 +72,7 @@ pub static LOG_LEVEL: rt::Global<i32> = rt::Global::new(0);
 #[inline]
 pub unsafe fn get_null_log_instance() -> *mut LogType {
     if NULL_LOG_GUARD.begin() {
-        *NULL_LOG.p() = LogType::new(std::ptr::null_mut::<ostream>());
+        *NULL_LOG.p() = LogType::new(ptr::null_mut());
         NULL_LOG_GUARD.end();
     }
     NULL_LOG.p()
@@ -105,9 +106,9 @@ pub unsafe fn get_log_instance_for_level(level_: i32) -> *mut LogType {
 // clang-format off
 macro_rules! bm_vlog {
     ($x:expr, $x_2:expr) => {
-        crate::third_party::google_benchmark_chrome::src::src::log::shl_i8_array::<4>(
+        crate::third_party::google_benchmark_chrome::src::src::log::shl_i8_array(
             crate::third_party::google_benchmark_chrome::src::src::log::shl::<i32>(
-                crate::third_party::google_benchmark_chrome::src::src::log::shl_i8_array::<8>(
+                crate::third_party::google_benchmark_chrome::src::src::log::shl_i8_array(
                     crate::third_party::google_benchmark_chrome::src::src::log::get_log_instance_for_level($x),
                     rt::literal(b"-- LOG(\0"),
                 ),

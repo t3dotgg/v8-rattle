@@ -4,6 +4,7 @@
 //
 // From test/wasm-api-tests/memory.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrWasmCapiTestMemoryTest, allocator, make_unique, unique_ptr};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -17,7 +18,7 @@ use crate::test_::common::wasm::wasm_macro_gen::load_store_opcode_of;
 use crate::test_::wasm_api_tests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_capi_test;
 use crate::test_::wasm_api_tests::wasm_api_test::WasmCapiTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_5,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_6,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -92,7 +93,7 @@ impl WasmCapiTestMemoryTest {
             0x1000,
         );
         let mut imports = rt::room!(vec<*mut Extern>);
-        vec::<*mut Extern>::make_uninitialized(&raw mut imports, 0);
+        vec::make_uninitialized(&raw mut imports, 0);
         let _imports = rt::guard(&raw mut imports);
         WasmCapiTest::instantiate(this as *mut WasmCapiTest, &raw mut imports);
         let memory = WasmCapiTest::get_exported_memory(this as *mut WasmCapiTest, 0);
@@ -104,7 +105,7 @@ impl WasmCapiTestMemoryTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Ref::same(
+                    assertion_result: AssertionResult::from_bool_2(Ref::same(
                         rt::scoped(Memory::copy(memory)).0.arrow() as *const Ref,
                         memory as *const Ref
                     )),
@@ -123,7 +124,7 @@ impl WasmCapiTestMemoryTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/memory.cc"),
                         43,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -168,7 +169,7 @@ impl WasmCapiTestMemoryTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0x20000u".as_ptr(),
                 c"memory->data_size()".as_ptr(),
@@ -195,7 +196,7 @@ impl WasmCapiTestMemoryTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"memory->data()[0]".as_ptr(),
@@ -222,7 +223,7 @@ impl WasmCapiTestMemoryTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"memory->data()[0x1000]".as_ptr(),
@@ -249,7 +250,7 @@ impl WasmCapiTestMemoryTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"4".as_ptr(),
                 c"memory->data()[0x1003]".as_ptr(),
@@ -275,28 +276,28 @@ impl WasmCapiTestMemoryTest {
             }
         }
         let mut args = rt::room!(vec<Val>);
-        vec::<Val>::make_uninitialized(&raw mut args, 2);
+        vec::make_uninitialized(&raw mut args, 2);
         let _args = rt::guard(&raw mut args);
         let mut result = rt::room!(vec<Val>);
-        vec::<Val>::make_uninitialized(&raw mut result, 1);
+        vec::make_uninitialized(&raw mut result, 1);
         let _result = rt::guard(&raw mut result);
         // size == 2
         let mut empty_args = rt::room!(vec<Val>);
-        vec::<Val>::make_uninitialized(&raw mut empty_args, 0);
+        vec::make_uninitialized(&raw mut empty_args, 0);
         let _empty_args = rt::guard(&raw mut empty_args);
         let mut empty_rets = rt::room!(vec<Val>);
-        vec::<Val>::make_uninitialized(&raw mut empty_rets, 0);
+        vec::make_uninitialized(&raw mut empty_rets, 0);
         let _empty_rets = rt::guard(&raw mut empty_rets);
         &mut rt::scoped(Func::call(size_func, &raw const empty_args, &raw mut result)).0
             as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"result[0].i32()".as_ptr(),
                 &2,
-                &Val::i32(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::i32(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -319,19 +320,19 @@ impl WasmCapiTestMemoryTest {
         // load(0) == 0
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 0);
+            Val::i32_with_i32(t.p(), 0);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
         &mut rt::scoped(Func::call(load_func, &raw const args, &raw mut result)).0 as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"result[0].i32()".as_ptr(),
                 &0,
-                &Val::i32(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::i32(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -354,19 +355,19 @@ impl WasmCapiTestMemoryTest {
         // load(0x1000) == 1
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 0x1000);
+            Val::i32_with_i32(t.p(), 0x1000);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
         &mut rt::scoped(Func::call(load_func, &raw const args, &raw mut result)).0 as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"result[0].i32()".as_ptr(),
                 &1,
-                &Val::i32(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::i32(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -389,19 +390,19 @@ impl WasmCapiTestMemoryTest {
         // load(0x1003) == 4
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 0x1003);
+            Val::i32_with_i32(t.p(), 0x1003);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
         &mut rt::scoped(Func::call(load_func, &raw const args, &raw mut result)).0 as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"4".as_ptr(),
                 c"result[0].i32()".as_ptr(),
                 &4,
-                &Val::i32(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::i32(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -424,19 +425,19 @@ impl WasmCapiTestMemoryTest {
         // load(0x1FFFF) == 0
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 0x1FFFF);
+            Val::i32_with_i32(t.p(), 0x1FFFF);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
         &mut rt::scoped(Func::call(load_func, &raw const args, &raw mut result)).0 as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"result[0].i32()".as_ptr(),
                 &0,
-                &Val::i32(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::i32(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -459,18 +460,18 @@ impl WasmCapiTestMemoryTest {
         // load(0x20000) -> trap
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 0x20000);
+            Val::i32_with_i32(t.p(), 0x20000);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
         rt::scoped!(unique_ptr<Trap, destroyer>, trap = Func::call(load_func, &raw const args, &raw mut result));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_5::<Trap>(
+            cmp_helper_ne_6(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap.get()".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &trap.get(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -495,27 +496,27 @@ impl WasmCapiTestMemoryTest {
         *Memory::data(memory).add(0x1003) = 5;
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 0x1002);
+            Val::i32_with_i32(t.p(), 0x1002);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 6);
+            Val::i32_with_i32(t.p(), 6);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 1), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 1), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(store_func, &raw const args, &raw mut empty_rets)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<Trap>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap.get()".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 trap.get(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -538,21 +539,21 @@ impl WasmCapiTestMemoryTest {
         }
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 0x20000);
+            Val::i32_with_i32(t.p(), 0x20000);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(store_func, &raw const args, &raw mut empty_rets)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_5::<Trap>(
+            cmp_helper_ne_6(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap.get()".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &trap.get(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -575,7 +576,7 @@ impl WasmCapiTestMemoryTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"6".as_ptr(),
                 c"memory->data()[0x1002]".as_ptr(),
@@ -602,7 +603,7 @@ impl WasmCapiTestMemoryTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"5".as_ptr(),
                 c"memory->data()[0x1003]".as_ptr(),
@@ -629,19 +630,19 @@ impl WasmCapiTestMemoryTest {
         }
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 0x1002);
+            Val::i32_with_i32(t.p(), 0x1002);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
         &mut rt::scoped(Func::call(load_func, &raw const args, &raw mut result)).0 as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"6".as_ptr(),
                 c"result[0].i32()".as_ptr(),
                 &6,
-                &Val::i32(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::i32(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -663,19 +664,19 @@ impl WasmCapiTestMemoryTest {
         }
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 0x1003);
+            Val::i32_with_i32(t.p(), 0x1003);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
         &mut rt::scoped(Func::call(load_func, &raw const args, &raw mut result)).0 as *mut unique_ptr<Trap, destroyer>;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"5".as_ptr(),
                 c"result[0].i32()".as_ptr(),
                 &5,
-                &Val::i32(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::i32(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -698,7 +699,7 @@ impl WasmCapiTestMemoryTest {
         // Grow memory.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"true".as_ptr(),
                 c"memory->grow(1)".as_ptr(),
@@ -752,7 +753,7 @@ impl WasmCapiTestMemoryTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0x30000u".as_ptr(),
                 c"memory->data_size()".as_ptr(),
@@ -779,21 +780,21 @@ impl WasmCapiTestMemoryTest {
         }
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 0x20000);
+            Val::i32_with_i32(t.p(), 0x20000);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(load_func, &raw const args, &raw mut result)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<Trap>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap.get()".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 trap.get(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -816,12 +817,12 @@ impl WasmCapiTestMemoryTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"result[0].i32()".as_ptr(),
                 &0,
-                &Val::i32(vec::<Val>::index_mut(&raw mut result, 0)),
+                &Val::i32(vec::index_mut(&raw mut result, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -841,17 +842,17 @@ impl WasmCapiTestMemoryTest {
                 }
             }
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(store_func, &raw const args, &raw mut empty_rets)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<Trap>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap.get()".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 trap.get(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -874,21 +875,21 @@ impl WasmCapiTestMemoryTest {
         }
         {
             rt::temp!(t, Val);
-            Val::i32_with_x(t.p(), 0x30000);
+            Val::i32_with_i32(t.p(), 0x30000);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index_mut(&raw mut args, 0), a);
+            Val::assign_move(vec::index_mut(&raw mut args, 0), a);
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(load_func, &raw const args, &raw mut result)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_5::<Trap>(
+            cmp_helper_ne_6(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap.get()".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &trap.get(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -909,17 +910,17 @@ impl WasmCapiTestMemoryTest {
                 }
             }
         }
-        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(store_func, &raw const args, &raw mut empty_rets)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_5::<Trap>(
+            cmp_helper_ne_6(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap.get()".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &trap.get(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -942,7 +943,7 @@ impl WasmCapiTestMemoryTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"false".as_ptr(),
                 c"memory->grow(1)".as_ptr(),
@@ -969,7 +970,7 @@ impl WasmCapiTestMemoryTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"true".as_ptr(),
                 c"memory->grow(0)".as_ptr(),
@@ -1027,7 +1028,7 @@ impl WasmCapiTestMemoryTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"false".as_ptr(),
                 c"memory2->grow(1)".as_ptr(),
@@ -1054,7 +1055,7 @@ impl WasmCapiTestMemoryTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<bool, bool>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"true".as_ptr(),
                 c"memory2->grow(0)".as_ptr(),
@@ -1087,12 +1088,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Memory".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/wasm-api-tests/memory.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1110,11 +1111,10 @@ pub unsafe fn start_test_info() {
                 14,
             ),
             UniquePtrWasmCapiTestMemoryTest::release(
-                &mut rt::scoped(
-                    make_unique::<TestFactoryImpl<WasmCapiTestMemoryTest>, UniquePtrWasmCapiTestMemoryTest>(
-                        TestFactoryImpl::<WasmCapiTestMemoryTest>::new_wasm_capi_test_memory_test(),
-                    ),
-                )
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmCapiTestMemoryTest>(TestFactoryImpl::<
+                    WasmCapiTestMemoryTest,
+                >::new_wasm_capi_test_memory_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1146,7 +1146,7 @@ pub struct WasmCapiTestMemoryTestVtable {
 pub static WASM_CAPI_TEST_MEMORY_TEST_VTABLE: rt::Const<(rt::VTable<WasmCapiTestMemoryTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmCapiTestMemoryTestVtable {
             destroy: WasmCapiTestMemoryTest::destroy,
             delete: |p0| unsafe {

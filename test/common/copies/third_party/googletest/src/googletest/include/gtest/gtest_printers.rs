@@ -29,6 +29,7 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-printers.h
 
+use std::ptr;
 use crate::lib::optional::{NULLOPT, nullopt_t, optional};
 use crate::lib::ostream::{ostream, print_i8, print_str};
 use crate::lib::sstream::stringstream;
@@ -302,7 +303,7 @@ impl UniversalPrinter {
         // be visible here.  Since it is more specific than the generic ones
         // in ::testing::internal, it will be picked by the compiler in the
         // following statement - exactly what we want.
-        print_to_mutrtcvoid(std::ptr::null_mut::<rt::c_void>(), os);
+        print_to_mutrtcvoid(ptr::null_mut(), os);
     }
 
     #[inline]
@@ -349,10 +350,10 @@ impl UniversalPrinterOptional<optional<f64>> {
     #[inline]
     pub unsafe fn print_f64(value: *const optional<f64>, os: *mut ostream) {
         if !(*value).to_bool() {
-            universal_print_2::<nullopt_t, UniversalPrinterNulloptT>(NULLOPT, os);
+            universal_print_2::<_, UniversalPrinterNulloptT>(NULLOPT, os);
         } else {
             print_i8(os, b'(' as i8);
-            universal_print_f64(*optional::<f64>::deref(value), os);
+            universal_print_f64(*optional::deref(value), os);
             print_i8(os, b')' as i8);
         }
     }

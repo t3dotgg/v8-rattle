@@ -20,6 +20,7 @@ use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAda
 impl RequiredOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>> {
     #[inline]
     pub unsafe fn reduce_phi_3(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex {
+        // DCHECK_GT(inputs.size(), 0);
         let first = *inputs.front();
         let mut same_inputs = true;
         let range = inputs.sub_vector_from(1);
@@ -56,7 +57,7 @@ impl RequiredOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBytec
                 // indirect call rather than a direct one, which:
                 //   - is probably slower than a direct call in general
                 //   - is probably not supported for builtins on 32-bit architectures.
-                return UniformReducerAdapter::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_constant_3::<
+                return UniformReducerAdapter::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_constant_4::<
                     ConstantOpStorage,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBytecodeHandlerReducer>(this)),

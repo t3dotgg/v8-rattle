@@ -5,6 +5,7 @@
 //
 // From src/common/ptr-compr-inl.h, src/common/ptr-compr.cc, src/common/ptr-compr.h
 
+use std::marker::PhantomData;
 use crate::include::v8_internal::{GB, NULL_ADDRESS};
 use crate::lib::memory::assume_aligned;
 use crate::src::base::logging::check_eq_3;
@@ -16,6 +17,11 @@ use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::objects::compressed_slots::CompressObject;
 use crate::src::objects::off_heap_hash_table::New;
 use crate::src::objects::tagged::TaggedHeapObject;
+#[cfg(feature = "dchecks")]
+use crate::{
+    include::v8_internal::PTR_COMPR_CAGE_RESERVATION_SIZE, include::v8_internal::SMI_TAG,
+    include::v8_internal::SMI_TAG_MASK,
+};
 
 /// This is just a collection of common compression scheme related functions.
 /// Each pointer compression cage then has its own compression scheme, which
@@ -24,7 +30,7 @@ use crate::src::objects::tagged::TaggedHeapObject;
 #[derive(Clone, Copy)]
 pub struct V8HeapCompressionSchemeImpl<Cage> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Cage>,
+    pub _of: PhantomData<Cage>,
 }
 
 pub type V8HeapCompressionScheme = V8HeapCompressionSchemeImpl<MainCage>;
@@ -109,7 +115,7 @@ pub unsafe fn write_maybe_unaligned_value<V: Copy>(p: usize, value: V) {
     // Bug(v8:8875) Double fields may be unaligned.
     let unaligned_double_field = false;
     if unaligned_double_field || v8_pointer_compression_unaligned {
-        write_unaligned_value::<V>(p, value);
+        write_unaligned_value(p, value);
     } else {
         *memory::<V>(p) = value;
     }
@@ -183,6 +189,8 @@ impl<Cage: Copy> V8HeapCompressionSchemeImpl<Cage> {
         // Ensure that we do not accidentally compress value from a different cage.
         // Cleared weak reference must be either pure (with empty upper part) or
         // belong to the same cage.
+        // DCHECK_IMPLIES(!HAS_SMI_TAG(tagged) && (tagged != CLEARED_WEAK_HEAP_OBJECT_LOWER32), (tagged &
+        //     kPtrComprCageBaseMask) == base());
         tagged as u32
     }
 
@@ -280,6 +288,10 @@ impl ExternalCodeCompressionScheme {
     pub unsafe fn compress_object(tagged: usize) -> u32 {
         // Sanity check - the tagged value should belong to this cage.
 
+        rt::dcheck!(
+            !!((tagged as u32 as isize & SMI_TAG_MASK) == SMI_TAG as isize)
+                || (Self::base() <= tagged && tagged < Self::base().wrapping_add(PTR_COMPR_CAGE_RESERVATION_SIZE))
+        );
         tagged as u32
     }
 }
@@ -303,7 +315,9 @@ impl ExternalCodeCompressionScheme {
         if (diff as isize) < 0 {
             diff = diff.wrapping_add(4 * GB as usize);
         }
+        // DCHECK(is_uint32(diff));
         let result = cage_base.wrapping_add(diff);
+        rt::dcheck!(result as u32 == raw_value);
         result
     }
 }

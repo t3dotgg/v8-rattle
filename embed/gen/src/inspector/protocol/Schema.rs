@@ -23,7 +23,7 @@ unsafe extern "C" fn domain_vtable_delete(p0: *mut Schema::Domain) {
 pub static DOMAIN_VTABLE: rt::Const<(rt::VTable<DomainVtable>, rt::VTable<Schema::DomainVtable>)> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DomainVtable {
             append_serialized: Domain::append_serialized,
             destroy: Domain::destroy,
@@ -35,7 +35,7 @@ pub static DOMAIN_VTABLE: rt::Const<(rt::VTable<DomainVtable>, rt::VTable<Schema
     },
     rt::VTable {
         offset_to_top: -(offset_of!(Domain, base_domain) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Schema::DomainVtable {
             append_serialized: domain_vtable_append_serialized,
             destroy: domain_vtable_destroy,

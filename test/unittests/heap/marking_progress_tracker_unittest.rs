@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/marking-progress-tracker-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrMarkingProgressTrackerDefaultDisabledTest, UniquePtrMarkingProgressTrackerEnabledAfterExplicitEnableTest,
     UniquePtrMarkingProgressTrackerGetNextChunkToMarkIncrementsTest, UniquePtrMarkingProgressTrackerNumberOfChunksTest,
@@ -44,7 +45,7 @@ impl MarkingProgressTrackerDefaultDisabledTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MarkingProgressTracker::is_enabled(
+                    assertion_result: AssertionResult::from_bool_2(MarkingProgressTracker::is_enabled(
                         &raw const progress_tracker
                     )),
                     expected_result: false
@@ -62,7 +63,7 @@ impl MarkingProgressTrackerDefaultDisabledTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc"),
                         16,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -84,7 +85,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DefaultDisabled".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 14)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 14), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 14), UniquePtrMarkingProgressTrackerDefaultDisabledTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingProgressTrackerDefaultDisabledTest>, UniquePtrMarkingProgressTrackerDefaultDisabledTest>(TestFactoryImpl::<MarkingProgressTrackerDefaultDisabledTest>::new_marking_progress_tracker_default_disabled_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DefaultDisabled".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 14)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 14), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 14), UniquePtrMarkingProgressTrackerDefaultDisabledTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerDefaultDisabledTest>(TestFactoryImpl::<MarkingProgressTrackerDefaultDisabledTest>::new_marking_progress_tracker_default_disabled_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -114,7 +115,7 @@ pub static MARKING_PROGRESS_TRACKER_DEFAULT_DISABLED_TEST_VTABLE: rt::Const<(
     rt::VTable<MarkingProgressTrackerDefaultDisabledTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingProgressTrackerDefaultDisabledTestVtable {
         destroy: MarkingProgressTrackerDefaultDisabledTest::destroy,
         delete: |p0| unsafe {
@@ -142,7 +143,7 @@ impl MarkingProgressTrackerEnabledAfterExplicitEnableTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MarkingProgressTracker::is_enabled(
+                    assertion_result: AssertionResult::from_bool_2(MarkingProgressTracker::is_enabled(
                         &raw const progress_tracker
                     )),
                     expected_result: true
@@ -160,7 +161,7 @@ impl MarkingProgressTrackerEnabledAfterExplicitEnableTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc"),
                         22,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -183,40 +184,7 @@ pub static MARKING_PROGRESS_TRACKER_ENABLED_AFTER_EXPLICIT_ENABLE_TEST_TEST_INFO
 
 pub unsafe fn start_marking_progress_tracker_enabled_after_explicit_enable_test_test_info() {
     *MARKING_PROGRESS_TRACKER_ENABLED_AFTER_EXPLICIT_ENABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"EnabledAfterExplicitEnable".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                19,
-            ))
-            .0,
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(),
-                19,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(),
-                19,
-            ),
-            UniquePtrMarkingProgressTrackerEnabledAfterExplicitEnableTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MarkingProgressTrackerEnabledAfterExplicitEnableTest>,
-                    UniquePtrMarkingProgressTrackerEnabledAfterExplicitEnableTest,
-                >(TestFactoryImpl::<
-                    MarkingProgressTrackerEnabledAfterExplicitEnableTest,
-                >::new_marking_progress_tracker_enabled_after_explicit_enable_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnabledAfterExplicitEnable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 19)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 19), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 19), UniquePtrMarkingProgressTrackerEnabledAfterExplicitEnableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerEnabledAfterExplicitEnableTest>(TestFactoryImpl::<MarkingProgressTrackerEnabledAfterExplicitEnableTest>::new_marking_progress_tracker_enabled_after_explicit_enable_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -247,7 +215,7 @@ pub static MARKING_PROGRESS_TRACKER_ENABLED_AFTER_EXPLICIT_ENABLE_TEST_VTABLE: r
     rt::VTable<MarkingProgressTrackerEnabledAfterExplicitEnableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingProgressTrackerEnabledAfterExplicitEnableTestVtable {
         destroy: MarkingProgressTrackerEnabledAfterExplicitEnableTest::destroy,
         delete: |p0| unsafe {
@@ -275,7 +243,7 @@ impl MarkingProgressTrackerZerothChunkFirstTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MarkingProgressTracker::is_enabled(
+                    assertion_result: AssertionResult::from_bool_2(MarkingProgressTracker::is_enabled(
                         &raw const progress_tracker
                     )),
                     expected_result: true
@@ -293,7 +261,7 @@ impl MarkingProgressTrackerZerothChunkFirstTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc"),
                         28,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -311,7 +279,7 @@ impl MarkingProgressTrackerZerothChunkFirstTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"progress_tracker.GetNextChunkToMark()".as_ptr(),
@@ -343,7 +311,7 @@ pub static MARKING_PROGRESS_TRACKER_ZEROTH_CHUNK_FIRST_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_marking_progress_tracker_zeroth_chunk_first_test_test_info() {
     *MARKING_PROGRESS_TRACKER_ZEROTH_CHUNK_FIRST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ZerothChunkFirst".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 25)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 25), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 25), UniquePtrMarkingProgressTrackerZerothChunkFirstTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingProgressTrackerZerothChunkFirstTest>, UniquePtrMarkingProgressTrackerZerothChunkFirstTest>(TestFactoryImpl::<MarkingProgressTrackerZerothChunkFirstTest>::new_marking_progress_tracker_zeroth_chunk_first_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ZerothChunkFirst".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 25)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 25), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 25), UniquePtrMarkingProgressTrackerZerothChunkFirstTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerZerothChunkFirstTest>(TestFactoryImpl::<MarkingProgressTrackerZerothChunkFirstTest>::new_marking_progress_tracker_zeroth_chunk_first_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -373,7 +341,7 @@ pub static MARKING_PROGRESS_TRACKER_ZEROTH_CHUNK_FIRST_TEST_VTABLE: rt::Const<(
     rt::VTable<MarkingProgressTrackerZerothChunkFirstTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingProgressTrackerZerothChunkFirstTestVtable {
         destroy: MarkingProgressTrackerZerothChunkFirstTest::destroy,
         delete: |p0| unsafe {
@@ -401,7 +369,7 @@ impl MarkingProgressTrackerNumberOfChunksTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MarkingProgressTracker::is_enabled(
+                    assertion_result: AssertionResult::from_bool_2(MarkingProgressTracker::is_enabled(
                         &raw const progress_tracker
                     )),
                     expected_result: true
@@ -419,7 +387,7 @@ impl MarkingProgressTrackerNumberOfChunksTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc"),
                         35,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -437,7 +405,7 @@ impl MarkingProgressTrackerNumberOfChunksTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"(kObjectSize + MarkingProgressTracker::kChunkSize - 1) / MarkingProgressTracker::kChunkSize".as_ptr(),
                 c"progress_tracker.TotalNumberOfChunks()".as_ptr(),
@@ -469,7 +437,7 @@ pub static MARKING_PROGRESS_TRACKER_NUMBER_OF_CHUNKS_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_marking_progress_tracker_number_of_chunks_test_test_info() {
     *MARKING_PROGRESS_TRACKER_NUMBER_OF_CHUNKS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NumberOfChunks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 32)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 32), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 32), UniquePtrMarkingProgressTrackerNumberOfChunksTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingProgressTrackerNumberOfChunksTest>, UniquePtrMarkingProgressTrackerNumberOfChunksTest>(TestFactoryImpl::<MarkingProgressTrackerNumberOfChunksTest>::new_marking_progress_tracker_number_of_chunks_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NumberOfChunks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 32)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 32), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 32), UniquePtrMarkingProgressTrackerNumberOfChunksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerNumberOfChunksTest>(TestFactoryImpl::<MarkingProgressTrackerNumberOfChunksTest>::new_marking_progress_tracker_number_of_chunks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -499,7 +467,7 @@ pub static MARKING_PROGRESS_TRACKER_NUMBER_OF_CHUNKS_TEST_VTABLE: rt::Const<(
     rt::VTable<MarkingProgressTrackerNumberOfChunksTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingProgressTrackerNumberOfChunksTestVtable {
         destroy: MarkingProgressTrackerNumberOfChunksTest::destroy,
         delete: |p0| unsafe {
@@ -528,7 +496,7 @@ impl MarkingProgressTrackerGetNextChunkToMarkIncrementsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MarkingProgressTracker::is_enabled(
+                    assertion_result: AssertionResult::from_bool_2(MarkingProgressTracker::is_enabled(
                         &raw const progress_tracker
                     )),
                     expected_result: true
@@ -546,7 +514,7 @@ impl MarkingProgressTrackerGetNextChunkToMarkIncrementsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc"),
                         45,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -566,7 +534,7 @@ impl MarkingProgressTrackerGetNextChunkToMarkIncrementsTest {
         while i < num_chunks {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"progress_tracker.GetNextChunkToMark()".as_ptr(),
                     c"i".as_ptr(),
@@ -601,40 +569,7 @@ pub static MARKING_PROGRESS_TRACKER_GET_NEXT_CHUNK_TO_MARK_INCREMENTS_TEST_TEST_
 
 pub unsafe fn start_marking_progress_tracker_get_next_chunk_to_mark_increments_test_test_info() {
     *MARKING_PROGRESS_TRACKER_GET_NEXT_CHUNK_TO_MARK_INCREMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"GetNextChunkToMarkIncrements".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                41,
-            ))
-            .0,
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(),
-                41,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(),
-                41,
-            ),
-            UniquePtrMarkingProgressTrackerGetNextChunkToMarkIncrementsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MarkingProgressTrackerGetNextChunkToMarkIncrementsTest>,
-                    UniquePtrMarkingProgressTrackerGetNextChunkToMarkIncrementsTest,
-                >(TestFactoryImpl::<
-                    MarkingProgressTrackerGetNextChunkToMarkIncrementsTest,
-                >::new_marking_progress_tracker_get_next_chunk_to_mark_increments_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetNextChunkToMarkIncrements".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 41), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 41), UniquePtrMarkingProgressTrackerGetNextChunkToMarkIncrementsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerGetNextChunkToMarkIncrementsTest>(TestFactoryImpl::<MarkingProgressTrackerGetNextChunkToMarkIncrementsTest>::new_marking_progress_tracker_get_next_chunk_to_mark_increments_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -665,7 +600,7 @@ pub static MARKING_PROGRESS_TRACKER_GET_NEXT_CHUNK_TO_MARK_INCREMENTS_TEST_VTABL
     rt::VTable<MarkingProgressTrackerGetNextChunkToMarkIncrementsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingProgressTrackerGetNextChunkToMarkIncrementsTestVtable {
         destroy: MarkingProgressTrackerGetNextChunkToMarkIncrementsTest::destroy,
         delete: |p0| unsafe {
@@ -693,7 +628,7 @@ impl MarkingProgressTrackerResetIfEnabledOnDisabledTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MarkingProgressTracker::is_enabled(
+                    assertion_result: AssertionResult::from_bool_2(MarkingProgressTracker::is_enabled(
                         &raw const progress_tracker
                     )),
                     expected_result: false
@@ -711,7 +646,7 @@ impl MarkingProgressTrackerResetIfEnabledOnDisabledTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc"),
                         54,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -734,7 +669,7 @@ pub static MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_DISABLED_TEST_TEST_INFO:
 
 pub unsafe fn start_marking_progress_tracker_reset_if_enabled_on_disabled_test_test_info() {
     *MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_DISABLED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ResetIfEnabledOnDisabled".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 51)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 51), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 51), UniquePtrMarkingProgressTrackerResetIfEnabledOnDisabledTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingProgressTrackerResetIfEnabledOnDisabledTest>, UniquePtrMarkingProgressTrackerResetIfEnabledOnDisabledTest>(TestFactoryImpl::<MarkingProgressTrackerResetIfEnabledOnDisabledTest>::new_marking_progress_tracker_reset_if_enabled_on_disabled_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ResetIfEnabledOnDisabled".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 51)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 51), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 51), UniquePtrMarkingProgressTrackerResetIfEnabledOnDisabledTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerResetIfEnabledOnDisabledTest>(TestFactoryImpl::<MarkingProgressTrackerResetIfEnabledOnDisabledTest>::new_marking_progress_tracker_reset_if_enabled_on_disabled_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -764,7 +699,7 @@ pub static MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_DISABLED_TEST_VTABLE: rt
     rt::VTable<MarkingProgressTrackerResetIfEnabledOnDisabledTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingProgressTrackerResetIfEnabledOnDisabledTestVtable {
         destroy: MarkingProgressTrackerResetIfEnabledOnDisabledTest::destroy,
         delete: |p0| unsafe {
@@ -794,7 +729,7 @@ impl MarkingProgressTrackerResetIfEnabledOnEnabledTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MarkingProgressTracker::is_enabled(
+                    assertion_result: AssertionResult::from_bool_2(MarkingProgressTracker::is_enabled(
                         &raw const progress_tracker
                     )),
                     expected_result: true
@@ -812,7 +747,7 @@ impl MarkingProgressTrackerResetIfEnabledOnEnabledTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc"),
                         62,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -830,7 +765,7 @@ impl MarkingProgressTrackerResetIfEnabledOnEnabledTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"progress_tracker.GetNextChunkToMark()".as_ptr(),
@@ -863,7 +798,7 @@ pub static MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_ENABLED_TEST_TEST_INFO: 
 
 pub unsafe fn start_marking_progress_tracker_reset_if_enabled_on_enabled_test_test_info() {
     *MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_ENABLED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ResetIfEnabledOnEnabled".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 57), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 57), UniquePtrMarkingProgressTrackerResetIfEnabledOnEnabledTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingProgressTrackerResetIfEnabledOnEnabledTest>, UniquePtrMarkingProgressTrackerResetIfEnabledOnEnabledTest>(TestFactoryImpl::<MarkingProgressTrackerResetIfEnabledOnEnabledTest>::new_marking_progress_tracker_reset_if_enabled_on_enabled_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ResetIfEnabledOnEnabled".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 57), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 57), UniquePtrMarkingProgressTrackerResetIfEnabledOnEnabledTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerResetIfEnabledOnEnabledTest>(TestFactoryImpl::<MarkingProgressTrackerResetIfEnabledOnEnabledTest>::new_marking_progress_tracker_reset_if_enabled_on_enabled_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -893,7 +828,7 @@ pub static MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_ENABLED_TEST_VTABLE: rt:
     rt::VTable<MarkingProgressTrackerResetIfEnabledOnEnabledTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingProgressTrackerResetIfEnabledOnEnabledTestVtable {
         destroy: MarkingProgressTrackerResetIfEnabledOnEnabledTest::destroy,
         delete: |p0| unsafe {

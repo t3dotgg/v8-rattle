@@ -48,7 +48,11 @@ impl SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLower
             // We do not lower Select operations that should be implemented with
             // CMove.
             return V::from_op_index(
-                UniformReducerAdapter::<AssemblerOpInterfaceSelectLoweringReducer>::reduce_select_3::<V<Word32>, V<Any>>(
+                UniformReducerAdapter::<AssemblerOpInterfaceSelectLoweringReducer>::reduce_select_3::<
+                    V<Word32>,
+                    V<Any>,
+                    AssemblerSelectLoweringReducer,
+                >(
                     this as *mut UniformReducerAdapter<AssemblerOpInterfaceSelectLoweringReducer>,
                     cond,
                     vtrue,
@@ -67,55 +71,43 @@ impl SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLower
         );
         {
             let mut state = rt::room!(ControlFlowHelperIfStateSelectLoweringReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceSelectLoweringReducer::control_flow_helper_end_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceSelectLoweringReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)),
-                        ConditionWithHint::new(cond, BranchHint::None),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    VariableReducer::<
-                        SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLoweringReducer>>,
-                    >::set_variable::<AssemblerSelectLoweringReducer>(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)),
-                        result,
-                        vtrue.base,
-                    );
-                } else if iteration == 1 && {
-                    bound = AssemblerOpInterfaceSelectLoweringReducer::control_flow_helper_bind_else(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    VariableReducer::<
-                        SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLoweringReducer>>,
-                    >::set_variable::<AssemblerSelectLoweringReducer>(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)),
-                        result,
-                        vfalse.base,
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceSelectLoweringReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+            if AssemblerOpInterfaceSelectLoweringReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)),
+                ConditionWithHint::new(cond, BranchHint::None),
+                &raw mut state,
+            ) {
+                VariableReducer::<
+                    SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLoweringReducer>>,
+                >::set_variable::<AssemblerSelectLoweringReducer>(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)),
+                    result,
+                    vtrue.base,
+                );
+                AssemblerOpInterfaceSelectLoweringReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)),
+                    &raw mut state,
+                );
             }
+            if AssemblerOpInterfaceSelectLoweringReducer::control_flow_helper_bind_else(
+                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)),
+                &raw mut state,
+            ) {
+                VariableReducer::<
+                    SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLoweringReducer>>,
+                >::set_variable::<AssemblerSelectLoweringReducer>(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)),
+                    result,
+                    vfalse.base,
+                );
+                AssemblerOpInterfaceSelectLoweringReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)),
+                    &raw mut state,
+                );
+            }
+            AssemblerOpInterfaceSelectLoweringReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSelectLoweringReducer>(this)),
+                &raw mut state,
+            );
         }
         V::from_op_index(VariableReducer::<
             SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLoweringReducer>>,

@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/turbolev-frontend-pipeline.cc, src/compiler/turboshaft/turbolev-frontend-pipeline.h
 
+use std::ptr;
 use crate::copies::lib::istream::{getline_with_dlm, istream};
 use crate::imports::strcmp;
 use crate::lib::algorithm::transform_i8;
@@ -15,12 +16,11 @@ use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::sstream::stringstream;
-use crate::lib::string::{add_copy_copy_str, add_str, string};
+use crate::lib::string::{add_str, add_string_copy, string};
 use crate::lib::string_view::string_view;
 use crate::src::base::logging::v8_fatal;
 use crate::src::base::synchronization_point_support::synchronization_point;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
-use crate::src::common::globals::HeapObjectReferenceType;
 use crate::src::compiler::heap_refs::{BytecodeArrayRef, FeedbackVectorRef, SharedFunctionInfoRef};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
@@ -38,7 +38,7 @@ use crate::src::maglev::maglev_phase;
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
 use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_graph::{Graph, InliningTreeDebugInfo};
-use crate::src::maglev::maglev_graph_builder::{MaglevCallerDetails, MaglevGraphBuilder};
+use crate::src::maglev::maglev_graph_builder::MaglevGraphBuilder;
 use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabeller;
 use crate::src::maglev::maglev_graph_optimizer::MaglevGraphOptimizer;
 use crate::src::maglev::maglev_graph_printer::print_graph;
@@ -91,12 +91,12 @@ impl TurbolevFrontendPipeline {
     #[inline]
     pub unsafe fn should_print_maglev_graph(this: *mut Self, mut phase: optional<MaglevPhase>) -> bool {
         if !OptimizedCompilationInfo::trace_turbo_graph(PipelineData::info((*this).data))
-            && !V8_FLAGS.print_turbolev_frontend.to_bool()
+            && !V8_FLAGS.print_turbolev_frontend.to_value()
         {
             return false;
         }
         if phase.base.base.base.base.base.has_value()
-            && !Self::turbolev_phase_matches_filter(this, *optional::<MaglevPhase>::value_mut(&raw mut phase))
+            && !Self::turbolev_phase_matches_filter(this, *optional::value_mut(&raw mut phase))
         {
             return false;
         }
@@ -124,10 +124,10 @@ pub unsafe fn phase_result_from_bool(success: bool) -> PhaseResult {
 pub unsafe fn normalize_phase_name(ret: *mut string, str_: *mut string) {
     string::erase_with_last(
         str_,
-        __wrap_iter::<*const i8>::from_ptr(remove_if_i8(string::begin_mut(str_), string::end_mut(str_), |c: i8| {
+        __wrap_iter::from_ptr(remove_if_i8(string::begin_mut(str_), string::end_mut(str_), |c: i8| {
             c as u8 == b'-' || c as u8 == b' '
         })),
-        __wrap_iter::<*const i8>::from_ptr(string::end_mut(str_)),
+        __wrap_iter::from_ptr(string::end_mut(str_)),
     );
     transform_i8(string::begin_mut(str_), string::end_mut(str_), string::begin_mut(str_), |c: u8| tolower(c as i32));
     *ret = string::new_move(str_);
@@ -144,12 +144,13 @@ impl TurbolevFrontendPipeline {
         rt::object!(
             string,
             phase_name = normalize_phase_name(
-                &mut rt::scoped(string::with_s(maglev_phase::phase_name(phase), rt::zeroed!(allocator<i8>))).0
+                &mut rt::scoped(string::with_value(maglev_phase::phase_name(phase), rt::zeroed!(allocator<i8>))).0
             )
         );
         rt::object!(
-            ss = stringstream::construct_with_s(
-                &mut rt::scoped(string::with_s(V8_FLAGS.turbolev_phase_filter.value(), rt::zeroed!(allocator<i8>))).0,
+            ss = stringstream::construct_with_string(
+                &mut rt::scoped(string::with_value(V8_FLAGS.turbolev_phase_filter.value(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 ios_base::OUT | ios_base::IN
             )
         );
@@ -230,14 +231,14 @@ impl TurbolevFrontendPipeline {
 
 macro_rules! c_reset {
     () => {
-        if crate::src::flags::flags::V8_FLAGS.log_colour.to_bool() { c"\x1b[0m".as_ptr() } else { rt::EMPTY.as_ptr() }
+        if crate::src::flags::flags::V8_FLAGS.log_colour.to_value() { c"\x1b[0m".as_ptr() } else { rt::EMPTY.as_ptr() }
     };
 }
 pub(crate) use c_reset;
 
 macro_rules! c_gray {
     () => {
-        if crate::src::flags::flags::V8_FLAGS.log_colour.to_bool() { c"\x1b[90m".as_ptr() } else { rt::EMPTY.as_ptr() }
+        if crate::src::flags::flags::V8_FLAGS.log_colour.to_value() { c"\x1b[90m".as_ptr() } else { rt::EMPTY.as_ptr() }
     };
 }
 pub(crate) use c_gray;
@@ -249,19 +250,21 @@ pub unsafe fn print_inlining_tree_js_heap_broker(
     prefix: *const string,
     is_last: bool,
 ) {
+    rt::dcheck!(!(*node).details.is_null());
     let details = (*node).details;
+    rt::dcheck!(!(*details).is_eager_inline || (*details).is_small_function);
     let max_budget = (*if (*details).is_small_function {
         &raw mut (*V8_FLAGS.p()).max_inlined_bytecode_size_small_total
     } else {
         &raw mut (*V8_FLAGS.p()).max_inlined_bytecode_size_cumulative
     })
-    .to_i32();
+    .to_value();
     let freq = (*details).call_frequency as f64;
     let length =
         BytecodeArrayRef::length(&SharedFunctionInfoRef::get_bytecode_array(&raw const (*node).shared, broker));
-    rt::scoped!(string, loop_details = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, loop_details = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)));
     if (*details).peeled_iteration_count > 0 {
-        if V8_FLAGS.maglev_optimistic_peeled_loops.to_bool() && (*(*node).details).peeled_iteration_count == 1 {
+        if V8_FLAGS.maglev_optimistic_peeled_loops.to_value() && (*(*node).details).peeled_iteration_count == 1 {
             string::assign_str_2(&raw mut loop_details, c" (speel)".as_ptr());
         } else {
             string::assign_str_2(&raw mut loop_details, c" (peel)".as_ptr());
@@ -300,10 +303,8 @@ pub unsafe fn print_inlining_tree_js_heap_broker(
                                                                                     }
                                                                                         as *const i8,
                                                                                 ),
-                                                                                if ZoneVector::<
-                                                                                    *mut InliningTreeDebugInfo,
-                                                                                >::empty(
-                                                                                    &raw const (*node).children
+                                                                                if ZoneVector::empty(
+                                                                                    &raw const (*node).children,
                                                                                 ) {
                                                                                     c"──".as_ptr() as *const [i8; 7]
                                                                                 } else {
@@ -335,11 +336,9 @@ pub unsafe fn print_inlining_tree_js_heap_broker(
                                 ),
                                 if (*details).is_eager_inline { c"⚡ ".as_ptr() } else { c"   ".as_ptr() },
                             ),
-                            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                                SharedFunctionInfoRef::object(&raw const (*node).shared).deref().base.base,
-                            ),
+                            &Brief::new(SharedFunctionInfoRef::object(&raw const (*node).shared).deref().base.base),
                         ),
-                        if V8_FLAGS.log_colour.to_bool() { c"\x1b[91m".as_ptr() } else { rt::EMPTY.as_ptr() },
+                        if V8_FLAGS.log_colour.to_value() { c"\x1b[91m".as_ptr() } else { rt::EMPTY.as_ptr() },
                     ),
                     {
                         if (*details).loop_depth > 0 {
@@ -348,7 +347,7 @@ pub unsafe fn print_inlining_tree_js_heap_broker(
                                 t.live()
                             });
                         } else {
-                            *t_2.p() = string::with_s(c"  ".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t_2.p() = string::with_value(c"  ".as_ptr(), rt::zeroed!(allocator<i8>));
                         }
                         t_2.live()
                     },
@@ -369,16 +368,16 @@ pub unsafe fn print_inlining_tree_js_heap_broker(
     }
     print_str(print_str(ostream::shl_i32(print_str(os, c", l:".as_ptr()), length), c")\n".as_ptr()), c_reset!());
     let mut new_prefix = rt::room!(string);
-    add_copy_copy_str(&raw mut new_prefix, prefix, if is_last { c" ".as_ptr() } else { c"│".as_ptr() });
+    add_string_copy(&raw mut new_prefix, prefix, if is_last { c" ".as_ptr() } else { c"│".as_ptr() });
     let _new_prefix = rt::guard(&raw mut new_prefix);
     let mut i: usize = 0;
-    while i < ZoneVector::<*mut InliningTreeDebugInfo>::size(&raw const (*node).children) {
+    while i < ZoneVector::size(&raw const (*node).children) {
         print_inlining_tree_js_heap_broker(
             os,
             broker,
-            *ZoneVector::<*mut InliningTreeDebugInfo>::index_mut(&raw mut (*node).children, i),
+            *ZoneVector::index_mut(&raw mut (*node).children, i),
             &raw const new_prefix,
-            i == ZoneVector::<*mut InliningTreeDebugInfo>::size(&raw const (*node).children).wrapping_sub(1),
+            i == ZoneVector::size(&raw const (*node).children).wrapping_sub(1),
         );
         i += 1;
     }
@@ -391,28 +390,27 @@ pub unsafe fn print_inlining_tree(os: *mut ostream, graph: *mut Graph) {
     }
     print_brief(
         print_str(os, c"🧩 Functions inlined into ".as_ptr()),
-        &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-            SharedFunctionInfoRef::object(&raw const (*root).shared).deref().base.base,
-        ),
+        &Brief::new(SharedFunctionInfoRef::object(&raw const (*root).shared).deref().base.base),
     );
     if Graph::is_osr(graph) {
         print_str(
             print_str(
-                print_str(os, if V8_FLAGS.log_colour.to_bool() { c"\x1b[91m".as_ptr() } else { rt::EMPTY.as_ptr() }),
+                print_str(os, if V8_FLAGS.log_colour.to_value() { c"\x1b[91m".as_ptr() } else { rt::EMPTY.as_ptr() }),
                 c" (OSR)".as_ptr(),
             ),
             c_reset!(),
         );
     }
     print_str(os, c"\n".as_ptr());
+    rt::dcheck!((*root).details.is_null());
     let mut i: usize = 0;
-    while i < ZoneVector::<*mut InliningTreeDebugInfo>::size(&raw const (*root).children) {
+    while i < ZoneVector::size(&raw const (*root).children) {
         print_inlining_tree_js_heap_broker(
             os,
             Graph::broker(graph),
-            *ZoneVector::<*mut InliningTreeDebugInfo>::index_mut(&raw mut (*root).children, i),
-            &rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            i == ZoneVector::<*mut InliningTreeDebugInfo>::size(&raw const (*root).children).wrapping_sub(1),
+            *ZoneVector::index_mut(&raw mut (*root).children, i),
+            &rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            i == ZoneVector::size(&raw const (*root).children).wrapping_sub(1),
         );
         i += 1;
     }
@@ -422,7 +420,7 @@ impl TurbolevFrontendPipeline {
     pub unsafe fn print_inlining_tree_debug_info(this: *mut Self) {
         if !SharedFunctionInfo::passes_filter(
             OptimizedCompilationInfo::shared_info(PipelineData::info((*this).data)).arrow().arrow(),
-            V8_FLAGS.trace_turbo_filter.to_str(),
+            V8_FLAGS.trace_turbo_filter.to_value(),
         ) {
             return;
         }
@@ -432,6 +430,7 @@ impl TurbolevFrontendPipeline {
     }
 
     pub unsafe fn print_bytecode(this: *mut Self) {
+        // DCHECK(data.info()->trace_turbo_graph() || v8_flags.print_turbolev_frontend);
         let top_level_unit = MaglevCompilationInfo::toplevel_compilation_unit((*this).compilation_info.arrow());
         let code_tracer = PipelineData::get_code_tracer((*this).data);
         rt::object!(tracing_scope = StreamScope::construct(code_tracer));
@@ -445,7 +444,7 @@ impl TurbolevFrontendPipeline {
         ostream::shl(
             print_brief(
                 print_str(StreamScope::stream(tracing_scope), c"Function: ".as_ptr()),
-                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
+                &Brief::new(
                     MaglevCompilationInfo::toplevel_function((*this).compilation_info.arrow()).deref().base.base,
                 ),
             ),
@@ -489,7 +488,7 @@ impl MaglevGraphBuilderPhase {
                 local_isolate,
                 MaglevCompilationInfo::toplevel_compilation_unit(compilation_info),
                 graph,
-                std::ptr::null_mut::<MaglevCallerDetails>()
+                ptr::null_mut()
             )
         );
         phase_result_from_bool(MaglevGraphBuilder::build(graph_builder))
@@ -667,10 +666,10 @@ impl RangeAnalysisPhase {
     #[inline]
     pub unsafe fn run(this: *mut Self, graph: *mut Graph, ranges: *mut NodeRanges) -> PhaseResult {
         NodeRanges::process_graph(ranges);
-        if V8_FLAGS.trace_maglev_range_analysis.to_bool() {
+        if V8_FLAGS.trace_maglev_range_analysis.to_value() {
             NodeRanges::print(ranges);
         }
-        if V8_FLAGS.maglev_range_verification.to_bool() {
+        if V8_FLAGS.maglev_range_verification.to_value() {
             rt::object!(verifier = GraphProcessor::<MaglevRangeVerificationProcessor>::construct_graph(graph, ranges));
             GraphProcessor::<MaglevRangeVerificationProcessor>::process_graph_maglev_range_verification_processor(
                 verifier, graph,
@@ -739,13 +738,7 @@ impl PrePhiUntaggingPhase {
     pub unsafe fn run(this: *mut Self, graph: *mut Graph) -> PhaseResult {
         rt::object!(exception_handler_tracker = ReachableExceptionHandlerTracker::construct(graph));
         rt::object!(kna_processor = RecomputeKnownNodeAspectsProcessor::construct(graph, exception_handler_tracker));
-        rt::object!(
-            optimizer = MaglevGraphOptimizer::construct(
-                graph,
-                kna_processor,
-                /* ranges= */ std::ptr::null_mut::<NodeRanges>()
-            )
-        );
+        rt::object!(optimizer = MaglevGraphOptimizer::construct(graph, kna_processor, /* ranges= */ ptr::null_mut()));
         rt::local!(optimization_pass, GraphProcessor<NodeMultiProcessorMaglevGraphOptimizer>);
         {
             rt::temp!(t, RecomputePhiUseHintsProcessor);
@@ -797,7 +790,7 @@ impl PostHocPhase {
 
     #[inline]
     pub unsafe fn run(this: *mut Self, graph: *mut Graph) -> PhaseResult {
-        if !V8_FLAGS.turbolev_escape_analysis.to_bool() {
+        if !V8_FLAGS.turbolev_escape_analysis.to_value() {
             // Unwrap deopt frames before escape analysis.
             Graph::unwrap_deopt_frames(graph);
         }
@@ -808,7 +801,7 @@ impl PostHocPhase {
         );
         {
             rt::temp!(t, AnyUseMarkingProcessor);
-            AnyUseMarkingProcessor::construct(t.p(), !V8_FLAGS.turbolev_escape_analysis.to_bool());
+            AnyUseMarkingProcessor::construct(t.p(), !V8_FLAGS.turbolev_escape_analysis.to_value());
             GraphProcessor::<NodeMultiProcessor<ReturnedValueRepresentationSelector, AnyUseMarkingProcessor>>::construct_from_any_use_marking_processor(processor, t.live());
         }
         let _processor = rt::guard(processor);
@@ -900,7 +893,7 @@ impl TurbolevFrontendPipeline {
         ))));
         let result = <Phase as Run>::run(&raw mut phase, (*this).graph);
         if matches!(result, PhaseResult::Continue) {
-            if Self::should_print_maglev_graph(this, optional::<MaglevPhase>::from_v_2(MaglevPhase::from_raw(N))) {
+            if Self::should_print_maglev_graph(this, optional::from_value_2(MaglevPhase::from_raw(N))) {
                 Self::print_maglev_graph(this, MaglevPhase::from_raw(N));
             }
             if MaglevCompilationInfo::trace_json_enabled((*this).compilation_info.arrow()) {
@@ -910,7 +903,7 @@ impl TurbolevFrontendPipeline {
         result
     }
 
-    pub unsafe fn run_as_ptr<T: Copy, Phase: Copy, const N: u32>(this: *mut Self, args: *mut *mut T) -> PhaseResult
+    pub unsafe fn run_as_ptr<Phase: Copy, T: Copy, const N: u32>(this: *mut Self, args: *mut *mut T) -> PhaseResult
     where
         Phase: PhaseName_2 + SynchronizationPointName_2 + RunWithRanges<T>,
     {
@@ -932,7 +925,7 @@ impl TurbolevFrontendPipeline {
         ))));
         let result = <Phase as RunWithRanges<T>>::run(&raw mut phase, (*this).graph, *args);
         if matches!(result, PhaseResult::Continue) {
-            if Self::should_print_maglev_graph(this, optional::<MaglevPhase>::from_v_2(MaglevPhase::from_raw(N))) {
+            if Self::should_print_maglev_graph(this, optional::from_value_2(MaglevPhase::from_raw(N))) {
                 Self::print_maglev_graph(this, MaglevPhase::from_raw(N));
             }
             if MaglevCompilationInfo::trace_json_enabled((*this).compilation_info.arrow()) {
@@ -959,9 +952,9 @@ impl TurbolevFrontendPipeline {
         LocalHeap::safepoint(LocalIsolate::heap_mut(JSHeapBroker::local_isolate_or_isolate(Graph::broker(
             (*this).graph,
         ))));
-        let result = PostOptimizerPhase::run(&raw mut phase, (*this).graph, std::ptr::null_mut::<NodeRanges>());
+        let result = PostOptimizerPhase::run(&raw mut phase, (*this).graph, ptr::null_mut());
         if matches!(result, PhaseResult::Continue) {
-            if Self::should_print_maglev_graph(this, optional::<MaglevPhase>::from_v_2(PostOptimizerPhase::PHASE)) {
+            if Self::should_print_maglev_graph(this, optional::from_value_2(PostOptimizerPhase::PHASE)) {
                 Self::print_maglev_graph(this, PostOptimizerPhase::PHASE);
             }
             if MaglevCompilationInfo::trace_json_enabled((*this).compilation_info.arrow()) {
@@ -990,7 +983,7 @@ impl TurbolevFrontendPipeline {
         ))));
         let result = RangeAnalysisPhase::run(&raw mut phase, (*this).graph, args);
         if matches!(result, PhaseResult::Continue) {
-            if Self::should_print_maglev_graph(this, optional::<MaglevPhase>::from_v_2(RangeAnalysisPhase::PHASE)) {
+            if Self::should_print_maglev_graph(this, optional::from_value_2(RangeAnalysisPhase::PHASE)) {
                 Self::print_maglev_graph(this, RangeAnalysisPhase::PHASE);
             }
             if MaglevCompilationInfo::trace_json_enabled((*this).compilation_info.arrow()) {
@@ -1011,35 +1004,31 @@ impl TurbolevFrontendPipeline {
         ) {
             return optional::<*mut Graph>::new_2();
         }
-        if V8_FLAGS.turbolev_non_eager_inlining.to_bool() {
+        if V8_FLAGS.turbolev_non_eager_inlining.to_value() {
             if matches!(Self::run_as::<InlinerPhase, { InlinerPhase::PHASE as u32 }>(this), PhaseResult::Abort) {
                 return optional::<*mut Graph>::new_2();
             }
         }
-        if V8_FLAGS.turbolev_non_eager_loop_peeling.to_bool() {
+        if V8_FLAGS.turbolev_non_eager_loop_peeling.to_value() {
             let mut peeled = false;
             if matches!(
-                Self::run_as_ptr::<bool, LoopPeelerPhase, { LoopPeelerPhase::PHASE as u32 }>(
-                    this,
-                    &mut &raw mut peeled
-                ),
+                Self::run_as_ptr::<LoopPeelerPhase, _, { LoopPeelerPhase::PHASE as u32 }>(this, &mut &raw mut peeled),
                 PhaseResult::Abort
             ) {
                 return optional::<*mut Graph>::new_2();
             }
             if peeled {
-                if matches!(Self::run_as_mutrtcvoid(this, &mut std::ptr::null_mut::<rt::c_void>()), PhaseResult::Abort)
-                {
+                if matches!(Self::run_as_mutrtcvoid(this, &mut ptr::null_mut::<rt::c_void>()), PhaseResult::Abort) {
                     return optional::<*mut Graph>::new_2();
                 }
             }
         }
-        if V8_FLAGS.maglev_truncation.to_bool() && Graph::may_have_truncation((*this).graph) {
+        if V8_FLAGS.maglev_truncation.to_value() && Graph::may_have_truncation((*this).graph) {
             if matches!(Self::run_as::<TruncationPhase, { TruncationPhase::PHASE as u32 }>(this), PhaseResult::Abort) {
                 return optional::<*mut Graph>::new_2();
             }
         }
-        if V8_FLAGS.turbolev_untagged_phis.to_bool() {
+        if V8_FLAGS.turbolev_untagged_phis.to_value() {
             if matches!(
                 Self::run_as::<PrePhiUntaggingPhase, { PrePhiUntaggingPhase::PHASE as u32 }>(this),
                 PhaseResult::Abort
@@ -1053,13 +1042,13 @@ impl TurbolevFrontendPipeline {
                 return optional::<*mut Graph>::new_2();
             }
         }
-        if V8_FLAGS.maglev_range_analysis.to_bool() {
+        if V8_FLAGS.maglev_range_analysis.to_value() {
             let mut ranges = NodeRanges::new((*this).graph);
             if matches!(Self::run_as_node_ranges(this, &raw mut ranges), PhaseResult::Abort) {
                 return optional::<*mut Graph>::new_2();
             }
             if matches!(
-                Self::run_as_ptr::<NodeRanges, PostOptimizerPhase, { PostOptimizerPhase::PHASE as u32 }>(
+                Self::run_as_ptr::<PostOptimizerPhase, _, { PostOptimizerPhase::PHASE as u32 }>(
                     this,
                     &mut &raw mut ranges
                 ),
@@ -1068,7 +1057,7 @@ impl TurbolevFrontendPipeline {
                 return optional::<*mut Graph>::new_2();
             }
         }
-        if V8_FLAGS.turbolev_escape_analysis.to_bool() {
+        if V8_FLAGS.turbolev_escape_analysis.to_value() {
             // TODO(dmercadier): it would make sense to run this before Phi untagging so
             // that Phi untagging can untag the Phis created by Escape Analysis.
             if matches!(
@@ -1079,7 +1068,7 @@ impl TurbolevFrontendPipeline {
             }
             // TODO(dmercadier): can we run this PostOptimizerPhase as part of the
             // Elider phase of escape analysis?
-            if matches!(Self::run_as_mutrtcvoid(this, &mut std::ptr::null_mut::<rt::c_void>()), PhaseResult::Abort) {
+            if matches!(Self::run_as_mutrtcvoid(this, &mut ptr::null_mut::<rt::c_void>()), PhaseResult::Abort) {
                 return optional::<*mut Graph>::new_2();
             }
         }
@@ -1092,9 +1081,9 @@ impl TurbolevFrontendPipeline {
         ) {
             return optional::<*mut Graph>::new_2();
         }
-        if V8_FLAGS.print_turbolev_inline_functions.to_bool() {
+        if V8_FLAGS.print_turbolev_inline_functions.to_value() {
             Self::print_inlining_tree_debug_info(this);
         }
-        optional::from_v_ref((*this).graph)
+        optional::from_value_ref((*this).graph)
     }
 }

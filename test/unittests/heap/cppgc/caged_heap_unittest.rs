@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc/caged-heap-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::default_platform::DefaultPlatform;
 use crate::include::cppgc::internal::caged_heap_local_data::{AgeTable, AgeTableAge, CagedHeapLocalData};
 use crate::lib::memory::{
@@ -73,7 +74,7 @@ pub struct CagedHeapDeathTestVtable {
 pub static CAGED_HEAP_DEATH_TEST_VTABLE: rt::Const<(rt::VTable<CagedHeapDeathTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CagedHeapDeathTestVtable {
             destroy: CagedHeapDeathTest::destroy,
             delete: |p0| unsafe {
@@ -101,10 +102,9 @@ impl CagedHeapDeathTestAgeTableUncommittedBeforeGenerationalGCEnabledTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapBase::generational_gc_supported(Heap::from_mut(
-                        TestWithHeap::get_heap(&raw const (*this).base.base)
-                    )
-                        as *const HeapBase)),
+                    assertion_result: AssertionResult::from_bool_2(HeapBase::generational_gc_supported(
+                        Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *const HeapBase
+                    )),
                     expected_result: false
                 }
             );
@@ -120,7 +120,7 @@ impl CagedHeapDeathTestAgeTableUncommittedBeforeGenerationalGCEnabledTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/caged-heap-unittest.cc"),
                         20,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -138,7 +138,7 @@ impl CagedHeapDeathTestAgeTableUncommittedBeforeGenerationalGCEnabledTest {
         }
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, MatcherString);
                     !DeathTest::create(
@@ -157,7 +157,7 @@ impl CagedHeapDeathTestAgeTableUncommittedBeforeGenerationalGCEnabledTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -206,7 +206,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CagedHeapDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AgeTableUncommittedBeforeGenerationalGCEnabled".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/caged-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 18)).0, get_type_id_caged_heap_death_test(), SuiteApiResolver::<CagedHeapDeathTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/caged-heap-unittest.cc".as_ptr(), 18), SuiteApiResolver::<CagedHeapDeathTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/caged-heap-unittest.cc".as_ptr(), 18), UniquePtrCagedHeapDeathTestAgeTableUncommittedBeforeGenerationalGCEnabledTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CagedHeapDeathTestAgeTableUncommittedBeforeGenerationalGCEnabledTest>, UniquePtrCagedHeapDeathTestAgeTableUncommittedBeforeGenerationalGCEnabledTest>(TestFactoryImpl::<CagedHeapDeathTestAgeTableUncommittedBeforeGenerationalGCEnabledTest>::new_caged_heap_death_test_age_table_uncommitted_before_generational_gc_enabled_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CagedHeapDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AgeTableUncommittedBeforeGenerationalGCEnabled".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/caged-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 18)).0, get_type_id_caged_heap_death_test(), SuiteApiResolver::<CagedHeapDeathTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/caged-heap-unittest.cc".as_ptr(), 18), SuiteApiResolver::<CagedHeapDeathTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/caged-heap-unittest.cc".as_ptr(), 18), UniquePtrCagedHeapDeathTestAgeTableUncommittedBeforeGenerationalGCEnabledTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCagedHeapDeathTestAgeTableUncommittedBeforeGenerationalGCEnabledTest>(TestFactoryImpl::<CagedHeapDeathTestAgeTableUncommittedBeforeGenerationalGCEnabledTest>::new_caged_heap_death_test_age_table_uncommitted_before_generational_gc_enabled_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -239,7 +239,7 @@ pub static CAGED_HEAP_DEATH_TEST_AGE_TABLE_UNCOMMITTED_BEFORE_GENERATIONAL_GC_EN
     rt::VTable<CagedHeapDeathTestAgeTableUncommittedBeforeGenerationalGCEnabledTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CagedHeapDeathTestAgeTableUncommittedBeforeGenerationalGCEnabledTestVtable {
         destroy: CagedHeapDeathTestAgeTableUncommittedBeforeGenerationalGCEnabledTest::destroy,
         delete: |p0| unsafe {
@@ -283,7 +283,7 @@ pub struct CagedHeapTestVtable {
 
 pub static CAGED_HEAP_TEST_VTABLE: rt::Const<(rt::VTable<CagedHeapTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CagedHeapTestVtable {
         destroy: CagedHeapTest::destroy,
         delete: |p0| unsafe {
@@ -310,10 +310,9 @@ impl CagedHeapTestAgeTableCommittedAfterGenerationalGCEnabledTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapBase::generational_gc_supported(Heap::from_mut(
-                        TestWithHeap::get_heap(&raw const (*this).base.base)
-                    )
-                        as *const HeapBase)),
+                    assertion_result: AssertionResult::from_bool_2(HeapBase::generational_gc_supported(
+                        Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *const HeapBase
+                    )),
                     expected_result: false
                 }
             );
@@ -329,7 +328,7 @@ impl CagedHeapTestAgeTableCommittedAfterGenerationalGCEnabledTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/caged-heap-unittest.cc"),
                         30,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -350,7 +349,7 @@ impl CagedHeapTestAgeTableCommittedAfterGenerationalGCEnabledTest {
         ) as *mut DefaultPlatform));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<AgeTableAge, AgeTableAge>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"CagedHeapLocalData::Get().age_table.GetAge(0)".as_ptr(),
                 c"AgeTable::Age::kOld".as_ptr(),
@@ -383,42 +382,7 @@ pub static CAGED_HEAP_TEST_AGE_TABLE_COMMITTED_AFTER_GENERATIONAL_GC_ENABLED_TES
 
 pub unsafe fn start_caged_heap_test_age_table_committed_after_generational_gc_enabled_test_test_info() {
     *CAGED_HEAP_TEST_AGE_TABLE_COMMITTED_AFTER_GENERATIONAL_GC_ENABLED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CagedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AgeTableCommittedAfterGenerationalGCEnabled".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/caged-heap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                28,
-            ))
-            .0,
-            get_type_id_caged_heap_test(),
-            SuiteApiResolver::<CagedHeapTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/caged-heap-unittest.cc".as_ptr(),
-                28,
-            ),
-            SuiteApiResolver::<CagedHeapTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/caged-heap-unittest.cc".as_ptr(),
-                28,
-            ),
-            UniquePtrCagedHeapTestAgeTableCommittedAfterGenerationalGCEnabledTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<CagedHeapTestAgeTableCommittedAfterGenerationalGCEnabledTest>,
-                        UniquePtrCagedHeapTestAgeTableCommittedAfterGenerationalGCEnabledTest,
-                    >(TestFactoryImpl::<
-                        CagedHeapTestAgeTableCommittedAfterGenerationalGCEnabledTest,
-                    >::new_caged_heap_test_age_table_committed_after_generational_gc_enabled_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CagedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AgeTableCommittedAfterGenerationalGCEnabled".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/caged-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 28)).0, get_type_id_caged_heap_test(), SuiteApiResolver::<CagedHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/caged-heap-unittest.cc".as_ptr(), 28), SuiteApiResolver::<CagedHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/caged-heap-unittest.cc".as_ptr(), 28), UniquePtrCagedHeapTestAgeTableCommittedAfterGenerationalGCEnabledTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCagedHeapTestAgeTableCommittedAfterGenerationalGCEnabledTest>(TestFactoryImpl::<CagedHeapTestAgeTableCommittedAfterGenerationalGCEnabledTest>::new_caged_heap_test_age_table_committed_after_generational_gc_enabled_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -451,7 +415,7 @@ pub static CAGED_HEAP_TEST_AGE_TABLE_COMMITTED_AFTER_GENERATIONAL_GC_ENABLED_TES
     rt::VTable<CagedHeapTestAgeTableCommittedAfterGenerationalGCEnabledTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CagedHeapTestAgeTableCommittedAfterGenerationalGCEnabledTestVtable {
         destroy: CagedHeapTestAgeTableCommittedAfterGenerationalGCEnabledTest::destroy,
         delete: |p0| unsafe {

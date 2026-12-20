@@ -4,7 +4,7 @@
 //
 // From src/heap/cppgc-internal/compaction-worklists.cc, src/heap/cppgc-internal/compaction-worklists.h
 
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::Construct;
 use crate::src::heap::base::worklist::Worklist;
 
@@ -16,18 +16,14 @@ pub struct CompactionWorklists {
 
 impl CompactionWorklists {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Worklist::<*mut *const rt::c_void, 256>::destroy(&raw mut (*this).movable_slots_worklist);
-    }
+    pub unsafe fn destroy(this: *mut Self) { Worklist::destroy(&raw mut (*this).movable_slots_worklist); }
 }
 
-rt::forward!(CompactionWorklists as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CompactionWorklists as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl CompactionWorklists {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Worklist::<*mut *const rt::c_void, 256>::construct(&raw mut (*this).movable_slots_worklist);
-    }
+    pub unsafe fn construct(this: *mut Self) { Worklist::construct(&raw mut (*this).movable_slots_worklist); }
 
     #[inline]
     pub unsafe fn movable_slots_worklist(this: *mut Self) -> *mut Worklist<*mut *const rt::c_void, 256> {
@@ -38,7 +34,5 @@ impl CompactionWorklists {
 rt::forward!(CompactionWorklists as Construct: construct(this: *mut Self) = Self::construct);
 
 impl CompactionWorklists {
-    pub unsafe fn clear_for_testing(this: *mut Self) {
-        Worklist::<*mut *const rt::c_void, 256>::clear(&raw mut (*this).movable_slots_worklist);
-    }
+    pub unsafe fn clear_for_testing(this: *mut Self) { Worklist::clear(&raw mut (*this).movable_slots_worklist); }
 }

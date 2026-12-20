@@ -7,6 +7,7 @@
 
 use super::*;
 use crate::include::v8_inspector::ManagedChannelVtable;
+use crate::lib::functional::__policy_func;
 use crate::src::inspector::v8_inspector_impl::V8InspectorImplVtable;
 
 #[repr(C)]
@@ -184,7 +185,7 @@ pub static V8_INSPECTOR_SESSION_IMPL_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: V8InspectorSessionImplVtable {
             destroy: v8_inspector_session_impl_vtable_destroy,
             delete: v8_inspector_session_impl_vtable_delete,
@@ -218,7 +219,7 @@ pub static V8_INSPECTOR_SESSION_IMPL_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(V8InspectorSessionImpl, base_frontend_channel) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FrontendChannelVtable {
             destroy: |p0| unsafe {
                 V8InspectorSessionImpl::destroy(
@@ -281,72 +282,6 @@ pub unsafe fn v8_context_info_execution_context_id_for_cxx(i0: usize) -> usize {
 }
 
 impl V8InspectorSessionImpl {
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base_v8_inspector_session.vptr = rt::table!(V8_INSPECTOR_SESSION_IMPL_VTABLE);
-        (*this).base_frontend_channel.vptr = rt::table!(V8_INSPECTOR_SESSION_IMPL_VTABLE, 1);
-        {
-            let _scope = rt::scoped(IsolateScope::new(V8InspectorImpl::isolate((*this).m_inspector)));
-            Self::discard_injected_scripts(this);
-            {
-                rt::temp!(t, DispatchResponse);
-                V8ConsoleAgentImpl::disable(t.p(), (*this).m_console_agent.arrow());
-                t.live();
-            }
-            if (*this).m_profiler_agent.to_bool() {
-                {
-                    rt::temp!(t, DispatchResponse);
-                    V8ProfilerAgentImpl::disable(t.p(), (*this).m_profiler_agent.arrow());
-                    t.live();
-                }
-            }
-            if (*this).m_heap_profiler_agent.to_bool() {
-                {
-                    rt::temp!(t, DispatchResponse);
-                    V8HeapProfilerAgentImpl::disable(t.p(), (*this).m_heap_profiler_agent.arrow());
-                    t.live();
-                }
-            }
-            {
-                rt::temp!(t, DispatchResponse);
-                V8DebuggerAgentImpl::disable(t.p(), (*this).m_debugger_agent.arrow());
-                t.live();
-            }
-            {
-                rt::temp!(t, DispatchResponse);
-                V8RuntimeAgentImpl::disable(t.p(), (*this).m_runtime_agent.arrow());
-                t.live();
-            }
-            V8InspectorImpl::disconnect((*this).m_inspector, this);
-        }
-        weak_ptr::<Self>::destroy(&raw mut (*this).m_weak_this);
-        VectorV8InspectorSessionInspectable::destroy_v8_inspector_session_inspectable(
-            &raw mut (*this).m_inspected_objects,
-        );
-        unique_ptr::<V8SchemaAgentImpl, default_delete<V8SchemaAgentImpl>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_schema_agent,
-        );
-        unique_ptr::<V8ConsoleAgentImpl, default_delete<V8ConsoleAgentImpl>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_console_agent,
-        );
-        unique_ptr::<V8ProfilerAgentImpl, default_delete<V8ProfilerAgentImpl>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_profiler_agent,
-        );
-        unique_ptr::<V8HeapProfilerAgentImpl, default_delete<V8HeapProfilerAgentImpl>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_heap_profiler_agent,
-        );
-        unique_ptr::<V8DebuggerAgentImpl, default_delete<V8DebuggerAgentImpl>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_debugger_agent,
-        );
-        unique_ptr::<V8RuntimeAgentImpl, default_delete<V8RuntimeAgentImpl>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_runtime_agent,
-        );
-        unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::destroy::<(), (), ()>(&raw mut (*this).m_state);
-        UberDispatcher::destroy(&raw mut (*this).m_dispatcher);
-        BasicPersistent::<ManagedChannel, StrongPersistentPolicy>::destroy(&raw mut (*this).m_channel);
-        FrontendChannel::destroy(rt::base_after::<V8InspectorSession, _, _>(this));
-        V8InspectorSession::destroy(this as *mut V8InspectorSession);
-    }
-
     /// protocol::FrontendChannel implementation.
     pub unsafe fn send_protocol_response(
         this: *mut Self,
@@ -354,14 +289,11 @@ impl V8InspectorSessionImpl {
         mut message: unique_ptr<Serializable, default_delete<Serializable>>,
     ) {
         let _message = rt::guard(&raw mut message);
-        let object = BasicPersistent::<ManagedChannel, StrongPersistentPolicy>::arrow(&raw const (*this).m_channel);
+        let object = BasicPersistent::arrow(&raw const (*this).m_channel);
         ((**(object as *const *const ManagedChannelVtable)).send_response)(
             object,
             call_id,
-            rt::same_bytes(Self::serialize_for_frontend(
-                this,
-                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut message),
-            )),
+            rt::same_bytes(Self::serialize_for_frontend(this, unique_ptr::new_move(&raw mut message))),
         );
     }
 
@@ -370,30 +302,25 @@ impl V8InspectorSessionImpl {
         mut message: unique_ptr<Serializable, default_delete<Serializable>>,
     ) {
         let _message = rt::guard(&raw mut message);
-        let object = BasicPersistent::<ManagedChannel, StrongPersistentPolicy>::arrow(&raw const (*this).m_channel);
+        let object = BasicPersistent::arrow(&raw const (*this).m_channel);
         ((**(object as *const *const ManagedChannelVtable)).send_notification)(
             object,
-            rt::same_bytes(Self::serialize_for_frontend(
-                this,
-                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut message),
-            )),
+            rt::same_bytes(Self::serialize_for_frontend(this, unique_ptr::new_move(&raw mut message))),
         );
     }
 
     pub unsafe fn flush_protocol_notifications(this: *mut Self) {
-        let object = BasicPersistent::<ManagedChannel, StrongPersistentPolicy>::arrow(&raw const (*this).m_channel);
+        let object = BasicPersistent::arrow(&raw const (*this).m_channel);
         ((**(object as *const *const ManagedChannelVtable)).flush_protocol_notifications)(object);
     }
 
     pub unsafe fn discard_injected_scripts(this: *mut Self) {
-        VectorV8InspectorSessionInspectable::clear_v8_inspector_session_inspectable(
-            &raw mut (*this).m_inspected_objects,
-        );
+        VectorV8InspectorSessionInspectable::clear_2(&raw mut (*this).m_inspected_objects);
         let mut session_id = (*this).m_session_id;
         {
-            rt::temp!(t, function<*const __policy_storage, *mut InspectedContext>);
+            rt::temp!(t, function<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>);
             V8InspectorImpl::for_each_context((*this).m_inspector, (*this).m_context_group_id, {
-                function::<*const __policy_storage, *mut InspectedContext>::construct::<DiscardInjectedScriptsClosure>(
+                function::<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>::construct(
                     t.p(),
                     DiscardInjectedScriptsClosure { session_id: &raw mut session_id },
                 );
@@ -415,58 +342,61 @@ impl V8InspectorSessionImpl {
             0
         }
     }
+
+    pub unsafe fn release_object_group_string16(this: *mut Self, object_group: *const String16) {
+        let mut session_id = (*this).m_session_id;
+        {
+            rt::temp!(t, function<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>);
+            V8InspectorImpl::for_each_context((*this).m_inspector, (*this).m_context_group_id, {
+                function::<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>::construct(
+                    t.p(),
+                    ReleaseObjectGroupClosure { object_group, session_id: &raw mut session_id },
+                );
+                t.live()
+            });
+        }
+        if !String16::is_empty(object_group) {
+            PromiseHandlerTracker::make_weak_for_object_group(
+                V8InspectorImpl::promise_handler_tracker((*this).m_inspector),
+                (*this).m_session_id,
+                object_group,
+            );
+        }
+    }
 }
 
 impl V8InspectorSessionImpl {
-    pub unsafe fn unwrap_object_string_buffer(
-        this: *mut Self,
-        error: *mut unique_ptr<StringBuffer, default_delete<StringBuffer>>,
-        object_id: StringView,
-        object: *mut Local<Value>,
-        context: *mut Local<Context>,
-        object_group: *mut unique_ptr<StringBuffer, default_delete<StringBuffer>>,
-    ) -> bool {
-        rt::scoped!(String16, object_group_string = String16::new());
-        rt::local!(response, DispatchResponse);
+    pub unsafe fn set_custom_object_formatter_enabled(this: *mut Self, mut enabled: bool) {
+        (*this).m_custom_object_formatter_enabled = enabled;
+        let mut session_id = (*this).m_session_id;
         {
-            rt::temp!(t, String16);
-            to_string16(t.p(), &raw const object_id);
-            Self::unwrap_object(
-                response,
-                this,
-                t.live(),
-                object,
-                context,
-                if !object_group.is_null() { &raw mut object_group_string } else { std::ptr::null_mut::<String16>() },
-            );
+            rt::temp!(t, function<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>);
+            V8InspectorImpl::for_each_context((*this).m_inspector, (*this).m_context_group_id, {
+                function::<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>::construct(
+                    t.p(),
+                    SetCustomObjectFormatterEnabledClosure {
+                        enabled: &raw mut enabled,
+                        session_id: &raw mut session_id,
+                    },
+                );
+                t.live()
+            });
         }
-        let _response = rt::guard(response);
-        if DispatchResponse::is_error(response) {
-            if !error.is_null() {
-                let msg = DispatchResponse::message(response);
-                {
-                    rt::temp!(t, String16);
-                    rt::temp!(t_2, unique_ptr<StringBuffer, default_delete<StringBuffer>>);
-                    String16::from_utf8(t.p(), string::data(msg), string::size(msg));
-                    *t_2.p() = string_buffer_from(t.live());
-                    unique_ptr::<StringBuffer, default_delete<StringBuffer>>::assign_move_string_buffer(
-                        error,
-                        t_2.live(),
-                    );
-                }
-            }
-            return false;
+    }
+}
+
+impl V8InspectorSessionImpl {
+    pub unsafe fn report_all_contexts(this: *mut Self, mut agent: *mut V8RuntimeAgentImpl) {
+        {
+            rt::temp!(t, function<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>);
+            V8InspectorImpl::for_each_context((*this).m_inspector, (*this).m_context_group_id, {
+                function::<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>::construct(
+                    t.p(),
+                    ReportAllContextsClosure { agent: &raw mut agent },
+                );
+                t.live()
+            });
         }
-        if !object_group.is_null() {
-            unique_ptr::<StringBuffer, default_delete<StringBuffer>>::assign_move_string_buffer(
-                object_group,
-                &mut rt::scoped(string_buffer_from(
-                    &mut rt::scoped(String16::new_move(&raw mut object_group_string)).0,
-                ))
-                .0,
-            );
-        }
-        true
     }
 }
 
@@ -503,8 +433,7 @@ impl V8InspectorSessionImpl {
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, DispatchResponse);
-                    let object =
-                        BasicPersistent::<ManagedChannel, StrongPersistentPolicy>::arrow(&raw const (*this).m_channel);
+                    let object = BasicPersistent::arrow(&raw const (*this).m_channel);
                     ((**(object as *const *const ManagedChannelVtable)).send_notification)(
                         object,
                         rt::same_bytes(Self::serialize_for_frontend(
@@ -521,11 +450,11 @@ impl V8InspectorSessionImpl {
                 }
                 return;
             }
-            span_from_vector::<u8>(&raw const converted_cbor)
+            span_from_vector(&raw const converted_cbor)
         };
         rt::scoped!(string, associated_data_copy = string::new());
         let associated_data_view: string_view = if StringView::is8_bit(&raw const associated_data) {
-            string_view::with_s(
+            string_view::with_value(
                 StringView::characters8(&raw const associated_data) as *const i8,
                 StringView::length(&raw const associated_data),
             )
@@ -539,7 +468,7 @@ impl V8InspectorSessionImpl {
                 });
                 string::assign_move(&raw mut associated_data_copy, t_2.live());
             }
-            string::to_string_view(&raw const associated_data_copy)
+            string::to_basic_string_view(&raw const associated_data_copy)
         };
         rt::object!(
             dispatchable = Dispatchable::construct(cbor, associated_data_view, &mut rt::scoped(function_28::new()).0)
@@ -548,8 +477,7 @@ impl V8InspectorSessionImpl {
             if !Dispatchable::has_call_id(dispatchable) {
                 {
                     rt::temp!(t, DispatchResponse);
-                    let object =
-                        BasicPersistent::<ManagedChannel, StrongPersistentPolicy>::arrow(&raw const (*this).m_channel);
+                    let object = BasicPersistent::arrow(&raw const (*this).m_channel);
                     ((**(object as *const *const ManagedChannelVtable)).send_notification)(
                         object,
                         rt::same_bytes(Self::serialize_for_frontend(
@@ -564,8 +492,7 @@ impl V8InspectorSessionImpl {
             } else {
                 {
                     rt::temp!(t, DispatchResponse);
-                    let object =
-                        BasicPersistent::<ManagedChannel, StrongPersistentPolicy>::arrow(&raw const (*this).m_channel);
+                    let object = BasicPersistent::arrow(&raw const (*this).m_channel);
                     ((**(object as *const *const ManagedChannelVtable)).send_response)(
                         object,
                         Dispatchable::call_id(dispatchable),

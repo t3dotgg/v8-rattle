@@ -68,7 +68,7 @@ pub unsafe fn exp(x: f64) -> f64 {
     let log2_e_scale: f64 = 184.6649652337873;
     let k_biased = multiply_add(x, log2_e_scale, ROUND_BIAS);
     let kd = fp_and(k_biased, ROUND_MASK) - ROUND_SHIFT;
-    let k_bits = bit_cast::<f64, usize>(&raw const k_biased);
+    let k_bits = bit_cast::<usize, _>(&raw const k_biased);
     let hi = ((k_bits >> 19) as i32).wrapping_shr((13 + EXP_N_BITS) as u32);
     let idx = ((k_bits >> 32) as i32 & EXP_MASK) as u32;
     // With FMA, we use the full 53-bit:

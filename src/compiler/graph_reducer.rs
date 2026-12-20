@@ -4,10 +4,10 @@
 //
 // From src/compiler/graph-reducer.cc, src/compiler/graph-reducer.h
 
+use std::ptr;
 use crate::lib::ostream::{ostream, shl, shl_3, shl_4};
 use crate::lib::queue::queue;
 use crate::lib::stack::stack;
-use crate::lib::string::CharTraitsI8;
 use crate::src::codegen::tick_counter::TickCounter;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, UnparkedScopeIfNeeded};
@@ -86,7 +86,7 @@ impl Reducer {
 
     /// Helper functions for subclasses to produce reductions for a node.
     #[inline]
-    pub unsafe fn no_change() -> Reduction { Reduction::new(std::ptr::null_mut::<Node>()) }
+    pub unsafe fn no_change() -> Reduction { Reduction::new(ptr::null_mut()) }
 
     #[inline]
     pub unsafe fn replace(node: *mut Node) -> Reduction { Reduction::new(node) }
@@ -112,7 +112,7 @@ pub struct ReducerVtable {
 
 pub static REDUCER_VTABLE: rt::Const<(rt::VTable<ReducerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ReducerVtable {
         destroy: Reducer::destroy,
         delete: |p0| unsafe {
@@ -201,7 +201,7 @@ impl AdvancedReducerEditor {
 pub static ADVANCED_REDUCER_EDITOR_VTABLE: rt::Const<(rt::VTable<AdvancedReducerEditorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AdvancedReducerEditorVtable {
             destroy: AdvancedReducerEditor::destroy,
             delete: |p0| unsafe {
@@ -230,6 +230,7 @@ impl AdvancedReducer {
     /// Helper functions for subclasses to edit the graph.
     #[inline]
     pub unsafe fn replace_with_replacement(this: *mut Self, node: *mut Node, replacement: *mut Node) {
+        rt::dcheck!(!(*this).editor.is_null());
         AdvancedReducerEditor::replace((*this).editor, node, replacement);
     }
 
@@ -244,7 +245,10 @@ impl AdvancedReducer {
     }
 
     #[inline]
-    pub unsafe fn revisit(this: *mut Self, node: *mut Node) { AdvancedReducerEditor::revisit((*this).editor, node); }
+    pub unsafe fn revisit(this: *mut Self, node: *mut Node) {
+        rt::dcheck!(!(*this).editor.is_null());
+        AdvancedReducerEditor::revisit((*this).editor, node);
+    }
 
     #[inline]
     pub unsafe fn replace_with_value(
@@ -254,6 +258,7 @@ impl AdvancedReducer {
         effect: *mut Node,
         control: *mut Node,
     ) {
+        rt::dcheck!(!(*this).editor.is_null());
         AdvancedReducerEditor::replace_with_value((*this).editor, node, value, effect, control);
     }
 
@@ -262,7 +267,7 @@ impl AdvancedReducer {
     /// TODO(turbofan): replace the effect input to {node} with {graph->start()}.
     #[inline]
     pub unsafe fn relax_effects_and_controls(this: *mut Self, node: *mut Node) {
-        Self::replace_with_value(this, node, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
+        Self::replace_with_value(this, node, node, ptr::null_mut(), ptr::null_mut());
     }
 
     /// Relax the control uses of {node} by immediately replacing them with the
@@ -296,7 +301,7 @@ pub struct AdvancedReducerVtable {
 
 pub static ADVANCED_REDUCER_VTABLE: rt::Const<(rt::VTable<AdvancedReducerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AdvancedReducerVtable {
         destroy: AdvancedReducer::destroy,
         delete: |p0| unsafe {
@@ -355,7 +360,7 @@ impl rt::Destroy for GraphReducer {
 
 pub static GRAPH_REDUCER_VTABLE: rt::Const<(rt::VTable<GraphReducerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GraphReducerVtable {
         destroy: GraphReducer::destroy,
         delete: |p0| unsafe {
@@ -431,10 +436,10 @@ impl GraphReducer {
         (*this).base.vptr = rt::table!(GRAPH_REDUCER_VTABLE);
         (*this).graph = graph;
         (*this).dead = dead;
-        NodeMarker::<GraphReducerState>::construct(&raw mut (*this).state, graph, 4);
-        (*this).reducers = ZoneVector::<*mut Reducer>::new(zone);
-        (*this).revisit = ZoneQueue::<*mut Node>::new(zone);
-        (*this).stack = ZoneStack::<GraphReducerNodeState>::new(zone);
+        NodeMarker::construct(&raw mut (*this).state, graph, 4);
+        (*this).reducers = ZoneVector::new(zone);
+        (*this).revisit = ZoneQueue::new(zone);
+        (*this).stack = ZoneStack::new(zone);
         (*this).tick_counter = tick_counter;
         (*this).broker = broker;
         (*this).observe_node_manager = observe_node_manager;
@@ -445,17 +450,19 @@ impl GraphReducer {
 
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(GRAPH_REDUCER_VTABLE);
-        ZoneStack::<GraphReducerNodeState>::destroy::<32, 32>(&raw mut (*this).stack);
-        ZoneQueue::<*mut Node>::destroy::<64, 64>(&raw mut (*this).revisit);
+        ZoneStack::destroy::<32, 32>(&raw mut (*this).stack);
+        ZoneQueue::destroy::<64, 64>(&raw mut (*this).revisit);
         AdvancedReducerEditor::destroy(this as *mut AdvancedReducerEditor);
     }
 
     pub unsafe fn add_reducer(this: *mut Self, reducer: *mut Reducer) {
-        ZoneVector::<*mut Reducer>::push_back_copy(&raw mut (*this).reducers, &raw const reducer);
+        ZoneVector::push_back_copy(&raw mut (*this).reducers, &raw const reducer);
     }
 
     /// Reduce a single node.
     pub unsafe fn reduce_node(this: *mut Self, mut node: *mut Node) {
+        // DCHECK(stack.empty());
+        // DCHECK(revisit.empty());
         Self::push(this, node);
         loop {
             if !stack::<GraphReducerNodeState, ZoneDeque<GraphReducerNodeState>>::empty(&raw const (*this).stack.base) {
@@ -476,8 +483,8 @@ impl GraphReducer {
             } else {
                 // Run all finalizers.
                 for reducer in rt::values(
-                    ZoneVector::<*mut Reducer>::begin_mut(&raw mut (*this).reducers),
-                    ZoneVector::<*mut Reducer>::end_mut(&raw mut (*this).reducers),
+                    ZoneVector::begin_mut(&raw mut (*this).reducers),
+                    ZoneVector::end_mut(&raw mut (*this).reducers),
                 ) {
                     Reducer::dyn_finalize(reducer);
                 }
@@ -487,6 +494,8 @@ impl GraphReducer {
                 }
             }
         }
+        // DCHECK(revisit.empty());
+        // DCHECK(stack.empty());
     }
 
     /// Reduce the whole graph.
@@ -495,9 +504,9 @@ impl GraphReducer {
     /// Reduce a single node. Sets {*max_id} to the max node id before the last
     /// reducer step so that only nodes created by a replacing reducer exceed it.
     pub unsafe fn reduce(this: *mut Self, node: *mut Node, max_id: *mut u32) -> Reduction {
-        let mut skip = ZoneVector::<*mut Reducer>::end_mut(&raw mut (*this).reducers);
-        let mut i = ZoneVector::<*mut Reducer>::begin_mut(&raw mut (*this).reducers);
-        while i != ZoneVector::<*mut Reducer>::end_mut(&raw mut (*this).reducers) {
+        let mut skip = ZoneVector::end_mut(&raw mut (*this).reducers);
+        let mut i = ZoneVector::begin_mut(&raw mut (*this).reducers);
+        while i != ZoneVector::end_mut(&raw mut (*this).reducers) {
             if i != skip {
                 TickCounter::tick_and_maybe_enter_safepoint((*this).tick_counter);
                 *max_id = TFGraph::node_count(Self::graph(this)).wrapping_sub(1) as u32;
@@ -508,7 +517,7 @@ impl GraphReducer {
                     // {replacement} == {node} represents an in-place reduction. Rerun
                     // all the other reducers for this node, as now there may be more
                     // opportunities for reduction.
-                    if V8_FLAGS.trace_turbo_reduction.to_bool() {
+                    if V8_FLAGS.trace_turbo_reduction.to_value() {
                         rt::object!(unparked = UnparkedScopeIfNeeded::construct((*this).broker, true));
                         // TODO(neis): Disallow racy handle dereference once we stop
                         // supporting --no-local-heaps --no-concurrent-inlining.
@@ -516,10 +525,10 @@ impl GraphReducer {
                             rt::temp!(t, StdoutStream);
                             StdoutStream::construct(t.p());
                             ostream::shl(
-                                shl_4::<StdoutStream, *const i8, CharTraitsI8>(
-                                    shl::<StdoutStream, 13>(
-                                        shl_3::<StdoutStream, *const Node>(
-                                            shl::<StdoutStream, 23>(t.live(), rt::literal(b"- In-place update of #\0")),
+                                shl_4(
+                                    shl(
+                                        shl_3::<_, *const Node>(
+                                            shl::<StdoutStream, _>(t.live(), rt::literal(b"- In-place update of #\0")),
                                             node,
                                         ),
                                         rt::literal(b" by reducer \0"),
@@ -531,11 +540,11 @@ impl GraphReducer {
                         }
                     }
                     skip = i;
-                    i = ZoneVector::<*mut Reducer>::begin_mut(&raw mut (*this).reducers);
+                    i = ZoneVector::begin_mut(&raw mut (*this).reducers);
                     continue;
                 } else {
                     // {node} was replaced by another node.
-                    if V8_FLAGS.trace_turbo_reduction.to_bool() {
+                    if V8_FLAGS.trace_turbo_reduction.to_value() {
                         rt::object!(unparked = UnparkedScopeIfNeeded::construct((*this).broker, true));
                         // TODO(neis): Disallow racy handle dereference once we stop
                         // supporting --no-local-heaps --no-concurrent-inlining.
@@ -543,12 +552,12 @@ impl GraphReducer {
                             rt::temp!(t, StdoutStream);
                             StdoutStream::construct(t.p());
                             ostream::shl(
-                                shl_4::<StdoutStream, *const i8, CharTraitsI8>(
-                                    shl::<StdoutStream, 13>(
-                                        shl_3::<StdoutStream, *const Node>(
-                                            shl::<StdoutStream, 8>(
-                                                shl_3::<StdoutStream, *const Node>(
-                                                    shl::<StdoutStream, 19>(
+                                shl_4(
+                                    shl(
+                                        shl_3::<_, *const Node>(
+                                            shl(
+                                                shl_3::<_, *const Node>(
+                                                    shl::<StdoutStream, _>(
                                                         t.live(),
                                                         rt::literal(b"- Replacement of #\0"),
                                                     ),
@@ -571,7 +580,7 @@ impl GraphReducer {
             }
             i = i.add(1);
         }
-        if skip == ZoneVector::<*mut Reducer>::end_mut(&raw mut (*this).reducers) {
+        if skip == ZoneVector::end_mut(&raw mut (*this).reducers) {
             // No change from any reducer.
             return Reducer::no_change();
         }
@@ -581,10 +590,12 @@ impl GraphReducer {
 
     /// Reduce the node on top of the stack.
     pub unsafe fn reduce_top(this: *mut Self) {
-        let entry = stack::<GraphReducerNodeState, ZoneDeque<GraphReducerNodeState>>::top_mut_2::<32>(
-            &raw mut (*this).stack.base,
-        );
+        let entry = stack::top_mut_2::<32>(&raw mut (*this).stack.base);
         let node = (*entry).node;
+        rt::dcheck!(matches!(
+            NodeMarker::<GraphReducerState>::get(&raw mut (*this).state, node),
+            GraphReducerState::OnStack
+        ));
         if Node::is_dead(node) {
             // Node was killed while on stack.
             Self::pop(this);
@@ -625,6 +636,13 @@ impl GraphReducer {
             let end = range.end();
             while begin.ne(end) {
                 let user = begin.deref();
+                rt::dcheck!(
+                    !(user == node)
+                        || !matches!(
+                            NodeMarker::<GraphReducerState>::get(&raw mut (*this).state, node),
+                            GraphReducerState::Visited
+                        )
+                );
                 Self::revisit(this, user);
                 UsesConstIterator::inc(&raw mut begin);
             }
@@ -644,7 +662,7 @@ impl GraphReducer {
         if replacement != node {
             Self::replace_with_max_id(this, node, replacement, max_id);
             if Node::id(replacement) > initial_max_id && Node::id(replacement) <= max_id {
-                // {replacement} was created by an earlier reducer in this reduce() step,
+                // {replacement} was created by an earlier reducer in this Reduce() step,
                 // so it has not been reduced yet.
                 Self::recurse(this, replacement);
             }
@@ -733,20 +751,25 @@ impl GraphReducer {
         while begin.ne(end) {
             let mut edge = begin.deref();
             let user = edge.from();
+            rt::dcheck!(!Node::is_dead(user));
             if NodeProperties::is_control_edge(edge) {
                 if matches!(Node::opcode(user), IrOpcodeValue::IfSuccess) {
                     Self::replace(this, user, control);
                 } else if matches!(Node::opcode(user), IrOpcodeValue::IfException) {
+                    rt::dcheck!(!(*this).dead.is_null());
                     Edge::update_to(&raw mut edge, (*this).dead);
                     Self::revisit(this, user);
                 } else {
+                    rt::dcheck!(!control.is_null());
                     Edge::update_to(&raw mut edge, control);
                     Self::revisit(this, user);
                 }
             } else if NodeProperties::is_effect_edge(edge) {
+                rt::dcheck!(!effect.is_null());
                 Edge::update_to(&raw mut edge, effect);
                 Self::revisit(this, user);
             } else {
+                rt::dcheck!(!value.is_null());
                 Edge::update_to(&raw mut edge, value);
                 Self::revisit(this, user);
             }
@@ -756,15 +779,16 @@ impl GraphReducer {
 
     /// Node stack operations.
     pub unsafe fn pop(this: *mut Self) {
-        let node = (*stack::<GraphReducerNodeState, ZoneDeque<GraphReducerNodeState>>::top_mut_2::<32>(
-            &raw mut (*this).stack.base,
-        ))
-        .node;
+        let node = (*stack::top_mut_2::<32>(&raw mut (*this).stack.base)).node;
         NodeMarker::<GraphReducerState>::set(&raw mut (*this).state, node, GraphReducerState::Visited);
         stack::<GraphReducerNodeState, ZoneDeque<GraphReducerNodeState>>::pop::<32>(&raw mut (*this).stack.base);
     }
 
     pub unsafe fn push(this: *mut Self, node: *mut Node) {
+        rt::dcheck!(!matches!(
+            NodeMarker::<GraphReducerState>::get(&raw mut (*this).state, node),
+            GraphReducerState::OnStack
+        ));
         NodeMarker::<GraphReducerState>::set(&raw mut (*this).state, node, GraphReducerState::OnStack);
         stack::<GraphReducerNodeState, ZoneDeque<GraphReducerNodeState>>::push::<32>(
             &raw mut (*this).stack.base,

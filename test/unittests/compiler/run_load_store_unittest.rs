@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/run-load-store-unittest.cc
 
+use std::ptr;
 use crate::include::v8_maybe::New;
 use crate::lib::memory::{
     UniquePtrRunLoadStoreTestRunLoadImmIndexTest, UniquePtrRunLoadStoreTestRunLoadInt32OffsetTest,
@@ -24,8 +25,8 @@ use crate::lib::memory::{
 };
 use crate::lib::string::string;
 use crate::src::base::logging::{
-    CmpEqImpl, check_eq, check_eq_2, check_eq_3, check_ne, check_ne_4, cmp_eq_impl_7, cmp_eq_impl_i8, cmp_eq_impl_void,
-    cmp_ne_impl_i8, cmp_ne_impl_ptr_2, unreachable, v8_fatal,
+    CmpEqImpl, check_eq, check_eq_2, check_eq_3, check_ne_2, check_ne_4, cmp_eq_impl_11, cmp_eq_impl_i8,
+    cmp_eq_impl_void, cmp_ne_impl_i8, cmp_ne_impl_ptr_2, unreachable, v8_fatal,
 };
 use crate::src::base::macros::arraysize;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
@@ -93,7 +94,7 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn run_load_int32(this: *mut Self, t: TestAlignment) {
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_i32(
+            m = RawMachineAssemblerTester::<i32>::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
@@ -125,7 +126,7 @@ impl RunLoadStoreTest {
         let range = ValueHelper::int32_vector();
         for i in rt::values(range.begin(), range.end()) {
             p1 = i;
-            check_eq!(p1, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"p1 == m.Call()");
+            check_eq!(p1, CallHelper::call(m as *mut CallHelper<i32>), c"p1 == m.Call()");
         }
     }
 
@@ -137,7 +138,7 @@ impl RunLoadStoreTest {
         while i < arraysize!(offsets) {
             {
                 rt::object!(
-                    m = RawMachineAssemblerTester::<i32>::construct_i32(
+                    m = RawMachineAssemblerTester::<i32>::construct(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                     )
@@ -171,7 +172,7 @@ impl RunLoadStoreTest {
                 let range = ValueHelper::int32_vector();
                 for j in rt::values(range.begin(), range.end()) {
                     p1 = j;
-                    check_eq!(p1, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"p1 == m.Call()");
+                    check_eq!(p1, CallHelper::call(m as *mut CallHelper<i32>), c"p1 == m.Call()");
                 }
             }
             i += 1;
@@ -186,7 +187,7 @@ impl RunLoadStoreTest {
         for i in rt::values(range.begin(), range.end()) {
             let magic = add_with_wraparound_i32(0x2342AABB, mul_with_wraparound_i32(i, 3));
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -247,7 +248,7 @@ impl RunLoadStoreTest {
             for j in rt::values(range_2.begin(), range_2.end()) {
                 p1 = j;
                 p2 = j - 5.0;
-                check_eq!(magic, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"magic == m.Call()");
+                check_eq!(magic, CallHelper::call(m as *mut CallHelper<i32>), c"magic == m.Call()");
                 check_double_eq!(p1 as f64, p2 as f64, c"DoubleWrapper(p1) == DoubleWrapper(p2)");
             }
         }
@@ -261,7 +262,7 @@ impl RunLoadStoreTest {
         for i in rt::values(range.begin(), range.end()) {
             let magic = add_with_wraparound_i32(0x2342AABB, mul_with_wraparound_i32(i, 3));
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -322,7 +323,7 @@ impl RunLoadStoreTest {
             for j in rt::values(range_2.begin(), range_2.end()) {
                 p1 = j;
                 p2 = j - 5.0;
-                check_eq!(magic, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"magic == m.Call()");
+                check_eq!(magic, CallHelper::call(m as *mut CallHelper<i32>), c"magic == m.Call()");
                 check_double_eq!(p1, p2, c"DoubleWrapper(p1) == DoubleWrapper(p2)");
             }
         }
@@ -367,12 +368,11 @@ impl RunLoadStoreTest {
     pub unsafe fn run_load_imm_index<CType: Copy>(this: *mut Self, type_: MachineType, t: TestAlignment)
     where
         BufferedRawMachineAssemblerTester<CType>: rt::Destroy + Construct + Return + Call<CType>,
-        Self: InitBuffer<CType>,
         CType: CmpEqImpl<CType>,
     {
         let num_elems: i32 = 16;
         rt::local!(buffer, [CType; 16]);
-        <Self as InitBuffer<CType>>::init_buffer(this, buffer as *mut CType, num_elems as usize, type_);
+        Self::init_buffer(this, buffer as *mut CType, num_elems as usize, type_);
         // Test with various large and small offsets.
         let mut offset: i32 = -1;
         while offset <= 200000 {
@@ -425,7 +425,7 @@ impl RunLoadStoreTest {
                 } else {
                     unreachable!();
                 }
-                codegen_tester::check_eq::<CType>(
+                codegen_tester::check_eq(
                     *(buffer as *mut CType).offset(i as isize),
                     <BufferedRawMachineAssemblerTester<CType> as Call<CType>>::call(m),
                 );
@@ -469,7 +469,7 @@ impl RunLoadStoreTest {
                     (offset + i).wrapping_mul(size_of::<CType>() as i32),
                 );
                 if matches!(t, TestAlignment::Aligned) {
-                    BufferedRawMachineAssemblerTester::<CType>::return_(
+                    BufferedRawMachineAssemblerTester::return_(
                         m,
                         RawMachineAssembler::load_with_index(
                             &raw mut (*m).base.base_raw_machine_assembler,
@@ -479,7 +479,7 @@ impl RunLoadStoreTest {
                         ),
                     );
                 } else if matches!(t, TestAlignment::Unaligned) {
-                    BufferedRawMachineAssemblerTester::<CType>::return_(
+                    BufferedRawMachineAssemblerTester::return_(
                         m,
                         RawMachineAssembler::unaligned_load(
                             &raw mut (*m).base.base_raw_machine_assembler,
@@ -519,7 +519,7 @@ impl RunLoadStoreTest {
         for x in 0..num_elems {
             let y = num_elems - x - 1;
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -531,7 +531,7 @@ impl RunLoadStoreTest {
             );
             let in_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (x as usize * size_of::<CType>() + offset as usize) as isize,
+                ((x as usize).wrapping_mul(size_of::<CType>()) + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::pointer_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
@@ -539,7 +539,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (y as usize * size_of::<CType>() + offset as usize) as isize,
+                ((y as usize).wrapping_mul(size_of::<CType>()) + offset as usize) as isize,
             );
             if matches!(t, TestAlignment::Aligned) {
                 let load = RawMachineAssembler::load_with_index(
@@ -583,7 +583,7 @@ impl RunLoadStoreTest {
                 *(out_buffer as *mut CType).offset(y as isize),
             );
             rt::check!(_cmp, v8_fatal, c"in_buffer[x] != out_buffer[y]");
-            check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+            check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
             // Mostly same as CHECK_EQ() but customized for compressed tagged values.
             <CType as CheckEq>::check_eq(
                 *(in_buffer as *mut CType).offset(x as isize),
@@ -602,41 +602,8 @@ impl RunLoadStoreTest {
     }
 
     #[inline]
-    pub unsafe fn init_buffer_i8(this: *mut Self, buffer: *mut i8, length: usize, type_: MachineType) {
-        let buffer_size: usize = size_of::<i8>() * length;
-        if !type_.IsTagged() {
-            let raw = buffer as *mut u8;
-            for i in 0..buffer_size {
-                *raw.add(i) = (i.wrapping_add(buffer_size) ^ 0xAA) as u8;
-            }
-            return;
-        }
-        // Tagged field loads require values to be properly tagged because of
-        // pointer decompression that may be happenning during load.
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let smi_view = buffer.add(0) as *mut TaggedSmi;
-        if type_.IsTaggedSigned() {
-            for i in 0..length {
-                *smi_view.add(i) = Smi::from_int(i.wrapping_add(buffer_size) as i32 ^ 0xABCDEF0);
-            }
-        } else {
-            rt::memcpy(
-                buffer.add(0) as *mut rt::c_void,
-                Isolate::roots_table(isolate) as *const rt::c_void,
-                buffer_size,
-            );
-            if !type_.IsTaggedPointer() {
-                // Also add some Smis if we are checking any_tagged case.
-                for i in 0..length / 2 {
-                    *smi_view.add(i) = Smi::from_int(i.wrapping_add(buffer_size) as i32 ^ 0xABCDEF0);
-                }
-            }
-        }
-    }
-
-    #[inline]
     pub unsafe fn init_buffer_u8(this: *mut Self, buffer: *mut u8, length: usize, type_: MachineType) {
-        let buffer_size: usize = size_of::<u8>() * length;
+        let buffer_size: usize = size_of::<u8>().wrapping_mul(length);
         if !type_.IsTagged() {
             let raw = buffer;
             for i in 0..buffer_size {
@@ -710,7 +677,7 @@ impl RunLoadStoreTest {
         while offset <= 200000 {
             for i in 0..num_elems {
                 rt::object!(
-                    m = BufferedRawMachineAssemblerTester::<u8>::construct_u8(
+                    m = BufferedRawMachineAssemblerTester::<u8>::construct(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                     )
@@ -756,7 +723,7 @@ impl RunLoadStoreTest {
                 } else {
                     unreachable!();
                 }
-                codegen_tester::check_eq::<u8>(
+                codegen_tester::check_eq(
                     *(buffer as *mut u8).offset(i as isize),
                     BufferedRawMachineAssemblerTester::<u8>::call(m),
                 );
@@ -773,12 +740,12 @@ impl RunLoadStoreTest {
         let mut zap_data: [usize; 2] = [ZAP_VALUE, ZAP_VALUE];
         let mut zap_value = 0.0f64;
         mem_copy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<f64>());
-        Self::init_buffer::<f64>(this, in_buffer as *mut f64, num_elems as usize, type_);
+        Self::init_buffer(this, in_buffer as *mut f64, num_elems as usize, type_);
         let offset: i32 = 0;
         for x in 0..num_elems {
             let y = num_elems - x - 1;
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -790,7 +757,7 @@ impl RunLoadStoreTest {
             );
             let in_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (x as usize * size_of::<f64>() + offset as usize) as isize,
+                ((x as usize).wrapping_mul(size_of::<f64>()) + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::pointer_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
@@ -798,7 +765,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (y as usize * size_of::<f64>() + offset as usize) as isize,
+                ((y as usize).wrapping_mul(size_of::<f64>()) + offset as usize) as isize,
             );
             if matches!(t, TestAlignment::Aligned) {
                 let load = RawMachineAssembler::load_with_index(
@@ -842,9 +809,9 @@ impl RunLoadStoreTest {
                 *(out_buffer as *mut f64).offset(y as isize),
             );
             rt::check!(_cmp, v8_fatal, c"in_buffer[x] != out_buffer[y]");
-            check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+            check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
             // Mostly same as CHECK_EQ() but customized for compressed tagged values.
-            codegen_tester::check_eq::<f64>(
+            codegen_tester::check_eq(
                 *(in_buffer as *mut f64).offset(x as isize),
                 *(out_buffer as *mut f64).offset(y as isize),
             );
@@ -865,12 +832,12 @@ impl RunLoadStoreTest {
         let mut zap_data: [usize; 2] = [ZAP_VALUE, ZAP_VALUE];
         let mut zap_value = 0.0f32;
         mem_copy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<f32>());
-        Self::init_buffer::<f32>(this, in_buffer as *mut f32, num_elems as usize, type_);
+        Self::init_buffer(this, in_buffer as *mut f32, num_elems as usize, type_);
         let offset: i32 = 0;
         for x in 0..num_elems {
             let y = num_elems - x - 1;
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -882,7 +849,7 @@ impl RunLoadStoreTest {
             );
             let in_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (x as usize * size_of::<f32>() + offset as usize) as isize,
+                ((x as usize).wrapping_mul(size_of::<f32>()) + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::pointer_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
@@ -890,7 +857,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (y as usize * size_of::<f32>() + offset as usize) as isize,
+                ((y as usize).wrapping_mul(size_of::<f32>()) + offset as usize) as isize,
             );
             if matches!(t, TestAlignment::Aligned) {
                 let load = RawMachineAssembler::load_with_index(
@@ -934,9 +901,9 @@ impl RunLoadStoreTest {
                 *(out_buffer as *mut f32).offset(y as isize),
             );
             rt::check!(_cmp, v8_fatal, c"in_buffer[x] != out_buffer[y]");
-            check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+            check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
             // Mostly same as CHECK_EQ() but customized for compressed tagged values.
-            codegen_tester::check_eq::<f32>(
+            codegen_tester::check_eq(
                 *(in_buffer as *mut f32).offset(x as isize),
                 *(out_buffer as *mut f32).offset(y as isize),
             );
@@ -957,12 +924,12 @@ impl RunLoadStoreTest {
         let mut zap_data: [usize; 2] = [ZAP_VALUE, ZAP_VALUE];
         let mut zap_value: i32 = 0;
         mem_copy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<i32>());
-        Self::init_buffer::<i32>(this, in_buffer as *mut i32, num_elems as usize, type_);
+        Self::init_buffer(this, in_buffer as *mut i32, num_elems as usize, type_);
         let offset: i32 = 0;
         for x in 0..num_elems {
             let y = num_elems - x - 1;
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -974,7 +941,7 @@ impl RunLoadStoreTest {
             );
             let in_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (x as usize * size_of::<i32>() + offset as usize) as isize,
+                ((x as usize).wrapping_mul(size_of::<i32>()) + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::pointer_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
@@ -982,7 +949,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (y as usize * size_of::<i32>() + offset as usize) as isize,
+                ((y as usize).wrapping_mul(size_of::<i32>()) + offset as usize) as isize,
             );
             if matches!(t, TestAlignment::Aligned) {
                 let load = RawMachineAssembler::load_with_index(
@@ -1021,14 +988,14 @@ impl RunLoadStoreTest {
             for z in 0..num_elems {
                 *(out_buffer as *mut i32).offset(z as isize) = zap_value;
             }
-            check_ne!(
+            check_ne_2!(
                 *(in_buffer as *mut i32).offset(x as isize),
                 *(out_buffer as *mut i32).offset(y as isize),
                 c"in_buffer[x] != out_buffer[y]"
             );
-            check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+            check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
             // Mostly same as CHECK_EQ() but customized for compressed tagged values.
-            codegen_tester::check_eq::<i32>(
+            codegen_tester::check_eq(
                 *(in_buffer as *mut i32).offset(x as isize),
                 *(out_buffer as *mut i32).offset(y as isize),
             );
@@ -1048,12 +1015,12 @@ impl RunLoadStoreTest {
         let mut zap_data: [usize; 2] = [ZAP_VALUE, ZAP_VALUE];
         let mut zap_value: isize = 0;
         mem_copy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<isize>());
-        Self::init_buffer::<isize>(this, in_buffer as *mut isize, num_elems as usize, type_);
+        Self::init_buffer(this, in_buffer as *mut isize, num_elems as usize, type_);
         let offset: i32 = 0;
         for x in 0..num_elems {
             let y = num_elems - x - 1;
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -1065,7 +1032,7 @@ impl RunLoadStoreTest {
             );
             let in_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (x as usize * size_of::<isize>() + offset as usize) as isize,
+                ((x as usize).wrapping_mul(size_of::<isize>()) + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::pointer_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
@@ -1073,7 +1040,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (y as usize * size_of::<isize>() + offset as usize) as isize,
+                ((y as usize).wrapping_mul(size_of::<isize>()) + offset as usize) as isize,
             );
             if matches!(t, TestAlignment::Aligned) {
                 let load = RawMachineAssembler::load_with_index(
@@ -1117,9 +1084,9 @@ impl RunLoadStoreTest {
                 *(out_buffer as *mut isize).offset(y as isize),
             );
             rt::check!(_cmp, v8_fatal, c"in_buffer[x] != out_buffer[y]");
-            check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+            check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
             // Mostly same as CHECK_EQ() but customized for compressed tagged values.
-            codegen_tester::check_eq::<isize>(
+            codegen_tester::check_eq(
                 *(in_buffer as *mut isize).offset(x as isize),
                 *(out_buffer as *mut isize).offset(y as isize),
             );
@@ -1140,12 +1107,12 @@ impl RunLoadStoreTest {
         let mut zap_data: [usize; 2] = [ZAP_VALUE, ZAP_VALUE];
         let mut zap_value: i16 = 0;
         mem_copy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<i16>());
-        Self::init_buffer::<i16>(this, in_buffer as *mut i16, num_elems as usize, type_);
+        Self::init_buffer(this, in_buffer as *mut i16, num_elems as usize, type_);
         let offset: i32 = 0;
         for x in 0..num_elems {
             let y = num_elems - x - 1;
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -1157,7 +1124,7 @@ impl RunLoadStoreTest {
             );
             let in_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (x as usize * size_of::<i16>() + offset as usize) as isize,
+                ((x as usize).wrapping_mul(size_of::<i16>()) + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::pointer_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
@@ -1165,7 +1132,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (y as usize * size_of::<i16>() + offset as usize) as isize,
+                ((y as usize).wrapping_mul(size_of::<i16>()) + offset as usize) as isize,
             );
             if matches!(t, TestAlignment::Aligned) {
                 let load = RawMachineAssembler::load_with_index(
@@ -1209,9 +1176,9 @@ impl RunLoadStoreTest {
                 *(out_buffer as *mut i16).offset(y as isize),
             );
             rt::check!(_cmp, v8_fatal, c"in_buffer[x] != out_buffer[y]");
-            check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+            check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
             // Mostly same as CHECK_EQ() but customized for compressed tagged values.
-            codegen_tester::check_eq::<i16>(
+            codegen_tester::check_eq(
                 *(in_buffer as *mut i16).offset(x as isize),
                 *(out_buffer as *mut i16).offset(y as isize),
             );
@@ -1232,12 +1199,12 @@ impl RunLoadStoreTest {
         let mut zap_data: [usize; 2] = [ZAP_VALUE, ZAP_VALUE];
         let mut zap_value: i8 = 0;
         mem_copy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<i8>());
-        Self::init_buffer_i8(this, in_buffer as *mut i8, num_elems as usize, type_);
+        Self::init_buffer(this, in_buffer as *mut i8, num_elems as usize, type_);
         let offset: i32 = 0;
         for x in 0..num_elems {
             let y = num_elems - x - 1;
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -1249,7 +1216,7 @@ impl RunLoadStoreTest {
             );
             let in_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (x as usize * size_of::<i8>() + offset as usize) as isize,
+                ((x as usize).wrapping_mul(size_of::<i8>()) + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::pointer_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
@@ -1257,7 +1224,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (y as usize * size_of::<i8>() + offset as usize) as isize,
+                ((y as usize).wrapping_mul(size_of::<i8>()) + offset as usize) as isize,
             );
             if matches!(t, TestAlignment::Aligned) {
                 let load = RawMachineAssembler::load_with_index(
@@ -1299,9 +1266,9 @@ impl RunLoadStoreTest {
             let _cmp =
                 cmp_ne_impl_i8(*(in_buffer as *mut i8).offset(x as isize), *(out_buffer as *mut i8).offset(y as isize));
             rt::check!(_cmp, v8_fatal, c"in_buffer[x] != out_buffer[y]");
-            check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+            check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
             // Mostly same as CHECK_EQ() but customized for compressed tagged values.
-            codegen_tester::check_eq::<i8>(
+            codegen_tester::check_eq(
                 *(in_buffer as *mut i8).offset(x as isize),
                 *(out_buffer as *mut i8).offset(y as isize),
             );
@@ -1327,7 +1294,7 @@ impl RunLoadStoreTest {
         for x in 0..num_elems {
             let y = num_elems - x - 1;
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -1339,7 +1306,7 @@ impl RunLoadStoreTest {
             );
             let in_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (x as usize * size_of::<u8>() + offset as usize) as isize,
+                ((x as usize).wrapping_mul(size_of::<u8>()) + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::pointer_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
@@ -1347,7 +1314,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (y as usize * size_of::<u8>() + offset as usize) as isize,
+                ((y as usize).wrapping_mul(size_of::<u8>()) + offset as usize) as isize,
             );
             if matches!(t, TestAlignment::Aligned) {
                 let load = RawMachineAssembler::load_with_index(
@@ -1389,9 +1356,9 @@ impl RunLoadStoreTest {
             let _cmp =
                 cmp_ne_impl_u8(*(in_buffer as *mut u8).offset(x as isize), *(out_buffer as *mut u8).offset(y as isize));
             rt::check!(_cmp, v8_fatal, c"in_buffer[x] != out_buffer[y]");
-            check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+            check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
             // Mostly same as CHECK_EQ() but customized for compressed tagged values.
-            codegen_tester::check_eq::<u8>(
+            codegen_tester::check_eq(
                 *(in_buffer as *mut u8).offset(x as isize),
                 *(out_buffer as *mut u8).offset(y as isize),
             );
@@ -1412,12 +1379,12 @@ impl RunLoadStoreTest {
         let mut zap_data: [usize; 2] = [ZAP_VALUE, ZAP_VALUE];
         let mut zap_value: u32 = 0;
         mem_copy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<u32>());
-        Self::init_buffer::<u32>(this, in_buffer as *mut u32, num_elems as usize, type_);
+        Self::init_buffer(this, in_buffer as *mut u32, num_elems as usize, type_);
         let offset: i32 = 0;
         for x in 0..num_elems {
             let y = num_elems - x - 1;
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -1429,7 +1396,7 @@ impl RunLoadStoreTest {
             );
             let in_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (x as usize * size_of::<u32>() + offset as usize) as isize,
+                ((x as usize).wrapping_mul(size_of::<u32>()) + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::pointer_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
@@ -1437,7 +1404,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (y as usize * size_of::<u32>() + offset as usize) as isize,
+                ((y as usize).wrapping_mul(size_of::<u32>()) + offset as usize) as isize,
             );
             if matches!(t, TestAlignment::Aligned) {
                 let load = RawMachineAssembler::load_with_index(
@@ -1481,9 +1448,9 @@ impl RunLoadStoreTest {
                 *(out_buffer as *mut u32).offset(y as isize),
                 c"in_buffer[x] != out_buffer[y]"
             );
-            check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+            check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
             // Mostly same as CHECK_EQ() but customized for compressed tagged values.
-            codegen_tester::check_eq::<u32>(
+            codegen_tester::check_eq(
                 *(in_buffer as *mut u32).offset(x as isize),
                 *(out_buffer as *mut u32).offset(y as isize),
             );
@@ -1503,12 +1470,12 @@ impl RunLoadStoreTest {
         let mut zap_data: [usize; 2] = [ZAP_VALUE, ZAP_VALUE];
         let mut zap_value: u16 = 0;
         mem_copy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<u16>());
-        Self::init_buffer::<u16>(this, in_buffer as *mut u16, num_elems as usize, type_);
+        Self::init_buffer(this, in_buffer as *mut u16, num_elems as usize, type_);
         let offset: i32 = 0;
         for x in 0..num_elems {
             let y = num_elems - x - 1;
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -1520,7 +1487,7 @@ impl RunLoadStoreTest {
             );
             let in_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (x as usize * size_of::<u16>() + offset as usize) as isize,
+                ((x as usize).wrapping_mul(size_of::<u16>()) + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::pointer_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
@@ -1528,7 +1495,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (y as usize * size_of::<u16>() + offset as usize) as isize,
+                ((y as usize).wrapping_mul(size_of::<u16>()) + offset as usize) as isize,
             );
             if matches!(t, TestAlignment::Aligned) {
                 let load = RawMachineAssembler::load_with_index(
@@ -1572,15 +1539,15 @@ impl RunLoadStoreTest {
                 *(out_buffer as *mut u16).offset(y as isize),
             );
             rt::check!(_cmp, v8_fatal, c"in_buffer[x] != out_buffer[y]");
-            check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+            check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
             // Mostly same as CHECK_EQ() but customized for compressed tagged values.
-            codegen_tester::check_eq::<u16>(
+            codegen_tester::check_eq(
                 *(in_buffer as *mut u16).offset(x as isize),
                 *(out_buffer as *mut u16).offset(y as isize),
             );
             for z in 0..num_elems {
                 if z != y {
-                    let _cmp = cmp_eq_impl_7(zap_value, *(out_buffer as *mut u16).offset(z as isize));
+                    let _cmp = cmp_eq_impl_11(zap_value, *(out_buffer as *mut u16).offset(z as isize));
                     rt::check!(_cmp, v8_fatal, c"zap_value == out_buffer[z]");
                 }
             }
@@ -1593,18 +1560,18 @@ impl RunLoadStoreTest {
         rt::local!(in_buffer, [*mut rt::c_void; 16]);
         rt::local!(out_buffer, [*mut rt::c_void; 16]);
         let mut zap_data: [usize; 2] = [ZAP_VALUE, ZAP_VALUE];
-        let mut zap_value = std::ptr::null_mut::<rt::c_void>();
+        let mut zap_value = ptr::null_mut::<rt::c_void>();
         mem_copy(
             &raw mut zap_value as *mut rt::c_void,
             &raw mut zap_data as *const rt::c_void,
             size_of::<*mut rt::c_void>(),
         );
-        Self::init_buffer::<*mut rt::c_void>(this, in_buffer as *mut *mut rt::c_void, num_elems as usize, type_);
+        Self::init_buffer(this, in_buffer as *mut *mut rt::c_void, num_elems as usize, type_);
         let offset: i32 = 0;
         for x in 0..num_elems {
             let y = num_elems - x - 1;
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -1616,7 +1583,7 @@ impl RunLoadStoreTest {
             );
             let in_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (x as usize * size_of::<*mut rt::c_void>() + offset as usize) as isize,
+                ((x as usize).wrapping_mul(size_of::<*mut rt::c_void>()) + offset as usize) as isize,
             );
             let out_base = RawMachineAssembler::pointer_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
@@ -1624,7 +1591,7 @@ impl RunLoadStoreTest {
             );
             let out_index = RawMachineAssembler::int_ptr_constant(
                 rt::base_after::<CallHelper<i32>, _, _>(m),
-                (y as usize * size_of::<*mut rt::c_void>() + offset as usize) as isize,
+                ((y as usize).wrapping_mul(size_of::<*mut rt::c_void>()) + offset as usize) as isize,
             );
             if matches!(t, TestAlignment::Aligned) {
                 let load = RawMachineAssembler::load_with_index(
@@ -1663,14 +1630,14 @@ impl RunLoadStoreTest {
             for z in 0..num_elems {
                 *(out_buffer as *mut *mut rt::c_void).offset(z as isize) = zap_value;
             }
-            let _cmp = cmp_ne_impl_ptr_2::<rt::c_void>(
+            let _cmp = cmp_ne_impl_ptr_2(
                 *(in_buffer as *mut *mut rt::c_void).offset(x as isize),
                 *(out_buffer as *mut *mut rt::c_void).offset(y as isize),
             );
             rt::check!(_cmp, v8_fatal, c"in_buffer[x] != out_buffer[y]");
-            check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+            check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
             // Mostly same as CHECK_EQ() but customized for compressed tagged values.
-            codegen_tester::check_eq::<*mut rt::c_void>(
+            codegen_tester::check_eq(
                 *(in_buffer as *mut *mut rt::c_void).offset(x as isize),
                 *(out_buffer as *mut *mut rt::c_void).offset(y as isize),
             );
@@ -1689,7 +1656,7 @@ impl RunLoadStoreTest {
         let mut out = 0.0f64;
         rt::local!(in_buffer, [u8; 16]);
         rt::local!(out_buffer, [u8; 16]);
-        Self::init_buffer::<f64>(this, &raw mut in_, 1, type_);
+        Self::init_buffer(this, &raw mut in_, 1, type_);
         for x in 0..size_of::<f64>() as i32 {
             // Direct write to &in_buffer[x] may cause unaligned access in C++ code so
             // we use mem_copy() to handle that.
@@ -1700,12 +1667,12 @@ impl RunLoadStoreTest {
             );
             for y in 0..size_of::<f64>() as i32 {
                 rt::object!(
-                    m = RawMachineAssemblerTester::<i32>::construct_i32(
+                    m = RawMachineAssemblerTester::<i32>::construct(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                     )
                 );
-                let ok: i32 = 0x29000 + x;
+                let ok: i32 = 0x29000i32.wrapping_add(x);
                 let in_base = RawMachineAssembler::pointer_constant(
                     rt::base_after::<CallHelper<i32>, _, _>(m),
                     in_buffer as *mut rt::c_void,
@@ -1735,7 +1702,7 @@ impl RunLoadStoreTest {
                     rt::base_after::<CallHelper<i32>, _, _>(m),
                     RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ok),
                 );
-                check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+                check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
                 // Direct read of &out_buffer[y] may cause unaligned access in C++ code
                 // so we use mem_copy() to handle that.
                 mem_copy(
@@ -1745,7 +1712,7 @@ impl RunLoadStoreTest {
                 );
                 // Mostly same as CHECK_EQ() but customized for compressed tagged
                 // values.
-                codegen_tester::check_eq::<f64>(in_, out);
+                codegen_tester::check_eq(in_, out);
             }
         }
     }
@@ -1756,7 +1723,7 @@ impl RunLoadStoreTest {
         let mut out = 0.0f32;
         rt::local!(in_buffer, [u8; 8]);
         rt::local!(out_buffer, [u8; 8]);
-        Self::init_buffer::<f32>(this, &raw mut in_, 1, type_);
+        Self::init_buffer(this, &raw mut in_, 1, type_);
         for x in 0..size_of::<f32>() as i32 {
             // Direct write to &in_buffer[x] may cause unaligned access in C++ code so
             // we use mem_copy() to handle that.
@@ -1767,12 +1734,12 @@ impl RunLoadStoreTest {
             );
             for y in 0..size_of::<f32>() as i32 {
                 rt::object!(
-                    m = RawMachineAssemblerTester::<i32>::construct_i32(
+                    m = RawMachineAssemblerTester::<i32>::construct(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                     )
                 );
-                let ok: i32 = 0x29000 + x;
+                let ok: i32 = 0x29000i32.wrapping_add(x);
                 let in_base = RawMachineAssembler::pointer_constant(
                     rt::base_after::<CallHelper<i32>, _, _>(m),
                     in_buffer as *mut rt::c_void,
@@ -1802,7 +1769,7 @@ impl RunLoadStoreTest {
                     rt::base_after::<CallHelper<i32>, _, _>(m),
                     RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ok),
                 );
-                check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+                check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
                 // Direct read of &out_buffer[y] may cause unaligned access in C++ code
                 // so we use mem_copy() to handle that.
                 mem_copy(
@@ -1812,7 +1779,7 @@ impl RunLoadStoreTest {
                 );
                 // Mostly same as CHECK_EQ() but customized for compressed tagged
                 // values.
-                codegen_tester::check_eq::<f32>(in_, out);
+                codegen_tester::check_eq(in_, out);
             }
         }
     }
@@ -1823,7 +1790,7 @@ impl RunLoadStoreTest {
         let mut out: i32 = 0;
         rt::local!(in_buffer, [u8; 8]);
         rt::local!(out_buffer, [u8; 8]);
-        Self::init_buffer::<i32>(this, &raw mut in_, 1, type_);
+        Self::init_buffer(this, &raw mut in_, 1, type_);
         for x in 0..size_of::<i32>() as i32 {
             // Direct write to &in_buffer[x] may cause unaligned access in C++ code so
             // we use mem_copy() to handle that.
@@ -1834,12 +1801,12 @@ impl RunLoadStoreTest {
             );
             for y in 0..size_of::<i32>() as i32 {
                 rt::object!(
-                    m = RawMachineAssemblerTester::<i32>::construct_i32(
+                    m = RawMachineAssemblerTester::<i32>::construct(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                     )
                 );
-                let ok: i32 = 0x29000 + x;
+                let ok: i32 = 0x29000i32.wrapping_add(x);
                 let in_base = RawMachineAssembler::pointer_constant(
                     rt::base_after::<CallHelper<i32>, _, _>(m),
                     in_buffer as *mut rt::c_void,
@@ -1869,7 +1836,7 @@ impl RunLoadStoreTest {
                     rt::base_after::<CallHelper<i32>, _, _>(m),
                     RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ok),
                 );
-                check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+                check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
                 // Direct read of &out_buffer[y] may cause unaligned access in C++ code
                 // so we use mem_copy() to handle that.
                 mem_copy(
@@ -1879,7 +1846,7 @@ impl RunLoadStoreTest {
                 );
                 // Mostly same as CHECK_EQ() but customized for compressed tagged
                 // values.
-                codegen_tester::check_eq::<i32>(in_, out);
+                codegen_tester::check_eq(in_, out);
             }
         }
     }
@@ -1890,7 +1857,7 @@ impl RunLoadStoreTest {
         let mut out: isize = 0;
         rt::local!(in_buffer, [u8; 16]);
         rt::local!(out_buffer, [u8; 16]);
-        Self::init_buffer::<isize>(this, &raw mut in_, 1, type_);
+        Self::init_buffer(this, &raw mut in_, 1, type_);
         for x in 0..size_of::<isize>() as i32 {
             // Direct write to &in_buffer[x] may cause unaligned access in C++ code so
             // we use mem_copy() to handle that.
@@ -1901,12 +1868,12 @@ impl RunLoadStoreTest {
             );
             for y in 0..size_of::<isize>() as i32 {
                 rt::object!(
-                    m = RawMachineAssemblerTester::<i32>::construct_i32(
+                    m = RawMachineAssemblerTester::<i32>::construct(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                     )
                 );
-                let ok: i32 = 0x29000 + x;
+                let ok: i32 = 0x29000i32.wrapping_add(x);
                 let in_base = RawMachineAssembler::pointer_constant(
                     rt::base_after::<CallHelper<i32>, _, _>(m),
                     in_buffer as *mut rt::c_void,
@@ -1936,7 +1903,7 @@ impl RunLoadStoreTest {
                     rt::base_after::<CallHelper<i32>, _, _>(m),
                     RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ok),
                 );
-                check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+                check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
                 // Direct read of &out_buffer[y] may cause unaligned access in C++ code
                 // so we use mem_copy() to handle that.
                 mem_copy(
@@ -1946,7 +1913,7 @@ impl RunLoadStoreTest {
                 );
                 // Mostly same as CHECK_EQ() but customized for compressed tagged
                 // values.
-                codegen_tester::check_eq::<isize>(in_, out);
+                codegen_tester::check_eq(in_, out);
             }
         }
     }
@@ -1957,7 +1924,7 @@ impl RunLoadStoreTest {
         let mut out: i16 = 0;
         let mut in_buffer = rt::room!([u8; 4]);
         let mut out_buffer = rt::room!([u8; 4]);
-        Self::init_buffer::<i16>(this, &raw mut in_, 1, type_);
+        Self::init_buffer(this, &raw mut in_, 1, type_);
         for x in 0..size_of::<i16>() as i32 {
             // Direct write to &in_buffer[x] may cause unaligned access in C++ code so
             // we use mem_copy() to handle that.
@@ -1968,12 +1935,12 @@ impl RunLoadStoreTest {
             );
             for y in 0..size_of::<i16>() as i32 {
                 rt::object!(
-                    m = RawMachineAssemblerTester::<i32>::construct_i32(
+                    m = RawMachineAssemblerTester::<i32>::construct(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                     )
                 );
-                let ok: i32 = 0x29000 + x;
+                let ok: i32 = 0x29000i32.wrapping_add(x);
                 let in_base = RawMachineAssembler::pointer_constant(
                     rt::base_after::<CallHelper<i32>, _, _>(m),
                     &raw mut in_buffer as *mut rt::c_void,
@@ -2003,7 +1970,7 @@ impl RunLoadStoreTest {
                     rt::base_after::<CallHelper<i32>, _, _>(m),
                     RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ok),
                 );
-                check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+                check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
                 // Direct read of &out_buffer[y] may cause unaligned access in C++ code
                 // so we use mem_copy() to handle that.
                 mem_copy(
@@ -2013,7 +1980,7 @@ impl RunLoadStoreTest {
                 );
                 // Mostly same as CHECK_EQ() but customized for compressed tagged
                 // values.
-                codegen_tester::check_eq::<i16>(in_, out);
+                codegen_tester::check_eq(in_, out);
             }
         }
     }
@@ -2024,7 +1991,7 @@ impl RunLoadStoreTest {
         let mut out: u32 = 0;
         rt::local!(in_buffer, [u8; 8]);
         rt::local!(out_buffer, [u8; 8]);
-        Self::init_buffer::<u32>(this, &raw mut in_, 1, type_);
+        Self::init_buffer(this, &raw mut in_, 1, type_);
         for x in 0..size_of::<u32>() as i32 {
             // Direct write to &in_buffer[x] may cause unaligned access in C++ code so
             // we use mem_copy() to handle that.
@@ -2035,12 +2002,12 @@ impl RunLoadStoreTest {
             );
             for y in 0..size_of::<u32>() as i32 {
                 rt::object!(
-                    m = RawMachineAssemblerTester::<i32>::construct_i32(
+                    m = RawMachineAssemblerTester::<i32>::construct(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                     )
                 );
-                let ok: i32 = 0x29000 + x;
+                let ok: i32 = 0x29000i32.wrapping_add(x);
                 let in_base = RawMachineAssembler::pointer_constant(
                     rt::base_after::<CallHelper<i32>, _, _>(m),
                     in_buffer as *mut rt::c_void,
@@ -2070,7 +2037,7 @@ impl RunLoadStoreTest {
                     rt::base_after::<CallHelper<i32>, _, _>(m),
                     RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ok),
                 );
-                check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+                check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
                 // Direct read of &out_buffer[y] may cause unaligned access in C++ code
                 // so we use mem_copy() to handle that.
                 mem_copy(
@@ -2080,7 +2047,7 @@ impl RunLoadStoreTest {
                 );
                 // Mostly same as CHECK_EQ() but customized for compressed tagged
                 // values.
-                codegen_tester::check_eq::<u32>(in_, out);
+                codegen_tester::check_eq(in_, out);
             }
         }
     }
@@ -2091,7 +2058,7 @@ impl RunLoadStoreTest {
         let mut out: u16 = 0;
         let mut in_buffer = rt::room!([u8; 4]);
         let mut out_buffer = rt::room!([u8; 4]);
-        Self::init_buffer::<u16>(this, &raw mut in_, 1, type_);
+        Self::init_buffer(this, &raw mut in_, 1, type_);
         for x in 0..size_of::<u16>() as i32 {
             // Direct write to &in_buffer[x] may cause unaligned access in C++ code so
             // we use mem_copy() to handle that.
@@ -2102,12 +2069,12 @@ impl RunLoadStoreTest {
             );
             for y in 0..size_of::<u16>() as i32 {
                 rt::object!(
-                    m = RawMachineAssemblerTester::<i32>::construct_i32(
+                    m = RawMachineAssemblerTester::<i32>::construct(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                     )
                 );
-                let ok: i32 = 0x29000 + x;
+                let ok: i32 = 0x29000i32.wrapping_add(x);
                 let in_base = RawMachineAssembler::pointer_constant(
                     rt::base_after::<CallHelper<i32>, _, _>(m),
                     &raw mut in_buffer as *mut rt::c_void,
@@ -2137,7 +2104,7 @@ impl RunLoadStoreTest {
                     rt::base_after::<CallHelper<i32>, _, _>(m),
                     RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ok),
                 );
-                check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+                check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
                 // Direct read of &out_buffer[y] may cause unaligned access in C++ code
                 // so we use mem_copy() to handle that.
                 mem_copy(
@@ -2147,18 +2114,18 @@ impl RunLoadStoreTest {
                 );
                 // Mostly same as CHECK_EQ() but customized for compressed tagged
                 // values.
-                codegen_tester::check_eq::<u16>(in_, out);
+                codegen_tester::check_eq(in_, out);
             }
         }
     }
 
     #[inline]
     pub unsafe fn run_unaligned_load_store_unaligned_access_void(this: *mut Self, type_: MachineType) {
-        let mut in_ = std::ptr::null_mut::<rt::c_void>();
-        let mut out = std::ptr::null_mut::<rt::c_void>();
+        let mut in_ = ptr::null_mut::<rt::c_void>();
+        let mut out = ptr::null_mut::<rt::c_void>();
         rt::local!(in_buffer, [u8; 16]);
         rt::local!(out_buffer, [u8; 16]);
-        Self::init_buffer::<*mut rt::c_void>(this, &raw mut in_, 1, type_);
+        Self::init_buffer(this, &raw mut in_, 1, type_);
         for x in 0..size_of::<*mut rt::c_void>() as i32 {
             // Direct write to &in_buffer[x] may cause unaligned access in C++ code so
             // we use mem_copy() to handle that.
@@ -2169,12 +2136,12 @@ impl RunLoadStoreTest {
             );
             for y in 0..size_of::<*mut rt::c_void>() as i32 {
                 rt::object!(
-                    m = RawMachineAssemblerTester::<i32>::construct_i32(
+                    m = RawMachineAssemblerTester::<i32>::construct(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                     )
                 );
-                let ok: i32 = 0x29000 + x;
+                let ok: i32 = 0x29000i32.wrapping_add(x);
                 let in_base = RawMachineAssembler::pointer_constant(
                     rt::base_after::<CallHelper<i32>, _, _>(m),
                     in_buffer as *mut rt::c_void,
@@ -2204,7 +2171,7 @@ impl RunLoadStoreTest {
                     rt::base_after::<CallHelper<i32>, _, _>(m),
                     RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ok),
                 );
-                check_eq!(ok, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+                check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
                 // Direct read of &out_buffer[y] may cause unaligned access in C++ code
                 // so we use mem_copy() to handle that.
                 mem_copy(
@@ -2214,7 +2181,7 @@ impl RunLoadStoreTest {
                 );
                 // Mostly same as CHECK_EQ() but customized for compressed tagged
                 // values.
-                codegen_tester::check_eq::<*mut rt::c_void>(in_, out);
+                codegen_tester::check_eq(in_, out);
             }
         }
     }
@@ -2223,7 +2190,7 @@ impl RunLoadStoreTest {
     pub unsafe fn run_load_store_sign_extend32(this: *mut Self, t: TestAlignment) {
         let mut buffer = rt::room!([i32; 4]);
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_i32(
+            m = RawMachineAssemblerTester::<i32>::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
@@ -2303,7 +2270,7 @@ impl RunLoadStoreTest {
         let range = ValueHelper::int32_vector();
         for i in rt::values(range.begin(), range.end()) {
             buffer[0] = i;
-            let _cmp = cmp_eq_impl_i8((i & 0xFF) as i8, CallHelper::<i32>::call(m as *mut CallHelper<i32>));
+            let _cmp = cmp_eq_impl_i8((i & 0xFF) as i8, CallHelper::call(m as *mut CallHelper<i32>));
             rt::check!(_cmp, v8_fatal, c"static_cast<int8_t>(i & 0xFF) == m.Call()");
             let _cmp = cmp_eq_impl_i8((i & 0xFF) as i8, buffer[1]);
             rt::check!(_cmp, v8_fatal, c"static_cast<int8_t>(i & 0xFF) == buffer[1]");
@@ -2317,7 +2284,7 @@ impl RunLoadStoreTest {
     pub unsafe fn run_load_store_zero_extend32(this: *mut Self, t: TestAlignment) {
         let mut buffer = rt::room!([u32; 4]);
         rt::object!(
-            m = RawMachineAssemblerTester::<u32>::construct_u32(
+            m = RawMachineAssemblerTester::<u32>::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
@@ -2395,7 +2362,7 @@ impl RunLoadStoreTest {
         let range = ValueHelper::uint32_vector();
         for i in rt::values(range.begin(), range.end()) {
             buffer[0] = i;
-            check_eq_2!(i & 0xFF, CallHelper::<u32>::call(m as *mut CallHelper<u32>), c"(i & 0xFF) == m.Call()");
+            check_eq_2!(i & 0xFF, CallHelper::call(m as *mut CallHelper<u32>), c"(i & 0xFF) == m.Call()");
             check_eq_2!(i & 0xFF, buffer[1], c"(i & 0xFF) == buffer[1]");
             check_eq_2!(i & 0xFFFF, buffer[2], c"(i & 0xFFFF) == buffer[2]");
             check_eq_2!(i, buffer[3], c"i == buffer[3]");
@@ -2414,7 +2381,7 @@ impl RunLoadStoreTest {
         }
         rt::local!(buffer, [usize; 5]);
         rt::object!(
-            m = RawMachineAssemblerTester::<usize>::construct_usize(
+            m = RawMachineAssemblerTester::<usize>::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
@@ -2518,7 +2485,7 @@ impl RunLoadStoreTest {
         let range = ValueHelper::uint64_vector();
         for i in rt::values(range.begin(), range.end()) {
             (*buffer)[0] = i;
-            check_eq_3!(i & 0xFF, CallHelper::<usize>::call_2(m as *mut CallHelper<usize>), c"(i & 0xFF) == m.Call()");
+            check_eq_3!(i & 0xFF, CallHelper::call_2(m as *mut CallHelper<usize>), c"(i & 0xFF) == m.Call()");
             check_eq_3!(i & 0xFF, (*buffer)[1], c"(i & 0xFF) == buffer[1]");
             check_eq_3!(i & 0xFFFF, (*buffer)[2], c"(i & 0xFFFF) == buffer[2]");
             check_eq_3!(i & 0xFFFFFFFF, (*buffer)[3], c"(i & 0xFFFFFFFF) == buffer[3]");
@@ -2530,7 +2497,7 @@ impl RunLoadStoreTest {
     pub unsafe fn load_store_truncation_i16(this: *mut Self, representation: MachineType, t: TestAlignment) {
         let mut input: i16 = 0;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_i32(
+            m = RawMachineAssemblerTester::<i32>::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
@@ -2580,12 +2547,12 @@ impl RunLoadStoreTest {
         let min: i16 = i16::MIN;
         // Test upper bound.
         input = max;
-        check_eq!(max as i32 + 1, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"max + 1 == m.Call()");
+        check_eq!(max as i32 + 1, CallHelper::call(m as *mut CallHelper<i32>), c"max + 1 == m.Call()");
         let _cmp = cmp_eq_impl_i16(min, input);
         rt::check!(_cmp, v8_fatal, c"min == input");
         // Test lower bound.
         input = min;
-        let _cmp = cmp_eq_impl_i32_i16(max.wrapping_add(2), CallHelper::<i32>::call(m as *mut CallHelper<i32>));
+        let _cmp = cmp_eq_impl_i32_i16(max.wrapping_add(2), CallHelper::call(m as *mut CallHelper<i32>));
         rt::check!(_cmp, v8_fatal, c"static_cast<IntType>(max + 2) == m.Call()");
         let _cmp = cmp_eq_impl_i32(min as i32 + 1, input);
         rt::check!(_cmp, v8_fatal, c"min + 1 == input");
@@ -2593,7 +2560,7 @@ impl RunLoadStoreTest {
         for i in -127..127i32 {
             input = i as i16;
             let expected: i32 = if i >= 0 { i + 1 } else { max as i32 + (i - min as i32) + 2 };
-            let _cmp = cmp_eq_impl_i32_i16(expected as i16, CallHelper::<i32>::call(m as *mut CallHelper<i32>));
+            let _cmp = cmp_eq_impl_i32_i16(expected as i16, CallHelper::call(m as *mut CallHelper<i32>));
             rt::check!(_cmp, v8_fatal, c"static_cast<IntType>(expected) == m.Call()");
             let _cmp = cmp_eq_impl_i16((i + 1) as i16, input);
             rt::check!(_cmp, v8_fatal, c"static_cast<IntType>(i + 1) == input");
@@ -2604,7 +2571,7 @@ impl RunLoadStoreTest {
     pub unsafe fn load_store_truncation_i8(this: *mut Self, representation: MachineType, t: TestAlignment) {
         let mut input: i8 = 0;
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_i32(
+            m = RawMachineAssemblerTester::<i32>::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
@@ -2654,12 +2621,12 @@ impl RunLoadStoreTest {
         let min: i8 = i8::MIN;
         // Test upper bound.
         input = max;
-        check_eq!(max as i32 + 1, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"max + 1 == m.Call()");
+        check_eq!(max as i32 + 1, CallHelper::call(m as *mut CallHelper<i32>), c"max + 1 == m.Call()");
         let _cmp = cmp_eq_impl_i8_i8(min, input);
         rt::check!(_cmp, v8_fatal, c"min == input");
         // Test lower bound.
         input = min;
-        let _cmp = cmp_eq_impl_i8(max.wrapping_add(2), CallHelper::<i32>::call(m as *mut CallHelper<i32>));
+        let _cmp = cmp_eq_impl_i8(max.wrapping_add(2), CallHelper::call(m as *mut CallHelper<i32>));
         rt::check!(_cmp, v8_fatal, c"static_cast<IntType>(max + 2) == m.Call()");
         let _cmp = cmp_eq_impl_i8_i32(min as i32 + 1, input);
         rt::check!(_cmp, v8_fatal, c"min + 1 == input");
@@ -2667,7 +2634,7 @@ impl RunLoadStoreTest {
         for i in -127..127i32 {
             input = i as i8;
             let expected: i32 = if i >= 0 { i + 1 } else { max as i32 + (i - min as i32) + 2 };
-            let _cmp = cmp_eq_impl_i8(expected as i8, CallHelper::<i32>::call(m as *mut CallHelper<i32>));
+            let _cmp = cmp_eq_impl_i8(expected as i8, CallHelper::call(m as *mut CallHelper<i32>));
             rt::check!(_cmp, v8_fatal, c"static_cast<IntType>(expected) == m.Call()");
             let _cmp = cmp_eq_impl_i8_i8((i + 1) as i8, input);
             rt::check!(_cmp, v8_fatal, c"static_cast<IntType>(i + 1) == input");
@@ -2689,7 +2656,7 @@ pub struct RunLoadStoreTestVtable {
 pub static RUN_LOAD_STORE_TEST_VTABLE: rt::Const<(rt::VTable<RunLoadStoreTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunLoadStoreTestVtable {
             destroy: RunLoadStoreTest::destroy,
             delete: |p0| unsafe {
@@ -2708,12 +2675,12 @@ rt::forward!(RunLoadStoreTest as InitBuffer<f32>: init_buffer(this: *mut Self, b
 rt::forward!(RunLoadStoreTest as InitBuffer<i32>: init_buffer(this: *mut Self, buffer: *mut i32, length: usize, type_: MachineType) = Self::init_buffer::<i32>);
 rt::forward!(RunLoadStoreTest as InitBuffer<isize>: init_buffer(this: *mut Self, buffer: *mut isize, length: usize, type_: MachineType) = Self::init_buffer::<isize>);
 rt::forward!(RunLoadStoreTest as InitBuffer<i16>: init_buffer(this: *mut Self, buffer: *mut i16, length: usize, type_: MachineType) = Self::init_buffer::<i16>);
+rt::forward!(RunLoadStoreTest as InitBuffer<i8>: init_buffer(this: *mut Self, buffer: *mut i8, length: usize, type_: MachineType) = Self::init_buffer::<i8>);
 rt::forward!(RunLoadStoreTest as InitBuffer<u32>: init_buffer(this: *mut Self, buffer: *mut u32, length: usize, type_: MachineType) = Self::init_buffer::<u32>);
 rt::forward!(RunLoadStoreTest as InitBuffer<u16>: init_buffer(this: *mut Self, buffer: *mut u16, length: usize, type_: MachineType) = Self::init_buffer::<u16>);
 rt::forward!(RunLoadStoreTest as InitBuffer<TaggedHeapObject>: init_buffer(this: *mut Self, buffer: *mut TaggedHeapObject, length: usize, type_: MachineType) = Self::init_buffer::<TaggedHeapObject>);
 rt::forward!(RunLoadStoreTest as InitBuffer<TaggedObject>: init_buffer(this: *mut Self, buffer: *mut TaggedObject, length: usize, type_: MachineType) = Self::init_buffer::<TaggedObject>);
 rt::forward!(RunLoadStoreTest as InitBuffer<*mut rt::c_void>: init_buffer(this: *mut Self, buffer: *mut *mut rt::c_void, length: usize, type_: MachineType) = Self::init_buffer::<*mut rt::c_void>);
-rt::forward!(RunLoadStoreTest as InitBuffer<i8>: init_buffer(this: *mut Self, buffer: *mut i8, length: usize, type_: MachineType) = Self::init_buffer_i8);
 rt::forward!(RunLoadStoreTest as InitBuffer<TaggedSmi>: init_buffer(this: *mut Self, buffer: *mut TaggedSmi, length: usize, type_: MachineType) = Self::init_buffer_smi);
 
 pub trait Construct: Sized {
@@ -2749,12 +2716,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunLoadInt32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2772,10 +2739,7 @@ pub unsafe fn start_test_info() {
                 540,
             ),
             UniquePtrRunLoadStoreTestRunLoadInt32Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunLoadStoreTestRunLoadInt32Test>,
-                    UniquePtrRunLoadStoreTestRunLoadInt32Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunLoadInt32Test>(
                     TestFactoryImpl::<RunLoadStoreTestRunLoadInt32Test>::new_run_load_store_test_run_load_int32_test(),
                 ))
                 .0,
@@ -2810,7 +2774,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_INT32_TEST_VTABLE: rt::Const<(
     rt::VTable<RunLoadStoreTestRunLoadInt32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunLoadInt32TestVtable {
         destroy: RunLoadStoreTestRunLoadInt32Test::destroy,
         delete: |p0| unsafe {
@@ -2840,7 +2804,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_INT32_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_run_load_store_test_run_unaligned_load_int32_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_INT32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadInt32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 544)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 544), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 544), UniquePtrRunLoadStoreTestRunUnalignedLoadInt32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunLoadStoreTestRunUnalignedLoadInt32Test>, UniquePtrRunLoadStoreTestRunUnalignedLoadInt32Test>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadInt32Test>::new_run_load_store_test_run_unaligned_load_int32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadInt32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 544)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 544), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 544), UniquePtrRunLoadStoreTestRunUnalignedLoadInt32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunUnalignedLoadInt32Test>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadInt32Test>::new_run_load_store_test_run_unaligned_load_int32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2870,7 +2834,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_INT32_TEST_VTABLE: rt::Const<(
     rt::VTable<RunLoadStoreTestRunUnalignedLoadInt32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunUnalignedLoadInt32TestVtable {
         destroy: RunLoadStoreTestRunUnalignedLoadInt32Test::destroy,
         delete: |p0| unsafe {
@@ -2900,7 +2864,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_INT32_OFFSET_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_run_load_store_test_run_load_int32_offset_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_LOAD_INT32_OFFSET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadInt32Offset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 548), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 548), UniquePtrRunLoadStoreTestRunLoadInt32OffsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunLoadStoreTestRunLoadInt32OffsetTest>, UniquePtrRunLoadStoreTestRunLoadInt32OffsetTest>(TestFactoryImpl::<RunLoadStoreTestRunLoadInt32OffsetTest>::new_run_load_store_test_run_load_int32_offset_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadInt32Offset".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 548)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 548), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 548), UniquePtrRunLoadStoreTestRunLoadInt32OffsetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunLoadInt32OffsetTest>(TestFactoryImpl::<RunLoadStoreTestRunLoadInt32OffsetTest>::new_run_load_store_test_run_load_int32_offset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2930,7 +2894,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_INT32_OFFSET_TEST_VTABLE: rt::Const<(
     rt::VTable<RunLoadStoreTestRunLoadInt32OffsetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunLoadInt32OffsetTestVtable {
         destroy: RunLoadStoreTestRunLoadInt32OffsetTest::destroy,
         delete: |p0| unsafe {
@@ -2961,7 +2925,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_INT32_OFFSET_TEST_TEST_INFO: r
 
 pub unsafe fn start_run_load_store_test_run_unaligned_load_int32_offset_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_INT32_OFFSET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadInt32Offset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 552)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 552), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 552), UniquePtrRunLoadStoreTestRunUnalignedLoadInt32OffsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunLoadStoreTestRunUnalignedLoadInt32OffsetTest>, UniquePtrRunLoadStoreTestRunUnalignedLoadInt32OffsetTest>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadInt32OffsetTest>::new_run_load_store_test_run_unaligned_load_int32_offset_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadInt32Offset".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 552)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 552), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 552), UniquePtrRunLoadStoreTestRunUnalignedLoadInt32OffsetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunUnalignedLoadInt32OffsetTest>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadInt32OffsetTest>::new_run_load_store_test_run_unaligned_load_int32_offset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2991,7 +2955,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_INT32_OFFSET_TEST_VTABLE: rt::
     rt::VTable<RunLoadStoreTestRunUnalignedLoadInt32OffsetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunUnalignedLoadInt32OffsetTestVtable {
         destroy: RunLoadStoreTestRunUnalignedLoadInt32OffsetTest::destroy,
         delete: |p0| unsafe {
@@ -3022,7 +2986,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_FLOAT32_OFFSET_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_run_load_store_test_run_load_store_float32_offset_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_FLOAT32_OFFSET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadStoreFloat32Offset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 556), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 556), UniquePtrRunLoadStoreTestRunLoadStoreFloat32OffsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunLoadStoreTestRunLoadStoreFloat32OffsetTest>, UniquePtrRunLoadStoreTestRunLoadStoreFloat32OffsetTest>(TestFactoryImpl::<RunLoadStoreTestRunLoadStoreFloat32OffsetTest>::new_run_load_store_test_run_load_store_float32_offset_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadStoreFloat32Offset".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 556), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 556), UniquePtrRunLoadStoreTestRunLoadStoreFloat32OffsetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunLoadStoreFloat32OffsetTest>(TestFactoryImpl::<RunLoadStoreTestRunLoadStoreFloat32OffsetTest>::new_run_load_store_test_run_load_store_float32_offset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3052,7 +3016,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_FLOAT32_OFFSET_TEST_VTABLE: rt::Co
     rt::VTable<RunLoadStoreTestRunLoadStoreFloat32OffsetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunLoadStoreFloat32OffsetTestVtable {
         destroy: RunLoadStoreTestRunLoadStoreFloat32OffsetTest::destroy,
         delete: |p0| unsafe {
@@ -3083,7 +3047,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_FLOAT32_OFFSET_TEST_TEST
 
 pub unsafe fn start_run_load_store_test_run_unaligned_load_store_float32_offset_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_FLOAT32_OFFSET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadStoreFloat32Offset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 560)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 560), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 560), UniquePtrRunLoadStoreTestRunUnalignedLoadStoreFloat32OffsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunLoadStoreTestRunUnalignedLoadStoreFloat32OffsetTest>, UniquePtrRunLoadStoreTestRunUnalignedLoadStoreFloat32OffsetTest>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadStoreFloat32OffsetTest>::new_run_load_store_test_run_unaligned_load_store_float32_offset_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadStoreFloat32Offset".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 560)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 560), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 560), UniquePtrRunLoadStoreTestRunUnalignedLoadStoreFloat32OffsetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunUnalignedLoadStoreFloat32OffsetTest>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadStoreFloat32OffsetTest>::new_run_load_store_test_run_unaligned_load_store_float32_offset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3115,7 +3079,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_FLOAT32_OFFSET_TEST_VTAB
     rt::VTable<RunLoadStoreTestRunUnalignedLoadStoreFloat32OffsetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunUnalignedLoadStoreFloat32OffsetTestVtable {
         destroy: RunLoadStoreTestRunUnalignedLoadStoreFloat32OffsetTest::destroy,
         delete: |p0| unsafe {
@@ -3146,7 +3110,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_FLOAT64_OFFSET_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_run_load_store_test_run_load_store_float64_offset_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_FLOAT64_OFFSET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadStoreFloat64Offset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 564)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 564), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 564), UniquePtrRunLoadStoreTestRunLoadStoreFloat64OffsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunLoadStoreTestRunLoadStoreFloat64OffsetTest>, UniquePtrRunLoadStoreTestRunLoadStoreFloat64OffsetTest>(TestFactoryImpl::<RunLoadStoreTestRunLoadStoreFloat64OffsetTest>::new_run_load_store_test_run_load_store_float64_offset_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadStoreFloat64Offset".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 564)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 564), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 564), UniquePtrRunLoadStoreTestRunLoadStoreFloat64OffsetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunLoadStoreFloat64OffsetTest>(TestFactoryImpl::<RunLoadStoreTestRunLoadStoreFloat64OffsetTest>::new_run_load_store_test_run_load_store_float64_offset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3176,7 +3140,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_FLOAT64_OFFSET_TEST_VTABLE: rt::Co
     rt::VTable<RunLoadStoreTestRunLoadStoreFloat64OffsetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunLoadStoreFloat64OffsetTestVtable {
         destroy: RunLoadStoreTestRunLoadStoreFloat64OffsetTest::destroy,
         delete: |p0| unsafe {
@@ -3207,7 +3171,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_FLOAT64_OFFSET_TEST_TEST
 
 pub unsafe fn start_run_load_store_test_run_unaligned_load_store_float64_offset_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_FLOAT64_OFFSET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadStoreFloat64Offset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 568)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 568), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 568), UniquePtrRunLoadStoreTestRunUnalignedLoadStoreFloat64OffsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunLoadStoreTestRunUnalignedLoadStoreFloat64OffsetTest>, UniquePtrRunLoadStoreTestRunUnalignedLoadStoreFloat64OffsetTest>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadStoreFloat64OffsetTest>::new_run_load_store_test_run_unaligned_load_store_float64_offset_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadStoreFloat64Offset".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 568)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 568), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 568), UniquePtrRunLoadStoreTestRunUnalignedLoadStoreFloat64OffsetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunUnalignedLoadStoreFloat64OffsetTest>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadStoreFloat64OffsetTest>::new_run_load_store_test_run_unaligned_load_store_float64_offset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3239,7 +3203,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_FLOAT64_OFFSET_TEST_VTAB
     rt::VTable<RunLoadStoreTestRunUnalignedLoadStoreFloat64OffsetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunUnalignedLoadStoreFloat64OffsetTestVtable {
         destroy: RunLoadStoreTestRunUnalignedLoadStoreFloat64OffsetTest::destroy,
         delete: |p0| unsafe {
@@ -3334,7 +3298,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_IMM_INDEX_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_run_load_store_test_run_load_imm_index_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_LOAD_IMM_INDEX_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadImmIndex".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 572), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 572), UniquePtrRunLoadStoreTestRunLoadImmIndexTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunLoadStoreTestRunLoadImmIndexTest>, UniquePtrRunLoadStoreTestRunLoadImmIndexTest>(TestFactoryImpl::<RunLoadStoreTestRunLoadImmIndexTest>::new_run_load_store_test_run_load_imm_index_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadImmIndex".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 572)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 572), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 572), UniquePtrRunLoadStoreTestRunLoadImmIndexTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunLoadImmIndexTest>(TestFactoryImpl::<RunLoadStoreTestRunLoadImmIndexTest>::new_run_load_store_test_run_load_imm_index_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3364,7 +3328,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_IMM_INDEX_TEST_VTABLE: rt::Const<(
     rt::VTable<RunLoadStoreTestRunLoadImmIndexTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunLoadImmIndexTestVtable {
         destroy: RunLoadStoreTestRunLoadImmIndexTest::destroy,
         delete: |p0| unsafe {
@@ -3435,7 +3399,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_IMM_INDEX_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_run_load_store_test_run_unaligned_load_imm_index_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_IMM_INDEX_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadImmIndex".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 594)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 594), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 594), UniquePtrRunLoadStoreTestRunUnalignedLoadImmIndexTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunLoadStoreTestRunUnalignedLoadImmIndexTest>, UniquePtrRunLoadStoreTestRunUnalignedLoadImmIndexTest>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadImmIndexTest>::new_run_load_store_test_run_unaligned_load_imm_index_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadImmIndex".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 594)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 594), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 594), UniquePtrRunLoadStoreTestRunUnalignedLoadImmIndexTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunUnalignedLoadImmIndexTest>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadImmIndexTest>::new_run_load_store_test_run_unaligned_load_imm_index_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3465,7 +3429,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_IMM_INDEX_TEST_VTABLE: rt::Con
     rt::VTable<RunLoadStoreTestRunUnalignedLoadImmIndexTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunUnalignedLoadImmIndexTestVtable {
         destroy: RunLoadStoreTestRunUnalignedLoadImmIndexTest::destroy,
         delete: |p0| unsafe {
@@ -3556,12 +3520,12 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_run_load_store_test_run_load_store_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunLoadStore".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3579,10 +3543,7 @@ pub unsafe fn start_run_load_store_test_run_load_store_test_test_info() {
                 608,
             ),
             UniquePtrRunLoadStoreTestRunLoadStoreTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunLoadStoreTestRunLoadStoreTest>,
-                    UniquePtrRunLoadStoreTestRunLoadStoreTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunLoadStoreTest>(
                     TestFactoryImpl::<RunLoadStoreTestRunLoadStoreTest>::new_run_load_store_test_run_load_store_test(),
                 ))
                 .0,
@@ -3617,7 +3578,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_TEST_VTABLE: rt::Const<(
     rt::VTable<RunLoadStoreTestRunLoadStoreTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunLoadStoreTestVtable {
         destroy: RunLoadStoreTestRunLoadStoreTest::destroy,
         delete: |p0| unsafe {
@@ -3686,7 +3647,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_run_load_store_test_run_unaligned_load_store_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadStore".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 629)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 629), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 629), UniquePtrRunLoadStoreTestRunUnalignedLoadStoreTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunLoadStoreTestRunUnalignedLoadStoreTest>, UniquePtrRunLoadStoreTestRunUnalignedLoadStoreTest>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadStoreTest>::new_run_load_store_test_run_unaligned_load_store_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadStore".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 629)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 629), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 629), UniquePtrRunLoadStoreTestRunUnalignedLoadStoreTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunUnalignedLoadStoreTest>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadStoreTest>::new_run_load_store_test_run_unaligned_load_store_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3716,7 +3677,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_TEST_VTABLE: rt::Const<(
     rt::VTable<RunLoadStoreTestRunUnalignedLoadStoreTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunUnalignedLoadStoreTestVtable {
         destroy: RunLoadStoreTestRunUnalignedLoadStoreTest::destroy,
         delete: |p0| unsafe {
@@ -3778,7 +3739,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_UNALIGNED_ACCESS_TEST_TE
 
 pub unsafe fn start_run_load_store_test_run_unaligned_load_store_unaligned_access_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_UNALIGNED_ACCESS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadStoreUnalignedAccess".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 642)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 642), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 642), UniquePtrRunLoadStoreTestRunUnalignedLoadStoreUnalignedAccessTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunLoadStoreTestRunUnalignedLoadStoreUnalignedAccessTest>, UniquePtrRunLoadStoreTestRunUnalignedLoadStoreUnalignedAccessTest>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadStoreUnalignedAccessTest>::new_run_load_store_test_run_unaligned_load_store_unaligned_access_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadStoreUnalignedAccess".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 642)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 642), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 642), UniquePtrRunLoadStoreTestRunUnalignedLoadStoreUnalignedAccessTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunUnalignedLoadStoreUnalignedAccessTest>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadStoreUnalignedAccessTest>::new_run_load_store_test_run_unaligned_load_store_unaligned_access_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3810,7 +3771,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_UNALIGNED_ACCESS_TEST_VT
     rt::VTable<RunLoadStoreTestRunUnalignedLoadStoreUnalignedAccessTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunUnalignedLoadStoreUnalignedAccessTestVtable {
         destroy: RunLoadStoreTestRunUnalignedLoadStoreUnalignedAccessTest::destroy,
         delete: |p0| unsafe {
@@ -3841,7 +3802,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_SIGN_EXTEND32_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_run_load_store_test_run_load_store_sign_extend32_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_SIGN_EXTEND32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadStoreSignExtend32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 655)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 655), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 655), UniquePtrRunLoadStoreTestRunLoadStoreSignExtend32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunLoadStoreTestRunLoadStoreSignExtend32Test>, UniquePtrRunLoadStoreTestRunLoadStoreSignExtend32Test>(TestFactoryImpl::<RunLoadStoreTestRunLoadStoreSignExtend32Test>::new_run_load_store_test_run_load_store_sign_extend32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadStoreSignExtend32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 655)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 655), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 655), UniquePtrRunLoadStoreTestRunLoadStoreSignExtend32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunLoadStoreSignExtend32Test>(TestFactoryImpl::<RunLoadStoreTestRunLoadStoreSignExtend32Test>::new_run_load_store_test_run_load_store_sign_extend32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3871,7 +3832,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_SIGN_EXTEND32_TEST_VTABLE: rt::Con
     rt::VTable<RunLoadStoreTestRunLoadStoreSignExtend32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunLoadStoreSignExtend32TestVtable {
         destroy: RunLoadStoreTestRunLoadStoreSignExtend32Test::destroy,
         delete: |p0| unsafe {
@@ -3902,40 +3863,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_SIGN_EXTEND32_TEST_TEST_
 
 pub unsafe fn start_run_load_store_test_run_unaligned_load_store_sign_extend32_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_SIGN_EXTEND32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunUnalignedLoadStoreSignExtend32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                659,
-            ))
-            .0,
-            get_type_id_run_load_store_test(),
-            SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
-                659,
-            ),
-            SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
-                659,
-            ),
-            UniquePtrRunLoadStoreTestRunUnalignedLoadStoreSignExtend32Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunLoadStoreTestRunUnalignedLoadStoreSignExtend32Test>,
-                    UniquePtrRunLoadStoreTestRunUnalignedLoadStoreSignExtend32Test,
-                >(TestFactoryImpl::<
-                    RunLoadStoreTestRunUnalignedLoadStoreSignExtend32Test,
-                >::new_run_load_store_test_run_unaligned_load_store_sign_extend32_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadStoreSignExtend32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 659)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 659), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 659), UniquePtrRunLoadStoreTestRunUnalignedLoadStoreSignExtend32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunUnalignedLoadStoreSignExtend32Test>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadStoreSignExtend32Test>::new_run_load_store_test_run_unaligned_load_store_sign_extend32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3967,7 +3895,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_SIGN_EXTEND32_TEST_VTABL
     rt::VTable<RunLoadStoreTestRunUnalignedLoadStoreSignExtend32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunUnalignedLoadStoreSignExtend32TestVtable {
         destroy: RunLoadStoreTestRunUnalignedLoadStoreSignExtend32Test::destroy,
         delete: |p0| unsafe {
@@ -3998,7 +3926,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_ZERO_EXTEND32_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_run_load_store_test_run_load_store_zero_extend32_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_ZERO_EXTEND32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadStoreZeroExtend32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 663)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 663), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 663), UniquePtrRunLoadStoreTestRunLoadStoreZeroExtend32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunLoadStoreTestRunLoadStoreZeroExtend32Test>, UniquePtrRunLoadStoreTestRunLoadStoreZeroExtend32Test>(TestFactoryImpl::<RunLoadStoreTestRunLoadStoreZeroExtend32Test>::new_run_load_store_test_run_load_store_zero_extend32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadStoreZeroExtend32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 663)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 663), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 663), UniquePtrRunLoadStoreTestRunLoadStoreZeroExtend32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunLoadStoreZeroExtend32Test>(TestFactoryImpl::<RunLoadStoreTestRunLoadStoreZeroExtend32Test>::new_run_load_store_test_run_load_store_zero_extend32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4028,7 +3956,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_ZERO_EXTEND32_TEST_VTABLE: rt::Con
     rt::VTable<RunLoadStoreTestRunLoadStoreZeroExtend32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunLoadStoreZeroExtend32TestVtable {
         destroy: RunLoadStoreTestRunLoadStoreZeroExtend32Test::destroy,
         delete: |p0| unsafe {
@@ -4059,40 +3987,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_ZERO_EXTEND32_TEST_TEST_
 
 pub unsafe fn start_run_load_store_test_run_unaligned_load_store_zero_extend32_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_ZERO_EXTEND32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunUnalignedLoadStoreZeroExtend32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                667,
-            ))
-            .0,
-            get_type_id_run_load_store_test(),
-            SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
-                667,
-            ),
-            SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
-                667,
-            ),
-            UniquePtrRunLoadStoreTestRunUnalignedLoadStoreZeroExtend32Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunLoadStoreTestRunUnalignedLoadStoreZeroExtend32Test>,
-                    UniquePtrRunLoadStoreTestRunUnalignedLoadStoreZeroExtend32Test,
-                >(TestFactoryImpl::<
-                    RunLoadStoreTestRunUnalignedLoadStoreZeroExtend32Test,
-                >::new_run_load_store_test_run_unaligned_load_store_zero_extend32_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadStoreZeroExtend32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 667)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 667), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 667), UniquePtrRunLoadStoreTestRunUnalignedLoadStoreZeroExtend32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunUnalignedLoadStoreZeroExtend32Test>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadStoreZeroExtend32Test>::new_run_load_store_test_run_unaligned_load_store_zero_extend32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4124,7 +4019,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_ZERO_EXTEND32_TEST_VTABL
     rt::VTable<RunLoadStoreTestRunUnalignedLoadStoreZeroExtend32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunUnalignedLoadStoreZeroExtend32TestVtable {
         destroy: RunLoadStoreTestRunUnalignedLoadStoreZeroExtend32Test::destroy,
         delete: |p0| unsafe {
@@ -4155,7 +4050,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_SIGN_EXTEND64_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_run_load_store_test_run_load_store_sign_extend64_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_SIGN_EXTEND64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadStoreSignExtend64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 673)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 673), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 673), UniquePtrRunLoadStoreTestRunLoadStoreSignExtend64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunLoadStoreTestRunLoadStoreSignExtend64Test>, UniquePtrRunLoadStoreTestRunLoadStoreSignExtend64Test>(TestFactoryImpl::<RunLoadStoreTestRunLoadStoreSignExtend64Test>::new_run_load_store_test_run_load_store_sign_extend64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadStoreSignExtend64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 673)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 673), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 673), UniquePtrRunLoadStoreTestRunLoadStoreSignExtend64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunLoadStoreSignExtend64Test>(TestFactoryImpl::<RunLoadStoreTestRunLoadStoreSignExtend64Test>::new_run_load_store_test_run_load_store_sign_extend64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4185,7 +4080,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_SIGN_EXTEND64_TEST_VTABLE: rt::Con
     rt::VTable<RunLoadStoreTestRunLoadStoreSignExtend64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunLoadStoreSignExtend64TestVtable {
         destroy: RunLoadStoreTestRunLoadStoreSignExtend64Test::destroy,
         delete: |p0| unsafe {
@@ -4216,40 +4111,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_SIGN_EXTEND64_TEST_TEST_
 
 pub unsafe fn start_run_load_store_test_run_unaligned_load_store_sign_extend64_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_SIGN_EXTEND64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunUnalignedLoadStoreSignExtend64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                677,
-            ))
-            .0,
-            get_type_id_run_load_store_test(),
-            SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
-                677,
-            ),
-            SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
-                677,
-            ),
-            UniquePtrRunLoadStoreTestRunUnalignedLoadStoreSignExtend64Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunLoadStoreTestRunUnalignedLoadStoreSignExtend64Test>,
-                    UniquePtrRunLoadStoreTestRunUnalignedLoadStoreSignExtend64Test,
-                >(TestFactoryImpl::<
-                    RunLoadStoreTestRunUnalignedLoadStoreSignExtend64Test,
-                >::new_run_load_store_test_run_unaligned_load_store_sign_extend64_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadStoreSignExtend64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 677)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 677), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 677), UniquePtrRunLoadStoreTestRunUnalignedLoadStoreSignExtend64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunUnalignedLoadStoreSignExtend64Test>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadStoreSignExtend64Test>::new_run_load_store_test_run_unaligned_load_store_sign_extend64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4281,7 +4143,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_SIGN_EXTEND64_TEST_VTABL
     rt::VTable<RunLoadStoreTestRunUnalignedLoadStoreSignExtend64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunUnalignedLoadStoreSignExtend64TestVtable {
         destroy: RunLoadStoreTestRunUnalignedLoadStoreSignExtend64Test::destroy,
         delete: |p0| unsafe {
@@ -4312,7 +4174,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_ZERO_EXTEND64_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_run_load_store_test_run_load_store_zero_extend64_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_ZERO_EXTEND64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadStoreZeroExtend64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 681)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 681), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 681), UniquePtrRunLoadStoreTestRunLoadStoreZeroExtend64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunLoadStoreTestRunLoadStoreZeroExtend64Test>, UniquePtrRunLoadStoreTestRunLoadStoreZeroExtend64Test>(TestFactoryImpl::<RunLoadStoreTestRunLoadStoreZeroExtend64Test>::new_run_load_store_test_run_load_store_zero_extend64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadStoreZeroExtend64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 681)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 681), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 681), UniquePtrRunLoadStoreTestRunLoadStoreZeroExtend64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunLoadStoreZeroExtend64Test>(TestFactoryImpl::<RunLoadStoreTestRunLoadStoreZeroExtend64Test>::new_run_load_store_test_run_load_store_zero_extend64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4342,7 +4204,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_ZERO_EXTEND64_TEST_VTABLE: rt::Con
     rt::VTable<RunLoadStoreTestRunLoadStoreZeroExtend64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunLoadStoreZeroExtend64TestVtable {
         destroy: RunLoadStoreTestRunLoadStoreZeroExtend64Test::destroy,
         delete: |p0| unsafe {
@@ -4373,40 +4235,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_ZERO_EXTEND64_TEST_TEST_
 
 pub unsafe fn start_run_load_store_test_run_unaligned_load_store_zero_extend64_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_ZERO_EXTEND64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunUnalignedLoadStoreZeroExtend64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                685,
-            ))
-            .0,
-            get_type_id_run_load_store_test(),
-            SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
-                685,
-            ),
-            SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
-                685,
-            ),
-            UniquePtrRunLoadStoreTestRunUnalignedLoadStoreZeroExtend64Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunLoadStoreTestRunUnalignedLoadStoreZeroExtend64Test>,
-                    UniquePtrRunLoadStoreTestRunUnalignedLoadStoreZeroExtend64Test,
-                >(TestFactoryImpl::<
-                    RunLoadStoreTestRunUnalignedLoadStoreZeroExtend64Test,
-                >::new_run_load_store_test_run_unaligned_load_store_zero_extend64_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadStoreZeroExtend64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 685)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 685), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 685), UniquePtrRunLoadStoreTestRunUnalignedLoadStoreZeroExtend64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunUnalignedLoadStoreZeroExtend64Test>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadStoreZeroExtend64Test>::new_run_load_store_test_run_unaligned_load_store_zero_extend64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4438,7 +4267,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_ZERO_EXTEND64_TEST_VTABL
     rt::VTable<RunLoadStoreTestRunUnalignedLoadStoreZeroExtend64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunUnalignedLoadStoreZeroExtend64TestVtable {
         destroy: RunLoadStoreTestRunUnalignedLoadStoreZeroExtend64Test::destroy,
         delete: |p0| unsafe {
@@ -4477,7 +4306,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_TRUNCATION_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_run_load_store_test_run_load_store_truncation_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_TRUNCATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadStoreTruncation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 691)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 691), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 691), UniquePtrRunLoadStoreTestRunLoadStoreTruncationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunLoadStoreTestRunLoadStoreTruncationTest>, UniquePtrRunLoadStoreTestRunLoadStoreTruncationTest>(TestFactoryImpl::<RunLoadStoreTestRunLoadStoreTruncationTest>::new_run_load_store_test_run_load_store_truncation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunLoadStoreTruncation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 691)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 691), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 691), UniquePtrRunLoadStoreTestRunLoadStoreTruncationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunLoadStoreTruncationTest>(TestFactoryImpl::<RunLoadStoreTestRunLoadStoreTruncationTest>::new_run_load_store_test_run_load_store_truncation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4507,7 +4336,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_LOAD_STORE_TRUNCATION_TEST_VTABLE: rt::Const<
     rt::VTable<RunLoadStoreTestRunLoadStoreTruncationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunLoadStoreTruncationTestVtable {
         destroy: RunLoadStoreTestRunLoadStoreTruncationTest::destroy,
         delete: |p0| unsafe {
@@ -4542,40 +4371,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_TRUNCATION_TEST_TEST_INF
 
 pub unsafe fn start_run_load_store_test_run_unaligned_load_store_truncation_test_test_info() {
     *RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_TRUNCATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunUnalignedLoadStoreTruncation".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                696,
-            ))
-            .0,
-            get_type_id_run_load_store_test(),
-            SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
-                696,
-            ),
-            SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
-                696,
-            ),
-            UniquePtrRunLoadStoreTestRunUnalignedLoadStoreTruncationTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunLoadStoreTestRunUnalignedLoadStoreTruncationTest>,
-                    UniquePtrRunLoadStoreTestRunUnalignedLoadStoreTruncationTest,
-                >(TestFactoryImpl::<
-                    RunLoadStoreTestRunUnalignedLoadStoreTruncationTest,
-                >::new_run_load_store_test_run_unaligned_load_store_truncation_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnalignedLoadStoreTruncation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 696)).0, get_type_id_run_load_store_test(), SuiteApiResolver::<RunLoadStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 696), SuiteApiResolver::<RunLoadStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(), 696), UniquePtrRunLoadStoreTestRunUnalignedLoadStoreTruncationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunLoadStoreTestRunUnalignedLoadStoreTruncationTest>(TestFactoryImpl::<RunLoadStoreTestRunUnalignedLoadStoreTruncationTest>::new_run_load_store_test_run_unaligned_load_store_truncation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4607,7 +4403,7 @@ pub static RUN_LOAD_STORE_TEST_RUN_UNALIGNED_LOAD_STORE_TRUNCATION_TEST_VTABLE: 
     rt::VTable<RunLoadStoreTestRunUnalignedLoadStoreTruncationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunLoadStoreTestRunUnalignedLoadStoreTruncationTestVtable {
         destroy: RunLoadStoreTestRunUnalignedLoadStoreTruncationTest::destroy,
         delete: |p0| unsafe {

@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/codegen-unittest.cc
 
+use std::ptr;
 use crate::copies::src::base::overflowing_math::negate_with_wraparound;
 use crate::lib::memory::{
     UniquePtrCodeGenTestCompareWrapperTest, UniquePtrCodeGenTestParametersEqualTest,
@@ -28,7 +29,6 @@ use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::casting::cast;
-use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::Object;
@@ -71,7 +71,7 @@ impl CodeGenTest {
     #[inline]
     pub unsafe fn run_number_constant(this: *mut Self, v: f64) {
         rt::object!(
-            m = RawMachineAssemblerTester::<TaggedObject>::construct_object(
+            m = RawMachineAssemblerTester::<TaggedObject>::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
@@ -107,7 +107,7 @@ pub struct CodeGenTestVtable {
 
 pub static CODE_GEN_TEST_VTABLE: rt::Const<(rt::VTable<CodeGenTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGenTestVtable {
         destroy: CodeGenTest::destroy,
         delete: |p0| unsafe {
@@ -1043,12 +1043,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CompareWrapper".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1066,10 +1066,7 @@ pub unsafe fn start_test_info() {
                 44,
             ),
             UniquePtrCodeGenTestCompareWrapperTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CodeGenTestCompareWrapperTest>,
-                    UniquePtrCodeGenTestCompareWrapperTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCodeGenTestCompareWrapperTest>(
                     TestFactoryImpl::<CodeGenTestCompareWrapperTest>::new_code_gen_test_compare_wrapper_test(),
                 ))
                 .0,
@@ -1103,7 +1100,7 @@ pub struct CodeGenTestCompareWrapperTestVtable {
 pub static CODE_GEN_TEST_COMPARE_WRAPPER_TEST_VTABLE: rt::Const<(rt::VTable<CodeGenTestCompareWrapperTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CodeGenTestCompareWrapperTestVtable {
             destroy: CodeGenTestCompareWrapperTest::destroy,
             delete: |p0| unsafe {
@@ -1126,7 +1123,7 @@ pub struct CodeGenTestParametersEqualTest {
 impl CodeGenTestParametersEqualTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
@@ -1137,11 +1134,9 @@ impl CodeGenTestParametersEqualTest {
         check_2!(p1, c"p1");
         let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
         check_2!(p0, c"p0");
-        let _cmp =
-            cmp_eq_impl_ptr::<Node>(p0, RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0));
+        let _cmp = cmp_eq_impl_ptr(p0, RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0));
         rt::check!(_cmp, v8_fatal, c"p0 == m.Parameter(0)");
-        let _cmp =
-            cmp_eq_impl_ptr::<Node>(p1, RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1));
+        let _cmp = cmp_eq_impl_ptr(p1, RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1));
         rt::check!(_cmp, v8_fatal, c"p1 == m.Parameter(1)");
     }
 }
@@ -1151,12 +1146,12 @@ pub static CODE_GEN_TEST_PARAMETERS_EQUAL_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_code_gen_test_parameters_equal_test_test_info() {
     *CODE_GEN_TEST_PARAMETERS_EQUAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ParametersEqual".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1174,10 +1169,7 @@ pub unsafe fn start_code_gen_test_parameters_equal_test_test_info() {
                 308,
             ),
             UniquePtrCodeGenTestParametersEqualTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CodeGenTestParametersEqualTest>,
-                    UniquePtrCodeGenTestParametersEqualTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCodeGenTestParametersEqualTest>(
                     TestFactoryImpl::<CodeGenTestParametersEqualTest>::new_code_gen_test_parameters_equal_test(),
                 ))
                 .0,
@@ -1211,7 +1203,7 @@ pub struct CodeGenTestParametersEqualTestVtable {
 pub static CODE_GEN_TEST_PARAMETERS_EQUAL_TEST_VTABLE: rt::Const<(rt::VTable<CodeGenTestParametersEqualTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CodeGenTestParametersEqualTestVtable {
             destroy: CodeGenTestParametersEqualTest::destroy,
             delete: |p0| unsafe {
@@ -1234,7 +1226,7 @@ pub struct CodeGenTestRunEmptyTest {
 impl CodeGenTestRunEmptyTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_i32(
+            m = RawMachineAssemblerTester::<i32>::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
@@ -1243,7 +1235,7 @@ impl CodeGenTestRunEmptyTest {
             rt::base_after::<CallHelper<i32>, _, _>(m),
             RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
         );
-        check_eq!(0, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"0 == m.Call()");
+        check_eq!(0, CallHelper::call(m as *mut CallHelper<i32>), c"0 == m.Call()");
     }
 }
 
@@ -1252,12 +1244,12 @@ pub static CODE_GEN_TEST_RUN_EMPTY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt:
 pub unsafe fn start_code_gen_test_run_empty_test_test_info() {
     *CODE_GEN_TEST_RUN_EMPTY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunEmpty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1275,12 +1267,10 @@ pub unsafe fn start_code_gen_test_run_empty_test_test_info() {
                 319,
             ),
             UniquePtrCodeGenTestRunEmptyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CodeGenTestRunEmptyTest>,
-                    UniquePtrCodeGenTestRunEmptyTest,
-                >(
-                    TestFactoryImpl::<CodeGenTestRunEmptyTest>::new_code_gen_test_run_empty_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrCodeGenTestRunEmptyTest>(TestFactoryImpl::<
+                    CodeGenTestRunEmptyTest,
+                >::new_code_gen_test_run_empty_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1312,7 +1302,7 @@ pub struct CodeGenTestRunEmptyTestVtable {
 pub static CODE_GEN_TEST_RUN_EMPTY_TEST_VTABLE: rt::Const<(rt::VTable<CodeGenTestRunEmptyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CodeGenTestRunEmptyTestVtable {
             destroy: CodeGenTestRunEmptyTest::destroy,
             delete: |p0| unsafe {
@@ -1337,7 +1327,7 @@ impl CodeGenTestRunInt32ConstantsTest {
         let range = ValueHelper::int32_vector();
         for i in rt::values(range.begin(), range.end()) {
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -1346,7 +1336,7 @@ impl CodeGenTestRunInt32ConstantsTest {
                 rt::base_after::<CallHelper<i32>, _, _>(m),
                 RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), i),
             );
-            check_eq!(i, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"i == m.Call()");
+            check_eq!(i, CallHelper::call(m as *mut CallHelper<i32>), c"i == m.Call()");
         }
     }
 }
@@ -1356,12 +1346,12 @@ pub static CODE_GEN_TEST_RUN_INT32_CONSTANTS_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_code_gen_test_run_int32_constants_test_test_info() {
     *CODE_GEN_TEST_RUN_INT32_CONSTANTS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunInt32Constants".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1379,10 +1369,7 @@ pub unsafe fn start_code_gen_test_run_int32_constants_test_test_info() {
                 325,
             ),
             UniquePtrCodeGenTestRunInt32ConstantsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CodeGenTestRunInt32ConstantsTest>,
-                    UniquePtrCodeGenTestRunInt32ConstantsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCodeGenTestRunInt32ConstantsTest>(
                     TestFactoryImpl::<CodeGenTestRunInt32ConstantsTest>::new_code_gen_test_run_int32_constants_test(),
                 ))
                 .0,
@@ -1417,7 +1404,7 @@ pub static CODE_GEN_TEST_RUN_INT32_CONSTANTS_TEST_VTABLE: rt::Const<(
     rt::VTable<CodeGenTestRunInt32ConstantsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGenTestRunInt32ConstantsTestVtable {
         destroy: CodeGenTestRunInt32ConstantsTest::destroy,
         delete: |p0| unsafe {
@@ -1449,12 +1436,12 @@ pub static CODE_GEN_TEST_RUN_SMI_CONSTANTS_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_code_gen_test_run_smi_constants_test_test_info() {
     *CODE_GEN_TEST_RUN_SMI_CONSTANTS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunSmiConstants".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1472,10 +1459,7 @@ pub unsafe fn start_code_gen_test_run_smi_constants_test_test_info() {
                 333,
             ),
             UniquePtrCodeGenTestRunSmiConstantsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CodeGenTestRunSmiConstantsTest>,
-                    UniquePtrCodeGenTestRunSmiConstantsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCodeGenTestRunSmiConstantsTest>(
                     TestFactoryImpl::<CodeGenTestRunSmiConstantsTest>::new_code_gen_test_run_smi_constants_test(),
                 ))
                 .0,
@@ -1509,7 +1493,7 @@ pub struct CodeGenTestRunSmiConstantsTestVtable {
 pub static CODE_GEN_TEST_RUN_SMI_CONSTANTS_TEST_VTABLE: rt::Const<(rt::VTable<CodeGenTestRunSmiConstantsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CodeGenTestRunSmiConstantsTestVtable {
             destroy: CodeGenTestRunSmiConstantsTest::destroy,
             delete: |p0| unsafe {
@@ -1559,12 +1543,12 @@ pub static CODE_GEN_TEST_RUN_NUMBER_CONSTANTS_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_code_gen_test_run_number_constants_test_test_info() {
     *CODE_GEN_TEST_RUN_NUMBER_CONSTANTS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunNumberConstants".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1582,10 +1566,7 @@ pub unsafe fn start_code_gen_test_run_number_constants_test_test_info() {
                 351,
             ),
             UniquePtrCodeGenTestRunNumberConstantsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CodeGenTestRunNumberConstantsTest>,
-                    UniquePtrCodeGenTestRunNumberConstantsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCodeGenTestRunNumberConstantsTest>(
                     TestFactoryImpl::<CodeGenTestRunNumberConstantsTest>::new_code_gen_test_run_number_constants_test(),
                 ))
                 .0,
@@ -1620,7 +1601,7 @@ pub static CODE_GEN_TEST_RUN_NUMBER_CONSTANTS_TEST_VTABLE: rt::Const<(
     rt::VTable<CodeGenTestRunNumberConstantsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGenTestRunNumberConstantsTestVtable {
         destroy: CodeGenTestRunNumberConstantsTest::destroy,
         delete: |p0| unsafe {
@@ -1643,7 +1624,7 @@ pub struct CodeGenTestRunEmptyStringTest {
 impl CodeGenTestRunEmptyStringTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            m = RawMachineAssemblerTester::<TaggedObject>::construct_object(
+            m = RawMachineAssemblerTester::<TaggedObject>::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
@@ -1668,12 +1649,12 @@ pub static CODE_GEN_TEST_RUN_EMPTY_STRING_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_code_gen_test_run_empty_string_test_test_info() {
     *CODE_GEN_TEST_RUN_EMPTY_STRING_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunEmptyString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1691,10 +1672,7 @@ pub unsafe fn start_code_gen_test_run_empty_string_test_test_info() {
                 368,
             ),
             UniquePtrCodeGenTestRunEmptyStringTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CodeGenTestRunEmptyStringTest>,
-                    UniquePtrCodeGenTestRunEmptyStringTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCodeGenTestRunEmptyStringTest>(
                     TestFactoryImpl::<CodeGenTestRunEmptyStringTest>::new_code_gen_test_run_empty_string_test(),
                 ))
                 .0,
@@ -1728,7 +1706,7 @@ pub struct CodeGenTestRunEmptyStringTestVtable {
 pub static CODE_GEN_TEST_RUN_EMPTY_STRING_TEST_VTABLE: rt::Const<(rt::VTable<CodeGenTestRunEmptyStringTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CodeGenTestRunEmptyStringTestVtable {
             destroy: CodeGenTestRunEmptyStringTest::destroy,
             delete: |p0| unsafe {
@@ -1751,7 +1729,7 @@ pub struct CodeGenTestRunHeapConstantTest {
 impl CodeGenTestRunHeapConstantTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            m = RawMachineAssemblerTester::<TaggedObject>::construct_object(
+            m = RawMachineAssemblerTester::<TaggedObject>::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
@@ -1776,12 +1754,12 @@ pub static CODE_GEN_TEST_RUN_HEAP_CONSTANT_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_code_gen_test_run_heap_constant_test_test_info() {
     *CODE_GEN_TEST_RUN_HEAP_CONSTANT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunHeapConstant".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1799,10 +1777,7 @@ pub unsafe fn start_code_gen_test_run_heap_constant_test_test_info() {
                 374,
             ),
             UniquePtrCodeGenTestRunHeapConstantTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CodeGenTestRunHeapConstantTest>,
-                    UniquePtrCodeGenTestRunHeapConstantTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCodeGenTestRunHeapConstantTest>(
                     TestFactoryImpl::<CodeGenTestRunHeapConstantTest>::new_code_gen_test_run_heap_constant_test(),
                 ))
                 .0,
@@ -1836,7 +1811,7 @@ pub struct CodeGenTestRunHeapConstantTestVtable {
 pub static CODE_GEN_TEST_RUN_HEAP_CONSTANT_TEST_VTABLE: rt::Const<(rt::VTable<CodeGenTestRunHeapConstantTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CodeGenTestRunHeapConstantTestVtable {
             destroy: CodeGenTestRunHeapConstantTest::destroy,
             delete: |p0| unsafe {
@@ -1859,12 +1834,12 @@ pub struct CodeGenTestRunHeapNumberConstantTest {
 impl CodeGenTestRunHeapNumberConstantTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            m = RawMachineAssemblerTester::<*mut rt::c_void>::construct_void_ptr(
+            m = RawMachineAssemblerTester::<*mut rt::c_void>::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
         );
-        let number = Handle::<HeapObject>::from_handle::<HeapNumber>(FactoryBase::<Factory>::new_heap_number_young(
+        let number = Handle::<HeapObject>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
             Isolate::factory(RawMachineAssembler::isolate(rt::base_after::<CallHelper<*mut rt::c_void>, _, _>(m)))
                 as *mut FactoryBase<Factory>,
             100.5,
@@ -1873,10 +1848,9 @@ impl CodeGenTestRunHeapNumberConstantTest {
             rt::base_after::<CallHelper<*mut rt::c_void>, _, _>(m),
             RawMachineAssembler::heap_constant(rt::base_after::<CallHelper<*mut rt::c_void>, _, _>(m), number),
         );
-        let result =
-            cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(
-                CallHelper::<*mut rt::c_void>::call_2(m as *mut CallHelper<*mut rt::c_void>) as usize,
-            ));
+        let result = cast::<HeapObject, Object, _, TaggedHeapObject>(TaggedObject::with_usize(CallHelper::call_2(
+            m as *mut CallHelper<*mut rt::c_void>,
+        ) as usize));
         let _cmp = cmp_eq_impl_heap_object_heap_object(result, number.deref_heap_object());
         rt::check!(_cmp, v8_fatal, c"result == *number");
     }
@@ -1886,7 +1860,7 @@ pub static CODE_GEN_TEST_RUN_HEAP_NUMBER_CONSTANT_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_code_gen_test_run_heap_number_constant_test_test_info() {
     *CODE_GEN_TEST_RUN_HEAP_NUMBER_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunHeapNumberConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 380)).0, get_type_id_code_gen_test(), SuiteApiResolver::<CodeGenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(), 380), SuiteApiResolver::<CodeGenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(), 380), UniquePtrCodeGenTestRunHeapNumberConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeGenTestRunHeapNumberConstantTest>, UniquePtrCodeGenTestRunHeapNumberConstantTest>(TestFactoryImpl::<CodeGenTestRunHeapNumberConstantTest>::new_code_gen_test_run_heap_number_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunHeapNumberConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 380)).0, get_type_id_code_gen_test(), SuiteApiResolver::<CodeGenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(), 380), SuiteApiResolver::<CodeGenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(), 380), UniquePtrCodeGenTestRunHeapNumberConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodeGenTestRunHeapNumberConstantTest>(TestFactoryImpl::<CodeGenTestRunHeapNumberConstantTest>::new_code_gen_test_run_heap_number_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1916,7 +1890,7 @@ pub static CODE_GEN_TEST_RUN_HEAP_NUMBER_CONSTANT_TEST_VTABLE: rt::Const<(
     rt::VTable<CodeGenTestRunHeapNumberConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGenTestRunHeapNumberConstantTestVtable {
         destroy: CodeGenTestRunHeapNumberConstantTest::destroy,
         delete: |p0| unsafe {
@@ -1939,7 +1913,7 @@ pub struct CodeGenTestRunParam1Test {
 impl CodeGenTestRunParam1Test {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_arg(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32()
@@ -1951,7 +1925,7 @@ impl CodeGenTestRunParam1Test {
         );
         let range = ValueHelper::int32_vector();
         for i in rt::values(range.begin(), range.end()) {
-            let result = CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, i);
+            let result = CallHelper::call_with_arg(m as *mut CallHelper<i32>, i);
             check_eq!(i, result, c"i == result");
         }
     }
@@ -1962,12 +1936,12 @@ pub static CODE_GEN_TEST_RUN_PARAM1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_code_gen_test_run_param1_test_test_info() {
     *CODE_GEN_TEST_RUN_PARAM1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunParam1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1985,12 +1959,10 @@ pub unsafe fn start_code_gen_test_run_param1_test_test_info() {
                 389,
             ),
             UniquePtrCodeGenTestRunParam1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CodeGenTestRunParam1Test>,
-                    UniquePtrCodeGenTestRunParam1Test,
-                >(
-                    TestFactoryImpl::<CodeGenTestRunParam1Test>::new_code_gen_test_run_param1_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrCodeGenTestRunParam1Test>(TestFactoryImpl::<
+                    CodeGenTestRunParam1Test,
+                >::new_code_gen_test_run_param1_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -2022,7 +1994,7 @@ pub struct CodeGenTestRunParam1TestVtable {
 pub static CODE_GEN_TEST_RUN_PARAM1_TEST_VTABLE: rt::Const<(rt::VTable<CodeGenTestRunParam1TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CodeGenTestRunParam1TestVtable {
             destroy: CodeGenTestRunParam1Test::destroy,
             delete: |p0| unsafe {
@@ -2045,7 +2017,7 @@ pub struct CodeGenTestRunParam2_1Test {
 impl CodeGenTestRunParam2_1Test {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
@@ -2057,7 +2029,7 @@ impl CodeGenTestRunParam2_1Test {
         RawMachineAssembler::return_(rt::base_after::<CallHelper<i32>, _, _>(m), p0);
         let range = ValueHelper::int32_vector();
         for i in rt::values(range.begin(), range.end()) {
-            let result = CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, i, -9999);
+            let result = CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, i, -9999);
             check_eq!(i, result, c"i == result");
         }
     }
@@ -2068,12 +2040,12 @@ pub static CODE_GEN_TEST_RUN_PARAM2_1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_code_gen_test_run_param2_1_test_test_info() {
     *CODE_GEN_TEST_RUN_PARAM2_1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunParam2_1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2091,11 +2063,8 @@ pub unsafe fn start_code_gen_test_run_param2_1_test_test_info() {
                 400,
             ),
             UniquePtrCodeGenTestRunParam2_1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CodeGenTestRunParam2_1Test>,
-                    UniquePtrCodeGenTestRunParam2_1Test,
-                >(
-                    TestFactoryImpl::<CodeGenTestRunParam2_1Test>::new_code_gen_test_run_param2_1_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrCodeGenTestRunParam2_1Test>(
+                    TestFactoryImpl::<CodeGenTestRunParam2_1Test>::new_code_gen_test_run_param2_1_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -2128,7 +2097,7 @@ pub struct CodeGenTestRunParam2_1TestVtable {
 pub static CODE_GEN_TEST_RUN_PARAM2_1_TEST_VTABLE: rt::Const<(rt::VTable<CodeGenTestRunParam2_1TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CodeGenTestRunParam2_1TestVtable {
             destroy: CodeGenTestRunParam2_1Test::destroy,
             delete: |p0| unsafe {
@@ -2151,7 +2120,7 @@ pub struct CodeGenTestRunParam2_2Test {
 impl CodeGenTestRunParam2_2Test {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+            m = RawMachineAssemblerTester::<i32>::construct_with_2_args(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
@@ -2163,7 +2132,7 @@ impl CodeGenTestRunParam2_2Test {
         RawMachineAssembler::return_(rt::base_after::<CallHelper<i32>, _, _>(m), p1);
         let range = ValueHelper::int32_vector();
         for i in rt::values(range.begin(), range.end()) {
-            let result = CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, -7777, i);
+            let result = CallHelper::<i32>::call_with_2_args(m as *mut CallHelper<i32>, -7777, i);
             check_eq!(i, result, c"i == result");
         }
     }
@@ -2174,12 +2143,12 @@ pub static CODE_GEN_TEST_RUN_PARAM2_2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_code_gen_test_run_param2_2_test_test_info() {
     *CODE_GEN_TEST_RUN_PARAM2_2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunParam2_2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2197,11 +2166,8 @@ pub unsafe fn start_code_gen_test_run_param2_2_test_test_info() {
                 414,
             ),
             UniquePtrCodeGenTestRunParam2_2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CodeGenTestRunParam2_2Test>,
-                    UniquePtrCodeGenTestRunParam2_2Test,
-                >(
-                    TestFactoryImpl::<CodeGenTestRunParam2_2Test>::new_code_gen_test_run_param2_2_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrCodeGenTestRunParam2_2Test>(
+                    TestFactoryImpl::<CodeGenTestRunParam2_2Test>::new_code_gen_test_run_param2_2_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -2234,7 +2200,7 @@ pub struct CodeGenTestRunParam2_2TestVtable {
 pub static CODE_GEN_TEST_RUN_PARAM2_2_TEST_VTABLE: rt::Const<(rt::VTable<CodeGenTestRunParam2_2TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CodeGenTestRunParam2_2TestVtable {
             destroy: CodeGenTestRunParam2_2Test::destroy,
             delete: |p0| unsafe {
@@ -2258,7 +2224,7 @@ impl CodeGenTestRunParam3Test {
     pub unsafe fn test_body(this: *mut Self) {
         for i in 0..3i32 {
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_machine_type_3(
+                m = RawMachineAssemblerTester::<i32>::construct_with_3_args(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int32(),
@@ -2279,7 +2245,7 @@ impl CodeGenTestRunParam3Test {
             let range = ValueHelper::int32_vector();
             for j in rt::values(range.begin(), range.end()) {
                 *(&raw mut p as *mut i32).offset(i as isize) = j;
-                let result = CallHelper::<i32>::call_5::<i32, i32, i32>(m as *mut CallHelper<i32>, p[0], p[1], p[2]);
+                let result = CallHelper::call_with_3_args(m as *mut CallHelper<i32>, p[0], p[1], p[2]);
                 check_eq!(j, result, c"j == result");
             }
         }
@@ -2291,12 +2257,12 @@ pub static CODE_GEN_TEST_RUN_PARAM3_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_code_gen_test_run_param3_test_test_info() {
     *CODE_GEN_TEST_RUN_PARAM3_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunParam3".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2314,12 +2280,10 @@ pub unsafe fn start_code_gen_test_run_param3_test_test_info() {
                 428,
             ),
             UniquePtrCodeGenTestRunParam3Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CodeGenTestRunParam3Test>,
-                    UniquePtrCodeGenTestRunParam3Test,
-                >(
-                    TestFactoryImpl::<CodeGenTestRunParam3Test>::new_code_gen_test_run_param3_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrCodeGenTestRunParam3Test>(TestFactoryImpl::<
+                    CodeGenTestRunParam3Test,
+                >::new_code_gen_test_run_param3_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -2351,7 +2315,7 @@ pub struct CodeGenTestRunParam3TestVtable {
 pub static CODE_GEN_TEST_RUN_PARAM3_TEST_VTABLE: rt::Const<(rt::VTable<CodeGenTestRunParam3TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CodeGenTestRunParam3TestVtable {
             destroy: CodeGenTestRunParam3Test::destroy,
             delete: |p0| unsafe {
@@ -2375,7 +2339,7 @@ impl CodeGenTestRunBinopTesterTest {
     pub unsafe fn test_body(this: *mut Self) {
         {
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -2393,7 +2357,7 @@ impl CodeGenTestRunBinopTesterTest {
         }
         {
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -2411,7 +2375,7 @@ impl CodeGenTestRunBinopTesterTest {
         }
         {
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -2429,7 +2393,7 @@ impl CodeGenTestRunBinopTesterTest {
         }
         {
             rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct_i32(
+                m = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -2453,12 +2417,12 @@ pub static CODE_GEN_TEST_RUN_BINOP_TESTER_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_code_gen_test_run_binop_tester_test_test_info() {
     *CODE_GEN_TEST_RUN_BINOP_TESTER_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunBinopTester".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2476,10 +2440,7 @@ pub unsafe fn start_code_gen_test_run_binop_tester_test_test_info() {
                 445,
             ),
             UniquePtrCodeGenTestRunBinopTesterTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CodeGenTestRunBinopTesterTest>,
-                    UniquePtrCodeGenTestRunBinopTesterTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCodeGenTestRunBinopTesterTest>(
                     TestFactoryImpl::<CodeGenTestRunBinopTesterTest>::new_code_gen_test_run_binop_tester_test(),
                 ))
                 .0,
@@ -2513,7 +2474,7 @@ pub struct CodeGenTestRunBinopTesterTestVtable {
 pub static CODE_GEN_TEST_RUN_BINOP_TESTER_TEST_VTABLE: rt::Const<(rt::VTable<CodeGenTestRunBinopTesterTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CodeGenTestRunBinopTesterTestVtable {
             destroy: CodeGenTestRunBinopTesterTest::destroy,
             delete: |p0| unsafe {
@@ -2546,7 +2507,7 @@ impl CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest {
     pub unsafe fn test_body(this: *mut Self) {
         {
             rt::object!(
-                m = BufferedRawMachineAssemblerTester::<isize>::construct_isize(
+                m = BufferedRawMachineAssemblerTester::<isize>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
                 )
@@ -2560,28 +2521,25 @@ impl CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest {
         }
         {
             rt::object!(
-                m = BufferedRawMachineAssemblerTester::<f64>::construct_machine_type_machine_type(
+                m = BufferedRawMachineAssemblerTester::<f64>::construct_with_arg(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Float64()
                 )
             );
-            BufferedRawMachineAssemblerTester::<f64>::return_f64(
-                m,
-                BufferedRawMachineAssemblerTester::<f64>::parameter(m, 0),
-            );
+            BufferedRawMachineAssemblerTester::<f64>::return_f64(m, BufferedRawMachineAssemblerTester::parameter(m, 0));
             let range = ValueHelper::float64_vector();
             for i in rt::values(range.begin(), range.end()) {
                 check_double_eq!(
                     i,
-                    BufferedRawMachineAssemblerTester::<f64>::call::<f64>(m, i),
+                    BufferedRawMachineAssemblerTester::<f64>::call(m, i),
                     c"DoubleWrapper(i) == DoubleWrapper(m.Call(i))"
                 );
             }
         }
         {
             rt::object!(
-                m = BufferedRawMachineAssemblerTester::<isize>::construct_machine_type_zone(
+                m = BufferedRawMachineAssemblerTester::<isize>::construct_with_2_args(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int64(),
@@ -2592,8 +2550,8 @@ impl CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest {
                 m,
                 RawMachineAssembler::int64_add(
                     &raw mut (*m).base.base_raw_machine_assembler,
-                    BufferedRawMachineAssemblerTester::<isize>::parameter(m, 0),
-                    BufferedRawMachineAssemblerTester::<isize>::parameter(m, 1),
+                    BufferedRawMachineAssemblerTester::parameter(m, 0),
+                    BufferedRawMachineAssemblerTester::parameter(m, 1),
                 ),
             );
             let range = ValueHelper::int64_vector();
@@ -2602,12 +2560,12 @@ impl CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest {
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     let _cmp = cmp_eq_impl_isize(
                         add_with_wraparound_isize(i, j),
-                        BufferedRawMachineAssemblerTester::<isize>::call_isize_2::<isize>(m, i, j),
+                        BufferedRawMachineAssemblerTester::call_isize_2(m, i, j),
                     );
                     rt::check!(_cmp, v8_fatal, c"base::AddWithWraparound(i, j) == m.Call(i, j)");
                     let _cmp = cmp_eq_impl_isize(
                         add_with_wraparound_isize(j, i),
-                        BufferedRawMachineAssemblerTester::<isize>::call_isize_2::<isize>(m, j, i),
+                        BufferedRawMachineAssemblerTester::call_isize_2(m, j, i),
                     );
                     rt::check!(_cmp, v8_fatal, c"base::AddWithWraparound(j, i) == m.Call(j, i)");
                 }
@@ -2615,7 +2573,7 @@ impl CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest {
         }
         {
             rt::object!(
-                m = BufferedRawMachineAssemblerTester::<isize>::construct_machine_type_isolate(
+                m = BufferedRawMachineAssemblerTester::<isize>::construct_with_3_args(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int64(),
@@ -2629,10 +2587,10 @@ impl CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest {
                     &raw mut (*m).base.base_raw_machine_assembler,
                     RawMachineAssembler::int64_add(
                         &raw mut (*m).base.base_raw_machine_assembler,
-                        BufferedRawMachineAssemblerTester::<isize>::parameter(m, 0),
-                        BufferedRawMachineAssemblerTester::<isize>::parameter(m, 1),
+                        BufferedRawMachineAssemblerTester::parameter(m, 0),
+                        BufferedRawMachineAssemblerTester::parameter(m, 1),
                     ),
-                    BufferedRawMachineAssemblerTester::<isize>::parameter(m, 2),
+                    BufferedRawMachineAssemblerTester::parameter(m, 2),
                 ),
             );
             let range = ValueHelper::int64_vector();
@@ -2641,17 +2599,17 @@ impl CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest {
                 for j in rt::values(range_2.begin(), range_2.end()) {
                     let _cmp = cmp_eq_impl_isize(
                         add3(i, i, j),
-                        BufferedRawMachineAssemblerTester::<isize>::call_3::<isize>(m, i, i, j),
+                        BufferedRawMachineAssemblerTester::<isize>::call_3(m, i, i, j),
                     );
                     rt::check!(_cmp, v8_fatal, c"Add3(i, i, j) == m.Call(i, i, j)");
                     let _cmp = cmp_eq_impl_isize(
                         add3(i, j, i),
-                        BufferedRawMachineAssemblerTester::<isize>::call_3::<isize>(m, i, j, i),
+                        BufferedRawMachineAssemblerTester::<isize>::call_3(m, i, j, i),
                     );
                     rt::check!(_cmp, v8_fatal, c"Add3(i, j, i) == m.Call(i, j, i)");
                     let _cmp = cmp_eq_impl_isize(
                         add3(j, i, i),
-                        BufferedRawMachineAssemblerTester::<isize>::call_3::<isize>(m, j, i, i),
+                        BufferedRawMachineAssemblerTester::<isize>::call_3(m, j, i, i),
                     );
                     rt::check!(_cmp, v8_fatal, c"Add3(j, i, i) == m.Call(j, i, i)");
                 }
@@ -2659,7 +2617,7 @@ impl CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest {
         }
         {
             rt::object!(
-                m = BufferedRawMachineAssemblerTester::<isize>::construct_machine_type_isize(
+                m = BufferedRawMachineAssemblerTester::<isize>::construct_with_4_args(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int64(),
@@ -2676,12 +2634,12 @@ impl CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest {
                         &raw mut (*m).base.base_raw_machine_assembler,
                         RawMachineAssembler::int64_add(
                             &raw mut (*m).base.base_raw_machine_assembler,
-                            BufferedRawMachineAssemblerTester::<isize>::parameter(m, 0),
-                            BufferedRawMachineAssemblerTester::<isize>::parameter(m, 1),
+                            BufferedRawMachineAssemblerTester::parameter(m, 0),
+                            BufferedRawMachineAssemblerTester::parameter(m, 1),
                         ),
-                        BufferedRawMachineAssemblerTester::<isize>::parameter(m, 2),
+                        BufferedRawMachineAssemblerTester::parameter(m, 2),
                     ),
-                    BufferedRawMachineAssemblerTester::<isize>::parameter(m, 3),
+                    BufferedRawMachineAssemblerTester::parameter(m, 3),
                 ),
             );
             let range = ValueHelper::int64_vector();
@@ -2733,13 +2691,13 @@ impl CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest {
                 &raw mut (*m).base.base_raw_machine_assembler,
                 RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, 0),
             );
-            BufferedRawMachineAssemblerTesterVoid::call(m);
+            BufferedRawMachineAssemblerTesterVoid::call_void(m);
             let _cmp = cmp_eq_impl_isize(0x12500000000, result);
             rt::check!(_cmp, v8_fatal, c"0x12500000000 == result");
         }
         {
             rt::object!(
-                m = BufferedRawMachineAssemblerTesterVoid::construct_zone(
+                m = BufferedRawMachineAssemblerTesterVoid::construct_with_arg(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Float64()
@@ -2768,7 +2726,7 @@ impl CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest {
         }
         {
             rt::object!(
-                m = BufferedRawMachineAssemblerTesterVoid::construct_isolate(
+                m = BufferedRawMachineAssemblerTesterVoid::construct_with_2_args(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int64(),
@@ -2798,10 +2756,10 @@ impl CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest {
             for i in rt::values(range.begin(), range.end()) {
                 let range_2 = ValueHelper::int64_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
-                    BufferedRawMachineAssemblerTesterVoid::call_void(m, i, j);
+                    BufferedRawMachineAssemblerTesterVoid::call_with_2_args(m, i, j);
                     let _cmp = cmp_eq_impl_isize(add_with_wraparound_isize(i, j), result);
                     rt::check!(_cmp, v8_fatal, c"base::AddWithWraparound(i, j) == result");
-                    BufferedRawMachineAssemblerTesterVoid::call_void(m, j, i);
+                    BufferedRawMachineAssemblerTesterVoid::call_with_2_args(m, j, i);
                     let _cmp = cmp_eq_impl_isize(add_with_wraparound_isize(j, i), result);
                     rt::check!(_cmp, v8_fatal, c"base::AddWithWraparound(j, i) == result");
                 }
@@ -2809,7 +2767,7 @@ impl CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest {
         }
         {
             rt::object!(
-                m = BufferedRawMachineAssemblerTesterVoid::construct_void(
+                m = BufferedRawMachineAssemblerTesterVoid::construct_with_3_args(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int64(),
@@ -2844,13 +2802,13 @@ impl CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest {
             for i in rt::values(range.begin(), range.end()) {
                 let range_2 = ValueHelper::int64_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
-                    BufferedRawMachineAssemblerTesterVoid::call_isize_void(m, i, i, j);
+                    BufferedRawMachineAssemblerTesterVoid::call_with_3_args(m, i, i, j);
                     let _cmp = cmp_eq_impl_isize(add3(i, i, j), result);
                     rt::check!(_cmp, v8_fatal, c"Add3(i, i, j) == result");
-                    BufferedRawMachineAssemblerTesterVoid::call_isize_void(m, i, j, i);
+                    BufferedRawMachineAssemblerTesterVoid::call_with_3_args(m, i, j, i);
                     let _cmp = cmp_eq_impl_isize(add3(i, j, i), result);
                     rt::check!(_cmp, v8_fatal, c"Add3(i, j, i) == result");
-                    BufferedRawMachineAssemblerTesterVoid::call_isize_void(m, j, i, i);
+                    BufferedRawMachineAssemblerTesterVoid::call_with_3_args(m, j, i, i);
                     let _cmp = cmp_eq_impl_isize(add3(j, i, i), result);
                     rt::check!(_cmp, v8_fatal, c"Add3(j, i, i) == result");
                 }
@@ -2858,7 +2816,7 @@ impl CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest {
         }
         {
             rt::object!(
-                m = BufferedRawMachineAssemblerTesterVoid::construct_machine_type(
+                m = BufferedRawMachineAssemblerTesterVoid::construct_with_4_args(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int64(),
@@ -2898,16 +2856,16 @@ impl CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest {
             for i in rt::values(range.begin(), range.end()) {
                 let range_2 = ValueHelper::int64_vector();
                 for j in rt::values(range_2.begin(), range_2.end()) {
-                    BufferedRawMachineAssemblerTesterVoid::call_isize_isize(m, i, i, i, j);
+                    BufferedRawMachineAssemblerTesterVoid::call_with_4_args(m, i, i, i, j);
                     let _cmp = cmp_eq_impl_isize(add4(i, i, i, j), result);
                     rt::check!(_cmp, v8_fatal, c"Add4(i, i, i, j) == result");
-                    BufferedRawMachineAssemblerTesterVoid::call_isize_isize(m, i, i, j, i);
+                    BufferedRawMachineAssemblerTesterVoid::call_with_4_args(m, i, i, j, i);
                     let _cmp = cmp_eq_impl_isize(add4(i, i, j, i), result);
                     rt::check!(_cmp, v8_fatal, c"Add4(i, i, j, i) == result");
-                    BufferedRawMachineAssemblerTesterVoid::call_isize_isize(m, i, j, i, i);
+                    BufferedRawMachineAssemblerTesterVoid::call_with_4_args(m, i, j, i, i);
                     let _cmp = cmp_eq_impl_isize(add4(i, j, i, i), result);
                     rt::check!(_cmp, v8_fatal, c"Add4(i, j, i, i) == result");
-                    BufferedRawMachineAssemblerTesterVoid::call_isize_isize(m, j, i, i, i);
+                    BufferedRawMachineAssemblerTesterVoid::call_with_4_args(m, j, i, i, i);
                     let _cmp = cmp_eq_impl_isize(add4(j, i, i, i), result);
                     rt::check!(_cmp, v8_fatal, c"Add4(j, i, i, i) == result");
                 }
@@ -2921,7 +2879,7 @@ pub static CODE_GEN_TEST_RUN_BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_TESTER_TEST_T
 
 pub unsafe fn start_code_gen_test_run_buffered_raw_machine_assembler_tester_tester_test_test_info() {
     *CODE_GEN_TEST_RUN_BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_TESTER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunBufferedRawMachineAssemblerTesterTester".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 495)).0, get_type_id_code_gen_test(), SuiteApiResolver::<CodeGenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(), 495), SuiteApiResolver::<CodeGenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(), 495), UniquePtrCodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest>, UniquePtrCodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest>(TestFactoryImpl::<CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest>::new_code_gen_test_run_buffered_raw_machine_assembler_tester_tester_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunBufferedRawMachineAssemblerTesterTester".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 495)).0, get_type_id_code_gen_test(), SuiteApiResolver::<CodeGenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(), 495), SuiteApiResolver::<CodeGenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(), 495), UniquePtrCodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest>(TestFactoryImpl::<CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest>::new_code_gen_test_run_buffered_raw_machine_assembler_tester_tester_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2953,7 +2911,7 @@ pub static CODE_GEN_TEST_RUN_BUFFERED_RAW_MACHINE_ASSEMBLER_TESTER_TESTER_TEST_V
     rt::VTable<CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTestVtable {
         destroy: CodeGenTestRunBufferedRawMachineAssemblerTesterTesterTest::destroy,
         delete: |p0| unsafe {

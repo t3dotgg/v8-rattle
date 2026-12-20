@@ -33,7 +33,7 @@ pub unsafe fn accumulate_block(
     mut __init: u32,
     __binary_op: impl Fn(usize, *const Block) -> usize + Copy,
 ) -> u32 {
-    while !eq_wrap_iter_wrap_iter::<Block>(__first, __last) {
+    while !eq_wrap_iter_wrap_iter(__first, __last) {
         __init = __binary_op(__init as usize, __first.deref()) as u32;
         __wrap_iter::<*const Block>::inc(&raw mut __first);
     }

@@ -33,7 +33,7 @@ use crate::src::builtins::builtins_string_gen::SearchStringRaw;
 use crate::src::codegen::assembler::{CPU_FEATURES_SUPPORTED, SUPPORTS_CETSS, SUPPORTS_SIMD_128};
 use crate::src::codegen::bailout_reason::{AbortReason, get_abort_reason, is_valid_abort_reason};
 use crate::src::common::globals::{BinaryOperationFeedback, CallApiCallbackMode, CompareOperationFeedback, HOLE_NAN_INT64};
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::copies::base::bits::{count_population_u32, count_population_usize, count_trailing_zeros_u32};
 use crate::src::copies::lib::atomic::{
     atomic_compare_exchange_strong, atomic_exchange, atomic_fetch_add, atomic_fetch_and, atomic_fetch_or,
@@ -146,6 +146,7 @@ use crate::src::wasm::wasm_external_refs::{
     word32_rol_wrapper, word32_ror_wrapper, word64_rol_wrapper, word64_ror_wrapper,
 };
 use crate::third_party::fp16::src::include::fp16::fp16::fp16_ieee_to_fp32_value;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::api::api::{
     invoke_accessor_getter_callback_plain, invoke_function_callback_generic, invoke_function_callback_optimized,
@@ -236,7 +237,7 @@ impl ExternalReference {
     #[inline]
     pub unsafe fn from_raw_address(address: usize) -> Self {
         // Use unchecked constructor.
-        Self::with_address_and_mutrtcvoid(address, std::ptr::null_mut::<rt::c_void>())
+        Self::with_address_and_mutrtcvoid(address, ptr::null_mut())
     }
 
     #[inline]
@@ -244,6 +245,7 @@ impl ExternalReference {
 
     #[inline]
     pub unsafe fn get_isolate_field_id(self) -> IsolateFieldId {
+        rt::dcheck!(self.is_isolate_field_id());
         let field_id = IsolateFieldId::from_raw(self.raw.wrapping_sub(Self::FIRST_ISOLATE_FIELD_ID_VALUE) as u8);
         field_id
     }
@@ -676,14 +678,14 @@ pub unsafe fn fp64_to_fp16_raw_bits(input: f64) -> u32 { double_to_float16(input
 /// for C-linkage functions on 32bit architectures, we should use raw bits.
 pub unsafe fn fp64_raw_bits_to_fp16_raw_bits_for_32bit_arch(hi: u32, lo: u32) -> u32 {
     let input = ((hi as usize) << 32) | lo as usize;
-    double_to_float16(bit_cast::<usize, f64>(&raw const input)) as u32
+    double_to_float16(bit_cast::<f64, _>(&raw const input)) as u32
 }
 
 /// Since floating point parameters and return value are not supported
 /// for C-linkage functions on 32bit architectures, we should use raw bits.
 pub unsafe fn fp16_raw_bits_ieee_to_fp32_raw_bits(input: u32) -> u32 {
     let value = fp16_ieee_to_fp32_value(input as u16);
-    bit_cast::<f32, u32>(&raw const value)
+    bit_cast(&raw const value)
 }
 
 impl ExternalReference {
@@ -760,8 +762,7 @@ impl ExternalReference {
 
 /// Returns an smi if it needs to break, Code otherwise.
 pub unsafe fn debug_break_at_entry(isolate: *mut Isolate, raw_sfi: usize) -> usize {
-    let sfi =
-        cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(TaggedObject::with_o(raw_sfi));
+    let sfi = cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(TaggedObject::with_usize(raw_sfi));
     if Debug::break_at_entry(Isolate::debug(isolate), sfi) {
         Smi::zero().base.ptr()
     } else {
@@ -770,16 +771,12 @@ pub unsafe fn debug_break_at_entry(isolate: *mut Isolate, raw_sfi: usize) -> usi
 }
 
 pub unsafe fn debug_get_coverage_info(isolate: *mut Isolate, raw_sfi: usize) -> usize {
-    let sfi =
-        cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(TaggedObject::with_o(raw_sfi));
+    let sfi = cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(TaggedObject::with_usize(raw_sfi));
     let mut debug_info = Debug::try_get_debug_info(Isolate::debug(isolate), sfi);
     if debug_info.base.base.base.base.base.has_value()
-        && DebugInfo::has_coverage_info((*optional::<Tagged<DebugInfo>>::value_mut(&raw mut debug_info)).arrow())
+        && DebugInfo::has_coverage_info((*optional::value_mut(&raw mut debug_info)).arrow())
     {
-        return DebugInfo::coverage_info((*optional::<Tagged<DebugInfo>>::value_mut(&raw mut debug_info)).arrow())
-            .base
-            .base
-            .ptr();
+        return DebugInfo::coverage_info((*optional::value_mut(&raw mut debug_info)).arrow()).base.base.ptr();
     }
     Smi::zero().base.ptr()
 }
@@ -1777,6 +1774,7 @@ impl ExternalReference {
     pub unsafe fn address_of_jslimit(isolate: *mut Isolate) -> Self {
         let address = StackGuard::address_of_jslimit(Isolate::stack_guard(isolate));
         // For efficient generated code, this should be root-register-addressable.
+        rt::dcheck!(Isolate::root_register_addressable_region(isolate).contains(address));
         Self::with_address(address)
     }
 
@@ -1784,12 +1782,14 @@ impl ExternalReference {
         let address =
             StackGuard::address_of_interrupt_request(Isolate::stack_guard(isolate), InterruptLevel::NoHeapWrites);
         // For efficient generated code, this should be root-register-addressable.
+        rt::dcheck!(Isolate::root_register_addressable_region(isolate).contains(address));
         Self::with_address(address)
     }
 
     pub unsafe fn address_of_real_jslimit(isolate: *mut Isolate) -> Self {
         let address = StackGuard::address_of_real_jslimit(Isolate::stack_guard(isolate));
         // For efficient generated code, this should be root-register-addressable.
+        rt::dcheck!(Isolate::root_register_addressable_region(isolate).contains(address));
         Self::with_address(address)
     }
 
@@ -1988,20 +1988,16 @@ pub unsafe fn baseline_pc_for_next_executed_bytecode(
     bytecode_offset: i32,
     raw_bytecode_array: usize,
 ) -> usize {
-    let code_obj = sbx_cast::<TrustedObject, Code, CastTraitsCode>(trusted_cast::<
-        TaggedObject,
-        Tagged<TrustedObject>,
-        TrustedObject,
-        Object,
-    >(TaggedObject::with_o(raw_code_obj)));
-    let bytecode_array = sbx_cast::<TrustedObject, BytecodeArray, CastTraitsBytecodeArray>(trusted_cast::<
-        TaggedObject,
-        Tagged<TrustedObject>,
-        TrustedObject,
-        Object,
-    >(TaggedObject::with_o(
-        raw_bytecode_array,
-    )));
+    let code_obj = sbx_cast::<Code, _, CastTraitsCode>(
+        trusted_cast::<TrustedObject, Object, _, Tagged<TrustedObject>>(TaggedObject::with_usize(raw_code_obj)),
+    );
+    let bytecode_array =
+        sbx_cast::<BytecodeArray, _, CastTraitsBytecodeArray>(trusted_cast::<
+            TrustedObject,
+            Object,
+            _,
+            Tagged<TrustedObject>,
+        >(TaggedObject::with_usize(raw_bytecode_array)));
     Code::get_baseline_pc_for_next_executed_bytecode(code_obj.arrow(), bytecode_offset, bytecode_array)
 }
 
@@ -2363,6 +2359,7 @@ impl ExternalReference {
     }
 }
 
+// DCHECK_EQ(static_cast<uint8_t>(value), value);
 pub unsafe fn libc_memset(dest: *mut rt::c_void, value: i32, n: usize) -> *mut rt::c_void { rt::memset(dest, value, n) }
 
 impl ExternalReference {
@@ -2477,8 +2474,8 @@ impl ExternalReference {
 }
 
 pub unsafe fn string_write_to_flat_one_byte(source: usize, sink: *mut u8, start: i32, length: i32) {
-    String::write_to_flat::<u8>(
-        cast::<TaggedObject, Tagged<String>, String, Object>(TaggedObject::with_o(source)),
+    String::write_to_flat(
+        cast::<String, Object, _, _>(TaggedObject::with_usize(source)),
         sink,
         start as u32,
         length as u32,
@@ -2486,8 +2483,8 @@ pub unsafe fn string_write_to_flat_one_byte(source: usize, sink: *mut u8, start:
 }
 
 pub unsafe fn string_write_to_flat_two_byte(source: usize, sink: *mut u16, start: i32, length: i32) {
-    String::write_to_flat::<u16>(
-        cast::<TaggedObject, Tagged<String>, String, Object>(TaggedObject::with_o(source)),
+    String::write_to_flat(
+        cast::<String, Object, _, _>(TaggedObject::with_usize(source)),
         sink,
         start as u32,
         length as u32,
@@ -2501,14 +2498,12 @@ pub unsafe fn external_one_byte_string_get_chars(string: usize) -> *const u8 {
     // failing the address range check.
     // TODO(chromium:1160961): Consider removing the CHECK when CFI is fixed.
     check!(
-        is_external_one_byte_string(TaggedObject::with_o(string)),
+        is_external_one_byte_string(TaggedObject::with_usize(string)),
         c"IsExternalOneByteString(Tagged<Object>(string))"
     );
     ExternalOneByteString::get_chars(
-        cast::<TaggedObject, Tagged<ExternalOneByteString>, ExternalOneByteString, Object>(TaggedObject::with_o(
-            string,
-        ))
-        .arrow(),
+        cast::<ExternalOneByteString, Object, _, Tagged<ExternalOneByteString>>(TaggedObject::with_usize(string))
+            .arrow(),
     )
 }
 
@@ -2519,14 +2514,12 @@ pub unsafe fn external_two_byte_string_get_chars(string: usize) -> *const u16 {
     // failing the address range check.
     // TODO(chromium:1160961): Consider removing the CHECK when CFI is fixed.
     check!(
-        is_external_two_byte_string(TaggedObject::with_o(string)),
+        is_external_two_byte_string(TaggedObject::with_usize(string)),
         c"IsExternalTwoByteString(Tagged<Object>(string))"
     );
     ExternalTwoByteString::get_chars(
-        cast::<TaggedObject, Tagged<ExternalTwoByteString>, ExternalTwoByteString, Object>(TaggedObject::with_o(
-            string,
-        ))
-        .arrow(),
+        cast::<ExternalTwoByteString, Object, _, Tagged<ExternalTwoByteString>>(TaggedObject::with_usize(string))
+            .arrow(),
     )
 }
 
@@ -2611,7 +2604,7 @@ impl ExternalReference {
 }
 
 pub unsafe fn get_or_create_hash(isolate: *mut Isolate, raw_key: usize) -> usize {
-    Object::get_or_create_hash(TaggedObject::with_o(raw_key), isolate).base.ptr()
+    Object::get_or_create_hash(TaggedObject::with_usize(raw_key), isolate).base.ptr()
 }
 
 impl ExternalReference {
@@ -2624,7 +2617,7 @@ impl ExternalReference {
 }
 
 pub unsafe fn js_receiver_create_identity_hash(isolate: *mut Isolate, raw_key: usize) -> usize {
-    let key = cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(TaggedObject::with_o(raw_key));
+    let key = cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(TaggedObject::with_usize(raw_key));
     JSReceiver::create_identity_hash(isolate, key).base.ptr()
 }
 
@@ -2887,8 +2880,8 @@ impl ExternalReference {
 }
 
 pub unsafe fn convert_one_byte_to_lower(raw_src: usize, raw_dst: usize) -> usize {
-    let src = cast::<TaggedObject, Tagged<String>, String, Object>(TaggedObject::with_o(raw_src));
-    let dst = cast::<TaggedObject, Tagged<String>, String, Object>(TaggedObject::with_o(raw_dst));
+    let src = cast::<String, Object, _, Tagged<String>>(TaggedObject::with_usize(raw_src));
+    let dst = cast::<String, Object, _, Tagged<String>>(TaggedObject::with_usize(raw_dst));
     Intl::convert_one_byte_to_lower(src, dst).base.base.ptr()
 }
 
@@ -2915,6 +2908,7 @@ impl ExternalReference {
         Self::with_address(ptr as usize)
     }
 
+    // DCHECK(CpuFeatures::initialized);
     pub unsafe fn cpu_features() -> Self { Self::with_address_void(CPU_FEATURES_SUPPORTED.p() as *mut rt::c_void) }
 
     pub unsafe fn promise_hook_flags_address(isolate: *mut Isolate) -> Self {
@@ -2959,7 +2953,7 @@ impl ExternalReference {
 }
 
 pub unsafe fn invalidate_prototype_chains_wrapper(raw_map: usize) -> usize {
-    let map = cast::<TaggedObject, Tagged<Map>, Map, Object>(TaggedObject::with_o(raw_map));
+    let map = cast::<Map, Object, _, Tagged<Map>>(TaggedObject::with_usize(raw_map));
     JSObject::invalidate_prototype_chains(map).base.base.ptr()
 }
 
@@ -3144,7 +3138,7 @@ impl ExternalReference {
 }
 
 pub unsafe fn enter_context_wrapper(hsi: *mut HandleScopeImplementer, raw_context: usize) -> i32 {
-    let context = cast::<TaggedObject, Tagged<NativeContext>, NativeContext, Object>(TaggedObject::with_o(raw_context));
+    let context = cast::<NativeContext, Object, _, Tagged<NativeContext>>(TaggedObject::with_usize(raw_context));
     HandleScopeImplementer::enter_context(hsi, context);
     0
 }
@@ -3163,7 +3157,7 @@ pub unsafe fn eq(lhs: ExternalReference, rhs: ExternalReference) -> bool { lhs.r
 pub unsafe fn ne(lhs: ExternalReference, rhs: ExternalReference) -> bool { !eq(lhs, rhs) }
 
 pub unsafe fn hash_value(reference: ExternalReference) -> usize {
-    if V8_FLAGS.predictable.to_bool() {
+    if V8_FLAGS.predictable.to_value() {
         // Avoid ASLR non-determinism in predictable mode. For this, just take the
         // lowest 12 bit corresponding to a 4K page size.
         return rt::zeroed!(hash<usize>).call(reference.raw() & 0xfff);
@@ -3286,7 +3280,7 @@ pub unsafe fn print_external_reference(os: *mut ostream, reference: ExternalRefe
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<ExternalReference>: print_opcode(os: Self, reference: ExternalReference) -> Self = print_external_reference);
+rt::forward!(*mut ostream as OpShl<ExternalReference>: op_shl(os: Self, reference: ExternalReference) -> Self = print_external_reference);
 
 pub unsafe fn abort_with_reason(reason: i32) {
     if is_valid_abort_reason(reason) {

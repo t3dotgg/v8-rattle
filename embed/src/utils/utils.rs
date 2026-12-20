@@ -19,13 +19,13 @@ impl TimedScope {
     }
 }
 
-pub unsafe fn print_f(format: *const i8, va_: rt::Varargs) {
+pub unsafe fn printf(format: *const i8, va_: rt::Varargs) {
     let mut arguments = rt::room!([__va_list_tag; 1]);
     rt::va_start_of_any(&raw mut arguments as *mut rt::VaList, va_);
     OS::v_print(format, &raw mut arguments as *mut __va_list_tag);
 }
 
-pub unsafe fn print_f_io_file(out: *mut IOFILE, format: *const i8, va_: rt::Varargs) {
+pub unsafe fn printf_io_file(out: *mut IOFILE, format: *const i8, va_: rt::Varargs) {
     let mut arguments = rt::room!([__va_list_tag; 1]);
     rt::va_start_of_any(&raw mut arguments as *mut rt::VaList, va_);
     OS::vf_print(out, format, &raw mut arguments as *mut __va_list_tag);

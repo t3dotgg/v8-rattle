@@ -24,13 +24,12 @@ use crate::lib::utility::{
     integer_sequence_7,
 };
 use crate::src::base::template_utils;
-use crate::src::base::template_utils::tuple_slice_impl_0_0;
+use crate::src::base::template_utils::tuple_slice_impl_0_;
 use crate::src::codegen::interface_descriptors::{
     CallWithArrayLikeDescriptor, CheckMaglevTypeDescriptor, KeyedLoadWithVectorDescriptor,
     LoadWithReceiverAndVectorDescriptor, LoadWithVectorDescriptor, StoreGlobalWithVectorDescriptor,
 };
 use crate::src::codegen::x64::register_x64::Register;
-use crate::src::compiler::turboshaft::index::{V, Word32};
 use crate::src::copies::lib::tuple::{
     TupleInputInput, TupleInputSmi, TupleRegister, get_copy_input_input_i32, get_copy_input_input_i32_2,
     get_copy_input_input_input, get_copy_input_input_input_tuple, get_copy_input_input_input_tuple_2,
@@ -58,9 +57,6 @@ use crate::src::maglev::maglev_ir::{
 };
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::feedback_vector::FeedbackVector;
-use crate::src::objects::name::Name;
-use crate::src::objects::objects::Object;
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged::{TaggedSmi, TaggedTaggedIndex};
 
 #[inline]
@@ -68,12 +64,12 @@ pub unsafe fn tuple_slice_impl_0_i32(
     tpl: *const TupleI32InputFeedbackVector,
     p2: integer_sequence_5<usize>,
 ) -> TupleI32Input {
-    TupleI32Input::with_5_t(
-        *get_copy_input_0::<i32, Input>(tpl),
-        *get_copy_input::<i32, Input, Input, 1, 8>(tpl),
-        *get_copy_input::<i32, Input, Input, 2, 24>(tpl),
-        *get_copy_input::<i32, Input, Input, 3, 40>(tpl),
-        *get_copy_input::<i32, Input, Input, 4, 56>(tpl),
+    TupleI32Input::with_5_values(
+        *get_copy_input_0(tpl),
+        *get_copy_input::<1, _, _, Input, 8>(tpl),
+        *get_copy_input::<2, _, _, Input, 24>(tpl),
+        *get_copy_input::<3, _, _, Input, 40>(tpl),
+        *get_copy_input::<4, _, _, Input, 56>(tpl),
     )
 }
 
@@ -82,20 +78,7 @@ pub unsafe fn tuple_slice_impl_0_input_4(
     tpl: *const TupleInputFeedbackVectorHandleI32,
     p2: integer_sequence_4<usize>,
 ) -> tuple_4<Input, Input, i32, i32> {
-    tuple_4::<Input, Input, i32, i32>::with_4_t(
-        *get_copy_0_6::<Input, Input, i32, i32, Handle<FeedbackVector>, transform_view<ArgsFromToClosure<3, Construct>>>(
-            tpl,
-        ),
-        *get_copy_1_6::<Input, Input, i32, i32, Handle<FeedbackVector>, transform_view<ArgsFromToClosure<3, Construct>>>(
-            tpl,
-        ),
-        *get_copy_2_6::<Input, Input, i32, i32, Handle<FeedbackVector>, transform_view<ArgsFromToClosure<3, Construct>>>(
-            tpl,
-        ),
-        *get_copy_3_4::<Input, Input, i32, i32, Handle<FeedbackVector>, transform_view<ArgsFromToClosure<3, Construct>>>(
-            tpl,
-        ),
-    )
+    tuple_4::with_4_values(*get_copy_0_6(tpl), *get_copy_1_6(tpl), *get_copy_2_6(tpl), *get_copy_3_4(tpl))
 }
 
 #[inline]
@@ -103,12 +86,12 @@ pub unsafe fn tuple_slice_impl_0_input_5(
     tpl: *const TupleInputTaggedIndexTaggedI32,
     p2: integer_sequence_5<usize>,
 ) -> TupleInputTaggedIndexTagged {
-    TupleInputTaggedIndexTagged::with_5_t(
+    TupleInputTaggedIndexTagged::with_5_values(
         *get_copy_input_input_i32(tpl),
         *get_copy_input_input_i32_2(tpl),
-        *get_copy_input_input::<i32, 2, 32>(tpl),
-        *get_copy_input_input::<Input, 3, 40>(tpl),
-        *get_copy_input_input::<TaggedTaggedIndex, 4, 56>(tpl),
+        *get_copy_input_input::<2, i32, 32>(tpl),
+        *get_copy_input_input::<3, Input, 40>(tpl),
+        *get_copy_input_input::<4, TaggedTaggedIndex, 56>(tpl),
     )
 }
 
@@ -117,30 +100,30 @@ pub unsafe fn tuple_slice_impl_0_input_5_2(
     tpl: *const TupleInputTaggedIndexTaggedTaggedIndex,
     p2: integer_sequence_5<usize>,
 ) -> TupleInputTaggedIndexTagged_2 {
-    TupleInputTaggedIndexTagged_2::with_5_t(
-        *get_copy_input_0::<Input, TaggedTaggedIndex>(tpl),
+    TupleInputTaggedIndexTagged_2::with_5_values(
+        *get_copy_input_0(tpl),
         *get_copy_input_input_input(tpl),
-        *get_copy_input::<Input, TaggedTaggedIndex, Input, 2, 32>(tpl),
-        *get_copy_input::<Input, TaggedTaggedIndex, Input, 3, 48>(tpl),
-        *get_copy_input::<Input, TaggedTaggedIndex, TaggedTaggedIndex, 4, 64>(tpl),
+        *get_copy_input::<2, _, _, Input, 32>(tpl),
+        *get_copy_input::<3, _, _, Input, 48>(tpl),
+        *get_copy_input::<4, _, _, TaggedTaggedIndex, 64>(tpl),
     )
 }
 
 #[inline]
-pub unsafe fn tuple_slice_impl_1_4(
+pub unsafe fn tuple_slice_impl_5_(
     tpl: *const TupleInputMoveFeedbackVector,
     p2: integer_sequence_4<usize>,
 ) -> TupleInputFeedbackVector {
-    TupleInputFeedbackVector::with_4_u(
-        *get_copy_1_move::<Input, Input, Input, i32, *const Handle<FeedbackVector>>(tpl),
-        *get_copy_2_7::<Input, Input, Input, i32, *const Handle<FeedbackVector>>(tpl),
-        *get_copy_3_move::<Input, Input, Input, i32, *const Handle<FeedbackVector>>(tpl),
-        *get_copy_4_move::<Input, Input, Input, i32, *const Handle<FeedbackVector>>(tpl),
+    TupleInputFeedbackVector::with_4_values_0(
+        *get_copy_1_move(tpl),
+        *get_copy_2_7(tpl),
+        *get_copy_3_move(tpl),
+        *get_copy_4_move(tpl),
     )
 }
 
 #[inline]
-pub unsafe fn tuple_slice_impl_1_7(
+pub unsafe fn tuple_slice_impl_8_(
     tpl: *const TupleInputMoveInputInput,
     p2: integer_sequence_7<usize>,
 ) -> TupleInputTaggedIndexTaggedI32 {
@@ -160,12 +143,7 @@ pub unsafe fn tuple_slice_impl_3(
     tpl: *const TupleInputI32,
     p2: integer_sequence_1,
 ) -> TupleI32IotaView<transform_view<CallWithSpreadArgsNoSpreadClosure>> {
-    TupleI32IotaView::<transform_view<CallWithSpreadArgsNoSpreadClosure>>::new(*get_copy_3_2::<
-        Input,
-        i32,
-        Input,
-        transform_view<CallWithSpreadArgsNoSpreadClosure>,
-    >(tpl))
+    TupleI32IotaView::new(*get_copy_3_2(tpl))
 }
 
 #[inline]
@@ -173,14 +151,7 @@ pub unsafe fn tuple_slice_impl_4(
     tpl: *const TupleInputFeedbackVectorHandleI32,
     p2: integer_sequence_2<usize>,
 ) -> TupleFeedbackVectorFeedbackVector<transform_view<ArgsFromToClosure<3, Construct>>> {
-    TupleFeedbackVectorFeedbackVector::<transform_view<ArgsFromToClosure<3, Construct>>>::new(
-        *get_copy_4_2::<Input, Input, i32, i32, Handle<FeedbackVector>, transform_view<ArgsFromToClosure<3, Construct>>>(
-            tpl,
-        ),
-        *get_copy_5::<Input, Input, i32, i32, Handle<FeedbackVector>, transform_view<ArgsFromToClosure<3, Construct>>>(
-            tpl,
-        ),
-    )
+    TupleFeedbackVectorFeedbackVector::new(*get_copy_4_2(tpl), *get_copy_5(tpl))
 }
 
 #[inline]
@@ -188,9 +159,9 @@ pub unsafe fn tuple_slice_impl_5(
     tpl: *const TupleInputTaggedIndexTaggedI32,
     p2: integer_sequence_2<usize>,
 ) -> TupleFeedbackVectorFeedbackVector<transform_view<ConstructWithSpreadArgsNoSpreadClosure>> {
-    TupleFeedbackVectorFeedbackVector::<transform_view<ConstructWithSpreadArgsNoSpreadClosure>>::new(
-        *get_copy_input_input::<Handle<FeedbackVector>, 5, 64>(tpl),
-        *get_copy_input_input::<transform_view<ConstructWithSpreadArgsNoSpreadClosure>, 6, 72>(tpl),
+    TupleFeedbackVectorFeedbackVector::new(
+        *get_copy_input_input::<5, Handle<FeedbackVector>, 64>(tpl),
+        *get_copy_input_input::<6, transform_view<ConstructWithSpreadArgsNoSpreadClosure>, 72>(tpl),
     )
 }
 
@@ -202,27 +173,27 @@ pub unsafe fn tuple_for_each_with_index_impl_i32(
 ) {
     MoveArgumentsForBuiltinClosureForInNext::call_i32(
         function,
-        *get_copy_0_7::<i32, Input, Input, Input, Input>(tpl),
+        *get_copy_0_7(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureForInNext::call::<1>(
         function,
-        get_copy_tuple::<i32, Input, Input, Input, Input, Input, 1, 8>(tpl),
+        get_copy_tuple::<1, _, _, _, _, _, Input, 8>(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureForInNext::call::<2>(
         function,
-        get_copy_tuple::<i32, Input, Input, Input, Input, Input, 2, 24>(tpl),
+        get_copy_tuple::<2, _, _, _, _, _, Input, 24>(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureForInNext::call::<3>(
         function,
-        get_copy_tuple::<i32, Input, Input, Input, Input, Input, 3, 40>(tpl),
+        get_copy_tuple::<3, _, _, _, _, _, Input, 40>(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureForInNext::call::<4>(
         function,
-        get_copy_tuple::<i32, Input, Input, Input, Input, Input, 4, 56>(tpl),
+        get_copy_tuple::<4, _, _, _, _, _, Input, 56>(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -233,24 +204,24 @@ pub unsafe fn tuple_for_each_with_index_impl_name(
     function: *mut MoveArgumentsForBuiltinClosureStoreGlobalIC,
     p3: integer_sequence_4<usize>,
 ) {
-    MoveArgumentsForBuiltinClosureStoreGlobalIC::call_handle_2::<Name, StoreGlobalWithVectorDescriptor, 0>(
+    MoveArgumentsForBuiltinClosureStoreGlobalIC::call_handle_2::<_, StoreGlobalWithVectorDescriptor, 0>(
         function,
-        *get_copy_0_3::<Handle<Name>, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_0_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureStoreGlobalIC::call_input_2::<StoreGlobalWithVectorDescriptor, 1>(
         function,
-        get_copy_1_3::<Handle<Name>, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        get_copy_1_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureStoreGlobalIC::call_2::<TaggedTaggedIndex, StoreGlobalWithVectorDescriptor, 2>(
+    MoveArgumentsForBuiltinClosureStoreGlobalIC::call_2::<_, StoreGlobalWithVectorDescriptor, 2>(
         function,
-        *get_copy_2_tuple::<Handle<Name>, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_2_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureStoreGlobalIC::call_handle_2::<FeedbackVector, StoreGlobalWithVectorDescriptor, 3>(
+    MoveArgumentsForBuiltinClosureStoreGlobalIC::call_handle_2::<_, StoreGlobalWithVectorDescriptor, 3>(
         function,
-        *get_copy_3_2::<Handle<Name>, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_3_2(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -261,24 +232,24 @@ pub unsafe fn tuple_for_each_with_index_impl_shared_function_info(
     function: *mut MoveArgumentsForBuiltinClosureGetTemplateObject,
     p3: integer_sequence_4<usize>,
 ) {
-    MoveArgumentsForBuiltinClosureGetTemplateObject::call_handle::<SharedFunctionInfo, GetTemplateObjectDescriptor, 0>(
+    MoveArgumentsForBuiltinClosureGetTemplateObject::call_handle::<_, GetTemplateObjectDescriptor, 0>(
         function,
-        *get_copy_0_3::<Handle<SharedFunctionInfo>, Input, i32, Handle<FeedbackVector>>(tpl),
+        *get_copy_0_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureGetTemplateObject::call_input::<GetTemplateObjectDescriptor, 1>(
         function,
-        get_copy_1_3::<Handle<SharedFunctionInfo>, Input, i32, Handle<FeedbackVector>>(tpl),
+        get_copy_1_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureGetTemplateObject::call::<i32, GetTemplateObjectDescriptor, 2>(
+    MoveArgumentsForBuiltinClosureGetTemplateObject::call::<_, GetTemplateObjectDescriptor, 2>(
         function,
-        *get_copy_2_tuple::<Handle<SharedFunctionInfo>, Input, i32, Handle<FeedbackVector>>(tpl),
+        *get_copy_2_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureGetTemplateObject::call_handle::<FeedbackVector, GetTemplateObjectDescriptor, 3>(
+    MoveArgumentsForBuiltinClosureGetTemplateObject::call_handle::<_, GetTemplateObjectDescriptor, 3>(
         function,
-        *get_copy_3_2::<Handle<SharedFunctionInfo>, Input, i32, Handle<FeedbackVector>>(tpl),
+        *get_copy_3_2(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -289,24 +260,24 @@ pub unsafe fn tuple_for_each_with_index_impl_register_4(
     function: *mut MoveArgumentsForBuiltinClosureLoadICRegister,
     p3: integer_sequence_4<usize>,
 ) {
-    MoveArgumentsForBuiltinClosureLoadICRegister::call_2::<Register, LoadWithVectorDescriptor, 0>(
+    MoveArgumentsForBuiltinClosureLoadICRegister::call_2::<_, LoadWithVectorDescriptor, 0>(
         function,
-        *get_copy_0_3::<Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_0_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureLoadICRegister::call_handle_2::<Name, LoadWithVectorDescriptor, 1>(
+    MoveArgumentsForBuiltinClosureLoadICRegister::call_handle_2::<_, LoadWithVectorDescriptor, 1>(
         function,
-        *get_copy_1_3::<Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_1_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureLoadICRegister::call_2::<TaggedTaggedIndex, LoadWithVectorDescriptor, 2>(
+    MoveArgumentsForBuiltinClosureLoadICRegister::call_2::<_, LoadWithVectorDescriptor, 2>(
         function,
-        *get_copy_2_tuple::<Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_2_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureLoadICRegister::call_handle_2::<FeedbackVector, LoadWithVectorDescriptor, 3>(
+    MoveArgumentsForBuiltinClosureLoadICRegister::call_handle_2::<_, LoadWithVectorDescriptor, 3>(
         function,
-        *get_copy_3_2::<Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_3_2(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -317,37 +288,29 @@ pub unsafe fn tuple_for_each_with_index_impl_register_5(
     function: *mut MoveArgumentsForBuiltinClosureLoadSuperICRegister,
     p3: integer_sequence_5<usize>,
 ) {
-    MoveArgumentsForBuiltinClosureLoadSuperICRegister::call_2::<Register, LoadWithReceiverAndVectorDescriptor, 0>(
+    MoveArgumentsForBuiltinClosureLoadSuperICRegister::call_2::<_, LoadWithReceiverAndVectorDescriptor, 0>(
         function,
-        *get_copy_0_5::<Register, Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_0_5(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureLoadSuperICRegister::call_2::<Register, LoadWithReceiverAndVectorDescriptor, 1>(
+    MoveArgumentsForBuiltinClosureLoadSuperICRegister::call_2::<_, LoadWithReceiverAndVectorDescriptor, 1>(
         function,
-        *get_copy_1_5::<Register, Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_1_5(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureLoadSuperICRegister::call_handle::<Name, LoadWithReceiverAndVectorDescriptor, 2>(
+    MoveArgumentsForBuiltinClosureLoadSuperICRegister::call_handle::<_, LoadWithReceiverAndVectorDescriptor, 2>(
         function,
-        *get_copy_2_5::<Register, Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_2_5(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureLoadSuperICRegister::call_2::<
-        TaggedTaggedIndex,
-        LoadWithReceiverAndVectorDescriptor,
-        3,
-    >(
+    MoveArgumentsForBuiltinClosureLoadSuperICRegister::call_2::<_, LoadWithReceiverAndVectorDescriptor, 3>(
         function,
-        *get_copy_3_tuple::<Register, Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_3_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureLoadSuperICRegister::call_handle::<
-        FeedbackVector,
-        LoadWithReceiverAndVectorDescriptor,
-        4,
-    >(
+    MoveArgumentsForBuiltinClosureLoadSuperICRegister::call_handle::<_, LoadWithReceiverAndVectorDescriptor, 4>(
         function,
-        *get_copy_4_tuple::<Register, Register, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_4_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -373,17 +336,17 @@ pub unsafe fn tuple_for_each_with_index_impl_input_3(
 ) {
     MoveArgumentsForBuiltinClosureCallWithSpread::call_input_3::<0>(
         function,
-        get_copy_0_tuple::<Input, i32, Input>(tpl),
+        get_copy_0_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureCallWithSpread::call_i32(
         function,
-        *get_copy_1_tuple::<Input, i32, Input>(tpl),
+        *get_copy_1_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureCallWithSpread::call_input_3::<2>(
         function,
-        get_copy_2_2::<Input, i32, Input>(tpl),
+        get_copy_2_2(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -396,22 +359,22 @@ pub unsafe fn tuple_for_each_with_index_impl_input_4(
 ) {
     MoveArgumentsForBuiltinClosureLoadICInput::call_input_2::<LoadWithVectorDescriptor, 0>(
         function,
-        get_copy_0_3::<Input, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        get_copy_0_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureLoadICInput::call_handle_2::<Name, LoadWithVectorDescriptor, 1>(
+    MoveArgumentsForBuiltinClosureLoadICInput::call_handle_2::<_, LoadWithVectorDescriptor, 1>(
         function,
-        *get_copy_1_3::<Input, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_1_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureLoadICInput::call_2::<TaggedTaggedIndex, LoadWithVectorDescriptor, 2>(
+    MoveArgumentsForBuiltinClosureLoadICInput::call_2::<_, LoadWithVectorDescriptor, 2>(
         function,
-        *get_copy_2_tuple::<Input, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_2_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureLoadICInput::call_handle_2::<FeedbackVector, LoadWithVectorDescriptor, 3>(
+    MoveArgumentsForBuiltinClosureLoadICInput::call_handle_2::<_, LoadWithVectorDescriptor, 3>(
         function,
-        *get_copy_3_2::<Input, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_3_2(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -422,16 +385,16 @@ pub unsafe fn tuple_for_each_with_index_impl_input_2(
     function: *mut MoveArgumentsForBuiltinClosure_4<{ builtin::CheckMaglevType }, Input, TaggedSmi>,
     p3: integer_sequence_2<usize>,
 ) {
-    MoveArgumentsForBuiltinClosure_4::<{ builtin::CheckMaglevType }, Input, TaggedSmi>::call::<CheckMaglevTypeDescriptor>(
+    MoveArgumentsForBuiltinClosure_4::call::<CheckMaglevTypeDescriptor>(
         function,
         get_copy_input_smi_0(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosure_4::<{ builtin::CheckMaglevType }, Input, TaggedSmi>::call_2::<
-        TaggedSmi,
-        CheckMaglevTypeDescriptor,
-        1,
-    >(function, *get_copy_input_smi_1(tpl), rt::zeroed!(integral_constant<usize>));
+    MoveArgumentsForBuiltinClosure_4::call_2::<_, CheckMaglevTypeDescriptor, 1>(
+        function,
+        *get_copy_input_smi_1(tpl),
+        rt::zeroed!(integral_constant<usize>),
+    );
 }
 
 #[inline]
@@ -442,34 +405,22 @@ pub unsafe fn tuple_for_each_with_index_impl_input_4_2(
 ) {
     MoveArgumentsForBuiltinClosureGetIteratorWithFeedback::call_input::<GetIteratorWithFeedbackDescriptor, 0>(
         function,
-        get_copy_0_3::<Input, TaggedTaggedIndex, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        get_copy_0_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureGetIteratorWithFeedback::call::<
-        TaggedTaggedIndex,
-        GetIteratorWithFeedbackDescriptor,
-        1,
-    >(
+    MoveArgumentsForBuiltinClosureGetIteratorWithFeedback::call::<_, GetIteratorWithFeedbackDescriptor, 1>(
         function,
-        *get_copy_1_3::<Input, TaggedTaggedIndex, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_1_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureGetIteratorWithFeedback::call::<
-        TaggedTaggedIndex,
-        GetIteratorWithFeedbackDescriptor,
-        2,
-    >(
+    MoveArgumentsForBuiltinClosureGetIteratorWithFeedback::call::<_, GetIteratorWithFeedbackDescriptor, 2>(
         function,
-        *get_copy_2_tuple::<Input, TaggedTaggedIndex, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_2_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureGetIteratorWithFeedback::call_handle::<
-        FeedbackVector,
-        GetIteratorWithFeedbackDescriptor,
-        3,
-    >(
+    MoveArgumentsForBuiltinClosureGetIteratorWithFeedback::call_handle::<_, GetIteratorWithFeedbackDescriptor, 3>(
         function,
-        *get_copy_3_2::<Input, TaggedTaggedIndex, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_3_2(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -482,27 +433,27 @@ pub unsafe fn tuple_for_each_with_index_impl_input_5(
 ) {
     MoveArgumentsForBuiltinClosureConstructWithSpreadWithFeedback::call::<0>(
         function,
-        get_copy_0_5::<Input, Input, i32, Input, TaggedTaggedIndex>(tpl),
+        get_copy_0_5(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureConstructWithSpreadWithFeedback::call::<1>(
         function,
-        get_copy_1_5::<Input, Input, i32, Input, TaggedTaggedIndex>(tpl),
+        get_copy_1_5(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureConstructWithSpreadWithFeedback::call_2::<i32, 2>(
+    MoveArgumentsForBuiltinClosureConstructWithSpreadWithFeedback::call_2::<_, 2>(
         function,
-        *get_copy_2_5::<Input, Input, i32, Input, TaggedTaggedIndex>(tpl),
+        *get_copy_2_5(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureConstructWithSpreadWithFeedback::call::<3>(
         function,
-        get_copy_3_tuple::<Input, Input, i32, Input, TaggedTaggedIndex>(tpl),
+        get_copy_3_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureConstructWithSpreadWithFeedback::call_2::<TaggedTaggedIndex, 4>(
+    MoveArgumentsForBuiltinClosureConstructWithSpreadWithFeedback::call_2::<_, 4>(
         function,
-        *get_copy_4_tuple::<Input, Input, i32, Input, TaggedTaggedIndex>(tpl),
+        *get_copy_4_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -515,27 +466,27 @@ pub unsafe fn tuple_for_each_with_index_impl_input_5_2(
 ) {
     MoveArgumentsForBuiltinClosureLoadSuperICInput::call::<LoadWithReceiverAndVectorDescriptor, 0>(
         function,
-        get_copy_0_5::<Input, Input, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        get_copy_0_5(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureLoadSuperICInput::call::<LoadWithReceiverAndVectorDescriptor, 1>(
         function,
-        get_copy_1_5::<Input, Input, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        get_copy_1_5(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureLoadSuperICInput::call_handle::<Name, LoadWithReceiverAndVectorDescriptor, 2>(
+    MoveArgumentsForBuiltinClosureLoadSuperICInput::call_handle::<_, LoadWithReceiverAndVectorDescriptor, 2>(
         function,
-        *get_copy_2_5::<Input, Input, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_2_5(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureLoadSuperICInput::call_2::<TaggedTaggedIndex, LoadWithReceiverAndVectorDescriptor, 3>(
+    MoveArgumentsForBuiltinClosureLoadSuperICInput::call_2::<_, LoadWithReceiverAndVectorDescriptor, 3>(
         function,
-        *get_copy_3_tuple::<Input, Input, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_3_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureLoadSuperICInput::call_handle::<FeedbackVector, LoadWithReceiverAndVectorDescriptor, 4>(
+    MoveArgumentsForBuiltinClosureLoadSuperICInput::call_handle::<_, LoadWithReceiverAndVectorDescriptor, 4>(
         function,
-        *get_copy_4_tuple::<Input, Input, Handle<Name>, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_4_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -548,22 +499,22 @@ pub unsafe fn tuple_for_each_with_index_impl_input_4_3(
 ) {
     MoveArgumentsForBuiltinClosureKeyedLoadIC::call_input_2::<KeyedLoadWithVectorDescriptor, 0>(
         function,
-        get_copy_0_3::<Input, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        get_copy_0_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureKeyedLoadIC::call_input_2::<KeyedLoadWithVectorDescriptor, 1>(
         function,
-        get_copy_1_3::<Input, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        get_copy_1_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureKeyedLoadIC::call_2::<TaggedTaggedIndex, KeyedLoadWithVectorDescriptor, 2>(
+    MoveArgumentsForBuiltinClosureKeyedLoadIC::call_2::<_, KeyedLoadWithVectorDescriptor, 2>(
         function,
-        *get_copy_2_tuple::<Input, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_2_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
-    MoveArgumentsForBuiltinClosureKeyedLoadIC::call_handle_2::<FeedbackVector, KeyedLoadWithVectorDescriptor, 3>(
+    MoveArgumentsForBuiltinClosureKeyedLoadIC::call_handle_2::<_, KeyedLoadWithVectorDescriptor, 3>(
         function,
-        *get_copy_3_2::<Input, Input, TaggedTaggedIndex, Handle<FeedbackVector>>(tpl),
+        *get_copy_3_2(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -576,27 +527,27 @@ pub unsafe fn tuple_for_each_with_index_impl_input_5_3(
 ) {
     MoveArgumentsForBuiltinClosureDefineKeyedOwnIC::call::<0>(
         function,
-        get_copy_0_7::<Input, Input, Input, Input, TaggedTaggedIndex>(tpl),
+        get_copy_0_7(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureDefineKeyedOwnIC::call::<1>(
         function,
-        get_copy_1_8::<Input, Input, Input, Input, TaggedTaggedIndex>(tpl),
+        get_copy_1_8(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureDefineKeyedOwnIC::call::<2>(
         function,
-        get_copy_tuple::<Input, Input, Input, Input, TaggedTaggedIndex, Input, 2, 32>(tpl),
+        get_copy_tuple::<2, _, _, _, _, _, Input, 32>(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureDefineKeyedOwnIC::call::<3>(
         function,
-        get_copy_tuple::<Input, Input, Input, Input, TaggedTaggedIndex, Input, 3, 48>(tpl),
+        get_copy_tuple::<3, _, _, _, _, _, Input, 48>(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureDefineKeyedOwnIC::call_tagged_index(
         function,
-        *get_copy_tuple::<Input, Input, Input, Input, TaggedTaggedIndex, TaggedTaggedIndex, 4, 64>(tpl),
+        *get_copy_tuple::<4, _, _, _, _, _, TaggedTaggedIndex, 64>(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -609,22 +560,22 @@ pub unsafe fn tuple_for_each_with_index_impl_input_4_4(
 ) {
     MoveArgumentsForBuiltinClosureStringFastLocaleCompare::call_input::<StringFastLocaleCompareDescriptor, 0>(
         function,
-        get_copy_0_3::<Input, Input, Input, Input>(tpl),
+        get_copy_0_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureStringFastLocaleCompare::call_input::<StringFastLocaleCompareDescriptor, 1>(
         function,
-        get_copy_1_3::<Input, Input, Input, Input>(tpl),
+        get_copy_1_3(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureStringFastLocaleCompare::call_input::<StringFastLocaleCompareDescriptor, 2>(
         function,
-        get_copy_2_tuple::<Input, Input, Input, Input>(tpl),
+        get_copy_2_tuple(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
     MoveArgumentsForBuiltinClosureStringFastLocaleCompare::call_input::<StringFastLocaleCompareDescriptor, 3>(
         function,
-        get_copy_3_2::<Input, Input, Input, Input>(tpl),
+        get_copy_3_2(tpl),
         rt::zeroed!(integral_constant<usize>),
     );
 }
@@ -635,18 +586,21 @@ pub unsafe fn tuple_for_each_with_index_impl_input_3_2(
     function: *mut MoveArgumentsForBuiltinClosure_2<{ builtin::StringIndexOf }, Input, Input, Input>,
     p3: integer_sequence<usize>,
 ) {
-    MoveArgumentsForBuiltinClosure_2::<{ builtin::StringIndexOf }, Input, Input, Input>::call::<
-        StringIndexOfDescriptor,
-        0,
-    >(function, get_copy_0_tuple::<Input, Input, Input>(tpl), rt::zeroed!(integral_constant<usize>));
-    MoveArgumentsForBuiltinClosure_2::<{ builtin::StringIndexOf }, Input, Input, Input>::call::<
-        StringIndexOfDescriptor,
-        1,
-    >(function, get_copy_1_tuple::<Input, Input, Input>(tpl), rt::zeroed!(integral_constant<usize>));
-    MoveArgumentsForBuiltinClosure_2::<{ builtin::StringIndexOf }, Input, Input, Input>::call::<
-        StringIndexOfDescriptor,
-        2,
-    >(function, get_copy_2_2::<Input, Input, Input>(tpl), rt::zeroed!(integral_constant<usize>));
+    MoveArgumentsForBuiltinClosure_2::call::<StringIndexOfDescriptor, 0>(
+        function,
+        get_copy_0_tuple(tpl),
+        rt::zeroed!(integral_constant<usize>),
+    );
+    MoveArgumentsForBuiltinClosure_2::call::<StringIndexOfDescriptor, 1>(
+        function,
+        get_copy_1_tuple(tpl),
+        rt::zeroed!(integral_constant<usize>),
+    );
+    MoveArgumentsForBuiltinClosure_2::call::<StringIndexOfDescriptor, 2>(
+        function,
+        get_copy_2_2(tpl),
+        rt::zeroed!(integral_constant<usize>),
+    );
 }
 
 #[inline]
@@ -655,30 +609,22 @@ pub unsafe fn tuple_for_each_with_index_impl_input_2_2(
     function: *mut MoveArgumentsForBuiltinClosure_2<{ builtin::CallWithArrayLike }, Input, Input, Input>,
     p3: integer_sequence_2<usize>,
 ) {
-    MoveArgumentsForBuiltinClosure_2::<{ builtin::CallWithArrayLike }, Input, Input, Input>::call_input::<
-        CallWithArrayLikeDescriptor,
-        0,
-    >(function, get_copy_input_input_input_tuple(tpl), rt::zeroed!(integral_constant<usize>));
-    MoveArgumentsForBuiltinClosure_2::<{ builtin::CallWithArrayLike }, Input, Input, Input>::call_input::<
-        CallWithArrayLikeDescriptor,
-        1,
-    >(function, get_copy_input_input_input_tuple_2(tpl), rt::zeroed!(integral_constant<usize>));
+    MoveArgumentsForBuiltinClosure_2::call_input::<CallWithArrayLikeDescriptor, 0>(
+        function,
+        get_copy_input_input_input_tuple(tpl),
+        rt::zeroed!(integral_constant<usize>),
+    );
+    MoveArgumentsForBuiltinClosure_2::call_input::<CallWithArrayLikeDescriptor, 1>(
+        function,
+        get_copy_input_input_input_tuple_2(tpl),
+        rt::zeroed!(integral_constant<usize>),
+    );
 }
 
 /// Get the first N elements from a tuple.
 #[inline]
 pub unsafe fn tuple_head(tpl: *mut TupleInputI32) -> tuple<Input, i32, Input> {
-    template_utils::tuple_slice_impl_3::<
-        Input,
-        i32,
-        Input,
-        transform_view<CallWithSpreadArgsNoSpreadClosure>,
-        Input,
-        i32,
-        0,
-        1,
-        2,
-    >(tpl, rt::zeroed!(integer_sequence<usize>))
+    template_utils::tuple_slice_impl_3::<0, _, _, _, _, _, _, _, 2>(tpl, rt::zeroed!(integer_sequence<usize>))
 }
 
 /// Drop the first N elements from a tuple.
@@ -686,23 +632,17 @@ pub unsafe fn tuple_head(tpl: *mut TupleInputI32) -> tuple<Input, i32, Input> {
 pub unsafe fn tuple_drop_i32(
     tpl: *mut TupleI32IotaView<transform_view<CallWithSpreadArgsNoSpreadClosure>>,
 ) -> TupleI32IotaView<transform_view<CallWithSpreadArgsNoSpreadClosure>> {
-    tuple_slice_impl_0_0::<
-        TupleI32IotaView<transform_view<CallWithSpreadArgsNoSpreadClosure>>,
-        transform_view<CallWithSpreadArgsNoSpreadClosure>,
-    >(tpl, rt::zeroed!(integer_sequence_1))
+    tuple_slice_impl_0_(tpl, rt::zeroed!(integer_sequence_1))
 }
 
 #[inline]
 pub unsafe fn tuple_drop_bool(tpl: *mut TupleBoolObjectWord32) -> TupleObjectWord32V {
-    template_utils::tuple_slice_impl_3::<bool, V<Object>, V<Word32>, V<Word32>, V<Object>, V<Word32>, 1, 2, 3>(
-        tpl,
-        rt::zeroed!(integer_sequence<usize>),
-    )
+    template_utils::tuple_slice_impl_3::<1, _, _, _, _, _, _, 2, 3>(tpl, rt::zeroed!(integer_sequence<usize>))
 }
 
 #[inline]
 pub unsafe fn tuple_drop_input_move(tpl: *mut TupleInputMoveInputInput) -> TupleInputTaggedIndexTaggedI32 {
-    tuple_slice_impl_1_7(tpl, rt::zeroed!(integer_sequence_7<usize>))
+    tuple_slice_impl_8_(tpl, rt::zeroed!(integer_sequence_7<usize>))
 }
 
 #[inline]

@@ -4,20 +4,22 @@
 //
 // From src/torque/source-positions.cc, src/torque/source-positions.h
 
-use crate::include::v8_maybe::{AssignMove, Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
+use crate::lib::compare::Lt;
 use crate::lib::fstream::ifstream;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str, print_string};
-use crate::lib::string::{add, add_copy, add_copy_copy_str, add_str_string, eq, string};
+use crate::lib::string::{add_string, add_string_copy, add_string_string, add_string_string_copy, eq, string};
 use crate::lib::vector::vector;
 use crate::src::base::contextual::{ContextualVariable, ContextualVariableScope};
 use crate::src::base::logging::check;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::torque::copies::src::base::contextual::{
     CONTEXTUAL_VARIABLE_TOP_CURRENT_SOURCE_FILE, CONTEXTUAL_VARIABLE_TOP_SOURCE_FILE_MAP,
 };
-use crate::src::torque::utils::{MessageBuilder, error_i8_5, string_ends_with, string_starts_with};
+use crate::src::torque::utils::{MessageBuilder, error_2, string_ends_with, string_starts_with};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::Eq_2;
 use crate::third_party::libc__::src::src::string::to_string;
 
 #[repr(C)]
@@ -43,6 +45,8 @@ impl SourceId {
     pub unsafe fn new(id: i32) -> Self { Self { id } }
 }
 
+rt::forward!(SourceId as Lt: lt(this: Self, s: Self) -> bool = Self::lt);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LineAndColumn {
@@ -67,12 +71,15 @@ impl LineAndColumn {
         if self.offset == Self::UNKNOWN_OFFSET || (*other).offset == Self::UNKNOWN_OFFSET {
             return self.line == (*other).line && self.column == (*other).column;
         }
+        rt::dcheck!((self.offset == (*other).offset) == (self.line == (*other).line && self.column == (*other).column));
         self.offset == (*other).offset
     }
 
     #[inline]
     pub unsafe fn ne(self, other: *const Self) -> bool { !self.eq(other) }
 }
+
+rt::forward!(LineAndColumn as Eq_2<LineAndColumn>: eq(this: Self, other: *const Self) -> bool = Self::eq);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -144,7 +151,7 @@ impl SourceFileMap {
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            sources: vector::<string, allocator<string>>::new_copy_3(&raw const (*other).sources),
+            sources: vector::new_copy_3(&raw const (*other).sources),
             v8_root: string::new_copy(&raw const (*other).v8_root),
         }
     }
@@ -152,14 +159,14 @@ impl SourceFileMap {
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            sources: vector::<string, allocator<string>>::new_move(&raw mut (*other).sources),
+            sources: vector::new_move(&raw mut (*other).sources),
             v8_root: string::new_move(&raw mut (*other).v8_root),
         }
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        vector::<string, allocator<string>>::assign_x_vector_3(&raw mut (*this).sources, &raw const (*other).sources);
+        vector::assign_value_vector(&raw mut (*this).sources, &raw const (*other).sources);
         string::assign_str_str_2(&raw mut (*this).v8_root, &raw const (*other).v8_root);
         this
     }
@@ -167,19 +174,19 @@ impl SourceFileMap {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         string::destroy(&raw mut (*this).v8_root);
-        vector::<string, allocator<string>>::destroy_4(&raw mut (*this).sources);
+        vector::destroy_4(&raw mut (*this).sources);
     }
 }
 
 rt::forward!(SourceFileMap as NewWithZone<*const SourceFileMap, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(SourceFileMap as NewWithZone<*mut SourceFileMap, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(SourceFileMap as AssignMove<*const SourceFileMap, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(SourceFileMap as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(SourceFileMap as OpAssign<*const SourceFileMap, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
+rt::forward!(SourceFileMap as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl SourceFileMap {
     #[inline]
     pub unsafe fn new(v8_root: *mut string) -> Self {
-        Self { sources: vector::<string, allocator<string>>::new(), v8_root: string::new_move(v8_root) }
+        Self { sources: vector::new(), v8_root: string::new_move(v8_root) }
     }
 }
 
@@ -196,16 +203,16 @@ pub unsafe fn position_as_string(ret: *mut string, pos: SourcePosition) {
         rt::temp!(t_2, string);
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
-        add(
+        add_string_string(
             ret,
             {
-                add_str_string(
+                add_string(
                     t_4.p(),
                     {
-                        add(
+                        add_string_string(
                             t_2.p(),
                             {
-                                add_copy_copy_str(t.p(), SourceFileMap::path_from_v8_root(pos.source), c":".as_ptr());
+                                add_string_copy(t.p(), SourceFileMap::path_from_v8_root(pos.source), c":".as_ptr());
                                 t.live()
                             },
                             {
@@ -247,7 +254,7 @@ pub unsafe fn print_source_position(out: *mut ostream, pos: SourcePosition) -> *
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<SourcePosition>: print_opcode(out: Self, pos: SourcePosition) -> Self = print_source_position);
+rt::forward!(*mut ostream as OpShl<SourcePosition>: op_shl(out: Self, pos: SourcePosition) -> Self = print_source_position);
 
 impl ContextualVariable<CurrentSourceFile, SourceId> {
     /// Same as `Top()`, but non-inline and exported to DLLs/libraries.
@@ -270,25 +277,24 @@ impl ContextualVariable<SourceFileMap, SourceFileMap> {
 impl SourceFileMap {
     pub unsafe fn path_from_v8_root(file: SourceId) -> *const string {
         check!(file.is_valid(), c"file.IsValid()");
-        vector::<string, allocator<string>>::index_mut(
-            &raw mut (*ContextualVariable::<Self, Self>::get()).sources,
-            file.id as usize,
-        )
+        vector::index_mut(&raw mut (*ContextualVariable::<Self, Self>::get()).sources, file.id as usize)
     }
 
     pub unsafe fn absolute_path(ret: *mut string, file: SourceId) {
         let root_path: *const string = Self::path_from_v8_root(file);
-        if string_starts_with(root_path, &rt::scoped(string::with_s(c"file://".as_ptr(), rt::zeroed!(allocator<i8>))).0)
-        {
+        if string_starts_with(
+            root_path,
+            &rt::scoped(string::with_value(c"file://".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        ) {
             *ret = string::new_copy(root_path);
             return;
         }
         {
             rt::temp!(t, string);
-            add_copy(
+            add_string_string_copy(
                 ret,
                 {
-                    add_copy_copy_str(
+                    add_string_copy(
                         t.p(),
                         &raw const (*ContextualVariable::<Self, Self>::get()).v8_root,
                         c"/".as_ptr(),
@@ -303,12 +309,12 @@ impl SourceFileMap {
     pub unsafe fn path_from_v8_root_without_extension(ret: *mut string, file: SourceId) {
         *ret = string::new_copy(Self::path_from_v8_root(file));
         let _path_from_root = rt::guard(ret);
-        if !string_ends_with(ret, &rt::scoped(string::with_s(c".tq".as_ptr(), rt::zeroed!(allocator<i8>))).0) {
+        if !string_ends_with(ret, &rt::scoped(string::with_value(c".tq".as_ptr(), rt::zeroed!(allocator<i8>))).0) {
             {
                 rt::temp!(t, MessageBuilder);
                 {
                     MessageBuilder::throw({
-                        error_i8_5::<17, *mut string, *mut string>(t.p(), rt::literal(b"Not a .tq file: \0"), ret);
+                        error_2::<*mut string, _, _>(t.p(), rt::literal(b"Not a .tq file: \0"), ret);
                         t.live()
                     });
                     return rt::nothing();
@@ -320,28 +326,15 @@ impl SourceFileMap {
     }
 
     pub unsafe fn add_source(path: *mut string) -> SourceId {
-        vector::<string, allocator<string>>::push_back_move_5(
-            &raw mut (*ContextualVariable::<Self, Self>::get()).sources,
-            path,
-        );
+        vector::push_back_move_4(&raw mut (*ContextualVariable::<Self, Self>::get()).sources, path);
         SourceId::new(
-            (vector::<string, allocator<string>>::size(&raw const (*ContextualVariable::<Self, Self>::get()).sources)
-                as i32)
-                .wrapping_sub(1),
+            (vector::size(&raw const (*ContextualVariable::<Self, Self>::get()).sources) as i32).wrapping_sub(1),
         )
     }
 
     pub unsafe fn get_source_id(path: *const string) -> SourceId {
-        for i in
-            0..vector::<string, allocator<string>>::size(&raw const (*ContextualVariable::<Self, Self>::get()).sources)
-        {
-            if eq(
-                vector::<string, allocator<string>>::index_mut(
-                    &raw mut (*ContextualVariable::<Self, Self>::get()).sources,
-                    i,
-                ),
-                path,
-            ) {
+        for i in 0..vector::size(&raw const (*ContextualVariable::<Self, Self>::get()).sources) {
+            if eq(vector::index_mut(&raw mut (*ContextualVariable::<Self, Self>::get()).sources, i), path) {
                 return SourceId::new(i as i32);
             }
         }
@@ -354,19 +347,16 @@ impl SourceFileMap {
         // tail sections. They provide diagnostic positions, not Torque compilation
         // units, and must not produce per-source generated files.
         let self_: *mut Self = ContextualVariable::<Self, Self>::get();
-        *ret = vector::<SourceId, allocator<SourceId>>::new();
+        *ret = vector::new();
         let _result = rt::guard(ret);
-        vector::<SourceId, allocator<SourceId>>::reserve_5(
-            ret,
-            vector::<string, allocator<string>>::size(&raw const (*self_).sources) as i32 as usize,
-        );
+        vector::reserve_4(ret, vector::size(&raw const (*self_).sources) as i32 as usize);
         let mut i: i32 = 0;
-        while i < vector::<string, allocator<string>>::size(&raw const (*self_).sources) as i32 {
+        while i < vector::size(&raw const (*self_).sources) as i32 {
             if string_ends_with(
-                vector::<string, allocator<string>>::index_mut(&raw mut (*self_).sources, i as usize),
-                &rt::scoped(string::with_s(c".tq".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                vector::index_mut(&raw mut (*self_).sources, i as usize),
+                &rt::scoped(string::with_value(c".tq".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             ) {
-                vector::<SourceId, allocator<SourceId>>::push_back_move_7(ret, SourceId::new(i));
+                vector::<SourceId, allocator<SourceId>>::push_back_move_6(ret, SourceId::new(i));
             }
             i += 1;
         }
@@ -377,10 +367,10 @@ impl SourceFileMap {
         let mut file = rt::room!(string);
         {
             rt::temp!(t, string);
-            add_copy(
+            add_string_string_copy(
                 &raw mut file,
                 {
-                    add_copy_copy_str(
+                    add_string_copy(
                         t.p(),
                         &raw const (*ContextualVariable::<Self, Self>::get()).v8_root,
                         c"/".as_ptr(),
@@ -392,7 +382,7 @@ impl SourceFileMap {
         }
         let _file = rt::guard(&raw mut file);
         rt::local!(stream, ifstream);
-        ifstream::construct_with_s_string(stream, &raw const file, ios_base::IN);
+        ifstream::construct_with_value_string(stream, &raw const file, ios_base::IN);
         let _stream = rt::guard(stream);
         ios::good(rt::virtual_base_const::<ifstream, ios>(stream, -3))
     }

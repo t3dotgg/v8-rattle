@@ -4,7 +4,8 @@
 //
 // From src/builtins/torque-runtime.cc, src/builtins/torque-runtime.h
 
-use crate::include::v8_maybe::Destroy;
+use std::marker::PhantomData;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::functional::{Destroy_2, __policy_func, __policy_storage, function_2};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
@@ -18,9 +19,7 @@ use crate::src::base::logging::{cmp_eq_impl_i32_lhs, unreachable, v8_fatal};
 use crate::src::builtins::builtins::{Builtin, Builtins, example_builtin_for_torque_function_pointer_type};
 use crate::src::codegen::code_stub_assembler::{CodeStubArguments, CodeStubAssembler, FrameArgumentsArgcType};
 use crate::src::codegen::machine_type::MachineRepresentation;
-use crate::src::codegen::tnode::{
-    BoolT, Int32T, IntPtrT, IntegralT, JSDispatchHandleT, RawPtrT, TNode, Uint32T, UintPtrT, Word32T, WordT,
-};
+use crate::src::codegen::tnode::{Int32T, RawPtrT, TNode, Word32T};
 use crate::src::common::globals::BranchHint;
 use crate::src::compiler::code_assembler::{
     CodeAssembler, CodeAssemblerExceptionHandlerLabel, CodeAssemblerLabel, CodeAssemblerLabelType,
@@ -32,7 +31,7 @@ use crate::src::compiler::raw_machine_assembler::RawMachineAssembler;
 use crate::src::numbers::integer_literal::IntegerLiteral;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::union::{JSAny, UnionHeapObject};
+use crate::src::objects::union::JSAny;
 use crate::src::runtime::runtime::FunctionId;
 
 /// A node that is made only if somebody needs it.
@@ -48,7 +47,7 @@ pub struct LazyNode {
 pub struct LazyFunction<T> {
     pub base: LazyNode,
     pub function_: function_2<TNode<T>>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> LazyFunction<T> {
@@ -67,32 +66,24 @@ impl<T: Copy> LazyFunction<T> {
 impl LazyFunction<Smi> {
     #[inline]
     pub unsafe fn new(function: *mut function_2<TNode<Smi>>) -> Self {
-        Self {
-            base: LazyNode { run: Some(Self::Run) },
-            function_: function_2::<TNode<Smi>>::new_move(function),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: LazyNode { run: Some(Self::Run) }, function_: function_2::new_move(function), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn Run(self_: *const LazyNode) -> *mut Node {
-        function_2::<TNode<Smi>>::call(&raw const (*(self_ as *const Self)).function_).to_node_ptr()
+        function_2::call(&raw const (*(self_ as *const Self)).function_).to_node_ptr()
     }
 }
 
 impl LazyFunction<JSAny> {
     #[inline]
     pub unsafe fn new(function: *mut function_2<TNode<JSAny>>) -> Self {
-        Self {
-            base: LazyNode { run: Some(Self::Run) },
-            function_: function_2::<TNode<JSAny>>::new_move(function),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: LazyNode { run: Some(Self::Run) }, function_: function_2::new_move(function), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn Run(self_: *const LazyNode) -> *mut Node {
-        function_2::<TNode<JSAny>>::call(&raw const (*(self_ as *const Self)).function_).to_node_ptr()
+        function_2::call(&raw const (*(self_ as *const Self)).function_).to_node_ptr()
     }
 }
 
@@ -136,7 +127,7 @@ impl Block {
 }
 
 rt::forward!(Block as ConstructWithHeapMut<CodeAssembler, usize, CodeAssemblerLabelType>: construct(this: *mut Self, p1: *mut CodeAssembler, p2: usize, p3: CodeAssemblerLabelType) = Self::ctor);
-rt::forward!(Block as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::dtor);
+rt::forward!(Block as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::dtor);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -157,7 +148,7 @@ impl Handler {
 }
 
 rt::forward!(Handler as ConstructWithIsolateGroup<CodeAssembler, CodeAssemblerLabelType>: construct(this: *mut Self, p1: *mut CodeAssembler, p2: CodeAssemblerLabelType) = Self::ctor);
-rt::forward!(Handler as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::dtor);
+rt::forward!(Handler as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::dtor);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -177,7 +168,7 @@ impl Function {
         (*this).blocks = VectorBlock::new();
         (*this).labels = VectorCodeAssemblerLabel::new();
         (*this).handlers = VectorHandler::new();
-        (*this).arguments = optional::<CodeStubArguments>::new();
+        (*this).arguments = optional::new();
         (*this).is_macro_ = is_macro;
         if (*this).is_macro_ {
             CodeAssembler::push_source_position(this as *mut CodeAssembler);
@@ -270,10 +261,7 @@ pub static FromRust_kRepresentations: rt::Const<[MachineRepresentation; 8]> = rt
 ]);
 
 pub unsafe fn ToVector(ret: *mut vector<*mut Node, allocator<*mut Node>>, nodes: *const *mut Node, count: usize) {
-    *ret = vector::<*mut Node, allocator<*mut Node>>::with_first_first::<*const *mut Node, *const *mut Node>(
-        nodes,
-        nodes.add(count),
-    );
+    *ret = vector::with_first_first(nodes, nodes.add(count));
 }
 
 /// Calls `f` with the context and the other arguments, each on its own, as
@@ -701,9 +689,9 @@ pub unsafe fn BeginBuiltin(
 
 /// Labels. `Bind..` does nothing if nobody jumps there, and says so.
 pub unsafe fn NewBlock(function: *mut Function, phi_count: usize, is_deferred: bool) -> *mut Block {
-    VectorBlock::push_back(
+    VectorBlock::push_back_move(
         &raw mut (*function).blocks,
-        &mut rt::scoped(make_unique_8::<CodeAssembler, usize, CodeAssemblerLabelType, Block>(
+        &mut rt::scoped(make_unique_8::<Block, _, _, CodeAssemblerLabelType>(
             function as *mut CodeAssembler,
             phi_count,
             if is_deferred { CodeAssemblerLabelType::Deferred } else { CodeAssemblerLabelType::NonDeferred },
@@ -742,18 +730,15 @@ pub unsafe fn Bind(
     );
     rt::scoped!(vector<MachineRepresentation, allocator<MachineRepresentation>>, all = vector::<MachineRepresentation, allocator<MachineRepresentation>>::new());
     for i in 0..count {
-        vector::<MachineRepresentation, allocator<MachineRepresentation>>::push_back_move_3(
-            &raw mut all,
-            FromRust(*representations.add(i)),
-        );
+        vector::push_back(&raw mut all, FromRust(*representations.add(i)));
     }
     let nodes = CodeAssemblerParameterizedLabelBase::create_phis(
         block as *mut CodeAssemblerParameterizedLabelBase,
-        &mut rt::scoped(vector::<MachineRepresentation, allocator<MachineRepresentation>>::new_move(&raw mut all)).0,
+        &mut rt::scoped(vector::new_move(&raw mut all)).0,
     );
     for i in 0..count {
-        if !(*vector::<*mut Node, allocator<*mut Node>>::index(nodes, i)).is_null() {
-            *phis.add(i) = *vector::<*mut Node, allocator<*mut Node>>::index(nodes, i);
+        if !(*vector::index(nodes, i)).is_null() {
+            *phis.add(i) = *vector::index(nodes, i);
         }
     }
     true
@@ -781,7 +766,7 @@ pub unsafe fn Branch(
     }
     CodeAssembler::branch_integral_t(
         function as *mut CodeAssembler,
-        TNode::<IntegralT>::from_t_node(As::<BoolT>(condition)),
+        TNode::from_t_node(As(condition)),
         CodeAssemblerParameterizedLabelBase::plain_label(if_true as *mut CodeAssemblerParameterizedLabelBase),
         CodeAssemblerParameterizedLabelBase::plain_label(if_false as *mut CodeAssemblerParameterizedLabelBase),
         BranchHint::None,
@@ -789,7 +774,7 @@ pub unsafe fn Branch(
 }
 
 pub unsafe fn NewLabel(function: *mut Function) -> *mut CodeAssemblerLabel {
-    VectorCodeAssemblerLabel::push_back(
+    VectorCodeAssemblerLabel::push_back_move(
         &raw mut (*function).labels,
         &mut rt::scoped(make_unique_code_assembler::<CodeAssemblerLabel>(
             function as *mut CodeAssembler,
@@ -829,9 +814,9 @@ pub unsafe fn SetValue(variable: *mut CodeAssemblerVariable, value: *mut Node) {
 
 /// Exceptions of the calls between Push and Pop go to the handler.
 pub unsafe fn NewHandler(function: *mut Function) -> *mut Handler {
-    VectorHandler::push_back(
+    VectorHandler::push_back_move(
         &raw mut (*function).handlers,
-        &mut rt::scoped(make_unique_7::<CodeAssembler, CodeAssemblerLabelType, Handler>(
+        &mut rt::scoped(make_unique_7::<Handler, _, _>(
             function as *mut CodeAssembler,
             CodeAssemblerLabelType::Deferred,
         ))
@@ -891,12 +876,12 @@ pub unsafe fn GetArguments(mut function: *mut Function, arguments: *mut *mut Nod
     );
     let length = CodeAssembler::change_int32_to_int_ptr(
         function as *mut CodeAssembler,
-        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::unchecked_cast_t_node::<Word32T, Int32T>(
+        TNode::from_t_node_int32_t(CodeAssembler::unchecked_cast_t_node::<Int32T, _>(
             function as *mut CodeAssembler,
             argc,
         )),
     );
-    let frame = CodeAssembler::unchecked_cast_t_node::<RawPtrT, RawPtrT>(
+    let frame = CodeAssembler::unchecked_cast_t_node::<RawPtrT, _>(
         function as *mut CodeAssembler,
         CodeAssembler::load_frame_pointer(function as *mut CodeAssembler),
     );
@@ -918,15 +903,11 @@ pub unsafe fn GetArguments(mut function: *mut Function, arguments: *mut *mut Nod
 }
 
 pub unsafe fn GetArgumentsReceiver(function: *mut Function) -> *mut Node {
-    CodeStubArguments::get_receiver(optional::<CodeStubArguments>::arrow_mut(&raw mut (*function).arguments))
-        .to_node_ptr()
+    CodeStubArguments::get_receiver(optional::arrow_mut(&raw mut (*function).arguments)).to_node_ptr()
 }
 
 pub unsafe fn PopAndReturn(function: *mut Function, value: *mut Node) {
-    CodeStubArguments::pop_and_return(
-        optional::<CodeStubArguments>::arrow_mut(&raw mut (*function).arguments),
-        As::<JSAny>(value),
-    );
+    CodeStubArguments::pop_and_return(optional::arrow_mut(&raw mut (*function).arguments), As(value));
 }
 
 // Calls.
@@ -938,7 +919,7 @@ pub unsafe fn CallBuiltin(
     arguments: *const *mut Node,
     count: usize,
 ) -> *mut Node {
-    WithArguments::<CallBuiltin_Lambda>(arguments, count, CallBuiltin_Lambda { function, builtin })
+    WithArguments(arguments, count, CallBuiltin_Lambda { function, builtin })
 }
 
 #[repr(C)]
@@ -964,7 +945,7 @@ impl CallBuiltin_Lambda {
         args_10: TNode<Object>,
         args_11: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_object_object_object(
+        CodeAssembler::call_builtin_with_10_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -996,7 +977,7 @@ impl CallBuiltin_Lambda {
         args_9: TNode<Object>,
         args_10: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_object_object_object_2(
+        CodeAssembler::call_builtin_with_9_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1026,7 +1007,7 @@ impl CallBuiltin_Lambda {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_object_object_builtin(
+        CodeAssembler::call_builtin_with_8_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1054,7 +1035,7 @@ impl CallBuiltin_Lambda {
         args_7: TNode<Object>,
         args_8: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_object_builtin(
+        CodeAssembler::call_builtin_with_7_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1080,7 +1061,7 @@ impl CallBuiltin_Lambda {
         args_6: TNode<Object>,
         args_7: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_t_node_t_node_object::<Object, Object, Object, Object>(
+        CodeAssembler::call_builtin(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1104,7 +1085,7 @@ impl CallBuiltin_Lambda {
         args_5: TNode<Object>,
         args_6: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_t_node_t_node::<Object, Object, Object, Object, Object, Object>(
+        CodeAssembler::call_builtin_with_5_args::<Object, _, _, _, _, _>(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1126,7 +1107,7 @@ impl CallBuiltin_Lambda {
         args_4: TNode<Object>,
         args_5: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_t_node_builtin::<Object, Object, Object, Object, Object>(
+        CodeAssembler::call_builtin_with_4_args::<Object, _, _, _, _>(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1146,7 +1127,7 @@ impl CallBuiltin_Lambda {
         args_3: TNode<Object>,
         args_4: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_t_node_object::<Object, Object, Object, Object>(
+        CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1164,7 +1145,7 @@ impl CallBuiltin_Lambda {
         args_2: TNode<Object>,
         args_3: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin::<Object, Object, Object>(
+        CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1180,18 +1161,13 @@ impl CallBuiltin_Lambda {
         args: TNode<Object>,
         args_2: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_object::<Object>(
-            (*this).function as *mut CodeAssembler,
-            (*this).builtin,
-            args,
-            args_2,
-        )
-        .to_node_ptr()
+        CodeAssembler::call_builtin_with_arg((*this).function as *mut CodeAssembler, (*this).builtin, args, args_2)
+            .to_node_ptr()
     }
 
     #[inline]
     pub unsafe fn call_TNode_Object(this: *const Self, args: TNode<Object>) -> *mut Node {
-        CodeAssembler::call_builtin_2((*this).function as *mut CodeAssembler, (*this).builtin, args).to_node_ptr()
+        CodeAssembler::call_builtin_builtin((*this).function as *mut CodeAssembler, (*this).builtin, args).to_node_ptr()
     }
 }
 
@@ -1208,7 +1184,7 @@ rt::forward!(CallBuiltin_Lambda as CallWithArgs: call(this: *const Self, args: T
 rt::forward!(CallBuiltin_Lambda as Call: call(this: *const Self, args: TNode<Object>) -> *mut Node = Self::call_TNode_Object);
 
 pub unsafe fn CallBuiltinVoid(function: *mut Function, builtin: Builtin, arguments: *const *mut Node, count: usize) {
-    WithArguments_2::<CallBuiltinVoid_Lambda>(arguments, count, CallBuiltinVoid_Lambda { function, builtin });
+    WithArguments_2(arguments, count, CallBuiltinVoid_Lambda { function, builtin });
 }
 
 #[repr(C)]
@@ -1234,7 +1210,7 @@ impl CallBuiltinVoid_Lambda {
         args_10: TNode<Object>,
         args_11: TNode<Object>,
     ) {
-        CodeAssembler::call_builtin_void_object_object_object(
+        CodeAssembler::call_builtin_void_with_10_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1265,7 +1241,7 @@ impl CallBuiltinVoid_Lambda {
         args_9: TNode<Object>,
         args_10: TNode<Object>,
     ) {
-        CodeAssembler::call_builtin_void_object_object_object_2(
+        CodeAssembler::call_builtin_void_with_9_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1294,7 +1270,7 @@ impl CallBuiltinVoid_Lambda {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
     ) {
-        CodeAssembler::call_builtin_void_object_object_builtin(
+        CodeAssembler::call_builtin_void_with_8_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1321,7 +1297,7 @@ impl CallBuiltinVoid_Lambda {
         args_7: TNode<Object>,
         args_8: TNode<Object>,
     ) {
-        CodeAssembler::call_builtin_void_object_object_object_3(
+        CodeAssembler::call_builtin_void_with_7_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1346,7 +1322,7 @@ impl CallBuiltinVoid_Lambda {
         args_6: TNode<Object>,
         args_7: TNode<Object>,
     ) {
-        CodeAssembler::call_builtin_void_object_object_object_4(
+        CodeAssembler::call_builtin_void_with_6_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1369,7 +1345,7 @@ impl CallBuiltinVoid_Lambda {
         args_5: TNode<Object>,
         args_6: TNode<Object>,
     ) {
-        CodeAssembler::call_builtin_void_object_object_object_5(
+        CodeAssembler::call_builtin_void_with_5_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1390,7 +1366,7 @@ impl CallBuiltinVoid_Lambda {
         args_4: TNode<Object>,
         args_5: TNode<Object>,
     ) {
-        CodeAssembler::call_builtin_void_object_builtin(
+        CodeAssembler::call_builtin_void_with_4_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1409,7 +1385,7 @@ impl CallBuiltinVoid_Lambda {
         args_3: TNode<Object>,
         args_4: TNode<Object>,
     ) {
-        CodeAssembler::call_builtin_void_object_object(
+        CodeAssembler::call_builtin_void_with_3_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1426,7 +1402,7 @@ impl CallBuiltinVoid_Lambda {
         args_2: TNode<Object>,
         args_3: TNode<Object>,
     ) {
-        CodeAssembler::call_builtin_void_builtin(
+        CodeAssembler::call_builtin_void_with_2_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1437,7 +1413,12 @@ impl CallBuiltinVoid_Lambda {
 
     #[inline]
     pub unsafe fn call_TNode_Object_TNode_Object(this: *const Self, args: TNode<Object>, args_2: TNode<Object>) {
-        CodeAssembler::call_builtin_void_object((*this).function as *mut CodeAssembler, (*this).builtin, args, args_2);
+        CodeAssembler::call_builtin_void_with_arg(
+            (*this).function as *mut CodeAssembler,
+            (*this).builtin,
+            args,
+            args_2,
+        );
     }
 
     #[inline]
@@ -1459,7 +1440,7 @@ rt::forward!(CallBuiltinVoid_Lambda as CallWithArgs_2: call(this: *const Self, a
 rt::forward!(CallBuiltinVoid_Lambda as Call_2: call(this: *const Self, args: TNode<Object>) = Self::call_TNode_Object);
 
 pub unsafe fn TailCallBuiltin(function: *mut Function, builtin: Builtin, arguments: *const *mut Node, count: usize) {
-    WithArguments_2::<TailCallBuiltin_Lambda>(arguments, count, TailCallBuiltin_Lambda { function, builtin });
+    WithArguments_2(arguments, count, TailCallBuiltin_Lambda { function, builtin });
 }
 
 #[repr(C)]
@@ -1485,7 +1466,7 @@ impl TailCallBuiltin_Lambda {
         args_10: TNode<Object>,
         args_11: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_builtin_object_object_object(
+        CodeAssembler::tail_call_builtin_with_10_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1516,7 +1497,7 @@ impl TailCallBuiltin_Lambda {
         args_9: TNode<Object>,
         args_10: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_builtin_object_object_object_2(
+        CodeAssembler::tail_call_builtin_with_9_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1545,7 +1526,7 @@ impl TailCallBuiltin_Lambda {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_builtin_object_object_builtin(
+        CodeAssembler::tail_call_builtin_with_8_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1572,7 +1553,7 @@ impl TailCallBuiltin_Lambda {
         args_7: TNode<Object>,
         args_8: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_builtin_object_builtin(
+        CodeAssembler::tail_call_builtin_with_7_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1597,7 +1578,7 @@ impl TailCallBuiltin_Lambda {
         args_6: TNode<Object>,
         args_7: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_builtin_t_node_builtin::<Object, Object, Object, Object, Object>(
+        CodeAssembler::tail_call_builtin(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1620,7 +1601,7 @@ impl TailCallBuiltin_Lambda {
         args_5: TNode<Object>,
         args_6: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_builtin_t_node_object::<Object, Object, Object, Object, Object>(
+        CodeAssembler::tail_call_builtin_with_5_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1641,7 +1622,7 @@ impl TailCallBuiltin_Lambda {
         args_4: TNode<Object>,
         args_5: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_builtin::<Object, Object, Object, Object>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1660,7 +1641,7 @@ impl TailCallBuiltin_Lambda {
         args_3: TNode<Object>,
         args_4: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_builtin_t_node_t_node::<Object, Object, Object>(
+        CodeAssembler::tail_call_builtin_with_3_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1677,7 +1658,7 @@ impl TailCallBuiltin_Lambda {
         args_2: TNode<Object>,
         args_3: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_builtin_builtin::<Object, Object>(
+        CodeAssembler::tail_call_builtin_with_2_args(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1688,7 +1669,7 @@ impl TailCallBuiltin_Lambda {
 
     #[inline]
     pub unsafe fn call_TNode_Object_TNode_Object(this: *const Self, args: TNode<Object>, args_2: TNode<Object>) {
-        CodeAssembler::tail_call_builtin_object::<Object>(
+        CodeAssembler::tail_call_builtin_with_arg(
             (*this).function as *mut CodeAssembler,
             (*this).builtin,
             args,
@@ -1698,7 +1679,7 @@ impl TailCallBuiltin_Lambda {
 
     #[inline]
     pub unsafe fn call_TNode_Object(this: *const Self, args: TNode<Object>) {
-        CodeAssembler::tail_call_builtin_2((*this).function as *mut CodeAssembler, (*this).builtin, args);
+        CodeAssembler::tail_call_builtin_builtin((*this).function as *mut CodeAssembler, (*this).builtin, args);
     }
 }
 
@@ -1715,16 +1696,16 @@ rt::forward!(TailCallBuiltin_Lambda as CallWithArgs_2: call(this: *const Self, a
 rt::forward!(TailCallBuiltin_Lambda as Call_2: call(this: *const Self, args: TNode<Object>) = Self::call_TNode_Object);
 
 pub unsafe fn TailCallJSBuiltin(function: *mut Function, builtin: Builtin, arguments: *const *mut Node, count: usize) {
-    let _cmp = cmp_eq_impl_i32_lhs::<usize>(count, 5);
+    let _cmp = cmp_eq_impl_i32_lhs(count, 5);
     rt::check!(_cmp, v8_fatal, c"count == 5");
     CodeAssembler::tail_call_js_builtin(
         function as *mut CodeAssembler,
         builtin,
-        As::<Object>(*arguments.add(0)),
-        As::<Object>(*arguments.add(1)),
-        As::<Object>(*arguments.add(2)),
-        As::<Int32T>(*arguments.add(3)),
-        As::<JSDispatchHandleT>(*arguments.add(4)),
+        As(*arguments.add(0)),
+        As(*arguments.add(1)),
+        As(*arguments.add(2)),
+        As(*arguments.add(3)),
+        As(*arguments.add(4)),
     );
 }
 
@@ -1736,7 +1717,7 @@ pub unsafe fn CallBuiltinPointer(
     arguments: *const *mut Node,
     count: usize,
 ) -> *mut Node {
-    WithArguments::<CallBuiltinPointer_Lambda>(arguments, count, CallBuiltinPointer_Lambda { function, type_, target })
+    WithArguments(arguments, count, CallBuiltinPointer_Lambda { function, type_, target })
 }
 
 #[repr(C)]
@@ -1763,12 +1744,12 @@ impl CallBuiltinPointer_Lambda {
         args_10: TNode<Object>,
         args_11: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_pointer_object_object_object(
+        CodeAssembler::call_builtin_pointer_with_10_args(
             (*this).function as *mut CodeAssembler,
             &Builtins::CallInterfaceDescriptorFor(example_builtin_for_torque_function_pointer_type(
                 (*this).type_ as usize,
             )),
-            As::<Smi>((*this).target),
+            As((*this).target),
             args,
             args_2,
             args_3,
@@ -1798,12 +1779,12 @@ impl CallBuiltinPointer_Lambda {
         args_9: TNode<Object>,
         args_10: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_pointer_object_object_object_2(
+        CodeAssembler::call_builtin_pointer_with_9_args(
             (*this).function as *mut CodeAssembler,
             &Builtins::CallInterfaceDescriptorFor(example_builtin_for_torque_function_pointer_type(
                 (*this).type_ as usize,
             )),
-            As::<Smi>((*this).target),
+            As((*this).target),
             args,
             args_2,
             args_3,
@@ -1831,12 +1812,12 @@ impl CallBuiltinPointer_Lambda {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_pointer_object_object_object_3(
+        CodeAssembler::call_builtin_pointer_with_8_args(
             (*this).function as *mut CodeAssembler,
             &Builtins::CallInterfaceDescriptorFor(example_builtin_for_torque_function_pointer_type(
                 (*this).type_ as usize,
             )),
-            As::<Smi>((*this).target),
+            As((*this).target),
             args,
             args_2,
             args_3,
@@ -1862,12 +1843,12 @@ impl CallBuiltinPointer_Lambda {
         args_7: TNode<Object>,
         args_8: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_pointer_object_object_call_interface_descriptor(
+        CodeAssembler::call_builtin_pointer_with_7_args(
             (*this).function as *mut CodeAssembler,
             &Builtins::CallInterfaceDescriptorFor(example_builtin_for_torque_function_pointer_type(
                 (*this).type_ as usize,
             )),
-            As::<Smi>((*this).target),
+            As((*this).target),
             args,
             args_2,
             args_3,
@@ -1891,12 +1872,12 @@ impl CallBuiltinPointer_Lambda {
         args_6: TNode<Object>,
         args_7: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_pointer_object_object_smi(
+        CodeAssembler::call_builtin_pointer_with_6_args(
             (*this).function as *mut CodeAssembler,
             &Builtins::CallInterfaceDescriptorFor(example_builtin_for_torque_function_pointer_type(
                 (*this).type_ as usize,
             )),
-            As::<Smi>((*this).target),
+            As((*this).target),
             args,
             args_2,
             args_3,
@@ -1918,12 +1899,12 @@ impl CallBuiltinPointer_Lambda {
         args_5: TNode<Object>,
         args_6: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_pointer_object_call_interface_descriptor(
+        CodeAssembler::call_builtin_pointer_with_5_args(
             (*this).function as *mut CodeAssembler,
             &Builtins::CallInterfaceDescriptorFor(example_builtin_for_torque_function_pointer_type(
                 (*this).type_ as usize,
             )),
-            As::<Smi>((*this).target),
+            As((*this).target),
             args,
             args_2,
             args_3,
@@ -1943,12 +1924,12 @@ impl CallBuiltinPointer_Lambda {
         args_4: TNode<Object>,
         args_5: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_pointer_object_smi(
+        CodeAssembler::call_builtin_pointer_with_4_args(
             (*this).function as *mut CodeAssembler,
             &Builtins::CallInterfaceDescriptorFor(example_builtin_for_torque_function_pointer_type(
                 (*this).type_ as usize,
             )),
-            As::<Smi>((*this).target),
+            As((*this).target),
             args,
             args_2,
             args_3,
@@ -1966,12 +1947,12 @@ impl CallBuiltinPointer_Lambda {
         args_3: TNode<Object>,
         args_4: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_pointer_call_interface_descriptor(
+        CodeAssembler::call_builtin_pointer_with_3_args(
             (*this).function as *mut CodeAssembler,
             &Builtins::CallInterfaceDescriptorFor(example_builtin_for_torque_function_pointer_type(
                 (*this).type_ as usize,
             )),
-            As::<Smi>((*this).target),
+            As((*this).target),
             args,
             args_2,
             args_3,
@@ -1987,12 +1968,12 @@ impl CallBuiltinPointer_Lambda {
         args_2: TNode<Object>,
         args_3: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_pointer_smi(
+        CodeAssembler::call_builtin_pointer_with_2_args(
             (*this).function as *mut CodeAssembler,
             &Builtins::CallInterfaceDescriptorFor(example_builtin_for_torque_function_pointer_type(
                 (*this).type_ as usize,
             )),
-            As::<Smi>((*this).target),
+            As((*this).target),
             args,
             args_2,
             args_3,
@@ -2006,12 +1987,12 @@ impl CallBuiltinPointer_Lambda {
         args: TNode<Object>,
         args_2: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_builtin_pointer_object(
+        CodeAssembler::call_builtin_pointer_with_arg(
             (*this).function as *mut CodeAssembler,
             &Builtins::CallInterfaceDescriptorFor(example_builtin_for_torque_function_pointer_type(
                 (*this).type_ as usize,
             )),
-            As::<Smi>((*this).target),
+            As((*this).target),
             args,
             args_2,
         )
@@ -2025,7 +2006,7 @@ impl CallBuiltinPointer_Lambda {
             &Builtins::CallInterfaceDescriptorFor(example_builtin_for_torque_function_pointer_type(
                 (*this).type_ as usize,
             )),
-            As::<Smi>((*this).target),
+            As((*this).target),
             args,
         )
         .to_node_ptr()
@@ -2045,7 +2026,7 @@ rt::forward!(CallBuiltinPointer_Lambda as CallWithArgs: call(this: *const Self, 
 rt::forward!(CallBuiltinPointer_Lambda as Call: call(this: *const Self, args: TNode<Object>) -> *mut Node = Self::call_TNode_Object);
 
 pub unsafe fn CallRuntime(function: *mut Function, id: isize, arguments: *const *mut Node, count: usize) -> *mut Node {
-    WithArguments::<CallRuntime_Lambda>(arguments, count, CallRuntime_Lambda { function, id })
+    WithArguments(arguments, count, CallRuntime_Lambda { function, id })
 }
 
 #[repr(C)]
@@ -2071,7 +2052,7 @@ impl CallRuntime_Lambda {
         args_10: TNode<Object>,
         args_11: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_runtime_object_object_object(
+        CodeAssembler::call_runtime_with_10_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2103,7 +2084,7 @@ impl CallRuntime_Lambda {
         args_9: TNode<Object>,
         args_10: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_runtime_object_object_object_2(
+        CodeAssembler::call_runtime_with_9_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2133,7 +2114,7 @@ impl CallRuntime_Lambda {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_runtime_function_id_4(
+        CodeAssembler::call_runtime_with_8_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2161,7 +2142,7 @@ impl CallRuntime_Lambda {
         args_7: TNode<Object>,
         args_8: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_runtime_object_object_object_3(
+        CodeAssembler::call_runtime_with_7_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2187,7 +2168,7 @@ impl CallRuntime_Lambda {
         args_6: TNode<Object>,
         args_7: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_runtime_object_object_function_id(
+        CodeAssembler::call_runtime_with_6_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2211,7 +2192,7 @@ impl CallRuntime_Lambda {
         args_5: TNode<Object>,
         args_6: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_runtime_object_object_object_4(
+        CodeAssembler::call_runtime_with_5_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2233,7 +2214,7 @@ impl CallRuntime_Lambda {
         args_4: TNode<Object>,
         args_5: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_runtime_object_function_id_object(
+        CodeAssembler::call_runtime_with_4_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2253,7 +2234,7 @@ impl CallRuntime_Lambda {
         args_3: TNode<Object>,
         args_4: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_runtime_object_object_2(
+        CodeAssembler::call_runtime_with_3_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2271,7 +2252,7 @@ impl CallRuntime_Lambda {
         args_2: TNode<Object>,
         args_3: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_runtime_function_id_3::<Object>(
+        CodeAssembler::call_runtime_with_2_args::<Object>(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2287,7 +2268,7 @@ impl CallRuntime_Lambda {
         args: TNode<Object>,
         args_2: TNode<Object>,
     ) -> *mut Node {
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeAssembler::call_runtime_with_arg::<Object>(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2320,7 +2301,7 @@ rt::forward!(CallRuntime_Lambda as CallWithArgs: call(this: *const Self, args: T
 rt::forward!(CallRuntime_Lambda as Call: call(this: *const Self, args: TNode<Object>) -> *mut Node = Self::call_TNode_Object);
 
 pub unsafe fn TailCallRuntime(function: *mut Function, id: isize, arguments: *const *mut Node, count: usize) {
-    WithArguments_2::<TailCallRuntime_Lambda>(arguments, count, TailCallRuntime_Lambda { function, id });
+    WithArguments_2(arguments, count, TailCallRuntime_Lambda { function, id });
 }
 
 #[repr(C)]
@@ -2346,7 +2327,7 @@ impl TailCallRuntime_Lambda {
         args_10: TNode<Object>,
         args_11: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_runtime_object_object_object(
+        CodeAssembler::tail_call_runtime_with_10_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2377,7 +2358,7 @@ impl TailCallRuntime_Lambda {
         args_9: TNode<Object>,
         args_10: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_runtime_function_id(
+        CodeAssembler::tail_call_runtime_with_9_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2406,7 +2387,7 @@ impl TailCallRuntime_Lambda {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_runtime_object_function_id_3(
+        CodeAssembler::tail_call_runtime_with_8_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2433,7 +2414,7 @@ impl TailCallRuntime_Lambda {
         args_7: TNode<Object>,
         args_8: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_runtime_object_object_function_id(
+        CodeAssembler::tail_call_runtime_with_7_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2458,7 +2439,7 @@ impl TailCallRuntime_Lambda {
         args_6: TNode<Object>,
         args_7: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_runtime_object_object_object_2(
+        CodeAssembler::tail_call_runtime_with_6_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2481,7 +2462,7 @@ impl TailCallRuntime_Lambda {
         args_5: TNode<Object>,
         args_6: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_runtime_object_object_object_3(
+        CodeAssembler::tail_call_runtime_with_5_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2502,7 +2483,7 @@ impl TailCallRuntime_Lambda {
         args_4: TNode<Object>,
         args_5: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_runtime_object_object_object_4(
+        CodeAssembler::tail_call_runtime_with_4_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2521,7 +2502,7 @@ impl TailCallRuntime_Lambda {
         args_3: TNode<Object>,
         args_4: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_runtime_object_object_2(
+        CodeAssembler::tail_call_runtime_with_3_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2538,7 +2519,7 @@ impl TailCallRuntime_Lambda {
         args_2: TNode<Object>,
         args_3: TNode<Object>,
     ) {
-        CodeAssembler::tail_call_runtime_function_id_object(
+        CodeAssembler::tail_call_runtime_with_2_args(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2549,7 +2530,7 @@ impl TailCallRuntime_Lambda {
 
     #[inline]
     pub unsafe fn call_TNode_Object_TNode_Object(this: *const Self, args: TNode<Object>, args_2: TNode<Object>) {
-        CodeAssembler::tail_call_runtime_object_function_id_2(
+        CodeAssembler::tail_call_runtime_with_arg(
             (*this).function as *mut CodeAssembler,
             FunctionId::from_raw((*this).id as i32),
             args,
@@ -2585,6 +2566,7 @@ pub unsafe fn Projection(function: *mut Function, index: isize, pair: *mut Node)
 
 pub unsafe fn Return(function: *mut Function, values: *const *mut Node, count: usize) {
     let assembler = Function::raw_assembler(function);
+    rt::dcheck!(count == CallDescriptor::return_count(RawMachineAssembler::call_descriptor(assembler)));
     match count {
         1 => {
             RawMachineAssembler::return_(assembler, *values.add(0));
@@ -2654,7 +2636,7 @@ pub unsafe fn BoolConstant(function: *mut Function, value: bool) -> *mut Node {
 pub unsafe fn DecodeWord32(function: *mut Function, shift: isize, size: isize, word: *mut Node) -> *mut Node {
     CodeStubAssembler::decode_word32_with_shift(
         function as *mut CodeStubAssembler,
-        As::<Word32T>(word),
+        As(word),
         shift as u32,
         Mask_u32(shift, size),
     )
@@ -2664,7 +2646,7 @@ pub unsafe fn DecodeWord32(function: *mut Function, shift: isize, size: isize, w
 pub unsafe fn DecodeWord(function: *mut Function, shift: isize, size: isize, word: *mut Node) -> *mut Node {
     CodeStubAssembler::decode_word_with_shift(
         function as *mut CodeStubAssembler,
-        As::<WordT>(word),
+        As(word),
         shift as u32,
         Mask_usize(shift, size),
     )
@@ -2674,7 +2656,7 @@ pub unsafe fn DecodeWord(function: *mut Function, shift: isize, size: isize, wor
 pub unsafe fn DecodeWord32FromWord(function: *mut Function, shift: isize, size: isize, word: *mut Node) -> *mut Node {
     CodeStubAssembler::truncate_int_ptr_to_int32(
         function as *mut CodeStubAssembler,
-        As::<IntPtrT>(DecodeWord(function, shift, size, word)),
+        As(DecodeWord(function, shift, size, word)),
     )
     .to_node_ptr()
 }
@@ -2684,7 +2666,7 @@ pub unsafe fn DecodeWordFromWord32(function: *mut Function, shift: isize, size: 
         function,
         shift,
         size,
-        CodeAssembler::change_uint32_to_word(function as *mut CodeAssembler, As::<Word32T>(word)).to_node_ptr(),
+        CodeAssembler::change_uint32_to_word(function as *mut CodeAssembler, As(word)).to_node_ptr(),
     )
 }
 
@@ -2698,8 +2680,8 @@ pub unsafe fn UpdateWord32(
 ) -> *mut Node {
     CodeStubAssembler::update_word32_u32(
         function as *mut CodeStubAssembler,
-        As::<Word32T>(word),
-        As::<Uint32T>(value),
+        As(word),
+        As(value),
         shift as u32,
         Mask_u32(shift, size),
         starts_as_zero,
@@ -2717,8 +2699,8 @@ pub unsafe fn UpdateWord(
 ) -> *mut Node {
     CodeStubAssembler::update_word_u32(
         function as *mut CodeStubAssembler,
-        As::<WordT>(word),
-        As::<UintPtrT>(value),
+        As(word),
+        As(value),
         shift as u32,
         Mask_usize(shift, size),
         starts_as_zero,
@@ -2739,11 +2721,8 @@ pub unsafe fn UpdateWord32InWord(
         shift,
         size,
         word,
-        CodeAssembler::change_uint32_to_word(
-            function as *mut CodeAssembler,
-            TNode::<Word32T>::from_t_node_uint32_t(As::<Uint32T>(value)),
-        )
-        .to_node_ptr(),
+        CodeAssembler::change_uint32_to_word(function as *mut CodeAssembler, TNode::from_t_node_uint32_t(As(value)))
+            .to_node_ptr(),
         starts_as_zero,
     )
 }
@@ -2758,11 +2737,11 @@ pub unsafe fn UpdateWordInWord32(
 ) -> *mut Node {
     CodeStubAssembler::truncate_int_ptr_to_int32(
         function as *mut CodeStubAssembler,
-        As::<IntPtrT>(UpdateWord(
+        As(UpdateWord(
             function,
             shift,
             size,
-            CodeAssembler::change_uint32_to_word(function as *mut CodeAssembler, As::<Word32T>(word)).to_node_ptr(),
+            CodeAssembler::change_uint32_to_word(function as *mut CodeAssembler, As(word)).to_node_ptr(),
             value,
             starts_as_zero,
         )),
@@ -2771,15 +2750,11 @@ pub unsafe fn UpdateWordInWord32(
 }
 
 pub unsafe fn BitcastSmiToWord(function: *mut Function, smi: *mut Node) -> *mut Node {
-    CodeAssembler::bitcast_tagged_to_word_for_tag_and_smi_bits(
-        function as *mut CodeAssembler,
-        As::<UnionHeapObject>(smi),
-    )
-    .to_node_ptr()
+    CodeAssembler::bitcast_tagged_to_word_for_tag_and_smi_bits(function as *mut CodeAssembler, As(smi)).to_node_ptr()
 }
 
 pub unsafe fn BitcastWordToSmi(function: *mut Function, word: *mut Node) -> *mut Node {
-    CodeAssembler::bitcast_word_to_tagged_signed(function as *mut CodeAssembler, As::<WordT>(word)).to_node_ptr()
+    CodeAssembler::bitcast_word_to_tagged_signed(function as *mut CodeAssembler, As(word)).to_node_ptr()
 }
 
 // Stops.
@@ -2796,16 +2771,16 @@ pub unsafe fn PrintError(function: *mut Function, message: *const i8) {
 pub unsafe fn FailAssert(function: *mut Function, message: *const i8, file: *const i8, line: isize) {
     rt::scoped!(
         VectorStrPairI32,
-        stack = VectorStrPairI32::new_copy_vector_4(CodeAssembler::get_macro_source_position_stack(
+        stack = VectorStrPairI32::new_copy_vector_3(CodeAssembler::get_macro_source_position_stack(
             function as *const CodeAssembler
         ))
     );
-    VectorStrPairI32::push_back_move(&raw mut stack, pair::<*const i8, i32>::with_u1(file, line as i32));
+    VectorStrPairI32::push_back(&raw mut stack, pair::with_u1(file, line as i32));
     CodeStubAssembler::fail_assert(
         function as *mut CodeStubAssembler,
         message,
         &raw const stack,
-        initializer_list::<pair<TNode<Object>, *const i8>>::new(),
+        initializer_list::new(),
     );
 }
 

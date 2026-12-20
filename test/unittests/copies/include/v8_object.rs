@@ -21,8 +21,7 @@ impl Object {
             cpp_heap_pointer_tag::FIRST_V8_INTERNAL_WRAPPABLE_TAG,
             cpp_heap_pointer_tag::FIRST_V8_INTERNAL_WRAPPABLE_TAG,
         );
-        let obj =
-            ValueHelper::value_as_address::<Self>(IndirectHandleBase::value::<Self>(&raw const (*wrapper).base.base));
+        let obj = ValueHelper::value_as_address(IndirectHandleBase::value::<Self>(&raw const (*wrapper).base.base));
         read_cpp_heap_pointer_field::<rt::c_void>(isolate, obj, Internals::JS_OBJECT_HEADER_SIZE, tag_range)
     }
 }

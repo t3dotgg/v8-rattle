@@ -4,6 +4,7 @@
 //
 // From test/cctest/jsonstream-helper.h
 
+use std::ptr;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_primitive::{ExternalOneByteStringResource, ExternalStringResourceBase, SharedMemoryUsageRecorder};
 use crate::include::v8_profiler::{HeapStatsUpdate, OutputStream, WriteResult};
@@ -65,7 +66,7 @@ impl TestJSONStream {
             return WriteResult::Abort;
         }
         check_gt!(chars_written, 0, c"chars_written > 0");
-        let chunk = Collector::<i8>::add_block_i32(&raw mut (*this).buffer, chars_written, 0);
+        let chunk = Collector::add_block_i32(&raw mut (*this).buffer, chars_written, 0);
         mem_copy(chunk.begin() as *mut rt::c_void, buffer as *const rt::c_void, chars_written as usize);
         WriteResult::Continue
     }
@@ -76,9 +77,7 @@ impl TestJSONStream {
     }
 
     #[inline]
-    pub unsafe fn write_to(this: *mut Self, dest: Vector<i8>) {
-        Collector::<i8>::write_to(&raw mut (*this).buffer, dest);
-    }
+    pub unsafe fn write_to(this: *mut Self, dest: Vector<i8>) { Collector::write_to(&raw mut (*this).buffer, dest); }
 
     #[inline]
     pub unsafe fn eos_signaled(this: *mut Self) -> i32 { (*this).eos_signaled }
@@ -106,7 +105,7 @@ impl rt::Destroy for TestJSONStream {
 
 pub static TEST_JSON_STREAM_VTABLE: rt::Const<(rt::VTable<TestJSONStreamVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestJSONStreamVtable {
         destroy: TestJSONStream::destroy,
         delete: |p0| unsafe {
@@ -170,7 +169,7 @@ pub struct OneByteResourceVtable {
 
 pub static ONE_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<OneByteResourceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OneByteResourceVtable {
         destroy: OneByteResource::destroy,
         delete: |p0| unsafe {

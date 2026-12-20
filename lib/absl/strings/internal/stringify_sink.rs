@@ -40,5 +40,5 @@ impl rt::Destroy for StringifySink {
 
 pub unsafe fn extract_stringification(sink: *mut StringifySink, v: Duration) -> string_view {
     absl_stringify_2(sink, v);
-    string::to_string_view(&raw const (*sink).buffer)
+    string::to_basic_string_view(&raw const (*sink).buffer)
 }

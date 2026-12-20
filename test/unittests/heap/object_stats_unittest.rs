@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/object-stats-unittest.cc
 
+use std::ptr;
 use crate::lib::hash_table::ne_hash_const_iterator;
 use crate::lib::memory::{UniquePtrObjectStatsNoClashWithInstanceTypesTest, allocator, make_unique};
 use crate::lib::string::string;
@@ -25,10 +26,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 };
 
 pub unsafe fn contains(set: *const UnorderedSetStr, needle: *const i8) -> bool {
-    ne_hash_const_iterator::<*const i8, *const i8>(
-        UnorderedSetStr::find(set, &raw const needle),
-        UnorderedSetStr::end(set),
-    )
+    ne_hash_const_iterator(UnorderedSetStr::find_2(set, &raw const needle), UnorderedSetStr::end(set))
 }
 
 #[repr(C)]
@@ -127,7 +125,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -146,7 +144,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -165,7 +163,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -184,7 +182,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -203,7 +201,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -222,7 +220,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -241,7 +239,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -260,7 +258,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -279,7 +277,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -298,7 +296,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -318,7 +316,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -337,7 +335,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -357,7 +355,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SEQ_TWO_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -376,7 +374,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -395,7 +393,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"CONS_TWO_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -414,7 +412,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -433,7 +431,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -452,7 +450,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -471,7 +469,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SLICED_TWO_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -490,7 +488,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -509,7 +507,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"THIN_TWO_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -528,7 +526,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -547,7 +545,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SEQ_ONE_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -566,7 +564,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -585,7 +583,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"CONS_ONE_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -604,7 +602,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -623,7 +621,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -642,7 +640,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -661,7 +659,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SLICED_ONE_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -680,7 +678,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -699,7 +697,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"THIN_ONE_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -718,7 +716,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -737,7 +735,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -756,7 +754,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -775,7 +773,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -794,7 +792,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -813,7 +811,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SHARED_SEQ_TWO_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -832,7 +830,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -851,7 +849,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -870,7 +868,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -889,7 +887,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SHARED_SEQ_ONE_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -908,7 +906,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -927,7 +925,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -946,7 +944,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -965,7 +963,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -984,7 +982,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1003,7 +1001,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr()
                     )),
@@ -1022,7 +1020,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1041,7 +1039,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SYMBOL_TYPE".as_ptr()
                     )),
@@ -1060,7 +1058,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1079,7 +1077,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"BIG_INT_BASE_TYPE".as_ptr()
                     )),
@@ -1098,7 +1096,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1117,7 +1115,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"HEAP_NUMBER_TYPE".as_ptr()
                     )),
@@ -1136,7 +1134,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1155,7 +1153,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ODDBALL_TYPE".as_ptr()
                     )),
@@ -1174,7 +1172,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1193,7 +1191,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"PROMISE_FULFILL_REACTION_JOB_TASK_TYPE".as_ptr()
                     )),
@@ -1212,7 +1210,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1231,7 +1229,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"PROMISE_REJECT_REACTION_JOB_TASK_TYPE".as_ptr()
                     )),
@@ -1250,7 +1248,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1269,7 +1267,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ASYNC_RESUME_TASK_TYPE".as_ptr()
                     )),
@@ -1288,7 +1286,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1307,7 +1305,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"CALLABLE_TASK_TYPE".as_ptr()
                     )),
@@ -1326,7 +1324,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1345,7 +1343,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"CALLBACK_TASK_TYPE".as_ptr()
                     )),
@@ -1364,7 +1362,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1383,7 +1381,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE".as_ptr()
                     )),
@@ -1402,7 +1400,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1421,7 +1419,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"LOAD_HANDLER_TYPE".as_ptr()
                     )),
@@ -1440,7 +1438,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1459,7 +1457,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"STORE_HANDLER_TYPE".as_ptr()
                     )),
@@ -1478,7 +1476,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1497,7 +1495,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ACCESS_CHECK_INFO_TYPE".as_ptr()
                     )),
@@ -1516,7 +1514,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1535,7 +1533,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ACCESSOR_PAIR_TYPE".as_ptr()
                     )),
@@ -1554,7 +1552,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1573,7 +1571,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ALIASED_ARGUMENTS_ENTRY_TYPE".as_ptr()
                     )),
@@ -1592,7 +1590,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1611,7 +1609,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ARRAY_BOILERPLATE_DESCRIPTION_TYPE".as_ptr()
                     )),
@@ -1630,7 +1628,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1649,7 +1647,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ASYNC_GENERATOR_REQUEST_TYPE".as_ptr()
                     )),
@@ -1668,7 +1666,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1687,7 +1685,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"BREAK_POINT_TYPE".as_ptr()
                     )),
@@ -1706,7 +1704,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1725,7 +1723,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"BREAK_POINT_INFO_TYPE".as_ptr()
                     )),
@@ -1744,7 +1742,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1763,7 +1761,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"BYTECODE_WRAPPER_TYPE".as_ptr()
                     )),
@@ -1782,7 +1780,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1801,7 +1799,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"CALL_SITE_INFO_TYPE".as_ptr()
                     )),
@@ -1820,7 +1818,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1839,7 +1837,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"CLASS_BOILERPLATE_TYPE".as_ptr()
                     )),
@@ -1858,7 +1856,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1877,7 +1875,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"CLASS_POSITIONS_TYPE".as_ptr()
                     )),
@@ -1896,7 +1894,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1915,7 +1913,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"CODE_WRAPPER_TYPE".as_ptr()
                     )),
@@ -1934,7 +1932,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1953,7 +1951,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"DEBUG_SCRIPT_SCOPE_INFO_TYPE".as_ptr()
                     )),
@@ -1972,7 +1970,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1991,7 +1989,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ENUM_CACHE_TYPE".as_ptr()
                     )),
@@ -2010,7 +2008,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2029,7 +2027,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ERROR_STACK_DATA_TYPE".as_ptr()
                     )),
@@ -2048,7 +2046,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2067,7 +2065,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"FEEDBACK_CELL_TYPE".as_ptr()
                     )),
@@ -2086,7 +2084,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2105,7 +2103,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"FOR_IN_ENUMERATOR_HOLDER_TYPE".as_ptr()
                     )),
@@ -2124,7 +2122,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2143,7 +2141,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"FUNCTION_TEMPLATE_RARE_DATA_TYPE".as_ptr()
                     )),
@@ -2162,7 +2160,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2181,7 +2179,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"MODULE_REQUEST_TYPE".as_ptr()
                     )),
@@ -2200,7 +2198,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2219,7 +2217,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"PROMISE_CAPABILITY_TYPE".as_ptr()
                     )),
@@ -2238,7 +2236,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2257,7 +2255,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"PROMISE_REACTION_TYPE".as_ptr()
                     )),
@@ -2276,7 +2274,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2295,7 +2293,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"PROPERTY_DESCRIPTOR_OBJECT_TYPE".as_ptr()
                     )),
@@ -2314,7 +2312,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2333,7 +2331,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"PROTOTYPE_INFO_TYPE".as_ptr()
                     )),
@@ -2352,7 +2350,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2371,7 +2369,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"PROTOTYPE_SHARED_CLOSURE_INFO_TYPE".as_ptr()
                     )),
@@ -2390,7 +2388,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2409,7 +2407,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"REG_EXP_BOILERPLATE_DESCRIPTION_TYPE".as_ptr()
                     )),
@@ -2428,7 +2426,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2447,7 +2445,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"REG_EXP_DATA_WRAPPER_TYPE".as_ptr()
                     )),
@@ -2466,7 +2464,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2485,7 +2483,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SCRIPT_TYPE".as_ptr()
                     )),
@@ -2504,7 +2502,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2523,7 +2521,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SCRIPT_OR_MODULE_TYPE".as_ptr()
                     )),
@@ -2542,7 +2540,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2561,7 +2559,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE".as_ptr()
                     )),
@@ -2580,7 +2578,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2599,7 +2597,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"STACK_FRAME_INFO_TYPE".as_ptr()
                     )),
@@ -2618,7 +2616,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2637,7 +2635,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"STACK_TRACE_INFO_TYPE".as_ptr()
                     )),
@@ -2656,7 +2654,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2675,7 +2673,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TEMPLATE_OBJECT_DESCRIPTION_TYPE".as_ptr()
                     )),
@@ -2694,7 +2692,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2713,7 +2711,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TUPLE2_TYPE".as_ptr()
                     )),
@@ -2732,7 +2730,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2751,7 +2749,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_EXCEPTION_TAG_TYPE".as_ptr()
                     )),
@@ -2770,7 +2768,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2789,7 +2787,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE".as_ptr()
                     )),
@@ -2808,7 +2806,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2827,7 +2825,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE".as_ptr()
                     )),
@@ -2846,7 +2844,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2866,7 +2864,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE".as_ptr()
                     )),
@@ -2885,7 +2883,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2904,7 +2902,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE".as_ptr()
                     )),
@@ -2923,7 +2921,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2943,7 +2941,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"REG_EXP_DATA_TYPE".as_ptr()
                     )),
@@ -2962,7 +2960,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2981,7 +2979,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ATOM_REG_EXP_DATA_TYPE".as_ptr()
                     )),
@@ -3000,7 +2998,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3019,7 +3017,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"IR_REG_EXP_DATA_TYPE".as_ptr()
                     )),
@@ -3038,7 +3036,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3057,7 +3055,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_FUNCTION_DATA_TYPE".as_ptr()
                     )),
@@ -3076,7 +3074,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3095,7 +3093,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_CAPI_FUNCTION_DATA_TYPE".as_ptr()
                     )),
@@ -3114,7 +3112,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3133,7 +3131,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_EXPORTED_FUNCTION_DATA_TYPE".as_ptr()
                     )),
@@ -3152,7 +3150,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3171,7 +3169,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"BYTECODE_ARRAY_TYPE".as_ptr()
                     )),
@@ -3190,7 +3188,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3209,7 +3207,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"CODE_TYPE".as_ptr()
                     )),
@@ -3228,7 +3226,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3247,7 +3245,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"DEBUG_INFO_TYPE".as_ptr()
                     )),
@@ -3266,7 +3264,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3285,7 +3283,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"INTERPRETER_DATA_TYPE".as_ptr()
                     )),
@@ -3304,7 +3302,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3323,7 +3321,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_DISPATCH_TABLE_TYPE".as_ptr()
                     )),
@@ -3342,7 +3340,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3361,7 +3359,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_INTERNAL_FUNCTION_TYPE".as_ptr()
                     )),
@@ -3380,7 +3378,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3399,7 +3397,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_SUSPENDER_OBJECT_TYPE".as_ptr()
                     )),
@@ -3418,7 +3416,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3437,7 +3435,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_TRUSTED_INSTANCE_DATA_TYPE".as_ptr()
                     )),
@@ -3456,7 +3454,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3475,7 +3473,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"PROTECTED_FIXED_ARRAY_TYPE".as_ptr()
                     )),
@@ -3494,7 +3492,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3513,7 +3511,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"PROTECTED_WEAK_FIXED_ARRAY_TYPE".as_ptr()
                     )),
@@ -3532,7 +3530,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3551,7 +3549,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TRUSTED_BYTE_ARRAY_TYPE".as_ptr()
                     )),
@@ -3570,7 +3568,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3589,7 +3587,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TRUSTED_FIXED_ARRAY_TYPE".as_ptr()
                     )),
@@ -3608,7 +3606,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3627,7 +3625,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TRUSTED_WEAK_FIXED_ARRAY_TYPE".as_ptr()
                     )),
@@ -3646,7 +3644,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3665,7 +3663,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"INSTRUCTION_STREAM_TYPE".as_ptr()
                     )),
@@ -3684,7 +3682,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3703,7 +3701,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SHARED_FUNCTION_INFO_WRAPPER_TYPE".as_ptr()
                     )),
@@ -3722,7 +3720,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3741,7 +3739,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TRUSTED_FOREIGN_TYPE".as_ptr()
                     )),
@@ -3760,7 +3758,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3779,7 +3777,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE".as_ptr()
                     )),
@@ -3798,7 +3796,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3817,7 +3815,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_IMPORT_DATA_TYPE".as_ptr()
                     )),
@@ -3836,7 +3834,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3855,7 +3853,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"MAP_TYPE".as_ptr()
                     )),
@@ -3874,7 +3872,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3893,7 +3891,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_CUSTOM_MAP_TYPE".as_ptr()
                     )),
@@ -3912,7 +3910,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3931,7 +3929,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"FOREIGN_TYPE".as_ptr()
                     )),
@@ -3950,7 +3948,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3969,7 +3967,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"FIXED_ARRAY_TYPE".as_ptr()
                     )),
@@ -3988,7 +3986,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4007,7 +4005,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"HASH_TABLE_TYPE".as_ptr()
                     )),
@@ -4026,7 +4024,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4045,7 +4043,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"EPHEMERON_HASH_TABLE_TYPE".as_ptr()
                     )),
@@ -4064,7 +4062,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4083,7 +4081,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"GLOBAL_DICTIONARY_TYPE".as_ptr()
                     )),
@@ -4102,7 +4100,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4121,7 +4119,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"NAME_DICTIONARY_TYPE".as_ptr()
                     )),
@@ -4140,7 +4138,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4159,7 +4157,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"NAME_TO_INDEX_HASH_TABLE_TYPE".as_ptr()
                     )),
@@ -4178,7 +4176,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4197,7 +4195,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"NUMBER_DICTIONARY_TYPE".as_ptr()
                     )),
@@ -4216,7 +4214,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4235,7 +4233,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"REGISTERED_SYMBOL_TABLE_TYPE".as_ptr()
                     )),
@@ -4254,7 +4252,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4273,7 +4271,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SIMPLE_NAME_DICTIONARY_TYPE".as_ptr()
                     )),
@@ -4292,7 +4290,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4311,7 +4309,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SIMPLE_NUMBER_DICTIONARY_TYPE".as_ptr()
                     )),
@@ -4330,7 +4328,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4349,7 +4347,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ORDERED_HASH_MAP_TYPE".as_ptr()
                     )),
@@ -4368,7 +4366,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4387,7 +4385,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ORDERED_HASH_SET_TYPE".as_ptr()
                     )),
@@ -4406,7 +4404,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4425,7 +4423,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ORDERED_NAME_DICTIONARY_TYPE".as_ptr()
                     )),
@@ -4444,7 +4442,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4463,7 +4461,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WEAK_FIXED_ARRAY_TYPE".as_ptr()
                     )),
@@ -4482,7 +4480,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4501,7 +4499,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TRANSITION_ARRAY_TYPE".as_ptr()
                     )),
@@ -4520,7 +4518,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4539,7 +4537,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"BYTE_ARRAY_TYPE".as_ptr()
                     )),
@@ -4558,7 +4556,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4577,7 +4575,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"CLOSURE_FEEDBACK_CELL_ARRAY_TYPE".as_ptr()
                     )),
@@ -4596,7 +4594,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4615,7 +4613,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"FIXED_DOUBLE_ARRAY_TYPE".as_ptr()
                     )),
@@ -4634,7 +4632,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4653,7 +4651,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"OBJECT_BOILERPLATE_DESCRIPTION_TYPE".as_ptr()
                     )),
@@ -4672,7 +4670,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4691,7 +4689,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"REG_EXP_MATCH_INFO_TYPE".as_ptr()
                     )),
@@ -4710,7 +4708,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4729,7 +4727,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SLOPPY_ARGUMENTS_ELEMENTS_TYPE".as_ptr()
                     )),
@@ -4748,7 +4746,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4767,7 +4765,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE".as_ptr()
                     )),
@@ -4786,7 +4784,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4805,7 +4803,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"AWAIT_CONTEXT_TYPE".as_ptr()
                     )),
@@ -4824,7 +4822,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4843,7 +4841,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"BLOCK_CONTEXT_TYPE".as_ptr()
                     )),
@@ -4862,7 +4860,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4881,7 +4879,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"CATCH_CONTEXT_TYPE".as_ptr()
                     )),
@@ -4900,7 +4898,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4919,7 +4917,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"DEBUG_EVALUATE_CONTEXT_TYPE".as_ptr()
                     )),
@@ -4938,7 +4936,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4957,7 +4955,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"EVAL_CONTEXT_TYPE".as_ptr()
                     )),
@@ -4976,7 +4974,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4995,7 +4993,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"FUNCTION_CONTEXT_TYPE".as_ptr()
                     )),
@@ -5014,7 +5012,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5033,7 +5031,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"MODULE_CONTEXT_TYPE".as_ptr()
                     )),
@@ -5052,7 +5050,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5071,7 +5069,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"NATIVE_CONTEXT_TYPE".as_ptr()
                     )),
@@ -5090,7 +5088,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5109,7 +5107,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SCRIPT_CONTEXT_TYPE".as_ptr()
                     )),
@@ -5128,7 +5126,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5147,7 +5145,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WITH_CONTEXT_TYPE".as_ptr()
                     )),
@@ -5166,7 +5164,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5185,7 +5183,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE".as_ptr()
                     )),
@@ -5204,7 +5202,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5223,7 +5221,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TURBOSHAFT_FLOAT64_SET_TYPE_TYPE".as_ptr()
                     )),
@@ -5242,7 +5240,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5261,7 +5259,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TURBOSHAFT_WORD32_RANGE_TYPE_TYPE".as_ptr()
                     )),
@@ -5280,7 +5278,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5299,7 +5297,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TURBOSHAFT_WORD32_SET_TYPE_TYPE".as_ptr()
                     )),
@@ -5318,7 +5316,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5337,7 +5335,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TURBOSHAFT_WORD64_RANGE_TYPE_TYPE".as_ptr()
                     )),
@@ -5356,7 +5354,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5375,7 +5373,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TURBOSHAFT_WORD64_SET_TYPE_TYPE".as_ptr()
                     )),
@@ -5394,7 +5392,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5413,7 +5411,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TURBOFAN_BITSET_TYPE_TYPE".as_ptr()
                     )),
@@ -5432,7 +5430,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5451,7 +5449,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TURBOFAN_HEAP_CONSTANT_TYPE_TYPE".as_ptr()
                     )),
@@ -5470,7 +5468,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5489,7 +5487,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE".as_ptr()
                     )),
@@ -5508,7 +5506,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5527,7 +5525,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TURBOFAN_RANGE_TYPE_TYPE".as_ptr()
                     )),
@@ -5546,7 +5544,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5565,7 +5563,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"TURBOFAN_UNION_TYPE_TYPE".as_ptr()
                     )),
@@ -5584,7 +5582,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5603,7 +5601,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SMALL_ORDERED_HASH_MAP_TYPE".as_ptr()
                     )),
@@ -5622,7 +5620,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5641,7 +5639,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SMALL_ORDERED_HASH_SET_TYPE".as_ptr()
                     )),
@@ -5660,7 +5658,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5679,7 +5677,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SMALL_ORDERED_NAME_DICTIONARY_TYPE".as_ptr()
                     )),
@@ -5698,7 +5696,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5717,7 +5715,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"FUNCTION_TEMPLATE_INFO_TYPE".as_ptr()
                     )),
@@ -5736,7 +5734,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5755,7 +5753,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"OBJECT_TEMPLATE_INFO_TYPE".as_ptr()
                     )),
@@ -5774,7 +5772,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5793,7 +5791,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"DICTIONARY_TEMPLATE_INFO_TYPE".as_ptr()
                     )),
@@ -5812,7 +5810,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5831,7 +5829,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SOURCE_TEXT_MODULE_TYPE".as_ptr()
                     )),
@@ -5850,7 +5848,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5869,7 +5867,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SYNTHETIC_MODULE_TYPE".as_ptr()
                     )),
@@ -5888,7 +5886,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5907,7 +5905,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ACCESSOR_INFO_TYPE".as_ptr()
                     )),
@@ -5926,7 +5924,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5945,7 +5943,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ALLOCATION_SITE_TYPE".as_ptr()
                     )),
@@ -5964,7 +5962,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5983,7 +5981,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ARRAY_LIST_TYPE".as_ptr()
                     )),
@@ -6002,7 +6000,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6021,7 +6019,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"CELL_TYPE".as_ptr()
                     )),
@@ -6040,7 +6038,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6059,7 +6057,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"CONTEXT_CELL_TYPE".as_ptr()
                     )),
@@ -6078,7 +6076,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6097,7 +6095,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"COVERAGE_INFO_TYPE".as_ptr()
                     )),
@@ -6116,7 +6114,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6135,7 +6133,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"CPP_GCMANAGED_BASE_TYPE".as_ptr()
                     )),
@@ -6154,7 +6152,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6173,7 +6171,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"CPP_HEAP_EXTERNAL_OBJECT_TYPE".as_ptr()
                     )),
@@ -6192,7 +6190,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6211,7 +6209,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"DESCRIPTOR_ARRAY_TYPE".as_ptr()
                     )),
@@ -6230,7 +6228,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6249,7 +6247,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"DOUBLE_STRING_CACHE_TYPE".as_ptr()
                     )),
@@ -6268,7 +6266,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6287,7 +6285,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"EMBEDDER_DATA_ARRAY_TYPE".as_ptr()
                     )),
@@ -6306,7 +6304,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6325,7 +6323,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"FEEDBACK_METADATA_TYPE".as_ptr()
                     )),
@@ -6344,7 +6342,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6363,7 +6361,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"FEEDBACK_VECTOR_TYPE".as_ptr()
                     )),
@@ -6382,7 +6380,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6401,7 +6399,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"FILLER_TYPE".as_ptr()
                     )),
@@ -6420,7 +6418,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6439,7 +6437,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"FREE_SPACE_TYPE".as_ptr()
                     )),
@@ -6458,7 +6456,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6477,7 +6475,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"HASH_SEED_WRAPPER_TYPE".as_ptr()
                     )),
@@ -6496,7 +6494,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6515,7 +6513,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"HOLE_TYPE".as_ptr()
                     )),
@@ -6534,7 +6532,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6553,7 +6551,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"INTERCEPTOR_INFO_TYPE".as_ptr()
                     )),
@@ -6572,7 +6570,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6591,7 +6589,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"MEGA_DOM_HANDLER_TYPE".as_ptr()
                     )),
@@ -6610,7 +6608,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6629,7 +6627,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE".as_ptr()
                     )),
@@ -6648,7 +6646,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6667,7 +6665,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"PREPARSE_DATA_TYPE".as_ptr()
                     )),
@@ -6686,7 +6684,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6705,7 +6703,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"PROPERTY_ARRAY_TYPE".as_ptr()
                     )),
@@ -6724,7 +6722,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6743,7 +6741,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"PROPERTY_CELL_TYPE".as_ptr()
                     )),
@@ -6762,7 +6760,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6781,7 +6779,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SCOPE_INFO_TYPE".as_ptr()
                     )),
@@ -6800,7 +6798,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6819,7 +6817,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SCRIPT_CONTEXT_TABLE_TYPE".as_ptr()
                     )),
@@ -6838,7 +6836,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6857,7 +6855,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SHARED_FUNCTION_INFO_TYPE".as_ptr()
                     )),
@@ -6876,7 +6874,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6895,7 +6893,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SORT_STATE_TYPE".as_ptr()
                     )),
@@ -6914,7 +6912,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6933,7 +6931,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"SWISS_NAME_DICTIONARY_TYPE".as_ptr()
                     )),
@@ -6952,7 +6950,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6971,7 +6969,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"UNINITIALIZED_HEAP_NUMBER_TYPE".as_ptr()
                     )),
@@ -6990,7 +6988,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7009,7 +7007,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_CONTINUATION_OBJECT_TYPE".as_ptr()
                     )),
@@ -7028,7 +7026,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7047,7 +7045,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_FAST_API_CALL_DATA_TYPE".as_ptr()
                     )),
@@ -7066,7 +7064,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7085,7 +7083,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_FUNC_REF_TYPE".as_ptr()
                     )),
@@ -7104,7 +7102,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7123,7 +7121,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_NULL_TYPE".as_ptr()
                     )),
@@ -7142,7 +7140,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7161,7 +7159,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_RESUME_DATA_TYPE".as_ptr()
                     )),
@@ -7180,7 +7178,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7199,7 +7197,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_STACK_OBJECT_TYPE".as_ptr()
                     )),
@@ -7218,7 +7216,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7237,7 +7235,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_STRING_VIEW_ITER_TYPE".as_ptr()
                     )),
@@ -7256,7 +7254,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7275,7 +7273,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_TYPE_INFO_TYPE".as_ptr()
                     )),
@@ -7294,7 +7292,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7313,7 +7311,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WEAK_ARRAY_LIST_TYPE".as_ptr()
                     )),
@@ -7332,7 +7330,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7351,7 +7349,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WEAK_CELL_TYPE".as_ptr()
                     )),
@@ -7370,7 +7368,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7389,7 +7387,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_ARRAY_TYPE".as_ptr()
                     )),
@@ -7408,7 +7406,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7427,7 +7425,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_STRUCT_TYPE".as_ptr()
                     )),
@@ -7446,7 +7444,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7465,7 +7463,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_PROXY_TYPE".as_ptr()
                     )),
@@ -7484,7 +7482,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7503,7 +7501,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_OBJECT_TYPE".as_ptr()
                     )),
@@ -7522,7 +7520,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7541,7 +7539,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_MODULE_NAMESPACE_TYPE".as_ptr()
                     )),
@@ -7560,7 +7558,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7579,7 +7577,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_DEFERRED_MODULE_NAMESPACE_TYPE".as_ptr()
                     )),
@@ -7598,7 +7596,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7617,7 +7615,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_GLOBAL_OBJECT_TYPE".as_ptr()
                     )),
@@ -7636,7 +7634,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7655,7 +7653,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_GLOBAL_PROXY_TYPE".as_ptr()
                     )),
@@ -7674,7 +7672,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7693,7 +7691,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_SPECIAL_API_OBJECT_TYPE".as_ptr()
                     )),
@@ -7712,7 +7710,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7731,7 +7729,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_PRIMITIVE_WRAPPER_TYPE".as_ptr()
                     )),
@@ -7750,7 +7748,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7769,7 +7767,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_API_OBJECT_TYPE".as_ptr()
                     )),
@@ -7788,7 +7786,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7807,7 +7805,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_LAST_DUMMY_API_OBJECT_TYPE".as_ptr()
                     )),
@@ -7826,7 +7824,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7845,7 +7843,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_DATA_VIEW_TYPE".as_ptr()
                     )),
@@ -7864,7 +7862,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7883,7 +7881,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_RAB_GSAB_DATA_VIEW_TYPE".as_ptr()
                     )),
@@ -7902,7 +7900,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7921,7 +7919,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_TYPED_ARRAY_TYPE".as_ptr()
                     )),
@@ -7940,7 +7938,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7959,7 +7957,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_DETACHED_TYPED_ARRAY_TYPE".as_ptr()
                     )),
@@ -7978,7 +7976,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7997,7 +7995,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ARRAY_BUFFER_TYPE".as_ptr()
                     )),
@@ -8016,7 +8014,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8035,7 +8033,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE".as_ptr()
                     )),
@@ -8054,7 +8052,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8073,7 +8071,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_FUNCTION_WITH_PROTOTYPE_TYPE".as_ptr()
                     )),
@@ -8092,7 +8090,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8111,7 +8109,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
                     )),
@@ -8130,7 +8128,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8149,7 +8147,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
                     )),
@@ -8168,7 +8166,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8187,7 +8185,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
                     )),
@@ -8206,7 +8204,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8225,7 +8223,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
                     )),
@@ -8244,7 +8242,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8263,7 +8261,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
                     )),
@@ -8282,7 +8280,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8301,7 +8299,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
                     )),
@@ -8320,7 +8318,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8339,7 +8337,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
                     )),
@@ -8358,7 +8356,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8377,7 +8375,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
                     )),
@@ -8396,7 +8394,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8415,7 +8413,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
                     )),
@@ -8434,7 +8432,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8453,7 +8451,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
                     )),
@@ -8472,7 +8470,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8491,7 +8489,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
                     )),
@@ -8510,7 +8508,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8529,7 +8527,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
                     )),
@@ -8548,7 +8546,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8567,7 +8565,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
                     )),
@@ -8586,7 +8584,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8605,7 +8603,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_PROMISE_CONSTRUCTOR_TYPE".as_ptr()
                     )),
@@ -8624,7 +8622,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8643,7 +8641,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_REG_EXP_CONSTRUCTOR_TYPE".as_ptr()
                     )),
@@ -8662,7 +8660,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8681,7 +8679,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_CLASS_CONSTRUCTOR_TYPE".as_ptr()
                     )),
@@ -8700,7 +8698,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8719,7 +8717,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_BOUND_FUNCTION_TYPE".as_ptr()
                     )),
@@ -8738,7 +8736,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8757,7 +8755,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_WRAPPED_FUNCTION_TYPE".as_ptr()
                     )),
@@ -8776,7 +8774,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8795,7 +8793,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ARRAY_ITERATOR_PROTOTYPE_TYPE".as_ptr()
                     )),
@@ -8814,7 +8812,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8833,7 +8831,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ITERATOR_PROTOTYPE_TYPE".as_ptr()
                     )),
@@ -8852,7 +8850,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8871,7 +8869,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_MAP_ITERATOR_PROTOTYPE_TYPE".as_ptr()
                     )),
@@ -8890,7 +8888,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8909,7 +8907,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_OBJECT_PROTOTYPE_TYPE".as_ptr()
                     )),
@@ -8928,7 +8926,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8947,7 +8945,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_PROMISE_PROTOTYPE_TYPE".as_ptr()
                     )),
@@ -8966,7 +8964,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8985,7 +8983,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_REG_EXP_PROTOTYPE_TYPE".as_ptr()
                     )),
@@ -9004,7 +9002,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9023,7 +9021,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_SET_ITERATOR_PROTOTYPE_TYPE".as_ptr()
                     )),
@@ -9042,7 +9040,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9061,7 +9059,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_SET_PROTOTYPE_TYPE".as_ptr()
                     )),
@@ -9080,7 +9078,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9099,7 +9097,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_STRING_ITERATOR_PROTOTYPE_TYPE".as_ptr()
                     )),
@@ -9118,7 +9116,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9137,7 +9135,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_TYPED_ARRAY_PROTOTYPE_TYPE".as_ptr()
                     )),
@@ -9156,7 +9154,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9175,7 +9173,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ITERATOR_CONCAT_HELPER_TYPE".as_ptr()
                     )),
@@ -9194,7 +9192,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9213,7 +9211,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ITERATOR_DROP_HELPER_TYPE".as_ptr()
                     )),
@@ -9232,7 +9230,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9251,7 +9249,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ITERATOR_FILTER_HELPER_TYPE".as_ptr()
                     )),
@@ -9270,7 +9268,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9289,7 +9287,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ITERATOR_FLAT_MAP_HELPER_TYPE".as_ptr()
                     )),
@@ -9308,7 +9306,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9327,7 +9325,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ITERATOR_MAP_HELPER_TYPE".as_ptr()
                     )),
@@ -9346,7 +9344,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9365,7 +9363,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ITERATOR_TAKE_HELPER_TYPE".as_ptr()
                     )),
@@ -9384,7 +9382,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9403,7 +9401,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ITERATOR_ZIP_HELPER_TYPE".as_ptr()
                     )),
@@ -9422,7 +9420,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9441,7 +9439,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ITERATOR_ZIP_KEYED_HELPER_TYPE".as_ptr()
                     )),
@@ -9460,7 +9458,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9479,7 +9477,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_MAP_KEY_ITERATOR_TYPE".as_ptr()
                     )),
@@ -9498,7 +9496,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9517,7 +9515,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_MAP_KEY_VALUE_ITERATOR_TYPE".as_ptr()
                     )),
@@ -9536,7 +9534,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9555,7 +9553,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_MAP_VALUE_ITERATOR_TYPE".as_ptr()
                     )),
@@ -9574,7 +9572,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9593,7 +9591,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_SET_KEY_VALUE_ITERATOR_TYPE".as_ptr()
                     )),
@@ -9612,7 +9610,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9631,7 +9629,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_SET_VALUE_ITERATOR_TYPE".as_ptr()
                     )),
@@ -9650,7 +9648,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9669,7 +9667,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_DISPOSABLE_STACK_BASE_TYPE".as_ptr()
                     )),
@@ -9688,7 +9686,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9707,7 +9705,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ASYNC_DISPOSABLE_STACK_TYPE".as_ptr()
                     )),
@@ -9726,7 +9724,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9745,7 +9743,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_SYNC_DISPOSABLE_STACK_TYPE".as_ptr()
                     )),
@@ -9764,7 +9762,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9783,7 +9781,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_GENERATOR_OBJECT_TYPE".as_ptr()
                     )),
@@ -9802,7 +9800,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9821,7 +9819,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ASYNC_FUNCTION_OBJECT_TYPE".as_ptr()
                     )),
@@ -9840,7 +9838,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9859,7 +9857,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ASYNC_GENERATOR_OBJECT_TYPE".as_ptr()
                     )),
@@ -9878,7 +9876,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9897,7 +9895,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_MAP_TYPE".as_ptr()
                     )),
@@ -9916,7 +9914,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9935,7 +9933,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_SET_TYPE".as_ptr()
                     )),
@@ -9954,7 +9952,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9973,7 +9971,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE".as_ptr()
                     )),
@@ -9992,7 +9990,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10011,7 +10009,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_PROMISE_TYPE".as_ptr()
                     )),
@@ -10030,7 +10028,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10049,7 +10047,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_WEAK_MAP_TYPE".as_ptr()
                     )),
@@ -10068,7 +10066,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10087,7 +10085,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_WEAK_SET_TYPE".as_ptr()
                     )),
@@ -10106,7 +10104,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10125,7 +10123,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ARGUMENTS_OBJECT_TYPE".as_ptr()
                     )),
@@ -10144,7 +10142,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10163,7 +10161,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ARRAY_TYPE".as_ptr()
                     )),
@@ -10182,7 +10180,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10201,7 +10199,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ARRAY_ITERATOR_TYPE".as_ptr()
                     )),
@@ -10220,7 +10218,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10239,7 +10237,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ASYNC_FROM_SYNC_ITERATOR_TYPE".as_ptr()
                     )),
@@ -10258,7 +10256,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10277,7 +10275,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_COLLATOR_TYPE".as_ptr()
                     )),
@@ -10296,7 +10294,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10315,7 +10313,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_CONTEXT_EXTENSION_OBJECT_TYPE".as_ptr()
                     )),
@@ -10334,7 +10332,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10353,7 +10351,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_DATE_TYPE".as_ptr()
                     )),
@@ -10372,7 +10370,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10391,7 +10389,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_DATE_TIME_FORMAT_TYPE".as_ptr()
                     )),
@@ -10410,7 +10408,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10429,7 +10427,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_DISPLAY_NAMES_TYPE".as_ptr()
                     )),
@@ -10448,7 +10446,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10467,7 +10465,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_DURATION_FORMAT_TYPE".as_ptr()
                     )),
@@ -10486,7 +10484,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10505,7 +10503,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_ERROR_TYPE".as_ptr()
                     )),
@@ -10524,7 +10522,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10543,7 +10541,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_EXTERNAL_OBJECT_TYPE".as_ptr()
                     )),
@@ -10562,7 +10560,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10581,7 +10579,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_FINALIZATION_REGISTRY_TYPE".as_ptr()
                     )),
@@ -10600,7 +10598,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10619,7 +10617,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_LIST_FORMAT_TYPE".as_ptr()
                     )),
@@ -10638,7 +10636,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10657,7 +10655,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_LOCALE_TYPE".as_ptr()
                     )),
@@ -10676,7 +10674,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10695,7 +10693,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_MESSAGE_OBJECT_TYPE".as_ptr()
                     )),
@@ -10714,7 +10712,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10733,7 +10731,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_NUMBER_FORMAT_TYPE".as_ptr()
                     )),
@@ -10752,7 +10750,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10771,7 +10769,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_PLURAL_RULES_TYPE".as_ptr()
                     )),
@@ -10790,7 +10788,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10809,7 +10807,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_RAW_JSON_TYPE".as_ptr()
                     )),
@@ -10828,7 +10826,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10847,7 +10845,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_REG_EXP_TYPE".as_ptr()
                     )),
@@ -10866,7 +10864,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10885,7 +10883,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_REG_EXP_STRING_ITERATOR_TYPE".as_ptr()
                     )),
@@ -10904,7 +10902,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10923,7 +10921,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_RELATIVE_TIME_FORMAT_TYPE".as_ptr()
                     )),
@@ -10942,7 +10940,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10961,7 +10959,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_SEGMENT_ITERATOR_TYPE".as_ptr()
                     )),
@@ -10980,7 +10978,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10999,7 +10997,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_SEGMENTER_TYPE".as_ptr()
                     )),
@@ -11018,7 +11016,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11037,7 +11035,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_SEGMENTS_TYPE".as_ptr()
                     )),
@@ -11056,7 +11054,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11075,7 +11073,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_SHADOW_REALM_TYPE".as_ptr()
                     )),
@@ -11094,7 +11092,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11113,7 +11111,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_STRING_ITERATOR_TYPE".as_ptr()
                     )),
@@ -11132,7 +11130,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11151,7 +11149,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_TEMPORAL_DURATION_TYPE".as_ptr()
                     )),
@@ -11170,7 +11168,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11189,7 +11187,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_TEMPORAL_INSTANT_TYPE".as_ptr()
                     )),
@@ -11208,7 +11206,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11227,7 +11225,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_TEMPORAL_PLAIN_DATE_TYPE".as_ptr()
                     )),
@@ -11246,7 +11244,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11265,7 +11263,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_TEMPORAL_PLAIN_DATE_TIME_TYPE".as_ptr()
                     )),
@@ -11284,7 +11282,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11303,7 +11301,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE".as_ptr()
                     )),
@@ -11322,7 +11320,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11341,7 +11339,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_TEMPORAL_PLAIN_TIME_TYPE".as_ptr()
                     )),
@@ -11360,7 +11358,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11379,7 +11377,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE".as_ptr()
                     )),
@@ -11398,7 +11396,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11417,7 +11415,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_TEMPORAL_ZONED_DATE_TIME_TYPE".as_ptr()
                     )),
@@ -11436,7 +11434,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11455,7 +11453,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_V8_BREAK_ITERATOR_TYPE".as_ptr()
                     )),
@@ -11474,7 +11472,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11493,7 +11491,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_VALID_ITERATOR_WRAPPER_TYPE".as_ptr()
                     )),
@@ -11512,7 +11510,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11531,7 +11529,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"JS_WEAK_REF_TYPE".as_ptr()
                     )),
@@ -11550,7 +11548,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11569,7 +11567,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_CUSTOM_MAP_WRAPPER_TYPE".as_ptr()
                     )),
@@ -11588,7 +11586,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11607,7 +11605,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_EXCEPTION_PACKAGE_TYPE".as_ptr()
                     )),
@@ -11626,7 +11624,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11645,7 +11643,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_GLOBAL_OBJECT_TYPE".as_ptr()
                     )),
@@ -11664,7 +11662,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11683,7 +11681,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_INSTANCE_OBJECT_TYPE".as_ptr()
                     )),
@@ -11702,7 +11700,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11721,7 +11719,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_MEMORY_OBJECT_TYPE".as_ptr()
                     )),
@@ -11740,7 +11738,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11759,7 +11757,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_MODULE_OBJECT_TYPE".as_ptr()
                     )),
@@ -11778,7 +11776,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11797,7 +11795,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_SUSPENDING_OBJECT_TYPE".as_ptr()
                     )),
@@ -11816,7 +11814,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11835,7 +11833,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_TABLE_OBJECT_TYPE".as_ptr()
                     )),
@@ -11854,7 +11852,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11873,7 +11871,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_TAG_OBJECT_TYPE".as_ptr()
                     )),
@@ -11892,7 +11890,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11911,7 +11909,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(contains(
+                    assertion_result: AssertionResult::from_bool_2(contains(
                         &raw const virtual_types,
                         c"WASM_VALUE_OBJECT_TYPE".as_ptr()
                     )),
@@ -11930,7 +11928,7 @@ impl ObjectStatsNoClashWithInstanceTypesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/object-stats-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11952,7 +11950,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ObjectStats".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoClashWithInstanceTypes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 25)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(), 25), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(), 25), UniquePtrObjectStatsNoClashWithInstanceTypesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ObjectStatsNoClashWithInstanceTypesTest>, UniquePtrObjectStatsNoClashWithInstanceTypesTest>(TestFactoryImpl::<ObjectStatsNoClashWithInstanceTypesTest>::new_object_stats_no_clash_with_instance_types_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ObjectStats".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoClashWithInstanceTypes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 25)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(), 25), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(), 25), UniquePtrObjectStatsNoClashWithInstanceTypesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrObjectStatsNoClashWithInstanceTypesTest>(TestFactoryImpl::<ObjectStatsNoClashWithInstanceTypesTest>::new_object_stats_no_clash_with_instance_types_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11982,7 +11980,7 @@ pub static OBJECT_STATS_NO_CLASH_WITH_INSTANCE_TYPES_TEST_VTABLE: rt::Const<(
     rt::VTable<ObjectStatsNoClashWithInstanceTypesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectStatsNoClashWithInstanceTypesTestVtable {
         destroy: ObjectStatsNoClashWithInstanceTypesTest::destroy,
         delete: |p0| unsafe {

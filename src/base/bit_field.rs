@@ -4,6 +4,7 @@
 //
 // From src/base/bit-field.h
 
+use std::marker::PhantomData;
 use crate::include::v8_callbacks::ModuleImportPhase;
 use crate::include::v8_object::SideEffectType;
 use crate::include::v8_promise::PromiseState;
@@ -98,8 +99,8 @@ use crate::tools::debug_helper::get_object_properties::Size;
 pub unsafe fn to_value<T: Copy>(value: T) -> T { value }
 
 #[inline]
-pub unsafe fn to_value_strong_alias<T: Copy>(mut value: StrongAlias<T, bool>) -> bool {
-    *StrongAlias::<T, bool>::value_mut(&raw mut value)
+pub unsafe fn to_strong_alias<T: Copy>(mut value: StrongAlias<T, bool>) -> bool {
+    *StrongAlias::value_mut(&raw mut value)
 }
 
 // ----------------------------------------------------------------------------
@@ -113,7 +114,7 @@ pub unsafe fn to_value_strong_alias<T: Copy>(mut value: StrongAlias<T, bool>) ->
 #[derive(Clone, Copy)]
 pub struct BitField<T, const SHIFT: i32, const SIZE: i32, U = u32> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(T, U)>,
+    pub _of: PhantomData<(T, U)>,
 }
 
 pub type EscapeKindField = BitField<EscapeKind, 0, 3, u8>;
@@ -150,12 +151,12 @@ pub type TypeKindField = BitField<TypeKind, 0, 2>;
 
 impl<T: Copy, const SHIFT: i32, const SIZE: i32, U: Copy> BitField<T, SHIFT, SIZE, U> {
     #[inline]
-    pub unsafe fn to_value(value: T) -> T { to_value::<T>(value) }
+    pub unsafe fn to_value(value: T) -> T { to_value(value) }
 }
 
 impl<T: Copy, const SHIFT: i32> BitField<StrongAlias<T, bool>, SHIFT, 1> {
     #[inline]
-    pub unsafe fn to_value_2(value: StrongAlias<T, bool>) -> bool { to_value_strong_alias::<T>(value) }
+    pub unsafe fn to_value_2(value: StrongAlias<T, bool>) -> bool { to_strong_alias(value) }
 
     /// Returns a type U with the bit field value encoded.
     #[inline]
@@ -167,14 +168,13 @@ impl<T: Copy, const SHIFT: i32> BitField<StrongAlias<T, bool>, SHIFT, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value_2(value) as u32) << N
+        // DCHECK(is_valid(value));
+        (Self::to_value_2(value) as u32).wrapping_shl(N as u32)
     }
 
     /// Extracts the bit field from the value.
     #[inline]
-    pub unsafe fn decode<const N: u32>(value: u32) -> StrongAlias<T, bool> {
-        StrongAlias::<T, bool>::new((value & N) != 0)
-    }
+    pub unsafe fn decode<const N: u32>(value: u32) -> StrongAlias<T, bool> { StrongAlias::new((value & N) != 0) }
 }
 
 /// A type U mask of bit field.  To use all bits of a type U of x bits
@@ -326,12 +326,13 @@ impl BitField<BasicPolicy, 35, 1, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << Self::SHIFT
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(Self::SHIFT as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> BasicPolicy {
-        BasicPolicy::from_raw(((value & Self::MASK_BASIC_POLICY) >> Self::SHIFT) as u32)
+        BasicPolicy::from_raw((value & Self::MASK_BASIC_POLICY).wrapping_shr(Self::SHIFT as u32) as u32)
     }
 }
 
@@ -349,12 +350,15 @@ impl BitField<UnallocatedOperandLifetime, 39, 1, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << Self::SHIFT
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(Self::SHIFT as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> UnallocatedOperandLifetime {
-        UnallocatedOperandLifetime::from_raw(((value & Self::MASK_UNALLOCATED_OPERAND_LIFETIME) >> Self::SHIFT) as u32)
+        UnallocatedOperandLifetime::from_raw(
+            (value & Self::MASK_UNALLOCATED_OPERAND_LIFETIME).wrapping_shr(Self::SHIFT as u32) as u32,
+        )
     }
 }
 
@@ -480,15 +484,6 @@ impl BitField<usize, 0, 48, usize> {
     pub const NUM_VALUES: usize = 1 << Self::SIZE;
 
     pub const MAX: usize = Self::NUM_VALUES - 1;
-
-    #[inline]
-    pub unsafe fn encode(value: usize) -> usize {
-        // For non-enums (in practice, integers), we don't trust that they are
-        // valid, since we pass them around without static value interval
-        // information.
-        check!(Self::is_valid::<{ Self::MAX }>(value), c"is_valid(value)");
-        Self::to_value(value) << BIT_FIELD_SHIFT_0
-    }
 }
 
 impl BitField<usize, 2, 62, usize> {
@@ -499,15 +494,6 @@ impl BitField<usize, 2, 62, usize> {
     pub const NUM_VALUES: usize = 1 << Self::SIZE;
 
     pub const MAX: usize = Self::NUM_VALUES - 1;
-
-    #[inline]
-    pub unsafe fn encode(value: usize) -> usize {
-        // For non-enums (in practice, integers), we don't trust that they are
-        // valid, since we pass them around without static value interval
-        // information.
-        check!(Self::is_valid::<{ Self::MAX }>(value), c"is_valid(value)");
-        Self::to_value(value) << BIT_FIELD_SHIFT_2
-    }
 }
 
 impl BitField<u16, 0, 14, u16> {
@@ -529,11 +515,13 @@ impl BitField<u16, 0, 14, u16> {
         // valid, since we pass them around without static value interval
         // information.
         check!(Self::is_valid(value), c"is_valid(value)");
-        ((Self::to_value(value) as i32) << BIT_FIELD_SHIFT_0) as u16
+        (Self::to_value(value) as i32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32) as u16
     }
 
     #[inline]
-    pub unsafe fn decode(value: u16) -> u16 { ((value & Self::MASK_U16) as i32 >> BIT_FIELD_SHIFT_0) as u16 }
+    pub unsafe fn decode(value: u16) -> u16 {
+        ((value & Self::MASK_U16) as i32).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u16
+    }
 }
 
 impl BitField<Operation, 53, 5, usize> {
@@ -548,12 +536,13 @@ impl BitField<Operation, 53, 5, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_53
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_53 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> Operation {
-        Operation::from_raw(((value & Self::MASK_OPERATION) >> BIT_FIELD_SHIFT_53) as u8)
+        Operation::from_raw((value & Self::MASK_OPERATION).wrapping_shr(BIT_FIELD_SHIFT_53 as u32) as u8)
     }
 }
 
@@ -824,11 +813,11 @@ impl BitField<i32, 0, 5, u8> {
         // valid, since we pass them around without static value interval
         // information.
         check!(Self::is_valid(value), c"is_valid(value)");
-        ((Self::to_value(value) as u8 as i32) << BIT_FIELD_SHIFT_0) as u8
+        (Self::to_value(value) as u8 as i32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32) as u8
     }
 
     #[inline]
-    pub unsafe fn decode(value: u8) -> i32 { (value & Self::MASK_I32) as i32 >> BIT_FIELD_SHIFT_0 }
+    pub unsafe fn decode(value: u8) -> i32 { ((value & Self::MASK_I32) as i32).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) }
 }
 
 impl BitField<i32, 0, 5> {
@@ -1043,12 +1032,13 @@ impl BitField<Utf8Variant, 0, 3> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> Utf8Variant {
-        Utf8Variant::from_raw(((value & Self::MASK_UTF8_VARIANT) >> BIT_FIELD_SHIFT_0) as u8)
+        Utf8Variant::from_raw((value & Self::MASK_UTF8_VARIANT).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u8)
     }
 }
 
@@ -1072,11 +1062,14 @@ impl BitField<u8, 0, 8, u16> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as i32) << BIT_FIELD_SHIFT_0) as u16
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as i32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32) as u16
     }
 
     #[inline]
-    pub unsafe fn decode(value: u16) -> u8 { ((value & Self::MASK_U8) as i32 >> BIT_FIELD_SHIFT_0) as u8 }
+    pub unsafe fn decode(value: u16) -> u8 {
+        ((value & Self::MASK_U8) as i32).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u8
+    }
 }
 
 impl BitField<u8, 14, 6> {
@@ -1111,11 +1104,13 @@ impl BitField<u8, 3, 5, u8> {
         // valid, since we pass them around without static value interval
         // information.
         check!(Self::is_valid(value), c"is_valid(value)");
-        ((Self::to_value(value) as i32) << BIT_FIELD_SHIFT_3) as u8
+        (Self::to_value(value) as i32).wrapping_shl(BIT_FIELD_SHIFT_3 as u32) as u8
     }
 
     #[inline]
-    pub unsafe fn decode(value: u8) -> u8 { ((value & Self::MASK_U8) as i32 >> BIT_FIELD_SHIFT_3) as u8 }
+    pub unsafe fn decode(value: u8) -> u8 {
+        ((value & Self::MASK_U8) as i32).wrapping_shr(BIT_FIELD_SHIFT_3 as u32) as u8
+    }
 }
 
 impl BitField<u8, 48, 2, usize> {
@@ -1138,7 +1133,8 @@ impl BitField<u8, 48, 8, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_48
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_48 as u32)
     }
 
     /// Returns a type U with the bit field value updated.
@@ -1453,11 +1449,13 @@ impl BitField<usize, 1, 15, u16> {
         // valid, since we pass them around without static value interval
         // information.
         check!(Self::is_valid(value), c"is_valid(value)");
-        ((Self::to_value(value) as u16 as i32) << BIT_FIELD_SHIFT_1) as u16
+        (Self::to_value(value) as u16 as i32).wrapping_shl(BIT_FIELD_SHIFT_1 as u32) as u16
     }
 
     #[inline]
-    pub unsafe fn decode(value: u16) -> usize { ((value & Self::MASK_USIZE) as i32 >> BIT_FIELD_SHIFT_1) as usize }
+    pub unsafe fn decode(value: u16) -> usize {
+        ((value & Self::MASK_USIZE) as i32).wrapping_shr(BIT_FIELD_SHIFT_1 as u32) as usize
+    }
 }
 
 impl BitField<usize, 16, 16, usize> {
@@ -1466,15 +1464,6 @@ impl BitField<usize, 16, 16, usize> {
     pub const NUM_VALUES: usize = 1 << BIT_FIELD_SIZE_16;
 
     pub const MAX: usize = Self::NUM_VALUES - 1;
-
-    #[inline]
-    pub unsafe fn encode(value: usize) -> usize {
-        // For non-enums (in practice, integers), we don't trust that they are
-        // valid, since we pass them around without static value interval
-        // information.
-        check!(Self::is_valid::<{ Self::MAX }>(value), c"is_valid(value)");
-        Self::to_value(value) << BIT_FIELD_SHIFT_16
-    }
 }
 
 impl BitField<usize, 24, 6> {
@@ -1513,7 +1502,7 @@ impl BitField<u16, 19, 11> {
         // valid, since we pass them around without static value interval
         // information.
         check!(Self::is_valid(value), c"is_valid(value)");
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_19
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_19 as u32)
     }
 }
 
@@ -1533,12 +1522,15 @@ impl BitField<ModuleImportPhase, 0, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> ModuleImportPhase {
-        ModuleImportPhase::from_raw(((value & Self::MASK_MODULE_IMPORT_PHASE) >> BIT_FIELD_SHIFT_0) as i32)
+        ModuleImportPhase::from_raw(
+            (value & Self::MASK_MODULE_IMPORT_PHASE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32
+        )
     }
 }
 
@@ -1554,12 +1546,13 @@ impl BitField<PromiseState, 0, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> PromiseState {
-        PromiseState::from_raw((value & Self::MASK_PROMISE_STATE) >> BIT_FIELD_SHIFT_0)
+        PromiseState::from_raw((value & Self::MASK_PROMISE_STATE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32))
     }
 }
 
@@ -1596,7 +1589,7 @@ impl EscapeKindField {
 
     #[inline]
     pub unsafe fn decode(value: u8) -> EscapeKind {
-        EscapeKind::from_raw(((value & Self::MASK_ESCAPE_KIND) as i32 >> BIT_FIELD_SHIFT_0) as u8)
+        EscapeKind::from_raw(((value & Self::MASK_ESCAPE_KIND) as i32).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u8)
     }
 }
 
@@ -1612,12 +1605,13 @@ impl BitField<AbortReason, 53, 7, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_53
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_53 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> AbortReason {
-        AbortReason::from_raw(((value & Self::MASK_ABORT_REASON) >> BIT_FIELD_SHIFT_53) as u8)
+        AbortReason::from_raw((value & Self::MASK_ABORT_REASON).wrapping_shr(BIT_FIELD_SHIFT_53 as u32) as u8)
     }
 }
 
@@ -1633,12 +1627,13 @@ impl BitField<AllocationType, 53, 4, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_53
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_53 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> AllocationType {
-        AllocationType::from_raw(((value & Self::MASK_ALLOCATION_TYPE) >> BIT_FIELD_SHIFT_53) as u8)
+        AllocationType::from_raw((value & Self::MASK_ALLOCATION_TYPE).wrapping_shr(BIT_FIELD_SHIFT_53 as u32) as u8)
     }
 }
 
@@ -1654,12 +1649,13 @@ impl BitField<AstNodeNodeType, 0, 6> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> AstNodeNodeType {
-        AstNodeNodeType::from_raw(((value & Self::MASK_NODE_TYPE) >> BIT_FIELD_SHIFT_0) as u8)
+        AstNodeNodeType::from_raw((value & Self::MASK_NODE_TYPE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u8)
     }
 }
 
@@ -1675,7 +1671,8 @@ impl BitField<AtomicMemoryOrder, 27, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_27
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_27 as u32)
     }
 }
 
@@ -1691,12 +1688,13 @@ impl BitField<BailoutReason, 18, 4> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_18
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_18 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> BailoutReason {
-        BailoutReason::from_raw(((value & Self::MASK_BAILOUT_REASON) >> BIT_FIELD_SHIFT_18) as u8)
+        BailoutReason::from_raw((value & Self::MASK_BAILOUT_REASON).wrapping_shr(BIT_FIELD_SHIFT_18 as u32) as u8)
     }
 }
 
@@ -1712,7 +1710,8 @@ impl BitField<Builtin, 8, 20> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_8
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_8 as u32)
     }
 }
 
@@ -1729,12 +1728,15 @@ impl BitField<CachedTieringDecision, 4, 3, u8> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as u8 as i32) << BIT_FIELD_SHIFT_4) as u8
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u8 as i32).wrapping_shl(BIT_FIELD_SHIFT_4 as u32) as u8
     }
 
     #[inline]
     pub unsafe fn decode(value: u8) -> CachedTieringDecision {
-        CachedTieringDecision::from_raw((value & Self::MASK_CACHED_TIERING_DECISION) as i32 >> BIT_FIELD_SHIFT_4)
+        CachedTieringDecision::from_raw(
+            ((value & Self::MASK_CACHED_TIERING_DECISION) as i32).wrapping_shr(BIT_FIELD_SHIFT_4 as u32),
+        )
     }
 }
 
@@ -1750,12 +1752,13 @@ impl BitField<SpreadPosition, 7, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_7
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_7 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> SpreadPosition {
-        SpreadPosition::from_raw((value & Self::MASK_SPREAD_POSITION) >> BIT_FIELD_SHIFT_7)
+        SpreadPosition::from_raw((value & Self::MASK_SPREAD_POSITION).wrapping_shr(BIT_FIELD_SHIFT_7 as u32))
     }
 }
 
@@ -1764,7 +1767,9 @@ impl BitField<CallFeedbackContent, 2, 1> {
 
     #[inline]
     pub unsafe fn decode(value: u32) -> CallFeedbackContent {
-        CallFeedbackContent::from_raw(((value & Self::MASK_CALL_FEEDBACK_CONTENT) >> BIT_FIELD_SHIFT_2) as i32)
+        CallFeedbackContent::from_raw(
+            (value & Self::MASK_CALL_FEEDBACK_CONTENT).wrapping_shr(BIT_FIELD_SHIFT_2 as u32) as i32
+        )
     }
 }
 
@@ -1780,12 +1785,13 @@ impl BitField<ClassBoilerplateValueKind, 0, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> ClassBoilerplateValueKind {
-        ClassBoilerplateValueKind::from_raw((value & Self::MASK_VALUE_KIND) >> BIT_FIELD_SHIFT_0)
+        ClassBoilerplateValueKind::from_raw((value & Self::MASK_VALUE_KIND).wrapping_shr(BIT_FIELD_SHIFT_0 as u32))
     }
 }
 
@@ -1801,12 +1807,13 @@ impl BitField<CodeEntryCodeType, 29, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_29
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_29 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> CodeEntryCodeType {
-        CodeEntryCodeType::from_raw(((value & Self::MASK_CODE_TYPE) >> BIT_FIELD_SHIFT_29) as i32)
+        CodeEntryCodeType::from_raw((value & Self::MASK_CODE_TYPE).wrapping_shr(BIT_FIELD_SHIFT_29 as u32) as i32)
     }
 }
 
@@ -1822,12 +1829,13 @@ impl BitField<CodeKind, 0, 4> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> CodeKind {
-        CodeKind::from_raw(((value & Self::MASK_CODE_KIND) >> BIT_FIELD_SHIFT_0) as u8)
+        CodeKind::from_raw((value & Self::MASK_CODE_KIND).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u8)
     }
 }
 
@@ -1843,12 +1851,13 @@ impl BitField<DeoptimizeReason, 53, 7, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_53
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_53 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> DeoptimizeReason {
-        DeoptimizeReason::from_raw(((value & Self::MASK_DEOPTIMIZE_REASON) >> BIT_FIELD_SHIFT_53) as u8)
+        DeoptimizeReason::from_raw((value & Self::MASK_DEOPTIMIZE_REASON).wrapping_shr(BIT_FIELD_SHIFT_53 as u32) as u8)
     }
 }
 
@@ -1864,12 +1873,15 @@ impl BitField<FastIterableState, 0, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> FastIterableState {
-        FastIterableState::from_raw(((value & Self::MASK_FAST_ITERABLE_STATE) >> BIT_FIELD_SHIFT_0) as u8)
+        FastIterableState::from_raw(
+            (value & Self::MASK_FAST_ITERABLE_STATE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u8
+        )
     }
 }
 
@@ -1886,7 +1898,8 @@ impl BitField<DisposableStackState, 0, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
@@ -1896,7 +1909,9 @@ impl BitField<DisposableStackState, 0, 1> {
 
     #[inline]
     pub unsafe fn decode(value: u32) -> DisposableStackState {
-        DisposableStackState::from_raw(((value & Self::MASK_DISPOSABLE_STACK_STATE) >> BIT_FIELD_SHIFT_0) as i32)
+        DisposableStackState::from_raw(
+            (value & Self::MASK_DISPOSABLE_STACK_STATE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32,
+        )
     }
 }
 
@@ -1913,12 +1928,15 @@ impl DisposeCallTypeBit {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> DisposeMethodCallType {
-        DisposeMethodCallType::from_raw(((value & Self::MASK_DISPOSE_METHOD_CALL_TYPE) >> BIT_FIELD_SHIFT_0) as i32)
+        DisposeMethodCallType::from_raw(
+            (value & Self::MASK_DISPOSE_METHOD_CALL_TYPE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32,
+        )
     }
 }
 
@@ -1934,12 +1952,15 @@ impl DisposeHintBit {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_1
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_1 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> DisposeMethodHint {
-        DisposeMethodHint::from_raw(((value & Self::MASK_DISPOSE_METHOD_HINT) >> BIT_FIELD_SHIFT_1) as i32)
+        DisposeMethodHint::from_raw(
+            (value & Self::MASK_DISPOSE_METHOD_HINT).wrapping_shr(BIT_FIELD_SHIFT_1 as u32) as i32
+        )
     }
 }
 
@@ -1960,12 +1981,13 @@ impl BitField<ElementsKind, 2, 6, u8> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as i32) << BIT_FIELD_SHIFT_2) as u8
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as i32).wrapping_shl(BIT_FIELD_SHIFT_2 as u32) as u8
     }
 
     #[inline]
     pub unsafe fn decode(value: u8) -> ElementsKind {
-        ElementsKind::from_raw(((value & Self::MASK_ELEMENTS_KIND) as i32 >> BIT_FIELD_SHIFT_2) as u8)
+        ElementsKind::from_raw(((value & Self::MASK_ELEMENTS_KIND) as i32).wrapping_shr(BIT_FIELD_SHIFT_2 as u32) as u8)
     }
 }
 
@@ -1986,12 +2008,15 @@ impl BitField<ExtendedMapKind, 0, 3, u8> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as i32) << BIT_FIELD_SHIFT_0) as u8
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as i32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32) as u8
     }
 
     #[inline]
     pub unsafe fn decode(value: u8) -> ExtendedMapKind {
-        ExtendedMapKind::from_raw(((value & Self::MASK_EXTENDED_MAP_KIND) as i32 >> BIT_FIELD_SHIFT_0) as u8)
+        ExtendedMapKind::from_raw(
+            ((value & Self::MASK_EXTENDED_MAP_KIND) as i32).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u8,
+        )
     }
 }
 
@@ -2013,12 +2038,15 @@ impl BitField<FieldIndexEncoding, 14, 2, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_14
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_14 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> FieldIndexEncoding {
-        FieldIndexEncoding::from_raw(((value & Self::MASK_FIELD_INDEX_ENCODING) >> BIT_FIELD_SHIFT_14) as u32)
+        FieldIndexEncoding::from_raw(
+            (value & Self::MASK_FIELD_INDEX_ENCODING).wrapping_shr(BIT_FIELD_SHIFT_14 as u32) as u32
+        )
     }
 }
 
@@ -2042,12 +2070,15 @@ impl BitField<FunctionSyntaxKind, 7, 3> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_7
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_7 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> FunctionSyntaxKind {
-        FunctionSyntaxKind::from_raw(((value & Self::MASK_FUNCTION_SYNTAX_KIND) >> BIT_FIELD_SHIFT_7) as u8)
+        FunctionSyntaxKind::from_raw(
+            (value & Self::MASK_FUNCTION_SYNTAX_KIND).wrapping_shr(BIT_FIELD_SHIFT_7 as u32) as u8
+        )
     }
 }
 
@@ -2063,12 +2094,15 @@ impl BitField<GlobalHandlesNodeState, 0, 2, u8> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as u8 as i32) << BIT_FIELD_SHIFT_0) as u8
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u8 as i32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32) as u8
     }
 
     #[inline]
     pub unsafe fn decode(value: u8) -> GlobalHandlesNodeState {
-        GlobalHandlesNodeState::from_raw(((value & Self::MASK_NODE_STATE) as i32 >> BIT_FIELD_SHIFT_0) as u32)
+        GlobalHandlesNodeState::from_raw(
+            ((value & Self::MASK_NODE_STATE) as i32).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u32,
+        )
     }
 }
 
@@ -2084,12 +2118,13 @@ impl BitField<CatchPrediction, 0, 3> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> CatchPrediction {
-        CatchPrediction::from_raw((value & Self::MASK_CATCH_PREDICTION) >> BIT_FIELD_SHIFT_0)
+        CatchPrediction::from_raw((value & Self::MASK_CATCH_PREDICTION).wrapping_shr(BIT_FIELD_SHIFT_0 as u32))
     }
 }
 
@@ -2105,12 +2140,13 @@ impl BitField<HeapGraphEdgeType, 0, 3> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> HeapGraphEdgeType {
-        HeapGraphEdgeType::from_raw((value & Self::MASK_HEAP_GRAPH_EDGE_TYPE) >> BIT_FIELD_SHIFT_0)
+        HeapGraphEdgeType::from_raw((value & Self::MASK_HEAP_GRAPH_EDGE_TYPE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32))
     }
 }
 
@@ -2126,7 +2162,8 @@ impl BitField<HoleCheckMode, 12, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_12
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_12 as u32)
     }
 
     #[inline]
@@ -2136,7 +2173,7 @@ impl BitField<HoleCheckMode, 12, 1> {
 
     #[inline]
     pub unsafe fn decode(value: u32) -> HoleCheckMode {
-        HoleCheckMode::from_raw(((value & Self::MASK_HOLE_CHECK_MODE) >> BIT_FIELD_SHIFT_12) as i32)
+        HoleCheckMode::from_raw((value & Self::MASK_HOLE_CHECK_MODE).wrapping_shr(BIT_FIELD_SHIFT_12 as u32) as i32)
     }
 }
 
@@ -2153,12 +2190,15 @@ impl BitField<InitializationFlag, 12, 1, u16> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as i32) << BIT_FIELD_SHIFT_12) as u16
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as i32).wrapping_shl(BIT_FIELD_SHIFT_12 as u32) as u16
     }
 
     #[inline]
     pub unsafe fn decode(value: u16) -> InitializationFlag {
-        InitializationFlag::from_raw(((value & Self::MASK_INITIALIZATION_FLAG) as i32 >> BIT_FIELD_SHIFT_12) as u8)
+        InitializationFlag::from_raw(
+            ((value & Self::MASK_INITIALIZATION_FLAG) as i32).wrapping_shr(BIT_FIELD_SHIFT_12 as u32) as u8,
+        )
     }
 }
 
@@ -2174,12 +2214,15 @@ impl BitField<InitializationFlag, 4, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_4
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_4 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> InitializationFlag {
-        InitializationFlag::from_raw(((value & Self::MASK_INITIALIZATION_FLAG) >> BIT_FIELD_SHIFT_4) as u8)
+        InitializationFlag::from_raw(
+            (value & Self::MASK_INITIALIZATION_FLAG).wrapping_shr(BIT_FIELD_SHIFT_4 as u32) as u8
+        )
     }
 }
 
@@ -2204,12 +2247,15 @@ impl BitField<IsStaticFlag, 14, 1, u16> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as i32) << BIT_FIELD_SHIFT_14) as u16
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as i32).wrapping_shl(BIT_FIELD_SHIFT_14 as u32) as u16
     }
 
     #[inline]
     pub unsafe fn decode(value: u16) -> IsStaticFlag {
-        IsStaticFlag::from_raw(((value & Self::MASK_IS_STATIC_FLAG) as i32 >> BIT_FIELD_SHIFT_14) as u8)
+        IsStaticFlag::from_raw(
+            ((value & Self::MASK_IS_STATIC_FLAG) as i32).wrapping_shr(BIT_FIELD_SHIFT_14 as u32) as u8
+        )
     }
 }
 
@@ -2225,12 +2271,13 @@ impl BitField<IsStaticFlag, 23, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_23
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_23 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> IsStaticFlag {
-        IsStaticFlag::from_raw(((value & Self::MASK_IS_STATIC_FLAG) >> BIT_FIELD_SHIFT_23) as u8)
+        IsStaticFlag::from_raw((value & Self::MASK_IS_STATIC_FLAG).wrapping_shr(BIT_FIELD_SHIFT_23 as u32) as u8)
     }
 }
 
@@ -2254,12 +2301,13 @@ impl BitField<HourCycle, 0, 3> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> HourCycle {
-        HourCycle::from_raw(((value & Self::MASK_HOUR_CYCLE) >> BIT_FIELD_SHIFT_0) as i32)
+        HourCycle::from_raw((value & Self::MASK_HOUR_CYCLE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32)
     }
 }
 
@@ -2276,7 +2324,8 @@ impl BitField<JSDisplayNamesFallback, 2, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_2
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_2 as u32)
     }
 
     #[inline]
@@ -2286,7 +2335,9 @@ impl BitField<JSDisplayNamesFallback, 2, 1> {
 
     #[inline]
     pub unsafe fn decode(value: u32) -> JSDisplayNamesFallback {
-        JSDisplayNamesFallback::from_raw(((value & Self::MASK_JS_DISPLAY_NAMES_FALLBACK) >> BIT_FIELD_SHIFT_2) as i32)
+        JSDisplayNamesFallback::from_raw(
+            (value & Self::MASK_JS_DISPLAY_NAMES_FALLBACK).wrapping_shr(BIT_FIELD_SHIFT_2 as u32) as i32,
+        )
     }
 }
 
@@ -2302,7 +2353,8 @@ impl BitField<LanguageDisplay, 3, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_3
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_3 as u32)
     }
 
     #[inline]
@@ -2312,7 +2364,7 @@ impl BitField<LanguageDisplay, 3, 1> {
 
     #[inline]
     pub unsafe fn decode(value: u32) -> LanguageDisplay {
-        LanguageDisplay::from_raw(((value & Self::MASK_LANGUAGE_DISPLAY) >> BIT_FIELD_SHIFT_3) as i32)
+        LanguageDisplay::from_raw((value & Self::MASK_LANGUAGE_DISPLAY).wrapping_shr(BIT_FIELD_SHIFT_3 as u32) as i32)
     }
 }
 
@@ -2329,12 +2381,15 @@ impl BitField<JSDisplayNamesStyle, 0, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> JSDisplayNamesStyle {
-        JSDisplayNamesStyle::from_raw(((value & Self::MASK_JS_DISPLAY_NAMES_STYLE) >> BIT_FIELD_SHIFT_0) as i32)
+        JSDisplayNamesStyle::from_raw(
+            (value & Self::MASK_JS_DISPLAY_NAMES_STYLE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32,
+        )
     }
 }
 
@@ -2441,13 +2496,14 @@ impl BitField<JSDurationFormatSeparator, 28, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_28
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_28 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> JSDurationFormatSeparator {
         JSDurationFormatSeparator::from_raw(
-            ((value & Self::MASK_JS_DURATION_FORMAT_SEPARATOR) >> BIT_FIELD_SHIFT_28) as i32,
+            (value & Self::MASK_JS_DURATION_FORMAT_SEPARATOR).wrapping_shr(BIT_FIELD_SHIFT_28 as u32) as i32,
         )
     }
 }
@@ -2465,12 +2521,15 @@ impl BitField<JSDurationFormatStyle, 0, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> JSDurationFormatStyle {
-        JSDurationFormatStyle::from_raw(((value & Self::MASK_JS_DURATION_FORMAT_STYLE) >> BIT_FIELD_SHIFT_0) as i32)
+        JSDurationFormatStyle::from_raw(
+            (value & Self::MASK_JS_DURATION_FORMAT_STYLE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32,
+        )
     }
 }
 
@@ -2486,12 +2545,15 @@ impl BitField<JSListFormatStyle, 0, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> JSListFormatStyle {
-        JSListFormatStyle::from_raw(((value & Self::MASK_JS_LIST_FORMAT_STYLE) >> BIT_FIELD_SHIFT_0) as i32)
+        JSListFormatStyle::from_raw(
+            (value & Self::MASK_JS_LIST_FORMAT_STYLE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32
+        )
     }
 }
 
@@ -2507,12 +2569,15 @@ impl BitField<JSListFormatType, 2, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_2
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_2 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> JSListFormatType {
-        JSListFormatType::from_raw(((value & Self::MASK_JS_LIST_FORMAT_TYPE) >> BIT_FIELD_SHIFT_2) as i32)
+        JSListFormatType::from_raw(
+            (value & Self::MASK_JS_LIST_FORMAT_TYPE).wrapping_shr(BIT_FIELD_SHIFT_2 as u32) as i32
+        )
     }
 }
 
@@ -2528,7 +2593,8 @@ impl BitField<JSPluralRulesType, 0, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
@@ -2538,7 +2604,9 @@ impl BitField<JSPluralRulesType, 0, 1> {
 
     #[inline]
     pub unsafe fn decode(value: u32) -> JSPluralRulesType {
-        JSPluralRulesType::from_raw(((value & Self::MASK_JS_PLURAL_RULES_TYPE) >> BIT_FIELD_SHIFT_0) as i32)
+        JSPluralRulesType::from_raw(
+            (value & Self::MASK_JS_PLURAL_RULES_TYPE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32
+        )
     }
 }
 
@@ -2555,7 +2623,8 @@ impl BitField<JSRelativeTimeFormatNumeric, 0, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
@@ -2566,7 +2635,7 @@ impl BitField<JSRelativeTimeFormatNumeric, 0, 1> {
     #[inline]
     pub unsafe fn decode(value: u32) -> JSRelativeTimeFormatNumeric {
         JSRelativeTimeFormatNumeric::from_raw(
-            ((value & Self::MASK_JS_RELATIVE_TIME_FORMAT_NUMERIC) >> BIT_FIELD_SHIFT_0) as i32,
+            (value & Self::MASK_JS_RELATIVE_TIME_FORMAT_NUMERIC).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32,
         )
     }
 }
@@ -2584,12 +2653,15 @@ impl BitField<JSSegmenterGranularity, 0, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> JSSegmenterGranularity {
-        JSSegmenterGranularity::from_raw(((value & Self::MASK_JS_SEGMENTER_GRANULARITY) >> BIT_FIELD_SHIFT_0) as i32)
+        JSSegmenterGranularity::from_raw(
+            (value & Self::MASK_JS_SEGMENTER_GRANULARITY).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32,
+        )
     }
 }
 
@@ -2602,12 +2674,16 @@ impl BitField<JsonContinuationType, 0, 2> {
 
     #[inline]
     pub unsafe fn decode(value: u32) -> JsonContinuationType {
-        JsonContinuationType::from_raw_u8(((value & Self::MASK_JSON_CONTINUATION_TYPE) >> BIT_FIELD_SHIFT_0) as u8)
+        JsonContinuationType::from_raw_u8(
+            (value & Self::MASK_JSON_CONTINUATION_TYPE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u8,
+        )
     }
 
     #[inline]
     pub unsafe fn decode_json_continuation_type(value: u32) -> JsonContinuationType {
-        JsonContinuationType::from_raw_u16(((value & Self::MASK_JSON_CONTINUATION_TYPE_2) >> BIT_FIELD_SHIFT_0) as u8)
+        JsonContinuationType::from_raw_u16(
+            (value & Self::MASK_JSON_CONTINUATION_TYPE_2).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u8,
+        )
     }
 }
 
@@ -2624,12 +2700,15 @@ impl BitField<KeyedAccessStoreMode, 6, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_6
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_6 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> KeyedAccessStoreMode {
-        KeyedAccessStoreMode::from_raw(((value & Self::MASK_KEYED_ACCESS_STORE_MODE) >> BIT_FIELD_SHIFT_6) as u8)
+        KeyedAccessStoreMode::from_raw(
+            (value & Self::MASK_KEYED_ACCESS_STORE_MODE).wrapping_shr(BIT_FIELD_SHIFT_6 as u32) as u8,
+        )
     }
 }
 
@@ -2646,7 +2725,8 @@ impl BitField<LanguageMode, 0, 1, u8> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as i32) << BIT_FIELD_SHIFT_0) as u8
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as i32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32) as u8
     }
 
     #[inline]
@@ -2687,12 +2767,13 @@ impl BitField<LocationType, 0, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> LocationType {
-        LocationType::from_raw((value & Self::MASK_LOCATION_TYPE) >> BIT_FIELD_SHIFT_0)
+        LocationType::from_raw((value & Self::MASK_LOCATION_TYPE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32))
     }
 }
 
@@ -2708,12 +2789,13 @@ impl BitField<LiteralType, 7, 4> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_7
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_7 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> LiteralType {
-        LiteralType::from_raw((value & Self::MASK_LITERAL_TYPE) >> BIT_FIELD_SHIFT_7)
+        LiteralType::from_raw((value & Self::MASK_LITERAL_TYPE).wrapping_shr(BIT_FIELD_SHIFT_7 as u32))
     }
 }
 
@@ -2729,12 +2811,13 @@ impl BitField<DepthKind, 0, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> DepthKind {
-        DepthKind::from_raw((value & Self::MASK_DEPTH_KIND) >> BIT_FIELD_SHIFT_0)
+        DepthKind::from_raw((value & Self::MASK_DEPTH_KIND).wrapping_shr(BIT_FIELD_SHIFT_0 as u32))
     }
 }
 
@@ -2750,12 +2833,13 @@ impl BitField<LoadHandlerKind, 0, 4> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> LoadHandlerKind {
-        LoadHandlerKind::from_raw(((value & Self::MASK_LOAD_HANDLER_KIND) >> BIT_FIELD_SHIFT_0) as i32)
+        LoadHandlerKind::from_raw((value & Self::MASK_LOAD_HANDLER_KIND).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32)
     }
 }
 
@@ -2771,12 +2855,13 @@ impl BitField<CodeTag, 0, 4> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> CodeTag {
-        CodeTag::from_raw(((value & Self::MASK_CODE_TAG) >> BIT_FIELD_SHIFT_0) as u8)
+        CodeTag::from_raw((value & Self::MASK_CODE_TAG).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u8)
     }
 }
 
@@ -2793,12 +2878,15 @@ impl BitField<MachineRepresentation, 0, 5> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> MachineRepresentation {
-        MachineRepresentation::from_raw(((value & Self::MASK_MACHINE_REPRESENTATION) >> BIT_FIELD_SHIFT_0) as u8)
+        MachineRepresentation::from_raw(
+            (value & Self::MASK_MACHINE_REPRESENTATION).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u8,
+        )
     }
 }
 
@@ -2815,12 +2903,15 @@ impl BitField<MachineRepresentation, 4, 8, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_4
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_4 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> MachineRepresentation {
-        MachineRepresentation::from_raw(((value & Self::MASK_MACHINE_REPRESENTATION) >> BIT_FIELD_SHIFT_4) as u8)
+        MachineRepresentation::from_raw(
+            (value & Self::MASK_MACHINE_REPRESENTATION).wrapping_shr(BIT_FIELD_SHIFT_4 as u32) as u8,
+        )
     }
 }
 
@@ -2837,12 +2928,15 @@ impl BitField<MaybeAssignedFlag, 13, 1, u16> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as i32) << BIT_FIELD_SHIFT_13) as u16
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as i32).wrapping_shl(BIT_FIELD_SHIFT_13 as u32) as u16
     }
 
     #[inline]
     pub unsafe fn decode(value: u16) -> MaybeAssignedFlag {
-        MaybeAssignedFlag::from_raw(((value & Self::MASK_MAYBE_ASSIGNED_FLAG) as i32 >> BIT_FIELD_SHIFT_13) as u8)
+        MaybeAssignedFlag::from_raw(
+            ((value & Self::MASK_MAYBE_ASSIGNED_FLAG) as i32).wrapping_shr(BIT_FIELD_SHIFT_13 as u32) as u8,
+        )
     }
 }
 
@@ -2858,12 +2952,15 @@ impl BitField<MaybeAssignedFlag, 5, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_5
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_5 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> MaybeAssignedFlag {
-        MaybeAssignedFlag::from_raw(((value & Self::MASK_MAYBE_ASSIGNED_FLAG) >> BIT_FIELD_SHIFT_5) as u8)
+        MaybeAssignedFlag::from_raw(
+            (value & Self::MASK_MAYBE_ASSIGNED_FLAG).wrapping_shr(BIT_FIELD_SHIFT_5 as u32) as u8
+        )
     }
 }
 
@@ -2884,12 +2981,13 @@ impl BitField<HashFieldType, 0, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> HashFieldType {
-        HashFieldType::from_raw((value & Self::MASK_HASH_FIELD_TYPE) >> BIT_FIELD_SHIFT_0)
+        HashFieldType::from_raw((value & Self::MASK_HASH_FIELD_TYPE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32))
     }
 }
 
@@ -2905,7 +3003,8 @@ impl BitField<ParseRestriction, 5, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_5
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_5 as u32)
     }
 
     #[inline]
@@ -2931,12 +3030,13 @@ impl BitField<ExpressionType, 4, 4> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_4
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_4 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> ExpressionType {
-        ExpressionType::from_raw((value & Self::MASK_EXPRESSION_TYPE) >> BIT_FIELD_SHIFT_4)
+        ExpressionType::from_raw((value & Self::MASK_EXPRESSION_TYPE).wrapping_shr(BIT_FIELD_SHIFT_4 as u32))
     }
 }
 
@@ -2953,12 +3053,15 @@ impl BitField<PreParserExpressionType, 0, 3> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> PreParserExpressionType {
-        PreParserExpressionType::from_raw((value & Self::MASK_PRE_PARSER_EXPRESSION_TYPE) >> BIT_FIELD_SHIFT_0)
+        PreParserExpressionType::from_raw(
+            (value & Self::MASK_PRE_PARSER_EXPRESSION_TYPE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32),
+        )
     }
 }
 
@@ -2975,12 +3078,15 @@ impl BitField<PreParserIdentifierType, 4, 8> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_4
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_4 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> PreParserIdentifierType {
-        PreParserIdentifierType::from_raw(((value & Self::MASK_PRE_PARSER_IDENTIFIER_TYPE) >> BIT_FIELD_SHIFT_4) as u8)
+        PreParserIdentifierType::from_raw(
+            (value & Self::MASK_PRE_PARSER_IDENTIFIER_TYPE).wrapping_shr(BIT_FIELD_SHIFT_4 as u32) as u8,
+        )
     }
 }
 
@@ -2996,12 +3102,15 @@ impl BitField<PrivateSymbolKind, 0, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> PrivateSymbolKind {
-        PrivateSymbolKind::from_raw(((value & Self::MASK_PRIVATE_SYMBOL_KIND) >> BIT_FIELD_SHIFT_0) as u8)
+        PrivateSymbolKind::from_raw(
+            (value & Self::MASK_PRIVATE_SYMBOL_KIND).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u8
+        )
     }
 }
 
@@ -3021,12 +3130,13 @@ impl BitField<PropertyCellType, 5, 3> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_5
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_5 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> PropertyCellType {
-        PropertyCellType::from_raw(((value & Self::MASK_PROPERTY_CELL_TYPE) >> BIT_FIELD_SHIFT_5) as i32)
+        PropertyCellType::from_raw((value & Self::MASK_PROPERTY_CELL_TYPE).wrapping_shr(BIT_FIELD_SHIFT_5 as u32) as i32)
     }
 }
 
@@ -3042,12 +3152,15 @@ impl BitField<PropertyConstness, 1, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_1
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_1 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> PropertyConstness {
-        PropertyConstness::from_raw(((value & Self::MASK_PROPERTY_CONSTNESS) >> BIT_FIELD_SHIFT_1) as i32)
+        PropertyConstness::from_raw(
+            (value & Self::MASK_PROPERTY_CONSTNESS).wrapping_shr(BIT_FIELD_SHIFT_1 as u32) as i32
+        )
     }
 }
 
@@ -3064,12 +3177,15 @@ impl BitField<PropertyConstness, 53, 1, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_53
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_53 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> PropertyConstness {
-        PropertyConstness::from_raw(((value & Self::MASK_PROPERTY_CONSTNESS) >> BIT_FIELD_SHIFT_53) as i32)
+        PropertyConstness::from_raw(
+            (value & Self::MASK_PROPERTY_CONSTNESS).wrapping_shr(BIT_FIELD_SHIFT_53 as u32) as i32
+        )
     }
 }
 
@@ -3085,12 +3201,13 @@ impl BitField<PropertyKind, 0, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> PropertyKind {
-        PropertyKind::from_raw(((value & Self::MASK_PROPERTY_KIND) >> BIT_FIELD_SHIFT_0) as i32)
+        PropertyKind::from_raw((value & Self::MASK_PROPERTY_KIND).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32)
     }
 }
 
@@ -3106,12 +3223,13 @@ impl BitField<PropertyLocation, 5, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_5
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_5 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> PropertyLocation {
-        PropertyLocation::from_raw(((value & Self::MASK_PROPERTY_LOCATION) >> BIT_FIELD_SHIFT_5) as i32)
+        PropertyLocation::from_raw((value & Self::MASK_PROPERTY_LOCATION).wrapping_shr(BIT_FIELD_SHIFT_5 as u32) as i32)
     }
 }
 
@@ -3127,12 +3245,13 @@ impl BitField<ReturnStatementType, 6, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_6
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_6 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> ReturnStatementType {
-        ReturnStatementType::from_raw((value & Self::MASK_RETURN_STATEMENT_TYPE) >> BIT_FIELD_SHIFT_6)
+        ReturnStatementType::from_raw((value & Self::MASK_RETURN_STATEMENT_TYPE).wrapping_shr(BIT_FIELD_SHIFT_6 as u32))
     }
 }
 
@@ -3148,12 +3267,13 @@ impl BitField<ScopeType, 0, 4> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> ScopeType {
-        ScopeType::from_raw(((value & Self::MASK_SCOPE_TYPE) >> BIT_FIELD_SHIFT_0) as u8)
+        ScopeType::from_raw((value & Self::MASK_SCOPE_TYPE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u8)
     }
 }
 
@@ -3169,12 +3289,13 @@ impl BitField<CompilationKind, 0, 3> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> CompilationKind {
-        CompilationKind::from_raw(((value & Self::MASK_COMPILATION_KIND) >> BIT_FIELD_SHIFT_0) as i32)
+        CompilationKind::from_raw((value & Self::MASK_COMPILATION_KIND).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32)
     }
 }
 
@@ -3190,7 +3311,8 @@ impl BitField<ScriptCompilationState, 3, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_3
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_3 as u32)
     }
 
     #[inline]
@@ -3200,7 +3322,9 @@ impl BitField<ScriptCompilationState, 3, 1> {
 
     #[inline]
     pub unsafe fn decode(value: u32) -> ScriptCompilationState {
-        ScriptCompilationState::from_raw(((value & Self::MASK_COMPILATION_STATE) >> BIT_FIELD_SHIFT_3) as i32)
+        ScriptCompilationState::from_raw(
+            (value & Self::MASK_COMPILATION_STATE).wrapping_shr(BIT_FIELD_SHIFT_3 as u32) as i32
+        )
     }
 }
 
@@ -3216,12 +3340,13 @@ impl BitField<SpecialValueType, 0, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> SpecialValueType {
-        SpecialValueType::from_raw((value & Self::MASK_SPECIAL_VALUE_TYPE) >> BIT_FIELD_SHIFT_0)
+        SpecialValueType::from_raw((value & Self::MASK_SPECIAL_VALUE_TYPE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32))
     }
 }
 
@@ -3245,12 +3370,13 @@ impl BitField<StoreHandlerKind, 0, 4> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> StoreHandlerKind {
-        StoreHandlerKind::from_raw(((value & Self::MASK_STORE_HANDLER_KIND) >> BIT_FIELD_SHIFT_0) as i32)
+        StoreHandlerKind::from_raw((value & Self::MASK_STORE_HANDLER_KIND).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32)
     }
 }
 
@@ -3266,12 +3392,13 @@ impl BitField<OnAbruptResume, 7, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_7
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_7 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> OnAbruptResume {
-        OnAbruptResume::from_raw((value & Self::MASK_ON_ABRUPT_RESUME) >> BIT_FIELD_SHIFT_7)
+        OnAbruptResume::from_raw((value & Self::MASK_ON_ABRUPT_RESUME).wrapping_shr(BIT_FIELD_SHIFT_7 as u32))
     }
 }
 
@@ -3305,12 +3432,15 @@ impl BitField<TypedArrayAccessMode, 53, 1, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_53
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_53 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> TypedArrayAccessMode {
-        TypedArrayAccessMode::from_raw(((value & Self::MASK_TYPED_ARRAY_ACCESS_MODE) >> BIT_FIELD_SHIFT_53) as i32)
+        TypedArrayAccessMode::from_raw(
+            (value & Self::MASK_TYPED_ARRAY_ACCESS_MODE).wrapping_shr(BIT_FIELD_SHIFT_53 as u32) as i32,
+        )
     }
 }
 
@@ -3327,13 +3457,14 @@ impl BitField<ForceHoleInitializationFlag, 8, 2, u16> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as u16 as i32) << BIT_FIELD_SHIFT_8) as u16
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u16 as i32).wrapping_shl(BIT_FIELD_SHIFT_8 as u32) as u16
     }
 
     #[inline]
     pub unsafe fn decode(value: u16) -> ForceHoleInitializationFlag {
         ForceHoleInitializationFlag::from_raw(
-            ((value & Self::MASK_FORCE_HOLE_INITIALIZATION_FLAG) as i32 >> BIT_FIELD_SHIFT_8) as u32,
+            ((value & Self::MASK_FORCE_HOLE_INITIALIZATION_FLAG) as i32).wrapping_shr(BIT_FIELD_SHIFT_8 as u32) as u32,
         )
     }
 }
@@ -3351,12 +3482,15 @@ impl BitField<HoleCheckState, 10, 2, u16> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as i32) << BIT_FIELD_SHIFT_10) as u16
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as i32).wrapping_shl(BIT_FIELD_SHIFT_10 as u32) as u16
     }
 
     #[inline]
     pub unsafe fn decode(value: u16) -> HoleCheckState {
-        HoleCheckState::from_raw(((value & Self::MASK_HOLE_CHECK_STATE) as i32 >> BIT_FIELD_SHIFT_10) as u8)
+        HoleCheckState::from_raw(
+            ((value & Self::MASK_HOLE_CHECK_STATE) as i32).wrapping_shr(BIT_FIELD_SHIFT_10 as u32) as u8
+        )
     }
 }
 
@@ -3383,12 +3517,13 @@ impl BitField<VariableKind, 4, 3, u16> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as i32) << BIT_FIELD_SHIFT_4) as u16
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as i32).wrapping_shl(BIT_FIELD_SHIFT_4 as u32) as u16
     }
 
     #[inline]
     pub unsafe fn decode(value: u16) -> VariableKind {
-        VariableKind::from_raw(((value & Self::MASK_VARIABLE_KIND) as i32 >> BIT_FIELD_SHIFT_4) as u8)
+        VariableKind::from_raw(((value & Self::MASK_VARIABLE_KIND) as i32).wrapping_shr(BIT_FIELD_SHIFT_4 as u32) as u8)
     }
 }
 
@@ -3414,12 +3549,13 @@ impl BitField<VariableMode, 0, 4> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> VariableMode {
-        VariableMode::from_raw(((value & Self::MASK_VARIABLE_MODE) >> BIT_FIELD_SHIFT_0) as u8)
+        VariableMode::from_raw((value & Self::MASK_VARIABLE_MODE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u8)
     }
 }
 
@@ -3446,12 +3582,13 @@ impl BitField<WeaknessType, 3, 2, u8> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as u8 as i32) << BIT_FIELD_SHIFT_3) as u8
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u8 as i32).wrapping_shl(BIT_FIELD_SHIFT_3 as u32) as u8
     }
 
     #[inline]
     pub unsafe fn decode(value: u8) -> WeaknessType {
-        WeaknessType::from_raw((value & Self::MASK_WEAKNESS_TYPE) as i32 >> BIT_FIELD_SHIFT_3)
+        WeaknessType::from_raw(((value & Self::MASK_WEAKNESS_TYPE) as i32).wrapping_shr(BIT_FIELD_SHIFT_3 as u32))
     }
 }
 
@@ -3467,12 +3604,13 @@ impl AddressingModeField {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_10
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_10 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> AddressingMode {
-        AddressingMode::from_raw(((value & Self::MASK_ADDRESSING_MODE) >> BIT_FIELD_SHIFT_10) as u8)
+        AddressingMode::from_raw((value & Self::MASK_ADDRESSING_MODE).wrapping_shr(BIT_FIELD_SHIFT_10 as u32) as u8)
     }
 }
 
@@ -3488,12 +3626,13 @@ impl ArchOpcodeField {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> ArchOpcode {
-        ArchOpcode::from_raw((value & Self::MASK_ARCH_OPCODE) >> BIT_FIELD_SHIFT_0)
+        ArchOpcode::from_raw((value & Self::MASK_ARCH_OPCODE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32))
     }
 }
 
@@ -3509,12 +3648,13 @@ impl AtomicWidthField {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_26
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_26 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> AtomicWidth {
-        AtomicWidth::from_raw(((value & Self::MASK_ATOMIC_WIDTH) >> BIT_FIELD_SHIFT_26) as i32)
+        AtomicWidth::from_raw((value & Self::MASK_ATOMIC_WIDTH).wrapping_shr(BIT_FIELD_SHIFT_26 as u32) as i32)
     }
 }
 
@@ -3531,12 +3671,15 @@ impl BitField<CallFeedbackRelation, 26, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_26
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_26 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> CallFeedbackRelation {
-        CallFeedbackRelation::from_raw(((value & Self::MASK_CALL_FEEDBACK_RELATION) >> BIT_FIELD_SHIFT_26) as i32)
+        CallFeedbackRelation::from_raw(
+            (value & Self::MASK_CALL_FEEDBACK_RELATION).wrapping_shr(BIT_FIELD_SHIFT_26 as u32) as i32,
+        )
     }
 }
 
@@ -3552,12 +3695,13 @@ impl FlagsConditionField {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_18
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_18 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> FlagsCondition {
-        FlagsCondition::from_raw(((value & Self::MASK_FLAGS_CONDITION) >> BIT_FIELD_SHIFT_18) as u8)
+        FlagsCondition::from_raw((value & Self::MASK_FLAGS_CONDITION).wrapping_shr(BIT_FIELD_SHIFT_18 as u32) as u8)
     }
 }
 
@@ -3573,12 +3717,13 @@ impl FlagsModeField {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_15
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_15 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> FlagsMode {
-        FlagsMode::from_raw((value & Self::MASK_FLAGS_MODE) >> BIT_FIELD_SHIFT_15)
+        FlagsMode::from_raw((value & Self::MASK_FLAGS_MODE).wrapping_shr(BIT_FIELD_SHIFT_15 as u32))
     }
 }
 
@@ -3594,12 +3739,13 @@ impl BitField<ImmediateType, 3, 2, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_3
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_3 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> ImmediateType {
-        ImmediateType::from_raw(((value & Self::MASK_IMMEDIATE_TYPE) >> BIT_FIELD_SHIFT_3) as u32)
+        ImmediateType::from_raw((value & Self::MASK_IMMEDIATE_TYPE).wrapping_shr(BIT_FIELD_SHIFT_3 as u32) as u32)
     }
 }
 
@@ -3616,12 +3762,15 @@ impl BitField<InstructionOperandKind, 0, 3, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> InstructionOperandKind {
-        InstructionOperandKind::from_raw(((value & Self::MASK_INSTRUCTION_OPERAND_KIND) >> BIT_FIELD_SHIFT_0) as u32)
+        InstructionOperandKind::from_raw(
+            (value & Self::MASK_INSTRUCTION_OPERAND_KIND).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u32,
+        )
     }
 }
 
@@ -3637,12 +3786,13 @@ impl LaneSizeField {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_23
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_23 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> LaneSize {
-        LaneSize::from_raw(((value & Self::MASK_LANE_SIZE) >> BIT_FIELD_SHIFT_23) as u8)
+        LaneSize::from_raw((value & Self::MASK_LANE_SIZE).wrapping_shr(BIT_FIELD_SHIFT_23 as u32) as u8)
     }
 }
 
@@ -3658,12 +3808,13 @@ impl BitField<LocationKind, 3, 1, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_3
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_3 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> LocationKind {
-        LocationKind::from_raw(((value & Self::MASK_LOCATION_KIND) >> BIT_FIELD_SHIFT_3) as u32)
+        LocationKind::from_raw((value & Self::MASK_LOCATION_KIND).wrapping_shr(BIT_FIELD_SHIFT_3 as u32) as u32)
     }
 }
 
@@ -3679,12 +3830,13 @@ impl AccessModeField {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_28
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_28 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> MemoryAccessMode {
-        MemoryAccessMode::from_raw((value & Self::MASK_MEMORY_ACCESS_MODE) >> BIT_FIELD_SHIFT_28)
+        MemoryAccessMode::from_raw((value & Self::MASK_MEMORY_ACCESS_MODE).wrapping_shr(BIT_FIELD_SHIFT_28 as u32))
     }
 }
 
@@ -3700,12 +3852,13 @@ impl RecordWriteModeField {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_23
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_23 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> RecordWriteMode {
-        RecordWriteMode::from_raw(((value & Self::MASK_RECORD_WRITE_MODE) >> BIT_FIELD_SHIFT_23) as i32)
+        RecordWriteMode::from_raw((value & Self::MASK_RECORD_WRITE_MODE).wrapping_shr(BIT_FIELD_SHIFT_23 as u32) as i32)
     }
 }
 
@@ -3721,12 +3874,13 @@ impl BitField<StackCheckKind, 23, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_23
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_23 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> StackCheckKind {
-        StackCheckKind::from_raw(((value & Self::MASK_STACK_CHECK_KIND) >> BIT_FIELD_SHIFT_23) as u8)
+        StackCheckKind::from_raw((value & Self::MASK_STACK_CHECK_KIND).wrapping_shr(BIT_FIELD_SHIFT_23 as u32) as u8)
     }
 }
 
@@ -3742,12 +3896,13 @@ impl BitField<SlotUseKind, 20, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_20
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_20 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> SlotUseKind {
-        SlotUseKind::from_raw((value & Self::MASK_SLOT_USE_KIND) >> BIT_FIELD_SHIFT_20)
+        SlotUseKind::from_raw((value & Self::MASK_SLOT_USE_KIND).wrapping_shr(BIT_FIELD_SHIFT_20 as u32))
     }
 }
 
@@ -3763,12 +3918,13 @@ impl BitField<SpillType, 24, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_24
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_24 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> SpillType {
-        SpillType::from_raw(((value & Self::MASK_SPILL_TYPE) >> BIT_FIELD_SHIFT_24) as u8)
+        SpillType::from_raw((value & Self::MASK_SPILL_TYPE).wrapping_shr(BIT_FIELD_SHIFT_24 as u32) as u8)
     }
 }
 
@@ -3784,12 +3940,13 @@ impl BitField<ExtendedPolicy, 36, 3, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_36
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_36 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> ExtendedPolicy {
-        ExtendedPolicy::from_raw(((value & Self::MASK_EXTENDED_POLICY) >> BIT_FIELD_SHIFT_36) as u32)
+        ExtendedPolicy::from_raw((value & Self::MASK_EXTENDED_POLICY).wrapping_shr(BIT_FIELD_SHIFT_36 as u32) as u32)
     }
 }
 
@@ -3806,12 +3963,15 @@ impl BitField<UsePositionHintType, 2, 3> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_2
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_2 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> UsePositionHintType {
-        UsePositionHintType::from_raw(((value & Self::MASK_USE_POSITION_HINT_TYPE) >> BIT_FIELD_SHIFT_2) as u8)
+        UsePositionHintType::from_raw(
+            (value & Self::MASK_USE_POSITION_HINT_TYPE).wrapping_shr(BIT_FIELD_SHIFT_2 as u32) as u8,
+        )
     }
 }
 
@@ -3827,12 +3987,13 @@ impl BitField<UsePositionType, 0, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> UsePositionType {
-        UsePositionType::from_raw(((value & Self::MASK_USE_POSITION_TYPE) >> BIT_FIELD_SHIFT_0) as u8)
+        UsePositionType::from_raw((value & Self::MASK_USE_POSITION_TYPE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u8)
     }
 }
 
@@ -3848,12 +4009,13 @@ impl VectorLengthField {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_25
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_25 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> VectorLength {
-        VectorLength::from_raw(((value & Self::MASK_VECTOR_LENGTH) >> BIT_FIELD_SHIFT_25) as u8)
+        VectorLength::from_raw((value & Self::MASK_VECTOR_LENGTH).wrapping_shr(BIT_FIELD_SHIFT_25 as u32) as u8)
     }
 }
 
@@ -3869,12 +4031,13 @@ impl BitField<AssertCondition, 60, 4, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_60
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_60 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> AssertCondition {
-        AssertCondition::from_raw(((value & Self::MASK_ASSERT_CONDITION) >> BIT_FIELD_SHIFT_60) as i32)
+        AssertCondition::from_raw((value & Self::MASK_ASSERT_CONDITION).wrapping_shr(BIT_FIELD_SHIFT_60 as u32) as i32)
     }
 }
 
@@ -3891,14 +4054,15 @@ impl BitField<BuiltinStringPrototypeCharCodeOrCodePointAtMode, 53, 1, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_53
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_53 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> BuiltinStringPrototypeCharCodeOrCodePointAtMode {
         BuiltinStringPrototypeCharCodeOrCodePointAtMode::from_raw(
-            ((value & Self::MASK_BUILTIN_STRING_PROTOTYPE_CHAR_CODE_OR_CODE_POINT_AT_MODE) >> BIT_FIELD_SHIFT_53)
-                as u32,
+            (value & Self::MASK_BUILTIN_STRING_PROTOTYPE_CHAR_CODE_OR_CODE_POINT_AT_MODE)
+                .wrapping_shr(BIT_FIELD_SHIFT_53 as u32) as u32,
         )
     }
 }
@@ -3916,13 +4080,14 @@ impl BitField<CallKnownApiFunctionMode, 53, 2, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_53
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_53 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> CallKnownApiFunctionMode {
         CallKnownApiFunctionMode::from_raw(
-            ((value & Self::MASK_CALL_KNOWN_API_FUNCTION_MODE) >> BIT_FIELD_SHIFT_53) as u32,
+            (value & Self::MASK_CALL_KNOWN_API_FUNCTION_MODE).wrapping_shr(BIT_FIELD_SHIFT_53 as u32) as u32,
         )
     }
 }
@@ -3939,12 +4104,13 @@ impl BitField<CheckType, 53, 1, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_53
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_53 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> CheckType {
-        CheckType::from_raw(((value & Self::MASK_CHECK_TYPE) >> BIT_FIELD_SHIFT_53) as i32)
+        CheckType::from_raw((value & Self::MASK_CHECK_TYPE).wrapping_shr(BIT_FIELD_SHIFT_53 as u32) as i32)
     }
 }
 
@@ -3960,12 +4126,13 @@ impl BitField<LoadType, 53, 3, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_53
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_53 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> LoadType {
-        LoadType::from_raw(((value & Self::MASK_LOAD_TYPE) >> BIT_FIELD_SHIFT_53) as i32)
+        LoadType::from_raw((value & Self::MASK_LOAD_TYPE).wrapping_shr(BIT_FIELD_SHIFT_53 as u32) as i32)
     }
 }
 
@@ -3981,12 +4148,13 @@ impl BitField<BasicBlockType, 0, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> BasicBlockType {
-        BasicBlockType::from_raw(((value & Self::MASK_BASIC_BLOCK_TYPE) >> BIT_FIELD_SHIFT_0) as i32)
+        BasicBlockType::from_raw((value & Self::MASK_BASIC_BLOCK_TYPE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32)
     }
 }
 
@@ -4003,12 +4171,15 @@ impl BitField<NumberConversionMode, 53, 1, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_53
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_53 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> NumberConversionMode {
-        NumberConversionMode::from_raw(((value & Self::MASK_NUMBER_CONVERSION_MODE) >> BIT_FIELD_SHIFT_53) as i32)
+        NumberConversionMode::from_raw(
+            (value & Self::MASK_NUMBER_CONVERSION_MODE).wrapping_shr(BIT_FIELD_SHIFT_53 as u32) as i32,
+        )
     }
 }
 
@@ -4024,12 +4195,13 @@ impl BitField<OpProperties, 32, 16, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value).to_u32() as usize) << BIT_FIELD_SHIFT_32
+        // DCHECK(is_valid(value));
+        (Self::to_value(value).to_u32() as usize).wrapping_shl(BIT_FIELD_SHIFT_32 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> OpProperties {
-        OpProperties::new(((value & Self::MASK_OP_PROPERTIES) >> BIT_FIELD_SHIFT_32) as u32)
+        OpProperties::new((value & Self::MASK_OP_PROPERTIES).wrapping_shr(BIT_FIELD_SHIFT_32 as u32) as u32)
     }
 }
 
@@ -4038,7 +4210,9 @@ impl BitField<AttachedDeoptInfo, 1, 3> {
 
     #[inline]
     pub unsafe fn decode(value: u32) -> AttachedDeoptInfo {
-        AttachedDeoptInfo::from_raw(((value & Self::MASK_ATTACHED_DEOPT_INFO) >> BIT_FIELD_SHIFT_1) as i32)
+        AttachedDeoptInfo::from_raw(
+            (value & Self::MASK_ATTACHED_DEOPT_INFO).wrapping_shr(BIT_FIELD_SHIFT_1 as u32) as i32
+        )
     }
 }
 
@@ -4054,12 +4228,13 @@ impl BitField<Opcode, 0, 16, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> Opcode {
-        Opcode::from_raw(((value & Self::MASK_OPCODE) >> BIT_FIELD_SHIFT_0) as u16)
+        Opcode::from_raw((value & Self::MASK_OPCODE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u16)
     }
 }
 
@@ -4075,12 +4250,13 @@ impl BitField<StoreMapKind, 53, 3, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_53
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_53 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> StoreMapKind {
-        StoreMapKind::from_raw(((value & Self::MASK_STORE_MAP_KIND) >> BIT_FIELD_SHIFT_53) as i32)
+        StoreMapKind::from_raw((value & Self::MASK_STORE_MAP_KIND).wrapping_shr(BIT_FIELD_SHIFT_53 as u32) as i32)
     }
 }
 
@@ -4096,12 +4272,13 @@ impl BitField<ThrowFunction, 53, 4, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_53
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_53 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> ThrowFunction {
-        ThrowFunction::from_raw(((value & Self::MASK_THROW_FUNCTION) >> BIT_FIELD_SHIFT_53) as u8)
+        ThrowFunction::from_raw((value & Self::MASK_THROW_FUNCTION).wrapping_shr(BIT_FIELD_SHIFT_53 as u32) as u8)
     }
 }
 
@@ -4117,12 +4294,13 @@ impl BitField<ConversionMode, 53, 1, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_53
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_53 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> ConversionMode {
-        ConversionMode::from_raw(((value & Self::MASK_CONVERSION_MODE) >> BIT_FIELD_SHIFT_53) as u32)
+        ConversionMode::from_raw((value & Self::MASK_CONVERSION_MODE).wrapping_shr(BIT_FIELD_SHIFT_53 as u32) as u32)
     }
 }
 
@@ -4138,12 +4316,15 @@ impl BitField<ValueRepresentation, 9, 4> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_9
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_9 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> ValueRepresentation {
-        ValueRepresentation::from_raw(((value & Self::MASK_VALUE_REPRESENTATION) >> BIT_FIELD_SHIFT_9) as u8)
+        ValueRepresentation::from_raw(
+            (value & Self::MASK_VALUE_REPRESENTATION).wrapping_shr(BIT_FIELD_SHIFT_9 as u32) as u8
+        )
     }
 }
 
@@ -4159,7 +4340,8 @@ impl BitField<LookaroundType, 1, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_1
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_1 as u32)
     }
 
     #[inline]
@@ -4169,7 +4351,7 @@ impl BitField<LookaroundType, 1, 1> {
 
     #[inline]
     pub unsafe fn decode(value: u32) -> LookaroundType {
-        LookaroundType::from_raw((value & Self::MASK_LOOKAROUND_TYPE) >> BIT_FIELD_SHIFT_1)
+        LookaroundType::from_raw((value & Self::MASK_LOOKAROUND_TYPE).wrapping_shr(BIT_FIELD_SHIFT_1 as u32))
     }
 }
 
@@ -4185,12 +4367,13 @@ impl BitField<ParkedGrant, 3, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_3
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_3 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> ParkedGrant {
-        ParkedGrant::from_raw(((value & Self::MASK_PARKED_GRANT) >> BIT_FIELD_SHIFT_3) as u8)
+        ParkedGrant::from_raw((value & Self::MASK_PARKED_GRANT).wrapping_shr(BIT_FIELD_SHIFT_3 as u32) as u8)
     }
 }
 
@@ -4206,12 +4389,13 @@ impl BitField<TriBool, 0, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> TriBool {
-        TriBool::from_raw((value & Self::MASK_TRI_BOOL) >> BIT_FIELD_SHIFT_0)
+        TriBool::from_raw((value & Self::MASK_TRI_BOOL).wrapping_shr(BIT_FIELD_SHIFT_0 as u32))
     }
 }
 
@@ -4228,12 +4412,15 @@ impl BitField<ConstantExpressionKind, 60, 3, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << BIT_FIELD_SHIFT_60
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(BIT_FIELD_SHIFT_60 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: usize) -> ConstantExpressionKind {
-        ConstantExpressionKind::from_raw(((value & Self::MASK_CONSTANT_EXPRESSION_KIND) >> BIT_FIELD_SHIFT_60) as i32)
+        ConstantExpressionKind::from_raw(
+            (value & Self::MASK_CONSTANT_EXPRESSION_KIND).wrapping_shr(BIT_FIELD_SHIFT_60 as u32) as i32,
+        )
     }
 }
 
@@ -4249,7 +4436,8 @@ impl IsExactField {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_3
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_3 as u32)
     }
 
     #[inline]
@@ -4294,12 +4482,13 @@ impl BitField<ForDebugging, 5, 2, u8> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as u8 as i32) << BIT_FIELD_SHIFT_5) as u8
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u8 as i32).wrapping_shl(BIT_FIELD_SHIFT_5 as u32) as u8
     }
 
     #[inline]
     pub unsafe fn decode(value: u8) -> ForDebugging {
-        ForDebugging::from_raw(((value & Self::MASK_FOR_DEBUGGING) as i32 >> BIT_FIELD_SHIFT_5) as i8)
+        ForDebugging::from_raw(((value & Self::MASK_FOR_DEBUGGING) as i32).wrapping_shr(BIT_FIELD_SHIFT_5 as u32) as i8)
     }
 }
 
@@ -4315,7 +4504,8 @@ impl IsNullableField {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_2
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_2 as u32)
     }
 
     #[inline]
@@ -4341,12 +4531,13 @@ impl BitField<Promise, 1, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_1
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_1 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> Promise {
-        Promise::from_raw(((value & Self::MASK_PROMISE) >> BIT_FIELD_SHIFT_1) as i32)
+        Promise::from_raw((value & Self::MASK_PROMISE).wrapping_shr(BIT_FIELD_SHIFT_1 as u32) as i32)
     }
 }
 
@@ -4362,12 +4553,13 @@ impl RefTypeKindField {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_6
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_6 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> RefTypeKind {
-        RefTypeKind::from_raw(((value & Self::MASK_REF_TYPE_KIND) >> BIT_FIELD_SHIFT_6) as u8)
+        RefTypeKind::from_raw((value & Self::MASK_REF_TYPE_KIND).wrapping_shr(BIT_FIELD_SHIFT_6 as u32) as u8)
     }
 }
 
@@ -4383,7 +4575,8 @@ impl BitField<Suspend, 0, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
@@ -4393,7 +4586,7 @@ impl BitField<Suspend, 0, 1> {
 
     #[inline]
     pub unsafe fn decode(value: u32) -> Suspend {
-        Suspend::from_raw(((value & Self::MASK_SUSPEND) >> BIT_FIELD_SHIFT_0) as i32)
+        Suspend::from_raw((value & Self::MASK_SUSPEND).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32)
     }
 }
 
@@ -4409,12 +4602,13 @@ impl TypeKindField {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> TypeKind {
-        TypeKind::from_raw(((value & Self::MASK_TYPE_KIND) >> BIT_FIELD_SHIFT_0) as u8)
+        TypeKind::from_raw((value & Self::MASK_TYPE_KIND).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u8)
     }
 }
 
@@ -4431,12 +4625,15 @@ impl BitField<WasmCodeKind, 0, 3, u8> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as u8 as i32) << BIT_FIELD_SHIFT_0) as u8
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u8 as i32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32) as u8
     }
 
     #[inline]
     pub unsafe fn decode(value: u8) -> WasmCodeKind {
-        WasmCodeKind::from_raw(((value & Self::MASK_WASM_CODE_KIND) as i32 >> BIT_FIELD_SHIFT_0) as u32)
+        WasmCodeKind::from_raw(
+            ((value & Self::MASK_WASM_CODE_KIND) as i32).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u32
+        )
     }
 }
 
@@ -4554,7 +4751,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE> {
         // valid, since we pass them around without static value interval
         // information.
         check!(Self::is_valid::<N>(value), c"is_valid(value)");
-        (Self::to_value(value) as u32) << M
+        (Self::to_value(value) as u32).wrapping_shl(M as u32)
     }
 
     #[inline]
@@ -4563,7 +4760,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE> {
     }
 
     #[inline]
-    pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> i32 { ((value & N) >> M) as i32 }
+    pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> i32 { (value & N).wrapping_shr(M as u32) as i32 }
 }
 
 impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE, usize> {
@@ -4576,11 +4773,13 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE, usize> {
         // valid, since we pass them around without static value interval
         // information.
         check!(Self::is_valid::<N>(value), c"is_valid(value)");
-        (Self::to_value(value) as usize) << M
+        (Self::to_value(value) as usize).wrapping_shl(M as u32)
     }
 
     #[inline]
-    pub unsafe fn decode<const N: usize, const M: i32>(value: usize) -> i32 { ((value & N) >> M) as i32 }
+    pub unsafe fn decode<const N: usize, const M: i32>(value: usize) -> i32 {
+        (value & N).wrapping_shr(M as u32) as i32
+    }
 }
 
 impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, usize> {
@@ -4593,11 +4792,11 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, usize> {
         // valid, since we pass them around without static value interval
         // information.
         check!(Self::is_valid::<N>(value), c"is_valid(value)");
-        (Self::to_value(value) as usize) << M
+        (Self::to_value(value) as usize).wrapping_shl(M as u32)
     }
 
     #[inline]
-    pub unsafe fn decode<const N: usize, const M: i32>(value: usize) -> u8 { ((value & N) >> M) as u8 }
+    pub unsafe fn decode<const N: usize, const M: i32>(value: usize) -> u8 { (value & N).wrapping_shr(M as u32) as u8 }
 }
 
 impl<const SHIFT: i32> BitField<u8, SHIFT, 6> {
@@ -4610,7 +4809,7 @@ impl<const SHIFT: i32> BitField<u8, SHIFT, 6> {
         // valid, since we pass them around without static value interval
         // information.
         check!(Self::is_valid::<N>(value), c"is_valid(value)");
-        (Self::to_value(value) as u32) << M
+        (Self::to_value(value) as u32).wrapping_shl(M as u32)
     }
 }
 
@@ -4624,7 +4823,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u32, SHIFT, SIZE, u32> {
         // valid, since we pass them around without static value interval
         // information.
         check!(Self::is_valid::<N>(value), c"is_valid(value)");
-        Self::to_value(value) << M
+        Self::to_value(value).wrapping_shl(M as u32)
     }
 
     #[inline]
@@ -4633,7 +4832,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u32, SHIFT, SIZE, u32> {
     }
 
     #[inline]
-    pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> u32 { (value & N) >> M }
+    pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> u32 { (value & N).wrapping_shr(M as u32) }
 }
 
 impl<const SIZE: i32> BitField<u32, 0, SIZE, u8> {
@@ -4646,11 +4845,13 @@ impl<const SIZE: i32> BitField<u32, 0, SIZE, u8> {
         // valid, since we pass them around without static value interval
         // information.
         check!(Self::is_valid::<N>(value), c"is_valid(value)");
-        ((Self::to_value(value) as u8 as i32) << BIT_FIELD_SHIFT_0) as u8
+        (Self::to_value(value) as u8 as i32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32) as u8
     }
 
     #[inline]
-    pub unsafe fn decode<const N: u8>(value: u8) -> u32 { ((value & N) as i32 >> BIT_FIELD_SHIFT_0) as u32 }
+    pub unsafe fn decode<const N: u8>(value: u8) -> u32 {
+        ((value & N) as i32).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as u32
+    }
 }
 
 impl<const SHIFT: i32, const SIZE: i32> BitField<u32, SHIFT, SIZE, usize> {
@@ -4663,7 +4864,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u32, SHIFT, SIZE, usize> {
         // valid, since we pass them around without static value interval
         // information.
         check!(Self::is_valid::<N>(value), c"is_valid(value)");
-        (Self::to_value(value) as usize) << M
+        (Self::to_value(value) as usize).wrapping_shl(M as u32)
     }
 
     #[inline]
@@ -4675,11 +4876,14 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u32, SHIFT, SIZE, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << N
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(N as u32)
     }
 
     #[inline]
-    pub unsafe fn decode<const N: usize, const M: i32>(value: usize) -> u32 { ((value & N) >> M) as u32 }
+    pub unsafe fn decode<const N: usize, const M: i32>(value: usize) -> u32 {
+        (value & N).wrapping_shr(M as u32) as u32
+    }
 }
 
 impl<const SHIFT: i32, const SIZE: i32> BitField<usize, SHIFT, SIZE> {
@@ -4692,11 +4896,13 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<usize, SHIFT, SIZE> {
         // valid, since we pass them around without static value interval
         // information.
         check!(Self::is_valid::<N>(value), c"is_valid(value)");
-        (Self::to_value(value) as u32) << M
+        (Self::to_value(value) as u32).wrapping_shl(M as u32)
     }
 
     #[inline]
-    pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> usize { ((value & N) >> M) as usize }
+    pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> usize {
+        (value & N).wrapping_shr(M as u32) as usize
+    }
 }
 
 impl<const SHIFT: i32, const SIZE: i32> BitField<usize, SHIFT, SIZE, usize> {
@@ -4704,7 +4910,16 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<usize, SHIFT, SIZE, usize> {
     pub unsafe fn is_valid<const N: usize>(value: usize) -> bool { (Self::to_value(value) & !N) == 0 }
 
     #[inline]
-    pub unsafe fn decode<const N: usize, const M: i32>(value: usize) -> usize { (value & N) >> M }
+    pub unsafe fn encode<const N: usize, const M: i32>(value: usize) -> usize {
+        // For non-enums (in practice, integers), we don't trust that they are
+        // valid, since we pass them around without static value interval
+        // information.
+        check!(Self::is_valid::<N>(value), c"is_valid(value)");
+        Self::to_value(value).wrapping_shl(M as u32)
+    }
+
+    #[inline]
+    pub unsafe fn decode<const N: usize, const M: i32>(value: usize) -> usize { (value & N).wrapping_shr(M as u32) }
 }
 
 impl<const SHIFT: i32> BitField<bool, SHIFT, 1, u8> {
@@ -4717,7 +4932,8 @@ impl<const SHIFT: i32> BitField<bool, SHIFT, 1, u8> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as i32) << N) as u8
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as i32).wrapping_shl(N as u32) as u8
     }
 
     #[inline]
@@ -4734,7 +4950,8 @@ impl<const SHIFT: i32> BitField<bool, SHIFT, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << N
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(N as u32)
     }
 
     #[inline]
@@ -4751,7 +4968,8 @@ impl<const SHIFT: i32> BitField<bool, SHIFT, 1, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << N
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(N as u32)
     }
 
     #[inline]
@@ -4768,7 +4986,8 @@ impl<const SHIFT: i32> BitField<bool, SHIFT, 1, u16> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as i32) << N) as u16
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as i32).wrapping_shl(N as u32) as u16
     }
 
     #[inline]
@@ -4785,11 +5004,12 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u16, SHIFT, SIZE> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << N
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(N as u32)
     }
 
     #[inline]
-    pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> u16 { ((value & N) >> M) as u16 }
+    pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> u16 { (value & N).wrapping_shr(M as u32) as u16 }
 }
 
 impl<const SHIFT: i32> BitField<SideEffectType, SHIFT, 2> {
@@ -4802,12 +5022,13 @@ impl<const SHIFT: i32> BitField<SideEffectType, SHIFT, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << N
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(N as u32)
     }
 
     #[inline]
     pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> SideEffectType {
-        SideEffectType::from_raw(((value & N) >> M) as i32)
+        SideEffectType::from_raw((value & N).wrapping_shr(M as u32) as i32)
     }
 }
 
@@ -4821,12 +5042,13 @@ impl BitField<ConvertReceiverMode, 30, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_30
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_30 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> ConvertReceiverMode {
-        ConvertReceiverMode::from_raw((value & BIT_FIELD_MASK_30) >> BIT_FIELD_SHIFT_30)
+        ConvertReceiverMode::from_raw((value & BIT_FIELD_MASK_30).wrapping_shr(BIT_FIELD_SHIFT_30 as u32))
     }
 }
 
@@ -4840,7 +5062,8 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<ElementsKind, SHIFT, SIZE> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << N
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(N as u32)
     }
 
     #[inline]
@@ -4850,7 +5073,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<ElementsKind, SHIFT, SIZE> {
 
     #[inline]
     pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> ElementsKind {
-        ElementsKind::from_raw(((value & N) >> M) as u8)
+        ElementsKind::from_raw((value & N).wrapping_shr(M as u32) as u8)
     }
 }
 
@@ -4864,12 +5087,13 @@ impl<const SHIFT: i32> BitField<FunctionKind, SHIFT, 5> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << N
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(N as u32)
     }
 
     #[inline]
     pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> FunctionKind {
-        FunctionKind::from_raw(((value & N) >> M) as u8)
+        FunctionKind::from_raw((value & N).wrapping_shr(M as u32) as u8)
     }
 }
 
@@ -4883,12 +5107,13 @@ impl<const SHIFT: i32> BitField<DateTimeStyle, SHIFT, 3> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << N
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(N as u32)
     }
 
     #[inline]
     pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> DateTimeStyle {
-        DateTimeStyle::from_raw(((value & N) >> M) as i32)
+        DateTimeStyle::from_raw((value & N).wrapping_shr(M as u32) as i32)
     }
 }
 
@@ -4902,7 +5127,8 @@ impl<const SHIFT: i32> BitField<JSDurationFormatDisplay, SHIFT, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << N
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(N as u32)
     }
 
     #[inline]
@@ -4915,7 +5141,7 @@ impl<const SHIFT: i32> BitField<JSDurationFormatDisplay, SHIFT, 1> {
 
     #[inline]
     pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> JSDurationFormatDisplay {
-        JSDurationFormatDisplay::from_raw(((value & N) >> M) as i32)
+        JSDurationFormatDisplay::from_raw((value & N).wrapping_shr(M as u32) as i32)
     }
 }
 
@@ -4929,7 +5155,8 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<FieldStyle, SHIFT, SIZE> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << N
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(N as u32)
     }
 
     #[inline]
@@ -4939,7 +5166,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<FieldStyle, SHIFT, SIZE> {
 
     #[inline]
     pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> FieldStyle {
-        FieldStyle::from_raw(((value & N) >> M) as i32)
+        FieldStyle::from_raw((value & N).wrapping_shr(M as u32) as i32)
     }
 }
 
@@ -4953,7 +5180,8 @@ impl BitField<JsonContinuationType, 0, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_0
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
     }
 }
 
@@ -4967,7 +5195,8 @@ impl<const SHIFT: i32> BitField<LanguageMode, SHIFT, 1> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << N
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(N as u32)
     }
 
     #[inline]
@@ -4989,12 +5218,13 @@ impl<const SHIFT: i32> BitField<MaybeAssignedFlag, SHIFT, 1, usize> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as usize) << N
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as usize).wrapping_shl(N as u32)
     }
 
     #[inline]
     pub unsafe fn decode<const N: usize, const M: i32>(value: usize) -> MaybeAssignedFlag {
-        MaybeAssignedFlag::from_raw(((value & N) >> M) as u8)
+        MaybeAssignedFlag::from_raw((value & N).wrapping_shr(M as u32) as u8)
     }
 }
 
@@ -5008,7 +5238,8 @@ impl<const SHIFT: i32> BitField<PropertyAttributes, SHIFT, 3, u32> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        Self::to_value(value) << N
+        // DCHECK(is_valid(value));
+        Self::to_value(value).wrapping_shl(N as u32)
     }
 
     #[inline]
@@ -5030,7 +5261,8 @@ impl BitField<RepresentationKind, 17, 3> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_17
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_17 as u32)
     }
 }
 
@@ -5044,12 +5276,13 @@ impl BitField<SlotType, 29, 3> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << BIT_FIELD_SHIFT_29
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_29 as u32)
     }
 
     #[inline]
     pub unsafe fn decode(value: u32) -> SlotType {
-        SlotType::from_raw(((value & BIT_FIELD_MASK_29) >> BIT_FIELD_SHIFT_29) as u8)
+        SlotType::from_raw((value & BIT_FIELD_MASK_29).wrapping_shr(BIT_FIELD_SHIFT_29 as u32) as u8)
     }
 }
 
@@ -5063,12 +5296,13 @@ impl<const SHIFT: i32> BitField<SpeculationMode, SHIFT, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << N
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(N as u32)
     }
 
     #[inline]
     pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> SpeculationMode {
-        SpeculationMode::from_raw(((value & N) >> M) as i32)
+        SpeculationMode::from_raw((value & N).wrapping_shr(M as u32) as i32)
     }
 }
 
@@ -5082,12 +5316,13 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<TokenValue, SHIFT, SIZE> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << N
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(N as u32)
     }
 
     #[inline]
     pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> TokenValue {
-        TokenValue::from_raw(((value & N) >> M) as u8)
+        TokenValue::from_raw((value & N).wrapping_shr(M as u32) as u8)
     }
 }
 
@@ -5101,12 +5336,13 @@ impl<const SHIFT: i32> BitField<VariableAllocationInfo, SHIFT, 2> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        (Self::to_value(value) as u32) << N
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u32).wrapping_shl(N as u32)
     }
 
     #[inline]
     pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> VariableAllocationInfo {
-        VariableAllocationInfo::from_raw(((value & N) >> M) as i32)
+        VariableAllocationInfo::from_raw((value & N).wrapping_shr(M as u32) as i32)
     }
 }
 
@@ -5120,12 +5356,13 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<VariableLocation, SHIFT, SIZE, 
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as i32) << N) as u16
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as i32).wrapping_shl(N as u32) as u16
     }
 
     #[inline]
     pub unsafe fn decode<const N: u16, const M: i32>(value: u16) -> VariableLocation {
-        VariableLocation::from_raw(((value & N) as i32 >> M) as u8)
+        VariableLocation::from_raw(((value & N) as i32).wrapping_shr(M as u32) as u8)
     }
 }
 
@@ -5139,12 +5376,13 @@ impl<const SHIFT: i32> BitField<VariableMode, SHIFT, 4, u16> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as i32) << N) as u16
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as i32).wrapping_shl(N as u32) as u16
     }
 
     #[inline]
     pub unsafe fn decode<const N: u16, const M: i32>(value: u16) -> VariableMode {
-        VariableMode::from_raw(((value & N) as i32 >> M) as u8)
+        VariableMode::from_raw(((value & N) as i32).wrapping_shr(M as u32) as u8)
     }
 }
 
@@ -5158,12 +5396,13 @@ impl<const SHIFT: i32> BitField<ExecutionTier, SHIFT, 2, u8> {
         //
         // Similarly, if T fits exactly in the bitfield (either in bytes, or
         // because bools can be stored as 1 bit), we trust that they are valid.
-        ((Self::to_value(value) as u8 as i32) << N) as u8
+        // DCHECK(is_valid(value));
+        (Self::to_value(value) as u8 as i32).wrapping_shl(N as u32) as u8
     }
 
     #[inline]
     pub unsafe fn decode<const N: u8, const M: i32>(value: u8) -> ExecutionTier {
-        ExecutionTier::from_raw(((value & N) as i32 >> M) as i8)
+        ExecutionTier::from_raw(((value & N) as i32).wrapping_shr(M as u32) as i8)
     }
 }
 
@@ -5216,7 +5455,7 @@ impl<const SHIFT: i32> BitField<InstanceType, SHIFT, 12> {
 
 impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE> {
     #[inline]
-    pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> u8 { ((value & N) >> M) as u8 }
+    pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> u8 { (value & N).wrapping_shr(M as u32) as u8 }
 }
 
 #[cfg(feature = "debug_helper")]
@@ -5231,7 +5470,7 @@ rt::forward!(BitField<IsStaticFlag, 23, 1> as Size: value() -> &'static rt::Cons
 rt::forward!(BitField<MaybeAssignedFlag, 5, 1> as Size: value() -> &'static rt::Const<i32> = &SIZE_MAYBE_ASSIGNED_FLAG_STATIC);
 #[cfg(feature = "debug_helper")]
 rt::forward!(BitField<VariableMode, 0, 4> as Size: value() -> &'static rt::Const<i32> = &SIZE_VARIABLE_MODE_STATIC);
-rt::forward!(BitField<Operation, 53, 5, usize> as EncodeI32<Operation, 0, 0>: encode(value: Operation) -> usize = BitField::<Operation, 53, 5, usize>::encode);
+rt::forward!(BitField<Operation, 53, 5, usize> as EncodeI32<Operation, 0, 0>: encode(value: Operation) -> usize = Self::encode);
 
 impl<const SHIFT: i32, const N: i32> Encode_2<bool, N, 0> for BitField<bool, SHIFT, 1, u8> {
     #[inline(always)]
@@ -5267,14 +5506,14 @@ impl<const SHIFT: i32, const SIZE: i32, const N: usize, const M: i32> EncodeI32<
     unsafe fn encode(value: u8) -> usize { BitField::<u8, SHIFT, SIZE, usize>::encode::<N, M>(value) }
 }
 
-rt::forward!(BitField<u8, 0, 8, u16> as Encode_3<u8, 0>: encode(value: u8) -> u16 = BitField::<u8, 0, 8, u16>::encode);
+rt::forward!(BitField<u8, 0, 8, u16> as Encode_3<u8, 0>: encode(value: u8) -> u16 = Self::encode);
 
 impl<const SHIFT: i32, const N: u32, const M: i32> Encode<u8, M, N> for BitField<u8, SHIFT, 6> {
     #[inline(always)]
     unsafe fn encode(value: u8) -> u32 { <BitField<u8, SHIFT, 6>>::encode::<N, M>(value) }
 }
 
-rt::forward!(BitField<u8, 3, 5, u8> as Encode_2<u8, 0, 0>: encode(value: u8) -> u8 = BitField::<u8, 3, 5, u8>::encode);
+rt::forward!(BitField<u8, 3, 5, u8> as Encode_2<u8, 0, 0>: encode(value: u8) -> u8 = Self::encode);
 
 impl<const SIZE: i32, const N: u8> Encode_2<u32, 0, N> for BitField<u32, 0, SIZE, u8> {
     #[inline(always)]
@@ -5288,10 +5527,15 @@ impl<const SHIFT: i32, const SIZE: i32, const N: usize, const M: i32> EncodeI32<
     unsafe fn encode(value: u32) -> usize { BitField::<u32, SHIFT, SIZE, usize>::encode_u32::<N, M>(value) }
 }
 
-rt::forward!(BitField<usize, 0, 48, usize> as EncodeI32<usize, 0, 0>: encode(value: usize) -> usize = BitField::<usize, 0, 48, usize>::encode);
-rt::forward!(BitField<usize, 16, 16, usize> as EncodeI32<usize, 0, 0>: encode(value: usize) -> usize = BitField::<usize, 16, 16, usize>::encode);
-rt::forward!(BitField<ModuleImportPhase, 0, 2> as Encode<ModuleImportPhase, 0, 0>: encode(value: ModuleImportPhase) -> u32 = <BitField<ModuleImportPhase, 0, 2>>::encode);
-rt::forward!(BitField<PromiseState, 0, 2> as Encode<PromiseState, 0, 0>: encode(value: PromiseState) -> u32 = <BitField<PromiseState, 0, 2>>::encode);
+impl<const SHIFT: i32, const SIZE: i32, const N: usize, const M: i32> EncodeI32<usize, N, M>
+    for BitField<usize, SHIFT, SIZE, usize>
+{
+    #[inline(always)]
+    unsafe fn encode(value: usize) -> usize { BitField::<usize, SHIFT, SIZE, usize>::encode::<N, M>(value) }
+}
+
+rt::forward!(BitField<ModuleImportPhase, 0, 2> as Encode<ModuleImportPhase, 0, 0>: encode(value: ModuleImportPhase) -> u32 = Self::encode);
+rt::forward!(BitField<PromiseState, 0, 2> as Encode<PromiseState, 0, 0>: encode(value: PromiseState) -> u32 = Self::encode);
 
 impl<const SHIFT: i32, const N: i32> Encode<SideEffectType, N, 0> for BitField<SideEffectType, SHIFT, 2> {
     #[inline(always)]
@@ -5307,58 +5551,58 @@ impl<T: Copy, const SHIFT: i32, const N: i32> Encode<StrongAlias<T, bool>, N, 0>
     }
 }
 
-rt::forward!(BitField<AllocationType, 53, 4, usize> as EncodeI32<AllocationType, 0, 0>: encode(value: AllocationType) -> usize = BitField::<AllocationType, 53, 4, usize>::encode);
-rt::forward!(BitField<BailoutReason, 18, 4> as Encode<BailoutReason, 0, 0>: encode(value: BailoutReason) -> u32 = <BitField<BailoutReason, 18, 4>>::encode);
-rt::forward!(BitField<Builtin, 8, 20> as Encode<Builtin, 0, 0>: encode(value: Builtin) -> u32 = <BitField<Builtin, 8, 20>>::encode_builtin);
-rt::forward!(BitField<CachedTieringDecision, 4, 3, u8> as Encode_2<CachedTieringDecision, 0, 0>: encode(value: CachedTieringDecision) -> u8 = BitField::<CachedTieringDecision, 4, 3, u8>::encode);
-rt::forward!(BitField<FastIterableState, 0, 2> as Encode<FastIterableState, 0, 0>: encode(value: FastIterableState) -> u32 = <BitField<FastIterableState, 0, 2>>::encode);
-rt::forward!(BitField<ElementsKind, 2, 6, u8> as Encode_2<ElementsKind, 0, 0>: encode(value: ElementsKind) -> u8 = BitField::<ElementsKind, 2, 6, u8>::encode);
-rt::forward!(BitField<ExtendedMapKind, 0, 3, u8> as Encode_2<ExtendedMapKind, 0, 0>: encode(value: ExtendedMapKind) -> u8 = BitField::<ExtendedMapKind, 0, 3, u8>::encode);
+rt::forward!(BitField<AllocationType, 53, 4, usize> as EncodeI32<AllocationType, 0, 0>: encode(value: AllocationType) -> usize = Self::encode);
+rt::forward!(BitField<BailoutReason, 18, 4> as Encode<BailoutReason, 0, 0>: encode(value: BailoutReason) -> u32 = Self::encode);
+rt::forward!(BitField<Builtin, 8, 20> as Encode<Builtin, 0, 0>: encode(value: Builtin) -> u32 = Self::encode_builtin);
+rt::forward!(BitField<CachedTieringDecision, 4, 3, u8> as Encode_2<CachedTieringDecision, 0, 0>: encode(value: CachedTieringDecision) -> u8 = Self::encode);
+rt::forward!(BitField<FastIterableState, 0, 2> as Encode<FastIterableState, 0, 0>: encode(value: FastIterableState) -> u32 = Self::encode);
+rt::forward!(BitField<ElementsKind, 2, 6, u8> as Encode_2<ElementsKind, 0, 0>: encode(value: ElementsKind) -> u8 = Self::encode);
+rt::forward!(BitField<ExtendedMapKind, 0, 3, u8> as Encode_2<ExtendedMapKind, 0, 0>: encode(value: ExtendedMapKind) -> u8 = Self::encode);
 
 impl<const SHIFT: i32, const N: i32> Encode<FunctionKind, N, 0> for BitField<FunctionKind, SHIFT, 5> {
     #[inline(always)]
     unsafe fn encode(value: FunctionKind) -> u32 { <BitField<FunctionKind, SHIFT, 5>>::encode::<N>(value) }
 }
 
-rt::forward!(BitField<FunctionSyntaxKind, 7, 3> as Encode<FunctionSyntaxKind, 0, 0>: encode(value: FunctionSyntaxKind) -> u32 = <BitField<FunctionSyntaxKind, 7, 3>>::encode);
-rt::forward!(BitField<GlobalHandlesNodeState, 0, 2, u8> as Encode_2<GlobalHandlesNodeState, 0, 0>: encode(value: GlobalHandlesNodeState) -> u8 = BitField::<GlobalHandlesNodeState, 0, 2, u8>::encode);
-rt::forward!(BitField<InitializationFlag, 12, 1, u16> as Encode_3<InitializationFlag, 0>: encode(value: InitializationFlag) -> u16 = BitField::<InitializationFlag, 12, 1, u16>::encode);
-rt::forward!(BitField<IsStaticFlag, 14, 1, u16> as Encode_3<IsStaticFlag, 0>: encode(value: IsStaticFlag) -> u16 = BitField::<IsStaticFlag, 14, 1, u16>::encode);
+rt::forward!(BitField<FunctionSyntaxKind, 7, 3> as Encode<FunctionSyntaxKind, 0, 0>: encode(value: FunctionSyntaxKind) -> u32 = Self::encode);
+rt::forward!(BitField<GlobalHandlesNodeState, 0, 2, u8> as Encode_2<GlobalHandlesNodeState, 0, 0>: encode(value: GlobalHandlesNodeState) -> u8 = Self::encode);
+rt::forward!(BitField<InitializationFlag, 12, 1, u16> as Encode_3<InitializationFlag, 0>: encode(value: InitializationFlag) -> u16 = Self::encode);
+rt::forward!(BitField<IsStaticFlag, 14, 1, u16> as Encode_3<IsStaticFlag, 0>: encode(value: IsStaticFlag) -> u16 = Self::encode);
 
 impl<const SHIFT: i32, const N: i32> Encode<DateTimeStyle, N, 0> for BitField<DateTimeStyle, SHIFT, 3> {
     #[inline(always)]
     unsafe fn encode(value: DateTimeStyle) -> u32 { <BitField<DateTimeStyle, SHIFT, 3>>::encode::<N>(value) }
 }
 
-rt::forward!(BitField<HourCycle, 0, 3> as Encode<HourCycle, 0, 0>: encode(value: HourCycle) -> u32 = <BitField<HourCycle, 0, 3>>::encode);
-rt::forward!(BitField<JSDisplayNamesStyle, 0, 2> as Encode<JSDisplayNamesStyle, 0, 0>: encode(value: JSDisplayNamesStyle) -> u32 = <BitField<JSDisplayNamesStyle, 0, 2>>::encode);
-rt::forward!(BitField<JSDurationFormatSeparator, 28, 2> as Encode<JSDurationFormatSeparator, 0, 0>: encode(value: JSDurationFormatSeparator) -> u32 = <BitField<JSDurationFormatSeparator, 28, 2>>::encode);
-rt::forward!(BitField<JSDurationFormatStyle, 0, 2> as Encode<JSDurationFormatStyle, 0, 0>: encode(value: JSDurationFormatStyle) -> u32 = <BitField<JSDurationFormatStyle, 0, 2>>::encode);
-rt::forward!(BitField<JSListFormatStyle, 0, 2> as Encode<JSListFormatStyle, 0, 0>: encode(value: JSListFormatStyle) -> u32 = <BitField<JSListFormatStyle, 0, 2>>::encode);
-rt::forward!(BitField<JSListFormatType, 2, 2> as Encode<JSListFormatType, 0, 0>: encode(value: JSListFormatType) -> u32 = <BitField<JSListFormatType, 2, 2>>::encode);
-rt::forward!(BitField<JSSegmenterGranularity, 0, 2> as Encode<JSSegmenterGranularity, 0, 0>: encode(value: JSSegmenterGranularity) -> u32 = <BitField<JSSegmenterGranularity, 0, 2>>::encode);
+rt::forward!(BitField<HourCycle, 0, 3> as Encode<HourCycle, 0, 0>: encode(value: HourCycle) -> u32 = Self::encode);
+rt::forward!(BitField<JSDisplayNamesStyle, 0, 2> as Encode<JSDisplayNamesStyle, 0, 0>: encode(value: JSDisplayNamesStyle) -> u32 = Self::encode);
+rt::forward!(BitField<JSDurationFormatSeparator, 28, 2> as Encode<JSDurationFormatSeparator, 0, 0>: encode(value: JSDurationFormatSeparator) -> u32 = Self::encode);
+rt::forward!(BitField<JSDurationFormatStyle, 0, 2> as Encode<JSDurationFormatStyle, 0, 0>: encode(value: JSDurationFormatStyle) -> u32 = Self::encode);
+rt::forward!(BitField<JSListFormatStyle, 0, 2> as Encode<JSListFormatStyle, 0, 0>: encode(value: JSListFormatStyle) -> u32 = Self::encode);
+rt::forward!(BitField<JSListFormatType, 2, 2> as Encode<JSListFormatType, 0, 0>: encode(value: JSListFormatType) -> u32 = Self::encode);
+rt::forward!(BitField<JSSegmenterGranularity, 0, 2> as Encode<JSSegmenterGranularity, 0, 0>: encode(value: JSSegmenterGranularity) -> u32 = Self::encode);
 
 impl Encode<JsonContinuationType, 0, 0> for BitField<JsonContinuationType, 0, 2> {
     #[inline(always)]
     unsafe fn encode(value: JsonContinuationType) -> u32 { <BitField<JsonContinuationType, 0, 2>>::encode(value) }
 }
 
-rt::forward!(BitField<LiteralType, 7, 4> as Encode<LiteralType, 0, 0>: encode(value: LiteralType) -> u32 = <BitField<LiteralType, 7, 4>>::encode);
-rt::forward!(BitField<DepthKind, 0, 2> as Encode<DepthKind, 0, 0>: encode(value: DepthKind) -> u32 = <BitField<DepthKind, 0, 2>>::encode);
-rt::forward!(BitField<CodeTag, 0, 4> as Encode<CodeTag, 0, 0>: encode(value: CodeTag) -> u32 = <BitField<CodeTag, 0, 4>>::encode);
-rt::forward!(BitField<MachineRepresentation, 4, 8, usize> as EncodeI32<MachineRepresentation, 0, 0>: encode(value: MachineRepresentation) -> usize = BitField::<MachineRepresentation, 4, 8, usize>::encode);
-rt::forward!(BitField<MaybeAssignedFlag, 13, 1, u16> as Encode_3<MaybeAssignedFlag, 0>: encode(value: MaybeAssignedFlag) -> u16 = BitField::<MaybeAssignedFlag, 13, 1, u16>::encode);
-rt::forward!(BitField<PrivateSymbolKind, 0, 2> as Encode<PrivateSymbolKind, 0, 0>: encode(value: PrivateSymbolKind) -> u32 = <BitField<PrivateSymbolKind, 0, 2>>::encode);
-rt::forward!(BitField<PropertyCellType, 5, 3> as Encode<PropertyCellType, 0, 0>: encode(value: PropertyCellType) -> u32 = <BitField<PropertyCellType, 5, 3>>::encode);
-rt::forward!(BitField<ScopeType, 0, 4> as Encode<ScopeType, 0, 0>: encode(value: ScopeType) -> u32 = <BitField<ScopeType, 0, 4>>::encode);
-rt::forward!(BitField<CompilationKind, 0, 3> as Encode<CompilationKind, 0, 0>: encode(value: CompilationKind) -> u32 = <BitField<CompilationKind, 0, 3>>::encode);
+rt::forward!(BitField<LiteralType, 7, 4> as Encode<LiteralType, 0, 0>: encode(value: LiteralType) -> u32 = Self::encode);
+rt::forward!(BitField<DepthKind, 0, 2> as Encode<DepthKind, 0, 0>: encode(value: DepthKind) -> u32 = Self::encode);
+rt::forward!(BitField<CodeTag, 0, 4> as Encode<CodeTag, 0, 0>: encode(value: CodeTag) -> u32 = Self::encode);
+rt::forward!(BitField<MachineRepresentation, 4, 8, usize> as EncodeI32<MachineRepresentation, 0, 0>: encode(value: MachineRepresentation) -> usize = Self::encode);
+rt::forward!(BitField<MaybeAssignedFlag, 13, 1, u16> as Encode_3<MaybeAssignedFlag, 0>: encode(value: MaybeAssignedFlag) -> u16 = Self::encode);
+rt::forward!(BitField<PrivateSymbolKind, 0, 2> as Encode<PrivateSymbolKind, 0, 0>: encode(value: PrivateSymbolKind) -> u32 = Self::encode);
+rt::forward!(BitField<PropertyCellType, 5, 3> as Encode<PropertyCellType, 0, 0>: encode(value: PropertyCellType) -> u32 = Self::encode);
+rt::forward!(BitField<ScopeType, 0, 4> as Encode<ScopeType, 0, 0>: encode(value: ScopeType) -> u32 = Self::encode);
+rt::forward!(BitField<CompilationKind, 0, 3> as Encode<CompilationKind, 0, 0>: encode(value: CompilationKind) -> u32 = Self::encode);
 
 impl<const SHIFT: i32, const N: i32> Encode<SpeculationMode, N, 0> for BitField<SpeculationMode, SHIFT, 2> {
     #[inline(always)]
     unsafe fn encode(value: SpeculationMode) -> u32 { <BitField<SpeculationMode, SHIFT, 2>>::encode::<N>(value) }
 }
 
-rt::forward!(BitField<HoleCheckState, 10, 2, u16> as Encode_3<HoleCheckState, 0>: encode(value: HoleCheckState) -> u16 = BitField::<HoleCheckState, 10, 2, u16>::encode);
+rt::forward!(BitField<HoleCheckState, 10, 2, u16> as Encode_3<HoleCheckState, 0>: encode(value: HoleCheckState) -> u16 = Self::encode);
 
 impl<const SHIFT: i32, const N: i32> Encode<VariableAllocationInfo, N, 0>
     for BitField<VariableAllocationInfo, SHIFT, 2>
@@ -5383,22 +5627,22 @@ impl<const SHIFT: i32, const N: i32> Encode_3<VariableMode, N> for BitField<Vari
     unsafe fn encode(value: VariableMode) -> u16 { BitField::<VariableMode, SHIFT, 4, u16>::encode::<N>(value) }
 }
 
-rt::forward!(BitField<WeaknessType, 3, 2, u8> as Encode_2<WeaknessType, 0, 0>: encode(value: WeaknessType) -> u8 = BitField::<WeaknessType, 3, 2, u8>::encode);
-rt::forward!(BitField<InstructionOperandKind, 0, 3, usize> as EncodeI32<InstructionOperandKind, 0, 0>: encode(value: InstructionOperandKind) -> usize = BitField::<InstructionOperandKind, 0, 3, usize>::encode);
-rt::forward!(BitField<SlotUseKind, 20, 2> as Encode<SlotUseKind, 0, 0>: encode(value: SlotUseKind) -> u32 = <BitField<SlotUseKind, 20, 2>>::encode);
-rt::forward!(BitField<SpillType, 24, 2> as Encode<SpillType, 0, 0>: encode(value: SpillType) -> u32 = <BitField<SpillType, 24, 2>>::encode);
-rt::forward!(BitField<UsePositionHintType, 2, 3> as Encode<UsePositionHintType, 0, 0>: encode(value: UsePositionHintType) -> u32 = <BitField<UsePositionHintType, 2, 3>>::encode);
-rt::forward!(BitField<UsePositionType, 0, 2> as Encode<UsePositionType, 0, 0>: encode(value: UsePositionType) -> u32 = <BitField<UsePositionType, 0, 2>>::encode);
-rt::forward!(BitField<CheckType, 53, 1, usize> as EncodeI32<CheckType, 0, 0>: encode(value: CheckType) -> usize = BitField::<CheckType, 53, 1, usize>::encode);
-rt::forward!(BitField<BasicBlockType, 0, 2> as Encode<BasicBlockType, 0, 0>: encode(value: BasicBlockType) -> u32 = <BitField<BasicBlockType, 0, 2>>::encode);
-rt::forward!(BitField<NumberConversionMode, 53, 1, usize> as EncodeI32<NumberConversionMode, 0, 0>: encode(value: NumberConversionMode) -> usize = BitField::<NumberConversionMode, 53, 1, usize>::encode);
-rt::forward!(BitField<OpProperties, 32, 16, usize> as EncodeI32<OpProperties, 0, 0>: encode(value: OpProperties) -> usize = BitField::<OpProperties, 32, 16, usize>::encode);
-rt::forward!(BitField<Opcode, 0, 16, usize> as EncodeI32<Opcode, 0, 0>: encode(value: Opcode) -> usize = BitField::<Opcode, 0, 16, usize>::encode);
-rt::forward!(BitField<ThrowFunction, 53, 4, usize> as EncodeI32<ThrowFunction, 0, 0>: encode(value: ThrowFunction) -> usize = BitField::<ThrowFunction, 53, 4, usize>::encode);
-rt::forward!(BitField<ConversionMode, 53, 1, usize> as EncodeI32<ConversionMode, 0, 0>: encode(value: ConversionMode) -> usize = BitField::<ConversionMode, 53, 1, usize>::encode);
-rt::forward!(BitField<ValueRepresentation, 9, 4> as Encode<ValueRepresentation, 0, 0>: encode(value: ValueRepresentation) -> u32 = <BitField<ValueRepresentation, 9, 4>>::encode);
-rt::forward!(BitField<ParkedGrant, 3, 2> as Encode<ParkedGrant, 0, 0>: encode(value: ParkedGrant) -> u32 = <BitField<ParkedGrant, 3, 2>>::encode);
-rt::forward!(BitField<TriBool, 0, 2> as Encode<TriBool, 0, 0>: encode(value: TriBool) -> u32 = <BitField<TriBool, 0, 2>>::encode);
+rt::forward!(BitField<WeaknessType, 3, 2, u8> as Encode_2<WeaknessType, 0, 0>: encode(value: WeaknessType) -> u8 = Self::encode);
+rt::forward!(BitField<InstructionOperandKind, 0, 3, usize> as EncodeI32<InstructionOperandKind, 0, 0>: encode(value: InstructionOperandKind) -> usize = Self::encode);
+rt::forward!(BitField<SlotUseKind, 20, 2> as Encode<SlotUseKind, 0, 0>: encode(value: SlotUseKind) -> u32 = Self::encode);
+rt::forward!(BitField<SpillType, 24, 2> as Encode<SpillType, 0, 0>: encode(value: SpillType) -> u32 = Self::encode);
+rt::forward!(BitField<UsePositionHintType, 2, 3> as Encode<UsePositionHintType, 0, 0>: encode(value: UsePositionHintType) -> u32 = Self::encode);
+rt::forward!(BitField<UsePositionType, 0, 2> as Encode<UsePositionType, 0, 0>: encode(value: UsePositionType) -> u32 = Self::encode);
+rt::forward!(BitField<CheckType, 53, 1, usize> as EncodeI32<CheckType, 0, 0>: encode(value: CheckType) -> usize = Self::encode);
+rt::forward!(BitField<BasicBlockType, 0, 2> as Encode<BasicBlockType, 0, 0>: encode(value: BasicBlockType) -> u32 = Self::encode);
+rt::forward!(BitField<NumberConversionMode, 53, 1, usize> as EncodeI32<NumberConversionMode, 0, 0>: encode(value: NumberConversionMode) -> usize = Self::encode);
+rt::forward!(BitField<OpProperties, 32, 16, usize> as EncodeI32<OpProperties, 0, 0>: encode(value: OpProperties) -> usize = Self::encode);
+rt::forward!(BitField<Opcode, 0, 16, usize> as EncodeI32<Opcode, 0, 0>: encode(value: Opcode) -> usize = Self::encode);
+rt::forward!(BitField<ThrowFunction, 53, 4, usize> as EncodeI32<ThrowFunction, 0, 0>: encode(value: ThrowFunction) -> usize = Self::encode);
+rt::forward!(BitField<ConversionMode, 53, 1, usize> as EncodeI32<ConversionMode, 0, 0>: encode(value: ConversionMode) -> usize = Self::encode);
+rt::forward!(BitField<ValueRepresentation, 9, 4> as Encode<ValueRepresentation, 0, 0>: encode(value: ValueRepresentation) -> u32 = Self::encode);
+rt::forward!(BitField<ParkedGrant, 3, 2> as Encode<ParkedGrant, 0, 0>: encode(value: ParkedGrant) -> u32 = Self::encode);
+rt::forward!(BitField<TriBool, 0, 2> as Encode<TriBool, 0, 0>: encode(value: TriBool) -> u32 = Self::encode);
 
 impl<const SHIFT: i32, const N: i32> Encode_2<ExecutionTier, N, 0> for BitField<ExecutionTier, SHIFT, 2, u8> {
     #[inline(always)]
@@ -5476,7 +5720,7 @@ impl<const SHIFT: i32, const SIZE: i32, const N: u32, const M: i32> Decode<u32, 
     unsafe fn decode(value: u32) -> i32 { <BitField<i32, SHIFT, SIZE>>::decode::<N, M>(value) }
 }
 
-rt::forward!(BitField<u8, 3, 5, u8> as Decode<u8, u8, 0, 0, 0, 0>: decode(value: u8) -> u8 = BitField::<u8, 3, 5, u8>::decode);
+rt::forward!(BitField<u8, 3, 5, u8> as Decode<u8, u8, 0, 0, 0, 0>: decode(value: u8) -> u8 = Self::decode);
 
 impl<const SHIFT: i32, const SIZE: i32, const N: u32, const M: i32> Decode<u32, u32, N, M, 0, 0>
     for BitField<u32, SHIFT, SIZE, u32>
@@ -5497,8 +5741,8 @@ impl<const SHIFT: i32, const SIZE: i32, const N: u32, const M: i32> Decode<u32, 
     unsafe fn decode(value: u32) -> u16 { <BitField<u16, SHIFT, SIZE>>::decode::<N, M>(value) }
 }
 
-rt::forward!(BitField<ModuleImportPhase, 0, 2> as Decode<u32, ModuleImportPhase, 0, 0, 0, 0>: decode(value: u32) -> ModuleImportPhase = <BitField<ModuleImportPhase, 0, 2>>::decode);
-rt::forward!(BitField<PromiseState, 0, 2> as Decode<u32, PromiseState, 0, 0, 0, 0>: decode(value: u32) -> PromiseState = <BitField<PromiseState, 0, 2>>::decode);
+rt::forward!(BitField<ModuleImportPhase, 0, 2> as Decode<u32, ModuleImportPhase, 0, 0, 0, 0>: decode(value: u32) -> ModuleImportPhase = Self::decode);
+rt::forward!(BitField<PromiseState, 0, 2> as Decode<u32, PromiseState, 0, 0, 0, 0>: decode(value: u32) -> PromiseState = Self::decode);
 
 impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, SideEffectType, N, M, 0, 0>
     for BitField<SideEffectType, SHIFT, 2>
@@ -5516,12 +5760,12 @@ impl<T: Copy, const SHIFT: i32, const N: u32> Decode<u32, StrongAlias<T, bool>, 
     }
 }
 
-rt::forward!(BitField<BailoutReason, 18, 4> as Decode<u32, BailoutReason, 0, 0, 0, 0>: decode(value: u32) -> BailoutReason = <BitField<BailoutReason, 18, 4>>::decode);
-rt::forward!(BitField<CachedTieringDecision, 4, 3, u8> as Decode<u8, CachedTieringDecision, 0, 0, 0, 0>: decode(value: u8) -> CachedTieringDecision = BitField::<CachedTieringDecision, 4, 3, u8>::decode);
-rt::forward!(BitField<FastIterableState, 0, 2> as Decode<u32, FastIterableState, 0, 0, 0, 0>: decode(value: u32) -> FastIterableState = <BitField<FastIterableState, 0, 2>>::decode);
-rt::forward!(BitField<DisposableStackState, 0, 1> as Decode<u32, DisposableStackState, 0, 0, 0, 0>: decode(value: u32) -> DisposableStackState = <BitField<DisposableStackState, 0, 1>>::decode);
-rt::forward!(BitField<ElementsKind, 2, 6, u8> as Decode<u8, ElementsKind, 0, 0, 0, 0>: decode(value: u8) -> ElementsKind = BitField::<ElementsKind, 2, 6, u8>::decode);
-rt::forward!(BitField<ExtendedMapKind, 0, 3, u8> as Decode<u8, ExtendedMapKind, 0, 0, 0, 0>: decode(value: u8) -> ExtendedMapKind = BitField::<ExtendedMapKind, 0, 3, u8>::decode);
+rt::forward!(BitField<BailoutReason, 18, 4> as Decode<u32, BailoutReason, 0, 0, 0, 0>: decode(value: u32) -> BailoutReason = Self::decode);
+rt::forward!(BitField<CachedTieringDecision, 4, 3, u8> as Decode<u8, CachedTieringDecision, 0, 0, 0, 0>: decode(value: u8) -> CachedTieringDecision = Self::decode);
+rt::forward!(BitField<FastIterableState, 0, 2> as Decode<u32, FastIterableState, 0, 0, 0, 0>: decode(value: u32) -> FastIterableState = Self::decode);
+rt::forward!(BitField<DisposableStackState, 0, 1> as Decode<u32, DisposableStackState, 0, 0, 0, 0>: decode(value: u32) -> DisposableStackState = Self::decode);
+rt::forward!(BitField<ElementsKind, 2, 6, u8> as Decode<u8, ElementsKind, 0, 0, 0, 0>: decode(value: u8) -> ElementsKind = Self::decode);
+rt::forward!(BitField<ExtendedMapKind, 0, 3, u8> as Decode<u8, ExtendedMapKind, 0, 0, 0, 0>: decode(value: u8) -> ExtendedMapKind = Self::decode);
 
 impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, FunctionKind, N, M, 0, 0>
     for BitField<FunctionKind, SHIFT, 5>
@@ -5530,7 +5774,7 @@ impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, FunctionKind, N, 
     unsafe fn decode(value: u32) -> FunctionKind { <BitField<FunctionKind, SHIFT, 5>>::decode::<N, M>(value) }
 }
 
-rt::forward!(BitField<FunctionSyntaxKind, 7, 3> as Decode<u32, FunctionSyntaxKind, 0, 0, 0, 0>: decode(value: u32) -> FunctionSyntaxKind = <BitField<FunctionSyntaxKind, 7, 3>>::decode);
+rt::forward!(BitField<FunctionSyntaxKind, 7, 3> as Decode<u32, FunctionSyntaxKind, 0, 0, 0, 0>: decode(value: u32) -> FunctionSyntaxKind = Self::decode);
 
 impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, DateTimeStyle, N, M, 0, 0>
     for BitField<DateTimeStyle, SHIFT, 3>
@@ -5539,10 +5783,10 @@ impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, DateTimeStyle, N,
     unsafe fn decode(value: u32) -> DateTimeStyle { <BitField<DateTimeStyle, SHIFT, 3>>::decode::<N, M>(value) }
 }
 
-rt::forward!(BitField<HourCycle, 0, 3> as Decode<u32, HourCycle, 0, 0, 0, 0>: decode(value: u32) -> HourCycle = <BitField<HourCycle, 0, 3>>::decode);
-rt::forward!(BitField<JSDisplayNamesFallback, 2, 1> as Decode<u32, JSDisplayNamesFallback, 0, 0, 0, 0>: decode(value: u32) -> JSDisplayNamesFallback = <BitField<JSDisplayNamesFallback, 2, 1>>::decode);
-rt::forward!(BitField<LanguageDisplay, 3, 1> as Decode<u32, LanguageDisplay, 0, 0, 0, 0>: decode(value: u32) -> LanguageDisplay = <BitField<LanguageDisplay, 3, 1>>::decode);
-rt::forward!(BitField<JSDisplayNamesStyle, 0, 2> as Decode<u32, JSDisplayNamesStyle, 0, 0, 0, 0>: decode(value: u32) -> JSDisplayNamesStyle = <BitField<JSDisplayNamesStyle, 0, 2>>::decode);
+rt::forward!(BitField<HourCycle, 0, 3> as Decode<u32, HourCycle, 0, 0, 0, 0>: decode(value: u32) -> HourCycle = Self::decode);
+rt::forward!(BitField<JSDisplayNamesFallback, 2, 1> as Decode<u32, JSDisplayNamesFallback, 0, 0, 0, 0>: decode(value: u32) -> JSDisplayNamesFallback = Self::decode);
+rt::forward!(BitField<LanguageDisplay, 3, 1> as Decode<u32, LanguageDisplay, 0, 0, 0, 0>: decode(value: u32) -> LanguageDisplay = Self::decode);
+rt::forward!(BitField<JSDisplayNamesStyle, 0, 2> as Decode<u32, JSDisplayNamesStyle, 0, 0, 0, 0>: decode(value: u32) -> JSDisplayNamesStyle = Self::decode);
 
 impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, JSDurationFormatDisplay, N, M, 0, 0>
     for BitField<JSDurationFormatDisplay, SHIFT, 1>
@@ -5560,23 +5804,23 @@ impl<const SHIFT: i32, const SIZE: i32, const N: u32, const M: i32> Decode<u32, 
     unsafe fn decode(value: u32) -> FieldStyle { <BitField<FieldStyle, SHIFT, SIZE>>::decode::<N, M>(value) }
 }
 
-rt::forward!(BitField<JSDurationFormatSeparator, 28, 2> as Decode<u32, JSDurationFormatSeparator, 0, 0, 0, 0>: decode(value: u32) -> JSDurationFormatSeparator = <BitField<JSDurationFormatSeparator, 28, 2>>::decode);
-rt::forward!(BitField<JSDurationFormatStyle, 0, 2> as Decode<u32, JSDurationFormatStyle, 0, 0, 0, 0>: decode(value: u32) -> JSDurationFormatStyle = <BitField<JSDurationFormatStyle, 0, 2>>::decode);
-rt::forward!(BitField<JSListFormatStyle, 0, 2> as Decode<u32, JSListFormatStyle, 0, 0, 0, 0>: decode(value: u32) -> JSListFormatStyle = <BitField<JSListFormatStyle, 0, 2>>::decode);
-rt::forward!(BitField<JSListFormatType, 2, 2> as Decode<u32, JSListFormatType, 0, 0, 0, 0>: decode(value: u32) -> JSListFormatType = <BitField<JSListFormatType, 2, 2>>::decode);
-rt::forward!(BitField<JSPluralRulesType, 0, 1> as Decode<u32, JSPluralRulesType, 0, 0, 0, 0>: decode(value: u32) -> JSPluralRulesType = <BitField<JSPluralRulesType, 0, 1>>::decode);
-rt::forward!(BitField<JSRelativeTimeFormatNumeric, 0, 1> as Decode<u32, JSRelativeTimeFormatNumeric, 0, 0, 0, 0>: decode(value: u32) -> JSRelativeTimeFormatNumeric = <BitField<JSRelativeTimeFormatNumeric, 0, 1>>::decode);
-rt::forward!(BitField<JSSegmenterGranularity, 0, 2> as Decode<u32, JSSegmenterGranularity, 0, 0, 0, 0>: decode(value: u32) -> JSSegmenterGranularity = <BitField<JSSegmenterGranularity, 0, 2>>::decode);
+rt::forward!(BitField<JSDurationFormatSeparator, 28, 2> as Decode<u32, JSDurationFormatSeparator, 0, 0, 0, 0>: decode(value: u32) -> JSDurationFormatSeparator = Self::decode);
+rt::forward!(BitField<JSDurationFormatStyle, 0, 2> as Decode<u32, JSDurationFormatStyle, 0, 0, 0, 0>: decode(value: u32) -> JSDurationFormatStyle = Self::decode);
+rt::forward!(BitField<JSListFormatStyle, 0, 2> as Decode<u32, JSListFormatStyle, 0, 0, 0, 0>: decode(value: u32) -> JSListFormatStyle = Self::decode);
+rt::forward!(BitField<JSListFormatType, 2, 2> as Decode<u32, JSListFormatType, 0, 0, 0, 0>: decode(value: u32) -> JSListFormatType = Self::decode);
+rt::forward!(BitField<JSPluralRulesType, 0, 1> as Decode<u32, JSPluralRulesType, 0, 0, 0, 0>: decode(value: u32) -> JSPluralRulesType = Self::decode);
+rt::forward!(BitField<JSRelativeTimeFormatNumeric, 0, 1> as Decode<u32, JSRelativeTimeFormatNumeric, 0, 0, 0, 0>: decode(value: u32) -> JSRelativeTimeFormatNumeric = Self::decode);
+rt::forward!(BitField<JSSegmenterGranularity, 0, 2> as Decode<u32, JSSegmenterGranularity, 0, 0, 0, 0>: decode(value: u32) -> JSSegmenterGranularity = Self::decode);
 
 impl<const SHIFT: i32, const N: u32> Decode<u32, LanguageMode, N, 0, 0, 0> for BitField<LanguageMode, SHIFT, 1> {
     #[inline(always)]
     unsafe fn decode(value: u32) -> LanguageMode { <BitField<LanguageMode, SHIFT, 1>>::decode::<N>(value) }
 }
 
-rt::forward!(BitField<PrivateSymbolKind, 0, 2> as Decode<u32, PrivateSymbolKind, 0, 0, 0, 0>: decode(value: u32) -> PrivateSymbolKind = <BitField<PrivateSymbolKind, 0, 2>>::decode);
-rt::forward!(BitField<ScopeType, 0, 4> as Decode<u32, ScopeType, 0, 0, 0, 0>: decode(value: u32) -> ScopeType = <BitField<ScopeType, 0, 4>>::decode);
-rt::forward!(BitField<CompilationKind, 0, 3> as Decode<u32, CompilationKind, 0, 0, 0, 0>: decode(value: u32) -> CompilationKind = <BitField<CompilationKind, 0, 3>>::decode);
-rt::forward!(BitField<ScriptCompilationState, 3, 1> as Decode<u32, ScriptCompilationState, 0, 0, 0, 0>: decode(value: u32) -> ScriptCompilationState = <BitField<ScriptCompilationState, 3, 1>>::decode);
+rt::forward!(BitField<PrivateSymbolKind, 0, 2> as Decode<u32, PrivateSymbolKind, 0, 0, 0, 0>: decode(value: u32) -> PrivateSymbolKind = Self::decode);
+rt::forward!(BitField<ScopeType, 0, 4> as Decode<u32, ScopeType, 0, 0, 0, 0>: decode(value: u32) -> ScopeType = Self::decode);
+rt::forward!(BitField<CompilationKind, 0, 3> as Decode<u32, CompilationKind, 0, 0, 0, 0>: decode(value: u32) -> CompilationKind = Self::decode);
+rt::forward!(BitField<ScriptCompilationState, 3, 1> as Decode<u32, ScriptCompilationState, 0, 0, 0, 0>: decode(value: u32) -> ScriptCompilationState = Self::decode);
 
 impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, VariableAllocationInfo, N, M, 0, 0>
     for BitField<VariableAllocationInfo, SHIFT, 2>
@@ -5615,14 +5859,14 @@ impl BitFieldUnion {
 #[derive(Clone, Copy)]
 pub struct BitSetComputer<T, const BITS_PER_ITEM: i32, const BITS_PER_WORD: i32, U> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(T, U)>,
+    pub _of: PhantomData<(T, U)>,
 }
 
 impl<T: Copy, const BITS_PER_ITEM: i32, const BITS_PER_WORD: i32, U: Copy>
     BitSetComputer<T, BITS_PER_ITEM, BITS_PER_WORD, U>
 {
     #[inline]
-    pub unsafe fn to_value(value: T) -> T { to_value::<T>(value) }
+    pub unsafe fn to_value(value: T) -> T { to_value(value) }
 
     /// The number of array elements required to embed T information for each item.
     #[inline]
@@ -5630,7 +5874,7 @@ impl<T: Copy, const BITS_PER_ITEM: i32, const BITS_PER_WORD: i32, U: Copy>
         if items == 0 {
             return 0;
         }
-        items.wrapping_sub(1) / N + 1
+        (items.wrapping_sub(1) / N).wrapping_add(1)
     }
 
     /// The array index to look at for item.
@@ -5638,7 +5882,7 @@ impl<T: Copy, const BITS_PER_ITEM: i32, const BITS_PER_WORD: i32, U: Copy>
     pub unsafe fn index<const N: i32>(base_index: i32, item: i32) -> i32 { base_index.wrapping_add(item / N) }
 
     #[inline]
-    pub unsafe fn shift<const N: i32>(item: i32) -> i32 { item % N * BITS_PER_ITEM }
+    pub unsafe fn shift<const N: i32>(item: i32) -> i32 { (item % N).wrapping_mul(BITS_PER_ITEM) }
 }
 
 impl BitSetComputer<FeedbackSlotKind, 5, 32, u32> {

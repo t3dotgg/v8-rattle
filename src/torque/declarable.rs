@@ -18,7 +18,7 @@ use crate::lib::vector::{LabelDeclarationVector, NameVector, TypeVector, VectorT
 #[cfg(feature = "torque_base")]
 use crate::src::torque::ast::{
     AstNode, Expression, GenericCallableDeclaration, GenericParameter, GenericTypeDeclaration, Identifier, Statement,
-    TorqueBuiltinDeclaration, TorqueMacroDeclaration, TypeDeclaration, TypeExpression,
+    TorqueBuiltinDeclaration, TorqueMacroDeclaration, TypeDeclaration,
 };
 #[cfg(feature = "torque_base")]
 use crate::src::torque::copies::declarable::{GENERIC_DECLARABLE_2_TYPE_INFO, GENERIC_DECLARABLE_TYPE_INFO};
@@ -39,15 +39,15 @@ use crate::src::torque::types::{
 };
 #[cfg(feature = "torque_base")]
 use crate::src::torque::utils::{
-    Call, MessageBuilder, PrintType, TEST_NAMESPACE_NAME, error, print_comma_separated_list_with_transform,
-    report_error, report_error_i8_4, to_string_type_type_type,
+    MessageBuilder, OpShlWithValue, TEST_NAMESPACE_NAME, error_with_arg, print_comma_separated_list_with_transform,
+    report_error_2, report_error_with_arg, to_string_type_type_type,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::functional::equal_to;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::hash_table::{__hash_const_iterator, __hash_node, __hash_node_destructor};
+use crate::lib::hash_table::{__hash_const_iterator, __hash_node};
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::{ConstructWithHashExpression, Delete, unique_ptr_2};
+use crate::lib::memory::Delete;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::optional::{NULLOPT, OptionalStringBasicString, optional};
 #[cfg(not(feature = "libv8.so"))]
@@ -55,11 +55,9 @@ use crate::lib::ostream::{ostream, print_str, print_string};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::sstream::stringstream;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::string::{add_copy, add_str_copy, add_str_string, eq_str};
+use crate::lib::string::{add_str_copy, add_string, add_string_string_copy, eq_str};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::string_view::string_view;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::tuple::tuple_1;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::unordered_map::{__hash_map_const_iterator, eq_hash_const_iterator, unordered_map};
 #[cfg(not(feature = "libv8.so"))]
@@ -73,9 +71,13 @@ use crate::src::base::flags::{Flags, bitand_4};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::base::hashing::hash;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 #[cfg(not(feature = "libv8.so"))]
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use std::ptr;
+#[cfg(not(feature = "libv8.so"))]
+use std::marker::PhantomData;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -94,7 +96,7 @@ impl QualifiedName {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         string::destroy(&raw mut (*this).name);
-        vector::<string, allocator<string>>::destroy_4(&raw mut (*this).namespace_qualification);
+        vector::destroy_4(&raw mut (*this).namespace_qualification);
     }
 
     #[cfg(feature = "torque_base")]
@@ -103,10 +105,7 @@ impl QualifiedName {
         namespace_qualification: *mut vector<string, allocator<string>>,
         name: *mut string,
     ) -> Self {
-        Self {
-            namespace_qualification: vector::<string, allocator<string>>::new_move(namespace_qualification),
-            name: string::new_move(name),
-        }
+        Self { namespace_qualification: vector::new_move(namespace_qualification), name: string::new_move(name) }
     }
 
     #[cfg(feature = "torque_base")]
@@ -121,7 +120,7 @@ impl QualifiedName {
     #[cfg(feature = "torque_base")]
     #[inline]
     pub unsafe fn has_namespace_qualification(this: *const Self) -> bool {
-        !vector::<string, allocator<string>>::empty(&raw const (*this).namespace_qualification)
+        !vector::empty(&raw const (*this).namespace_qualification)
     }
 
     #[cfg(feature = "torque_base")]
@@ -130,8 +129,8 @@ impl QualifiedName {
         *ret = {
             Self::with_namespace_qualification(
                 &mut rt::scoped(vector::<string, allocator<string>>::with_first_first_string_ptr(
-                    vector::<string, allocator<string>>::begin(&raw const (*this).namespace_qualification).add(1),
-                    vector::<string, allocator<string>>::end(&raw const (*this).namespace_qualification),
+                    vector::begin(&raw const (*this).namespace_qualification).add(1),
+                    vector::end(&raw const (*this).namespace_qualification),
                 ))
                 .0,
                 &mut rt::scoped(string::new_copy(&raw const (*this).name)).0,
@@ -380,8 +379,8 @@ impl SpecializationRequester {
         Self::construct(
             ret,
             SourcePosition::invalid(),
-            std::ptr::null_mut::<Scope>(),
-            &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ptr::null_mut(),
+            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 
@@ -424,10 +423,10 @@ impl Scope {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !Declarable::is_scope(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
@@ -452,27 +451,26 @@ impl Scope {
         name: *const QualifiedName,
     ) {
         if !QualifiedName::has_namespace_qualification(name) {
-            *ret = vector::<*mut Declarable, allocator<*mut Declarable>>::new_copy_2(
-                UnorderedMapDeclarable::index_copy_3(&raw mut (*this).declarations, &raw const (*name).name),
-            );
+            *ret = vector::new_copy_2(UnorderedMapDeclarable::index_copy_declarable(
+                &raw mut (*this).declarations,
+                &raw const (*name).name,
+            ));
             return;
         }
-        let mut child: *mut Self = std::ptr::null_mut::<Self>();
-        let range: *mut vector<*mut Declarable, allocator<*mut Declarable>> = UnorderedMapDeclarable::index_copy_3(
-            &raw mut (*this).declarations,
-            vector::<string, allocator<string>>::front(&raw const (*name).namespace_qualification),
-        );
-        for declarable in rt::values(
-            vector::<*mut Declarable, allocator<*mut Declarable>>::begin_mut(range).__i,
-            vector::<*mut Declarable, allocator<*mut Declarable>>::end_mut(range).__i,
-        ) {
+        let mut child: *mut Self = ptr::null_mut();
+        let range: *mut vector<*mut Declarable, allocator<*mut Declarable>> =
+            UnorderedMapDeclarable::index_copy_declarable(
+                &raw mut (*this).declarations,
+                vector::front(&raw const (*name).namespace_qualification),
+            );
+        for declarable in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
             let scope: *mut Self = Self::dynamic_cast(declarable);
             if !scope.is_null() {
                 if !child.is_null() {
                     {
-                        report_error_i8_4::<30, *const string, *const string>(
+                        report_error_2::<*const string, _, *const string>(
                             rt::literal(b"ambiguous reference to scope \0"),
-                            vector::<string, allocator<string>>::front(&raw const (*name).namespace_qualification),
+                            vector::front(&raw const (*name).namespace_qualification),
                         );
                         return rt::nothing();
                     };
@@ -481,7 +479,7 @@ impl Scope {
             }
         }
         if child.is_null() {
-            *ret = vector::<*mut Declarable, allocator<*mut Declarable>>::new();
+            *ret = vector::new();
             return;
         }
         {
@@ -495,8 +493,8 @@ impl Scope {
 
     #[inline]
     pub unsafe fn add_declarable<T: Copy>(this: *mut Self, name: *const string, declarable: *mut T) -> *mut T {
-        vector::<*mut Declarable, allocator<*mut Declarable>>::push_back_move_7(
-            UnorderedMapDeclarable::index_copy_3(&raw mut (*this).declarations, name),
+        vector::push_back_move_6(
+            UnorderedMapDeclarable::index_copy_declarable(&raw mut (*this).declarations, name),
             declarable as *mut Declarable,
         );
         declarable
@@ -574,10 +572,10 @@ impl Namespace {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !Declarable::is_namespace(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
@@ -634,7 +632,7 @@ pub static NAMESPACE_VTABLE: rt::Const<(rt::VTable<NamespaceVtable>,)> = rt::Con
 #[cfg(feature = "torque_base")]
 rt::forward!(Namespace as DynamicCast: dynamic_cast(declarable: *mut Declarable) -> *mut Self = Self::dynamic_cast);
 #[cfg(feature = "torque_base")]
-rt::forward!(Namespace as ConstructMove<*const string, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, name: *const string) = Self::construct);
+rt::forward!(Namespace as Ctor<*const string, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, name: *const string) = Self::construct);
 
 #[cfg(feature = "torque_base")]
 #[inline]
@@ -671,10 +669,10 @@ impl Value {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !Declarable::is_value(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
@@ -698,7 +696,8 @@ impl Value {
 
     #[inline]
     pub unsafe fn set_value(this: *mut Self, value: *mut VisitResult) {
-        OptionalVisitResult::assign_v_visit_result(&raw mut (*this).value, value);
+        // DCHECK(!value);
+        OptionalVisitResult::assign_value_visit_result(&raw mut (*this).value, value);
     }
 
     #[inline]
@@ -779,15 +778,16 @@ impl NamespaceConstant {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !Declarable::is_namespace_constant(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
 
     #[inline]
+    // DCHECK(declarable->Is##x());
     pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
 
     #[inline]
@@ -867,6 +867,7 @@ rt::forward!(ExternConstant as Delete<(), (), ()>: delete(this: *mut Self) = Sel
 #[cfg(feature = "torque_base")]
 impl ExternConstant {
     #[inline]
+    // DCHECK(declarable->Is##x());
     pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
 
     #[inline]
@@ -960,15 +961,16 @@ impl Callable {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !Declarable::is_callable(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
 
     #[inline]
+    // DCHECK(declarable->Is##x());
     pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
 
     #[inline]
@@ -1076,6 +1078,7 @@ impl Callable {
         Signature::construct_move(&raw mut (*this).signature, signature);
         (*this).returns = 0;
         (*this).body = body;
+        // DCHECK(!body || *body);
     }
 }
 
@@ -1136,15 +1139,16 @@ impl Macro {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !Declarable::is_macro(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
 
     #[inline]
+    // DCHECK(declarable->Is##x());
     pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
 
     #[inline]
@@ -1217,9 +1221,7 @@ impl Macro {
         (*this).supports_tsa = false;
         if (*signature).parameter_types.var_args {
             {
-                report_error::<*const [i8; 38], *const [i8; 38]>(rt::literal(
-                    b"Varargs are not supported for macros.\0",
-                ));
+                report_error_with_arg::<*const [i8; 38], _>(rt::literal(b"Varargs are not supported for macros.\0"));
                 return rt::nothing();
             };
         }
@@ -1298,10 +1300,10 @@ impl ExternMacro {
     #[inline]
     pub unsafe fn dynamic_cast_mut(declarable: *mut Declarable) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !Declarable::is_extern_macro(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
@@ -1309,10 +1311,10 @@ impl ExternMacro {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *const Declarable) -> *const Self {
         if declarable.is_null() {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         if !Declarable::is_extern_macro(declarable) {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         declarable as *const Self
     }
@@ -1330,10 +1332,10 @@ impl ExternMacro {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_copy(
+            add_string_string_copy(
                 ret,
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str_copy(
@@ -1357,10 +1359,10 @@ impl ExternMacro {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_copy(
+            add_string_string_copy(
                 ret,
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str_copy(
@@ -1460,10 +1462,10 @@ impl TorqueMacro {
     #[inline]
     pub unsafe fn dynamic_cast_mut(declarable: *mut Declarable) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !Declarable::is_torque_macro(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
@@ -1471,15 +1473,16 @@ impl TorqueMacro {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *const Declarable) -> *const Self {
         if declarable.is_null() {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         if !Declarable::is_torque_macro(declarable) {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         declarable as *const Self
     }
 
     #[inline]
+    // DCHECK(declarable->Is##x());
     pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
 
     #[inline]
@@ -1628,15 +1631,16 @@ impl Method {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !Declarable::is_method(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
 
     #[inline]
+    // DCHECK(declarable->Is##x());
     pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
 
     #[inline]
@@ -1669,7 +1673,7 @@ impl Method {
             &mut rt::scoped(string::new_move(external_name)).0,
             &mut rt::scoped(string::new_move(readable_name)).0,
             signature,
-            optional::<*mut Statement>::from_v_ref(body),
+            optional::from_value_ref(body),
             true,
             false
         ));
@@ -1760,15 +1764,16 @@ impl Builtin {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !Declarable::is_builtin(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
 
     #[inline]
+    // DCHECK(declarable->Is##x());
     pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
 
     #[inline]
@@ -1802,7 +1807,7 @@ impl Builtin {
 
     #[inline]
     pub unsafe fn has_custom_interface_descriptor(this: *const Self) -> bool {
-        bitand_4::<BuiltinFlag, i32>((*this).flags, BuiltinFlag::CustomInterfaceDescriptor).to_i32() != 0
+        bitand_4((*this).flags, BuiltinFlag::CustomInterfaceDescriptor).to_mask_type() != 0
     }
 
     #[inline]
@@ -1909,10 +1914,10 @@ impl RuntimeFunction {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !Declarable::is_runtime_function(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
@@ -2010,10 +2015,10 @@ impl Intrinsic {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !Declarable::is_intrinsic(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
@@ -2049,7 +2054,7 @@ impl Intrinsic {
         *(this as *mut *const rt::Table) = rt::table!(INTRINSIC_VTABLE);
         if (*signature).parameter_types.var_args {
             {
-                report_error::<*const [i8; 42], *const [i8; 42]>(rt::literal(
+                report_error_with_arg::<*const [i8; 42], _>(rt::literal(
                     b"Varargs are not supported for intrinsics.\0",
                 ));
                 return rt::nothing();
@@ -2112,7 +2117,7 @@ impl TypeConstraint {
     #[inline]
     pub unsafe fn subtype_constraint(upper_bound: *const Type) -> Self {
         let mut result: Self = Self::new();
-        result.upper_bound = optional::<*const Type>::from_v_ref(upper_bound);
+        result.upper_bound = optional::from_value_ref(upper_bound);
         result
     }
 }
@@ -2126,7 +2131,7 @@ pub struct GenericDeclarable<SpecializationType, DeclarationType> {
     pub generic_declaration: DeclarationType,
     pub specializations: unordered_map<TypeVector, SpecializationType, hash<TypeVector>, equal_to<TypeVector>>,
     pub constraints: OptionalTypeConstraint,
-    pub _of: std::marker::PhantomData<SpecializationType>,
+    pub _of: PhantomData<SpecializationType>,
 }
 
 #[cfg(feature = "torque_base")]
@@ -2137,29 +2142,11 @@ impl<SpecializationType: Copy, T: Copy> GenericDeclarable<SpecializationType, *m
         type_arguments: *const TypeVector,
         specialization: SpecializationType,
     ) where
-        unique_ptr_2<
-            __hash_node<__hash_value_type<TypeVector, SpecializationType>, pair<TypeVector, SpecializationType>>,
-            __hash_node_destructor<
-                allocator<
-                    __hash_node<
-                        __hash_value_type<TypeVector, SpecializationType>,
-                        pair<TypeVector, SpecializationType>,
-                    >,
-                >,
-            >,
-        >: rt::Destroy,
         Self: GenericParameters,
-        __hash_node<__hash_value_type<TypeVector, SpecializationType>, pair<TypeVector, SpecializationType>>:
-            ConstructWithHashExpression<
-                    tuple_1<*const TypeVector>,
-                    allocator<
-                        __hash_node<
-                            __hash_value_type<TypeVector, SpecializationType>,
-                            pair<TypeVector, SpecializationType>,
-                        >,
-                    >,
-                >,
+        unordered_map<TypeVector, SpecializationType, hash<TypeVector>, equal_to<TypeVector>>:
+            Index<SpecializationType>,
     {
+        // DCHECK_EQ(0, specializations.count(type_arguments));
         {
             rt::local!(violation, OptionalStringBasicString);
             rt::ok!(find_constraint_violation(violation, type_arguments, rt::ok!(Self::constraints(this))));
@@ -2169,7 +2156,10 @@ impl<SpecializationType: Copy, T: Copy> GenericDeclarable<SpecializationType, *m
                     rt::temp!(t, MessageBuilder);
                     {
                         MessageBuilder::throw({
-                            error::<*mut string, *mut string>(t.p(), OptionalStringBasicString::deref_mut(violation));
+                            error_with_arg::<*mut string, *mut string>(
+                                t.p(),
+                                OptionalStringBasicString::deref_mut(violation),
+                            );
                             t.live()
                         });
                         return rt::nothing();
@@ -2177,10 +2167,9 @@ impl<SpecializationType: Copy, T: Copy> GenericDeclarable<SpecializationType, *m
                 }
             }
         }
-        *unordered_map::<TypeVector, SpecializationType, hash<TypeVector>, equal_to<TypeVector>>::index_copy_3(
-            &raw mut (*this).specializations,
-            type_arguments,
-        ) = specialization;
+        *<unordered_map<TypeVector, SpecializationType, hash<TypeVector>, equal_to<TypeVector>> as Index<
+            SpecializationType,
+        >>::index(&raw mut (*this).specializations, type_arguments) = specialization;
     }
 
     #[inline]
@@ -2198,17 +2187,12 @@ impl<SpecializationType: Copy, T: Copy> GenericDeclarable<SpecializationType, *m
                     pair<TypeVector, SpecializationType>,
                 >,
             >,
-        > = unordered_map::<TypeVector, SpecializationType, hash<TypeVector>, equal_to<TypeVector>>::find(
+        > = unordered_map::<TypeVector, SpecializationType, hash<TypeVector>, equal_to<TypeVector>>::find_4(
             &raw const (*this).specializations,
             type_arguments,
         );
-        if !eq_hash_const_iterator::<TypeVector, SpecializationType>(
-            it,
-            unordered_map::<TypeVector, SpecializationType, hash<TypeVector>, equal_to<TypeVector>>::end(
-                &raw const (*this).specializations,
-            ),
-        ) {
-            return optional::from_v_2((*it.arrow()).second);
+        if !eq_hash_const_iterator(it, unordered_map::end(&raw const (*this).specializations)) {
+            return optional::from_value_2((*it.arrow()).second);
         }
         <optional<SpecializationType> as New>::new(NULLOPT)
     }
@@ -2221,7 +2205,7 @@ impl<SpecializationType: Copy, T: Copy> GenericDeclarable<SpecializationType, *m
         if !OptionalTypeConstraint::to_bool(&raw const (*this).constraints) {
             {
                 rt::temp!(t, vector<TypeConstraint, allocator<TypeConstraint>>);
-                OptionalTypeConstraint::assign_v_type_constraint(&raw mut (*this).constraints, {
+                OptionalTypeConstraint::assign_value_type_constraint(&raw mut (*this).constraints, {
                     rt::ok!(compute_constraints(
                         t.p(),
                         Declarable::parent_scope(this as *const Declarable),
@@ -2242,7 +2226,12 @@ pub struct GenericDeclarableVtable<SpecializationType, DeclarationType> {
     pub destroy: unsafe fn(*mut GenericDeclarable<SpecializationType, DeclarationType>),
     pub delete: unsafe fn(*mut GenericDeclarable<SpecializationType, DeclarationType>),
     pub type_name: unsafe fn(*const GenericDeclarable<SpecializationType, DeclarationType>) -> *const i8,
-    pub _of: std::marker::PhantomData<SpecializationType>,
+    pub _of: PhantomData<SpecializationType>,
+}
+
+#[cfg(feature = "torque_base")]
+pub trait Index<_Tp>: Sized {
+    unsafe fn index(this: *mut Self, __k: *const TypeVector) -> *mut _Tp;
 }
 
 pub trait New: Sized {
@@ -2250,9 +2239,9 @@ pub trait New: Sized {
 }
 
 #[cfg(feature = "torque_base")]
-rt::forward!(GenericDeclarable<*const Type, *mut GenericTypeDeclaration> as GenericParameters: generic_parameters(this: *const Self) -> *const crate::lib::vector::GenericParameters = GenericDeclarable::<*const Type, *mut GenericTypeDeclaration>::generic_parameters);
+rt::forward!(GenericDeclarable<*const Type, *mut GenericTypeDeclaration> as GenericParameters: generic_parameters(this: *const Self) -> *const crate::lib::vector::GenericParameters = Self::generic_parameters);
 #[cfg(feature = "torque_base")]
-rt::forward!(GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration> as GenericParameters: generic_parameters(this: *const Self) -> *const crate::lib::vector::GenericParameters = GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::generic_parameters);
+rt::forward!(GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration> as GenericParameters: generic_parameters(this: *const Self) -> *const crate::lib::vector::GenericParameters = Self::generic_parameters);
 
 #[cfg(feature = "torque_base")]
 pub trait GenericParameters: Sized {
@@ -2287,15 +2276,16 @@ impl GenericCallable {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !Declarable::is_generic_callable(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
 
     #[inline]
+    // DCHECK(declarable->Is##x());
     pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
 
     #[inline]
@@ -2378,10 +2368,10 @@ impl GenericType {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !Declarable::is_generic_type(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
@@ -2468,15 +2458,16 @@ impl TypeAlias {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !Declarable::is_type_alias(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
 
     #[inline]
+    // DCHECK(declarable->Is##x());
     pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
 
     #[inline]
@@ -2485,7 +2476,7 @@ impl TypeAlias {
     #[inline]
     pub unsafe fn type_(this: *const Self) -> *const Type {
         if (*(this as *mut Self)).type_.to_bool() {
-            return *optional::<*const Type>::deref_mut(&raw mut (*(this as *mut Self)).type_);
+            return *optional::deref_mut(&raw mut (*(this as *mut Self)).type_);
         }
         rt::ok!(Self::resolve(this))
     }
@@ -2508,7 +2499,7 @@ impl TypeAlias {
         (*this).vptr = rt::table!(TYPE_ALIAS_VTABLE);
         (*this).being_resolved = false;
         (*this).delayed = optional::<*mut TypeDeclaration>::new_2();
-        (*this).type_ = optional::<*const Type>::from_v_ref(type_);
+        (*this).type_ = optional::from_value_ref(type_);
         (*this).redeclaration = redeclaration;
         (*this).declaration_position = declaration_position;
     }
@@ -2524,7 +2515,7 @@ impl TypeAlias {
 
         (*this).vptr = rt::table!(TYPE_ALIAS_VTABLE);
         (*this).being_resolved = false;
-        (*this).delayed = optional::<*mut TypeDeclaration>::from_v_ref(type_);
+        (*this).delayed = optional::from_value_ref(type_);
         (*this).type_ = optional::<*const Type>::new_2();
         (*this).redeclaration = redeclaration;
         (*this).declaration_position = declaration_position;
@@ -2578,8 +2569,8 @@ impl QualifiedName {
         }
         *ret = {
             Self::with_namespace_qualification(
-                &mut rt::scoped(vector::<string, allocator<string>>::new_move(&raw mut qualifications)).0,
-                &mut rt::scoped(string::with_t(qualified_name, rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(vector::new_move(&raw mut qualifications)).0,
+                &mut rt::scoped(string::with_string_view(qualified_name, rt::zeroed!(allocator<i8>))).0,
             )
         };
     }
@@ -2588,8 +2579,8 @@ impl QualifiedName {
 #[cfg(feature = "torque_base")]
 pub unsafe fn print_qualified_name(os: *mut ostream, name: *const QualifiedName) -> *mut ostream {
     for qualifier in rt::each(
-        vector::<string, allocator<string>>::begin(&raw const (*name).namespace_qualification).__i,
-        vector::<string, allocator<string>>::end(&raw const (*name).namespace_qualification).__i,
+        vector::begin(&raw const (*name).namespace_qualification).__i,
+        vector::end(&raw const (*name).namespace_qualification).__i,
     ) {
         print_str(print_string(os, qualifier), c"::".as_ptr());
     }
@@ -2627,7 +2618,7 @@ pub unsafe fn print_callable(os: *mut ostream, m: *const Callable) -> *mut ostre
 }
 
 #[cfg(feature = "torque_base")]
-rt::forward!(*mut ostream as PrintType<Callable>: print_type(os: Self, m: *const Callable) -> Self = print_callable);
+rt::forward!(*mut ostream as OpShlWithValue<Callable>: op_shl(os: Self, m: *const Callable) -> Self = print_callable);
 
 #[cfg(feature = "torque_base")]
 pub unsafe fn print_builtin(os: *mut ostream, b: *const Builtin) -> *mut ostream {
@@ -2676,7 +2667,7 @@ pub unsafe fn print_generic_callable(os: *mut ostream, g: *const GenericCallable
         ),
         c"<".as_ptr(),
     );
-    print_comma_separated_list_with_transform::<GenericParameter, PrintGenericCallableClosure>(
+    print_comma_separated_list_with_transform(
         os,
         GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::generic_parameters(
             g as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
@@ -2703,9 +2694,6 @@ impl PrintGenericCallableClosure {
 }
 
 #[cfg(feature = "torque_base")]
-rt::forward!(PrintGenericCallableClosure as Call<GenericParameter>: call(ret: *mut string, this: *const Self, identifier: *const GenericParameter) = Self::call);
-
-#[cfg(feature = "torque_base")]
 impl SpecializationRequester {
     pub unsafe fn construct(this: *mut Self, position: SourcePosition, mut s: *mut Scope, name: *mut string) {
         (*this).position = position;
@@ -2727,8 +2715,8 @@ impl Scope {
         this: *mut Self,
         name: *const QualifiedName,
     ) {
-        if !vector::<string, allocator<string>>::empty(&raw const (*name).namespace_qualification)
-            && string::empty(vector::<string, allocator<string>>::index(&raw const (*name).namespace_qualification, 0))
+        if !vector::empty(&raw const (*name).namespace_qualification)
+            && string::empty(vector::index(&raw const (*name).namespace_qualification, 0))
         {
             {
                 rt::temp!(t, QualifiedName);
@@ -2739,12 +2727,12 @@ impl Scope {
             }
             return;
         }
-        *ret = vector::<*mut Declarable, allocator<*mut Declarable>>::new();
+        *ret = vector::new();
         let _result = rt::guard(ret);
         if !Declarable::parent_scope(this as *const Declarable).is_null() {
             {
                 rt::temp!(t, vector<*mut Declarable, allocator<*mut Declarable>>);
-                vector::<*mut Declarable, allocator<*mut Declarable>>::assign_move_move_2(ret, {
+                vector::assign_move_move_2(ret, {
                     rt::ok!(Self::lookup(t.p(), Declarable::parent_scope(this as *const Declarable), name));
                     t.live()
                 });
@@ -2754,11 +2742,8 @@ impl Scope {
             let mut range = rt::room!(vector<*mut Declarable, allocator<*mut Declarable>>);
             rt::ok!(Self::lookup_shallow(&raw mut range, this, name));
             let _range = rt::guard(&raw mut range);
-            for declarable in rt::values(
-                vector::<*mut Declarable, allocator<*mut Declarable>>::begin_mut(&raw mut range).__i,
-                vector::<*mut Declarable, allocator<*mut Declarable>>::end_mut(&raw mut range).__i,
-            ) {
-                vector::<*mut Declarable, allocator<*mut Declarable>>::push_back_copy_5(ret, declarable);
+            for declarable in rt::values(vector::begin_mut(&raw mut range).__i, vector::end_mut(&raw mut range).__i) {
+                vector::push_back_copy_4(ret, declarable);
             }
         }
         core::mem::forget(_result);
@@ -2769,12 +2754,12 @@ impl Scope {
 impl TypeConstraint {
     pub unsafe fn is_violated(ret: *mut OptionalStringBasicString, this: *const Self, type_: *const Type) {
         if (*this).upper_bound.to_bool()
-            && !Type::dyn_is_subtype_of(type_, *optional::<*const Type>::deref(&raw const (*this).upper_bound))
+            && !Type::dyn_is_subtype_of(type_, *optional::deref(&raw const (*this).upper_bound))
         {
             if TypeBase::is_top_type(type_ as *const TypeBase) {
                 *ret = {
                     rt::temp!(t, string);
-                    OptionalStringBasicString::from_v_string({
+                    OptionalStringBasicString::from_value_string({
                         TopType::reason(t.p(), TopType::cast(type_ as *const TypeBase));
                         t.live()
                     })
@@ -2783,13 +2768,13 @@ impl TypeConstraint {
             } else {
                 *ret = {
                     rt::temp!(t, string);
-                    OptionalStringBasicString::from_v({
-                        rt::ok!(to_string_type_type_type::<10, 21>(
+                    OptionalStringBasicString::from_value({
+                        rt::ok!(to_string_type_type_type(
                             t.p(),
                             rt::literal(b"expected \0"),
                             type_,
                             rt::literal(b" to be a subtype of \0"),
-                            *optional::<*const Type>::deref(&raw const (*this).upper_bound)
+                            *optional::deref(&raw const (*this).upper_bound)
                         ));
                         t.live()
                     })
@@ -2807,13 +2792,14 @@ pub unsafe fn find_constraint_violation(
     types: *const TypeVector,
     constraints: *const vector<TypeConstraint, allocator<TypeConstraint>>,
 ) {
+    // DCHECK_EQ(constraints.size(), types.size());
     let mut i: usize = 0;
     while i < TypeVector::size(types) {
         {
             rt::local!(violation, OptionalStringBasicString);
             rt::ok!(TypeConstraint::is_violated(
                 violation,
-                vector::<TypeConstraint, allocator<TypeConstraint>>::index(constraints, i),
+                vector::index(constraints, i),
                 *TypeVector::index(types, i)
             ));
             let _violation = rt::guard(violation);
@@ -2821,8 +2807,8 @@ pub unsafe fn find_constraint_violation(
                 *ret = {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
-                    OptionalStringBasicString::from_v({
-                        add_str_string(
+                    OptionalStringBasicString::from_value({
+                        add_string(
                             t_2.p(),
                             {
                                 add_str_copy(
@@ -2852,23 +2838,23 @@ pub unsafe fn compute_constraints(
     parameters: *const crate::lib::vector::GenericParameters,
 ) {
     rt::local!(scope_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-    ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5(scope_scope, scope);
+    ContextualVariableScope::construct_5(scope_scope, scope);
     let _scope_scope = rt::guard(scope_scope);
-    *ret = vector::<TypeConstraint, allocator<TypeConstraint>>::new();
+    *ret = vector::new();
     let _result = rt::guard(ret);
     for parameter in rt::each(
         crate::lib::vector::GenericParameters::begin(parameters).__i,
         crate::lib::vector::GenericParameters::end(parameters).__i,
     ) {
         if (*parameter).constraint.to_bool() {
-            vector::<TypeConstraint, allocator<TypeConstraint>>::push_back_move_7(
+            vector::<TypeConstraint, allocator<TypeConstraint>>::push_back_move_6(
                 ret,
-                TypeConstraint::subtype_constraint(rt::ok!(TypeVisitor::compute_type(
-                    *optional::<*mut TypeExpression>::deref(&raw const (*parameter).constraint)
-                ))),
+                TypeConstraint::subtype_constraint(rt::ok!(TypeVisitor::compute_type(*optional::deref(
+                    &raw const (*parameter).constraint
+                )))),
             );
         } else {
-            vector::<TypeConstraint, allocator<TypeConstraint>>::push_back_move_7(ret, TypeConstraint::unconstrained());
+            vector::<TypeConstraint, allocator<TypeConstraint>>::push_back_move_6(ret, TypeConstraint::unconstrained());
         }
     }
     core::mem::forget(_result);
@@ -2914,7 +2900,7 @@ impl GenericCallable {
                             TypeArgumentInference::get_result(t.p(), ret);
                             t.live()
                         },
-                        rt::ok!(GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::constraints(
+                        rt::ok!(GenericDeclarable::constraints(
                             this as *mut GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>
                         ))
                     ));
@@ -2980,7 +2966,7 @@ impl TypeAlias {
                 &mut Declarable::position(this as *const Declarable),
             );
             let _position_activator = rt::guard(position_activator);
-            let decl = *optional::<*mut TypeDeclaration>::deref_mut(&raw mut (*(this as *mut Self)).delayed);
+            let decl = *optional::deref_mut(&raw mut (*(this as *mut Self)).delayed);
             if (*(this as *mut Self)).being_resolved {
                 rt::local!(s, stringstream);
                 stringstream::construct(s);
@@ -2998,7 +2984,7 @@ impl TypeAlias {
                 {
                     rt::temp!(t, string);
                     {
-                        report_error::<*mut string, string>({
+                        report_error_with_arg::<string, *mut string>({
                             stringstream::str(t.p(), s);
                             t.live()
                         });
@@ -3007,12 +2993,12 @@ impl TypeAlias {
                 }
             }
             (*(this as *mut Self)).type_ =
-                optional::<*const Type>::from_v(rt::ok!(TypeVisitor::compute_type_type_declaration(
+                optional::<*const Type>::from_value(rt::ok!(TypeVisitor::compute_type_type_declaration(
                     decl,
                     &mut rt::scoped(MaybeSpecializationKey::from_nullopt_t(NULLOPT)).0,
-                    std::ptr::null_mut::<Scope>()
+                    ptr::null_mut()
                 )));
         }
-        *optional::<*const Type>::deref_mut(&raw mut (*(this as *mut Self)).type_)
+        *optional::deref_mut(&raw mut (*(this as *mut Self)).type_)
     }
 }

@@ -4,6 +4,7 @@
 //
 // From include/v8-callbacks.h
 
+use std::ptr;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_primitive::String;
@@ -52,13 +53,13 @@ impl JitCodeEvent {
         Self {
             type_: JitCodeEventEventType::CODE_ADDED,
             code_type: JitCodeEventCodeType::BYTE_CODE,
-            code_start: std::ptr::null_mut::<rt::c_void>(),
+            code_start: ptr::null_mut(),
             code_len: 0,
-            script: Local::<UnboundScript>::new(),
-            user_data: std::ptr::null_mut::<rt::c_void>(),
-            wasm_source_info: std::ptr::null_mut::<wasm_source_info_t>(),
+            script: Local::new(),
+            user_data: ptr::null_mut(),
+            wasm_source_info: ptr::null_mut(),
             line_info: rt::zeroed!(line_info_t),
-            isolate: std::ptr::null_mut::<Isolate>(),
+            isolate: ptr::null_mut(),
         }
     }
 }
@@ -201,7 +202,7 @@ pub struct OOMDetails {
 
 impl OOMDetails {
     #[inline]
-    pub unsafe fn new() -> Self { Self { is_heap_oom: false, detail: std::ptr::null::<i8>() } }
+    pub unsafe fn new() -> Self { Self { is_heap_oom: false, detail: ptr::null() } }
 }
 
 rt::forward!(OOMDetails as New: new() -> Self = Self::new);

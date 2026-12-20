@@ -98,7 +98,7 @@ impl Microtask {
         continuation_preserved_embedder_data: TaggedObject,
     ) {
         Struct::construct(this as *mut Struct, map);
-        <TaggedMember<Object>>::construct_with_witness::<TaggedObject>(
+        TaggedMember::construct_with_witness(
             &raw mut (*this).continuation_preserved_embedder_data,
             witness,
             continuation_preserved_embedder_data,
@@ -121,12 +121,8 @@ impl CallbackTask {
             AllocationWitness::roots(witness).callback_task_map(),
             continuation_preserved_embedder_data,
         );
-        <TaggedMember<Foreign>>::construct_with_witness::<Tagged<Foreign>>(
-            &raw mut (*this).callback,
-            witness,
-            callback,
-        );
-        <TaggedMember<Object>>::construct_with_witness::<TaggedObject>(&raw mut (*this).data, witness, data);
+        TaggedMember::construct_with_witness(&raw mut (*this).callback, witness, callback);
+        TaggedMember::construct_with_witness(&raw mut (*this).data, witness, data);
     }
 }
 
@@ -147,16 +143,8 @@ impl CallableTask {
             AllocationWitness::roots(witness).callable_task_map(),
             continuation_preserved_embedder_data,
         );
-        <TaggedMember<JSReceiver>>::construct_with_witness::<Tagged<JSReceiver>>(
-            &raw mut (*this).callable,
-            witness,
-            callable,
-        );
-        <TaggedMember<NativeContext>>::construct_with_witness::<Tagged<NativeContext>>(
-            &raw mut (*this).context,
-            witness,
-            context,
-        );
+        TaggedMember::construct_with_witness(&raw mut (*this).callable, witness, callable);
+        TaggedMember::construct_with_witness(&raw mut (*this).context, witness, context);
     }
 }
 

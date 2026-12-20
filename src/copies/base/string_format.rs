@@ -4,6 +4,7 @@
 //
 // From src/base/string-format.h
 
+use std::marker::PhantomData;
 use crate::lib::array::array;
 use crate::lib::ostream::ostream;
 use crate::lib::sstream::ostringstream;
@@ -65,22 +66,23 @@ pub unsafe fn print_formatted_string_to_array_53(
     rt::local!(message, array<i8, 53>);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
-    let characters = OS::sn_print_f(
-        array::<i8, 53>::data_mut(message),
+    let characters = OS::snprintf(
+        array::data_mut(message),
         53,
         (*FORMATTED_STRING_FORMAT_U32_2.p()).data(),
         rt::va!(parts.value, parts_2.value, parts_3.value, parts_4.value),
     );
     check!(characters >= 0 && characters < 53, c"characters >= 0 && characters < kMaxLen");
+    // DCHECK_EQ('\0', message[characters]);
     *message
 }
 
 pub unsafe fn print_formatted_string_to_array_plain_56(p0: usize, p1: usize, p2: usize) -> array<i8, 56> {
-    print_formatted_string_to_array::<13, 24, 56, 56>(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
+    print_formatted_string_to_array::<56, 13, 24, _>(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
 pub unsafe fn print_formatted_string_to_array_plain_58(p0: usize, p1: usize, p2: usize) -> array<i8, 58> {
-    print_formatted_string_to_array::<13, 26, 58, 58>(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
+    print_formatted_string_to_array::<58, 13, 26, _>(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
 pub unsafe fn print_formatted_string_to_array_plain_34(p0: usize, p1: usize) -> array<i8, 34> {
@@ -94,13 +96,14 @@ pub unsafe fn print_formatted_string_to_array_34(
     rt::local!(message, array<i8, 34>);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
-    let characters = OS::sn_print_f(
-        array::<i8, 34>::data_mut(message),
+    let characters = OS::snprintf(
+        array::data_mut(message),
         34,
         (*FORMATTED_STRING_FORMAT_USIZE.p()).data(),
         rt::va!(parts.value, parts_2.value),
     );
     check!(characters >= 0 && characters < 34, c"characters >= 0 && characters < kMaxLen");
+    // DCHECK_EQ('\0', message[characters]);
     *message
 }
 
@@ -117,13 +120,14 @@ pub unsafe fn print_formatted_string_to_array_78(
     rt::local!(message, array<i8, 78>);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
-    let characters = OS::sn_print_f(
-        array::<i8, 78>::data_mut(message),
+    let characters = OS::snprintf(
+        array::data_mut(message),
         78,
         (*FORMATTED_STRING_FORMAT_USIZE_2.p()).data(),
         rt::va!(parts.value, parts_2.value, parts_3.value, parts_4.value),
     );
     check!(characters >= 0 && characters < 78, c"characters >= 0 && characters < kMaxLen");
+    // DCHECK_EQ('\0', message[characters]);
     *message
 }
 
@@ -134,7 +138,7 @@ pub unsafe fn print_formatted_string_to_array_plain_110(
     p3: usize,
     p4: usize,
 ) -> array<i8, 110> {
-    print_formatted_string_to_array_usize::<26, 44, 110, 110>(
+    print_formatted_string_to_array_usize::<110, 26, 44, _>(
         rt::same_bytes(p0),
         rt::same_bytes(p1),
         rt::same_bytes(p2),
@@ -154,13 +158,14 @@ pub unsafe fn print_formatted_string_to_array_38(
     rt::local!(message, array<i8, 38>);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
-    let characters = OS::sn_print_f(
-        array::<i8, 38>::data_mut(message),
+    let characters = OS::snprintf(
+        array::data_mut(message),
         38,
         (*FORMATTED_STRING_FORMAT_U32.p()).data(),
         rt::va!(parts.value, parts_2.value),
     );
     check!(characters >= 0 && characters < 38, c"characters >= 0 && characters < kMaxLen");
+    // DCHECK_EQ('\0', message[characters]);
     *message
 }
 
@@ -171,7 +176,7 @@ pub unsafe fn print_formatted_string_to_array_plain_108(
     p3: usize,
     p4: usize,
 ) -> array<i8, 108> {
-    print_formatted_string_to_array_usize::<31, 37, 108, 108>(
+    print_formatted_string_to_array_usize::<108, 31, 37, _>(
         rt::same_bytes(p0),
         rt::same_bytes(p1),
         rt::same_bytes(p2),
@@ -187,7 +192,7 @@ pub unsafe fn print_formatted_string_to_array_plain_93(
     p3: usize,
     p4: usize,
 ) -> array<i8, 93> {
-    print_formatted_string_to_array_usize::<34, 19, 93, 93>(
+    print_formatted_string_to_array_usize::<93, 34, 19, _>(
         rt::same_bytes(p0),
         rt::same_bytes(p1),
         rt::same_bytes(p2),
@@ -197,67 +202,61 @@ pub unsafe fn print_formatted_string_to_array_plain_93(
 }
 
 pub unsafe fn print_formatted_string_to_array_plain_73(p0: usize, p1: usize, p2: usize) -> array<i8, 73> {
-    print_formatted_string_to_array::<47, 7, 73, 73>(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
+    print_formatted_string_to_array::<73, 47, 7, _>(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
 pub static FORMATTED_STRING_FORMAT_U32_2: rt::Const<string_view> = rt::Const::new(string_view {
     __data: JOINED_STRING_VIEWS_ARRAY_FORMAT_PART_FORMAT_PART.p() as *const i8,
     __size: 9,
-    _of: std::marker::PhantomData,
+    _of: PhantomData,
 });
 
 pub static FORMATTED_STRING_FORMAT_USIZE_I8: rt::Const<string_view> = rt::Const::new(string_view {
     __data: JOINED_STRING_VIEWS_ARRAY_FORMAT_PART.p() as *const i8,
     __size: 7,
-    _of: std::marker::PhantomData,
+    _of: PhantomData,
 });
 
 pub static FORMATTED_STRING_FORMAT_USIZE_I8_2: rt::Const<string_view> = rt::Const::new(string_view {
     __data: JOINED_STRING_VIEWS_ARRAY_FORMAT_PART_2.p() as *const i8,
     __size: 7,
-    _of: std::marker::PhantomData,
+    _of: PhantomData,
 });
 
-pub static FORMATTED_STRING_FORMAT_USIZE: rt::Const<string_view> = rt::Const::new(string_view {
-    __data: JOINED_STRING_VIEWS_ARRAY.p() as *const i8,
-    __size: 5,
-    _of: std::marker::PhantomData,
-});
+pub static FORMATTED_STRING_FORMAT_USIZE: rt::Const<string_view> =
+    rt::Const::new(string_view { __data: JOINED_STRING_VIEWS_ARRAY.p() as *const i8, __size: 5, _of: PhantomData });
 
 pub static FORMATTED_STRING_FORMAT_USIZE_2: rt::Const<string_view> = rt::Const::new(string_view {
     __data: JOINED_STRING_VIEWS_ARRAY_FORMAT_PART_FORMAT_PART_2.p() as *const i8,
     __size: 10,
-    _of: std::marker::PhantomData,
+    _of: PhantomData,
 });
 
 pub static FORMATTED_STRING_FORMAT_USIZE_I8_4: rt::Const<string_view> = rt::Const::new(string_view {
     __data: JOINED_STRING_VIEWS_ARRAY_FORMAT_PART_FORMAT_PART_FORMAT_PART.p() as *const i8,
     __size: 12,
-    _of: std::marker::PhantomData,
+    _of: PhantomData,
 });
 
-pub static FORMATTED_STRING_FORMAT_U32: rt::Const<string_view> = rt::Const::new(string_view {
-    __data: JOINED_STRING_VIEWS_ARRAY_2.p() as *const i8,
-    __size: 4,
-    _of: std::marker::PhantomData,
-});
+pub static FORMATTED_STRING_FORMAT_U32: rt::Const<string_view> =
+    rt::Const::new(string_view { __data: JOINED_STRING_VIEWS_ARRAY_2.p() as *const i8, __size: 4, _of: PhantomData });
 
 pub static FORMATTED_STRING_FORMAT_USIZE_I8_5: rt::Const<string_view> = rt::Const::new(string_view {
     __data: JOINED_STRING_VIEWS_ARRAY_FORMAT_PART_FORMAT_PART_FORMAT_PART.p() as *const i8,
     __size: 12,
-    _of: std::marker::PhantomData,
+    _of: PhantomData,
 });
 
 pub static FORMATTED_STRING_FORMAT_USIZE_I8_6: rt::Const<string_view> = rt::Const::new(string_view {
     __data: JOINED_STRING_VIEWS_ARRAY_FORMAT_PART_FORMAT_PART_FORMAT_PART.p() as *const i8,
     __size: 12,
-    _of: std::marker::PhantomData,
+    _of: PhantomData,
 });
 
 pub static FORMATTED_STRING_FORMAT_USIZE_I8_3: rt::Const<string_view> = rt::Const::new(string_view {
     __data: JOINED_STRING_VIEWS_ARRAY_FORMAT_PART_3.p() as *const i8,
     __size: 7,
-    _of: std::marker::PhantomData,
+    _of: PhantomData,
 });
 
 impl FormattedString<tuple_0> {
@@ -272,17 +271,17 @@ impl FormattedString<TupleI8ArrayU32FormattedStringPart> {
     pub unsafe fn print_to_array(this: *const Self) -> array<i8, 53> {
         apply_4::<
             Option<unsafe fn(usize, usize, usize, u32) -> array<i8, 53>>,
-            *const TupleI8ArrayU32FormattedStringPart,
-            array<i8, 53>,
+            _,
             Option<unsafe fn(usize, usize, usize, u32) -> array<i8, 53>>,
-            *const TupleI8ArrayU32FormattedStringPart,
+            _,
+            _,
             FormattedStringPartI8<[i8; 13]>,
             FormattedStringPart<usize>,
             FormattedStringPartI8<[i8; 11]>,
             FormattedStringPart<u32>,
             (),
-            0,
-            0,
+            _,
+            _,
         >(Some(print_formatted_string_to_array_plain_53), &raw const (*this).parts)
     }
 }
@@ -290,68 +289,30 @@ impl FormattedString<TupleI8ArrayU32FormattedStringPart> {
 impl FormattedString<TupleI8ArrayI8Usize_2> {
     #[inline(always)]
     pub unsafe fn print_to_array(this: *const Self) -> array<i8, 56> {
-        apply_5::<
-            Option<unsafe fn(usize, usize, usize) -> array<i8, 56>>,
-            *const TupleI8ArrayI8Usize_2,
-            array<i8, 56>,
-            Option<unsafe fn(usize, usize, usize) -> array<i8, 56>>,
-            (),
-            (),
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-        >(Some(print_formatted_string_to_array_plain_56), &raw const (*this).parts)
+        apply_5::<_, _, Option<unsafe fn(usize, usize, usize) -> array<i8, 56>>, _, _, _, _, _, _, _, _, _, _, _, _>(
+            Some(print_formatted_string_to_array_plain_56),
+            &raw const (*this).parts,
+        )
     }
 }
 
 impl FormattedString<TupleI8ArrayI8Usize_3> {
     #[inline(always)]
     pub unsafe fn print_to_array(this: *const Self) -> array<i8, 58> {
-        apply_5::<
-            Option<unsafe fn(usize, usize, usize) -> array<i8, 58>>,
-            *const TupleI8ArrayI8Usize_3,
-            array<i8, 58>,
-            Option<unsafe fn(usize, usize, usize) -> array<i8, 58>>,
-            (),
-            (),
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-        >(Some(print_formatted_string_to_array_plain_58), &raw const (*this).parts)
+        apply_5::<_, _, Option<unsafe fn(usize, usize, usize) -> array<i8, 58>>, _, _, _, _, _, _, _, _, _, _, _, _>(
+            Some(print_formatted_string_to_array_plain_58),
+            &raw const (*this).parts,
+        )
     }
 }
 
 impl FormattedString<TupleI8ArrayUsize_21> {
     #[inline(always)]
     pub unsafe fn print_to_array(this: *const Self) -> array<i8, 34> {
-        apply::<
-            Option<unsafe fn(usize, usize) -> array<i8, 34>>,
-            *const TupleI8ArrayUsize_21,
-            array<i8, 34>,
-            Option<unsafe fn(usize, usize) -> array<i8, 34>>,
-            *const TupleI8ArrayUsize_21,
-            (),
-            (),
-            (),
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-        >(Some(print_formatted_string_to_array_plain_34), &raw const (*this).parts)
+        apply::<_, _, Option<unsafe fn(usize, usize) -> array<i8, 34>>, _, _, _, _, _, _, _, _, _, _, _>(
+            Some(print_formatted_string_to_array_plain_34),
+            &raw const (*this).parts,
+        )
     }
 }
 
@@ -360,17 +321,17 @@ impl FormattedString<TupleI8ArrayUsizeFormattedStringPartI8Array_2> {
     pub unsafe fn print_to_array(this: *const Self) -> array<i8, 78> {
         apply_4::<
             Option<unsafe fn(usize, usize, usize, usize) -> array<i8, 78>>,
-            *const TupleI8ArrayUsizeFormattedStringPartI8Array_2,
-            array<i8, 78>,
+            _,
             Option<unsafe fn(usize, usize, usize, usize) -> array<i8, 78>>,
-            *const TupleI8ArrayUsizeFormattedStringPartI8Array_2,
+            _,
+            _,
             FormattedStringPartI8<[i8; 18]>,
             FormattedStringPart<usize>,
             FormattedStringPartI8<[i8; 21]>,
             FormattedStringPart<usize>,
             (),
-            0,
-            0,
+            _,
+            _,
         >(Some(print_formatted_string_to_array_plain_78), &raw const (*this).parts)
     }
 }
@@ -378,75 +339,41 @@ impl FormattedString<TupleI8ArrayUsizeFormattedStringPartI8Array_2> {
 impl FormattedString<TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_2> {
     #[inline(always)]
     pub unsafe fn print_to_array(this: *const Self) -> array<i8, 110> {
-        apply_fn_i8::<usize, 110, 26, usize, 44>(
-            Some(print_formatted_string_to_array_plain_110),
-            &raw const (*this).parts,
-        )
+        apply_fn_i8::<usize, _, _, _, _>(Some(print_formatted_string_to_array_plain_110), &raw const (*this).parts)
     }
 }
 
 impl FormattedString<TupleI8ArrayU32_2> {
     #[inline(always)]
     pub unsafe fn print_to_array(this: *const Self) -> array<i8, 38> {
-        apply::<
-            Option<unsafe fn(usize, u32) -> array<i8, 38>>,
-            *const TupleI8ArrayU32_2,
-            array<i8, 38>,
-            Option<unsafe fn(usize, u32) -> array<i8, 38>>,
-            *const TupleI8ArrayU32_2,
-            (),
-            (),
-            (),
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-        >(Some(print_formatted_string_to_array_plain_38), &raw const (*this).parts)
+        apply::<_, _, Option<unsafe fn(usize, u32) -> array<i8, 38>>, _, _, _, _, _, _, _, _, _, _, _>(
+            Some(print_formatted_string_to_array_plain_38),
+            &raw const (*this).parts,
+        )
     }
 }
 
 impl FormattedString<TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_3> {
     #[inline(always)]
     pub unsafe fn print_to_array(this: *const Self) -> array<i8, 108> {
-        apply_fn_i8::<usize, 108, 31, usize, 37>(
-            Some(print_formatted_string_to_array_plain_108),
-            &raw const (*this).parts,
-        )
+        apply_fn_i8::<usize, _, _, _, _>(Some(print_formatted_string_to_array_plain_108), &raw const (*this).parts)
     }
 }
 
 impl FormattedString<TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_4> {
     #[inline(always)]
     pub unsafe fn print_to_array(this: *const Self) -> array<i8, 93> {
-        apply_fn_i8::<usize, 93, 34, usize, 19>(
-            Some(print_formatted_string_to_array_plain_93),
-            &raw const (*this).parts,
-        )
+        apply_fn_i8::<usize, _, _, _, _>(Some(print_formatted_string_to_array_plain_93), &raw const (*this).parts)
     }
 }
 
 impl FormattedString<TupleI8ArrayI8Usize_8> {
     #[inline(always)]
     pub unsafe fn print_to_array(this: *const Self) -> array<i8, 73> {
-        apply_5::<
-            Option<unsafe fn(usize, usize, usize) -> array<i8, 73>>,
-            *const TupleI8ArrayI8Usize_8,
-            array<i8, 73>,
-            Option<unsafe fn(usize, usize, usize) -> array<i8, 73>>,
-            (),
-            (),
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-        >(Some(print_formatted_string_to_array_plain_73), &raw const (*this).parts)
+        apply_5::<_, _, Option<unsafe fn(usize, usize, usize) -> array<i8, 73>>, _, _, _, _, _, _, _, _, _, _, _, _>(
+            Some(print_formatted_string_to_array_plain_73),
+            &raw const (*this).parts,
+        )
     }
 }
 

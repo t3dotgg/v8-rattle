@@ -5,13 +5,14 @@
 //
 // From src/objects/managed-inl.h, src/objects/managed.h
 
+use std::ptr;
 use crate::include::v8_isolate;
 use crate::include::cppgc::allocation::make_garbage_collected_fn;
 use crate::include::v8_cppgc::CppHeap;
 use crate::include::v8_external_memory_accounter::ExternalMemoryAccounter;
 use crate::include::v8_internal::{ManagedTypeId, WASM_FUTEX_MANAGED_OBJECT_WAIT_LIST_TAG};
 use crate::include::v8_weak_callback_info::WeakCallbackType;
-use crate::lib::memory::{eq_shared_ptr, eq_x, shared_ptr};
+use crate::lib::memory::{eq_shared_ptr, eq_value, shared_ptr};
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::common::globals::{AllocationType, is_shared_allocation_type};
 use crate::src::execution::isolate::Isolate;
@@ -27,8 +28,7 @@ use crate::src::objects::managed::{
     managed_object_finalizer,
 };
 use crate::src::objects::objects::{Object, SharedObjectConditionalSafePublishGuard};
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
-use crate::src::objects::union::UnionCppGCManagedBase;
+use crate::src::objects::tagged::{Tagged, TaggedUnion};
 use crate::src::sandbox::cppheap_pointer_tag::CPP_GC_MANAGED_TAG;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use crate::src::utils::allocation::Malloced;
@@ -39,16 +39,14 @@ use rt::offset_of;
 
 impl CppGCManagedPtr<NativeModule> {
     #[inline(always)]
-    pub unsafe fn reset(this: *mut Self) { <shared_ptr<NativeModule>>::reset(&raw mut (*this).ptr); }
+    pub unsafe fn reset(this: *mut Self) { shared_ptr::reset(&raw mut (*this).ptr); }
 
     #[inline(always)]
-    pub unsafe fn eq(this: *const Self, p1: *mut rt::c_void) -> bool {
-        eq_x::<NativeModule>((*this).ptr, std::ptr::null_mut::<rt::c_void>())
-    }
+    pub unsafe fn eq(this: *const Self, p1: *mut rt::c_void) -> bool { eq_value((*this).ptr, ptr::null_mut()) }
 
     #[inline(always)]
     pub unsafe fn eq_cpp_gc_managed_ptr(this: *const Self, other: Self) -> bool {
-        eq_shared_ptr::<NativeModule>((*this).ptr, other.ptr)
+        eq_shared_ptr((*this).ptr, other.ptr)
     }
 }
 
@@ -70,7 +68,7 @@ impl TrustedManaged<DeleteCounter> {
     /// Get a copy of the shared pointer to the C++ object.
     #[inline(always)]
     pub unsafe fn get(this: *const Self) -> shared_ptr<DeleteCounter> {
-        <shared_ptr<DeleteCounter>>::new_copy(*Self::get_shared_ptr_ptr(this))
+        shared_ptr::new_copy(*Self::get_shared_ptr_ptr(this))
     }
 
     /// Create a {Managed<CppType>} from an existing {std::shared_ptr} or
@@ -98,19 +96,18 @@ impl TrustedManaged<DeleteCounter> {
             isolate as *mut v8_isolate::Isolate,
             estimated_size,
         );
-        let handle = DirectHandle::<TrustedManaged<DeleteCounter>>::from_handle(trusted_cast::<
-            Handle<TrustedForeign>,
-            Handle<TrustedManaged<DeleteCounter>>,
+        let handle = DirectHandle::from_handle(trusted_cast::<
             TrustedManaged<DeleteCounter>,
             TrustedForeign,
-        >(
-            Factory::new_trusted_foreign(Isolate::factory(isolate), destructor as usize),
-        ));
+            _,
+            Handle<TrustedManaged<DeleteCounter>>,
+        >(Factory::new_trusted_foreign(
+            Isolate::factory(isolate),
+            destructor as usize,
+        )));
         let global_handle = GlobalHandles::create_object(
             Isolate::global_handles(isolate),
-            cast::<Tagged<TrustedManaged<DeleteCounter>>, TaggedObject, Object, TrustedManaged<DeleteCounter>>(
-                handle.deref(),
-            ),
+            cast::<Object, TrustedManaged<DeleteCounter>, _, _>(handle.deref()),
         );
         (*destructor).global_handle_location = global_handle.base.location();
         GlobalHandles::make_weak_usize(
@@ -131,7 +128,7 @@ impl TrustedManaged<DeleteCounter> {
 pub unsafe fn destructor_delete_native(ptr: *mut rt::c_void) {
     let shared_ptr_ptr = ptr as *mut shared_ptr<DeleteNative>;
     if !shared_ptr_ptr.is_null() {
-        <shared_ptr<DeleteNative>>::destroy(shared_ptr_ptr);
+        shared_ptr::destroy(shared_ptr_ptr);
         rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
     }
 }
@@ -139,7 +136,7 @@ pub unsafe fn destructor_delete_native(ptr: *mut rt::c_void) {
 pub unsafe fn destructor_delete_counter(ptr: *mut rt::c_void) {
     let shared_ptr_ptr = ptr as *mut shared_ptr<DeleteCounter>;
     if !shared_ptr_ptr.is_null() {
-        <shared_ptr<DeleteCounter>>::destroy(shared_ptr_ptr);
+        shared_ptr::destroy(shared_ptr_ptr);
         rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
     }
 }
@@ -147,7 +144,7 @@ pub unsafe fn destructor_delete_counter(ptr: *mut rt::c_void) {
 pub unsafe fn destructor_with_shared_managed_tag(ptr: *mut rt::c_void) {
     let shared_ptr_ptr = ptr as *mut shared_ptr<WithSharedManagedTag>;
     if !shared_ptr_ptr.is_null() {
-        <shared_ptr<WithSharedManagedTag>>::destroy(shared_ptr_ptr);
+        shared_ptr::destroy(shared_ptr_ptr);
         rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
     }
 }
@@ -178,15 +175,15 @@ impl Managed<WithSharedManagedTag> {
         );
         ExternalMemoryAccounter::increase(
             &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
-            if *SharedFlag::to_bool(&raw const shared) { Isolate::shared_space_isolate(isolate) } else { isolate }
+            if *SharedFlag::to_ref(&raw const shared) { Isolate::shared_space_isolate(isolate) } else { isolate }
                 as *mut v8_isolate::Isolate,
             estimated_size,
         );
-        let handle = DirectHandle::<Managed<WithSharedManagedTag>>::from_handle(cast::<
-            Handle<Foreign>,
-            Handle<Managed<WithSharedManagedTag>>,
+        let handle = DirectHandle::from_handle(cast::<
             Managed<WithSharedManagedTag>,
             Foreign,
+            _,
+            Handle<Managed<WithSharedManagedTag>>,
         >(Factory::new_foreign::<
             { WASM_FUTEX_MANAGED_OBJECT_WAIT_LIST_TAG },
         >(
@@ -194,12 +191,8 @@ impl Managed<WithSharedManagedTag> {
             destructor as usize,
             allocation_type,
         )));
-        let global_handle = Handle::<Object>::from_handle::<Managed<WithSharedManagedTag>>(GlobalHandles::create::<
-            Managed<WithSharedManagedTag>,
-        >(
-            Isolate::global_handles(isolate),
-            handle.deref(),
-        ));
+        let global_handle =
+            Handle::<Object>::from_handle(GlobalHandles::create(Isolate::global_handles(isolate), handle.deref()));
         let _publish_guard =
             rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(handle.deref().base, allocation_type));
         (*destructor).global_handle_location = global_handle.base.location();
@@ -226,7 +219,7 @@ impl CppGCManaged<DeleteNative> {
             rt::operator_new(size_of::<shared_ptr<DeleteNative>>()) as *mut shared_ptr<DeleteNative>,
             <shared_ptr<DeleteNative>>::new_move(&raw mut shared_ptr),
         );
-        let destructor = make_garbage_collected_fn::<DeleteNative>(
+        let destructor = make_garbage_collected_fn(
             CppHeap::get_allocation_handle(v8_isolate::Isolate::get_cpp_heap(isolate as *const v8_isolate::Isolate)),
             VALUE_DELETE_NATIVE_STATIC.p(),
             &raw mut estimated_size,
@@ -244,20 +237,15 @@ impl CppGCManaged<DeleteNative> {
             CPP_GC_MANAGED_TAG,
         );
         WriteBarrier::for_cpp_heap_pointer(
-            <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<CppGCManagedBase>(raw),
+            TaggedUnion::from_tagged(raw),
             HeapObject::raw_cpp_heap_pointer_field(
                 raw.arrow() as *const HeapObject,
                 offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
             ),
             destructor as *mut rt::c_void,
         );
-        handle::<Tagged<CppGCManaged<DeleteNative>>, CppGCManaged<DeleteNative>>(
-            cast::<
-                Tagged<CppGCManagedBase>,
-                Tagged<CppGCManaged<DeleteNative>>,
-                CppGCManaged<DeleteNative>,
-                CppGCManagedBase,
-            >(raw),
+        handle::<CppGCManaged<DeleteNative>, Tagged<CppGCManaged<DeleteNative>>>(
+            cast::<CppGCManaged<DeleteNative>, CppGCManagedBase, _, Tagged<CppGCManaged<DeleteNative>>>(raw),
             isolate,
         )
     }
@@ -275,7 +263,7 @@ impl CppGCManaged<DeleteCounter> {
             rt::operator_new(size_of::<shared_ptr<DeleteCounter>>()) as *mut shared_ptr<DeleteCounter>,
             <shared_ptr<DeleteCounter>>::new_move(&raw mut shared_ptr),
         );
-        let destructor = make_garbage_collected_fn::<DeleteCounter>(
+        let destructor = make_garbage_collected_fn(
             CppHeap::get_allocation_handle(v8_isolate::Isolate::get_cpp_heap(isolate as *const v8_isolate::Isolate)),
             VALUE_DELETE_COUNTER_STATIC.p(),
             &raw mut estimated_size,
@@ -293,20 +281,15 @@ impl CppGCManaged<DeleteCounter> {
             CPP_GC_MANAGED_TAG,
         );
         WriteBarrier::for_cpp_heap_pointer(
-            <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<CppGCManagedBase>(raw),
+            TaggedUnion::from_tagged(raw),
             HeapObject::raw_cpp_heap_pointer_field(
                 raw.arrow() as *const HeapObject,
                 offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
             ),
             destructor as *mut rt::c_void,
         );
-        handle::<Tagged<CppGCManaged<DeleteCounter>>, CppGCManaged<DeleteCounter>>(
-            cast::<
-                Tagged<CppGCManagedBase>,
-                Tagged<CppGCManaged<DeleteCounter>>,
-                CppGCManaged<DeleteCounter>,
-                CppGCManagedBase,
-            >(raw),
+        handle::<CppGCManaged<DeleteCounter>, Tagged<CppGCManaged<DeleteCounter>>>(
+            cast::<CppGCManaged<DeleteCounter>, CppGCManagedBase, _, Tagged<CppGCManaged<DeleteCounter>>>(raw),
             isolate,
         )
     }

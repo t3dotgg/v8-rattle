@@ -9,13 +9,14 @@
 //
 // From third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/allocator_traits.h, third_party/libc++/src/include/__memory/construct_at.h, third_party/libc++/src/include/__memory/shared_ptr.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::__get_deleter;
 use crate::include::cppgc::default_platform::DefaultPlatform;
 use crate::include::libplatform::libplatform::IdleTaskSupport;
-use crate::include::v8_platform::TracingController;
 use crate::lib::memory::{
     AllocationGuardDefaultPlatform, SharedPtrEmplaceVtable, __shared_ptr_emplace, __shared_weak_count, allocator,
-    allocator_traits, default_delete, unique_ptr,
+    allocator_traits, unique_ptr,
 };
 use crate::lib::typeinfo::type_info;
 
@@ -54,14 +55,7 @@ impl allocator_traits<allocator<DefaultPlatform>> {
 
 #[inline]
 pub unsafe fn construct_at(__location: *mut DefaultPlatform) -> *mut DefaultPlatform {
-    rt::new_at(
-        __location,
-        DefaultPlatform::new(
-            0,
-            IdleTaskSupport::Disabled,
-            unique_ptr::<TracingController, default_delete<TracingController>>::new(),
-        ),
-    )
+    rt::new_at(__location, DefaultPlatform::new(0, IdleTaskSupport::Disabled, unique_ptr::new()))
 }
 
 #[inline]
@@ -73,21 +67,21 @@ impl __shared_ptr_emplace<DefaultPlatform> {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_VTABLE);
         allocator_traits::<allocator<DefaultPlatform>>::construct_default_platform(
-            allocator::<DefaultPlatform> { _empty: 0, _of: std::marker::PhantomData },
+            allocator::<DefaultPlatform> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
         );
     }
 }
 
 unsafe extern "C" fn shared_ptr_emplace_vtable_destroy(p0: *mut __shared_ptr_emplace<DefaultPlatform>) {
-    __shared_ptr_emplace::<DefaultPlatform>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_vtable_delete(p0: *mut __shared_ptr_emplace<DefaultPlatform>) {
-    __shared_ptr_emplace::<DefaultPlatform>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_vtable___on_zero_shared(p0: *mut __shared_ptr_emplace<DefaultPlatform>) {
-    __shared_ptr_emplace::<DefaultPlatform>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<DefaultPlatform>,
@@ -96,12 +90,12 @@ unsafe extern "C" fn shared_ptr_emplace_vtable___get_deleter(
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn shared_ptr_emplace_vtable___on_zero_shared_weak(p0: *mut __shared_ptr_emplace<DefaultPlatform>) {
-    __shared_ptr_emplace::<DefaultPlatform>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<DefaultPlatform>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable::<DefaultPlatform> {
             destroy: shared_ptr_emplace_vtable_destroy,
             delete: shared_ptr_emplace_vtable_delete,

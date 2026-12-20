@@ -58,13 +58,13 @@ impl StlAllocator<TreeNodeJitPage> {
     }
 }
 
-rt::forward!(StlAllocator<TreeNodeJitAllocation> as Allocate<TreeNodeJitAllocation>: allocate(this: *mut Self, n: usize) -> *mut TreeNodeJitAllocation = StlAllocator::<TreeNodeJitAllocation>::allocate);
+rt::forward!(StlAllocator<TreeNodeJitAllocation> as Allocate<TreeNodeJitAllocation>: allocate(this: *mut Self, n: usize) -> *mut TreeNodeJitAllocation = Self::allocate);
 
-rt::forward!(StlAllocator<TreeNodeJitPage> as Allocate<TreeNodeJitPage>: allocate(this: *mut Self, n: usize) -> *mut TreeNodeJitPage = StlAllocator::<TreeNodeJitPage>::allocate);
+rt::forward!(StlAllocator<TreeNodeJitPage> as Allocate<TreeNodeJitPage>: allocate(this: *mut Self, n: usize) -> *mut TreeNodeJitPage = Self::allocate);
 
-rt::forward!(StlAllocator<TreeNodeJitAllocation> as Deallocate<TreeNodeJitAllocation>: deallocate(this: *mut Self, ptr: *mut TreeNodeJitAllocation, n: usize) = StlAllocator::<TreeNodeJitAllocation>::deallocate);
+rt::forward!(StlAllocator<TreeNodeJitAllocation> as Deallocate<TreeNodeJitAllocation>: deallocate(this: *mut Self, ptr: *mut TreeNodeJitAllocation, n: usize) = Self::deallocate);
 
-rt::forward!(StlAllocator<TreeNodeJitPage> as Deallocate<TreeNodeJitPage>: deallocate(this: *mut Self, ptr: *mut TreeNodeJitPage, n: usize) = StlAllocator::<TreeNodeJitPage>::deallocate);
+rt::forward!(StlAllocator<TreeNodeJitPage> as Deallocate<TreeNodeJitPage>: deallocate(this: *mut Self, ptr: *mut TreeNodeJitPage, n: usize) = Self::deallocate);
 
 impl ThreadIsolation {
     /// Allocate and construct C++ objects using memory backed by the
@@ -154,10 +154,10 @@ impl ThreadIsolation {
     pub unsafe fn initialize(thread_isolated_allocator: *mut ThreadIsolatedAllocator) {
         (*TRUSTED_DATA.p()).initialized = true;
         let mut enable = !thread_isolated_allocator.is_null();
-        if V8_FLAGS.jitless.to_bool() {
-            enable = V8_FLAGS.force_memory_protection_keys.to_bool();
+        if V8_FLAGS.jitless.to_value() {
+            enable = V8_FLAGS.force_memory_protection_keys.to_value();
         }
-        if !V8_FLAGS.memory_protection_keys.to_bool() || !MemoryProtectionKey::has_memory_protection_key_apis() {
+        if !V8_FLAGS.memory_protection_keys.to_value() || !MemoryProtectionKey::has_memory_protection_key_apis() {
             enable = false;
         }
         if enable {
@@ -178,7 +178,7 @@ impl ThreadIsolation {
             Self::construct_new(&raw mut (*TRUSTED_DATA.p()).jit_pages);
         }
         rt::check!(
-            !V8_FLAGS.force_memory_protection_keys.to_bool() || enable,
+            !V8_FLAGS.force_memory_protection_keys.to_value() || enable,
             v8_fatal,
             c"v8_flags.force_memory_protection_keys implies enable"
         );
@@ -200,32 +200,20 @@ impl ThreadIsolation {
             MemoryProtectionKey::DEFAULT_PROTECTION_KEY,
         );
         rt::check!(
-            !V8_FLAGS.force_memory_protection_keys.to_bool() || success,
+            !V8_FLAGS.force_memory_protection_keys.to_value() || success,
             v8_fatal,
             c"v8_flags.force_memory_protection_keys implies success"
         );
     }
 
-    pub unsafe fn tear_down() {
-        check!(Self::initialized(), c"initialized()");
-        if Self::enabled() {
-            check!(MemoryProtectionKey::set_permissions_and_key(AddressRegion::with_address(TRUSTED_DATA.p() as usize, size_of::<TrustedData>()), PagePermissions::ReadWrite, MemoryProtectionKey::DEFAULT_PROTECTION_KEY), c"base::MemoryProtectionKey::SetPermissionsAndKey( {reinterpret_cast<Address>(&trusted_data_), sizeof(trusted_data_)}, PagePermissions::kReadWrite, base::MemoryProtectionKey::kDefaultProtectionKey)");
-        }
-        check_not_null!(TRUSTED_DATA.jit_pages, c"(trusted_data_.jit_pages_) != nullptr");
-        check!(MapJitPage::empty(TRUSTED_DATA.jit_pages), c"trusted_data_.jit_pages_->empty()");
-        Self::delete_usize(TRUSTED_DATA.jit_pages);
-        check_not_null!(TRUSTED_DATA.jit_pages_mutex, c"(trusted_data_.jit_pages_mutex_) != nullptr");
-        Self::delete(TRUSTED_DATA.jit_pages_mutex);
-    }
-
     /// The caller needs to hold a lock of the jit_pages_mutex
     pub unsafe fn try_lookup_jit_page_locked(ret: *mut OptionalJitPageReference, addr: usize, size: usize) {
         let end = addr.wrapping_add(size);
-        check_gt_2!(end, addr, c"end > addr");
+        check_gt_3!(end, addr, c"end > addr");
         // upper_bound gives us an iterator to the position after address.
         let mut it = MapJitPage::upper_bound_mut_usize_2(TRUSTED_DATA.jit_pages, &raw const addr);
         // The previous page should be the one we're looking for.
-        if map::eq::<usize, *mut JitPage, TreeNodeJitPage>(it, MapJitPage::begin_mut(TRUSTED_DATA.jit_pages)) {
+        if map::eq(it, MapJitPage::begin_mut(TRUSTED_DATA.jit_pages)) {
             *ret = OptionalJitPageReference::new();
             return;
         }
@@ -242,14 +230,12 @@ impl ThreadIsolation {
             return;
         }
         if JitPageReference::end(jit_page) >= end {
-            *ret = OptionalJitPageReference::from_v(jit_page);
+            *ret = OptionalJitPageReference::from_value(jit_page);
             return;
         }
         // It's possible that the allocation spans multiple pages, merge them.
         let to_delete_start = *MapIteratorJitPage::inc(&raw mut it);
-        while JitPageReference::end(jit_page) < end
-            && ne::<usize, *mut JitPage, TreeNodeJitPage>(it, MapJitPage::end_mut(TRUSTED_DATA.jit_pages))
-        {
+        while JitPageReference::end(jit_page) < end && ne(it, MapJitPage::end_mut(TRUSTED_DATA.jit_pages)) {
             {
                 rt::object!(
                     next_page = JitPageReference::construct(
@@ -267,7 +253,7 @@ impl ThreadIsolation {
             Self::delete_jit_page((*MapIteratorJitPage::arrow(&raw const it)).second);
             MapIteratorJitPage::post_inc(&raw mut it, 0);
         }
-        MapJitPage::erase_with_l::<StlAllocator<TreeNodeJitPage>>(
+        MapJitPage::erase_with_usize::<StlAllocator<TreeNodeJitPage>>(
             TRUSTED_DATA.jit_pages,
             MapConstIteratorJitPage::from___value_type_tree_iterator(to_delete_start),
             MapConstIteratorJitPage::from___value_type_tree_iterator(it),
@@ -276,7 +262,7 @@ impl ThreadIsolation {
             *ret = OptionalJitPageReference::new();
             return;
         }
-        *ret = OptionalJitPageReference::from_v(jit_page);
+        *ret = OptionalJitPageReference::from_value(jit_page);
     }
 }
 
@@ -298,22 +284,31 @@ impl ThreadIsolation {
                 // There's a tail after the page that we release. Shrink the page and
                 // add the tail to the map.
                 let mut tail_size = jit_page_end.wrapping_sub(to_free_end);
-                let mut tail = std::ptr::null_mut::<JitPage>();
+                let mut tail = ptr::null_mut::<JitPage>();
                 Self::construct_new_jit_page(&raw mut tail, &raw mut tail_size);
                 JitPageReference::shrink(jit_page, tail);
-                MapJitPage::emplace::<*mut usize, *mut *mut JitPage, TreeNodeJitPage, *mut usize, *mut *mut JitPage, ()>(
-                    TRUSTED_DATA.jit_pages,
-                    &raw mut to_free_end,
-                    &raw mut tail,
-                );
+                MapJitPage::emplace::<
+                    *mut usize,
+                    *mut *mut JitPage,
+                    _,
+                    _,
+                    TreeNodeJitPage,
+                    (),
+                    (),
+                    unique_ptr_2<TreeNodeJitPage, __tree_node_destructor<StlAllocator<TreeNodeJitPage>>>,
+                    (),
+                >(TRUSTED_DATA.jit_pages, &raw mut to_free_end, &raw mut tail);
             }
             if address == JitPageReference::address(jit_page) {
                 // We remove the start of the region, just remove it from the map.
                 to_delete = JitPageReference::jit_page(jit_page);
-                MapJitPage::erase_k_2::<StlAllocator<TreeNodeJitPage>>(TRUSTED_DATA.jit_pages, &raw const address);
+                MapJitPage::erase_value::<TreeNodeJitPage, StlAllocator<TreeNodeJitPage>>(
+                    TRUSTED_DATA.jit_pages,
+                    &raw const address,
+                );
             } else {
                 // Otherwise, we need to shrink the region.
-                let mut tail = std::ptr::null_mut::<JitPage>();
+                let mut tail = ptr::null_mut::<JitPage>();
                 Self::construct_new_jit_page(&raw mut tail, &raw mut size);
                 JitPageReference::shrink(jit_page, tail);
                 to_delete = tail;

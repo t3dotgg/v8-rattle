@@ -4,7 +4,8 @@
 //
 // From test/unittests/compiler/scheduler-rpo-unittest.cc
 
-use crate::include::v8_maybe::Destroy;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::{
     UniquePtrSchedulerRPOTestDegenerate1Test, UniquePtrSchedulerRPOTestDegenerate2Test,
     UniquePtrSchedulerRPOTestDiamondTest, UniquePtrSchedulerRPOTestEndLoopNestedTest,
@@ -142,7 +143,7 @@ impl SchedulerRPOTest {
             );
         }
         if BasicBlock::rpo_number(header) > 0 {
-            let _cmp = cmp_ne_impl_ptr::<BasicBlock>(
+            let _cmp = cmp_ne_impl_ptr(
                 BasicBlock::loop_header(*BasicBlockVector::at_mut(
                     order,
                     BasicBlock::rpo_number(header).wrapping_sub(1) as usize,
@@ -152,7 +153,7 @@ impl SchedulerRPOTest {
             rt::check!(_cmp, v8_fatal, c"order->at(header->rpo_number() - 1)->loop_header() != header");
         }
         if BasicBlock::rpo_number(end) < BasicBlockVector::size(order) as i32 {
-            let _cmp = cmp_ne_impl_ptr::<BasicBlock>(
+            let _cmp = cmp_ne_impl_ptr(
                 BasicBlock::loop_header(*BasicBlockVector::at_mut(order, BasicBlock::rpo_number(end) as usize)),
                 header,
             );
@@ -198,7 +199,7 @@ pub struct SchedulerRPOTestVtable {
 
 pub static SCHEDULER_RPO_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerRPOTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SchedulerRPOTestVtable {
         destroy: SchedulerRPOTest::destroy,
         delete: |p0| unsafe {
@@ -212,7 +213,7 @@ pub static SCHEDULER_RPO_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerRPOTestVtab
     },
 },));
 
-rt::forward!(TestLoop as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TestLoop as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -227,7 +228,7 @@ impl SchedulerRPOTestDegenerate1Test {
         SchedulerRPOTest::check_rpo_numbers(this as *mut SchedulerRPOTest, order, 1, false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"schedule.start()".as_ptr(),
                 c"order->at(0)".as_ptr(),
@@ -260,12 +261,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Degenerate1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -283,10 +284,7 @@ pub unsafe fn start_test_info() {
                 77,
             ),
             UniquePtrSchedulerRPOTestDegenerate1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestDegenerate1Test>,
-                    UniquePtrSchedulerRPOTestDegenerate1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestDegenerate1Test>(
                     TestFactoryImpl::<SchedulerRPOTestDegenerate1Test>::new_scheduler_rpo_test_degenerate1_test(),
                 ))
                 .0,
@@ -320,7 +318,7 @@ pub struct SchedulerRPOTestDegenerate1TestVtable {
 pub static SCHEDULER_RPO_TEST_DEGENERATE1_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerRPOTestDegenerate1TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SchedulerRPOTestDegenerate1TestVtable {
             destroy: SchedulerRPOTestDegenerate1Test::destroy,
             delete: |p0| unsafe {
@@ -348,7 +346,7 @@ impl SchedulerRPOTestDegenerate2Test {
         SchedulerRPOTest::check_rpo_numbers(this as *mut SchedulerRPOTest, order, 2, false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"schedule.start()".as_ptr(),
                 c"order->at(0)".as_ptr(),
@@ -375,7 +373,7 @@ impl SchedulerRPOTestDegenerate2Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"schedule.end()".as_ptr(),
                 c"order->at(1)".as_ptr(),
@@ -408,12 +406,12 @@ pub static SCHEDULER_RPO_TEST_DEGENERATE2_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_scheduler_rpo_test_degenerate2_test_test_info() {
     *SCHEDULER_RPO_TEST_DEGENERATE2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Degenerate2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -431,10 +429,7 @@ pub unsafe fn start_scheduler_rpo_test_degenerate2_test_test_info() {
                 84,
             ),
             UniquePtrSchedulerRPOTestDegenerate2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestDegenerate2Test>,
-                    UniquePtrSchedulerRPOTestDegenerate2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestDegenerate2Test>(
                     TestFactoryImpl::<SchedulerRPOTestDegenerate2Test>::new_scheduler_rpo_test_degenerate2_test(),
                 ))
                 .0,
@@ -468,7 +463,7 @@ pub struct SchedulerRPOTestDegenerate2TestVtable {
 pub static SCHEDULER_RPO_TEST_DEGENERATE2_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerRPOTestDegenerate2TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SchedulerRPOTestDegenerate2TestVtable {
             destroy: SchedulerRPOTestDegenerate2Test::destroy,
             delete: |p0| unsafe {
@@ -507,7 +502,7 @@ impl SchedulerRPOTestLineTest {
                 if BasicBlock::rpo_number(block) >= 0 && BasicBlock::successor_count(block) == 1 {
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<i32, i32>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"block->rpo_number() + 1".as_ptr(),
                             c"block->SuccessorAt(0)->rpo_number()".as_ptr(),
@@ -544,12 +539,12 @@ pub static SCHEDULER_RPO_TEST_LINE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt:
 pub unsafe fn start_scheduler_rpo_test_line_test_test_info() {
     *SCHEDULER_RPO_TEST_LINE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Line".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -567,12 +562,10 @@ pub unsafe fn start_scheduler_rpo_test_line_test_test_info() {
                 94,
             ),
             UniquePtrSchedulerRPOTestLineTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestLineTest>,
-                    UniquePtrSchedulerRPOTestLineTest,
-                >(
-                    TestFactoryImpl::<SchedulerRPOTestLineTest>::new_scheduler_rpo_test_line_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestLineTest>(TestFactoryImpl::<
+                    SchedulerRPOTestLineTest,
+                >::new_scheduler_rpo_test_line_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -604,7 +597,7 @@ pub struct SchedulerRPOTestLineTestVtable {
 pub static SCHEDULER_RPO_TEST_LINE_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerRPOTestLineTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SchedulerRPOTestLineTestVtable {
             destroy: SchedulerRPOTestLineTest::destroy,
             delete: |p0| unsafe {
@@ -640,12 +633,12 @@ pub static SCHEDULER_RPO_TEST_SELF_LOOP_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_scheduler_rpo_test_self_loop_test_test_info() {
     *SCHEDULER_RPO_TEST_SELF_LOOP_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SelfLoop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -663,10 +656,7 @@ pub unsafe fn start_scheduler_rpo_test_self_loop_test_test_info() {
                 117,
             ),
             UniquePtrSchedulerRPOTestSelfLoopTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestSelfLoopTest>,
-                    UniquePtrSchedulerRPOTestSelfLoopTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestSelfLoopTest>(
                     TestFactoryImpl::<SchedulerRPOTestSelfLoopTest>::new_scheduler_rpo_test_self_loop_test(),
                 ))
                 .0,
@@ -700,7 +690,7 @@ pub struct SchedulerRPOTestSelfLoopTestVtable {
 pub static SCHEDULER_RPO_TEST_SELF_LOOP_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerRPOTestSelfLoopTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SchedulerRPOTestSelfLoopTestVtable {
             destroy: SchedulerRPOTestSelfLoopTest::destroy,
             delete: |p0| unsafe {
@@ -738,12 +728,12 @@ pub static SCHEDULER_RPO_TEST_ENTRY_LOOP_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_scheduler_rpo_test_entry_loop_test_test_info() {
     *SCHEDULER_RPO_TEST_ENTRY_LOOP_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EntryLoop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -761,10 +751,7 @@ pub unsafe fn start_scheduler_rpo_test_entry_loop_test_test_info() {
                 126,
             ),
             UniquePtrSchedulerRPOTestEntryLoopTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestEntryLoopTest>,
-                    UniquePtrSchedulerRPOTestEntryLoopTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestEntryLoopTest>(
                     TestFactoryImpl::<SchedulerRPOTestEntryLoopTest>::new_scheduler_rpo_test_entry_loop_test(),
                 ))
                 .0,
@@ -798,7 +785,7 @@ pub struct SchedulerRPOTestEntryLoopTestVtable {
 pub static SCHEDULER_RPO_TEST_ENTRY_LOOP_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerRPOTestEntryLoopTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SchedulerRPOTestEntryLoopTestVtable {
             destroy: SchedulerRPOTestEntryLoopTest::destroy,
             delete: |p0| unsafe {
@@ -821,7 +808,7 @@ pub struct SchedulerRPOTestEndLoopTest {
 impl SchedulerRPOTestEndLoopTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
-        rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_p(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, 2)));
+        rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_ptr(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, 2)));
         Schedule::add_successor_for_testing(schedule, Schedule::start(schedule), TestLoop::header(loop1.arrow()));
         let order = Scheduler::compute_special_rpo(TestWithZone::zone(this as *mut TestWithZone), schedule);
         SchedulerRPOTest::check_rpo_numbers(this as *mut SchedulerRPOTest, order, 3, true);
@@ -839,12 +826,12 @@ pub static SCHEDULER_RPO_TEST_END_LOOP_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_scheduler_rpo_test_end_loop_test_test_info() {
     *SCHEDULER_RPO_TEST_END_LOOP_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EndLoop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -862,10 +849,7 @@ pub unsafe fn start_scheduler_rpo_test_end_loop_test_test_info() {
                 137,
             ),
             UniquePtrSchedulerRPOTestEndLoopTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestEndLoopTest>,
-                    UniquePtrSchedulerRPOTestEndLoopTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestEndLoopTest>(
                     TestFactoryImpl::<SchedulerRPOTestEndLoopTest>::new_scheduler_rpo_test_end_loop_test(),
                 ))
                 .0,
@@ -899,7 +883,7 @@ pub struct SchedulerRPOTestEndLoopTestVtable {
 pub static SCHEDULER_RPO_TEST_END_LOOP_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerRPOTestEndLoopTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SchedulerRPOTestEndLoopTestVtable {
             destroy: SchedulerRPOTestEndLoopTest::destroy,
             delete: |p0| unsafe {
@@ -922,7 +906,7 @@ pub struct SchedulerRPOTestEndLoopNestedTest {
 impl SchedulerRPOTestEndLoopNestedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
-        rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_p(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, 2)));
+        rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_ptr(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, 2)));
         Schedule::add_successor_for_testing(schedule, Schedule::start(schedule), TestLoop::header(loop1.arrow()));
         Schedule::add_successor_for_testing(schedule, TestLoop::last(loop1.arrow()), Schedule::start(schedule));
         let order = Scheduler::compute_special_rpo(TestWithZone::zone(this as *mut TestWithZone), schedule);
@@ -941,12 +925,12 @@ pub static SCHEDULER_RPO_TEST_END_LOOP_NESTED_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_scheduler_rpo_test_end_loop_nested_test_test_info() {
     *SCHEDULER_RPO_TEST_END_LOOP_NESTED_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EndLoopNested".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -964,10 +948,7 @@ pub unsafe fn start_scheduler_rpo_test_end_loop_nested_test_test_info() {
                 146,
             ),
             UniquePtrSchedulerRPOTestEndLoopNestedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestEndLoopNestedTest>,
-                    UniquePtrSchedulerRPOTestEndLoopNestedTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestEndLoopNestedTest>(
                     TestFactoryImpl::<SchedulerRPOTestEndLoopNestedTest>::new_scheduler_rpo_test_end_loop_nested_test(),
                 ))
                 .0,
@@ -1002,7 +983,7 @@ pub static SCHEDULER_RPO_TEST_END_LOOP_NESTED_TEST_VTABLE: rt::Const<(
     rt::VTable<SchedulerRPOTestEndLoopNestedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SchedulerRPOTestEndLoopNestedTestVtable {
         destroy: SchedulerRPOTestEndLoopNestedTest::destroy,
         delete: |p0| unsafe {
@@ -1037,7 +1018,7 @@ impl SchedulerRPOTestDiamondTest {
         SchedulerRPOTest::check_rpo_numbers(this as *mut SchedulerRPOTest, order, 4, false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"A->rpo_number()".as_ptr(),
@@ -1067,13 +1048,12 @@ impl SchedulerRPOTestDiamondTest {
             PredicateFormatterFromMatcher::<VariadicMatcher<TupleI32I32>>::call::<
                 i32,
                 VariadicMatcher<TupleI32I32>,
+                (),
                 0,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<VariadicMatcher<TupleI32I32>>(any_of::<i32, TupleI32I32>(
-                    1, 2,
-                )),
+                &make_predicate_formatter_from_matcher_2(any_of::<_, TupleI32I32>(1, 2)),
                 c"B->rpo_number()".as_ptr(),
                 &BasicBlock::rpo_number(b),
             );
@@ -1100,13 +1080,12 @@ impl SchedulerRPOTestDiamondTest {
             PredicateFormatterFromMatcher::<VariadicMatcher<TupleI32I32>>::call::<
                 i32,
                 VariadicMatcher<TupleI32I32>,
+                (),
                 0,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<VariadicMatcher<TupleI32I32>>(any_of::<i32, TupleI32I32>(
-                    1, 2,
-                )),
+                &make_predicate_formatter_from_matcher_2(any_of::<_, TupleI32I32>(1, 2)),
                 c"C->rpo_number()".as_ptr(),
                 &BasicBlock::rpo_number(c),
             );
@@ -1130,7 +1109,7 @@ impl SchedulerRPOTestDiamondTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"3".as_ptr(),
                 c"D->rpo_number()".as_ptr(),
@@ -1163,12 +1142,12 @@ pub static SCHEDULER_RPO_TEST_DIAMOND_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_scheduler_rpo_test_diamond_test_test_info() {
     *SCHEDULER_RPO_TEST_DIAMOND_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Diamond".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1186,10 +1165,7 @@ pub unsafe fn start_scheduler_rpo_test_diamond_test_test_info() {
                 156,
             ),
             UniquePtrSchedulerRPOTestDiamondTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestDiamondTest>,
-                    UniquePtrSchedulerRPOTestDiamondTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestDiamondTest>(
                     TestFactoryImpl::<SchedulerRPOTestDiamondTest>::new_scheduler_rpo_test_diamond_test(),
                 ))
                 .0,
@@ -1223,7 +1199,7 @@ pub struct SchedulerRPOTestDiamondTestVtable {
 pub static SCHEDULER_RPO_TEST_DIAMOND_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerRPOTestDiamondTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SchedulerRPOTestDiamondTestVtable {
             destroy: SchedulerRPOTestDiamondTest::destroy,
             delete: |p0| unsafe {
@@ -1266,12 +1242,12 @@ pub static SCHEDULER_RPO_TEST_LOOP1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_scheduler_rpo_test_loop1_test_test_info() {
     *SCHEDULER_RPO_TEST_LOOP1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Loop1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1289,11 +1265,8 @@ pub unsafe fn start_scheduler_rpo_test_loop1_test_test_info() {
                 178,
             ),
             UniquePtrSchedulerRPOTestLoop1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestLoop1Test>,
-                    UniquePtrSchedulerRPOTestLoop1Test,
-                >(
-                    TestFactoryImpl::<SchedulerRPOTestLoop1Test>::new_scheduler_rpo_test_loop1_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestLoop1Test>(
+                    TestFactoryImpl::<SchedulerRPOTestLoop1Test>::new_scheduler_rpo_test_loop1_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1326,7 +1299,7 @@ pub struct SchedulerRPOTestLoop1TestVtable {
 pub static SCHEDULER_RPO_TEST_LOOP1_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerRPOTestLoop1TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SchedulerRPOTestLoop1TestVtable {
             destroy: SchedulerRPOTestLoop1Test::destroy,
             delete: |p0| unsafe {
@@ -1369,12 +1342,12 @@ pub static SCHEDULER_RPO_TEST_LOOP2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_scheduler_rpo_test_loop2_test_test_info() {
     *SCHEDULER_RPO_TEST_LOOP2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Loop2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1392,11 +1365,8 @@ pub unsafe fn start_scheduler_rpo_test_loop2_test_test_info() {
                 197,
             ),
             UniquePtrSchedulerRPOTestLoop2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestLoop2Test>,
-                    UniquePtrSchedulerRPOTestLoop2Test,
-                >(
-                    TestFactoryImpl::<SchedulerRPOTestLoop2Test>::new_scheduler_rpo_test_loop2_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestLoop2Test>(
+                    TestFactoryImpl::<SchedulerRPOTestLoop2Test>::new_scheduler_rpo_test_loop2_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1429,7 +1399,7 @@ pub struct SchedulerRPOTestLoop2TestVtable {
 pub static SCHEDULER_RPO_TEST_LOOP2_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerRPOTestLoop2TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SchedulerRPOTestLoop2TestVtable {
             destroy: SchedulerRPOTestLoop2Test::destroy,
             delete: |p0| unsafe {
@@ -1517,12 +1487,12 @@ pub static SCHEDULER_RPO_TEST_LOOP_N_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_scheduler_rpo_test_loop_n_test_test_info() {
     *SCHEDULER_RPO_TEST_LOOP_N_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LoopN".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1540,11 +1510,8 @@ pub unsafe fn start_scheduler_rpo_test_loop_n_test_test_info() {
                 216,
             ),
             UniquePtrSchedulerRPOTestLoopNTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestLoopNTest>,
-                    UniquePtrSchedulerRPOTestLoopNTest,
-                >(
-                    TestFactoryImpl::<SchedulerRPOTestLoopNTest>::new_scheduler_rpo_test_loop_n_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestLoopNTest>(
+                    TestFactoryImpl::<SchedulerRPOTestLoopNTest>::new_scheduler_rpo_test_loop_n_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1577,7 +1544,7 @@ pub struct SchedulerRPOTestLoopNTestVtable {
 pub static SCHEDULER_RPO_TEST_LOOP_N_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerRPOTestLoopNTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SchedulerRPOTestLoopNTestVtable {
             destroy: SchedulerRPOTestLoopNTest::destroy,
             delete: |p0| unsafe {
@@ -1627,12 +1594,12 @@ pub static SCHEDULER_RPO_TEST_LOOP_NEST1_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_scheduler_rpo_test_loop_nest1_test_test_info() {
     *SCHEDULER_RPO_TEST_LOOP_NEST1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LoopNest1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1650,10 +1617,7 @@ pub unsafe fn start_scheduler_rpo_test_loop_nest1_test_test_info() {
                 256,
             ),
             UniquePtrSchedulerRPOTestLoopNest1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestLoopNest1Test>,
-                    UniquePtrSchedulerRPOTestLoopNest1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestLoopNest1Test>(
                     TestFactoryImpl::<SchedulerRPOTestLoopNest1Test>::new_scheduler_rpo_test_loop_nest1_test(),
                 ))
                 .0,
@@ -1687,7 +1651,7 @@ pub struct SchedulerRPOTestLoopNest1TestVtable {
 pub static SCHEDULER_RPO_TEST_LOOP_NEST1_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerRPOTestLoopNest1TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SchedulerRPOTestLoopNest1TestVtable {
             destroy: SchedulerRPOTestLoopNest1Test::destroy,
             delete: |p0| unsafe {
@@ -1744,12 +1708,12 @@ pub static SCHEDULER_RPO_TEST_LOOP_NEST2_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_scheduler_rpo_test_loop_nest2_test_test_info() {
     *SCHEDULER_RPO_TEST_LOOP_NEST2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LoopNest2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1767,10 +1731,7 @@ pub unsafe fn start_scheduler_rpo_test_loop_nest2_test_test_info() {
                 283,
             ),
             UniquePtrSchedulerRPOTestLoopNest2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestLoopNest2Test>,
-                    UniquePtrSchedulerRPOTestLoopNest2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestLoopNest2Test>(
                     TestFactoryImpl::<SchedulerRPOTestLoopNest2Test>::new_scheduler_rpo_test_loop_nest2_test(),
                 ))
                 .0,
@@ -1804,7 +1765,7 @@ pub struct SchedulerRPOTestLoopNest2TestVtable {
 pub static SCHEDULER_RPO_TEST_LOOP_NEST2_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerRPOTestLoopNest2TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SchedulerRPOTestLoopNest2TestVtable {
             destroy: SchedulerRPOTestLoopNest2Test::destroy,
             delete: |p0| unsafe {
@@ -1827,8 +1788,8 @@ pub struct SchedulerRPOTestLoopFollow1Test {
 impl SchedulerRPOTestLoopFollow1Test {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
-        rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_p(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, 1)));
-        rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop2 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_p(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, 1)));
+        rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_ptr(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, 1)));
+        rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop2 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_ptr(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, 1)));
         let a = Schedule::start(schedule);
         let e = Schedule::end(schedule);
         Schedule::add_successor_for_testing(schedule, a, TestLoop::header(loop1.arrow()));
@@ -1837,7 +1798,7 @@ impl SchedulerRPOTestLoopFollow1Test {
         let order = Scheduler::compute_special_rpo(TestWithZone::zone(this as *mut TestWithZone), schedule);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"schedule.BasicBlockCount()".as_ptr(),
                 c"order->size()".as_ptr(),
@@ -1882,12 +1843,12 @@ pub static SCHEDULER_RPO_TEST_LOOP_FOLLOW1_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_scheduler_rpo_test_loop_follow1_test_test_info() {
     *SCHEDULER_RPO_TEST_LOOP_FOLLOW1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LoopFollow1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1905,10 +1866,7 @@ pub unsafe fn start_scheduler_rpo_test_loop_follow1_test_test_info() {
                 319,
             ),
             UniquePtrSchedulerRPOTestLoopFollow1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestLoopFollow1Test>,
-                    UniquePtrSchedulerRPOTestLoopFollow1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestLoopFollow1Test>(
                     TestFactoryImpl::<SchedulerRPOTestLoopFollow1Test>::new_scheduler_rpo_test_loop_follow1_test(),
                 ))
                 .0,
@@ -1943,7 +1901,7 @@ pub static SCHEDULER_RPO_TEST_LOOP_FOLLOW1_TEST_VTABLE: rt::Const<
     (rt::VTable<SchedulerRPOTestLoopFollow1TestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SchedulerRPOTestLoopFollow1TestVtable {
         destroy: SchedulerRPOTestLoopFollow1Test::destroy,
         delete: |p0| unsafe {
@@ -1966,8 +1924,8 @@ pub struct SchedulerRPOTestLoopFollow2Test {
 impl SchedulerRPOTestLoopFollow2Test {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
-        rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_p(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, 1)));
-        rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop2 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_p(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, 1)));
+        rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_ptr(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, 1)));
+        rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop2 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_ptr(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, 1)));
         let a = Schedule::start(schedule);
         let s = Schedule::new_basic_block(schedule);
         let e = Schedule::end(schedule);
@@ -1978,7 +1936,7 @@ impl SchedulerRPOTestLoopFollow2Test {
         let order = Scheduler::compute_special_rpo(TestWithZone::zone(this as *mut TestWithZone), schedule);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"schedule.BasicBlockCount()".as_ptr(),
                 c"order->size()".as_ptr(),
@@ -2023,12 +1981,12 @@ pub static SCHEDULER_RPO_TEST_LOOP_FOLLOW2_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_scheduler_rpo_test_loop_follow2_test_test_info() {
     *SCHEDULER_RPO_TEST_LOOP_FOLLOW2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LoopFollow2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2046,10 +2004,7 @@ pub unsafe fn start_scheduler_rpo_test_loop_follow2_test_test_info() {
                 339,
             ),
             UniquePtrSchedulerRPOTestLoopFollow2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestLoopFollow2Test>,
-                    UniquePtrSchedulerRPOTestLoopFollow2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestLoopFollow2Test>(
                     TestFactoryImpl::<SchedulerRPOTestLoopFollow2Test>::new_scheduler_rpo_test_loop_follow2_test(),
                 ))
                 .0,
@@ -2084,7 +2039,7 @@ pub static SCHEDULER_RPO_TEST_LOOP_FOLLOW2_TEST_VTABLE: rt::Const<
     (rt::VTable<SchedulerRPOTestLoopFollow2TestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SchedulerRPOTestLoopFollow2TestVtable {
         destroy: SchedulerRPOTestLoopFollow2Test::destroy,
         delete: |p0| unsafe {
@@ -2109,8 +2064,8 @@ impl SchedulerRPOTestLoopFollowNTest {
         for size in 1..5i32 {
             for exit in 0..size {
                 rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
-                rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_p(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, size)));
-                rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop2 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_p(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, size)));
+                rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_ptr(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, size)));
+                rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop2 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_ptr(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, size)));
                 let a = Schedule::start(schedule);
                 let e = Schedule::end(schedule);
                 Schedule::add_successor_for_testing(schedule, a, TestLoop::header(loop1.arrow()));
@@ -2123,7 +2078,7 @@ impl SchedulerRPOTestLoopFollowNTest {
                 let order = Scheduler::compute_special_rpo(TestWithZone::zone(this as *mut TestWithZone), schedule);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<usize, usize>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"schedule.BasicBlockCount()".as_ptr(),
                         c"order->size()".as_ptr(),
@@ -2170,12 +2125,12 @@ pub static SCHEDULER_RPO_TEST_LOOP_FOLLOW_N_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_scheduler_rpo_test_loop_follow_n_test_test_info() {
     *SCHEDULER_RPO_TEST_LOOP_FOLLOW_N_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LoopFollowN".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2193,10 +2148,7 @@ pub unsafe fn start_scheduler_rpo_test_loop_follow_n_test_test_info() {
                 361,
             ),
             UniquePtrSchedulerRPOTestLoopFollowNTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestLoopFollowNTest>,
-                    UniquePtrSchedulerRPOTestLoopFollowNTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestLoopFollowNTest>(
                     TestFactoryImpl::<SchedulerRPOTestLoopFollowNTest>::new_scheduler_rpo_test_loop_follow_n_test(),
                 ))
                 .0,
@@ -2231,7 +2183,7 @@ pub static SCHEDULER_RPO_TEST_LOOP_FOLLOW_N_TEST_VTABLE: rt::Const<(
     rt::VTable<SchedulerRPOTestLoopFollowNTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SchedulerRPOTestLoopFollowNTestVtable {
         destroy: SchedulerRPOTestLoopFollowNTest::destroy,
         delete: |p0| unsafe {
@@ -2254,8 +2206,8 @@ pub struct SchedulerRPOTestNestedLoopFollow1Test {
 impl SchedulerRPOTestNestedLoopFollow1Test {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
-        rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_p(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, 1)));
-        rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop2 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_p(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, 1)));
+        rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_ptr(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, 1)));
+        rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop2 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_ptr(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, 1)));
         let a = Schedule::start(schedule);
         let b = Schedule::new_basic_block(schedule);
         let c = Schedule::new_basic_block(schedule);
@@ -2269,7 +2221,7 @@ impl SchedulerRPOTestNestedLoopFollow1Test {
         let order = Scheduler::compute_special_rpo(TestWithZone::zone(this as *mut TestWithZone), schedule);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"schedule.BasicBlockCount()".as_ptr(),
                 c"order->size()".as_ptr(),
@@ -2315,7 +2267,7 @@ pub static SCHEDULER_RPO_TEST_NESTED_LOOP_FOLLOW1_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_scheduler_rpo_test_nested_loop_follow1_test_test_info() {
     *SCHEDULER_RPO_TEST_NESTED_LOOP_FOLLOW1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedLoopFollow1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 382)).0, get_type_id_scheduler_rpo_test(), SuiteApiResolver::<SchedulerRPOTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(), 382), SuiteApiResolver::<SchedulerRPOTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(), 382), UniquePtrSchedulerRPOTestNestedLoopFollow1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SchedulerRPOTestNestedLoopFollow1Test>, UniquePtrSchedulerRPOTestNestedLoopFollow1Test>(TestFactoryImpl::<SchedulerRPOTestNestedLoopFollow1Test>::new_scheduler_rpo_test_nested_loop_follow1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedLoopFollow1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 382)).0, get_type_id_scheduler_rpo_test(), SuiteApiResolver::<SchedulerRPOTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(), 382), SuiteApiResolver::<SchedulerRPOTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(), 382), UniquePtrSchedulerRPOTestNestedLoopFollow1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestNestedLoopFollow1Test>(TestFactoryImpl::<SchedulerRPOTestNestedLoopFollow1Test>::new_scheduler_rpo_test_nested_loop_follow1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2345,7 +2297,7 @@ pub static SCHEDULER_RPO_TEST_NESTED_LOOP_FOLLOW1_TEST_VTABLE: rt::Const<(
     rt::VTable<SchedulerRPOTestNestedLoopFollow1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SchedulerRPOTestNestedLoopFollow1TestVtable {
         destroy: SchedulerRPOTestNestedLoopFollow1Test::destroy,
         delete: |p0| unsafe {
@@ -2373,7 +2325,7 @@ impl SchedulerRPOTestLoopBackedges1Test {
                 rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
                 let a = Schedule::start(schedule);
                 let e = Schedule::end(schedule);
-                rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_p(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, size)));
+                rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_ptr(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, size)));
                 Schedule::add_successor_for_testing(schedule, a, TestLoop::header(loop1.arrow()));
                 Schedule::add_successor_for_testing(schedule, TestLoop::last(loop1.arrow()), e);
                 Schedule::add_successor_for_testing(
@@ -2405,12 +2357,12 @@ pub static SCHEDULER_RPO_TEST_LOOP_BACKEDGES1_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_scheduler_rpo_test_loop_backedges1_test_test_info() {
     *SCHEDULER_RPO_TEST_LOOP_BACKEDGES1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LoopBackedges1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2428,10 +2380,7 @@ pub unsafe fn start_scheduler_rpo_test_loop_backedges1_test_test_info() {
                 410,
             ),
             UniquePtrSchedulerRPOTestLoopBackedges1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestLoopBackedges1Test>,
-                    UniquePtrSchedulerRPOTestLoopBackedges1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestLoopBackedges1Test>(
                     TestFactoryImpl::<SchedulerRPOTestLoopBackedges1Test>::new_scheduler_rpo_test_loop_backedges1_test(
                     ),
                 ))
@@ -2467,7 +2416,7 @@ pub static SCHEDULER_RPO_TEST_LOOP_BACKEDGES1_TEST_VTABLE: rt::Const<(
     rt::VTable<SchedulerRPOTestLoopBackedges1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SchedulerRPOTestLoopBackedges1TestVtable {
         destroy: SchedulerRPOTestLoopBackedges1Test::destroy,
         delete: |p0| unsafe {
@@ -2496,7 +2445,7 @@ impl SchedulerRPOTestLoopOutedges1Test {
                 let a = Schedule::start(schedule);
                 let d = Schedule::new_basic_block(schedule);
                 let e = Schedule::end(schedule);
-                rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_p(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, size)));
+                rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_ptr(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, size)));
                 Schedule::add_successor_for_testing(schedule, a, TestLoop::header(loop1.arrow()));
                 Schedule::add_successor_for_testing(schedule, TestLoop::last(loop1.arrow()), e);
                 Schedule::add_successor_for_testing(
@@ -2529,12 +2478,12 @@ pub static SCHEDULER_RPO_TEST_LOOP_OUTEDGES1_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_scheduler_rpo_test_loop_outedges1_test_test_info() {
     *SCHEDULER_RPO_TEST_LOOP_OUTEDGES1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LoopOutedges1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2552,10 +2501,7 @@ pub unsafe fn start_scheduler_rpo_test_loop_outedges1_test_test_info() {
                 432,
             ),
             UniquePtrSchedulerRPOTestLoopOutedges1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestLoopOutedges1Test>,
-                    UniquePtrSchedulerRPOTestLoopOutedges1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestLoopOutedges1Test>(
                     TestFactoryImpl::<SchedulerRPOTestLoopOutedges1Test>::new_scheduler_rpo_test_loop_outedges1_test(),
                 ))
                 .0,
@@ -2590,7 +2536,7 @@ pub static SCHEDULER_RPO_TEST_LOOP_OUTEDGES1_TEST_VTABLE: rt::Const<(
     rt::VTable<SchedulerRPOTestLoopOutedges1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SchedulerRPOTestLoopOutedges1TestVtable {
         destroy: SchedulerRPOTestLoopOutedges1Test::destroy,
         delete: |p0| unsafe {
@@ -2617,7 +2563,7 @@ impl SchedulerRPOTestLoopOutedges2Test {
             rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
             let a = Schedule::start(schedule);
             let e = Schedule::end(schedule);
-            rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_p(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, size)));
+            rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_ptr(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, size)));
             Schedule::add_successor_for_testing(schedule, a, TestLoop::header(loop1.arrow()));
             Schedule::add_successor_for_testing(schedule, TestLoop::last(loop1.arrow()), e);
             for j in 0..size {
@@ -2647,12 +2593,12 @@ pub static SCHEDULER_RPO_TEST_LOOP_OUTEDGES2_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_scheduler_rpo_test_loop_outedges2_test_test_info() {
     *SCHEDULER_RPO_TEST_LOOP_OUTEDGES2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LoopOutedges2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2670,10 +2616,7 @@ pub unsafe fn start_scheduler_rpo_test_loop_outedges2_test_test_info() {
                 456,
             ),
             UniquePtrSchedulerRPOTestLoopOutedges2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestLoopOutedges2Test>,
-                    UniquePtrSchedulerRPOTestLoopOutedges2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestLoopOutedges2Test>(
                     TestFactoryImpl::<SchedulerRPOTestLoopOutedges2Test>::new_scheduler_rpo_test_loop_outedges2_test(),
                 ))
                 .0,
@@ -2708,7 +2651,7 @@ pub static SCHEDULER_RPO_TEST_LOOP_OUTEDGES2_TEST_VTABLE: rt::Const<(
     rt::VTable<SchedulerRPOTestLoopOutedges2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SchedulerRPOTestLoopOutedges2TestVtable {
         destroy: SchedulerRPOTestLoopOutedges2Test::destroy,
         delete: |p0| unsafe {
@@ -2735,7 +2678,7 @@ impl SchedulerRPOTestLoopOutloops1Test {
             rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
             let a = Schedule::start(schedule);
             let e = Schedule::end(schedule);
-            rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_p(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, size)));
+            rt::scoped!(unique_ptr<TestLoop, default_delete<TestLoop>>, loop1 = unique_ptr::<TestLoop, default_delete<TestLoop>>::with_ptr(SchedulerRPOTest::create_loop(this as *mut SchedulerRPOTest, schedule, size)));
             Schedule::add_successor_for_testing(schedule, a, TestLoop::header(loop1.arrow()));
             Schedule::add_successor_for_testing(schedule, TestLoop::last(loop1.arrow()), e);
             let loop_n =
@@ -2787,12 +2730,12 @@ pub static SCHEDULER_RPO_TEST_LOOP_OUTLOOPS1_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_scheduler_rpo_test_loop_outloops1_test_test_info() {
     *SCHEDULER_RPO_TEST_LOOP_OUTLOOPS1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LoopOutloops1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2810,10 +2753,7 @@ pub unsafe fn start_scheduler_rpo_test_loop_outloops1_test_test_info() {
                 479,
             ),
             UniquePtrSchedulerRPOTestLoopOutloops1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SchedulerRPOTestLoopOutloops1Test>,
-                    UniquePtrSchedulerRPOTestLoopOutloops1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestLoopOutloops1Test>(
                     TestFactoryImpl::<SchedulerRPOTestLoopOutloops1Test>::new_scheduler_rpo_test_loop_outloops1_test(),
                 ))
                 .0,
@@ -2848,7 +2788,7 @@ pub static SCHEDULER_RPO_TEST_LOOP_OUTLOOPS1_TEST_VTABLE: rt::Const<(
     rt::VTable<SchedulerRPOTestLoopOutloops1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SchedulerRPOTestLoopOutloops1TestVtable {
         destroy: SchedulerRPOTestLoopOutloops1Test::destroy,
         delete: |p0| unsafe {
@@ -2894,7 +2834,7 @@ pub static SCHEDULER_RPO_TEST_LOOP_MULTIBACKEDGE_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_scheduler_rpo_test_loop_multibackedge_test_test_info() {
     *SCHEDULER_RPO_TEST_LOOP_MULTIBACKEDGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopMultibackedge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 508)).0, get_type_id_scheduler_rpo_test(), SuiteApiResolver::<SchedulerRPOTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(), 508), SuiteApiResolver::<SchedulerRPOTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(), 508), UniquePtrSchedulerRPOTestLoopMultibackedgeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SchedulerRPOTestLoopMultibackedgeTest>, UniquePtrSchedulerRPOTestLoopMultibackedgeTest>(TestFactoryImpl::<SchedulerRPOTestLoopMultibackedgeTest>::new_scheduler_rpo_test_loop_multibackedge_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopMultibackedge".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 508)).0, get_type_id_scheduler_rpo_test(), SuiteApiResolver::<SchedulerRPOTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(), 508), SuiteApiResolver::<SchedulerRPOTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(), 508), UniquePtrSchedulerRPOTestLoopMultibackedgeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSchedulerRPOTestLoopMultibackedgeTest>(TestFactoryImpl::<SchedulerRPOTestLoopMultibackedgeTest>::new_scheduler_rpo_test_loop_multibackedge_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2924,7 +2864,7 @@ pub static SCHEDULER_RPO_TEST_LOOP_MULTIBACKEDGE_TEST_VTABLE: rt::Const<(
     rt::VTable<SchedulerRPOTestLoopMultibackedgeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SchedulerRPOTestLoopMultibackedgeTestVtable {
         destroy: SchedulerRPOTestLoopMultibackedgeTest::destroy,
         delete: |p0| unsafe {

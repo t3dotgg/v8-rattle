@@ -20,7 +20,7 @@ pub struct TurboshaftFloatSpecialValues {
 
 impl TurboshaftFloatSpecialValues {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 }
 
 #[repr(C)]
@@ -183,6 +183,8 @@ impl TurboshaftWord32SetType {
 
     #[inline]
     pub unsafe fn set_elements(this: *mut Self, i: i32, value: u32) {
+        rt::dcheck!(i >= 0);
+        rt::dcheck!(i < Self::set_size(this) as i32);
         *(Self::elements(this) as *mut u32).offset(i as isize) = value;
     }
 }
@@ -211,11 +213,15 @@ impl TurboshaftWord64SetType {
 
     #[inline]
     pub unsafe fn set_elements_high(this: *mut Self, i: i32, value: u32) {
+        rt::dcheck!(i >= 0);
+        rt::dcheck!(i < Self::set_size(this) as i32);
         *(Self::elements(this) as *mut u32).offset(i as isize) = value;
     }
 
     #[inline]
     pub unsafe fn set_elements_low(this: *mut Self, i: i32, value: u32) {
+        rt::dcheck!(i >= 0);
+        rt::dcheck!(i < Self::set_size(this) as i32);
         *(Self::elements(this) as *mut u32).offset(Self::set_size(this).wrapping_add(i as u32) as isize) = value;
     }
 }
@@ -249,6 +255,8 @@ impl TurboshaftFloat64SetType {
 
     #[inline]
     pub unsafe fn set_elements(this: *mut Self, i: i32, value: f64) {
+        rt::dcheck!(i >= 0);
+        rt::dcheck!(i < Self::set_size(this) as i32);
         UnalignedDoubleMember::set_value(
             (Self::elements(this) as *mut UnalignedDoubleMember).offset(i as isize),
             value,

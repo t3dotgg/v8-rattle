@@ -4,19 +4,19 @@
 //
 // From src/compiler/scheduler.cc, src/compiler/scheduler.h
 
+use std::ptr;
 use crate::lib::deque::DequeRecyclingZoneAllocator;
 use crate::lib::functional::less;
-use crate::lib::iterator::{ne, reverse_iterator};
+use crate::lib::iterator::{ne_2, reverse_iterator};
 use crate::lib::map::{MapBasicBlock, MapI32ZoneMap, MapIteratorBasicBlock, MapNodeBasicBlock, __map_iterator, eq};
 use crate::lib::optional::optional;
 use crate::lib::ostream::{shl, shl_3};
 use crate::lib::queue::queue;
 use crate::lib::stack::stack;
-use crate::lib::tree::{TreeIteratorI32ZoneMap, TreeNodeBasicBlock, TreeNodeI32ZoneMap};
 use crate::lib::utility::{pair, swap_mut};
 use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::iterator::reversed;
-use crate::src::base::logging::{check_eq, unreachable, v8_fatal};
+use crate::src::base::logging::{check_eq, cmp_eq_impl_i32, unreachable, v8_fatal};
 use crate::src::base::macros::arraysize;
 use crate::src::builtins::profile_data_reader::ProfileDataFromFile;
 use crate::src::codegen::tick_counter::TickCounter;
@@ -37,15 +37,11 @@ use crate::src::copies::lib::optional::ne_i32;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::utils::bit_vector::BitVector;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
     BasicBlockVector, NodeDeque, NodeVector, ZoneDeque, ZoneMap, ZoneQueue, ZoneStack, ZoneVector,
 };
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::base::logging::cmp_eq_impl_i32;
-#[cfg(feature = "libv8.so")]
-use crate::src::copies::base::logging::cmp_eq_impl_i32;
 
 /// Computes a schedule from a graph, placing nodes into basic blocks and
 /// ordering the basic blocks in the special RPO order.
@@ -78,8 +74,8 @@ pub struct Scheduler {
 impl Scheduler {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <ZoneMap<i32, *mut ZoneMap<i32, *mut BasicBlock>>>::destroy(&raw mut (*this).common_dominator_cache);
-        ZoneQueue::<*mut Node>::destroy::<64, 64>(&raw mut (*this).schedule_queue);
+        ZoneMap::destroy(&raw mut (*this).common_dominator_cache);
+        ZoneQueue::destroy::<64, 64>(&raw mut (*this).schedule_queue);
     }
 }
 
@@ -143,18 +139,18 @@ impl rt::Destroy for Scheduler {
 
 macro_rules! trace {
     ($a:expr) => {
-        if crate::src::flags::flags::V8_FLAGS.trace_turbo_scheduler.to_bool() {
-            crate::src::utils::utils::print_f($a, rt::va!());
+        if crate::src::flags::flags::V8_FLAGS.trace_turbo_scheduler.to_value() {
+            crate::src::utils::utils::printf($a, rt::va!());
         }
     };
     ($a:expr, $a_2:expr, $a_3:expr) => {
-        if crate::src::flags::flags::V8_FLAGS.trace_turbo_scheduler.to_bool() {
-            crate::src::utils::utils::print_f($a, rt::va!($a_2, $a_3));
+        if crate::src::flags::flags::V8_FLAGS.trace_turbo_scheduler.to_value() {
+            crate::src::utils::utils::printf($a, rt::va!($a_2, $a_3));
         }
     };
     ($a:expr, $a_2:expr, $a_3:expr, $a_4:expr) => {
-        if crate::src::flags::flags::V8_FLAGS.trace_turbo_scheduler.to_bool() {
-            crate::src::utils::utils::print_f($a, rt::va!($a_2, $a_3, $a_4));
+        if crate::src::flags::flags::V8_FLAGS.trace_turbo_scheduler.to_value() {
+            crate::src::utils::utils::printf($a, rt::va!($a_2, $a_3, $a_4));
         }
     };
 }
@@ -175,15 +171,15 @@ impl Scheduler {
         (*this).graph = graph;
         (*this).schedule = schedule;
         (*this).flags = flags;
-        (*this).scheduled_nodes = ZoneVector::<*mut NodeVector>::new(zone);
+        (*this).scheduled_nodes = ZoneVector::new(zone);
         (*this).schedule_root_nodes = NodeVector::new(zone);
-        (*this).schedule_queue = ZoneQueue::<*mut Node>::new(zone);
-        (*this).node_data = ZoneVector::<SchedulerData>::new(zone);
+        (*this).schedule_queue = ZoneQueue::new(zone);
+        (*this).node_data = ZoneVector::new(zone);
         (*this).tick_counter = tick_counter;
         (*this).profile_data = profile_data;
-        <ZoneMap<i32, *mut ZoneMap<i32, *mut BasicBlock>>>::construct(&raw mut (*this).common_dominator_cache, zone);
-        ZoneVector::<SchedulerData>::reserve(&raw mut (*this).node_data, node_count_hint);
-        ZoneVector::<SchedulerData>::resize_with_value(
+        ZoneMap::construct(&raw mut (*this).common_dominator_cache, zone);
+        ZoneVector::reserve(&raw mut (*this).node_data, node_count_hint);
+        ZoneVector::resize_with_value(
             &raw mut (*this).node_data,
             TFGraph::node_count(graph),
             &Self::default_scheduler_data(this),
@@ -200,18 +196,11 @@ impl Scheduler {
         profile_data: *const ProfileDataFromFile,
     ) -> *mut Schedule {
         let schedule_zone: *mut Zone =
-            if bitand_4::<SchedulerFlag, u32>(flags, SchedulerFlag::TempSchedule).to_u32() != 0 {
-                zone
-            } else {
-                TFGraph::zone(graph)
-            };
+            if bitand_4(flags, SchedulerFlag::TempSchedule).to_mask_type() != 0 { zone } else { TFGraph::zone(graph) };
         // Reserve 10% more space for nodes if node splitting is enabled to try to
         // avoid resizing the vector since that would triple its zone memory usage.
-        let node_hint_multiplier = if bitand_4::<SchedulerFlag, u32>(flags, SchedulerFlag::SplitNodes).to_u32() != 0 {
-            1.1f64
-        } else {
-            1.0f64
-        } as f32;
+        let node_hint_multiplier =
+            if bitand_4(flags, SchedulerFlag::SplitNodes).to_mask_type() != 0 { 1.1f64 } else { 1.0f64 } as f32;
         let node_count_hint: usize = rt::f32_to_usize(node_hint_multiplier * TFGraph::node_count(graph) as f32);
         let schedule = Zone::make_schedule(schedule_zone, schedule_zone, node_count_hint);
         rt::object!(
@@ -239,7 +228,7 @@ impl Scheduler {
 
     #[inline]
     pub unsafe fn get_data(this: *mut Self, node: *mut Node) -> *mut SchedulerData {
-        ZoneVector::<SchedulerData>::index_mut(&raw mut (*this).node_data, Node::id(node) as usize)
+        ZoneVector::index_mut(&raw mut (*this).node_data, Node::id(node) as usize)
     }
 
     pub unsafe fn initialize_placement(this: *mut Self, node: *mut Node) -> SchedulerPlacement {
@@ -249,6 +238,7 @@ impl Scheduler {
             // the schedule.
             return (*data).placement;
         }
+        rt::dcheck!(matches!((*data).placement, SchedulerPlacement::Unknown));
         match Node::opcode(node) {
             IrOpcodeValue::Parameter | IrOpcodeValue::OsrValue => {
                 // Parameters and OSR values are always fixed to the start block.
@@ -286,6 +276,7 @@ impl Scheduler {
             // We only update control nodes from {Unknown} to {Fixed}.  Ideally, we
             // should check that {node} is a control node (including exceptional calls),
             // but that is expensive.
+            rt::dcheck!(matches!(placement, SchedulerPlacement::Fixed));
             (*data).placement = placement;
             return;
         }
@@ -296,6 +287,8 @@ impl Scheduler {
             }
             IrOpcodeValue::Phi | IrOpcodeValue::EffectPhi => {
                 // Phis and effect phis are coupled to their respective blocks.
+                rt::dcheck!(matches!((*data).placement, SchedulerPlacement::Coupled));
+                rt::dcheck!(matches!(placement, SchedulerPlacement::Fixed));
                 let control = NodeProperties::get_control_input(node, 0);
                 let block = Schedule::block((*this).schedule, control);
                 Schedule::add_node((*this).schedule, block, node);
@@ -329,11 +322,14 @@ impl Scheduler {
                 while begin.ne(end) {
                     let use_ = begin.deref();
                     if matches!(Self::get_placement(this, use_), SchedulerPlacement::Coupled) {
+                        rt::dcheck!(node == NodeProperties::get_control_input(use_, 0));
                         Self::update_placement(this, use_, placement);
                     }
                     UsesConstIterator::inc(&raw mut begin);
                 }
             }
+            // DCHECK_EQ(Scheduler::Schedulable, data->placement);
+            // DCHECK_EQ(Scheduler::Scheduled, placement);
             _ => {}
         }
         // Reduce the use count of the node's inputs to potentially make them
@@ -345,6 +341,7 @@ impl Scheduler {
         let end = InputEdges::end(&raw const range);
         while begin.ne(end) {
             let edge = begin.deref();
+            rt::dcheck!(node == edge.from());
             if ne_i32(&edge.index(), &raw const coupled_control_edge) {
                 Self::decrement_unscheduled_use_count(this, edge.to(), node);
             }
@@ -357,7 +354,7 @@ impl Scheduler {
     #[inline]
     pub unsafe fn get_coupled_control_edge(this: *mut Self, node: *mut Node) -> optional<i32> {
         if matches!(Self::get_placement(this, node), SchedulerPlacement::Coupled) {
-            return optional::from_v(NodeProperties::first_control_index(node));
+            return optional::from_value(NodeProperties::first_control_index(node));
         }
         optional::<i32>::new_2()
     }
@@ -370,12 +367,14 @@ impl Scheduler {
         // Use count for coupled nodes is summed up on their control.
         if matches!(Self::get_placement(this, node), SchedulerPlacement::Coupled) {
             node = NodeProperties::get_control_input(node, 0);
+            rt::dcheck!(!matches!(Self::get_placement(this, node), SchedulerPlacement::Fixed));
+            rt::dcheck!(!matches!(Self::get_placement(this, node), SchedulerPlacement::Coupled));
         }
         let p = &raw mut (*Self::get_data(this, node)).unscheduled_count;
         *p = (*p).wrapping_add(1);
-        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
-            if V8_FLAGS.trace_turbo_scheduler.to_bool() {
-                print_f(
+        if V8_FLAGS.trace_turbo_scheduler.to_value() {
+            if V8_FLAGS.trace_turbo_scheduler.to_value() {
+                printf(
                     c"  Use count of #%d:%s (used by #%d:%s)++ = %d\n".as_ptr(),
                     rt::va!(
                         Node::id(node),
@@ -397,12 +396,15 @@ impl Scheduler {
         // Use count for coupled nodes is summed up on their control.
         if matches!(Self::get_placement(this, node), SchedulerPlacement::Coupled) {
             node = NodeProperties::get_control_input(node, 0);
+            rt::dcheck!(!matches!(Self::get_placement(this, node), SchedulerPlacement::Fixed));
+            rt::dcheck!(!matches!(Self::get_placement(this, node), SchedulerPlacement::Coupled));
         }
+        rt::dcheck!(0 < (*Self::get_data(this, node)).unscheduled_count);
         let p = &raw mut (*Self::get_data(this, node)).unscheduled_count;
         *p = (*p).wrapping_sub(1);
-        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
-            if V8_FLAGS.trace_turbo_scheduler.to_bool() {
-                print_f(
+        if V8_FLAGS.trace_turbo_scheduler.to_value() {
+            if V8_FLAGS.trace_turbo_scheduler.to_value() {
+                printf(
                     c"  Use count of #%d:%s (used by #%d:%s)-- = %d\n".as_ptr(),
                     rt::va!(
                         Node::id(node),
@@ -454,12 +456,12 @@ impl CFGBuilder {
         (*this).zone = zone;
         (*this).scheduler = scheduler;
         (*this).schedule = (*scheduler).schedule;
-        NodeMarker::<bool>::construct(&raw mut (*this).queued, (*scheduler).graph, 2);
-        (*this).queue = ZoneQueue::<*mut Node>::new(zone);
+        NodeMarker::construct(&raw mut (*this).queued, (*scheduler).graph, 2);
+        (*this).queue = ZoneQueue::new(zone);
         (*this).control = NodeVector::new(zone);
-        (*this).component_entry = std::ptr::null_mut::<Node>();
-        (*this).component_start = std::ptr::null_mut::<BasicBlock>();
-        (*this).component_end = std::ptr::null_mut::<BasicBlock>();
+        (*this).component_entry = ptr::null_mut();
+        (*this).component_start = ptr::null_mut();
+        (*this).component_end = ptr::null_mut();
     }
 
     /// Run the control flow graph construction algorithm by walking the graph
@@ -495,7 +497,7 @@ impl CFGBuilder {
     pub unsafe fn run_with_block(this: *mut Self, block: *mut BasicBlock, exit: *mut Node) {
         Self::reset_data_structures(this);
         Self::queue(this, exit);
-        (*this).component_entry = std::ptr::null_mut::<Node>();
+        (*this).component_entry = ptr::null_mut();
         (*this).component_start = block;
         (*this).component_end = Schedule::block((*this).schedule, exit);
         ControlEquivalence::run((*(*this).scheduler).equivalence, exit);
@@ -508,6 +510,7 @@ impl CFGBuilder {
             // single-exit region that makes up a minimal component to be scheduled.
             if Self::is_single_entry_single_exit_region(this, node, exit) {
                 trace!(c"Found SESE at #%d:%s\n".as_ptr(), Node::id(node), Operator::mnemonic(Node::op(node)));
+                rt::dcheck!((*this).component_entry.is_null());
                 (*this).component_entry = node;
                 continue;
             }
@@ -518,6 +521,7 @@ impl CFGBuilder {
                 i += 1;
             }
         }
+        rt::dcheck!(!(*this).component_entry.is_null());
         let mut i = NodeVector::begin_mut(&raw mut (*this).control);
         while i != NodeVector::end_mut(&raw mut (*this).control) {
             Self::connect_blocks(this, *i); // Connect block to its predecessor/successors.
@@ -694,7 +698,7 @@ impl CFGBuilder {
             | IrOpcodeValue::StringToUpperCaseIntl
             | IrOpcodeValue::StringLocaleCompareIntl
             | IrOpcodeValue::LoadDictionaryField => {
-                if NodeProperties::is_exceptional_call(node, std::ptr::null_mut::<*mut Node>()) {
+                if NodeProperties::is_exceptional_call(node, ptr::null_mut()) {
                     Self::build_blocks_for_successors(this, node);
                 }
             }
@@ -863,7 +867,7 @@ impl CFGBuilder {
             | IrOpcodeValue::StringToUpperCaseIntl
             | IrOpcodeValue::StringLocaleCompareIntl
             | IrOpcodeValue::LoadDictionaryField => {
-                if NodeProperties::is_exceptional_call(node, std::ptr::null_mut::<*mut Node>()) {
+                if NodeProperties::is_exceptional_call(node, ptr::null_mut()) {
                     Scheduler::update_placement((*this).scheduler, node, SchedulerPlacement::Fixed);
                     Self::connect_call(this, node);
                 }
@@ -914,7 +918,7 @@ impl CFGBuilder {
 
     #[inline]
     pub unsafe fn find_predecessor_block(this: *mut Self, mut node: *mut Node) -> *mut BasicBlock {
-        let mut predecessor_block: *mut BasicBlock = std::ptr::null_mut::<BasicBlock>();
+        let mut predecessor_block: *mut BasicBlock = ptr::null_mut();
         loop {
             predecessor_block = Schedule::block((*this).schedule, node);
             if !predecessor_block.is_null() {
@@ -1041,6 +1045,7 @@ impl CFGBuilder {
             return;
         }
         let block = Schedule::block((*this).schedule, merge);
+        rt::dcheck!(!block.is_null());
         // For all of the merge's control inputs, add a goto at the end to the
         // merge's basic block.
         let range = Node::inputs(merge);
@@ -1059,7 +1064,7 @@ impl CFGBuilder {
     pub unsafe fn connect_tail_call(this: *mut Self, call: *mut Node) {
         let call_control = NodeProperties::get_control_input(call, 0);
         let call_block = Self::find_predecessor_block(this, call_control);
-        Self::trace_connect(this, call, call_block, std::ptr::null_mut::<BasicBlock>());
+        Self::trace_connect(this, call, call_block, ptr::null_mut());
         Schedule::add_tail_call((*this).schedule, call_block, call);
     }
 
@@ -1067,7 +1072,7 @@ impl CFGBuilder {
     pub unsafe fn connect_return(this: *mut Self, ret_: *mut Node) {
         let return_control = NodeProperties::get_control_input(ret_, 0);
         let return_block = Self::find_predecessor_block(this, return_control);
-        Self::trace_connect(this, ret_, return_block, std::ptr::null_mut::<BasicBlock>());
+        Self::trace_connect(this, ret_, return_block, ptr::null_mut());
         Schedule::add_return((*this).schedule, return_block, ret_);
     }
 
@@ -1075,7 +1080,7 @@ impl CFGBuilder {
     pub unsafe fn connect_deoptimize(this: *mut Self, deopt: *mut Node) {
         let deoptimize_control = NodeProperties::get_control_input(deopt, 0);
         let deoptimize_block = Self::find_predecessor_block(this, deoptimize_control);
-        Self::trace_connect(this, deopt, deoptimize_block, std::ptr::null_mut::<BasicBlock>());
+        Self::trace_connect(this, deopt, deoptimize_block, ptr::null_mut());
         Schedule::add_deoptimize((*this).schedule, deoptimize_block, deopt);
     }
 
@@ -1083,12 +1088,13 @@ impl CFGBuilder {
     pub unsafe fn connect_throw(this: *mut Self, thr: *mut Node) {
         let throw_control = NodeProperties::get_control_input(thr, 0);
         let throw_block = Self::find_predecessor_block(this, throw_control);
-        Self::trace_connect(this, thr, throw_block, std::ptr::null_mut::<BasicBlock>());
+        Self::trace_connect(this, thr, throw_block, ptr::null_mut());
         Schedule::add_throw((*this).schedule, throw_block, thr);
     }
 
     #[inline]
     pub unsafe fn trace_connect(this: *mut Self, node: *mut Node, block: *mut BasicBlock, succ: *mut BasicBlock) {
+        rt::dcheck!(!block.is_null());
         if succ.is_null() {
             trace!(
                 c"Connect #%d:%s, id:%d -> end\n".as_ptr(),
@@ -1096,8 +1102,8 @@ impl CFGBuilder {
                 Operator::mnemonic(Node::op(node)),
                 BasicBlock::id(block).to_int()
             );
-        } else if V8_FLAGS.trace_turbo_scheduler.to_bool() {
-            print_f(
+        } else if V8_FLAGS.trace_turbo_scheduler.to_value() {
+            printf(
                 c"Connect #%d:%s, id:%d -> id:%d\n".as_ptr(),
                 rt::va!(
                     Node::id(node),
@@ -1123,26 +1129,29 @@ impl CFGBuilder {
     }
 
     #[inline]
-    pub unsafe fn reset_data_structures(this: *mut Self) { NodeVector::clear(&raw mut (*this).control); }
+    pub unsafe fn reset_data_structures(this: *mut Self) {
+        NodeVector::clear(&raw mut (*this).control);
+        // DCHECK(queue.empty());
+        // DCHECK(control.empty());
+    }
 }
 
 impl Scheduler {
     pub unsafe fn build_cfg(this: *mut Self) {
         trace!(c"--- CREATING CFG -------------------------------------------\n".as_ptr());
         // Instantiate a new control equivalence algorithm for the graph.
-        (*this).equivalence =
-            Zone::make::<ControlEquivalence>((*this).zone, ControlEquivalence::new((*this).zone, (*this).graph));
+        (*this).equivalence = Zone::make((*this).zone, ControlEquivalence::new((*this).zone, (*this).graph));
         // Build a control-flow graph for the main control-connected component that
         // is being spanned by the graph's start and end nodes.
         (*this).control_flow_builder = Zone::make_cfg_builder((*this).zone, (*this).zone, this);
         CFGBuilder::run((*this).control_flow_builder);
         // Initialize per-block data.
         // Reserve an extra 10% to avoid resizing vector when fusing floating control.
-        ZoneVector::<*mut NodeVector>::reserve(
+        ZoneVector::reserve(
             &raw mut (*this).scheduled_nodes,
             rt::f64_to_usize(Schedule::basic_block_count((*this).schedule) as f64 * 1.1),
         );
-        ZoneVector::<*mut NodeVector>::resize(
+        ZoneVector::<*mut NodeVector>::resize_usize(
             &raw mut (*this).scheduled_nodes,
             Schedule::basic_block_count((*this).schedule),
         );
@@ -1199,7 +1208,7 @@ impl SpecialRPONumbererLoopInfo {
     #[inline]
     pub unsafe fn add_outgoing(this: *mut Self, zone: *mut Zone, block: *mut BasicBlock) {
         if (*this).outgoing.is_null() {
-            (*this).outgoing = Zone::make::<BasicBlockVector>(zone, BasicBlockVector::new(zone));
+            (*this).outgoing = Zone::make(zone, BasicBlockVector::new(zone));
         }
         BasicBlockVector::push_back_copy((*this).outgoing, &raw const block);
     }
@@ -1210,11 +1219,11 @@ impl SpecialRPONumberer {
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone, schedule: *mut Schedule) {
         (*this).zone = zone;
         (*this).schedule = schedule;
-        (*this).order = std::ptr::null_mut::<BasicBlock>();
-        (*this).beyond_end = std::ptr::null_mut::<BasicBlock>();
-        (*this).loops = ZoneVector::<SpecialRPONumbererLoopInfo>::new(zone);
-        (*this).backedges = ZoneVector::<pair<*mut BasicBlock, usize>>::new(zone);
-        (*this).stack = ZoneVector::<SpecialRPONumbererSpecialRPOStackFrame>::new(zone);
+        (*this).order = ptr::null_mut();
+        (*this).beyond_end = ptr::null_mut();
+        (*this).loops = ZoneVector::new(zone);
+        (*this).backedges = ZoneVector::new(zone);
+        (*this).stack = ZoneVector::new(zone);
         (*this).previous_block_count = 0;
         (*this).empty = BasicBlockVector::with_size_usize_zone(0, zone);
     }
@@ -1223,6 +1232,8 @@ impl SpecialRPONumberer {
     /// that is for the graph spanned between the schedule's start and end blocks.
     #[inline]
     pub unsafe fn compute_special_rpo(this: *mut Self) {
+        rt::dcheck!(0 == BasicBlock::successor_count(Schedule::end((*this).schedule)));
+        rt::dcheck!((*this).order.is_null()); // Main order does not exist yet.
         Self::compute_and_insert_special_rpo(this, Schedule::start((*this).schedule), Schedule::end((*this).schedule));
     }
 
@@ -1231,6 +1242,7 @@ impl SpecialRPONumberer {
     /// then updates the existing ordering with this new information.
     #[inline]
     pub unsafe fn update_special_rpo(this: *mut Self, entry: *mut BasicBlock, end: *mut BasicBlock) {
+        rt::dcheck!(!(*this).order.is_null()); // Main order to be updated is present.
         Self::compute_and_insert_special_rpo(this, entry, end);
     }
 
@@ -1252,10 +1264,8 @@ impl SpecialRPONumberer {
     #[inline]
     pub unsafe fn get_outgoing_blocks(this: *mut Self, block: *mut BasicBlock) -> *const BasicBlockVector {
         if Self::has_loop_number(block) {
-            let loop_ = ZoneVector::<SpecialRPONumbererLoopInfo>::index_mut(
-                &raw mut (*this).loops,
-                Self::get_loop_number(block) as usize,
-            ) as *const SpecialRPONumbererLoopInfo;
+            let loop_ = ZoneVector::index_mut(&raw mut (*this).loops, Self::get_loop_number(block) as usize)
+                as *const SpecialRPONumbererLoopInfo;
             if !(*loop_).outgoing.is_null() {
                 return (*loop_).outgoing;
             }
@@ -1264,9 +1274,7 @@ impl SpecialRPONumberer {
     }
 
     #[inline]
-    pub unsafe fn has_loop_blocks(this: *const Self) -> bool {
-        !ZoneVector::<SpecialRPONumbererLoopInfo>::empty(&raw const (*this).loops)
-    }
+    pub unsafe fn has_loop_blocks(this: *const Self) -> bool { !ZoneVector::empty(&raw const (*this).loops) }
 
     /// Numbering for BasicBlock::rpo_number for this block traversal:
     pub const BLOCK_ON_STACK: i32 = -2;
@@ -1282,16 +1290,8 @@ impl SpecialRPONumberer {
     #[inline]
     pub unsafe fn push(this: *mut Self, depth: i32, child: *mut BasicBlock, unvisited: i32) -> i32 {
         if BasicBlock::rpo_number(child) == unvisited {
-            (*ZoneVector::<SpecialRPONumbererSpecialRPOStackFrame>::index_mut(
-                &raw mut (*this).stack,
-                depth as usize,
-            ))
-            .block = child;
-            (*ZoneVector::<SpecialRPONumbererSpecialRPOStackFrame>::index_mut(
-                &raw mut (*this).stack,
-                depth as usize,
-            ))
-            .index = 0;
+            (*ZoneVector::index_mut(&raw mut (*this).stack, depth as usize)).block = child;
+            (*ZoneVector::index_mut(&raw mut (*this).stack, depth as usize)).index = 0;
             BasicBlock::set_rpo_number(child, Self::BLOCK_ON_STACK);
             return depth.wrapping_add(1);
         }
@@ -1346,19 +1346,17 @@ impl SpecialRPONumberer {
         let mut order = insertion_point;
         // Perform an iterative RPO traversal using an explicit stack,
         // recording backedges that form cycles. O(|B|).
-        ZoneVector::<SpecialRPONumbererSpecialRPOStackFrame>::resize_3(
+        rt::dcheck!((*this).previous_block_count < Schedule::basic_block_count((*this).schedule));
+        ZoneVector::resize_usize_2(
             &raw mut (*this).stack,
             Schedule::basic_block_count((*this).schedule).wrapping_sub((*this).previous_block_count),
         );
         (*this).previous_block_count = Schedule::basic_block_count((*this).schedule);
         let mut stack_depth = Self::push(this, 0, entry, Self::BLOCK_UNVISITED1);
-        let mut num_loops = ZoneVector::<SpecialRPONumbererLoopInfo>::size(&raw const (*this).loops) as i32;
+        let mut num_loops = ZoneVector::size(&raw const (*this).loops) as i32;
         while stack_depth > 0 {
             let current = stack_depth - 1;
-            let frame = ZoneVector::<SpecialRPONumbererSpecialRPOStackFrame>::index_mut(
-                &raw mut (*this).stack,
-                current as usize,
-            );
+            let frame = ZoneVector::index_mut(&raw mut (*this).stack, current as usize);
             if (*frame).block != end && (*frame).index < BasicBlock::successor_count((*frame).block) {
                 // Process the next successor.
                 let mut succ = BasicBlock::successor_at((*frame).block, {
@@ -1371,9 +1369,9 @@ impl SpecialRPONumberer {
                 }
                 if BasicBlock::rpo_number(succ) == Self::BLOCK_ON_STACK {
                     // The successor is on the stack, so this is a backedge (cycle).
-                    ZoneVector::<pair<*mut BasicBlock, usize>>::push_back_2(
+                    ZoneVector::push_back_2(
                         &raw mut (*this).backedges,
-                        &mut pair::<*mut BasicBlock, usize>::with_u1((*frame).block, (*frame).index.wrapping_sub(1)),
+                        &mut pair::with_u1((*frame).block, (*frame).index.wrapping_sub(1)),
                     );
                     if !Self::has_loop_number(succ) {
                         // Assign a new loop number to the header if it doesn't have one.
@@ -1382,6 +1380,7 @@ impl SpecialRPONumberer {
                     }
                 } else {
                     // Push the successor onto the stack.
+                    rt::dcheck!(Self::BLOCK_UNVISITED1 == BasicBlock::rpo_number(succ));
                     stack_depth = Self::push(this, stack_depth, succ, Self::BLOCK_UNVISITED1);
                 }
             } else {
@@ -1392,18 +1391,15 @@ impl SpecialRPONumberer {
             }
         }
         // If no loops were encountered, then the order we computed was correct.
-        if num_loops > ZoneVector::<SpecialRPONumbererLoopInfo>::size(&raw const (*this).loops) as i32 {
+        if num_loops > ZoneVector::size(&raw const (*this).loops) as i32 {
             // Otherwise, compute the loop information from the backedges in order
             // to perform a traversal that groups loop bodies together.
             Self::compute_loop_info(this, &raw mut (*this).stack, num_loops as usize, &raw mut (*this).backedges);
             // Initialize the "loop stack". Note the entry could be a loop header.
             let mut loop_: *mut SpecialRPONumbererLoopInfo = if Self::has_loop_number(entry) {
-                ZoneVector::<SpecialRPONumbererLoopInfo>::index_mut(
-                    &raw mut (*this).loops,
-                    Self::get_loop_number(entry) as usize,
-                )
+                ZoneVector::index_mut(&raw mut (*this).loops, Self::get_loop_number(entry) as usize)
             } else {
-                std::ptr::null_mut::<SpecialRPONumbererLoopInfo>()
+                ptr::null_mut()
             };
             order = insertion_point;
             // Perform an iterative post-order traversal, visiting loop bodies before
@@ -1412,12 +1408,9 @@ impl SpecialRPONumberer {
             // O(|B| + max(loop_depth) * max(|loop|))
             stack_depth = Self::push(this, 0, entry, Self::BLOCK_UNVISITED2);
             while stack_depth > 0 {
-                let frame = ZoneVector::<SpecialRPONumbererSpecialRPOStackFrame>::index_mut(
-                    &raw mut (*this).stack,
-                    (stack_depth - 1) as usize,
-                );
+                let frame = ZoneVector::index_mut(&raw mut (*this).stack, (stack_depth - 1) as usize);
                 let block = (*frame).block;
-                let mut succ: *mut BasicBlock = std::ptr::null_mut::<BasicBlock>();
+                let mut succ: *mut BasicBlock = ptr::null_mut();
                 if block != end && (*frame).index < BasicBlock::successor_count(block) {
                     // Process the next normal successor.
                     let v = (*frame).index;
@@ -1428,6 +1421,7 @@ impl SpecialRPONumberer {
                     if BasicBlock::rpo_number(block) == Self::BLOCK_ON_STACK {
                         // Finish the loop body the first time the header is left on the
                         // stack.
+                        rt::dcheck!(!loop_.is_null() && (*loop_).header == block);
                         (*loop_).start = Self::push_front(this, order, block);
                         order = (*loop_).end;
                         BasicBlock::set_rpo_number(block, Self::BLOCK_VISITED2);
@@ -1439,10 +1433,8 @@ impl SpecialRPONumberer {
                     }
                     // Use the next outgoing edge if there are any.
                     let outgoing_index = (*frame).index.wrapping_sub(BasicBlock::successor_count(block));
-                    let info = ZoneVector::<SpecialRPONumbererLoopInfo>::index_mut(
-                        &raw mut (*this).loops,
-                        Self::get_loop_number(block) as usize,
-                    );
+                    let info = ZoneVector::index_mut(&raw mut (*this).loops, Self::get_loop_number(block) as usize);
+                    rt::dcheck!(loop_ != info);
                     if block != entry
                         && !(*info).outgoing.is_null()
                         && outgoing_index < BasicBlockVector::size((*info).outgoing)
@@ -1459,6 +1451,7 @@ impl SpecialRPONumberer {
                     if BasicBlock::rpo_number(succ) == Self::BLOCK_VISITED2 {
                         continue;
                     }
+                    rt::dcheck!(Self::BLOCK_UNVISITED2 == BasicBlock::rpo_number(succ));
                     if !loop_.is_null() && !BitVector::contains((*loop_).members, BasicBlock::id(succ).to_int()) {
                         // The successor is not in the current loop or any nested loop.
                         // Add it to the outgoing edges of this loop and visit it later.
@@ -1468,10 +1461,9 @@ impl SpecialRPONumberer {
                         stack_depth = Self::push(this, stack_depth, succ, Self::BLOCK_UNVISITED2);
                         if Self::has_loop_number(succ) {
                             // Push the inner loop onto the loop stack.
-                            let next = ZoneVector::<SpecialRPONumbererLoopInfo>::index_mut(
-                                &raw mut (*this).loops,
-                                Self::get_loop_number(succ) as usize,
-                            );
+                            rt::dcheck!(Self::get_loop_number(succ) < num_loops);
+                            let next =
+                                ZoneVector::index_mut(&raw mut (*this).loops, Self::get_loop_number(succ) as usize);
                             (*next).end = order;
                             (*next).prev = loop_;
                             loop_ = next;
@@ -1481,10 +1473,7 @@ impl SpecialRPONumberer {
                     // Finished with all successors of the current block.
                     if Self::has_loop_number(block) {
                         // If we are going to pop a loop header, then add its entire body.
-                        let info = ZoneVector::<SpecialRPONumbererLoopInfo>::index_mut(
-                            &raw mut (*this).loops,
-                            Self::get_loop_number(block) as usize,
-                        );
+                        let info = ZoneVector::index_mut(&raw mut (*this).loops, Self::get_loop_number(block) as usize);
                         let mut b = (*info).start;
                         loop {
                             if BasicBlock::rpo_next(b) == (*info).end {
@@ -1509,7 +1498,7 @@ impl SpecialRPONumberer {
             (*this).order = order;
         }
         // Compute the correct loop headers and set the correct loop ends.
-        let mut current_loop: *mut SpecialRPONumbererLoopInfo = std::ptr::null_mut::<SpecialRPONumbererLoopInfo>();
+        let mut current_loop: *mut SpecialRPONumbererLoopInfo = ptr::null_mut();
         let mut current_header = BasicBlock::loop_header(entry);
         let mut loop_depth = BasicBlock::loop_depth(entry);
         if BasicBlock::is_loop_header(entry) {
@@ -1522,19 +1511,17 @@ impl SpecialRPONumberer {
             BasicBlock::set_rpo_number(current, Self::BLOCK_UNVISITED1);
             // Finish the previous loop(s) if we just exited them.
             while !current_header.is_null() && current == BasicBlock::loop_end(current_header) {
+                rt::dcheck!(BasicBlock::is_loop_header(current_header));
+                rt::dcheck!(!current_loop.is_null());
                 current_loop = (*current_loop).prev;
-                current_header =
-                    if current_loop.is_null() { std::ptr::null_mut::<BasicBlock>() } else { (*current_loop).header };
+                current_header = if current_loop.is_null() { ptr::null_mut() } else { (*current_loop).header };
                 loop_depth = loop_depth.wrapping_sub(1);
             }
             BasicBlock::set_loop_header(current, current_header);
             // Push a new loop onto the stack if this loop is a loop header.
             if Self::has_loop_number(current) {
                 loop_depth = loop_depth.wrapping_add(1);
-                current_loop = ZoneVector::<SpecialRPONumbererLoopInfo>::index_mut(
-                    &raw mut (*this).loops,
-                    Self::get_loop_number(current) as usize,
-                );
+                current_loop = ZoneVector::index_mut(&raw mut (*this).loops, Self::get_loop_number(current) as usize);
                 let loop_end = (*current_loop).end;
                 BasicBlock::set_loop_end(
                     current,
@@ -1554,8 +1541,8 @@ impl SpecialRPONumberer {
                     BasicBlock::id(current).to_int(),
                     BasicBlock::loop_depth(current)
                 );
-            } else if V8_FLAGS.trace_turbo_scheduler.to_bool() {
-                print_f(
+            } else if V8_FLAGS.trace_turbo_scheduler.to_value() {
+                printf(
                     c"id:%d has loop header id:%d, (depth == %d)\n".as_ptr(),
                     rt::va!(
                         BasicBlock::id(current).to_int(),
@@ -1577,85 +1564,65 @@ impl SpecialRPONumberer {
         backedges: *mut ZoneVector<pair<*mut BasicBlock, usize>>,
     ) {
         // Extend existing loop membership vectors.
-        for loop_ in rt::each(
-            ZoneVector::<SpecialRPONumbererLoopInfo>::begin_mut(&raw mut (*this).loops),
-            ZoneVector::<SpecialRPONumbererLoopInfo>::end_mut(&raw mut (*this).loops),
-        ) {
+        for loop_ in
+            rt::each(ZoneVector::begin_mut(&raw mut (*this).loops), ZoneVector::end_mut(&raw mut (*this).loops))
+        {
             BitVector::resize((*loop_).members, Schedule::basic_block_count((*this).schedule) as i32, (*this).zone);
         }
         // Extend loop information vector.
-        ZoneVector::<SpecialRPONumbererLoopInfo>::resize_with_value(
-            &raw mut (*this).loops,
-            num_loops,
-            &rt::zeroed!(SpecialRPONumbererLoopInfo),
-        );
+        ZoneVector::resize_with_value(&raw mut (*this).loops, num_loops, &rt::zeroed!(SpecialRPONumbererLoopInfo));
         // Compute loop membership starting from backedges.
         // O(max(loop_depth) * max(|loop|)
         let mut i: usize = 0;
-        while i < ZoneVector::<pair<*mut BasicBlock, usize>>::size(backedges) {
-            let member = (*ZoneVector::<pair<*mut BasicBlock, usize>>::at_mut(backedges, i)).first;
-            let header = BasicBlock::successor_at(
-                member,
-                (*ZoneVector::<pair<*mut BasicBlock, usize>>::at_mut(backedges, i)).second,
-            );
+        while i < ZoneVector::size(backedges) {
+            let member = (*ZoneVector::at_mut(backedges, i)).first;
+            let header = BasicBlock::successor_at(member, (*ZoneVector::at_mut(backedges, i)).second);
             let loop_num = Self::get_loop_number(header) as usize;
-            if (*ZoneVector::<SpecialRPONumbererLoopInfo>::index_mut(&raw mut (*this).loops, loop_num)).header.is_null()
-            {
-                (*ZoneVector::<SpecialRPONumbererLoopInfo>::index_mut(&raw mut (*this).loops, loop_num)).header =
-                    header;
-                (*ZoneVector::<SpecialRPONumbererLoopInfo>::index_mut(&raw mut (*this).loops, loop_num)).members =
-                    Zone::make_bit_vector(
-                        (*this).zone,
-                        Schedule::basic_block_count((*this).schedule) as i32,
-                        (*this).zone,
-                    );
+            if (*ZoneVector::index_mut(&raw mut (*this).loops, loop_num)).header.is_null() {
+                (*ZoneVector::index_mut(&raw mut (*this).loops, loop_num)).header = header;
+                (*ZoneVector::index_mut(&raw mut (*this).loops, loop_num)).members = Zone::make_bit_vector(
+                    (*this).zone,
+                    Schedule::basic_block_count((*this).schedule) as i32,
+                    (*this).zone,
+                );
             }
             let mut queue_length: i32 = 0;
             if member != header {
                 // As long as the header doesn't have a backedge to itself,
                 // Push the member onto the queue and process its predecessors.
                 if !BitVector::contains(
-                    (*ZoneVector::<SpecialRPONumbererLoopInfo>::index_mut(&raw mut (*this).loops, loop_num)).members,
+                    (*ZoneVector::index_mut(&raw mut (*this).loops, loop_num)).members,
                     BasicBlock::id(member).to_int(),
                 ) {
                     BitVector::add(
-                        (*ZoneVector::<SpecialRPONumbererLoopInfo>::index_mut(&raw mut (*this).loops, loop_num))
-                            .members,
+                        (*ZoneVector::index_mut(&raw mut (*this).loops, loop_num)).members,
                         BasicBlock::id(member).to_int(),
                     );
                 }
                 let v = queue_length;
                 queue_length = v.wrapping_add(1);
-                (*ZoneVector::<SpecialRPONumbererSpecialRPOStackFrame>::index_mut(queue, v as usize)).block = member;
+                (*ZoneVector::index_mut(queue, v as usize)).block = member;
             }
             // Propagate loop membership backwards. All predecessors of M up to the
             // loop header H are members of the loop too. O(|blocks between M and H|).
             while queue_length > 0 {
                 queue_length -= 1;
-                let block =
-                    (*ZoneVector::<SpecialRPONumbererSpecialRPOStackFrame>::index_mut(queue, queue_length as usize))
-                        .block;
+                let block = (*ZoneVector::index_mut(queue, queue_length as usize)).block;
                 let mut j: usize = 0;
                 while j < BasicBlock::predecessor_count(block) {
                     let pred = BasicBlock::predecessor_at(block, j);
                     if pred != header {
                         if !BitVector::contains(
-                            (*ZoneVector::<SpecialRPONumbererLoopInfo>::index_mut(&raw mut (*this).loops, loop_num))
-                                .members,
+                            (*ZoneVector::index_mut(&raw mut (*this).loops, loop_num)).members,
                             BasicBlock::id(pred).to_int(),
                         ) {
                             BitVector::add(
-                                (*ZoneVector::<SpecialRPONumbererLoopInfo>::index_mut(
-                                    &raw mut (*this).loops,
-                                    loop_num,
-                                ))
-                                .members,
+                                (*ZoneVector::index_mut(&raw mut (*this).loops, loop_num)).members,
                                 BasicBlock::id(pred).to_int(),
                             );
                             let v = queue_length;
                             queue_length = v.wrapping_add(1);
-                            (*ZoneVector::<SpecialRPONumbererSpecialRPOStackFrame>::index_mut(queue, v as usize))
-                                .block = pred;
+                            (*ZoneVector::index_mut(queue, v as usize)).block = pred;
                         }
                     }
                     j += 1;
@@ -1691,24 +1658,17 @@ impl Scheduler {
         b2: *mut BasicBlock,
     ) -> *mut BasicBlock {
         let entry1 =
-            MapI32ZoneMap::find_mut_3(&raw mut (*this).common_dominator_cache.base, &BasicBlock::id(b1).to_int());
-        if eq::<i32, *mut ZoneMap<i32, *mut BasicBlock>, TreeNodeI32ZoneMap>(
-            entry1,
-            MapI32ZoneMap::end_mut(&raw mut (*this).common_dominator_cache.base),
-        ) {
-            return std::ptr::null_mut::<BasicBlock>();
+            MapI32ZoneMap::find_mut(&raw mut (*this).common_dominator_cache.base, &BasicBlock::id(b1).to_int());
+        if eq(entry1, MapI32ZoneMap::end_mut(&raw mut (*this).common_dominator_cache.base)) {
+            return ptr::null_mut();
         }
-        let entry2 = MapBasicBlock::find_mut_3(
-            (*__map_iterator::<TreeIteratorI32ZoneMap>::arrow(&raw const entry1)).second as *mut MapBasicBlock,
+        let entry2 = MapBasicBlock::find_mut(
+            (*__map_iterator::arrow(&raw const entry1)).second as *mut MapBasicBlock,
             &BasicBlock::id(b2).to_int(),
         );
-        if eq::<i32, *mut BasicBlock, TreeNodeBasicBlock>(
-            entry2,
-            MapBasicBlock::end_mut(
-                (*__map_iterator::<TreeIteratorI32ZoneMap>::arrow(&raw const entry1)).second as *mut MapBasicBlock,
-            ),
-        ) {
-            return std::ptr::null_mut::<BasicBlock>();
+        if eq(entry2, MapBasicBlock::end_mut((*__map_iterator::arrow(&raw const entry1)).second as *mut MapBasicBlock))
+        {
+            return ptr::null_mut();
         }
         (*MapIteratorBasicBlock::arrow(&raw const entry2)).second
     }
@@ -1745,7 +1705,7 @@ impl Scheduler {
         // To keep memory consumption low, there'll be a bus stop every 64 blocks.
         // First, walk to the nearest bus stop.
         if BasicBlock::dominator_depth(b1) < BasicBlock::dominator_depth(b2) {
-            swap_mut::<*mut BasicBlock>(&raw mut b1, &raw mut b2);
+            swap_mut(&raw mut b1, &raw mut b2);
         }
         while (BasicBlock::dominator_depth(b1) & cache_granularity) != 0 {
             if BasicBlock::dominator_depth(b1) > BasicBlock::dominator_depth(b2) {
@@ -1797,22 +1757,17 @@ impl Scheduler {
             i += 1;
             let id2 = *(new_cache_entries as *mut i32).offset(i as isize);
             i = i.wrapping_add(1);
-            let entry = MapI32ZoneMap::find_mut_3(&raw mut (*this).common_dominator_cache.base, &raw const id1);
+            let entry = MapI32ZoneMap::find_mut(&raw mut (*this).common_dominator_cache.base, &raw const id1);
             let mapping: *mut ZoneMap<i32, *mut BasicBlock>;
-            if eq::<i32, *mut ZoneMap<i32, *mut BasicBlock>, TreeNodeI32ZoneMap>(
-                entry,
-                MapI32ZoneMap::end_mut(&raw mut (*this).common_dominator_cache.base),
-            ) {
+            if eq(entry, MapI32ZoneMap::end_mut(&raw mut (*this).common_dominator_cache.base)) {
                 mapping = Zone::make_zone::<ZoneMap<i32, *mut BasicBlock>>((*this).zone, (*this).zone);
                 *MapI32ZoneMap::index_copy(&raw mut (*this).common_dominator_cache.base, &raw const id1) = mapping;
             } else {
-                mapping = (*__map_iterator::<TreeIteratorI32ZoneMap>::arrow(&raw const entry)).second;
+                mapping = (*__map_iterator::arrow(&raw const entry)).second;
             }
             // If there was an existing entry, we would have found it earlier.
-            MapBasicBlock::insert_pair(
-                mapping as *mut MapBasicBlock,
-                &mut pair::<i32, *mut BasicBlock>::with_u1(id2, result),
-            );
+            // DCHECK_EQ(mapping->find(id2), mapping->end());
+            MapBasicBlock::insert_pair_3::<(), ()>(mapping as *mut MapBasicBlock, &mut pair::with_u1(id2, result));
         }
         result
     }
@@ -1822,6 +1777,7 @@ impl Scheduler {
         while !block.is_null() {
             let mut pred = BasicBlockVector::begin_mut(BasicBlock::predecessors_mut(block));
             let end = BasicBlockVector::end_mut(BasicBlock::predecessors_mut(block));
+            rt::dcheck!(pred != end); // All blocks except start have predecessors.
             let mut dominator = *pred;
             let mut deferred = BasicBlock::deferred(dominator);
             // For multiple predecessors, walk up the dominator tree until a common
@@ -1830,7 +1786,7 @@ impl Scheduler {
             // We use a one-element cache for previously-seen dominators. This gets
             // hit a lot for functions that have long chains of diamonds, and in
             // those cases turns quadratic into linear complexity.
-            let mut cache: *mut BasicBlock = std::ptr::null_mut::<BasicBlock>();
+            let mut cache: *mut BasicBlock = ptr::null_mut();
             pred = pred.add(1);
             while pred != end {
                 'next: {
@@ -1843,6 +1799,7 @@ impl Scheduler {
                             || BasicBlock::dominator(BasicBlock::dominator(BasicBlock::dominator(*pred))) == cache)
                     {
                         // Nothing to do, the last iteration covered this case.
+                        rt::dcheck!(dominator == BasicBlock::get_common_dominator(dominator, *pred));
                     } else {
                         dominator = BasicBlock::get_common_dominator(dominator, *pred);
                     }
@@ -1893,7 +1850,7 @@ pub struct PrepareUsesVisitor {
 
 impl PrepareUsesVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneStack::<*mut Node>::destroy::<64, 64>(&raw mut (*this).stack); }
+    pub unsafe fn destroy(this: *mut Self) { ZoneStack::destroy::<64, 64>(&raw mut (*this).stack); }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, scheduler: *mut Scheduler, graph: *mut TFGraph, zone: *mut Zone) {
@@ -1901,14 +1858,14 @@ impl PrepareUsesVisitor {
         (*this).schedule = (*scheduler).schedule;
         (*this).graph = graph;
         BitVector::construct_with_length(&raw mut (*this).visited, TFGraph::node_count((*this).graph) as i32, zone);
-        (*this).stack = ZoneStack::<*mut Node>::new(zone);
+        (*this).stack = ZoneStack::new(zone);
     }
 
     #[inline]
     pub unsafe fn run(this: *mut Self) {
         Self::initialize_placement(this, TFGraph::end((*this).graph));
         while !stack::<*mut Node, NodeDeque>::empty(&raw const (*this).stack.base) {
-            let node = *stack::<*mut Node, NodeDeque>::top_mut_2::<64>(&raw mut (*this).stack.base);
+            let node = *stack::top_mut_2::<64>(&raw mut (*this).stack.base);
             stack::<*mut Node, NodeDeque>::pop::<64>(&raw mut (*this).stack.base);
             Self::visit_inputs(this, node);
         }
@@ -1917,6 +1874,7 @@ impl PrepareUsesVisitor {
     #[inline]
     pub unsafe fn initialize_placement(this: *mut Self, node: *mut Node) {
         trace!(c"Pre #%d:%s\n".as_ptr(), Node::id(node), Operator::mnemonic(Node::op(node)));
+        rt::dcheck!(!Self::visited(this, node));
         if matches!(Scheduler::initialize_placement((*this).scheduler, node), SchedulerPlacement::Fixed) {
             // Fixed nodes are always roots for schedule late.
             NodeVector::push_back_copy(&raw mut (*(*this).scheduler).schedule_root_nodes, &raw const node);
@@ -1933,6 +1891,7 @@ impl PrepareUsesVisitor {
                 } else {
                     Schedule::block((*this).schedule, NodeProperties::get_control_input(node, 0))
                 };
+                rt::dcheck!(!block.is_null());
                 Schedule::add_node((*this).schedule, block, node);
             }
         }
@@ -1942,6 +1901,7 @@ impl PrepareUsesVisitor {
 
     #[inline]
     pub unsafe fn visit_inputs(this: *mut Self, node: *mut Node) {
+        rt::dcheck!(!matches!(Scheduler::get_placement((*this).scheduler, node), SchedulerPlacement::Unknown));
         let is_scheduled = Schedule::is_scheduled((*this).schedule, node);
         let coupled_control_edge = Scheduler::get_coupled_control_edge((*this).scheduler, node);
         let range = Node::input_edges(node);
@@ -1950,11 +1910,12 @@ impl PrepareUsesVisitor {
         while begin.ne(end) {
             let edge = begin.deref();
             let to = edge.to();
+            rt::dcheck!(node == edge.from());
             if !Self::visited(this, to) {
                 Self::initialize_placement(this, to);
             }
-            if V8_FLAGS.trace_turbo_scheduler.to_bool() {
-                print_f(
+            if V8_FLAGS.trace_turbo_scheduler.to_value() {
+                printf(
                     c"PostEdge #%d:%s->#%d:%s\n".as_ptr(),
                     rt::va!(
                         Node::id(node),
@@ -1964,6 +1925,7 @@ impl PrepareUsesVisitor {
                     ),
                 );
             }
+            rt::dcheck!(!matches!(Scheduler::get_placement((*this).scheduler, to), SchedulerPlacement::Unknown));
             if !is_scheduled && ne_i32(&edge.index(), &raw const coupled_control_edge) {
                 Scheduler::increment_unscheduled_use_count((*this).scheduler, to, node);
             }
@@ -2005,11 +1967,11 @@ pub struct ScheduleEarlyNodeVisitor {
 
 impl ScheduleEarlyNodeVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneQueue::<*mut Node>::destroy::<64, 64>(&raw mut (*this).queue); }
+    pub unsafe fn destroy(this: *mut Self) { ZoneQueue::destroy::<64, 64>(&raw mut (*this).queue); }
 
     #[inline]
     pub unsafe fn new(zone: *mut Zone, scheduler: *mut Scheduler) -> Self {
-        Self { scheduler, schedule: (*scheduler).schedule, queue: ZoneQueue::<*mut Node>::new(zone) }
+        Self { scheduler, schedule: (*scheduler).schedule, queue: ZoneQueue::new(zone) }
     }
 
     /// Run the schedule early algorithm on a set of fixed root nodes.
@@ -2033,8 +1995,8 @@ impl ScheduleEarlyNodeVisitor {
         // Fixed nodes already know their schedule early position.
         if matches!(Scheduler::get_placement((*this).scheduler, node), SchedulerPlacement::Fixed) {
             (*data).minimum_block = Schedule::block((*this).schedule, node);
-            if V8_FLAGS.trace_turbo_scheduler.to_bool() {
-                print_f(
+            if V8_FLAGS.trace_turbo_scheduler.to_value() {
+                printf(
                     c"Fixing #%d:%s minimum_block = id:%d, dominator_depth = %d\n".as_ptr(),
                     rt::va!(
                         Node::id(node),
@@ -2050,6 +2012,7 @@ impl ScheduleEarlyNodeVisitor {
             return;
         }
         // Propagate schedule early position.
+        rt::dcheck!(!(*data).minimum_block.is_null());
         let range = Node::uses(node);
         let mut begin = range.begin();
         let end = range.end();
@@ -2080,11 +2043,12 @@ impl ScheduleEarlyNodeVisitor {
         // Propagate new position if it is deeper down the dominator tree than the
         // current. Note that all inputs need to have minimum block position inside
         // the dominator chain of {node}'s minimum block position.
+        // DCHECK(InsideSameDominatorChain(block, data->minimum_block));
         if BasicBlock::dominator_depth(block) > BasicBlock::dominator_depth((*data).minimum_block) {
             (*data).minimum_block = block;
             queue::<*mut Node, NodeDeque>::push_copy(&raw mut (*this).queue.base, &raw const node);
-            if V8_FLAGS.trace_turbo_scheduler.to_bool() {
-                print_f(
+            if V8_FLAGS.trace_turbo_scheduler.to_value() {
+                printf(
                     c"Propagating #%d:%s minimum_block = id:%d, dominator_depth = %d\n".as_ptr(),
                     rt::va!(
                         Node::id(node),
@@ -2110,7 +2074,7 @@ impl Scheduler {
             return;
         }
         trace!(c"--- SCHEDULE EARLY -----------------------------------------\n".as_ptr());
-        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
+        if V8_FLAGS.trace_turbo_scheduler.to_value() {
             trace!(c"roots: ".as_ptr());
             for node in rt::values(
                 NodeVector::begin_mut(&raw mut (*this).schedule_root_nodes),
@@ -2145,9 +2109,7 @@ pub struct ScheduleLateNodeVisitor {
 
 impl ScheduleLateNodeVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ZoneDeque::<*mut BasicBlock>::destroy::<64, 64>(&raw mut (*this).marking_queue);
-    }
+    pub unsafe fn destroy(this: *mut Self) { ZoneDeque::destroy::<64, 64>(&raw mut (*this).marking_queue); }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone, scheduler: *mut Scheduler) {
@@ -2155,7 +2117,7 @@ impl ScheduleLateNodeVisitor {
         (*this).scheduler = scheduler;
         (*this).schedule = (*(*this).scheduler).schedule;
         BitVector::construct(&raw mut (*this).marked);
-        (*this).marking_queue = ZoneDeque::<*mut BasicBlock>::new((*scheduler).zone);
+        (*this).marking_queue = ZoneDeque::new((*scheduler).zone);
     }
 
     /// Run the schedule late algorithm on a set of fixed root nodes.
@@ -2203,18 +2165,22 @@ impl ScheduleLateNodeVisitor {
     /// optimal scheduling position.
     #[inline]
     pub unsafe fn visit_node(this: *mut Self, node: *mut Node) {
+        rt::dcheck!(0 == (*Scheduler::get_data((*this).scheduler, node)).unscheduled_count);
         // Don't schedule nodes that are already scheduled.
         if Schedule::is_scheduled((*this).schedule, node) {
             return;
         }
+        rt::dcheck!(matches!(Scheduler::get_placement((*this).scheduler, node), SchedulerPlacement::Schedulable));
         // Determine the dominating block for all of the uses of this node. It is
         // the latest block that this node can be scheduled in.
         trace!(c"Scheduling #%d:%s\n".as_ptr(), Node::id(node), Operator::mnemonic(Node::op(node)));
         let mut block = Self::get_common_dominator_of_uses(this, node);
+        rt::dcheck!(!block.is_null());
         // The schedule early block dominates the schedule late block.
         let min_block = (*Scheduler::get_data((*this).scheduler, node)).minimum_block;
-        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
-            print_f(
+        rt::dcheck!(min_block == BasicBlock::get_common_dominator(block, min_block));
+        if V8_FLAGS.trace_turbo_scheduler.to_value() {
+            printf(
                 c"Schedule late of #%d:%s is id:%d at loop depth %d, minimum = id:%d\n".as_ptr(),
                 rt::va!(
                     Node::id(node),
@@ -2231,6 +2197,7 @@ impl ScheduleLateNodeVisitor {
         let mut hoist_block = Self::get_hoist_block(this, block);
         if !hoist_block.is_null() && BasicBlock::dominator_depth(hoist_block) >= BasicBlock::dominator_depth(min_block)
         {
+            rt::dcheck!(SpecialRPONumberer::has_loop_blocks((*(*this).scheduler).special_rpo));
             loop {
                 trace!(
                     c"  hoisting #%d:%s to block id:%d\n".as_ptr(),
@@ -2238,6 +2205,7 @@ impl ScheduleLateNodeVisitor {
                     Operator::mnemonic(Node::op(node)),
                     BasicBlock::id(hoist_block).to_int()
                 );
+                rt::dcheck!(BasicBlock::loop_depth(hoist_block) < BasicBlock::loop_depth(block));
                 block = hoist_block;
                 hoist_block = Self::get_hoist_block(this, hoist_block);
                 if !(!hoist_block.is_null()
@@ -2246,7 +2214,7 @@ impl ScheduleLateNodeVisitor {
                     break;
                 }
             }
-        } else if bitand_4::<SchedulerFlag, u32>((*(*this).scheduler).flags, SchedulerFlag::SplitNodes).to_u32() != 0 {
+        } else if bitand_4((*(*this).scheduler).flags, SchedulerFlag::SplitNodes).to_mask_type() != 0 {
             // Split the {node} if beneficial and return the new {block} for it.
             block = Self::split_node(this, block, node);
         }
@@ -2279,7 +2247,7 @@ impl ScheduleLateNodeVisitor {
             if Self::is_marked(this, pred_block) {
                 continue;
             }
-            DequeRecyclingZoneAllocator::<*mut BasicBlock>::push_back_copy::<64>(
+            DequeRecyclingZoneAllocator::push_back_copy::<64>(
                 &raw mut (*this).marking_queue.base,
                 &raw const pred_block,
             );
@@ -2298,10 +2266,12 @@ impl ScheduleLateNodeVisitor {
         }
         // The {block} is common dominator of all uses of {node}, so we cannot
         // split anything unless the {block} has at least two successors.
+        rt::dcheck!(block == Self::get_common_dominator_of_uses(this, node));
         if BasicBlock::successor_count(block) < 2 {
             return block;
         }
         // Clear marking bits.
+        // DCHECK(marking_queue.empty());
         BitVector::clear(&raw mut (*this).marked);
         let new_size = Schedule::basic_block_count((*this).schedule).wrapping_add(1) as i32;
         if BitVector::length(&raw const (*this).marked) < new_size {
@@ -2328,9 +2298,7 @@ impl ScheduleLateNodeVisitor {
                         Operator::mnemonic(Node::op(node)),
                         BasicBlock::id(block).to_int()
                     );
-                    DequeRecyclingZoneAllocator::<*mut BasicBlock>::clear::<64, 64>(
-                        &raw mut (*this).marking_queue.base,
-                    );
+                    DequeRecyclingZoneAllocator::clear::<64, 64>(&raw mut (*this).marking_queue.base);
                     return block;
                 }
                 Self::mark_block(this, use_block);
@@ -2341,9 +2309,8 @@ impl ScheduleLateNodeVisitor {
         // successors are marked.
         loop {
             'next: {
-                let top_block =
-                    *DequeRecyclingZoneAllocator::<*mut BasicBlock>::front::<64>(&raw mut (*this).marking_queue.base);
-                DequeRecyclingZoneAllocator::<*mut BasicBlock>::pop_front::<64>(&raw mut (*this).marking_queue.base);
+                let top_block = *DequeRecyclingZoneAllocator::front::<64>(&raw mut (*this).marking_queue.base);
+                DequeRecyclingZoneAllocator::pop_front::<64>(&raw mut (*this).marking_queue.base);
                 if Self::is_marked(this, top_block) {
                     break 'next;
                 }
@@ -2363,7 +2330,7 @@ impl ScheduleLateNodeVisitor {
                     Self::mark_block(this, top_block);
                 }
             }
-            if DequeRecyclingZoneAllocator::<*mut BasicBlock>::empty(&raw const (*this).marking_queue.base) {
+            if DequeRecyclingZoneAllocator::empty(&raw const (*this).marking_queue.base) {
                 break;
             }
         }
@@ -2441,7 +2408,7 @@ impl ScheduleLateNodeVisitor {
     #[inline]
     pub unsafe fn get_hoist_block(this: *mut Self, block: *mut BasicBlock) -> *mut BasicBlock {
         if !SpecialRPONumberer::has_loop_blocks((*(*this).scheduler).special_rpo) {
-            return std::ptr::null_mut::<BasicBlock>();
+            return ptr::null_mut();
         }
         if BasicBlock::is_loop_header(block) {
             return BasicBlock::dominator(block);
@@ -2456,17 +2423,17 @@ impl ScheduleLateNodeVisitor {
             let range = SpecialRPONumberer::get_outgoing_blocks((*(*this).scheduler).special_rpo, header_block);
             for outgoing_block in rt::values(BasicBlockVector::begin(range), BasicBlockVector::end(range)) {
                 if Scheduler::get_common_dominator((*this).scheduler, block, outgoing_block) != block {
-                    return std::ptr::null_mut::<BasicBlock>();
+                    return ptr::null_mut();
                 }
             }
             return BasicBlock::dominator(header_block);
         }
-        std::ptr::null_mut::<BasicBlock>()
+        ptr::null_mut()
     }
 
     #[inline]
     pub unsafe fn get_common_dominator_of_uses(this: *mut Self, node: *mut Node) -> *mut BasicBlock {
-        let mut block: *mut BasicBlock = std::ptr::null_mut::<BasicBlock>();
+        let mut block: *mut BasicBlock = ptr::null_mut();
         let range = Node::use_edges(node);
         let mut begin = range.begin();
         let end = range.end();
@@ -2523,6 +2490,7 @@ impl ScheduleLateNodeVisitor {
                     Operator::mnemonic(Node::op(use_))
                 );
                 let merge = NodeProperties::get_control_input(use_, 0);
+                rt::dcheck!(IrOpcode::is_merge_opcode(Node::opcode(merge)));
                 let input = NodeProperties::get_control_input(merge, edge.index());
                 return Self::find_predecessor_block(this, input);
             }
@@ -2541,7 +2509,7 @@ impl ScheduleLateNodeVisitor {
         }
         let result = Schedule::block((*this).schedule, use_);
         if result.is_null() {
-            return std::ptr::null_mut::<BasicBlock>();
+            return ptr::null_mut();
         }
         trace!(
             c"  must dominate use #%d:%s in id:%d\n".as_ptr(),
@@ -2570,12 +2538,18 @@ impl ScheduleLateNodeVisitor {
         // Schedule the chain.
         let mut node = NodeProperties::get_effect_input(region_end, 0);
         while !matches!(Node::opcode(node), IrOpcodeValue::BeginRegion) {
+            rt::dcheck!(0 == (*Scheduler::get_data((*this).scheduler, node)).unscheduled_count);
+            rt::dcheck!(1 == Operator::effect_input_count(Node::op(node)));
+            rt::dcheck!(1 == Operator::effect_output_count(Node::op(node)));
+            rt::dcheck!(0 == Operator::control_output_count(Node::op(node)));
             // The value output (if there is any) must be consumed
             // by the EndRegion node.
+            rt::dcheck!(Operator::value_output_count(Node::op(node)) == 0 || node == Node::input_at(region_end, 0));
             Self::schedule_node(this, block, node);
             node = NodeProperties::get_effect_input(node, 0);
         }
         // Schedule the begin_region node.
+        rt::dcheck!(0 == (*Scheduler::get_data((*this).scheduler, node)).unscheduled_count);
         Self::schedule_node(this, block, node);
     }
 
@@ -2583,14 +2557,12 @@ impl ScheduleLateNodeVisitor {
     pub unsafe fn schedule_node(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
         Schedule::plan_node((*this).schedule, block, node);
         let block_id = BasicBlock::id(block).to_size();
-        if (*ZoneVector::<*mut NodeVector>::index_mut(&raw mut (*(*this).scheduler).scheduled_nodes, block_id))
-            .is_null()
-        {
-            *ZoneVector::<*mut NodeVector>::index_mut(&raw mut (*(*this).scheduler).scheduled_nodes, block_id) =
-                Zone::make::<NodeVector>((*this).zone, NodeVector::new((*this).zone));
+        if (*ZoneVector::index_mut(&raw mut (*(*this).scheduler).scheduled_nodes, block_id)).is_null() {
+            *ZoneVector::index_mut(&raw mut (*(*this).scheduler).scheduled_nodes, block_id) =
+                Zone::make((*this).zone, NodeVector::new((*this).zone));
         }
         NodeVector::push_back_copy(
-            *ZoneVector::<*mut NodeVector>::index_mut(&raw mut (*(*this).scheduler).scheduled_nodes, block_id),
+            *ZoneVector::index_mut(&raw mut (*(*this).scheduler).scheduled_nodes, block_id),
             &raw const node,
         );
         Scheduler::update_placement((*this).scheduler, node, SchedulerPlacement::Scheduled);
@@ -2610,13 +2582,13 @@ impl ScheduleLateNodeVisitor {
         }
         let copy = TFGraph::clone_node((*(*this).scheduler).graph, node);
         trace!(c"clone #%d:%s -> #%d\n".as_ptr(), Node::id(node), Operator::mnemonic(Node::op(node)), Node::id(copy));
-        ZoneVector::<SchedulerData>::resize_with_value(
+        ZoneVector::resize_with_value(
             &raw mut (*(*this).scheduler).node_data,
             Node::id(copy).wrapping_add(1) as usize,
             &Scheduler::default_scheduler_data((*this).scheduler),
         );
-        *ZoneVector::<SchedulerData>::index_mut(&raw mut (*(*this).scheduler).node_data, Node::id(copy) as usize) =
-            *ZoneVector::<SchedulerData>::index_mut(&raw mut (*(*this).scheduler).node_data, Node::id(node) as usize);
+        *ZoneVector::index_mut(&raw mut (*(*this).scheduler).node_data, Node::id(copy) as usize) =
+            *ZoneVector::index_mut(&raw mut (*(*this).scheduler).node_data, Node::id(node) as usize);
         copy
     }
 }
@@ -2629,7 +2601,7 @@ impl rt::Destroy for ScheduleLateNodeVisitor {
 impl Scheduler {
     pub unsafe fn schedule_late(this: *mut Self) {
         trace!(c"--- SCHEDULE LATE ------------------------------------------\n".as_ptr());
-        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
+        if V8_FLAGS.trace_turbo_scheduler.to_value() {
             trace!(c"roots: ".as_ptr());
             for node in rt::values(
                 NodeVector::begin_mut(&raw mut (*this).schedule_root_nodes),
@@ -2655,20 +2627,20 @@ impl Scheduler {
         // Add collected nodes for basic blocks to their blocks in the right order.
         let mut block_num: i32 = 0;
         for nodes in rt::values(
-            ZoneVector::<*mut NodeVector>::begin_mut(&raw mut (*this).scheduled_nodes),
-            ZoneVector::<*mut NodeVector>::end_mut(&raw mut (*this).scheduled_nodes),
+            ZoneVector::begin_mut(&raw mut (*this).scheduled_nodes),
+            ZoneVector::end_mut(&raw mut (*this).scheduled_nodes),
         ) {
             let id = BasicBlockId::from_int(block_num);
             block_num = block_num.wrapping_add(1);
             let block = Schedule::get_block_by_id((*this).schedule, id);
             if !nodes.is_null() {
-                let range = reversed::<*mut NodeVector, reverse_iterator<*mut *mut Node>, NodeVector>(nodes);
+                let range = reversed::<_, *mut *mut Node, _>(nodes);
                 let mut begin = range.begin();
                 let end = range.end();
-                while ne::<*mut Node>(begin, end) {
+                while ne_2(begin, end) {
                     let node = *begin.deref();
                     Schedule::add_node((*this).schedule, block, node);
-                    reverse_iterator::<*mut *mut Node>::inc(&raw mut begin);
+                    reverse_iterator::<*mut *mut Node>::inc_2(&raw mut begin);
                 }
             }
         }
@@ -2678,12 +2650,12 @@ impl Scheduler {
 
     pub unsafe fn fuse_floating_control(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
         trace!(c"--- FUSE FLOATING CONTROL ----------------------------------\n".as_ptr());
-        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
+        if V8_FLAGS.trace_turbo_scheduler.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                shl_3::<StdoutStream, *const Schedule>(
-                    shl::<StdoutStream, 38>(t.live(), rt::literal(b"Schedule before control flow fusion:\n\0")),
+                shl_3::<_, *const Schedule>(
+                    shl::<StdoutStream, _>(t.live(), rt::literal(b"Schedule before control flow fusion:\n\0")),
                     (*this).schedule,
                 );
             }
@@ -2696,7 +2668,7 @@ impl Scheduler {
         let mut b = BasicBlock::rpo_next(block);
         while !b.is_null() {
             BasicBlock::set_dominator_depth(b, -1);
-            BasicBlock::set_dominator(b, std::ptr::null_mut::<BasicBlock>());
+            BasicBlock::set_dominator(b, ptr::null_mut());
             b = BasicBlock::rpo_next(b);
         }
         Self::propagate_immediate_dominators(BasicBlock::rpo_next(block));
@@ -2720,7 +2692,7 @@ impl Scheduler {
                 UsesConstIterator::inc(&raw mut begin);
             }
         }
-        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
+        if V8_FLAGS.trace_turbo_scheduler.to_value() {
             trace!(c"propagation roots: ".as_ptr());
             for r in rt::values(NodeVector::begin_mut(propagation_roots), NodeVector::end_mut(propagation_roots)) {
                 trace!(c"#%d:%s ".as_ptr(), Node::id(r), Operator::mnemonic(Node::op(r)));
@@ -2734,17 +2706,17 @@ impl Scheduler {
         ScheduleEarlyNodeVisitor::run(&raw mut schedule_early_visitor, propagation_roots);
         // Move previously planned nodes.
         // TODO(turbofan): Improve that by supporting bulk moves.
-        ZoneVector::<*mut NodeVector>::resize(
+        ZoneVector::<*mut NodeVector>::resize_usize(
             &raw mut (*this).scheduled_nodes,
             Schedule::basic_block_count((*this).schedule),
         );
         Self::move_planned_nodes(this, block, Schedule::block((*this).schedule, node));
-        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
+        if V8_FLAGS.trace_turbo_scheduler.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                shl_3::<StdoutStream, *const Schedule>(
-                    shl::<StdoutStream, 37>(t.live(), rt::literal(b"Schedule after control flow fusion:\n\0")),
+                shl_3::<_, *const Schedule>(
+                    shl::<StdoutStream, _>(t.live(), rt::literal(b"Schedule after control flow fusion:\n\0")),
                     (*this).schedule,
                 );
             }
@@ -2757,10 +2729,8 @@ impl Scheduler {
             BasicBlock::id(from).to_int(),
             BasicBlock::id(to).to_int()
         );
-        let from_nodes =
-            *ZoneVector::<*mut NodeVector>::index_mut(&raw mut (*this).scheduled_nodes, BasicBlock::id(from).to_size());
-        let to_nodes =
-            *ZoneVector::<*mut NodeVector>::index_mut(&raw mut (*this).scheduled_nodes, BasicBlock::id(to).to_size());
+        let from_nodes = *ZoneVector::index_mut(&raw mut (*this).scheduled_nodes, BasicBlock::id(from).to_size());
+        let to_nodes = *ZoneVector::index_mut(&raw mut (*this).scheduled_nodes, BasicBlock::id(to).to_size());
         if from_nodes.is_null() {
             return;
         }
@@ -2776,15 +2746,9 @@ impl Scheduler {
             );
             NodeVector::clear(from_nodes);
         } else {
-            swap_mut::<*mut NodeVector>(
-                ZoneVector::<*mut NodeVector>::index_mut(
-                    &raw mut (*this).scheduled_nodes,
-                    BasicBlock::id(from).to_size(),
-                ),
-                ZoneVector::<*mut NodeVector>::index_mut(
-                    &raw mut (*this).scheduled_nodes,
-                    BasicBlock::id(to).to_size(),
-                ),
+            swap_mut(
+                ZoneVector::index_mut(&raw mut (*this).scheduled_nodes, BasicBlock::id(from).to_size()),
+                ZoneVector::index_mut(&raw mut (*this).scheduled_nodes, BasicBlock::id(to).to_size()),
             );
         }
     }

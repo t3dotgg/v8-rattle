@@ -27,17 +27,15 @@
 //
 // From test/unittests/parser/decls-unittest.cc
 
-use crate::include::v8_context::{Context, ExtensionConfiguration};
+use std::ptr;
+use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_external::External;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::{PropertyCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
-use crate::include::v8_message::ScriptOrigin;
-use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{NONE, SideEffectType};
 use crate::include::v8_persistent_handle::{Persistent, PersistentBase};
 use crate::include::v8_primitive::{Boolean, Integer, Name, NewStringType, Number, String, undefined};
@@ -46,7 +44,7 @@ use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_template::{
-    ConstructorBehavior, FunctionTemplate, Intercepted, NamedPropertyHandlerConfiguration, ObjectTemplate, Signature,
+    ConstructorBehavior, FunctionTemplate, Intercepted, NamedPropertyHandlerConfiguration, ObjectTemplate,
     property_handler_flags,
 };
 use crate::include::v8_value::Value;
@@ -110,11 +108,11 @@ impl DeclarationContext {
         (*this).vptr = rt::table!(DECLARATION_CONTEXT_VTABLE);
         if (*this).is_initialized {
             let _scope = rt::scoped(HandleScope::new((*this).isolate));
-            let context = Local::<Context>::make_persistent_base((*this).isolate, &raw const (*this).context.base);
-            Context::exit(Local::<Context>::arrow(&raw const context));
-            PersistentBase::<Context>::reset(&raw mut (*this).context.base);
+            let context = Local::make_persistent_base((*this).isolate, &raw const (*this).context.base);
+            Context::exit(Local::arrow(&raw const context));
+            PersistentBase::reset(&raw mut (*this).context.base);
         }
-        Persistent::<Context>::destroy(&raw mut (*this).context);
+        Persistent::destroy(&raw mut (*this).context);
     }
 
     #[inline]
@@ -145,7 +143,7 @@ impl DeclarationContext {
     /// but may be overwritten.
     #[inline]
     pub unsafe fn get_holder(this: *mut Self, function: Local<FunctionTemplate>) -> Local<ObjectTemplate> {
-        FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const function))
+        FunctionTemplate::instance_template(Local::arrow(&raw const function))
     }
 
     pub unsafe fn handle_get_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
@@ -187,7 +185,7 @@ impl rt::Destroy for DeclarationContext {
 pub static DECLARATION_CONTEXT_VTABLE: rt::Const<(rt::VTable<DeclarationContextVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeclarationContextVtable {
             destroy: DeclarationContext::destroy,
             delete: |p0| unsafe {
@@ -210,7 +208,7 @@ impl DeclarationContext {
             vptr: rt::table!(DECLARATION_CONTEXT_VTABLE),
             isolate: Isolate::get_current(),
             is_initialized: false,
-            context: Persistent::<Context>::new(),
+            context: Persistent::new(),
             get_count: 0,
             set_count: 0,
             query_count: 0,
@@ -231,12 +229,12 @@ impl DeclarationContext {
         let function = FunctionTemplate::make(
             (*this).isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
@@ -247,7 +245,7 @@ impl DeclarationContext {
             DECLARATION_CONTEXT_TAG,
         ));
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&Self::dyn_get_holder(this, function)),
+            Local::arrow(&Self::dyn_get_holder(this, function)),
             &NamedPropertyHandlerConfiguration::new(
                 Some(Self::handle_get_plain),
                 Some(Self::handle_set_plain),
@@ -260,22 +258,16 @@ impl DeclarationContext {
         );
         let context = Context::make(
             (*this).isolate,
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::from_local(FunctionTemplate::instance_template(
-                Local::<FunctionTemplate>::arrow(&raw const function),
-            )),
-            MaybeLocal::<Value>::from_local(Local::<Value>::new()),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::from_local(FunctionTemplate::instance_template(Local::arrow(&raw const function))),
+            MaybeLocal::from_local(Local::<Value>::new()),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
-        PersistentBase::<Context>::reset_with_isolate(
-            &raw mut (*this).context.base,
-            (*this).isolate,
-            &raw const context,
-        );
-        Context::enter(Local::<Context>::arrow(&raw const context));
+        PersistentBase::reset_with_isolate(&raw mut (*this).context.base, (*this).isolate, &raw const context);
+        Context::enter(Local::arrow(&raw const context));
         (*this).is_initialized = true;
         // Reset counts. Bootstrapping might have called into the interceptor.
         (*this).get_count = 0;
@@ -303,13 +295,13 @@ impl DeclarationContext {
         let context = Isolate::get_current_context(Self::isolate(this));
         let mut script = Script::compile(
             context,
-            MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                 Self::isolate(this),
                 source,
                 NewStringType::Normal,
                 -1,
             )),
-            std::ptr::null_mut::<ScriptOrigin>(),
+            ptr::null_mut(),
         );
         if matches!(expectations, Expectations::EXPECT_ERROR) {
             check!(script.is_empty(), c"script.IsEmpty()");
@@ -317,7 +309,7 @@ impl DeclarationContext {
         }
         check!(!script.is_empty(), c"!script.IsEmpty()");
         let mut result =
-            Script::run(Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&raw mut script)), context);
+            Script::run(Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&raw mut script)), context);
         check_eq!(get, Self::get_count(this), c"get == get_count()");
         check_eq!(set, Self::set_count(this), c"set == set_count()");
         check_eq!(query, Self::query_count(this), c"query == query_count()");
@@ -325,10 +317,10 @@ impl DeclarationContext {
             check!(!TryCatch::has_caught(catcher), c"!catcher.HasCaught()");
             if !value.base.base.is_empty() {
                 check!(
-                    Maybe::<bool>::from_just_move(&mut Value::equals(
-                        Local::<Value>::arrow(&raw const value),
+                    Maybe::from_just_move(&mut Value::equals(
+                        Local::arrow(&raw const value),
                         context,
-                        MaybeLocal::<Value>::to_local_checked(&raw mut result)
+                        MaybeLocal::<Value>::to_local_checked_value(&raw mut result)
                     )),
                     c"value->Equals(context, result.ToLocalChecked()).FromJust()"
                 );
@@ -338,8 +330,8 @@ impl DeclarationContext {
             check!(TryCatch::has_caught(catcher), c"catcher.HasCaught()");
             if !value.base.base.is_empty() {
                 check!(
-                    Maybe::<bool>::from_just_move(&mut Value::equals(
-                        Local::<Value>::arrow(&raw const value),
+                    Maybe::from_just_move(&mut Value::equals(
+                        Local::arrow(&raw const value),
                         context,
                         TryCatch::exception(catcher)
                     )),
@@ -354,16 +346,13 @@ impl DeclarationContext {
     /// The handlers are called as static functions that forward
     /// to the instance specific virtual methods.
     pub unsafe fn handle_get(key: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-        let context = Self::get_instance(PropertyCallbackInfo::<Value>::data_v2::<
+        let context = Self::get_instance(PropertyCallbackInfo::data_v2::<
             { PropertyCallbackInfo::<Value>::CALLBACK_INFO_INDEX },
         >(info));
         (*context).get_count = (*context).get_count.wrapping_add(1);
         let result = Self::get(context, key);
         if !result.base.base.is_empty() {
-            ReturnValue::<Value>::set_non_empty::<Value>(
-                &mut PropertyCallbackInfo::<Value>::get_return_value(info),
-                result,
-            );
+            ReturnValue::set_non_empty(&mut PropertyCallbackInfo::<Value>::get_return_value(info), result);
             return Intercepted::Yes;
         }
         Intercepted::No
@@ -374,13 +363,13 @@ impl DeclarationContext {
         value: Local<Value>,
         info: *const PropertyCallbackInfo<Boolean>,
     ) -> Intercepted {
-        let context = Self::get_instance(PropertyCallbackInfo::<Boolean>::data_v2::<
+        let context = Self::get_instance(PropertyCallbackInfo::data_v2::<
             { PropertyCallbackInfo::<Boolean>::CALLBACK_INFO_INDEX },
         >(info));
         (*context).set_count = (*context).set_count.wrapping_add(1);
         let maybe_result = Self::set(context, key, value);
         let mut result = false;
-        if Maybe::<bool>::to(&raw const maybe_result, &raw mut result) {
+        if Maybe::to(&raw const maybe_result, &raw mut result) {
             if !result {
                 ReturnValue::<Boolean>::set_false(&mut PropertyCallbackInfo::<Boolean>::get_return_value(info));
             }
@@ -390,24 +379,20 @@ impl DeclarationContext {
     }
 
     pub unsafe fn handle_query(key: Local<Name>, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
-        let context = Self::get_instance(PropertyCallbackInfo::<Integer>::data_v2::<
+        let context = Self::get_instance(PropertyCallbackInfo::data_v2::<
             { PropertyCallbackInfo::<Integer>::CALLBACK_INFO_INDEX },
         >(info));
         (*context).query_count = (*context).query_count.wrapping_add(1);
         let result = Self::dyn_query(context, key);
         if !result.base.base.is_empty() {
-            ReturnValue::<Integer>::set_non_empty::<Integer>(
-                &mut PropertyCallbackInfo::<Integer>::get_return_value(info),
-                result,
-            );
+            ReturnValue::set_non_empty(&mut PropertyCallbackInfo::<Integer>::get_return_value(info), result);
             return Intercepted::Yes;
         }
         Intercepted::No
     }
 
     pub unsafe fn get_instance(data: Local<Data>) -> *mut Self {
-        let value =
-            External::value(Local::<External>::arrow(&Local::<External>::cast_data(data)), DECLARATION_CONTEXT_TAG);
+        let value = External::value(Local::arrow(&Local::<External>::cast_data(data)), DECLARATION_CONTEXT_TAG);
         value as *mut Self
     }
 
@@ -438,9 +423,7 @@ impl DeclsTestUnknownTest {
                 0,
                 0,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
         }
         {
@@ -452,10 +435,7 @@ impl DeclsTestUnknownTest {
                 /* initialization */ 1,
                 0,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    0,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 0)),
             );
         }
         {
@@ -467,7 +447,7 @@ impl DeclsTestUnknownTest {
                 1,
                 1,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::new(),
+                Local::new(),
             );
         }
     }
@@ -478,12 +458,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Unknown".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -501,7 +481,7 @@ pub unsafe fn start_test_info() {
                 246,
             ),
             UniquePtrDeclsTestUnknownTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<DeclsTestUnknownTest>, UniquePtrDeclsTestUnknownTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrDeclsTestUnknownTest>(
                     TestFactoryImpl::<DeclsTestUnknownTest>::new_decls_test_unknown_test(),
                 ))
                 .0,
@@ -539,7 +519,7 @@ pub struct DeclsTestUnknownTestVtable {
 pub static DECLS_TEST_UNKNOWN_TEST_VTABLE: rt::Const<(rt::VTable<DeclsTestUnknownTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeclsTestUnknownTestVtable {
             destroy: DeclsTestUnknownTest::destroy,
             delete: |p0| unsafe {
@@ -571,7 +551,7 @@ impl AbsentPropertyContext {
     pub unsafe fn destroy(this: *mut Self) { DeclarationContext::destroy(this as *mut DeclarationContext); }
 
     #[inline]
-    pub unsafe fn query(this: *mut Self, key: Local<Name>) -> Local<Integer> { Local::<Integer>::new() }
+    pub unsafe fn query(this: *mut Self, key: Local<Name>) -> Local<Integer> { Local::new() }
 }
 
 #[repr(C)]
@@ -594,7 +574,7 @@ impl rt::Destroy for AbsentPropertyContext {
 pub static ABSENT_PROPERTY_CONTEXT_VTABLE: rt::Const<(rt::VTable<AbsentPropertyContextVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AbsentPropertyContextVtable {
             destroy: AbsentPropertyContext::destroy,
             delete: |p0| unsafe {
@@ -633,9 +613,7 @@ impl DeclsTestAbsentTest {
                 0,
                 0,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
         }
         {
@@ -647,10 +625,7 @@ impl DeclsTestAbsentTest {
                 /* initialization */ 1,
                 0,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    0,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 0)),
             );
         }
         {
@@ -662,7 +637,7 @@ impl DeclsTestAbsentTest {
                 1,
                 1,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::new(),
+                Local::new(),
             );
         }
         {
@@ -674,9 +649,7 @@ impl DeclsTestAbsentTest {
                 0,
                 0,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
         }
     }
@@ -687,12 +660,12 @@ pub static DECLS_TEST_ABSENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late:
 pub unsafe fn start_decls_test_absent_test_test_info() {
     *DECLS_TEST_ABSENT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Absent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -710,7 +683,7 @@ pub unsafe fn start_decls_test_absent_test_test_info() {
                 279,
             ),
             UniquePtrDeclsTestAbsentTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<DeclsTestAbsentTest>, UniquePtrDeclsTestAbsentTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrDeclsTestAbsentTest>(
                     TestFactoryImpl::<DeclsTestAbsentTest>::new_decls_test_absent_test(),
                 ))
                 .0,
@@ -746,7 +719,7 @@ pub struct DeclsTestAbsentTestVtable {
 pub static DECLS_TEST_ABSENT_TEST_VTABLE: rt::Const<(rt::VTable<DeclsTestAbsentTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeclsTestAbsentTestVtable {
             destroy: DeclsTestAbsentTest::destroy,
             delete: |p0| unsafe {
@@ -790,8 +763,8 @@ impl AppearingPropertyContext {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self {
-            vptr: std::ptr::null::<rt::Table>(),
-            isolate: std::ptr::null_mut::<Isolate>(),
+            vptr: ptr::null(),
+            isolate: ptr::null_mut(),
             is_initialized: false,
             context: rt::room!(Persistent<Context>),
             get_count: 0,
@@ -849,7 +822,7 @@ impl rt::Destroy for AppearingPropertyContext {
 pub static APPEARING_PROPERTY_CONTEXT_VTABLE: rt::Const<(rt::VTable<AppearingPropertyContextVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AppearingPropertyContextVtable {
             destroy: AppearingPropertyContext::destroy,
             delete: |p0| unsafe {
@@ -888,9 +861,7 @@ impl DeclsTestAppearingTest {
                 0,
                 0,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
         }
         {
@@ -902,10 +873,7 @@ impl DeclsTestAppearingTest {
                 /* initialization */ 1,
                 0,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    0,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 0)),
             );
         }
         {
@@ -917,7 +885,7 @@ impl DeclsTestAppearingTest {
                 1,
                 1,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::new(),
+                Local::new(),
             );
         }
     }
@@ -928,12 +896,12 @@ pub static DECLS_TEST_APPEARING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::La
 pub unsafe fn start_decls_test_appearing_test_test_info() {
     *DECLS_TEST_APPEARING_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Appearing".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -951,11 +919,10 @@ pub unsafe fn start_decls_test_appearing_test_test_info() {
                 343,
             ),
             UniquePtrDeclsTestAppearingTest::release(
-                &mut rt::scoped(
-                    make_unique::<TestFactoryImpl<DeclsTestAppearingTest>, UniquePtrDeclsTestAppearingTest>(
-                        TestFactoryImpl::<DeclsTestAppearingTest>::new_decls_test_appearing_test(),
-                    ),
-                )
+                &mut rt::scoped(make_unique::<_, UniquePtrDeclsTestAppearingTest>(TestFactoryImpl::<
+                    DeclsTestAppearingTest,
+                >::new_decls_test_appearing_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -989,7 +956,7 @@ pub struct DeclsTestAppearingTestVtable {
 pub static DECLS_TEST_APPEARING_TEST_VTABLE: rt::Const<(rt::VTable<DeclsTestAppearingTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeclsTestAppearingTestVtable {
             destroy: DeclsTestAppearingTest::destroy,
             delete: |p0| unsafe {
@@ -1034,7 +1001,7 @@ impl ExistsInPrototypeContext {
     /// Use the prototype as the holder for the interceptors.
     #[inline]
     pub unsafe fn get_holder(this: *mut Self, function: Local<FunctionTemplate>) -> Local<ObjectTemplate> {
-        FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(&raw const function))
+        FunctionTemplate::prototype_template(Local::arrow(&raw const function))
     }
 }
 
@@ -1058,7 +1025,7 @@ impl rt::Destroy for ExistsInPrototypeContext {
 pub static EXISTS_IN_PROTOTYPE_CONTEXT_VTABLE: rt::Const<(rt::VTable<ExistsInPrototypeContextVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExistsInPrototypeContextVtable {
             destroy: ExistsInPrototypeContext::destroy,
             delete: |p0| unsafe {
@@ -1097,7 +1064,7 @@ impl DeclsTestExistsInPrototypeTest {
                 0,
                 1,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     87,
                 )),
@@ -1112,9 +1079,7 @@ impl DeclsTestExistsInPrototypeTest {
                 0,
                 0,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
         }
         {
@@ -1126,10 +1091,7 @@ impl DeclsTestExistsInPrototypeTest {
                 0,
                 0,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    0,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 0)),
             );
         }
     }
@@ -1140,12 +1102,12 @@ pub static DECLS_TEST_EXISTS_IN_PROTOTYPE_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_decls_test_exists_in_prototype_test_test_info() {
     *DECLS_TEST_EXISTS_IN_PROTOTYPE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ExistsInPrototype".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1163,10 +1125,7 @@ pub unsafe fn start_decls_test_exists_in_prototype_test_test_info() {
                 385,
             ),
             UniquePtrDeclsTestExistsInPrototypeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DeclsTestExistsInPrototypeTest>,
-                    UniquePtrDeclsTestExistsInPrototypeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDeclsTestExistsInPrototypeTest>(
                     TestFactoryImpl::<DeclsTestExistsInPrototypeTest>::new_decls_test_exists_in_prototype_test(),
                 ))
                 .0,
@@ -1202,7 +1161,7 @@ pub struct DeclsTestExistsInPrototypeTestVtable {
 pub static DECLS_TEST_EXISTS_IN_PROTOTYPE_TEST_VTABLE: rt::Const<(rt::VTable<DeclsTestExistsInPrototypeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeclsTestExistsInPrototypeTestVtable {
             destroy: DeclsTestExistsInPrototypeTest::destroy,
             delete: |p0| unsafe {
@@ -1242,7 +1201,7 @@ impl AbsentInPrototypeContext {
     /// Use the prototype as the holder for the interceptors.
     #[inline]
     pub unsafe fn get_holder(this: *mut Self, function: Local<FunctionTemplate>) -> Local<ObjectTemplate> {
-        FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(&raw const function))
+        FunctionTemplate::prototype_template(Local::arrow(&raw const function))
     }
 }
 
@@ -1266,7 +1225,7 @@ impl rt::Destroy for AbsentInPrototypeContext {
 pub static ABSENT_IN_PROTOTYPE_CONTEXT_VTABLE: rt::Const<(rt::VTable<AbsentInPrototypeContextVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AbsentInPrototypeContextVtable {
             destroy: AbsentInPrototypeContext::destroy,
             delete: |p0| unsafe {
@@ -1303,9 +1262,7 @@ impl DeclsTestAbsentInPrototypeTest {
                 0,
                 0,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
         }
     }
@@ -1316,12 +1273,12 @@ pub static DECLS_TEST_ABSENT_IN_PROTOTYPE_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_decls_test_absent_in_prototype_test_test_info() {
     *DECLS_TEST_ABSENT_IN_PROTOTYPE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AbsentInPrototype".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1339,10 +1296,7 @@ pub unsafe fn start_decls_test_absent_in_prototype_test_test_info() {
                 421,
             ),
             UniquePtrDeclsTestAbsentInPrototypeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DeclsTestAbsentInPrototypeTest>,
-                    UniquePtrDeclsTestAbsentInPrototypeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDeclsTestAbsentInPrototypeTest>(
                     TestFactoryImpl::<DeclsTestAbsentInPrototypeTest>::new_decls_test_absent_in_prototype_test(),
                 ))
                 .0,
@@ -1378,7 +1332,7 @@ pub struct DeclsTestAbsentInPrototypeTestVtable {
 pub static DECLS_TEST_ABSENT_IN_PROTOTYPE_TEST_VTABLE: rt::Const<(rt::VTable<DeclsTestAbsentInPrototypeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeclsTestAbsentInPrototypeTestVtable {
             destroy: DeclsTestAbsentInPrototypeTest::destroy,
             delete: |p0| unsafe {
@@ -1405,20 +1359,20 @@ impl SimpleContext {
         (*this).handle_scope = HandleScope::new(Isolate::get_current());
         (*this).context = Context::make(
             Isolate::get_current(),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
-        Context::enter(Local::<Context>::arrow(&raw const (*this).context));
+        Context::enter(Local::arrow(&raw const (*this).context));
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        Context::exit(Local::<Context>::arrow(&raw const (*this).context));
+        Context::exit(Local::arrow(&raw const (*this).context));
         HandleScope::destroy(&raw mut (*this).handle_scope);
     }
 
@@ -1430,31 +1384,24 @@ impl SimpleContext {
         TryCatch::set_verbose(catcher, true);
         let mut script = Script::compile(
             (*this).context,
-            MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-                isolate,
-                source,
-                NewStringType::Normal,
-                -1,
-            )),
-            std::ptr::null_mut::<ScriptOrigin>(),
+            MaybeLocal::to_local_checked(&mut String::new_from_utf8(isolate, source, NewStringType::Normal, -1)),
+            ptr::null_mut(),
         );
         if matches!(expectations, Expectations::EXPECT_ERROR) {
             check!(script.is_empty(), c"script.IsEmpty()");
             return;
         }
         check!(!script.is_empty(), c"!script.IsEmpty()");
-        let mut result = Script::run(
-            Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&raw mut script)),
-            (*this).context,
-        );
+        let mut result =
+            Script::run(Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&raw mut script)), (*this).context);
         if matches!(expectations, Expectations::EXPECT_RESULT) {
             check!(!TryCatch::has_caught(catcher), c"!catcher.HasCaught()");
             if !value.base.base.is_empty() {
                 check!(
-                    Maybe::<bool>::from_just_move(&mut Value::equals(
-                        Local::<Value>::arrow(&raw const value),
+                    Maybe::from_just_move(&mut Value::equals(
+                        Local::arrow(&raw const value),
                         (*this).context,
-                        MaybeLocal::<Value>::to_local_checked(&raw mut result)
+                        MaybeLocal::<Value>::to_local_checked_value(&raw mut result)
                     )),
                     c"value->Equals(context_, result.ToLocalChecked()).FromJust()"
                 );
@@ -1464,8 +1411,8 @@ impl SimpleContext {
             check!(TryCatch::has_caught(catcher), c"catcher.HasCaught()");
             if !value.base.base.is_empty() {
                 check!(
-                    Maybe::<bool>::from_just_move(&mut Value::equals(
-                        Local::<Value>::arrow(&raw const value),
+                    Maybe::from_just_move(&mut Value::equals(
+                        Local::arrow(&raw const value),
                         (*this).context,
                         TryCatch::exception(catcher)
                     )),
@@ -1496,55 +1443,37 @@ impl DeclsTestCrossScriptReferencesTest {
                 context,
                 c"var x = 1; x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    1,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 1)),
             );
             SimpleContext::check(
                 context,
                 c"var x = 2; x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    2,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 2)),
             );
             SimpleContext::check(
                 context,
                 c"x = 5; x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    5,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 5)),
             );
             SimpleContext::check(
                 context,
                 c"var x = 6; x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    6,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 6)),
             );
             SimpleContext::check(
                 context,
                 c"this.x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    6,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 6)),
             );
             SimpleContext::check(
                 context,
                 c"function x() { return 7 }; x()".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    7,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 7)),
             );
         }
     }
@@ -1555,12 +1484,12 @@ pub static DECLS_TEST_CROSS_SCRIPT_REFERENCES_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_decls_test_cross_script_references_test_test_info() {
     *DECLS_TEST_CROSS_SCRIPT_REFERENCES_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CrossScriptReferences".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1578,10 +1507,7 @@ pub unsafe fn start_decls_test_cross_script_references_test_test_info() {
                 474,
             ),
             UniquePtrDeclsTestCrossScriptReferencesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DeclsTestCrossScriptReferencesTest>,
-                    UniquePtrDeclsTestCrossScriptReferencesTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDeclsTestCrossScriptReferencesTest>(
                     TestFactoryImpl::<DeclsTestCrossScriptReferencesTest>::new_decls_test_cross_script_references_test(
                     ),
                 ))
@@ -1619,7 +1545,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_REFERENCES_TEST_VTABLE: rt::Const<(
     rt::VTable<DeclsTestCrossScriptReferencesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeclsTestCrossScriptReferencesTestVtable {
         destroy: DeclsTestCrossScriptReferencesTest::destroy,
         delete: |p0| unsafe {
@@ -1649,17 +1575,9 @@ impl DeclsTestCrossScriptReferencesSimpleTest {
                 context,
                 c"let x = 1; x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    1,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 1)),
             );
-            SimpleContext::check(
-                context,
-                c"let x = 5; x".as_ptr(),
-                Expectations::EXPECT_EXCEPTION,
-                Local::<Value>::new(),
-            );
+            SimpleContext::check(context, c"let x = 5; x".as_ptr(), Expectations::EXPECT_EXCEPTION, Local::new());
         }
     }
 }
@@ -1668,7 +1586,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_REFERENCES_SIMPLE_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_decls_test_cross_script_references_simple_test_test_info() {
     *DECLS_TEST_CROSS_SCRIPT_REFERENCES_SIMPLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CrossScriptReferences_Simple".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 489)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 489), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 489), UniquePtrDeclsTestCrossScriptReferencesSimpleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeclsTestCrossScriptReferencesSimpleTest>, UniquePtrDeclsTestCrossScriptReferencesSimpleTest>(TestFactoryImpl::<DeclsTestCrossScriptReferencesSimpleTest>::new_decls_test_cross_script_references_simple_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CrossScriptReferences_Simple".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 489)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 489), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 489), UniquePtrDeclsTestCrossScriptReferencesSimpleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeclsTestCrossScriptReferencesSimpleTest>(TestFactoryImpl::<DeclsTestCrossScriptReferencesSimpleTest>::new_decls_test_cross_script_references_simple_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1700,7 +1618,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_REFERENCES_SIMPLE_TEST_VTABLE: rt::Const<(
     rt::VTable<DeclsTestCrossScriptReferencesSimpleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeclsTestCrossScriptReferencesSimpleTestVtable {
         destroy: DeclsTestCrossScriptReferencesSimpleTest::destroy,
         delete: |p0| unsafe {
@@ -1732,7 +1650,7 @@ impl DeclsTestCrossScriptReferencesSimple2Test {
                     context,
                     c"let x = 1; x".as_ptr(),
                     Expectations::EXPECT_RESULT,
-                    Local::<Value>::from_local_number(Number::make_i32(
+                    Local::from_local_number(Number::make_i32(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         1,
                     )),
@@ -1741,7 +1659,7 @@ impl DeclsTestCrossScriptReferencesSimple2Test {
                     context,
                     c"let z = 4; z".as_ptr(),
                     Expectations::EXPECT_RESULT,
-                    Local::<Value>::from_local_number(Number::make_i32(
+                    Local::from_local_number(Number::make_i32(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         4,
                     )),
@@ -1751,7 +1669,7 @@ impl DeclsTestCrossScriptReferencesSimple2Test {
                     context,
                     c"let z = 1; z".as_ptr(),
                     Expectations::EXPECT_RESULT,
-                    Local::<Value>::from_local_number(Number::make_i32(
+                    Local::from_local_number(Number::make_i32(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         1,
                     )),
@@ -1760,7 +1678,7 @@ impl DeclsTestCrossScriptReferencesSimple2Test {
                     context,
                     c"let x = 4; x".as_ptr(),
                     Expectations::EXPECT_RESULT,
-                    Local::<Value>::from_local_number(Number::make_i32(
+                    Local::from_local_number(Number::make_i32(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         4,
                     )),
@@ -1770,7 +1688,7 @@ impl DeclsTestCrossScriptReferencesSimple2Test {
                 context,
                 c"let y = 2; x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     if cond { 1 } else { 4 },
                 )),
@@ -1783,7 +1701,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_REFERENCES_SIMPLE2_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_decls_test_cross_script_references_simple2_test_test_info() {
     *DECLS_TEST_CROSS_SCRIPT_REFERENCES_SIMPLE2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CrossScriptReferences_Simple2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 501)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 501), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 501), UniquePtrDeclsTestCrossScriptReferencesSimple2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeclsTestCrossScriptReferencesSimple2Test>, UniquePtrDeclsTestCrossScriptReferencesSimple2Test>(TestFactoryImpl::<DeclsTestCrossScriptReferencesSimple2Test>::new_decls_test_cross_script_references_simple2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CrossScriptReferences_Simple2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 501)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 501), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 501), UniquePtrDeclsTestCrossScriptReferencesSimple2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrDeclsTestCrossScriptReferencesSimple2Test>(TestFactoryImpl::<DeclsTestCrossScriptReferencesSimple2Test>::new_decls_test_cross_script_references_simple2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1815,7 +1733,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_REFERENCES_SIMPLE2_TEST_VTABLE: rt::Const<(
     rt::VTable<DeclsTestCrossScriptReferencesSimple2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeclsTestCrossScriptReferencesSimple2TestVtable {
         destroy: DeclsTestCrossScriptReferencesSimple2Test::destroy,
         delete: |p0| unsafe {
@@ -1848,7 +1766,7 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
             c"x".as_ptr(),
             c"'use strict'; const x = 1; x".as_ptr(),
             c"x".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
         ];
         let mut i: i32 = 0;
         while !(*(&raw mut decs as *mut *const i8).offset(i as isize)).is_null() {
@@ -1858,7 +1776,7 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
                     context,
                     *(&raw mut decs as *mut *const i8).offset(i as isize),
                     Expectations::EXPECT_RESULT,
-                    Local::<Value>::from_local_number(Number::make_i32(
+                    Local::from_local_number(Number::make_i32(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         1,
                     )),
@@ -1867,7 +1785,7 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
                     context,
                     *(&raw mut decs as *mut *const i8).offset(i.wrapping_add(1) as isize),
                     Expectations::EXPECT_RESULT,
-                    Local::<Value>::from_local_number(Number::make_i32(
+                    Local::from_local_number(Number::make_i32(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         1,
                     )),
@@ -1882,26 +1800,24 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
                 context,
                 /* dynamic lookup */ c"function d0() { return x0 }".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
             SimpleContext::check(
                 context,
                 c"this.x0 = -1;d0()".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     -1,
                 )),
             );
-            SimpleContext::check(context, c"'use strict';function f0() { let y = 10; return x0 + y }function g0() { let y = 10; return eval('x0 + y') }function h0() { let y = 10; return (1,eval)('x0') + y }x0 + f0() + g0() + h0()".as_ptr(), Expectations::EXPECT_RESULT, Local::<Value>::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 26)));
-            SimpleContext::check(context, c"'use strict';let x1 = 1;function f1() { let y = 10; return x1 + y }function g1() { let y = 10; return eval('x1 + y') }function h1() { let y = 10; return (1,eval)('x1') + y }function i1() {   let y = 10; return (typeof x2 === 'undefined' ? 0 : 2) + y}function j1() { let y = 10; return eval('x2 + y') }function k1() { let y = 10; return (1,eval)('x2') + y }function cl() {   let y = 10;   return {     f: function(){ return x1 + y },    g: function(){ return eval('x1 + y') },    h: function(){ return (1,eval)('x1') + y },    i: function(){      return (typeof x2 == 'undefined' ? 0 : 2) + y    },    j: function(){ return eval('x2 + y') },    k: function(){ return (1,eval)('x2') + y },  }}let o = cl();x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(), Expectations::EXPECT_RESULT, Local::<Value>::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 36)));
+            SimpleContext::check(context, c"'use strict';function f0() { let y = 10; return x0 + y }function g0() { let y = 10; return eval('x0 + y') }function h0() { let y = 10; return (1,eval)('x0') + y }x0 + f0() + g0() + h0()".as_ptr(), Expectations::EXPECT_RESULT, Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 26)));
+            SimpleContext::check(context, c"'use strict';let x1 = 1;function f1() { let y = 10; return x1 + y }function g1() { let y = 10; return eval('x1 + y') }function h1() { let y = 10; return (1,eval)('x1') + y }function i1() {   let y = 10; return (typeof x2 === 'undefined' ? 0 : 2) + y}function j1() { let y = 10; return eval('x2 + y') }function k1() { let y = 10; return (1,eval)('x2') + y }function cl() {   let y = 10;   return {     f: function(){ return x1 + y },    g: function(){ return eval('x1 + y') },    h: function(){ return (1,eval)('x1') + y },    i: function(){      return (typeof x2 == 'undefined' ? 0 : 2) + y    },    j: function(){ return eval('x2 + y') },    k: function(){ return (1,eval)('x2') + y },  }}let o = cl();x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(), Expectations::EXPECT_RESULT, Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 36)));
             SimpleContext::check(
                 context,
                 c"x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     36,
                 )),
@@ -1910,7 +1826,7 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
                 context,
                 c"o.f() + o.g() + o.h();".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     33,
                 )),
@@ -1919,17 +1835,17 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
                 context,
                 c"i1() + o.i();".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     20,
                 )),
             );
-            SimpleContext::check(context, c"'use strict';let x2 = 2;function f2() { let y = 20; return x2 + y }function g2() { let y = 20; return eval('x2 + y') }function h2() { let y = 20; return (1,eval)('x2') + y }function i2() { let y = 20; return x1 + y }function j2() { let y = 20; return eval('x1 + y') }function k2() { let y = 20; return (1,eval)('x1') + y }x2 + eval('x2') + (1,eval)('x2') + f2() + g2() + h2();".as_ptr(), Expectations::EXPECT_RESULT, Local::<Value>::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 72)));
+            SimpleContext::check(context, c"'use strict';let x2 = 2;function f2() { let y = 20; return x2 + y }function g2() { let y = 20; return eval('x2 + y') }function h2() { let y = 20; return (1,eval)('x2') + y }function i2() { let y = 20; return x1 + y }function j2() { let y = 20; return eval('x1 + y') }function k2() { let y = 20; return (1,eval)('x1') + y }x2 + eval('x2') + (1,eval)('x2') + f2() + g2() + h2();".as_ptr(), Expectations::EXPECT_RESULT, Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 72)));
             SimpleContext::check(
                 context,
                 c"x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     36,
                 )),
@@ -1938,7 +1854,7 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
                 context,
                 c"i1() + j1() + k1();".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     36,
                 )),
@@ -1947,7 +1863,7 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
                 context,
                 c"i2() + j2() + k2();".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     63,
                 )),
@@ -1956,7 +1872,7 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
                 context,
                 c"o.f() + o.g() + o.h();".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     33,
                 )),
@@ -1965,7 +1881,7 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
                 context,
                 c"o.i() + o.j() + o.k();".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     36,
                 )),
@@ -1974,7 +1890,7 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
                 context,
                 c"i1() + o.i();".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     24,
                 )),
@@ -1983,7 +1899,7 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
                 context,
                 c"'use strict';let x0 = 100;x0 + eval('x0') + (1,eval)('x0') +     d0() + f0() + g0() + h0();".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     730,
                 )),
@@ -1992,7 +1908,7 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
                 context,
                 c"x0 + eval('x0') + (1,eval)('x0') +     d0() + f0() + g0() + h0();".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     730,
                 )),
@@ -2001,7 +1917,7 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
                 context,
                 c"delete this.x0;x0 + eval('x0') + (1,eval)('x0') +     d0() + f0() + g0() + h0();".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     730,
                 )),
@@ -2010,7 +1926,7 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
                 context,
                 c"this.x1 = 666;x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     36,
                 )),
@@ -2019,7 +1935,7 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
                 context,
                 c"delete this.x1;x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     36,
                 )),
@@ -2030,96 +1946,66 @@ impl DeclsTestCrossScriptReferencesHarmonyTest {
             rt::object!(context = SimpleContext::construct());
             let script1: *const i8 = c"(function(){ return y1 })()".as_ptr();
             let script2: *const i8 = c"(function(){ return y2 })()".as_ptr();
-            SimpleContext::check(context, script1, Expectations::EXPECT_EXCEPTION, Local::<Value>::new());
+            SimpleContext::check(context, script1, Expectations::EXPECT_EXCEPTION, Local::new());
             SimpleContext::check(
                 context,
                 c"this.y1 = 1; this.y2 = 2; 0;".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    0,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 0)),
             );
             SimpleContext::check(
                 context,
                 script1,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    1,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 1)),
             );
             SimpleContext::check(
                 context,
                 c"'use strict'; let y1 = 3; 0;".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    0,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 0)),
             );
             SimpleContext::check(
                 context,
                 script1,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    3,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 3)),
             );
             SimpleContext::check(
                 context,
                 c"y1 = 4;".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    4,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 4)),
             );
             SimpleContext::check(
                 context,
                 script1,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    4,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 4)),
             );
             SimpleContext::check(
                 context,
                 script2,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    2,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 2)),
             );
             SimpleContext::check(
                 context,
                 c"'use strict'; let y2 = 5; 0;".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    0,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 0)),
             );
             SimpleContext::check(
                 context,
                 script1,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    4,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 4)),
             );
             SimpleContext::check(
                 context,
                 script2,
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    5,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 5)),
             );
         }
     }
@@ -2129,7 +2015,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_REFERENCES_HARMONY_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_decls_test_cross_script_references_harmony_test_test_info() {
     *DECLS_TEST_CROSS_SCRIPT_REFERENCES_HARMONY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CrossScriptReferencesHarmony".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 521)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 521), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 521), UniquePtrDeclsTestCrossScriptReferencesHarmonyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeclsTestCrossScriptReferencesHarmonyTest>, UniquePtrDeclsTestCrossScriptReferencesHarmonyTest>(TestFactoryImpl::<DeclsTestCrossScriptReferencesHarmonyTest>::new_decls_test_cross_script_references_harmony_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CrossScriptReferencesHarmony".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 521)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 521), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 521), UniquePtrDeclsTestCrossScriptReferencesHarmonyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeclsTestCrossScriptReferencesHarmonyTest>(TestFactoryImpl::<DeclsTestCrossScriptReferencesHarmonyTest>::new_decls_test_cross_script_references_harmony_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2161,7 +2047,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_REFERENCES_HARMONY_TEST_VTABLE: rt::Const<(
     rt::VTable<DeclsTestCrossScriptReferencesHarmonyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeclsTestCrossScriptReferencesHarmonyTestVtable {
         destroy: DeclsTestCrossScriptReferencesHarmonyTest::destroy,
         delete: |p0| unsafe {
@@ -2190,19 +2076,13 @@ impl DeclsTestCrossScriptReferencesHarmonyRegressTest {
             c"'use strict';function i1() {   let y = 10; return (typeof x2 === 'undefined' ? 0 : 2) + y}i1();i1();"
                 .as_ptr(),
             Expectations::EXPECT_RESULT,
-            Local::<Value>::from_local_number(Number::make_i32(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                10,
-            )),
+            Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 10)),
         );
         SimpleContext::check(
             context,
             c"'use strict';let x2 = 2; i1();".as_ptr(),
             Expectations::EXPECT_RESULT,
-            Local::<Value>::from_local_number(Number::make_i32(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                12,
-            )),
+            Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 12)),
         );
     }
 }
@@ -2212,7 +2092,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_REFERENCES_HARMONY_REGRESS_TEST_TEST_INFO: rt
 
 pub unsafe fn start_decls_test_cross_script_references_harmony_regress_test_test_info() {
     *DECLS_TEST_CROSS_SCRIPT_REFERENCES_HARMONY_REGRESS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CrossScriptReferencesHarmonyRegress".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 663)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 663), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 663), UniquePtrDeclsTestCrossScriptReferencesHarmonyRegressTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeclsTestCrossScriptReferencesHarmonyRegressTest>, UniquePtrDeclsTestCrossScriptReferencesHarmonyRegressTest>(TestFactoryImpl::<DeclsTestCrossScriptReferencesHarmonyRegressTest>::new_decls_test_cross_script_references_harmony_regress_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CrossScriptReferencesHarmonyRegress".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 663)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 663), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 663), UniquePtrDeclsTestCrossScriptReferencesHarmonyRegressTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeclsTestCrossScriptReferencesHarmonyRegressTest>(TestFactoryImpl::<DeclsTestCrossScriptReferencesHarmonyRegressTest>::new_decls_test_cross_script_references_harmony_regress_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2244,7 +2124,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_REFERENCES_HARMONY_REGRESS_TEST_VTABLE: rt::C
     rt::VTable<DeclsTestCrossScriptReferencesHarmonyRegressTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeclsTestCrossScriptReferencesHarmonyRegressTestVtable {
         destroy: DeclsTestCrossScriptReferencesHarmonyRegressTest::destroy,
         delete: |p0| unsafe {
@@ -2273,12 +2153,9 @@ impl DeclsTestGlobalLexicalOSRTest {
             context,
             c"'use strict';let x = 1; x;".as_ptr(),
             Expectations::EXPECT_RESULT,
-            Local::<Value>::from_local_number(Number::make_i32(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                1,
-            )),
+            Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 1)),
         );
-        SimpleContext::check(context, c"'use strict';let y = 2*x;++x;let z = 0;const limit = 100000;for (var i = 0; i < limit; ++i) {  z += x + y;}z;".as_ptr(), Expectations::EXPECT_RESULT, Local::<Value>::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 400000)));
+        SimpleContext::check(context, c"'use strict';let y = 2*x;++x;let z = 0;const limit = 100000;for (var i = 0; i < limit; ++i) {  z += x + y;}z;".as_ptr(), Expectations::EXPECT_RESULT, Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 400000)));
     }
 }
 
@@ -2287,12 +2164,12 @@ pub static DECLS_TEST_GLOBAL_LEXICAL_OSR_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_decls_test_global_lexical_osr_test_test_info() {
     *DECLS_TEST_GLOBAL_LEXICAL_OSR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GlobalLexicalOSR".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2310,10 +2187,7 @@ pub unsafe fn start_decls_test_global_lexical_osr_test_test_info() {
                 680,
             ),
             UniquePtrDeclsTestGlobalLexicalOSRTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DeclsTestGlobalLexicalOSRTest>,
-                    UniquePtrDeclsTestGlobalLexicalOSRTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDeclsTestGlobalLexicalOSRTest>(
                     TestFactoryImpl::<DeclsTestGlobalLexicalOSRTest>::new_decls_test_global_lexical_osr_test(),
                 ))
                 .0,
@@ -2349,7 +2223,7 @@ pub struct DeclsTestGlobalLexicalOSRTestVtable {
 pub static DECLS_TEST_GLOBAL_LEXICAL_OSR_TEST_VTABLE: rt::Const<(rt::VTable<DeclsTestGlobalLexicalOSRTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeclsTestGlobalLexicalOSRTestVtable {
             destroy: DeclsTestGlobalLexicalOSRTest::destroy,
             delete: |p0| unsafe {
@@ -2378,14 +2252,14 @@ impl DeclsTestCrossScriptConflictsTest {
             c"function x() { return 1 }; x()".as_ptr(),
             c"let x = 1; x".as_ptr(),
             c"const x = 1; x".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
         ];
         let mut seconds: [*const i8; 5] = [
             c"var x = 2; x".as_ptr(),
             c"function x() { return 2 }; x()".as_ptr(),
             c"let x = 2; x".as_ptr(),
             c"const x = 2; x".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
         ];
         let mut i: i32 = 0;
         while !(*(&raw mut firsts as *mut *const i8).offset(i as isize)).is_null() {
@@ -2397,7 +2271,7 @@ impl DeclsTestCrossScriptConflictsTest {
                         context,
                         *(&raw mut firsts as *mut *const i8).offset(i as isize),
                         Expectations::EXPECT_RESULT,
-                        Local::<Value>::from_local_number(Number::make_i32(
+                        Local::from_local_number(Number::make_i32(
                             TestWithIsolate::isolate(this as *const TestWithIsolate),
                             1,
                         )),
@@ -2429,12 +2303,12 @@ pub static DECLS_TEST_CROSS_SCRIPT_CONFLICTS_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_decls_test_cross_script_conflicts_test_test_info() {
     *DECLS_TEST_CROSS_SCRIPT_CONFLICTS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CrossScriptConflicts".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2452,10 +2326,7 @@ pub unsafe fn start_decls_test_cross_script_conflicts_test_test_info() {
                 703,
             ),
             UniquePtrDeclsTestCrossScriptConflictsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DeclsTestCrossScriptConflictsTest>,
-                    UniquePtrDeclsTestCrossScriptConflictsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDeclsTestCrossScriptConflictsTest>(
                     TestFactoryImpl::<DeclsTestCrossScriptConflictsTest>::new_decls_test_cross_script_conflicts_test(),
                 ))
                 .0,
@@ -2492,7 +2363,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_CONFLICTS_TEST_VTABLE: rt::Const<(
     rt::VTable<DeclsTestCrossScriptConflictsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeclsTestCrossScriptConflictsTestVtable {
         destroy: DeclsTestCrossScriptConflictsTest::destroy,
         delete: |p0| unsafe {
@@ -2517,46 +2388,40 @@ impl DeclsTestCrossScriptDynamicLookupTest {
         let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::object!(context = SimpleContext::construct());
-            let undefined_string = String::new_from_utf8_literal_with_type::<10, 10>(
+            let undefined_string = String::new_from_utf8_literal_with_type::<10, _>(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 rt::literal(b"undefined\0"),
                 NewStringType::Internalized,
             );
-            let number_string = String::new_from_utf8_literal_with_type::<7, 7>(
+            let number_string = String::new_from_utf8_literal_with_type::<7, _>(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 rt::literal(b"number\0"),
                 NewStringType::Internalized,
             );
-            SimpleContext::check(context, c"function f(o) { with(o) { return x; } }function g(o) { with(o) { x = 15; } }function h(o) { with(o) { return typeof x; } }".as_ptr(), Expectations::EXPECT_RESULT, Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))));
+            SimpleContext::check(context, c"function f(o) { with(o) { return x; } }function g(o) { with(o) { x = 15; } }function h(o) { with(o) { return typeof x; } }".as_ptr(), Expectations::EXPECT_RESULT, Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))));
             SimpleContext::check(
                 context,
                 c"h({})".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local(undefined_string),
+                Local::from_local(undefined_string),
             );
             SimpleContext::check(
                 context,
                 c"'use strict';let x = 1;f({})".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    1,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 1)),
             );
             SimpleContext::check(
                 context,
                 c"'use strict';g({});0".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    0,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 0)),
             );
             SimpleContext::check(
                 context,
                 c"f({})".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     15,
                 )),
@@ -2565,7 +2430,7 @@ impl DeclsTestCrossScriptDynamicLookupTest {
                 context,
                 c"h({})".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local(number_string),
+                Local::from_local(number_string),
             );
         }
     }
@@ -2575,7 +2440,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_DYNAMIC_LOOKUP_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_decls_test_cross_script_dynamic_lookup_test_test_info() {
     *DECLS_TEST_CROSS_SCRIPT_DYNAMIC_LOOKUP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CrossScriptDynamicLookup".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 727)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 727), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 727), UniquePtrDeclsTestCrossScriptDynamicLookupTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeclsTestCrossScriptDynamicLookupTest>, UniquePtrDeclsTestCrossScriptDynamicLookupTest>(TestFactoryImpl::<DeclsTestCrossScriptDynamicLookupTest>::new_decls_test_cross_script_dynamic_lookup_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CrossScriptDynamicLookup".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 727)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 727), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 727), UniquePtrDeclsTestCrossScriptDynamicLookupTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeclsTestCrossScriptDynamicLookupTest>(TestFactoryImpl::<DeclsTestCrossScriptDynamicLookupTest>::new_decls_test_cross_script_dynamic_lookup_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2607,7 +2472,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_DYNAMIC_LOOKUP_TEST_VTABLE: rt::Const<(
     rt::VTable<DeclsTestCrossScriptDynamicLookupTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeclsTestCrossScriptDynamicLookupTestVtable {
         destroy: DeclsTestCrossScriptDynamicLookupTest::destroy,
         delete: |p0| unsafe {
@@ -2636,7 +2501,7 @@ impl DeclsTestCrossScriptGlobalTest {
                 context,
                 c"var global = this;global.x = 255;x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     255,
                 )),
@@ -2645,7 +2510,7 @@ impl DeclsTestCrossScriptGlobalTest {
                 context,
                 c"'use strict';let x = 1;global.x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     255,
                 )),
@@ -2654,16 +2519,13 @@ impl DeclsTestCrossScriptGlobalTest {
                 context,
                 c"global.x = 15; x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    1,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 1)),
             );
             SimpleContext::check(
                 context,
                 c"x = 221; global.x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     15,
                 )),
@@ -2672,7 +2534,7 @@ impl DeclsTestCrossScriptGlobalTest {
                 context,
                 c"z = 15;function f() { return z; };for (var k = 0; k < 3; k++) { f(); }f()".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     15,
                 )),
@@ -2681,16 +2543,13 @@ impl DeclsTestCrossScriptGlobalTest {
                 context,
                 c"'use strict';let z = 5; f()".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    5,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 5)),
             );
             SimpleContext::check(
                 context,
                 c"function f() { konst = 10; return konst; };f()".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     10,
                 )),
@@ -2699,7 +2558,7 @@ impl DeclsTestCrossScriptGlobalTest {
                 context,
                 c"'use strict';const konst = 255;f()".as_ptr(),
                 Expectations::EXPECT_EXCEPTION,
-                Local::<Value>::new(),
+                Local::new(),
             );
         }
     }
@@ -2710,12 +2569,12 @@ pub static DECLS_TEST_CROSS_SCRIPT_GLOBAL_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_decls_test_cross_script_global_test_test_info() {
     *DECLS_TEST_CROSS_SCRIPT_GLOBAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CrossScriptGlobal".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2733,10 +2592,7 @@ pub unsafe fn start_decls_test_cross_script_global_test_test_info() {
                 757,
             ),
             UniquePtrDeclsTestCrossScriptGlobalTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DeclsTestCrossScriptGlobalTest>,
-                    UniquePtrDeclsTestCrossScriptGlobalTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDeclsTestCrossScriptGlobalTest>(
                     TestFactoryImpl::<DeclsTestCrossScriptGlobalTest>::new_decls_test_cross_script_global_test(),
                 ))
                 .0,
@@ -2772,7 +2628,7 @@ pub struct DeclsTestCrossScriptGlobalTestVtable {
 pub static DECLS_TEST_CROSS_SCRIPT_GLOBAL_TEST_VTABLE: rt::Const<(rt::VTable<DeclsTestCrossScriptGlobalTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeclsTestCrossScriptGlobalTestVtable {
             destroy: DeclsTestCrossScriptGlobalTest::destroy,
             delete: |p0| unsafe {
@@ -2797,12 +2653,12 @@ impl DeclsTestCrossScriptStaticLookupUndeclaredTest {
         let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::object!(context = SimpleContext::construct());
-            let undefined_string = String::new_from_utf8_literal_with_type::<10, 10>(
+            let undefined_string = String::new_from_utf8_literal_with_type::<10, _>(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 rt::literal(b"undefined\0"),
                 NewStringType::Internalized,
             );
-            let number_string = String::new_from_utf8_literal_with_type::<7, 7>(
+            let number_string = String::new_from_utf8_literal_with_type::<7, _>(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 rt::literal(b"number\0"),
                 NewStringType::Internalized,
@@ -2811,30 +2667,25 @@ impl DeclsTestCrossScriptStaticLookupUndeclaredTest {
                 context,
                 c"function f(o) { return x; }function g(v) { x = v; }function h(o) { return typeof x; }".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
             SimpleContext::check(
                 context,
                 c"h({})".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local(undefined_string),
+                Local::from_local(undefined_string),
             );
             SimpleContext::check(
                 context,
                 c"'use strict';let x = 1;f({})".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    1,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 1)),
             );
             SimpleContext::check(
                 context,
                 c"'use strict';g(15);x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     15,
                 )),
@@ -2843,13 +2694,13 @@ impl DeclsTestCrossScriptStaticLookupUndeclaredTest {
                 context,
                 c"h({})".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local(number_string),
+                Local::from_local(number_string),
             );
             SimpleContext::check(
                 context,
                 c"f({})".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     15,
                 )),
@@ -2858,7 +2709,7 @@ impl DeclsTestCrossScriptStaticLookupUndeclaredTest {
                 context,
                 c"h({})".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local(number_string),
+                Local::from_local(number_string),
             );
         }
     }
@@ -2869,7 +2720,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_STATIC_LOOKUP_UNDECLARED_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_decls_test_cross_script_static_lookup_undeclared_test_test_info() {
     *DECLS_TEST_CROSS_SCRIPT_STATIC_LOOKUP_UNDECLARED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CrossScriptStaticLookupUndeclared".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 797)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 797), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 797), UniquePtrDeclsTestCrossScriptStaticLookupUndeclaredTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeclsTestCrossScriptStaticLookupUndeclaredTest>, UniquePtrDeclsTestCrossScriptStaticLookupUndeclaredTest>(TestFactoryImpl::<DeclsTestCrossScriptStaticLookupUndeclaredTest>::new_decls_test_cross_script_static_lookup_undeclared_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CrossScriptStaticLookupUndeclared".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 797)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 797), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 797), UniquePtrDeclsTestCrossScriptStaticLookupUndeclaredTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeclsTestCrossScriptStaticLookupUndeclaredTest>(TestFactoryImpl::<DeclsTestCrossScriptStaticLookupUndeclaredTest>::new_decls_test_cross_script_static_lookup_undeclared_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2901,7 +2752,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_STATIC_LOOKUP_UNDECLARED_TEST_VTABLE: rt::Con
     rt::VTable<DeclsTestCrossScriptStaticLookupUndeclaredTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeclsTestCrossScriptStaticLookupUndeclaredTestVtable {
         destroy: DeclsTestCrossScriptStaticLookupUndeclaredTest::destroy,
         delete: |p0| unsafe {
@@ -2927,22 +2778,19 @@ impl DeclsTestCrossScriptLoadICsTest {
         let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::object!(context = SimpleContext::construct());
-            SimpleContext::check(context, c"x = 15;function f() { return x; };function g() { return x; };%PrepareFunctionForOptimization(f);%PrepareFunctionForOptimization(g);f()".as_ptr(), Expectations::EXPECT_RESULT, Local::<Value>::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 15)));
+            SimpleContext::check(context, c"x = 15;function f() { return x; };function g() { return x; };%PrepareFunctionForOptimization(f);%PrepareFunctionForOptimization(g);f()".as_ptr(), Expectations::EXPECT_RESULT, Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 15)));
             SimpleContext::check(
                 context,
                 c"'use strict';let x = 5;f()".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    5,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 5)),
             );
             for _ in 0..3i32 {
                 SimpleContext::check(
                     context,
                     c"g()".as_ptr(),
                     Expectations::EXPECT_RESULT,
-                    Local::<Value>::from_local_number(Number::make_i32(
+                    Local::from_local_number(Number::make_i32(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         5,
                     )),
@@ -2953,7 +2801,7 @@ impl DeclsTestCrossScriptLoadICsTest {
                     context,
                     c"f()".as_ptr(),
                     Expectations::EXPECT_RESULT,
-                    Local::<Value>::from_local_number(Number::make_i32(
+                    Local::from_local_number(Number::make_i32(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         5,
                     )),
@@ -2963,19 +2811,13 @@ impl DeclsTestCrossScriptLoadICsTest {
                 context,
                 c"%OptimizeFunctionOnNextCall(g); g()".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    5,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 5)),
             );
             SimpleContext::check(
                 context,
                 c"%OptimizeFunctionOnNextCall(f); f()".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    5,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 5)),
             );
         }
         {
@@ -2984,7 +2826,7 @@ impl DeclsTestCrossScriptLoadICsTest {
                 context,
                 c"x = 15;function f() { return x; }%PrepareFunctionForOptimization(f);f()".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     15,
                 )),
@@ -2994,7 +2836,7 @@ impl DeclsTestCrossScriptLoadICsTest {
                     context,
                     c"f()".as_ptr(),
                     Expectations::EXPECT_RESULT,
-                    Local::<Value>::from_local_number(Number::make_i32(
+                    Local::from_local_number(Number::make_i32(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         15,
                     )),
@@ -3004,7 +2846,7 @@ impl DeclsTestCrossScriptLoadICsTest {
                 context,
                 c"%OptimizeFunctionOnNextCall(f); f()".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     15,
                 )),
@@ -3013,17 +2855,14 @@ impl DeclsTestCrossScriptLoadICsTest {
                 context,
                 c"'use strict';let x = 5;%PrepareFunctionForOptimization(f);f()".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    5,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 5)),
             );
             for _ in 0..3i32 {
                 SimpleContext::check(
                     context,
                     c"f()".as_ptr(),
                     Expectations::EXPECT_RESULT,
-                    Local::<Value>::from_local_number(Number::make_i32(
+                    Local::from_local_number(Number::make_i32(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         5,
                     )),
@@ -3033,10 +2872,7 @@ impl DeclsTestCrossScriptLoadICsTest {
                 context,
                 c"%OptimizeFunctionOnNextCall(f); f()".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    5,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 5)),
             );
         }
     }
@@ -3047,12 +2883,12 @@ pub static DECLS_TEST_CROSS_SCRIPT_LOAD_ICS_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_decls_test_cross_script_load_ics_test_test_info() {
     *DECLS_TEST_CROSS_SCRIPT_LOAD_ICS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CrossScriptLoadICs".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3070,10 +2906,7 @@ pub unsafe fn start_decls_test_cross_script_load_ics_test_test_info() {
                 828,
             ),
             UniquePtrDeclsTestCrossScriptLoadICsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DeclsTestCrossScriptLoadICsTest>,
-                    UniquePtrDeclsTestCrossScriptLoadICsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDeclsTestCrossScriptLoadICsTest>(
                     TestFactoryImpl::<DeclsTestCrossScriptLoadICsTest>::new_decls_test_cross_script_load_ics_test(),
                 ))
                 .0,
@@ -3110,7 +2943,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_LOAD_ICS_TEST_VTABLE: rt::Const<(
     rt::VTable<DeclsTestCrossScriptLoadICsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeclsTestCrossScriptLoadICsTestVtable {
         destroy: DeclsTestCrossScriptLoadICsTest::destroy,
         delete: |p0| unsafe {
@@ -3136,21 +2969,18 @@ impl DeclsTestCrossScriptStoreICsTest {
         let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::object!(context = SimpleContext::construct());
-            SimpleContext::check(context, c"var global = this;x = 15;function f(v) { x = v; };function g(v) { x = v; };%PrepareFunctionForOptimization(f);%PrepareFunctionForOptimization(g);f(10); x".as_ptr(), Expectations::EXPECT_RESULT, Local::<Value>::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 10)));
+            SimpleContext::check(context, c"var global = this;x = 15;function f(v) { x = v; };function g(v) { x = v; };%PrepareFunctionForOptimization(f);%PrepareFunctionForOptimization(g);f(10); x".as_ptr(), Expectations::EXPECT_RESULT, Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 10)));
             SimpleContext::check(
                 context,
                 c"'use strict';let x = 5;f(7); x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    7,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 7)),
             );
             SimpleContext::check(
                 context,
                 c"global.x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     10,
                 )),
@@ -3160,7 +2990,7 @@ impl DeclsTestCrossScriptStoreICsTest {
                     context,
                     c"g(31); x".as_ptr(),
                     Expectations::EXPECT_RESULT,
-                    Local::<Value>::from_local_number(Number::make_i32(
+                    Local::from_local_number(Number::make_i32(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         31,
                     )),
@@ -3170,7 +3000,7 @@ impl DeclsTestCrossScriptStoreICsTest {
                 context,
                 c"global.x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     10,
                 )),
@@ -3180,7 +3010,7 @@ impl DeclsTestCrossScriptStoreICsTest {
                     context,
                     c"f(32); x".as_ptr(),
                     Expectations::EXPECT_RESULT,
-                    Local::<Value>::from_local_number(Number::make_i32(
+                    Local::from_local_number(Number::make_i32(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         32,
                     )),
@@ -3190,7 +3020,7 @@ impl DeclsTestCrossScriptStoreICsTest {
                 context,
                 c"global.x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     10,
                 )),
@@ -3199,7 +3029,7 @@ impl DeclsTestCrossScriptStoreICsTest {
                 context,
                 c"%OptimizeFunctionOnNextCall(g); g(18); x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     18,
                 )),
@@ -3208,7 +3038,7 @@ impl DeclsTestCrossScriptStoreICsTest {
                 context,
                 c"global.x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     10,
                 )),
@@ -3217,7 +3047,7 @@ impl DeclsTestCrossScriptStoreICsTest {
                 context,
                 c"%OptimizeFunctionOnNextCall(f); f(33); x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     33,
                 )),
@@ -3226,7 +3056,7 @@ impl DeclsTestCrossScriptStoreICsTest {
                 context,
                 c"global.x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     10,
                 )),
@@ -3239,7 +3069,7 @@ impl DeclsTestCrossScriptStoreICsTest {
                 c"var global = this;x = 15;function f(v) { x = v; };%PrepareFunctionForOptimization(f);f(10); x"
                     .as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     10,
                 )),
@@ -3249,7 +3079,7 @@ impl DeclsTestCrossScriptStoreICsTest {
                     context,
                     c"f(18); x".as_ptr(),
                     Expectations::EXPECT_RESULT,
-                    Local::<Value>::from_local_number(Number::make_i32(
+                    Local::from_local_number(Number::make_i32(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         18,
                     )),
@@ -3259,7 +3089,7 @@ impl DeclsTestCrossScriptStoreICsTest {
                 context,
                 c"%OptimizeFunctionOnNextCall(f); f(20); x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     20,
                 )),
@@ -3268,16 +3098,13 @@ impl DeclsTestCrossScriptStoreICsTest {
                 context,
                 c"'use strict';let x = 5;f(8); x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    8,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 8)),
             );
             SimpleContext::check(
                 context,
                 c"global.x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     20,
                 )),
@@ -3287,7 +3114,7 @@ impl DeclsTestCrossScriptStoreICsTest {
                     context,
                     c"f(13); x".as_ptr(),
                     Expectations::EXPECT_RESULT,
-                    Local::<Value>::from_local_number(Number::make_i32(
+                    Local::from_local_number(Number::make_i32(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         13,
                     )),
@@ -3297,7 +3124,7 @@ impl DeclsTestCrossScriptStoreICsTest {
                 context,
                 c"global.x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     20,
                 )),
@@ -3306,7 +3133,7 @@ impl DeclsTestCrossScriptStoreICsTest {
                 context,
                 c"%PrepareFunctionForOptimization(f);%OptimizeFunctionOnNextCall(f); f(41); x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     41,
                 )),
@@ -3315,7 +3142,7 @@ impl DeclsTestCrossScriptStoreICsTest {
                 context,
                 c"global.x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     20,
                 )),
@@ -3329,12 +3156,12 @@ pub static DECLS_TEST_CROSS_SCRIPT_STORE_ICS_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_decls_test_cross_script_store_ics_test_test_info() {
     *DECLS_TEST_CROSS_SCRIPT_STORE_ICS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CrossScriptStoreICs".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3352,10 +3179,7 @@ pub unsafe fn start_decls_test_cross_script_store_ics_test_test_info() {
                 886,
             ),
             UniquePtrDeclsTestCrossScriptStoreICsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DeclsTestCrossScriptStoreICsTest>,
-                    UniquePtrDeclsTestCrossScriptStoreICsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDeclsTestCrossScriptStoreICsTest>(
                     TestFactoryImpl::<DeclsTestCrossScriptStoreICsTest>::new_decls_test_cross_script_store_ics_test(),
                 ))
                 .0,
@@ -3392,7 +3216,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_STORE_ICS_TEST_VTABLE: rt::Const<(
     rt::VTable<DeclsTestCrossScriptStoreICsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeclsTestCrossScriptStoreICsTestVtable {
         destroy: DeclsTestCrossScriptStoreICsTest::destroy,
         delete: |p0| unsafe {
@@ -3422,58 +3246,44 @@ impl DeclsTestCrossScriptAssignmentToConstTest {
                 context,
                 c"function f() { x = 27; }".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
             SimpleContext::check(
                 context,
                 c"'use strict';const x = 1; x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    1,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 1)),
             );
             SimpleContext::check(
                 context,
                 c"%PrepareFunctionForOptimization(f);f();".as_ptr(),
                 Expectations::EXPECT_EXCEPTION,
-                Local::<Value>::new(),
+                Local::new(),
             );
             SimpleContext::check(
                 context,
                 c"x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    1,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 1)),
             );
-            SimpleContext::check(context, c"f();".as_ptr(), Expectations::EXPECT_EXCEPTION, Local::<Value>::new());
+            SimpleContext::check(context, c"f();".as_ptr(), Expectations::EXPECT_EXCEPTION, Local::new());
             SimpleContext::check(
                 context,
                 c"x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    1,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 1)),
             );
             SimpleContext::check(
                 context,
                 c"%OptimizeFunctionOnNextCall(f);f();".as_ptr(),
                 Expectations::EXPECT_EXCEPTION,
-                Local::<Value>::new(),
+                Local::new(),
             );
             SimpleContext::check(
                 context,
                 c"x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    1,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 1)),
             );
         }
     }
@@ -3483,7 +3293,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_ASSIGNMENT_TO_CONST_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_decls_test_cross_script_assignment_to_const_test_test_info() {
     *DECLS_TEST_CROSS_SCRIPT_ASSIGNMENT_TO_CONST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CrossScriptAssignmentToConst".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 955)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 955), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 955), UniquePtrDeclsTestCrossScriptAssignmentToConstTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DeclsTestCrossScriptAssignmentToConstTest>, UniquePtrDeclsTestCrossScriptAssignmentToConstTest>(TestFactoryImpl::<DeclsTestCrossScriptAssignmentToConstTest>::new_decls_test_cross_script_assignment_to_const_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CrossScriptAssignmentToConst".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 955)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 955), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 955), UniquePtrDeclsTestCrossScriptAssignmentToConstTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDeclsTestCrossScriptAssignmentToConstTest>(TestFactoryImpl::<DeclsTestCrossScriptAssignmentToConstTest>::new_decls_test_cross_script_assignment_to_const_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3515,7 +3325,7 @@ pub static DECLS_TEST_CROSS_SCRIPT_ASSIGNMENT_TO_CONST_TEST_VTABLE: rt::Const<(
     rt::VTable<DeclsTestCrossScriptAssignmentToConstTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeclsTestCrossScriptAssignmentToConstTestVtable {
         destroy: DeclsTestCrossScriptAssignmentToConstTest::destroy,
         delete: |p0| unsafe {
@@ -3545,15 +3355,10 @@ impl DeclsTestRegress425510Test {
                 context,
                 c"'use strict'; o; const o = 10".as_ptr(),
                 Expectations::EXPECT_EXCEPTION,
-                Local::<Value>::new(),
+                Local::new(),
             );
             for _ in 0..100i32 {
-                SimpleContext::check(
-                    context,
-                    c"o.prototype".as_ptr(),
-                    Expectations::EXPECT_EXCEPTION,
-                    Local::<Value>::new(),
-                );
+                SimpleContext::check(context, c"o.prototype".as_ptr(), Expectations::EXPECT_EXCEPTION, Local::new());
             }
         }
     }
@@ -3564,12 +3369,12 @@ pub static DECLS_TEST_REGRESS425510_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_decls_test_regress425510_test_test_info() {
     *DECLS_TEST_REGRESS425510_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Regress425510".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3587,11 +3392,8 @@ pub unsafe fn start_decls_test_regress425510_test_test_info() {
                 976,
             ),
             UniquePtrDeclsTestRegress425510Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DeclsTestRegress425510Test>,
-                    UniquePtrDeclsTestRegress425510Test,
-                >(
-                    TestFactoryImpl::<DeclsTestRegress425510Test>::new_decls_test_regress425510_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrDeclsTestRegress425510Test>(
+                    TestFactoryImpl::<DeclsTestRegress425510Test>::new_decls_test_regress425510_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -3626,7 +3428,7 @@ pub struct DeclsTestRegress425510TestVtable {
 pub static DECLS_TEST_REGRESS425510_TEST_VTABLE: rt::Const<(rt::VTable<DeclsTestRegress425510TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeclsTestRegress425510TestVtable {
             destroy: DeclsTestRegress425510Test::destroy,
             delete: |p0| unsafe {
@@ -3656,15 +3458,13 @@ impl DeclsTestRegress3941Test {
                 context,
                 c"function f() { x = 1; }".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
             SimpleContext::check(
                 context,
                 c"'use strict'; f(); let x = 2; x".as_ptr(),
                 Expectations::EXPECT_EXCEPTION,
-                Local::<Value>::new(),
+                Local::new(),
             );
         }
         {
@@ -3674,16 +3474,14 @@ impl DeclsTestRegress3941Test {
                 context,
                 c"function f() { x = 1; }".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
             for _ in 0..4i32 {
                 SimpleContext::check(
                     context,
                     c"f(); x".as_ptr(),
                     Expectations::EXPECT_RESULT,
-                    Local::<Value>::from_local_number(Number::make_i32(
+                    Local::from_local_number(Number::make_i32(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         1,
                     )),
@@ -3693,7 +3491,7 @@ impl DeclsTestRegress3941Test {
                 context,
                 c"'use strict'; f(); let x = 2; x".as_ptr(),
                 Expectations::EXPECT_EXCEPTION,
-                Local::<Value>::new(),
+                Local::new(),
             );
         }
         {
@@ -3703,16 +3501,14 @@ impl DeclsTestRegress3941Test {
                 context,
                 c"function f() { x = 1; };%PrepareFunctionForOptimization(f);".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
             for _ in 0..4i32 {
                 SimpleContext::check(
                     context,
                     c"f(); x".as_ptr(),
                     Expectations::EXPECT_RESULT,
-                    Local::<Value>::from_local_number(Number::make_i32(
+                    Local::from_local_number(Number::make_i32(
                         TestWithIsolate::isolate(this as *const TestWithIsolate),
                         1,
                     )),
@@ -3722,16 +3518,13 @@ impl DeclsTestRegress3941Test {
                 context,
                 c"%OptimizeFunctionOnNextCall(f); f(); x".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    1,
-                )),
+                Local::from_local_number(Number::make_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 1)),
             );
             SimpleContext::check(
                 context,
                 c"'use strict'; f(); let x = 2; x".as_ptr(),
                 Expectations::EXPECT_EXCEPTION,
-                Local::<Value>::new(),
+                Local::new(),
             );
         }
     }
@@ -3742,12 +3535,12 @@ pub static DECLS_TEST_REGRESS3941_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_decls_test_regress3941_test_test_info() {
     *DECLS_TEST_REGRESS3941_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Regress3941".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3765,12 +3558,10 @@ pub unsafe fn start_decls_test_regress3941_test_test_info() {
                 992,
             ),
             UniquePtrDeclsTestRegress3941Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DeclsTestRegress3941Test>,
-                    UniquePtrDeclsTestRegress3941Test,
-                >(
-                    TestFactoryImpl::<DeclsTestRegress3941Test>::new_decls_test_regress3941_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrDeclsTestRegress3941Test>(TestFactoryImpl::<
+                    DeclsTestRegress3941Test,
+                >::new_decls_test_regress3941_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -3804,7 +3595,7 @@ pub struct DeclsTestRegress3941TestVtable {
 pub static DECLS_TEST_REGRESS3941_TEST_VTABLE: rt::Const<(rt::VTable<DeclsTestRegress3941TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeclsTestRegress3941TestVtable {
             destroy: DeclsTestRegress3941Test::destroy,
             delete: |p0| unsafe {
@@ -3834,15 +3625,13 @@ impl DeclsTestRegress3941ReadsTest {
                 context,
                 c"function f() { return x; }".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
             SimpleContext::check(
                 context,
                 c"'use strict'; f(); let x = 2; x".as_ptr(),
                 Expectations::EXPECT_EXCEPTION,
-                Local::<Value>::new(),
+                Local::new(),
             );
         }
         {
@@ -3852,18 +3641,16 @@ impl DeclsTestRegress3941ReadsTest {
                 context,
                 c"function f() { return x; }".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
             for _ in 0..4i32 {
-                SimpleContext::check(context, c"f()".as_ptr(), Expectations::EXPECT_EXCEPTION, Local::<Value>::new());
+                SimpleContext::check(context, c"f()".as_ptr(), Expectations::EXPECT_EXCEPTION, Local::new());
             }
             SimpleContext::check(
                 context,
                 c"'use strict'; f(); let x = 2; x".as_ptr(),
                 Expectations::EXPECT_EXCEPTION,
-                Local::<Value>::new(),
+                Local::new(),
             );
         }
         {
@@ -3873,26 +3660,22 @@ impl DeclsTestRegress3941ReadsTest {
                 context,
                 c"function f() { return x; };%PrepareFunctionForOptimization(f);".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
             for _ in 0..4i32 {
-                SimpleContext::check(context, c"f()".as_ptr(), Expectations::EXPECT_EXCEPTION, Local::<Value>::new());
+                SimpleContext::check(context, c"f()".as_ptr(), Expectations::EXPECT_EXCEPTION, Local::new());
             }
             SimpleContext::check(
                 context,
                 c"%OptimizeFunctionOnNextCall(f);".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
             SimpleContext::check(
                 context,
                 c"'use strict'; f(); let x = 2; x".as_ptr(),
                 Expectations::EXPECT_EXCEPTION,
-                Local::<Value>::new(),
+                Local::new(),
             );
         }
     }
@@ -3903,12 +3686,12 @@ pub static DECLS_TEST_REGRESS3941_READS_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_decls_test_regress3941_reads_test_test_info() {
     *DECLS_TEST_REGRESS3941_READS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Regress3941_Reads".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3926,10 +3709,7 @@ pub unsafe fn start_decls_test_regress3941_reads_test_test_info() {
                 1032,
             ),
             UniquePtrDeclsTestRegress3941ReadsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DeclsTestRegress3941ReadsTest>,
-                    UniquePtrDeclsTestRegress3941ReadsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDeclsTestRegress3941ReadsTest>(
                     TestFactoryImpl::<DeclsTestRegress3941ReadsTest>::new_decls_test_regress3941_reads_test(),
                 ))
                 .0,
@@ -3965,7 +3745,7 @@ pub struct DeclsTestRegress3941ReadsTestVtable {
 pub static DECLS_TEST_REGRESS3941_READS_TEST_VTABLE: rt::Const<(rt::VTable<DeclsTestRegress3941ReadsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeclsTestRegress3941ReadsTestVtable {
             destroy: DeclsTestRegress3941ReadsTest::destroy,
             delete: |p0| unsafe {
@@ -3990,54 +3770,39 @@ impl DeclsTestTestUsingTest {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::object!(context = SimpleContext::construct());
-            SimpleContext::check(context, c"using x = 42;".as_ptr(), Expectations::EXPECT_ERROR, Local::<Value>::new());
-            SimpleContext::check(
-                context,
-                c"{using await x = 1;}".as_ptr(),
-                Expectations::EXPECT_ERROR,
-                Local::<Value>::new(),
-            );
-            SimpleContext::check(
-                context,
-                c"{using \n x = 1;}".as_ptr(),
-                Expectations::EXPECT_EXCEPTION,
-                Local::<Value>::new(),
-            );
-            SimpleContext::check(
-                context,
-                c"{using {x} = {x:5};}".as_ptr(),
-                Expectations::EXPECT_ERROR,
-                Local::<Value>::new(),
-            );
+            SimpleContext::check(context, c"using x = 42;".as_ptr(), Expectations::EXPECT_ERROR, Local::new());
+            SimpleContext::check(context, c"{using await x = 1;}".as_ptr(), Expectations::EXPECT_ERROR, Local::new());
+            SimpleContext::check(context, c"{using \n x = 1;}".as_ptr(), Expectations::EXPECT_EXCEPTION, Local::new());
+            SimpleContext::check(context, c"{using {x} = {x:5};}".as_ptr(), Expectations::EXPECT_ERROR, Local::new());
             SimpleContext::check(
                 context,
                 c"{for(using x in [1, 2, 3]){\n console.log(x);}}".as_ptr(),
                 Expectations::EXPECT_ERROR,
-                Local::<Value>::new(),
+                Local::new(),
             );
             SimpleContext::check(
                 context,
                 c"{for(using {x} = {x:5}; x < 10 ; i++) {\n console.log(x);}}".as_ptr(),
                 Expectations::EXPECT_ERROR,
-                Local::<Value>::new(),
+                Local::new(),
             );
             SimpleContext::check(
                 context,
                 c"{for(using\n x = 0; x < 10 ; x++) {\n console.log(x);}) {}}".as_ptr(),
                 Expectations::EXPECT_ERROR,
-                Local::<Value>::new(),
+                Local::new(),
             );
             SimpleContext::check(
                 context,
                 c"{var using; \n using = 42;}".as_ptr(),
                 Expectations::EXPECT_RESULT,
-                Local::<Value>::from_local_number(Number::make_i32(
+                Local::from_local_number(Number::make_i32(
                     TestWithIsolate::isolate(this as *const TestWithIsolate),
                     42,
                 )),
             );
-            SimpleContext::check(context, c"let label = \"1\"; \n switch (label) { \n case 1: \n let y = 2; \nusing x = { \n      value: 1, \n       [Symbol.dispose]() { \n        return 42; \n      } \n    };  }".as_ptr(), Expectations::EXPECT_ERROR, Local::<Value>::new());
-            SimpleContext::check(context, c"let label = \"1\"; \n switch (label) { \n case 1: {\n let y = 2; \nusing x = { \n      value: 1, \n       [Symbol.dispose]() { \n        return 42; \n      } \n    };  } }".as_ptr(), Expectations::EXPECT_RESULT, Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))));
+            SimpleContext::check(context, c"let label = \"1\"; \n switch (label) { \n case 1: \n let y = 2; \nusing x = { \n      value: 1, \n       [Symbol.dispose]() { \n        return 42; \n      } \n    };  }".as_ptr(), Expectations::EXPECT_ERROR, Local::new());
+            SimpleContext::check(context, c"let label = \"1\"; \n switch (label) { \n case 1: {\n let y = 2; \nusing x = { \n      value: 1, \n       [Symbol.dispose]() { \n        return 42; \n      } \n    };  } }".as_ptr(), Expectations::EXPECT_RESULT, Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))));
         }
     }
 }
@@ -4047,12 +3812,12 @@ pub static DECLS_TEST_TEST_USING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::L
 pub unsafe fn start_decls_test_test_using_test_test_info() {
     *DECLS_TEST_TEST_USING_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TestUsing".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4070,11 +3835,10 @@ pub unsafe fn start_decls_test_test_using_test_test_info() {
                 1072,
             ),
             UniquePtrDeclsTestTestUsingTest::release(
-                &mut rt::scoped(
-                    make_unique::<TestFactoryImpl<DeclsTestTestUsingTest>, UniquePtrDeclsTestTestUsingTest>(
-                        TestFactoryImpl::<DeclsTestTestUsingTest>::new_decls_test_test_using_test(),
-                    ),
-                )
+                &mut rt::scoped(make_unique::<_, UniquePtrDeclsTestTestUsingTest>(TestFactoryImpl::<
+                    DeclsTestTestUsingTest,
+                >::new_decls_test_test_using_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -4108,7 +3872,7 @@ pub struct DeclsTestTestUsingTestVtable {
 pub static DECLS_TEST_TEST_USING_TEST_VTABLE: rt::Const<(rt::VTable<DeclsTestTestUsingTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeclsTestTestUsingTestVtable {
             destroy: DeclsTestTestUsingTest::destroy,
             delete: |p0| unsafe {
@@ -4133,65 +3897,60 @@ impl DeclsTestTestAwaitUsingTest {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::object!(context = SimpleContext::construct());
-            SimpleContext::check(
-                context,
-                c"await using x = 42;".as_ptr(),
-                Expectations::EXPECT_ERROR,
-                Local::<Value>::new(),
-            );
+            SimpleContext::check(context, c"await using x = 42;".as_ptr(), Expectations::EXPECT_ERROR, Local::new());
             SimpleContext::check(
                 context,
                 c"async function f() {await using = 1;} \n f();".as_ptr(),
                 Expectations::EXPECT_ERROR,
-                Local::<Value>::new(),
+                Local::new(),
             );
             SimpleContext::check(
                 context,
                 c"async function f() {await using await x = 1;} \n f();".as_ptr(),
                 Expectations::EXPECT_ERROR,
-                Local::<Value>::new(),
+                Local::new(),
             );
             SimpleContext::check(
                 context,
                 c"async function f() {await using {x} = {x:5};} \n f();".as_ptr(),
                 Expectations::EXPECT_ERROR,
-                Local::<Value>::new(),
+                Local::new(),
             );
             SimpleContext::check(
                 context,
                 c"async function f() {for(await using x in [1, 2, 3]){\n console.log(x);}} \n f();".as_ptr(),
                 Expectations::EXPECT_ERROR,
-                Local::<Value>::new(),
+                Local::new(),
             );
             SimpleContext::check(
                 context,
                 c"async function f() {for(await using {x} = {x:5}; x < 10 ; i++) {\n console.log(x);}} \n f();"
                     .as_ptr(),
                 Expectations::EXPECT_ERROR,
-                Local::<Value>::new(),
+                Local::new(),
             );
             SimpleContext::check(
                 context,
                 c"async function f() {for(await \n using x = 0; x < 10 ; x++) {\n console.log(x);}} \n f();".as_ptr(),
                 Expectations::EXPECT_ERROR,
-                Local::<Value>::new(),
+                Local::new(),
             );
             SimpleContext::check(
                 context,
                 c"async function f() {for(await using \n x = 0; x < 10 ; x++) {\n console.log(x);}} \n f();".as_ptr(),
                 Expectations::EXPECT_ERROR,
-                Local::<Value>::new(),
+                Local::new(),
             );
             SimpleContext::check(
                 context,
                 c"async function f() {for(await \n using \n x = 0; x < 10 ; x++) {\n console.log(x);}} \n f();"
                     .as_ptr(),
                 Expectations::EXPECT_ERROR,
-                Local::<Value>::new(),
+                Local::new(),
             );
-            SimpleContext::check(context, c"class staticBlockClass { \n  static { \n    await using x = { \n      value: 1, \n       [Symbol.asyncDispose]() { \n        classStaticBlockBodyValues.push(42); \n      } \n    }; \n  } \n } ".as_ptr(), Expectations::EXPECT_ERROR, Local::<Value>::new());
-            SimpleContext::check(context, c"async function f() { \n  class staticBlockClass { \n  static { \n    await using x = { \n      value: 1, \n       [Symbol.asyncDispose]() { \n        classStaticBlockBodyValues.push(42); \n      } \n    }; \n  } \n  } } \n  f(); ".as_ptr(), Expectations::EXPECT_ERROR, Local::<Value>::new());
-            SimpleContext::check(context, c"async function f() {let label = \"1\"; \n switch (label){ \n case 1: \n let y = 2;\n await using x = { \n      value: 1, \n       [Symbol.asyncDispose]() { \n        classStaticBlockBodyValues.push(42); \n      } \n    }; \n }} \n f();".as_ptr(), Expectations::EXPECT_ERROR, Local::<Value>::new());
+            SimpleContext::check(context, c"class staticBlockClass { \n  static { \n    await using x = { \n      value: 1, \n       [Symbol.asyncDispose]() { \n        classStaticBlockBodyValues.push(42); \n      } \n    }; \n  } \n } ".as_ptr(), Expectations::EXPECT_ERROR, Local::new());
+            SimpleContext::check(context, c"async function f() { \n  class staticBlockClass { \n  static { \n    await using x = { \n      value: 1, \n       [Symbol.asyncDispose]() { \n        classStaticBlockBodyValues.push(42); \n      } \n    }; \n  } \n  } } \n  f(); ".as_ptr(), Expectations::EXPECT_ERROR, Local::new());
+            SimpleContext::check(context, c"async function f() {let label = \"1\"; \n switch (label){ \n case 1: \n let y = 2;\n await using x = { \n      value: 1, \n       [Symbol.asyncDispose]() { \n        classStaticBlockBodyValues.push(42); \n      } \n    }; \n }} \n f();".as_ptr(), Expectations::EXPECT_ERROR, Local::new());
         }
     }
 }
@@ -4201,12 +3960,12 @@ pub static DECLS_TEST_TEST_AWAIT_USING_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_decls_test_test_await_using_test_test_info() {
     *DECLS_TEST_TEST_AWAIT_USING_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TestAwaitUsing".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4224,10 +3983,7 @@ pub unsafe fn start_decls_test_test_await_using_test_test_info() {
                 1110,
             ),
             UniquePtrDeclsTestTestAwaitUsingTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DeclsTestTestAwaitUsingTest>,
-                    UniquePtrDeclsTestTestAwaitUsingTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDeclsTestTestAwaitUsingTest>(
                     TestFactoryImpl::<DeclsTestTestAwaitUsingTest>::new_decls_test_test_await_using_test(),
                 ))
                 .0,
@@ -4263,7 +4019,7 @@ pub struct DeclsTestTestAwaitUsingTestVtable {
 pub static DECLS_TEST_TEST_AWAIT_USING_TEST_VTABLE: rt::Const<(rt::VTable<DeclsTestTestAwaitUsingTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeclsTestTestAwaitUsingTestVtable {
             destroy: DeclsTestTestAwaitUsingTest::destroy,
             delete: |p0| unsafe {

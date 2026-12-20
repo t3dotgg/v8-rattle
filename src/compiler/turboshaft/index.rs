@@ -6,39 +6,44 @@
 
 use crate::include::v8_internal::API_SYSTEM_POINTER_SIZE;
 use crate::include::v8_maybe::{New, NewWithZone};
+use crate::lib::compare::Lt;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::ostream::ostream;
 use crate::src::api::api;
+use crate::src::base::flags::Eq;
 use crate::src::base::hashing::{HashValueWithId, hash_value_u32};
 use crate::src::base::vector::{ConstVector, Vector};
-use crate::src::compiler::turboshaft::assembler::{Rep, Rep_2, Rep_3};
+use crate::src::compiler::node_aux_data::Ne;
+use crate::src::compiler::turboshaft::assembler;
+use crate::src::compiler::turboshaft::assembler::{HasRep_2, Rep, Rep_2, Rep_3};
+use crate::src::compiler::turboshaft::fast_hash::Call;
 use crate::src::compiler::turboshaft::operations::print_op_index;
 use crate::src::compiler::turboshaft::representations::{
     FloatRepresentation, MaybeRegisterRepresentation, RegisterRepresentation, WordRepresentation,
     maybe_register_representation_enum,
 };
+use crate::src::compiler::turboshaft::sidetable::Id;
 use crate::src::objects::bigint::BigInt;
-use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::js_array::JSArray;
-use crate::src::objects::js_array_buffer::JSTypedArray;
-use crate::src::objects::js_collection::JSWeakCollection;
-use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_objects::{JSGlobalProxy, JSReceiver};
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::{Boolean, Undefined};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::tagged::TaggedSmi;
-use crate::src::objects::union::{JSPrimitive, Number, Union, Union3};
-use crate::src::wasm::wasm_objects::{WasmArray, WasmCustomMap, WasmFuncRef, WasmNull, WasmStruct, WasmTrustedInstanceData};
+use crate::src::objects::union::{Number, Union, Union3};
+use crate::src::wasm::wasm_objects::WasmFuncRef;
+use crate::test_::unittests::compiler::turboshaft::late_load_elimination_reducer_unittest::HasRep;
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{AbslHashValueWithIdx, HashStateBase, MixingHashState};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest;
+use std::marker::PhantomData;
 #[cfg(feature = "builtins")]
 use crate::src::builtins::copies::src::compiler::turboshaft::index::REP_STATIC;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::bytecode_array::BytecodeArray;
 
 /// Operations occupy at least 2 slots, therefore we assign one id per two slots.
 pub const SLOTS_PER_ID: usize = 2;
@@ -105,6 +110,7 @@ impl OpIndex {
     }
 
     #[inline]
+    // DCHECK(is_external_id());
     pub unsafe fn decode_external_id(self) -> u32 { (self.offset as usize / size_of::<usize>()) as u32 }
 
     #[inline]
@@ -132,10 +138,14 @@ impl OpIndex {
 
 #[inline]
 pub unsafe fn absl_hash_value(h: MixingHashState, idx: *const OpIndex) -> MixingHashState {
-    HashStateBase::combine_with_value::<u32>(h, &raw const (*idx).offset)
+    HashStateBase::combine_with_value(h, &raw const (*idx).offset)
 }
 
 rt::forward!(OpIndex as New: new() -> Self = Self::new);
+rt::forward!(OpIndex as Id: id(this: Self) -> u32 = Self::id);
+rt::forward!(OpIndex as Eq<OpIndex>: eq(this: Self, other: Self) -> bool = Self::eq);
+rt::forward!(OpIndex as Ne: ne(this: Self, other: Self) -> bool = Self::ne);
+rt::forward!(OpIndex as Lt: lt(this: Self, other: Self) -> bool = Self::lt);
 rt::forward!(MixingHashState as AbslHashValueWithIdx<OpIndex>: absl_hash_value(h: Self, idx: *const OpIndex) -> Self = absl_hash_value);
 
 #[repr(C)]
@@ -158,6 +168,7 @@ impl OptionalOpIndex {
     pub unsafe fn has_value(self) -> bool { self.base.valid() }
 
     #[inline]
+    // DCHECK(has_value() || detail::generating_unreachable_operations());
     pub unsafe fn value(self) -> OpIndex { self.base }
 
     #[inline]
@@ -166,7 +177,7 @@ impl OptionalOpIndex {
 
 #[inline]
 pub unsafe fn absl_hash_value_optional_op_index(h: MixingHashState, idx: *const OptionalOpIndex) -> MixingHashState {
-    HashStateBase::combine_with_value::<u32>(h, &raw const (*idx).base.offset)
+    HashStateBase::combine_with_value(h, &raw const (*idx).base.offset)
 }
 
 rt::forward!(MixingHashState as AbslHashValueWithIdx<OptionalOpIndex>: absl_hash_value(h: Self, idx: *const OptionalOpIndex) -> Self = absl_hash_value_optional_op_index);
@@ -233,7 +244,7 @@ pub struct LazyFrameState {
 #[derive(Clone, Copy)]
 pub struct UntaggedUnion<Ts0, Ts1> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Ts0, Ts1)>,
+    pub _of: PhantomData<(Ts0, Ts1)>,
 }
 
 pub type AnyOrNone = UntaggedUnion<Any, None_>;
@@ -262,7 +273,7 @@ pub struct TupleObject {
 #[derive(Clone, Copy)]
 pub struct Tuple<Ts0, Ts1> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Ts0, Ts1)>,
+    pub _of: PhantomData<(Ts0, Ts1)>,
 }
 
 pub type Word32Pair = Tuple<Word32, Word32>;
@@ -283,6 +294,8 @@ impl VTraitsWord32 {
     };
 }
 
+rt::forward!(VTraitsWord32 as HasRep: value() -> WordRepresentation = const Self::REP);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VTraitsWord64 {
@@ -296,6 +309,8 @@ impl VTraitsWord64 {
         },
     };
 }
+
+rt::forward!(VTraitsWord64 as HasRep: value() -> WordRepresentation = const Self::REP);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -341,7 +356,7 @@ impl VTraitsSmi {
 #[derive(Clone, Copy)]
 pub struct v_traits<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub const V_TRAITS_REP: RegisterRepresentation =
@@ -351,7 +366,7 @@ pub const V_TRAITS_REP: RegisterRepresentation =
 #[derive(Clone, Copy)]
 pub struct VTraitsUnion<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl VTraitsUnion<Union<FixedArray, FixedDoubleArray>> {
@@ -372,7 +387,7 @@ pub const V_TRAITS_REP_2: RegisterRepresentation = VTraitsSmi::REP;
 #[derive(Clone, Copy)]
 pub struct V<T> {
     pub base: OpIndex,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl V<BigInt> {
@@ -463,7 +478,7 @@ pub static REP_WORD64_STATIC: rt::Const<WordRepresentation> = rt::Const::new(V::
 
 impl<T: Copy> V<T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new(), _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { base: OpIndex::new(), _of: PhantomData } }
 
     /// V<T> is implicitly constructible from V<U> iff
     /// `v_traits<T>::implicitly_constructible_from<U>::value`. This is typically
@@ -471,7 +486,7 @@ impl<T: Copy> V<T> {
     /// different conversion rules in the corresponding `v_traits` when necessary.
     /// NOLINT(runtime/explicit)
     #[inline]
-    pub unsafe fn from_v<U: Copy>(index: V<U>) -> Self { Self { base: index.base, _of: std::marker::PhantomData } }
+    pub unsafe fn from_v<U: Copy>(index: V<U>) -> Self { Self { base: index.base, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn invalid() -> Self { Self::from_op_index(OpIndex::invalid()) }
@@ -496,19 +511,36 @@ impl<T: Copy> V<T> {
     /// V<T> is implicitly constructible from plain OpIndex.
     /// NOLINT(runtime/explicit)
     #[inline]
-    pub unsafe fn from_op_index(index: OpIndex) -> Self { Self { base: index, _of: std::marker::PhantomData } }
+    pub unsafe fn from_op_index(index: OpIndex) -> Self { Self { base: index, _of: PhantomData } }
 }
 
+rt::forward!(V<BigInt> as assembler::HasRep: value() -> RegisterRepresentation = const Self::REP);
+rt::forward!(V<Boolean> as assembler::HasRep: value() -> RegisterRepresentation = const Self::REP);
+#[cfg(feature = "builtins")]
+rt::forward!(V<BytecodeArray> as assembler::HasRep: value() -> RegisterRepresentation = const Self::REP);
+rt::forward!(V<HeapObject> as assembler::HasRep: value() -> RegisterRepresentation = const Self::REP);
 rt::forward!(V<HeapObject> as Rep: value() -> &'static rt::Const<RegisterRepresentation> = &REP_HEAP_OBJECT_STATIC);
+rt::forward!(V<InternalizedString> as assembler::HasRep: value() -> RegisterRepresentation = const Self::REP);
+rt::forward!(V<Map> as assembler::HasRep: value() -> RegisterRepresentation = const Self::REP);
 rt::forward!(V<Map> as Rep: value() -> &'static rt::Const<RegisterRepresentation> = &REP_MAP_STATIC);
+rt::forward!(V<Object> as assembler::HasRep: value() -> RegisterRepresentation = const Self::REP);
 rt::forward!(V<Object> as Rep: value() -> &'static rt::Const<RegisterRepresentation> = &REP_OBJECT_STATIC);
+rt::forward!(V<Smi> as assembler::HasRep: value() -> RegisterRepresentation = const Self::REP);
 #[cfg(feature = "builtins")]
 rt::forward!(V<Smi> as Rep: value() -> &'static rt::Const<RegisterRepresentation> = &REP_STATIC);
+rt::forward!(V<String> as assembler::HasRep: value() -> RegisterRepresentation = const Self::REP);
 rt::forward!(V<String> as Rep: value() -> &'static rt::Const<RegisterRepresentation> = &REP_STRING_STATIC);
+rt::forward!(V<Union<FixedArray, FixedDoubleArray>> as assembler::HasRep: value() -> RegisterRepresentation = const Self::REP);
+rt::forward!(V<Union<HeapNumber, Undefined>> as assembler::HasRep: value() -> RegisterRepresentation = const Self::REP);
+rt::forward!(V<Union3<Smi, HeapNumber, Undefined>> as assembler::HasRep: value() -> RegisterRepresentation = const Self::REP);
+rt::forward!(V<Number> as assembler::HasRep: value() -> RegisterRepresentation = const Self::REP);
 rt::forward!(V<Number> as Rep: value() -> &'static rt::Const<RegisterRepresentation> = &REP_NUMBER_STATIC);
+rt::forward!(V<WasmFuncRef> as assembler::HasRep: value() -> RegisterRepresentation = const Self::REP);
 rt::forward!(V<Float32> as Rep_3: value() -> &'static rt::Const<FloatRepresentation> = &REP_FLOAT32_STATIC);
 rt::forward!(V<Float64> as Rep_3: value() -> &'static rt::Const<FloatRepresentation> = &REP_FLOAT64_STATIC);
+rt::forward!(V<Word32> as HasRep_2: value() -> WordRepresentation = const Self::REP);
 rt::forward!(V<Word32> as Rep_2: value() -> &'static rt::Const<WordRepresentation> = &REP_WORD32_STATIC);
+rt::forward!(V<Word64> as HasRep_2: value() -> WordRepresentation = const Self::REP);
 rt::forward!(V<Word64> as Rep_2: value() -> &'static rt::Const<WordRepresentation> = &REP_WORD64_STATIC);
 
 impl<T: Copy> New for V<T> {
@@ -530,37 +562,38 @@ impl<T: Copy> api::New<OpIndex, OpIndex> for V<T> {
 #[derive(Clone, Copy)]
 pub struct OptionalV<T> {
     pub base: OptionalOpIndex,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> OptionalV<T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: OptionalOpIndex::new(), _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { base: OptionalOpIndex::new(), _of: PhantomData } }
 
     /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn from_v(index: V<T>) -> Self {
-        Self { base: OptionalOpIndex::from_op_index(index.base), _of: std::marker::PhantomData }
+        Self { base: OptionalOpIndex::from_op_index(index.base), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn nullopt() -> Self { Self::from_index(OptionalOpIndex::nullopt()) }
 
     #[inline]
-    pub unsafe fn value(self) -> V<T> { V::<T>::cast_op_index(self.base.value()) }
+    // DCHECK(has_value() || detail::generating_unreachable_operations());
+    pub unsafe fn value(self) -> V<T> { V::cast_op_index(self.base.value()) }
 
     #[inline]
-    pub unsafe fn value_or_invalid(self) -> V<T> { V::<T>::cast_op_index(self.base.value_or_invalid()) }
+    pub unsafe fn value_or_invalid(self) -> V<T> { V::cast_op_index(self.base.value_or_invalid()) }
 
     /// OptionalV<T> is implicitly constructible from plain OptionalOpIndex.
     /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn from_index_op_index(index: OpIndex) -> Self {
-        Self { base: OptionalOpIndex::from_op_index(index), _of: std::marker::PhantomData }
+        Self { base: OptionalOpIndex::from_op_index(index), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_index(index: OptionalOpIndex) -> Self { Self { base: index, _of: std::marker::PhantomData } }
+    pub unsafe fn from_index(index: OptionalOpIndex) -> Self { Self { base: index, _of: PhantomData } }
 }
 
 /// ConstOrV<> is a generalization of V<> that allows constexpr values
@@ -584,13 +617,13 @@ impl<T: Copy> OptionalV<T> {
 pub struct ConstOrV<T, C> {
     pub constant_value: optional<C>,
     pub value: V<T>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy, C: Copy> ConstOrV<T, C> {
     #[inline]
     pub unsafe fn new(value: C) -> Self {
-        Self { constant_value: optional::<C>::from_v_ref(value), value: V::<T>::new(), _of: std::marker::PhantomData }
+        Self { constant_value: optional::from_value_ref(value), value: V::new(), _of: PhantomData }
     }
 
     #[inline]
@@ -600,12 +633,15 @@ impl<T: Copy, C: Copy> ConstOrV<T, C> {
     pub unsafe fn is_constant_2(self) -> bool { self.constant_value.base.base.base.base.base.has_value() }
 
     #[inline]
-    pub unsafe fn constant_value(this: *const Self) -> C { *optional::<C>::deref(&raw const (*this).constant_value) }
+    // DCHECK(is_constant());
+    pub unsafe fn constant_value(this: *const Self) -> C { *optional::deref(&raw const (*this).constant_value) }
 
     #[inline]
+    // DCHECK(!is_constant());
     pub unsafe fn value(this: *const Self) -> V<T> { (*this).value }
 
     #[inline]
+    // DCHECK(!is_constant());
     pub unsafe fn value_2(self) -> V<T> { self.value }
 }
 
@@ -614,92 +650,56 @@ impl ConstOrV<Smi, TaggedSmi> {
     /// constructible from V<U>.
     #[inline]
     pub unsafe fn from_v(index: V<Smi>) -> Self {
-        Self {
-            constant_value: optional::<TaggedSmi>::from_nullopt_t(NULLOPT),
-            value: index,
-            _of: std::marker::PhantomData,
-        }
+        Self { constant_value: optional::from_nullopt_t(NULLOPT), value: index, _of: PhantomData }
     }
 }
 
 impl ConstOrV<Float32, f32> {
     #[inline]
     pub unsafe fn from_v(index: V<Float32>) -> Self {
-        Self {
-            constant_value: optional::<f32>::from_nullopt_t_f32(NULLOPT),
-            value: index,
-            _of: std::marker::PhantomData,
-        }
+        Self { constant_value: optional::<f32>::from_nullopt_t_f32(NULLOPT), value: index, _of: PhantomData }
     }
 
     /// ConstOrV<T> is implicitly constructible from plain OpIndex.
     #[inline]
     pub unsafe fn from_op_index(index: OpIndex) -> Self {
-        Self {
-            constant_value: optional::<f32>::new_f32(),
-            value: V::<Float32>::from_op_index(index),
-            _of: std::marker::PhantomData,
-        }
+        Self { constant_value: optional::<f32>::new_f32(), value: V::from_op_index(index), _of: PhantomData }
     }
 }
 
 impl ConstOrV<Float64, f64> {
     #[inline]
     pub unsafe fn from_v(index: V<Float64>) -> Self {
-        Self {
-            constant_value: optional::<f64>::from_nullopt_t_f64(NULLOPT),
-            value: index,
-            _of: std::marker::PhantomData,
-        }
+        Self { constant_value: optional::<f64>::from_nullopt_t_f64(NULLOPT), value: index, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_op_index(index: OpIndex) -> Self {
-        Self {
-            constant_value: optional::<f64>::new_f64(),
-            value: V::<Float64>::from_op_index(index),
-            _of: std::marker::PhantomData,
-        }
+        Self { constant_value: optional::<f64>::new_f64(), value: V::from_op_index(index), _of: PhantomData }
     }
 }
 
 impl ConstOrV<Word32, u32> {
     #[inline]
     pub unsafe fn from_v(index: V<Word32>) -> Self {
-        Self {
-            constant_value: optional::<u32>::from_nullopt_t_u32(NULLOPT),
-            value: index,
-            _of: std::marker::PhantomData,
-        }
+        Self { constant_value: optional::<u32>::from_nullopt_t_u32(NULLOPT), value: index, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_op_index(index: OpIndex) -> Self {
-        Self {
-            constant_value: optional::<u32>::new_2(),
-            value: V::<Word32>::from_op_index(index),
-            _of: std::marker::PhantomData,
-        }
+        Self { constant_value: optional::<u32>::new_2(), value: V::from_op_index(index), _of: PhantomData }
     }
 }
 
 impl ConstOrV<Word64, usize> {
     #[inline]
     pub unsafe fn from_v(index: V<Word64>) -> Self {
-        Self {
-            constant_value: optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT),
-            value: index,
-            _of: std::marker::PhantomData,
-        }
+        Self { constant_value: optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT), value: index, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_op_index(index: OpIndex) -> Self {
-        Self {
-            constant_value: optional::<usize>::new_2(),
-            value: V::<Word64>::from_op_index(index),
-            _of: std::marker::PhantomData,
-        }
+        Self { constant_value: optional::<usize>::new_2(), value: V::from_op_index(index), _of: PhantomData }
     }
 }
 
@@ -708,11 +708,11 @@ impl<C: Copy, T: Copy> NewWithZone<C, (), false, (), (), false> for ConstOrV<T, 
     unsafe fn new(value: C) -> Self { ConstOrV::<T, C>::new(value) }
 }
 
-rt::forward!(ConstOrV<Smi, TaggedSmi> as api::New<V<Smi>, Smi>: new(index: V<Smi>) -> Self = ConstOrV::<Smi, TaggedSmi>::from_v);
-rt::forward!(ConstOrV<Float64, f64> as api::New<V<Float64>, Float64>: new(index: V<Float64>) -> Self = ConstOrV::<Float64, f64>::from_v);
-rt::forward!(ConstOrV<Word32, u32> as api::New<V<Word32>, Word32>: new(index: V<Word32>) -> Self = ConstOrV::<Word32, u32>::from_v);
-rt::forward!(ConstOrV<Word64, usize> as api::New<V<Word64>, Word64>: new(index: V<Word64>) -> Self = ConstOrV::<Word64, usize>::from_v);
-rt::forward!(ConstOrV<Word32, u32> as api::New<OpIndex, OpIndex>: new(index: OpIndex) -> Self = ConstOrV::<Word32, u32>::from_op_index);
+rt::forward!(ConstOrV<Smi, TaggedSmi> as api::New<V<Smi>, Smi>: new(index: V<Smi>) -> Self = Self::from_v);
+rt::forward!(ConstOrV<Float64, f64> as api::New<V<Float64>, Float64>: new(index: V<Float64>) -> Self = Self::from_v);
+rt::forward!(ConstOrV<Word32, u32> as api::New<V<Word32>, Word32>: new(index: V<Word32>) -> Self = Self::from_v);
+rt::forward!(ConstOrV<Word64, usize> as api::New<V<Word64>, Word64>: new(index: V<Word64>) -> Self = Self::from_v);
+rt::forward!(ConstOrV<Word32, u32> as api::New<OpIndex, OpIndex>: new(index: OpIndex) -> Self = Self::from_op_index);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -724,6 +724,8 @@ impl FastHashOpIndex {
     #[inline(always)]
     pub unsafe fn call(self, op: OpIndex) -> usize { op.hash() as usize }
 }
+
+rt::forward!(FastHashOpIndex as Call<OpIndex, (), ()>: call(this: Self, op: OpIndex) -> usize = Self::call);
 
 #[inline(always)]
 pub unsafe fn hash_value(op: OpIndex) -> usize { hash_value_u32(op.hash()) }
@@ -757,187 +759,7 @@ impl ShadowyOpIndex {
     pub unsafe fn new(index: OpIndex) -> Self { Self { base: index } }
 
     #[inline]
-    pub unsafe fn to_bigint_v(self) -> V<BigInt> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_context_v(self) -> V<Context> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_fixed_array_v(self) -> V<FixedArray> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_heap_object_v(self) -> V<HeapObject> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_array_v(self) -> V<JSArray> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_function_v(self) -> V<JSFunction> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_global_proxy_v(self) -> V<JSGlobalProxy> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_receiver_v(self) -> V<JSReceiver> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_typed_array_v(self) -> V<JSTypedArray> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_weak_collection_v(self) -> V<JSWeakCollection> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_map_v(self) -> V<Map> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_object_v(self) -> V<Object> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_smi_v(self) -> V<Smi> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_string_v(self) -> V<String> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_primitive_v(self) -> V<JSPrimitive> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_string_union_v(self) -> V<Union<String, Undefined>> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_wasm_array_union_v(self) -> V<Union<WasmArray, WasmNull>> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_wasm_struct_union_v(self) -> V<Union3<WasmStruct, WasmCustomMap, WasmNull>> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_wasm_trusted_instance_data_v(self) -> V<WasmTrustedInstanceData> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_any_v(self) -> V<Any> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_eager_frame_state_v(self) -> V<EagerFrameState> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_float64_v(self) -> V<Float64> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_lazy_frame_state_v(self) -> V<LazyFrameState> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_float_v(self) -> V<Float> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_untagged_v(self) -> V<Untagged> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_word_v(self) -> V<Word> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_call_target_v(self) -> V<CallTarget> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_simd128_v(self) -> V<Simd128> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_simd256_v(self) -> V<Simd256> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_word32_v(self) -> V<Word32> {
-        // NOLINT(runtime/explicit)
-        V::cast_op_index(self.base)
-    }
-
-    #[inline]
-    pub unsafe fn to_word64_v(self) -> V<Word64> {
+    pub unsafe fn to_v<T: Copy>(self) -> V<T> {
         // NOLINT(runtime/explicit)
         V::cast_op_index(self.base)
     }
@@ -956,14 +778,14 @@ pub struct ShadowyOpIndexVectorWrapper {
 impl ShadowyOpIndexVectorWrapper {
     #[inline]
     pub unsafe fn new(indices: ConstVector<V<Any>>) -> Self {
-        Self { indices: ConstVector::<OpIndex>::with_data(indices.data() as *const OpIndex, indices.size()) }
+        Self { indices: ConstVector::with_data(indices.data() as *const OpIndex, indices.size()) }
     }
 
     #[inline]
     pub unsafe fn from_op_index(indices: ConstVector<OpIndex>) -> Self { Self { indices } }
 
     #[inline]
-    pub unsafe fn from_op_index_2(indices: Vector<OpIndex>) -> Self { Self { indices: indices.to_op_index_vector() } }
+    pub unsafe fn from_op_index_2(indices: Vector<OpIndex>) -> Self { Self { indices: indices.to_vector() } }
 
     #[inline]
     pub unsafe fn to_op_index_vector(self) -> ConstVector<OpIndex> {
@@ -972,7 +794,7 @@ impl ShadowyOpIndexVectorWrapper {
     }
 
     #[inline]
-    pub unsafe fn to_any_v_vector(self) -> ConstVector<V<Any>> {
+    pub unsafe fn to_vector(self) -> ConstVector<V<Any>> {
         // NOLINT(runtime/explicit)
         ConstVector::with_data(self.indices.data() as *const V<Any>, self.indices.size())
     }
@@ -1027,10 +849,13 @@ impl BlockIndex {
 
 #[inline]
 pub unsafe fn absl_hash_value_block_index(h: MixingHashState, idx: *const BlockIndex) -> MixingHashState {
-    HashStateBase::combine_with_value::<u32>(h, &raw const (*idx).id)
+    HashStateBase::combine_with_value(h, &raw const (*idx).id)
 }
 
 rt::forward!(BlockIndex as New: new() -> Self = Self::new);
+rt::forward!(BlockIndex as Id: id(this: Self) -> u32 = Self::id);
+rt::forward!(BlockIndex as Eq<BlockIndex>: eq(this: Self, other: Self) -> bool = Self::eq);
+rt::forward!(BlockIndex as gtest::Ne: ne(this: Self, other: Self) -> bool = Self::ne);
 rt::forward!(MixingHashState as AbslHashValueWithIdx<BlockIndex>: absl_hash_value(h: Self, idx: *const BlockIndex) -> Self = absl_hash_value_block_index);
 
 #[repr(C)]
@@ -1043,6 +868,8 @@ impl FastHashBlockIndex {
     #[inline(always)]
     pub unsafe fn call(self, op: BlockIndex) -> usize { op.id() as usize }
 }
+
+rt::forward!(FastHashBlockIndex as Call<BlockIndex, (), ()>: call(this: Self, op: BlockIndex) -> usize = Self::call);
 
 #[inline(always)]
 pub unsafe fn ne(l: OptionalOpIndex, r: OptionalOpIndex) -> bool { l.value_or_invalid().ne(r.value_or_invalid()) }

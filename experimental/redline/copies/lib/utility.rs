@@ -13,7 +13,6 @@ use crate::experimental::redline::core_::program::Program;
 use crate::experimental::redline::core_::selection::SelectorRegistryEntry;
 use crate::experimental::redline::generators::generator::Generator;
 use crate::experimental::redline::mutators::mutator::Mutator;
-use crate::experimental::redline::mutators::probing::Hit;
 use crate::lib::map::MapUsizeString;
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
@@ -41,7 +40,7 @@ impl pair<string, MapUsizeString> {
 impl PairStringBasicStringHit {
     #[inline]
     pub unsafe fn destroy_hit(this: *mut Self) {
-        vector::<Hit, allocator<Hit>>::destroy_2(&raw mut (*this).second);
+        vector::destroy_2(&raw mut (*this).second);
         string::destroy(&raw mut (*this).first);
     }
 }
@@ -49,12 +48,18 @@ impl PairStringBasicStringHit {
 impl pair<string, string> {
     #[inline]
     pub unsafe fn with_u1_i8_array_string(__u1: *const [i8; 7], __u2: *const string) -> Self {
-        Self { first: string::with_s(__u1 as *const i8, rt::zeroed!(allocator<i8>)), second: string::new_copy(__u2) }
+        Self {
+            first: string::with_value(__u1 as *const i8, rt::zeroed!(allocator<i8>)),
+            second: string::new_copy(__u2),
+        }
     }
 
     #[inline]
     pub unsafe fn with_u1_i8_array_string_ref(__u1: *const [i8; 9], __u2: *mut string) -> Self {
-        Self { first: string::with_s(__u1 as *const i8, rt::zeroed!(allocator<i8>)), second: string::new_copy(__u2) }
+        Self {
+            first: string::with_value(__u1 as *const i8, rt::zeroed!(allocator<i8>)),
+            second: string::new_copy(__u2),
+        }
     }
 
     #[inline]
@@ -78,8 +83,8 @@ impl pair<string_view, BindingInfo> {
         p5: __integer_sequence_0,
     ) -> Self {
         Self {
-            first: *get_mut_tuple_ref_3::<string_view>(__first_args),
-            second: BindingInfo::new_move(get_mut_tuple_ref_3::<BindingInfo>(__second_args)),
+            first: *get_mut_tuple_ref_3(__first_args),
+            second: BindingInfo::new_move(get_mut_tuple_ref_3(__second_args)),
         }
     }
 }
@@ -167,7 +172,7 @@ pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_string_tuple(
     __tuple1: *mut tuple_1<*const string>,
     __tuple2: *mut tuple_0,
 ) -> PairStringValueTypeStringMapUsize {
-    __with_key(get_mut_tuple_ref_2::<string>(__tuple1), __pc, __tuple1, __tuple2)
+    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
 }
 
 pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_string_move(
@@ -189,7 +194,7 @@ pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_string_move(
     __tuple1: *mut tuple_1_2<*mut string>,
     __tuple2: *mut tuple_0,
 ) -> PairStringValueTypeStringBasicString {
-    __with_key(get_mut_tuple_ref_3::<string>(__tuple1), __pc, __tuple1, __tuple2)
+    __with_key(get_mut_tuple_ref_3(__tuple1), __pc, __tuple1, __tuple2)
 }
 
 pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_string_tuple_2(
@@ -206,7 +211,7 @@ pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_string_tuple_2(
     __tuple1: *mut tuple_1<*const string>,
     __tuple2: *mut tuple_0,
 ) -> PairStringValueTypeHit {
-    __with_key(get_mut_tuple_ref_2::<string>(__tuple1), __pc, __tuple1, __tuple2)
+    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
 }
 
 pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_string_view(
@@ -223,7 +228,7 @@ pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_string_view(
     __tuple1: *mut tuple_1<*const string_view>,
     __tuple2: tuple_0,
 ) -> PairStringViewValueType {
-    __with_key(get_mut_tuple_ref_2::<string_view>(__tuple1), __pc, __tuple1, __tuple2)
+    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
 }
 
 pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_usize_tuple(
@@ -241,7 +246,7 @@ pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_usize_tuple(
     __tuple1: *mut tuple_1<*const usize>,
     __tuple2: *mut tuple_0,
 ) -> PairUsizeValueTypeSignatureInfo {
-    __with_key(get_mut_tuple_ref_2::<usize>(__tuple1), __pc, __tuple1, __tuple2)
+    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
 }
 
 pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_usize_move(
@@ -259,243 +264,5 @@ pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_usize_move(
     __tuple1: *mut tuple_1_2<*mut usize>,
     __tuple2: *mut tuple_0,
 ) -> PairUsizeValueTypeUsizeVector {
-    __with_key(get_mut_tuple_ref_3::<usize>(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-/// This function tries extracting the given _KeyT from _Args...
-/// If it succeeds to extract the key, it calls the `__with_key` function with the extracted key and all of the
-/// arguments. Otherwise it calls the `__without_key` function with all of the arguments.
-///
-/// Both `__with_key` and `__without_key` must take all arguments by reference.
-pub unsafe fn __try_key_extraction_string_tuple_2(
-    __with_key: impl Fn(
-        *const string,
-        *const piecewise_construct_t,
-        *mut tuple_1<*const string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeHit
-    + Copy,
-    __without_key: impl Fn(
-        *const piecewise_construct_t,
-        *mut tuple_1<*const string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeHit
-    + Copy,
-    __args: *const piecewise_construct_t,
-    __args_2: *mut tuple_1<*const string>,
-    __args_3: *mut tuple_0,
-) -> PairStringValueTypeHit {
-    __try_key_extraction_impl_piecewise_construct_t_string_tuple_2(
-        rt::zeroed!(__priority_tag_1),
-        __with_key,
-        __without_key,
-        __args,
-        __args_2,
-        __args_3,
-    )
-}
-
-pub unsafe fn __try_key_extraction_string_tuple(
-    __with_key: impl Fn(
-        *const string,
-        *const piecewise_construct_t,
-        *mut tuple_1<*const string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeStringMapUsize
-    + Copy,
-    __without_key: impl Fn(
-        *const piecewise_construct_t,
-        *mut tuple_1<*const string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeStringMapUsize
-    + Copy,
-    __args: *const piecewise_construct_t,
-    __args_2: *mut tuple_1<*const string>,
-    __args_3: *mut tuple_0,
-) -> PairStringValueTypeStringMapUsize {
-    __try_key_extraction_impl_piecewise_construct_t_string_tuple(
-        rt::zeroed!(__priority_tag_1),
-        __with_key,
-        __without_key,
-        __args,
-        __args_2,
-        __args_3,
-    )
-}
-
-pub unsafe fn __try_key_extraction_string_move(
-    __with_key: impl Fn(
-        *const string,
-        *const piecewise_construct_t,
-        *mut tuple_1_2<*mut string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeStringBasicString
-    + Copy,
-    __without_key: impl Fn(
-        *const piecewise_construct_t,
-        *mut tuple_1_2<*mut string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeStringBasicString
-    + Copy,
-    __args: *const piecewise_construct_t,
-    __args_2: *mut tuple_1_2<*mut string>,
-    __args_3: *mut tuple_0,
-) -> PairStringValueTypeStringBasicString {
-    __try_key_extraction_impl_piecewise_construct_t_string_move(
-        rt::zeroed!(__priority_tag_1),
-        __with_key,
-        __without_key,
-        __args,
-        __args_2,
-        __args_3,
-    )
-}
-
-pub unsafe fn __try_key_extraction_selector_registry_entry(
-    __with_key: impl Fn(
-        *const string,
-        *mut string,
-        *mut SelectorRegistryEntry<Program>,
-    ) -> pair<TreeIteratorSelectorRegistryEntry, bool>
-    + Copy,
-    __without_key: impl Fn(
-        *mut string,
-        *mut SelectorRegistryEntry<Program>,
-    ) -> pair<TreeIteratorSelectorRegistryEntry, bool>
-    + Copy,
-    __args: *mut string,
-    __args_2: *mut SelectorRegistryEntry<Program>,
-) -> pair<TreeIteratorSelectorRegistryEntry, bool> {
-    __try_key_extraction_impl_string(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_2)
-}
-
-pub unsafe fn __try_key_extraction_selector_registry_entry_2(
-    __with_key: impl Fn(
-        *const string,
-        *mut string,
-        *mut SelectorRegistryEntry<Generator>,
-    ) -> pair<TreeIteratorSelectorRegistryEntry_2, bool>
-    + Copy,
-    __without_key: impl Fn(
-        *mut string,
-        *mut SelectorRegistryEntry<Generator>,
-    ) -> pair<TreeIteratorSelectorRegistryEntry_2, bool>
-    + Copy,
-    __args: *mut string,
-    __args_2: *mut SelectorRegistryEntry<Generator>,
-) -> pair<TreeIteratorSelectorRegistryEntry_2, bool> {
-    __try_key_extraction_impl_string_2(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_2)
-}
-
-pub unsafe fn __try_key_extraction_selector_registry_entry_3(
-    __with_key: impl Fn(
-        *const string,
-        *mut string,
-        *mut SelectorRegistryEntry<Mutator>,
-    ) -> pair<TreeIteratorSelectorRegistryEntry_3, bool>
-    + Copy,
-    __without_key: impl Fn(
-        *mut string,
-        *mut SelectorRegistryEntry<Mutator>,
-    ) -> pair<TreeIteratorSelectorRegistryEntry_3, bool>
-    + Copy,
-    __args: *mut string,
-    __args_2: *mut SelectorRegistryEntry<Mutator>,
-) -> pair<TreeIteratorSelectorRegistryEntry_3, bool> {
-    __try_key_extraction_impl_string_3(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_2)
-}
-
-pub unsafe fn __try_key_extraction_closure_string(
-    __with_key: impl Fn(*const string, *mut string_view) -> PairStringTreeIterator + Copy,
-    __without_key: impl Fn(*mut string_view) -> PairStringTreeIterator + Copy,
-    __args: *mut string_view,
-) -> PairStringTreeIterator {
-    __try_key_extraction_impl(__priority_tag_0 { _empty: 0 }, __with_key, __without_key, __args)
-}
-
-pub unsafe fn __try_key_extraction_string_view(
-    __with_key: impl Fn(
-        *const string_view,
-        piecewise_construct_t,
-        *mut tuple_1<*const string_view>,
-        tuple_0,
-    ) -> PairStringViewValueType
-    + Copy,
-    __without_key: impl Fn(piecewise_construct_t, tuple_1<*const string_view>, tuple_0) -> PairStringViewValueType + Copy,
-    __args: piecewise_construct_t,
-    __args_2: *mut tuple_1<*const string_view>,
-    __args_3: tuple_0,
-) -> PairStringViewValueType {
-    __try_key_extraction_impl_piecewise_construct_t_string_view(
-        rt::zeroed!(__priority_tag_1),
-        __with_key,
-        __without_key,
-        __args,
-        __args_2,
-        __args_3,
-    )
-}
-
-pub unsafe fn __try_key_extraction_closure_u32(
-    __with_key: impl Fn(*const u32, *mut u32) + Copy,
-    __without_key: impl Fn(u32) + Copy,
-    __args: *mut u32,
-) {
-    __try_key_extraction_impl_u32(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args);
-}
-
-pub unsafe fn __try_key_extraction_usize_tuple(
-    __with_key: impl Fn(
-        *const usize,
-        *const piecewise_construct_t,
-        *mut tuple_1<*const usize>,
-        *mut tuple_0,
-    ) -> PairUsizeValueTypeSignatureInfo
-    + Copy,
-    __without_key: impl Fn(
-        *const piecewise_construct_t,
-        *mut tuple_1<*const usize>,
-        *mut tuple_0,
-    ) -> PairUsizeValueTypeSignatureInfo
-    + Copy,
-    __args: *const piecewise_construct_t,
-    __args_2: *mut tuple_1<*const usize>,
-    __args_3: *mut tuple_0,
-) -> PairUsizeValueTypeSignatureInfo {
-    __try_key_extraction_impl_piecewise_construct_t_usize_tuple(
-        rt::zeroed!(__priority_tag_1),
-        __with_key,
-        __without_key,
-        __args,
-        __args_2,
-        __args_3,
-    )
-}
-
-pub unsafe fn __try_key_extraction_usize_move(
-    __with_key: impl Fn(
-        *const usize,
-        *const piecewise_construct_t,
-        *mut tuple_1_2<*mut usize>,
-        *mut tuple_0,
-    ) -> PairUsizeValueTypeUsizeVector
-    + Copy,
-    __without_key: impl Fn(
-        *const piecewise_construct_t,
-        *mut tuple_1_2<*mut usize>,
-        *mut tuple_0,
-    ) -> PairUsizeValueTypeUsizeVector
-    + Copy,
-    __args: *const piecewise_construct_t,
-    __args_2: *mut tuple_1_2<*mut usize>,
-    __args_3: *mut tuple_0,
-) -> PairUsizeValueTypeUsizeVector {
-    __try_key_extraction_impl_piecewise_construct_t_usize_move(
-        rt::zeroed!(__priority_tag_1),
-        __with_key,
-        __without_key,
-        __args,
-        __args_2,
-        __args_3,
-    )
+    __with_key(get_mut_tuple_ref_3(__tuple1), __pc, __tuple1, __tuple2)
 }

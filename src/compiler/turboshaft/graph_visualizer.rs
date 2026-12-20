@@ -14,7 +14,6 @@ use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
 use crate::src::base::iterator::{DerefPtrIterator, iterator_range};
 use crate::src::base::small_vector::SmallVector;
-use crate::src::codegen::source_position::SourcePosition;
 use crate::src::compiler::turbofan_graph_visualizer;
 use crate::src::compiler::node_origin_table::{NodeOrigin, NodeOriginTable};
 use crate::src::compiler::turbofan_graph_visualizer::{
@@ -91,8 +90,8 @@ impl JSONTurboshaftGraphWriter {
                     break 'next;
                 }
                 let range_2 = Graph::operations((*this).turboshaft_graph, block);
-                let mut begin_2 = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range_2);
-                let end_2 = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range_2);
+                let mut begin_2 = iterator_range::begin_2(&raw const range_2);
+                let end_2 = iterator_range::end_2(&raw const range_2);
                 while begin_2.ne(end_2) {
                     let op = OperationIterator::<*const Graph>::deref(&raw mut begin_2);
                     let index = Graph::index((*this).turboshaft_graph, op);
@@ -122,10 +121,8 @@ impl JSONTurboshaftGraphWriter {
                             );
                         }
                     }
-                    let position = *GrowingOpIndexSidetable::<SourcePosition>::index(
-                        Graph::source_positions((*this).turboshaft_graph),
-                        index,
-                    );
+                    let position =
+                        *GrowingOpIndexSidetable::index(Graph::source_positions((*this).turboshaft_graph), index);
                     if position.is_known() {
                         print_source_position_as_json(
                             print_str((*this).os, c", \"sourcePosition\":".as_ptr()),
@@ -136,7 +133,7 @@ impl JSONTurboshaftGraphWriter {
                     OperationIterator::<*const Graph>::inc(&raw mut begin_2);
                 }
             }
-            DerefPtrIterator::<*const Block>::inc(&raw mut begin);
+            DerefPtrIterator::inc(&raw mut begin);
         }
     }
 
@@ -153,18 +150,19 @@ impl JSONTurboshaftGraphWriter {
                     break 'next;
                 }
                 let range_2 = Graph::operations((*this).turboshaft_graph, block);
-                let mut begin_2 = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range_2);
-                let end_2 = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range_2);
+                let mut begin_2 = iterator_range::begin_2(&raw const range_2);
+                let end_2 = iterator_range::end_2(&raw const range_2);
                 while begin_2.ne(end_2) {
                     {
                         let op = OperationIterator::<*const Graph>::deref(&raw mut begin_2);
                         let target_id = Graph::index((*this).turboshaft_graph, op).id() as i32;
-                        rt::object!(SmallVector<OpIndex, 32>, inputs = <SmallVector<OpIndex, 32>>::construct_with_init_span::<{ INLINE_SIZE_32 }>(span::<OpIndex, *const OpIndex>::from_r_2(Operation::inputs(op)), rt::zeroed!(allocator<OpIndex>)));
+                        rt::object!(SmallVector<OpIndex, 32>, inputs = <SmallVector<OpIndex, 32>>::construct_with_init_span_span::<{ INLINE_SIZE_32 }>(span::from_value_2(Operation::inputs(op)), rt::zeroed!(allocator<OpIndex>)));
                         // Reorder the inputs to correspond to the order used in constructor and
                         // assembler functions.
                         let store = Operation::try_cast::<StoreOp, { OperationT::<StoreOp>::OPCODE as u8 }>(op);
                         if !store.is_null() {
                             if StoreOp::index(store).base.valid() {
+                                rt::dcheck!((*(store as *const Operation)).input_count == 3);
                                 {
                                     let mut t = rt::room!([OpIndex; 3]);
                                     rt::temp!(t_2, SmallVector<OpIndex, 32>);
@@ -180,17 +178,14 @@ impl JSONTurboshaftGraphWriter {
                                         }),
                                         rt::zeroed!(allocator<OpIndex>),
                                     );
-                                    <SmallVector<OpIndex, 32>>::assign_move_small_vector_move::<{ INLINE_SIZE_32 }>(
+                                    SmallVector::assign_move_small_vector_move::<{ INLINE_SIZE_32 }>(
                                         inputs,
                                         t_2.live(),
                                     );
                                 }
                             }
                         }
-                        for input in rt::values(
-                            <SmallVector<OpIndex, 32>>::begin_mut(inputs),
-                            <SmallVector<OpIndex, 32>>::end_mut(inputs),
-                        ) {
+                        for input in rt::values(SmallVector::begin_mut(inputs), SmallVector::end_mut(inputs)) {
                             if !first {
                                 print_str((*this).os, c",\n".as_ptr());
                             }
@@ -208,7 +203,7 @@ impl JSONTurboshaftGraphWriter {
                     OperationIterator::<*const Graph>::inc(&raw mut begin_2);
                 }
             }
-            DerefPtrIterator::<*const Block>::inc(&raw mut begin);
+            DerefPtrIterator::inc(&raw mut begin);
         }
     }
 
@@ -237,10 +232,7 @@ impl JSONTurboshaftGraphWriter {
                 let mut range_2 = rt::room!(SmallVector<*mut Block, 8>);
                 Block::predecessors(&raw mut range_2, block);
                 let _range = rt::guard(&raw mut range_2);
-                for at_2 in rt::each(
-                    <SmallVector<*mut Block, 8>>::begin_mut(&raw mut range_2),
-                    <SmallVector<*mut Block, 8>>::end_mut(&raw mut range_2),
-                ) {
+                for at_2 in rt::each(SmallVector::begin_mut(&raw mut range_2), SmallVector::end_mut(&raw mut range_2)) {
                     let pred = *at_2 as *const Block;
                     if !first_predecessor {
                         print_str((*this).os, c", ".as_ptr());
@@ -250,7 +242,7 @@ impl JSONTurboshaftGraphWriter {
                 }
             }
             print_str((*this).os, c"]}".as_ptr());
-            DerefPtrIterator::<*const Block>::inc(&raw mut begin);
+            DerefPtrIterator::inc(&raw mut begin);
         }
     }
 }
@@ -269,14 +261,15 @@ pub unsafe fn print_turboshaft_custom_data_per_operation(
     graph: *const Graph,
     printer: *mut function_8<*mut ostream, *const Graph, *mut OpIndex>,
 ) {
+    // DCHECK(printer);
     print_str(
         print_str(print_str(stream as *mut ostream, c"{\"name\":\"".as_ptr()), data_name),
         c"\", \"type\":\"turboshaft_custom_data\", \"data_target\":\"operations\", \"data\":[".as_ptr(),
     );
     let mut first = true;
     let range = Graph::all_operation_indices(graph);
-    let mut begin = iterator_range::<OpIndexIterator>::begin_2(&raw const range);
-    let end = iterator_range::<OpIndexIterator>::end_2(&raw const range);
+    let mut begin = iterator_range::begin_2(&raw const range);
+    let end = iterator_range::end_2(&raw const range);
     while begin.ne(end) {
         {
             let index = begin.deref();
@@ -326,6 +319,7 @@ pub unsafe fn print_turboshaft_custom_data_per_block(
     graph: *const Graph,
     printer: *mut function_8<*mut ostream, *const Graph, *mut BlockIndex>,
 ) {
+    // DCHECK(printer);
     print_str(
         print_str(print_str(stream as *mut ostream, c"{\"name\":\"".as_ptr()), data_name),
         c"\", \"type\":\"turboshaft_custom_data\", \"data_target\":\"blocks\", \"data\":[".as_ptr(),
@@ -373,7 +367,7 @@ pub unsafe fn print_turboshaft_custom_data_per_block(
                 first = false;
             }
         }
-        DerefPtrIterator::<*const Block>::inc(&raw mut begin);
+        DerefPtrIterator::inc(&raw mut begin);
     }
     print_str(stream as *mut ostream, c"]},\n".as_ptr());
 }

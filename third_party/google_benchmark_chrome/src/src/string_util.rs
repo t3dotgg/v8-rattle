@@ -9,7 +9,7 @@ use crate::lib::string::string;
 use crate::lib::utility::{make_pair_string_ref, pair};
 use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::vsnprintf;
-use crate::src::copies::lib::string::add_string_copy_string;
+use crate::src::copies::lib::string::add_copy_string;
 use crate::test_::common::copies::lib::math::pow;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::{Counter, OneK};
 
@@ -27,13 +27,13 @@ pub unsafe fn str_cat_imp_ostream<const N: usize, const M: usize>(
     rest_2: *const [i8; M],
 ) -> *mut ostream {
     print_str(out, f as *const i8);
-    str_cat_imp_2::<M>(out, *rest, rest_2)
+    str_cat_imp_2(out, *rest, rest_2)
 }
 
 #[inline]
 pub unsafe fn str_cat_imp_2<const N: usize>(out: *mut ostream, f: i32, rest: *const [i8; N]) -> *mut ostream {
     ostream::shl_i32(out, f);
-    str_cat_imp::<N>(out, rest)
+    str_cat_imp(out, rest)
 }
 
 #[inline]
@@ -43,7 +43,7 @@ pub unsafe fn str_cat_imp_string<const N: usize>(
     rest: *const [i8; N],
 ) -> *mut ostream {
     print_string(out, f);
-    str_cat_imp::<N>(out, rest)
+    str_cat_imp(out, rest)
 }
 
 #[inline]
@@ -55,20 +55,20 @@ pub unsafe fn str_cat_imp_i8(
     rest_3: *const [i8; 2],
 ) -> *mut ostream {
     print_string(out, f);
-    str_cat_imp_ostream::<6, 2>(out, rest, rest_2, rest_3)
+    str_cat_imp_ostream(out, rest, rest_2, rest_3)
 }
 
 #[inline]
 pub unsafe fn str_cat_i8(ret: *mut string, args: *const [i8; 28], args_2: *mut i32, args_3: *const [i8; 26]) {
     rt::object!(ss = ostringstream::construct());
-    str_cat_imp_ostream::<28, 26>(ss as *mut ostream, args, args_2, args_3);
+    str_cat_imp_ostream(ss as *mut ostream, args, args_2, args_3);
     ostringstream::str(ret, ss);
 }
 
 #[inline]
 pub unsafe fn str_cat<const N: usize>(ret: *mut string, args: *mut string, args_2: *const [i8; N]) {
     rt::object!(ss = ostringstream::construct());
-    str_cat_imp_string::<N>(ss as *mut ostream, args, args_2);
+    str_cat_imp_string(ss as *mut ostream, args, args_2);
     ostringstream::str(ret, ss);
 }
 
@@ -167,14 +167,14 @@ pub unsafe fn to_exponent_and_mantissa(ret: *mut pair<string, isize>, mut val: f
             if scaled <= big_threshold {
                 format_mantissa(scaled);
                 exponent = (i + 1) as isize;
-                make_pair_string_ref::<isize>(ret, &raw mut mantissa, &raw mut exponent);
+                make_pair_string_ref(ret, &raw mut mantissa, &raw mut exponent);
                 return;
             }
             i += 1;
         }
         format_mantissa(val);
         exponent = 0;
-        make_pair_string_ref::<isize>(ret, &raw mut mantissa, &raw mut exponent);
+        make_pair_string_ref(ret, &raw mut mantissa, &raw mut exponent);
         return;
     }
     // Negative powers
@@ -187,7 +187,7 @@ pub unsafe fn to_exponent_and_mantissa(ret: *mut pair<string, isize>, mut val: f
                 if scaled >= small_threshold {
                     format_mantissa(scaled);
                     exponent = -((i + 1) as isize);
-                    make_pair_string_ref::<isize>(ret, &raw mut mantissa, &raw mut exponent);
+                    make_pair_string_ref(ret, &raw mut mantissa, &raw mut exponent);
                     return;
                 }
                 i += 1;
@@ -195,12 +195,12 @@ pub unsafe fn to_exponent_and_mantissa(ret: *mut pair<string, isize>, mut val: f
         }
         format_mantissa(val);
         exponent = 0;
-        make_pair_string_ref::<isize>(ret, &raw mut mantissa, &raw mut exponent);
+        make_pair_string_ref(ret, &raw mut mantissa, &raw mut exponent);
         return;
     }
     format_mantissa(val);
     exponent = 0;
-    make_pair_string_ref::<isize>(ret, &raw mut mantissa, &raw mut exponent);
+    make_pair_string_ref(ret, &raw mut mantissa, &raw mut exponent);
 }
 
 pub unsafe fn exponent_to_prefix(ret: *mut string, exponent: isize, iec: bool) {
@@ -215,7 +215,7 @@ pub unsafe fn exponent_to_prefix(ret: *mut string, exponent: isize, iec: bool) {
     }
     let array = if exponent > 0 { if iec { BIG_IEC_UNITS.p() } else { BIG_SI_UNITS.p() } } else { SMALL_SI_UNITS.p() }
         as *const *const i8;
-    *ret = string::with_s(*array.offset(index), rt::zeroed!(allocator<i8>));
+    *ret = string::with_value(*array.offset(index), rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn to_binary_string_fully_specified(
@@ -234,7 +234,7 @@ pub unsafe fn to_binary_string_fully_specified(
             ret,
             c"%s%s%i".as_ptr(),
             rt::va!(
-                string::c_str(mantissa),
+                string::c_str_i8(mantissa),
                 if one_k == Counter::IS1024 { c"*2^".as_ptr() } else { c"e".as_ptr() },
                 (*exponent).wrapping_mul(factor) as i32
             ),
@@ -244,7 +244,7 @@ pub unsafe fn to_binary_string_fully_specified(
     {
         rt::temp!(t, string);
         exponent_to_prefix(t.p(), *exponent, one_k == Counter::IS1024);
-        add_string_copy_string(ret, mantissa, t.live());
+        add_copy_string(ret, mantissa, t.live());
     }
 }
 
@@ -258,8 +258,8 @@ pub unsafe fn str_format_imp(ret: *mut string, msg: *const i8, args: *mut __va_l
     // 2015-10-08: vsnprintf is used instead of snd::vsnprintf due to a limitation
     // in the android-ndk
     let ret_ = vsnprintf(
-        array::<i8, 256>::data_mut(&raw mut local_buff),
-        array::<i8, 256>::size_2(&raw const local_buff),
+        array::<i8, 256>::data_mut_i8(&raw mut local_buff),
+        array::size_2(&raw const local_buff),
         msg,
         &raw mut args_cp as *mut __va_list_tag,
     );
@@ -268,8 +268,8 @@ pub unsafe fn str_format_imp(ret: *mut string, msg: *const i8, args: *mut __va_l
         *ret = string::new();
         return;
     }
-    if (ret_ as usize) < array::<i8, 256>::size_2(&raw const local_buff) {
-        *ret = string::with_s(array::<i8, 256>::data_mut(&raw mut local_buff), rt::zeroed!(allocator<i8>));
+    if (ret_ as usize) < array::size_2(&raw const local_buff) {
+        *ret = string::with_value(array::<i8, 256>::data_mut_i8(&raw mut local_buff), rt::zeroed!(allocator<i8>));
         return;
     }
     // we did not provide a long enough buffer on our first attempt.
@@ -281,7 +281,7 @@ pub unsafe fn str_format_imp(ret: *mut string, msg: *const i8, args: *mut __va_l
     let mut args_cp2 = rt::room!([__va_list_tag; 1]);
     rt::va_copy(&raw mut args_cp2 as *mut rt::VaList, args as *mut rt::VaList);
     vsnprintf(buff_ptr.get(), size, msg, &raw mut args_cp2 as *mut __va_list_tag);
-    *ret = string::with_s(buff_ptr.get(), rt::zeroed!(allocator<i8>));
+    *ret = string::with_value(buff_ptr.get(), rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn human_readable_number(ret: *mut string, n: f64, one_k: OneK, stringify_exponent: bool) {
@@ -298,10 +298,10 @@ pub unsafe fn str_format(ret: *mut string, format: *const i8, va_: rt::Varargs) 
 
 pub unsafe fn str_split(ret: *mut vector<string, allocator<string>>, str_: *const string, delim: i8) {
     if string::empty(str_) {
-        *ret = vector::<string, allocator<string>>::new();
+        *ret = vector::new();
         return;
     }
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _ret = rt::guard(ret);
     let mut first: usize = 0;
     let mut next = string::find_2(str_, delim, 0);
@@ -309,7 +309,7 @@ pub unsafe fn str_split(ret: *mut vector<string, allocator<string>>, str_: *cons
         {
             rt::temp!(t, string);
             string::substr(t.p(), str_, first, next.wrapping_sub(first));
-            vector::<string, allocator<string>>::push_back(ret, t.live());
+            vector::<string, allocator<string>>::push_back_string_basic_string(ret, t.live());
         }
         first = next.wrapping_add(1);
         next = string::find_2(str_, delim, first);
@@ -317,7 +317,7 @@ pub unsafe fn str_split(ret: *mut vector<string, allocator<string>>, str_: *cons
     {
         rt::temp!(t, string);
         string::substr(t.p(), str_, first, usize::MAX);
-        vector::<string, allocator<string>>::push_back(ret, t.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(ret, t.live());
     }
     core::mem::forget(_ret);
 }

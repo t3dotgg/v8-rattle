@@ -4,6 +4,7 @@
 //
 // From include/v8-function.h
 
+use std::ptr;
 use crate::include::v8_context::Context;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_object::Object;
@@ -19,7 +20,7 @@ pub struct Function {
 impl Function {
     #[inline]
     pub unsafe fn new_instance(this: *const Self, context: Local<Context>) -> MaybeLocal<Object> {
-        Self::new_instance_with_argc(this, context, 0, std::ptr::null_mut::<Local<Value>>())
+        Self::new_instance_with_argc(this, context, 0, ptr::null_mut())
     }
 
     #[inline(always)]

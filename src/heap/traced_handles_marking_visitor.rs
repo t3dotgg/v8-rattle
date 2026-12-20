@@ -4,20 +4,21 @@
 //
 // From src/heap/traced-handles-marking-visitor.cc, src/heap/traced-handles-marking-visitor.h
 
+use std::ptr;
 use crate::lib::memory::{ConstructWithHeapMut, Delete};
 use crate::lib::optional::optional;
 use crate::src::handles::traced_handles::{ConservativeTracedHandlesNodeScanner, MarkMode, TracedHandles};
 use crate::src::heap::base::stack::StackVisitor;
 use crate::src::heap::cppgc_internal::heap_config::CollectionType;
 use crate::src::heap::heap::Heap;
-use crate::src::heap::marking::{MarkingHelper, WorklistTarget};
+use crate::src::heap::marking::MarkingHelper;
 use crate::src::heap::marking_state::MarkingState;
 use crate::src::heap::marking_worklist::MarkingWorklistsLocal;
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::object_predicates::is_heap_object;
 use crate::src::objects::objects::Object;
-use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
+use crate::src::objects::tagged::TaggedHeapObject;
 
 /// Marking visitor for conservatively marking handles creates through
 /// `TracedHandles`. The visitor assumes that pointers (on stack, or
@@ -59,7 +60,7 @@ pub static CONSERVATIVE_TRACED_HANDLES_MARKING_VISITOR_VTABLE: rt::Const<(
     rt::VTable<ConservativeTracedHandlesMarkingVisitorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConservativeTracedHandlesMarkingVisitorVtable {
         destroy: ConservativeTracedHandlesMarkingVisitor::destroy,
         delete: |p0| unsafe {
@@ -104,14 +105,14 @@ impl ConservativeTracedHandlesMarkingVisitor {
                 // object to mark.
                 return;
             }
-            let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object);
+            let heap_object = cast::<HeapObject, Object, _, TaggedHeapObject>(object);
             let target_worklist = MarkingHelper::should_mark_object((*this).heap, heap_object);
             if target_worklist.to_bool() {
                 MarkingHelper::try_mark_and_push(
                     (*this).heap,
                     (*this).local_marking_worklist,
                     (*this).marking_state,
-                    *optional::<WorklistTarget>::value(&raw const target_worklist),
+                    *optional::value(&raw const target_worklist),
                     heap_object,
                 );
             }

@@ -12,8 +12,9 @@
 
 use super::*;
 use crate::lib::tuple::{
-    TupleImplAbortReason_2, TupleImplAllocationAlignment, TupleImplAllocationType, TupleImplBlockRef,
-    TupleImplBoolBlock, TupleImplBoolNativeModule, TupleImplBoolOpEffects, TupleImplBoolSharedFlag, TupleImplByteArray,
+    TupleAssertConditionMoveAbortReason, TupleEffect, TupleFlagPtr, TupleFloat64Ref, TupleImplAbortReason_2,
+    TupleImplAllocationAlignment, TupleImplAllocationType, TupleImplBlockRef, TupleImplBoolBlock,
+    TupleImplBoolNativeModule, TupleImplBoolOpEffects, TupleImplBoolSharedFlag, TupleImplByteArray,
     TupleImplConstantOpStorage, TupleImplConvertOpKind, TupleImplConvertReceiverMode, TupleImplDeoptimizeParameters,
     TupleImplDeoptimizeReasonAssertCondition_2, TupleImplDeoptimizeReasonFloat64_2,
     TupleImplDeoptimizeReasonHeapObjectRef_2, TupleImplDeoptimizeReasonI32_2,
@@ -38,7 +39,54 @@ use crate::lib::tuple::{
     TupleImplWord32VWord32, TupleImplWordRepresentationOverflowCheckedBinopOpKind,
     TupleImplWordRepresentationOverflowCheckedUnaryOpKind, TupleImplWordRepresentationShiftOpKind,
     TupleImplWordRepresentationWordBinopOpKind, TupleImplWordRepresentationWordUnaryOpKind, TupleImplZoneLabelRefUsize,
+    TupleInternalizedStringRefRef, TupleJSTypedArrayRefRef, TupleNativeModuleRef, TupleNode,
 };
+
+#[inline]
+pub unsafe fn __tuple_compare_equal_internalized_string_ref(
+    __x: *const TupleInternalizedStringRef,
+    __y: *const TupleInternalizedStringRefRef,
+) -> bool {
+    __tuple_compare_equal(__x, __y)
+        && eq_object_ref(
+            (*get_copy_internalized_string_ref_0(__x)).base.base.base.base,
+            (*get_copy_0(__y)).base.base.base.base,
+        )
+}
+
+#[inline]
+pub unsafe fn __tuple_compare_equal_js_typed_array_ref_ref_1(
+    __x: *const TupleJSTypedArrayRef,
+    __y: *const TupleJSTypedArrayRefRef,
+) -> bool {
+    __tuple_compare_equal(__x, __y)
+        && eq_object_ref(
+            (*get_copy_js_typed_array_ref_0(__x)).base.base.base.base,
+            (*get_copy_0(__y)).base.base.base.base,
+        )
+}
+
+#[inline]
+pub unsafe fn __tuple_compare_equal_float64(__x: *const TupleFloat64, __y: *const TupleFloat64Ref) -> bool {
+    __tuple_compare_equal_tuple_1_2(__x, __y) && *get_copy_float64_1(__x) == *get_copy_1(__y)
+}
+
+#[inline]
+pub unsafe fn __tuple_compare_equal_js_typed_array_ref_ref_2(
+    __x: *const TupleJSTypedArrayRef,
+    __y: *const TupleJSTypedArrayRefRef,
+) -> bool {
+    __tuple_compare_equal_js_typed_array_ref_ref_1(__x, __y) && *get_copy_js_typed_array_ref_1(__x) == *get_copy_1(__y)
+}
+
+#[inline]
+pub unsafe fn __tuple_compare_equal_assert_condition(
+    __x: *const TupleAssertConditionAbortReason,
+    __y: *const TupleAssertConditionMoveAbortReason,
+) -> bool {
+    __tuple_compare_equal_assert_condition_1_tuple(__x, __y)
+        && *get_copy_assert_condition_1_abort_reason(__x) == *get_copy_1(__y)
+}
 
 impl TupleImplU8 {
     #[inline]
@@ -48,9 +96,9 @@ impl TupleImplU8 {
         __args_2: *mut vector<u8, allocator<u8>>,
     ) -> Self {
         Self {
-            base___tuple_leaf: TupleLeafValueType::with_t_value_type(__args),
-            base___tuple_leaf_: TupleLeafU8_1::with_t_u8(__args_2),
-            _of: std::marker::PhantomData,
+            base___tuple_leaf: TupleLeafValueType::with_value_vector(__args),
+            base___tuple_leaf_: TupleLeafU8_1::with_value_vector(__args_2),
+            _of: PhantomData,
         }
     }
 }
@@ -63,17 +111,14 @@ impl TupleImplU8ZoneVector {
         __args: *mut Label,
         __args_2: *mut ZoneVector<u8>,
     ) {
-        *(this as *mut __tuple_leaf<0, *mut Label>) = __tuple_leaf::<0, *mut Label>::with_t(__args);
-        __tuple_leaf::<1, ZoneVector<u8>>::construct_with_t(&raw mut (*this).base___tuple_leaf_, __args_2);
+        *(this as *mut __tuple_leaf<0, *mut Label>) = __tuple_leaf::with_value(__args);
+        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf_, __args_2);
     }
 
     #[inline]
     pub unsafe fn construct_copy_label(this: *mut Self, other: *const Self) {
         *(this as *mut __tuple_leaf<0, *mut Label>) = (*other).base___tuple_leaf;
-        __tuple_leaf::<1, ZoneVector<u8>>::construct_copy(
-            &raw mut (*this).base___tuple_leaf_,
-            &raw const (*other).base___tuple_leaf_,
-        );
+        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf_, &raw const (*other).base___tuple_leaf_);
     }
 }
 
@@ -81,9 +126,9 @@ impl TupleImplF64XsumResult {
     #[inline]
     pub unsafe fn with_forward_args_xsum_result(p1: __forward_args, __args: XsumResult, __args_2: i32) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, XsumResult>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, f64>::with_t_i32(__args_2),
-            _of: std::marker::PhantomData,
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::<1, f64>::with_value_i32(__args_2),
+            _of: PhantomData,
         }
     }
 }
@@ -96,9 +141,9 @@ impl TupleImplNodeNode_2 {
         __args_2: *mut *mut rt::c_void,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, *mut node::Node>::with_t_mutrtcvoid::<*mut *mut rt::c_void>(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, *mut node::Node>::with_t_mutrtcvoid::<*mut *mut rt::c_void>(__args_2),
-            _of: std::marker::PhantomData,
+            base___tuple_leaf: __tuple_leaf::with_value_mutrtcvoid(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value_mutrtcvoid(__args_2),
+            _of: PhantomData,
         }
     }
 }
@@ -107,9 +152,9 @@ impl TupleImplWord32ConstOrVWord32 {
     #[inline]
     pub unsafe fn with_forward_args_word32(p1: __forward_args, __args: V<Word32>, __args_2: V<Word32>) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, ConstOrV<Word32, u32>>::with_t_4::<V<Word32>, Word32>(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, ConstOrV<Word32, u32>>::with_t_4::<V<Word32>, Word32>(__args_2),
-            _of: std::marker::PhantomData,
+            base___tuple_leaf: __tuple_leaf::with_value_4::<_, Word32>(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value_4::<_, Word32>(__args_2),
+            _of: PhantomData,
         }
     }
 }
@@ -122,11 +167,25 @@ impl TupleImplNodeZoneLabelRef {
         __args_2: *mut HandleNoHeapWritesInterrupt,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, ZoneLabelRef>::with_t(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, *mut Node>::with_t_handle_no_heap_writes_interrupt(__args_2),
-            _of: std::marker::PhantomData,
+            base___tuple_leaf: __tuple_leaf::with_value(__args),
+            base___tuple_leaf_: __tuple_leaf::<1, *mut Node>::with_value_handle_no_heap_writes_interrupt(__args_2),
+            _of: PhantomData,
         }
     }
+}
+
+#[inline]
+pub unsafe fn __memberwise_forward_assign(
+    __dest: *mut TupleNativeModuleRef,
+    __source: *mut TupleNativeModule,
+    p3: __type_list<shared_ptr<NativeModule>, bool>,
+    p4: __integer_sequence_2,
+) {
+    shared_ptr::assign_move(get_mut_0_5(__dest), get_mut_native_module_0(__source));
+    crate::lib::tuple::__swallow(&mut 0, &mut {
+        *get_mut_1_5(__dest) = *get_mut_native_module_1(__source);
+        0
+    });
 }
 
 #[repr(C)]
@@ -234,13 +293,7 @@ impl TupleNativeModule {
 
     #[inline]
     pub unsafe fn new(__u: shared_ptr<NativeModule>, __u_2: *mut bool) -> Self {
-        Self {
-            __base: TupleImplBoolNativeModule::with___forward_args_move::<shared_ptr<NativeModule>>(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-            ),
-        }
+        Self { __base: TupleImplBoolNativeModule::with___forward_args_move(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
@@ -369,6 +422,13 @@ pub struct TupleAllocationType {
 #[derive(Clone, Copy)]
 pub struct TupleCreateArgumentsType {
     pub __base: TupleImplI32CreateArgumentsType,
+}
+
+impl TupleFlagPtr {
+    #[inline(always)]
+    pub unsafe fn parts(self) -> (*mut Flag, *mut Flag) {
+        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
+    }
 }
 
 #[repr(C)]
@@ -806,7 +866,7 @@ impl TupleScopeInfo {
     }
 
     #[inline]
-    pub unsafe fn with_u(__u: Handle<ScopeInfo>, __u_2: u32) -> Self {
+    pub unsafe fn with_value(__u: Handle<ScopeInfo>, __u_2: u32) -> Self {
         Self { __base: TupleImplU32ScopeInfo::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
@@ -818,7 +878,7 @@ impl TupleSharedFunctionInfoFeedbackCell {
     }
 
     #[inline]
-    pub unsafe fn with_u(__u: Handle<SharedFunctionInfo>, __u_2: Handle<FeedbackCell>) -> Self {
+    pub unsafe fn with_value(__u: Handle<SharedFunctionInfo>, __u_2: Handle<FeedbackCell>) -> Self {
         Self { __base: TupleImplFeedbackCell::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
@@ -843,7 +903,7 @@ impl TupleRegisterRegister {
     }
 
     #[inline]
-    pub unsafe fn with_u(__u: register_x64::Register, __u_2: register_x64::Register) -> Self {
+    pub unsafe fn with_value(__u: register_x64::Register, __u_2: register_x64::Register) -> Self {
         Self { __base: TupleImplRegister::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
@@ -1200,7 +1260,7 @@ impl TupleInputU32 {
     }
 
     #[inline]
-    pub unsafe fn with_u(__u: Input, __u_2: u32) -> Self {
+    pub unsafe fn with_value(__u: Input, __u_2: u32) -> Self {
         Self { __base: TupleImplU32Input::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
@@ -1212,7 +1272,7 @@ impl TupleInputSmi {
     }
 
     #[inline]
-    pub unsafe fn with_u(__u: Input, __u_2: TaggedSmi) -> Self {
+    pub unsafe fn with_value(__u: Input, __u_2: TaggedSmi) -> Self {
         Self { __base: TupleImplSmiTagged_2::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
@@ -1224,7 +1284,7 @@ impl TupleInputInput {
     }
 
     #[inline]
-    pub unsafe fn with_u(__u: Input, __u_2: Input) -> Self {
+    pub unsafe fn with_value(__u: Input, __u_2: Input) -> Self {
         Self { __base: TupleImplInput::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
@@ -1238,7 +1298,7 @@ impl TupleValueTypeTrapId {
 
 impl TupleI32I32 {
     #[inline]
-    pub unsafe fn with_u(__u: i32, __u_2: i32) -> Self {
+    pub unsafe fn with_value(__u: i32, __u_2: i32) -> Self {
         Self { __base: TupleImplI32I32_2::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
@@ -1349,10 +1409,13 @@ impl TupleInternalizedStringRef {
     }
 }
 
-impl tuple_2<*mut node::Node, *mut node::Node> {
+impl TupleNode {
     #[inline]
     pub unsafe fn new_0_mutrtcvoid(__u: *mut *mut rt::c_void, __u_2: *mut *mut rt::c_void) -> Self {
-        Self { __base: TupleImplNodeNode_2::with_forward_args_node(__forward_args { _empty: 0 }, __u, __u_2) }
+        Self {
+            __base: TupleImplNodeNode_2::with_forward_args_node(__forward_args { _empty: 0 }, __u, __u_2),
+            _of: PhantomData,
+        }
     }
 }
 
@@ -1387,4 +1450,41 @@ impl TupleZoneLabelRef {
             ),
         }
     }
+}
+
+impl TupleEffect {
+    #[inline]
+    pub unsafe fn assign_pair(this: *mut Self, __pair: *mut pair<*mut node::Node, *mut node::Node>) -> *mut Self {
+        Effect::assign(get_mut_0_5(this), (*__pair).first);
+        Control::assign(get_mut_1_5(this), (*__pair).second);
+        this
+    }
+}
+
+#[inline]
+pub unsafe fn get_mut_node_0(__t: *mut TupleNode) -> *mut *mut node::Node {
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+}
+
+#[inline]
+pub unsafe fn get_mut_node_1(__t: *mut TupleNode) -> *mut *mut node::Node {
+    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+}
+
+#[inline]
+pub unsafe fn eq_deoptimize_reason_ref(__x: *const TupleFloat64, __y: *const TupleFloat64Ref) -> bool {
+    __tuple_compare_equal_float64(__x, __y)
+}
+
+#[inline]
+pub unsafe fn eq_elements_kind_ref(__x: *const TupleJSTypedArrayRef, __y: *const TupleJSTypedArrayRefRef) -> bool {
+    __tuple_compare_equal_js_typed_array_ref_ref_2(__x, __y)
+}
+
+#[inline]
+pub unsafe fn eq_abort_reason(
+    __x: *const TupleAssertConditionAbortReason,
+    __y: *const TupleAssertConditionMoveAbortReason,
+) -> bool {
+    __tuple_compare_equal_assert_condition(__x, __y)
 }

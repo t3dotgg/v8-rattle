@@ -8,6 +8,8 @@
 //
 // From third_party/libc++/src/include/__vector/layout.h, third_party/libc++/src/include/__vector/vector.h, third_party/libc++/src/include/__vector/vector_bool.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::__libcpp_verbose_abort;
 use crate::include::v8_context::Context;
 use crate::include::v8_isolate::Isolate;
@@ -18,7 +20,7 @@ use crate::include::v8_primitive::String;
 use crate::include::v8_promise::Promise;
 use crate::include::v8_script::Module;
 use crate::include::v8_value::Value;
-use crate::lib::algorithm::{fill_n, move__2};
+use crate::lib::algorithm::{fill_n, move_ptr};
 use crate::lib::bit_reference::__bit_reference;
 use crate::lib::hash_table::{HashNodeCounter, __hash_iterator};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_ptr, sub_wrap_iter};
@@ -83,12 +85,14 @@ impl VectorStringPairCounter {
         __first: __hash_map_iterator<__hash_iterator<*mut HashNodeCounter>>,
         __last: __hash_map_iterator<__hash_iterator<*mut HashNodeCounter>>,
     ) -> Self {
-        let mut this = Self { __layout: VectorLayoutStringPairCounter::new(), _of: std::marker::PhantomData };
+        let mut this = Self { __layout: VectorLayoutStringPairCounter::new(), _of: PhantomData };
         let n = distance(__first, __last) as usize;
-        Self::__init_with_size::<
-            __hash_map_iterator<__hash_iterator<*mut HashNodeCounter>>,
-            __hash_map_iterator<__hash_iterator<*mut HashNodeCounter>>,
-        >(&raw mut this, __first, __last, n);
+        Self::__init_with_size::<_, __hash_map_iterator<__hash_iterator<*mut HashNodeCounter>>>(
+            &raw mut this,
+            __first,
+            __last,
+            n,
+        );
         this
     }
 }
@@ -108,34 +112,23 @@ impl vector<TuplePromise, allocator<TuplePromise>> {
     ) -> *mut TuplePromise {
         rt::scoped!(
             __split_buffer<TuplePromise>,
-            v = __split_buffer::<TuplePromise>::new(
+            v = __split_buffer::new(
                 Self::__recommend(this, Self::size(this).wrapping_add(1)),
                 Self::size(this),
-                *__vector_layout::<TuplePromise, allocator<TuplePromise>>::__alloc_mut(&raw mut (*this).__layout)
+                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::<__split_buffer<TuplePromise>, TuplePromise>::end(&raw mut v.base);
-        allocator_traits::<allocator<TuplePromise>>::construct_ref_7::<
-            allocator<TuplePromise>,
-            TuplePromise,
-            *mut Global<Promise>,
-            *mut Global<Message>,
-            *mut Global<Value>,
-            Global<Promise>,
-            Global<Message>,
-            Global<Value>,
-            (),
-            0,
-        >(
-            *__vector_layout::<TuplePromise, allocator<TuplePromise>>::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
+        allocator_traits::<allocator<TuplePromise>>::construct_with_3_args(
+            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
             end,
             __args,
             __args_2,
             __args_3,
         );
         end = end.add(1);
-        __split_buffer_size_layout::<__split_buffer<TuplePromise>, TuplePromise>::__set_sentinel(&raw mut v.base, end);
+        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
         __vector_layout::<TuplePromise, allocator<TuplePromise>>::__relocate_promise(
             &raw mut (*this).__layout,
             &raw mut v,
@@ -148,17 +141,12 @@ impl vector<TuplePromise, allocator<TuplePromise>> {
         this: *mut Self,
         __position: __wrap_iter<*const TuplePromise>,
     ) -> __wrap_iter<*mut TuplePromise> {
-        rt::check!(!eq_wrap_iter_ptr::<TuplePromise>(__position, Self::end_mut(this)), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
-        let ps = sub_wrap_iter::<TuplePromise>(__position, Self::cbegin(this));
-        let p = __vector_layout::<TuplePromise, allocator<TuplePromise>>::__begin_ptr_mut(&raw mut (*this).__layout)
-            .offset(ps);
+        rt::check!(!eq_wrap_iter_ptr(__position, Self::end_mut(this)), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
+        let ps = sub_wrap_iter(__position, Self::cbegin(this));
+        let p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).offset(ps);
         Self::__destruct_at_end_promise(
             this,
-            move__2::<TuplePromise>(
-                p.add(1),
-                __vector_layout::<TuplePromise, allocator<TuplePromise>>::__end_ptr_mut(&raw mut (*this).__layout),
-                p,
-            ),
+            move_ptr(p.add(1), __vector_layout::__end_ptr_mut(&raw mut (*this).__layout), p),
         );
         Self::__make_iter(this, p)
     }
@@ -166,9 +154,7 @@ impl vector<TuplePromise, allocator<TuplePromise>> {
 
 impl rt::Destroy for vector<ExecutionItem, allocator<ExecutionItem>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vector<ExecutionItem, allocator<ExecutionItem>>) {
-        vector::<ExecutionItem, allocator<ExecutionItem>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut vector<ExecutionItem, allocator<ExecutionItem>>) { vector::destroy_2(this) }
 }
 
 impl rt::Destroy for VectorStringPairCounter {
@@ -178,9 +164,7 @@ impl rt::Destroy for VectorStringPairCounter {
 
 impl rt::Destroy for vector<BundlePart, allocator<BundlePart>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vector<BundlePart, allocator<BundlePart>>) {
-        vector::<BundlePart, allocator<BundlePart>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut vector<BundlePart, allocator<BundlePart>>) { vector::destroy_2(this) }
 }
 
 impl VectorStringPairGlobal {
@@ -200,13 +184,13 @@ impl VectorStringPairGlobal {
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = SplitBufferSizeLayoutStringPairGlobal::end(&raw mut v.base);
-        allocator_traits::<AllocatorStringGlobal>::construct_ptr_ref::<
-            AllocatorStringGlobal,
+        allocator_traits::<AllocatorStringGlobal>::construct_with_2_args::<
             pair<Global<String>, Global<Module>>,
-            *mut Global<String>,
-            *mut Global<Module>,
             Global<String>,
             Global<Module>,
+            AllocatorStringGlobal,
+            *mut Global<String>,
+            *mut Global<Module>,
         >(*VectorLayoutStringPairGlobal::__alloc_mut(&raw mut (*this).__layout), end, __args, __args_2);
         end = end.add(1);
         SplitBufferSizeLayoutStringPairGlobal::__set_sentinel(&raw mut v.base, end);
@@ -221,13 +205,13 @@ impl VectorStringPairGlobal {
         __args_2: *mut Global<Module>,
     ) -> *mut pair<Global<String>, Global<Module>> {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<AllocatorStringGlobal>::construct_ptr_ref::<
-                AllocatorStringGlobal,
+            allocator_traits::<AllocatorStringGlobal>::construct_with_2_args::<
                 pair<Global<String>, Global<Module>>,
-                *mut Global<String>,
-                *mut Global<Module>,
                 Global<String>,
                 Global<Module>,
+                AllocatorStringGlobal,
+                *mut Global<String>,
+                *mut Global<Module>,
             >(
                 *VectorLayoutStringPairGlobal::__alloc_mut(&raw mut (*this).__layout),
                 VectorLayoutStringPairGlobal::__end_ptr_mut(&raw mut (*this).__layout),
@@ -247,38 +231,38 @@ impl vector<string, allocator<string>> {
     pub unsafe fn __emplace_back_slow_path_string_ref(this: *mut Self, __args: *mut string) -> *mut string {
         rt::scoped!(
             __split_buffer<string>,
-            v = __split_buffer::<string>::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::<string, allocator<string>>::__alloc_mut(&raw mut (*this).__layout)
+            v = __split_buffer::new(
+                Self::__recommend(this, Self::size_string(this).wrapping_add(1)),
+                Self::size_string(this),
+                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::<__split_buffer<string>, string>::end(&raw mut v.base);
-        allocator_traits::<allocator<string>>::construct_allocator_8(
-            *__vector_layout::<string, allocator<string>>::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
+        allocator_traits::construct_with_arg_allocator_3(
+            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
             end,
             __args,
         );
         end = end.add(1);
-        __split_buffer_size_layout::<__split_buffer<string>, string>::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::<string, allocator<string>>::__relocate(&raw mut (*this).__layout, &raw mut v);
+        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
+        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
         end
     }
 
     #[inline]
     pub unsafe fn emplace_back_string_ref(this: *mut Self, __args: *mut string) -> *mut string {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<string>>::construct_allocator_8(
-                *__vector_layout::<string, allocator<string>>::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::<string, allocator<string>>::__end_ptr_mut(&raw mut (*this).__layout),
+        if Self::size_string(this) != Self::capacity(this) {
+            allocator_traits::construct_with_arg_allocator_3(
+                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
                 __args,
             );
-            __vector_layout::<string, allocator<string>>::__change_size(&raw mut (*this).__layout, 1);
+            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
         } else {
             Self::__emplace_back_slow_path_string_ref(this, __args);
         }
-        __vector_layout::<string, allocator<string>>::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
     }
 }
 
@@ -291,27 +275,25 @@ impl vector<Realm, allocator<Realm>> {
     ) -> *mut Realm {
         rt::scoped!(
             __split_buffer<Realm>,
-            v = __split_buffer::<Realm>::new(
+            v = __split_buffer::new(
                 Self::__recommend(this, Self::size(this).wrapping_add(1)),
                 Self::size(this),
-                *__vector_layout::<Realm, allocator<Realm>>::__alloc_mut(&raw mut (*this).__layout)
+                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::<__split_buffer<Realm>, Realm>::end(&raw mut v.base);
-        allocator_traits::<allocator<Realm>>::construct_ptr_ref::<
-            allocator<Realm>,
+        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
+        allocator_traits::<allocator<Realm>>::construct_with_2_args::<
             Realm,
-            *mut Isolate,
-            *const Global<Context>,
             *mut *mut Isolate,
             *const Global<Context>,
-        >(
-            *__vector_layout::<Realm, allocator<Realm>>::__alloc_mut(&raw mut (*this).__layout), end, *__args, __args_2
-        );
+            allocator<Realm>,
+            *mut Isolate,
+            *const Global<Context>,
+        >(*__vector_layout::__alloc_mut(&raw mut (*this).__layout), end, *__args, __args_2);
         end = end.add(1);
-        __split_buffer_size_layout::<__split_buffer<Realm>, Realm>::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::<Realm, allocator<Realm>>::__relocate_split_buffer_2(&raw mut (*this).__layout, &raw mut v);
+        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
+        __vector_layout::__relocate_split_buffer_2(&raw mut (*this).__layout, &raw mut v);
         end
     }
 
@@ -323,27 +305,25 @@ impl vector<Realm, allocator<Realm>> {
     ) -> *mut Realm {
         rt::scoped!(
             __split_buffer<Realm>,
-            v = __split_buffer::<Realm>::new(
+            v = __split_buffer::new(
                 Self::__recommend(this, Self::size(this).wrapping_add(1)),
                 Self::size(this),
-                *__vector_layout::<Realm, allocator<Realm>>::__alloc_mut(&raw mut (*this).__layout)
+                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::<__split_buffer<Realm>, Realm>::end(&raw mut v.base);
-        allocator_traits::<allocator<Realm>>::construct_ptr_ref::<
-            allocator<Realm>,
+        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
+        allocator_traits::<allocator<Realm>>::construct_with_2_args::<
             Realm,
-            *mut Isolate,
-            Local<Context>,
             *mut *mut Isolate,
             *mut Local<Context>,
-        >(
-            *__vector_layout::<Realm, allocator<Realm>>::__alloc_mut(&raw mut (*this).__layout), end, *__args, *__args_2
-        );
+            allocator<Realm>,
+            *mut Isolate,
+            Local<Context>,
+        >(*__vector_layout::__alloc_mut(&raw mut (*this).__layout), end, *__args, *__args_2);
         end = end.add(1);
-        __split_buffer_size_layout::<__split_buffer<Realm>, Realm>::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::<Realm, allocator<Realm>>::__relocate_split_buffer_2(&raw mut (*this).__layout, &raw mut v);
+        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
+        __vector_layout::__relocate_split_buffer_2(&raw mut (*this).__layout, &raw mut v);
         end
     }
 }
@@ -354,12 +334,12 @@ impl VectorBool {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, __n: usize) {
-        (*this).__begin = std::ptr::null_mut::<usize>();
+        (*this).__begin = ptr::null_mut();
         (*this).__size = 0;
         (*this).__cap = 0;
         if __n > 0 {
             Self::__vallocate(this, __n);
-            fill_n::<*mut usize, usize, usize>((*this).__begin, Self::__external_cap_to_internal(__n), &0);
+            fill_n((*this).__begin, Self::__external_cap_to_internal(__n), &0);
             (*this).__size = __n;
         }
     }

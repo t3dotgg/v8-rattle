@@ -4,6 +4,7 @@
 //
 // From test/unittests/api/v8-value-unittest.cc
 
+use std::ptr;
 use crate::include::v8_context::Context;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
@@ -37,14 +38,13 @@ pub struct ValueTestTypecheckWitnessTest {
 
 impl ValueTestTypecheckWitnessTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let global =
-            Context::global(Local::<Context>::arrow(&TestWithContext::context(this as *const TestWithContext)));
-        let foo = String::new_from_utf8_literal_with_type::<4, 4>(
+        let global = Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)));
+        let foo = String::new_from_utf8_literal_with_type::<4, _>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             rt::literal(b"foo\0"),
             NewStringType::Normal,
         );
-        let bar = String::new_from_utf8_literal_with_type::<4, 4>(
+        let bar = String::new_from_utf8_literal_with_type::<4, _>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             rt::literal(b"bar\0"),
             NewStringType::Normal,
@@ -54,9 +54,9 @@ impl ValueTestTypecheckWitnessTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TypecheckWitness::matches(
+                    assertion_result: AssertionResult::from_bool_2(TypecheckWitness::matches(
                         witness,
-                        Local::<Value>::from_local_object(global)
+                        Local::from_local_object(global)
                     )),
                     expected_result: false
                 }
@@ -73,7 +73,7 @@ impl ValueTestTypecheckWitnessTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-value-unittest.cc"),
                         21,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -92,9 +92,9 @@ impl ValueTestTypecheckWitnessTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TypecheckWitness::matches(
+                    assertion_result: AssertionResult::from_bool_2(TypecheckWitness::matches(
                         witness,
-                        Local::<Value>::from_local(foo)
+                        Local::from_local(foo)
                     )),
                     expected_result: false
                 }
@@ -111,7 +111,7 @@ impl ValueTestTypecheckWitnessTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-value-unittest.cc"),
                         22,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -126,14 +126,14 @@ impl ValueTestTypecheckWitnessTest {
                 }
             }
         }
-        TypecheckWitness::update(witness, Local::<Value>::from_local_object(global));
+        TypecheckWitness::update(witness, Local::from_local_object(global));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TypecheckWitness::matches(
+                    assertion_result: AssertionResult::from_bool_2(TypecheckWitness::matches(
                         witness,
-                        Local::<Value>::from_local_object(global)
+                        Local::from_local_object(global)
                     )),
                     expected_result: true
                 }
@@ -150,7 +150,7 @@ impl ValueTestTypecheckWitnessTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-value-unittest.cc"),
                         24,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -166,18 +166,18 @@ impl ValueTestTypecheckWitnessTest {
             }
         }
         expect_false!(
-            TypecheckWitness::matches(witness, Local::<Value>::from_local(foo)),
+            TypecheckWitness::matches(witness, Local::from_local(foo)),
             c"../../test/unittests/api/v8-value-unittest.cc",
             c"witness.Matches(foo)"
         );
-        TypecheckWitness::update(witness, Local::<Value>::from_local(foo));
+        TypecheckWitness::update(witness, Local::from_local(foo));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TypecheckWitness::matches(
+                    assertion_result: AssertionResult::from_bool_2(TypecheckWitness::matches(
                         witness,
-                        Local::<Value>::from_local_object(global)
+                        Local::from_local_object(global)
                     )),
                     expected_result: false
                 }
@@ -194,7 +194,7 @@ impl ValueTestTypecheckWitnessTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-value-unittest.cc"),
                         27,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -213,9 +213,9 @@ impl ValueTestTypecheckWitnessTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TypecheckWitness::matches(
+                    assertion_result: AssertionResult::from_bool_2(TypecheckWitness::matches(
                         witness,
-                        Local::<Value>::from_local(foo)
+                        Local::from_local(foo)
                     )),
                     expected_result: true
                 }
@@ -232,7 +232,7 @@ impl ValueTestTypecheckWitnessTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-value-unittest.cc"),
                         28,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -251,9 +251,9 @@ impl ValueTestTypecheckWitnessTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TypecheckWitness::matches(
+                    assertion_result: AssertionResult::from_bool_2(TypecheckWitness::matches(
                         witness,
-                        Local::<Value>::from_local(bar)
+                        Local::from_local(bar)
                     )),
                     expected_result: true
                 }
@@ -270,7 +270,7 @@ impl ValueTestTypecheckWitnessTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-value-unittest.cc"),
                         29,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -293,12 +293,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TypecheckWitness".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -316,10 +316,7 @@ pub unsafe fn start_test_info() {
                 16,
             ),
             UniquePtrValueTestTypecheckWitnessTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ValueTestTypecheckWitnessTest>,
-                    UniquePtrValueTestTypecheckWitnessTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrValueTestTypecheckWitnessTest>(
                     TestFactoryImpl::<ValueTestTypecheckWitnessTest>::new_value_test_typecheck_witness_test(),
                 ))
                 .0,
@@ -355,7 +352,7 @@ pub struct ValueTestTypecheckWitnessTestVtable {
 pub static VALUE_TEST_TYPECHECK_WITNESS_TEST_VTABLE: rt::Const<(rt::VTable<ValueTestTypecheckWitnessTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ValueTestTypecheckWitnessTestVtable {
             destroy: ValueTestTypecheckWitnessTest::destroy,
             delete: |p0| unsafe {
@@ -382,18 +379,17 @@ impl ValueTestToUint32Test {
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             42,
         ));
-        let pos_uint32 = MaybeLocal::<Uint32>::to_local_checked(&mut Value::to_uint32(
-            Local::<Value>::arrow(&raw const pos_smi),
+        let pos_uint32 = MaybeLocal::to_local_checked(&mut Value::to_uint32(
+            Local::arrow(&raw const pos_smi),
             TestWithContext::context(this as *const TestWithContext),
         ));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_uint32(Local::<Uint32>::arrow(
-                        &raw const pos_uint32
-                    )
-                        as *const Value)),
+                    assertion_result: AssertionResult::from_bool_2(Value::is_uint32(
+                        Local::arrow(&raw const pos_uint32) as *const Value
+                    )),
                     expected_result: true
                 }
             );
@@ -409,7 +405,7 @@ impl ValueTestToUint32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-value-unittest.cc"),
                         37,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -431,7 +427,7 @@ impl ValueTestToUint32Test {
                 c"42u".as_ptr(),
                 c"pos_uint32->Value()".as_ptr(),
                 &42,
-                &Uint32::value(Local::<Uint32>::arrow(&raw const pos_uint32)),
+                &Uint32::value(Local::arrow(&raw const pos_uint32)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -453,12 +449,12 @@ impl ValueTestToUint32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"42.0".as_ptr(),
                 c"pos_uint32.As<Number>()->Value()".as_ptr(),
                 &42.0,
-                &Number::value(Local::<Number>::arrow(&pos_uint32.as_number())),
+                &Number::value(Local::arrow(&pos_uint32.as_number())),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -485,8 +481,8 @@ impl ValueTestToUint32Test {
                 c"42u".as_ptr(),
                 c"pos_smi->Uint32Value(context()).FromJust()".as_ptr(),
                 &42,
-                &Maybe::<u32>::from_just_move(&mut Value::uint32_value(
-                    Local::<Value>::arrow(&raw const pos_smi),
+                &Maybe::from_just_move(&mut Value::uint32_value(
+                    Local::arrow(&raw const pos_smi),
                     TestWithContext::context(this as *const TestWithContext),
                 )),
             );
@@ -512,18 +508,17 @@ impl ValueTestToUint32Test {
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             -37,
         ));
-        let neg_uint32 = MaybeLocal::<Uint32>::to_local_checked(&mut Value::to_uint32(
-            Local::<Value>::arrow(&raw const neg_smi),
+        let neg_uint32 = MaybeLocal::to_local_checked(&mut Value::to_uint32(
+            Local::arrow(&raw const neg_smi),
             TestWithContext::context(this as *const TestWithContext),
         ));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_uint32(Local::<Uint32>::arrow(
-                        &raw const neg_uint32
-                    )
-                        as *const Value)),
+                    assertion_result: AssertionResult::from_bool_2(Value::is_uint32(
+                        Local::arrow(&raw const neg_uint32) as *const Value
+                    )),
                     expected_result: true
                 }
             );
@@ -539,7 +534,7 @@ impl ValueTestToUint32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-value-unittest.cc"),
                         44,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -561,7 +556,7 @@ impl ValueTestToUint32Test {
                 c"4294967259u".as_ptr(),
                 c"neg_uint32->Value()".as_ptr(),
                 &4294967259,
-                &Uint32::value(Local::<Uint32>::arrow(&raw const neg_uint32)),
+                &Uint32::value(Local::arrow(&raw const neg_uint32)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -583,12 +578,12 @@ impl ValueTestToUint32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"4294967259.0".as_ptr(),
                 c"neg_uint32.As<Number>()->Value()".as_ptr(),
                 &4294967259.0,
-                &Number::value(Local::<Number>::arrow(&neg_uint32.as_number())),
+                &Number::value(Local::arrow(&neg_uint32.as_number())),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -615,8 +610,8 @@ impl ValueTestToUint32Test {
                 c"4294967259u".as_ptr(),
                 c"neg_smi->Uint32Value(context()).FromJust()".as_ptr(),
                 &4294967259,
-                &Maybe::<u32>::from_just_move(&mut Value::uint32_value(
-                    Local::<Value>::arrow(&raw const neg_smi),
+                &Maybe::from_just_move(&mut Value::uint32_value(
+                    Local::arrow(&raw const neg_smi),
                     TestWithContext::context(this as *const TestWithContext),
                 )),
             );
@@ -638,23 +633,22 @@ impl ValueTestToUint32Test {
                 }
             }
         }
-        let neg_str = Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<4, 4>(
+        let neg_str = Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<4, _>(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             rt::literal(b"-37\0"),
             NewStringType::Normal,
         ));
-        let str_uint32 = MaybeLocal::<Uint32>::to_local_checked(&mut Value::to_uint32(
-            Local::<Value>::arrow(&raw const neg_str),
+        let str_uint32 = MaybeLocal::to_local_checked(&mut Value::to_uint32(
+            Local::arrow(&raw const neg_str),
             TestWithContext::context(this as *const TestWithContext),
         ));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_uint32(Local::<Uint32>::arrow(
-                        &raw const str_uint32
-                    )
-                        as *const Value)),
+                    assertion_result: AssertionResult::from_bool_2(Value::is_uint32(
+                        Local::arrow(&raw const str_uint32) as *const Value
+                    )),
                     expected_result: true
                 }
             );
@@ -670,7 +664,7 @@ impl ValueTestToUint32Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/v8-value-unittest.cc"),
                         51,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -692,7 +686,7 @@ impl ValueTestToUint32Test {
                 c"4294967259u".as_ptr(),
                 c"str_uint32->Value()".as_ptr(),
                 &4294967259,
-                &Uint32::value(Local::<Uint32>::arrow(&raw const str_uint32)),
+                &Uint32::value(Local::arrow(&raw const str_uint32)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -714,12 +708,12 @@ impl ValueTestToUint32Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"4294967259.0".as_ptr(),
                 c"str_uint32.As<Number>()->Value()".as_ptr(),
                 &4294967259.0,
-                &Number::value(Local::<Number>::arrow(&str_uint32.as_number())),
+                &Number::value(Local::arrow(&str_uint32.as_number())),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -746,8 +740,8 @@ impl ValueTestToUint32Test {
                 c"4294967259u".as_ptr(),
                 c"neg_str->Uint32Value(context()).FromJust()".as_ptr(),
                 &4294967259,
-                &Maybe::<u32>::from_just_move(&mut Value::uint32_value(
-                    Local::<Value>::arrow(&raw const neg_str),
+                &Maybe::from_just_move(&mut Value::uint32_value(
+                    Local::arrow(&raw const neg_str),
                     TestWithContext::context(this as *const TestWithContext),
                 )),
             );
@@ -777,12 +771,12 @@ pub static VALUE_TEST_TO_UINT32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::La
 pub unsafe fn start_value_test_to_uint32_test_test_info() {
     *VALUE_TEST_TO_UINT32_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ValueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ToUint32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -800,9 +794,10 @@ pub unsafe fn start_value_test_to_uint32_test_test_info() {
                 32,
             ),
             UniquePtrValueTestToUint32Test::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<ValueTestToUint32Test>, UniquePtrValueTestToUint32Test>(
-                    TestFactoryImpl::<ValueTestToUint32Test>::new_value_test_to_uint32_test(),
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrValueTestToUint32Test>(TestFactoryImpl::<
+                    ValueTestToUint32Test,
+                >::new_value_test_to_uint32_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -836,7 +831,7 @@ pub struct ValueTestToUint32TestVtable {
 pub static VALUE_TEST_TO_UINT32_TEST_VTABLE: rt::Const<(rt::VTable<ValueTestToUint32TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ValueTestToUint32TestVtable {
             destroy: ValueTestToUint32Test::destroy,
             delete: |p0| unsafe {

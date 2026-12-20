@@ -14,12 +14,14 @@
 //
 // From third_party/google_benchmark_chrome/src/src/commandlineflags.cc
 
+use std::ptr;
 use crate::imports::{cerr, getenv, strncmp, strtod, strtol};
 use crate::lib::ctype::{isalnum, tolower, toupper};
-use crate::lib::map::MapStringBasicStringString;
-use crate::lib::memory::allocator;
+use crate::lib::map::{LazySynthThreeWayComparatorStringConst, MapStringBasicStringString};
+use crate::lib::memory::{UniquePtrStringValueTypeString, allocator};
 use crate::lib::ostream::{print_str, print_string};
-use crate::lib::string::{add, add_copy, add_str_copy, add_str_string, eq_str, string};
+use crate::lib::string::{add_str_copy, add_string, add_string_string, add_string_string_copy, eq_str, string};
+use crate::lib::tree::TreeNodeStringConst;
 use crate::lib::vector::vector;
 use crate::test_::benchmarks::cpp::copies::lib::algorithm::transform;
 use crate::third_party::google_benchmark_chrome::src::src::string_util::str_split;
@@ -29,7 +31,7 @@ use crate::third_party::google_benchmark_chrome::src::src::string_util::str_spli
 /// unchanged and returns false.
 pub unsafe fn parse_int32(src_text: *const string, str_: *const i8, value: *mut i32) -> bool {
     // Parses the environment variable as a decimal integer.
-    let mut end: *mut i8 = std::ptr::null_mut::<i8>();
+    let mut end: *mut i8 = ptr::null_mut();
     let long_value = strtol(str_, &raw mut end, 10); // NOLINT
     // Has strtol() consumed all characters in the string?
     if *end != 0 {
@@ -75,7 +77,7 @@ pub unsafe fn parse_int32(src_text: *const string, str_: *const i8, value: *mut 
 /// returns true; otherwise leaves *value unchanged and returns false.
 pub unsafe fn parse_double(src_text: *const string, str_: *const i8, value: *mut f64) -> bool {
     // Parses the environment variable as a decimal integer.
-    let mut end: *mut i8 = std::ptr::null_mut::<i8>();
+    let mut end: *mut i8 = ptr::null_mut();
     let double_value = strtod(str_, &raw mut end); // NOLINT
     // Has strtol() consumed all characters in the string?
     if *end != 0 {
@@ -101,13 +103,10 @@ pub unsafe fn parse_double(src_text: *const string, str_: *const i8, value: *mut
 pub unsafe fn parse_kv_pairs(src_text: *const string, str_: *const i8, value: *mut MapStringBasicStringString) -> bool {
     rt::object!(kvs = MapStringBasicStringString::construct());
     {
-        rt::object!(vector<string, allocator<string>>, range = str_split(&rt::scoped(string::with_s(str_, rt::zeroed!(allocator<i8>))).0, b',' as i8));
-        for kvpair in rt::each(
-            vector::<string, allocator<string>>::begin_mut(range).__i,
-            vector::<string, allocator<string>>::end_mut(range).__i,
-        ) {
+        rt::object!(vector<string, allocator<string>>, range = str_split(&rt::scoped(string::with_value(str_, rt::zeroed!(allocator<i8>))).0, b',' as i8));
+        for kvpair in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
             rt::object!(vector<string, allocator<string>>, kv = str_split(kvpair, b'=' as i8));
-            if vector::<string, allocator<string>>::size(kv) != 2 {
+            if vector::<string, allocator<string>>::size_string(kv) != 2 {
                 print_str(
                     print_str(
                         print_str(
@@ -123,10 +122,20 @@ pub unsafe fn parse_kv_pairs(src_text: *const string, str_: *const i8, value: *m
                 );
                 return false;
             }
-            if !MapStringBasicStringString::emplace_string(
+            if !MapStringBasicStringString::emplace::<
+                *const string,
+                *const string,
+                _,
+                _,
+                TreeNodeStringConst,
+                (),
+                (),
+                UniquePtrStringValueTypeString,
+                LazySynthThreeWayComparatorStringConst,
+            >(
                 kvs,
-                vector::<string, allocator<string>>::index(kv, 0),
-                vector::<string, allocator<string>>::index(kv, 1),
+                vector::<string, allocator<string>>::index_string(kv, 0),
+                vector::<string, allocator<string>>::index_string(kv, 1),
             )
             .second
             {
@@ -136,7 +145,7 @@ pub unsafe fn parse_kv_pairs(src_text: *const string, str_: *const i8, value: *m
                             print_string(cerr.p(), src_text),
                             c" is expected to contain unique keys but key \"".as_ptr(),
                         ),
-                        vector::<string, allocator<string>>::index(kv, 0),
+                        vector::<string, allocator<string>>::index_string(kv, 0),
                     ),
                     c"\" was repeated.\n".as_ptr(),
                 );
@@ -144,7 +153,7 @@ pub unsafe fn parse_kv_pairs(src_text: *const string, str_: *const i8, value: *m
             }
         }
     }
-    MapStringBasicStringString::assign(value, kvs);
+    MapStringBasicStringString::assign::<UniquePtrStringValueTypeString>(value, kvs);
     true
 }
 
@@ -152,12 +161,12 @@ pub unsafe fn parse_kv_pairs(src_text: *const string, str_: *const i8, value: *m
 /// given flag.  For example, flag_to_env_var("foo") will return
 /// "BENCHMARK_FOO" in the open-source version.
 pub unsafe fn flag_to_env_var(ret: *mut string, flag: *const i8) {
-    rt::scoped!(string, flag_str = string::with_s(flag, rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, flag_str = string::with_value(flag, rt::zeroed!(allocator<i8>)));
     *ret = string::new();
     let _env_var = rt::guard(ret);
     let mut i: usize = 0;
     while i != string::length(&raw const flag_str) {
-        string::add_assign_i8(ret, toupper(*string::c_str(&raw const flag_str).add(i) as i32) as i8);
+        string::add_assign_i8(ret, toupper(*string::c_str_i8(&raw const flag_str).add(i) as i32) as i8);
         i = i.wrapping_add(1);
     }
     core::mem::forget(_env_var);
@@ -165,17 +174,17 @@ pub unsafe fn flag_to_env_var(ret: *mut string, flag: *const i8) {
 
 pub unsafe fn bool_from_env(flag: *const i8, default_val: bool) -> bool {
     rt::object!(string, env_var = flag_to_env_var(flag));
-    let value_str = getenv(string::c_str(env_var)) as *const i8;
+    let value_str = getenv(string::c_str_i8(env_var)) as *const i8;
     if value_str.is_null() {
         default_val
     } else {
-        is_truthy_flag_value(&rt::scoped(string::with_s(value_str, rt::zeroed!(allocator<i8>))).0)
+        is_truthy_flag_value(&rt::scoped(string::with_value(value_str, rt::zeroed!(allocator<i8>))).0)
     }
 }
 
 pub unsafe fn int32_from_env(flag: *const i8, default_val: i32) -> i32 {
     rt::object!(string, env_var = flag_to_env_var(flag));
-    let value_str = getenv(string::c_str(env_var)) as *const i8;
+    let value_str = getenv(string::c_str_i8(env_var)) as *const i8;
     let mut value = default_val;
     if {
         rt::temp!(t, string);
@@ -183,10 +192,10 @@ pub unsafe fn int32_from_env(flag: *const i8, default_val: i32) -> i32 {
         value_str.is_null()
             || !parse_int32(
                 {
-                    add_copy(
+                    add_string_string_copy(
                         t_2.p(),
                         {
-                            *t.p() = string::with_s(c"Environment variable ".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t.p() = string::with_value(c"Environment variable ".as_ptr(), rt::zeroed!(allocator<i8>));
                             t.live()
                         },
                         env_var,
@@ -204,7 +213,7 @@ pub unsafe fn int32_from_env(flag: *const i8, default_val: i32) -> i32 {
 
 pub unsafe fn double_from_env(flag: *const i8, default_val: f64) -> f64 {
     rt::object!(string, env_var = flag_to_env_var(flag));
-    let value_str = getenv(string::c_str(env_var)) as *const i8;
+    let value_str = getenv(string::c_str_i8(env_var)) as *const i8;
     let mut value = default_val;
     if {
         rt::temp!(t, string);
@@ -212,10 +221,10 @@ pub unsafe fn double_from_env(flag: *const i8, default_val: f64) -> f64 {
         value_str.is_null()
             || !parse_double(
                 {
-                    add_copy(
+                    add_string_string_copy(
                         t_2.p(),
                         {
-                            *t.p() = string::with_s(c"Environment variable ".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t.p() = string::with_value(c"Environment variable ".as_ptr(), rt::zeroed!(allocator<i8>));
                             t.live()
                         },
                         env_var,
@@ -233,7 +242,7 @@ pub unsafe fn double_from_env(flag: *const i8, default_val: f64) -> f64 {
 
 pub unsafe fn string_from_env(flag: *const i8, default_val: *const i8) -> *const i8 {
     rt::object!(string, env_var = flag_to_env_var(flag));
-    let value = getenv(string::c_str(env_var)) as *const i8;
+    let value = getenv(string::c_str_i8(env_var)) as *const i8;
     if value.is_null() { default_val } else { value }
 }
 
@@ -243,7 +252,7 @@ pub unsafe fn kv_pairs_from_env(
     default_val: *mut MapStringBasicStringString,
 ) {
     rt::object!(string, env_var = flag_to_env_var(flag));
-    let value_str = getenv(string::c_str(env_var)) as *const i8;
+    let value_str = getenv(string::c_str_i8(env_var)) as *const i8;
     if value_str.is_null() {
         MapStringBasicStringString::construct_move(ret, default_val);
         return;
@@ -268,19 +277,19 @@ pub unsafe fn kv_pairs_from_env(
 pub unsafe fn parse_flag_value(str_: *const i8, flag: *const i8, def_optional: bool) -> *const i8 {
     // str and flag must not be nullptr.
     if str_.is_null() || flag.is_null() {
-        return std::ptr::null::<i8>();
+        return ptr::null();
     }
     // The flag must start with "--".
     let mut flag_str = rt::room!(string);
-    add(
+    add_string_string(
         &raw mut flag_str,
-        &mut rt::scoped(string::with_s(c"--".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        &mut rt::scoped(string::with_s(flag, rt::zeroed!(allocator<i8>))).0,
+        &mut rt::scoped(string::with_value(c"--".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &mut rt::scoped(string::with_value(flag, rt::zeroed!(allocator<i8>))).0,
     );
     let _flag_str = rt::guard(&raw mut flag_str);
     let flag_len = string::length(&raw const flag_str);
-    if strncmp(str_, string::c_str(&raw const flag_str), flag_len) != 0 {
-        return std::ptr::null::<i8>();
+    if strncmp(str_, string::c_str_i8(&raw const flag_str), flag_len) != 0 {
+        return ptr::null();
     }
     // Skips the flag name.
     let flag_end = str_.add(flag_len);
@@ -292,7 +301,7 @@ pub unsafe fn parse_flag_value(str_: *const i8, flag: *const i8, def_optional: b
     // flag name, or if def_optional is false, there must be a '=' after
     // the flag name.
     if *flag_end.add(0) as u8 != b'=' {
-        return std::ptr::null::<i8>();
+        return ptr::null();
     }
     // Returns the string after "=".
     flag_end.add(1)
@@ -306,7 +315,7 @@ pub unsafe fn parse_bool_flag(str_: *const i8, flag: *const i8, value: *mut bool
         return false;
     }
     // Converts the string value to a bool.
-    *value = is_truthy_flag_value(&rt::scoped(string::with_s(value_str, rt::zeroed!(allocator<i8>))).0);
+    *value = is_truthy_flag_value(&rt::scoped(string::with_value(value_str, rt::zeroed!(allocator<i8>))).0);
     true
 }
 
@@ -321,10 +330,10 @@ pub unsafe fn parse_int32_flag(str_: *const i8, flag: *const i8, value: *mut i32
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        add_str_string(
+        add_string(
             t_2.p(),
             {
-                *t.p() = string::with_s(c"The value of flag --".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_value(c"The value of flag --".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             },
             flag,
@@ -344,10 +353,10 @@ pub unsafe fn parse_double_flag(str_: *const i8, flag: *const i8, value: *mut f6
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        add_str_string(
+        add_string(
             t_2.p(),
             {
-                *t.p() = string::with_s(c"The value of flag --".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_value(c"The value of flag --".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             },
             flag,
@@ -373,19 +382,26 @@ pub unsafe fn parse_key_value_flag(str_: *const i8, flag: *const i8, value: *mut
         return false;
     }
     {
-        rt::object!(vector<string, allocator<string>>, range = str_split(&rt::scoped(string::with_s(value_str, rt::zeroed!(allocator<i8>))).0, b',' as i8));
-        for kvpair in rt::each(
-            vector::<string, allocator<string>>::begin_mut(range).__i,
-            vector::<string, allocator<string>>::end_mut(range).__i,
-        ) {
+        rt::object!(vector<string, allocator<string>>, range = str_split(&rt::scoped(string::with_value(value_str, rt::zeroed!(allocator<i8>))).0, b',' as i8));
+        for kvpair in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
             rt::object!(vector<string, allocator<string>>, kv = str_split(kvpair, b'=' as i8));
-            if vector::<string, allocator<string>>::size(kv) != 2 {
+            if vector::<string, allocator<string>>::size_string(kv) != 2 {
                 return false;
             }
-            MapStringBasicStringString::emplace_string(
+            MapStringBasicStringString::emplace::<
+                *const string,
+                *const string,
+                _,
+                _,
+                TreeNodeStringConst,
+                (),
+                (),
+                UniquePtrStringValueTypeString,
+                LazySynthThreeWayComparatorStringConst,
+            >(
                 value,
-                vector::<string, allocator<string>>::index(kv, 0),
-                vector::<string, allocator<string>>::index(kv, 1),
+                vector::<string, allocator<string>>::index_string(kv, 0),
+                vector::<string, allocator<string>>::index_string(kv, 1),
             );
         }
     }

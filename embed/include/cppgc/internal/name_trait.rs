@@ -209,8 +209,8 @@ pub trait GetNameFor: Sized {
     unsafe fn get_name_for(name_provider: *const NameProvider, p2: HeapObjectNameForUnnamedObject) -> HeapObjectName;
 }
 
-rt::forward!(NameTrait<MicrotaskQueue> as GetNameFor: get_name_for(name_provider: *const NameProvider, p2: HeapObjectNameForUnnamedObject) -> HeapObjectName = NameTrait::<MicrotaskQueue>::get_name_for);
+rt::forward!(NameTrait<MicrotaskQueue> as GetNameFor: get_name_for(name_provider: *const NameProvider, p2: HeapObjectNameForUnnamedObject) -> HeapObjectName = Self::get_name_for);
 
-rt::forward!(NameTrait<WasmMemoryMapDescriptor> as GetNameFor: get_name_for(name_provider: *const NameProvider, p2: HeapObjectNameForUnnamedObject) -> HeapObjectName = NameTrait::<WasmMemoryMapDescriptor>::get_name_for);
+rt::forward!(NameTrait<WasmMemoryMapDescriptor> as GetNameFor: get_name_for(name_provider: *const NameProvider, p2: HeapObjectNameForUnnamedObject) -> HeapObjectName = Self::get_name_for);
 
-rt::forward!(NameTrait<TaskInfo> as GetNameFor: get_name_for(name_provider: *const NameProvider, p2: HeapObjectNameForUnnamedObject) -> HeapObjectName = NameTrait::<TaskInfo>::get_name_for);
+rt::forward!(NameTrait<TaskInfo> as GetNameFor: get_name_for(name_provider: *const NameProvider, p2: HeapObjectNameForUnnamedObject) -> HeapObjectName = Self::get_name_for);

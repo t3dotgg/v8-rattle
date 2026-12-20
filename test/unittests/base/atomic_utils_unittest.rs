@@ -4,6 +4,8 @@
 //
 // From test/unittests/base/atomic-utils-unittest.cc
 
+use std::ptr;
+use crate::lib::atomic::{IsSufficientlyAligned, __atomic_ref_base};
 use crate::lib::memory::{
     UniquePtrAsAtomic8CompareAndSwapConcurrentTest, UniquePtrAsAtomic8CompareAndSwapSequentialTest,
     UniquePtrAsAtomicWordRelaxedSetBitsByMaskSequentialTest, UniquePtrAsAtomicWordRelaxedSetBitsSequentialTest,
@@ -17,11 +19,11 @@ use crate::src::base::atomic_utils::{
     AsAtomic8, AsAtomicImplCastHelper, AsAtomicWord, AtomicValue, AtomicValueCastHelper, AtomicValueCastHelperPtr,
 };
 use crate::src::base::logging::check;
-use crate::src::base::memcopy::relaxed_memset;
+use crate::src::base::memcopy::{ReplicateValueWord, Store, relaxed_memset};
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
-use crate::test_::unittests::copies::src::base::memcopy::{relaxed_memset_i8, relaxed_memset_u8, relaxed_memset_usize};
+use crate::test_::unittests::copies::src::base::memcopy;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, CmpHelperEq, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, CmpHelperEq, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -58,15 +60,15 @@ pub struct AtomicValueInitialTest {
 
 impl AtomicValueInitialTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let a = AtomicValue::<TestFlag>::new::<AtomicValueCastHelper<TestFlag>>(TestFlag::A);
+        let a = AtomicValue::new::<AtomicValueCastHelper<TestFlag>>(TestFlag::A);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TestFlag, TestFlag>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"TestFlag::kA".as_ptr(),
                 c"a.Value()".as_ptr(),
                 &TestFlag::A,
-                &AtomicValue::<TestFlag>::value_2(&raw const a),
+                &AtomicValue::value_2(&raw const a),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -94,12 +96,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AtomicValue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"AtomicValue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Initial".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -117,11 +119,10 @@ pub unsafe fn start_test_info() {
                 22,
             ),
             UniquePtrAtomicValueInitialTest::release(
-                &mut rt::scoped(
-                    make_unique::<TestFactoryImpl<AtomicValueInitialTest>, UniquePtrAtomicValueInitialTest>(
-                        TestFactoryImpl::<AtomicValueInitialTest>::new_atomic_value_initial_test(),
-                    ),
-                )
+                &mut rt::scoped(make_unique::<_, UniquePtrAtomicValueInitialTest>(TestFactoryImpl::<
+                    AtomicValueInitialTest,
+                >::new_atomic_value_initial_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -153,7 +154,7 @@ pub struct AtomicValueInitialTestVtable {
 pub static ATOMIC_VALUE_INITIAL_TEST_VTABLE: rt::Const<(rt::VTable<AtomicValueInitialTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AtomicValueInitialTestVtable {
             destroy: AtomicValueInitialTest::destroy,
             delete: |p0| unsafe {
@@ -175,35 +176,15 @@ pub struct AtomicValueSetValueTest {
 
 impl AtomicValueSetValueTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut a = AtomicValue::<TestFlag>::new::<AtomicValueCastHelper<TestFlag>>(TestFlag::B);
-        AtomicValue::<TestFlag>::set_value::<AtomicValueCastHelper<TestFlag>>(&raw mut a, TestFlag::C);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TestFlag, TestFlag>(
-                &raw mut gtest_ar,
-                c"TestFlag::kC".as_ptr(),
-                c"a.Value()".as_ptr(),
-                &TestFlag::C,
-                &AtomicValue::<TestFlag>::value_2(&raw const a),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                        30,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a_2);
-                }
-            }
-        }
+        let mut a = AtomicValue::new::<AtomicValueCastHelper<TestFlag>>(TestFlag::B);
+        AtomicValue::set_value::<AtomicValueCastHelper<TestFlag>>(&raw mut a, TestFlag::C);
+        expect_eq!(
+            &TestFlag::C,
+            &AtomicValue::value_2(&raw const a),
+            c"TestFlag::kC",
+            c"a.Value()",
+            c"../../test/unittests/base/atomic-utils-unittest.cc"
+        );
     }
 }
 
@@ -212,12 +193,12 @@ pub static ATOMIC_VALUE_SET_VALUE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_atomic_value_set_value_test_test_info() {
     *ATOMIC_VALUE_SET_VALUE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AtomicValue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"AtomicValue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SetValue".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -235,12 +216,10 @@ pub unsafe fn start_atomic_value_set_value_test_test_info() {
                 27,
             ),
             UniquePtrAtomicValueSetValueTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AtomicValueSetValueTest>,
-                    UniquePtrAtomicValueSetValueTest,
-                >(
-                    TestFactoryImpl::<AtomicValueSetValueTest>::new_atomic_value_set_value_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrAtomicValueSetValueTest>(TestFactoryImpl::<
+                    AtomicValueSetValueTest,
+                >::new_atomic_value_set_value_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -272,7 +251,7 @@ pub struct AtomicValueSetValueTestVtable {
 pub static ATOMIC_VALUE_SET_VALUE_TEST_VTABLE: rt::Const<(rt::VTable<AtomicValueSetValueTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AtomicValueSetValueTestVtable {
             destroy: AtomicValueSetValueTest::destroy,
             delete: |p0| unsafe {
@@ -294,18 +273,15 @@ pub struct AtomicValueWithVoidStarTest {
 
 impl AtomicValueWithVoidStarTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut a =
-            AtomicValue::<*mut rt::c_void>::new::<AtomicValueCastHelperPtr<*mut rt::c_void>>(std::ptr::null_mut::<
-                rt::c_void,
-            >());
+        let mut a = AtomicValue::<*mut rt::c_void>::new::<AtomicValueCastHelperPtr<*mut rt::c_void>>(ptr::null_mut());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<rt::c_void>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"a.Value()".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
-                AtomicValue::<*mut rt::c_void>::value(&raw const a),
+                ptr::null_mut(),
+                AtomicValue::value(&raw const a),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -325,18 +301,15 @@ impl AtomicValueWithVoidStarTest {
                 }
             }
         }
-        AtomicValue::<*mut rt::c_void>::set_value::<AtomicValueCastHelperPtr<*mut rt::c_void>>(
-            &raw mut a,
-            &raw mut a as *mut rt::c_void,
-        );
+        AtomicValue::set_value::<AtomicValueCastHelperPtr<*mut rt::c_void>>(&raw mut a, &raw mut a as *mut rt::c_void);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<AtomicValue<*mut rt::c_void>, rt::c_void>(
+            EqHelper::compare_ptr_ptr(
                 &raw mut gtest_ar,
                 c"&a".as_ptr(),
                 c"a.Value()".as_ptr(),
                 &&raw mut a,
-                &AtomicValue::<*mut rt::c_void>::value(&raw const a),
+                &AtomicValue::value(&raw const a),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -364,12 +337,12 @@ pub static ATOMIC_VALUE_WITH_VOID_STAR_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_atomic_value_with_void_star_test_test_info() {
     *ATOMIC_VALUE_WITH_VOID_STAR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AtomicValue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"AtomicValue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"WithVoidStar".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -387,10 +360,7 @@ pub unsafe fn start_atomic_value_with_void_star_test_test_info() {
                 34,
             ),
             UniquePtrAtomicValueWithVoidStarTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AtomicValueWithVoidStarTest>,
-                    UniquePtrAtomicValueWithVoidStarTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrAtomicValueWithVoidStarTest>(
                     TestFactoryImpl::<AtomicValueWithVoidStarTest>::new_atomic_value_with_void_star_test(),
                 ))
                 .0,
@@ -424,7 +394,7 @@ pub struct AtomicValueWithVoidStarTestVtable {
 pub static ATOMIC_VALUE_WITH_VOID_STAR_TEST_VTABLE: rt::Const<(rt::VTable<AtomicValueWithVoidStarTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AtomicValueWithVoidStarTestVtable {
             destroy: AtomicValueWithVoidStarTest::destroy,
             delete: |p0| unsafe {
@@ -453,12 +423,12 @@ impl AsAtomic8CompareAndSwapSequentialTest {
         for i in 0..8i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, u8>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"0xF0 + i".as_ptr(),
                     c"AsAtomic8::Release_CompareAndSwap(&bytes[i], i, 0xF7 + i)".as_ptr(),
                     &(0xF0 + i),
-                    &AsAtomic8::release_compare_and_swap::<u8, AsAtomicImplCastHelper<i8, u8>>(
+                    &AsAtomic8::release_compare_and_swap::<_, AsAtomicImplCastHelper<i8, u8>>(
                         (bytes as *mut u8).offset(i as isize),
                         i as u8,
                         (0xF7 + i) as u8,
@@ -486,12 +456,12 @@ impl AsAtomic8CompareAndSwapSequentialTest {
         for i in 0..8i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, u8>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"0xF0 + i".as_ptr(),
                     c"AsAtomic8::Release_CompareAndSwap(&bytes[i], 0xF0 + i, 0xF7 + i)".as_ptr(),
                     &(0xF0 + i),
-                    &AsAtomic8::release_compare_and_swap::<u8, AsAtomicImplCastHelper<i8, u8>>(
+                    &AsAtomic8::release_compare_and_swap::<_, AsAtomicImplCastHelper<i8, u8>>(
                         (bytes as *mut u8).offset(i as isize),
                         (0xF0 + i) as u8,
                         (0xF7 + i) as u8,
@@ -519,7 +489,7 @@ impl AsAtomic8CompareAndSwapSequentialTest {
         for i in 0..8i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, u8>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"0xF7 + i".as_ptr(),
                     c"bytes[i]".as_ptr(),
@@ -552,7 +522,7 @@ pub static AS_ATOMIC8_COMPARE_AND_SWAP_SEQUENTIAL_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_as_atomic8_compare_and_swap_sequential_test_test_info() {
     *AS_ATOMIC8_COMPARE_AND_SWAP_SEQUENTIAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AsAtomic8".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompareAndSwap_Sequential".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 42)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 42), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 42), UniquePtrAsAtomic8CompareAndSwapSequentialTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AsAtomic8CompareAndSwapSequentialTest>, UniquePtrAsAtomic8CompareAndSwapSequentialTest>(TestFactoryImpl::<AsAtomic8CompareAndSwapSequentialTest>::new_as_atomic8_compare_and_swap_sequential_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AsAtomic8".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompareAndSwap_Sequential".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 42)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 42), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 42), UniquePtrAsAtomic8CompareAndSwapSequentialTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAsAtomic8CompareAndSwapSequentialTest>(TestFactoryImpl::<AsAtomic8CompareAndSwapSequentialTest>::new_as_atomic8_compare_and_swap_sequential_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -582,7 +552,7 @@ pub static AS_ATOMIC8_COMPARE_AND_SWAP_SEQUENTIAL_TEST_VTABLE: rt::Const<(
     rt::VTable<AsAtomic8CompareAndSwapSequentialTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AsAtomic8CompareAndSwapSequentialTestVtable {
         destroy: AsAtomic8CompareAndSwapSequentialTest::destroy,
         delete: |p0| unsafe {
@@ -612,7 +582,7 @@ impl ByteIncrementingThread {
     pub unsafe fn construct(this: *mut Self) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"ByteIncrementingThread".as_ptr(), 0));
         (*this).base.vptr = rt::table!(BYTE_INCREMENTING_THREAD_VTABLE);
-        (*this).byte_addr = std::ptr::null_mut::<u8>();
+        (*this).byte_addr = ptr::null_mut();
         (*this).increments = 0;
     }
 
@@ -636,7 +606,7 @@ impl ByteIncrementingThread {
         let mut byte: u8 = 0;
         loop {
             byte = AsAtomic8::relaxed_load_u8((*this).byte_addr);
-            if AsAtomic8::release_compare_and_swap::<u8, AsAtomicImplCastHelper<i8, u8>>(
+            if AsAtomic8::release_compare_and_swap::<_, AsAtomicImplCastHelper<i8, u8>>(
                 (*this).byte_addr,
                 byte,
                 byte.wrapping_add(1),
@@ -666,7 +636,7 @@ impl rt::Destroy for ByteIncrementingThread {
 pub static BYTE_INCREMENTING_THREAD_VTABLE: rt::Const<(rt::VTable<ByteIncrementingThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ByteIncrementingThreadVtable {
             destroy: ByteIncrementingThread::destroy,
             delete: |p0| unsafe {
@@ -698,7 +668,7 @@ impl AsAtomic8CompareAndSwapConcurrentTest {
         });
         let _threads = rt::guard(threads);
         for i in 0..byte_count {
-            AsAtomic8::relaxed_store::<u8, AsAtomicImplCastHelper<i8, u8>>(
+            AsAtomic8::relaxed_store::<_, AsAtomicImplCastHelper<i8, u8>>(
                 (bytes as *mut u8).offset(i as isize),
                 i as u8,
             );
@@ -722,7 +692,7 @@ impl AsAtomic8CompareAndSwapConcurrentTest {
         for i in 0..byte_count {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, u8>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"i + kIncrements * kThreadsPerByte".as_ptr(),
                     c"AsAtomic8::Relaxed_Load(&bytes[i])".as_ptr(),
@@ -755,7 +725,7 @@ pub static AS_ATOMIC8_COMPARE_AND_SWAP_CONCURRENT_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_as_atomic8_compare_and_swap_concurrent_test_test_info() {
     *AS_ATOMIC8_COMPARE_AND_SWAP_CONCURRENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AsAtomic8".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompareAndSwap_Concurrent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 95)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 95), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 95), UniquePtrAsAtomic8CompareAndSwapConcurrentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AsAtomic8CompareAndSwapConcurrentTest>, UniquePtrAsAtomic8CompareAndSwapConcurrentTest>(TestFactoryImpl::<AsAtomic8CompareAndSwapConcurrentTest>::new_as_atomic8_compare_and_swap_concurrent_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AsAtomic8".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompareAndSwap_Concurrent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 95)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 95), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 95), UniquePtrAsAtomic8CompareAndSwapConcurrentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAsAtomic8CompareAndSwapConcurrentTest>(TestFactoryImpl::<AsAtomic8CompareAndSwapConcurrentTest>::new_as_atomic8_compare_and_swap_concurrent_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -785,7 +755,7 @@ pub static AS_ATOMIC8_COMPARE_AND_SWAP_CONCURRENT_TEST_VTABLE: rt::Const<(
     rt::VTable<AsAtomic8CompareAndSwapConcurrentTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AsAtomic8CompareAndSwapConcurrentTestVtable {
         destroy: AsAtomic8CompareAndSwapConcurrentTest::destroy,
         delete: |p0| unsafe {
@@ -816,7 +786,7 @@ impl AsAtomicWordRelaxedSetBitsSequentialTest {
         for i in 0..size_of::<usize>() as u32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"0xF0u".as_ptr(),
                     c"(word >> (i * 8) & 0xFFu)".as_ptr(),
@@ -853,7 +823,7 @@ impl AsAtomicWordRelaxedSetBitsSequentialTest {
         while (i as usize) < size_of::<usize>() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"i".as_ptr(),
                     c"(word >> (i * 8) & 0xFFu)".as_ptr(),
@@ -887,7 +857,7 @@ pub static AS_ATOMIC_WORD_RELAXED_SET_BITS_SEQUENTIAL_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_as_atomic_word_relaxed_set_bits_sequential_test_test_info() {
     *AS_ATOMIC_WORD_RELAXED_SET_BITS_SEQUENTIAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Relaxed_SetBits_Sequential".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 123), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 123), UniquePtrAsAtomicWordRelaxedSetBitsSequentialTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AsAtomicWordRelaxedSetBitsSequentialTest>, UniquePtrAsAtomicWordRelaxedSetBitsSequentialTest>(TestFactoryImpl::<AsAtomicWordRelaxedSetBitsSequentialTest>::new_as_atomic_word_relaxed_set_bits_sequential_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Relaxed_SetBits_Sequential".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 123), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 123), UniquePtrAsAtomicWordRelaxedSetBitsSequentialTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAsAtomicWordRelaxedSetBitsSequentialTest>(TestFactoryImpl::<AsAtomicWordRelaxedSetBitsSequentialTest>::new_as_atomic_word_relaxed_set_bits_sequential_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -917,7 +887,7 @@ pub static AS_ATOMIC_WORD_RELAXED_SET_BITS_SEQUENTIAL_TEST_VTABLE: rt::Const<(
     rt::VTable<AsAtomicWordRelaxedSetBitsSequentialTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AsAtomicWordRelaxedSetBitsSequentialTestVtable {
         destroy: AsAtomicWordRelaxedSetBitsSequentialTest::destroy,
         delete: |p0| unsafe {
@@ -948,7 +918,7 @@ impl AsAtomicWordRelaxedSetBitsByMaskSequentialTest {
         for i in 0..size_of::<usize>() as u32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"0xF0u".as_ptr(),
                     c"(word >> (i * 8) & 0xFFu)".as_ptr(),
@@ -983,7 +953,7 @@ impl AsAtomicWordRelaxedSetBitsByMaskSequentialTest {
         for i in 0..size_of::<usize>() as u32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"0xF1u".as_ptr(),
                     c"(word >> (i * 8) & 0xFFu)".as_ptr(),
@@ -1017,7 +987,7 @@ pub static AS_ATOMIC_WORD_RELAXED_SET_BITS_BY_MASK_SEQUENTIAL_TEST_TEST_INFO: rt
 
 pub unsafe fn start_as_atomic_word_relaxed_set_bits_by_mask_sequential_test_test_info() {
     *AS_ATOMIC_WORD_RELAXED_SET_BITS_BY_MASK_SEQUENTIAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Relaxed_SetBitsByMask_Sequential".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 145)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 145), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 145), UniquePtrAsAtomicWordRelaxedSetBitsByMaskSequentialTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AsAtomicWordRelaxedSetBitsByMaskSequentialTest>, UniquePtrAsAtomicWordRelaxedSetBitsByMaskSequentialTest>(TestFactoryImpl::<AsAtomicWordRelaxedSetBitsByMaskSequentialTest>::new_as_atomic_word_relaxed_set_bits_by_mask_sequential_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Relaxed_SetBitsByMask_Sequential".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 145)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 145), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 145), UniquePtrAsAtomicWordRelaxedSetBitsByMaskSequentialTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAsAtomicWordRelaxedSetBitsByMaskSequentialTest>(TestFactoryImpl::<AsAtomicWordRelaxedSetBitsByMaskSequentialTest>::new_as_atomic_word_relaxed_set_bits_by_mask_sequential_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1047,7 +1017,7 @@ pub static AS_ATOMIC_WORD_RELAXED_SET_BITS_BY_MASK_SEQUENTIAL_TEST_VTABLE: rt::C
     rt::VTable<AsAtomicWordRelaxedSetBitsByMaskSequentialTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AsAtomicWordRelaxedSetBitsByMaskSequentialTestVtable {
         destroy: AsAtomicWordRelaxedSetBitsByMaskSequentialTest::destroy,
         delete: |p0| unsafe {
@@ -1078,7 +1048,7 @@ impl AsAtomicWordReleaseSetBitsSequentialTest {
         for i in 0..size_of::<usize>() as u32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"0xF0u".as_ptr(),
                     c"(word >> (i * 8) & 0xFFu)".as_ptr(),
@@ -1115,7 +1085,7 @@ impl AsAtomicWordReleaseSetBitsSequentialTest {
         while (i as usize) < size_of::<usize>() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"i".as_ptr(),
                     c"(word >> (i * 8) & 0xFFu)".as_ptr(),
@@ -1149,7 +1119,7 @@ pub static AS_ATOMIC_WORD_RELEASE_SET_BITS_SEQUENTIAL_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_as_atomic_word_release_set_bits_sequential_test_test_info() {
     *AS_ATOMIC_WORD_RELEASE_SET_BITS_SEQUENTIAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Release_SetBits_Sequential".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 166)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 166), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 166), UniquePtrAsAtomicWordReleaseSetBitsSequentialTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AsAtomicWordReleaseSetBitsSequentialTest>, UniquePtrAsAtomicWordReleaseSetBitsSequentialTest>(TestFactoryImpl::<AsAtomicWordReleaseSetBitsSequentialTest>::new_as_atomic_word_release_set_bits_sequential_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Release_SetBits_Sequential".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 166)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 166), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 166), UniquePtrAsAtomicWordReleaseSetBitsSequentialTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAsAtomicWordReleaseSetBitsSequentialTest>(TestFactoryImpl::<AsAtomicWordReleaseSetBitsSequentialTest>::new_as_atomic_word_release_set_bits_sequential_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1179,7 +1149,7 @@ pub static AS_ATOMIC_WORD_RELEASE_SET_BITS_SEQUENTIAL_TEST_VTABLE: rt::Const<(
     rt::VTable<AsAtomicWordReleaseSetBitsSequentialTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AsAtomicWordReleaseSetBitsSequentialTestVtable {
         destroy: AsAtomicWordReleaseSetBitsSequentialTest::destroy,
         delete: |p0| unsafe {
@@ -1209,7 +1179,7 @@ impl BitSettingThread {
     pub unsafe fn construct(this: *mut Self) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"BitSettingThread".as_ptr(), 0));
         (*this).base.vptr = rt::table!(BIT_SETTING_THREAD_VTABLE);
-        (*this).word_addr = std::ptr::null_mut::<usize>();
+        (*this).word_addr = ptr::null_mut();
         (*this).bit_index = 0;
     }
 
@@ -1244,7 +1214,7 @@ impl rt::Destroy for BitSettingThread {
 
 pub static BIT_SETTING_THREAD_VTABLE: rt::Const<(rt::VTable<BitSettingThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BitSettingThreadVtable {
         destroy: BitSettingThread::destroy,
         delete: |p0| unsafe {
@@ -1271,7 +1241,7 @@ impl AsAtomicWordSetBitsConcurrentTest {
         rt::construct_array(threads as *mut BitSettingThread, rt::len(threads), |e_1| BitSettingThread::construct(e_1));
         let _threads = rt::guard(threads);
         let mut word: usize = 0;
-        AsAtomicWord::relaxed_store::<usize, AsAtomicImplCastHelper<isize, usize>>(&raw mut word, 0);
+        AsAtomicWord::relaxed_store::<_, AsAtomicImplCastHelper<isize, usize>>(&raw mut word, 0);
         for i in 0..thread_count {
             // Thread i sets bit number i * 2.
             BitSettingThread::initialize((threads as *mut BitSettingThread).offset(i as isize), &raw mut word, i * 2);
@@ -1291,7 +1261,7 @@ impl AsAtomicWordSetBitsConcurrentTest {
             let expected = (i % 2 == 0) as usize;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected".as_ptr(),
                     c"actual_word & 1u".as_ptr(),
@@ -1326,12 +1296,12 @@ pub static AS_ATOMIC_WORD_SET_BITS_CONCURRENT_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_as_atomic_word_set_bits_concurrent_test_test_info() {
     *AS_ATOMIC_WORD_SET_BITS_CONCURRENT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SetBits_Concurrent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1349,10 +1319,7 @@ pub unsafe fn start_as_atomic_word_set_bits_concurrent_test_test_info() {
                 215,
             ),
             UniquePtrAsAtomicWordSetBitsConcurrentTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AsAtomicWordSetBitsConcurrentTest>,
-                    UniquePtrAsAtomicWordSetBitsConcurrentTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrAsAtomicWordSetBitsConcurrentTest>(
                     TestFactoryImpl::<AsAtomicWordSetBitsConcurrentTest>::new_as_atomic_word_set_bits_concurrent_test(),
                 ))
                 .0,
@@ -1387,7 +1354,7 @@ pub static AS_ATOMIC_WORD_SET_BITS_CONCURRENT_TEST_VTABLE: rt::Const<(
     rt::VTable<AsAtomicWordSetBitsConcurrentTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AsAtomicWordSetBitsConcurrentTestVtable {
         destroy: AsAtomicWordSetBitsConcurrentTest::destroy,
         delete: |p0| unsafe {
@@ -1401,13 +1368,11 @@ pub static AS_ATOMIC_WORD_SET_BITS_CONCURRENT_TEST_VTABLE: rt::Const<(
     },
 },));
 
-pub trait RelaxedMemset<T>: Sized {
-    unsafe fn relaxed_memset(destination: Self, value: T, count: usize);
-}
-
-pub unsafe fn test_relaxed_memset_helper<T: Copy>(value: T, sentinel: T)
+pub unsafe fn test_relaxed_memset_helper<T: Copy, const N: usize>(value: T, sentinel: T)
 where
-    *mut T: RelaxedMemset<T>,
+    *mut T: IsSufficientlyAligned<N>,
+    __atomic_ref_base<T>: Store<T>,
+    T: ReplicateValueWord,
     *mut AssertionResult: CmpHelperEq<T, T>,
 {
     let buffer_size: i32 = 64;
@@ -1423,17 +1388,13 @@ where
                 for i in 0..buffer_size {
                     *(&raw mut (*buffer).0 as *mut T).offset(i as isize) = sentinel;
                 }
-                <*mut T as RelaxedMemset<T>>::relaxed_memset(
-                    (&raw mut (*buffer).0 as *mut T).offset(offset as isize),
-                    value,
-                    count as usize,
-                );
+                relaxed_memset::<_, N>((&raw mut (*buffer).0 as *mut T).offset(offset as isize), value, count as usize);
                 let mut i: i32 = 0;
                 while i < buffer_size {
                     if i >= offset && i < offset.wrapping_add(count) {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<T, T>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"value".as_ptr(),
                                 c"buffer[i]".as_ptr(),
@@ -1446,12 +1407,12 @@ where
                                     rt::temp!(t, Message);
                                     rt::temp!(t_2, AssertHelper);
                                     Message::construct(t.p());
-                                    let a = Message::shl::<i32>(
-                                        Message::shl_i8_array::<4>(
-                                            Message::shl::<i32>(
-                                                Message::shl_i8_array::<8>(
-                                                    Message::shl::<i32>(
-                                                        Message::shl_i8_array::<8>(t.live(), rt::literal(b"offset=\0")),
+                                    let a = Message::shl(
+                                        Message::shl_i8_array(
+                                            Message::shl(
+                                                Message::shl_i8_array(
+                                                    Message::shl(
+                                                        Message::shl_i8_array(t.live(), rt::literal(b"offset=\0")),
                                                         offset,
                                                     ),
                                                     rt::literal(b" count=\0"),
@@ -1476,7 +1437,7 @@ where
                     } else {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<T, T>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"sentinel".as_ptr(),
                                 c"buffer[i]".as_ptr(),
@@ -1489,12 +1450,12 @@ where
                                     rt::temp!(t, Message);
                                     rt::temp!(t_2, AssertHelper);
                                     Message::construct(t.p());
-                                    let a = Message::shl::<i32>(
-                                        Message::shl_i8_array::<4>(
-                                            Message::shl::<i32>(
-                                                Message::shl_i8_array::<8>(
-                                                    Message::shl::<i32>(
-                                                        Message::shl_i8_array::<8>(t.live(), rt::literal(b"offset=\0")),
+                                    let a = Message::shl(
+                                        Message::shl_i8_array(
+                                            Message::shl(
+                                                Message::shl_i8_array(
+                                                    Message::shl(
+                                                        Message::shl_i8_array(t.live(), rt::literal(b"offset=\0")),
                                                         offset,
                                                     ),
                                                     rt::literal(b" count=\0"),
@@ -1540,7 +1501,7 @@ pub unsafe fn test_relaxed_memset_helper_i8(value: i8, sentinel: i8) {
                 for i in 0..buffer_size {
                     *(&raw mut (*buffer).0 as *mut i8).offset(i as isize) = sentinel;
                 }
-                relaxed_memset_i8((&raw mut (*buffer).0 as *mut i8).offset(offset as isize), value, count as usize);
+                relaxed_memset((&raw mut (*buffer).0 as *mut i8).offset(offset as isize), value, count as usize);
                 let mut i: i32 = 0;
                 while i < buffer_size {
                     if i >= offset && i < offset.wrapping_add(count) {
@@ -1559,12 +1520,12 @@ pub unsafe fn test_relaxed_memset_helper_i8(value: i8, sentinel: i8) {
                                     rt::temp!(t, Message);
                                     rt::temp!(t_2, AssertHelper);
                                     Message::construct(t.p());
-                                    let a = Message::shl::<i32>(
-                                        Message::shl_i8_array::<4>(
-                                            Message::shl::<i32>(
-                                                Message::shl_i8_array::<8>(
-                                                    Message::shl::<i32>(
-                                                        Message::shl_i8_array::<8>(t.live(), rt::literal(b"offset=\0")),
+                                    let a = Message::shl(
+                                        Message::shl_i8_array(
+                                            Message::shl(
+                                                Message::shl_i8_array(
+                                                    Message::shl(
+                                                        Message::shl_i8_array(t.live(), rt::literal(b"offset=\0")),
                                                         offset,
                                                     ),
                                                     rt::literal(b" count=\0"),
@@ -1602,12 +1563,12 @@ pub unsafe fn test_relaxed_memset_helper_i8(value: i8, sentinel: i8) {
                                     rt::temp!(t, Message);
                                     rt::temp!(t_2, AssertHelper);
                                     Message::construct(t.p());
-                                    let a = Message::shl::<i32>(
-                                        Message::shl_i8_array::<4>(
-                                            Message::shl::<i32>(
-                                                Message::shl_i8_array::<8>(
-                                                    Message::shl::<i32>(
-                                                        Message::shl_i8_array::<8>(t.live(), rt::literal(b"offset=\0")),
+                                    let a = Message::shl(
+                                        Message::shl_i8_array(
+                                            Message::shl(
+                                                Message::shl_i8_array(
+                                                    Message::shl(
+                                                        Message::shl_i8_array(t.live(), rt::literal(b"offset=\0")),
                                                         offset,
                                                     ),
                                                     rt::literal(b" count=\0"),
@@ -1672,12 +1633,12 @@ pub unsafe fn test_relaxed_memset_helper_u32(value: u32, sentinel: u32) {
                                     rt::temp!(t, Message);
                                     rt::temp!(t_2, AssertHelper);
                                     Message::construct(t.p());
-                                    let a = Message::shl::<i32>(
-                                        Message::shl_i8_array::<4>(
-                                            Message::shl::<i32>(
-                                                Message::shl_i8_array::<8>(
-                                                    Message::shl::<i32>(
-                                                        Message::shl_i8_array::<8>(t.live(), rt::literal(b"offset=\0")),
+                                    let a = Message::shl(
+                                        Message::shl_i8_array(
+                                            Message::shl(
+                                                Message::shl_i8_array(
+                                                    Message::shl(
+                                                        Message::shl_i8_array(t.live(), rt::literal(b"offset=\0")),
                                                         offset,
                                                     ),
                                                     rt::literal(b" count=\0"),
@@ -1715,12 +1676,12 @@ pub unsafe fn test_relaxed_memset_helper_u32(value: u32, sentinel: u32) {
                                     rt::temp!(t, Message);
                                     rt::temp!(t_2, AssertHelper);
                                     Message::construct(t.p());
-                                    let a = Message::shl::<i32>(
-                                        Message::shl_i8_array::<4>(
-                                            Message::shl::<i32>(
-                                                Message::shl_i8_array::<8>(
-                                                    Message::shl::<i32>(
-                                                        Message::shl_i8_array::<8>(t.live(), rt::literal(b"offset=\0")),
+                                    let a = Message::shl(
+                                        Message::shl_i8_array(
+                                            Message::shl(
+                                                Message::shl_i8_array(
+                                                    Message::shl(
+                                                        Message::shl_i8_array(t.live(), rt::literal(b"offset=\0")),
                                                         offset,
                                                     ),
                                                     rt::literal(b" count=\0"),
@@ -1766,13 +1727,13 @@ pub unsafe fn test_relaxed_memset_helper_usize(value: usize, sentinel: usize) {
                 for i in 0..buffer_size {
                     *(buffer as *mut usize).offset(i as isize) = sentinel;
                 }
-                relaxed_memset_usize((buffer as *mut usize).offset(offset as isize), value, count as usize);
+                memcopy::relaxed_memset((buffer as *mut usize).offset(offset as isize), value, count as usize);
                 let mut i: i32 = 0;
                 while i < buffer_size {
                     if i >= offset && i < offset.wrapping_add(count) {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<usize, usize>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"value".as_ptr(),
                                 c"buffer[i]".as_ptr(),
@@ -1785,12 +1746,12 @@ pub unsafe fn test_relaxed_memset_helper_usize(value: usize, sentinel: usize) {
                                     rt::temp!(t, Message);
                                     rt::temp!(t_2, AssertHelper);
                                     Message::construct(t.p());
-                                    let a = Message::shl::<i32>(
-                                        Message::shl_i8_array::<4>(
-                                            Message::shl::<i32>(
-                                                Message::shl_i8_array::<8>(
-                                                    Message::shl::<i32>(
-                                                        Message::shl_i8_array::<8>(t.live(), rt::literal(b"offset=\0")),
+                                    let a = Message::shl(
+                                        Message::shl_i8_array(
+                                            Message::shl(
+                                                Message::shl_i8_array(
+                                                    Message::shl(
+                                                        Message::shl_i8_array(t.live(), rt::literal(b"offset=\0")),
                                                         offset,
                                                     ),
                                                     rt::literal(b" count=\0"),
@@ -1815,7 +1776,7 @@ pub unsafe fn test_relaxed_memset_helper_usize(value: usize, sentinel: usize) {
                     } else {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<usize, usize>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"sentinel".as_ptr(),
                                 c"buffer[i]".as_ptr(),
@@ -1828,12 +1789,12 @@ pub unsafe fn test_relaxed_memset_helper_usize(value: usize, sentinel: usize) {
                                     rt::temp!(t, Message);
                                     rt::temp!(t_2, AssertHelper);
                                     Message::construct(t.p());
-                                    let a = Message::shl::<i32>(
-                                        Message::shl_i8_array::<4>(
-                                            Message::shl::<i32>(
-                                                Message::shl_i8_array::<8>(
-                                                    Message::shl::<i32>(
-                                                        Message::shl_i8_array::<8>(t.live(), rt::literal(b"offset=\0")),
+                                    let a = Message::shl(
+                                        Message::shl_i8_array(
+                                            Message::shl(
+                                                Message::shl_i8_array(
+                                                    Message::shl(
+                                                        Message::shl_i8_array(t.live(), rt::literal(b"offset=\0")),
                                                         offset,
                                                     ),
                                                     rt::literal(b" count=\0"),
@@ -1873,12 +1834,12 @@ pub struct RelaxedMemsetVariousTypesAndAlignmentsTest {
 
 impl RelaxedMemsetVariousTypesAndAlignmentsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        test_relaxed_memset_helper::<u8>(0xAB, 0x12);
-        test_relaxed_memset_helper::<u16>(0xABCD, 0x1234);
+        test_relaxed_memset_helper::<u8, _>(0xAB, 0x12);
+        test_relaxed_memset_helper::<u16, _>(0xABCD, 0x1234);
         test_relaxed_memset_helper_u32(0xABCDEF01, 0x12345678);
         test_relaxed_memset_helper_usize(0xABCDEF0123456789, 0x1111222233334444);
         test_relaxed_memset_helper_i8(-1, 0);
-        test_relaxed_memset_helper::<i32>(-123456, 789);
+        test_relaxed_memset_helper::<_, 4>(-123456, 789);
     }
 }
 
@@ -1886,7 +1847,7 @@ pub static RELAXED_MEMSET_VARIOUS_TYPES_AND_ALIGNMENTS_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_relaxed_memset_various_types_and_alignments_test_test_info() {
     *RELAXED_MEMSET_VARIOUS_TYPES_AND_ALIGNMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RelaxedMemset".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"VariousTypesAndAlignments".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 265)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 265), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 265), UniquePtrRelaxedMemsetVariousTypesAndAlignmentsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RelaxedMemsetVariousTypesAndAlignmentsTest>, UniquePtrRelaxedMemsetVariousTypesAndAlignmentsTest>(TestFactoryImpl::<RelaxedMemsetVariousTypesAndAlignmentsTest>::new_relaxed_memset_various_types_and_alignments_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RelaxedMemset".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"VariousTypesAndAlignments".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 265)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 265), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 265), UniquePtrRelaxedMemsetVariousTypesAndAlignmentsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRelaxedMemsetVariousTypesAndAlignmentsTest>(TestFactoryImpl::<RelaxedMemsetVariousTypesAndAlignmentsTest>::new_relaxed_memset_various_types_and_alignments_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1916,7 +1877,7 @@ pub static RELAXED_MEMSET_VARIOUS_TYPES_AND_ALIGNMENTS_TEST_VTABLE: rt::Const<(
     rt::VTable<RelaxedMemsetVariousTypesAndAlignmentsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RelaxedMemsetVariousTypesAndAlignmentsTestVtable {
         destroy: RelaxedMemsetVariousTypesAndAlignmentsTest::destroy,
         delete: |p0| unsafe {
@@ -1943,10 +1904,10 @@ impl RelaxedMemsetConstexprReplicatedWordTest {
         for i in 0..buffer_size {
             *(&raw mut (*buffer).0 as *mut u8).offset(i as isize) = 0xFF;
         }
-        relaxed_memset_u8(&raw mut (*buffer).0[1], 0x42, 15);
+        relaxed_memset(&raw mut (*buffer).0[1], 0x42, 15);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, u8>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0xFF".as_ptr(),
                 c"buffer[0]".as_ptr(),
@@ -1974,7 +1935,7 @@ impl RelaxedMemsetConstexprReplicatedWordTest {
         for i in 1..16i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, u8>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"0x42".as_ptr(),
                     c"buffer[i]".as_ptr(),
@@ -2003,7 +1964,7 @@ impl RelaxedMemsetConstexprReplicatedWordTest {
         for i in 16..buffer_size {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, u8>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"0xFF".as_ptr(),
                     c"buffer[i]".as_ptr(),
@@ -2036,7 +1997,7 @@ pub static RELAXED_MEMSET_CONSTEXPR_REPLICATED_WORD_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_relaxed_memset_constexpr_replicated_word_test_test_info() {
     *RELAXED_MEMSET_CONSTEXPR_REPLICATED_WORD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RelaxedMemset".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstexprReplicatedWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 275)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 275), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 275), UniquePtrRelaxedMemsetConstexprReplicatedWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RelaxedMemsetConstexprReplicatedWordTest>, UniquePtrRelaxedMemsetConstexprReplicatedWordTest>(TestFactoryImpl::<RelaxedMemsetConstexprReplicatedWordTest>::new_relaxed_memset_constexpr_replicated_word_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RelaxedMemset".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstexprReplicatedWord".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 275)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 275), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 275), UniquePtrRelaxedMemsetConstexprReplicatedWordTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRelaxedMemsetConstexprReplicatedWordTest>(TestFactoryImpl::<RelaxedMemsetConstexprReplicatedWordTest>::new_relaxed_memset_constexpr_replicated_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2066,7 +2027,7 @@ pub static RELAXED_MEMSET_CONSTEXPR_REPLICATED_WORD_TEST_VTABLE: rt::Const<(
     rt::VTable<RelaxedMemsetConstexprReplicatedWordTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RelaxedMemsetConstexprReplicatedWordTestVtable {
         destroy: RelaxedMemsetConstexprReplicatedWordTest::destroy,
         delete: |p0| unsafe {

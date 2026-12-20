@@ -4,13 +4,14 @@
 //
 // From test/unittests/interpreter/bytecode-expectations-parser.cc, test/unittests/interpreter/bytecode-expectations-parser.h
 
+use std::ptr;
 use crate::copies::lib::istream::{getline, istream};
 use crate::imports::strcmp;
 use crate::lib::filesystem;
 use crate::lib::filesystem::{directory_entry, directory_iterator, div, eq_path, exists_path, is_directory_path, ne, path};
 use crate::lib::ios::ios;
 use crate::lib::memory::allocator;
-use crate::lib::string::{add_copy_copy_str, eq_str, string};
+use crate::lib::string::{add_string_copy, eq_str, string};
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
 use crate::src::base::logging::{fatal, v8_fatal};
@@ -113,11 +114,11 @@ pub unsafe fn parse_boolean(string: *const i8) -> bool {
 
 pub unsafe fn get_header_param(line: string_view, key: *const i8) -> *const i8 {
     if !line.starts_with_str_2(key) {
-        return std::ptr::null::<i8>();
+        return ptr::null();
     }
     let post_key = line.substr_i8(rt::strlen(key), usize::MAX);
     if !post_key.starts_with_str_2(c": ".as_ptr()) {
-        return std::ptr::null::<i8>();
+        return ptr::null();
     }
     post_key.substr_i8(2, usize::MAX).data()
 }
@@ -165,41 +166,47 @@ impl BytecodeExpectationsParser {
             }
         }
         while Self::get_line(this, &raw mut line) {
-            let mut v = get_header_param(string::to_string_view(&raw const line), c"module".as_ptr());
+            let mut v = get_header_param(string::to_basic_string_view(&raw const line), c"module".as_ptr());
             if !v.is_null() {
                 (*ret).module = parse_boolean(v);
             } else {
-                v = get_header_param(string::to_string_view(&raw const line), c"wrap".as_ptr());
+                v = get_header_param(string::to_basic_string_view(&raw const line), c"wrap".as_ptr());
                 if !v.is_null() {
                     (*ret).wrap = parse_boolean(v);
                 } else {
-                    v = get_header_param(string::to_string_view(&raw const line), c"test function name".as_ptr());
+                    v = get_header_param(string::to_basic_string_view(&raw const line), c"test function name".as_ptr());
                     if !v.is_null() {
                         string::assign_move(
                             &raw mut (*ret).test_function_name,
-                            &mut rt::scoped(string::with_s(v, rt::zeroed!(allocator<i8>))).0,
+                            &mut rt::scoped(string::with_value(v, rt::zeroed!(allocator<i8>))).0,
                         );
                     } else {
-                        v = get_header_param(string::to_string_view(&raw const line), c"top level".as_ptr());
+                        v = get_header_param(string::to_basic_string_view(&raw const line), c"top level".as_ptr());
                         if !v.is_null() {
                             (*ret).top_level = parse_boolean(v);
                         } else {
-                            v = get_header_param(string::to_string_view(&raw const line), c"print callee".as_ptr());
+                            v = get_header_param(
+                                string::to_basic_string_view(&raw const line),
+                                c"print callee".as_ptr(),
+                            );
                             if !v.is_null() {
                                 (*ret).print_callee = parse_boolean(v);
                             } else {
-                                v = get_header_param(string::to_string_view(&raw const line), c"extra flags".as_ptr());
+                                v = get_header_param(
+                                    string::to_basic_string_view(&raw const line),
+                                    c"extra flags".as_ptr(),
+                                );
                                 if !v.is_null() {
                                     string::assign_move(
                                         &raw mut (*ret).extra_flags,
-                                        &mut rt::scoped(string::with_s(v, rt::zeroed!(allocator<i8>))).0,
+                                        &mut rt::scoped(string::with_value(v, rt::zeroed!(allocator<i8>))).0,
                                     );
                                 } else if string::empty(&raw const line) {
                                     continue;
                                 } else if eq_str(&raw const line, c"---".as_ptr()) {
                                     break;
                                 } else {
-                                    fatal!(c"Unrecognised option: %s".as_ptr(), string::c_str(&raw const line));
+                                    fatal!(c"Unrecognised option: %s".as_ptr(), string::c_str_i8(&raw const line));
                                 }
                             }
                         }
@@ -258,7 +265,7 @@ impl BytecodeExpectationsParser {
             }
             {
                 rt::temp!(t, string);
-                add_copy_copy_str(t.p(), &raw const line, c"\n".as_ptr());
+                add_string_copy(t.p(), &raw const line, c"\n".as_ptr());
                 string::add_assign(ret, t.live());
             }
         }
@@ -279,7 +286,7 @@ pub unsafe fn collect_golden_files(ret: *mut vector<path, allocator<path>>, raw_
                 div(
                     t_2.p(),
                     {
-                        path::construct::<*const [i8; 6], [i8; 6]>(t.p(), rt::literal(b"../..\0"));
+                        path::construct(t.p(), rt::literal(b"../..\0"));
                         t.live()
                     },
                     directory_path,
@@ -289,14 +296,14 @@ pub unsafe fn collect_golden_files(ret: *mut vector<path, allocator<path>>, raw_
         }
     }
     if !exists_path(directory_path) {
-        *ret = vector::<path, allocator<path>>::new();
+        *ret = vector::new();
         return;
     }
     if !is_directory_path(directory_path) {
-        *ret = vector::<path, allocator<path>>::new();
+        *ret = vector::new();
         return;
     }
-    *ret = vector::<path, allocator<path>>::new();
+    *ret = vector::new();
     let _ret = rt::guard(ret);
     {
         let mut range = rt::room!(directory_iterator);
@@ -315,11 +322,11 @@ pub unsafe fn collect_golden_files(ret: *mut vector<path, allocator<path>>, raw_
                     rt::temp!(t_2, path);
                     path::extension(t.p(), directory_entry::path(entry));
                     eq_path(t.live(), {
-                        path::construct::<*const [i8; 8], [i8; 8]>(t_2.p(), rt::literal(b".golden\0"));
+                        path::construct(t_2.p(), rt::literal(b".golden\0"));
                         t_2.live()
                     })
                 } {
-                    vector::<path, allocator<path>>::push_back_copy_3(ret, directory_entry::path(entry));
+                    vector::push_back_copy_3(ret, directory_entry::path(entry));
                 }
             }
             directory_iterator::inc(&raw mut begin);

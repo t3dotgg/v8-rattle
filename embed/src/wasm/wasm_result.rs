@@ -22,10 +22,10 @@ impl WasmError {
     }
 }
 
-pub unsafe fn print_f_to_string(str_: *mut string, str_offset: usize, format: *const i8, va_: rt::Varargs) {
+pub unsafe fn printf_to_string(str_: *mut string, str_offset: usize, format: *const i8, va_: rt::Varargs) {
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start_of_any(&raw mut args as *mut rt::VaList, va_);
-    v_print_f_to_string(str_, str_offset, format, &raw mut args as *mut __va_list_tag);
+    vprintf_to_string(str_, str_offset, format, &raw mut args as *mut __va_list_tag);
 }
 
 impl ErrorThrower {

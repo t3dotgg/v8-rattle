@@ -46,7 +46,7 @@ pub unsafe fn cmp_helper_eq_extern_kind(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_2::<ExternKind, ExternKind>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_mutability(
@@ -60,7 +60,7 @@ pub unsafe fn cmp_helper_eq_mutability(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_2::<Mutability, Mutability>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_val_kind(
@@ -74,5 +74,5 @@ pub unsafe fn cmp_helper_eq_val_kind(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_2::<ValKind, ValKind>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }

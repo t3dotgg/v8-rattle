@@ -14,6 +14,7 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/benchmark_api.h
 
+use std::ptr;
 use crate::lib::functional::{__policy_storage, function, function_14};
 use crate::lib::memory::{Delete, allocator};
 use crate::lib::string::string;
@@ -54,7 +55,7 @@ pub struct ThreadRunnerBaseVtable {
 
 pub static THREAD_RUNNER_BASE_VTABLE: rt::Const<(rt::VTable<ThreadRunnerBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ThreadRunnerBaseVtable {
         destroy: ThreadRunnerBase::destroy,
         delete: |p0| unsafe {
@@ -111,7 +112,7 @@ pub struct BenchmarkVtable {
 
 pub static BENCHMARK_VTABLE: rt::Const<(rt::VTable<BenchmarkVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BenchmarkVtable {
         destroy: Benchmark::destroy,
         delete: |p0| unsafe {
@@ -163,7 +164,7 @@ pub struct FunctionBenchmarkVtable {
 pub static FUNCTION_BENCHMARK_VTABLE: rt::Const<(rt::VTable<FunctionBenchmarkVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FunctionBenchmarkVtable {
             destroy: FunctionBenchmark::destroy,
             delete: |p0| unsafe {
@@ -188,7 +189,7 @@ impl Fixture {
     pub unsafe fn construct(this: *mut Self) {
         Benchmark::construct(
             this as *mut Benchmark,
-            &rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         (*this).base.vptr = rt::table!(FIXTURE_VTABLE);
     }
@@ -243,7 +244,7 @@ pub struct FixtureVtable {
 
 pub static FIXTURE_VTABLE: rt::Const<(rt::VTable<FixtureVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FixtureVtable {
         destroy: Fixture::destroy,
         delete: |p0| unsafe {

@@ -13,8 +13,8 @@ impl LazyInstanceImpl<CcTestMapType, DefaultConstructTrait<CcTestMapType>> {
     #[inline]
     pub unsafe fn init_instance(storage: *mut rt::c_void) {
         StaticallyAllocatedInstanceTrait::<CcTestMapType>::init_storage_using_trait::<
-            24,
             DefaultConstructTrait<CcTestMapType>,
+            _,
         >(storage as *mut [i8; 24]);
     }
 
@@ -30,7 +30,7 @@ impl LazyInstanceImpl<CcTestMapType, DefaultConstructTrait<CcTestMapType>> {
     #[inline]
     pub unsafe fn get(this: *const Self) -> *const CcTestMapType {
         Self::init(this);
-        StaticallyAllocatedInstanceTrait::<CcTestMapType>::mutable_instance::<24>(
+        StaticallyAllocatedInstanceTrait::<CcTestMapType>::mutable_instance(
             &raw mut (*(this as *mut Self)).storage as *mut [i8; 24],
         )
     }

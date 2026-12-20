@@ -5,13 +5,16 @@
 //
 // From src/objects/objects-inl.h, src/objects/objects.cc, src/objects/objects.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::instance_types;
 use crate::copies::src::base::overflowing_math::negate_with_wraparound;
 use crate::imports::stdout;
+use crate::include::v8_maybe;
 use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
 use crate::include::v8_internal::HEAP_OBJECT_TAG;
 use crate::include::v8_isolate::UseCounterFeature;
-use crate::include::v8_maybe::{Destroy, Maybe, NULL_MAYBE, just, just_copy, nothing_2};
+use crate::include::v8_maybe::{Dtor, Maybe, NULL_MAYBE, NullMaybeType, just, just_copy, nothing_2};
 use crate::include::v8_object::SideEffectType;
 use crate::include::v8_promise::{PromiseHookType, PromiseRejectEvent, PromiseState};
 use crate::include::v8_source_location::SourceLocation;
@@ -28,7 +31,7 @@ use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::vector::VectorSharedFunctionInfoTagged;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
-use crate::src::api::api::New;
+use crate::src::api::api;
 use crate::src::api::api_arguments::PropertyCallbackArguments;
 use crate::src::api::api_natives::ApiNatives;
 use crate::src::ast::modules;
@@ -38,8 +41,9 @@ use crate::src::base::atomic_utils::{AsAtomic16, AsAtomic32, AsAtomicImplCastHel
 use crate::src::base::bit_field::{BIT_FIELD_SIZE_20, BitField};
 use crate::src::base::bounds::is_in_range_2;
 use crate::src::base::flags::{Flags, GCFlags};
+use crate::src::base::hashing::Call;
 use crate::src::base::logging::{
-    check, check_5, check_eq, check_eq_4, check_gt_4, check_le_3, check_lt_2, cmp_eq_impl_i32_lhs, dcheck, unreachable,
+    check, check_5, check_eq, check_eq_4, check_gt_2, check_le_3, check_lt_2, cmp_eq_impl_i32_lhs, dcheck, unreachable,
     v8_fatal,
 };
 use crate::src::base::macros::bit_cast;
@@ -50,7 +54,9 @@ use crate::src::base::strong_alias::{
 use crate::src::base::vector::{ConstVector, Vector, vector_of_array_ref, vector_of_with_size};
 use crate::src::builtins::accessors::Accessors;
 use crate::src::builtins::builtins::Builtins;
+use crate::src::builtins::builtins_intl::{Deref, To};
 use crate::src::builtins::builtins_promise::PromiseBuiltins;
+use crate::src::codegen::compiler;
 use crate::src::common::assert_scope::{DisallowGarbageCollection, DisallowJavascriptExecution};
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AllocationAlignment, AllocationHint, AllocationSpace, AllocationType,
@@ -62,7 +68,7 @@ use crate::src::common::globals::{
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::common::operation::Operation;
 use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionScheme};
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::copies::base::bits::count_leading_zeros_u32;
 use crate::src::copies::base::logging::{
     cmp_eq_impl_promise_state, cmp_eq_impl_property_cell_type, cmp_ne_impl_property_cell_type,
@@ -72,12 +78,12 @@ use crate::src::debug::debug::Debug;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::frames::{JavaScriptFrame, StackFrame, StackFrameIterator, StackFrameIteratorBase};
 use crate::src::execution::isolate::{
-    Isolate, SaveAndSwitchContext, StackLimitCheck, assign_return_on_exception, assign_return_on_exception_2,
-    assign_return_on_exception_3, assign_return_on_exception_4, maybe_return, maybe_return_null,
-    return_exception_if_exception, return_failure, return_failure_2, stack_check,
+    Isolate, SaveAndSwitchContext, StackLimitCheck, assign_return_on_exception, assign_return_on_exception_3,
+    assign_return_on_exception_4, maybe_return, maybe_return_null, return_exception_if_exception, return_failure,
+    return_failure_2, return_on_exception_2, stack_check, throw_new_error, throw_new_error_2, throw_new_error_4,
 };
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::execution::messages::{ErrorUtils, MessageLocation};
+use crate::src::execution::messages::ErrorUtils;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::execution::protectors::Protectors;
 use crate::src::flags::flags::V8_FLAGS;
@@ -94,33 +100,32 @@ use crate::src::heap::heap::{GCFlag, Heap};
 use crate::src::heap::heap_layout::{AllowFrom, HeapLayout};
 use crate::src::heap::heap_write_barrier::{WriteBarrier, WriteBarrierModeScope};
 use crate::src::heap::local_factory::LocalFactory;
+use crate::src::heap::local_heap::ToHandle;
 use crate::src::heap::main_allocator::MainAllocator;
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
 use crate::src::numbers::conversions;
 use crate::src::numbers::conversions::{double_to_int32, double_to_integer, double_to_uint32, fast_d2_i, fast_i2_d};
-use crate::src::objects::{dictionary, heap_object, instance_type};
+use crate::src::objects::{dictionary, heap_object, instance_type, js_objects};
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::api_callbacks::{AccessCheckInfo, AccessorInfo};
 use crate::src::objects::arguments::SloppyArgumentsElements;
 use crate::src::objects::bigint::{BigInt, BigIntBase};
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::{
-    CastTraitsImpl, cast, cast_ptr, try_cast, try_cast_object_direct_handle, unchecked_cast_ptr,
+    CastTraitsImpl, UncheckedCast, cast, cast_ptr, try_cast, try_cast_direct_handle, unchecked_cast_ptr,
 };
 use crate::src::objects::code::Code;
 use crate::src::objects::compilation_cache_table::{CompilationCacheShape, CompilationCacheTable};
-use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::contexts::{Context, NativeContext, ScriptContextTable};
 use crate::src::objects::debug_objects::CoverageInfo;
 use crate::src::objects::dependent_code::DependentCode;
 use crate::src::objects::descriptor_array::{DescriptorArray, DescriptorArrayFlags, EnumCache, FastIterableState};
 use crate::src::objects::dictionary::{
     BaseDictionaryShape, BaseNameDictionary, BaseNameDictionaryShape, DO_HASH_SPREADING, DetailsAt, DetailsAtPut,
-    Dictionary, EntryToIndex, EnumIndexComparator, GlobalDictionary, GlobalDictionaryShape, HAS_DETAILS,
-    NameDictionary, NameDictionaryFlags, NameDictionaryShape, NumberDictionary, NumberDictionaryBaseShape,
-    NumberDictionaryShape, Shrink, SimpleNameDictionary, SimpleNameDictionaryShape, SimpleNumberDictionary,
-    SimpleNumberDictionaryShape,
+    Dictionary, EnumIndexComparator, GlobalDictionary, GlobalDictionaryShape, HAS_DETAILS, NameDictionary,
+    NameDictionaryFlags, NameDictionaryShape, NumberDictionary, NumberDictionaryBaseShape, NumberDictionaryShape,
+    Shrink, SimpleNameDictionary, SimpleNameDictionaryShape, SimpleNumberDictionary, SimpleNumberDictionaryShape,
 };
 use crate::src::objects::elements::ElementsAccessor;
 use crate::src::objects::elements_kind::{
@@ -146,7 +151,7 @@ use crate::src::objects::hash_table::{
     ObjectHashTableBase, ObjectHashTableShape, ObjectHashTableShapeBase, ObjectMultiHashTableBase,
     ObjectMultiHashTableShape, ObjectTwoHashTable, RegisteredSymbolTable, RegisteredSymbolTableShape, Unwrap,
 };
-use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
     CAGE, FIRST, HeapObject, LENGTH, TAG, eq, is_accessor_info, is_accessor_pair, is_accessor_pair_heap_object,
     is_allocation_site_heap_object, is_atom_regexp_data, is_bigint, is_bigint_heap_object, is_bytecode_array,
@@ -177,7 +182,7 @@ use crate::src::objects::heap_object::{
     is_wasm_import_data_heap_object, is_wasm_instance_object, is_wasm_module_object, is_wasm_object_heap_object,
     is_wasm_struct, is_wasm_trusted_instance_data, object_at, type_of, word,
 };
-use crate::src::objects::hole::{Hole, TheHole, UninitializedHole};
+use crate::src::objects::hole::Hole;
 use crate::src::objects::instance_type::{
     IS_NOT_STRING_MASK, InstanceType, SEQ_ONE_BYTE_STRING_TAG, STRING_REPRESENTATION_AND_ENCODING_MASK, STRING_TAG,
     is_js_api_object, is_js_receiver_map, is_oddball, is_scope_info, is_script, is_template_info,
@@ -200,15 +205,13 @@ use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration, L
 use crate::src::objects::map::{Map, is_primitive};
 use crate::src::objects::map_word::MapWord;
 use crate::src::objects::megadom_handler::MegaDomHandler;
-use crate::src::objects::microtask::{CallableTask, Microtask};
+use crate::src::objects::microtask::CallableTask;
 use crate::src::objects::module::{JSDeferredModuleNamespace, JSModuleNamespace};
 use crate::src::objects::name::{Name, PrivateSymbolKind, Symbol};
 use crate::src::objects::number_string_cache::DoubleStringCache;
 use crate::src::objects::object_predicates::{is_heap_object, is_number, is_shared, is_smi_object};
 use crate::src::objects::objects_body_descriptors::BodyDescriptorBase;
-use crate::src::objects::oddball::{
-    Boolean, CastTraitsNull, False, Null, Oddball, Undefined, is_boolean, is_boolean_heap_object,
-};
+use crate::src::objects::oddball::{CastTraitsNull, Null, Oddball, Undefined, is_boolean, is_boolean_heap_object};
 use crate::src::objects::oddball_predicates::{
     is_any_hole, is_arguments_marker_object, is_basic_block_counters_marker_object, is_exception_hole_object,
     is_hash_table_hole_object, is_null_object, is_null_or_undefined, is_optimized_out_object, is_optimized_out_tagged,
@@ -223,7 +226,7 @@ use crate::src::objects::ordered_hash_table::{
 };
 use crate::src::objects::promise::{
     PromiseFulfillReactionJobTask, PromiseReaction, PromiseReactionJobTask, PromiseReactionType,
-    PromiseRejectReactionJobTask, PromiseResolveThenableJobTask,
+    PromiseRejectReactionJobTask,
 };
 use crate::src::objects::property::Descriptor;
 use crate::src::objects::property_array::PropertyArray;
@@ -239,12 +242,10 @@ use crate::src::objects::regexp_match_info::RegExpMatchInfo;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{PreparseData, SharedFunctionInfo};
-use crate::src::objects::slots::memset_tagged_slot_base;
+use crate::src::objects::slots::{SLOT_DATA_SIZE_U32, memset_tagged_slot_base};
 use crate::src::objects::slots_atomic::AtomicSlot;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{
-    InternalizedString, SeqOneByteString, SeqTwoByteString, SlicedString, String, StringShape,
-};
+use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, SlicedString, String, StringShape};
 use crate::src::objects::string_set::{StringSet, StringSetShape};
 use crate::src::objects::struct_::{AccessorPair, ClassPositions, Struct, Tuple2};
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
@@ -256,8 +257,8 @@ use crate::src::objects::templates::{FunctionTemplateInfo, TemplateInfo};
 use crate::src::objects::transitions::TransitionArray;
 use crate::src::objects::turboshaft_types::{TurboshaftFloat64SetType, TurboshaftWord32SetType, TurboshaftWord64SetType};
 use crate::src::objects::union::{
-    JSAny, JSCallable, JSPrototype, MaybeObject, Number, Numeric, Union, Union3, UnionBigIntPromiseReaction,
-    UnionJSFunction, UnionJSProxyJSGeneratorObject, UnionStringHoleUninitializedHeapNumber,
+    JSAny, JSPrototype, MaybeObject, Number, Numeric, Union, UnionJSFunction, UnionJSProxyJSGeneratorObject,
+    UnionStringHoleUninitializedHeapNumber,
 };
 use crate::src::objects::visitors::{ObjectVisitor, RootVisitor};
 use crate::src::roots::roots;
@@ -273,6 +274,12 @@ use crate::src::wasm::wasm_objects::{
 };
 use crate::test_::cctest::test_code_stub_assembler;
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{
+    include::v8_isolate, src::common::globals::SMI_HASH_MASK, src::objects::heap_object::is_fixed_array_heap_object,
+    src::objects::heap_object::is_foreign, src::objects::instance_type::is_js_array_map,
+    src::objects::property_details::MAX_NUMBER_OF_DESCRIPTORS,
+};
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -431,7 +438,7 @@ pub struct ObjectHasher {
 impl ObjectHasher {
     #[inline]
     pub unsafe fn call(self, o: TaggedObject) -> usize {
-        __hash_impl::<usize> { _empty: 0, _of: std::marker::PhantomData }.call(o.base.ptr() as u32 as usize)
+        __hash_impl::<usize> { _empty: 0, _of: PhantomData }.call(o.base.ptr() as u32 as usize)
     }
 }
 
@@ -459,6 +466,8 @@ impl ObjectConversion {
         unsafe { std::mem::transmute(number) }
     }
 }
+
+rt::forward!(ObjectHasher as Call<TaggedObject, ()>: call(this: Self, o: TaggedObject) -> usize = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -546,7 +555,7 @@ pub struct RelocatableVtable {
 
 pub static RELOCATABLE_VTABLE: rt::Const<(rt::VTable<RelocatableVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RelocatableVtable {
         destroy: Relocatable::destroy,
         delete: |p0| unsafe {
@@ -632,7 +641,7 @@ impl SharedObjectConditionalSafePublishGuard {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        if *SharedFlag::to_bool(&raw const (*this).apply_fence) {
+        if *SharedFlag::to_ref(&raw const (*this).apply_fence) {
             atomic_thread_fence(MEMORY_ORDER_RELEASE);
         }
     }
@@ -645,7 +654,7 @@ impl rt::Destroy for SharedObjectConditionalSafePublishGuard {
     }
 }
 
-rt::forward!(SharedObjectConditionalSafePublishGuard as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(SharedObjectConditionalSafePublishGuard as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1601,6 +1610,7 @@ impl HeapObject {
     pub unsafe fn relaxed_read_field(this: *const Self, offset: usize) -> u32 {
         // Pointer compression causes types larger than TAGGED_SIZE to be
         // unaligned. Atomic loads must be aligned.
+        // DCHECK_IMPLIES(COMPRESS_POINTERS_BOOL, sizeof(T) <= TAGGED_SIZE);
         AsAtomic32::relaxed_load_i32(Self::field_address(this, offset) as *mut i32) as u32
     }
 
@@ -1610,6 +1620,7 @@ impl HeapObject {
     pub unsafe fn relaxed_write_field_i16(this: *mut Self, offset: usize, value: i16) {
         // Pointer compression causes types larger than TAGGED_SIZE to be
         // unaligned. Atomic stores must be aligned.
+        // DCHECK_IMPLIES(COMPRESS_POINTERS_BOOL, sizeof(T) <= TAGGED_SIZE);
         AsAtomic16::relaxed_store_2(Self::field_address(this, offset) as *mut i16, value);
     }
 
@@ -1617,6 +1628,7 @@ impl HeapObject {
     pub unsafe fn relaxed_write_field_u32(this: *mut Self, offset: usize, value: u32) {
         // Pointer compression causes types larger than TAGGED_SIZE to be
         // unaligned. Atomic stores must be aligned.
+        // DCHECK_IMPLIES(COMPRESS_POINTERS_BOOL, sizeof(T) <= TAGGED_SIZE);
         AsAtomic32::relaxed_store_2(Self::field_address(this, offset) as *mut i32, value as i32);
     }
 }
@@ -1648,6 +1660,7 @@ pub unsafe fn fast_in_read_only_space_or_small_smi_maybe_object(
     obj: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
 ) -> bool {
     // This check is only valid for objects in the main cage.
+    // DCHECK(obj.is_smi() || obj.is_in_main_cage_base());
     fast_in_read_only_space_or_small_smi(V8HeapCompressionScheme::compress_any(obj.base.ptr()))
 }
 
@@ -1660,8 +1673,7 @@ pub unsafe fn outside_sandbox_or_in_readonly_space(obj: TaggedHeapObject) -> boo
 #[inline(always)]
 pub unsafe fn is_callable(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_callable_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_callable_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1672,8 +1684,7 @@ pub unsafe fn is_callable_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_constructor(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_constructor_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_constructor_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1684,7 +1695,7 @@ pub unsafe fn is_constructor_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_source_text_module_info(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_source_text_module_info_heap_object(ho)
 }
 
@@ -1696,7 +1707,7 @@ pub unsafe fn is_source_text_module_info_heap_object(obj: TaggedHeapObject) -> b
 #[inline(always)]
 pub unsafe fn is_uint8_js_typed_array(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_uint8_js_typed_array_heap_object(ho)
 }
 
@@ -1712,8 +1723,7 @@ pub unsafe fn is_uint8_js_typed_array_heap_object(obj: TaggedHeapObject) -> bool
 #[inline(always)]
 pub unsafe fn is_string_wrapper(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_string_wrapper_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_string_wrapper_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1721,7 +1731,7 @@ pub unsafe fn is_string_wrapper_heap_object(obj: TaggedHeapObject) -> bool {
     is_js_primitive_wrapper_heap_object(obj)
         && is_string(
             JSPrimitiveWrapper::value(
-                cast::<TaggedHeapObject, Tagged<JSPrimitiveWrapper>, JSPrimitiveWrapper, HeapObject>(obj).arrow(),
+                cast::<JSPrimitiveWrapper, HeapObject, _, Tagged<JSPrimitiveWrapper>>(obj).arrow(),
             )
             .base,
         )
@@ -1730,8 +1740,7 @@ pub unsafe fn is_string_wrapper_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_boolean_wrapper(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_boolean_wrapper_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_boolean_wrapper_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1739,7 +1748,7 @@ pub unsafe fn is_boolean_wrapper_heap_object(obj: TaggedHeapObject) -> bool {
     is_js_primitive_wrapper_heap_object(obj)
         && is_boolean(
             JSPrimitiveWrapper::value(
-                cast::<TaggedHeapObject, Tagged<JSPrimitiveWrapper>, JSPrimitiveWrapper, HeapObject>(obj).arrow(),
+                cast::<JSPrimitiveWrapper, HeapObject, _, Tagged<JSPrimitiveWrapper>>(obj).arrow(),
             )
             .base,
         )
@@ -1748,8 +1757,7 @@ pub unsafe fn is_boolean_wrapper_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_number_wrapper(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_number_wrapper_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_number_wrapper_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1757,7 +1765,7 @@ pub unsafe fn is_number_wrapper_heap_object(obj: TaggedHeapObject) -> bool {
     is_js_primitive_wrapper_heap_object(obj)
         && is_number(
             JSPrimitiveWrapper::value(
-                cast::<TaggedHeapObject, Tagged<JSPrimitiveWrapper>, JSPrimitiveWrapper, HeapObject>(obj).arrow(),
+                cast::<JSPrimitiveWrapper, HeapObject, _, Tagged<JSPrimitiveWrapper>>(obj).arrow(),
             )
             .base,
         )
@@ -1766,8 +1774,7 @@ pub unsafe fn is_number_wrapper_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_bigint_wrapper(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_bigint_wrapper_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_bigint_wrapper_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1775,7 +1782,7 @@ pub unsafe fn is_bigint_wrapper_heap_object(obj: TaggedHeapObject) -> bool {
     is_js_primitive_wrapper_heap_object(obj)
         && is_bigint(
             JSPrimitiveWrapper::value(
-                cast::<TaggedHeapObject, Tagged<JSPrimitiveWrapper>, JSPrimitiveWrapper, HeapObject>(obj).arrow(),
+                cast::<JSPrimitiveWrapper, HeapObject, _, Tagged<JSPrimitiveWrapper>>(obj).arrow(),
             )
             .base,
         )
@@ -1784,8 +1791,7 @@ pub unsafe fn is_bigint_wrapper_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_symbol_wrapper(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_symbol_wrapper_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_symbol_wrapper_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1793,7 +1799,7 @@ pub unsafe fn is_symbol_wrapper_heap_object(obj: TaggedHeapObject) -> bool {
     is_js_primitive_wrapper_heap_object(obj)
         && is_symbol(
             JSPrimitiveWrapper::value(
-                cast::<TaggedHeapObject, Tagged<JSPrimitiveWrapper>, JSPrimitiveWrapper, HeapObject>(obj).arrow(),
+                cast::<JSPrimitiveWrapper, HeapObject, _, Tagged<JSPrimitiveWrapper>>(obj).arrow(),
             )
             .base,
         )
@@ -1802,8 +1808,7 @@ pub unsafe fn is_symbol_wrapper_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_string_set(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_string_set_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_string_set_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1814,24 +1819,23 @@ impl Object {
     #[inline(always)]
     pub unsafe fn is_array(object: DirectHandle<Self>) -> Maybe<bool> {
         if is_smi_object(object.deref_object()) {
-            return just::<bool>(false);
+            return just(false);
         }
-        let heap_object = cast::<DirectHandle<Self>, DirectHandle<HeapObject>, HeapObject, Self>(object);
+        let heap_object = cast::<HeapObject, Self, _, DirectHandle<HeapObject>>(object);
         if is_js_array_heap_object(heap_object.deref_heap_object()) {
-            return just::<bool>(true);
+            return just(true);
         }
         if !is_js_proxy_heap_object(heap_object.deref_heap_object()) {
-            return just::<bool>(false);
+            return just(false);
         }
-        JSProxy::is_array(cast::<DirectHandle<Self>, DirectHandle<JSProxy>, JSProxy, Self>(object))
+        JSProxy::is_array(cast::<JSProxy, Self, _, _>(object))
     }
 }
 
 #[inline(always)]
 pub unsafe fn is_undetectable(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
-        && is_undetectable_heap_object(ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho) && is_undetectable_heap_object(ho)
 }
 
 #[inline(always)]
@@ -1842,14 +1846,14 @@ pub unsafe fn is_undetectable_heap_object(obj: TaggedHeapObject) -> bool {
 #[inline(always)]
 pub unsafe fn is_access_check_needed(obj: TaggedObject) -> bool {
     let mut ho = TaggedHeapObject::new();
-    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+    try_cast::<HeapObject, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut ho)
         && is_access_check_needed_heap_object(ho)
 }
 
 #[inline(always)]
 pub unsafe fn is_access_check_needed_heap_object(obj: TaggedHeapObject) -> bool {
     if is_js_global_proxy_heap_object(obj) {
-        let proxy = cast::<TaggedHeapObject, Tagged<JSGlobalProxy>, JSGlobalProxy, HeapObject>(obj);
+        let proxy = cast::<JSGlobalProxy, HeapObject, _, Tagged<JSGlobalProxy>>(obj);
         let isolate = Isolate::Current();
         // TODO(ishell): compare security tokens here in order to allow ICs to
         // take fast paths for cross context accesses.
@@ -1864,26 +1868,28 @@ impl Object {
     #[inline]
     pub unsafe fn integer_value_direct_handle(isolate: *mut Isolate, mut input: DirectHandle<Self>) -> Maybe<f64> {
         if !Self::convert_to_number_direct_handle(isolate, input).to_object(&raw mut input) {
+            // DCHECK((isolate)->has_exception());
             return Maybe::<f64>::from_null_maybe_type_f64(NULL_MAYBE);
         }
         if is_smi_object(input.deref_object()) {
-            return just::<f64>(cast::<TaggedObject, TaggedSmi, Smi, Self>(input.deref_object()).value() as f64);
+            return just(cast::<Smi, Self, _, TaggedSmi>(input.deref_object()).value() as f64);
         }
-        just::<f64>(double_to_integer(HeapNumber::value(
-            cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Self>(input.deref_object()).arrow(),
+        just(double_to_integer(HeapNumber::value(
+            cast::<HeapNumber, Self, _, Tagged<HeapNumber>>(input.deref_object()).arrow(),
         )))
     }
 
     #[inline]
     pub unsafe fn integer_value_handle(isolate: *mut Isolate, mut input: Handle<Self>) -> Maybe<f64> {
         if !Self::convert_to_number_handle(isolate, input).to_object(&raw mut input) {
+            // DCHECK((isolate)->has_exception());
             return Maybe::<f64>::from_null_maybe_type_f64(NULL_MAYBE);
         }
         if is_smi_object(input.deref_object()) {
-            return just::<f64>(cast::<TaggedObject, TaggedSmi, Smi, Self>(input.deref_object()).value() as f64);
+            return just(cast::<Smi, Self, _, TaggedSmi>(input.deref_object()).value() as f64);
         }
-        just::<f64>(double_to_integer(HeapNumber::value(
-            cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Self>(input.deref_object()).arrow(),
+        just(double_to_integer(HeapNumber::value(
+            cast::<HeapNumber, Self, _, Tagged<HeapNumber>>(input.deref_object()).arrow(),
         )))
     }
 
@@ -1894,8 +1900,8 @@ impl Object {
         // Compare values bitwise, to cover -0 being different from 0 -- we'd need to
         // look at sign bits anyway if we'd done a double comparison, so we may as
         // well compare bitwise immediately.
-        let value1_bits = bit_cast::<f64, usize>(&raw const value1);
-        let value2_bits = bit_cast::<f64, usize>(&raw const value2);
+        let value1_bits = bit_cast::<usize, _>(&raw const value1);
+        let value2_bits = bit_cast::<usize, _>(&raw const value2);
         if value1_bits == value2_bits {
             return true;
         }
@@ -1907,31 +1913,29 @@ impl Object {
 
 #[inline(always)]
 pub unsafe fn is_nan(obj: TaggedObject) -> bool {
-    is_heap_number(obj)
-        && isnan_f64(HeapNumber::value(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(obj).arrow()))
+    is_heap_number(obj) && isnan_f64(HeapNumber::value(cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(obj).arrow()))
 }
 
 #[inline(always)]
 pub unsafe fn is_minus_zero(obj: TaggedObject) -> bool {
     is_heap_number(obj)
-        && conversions::is_minus_zero(HeapNumber::value(
-            cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(obj).arrow(),
-        ))
+        && conversions::is_minus_zero(HeapNumber::value(cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(obj).arrow()))
 }
 
 impl Object {
     #[inline]
     pub unsafe fn filter_key(obj: TaggedObject, filter: PropertyFilter) -> bool {
+        rt::dcheck!(!is_property_cell(obj));
         if filter == PRIVATE_NAMES_ONLY {
             if !is_symbol(obj) {
                 return true;
             }
-            return !Symbol::is_any_private_name(cast::<TaggedObject, Tagged<Symbol>, Symbol, Self>(obj).arrow());
+            return !Symbol::is_any_private_name(cast::<Symbol, Self, _, Tagged<Symbol>>(obj).arrow());
         } else if is_symbol(obj) {
             if (filter & SKIP_SYMBOLS) as i32 != 0 {
                 return true;
             }
-            if Symbol::is_any_private(cast::<TaggedObject, Tagged<Symbol>, Symbol, Self>(obj).arrow()) {
+            if Symbol::is_any_private(cast::<Symbol, Self, _, Tagged<Symbol>>(obj).arrow()) {
                 return true;
             }
         } else if (filter & SKIP_STRINGS) as i32 != 0 {
@@ -1945,7 +1949,7 @@ impl Object {
         if is_smi_object(obj) {
             return Representation::smi();
         }
-        let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Self>(obj);
+        let heap_object = cast::<HeapObject, Self, _, TaggedHeapObject>(obj);
         if is_uninitialized_hole_tagged(heap_object) {
             return Representation::none();
         }
@@ -1960,7 +1964,7 @@ impl Object {
         if is_smi_object(obj) {
             return ElementsKind::PACKED_SMI_ELEMENTS;
         }
-        let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Self>(obj);
+        let heap_object = cast::<HeapObject, Self, _, TaggedHeapObject>(obj);
         if is_heap_number_heap_object(heap_object) {
             return ElementsKind::PACKED_DOUBLE_ELEMENTS;
         }
@@ -2014,12 +2018,9 @@ impl Object {
         method_name: *const i8,
     ) -> MaybeDirectHandle<JSReceiver> {
         if is_js_receiver(object.deref_object()) {
-            return MaybeDirectHandle::from_direct_handle(cast::<
-                DirectHandle<Self>,
-                DirectHandle<JSReceiver>,
-                JSReceiver,
-                Self,
-            >(object));
+            return MaybeDirectHandle::from_direct_handle(cast::<JSReceiver, Self, _, DirectHandle<JSReceiver>>(
+                object,
+            ));
         }
         MaybeDirectHandle::from_maybe_handle(Self::to_object_impl(isolate, object, method_name))
     }
@@ -2031,11 +2032,9 @@ impl Object {
         method_name: *const i8,
     ) -> MaybeHandle<JSReceiver> {
         if is_js_receiver(object.deref_object()) {
-            return MaybeHandle::from_handle::<JSReceiver>(cast::<Handle<Self>, Handle<JSReceiver>, JSReceiver, Self>(
-                object,
-            ));
+            return MaybeHandle::from_handle(cast::<JSReceiver, Self, _, Handle<JSReceiver>>(object));
         }
-        Self::to_object_impl(isolate, DirectHandle::<Self>::from_handle(object), method_name)
+        Self::to_object_impl(isolate, DirectHandle::from_handle(object), method_name)
     }
 
     #[inline]
@@ -2045,33 +2044,148 @@ impl Object {
         method_name: *const i8,
     ) -> MaybeDirectHandle<JSReceiver>
     where
-        DirectHandle<Self>: New<DirectHandle<T>, T>,
+        DirectHandle<Self>: api::New<DirectHandle<T>, T>,
     {
         if is_js_receiver_heap_object(object.deref().base) {
-            return MaybeDirectHandle::from_direct_handle(cast::<
-                DirectHandle<T>,
-                DirectHandle<JSReceiver>,
-                JSReceiver,
-                T,
-            >(object));
+            return MaybeDirectHandle::from_direct_handle(cast::<JSReceiver, T, _, DirectHandle<JSReceiver>>(object));
         }
         MaybeDirectHandle::from_maybe_handle(Self::to_object_impl(
             isolate,
-            <DirectHandle<Self> as New<DirectHandle<T>, T>>::new(object),
+            <DirectHandle<Self> as api::New<DirectHandle<T>, T>>::new(object),
             method_name,
+        ))
+    }
+
+    /// ES6 section 7.1.14 ToPropertyKey
+    #[inline]
+    pub unsafe fn to_name<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(
+        isolate: *mut Isolate,
+        input: T,
+    ) -> U
+    where
+        T: Deref<TaggedObject>
+            + UncheckedCast<V, Name, Self>
+            + UncheckedCast<X, JSReceiver, Self>
+            + UncheckedCast<Z, String, Self>
+            + UncheckedCast<T, Self, Self>,
+        U: api::New<V, Name> + js_objects::New<NullMaybeType> + New<Y, String>,
+        W: api::New<T, Self> + To<T, Self>,
+        JSReceiver: ToPrimitive<X, W>,
+        Y: api::New<Z, String>,
+        Self: ConvertToString<T, Y>,
+    {
+        if is_name(<T as Deref<TaggedObject>>::deref(input)) {
+            return <U as api::New<V, Name>>::new(cast::<Name, Self, T, V>(input));
+        }
+        Self::convert_to_name::<_, U, W, X, V, Y, Z>(isolate, input)
+    }
+
+    /// ES6 section 7.1.1 ToPrimitive
+    #[inline]
+    pub unsafe fn to_primitive<T: Copy, U: Copy, V: Copy>(isolate: *mut Isolate, input: T, hint: ToPrimitiveHint) -> U
+    where
+        T: Deref<TaggedObject> + UncheckedCast<V, JSReceiver, Self>,
+        U: api::New<T, Self>,
+        JSReceiver: ToPrimitive<V, U>,
+    {
+        if is_primitive(<T as Deref<TaggedObject>>::deref(input)) {
+            return <U as api::New<T, Self>>::new(input);
+        }
+        <JSReceiver as ToPrimitive<V, U>>::to_primitive(isolate, cast::<JSReceiver, Self, T, V>(input), hint)
+    }
+
+    /// ES6 section 7.1.3 ToNumber
+    #[inline]
+    pub unsafe fn to_number<T: Copy, U: Copy, V: Copy>(isolate: *mut Isolate, input: T) -> U
+    where
+        T: Deref<TaggedObject> + UncheckedCast<V, Number, Self> + UncheckedCast<T, Self, Self>,
+        U: api::New<V, Number>,
+        Self: ConvertToNumber<T, U>,
+    {
+        if is_number(<T as Deref<TaggedObject>>::deref(input)) {
+            // Shortcut.
+            return <U as api::New<V, Number>>::new(cast::<Number, Self, T, V>(input));
+        }
+        <Self as ConvertToNumber<T, U>>::convert_to_number(isolate, cast::<Self, Self, T, T>(input))
+    }
+
+    #[inline]
+    pub unsafe fn to_numeric<T: Copy, U: Copy, V: Copy>(isolate: *mut Isolate, input: T) -> U
+    where
+        T: Deref<TaggedObject> + UncheckedCast<T, Self, Self>,
+        U: api::New<T, Self> + New<V, Numeric>,
+        Self: ConvertToNumeric<T, V>,
+    {
+        if is_number(<T as Deref<TaggedObject>>::deref(input)) || is_bigint(<T as Deref<TaggedObject>>::deref(input)) {
+            // Shortcut.
+            return <U as api::New<T, Self>>::new(input);
+        }
+        <U as New<V, Numeric>>::new(<Self as ConvertToNumeric<T, V>>::convert_to_numeric(
+            isolate,
+            cast::<Self, Self, T, T>(input),
         ))
     }
 
     /// ES6 section 7.1.12 ToString
     #[inline]
-    pub unsafe fn to_string<T: Copy>(isolate: *mut Isolate, input: Handle<T>) -> MaybeHandle<String> {
+    pub unsafe fn to_string_2<T: Copy>(isolate: *mut Isolate, input: Handle<T>) -> MaybeHandle<String> {
         if is_string_heap_object(input.deref().base) {
-            return MaybeHandle::from_handle::<String>(cast::<Handle<T>, Handle<String>, String, T>(input));
+            return MaybeHandle::from_handle(cast::<String, T, _, Handle<String>>(input));
         }
-        Self::convert_to_string_handle(isolate, cast::<Handle<T>, Handle<Self>, Self, T>(input))
+        Self::convert_to_string_handle(isolate, cast::<Self, T, _, _>(input))
     }
 
-    pub unsafe fn wrap_for_read<IsolateT: Copy, T: Copy, const ALLOCATION_TYPE: u8>(
+    #[inline]
+    pub unsafe fn to_string<T: Copy, U: Copy, V: Copy>(isolate: *mut Isolate, input: T) -> U
+    where
+        T: Deref<TaggedObject> + UncheckedCast<V, String, Self> + UncheckedCast<T, Self, Self>,
+        U: api::New<V, String>,
+        Self: ConvertToString<T, U>,
+    {
+        if is_string(<T as Deref<TaggedObject>>::deref(input)) {
+            return <U as api::New<V, String>>::new(cast::<String, Self, T, V>(input));
+        }
+        <Self as ConvertToString<T, U>>::convert_to_string(isolate, cast::<Self, Self, T, T>(input))
+    }
+
+    #[inline]
+    pub unsafe fn to_string_js_any<T: Copy, U: Copy, V: Copy, W: Copy>(isolate: *mut Isolate, input: T) -> U
+    where
+        T: Deref<TaggedUnion<JSAny, TaggedObject>> + UncheckedCast<V, String, JSAny> + UncheckedCast<W, Self, JSAny>,
+        U: api::New<V, String>,
+        Self: ConvertToString<W, U>,
+    {
+        if is_string(<T as Deref<TaggedUnion<JSAny, TaggedObject>>>::deref(input).base) {
+            return <U as api::New<V, String>>::new(cast::<String, JSAny, _, V>(input));
+        }
+        <Self as ConvertToString<W, U>>::convert_to_string(isolate, cast::<Self, JSAny, T, W>(input))
+    }
+
+    /// ES6 section 7.1.17 ToIndex
+    #[inline]
+    pub unsafe fn to_index<T: Copy, U: Copy, V: Copy>(
+        isolate: *mut Isolate,
+        input: T,
+        error_index: MessageTemplate,
+    ) -> U
+    where
+        T: Deref<TaggedObject> + UncheckedCast<T, Self, Self>,
+        U: api::New<T, Self> + New<V, Number>,
+        Self: ConvertToIndex<T, V>,
+    {
+        if is_smi_object(<T as Deref<TaggedObject>>::deref(input))
+            && Smi::to_int(<T as Deref<TaggedObject>>::deref(input)) >= 0
+        {
+            return <U as api::New<T, Self>>::new(input);
+        }
+        <U as New<V, Number>>::new(<Self as ConvertToIndex<T, V>>::convert_to_index(
+            isolate,
+            cast::<Self, Self, T, T>(input),
+            error_index,
+        ))
+    }
+
+    pub unsafe fn wrap_for_read<const ALLOCATION_TYPE: u8, IsolateT: Copy, T: Copy>(
         isolate: *mut IsolateT,
         object: Handle<JSAny>,
         representation: Representation,
@@ -2082,16 +2196,91 @@ impl Object {
         *const HeapNumber: factory_base::Handle<IsolateT, HeapNumber>,
         IsolateT: Factory<T>,
     {
+        // DCHECK(!is_uninitialized_hole(*object));
         if !representation.is_double() {
+            // DCHECK(Object::fits_representation(*object, representation));
             return object;
         }
-        Handle::from_handle::<HeapNumber>(FactoryBase::<T>::new_heap_number_from_bits::<ALLOCATION_TYPE, IsolateT>(
+        Handle::from_handle(FactoryBase::<T>::new_heap_number_from_bits::<ALLOCATION_TYPE, IsolateT>(
             <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
-            HeapNumber::value_as_bits(
-                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<HeapNumber>, HeapNumber, JSAny>(object.deref_2())
-                    .arrow(),
-            ),
+            HeapNumber::value_as_bits(cast::<HeapNumber, JSAny, _, Tagged<HeapNumber>>(object.deref_2()).arrow()),
         ))
+    }
+
+    pub unsafe fn convert_to_name<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(
+        isolate: *mut Isolate,
+        mut input: T,
+    ) -> U
+    where
+        T: Deref<TaggedObject>
+            + UncheckedCast<W, JSReceiver, Self>
+            + UncheckedCast<X, Name, Self>
+            + UncheckedCast<Z, String, Self>
+            + UncheckedCast<T, Self, Self>,
+        V: api::New<T, Self> + To<T, Self>,
+        JSReceiver: ToPrimitive<W, V>,
+        U: js_objects::New<NullMaybeType> + api::New<X, Name> + New<Y, String>,
+        Y: api::New<Z, String>,
+        Self: ConvertToString<T, Y>,
+    {
+        if !<V as To<T, Self>>::to(
+            Self::to_primitive::<_, V, W>(isolate, input, ToPrimitiveHint::String),
+            &raw mut input,
+        ) {
+            // DCHECK((isolate)->has_exception());
+            return <U as js_objects::New<NullMaybeType>>::new(NULL_MAYBE);
+        }
+        if is_name(<T as Deref<TaggedObject>>::deref(input)) {
+            return <U as api::New<X, Name>>::new(cast::<Name, Self, T, X>(input));
+        }
+        <U as New<Y, String>>::new(Self::to_string::<_, Y, Z>(isolate, input))
+    }
+
+    /// ES6 7.1.14
+    pub unsafe fn convert_to_property_key<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
+        isolate: *mut Isolate,
+        value: T,
+    ) -> U
+    where
+        T: Deref<TaggedObject>
+            + UncheckedCast<V, JSReceiver, Self>
+            + v8_maybe::New
+            + compiler::New<TaggedObject, *mut Isolate>
+            + UncheckedCast<X, String, Self>
+            + UncheckedCast<T, Self, Self>,
+        U: api::New<T, Self> + ToHandle<T, Self> + New<W, String>,
+        JSReceiver: ToPrimitive<V, U>,
+        W: api::New<X, String>,
+        Self: ConvertToString<T, W>,
+    {
+        // 1. Let key be ToPrimitive(argument, hint String).
+        let maybe_key = Self::to_primitive::<_, U, V>(isolate, value, ToPrimitiveHint::String);
+        // 2. ReturnIfAbrupt(key).
+        let mut key = <T as v8_maybe::New>::new();
+        if !<U as ToHandle<T, Self>>::to_handle(maybe_key, &raw mut key) {
+            return <U as api::New<T, Self>>::new(key);
+        }
+        // 3. If Type(key) is Symbol, then return key.
+        if is_symbol(<T as Deref<TaggedObject>>::deref(key)) {
+            return <U as api::New<T, Self>>::new(key);
+        }
+        // 4. Return ToString(key).
+        // Extending spec'ed behavior, we'd be happy to return an element index.
+        if is_smi_object(<T as Deref<TaggedObject>>::deref(key)) {
+            return <U as api::New<T, Self>>::new(key);
+        }
+        if is_heap_number(<T as Deref<TaggedObject>>::deref(key)) {
+            let mut uint_value: u32 = 0;
+            if Self::to_array_length(<T as Deref<TaggedObject>>::deref(value), &raw mut uint_value)
+                && uint_value <= Smi::MAX_VALUE as u32
+            {
+                return <U as api::New<T, Self>>::new(<T as compiler::New<TaggedObject, *mut Isolate>>::new(
+                    TaggedObject::from_tagged_impl(Smi::from_int(uint_value as i32).base),
+                    isolate,
+                ));
+            }
+        }
+        <U as New<W, String>>::new(Self::to_string::<_, W, X>(isolate, key))
     }
 
     /// ECMA-262 9.2.
@@ -2099,6 +2288,8 @@ impl Object {
         if is_smi_object(obj) {
             return Smi::to_int(obj) != 0;
         }
+        // DCHECK(is_heap_object(obj));
+        // DCHECK(!is_wasm_null(obj));
         if is_boolean(obj) {
             return is_true_object(obj);
         }
@@ -2110,15 +2301,13 @@ impl Object {
             return false;
         }
         if is_string(obj) {
-            return String::length(cast::<TaggedObject, Tagged<String>, String, Self>(obj).arrow()) != 0;
+            return String::length(cast::<String, Self, _, Tagged<String>>(obj).arrow()) != 0;
         }
         if is_heap_number(obj) {
-            return double_to_boolean(HeapNumber::value(
-                cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Self>(obj).arrow(),
-            ));
+            return double_to_boolean(HeapNumber::value(cast::<HeapNumber, Self, _, Tagged<HeapNumber>>(obj).arrow()));
         }
         if is_bigint(obj) {
-            return BigInt::to_boolean(cast::<TaggedObject, Tagged<BigInt>, BigInt, Self>(obj).arrow());
+            return BigInt::to_boolean(cast::<BigInt, Self, _, Tagged<BigInt>>(obj).arrow());
         }
         true
     }
@@ -2130,16 +2319,13 @@ impl Object {
         method_name: *const i8,
     ) -> MaybeDirectHandle<JSReceiver> {
         if is_js_receiver(object.deref_2().base) {
-            return MaybeDirectHandle::from_direct_handle(cast::<
-                DirectHandle<JSAny>,
-                DirectHandle<JSReceiver>,
-                JSReceiver,
-                JSAny,
-            >(object));
+            return MaybeDirectHandle::from_direct_handle(cast::<JSReceiver, JSAny, _, DirectHandle<JSReceiver>>(
+                object,
+            ));
         }
         MaybeDirectHandle::from_maybe_handle(Self::to_object_impl(
             isolate,
-            DirectHandle::<Self>::from_direct_handle_js_any(object),
+            DirectHandle::from_direct_handle_js_any(object),
             method_name,
         ))
     }
@@ -2151,44 +2337,28 @@ impl Object {
         method_name: *const i8,
     ) -> MaybeHandle<JSReceiver> {
         if is_js_receiver(object.deref_2().base) {
-            return MaybeHandle::from_handle::<JSReceiver>(
-                cast::<Handle<JSAny>, Handle<JSReceiver>, JSReceiver, JSAny>(object),
-            );
+            return MaybeHandle::from_handle(cast::<JSReceiver, JSAny, _, Handle<JSReceiver>>(object));
         }
-        Self::to_object_impl(isolate, DirectHandle::<Self>::from_handle_js_any(object), method_name)
-    }
-
-    /// ES6 section 7.1.14 ToPropertyKey
-    #[inline]
-    pub unsafe fn to_name_direct_handle(isolate: *mut Isolate, input: DirectHandle<Self>) -> MaybeDirectHandle<Name> {
-        if is_name(input.deref_object()) {
-            return MaybeDirectHandle::from_direct_handle(cast::<DirectHandle<Self>, DirectHandle<Name>, Name, Self>(
-                input,
-            ));
-        }
-        Self::convert_to_name_direct_handle(isolate, input)
-    }
-
-    #[inline]
-    pub unsafe fn to_name_handle(isolate: *mut Isolate, input: Handle<Self>) -> MaybeHandle<Name> {
-        if is_name(input.deref_object()) {
-            return MaybeHandle::from_handle::<Name>(cast::<Handle<Self>, Handle<Name>, Name, Self>(input));
-        }
-        Self::convert_to_name_handle(isolate, input)
+        Self::to_object_impl(isolate, DirectHandle::from_handle_js_any(object), method_name)
     }
 
     /// ES6 section 7.1.14 ToPropertyKey
     #[inline]
     pub unsafe fn to_property_key(isolate: *mut Isolate, value: DirectHandle<Self>) -> MaybeDirectHandle<Self> {
         if is_smi_object(value.deref_object())
-            || is_name_heap_object(cast::<TaggedObject, TaggedHeapObject, HeapObject, Self>(value.deref_object()))
+            || is_name_heap_object(cast::<HeapObject, Self, _, _>(value.deref_object()))
         {
             return MaybeDirectHandle::from_direct_handle(value);
         }
-        Self::convert_to_property_key_direct_handle(isolate, value)
+        Self::convert_to_property_key::<_, MaybeDirectHandle<Self>, _, _, DirectHandle<String>>(isolate, value)
     }
+}
 
-    /// ES6 section 7.1.1 ToPrimitive
+pub trait ToPrimitive<T, U>: Sized {
+    unsafe fn to_primitive(isolate: *mut Isolate, receiver: T, hint: ToPrimitiveHint) -> U;
+}
+
+impl Object {
     #[inline]
     pub unsafe fn to_primitive_js_receiver(
         isolate: *mut Isolate,
@@ -2198,46 +2368,9 @@ impl Object {
         if is_primitive(TaggedObject::from_tagged_impl(input.deref().base.base)) {
             return MaybeDirectHandle::<Self>::from_direct_handle_js_receiver(input);
         }
-        JSReceiver::to_primitive_direct_handle(
-            isolate,
-            cast::<DirectHandle<JSReceiver>, DirectHandle<JSReceiver>, JSReceiver, JSReceiver>(input),
-            hint,
-        )
+        JSReceiver::to_primitive_direct_handle(isolate, cast::<JSReceiver, JSReceiver, _, _>(input), hint)
     }
 
-    #[inline]
-    pub unsafe fn to_primitive_object_direct_handle(
-        isolate: *mut Isolate,
-        input: DirectHandle<Self>,
-        hint: ToPrimitiveHint,
-    ) -> MaybeDirectHandle<Self> {
-        if is_primitive(input.deref_object()) {
-            return MaybeDirectHandle::from_direct_handle(input);
-        }
-        JSReceiver::to_primitive_direct_handle(
-            isolate,
-            cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(input),
-            hint,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn to_primitive_object_handle(
-        isolate: *mut Isolate,
-        input: Handle<Self>,
-        hint: ToPrimitiveHint,
-    ) -> MaybeHandle<Self> {
-        if is_primitive(input.deref_object()) {
-            return MaybeHandle::from_handle::<Self>(input);
-        }
-        JSReceiver::to_primitive_handle(
-            isolate,
-            cast::<Handle<Self>, Handle<JSReceiver>, JSReceiver, Self>(input),
-            hint,
-        )
-    }
-
-    /// ES6 section 7.1.3 ToNumber
     #[inline]
     pub unsafe fn to_number_js_primitive_wrapper(
         isolate: *mut Isolate,
@@ -2245,72 +2378,25 @@ impl Object {
     ) -> MaybeHandle<Number> {
         if is_number(TaggedObject::from_tagged_impl(input.deref().base.base)) {
             // Shortcut.
-            return MaybeHandle::from_handle::<Number>(cast::<
-                Handle<JSPrimitiveWrapper>,
-                Handle<Number>,
-                Number,
-                JSPrimitiveWrapper,
-            >(input));
+            return MaybeHandle::from_handle(cast::<Number, JSPrimitiveWrapper, _, Handle<Number>>(input));
         }
-        Self::convert_to_number_handle(
-            isolate,
-            cast::<Handle<JSPrimitiveWrapper>, Handle<Self>, Self, JSPrimitiveWrapper>(input),
-        )
+        Self::convert_to_number_handle(isolate, cast::<Self, JSPrimitiveWrapper, _, _>(input))
     }
+}
 
-    #[inline]
-    pub unsafe fn to_number_object_direct_handle(
-        isolate: *mut Isolate,
-        input: DirectHandle<Self>,
-    ) -> MaybeDirectHandle<Number> {
-        if is_number(input.deref_object()) {
-            // Shortcut.
-            return MaybeDirectHandle::from_direct_handle(
-                cast::<DirectHandle<Self>, DirectHandle<Number>, Number, Self>(input),
-            );
-        }
-        Self::convert_to_number_direct_handle(
-            isolate,
-            cast::<DirectHandle<Self>, DirectHandle<Self>, Self, Self>(input),
-        )
-    }
+pub trait ConvertToNumber<T, U>: Sized {
+    unsafe fn convert_to_number(isolate: *mut Isolate, input: T) -> U;
+}
 
-    #[inline]
-    pub unsafe fn to_number_object_handle(isolate: *mut Isolate, input: Handle<Self>) -> MaybeHandle<Number> {
-        if is_number(input.deref_object()) {
-            // Shortcut.
-            return MaybeHandle::from_handle::<Number>(cast::<Handle<Self>, Handle<Number>, Number, Self>(input));
-        }
-        Self::convert_to_number_handle(isolate, cast::<Handle<Self>, Handle<Self>, Self, Self>(input))
-    }
+pub trait New<T, S>: Sized {
+    unsafe fn new(maybe_handle: T) -> Self;
+}
 
-    #[inline]
-    pub unsafe fn to_numeric_direct_handle(
-        isolate: *mut Isolate,
-        input: DirectHandle<Self>,
-    ) -> MaybeDirectHandle<Self> {
-        if is_number(input.deref_object()) || is_bigint(input.deref_object()) {
-            // Shortcut.
-            return MaybeDirectHandle::from_direct_handle(input);
-        }
-        MaybeDirectHandle::from_maybe_direct_handle::<Numeric>(Self::convert_to_numeric_direct_handle(
-            isolate,
-            cast::<DirectHandle<Self>, DirectHandle<Self>, Self, Self>(input),
-        ))
-    }
+pub trait ConvertToNumeric<T, U>: Sized {
+    unsafe fn convert_to_numeric(isolate: *mut Isolate, input: T) -> U;
+}
 
-    #[inline]
-    pub unsafe fn to_numeric_handle(isolate: *mut Isolate, input: Handle<Self>) -> MaybeHandle<Self> {
-        if is_number(input.deref_object()) || is_bigint(input.deref_object()) {
-            // Shortcut.
-            return MaybeHandle::from_handle::<Self>(input);
-        }
-        MaybeHandle::from_maybe_handle::<Numeric>(Self::convert_to_numeric_handle(
-            isolate,
-            cast::<Handle<Self>, Handle<Self>, Self, Self>(input),
-        ))
-    }
-
+impl Object {
     /// ES6 section 7.1.4 ToInteger
     #[inline]
     pub unsafe fn to_integer_direct_handle(
@@ -2318,14 +2404,9 @@ impl Object {
         input: DirectHandle<Self>,
     ) -> MaybeDirectHandle<Number> {
         if is_smi_object(input.deref_object()) {
-            return MaybeDirectHandle::from_direct_handle_smi(
-                cast::<DirectHandle<Self>, DirectHandle<Smi>, Smi, Self>(input),
-            );
+            return MaybeDirectHandle::from_direct_handle_smi(cast::<Smi, Self, _, _>(input));
         }
-        Self::convert_to_integer_direct_handle(
-            isolate,
-            cast::<DirectHandle<Self>, DirectHandle<Self>, Self, Self>(input),
-        )
+        Self::convert_to_integer_direct_handle(isolate, cast::<Self, Self, _, _>(input))
     }
 
     /// ES6 section 7.1.5 ToInt32
@@ -2335,113 +2416,51 @@ impl Object {
         input: DirectHandle<Self>,
     ) -> MaybeDirectHandle<Number> {
         if is_smi_object(input.deref_object()) {
-            return MaybeDirectHandle::from_direct_handle_smi(
-                cast::<DirectHandle<Self>, DirectHandle<Smi>, Smi, Self>(input),
-            );
+            return MaybeDirectHandle::from_direct_handle_smi(cast::<Smi, Self, _, _>(input));
         }
-        Self::convert_to_int32_direct_handle(isolate, cast::<DirectHandle<Self>, DirectHandle<Self>, Self, Self>(input))
+        Self::convert_to_int32_direct_handle(isolate, cast::<Self, Self, _, _>(input))
     }
 
     #[inline]
     pub unsafe fn to_int32_handle(isolate: *mut Isolate, input: Handle<Self>) -> MaybeHandle<Number> {
         if is_smi_object(input.deref_object()) {
-            return MaybeHandle::from_handle::<Smi>(cast::<Handle<Self>, Handle<Smi>, Smi, Self>(input));
+            return MaybeHandle::from_handle(cast::<Smi, Self, _, Handle<Smi>>(input));
         }
-        Self::convert_to_int32_handle(isolate, cast::<Handle<Self>, Handle<Self>, Self, Self>(input))
+        Self::convert_to_int32_handle(isolate, cast::<Self, Self, _, _>(input))
     }
 
     /// ES6 section 7.1.6 ToUint32
     #[inline]
     pub unsafe fn to_uint32_isolate(isolate: *mut Isolate, input: DirectHandle<Self>) -> MaybeDirectHandle<Number> {
         if is_smi_object(input.deref_object()) && Smi::to_int(input.deref_object()) >= 0 {
-            return MaybeDirectHandle::from_direct_handle_smi(
-                cast::<DirectHandle<Self>, DirectHandle<Smi>, Smi, Self>(input),
-            );
+            return MaybeDirectHandle::from_direct_handle_smi(cast::<Smi, Self, _, _>(input));
         }
-        Self::convert_to_uint32_direct_handle(
-            isolate,
-            cast::<DirectHandle<Self>, DirectHandle<Self>, Self, Self>(input),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn to_string_object_direct_handle(
-        isolate: *mut Isolate,
-        input: DirectHandle<Self>,
-    ) -> MaybeDirectHandle<String> {
-        if is_string(input.deref_object()) {
-            return MaybeDirectHandle::from_direct_handle(
-                cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(input),
-            );
-        }
-        Self::convert_to_string_direct_handle(
-            isolate,
-            cast::<DirectHandle<Self>, DirectHandle<Self>, Self, Self>(input),
-        )
+        Self::convert_to_uint32_direct_handle(isolate, cast::<Self, Self, _, _>(input))
     }
 
     pub unsafe fn to_string_plain(p0: *mut Isolate, p1: usize) -> MaybeDirectHandle<String> {
-        Self::to_string_object_direct_handle(p0, rt::same_bytes(p1))
+        Self::to_string::<DirectHandle<Self>, MaybeDirectHandle<String>, DirectHandle<String>>(p0, rt::same_bytes(p1))
     }
+}
 
-    #[inline]
-    pub unsafe fn to_string_object_handle(isolate: *mut Isolate, input: Handle<Self>) -> MaybeHandle<String> {
-        if is_string(input.deref_object()) {
-            return MaybeHandle::from_handle::<String>(cast::<Handle<Self>, Handle<String>, String, Self>(input));
-        }
-        Self::convert_to_string_handle(isolate, cast::<Handle<Self>, Handle<Self>, Self, Self>(input))
-    }
+pub trait ConvertToString<T, U>: Sized {
+    unsafe fn convert_to_string(isolate: *mut Isolate, input: T) -> U;
+}
 
-    #[inline]
-    pub unsafe fn to_string_js_any_handle(isolate: *mut Isolate, input: Handle<JSAny>) -> MaybeHandle<String> {
-        if is_string(input.deref_2().base) {
-            return MaybeHandle::from_handle::<String>(cast::<Handle<JSAny>, Handle<String>, String, JSAny>(input));
-        }
-        Self::convert_to_string_handle(isolate, cast::<Handle<JSAny>, Handle<Self>, Self, JSAny>(input))
-    }
-
+impl Object {
     /// ES6 section 7.1.15 ToLength
     #[inline]
     pub unsafe fn to_length(isolate: *mut Isolate, input: DirectHandle<Self>) -> MaybeHandle<Self> {
         if is_smi_object(input.deref_object()) {
             let value = Smi::to_int(input.deref_object()).max(0);
-            return MaybeHandle::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(value), isolate));
+            return MaybeHandle::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(value), isolate));
         }
-        MaybeHandle::from_maybe_handle::<Number>(Self::convert_to_length(isolate, input))
+        MaybeHandle::from_maybe_handle(Self::convert_to_length(isolate, input))
     }
+}
 
-    /// ES6 section 7.1.17 ToIndex
-    #[inline]
-    pub unsafe fn to_index_direct_handle(
-        isolate: *mut Isolate,
-        input: DirectHandle<Self>,
-        error_index: MessageTemplate,
-    ) -> MaybeDirectHandle<Self> {
-        if is_smi_object(input.deref_object()) && Smi::to_int(input.deref_object()) >= 0 {
-            return MaybeDirectHandle::from_direct_handle(input);
-        }
-        MaybeDirectHandle::from_maybe_direct_handle::<Number>(Self::convert_to_index_direct_handle(
-            isolate,
-            cast::<DirectHandle<Self>, DirectHandle<Self>, Self, Self>(input),
-            error_index,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn to_index_handle(
-        isolate: *mut Isolate,
-        input: Handle<Self>,
-        error_index: MessageTemplate,
-    ) -> MaybeHandle<Self> {
-        if is_smi_object(input.deref_object()) && Smi::to_int(input.deref_object()) >= 0 {
-            return MaybeHandle::from_handle::<Self>(input);
-        }
-        MaybeHandle::from_maybe_handle::<Number>(Self::convert_to_index_handle(
-            isolate,
-            cast::<Handle<Self>, Handle<Self>, Self, Self>(input),
-            error_index,
-        ))
-    }
+pub trait ConvertToIndex<T, U>: Sized {
+    unsafe fn convert_to_index(isolate: *mut Isolate, input: T, error_index: MessageTemplate) -> U;
 }
 
 impl HeapObject {
@@ -2470,7 +2489,8 @@ impl HeapObject {
         // may access an uninitialized table entry and crash.
         let location =
             Self::field_address(host.arrow().arrow().arrow() as *const Self, offset) as *mut JSDispatchHandle;
-        AsAtomic32::release_store::<JSDispatchHandle, AsAtomicImplCastHelperStrongAlias>(location, handle);
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelperStrongAlias>(location, handle);
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         WriteBarrier::for_js_dispatch_handle(host.deref().base, handle, mode);
         handle
     }
@@ -2483,75 +2503,124 @@ impl HeapObject {
     {
         match Map::instance_type(Self::map(this).arrow()) {
             instance_types::HASH_TABLE_TYPE => {
-                HashTable::<ObjectHashTable, ObjectHashTableShape>::rehash::<ObjectHashTableShapeBase>(
-                    cast_ptr::<Self, ObjectHashTable, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                        .arrow() as *mut HashTable<ObjectHashTable, ObjectHashTableShape>,
+                HashTable::rehash::<
+                    { ENTRY_SIZE },
+                    { ELEMENTS_START_INDEX },
+                    ObjectHashTableShapeBase,
+                    2,
+                    { ObjectHashTableShapeBase::ENTRY_SIZE },
+                >(
+                    cast_ptr::<ObjectHashTable, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                        as *mut HashTable<ObjectHashTable, ObjectHashTableShape>,
                 );
             }
             instance_types::NAME_DICTIONARY_TYPE => {
-                HashTable::<NameDictionary, NameDictionaryShape>::rehash::<BaseNameDictionaryShape>(
-                    cast_ptr::<Self, NameDictionary, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                HashTable::rehash::<
+                    { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                    BaseNameDictionaryShape,
+                    3,
+                    { NameDictionaryShape::ENTRY_SIZE },
+                >(
+                    cast_ptr::<NameDictionary, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut HashTable<NameDictionary, NameDictionaryShape>,
                 );
             }
             instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE => {
-                HashTable::<NameToIndexHashTable, NameToIndexShape>::rehash::<NameToIndexShape>(
-                    cast_ptr::<Self, NameToIndexHashTable, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                HashTable::rehash::<
+                    { HashTable::<NameToIndexHashTable, NameToIndexShape>::ENTRY_SIZE },
+                    { HashTable::<NameToIndexHashTable, NameToIndexShape>::ELEMENTS_START_INDEX },
+                    NameToIndexShape,
+                    2,
+                    { NameToIndexShape::ENTRY_SIZE },
+                >(
+                    cast_ptr::<NameToIndexHashTable, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                         .arrow() as *mut HashTable<NameToIndexHashTable, NameToIndexShape>,
                 );
             }
             instance_types::REGISTERED_SYMBOL_TABLE_TYPE => {
-                HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::rehash::<RegisteredSymbolTableShape>(
-                    cast_ptr::<Self, RegisteredSymbolTable, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                HashTable::rehash::<
+                    { HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::ENTRY_SIZE },
+                    { HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::ELEMENTS_START_INDEX },
+                    RegisteredSymbolTableShape,
+                    2,
+                    { RegisteredSymbolTableShape::ENTRY_SIZE },
+                >(
+                    cast_ptr::<RegisteredSymbolTable, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                         .arrow()
                         as *mut HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape>,
                 );
             }
             instance_types::SWISS_NAME_DICTIONARY_TYPE => {
                 <SwissNameDictionary as RehashWithIsolate<IsolateT>>::rehash(
-                    cast_ptr::<Self, SwissNameDictionary, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                    cast_ptr::<SwissNameDictionary, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                         .arrow(),
                     isolate,
                 );
             }
             instance_types::GLOBAL_DICTIONARY_TYPE => {
-                HashTable::<GlobalDictionary, GlobalDictionaryShape>::rehash::<GlobalDictionaryShape>(
-                    cast_ptr::<Self, GlobalDictionary, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                        .arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>,
+                HashTable::rehash::<
+                    { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
+                    GlobalDictionaryShape,
+                    1,
+                    { GlobalDictionaryShape::ENTRY_SIZE },
+                >(
+                    cast_ptr::<GlobalDictionary, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                        as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>,
                 );
             }
             instance_types::NUMBER_DICTIONARY_TYPE => {
-                HashTable::<NumberDictionary, NumberDictionaryShape>::rehash::<NumberDictionaryBaseShape>(
-                    cast_ptr::<Self, NumberDictionary, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                        .arrow() as *mut HashTable<NumberDictionary, NumberDictionaryShape>,
+                HashTable::rehash::<
+                    { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                    NumberDictionaryBaseShape,
+                    3,
+                    { NumberDictionaryShape::ENTRY_SIZE },
+                >(
+                    cast_ptr::<NumberDictionary, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                        as *mut HashTable<NumberDictionary, NumberDictionaryShape>,
                 );
             }
             instance_types::SIMPLE_NAME_DICTIONARY_TYPE => {
-                HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::rehash::<BaseNameDictionaryShape>(
-                    cast_ptr::<Self, SimpleNameDictionary, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                HashTable::rehash::<
+                    { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::ELEMENTS_START_INDEX },
+                    BaseNameDictionaryShape,
+                    2,
+                    { SimpleNameDictionaryShape::ENTRY_SIZE },
+                >(
+                    cast_ptr::<SimpleNameDictionary, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                         .arrow() as *mut HashTable<SimpleNameDictionary, SimpleNameDictionaryShape>,
                 );
             }
             instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE => {
-                HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::rehash::<NumberDictionaryBaseShape>(
-                    cast_ptr::<Self, SimpleNumberDictionary, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                HashTable::rehash::<
+                    { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ELEMENTS_START_INDEX },
+                    NumberDictionaryBaseShape,
+                    2,
+                    { SimpleNumberDictionaryShape::ENTRY_SIZE },
+                >(
+                    cast_ptr::<SimpleNumberDictionary, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                         .arrow()
                         as *mut HashTable<SimpleNumberDictionary, SimpleNumberDictionaryShape>,
                 );
             }
             instance_types::DESCRIPTOR_ARRAY_TYPE => {
+                // DCHECK_LE(1, Cast<DescriptorArray>(this)->number_of_descriptors());
                 DescriptorArray::sort(
-                    cast_ptr::<Self, DescriptorArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                        .arrow(),
+                    cast_ptr::<DescriptorArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                 );
             }
             instance_types::TRANSITION_ARRAY_TYPE => {
                 TransitionArray::sort(
-                    cast_ptr::<Self, TransitionArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                        .arrow(),
+                    cast_ptr::<TransitionArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                     true,
                 );
             }
+            // DCHECK_EQ(0, Cast<SmallOrderedHashMap>(this)->NumberOfElements());
+            // DCHECK_EQ(0, Cast<SmallOrderedHashSet>(this)->NumberOfElements());
             instance_types::SMALL_ORDERED_HASH_MAP_TYPE => {}
             instance_types::SMALL_ORDERED_HASH_SET_TYPE => {}
             instance_types::ORDERED_HASH_MAP_TYPE | instance_types::ORDERED_HASH_SET_TYPE => {
@@ -2560,21 +2629,23 @@ impl HeapObject {
             }
             instance_types::JS_MAP_TYPE => {
                 JSMap::rehash(
-                    cast_ptr::<Self, JSMap, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
+                    cast_ptr::<JSMap, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                     <IsolateT as AsIsolate>::as_isolate(isolate),
                 );
             }
             instance_types::JS_SET_TYPE => {
                 JSSet::rehash(
-                    cast_ptr::<Self, JSSet, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
+                    cast_ptr::<JSSet, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                     <IsolateT as AsIsolate>::as_isolate(isolate),
                 );
             }
+            // DCHECK_EQ(0, Cast<SmallOrderedNameDictionary>(this)->NumberOfElements());
             instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE => {}
             instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE | instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE => {
                 // Rare case, rehash read-only space strings before they are sealed.
+                // DCHECK(ReadOnlyHeap::Contains(this));
                 Name::ensure_hash(
-                    cast_ptr::<Self, String, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                    cast_ptr::<String, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Name,
                 );
             }
@@ -2586,9 +2657,9 @@ impl HeapObject {
                     Self::ptr(this) as *mut rt::c_void,
                     Self::map(this).base.base.ptr() as *mut rt::c_void,
                     Map::instance_type(Self::map(this).arrow()) as usize as *mut rt::c_void,
-                    std::ptr::null_mut::<rt::c_void>(),
-                    std::ptr::null_mut::<rt::c_void>(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
+                    ptr::null_mut(),
+                    ptr::null_mut(),
                 );
             }
         }
@@ -2598,13 +2669,16 @@ impl HeapObject {
 impl JSArray {
     #[inline]
     pub unsafe fn may_have_read_only_length(js_array_map: Tagged<Map>) -> bool {
+        rt::dcheck!(is_js_array_map(js_array_map));
         if DescriptorArray::number_of_descriptors(Map::instance_descriptors(js_array_map.arrow()).arrow()) == 0 {
             return true;
         }
+        // DCHECK(!js_array_map->is_dictionary_map());
         // Fast path: "length" is the first fast property of arrays with non
         // dictionary properties. Since it's not configurable, it's guaranteed to be
         // the first in the descriptor array.
         let first = InternalIndex::new(0);
+        // DCHECK(js_array_map->instance_descriptors()->GetKey(first) == get_read_only_roots().length_string());
         DescriptorArray::get_details(Map::instance_descriptors(js_array_map.arrow()).arrow(), first).is_read_only()
     }
 
@@ -2629,6 +2703,7 @@ pub unsafe fn is_special_receiver_instance_type(instance_type: InstanceType) -> 
 #[inline]
 pub unsafe fn is_special_receiver_map(map: Tagged<Map>) -> bool {
     let result = is_special_receiver_instance_type(Map::instance_type(map.arrow()));
+    // DCHECK_IMPLIES(!result, !map->has_named_interceptor() && !map->is_access_check_needed());
     result
 }
 
@@ -2673,13 +2748,14 @@ impl HeapObject {
         // in general for ByteArray, since they are used as backing store for typed
         // arrays now.
         // TODO(ishell, v8:8875): Consider using aligned allocations for BigInt.
-        if *InSharedSpace::to_bool(&raw const in_shared_space) {
+        if *InSharedSpace::to_ref(&raw const in_shared_space) {
             let instance_type = Map::instance_type(map.arrow()) as i32;
             if instance_type == instance_types::WASM_STRUCT_TYPE as i32
                 || instance_type == instance_types::WASM_ARRAY_TYPE as i32
                 || instance_type == instance_types::WASM_CUSTOM_MAP_TYPE as i32
             {
                 // The map of a shared wasm object needs to be in the shared space.
+                rt::dcheck!(HeapLayout::in_writable_shared_space(map.base));
                 return AllocationAlignment::DoubleAligned;
             }
         }
@@ -2698,10 +2774,10 @@ impl Object {
     pub unsafe fn greater_than(isolate: *mut Isolate, x: DirectHandle<Self>, y: DirectHandle<Self>) -> Maybe<bool> {
         let result = Self::compare(isolate, x, y);
         if result.is_just() {
-            match Maybe::<ComparisonResult>::from_just(&raw const result) {
-                ComparisonResult::GreaterThan => return just::<bool>(true),
+            match Maybe::from_just(&raw const result) {
+                ComparisonResult::GreaterThan => return just(true),
                 ComparisonResult::LessThan | ComparisonResult::Equal | ComparisonResult::Undefined => {
-                    return just::<bool>(false);
+                    return just(false);
                 }
             }
         }
@@ -2716,9 +2792,9 @@ impl Object {
     ) -> Maybe<bool> {
         let result = Self::compare(isolate, x, y);
         if result.is_just() {
-            match Maybe::<ComparisonResult>::from_just(&raw const result) {
-                ComparisonResult::Equal | ComparisonResult::GreaterThan => return just::<bool>(true),
-                ComparisonResult::LessThan | ComparisonResult::Undefined => return just::<bool>(false),
+            match Maybe::from_just(&raw const result) {
+                ComparisonResult::Equal | ComparisonResult::GreaterThan => return just(true),
+                ComparisonResult::LessThan | ComparisonResult::Undefined => return just(false),
             }
         }
         nothing_bool()
@@ -2728,10 +2804,10 @@ impl Object {
     pub unsafe fn less_than(isolate: *mut Isolate, x: DirectHandle<Self>, y: DirectHandle<Self>) -> Maybe<bool> {
         let result = Self::compare(isolate, x, y);
         if result.is_just() {
-            match Maybe::<ComparisonResult>::from_just(&raw const result) {
-                ComparisonResult::LessThan => return just::<bool>(true),
+            match Maybe::from_just(&raw const result) {
+                ComparisonResult::LessThan => return just(true),
                 ComparisonResult::Equal | ComparisonResult::GreaterThan | ComparisonResult::Undefined => {
-                    return just::<bool>(false);
+                    return just(false);
                 }
             }
         }
@@ -2746,9 +2822,9 @@ impl Object {
     ) -> Maybe<bool> {
         let result = Self::compare(isolate, x, y);
         if result.is_just() {
-            match Maybe::<ComparisonResult>::from_just(&raw const result) {
-                ComparisonResult::Equal | ComparisonResult::LessThan => return just::<bool>(true),
-                ComparisonResult::GreaterThan | ComparisonResult::Undefined => return just::<bool>(false),
+            match Maybe::from_just(&raw const result) {
+                ComparisonResult::Equal | ComparisonResult::LessThan => return just(true),
+                ComparisonResult::GreaterThan | ComparisonResult::Undefined => return just(false),
             }
         }
         nothing_bool()
@@ -2766,11 +2842,10 @@ impl Object {
         if is_smi_object(object) {
             return TaggedObject::from_tagged_impl(Smi::from_int(smi_hash32(Smi::to_int(object) as u32) as i32).base);
         }
-        let instance_type = Map::instance_type(
-            HeapObject::map(cast::<TaggedObject, TaggedHeapObject, HeapObject, Self>(object).arrow()).arrow(),
-        );
+        let instance_type =
+            Map::instance_type(HeapObject::map(cast::<HeapObject, Self, _, TaggedHeapObject>(object).arrow()).arrow());
         if instance_type::is_heap_number(instance_type) {
-            let num = HeapNumber::value(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Self>(object).arrow());
+            let num = HeapNumber::value(cast::<HeapNumber, Self, _, Tagged<HeapNumber>>(object).arrow());
             if isnan_f64(num) {
                 return TaggedObject::from_tagged_impl(Smi::from_int(Smi::MAX_VALUE).base);
             }
@@ -2785,33 +2860,34 @@ impl Object {
             };
             return TaggedObject::from_tagged_impl(Smi::from_int(hash as i32).base);
         } else if instance_type::is_name(instance_type) {
-            let hash = Name::ensure_hash(cast::<TaggedObject, Tagged<Name>, Name, Self>(object).arrow());
+            let hash = Name::ensure_hash(cast::<Name, Self, _, Tagged<Name>>(object).arrow());
             return TaggedObject::from_tagged_impl(Smi::from_int(hash as i32).base);
         } else if is_oddball(instance_type) {
             let hash = Name::ensure_hash(
-                Oddball::to_string(cast::<TaggedObject, Tagged<Oddball>, Oddball, Self>(object).arrow()).arrow()
-                    as *mut Name,
+                Oddball::to_string(cast::<Oddball, Self, _, Tagged<Oddball>>(object).arrow()).arrow() as *mut Name,
             );
             return TaggedObject::from_tagged_impl(Smi::from_int(hash as i32).base);
         } else if instance_type::is_bigint(instance_type) {
-            let hash = BigInt::hash(cast::<TaggedObject, Tagged<BigInt>, BigInt, Self>(object).arrow());
+            let hash = BigInt::hash(cast::<BigInt, Self, _, Tagged<BigInt>>(object).arrow());
             return TaggedObject::from_tagged_impl(Smi::from_int(hash as i32 & Smi::MAX_VALUE).base);
         } else if instance_type::is_shared_function_info(instance_type) {
             let hash = SharedFunctionInfo::hash(
-                cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Self>(object).arrow(),
+                cast::<SharedFunctionInfo, Self, _, Tagged<SharedFunctionInfo>>(object).arrow(),
             );
             return TaggedObject::from_tagged_impl(Smi::from_int(hash as i32 & Smi::MAX_VALUE).base);
         } else if is_scope_info(instance_type) {
-            let hash = ScopeInfo::hash(cast::<TaggedObject, Tagged<ScopeInfo>, ScopeInfo, Self>(object).arrow());
+            let hash = ScopeInfo::hash(cast::<ScopeInfo, Self, _, Tagged<ScopeInfo>>(object).arrow());
             return TaggedObject::from_tagged_impl(Smi::from_int(hash as i32 & Smi::MAX_VALUE).base);
         } else if is_script(instance_type) {
-            let id = Script::id(cast::<TaggedObject, Tagged<Script>, Script, Self>(object).arrow());
+            let id = Script::id(cast::<Script, Self, _, Tagged<Script>>(object).arrow());
             return TaggedObject::from_tagged_impl(Smi::from_int(smi_hash32(id as u32) as i32).base);
         } else if is_template_info(instance_type) {
-            let hash =
-                TemplateInfo::get_hash(cast::<TaggedObject, Tagged<TemplateInfo>, TemplateInfo, Self>(object).arrow());
+            let hash = TemplateInfo::get_hash(cast::<TemplateInfo, Self, _, Tagged<TemplateInfo>>(object).arrow());
+            rt::dcheck!(hash == (hash & SMI_HASH_MASK));
             return TaggedObject::from_tagged_impl(Smi::from_int(hash as i32).base);
         }
+        rt::dcheck!(instance_type != instance_types::HOLE_TYPE);
+        rt::dcheck!(is_js_receiver(object));
         object
     }
 
@@ -2825,7 +2901,7 @@ impl Object {
         }
         // Make sure that we never cast internal objects to JSReceivers.
         check!(is_js_receiver(obj), c"IsJSReceiver(obj)");
-        let receiver = cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Self>(obj);
+        let receiver = cast::<JSReceiver, Self, _, Tagged<JSReceiver>>(obj);
         JSReceiver::get_identity_hash(receiver.arrow())
     }
 
@@ -2839,13 +2915,9 @@ impl Object {
     ) -> MaybeHandle<Self> {
         // Sharing values requires the RO space be shared.
         if is_shared(TaggedObject::from_tagged_impl(value.deref_heap_object().base)) {
-            return MaybeHandle::from_handle::<HeapObject>(value);
+            return MaybeHandle::from_handle(value);
         }
-        Self::share_slow_handle(
-            isolate,
-            cast::<Handle<HeapObject>, Handle<HeapObject>, HeapObject, HeapObject>(value),
-            throw_if_cannot_be_shared,
-        )
+        Self::share_slow_handle(isolate, cast::<HeapObject, HeapObject, _, _>(value), throw_if_cannot_be_shared)
     }
 
     #[inline]
@@ -2858,11 +2930,7 @@ impl Object {
         if is_shared(value.deref_object()) {
             return MaybeDirectHandle::from_direct_handle(value);
         }
-        Self::share_slow_direct_handle(
-            isolate,
-            cast::<DirectHandle<Self>, DirectHandle<HeapObject>, HeapObject, Self>(value),
-            throw_if_cannot_be_shared,
-        )
+        Self::share_slow_direct_handle(isolate, cast::<HeapObject, Self, _, _>(value), throw_if_cannot_be_shared)
     }
 
     /// Whether this Object can be held weakly, i.e. whether it can be used as a
@@ -2872,16 +2940,15 @@ impl Object {
     #[inline]
     pub unsafe fn can_be_held_weakly(obj: TaggedObject) -> bool {
         if is_js_receiver(obj) {
-            if V8_FLAGS.wasm_shared.to_bool()
+            if V8_FLAGS.wasm_shared.to_value()
                 && (is_wasm_struct(obj) || is_wasm_custom_map(obj) || is_wasm_array(obj))
-                && HeapLayout::in_any_shared_space(cast::<TaggedObject, TaggedHeapObject, HeapObject, Self>(obj))
+                && HeapLayout::in_any_shared_space(cast::<HeapObject, Self, _, _>(obj))
             {
                 return false;
             }
             return true;
         }
-        is_symbol(obj)
-            && !Symbol::is_in_public_symbol_table(cast::<TaggedObject, Tagged<Symbol>, Symbol, Self>(obj).arrow())
+        is_symbol(obj) && !Symbol::is_in_public_symbol_table(cast::<Symbol, Self, _, Tagged<Symbol>>(obj).arrow())
     }
 }
 
@@ -2897,6 +2964,7 @@ impl Relocatable {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).vptr = rt::table!(RELOCATABLE_VTABLE);
+        rt::dcheck!(Isolate::relocatable_top((*this).isolate) == this);
         Isolate::set_relocatable_top((*this).isolate, (*this).prev);
     }
 }
@@ -2917,7 +2985,7 @@ pub unsafe fn make_entry_pair(
         index,
         true,
     ));
-    let entry_storage = DirectHandle::<FixedArray>::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
+    let entry_storage = DirectHandle::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
         Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
         2,
         AllocationType::Young,
@@ -2937,7 +3005,7 @@ pub unsafe fn make_entry_pair(
     );
     DirectHandle::from_handle_js_array(factory::Factory::new_js_array_with_elements_u32(
         Isolate::factory(isolate),
-        DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(entry_storage),
+        DirectHandle::from_direct_handle_fixed_array(entry_storage),
         ElementsKind::PACKED_ELEMENTS,
         2,
         AllocationType::Young,
@@ -2950,7 +3018,7 @@ pub unsafe fn make_entry_pair_object(
     key: DirectHandle<Object>,
     value: DirectHandle<Object>,
 ) -> DirectHandle<Object> {
-    let entry_storage = DirectHandle::<FixedArray>::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
+    let entry_storage = DirectHandle::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
         Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
         2,
         AllocationType::Young,
@@ -2970,7 +3038,7 @@ pub unsafe fn make_entry_pair_object(
     );
     DirectHandle::from_handle_js_array(factory::Factory::new_js_array_with_elements_u32(
         Isolate::factory(isolate),
-        DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(entry_storage),
+        DirectHandle::from_direct_handle_fixed_array(entry_storage),
         ElementsKind::PACKED_ELEMENTS,
         2,
         AllocationType::Young,
@@ -2980,14 +3048,16 @@ pub unsafe fn make_entry_pair_object(
 /// TODO(mythria): Move this to a better place.
 pub unsafe fn get_should_throw(isolate: *mut Isolate, should_throw: Maybe<ShouldThrow>) -> ShouldThrow {
     if should_throw.is_just() {
-        return Maybe::<ShouldThrow>::from_just(&raw const should_throw);
+        return Maybe::from_just(&raw const should_throw);
     }
     let mut mode = ScopeInfo::language_mode(Context::scope_info(Isolate::context(isolate).arrow()).arrow());
     if matches!(mode, LanguageMode::Strict) {
         return ShouldThrow::ThrowOnError;
     }
     {
-        rt::local!(it = StackFrameIterator::construct_with_t(isolate, Isolate::thread_local_top_mut(isolate)));
+        rt::local!(
+            it = StackFrameIterator::construct_with_thread_local_top(isolate, Isolate::thread_local_top_mut(isolate))
+        );
         'outer: while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
             'next: {
                 if !StackFrame::is_javascript(StackFrameIterator::frame(it)) {
@@ -3040,1259 +3110,1269 @@ pub unsafe fn to_string(ret: *mut string, instance_type: InstanceType) {
     }
     match instance_type {
         instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret =
+                string::with_value(c"EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret =
+                string::with_value(c"EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE => {
-            *ret = string::with_s(
+            *ret = string::with_value(
                 c"UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
             return;
         }
         instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
-            *ret = string::with_s(
+            *ret = string::with_value(
                 c"UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
             return;
         }
         instance_types::SEQ_TWO_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"SEQ_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SEQ_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CONS_TWO_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"CONS_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"CONS_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SLICED_TWO_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"SLICED_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SLICED_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::THIN_TWO_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"THIN_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"THIN_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SEQ_ONE_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"SEQ_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SEQ_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CONS_ONE_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"CONS_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"CONS_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SLICED_ONE_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"SLICED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SLICED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::THIN_ONE_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"THIN_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"THIN_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"SHARED_SEQ_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SHARED_SEQ_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"SHARED_SEQ_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SHARED_SEQ_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
-            *ret = string::with_s(c"SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
-            *ret =
-                string::with_s(c"SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(
+                c"SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
-            *ret =
-                string::with_s(c"SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(
+                c"SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::SYMBOL_TYPE => {
-            *ret = string::with_s(c"SYMBOL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SYMBOL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BIG_INT_BASE_TYPE => {
-            *ret = string::with_s(c"BIG_INT_BASE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"BIG_INT_BASE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::HEAP_NUMBER_TYPE => {
-            *ret = string::with_s(c"HEAP_NUMBER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"HEAP_NUMBER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ODDBALL_TYPE => {
-            *ret = string::with_s(c"ODDBALL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ODDBALL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE => {
-            *ret = string::with_s(c"PROMISE_FULFILL_REACTION_JOB_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"PROMISE_FULFILL_REACTION_JOB_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE => {
-            *ret = string::with_s(c"PROMISE_REJECT_REACTION_JOB_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"PROMISE_REJECT_REACTION_JOB_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ASYNC_RESUME_TASK_TYPE => {
-            *ret = string::with_s(c"ASYNC_RESUME_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ASYNC_RESUME_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CALLABLE_TASK_TYPE => {
-            *ret = string::with_s(c"CALLABLE_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"CALLABLE_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CALLBACK_TASK_TYPE => {
-            *ret = string::with_s(c"CALLBACK_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"CALLBACK_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE => {
-            *ret = string::with_s(c"PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::LOAD_HANDLER_TYPE => {
-            *ret = string::with_s(c"LOAD_HANDLER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"LOAD_HANDLER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::STORE_HANDLER_TYPE => {
-            *ret = string::with_s(c"STORE_HANDLER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"STORE_HANDLER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ACCESS_CHECK_INFO_TYPE => {
-            *ret = string::with_s(c"ACCESS_CHECK_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ACCESS_CHECK_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ACCESSOR_PAIR_TYPE => {
-            *ret = string::with_s(c"ACCESSOR_PAIR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ACCESSOR_PAIR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE => {
-            *ret = string::with_s(c"ALIASED_ARGUMENTS_ENTRY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ALIASED_ARGUMENTS_ENTRY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE => {
-            *ret = string::with_s(c"ARRAY_BOILERPLATE_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ARRAY_BOILERPLATE_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ASYNC_GENERATOR_REQUEST_TYPE => {
-            *ret = string::with_s(c"ASYNC_GENERATOR_REQUEST_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ASYNC_GENERATOR_REQUEST_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BREAK_POINT_TYPE => {
-            *ret = string::with_s(c"BREAK_POINT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"BREAK_POINT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BREAK_POINT_INFO_TYPE => {
-            *ret = string::with_s(c"BREAK_POINT_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"BREAK_POINT_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BYTECODE_WRAPPER_TYPE => {
-            *ret = string::with_s(c"BYTECODE_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"BYTECODE_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CALL_SITE_INFO_TYPE => {
-            *ret = string::with_s(c"CALL_SITE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"CALL_SITE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CLASS_BOILERPLATE_TYPE => {
-            *ret = string::with_s(c"CLASS_BOILERPLATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"CLASS_BOILERPLATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CLASS_POSITIONS_TYPE => {
-            *ret = string::with_s(c"CLASS_POSITIONS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"CLASS_POSITIONS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CODE_WRAPPER_TYPE => {
-            *ret = string::with_s(c"CODE_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"CODE_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE => {
-            *ret = string::with_s(c"DEBUG_SCRIPT_SCOPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"DEBUG_SCRIPT_SCOPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ENUM_CACHE_TYPE => {
-            *ret = string::with_s(c"ENUM_CACHE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ENUM_CACHE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ERROR_STACK_DATA_TYPE => {
-            *ret = string::with_s(c"ERROR_STACK_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ERROR_STACK_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FEEDBACK_CELL_TYPE => {
-            *ret = string::with_s(c"FEEDBACK_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"FEEDBACK_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE => {
-            *ret = string::with_s(c"FOR_IN_ENUMERATOR_HOLDER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"FOR_IN_ENUMERATOR_HOLDER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE => {
-            *ret = string::with_s(c"FUNCTION_TEMPLATE_RARE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"FUNCTION_TEMPLATE_RARE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::MODULE_REQUEST_TYPE => {
-            *ret = string::with_s(c"MODULE_REQUEST_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"MODULE_REQUEST_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROMISE_CAPABILITY_TYPE => {
-            *ret = string::with_s(c"PROMISE_CAPABILITY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"PROMISE_CAPABILITY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROMISE_REACTION_TYPE => {
-            *ret = string::with_s(c"PROMISE_REACTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"PROMISE_REACTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE => {
-            *ret = string::with_s(c"PROPERTY_DESCRIPTOR_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"PROPERTY_DESCRIPTOR_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROTOTYPE_INFO_TYPE => {
-            *ret = string::with_s(c"PROTOTYPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"PROTOTYPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => {
-            *ret = string::with_s(c"PROTOTYPE_SHARED_CLOSURE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"PROTOTYPE_SHARED_CLOSURE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => {
-            *ret = string::with_s(c"REG_EXP_BOILERPLATE_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"REG_EXP_BOILERPLATE_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::REG_EXP_DATA_WRAPPER_TYPE => {
-            *ret = string::with_s(c"REG_EXP_DATA_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"REG_EXP_DATA_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SCRIPT_TYPE => {
-            *ret = string::with_s(c"SCRIPT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SCRIPT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SCRIPT_OR_MODULE_TYPE => {
-            *ret = string::with_s(c"SCRIPT_OR_MODULE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SCRIPT_OR_MODULE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE => {
-            *ret = string::with_s(c"SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::STACK_FRAME_INFO_TYPE => {
-            *ret = string::with_s(c"STACK_FRAME_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"STACK_FRAME_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::STACK_TRACE_INFO_TYPE => {
-            *ret = string::with_s(c"STACK_TRACE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"STACK_TRACE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE => {
-            *ret = string::with_s(c"TEMPLATE_OBJECT_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TEMPLATE_OBJECT_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TUPLE2_TYPE => {
-            *ret = string::with_s(c"TUPLE2_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TUPLE2_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_EXCEPTION_TAG_TYPE => {
-            *ret = string::with_s(c"WASM_EXCEPTION_TAG_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_EXCEPTION_TAG_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE => {
-            *ret = string::with_s(c"UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE => {
-            *ret =
-                string::with_s(c"UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(
+                c"UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE => {
-            *ret = string::with_s(c"UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret =
+                string::with_value(c"UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE => {
-            *ret = string::with_s(
+            *ret = string::with_value(
                 c"UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
             return;
         }
         instance_types::REG_EXP_DATA_TYPE => {
-            *ret = string::with_s(c"REG_EXP_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"REG_EXP_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ATOM_REG_EXP_DATA_TYPE => {
-            *ret = string::with_s(c"ATOM_REG_EXP_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ATOM_REG_EXP_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::IR_REG_EXP_DATA_TYPE => {
-            *ret = string::with_s(c"IR_REG_EXP_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"IR_REG_EXP_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_FUNCTION_DATA_TYPE => {
-            *ret = string::with_s(c"WASM_FUNCTION_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_FUNCTION_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_CAPI_FUNCTION_DATA_TYPE => {
-            *ret = string::with_s(c"WASM_CAPI_FUNCTION_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_CAPI_FUNCTION_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE => {
-            *ret = string::with_s(c"WASM_EXPORTED_FUNCTION_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_EXPORTED_FUNCTION_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BYTECODE_ARRAY_TYPE => {
-            *ret = string::with_s(c"BYTECODE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"BYTECODE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CODE_TYPE => {
-            *ret = string::with_s(c"CODE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"CODE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::DEBUG_INFO_TYPE => {
-            *ret = string::with_s(c"DEBUG_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"DEBUG_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::INTERPRETER_DATA_TYPE => {
-            *ret = string::with_s(c"INTERPRETER_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"INTERPRETER_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_DISPATCH_TABLE_TYPE => {
-            *ret = string::with_s(c"WASM_DISPATCH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_DISPATCH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_INTERNAL_FUNCTION_TYPE => {
-            *ret = string::with_s(c"WASM_INTERNAL_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_INTERNAL_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_SUSPENDER_OBJECT_TYPE => {
-            *ret = string::with_s(c"WASM_SUSPENDER_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_SUSPENDER_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE => {
-            *ret = string::with_s(c"WASM_TRUSTED_INSTANCE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_TRUSTED_INSTANCE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROTECTED_FIXED_ARRAY_TYPE => {
-            *ret = string::with_s(c"PROTECTED_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"PROTECTED_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE => {
-            *ret = string::with_s(c"PROTECTED_WEAK_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"PROTECTED_WEAK_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TRUSTED_BYTE_ARRAY_TYPE => {
-            *ret = string::with_s(c"TRUSTED_BYTE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TRUSTED_BYTE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TRUSTED_FIXED_ARRAY_TYPE => {
-            *ret = string::with_s(c"TRUSTED_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TRUSTED_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE => {
-            *ret = string::with_s(c"TRUSTED_WEAK_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TRUSTED_WEAK_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::INSTRUCTION_STREAM_TYPE => {
-            *ret = string::with_s(c"INSTRUCTION_STREAM_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"INSTRUCTION_STREAM_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE => {
-            *ret = string::with_s(c"SHARED_FUNCTION_INFO_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SHARED_FUNCTION_INFO_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TRUSTED_FOREIGN_TYPE => {
-            *ret = string::with_s(c"TRUSTED_FOREIGN_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TRUSTED_FOREIGN_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE => {
-            *ret = string::with_s(c"WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_IMPORT_DATA_TYPE => {
-            *ret = string::with_s(c"WASM_IMPORT_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_IMPORT_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::MAP_TYPE => {
-            *ret = string::with_s(c"MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_CUSTOM_MAP_TYPE => {
-            *ret = string::with_s(c"WASM_CUSTOM_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_CUSTOM_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FOREIGN_TYPE => {
-            *ret = string::with_s(c"FOREIGN_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"FOREIGN_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FIXED_ARRAY_TYPE => {
-            *ret = string::with_s(c"FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::HASH_TABLE_TYPE => {
-            *ret = string::with_s(c"HASH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"HASH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::EPHEMERON_HASH_TABLE_TYPE => {
-            *ret = string::with_s(c"EPHEMERON_HASH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"EPHEMERON_HASH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::GLOBAL_DICTIONARY_TYPE => {
-            *ret = string::with_s(c"GLOBAL_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"GLOBAL_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::NAME_DICTIONARY_TYPE => {
-            *ret = string::with_s(c"NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE => {
-            *ret = string::with_s(c"NAME_TO_INDEX_HASH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"NAME_TO_INDEX_HASH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::NUMBER_DICTIONARY_TYPE => {
-            *ret = string::with_s(c"NUMBER_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"NUMBER_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::REGISTERED_SYMBOL_TABLE_TYPE => {
-            *ret = string::with_s(c"REGISTERED_SYMBOL_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"REGISTERED_SYMBOL_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SIMPLE_NAME_DICTIONARY_TYPE => {
-            *ret = string::with_s(c"SIMPLE_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SIMPLE_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE => {
-            *ret = string::with_s(c"SIMPLE_NUMBER_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SIMPLE_NUMBER_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ORDERED_HASH_MAP_TYPE => {
-            *ret = string::with_s(c"ORDERED_HASH_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ORDERED_HASH_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ORDERED_HASH_SET_TYPE => {
-            *ret = string::with_s(c"ORDERED_HASH_SET_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ORDERED_HASH_SET_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ORDERED_NAME_DICTIONARY_TYPE => {
-            *ret = string::with_s(c"ORDERED_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ORDERED_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WEAK_FIXED_ARRAY_TYPE => {
-            *ret = string::with_s(c"WEAK_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WEAK_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TRANSITION_ARRAY_TYPE => {
-            *ret = string::with_s(c"TRANSITION_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TRANSITION_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BYTE_ARRAY_TYPE => {
-            *ret = string::with_s(c"BYTE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"BYTE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE => {
-            *ret = string::with_s(c"CLOSURE_FEEDBACK_CELL_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"CLOSURE_FEEDBACK_CELL_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FIXED_DOUBLE_ARRAY_TYPE => {
-            *ret = string::with_s(c"FIXED_DOUBLE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"FIXED_DOUBLE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE => {
-            *ret = string::with_s(c"OBJECT_BOILERPLATE_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"OBJECT_BOILERPLATE_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::REG_EXP_MATCH_INFO_TYPE => {
-            *ret = string::with_s(c"REG_EXP_MATCH_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"REG_EXP_MATCH_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE => {
-            *ret = string::with_s(c"SLOPPY_ARGUMENTS_ELEMENTS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SLOPPY_ARGUMENTS_ELEMENTS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE => {
-            *ret = string::with_s(c"WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::AWAIT_CONTEXT_TYPE => {
-            *ret = string::with_s(c"AWAIT_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"AWAIT_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BLOCK_CONTEXT_TYPE => {
-            *ret = string::with_s(c"BLOCK_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"BLOCK_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CATCH_CONTEXT_TYPE => {
-            *ret = string::with_s(c"CATCH_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"CATCH_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::DEBUG_EVALUATE_CONTEXT_TYPE => {
-            *ret = string::with_s(c"DEBUG_EVALUATE_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"DEBUG_EVALUATE_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::EVAL_CONTEXT_TYPE => {
-            *ret = string::with_s(c"EVAL_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"EVAL_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FUNCTION_CONTEXT_TYPE => {
-            *ret = string::with_s(c"FUNCTION_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"FUNCTION_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::MODULE_CONTEXT_TYPE => {
-            *ret = string::with_s(c"MODULE_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"MODULE_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::NATIVE_CONTEXT_TYPE => {
-            *ret = string::with_s(c"NATIVE_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"NATIVE_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SCRIPT_CONTEXT_TYPE => {
-            *ret = string::with_s(c"SCRIPT_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SCRIPT_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WITH_CONTEXT_TYPE => {
-            *ret = string::with_s(c"WITH_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WITH_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE => {
-            *ret = string::with_s(c"TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE => {
-            *ret = string::with_s(c"TURBOSHAFT_FLOAT64_SET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TURBOSHAFT_FLOAT64_SET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE => {
-            *ret = string::with_s(c"TURBOSHAFT_WORD32_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TURBOSHAFT_WORD32_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE => {
-            *ret = string::with_s(c"TURBOSHAFT_WORD32_SET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TURBOSHAFT_WORD32_SET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE => {
-            *ret = string::with_s(c"TURBOSHAFT_WORD64_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TURBOSHAFT_WORD64_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE => {
-            *ret = string::with_s(c"TURBOSHAFT_WORD64_SET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TURBOSHAFT_WORD64_SET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOFAN_BITSET_TYPE_TYPE => {
-            *ret = string::with_s(c"TURBOFAN_BITSET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TURBOFAN_BITSET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE => {
-            *ret = string::with_s(c"TURBOFAN_HEAP_CONSTANT_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TURBOFAN_HEAP_CONSTANT_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE => {
-            *ret = string::with_s(c"TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOFAN_RANGE_TYPE_TYPE => {
-            *ret = string::with_s(c"TURBOFAN_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TURBOFAN_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOFAN_UNION_TYPE_TYPE => {
-            *ret = string::with_s(c"TURBOFAN_UNION_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"TURBOFAN_UNION_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SMALL_ORDERED_HASH_MAP_TYPE => {
-            *ret = string::with_s(c"SMALL_ORDERED_HASH_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SMALL_ORDERED_HASH_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SMALL_ORDERED_HASH_SET_TYPE => {
-            *ret = string::with_s(c"SMALL_ORDERED_HASH_SET_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SMALL_ORDERED_HASH_SET_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE => {
-            *ret = string::with_s(c"SMALL_ORDERED_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SMALL_ORDERED_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FUNCTION_TEMPLATE_INFO_TYPE => {
-            *ret = string::with_s(c"FUNCTION_TEMPLATE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"FUNCTION_TEMPLATE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::OBJECT_TEMPLATE_INFO_TYPE => {
-            *ret = string::with_s(c"OBJECT_TEMPLATE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"OBJECT_TEMPLATE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::DICTIONARY_TEMPLATE_INFO_TYPE => {
-            *ret = string::with_s(c"DICTIONARY_TEMPLATE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"DICTIONARY_TEMPLATE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SOURCE_TEXT_MODULE_TYPE => {
-            *ret = string::with_s(c"SOURCE_TEXT_MODULE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SOURCE_TEXT_MODULE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SYNTHETIC_MODULE_TYPE => {
-            *ret = string::with_s(c"SYNTHETIC_MODULE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SYNTHETIC_MODULE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ACCESSOR_INFO_TYPE => {
-            *ret = string::with_s(c"ACCESSOR_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ACCESSOR_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ALLOCATION_SITE_TYPE => {
-            *ret = string::with_s(c"ALLOCATION_SITE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ALLOCATION_SITE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ARRAY_LIST_TYPE => {
-            *ret = string::with_s(c"ARRAY_LIST_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ARRAY_LIST_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CELL_TYPE => {
-            *ret = string::with_s(c"CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CONTEXT_CELL_TYPE => {
-            *ret = string::with_s(c"CONTEXT_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"CONTEXT_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::COVERAGE_INFO_TYPE => {
-            *ret = string::with_s(c"COVERAGE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"COVERAGE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CPP_GCMANAGED_BASE_TYPE => {
-            *ret = string::with_s(c"CPP_GCMANAGED_BASE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"CPP_GCMANAGED_BASE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE => {
-            *ret = string::with_s(c"CPP_HEAP_EXTERNAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"CPP_HEAP_EXTERNAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::DESCRIPTOR_ARRAY_TYPE => {
-            *ret = string::with_s(c"DESCRIPTOR_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"DESCRIPTOR_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::DOUBLE_STRING_CACHE_TYPE => {
-            *ret = string::with_s(c"DOUBLE_STRING_CACHE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"DOUBLE_STRING_CACHE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::EMBEDDER_DATA_ARRAY_TYPE => {
-            *ret = string::with_s(c"EMBEDDER_DATA_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"EMBEDDER_DATA_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FEEDBACK_METADATA_TYPE => {
-            *ret = string::with_s(c"FEEDBACK_METADATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"FEEDBACK_METADATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FEEDBACK_VECTOR_TYPE => {
-            *ret = string::with_s(c"FEEDBACK_VECTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"FEEDBACK_VECTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FILLER_TYPE => {
-            *ret = string::with_s(c"FILLER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"FILLER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FREE_SPACE_TYPE => {
-            *ret = string::with_s(c"FREE_SPACE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"FREE_SPACE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::HASH_SEED_WRAPPER_TYPE => {
-            *ret = string::with_s(c"HASH_SEED_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"HASH_SEED_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::HOLE_TYPE => {
-            *ret = string::with_s(c"HOLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"HOLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::INTERCEPTOR_INFO_TYPE => {
-            *ret = string::with_s(c"INTERCEPTOR_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"INTERCEPTOR_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::MEGA_DOM_HANDLER_TYPE => {
-            *ret = string::with_s(c"MEGA_DOM_HANDLER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"MEGA_DOM_HANDLER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE => {
-            *ret = string::with_s(c"ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PREPARSE_DATA_TYPE => {
-            *ret = string::with_s(c"PREPARSE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"PREPARSE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROPERTY_ARRAY_TYPE => {
-            *ret = string::with_s(c"PROPERTY_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"PROPERTY_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROPERTY_CELL_TYPE => {
-            *ret = string::with_s(c"PROPERTY_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"PROPERTY_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SCOPE_INFO_TYPE => {
-            *ret = string::with_s(c"SCOPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SCOPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SCRIPT_CONTEXT_TABLE_TYPE => {
-            *ret = string::with_s(c"SCRIPT_CONTEXT_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SCRIPT_CONTEXT_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SHARED_FUNCTION_INFO_TYPE => {
-            *ret = string::with_s(c"SHARED_FUNCTION_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SHARED_FUNCTION_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SORT_STATE_TYPE => {
-            *ret = string::with_s(c"SORT_STATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SORT_STATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SWISS_NAME_DICTIONARY_TYPE => {
-            *ret = string::with_s(c"SWISS_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"SWISS_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE => {
-            *ret = string::with_s(c"UNINITIALIZED_HEAP_NUMBER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"UNINITIALIZED_HEAP_NUMBER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_CONTINUATION_OBJECT_TYPE => {
-            *ret = string::with_s(c"WASM_CONTINUATION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_CONTINUATION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_FAST_API_CALL_DATA_TYPE => {
-            *ret = string::with_s(c"WASM_FAST_API_CALL_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_FAST_API_CALL_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_FUNC_REF_TYPE => {
-            *ret = string::with_s(c"WASM_FUNC_REF_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_FUNC_REF_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_NULL_TYPE => {
-            *ret = string::with_s(c"WASM_NULL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_NULL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_RESUME_DATA_TYPE => {
-            *ret = string::with_s(c"WASM_RESUME_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_RESUME_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_STACK_OBJECT_TYPE => {
-            *ret = string::with_s(c"WASM_STACK_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_STACK_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_STRING_VIEW_ITER_TYPE => {
-            *ret = string::with_s(c"WASM_STRING_VIEW_ITER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_STRING_VIEW_ITER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_TYPE_INFO_TYPE => {
-            *ret = string::with_s(c"WASM_TYPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_TYPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WEAK_ARRAY_LIST_TYPE => {
-            *ret = string::with_s(c"WEAK_ARRAY_LIST_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WEAK_ARRAY_LIST_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WEAK_CELL_TYPE => {
-            *ret = string::with_s(c"WEAK_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WEAK_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_ARRAY_TYPE => {
-            *ret = string::with_s(c"WASM_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_STRUCT_TYPE => {
-            *ret = string::with_s(c"WASM_STRUCT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_STRUCT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_PROXY_TYPE => {
-            *ret = string::with_s(c"JS_PROXY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_PROXY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_OBJECT_TYPE => {
-            *ret = string::with_s(c"JS_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_MODULE_NAMESPACE_TYPE => {
-            *ret = string::with_s(c"JS_MODULE_NAMESPACE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_MODULE_NAMESPACE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE => {
-            *ret = string::with_s(c"JS_DEFERRED_MODULE_NAMESPACE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_DEFERRED_MODULE_NAMESPACE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_GLOBAL_OBJECT_TYPE => {
-            *ret = string::with_s(c"JS_GLOBAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_GLOBAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_GLOBAL_PROXY_TYPE => {
-            *ret = string::with_s(c"JS_GLOBAL_PROXY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_GLOBAL_PROXY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SPECIAL_API_OBJECT_TYPE => {
-            *ret = string::with_s(c"JS_SPECIAL_API_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_SPECIAL_API_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_PRIMITIVE_WRAPPER_TYPE => {
-            *ret = string::with_s(c"JS_PRIMITIVE_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_PRIMITIVE_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_API_OBJECT_TYPE => {
-            *ret = string::with_s(c"JS_API_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_API_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE => {
-            *ret = string::with_s(c"JS_LAST_DUMMY_API_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_LAST_DUMMY_API_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_DATA_VIEW_TYPE => {
-            *ret = string::with_s(c"JS_DATA_VIEW_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_DATA_VIEW_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE => {
-            *ret = string::with_s(c"JS_RAB_GSAB_DATA_VIEW_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_RAB_GSAB_DATA_VIEW_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TYPED_ARRAY_TYPE => {
-            *ret = string::with_s(c"JS_TYPED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_TYPED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_DETACHED_TYPED_ARRAY_TYPE => {
-            *ret = string::with_s(c"JS_DETACHED_TYPED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_DETACHED_TYPED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ARRAY_BUFFER_TYPE => {
-            *ret = string::with_s(c"JS_ARRAY_BUFFER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ARRAY_BUFFER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE => {
-            *ret = string::with_s(c"JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE => {
-            *ret = string::with_s(c"JS_FUNCTION_WITH_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_FUNCTION_WITH_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            *ret = string::with_s(c"BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            *ret = string::with_s(c"BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            *ret = string::with_s(c"FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            *ret = string::with_s(c"FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            *ret = string::with_s(c"FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            *ret = string::with_s(c"INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            *ret = string::with_s(c"INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            *ret = string::with_s(c"INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            *ret = string::with_s(c"UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            *ret = string::with_s(c"UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            *ret = string::with_s(c"UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret =
+                string::with_value(c"UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            *ret = string::with_s(c"UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ARRAY_CONSTRUCTOR_TYPE => {
-            *ret = string::with_s(c"JS_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_PROMISE_CONSTRUCTOR_TYPE => {
-            *ret = string::with_s(c"JS_PROMISE_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_PROMISE_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE => {
-            *ret = string::with_s(c"JS_REG_EXP_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_REG_EXP_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_CLASS_CONSTRUCTOR_TYPE => {
-            *ret = string::with_s(c"JS_CLASS_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_CLASS_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_BOUND_FUNCTION_TYPE => {
-            *ret = string::with_s(c"JS_BOUND_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_BOUND_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_WRAPPED_FUNCTION_TYPE => {
-            *ret = string::with_s(c"JS_WRAPPED_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_WRAPPED_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE => {
-            *ret = string::with_s(c"JS_ARRAY_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ARRAY_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_PROTOTYPE_TYPE => {
-            *ret = string::with_s(c"JS_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE => {
-            *ret = string::with_s(c"JS_MAP_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_MAP_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_OBJECT_PROTOTYPE_TYPE => {
-            *ret = string::with_s(c"JS_OBJECT_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_OBJECT_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_PROMISE_PROTOTYPE_TYPE => {
-            *ret = string::with_s(c"JS_PROMISE_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_PROMISE_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_REG_EXP_PROTOTYPE_TYPE => {
-            *ret = string::with_s(c"JS_REG_EXP_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_REG_EXP_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE => {
-            *ret = string::with_s(c"JS_SET_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_SET_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SET_PROTOTYPE_TYPE => {
-            *ret = string::with_s(c"JS_SET_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_SET_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE => {
-            *ret = string::with_s(c"JS_STRING_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_STRING_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE => {
-            *ret = string::with_s(c"JS_TYPED_ARRAY_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_TYPED_ARRAY_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE => {
-            *ret = string::with_s(c"JS_ITERATOR_CONCAT_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ITERATOR_CONCAT_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_DROP_HELPER_TYPE => {
-            *ret = string::with_s(c"JS_ITERATOR_DROP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ITERATOR_DROP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_FILTER_HELPER_TYPE => {
-            *ret = string::with_s(c"JS_ITERATOR_FILTER_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ITERATOR_FILTER_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE => {
-            *ret = string::with_s(c"JS_ITERATOR_FLAT_MAP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ITERATOR_FLAT_MAP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_MAP_HELPER_TYPE => {
-            *ret = string::with_s(c"JS_ITERATOR_MAP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ITERATOR_MAP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_TAKE_HELPER_TYPE => {
-            *ret = string::with_s(c"JS_ITERATOR_TAKE_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ITERATOR_TAKE_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_ZIP_HELPER_TYPE => {
-            *ret = string::with_s(c"JS_ITERATOR_ZIP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ITERATOR_ZIP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE => {
-            *ret = string::with_s(c"JS_ITERATOR_ZIP_KEYED_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ITERATOR_ZIP_KEYED_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_MAP_KEY_ITERATOR_TYPE => {
-            *ret = string::with_s(c"JS_MAP_KEY_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_MAP_KEY_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE => {
-            *ret = string::with_s(c"JS_MAP_KEY_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_MAP_KEY_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_MAP_VALUE_ITERATOR_TYPE => {
-            *ret = string::with_s(c"JS_MAP_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_MAP_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE => {
-            *ret = string::with_s(c"JS_SET_KEY_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_SET_KEY_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SET_VALUE_ITERATOR_TYPE => {
-            *ret = string::with_s(c"JS_SET_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_SET_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_DISPOSABLE_STACK_BASE_TYPE => {
-            *ret = string::with_s(c"JS_DISPOSABLE_STACK_BASE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_DISPOSABLE_STACK_BASE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE => {
-            *ret = string::with_s(c"JS_ASYNC_DISPOSABLE_STACK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ASYNC_DISPOSABLE_STACK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE => {
-            *ret = string::with_s(c"JS_SYNC_DISPOSABLE_STACK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_SYNC_DISPOSABLE_STACK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_GENERATOR_OBJECT_TYPE => {
-            *ret = string::with_s(c"JS_GENERATOR_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_GENERATOR_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE => {
-            *ret = string::with_s(c"JS_ASYNC_FUNCTION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ASYNC_FUNCTION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE => {
-            *ret = string::with_s(c"JS_ASYNC_GENERATOR_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ASYNC_GENERATOR_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_MAP_TYPE => {
-            *ret = string::with_s(c"JS_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SET_TYPE => {
-            *ret = string::with_s(c"JS_SET_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_SET_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE => {
-            *ret = string::with_s(c"JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_PROMISE_TYPE => {
-            *ret = string::with_s(c"JS_PROMISE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_PROMISE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_WEAK_MAP_TYPE => {
-            *ret = string::with_s(c"JS_WEAK_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_WEAK_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_WEAK_SET_TYPE => {
-            *ret = string::with_s(c"JS_WEAK_SET_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_WEAK_SET_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ARGUMENTS_OBJECT_TYPE => {
-            *ret = string::with_s(c"JS_ARGUMENTS_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ARGUMENTS_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ARRAY_TYPE => {
-            *ret = string::with_s(c"JS_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ARRAY_ITERATOR_TYPE => {
-            *ret = string::with_s(c"JS_ARRAY_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ARRAY_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE => {
-            *ret = string::with_s(c"JS_ASYNC_FROM_SYNC_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ASYNC_FROM_SYNC_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_COLLATOR_TYPE => {
-            *ret = string::with_s(c"JS_COLLATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_COLLATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE => {
-            *ret = string::with_s(c"JS_CONTEXT_EXTENSION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_CONTEXT_EXTENSION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_DATE_TYPE => {
-            *ret = string::with_s(c"JS_DATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_DATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_DATE_TIME_FORMAT_TYPE => {
-            *ret = string::with_s(c"JS_DATE_TIME_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_DATE_TIME_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_DISPLAY_NAMES_TYPE => {
-            *ret = string::with_s(c"JS_DISPLAY_NAMES_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_DISPLAY_NAMES_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_DURATION_FORMAT_TYPE => {
-            *ret = string::with_s(c"JS_DURATION_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_DURATION_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ERROR_TYPE => {
-            *ret = string::with_s(c"JS_ERROR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_ERROR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_EXTERNAL_OBJECT_TYPE => {
-            *ret = string::with_s(c"JS_EXTERNAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_EXTERNAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_FINALIZATION_REGISTRY_TYPE => {
-            *ret = string::with_s(c"JS_FINALIZATION_REGISTRY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_FINALIZATION_REGISTRY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_LIST_FORMAT_TYPE => {
-            *ret = string::with_s(c"JS_LIST_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_LIST_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_LOCALE_TYPE => {
-            *ret = string::with_s(c"JS_LOCALE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_LOCALE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_MESSAGE_OBJECT_TYPE => {
-            *ret = string::with_s(c"JS_MESSAGE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_MESSAGE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_NUMBER_FORMAT_TYPE => {
-            *ret = string::with_s(c"JS_NUMBER_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_NUMBER_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_PLURAL_RULES_TYPE => {
-            *ret = string::with_s(c"JS_PLURAL_RULES_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_PLURAL_RULES_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_RAW_JSON_TYPE => {
-            *ret = string::with_s(c"JS_RAW_JSON_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_RAW_JSON_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_REG_EXP_TYPE => {
-            *ret = string::with_s(c"JS_REG_EXP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_REG_EXP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE => {
-            *ret = string::with_s(c"JS_REG_EXP_STRING_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_REG_EXP_STRING_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_RELATIVE_TIME_FORMAT_TYPE => {
-            *ret = string::with_s(c"JS_RELATIVE_TIME_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_RELATIVE_TIME_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SEGMENT_ITERATOR_TYPE => {
-            *ret = string::with_s(c"JS_SEGMENT_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_SEGMENT_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SEGMENTER_TYPE => {
-            *ret = string::with_s(c"JS_SEGMENTER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_SEGMENTER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SEGMENTS_TYPE => {
-            *ret = string::with_s(c"JS_SEGMENTS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_SEGMENTS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SHADOW_REALM_TYPE => {
-            *ret = string::with_s(c"JS_SHADOW_REALM_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_SHADOW_REALM_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_STRING_ITERATOR_TYPE => {
-            *ret = string::with_s(c"JS_STRING_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_STRING_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TEMPORAL_DURATION_TYPE => {
-            *ret = string::with_s(c"JS_TEMPORAL_DURATION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_TEMPORAL_DURATION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TEMPORAL_INSTANT_TYPE => {
-            *ret = string::with_s(c"JS_TEMPORAL_INSTANT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_TEMPORAL_INSTANT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE => {
-            *ret = string::with_s(c"JS_TEMPORAL_PLAIN_DATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_TEMPORAL_PLAIN_DATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE => {
-            *ret = string::with_s(c"JS_TEMPORAL_PLAIN_DATE_TIME_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_TEMPORAL_PLAIN_DATE_TIME_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE => {
-            *ret = string::with_s(c"JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE => {
-            *ret = string::with_s(c"JS_TEMPORAL_PLAIN_TIME_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_TEMPORAL_PLAIN_TIME_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE => {
-            *ret = string::with_s(c"JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE => {
-            *ret = string::with_s(c"JS_TEMPORAL_ZONED_DATE_TIME_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_TEMPORAL_ZONED_DATE_TIME_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_V8_BREAK_ITERATOR_TYPE => {
-            *ret = string::with_s(c"JS_V8_BREAK_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_V8_BREAK_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE => {
-            *ret = string::with_s(c"JS_VALID_ITERATOR_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_VALID_ITERATOR_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_WEAK_REF_TYPE => {
-            *ret = string::with_s(c"JS_WEAK_REF_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"JS_WEAK_REF_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE => {
-            *ret = string::with_s(c"WASM_CUSTOM_MAP_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_CUSTOM_MAP_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_EXCEPTION_PACKAGE_TYPE => {
-            *ret = string::with_s(c"WASM_EXCEPTION_PACKAGE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_EXCEPTION_PACKAGE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_GLOBAL_OBJECT_TYPE => {
-            *ret = string::with_s(c"WASM_GLOBAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_GLOBAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_INSTANCE_OBJECT_TYPE => {
-            *ret = string::with_s(c"WASM_INSTANCE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_INSTANCE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_MEMORY_OBJECT_TYPE => {
-            *ret = string::with_s(c"WASM_MEMORY_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_MEMORY_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_MODULE_OBJECT_TYPE => {
-            *ret = string::with_s(c"WASM_MODULE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_MODULE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_SUSPENDING_OBJECT_TYPE => {
-            *ret = string::with_s(c"WASM_SUSPENDING_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_SUSPENDING_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_TABLE_OBJECT_TYPE => {
-            *ret = string::with_s(c"WASM_TABLE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_TABLE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_TAG_OBJECT_TYPE => {
-            *ret = string::with_s(c"WASM_TAG_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_TAG_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_VALUE_OBJECT_TYPE => {
-            *ret = string::with_s(c"WASM_VALUE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"WASM_VALUE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         _ => {}
@@ -4317,7 +4397,7 @@ pub unsafe fn print_instance_type(os: *mut ostream, instance_type: InstanceType)
     print_string(os, t.live())
 }
 
-rt::forward!(*mut ostream as PrintOpcode<InstanceType>: print_opcode(os: Self, instance_type: InstanceType) -> Self = print_instance_type);
+rt::forward!(*mut ostream as OpShl<InstanceType>: op_shl(os: Self, instance_type: InstanceType) -> Self = print_instance_type);
 
 pub unsafe fn print_property_cell_type(os: *mut ostream, type_: PropertyCellType) -> *mut ostream {
     match type_ {
@@ -4347,11 +4427,11 @@ impl Object {
         if representation.is_none() {
             return FieldType::none_with_isolate(isolate);
         }
-        if V8_FLAGS.track_field_types.to_bool() {
+        if V8_FLAGS.track_field_types.to_value() {
             if representation.is_heap_object() && is_heap_object(obj) {
                 // We can track only JavaScript objects with stable maps.
-                let map = DirectHandle::<Map>::with_object(
-                    HeapObject::map(cast::<TaggedObject, TaggedHeapObject, HeapObject, Self>(obj).arrow()),
+                let map = DirectHandle::with_object(
+                    HeapObject::map(cast::<HeapObject, Self, _, TaggedHeapObject>(obj).arrow()),
                     isolate,
                 );
                 if Map::is_stable(map.arrow().arrow().arrow()) && is_js_receiver_map(map.deref()) {
@@ -4370,47 +4450,35 @@ impl Object {
         if !representation.is_double() {
             return object;
         }
+        // DCHECK(!IsUninitializedHeapNumber(*object));
         if is_uninitialized_heap_number(object.deref_2().base) {
             return object;
         }
         if is_uninitialized_hole_object(object.deref_2().base) {
-            return Handle::from_handle::<UninitializedHeapNumber>(
-                FactoryBase::<factory::Factory>::new_uninitialized_heap_number(
-                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                ),
-            );
+            return Handle::from_handle(FactoryBase::<factory::Factory>::new_uninitialized_heap_number(
+                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+            ));
         }
-        let result = FactoryBase::<factory::Factory>::new_heap_number_from_bits::<
-            { AllocationType::Young as u8 },
-            Isolate,
-        >(Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>, 0);
+        let result = FactoryBase::new_heap_number_from_bits::<{ AllocationType::Young as u8 }, Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+            0,
+        );
         if is_heap_number(object.deref_2().base) {
             // Ensure that all bits of the double value are preserved.
             HeapNumber::set_value_as_bits(
                 result.arrow().arrow(),
                 HeapNumber::value_as_bits(
-                    cast::<
-                        TaggedUnion<UnionStringHoleUninitializedHeapNumber, TaggedObject>,
-                        Tagged<HeapNumber>,
-                        HeapNumber,
-                        UnionStringHoleUninitializedHeapNumber,
-                    >(object.deref_2())
-                    .arrow(),
+                    cast::<HeapNumber, UnionStringHoleUninitializedHeapNumber, _, Tagged<HeapNumber>>(object.deref_2())
+                        .arrow(),
                 ),
             );
         } else {
             HeapNumber::set_value(
                 result.arrow().arrow(),
-                cast::<
-                    TaggedUnion<UnionStringHoleUninitializedHeapNumber, TaggedObject>,
-                    TaggedSmi,
-                    Smi,
-                    UnionStringHoleUninitializedHeapNumber,
-                >(object.deref_2())
-                .value() as f64,
+                cast::<Smi, UnionStringHoleUninitializedHeapNumber, _, TaggedSmi>(object.deref_2()).value() as f64,
             );
         }
-        Handle::from_handle::<HeapNumber>(result)
+        Handle::from_handle(result)
     }
 
     pub unsafe fn to_object_impl(
@@ -4418,63 +4486,38 @@ impl Object {
         object: DirectHandle<Self>,
         method_name: *const i8,
     ) -> MaybeHandle<JSReceiver> {
+        rt::dcheck!(!is_js_receiver(object.deref_object())); // Use ToObject() for fast path.
         let native_context = DirectHandle::<Context>::from_handle_native_context(Isolate::native_context(isolate));
         let constructor: DirectHandle<JSFunction> = if is_smi_object(object.deref_object()) {
-            direct_handle_tagged::<Tagged<JSFunction>, JSFunction>(
+            direct_handle_tagged::<JSFunction, Tagged<JSFunction>>(
                 Context::number_function(native_context.arrow().arrow().arrow()),
                 isolate,
             )
         } else {
             let constructor_function_index = Map::get_constructor_function_index(
                 HeapObject::map(
-                    cast::<DirectHandle<Self>, DirectHandle<HeapObject>, HeapObject, Self>(object)
-                        .arrow()
-                        .arrow_heap_object()
-                        .arrow(),
+                    cast::<HeapObject, Self, _, DirectHandle<HeapObject>>(object).arrow().arrow_heap_object().arrow(),
                 )
                 .arrow(),
             );
             if constructor_function_index == Map::NO_CONSTRUCTOR_FUNCTION_INDEX {
                 if !method_name.is_null() {
-                    Isolate::throw(
+                    throw_new_error_4!(
                         isolate,
-                        TaggedObject::from_tagged_impl(
-                            factory::Factory::new_type_error_with_args_string(
-                                Isolate::factory(isolate),
-                                MessageTemplate::CalledOnNullOrUndefined,
-                                FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                                    method_name,
-                                    AllocationType::Young,
-                                ),
+                        new_type_error_with_args_string_handle(
+                            MessageTemplate::CalledOnNullOrUndefined,
+                            FactoryBase::new_string_from_ascii_checked(
+                                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                                method_name,
+                                AllocationType::Young
                             )
-                            .deref()
-                            .base
-                            .base,
-                        ),
-                        std::ptr::null_mut::<MessageLocation>(),
-                        false,
-                    );
-                    return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-                }
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error(
-                            Isolate::factory(isolate),
-                            MessageTemplate::UndefinedOrNullToObject,
                         )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
+                    );
+                }
+                throw_new_error_2!(isolate, new_type_error(MessageTemplate::UndefinedOrNullToObject));
             }
-            direct_handle_tagged::<Tagged<JSFunction>, JSFunction>(
-                cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Self>(Context::get_no_cell(
+            direct_handle_tagged::<JSFunction, Tagged<JSFunction>>(
+                cast::<JSFunction, Self, _, Tagged<JSFunction>>(Context::get_no_cell(
                     native_context.arrow().arrow().arrow(),
                     constructor_function_index,
                 )),
@@ -4488,27 +4531,24 @@ impl Object {
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         );
         JSPrimitiveWrapper::set_value(
-            cast::<Handle<JSObject>, Handle<JSPrimitiveWrapper>, JSPrimitiveWrapper, JSObject>(result).arrow().arrow(),
-            cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Self>(object.deref_object()),
+            cast::<JSPrimitiveWrapper, JSObject, _, Handle<JSPrimitiveWrapper>>(result).arrow().arrow(),
+            cast::<JSAny, Self, _, _>(object.deref_object()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        MaybeHandle::from_handle::<JSObject>(result)
+        MaybeHandle::from_handle(result)
     }
 
     /// ES6 section 9.2.1.2, OrdinaryCallBindThis for sloppy callee.
     pub unsafe fn convert_receiver(isolate: *mut Isolate, object: DirectHandle<Self>) -> MaybeDirectHandle<JSReceiver> {
         if is_js_receiver(object.deref_object()) {
-            return MaybeDirectHandle::from_direct_handle(cast::<
-                DirectHandle<Self>,
-                DirectHandle<JSReceiver>,
-                JSReceiver,
-                Self,
-            >(object));
+            return MaybeDirectHandle::from_direct_handle(cast::<JSReceiver, Self, _, DirectHandle<JSReceiver>>(
+                object,
+            ));
         }
         if is_null_or_undefined(object.deref_object()) {
-            return MaybeDirectHandle::from_handle::<JSGlobalProxy>(Isolate::global_proxy(isolate));
+            return MaybeDirectHandle::from_handle(Isolate::global_proxy(isolate));
         }
-        Self::to_object_object_direct_handle(isolate, object, std::ptr::null::<i8>())
+        Self::to_object_object_direct_handle(isolate, object, ptr::null())
     }
 
     pub unsafe fn convert_to_number_direct_handle(
@@ -4517,258 +4557,179 @@ impl Object {
     ) -> MaybeDirectHandle<Number> {
         loop {
             if is_number(input.deref_object()) {
-                return MaybeDirectHandle::from_direct_handle(cast::<
-                    DirectHandle<Self>,
-                    DirectHandle<Number>,
-                    Number,
-                    Self,
-                >(input));
+                return MaybeDirectHandle::from_direct_handle(cast::<Number, Self, _, DirectHandle<Number>>(input));
             }
             if is_string(input.deref_object()) {
                 return MaybeDirectHandle::from_direct_handle(String::to_number_direct_handle(
                     isolate,
-                    cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(input),
+                    cast::<String, Self, _, _>(input),
                 ));
             }
             if heap_object::is_oddball(input.deref_object()) {
-                return MaybeDirectHandle::from_handle::<Number>(Oddball::to_number_with_isolate(
+                return MaybeDirectHandle::from_handle(Oddball::to_number_with_isolate(
                     isolate,
-                    cast::<DirectHandle<Self>, DirectHandle<Oddball>, Oddball, Self>(input),
+                    cast::<Oddball, Self, _, _>(input),
                 ));
             }
             if is_symbol(input.deref_object()) {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::SymbolToNumber)
-                            .deref()
-                            .base
-                            .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+                throw_new_error!(isolate, new_type_error(MessageTemplate::SymbolToNumber));
             }
             if is_bigint(input.deref_object()) {
-                Isolate::throw(
+                throw_new_error!(isolate, new_type_error(MessageTemplate::BigIntToNumber));
+            }
+            // DCHECK((isolate)->has_exception());
+            assign_return_on_exception!(
+                &raw mut input,
+                JSReceiver::to_primitive_direct_handle(
                     isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::BigIntToNumber)
-                            .deref()
-                            .base
-                            .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
-            if !JSReceiver::to_primitive_direct_handle(
-                isolate,
-                cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(input),
-                ToPrimitiveHint::Number,
-            )
-            .to(&raw mut input)
-            {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+                    cast::<JSReceiver, Self, _, _>(input),
+                    ToPrimitiveHint::Number
+                )
+            );
         }
     }
 
     pub unsafe fn convert_to_number_handle(isolate: *mut Isolate, mut input: Handle<Self>) -> MaybeHandle<Number> {
         loop {
             if is_number(input.deref_object()) {
-                return MaybeHandle::from_handle::<Number>(cast::<Handle<Self>, Handle<Number>, Number, Self>(input));
+                return MaybeHandle::from_handle(cast::<Number, Self, _, Handle<Number>>(input));
             }
             if is_string(input.deref_object()) {
-                return MaybeHandle::from_handle::<Number>(String::to_number_handle(
-                    isolate,
-                    cast::<Handle<Self>, Handle<String>, String, Self>(input),
-                ));
+                return MaybeHandle::from_handle(String::to_number_handle(isolate, cast::<String, Self, _, _>(input)));
             }
             if heap_object::is_oddball(input.deref_object()) {
-                return MaybeHandle::from_handle::<Number>(Oddball::to_number_with_isolate(
+                return MaybeHandle::from_handle(Oddball::to_number_with_isolate(
                     isolate,
-                    DirectHandle::<Oddball>::from_handle(cast::<Handle<Self>, Handle<Oddball>, Oddball, Self>(input)),
+                    DirectHandle::from_handle(cast::<Oddball, Self, _, Handle<Oddball>>(input)),
                 ));
             }
             if is_symbol(input.deref_object()) {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::SymbolToNumber)
-                            .deref()
-                            .base
-                            .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
+                throw_new_error_2!(isolate, new_type_error(MessageTemplate::SymbolToNumber));
             }
             if is_bigint(input.deref_object()) {
-                Isolate::throw(
+                throw_new_error_2!(isolate, new_type_error(MessageTemplate::BigIntToNumber));
+            }
+            assign_return_on_exception_4!(
+                &raw mut input,
+                JSReceiver::to_primitive_handle(
                     isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::BigIntToNumber)
-                            .deref()
-                            .base
-                            .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-            }
-            if !JSReceiver::to_primitive_handle(
-                isolate,
-                cast::<Handle<Self>, Handle<JSReceiver>, JSReceiver, Self>(input),
-                ToPrimitiveHint::Number,
-            )
-            .to(&raw mut input)
-            {
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+                    cast::<JSReceiver, Self, _, _>(input),
+                    ToPrimitiveHint::Number
+                )
+            );
         }
     }
+}
 
+rt::forward!(Object as ConvertToNumber<DirectHandle<Object>, MaybeDirectHandle<Number>>: convert_to_number(isolate: *mut Isolate, input: DirectHandle<Object>) -> MaybeDirectHandle<Number> = Self::convert_to_number_direct_handle);
+rt::forward!(Object as ConvertToNumber<Handle<Object>, MaybeHandle<Number>>: convert_to_number(isolate: *mut Isolate, input: Handle<Object>) -> MaybeHandle<Number> = Self::convert_to_number_handle);
+
+impl Object {
     pub unsafe fn convert_to_numeric_direct_handle(
         isolate: *mut Isolate,
         mut input: DirectHandle<Self>,
     ) -> MaybeDirectHandle<Numeric> {
         loop {
             if is_number(input.deref_object()) {
-                return MaybeDirectHandle::from_direct_handle_number(cast::<
-                    DirectHandle<Self>,
-                    DirectHandle<Number>,
-                    Number,
-                    Self,
-                >(input));
+                return MaybeDirectHandle::from_direct_handle_number(cast::<Number, Self, _, _>(input));
             }
             if is_string(input.deref_object()) {
                 return MaybeDirectHandle::from_direct_handle_number(String::to_number_direct_handle(
                     isolate,
-                    cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(input),
+                    cast::<String, Self, _, _>(input),
                 ));
             }
             if heap_object::is_oddball(input.deref_object()) {
-                return MaybeDirectHandle::from_handle::<Number>(Oddball::to_number_with_isolate(
+                return MaybeDirectHandle::from_handle(Oddball::to_number_with_isolate(
                     isolate,
-                    cast::<DirectHandle<Self>, DirectHandle<Oddball>, Oddball, Self>(input),
+                    cast::<Oddball, Self, _, _>(input),
                 ));
             }
             if is_symbol(input.deref_object()) {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::SymbolToNumber)
-                            .deref()
-                            .base
-                            .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+                throw_new_error!(isolate, new_type_error(MessageTemplate::SymbolToNumber));
             }
             if is_bigint(input.deref_object()) {
-                return MaybeDirectHandle::<Numeric>::from_direct_handle_bigint(cast::<
-                    DirectHandle<Self>,
-                    DirectHandle<BigInt>,
-                    BigInt,
-                    Self,
-                >(input));
+                return MaybeDirectHandle::<Numeric>::from_direct_handle_bigint(cast::<BigInt, Self, _, _>(input));
             }
-            if !JSReceiver::to_primitive_direct_handle(
-                isolate,
-                cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(input),
-                ToPrimitiveHint::Number,
-            )
-            .to(&raw mut input)
-            {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            // DCHECK((isolate)->has_exception());
+            assign_return_on_exception!(
+                &raw mut input,
+                JSReceiver::to_primitive_direct_handle(
+                    isolate,
+                    cast::<JSReceiver, Self, _, _>(input),
+                    ToPrimitiveHint::Number
+                )
+            );
         }
     }
 
     pub unsafe fn convert_to_numeric_handle(isolate: *mut Isolate, mut input: Handle<Self>) -> MaybeHandle<Numeric> {
         loop {
             if is_number(input.deref_object()) {
-                return MaybeHandle::from_handle::<Number>(cast::<Handle<Self>, Handle<Number>, Number, Self>(input));
+                return MaybeHandle::from_handle(cast::<Number, Self, _, Handle<Number>>(input));
             }
             if is_string(input.deref_object()) {
-                return MaybeHandle::from_handle::<Number>(String::to_number_handle(
-                    isolate,
-                    cast::<Handle<Self>, Handle<String>, String, Self>(input),
-                ));
+                return MaybeHandle::from_handle(String::to_number_handle(isolate, cast::<String, Self, _, _>(input)));
             }
             if heap_object::is_oddball(input.deref_object()) {
-                return MaybeHandle::from_handle::<Number>(Oddball::to_number_with_isolate(
+                return MaybeHandle::from_handle(Oddball::to_number_with_isolate(
                     isolate,
-                    DirectHandle::<Oddball>::from_handle(cast::<Handle<Self>, Handle<Oddball>, Oddball, Self>(input)),
+                    DirectHandle::from_handle(cast::<Oddball, Self, _, Handle<Oddball>>(input)),
                 ));
             }
             if is_symbol(input.deref_object()) {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::SymbolToNumber)
-                            .deref()
-                            .base
-                            .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
+                throw_new_error_2!(isolate, new_type_error(MessageTemplate::SymbolToNumber));
             }
             if is_bigint(input.deref_object()) {
-                return MaybeHandle::from_handle::<BigInt>(cast::<Handle<Self>, Handle<BigInt>, BigInt, Self>(input));
+                return MaybeHandle::from_handle(cast::<BigInt, Self, _, Handle<BigInt>>(input));
             }
-            if !JSReceiver::to_primitive_handle(
-                isolate,
-                cast::<Handle<Self>, Handle<JSReceiver>, JSReceiver, Self>(input),
-                ToPrimitiveHint::Number,
-            )
-            .to(&raw mut input)
-            {
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            assign_return_on_exception_4!(
+                &raw mut input,
+                JSReceiver::to_primitive_handle(
+                    isolate,
+                    cast::<JSReceiver, Self, _, _>(input),
+                    ToPrimitiveHint::Number
+                )
+            );
         }
     }
+}
 
+rt::forward!(Object as ConvertToNumeric<DirectHandle<Object>, MaybeDirectHandle<Numeric>>: convert_to_numeric(isolate: *mut Isolate, input: DirectHandle<Object>) -> MaybeDirectHandle<Numeric> = Self::convert_to_numeric_direct_handle);
+rt::forward!(Object as ConvertToNumeric<Handle<Object>, MaybeHandle<Numeric>>: convert_to_numeric(isolate: *mut Isolate, input: Handle<Object>) -> MaybeHandle<Numeric> = Self::convert_to_numeric_handle);
+
+impl Object {
     pub unsafe fn convert_to_integer_direct_handle(
         isolate: *mut Isolate,
         mut input: DirectHandle<Self>,
     ) -> MaybeDirectHandle<Number> {
         if !Self::convert_to_number_direct_handle(isolate, input).to_object(&raw mut input) {
+            // DCHECK((isolate)->has_exception());
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if is_smi_object(input.deref_object()) {
-            return MaybeDirectHandle::from_direct_handle_smi(
-                cast::<DirectHandle<Self>, DirectHandle<Smi>, Smi, Self>(input),
-            );
+            return MaybeDirectHandle::from_direct_handle_smi(cast::<Smi, Self, _, _>(input));
         }
-        MaybeDirectHandle::from_handle::<Number>(FactoryBase::<factory::Factory>::new_number_young(
+        MaybeDirectHandle::from_handle(FactoryBase::<factory::Factory>::new_number_young(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             double_to_integer(HeapNumber::value(
-                cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Self>(input.deref_object()).arrow(),
+                cast::<HeapNumber, Self, _, Tagged<HeapNumber>>(input.deref_object()).arrow(),
             )),
         ))
     }
 
     pub unsafe fn convert_to_integer_handle(isolate: *mut Isolate, mut input: Handle<Self>) -> MaybeHandle<Number> {
         if !Self::convert_to_number_handle(isolate, input).to_object(&raw mut input) {
+            // DCHECK((isolate)->has_exception());
             return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if is_smi_object(input.deref_object()) {
-            return MaybeHandle::from_handle::<Smi>(cast::<Handle<Self>, Handle<Smi>, Smi, Self>(input));
+            return MaybeHandle::from_handle(cast::<Smi, Self, _, Handle<Smi>>(input));
         }
-        MaybeHandle::from_handle::<Number>(FactoryBase::<factory::Factory>::new_number_young(
+        MaybeHandle::from_handle(FactoryBase::<factory::Factory>::new_number_young(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             double_to_integer(HeapNumber::value(
-                cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Self>(input.deref_object()).arrow(),
+                cast::<HeapNumber, Self, _, Tagged<HeapNumber>>(input.deref_object()).arrow(),
             )),
         ))
     }
@@ -4778,32 +4739,32 @@ impl Object {
         mut input: DirectHandle<Self>,
     ) -> MaybeDirectHandle<Number> {
         if !Self::convert_to_number_direct_handle(isolate, input).to_object(&raw mut input) {
+            // DCHECK((isolate)->has_exception());
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if is_smi_object(input.deref_object()) {
-            return MaybeDirectHandle::from_direct_handle_smi(
-                cast::<DirectHandle<Self>, DirectHandle<Smi>, Smi, Self>(input),
-            );
+            return MaybeDirectHandle::from_direct_handle_smi(cast::<Smi, Self, _, _>(input));
         }
-        MaybeDirectHandle::from_handle::<Number>(FactoryBase::<factory::Factory>::new_number_from_int(
+        MaybeDirectHandle::from_handle(FactoryBase::<factory::Factory>::new_number_from_int(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             double_to_int32(HeapNumber::value(
-                cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Self>(input.deref_object()).arrow(),
+                cast::<HeapNumber, Self, _, Tagged<HeapNumber>>(input.deref_object()).arrow(),
             )),
         ))
     }
 
     pub unsafe fn convert_to_int32_handle(isolate: *mut Isolate, mut input: Handle<Self>) -> MaybeHandle<Number> {
         if !Self::convert_to_number_handle(isolate, input).to_object(&raw mut input) {
+            // DCHECK((isolate)->has_exception());
             return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if is_smi_object(input.deref_object()) {
-            return MaybeHandle::from_handle::<Smi>(cast::<Handle<Self>, Handle<Smi>, Smi, Self>(input));
+            return MaybeHandle::from_handle(cast::<Smi, Self, _, Handle<Smi>>(input));
         }
-        MaybeHandle::from_handle::<Number>(FactoryBase::<factory::Factory>::new_number_from_int(
+        MaybeHandle::from_handle(FactoryBase::<factory::Factory>::new_number_from_int(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             double_to_int32(HeapNumber::value(
-                cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Self>(input.deref_object()).arrow(),
+                cast::<HeapNumber, Self, _, Tagged<HeapNumber>>(input.deref_object()).arrow(),
             )),
         ))
     }
@@ -4813,127 +4774,36 @@ impl Object {
         mut input: DirectHandle<Self>,
     ) -> MaybeDirectHandle<Number> {
         if !Self::convert_to_number_direct_handle(isolate, input).to_object(&raw mut input) {
+            // DCHECK((isolate)->has_exception());
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if is_smi_object(input.deref_object()) && Smi::to_int(input.deref_object()) >= 0 {
-            return MaybeDirectHandle::from_direct_handle_smi(
-                cast::<DirectHandle<Self>, DirectHandle<Smi>, Smi, Self>(input),
-            );
+            return MaybeDirectHandle::from_direct_handle_smi(cast::<Smi, Self, _, _>(input));
         }
-        MaybeDirectHandle::from_handle::<Number>(FactoryBase::<factory::Factory>::new_number_from_uint::<
-            Isolate,
+        MaybeDirectHandle::from_handle(FactoryBase::<factory::Factory>::new_number_from_uint::<
             { AllocationType::Young as u8 },
+            Isolate,
         >(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-            double_to_uint32(Self::number_value(
-                cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(input.deref_object()),
-            )),
+            double_to_uint32(Self::number_value(cast::<Number, Self, _, _>(input.deref_object()))),
         ))
     }
 
     pub unsafe fn convert_to_uint32_handle(isolate: *mut Isolate, mut input: Handle<Self>) -> MaybeHandle<Number> {
         if !Self::convert_to_number_handle(isolate, input).to_object(&raw mut input) {
+            // DCHECK((isolate)->has_exception());
             return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if is_smi_object(input.deref_object()) && Smi::to_int(input.deref_object()) >= 0 {
-            return MaybeHandle::from_handle::<Smi>(cast::<Handle<Self>, Handle<Smi>, Smi, Self>(input));
+            return MaybeHandle::from_handle(cast::<Smi, Self, _, Handle<Smi>>(input));
         }
-        MaybeHandle::from_handle::<Number>(FactoryBase::<factory::Factory>::new_number_from_uint::<
-            Isolate,
+        MaybeHandle::from_handle(FactoryBase::<factory::Factory>::new_number_from_uint::<
             { AllocationType::Young as u8 },
+            Isolate,
         >(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-            double_to_uint32(Self::number_value(
-                cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(input.deref_object()),
-            )),
+            double_to_uint32(Self::number_value(cast::<Number, Self, _, _>(input.deref_object()))),
         ))
-    }
-
-    pub unsafe fn convert_to_name_direct_handle(
-        isolate: *mut Isolate,
-        mut input: DirectHandle<Self>,
-    ) -> MaybeDirectHandle<Name> {
-        if !Self::to_primitive_object_direct_handle(isolate, input, ToPrimitiveHint::String).to(&raw mut input) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
-        if is_name(input.deref_object()) {
-            return MaybeDirectHandle::from_direct_handle(cast::<DirectHandle<Self>, DirectHandle<Name>, Name, Self>(
-                input,
-            ));
-        }
-        MaybeDirectHandle::from_maybe_direct_handle::<String>(Self::to_string_object_direct_handle(isolate, input))
-    }
-
-    pub unsafe fn convert_to_name_handle(isolate: *mut Isolate, mut input: Handle<Self>) -> MaybeHandle<Name> {
-        if !Self::to_primitive_object_handle(isolate, input, ToPrimitiveHint::String).to(&raw mut input) {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
-        if is_name(input.deref_object()) {
-            return MaybeHandle::from_handle::<Name>(cast::<Handle<Self>, Handle<Name>, Name, Self>(input));
-        }
-        MaybeHandle::from_maybe_handle::<String>(Self::to_string_object_handle(isolate, input))
-    }
-
-    /// ES6 7.1.14
-    pub unsafe fn convert_to_property_key_direct_handle(
-        isolate: *mut Isolate,
-        value: DirectHandle<Self>,
-    ) -> MaybeDirectHandle<Self> {
-        // 1. Let key be ToPrimitive(argument, hint String).
-        let maybe_key = Self::to_primitive_object_direct_handle(isolate, value, ToPrimitiveHint::String);
-        // 2. ReturnIfAbrupt(key).
-        let mut key = DirectHandle::<Self>::new();
-        if !maybe_key.to_handle(&raw mut key) {
-            return MaybeDirectHandle::from_direct_handle(key);
-        }
-        // 3. If Type(key) is Symbol, then return key.
-        if is_symbol(key.deref_object()) {
-            return MaybeDirectHandle::from_direct_handle(key);
-        }
-        // 4. Return ToString(key).
-        // Extending spec'ed behavior, we'd be happy to return an element index.
-        if is_smi_object(key.deref_object()) {
-            return MaybeDirectHandle::from_direct_handle(key);
-        }
-        if is_heap_number(key.deref_object()) {
-            let mut uint_value: u32 = 0;
-            if Self::to_array_length(value.deref_object(), &raw mut uint_value) && uint_value <= Smi::MAX_VALUE as u32 {
-                return MaybeDirectHandle::from_direct_handle(DirectHandle::<Self>::with_object_object(
-                    TaggedObject::from_tagged_impl(Smi::from_int(uint_value as i32).base),
-                    isolate,
-                ));
-            }
-        }
-        MaybeDirectHandle::from_maybe_direct_handle::<String>(Self::to_string_object_direct_handle(isolate, key))
-    }
-
-    pub unsafe fn convert_to_property_key_handle(isolate: *mut Isolate, value: Handle<Self>) -> MaybeHandle<Self> {
-        // 1. Let key be ToPrimitive(argument, hint String).
-        let maybe_key = Self::to_primitive_object_handle(isolate, value, ToPrimitiveHint::String);
-        // 2. ReturnIfAbrupt(key).
-        let mut key = Handle::<Self>::new();
-        if !maybe_key.to_handle(&raw mut key) {
-            return MaybeHandle::from_handle::<Self>(key);
-        }
-        // 3. If Type(key) is Symbol, then return key.
-        if is_symbol(key.deref_object()) {
-            return MaybeHandle::from_handle::<Self>(key);
-        }
-        // 4. Return ToString(key).
-        // Extending spec'ed behavior, we'd be happy to return an element index.
-        if is_smi_object(key.deref_object()) {
-            return MaybeHandle::from_handle::<Self>(key);
-        }
-        if is_heap_number(key.deref_object()) {
-            let mut uint_value: u32 = 0;
-            if Self::to_array_length(value.deref_object(), &raw mut uint_value) && uint_value <= Smi::MAX_VALUE as u32 {
-                return MaybeHandle::from_handle::<Self>(Handle::<Self>::with_object_object(
-                    TaggedObject::from_tagged_impl(Smi::from_int(uint_value as i32).base),
-                    isolate,
-                ));
-            }
-        }
-        MaybeHandle::from_maybe_handle::<String>(Self::to_string_object_handle(isolate, key))
     }
 
     pub unsafe fn convert_to_string_direct_handle(
@@ -4941,138 +4811,107 @@ impl Object {
         mut input: DirectHandle<Self>,
     ) -> MaybeDirectHandle<String> {
         loop {
+            // DCHECK(!is_wasm_null(*input));
             if heap_object::is_oddball(input.deref_object()) {
-                let result = DirectHandle::<String>::with_object(
-                    Oddball::to_string(
-                        cast::<DirectHandle<Self>, DirectHandle<Oddball>, Oddball, Self>(input).arrow().arrow().arrow(),
-                    ),
+                let result = DirectHandle::with_object(
+                    Oddball::to_string(cast::<Oddball, Self, _, DirectHandle<Oddball>>(input).arrow().arrow().arrow()),
                     isolate,
                 );
                 return MaybeDirectHandle::from_direct_handle(result);
             }
             if is_number(input.deref_object()) {
-                return MaybeDirectHandle::from_handle::<String>(
-                    FactoryBase::<factory::Factory>::number_to_string_with_number(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                        input,
-                        NumberCacheMode::Both,
-                    ),
-                );
+                return MaybeDirectHandle::from_handle(FactoryBase::number_to_string_with_number(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    input,
+                    NumberCacheMode::Both,
+                ));
             }
             if is_symbol(input.deref_object()) {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::SymbolToString)
-                            .deref()
-                            .base
-                            .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+                throw_new_error!(isolate, new_type_error(MessageTemplate::SymbolToString));
             }
             if is_bigint(input.deref_object()) {
                 return MaybeDirectHandle::from_maybe_handle(BigInt::to_string(
                     isolate,
-                    cast::<DirectHandle<Self>, DirectHandle<BigInt>, BigInt, Self>(input),
+                    cast::<BigInt, Self, _, _>(input),
                     10,
                     ShouldThrow::ThrowOnError,
                 ));
             }
-            assign_return_on_exception_4!(
+            // DCHECK((isolate)->has_exception());
+            assign_return_on_exception!(
                 &raw mut input,
                 JSReceiver::to_primitive_direct_handle(
                     isolate,
-                    cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(input),
+                    cast::<JSReceiver, Self, _, _>(input),
                     ToPrimitiveHint::String
                 )
             );
             // The previous isString() check happened in Object::ToString and thus we
             // put it at the end of the loop in this helper.
             if is_string(input.deref_object()) {
-                return MaybeDirectHandle::from_direct_handle(cast::<
-                    DirectHandle<Self>,
-                    DirectHandle<String>,
-                    String,
-                    Self,
-                >(input));
+                return MaybeDirectHandle::from_direct_handle(cast::<String, Self, _, DirectHandle<String>>(input));
             }
         }
     }
 
     pub unsafe fn convert_to_string_handle(isolate: *mut Isolate, mut input: Handle<Self>) -> MaybeHandle<String> {
         loop {
+            // DCHECK(!is_wasm_null(*input));
             if heap_object::is_oddball(input.deref_object()) {
-                let result = Handle::<String>::with_object(
-                    Oddball::to_string(cast::<Handle<Self>, Handle<Oddball>, Oddball, Self>(input).arrow().arrow()),
+                let result = Handle::with_object(
+                    Oddball::to_string(cast::<Oddball, Self, _, Handle<Oddball>>(input).arrow().arrow()),
                     isolate,
                 );
-                return MaybeHandle::from_handle::<String>(result);
+                return MaybeHandle::from_handle(result);
             }
             if is_number(input.deref_object()) {
-                return MaybeHandle::from_handle::<String>(
-                    FactoryBase::<factory::Factory>::number_to_string_with_number(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                        DirectHandle::<Self>::from_handle(input),
-                        NumberCacheMode::Both,
-                    ),
-                );
+                return MaybeHandle::from_handle(FactoryBase::number_to_string_with_number(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    DirectHandle::from_handle(input),
+                    NumberCacheMode::Both,
+                ));
             }
             if is_symbol(input.deref_object()) {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::SymbolToString)
-                            .deref()
-                            .base
-                            .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
+                throw_new_error_2!(isolate, new_type_error(MessageTemplate::SymbolToString));
             }
             if is_bigint(input.deref_object()) {
                 return BigInt::to_string(
                     isolate,
-                    DirectHandle::<BigInt>::from_handle(cast::<Handle<Self>, Handle<BigInt>, BigInt, Self>(input)),
+                    DirectHandle::from_handle(cast::<BigInt, Self, _, Handle<BigInt>>(input)),
                     10,
                     ShouldThrow::ThrowOnError,
                 );
             }
-            if !JSReceiver::to_primitive_handle(
-                isolate,
-                cast::<Handle<Self>, Handle<JSReceiver>, JSReceiver, Self>(input),
-                ToPrimitiveHint::String,
-            )
-            .to(&raw mut input)
-            {
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            assign_return_on_exception_4!(
+                &raw mut input,
+                JSReceiver::to_primitive_handle(
+                    isolate,
+                    cast::<JSReceiver, Self, _, _>(input),
+                    ToPrimitiveHint::String
+                )
+            );
             // The previous isString() check happened in Object::ToString and thus we
             // put it at the end of the loop in this helper.
             if is_string(input.deref_object()) {
-                return MaybeHandle::from_handle::<String>(cast::<Handle<Self>, Handle<String>, String, Self>(input));
+                return MaybeHandle::from_handle(cast::<String, Self, _, Handle<String>>(input));
             }
         }
     }
 }
 
+rt::forward!(Object as ConvertToString<DirectHandle<Object>, MaybeDirectHandle<String>>: convert_to_string(isolate: *mut Isolate, input: DirectHandle<Object>) -> MaybeDirectHandle<String> = Self::convert_to_string_direct_handle);
+rt::forward!(Object as ConvertToString<Handle<Object>, MaybeHandle<String>>: convert_to_string(isolate: *mut Isolate, input: Handle<Object>) -> MaybeHandle<String> = Self::convert_to_string_handle);
+
 pub unsafe fn is_error_object(isolate: *mut Isolate, object: DirectHandle<Object>) -> bool {
     if !is_js_object(object.deref_object()) {
         return false;
     }
-    ErrorUtils::has_error_stack_symbol_own_property(
-        isolate,
-        cast::<DirectHandle<Object>, DirectHandle<JSObject>, JSObject, Object>(object),
-    )
+    ErrorUtils::has_error_stack_symbol_own_property(isolate, cast::<JSObject, Object, _, _>(object))
 }
 
 pub unsafe fn as_string_or_empty(isolate: *mut Isolate, object: DirectHandle<Object>) -> DirectHandle<String> {
     if is_string(object.deref_object()) {
-        cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(object)
+        cast::<String, Object, _, DirectHandle<String>>(object)
     } else {
         DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<factory::Factory>::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
@@ -5087,19 +4926,17 @@ pub unsafe fn no_side_effects_error_to_string(
     let name_key = DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<factory::Factory>::name_string(
         Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
     ));
-    let name = DirectHandle::<Object>::from_handle(JSReceiver::get_data_property_isolate(
+    let name = DirectHandle::from_handle(JSReceiver::get_data_property_isolate(
         isolate,
         error,
         name_key,
         AllowAllocation::new(true),
     ));
     let name_str = as_string_or_empty(isolate, name);
-    let msg_key = DirectHandle::<Name>::from_handle_internalized_string(
-        FactoryBase::<factory::Factory>::message_string::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-        ),
-    );
-    let msg = DirectHandle::<Object>::from_handle(JSReceiver::get_data_property_isolate(
+    let msg_key = DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::message_string::<Isolate>(
+        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+    ));
+    let msg = DirectHandle::from_handle(JSReceiver::get_data_property_isolate(
         isolate,
         error,
         msg_key,
@@ -5118,7 +4955,7 @@ pub unsafe fn no_side_effects_error_to_string(
     // ": "
     if String::length(name_str.arrow().arrow().arrow()).wrapping_add(suffix_size).wrapping_add(2) > String::MAX_LENGTH {
         let connector_size = rt::len(NO_SIDE_EFFECTS_ERROR_TO_STRING_CONNECTOR.p()) as i32;
-        let truncated_name = DirectHandle::<String>::from_handle(factory::Factory::new_proper_sub_string(
+        let truncated_name = DirectHandle::from_handle(factory::Factory::new_proper_sub_string(
             Isolate::factory(isolate),
             name_str,
             0,
@@ -5134,7 +4971,7 @@ pub unsafe fn no_side_effects_error_to_string(
         IncrementalStringBuilder::append_c_string_literal::<22, 22>(builder, ERROR_SUFFIX.p());
     } else {
         IncrementalStringBuilder::append_string_string(builder, name_str);
-        IncrementalStringBuilder::append_c_string_literal::<3, 3>(builder, rt::literal(b": \0"));
+        IncrementalStringBuilder::append_c_string_literal::<3, _>(builder, rt::literal(b": \0"));
         if (IncrementalStringBuilder::length(builder) as u32)
             .wrapping_add(String::length(msg_str.arrow().arrow().arrow()))
             <= String::MAX_LENGTH
@@ -5159,121 +4996,95 @@ impl Object {
         rt::object!(no_js = DisallowJavascriptExecution::construct_with_isolate(isolate));
         if is_any_hole(input.deref_object()) {
             if is_the_hole_object(input.deref_object()) {
-                return MaybeDirectHandle::from_handle::<String>(
-                    FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                        c"TheHole".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                );
+                return MaybeDirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    c"TheHole".as_ptr(),
+                    AllocationType::Young,
+                ));
             }
             if is_property_cell_hole_object(input.deref_object()) {
-                return MaybeDirectHandle::from_handle::<String>(
-                    FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                        c"PropertyCellHole".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                );
+                return MaybeDirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    c"PropertyCellHole".as_ptr(),
+                    AllocationType::Young,
+                ));
             }
             if is_hash_table_hole_object(input.deref_object()) {
-                return MaybeDirectHandle::from_handle::<String>(
-                    FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                        c"HashTableHole".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                );
+                return MaybeDirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    c"HashTableHole".as_ptr(),
+                    AllocationType::Young,
+                ));
             }
             if is_promise_hole_object(input.deref_object()) {
-                return MaybeDirectHandle::from_handle::<String>(
-                    FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                        c"PromiseHole".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                );
+                return MaybeDirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    c"PromiseHole".as_ptr(),
+                    AllocationType::Young,
+                ));
             }
             if is_tdz_hole_object(input.deref_object()) {
-                return MaybeDirectHandle::from_handle::<String>(
-                    FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                        c"TdzHole".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                );
+                return MaybeDirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    c"TdzHole".as_ptr(),
+                    AllocationType::Young,
+                ));
             }
             if is_exception_hole_object(input.deref_object()) {
-                return MaybeDirectHandle::from_handle::<String>(
-                    FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                        c"ExceptionHole".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                );
+                return MaybeDirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    c"ExceptionHole".as_ptr(),
+                    AllocationType::Young,
+                ));
             }
             if is_termination_exception_object(input.deref_object()) {
-                return MaybeDirectHandle::from_handle::<String>(
-                    FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                        c"TerminationException".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                );
+                return MaybeDirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    c"TerminationException".as_ptr(),
+                    AllocationType::Young,
+                ));
             }
             if is_uninitialized_hole_object(input.deref_object()) {
-                return MaybeDirectHandle::from_handle::<String>(
-                    FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                        c"UninitializedHole".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                );
+                return MaybeDirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    c"UninitializedHole".as_ptr(),
+                    AllocationType::Young,
+                ));
             }
             if is_arguments_marker_object(input.deref_object()) {
-                return MaybeDirectHandle::from_handle::<String>(
-                    FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                        c"ArgumentsMarker".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                );
+                return MaybeDirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    c"ArgumentsMarker".as_ptr(),
+                    AllocationType::Young,
+                ));
             }
             if is_optimized_out_object(input.deref_object()) {
-                return MaybeDirectHandle::from_handle::<String>(
-                    FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                        c"OptimizedOut".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                );
+                return MaybeDirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    c"OptimizedOut".as_ptr(),
+                    AllocationType::Young,
+                ));
             }
             if is_stale_register_object(input.deref_object()) {
-                return MaybeDirectHandle::from_handle::<String>(
-                    FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                        c"StaleRegister".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                );
+                return MaybeDirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    c"StaleRegister".as_ptr(),
+                    AllocationType::Young,
+                ));
             }
             if is_self_reference_marker_object(input.deref_object()) {
-                return MaybeDirectHandle::from_handle::<String>(
-                    FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                        c"SelfReferenceMarker".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                );
+                return MaybeDirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    c"SelfReferenceMarker".as_ptr(),
+                    AllocationType::Young,
+                ));
             }
             if is_basic_block_counters_marker_object(input.deref_object()) {
-                return MaybeDirectHandle::from_handle::<String>(
-                    FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                        c"BasicBlockCountersMarker".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                );
+                return MaybeDirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    c"BasicBlockCountersMarker".as_ptr(),
+                    AllocationType::Young,
+                ));
             }
             unreachable!();
         } else if is_string(input.deref_object())
@@ -5281,21 +5092,19 @@ impl Object {
             || heap_object::is_oddball(input.deref_object())
         {
             return MaybeDirectHandle::from_direct_handle(
-                Self::to_string_object_direct_handle(isolate, input).to_handle_checked(),
+                Self::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>(isolate, input)
+                    .to_handle_checked(),
             );
         } else if is_js_proxy(input.deref_object()) {
             let mut curr_input = input;
             loop {
                 let target = JSProxy::target(
-                    cast::<DirectHandle<Self>, DirectHandle<JSProxy>, JSProxy, Self>(curr_input)
-                        .arrow()
-                        .arrow()
-                        .arrow(),
+                    cast::<JSProxy, Self, _, DirectHandle<JSProxy>>(curr_input).arrow().arrow().arrow(),
                 )
                 .base;
                 curr_input = DirectHandle::<Self>::from_direct_handle_heap_object(direct_handle_tagged::<
-                    TaggedHeapObject,
                     HeapObject,
+                    TaggedHeapObject,
                 >(target, isolate));
                 if !is_js_proxy(curr_input.deref_object()) {
                     break;
@@ -5305,27 +5114,17 @@ impl Object {
         } else if is_bigint(input.deref_object()) {
             return MaybeDirectHandle::from_direct_handle(BigInt::no_side_effects_to_string(
                 isolate,
-                cast::<DirectHandle<Self>, DirectHandle<BigInt>, BigInt, Self>(input),
+                cast::<BigInt, Self, _, _>(input),
             ));
         } else if is_js_function_or_bound_function_or_wrapped_function(input.deref_object()) {
             // -- F u n c t i o n
             let mut fun_str = DirectHandle::<String>::new();
             if is_js_bound_function(input.deref_object()) {
-                fun_str = JSBoundFunction::to_string(
-                    isolate,
-                    cast::<DirectHandle<Self>, DirectHandle<JSBoundFunction>, JSBoundFunction, Self>(input),
-                );
+                fun_str = JSBoundFunction::to_string(isolate, cast::<JSBoundFunction, Self, _, _>(input));
             } else if is_js_wrapped_function(input.deref_object()) {
-                fun_str = JSWrappedFunction::to_string(
-                    isolate,
-                    cast::<DirectHandle<Self>, DirectHandle<JSWrappedFunction>, JSWrappedFunction, Self>(input),
-                );
-            } else if !JSFunction::to_string(
-                isolate,
-                cast::<DirectHandle<Self>, DirectHandle<JSFunction>, JSFunction, Self>(input),
-                ShouldThrow::DontThrow,
-            )
-            .to_handle(&raw mut fun_str)
+                fun_str = JSWrappedFunction::to_string(isolate, cast::<JSWrappedFunction, Self, _, _>(input));
+            } else if !JSFunction::to_string(isolate, cast::<JSFunction, Self, _, _>(input), ShouldThrow::DontThrow)
+                .to_handle(&raw mut fun_str)
             {
                 return MaybeDirectHandle::new();
             }
@@ -5335,7 +5134,7 @@ impl Object {
                     builder,
                     factory::Factory::new_sub_string_direct_handle(Isolate::factory(isolate), fun_str, 0, 111),
                 );
-                IncrementalStringBuilder::append_c_string_literal::<16, 16>(builder, rt::literal(b"...<omitted>...\0"));
+                IncrementalStringBuilder::append_c_string_literal::<16, _>(builder, rt::literal(b"...<omitted>...\0"));
                 IncrementalStringBuilder::append_string_string(
                     builder,
                     factory::Factory::new_sub_string_direct_handle(
@@ -5352,22 +5151,22 @@ impl Object {
             return MaybeDirectHandle::from_direct_handle(fun_str);
         } else if is_symbol(input.deref_object()) {
             // -- S y m b o l
-            let symbol = cast::<DirectHandle<Self>, DirectHandle<Symbol>, Symbol, Self>(input);
+            let symbol = cast::<Symbol, Self, _, DirectHandle<Symbol>>(input);
             if Symbol::is_any_private_name(symbol.arrow().arrow().arrow()) {
-                return MaybeDirectHandle::from_direct_handle(DirectHandle::<String>::with_object(
-                    cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-                        Symbol::description(symbol.arrow().arrow().arrow()),
-                    ),
+                return MaybeDirectHandle::from_direct_handle(DirectHandle::with_object(
+                    cast::<String, Union<String, Undefined>, _, Tagged<String>>(Symbol::description(
+                        symbol.arrow().arrow().arrow(),
+                    )),
                     isolate,
                 ));
             }
             rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-            IncrementalStringBuilder::append_c_string_literal::<8, 8>(builder, rt::literal(b"Symbol(\0"));
+            IncrementalStringBuilder::append_c_string_literal::<8, _>(builder, rt::literal(b"Symbol(\0"));
             if is_string_heap_object(Symbol::description(symbol.arrow().arrow().arrow()).base) {
-                let description = DirectHandle::<String>::with_object(
-                    cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-                        Symbol::description(symbol.arrow().arrow().arrow()),
-                    ),
+                let description = DirectHandle::with_object(
+                    cast::<String, Union<String, Undefined>, _, Tagged<String>>(Symbol::description(
+                        symbol.arrow().arrow().arrow(),
+                    )),
                     isolate,
                 );
                 if String::length(description.arrow().arrow().arrow()) > 128 {
@@ -5375,7 +5174,7 @@ impl Object {
                         builder,
                         factory::Factory::new_sub_string_direct_handle(Isolate::factory(isolate), description, 0, 56),
                     );
-                    IncrementalStringBuilder::append_c_string_literal::<16, 16>(
+                    IncrementalStringBuilder::append_c_string_literal::<16, _>(
                         builder,
                         rt::literal(b"...<omitted>...\0"),
                     );
@@ -5398,15 +5197,13 @@ impl Object {
             );
         } else if is_js_receiver(input.deref_object()) {
             // -- J S R e c e i v e r
-            let receiver = cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(input);
-            let to_string = DirectHandle::<Self>::from_handle(JSReceiver::get_data_property_isolate(
+            let receiver = cast::<JSReceiver, Self, _, DirectHandle<JSReceiver>>(input);
+            let to_string = DirectHandle::from_handle(JSReceiver::get_data_property_isolate(
                 isolate,
                 receiver,
-                DirectHandle::<Name>::from_handle_internalized_string(
-                    FactoryBase::<factory::Factory>::to_string_string::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                    ),
-                ),
+                DirectHandle::from_handle_internalized_string(FactoryBase::to_string_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                )),
                 AllowAllocation::new(true),
             ));
             if is_error_object(isolate, input)
@@ -5417,14 +5214,12 @@ impl Object {
                 // installed toString method.
                 return MaybeDirectHandle::from_direct_handle(no_side_effects_error_to_string(isolate, receiver));
             } else if to_string.deref_object().base.eq(Isolate::object_to_string(isolate).deref().base.base) {
-                let ctor = DirectHandle::<Self>::from_handle(JSReceiver::get_data_property_isolate(
+                let ctor = DirectHandle::from_handle(JSReceiver::get_data_property_isolate(
                     isolate,
                     receiver,
-                    DirectHandle::<Name>::from_handle_internalized_string(
-                        FactoryBase::<factory::Factory>::constructor_string(
-                            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                        ),
-                    ),
+                    DirectHandle::from_handle_internalized_string(FactoryBase::<factory::Factory>::constructor_string(
+                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    )),
                     AllowAllocation::new(true),
                 ));
                 if is_js_function_or_bound_function_or_wrapped_function(ctor.deref_object()) {
@@ -5437,21 +5232,18 @@ impl Object {
                     };
                     let mut ctor_name = DirectHandle::<String>::new();
                     let mut bound_fun = DirectHandle::<JSBoundFunction>::new();
-                    if try_cast_object_direct_handle::<JSBoundFunction, (), (), (), ()>(ctor, &raw mut bound_fun) {
+                    if try_cast_direct_handle::<_, _, TaggedObject, _, _, _, _>(ctor, &raw mut bound_fun) {
                         if !JSBoundFunction::get_name(isolate, bound_fun).to_handle_direct_handle(&raw mut ctor_name) {
                             clear_exception_if_needed();
                             return MaybeDirectHandle::new();
                         }
                     } else {
                         let mut js_fun = DirectHandle::<JSFunction>::new();
-                        if try_cast_object_direct_handle::<JSFunction, (), (), (), ()>(ctor, &raw mut js_fun) {
-                            ctor_name = DirectHandle::<String>::from_handle(JSFunction::get_name(isolate, js_fun));
+                        if try_cast_direct_handle::<_, _, TaggedObject, _, _, _, _>(ctor, &raw mut js_fun) {
+                            ctor_name = DirectHandle::from_handle(JSFunction::get_name(isolate, js_fun));
                         } else {
                             let mut wrapped_fun = DirectHandle::<JSWrappedFunction>::new();
-                            if try_cast_object_direct_handle::<JSWrappedFunction, (), (), (), ()>(
-                                ctor,
-                                &raw mut wrapped_fun,
-                            ) {
+                            if try_cast_direct_handle::<_, _, TaggedObject, _, _, _, _>(ctor, &raw mut wrapped_fun) {
                                 if !JSWrappedFunction::get_name(isolate, wrapped_fun)
                                     .to_handle_direct_handle(&raw mut ctor_name)
                                 {
@@ -5465,7 +5257,7 @@ impl Object {
                     }
                     if String::length(ctor_name.arrow().arrow().arrow()) != 0 {
                         rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-                        IncrementalStringBuilder::append_c_string_literal::<3, 3>(builder, rt::literal(b"#<\0"));
+                        IncrementalStringBuilder::append_c_string_literal::<3, _>(builder, rt::literal(b"#<\0"));
                         IncrementalStringBuilder::append_string_string(builder, ctor_name);
                         IncrementalStringBuilder::append_character(builder, b'>');
                         let mut result = DirectHandle::<String>::new();
@@ -5494,48 +5286,45 @@ impl Object {
         // At this point, input is either none of the above or a JSReceiver.
 
         let receiver: DirectHandle<JSReceiver> = if is_js_receiver(input.deref_object()) {
-            cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(input)
+            cast::<JSReceiver, Self, _, DirectHandle<JSReceiver>>(input)
         } else {
             // This is the only case where Object::ToObject throws.
+            rt::dcheck!(!is_smi_object(input.deref_object()));
             let constructor_function_index = Map::get_constructor_function_index(
                 HeapObject::map(
-                    cast::<DirectHandle<Self>, DirectHandle<HeapObject>, HeapObject, Self>(input)
-                        .arrow()
-                        .arrow_heap_object()
-                        .arrow(),
+                    cast::<HeapObject, Self, _, DirectHandle<HeapObject>>(input).arrow().arrow_heap_object().arrow(),
                 )
                 .arrow(),
             );
             if constructor_function_index == Map::NO_CONSTRUCTOR_FUNCTION_INDEX {
-                return DirectHandle::from_handle(FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
+                return DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                     c"[object Unknown]".as_ptr(),
                     AllocationType::Young,
                 ));
             }
-            DirectHandle::<JSReceiver>::from_handle(
-                Self::to_object_impl(isolate, input, std::ptr::null::<i8>()).to_handle_checked(),
-            )
+            DirectHandle::from_handle(Self::to_object_impl(isolate, input, ptr::null()).to_handle_checked())
         };
-        let builtin_tag = direct_handle_tagged::<Tagged<String>, String>(
+        let builtin_tag = direct_handle_tagged::<String, Tagged<String>>(
             JSReceiver::class_name(receiver.arrow().arrow().arrow()),
             isolate,
         );
-        let tag_obj = DirectHandle::<Self>::from_handle(JSReceiver::get_data_property_isolate(
+        let tag_obj = DirectHandle::from_handle(JSReceiver::get_data_property_isolate(
             isolate,
             receiver,
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<factory::Factory>::to_string_tag_symbol(
-                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-            )),
+            DirectHandle::from_handle_symbol(FactoryBase::<factory::Factory>::to_string_tag_symbol(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<factory::Factory>)),
             AllowAllocation::new(true),
         ));
         let tag: DirectHandle<String> = if is_string(tag_obj.deref_object()) {
-            cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(tag_obj)
+            cast::<String, Self, _, DirectHandle<String>>(tag_obj)
         } else {
             builtin_tag
         };
         rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-        IncrementalStringBuilder::append_c_string_literal::<9, 9>(builder, rt::literal(b"[object \0"));
+        IncrementalStringBuilder::append_c_string_literal::<9, _>(builder, rt::literal(b"[object \0"));
         // This threshold must be sufficiently far below String::MAX_LENGTH that
         // the {builder}'s result can never exceed that limit.
         let max_printed_string_length: i32 = 1000;
@@ -5545,22 +5334,25 @@ impl Object {
     }
 
     pub unsafe fn convert_to_length(isolate: *mut Isolate, mut input: DirectHandle<Self>) -> MaybeHandle<Number> {
-        if !Self::to_number_object_direct_handle(isolate, input).to_object(&raw mut input) {
+        if !Self::to_number::<_, MaybeDirectHandle<Number>, DirectHandle<Number>>(isolate, input)
+            .to_object(&raw mut input)
+        {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if is_smi_object(input.deref_object()) {
             let value = Smi::to_int(input.deref_object()).max(0);
-            return MaybeHandle::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(value), isolate));
+            return MaybeHandle::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(value), isolate));
         }
         let mut len = double_to_integer(HeapNumber::value(
-            cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Self>(input.deref_object()).arrow(),
+            cast::<HeapNumber, Self, _, Tagged<HeapNumber>>(input.deref_object()).arrow(),
         ));
         if len <= 0.0 {
-            return MaybeHandle::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::zero(), isolate));
+            return MaybeHandle::from_handle(handle::<Smi, TaggedSmi>(Smi::zero(), isolate));
         } else if len >= MAX_SAFE_INTEGER {
             len = MAX_SAFE_INTEGER;
         }
-        MaybeHandle::from_handle::<Number>(FactoryBase::<factory::Factory>::new_number_young(
+        MaybeHandle::from_handle(FactoryBase::<factory::Factory>::new_number_young(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             len,
         ))
@@ -5572,44 +5364,27 @@ impl Object {
         error_index: MessageTemplate,
     ) -> MaybeDirectHandle<Number> {
         if is_undefined_object(input.deref_object()) {
-            return MaybeDirectHandle::from_direct_handle(DirectHandle::<Number>::with_object_tagged(
+            return MaybeDirectHandle::from_direct_handle(DirectHandle::with_object_tagged(
                 TaggedUnion::<Number, TaggedObject>::from_tagged_smi(Smi::zero()),
                 isolate,
             ));
         }
-        if !Self::to_number_object_direct_handle(isolate, input).to_object(&raw mut input) {
+        if !Self::to_number::<_, MaybeDirectHandle<Number>, DirectHandle<Number>>(isolate, input)
+            .to_object(&raw mut input)
+        {
+            // DCHECK((isolate)->has_exception());
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if is_smi_object(input.deref_object()) && Smi::to_int(input.deref_object()) >= 0 {
-            return MaybeDirectHandle::from_direct_handle_smi(
-                cast::<DirectHandle<Self>, DirectHandle<Smi>, Smi, Self>(input),
-            );
+            return MaybeDirectHandle::from_direct_handle_smi(cast::<Smi, Self, _, _>(input));
         }
-        let len =
-            double_to_integer(Self::number_value(
-                cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(input.deref_object()),
-            ));
-        let js_len = DirectHandle::<Number>::from_handle(FactoryBase::<factory::Factory>::new_number_young(
+        let len = double_to_integer(Self::number_value(cast::<Number, Self, _, _>(input.deref_object())));
+        let js_len = DirectHandle::from_handle(FactoryBase::<factory::Factory>::new_number_young(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             len,
         ));
         if len < 0.0 || len > MAX_SAFE_INTEGER {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_range_error_with_args::<Number>(
-                        Isolate::factory(isolate),
-                        error_index,
-                        js_len,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_range_error_with_args_number_direct_handle(error_index, js_len));
         }
         MaybeDirectHandle::from_direct_handle(js_len)
     }
@@ -5620,48 +5395,40 @@ impl Object {
         error_index: MessageTemplate,
     ) -> MaybeHandle<Number> {
         if is_undefined_object(input.deref_object()) {
-            return MaybeHandle::from_handle::<Number>(Handle::<Number>::with_object_tagged(
+            return MaybeHandle::from_handle(Handle::with_object_tagged(
                 TaggedUnion::<Number, TaggedObject>::from_tagged_smi(Smi::zero()),
                 isolate,
             ));
         }
-        if !Self::to_number_object_handle(isolate, input).to_object(&raw mut input) {
+        if !Self::to_number::<_, MaybeHandle<Number>, Handle<Number>>(isolate, input).to_object(&raw mut input) {
+            // DCHECK((isolate)->has_exception());
             return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if is_smi_object(input.deref_object()) && Smi::to_int(input.deref_object()) >= 0 {
-            return MaybeHandle::from_handle::<Smi>(cast::<Handle<Self>, Handle<Smi>, Smi, Self>(input));
+            return MaybeHandle::from_handle(cast::<Smi, Self, _, Handle<Smi>>(input));
         }
-        let len =
-            double_to_integer(Self::number_value(
-                cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(input.deref_object()),
-            ));
+        let len = double_to_integer(Self::number_value(cast::<Number, Self, _, _>(input.deref_object())));
         let js_len = FactoryBase::<factory::Factory>::new_number_young(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             len,
         );
         if len < 0.0 || len > MAX_SAFE_INTEGER {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_range_error_with_args_number(Isolate::factory(isolate), error_index, js_len)
-                        .deref()
-                        .base
-                        .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error_4!(isolate, new_range_error_with_args_number_handle(error_index, js_len));
         }
-        MaybeHandle::from_handle::<Number>(js_len)
+        MaybeHandle::from_handle(js_len)
     }
+}
 
+rt::forward!(Object as ConvertToIndex<DirectHandle<Object>, MaybeDirectHandle<Number>>: convert_to_index(isolate: *mut Isolate, input: DirectHandle<Object>, error_index: MessageTemplate) -> MaybeDirectHandle<Number> = Self::convert_to_index_direct_handle);
+rt::forward!(Object as ConvertToIndex<Handle<Object>, MaybeHandle<Number>>: convert_to_index(isolate: *mut Isolate, input: Handle<Object>, error_index: MessageTemplate) -> MaybeHandle<Number> = Self::convert_to_index_handle);
+
+impl Object {
     pub unsafe fn to_boolean(obj: TaggedObject, isolate: *mut Isolate) -> TaggedObject {
         if is_boolean(obj) {
             return obj;
         }
         TaggedObject::from_tagged_impl(
-            Heap::to_boolean(Isolate::heap_mut(isolate), Self::boolean_value::<Isolate>(obj, isolate)).base.base,
+            Heap::to_boolean(Isolate::heap_mut(isolate), Self::boolean_value(obj, isolate)).base.base,
         )
     }
 }
@@ -5718,67 +5485,50 @@ impl Object {
         mut y: DirectHandle<Self>,
     ) -> Maybe<ComparisonResult> {
         // ES6 section 7.2.11 Abstract Relational Comparison step 3 and 4.
-        if !Self::to_primitive_object_direct_handle(isolate, x, ToPrimitiveHint::Number).to_handle(&raw mut x)
-            || !Self::to_primitive_object_direct_handle(isolate, y, ToPrimitiveHint::Number).to_handle(&raw mut y)
+        if !Self::to_primitive::<_, MaybeDirectHandle<Self>, _>(isolate, x, ToPrimitiveHint::Number)
+            .to_handle(&raw mut x)
+            || !Self::to_primitive::<_, MaybeDirectHandle<Self>, _>(isolate, y, ToPrimitiveHint::Number)
+                .to_handle(&raw mut y)
         {
             return nothing_comparison_result();
         }
         if is_string(x.deref_object()) && is_string(y.deref_object()) {
             // ES6 section 7.2.11 Abstract Relational Comparison step 5.
-            return just::<ComparisonResult>(String::compare(
-                isolate,
-                cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(x),
-                cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(y),
-            ));
+            return just(String::compare(isolate, cast::<String, Self, _, _>(x), cast::<String, Self, _, _>(y)));
         }
         if is_bigint(x.deref_object()) && is_string(y.deref_object()) {
-            return BigInt::compare_to_string(
-                isolate,
-                cast::<DirectHandle<Self>, DirectHandle<BigInt>, BigInt, Self>(x),
-                cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(y),
-            );
+            return BigInt::compare_to_string(isolate, cast::<BigInt, Self, _, _>(x), cast::<String, Self, _, _>(y));
         }
         if is_string(x.deref_object()) && is_bigint(y.deref_object()) {
-            let maybe_result = BigInt::compare_to_string(
-                isolate,
-                cast::<DirectHandle<Self>, DirectHandle<BigInt>, BigInt, Self>(y),
-                cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(x),
-            );
+            let maybe_result =
+                BigInt::compare_to_string(isolate, cast::<BigInt, Self, _, _>(y), cast::<String, Self, _, _>(x));
             let mut result = ComparisonResult::Equal;
-            if Maybe::<ComparisonResult>::to(&raw const maybe_result, &raw mut result) {
-                return just::<ComparisonResult>(reverse(result));
+            if Maybe::to(&raw const maybe_result, &raw mut result) {
+                return just(reverse(result));
             } else {
                 return nothing_comparison_result();
             }
         }
         // ES6 section 7.2.11 Abstract Relational Comparison step 6.
-        if !Self::to_numeric_direct_handle(isolate, x).to_handle(&raw mut x)
-            || !Self::to_numeric_direct_handle(isolate, y).to_handle(&raw mut y)
+        if !Self::to_numeric::<_, MaybeDirectHandle<Self>, MaybeDirectHandle<Numeric>>(isolate, x).to_handle(&raw mut x)
+            || !Self::to_numeric::<_, MaybeDirectHandle<Self>, MaybeDirectHandle<Numeric>>(isolate, y)
+                .to_handle(&raw mut y)
         {
             return nothing_comparison_result();
         }
         let x_is_number = is_number(x.deref_object());
         let y_is_number = is_number(y.deref_object());
         if x_is_number && y_is_number {
-            just::<ComparisonResult>(strict_number_compare(
+            just(strict_number_compare(
                 Self::number_value_object(x.deref_object()),
                 Self::number_value_object(y.deref_object()),
             ))
         } else if !x_is_number && !y_is_number {
-            just::<ComparisonResult>(BigInt::compare_to_bigint(
-                cast::<DirectHandle<Self>, DirectHandle<BigInt>, BigInt, Self>(x),
-                cast::<DirectHandle<Self>, DirectHandle<BigInt>, BigInt, Self>(y),
-            ))
+            just(BigInt::compare_to_bigint(cast::<BigInt, Self, _, _>(x), cast::<BigInt, Self, _, _>(y)))
         } else if x_is_number {
-            just::<ComparisonResult>(reverse(BigInt::compare_to_number(
-                cast::<DirectHandle<Self>, DirectHandle<BigInt>, BigInt, Self>(y),
-                x,
-            )))
+            just(reverse(BigInt::compare_to_number(cast::<BigInt, Self, _, _>(y), x)))
         } else {
-            just::<ComparisonResult>(BigInt::compare_to_number(
-                cast::<DirectHandle<Self>, DirectHandle<BigInt>, BigInt, Self>(x),
-                y,
-            ))
+            just(BigInt::compare_to_number(cast::<BigInt, Self, _, _>(x), y))
         }
     }
 
@@ -5788,39 +5538,29 @@ impl Object {
         loop {
             if is_number(x.deref_object()) {
                 if is_number(y.deref_object()) {
-                    return just::<bool>(strict_number_equals_number(
-                        cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(x.deref_object()),
-                        cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(y.deref_object()),
+                    return just(strict_number_equals_number(
+                        cast::<Number, Self, _, _>(x.deref_object()),
+                        cast::<Number, Self, _, _>(y.deref_object()),
                     ));
                 } else if is_boolean(y.deref_object()) {
-                    return just::<bool>(strict_number_equals_number(
-                        cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(x.deref_object()),
-                        Oddball::to_number(
-                            cast::<DirectHandle<Self>, DirectHandle<Oddball>, Oddball, Self>(y).arrow().arrow().arrow(),
-                        ),
+                    return just(strict_number_equals_number(
+                        cast::<Number, Self, _, _>(x.deref_object()),
+                        Oddball::to_number(cast::<Oddball, Self, _, DirectHandle<Oddball>>(y).arrow().arrow().arrow()),
                     ));
                 } else if is_string(y.deref_object()) {
-                    return just::<bool>(strict_number_equals_number_direct_handle(
-                        cast::<DirectHandle<Self>, DirectHandle<Number>, Number, Self>(x),
-                        String::to_number_direct_handle(
-                            isolate,
-                            cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(y),
-                        ),
+                    return just(strict_number_equals_number_direct_handle(
+                        cast::<Number, Self, _, _>(x),
+                        String::to_number_direct_handle(isolate, cast::<String, Self, _, _>(y)),
                     ));
                 } else if is_bigint(y.deref_object()) {
-                    return just::<bool>(BigInt::equal_to_number(
-                        cast::<DirectHandle<Self>, DirectHandle<BigInt>, BigInt, Self>(y),
-                        DirectHandle::<Self>::from_direct_handle_number(cast::<
-                            DirectHandle<Self>,
-                            DirectHandle<Number>,
-                            Number,
-                            Self,
-                        >(x)),
+                    return just(BigInt::equal_to_number(
+                        cast::<BigInt, Self, _, _>(y),
+                        DirectHandle::<Self>::from_direct_handle_number(cast::<Number, Self, _, _>(x)),
                     ));
                 } else if is_js_receiver(y.deref_object()) {
                     if !JSReceiver::to_primitive_direct_handle(
                         isolate,
-                        cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(y),
+                        cast::<JSReceiver, Self, _, _>(y),
                         ToPrimitiveHint::Default,
                     )
                     .to_handle(&raw mut y)
@@ -5828,45 +5568,43 @@ impl Object {
                         return nothing_bool();
                     }
                 } else {
-                    return just::<bool>(false);
+                    return just(false);
                 }
             } else if is_string(x.deref_object()) {
                 if is_string(y.deref_object()) {
-                    return just::<bool>(String::equals_isolate(
+                    return just(String::equals_isolate(
                         isolate,
-                        cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(x),
-                        cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(y),
+                        cast::<String, Self, _, _>(x),
+                        cast::<String, Self, _, _>(y),
                     ));
                 } else if is_number(y.deref_object()) {
                     x = DirectHandle::<Self>::from_direct_handle_number(String::to_number_direct_handle(
                         isolate,
-                        cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(x),
+                        cast::<String, Self, _, _>(x),
                     ));
-                    return just::<bool>(strict_number_equals_number(
-                        cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(x.deref_object()),
-                        cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(y.deref_object()),
+                    return just(strict_number_equals_number(
+                        cast::<Number, Self, _, _>(x.deref_object()),
+                        cast::<Number, Self, _, _>(y.deref_object()),
                     ));
                 } else if is_boolean(y.deref_object()) {
                     x = DirectHandle::<Self>::from_direct_handle_number(String::to_number_direct_handle(
                         isolate,
-                        cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(x),
+                        cast::<String, Self, _, _>(x),
                     ));
-                    return just::<bool>(strict_number_equals_number(
-                        cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(x.deref_object()),
-                        Oddball::to_number(
-                            cast::<DirectHandle<Self>, DirectHandle<Oddball>, Oddball, Self>(y).arrow().arrow().arrow(),
-                        ),
+                    return just(strict_number_equals_number(
+                        cast::<Number, Self, _, _>(x.deref_object()),
+                        Oddball::to_number(cast::<Oddball, Self, _, DirectHandle<Oddball>>(y).arrow().arrow().arrow()),
                     ));
                 } else if is_bigint(y.deref_object()) {
                     return BigInt::equal_to_string(
                         isolate,
-                        cast::<DirectHandle<Self>, DirectHandle<BigInt>, BigInt, Self>(y),
-                        cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(x),
+                        cast::<BigInt, Self, _, _>(y),
+                        cast::<String, Self, _, _>(x),
                     );
                 } else if is_js_receiver(y.deref_object()) {
                     if !JSReceiver::to_primitive_direct_handle(
                         isolate,
-                        cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(y),
+                        cast::<JSReceiver, Self, _, _>(y),
                         ToPrimitiveHint::Default,
                     )
                     .to_handle(&raw mut y)
@@ -5874,42 +5612,35 @@ impl Object {
                         return nothing_bool();
                     }
                 } else {
-                    return just::<bool>(false);
+                    return just(false);
                 }
             } else if is_boolean(x.deref_object()) {
                 if heap_object::is_oddball(y.deref_object()) {
-                    return just::<bool>(x.is_identical_to_direct_handle::<Self>(y));
+                    return just(x.is_identical_to_direct_handle(y));
                 } else if is_number(y.deref_object()) {
-                    return just::<bool>(strict_number_equals_number(
-                        Oddball::to_number(
-                            cast::<DirectHandle<Self>, DirectHandle<Oddball>, Oddball, Self>(x).arrow().arrow().arrow(),
-                        ),
-                        cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(y.deref_object()),
+                    return just(strict_number_equals_number(
+                        Oddball::to_number(cast::<Oddball, Self, _, DirectHandle<Oddball>>(x).arrow().arrow().arrow()),
+                        cast::<Number, Self, _, _>(y.deref_object()),
                     ));
                 } else if is_string(y.deref_object()) {
                     y = DirectHandle::<Self>::from_direct_handle_number(String::to_number_direct_handle(
                         isolate,
-                        cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(y),
+                        cast::<String, Self, _, _>(y),
                     ));
-                    return just::<bool>(strict_number_equals_number(
-                        Oddball::to_number(
-                            cast::<DirectHandle<Self>, DirectHandle<Oddball>, Oddball, Self>(x).arrow().arrow().arrow(),
-                        ),
-                        cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(y.deref_object()),
+                    return just(strict_number_equals_number(
+                        Oddball::to_number(cast::<Oddball, Self, _, DirectHandle<Oddball>>(x).arrow().arrow().arrow()),
+                        cast::<Number, Self, _, _>(y.deref_object()),
                     ));
                 } else if is_bigint(y.deref_object()) {
                     x = DirectHandle::<Self>::from_handle_number(Oddball::to_number_with_isolate(
                         isolate,
-                        cast::<DirectHandle<Self>, DirectHandle<Oddball>, Oddball, Self>(x),
+                        cast::<Oddball, Self, _, _>(x),
                     ));
-                    return just::<bool>(BigInt::equal_to_number(
-                        cast::<DirectHandle<Self>, DirectHandle<BigInt>, BigInt, Self>(y),
-                        x,
-                    ));
+                    return just(BigInt::equal_to_number(cast::<BigInt, Self, _, _>(y), x));
                 } else if is_js_receiver(y.deref_object()) {
                     if !JSReceiver::to_primitive_direct_handle(
                         isolate,
-                        cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(y),
+                        cast::<JSReceiver, Self, _, _>(y),
                         ToPrimitiveHint::Default,
                     )
                     .to_handle(&raw mut y)
@@ -5918,18 +5649,18 @@ impl Object {
                     }
                     x = DirectHandle::<Self>::from_handle_number(Oddball::to_number_with_isolate(
                         isolate,
-                        cast::<DirectHandle<Self>, DirectHandle<Oddball>, Oddball, Self>(x),
+                        cast::<Oddball, Self, _, _>(x),
                     ));
                 } else {
-                    return just::<bool>(false);
+                    return just(false);
                 }
             } else if is_symbol(x.deref_object()) {
                 if is_symbol(y.deref_object()) {
-                    return just::<bool>(x.is_identical_to_direct_handle::<Self>(y));
+                    return just(x.is_identical_to_direct_handle(y));
                 } else if is_js_receiver(y.deref_object()) {
                     if !JSReceiver::to_primitive_direct_handle(
                         isolate,
-                        cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(y),
+                        cast::<JSReceiver, Self, _, _>(y),
                         ToPrimitiveHint::Default,
                     )
                     .to_handle(&raw mut y)
@@ -5937,29 +5668,29 @@ impl Object {
                         return nothing_bool();
                     }
                 } else {
-                    return just::<bool>(false);
+                    return just(false);
                 }
             } else if is_bigint(x.deref_object()) {
                 if is_bigint(y.deref_object()) {
-                    return just::<bool>(BigInt::equal_to_bigint(
-                        cast::<TaggedObject, Tagged<BigInt>, BigInt, Self>(x.deref_object()),
-                        cast::<TaggedObject, Tagged<BigInt>, BigInt, Self>(y.deref_object()),
+                    return just(BigInt::equal_to_bigint(
+                        cast::<BigInt, Self, _, _>(x.deref_object()),
+                        cast::<BigInt, Self, _, _>(y.deref_object()),
                     ));
                 }
                 return Self::equals(isolate, y, x);
             } else if is_js_receiver(x.deref_object()) {
                 if is_js_receiver(y.deref_object()) {
-                    return just::<bool>(x.is_identical_to_direct_handle::<Self>(y));
+                    return just(x.is_identical_to_direct_handle(y));
                 } else if is_undetectable(y.deref_object()) {
-                    return just::<bool>(is_undetectable(x.deref_object()));
+                    return just(is_undetectable(x.deref_object()));
                 } else if is_boolean(y.deref_object()) {
                     y = DirectHandle::<Self>::from_handle_number(Oddball::to_number_with_isolate(
                         isolate,
-                        cast::<DirectHandle<Self>, DirectHandle<Oddball>, Oddball, Self>(y),
+                        cast::<Oddball, Self, _, _>(y),
                     ));
                 } else if !JSReceiver::to_primitive_direct_handle(
                     isolate,
-                    cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(x),
+                    cast::<JSReceiver, Self, _, _>(x),
                     ToPrimitiveHint::Default,
                 )
                 .to_handle(&raw mut x)
@@ -5967,7 +5698,7 @@ impl Object {
                     return nothing_bool();
                 }
             } else {
-                return just::<bool>(is_undetectable(x.deref_object()) && is_undetectable(y.deref_object()));
+                return just(is_undetectable(x.deref_object()) && is_undetectable(y.deref_object()));
             }
         }
     }
@@ -5977,26 +5708,20 @@ impl Object {
             if !is_number(that) {
                 return false;
             }
-            return strict_number_equals_number(
-                cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(obj),
-                cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(that),
-            );
+            return strict_number_equals_number(cast::<Number, Self, _, _>(obj), cast::<Number, Self, _, _>(that));
         } else if is_string(obj) {
             if !is_string(that) {
                 return false;
             }
             return String::equals(
-                cast::<TaggedObject, Tagged<String>, String, Self>(obj).arrow(),
-                cast::<TaggedObject, Tagged<String>, String, Self>(that),
+                cast::<String, Self, _, Tagged<String>>(obj).arrow(),
+                cast::<String, Self, _, _>(that),
             );
         } else if is_bigint(obj) {
             if !is_bigint(that) {
                 return false;
             }
-            return BigInt::equal_to_bigint(
-                cast::<TaggedObject, Tagged<BigInt>, BigInt, Self>(obj),
-                cast::<TaggedObject, Tagged<BigInt>, BigInt, Self>(that),
-            );
+            return BigInt::equal_to_bigint(cast::<BigInt, Self, _, _>(obj), cast::<BigInt, Self, _, _>(that));
         }
         obj.base.eq(that.base)
     }
@@ -6004,104 +5729,101 @@ impl Object {
     /// ES6 section 12.5.6 The typeof Operator
     pub unsafe fn type_of(isolate: *mut Isolate, object: DirectHandle<Self>) -> Handle<String> {
         if is_number(object.deref_object()) {
-            return Handle::from_handle::<InternalizedString>(FactoryBase::<factory::Factory>::number_string_2::<
-                Isolate,
-            >(
+            return Handle::from_handle(FactoryBase::number_string_2::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
             ));
         }
         if heap_object::is_oddball(object.deref_object()) {
-            return handle::<Tagged<String>, String>(
-                Oddball::type_of(cast::<TaggedObject, Tagged<Oddball>, Oddball, Self>(object.deref_object()).arrow()),
+            return handle::<String, Tagged<String>>(
+                Oddball::type_of(cast::<Oddball, Self, _, Tagged<Oddball>>(object.deref_object()).arrow()),
                 isolate,
             );
         }
         if is_undetectable(object.deref_object()) {
-            return Handle::from_handle::<InternalizedString>(FactoryBase::<factory::Factory>::undefined_string(
-                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+            return Handle::from_handle(FactoryBase::<factory::Factory>::undefined_string(
+                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
             ));
         }
         if is_string(object.deref_object()) {
-            return Handle::from_handle::<InternalizedString>(FactoryBase::<factory::Factory>::string_string_2::<
-                Isolate,
-            >(
+            return Handle::from_handle(FactoryBase::string_string_2::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
             ));
         }
         if is_symbol(object.deref_object()) {
-            return Handle::from_handle::<InternalizedString>(FactoryBase::<factory::Factory>::symbol_string_2::<
-                Isolate,
-            >(
+            return Handle::from_handle(FactoryBase::symbol_string_2::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
             ));
         }
         if is_bigint(object.deref_object()) {
-            return Handle::from_handle::<InternalizedString>(FactoryBase::<factory::Factory>::bigint_string_2::<
-                Isolate,
-            >(
+            return Handle::from_handle(FactoryBase::bigint_string_2::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
             ));
         }
         if is_callable(object.deref_object()) {
-            return Handle::from_handle::<InternalizedString>(FactoryBase::<factory::Factory>::function_string_2::<
-                Isolate,
-            >(
+            return Handle::from_handle(FactoryBase::function_string_2::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
             ));
         }
-        Handle::from_handle::<InternalizedString>(FactoryBase::<factory::Factory>::object_string_2::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+        Handle::from_handle(FactoryBase::object_string_2::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
         ))
     }
 
     /// ES6 section 12.7 Additive Operators
     pub unsafe fn add(isolate: *mut Isolate, mut lhs: Handle<Self>, mut rhs: Handle<Self>) -> MaybeDirectHandle<Self> {
         if is_number(lhs.deref_object()) && is_number(rhs.deref_object()) {
-            return MaybeDirectHandle::from_handle::<Number>(FactoryBase::<factory::Factory>::new_number_young(
+            return MaybeDirectHandle::from_handle(FactoryBase::<factory::Factory>::new_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                Self::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(
-                    lhs.deref_object(),
-                )) + Self::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(
-                    rhs.deref_object(),
-                )),
+                Self::number_value(cast::<Number, Self, _, _>(lhs.deref_object()))
+                    + Self::number_value(cast::<Number, Self, _, _>(rhs.deref_object())),
             ));
         } else if is_string(lhs.deref_object()) && is_string(rhs.deref_object()) {
-            return MaybeDirectHandle::from_maybe_handle_2::<String>(
+            return MaybeDirectHandle::from_maybe_handle_2(
                 FactoryBase::<factory::Factory>::new_cons_string_left_handle(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                    cast::<Handle<Self>, Handle<String>, String, Self>(lhs),
-                    cast::<Handle<Self>, Handle<String>, String, Self>(rhs),
+                    cast::<String, Self, _, _>(lhs),
+                    cast::<String, Self, _, _>(rhs),
                     AllocationType::Young,
                 ),
             );
         }
-        if !Self::to_primitive_object_handle(isolate, lhs, ToPrimitiveHint::Default).to(&raw mut lhs) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
-        if !Self::to_primitive_object_handle(isolate, rhs, ToPrimitiveHint::Default).to(&raw mut rhs) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception!(
+            &raw mut lhs,
+            Self::to_primitive::<_, MaybeHandle<Self>, _>(isolate, lhs, ToPrimitiveHint::Default)
+        );
+        assign_return_on_exception!(
+            &raw mut rhs,
+            Self::to_primitive::<_, MaybeHandle<Self>, _>(isolate, rhs, ToPrimitiveHint::Default)
+        );
         if is_string(lhs.deref_object()) || is_string(rhs.deref_object()) {
-            if !Self::to_string_object_handle(isolate, rhs).to_object(&raw mut rhs) {
+            if !Self::to_string::<_, MaybeHandle<String>, _>(isolate, rhs).to_object(&raw mut rhs) {
+                rt::dcheck!(Isolate::has_exception(isolate));
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
-            if !Self::to_string_object_handle(isolate, lhs).to_object(&raw mut lhs) {
+            if !Self::to_string::<_, MaybeHandle<String>, _>(isolate, lhs).to_object(&raw mut lhs) {
+                rt::dcheck!(Isolate::has_exception(isolate));
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
-            return MaybeDirectHandle::from_maybe_handle_2::<String>(
+            return MaybeDirectHandle::from_maybe_handle_2(
                 FactoryBase::<factory::Factory>::new_cons_string_left_handle(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                    cast::<Handle<Self>, Handle<String>, String, Self>(lhs),
-                    cast::<Handle<Self>, Handle<String>, String, Self>(rhs),
+                    cast::<String, Self, _, _>(lhs),
+                    cast::<String, Self, _, _>(rhs),
                     AllocationType::Young,
                 ),
             );
         }
         let mut lhs_number = DirectHandle::<Number>::new();
         let mut rhs_number = DirectHandle::<Number>::new();
-        assign_return_on_exception!(&raw mut rhs_number, Self::to_number_object_handle(isolate, rhs));
-        assign_return_on_exception!(&raw mut lhs_number, Self::to_number_object_handle(isolate, lhs));
-        MaybeDirectHandle::from_handle::<Number>(FactoryBase::<factory::Factory>::new_number_young(
+        assign_return_on_exception_3!(
+            &raw mut rhs_number,
+            Self::to_number::<_, MaybeHandle<Number>, Handle<Number>>(isolate, rhs)
+        );
+        assign_return_on_exception_3!(
+            &raw mut lhs_number,
+            Self::to_number::<_, MaybeHandle<Number>, Handle<Number>>(isolate, lhs)
+        );
+        MaybeDirectHandle::from_handle(FactoryBase::<factory::Factory>::new_number_young(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             Self::number_value(lhs_number.deref_2()) + Self::number_value(rhs_number.deref_2()),
         ))
@@ -6115,10 +5837,9 @@ impl Object {
     ) -> MaybeHandle<Self> {
         // The {callable} must have a [[Call]] internal method.
         if !is_callable(callable.deref_2().base) {
-            return MaybeHandle::from_handle::<False>(FactoryBase::<factory::Factory>::false_value(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase<factory::Factory>));
+            return MaybeHandle::from_handle(FactoryBase::<factory::Factory>::false_value(
+                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
+            ));
         }
         // Check if {callable} is a bound function, and if so retrieve its
         // [[BoundTargetFunction]] and use that instead of {callable}.
@@ -6126,71 +5847,48 @@ impl Object {
             // Since there is a mutual recursion here, we might run out of stack
             // space for long chains of bound functions.
             stack_check!(isolate, MaybeHandle::<Self>::new());
-            let bound_callable = DirectHandle::<JSCallable>::with_object_tagged_2(
+            let bound_callable = DirectHandle::with_object_tagged_2(
                 JSBoundFunction::bound_target_function(
-                    cast::<DirectHandle<JSAny>, DirectHandle<JSBoundFunction>, JSBoundFunction, JSAny>(callable)
-                        .arrow()
-                        .arrow()
-                        .arrow(),
+                    cast::<JSBoundFunction, JSAny, _, DirectHandle<JSBoundFunction>>(callable).arrow().arrow().arrow(),
                 ),
                 isolate,
             );
-            return Self::instance_of(
-                isolate,
-                object,
-                DirectHandle::<JSAny>::from_direct_handle_js_callable(bound_callable),
-            );
+            return Self::instance_of(isolate, object, DirectHandle::from_direct_handle_js_callable(bound_callable));
         }
         // If {object} is not a receiver, return false.
         if !is_js_receiver(object.deref_2().base) {
-            return MaybeHandle::from_handle::<False>(FactoryBase::<factory::Factory>::false_value(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase<factory::Factory>));
+            return MaybeHandle::from_handle(FactoryBase::<factory::Factory>::false_value(
+                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
+            ));
         }
         // Get the "prototype" of {callable}; raise an error if it's not a receiver.
         let mut prototype = DirectHandle::<Self>::new();
         if !Self::get_property_isolate(
             isolate,
             callable,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<factory::Factory>::prototype_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<factory::Factory>::prototype_string(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             )),
         )
         .to_direct_handle(&raw mut prototype)
         {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if !is_js_receiver(prototype.deref_object()) {
-            Isolate::throw(
+            throw_new_error_4!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args_object(
-                        Isolate::factory(isolate),
-                        MessageTemplate::InstanceofNonobjectProto,
-                        prototype,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                new_type_error_with_args_object_direct_handle(MessageTemplate::InstanceofNonobjectProto, prototype)
             );
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // Return whether or not {prototype} is in the prototype chain of {object}.
-        let result = JSReceiver::has_in_prototype_chain(
-            isolate,
-            cast::<DirectHandle<JSAny>, DirectHandle<JSReceiver>, JSReceiver, JSAny>(object),
-            prototype,
-        );
+        let result = JSReceiver::has_in_prototype_chain(isolate, cast::<JSReceiver, JSAny, _, _>(object), prototype);
         if result.is_nothing() {
             return MaybeHandle::new();
         }
-        MaybeHandle::from_handle::<Boolean>(FactoryBase::<factory::Factory>::to_boolean(
+        MaybeHandle::from_handle(FactoryBase::to_boolean(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-            Maybe::<bool>::from_just(&raw const result),
+            Maybe::from_just(&raw const result),
         ))
     }
 
@@ -6202,35 +5900,21 @@ impl Object {
     ) -> MaybeHandle<Self> {
         // The {callable} must be a receiver.
         if !is_js_receiver(callable.deref_2().base) {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error(
-                        Isolate::factory(isolate),
-                        MessageTemplate::NonObjectInInstanceOfCheck,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error_2!(isolate, new_type_error(MessageTemplate::NonObjectInInstanceOfCheck));
         }
         // Lookup the @@hasInstance method on {callable}.
         let mut inst_of_handler = DirectHandle::<Self>::new();
-        if !Self::get_method(
-            isolate,
-            cast::<DirectHandle<JSAny>, DirectHandle<JSReceiver>, JSReceiver, JSAny>(callable),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<factory::Factory>::has_instance_symbol::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-            )),
-        )
-        .to(&raw mut inst_of_handler)
-        {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        // DCHECK((isolate)->has_exception());
+        assign_return_on_exception_4!(
+            &raw mut inst_of_handler,
+            Self::get_method(
+                isolate,
+                cast::<JSReceiver, JSAny, _, _>(callable),
+                DirectHandle::from_handle_symbol(FactoryBase::has_instance_symbol::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
+                ))
+            )
+        );
         if !is_undefined_object(inst_of_handler.deref_object()) {
             // Call the {inst_of_handler} on the {callable}.
             let mut result = DirectHandle::<Self>::new();
@@ -6238,42 +5922,28 @@ impl Object {
             if !Execution::call(
                 isolate,
                 inst_of_handler,
-                DirectHandle::<Self>::from_direct_handle_js_any(callable),
-                vector_of_array_ref::<DirectHandle<Self>, 1>(&raw mut args).to_object_direct_handle_vector(),
+                DirectHandle::from_direct_handle_js_any(callable),
+                vector_of_array_ref(&raw mut args).to_vector(),
             )
             .to_direct_handle(&raw mut result)
             {
+                rt::dcheck!(Isolate::has_exception(isolate));
                 return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
             }
-            return MaybeHandle::from_handle::<Boolean>(FactoryBase::<factory::Factory>::to_boolean(
+            return MaybeHandle::from_handle(FactoryBase::to_boolean(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                Self::boolean_value::<Isolate>(result.deref_object(), isolate),
+                Self::boolean_value(result.deref_object(), isolate),
             ));
         }
         // The {callable} must have a [[Call]] internal method.
         if !is_callable(callable.deref_2().base) {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error(
-                        Isolate::factory(isolate),
-                        MessageTemplate::NonCallableInInstanceOfCheck,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error_2!(isolate, new_type_error(MessageTemplate::NonCallableInInstanceOfCheck));
         }
         // Fall back to ordinary_has_instance with {callable} and {object}.
         let mut result = Handle::<Self>::new();
-        if !Self::ordinary_has_instance(isolate, callable, object).to(&raw mut result) {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
-        MaybeHandle::from_handle::<Self>(result)
+        // DCHECK((isolate)->has_exception());
+        assign_return_on_exception_4!(&raw mut result, Self::ordinary_has_instance(isolate, callable, object));
+        MaybeHandle::from_handle(result)
     }
 
     /// ES6 section 7.3.9 GetMethod
@@ -6283,35 +5953,20 @@ impl Object {
         name: DirectHandle<Name>,
     ) -> MaybeDirectHandle<Self> {
         let mut func = Handle::<Self>::new();
-        if !JSReceiver::get_property(isolate, receiver, name).to(&raw mut func) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception!(&raw mut func, JSReceiver::get_property(isolate, receiver, name));
         if is_null_or_undefined(func.deref_object()) {
-            return MaybeDirectHandle::from_handle::<Undefined>(FactoryBase::<factory::Factory>::undefined_value(
-                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-            ));
+            return MaybeDirectHandle::from_handle(FactoryBase::<factory::Factory>::undefined_value(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<factory::Factory>));
         }
         if !is_callable(func.deref_object()) {
-            Isolate::throw(
+            throw_new_error!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_3_args_object_handle(
-                        Isolate::factory(isolate),
-                        MessageTemplate::PropertyNotFunction,
-                        func,
-                        name,
-                        receiver,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                new_type_error_with_3_args_object_handle(MessageTemplate::PropertyNotFunction, func, name, receiver)
             );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        MaybeDirectHandle::from_handle::<Self>(func)
+        MaybeDirectHandle::from_handle(func)
     }
 }
 
@@ -6322,26 +5977,23 @@ pub unsafe fn create_list_from_array_like_fast_path(
 ) -> MaybeDirectHandle<FixedArray> {
     if matches!(element_types, ElementTypes::All) {
         if is_js_array(object.deref_object()) {
-            let array = cast::<DirectHandle<Object>, DirectHandle<JSArray>, JSArray, Object>(object);
+            let array = cast::<JSArray, Object, _, DirectHandle<JSArray>>(object);
             let mut length: u32 = 0;
             if !JSArray::has_array_prototype(array.arrow().arrow().arrow(), isolate)
                 || !Object::to_uint32(JSArray::length(array.arrow().arrow().arrow()).base, &raw mut length)
                 || !JSObject::has_fast_elements(array.arrow().arrow().arrow() as *const JSObject)
-                || !JSObject::prototype_has_no_elements(
-                    isolate,
-                    <Tagged<JSObject>>::from_tagged::<JSArray>(array.deref()),
-                )
+                || !JSObject::prototype_has_no_elements(isolate, Tagged::from_tagged(array.deref()))
             {
                 return MaybeDirectHandle::new();
             }
-            return MaybeDirectHandle::from_handle::<FixedArray>(ElementsAccessor::create_list_from_array_like(
+            return MaybeDirectHandle::from_handle(ElementsAccessor::create_list_from_array_like(
                 JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject),
                 isolate,
-                DirectHandle::<JSObject>::from_direct_handle_js_array(array),
+                DirectHandle::from_direct_handle_js_array(array),
                 length,
             ));
         } else if is_js_typed_array(object.deref_object()) {
-            let array = cast::<DirectHandle<Object>, DirectHandle<JSTypedArray>, JSTypedArray, Object>(object);
+            let array = cast::<JSTypedArray, Object, _, DirectHandle<JSTypedArray>>(object);
             let mut length = JSTypedArray::get_length(array.arrow().arrow().arrow());
             if JSArrayBufferView::is_detached_or_out_of_bounds(array.arrow().arrow().arrow() as *const JSArrayBufferView)
                 || length > FixedArray::MAX_LENGTH as usize
@@ -6349,10 +6001,10 @@ pub unsafe fn create_list_from_array_like_fast_path(
                 return MaybeDirectHandle::new();
             }
             const { assert!(FixedArray::MAX_LENGTH <= u32::MAX) };
-            return MaybeDirectHandle::from_handle::<FixedArray>(ElementsAccessor::create_list_from_array_like(
+            return MaybeDirectHandle::from_handle(ElementsAccessor::create_list_from_array_like(
                 JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject),
                 isolate,
-                DirectHandle::<JSObject>::from_direct_handle_js_typed_array(array),
+                DirectHandle::from_direct_handle_js_typed_array(array),
                 length as u32,
             ));
         }
@@ -6376,50 +6028,28 @@ impl Object {
         // 2. (default elementTypes -- not applicable.)
         // 3. If Type(obj) is not Object, throw a TypeError exception.
         if !is_js_receiver(object.deref_object()) {
-            Isolate::throw(
+            throw_new_error!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args_string(
-                        Isolate::factory(isolate),
-                        MessageTemplate::CalledOnNonObject,
-                        FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
-                            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                            c"CreateListFromArrayLike".as_ptr(),
-                            AllocationType::Young,
-                        ),
+                new_type_error_with_args_string_handle(
+                    MessageTemplate::CalledOnNonObject,
+                    FactoryBase::new_string_from_ascii_checked(
+                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                        c"CreateListFromArrayLike".as_ptr(),
+                        AllocationType::Young
                     )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                )
             );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // 4. Let len be ? ToLength(? Get(obj, "length")).
-        let receiver = cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(object);
+        let receiver = cast::<JSReceiver, Self, _, DirectHandle<JSReceiver>>(object);
         let mut raw_length_number = DirectHandle::<Self>::new();
-        if !Self::get_length_from_array_like(isolate, receiver).to(&raw mut raw_length_number) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception!(&raw mut raw_length_number, Self::get_length_from_array_like(isolate, receiver));
         let mut len: u32 = 0;
         if !Self::to_uint32(raw_length_number.deref_object(), &raw mut len) || len > FixedArray::MAX_LENGTH {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::InvalidArrayLength)
-                        .deref()
-                        .base
-                        .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_range_error(MessageTemplate::InvalidArrayLength));
         }
         // 5. Let list be an empty List.
-        let list = DirectHandle::<FixedArray>::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
+        let list = DirectHandle::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             len,
             AllocationType::Young,
@@ -6432,9 +6062,7 @@ impl Object {
             // 7a. Let indexName be ToString(index).
             // 7b. Let next be ? Get(obj, indexName).
             let mut next = DirectHandle::<Self>::new();
-            if !JSReceiver::get_element(isolate, receiver, index).to_direct_handle(&raw mut next) {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            assign_return_on_exception_3!(&raw mut next, JSReceiver::get_element(isolate, receiver, index));
             match element_types {
                 ElementTypes::All => {
                     // Nothing to do.
@@ -6443,28 +6071,16 @@ impl Object {
                     // 7c. If Type(next) is not an element of elementTypes, throw a
                     //     type_error exception.
                     if !is_name(next.deref_object()) {
-                        Isolate::throw(
+                        throw_new_error!(
                             isolate,
-                            TaggedObject::from_tagged_impl(
-                                factory::Factory::new_type_error_with_args_object(
-                                    Isolate::factory(isolate),
-                                    MessageTemplate::NotPropertyName,
-                                    next,
-                                )
-                                .deref()
-                                .base
-                                .base,
-                            ),
-                            std::ptr::null_mut::<MessageLocation>(),
-                            false,
+                            new_type_error_with_args_object_direct_handle(MessageTemplate::NotPropertyName, next)
                         );
-                        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
                     }
                     // 7d. Append next as the last element of list.
                     // Internalize on the fly so we can use pointer identity later.
                     next = DirectHandle::<Self>::from_direct_handle_name(factory::Factory::internalize_name_name_2(
                         Isolate::factory(isolate),
-                        cast::<DirectHandle<Self>, DirectHandle<Name>, Name, Self>(next),
+                        cast::<Name, Self, _, _>(next),
                     ));
                 }
             }
@@ -6491,22 +6107,23 @@ impl Object {
             DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<factory::Factory>::length_string(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             ));
-        assign_return_on_exception!(&raw mut val, JSReceiver::get_property(isolate, object, key));
+        assign_return_on_exception_3!(&raw mut val, JSReceiver::get_property(isolate, object, key));
         MaybeDirectHandle::from_maybe_handle(Self::to_length(isolate, val))
     }
 
     pub unsafe fn instantiate_if_lazy_closure(it: *mut LookupIterator, value: DirectHandle<Self>) -> MaybeHandle<Self> {
         let mut shared = DirectHandle::<SharedFunctionInfo>::new();
-        if try_cast_object_direct_handle::<SharedFunctionInfo, (), (), (), ()>(value, &raw mut shared) {
+        if try_cast_direct_handle::<_, _, TaggedObject, _, _, _, _>(value, &raw mut shared) {
             let holder = LookupIterator::get_holder::<JSObject>(it);
+            // DCHECK(holder->map()->is_prototype_map());
             let mut closure_info = <Tagged<PrototypeSharedClosureInfo>>::new();
             if Map::try_get_prototype_shared_closure_info(
                 HeapObject::map(holder.arrow().arrow().arrow() as *const HeapObject).arrow(),
                 &raw mut closure_info,
             ) {
                 let current_slot = SharedFunctionInfo::feedback_slot(shared.arrow().arrow().arrow()) as i32;
-                let feedback_cell = DirectHandle::<FeedbackCell>::with_object(
-                    <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_2(
+                let feedback_cell = DirectHandle::with_object(
+                    TaggedArrayBase::get_2(
                         PrototypeSharedClosureInfo::closure_feedback_cell_array(closure_info.arrow()).arrow()
                             as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                         current_slot as u32,
@@ -6518,7 +6135,7 @@ impl Object {
                         t = JSFunctionBuilder::construct(
                             LookupIterator::isolate(it),
                             shared,
-                            DirectHandle::<Context>::make(
+                            DirectHandle::make(
                                 PrototypeSharedClosureInfo::context(closure_info.arrow()),
                                 LookupIterator::isolate(it)
                             )
@@ -6537,15 +6154,16 @@ impl Object {
                         LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
                     )
                 );
-                let result = Maybe::<bool>::to_checked(&Self::set_property(
+                rt::dcheck!(matches!(LookupIterator::state(it2), LookupIteratorState::DATA));
+                let result = Maybe::to_checked(&Self::set_property(
                     it2,
-                    DirectHandle::<Self>::from_handle_js_function(val),
+                    DirectHandle::from_handle_js_function(val),
                     StoreOrigin::Named,
                     nothing_should_throw(),
                 ));
                 // This store must not throw and must not fail.
                 rt::check!(result, v8_fatal, c"result");
-                return MaybeHandle::from_handle::<JSFunction>(val);
+                return MaybeHandle::from_handle(val);
             } else {
                 // If there is still and SFI stored as property at this stage,
                 // there should be a closure info for it.
@@ -6570,17 +6188,12 @@ impl Object {
                         if is_js_global_object(receiver.deref_2().base) {
                             receiver =
                                 DirectHandle::<JSAny>::from_direct_handle_js_global_proxy(direct_handle_tagged::<
-                                    Tagged<JSGlobalProxy>,
                                     JSGlobalProxy,
+                                    Tagged<JSGlobalProxy>,
                                 >(
                                     JSGlobalObject::global_proxy(
-                                        cast::<
-                                            TaggedUnion<JSAny, TaggedObject>,
-                                            Tagged<JSGlobalObject>,
-                                            JSGlobalObject,
-                                            JSAny,
-                                        >(receiver.deref_2())
-                                        .arrow(),
+                                        cast::<JSGlobalObject, JSAny, _, Tagged<JSGlobalObject>>(receiver.deref_2())
+                                            .arrow(),
                                     ),
                                     LookupIterator::isolate(it),
                                 ));
@@ -6594,14 +6207,11 @@ impl Object {
                             if maybe.is_nothing() {
                                 return MaybeHandle::new();
                             }
-                            if !Maybe::<bool>::from_just(&raw const maybe) {
+                            if !Maybe::from_just(&raw const maybe) {
                                 LookupIterator::not_found(it);
-                                return MaybeHandle::from_handle::<Undefined>(
-                                    FactoryBase::<factory::Factory>::undefined_value(Isolate::factory(
-                                        LookupIterator::isolate(it),
-                                    )
-                                        as *mut FactoryBase<factory::Factory>),
-                                );
+                                return MaybeHandle::from_handle(FactoryBase::<factory::Factory>::undefined_value(
+                                    Isolate::factory(LookupIterator::isolate(it)) as *mut FactoryBase<factory::Factory>,
+                                ));
                             }
                         }
                         let mut result = JSProxy::get_property(
@@ -6614,7 +6224,7 @@ impl Object {
                         if !was_found && !is_global_reference {
                             LookupIterator::not_found(it);
                         }
-                        return MaybeHandle::from_maybe_handle::<JSAny>(result);
+                        return MaybeHandle::from_maybe_handle(result);
                     }
                     LookupIteratorState::WASM_OBJECT => {
                         // Continue to the prototype, if present.
@@ -6622,20 +6232,20 @@ impl Object {
                     LookupIteratorState::INTERCEPTOR => {
                         let mut done = false;
                         let mut result = Handle::<JSAny>::new();
-                        if !JSObject::get_property_with_interceptor(it, &raw mut done).to(&raw mut result) {
-                            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-                        }
+                        // DCHECK((isolate)->has_exception());
+                        assign_return_on_exception_4!(
+                            &raw mut result,
+                            JSObject::get_property_with_interceptor(it, &raw mut done)
+                        );
                         if done {
-                            return MaybeHandle::from_handle::<JSAny>(result);
+                            return MaybeHandle::from_handle(result);
                         }
                     }
                     LookupIteratorState::ACCESS_CHECK => {
                         if LookupIterator::has_access(it) {
                             break 'next;
                         }
-                        return MaybeHandle::from_maybe_handle::<JSAny>(
-                            JSObject::get_property_with_failed_access_check(it),
-                        );
+                        return MaybeHandle::from_maybe_handle(JSObject::get_property_with_failed_access_check(it));
                     }
                     LookupIteratorState::MODULE_NAMESPACE => {
                         if JSDeferredModuleNamespace::triggers_evaluation(it) {
@@ -6649,24 +6259,21 @@ impl Object {
                         JSModuleNamespace::maybe_count_missing_default_with_star_export(it);
                     }
                     LookupIteratorState::ACCESSOR => {
-                        return MaybeHandle::<Self>::from_maybe_handle::<JSAny>(Self::get_property_with_accessor(it));
+                        return MaybeHandle::from_maybe_handle(Self::get_property_with_accessor(it));
                     }
                     LookupIteratorState::TYPED_ARRAY_INDEX_NOT_FOUND => {
-                        return MaybeHandle::<Self>::from_handle::<Undefined>(
-                            FactoryBase::<factory::Factory>::undefined_value(Isolate::factory(LookupIterator::isolate(
-                                it,
-                            ))
-                                as *mut FactoryBase<factory::Factory>),
-                        );
+                        return MaybeHandle::from_handle(FactoryBase::<factory::Factory>::undefined_value(
+                            Isolate::factory(LookupIterator::isolate(it)) as *mut FactoryBase<factory::Factory>,
+                        ));
                     }
                     LookupIteratorState::DATA => {
-                        if !V8_FLAGS.proto_assign_seq_lazy_func_opt.to_bool() {
-                            return MaybeHandle::from_handle::<Self>(LookupIterator::get_data_value(
+                        if !V8_FLAGS.proto_assign_seq_lazy_func_opt.to_value() {
+                            return MaybeHandle::from_handle(LookupIterator::get_data_value(
                                 it,
                                 AllowAllocation::new(true),
                             ));
                         } else {
-                            let value = DirectHandle::<Self>::from_handle(LookupIterator::get_data_value(
+                            let value = DirectHandle::from_handle(LookupIterator::get_data_value(
                                 it,
                                 AllowAllocation::new(true),
                             ));
@@ -6674,30 +6281,24 @@ impl Object {
                             if !ret_.is_empty() {
                                 return ret_;
                             }
-                            return MaybeHandle::from_handle::<Self>(indirect_handle_with_isolate::<Self>(
+                            return MaybeHandle::from_handle(indirect_handle_with_isolate(
                                 value,
                                 LookupIterator::isolate(it),
                             ));
                         }
                     }
                     LookupIteratorState::STRING_LOOKUP_START_OBJECT => {
-                        return MaybeHandle::<Self>::from_handle::<Self>(LookupIterator::get_string_property_value(
+                        return MaybeHandle::from_handle(LookupIterator::get_string_property_value(
                             it,
                             AllowAllocation::new(true),
                         ));
                     }
                     LookupIteratorState::NOT_FOUND => {
                         if LookupIterator::is_any_private_name(it) {
-                            let private_symbol = cast::<DirectHandle<Name>, DirectHandle<Symbol>, Symbol, Name>(
-                                LookupIterator::name(it),
-                            );
-                            let name_string = DirectHandle::<String>::with_object(
-                                cast::<
-                                    TaggedUnion<Union<String, Undefined>>,
-                                    Tagged<String>,
-                                    String,
-                                    Union<String, Undefined>,
-                                >(Symbol::description(
+                            let private_symbol =
+                                cast::<Symbol, Name, _, DirectHandle<Symbol>>(LookupIterator::name(it));
+                            let name_string = DirectHandle::with_object(
+                                cast::<String, Union<String, Undefined>, _, Tagged<String>>(Symbol::description(
                                     private_symbol.arrow().arrow().arrow(),
                                 )),
                                 LookupIterator::isolate(it),
@@ -6705,16 +6306,12 @@ impl Object {
                             if Symbol::is_private_brand(private_symbol.arrow().arrow().arrow()) {
                                 let class_name: DirectHandle<String> =
                                     if String::length(name_string.arrow().arrow().arrow()) == 0 {
-                                        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<
-                                            factory::Factory,
-                                        >::anonymous_string::<
-                                            Isolate,
-                                        >(
-                                            Isolate::factory(
-                                            LookupIterator::isolate(it),
+                                        DirectHandle::<String>::from_handle_internalized_string(
+                                            FactoryBase::anonymous_string::<Isolate>(Isolate::factory(
+                                                LookupIterator::isolate(it),
+                                            )
+                                                as *mut FactoryBase<factory::Factory>),
                                         )
-                                            as *mut FactoryBase<factory::Factory>
-                                        ))
                                     } else {
                                         name_string
                                     };
@@ -6722,7 +6319,7 @@ impl Object {
                                 Isolate::throw(
                                     isolate,
                                     TaggedObject::from_tagged_impl(
-                                        factory::Factory::new_type_error_with_args::<DirectHandle<String>, String>(
+                                        factory::Factory::new_type_error_with_args_string_direct_handle(
                                             Isolate::factory(isolate),
                                             MessageTemplate::InvalidPrivateBrandInstance,
                                             class_name,
@@ -6731,7 +6328,7 @@ impl Object {
                                         .base
                                         .base,
                                     ),
-                                    std::ptr::null_mut::<MessageLocation>(),
+                                    ptr::null_mut(),
                                     false,
                                 );
                                 return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
@@ -6740,7 +6337,7 @@ impl Object {
                             Isolate::throw(
                                 isolate,
                                 TaggedObject::from_tagged_impl(
-                                    factory::Factory::new_type_error_with_args::<DirectHandle<String>, String>(
+                                    factory::Factory::new_type_error_with_args_string_direct_handle(
                                         Isolate::factory(isolate),
                                         MessageTemplate::InvalidPrivateMemberRead,
                                         name_string,
@@ -6749,17 +6346,14 @@ impl Object {
                                     .base
                                     .base,
                                 ),
-                                std::ptr::null_mut::<MessageLocation>(),
+                                ptr::null_mut(),
                                 false,
                             );
                             return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
                         }
-                        return MaybeHandle::from_handle::<Undefined>(
-                            FactoryBase::<factory::Factory>::undefined_value(Isolate::factory(LookupIterator::isolate(
-                                it,
-                            ))
-                                as *mut FactoryBase<factory::Factory>),
-                        );
+                        return MaybeHandle::from_handle(FactoryBase::<factory::Factory>::undefined_value(
+                            Isolate::factory(LookupIterator::isolate(it)) as *mut FactoryBase<factory::Factory>,
+                        ));
                     }
                 }
             }
@@ -6778,52 +6372,34 @@ impl JSProxy {
         was_found: *mut bool,
     ) -> MaybeHandle<JSAny> {
         *was_found = true;
+        // DCHECK(!name->is_any_private());
         stack_check!(isolate, MaybeHandle::<JSAny>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE));
         let trap_name = DirectHandle::<Name>::from_handle_internalized_string(
             FactoryBase::<factory::Factory>::get_string(Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>),
         );
         // 1. Assert: IsPropertyKey(P) is true.
         // 2. Let handler be the value of the [[ProxyHandler]] internal slot of O.
-        let handler =
-            DirectHandle::<JSPrototype>::with_object_tagged_2(Self::handler(proxy.arrow().arrow().arrow()), isolate);
+        let handler = DirectHandle::with_object_tagged_2(Self::handler(proxy.arrow().arrow().arrow()), isolate);
         // 3. If handler is null, throw a TypeError exception.
         // 4. Assert: Type(handler) is Object.
         if Self::is_revoked(proxy.arrow().arrow().arrow()) {
-            Isolate::throw(
+            throw_new_error_4!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
-                        Isolate::factory(isolate),
-                        MessageTemplate::ProxyRevoked,
-                        trap_name,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                new_type_error_with_args_name_direct_handle(MessageTemplate::ProxyRevoked, trap_name)
             );
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // 5. Let target be the value of the [[ProxyTarget]] internal slot of O.
-        let target = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Self::target(
-                proxy.arrow().arrow().arrow(),
-            )),
+        let target = DirectHandle::with_object(
+            cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Self::target(proxy.arrow().arrow().arrow())),
             isolate,
         );
         // 6. Let trap be ? GetMethod(handler, "get").
         let mut trap = DirectHandle::<Object>::new();
-        if !Object::get_method(
-            isolate,
-            cast::<DirectHandle<JSPrototype>, DirectHandle<JSReceiver>, JSReceiver, JSPrototype>(handler),
-            trap_name,
-        )
-        .to(&raw mut trap)
-        {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        // DCHECK((isolate)->has_exception());
+        assign_return_on_exception_4!(
+            &raw mut trap,
+            Object::get_method(isolate, cast::<JSReceiver, JSPrototype, _, _>(handler), trap_name)
+        );
         // 7. If trap is undefined, then
         if is_undefined_object(trap.deref_object()) {
             // 7.a Return target.[[Get]](P, Receiver).
@@ -6837,8 +6413,7 @@ impl JSProxy {
                     LookupIteratorConfiguration::DEFAULT
                 )
             );
-            let result =
-                cast::<MaybeHandle<Object>, MaybeHandle<JSAny>, JSAny, Object>(Object::get_property(it, false));
+            let result = cast::<JSAny, Object, _, MaybeHandle<JSAny>>(Object::get_property(it, false));
             *was_found = LookupIterator::is_found(it);
             return result;
         }
@@ -6849,28 +6424,28 @@ impl JSProxy {
             DirectHandle::<Object>::from_direct_handle_name(name),
             DirectHandle::<Object>::from_direct_handle_js_any(receiver),
         ];
-        if !Execution::call(
-            isolate,
-            trap,
-            DirectHandle::<Object>::from_direct_handle_js_prototype(handler),
-            vector_of_array_ref::<DirectHandle<Object>, 3>(&raw mut args).to_object_direct_handle_vector(),
-        )
-        .to(&raw mut trap_result)
-        {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        // DCHECK((isolate)->has_exception());
+        assign_return_on_exception_4!(
+            &raw mut trap_result,
+            Execution::call(
+                isolate,
+                trap,
+                DirectHandle::from_direct_handle_js_prototype(handler),
+                vector_of_array_ref(&raw mut args).to_vector()
+            )
+        );
         let result = Self::check_get_set_trap_result(
             isolate,
             name,
             target,
-            DirectHandle::<Object>::from_handle(trap_result),
+            DirectHandle::from_handle(trap_result),
             AccessKind::Get,
         );
         if result.is_null() {
             return MaybeHandle::new();
         }
         // 11. Return trap_result
-        MaybeHandle::from_handle::<JSAny>(cast::<Handle<Object>, Handle<JSAny>, JSAny, Object>(trap_result))
+        MaybeHandle::from_handle(cast::<JSAny, Object, _, Handle<JSAny>>(trap_result))
     }
 
     pub unsafe fn check_get_set_trap_result(
@@ -6885,14 +6460,12 @@ impl JSProxy {
         let target_found = JSReceiver::get_own_property_descriptor_isolate(
             isolate,
             target,
-            DirectHandle::<Object>::from_direct_handle_name(name),
+            DirectHandle::from_direct_handle_name(name),
             &raw mut target_desc,
         );
-        if target_found.is_empty() {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        maybe_return_null!(target_found);
         // 10. If targetDesc is not undefined, then
-        if Maybe::<bool>::from_just(&raw const target_found) {
+        if Maybe::from_just(&raw const target_found) {
             // 10.a. If is_data_descriptor(targetDesc) and targetDesc.[[Configurable]] is
             //       false and targetDesc.[[Writable]] is false, then
             // 10.a.i. If SameValue(trapResult, targetDesc.[[Value]]) is false,
@@ -6906,29 +6479,20 @@ impl JSProxy {
                 );
             if inconsistent {
                 if matches!(access_kind, AccessKind::Get) {
-                    Isolate::throw(
+                    throw_new_error!(
                         isolate,
-                        TaggedObject::from_tagged_impl(
-                            factory::Factory::new_type_error_with_3_args_name(
-                                Isolate::factory(isolate),
-                                MessageTemplate::ProxyGetNonConfigurableData,
-                                name,
-                                PropertyDescriptor::value(&raw const target_desc),
-                                trap_result,
-                            )
-                            .deref()
-                            .base
-                            .base,
-                        ),
-                        std::ptr::null_mut::<MessageLocation>(),
-                        false,
+                        new_type_error_with_3_args_name(
+                            MessageTemplate::ProxyGetNonConfigurableData,
+                            name,
+                            PropertyDescriptor::value(&raw const target_desc),
+                            trap_result
+                        )
                     );
-                    return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
                 } else {
                     Isolate::throw(
                         isolate,
                         TaggedObject::from_tagged_impl(
-                            factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                            factory::Factory::new_type_error_with_args_name_direct_handle(
                                 Isolate::factory(isolate),
                                 MessageTemplate::ProxySetFrozenData,
                                 name,
@@ -6937,7 +6501,7 @@ impl JSProxy {
                             .base
                             .base,
                         ),
-                        std::ptr::null_mut::<MessageLocation>(),
+                        ptr::null_mut(),
                         false,
                     );
                     return MaybeDirectHandle::new();
@@ -6958,28 +6522,19 @@ impl JSProxy {
             }
             if inconsistent {
                 if matches!(access_kind, AccessKind::Get) {
-                    Isolate::throw(
+                    throw_new_error!(
                         isolate,
-                        TaggedObject::from_tagged_impl(
-                            factory::Factory::new_type_error_with_2_args_object_direct_handle::<Name>(
-                                Isolate::factory(isolate),
-                                MessageTemplate::ProxyGetNonConfigurableAccessor,
-                                name,
-                                trap_result,
-                            )
-                            .deref()
-                            .base
-                            .base,
-                        ),
-                        std::ptr::null_mut::<MessageLocation>(),
-                        false,
+                        new_type_error_with_2_args_object_direct_handle_name(
+                            MessageTemplate::ProxyGetNonConfigurableAccessor,
+                            name,
+                            trap_result
+                        )
                     );
-                    return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
                 } else {
                     Isolate::throw(
                         isolate,
                         TaggedObject::from_tagged_impl(
-                            factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                            factory::Factory::new_type_error_with_args_name_direct_handle(
                                 Isolate::factory(isolate),
                                 MessageTemplate::ProxySetFrozenAccessor,
                                 name,
@@ -6988,16 +6543,14 @@ impl JSProxy {
                             .base
                             .base,
                         ),
-                        std::ptr::null_mut::<MessageLocation>(),
+                        ptr::null_mut(),
                         false,
                     );
                     return MaybeDirectHandle::new();
                 }
             }
         }
-        MaybeDirectHandle::from_direct_handle(cast::<DirectHandle<Object>, DirectHandle<JSAny>, JSAny, Object>(
-            trap_result,
-        ))
+        MaybeDirectHandle::from_direct_handle(cast::<JSAny, Object, _, DirectHandle<JSAny>>(trap_result))
     }
 }
 
@@ -7008,7 +6561,7 @@ impl Object {
             return true;
         }
         if is_heap_number(obj) {
-            let num = HeapNumber::value(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Self>(obj).arrow());
+            let num = HeapNumber::value(cast::<HeapNumber, Self, _, Tagged<HeapNumber>>(obj).arrow());
             // Check range before conversion to avoid undefined behavior.
             if num >= MIN_INT as f64 && num <= MAX_INT as f64 && fast_i2_d(fast_d2_i(num)) == num {
                 *value = fast_d2_i(num);
@@ -7023,52 +6576,35 @@ impl JSProxy {
     /// ES6 9.5.1
     pub unsafe fn get_prototype(proxy: DirectHandle<Self>) -> MaybeDirectHandle<JSPrototype> {
         let isolate = Isolate::Current();
-        let trap_name = DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<factory::Factory>::get_prototype_of_string::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-            ),
-        );
+        let trap_name =
+            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::get_prototype_of_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+            ));
         stack_check!(isolate, MaybeDirectHandle::<JSPrototype>::new());
         // 1. Let handler be the value of the [[ProxyHandler]] internal slot.
         // 2. If handler is null, throw a TypeError exception.
         // 3. Assert: Type(handler) is Object.
         // 4. Let target be the value of the [[ProxyTarget]] internal slot.
         if Self::is_revoked(proxy.arrow().arrow().arrow()) {
-            Isolate::throw(
+            throw_new_error!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args::<DirectHandle<String>, String>(
-                        Isolate::factory(isolate),
-                        MessageTemplate::ProxyRevoked,
-                        trap_name,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                new_type_error_with_args_string_direct_handle(MessageTemplate::ProxyRevoked, trap_name)
             );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        let target = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Self::target(
-                proxy.arrow().arrow().arrow(),
-            )),
+        let target = DirectHandle::with_object(
+            cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Self::target(proxy.arrow().arrow().arrow())),
             isolate,
         );
-        let handler = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Self::handler(
-                proxy.arrow().arrow().arrow(),
-            )),
+        let handler = DirectHandle::with_object(
+            cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Self::handler(proxy.arrow().arrow().arrow())),
             isolate,
         );
         // 5. Let trap be ? GetMethod(handler, "getPrototypeOf").
         let mut trap = DirectHandle::<Object>::new();
-        if !Object::get_method(isolate, handler, DirectHandle::<Name>::from_direct_handle(trap_name)).to(&raw mut trap)
-        {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception!(
+            &raw mut trap,
+            Object::get_method(isolate, handler, DirectHandle::from_direct_handle(trap_name))
+        );
         // 6. If trap is undefined, then return target.[[GetPrototypeOf]]().
         if is_undefined_object(trap.deref_object()) {
             return JSReceiver::get_prototype(isolate, target);
@@ -7076,74 +6612,45 @@ impl JSProxy {
         // 7. Let handlerProto be ? Call(trap, handler, «target»).
         let mut args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_js_receiver(target)];
         let mut handler_proto_result = DirectHandle::<Object>::new();
-        if !Execution::call(
-            isolate,
-            trap,
-            DirectHandle::<Object>::from_direct_handle_js_receiver(handler),
-            vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args).to_object_direct_handle_vector(),
-        )
-        .to_direct_handle(&raw mut handler_proto_result)
-        {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception_3!(
+            &raw mut handler_proto_result,
+            Execution::call(
+                isolate,
+                trap,
+                DirectHandle::from_direct_handle_js_receiver(handler),
+                vector_of_array_ref(&raw mut args).to_vector()
+            )
+        );
         // 8. If Type(handlerProto) is neither Object nor Null, throw a TypeError.
         let mut handler_proto = DirectHandle::<JSPrototype>::new();
-        if !try_cast_object_direct_handle::<
-            JSPrototype,
+        if !try_cast_direct_handle::<
+            _,
+            _,
+            TaggedObject,
             CastTraitsImpl<JSReceiver>,
             CastTraitsJSReceiver,
             CastTraitsImpl<Null>,
             CastTraitsNull,
         >(handler_proto_result, &raw mut handler_proto)
         {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error(
-                        Isolate::factory(isolate),
-                        MessageTemplate::ProxyGetPrototypeOfInvalid,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_type_error(MessageTemplate::ProxyGetPrototypeOfInvalid));
         }
         // 9. Let extensibleTarget be ? IsExtensible(target).
         let is_extensible = JSReceiver::is_extensible(isolate, target);
         maybe_return!(is_extensible, MaybeDirectHandle::<JSPrototype>::new());
         // 10. If extensibleTarget is true, return handlerProto.
-        if Maybe::<bool>::from_just(&raw const is_extensible) {
+        if Maybe::from_just(&raw const is_extensible) {
             return MaybeDirectHandle::from_direct_handle(handler_proto);
         }
         // 11. Let targetProto be ? target.[[GetPrototypeOf]]().
         let mut target_proto = DirectHandle::<JSPrototype>::new();
-        if !JSReceiver::get_prototype(isolate, target).to(&raw mut target_proto) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception!(&raw mut target_proto, JSReceiver::get_prototype(isolate, target));
         // 12. If SameValue(handlerProto, targetProto) is false, throw a TypeError.
         if !Object::same_value(
             TaggedObject::from_tagged_impl(handler_proto.deref_3().base.base),
             TaggedObject::from_tagged_impl(target_proto.deref_3().base.base),
         ) {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error(
-                        Isolate::factory(isolate),
-                        MessageTemplate::ProxyGetPrototypeOfNonExtensible,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_type_error(MessageTemplate::ProxyGetPrototypeOfNonExtensible));
         }
         // 13. Return handlerProto.
         MaybeDirectHandle::from_direct_handle(handler_proto)
@@ -7158,29 +6665,23 @@ impl Object {
         let isolate = LookupIterator::isolate(it);
         let name = LookupIterator::get_name(it);
         if !AccessorInfo::has_getter(info.arrow().arrow().arrow(), isolate) {
-            return MaybeHandle::from_handle::<Undefined>(FactoryBase::<factory::Factory>::undefined_value(
+            return MaybeHandle::from_handle(FactoryBase::<factory::Factory>::undefined_value(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             ));
         }
         rt::object!(args = PropertyCallbackArguments::construct(isolate, LookupIterator::get_holder_for_api(it)));
         let result = PropertyCallbackArguments::call_accessor_getter(args, isolate, info, name);
-        if Isolate::has_exception(isolate) {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
-        let reboxed_result = Handle::<JSAny>::with_object_tagged(result.deref_2(), isolate);
+        return_exception_if_exception!(isolate);
+        let reboxed_result = Handle::with_object_tagged(result.deref_2(), isolate);
         if AccessorInfo::replace_on_access(info.arrow().arrow().arrow()) {
-            if Accessors::replace_accessor_with_data_property(
+            return_on_exception_2!(Accessors::replace_accessor_with_data_property(
                 isolate,
                 PropertyCallbackArguments::holder(args),
                 name,
-                DirectHandle::<Self>::from_direct_handle_js_any(result),
-            )
-            .is_empty()
-            {
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+                DirectHandle::from_direct_handle_js_any(result)
+            ));
         }
-        MaybeHandle::from_handle::<JSAny>(reboxed_result)
+        MaybeHandle::from_handle(reboxed_result)
     }
 
     pub unsafe fn get_property_with_accessor(it: *mut LookupIterator) -> MaybeHandle<JSAny> {
@@ -7188,17 +6689,15 @@ impl Object {
         let structure = LookupIterator::get_accessors(it);
         // We should never get here to initialize a const with the hole value since a
         // const declaration would conflict with the getter.
+        rt::dcheck!(!is_foreign(structure.deref_object()));
         // API style callbacks.
         if is_accessor_info(structure.deref_object()) {
-            return Self::get_property_with_accessor_with_info(
-                it,
-                cast::<DirectHandle<Self>, DirectHandle<AccessorInfo>, AccessorInfo, Self>(structure),
-            );
+            return Self::get_property_with_accessor_with_info(it, cast::<AccessorInfo, Self, _, _>(structure));
         }
-        let accessor_pair = cast::<DirectHandle<Self>, DirectHandle<AccessorPair>, AccessorPair, Self>(structure);
+        let accessor_pair = cast::<AccessorPair, Self, _, DirectHandle<AccessorPair>>(structure);
         // AccessorPair with 'cached' private property.
         if LookupIterator::try_lookup_cached_property_with_accessor(it, accessor_pair) {
-            return cast::<MaybeHandle<Self>, MaybeHandle<JSAny>, JSAny, Self>(Self::get_property(it, false));
+            return cast::<JSAny, Self, _, _>(Self::get_property(it, false));
         }
         // Regular accessor.
         let getter = DirectHandle::<Self>::with_object_object(
@@ -7210,14 +6709,11 @@ impl Object {
         // global proxy.
         if is_js_global_object(receiver.deref_2().base) {
             receiver = DirectHandle::<JSAny>::from_direct_handle_js_global_proxy(direct_handle_tagged::<
-                Tagged<JSGlobalProxy>,
                 JSGlobalProxy,
+                Tagged<JSGlobalProxy>,
             >(
                 JSGlobalObject::global_proxy(
-                    cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSGlobalObject>, JSGlobalObject, JSAny>(
-                        receiver.deref_2(),
-                    )
-                    .arrow(),
+                    cast::<JSGlobalObject, JSAny, _, Tagged<JSGlobalObject>>(receiver.deref_2()).arrow(),
                 ),
                 isolate,
             ));
@@ -7227,32 +6723,29 @@ impl Object {
             rt::object!(
                 save = SaveAndSwitchContext::construct(
                     isolate,
-                    <Tagged<Context>>::from_tagged::<NativeContext>(*optional::<Tagged<NativeContext>>::value_move(
-                        &mut JSReceiver::get_creation_context(holder.arrow().arrow().arrow() as *const JSReceiver)
-                    ))
+                    <Tagged<Context>>::from_tagged(*optional::value_move(&mut JSReceiver::get_creation_context(
+                        holder.arrow().arrow().arrow() as *const JSReceiver
+                    )))
                 )
             );
-            return cast::<MaybeHandle<Self>, MaybeHandle<JSAny>, JSAny, Self>(Builtins::invoke_api_function(
+            return cast::<JSAny, Self, _, _>(Builtins::invoke_api_function(
                 isolate,
                 false,
-                cast::<DirectHandle<Self>, DirectHandle<FunctionTemplateInfo>, FunctionTemplateInfo, Self>(getter),
-                DirectHandle::<Self>::from_direct_handle_js_any(receiver),
-                ConstVector::<DirectHandle<Self>>::new(),
-                DirectHandle::<HeapObject>::from_handle_undefined(FactoryBase::<factory::Factory>::undefined_value(
+                cast::<FunctionTemplateInfo, Self, _, _>(getter),
+                DirectHandle::from_direct_handle_js_any(receiver),
+                ConstVector::new(),
+                DirectHandle::from_handle_undefined(FactoryBase::<factory::Factory>::undefined_value(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                 )),
                 SideEffectType::HasSideEffect,
             ));
         } else if is_callable(getter.deref_object()) {
             // TODO(rossberg): nicer would be to cast to some JSCallable here...
-            return Self::get_property_with_defined_getter(
-                receiver,
-                cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(getter),
-            );
+            return Self::get_property_with_defined_getter(receiver, cast::<JSReceiver, Self, _, _>(getter));
         }
         // Getter is not a function.
-        MaybeHandle::from_handle::<Undefined>(FactoryBase::<factory::Factory>::undefined_value(
-            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+        MaybeHandle::from_handle(FactoryBase::<factory::Factory>::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
         ))
     }
 
@@ -7268,7 +6761,7 @@ impl Object {
             // TODO(verwaest): We should not get here anymore once all AccessorInfos
             // are marked as special_data_property. They cannot both be writable and
             // not have a setter.
-            return just::<bool>(true);
+            return just(true);
         }
         rt::object!(
             args = PropertyCallbackArguments::construct_with_should_throw(
@@ -7284,34 +6777,17 @@ impl Object {
         if !result {
             // Make sure type_error is thrown if necessary in case the callback
             // failed to set the property.
-            if matches!(get_should_throw(isolate, should_throw), ShouldThrow::DontThrow) {
-                return just::<bool>(false);
-            } else {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_2_args::<
-                            DirectHandle<Name>,
-                            DirectHandle<JSObject>,
-                            Name,
-                            JSObject,
-                        >(
-                            Isolate::factory(isolate),
-                            MessageTemplate::StrictCannotSetProperty,
-                            LookupIterator::get_name(it),
-                            PropertyCallbackArguments::holder(args),
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return nothing_bool();
-            }
+            return_failure!(
+                isolate,
+                get_should_throw(isolate, should_throw),
+                new_type_error_with_2_args_js_object_direct_handle(
+                    MessageTemplate::StrictCannotSetProperty,
+                    LookupIterator::get_name(it),
+                    PropertyCallbackArguments::holder(args)
+                )
+            );
         }
-        just_copy::<bool>(result)
+        just_copy(result)
     }
 
     pub unsafe fn set_property_with_accessor_object(
@@ -7323,20 +6799,19 @@ impl Object {
         let isolate = LookupIterator::isolate(it);
         // We should never get here to initialize a const with the hole value since a
         // const declaration would conflict with the setter.
+        rt::dcheck!(!is_foreign(structure.deref_object()));
         // API style callbacks.
         if is_accessor_info(structure.deref_object()) {
             return Self::set_property_with_accessor(
                 it,
-                cast::<DirectHandle<Self>, DirectHandle<AccessorInfo>, AccessorInfo, Self>(structure),
+                cast::<AccessorInfo, Self, _, _>(structure),
                 value,
                 should_throw,
             );
         }
         // Regular accessor.
         let setter = DirectHandle::<Self>::with_object_object(
-            AccessorPair::setter(
-                cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Self>(structure.deref_object()).arrow(),
-            ),
+            AccessorPair::setter(cast::<AccessorPair, Self, _, Tagged<AccessorPair>>(structure.deref_object()).arrow()),
             isolate,
         );
         let mut receiver = LookupIterator::get_receiver(it);
@@ -7344,14 +6819,11 @@ impl Object {
         // global proxy.
         if is_js_global_object(receiver.deref_2().base) {
             receiver = DirectHandle::<JSAny>::from_direct_handle_js_global_proxy(direct_handle_tagged::<
-                Tagged<JSGlobalProxy>,
                 JSGlobalProxy,
+                Tagged<JSGlobalProxy>,
             >(
                 JSGlobalObject::global_proxy(
-                    cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSGlobalObject>, JSGlobalObject, JSAny>(
-                        receiver.deref_2(),
-                    )
-                    .arrow(),
+                    cast::<JSGlobalObject, JSAny, _, Tagged<JSGlobalObject>>(receiver.deref_2()).arrow(),
                 ),
                 isolate,
             ));
@@ -7361,19 +6833,19 @@ impl Object {
             rt::object!(
                 save = SaveAndSwitchContext::construct(
                     isolate,
-                    <Tagged<Context>>::from_tagged::<NativeContext>(*optional::<Tagged<NativeContext>>::value_move(
-                        &mut JSReceiver::get_creation_context(holder.arrow().arrow().arrow() as *const JSReceiver)
-                    ))
+                    <Tagged<Context>>::from_tagged(*optional::value_move(&mut JSReceiver::get_creation_context(
+                        holder.arrow().arrow().arrow() as *const JSReceiver
+                    )))
                 )
             );
             let mut args: [DirectHandle<Self>; 1] = [value];
             if Builtins::invoke_api_function(
                 isolate,
                 false,
-                cast::<DirectHandle<Self>, DirectHandle<FunctionTemplateInfo>, FunctionTemplateInfo, Self>(setter),
-                DirectHandle::<Self>::from_direct_handle_js_any(receiver),
-                vector_of_array_ref::<DirectHandle<Self>, 1>(&raw mut args).to_object_direct_handle_vector(),
-                DirectHandle::<HeapObject>::from_handle_undefined(FactoryBase::<factory::Factory>::undefined_value(
+                cast::<FunctionTemplateInfo, Self, _, _>(setter),
+                DirectHandle::from_direct_handle_js_any(receiver),
+                vector_of_array_ref(&raw mut args).to_vector(),
+                DirectHandle::from_handle_undefined(FactoryBase::<factory::Factory>::undefined_value(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                 )),
                 SideEffectType::HasSideEffect,
@@ -7382,42 +6854,25 @@ impl Object {
             {
                 return nothing_bool();
             }
-            return just::<bool>(true);
+            return just(true);
         } else if is_callable(setter.deref_object()) {
             // TODO(rossberg): nicer would be to cast to some JSCallable here...
             return Self::set_property_with_defined_setter(
                 receiver,
-                cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(setter),
+                cast::<JSReceiver, Self, _, _>(setter),
                 value,
                 should_throw,
             );
         }
-        if matches!(get_should_throw(isolate, should_throw), ShouldThrow::DontThrow) {
-            return just::<bool>(false);
-        } else {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_2_args::<
-                        DirectHandle<Name>,
-                        DirectHandle<JSObject>,
-                        Name,
-                        JSObject,
-                    >(
-                        Isolate::factory(isolate),
-                        MessageTemplate::NoSetterInCallback,
-                        LookupIterator::get_name(it),
-                        LookupIterator::get_holder::<JSObject>(it),
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return nothing_bool();
-        }
+        return_failure!(
+            isolate,
+            get_should_throw(isolate, should_throw),
+            new_type_error_with_2_args_js_object_direct_handle(
+                MessageTemplate::NoSetterInCallback,
+                LookupIterator::get_name(it),
+                LookupIterator::get_holder::<JSObject>(it)
+            )
+        );
     }
 
     pub unsafe fn get_property_with_defined_getter(
@@ -7438,11 +6893,11 @@ impl Object {
             Isolate::stack_overflow(isolate);
             return MaybeHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE);
         }
-        cast::<MaybeHandle<Self>, MaybeHandle<JSAny>, JSAny, Self>(Execution::call(
+        cast::<JSAny, Self, _, _>(Execution::call(
             isolate,
-            DirectHandle::<Self>::from_direct_handle_js_receiver(getter),
-            DirectHandle::<Self>::from_direct_handle_js_any(receiver),
-            ConstVector::<DirectHandle<Self>>::new(),
+            DirectHandle::from_direct_handle_js_receiver(getter),
+            DirectHandle::from_direct_handle_js_any(receiver),
+            ConstVector::new(),
         ))
     }
 
@@ -7456,38 +6911,35 @@ impl Object {
         let mut args: [DirectHandle<Self>; 1] = [value];
         if Execution::call(
             isolate,
-            DirectHandle::<Self>::from_direct_handle_js_receiver(setter),
-            DirectHandle::<Self>::from_direct_handle_js_any(receiver),
-            vector_of_array_ref::<DirectHandle<Self>, 1>(&raw mut args).to_object_direct_handle_vector(),
+            DirectHandle::from_direct_handle_js_receiver(setter),
+            DirectHandle::from_direct_handle_js_any(receiver),
+            vector_of_array_ref(&raw mut args).to_vector(),
         )
         .is_empty()
         {
             return nothing_bool();
         }
-        just::<bool>(true)
+        just(true)
     }
 
     /// Return the map of the root of object's prototype chain.
     pub unsafe fn get_prototype_chain_root_map(obj: TaggedObject, isolate: *mut Isolate) -> Tagged<Map> {
         if is_smi_object(obj) {
-            let native_context = <Tagged<Context>>::from_tagged::<NativeContext>(Context::native_context(
-                Isolate::context(isolate).arrow(),
-            ));
+            let native_context =
+                <Tagged<Context>>::from_tagged(Context::native_context(Isolate::context(isolate).arrow()));
             return JSFunction::initial_map(Context::number_function(native_context.arrow()).arrow());
         }
-        let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Self>(obj);
+        let heap_object = cast::<HeapObject, Self, _, TaggedHeapObject>(obj);
         Map::get_prototype_chain_root_map(HeapObject::map(heap_object.arrow()).arrow(), isolate)
     }
 
     pub unsafe fn get_or_create_hash(obj: TaggedObject, isolate: *mut Isolate) -> TaggedSmi {
         let hash = Self::get_simple_hash(obj);
         if is_smi_object(hash) {
-            return cast::<TaggedObject, TaggedSmi, Smi, Self>(hash);
+            return cast::<Smi, Self, _, _>(hash);
         }
-        JSReceiver::get_or_create_identity_hash(
-            cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Self>(obj).arrow(),
-            isolate,
-        )
+        rt::dcheck!(is_js_receiver(obj));
+        JSReceiver::get_or_create_identity_hash(cast::<JSReceiver, Self, _, Tagged<JSReceiver>>(obj).arrow(), isolate)
     }
 
     pub unsafe fn same_value(obj: TaggedObject, other: TaggedObject) -> bool {
@@ -7496,21 +6948,18 @@ impl Object {
         }
         if is_number(obj) && is_number(other) {
             return Self::same_number_value(
-                Self::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(obj)),
-                Self::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(other)),
+                Self::number_value(cast::<Number, Self, _, _>(obj)),
+                Self::number_value(cast::<Number, Self, _, _>(other)),
             );
         }
         if is_string(obj) && is_string(other) {
             return String::equals(
-                cast::<TaggedObject, Tagged<String>, String, Self>(obj).arrow(),
-                cast::<TaggedObject, Tagged<String>, String, Self>(other),
+                cast::<String, Self, _, Tagged<String>>(obj).arrow(),
+                cast::<String, Self, _, _>(other),
             );
         }
         if is_bigint(obj) && is_bigint(other) {
-            return BigInt::equal_to_bigint(
-                cast::<TaggedObject, Tagged<BigInt>, BigInt, Self>(obj),
-                cast::<TaggedObject, Tagged<BigInt>, BigInt, Self>(other),
-            );
+            return BigInt::equal_to_bigint(cast::<BigInt, Self, _, _>(obj), cast::<BigInt, Self, _, _>(other));
         }
         false
     }
@@ -7524,24 +6973,19 @@ impl Object {
             return true;
         }
         if is_number(obj) && is_number(other) {
-            let this_value =
-                Self::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(obj));
-            let other_value =
-                Self::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Self>(other));
+            let this_value = Self::number_value(cast::<Number, Self, _, _>(obj));
+            let other_value = Self::number_value(cast::<Number, Self, _, _>(other));
             // +0 == -0 is true
             return this_value == other_value || (isnan_f64(this_value) && isnan_f64(other_value));
         }
         if is_string(obj) && is_string(other) {
             return String::equals(
-                cast::<TaggedObject, Tagged<String>, String, Self>(obj).arrow(),
-                cast::<TaggedObject, Tagged<String>, String, Self>(other),
+                cast::<String, Self, _, Tagged<String>>(obj).arrow(),
+                cast::<String, Self, _, _>(other),
             );
         }
         if is_bigint(obj) && is_bigint(other) {
-            return BigInt::equal_to_bigint(
-                cast::<TaggedObject, Tagged<BigInt>, BigInt, Self>(obj),
-                cast::<TaggedObject, Tagged<BigInt>, BigInt, Self>(other),
-            );
+            return BigInt::equal_to_bigint(cast::<BigInt, Self, _, _>(obj), cast::<BigInt, Self, _, _>(other));
         }
         false
     }
@@ -7552,15 +6996,12 @@ impl Object {
         original_array: DirectHandle<JSAny>,
     ) -> MaybeDirectHandle<Self> {
         let default_species = DirectHandle::<Self>::from_handle_js_function(Isolate::array_function(isolate));
-        if !V8_FLAGS.builtin_subclassing.to_bool() {
+        if !V8_FLAGS.builtin_subclassing.to_value() {
             return MaybeDirectHandle::from_direct_handle(default_species);
         }
         if is_js_array(original_array.deref_2().base)
             && JSArray::has_array_prototype(
-                cast::<DirectHandle<JSAny>, DirectHandle<JSArray>, JSArray, JSAny>(original_array)
-                    .arrow()
-                    .arrow()
-                    .arrow(),
+                cast::<JSArray, JSAny, _, DirectHandle<JSArray>>(original_array).arrow().arrow().arrow(),
                 isolate,
             )
             && Protectors::is_array_species_lookup_chain_intact(isolate)
@@ -7571,30 +7012,25 @@ impl Object {
             DirectHandle::<Self>::from_handle_undefined(FactoryBase::<factory::Factory>::undefined_value(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             ));
-        let is_array = Self::is_array(DirectHandle::<Self>::from_direct_handle_js_any(original_array));
+        let is_array = Self::is_array(DirectHandle::from_direct_handle_js_any(original_array));
         maybe_return_null!(is_array);
-        if Maybe::<bool>::from_just(&raw const is_array) {
-            assign_return_on_exception!(
+        if Maybe::from_just(&raw const is_array) {
+            assign_return_on_exception_3!(
                 &raw mut constructor,
                 Self::get_property_isolate(
                     isolate,
                     original_array,
-                    DirectHandle::<Name>::from_handle_internalized_string(
-                        FactoryBase::<factory::Factory>::constructor_string(
-                            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                        )
-                    )
+                    DirectHandle::from_handle_internalized_string(FactoryBase::<factory::Factory>::constructor_string(
+                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
+                    ))
                 )
             );
             if is_constructor(constructor.deref_object()) {
                 let mut constructor_context = DirectHandle::<NativeContext>::new();
-                if !JSReceiver::get_function_realm(
-                    cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(constructor),
-                )
-                .to(&raw mut constructor_context)
-                {
-                    return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-                }
+                assign_return_on_exception!(
+                    &raw mut constructor_context,
+                    JSReceiver::get_function_realm(cast::<JSReceiver, Self, _, _>(constructor))
+                );
                 if constructor_context.deref().base.base.ne(Isolate::native_context(isolate).deref().base.base)
                     && constructor.deref_object().base.eq(Context::array_function(
                         constructor_context.arrow().arrow().arrow() as *const Context,
@@ -7609,16 +7045,15 @@ impl Object {
                 }
             }
             if is_js_receiver(constructor.deref_object()) {
-                assign_return_on_exception!(
+                assign_return_on_exception_3!(
                     &raw mut constructor,
                     JSReceiver::get_property(
                         isolate,
-                        cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(constructor),
-                        DirectHandle::<Name>::from_handle_symbol(FactoryBase::<factory::Factory>::species_symbol::<
-                            Isolate,
-                        >(
-                            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                        ))
+                        cast::<JSReceiver, Self, _, _>(constructor),
+                        DirectHandle::from_handle_symbol(FactoryBase::species_symbol::<Isolate>(Isolate::factory(
+                            isolate
+                        )
+                            as *mut FactoryBase<factory::Factory>))
                     )
                 );
                 if is_null_object(constructor.deref_object()) {
@@ -7630,26 +7065,12 @@ impl Object {
             }
         }
         if is_undefined_object(constructor.deref_object()) {
-            MaybeDirectHandle::<Self>::from_direct_handle(default_species)
+            MaybeDirectHandle::from_direct_handle(default_species)
         } else {
             if !is_constructor(constructor.deref_object()) {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error(
-                            Isolate::factory(isolate),
-                            MessageTemplate::SpeciesNotConstructor,
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+                throw_new_error!(isolate, new_type_error(MessageTemplate::SpeciesNotConstructor));
             }
-            MaybeDirectHandle::<Self>::from_direct_handle(constructor)
+            MaybeDirectHandle::from_direct_handle(constructor)
         }
     }
 
@@ -7660,46 +7081,30 @@ impl Object {
         default_ctor: DirectHandle<JSFunction>,
     ) -> MaybeDirectHandle<Self> {
         let mut ctor_obj = DirectHandle::<Self>::new();
-        assign_return_on_exception!(
+        assign_return_on_exception_3!(
             &raw mut ctor_obj,
             JSReceiver::get_property(
                 isolate,
                 recv,
-                DirectHandle::<Name>::from_handle_internalized_string(
-                    FactoryBase::<factory::Factory>::constructor_string(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                    )
-                )
+                DirectHandle::from_handle_internalized_string(FactoryBase::<factory::Factory>::constructor_string(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
+                ))
             )
         );
         if is_undefined_object(ctor_obj.deref_object()) {
             return MaybeDirectHandle::<Self>::from_direct_handle_js_function(default_ctor);
         }
         if !is_js_receiver(ctor_obj.deref_object()) {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error(
-                        Isolate::factory(isolate),
-                        MessageTemplate::ConstructorNotReceiver,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_type_error(MessageTemplate::ConstructorNotReceiver));
         }
-        let ctor = cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(ctor_obj);
+        let ctor = cast::<JSReceiver, Self, _, DirectHandle<JSReceiver>>(ctor_obj);
         let mut species = DirectHandle::<Self>::new();
-        assign_return_on_exception!(
+        assign_return_on_exception_3!(
             &raw mut species,
             JSReceiver::get_property(
                 isolate,
                 ctor,
-                DirectHandle::<Name>::from_handle_symbol(FactoryBase::<factory::Factory>::species_symbol::<Isolate>(
+                DirectHandle::from_handle_symbol(FactoryBase::species_symbol::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
                 ))
             )
@@ -7710,18 +7115,7 @@ impl Object {
         if is_constructor(species.deref_object()) {
             return MaybeDirectHandle::from_direct_handle(species);
         }
-        Isolate::throw(
-            isolate,
-            TaggedObject::from_tagged_impl(
-                factory::Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::SpeciesNotConstructor)
-                    .deref()
-                    .base
-                    .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+        throw_new_error!(isolate, new_type_error(MessageTemplate::SpeciesNotConstructor));
     }
 
     pub unsafe fn iteration_has_observable_effects(obj: TaggedObject) -> bool {
@@ -7729,7 +7123,7 @@ impl Object {
         if !is_js_array(obj) {
             return true;
         }
-        let array = cast::<TaggedObject, Tagged<JSArray>, JSArray, Self>(obj);
+        let array = cast::<JSArray, Self, _, Tagged<JSArray>>(obj);
         // Check that we have the original ArrayPrototype.
         let array_proto = TaggedObject::from_tagged_impl(
             Map::prototype(HeapObject::map(array.arrow() as *const HeapObject).arrow()).base.base,
@@ -7737,9 +7131,8 @@ impl Object {
         if !is_js_object(array_proto) {
             return true;
         }
-        let native_context = *optional::<Tagged<NativeContext>>::value_move(&mut JSReceiver::get_creation_context(
-            array.arrow() as *const JSReceiver,
-        ));
+        let native_context =
+            *optional::value_move(&mut JSReceiver::get_creation_context(array.arrow() as *const JSReceiver));
         let initial_array_prototype = Context::initial_array_prototype(native_context.arrow() as *const Context);
         if initial_array_prototype.base.base.ne(array_proto.base) {
             return true;
@@ -7768,31 +7161,26 @@ impl Object {
     /// TC39 "Dynamic Code Brand Checks"
     pub unsafe fn is_code_like(obj: TaggedObject, isolate: *mut Isolate) -> bool {
         is_js_receiver(obj)
-            && JSReceiver::is_code_like(
-                cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Self>(obj).arrow(),
-                isolate,
-            )
+            && JSReceiver::is_code_like(cast::<JSReceiver, Self, _, Tagged<JSReceiver>>(obj).arrow(), isolate)
     }
 }
 
 pub unsafe fn short_print(obj: TaggedObject, out: *mut IOFILE) {
     rt::object!(os = OFStream::construct(out));
-    print_brief(os as *mut ostream, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(obj.base));
+    print_brief(os as *mut ostream, &Brief::new(obj.base));
 }
 
 pub unsafe fn short_print_string_stream(obj: TaggedObject, accumulator: *mut StringStream) {
     rt::object!(os = ostringstream::construct());
-    print_brief(os as *mut ostream, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(obj.base));
+    print_brief(os as *mut ostream, &Brief::new(obj.base));
     {
         rt::temp!(t, string);
         ostringstream::str(t.p(), os);
-        StringStream::add(accumulator, string_view::from_s(string::c_str(t.live())));
+        StringStream::add(accumulator, string_view::from_value(string::c_str_i8(t.live())));
     }
 }
 
-pub unsafe fn short_print_ostream(obj: TaggedObject, os: *mut ostream) {
-    print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(obj.base));
-}
+pub unsafe fn short_print_ostream(obj: TaggedObject, os: *mut ostream) { print_brief(os, &Brief::new(obj.base)); }
 
 pub unsafe fn print_object(os: *mut ostream, obj: TaggedObject) -> *mut ostream {
     short_print_ostream(obj, os);
@@ -7806,7 +7194,7 @@ pub unsafe fn print_object_conversion(os: *mut ostream, kind: ObjectConversion) 
     }
 }
 
-rt::forward!(*mut ostream as PrintOpcode<ObjectConversion>: print_opcode(os: Self, kind: ObjectConversion) -> Self = print_object_conversion);
+rt::forward!(*mut ostream as OpShl<ObjectConversion>: op_shl(os: Self, kind: ObjectConversion) -> Self = print_object_conversion);
 
 pub unsafe fn print_brief(os: *mut ostream, v: *const Brief) -> *mut ostream {
     let maybe_object =
@@ -7828,7 +7216,7 @@ pub unsafe fn print_brief(os: *mut ostream, v: *const Brief) -> *mut ostream {
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const Brief>: print_opcode(os: Self, v: *const Brief) -> Self = print_brief);
+rt::forward!(*mut ostream as OpShl<*const Brief>: op_shl(os: Self, v: *const Brief) -> Self = print_brief);
 
 impl Smi {
     pub unsafe fn smi_print(smi: TaggedSmi, os: *mut ostream) { ostream::shl_i32(os, smi.value()); }
@@ -7841,14 +7229,8 @@ impl Struct {
 impl Tuple2 {
     pub unsafe fn brief_print_details(this: *mut Self, os: *mut ostream) {
         print_brief(
-            print_str(
-                print_brief(
-                    print_str(os, c" ".as_ptr()),
-                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::value1(this).base),
-                ),
-                c", ".as_ptr(),
-            ),
-            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::value2(this).base),
+            print_str(print_brief(print_str(os, c" ".as_ptr()), &Brief::new(Self::value1(this).base)), c", ".as_ptr()),
+            &Brief::new(Self::value2(this).base),
         );
     }
 }
@@ -7857,13 +7239,10 @@ impl MegaDomHandler {
     pub unsafe fn brief_print_details(this: *mut Self, os: *mut ostream) {
         print_brief(
             print_str(
-                print_brief(
-                    print_str(os, c" ".as_ptr()),
-                    &Brief::new::<{ HeapObjectReferenceType::WEAK as i32 }>(Self::accessor(this, ACQUIRE_LOAD).base),
-                ),
+                print_brief(print_str(os, c" ".as_ptr()), &Brief::new(Self::accessor(this, ACQUIRE_LOAD).base)),
                 c", ".as_ptr(),
             ),
-            &Brief::new::<{ HeapObjectReferenceType::WEAK as i32 }>(Self::context(this).base),
+            &Brief::new(Self::context(this).base),
         );
     }
 }
@@ -7880,10 +7259,7 @@ impl ClassPositions {
 
 impl CallableTask {
     pub unsafe fn brief_print_details(this: *mut Self, os: *mut ostream) {
-        print_brief(
-            print_str(os, c" callable=".as_ptr()),
-            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::callable(this).base.base),
-        );
+        print_brief(print_str(os, c" callable=".as_ptr()), &Brief::new(Self::callable(this).base.base));
     }
 }
 
@@ -7896,88 +7272,86 @@ impl HeapObject {
         // Only inline the most frequent cases.
         let instance_type = Map::instance_type(map.arrow());
         if instance_type == instance_types::MAP_TYPE {
-            return Map::allocated_size(unchecked_cast_ptr::<Self, Map, TaggedHeapObject>(this).arrow());
+            return Map::allocated_size(unchecked_cast_ptr::<Map, _, TaggedHeapObject>(this).arrow());
         }
         if is_in_range_2(instance_type, instance_types::FIRST_FIXED_ARRAY_TYPE, instance_types::LAST_FIXED_ARRAY_TYPE) {
-            return <TaggedArrayBase<FixedArray, Object>>::allocated_size(
-                unchecked_cast_ptr::<Self, FixedArray, TaggedHeapObject>(this).arrow()
+            return TaggedArrayBase::allocated_size(
+                unchecked_cast_ptr::<FixedArray, _, TaggedHeapObject>(this).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
             );
         }
         if instance_type == instance_types::ARRAY_LIST_TYPE {
-            return TaggedArrayBase::<ArrayList, Object, Self>::allocated_size(
-                unchecked_cast_ptr::<Self, ArrayList, TaggedHeapObject>(this).arrow()
-                    as *const TaggedArrayBase<ArrayList, Object, Self>,
-            );
+            return TaggedArrayBase::allocated_size(unchecked_cast_ptr::<ArrayList, _, TaggedHeapObject>(this).arrow()
+                as *const TaggedArrayBase<ArrayList, Object, Self>);
         }
         if instance_type == instance_types::BYTE_ARRAY_TYPE {
             return <PrimitiveArrayBase<ByteArray, u8>>::allocated_size(
-                unchecked_cast_ptr::<Self, ByteArray, TaggedHeapObject>(this).arrow()
+                unchecked_cast_ptr::<ByteArray, _, TaggedHeapObject>(this).arrow()
                     as *const PrimitiveArrayBase<ByteArray, u8>,
             );
         }
         if instance_type == instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE {
-            return <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::allocated_size(
-                unchecked_cast_ptr::<Self, ClosureFeedbackCellArray, TaggedHeapObject>(this).arrow()
+            return TaggedArrayBase::allocated_size(
+                unchecked_cast_ptr::<ClosureFeedbackCellArray, _, TaggedHeapObject>(this).arrow()
                     as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
             );
         }
         if instance_type == instance_types::FIXED_ARRAY_TYPE {
-            return <TaggedArrayBase<FixedArray, Object>>::allocated_size(
-                unchecked_cast_ptr::<Self, FixedArray, TaggedHeapObject>(this).arrow()
+            return TaggedArrayBase::allocated_size(
+                unchecked_cast_ptr::<FixedArray, _, TaggedHeapObject>(this).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
             );
         }
         if instance_type == instance_types::FIXED_DOUBLE_ARRAY_TYPE {
             return <PrimitiveArrayBase<FixedDoubleArray, f64>>::allocated_size(
-                unchecked_cast_ptr::<Self, FixedDoubleArray, TaggedHeapObject>(this).arrow()
+                unchecked_cast_ptr::<FixedDoubleArray, _, TaggedHeapObject>(this).arrow()
                     as *const PrimitiveArrayBase<FixedDoubleArray, f64>,
             );
         }
         if instance_type == instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE {
-            return <TaggedArrayBase<ObjectBoilerplateDescription, Object>>::allocated_size(
-                unchecked_cast_ptr::<Self, ObjectBoilerplateDescription, TaggedHeapObject>(this).arrow()
+            return TaggedArrayBase::allocated_size(
+                unchecked_cast_ptr::<ObjectBoilerplateDescription, _, TaggedHeapObject>(this).arrow()
                     as *const TaggedArrayBase<ObjectBoilerplateDescription, Object>,
             );
         }
         if instance_type == instance_types::REG_EXP_MATCH_INFO_TYPE {
-            return <TaggedArrayBase<RegExpMatchInfo, Smi>>::allocated_size(
-                unchecked_cast_ptr::<Self, RegExpMatchInfo, TaggedHeapObject>(this).arrow()
+            return TaggedArrayBase::allocated_size(
+                unchecked_cast_ptr::<RegExpMatchInfo, _, TaggedHeapObject>(this).arrow()
                     as *const TaggedArrayBase<RegExpMatchInfo, Smi>,
             );
         }
         if instance_type == instance_types::SCRIPT_CONTEXT_TABLE_TYPE {
-            return TaggedArrayBase::<ScriptContextTable, Context, Self>::allocated_size(
-                unchecked_cast_ptr::<Self, ScriptContextTable, TaggedHeapObject>(this).arrow()
+            return TaggedArrayBase::allocated_size(
+                unchecked_cast_ptr::<ScriptContextTable, _, TaggedHeapObject>(this).arrow()
                     as *const TaggedArrayBase<ScriptContextTable, Context, Self>,
             );
         }
         if instance_type == instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE {
-            return <TaggedArrayBase<SloppyArgumentsElements, Union<Smi, Hole>>>::allocated_size(
-                unchecked_cast_ptr::<Self, SloppyArgumentsElements, TaggedHeapObject>(this).arrow()
+            return TaggedArrayBase::allocated_size(
+                unchecked_cast_ptr::<SloppyArgumentsElements, _, TaggedHeapObject>(this).arrow()
                     as *const TaggedArrayBase<SloppyArgumentsElements, Union<Smi, Hole>>,
             );
         }
         if instance_type == instance_types::WEAK_ARRAY_LIST_TYPE {
             return WeakArrayList::allocated_size(
-                unchecked_cast_ptr::<Self, WeakArrayList, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<WeakArrayList, _, TaggedHeapObject>(this).arrow(),
             );
         }
         if instance_type == instance_types::WEAK_FIXED_ARRAY_TYPE {
-            return <TaggedArrayBase<WeakFixedArray, MaybeObject>>::allocated_size(
-                unchecked_cast_ptr::<Self, WeakFixedArray, TaggedHeapObject>(this).arrow()
+            return TaggedArrayBase::allocated_size(
+                unchecked_cast_ptr::<WeakFixedArray, _, TaggedHeapObject>(this).arrow()
                     as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             );
         }
         if instance_type == instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE {
-            return <TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>>::allocated_size(
-                unchecked_cast_ptr::<Self, WeakHomomorphicFixedArray, TaggedHeapObject>(this).arrow()
+            return TaggedArrayBase::allocated_size(
+                unchecked_cast_ptr::<WeakHomomorphicFixedArray, _, TaggedHeapObject>(this).arrow()
                     as *const TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>,
             );
         }
         if instance_type == instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE {
-            return <TaggedArrayBase<SloppyArgumentsElements, Union<Smi, Hole>>>::allocated_size(
-                unchecked_cast_ptr::<Self, SloppyArgumentsElements, TaggedHeapObject>(this).arrow()
+            return TaggedArrayBase::allocated_size(
+                unchecked_cast_ptr::<SloppyArgumentsElements, _, TaggedHeapObject>(this).arrow()
                     as *const TaggedArrayBase<SloppyArgumentsElements, Union<Smi, Hole>>,
             );
         }
@@ -7986,7 +7360,7 @@ impl HeapObject {
                 return NativeContext::SIZE as i32;
             }
             return Context::size_for(Context::length(
-                unchecked_cast_ptr::<Self, Context, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<Context, _, TaggedHeapObject>(this).arrow(),
             ));
         }
         if instance_type == instance_types::SEQ_ONE_BYTE_STRING_TYPE
@@ -7996,19 +7370,19 @@ impl HeapObject {
             // Strings may get concurrently truncated, hence we have to access its
             // length synchronized.
             return SeqOneByteString::size_for(String::length_with_acquire_load_tag(
-                unchecked_cast_ptr::<Self, SeqOneByteString, TaggedHeapObject>(this).arrow() as *const String,
+                unchecked_cast_ptr::<SeqOneByteString, _, TaggedHeapObject>(this).arrow() as *const String,
                 ACQUIRE_LOAD,
             ) as i32);
         }
         if instance_type == instance_types::BYTECODE_ARRAY_TYPE {
             return BytecodeArray::size_for(BytecodeArray::length_with_tag(
-                unchecked_cast_ptr::<Self, BytecodeArray, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<BytecodeArray, _, TaggedHeapObject>(this).arrow(),
                 ACQUIRE_LOAD,
             ));
         }
         if instance_type == instance_types::FREE_SPACE_TYPE {
             return FreeSpace::size_with_relaxed_load_tag(
-                unchecked_cast_ptr::<Self, FreeSpace, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<FreeSpace, _, TaggedHeapObject>(this).arrow(),
                 RELAXED_LOAD,
             );
         }
@@ -8019,54 +7393,54 @@ impl HeapObject {
             // Strings may get concurrently truncated, hence we have to access its
             // length synchronized.
             return SeqTwoByteString::size_for(String::length_with_acquire_load_tag(
-                unchecked_cast_ptr::<Self, SeqTwoByteString, TaggedHeapObject>(this).arrow() as *const String,
+                unchecked_cast_ptr::<SeqTwoByteString, _, TaggedHeapObject>(this).arrow() as *const String,
                 ACQUIRE_LOAD,
             ) as i32);
         }
         if instance_type == instance_types::FIXED_DOUBLE_ARRAY_TYPE {
             return <PrimitiveArrayBase<FixedDoubleArray, f64>>::allocated_size(
-                unchecked_cast_ptr::<Self, FixedDoubleArray, TaggedHeapObject>(this).arrow()
+                unchecked_cast_ptr::<FixedDoubleArray, _, TaggedHeapObject>(this).arrow()
                     as *const PrimitiveArrayBase<FixedDoubleArray, f64>,
             );
         }
         if instance_type == instance_types::TRUSTED_FIXED_ARRAY_TYPE {
-            return TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::allocated_size(
-                unchecked_cast_ptr::<Self, TrustedFixedArray, TaggedHeapObject>(this).arrow()
+            return TaggedArrayBase::allocated_size(
+                unchecked_cast_ptr::<TrustedFixedArray, _, TaggedHeapObject>(this).arrow()
                     as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
             );
         }
         if instance_type == instance_types::PROTECTED_FIXED_ARRAY_TYPE {
             return TaggedArrayBaseProtectedFixedArray::allocated_size(
-                unchecked_cast_ptr::<Self, ProtectedFixedArray, TaggedHeapObject>(this).arrow()
+                unchecked_cast_ptr::<ProtectedFixedArray, _, TaggedHeapObject>(this).arrow()
                     as *const TaggedArrayBaseProtectedFixedArray,
             );
         }
         if instance_type == instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE {
             return TaggedArrayBaseProtectedWeakFixedArray::allocated_size(
-                unchecked_cast_ptr::<Self, ProtectedWeakFixedArray, TaggedHeapObject>(this).arrow()
+                unchecked_cast_ptr::<ProtectedWeakFixedArray, _, TaggedHeapObject>(this).arrow()
                     as *const TaggedArrayBaseProtectedWeakFixedArray,
             );
         }
         if instance_type == instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE {
-            return TaggedArrayBase::<TrustedWeakFixedArray, MaybeObject, TrustedFixedArrayBase>::allocated_size(
-                unchecked_cast_ptr::<Self, TrustedWeakFixedArray, TaggedHeapObject>(this).arrow()
+            return TaggedArrayBase::allocated_size(
+                unchecked_cast_ptr::<TrustedWeakFixedArray, _, TaggedHeapObject>(this).arrow()
                     as *const TaggedArrayBase<TrustedWeakFixedArray, MaybeObject, TrustedFixedArrayBase>,
             );
         }
         if instance_type == instance_types::TRUSTED_BYTE_ARRAY_TYPE {
             return PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::allocated_size(
-                unchecked_cast_ptr::<Self, TrustedByteArray, TaggedHeapObject>(this).arrow()
+                unchecked_cast_ptr::<TrustedByteArray, _, TaggedHeapObject>(this).arrow()
                     as *const PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
             );
         }
         if instance_type == instance_types::FEEDBACK_METADATA_TYPE {
             return FeedbackMetadata::allocated_size(
-                unchecked_cast_ptr::<Self, FeedbackMetadata, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<FeedbackMetadata, _, TaggedHeapObject>(this).arrow(),
             );
         }
         if instance_type == instance_types::DESCRIPTOR_ARRAY_TYPE {
             return DescriptorArray::size_for(DescriptorArray::number_of_all_descriptors(
-                unchecked_cast_ptr::<Self, DescriptorArray, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<DescriptorArray, _, TaggedHeapObject>(this).arrow(),
             ) as i32);
         }
         if is_in_range_2(
@@ -8074,86 +7448,87 @@ impl HeapObject {
             instance_types::FIRST_WEAK_FIXED_ARRAY_TYPE,
             instance_types::LAST_WEAK_FIXED_ARRAY_TYPE,
         ) {
-            return <TaggedArrayBase<WeakFixedArray, MaybeObject>>::allocated_size(
-                unchecked_cast_ptr::<Self, WeakFixedArray, TaggedHeapObject>(this).arrow()
+            return TaggedArrayBase::allocated_size(
+                unchecked_cast_ptr::<WeakFixedArray, _, TaggedHeapObject>(this).arrow()
                     as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             );
         }
         if instance_type == instance_types::WEAK_ARRAY_LIST_TYPE {
             return WeakArrayList::allocated_size(
-                unchecked_cast_ptr::<Self, WeakArrayList, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<WeakArrayList, _, TaggedHeapObject>(this).arrow(),
             );
         }
         if instance_type == instance_types::SMALL_ORDERED_HASH_SET_TYPE {
-            return SmallOrderedHashTableImpl::<SmallOrderedHashSet>::size_for(SmallOrderedHashTableImpl::<
-                SmallOrderedHashSet,
-            >::capacity(
-                unchecked_cast_ptr::<Self, SmallOrderedHashSet, TaggedHeapObject>(this).arrow()
+            return SmallOrderedHashTableImpl::<SmallOrderedHashSet>::size_for::<
+                { SmallOrderedHashSet::ENTRY_SIZE },
+                { SmallOrderedHashSet::PREFIX_SIZE },
+            >(SmallOrderedHashTableImpl::capacity(
+                unchecked_cast_ptr::<SmallOrderedHashSet, _, TaggedHeapObject>(this).arrow()
                     as *const SmallOrderedHashTableImpl<SmallOrderedHashSet>,
             ));
         }
         if instance_type == instance_types::SMALL_ORDERED_HASH_MAP_TYPE {
-            return SmallOrderedHashTableImpl::<SmallOrderedHashMap>::size_for(SmallOrderedHashTableImpl::<
-                SmallOrderedHashMap,
-            >::capacity(
-                unchecked_cast_ptr::<Self, SmallOrderedHashMap, TaggedHeapObject>(this).arrow()
+            return SmallOrderedHashTableImpl::<SmallOrderedHashMap>::size_for::<
+                { SmallOrderedHashMap::ENTRY_SIZE },
+                { SmallOrderedHashMap::PREFIX_SIZE },
+            >(SmallOrderedHashTableImpl::capacity(
+                unchecked_cast_ptr::<SmallOrderedHashMap, _, TaggedHeapObject>(this).arrow()
                     as *const SmallOrderedHashTableImpl<SmallOrderedHashMap>,
             ));
         }
         if instance_type == instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE {
-            return SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::size_for(SmallOrderedHashTableImpl::<
-                SmallOrderedNameDictionary,
-            >::capacity(
-                unchecked_cast_ptr::<Self, SmallOrderedNameDictionary, TaggedHeapObject>(this).arrow()
+            return SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::size_for::<
+                { SmallOrderedNameDictionary::ENTRY_SIZE },
+                { SmallOrderedNameDictionary::PREFIX_SIZE },
+            >(SmallOrderedHashTableImpl::capacity(
+                unchecked_cast_ptr::<SmallOrderedNameDictionary, _, TaggedHeapObject>(this).arrow()
                     as *const SmallOrderedHashTableImpl<SmallOrderedNameDictionary>,
             ));
         }
         if instance_type == instance_types::SWISS_NAME_DICTIONARY_TYPE {
             return SwissNameDictionary::size_for(SwissNameDictionary::capacity(
-                unchecked_cast_ptr::<Self, SwissNameDictionary, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<SwissNameDictionary, _, TaggedHeapObject>(this).arrow(),
             )) as i32;
         }
         if instance_type == instance_types::PROPERTY_ARRAY_TYPE {
             return PropertyArray::size_for(*SafeHeapObjectSize::value_move(
                 &mut PropertyArray::length_with_acquire_load_tag(
-                    unchecked_cast_ptr::<Self, PropertyArray, TaggedHeapObject>(this).arrow(),
+                    unchecked_cast_ptr::<PropertyArray, _, TaggedHeapObject>(this).arrow(),
                     ACQUIRE_LOAD,
                 ),
             ) as i32);
         }
         if instance_type == instance_types::SCOPE_INFO_TYPE {
-            return ScopeInfo::allocated_size(unchecked_cast_ptr::<Self, ScopeInfo, TaggedHeapObject>(this).arrow());
+            return ScopeInfo::allocated_size(unchecked_cast_ptr::<ScopeInfo, _, TaggedHeapObject>(this).arrow());
         }
         if instance_type == instance_types::FEEDBACK_VECTOR_TYPE {
             return FeedbackVector::size_for(*SafeHeapObjectSize::value_move(&mut FeedbackVector::length(
-                unchecked_cast_ptr::<Self, FeedbackVector, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<FeedbackVector, _, TaggedHeapObject>(this).arrow(),
             )) as i32);
         }
         if instance_type == instance_types::BIGINT_TYPE {
             return BigInt::size_for(BigIntBase::length(
-                unchecked_cast_ptr::<Self, BigInt, TaggedHeapObject>(this).arrow() as *const BigIntBase,
+                unchecked_cast_ptr::<BigInt, _, TaggedHeapObject>(this).arrow() as *const BigIntBase
             )) as i32;
         }
         if instance_type == instance_types::PREPARSE_DATA_TYPE {
-            let data = unchecked_cast_ptr::<Self, PreparseData, TaggedHeapObject>(this);
+            let data = unchecked_cast_ptr::<PreparseData, _, TaggedHeapObject>(this);
             return PreparseData::size_for(
                 PreparseData::data_length(data.arrow()),
                 PreparseData::children_length(data.arrow()),
             );
         }
         if instance_type == instance_types::INSTRUCTION_STREAM_TYPE {
-            return InstructionStream::size(
-                unchecked_cast_ptr::<Self, InstructionStream, TaggedHeapObject>(this).arrow(),
-            );
+            return InstructionStream::size(unchecked_cast_ptr::<InstructionStream, _, TaggedHeapObject>(this).arrow());
         }
         if instance_type == instance_types::COVERAGE_INFO_TYPE {
             return CoverageInfo::size_for(CoverageInfo::slot_count(
-                unchecked_cast_ptr::<Self, CoverageInfo, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<CoverageInfo, _, TaggedHeapObject>(this).arrow(),
             ));
         }
         if instance_type == instance_types::WASM_TYPE_INFO_TYPE {
             return WasmTypeInfo::size_for(WasmTypeInfo::supertypes_length(
-                unchecked_cast_ptr::<Self, WasmTypeInfo, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<WasmTypeInfo, _, TaggedHeapObject>(this).arrow(),
             ));
         }
         if instance_type == instance_types::WASM_STRUCT_TYPE {
@@ -8166,7 +7541,7 @@ impl HeapObject {
         if instance_type == instance_types::WASM_ARRAY_TYPE {
             return WasmArray::size_for(
                 map,
-                WasmArray::length(unchecked_cast_ptr::<Self, WasmArray, TaggedHeapObject>(this).arrow()) as i32,
+                WasmArray::length(unchecked_cast_ptr::<WasmArray, _, TaggedHeapObject>(this).arrow()) as i32,
             );
         }
         if instance_type == instance_types::WASM_NULL_TYPE {
@@ -8174,22 +7549,22 @@ impl HeapObject {
         }
         if instance_type == instance_types::WASM_DISPATCH_TABLE_TYPE {
             return WasmDispatchTable::size_for(WasmDispatchTable::capacity(
-                unchecked_cast_ptr::<Self, WasmDispatchTable, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<WasmDispatchTable, _, TaggedHeapObject>(this).arrow(),
             ));
         }
         if instance_type == instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE {
             return WasmDispatchTableForImports::size_for(WasmDispatchTableForImports::length(
-                unchecked_cast_ptr::<Self, WasmDispatchTableForImports, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<WasmDispatchTableForImports, _, TaggedHeapObject>(this).arrow(),
             ));
         }
         if instance_type == instance_types::DOUBLE_STRING_CACHE_TYPE {
             return DoubleStringCache::size_for(DoubleStringCache::capacity(
-                unchecked_cast_ptr::<Self, DoubleStringCache, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<DoubleStringCache, _, TaggedHeapObject>(this).arrow(),
             ) as i32);
         }
         if instance_type == instance_types::EMBEDDER_DATA_ARRAY_TYPE {
             return EmbedderDataArray::size_for(EmbedderDataArray::length(
-                unchecked_cast_ptr::<Self, EmbedderDataArray, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<EmbedderDataArray, _, TaggedHeapObject>(this).arrow(),
             ));
         }
         if instance_type == instance_types::HOLE_TYPE {
@@ -8197,17 +7572,17 @@ impl HeapObject {
         }
         if instance_type == instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE {
             return TurboshaftWord32SetType::size_for(TurboshaftWord32SetType::set_size(
-                unchecked_cast_ptr::<Self, TurboshaftWord32SetType, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<TurboshaftWord32SetType, _, TaggedHeapObject>(this).arrow(),
             ) as i32);
         }
         if instance_type == instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE {
             return TurboshaftWord64SetType::size_for(TurboshaftWord64SetType::set_size(
-                unchecked_cast_ptr::<Self, TurboshaftWord64SetType, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<TurboshaftWord64SetType, _, TaggedHeapObject>(this).arrow(),
             ) as i32);
         }
         if instance_type == instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE {
             return TurboshaftFloat64SetType::size_for(TurboshaftFloat64SetType::set_size(
-                unchecked_cast_ptr::<Self, TurboshaftFloat64SetType, TaggedHeapObject>(this).arrow(),
+                unchecked_cast_ptr::<TurboshaftFloat64SetType, _, TaggedHeapObject>(this).arrow(),
             ) as i32);
         }
         unreachable!()
@@ -8229,17 +7604,16 @@ impl HeapObject {
     /// content depends on v8_flags.hash_seed. When the object is deserialized into
     /// a heap with a different hash seed, these objects need to adapt.
     pub unsafe fn needs_rehashing_with_instance_type(this: *const Self, instance_type: InstanceType) -> bool {
+        // DCHECK_EQ(instance_type, map()->instance_type());
         match instance_type {
             instance_types::DESCRIPTOR_ARRAY_TYPE => {
                 DescriptorArray::number_of_descriptors(
-                    cast_ptr::<Self, DescriptorArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                        .arrow(),
+                    cast_ptr::<DescriptorArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                 ) > 1
             }
             instance_types::TRANSITION_ARRAY_TYPE => {
                 TransitionArray::number_of_transitions(
-                    cast_ptr::<Self, TransitionArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                        .arrow(),
+                    cast_ptr::<TransitionArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                 ) > 1
             }
             instance_types::ORDERED_HASH_MAP_TYPE | instance_types::ORDERED_HASH_SET_TYPE => {
@@ -8267,6 +7641,7 @@ impl HeapObject {
     /// With objects that need rehashing but cannot be rehashed, rehashing has to
     /// be disabled.
     pub unsafe fn can_be_rehashed(this: *const Self) -> bool {
+        rt::dcheck!(Self::needs_rehashing(this));
         match Map::instance_type(Self::map(this).arrow()) {
             instance_types::JS_MAP_TYPE | instance_types::JS_SET_TYPE => true,
             instance_types::ORDERED_HASH_MAP_TYPE | instance_types::ORDERED_HASH_SET_TYPE => {
@@ -8285,19 +7660,19 @@ impl HeapObject {
             instance_types::TRANSITION_ARRAY_TYPE => true,
             instance_types::SMALL_ORDERED_HASH_MAP_TYPE => {
                 SmallOrderedHashTableImpl::<SmallOrderedHashMap>::number_of_elements(
-                    cast_ptr::<Self, SmallOrderedHashMap, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                    cast_ptr::<SmallOrderedHashMap, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                         .arrow() as *const SmallOrderedHashTableImpl<SmallOrderedHashMap>,
                 ) == 0
             }
             instance_types::SMALL_ORDERED_HASH_SET_TYPE => {
                 SmallOrderedHashTableImpl::<SmallOrderedHashMap>::number_of_elements(
-                    cast_ptr::<Self, SmallOrderedHashMap, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                    cast_ptr::<SmallOrderedHashMap, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                         .arrow() as *const SmallOrderedHashTableImpl<SmallOrderedHashMap>,
                 ) == 0
             }
             instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE => {
                 SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::number_of_elements(
-                    cast_ptr::<Self, SmallOrderedNameDictionary, TaggedHeapObject>(
+                    cast_ptr::<SmallOrderedNameDictionary, _, TaggedHeapObject>(
                         this,
                         SourceLocation::current_if_debug(),
                     )
@@ -8344,6 +7719,7 @@ impl DescriptorArray {
             let mut details = Self::get_details(this, i);
             details = details.copy_with_representation(Representation::tagged());
             if matches!(details.location(), PropertyLocation::Field) {
+                rt::dcheck!(matches!(details.kind(), PropertyKind::Data));
                 Self::set_value(this, i, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_field_type(FieldType::any()));
             }
             Self::set_details(this, i, details);
@@ -8365,7 +7741,7 @@ impl Object {
         if Self::set_property(it, value, store_origin, should_throw).is_empty() {
             return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        MaybeHandle::from_handle::<Self>(indirect_handle_with_isolate::<Self>(value, isolate))
+        MaybeHandle::from_handle(indirect_handle_with_isolate(value, isolate))
     }
 
     /// Helper for set_property and set_super_property.
@@ -8377,7 +7753,8 @@ impl Object {
         store_origin: StoreOrigin,
         found: *mut bool,
     ) -> Maybe<bool> {
-        LookupIterator::update_protector(it, MaybeDirectHandle::<Self>::new(), MaybeDirectHandle::<Self>::new());
+        LookupIterator::update_protector(it, MaybeDirectHandle::new(), MaybeDirectHandle::new());
+        rt::dcheck!(LookupIterator::is_found(it));
         // Make sure that the top context does not change when doing callbacks or
         // interceptor calls.
         loop {
@@ -8399,17 +7776,12 @@ impl Object {
                         if is_js_global_object(receiver.deref_2().base) {
                             receiver =
                                 DirectHandle::<JSAny>::from_direct_handle_js_global_proxy(direct_handle_tagged::<
-                                    Tagged<JSGlobalProxy>,
                                     JSGlobalProxy,
+                                    Tagged<JSGlobalProxy>,
                                 >(
                                     JSGlobalObject::global_proxy(
-                                        cast::<
-                                            TaggedUnion<JSAny, TaggedObject>,
-                                            Tagged<JSGlobalObject>,
-                                            JSGlobalObject,
-                                            JSAny,
-                                        >(receiver.deref_2())
-                                        .arrow(),
+                                        cast::<JSGlobalObject, JSAny, _, Tagged<JSGlobalObject>>(receiver.deref_2())
+                                            .arrow(),
                                     ),
                                     LookupIterator::isolate(it),
                                 ));
@@ -8434,23 +7806,23 @@ impl Object {
                             if is_js_global_object(LookupIterator::get_receiver(it).deref_2().base) {
                                 let isolate = LookupIterator::isolate(it);
                                 let should_throw_value = get_should_throw(isolate, should_throw);
-                                should_throw = just_copy::<ShouldThrow>(should_throw_value);
+                                should_throw = just_copy(should_throw_value);
                                 if matches!(should_throw_value, ShouldThrow::ThrowOnError) {
                                     let maybe_attributes = JSObject::get_property_attributes_with_interceptor(it);
                                     if maybe_attributes.is_nothing() {
                                         return nothing_bool();
                                     }
-                                    if (Maybe::<u32>::from_just(&raw const maybe_attributes) & READ_ONLY) != 0 {
+                                    if (Maybe::from_just(&raw const maybe_attributes) & READ_ONLY) != 0 {
                                         return Self::write_to_read_only_property(it, value, should_throw);
                                     }
-                                    if Maybe::<u32>::from_just(&raw const maybe_attributes) == ABSENT {
+                                    if Maybe::from_just(&raw const maybe_attributes) == ABSENT {
                                         // Interceptor doesn't have the property, continue lookup.
                                         break 'next;
                                     }
                                 }
                             }
                             let mut result = InterceptorResult::False;
-                            if !Maybe::<InterceptorResult>::to(
+                            if !Maybe::to(
                                 &JSObject::set_property_with_interceptor(it, should_throw, value),
                                 &raw mut result,
                             ) {
@@ -8462,9 +7834,17 @@ impl Object {
                                     // Throw type_error if necessary in case the callback failed
                                     // to set the property.
                                     let isolate = LookupIterator::isolate(it);
-                                    return_failure_2!(isolate, get_should_throw(isolate, should_throw), it);
+                                    return_failure!(
+                                        isolate,
+                                        get_should_throw(isolate, should_throw),
+                                        new_type_error_with_2_args_js_any_direct_handle_name(
+                                            MessageTemplate::StrictCannotSetProperty,
+                                            LookupIterator::get_name(it),
+                                            LookupIterator::get_receiver(it)
+                                        )
+                                    );
                                 }
-                                InterceptorResult::True => return just::<bool>(true),
+                                InterceptorResult::True => return just(true),
                                 InterceptorResult::NotIntercepted => {
                                     // Proceed lookup.
                                 }
@@ -8480,7 +7860,7 @@ impl Object {
                             if maybe_attributes.is_nothing() {
                                 return nothing_bool();
                             }
-                            if (Maybe::<u32>::from_just(&raw const maybe_attributes) & READ_ONLY) != 0 {
+                            if (Maybe::from_just(&raw const maybe_attributes) & READ_ONLY) != 0 {
                                 return Self::write_to_read_only_property(it, value, should_throw);
                             }
                             // At this point we might have called interceptor's query or getter
@@ -8488,7 +7868,7 @@ impl Object {
                             // Object::set_super_property() which works properly regardless on
                             // whether the property was present on the receiver or not when
                             // storing to the receiver.
-                            if Maybe::<u32>::from_just(&raw const maybe_attributes) == ABSENT {
+                            if Maybe::from_just(&raw const maybe_attributes) == ABSENT {
                                 // Proceed lookup from the next state.
                                 LookupIterator::next(it);
                             } else {
@@ -8501,7 +7881,15 @@ impl Object {
                     }
                     LookupIteratorState::MODULE_NAMESPACE => {
                         let isolate = LookupIterator::isolate(it);
-                        return_failure_2!(isolate, get_should_throw(isolate, should_throw), it);
+                        return_failure!(
+                            isolate,
+                            get_should_throw(isolate, should_throw),
+                            new_type_error_with_2_args_js_any_direct_handle_name(
+                                MessageTemplate::StrictCannotSetProperty,
+                                LookupIterator::get_name(it),
+                                LookupIterator::get_receiver(it)
+                            )
+                        );
                     }
                     LookupIteratorState::ACCESSOR => {
                         if LookupIterator::is_read_only(it) {
@@ -8538,11 +7926,16 @@ impl Object {
                                     if !BigInt::from_object_direct_handle(LookupIterator::isolate(it), value)
                                         .to_object(&raw mut converted_value)
                                     {
+                                        rt::dcheck!(Isolate::has_exception(LookupIterator::isolate(it)));
                                         return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
                                     }
-                                } else if !Self::to_number_object_direct_handle(LookupIterator::isolate(it), value)
-                                    .to_object(&raw mut converted_value)
+                                } else if !Self::to_number::<_, MaybeDirectHandle<Number>, DirectHandle<Number>>(
+                                    LookupIterator::isolate(it),
+                                    value,
+                                )
+                                .to_object(&raw mut converted_value)
                                 {
+                                    rt::dcheck!(Isolate::has_exception(LookupIterator::isolate(it)));
                                     return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
                                 }
                                 // For RAB/GSABs, the above conversion might grow the buffer so that
@@ -8553,6 +7946,10 @@ impl Object {
                             }
                             if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
                                 // Still out of bounds.
+                                rt::dcheck!(matches!(
+                                    LookupIterator::state(it),
+                                    LookupIteratorState::TYPED_ARRAY_INDEX_NOT_FOUND
+                                ));
                                 // FIXME: Throw a type_error if the holder is detached here
                                 // (IntegerIndexedElementSet step 5).
 
@@ -8561,7 +7958,7 @@ impl Object {
                                 // thrown on OOB accesses in strict code. Historically, v8 has not
                                 // done made this change due to uncertainty about web compat.
                                 // (v8:4901)
-                                return just::<bool>(true);
+                                return just(true);
                             }
                         }
                         if matches!(on, LookupIteratorState::TYPED_ARRAY_INDEX_NOT_FOUND | LookupIteratorState::DATA) {
@@ -8609,7 +8006,7 @@ impl Object {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    factory::Factory::new_reference_error_with_args::<DirectHandle<Name>, Name>(
+                    factory::Factory::new_reference_error_with_args_name_direct_handle(
                         Isolate::factory(isolate),
                         MessageTemplate::NotDefined,
                         LookupIterator::get_name(it),
@@ -8618,7 +8015,7 @@ impl Object {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return false;
@@ -8659,15 +8056,14 @@ impl Object {
                 return result;
             }
         }
-        LookupIterator::update_protector(it, MaybeDirectHandle::<Self>::new(), MaybeDirectHandle::<Self>::new());
+        LookupIterator::update_protector(it, MaybeDirectHandle::new(), MaybeDirectHandle::new());
         // The property either doesn't exist on the holder or exists there as a data
         // property.
 
         if !is_js_receiver(LookupIterator::get_receiver(it).deref_2().base) {
             return Self::write_to_read_only_property(it, value, should_throw);
         }
-        let receiver =
-            cast::<DirectHandle<JSAny>, DirectHandle<JSReceiver>, JSReceiver, JSAny>(LookupIterator::get_receiver(it));
+        let receiver = cast::<JSReceiver, JSAny, _, DirectHandle<JSReceiver>>(LookupIterator::get_receiver(it));
         // Note, the callers rely on the fact that this code is redoing the full own
         // lookup from scratch.
         rt::local!(
@@ -8695,7 +8091,7 @@ impl Object {
                             }
                             return Self::set_property_with_accessor(
                                 own_lookup,
-                                cast::<DirectHandle<Self>, DirectHandle<AccessorInfo>, AccessorInfo, Self>(accessors),
+                                cast::<AccessorInfo, Self, _, _>(accessors),
                                 value,
                                 should_throw,
                             );
@@ -8703,7 +8099,7 @@ impl Object {
                     }
                     return Self::redefine_incompatible_property(
                         isolate,
-                        DirectHandle::<Self>::from_direct_handle_name(LookupIterator::get_name(it)),
+                        DirectHandle::from_direct_handle_name(LookupIterator::get_name(it)),
                         value,
                         should_throw,
                     );
@@ -8721,7 +8117,7 @@ impl Object {
                     let mut desc = PropertyDescriptor::new();
                     let owned = JSReceiver::get_own_property_descriptor(own_lookup, &raw mut desc);
                     maybe_return!(owned, nothing_bool());
-                    if !Maybe::<bool>::from_just(&raw const owned) {
+                    if !Maybe::from_just(&raw const owned) {
                         // |own_lookup| might become outdated at this point anyway.
                         // TODO(leszeks): Remove this restart since we don't really use the
                         // lookup iterator after this.
@@ -8742,20 +8138,17 @@ impl Object {
                     {
                         return Self::redefine_incompatible_property(
                             isolate,
-                            DirectHandle::<Self>::from_direct_handle_name(LookupIterator::get_name(it)),
+                            DirectHandle::from_direct_handle_name(LookupIterator::get_name(it)),
                             value,
                             should_throw,
                         );
                     }
                     let mut value_desc = PropertyDescriptor::new();
-                    PropertyDescriptor::set_value(
-                        &raw mut value_desc,
-                        cast::<DirectHandle<Self>, DirectHandle<JSAny>, JSAny, Self>(value),
-                    );
+                    PropertyDescriptor::set_value(&raw mut value_desc, cast::<JSAny, Self, _, _>(value));
                     return JSReceiver::define_own_property(
                         isolate,
                         receiver,
-                        DirectHandle::<Self>::from_direct_handle_name(LookupIterator::get_name(it)),
+                        DirectHandle::from_direct_handle_name(LookupIterator::get_name(it)),
                         &raw mut value_desc,
                         should_throw,
                     );
@@ -8774,13 +8167,17 @@ impl Object {
                     );
                 }
                 LookupIteratorState::WASM_OBJECT => {
-                    return_failure!(LookupIterator::isolate(it), ShouldThrow::ThrowOnError);
+                    return_failure!(
+                        LookupIterator::isolate(it),
+                        ShouldThrow::ThrowOnError,
+                        new_type_error(MessageTemplate::WasmObjectsAreOpaque)
+                    );
                 }
                 LookupIteratorState::MODULE_NAMESPACE => {
                     let mut desc = PropertyDescriptor::new();
                     let owned = JSReceiver::get_own_property_descriptor(own_lookup, &raw mut desc);
                     maybe_return!(owned, nothing_bool());
-                    if !Maybe::<bool>::from_just(&raw const owned) {
+                    if !Maybe::from_just(&raw const owned) {
                         // Property not found on namespace (non-exported key).
                         // Spec: OrdinarySetWithOwnDescriptor step 2.d.ii calls
                         // create_data_property(Receiver, P, V), which invokes
@@ -8790,7 +8187,7 @@ impl Object {
                         // We shortcut to redefine_incompatible_property for the same result.
                         return Self::redefine_incompatible_property(
                             isolate,
-                            DirectHandle::<Self>::from_direct_handle_name(LookupIterator::get_name(it)),
+                            DirectHandle::from_direct_handle_name(LookupIterator::get_name(it)),
                             value,
                             should_throw,
                         );
@@ -8800,7 +8197,7 @@ impl Object {
                     {
                         return Self::redefine_incompatible_property(
                             isolate,
-                            DirectHandle::<Self>::from_direct_handle_name(LookupIterator::get_name(it)),
+                            DirectHandle::from_direct_handle_name(LookupIterator::get_name(it)),
                             value,
                             should_throw,
                         );
@@ -8813,14 +8210,11 @@ impl Object {
                     // constraint) and throws type_error (RedefineDisallowed) when it
                     // doesn't match.
                     let mut value_desc = PropertyDescriptor::new();
-                    PropertyDescriptor::set_value(
-                        &raw mut value_desc,
-                        cast::<DirectHandle<Self>, DirectHandle<JSAny>, JSAny, Self>(value),
-                    );
+                    PropertyDescriptor::set_value(&raw mut value_desc, cast::<JSAny, Self, _, _>(value));
                     return JSReceiver::define_own_property(
                         isolate,
                         receiver,
-                        DirectHandle::<Self>::from_direct_handle_name(LookupIterator::get_name(it)),
+                        DirectHandle::from_direct_handle_name(LookupIterator::get_name(it)),
                         &raw mut value_desc,
                         should_throw,
                     );
@@ -8840,7 +8234,7 @@ impl Object {
         should_throw: Maybe<ShouldThrow>,
     ) -> Maybe<bool> {
         if matches!(get_should_throw(isolate, should_throw), ShouldThrow::DontThrow) {
-            return just::<bool>(false);
+            return just(false);
         } else {
             Isolate::throw(
                 isolate,
@@ -8849,14 +8243,14 @@ impl Object {
                         Isolate::factory(isolate),
                         MessageTemplate::StrictCannotCreateProperty,
                         name,
-                        Self::type_of(isolate, DirectHandle::<Self>::from_direct_handle_js_any(receiver)),
+                        Self::type_of(isolate, DirectHandle::from_direct_handle_js_any(receiver)),
                         receiver,
                     )
                     .deref()
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
@@ -8885,7 +8279,7 @@ impl Object {
         Self::write_to_read_only_property_isolate(
             LookupIterator::isolate(it),
             LookupIterator::get_receiver(it),
-            DirectHandle::<Self>::from_direct_handle_name(LookupIterator::get_name(it)),
+            DirectHandle::from_direct_handle_name(LookupIterator::get_name(it)),
             value,
             should_throw,
         )
@@ -8899,7 +8293,7 @@ impl Object {
         should_throw: ShouldThrow,
     ) -> Maybe<bool> {
         if matches!(should_throw, ShouldThrow::DontThrow) {
-            return just::<bool>(false);
+            return just(false);
         } else {
             Isolate::throw(
                 isolate,
@@ -8908,14 +8302,14 @@ impl Object {
                         Isolate::factory(isolate),
                         MessageTemplate::StrictReadOnlyProperty,
                         name,
-                        Self::type_of(isolate, DirectHandle::<Self>::from_direct_handle_js_any(receiver)),
+                        Self::type_of(isolate, DirectHandle::from_direct_handle_js_any(receiver)),
                         receiver,
                     )
                     .deref()
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
@@ -8928,74 +8322,65 @@ impl Object {
         value: DirectHandle<Self>,
         should_throw: Maybe<ShouldThrow>,
     ) -> Maybe<bool> {
-        if matches!(get_should_throw(isolate, should_throw), ShouldThrow::DontThrow) {
-            return just::<bool>(false);
-        } else {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args_object(
-                        Isolate::factory(isolate),
-                        MessageTemplate::RedefineDisallowed,
-                        name,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return nothing_bool();
-        }
+        return_failure!(
+            isolate,
+            get_should_throw(isolate, should_throw),
+            new_type_error_with_args_object_direct_handle(MessageTemplate::RedefineDisallowed, name)
+        );
     }
 
     pub unsafe fn set_data_property(it: *mut LookupIterator, value: DirectHandle<Self>) -> Maybe<bool> {
         let isolate = LookupIterator::isolate(it);
-        let receiver =
-            cast::<DirectHandle<JSAny>, DirectHandle<JSReceiver>, JSReceiver, JSAny>(LookupIterator::get_receiver(it));
+        // DCHECK_IMPLIES(is_js_proxy(*it->get_receiver()), it->GetName()->is_any_private_name());
+        // DCHECK_IMPLIES(!it->is_element() && it->GetName()->is_any_private_name(), it->state() == LookupIterator::DATA);
+        let receiver = cast::<JSReceiver, JSAny, _, DirectHandle<JSReceiver>>(LookupIterator::get_receiver(it));
         // Store on the holder which may be hidden behind the receiver.
+        rt::dcheck!(LookupIterator::holder_is_receiver_or_hidden_prototype(it));
         let mut to_assign = value;
         // Convert the incoming value to a number for storing into typed arrays.
         if LookupIterator::is_element(it)
             && is_js_object_heap_object(receiver.deref().base)
             && JSObject::has_typed_array_or_rab_gsab_typed_array_elements(
-                cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(receiver.deref()).arrow(),
+                cast::<JSObject, JSReceiver, _, Tagged<JSObject>>(receiver.deref()).arrow(),
             )
         {
-            let receiver_ta =
-                cast::<DirectHandle<JSReceiver>, DirectHandle<JSTypedArray>, JSTypedArray, JSReceiver>(receiver);
+            let receiver_ta = cast::<JSTypedArray, JSReceiver, _, DirectHandle<JSTypedArray>>(receiver);
             let elements_kind = JSObject::get_elements_kind(
-                cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(receiver.deref()).arrow(),
+                cast::<JSObject, JSReceiver, _, Tagged<JSObject>>(receiver.deref()).arrow(),
             );
             if is_bigint_typed_array_elements_kind(elements_kind) {
                 if !BigInt::from_object_direct_handle(isolate, value).to_object(&raw mut to_assign) {
+                    rt::dcheck!(Isolate::has_exception(isolate));
                     return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
                 }
                 if JSArrayBufferView::is_detached_or_out_of_bounds(
                     receiver_ta.arrow().arrow().arrow() as *const JSArrayBufferView
                 ) || LookupIterator::index(it) >= JSTypedArray::get_length(receiver_ta.arrow().arrow().arrow())
                 {
-                    return just::<bool>(true);
+                    return just(true);
                 }
             } else if !is_number(value.deref_object()) && !is_undefined_object(value.deref_object()) {
-                if !Self::to_number_object_direct_handle(isolate, value).to_object(&raw mut to_assign) {
+                if !Self::to_number::<_, MaybeDirectHandle<Number>, DirectHandle<Number>>(isolate, value)
+                    .to_object(&raw mut to_assign)
+                {
+                    rt::dcheck!(Isolate::has_exception(isolate));
                     return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
                 }
                 if JSArrayBufferView::is_detached_or_out_of_bounds(
                     receiver_ta.arrow().arrow().arrow() as *const JSArrayBufferView
                 ) || LookupIterator::index(it) >= JSTypedArray::get_length(receiver_ta.arrow().arrow().arrow())
                 {
-                    return just::<bool>(true);
+                    return just(true);
                 }
             }
         }
+        // DCHECK(!is_wasm_object(*receiver));
         // Possibly migrate to the most up-to-date map that will be able to store
         // |value| under it->name().
         LookupIterator::prepare_for_data_property(it, to_assign);
         // Write the property value.
         LookupIterator::write_data_value(it, to_assign, false);
-        just::<bool>(true)
+        just(true)
     }
 
     pub unsafe fn add_data_property(
@@ -9010,7 +8395,7 @@ impl Object {
             return Self::cannot_create_property(
                 LookupIterator::isolate(it),
                 LookupIterator::get_receiver(it),
-                DirectHandle::<Self>::from_direct_handle_name(LookupIterator::get_name(it)),
+                DirectHandle::from_direct_handle_name(LookupIterator::get_name(it)),
                 should_throw,
             );
         }
@@ -9019,68 +8404,50 @@ impl Object {
         if is_js_proxy(LookupIterator::get_receiver(it).deref_2().base)
             && Name::is_private_internal(LookupIterator::get_name(it).arrow().arrow().arrow())
         {
-            if matches!(get_should_throw(LookupIterator::isolate(it), should_throw), ShouldThrow::DontThrow) {
-                return just::<bool>(false);
-            } else {
-                Isolate::throw(
-                    LookupIterator::isolate(it),
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error(
-                            Isolate::factory(LookupIterator::isolate(it)),
-                            MessageTemplate::ProxyPrivate,
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return nothing_bool();
-            }
+            return_failure_2!(
+                LookupIterator::isolate(it),
+                get_should_throw(LookupIterator::isolate(it), should_throw),
+                new_type_error(MessageTemplate::ProxyPrivate)
+            );
         }
+        rt::dcheck!(!matches!(LookupIterator::state(it), LookupIteratorState::TYPED_ARRAY_INDEX_NOT_FOUND));
         let receiver = LookupIterator::get_store_target::<JSReceiver>(it);
+        // DCHECK_IMPLIES(is_js_proxy(*receiver), it->GetName()->is_any_private_name());
+        // DCHECK_IMPLIES(is_js_proxy(*receiver), it->state() == LookupIterator::NOT_FOUND);
         // If the receiver is a JSGlobalProxy, store on the prototype (JSGlobalObject)
         // instead. If the prototype is Null, the proxy is detached.
         if is_js_global_proxy_heap_object(receiver.deref().base) {
-            return just::<bool>(true);
+            return just(true);
         }
         let isolate = LookupIterator::isolate(it);
         if LookupIterator::extending_non_extensible(it, receiver) {
+            // DCHECK(!it->GetName()->is_private_brand());
             if is_wasm_object_heap_object(receiver.deref().base) {
-                return_failure!(LookupIterator::isolate(it), ShouldThrow::ThrowOnError);
-            }
-            if matches!(get_should_throw(LookupIterator::isolate(it), should_throw), ShouldThrow::DontThrow) {
-                return just::<bool>(false);
-            } else {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
-                            Isolate::factory(isolate),
-                            if matches!(semantics, EnforceDefineSemantics::Define) {
-                                MessageTemplate::DefineDisallowed
-                            } else {
-                                MessageTemplate::ObjectNotExtensible
-                            },
-                            LookupIterator::get_name(it),
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
+                return_failure!(
+                    LookupIterator::isolate(it),
+                    ShouldThrow::ThrowOnError,
+                    new_type_error(MessageTemplate::WasmObjectsAreOpaque)
                 );
-                return nothing_bool();
             }
+            return_failure!(
+                isolate,
+                get_should_throw(LookupIterator::isolate(it), should_throw),
+                new_type_error_with_args_name_direct_handle(
+                    (if matches!(semantics, EnforceDefineSemantics::Define) {
+                        MessageTemplate::DefineDisallowed
+                    } else {
+                        MessageTemplate::ObjectNotExtensible
+                    }),
+                    LookupIterator::get_name(it)
+                )
+            );
         }
         if LookupIterator::is_element_with_object(it, receiver.deref()) {
             if is_js_array_heap_object(receiver.deref().base) {
-                let array = cast::<DirectHandle<JSReceiver>, DirectHandle<JSArray>, JSArray, JSReceiver>(receiver);
+                let array = cast::<JSArray, JSReceiver, _, DirectHandle<JSArray>>(receiver);
                 if JSArray::would_change_read_only_length(array, LookupIterator::array_index(it)) {
                     if matches!(get_should_throw(isolate, should_throw), ShouldThrow::DontThrow) {
-                        return just::<bool>(false);
+                        return just(false);
                     } else {
                         Isolate::throw(
                             isolate,
@@ -9091,27 +8458,27 @@ impl Object {
                                     FactoryBase::<factory::Factory>::length_string(
                                         Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
                                     ),
-                                    Self::type_of(isolate, DirectHandle::<Self>::from_direct_handle_js_array(array)),
+                                    Self::type_of(isolate, DirectHandle::from_direct_handle_js_array(array)),
                                     array,
                                 )
                                 .deref()
                                 .base
                                 .base,
                             ),
-                            std::ptr::null_mut::<MessageLocation>(),
+                            ptr::null_mut(),
                             false,
                         );
                         return nothing_bool();
                     }
                 }
             }
-            let receiver_obj = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(receiver);
+            let receiver_obj = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(receiver);
             maybe_return!(
                 JSObject::add_data_element(isolate, receiver_obj, LookupIterator::array_index(it), value, attributes),
                 nothing_bool()
             );
             JSObject::validate_elements(isolate, receiver_obj.deref());
-            return just::<bool>(true);
+            return just(true);
         }
         Self::transition_and_write_data_property(it, value, attributes, should_throw, store_origin)
     }
@@ -9124,10 +8491,11 @@ impl Object {
         store_origin: StoreOrigin,
     ) -> Maybe<bool> {
         let receiver = LookupIterator::get_store_target::<Union<JSObject, JSProxy>>(it);
-        LookupIterator::update_protector(it, MaybeDirectHandle::<Self>::new(), MaybeDirectHandle::<Self>::new());
+        LookupIterator::update_protector(it, MaybeDirectHandle::new(), MaybeDirectHandle::new());
         // Migrate to the most up-to-date map that will be able to store |value|
         // under it->name() with |attributes|.
         LookupIterator::prepare_transition_to_data_property(it, receiver, value, attributes, store_origin);
+        rt::dcheck!(matches!(LookupIterator::state(it), LookupIteratorState::TRANSITION));
         // Apply the transitions -- this can fail if there are too many properties.
         let transitioned = LookupIterator::apply_transition_to_data_property(it, receiver, should_throw);
         if !transitioned.from_maybe(&false) {
@@ -9135,7 +8503,7 @@ impl Object {
         }
         // Write the property value.
         LookupIterator::write_data_value(it, value, true);
-        just::<bool>(true)
+        just(true)
     }
 
     pub unsafe fn share_slow_direct_handle(
@@ -9144,41 +8512,31 @@ impl Object {
         throw_if_cannot_be_shared: ShouldThrow,
     ) -> MaybeDirectHandle<Self> {
         // Use Object::share() if value might already be shared.
+        // DCHECK(!is_shared(*value));
         rt::scoped!(publish_guard = rt::room!(SharedObjectSafePublishGuard));
         if is_string_heap_object(value.deref_heap_object()) {
             return MaybeDirectHandle::from_direct_handle_string(String::share_direct_handle(
                 isolate,
-                cast::<DirectHandle<HeapObject>, DirectHandle<String>, String, HeapObject>(value),
+                cast::<String, HeapObject, _, _>(value),
             ));
         }
         if is_heap_number_heap_object(value.deref_heap_object()) {
             let bits = HeapNumber::value_as_bits(
-                cast::<TaggedHeapObject, Tagged<HeapNumber>, HeapNumber, HeapObject>(value.deref_heap_object()).arrow(),
+                cast::<HeapNumber, HeapObject, _, Tagged<HeapNumber>>(value.deref_heap_object()).arrow(),
             );
-            return MaybeDirectHandle::from_handle::<HeapNumber>(
-                FactoryBase::<factory::Factory>::new_heap_number_from_bits::<
-                    { AllocationType::SharedOld as u8 },
-                    Isolate,
-                >(Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>, bits),
-            );
+            return MaybeDirectHandle::from_handle(FactoryBase::new_heap_number_from_bits::<
+                { AllocationType::SharedOld as u8 },
+                Isolate,
+            >(
+                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                bits,
+            ));
         }
         if matches!(throw_if_cannot_be_shared, ShouldThrow::ThrowOnError) {
-            Isolate::throw(
+            throw_new_error!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args::<DirectHandle<HeapObject>, HeapObject>(
-                        Isolate::factory(isolate),
-                        MessageTemplate::CannotBeShared,
-                        value,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                new_type_error_with_args_heap_object_direct_handle(MessageTemplate::CannotBeShared, value)
             );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         MaybeDirectHandle::new()
     }
@@ -9189,41 +8547,27 @@ impl Object {
         throw_if_cannot_be_shared: ShouldThrow,
     ) -> MaybeHandle<Self> {
         // Use Object::share() if value might already be shared.
+        // DCHECK(!is_shared(*value));
         rt::scoped!(publish_guard = rt::room!(SharedObjectSafePublishGuard));
         if is_string_heap_object(value.deref_heap_object()) {
-            return MaybeHandle::from_handle::<String>(String::share_handle(
-                isolate,
-                cast::<Handle<HeapObject>, Handle<String>, String, HeapObject>(value),
-            ));
+            return MaybeHandle::from_handle(String::share_handle(isolate, cast::<String, HeapObject, _, _>(value)));
         }
         if is_heap_number_heap_object(value.deref_heap_object()) {
             let bits = HeapNumber::value_as_bits(
-                cast::<TaggedHeapObject, Tagged<HeapNumber>, HeapNumber, HeapObject>(value.deref_heap_object()).arrow(),
+                cast::<HeapNumber, HeapObject, _, Tagged<HeapNumber>>(value.deref_heap_object()).arrow(),
             );
-            return MaybeHandle::from_handle::<HeapNumber>(
-                FactoryBase::<factory::Factory>::new_heap_number_from_bits::<
-                    { AllocationType::SharedOld as u8 },
-                    Isolate,
-                >(Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>, bits),
-            );
+            return MaybeHandle::from_handle(FactoryBase::new_heap_number_from_bits::<
+                { AllocationType::SharedOld as u8 },
+                Isolate,
+            >(
+                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>, bits
+            ));
         }
         if matches!(throw_if_cannot_be_shared, ShouldThrow::ThrowOnError) {
-            Isolate::throw(
+            throw_new_error_4!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args_heap_object(
-                        Isolate::factory(isolate),
-                        MessageTemplate::CannotBeShared,
-                        value,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                new_type_error_with_args_heap_object_handle(MessageTemplate::CannotBeShared, value)
             );
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
         }
         MaybeHandle::new()
     }
@@ -9239,23 +8583,23 @@ pub unsafe fn append_unique_callbacks(
     // Fill in new callback descriptors.  Process the callbacks from
     // back to front so that the last callback with a given name takes
     // precedence over previously added callbacks with that name.
+    // DCHECK_LE(nof_callbacks, MAX_INT);
     let mut i = (nof_callbacks as i32).wrapping_sub(1);
     while i >= 0 {
-        let entry = DirectHandle::<AccessorInfo>::with_object(
-            cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(TaggedArrayBase::<
-                ArrayList,
-                Object,
-                HeapObject,
-            >::get(
-                callbacks.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
-                i as u32,
-            )),
+        let entry = DirectHandle::with_object(
+            cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(
+                TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                    callbacks.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
+                    i as u32,
+                ),
+            ),
             isolate,
         );
-        let key = DirectHandle::<Name>::with_object(
-            cast::<Tagged<Name>, Tagged<Name>, Name, Name>(AccessorInfo::name(entry.arrow().arrow().arrow())),
+        let key = DirectHandle::with_object(
+            cast::<Name, Name, _, Tagged<Name>>(AccessorInfo::name(entry.arrow().arrow().arrow())),
             isolate,
         );
+        // DCHECK(is_unique_name(*key));
         // Check if a descriptor with this name already exists before writing.
         if !FixedArrayAppender::contains(key, entry, valid_descriptors, array) {
             FixedArrayAppender::insert(key, entry, valid_descriptors, array);
@@ -9282,12 +8626,10 @@ impl FixedArrayAppender {
     ) -> bool {
         for i in 0..valid_descriptors {
             if key.deref().base.base.eq(AccessorInfo::name(
-                cast::<TaggedObject, Tagged<AccessorInfo>, AccessorInfo, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        array.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i as u32,
-                    ),
-                )
+                cast::<AccessorInfo, Object, _, Tagged<AccessorInfo>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    array.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i as u32,
+                ))
                 .arrow(),
             )
             .base
@@ -9324,7 +8666,8 @@ impl AccessorInfo {
         array: DirectHandle<FixedArray>,
         valid_descriptors: i32,
     ) -> i32 {
-        let callbacks = cast::<DirectHandle<Object>, DirectHandle<ArrayList>, ArrayList, Object>(descriptors);
+        let callbacks = cast::<ArrayList, Object, _, DirectHandle<ArrayList>>(descriptors);
+        // DCHECK_GE(array->ulength().value(), callbacks->ulength().value() + static_cast<uint32_t>(valid_descriptors));
         append_unique_callbacks(isolate, callbacks, array, valid_descriptors)
     }
 }
@@ -9345,36 +8688,33 @@ impl JSProxy {
             // 5. Set p.[[ProxyTarget]] to null.
             Self::set_target(
                 proxy.arrow().arrow().arrow(),
-                <TaggedUnion<JSPrototype>>::from_tagged_read_only::<Null>(
-                    roots::ReadOnlyRoots::from_isolate(isolate).null_value(),
-                ),
+                TaggedUnion::from_tagged_read_only(roots::ReadOnlyRoots::from_isolate(isolate).null_value()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             // 6. Set p.[[ProxyHandler]] to null.
             Self::set_handler(
                 proxy.arrow().arrow().arrow(),
-                <TaggedUnion<JSPrototype>>::from_tagged_read_only::<Null>(
-                    roots::ReadOnlyRoots::from_isolate(isolate).null_value(),
-                ),
+                TaggedUnion::from_tagged_read_only(roots::ReadOnlyRoots::from_isolate(isolate).null_value()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
+        // DCHECK(proxy->is_revoked());
     }
 
     /// https://tc39.es/ecma262/#sec-isarray.  NOT to be confused with %_IsArray.
     pub unsafe fn is_array(mut proxy: DirectHandle<Self>) -> Maybe<bool> {
         let isolate = Isolate::Current();
-        let mut object = cast::<DirectHandle<Self>, DirectHandle<JSReceiver>, JSReceiver, Self>(proxy);
+        let mut object = cast::<JSReceiver, Self, _, DirectHandle<JSReceiver>>(proxy);
         for _ in 0..Self::MAX_ITERATION_LIMIT {
-            proxy = cast::<DirectHandle<JSReceiver>, DirectHandle<Self>, Self, JSReceiver>(object);
+            proxy = cast::<Self, JSReceiver, _, DirectHandle<Self>>(object);
             if Self::is_revoked(proxy.arrow().arrow().arrow()) {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args_string(
+                        factory::Factory::new_type_error_with_args_string_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::ProxyRevoked,
-                            FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
+                            FactoryBase::new_string_from_ascii_checked(
                                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                                 c"IsArray".as_ptr(),
                                 AllocationType::Young,
@@ -9384,22 +8724,20 @@ impl JSProxy {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return nothing_bool();
             }
-            object = direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(
-                cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Self::target(
-                    proxy.arrow().arrow().arrow(),
-                )),
+            object = direct_handle_tagged::<JSReceiver, Tagged<JSReceiver>>(
+                cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Self::target(proxy.arrow().arrow().arrow())),
                 isolate,
             );
             if is_js_array_heap_object(object.deref().base) {
-                return just::<bool>(true);
+                return just(true);
             }
             if !is_js_proxy_heap_object(object.deref().base) {
-                return just::<bool>(false);
+                return just(false);
             }
         }
         // Too deep recursion, throw a range_error.
@@ -9413,6 +8751,7 @@ impl JSProxy {
         proxy: DirectHandle<Self>,
         name: DirectHandle<Name>,
     ) -> Maybe<bool> {
+        // DCHECK(!name->is_any_private());
         stack_check!(isolate, nothing_bool());
         // 1. (Assert)
         // 2. Let handler be the value of the [[ProxyHandler]] internal slot of O.
@@ -9429,7 +8768,7 @@ impl JSProxy {
                     factory::Factory::new_type_error_with_args_internalized_string(
                         Isolate::factory(isolate),
                         MessageTemplate::ProxyRevoked,
-                        FactoryBase::<factory::Factory>::has_string::<Isolate>(
+                        FactoryBase::has_string::<Isolate>(
                             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
                         ),
                     )
@@ -9437,32 +8776,30 @@ impl JSProxy {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
         }
         // 5. Let target be the value of the [[ProxyTarget]] internal slot of O.
-        let target = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Self::target(
-                proxy.arrow().arrow().arrow(),
-            )),
+        let target = DirectHandle::with_object(
+            cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Self::target(proxy.arrow().arrow().arrow())),
             isolate,
         );
         // 6. Let trap be ? GetMethod(handler, "has").
         let mut trap = DirectHandle::<Object>::new();
-        assign_return_on_exception_3!(
-            &raw mut trap,
-            Object::get_method(
-                isolate,
-                cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(handler),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<factory::Factory>::has_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                ))
-            )
-        );
+        if !Object::get_method(
+            isolate,
+            cast::<JSReceiver, Object, _, _>(handler),
+            DirectHandle::from_handle_internalized_string(FactoryBase::has_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+            )),
+        )
+        .to(&raw mut trap)
+        {
+            rt::dcheck!(Isolate::has_exception(isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
         // 7. If trap is undefined, then
         if is_undefined_object(trap.deref_object()) {
             // 7a. Return target.[[HasProperty]](P).
@@ -9474,22 +8811,19 @@ impl JSProxy {
             DirectHandle::<Object>::from_direct_handle_js_receiver(target),
             DirectHandle::<Object>::from_direct_handle_name(name),
         ];
-        assign_return_on_exception_2!(
-            &raw mut trap_result_obj,
-            Execution::call(
-                isolate,
-                trap,
-                handler,
-                vector_of_array_ref::<DirectHandle<Object>, 2>(&raw mut args).to_object_direct_handle_vector()
-            )
-        );
-        let boolean_trap_result = Object::boolean_value::<Isolate>(trap_result_obj.deref_object(), isolate);
+        if !Execution::call(isolate, trap, handler, vector_of_array_ref(&raw mut args).to_vector())
+            .to_direct_handle(&raw mut trap_result_obj)
+        {
+            rt::dcheck!(Isolate::has_exception(isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
+        let boolean_trap_result = Object::boolean_value(trap_result_obj.deref_object(), isolate);
         // 9. If booleanTrapResult is false, then:
         if !boolean_trap_result {
             maybe_return!(Self::check_has_trap(isolate, name, target), nothing_bool());
         }
         // 10. Return booleanTrapResult.
-        just_copy::<bool>(boolean_trap_result)
+        just_copy(boolean_trap_result)
     }
 
     /// This function never returns false.
@@ -9504,19 +8838,19 @@ impl JSProxy {
         let target_found = JSReceiver::get_own_property_descriptor_isolate(
             isolate,
             target,
-            DirectHandle::<Object>::from_direct_handle_name(name),
+            DirectHandle::from_direct_handle_name(name),
             &raw mut target_desc,
         );
         maybe_return!(target_found, nothing_bool());
         // 9b. If targetDesc is not undefined, then:
-        if Maybe::<bool>::from_just(&raw const target_found) {
+        if Maybe::from_just(&raw const target_found) {
             // 9b i. If targetDesc.[[Configurable]] is false, throw a type_error
             //       exception.
             if !PropertyDescriptor::configurable(&raw const target_desc) {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                        factory::Factory::new_type_error_with_args_name_direct_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::ProxyHasNonConfigurable,
                             name,
@@ -9525,7 +8859,7 @@ impl JSProxy {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return nothing_bool();
@@ -9534,11 +8868,11 @@ impl JSProxy {
             let extensible_target = JSReceiver::is_extensible(isolate, target);
             maybe_return!(extensible_target, nothing_bool());
             // 9b iii. If extensibleTarget is false, throw a type_error exception.
-            if !Maybe::<bool>::from_just(&raw const extensible_target) {
+            if !Maybe::from_just(&raw const extensible_target) {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                        factory::Factory::new_type_error_with_args_name_direct_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::ProxyHasNonExtensible,
                             name,
@@ -9547,13 +8881,13 @@ impl JSProxy {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return nothing_bool();
             }
         }
-        just::<bool>(true)
+        just(true)
     }
 
     /// ES6 9.5.9
@@ -9564,6 +8898,7 @@ impl JSProxy {
         receiver: DirectHandle<JSAny>,
         should_throw: Maybe<ShouldThrow>,
     ) -> Maybe<bool> {
+        // DCHECK(!name->is_any_private());
         let isolate = Isolate::Current();
         stack_check!(isolate, nothing_bool());
         let factory = Isolate::factory(isolate);
@@ -9574,7 +8909,7 @@ impl JSProxy {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args::<DirectHandle<String>, String>(
+                    factory::Factory::new_type_error_with_args_string_direct_handle(
                         factory,
                         MessageTemplate::ProxyRevoked,
                         trap_name,
@@ -9583,28 +8918,24 @@ impl JSProxy {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
         }
-        let target = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Self::target(
-                proxy.arrow().arrow().arrow(),
-            )),
+        let target = DirectHandle::with_object(
+            cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Self::target(proxy.arrow().arrow().arrow())),
             isolate,
         );
-        let handler = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Self::handler(
-                proxy.arrow().arrow().arrow(),
-            )),
+        let handler = DirectHandle::with_object(
+            cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Self::handler(proxy.arrow().arrow().arrow())),
             isolate,
         );
         let mut trap = DirectHandle::<Object>::new();
-        assign_return_on_exception_3!(
-            &raw mut trap,
-            Object::get_method(isolate, handler, DirectHandle::<Name>::from_direct_handle(trap_name))
-        );
+        if !Object::get_method(isolate, handler, DirectHandle::from_direct_handle(trap_name)).to(&raw mut trap) {
+            rt::dcheck!(Isolate::has_exception(isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
         if is_undefined_object(trap.deref_object()) {
             rt::local!(key = PropertyKey::construct_direct_handle(isolate, name));
             rt::local!(
@@ -9625,45 +8956,29 @@ impl JSProxy {
             value,
             DirectHandle::<Object>::from_direct_handle_js_any(receiver),
         ];
-        assign_return_on_exception_2!(
-            &raw mut trap_result,
-            Execution::call(
+        if !Execution::call(
+            isolate,
+            trap,
+            DirectHandle::from_direct_handle_js_receiver(handler),
+            vector_of_array_ref(&raw mut args).to_vector(),
+        )
+        .to_direct_handle(&raw mut trap_result)
+        {
+            rt::dcheck!(Isolate::has_exception(isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
+        if !Object::boolean_value(trap_result.deref_object(), isolate) {
+            return_failure!(
                 isolate,
-                trap,
-                DirectHandle::<Object>::from_direct_handle_js_receiver(handler),
-                vector_of_array_ref::<DirectHandle<Object>, 4>(&raw mut args).to_object_direct_handle_vector()
-            )
-        );
-        if !Object::boolean_value::<Isolate>(trap_result.deref_object(), isolate) {
-            if matches!(get_should_throw(isolate, should_throw), ShouldThrow::DontThrow) {
-                return just::<bool>(false);
-            } else {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_2_args::<
-                            DirectHandle<String>,
-                            DirectHandle<Name>,
-                            String,
-                            Name,
-                        >(
-                            Isolate::factory(isolate), MessageTemplate::ProxyTrapReturnedFalsishFor, trap_name, name
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return nothing_bool();
-            }
+                get_should_throw(isolate, should_throw),
+                new_type_error_with_2_args_name_string(MessageTemplate::ProxyTrapReturnedFalsishFor, trap_name, name)
+            );
         }
         let result = Self::check_get_set_trap_result(isolate, name, target, value, AccessKind::Set);
         if result.is_null() {
             return nothing_bool();
         }
-        just::<bool>(true)
+        just(true)
     }
 
     /// ES6 9.5.10 (when passed LanguageMode::kSloppy)
@@ -9672,21 +8987,21 @@ impl JSProxy {
         name: DirectHandle<Name>,
         language_mode: LanguageMode,
     ) -> Maybe<bool> {
+        // DCHECK(!name->is_any_private());
         let should_throw: ShouldThrow =
             if is_sloppy(language_mode) { ShouldThrow::DontThrow } else { ShouldThrow::ThrowOnError };
         let isolate = Isolate::Current();
         stack_check!(isolate, nothing_bool());
         let factory = Isolate::factory(isolate);
-        let trap_name = DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<factory::Factory>::delete_property_string::<Isolate>(
+        let trap_name =
+            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::delete_property_string::<Isolate>(
                 factory as *mut FactoryBase<factory::Factory>,
-            ),
-        );
+            ));
         if Self::is_revoked(proxy.arrow().arrow().arrow()) {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args::<DirectHandle<String>, String>(
+                    factory::Factory::new_type_error_with_args_string_direct_handle(
                         factory,
                         MessageTemplate::ProxyRevoked,
                         trap_name,
@@ -9695,28 +9010,24 @@ impl JSProxy {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
         }
-        let target = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Self::target(
-                proxy.arrow().arrow().arrow(),
-            )),
+        let target = DirectHandle::with_object(
+            cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Self::target(proxy.arrow().arrow().arrow())),
             isolate,
         );
-        let handler = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Self::handler(
-                proxy.arrow().arrow().arrow(),
-            )),
+        let handler = DirectHandle::with_object(
+            cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Self::handler(proxy.arrow().arrow().arrow())),
             isolate,
         );
         let mut trap = DirectHandle::<Object>::new();
-        assign_return_on_exception_3!(
-            &raw mut trap,
-            Object::get_method(isolate, handler, DirectHandle::<Name>::from_direct_handle(trap_name))
-        );
+        if !Object::get_method(isolate, handler, DirectHandle::from_direct_handle(trap_name)).to(&raw mut trap) {
+            rt::dcheck!(Isolate::has_exception(isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
         if is_undefined_object(trap.deref_object()) {
             return JSReceiver::delete_property_or_element(isolate, target, name, language_mode);
         }
@@ -9725,39 +9036,23 @@ impl JSProxy {
             DirectHandle::<Object>::from_direct_handle_js_receiver(target),
             DirectHandle::<Object>::from_direct_handle_name(name),
         ];
-        assign_return_on_exception_2!(
-            &raw mut trap_result,
-            Execution::call(
+        if !Execution::call(
+            isolate,
+            trap,
+            DirectHandle::from_direct_handle_js_receiver(handler),
+            vector_of_array_ref(&raw mut args).to_vector(),
+        )
+        .to_direct_handle(&raw mut trap_result)
+        {
+            rt::dcheck!(Isolate::has_exception(isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
+        if !Object::boolean_value(trap_result.deref_object(), isolate) {
+            return_failure!(
                 isolate,
-                trap,
-                DirectHandle::<Object>::from_direct_handle_js_receiver(handler),
-                vector_of_array_ref::<DirectHandle<Object>, 2>(&raw mut args).to_object_direct_handle_vector()
-            )
-        );
-        if !Object::boolean_value::<Isolate>(trap_result.deref_object(), isolate) {
-            if matches!(should_throw, ShouldThrow::DontThrow) {
-                return just::<bool>(false);
-            } else {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_2_args::<
-                            DirectHandle<String>,
-                            DirectHandle<Name>,
-                            String,
-                            Name,
-                        >(
-                            Isolate::factory(isolate), MessageTemplate::ProxyTrapReturnedFalsishFor, trap_name, name
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return nothing_bool();
-            }
+                should_throw,
+                new_type_error_with_2_args_name_string(MessageTemplate::ProxyTrapReturnedFalsishFor, trap_name, name)
+            );
         }
         // Enforce the invariant.
         Self::check_delete_trap(isolate, name, target)
@@ -9774,18 +9069,18 @@ impl JSProxy {
         let target_found = JSReceiver::get_own_property_descriptor_isolate(
             isolate,
             target,
-            DirectHandle::<Object>::from_direct_handle_name(name),
+            DirectHandle::from_direct_handle_name(name),
             &raw mut target_desc,
         );
         maybe_return!(target_found, nothing_bool());
         // 11. If targetDesc is undefined, return true.
-        if Maybe::<bool>::from_just(&raw const target_found) {
+        if Maybe::from_just(&raw const target_found) {
             // 12. If targetDesc.[[Configurable]] is false, throw a TypeError exception.
             if !PropertyDescriptor::configurable(&raw const target_desc) {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                        factory::Factory::new_type_error_with_args_name_direct_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::ProxyDeletePropertyNonConfigurable,
                             name,
@@ -9794,7 +9089,7 @@ impl JSProxy {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return nothing_bool();
@@ -9803,11 +9098,11 @@ impl JSProxy {
             let extensible_target = JSReceiver::is_extensible(isolate, target);
             maybe_return!(extensible_target, nothing_bool());
             // 14. If extensibleTarget is false, throw a TypeError exception.
-            if !Maybe::<bool>::from_just(&raw const extensible_target) {
+            if !Maybe::from_just(&raw const extensible_target) {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                        factory::Factory::new_type_error_with_args_name_direct_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::ProxyDeletePropertyNonExtensible,
                             name,
@@ -9816,13 +9111,13 @@ impl JSProxy {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return nothing_bool();
             }
         }
-        just::<bool>(true)
+        just(true)
     }
 
     pub unsafe fn make(
@@ -9832,37 +9127,15 @@ impl JSProxy {
         revocable: bool,
     ) -> MaybeDirectHandle<Self> {
         if !is_js_receiver(target.deref_object()) {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::ProxyNonObject)
-                        .deref()
-                        .base
-                        .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_type_error(MessageTemplate::ProxyNonObject));
         }
         if !is_js_receiver(handler.deref_object()) {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::ProxyNonObject)
-                        .deref()
-                        .base
-                        .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_type_error(MessageTemplate::ProxyNonObject));
         }
-        MaybeDirectHandle::from_handle::<Self>(factory::Factory::new_js_proxy(
+        MaybeDirectHandle::from_handle(factory::Factory::new_js_proxy(
             Isolate::factory(isolate),
-            cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(target),
-            cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(handler),
+            cast::<JSReceiver, Object, _, _>(target),
+            cast::<JSReceiver, Object, _, _>(handler),
             revocable,
         ))
     }
@@ -9876,24 +9149,22 @@ impl JSProxy {
             &raw mut desc,
         );
         maybe_return!(found, nothing_2());
-        if !Maybe::<bool>::from_just(&raw const found) {
-            return just::<PropertyAttributes>(ABSENT);
+        if !Maybe::from_just(&raw const found) {
+            return just(ABSENT);
         }
-        just::<PropertyAttributes>(PropertyDescriptor::to_attributes(&raw mut desc))
+        just(PropertyDescriptor::to_attributes(&raw mut desc))
     }
 }
 
 /// TODO(jkummerow): Consider unification with FastAsArrayLength() in
 /// accessors.cc.
 pub unsafe fn property_key_to_array_length(value: DirectHandle<Object>, length: *mut u32) -> bool {
+    rt::dcheck!(is_number(value.deref_object()) || is_name(value.deref_object()));
     if Object::to_array_length(value.deref_object(), length) {
         return true;
     }
     if is_string(value.deref_object()) {
-        return String::as_array_index(
-            cast::<TaggedObject, Tagged<String>, String, Object>(value.deref_object()).arrow(),
-            length,
-        );
+        return String::as_array_index(cast::<String, Object, _, Tagged<String>>(value.deref_object()).arrow(), length);
     }
     false
 }
@@ -9914,7 +9185,7 @@ impl JSArray {
         if is_name(name.deref_object()) {
             name = DirectHandle::<Object>::from_direct_handle_name(factory::Factory::internalize_name_name_2(
                 Isolate::factory(isolate),
-                cast::<DirectHandle<Object>, DirectHandle<Name>, Name, Object>(name),
+                cast::<Name, Object, _, _>(name),
             ));
         }
         // 1. Assert: IsPropertyKey(P) is true. ("P" is |name|.)
@@ -9930,15 +9201,14 @@ impl JSArray {
             let mut old_len_desc = PropertyDescriptor::new();
             JSReceiver::get_own_property_descriptor_isolate(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_array(o),
-                DirectHandle::<Object>::from_handle_internalized_string(
-                    FactoryBase::<factory::Factory>::length_string(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                    ),
-                ),
+                DirectHandle::from_direct_handle_js_array(o),
+                DirectHandle::from_handle_internalized_string(FactoryBase::<factory::Factory>::length_string(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                )),
                 &raw mut old_len_desc,
             );
             // 3b. (Assert)
+            // DCHECK(success.from_just());
             // 3c. Let oldLen be oldLenDesc.[[Value]].
             let mut old_len: u32 = 0;
             check!(
@@ -9957,31 +9227,16 @@ impl JSArray {
                 && PropertyDescriptor::has_writable(&raw const old_len_desc)
                 && !PropertyDescriptor::writable(&raw const old_len_desc)
             {
-                if matches!(get_should_throw(isolate, should_throw), ShouldThrow::DontThrow) {
-                    return just::<bool>(false);
-                } else {
-                    Isolate::throw(
-                        isolate,
-                        TaggedObject::from_tagged_impl(
-                            factory::Factory::new_type_error_with_args_object(
-                                Isolate::factory(isolate),
-                                MessageTemplate::DefineDisallowed,
-                                name,
-                            )
-                            .deref()
-                            .base
-                            .base,
-                        ),
-                        std::ptr::null_mut::<MessageLocation>(),
-                        false,
-                    );
-                    return nothing_bool();
-                }
+                return_failure!(
+                    isolate,
+                    get_should_throw(isolate, should_throw),
+                    new_type_error_with_args_object_direct_handle(MessageTemplate::DefineDisallowed, name)
+                );
             }
             // 3g. Let succeeded be OrdinaryDefineOwnProperty(A, P, Desc).
             let mut succeeded = JSReceiver::ordinary_define_own_property(
                 isolate,
-                DirectHandle::<JSObject>::from_direct_handle_js_array(o),
+                DirectHandle::from_direct_handle_js_array(o),
                 name,
                 desc,
                 should_throw,
@@ -9989,7 +9244,7 @@ impl JSArray {
             // 3h. Assert: succeeded is not an abrupt completion.
             //     In our case, if should_throw == kThrowOnError, it can be!
             // 3i. If succeeded is false, return false.
-            if succeeded.is_nothing() || !Maybe::<bool>::from_just(&raw const succeeded) {
+            if succeeded.is_nothing() || !Maybe::from_just(&raw const succeeded) {
                 return succeeded;
             }
             // 3j. If index >= oldLen, then:
@@ -9997,9 +9252,9 @@ impl JSArray {
                 // 3j i. Set oldLenDesc.[[Value]] to index + 1.
                 PropertyDescriptor::set_value(
                     &raw mut old_len_desc,
-                    DirectHandle::<JSAny>::from_handle_number(FactoryBase::<factory::Factory>::new_number_from_uint::<
-                        Isolate,
+                    DirectHandle::from_handle_number(FactoryBase::<factory::Factory>::new_number_from_uint::<
                         { AllocationType::Young as u8 },
+                        Isolate,
                     >(
                         Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                         index.wrapping_add(1),
@@ -10009,24 +9264,23 @@ impl JSArray {
                 //        ordinary_define_own_property(A, "length", oldLenDesc).
                 succeeded = JSReceiver::ordinary_define_own_property(
                     isolate,
-                    DirectHandle::<JSObject>::from_direct_handle_js_array(o),
-                    DirectHandle::<Object>::from_handle_internalized_string(
-                        FactoryBase::<factory::Factory>::length_string(
-                            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                        ),
-                    ),
+                    DirectHandle::from_direct_handle_js_array(o),
+                    DirectHandle::from_handle_internalized_string(FactoryBase::<factory::Factory>::length_string(
+                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    )),
                     &raw mut old_len_desc,
                     should_throw,
                 );
                 // 3j iii. Assert: succeeded is true.
+                // DCHECK(succeeded.from_just());
             }
             // 3k. Return true.
-            return just::<bool>(true);
+            return just(true);
         }
         // 4. Return OrdinaryDefineOwnProperty(A, P, Desc).
         JSReceiver::ordinary_define_own_property(
             isolate,
-            DirectHandle::<JSObject>::from_direct_handle_js_array(o),
+            DirectHandle::from_direct_handle_js_array(o),
             name,
             desc,
             should_throw,
@@ -10046,10 +9300,7 @@ impl JSArray {
         }
         if is_string(length_object.deref_object())
             && String::as_array_index(
-                cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(length_object)
-                    .arrow()
-                    .arrow()
-                    .arrow(),
+                cast::<String, Object, _, DirectHandle<String>>(length_object).arrow().arrow().arrow(),
                 output,
             )
         {
@@ -10064,7 +9315,9 @@ impl JSArray {
         }
         // 5. Let numberLen be ToNumber(Desc.[[Value]]).
         let mut number_v = DirectHandle::<Number>::new();
-        if !Object::to_number_object_direct_handle(isolate, length_object).to_handle(&raw mut number_v) {
+        if !Object::to_number::<_, MaybeDirectHandle<Number>, DirectHandle<Number>>(isolate, length_object)
+            .to_handle(&raw mut number_v)
+        {
             // 6. ReturnIfAbrupt(newLen).
             return false;
         }
@@ -10074,7 +9327,7 @@ impl JSArray {
                 Isolate::factory(isolate),
                 MessageTemplate::InvalidArrayLength,
             ));
-            Isolate::throw(isolate, exception.deref_object(), std::ptr::null_mut::<MessageLocation>(), false);
+            Isolate::throw(isolate, exception.deref_object(), ptr::null_mut(), false);
             return false;
         }
         check!(Object::to_array_length(uint32_v.deref_2().base, output), c"Object::ToArrayLength(*uint32_v, output)");
@@ -10093,12 +9346,10 @@ impl JSArray {
             // 1a. Return OrdinaryDefineOwnProperty(A, "length", Desc).
             return JSReceiver::ordinary_define_own_property(
                 isolate,
-                DirectHandle::<JSObject>::from_direct_handle_js_array(a),
-                DirectHandle::<Object>::from_handle_internalized_string(
-                    FactoryBase::<factory::Factory>::length_string(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                    ),
-                ),
+                DirectHandle::from_direct_handle_js_array(a),
+                DirectHandle::from_handle_internalized_string(FactoryBase::<factory::Factory>::length_string(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                )),
                 desc,
                 should_throw,
             );
@@ -10110,9 +9361,10 @@ impl JSArray {
         let mut new_len: u32 = 0;
         if !Self::anything_to_array_length(
             isolate,
-            DirectHandle::<Object>::from_handle_js_any(PropertyDescriptor::value(desc)),
+            DirectHandle::from_handle_js_any(PropertyDescriptor::value(desc)),
             &raw mut new_len,
         ) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return nothing_bool();
         }
         // 8. Set newLenDesc.[[Value]] to newLen.
@@ -10121,13 +9373,14 @@ impl JSArray {
         let mut old_len_desc = PropertyDescriptor::new();
         let mut success = JSReceiver::get_own_property_descriptor_isolate(
             isolate,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_array(a),
-            DirectHandle::<Object>::from_handle_internalized_string(FactoryBase::<factory::Factory>::length_string(
+            DirectHandle::from_direct_handle_js_array(a),
+            DirectHandle::from_handle_internalized_string(FactoryBase::<factory::Factory>::length_string(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             )),
             &raw mut old_len_desc,
         );
         // 10. (Assert)
+        // DCHECK(success.from_just());
         // 11. Let oldLen be oldLenDesc.[[Value]].
         let mut old_len: u32 = 0;
         check!(
@@ -10143,9 +9396,9 @@ impl JSArray {
             // 12a. Return OrdinaryDefineOwnProperty(A, "length", newLenDesc).
             PropertyDescriptor::set_value(
                 new_len_desc,
-                DirectHandle::<JSAny>::from_handle_number(FactoryBase::<factory::Factory>::new_number_from_uint::<
-                    Isolate,
+                DirectHandle::from_handle_number(FactoryBase::<factory::Factory>::new_number_from_uint::<
                     { AllocationType::Young as u8 },
+                    Isolate,
                 >(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                     new_len,
@@ -10153,12 +9406,10 @@ impl JSArray {
             );
             return JSReceiver::ordinary_define_own_property(
                 isolate,
-                DirectHandle::<JSObject>::from_direct_handle_js_array(a),
-                DirectHandle::<Object>::from_handle_internalized_string(
-                    FactoryBase::<factory::Factory>::length_string(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                    ),
-                ),
+                DirectHandle::from_direct_handle_js_array(a),
+                DirectHandle::from_handle_internalized_string(FactoryBase::<factory::Factory>::length_string(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                )),
                 new_len_desc,
                 should_throw,
             );
@@ -10174,28 +9425,16 @@ impl JSArray {
                 && PropertyDescriptor::enumerable(&raw const old_len_desc)
                     != PropertyDescriptor::enumerable(new_len_desc))
         {
-            if matches!(get_should_throw(isolate, should_throw), ShouldThrow::DontThrow) {
-                return just::<bool>(false);
-            } else {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args_internalized_string(
-                            Isolate::factory(isolate),
-                            MessageTemplate::RedefineDisallowed,
-                            FactoryBase::<factory::Factory>::length_string(
-                                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                            ),
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return nothing_bool();
-            }
+            return_failure!(
+                isolate,
+                get_should_throw(isolate, should_throw),
+                new_type_error_with_args_internalized_string(
+                    MessageTemplate::RedefineDisallowed,
+                    FactoryBase::<factory::Factory>::length_string(
+                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
+                    )
+                )
+            );
         }
         // 14. If newLenDesc.[[Writable]] is absent or has the value true,
         // let newWritable be true.
@@ -10218,15 +9457,14 @@ impl JSArray {
             PropertyDescriptor::set_writable(&raw mut readonly, false);
             success = JSReceiver::ordinary_define_own_property(
                 isolate,
-                DirectHandle::<JSObject>::from_direct_handle_js_array(a),
-                DirectHandle::<Object>::from_handle_internalized_string(
-                    FactoryBase::<factory::Factory>::length_string(
-                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                    ),
-                ),
+                DirectHandle::from_direct_handle_js_array(a),
+                DirectHandle::from_handle_internalized_string(FactoryBase::<factory::Factory>::length_string(
+                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                )),
                 &raw mut readonly,
                 should_throw,
             );
+            // DCHECK(success.from_just());
         }
         let mut actual_new_len: u32 = 0;
         check!(
@@ -10236,35 +9474,20 @@ impl JSArray {
         // Steps 19d-v, 21. Return false if there were non-deletable elements.
         let result = actual_new_len == new_len;
         if !result {
-            if matches!(get_should_throw(isolate, should_throw), ShouldThrow::DontThrow) {
-                return just::<bool>(false);
-            } else {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_2_args_js_array(
-                            Isolate::factory(isolate),
-                            MessageTemplate::StrictCannotDeleteProperty,
-                            FactoryBase::<factory::Factory>::new_number_from_uint::<
-                                Isolate,
-                                { AllocationType::Young as u8 },
-                            >(
-                                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                                actual_new_len.wrapping_sub(1),
-                            ),
-                            a,
-                        )
-                        .deref()
-                        .base
-                        .base,
+            return_failure!(
+                isolate,
+                get_should_throw(isolate, should_throw),
+                new_type_error_with_2_args_js_array(
+                    MessageTemplate::StrictCannotDeleteProperty,
+                    FactoryBase::<factory::Factory>::new_number_from_uint::<{ AllocationType::Young as u8 }, Isolate>(
+                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                        actual_new_len.wrapping_sub(1)
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return nothing_bool();
-            }
+                    a
+                )
+            );
         }
-        just_copy::<bool>(result)
+        just_copy(result)
     }
 }
 
@@ -10280,24 +9503,17 @@ impl JSProxy {
         stack_check!(isolate, nothing_bool());
         if is_symbol(key.deref_object())
             && Name::is_private_internal(
-                cast::<DirectHandle<Object>, DirectHandle<Symbol>, Symbol, Object>(key).arrow().arrow().arrow()
-                    as *mut Name,
+                cast::<Symbol, Object, _, DirectHandle<Symbol>>(key).arrow().arrow().arrow() as *mut Name
             )
         {
-            return Self::set_private_symbol(
-                isolate,
-                proxy,
-                cast::<DirectHandle<Object>, DirectHandle<Symbol>, Symbol, Object>(key),
-                desc,
-                should_throw,
-            );
+            return Self::set_private_symbol(isolate, proxy, cast::<Symbol, Object, _, _>(key), desc, should_throw);
         }
-        let trap_name = DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<factory::Factory>::define_property_string::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-            ),
-        );
+        let trap_name =
+            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::define_property_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+            ));
         // 1. Assert: IsPropertyKey(P) is true.
+        rt::dcheck!(is_name(key.deref_object()) || is_number(key.deref_object()));
         // 2. Let handler be the value of the [[ProxyHandler]] internal slot of O.
         let handler = DirectHandle::<Object>::with_object_object(
             TaggedObject::from_tagged_impl(Self::handler(proxy.arrow().arrow().arrow()).base.base),
@@ -10309,7 +9525,7 @@ impl JSProxy {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args::<DirectHandle<String>, String>(
+                    factory::Factory::new_type_error_with_args_string_direct_handle(
                         Isolate::factory(isolate),
                         MessageTemplate::ProxyRevoked,
                         trap_name,
@@ -10318,28 +9534,28 @@ impl JSProxy {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
         }
         // 5. Let target be the value of the [[ProxyTarget]] internal slot of O.
-        let target = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Self::target(
-                proxy.arrow().arrow().arrow(),
-            )),
+        let target = DirectHandle::with_object(
+            cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Self::target(proxy.arrow().arrow().arrow())),
             isolate,
         );
         // 6. Let trap be ? GetMethod(handler, "defineProperty").
         let mut trap = DirectHandle::<Object>::new();
-        assign_return_on_exception_3!(
-            &raw mut trap,
-            Object::get_method(
-                isolate,
-                cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(handler),
-                DirectHandle::<Name>::from_direct_handle(trap_name)
-            )
-        );
+        if !Object::get_method(
+            isolate,
+            cast::<JSReceiver, Object, _, _>(handler),
+            DirectHandle::from_direct_handle(trap_name),
+        )
+        .to(&raw mut trap)
+        {
+            rt::dcheck!(Isolate::has_exception(isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
         // 7. If trap is undefined, then:
         if is_undefined_object(trap.deref_object()) {
             // 7a. Return target.[[DefineOwnProperty]](P, Desc).
@@ -10351,60 +9567,39 @@ impl JSProxy {
         // 9. Let booleanTrapResult be
         //    ToBoolean(? Call(trap, handler, «target, P, descObj»)).
         let property_name: DirectHandle<Name> = if is_name(key.deref_object()) {
-            cast::<DirectHandle<Object>, DirectHandle<Name>, Name, Object>(key)
+            cast::<Name, Object, _, DirectHandle<Name>>(key)
         } else {
-            DirectHandle::<Name>::from_handle(cast::<Handle<String>, Handle<Name>, Name, String>(
-                FactoryBase::<factory::Factory>::number_to_string_with_number(
-                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                    key,
-                    NumberCacheMode::Both,
-                ),
-            ))
+            DirectHandle::from_handle(cast::<Name, String, _, Handle<Name>>(FactoryBase::number_to_string_with_number(
+                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                key,
+                NumberCacheMode::Both,
+            )))
         };
         // Do not leak private property names.
+        // DCHECK(!property_name->is_any_private());
         let mut trap_result_obj = DirectHandle::<Object>::new();
         let mut args: [DirectHandle<Object>; 3] = [
             DirectHandle::<Object>::from_direct_handle_js_receiver(target),
             DirectHandle::<Object>::from_direct_handle_name(property_name),
             desc_obj,
         ];
-        assign_return_on_exception_2!(
-            &raw mut trap_result_obj,
-            Execution::call(
-                isolate,
-                trap,
-                handler,
-                vector_of_array_ref::<DirectHandle<Object>, 3>(&raw mut args).to_object_direct_handle_vector()
-            )
-        );
+        if !Execution::call(isolate, trap, handler, vector_of_array_ref(&raw mut args).to_vector())
+            .to_direct_handle(&raw mut trap_result_obj)
+        {
+            rt::dcheck!(Isolate::has_exception(isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
         // 10. If booleanTrapResult is false, return false.
-        if !Object::boolean_value::<Isolate>(trap_result_obj.deref_object(), isolate) {
-            if matches!(get_should_throw(isolate, should_throw), ShouldThrow::DontThrow) {
-                return just::<bool>(false);
-            } else {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_2_args::<
-                            DirectHandle<String>,
-                            DirectHandle<Name>,
-                            String,
-                            Name,
-                        >(
-                            Isolate::factory(isolate),
-                            MessageTemplate::ProxyTrapReturnedFalsishFor,
-                            trap_name,
-                            property_name,
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return nothing_bool();
-            }
+        if !Object::boolean_value(trap_result_obj.deref_object(), isolate) {
+            return_failure!(
+                isolate,
+                get_should_throw(isolate, should_throw),
+                new_type_error_with_2_args_name_string(
+                    MessageTemplate::ProxyTrapReturnedFalsishFor,
+                    trap_name,
+                    property_name
+                )
+            );
         }
         // 11. Let targetDesc be ? target.[[GetOwnProperty]](P).
         let mut target_desc = PropertyDescriptor::new();
@@ -10413,7 +9608,7 @@ impl JSProxy {
         // 12. Let extensibleTarget be ? IsExtensible(target).
         let maybe_extensible = JSReceiver::is_extensible(isolate, target);
         maybe_return!(maybe_extensible, nothing_bool());
-        let extensible_target = Maybe::<bool>::from_just(&raw const maybe_extensible);
+        let extensible_target = Maybe::from_just(&raw const maybe_extensible);
         // 13. If Desc has a [[Configurable]] field and if Desc.[[Configurable]]
         //     is false, then:
         // 13a. Let settingConfigFalse be true.
@@ -10421,13 +9616,13 @@ impl JSProxy {
         let setting_config_false =
             PropertyDescriptor::has_configurable(desc) && !PropertyDescriptor::configurable(desc);
         // 15. If targetDesc is undefined, then
-        if !Maybe::<bool>::from_just(&raw const target_found) {
+        if !Maybe::from_just(&raw const target_found) {
             // 15a. If extensibleTarget is false, throw a TypeError exception.
             if !extensible_target {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                        factory::Factory::new_type_error_with_args_name_direct_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::ProxyDefinePropertyNonExtensible,
                             property_name,
@@ -10436,7 +9631,7 @@ impl JSProxy {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return nothing_bool();
@@ -10446,7 +9641,7 @@ impl JSProxy {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                        factory::Factory::new_type_error_with_args_name_direct_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::ProxyDefinePropertyNonConfigurable,
                             property_name,
@@ -10455,7 +9650,7 @@ impl JSProxy {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return nothing_bool();
@@ -10470,14 +9665,14 @@ impl JSProxy {
                 desc,
                 &raw mut target_desc,
                 property_name,
-                just::<ShouldThrow>(ShouldThrow::DontThrow),
+                just(ShouldThrow::DontThrow),
             );
             maybe_return!(valid, nothing_bool());
-            if !Maybe::<bool>::from_just(&raw const valid) {
+            if !Maybe::from_just(&raw const valid) {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                        factory::Factory::new_type_error_with_args_name_direct_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::ProxyDefinePropertyIncompatible,
                             property_name,
@@ -10486,7 +9681,7 @@ impl JSProxy {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return nothing_bool();
@@ -10497,7 +9692,7 @@ impl JSProxy {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                        factory::Factory::new_type_error_with_args_name_direct_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::ProxyDefinePropertyNonConfigurable,
                             property_name,
@@ -10506,7 +9701,7 @@ impl JSProxy {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return nothing_bool();
@@ -10524,7 +9719,7 @@ impl JSProxy {
                     Isolate::throw(
                         isolate,
                         TaggedObject::from_tagged_impl(
-                            factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                            factory::Factory::new_type_error_with_args_name_direct_handle(
                                 Isolate::factory(isolate),
                                 MessageTemplate::ProxyDefinePropertyNonConfigurableWritable,
                                 property_name,
@@ -10533,7 +9728,7 @@ impl JSProxy {
                             .base
                             .base,
                         ),
-                        std::ptr::null_mut::<MessageLocation>(),
+                        ptr::null_mut(),
                         false,
                     );
                     return nothing_bool();
@@ -10541,7 +9736,7 @@ impl JSProxy {
             }
         }
         // 17. Return true.
-        just::<bool>(true)
+        just(true)
     }
 
     pub unsafe fn set_private_symbol(
@@ -10553,31 +9748,19 @@ impl JSProxy {
     ) -> Maybe<bool> {
         // Despite the generic name, this can only add private data properties.
         if !PropertyDescriptor::is_data_descriptor(desc) || PropertyDescriptor::to_attributes(desc) != DONT_ENUM {
-            if matches!(get_should_throw(isolate, should_throw), ShouldThrow::DontThrow) {
-                return just::<bool>(false);
-            } else {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::ProxyPrivate)
-                            .deref()
-                            .base
-                            .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return nothing_bool();
-            }
+            return_failure_2!(
+                isolate,
+                get_should_throw(isolate, should_throw),
+                new_type_error(MessageTemplate::ProxyPrivate)
+            );
         }
+        // DCHECK(proxy->map()->is_dictionary_map());
         let value = DirectHandle::<Object>::from_handle(if PropertyDescriptor::has_value(desc) {
-            Handle::<Object>::from_handle::<JSAny>(PropertyDescriptor::value(desc))
+            Handle::<Object>::from_handle(PropertyDescriptor::value(desc))
         } else {
-            cast::<Handle<Undefined>, Handle<Object>, Object, Undefined>(
-                FactoryBase::<factory::Factory>::undefined_value(
-                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                ),
-            )
+            cast::<Object, Undefined, _, Handle<Object>>(FactoryBase::<factory::Factory>::undefined_value(
+                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+            ))
         });
         rt::local!(
             it = LookupIterator::construct_with_lookup_start_object(
@@ -10589,45 +9772,45 @@ impl JSProxy {
             )
         );
         if LookupIterator::is_found(it) {
+            rt::dcheck!(matches!(LookupIterator::state(it), LookupIteratorState::DATA));
+            rt::dcheck!(DONT_ENUM == LookupIterator::property_attributes(it));
             // We are not tracking constness for private symbols added to JSProxy
             // objects.
+            rt::dcheck!(matches!(LookupIterator::property_details(it).constness(), PropertyConstness::Mutable));
             LookupIterator::write_data_value(it, value, false);
-            return just::<bool>(true);
+            return just(true);
         }
         let details =
             PropertyDetails::with_kind_and_constness(PropertyKind::Data, DONT_ENUM, PropertyConstness::Mutable, 0);
-        let dict = DirectHandle::<NameDictionary>::with_object(
+        let dict = DirectHandle::with_object(
             JSReceiver::property_dictionary(proxy.arrow().arrow().arrow() as *const JSReceiver),
             isolate,
         );
         let mut result = DirectHandle::<NameDictionary>::new();
-        assign_return_on_exception_3!(
-            &raw mut result,
-            BaseNameDictionary::<NameDictionary, NameDictionaryShape>::add::<
-                BaseShape<DirectHandle<Name>>,
-                BaseDictionaryShape<DirectHandle<Name>>,
-                NameDictionaryShape,
-                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
-                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
-                { NameDictionary::ENTRY_DETAILS_INDEX },
-            >(
-                isolate,
-                dict,
-                DirectHandle::<Name>::from_direct_handle_symbol(private_name),
-                value,
-                details,
-                std::ptr::null_mut::<InternalIndex>()
-            )
-        );
-        if !dict.is_identical_to_direct_handle::<NameDictionary>(result) {
+        if !BaseNameDictionary::<NameDictionary, NameDictionaryShape>::add::<
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+            BaseShape<DirectHandle<Name>>,
+            BaseDictionaryShape<DirectHandle<Name>>,
+            NameDictionaryShape,
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+            { NameDictionary::ENTRY_DETAILS_INDEX },
+        >(
+            isolate, dict, DirectHandle::from_direct_handle_symbol(private_name), value, details, ptr::null_mut()
+        )
+        .to(&raw mut result)
+        {
+            rt::dcheck!(Isolate::has_exception(isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
+        if !dict.is_identical_to_direct_handle(result) {
             JSReceiver::set_properties(
                 proxy.arrow().arrow().arrow() as *mut JSReceiver,
-                <TaggedUnion<Union3<SwissNameDictionary, FixedArrayBase, PropertyArray>>>::from_tagged::<NameDictionary>(
-                    result.deref(),
-                ),
+                TaggedUnion::from_tagged(result.deref()),
             );
         }
-        just::<bool>(true)
+        just(true)
     }
 
     /// ES6 9.5.5
@@ -10637,12 +9820,14 @@ impl JSProxy {
         name: DirectHandle<Name>,
         desc: *mut PropertyDescriptor,
     ) -> Maybe<bool> {
+        // DCHECK(!name->is_any_private());
         stack_check!(isolate, nothing_bool());
-        let trap_name = DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<factory::Factory>::get_own_property_descriptor_string::<Isolate>(
+        let trap_name =
+            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::get_own_property_descriptor_string::<
+                Isolate,
+            >(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-            ),
-        );
+            ));
         // 1. (Assert)
         // 2. Let handler be the value of the [[ProxyHandler]] internal slot of O.
         let handler = DirectHandle::<Object>::with_object_object(
@@ -10655,7 +9840,7 @@ impl JSProxy {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args::<DirectHandle<String>, String>(
+                    factory::Factory::new_type_error_with_args_string_direct_handle(
                         Isolate::factory(isolate),
                         MessageTemplate::ProxyRevoked,
                         trap_name,
@@ -10664,35 +9849,35 @@ impl JSProxy {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
         }
         // 5. Let target be the value of the [[ProxyTarget]] internal slot of O.
-        let target = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Self::target(
-                proxy.arrow().arrow().arrow(),
-            )),
+        let target = DirectHandle::with_object(
+            cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Self::target(proxy.arrow().arrow().arrow())),
             isolate,
         );
         // 6. Let trap be ? GetMethod(handler, "getOwnPropertyDescriptor").
         let mut trap = DirectHandle::<Object>::new();
-        assign_return_on_exception_3!(
-            &raw mut trap,
-            Object::get_method(
-                isolate,
-                cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(handler),
-                DirectHandle::<Name>::from_direct_handle(trap_name)
-            )
-        );
+        if !Object::get_method(
+            isolate,
+            cast::<JSReceiver, Object, _, _>(handler),
+            DirectHandle::from_direct_handle(trap_name),
+        )
+        .to(&raw mut trap)
+        {
+            rt::dcheck!(Isolate::has_exception(isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
         // 7. If trap is undefined, then
         if is_undefined_object(trap.deref_object()) {
             // 7a. Return target.[[GetOwnProperty]](P).
             return JSReceiver::get_own_property_descriptor_isolate(
                 isolate,
                 target,
-                DirectHandle::<Object>::from_direct_handle_name(name),
+                DirectHandle::from_direct_handle_name(name),
                 desc,
             );
         }
@@ -10702,14 +9887,15 @@ impl JSProxy {
             DirectHandle::<Object>::from_direct_handle_js_receiver(target),
             DirectHandle::<Object>::from_direct_handle_name(name),
         ];
-        if !cast::<MaybeHandle<Object>, MaybeHandle<JSAny>, JSAny, Object>(Execution::call(
+        if !cast::<JSAny, Object, _, MaybeHandle<JSAny>>(Execution::call(
             isolate,
             trap,
             handler,
-            vector_of_array_ref::<DirectHandle<Object>, 2>(&raw mut args).to_object_direct_handle_vector(),
+            vector_of_array_ref(&raw mut args).to_vector(),
         ))
         .to(&raw mut trap_result_obj)
         {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
         }
         // 9. If Type(trapResultObj) is neither Object nor Undefined, throw a
@@ -10718,7 +9904,7 @@ impl JSProxy {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                    factory::Factory::new_type_error_with_args_name_direct_handle(
                         Isolate::factory(isolate),
                         MessageTemplate::ProxyGetOwnPropertyDescriptorInvalid,
                         name,
@@ -10727,7 +9913,7 @@ impl JSProxy {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
@@ -10737,15 +9923,15 @@ impl JSProxy {
         let found = JSReceiver::get_own_property_descriptor_isolate(
             isolate,
             target,
-            DirectHandle::<Object>::from_direct_handle_name(name),
+            DirectHandle::from_direct_handle_name(name),
             &raw mut target_desc,
         );
         maybe_return!(found, nothing_bool());
         // 11. If trapResultObj is undefined, then
         if is_undefined_object(trap_result_obj.deref_2().base) {
             // 11a. If targetDesc is undefined, return undefined.
-            if !Maybe::<bool>::from_just(&raw const found) {
-                return just::<bool>(false);
+            if !Maybe::from_just(&raw const found) {
+                return just(false);
             }
             // 11b. If targetDesc.[[Configurable]] is false, throw a TypeError
             //      exception.
@@ -10753,7 +9939,7 @@ impl JSProxy {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                        factory::Factory::new_type_error_with_args_name_direct_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::ProxyGetOwnPropertyDescriptorUndefined,
                             name,
@@ -10762,7 +9948,7 @@ impl JSProxy {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return nothing_bool();
@@ -10772,11 +9958,11 @@ impl JSProxy {
             maybe_return!(extensible_target, nothing_bool());
             // 11d. (Assert)
             // 11e. If extensibleTarget is false, throw a TypeError exception.
-            if !Maybe::<bool>::from_just(&raw const extensible_target) {
+            if !Maybe::from_just(&raw const extensible_target) {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                        factory::Factory::new_type_error_with_args_name_direct_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::ProxyGetOwnPropertyDescriptorNonExtensible,
                             name,
@@ -10785,19 +9971,20 @@ impl JSProxy {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return nothing_bool();
             }
             // 11f. Return undefined.
-            return just::<bool>(false);
+            return just(false);
         }
         // 12. Let extensibleTarget be ? IsExtensible(target).
         let extensible_target = JSReceiver::is_extensible(isolate, target);
         maybe_return!(extensible_target, nothing_bool());
         // 13. Let resultDesc be ? ToPropertyDescriptor(trapResultObj).
         if !PropertyDescriptor::to_property_descriptor(isolate, trap_result_obj, desc) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return nothing_bool();
         }
         // 14. Call CompletePropertyDescriptor(resultDesc).
@@ -10806,19 +9993,19 @@ impl JSProxy {
         //     resultDesc, targetDesc).
         let valid = JSReceiver::is_compatible_property_descriptor(
             isolate,
-            Maybe::<bool>::from_just(&raw const extensible_target),
+            Maybe::from_just(&raw const extensible_target),
             desc,
             &raw mut target_desc,
             name,
-            just::<ShouldThrow>(ShouldThrow::DontThrow),
+            just(ShouldThrow::DontThrow),
         );
         maybe_return!(valid, nothing_bool());
         // 16. If valid is false, throw a TypeError exception.
-        if !Maybe::<bool>::from_just(&raw const valid) {
+        if !Maybe::from_just(&raw const valid) {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                    factory::Factory::new_type_error_with_args_name_direct_handle(
                         Isolate::factory(isolate),
                         MessageTemplate::ProxyGetOwnPropertyDescriptorIncompatible,
                         name,
@@ -10827,7 +10014,7 @@ impl JSProxy {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
@@ -10842,7 +10029,7 @@ impl JSProxy {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                        factory::Factory::new_type_error_with_args_name_direct_handle(
                             Isolate::factory(isolate),
                             MessageTemplate::ProxyGetOwnPropertyDescriptorNonConfigurable,
                             name,
@@ -10851,7 +10038,7 @@ impl JSProxy {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return nothing_bool();
@@ -10864,7 +10051,7 @@ impl JSProxy {
                     Isolate::throw(
                         isolate,
                         TaggedObject::from_tagged_impl(
-                            factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                            factory::Factory::new_type_error_with_args_name_direct_handle(
                                 Isolate::factory(isolate),
                                 MessageTemplate::ProxyGetOwnPropertyDescriptorNonConfigurableWritable,
                                 name,
@@ -10873,7 +10060,7 @@ impl JSProxy {
                             .base
                             .base,
                         ),
-                        std::ptr::null_mut::<MessageLocation>(),
+                        ptr::null_mut(),
                         false,
                     );
                     return nothing_bool();
@@ -10881,7 +10068,7 @@ impl JSProxy {
             }
         }
         // 18. Return resultDesc.
-        just::<bool>(true)
+        just(true)
     }
 
     /// ES6 9.5.4 (when passed kDontThrow)
@@ -10890,15 +10077,13 @@ impl JSProxy {
         stack_check!(isolate, nothing_bool());
         let factory = Isolate::factory(isolate);
         let trap_name = DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<factory::Factory>::prevent_extensions_string::<Isolate>(
-                factory as *mut FactoryBase<factory::Factory>,
-            ),
+            FactoryBase::prevent_extensions_string::<Isolate>(factory as *mut FactoryBase<factory::Factory>),
         );
         if Self::is_revoked(proxy.arrow().arrow().arrow()) {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args::<DirectHandle<String>, String>(
+                    factory::Factory::new_type_error_with_args_string_direct_handle(
                         factory,
                         MessageTemplate::ProxyRevoked,
                         trap_name,
@@ -10907,68 +10092,51 @@ impl JSProxy {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
         }
-        let target = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Self::target(
-                proxy.arrow().arrow().arrow(),
-            )),
+        let target = DirectHandle::with_object(
+            cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Self::target(proxy.arrow().arrow().arrow())),
             isolate,
         );
-        let handler = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Self::handler(
-                proxy.arrow().arrow().arrow(),
-            )),
+        let handler = DirectHandle::with_object(
+            cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Self::handler(proxy.arrow().arrow().arrow())),
             isolate,
         );
         let mut trap = DirectHandle::<Object>::new();
-        assign_return_on_exception_3!(
-            &raw mut trap,
-            Object::get_method(isolate, handler, DirectHandle::<Name>::from_direct_handle(trap_name))
-        );
+        if !Object::get_method(isolate, handler, DirectHandle::from_direct_handle(trap_name)).to(&raw mut trap) {
+            rt::dcheck!(Isolate::has_exception(isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
         if is_undefined_object(trap.deref_object()) {
             return JSReceiver::prevent_extensions(isolate, target, should_throw);
         }
         let mut trap_result = DirectHandle::<Object>::new();
         let mut args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_js_receiver(target)];
-        assign_return_on_exception_2!(
-            &raw mut trap_result,
-            Execution::call(
+        if !Execution::call(
+            isolate,
+            trap,
+            DirectHandle::from_direct_handle_js_receiver(handler),
+            vector_of_array_ref(&raw mut args).to_vector(),
+        )
+        .to_direct_handle(&raw mut trap_result)
+        {
+            rt::dcheck!(Isolate::has_exception(isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
+        if !Object::boolean_value(trap_result.deref_object(), isolate) {
+            return_failure!(
                 isolate,
-                trap,
-                DirectHandle::<Object>::from_direct_handle_js_receiver(handler),
-                vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args).to_object_direct_handle_vector()
-            )
-        );
-        if !Object::boolean_value::<Isolate>(trap_result.deref_object(), isolate) {
-            if matches!(should_throw, ShouldThrow::DontThrow) {
-                return just::<bool>(false);
-            } else {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args::<DirectHandle<String>, String>(
-                            Isolate::factory(isolate),
-                            MessageTemplate::ProxyTrapReturnedFalsish,
-                            trap_name,
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return nothing_bool();
-            }
+                should_throw,
+                new_type_error_with_args_string_direct_handle(MessageTemplate::ProxyTrapReturnedFalsish, trap_name)
+            );
         }
         // Enforce the invariant.
         let target_result = JSReceiver::is_extensible(isolate, target);
         maybe_return!(target_result, nothing_bool());
-        if Maybe::<bool>::from_just(&raw const target_result) {
+        if Maybe::from_just(&raw const target_result) {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
@@ -10977,12 +10145,12 @@ impl JSProxy {
                         .base
                         .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
         }
-        just::<bool>(true)
+        just(true)
     }
 
     /// ES6 9.5.3
@@ -10990,16 +10158,15 @@ impl JSProxy {
         let isolate = Isolate::Current();
         stack_check!(isolate, nothing_bool());
         let factory = Isolate::factory(isolate);
-        let trap_name = DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<factory::Factory>::is_extensible_string::<Isolate>(
+        let trap_name =
+            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::is_extensible_string::<Isolate>(
                 factory as *mut FactoryBase<factory::Factory>,
-            ),
-        );
+            ));
         if Self::is_revoked(proxy.arrow().arrow().arrow()) {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args::<DirectHandle<String>, String>(
+                    factory::Factory::new_type_error_with_args_string_direct_handle(
                         factory,
                         MessageTemplate::ProxyRevoked,
                         trap_name,
@@ -11008,64 +10175,60 @@ impl JSProxy {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
         }
-        let target = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Self::target(
-                proxy.arrow().arrow().arrow(),
-            )),
+        let target = DirectHandle::with_object(
+            cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Self::target(proxy.arrow().arrow().arrow())),
             isolate,
         );
-        let handler = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Self::handler(
-                proxy.arrow().arrow().arrow(),
-            )),
+        let handler = DirectHandle::with_object(
+            cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Self::handler(proxy.arrow().arrow().arrow())),
             isolate,
         );
         let mut trap = DirectHandle::<Object>::new();
-        assign_return_on_exception_3!(
-            &raw mut trap,
-            Object::get_method(isolate, handler, DirectHandle::<Name>::from_direct_handle(trap_name))
-        );
+        if !Object::get_method(isolate, handler, DirectHandle::from_direct_handle(trap_name)).to(&raw mut trap) {
+            rt::dcheck!(Isolate::has_exception(isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
         if is_undefined_object(trap.deref_object()) {
             return JSReceiver::is_extensible(isolate, target);
         }
         let mut trap_result = DirectHandle::<Object>::new();
         let mut args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_js_receiver(target)];
-        assign_return_on_exception_2!(
-            &raw mut trap_result,
-            Execution::call(
-                isolate,
-                trap,
-                DirectHandle::<Object>::from_direct_handle_js_receiver(handler),
-                vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args).to_object_direct_handle_vector()
-            )
-        );
+        if !Execution::call(
+            isolate,
+            trap,
+            DirectHandle::from_direct_handle_js_receiver(handler),
+            vector_of_array_ref(&raw mut args).to_vector(),
+        )
+        .to_direct_handle(&raw mut trap_result)
+        {
+            rt::dcheck!(Isolate::has_exception(isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
         // Enforce the invariant.
         let target_result = JSReceiver::is_extensible(isolate, target);
         maybe_return!(target_result, nothing_bool());
-        if Maybe::<bool>::from_just(&raw const target_result)
-            != Object::boolean_value::<Isolate>(trap_result.deref_object(), isolate)
-        {
+        if Maybe::from_just(&raw const target_result) != Object::boolean_value(trap_result.deref_object(), isolate) {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
                     factory::Factory::new_type_error_with_args_boolean(
                         factory,
                         MessageTemplate::ProxyIsExtensibleInconsistent,
-                        FactoryBase::<factory::Factory>::to_boolean(
+                        FactoryBase::to_boolean(
                             factory as *mut FactoryBase<factory::Factory>,
-                            Maybe::<bool>::from_just(&raw const target_result),
+                            Maybe::from_just(&raw const target_result),
                         ),
                     )
                     .deref()
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
@@ -11097,12 +10260,12 @@ impl DescriptorArray {
         replace_source: bool,
     ) -> DirectHandle<Self> {
         if enumeration_index.wrapping_add(slack) == 0 {
-            return DirectHandle::from_handle(FactoryBase::<factory::Factory>::empty_descriptor_array::<Isolate>(
+            return DirectHandle::from_handle(FactoryBase::empty_descriptor_array::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             ));
         }
         let size = enumeration_index;
-        let copy_handle = DirectHandle::<Self>::from_handle(Self::allocate::<Isolate, factory::Factory>(
+        let copy_handle = DirectHandle::from_handle(Self::allocate::<Isolate, factory::Factory>(
             isolate,
             size,
             slack,
@@ -11190,7 +10353,12 @@ impl PrototypeUsers {
             // Uninitialized WeakArrayList; need to initialize empty_slot_index.
             array = WeakArrayList::ensure_space(isolate, array, (Self::FIRST_INDEX + 1) as u32, AllocationType::Young);
             Self::set_empty_slot_index(array.deref(), Self::NO_EMPTY_SLOTS_MARKER);
-            WeakArrayList::set_maybe_object(array.arrow().arrow(), Self::FIRST_INDEX as u32, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<Map>(make_weak::<Map>(value.deref())), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+            WeakArrayList::set_maybe_object(
+                array.arrow().arrow(),
+                Self::FIRST_INDEX as u32,
+                TaggedUnion::from_tagged_weak(make_weak(value.deref())),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
+            );
             WeakArrayList::set_length(array.arrow().arrow(), (Self::FIRST_INDEX + 1) as u32);
             if !assigned_index.is_null() {
                 *assigned_index = Self::FIRST_INDEX;
@@ -11199,7 +10367,12 @@ impl PrototypeUsers {
         }
         // If the array has unfilled space at the end, use it.
         if !WeakArrayList::is_full(array.arrow().arrow()) {
-            WeakArrayList::set_maybe_object(array.arrow().arrow(), length, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<Map>(make_weak::<Map>(value.deref())), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+            WeakArrayList::set_maybe_object(
+                array.arrow().arrow(),
+                length,
+                TaggedUnion::from_tagged_weak(make_weak(value.deref())),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
+            );
             WeakArrayList::set_length(array.arrow().arrow(), length.wrapping_add(1));
             if !assigned_index.is_null() {
                 *assigned_index = length as i32;
@@ -11214,27 +10387,32 @@ impl PrototypeUsers {
             empty_slot = Smi::to_int(TaggedObject::from_tagged_impl(Self::empty_slot_index(array.deref()).base));
         }
         if empty_slot != Self::NO_EMPTY_SLOTS_MARKER {
+            rt::dcheck!(empty_slot >= Self::FIRST_INDEX);
             check_lt_2!(
                 empty_slot as u32,
                 *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(array.arrow().arrow())),
                 c"static_cast<uint32_t>(empty_slot) < array->length().value()"
             );
             let next_empty_slot = WeakArrayList::get(array.arrow().arrow(), empty_slot as u32).base.to_smi().value();
-            WeakArrayList::set_maybe_object(array.arrow().arrow(), empty_slot as u32, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<Map>(make_weak::<Map>(value.deref())), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+            WeakArrayList::set_maybe_object(
+                array.arrow().arrow(),
+                empty_slot as u32,
+                TaggedUnion::from_tagged_weak(make_weak(value.deref())),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
+            );
             if !assigned_index.is_null() {
                 *assigned_index = empty_slot;
             }
             Self::set_empty_slot_index(array.deref(), next_empty_slot);
             return array;
+            // DCHECK_EQ(empty_slot, NO_EMPTY_SLOTS_MARKER);
         }
         // Array full and no empty slots. Grow the array.
         array = WeakArrayList::ensure_space(isolate, array, length.wrapping_add(1), AllocationType::Young);
         WeakArrayList::set_maybe_object(
             array.arrow().arrow(),
             length,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
-                Map,
-            >(make_weak::<Map>(value.deref())),
+            TaggedUnion::from_tagged_weak(make_weak(value.deref())),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         WeakArrayList::set_length(array.arrow().arrow(), length.wrapping_add(1));
@@ -11268,14 +10446,13 @@ impl PrototypeUsers {
         if new_length == array_len {
             return array.deref();
         }
-        let new_array = DirectHandle::<WeakArrayList>::from_handle(WeakArrayList::ensure_space(
+        let new_array = DirectHandle::from_handle(WeakArrayList::ensure_space(
             Heap::isolate(heap),
-            Handle::<WeakArrayList>::from_handle::<ReadOnly<WeakArrayList>>(handle::<
-                TaggedReadOnly<ReadOnly<WeakArrayList>, Tagged<WeakArrayList>>,
+            Handle::from_handle(handle::<
                 ReadOnly<WeakArrayList>,
+                TaggedReadOnly<ReadOnly<WeakArrayList>, Tagged<WeakArrayList>>,
             >(
-                roots::ReadOnlyRoots::from_heap(heap).empty_weak_array_list(),
-                Heap::isolate(heap),
+                roots::ReadOnlyRoots::from_heap(heap).empty_weak_array_list(), Heap::isolate(heap)
             )),
             new_length,
             allocation,
@@ -11295,6 +10472,7 @@ impl PrototypeUsers {
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
                 copy_to = copy_to.wrapping_add(1);
+                // DCHECK(element.IsCleared() || element.is_smi());
             }
         }
         WeakArrayList::set_length(new_array.arrow().arrow().arrow(), copy_to);
@@ -11339,6 +10517,9 @@ impl DescriptorArray {
         nof_descriptors: i32,
         slack: i32,
     ) {
+        rt::dcheck!(nof_descriptors >= 0);
+        rt::dcheck!(slack >= 0);
+        rt::dcheck!(nof_descriptors.wrapping_add(slack) <= MAX_NUMBER_OF_DESCRIPTORS);
         Self::set_number_of_all_descriptors(this, nof_descriptors.wrapping_add(slack) as i16, RELEASE_STORE);
         Self::set_number_of_descriptors(this, nof_descriptors as i16);
         Self::set_enum_cache(this, empty_enum_cache, WriteBarrierMode::SKIP_WRITE_BARRIER);
@@ -11347,13 +10528,13 @@ impl DescriptorArray {
             DescriptorArrayFlags::new().with_fast_iterable(FastIterableState::Unknown),
             RELAXED_STORE,
         );
-        memset_tagged_slot_base::<CompressedObjectSlot>(Self::get_descriptor_slot(this, 0).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object(undefined_value), (Self::number_of_all_descriptors(this) as i32 * Self::ENTRY_SIZE) as usize);
+        memset_tagged_slot_base(Self::get_descriptor_slot(this, 0).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object(undefined_value), (Self::number_of_all_descriptors(this) as i32 * Self::ENTRY_SIZE) as usize);
     }
 
     pub unsafe fn clear_enum_cache(this: *mut Self) {
         Self::set_enum_cache(
             this,
-            <Tagged<EnumCache>>::from_tagged_read_only(get_read_only_roots().empty_enum_cache()),
+            Tagged::from_tagged_read_only(get_read_only_roots().empty_enum_cache()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
     }
@@ -11362,6 +10543,7 @@ impl DescriptorArray {
         Descriptor::set_sorted_key_index(descriptor, Self::get_sorted_key_index(this, index.as_int()));
         Self::set(this, index, descriptor);
         // Resetting the fast iterable state is bottlenecked in set_key().
+        rt::dcheck!(!matches!(Self::fast_iterable(this), FastIterableState::JsonFast));
     }
 
     pub unsafe fn initialize_or_change_enum_cache(
@@ -11388,6 +10570,7 @@ impl DescriptorArray {
     }
 
     pub unsafe fn sort_impl(this: *mut Self, len: i32) {
+        rt::dcheck!(len == Self::number_of_descriptors(this) as i32);
         // In-place heap sort.
         // Reset sorting since the descriptor array might contain invalid pointers.
         for i in 0..len {
@@ -11446,6 +10629,7 @@ impl DescriptorArray {
             }
             i -= 1;
         }
+        // DCHECK(IsSortedNoDuplicates());
     }
 
     pub unsafe fn check_name_collision_during_insertion(
@@ -11454,6 +10638,8 @@ impl DescriptorArray {
         desc_hash: u32,
         insertion_index: i32,
     ) {
+        rt::dcheck!(insertion_index >= 0);
+        rt::dcheck!(insertion_index <= Self::number_of_all_descriptors(this) as i32);
         if insertion_index <= 0 {
             return;
         }
@@ -11474,9 +10660,10 @@ impl DescriptorArray {
 
 impl AccessorPair {
     pub unsafe fn copy(isolate: *mut Isolate, pair: DirectHandle<Self>) -> DirectHandle<Self> {
-        let copy = DirectHandle::<Self>::from_handle(FactoryBase::<factory::Factory>::new_accessor_pair(
-            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-        ));
+        let copy = DirectHandle::from_handle(FactoryBase::<factory::Factory>::new_accessor_pair(Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<factory::Factory>));
         let raw_src = pair.deref();
         let raw_copy = copy.deref();
         Self::set_getter(raw_copy.arrow(), Self::getter(raw_src.arrow()), WriteBarrierMode::UPDATE_WRITE_BARRIER);
@@ -11498,13 +10685,10 @@ impl AccessorPair {
             let function = ApiNatives::instantiate_function_native_context(
                 isolate,
                 native_context,
-                DirectHandle::<FunctionTemplateInfo>::from_handle(cast::<
-                    Handle<Object>,
-                    Handle<FunctionTemplateInfo>,
-                    FunctionTemplateInfo,
-                    Object,
-                >(accessor)),
-                MaybeDirectHandle::<Name>::new(),
+                DirectHandle::from_handle(cast::<FunctionTemplateInfo, Object, _, Handle<FunctionTemplateInfo>>(
+                    accessor,
+                )),
+                MaybeDirectHandle::new(),
             )
             .to_handle_checked();
             Self::set(
@@ -11513,14 +10697,14 @@ impl AccessorPair {
                 TaggedObject::from_tagged_impl(function.deref().base.base),
                 RELEASE_STORE,
             );
-            return Handle::from_handle::<JSFunction>(function);
+            return Handle::from_handle(function);
         }
         if is_null_object(accessor.deref_object()) {
-            return Handle::from_handle::<Undefined>(FactoryBase::<factory::Factory>::undefined_value(
-                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+            return Handle::from_handle(FactoryBase::<factory::Factory>::undefined_value(
+                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
             ));
         }
-        cast::<Handle<Object>, Handle<JSAny>, JSAny, Object>(accessor)
+        cast::<JSAny, Object, _, _>(accessor)
     }
 }
 
@@ -11529,34 +10713,26 @@ impl Name {
     /// rules described in ES6 section 9.2.11.
     pub unsafe fn to_function_name(isolate: *mut Isolate, name: DirectHandle<Self>) -> MaybeDirectHandle<String> {
         if is_string_heap_object(name.deref().base) {
-            return MaybeDirectHandle::from_direct_handle(
-                cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(name),
-            );
+            return MaybeDirectHandle::from_direct_handle(cast::<String, Self, _, DirectHandle<String>>(name));
         }
         // ES6 section 9.2.11 SetFunctionName, step 4.
         let description = DirectHandle::<Object>::with_object_object(
             TaggedObject::from_tagged_impl(
-                Symbol::description(
-                    cast::<DirectHandle<Self>, DirectHandle<Symbol>, Symbol, Self>(name).arrow().arrow().arrow(),
-                )
-                .base
-                .base,
+                Symbol::description(cast::<Symbol, Self, _, DirectHandle<Symbol>>(name).arrow().arrow().arrow())
+                    .base
+                    .base,
             ),
             isolate,
         );
         if is_undefined_object(description.deref_object()) {
-            return MaybeDirectHandle::from_handle::<InternalizedString>(
-                FactoryBase::<factory::Factory>::empty_string(
-                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                ),
-            );
+            return MaybeDirectHandle::from_handle(FactoryBase::<factory::Factory>::empty_string(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<factory::Factory>));
         }
         rt::local!(builder = IncrementalStringBuilder::construct(isolate));
         IncrementalStringBuilder::append_character(builder, b'[');
-        IncrementalStringBuilder::append_string_string(
-            builder,
-            cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(description),
-        );
+        IncrementalStringBuilder::append_string_string(builder, cast::<String, Object, _, _>(description));
         IncrementalStringBuilder::append_character(builder, b']');
         IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError)
     }
@@ -11567,7 +10743,7 @@ impl Name {
         prefix: DirectHandle<String>,
     ) -> MaybeDirectHandle<String> {
         let mut name_string = DirectHandle::<String>::new();
-        assign_return_on_exception_4!(&raw mut name_string, Self::to_function_name(isolate, name));
+        assign_return_on_exception!(&raw mut name_string, Self::to_function_name(isolate, name));
         rt::local!(builder = IncrementalStringBuilder::construct(isolate));
         IncrementalStringBuilder::append_string_string(builder, prefix);
         IncrementalStringBuilder::append_character(builder, b' ');
@@ -11591,7 +10767,7 @@ impl Relocatable {
     /// Archive statics that are thread-local.
     pub unsafe fn archive_state(isolate: *mut Isolate, to: *mut i8) -> *mut i8 {
         *(to as *mut *mut Self) = Isolate::relocatable_top(isolate);
-        Isolate::set_relocatable_top(isolate, std::ptr::null_mut::<Self>());
+        Isolate::set_relocatable_top(isolate, ptr::null_mut());
         to.offset(Self::archive_space_per_thread() as isize)
     }
 
@@ -11738,10 +10914,10 @@ pub unsafe fn write_chunk_list_to_flat_u16(
     let mut separator_one_char: u8 = 0;
     if use_one_byte_separator_fast_path {
         check!(StringShape::new(separator).is_sequential_one_byte(), c"StringShape(separator).IsSequentialOneByte()");
-        let _cmp = cmp_eq_impl_i32_lhs::<u32>(String::length(separator.arrow()), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(String::length(separator.arrow()), 1);
         rt::check!(_cmp, v8_fatal, c"separator->length() == 1");
         separator_one_char = *SeqOneByteString::get_chars(
-            cast::<Tagged<String>, Tagged<SeqOneByteString>, SeqOneByteString, String>(separator).arrow(),
+            cast::<SeqOneByteString, String, _, Tagged<SeqOneByteString>>(separator).arrow(),
             no_gc,
         )
         .add(0);
@@ -11757,7 +10933,7 @@ pub unsafe fn write_chunk_list_to_flat_u16(
         let chunk_len =
             *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(chunk.arrow() as *const FixedArrayBase));
         let length: u32 = if is_last_chunk { last_chunk_length } else { chunk_len };
-        check_gt_4!(length, 0, c"length > 0");
+        check_gt_2!(length, 0, c"length > 0");
         check_le_3!(length, chunk_len, c"length <= chunk_len");
         for i in 1..length {
             let element = <TaggedArrayBase<FixedArray, Object>>::get(
@@ -11780,9 +10956,14 @@ pub unsafe fn write_chunk_list_to_flat_u16(
                     //      - It is assumed that consecutive Strings will have one
                     //      separator,
                     //        so there is no need for a Smi.
+                    // DCHECK(i == 1 || i == length - 1 || num_separators > 1);
                 } else {
                     repeat_last = count.wrapping_neg() as u32;
                     // Repeat is only possible when the previous element is not special.
+                    // DCHECK_GE(i, 1);
+                    // DCHECK(IsString(last_element));
+                    // DCHECK_IMPLIES(i == 1, prev_chunk->get(prev_chunk->ulength().value() - 1) == last_element);
+                    // DCHECK_IMPLIES(i > 1, chunk->get(i - 1) == last_element);
                 }
             }
             // Write separator(s) if necessary.
@@ -11792,11 +10973,14 @@ pub unsafe fn write_chunk_list_to_flat_u16(
                 //              WriteRepeatToFlat().
                 // Fast path for single character, single byte separators.
                 if use_one_byte_separator_fast_path {
+                    // DCHECK_LE(sink + num_separators, sink_end);
                     rt::memset(sink as *mut rt::c_void, separator_one_char as i32, num_separators as usize);
+                    // DCHECK_EQ(separator_length, 1);
                     sink = sink.offset(num_separators as isize);
                 } else {
                     for _ in 0..num_separators {
-                        String::write_to_flat::<u16>(separator, sink, 0, separator_length);
+                        // DCHECK_LE(sink + separator_length, sink_end);
+                        String::write_to_flat(separator, sink, 0, separator_length);
                         sink = sink.offset(separator_length as isize);
                     }
                 }
@@ -11805,11 +10989,11 @@ pub unsafe fn write_chunk_list_to_flat_u16(
             // Repeat the last written string |repeat_last| times (including
             // separators).
             if repeat_last > 0 {
-                let string_length =
-                    String::length(cast::<TaggedObject, Tagged<String>, String, Object>(last_element).arrow());
+                let string_length = String::length(cast::<String, Object, _, Tagged<String>>(last_element).arrow());
                 // The implemented logic requires that string length is > 0. Empty
                 // strings are handled by repeating the separator (positive smi in the
                 // fixed array) already.
+                // DCHECK_GT(string_length, 0);
                 let length_with_sep = string_length.wrapping_add(separator_length);
                 // Only copy separators between elements, not at the start or beginning.
                 let copy_end = sink
@@ -11817,22 +11001,24 @@ pub unsafe fn write_chunk_list_to_flat_u16(
                     .offset((separator_length as isize).wrapping_neg());
                 let mut copy_length = length_with_sep;
                 while sink < copy_end.offset((copy_length as isize).wrapping_neg()) {
+                    // DCHECK_LE(sink + copy_length, sink_end);
                     rt::memcpy(
                         sink as *mut rt::c_void,
                         sink.offset((copy_length as isize).wrapping_neg()) as *const rt::c_void,
-                        copy_length as usize * size_of::<u16>(),
+                        (copy_length as usize).wrapping_mul(size_of::<u16>()),
                     );
                     sink = sink.offset(copy_length as isize);
                     copy_length = copy_length.wrapping_mul(2);
                 }
                 let remaining = rt::ptr_diff(copy_end, sink) as u32;
                 if remaining > 0 {
+                    // DCHECK_LE(sink + remaining, sink_end);
                     rt::memcpy(
                         sink as *mut rt::c_void,
                         sink.offset((remaining as isize).wrapping_neg())
                             .offset((separator_length as isize).wrapping_neg())
                             as *const rt::c_void,
-                        remaining as usize * size_of::<u16>(),
+                        (remaining as usize).wrapping_mul(size_of::<u16>()),
                     );
                     sink = sink.offset(remaining as isize);
                 }
@@ -11840,8 +11026,10 @@ pub unsafe fn write_chunk_list_to_flat_u16(
                 num_separators = 1;
             }
             if !element_is_special {
-                let string = cast::<TaggedObject, Tagged<String>, String, Object>(element);
+                // DCHECK(IsString(element));
+                let string = cast::<String, Object, _, Tagged<String>>(element);
                 let string_length = String::length(string.arrow());
+                // DCHECK(string_length == 0 || sink < sink_end);
                 // write_to_flat is not inlined even with PGO and ThinLTO, so we handle
                 // the common sequential cases here to avoid the call overhead.
                 let shape = StringShape::new(string);
@@ -11849,7 +11037,7 @@ pub unsafe fn write_chunk_list_to_flat_u16(
                     copy_chars_u8_u16_2(
                         sink,
                         SeqOneByteString::get_chars(
-                            cast::<Tagged<String>, Tagged<SeqOneByteString>, SeqOneByteString, String>(string).arrow(),
+                            cast::<SeqOneByteString, String, _, Tagged<SeqOneByteString>>(string).arrow(),
                             no_gc,
                         ),
                         string_length as usize,
@@ -11858,13 +11046,13 @@ pub unsafe fn write_chunk_list_to_flat_u16(
                     copy_chars_u16_u16(
                         sink,
                         SeqTwoByteString::get_chars(
-                            cast::<Tagged<String>, Tagged<SeqTwoByteString>, SeqTwoByteString, String>(string).arrow(),
+                            cast::<SeqTwoByteString, String, _, Tagged<SeqTwoByteString>>(string).arrow(),
                             no_gc,
                         ),
                         string_length as usize,
                     );
                 } else {
-                    String::write_to_flat::<u16>(string, sink, 0, string_length);
+                    String::write_to_flat(string, sink, 0, string_length);
                 }
                 sink = sink.offset(string_length as isize);
                 // Next string element, needs at least one separator preceding it.
@@ -11876,9 +11064,10 @@ pub unsafe fn write_chunk_list_to_flat_u16(
         if is_last_chunk {
             break;
         }
-        chunk = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(maybe_next_chunk);
+        chunk = cast::<FixedArray, Object, _, Tagged<FixedArray>>(maybe_next_chunk);
     }
     // Verify we have written to the end of the sink.
+    // DCHECK_EQ(sink, sink_end);
 }
 
 impl JSArray {
@@ -11918,9 +11107,11 @@ impl JSArray {
         let no_gc = DisallowGarbageCollection::new();
         rt::object!(no_js = DisallowJavascriptExecution::construct_with_isolate(isolate));
         let chunk_list_head =
-            cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(TaggedObject::with_o(raw_chunk_list_head));
-        let separator = cast::<TaggedObject, Tagged<String>, String, Object>(TaggedObject::with_o(raw_separator));
-        let dest = cast::<TaggedObject, Tagged<String>, String, Object>(TaggedObject::with_o(raw_dest));
+            cast::<FixedArray, Object, _, Tagged<FixedArray>>(TaggedObject::with_usize(raw_chunk_list_head));
+        let separator = cast::<String, Object, _, Tagged<String>>(TaggedObject::with_usize(raw_separator));
+        let dest = cast::<String, Object, _, Tagged<String>>(TaggedObject::with_usize(raw_dest));
+        rt::dcheck!(is_fixed_array_heap_object(chunk_list_head.base));
+        rt::dcheck!(StringShape::new(dest).is_sequential_one_byte() || StringShape::new(dest).is_sequential_two_byte());
         let last_chunk_length = raw_last_chunk_length as u32;
         if StringShape::new(dest).is_sequential_one_byte() {
             write_chunk_list_to_flat(
@@ -11928,18 +11119,19 @@ impl JSArray {
                 last_chunk_length,
                 separator,
                 SeqOneByteString::get_chars(
-                    cast::<Tagged<String>, Tagged<SeqOneByteString>, SeqOneByteString, String>(dest).arrow(),
+                    cast::<SeqOneByteString, String, _, Tagged<SeqOneByteString>>(dest).arrow(),
                     no_gc,
                 ),
                 String::length(dest.arrow()),
             );
         } else {
+            rt::dcheck!(StringShape::new(dest).is_sequential_two_byte());
             write_chunk_list_to_flat_u16(
                 chunk_list_head,
                 last_chunk_length,
                 separator,
                 SeqTwoByteString::get_chars(
-                    cast::<Tagged<String>, Tagged<SeqTwoByteString>, SeqTwoByteString, String>(dest).arrow(),
+                    cast::<SeqTwoByteString, String, _, Tagged<SeqTwoByteString>>(dest).arrow(),
                     no_gc,
                 ),
                 String::length(dest.arrow()),
@@ -11949,6 +11141,7 @@ impl JSArray {
     }
 
     pub unsafe fn initialize(isolate: *mut Isolate, array: DirectHandle<Self>, capacity: u32, length: u32) {
+        rt::dcheck!(capacity >= 0);
         factory::Factory::new_js_array_storage_js_array(
             Isolate::factory(isolate),
             array,
@@ -11960,7 +11153,7 @@ impl JSArray {
 
     pub unsafe fn set_length_isolate(isolate: *mut Isolate, array: DirectHandle<Self>, new_length: u32) -> Maybe<bool> {
         if Self::set_length_would_normalize(array.arrow().arrow().arrow(), new_length) {
-            JSObject::normalize_elements(isolate, DirectHandle::<JSObject>::from_direct_handle_js_array(array));
+            JSObject::normalize_elements(isolate, DirectHandle::from_direct_handle_js_array(array));
         }
         ElementsAccessor::set_length(
             JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject),
@@ -11982,12 +11175,12 @@ impl JSProxy {
         should_throw: ShouldThrow,
     ) -> Maybe<bool> {
         stack_check!(isolate, nothing_bool());
-        let trap_name = DirectHandle::<Name>::from_handle_internalized_string(
-            FactoryBase::<factory::Factory>::set_prototype_of_string::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-            ),
-        );
+        let trap_name =
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::set_prototype_of_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+            ));
         // 1. Assert: Either Type(V) is Object or Type(V) is Null.
+        // DCHECK(is_js_receiver(*value) || IsNull(*value));
         // 2. Let handler be the value of the [[ProxyHandler]] internal slot of O.
         let handler = DirectHandle::<Object>::with_object_object(
             TaggedObject::from_tagged_impl(Self::handler(proxy.arrow().arrow().arrow()).base.base),
@@ -11999,7 +11192,7 @@ impl JSProxy {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
+                    factory::Factory::new_type_error_with_args_name_direct_handle(
                         Isolate::factory(isolate),
                         MessageTemplate::ProxyRevoked,
                         trap_name,
@@ -12008,34 +11201,28 @@ impl JSProxy {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
         }
         // 5. Let target be the value of the [[ProxyTarget]] internal slot.
-        let target = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Self::target(
-                proxy.arrow().arrow().arrow(),
-            )),
+        let target = DirectHandle::with_object(
+            cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Self::target(proxy.arrow().arrow().arrow())),
             isolate,
         );
         // 6. Let trap be ? GetMethod(handler, "getPrototypeOf").
         let mut trap = DirectHandle::<Object>::new();
-        assign_return_on_exception_3!(
-            &raw mut trap,
-            Object::get_method(
-                isolate,
-                cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(handler),
-                trap_name
-            )
-        );
+        if !Object::get_method(isolate, cast::<JSReceiver, Object, _, _>(handler), trap_name).to(&raw mut trap) {
+            rt::dcheck!(Isolate::has_exception(isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
         // 7. If trap is undefined, then return target.[[SetPrototypeOf]]().
         if is_undefined_object(trap.deref_object()) {
             return JSReceiver::set_prototype(
                 isolate,
                 target,
-                DirectHandle::<Object>::from_direct_handle_js_prototype(value),
+                DirectHandle::from_direct_handle_js_prototype(value),
                 from_javascript,
                 should_throw,
             );
@@ -12046,38 +11233,20 @@ impl JSProxy {
             DirectHandle::<Object>::from_direct_handle_js_prototype(value),
         ];
         let mut trap_result = DirectHandle::<Object>::new();
-        assign_return_on_exception_2!(
-            &raw mut trap_result,
-            Execution::call(
-                isolate,
-                trap,
-                handler,
-                vector_of_array_ref::<DirectHandle<Object>, 2>(&raw mut args).to_object_direct_handle_vector()
-            )
-        );
-        let bool_trap_result = Object::boolean_value::<Isolate>(trap_result.deref_object(), isolate);
+        if !Execution::call(isolate, trap, handler, vector_of_array_ref(&raw mut args).to_vector())
+            .to_direct_handle(&raw mut trap_result)
+        {
+            rt::dcheck!(Isolate::has_exception(isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
+        let bool_trap_result = Object::boolean_value(trap_result.deref_object(), isolate);
         // 9. If booleanTrapResult is false, return false.
         if !bool_trap_result {
-            if matches!(should_throw, ShouldThrow::DontThrow) {
-                return just::<bool>(false);
-            } else {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
-                            Isolate::factory(isolate),
-                            MessageTemplate::ProxyTrapReturnedFalsish,
-                            trap_name,
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return nothing_bool();
-            }
+            return_failure!(
+                isolate,
+                should_throw,
+                new_type_error_with_args_name_direct_handle(MessageTemplate::ProxyTrapReturnedFalsish, trap_name)
+            );
         }
         // 10. Let extensibleTarget be ? IsExtensible(target).
         let is_extensible = JSReceiver::is_extensible(isolate, target);
@@ -12085,34 +11254,20 @@ impl JSProxy {
             return nothing_bool();
         }
         // 11. If extensibleTarget is true, return true.
-        if Maybe::<bool>::from_just(&raw const is_extensible) {
+        if Maybe::from_just(&raw const is_extensible) {
             if bool_trap_result {
-                return just::<bool>(true);
+                return just(true);
             }
-            if matches!(should_throw, ShouldThrow::DontThrow) {
-                return just::<bool>(false);
-            } else {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_type_error_with_args::<DirectHandle<Name>, Name>(
-                            Isolate::factory(isolate),
-                            MessageTemplate::ProxyTrapReturnedFalsish,
-                            trap_name,
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return nothing_bool();
-            }
+            return_failure!(
+                isolate,
+                should_throw,
+                new_type_error_with_args_name_direct_handle(MessageTemplate::ProxyTrapReturnedFalsish, trap_name)
+            );
         }
         // 12. Let targetProto be ? target.[[GetPrototypeOf]]().
         let mut target_proto = DirectHandle::<Object>::new();
         if !JSReceiver::get_prototype(isolate, target).to_object(&raw mut target_proto) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
         }
         // 13. If SameValue(V, targetProto) is false, throw a TypeError exception.
@@ -12133,13 +11288,13 @@ impl JSProxy {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
         }
         // 14. Return true.
-        just::<bool>(true)
+        just(true)
     }
 }
 
@@ -12156,7 +11311,7 @@ impl JSArray {
         let mut new_capacity: u32 = 0;
         Self::set_length_would_normalize_heap(Isolate::heap_mut(Isolate::Current()), new_length)
             && should_convert_to_slow_elements_js_object(
-                <Tagged<JSObject>>::from_ptr(this as *const JSObject),
+                Tagged::from_ptr(this as *const JSObject),
                 capacity,
                 new_length.wrapping_sub(1),
                 &raw mut new_capacity,
@@ -12300,6 +11455,7 @@ impl Symbol {
 impl JSPromise {
     pub unsafe fn status(this: *const Self) -> PromiseState {
         let value = Self::flags(this).status();
+        rt::dcheck!(matches!(value, PromiseState::Pending | PromiseState::Fulfilled | PromiseState::Rejected));
         value
     }
 
@@ -12328,13 +11484,8 @@ impl JSPromise {
         // 5. Set promise.[[PromiseRejectReactions]] to undefined.
         Self::set_reactions_or_result(
             promise.arrow().arrow().arrow(),
-            TaggedUnion::<UnionBigIntPromiseReaction, TaggedObject>::from_tagged_union::<JSAny>(cast::<
-                TaggedObject,
-                TaggedUnion<JSAny, TaggedObject>,
-                JSAny,
-                Object,
-            >(
-                value.deref_object()
+            TaggedUnion::from_tagged_union(cast::<JSAny, Object, _, TaggedUnion<JSAny, TaggedObject>>(
+                value.deref_object(),
             )),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
@@ -12351,18 +11502,17 @@ pub unsafe fn move_message_to_promise(isolate: *mut Isolate, promise: DirectHand
     }
     if Debug::is_active(Isolate::debug(isolate)) {
         let message = DirectHandle::<Object>::with_object_object(Isolate::pending_message(isolate), isolate);
-        let key = DirectHandle::<Symbol>::from_handle(FactoryBase::<factory::Factory>::promise_debug_message_symbol::<
-            Isolate,
-        >(
-            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-        ));
+        let key = DirectHandle::from_handle(FactoryBase::promise_debug_message_symbol::<Isolate>(Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<factory::Factory>));
         Object::set_property_isolate(
             isolate,
-            DirectHandle::<JSAny>::from_direct_handle_js_promise(promise),
-            DirectHandle::<Name>::from_direct_handle_symbol(key),
+            DirectHandle::from_direct_handle_js_promise(promise),
+            DirectHandle::from_direct_handle_symbol(key),
             message,
             StoreOrigin::MaybeKeyed,
-            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just(ShouldThrow::ThrowOnError),
         )
         .assert();
     }
@@ -12379,11 +11529,14 @@ impl JSPromise {
         debug_event: bool,
     ) -> MaybeHandle<Object> {
         let isolate = Isolate::Current();
+        rt::dcheck!(
+            !v8_isolate::Isolate::get_current_context(isolate as *mut v8_isolate::Isolate).base.base.is_empty()
+        );
         move_message_to_promise(isolate, promise);
         if debug_event {
             Debug::on_promise_reject(
                 Isolate::debug(isolate),
-                DirectHandle::<Object>::from_direct_handle_js_promise(promise),
+                DirectHandle::from_direct_handle_js_promise(promise),
                 reason,
             );
             if Isolate::check_termination_after_callback(isolate) {
@@ -12394,9 +11547,10 @@ impl JSPromise {
             isolate,
             PromiseHookType::Resolve,
             promise,
-            DirectHandle::<Object>::from_handle_undefined(FactoryBase::<factory::Factory>::undefined_value(
-                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-            )),
+            DirectHandle::from_handle_undefined(FactoryBase::<factory::Factory>::undefined_value(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<factory::Factory>)),
         );
         if Isolate::check_termination_after_callback(isolate) {
             return MaybeHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE);
@@ -12412,12 +11566,7 @@ impl JSPromise {
         // 5. Set promise.[[PromiseRejectReactions]] to undefined.
         Self::set_reactions_or_result(
             promise.arrow().arrow().arrow(),
-            TaggedUnion::<UnionBigIntPromiseReaction, TaggedObject>::from_tagged_union::<JSAny>(cast::<
-                TaggedObject,
-                TaggedUnion<JSAny, TaggedObject>,
-                JSAny,
-                Object,
-            >(
+            TaggedUnion::from_tagged_union(cast::<JSAny, Object, _, TaggedUnion<JSAny, TaggedObject>>(
                 reason.deref_object(),
             )),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -12433,7 +11582,7 @@ impl JSPromise {
             }
         }
         // 8. Return TriggerPromiseReactions(reactions, reason).
-        MaybeHandle::from_handle::<Object>(Self::trigger_promise_reactions(
+        MaybeHandle::from_handle(Self::trigger_promise_reactions(
             isolate,
             reactions,
             reason,
@@ -12444,34 +11593,39 @@ impl JSPromise {
     /// https://tc39.es/ecma262/#sec-promise-resolve-functions
     pub unsafe fn resolve(promise: DirectHandle<Self>, resolution_obj: DirectHandle<Object>) -> MaybeHandle<Object> {
         let isolate = Isolate::Current();
+        rt::dcheck!(
+            !v8_isolate::Isolate::get_current_context(isolate as *mut v8_isolate::Isolate).base.base.is_empty()
+        );
         Isolate::run_promise_hook(
             isolate,
             PromiseHookType::Resolve,
             promise,
-            DirectHandle::<Object>::from_handle_undefined(FactoryBase::<factory::Factory>::undefined_value(
-                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-            )),
+            DirectHandle::from_handle_undefined(FactoryBase::<factory::Factory>::undefined_value(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<factory::Factory>)),
         );
         if Isolate::check_termination_after_callback(isolate) {
             return MaybeHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE);
         }
         // 7. If SameValue(resolution, promise) is true, then
-        if promise.is_identical_to_direct_handle::<Object>(resolution_obj) {
+        if promise.is_identical_to_direct_handle(resolution_obj) {
             // a. Let selfResolutionError be a newly created TypeError object.
-            let self_resolution_error =
-                DirectHandle::<Object>::from_handle_js_object(factory::Factory::new_type_error_with_args_object(
+            let self_resolution_error = DirectHandle::<Object>::from_handle_js_object(
+                factory::Factory::new_type_error_with_args_object_direct_handle(
                     Isolate::factory(isolate),
                     MessageTemplate::PromiseCyclic,
                     resolution_obj,
-                ));
+                ),
+            );
             // b. Return RejectPromise(promise, selfResolutionError).
             return Self::reject(promise, self_resolution_error, true);
         }
         // 8. If Type(resolution) is not Object, then
         let mut resolution_recv = DirectHandle::<JSReceiver>::new();
-        if !try_cast_object_direct_handle::<JSReceiver, (), (), (), ()>(resolution_obj, &raw mut resolution_recv) {
+        if !try_cast_direct_handle::<_, _, TaggedObject, _, _, _, _>(resolution_obj, &raw mut resolution_recv) {
             // a. Return FulfillPromise(promise, resolution).
-            return MaybeHandle::from_handle::<Object>(Self::fulfill(promise, resolution_obj));
+            return MaybeHandle::from_handle(Self::fulfill(promise, resolution_obj));
         }
         // 9. Let then be Get(resolution, "then").
         // Make sure a lookup of "then" on any JSPromise whose [[Prototype]] is the
@@ -12497,28 +11651,27 @@ impl JSPromise {
             // is intact, as that guards the lookup path for the "then" property
             // on JSPromise instances which have the (initial) %PromisePrototype%.
             let resolution_proto_context = JSReceiver::get_creation_context_with_isolate(
-                cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(Map::prototype(
+                cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(Map::prototype(
                     HeapObject::map(resolution_recv.arrow().arrow().arrow() as *const HeapObject).arrow(),
                 ))
                 .arrow(),
                 isolate,
             )
             .to_handle_checked();
-            MaybeDirectHandle::<Object>::from_direct_handle(DirectHandle::<Object>::with_object_object(
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<Object>::with_object_object(
                 TaggedObject::from_tagged_impl(
                     Context::promise_then(resolution_proto_context.arrow().arrow().arrow() as *const Context).base.base,
                 ),
                 isolate,
             ))
         } else {
-            MaybeDirectHandle::<Object>::from_maybe_handle(JSReceiver::get_property(
+            MaybeDirectHandle::from_maybe_handle(JSReceiver::get_property(
                 isolate,
                 resolution_recv,
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<factory::Factory>::then_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                )),
+                DirectHandle::from_handle_internalized_string(FactoryBase::then_string::<Isolate>(Isolate::factory(
+                    isolate,
+                )
+                    as *mut FactoryBase<factory::Factory>)),
             ))
         };
         // 10. If then is an abrupt completion, then
@@ -12537,42 +11690,36 @@ impl JSPromise {
         // 12. If IsCallable(thenAction) is false, then
         if !is_callable(then_action.deref_object()) {
             // a. Return FulfillPromise(promise, resolution).
-            return MaybeHandle::from_handle::<Object>(Self::fulfill(
+            return MaybeHandle::from_handle(Self::fulfill(
                 promise,
-                DirectHandle::<Object>::from_direct_handle_js_receiver(resolution_recv),
+                DirectHandle::from_direct_handle_js_receiver(resolution_recv),
             ));
         }
         // 13. Let job be NewPromiseResolveThenableJob(promise, resolution,
         //                                             thenAction).
         let mut then_context = DirectHandle::<NativeContext>::new();
-        if !JSReceiver::get_context_for_microtask(cast::<
-            DirectHandle<Object>,
-            DirectHandle<JSReceiver>,
-            JSReceiver,
-            Object,
-        >(then_action))
-        .to_handle_direct_handle(&raw mut then_context)
+        if !JSReceiver::get_context_for_microtask(cast::<JSReceiver, Object, _, _>(then_action))
+            .to_handle_direct_handle(&raw mut then_context)
         {
-            then_context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate));
+            then_context = DirectHandle::from_handle(Isolate::native_context(isolate));
         }
         let task = factory::Factory::new_promise_resolve_thenable_job_task(
             Isolate::factory(isolate),
             promise,
             resolution_recv,
-            cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(then_action),
-            DirectHandle::<Context>::from_direct_handle_native_context(then_context),
+            cast::<JSReceiver, Object, _, _>(then_action),
+            DirectHandle::from_direct_handle_native_context(then_context),
         );
         if Debug::is_active(Isolate::debug(isolate)) && is_js_promise_heap_object(resolution_recv.deref().base) {
             // Mark the dependency of the new {promise} on the {resolution}.
             Object::set_property_isolate(
                 isolate,
-                DirectHandle::<JSAny>::from_direct_handle_js_receiver(resolution_recv),
-                DirectHandle::<Name>::from_handle_symbol(FactoryBase::<factory::Factory>::promise_handled_by_symbol::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                )),
-                DirectHandle::<Object>::from_direct_handle_js_promise(promise),
+                DirectHandle::from_direct_handle_js_receiver(resolution_recv),
+                DirectHandle::from_handle_symbol(FactoryBase::promise_handled_by_symbol::<Isolate>(Isolate::factory(
+                    isolate,
+                )
+                    as *mut FactoryBase<factory::Factory>)),
+                DirectHandle::from_direct_handle_js_promise(promise),
                 StoreOrigin::MaybeKeyed,
                 nothing_should_throw(),
             )
@@ -12580,14 +11727,11 @@ impl JSPromise {
         }
         let microtask_queue = NativeContext::microtask_queue(then_context.arrow().arrow().arrow());
         if !microtask_queue.is_null() {
-            MicrotaskQueue::enqueue_microtask(
-                microtask_queue,
-                <Tagged<Microtask>>::from_tagged::<PromiseResolveThenableJobTask>(task.deref()),
-            );
+            MicrotaskQueue::enqueue_microtask(microtask_queue, Tagged::from_tagged(task.deref()));
         }
         // 15. Return undefined.
-        MaybeHandle::from_handle::<Undefined>(FactoryBase::<factory::Factory>::undefined_value(
-            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+        MaybeHandle::from_handle(FactoryBase::<factory::Factory>::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
         ))
     }
 
@@ -12604,31 +11748,17 @@ impl JSPromise {
         );
         // We need to reverse the {reactions} here, since we record them
         // on the JSPromise in the reverse order.
-        let mut current = cast::<
-            TaggedObject,
-            TaggedUnion<Union<Smi, PromiseReaction>, TaggedObject>,
-            Union<Smi, PromiseReaction>,
-            Object,
-        >(reactions.deref_object());
+        let mut current =
+            cast::<Union<Smi, PromiseReaction>, Object, _, TaggedUnion<Union<Smi, PromiseReaction>, TaggedObject>>(
+                reactions.deref_object(),
+            );
         let mut reversed = TaggedUnion::<Union<Smi, PromiseReaction>, TaggedObject>::from_tagged_smi(Smi::zero());
-        while !HeapObject::is_smi::<Union<Smi, PromiseReaction>>(current) {
+        while !HeapObject::is_smi(current) {
             let next = PromiseReaction::next(
-                cast::<
-                    TaggedUnion<Union<Smi, PromiseReaction>, TaggedObject>,
-                    Tagged<PromiseReaction>,
-                    PromiseReaction,
-                    Union<Smi, PromiseReaction>,
-                >(current)
-                .arrow(),
+                cast::<PromiseReaction, Union<Smi, PromiseReaction>, _, Tagged<PromiseReaction>>(current).arrow(),
             );
             PromiseReaction::set_next(
-                cast::<
-                    TaggedUnion<Union<Smi, PromiseReaction>, TaggedObject>,
-                    Tagged<PromiseReaction>,
-                    PromiseReaction,
-                    Union<Smi, PromiseReaction>,
-                >(current)
-                .arrow(),
+                cast::<PromiseReaction, Union<Smi, PromiseReaction>, _, Tagged<PromiseReaction>>(current).arrow(),
                 reversed,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
@@ -12636,18 +11766,17 @@ impl JSPromise {
             current = next;
         }
         reactions = DirectHandle::<Object>::from_direct_handle_smi_union_4(direct_handle_tagged::<
-            TaggedUnion<Union<Smi, PromiseReaction>, TaggedObject>,
             Union<Smi, PromiseReaction>,
+            TaggedUnion<Union<Smi, PromiseReaction>, TaggedObject>,
         >(reversed, isolate));
         // Morph the {reactions} into PromiseReactionJobTasks
         // and push them onto the microtask queue.
         while !HeapObject::is_smi_object(reactions.deref_object()) {
-            let task = cast::<DirectHandle<Object>, DirectHandle<HeapObject>, HeapObject, Object>(reactions);
-            let reaction =
-                cast::<DirectHandle<HeapObject>, DirectHandle<PromiseReaction>, PromiseReaction, HeapObject>(task);
+            let task = cast::<HeapObject, Object, _, DirectHandle<HeapObject>>(reactions);
+            let reaction = cast::<PromiseReaction, HeapObject, _, DirectHandle<PromiseReaction>>(task);
             reactions = DirectHandle::<Object>::from_direct_handle_smi_union_4(direct_handle_tagged::<
-                TaggedUnion<Union<Smi, PromiseReaction>, TaggedObject>,
                 Union<Smi, PromiseReaction>,
+                TaggedUnion<Union<Smi, PromiseReaction>, TaggedObject>,
             >(
                 PromiseReaction::next(reaction.arrow().arrow().arrow()),
                 isolate,
@@ -12660,26 +11789,26 @@ impl JSPromise {
             let secondary_handler: DirectHandle<UnionJSFunction>;
             if matches!(type_, PromiseReactionType::Fulfill) {
                 primary_handler = DirectHandle::<UnionJSFunction>::from_direct_handle_js_bound_function_union(
-                    direct_handle_tagged::<TaggedUnion<UnionJSProxyJSGeneratorObject>, UnionJSProxyJSGeneratorObject>(
+                    direct_handle_tagged::<UnionJSProxyJSGeneratorObject, TaggedUnion<UnionJSProxyJSGeneratorObject>>(
                         PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()),
                         isolate,
                     ),
                 );
                 secondary_handler = DirectHandle::<UnionJSFunction>::from_direct_handle_js_bound_function_union(
-                    direct_handle_tagged::<TaggedUnion<UnionJSProxyJSGeneratorObject>, UnionJSProxyJSGeneratorObject>(
+                    direct_handle_tagged::<UnionJSProxyJSGeneratorObject, TaggedUnion<UnionJSProxyJSGeneratorObject>>(
                         PromiseReaction::reject_handler(reaction.arrow().arrow().arrow()),
                         isolate,
                     ),
                 );
             } else {
                 primary_handler = DirectHandle::<UnionJSFunction>::from_direct_handle_js_bound_function_union(
-                    direct_handle_tagged::<TaggedUnion<UnionJSProxyJSGeneratorObject>, UnionJSProxyJSGeneratorObject>(
+                    direct_handle_tagged::<UnionJSProxyJSGeneratorObject, TaggedUnion<UnionJSProxyJSGeneratorObject>>(
                         PromiseReaction::reject_handler(reaction.arrow().arrow().arrow()),
                         isolate,
                     ),
                 );
                 secondary_handler = DirectHandle::<UnionJSFunction>::from_direct_handle_js_bound_function_union(
-                    direct_handle_tagged::<TaggedUnion<UnionJSProxyJSGeneratorObject>, UnionJSProxyJSGeneratorObject>(
+                    direct_handle_tagged::<UnionJSProxyJSGeneratorObject, TaggedUnion<UnionJSProxyJSGeneratorObject>>(
                         PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()),
                         isolate,
                     ),
@@ -12689,76 +11818,62 @@ impl JSPromise {
             if is_js_receiver_heap_object(primary_handler.deref_3().base) {
                 if is_js_generator_object_heap_object(primary_handler.deref_3().base) {
                     let context = JSGeneratorObject::context(
-                        cast::<
-                            TaggedUnion<UnionJSFunction>,
-                            Tagged<JSGeneratorObject>,
-                            JSGeneratorObject,
-                            UnionJSFunction,
-                        >(primary_handler.deref_3())
+                        cast::<JSGeneratorObject, UnionJSFunction, _, Tagged<JSGeneratorObject>>(
+                            primary_handler.deref_3(),
+                        )
                         .arrow(),
                     );
-                    handler_context = direct_handle_tagged::<Tagged<NativeContext>, NativeContext>(
-                        Context::native_context(context.arrow()),
-                        isolate,
-                    );
-                    has_handler_context = true;
-                } else {
-                    has_handler_context = JSReceiver::get_context_for_microtask(cast::<
-                        DirectHandle<UnionJSFunction>,
-                        DirectHandle<JSReceiver>,
-                        JSReceiver,
-                        UnionJSFunction,
-                    >(primary_handler))
-                    .to_handle_direct_handle(&raw mut handler_context);
-                }
-            }
-            if !has_handler_context && is_js_receiver_heap_object(secondary_handler.deref_3().base) {
-                if is_js_generator_object_heap_object(secondary_handler.deref_3().base) {
-                    let context = JSGeneratorObject::context(
-                        cast::<
-                            TaggedUnion<UnionJSFunction>,
-                            Tagged<JSGeneratorObject>,
-                            JSGeneratorObject,
-                            UnionJSFunction,
-                        >(secondary_handler.deref_3())
-                        .arrow(),
-                    );
-                    handler_context = direct_handle_tagged::<Tagged<NativeContext>, NativeContext>(
+                    handler_context = direct_handle_tagged::<NativeContext, Tagged<NativeContext>>(
                         Context::native_context(context.arrow()),
                         isolate,
                     );
                     has_handler_context = true;
                 } else {
                     has_handler_context =
-                        JSReceiver::get_context_for_microtask(cast::<
-                            DirectHandle<UnionJSFunction>,
-                            DirectHandle<JSReceiver>,
-                            JSReceiver,
-                            UnionJSFunction,
-                        >(secondary_handler))
+                        JSReceiver::get_context_for_microtask(cast::<JSReceiver, UnionJSFunction, _, _>(
+                            primary_handler,
+                        ))
+                        .to_handle_direct_handle(&raw mut handler_context);
+                }
+            }
+            if !has_handler_context && is_js_receiver_heap_object(secondary_handler.deref_3().base) {
+                if is_js_generator_object_heap_object(secondary_handler.deref_3().base) {
+                    let context = JSGeneratorObject::context(
+                        cast::<JSGeneratorObject, UnionJSFunction, _, Tagged<JSGeneratorObject>>(
+                            secondary_handler.deref_3(),
+                        )
+                        .arrow(),
+                    );
+                    handler_context = direct_handle_tagged::<NativeContext, Tagged<NativeContext>>(
+                        Context::native_context(context.arrow()),
+                        isolate,
+                    );
+                    has_handler_context = true;
+                } else {
+                    has_handler_context =
+                        JSReceiver::get_context_for_microtask(cast::<JSReceiver, UnionJSFunction, _, _>(
+                            secondary_handler,
+                        ))
                         .to_handle_direct_handle(&raw mut handler_context);
                 }
             }
             if !has_handler_context {
-                handler_context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate));
+                handler_context = DirectHandle::from_handle(Isolate::native_context(isolate));
             }
             const { assert!(size_of::<PromiseReaction>() as i32 == size_of::<PromiseReactionJobTask>() as i32) };
             if matches!(type_, PromiseReactionType::Fulfill) {
-                HeapObject::set_map_isolate::<Isolate>(
+                HeapObject::set_map_isolate(
                     task.arrow().arrow_heap_object().arrow(),
                     isolate,
-                    <Tagged<Map>>::from_tagged_read_only(
+                    Tagged::from_tagged_read_only(
                         roots::ReadOnlyRoots::from_isolate(isolate).promise_fulfill_reaction_job_task_map(),
                     ),
                     RELEASE_STORE,
                 );
                 PromiseReactionJobTask::set_argument(
-                    cast::<
-                        DirectHandle<HeapObject>,
-                        DirectHandle<PromiseFulfillReactionJobTask>,
-                        PromiseFulfillReactionJobTask,
-                        HeapObject,
-                    >(task)
+                    cast::<PromiseFulfillReactionJobTask, HeapObject, _, DirectHandle<PromiseFulfillReactionJobTask>>(
+                        task,
+                    )
                     .arrow()
                     .arrow()
                     .arrow() as *mut PromiseReactionJobTask,
@@ -12766,16 +11881,13 @@ impl JSPromise {
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
                 PromiseReactionJobTask::set_context(
-                    cast::<
-                        DirectHandle<HeapObject>,
-                        DirectHandle<PromiseFulfillReactionJobTask>,
-                        PromiseFulfillReactionJobTask,
-                        HeapObject,
-                    >(task)
+                    cast::<PromiseFulfillReactionJobTask, HeapObject, _, DirectHandle<PromiseFulfillReactionJobTask>>(
+                        task,
+                    )
                     .arrow()
                     .arrow()
                     .arrow() as *mut PromiseReactionJobTask,
-                    <Tagged<Context>>::from_tagged::<NativeContext>(handler_context.deref()),
+                    Tagged::from_tagged(handler_context.deref()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
                 const {
@@ -12798,21 +11910,18 @@ impl JSPromise {
                     )
                 };
             } else {
-                HeapObject::set_map_isolate::<Isolate>(
+                HeapObject::set_map_isolate(
                     task.arrow().arrow_heap_object().arrow(),
                     isolate,
-                    <Tagged<Map>>::from_tagged_read_only(
+                    Tagged::from_tagged_read_only(
                         roots::ReadOnlyRoots::from_isolate(isolate).promise_reject_reaction_job_task_map(),
                     ),
                     RELEASE_STORE,
                 );
                 PromiseReactionJobTask::set_argument(
-                    cast::<
-                        DirectHandle<HeapObject>,
-                        DirectHandle<PromiseRejectReactionJobTask>,
-                        PromiseRejectReactionJobTask,
-                        HeapObject,
-                    >(task)
+                    cast::<PromiseRejectReactionJobTask, HeapObject, _, DirectHandle<PromiseRejectReactionJobTask>>(
+                        task,
+                    )
                     .arrow()
                     .arrow()
                     .arrow() as *mut PromiseReactionJobTask,
@@ -12820,25 +11929,19 @@ impl JSPromise {
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
                 PromiseReactionJobTask::set_context(
-                    cast::<
-                        DirectHandle<HeapObject>,
-                        DirectHandle<PromiseRejectReactionJobTask>,
-                        PromiseRejectReactionJobTask,
-                        HeapObject,
-                    >(task)
+                    cast::<PromiseRejectReactionJobTask, HeapObject, _, DirectHandle<PromiseRejectReactionJobTask>>(
+                        task,
+                    )
                     .arrow()
                     .arrow()
                     .arrow() as *mut PromiseReactionJobTask,
-                    <Tagged<Context>>::from_tagged::<NativeContext>(handler_context.deref()),
+                    Tagged::from_tagged(handler_context.deref()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
                 PromiseReactionJobTask::set_handler(
-                    cast::<
-                        DirectHandle<HeapObject>,
-                        DirectHandle<PromiseRejectReactionJobTask>,
-                        PromiseRejectReactionJobTask,
-                        HeapObject,
-                    >(task)
+                    cast::<PromiseRejectReactionJobTask, HeapObject, _, DirectHandle<PromiseRejectReactionJobTask>>(
+                        task,
+                    )
                     .arrow()
                     .arrow()
                     .arrow() as *mut PromiseReactionJobTask,
@@ -12863,19 +11966,14 @@ impl JSPromise {
             if !microtask_queue.is_null() {
                 MicrotaskQueue::enqueue_microtask(
                     microtask_queue,
-                    <Tagged<Microtask>>::from_tagged::<PromiseReactionJobTask>(
-                        cast::<
-                            DirectHandle<HeapObject>,
-                            DirectHandle<PromiseReactionJobTask>,
-                            PromiseReactionJobTask,
-                            HeapObject,
-                        >(task)
-                        .deref(),
+                    Tagged::from_tagged(
+                        cast::<PromiseReactionJobTask, HeapObject, _, DirectHandle<PromiseReactionJobTask>>(task)
+                            .deref(),
                     ),
                 );
             }
         }
-        Handle::from_handle::<Undefined>(FactoryBase::<factory::Factory>::undefined_value(
+        Handle::from_handle(FactoryBase::<factory::Factory>::undefined_value(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
         ))
     }
@@ -12885,38 +11983,34 @@ impl JSPromise {
         promises: *const DirectHandleVector<Self>,
     ) -> MaybeHandle<Self> {
         let factory = Isolate::factory(isolate);
-        let capability_promise = factory::Factory::new_js_promise(factory, DirectHandle::<Object>::new());
+        let capability_promise = factory::Factory::new_js_promise(factory, DirectHandle::new());
         let promise_resolving_functions_context = factory::Factory::create_promise_resolving_functions_context(
             factory,
-            DirectHandle::<Self>::from_handle(capability_promise),
+            DirectHandle::from_handle(capability_promise),
         );
         let capability_resolve: DirectHandle<JSFunction> = {
             rt::local!(
                 t = JSFunctionBuilder::construct(
                     isolate,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(
-                        factory::Factory::promise_capability_default_resolve_shared_fun(factory)
-                    ),
+                    DirectHandle::from_handle(factory::Factory::promise_capability_default_resolve_shared_fun(factory)),
                     promise_resolving_functions_context
                 )
             );
-            DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(t))
+            DirectHandle::from_handle(JSFunctionBuilder::build(t))
         };
         let capability_reject: DirectHandle<JSFunction> = {
             rt::local!(
                 t = JSFunctionBuilder::construct(
                     isolate,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(
-                        factory::Factory::promise_capability_default_reject_shared_fun(factory)
-                    ),
+                    DirectHandle::from_handle(factory::Factory::promise_capability_default_reject_shared_fun(factory)),
                     promise_resolving_functions_context
                 )
             );
-            DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(t))
+            DirectHandle::from_handle(JSFunctionBuilder::build(t))
         };
         let capability = factory::Factory::create_promise_capability_object(
             factory,
-            DirectHandle::<Self>::from_handle(capability_promise),
+            DirectHandle::from_handle(capability_promise),
             capability_resolve,
             capability_reject,
         );
@@ -12926,73 +12020,63 @@ impl JSPromise {
         if Debug::is_active(Isolate::debug(isolate)) {
             Object::set_property_isolate(
                 isolate,
-                DirectHandle::<JSAny>::from_direct_handle_js_function(capability_reject),
-                DirectHandle::<Name>::from_handle_symbol(
-                    FactoryBase::<factory::Factory>::promise_forwarding_handler_symbol::<Isolate>(
-                        factory as *mut FactoryBase<factory::Factory>,
-                    ),
-                ),
-                DirectHandle::<Object>::from_handle_true(FactoryBase::<factory::Factory>::true_value(
+                DirectHandle::from_direct_handle_js_function(capability_reject),
+                DirectHandle::from_handle_symbol(FactoryBase::promise_forwarding_handler_symbol::<Isolate>(
+                    factory as *mut FactoryBase<factory::Factory>,
+                )),
+                DirectHandle::from_handle_true(FactoryBase::<factory::Factory>::true_value(
                     factory as *mut FactoryBase<factory::Factory>,
                 )),
                 StoreOrigin::MaybeKeyed,
-                just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+                just(ShouldThrow::ThrowOnError),
             )
             .check();
         }
-        let length = DirectHandleVector::<Self>::size(promises) as i32;
+        let length = DirectHandleVector::size(promises) as i32;
         if length == 0 {
-            let empty_array = DirectHandle::<JSArray>::from_handle(factory::Factory::new_js_array_with_elements(
+            let empty_array = DirectHandle::from_handle(factory::Factory::new_js_array_with_elements(
                 factory,
-                DirectHandle::<FixedArrayBase>::from_handle_fixed_array(
-                    FactoryBase::<factory::Factory>::empty_fixed_array(factory as *mut FactoryBase<factory::Factory>),
-                ),
+                DirectHandle::from_handle_fixed_array(FactoryBase::<factory::Factory>::empty_fixed_array(
+                    factory as *mut FactoryBase<factory::Factory>,
+                )),
                 ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
                 AllocationType::Young,
             ));
             let mut resolve_args: [DirectHandle<Object>; 1] =
                 [DirectHandle::<Object>::from_direct_handle_js_array(empty_array)];
-            if Execution::call(
+            return_on_exception_2!(Execution::call(
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_function(capability_resolve),
-                DirectHandle::<Object>::from_handle_undefined(FactoryBase::<factory::Factory>::undefined_value(
-                    factory as *mut FactoryBase<factory::Factory>,
+                DirectHandle::from_direct_handle_js_function(capability_resolve),
+                DirectHandle::from_handle_undefined(FactoryBase::<factory::Factory>::undefined_value(
+                    factory as *mut FactoryBase<factory::Factory>
                 )),
-                vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut resolve_args).to_object_direct_handle_vector(),
-            )
-            .is_empty()
-            {
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-            }
-            return MaybeHandle::from_handle::<Self>(capability_promise);
+                vector_of_array_ref(&raw mut resolve_args).to_vector()
+            ));
+            return MaybeHandle::from_handle(capability_promise);
         }
         if length >= <BitField<i32, 10, 20>>::MAX as i32 {
-            let mut error =
-                DirectHandle::<Object>::from_handle_js_object(factory::Factory::new_range_error_with_args_string(
+            let mut error = DirectHandle::<Object>::from_handle_js_object(
+                factory::Factory::new_range_error_with_args_string_handle(
                     factory,
                     MessageTemplate::TooManyElementsInPromiseCombinator,
-                    FactoryBase::<factory::Factory>::new_string_from_ascii_checked(
+                    FactoryBase::new_string_from_ascii_checked(
                         factory as *mut FactoryBase<factory::Factory>,
                         c"all".as_ptr(),
                         AllocationType::Young,
                     ),
-                ));
-            if Execution::call(
+                ),
+            );
+            return_on_exception_2!(Execution::call(
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_function(capability_reject),
-                DirectHandle::<Object>::from_handle_undefined(FactoryBase::<factory::Factory>::undefined_value(
-                    factory as *mut FactoryBase<factory::Factory>,
+                DirectHandle::from_direct_handle_js_function(capability_reject),
+                DirectHandle::from_handle_undefined(FactoryBase::<factory::Factory>::undefined_value(
+                    factory as *mut FactoryBase<factory::Factory>
                 )),
-                vector_of_with_size::<*mut DirectHandle<Object>, Vector<DirectHandle<Object>>>(&raw mut error, 1)
-                    .to_object_direct_handle_vector(),
-            )
-            .is_empty()
-            {
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-            }
-            return MaybeHandle::from_handle::<Self>(capability_promise);
+                vector_of_with_size::<_, Vector<DirectHandle<Object>>>(&raw mut error, 1).to_vector()
+            ));
+            return MaybeHandle::from_handle(capability_promise);
         }
-        let values = DirectHandle::<FixedArray>::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
+        let values = DirectHandle::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
             factory as *mut FactoryBase<factory::Factory>,
             length as u32,
             AllocationType::Young,
@@ -13003,12 +12087,10 @@ impl JSPromise {
                 values.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 TaggedObject::from_tagged_impl(
-                    FactoryBase::<factory::Factory>::promise_hole_value::<Isolate>(
-                        factory as *mut FactoryBase<factory::Factory>,
-                    )
-                    .deref()
-                    .base
-                    .base,
+                    FactoryBase::promise_hole_value::<Isolate>(factory as *mut FactoryBase<factory::Factory>)
+                        .deref()
+                        .base
+                        .base,
                 ),
                 DEFAULT_MODE,
             );
@@ -13036,27 +12118,21 @@ impl JSPromise {
                     factory as *mut FactoryBase<factory::Factory>,
                 )),
             ];
-            if Execution::call_builtin(
+            return_on_exception_2!(Execution::call_builtin(
                 isolate,
-                DirectHandle::<JSFunction>::from_handle(Isolate::perform_promise_then(isolate)),
-                DirectHandle::<Object>::from_direct_handle_js_promise(*promise),
-                vector_of_array_ref::<DirectHandle<Object>, 3>(&raw mut args).to_object_direct_handle_vector(),
-            )
-            .is_empty()
-            {
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+                DirectHandle::from_handle(Isolate::perform_promise_then(isolate)),
+                DirectHandle::from_direct_handle_js_promise(*promise),
+                vector_of_array_ref(&raw mut args).to_vector()
+            ));
             // For catch prediction, mark that rejections here are
             // semantically handled by the combined Promise.
             if Debug::is_active(Isolate::debug(isolate)) {
                 Object::set_property_isolate(
                     isolate,
-                    DirectHandle::<JSAny>::from_direct_handle_js_promise(*promise),
-                    DirectHandle::<Name>::from_handle_symbol(
-                        FactoryBase::<factory::Factory>::promise_handled_by_symbol::<Isolate>(
-                            factory as *mut FactoryBase<factory::Factory>,
-                        ),
-                    ),
+                    DirectHandle::from_direct_handle_js_promise(*promise),
+                    DirectHandle::from_handle_symbol(FactoryBase::promise_handled_by_symbol::<Isolate>(
+                        factory as *mut FactoryBase<factory::Factory>,
+                    )),
                     DirectHandle::<Object>::from_handle_js_promise(capability_promise),
                     StoreOrigin::MaybeKeyed,
                     nothing_should_throw(),
@@ -13064,7 +12140,7 @@ impl JSPromise {
                 .check();
             }
         }
-        MaybeHandle::from_handle::<Self>(capability_promise)
+        MaybeHandle::from_handle(capability_promise)
     }
 }
 
@@ -13143,7 +12219,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
 
     /// Returns a new HashTable object or an empty handle if maximum table
     /// capacity is exceeded (no exception is thrown in this case).
-    pub unsafe fn try_new<IsolateT: Copy, const N: u32, T: Copy, U: Copy>(
+    pub unsafe fn try_new<IsolateT: Copy, const N: u32, T: Copy, const M: i32, const K: i32, U: Copy>(
         isolate: *mut IsolateT,
         at_least_space_for: u32,
         allocation: AllocationType,
@@ -13151,13 +12227,14 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
     ) -> MaybeHandle<Derived>
     where
         IsolateT: Factory<T> + RootsTable,
-        Self: EntryToIndex,
         FactoryBase<T>: AllocateRawArray + factory_base::Isolate<IsolateT> + UndefinedValue,
         Tagged<FixedArray>: modules::Handle<IsolateT, FixedArray>,
         U: GetMap,
     {
+        // DCHECK_LE(0, at_least_space_for);
         let capacity: u32;
         if matches!(capacity_option, MinimumCapacity::USE_CUSTOM_MINIMUM_CAPACITY) {
+            // DCHECK(base::bits::is_power_of_two(at_least_space_for));
             capacity = at_least_space_for;
             if capacity > N {
                 return MaybeHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE);
@@ -13170,31 +12247,32 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                 return MaybeHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE);
             }
             capacity = HashTableBase::compute_capacity(at_least_space_for);
+            // DCHECK_LE(capacity, HashTable::MAX_CAPACITY_2);
         }
-        MaybeHandle::from_handle::<Derived>(Self::new_internal::<IsolateT, T, U>(isolate, capacity, allocation))
+        MaybeHandle::from_handle(Self::new_internal::<IsolateT, T, M, K, U>(isolate, capacity, allocation))
     }
 
-    pub unsafe fn new_internal<IsolateT: Copy, T: Copy, U: Copy>(
+    pub unsafe fn new_internal<IsolateT: Copy, T: Copy, const N: i32, const M: i32, U: Copy>(
         isolate: *mut IsolateT,
         capacity: u32,
         allocation: AllocationType,
     ) -> Handle<Derived>
     where
         IsolateT: Factory<T> + RootsTable,
-        Self: EntryToIndex,
         FactoryBase<T>: AllocateRawArray + factory_base::Isolate<IsolateT> + UndefinedValue,
         Tagged<FixedArray>: modules::Handle<IsolateT, FixedArray>,
         U: GetMap,
     {
         let factory = <IsolateT as Factory<T>>::factory(isolate);
-        let length = <Self as EntryToIndex>::entry_to_index(InternalIndex::new(capacity as usize));
+        let length = Self::entry_to_index::<N, M>(InternalIndex::new(capacity as usize));
+        // DCHECK_GE(length, 0);
         let array = FactoryBase::<T>::new_fixed_array_with_map::<IsolateT>(
             factory as *mut FactoryBase<T>,
             <U as GetMap>::get_map(<IsolateT as RootsTable>::roots_table(isolate)),
             length as u32,
             allocation,
         );
-        let table = cast::<Handle<FixedArray>, Handle<Derived>, Derived, FixedArray>(array);
+        let table = cast::<Derived, FixedArray, _, Handle<Derived>>(array);
         let raw_table = table.deref();
         HashTableBase::set_number_of_elements(raw_table.arrow() as *mut HashTableBase, 0);
         HashTableBase::set_number_of_deleted_elements(raw_table.arrow() as *mut HashTableBase, 0);
@@ -13203,17 +12281,18 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
     }
 
     /// Rehashes this hash-table into the new table.
-    pub unsafe fn rehash_with_new_table<const N: i32, T: Copy, const M: i32>(
+    pub unsafe fn rehash_with_new_table<const N: i32, const M: i32, T: Copy, const K: i32>(
         this: *mut Self,
         new_table: Tagged<Derived>,
     ) where
-        Self: EntryToIndex + FirstProbe,
         T: HashForObject,
+        Self: FirstProbe,
     {
         let no_gc = DisallowGarbageCollection::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
         HeapObject::get_write_barrier_mode(&raw mut mode, new_table.arrow() as *mut HeapObject, no_gc);
         let _mode = rt::guard(&raw mut mode);
+        // DCHECK_LT(NumberOfElements(), new_table->Capacity());
         // Copy prefix to new array.
         for i in HashTableBase::PREFIX_START_INDEX..N {
             <TaggedArrayBase<FixedArray, Object>>::set_value(
@@ -13231,22 +12310,24 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         while begin.ne(end) {
             'next: {
                 let i = InternalIndex::deref(&raw mut begin);
-                let from_index = <Self as EntryToIndex>::entry_to_index(i) as u32;
+                let from_index = Self::entry_to_index::<M, N>(i) as u32;
                 let k = <TaggedArrayBase<FixedArray, Object>>::get(&raw const (*this).base.base.base, from_index);
                 if !Self::is_key(roots, k) {
                     break 'next;
                 }
                 let hash = <T as HashForObject>::hash_for_object(roots, k);
-                let insertion_index = <Self as EntryToIndex>::entry_to_index(
-                    Self::find_insertion_entry_read_only_roots(new_table.arrow() as *mut Self, roots, hash),
-                ) as u32;
+                let insertion_index = Self::entry_to_index::<M, N>(Self::find_insertion_entry_read_only_roots::<M, N>(
+                    new_table.arrow() as *mut Self,
+                    roots,
+                    hash,
+                )) as u32;
                 Self::set_key_with_mode(
                     new_table.arrow() as *mut Self,
                     insertion_index as i32,
                     <TaggedArrayBase<FixedArray, Object>>::get(&raw const (*this).base.base.base, from_index),
                     WriteBarrierModeScope::deref(&raw mut mode),
                 );
-                for j in 1..M {
+                for j in 1..K {
                     <TaggedArrayBase<FixedArray, Object>>::set_value(
                         new_table.arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index.wrapping_add(j as u32),
@@ -13340,56 +12421,11 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         }
     }
 
-    pub unsafe fn swap_internal_index<const N: i32, const M: i32, const K: i32>(
-        this: *mut Self,
-        entry1: InternalIndex,
-        entry2: InternalIndex,
-        mode: WriteBarrierMode,
-    ) {
-        let index1 = Self::entry_to_index_2::<N, M>(entry1);
-        let index2 = Self::entry_to_index_2::<N, M>(entry2);
-        let mut temp = rt::room!([TaggedObject; 1]);
-        rt::construct_array(&raw mut temp as *mut TaggedObject, rt::len(&raw const temp), |e_1| {
-            *e_1 = TaggedObject::new()
-        });
-        let self_ = this as *mut Derived;
-        for j in 0..K {
-            *(&raw mut temp as *mut TaggedObject).offset(j as isize) =
-                <TaggedArrayBase<FixedArray, Object>>::get(&raw const (*this).base.base.base, (index1 + j) as u32);
-        }
-        Self::set_key_with_mode(
-            self_ as *mut Self,
-            index1,
-            <TaggedArrayBase<FixedArray, Object>>::get(&raw const (*this).base.base.base, index2 as u32),
-            mode,
-        );
-        for j in 1..K {
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                &raw mut (*this).base.base.base,
-                index1.wrapping_add(j) as u32,
-                <TaggedArrayBase<FixedArray, Object>>::get(
-                    &raw const (*this).base.base.base,
-                    index2.wrapping_add(j) as u32,
-                ),
-                mode,
-            );
-        }
-        Self::set_key_with_mode(self_ as *mut Self, index2, temp[0], mode);
-        for j in 1..K {
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                &raw mut (*this).base.base.base,
-                index2.wrapping_add(j) as u32,
-                *(&raw mut temp as *mut TaggedObject).offset(j as isize),
-                mode,
-            );
-        }
-    }
-
     /// Rehashes the table in-place.
-    pub unsafe fn rehash<T: Copy>(this: *mut Self)
+    pub unsafe fn rehash<const N: i32, const M: i32, T: Copy, const K: usize, const L: i32>(this: *mut Self)
     where
-        Self: EntryToIndex + FirstProbe + Swap,
         T: HashForObject,
+        Self: FirstProbe,
     {
         let no_gc = DisallowGarbageCollection::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
@@ -13408,7 +12444,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
-                let current_key = Self::key_at(this, current);
+                let current_key = Self::key_at::<N, M>(this, current);
                 if !Self::is_key_early_read_only_roots(roots, current_key) {
                     InternalIndex::inc(&raw mut current); // Advance to next entry.
                     continue;
@@ -13418,12 +12454,12 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                     InternalIndex::inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
-                let target_key = Self::key_at(this, target);
+                let target_key = Self::key_at::<N, M>(this, target);
                 if !Self::is_key_early_read_only_roots(roots, target_key)
                     || Self::entry_for_probe::<T>(this, roots.base, target_key, probe, target).ne(target)
                 {
                     // Put the current element into the correct position.
-                    <Self as Swap>::swap(this, current, target, WriteBarrierModeScope::deref(&raw mut mode));
+                    Self::swap::<N, M, K, L>(this, current, target, WriteBarrierModeScope::deref(&raw mut mode));
                     // The other element will be processed on the next iteration,
                     // so don't advance {current} here!
                 } else {
@@ -13436,7 +12472,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             probe = probe.wrapping_add(1);
         }
         // Wipe deleted entries.
-        let the_hole = <Tagged<TheHole>>::from_tagged_read_only(roots.base.the_hole_value());
+        let the_hole = Tagged::from_tagged_read_only(roots.base.the_hole_value());
         let undefined = roots.base.undefined_value().base.base;
         let self_ = this as *mut Derived;
         let mut range = InternalIndexRange::new(capacity as usize);
@@ -13444,10 +12480,10 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         let end = InternalIndexRange::end(&raw mut range);
         while begin.ne(end) {
             let mut current = InternalIndex::deref(&raw mut begin);
-            if Self::key_at(this, current).base.eq(the_hole.base.base) {
+            if Self::key_at::<N, M>(this, current).base.eq(the_hole.base.base) {
                 Self::set_key_with_mode(
                     self_ as *mut Self,
-                    <Self as EntryToIndex>::entry_to_index(current) + ENTRY_KEY_INDEX,
+                    Self::entry_to_index::<N, M>(current) + ENTRY_KEY_INDEX,
                     TaggedObject::from_tagged_impl(undefined.base),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                 );
@@ -13476,7 +12512,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         let use_old_space = matches!(allocation, AllocationType::Old)
             || (capacity > MIN_CAPACITY_FOR_OLD_GROWTH
                 && !HeapLayout::in_young_generation_heap_object(table.deref().base));
-        let new_table = DirectHandle::<Derived>::from_handle(<Self as Make<IsolateT, Derived>>::make(
+        let new_table = DirectHandle::from_handle(<Self as Make<IsolateT, Derived>>::make(
             isolate,
             new_nof as u32,
             if use_old_space { AllocationType::Old } else { AllocationType::Young },
@@ -13559,7 +12595,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         Self: TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
     {
         if Self::has_sufficient_capacity_to_add(table.arrow().arrow() as *mut Self, n) {
-            return MaybeHandle::from_handle::<Derived>(table);
+            return MaybeHandle::from_handle(table);
         }
         let capacity = HashTableBase::capacity(table.arrow().arrow() as *const HashTableBase) as i32;
         let new_nof =
@@ -13579,7 +12615,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             return MaybeHandle::new();
         }
         <Self as Rehash<Derived>>::rehash(table.arrow().arrow() as *mut Self, new_table.deref());
-        MaybeHandle::from_handle::<Derived>(new_table)
+        MaybeHandle::from_handle(new_table)
     }
 
     /// Returns true if this table has sufficient capacity for adding n elements.
@@ -13624,6 +12660,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         }
         // Recalculate the smaller capacity actually needed.
         let new_capacity = HashTableBase::compute_capacity(at_least_room_for);
+        // DCHECK_GE(new_capacity, at_least_room_for);
         // Don't go lower than room for {MIN_SHRINK_CAPACITY} elements.
         if new_capacity < MIN_SHRINK_CAPACITY as u32 {
             return current_capacity;
@@ -13648,9 +12685,10 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         if new_capacity == HashTableBase::capacity(table.arrow().arrow().arrow() as *const HashTableBase) {
             return table;
         }
+        // DCHECK_GE(new_capacity, Derived::MIN_SHRINK_CAPACITY);
         let use_old_space = new_capacity > MIN_CAPACITY_FOR_OLD_GROWTH as u32
             && !HeapLayout::in_young_generation_heap_object(table.deref().base);
-        let new_table = DirectHandle::<Derived>::from_handle(Self::make(
+        let new_table = DirectHandle::from_handle(Self::make(
             isolate,
             new_capacity,
             if use_old_space { AllocationType::Old } else { AllocationType::Young },
@@ -13672,6 +12710,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         if new_capacity == HashTableBase::capacity(table.arrow().arrow() as *const HashTableBase) {
             return table;
         }
+        // DCHECK_GE(new_capacity, Derived::MIN_SHRINK_CAPACITY);
         let use_old_space = new_capacity > MIN_CAPACITY_FOR_OLD_GROWTH as u32
             && !HeapLayout::in_young_generation_heap_object(table.deref().base);
         let new_table = Self::make(
@@ -13686,20 +12725,20 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
 
     /// Find the entry at which to insert element with the given key that
     /// has the given hash value.
-    pub unsafe fn find_insertion_entry_read_only_roots(
+    pub unsafe fn find_insertion_entry_read_only_roots<const N: i32, const M: i32>(
         this: *mut Self,
         roots: roots::ReadOnlyRoots,
         hash: u32,
     ) -> InternalIndex
     where
-        Self: FirstProbe + EntryToIndex,
+        Self: FirstProbe,
     {
         let capacity = HashTableBase::capacity(this as *const HashTableBase);
         let mut count: u32 = 1;
         // ensure_capacity will guarantee the hash table is never full.
         let mut entry = <Self as FirstProbe>::first_probe(hash, capacity);
         loop {
-            if !Self::is_key(roots, Self::key_at(this, entry)) {
+            if !Self::is_key(roots, Self::key_at::<N, M>(this, entry)) {
                 return entry;
             }
             entry = HashTableBase::next_probe(entry, count, capacity);
@@ -13759,8 +12798,10 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
         FactoryBase<T>: AllocateRawArray + factory_base::Isolate<IsolateT> + UndefinedValue,
         Tagged<FixedArray>: modules::Handle<IsolateT, FixedArray>,
     {
+        // DCHECK_LE(0, at_least_space_for);
         let capacity: u32;
         if matches!(capacity_option, MinimumCapacity::USE_CUSTOM_MINIMUM_CAPACITY) {
+            // DCHECK(base::bits::is_power_of_two(at_least_space_for));
             capacity = at_least_space_for;
             if capacity > MAX_CAPACITY {
                 return MaybeHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE);
@@ -13773,10 +12814,9 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
                 return MaybeHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE);
             }
             capacity = HashTableBase::compute_capacity(at_least_space_for);
+            // DCHECK_LE(capacity, HashTable::MAX_CAPACITY_2);
         }
-        MaybeHandle::from_handle::<EphemeronHashTable>(Self::new_internal_2::<IsolateT, T>(
-            isolate, capacity, allocation,
-        ))
+        MaybeHandle::from_handle(Self::new_internal_2::<IsolateT, T>(isolate, capacity, allocation))
     }
 
     pub unsafe fn new_internal_2<IsolateT: Copy, T: Copy>(
@@ -13792,15 +12832,14 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
         let factory = <IsolateT as Factory<T>>::factory(isolate);
         let length =
             Self::entry_to_index::<{ ENTRY_SIZE }, { ELEMENTS_START_INDEX }>(InternalIndex::new(capacity as usize));
+        // DCHECK_GE(length, 0);
         let array = FactoryBase::<T>::new_fixed_array_with_map::<IsolateT>(
             factory as *mut FactoryBase<T>,
-            DirectHandle::<Map>::from_handle(EphemeronHashTable::get_map(<IsolateT as RootsTable>::roots_table(
-                isolate,
-            ))),
+            DirectHandle::from_handle(EphemeronHashTable::get_map(<IsolateT as RootsTable>::roots_table(isolate))),
             length as u32,
             allocation,
         );
-        let table = cast::<Handle<FixedArray>, Handle<EphemeronHashTable>, EphemeronHashTable, FixedArray>(array);
+        let table = cast::<EphemeronHashTable, FixedArray, _, Handle<EphemeronHashTable>>(array);
         let raw_table = table.deref();
         HashTableBase::set_number_of_elements(raw_table.arrow() as *mut HashTableBase, 0);
         HashTableBase::set_number_of_deleted_elements(raw_table.arrow() as *mut HashTableBase, 0);
@@ -13826,6 +12865,8 @@ where
             T,
             { MAX_CAPACITY },
             U,
+            { HashTable::<CompilationCacheTable, CompilationCacheShape>::ENTRY_SIZE },
+            { HashTable::<CompilationCacheTable, CompilationCacheShape>::ELEMENTS_START_INDEX },
             HashTable<CompilationCacheTable, CompilationCacheShape>,
         >(isolate, at_least_space_for, allocation, capacity_option)
     }
@@ -13844,12 +12885,14 @@ where
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle<GlobalDictionary> {
-        HashTable::<GlobalDictionary, GlobalDictionaryShape>::try_new::<T, { MAX_CAPACITY_2 }, U, GlobalDictionary>(
-            isolate,
-            at_least_space_for,
-            allocation,
-            capacity_option,
-        )
+        HashTable::<GlobalDictionary, GlobalDictionaryShape>::try_new::<
+            T,
+            { MAX_CAPACITY_2 },
+            U,
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
+            GlobalDictionary,
+        >(isolate, at_least_space_for, allocation, capacity_option)
     }
 }
 
@@ -13866,12 +12909,14 @@ where
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle<NameDictionary> {
-        HashTable::<NameDictionary, NameDictionaryShape>::try_new::<T, { MAX_CAPACITY }, U, NameDictionary>(
-            isolate,
-            at_least_space_for,
-            allocation,
-            capacity_option,
-        )
+        HashTable::<NameDictionary, NameDictionaryShape>::try_new::<
+            T,
+            { MAX_CAPACITY },
+            U,
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+            NameDictionary,
+        >(isolate, at_least_space_for, allocation, capacity_option)
     }
 }
 
@@ -13888,12 +12933,14 @@ where
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle<NameToIndexHashTable> {
-        HashTable::<NameToIndexHashTable, NameToIndexShape>::try_new::<T, { MAX_CAPACITY }, U, NameToIndexHashTable>(
-            isolate,
-            at_least_space_for,
-            allocation,
-            capacity_option,
-        )
+        HashTable::<NameToIndexHashTable, NameToIndexShape>::try_new::<
+            T,
+            { MAX_CAPACITY },
+            U,
+            { HashTable::<NameToIndexHashTable, NameToIndexShape>::ENTRY_SIZE },
+            { HashTable::<NameToIndexHashTable, NameToIndexShape>::ELEMENTS_START_INDEX },
+            NameToIndexHashTable,
+        >(isolate, at_least_space_for, allocation, capacity_option)
     }
 }
 
@@ -13910,12 +12957,14 @@ where
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle<NumberDictionary> {
-        HashTable::<NumberDictionary, NumberDictionaryShape>::try_new::<T, { MAX_CAPACITY }, U, NumberDictionary>(
-            isolate,
-            at_least_space_for,
-            allocation,
-            capacity_option,
-        )
+        HashTable::<NumberDictionary, NumberDictionaryShape>::try_new::<
+            T,
+            { MAX_CAPACITY },
+            U,
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+            NumberDictionary,
+        >(isolate, at_least_space_for, allocation, capacity_option)
     }
 }
 
@@ -13936,6 +12985,8 @@ where
             T,
             { MAX_CAPACITY_2 },
             U,
+            { HashTable::<ObjectHashSet, ObjectHashSetShape>::ENTRY_SIZE },
+            { HashTable::<ObjectHashSet, ObjectHashSetShape>::ELEMENTS_START_INDEX },
             HashTable<ObjectHashSet, ObjectHashSetShape>,
         >(isolate, at_least_space_for, allocation, capacity_option)
     }
@@ -13958,6 +13009,8 @@ where
             T,
             { MAX_CAPACITY },
             U,
+            { ENTRY_SIZE },
+            { ELEMENTS_START_INDEX },
             HashTable<ObjectHashTable, ObjectHashTableShape>,
         >(isolate, at_least_space_for, allocation, capacity_option)
     }
@@ -13980,6 +13033,8 @@ where
             T,
             { MAX_CAPACITY },
             U,
+            { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape>::ENTRY_SIZE },
+            { ELEMENTS_START_INDEX },
             HashTable<ObjectTwoHashTable, ObjectMultiHashTableShape>,
         >(isolate, at_least_space_for, allocation, capacity_option)
     }
@@ -14003,6 +13058,8 @@ where
             T,
             { MAX_CAPACITY },
             U,
+            { HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::ENTRY_SIZE },
+            { HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::ELEMENTS_START_INDEX },
             RegisteredSymbolTable,
         >(isolate, at_least_space_for, allocation, capacity_option)
     }
@@ -14025,6 +13082,8 @@ where
             T,
             { MAX_CAPACITY },
             U,
+            { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::ELEMENTS_START_INDEX },
             SimpleNameDictionary,
         >(isolate, at_least_space_for, allocation, capacity_option)
     }
@@ -14048,6 +13107,8 @@ where
             T,
             { MAX_CAPACITY },
             U,
+            { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ELEMENTS_START_INDEX },
             SimpleNumberDictionary,
         >(isolate, at_least_space_for, allocation, capacity_option)
     }
@@ -14066,12 +13127,14 @@ where
         allocation: AllocationType,
         capacity_option: MinimumCapacity,
     ) -> MaybeHandle<StringSet> {
-        HashTable::<StringSet, StringSetShape>::try_new::<T, { MAX_CAPACITY_2 }, U, HashTable<StringSet, StringSetShape>>(
-            isolate,
-            at_least_space_for,
-            allocation,
-            capacity_option,
-        )
+        HashTable::<StringSet, StringSetShape>::try_new::<
+            T,
+            { MAX_CAPACITY_2 },
+            U,
+            { HashTable::<StringSet, StringSetShape>::ENTRY_SIZE },
+            { HashTable::<StringSet, StringSetShape>::ELEMENTS_START_INDEX },
+            HashTable<StringSet, StringSetShape>,
+        >(isolate, at_least_space_for, allocation, capacity_option)
     }
 }
 
@@ -14112,6 +13175,7 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
         let mut mode = rt::room!(WriteBarrierModeScope);
         HeapObject::get_write_barrier_mode(&raw mut mode, new_table.arrow() as *mut HeapObject, no_gc);
         let _mode = rt::guard(&raw mut mode);
+        // DCHECK_LT(NumberOfElements(), new_table->Capacity());
         // Copy prefix to new array.
         for i in HashTableBase::PREFIX_START_INDEX..ELEMENTS_START_INDEX {
             <TaggedArrayBase<FixedArray, Object>>::set_value(
@@ -14136,7 +13200,11 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
                 }
                 let hash = ObjectHashTableShapeBase::hash_for_object(roots, k);
                 let insertion_index = Self::entry_to_index::<{ ENTRY_SIZE }, { ELEMENTS_START_INDEX }>(
-                    Self::find_insertion_entry_read_only_roots(new_table.arrow() as *mut Self, roots, hash),
+                    Self::find_insertion_entry_read_only_roots::<{ ENTRY_SIZE }, { ELEMENTS_START_INDEX }>(
+                        new_table.arrow() as *mut Self,
+                        roots,
+                        hash,
+                    ),
                 ) as u32;
                 EphemeronHashTable::set_key_with_mode(
                     new_table.arrow(),
@@ -14230,7 +13298,7 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
             // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
-                let current_key = Self::key_at(this, current);
+                let current_key = Self::key_at::<{ ENTRY_SIZE }, { ELEMENTS_START_INDEX }>(this, current);
                 if !Self::is_key_early_read_only_roots(roots, current_key) {
                     InternalIndex::inc(&raw mut current); // Advance to next entry.
                     continue;
@@ -14241,7 +13309,7 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
                     InternalIndex::inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
-                let target_key = Self::key_at(this, target);
+                let target_key = Self::key_at::<{ ENTRY_SIZE }, { ELEMENTS_START_INDEX }>(this, target);
                 if !Self::is_key_early_read_only_roots(roots, target_key)
                     || Self::entry_for_probe::<ObjectHashTableShapeBase>(this, roots.base, target_key, probe, target)
                         .ne(target)
@@ -14260,7 +13328,7 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
             probe = probe.wrapping_add(1);
         }
         // Wipe deleted entries.
-        let the_hole = <Tagged<TheHole>>::from_tagged_read_only(roots.base.the_hole_value());
+        let the_hole = Tagged::from_tagged_read_only(roots.base.the_hole_value());
         let undefined = roots.base.undefined_value().base.base;
         let self_ = this as *mut EphemeronHashTable;
         let mut range = InternalIndexRange::new(capacity as usize);
@@ -14268,7 +13336,7 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
         let end = InternalIndexRange::end(&raw mut range);
         while begin.ne(end) {
             let mut current = InternalIndex::deref(&raw mut begin);
-            if Self::key_at(this, current).base.eq(the_hole.base.base) {
+            if Self::key_at::<{ ENTRY_SIZE }, { ELEMENTS_START_INDEX }>(this, current).base.eq(the_hole.base.base) {
                 EphemeronHashTable::set_key_with_mode(
                     self_,
                     Self::entry_to_index::<{ ENTRY_SIZE }, { ELEMENTS_START_INDEX }>(current) + ENTRY_KEY_INDEX,
@@ -14282,35 +13350,19 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
     }
 }
 
-rt::forward!(HashTable<CompilationCacheTable, CompilationCacheShape> as Rehash<CompilationCacheTable>: rehash(this: *mut Self, new_table: Tagged<CompilationCacheTable>) = Self::rehash_with_new_table::<{ HashTable::<CompilationCacheTable, CompilationCacheShape>::ELEMENTS_START_INDEX }, CompilationCacheShape, { CompilationCacheShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<GlobalDictionary, GlobalDictionaryShape> as Rehash<GlobalDictionary>: rehash(this: *mut Self, new_table: Tagged<GlobalDictionary>) = Self::rehash_with_new_table::<{ HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX }, GlobalDictionaryShape, { GlobalDictionaryShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<NameDictionary, NameDictionaryShape> as Rehash<NameDictionary>: rehash(this: *mut Self, new_table: Tagged<NameDictionary>) = Self::rehash_with_new_table::<{ HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX }, BaseNameDictionaryShape, { NameDictionaryShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<NameToIndexHashTable, NameToIndexShape> as Rehash<NameToIndexHashTable>: rehash(this: *mut Self, new_table: Tagged<NameToIndexHashTable>) = Self::rehash_with_new_table::<{ HashTable::<NameToIndexHashTable, NameToIndexShape>::ELEMENTS_START_INDEX }, NameToIndexShape, { NameToIndexShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<NumberDictionary, NumberDictionaryShape> as Rehash<NumberDictionary>: rehash(this: *mut Self, new_table: Tagged<NumberDictionary>) = Self::rehash_with_new_table::<{ HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX }, NumberDictionaryBaseShape, { NumberDictionaryShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<ObjectHashSet, ObjectHashSetShape> as Rehash<ObjectHashSet>: rehash(this: *mut Self, new_table: Tagged<ObjectHashSet>) = Self::rehash_with_new_table::<{ HashTable::<ObjectHashSet, ObjectHashSetShape>::ELEMENTS_START_INDEX }, ObjectHashTableShapeBase, { ObjectHashSetShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<ObjectHashTable, ObjectHashTableShape> as Rehash<ObjectHashTable>: rehash(this: *mut Self, new_table: Tagged<ObjectHashTable>) = Self::rehash_with_new_table::<{ ELEMENTS_START_INDEX }, ObjectHashTableShapeBase, { ObjectHashTableShapeBase::ENTRY_SIZE }>);
-rt::forward!(HashTable<ObjectTwoHashTable, ObjectMultiHashTableShape> as Rehash<ObjectTwoHashTable>: rehash(this: *mut Self, new_table: Tagged<ObjectTwoHashTable>) = Self::rehash_with_new_table::<{ ELEMENTS_START_INDEX }, ObjectHashTableShapeBase, { ObjectMultiHashTableShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> as Rehash<RegisteredSymbolTable>: rehash(this: *mut Self, new_table: Tagged<RegisteredSymbolTable>) = Self::rehash_with_new_table::<{ HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::ELEMENTS_START_INDEX }, RegisteredSymbolTableShape, { RegisteredSymbolTableShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<SimpleNameDictionary, SimpleNameDictionaryShape> as Rehash<SimpleNameDictionary>: rehash(this: *mut Self, new_table: Tagged<SimpleNameDictionary>) = Self::rehash_with_new_table::<{ HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::ELEMENTS_START_INDEX }, BaseNameDictionaryShape, { SimpleNameDictionaryShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<SimpleNumberDictionary, SimpleNumberDictionaryShape> as Rehash<SimpleNumberDictionary>: rehash(this: *mut Self, new_table: Tagged<SimpleNumberDictionary>) = Self::rehash_with_new_table::<{ HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ELEMENTS_START_INDEX }, NumberDictionaryBaseShape, { SimpleNumberDictionaryShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<StringSet, StringSetShape> as Rehash<StringSet>: rehash(this: *mut Self, new_table: Tagged<StringSet>) = Self::rehash_with_new_table::<{ HashTable::<StringSet, StringSetShape>::ELEMENTS_START_INDEX }, StringSetShape, { StringSetShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<EphemeronHashTable, EphemeronHashTableShape> as Rehash<EphemeronHashTable>: rehash(this: *mut Self, new_table: Tagged<EphemeronHashTable>) = HashTable::<EphemeronHashTable, EphemeronHashTableShape>::rehash_with_new_table_ephemeron_hash_table);
-rt::forward!(HashTable<CompilationCacheTable, CompilationCacheShape> as Swap: swap(this: *mut Self, entry1: InternalIndex, entry2: InternalIndex, mode: WriteBarrierMode) = Self::swap::<{ HashTable::<CompilationCacheTable, CompilationCacheShape>::ENTRY_SIZE }, { HashTable::<CompilationCacheTable, CompilationCacheShape>::ELEMENTS_START_INDEX }, 3, { CompilationCacheShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<NameDictionary, NameDictionaryShape> as Swap: swap(this: *mut Self, entry1: InternalIndex, entry2: InternalIndex, mode: WriteBarrierMode) = Self::swap::<{ HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE }, { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX }, 3, { NameDictionaryShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<NameToIndexHashTable, NameToIndexShape> as Swap: swap(this: *mut Self, entry1: InternalIndex, entry2: InternalIndex, mode: WriteBarrierMode) = Self::swap::<{ HashTable::<NameToIndexHashTable, NameToIndexShape>::ENTRY_SIZE }, { HashTable::<NameToIndexHashTable, NameToIndexShape>::ELEMENTS_START_INDEX }, 2, { NameToIndexShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<NumberDictionary, NumberDictionaryShape> as Swap: swap(this: *mut Self, entry1: InternalIndex, entry2: InternalIndex, mode: WriteBarrierMode) = Self::swap::<{ HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE }, { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX }, 3, { NumberDictionaryShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<ObjectHashTable, ObjectHashTableShape> as Swap: swap(this: *mut Self, entry1: InternalIndex, entry2: InternalIndex, mode: WriteBarrierMode) = Self::swap::<{ ENTRY_SIZE }, { ELEMENTS_START_INDEX }, 2, { ObjectHashTableShapeBase::ENTRY_SIZE }>);
-rt::forward!(HashTable<ObjectTwoHashTable, ObjectMultiHashTableShape> as Swap: swap(this: *mut Self, entry1: InternalIndex, entry2: InternalIndex, mode: WriteBarrierMode) = Self::swap::<{ HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape>::ENTRY_SIZE }, { ELEMENTS_START_INDEX }, 3, { ObjectMultiHashTableShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> as Swap: swap(this: *mut Self, entry1: InternalIndex, entry2: InternalIndex, mode: WriteBarrierMode) = Self::swap::<{ HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::ENTRY_SIZE }, { HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::ELEMENTS_START_INDEX }, 2, { RegisteredSymbolTableShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<SimpleNameDictionary, SimpleNameDictionaryShape> as Swap: swap(this: *mut Self, entry1: InternalIndex, entry2: InternalIndex, mode: WriteBarrierMode) = Self::swap::<{ HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::ENTRY_SIZE }, { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::ELEMENTS_START_INDEX }, 2, { SimpleNameDictionaryShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<SimpleNumberDictionary, SimpleNumberDictionaryShape> as Swap: swap(this: *mut Self, entry1: InternalIndex, entry2: InternalIndex, mode: WriteBarrierMode) = Self::swap::<{ HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ENTRY_SIZE }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ELEMENTS_START_INDEX }, 2, { SimpleNumberDictionaryShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<GlobalDictionary, GlobalDictionaryShape> as Swap: swap(this: *mut Self, entry1: InternalIndex, entry2: InternalIndex, mode: WriteBarrierMode) = Self::swap_internal_index::<{ HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE }, { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX }, { GlobalDictionaryShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<ObjectHashSet, ObjectHashSetShape> as Swap: swap(this: *mut Self, entry1: InternalIndex, entry2: InternalIndex, mode: WriteBarrierMode) = Self::swap_internal_index::<{ HashTable::<ObjectHashSet, ObjectHashSetShape>::ENTRY_SIZE }, { HashTable::<ObjectHashSet, ObjectHashSetShape>::ELEMENTS_START_INDEX }, { ObjectHashSetShape::ENTRY_SIZE }>);
-rt::forward!(HashTable<StringSet, StringSetShape> as Swap: swap(this: *mut Self, entry1: InternalIndex, entry2: InternalIndex, mode: WriteBarrierMode) = Self::swap_internal_index::<{ HashTable::<StringSet, StringSetShape>::ENTRY_SIZE }, { HashTable::<StringSet, StringSetShape>::ELEMENTS_START_INDEX }, { StringSetShape::ENTRY_SIZE }>);
-
-pub trait Swap: Sized {
-    unsafe fn swap(this: *mut Self, entry1: InternalIndex, entry2: InternalIndex, mode: WriteBarrierMode);
-}
+rt::forward!(HashTable<CompilationCacheTable, CompilationCacheShape> as Rehash<CompilationCacheTable>: rehash(this: *mut Self, new_table: Tagged<CompilationCacheTable>) = Self::rehash_with_new_table::<{ HashTable::<CompilationCacheTable, CompilationCacheShape>::ELEMENTS_START_INDEX }, { HashTable::<CompilationCacheTable, CompilationCacheShape>::ENTRY_SIZE }, CompilationCacheShape, { CompilationCacheShape::ENTRY_SIZE }>);
+rt::forward!(HashTable<GlobalDictionary, GlobalDictionaryShape> as Rehash<GlobalDictionary>: rehash(this: *mut Self, new_table: Tagged<GlobalDictionary>) = Self::rehash_with_new_table::<{ HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX }, { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE }, GlobalDictionaryShape, { GlobalDictionaryShape::ENTRY_SIZE }>);
+rt::forward!(HashTable<NameDictionary, NameDictionaryShape> as Rehash<NameDictionary>: rehash(this: *mut Self, new_table: Tagged<NameDictionary>) = Self::rehash_with_new_table::<{ HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX }, { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE }, BaseNameDictionaryShape, { NameDictionaryShape::ENTRY_SIZE }>);
+rt::forward!(HashTable<NameToIndexHashTable, NameToIndexShape> as Rehash<NameToIndexHashTable>: rehash(this: *mut Self, new_table: Tagged<NameToIndexHashTable>) = Self::rehash_with_new_table::<{ HashTable::<NameToIndexHashTable, NameToIndexShape>::ELEMENTS_START_INDEX }, { HashTable::<NameToIndexHashTable, NameToIndexShape>::ENTRY_SIZE }, NameToIndexShape, { NameToIndexShape::ENTRY_SIZE }>);
+rt::forward!(HashTable<NumberDictionary, NumberDictionaryShape> as Rehash<NumberDictionary>: rehash(this: *mut Self, new_table: Tagged<NumberDictionary>) = Self::rehash_with_new_table::<{ HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX }, { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE }, NumberDictionaryBaseShape, { NumberDictionaryShape::ENTRY_SIZE }>);
+rt::forward!(HashTable<ObjectHashSet, ObjectHashSetShape> as Rehash<ObjectHashSet>: rehash(this: *mut Self, new_table: Tagged<ObjectHashSet>) = Self::rehash_with_new_table::<{ HashTable::<ObjectHashSet, ObjectHashSetShape>::ELEMENTS_START_INDEX }, { HashTable::<ObjectHashSet, ObjectHashSetShape>::ENTRY_SIZE }, ObjectHashTableShapeBase, { ObjectHashSetShape::ENTRY_SIZE }>);
+rt::forward!(HashTable<ObjectHashTable, ObjectHashTableShape> as Rehash<ObjectHashTable>: rehash(this: *mut Self, new_table: Tagged<ObjectHashTable>) = Self::rehash_with_new_table::<{ ELEMENTS_START_INDEX }, { ENTRY_SIZE }, ObjectHashTableShapeBase, { ObjectHashTableShapeBase::ENTRY_SIZE }>);
+rt::forward!(HashTable<ObjectTwoHashTable, ObjectMultiHashTableShape> as Rehash<ObjectTwoHashTable>: rehash(this: *mut Self, new_table: Tagged<ObjectTwoHashTable>) = Self::rehash_with_new_table::<{ ELEMENTS_START_INDEX }, { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape>::ENTRY_SIZE }, ObjectHashTableShapeBase, { ObjectMultiHashTableShape::ENTRY_SIZE }>);
+rt::forward!(HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> as Rehash<RegisteredSymbolTable>: rehash(this: *mut Self, new_table: Tagged<RegisteredSymbolTable>) = Self::rehash_with_new_table::<{ HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::ELEMENTS_START_INDEX }, { HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::ENTRY_SIZE }, RegisteredSymbolTableShape, { RegisteredSymbolTableShape::ENTRY_SIZE }>);
+rt::forward!(HashTable<SimpleNameDictionary, SimpleNameDictionaryShape> as Rehash<SimpleNameDictionary>: rehash(this: *mut Self, new_table: Tagged<SimpleNameDictionary>) = Self::rehash_with_new_table::<{ HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::ELEMENTS_START_INDEX }, { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::ENTRY_SIZE }, BaseNameDictionaryShape, { SimpleNameDictionaryShape::ENTRY_SIZE }>);
+rt::forward!(HashTable<SimpleNumberDictionary, SimpleNumberDictionaryShape> as Rehash<SimpleNumberDictionary>: rehash(this: *mut Self, new_table: Tagged<SimpleNumberDictionary>) = Self::rehash_with_new_table::<{ HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ELEMENTS_START_INDEX }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ENTRY_SIZE }, NumberDictionaryBaseShape, { SimpleNumberDictionaryShape::ENTRY_SIZE }>);
+rt::forward!(HashTable<StringSet, StringSetShape> as Rehash<StringSet>: rehash(this: *mut Self, new_table: Tagged<StringSet>) = Self::rehash_with_new_table::<{ HashTable::<StringSet, StringSetShape>::ELEMENTS_START_INDEX }, { HashTable::<StringSet, StringSetShape>::ENTRY_SIZE }, StringSetShape, { StringSetShape::ENTRY_SIZE }>);
+rt::forward!(HashTable<EphemeronHashTable, EphemeronHashTableShape> as Rehash<EphemeronHashTable>: rehash(this: *mut Self, new_table: Tagged<EphemeronHashTable>) = Self::rehash_with_new_table_ephemeron_hash_table);
 
 pub trait Rehash<Derived>: Sized {
     unsafe fn rehash(this: *mut Self, new_table: Tagged<Derived>);
@@ -14366,11 +13418,10 @@ impl GlobalDictionary {
         >(hash as u32, capacity);
         loop {
             'next: {
-                let element = HashTable::<Self, GlobalDictionaryShape>::key_at_with_tag(
-                    &raw mut (*this).base.base.base,
-                    entry,
-                    RELAXED_LOAD,
-                );
+                let element = HashTable::key_at_with_tag::<
+                    { HashTable::<Self, GlobalDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<Self, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
+                >(&raw mut (*this).base.base.base, entry, RELAXED_LOAD);
                 if Heap::is_pending_allocation_object(Isolate::heap_mut(isolate), element) {
                     return optional::new();
                 }
@@ -14384,7 +13435,7 @@ impl GlobalDictionary {
                     break 'next;
                 }
                 check!(is_property_cell(element), c"IsPropertyCell(element)");
-                return optional::from_v(cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(element));
+                return optional::from_value(cast::<PropertyCell, Object, _, Tagged<PropertyCell>>(element));
             }
             entry = HashTableBase::next_probe(entry, count, capacity);
             count = count.wrapping_add(1);
@@ -14404,21 +13455,16 @@ impl StringSet {
 
     pub unsafe fn add(isolate: *mut Isolate, mut stringset: Handle<Self>, name: DirectHandle<String>) -> Handle<Self> {
         if !Self::has(stringset.arrow().arrow(), isolate, name) {
-            stringset = HashTable::<Self, StringSetShape>::ensure_capacity::<Isolate>(
-                isolate,
-                stringset,
-                1,
-                AllocationType::Young,
-            );
+            stringset =
+                HashTable::<Self, StringSetShape>::ensure_capacity(isolate, stringset, 1, AllocationType::Young);
             let hash = StringSetShape::hash(roots::ReadOnlyRoots::from_isolate(isolate), name.deref());
-            let entry = HashTable::<Self, StringSetShape>::find_insertion_entry(
-                stringset.arrow().arrow() as *mut HashTable<Self, StringSetShape>,
-                isolate,
-                hash,
-            );
+            let entry = HashTable::find_insertion_entry::<
+                { HashTable::<Self, StringSetShape>::ENTRY_SIZE },
+                { HashTable::<Self, StringSetShape>::ELEMENTS_START_INDEX },
+            >(stringset.arrow().arrow() as *mut HashTable<Self, StringSetShape>, isolate, hash);
             <TaggedArrayBase<FixedArray, Object>>::set_value(
                 stringset.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                HashTable::<Self, StringSetShape>::entry_to_index_2::<
+                HashTable::<Self, StringSetShape>::entry_to_index::<
                     { HashTable::<Self, StringSetShape>::ENTRY_SIZE },
                     { HashTable::<Self, StringSetShape>::ELEMENTS_START_INDEX },
                 >(entry) as u32,
@@ -14431,8 +13477,10 @@ impl StringSet {
     }
 
     pub unsafe fn has(this: *mut Self, isolate: *mut Isolate, name: DirectHandle<String>) -> bool {
-        HashTable::<Self, StringSetShape>::find_entry::<
-            Tagged<String>,
+        HashTable::find_entry::<
+            _,
+            { HashTable::<Self, StringSetShape>::ENTRY_SIZE },
+            { HashTable::<Self, StringSetShape>::ELEMENTS_START_INDEX },
             { StringSetShape::MATCH_NEEDS_HOLE_CHECK },
             StringSetShape,
             StringSetShape,
@@ -14449,18 +13497,13 @@ impl RegisteredSymbolTable {
         symbol: DirectHandle<Symbol>,
     ) -> Handle<Self> {
         // Validate that the key is absent.
-        table = HashTable::<Self, RegisteredSymbolTableShape>::ensure_capacity::<Isolate>(
-            isolate,
-            table,
-            1,
-            AllocationType::Young,
-        );
+        table =
+            HashTable::<Self, RegisteredSymbolTableShape>::ensure_capacity(isolate, table, 1, AllocationType::Young);
         let hash = RegisteredSymbolTableShape::hash(roots::ReadOnlyRoots::from_isolate(isolate), key);
-        let entry = HashTable::<Self, RegisteredSymbolTableShape>::find_insertion_entry(
-            table.arrow().arrow() as *mut HashTable<Self, RegisteredSymbolTableShape>,
-            isolate,
-            hash,
-        );
+        let entry = HashTable::find_insertion_entry::<
+            { HashTable::<Self, RegisteredSymbolTableShape>::ENTRY_SIZE },
+            { HashTable::<Self, RegisteredSymbolTableShape>::ELEMENTS_START_INDEX },
+        >(table.arrow().arrow() as *mut HashTable<Self, RegisteredSymbolTableShape>, isolate, hash);
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             table.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             HashTable::<Self, RegisteredSymbolTableShape>::entry_to_index::<
@@ -14492,6 +13535,7 @@ impl<Derived: Copy, Shape: Copy> BaseNameDictionary<Derived, Shape> {
     where
         HashTable<Derived, Shape>: Make<IsolateT, Derived>,
     {
+        // DCHECK_LE(0, at_least_space_for);
         let dict = <HashTable<Derived, Shape> as Make<IsolateT, Derived>>::make(
             isolate,
             at_least_space_for as u32,
@@ -14506,30 +13550,32 @@ impl<Derived: Copy, Shape: Copy> BaseNameDictionary<Derived, Shape> {
     /// Allocate the next enumeration index. Possibly updates all enumeration
     /// indices in the table.
     pub unsafe fn next_enumeration_index_with_isolate<
+        const N: i32,
+        const M: i32,
         T: Copy,
         U: Copy,
         V: Copy,
-        const N: i32,
-        const M: i32,
         const K: i32,
+        const L: i32,
+        const N2: i32,
     >(
         isolate: *mut Isolate,
         dictionary: DirectHandle<Derived>,
     ) -> i32
     where
-        HashTable<Derived, Shape>: EntryToIndex,
         T: Unwrap,
         Dictionary<Derived, Shape>: DetailsAt,
-        U: DetailsAtPut<Derived, V, N, M, K>,
+        U: DetailsAtPut<Derived, V, K, L, N2>,
     {
         let mut index = Self::next_enumeration_index(dictionary.arrow().arrow().arrow() as *mut Self);
         // Check whether the next enumeration index is valid.
         if !PropertyDetails::is_valid_index(index) {
             // If not, we generate new indices for the properties.
-            let iteration_order = Self::iteration_indices::<T>(isolate, dictionary);
+            let iteration_order = Self::iteration_indices::<N, M, T>(isolate, dictionary);
             let length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 iteration_order.arrow().arrow().arrow() as *const FixedArrayBase,
             ));
+            // DCHECK_LE(length, dictionary->NumberOfElements());
             // Iterate over the dictionary using the enumeration order and update
             // the dictionary with new enumeration indices.
             for i in 0..length {
@@ -14537,13 +13583,14 @@ impl<Derived: Copy, Shape: Copy> BaseNameDictionary<Derived, Shape> {
                     iteration_order.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 )) as usize);
+                // DCHECK(dictionary->is_key(get_read_only_roots(), dictionary->key_at(internal_index)));
                 let enum_index = PropertyDetails::INITIAL_INDEX.wrapping_add(i as i32);
                 let details = <Dictionary<Derived, Shape> as DetailsAt>::details_at(
                     dictionary.arrow().arrow().arrow() as *mut Dictionary<Derived, Shape>,
                     internal_index,
                 );
                 let new_details = details.set_index(enum_index);
-                Dictionary::<Derived, Shape>::details_at_put::<U, V, N, M, K>(
+                Dictionary::<Derived, Shape>::details_at_put::<U, V, K, L, N2>(
                     dictionary.arrow().arrow().arrow() as *mut Dictionary<Derived, Shape>,
                     internal_index,
                     new_details,
@@ -14556,7 +13603,16 @@ impl<Derived: Copy, Shape: Copy> BaseNameDictionary<Derived, Shape> {
         index
     }
 
-    pub unsafe fn add<T: Copy, U: Copy, V: Copy, const N: i32, const M: i32, const K: i32>(
+    pub unsafe fn add<
+        const N: i32,
+        const M: i32,
+        T: Copy,
+        U: Copy,
+        V: Copy,
+        const K: i32,
+        const L: i32,
+        const N2: i32,
+    >(
         isolate: *mut Isolate,
         mut dictionary: DirectHandle<Derived>,
         key: DirectHandle<Name>,
@@ -14565,69 +13621,55 @@ impl<Derived: Copy, Shape: Copy> BaseNameDictionary<Derived, Shape> {
         entry_out: *mut InternalIndex,
     ) -> MaybeDirectHandle<Derived>
     where
-        HashTable<Derived, Shape>: EntryToIndex + TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
         T: Unwrap,
         Dictionary<Derived, Shape>: DetailsAt,
-        U: DetailsAtPut<Derived, V, N, M, K>,
+        U: DetailsAtPut<Derived, V, K, L, N2>,
+        HashTable<Derived, Shape>: TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
         Self: AddNoUpdateNextEnumerationIndex<Isolate, DirectHandle<Derived>>,
     {
         // Insert element at empty or deleted entry
+        // DCHECK_EQ(0, details.dictionary_index());
         // Assign an enumeration index to the property and update
         // set_next_enumeration_index.
-        let index = Self::next_enumeration_index_with_isolate::<T, U, V, N, M, K>(isolate, dictionary);
+        let index = Self::next_enumeration_index_with_isolate::<N, M, T, U, V, K, L, N2>(isolate, dictionary);
         if !PropertyDetails::can_set_index(index) {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::TooManyProperties)
-                        .deref()
-                        .base
-                        .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_range_error(MessageTemplate::TooManyProperties));
         }
         // If the dictionary needs to grow, use try_ensure_capacity to avoid a
         // fatal OOM crash in HashTable::New if the maximum table capacity would
         // be exceeded.  After this, the ensure_capacity inside Dictionary::Add
         // is a no-op.
-        if !HashTable::<Derived, Shape>::has_sufficient_capacity_to_add(
+        if !HashTable::has_sufficient_capacity_to_add(
             dictionary.arrow().arrow().arrow() as *mut HashTable<Derived, Shape>,
             1,
         ) {
             if !HashTable::<Derived, Shape>::try_ensure_capacity(isolate, dictionary, 1, AllocationType::Young)
                 .to(&raw mut dictionary)
             {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_range_error(
-                            Isolate::factory(isolate),
-                            MessageTemplate::TooManyProperties,
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+                throw_new_error!(isolate, new_range_error(MessageTemplate::TooManyProperties));
             }
         }
         details = details.set_index(index);
         dictionary = <Self as AddNoUpdateNextEnumerationIndex<Isolate, DirectHandle<Derived>>>::add_no_update_next_enumeration_index(isolate, dictionary, key, value, details, entry_out);
         // AddNoUpdateNextEnumerationIndex should not have reallocated the dictionary
         // since we ensured capacity above.
+        // DCHECK(original_dictionary.is_identical_to(dictionary));
         // Update enumeration index here in order to avoid potential modification of
         // the canonical empty dictionary which lives in read only space.
         Self::set_next_enumeration_index(dictionary.arrow().arrow().arrow() as *mut Self, index.wrapping_add(1));
         MaybeDirectHandle::from_direct_handle(dictionary)
     }
 
-    pub unsafe fn add_handle<T: Copy, U: Copy, V: Copy, const N: i32, const M: i32, const K: i32>(
+    pub unsafe fn add_handle<
+        const N: i32,
+        const M: i32,
+        T: Copy,
+        U: Copy,
+        V: Copy,
+        const K: i32,
+        const L: i32,
+        const N2: i32,
+    >(
         isolate: *mut Isolate,
         mut dictionary: Handle<Derived>,
         key: DirectHandle<Name>,
@@ -14636,59 +13678,32 @@ impl<Derived: Copy, Shape: Copy> BaseNameDictionary<Derived, Shape> {
         entry_out: *mut InternalIndex,
     ) -> MaybeHandle<Derived>
     where
-        HashTable<Derived, Shape>: EntryToIndex + TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
         T: Unwrap,
         Dictionary<Derived, Shape>: DetailsAt,
-        U: DetailsAtPut<Derived, V, N, M, K>,
+        U: DetailsAtPut<Derived, V, K, L, N2>,
+        HashTable<Derived, Shape>: TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
         Self: AddNoUpdateNextEnumerationIndex<Isolate, Handle<Derived>>,
     {
         // Insert element at empty or deleted entry
+        // DCHECK_EQ(0, details.dictionary_index());
         // Assign an enumeration index to the property and update
         // set_next_enumeration_index.
-        let index = Self::next_enumeration_index_with_isolate::<T, U, V, N, M, K>(
+        let index = Self::next_enumeration_index_with_isolate::<N, M, T, U, V, K, L, N2>(
             isolate,
-            DirectHandle::<Derived>::from_handle(dictionary),
+            DirectHandle::from_handle(dictionary),
         );
         if !PropertyDetails::can_set_index(index) {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    factory::Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::TooManyProperties)
-                        .deref()
-                        .base
-                        .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error_2!(isolate, new_range_error(MessageTemplate::TooManyProperties));
         }
         // If the dictionary needs to grow, use try_ensure_capacity to avoid a
         // fatal OOM crash in HashTable::New if the maximum table capacity would
         // be exceeded.  After this, the ensure_capacity inside Dictionary::Add
         // is a no-op.
-        if !HashTable::<Derived, Shape>::has_sufficient_capacity_to_add(
-            dictionary.arrow().arrow() as *mut HashTable<Derived, Shape>,
-            1,
-        ) {
+        if !HashTable::has_sufficient_capacity_to_add(dictionary.arrow().arrow() as *mut HashTable<Derived, Shape>, 1) {
             if !HashTable::<Derived, Shape>::try_ensure_capacity_handle(isolate, dictionary, 1, AllocationType::Young)
                 .to(&raw mut dictionary)
             {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        factory::Factory::new_range_error(
-                            Isolate::factory(isolate),
-                            MessageTemplate::TooManyProperties,
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
+                throw_new_error_2!(isolate, new_range_error(MessageTemplate::TooManyProperties));
             }
         }
         details = details.set_index(index);
@@ -14698,23 +13713,23 @@ impl<Derived: Copy, Shape: Copy> BaseNameDictionary<Derived, Shape> {
             );
         // AddNoUpdateNextEnumerationIndex should not have reallocated the dictionary
         // since we ensured capacity above.
+        // DCHECK(original_dictionary.is_identical_to(dictionary));
         // Update enumeration index here in order to avoid potential modification of
         // the canonical empty dictionary which lives in read only space.
         Self::set_next_enumeration_index(dictionary.arrow().arrow() as *mut Self, index.wrapping_add(1));
-        MaybeHandle::from_handle::<Derived>(dictionary)
+        MaybeHandle::from_handle(dictionary)
     }
 
     /// Return the key indices sorted by its enumeration index.
-    pub unsafe fn iteration_indices<T: Copy>(
+    pub unsafe fn iteration_indices<const N: i32, const M: i32, T: Copy>(
         isolate: *mut Isolate,
         dictionary: DirectHandle<Derived>,
     ) -> DirectHandle<FixedArray>
     where
-        HashTable<Derived, Shape>: EntryToIndex,
         T: Unwrap,
         Dictionary<Derived, Shape>: DetailsAt,
     {
-        let array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
+        let array = DirectHandle::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             HashTableBase::number_of_elements(dictionary.arrow().arrow().arrow() as *const HashTableBase),
             AllocationType::Young,
@@ -14730,7 +13745,7 @@ impl<Derived: Copy, Shape: Copy> BaseNameDictionary<Derived, Shape> {
             'next: {
                 let i = InternalIndex::deref(&raw mut begin);
                 let mut k = TaggedObject::new();
-                if !HashTable::<Derived, Shape>::to_key_read_only_roots::<T>(
+                if !HashTable::to_key_read_only_roots::<N, M, T>(
                     raw_dictionary.arrow() as *mut HashTable<Derived, Shape>,
                     roots,
                     i,
@@ -14749,17 +13764,17 @@ impl<Derived: Copy, Shape: Copy> BaseNameDictionary<Derived, Shape> {
         }
         // The global dictionary doesn't track its deletion count, so we may iterate
         // fewer entries than the count of elements claimed by the dictionary.
-        let cmp = EnumIndexComparator::<Derived>::new(raw_dictionary);
+        // DCHECK_LE(array_size, dictionary->NumberOfElements());
+        let cmp = EnumIndexComparator::new(raw_dictionary);
         // Use AtomicSlot wrapper to ensure that std::sort uses atomic load and
         // store operations that are safe for concurrent marking.
-        let start = AtomicSlot::from_compressed_object_slot(
-            <TaggedArrayBase<FixedArray, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+        let start =
+            AtomicSlot::from_compressed_object_slot(TaggedArrayBase::raw_field_of_first_element::<_, MainCage>(
                 array.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-            ),
-        );
-        sort_with_comp::<AtomicSlot, EnumIndexComparator<Derived>, AtomicSlot, Shape, UnwrapIterImplFalse<AtomicSlot>>(
+            ));
+        sort_with_comp::<_, _, AtomicSlot, _, Shape, UnwrapIterImplFalse<AtomicSlot>>(
             start,
-            start.base.add(array_size as u32),
+            start.base.add::<{ SLOT_DATA_SIZE_U32 }>(array_size as u32),
             cmp,
         );
         FixedArray::right_trim_or_empty_direct_handle(isolate, array, array_size as u32)
@@ -14829,9 +13844,10 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         dictionary: DirectHandle<GlobalDictionary>,
         entry: InternalIndex,
     ) -> DirectHandle<GlobalDictionary> {
+        // DCHECK(TodoShape::ENTRY_SIZE != 3 || dictionary->DetailsAt(entry).is_configurable());
         GlobalDictionary::clear_entry(dictionary.arrow().arrow().arrow(), entry);
         HashTableBase::element_removed(dictionary.arrow().arrow().arrow() as *mut HashTableBase);
-        Self::shrink::<DirectHandle<GlobalDictionary>>(isolate, dictionary)
+        Self::shrink(isolate, dictionary)
     }
 
     pub unsafe fn delete_entry_global_dictionary_shape_handle(
@@ -14839,9 +13855,10 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         dictionary: Handle<GlobalDictionary>,
         entry: InternalIndex,
     ) -> Handle<GlobalDictionary> {
+        // DCHECK(TodoShape::ENTRY_SIZE != 3 || dictionary->DetailsAt(entry).is_configurable());
         GlobalDictionary::clear_entry(dictionary.arrow().arrow(), entry);
         HashTableBase::element_removed(dictionary.arrow().arrow() as *mut HashTableBase);
-        Self::shrink::<Handle<GlobalDictionary>>(isolate, dictionary)
+        Self::shrink(isolate, dictionary)
     }
 
     pub unsafe fn unchecked_at_put_global_dictionary(
@@ -14851,8 +13868,10 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         value: DirectHandle<Object>,
         details: PropertyDetails,
     ) {
-        let entry = HashTable::<GlobalDictionary, GlobalDictionaryShape>::find_entry::<
-            DirectHandle<Name>,
+        let entry = HashTable::find_entry::<
+            _,
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
             { GlobalDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
             GlobalDictionaryShape,
             BaseNameDictionaryShape,
@@ -14889,7 +13908,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         let hash = BaseNameDictionaryShape::hash(roots, key);
         // Validate that the key is absent.
         // Check whether the dictionary should be extended.
-        dictionary = HashTable::<GlobalDictionary, GlobalDictionaryShape>::ensure_capacity_direct_handle::<Isolate>(
+        dictionary = HashTable::<GlobalDictionary, GlobalDictionaryShape>::ensure_capacity_direct_handle(
             isolate,
             dictionary,
             1,
@@ -14897,7 +13916,10 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         );
         // Compute the key object.
         let k = BaseNameDictionaryShape::as_handle(isolate, key);
-        let entry = HashTable::<GlobalDictionary, GlobalDictionaryShape>::find_insertion_entry_read_only_roots(
+        let entry = HashTable::find_insertion_entry_read_only_roots::<
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
+        >(
             dictionary.arrow().arrow().arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>,
             roots,
             hash,
@@ -14909,6 +13931,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
             value.deref_object(),
             details,
         );
+        // DCHECK(IsNumber(dictionary->key_at(entry)) || is_unique_name(TodoShape::Unwrap(dictionary->key_at(entry))));
         HashTableBase::element_added(dictionary.arrow().arrow().arrow() as *mut HashTableBase);
         if !entry_out.is_null() {
             *entry_out = entry;
@@ -14928,7 +13951,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         let hash = BaseNameDictionaryShape::hash(roots, key);
         // Validate that the key is absent.
         // Check whether the dictionary should be extended.
-        dictionary = HashTable::<GlobalDictionary, GlobalDictionaryShape>::ensure_capacity::<Isolate>(
+        dictionary = HashTable::<GlobalDictionary, GlobalDictionaryShape>::ensure_capacity(
             isolate,
             dictionary,
             1,
@@ -14936,12 +13959,15 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         );
         // Compute the key object.
         let k = BaseNameDictionaryShape::as_handle(isolate, key);
-        let entry = HashTable::<GlobalDictionary, GlobalDictionaryShape>::find_insertion_entry_read_only_roots(
-            dictionary.arrow().arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>,
-            roots,
-            hash,
-        );
+        let entry =
+            HashTable::find_insertion_entry_read_only_roots::<
+                { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
+            >(
+                dictionary.arrow().arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>, roots, hash
+            );
         GlobalDictionary::set_entry(dictionary.arrow().arrow(), entry, k.deref_object(), value.deref_object(), details);
+        // DCHECK(IsNumber(dictionary->key_at(entry)) || is_unique_name(TodoShape::Unwrap(dictionary->key_at(entry))));
         HashTableBase::element_added(dictionary.arrow().arrow() as *mut HashTableBase);
         if !entry_out.is_null() {
             *entry_out = entry;
@@ -14961,7 +13987,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         let hash = BaseNameDictionaryShape::hash(roots, key);
         // Validate that the key is absent.
         // Check whether the dictionary should be extended.
-        dictionary = HashTable::<GlobalDictionary, GlobalDictionaryShape>::ensure_capacity_direct_handle::<LocalIsolate>(
+        dictionary = HashTable::<GlobalDictionary, GlobalDictionaryShape>::ensure_capacity_direct_handle(
             isolate,
             dictionary,
             1,
@@ -14969,7 +13995,10 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         );
         // Compute the key object.
         let k = BaseNameDictionaryShape::as_handle_local_isolate(isolate, key);
-        let entry = HashTable::<GlobalDictionary, GlobalDictionaryShape>::find_insertion_entry_read_only_roots(
+        let entry = HashTable::find_insertion_entry_read_only_roots::<
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
+        >(
             dictionary.arrow().arrow().arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>,
             roots,
             hash,
@@ -14981,6 +14010,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
             value.deref_object(),
             details,
         );
+        // DCHECK(IsNumber(dictionary->key_at(entry)) || is_unique_name(TodoShape::Unwrap(dictionary->key_at(entry))));
         HashTableBase::element_added(dictionary.arrow().arrow().arrow() as *mut HashTableBase);
         if !entry_out.is_null() {
             *entry_out = entry;
@@ -15000,7 +14030,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         let hash = BaseNameDictionaryShape::hash(roots, key);
         // Validate that the key is absent.
         // Check whether the dictionary should be extended.
-        dictionary = HashTable::<GlobalDictionary, GlobalDictionaryShape>::ensure_capacity::<LocalIsolate>(
+        dictionary = HashTable::<GlobalDictionary, GlobalDictionaryShape>::ensure_capacity(
             isolate,
             dictionary,
             1,
@@ -15008,12 +14038,15 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         );
         // Compute the key object.
         let k = BaseNameDictionaryShape::as_handle_local_isolate(isolate, key);
-        let entry = HashTable::<GlobalDictionary, GlobalDictionaryShape>::find_insertion_entry_read_only_roots(
-            dictionary.arrow().arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>,
-            roots,
-            hash,
-        );
+        let entry =
+            HashTable::find_insertion_entry_read_only_roots::<
+                { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
+            >(
+                dictionary.arrow().arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>, roots, hash
+            );
         GlobalDictionary::set_entry(dictionary.arrow().arrow(), entry, k.deref_object(), value.deref_object(), details);
+        // DCHECK(IsNumber(dictionary->key_at(entry)) || is_unique_name(TodoShape::Unwrap(dictionary->key_at(entry))));
         HashTableBase::element_added(dictionary.arrow().arrow() as *mut HashTableBase);
         if !entry_out.is_null() {
             *entry_out = entry;
@@ -15035,9 +14068,13 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         let roots = roots::ReadOnlyRoots::from_isolate(isolate);
         let hash = BaseNameDictionaryShape::hash(roots, key);
         // Validate that the key is absent and we capacity is sufficient.
+        // DCHECK(dictionary->has_sufficient_capacity_to_add(1));
         // Compute the key object.
         let k = BaseNameDictionaryShape::as_handle(isolate, key);
-        let entry = HashTable::<GlobalDictionary, GlobalDictionaryShape>::find_insertion_entry_read_only_roots(
+        let entry = HashTable::find_insertion_entry_read_only_roots::<
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
+        >(
             dictionary.arrow().arrow().arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>,
             roots,
             hash,
@@ -15049,6 +14086,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
             value.deref_object(),
             details,
         );
+        // DCHECK(IsNumber(dictionary->key_at(entry)) || is_unique_name(TodoShape::Unwrap(dictionary->key_at(entry))));
     }
 
     pub unsafe fn unchecked_add_global_dictionary_isolate_handle(
@@ -15061,14 +14099,18 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         let roots = roots::ReadOnlyRoots::from_isolate(isolate);
         let hash = BaseNameDictionaryShape::hash(roots, key);
         // Validate that the key is absent and we capacity is sufficient.
+        // DCHECK(dictionary->has_sufficient_capacity_to_add(1));
         // Compute the key object.
         let k = BaseNameDictionaryShape::as_handle(isolate, key);
-        let entry = HashTable::<GlobalDictionary, GlobalDictionaryShape>::find_insertion_entry_read_only_roots(
-            dictionary.arrow().arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>,
-            roots,
-            hash,
-        );
+        let entry =
+            HashTable::find_insertion_entry_read_only_roots::<
+                { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
+            >(
+                dictionary.arrow().arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>, roots, hash
+            );
         GlobalDictionary::set_entry(dictionary.arrow().arrow(), entry, k.deref_object(), value.deref_object(), details);
+        // DCHECK(IsNumber(dictionary->key_at(entry)) || is_unique_name(TodoShape::Unwrap(dictionary->key_at(entry))));
     }
 
     pub unsafe fn unchecked_add_global_dictionary_local_isolate(
@@ -15081,9 +14123,13 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         let roots = roots::ReadOnlyRoots::from_local_isolate(isolate);
         let hash = BaseNameDictionaryShape::hash(roots, key);
         // Validate that the key is absent and we capacity is sufficient.
+        // DCHECK(dictionary->has_sufficient_capacity_to_add(1));
         // Compute the key object.
         let k = BaseNameDictionaryShape::as_handle_local_isolate(isolate, key);
-        let entry = HashTable::<GlobalDictionary, GlobalDictionaryShape>::find_insertion_entry_read_only_roots(
+        let entry = HashTable::find_insertion_entry_read_only_roots::<
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
+        >(
             dictionary.arrow().arrow().arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>,
             roots,
             hash,
@@ -15095,16 +14141,16 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
             value.deref_object(),
             details,
         );
+        // DCHECK(IsNumber(dictionary->key_at(entry)) || is_unique_name(TodoShape::Unwrap(dictionary->key_at(entry))));
     }
 
     /// Returns the key (slow).
     /// Backwards lookup (slow).
     pub unsafe fn slow_reverse_lookup_global_dictionary(this: *mut Self, value: TaggedObject) -> TaggedObject {
-        let dictionary = cast_ptr::<
-            Dictionary<GlobalDictionary, GlobalDictionaryShape>,
-            GlobalDictionary,
-            Tagged<Dictionary<GlobalDictionary, GlobalDictionaryShape>>,
-        >(this, SourceLocation::current_if_debug());
+        let dictionary = cast_ptr::<GlobalDictionary, _, Tagged<Dictionary<GlobalDictionary, GlobalDictionaryShape>>>(
+            this,
+            SourceLocation::current_if_debug(),
+        );
         let roots = get_read_only_roots();
         let mut range = HashTableBase::iterate_entries(dictionary.arrow() as *const HashTableBase);
         let mut begin = InternalIndexRange::begin(&raw mut range);
@@ -15113,7 +14159,11 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
             'next: {
                 let i = InternalIndex::deref(&raw mut begin);
                 let mut k = TaggedObject::new();
-                if !HashTable::<GlobalDictionary, GlobalDictionaryShape>::to_key_read_only_roots::<GlobalDictionaryShape>(
+                if !HashTable::to_key_read_only_roots::<
+                    { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
+                    GlobalDictionaryShape,
+                >(
                     dictionary.arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>,
                     roots,
                     i,
@@ -15135,61 +14185,69 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
 impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
     pub unsafe fn delete_entry<
         const N: i32,
-        const M: bool,
+        const M: i32,
+        const K: i32,
+        const L: bool,
         T: Copy,
         U: Copy,
-        const K: i32,
-        const L: i32,
         const N2: i32,
+        const N2_2: i32,
+        const N2_3: i32,
     >(
         isolate: *mut Isolate,
         dictionary: DirectHandle<Derived>,
         entry: InternalIndex,
     ) -> DirectHandle<Derived>
     where
-        HashTable<Derived, Shape>: EntryToIndex + TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
-        T: DetailsAtPut<Derived, U, K, L, N2>,
+        T: DetailsAtPut<Derived, U, N2, N2_2, N2_3>,
+        HashTable<Derived, Shape>: TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
     {
-        Self::clear_entry::<N, M, T, U, K, L, N2>(dictionary.arrow().arrow().arrow() as *mut Self, entry);
+        // DCHECK(TodoShape::ENTRY_SIZE != 3 || dictionary->DetailsAt(entry).is_configurable());
+        Self::clear_entry::<N, M, K, L, T, U, N2, N2_2, N2_3>(dictionary.arrow().arrow().arrow() as *mut Self, entry);
         HashTableBase::element_removed(dictionary.arrow().arrow().arrow() as *mut HashTableBase);
-        Self::shrink::<DirectHandle<Derived>>(isolate, dictionary)
+        Self::shrink(isolate, dictionary)
     }
 
     pub unsafe fn delete_entry_handle<
         const N: i32,
-        const M: bool,
+        const M: i32,
+        const K: i32,
+        const L: bool,
         T: Copy,
         U: Copy,
-        const K: i32,
-        const L: i32,
         const N2: i32,
+        const N2_2: i32,
+        const N2_3: i32,
     >(
         isolate: *mut Isolate,
         dictionary: Handle<Derived>,
         entry: InternalIndex,
     ) -> Handle<Derived>
     where
-        HashTable<Derived, Shape>: EntryToIndex + TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
-        T: DetailsAtPut<Derived, U, K, L, N2>,
+        T: DetailsAtPut<Derived, U, N2, N2_2, N2_3>,
+        HashTable<Derived, Shape>: TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
     {
-        Self::clear_entry::<N, M, T, U, K, L, N2>(dictionary.arrow().arrow() as *mut Self, entry);
+        // DCHECK(TodoShape::ENTRY_SIZE != 3 || dictionary->DetailsAt(entry).is_configurable());
+        Self::clear_entry::<N, M, K, L, T, U, N2, N2_2, N2_3>(dictionary.arrow().arrow() as *mut Self, entry);
         HashTableBase::element_removed(dictionary.arrow().arrow() as *mut HashTableBase);
-        Self::shrink::<Handle<Derived>>(isolate, dictionary)
+        Self::shrink(isolate, dictionary)
     }
 
     /// Generic at put operation.
     pub unsafe fn at_put<
         T: Copy,
-        const N: bool,
-        U: Copy,
+        const N: i32,
         const M: i32,
         const K: bool,
+        U: Copy,
+        const L: i32,
+        const N2: bool,
         V: Copy,
         W: Copy,
-        const L: i32,
-        const N2: i32,
         const N2_2: i32,
         const N2_3: i32,
+        const N2_4: i32,
+        const N2_5: i32,
     >(
         isolate: *mut Isolate,
         dictionary: Handle<Derived>,
@@ -15198,52 +14256,53 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         details: PropertyDetails,
     ) -> Handle<Derived>
     where
-        HashTable<Derived, Shape>:
-            FirstProbe + EntryToIndex + TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
+        HashTable<Derived, Shape>: FirstProbe + TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
         U: IsMatch<T> + Hash<T> + AsHandle<T>,
-        V: DetailsAtPut<Derived, W, L, N2, N2_2>,
+        V: DetailsAtPut<Derived, W, N2_2, N2_3, N2_4>,
     {
-        let entry = HashTable::<Derived, Shape>::find_entry::<T, N, U, U>(
+        let entry = HashTable::<Derived, Shape>::find_entry::<T, N, M, K, U, U>(
             dictionary.arrow().arrow() as *mut HashTable<Derived, Shape>,
             isolate,
             key,
         );
         // If the entry is present set the value;
         if entry.is_not_found() {
-            return Self::add::<T, U, M, K, V, W, L, N2, N2_2>(
+            return Self::add::<T, U, N, M, L, N2, V, W, N2_2, N2_3, N2_4>(
                 isolate,
                 dictionary,
                 key,
                 value,
                 details,
-                std::ptr::null_mut::<InternalIndex>(),
+                ptr::null_mut(),
             );
         }
         // We don't need to copy over the enumeration index.
-        Self::value_at_put::<M>(
+        Self::value_at_put::<N, M, L>(
             dictionary.arrow().arrow() as *mut Self,
             entry,
             value.deref_object(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        if N2_3 == 3 {
-            Self::details_at_put::<V, W, L, N2, N2_2>(dictionary.arrow().arrow() as *mut Self, entry, details);
+        if N2_5 == 3 {
+            Self::details_at_put::<V, W, N2_2, N2_3, N2_4>(dictionary.arrow().arrow() as *mut Self, entry, details);
         }
         dictionary
     }
 
     pub unsafe fn unchecked_at_put<
         T: Copy,
-        const N: bool,
-        U: Copy,
+        const N: i32,
         const M: i32,
         const K: bool,
+        U: Copy,
+        const L: i32,
+        const N2: bool,
         V: Copy,
         W: Copy,
-        const L: i32,
-        const N2: i32,
         const N2_2: i32,
         const N2_3: i32,
+        const N2_4: i32,
+        const N2_5: i32,
     >(
         isolate: *mut Isolate,
         dictionary: DirectHandle<Derived>,
@@ -15251,28 +14310,28 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         value: DirectHandle<Object>,
         details: PropertyDetails,
     ) where
-        HashTable<Derived, Shape>: FirstProbe + EntryToIndex,
+        HashTable<Derived, Shape>: FirstProbe,
         U: IsMatch<T> + Hash<T> + AsHandle<T>,
-        V: DetailsAtPut<Derived, W, L, N2, N2_2>,
+        V: DetailsAtPut<Derived, W, N2_2, N2_3, N2_4>,
     {
-        let entry = HashTable::<Derived, Shape>::find_entry::<T, N, U, U>(
+        let entry = HashTable::<Derived, Shape>::find_entry::<T, N, M, K, U, U>(
             dictionary.arrow().arrow().arrow() as *mut HashTable<Derived, Shape>,
             isolate,
             key,
         );
         // If the entry is present set the value;
         if entry.is_not_found() {
-            Self::unchecked_add::<T, U, M, K, V, W, L, N2, N2_2>(isolate, dictionary, key, value, details);
+            Self::unchecked_add::<T, U, N, M, L, N2, V, W, N2_2, N2_3, N2_4>(isolate, dictionary, key, value, details);
         } else {
             // We don't need to copy over the enumeration index.
-            Self::value_at_put::<M>(
+            Self::value_at_put::<N, M, L>(
                 dictionary.arrow().arrow().arrow() as *mut Self,
                 entry,
                 value.deref_object(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            if N2_3 == 3 {
-                Self::details_at_put::<V, W, L, N2, N2_2>(
+            if N2_5 == 3 {
+                Self::details_at_put::<V, W, N2_2, N2_3, N2_4>(
                     dictionary.arrow().arrow().arrow() as *mut Self,
                     entry,
                     details,
@@ -15285,12 +14344,14 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         T: Copy,
         U: Copy,
         const N: i32,
-        const M: bool,
+        const M: i32,
+        const K: i32,
+        const L: bool,
         V: Copy,
         W: Copy,
-        const K: i32,
-        const L: i32,
         const N2: i32,
+        const N2_2: i32,
+        const N2_3: i32,
     >(
         isolate: *mut Isolate,
         mut dictionary: DirectHandle<Derived>,
@@ -15301,9 +14362,8 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
     ) -> DirectHandle<Derived>
     where
         U: Hash<T> + AsHandle<T>,
-        HashTable<Derived, Shape>:
-            TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived> + FirstProbe + EntryToIndex,
-        V: DetailsAtPut<Derived, W, K, L, N2>,
+        HashTable<Derived, Shape>: TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived> + FirstProbe,
+        V: DetailsAtPut<Derived, W, N2, N2_2, N2_3>,
     {
         let roots = roots::ReadOnlyRoots::from_isolate(isolate);
         let hash = <U as Hash<T>>::hash(roots, key);
@@ -15317,18 +14377,19 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         );
         // Compute the key object.
         let k = <U as AsHandle<T>>::as_handle(isolate, key);
-        let entry = HashTable::<Derived, Shape>::find_insertion_entry_read_only_roots(
+        let entry = HashTable::<Derived, Shape>::find_insertion_entry_read_only_roots::<N, M>(
             dictionary.arrow().arrow().arrow() as *mut HashTable<Derived, Shape>,
             roots,
             hash,
         );
-        Self::set_entry::<N, M, V, W, K, L, N2>(
+        Self::set_entry::<N, M, K, L, V, W, N2, N2_2, N2_3>(
             dictionary.arrow().arrow().arrow() as *mut Self,
             entry,
             k.deref_object(),
             value.deref_object(),
             details,
         );
+        // DCHECK(IsNumber(dictionary->key_at(entry)) || is_unique_name(TodoShape::Unwrap(dictionary->key_at(entry))));
         HashTableBase::element_added(dictionary.arrow().arrow().arrow() as *mut HashTableBase);
         if !entry_out.is_null() {
             *entry_out = entry;
@@ -15340,12 +14401,14 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         T: Copy,
         U: Copy,
         const N: i32,
-        const M: bool,
+        const M: i32,
+        const K: i32,
+        const L: bool,
         V: Copy,
         W: Copy,
-        const K: i32,
-        const L: i32,
         const N2: i32,
+        const N2_2: i32,
+        const N2_3: i32,
     >(
         isolate: *mut Isolate,
         mut dictionary: Handle<Derived>,
@@ -15356,9 +14419,8 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
     ) -> Handle<Derived>
     where
         U: Hash<T> + AsHandle<T>,
-        HashTable<Derived, Shape>:
-            TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived> + FirstProbe + EntryToIndex,
-        V: DetailsAtPut<Derived, W, K, L, N2>,
+        HashTable<Derived, Shape>: TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived> + FirstProbe,
+        V: DetailsAtPut<Derived, W, N2, N2_2, N2_3>,
     {
         let roots = roots::ReadOnlyRoots::from_isolate(isolate);
         let hash = <U as Hash<T>>::hash(roots, key);
@@ -15368,18 +14430,19 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
             HashTable::<Derived, Shape>::ensure_capacity::<Isolate>(isolate, dictionary, 1, AllocationType::Young);
         // Compute the key object.
         let k = <U as AsHandle<T>>::as_handle(isolate, key);
-        let entry = HashTable::<Derived, Shape>::find_insertion_entry_read_only_roots(
+        let entry = HashTable::<Derived, Shape>::find_insertion_entry_read_only_roots::<N, M>(
             dictionary.arrow().arrow() as *mut HashTable<Derived, Shape>,
             roots,
             hash,
         );
-        Self::set_entry::<N, M, V, W, K, L, N2>(
+        Self::set_entry::<N, M, K, L, V, W, N2, N2_2, N2_3>(
             dictionary.arrow().arrow() as *mut Self,
             entry,
             k.deref_object(),
             value.deref_object(),
             details,
         );
+        // DCHECK(IsNumber(dictionary->key_at(entry)) || is_unique_name(TodoShape::Unwrap(dictionary->key_at(entry))));
         HashTableBase::element_added(dictionary.arrow().arrow() as *mut HashTableBase);
         if !entry_out.is_null() {
             *entry_out = entry;
@@ -15391,12 +14454,14 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         T: Copy,
         U: Copy,
         const N: i32,
-        const M: bool,
+        const M: i32,
+        const K: i32,
+        const L: bool,
         V: Copy,
         W: Copy,
-        const K: i32,
-        const L: i32,
         const N2: i32,
+        const N2_2: i32,
+        const N2_3: i32,
     >(
         isolate: *mut LocalIsolate,
         mut dictionary: DirectHandle<Derived>,
@@ -15407,9 +14472,8 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
     ) -> DirectHandle<Derived>
     where
         U: Hash<T> + AsHandleLocalIsolate<T>,
-        HashTable<Derived, Shape>:
-            TryNew<LocalIsolate, Derived, LocalFactory> + Rehash<Derived> + FirstProbe + EntryToIndex,
-        V: DetailsAtPut<Derived, W, K, L, N2>,
+        HashTable<Derived, Shape>: TryNew<LocalIsolate, Derived, LocalFactory> + Rehash<Derived> + FirstProbe,
+        V: DetailsAtPut<Derived, W, N2, N2_2, N2_3>,
     {
         let roots = roots::ReadOnlyRoots::from_local_isolate(isolate);
         let hash = <U as Hash<T>>::hash(roots, key);
@@ -15423,18 +14487,19 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         );
         // Compute the key object.
         let k = <U as AsHandleLocalIsolate<T>>::as_handle(isolate, key);
-        let entry = HashTable::<Derived, Shape>::find_insertion_entry_read_only_roots(
+        let entry = HashTable::<Derived, Shape>::find_insertion_entry_read_only_roots::<N, M>(
             dictionary.arrow().arrow().arrow() as *mut HashTable<Derived, Shape>,
             roots,
             hash,
         );
-        Self::set_entry::<N, M, V, W, K, L, N2>(
+        Self::set_entry::<N, M, K, L, V, W, N2, N2_2, N2_3>(
             dictionary.arrow().arrow().arrow() as *mut Self,
             entry,
             k.deref_object(),
             value.deref_object(),
             details,
         );
+        // DCHECK(IsNumber(dictionary->key_at(entry)) || is_unique_name(TodoShape::Unwrap(dictionary->key_at(entry))));
         HashTableBase::element_added(dictionary.arrow().arrow().arrow() as *mut HashTableBase);
         if !entry_out.is_null() {
             *entry_out = entry;
@@ -15446,12 +14511,14 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         T: Copy,
         U: Copy,
         const N: i32,
-        const M: bool,
+        const M: i32,
+        const K: i32,
+        const L: bool,
         V: Copy,
         W: Copy,
-        const K: i32,
-        const L: i32,
         const N2: i32,
+        const N2_2: i32,
+        const N2_3: i32,
     >(
         isolate: *mut LocalIsolate,
         mut dictionary: Handle<Derived>,
@@ -15462,9 +14529,8 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
     ) -> Handle<Derived>
     where
         U: Hash<T> + AsHandleLocalIsolate<T>,
-        HashTable<Derived, Shape>:
-            TryNew<LocalIsolate, Derived, LocalFactory> + Rehash<Derived> + FirstProbe + EntryToIndex,
-        V: DetailsAtPut<Derived, W, K, L, N2>,
+        HashTable<Derived, Shape>: TryNew<LocalIsolate, Derived, LocalFactory> + Rehash<Derived> + FirstProbe,
+        V: DetailsAtPut<Derived, W, N2, N2_2, N2_3>,
     {
         let roots = roots::ReadOnlyRoots::from_local_isolate(isolate);
         let hash = <U as Hash<T>>::hash(roots, key);
@@ -15474,18 +14540,19 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
             HashTable::<Derived, Shape>::ensure_capacity::<LocalIsolate>(isolate, dictionary, 1, AllocationType::Young);
         // Compute the key object.
         let k = <U as AsHandleLocalIsolate<T>>::as_handle(isolate, key);
-        let entry = HashTable::<Derived, Shape>::find_insertion_entry_read_only_roots(
+        let entry = HashTable::<Derived, Shape>::find_insertion_entry_read_only_roots::<N, M>(
             dictionary.arrow().arrow() as *mut HashTable<Derived, Shape>,
             roots,
             hash,
         );
-        Self::set_entry::<N, M, V, W, K, L, N2>(
+        Self::set_entry::<N, M, K, L, V, W, N2, N2_2, N2_3>(
             dictionary.arrow().arrow() as *mut Self,
             entry,
             k.deref_object(),
             value.deref_object(),
             details,
         );
+        // DCHECK(IsNumber(dictionary->key_at(entry)) || is_unique_name(TodoShape::Unwrap(dictionary->key_at(entry))));
         HashTableBase::element_added(dictionary.arrow().arrow() as *mut HashTableBase);
         if !entry_out.is_null() {
             *entry_out = entry;
@@ -15497,12 +14564,14 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         T: Copy,
         U: Copy,
         const N: i32,
-        const M: bool,
+        const M: i32,
+        const K: i32,
+        const L: bool,
         V: Copy,
         W: Copy,
-        const K: i32,
-        const L: i32,
         const N2: i32,
+        const N2_2: i32,
+        const N2_3: i32,
     >(
         isolate: *mut Isolate,
         dictionary: DirectHandle<Derived>,
@@ -15511,38 +14580,42 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         details: PropertyDetails,
     ) where
         U: Hash<T> + AsHandle<T>,
-        HashTable<Derived, Shape>: FirstProbe + EntryToIndex,
-        V: DetailsAtPut<Derived, W, K, L, N2>,
+        HashTable<Derived, Shape>: FirstProbe,
+        V: DetailsAtPut<Derived, W, N2, N2_2, N2_3>,
     {
         let roots = roots::ReadOnlyRoots::from_isolate(isolate);
         let hash = <U as Hash<T>>::hash(roots, key);
         // Validate that the key is absent and we capacity is sufficient.
+        // DCHECK(dictionary->has_sufficient_capacity_to_add(1));
         // Compute the key object.
         let k = <U as AsHandle<T>>::as_handle(isolate, key);
-        let entry = HashTable::<Derived, Shape>::find_insertion_entry_read_only_roots(
+        let entry = HashTable::<Derived, Shape>::find_insertion_entry_read_only_roots::<N, M>(
             dictionary.arrow().arrow().arrow() as *mut HashTable<Derived, Shape>,
             roots,
             hash,
         );
-        Self::set_entry::<N, M, V, W, K, L, N2>(
+        Self::set_entry::<N, M, K, L, V, W, N2, N2_2, N2_3>(
             dictionary.arrow().arrow().arrow() as *mut Self,
             entry,
             k.deref_object(),
             value.deref_object(),
             details,
         );
+        // DCHECK(IsNumber(dictionary->key_at(entry)) || is_unique_name(TodoShape::Unwrap(dictionary->key_at(entry))));
     }
 
     pub unsafe fn unchecked_add_isolate<
         T: Copy,
         U: Copy,
         const N: i32,
-        const M: bool,
+        const M: i32,
+        const K: i32,
+        const L: bool,
         V: Copy,
         W: Copy,
-        const K: i32,
-        const L: i32,
         const N2: i32,
+        const N2_2: i32,
+        const N2_3: i32,
     >(
         isolate: *mut Isolate,
         dictionary: Handle<Derived>,
@@ -15551,38 +14624,42 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         details: PropertyDetails,
     ) where
         U: Hash<T> + AsHandle<T>,
-        HashTable<Derived, Shape>: FirstProbe + EntryToIndex,
-        V: DetailsAtPut<Derived, W, K, L, N2>,
+        HashTable<Derived, Shape>: FirstProbe,
+        V: DetailsAtPut<Derived, W, N2, N2_2, N2_3>,
     {
         let roots = roots::ReadOnlyRoots::from_isolate(isolate);
         let hash = <U as Hash<T>>::hash(roots, key);
         // Validate that the key is absent and we capacity is sufficient.
+        // DCHECK(dictionary->has_sufficient_capacity_to_add(1));
         // Compute the key object.
         let k = <U as AsHandle<T>>::as_handle(isolate, key);
-        let entry = HashTable::<Derived, Shape>::find_insertion_entry_read_only_roots(
+        let entry = HashTable::<Derived, Shape>::find_insertion_entry_read_only_roots::<N, M>(
             dictionary.arrow().arrow() as *mut HashTable<Derived, Shape>,
             roots,
             hash,
         );
-        Self::set_entry::<N, M, V, W, K, L, N2>(
+        Self::set_entry::<N, M, K, L, V, W, N2, N2_2, N2_3>(
             dictionary.arrow().arrow() as *mut Self,
             entry,
             k.deref_object(),
             value.deref_object(),
             details,
         );
+        // DCHECK(IsNumber(dictionary->key_at(entry)) || is_unique_name(TodoShape::Unwrap(dictionary->key_at(entry))));
     }
 
     pub unsafe fn unchecked_add_local_isolate<
         T: Copy,
         U: Copy,
         const N: i32,
-        const M: bool,
+        const M: i32,
+        const K: i32,
+        const L: bool,
         V: Copy,
         W: Copy,
-        const K: i32,
-        const L: i32,
         const N2: i32,
+        const N2_2: i32,
+        const N2_3: i32,
     >(
         isolate: *mut LocalIsolate,
         dictionary: DirectHandle<Derived>,
@@ -15591,26 +14668,28 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         details: PropertyDetails,
     ) where
         U: Hash<T> + AsHandleLocalIsolate<T>,
-        HashTable<Derived, Shape>: FirstProbe + EntryToIndex,
-        V: DetailsAtPut<Derived, W, K, L, N2>,
+        HashTable<Derived, Shape>: FirstProbe,
+        V: DetailsAtPut<Derived, W, N2, N2_2, N2_3>,
     {
         let roots = roots::ReadOnlyRoots::from_local_isolate(isolate);
         let hash = <U as Hash<T>>::hash(roots, key);
         // Validate that the key is absent and we capacity is sufficient.
+        // DCHECK(dictionary->has_sufficient_capacity_to_add(1));
         // Compute the key object.
         let k = <U as AsHandleLocalIsolate<T>>::as_handle(isolate, key);
-        let entry = HashTable::<Derived, Shape>::find_insertion_entry_read_only_roots(
+        let entry = HashTable::<Derived, Shape>::find_insertion_entry_read_only_roots::<N, M>(
             dictionary.arrow().arrow().arrow() as *mut HashTable<Derived, Shape>,
             roots,
             hash,
         );
-        Self::set_entry::<N, M, V, W, K, L, N2>(
+        Self::set_entry::<N, M, K, L, V, W, N2, N2_2, N2_3>(
             dictionary.arrow().arrow().arrow() as *mut Self,
             entry,
             k.deref_object(),
             value.deref_object(),
             details,
         );
+        // DCHECK(IsNumber(dictionary->key_at(entry)) || is_unique_name(TodoShape::Unwrap(dictionary->key_at(entry))));
     }
 
     pub unsafe fn shallow_copy(
@@ -15619,20 +14698,19 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         allocation: AllocationType,
     ) -> Handle<Derived>
     where
-        DirectHandle<FixedArray>: New<DirectHandle<Derived>, Derived>,
+        DirectHandle<FixedArray>: api::New<DirectHandle<Derived>, Derived>,
         Derived: GetMap,
     {
-        cast::<Handle<FixedArray>, Handle<Derived>, Derived, FixedArray>(factory::Factory::copy_fixed_array_with_map(
+        cast::<Derived, FixedArray, _, _>(factory::Factory::copy_fixed_array_with_map(
             Isolate::factory(isolate),
-            <DirectHandle<FixedArray> as New<DirectHandle<Derived>, Derived>>::new(dictionary),
+            <DirectHandle<FixedArray> as api::New<DirectHandle<Derived>, Derived>>::new(dictionary),
             <Derived as GetMap>::get_map(Isolate::roots_table(isolate)),
             allocation,
         ))
     }
 
-    pub unsafe fn number_of_enumerable_properties<T: Copy>(this: *mut Self) -> i32
+    pub unsafe fn number_of_enumerable_properties<const N: i32, const M: i32, T: Copy>(this: *mut Self) -> i32
     where
-        HashTable<Derived, Shape>: EntryToIndex,
         T: Unwrap,
         Self: DetailsAt,
     {
@@ -15645,7 +14723,7 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
             'next: {
                 let i = InternalIndex::deref(&raw mut begin);
                 let mut k = TaggedObject::new();
-                if !HashTable::<Derived, Shape>::to_key_read_only_roots::<T>(
+                if !HashTable::to_key_read_only_roots::<N, M, T>(
                     this as *mut HashTable<Derived, Shape>,
                     roots,
                     i,
@@ -15667,14 +14745,12 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         result
     }
 
-    pub unsafe fn slow_reverse_lookup<T: Copy, const N: i32>(this: *mut Self, value: TaggedObject) -> TaggedObject
-    where
-        HashTable<Derived, Shape>: EntryToIndex,
-    {
-        let dictionary = cast_ptr::<Dictionary<Derived, Shape>, Derived, Tagged<Dictionary<Derived, Shape>>>(
-            this,
-            SourceLocation::current_if_debug(),
-        );
+    pub unsafe fn slow_reverse_lookup<const N: i32, const M: i32, T: Copy, const K: i32>(
+        this: *mut Self,
+        value: TaggedObject,
+    ) -> TaggedObject {
+        let dictionary =
+            cast_ptr::<Derived, _, Tagged<Dictionary<Derived, Shape>>>(this, SourceLocation::current_if_debug());
         let roots = get_read_only_roots();
         let mut range = HashTableBase::iterate_entries(dictionary.arrow() as *const HashTableBase);
         let mut begin = InternalIndexRange::begin(&raw mut range);
@@ -15683,7 +14759,7 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
             'next: {
                 let i = InternalIndex::deref(&raw mut begin);
                 let mut k = TaggedObject::new();
-                if !HashTable::<Derived, Shape>::to_key_read_only_roots::<BaseShape<T>>(
+                if !HashTable::to_key_read_only_roots::<N, M, BaseShape<T>>(
                     dictionary.arrow() as *mut HashTable<Derived, Shape>,
                     roots,
                     i,
@@ -15691,7 +14767,7 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
                 ) {
                     break 'next;
                 }
-                let e = Self::value_at::<N>(dictionary.arrow() as *mut Self, i);
+                let e = Self::value_at::<N, M, K>(dictionary.arrow() as *mut Self, i);
                 if e.base.eq(value.base) {
                     return k;
                 }
@@ -15710,8 +14786,10 @@ impl Dictionary<NumberDictionary, NumberDictionaryShape> {
         value: DirectHandle<Object>,
         details: PropertyDetails,
     ) -> DirectHandle<NumberDictionary> {
-        let entry = HashTable::<NumberDictionary, NumberDictionaryShape>::find_entry::<
-            u32,
+        let entry = HashTable::find_entry::<
+            _,
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
             { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK },
             NumberDictionaryBaseShape,
             NumberDictionaryBaseShape,
@@ -15725,6 +14803,8 @@ impl Dictionary<NumberDictionary, NumberDictionaryShape> {
             return Self::add_isolate::<
                 u32,
                 NumberDictionaryBaseShape,
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
                 { NumberDictionary::ENTRY_VALUE_INDEX },
                 { HAS_DETAILS },
                 BaseDictionaryShape<u32>,
@@ -15732,10 +14812,14 @@ impl Dictionary<NumberDictionary, NumberDictionaryShape> {
                 { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
                 { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
                 { NumberDictionary::ENTRY_DETAILS_INDEX },
-            >(isolate, dictionary, key, value, details, std::ptr::null_mut::<InternalIndex>());
+            >(isolate, dictionary, key, value, details, ptr::null_mut());
         }
         // We don't need to copy over the enumeration index.
-        Self::value_at_put::<{ NumberDictionary::ENTRY_VALUE_INDEX }>(
+        Self::value_at_put::<
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+            { NumberDictionary::ENTRY_VALUE_INDEX },
+        >(
             dictionary.arrow().arrow().arrow() as *mut Self,
             entry,
             value.deref_object(),
@@ -15827,6 +14911,8 @@ impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
                 T,
                 DirectHandle<Name>,
                 BaseNameDictionaryShape,
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                 { NameDictionary::ENTRY_VALUE_INDEX },
                 { HAS_DETAILS },
                 BaseDictionaryShape<DirectHandle<Name>>,
@@ -15842,6 +14928,8 @@ impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
             T,
             DirectHandle<Name>,
             BaseNameDictionaryShape,
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
             { NameDictionary::ENTRY_VALUE_INDEX },
             { HAS_DETAILS },
             BaseDictionaryShape<DirectHandle<Name>>,
@@ -15853,8 +14941,8 @@ impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
     }
 }
 
-rt::forward!(BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> as AddNoUpdateNextEnumerationIndex<Isolate, DirectHandle<GlobalDictionary>>: add_no_update_next_enumeration_index(isolate: *mut Isolate, dictionary: DirectHandle<GlobalDictionary>, key: DirectHandle<Name>, value: DirectHandle<Object>, details: PropertyDetails, entry_out: *mut InternalIndex) -> DirectHandle<GlobalDictionary> = BaseNameDictionary::<GlobalDictionary, GlobalDictionaryShape>::add_no_update_next_enumeration_index);
-rt::forward!(BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> as AddNoUpdateNextEnumerationIndex<Isolate, Handle<GlobalDictionary>>: add_no_update_next_enumeration_index(isolate: *mut Isolate, dictionary: Handle<GlobalDictionary>, key: DirectHandle<Name>, value: DirectHandle<Object>, details: PropertyDetails, entry_out: *mut InternalIndex) -> Handle<GlobalDictionary> = BaseNameDictionary::<GlobalDictionary, GlobalDictionaryShape>::add_no_update_next_enumeration_index_isolate);
+rt::forward!(BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> as AddNoUpdateNextEnumerationIndex<Isolate, DirectHandle<GlobalDictionary>>: add_no_update_next_enumeration_index(isolate: *mut Isolate, dictionary: DirectHandle<GlobalDictionary>, key: DirectHandle<Name>, value: DirectHandle<Object>, details: PropertyDetails, entry_out: *mut InternalIndex) -> DirectHandle<GlobalDictionary> = Self::add_no_update_next_enumeration_index);
+rt::forward!(BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> as AddNoUpdateNextEnumerationIndex<Isolate, Handle<GlobalDictionary>>: add_no_update_next_enumeration_index(isolate: *mut Isolate, dictionary: Handle<GlobalDictionary>, key: DirectHandle<Name>, value: DirectHandle<Object>, details: PropertyDetails, entry_out: *mut InternalIndex) -> Handle<GlobalDictionary> = Self::add_no_update_next_enumeration_index_isolate);
 
 impl<IsolateT: Copy, T: Copy> AddNoUpdateNextEnumerationIndex<IsolateT, T>
     for BaseNameDictionary<NameDictionary, NameDictionaryShape>
@@ -15864,6 +14952,8 @@ where
             T,
             DirectHandle<Name>,
             BaseNameDictionaryShape,
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
             { NameDictionary::ENTRY_VALUE_INDEX },
             { HAS_DETAILS },
             BaseDictionaryShape<DirectHandle<Name>>,
@@ -15913,17 +15003,19 @@ impl<
     Shape: Copy,
     U: Copy,
     const N: i32,
-    const M: bool,
+    const M: i32,
+    const K: i32,
+    const L: bool,
     V: Copy,
     W: Copy,
-    const K: i32,
-    const L: i32,
     const N2: i32,
-> Add<Isolate, DirectHandle<Derived>, T, U, N, M, V, W, K, L, N2> for Dictionary<Derived, Shape>
+    const N2_2: i32,
+    const N2_3: i32,
+> Add<Isolate, DirectHandle<Derived>, T, U, N, M, K, L, V, W, N2, N2_2, N2_3> for Dictionary<Derived, Shape>
 where
     U: Hash<T> + AsHandle<T>,
-    HashTable<Derived, Shape>: TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived> + FirstProbe + EntryToIndex,
-    V: DetailsAtPut<Derived, W, K, L, N2>,
+    HashTable<Derived, Shape>: TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived> + FirstProbe,
+    V: DetailsAtPut<Derived, W, N2, N2_2, N2_3>,
 {
     #[inline(always)]
     unsafe fn add(
@@ -15934,7 +15026,7 @@ where
         details: PropertyDetails,
         entry_out: *mut InternalIndex,
     ) -> DirectHandle<Derived> {
-        Dictionary::<Derived, Shape>::add_isolate::<T, U, N, M, V, W, K, L, N2>(
+        Dictionary::<Derived, Shape>::add_isolate::<T, U, N, M, K, L, V, W, N2, N2_2, N2_3>(
             isolate, dictionary, key, value, details, entry_out,
         )
     }
@@ -15946,17 +15038,19 @@ impl<
     Shape: Copy,
     U: Copy,
     const N: i32,
-    const M: bool,
+    const M: i32,
+    const K: i32,
+    const L: bool,
     V: Copy,
     W: Copy,
-    const K: i32,
-    const L: i32,
     const N2: i32,
-> Add<Isolate, Handle<Derived>, T, U, N, M, V, W, K, L, N2> for Dictionary<Derived, Shape>
+    const N2_2: i32,
+    const N2_3: i32,
+> Add<Isolate, Handle<Derived>, T, U, N, M, K, L, V, W, N2, N2_2, N2_3> for Dictionary<Derived, Shape>
 where
     U: Hash<T> + AsHandle<T>,
-    HashTable<Derived, Shape>: TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived> + FirstProbe + EntryToIndex,
-    V: DetailsAtPut<Derived, W, K, L, N2>,
+    HashTable<Derived, Shape>: TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived> + FirstProbe,
+    V: DetailsAtPut<Derived, W, N2, N2_2, N2_3>,
 {
     #[inline(always)]
     unsafe fn add(
@@ -15967,7 +15061,7 @@ where
         details: PropertyDetails,
         entry_out: *mut InternalIndex,
     ) -> Handle<Derived> {
-        Dictionary::<Derived, Shape>::add::<T, U, N, M, V, W, K, L, N2>(
+        Dictionary::<Derived, Shape>::add::<T, U, N, M, K, L, V, W, N2, N2_2, N2_3>(
             isolate, dictionary, key, value, details, entry_out,
         )
     }
@@ -15979,18 +15073,19 @@ impl<
     Shape: Copy,
     U: Copy,
     const N: i32,
-    const M: bool,
+    const M: i32,
+    const K: i32,
+    const L: bool,
     V: Copy,
     W: Copy,
-    const K: i32,
-    const L: i32,
     const N2: i32,
-> Add<LocalIsolate, DirectHandle<Derived>, T, U, N, M, V, W, K, L, N2> for Dictionary<Derived, Shape>
+    const N2_2: i32,
+    const N2_3: i32,
+> Add<LocalIsolate, DirectHandle<Derived>, T, U, N, M, K, L, V, W, N2, N2_2, N2_3> for Dictionary<Derived, Shape>
 where
     U: Hash<T> + AsHandleLocalIsolate<T>,
-    HashTable<Derived, Shape>:
-        TryNew<LocalIsolate, Derived, LocalFactory> + Rehash<Derived> + FirstProbe + EntryToIndex,
-    V: DetailsAtPut<Derived, W, K, L, N2>,
+    HashTable<Derived, Shape>: TryNew<LocalIsolate, Derived, LocalFactory> + Rehash<Derived> + FirstProbe,
+    V: DetailsAtPut<Derived, W, N2, N2_2, N2_3>,
 {
     #[inline(always)]
     unsafe fn add(
@@ -16001,7 +15096,7 @@ where
         details: PropertyDetails,
         entry_out: *mut InternalIndex,
     ) -> DirectHandle<Derived> {
-        Dictionary::<Derived, Shape>::add_local_isolate_direct_handle::<T, U, N, M, V, W, K, L, N2>(
+        Dictionary::<Derived, Shape>::add_local_isolate_direct_handle::<T, U, N, M, K, L, V, W, N2, N2_2, N2_3>(
             isolate, dictionary, key, value, details, entry_out,
         )
     }
@@ -16013,18 +15108,19 @@ impl<
     Shape: Copy,
     U: Copy,
     const N: i32,
-    const M: bool,
+    const M: i32,
+    const K: i32,
+    const L: bool,
     V: Copy,
     W: Copy,
-    const K: i32,
-    const L: i32,
     const N2: i32,
-> Add<LocalIsolate, Handle<Derived>, T, U, N, M, V, W, K, L, N2> for Dictionary<Derived, Shape>
+    const N2_2: i32,
+    const N2_3: i32,
+> Add<LocalIsolate, Handle<Derived>, T, U, N, M, K, L, V, W, N2, N2_2, N2_3> for Dictionary<Derived, Shape>
 where
     U: Hash<T> + AsHandleLocalIsolate<T>,
-    HashTable<Derived, Shape>:
-        TryNew<LocalIsolate, Derived, LocalFactory> + Rehash<Derived> + FirstProbe + EntryToIndex,
-    V: DetailsAtPut<Derived, W, K, L, N2>,
+    HashTable<Derived, Shape>: TryNew<LocalIsolate, Derived, LocalFactory> + Rehash<Derived> + FirstProbe,
+    V: DetailsAtPut<Derived, W, N2, N2_2, N2_3>,
 {
     #[inline(always)]
     unsafe fn add(
@@ -16035,7 +15131,7 @@ where
         details: PropertyDetails,
         entry_out: *mut InternalIndex,
     ) -> Handle<Derived> {
-        Dictionary::<Derived, Shape>::add_local_isolate_handle::<T, U, N, M, V, W, K, L, N2>(
+        Dictionary::<Derived, Shape>::add_local_isolate_handle::<T, U, N, M, K, L, V, W, N2, N2_2, N2_3>(
             isolate, dictionary, key, value, details, entry_out,
         )
     }
@@ -16050,6 +15146,8 @@ impl SimpleNumberDictionary {
     ) -> Handle<Self> {
         Dictionary::<Self, SimpleNumberDictionaryShape>::at_put::<
             u32,
+            { HashTable::<Self, SimpleNumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<Self, SimpleNumberDictionaryShape>::ELEMENTS_START_INDEX },
             { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK },
             NumberDictionaryBaseShape,
             { Self::ENTRY_VALUE_INDEX },
@@ -16073,6 +15171,8 @@ impl SimpleNameDictionary {
     ) -> Handle<Self> {
         Dictionary::<Self, SimpleNameDictionaryShape>::at_put::<
             DirectHandle<Name>,
+            { HashTable::<Self, SimpleNameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<Self, SimpleNameDictionaryShape>::ELEMENTS_START_INDEX },
             { SimpleNameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
             BaseNameDictionaryShape,
             { Self::ENTRY_VALUE_INDEX },
@@ -16098,10 +15198,7 @@ impl NumberDictionary {
         // elements.
         if key > Self::REQUIRES_SLOW_ELEMENTS_LIMIT {
             if !dictionary_holder.is_null() {
-                JSObject::require_slow_elements(
-                    dictionary_holder.arrow().arrow().arrow(),
-                    <Tagged<Self>>::from_ptr(this),
-                );
+                JSObject::require_slow_elements(dictionary_holder.arrow().arrow().arrow(), Tagged::from_ptr(this));
             }
             Self::set_requires_slow_elements(this);
             return;
@@ -16151,6 +15248,8 @@ impl NumberDictionary {
         // them by creating new dictionary when required.
         let new_dictionary = Dictionary::<Self, NumberDictionaryShape>::at_put::<
             u32,
+            { HashTable::<Self, NumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<Self, NumberDictionaryShape>::ELEMENTS_START_INDEX },
             { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK },
             NumberDictionaryBaseShape,
             { Self::ENTRY_VALUE_INDEX },
@@ -16178,7 +15277,9 @@ impl NumberDictionary {
         value: DirectHandle<Object>,
     ) {
         Dictionary::<Self, NumberDictionaryShape>::unchecked_at_put::<
-            u32,
+            _,
+            { HashTable::<Self, NumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<Self, NumberDictionaryShape>::ELEMENTS_START_INDEX },
             { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK },
             NumberDictionaryBaseShape,
             { Self::ENTRY_VALUE_INDEX },
@@ -16206,25 +15307,27 @@ impl NumberDictionary {
         while begin.ne(end) {
             let i = InternalIndex::deref(&raw mut begin);
             let mut k = TaggedObject::new();
-            if HashTable::<Self, NumberDictionaryShape>::to_key_read_only_roots::<BaseShape<u32>>(
-                &raw mut (*this).base.base,
-                roots,
-                i,
-                &raw mut k,
-            ) {
+            if HashTable::to_key_read_only_roots::<
+                { HashTable::<Self, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<Self, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                BaseShape<u32>,
+            >(&raw mut (*this).base.base, roots, i, &raw mut k)
+            {
                 <TaggedArrayBase<FixedArray, Object>>::set_value(
                     elements.arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     pos,
-                    Dictionary::<Self, NumberDictionaryShape>::value_at::<{ Self::ENTRY_VALUE_INDEX }>(
-                        this as *mut Dictionary<Self, NumberDictionaryShape>,
-                        i,
-                    ),
+                    Dictionary::value_at::<
+                        { HashTable::<Self, NumberDictionaryShape>::ENTRY_SIZE },
+                        { HashTable::<Self, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                        { Self::ENTRY_VALUE_INDEX },
+                    >(this as *mut Dictionary<Self, NumberDictionaryShape>, i),
                     WriteBarrierModeScope::deref(&raw mut mode),
                 );
                 pos = pos.wrapping_add(1);
             }
             InternalIndex::inc(&raw mut begin);
         }
+        // DCHECK_EQ(pos, elements->ulength().value());
     }
 }
 
@@ -16246,11 +15349,14 @@ impl<Derived: Copy, Shape: Copy> ObjectHashTableBase<Derived, Shape> {
 
     pub unsafe fn lookup_with_hash(this: *mut Self, key: DirectHandle<Object>, hash: i32) -> TaggedObject
     where
-        HashTable<Derived, Shape>: FirstProbe + EntryToIndex,
+        HashTable<Derived, Shape>: FirstProbe,
     {
         let roots = get_read_only_roots();
+        // DCHECK(this->is_key(roots, *key));
         let entry = HashTable::<Derived, Shape>::find_entry_read_only_roots::<
             DirectHandle<Object>,
+            { ENTRY_SIZE },
+            { ELEMENTS_START_INDEX },
             { ObjectHashTableShapeBase::MATCH_NEEDS_HOLE_CHECK },
             ObjectHashTableShapeBase,
         >(this as *mut HashTable<Derived, Shape>, roots, key, hash);
@@ -16268,9 +15374,10 @@ impl<Derived: Copy, Shape: Copy> ObjectHashTableBase<Derived, Shape> {
     /// returned in case the key is not present.
     pub unsafe fn lookup(this: *mut Self, key: DirectHandle<Object>) -> TaggedObject
     where
-        HashTable<Derived, Shape>: FirstProbe + EntryToIndex,
+        HashTable<Derived, Shape>: FirstProbe,
     {
         let roots = get_read_only_roots();
+        // DCHECK(this->is_key(roots, *key));
         // If the object does not have an identity hash, it was never used as a key.
         let hash = Object::get_hash(key.deref_object());
         if is_undefined_object(hash) {
@@ -16295,11 +15402,12 @@ impl<Derived: Copy, Shape: Copy> ObjectHashTableBase<Derived, Shape> {
         value: DirectHandle<Object>,
     ) -> Handle<Derived>
     where
-        HashTable<Derived, Shape>:
-            FirstProbe + EntryToIndex + TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
+        HashTable<Derived, Shape>: FirstProbe + TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
         *mut Isolate: RehashObjectHashTableAndGcIfNeeded<Derived>,
         Self: AddEntry,
     {
+        // DCHECK(table->is_key(ReadOnlyRoots(isolate), *key));
+        // DCHECK(!IsTheHole(*value));
         // Make sure the key object has an identity hash code.
         let hash = Object::get_or_create_hash(key.deref_object(), isolate).value();
         Self::put_with_hash(isolate, table, key, value, hash)
@@ -16313,14 +15421,17 @@ impl<Derived: Copy, Shape: Copy> ObjectHashTableBase<Derived, Shape> {
         hash: i32,
     ) -> Handle<Derived>
     where
-        HashTable<Derived, Shape>:
-            FirstProbe + EntryToIndex + TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
+        HashTable<Derived, Shape>: FirstProbe + TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
         *mut Isolate: RehashObjectHashTableAndGcIfNeeded<Derived>,
         Self: AddEntry,
     {
         let roots = roots::ReadOnlyRoots::from_isolate(isolate);
+        // DCHECK(table->is_key(roots, *key));
+        // DCHECK(!IsTheHole(*value));
         let entry = HashTable::<Derived, Shape>::find_entry_read_only_roots::<
             DirectHandle<Object>,
+            { ENTRY_SIZE },
+            { ELEMENTS_START_INDEX },
             { ObjectHashTableShapeBase::MATCH_NEEDS_HOLE_CHECK },
             ObjectHashTableShapeBase,
         >(table.arrow().arrow() as *mut HashTable<Derived, Shape>, roots, key, hash);
@@ -16341,7 +15452,7 @@ impl<Derived: Copy, Shape: Copy> ObjectHashTableBase<Derived, Shape> {
         table = HashTable::<Derived, Shape>::ensure_capacity::<Isolate>(isolate, table, 1, AllocationType::Young);
         <Self as AddEntry>::add_entry(
             table.arrow().arrow() as *mut Self,
-            HashTable::<Derived, Shape>::find_insertion_entry(
+            HashTable::<Derived, Shape>::find_insertion_entry::<{ ENTRY_SIZE }, { ELEMENTS_START_INDEX }>(
                 table.arrow().arrow() as *mut HashTable<Derived, Shape>,
                 isolate,
                 hash as u32,
@@ -16360,9 +15471,9 @@ impl<Derived: Copy, Shape: Copy> ObjectHashTableBase<Derived, Shape> {
         was_present: *mut bool,
     ) -> Handle<Derived>
     where
-        HashTable<Derived, Shape>:
-            FirstProbe + EntryToIndex + TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
+        HashTable<Derived, Shape>: FirstProbe + TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
     {
+        // DCHECK(table->is_key(get_read_only_roots(), *key));
         let hash = Object::get_hash(key.deref_object());
         if is_undefined_object(hash) {
             *was_present = false;
@@ -16379,12 +15490,14 @@ impl<Derived: Copy, Shape: Copy> ObjectHashTableBase<Derived, Shape> {
         hash: i32,
     ) -> Handle<Derived>
     where
-        HashTable<Derived, Shape>:
-            FirstProbe + EntryToIndex + TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
+        HashTable<Derived, Shape>: FirstProbe + TryNew<Isolate, Derived, factory::Factory> + Rehash<Derived>,
     {
         let roots = get_read_only_roots();
+        // DCHECK(table->is_key(roots, *key));
         let entry = HashTable::<Derived, Shape>::find_entry_read_only_roots::<
             DirectHandle<Object>,
+            { ENTRY_SIZE },
+            { ELEMENTS_START_INDEX },
             { ObjectHashTableShapeBase::MATCH_NEEDS_HOLE_CHECK },
             ObjectHashTableShapeBase,
         >(table.arrow().arrow() as *mut HashTable<Derived, Shape>, roots, key, hash);
@@ -16419,15 +15532,17 @@ impl NameToIndexHashTable {
     pub unsafe fn lookup(this: *mut Self, key: Tagged<Name>) -> i32 {
         let roots = get_read_only_roots();
         let entry =
-            HashTable::<Self, NameToIndexShape>::find_entry_read_only_roots::<
-                Tagged<Name>,
+            HashTable::find_entry_read_only_roots::<
+                _,
+                { HashTable::<Self, NameToIndexShape>::ENTRY_SIZE },
+                { HashTable::<Self, NameToIndexShape>::ELEMENTS_START_INDEX },
                 { NameToIndexShape::MATCH_NEEDS_HOLE_CHECK },
                 NameToIndexShape,
             >(this as *mut HashTable<Self, NameToIndexShape>, roots, key, Name::hash(key.arrow()) as i32);
         if entry.is_not_found() {
             return -1;
         }
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
             &raw const (*this).base.base.base.base,
             Self::entry_to_value_index(entry) as u32,
         ))
@@ -16458,6 +15573,7 @@ impl NameToIndexHashTable {
         let value = Self::value_at(this, entry);
         if HeapObject::is_smi_object(value) {
             let index = Smi::to_int(value);
+            rt::dcheck!(0 <= index);
             return index;
         }
         -1
@@ -16479,7 +15595,7 @@ pub unsafe fn rehash_object_hash_table_and_gc_if_needed_ephemeron_hash_table(
     }
     // If we're out of luck, we didn't get a GC recently, and so rehashing
     // isn't enough to avoid a crash.
-    if !HashTable::<EphemeronHashTable, EphemeronHashTableShape>::has_sufficient_capacity_to_add(
+    if !HashTable::has_sufficient_capacity_to_add(
         table.arrow().arrow() as *mut HashTable<EphemeronHashTable, EphemeronHashTableShape>,
         1,
     ) {
@@ -16502,20 +15618,24 @@ pub unsafe fn rehash_object_hash_table_and_gc_if_needed_ephemeron_hash_table(
     }
 }
 
-pub unsafe fn rehash_object_hash_table_and_gc_if_needed<T: Copy, U: Copy>(isolate: *mut Isolate, table: Handle<T>)
-where
-    HashTable<T, U>: EntryToIndex + FirstProbe + Swap,
+pub unsafe fn rehash_object_hash_table_and_gc_if_needed<T: Copy, U: Copy, const N: i32, const M: usize, const K: i32>(
+    isolate: *mut Isolate,
+    table: Handle<T>,
+) where
+    HashTable<T, U>: FirstProbe,
 {
     // Rehash if more than 33% of the entries are deleted entries.
     // TODO(verwaest): Consider to shrink the fixed array in place.
     if HashTableBase::number_of_deleted_elements(table.arrow().arrow() as *const HashTableBase) << 1
         > HashTableBase::number_of_elements(table.arrow().arrow() as *const HashTableBase)
     {
-        HashTable::<T, U>::rehash::<ObjectHashTableShapeBase>(table.arrow().arrow() as *mut HashTable<T, U>);
+        HashTable::<T, U>::rehash::<N, { ELEMENTS_START_INDEX }, ObjectHashTableShapeBase, M, K>(
+            table.arrow().arrow() as *mut HashTable<T, U>
+        );
     }
     // If we're out of luck, we didn't get a GC recently, and so rehashing
     // isn't enough to avoid a crash.
-    if !HashTable::<T, U>::has_sufficient_capacity_to_add(table.arrow().arrow() as *mut HashTable<T, U>, 1) {
+    if !HashTable::has_sufficient_capacity_to_add(table.arrow().arrow() as *mut HashTable<T, U>, 1) {
         let nof = HashTableBase::number_of_elements(table.arrow().arrow() as *const HashTableBase).wrapping_add(1);
         let capacity = HashTableBase::compute_capacity(nof);
         if capacity > MAX_CAPACITY {
@@ -16528,14 +15648,16 @@ where
                     PerformHeapLimitCheck::new(true),
                 );
             }
-            HashTable::<T, U>::rehash::<ObjectHashTableShapeBase>(table.arrow().arrow() as *mut HashTable<T, U>);
+            HashTable::<T, U>::rehash::<N, { ELEMENTS_START_INDEX }, ObjectHashTableShapeBase, M, K>(
+                table.arrow().arrow() as *mut HashTable<T, U>,
+            );
         }
     }
 }
 
 rt::forward!(*mut Isolate as RehashObjectHashTableAndGcIfNeeded<EphemeronHashTable>: rehash_object_hash_table_and_gc_if_needed(isolate: Self, table: Handle<EphemeronHashTable>) = rehash_object_hash_table_and_gc_if_needed_ephemeron_hash_table);
-rt::forward!(*mut Isolate as RehashObjectHashTableAndGcIfNeeded<ObjectHashTable>: rehash_object_hash_table_and_gc_if_needed(isolate: Self, table: Handle<ObjectHashTable>) = rehash_object_hash_table_and_gc_if_needed::<ObjectHashTable, ObjectHashTableShape>);
-rt::forward!(*mut Isolate as RehashObjectHashTableAndGcIfNeeded<ObjectTwoHashTable>: rehash_object_hash_table_and_gc_if_needed(isolate: Self, table: Handle<ObjectTwoHashTable>) = rehash_object_hash_table_and_gc_if_needed::<ObjectTwoHashTable, ObjectMultiHashTableShape>);
+rt::forward!(*mut Isolate as RehashObjectHashTableAndGcIfNeeded<ObjectHashTable>: rehash_object_hash_table_and_gc_if_needed(isolate: Self, table: Handle<ObjectHashTable>) = rehash_object_hash_table_and_gc_if_needed::<ObjectHashTable, ObjectHashTableShape, { ENTRY_SIZE }, 2, { ObjectHashTableShapeBase::ENTRY_SIZE }>);
+rt::forward!(*mut Isolate as RehashObjectHashTableAndGcIfNeeded<ObjectTwoHashTable>: rehash_object_hash_table_and_gc_if_needed(isolate: Self, table: Handle<ObjectTwoHashTable>) = rehash_object_hash_table_and_gc_if_needed::<ObjectTwoHashTable, ObjectMultiHashTableShape, { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape>::ENTRY_SIZE }, 3, { ObjectMultiHashTableShape::ENTRY_SIZE }>);
 
 pub trait RehashObjectHashTableAndGcIfNeeded<T>: Sized {
     unsafe fn rehash_object_hash_table_and_gc_if_needed(isolate: *mut Isolate, table: Handle<T>);
@@ -16569,7 +15691,7 @@ impl ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape> {
 impl ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape> {
     pub unsafe fn add_entry(this: *mut Self, entry: InternalIndex, key: TaggedObject, value: TaggedObject) {
         let self_ = this as *mut ObjectHashTable;
-        HashTable::<ObjectHashTable, ObjectHashTableShape>::set_key(
+        HashTable::set_key(
             self_ as *mut HashTable<ObjectHashTable, ObjectHashTableShape>,
             HashTable::<ObjectHashTable, ObjectHashTableShape>::entry_to_index::<
                 { ENTRY_SIZE },
@@ -16587,14 +15709,15 @@ impl ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape> {
     }
 }
 
-rt::forward!(ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape> as AddEntry: add_entry(this: *mut Self, entry: InternalIndex, key: TaggedObject, value: TaggedObject) = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::add_entry);
-rt::forward!(ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape> as AddEntry: add_entry(this: *mut Self, entry: InternalIndex, key: TaggedObject, value: TaggedObject) = ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::add_entry);
+rt::forward!(ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape> as AddEntry: add_entry(this: *mut Self, entry: InternalIndex, key: TaggedObject, value: TaggedObject) = Self::add_entry);
+rt::forward!(ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape> as AddEntry: add_entry(this: *mut Self, entry: InternalIndex, key: TaggedObject, value: TaggedObject) = Self::add_entry);
 
 impl ObjectMultiHashTableBase {
     /// Returns the values associated with the given key. Return an std::array of
     /// holes if not found.
     pub unsafe fn lookup(this: *mut Self, key: DirectHandle<Object>) -> array<TaggedObject, 2> {
         let roots = get_read_only_roots();
+        // DCHECK(this->is_key(roots, *key));
         let hash_obj = Object::get_hash(key.deref_object());
         if is_undefined_object(hash_obj) {
             return array::<TaggedObject, 2> {
@@ -16605,8 +15728,10 @@ impl ObjectMultiHashTableBase {
             };
         }
         let hash = Smi::to_int(hash_obj);
-        let entry = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape>::find_entry_read_only_roots::<
-            DirectHandle<Object>,
+        let entry = HashTable::find_entry_read_only_roots::<
+            _,
+            { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape>::ENTRY_SIZE },
+            { ELEMENTS_START_INDEX },
             { ObjectHashTableShapeBase::MATCH_NEEDS_HOLE_CHECK },
             ObjectHashTableShapeBase,
         >(this as *mut HashTable<ObjectTwoHashTable, ObjectMultiHashTableShape>, roots, key, hash);
@@ -16625,11 +15750,11 @@ impl ObjectMultiHashTableBase {
         .wrapping_add(ObjectHashTableShapeBase::ENTRY_VALUE_INDEX);
         let mut values = array::<TaggedObject, 2>::new();
         for i in 0..2i32 {
-            *array::<TaggedObject, 2>::index_mut(&raw mut values, i as usize) =
-                <TaggedArrayBase<FixedArray, Object>>::get(
-                    &raw const (*this).base.base.base.base,
-                    start_index.wrapping_add(i) as u32,
-                );
+            *array::index_mut(&raw mut values, i as usize) = <TaggedArrayBase<FixedArray, Object>>::get(
+                &raw const (*this).base.base.base.base,
+                start_index.wrapping_add(i) as u32,
+            );
+            // DCHECK(!IsTheHole(values[i]));
         }
         values
     }
@@ -16642,10 +15767,13 @@ impl ObjectMultiHashTableBase {
         values: *const array<DirectHandle<Object>, 2>,
     ) -> Handle<ObjectTwoHashTable> {
         let roots = roots::ReadOnlyRoots::from_isolate(isolate);
+        // DCHECK(table->is_key(roots, *key));
         let hash = Object::get_or_create_hash(key.deref_object(), isolate).value();
         let mut entry =
-            HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape>::find_entry_read_only_roots::<
-                DirectHandle<Object>,
+            HashTable::find_entry_read_only_roots::<
+                _,
+                { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape>::ENTRY_SIZE },
+                { ELEMENTS_START_INDEX },
                 { ObjectHashTableShapeBase::MATCH_NEEDS_HOLE_CHECK },
                 ObjectHashTableShapeBase,
             >(
@@ -16656,15 +15784,24 @@ impl ObjectMultiHashTableBase {
             Self::set_entry_values(table.arrow().arrow() as *mut Self, entry, values);
             return table;
         }
-        rehash_object_hash_table_and_gc_if_needed::<ObjectTwoHashTable, ObjectMultiHashTableShape>(isolate, table);
+        rehash_object_hash_table_and_gc_if_needed::<
+            _,
+            ObjectMultiHashTableShape,
+            { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape>::ENTRY_SIZE },
+            3,
+            { ObjectMultiHashTableShape::ENTRY_SIZE },
+        >(isolate, table);
         // Check whether the hash table should be extended.
-        table = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape>::ensure_capacity::<Isolate>(
+        table = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape>::ensure_capacity(
             isolate,
             table,
             1,
             AllocationType::Young,
         );
-        entry = HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape>::find_insertion_entry(
+        entry = HashTable::find_insertion_entry::<
+            { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape>::ENTRY_SIZE },
+            { ELEMENTS_START_INDEX },
+        >(
             table.arrow().arrow() as *mut HashTable<ObjectTwoHashTable, ObjectMultiHashTableShape>,
             isolate,
             hash as u32,
@@ -16692,7 +15829,7 @@ impl ObjectMultiHashTableBase {
             <TaggedArrayBase<FixedArray, Object>>::set_value(
                 &raw mut (*this).base.base.base.base,
                 start_index.wrapping_add(i) as u32,
-                (*array::<DirectHandle<Object>, 2>::index(values, i as usize)).deref_object(),
+                (*array::index(values, i as usize)).deref_object(),
                 DEFAULT_MODE,
             );
         }
@@ -16703,20 +15840,15 @@ impl ObjectHashSet {
     pub unsafe fn add(isolate: *mut Isolate, mut set: Handle<Self>, key: DirectHandle<Object>) -> Handle<Self> {
         let hash = Object::get_or_create_hash(key.deref_object(), isolate).value();
         if !Self::has_with_hash(set.arrow().arrow(), isolate, key, hash) {
-            set = HashTable::<Self, ObjectHashSetShape>::ensure_capacity::<Isolate>(
-                isolate,
-                set,
-                1,
-                AllocationType::Young,
-            );
-            let entry = HashTable::<Self, ObjectHashSetShape>::find_insertion_entry(
-                set.arrow().arrow() as *mut HashTable<Self, ObjectHashSetShape>,
-                isolate,
-                hash as u32,
-            );
+            set = HashTable::<Self, ObjectHashSetShape>::ensure_capacity(isolate, set, 1, AllocationType::Young);
+            let entry =
+                HashTable::find_insertion_entry::<
+                    { HashTable::<Self, ObjectHashSetShape>::ENTRY_SIZE },
+                    { HashTable::<Self, ObjectHashSetShape>::ELEMENTS_START_INDEX },
+                >(set.arrow().arrow() as *mut HashTable<Self, ObjectHashSetShape>, isolate, hash as u32);
             <TaggedArrayBase<FixedArray, Object>>::set_value(
                 set.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                HashTable::<Self, ObjectHashSetShape>::entry_to_index_2::<
+                HashTable::<Self, ObjectHashSetShape>::entry_to_index::<
                     { HashTable::<Self, ObjectHashSetShape>::ENTRY_SIZE },
                     { HashTable::<Self, ObjectHashSetShape>::ELEMENTS_START_INDEX },
                 >(entry) as u32,
@@ -16731,9 +15863,7 @@ impl ObjectHashSet {
 
 impl JSSet {
     pub unsafe fn initialize(set: DirectHandle<Self>, isolate: *mut Isolate) {
-        let table = DirectHandle::<OrderedHashSet>::from_handle(factory::Factory::new_ordered_hash_set(
-            Isolate::factory(isolate),
-        ));
+        let table = DirectHandle::from_handle(factory::Factory::new_ordered_hash_set(Isolate::factory(isolate)));
         JSCollection::set_table(
             set.arrow().arrow().arrow() as *mut JSCollection,
             TaggedObject::from_tagged_impl(table.deref().base.base),
@@ -16742,9 +15872,9 @@ impl JSSet {
     }
 
     pub unsafe fn clear(isolate: *mut Isolate, set: DirectHandle<Self>) {
-        let mut table = Handle::<OrderedHashSet>::with_object(
-            cast::<TaggedObject, Tagged<OrderedHashSet>, OrderedHashSet, Object>(JSCollection::table(
-                set.arrow().arrow().arrow() as *const JSCollection,
+        let mut table = Handle::with_object(
+            cast::<OrderedHashSet, Object, _, Tagged<OrderedHashSet>>(JSCollection::table(
+                set.arrow().arrow().arrow() as *const JSCollection
             )),
             isolate,
         );
@@ -16760,15 +15890,12 @@ impl JSSet {
     }
 
     pub unsafe fn rehash(this: *mut Self, isolate: *mut Isolate) {
-        let table_handle = Handle::<OrderedHashSet>::with_object(
-            cast::<TaggedObject, Tagged<OrderedHashSet>, OrderedHashSet, Object>(JSCollection::table(
-                this as *const JSCollection,
-            )),
+        let table_handle = Handle::with_object(
+            cast::<OrderedHashSet, Object, _, Tagged<OrderedHashSet>>(JSCollection::table(this as *const JSCollection)),
             isolate,
         );
-        let new_table = DirectHandle::<OrderedHashSet>::from_handle(
-            OrderedHashSet::rehash::<Handle<OrderedHashSet>, MaybeHandle<OrderedHashSet>>(isolate, table_handle)
-                .to_handle_checked(),
+        let new_table = DirectHandle::from_handle(
+            OrderedHashSet::rehash::<_, MaybeHandle<OrderedHashSet>>(isolate, table_handle).to_handle_checked(),
         );
         JSCollection::set_table(
             this as *mut JSCollection,
@@ -16780,9 +15907,7 @@ impl JSSet {
 
 impl JSMap {
     pub unsafe fn initialize(map: DirectHandle<Self>, isolate: *mut Isolate) {
-        let table = DirectHandle::<OrderedHashMap>::from_handle(factory::Factory::new_ordered_hash_map(
-            Isolate::factory(isolate),
-        ));
+        let table = DirectHandle::from_handle(factory::Factory::new_ordered_hash_map(Isolate::factory(isolate)));
         JSCollection::set_table(
             map.arrow().arrow().arrow() as *mut JSCollection,
             TaggedObject::from_tagged_impl(table.deref().base.base),
@@ -16791,9 +15916,9 @@ impl JSMap {
     }
 
     pub unsafe fn clear(isolate: *mut Isolate, map: DirectHandle<Self>) {
-        let mut table = Handle::<OrderedHashMap>::with_object(
-            cast::<TaggedObject, Tagged<OrderedHashMap>, OrderedHashMap, Object>(JSCollection::table(
-                map.arrow().arrow().arrow() as *const JSCollection,
+        let mut table = Handle::with_object(
+            cast::<OrderedHashMap, Object, _, Tagged<OrderedHashMap>>(JSCollection::table(
+                map.arrow().arrow().arrow() as *const JSCollection
             )),
             isolate,
         );
@@ -16809,15 +15934,12 @@ impl JSMap {
     }
 
     pub unsafe fn rehash(this: *mut Self, isolate: *mut Isolate) {
-        let table_handle = Handle::<OrderedHashMap>::with_object(
-            cast::<TaggedObject, Tagged<OrderedHashMap>, OrderedHashMap, Object>(JSCollection::table(
-                this as *const JSCollection,
-            )),
+        let table_handle = Handle::with_object(
+            cast::<OrderedHashMap, Object, _, Tagged<OrderedHashMap>>(JSCollection::table(this as *const JSCollection)),
             isolate,
         );
-        let new_table = DirectHandle::<OrderedHashMap>::from_handle(
-            OrderedHashMap::rehash::<Handle<OrderedHashMap>, MaybeHandle<OrderedHashMap>>(isolate, table_handle)
-                .to_handle_checked(),
+        let new_table = DirectHandle::from_handle(
+            OrderedHashMap::rehash::<_, MaybeHandle<OrderedHashMap>>(isolate, table_handle).to_handle_checked(),
         );
         JSCollection::set_table(
             this as *mut JSCollection,
@@ -16829,10 +15951,7 @@ impl JSMap {
 
 impl JSWeakCollection {
     pub unsafe fn initialize(weak_collection: DirectHandle<Self>, isolate: *mut Isolate) {
-        let table = DirectHandle::<EphemeronHashTable>::from_handle(HashTable::<
-            EphemeronHashTable,
-            EphemeronHashTableShape,
-        >::make(
+        let table = DirectHandle::from_handle(HashTable::<EphemeronHashTable, EphemeronHashTableShape>::make(
             isolate,
             0,
             AllocationType::Young,
@@ -16851,18 +15970,23 @@ impl JSWeakCollection {
         value: DirectHandle<Object>,
         hash: i32,
     ) {
-        let table = Handle::<EphemeronHashTable>::with_object(
-            cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(Self::table(
+        rt::dcheck!(is_js_receiver(key.deref_object()) || is_symbol(key.deref_object()));
+        let table = Handle::with_object(
+            cast::<EphemeronHashTable, Object, _, Tagged<EphemeronHashTable>>(Self::table(
                 weak_collection.arrow().arrow().arrow(),
             )),
             Isolate::Current(),
         );
-        let new_table = DirectHandle::<EphemeronHashTable>::from_handle(ObjectHashTableBase::<
-            EphemeronHashTable,
-            EphemeronHashTableShape,
-        >::put_with_hash(
-            Isolate::Current(), table, key, value, hash
-        ));
+        // DCHECK(table->is_key(get_read_only_roots(), *key));
+        let new_table = DirectHandle::from_handle(
+            ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::put_with_hash(
+                Isolate::Current(),
+                table,
+                key,
+                value,
+                hash,
+            ),
+        );
         Self::set_table(
             weak_collection.arrow().arrow().arrow(),
             TaggedObject::from_tagged_impl(new_table.deref().base.base),
@@ -16871,29 +15995,30 @@ impl JSWeakCollection {
         if table.deref().base.base.ne(new_table.deref().base.base) {
             // Zap the old table since we didn't record slots for its elements.
             ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::fill_entries_with_holes(
-                DirectHandle::<EphemeronHashTable>::from_handle(table),
+                DirectHandle::from_handle(table),
             );
         }
     }
 
     pub unsafe fn delete(weak_collection: DirectHandle<Self>, key: DirectHandle<Object>, hash: i32) -> bool {
-        let table = Handle::<EphemeronHashTable>::with_object(
-            cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(Self::table(
+        rt::dcheck!(is_js_receiver(key.deref_object()) || is_symbol(key.deref_object()));
+        let table = Handle::with_object(
+            cast::<EphemeronHashTable, Object, _, Tagged<EphemeronHashTable>>(Self::table(
                 weak_collection.arrow().arrow().arrow(),
             )),
             Isolate::Current(),
         );
+        // DCHECK(table->is_key(get_read_only_roots(), *key));
         let mut was_present = false;
-        let new_table = DirectHandle::<EphemeronHashTable>::from_handle(ObjectHashTableBase::<
-            EphemeronHashTable,
-            EphemeronHashTableShape,
-        >::remove_with_hash(
-            Isolate::Current(),
-            table,
-            key,
-            &raw mut was_present,
-            hash,
-        ));
+        let new_table = DirectHandle::from_handle(
+            ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::remove_with_hash(
+                Isolate::Current(),
+                table,
+                key,
+                &raw mut was_present,
+                hash,
+            ),
+        );
         Self::set_table(
             weak_collection.arrow().arrow().arrow(),
             TaggedObject::from_tagged_impl(new_table.deref().base.base),
@@ -16902,7 +16027,7 @@ impl JSWeakCollection {
         if table.deref().base.base.ne(new_table.deref().base.base) {
             // Zap the old table since we didn't record slots for its elements.
             ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::fill_entries_with_holes(
-                DirectHandle::<EphemeronHashTable>::from_handle(table),
+                DirectHandle::from_handle(table),
             );
         }
         was_present
@@ -16910,8 +16035,8 @@ impl JSWeakCollection {
 
     pub unsafe fn get_entries(holder: DirectHandle<Self>, mut max_entries: u32) -> DirectHandle<JSArray> {
         let isolate = Isolate::Current();
-        let table = DirectHandle::<EphemeronHashTable>::with_object(
-            cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(Self::table(
+        let table = DirectHandle::with_object(
+            cast::<EphemeronHashTable, Object, _, Tagged<EphemeronHashTable>>(Self::table(
                 holder.arrow().arrow().arrow(),
             )),
             isolate,
@@ -16922,7 +16047,7 @@ impl JSWeakCollection {
             max_entries = HashTableBase::number_of_elements(table.arrow().arrow().arrow() as *const HashTableBase);
         }
         let values_per_entry: i32 = if is_js_weak_map_heap_object(holder.deref().base) { 2 } else { 1 };
-        let entries = DirectHandle::<FixedArray>::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
+        let entries = DirectHandle::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             max_entries.wrapping_mul(values_per_entry as u32),
             AllocationType::Young,
@@ -16939,7 +16064,9 @@ impl JSWeakCollection {
             && i < HashTableBase::capacity(table.arrow().arrow().arrow() as *const HashTableBase)
         {
             let mut key = TaggedObject::new();
-            if HashTable::<EphemeronHashTable, EphemeronHashTableShape>::to_key_read_only_roots::<
+            if HashTable::to_key_read_only_roots::<
+                { ENTRY_SIZE },
+                { ELEMENTS_START_INDEX },
                 BaseShape<DirectHandle<Object>>,
             >(
                 table.arrow().arrow().arrow() as *mut HashTable<EphemeronHashTable, EphemeronHashTableShape>,
@@ -16955,10 +16082,10 @@ impl JSWeakCollection {
                 );
                 count = count.wrapping_add(1);
                 if values_per_entry > 1 {
-                    let value = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::lookup(
+                    let value = ObjectHashTableBase::lookup(
                         table.arrow().arrow().arrow()
                             as *mut ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape>,
-                        direct_handle_tagged::<TaggedObject, Object>(key, isolate),
+                        direct_handle_tagged::<Object, TaggedObject>(key, isolate),
                     );
                     <TaggedArrayBase<FixedArray, Object>>::set_value(
                         entries.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -16971,9 +16098,10 @@ impl JSWeakCollection {
             }
             i += 1;
         }
+        rt::dcheck!(max_entries.wrapping_mul(values_per_entry as u32) == count);
         DirectHandle::from_handle(factory::Factory::new_js_array_with_elements(
             Isolate::factory(isolate),
-            DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(entries),
+            DirectHandle::from_direct_handle_fixed_array(entries),
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             AllocationType::Young,
         ))
@@ -16982,7 +16110,7 @@ impl JSWeakCollection {
 
 impl JSDisposableStackBase {
     pub unsafe fn initialize_js_disposable_stack_base(isolate: *mut Isolate, disposable_stack: DirectHandle<Self>) {
-        let array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
+        let array = DirectHandle::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
             0,
             AllocationType::Young,
@@ -17000,7 +16128,7 @@ impl JSDisposableStackBase {
         Self::set_state(disposable_stack.arrow().arrow().arrow(), DisposableStackState::Pending);
         Self::set_error(
             disposable_stack.arrow().arrow().arrow(),
-            TaggedUnion::<Union<Object, Hole>, TaggedObject>::from_tagged::<UninitializedHole>(
+            TaggedUnion::from_tagged(
                 FactoryBase::<factory::Factory>::uninitialized_value(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
                 )
@@ -17010,7 +16138,7 @@ impl JSDisposableStackBase {
         );
         Self::set_error_message(
             disposable_stack.arrow().arrow().arrow(),
-            TaggedUnion::<Union<Object, Hole>, TaggedObject>::from_tagged::<UninitializedHole>(
+            TaggedUnion::from_tagged(
                 FactoryBase::<factory::Factory>::uninitialized_value(
                     Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
                 )
@@ -17023,21 +16151,20 @@ impl JSDisposableStackBase {
 
 impl PropertyCell {
     pub unsafe fn clear_and_invalidate(this: *mut Self, isolate: *mut Isolate) {
+        rt::dcheck!(!is_property_cell_hole_object(Self::value(this)));
         let mut details = Self::property_details(this);
         details = details.set_cell_type(PropertyCellType::Constant);
         Self::transition(
             this,
             details,
-            DirectHandle::<Object>::from_handle_property_cell_hole(
-                FactoryBase::<factory::Factory>::property_cell_hole_value::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
-                ),
-            ),
+            DirectHandle::<Object>::from_handle_property_cell_hole(FactoryBase::property_cell_hole_value::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+            )),
         );
-        DependentCode::deoptimize_dependency_groups_tagged::<Self>(
+        DependentCode::deoptimize_dependency_groups_tagged(
             isolate,
-            <Tagged<Self>>::from_ptr(this),
-            Flags::<u32, u32, u32>::from_flag(DependentCode::PROPERTY_CELL_CHANGED_GROUP),
+            Tagged::from_ptr(this),
+            Flags::from_flag(DependentCode::PROPERTY_CELL_CHANGED_GROUP),
         );
     }
 
@@ -17055,7 +16182,7 @@ impl PropertyCell {
             return;
         }
         let mut accessor_pair = <Tagged<AccessorPair>>::new();
-        if !try_cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object, (), (), (), (), (), (), false>(
+        if !try_cast::<AccessorPair, _, _, _, _, _, _, _, _, _, _>(
             original_value.deref_object(),
             &raw mut accessor_pair,
         ) {
@@ -17066,23 +16193,22 @@ impl PropertyCell {
         if !maybe_cached_name.base.base.base.base.base.has_value() {
             return;
         }
-        let cached_entry = HashTable::<GlobalDictionary, GlobalDictionaryShape>::find_entry::<
-            DirectHandle<Name>,
+        let cached_entry = HashTable::find_entry::<
+            _,
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
             { GlobalDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
             GlobalDictionaryShape,
             BaseNameDictionaryShape,
         >(
             dictionary.arrow().arrow().arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>,
             isolate,
-            direct_handle_tagged::<Tagged<Name>, Name>(
-                *optional::<Tagged<Name>>::deref_mut(&raw mut maybe_cached_name),
-                isolate,
-            ),
+            direct_handle_tagged::<Name, Tagged<Name>>(*optional::deref_mut(&raw mut maybe_cached_name), isolate),
         );
         if cached_entry.is_not_found() {
             return;
         }
-        let cached_cell = DirectHandle::<Self>::with_object(
+        let cached_cell = DirectHandle::with_object(
             GlobalDictionary::cell_at(dictionary.arrow().arrow().arrow(), cached_entry),
             isolate,
         );
@@ -17094,9 +16220,9 @@ impl PropertyCell {
         }
         let new_cached_cell = factory::Factory::new_property_cell(
             Isolate::factory(isolate),
-            direct_handle_tagged::<Tagged<Name>, Name>(Self::name(cached_cell.arrow().arrow().arrow()), isolate),
+            direct_handle_tagged::<Name, Tagged<Name>>(Self::name(cached_cell.arrow().arrow().arrow()), isolate),
             Self::property_details(cached_cell.arrow().arrow().arrow()),
-            direct_handle_tagged::<TaggedObject, Object>(Self::value(cached_cell.arrow().arrow().arrow()), isolate),
+            direct_handle_tagged::<Object, TaggedObject>(Self::value(cached_cell.arrow().arrow().arrow()), isolate),
             AllocationType::Old,
         );
         GlobalDictionary::value_at_put(
@@ -17114,14 +16240,14 @@ impl PropertyCell {
         new_details: PropertyDetails,
         new_value: DirectHandle<Object>,
     ) -> Handle<Self> {
-        let cell = DirectHandle::<Self>::with_object(
-            GlobalDictionary::cell_at(dictionary.arrow().arrow().arrow(), entry),
-            isolate,
-        );
-        let name = DirectHandle::<Name>::with_object(Self::name(cell.arrow().arrow().arrow()), isolate);
+        let cell =
+            DirectHandle::with_object(GlobalDictionary::cell_at(dictionary.arrow().arrow().arrow(), entry), isolate);
+        let name = DirectHandle::with_object(Self::name(cell.arrow().arrow().arrow()), isolate);
         let original_details = Self::property_details(cell.arrow().arrow().arrow());
         let original_value =
             DirectHandle::<Object>::with_object_object(Self::value(cell.arrow().arrow().arrow()), isolate);
+        rt::dcheck!(original_details.is_configurable());
+        rt::dcheck!(!is_any_hole(original_value.deref_object()));
         // Swap with a new property cell.
         let new_cell = factory::Factory::new_property_cell(
             Isolate::factory(isolate),
@@ -17146,9 +16272,9 @@ pub unsafe fn remains_constant_type(cell: Tagged<PropertyCell>, value: TaggedObj
     if is_smi_object(PropertyCell::value(cell.arrow())) && is_smi_object(value) {
         return true;
     } else if is_heap_object(PropertyCell::value(cell.arrow())) && is_heap_object(value) {
-        let map = HeapObject::map(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(value).arrow());
+        let map = HeapObject::map(cast::<HeapObject, Object, _, TaggedHeapObject>(value).arrow());
         return HeapObject::map(
-            cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(PropertyCell::value(cell.arrow())).arrow(),
+            cast::<HeapObject, Object, _, TaggedHeapObject>(PropertyCell::value(cell.arrow())).arrow(),
         )
         .base
         .base
@@ -17171,6 +16297,8 @@ impl PropertyCell {
         value: TaggedObject,
         details: PropertyDetails,
     ) -> PropertyCellType {
+        rt::dcheck!(!is_any_hole(value));
+        // DCHECK(!is_any_hole(cell->value()));
         let on = details.cell_type();
         match on {
             PropertyCellType::Undefined => PropertyCellType::Constant,
@@ -17201,6 +16329,7 @@ impl PropertyCell {
         value: DirectHandle<Object>,
         mut details: PropertyDetails,
     ) -> Handle<Self> {
+        rt::dcheck!(!is_any_hole(value.deref_object()));
         let raw_cell = GlobalDictionary::cell_at(dictionary.arrow().arrow().arrow(), entry);
         check!(!is_any_hole(Self::value(raw_cell.arrow())), c"!IsAnyHole(raw_cell->value())");
         let original_details = Self::property_details(raw_cell.arrow());
@@ -17208,10 +16337,11 @@ impl PropertyCell {
         let invalidate =
             matches!(original_details.kind(), PropertyKind::Data) && matches!(details.kind(), PropertyKind::Accessor);
         let index = original_details.dictionary_index();
+        rt::dcheck!(0 < index);
         details = details.set_index(index);
         let new_type = Self::updated_type(isolate, raw_cell, value.deref_object(), original_details);
         details = details.set_cell_type(new_type);
-        let mut cell = Handle::<Self>::with_object(raw_cell, isolate);
+        let mut cell = Handle::with_object(raw_cell, isolate);
         if invalidate {
             cell = Self::invalidate_and_replace_entry(isolate, dictionary, entry, details, value);
         } else {
@@ -17224,10 +16354,10 @@ impl PropertyCell {
             // forever.
             if original_details.cell_type() != new_type || (!original_details.is_read_only() && details.is_read_only())
             {
-                DependentCode::deoptimize_dependency_groups_tagged::<Self>(
+                DependentCode::deoptimize_dependency_groups_tagged(
                     isolate,
                     cell.deref(),
-                    Flags::<u32, u32, u32>::from_flag(DependentCode::PROPERTY_CELL_CHANGED_GROUP),
+                    Flags::from_flag(DependentCode::PROPERTY_CELL_CHANGED_GROUP),
                 );
             }
             Self::invalidate_cached_property_if_needed(isolate, dictionary, original_details, original_value);
@@ -17238,16 +16368,17 @@ impl PropertyCell {
     /// For protectors:
     pub unsafe fn invalidate_protector(this: *mut Self, isolate: *mut Isolate) {
         if Self::value(this).base.ne(Smi::from_int(Protectors::PROTECTOR_INVALID).base) {
+            // DCHECK_EQ(value(), Smi::from_int(Protectors::PROTECTOR_VALID));
             Self::set_value_release_store_tag(
                 this,
                 TaggedObject::from_tagged_impl(Smi::from_int(Protectors::PROTECTOR_INVALID).base),
                 RELEASE_STORE,
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
             );
-            DependentCode::deoptimize_dependency_groups_tagged::<Self>(
+            DependentCode::deoptimize_dependency_groups_tagged(
                 isolate,
-                <Tagged<Self>>::from_ptr(this),
-                Flags::<u32, u32, u32>::from_flag(DependentCode::PROPERTY_CELL_CHANGED_GROUP),
+                Tagged::from_ptr(this),
+                Flags::from_flag(DependentCode::PROPERTY_CELL_CHANGED_GROUP),
             );
         }
     }
@@ -17267,6 +16398,7 @@ impl PropertyCell {
                 matches!(details.kind(), PropertyKind::Accessor),
                 c"IsAccessorInfo(value) || IsAccessorPair(value) == details.kind() == PropertyKind::kAccessor"
             );
+            rt::dcheck!(!matches!(cell_type, PropertyCellType::Undefined) || is_undefined_object(value));
         }
         true
     }
@@ -17274,6 +16406,7 @@ impl PropertyCell {
 
 impl JSGeneratorObject {
     pub unsafe fn code_offset(this: *const Self) -> i32 {
+        rt::dcheck!(HeapObject::is_smi_object(Self::input_or_debug_pos(this)));
         let mut code_offset = Smi::to_int(Self::input_or_debug_pos(this));
         // The stored bytecode offset is relative to a different base than what
         // is used in the source position table, hence the subtraction.
@@ -17285,7 +16418,9 @@ impl JSGeneratorObject {
     /// is suspended.
     pub unsafe fn source_position(this: *const Self) -> i32 {
         check!(Self::is_suspended(this), c"is_suspended()");
+        // DCHECK(function()->shared()->has_bytecode_array());
         let isolate = Isolate::Current();
+        // DCHECK(function() ->shared() ->GetBytecodeArray(isolate) ->has_source_position_table());
         let bytecode = SharedFunctionInfo::get_bytecode_array_isolate(
             JSFunction::shared(Self::function(this).arrow()).arrow(),
             isolate,
@@ -17296,30 +16431,30 @@ impl JSGeneratorObject {
 
 impl AccessCheckInfo {
     pub unsafe fn get(isolate: *mut Isolate, receiver: DirectHandle<JSObject>) -> Tagged<Self> {
+        // DCHECK(receiver->map()->is_access_check_needed());
         let maybe_constructor =
             Map::get_constructor(HeapObject::map(receiver.arrow().arrow().arrow() as *const HeapObject).arrow());
         if is_function_template_info(maybe_constructor) {
             let data_obj = TaggedObject::from_tagged_impl(
                 FunctionTemplateInfo::get_access_check_info(
-                    cast::<TaggedObject, Tagged<FunctionTemplateInfo>, FunctionTemplateInfo, Object>(maybe_constructor)
-                        .arrow(),
+                    cast::<FunctionTemplateInfo, Object, _, Tagged<FunctionTemplateInfo>>(maybe_constructor).arrow(),
                 )
                 .base
                 .base,
             );
             if is_undefined_object(data_obj) {
-                return <Tagged<Self>>::new();
+                return Tagged::new();
             }
-            return cast::<TaggedObject, Tagged<Self>, Self, Object>(data_obj);
+            return cast::<Self, Object, _, _>(data_obj);
         }
         // Might happen for a detached context.
         if !is_js_function(maybe_constructor) {
-            return <Tagged<Self>>::new();
+            return Tagged::new();
         }
-        let constructor = cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(maybe_constructor);
+        let constructor = cast::<JSFunction, Object, _, Tagged<JSFunction>>(maybe_constructor);
         // Might happen for the debug context.
         if !SharedFunctionInfo::is_api_function(JSFunction::shared(constructor.arrow()).arrow()) {
-            return <Tagged<Self>>::new();
+            return Tagged::new();
         }
         let data_obj = TaggedObject::from_tagged_impl(
             FunctionTemplateInfo::get_access_check_info(
@@ -17329,9 +16464,9 @@ impl AccessCheckInfo {
             .base,
         );
         if is_undefined_object(data_obj) {
-            return <Tagged<Self>>::new();
+            return Tagged::new();
         }
-        cast::<TaggedObject, Tagged<Self>, Self, Object>(data_obj)
+        cast::<Self, Object, _, _>(data_obj)
     }
 }
 

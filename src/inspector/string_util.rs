@@ -7,13 +7,12 @@
 use crate::include::v8_inspector::{StringBuffer, StringView};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_maybe::{AssignMove, Destroy, Maybe, NewWithZone, just, nothing_7};
+use crate::include::v8_maybe::{Dtor, Maybe, NewWithZone, OpAssign, just, nothing_7};
 use crate::include::v8_primitive::{NewStringType, String, WriteFlags};
 use crate::include::v8_value::Value;
-use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{
-    NewWithData, UniquePtrArray_2, allocator, default_delete, make_shared, make_shared_0_2, make_shared_2, make_unique,
-    make_unique_with_args_move, shared_ptr, unique_ptr,
+    NewWithData, UniquePtrArray_2, allocator, default_delete, make_shared, make_shared_with_2_args,
+    make_shared_with_arg, make_unique, make_unique_with_args_move, shared_ptr, unique_ptr,
 };
 use crate::lib::span::span;
 use crate::lib::string::u16string;
@@ -24,6 +23,7 @@ use crate::src::inspector::string_16::{String16, String16Builder};
 use crate::third_party::inspector_protocol::crdtp::cbor::{CBORTokenTag, CBORTokenizer, encode_binary, encode_from_utf16};
 use crate::third_party::inspector_protocol::crdtp::protocol_core::{DeserializerState, Serialize};
 use crate::third_party::inspector_protocol::crdtp::status::Error;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -45,10 +45,10 @@ impl StringUtil {
     }
 
     #[inline]
-    pub unsafe fn characters_latin1(s: *const String16) -> *const u8 { std::ptr::null::<u8>() }
+    pub unsafe fn characters_latin1(s: *const String16) -> *const u8 { ptr::null() }
 
     #[inline]
-    pub unsafe fn characters_utf8(s: *const String16) -> *const u8 { std::ptr::null::<u8>() }
+    pub unsafe fn characters_utf8(s: *const String16) -> *const u8 { ptr::null() }
 
     #[inline]
     pub unsafe fn characters_utf16(s: *const String16) -> *const u16 { String16::characters16(s) }
@@ -66,9 +66,7 @@ pub struct Binary {
 
 impl Binary {
     #[inline]
-    pub unsafe fn new_copy(other: Self) -> Self {
-        Self { bytes: <shared_ptr<vector<u8, allocator<u8>>>>::new_copy(other.bytes) }
-    }
+    pub unsafe fn new_copy(other: Self) -> Self { Self { bytes: shared_ptr::new_copy(other.bytes) } }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
@@ -77,58 +75,48 @@ impl Binary {
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: Self) -> *mut Self {
-        <shared_ptr<vector<u8, allocator<u8>>>>::assign(&raw mut (*this).bytes, other.bytes);
+        shared_ptr::assign(&raw mut (*this).bytes, other.bytes);
         this
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        <shared_ptr<vector<u8, allocator<u8>>>>::assign_move(&raw mut (*this).bytes, &raw mut (*other).bytes);
+        shared_ptr::assign_move(&raw mut (*this).bytes, &raw mut (*other).bytes);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <shared_ptr<vector<u8, allocator<u8>>>>::destroy(&raw mut (*this).bytes); }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).bytes); }
 }
 
 rt::forward!(Binary as NewWithZone<*mut Binary, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(Binary as AssignMove<*mut Binary, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(Binary as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Binary as OpAssign<*mut Binary, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(Binary as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Binary {
     #[inline]
-    pub unsafe fn new() -> Self { Self { bytes: make_shared_2::<vector<u8, allocator<u8>>>() } }
+    pub unsafe fn new() -> Self { Self { bytes: make_shared() } }
 
     #[inline]
-    pub unsafe fn data(self) -> *const u8 { vector::<u8, allocator<u8>>::data_mut(self.bytes.arrow()) }
+    pub unsafe fn data(self) -> *const u8 { vector::data_mut(self.bytes.arrow()) }
 
     #[inline]
-    pub unsafe fn size(self) -> usize { vector::<u8, allocator<u8>>::size(self.bytes.arrow()) }
+    pub unsafe fn size(self) -> usize { vector::size(self.bytes.arrow()) }
 
     #[inline]
     pub unsafe fn from_span(span: span<u8, *const u8>) -> Self {
-        Self::with_bytes(make_shared_0_2::<
-            __wrap_iter<*const u8>,
-            __wrap_iter<*const u8>,
-            vector<u8, allocator<u8>>,
-            __wrap_iter<*const u8>,
-            __wrap_iter<*const u8>,
-        >(span.begin(), span.end()))
+        Self::with_bytes(make_shared_with_2_args(span.begin(), span.end()))
     }
 
     #[inline]
     pub unsafe fn from_bytes(bytes: *mut vector<u8, allocator<u8>>) -> Self {
-        Self::with_bytes(make_shared::<
-            *mut vector<u8, allocator<u8>>,
-            vector<u8, allocator<u8>>,
-            vector<u8, allocator<u8>>,
-        >(bytes))
+        Self::with_bytes(make_shared_with_arg(bytes))
     }
 
     #[inline]
     pub unsafe fn with_bytes(mut bytes: shared_ptr<vector<u8, allocator<u8>>>) -> Self {
         let _bytes = rt::guard(&raw mut bytes);
-        Self { bytes: <shared_ptr<vector<u8, allocator<u8>>>>::new_copy(bytes) }
+        Self { bytes: shared_ptr::new_copy(bytes) }
     }
 }
 
@@ -164,19 +152,19 @@ pub unsafe fn split_byte(byte: u8, split: u8) -> pair<u8, u8> {
 
 pub unsafe fn decode_byte(byte: i8) -> Maybe<u8> {
     if b'A' as i8 <= byte && byte <= b'Z' as i8 {
-        return just::<u8>((byte as u8).wrapping_sub(b'A'));
+        return just((byte as u8).wrapping_sub(b'A'));
     }
     if b'a' as i8 <= byte && byte <= b'z' as i8 {
-        return just::<u8>((byte as u8).wrapping_sub(b'a').wrapping_add(26));
+        return just((byte as u8).wrapping_sub(b'a').wrapping_add(26));
     }
     if b'0' as i8 <= byte && byte <= b'9' as i8 {
-        return just::<u8>((byte as u8).wrapping_sub(b'0').wrapping_add(26).wrapping_add(26));
+        return just((byte as u8).wrapping_sub(b'0').wrapping_add(26).wrapping_add(26));
     }
     if byte as u8 == b'+' {
-        return just::<u8>(62);
+        return just(62);
     }
     if byte as u8 == b'/' {
-        return just::<u8>(63);
+        return just(63);
     }
     nothing_7()
 }
@@ -193,8 +181,7 @@ impl Binary {
         let mut last: u8 = 0;
         let mut n: usize = 0;
         while n < (*this).size() {
-            let split =
-                split_byte(*vector::<u8, allocator<u8>>::index_mut((*this).bytes.deref(), n), (2 + 2 * (n % 3)) as u8);
+            let split = split_byte(*vector::index_mut((*this).bytes.deref(), n), (2 + 2 * (n % 3)) as u8);
             u16string::push_back(&raw mut result, *table.offset((split.first | last) as isize) as u16);
             n += 1;
             if n < (*this).size() && n % 3 == 0 {
@@ -222,7 +209,7 @@ impl Binary {
             return Self::new();
         }
         rt::scoped!(vector<u8, allocator<u8>>, result = vector::<u8, allocator<u8>>::new());
-        vector::<u8, allocator<u8>>::reserve_4(&raw mut result, 3usize.wrapping_mul(String16::length(base64)) / 4);
+        vector::reserve(&raw mut result, 3usize.wrapping_mul(String16::length(base64)) / 4);
         let pad = b'=' as i8;
         // Iterate groups of four
         let mut i: usize = 0;
@@ -231,13 +218,13 @@ impl Binary {
             let mut b: u8 = 0;
             let mut c: u8 = 0;
             let mut d: u8 = 0;
-            if !Maybe::<u8>::to(&decode_byte(String16::index(base64, i) as i8), &raw mut a) {
+            if !Maybe::to(&decode_byte(String16::index(base64, i) as i8), &raw mut a) {
                 return Self::new();
             }
-            if !Maybe::<u8>::to(&decode_byte(String16::index(base64, i + 1) as i8), &raw mut b) {
+            if !Maybe::to(&decode_byte(String16::index(base64, i + 1) as i8), &raw mut b) {
                 return Self::new();
             }
-            if !Maybe::<u8>::to(&decode_byte(String16::index(base64, i.wrapping_add(2)) as i8), &raw mut c) {
+            if !Maybe::to(&decode_byte(String16::index(base64, i.wrapping_add(2)) as i8), &raw mut c) {
                 // Padding is allowed only in the group on the last two positions
                 if i.wrapping_add(4) < String16::length(base64)
                     || String16::index(base64, i.wrapping_add(2)) as i32 != pad as i32
@@ -246,7 +233,7 @@ impl Binary {
                     return Self::new();
                 }
             }
-            if !Maybe::<u8>::to(&decode_byte(String16::index(base64, i.wrapping_add(3)) as i8), &raw mut d) {
+            if !Maybe::to(&decode_byte(String16::index(base64, i.wrapping_add(3)) as i8), &raw mut d) {
                 // Padding is allowed only in the group on the last two positions
                 if i.wrapping_add(4) < String16::length(base64)
                     || String16::index(base64, i.wrapping_add(3)) as i32 != pad as i32
@@ -254,24 +241,17 @@ impl Binary {
                     return Self::new();
                 }
             }
-            vector::<u8, allocator<u8>>::push_back_move_3(&raw mut result, (a << 2) | (b as i32 >> 4) as u8);
+            vector::push_back(&raw mut result, (a << 2) | (b as i32 >> 4) as u8);
             if String16::index(base64, i.wrapping_add(2)) != b'=' as u16 {
-                vector::<u8, allocator<u8>>::push_back_move_3(
-                    &raw mut result,
-                    (0xFF & (b << 4)) | (c as i32 >> 2) as u8,
-                );
+                vector::<u8, allocator<u8>>::push_back(&raw mut result, (0xFF & (b << 4)) | (c as i32 >> 2) as u8);
             }
             if String16::index(base64, i.wrapping_add(3)) != b'=' as u16 {
-                vector::<u8, allocator<u8>>::push_back_move_3(&raw mut result, (0xFF & (c << 6)) | d);
+                vector::<u8, allocator<u8>>::push_back(&raw mut result, (0xFF & (c << 6)) | d);
             }
             i = i.wrapping_add(4);
         }
         *success = true;
-        Self::with_bytes(make_shared::<
-            *mut vector<u8, allocator<u8>>,
-            vector<u8, allocator<u8>>,
-            vector<u8, allocator<u8>>,
-        >(&raw mut result))
+        Self::with_bytes(make_shared_with_arg(&raw mut result))
     }
 }
 
@@ -279,7 +259,8 @@ pub unsafe fn to_v8_string(isolate: *mut Isolate, string: *const String16) -> Lo
     if String16::is_empty(string) {
         return String::empty(isolate);
     }
-    MaybeLocal::<String>::to_local_checked(&mut String::new_from_two_byte(
+    rt::dcheck!(String::MAX_LENGTH as usize > String16::length(string));
+    MaybeLocal::to_local_checked(&mut String::new_from_two_byte(
         isolate,
         String16::characters16(string),
         NewStringType::Normal,
@@ -291,7 +272,8 @@ pub unsafe fn to_v8_string_internalized(isolate: *mut Isolate, string: *const St
     if String16::is_empty(string) {
         return String::empty(isolate);
     }
-    MaybeLocal::<String>::to_local_checked(&mut String::new_from_two_byte(
+    rt::dcheck!(String::MAX_LENGTH as usize > String16::length(string));
+    MaybeLocal::to_local_checked(&mut String::new_from_two_byte(
         isolate,
         String16::characters16(string),
         NewStringType::Internalized,
@@ -300,22 +282,23 @@ pub unsafe fn to_v8_string_internalized(isolate: *mut Isolate, string: *const St
 }
 
 pub unsafe fn to_v8_string_internalized_str(isolate: *mut Isolate, str_: *const i8) -> Local<String> {
-    MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(isolate, str_, NewStringType::Internalized, -1))
+    MaybeLocal::to_local_checked(&mut String::new_from_utf8(isolate, str_, NewStringType::Internalized, -1))
 }
 
 pub unsafe fn to_v8_string_string_view(isolate: *mut Isolate, string: *const StringView) -> Local<String> {
     if StringView::length(string) == 0 {
         return String::empty(isolate);
     }
+    rt::dcheck!(String::MAX_LENGTH as usize > StringView::length(string));
     if StringView::is8_bit(string) {
-        return MaybeLocal::<String>::to_local_checked(&mut String::new_from_one_byte(
+        return MaybeLocal::to_local_checked(&mut String::new_from_one_byte(
             isolate,
             StringView::characters8(string),
             NewStringType::Normal,
             StringView::length(string) as i32,
         ));
     }
-    MaybeLocal::<String>::to_local_checked(&mut String::new_from_two_byte(
+    MaybeLocal::to_local_checked(&mut String::new_from_two_byte(
         isolate,
         StringView::characters16(string),
         NewStringType::Normal,
@@ -325,15 +308,13 @@ pub unsafe fn to_v8_string_string_view(isolate: *mut Isolate, string: *const Str
 
 /// TODO(dgozman): rename to toString16.
 pub unsafe fn to_protocol_string(ret: *mut String16, isolate: *mut Isolate, value: Local<String>) {
-    if value.base.base.is_empty()
-        || Value::is_null_or_undefined(Local::<String>::arrow(&raw const value) as *const Value)
-    {
+    if value.base.base.is_empty() || Value::is_null_or_undefined(Local::arrow(&raw const value) as *const Value) {
         *ret = String16::new();
         return;
     }
-    let length = String::length(Local::<String>::arrow(&raw const value)) as u32;
+    let length = String::length(Local::arrow(&raw const value)) as u32;
     rt::scoped!(UniquePtrArray_2<[u16; 0], *mut u16>, buffer = UniquePtrArray_2::<[u16; 0], *mut u16>::with_ptr(rt::operator_new_array(rt::array_size::<u16>(length as usize, 0)) as *mut u16));
-    String::write(Local::<String>::arrow(&raw const value), isolate, 0, length, buffer.get(), WriteFlags::NONE as i32);
+    String::write(Local::arrow(&raw const value), isolate, 0, length, buffer.get(), WriteFlags::NONE as i32);
     String16::construct_with_size(ret, buffer.get(), length as usize);
 }
 
@@ -349,13 +330,11 @@ pub unsafe fn to_protocol_string_truncated(
     value: Local<String>,
     max_length: usize,
 ) {
-    if value.base.base.is_empty()
-        || Value::is_null_or_undefined(Local::<String>::arrow(&raw const value) as *const Value)
-    {
+    if value.base.base.is_empty() || Value::is_null_or_undefined(Local::arrow(&raw const value) as *const Value) {
         *ret = String16::new();
         return;
     }
-    let length = String::length(Local::<String>::arrow(&raw const value)) as u32;
+    let length = String::length(Local::arrow(&raw const value)) as u32;
     if length == 0 || max_length == 0 {
         *ret = String16::new();
         return;
@@ -365,14 +344,7 @@ pub unsafe fn to_protocol_string_truncated(
         return;
     }
     rt::scoped!(UniquePtrArray_2<[u16; 0], *mut u16>, buffer = UniquePtrArray_2::<[u16; 0], *mut u16>::with_ptr(rt::operator_new_array(rt::array_size::<u16>(max_length + 1, 0)) as *mut u16));
-    String::write(
-        Local::<String>::arrow(&raw const value),
-        isolate,
-        0,
-        max_length as u32,
-        buffer.get(),
-        WriteFlags::NONE as i32,
-    );
+    String::write(Local::arrow(&raw const value), isolate, 0, max_length as u32, buffer.get(), WriteFlags::NONE as i32);
     let mut cut_index = max_length;
     // If the truncation boundary falls on a high (leading) surrogate
     // (0xD800..0xDBFF), back off by one code unit to avoid leaving an unpaired
@@ -386,7 +358,7 @@ pub unsafe fn to_protocol_string_truncated(
 }
 
 pub unsafe fn to_protocol_string_with_type_check(ret: *mut String16, isolate: *mut Isolate, value: Local<Value>) {
-    if value.base.base.is_empty() || !Value::is_string(Local::<Value>::arrow(&raw const value)) {
+    if value.base.base.is_empty() || !Value::is_string(Local::arrow(&raw const value)) {
         *ret = String16::new();
         return;
     }
@@ -485,7 +457,7 @@ pub struct EmptyStringBufferVtable {
 pub static EMPTY_STRING_BUFFER_VTABLE: rt::Const<(rt::VTable<EmptyStringBufferVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: EmptyStringBufferVtable {
             destroy: EmptyStringBuffer::destroy,
             delete: |p0| unsafe {
@@ -512,7 +484,7 @@ impl StringBuffer8 {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(STRING_BUFFER8_VTABLE);
-        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).data);
+        vector::destroy(&raw mut (*this).data);
         StringBuffer::destroy(this as *mut StringBuffer);
     }
 }
@@ -523,17 +495,14 @@ rt::forward!(StringBuffer8 as Delete<(), (), ()>: delete(this: *mut Self) = Self
 impl StringBuffer8 {
     #[inline]
     pub unsafe fn new(data: *mut vector<u8, allocator<u8>>) -> Self {
-        let mut this = Self { base: StringBuffer::new(), data: vector::<u8, allocator<u8>>::new_move(data) };
+        let mut this = Self { base: StringBuffer::new(), data: vector::new_move(data) };
         this.base.vptr = rt::table!(STRING_BUFFER8_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn string(this: *const Self) -> StringView {
-        StringView::with_characters(
-            vector::<u8, allocator<u8>>::data(&raw const (*this).data),
-            vector::<u8, allocator<u8>>::size(&raw const (*this).data),
-        )
+        StringView::with_characters(vector::data(&raw const (*this).data), vector::size(&raw const (*this).data))
     }
 }
 
@@ -549,7 +518,7 @@ pub struct StringBuffer8Vtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static STRING_BUFFER8_VTABLE: rt::Const<(rt::VTable<StringBuffer8Vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringBuffer8Vtable {
         destroy: StringBuffer8::destroy,
         delete: |p0| unsafe {
@@ -615,7 +584,7 @@ pub struct StringBuffer16Vtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static STRING_BUFFER16_VTABLE: rt::Const<(rt::VTable<StringBuffer16Vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringBuffer16Vtable {
         destroy: StringBuffer16::destroy,
         delete: |p0| unsafe {
@@ -632,24 +601,17 @@ impl StringBuffer {
     /// This method copies contents.
     pub unsafe fn create(string: StringView) -> unique_ptr<Self, default_delete<Self>> {
         if StringView::length(&raw const string) == 0 {
-            return unique_ptr::<Self, default_delete<Self>>::from_unique_ptr::<
-                unique_ptr<EmptyStringBuffer, default_delete<EmptyStringBuffer>>,
-                EmptyStringBuffer,
-            >(
-                &mut rt::scoped(make_unique::<
-                    EmptyStringBuffer,
-                    unique_ptr<EmptyStringBuffer, default_delete<EmptyStringBuffer>>,
-                >(EmptyStringBuffer::new()))
+            return unique_ptr::<Self, default_delete<Self>>::from_unique_ptr(
+                &mut rt::scoped(make_unique::<_, unique_ptr<EmptyStringBuffer, default_delete<EmptyStringBuffer>>>(
+                    EmptyStringBuffer::new(),
+                ))
                 .0,
             );
         }
         if StringView::is8_bit(&raw const string) {
-            return unique_ptr::<Self, default_delete<Self>>::from_unique_ptr::<
-                unique_ptr<StringBuffer8, default_delete<StringBuffer8>>,
-                StringBuffer8,
-            >(
-                &mut rt::scoped(make_unique_with_args_move::<vector<u8, allocator<u8>>, StringBuffer8>(
-                    &mut rt::scoped(vector::<u8, allocator<u8>>::with_first_first_2::<*const u8>(
+            return unique_ptr::<Self, default_delete<Self>>::from_unique_ptr(
+                &mut rt::scoped(make_unique_with_args_move::<StringBuffer8, _>(
+                    &mut rt::scoped(vector::<u8, allocator<u8>>::with_first_first(
                         StringView::characters8(&raw const string),
                         StringView::characters8(&raw const string).add(StringView::length(&raw const string)),
                     ))
@@ -666,10 +628,10 @@ impl StringBuffer {
                 StringView::characters16(&raw const string),
                 StringView::length(&raw const string),
             );
-            *t_2.p() = make_unique_with_args_move::<String16, StringBuffer16>(t.live());
+            *t_2.p() = make_unique_with_args_move(t.live());
             unique_ptr::<Self, default_delete<Self>>::from_unique_ptr::<
-                unique_ptr<StringBuffer16, default_delete<StringBuffer16>>,
                 StringBuffer16,
+                unique_ptr<StringBuffer16, default_delete<StringBuffer16>>,
             >(t_2.live())
         }
     }
@@ -678,21 +640,16 @@ impl StringBuffer {
 /// Creates a string buffer instance which owns |str|, a 16 bit string.
 pub unsafe fn string_buffer_from(str_: *mut String16) -> unique_ptr<StringBuffer, default_delete<StringBuffer>> {
     if String16::is_empty(str_) {
-        return unique_ptr::<StringBuffer, default_delete<StringBuffer>>::from_unique_ptr::<
-            unique_ptr<EmptyStringBuffer, default_delete<EmptyStringBuffer>>,
-            EmptyStringBuffer,
-        >(
-            &mut rt::scoped(make_unique::<
-                EmptyStringBuffer,
-                unique_ptr<EmptyStringBuffer, default_delete<EmptyStringBuffer>>,
-            >(EmptyStringBuffer::new()))
+        return unique_ptr::<StringBuffer, default_delete<StringBuffer>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<EmptyStringBuffer, default_delete<EmptyStringBuffer>>>(
+                EmptyStringBuffer::new(),
+            ))
             .0,
         );
     }
-    unique_ptr::<StringBuffer, default_delete<StringBuffer>>::from_unique_ptr::<
-        unique_ptr<StringBuffer16, default_delete<StringBuffer16>>,
-        StringBuffer16,
-    >(&mut rt::scoped(make_unique_with_args_move::<String16, StringBuffer16>(str_)).0)
+    unique_ptr::<StringBuffer, default_delete<StringBuffer>>::from_unique_ptr(
+        &mut rt::scoped(make_unique_with_args_move::<StringBuffer16, _>(str_)).0,
+    )
 }
 
 /// Creates a string buffer instance which owns |str|, an 8 bit string.
@@ -701,22 +658,17 @@ pub unsafe fn string_buffer_from(str_: *mut String16) -> unique_ptr<StringBuffer
 pub unsafe fn string_buffer_from_u8(
     str_: *mut vector<u8, allocator<u8>>,
 ) -> unique_ptr<StringBuffer, default_delete<StringBuffer>> {
-    if vector::<u8, allocator<u8>>::empty(str_) {
-        return unique_ptr::<StringBuffer, default_delete<StringBuffer>>::from_unique_ptr::<
-            unique_ptr<EmptyStringBuffer, default_delete<EmptyStringBuffer>>,
-            EmptyStringBuffer,
-        >(
-            &mut rt::scoped(make_unique::<
-                EmptyStringBuffer,
-                unique_ptr<EmptyStringBuffer, default_delete<EmptyStringBuffer>>,
-            >(EmptyStringBuffer::new()))
+    if vector::empty(str_) {
+        return unique_ptr::<StringBuffer, default_delete<StringBuffer>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<EmptyStringBuffer, default_delete<EmptyStringBuffer>>>(
+                EmptyStringBuffer::new(),
+            ))
             .0,
         );
     }
-    unique_ptr::<StringBuffer, default_delete<StringBuffer>>::from_unique_ptr::<
-        unique_ptr<StringBuffer8, default_delete<StringBuffer8>>,
-        StringBuffer8,
-    >(&mut rt::scoped(make_unique_with_args_move::<vector<u8, allocator<u8>>, StringBuffer8>(str_)).0)
+    unique_ptr::<StringBuffer, default_delete<StringBuffer>>::from_unique_ptr(
+        &mut rt::scoped(make_unique_with_args_move::<StringBuffer8, _>(str_)).0,
+    )
 }
 
 pub unsafe fn stack_trace_id_to_string(ret: *mut String16, id: usize) {

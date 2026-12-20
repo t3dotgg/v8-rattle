@@ -2,7 +2,7 @@ pub mod gtest;
 pub mod gtest_assertion_result;
 #[cfg(feature = "testing")]
 pub mod gtest_death_test;
-#[cfg(feature = "testing")]
+#[cfg(feature = "v8")]
 pub mod gtest_matchers;
 #[cfg(feature = "testing")]
 pub mod gtest_message;

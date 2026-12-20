@@ -5,12 +5,16 @@
 // From src/compiler/use-info.h
 
 use crate::lib::ostream::{ostream, print_str};
-use crate::src::base::hashing::{HashValueWithId, HashValueWithP, hash_combine, hash_combine_4};
+use crate::src::base::flags::Eq;
+use crate::src::base::hashing::{HashValueWithCreateArrayParameters, HashValueWithId, hash_combine_with_4_args};
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, print_machine_representation};
 use crate::src::compiler::feedback_source;
 use crate::src::compiler::feedback_source::{FeedbackSource, print_feedback_source};
 use crate::src::compiler::globals::CheckForMinusZeroMode;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
+use crate::src::copies::base::hashing::hash_combine_identify_zeros;
+#[cfg(feature = "dchecks")]
+use crate::{include::v8_internal::is64};
 
 /// Enum to specify if `+0` and `-0` should be treated as the same value.
 #[repr(u8)]
@@ -96,6 +100,7 @@ impl Truncation {
     pub unsafe fn is_used_as_word32(self) -> bool { Self::less_general(self.kind, TruncationKind::Word32) }
 
     #[inline]
+    // DCHECK(Is64());
     pub unsafe fn is_used_as_word64(self) -> bool { Self::less_general(self.kind, TruncationKind::Word64) }
 
     #[inline]
@@ -146,12 +151,11 @@ impl Truncation {
     pub unsafe fn kind(self) -> TruncationKind { self.kind }
 }
 
+rt::forward!(Truncation as Eq<Truncation>: eq(this: Self, other: Self) -> bool = Self::eq);
+
 #[inline]
 pub unsafe fn hash_value(truncation: Truncation) -> usize {
-    hash_combine::<TruncationKind, IdentifyZeros, TruncationKind, IdentifyZeros>(
-        truncation.kind(),
-        truncation.identify_zeros(),
-    )
+    hash_combine_identify_zeros(truncation.kind(), truncation.identify_zeros())
 }
 
 rt::forward!(Truncation as HashValueWithId: hash_value(truncation: Self) -> usize = hash_value);
@@ -246,6 +250,7 @@ impl UseInfo {
 
     #[inline]
     pub unsafe fn checked_bigint_truncating_word64(feedback: FeedbackSource) -> Self {
+        rt::dcheck!(is64());
         // Note that Trunction::word64() can safely use kIdentifyZero, because
         // TypeCheckKind::kBigInt will make sure we deopt for anything other than
         // type BigInt anyway.
@@ -253,6 +258,7 @@ impl UseInfo {
     }
 
     #[inline]
+    // DCHECK(Is64());
     pub unsafe fn checked_bigint64_as_word64(feedback: FeedbackSource) -> Self {
         Self::new(
             MachineRepresentation::Word64,
@@ -328,6 +334,7 @@ impl UseInfo {
     }
 
     #[inline]
+    // DCHECK(Is64());
     pub unsafe fn checked_safe_int_truncating_word32(feedback: FeedbackSource) -> Self {
         Self::new(
             MachineRepresentation::Word32,
@@ -338,6 +345,7 @@ impl UseInfo {
     }
 
     #[inline]
+    // DCHECK(Is64());
     pub unsafe fn checked_safe_int_as_word64(feedback: FeedbackSource) -> Self {
         Self::new(
             MachineRepresentation::Word64,
@@ -571,7 +579,14 @@ pub unsafe fn eq(lhs: *const UseInfo, rhs: *const UseInfo) -> bool {
 
 #[inline]
 pub unsafe fn hash_value_use_info(use_info: *const UseInfo) -> usize {
-    hash_combine_4::<MachineRepresentation, Truncation, TypeCheckKind, FeedbackSource, Truncation, TypeCheckKind>(
+    hash_combine_with_4_args::<
+        MachineRepresentation,
+        Truncation,
+        TypeCheckKind,
+        FeedbackSource,
+        Truncation,
+        TypeCheckKind,
+    >(
         UseInfo::representation(use_info),
         UseInfo::truncation(use_info),
         UseInfo::type_check(use_info),
@@ -579,7 +594,7 @@ pub unsafe fn hash_value_use_info(use_info: *const UseInfo) -> usize {
     )
 }
 
-rt::forward!(*const UseInfo as HashValueWithP: hash_value(use_info: Self) -> usize = hash_value_use_info);
+rt::forward!(*const UseInfo as HashValueWithCreateArrayParameters: hash_value(use_info: Self) -> usize = hash_value_use_info);
 
 #[inline]
 pub unsafe fn print_use_info(os: *mut ostream, use_info: *const UseInfo) -> *mut ostream {
@@ -601,4 +616,4 @@ pub unsafe fn print_use_info(os: *mut ostream, use_info: *const UseInfo) -> *mut
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const UseInfo>: print_opcode(os: Self, use_info: *const UseInfo) -> Self = print_use_info);
+rt::forward!(*mut ostream as OpShl<*const UseInfo>: op_shl(os: Self, use_info: *const UseInfo) -> Self = print_use_info);

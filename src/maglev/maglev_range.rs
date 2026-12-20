@@ -12,7 +12,7 @@ use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::bits::signed_mul_overflow64;
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::{MAX_SAFE_INTEGER, MIN_SAFE_INTEGER};
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::copies::lib::math::abs;
 use crate::src::objects::smi::Smi;
 
@@ -51,6 +51,9 @@ impl Range {
     #[inline]
     pub unsafe fn with_max(min: isize, max: isize) -> Self {
         let this = Self { min, max };
+        // DCHECK_IMPLIES(min != INF_MIN, IsSafeInteger(min));
+        // DCHECK_IMPLIES(max != INF_MAX, IsSafeInteger(max));
+        // DCHECK_LE(min, max);
         if !this.is_empty() {}
         this
     }
@@ -63,7 +66,7 @@ impl Range {
         if (*this).min == Self::INF_MIN {
             return optional::<isize>::new_isize();
         }
-        optional::from_v_2((*this).min)
+        optional::from_value_2((*this).min)
     }
 
     #[inline]
@@ -71,7 +74,7 @@ impl Range {
         if (*this).max == Self::INF_MAX {
             return optional::<isize>::new_isize();
         }
-        optional::from_v_2((*this).max)
+        optional::from_value_2((*this).max)
     }
 
     #[inline]
@@ -219,6 +222,7 @@ impl Range {
         }
         let widened_range = Self::with_max(min, max);
         // For soundness, widen operation must be an over-approximation.
+        rt::dcheck!(widened_range.contains_range(Self::union_(range, new_range)));
         widened_range
     }
 
@@ -414,6 +418,7 @@ impl Range {
         let max_lhs = r1.max;
         let mut min_rhs = r2.min;
         let mut max_rhs = r2.max;
+        rt::dcheck!(min_rhs >= 0);
         if max_rhs > 31 {
             // rhs can be larger than the bitmask
             max_rhs = 31;
@@ -441,6 +446,7 @@ impl Range {
         let max_lhs = r1.max;
         let mut min_rhs = r2.min;
         let mut max_rhs = r2.max;
+        rt::dcheck!(min_rhs >= 0);
         if max_rhs > 31 {
             // rhs can be larger than the bitmask
             max_rhs = 31;
@@ -458,8 +464,10 @@ impl Range {
         }
         let min_lhs = r1.min;
         let max_lhs = r1.max;
+        rt::dcheck!(min_lhs >= 0);
         let mut min_rhs = r2.min;
         let mut max_rhs = r2.max;
+        rt::dcheck!(min_rhs >= 0);
         if max_rhs > 31 {
             // rhs can be larger than the bitmask
             max_rhs = 31;
@@ -467,6 +475,8 @@ impl Range {
         }
         let min = min_lhs.wrapping_shr(max_rhs as u32);
         let max = max_lhs.wrapping_shr(min_rhs as u32);
+        rt::dcheck!(0 <= min);
+        rt::dcheck!(max <= 4294967295);
         Self::with_max(min, max)
     }
 
@@ -487,6 +497,7 @@ impl Range {
             return lhs;
         }
         lhs.max = lhs.max.min(rhs.max.wrapping_sub(1));
+        rt::dcheck!(lhs.min <= lhs.max);
         lhs
     }
 
@@ -502,6 +513,7 @@ impl Range {
             return lhs;
         }
         lhs.max = lhs.max.min(rhs.max);
+        rt::dcheck!(lhs.min <= lhs.max);
         lhs
     }
 
@@ -522,6 +534,7 @@ impl Range {
             return lhs;
         }
         lhs.min = lhs.min.max(rhs.min.wrapping_add(1));
+        rt::dcheck!(lhs.min <= lhs.max);
         lhs
     }
 
@@ -537,6 +550,7 @@ impl Range {
             return lhs;
         }
         lhs.min = lhs.min.max(rhs.min);
+        rt::dcheck!(lhs.min <= lhs.max);
         lhs
     }
 }
@@ -563,4 +577,4 @@ pub unsafe fn print_range(os: *mut ostream, r: *const Range) -> *mut ostream {
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const Range>: print_opcode(os: Self, r: *const Range) -> Self = print_range);
+rt::forward!(*mut ostream as OpShl<*const Range>: op_shl(os: Self, r: *const Range) -> Self = print_range);

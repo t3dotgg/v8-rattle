@@ -4,6 +4,8 @@
 //
 // From src/wasm/function-body-decoder-impl.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::array::array_256_3;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
@@ -22,9 +24,9 @@ use crate::src::wasm::function_body_decoder_impl::{
 };
 use crate::src::wasm::struct_types::{StructType, StructTypeBase};
 use crate::src::wasm::value_type::{
-    ModuleTypeIndex, RefTypeKind, ValueType, ValueTypeBase, WASM_ANY_REF, WASM_BOTTOM, WASM_EQ_REF, WASM_EQ_REF_STATIC,
-    WASM_I16, WASM_I32, WASM_I64, WASM_I8, WASM_S128, WASM_SHARED_ANY_REF, WASM_SHARED_EQ_REF_STATIC,
-    WASM_WAITQUEUE_REF, generic_kind,
+    RefTypeKind, ValueType, ValueTypeBase, WASM_ANY_REF, WASM_BOTTOM, WASM_EQ_REF, WASM_EQ_REF_STATIC, WASM_I16,
+    WASM_I32, WASM_I64, WASM_I8, WASM_S128, WASM_SHARED_ANY_REF, WASM_SHARED_EQ_REF_STATIC, WASM_WAITQUEUE_REF,
+    generic_kind,
 };
 use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_module::{WasmMemory, WasmModule};
@@ -71,10 +73,9 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         (*this).base.base.vptr = rt::table!(WASM_FULL_DECODER_VTABLE);
         (*this).locals_offset = 0;
         (*this).interface = PublishTrackingInterface::new();
-        (*this).stack = FastZoneVector::<ValueBaseFullValidationTag>::with_initial_size(16, zone);
+        (*this).stack = FastZoneVector::with_initial_size(16, zone);
         (*this).locals_initializers_stack = FastZoneVector::<u32>::new();
-        (*this).control =
-            FastZoneVector::<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>::with_initial_size(16, zone);
+        (*this).control = FastZoneVector::with_initial_size(16, zone);
         (*this).current_code_reachable_and_ok = true;
         (*this).has_nondefaultable_locals = true;
         (*this).current_catch = -1;
@@ -83,12 +84,9 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(WASM_FULL_DECODER_VTABLE);
-        FastZoneVector::<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>::reset(
-            &raw mut (*this).control,
-            (*this).base.zone,
-        );
-        FastZoneVector::<ValueBaseFullValidationTag>::reset(&raw mut (*this).stack, (*this).base.zone);
-        FastZoneVector::<u32>::reset(&raw mut (*this).locals_initializers_stack, (*this).base.zone);
+        FastZoneVector::reset(&raw mut (*this).control, (*this).base.zone);
+        FastZoneVector::reset(&raw mut (*this).stack, (*this).base.zone);
+        FastZoneVector::reset(&raw mut (*this).locals_initializers_stack, (*this).base.zone);
         WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::destroy_full_validation_tag_function_body(this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>);
     }
 
@@ -1777,7 +1775,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
 
     #[inline]
     pub unsafe fn unknown_opcode_error(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+        WasmDecoder::decode_error(
             decoder as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
             c"Invalid opcode 0x%x".as_ptr(),
             opcode,
@@ -1801,9 +1799,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             this as *mut Decoder,
             (*this).base.base.pc.offset(opcode_length as isize),
         );
-        if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_wasm_opcode::<
-            { FullValidationTag::VALIDATE },
-        >(
+        if !WasmDecoder::validate_wasm_opcode::<{ FullValidationTag::VALIDATE }>(
             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
             (*this).base.base.pc.offset(opcode_length as isize),
             opcode,
@@ -1811,15 +1807,17 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         ) {
             return 0;
         }
-        let input = Self::pop_with_expected_types_independent_value_type(this, WASM_S128);
+        let input = Self::pop_with_expected_type(this, WASM_S128);
         let result = Self::push_value_type_value_type(this, type_);
+        // DCHECK(!control.empty());
+        // DCHECK_EQ(current_code_reachable_and_ok, this->ok() && control.back().reachable());
         if (*this).current_code_reachable_and_ok {
             EmptyInterfaceBase::simd_lane_op(
                 &raw mut (*this).interface as *mut EmptyInterfaceBase,
                 this,
                 opcode,
                 &raw const imm,
-                vector_of_initializer_list::<ValueBaseFullValidationTag>(initializer_list::of(&[input])),
+                vector_of_initializer_list(initializer_list::of(&[input])),
                 result,
             );
         }
@@ -1837,9 +1835,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             this as *mut Decoder,
             (*this).base.base.pc.offset(opcode_length as isize),
         );
-        if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_wasm_opcode::<
-            { FullValidationTag::VALIDATE },
-        >(
+        if !WasmDecoder::validate_wasm_opcode::<{ FullValidationTag::VALIDATE }>(
             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
             (*this).base.base.pc.offset(opcode_length as isize),
             opcode,
@@ -1847,16 +1843,17 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         ) {
             return 0;
         }
-        let [v128, lane_val] =
-            Self::pop_with_expected_types_independent_value_type_value_type(this, WASM_S128, type_).__elems;
+        let [v128, lane_val] = Self::pop_with_expected_types_independent_value_type(this, WASM_S128, type_).__elems;
         let result = Self::push_value_type_value_type(this, WASM_S128.to_value_type());
+        // DCHECK(!control.empty());
+        // DCHECK_EQ(current_code_reachable_and_ok, this->ok() && control.back().reachable());
         if (*this).current_code_reachable_and_ok {
             EmptyInterfaceBase::simd_lane_op(
                 &raw mut (*this).interface as *mut EmptyInterfaceBase,
                 this,
                 opcode,
                 &raw const imm,
-                vector_of_initializer_list::<ValueBaseFullValidationTag>(initializer_list::of(&[v128, lane_val])),
+                vector_of_initializer_list(initializer_list::of(&[v128, lane_val])),
                 result,
             );
         }
@@ -1867,7 +1864,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
     pub unsafe fn decode_atomic_opcode(this: *mut Self, opcode: WasmOpcode, opcode_length: u32) -> u32 {
         // Fast check for out-of-range opcodes (only allow 0xfeXX).
         if !(!FullValidationTag::VALIDATE || opcode as i32 >> 8 == ATOMIC_PREFIX as i32) {
-            WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+            WasmDecoder::decode_error(
                 this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                 c"invalid atomic opcode: 0x%x".as_ptr(),
                 opcode,
@@ -2152,7 +2149,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 }
                 if (*memory_order).order == atomic_memory_order::ACQ_REL {
                     if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_acquire_release()) {
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_str_str_2(
+                        WasmDecoder::decode_error_with_2_args(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             (*this).base.base.pc.offset(opcode_length as isize),
                             c"invalid memory ordering: acquire-release requires --wasm-acquire-release flag".as_ptr(),
@@ -2164,7 +2161,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             }
             EXPR_PAUSE => {
                 if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                    WasmDecoder::decode_error(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
@@ -2176,7 +2173,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             }
             EXPR_STRUCT_ATOMIC_GET_S | EXPR_STRUCT_ATOMIC_GET_U => {
                 if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                    WasmDecoder::decode_error(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
@@ -2193,14 +2190,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut field = FieldImmediate::new::<FullValidationTag>(
+                let mut field = FieldImmediate::new(
                     this as *mut Decoder,
                     (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_field_immediate::<
-                    { FullValidationTag::VALIDATE },
-                >(
+                if !WasmDecoder::validate_field_immediate::<{ FullValidationTag::VALIDATE }>(
                     this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                     (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     &raw mut field,
@@ -2211,13 +2206,13 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 if !(!FullValidationTag::VALIDATE || field_type.base.is_packed()) {
                     {
                         rt::temp!(t, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_u32_u32(
+                        WasmDecoder::decode_error_u32_u32(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"%s: Field %d of type %d has type %s. Use struct.atomic.get instead.".as_ptr(),
                             WasmOpcodes::opcode_name(opcode),
                             field.field_imm.index,
                             field.struct_imm.base.index.base.index,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const field_type.base);
                                 t.live()
                             }),
@@ -2225,17 +2220,17 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     }
                     return 0;
                 }
-                let struct_obj = Self::pop_with_expected_types(
+                let struct_obj = Self::pop_with_expected_type_2(
                     this,
                     ValueType::ref_null(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
                 );
                 Self::push_value_type_value_type(this, field_type.unpacked());
-                if *SharedFlag::to_bool(&struct_obj.type_.base.is_shared()) {}
+                if *SharedFlag::to_ref(&struct_obj.type_.base.is_shared()) {}
                 return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(field.length);
             }
             EXPR_STRUCT_ATOMIC_GET => {
                 if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                    WasmDecoder::decode_error(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
@@ -2252,14 +2247,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut field = FieldImmediate::new::<FullValidationTag>(
+                let mut field = FieldImmediate::new(
                     this as *mut Decoder,
                     (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_field_immediate::<
-                    { FullValidationTag::VALIDATE },
-                >(
+                if !WasmDecoder::validate_field_immediate::<{ FullValidationTag::VALIDATE }>(
                     this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                     (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     &raw mut field,
@@ -2283,16 +2276,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 {
                     {
                         rt::temp!(t, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                            u32,
-                            u32,
-                            *const i8,
-                        >(
+                        WasmDecoder::decode_error_2(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"struct.atomic.get: Field %d of type %d has invalid type %s ".as_ptr(),
                             field.field_imm.index,
                             field.struct_imm.base.index.base.index,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const field_type.base);
                                 t.live()
                             }),
@@ -2300,12 +2289,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     }
                     return 0;
                 }
-                let struct_obj = Self::pop_with_expected_types(
+                let struct_obj = Self::pop_with_expected_type_2(
                     this,
                     ValueType::ref_null(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
                 );
                 Self::push_value_type_value_type(this, field_type.unpacked());
-                if !*SharedFlag::to_bool(&struct_obj.type_.base.is_shared()) {
+                if !*SharedFlag::to_ref(&struct_obj.type_.base.is_shared()) {
                     // Emitting atomic operations for unshared types as well would require
                     // aligning all i64 fields in them, potentially regressing memory
                     // usage.
@@ -2314,7 +2303,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             }
             EXPR_STRUCT_ATOMIC_SET => {
                 if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                    WasmDecoder::decode_error(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
@@ -2331,14 +2320,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut field = FieldImmediate::new::<FullValidationTag>(
+                let mut field = FieldImmediate::new(
                     this as *mut Decoder,
                     (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_field_immediate::<
-                    { FullValidationTag::VALIDATE },
-                >(
+                if !WasmDecoder::validate_field_immediate::<{ FullValidationTag::VALIDATE }>(
                     this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                     (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     &raw mut field,
@@ -2349,10 +2336,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 if !(!FullValidationTag::VALIDATE
                     || StructTypeBase::mutability(struct_type as *const StructTypeBase, field.field_imm.index))
                 {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_str_2::<
-                        u32,
-                        u32,
-                    >(
+                    WasmDecoder::decode_error_str_2(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"struct.atomic.set: Field %d of type %d is immutable.".as_ptr(),
                         field.field_imm.index,
@@ -2379,16 +2363,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 {
                     {
                         rt::temp!(t, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                            u32,
-                            u32,
-                            *const i8,
-                        >(
+                        WasmDecoder::decode_error_2(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"struct.atomic.set: Field %d of type %d has invalid type %s ".as_ptr(),
                             field.field_imm.index,
                             field.struct_imm.base.index.base.index,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const field_type.base);
                                 t.live()
                             }),
@@ -2396,13 +2376,13 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     }
                     return 0;
                 }
-                let struct_obj = Self::pop_with_expected_types_value_type_value_type(
+                let struct_obj = Self::pop_with_2_expected_types_2(
                     this,
                     ValueType::ref_null(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
                     field_type.unpacked(),
                 )
                 .__elems[0];
-                if *SharedFlag::to_bool(&struct_obj.type_.base.is_shared()) {}
+                if *SharedFlag::to_ref(&struct_obj.type_.base.is_shared()) {}
                 return opcode_length.wrapping_add(field.length).wrapping_add(MemoryOrderImmediate::LENGTH);
             }
             EXPR_STRUCT_ATOMIC_ADD
@@ -2412,7 +2392,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             | EXPR_STRUCT_ATOMIC_XOR
             | EXPR_STRUCT_ATOMIC_EXCHANGE => {
                 if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                    WasmDecoder::decode_error(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
@@ -2429,14 +2409,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut field = FieldImmediate::new::<FullValidationTag>(
+                let mut field = FieldImmediate::new(
                     this as *mut Decoder,
                     (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_field_immediate::<
-                    { FullValidationTag::VALIDATE },
-                >(
+                if !WasmDecoder::validate_field_immediate::<{ FullValidationTag::VALIDATE }>(
                     this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                     (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     &raw mut field,
@@ -2447,11 +2425,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 if !(!FullValidationTag::VALIDATE
                     || StructTypeBase::mutability(struct_type as *const StructTypeBase, field.field_imm.index))
                 {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                        *const i8,
-                        u32,
-                        u32,
-                    >(
+                    WasmDecoder::decode_error_2(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"%s: Field %d of type %d is immutable.".as_ptr(),
                         WasmOpcodes::opcode_name(opcode),
@@ -2473,13 +2447,13 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 {
                     {
                         rt::temp!(t, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_u32_u32(
+                        WasmDecoder::decode_error_u32_u32(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"%s: Field %d of type %d has invalid type %s ".as_ptr(),
                             WasmOpcodes::opcode_name(opcode),
                             field.field_imm.index,
                             field.struct_imm.base.index.base.index,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const field_type.base);
                                 t.live()
                             }),
@@ -2487,7 +2461,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     }
                     return 0;
                 }
-                Self::pop_with_expected_types_value_type_value_type(
+                Self::pop_with_2_expected_types_2(
                     this,
                     ValueType::ref_null(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
                     field_type.unpacked(),
@@ -2497,7 +2471,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             }
             EXPR_STRUCT_ATOMIC_COMPARE_EXCHANGE => {
                 if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                    WasmDecoder::decode_error(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
@@ -2514,14 +2488,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut field = FieldImmediate::new::<FullValidationTag>(
+                let mut field = FieldImmediate::new(
                     this as *mut Decoder,
                     (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_field_immediate::<
-                    { FullValidationTag::VALIDATE },
-                >(
+                if !WasmDecoder::validate_field_immediate::<{ FullValidationTag::VALIDATE }>(
                     this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                     (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     &raw mut field,
@@ -2532,11 +2504,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 if !(!FullValidationTag::VALIDATE
                     || StructTypeBase::mutability(struct_type as *const StructTypeBase, field.field_imm.index))
                 {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                        *const i8,
-                        u32,
-                        u32,
-                    >(
+                    WasmDecoder::decode_error_2(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"%s: Field %d of type %d is immutable.".as_ptr(),
                         WasmOpcodes::opcode_name(opcode),
@@ -2557,13 +2525,13 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 {
                     {
                         rt::temp!(t, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_u32_u32(
+                        WasmDecoder::decode_error_u32_u32(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"%s: Field %d of type %d has invalid type %s ".as_ptr(),
                             WasmOpcodes::opcode_name(opcode),
                             field.field_imm.index,
                             field.struct_imm.base.index.base.index,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const field_type.base);
                                 t.live()
                             }),
@@ -2571,7 +2539,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     }
                     return 0;
                 }
-                Self::pop_with_expected_types_value_type_value_type_value_type(
+                Self::pop_with_3_expected_types(
                     this,
                     ValueType::ref_null(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
                     field_type.unpacked(),
@@ -2582,7 +2550,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             }
             EXPR_STRUCT_WAIT => {
                 if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                    WasmDecoder::decode_error(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
@@ -2590,14 +2558,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected);
-                let mut field = FieldImmediate::new::<FullValidationTag>(
+                let mut field = FieldImmediate::new(
                     this as *mut Decoder,
                     (*this).base.base.pc.offset(opcode_length as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_field_immediate::<
-                    { FullValidationTag::VALIDATE },
-                >(
+                if !WasmDecoder::validate_field_immediate::<{ FullValidationTag::VALIDATE }>(
                     this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                     (*this).base.base.pc.offset(opcode_length as isize),
                     &raw mut field,
@@ -2617,15 +2583,23 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 {
                     {
                         rt::temp!(t, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_u32_module_type_index(this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>, c"%s: Field %d of type %d must be of type i32, i64, or subtype of eqref, found %s instead".as_ptr(), WasmOpcodes::opcode_name(opcode), field.struct_imm.base.index, field.field_imm.index, string::c_str({
-                            ValueTypeBase::name(t.p(), &raw const field_type.base);
-                            t.live()
-                        }));
+                        WasmDecoder::decode_error_u32_module_type_index(
+                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
+                            c"%s: Field %d of type %d must be of type i32, i64, or subtype of eqref, found %s instead"
+                                .as_ptr(),
+                            WasmOpcodes::opcode_name(opcode),
+                            field.struct_imm.base.index,
+                            field.field_imm.index,
+                            string::c_str_i8({
+                                ValueTypeBase::name(t.p(), &raw const field_type.base);
+                                t.live()
+                            }),
+                        );
                     }
                     return 0;
                 }
                 let expected_type: ValueType = if field_type.base.is_ref() {
-                    (*if *SharedFlag::to_bool(&field_type.base.is_shared()) {
+                    (*if *SharedFlag::to_ref(&field_type.base.is_shared()) {
                         WASM_SHARED_EQ_REF_STATIC.p()
                     } else {
                         WASM_EQ_REF_STATIC.p()
@@ -2647,7 +2621,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             }
             EXPR_ARRAY_WAIT => {
                 if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                    WasmDecoder::decode_error(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
@@ -2655,12 +2629,16 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     return 0;
                 }
                 WasmDetectedFeatures::add_shared((*this).base.detected);
-                let mut imm = ArrayIndexImmediate::new::<FullValidationTag>(
+                let mut imm = ArrayIndexImmediate::new(
                     this as *mut Decoder,
                     (*this).base.base.pc.offset(opcode_length as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>, (*this).base.base.pc.offset(opcode_length as isize), &raw mut imm) {
+                if !WasmDecoder::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(
+                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
+                    (*this).base.base.pc.offset(opcode_length as isize),
+                    &raw mut imm,
+                ) {
                     return 0;
                 }
                 let element_type = (*imm.array_type).element_type();
@@ -2675,17 +2653,13 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 {
                     {
                         rt::temp!(t, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                            *const i8,
-                            u32,
-                            *const i8,
-                        >(
+                        WasmDecoder::decode_error_2(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"%s: Array type %d must have element type i32, i64, or subtype of eqref, found %s instead"
                                 .as_ptr(),
                             WasmOpcodes::opcode_name(opcode),
                             imm.base.index.base.index,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const element_type.base);
                                 t.live()
                             }),
@@ -2694,7 +2668,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     return 0;
                 }
                 let expected_type: ValueType = if element_type.base.is_ref() {
-                    (*if *SharedFlag::to_bool(&element_type.base.is_shared()) {
+                    (*if *SharedFlag::to_ref(&element_type.base.is_shared()) {
                         WASM_SHARED_EQ_REF_STATIC.p()
                     } else {
                         WASM_EQ_REF_STATIC.p()
@@ -2717,7 +2691,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             }
             EXPR_WAITQUEUE_NOTIFY => {
                 if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                    WasmDecoder::decode_error(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
@@ -2735,7 +2709,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             }
             EXPR_WAITQUEUE_NEW => {
                 if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                    WasmDecoder::decode_error(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
@@ -2748,7 +2722,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             }
             EXPR_PUBLISH => {
                 if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                    WasmDecoder::decode_error(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
@@ -2762,7 +2736,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     return 0;
                 }
                 // No-op for unshared types.
-                if !*SharedFlag::to_bool(&value.type_.base.is_shared()) {
+                if !*SharedFlag::to_ref(&value.type_.base.is_shared()) {
                     return opcode_length;
                 }
                 // No-op for references to anything that cannot be a struct or array.
@@ -2771,6 +2745,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     || value.type_.base.is_reference_to(generic_kind::EQ)
                     || value.type_.base.is_reference_to(generic_kind::ANY)
                 {
+                    // DCHECK(!control.empty());
+                    // DCHECK_EQ(current_code_reachable_and_ok, this->ok() && control.back().reachable());
                     if (*this).current_code_reachable_and_ok {
                         PublishTrackingInterface::publish(&raw mut (*this).interface, this, &raw const value);
                     }
@@ -2779,7 +2755,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             }
             EXPR_ARRAY_ATOMIC_GET => {
                 if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                    WasmDecoder::decode_error(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
@@ -2796,12 +2772,16 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut imm = ArrayIndexImmediate::new::<FullValidationTag>(
+                let mut imm = ArrayIndexImmediate::new(
                     this as *mut Decoder,
                     (*this).base.base.pc.offset(MemoryOrderImmediate::LENGTH as isize).offset(opcode_length as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>, (*this).base.base.pc.offset(MemoryOrderImmediate::LENGTH as isize).offset(opcode_length as isize), &raw mut imm) {
+                if !WasmDecoder::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(
+                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
+                    (*this).base.base.pc.offset(MemoryOrderImmediate::LENGTH as isize).offset(opcode_length as isize),
+                    &raw mut imm,
+                ) {
                     return 0;
                 }
                 let element_type = (*imm.array_type).element_type();
@@ -2822,14 +2802,11 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     {
                         let mut t = rt::room!(ValueType);
                         rt::temp!(t_2, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_str_2::<
-                            u32,
-                            *const i8,
-                        >(
+                        WasmDecoder::decode_error_str_2(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"array.atomic.get: Array %d has invalid element type %s ".as_ptr(),
                             imm.base.index.base.index,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t_2.p(), {
                                     t = (*imm.array_type).element_type();
                                     &raw const t.base
@@ -2840,19 +2817,19 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     }
                     return 0;
                 }
-                let array_obj = Self::pop_with_expected_types_value_type_independent_value_type(
+                let array_obj = Self::pop_with_expected_types_value_type(
                     this,
                     ValueType::ref_null(ArrayIndexImmediate::heap_type(&raw const imm)),
                     WASM_I32,
                 )
                 .__elems[0];
                 Self::push_value_type_value_type(this, element_type.unpacked());
-                if *SharedFlag::to_bool(&array_obj.type_.base.is_shared()) {}
+                if *SharedFlag::to_ref(&array_obj.type_.base.is_shared()) {}
                 return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(imm.base.length);
             }
             EXPR_ARRAY_ATOMIC_GET_S | EXPR_ARRAY_ATOMIC_GET_U => {
                 if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                    WasmDecoder::decode_error(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
@@ -2869,28 +2846,28 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut imm = ArrayIndexImmediate::new::<FullValidationTag>(
+                let mut imm = ArrayIndexImmediate::new(
                     this as *mut Decoder,
                     (*this).base.base.pc.offset(MemoryOrderImmediate::LENGTH as isize).offset(opcode_length as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>, (*this).base.base.pc.offset(MemoryOrderImmediate::LENGTH as isize).offset(opcode_length as isize), &raw mut imm) {
+                if !WasmDecoder::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(
+                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
+                    (*this).base.base.pc.offset(MemoryOrderImmediate::LENGTH as isize).offset(opcode_length as isize),
+                    &raw mut imm,
+                ) {
                     return 0;
                 }
                 let element_type = (*imm.array_type).element_type();
                 if !(!FullValidationTag::VALIDATE || element_type.base.is_packed()) {
                     {
                         rt::temp!(t, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                            *const i8,
-                            u32,
-                            *const i8,
-                        >(
+                        WasmDecoder::decode_error_2(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"%s: Array type %d has type %s. Use array.atomic.get instead.".as_ptr(),
                             WasmOpcodes::opcode_name(opcode),
                             imm.base.index.base.index,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const element_type.base);
                                 t.live()
                             }),
@@ -2898,19 +2875,19 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     }
                     return 0;
                 }
-                let array_obj = Self::pop_with_expected_types_value_type_independent_value_type(
+                let array_obj = Self::pop_with_expected_types_value_type(
                     this,
                     ValueType::ref_null(ArrayIndexImmediate::heap_type(&raw const imm)),
                     WASM_I32,
                 )
                 .__elems[0];
                 Self::push_value_type_value_type(this, element_type.unpacked());
-                if *SharedFlag::to_bool(&array_obj.type_.base.is_shared()) {}
+                if *SharedFlag::to_ref(&array_obj.type_.base.is_shared()) {}
                 return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(imm.base.length);
             }
             EXPR_ARRAY_ATOMIC_SET => {
                 if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                    WasmDecoder::decode_error(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
@@ -2927,16 +2904,20 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut imm = ArrayIndexImmediate::new::<FullValidationTag>(
+                let mut imm = ArrayIndexImmediate::new(
                     this as *mut Decoder,
                     (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>, (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize), &raw mut imm) {
+                if !WasmDecoder::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(
+                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
+                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                    &raw mut imm,
+                ) {
                     return 0;
                 }
                 if !(!FullValidationTag::VALIDATE || (*imm.array_type).base.mutability()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_4::<u32>(
+                    WasmDecoder::decode_error_3(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"array.atomic.set: Array type %d is immutable".as_ptr(),
                         imm.base.index.base.index,
@@ -2962,14 +2943,11 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 {
                     {
                         rt::temp!(t, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_str_2::<
-                            ModuleTypeIndex,
-                            *const i8,
-                        >(
+                        WasmDecoder::decode_error_str_2(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"array.atomic.set: Array type %d has invalid type %s ".as_ptr(),
                             imm.base.index,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const element_type.base);
                                 t.live()
                             }),
@@ -2977,13 +2955,13 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     }
                     return 0;
                 }
-                Self::pop_with_expected_types_value_type_value_type_independent_value_type(
+                Self::pop_with_expected_types_value_type_value_type_value_type(
                     this,
                     ValueType::ref_null(ArrayIndexImmediate::heap_type(&raw const imm)),
                     WASM_I32,
                     element_type.unpacked(),
                 );
-                if *SharedFlag::to_bool(&ArrayIndexImmediate::heap_type(&raw const imm).base.is_shared()) {}
+                if *SharedFlag::to_ref(&ArrayIndexImmediate::heap_type(&raw const imm).base.is_shared()) {}
                 return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(imm.base.length);
             }
             EXPR_ARRAY_ATOMIC_ADD
@@ -2993,7 +2971,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             | EXPR_ARRAY_ATOMIC_XOR
             | EXPR_ARRAY_ATOMIC_EXCHANGE => {
                 if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                    WasmDecoder::decode_error(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
@@ -3010,19 +2988,20 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut imm = ArrayIndexImmediate::new::<FullValidationTag>(
+                let mut imm = ArrayIndexImmediate::new(
                     this as *mut Decoder,
                     (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>, (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize), &raw mut imm) {
+                if !WasmDecoder::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(
+                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
+                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                    &raw mut imm,
+                ) {
                     return 0;
                 }
                 if !(!FullValidationTag::VALIDATE || (*imm.array_type).base.mutability()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_str_2::<
-                        *const i8,
-                        u32,
-                    >(
+                    WasmDecoder::decode_error_str_2(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"%s: Array type %d is immutable".as_ptr(),
                         WasmOpcodes::opcode_name(opcode),
@@ -3043,16 +3022,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 {
                     {
                         rt::temp!(t, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                            *const i8,
-                            ModuleTypeIndex,
-                            *const i8,
-                        >(
+                        WasmDecoder::decode_error_2(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"%s: Array type %d has invalid type %s ".as_ptr(),
                             WasmOpcodes::opcode_name(opcode),
                             imm.base.index,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const element_type.base);
                                 t.live()
                             }),
@@ -3060,7 +3035,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     }
                     return 0;
                 }
-                Self::pop_with_expected_types_value_type_value_type_independent_value_type(
+                Self::pop_with_expected_types_value_type_value_type_value_type(
                     this,
                     ValueType::ref_null(ArrayIndexImmediate::heap_type(&raw const imm)),
                     WASM_I32,
@@ -3071,7 +3046,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             }
             EXPR_ARRAY_ATOMIC_COMPARE_EXCHANGE => {
                 if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                    WasmDecoder::decode_error(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
@@ -3088,19 +3063,20 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
                     return 0;
                 }
-                let mut imm = ArrayIndexImmediate::new::<FullValidationTag>(
+                let mut imm = ArrayIndexImmediate::new(
                     this as *mut Decoder,
                     (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>, (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize), &raw mut imm) {
+                if !WasmDecoder::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(
+                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
+                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                    &raw mut imm,
+                ) {
                     return 0;
                 }
                 if !(!FullValidationTag::VALIDATE || (*imm.array_type).base.mutability()) {
-                    WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_str_2::<
-                        *const i8,
-                        u32,
-                    >(
+                    WasmDecoder::decode_error_str_2(
                         this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                         c"%s: Array type %d is immutable".as_ptr(),
                         WasmOpcodes::opcode_name(opcode),
@@ -3120,16 +3096,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 {
                     {
                         rt::temp!(t, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                            *const i8,
-                            ModuleTypeIndex,
-                            *const i8,
-                        >(
+                        WasmDecoder::decode_error_2(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"%s: Array type %d has invalid type %s ".as_ptr(),
                             WasmOpcodes::opcode_name(opcode),
                             imm.base.index,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const element_type.base);
                                 t.live()
                             }),
@@ -3149,7 +3121,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             }
             _ => {
                 // This path is only possible if we are validating.
-                WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error(
+                WasmDecoder::decode_error(
                     this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                     c"invalid atomic opcode: 0x%x".as_ptr(),
                     opcode,
@@ -3164,9 +3136,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             MemoryAccessImmediateKind::Atomic
         };
         let mut imm = Self::make_memory_access_immediate(this, opcode_length, element_size_log2, kind);
-        if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_memory_access_immediate::<
-            { FullValidationTag::VALIDATE },
-        >(
+        if !WasmDecoder::validate_memory_access_immediate::<{ FullValidationTag::VALIDATE }>(
             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
             (*this).base.base.pc.offset(opcode_length as isize),
             &raw mut imm,
@@ -3174,7 +3144,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             return false as u32;
         }
         if !(!FullValidationTag::VALIDATE || imm.alignment == element_size_log2) {
-            WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_str::<u32, u32>(
+            WasmDecoder::decode_error_str(
                 this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                 (*this).base.base.pc,
                 c"invalid alignment for atomic operation; expected alignment is %u, actual alignment is %u".as_ptr(),
@@ -3210,12 +3180,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
     ) -> bool {
         let arity = (*merge).arity;
-        let actual = FastZoneVector::<ValueBaseFullValidationTag>::size(&raw const (*this).stack).wrapping_sub(
-            (*FastZoneVector::<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>::back(
-                &raw mut (*this).control,
-            ))
-            .stack_depth,
-        );
+        let actual = FastZoneVector::size(&raw const (*this).stack)
+            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
         // Handle trivial cases first. Arity 0 is the most common case.
         if arity == 0
             && (matches!(
@@ -3237,10 +3203,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 actual >= arity
             }
         {
-            if (*FastZoneVector::<ValueBaseFullValidationTag>::back(&raw mut (*this).stack))
-                .type_
-                .eq((*merge).vals.first.type_)
-            {
+            if (*FastZoneVector::back(&raw mut (*this).stack)).type_.eq((*merge).vals.first.type_) {
                 return true;
             }
         }
@@ -3253,12 +3216,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
     ) -> bool {
         let arity = (*merge).arity;
-        let actual = FastZoneVector::<ValueBaseFullValidationTag>::size(&raw const (*this).stack).wrapping_sub(
-            (*FastZoneVector::<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>::back(
-                &raw mut (*this).control,
-            ))
-            .stack_depth,
-        );
+        let actual = FastZoneVector::size(&raw const (*this).stack)
+            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
         // Handle trivial cases first. Arity 0 is the most common case.
         if arity == 0
             && (matches!(
@@ -3280,10 +3239,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 actual >= arity
             }
         {
-            if (*FastZoneVector::<ValueBaseFullValidationTag>::back(&raw mut (*this).stack))
-                .type_
-                .eq((*merge).vals.first.type_)
-            {
+            if (*FastZoneVector::back(&raw mut (*this).stack)).type_.eq((*merge).vals.first.type_) {
                 return true;
             }
         }
@@ -3296,12 +3252,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
     ) -> bool {
         let arity = (*merge).arity;
-        let actual = FastZoneVector::<ValueBaseFullValidationTag>::size(&raw const (*this).stack).wrapping_sub(
-            (*FastZoneVector::<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>::back(
-                &raw mut (*this).control,
-            ))
-            .stack_depth,
-        );
+        let actual = FastZoneVector::size(&raw const (*this).stack)
+            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
         // Handle trivial cases first. Arity 0 is the most common case.
         if arity == 0
             && (matches!(
@@ -3323,10 +3275,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 actual >= arity
             }
         {
-            if (*FastZoneVector::<ValueBaseFullValidationTag>::back(&raw mut (*this).stack))
-                .type_
-                .eq((*merge).vals.first.type_)
-            {
+            if (*FastZoneVector::back(&raw mut (*this).stack)).type_.eq((*merge).vals.first.type_) {
                 return true;
             }
         }
@@ -3339,12 +3288,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
     ) -> bool {
         let arity = (*merge).arity;
-        let actual = FastZoneVector::<ValueBaseFullValidationTag>::size(&raw const (*this).stack).wrapping_sub(
-            (*FastZoneVector::<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>::back(
-                &raw mut (*this).control,
-            ))
-            .stack_depth,
-        );
+        let actual = FastZoneVector::size(&raw const (*this).stack)
+            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
         // Handle trivial cases first. Arity 0 is the most common case.
         if arity == 0
             && (matches!(
@@ -3366,13 +3311,9 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 actual >= arity
             }
         {
-            if (*FastZoneVector::<ValueBaseFullValidationTag>::back(&raw mut (*this).stack))
-                .type_
-                .eq((*merge).vals.first.type_)
-            {
+            if (*FastZoneVector::back(&raw mut (*this).stack)).type_.eq((*merge).vals.first.type_) {
                 PcForErrorsValidate::set_pc_for_errors(
-                    FastZoneVector::<ValueBaseFullValidationTag>::back(&raw mut (*this).stack)
-                        as *mut PcForErrorsValidate,
+                    FastZoneVector::back(&raw mut (*this).stack) as *mut PcForErrorsValidate,
                     (*this).base.base.pc,
                 );
                 return true;
@@ -3387,12 +3328,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
     ) -> bool {
         let arity = (*merge).arity;
-        let actual = FastZoneVector::<ValueBaseFullValidationTag>::size(&raw const (*this).stack).wrapping_sub(
-            (*FastZoneVector::<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>::back(
-                &raw mut (*this).control,
-            ))
-            .stack_depth,
-        );
+        let actual = FastZoneVector::size(&raw const (*this).stack)
+            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
         // Handle trivial cases first. Arity 0 is the most common case.
         if arity == 0
             && (matches!(
@@ -3414,10 +3351,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 actual >= arity
             }
         {
-            if (*FastZoneVector::<ValueBaseFullValidationTag>::back(&raw mut (*this).stack))
-                .type_
-                .eq((*merge).vals.first.type_)
-            {
+            if (*FastZoneVector::back(&raw mut (*this).stack)).type_.eq((*merge).vals.first.type_) {
                 return true;
             }
         }
@@ -3430,12 +3364,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
     ) -> bool {
         let arity = (*merge).arity;
-        let actual = FastZoneVector::<ValueBaseFullValidationTag>::size(&raw const (*this).stack).wrapping_sub(
-            (*FastZoneVector::<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>::back(
-                &raw mut (*this).control,
-            ))
-            .stack_depth,
-        );
+        let actual = FastZoneVector::size(&raw const (*this).stack)
+            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
         // Handle trivial cases first. Arity 0 is the most common case.
         if arity == 0
             && (matches!(
@@ -3457,10 +3387,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 actual >= arity
             }
         {
-            if (*FastZoneVector::<ValueBaseFullValidationTag>::back(&raw mut (*this).stack))
-                .type_
-                .eq((*merge).vals.first.type_)
-            {
+            if (*FastZoneVector::back(&raw mut (*this).stack)).type_.eq((*merge).vals.first.type_) {
                 return true;
             }
         }
@@ -3475,20 +3402,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
     ) -> bool {
         let merge_description: *const i8 = c"branch".as_ptr();
         let arity = (*merge).arity;
-        let actual = FastZoneVector::<ValueBaseFullValidationTag>::size(&raw const (*this).stack).wrapping_sub(
-            (*FastZoneVector::<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>::back(
-                &raw mut (*this).control,
-            ))
-            .stack_depth,
-        );
+        let actual = FastZoneVector::size(&raw const (*this).stack)
+            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
         if DecodingMode::FunctionBody == DecodingMode::ConstantExpression
-            || !ControlBaseFullValidationTag::<ValueBaseFullValidationTag>::unreachable(FastZoneVector::<
-                ControlBaseFullValidationTag<ValueBaseFullValidationTag>,
-            >::back(
-                &raw mut (*this).control
-            ))
+            || !ControlBaseFullValidationTag::unreachable(FastZoneVector::back(&raw mut (*this).control))
         {
             if if !matches!(
                 StackElementsCountMode::from_raw_publish_tracking_interface(false as u8),
@@ -3498,11 +3417,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             } else {
                 actual < arity
             } {
-                WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                    u32,
-                    *const i8,
-                    u32,
-                >(
+                WasmDecoder::decode_error_2(
                     this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                     c"expected %u elements on the stack for %s, found %u".as_ptr(),
                     arity,
@@ -3512,8 +3427,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 return false;
             }
             // Typecheck the topmost {merge->arity} values on the stack.
-            let stack_values = FastZoneVector::<ValueBaseFullValidationTag>::end(&raw const (*this).stack)
-                .offset((arity as isize).wrapping_neg());
+            let stack_values = FastZoneVector::end(&raw const (*this).stack).offset((arity as isize).wrapping_neg());
             for i in 0..arity {
                 let val = stack_values.offset(i as isize);
                 let old = Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i);
@@ -3521,16 +3435,16 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     {
                         rt::temp!(t, string);
                         rt::temp!(t_2, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_str_u32(
+                        WasmDecoder::decode_error_str_str_u32(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"type error in %s[%u] (expected %s, got %s)".as_ptr(),
                             merge_description,
                             i,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const (*old).type_.base);
                                 t.live()
                             }),
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t_2.p(), &raw const (*val).type_.base);
                                 t_2.live()
                             }),
@@ -3547,11 +3461,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             StackElementsCountMode::NonStrictCounting
         ) && actual > arity
         {
-            WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                u32,
-                *const i8,
-                u32,
-            >(
+            WasmDecoder::decode_error_2(
                 this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                 c"expected %u elements on the stack for %s, found %u".as_ptr(),
                 arity,
@@ -3584,20 +3494,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
     ) -> bool {
         let merge_description: *const i8 = c"return".as_ptr();
         let arity = (*merge).arity;
-        let actual = FastZoneVector::<ValueBaseFullValidationTag>::size(&raw const (*this).stack).wrapping_sub(
-            (*FastZoneVector::<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>::back(
-                &raw mut (*this).control,
-            ))
-            .stack_depth,
-        );
+        let actual = FastZoneVector::size(&raw const (*this).stack)
+            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
         if DecodingMode::FunctionBody == DecodingMode::ConstantExpression
-            || !ControlBaseFullValidationTag::<ValueBaseFullValidationTag>::unreachable(FastZoneVector::<
-                ControlBaseFullValidationTag<ValueBaseFullValidationTag>,
-            >::back(
-                &raw mut (*this).control
-            ))
+            || !ControlBaseFullValidationTag::unreachable(FastZoneVector::back(&raw mut (*this).control))
         {
             if if !matches!(
                 StackElementsCountMode::from_raw_publish_tracking_interface(false as u8),
@@ -3607,11 +3509,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             } else {
                 actual < arity
             } {
-                WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                    u32,
-                    *const i8,
-                    u32,
-                >(
+                WasmDecoder::decode_error_2(
                     this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                     c"expected %u elements on the stack for %s, found %u".as_ptr(),
                     arity,
@@ -3621,8 +3519,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 return false;
             }
             // Typecheck the topmost {merge->arity} values on the stack.
-            let stack_values = FastZoneVector::<ValueBaseFullValidationTag>::end(&raw const (*this).stack)
-                .offset((arity as isize).wrapping_neg());
+            let stack_values = FastZoneVector::end(&raw const (*this).stack).offset((arity as isize).wrapping_neg());
             for i in 0..arity {
                 let val = stack_values.offset(i as isize);
                 let old = Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i);
@@ -3630,16 +3527,16 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     {
                         rt::temp!(t, string);
                         rt::temp!(t_2, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_str_u32(
+                        WasmDecoder::decode_error_str_str_u32(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"type error in %s[%u] (expected %s, got %s)".as_ptr(),
                             merge_description,
                             i,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const (*old).type_.base);
                                 t.live()
                             }),
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t_2.p(), &raw const (*val).type_.base);
                                 t_2.live()
                             }),
@@ -3656,11 +3553,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             StackElementsCountMode::NonStrictCounting
         ) && actual > arity
         {
-            WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                u32,
-                *const i8,
-                u32,
-            >(
+            WasmDecoder::decode_error_2(
                 this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                 c"expected %u elements on the stack for %s, found %u".as_ptr(),
                 arity,
@@ -3693,20 +3586,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
     ) -> bool {
         let merge_description: *const i8 = c"branch".as_ptr();
         let arity = (*merge).arity;
-        let actual = FastZoneVector::<ValueBaseFullValidationTag>::size(&raw const (*this).stack).wrapping_sub(
-            (*FastZoneVector::<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>::back(
-                &raw mut (*this).control,
-            ))
-            .stack_depth,
-        );
+        let actual = FastZoneVector::size(&raw const (*this).stack)
+            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
         if DecodingMode::FunctionBody == DecodingMode::ConstantExpression
-            || !ControlBaseFullValidationTag::<ValueBaseFullValidationTag>::unreachable(FastZoneVector::<
-                ControlBaseFullValidationTag<ValueBaseFullValidationTag>,
-            >::back(
-                &raw mut (*this).control
-            ))
+            || !ControlBaseFullValidationTag::unreachable(FastZoneVector::back(&raw mut (*this).control))
         {
             if if !matches!(
                 StackElementsCountMode::from_raw_publish_tracking_interface(false as u8),
@@ -3716,11 +3601,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             } else {
                 actual < arity
             } {
-                WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                    u32,
-                    *const i8,
-                    u32,
-                >(
+                WasmDecoder::decode_error_2(
                     this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                     c"expected %u elements on the stack for %s, found %u".as_ptr(),
                     arity,
@@ -3730,8 +3611,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 return false;
             }
             // Typecheck the topmost {merge->arity} values on the stack.
-            let stack_values = FastZoneVector::<ValueBaseFullValidationTag>::end(&raw const (*this).stack)
-                .offset((arity as isize).wrapping_neg());
+            let stack_values = FastZoneVector::end(&raw const (*this).stack).offset((arity as isize).wrapping_neg());
             for i in 0..arity {
                 let val = stack_values.offset(i as isize);
                 let old = Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i);
@@ -3739,16 +3619,16 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     {
                         rt::temp!(t, string);
                         rt::temp!(t_2, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_str_u32(
+                        WasmDecoder::decode_error_str_str_u32(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"type error in %s[%u] (expected %s, got %s)".as_ptr(),
                             merge_description,
                             i,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const (*old).type_.base);
                                 t.live()
                             }),
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t_2.p(), &raw const (*val).type_.base);
                                 t_2.live()
                             }),
@@ -3765,11 +3645,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             StackElementsCountMode::NonStrictCounting
         ) && actual > arity
         {
-            WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                u32,
-                *const i8,
-                u32,
-            >(
+            WasmDecoder::decode_error_2(
                 this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                 c"expected %u elements on the stack for %s, found %u".as_ptr(),
                 arity,
@@ -3819,20 +3695,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
     ) -> bool {
         let merge_description: *const i8 = c"branch".as_ptr();
         let arity = (*merge).arity;
-        let actual = FastZoneVector::<ValueBaseFullValidationTag>::size(&raw const (*this).stack).wrapping_sub(
-            (*FastZoneVector::<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>::back(
-                &raw mut (*this).control,
-            ))
-            .stack_depth,
-        );
+        let actual = FastZoneVector::size(&raw const (*this).stack)
+            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
         if DecodingMode::FunctionBody == DecodingMode::ConstantExpression
-            || !ControlBaseFullValidationTag::<ValueBaseFullValidationTag>::unreachable(FastZoneVector::<
-                ControlBaseFullValidationTag<ValueBaseFullValidationTag>,
-            >::back(
-                &raw mut (*this).control
-            ))
+            || !ControlBaseFullValidationTag::unreachable(FastZoneVector::back(&raw mut (*this).control))
         {
             if if !matches!(
                 StackElementsCountMode::from_raw_publish_tracking_interface(false as u8),
@@ -3842,11 +3710,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             } else {
                 actual < arity
             } {
-                WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                    u32,
-                    *const i8,
-                    u32,
-                >(
+                WasmDecoder::decode_error_2(
                     this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                     c"expected %u elements on the stack for %s, found %u".as_ptr(),
                     arity,
@@ -3856,8 +3720,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 return false;
             }
             // Typecheck the topmost {merge->arity} values on the stack.
-            let stack_values = FastZoneVector::<ValueBaseFullValidationTag>::end(&raw const (*this).stack)
-                .offset((arity as isize).wrapping_neg());
+            let stack_values = FastZoneVector::end(&raw const (*this).stack).offset((arity as isize).wrapping_neg());
             for i in 0..arity {
                 let val = stack_values.offset(i as isize);
                 let old = Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i);
@@ -3865,16 +3728,16 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     {
                         rt::temp!(t, string);
                         rt::temp!(t_2, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_str_u32(
+                        WasmDecoder::decode_error_str_str_u32(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"type error in %s[%u] (expected %s, got %s)".as_ptr(),
                             merge_description,
                             i,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const (*old).type_.base);
                                 t.live()
                             }),
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t_2.p(), &raw const (*val).type_.base);
                                 t_2.live()
                             }),
@@ -3894,11 +3757,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             StackElementsCountMode::NonStrictCounting
         ) && actual > arity
         {
-            WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                u32,
-                *const i8,
-                u32,
-            >(
+            WasmDecoder::decode_error_2(
                 this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                 c"expected %u elements on the stack for %s, found %u".as_ptr(),
                 arity,
@@ -3952,20 +3811,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
     ) -> bool {
         let merge_description: *const i8 = c"fallthru".as_ptr();
         let arity = (*merge).arity;
-        let actual = FastZoneVector::<ValueBaseFullValidationTag>::size(&raw const (*this).stack).wrapping_sub(
-            (*FastZoneVector::<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>::back(
-                &raw mut (*this).control,
-            ))
-            .stack_depth,
-        );
+        let actual = FastZoneVector::size(&raw const (*this).stack)
+            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
         if DecodingMode::FunctionBody == DecodingMode::ConstantExpression
-            || !ControlBaseFullValidationTag::<ValueBaseFullValidationTag>::unreachable(FastZoneVector::<
-                ControlBaseFullValidationTag<ValueBaseFullValidationTag>,
-            >::back(
-                &raw mut (*this).control
-            ))
+            || !ControlBaseFullValidationTag::unreachable(FastZoneVector::back(&raw mut (*this).control))
         {
             if if !matches!(
                 StackElementsCountMode::from_raw_publish_tracking_interface(true as u8),
@@ -3975,11 +3826,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             } else {
                 actual < arity
             } {
-                WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                    u32,
-                    *const i8,
-                    u32,
-                >(
+                WasmDecoder::decode_error_2(
                     this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                     c"expected %u elements on the stack for %s, found %u".as_ptr(),
                     arity,
@@ -3989,8 +3836,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 return false;
             }
             // Typecheck the topmost {merge->arity} values on the stack.
-            let stack_values = FastZoneVector::<ValueBaseFullValidationTag>::end(&raw const (*this).stack)
-                .offset((arity as isize).wrapping_neg());
+            let stack_values = FastZoneVector::end(&raw const (*this).stack).offset((arity as isize).wrapping_neg());
             for i in 0..arity {
                 let val = stack_values.offset(i as isize);
                 let old = Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i);
@@ -3998,16 +3844,16 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     {
                         rt::temp!(t, string);
                         rt::temp!(t_2, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_str_u32(
+                        WasmDecoder::decode_error_str_str_u32(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"type error in %s[%u] (expected %s, got %s)".as_ptr(),
                             merge_description,
                             i,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const (*old).type_.base);
                                 t.live()
                             }),
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t_2.p(), &raw const (*val).type_.base);
                                 t_2.live()
                             }),
@@ -4024,11 +3870,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             StackElementsCountMode::NonStrictCounting
         ) && actual > arity
         {
-            WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                u32,
-                *const i8,
-                u32,
-            >(
+            WasmDecoder::decode_error_2(
                 this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                 c"expected %u elements on the stack for %s, found %u".as_ptr(),
                 arity,
@@ -4061,20 +3903,12 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
     ) -> bool {
         let merge_description: *const i8 = c"fallthru".as_ptr();
         let arity = (*merge).arity;
-        let actual = FastZoneVector::<ValueBaseFullValidationTag>::size(&raw const (*this).stack).wrapping_sub(
-            (*FastZoneVector::<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>::back(
-                &raw mut (*this).control,
-            ))
-            .stack_depth,
-        );
+        let actual = FastZoneVector::size(&raw const (*this).stack)
+            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
         if DecodingMode::FunctionBody == DecodingMode::ConstantExpression
-            || !ControlBaseFullValidationTag::<ValueBaseFullValidationTag>::unreachable(FastZoneVector::<
-                ControlBaseFullValidationTag<ValueBaseFullValidationTag>,
-            >::back(
-                &raw mut (*this).control
-            ))
+            || !ControlBaseFullValidationTag::unreachable(FastZoneVector::back(&raw mut (*this).control))
         {
             if if !matches!(
                 StackElementsCountMode::from_raw_publish_tracking_interface(true as u8),
@@ -4084,11 +3918,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             } else {
                 actual < arity
             } {
-                WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                    u32,
-                    *const i8,
-                    u32,
-                >(
+                WasmDecoder::decode_error_2(
                     this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                     c"expected %u elements on the stack for %s, found %u".as_ptr(),
                     arity,
@@ -4098,8 +3928,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 return false;
             }
             // Typecheck the topmost {merge->arity} values on the stack.
-            let stack_values = FastZoneVector::<ValueBaseFullValidationTag>::end(&raw const (*this).stack)
-                .offset((arity as isize).wrapping_neg());
+            let stack_values = FastZoneVector::end(&raw const (*this).stack).offset((arity as isize).wrapping_neg());
             for i in 0..arity {
                 let val = stack_values.offset(i as isize);
                 let old = Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i);
@@ -4107,16 +3936,16 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                     {
                         rt::temp!(t, string);
                         rt::temp!(t_2, string);
-                        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_str_u32(
+                        WasmDecoder::decode_error_str_str_u32(
                             this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                             c"type error in %s[%u] (expected %s, got %s)".as_ptr(),
                             merge_description,
                             i,
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const (*old).type_.base);
                                 t.live()
                             }),
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t_2.p(), &raw const (*val).type_.base);
                                 t_2.live()
                             }),
@@ -4133,11 +3962,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             StackElementsCountMode::NonStrictCounting
         ) && actual > arity
         {
-            WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_error_3::<
-                u32,
-                *const i8,
-                u32,
-            >(
+            WasmDecoder::decode_error_2(
                 this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
                 c"expected %u elements on the stack for %s, found %u".as_ptr(),
                 arity,
@@ -4185,10 +4010,7 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         if !(!FullValidationTag::VALIDATE
             || Self::type_check_stack_against_merge_publish_tracking_interface_fallthrough_merge_no(
                 this,
-                &raw mut (*FastZoneVector::<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>::front(
-                    &raw mut (*this).control,
-                ))
-                .end_merge,
+                &raw mut (*FastZoneVector::front(&raw mut (*this).control)).end_merge,
             ))
         {
             return false;
@@ -6060,7 +5882,7 @@ pub static WASM_FULL_DECODER_VTABLE: rt::Const<(
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots:
         WasmFullDecoderVtable::<
             FullValidationTag,
@@ -6083,6 +5905,6 @@ pub static WASM_FULL_DECODER_VTABLE: rt::Const<(
                 PublishTrackingInterface,
                 { DecodingMode::FunctionBody as u32 },
             >>::on_first_error_by_pointer,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
 },));

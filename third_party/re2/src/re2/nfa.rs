@@ -4,18 +4,21 @@
 //
 // From third_party/re2/src/re2/nfa.cc
 
+use std::ptr;
 use crate::imports::{construct_with_file_and_severity, stderr};
 use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
 use crate::lib::absl::log::internal::log_message::LogMessage;
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::absl::strings::internal::str_format::bind::{FormatSpecTemplate, FormatSpecTemplate2, FormatSpecTemplate4};
-use crate::lib::absl::strings::str_format::{f_print_f, f_print_f_format_spec_template, str_format, str_format_3};
+use crate::lib::absl::strings::str_format::{
+    fprintf_with_2_args, fprintf_with_arg, str_format_with_2_args, str_format_with_arg,
+};
 use crate::lib::deque::{__deque_iterator, deque, eq};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::utility::swap_mut;
 use crate::test_::unittests::copies::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate0;
-use crate::test_::unittests::copies::lib::absl::strings::str_format::{f_print_f_io_file, f_print_f_string_view};
+use crate::test_::unittests::copies::lib::absl::strings::str_format::{fprintf_io_file, fprintf_string_view};
 use crate::third_party::re2::src::re2::pod_array::PODArray;
 use crate::third_party::re2::src::re2::prog::{InstOp, Prog, ProgAnchor, ProgInst, ProgMatchKind, begin_ptr, end_ptr};
 use crate::third_party::re2::src::re2::sparse_array::{IndexValue, SparseArray};
@@ -120,15 +123,15 @@ impl NFA {
     pub unsafe fn construct(this: *mut Self, prog: *mut Prog) {
         (*this).q0 = SparseArray::<*mut NFAThread>::new();
         (*this).q1 = SparseArray::<*mut NFAThread>::new();
-        (*this).stack = PODArray::<AddState>::new();
-        (*this).arena = deque::<NFAThread>::new();
+        (*this).stack = PODArray::new();
+        (*this).arena = deque::new();
         (*this).prog = prog;
         (*this).start = Prog::start((*this).prog);
         (*this).ncapture = 0;
         (*this).longest = false;
         (*this).endmatch = false;
-        (*this).btext = std::ptr::null::<i8>();
-        (*this).etext = std::ptr::null::<i8>();
+        (*this).btext = ptr::null();
+        (*this).etext = ptr::null();
         SparseArray::<*mut NFAThread>::resize(&raw mut (*this).q0, Prog::size((*this).prog));
         SparseArray::<*mut NFAThread>::resize(&raw mut (*this).q1, Prog::size((*this).prog));
         // See NFA::add_to_threadq() for why this is so.
@@ -137,12 +140,9 @@ impl NFA {
             .wrapping_add(Prog::inst_count((*this).prog, InstOp::InstEmptyWidth))
             .wrapping_add(Prog::inst_count((*this).prog, InstOp::InstNop))
             .wrapping_add(1); // + 1 for start inst
-        PODArray::<AddState>::assign_move(
-            &raw mut (*this).stack,
-            &mut rt::scoped(PODArray::<AddState>::with_len(nstack)).0,
-        );
-        (*this).freelist = std::ptr::null_mut::<NFAThread>();
-        (*this).match_ = std::ptr::null_mut::<*const i8>();
+        PODArray::assign_move(&raw mut (*this).stack, &mut rt::scoped(PODArray::<AddState>::with_len(nstack)).0);
+        (*this).freelist = ptr::null_mut();
+        (*this).match_ = ptr::null_mut();
         (*this).matched = false;
     }
 
@@ -150,19 +150,19 @@ impl NFA {
         if !(*this).match_.is_null() {
             rt::operator_delete_array((*this).match_ as *mut rt::c_void);
         }
-        let mut begin = deque::<NFAThread>::begin_mut::<32>(&raw mut (*this).arena);
-        let end = deque::<NFAThread>::end_mut::<32>(&raw mut (*this).arena);
-        while !eq::<NFAThread>(begin, end) {
+        let mut begin = deque::begin_mut::<32>(&raw mut (*this).arena);
+        let end = deque::end_mut::<32>(&raw mut (*this).arena);
+        while !eq(begin, end) {
             let t = begin.deref() as *const NFAThread;
             if !(*t).capture.is_null() {
                 rt::operator_delete_array((*t).capture as *mut rt::c_void);
             }
             __deque_iterator::<NFAThread, *mut NFAThread, *mut *mut NFAThread>::inc::<32>(&raw mut begin);
         }
-        deque::<NFAThread>::destroy::<32, 32>(&raw mut (*this).arena);
-        PODArray::<AddState>::destroy(&raw mut (*this).stack);
-        SparseArray::<*mut NFAThread>::destroy(&raw mut (*this).q1);
-        SparseArray::<*mut NFAThread>::destroy(&raw mut (*this).q0);
+        deque::destroy::<32, 32>(&raw mut (*this).arena);
+        PODArray::destroy(&raw mut (*this).stack);
+        SparseArray::destroy(&raw mut (*this).q1);
+        SparseArray::destroy(&raw mut (*this).q0);
     }
 
     #[inline]
@@ -175,8 +175,8 @@ impl NFA {
             // the caller will immediately overwrite it.
             return t;
         }
-        deque::<NFAThread>::emplace_back::<32>(&raw mut (*this).arena);
-        t = deque::<NFAThread>::back_mut::<32>(&raw mut (*this).arena);
+        deque::emplace_back::<32>(&raw mut (*this).arena);
+        t = deque::back_mut::<32>(&raw mut (*this).arena);
         *(*t).ref_() = 1;
         (*t).capture =
             rt::operator_new_array(rt::array_size::<*const i8>((*this).ncapture as usize, 0)) as *mut *const i8;
@@ -227,7 +227,7 @@ impl NFA {
         // perform. (Each instruction can be processed at most once.)
         let stk = (*this).stack.data();
         let mut nstk: i32 = 0;
-        *stk.offset(nstk as isize) = AddState { id: id0, t: std::ptr::null_mut::<NFAThread>() };
+        *stk.offset(nstk as isize) = AddState { id: id0, t: ptr::null_mut() };
         nstk = nstk.wrapping_add(1);
         'outer: while nstk > 0 {
             nstk = nstk.wrapping_sub(1);
@@ -243,11 +243,11 @@ impl NFA {
                 if id == 0 {
                     continue 'outer;
                 }
-                if SparseArray::<*mut NFAThread>::has_index(q, id) {
+                if SparseArray::has_index(q, id) {
                     if EXTRA_DEBUG {
                         {
                             rt::temp!(t, string);
-                            f_print_f_format_spec_template::<655355, 524292, *const i32, string, i32>(
+                            fprintf_with_2_args::<_, string, _, _, _>(
                                 *stderr.p(),
                                 &FormatSpecTemplate2::<655355, 524292>::new(c"  [%d%s]\n".as_ptr()),
                                 &raw const id,
@@ -263,10 +263,10 @@ impl NFA {
                 // Create entry in q no matter what.  We might fill it in below,
                 // or we might not.  Even if not, it is necessary to have it,
                 // so that we don't revisit id0 during the recursion.
-                SparseArray::<*mut NFAThread>::set_new(q, id, &std::ptr::null_mut::<NFAThread>());
-                let tp = SparseArray::<*mut NFAThread>::get_existing(q, id);
+                SparseArray::set_new(q, id, &ptr::null_mut::<NFAThread>());
+                let tp = SparseArray::get_existing(q, id);
                 let mut j: i32 = 0;
-                let mut t = std::ptr::null_mut::<NFAThread>();
+                let mut t = ptr::null_mut::<NFAThread>();
                 let ip = Prog::inst((*this).prog, id);
                 'switch: {
                     jump = match ProgInst::opcode(ip) {
@@ -329,9 +329,9 @@ impl NFA {
                                                             243,
                                                             LOG_DEBUG_FATAL,
                                                         );
-                                                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<17>(
-                                                            LogMessage::shl_v_inst_op(
-                                                                LogMessage::shl_i8::<11>(
+                                                        rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                                                            LogMessage::shl_value_inst_op(
+                                                                LogMessage::shl_i8(
                                                                     LogMessage::internal_stream(t_2.live()),
                                                                     rt::literal(b"unhandled \0"),
                                                                 ),
@@ -347,26 +347,21 @@ impl NFA {
                                             // Save state; will pick up at next byte.
                                             t = Self::incref(this, t0);
                                             *tp = t;
-                                            a = AddState {
-                                                id: id.wrapping_add(1),
-                                                t: std::ptr::null_mut::<NFAThread>(),
-                                            };
+                                            a = AddState { id: id.wrapping_add(1), t: ptr::null_mut() };
                                             continue 'loop_;
                                         }
                                         if ProgInst::last(ip) == 0 {
-                                            *stk.offset(nstk as isize) = AddState {
-                                                id: id.wrapping_add(1),
-                                                t: std::ptr::null_mut::<NFAThread>(),
-                                            };
+                                            *stk.offset(nstk as isize) =
+                                                AddState { id: id.wrapping_add(1), t: ptr::null_mut() };
                                             nstk = nstk.wrapping_add(1);
                                         }
                                         // Continue on.
-                                        a = AddState { id: ProgInst::out(ip), t: std::ptr::null_mut::<NFAThread>() };
+                                        a = AddState { id: ProgInst::out(ip), t: ptr::null_mut() };
                                         continue 'loop_;
                                     }
                                     if ProgInst::last(ip) == 0 {
                                         *stk.offset(nstk as isize) =
-                                            AddState { id: id.wrapping_add(1), t: std::ptr::null_mut::<NFAThread>() };
+                                            AddState { id: id.wrapping_add(1), t: ptr::null_mut() };
                                         nstk = nstk.wrapping_add(1);
                                     }
                                     j = ProgInst::cap(ip);
@@ -381,7 +376,7 @@ impl NFA {
                                         *(*t).capture.offset(j as isize) = p;
                                         t0 = t;
                                     }
-                                    a = AddState { id: ProgInst::out(ip), t: std::ptr::null_mut::<NFAThread>() };
+                                    a = AddState { id: ProgInst::out(ip), t: ptr::null_mut() };
                                     continue 'loop_;
                                 }
                                 if !ProgInst::matches(ip, c) {
@@ -393,7 +388,7 @@ impl NFA {
                                 if EXTRA_DEBUG {
                                     {
                                         rt::temp!(t_2, string);
-                                        f_print_f_format_spec_template::<655355, 524292, *const i32, string, i32>(
+                                        fprintf_with_2_args::<_, string, _, _, _>(
                                             *stderr.p(),
                                             &FormatSpecTemplate2::<655355, 524292>::new(c" + %d%s\n".as_ptr()),
                                             &raw const id,
@@ -407,10 +402,7 @@ impl NFA {
                                 if ProgInst::hint(ip) == 0 {
                                     break 'switch;
                                 }
-                                a = AddState {
-                                    id: id.wrapping_add(ProgInst::hint(ip)),
-                                    t: std::ptr::null_mut::<NFAThread>(),
-                                };
+                                a = AddState { id: id.wrapping_add(ProgInst::hint(ip)), t: ptr::null_mut() };
                                 continue 'loop_;
                             }
                             // Save state; will pick up at next byte.
@@ -419,7 +411,7 @@ impl NFA {
                             if EXTRA_DEBUG {
                                 {
                                     rt::temp!(t_2, string);
-                                    f_print_f_format_spec_template::<655355, 524292, *const i32, string, i32>(
+                                    fprintf_with_2_args::<_, string, _, _, _>(
                                         *stderr.p(),
                                         &FormatSpecTemplate2::<655355, 524292>::new(c" ! %d%s\n".as_ptr()),
                                         &raw const id,
@@ -434,19 +426,18 @@ impl NFA {
                         if ProgInst::last(ip) != 0 {
                             break 'switch;
                         }
-                        a = AddState { id: id.wrapping_add(1), t: std::ptr::null_mut::<NFAThread>() };
+                        a = AddState { id: id.wrapping_add(1), t: ptr::null_mut() };
                         continue 'loop_;
                     }
                     if ProgInst::last(ip) == 0 {
-                        *stk.offset(nstk as isize) =
-                            AddState { id: id.wrapping_add(1), t: std::ptr::null_mut::<NFAThread>() };
+                        *stk.offset(nstk as isize) = AddState { id: id.wrapping_add(1), t: ptr::null_mut() };
                         nstk = nstk.wrapping_add(1);
                     }
                     // Continue on if we have all the right flag bits.
                     if (ProgInst::empty(ip) & !Prog::empty_flags(context, p)) != 0 {
                         break 'switch;
                     }
-                    a = AddState { id: ProgInst::out(ip), t: std::ptr::null_mut::<NFAThread>() };
+                    a = AddState { id: ProgInst::out(ip), t: ptr::null_mut() };
                     continue 'loop_;
                 }
                 break;
@@ -469,11 +460,11 @@ impl NFA {
         context: string_view,
         p: *const i8,
     ) -> i32 {
-        SparseArray::<*mut NFAThread>::clear(nextq);
-        let mut i = SparseArray::<*mut NFAThread>::begin(runq);
-        while i != SparseArray::<*mut NFAThread>::end(runq) {
+        SparseArray::clear(nextq);
+        let mut i = SparseArray::begin(runq);
+        while i != SparseArray::end(runq) {
             'next: {
-                let t = *IndexValue::<*mut NFAThread>::value_mut(i);
+                let t = *IndexValue::value_mut(i);
                 if t.is_null() {
                     break 'next;
                 }
@@ -491,7 +482,7 @@ impl NFA {
                         Self::add_to_threadq(this, nextq, ProgInst::out(ip), c, context, p, t);
                     }
                     InstOp::InstAltMatch => 'switch: {
-                        if i != SparseArray::<*mut NFAThread>::begin(runq) {
+                        if i != SparseArray::begin(runq) {
                             break 'switch;
                         }
                         // The match is ours if we want it.
@@ -500,13 +491,13 @@ impl NFA {
                             (*this).matched = true;
                             Self::decref(this, t);
                             i = i.add(1);
-                            while i != SparseArray::<*mut NFAThread>::end(runq) {
-                                if !(*IndexValue::<*mut NFAThread>::value_mut(i)).is_null() {
-                                    Self::decref(this, *IndexValue::<*mut NFAThread>::value_mut(i));
+                            while i != SparseArray::end(runq) {
+                                if !(*IndexValue::value_mut(i)).is_null() {
+                                    Self::decref(this, *IndexValue::value_mut(i));
                                 }
                                 i = i.add(1);
                             }
-                            SparseArray::<*mut NFAThread>::clear(runq);
+                            SparseArray::clear(runq);
                             if ProgInst::greedy(ip, (*this).prog) {
                                 return ProgInst::out1(ip);
                             }
@@ -549,13 +540,13 @@ impl NFA {
                             // rest of the current Threadq.
                             Self::decref(this, t);
                             i = i.add(1);
-                            while i != SparseArray::<*mut NFAThread>::end(runq) {
-                                if !(*IndexValue::<*mut NFAThread>::value_mut(i)).is_null() {
-                                    Self::decref(this, *IndexValue::<*mut NFAThread>::value_mut(i));
+                            while i != SparseArray::end(runq) {
+                                if !(*IndexValue::value_mut(i)).is_null() {
+                                    Self::decref(this, *IndexValue::value_mut(i));
                                 }
                                 i = i.add(1);
                             }
-                            SparseArray::<*mut NFAThread>::clear(runq);
+                            SparseArray::clear(runq);
                             return 0;
                         }
                     }
@@ -569,9 +560,9 @@ impl NFA {
                                 355,
                                 LOG_DEBUG_FATAL,
                             );
-                            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<9>(
-                                LogMessage::shl_v_inst_op(
-                                    LogMessage::shl_i8::<11>(
+                            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                                LogMessage::shl_value_inst_op(
+                                    LogMessage::shl_i8(
                                         LogMessage::internal_stream(t_2.live()),
                                         rt::literal(b"Unhandled \0"),
                                     ),
@@ -586,7 +577,7 @@ impl NFA {
             }
             i = i.add(1);
         }
-        SparseArray::<*mut NFAThread>::clear(runq);
+        SparseArray::clear(runq);
         0
     }
 
@@ -603,7 +594,7 @@ impl NFA {
                     let mut t = rt::room!(FormatSpecTemplate<655355>);
                     let mut t_2 = rt::room!(isize);
                     rt::temp!(t_3, string);
-                    str_format::<655355, *const isize, isize>(
+                    str_format_with_arg::<_, 655355, *const isize>(
                         t_3.p(),
                         {
                             t = FormatSpecTemplate::<655355>::new(c"(%d,?)".as_ptr());
@@ -622,7 +613,7 @@ impl NFA {
                     let mut t_2 = rt::room!(isize);
                     let mut t_3 = rt::room!(isize);
                     rt::temp!(t_4, string);
-                    str_format_3::<655355, 655355, isize, isize>(
+                    str_format_with_2_args::<isize, isize, 655355, 655355>(
                         t_4.p(),
                         {
                             t = FormatSpecTemplate2::<655355, 655355>::new(c"(%d,%d)".as_ptr());
@@ -681,7 +672,7 @@ impl NFA {
                     460,
                     LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<30>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live()),
                     rt::literal(b"context does not contain text\0"),
                 ));
@@ -709,10 +700,7 @@ impl NFA {
                     LOG_DEBUG_FATAL,
                 );
                 rt::zeroed!(Voidify).and(LogMessage::shl_i32(
-                    LogMessage::shl_i8::<21>(
-                        LogMessage::internal_stream(t.live()),
-                        rt::literal(b"Bad args: nsubmatch=\0"),
-                    ),
+                    LogMessage::shl_i8(LogMessage::internal_stream(t.live()), rt::literal(b"Bad args: nsubmatch=\0")),
                     nsubmatch,
                 ));
             }
@@ -740,7 +728,7 @@ impl NFA {
         // For convenience.
         (*this).etext = text.data().add(text.size());
         if EXTRA_DEBUG {
-            f_print_f_string_view(
+            fprintf_string_view(
                 *stderr.p(),
                 &FormatSpecTemplate4::<524292, 524292, 655355>::new(
                     c"NFA::Search %s (context: %s) anchored=%d longest=%d\n".as_ptr(),
@@ -754,8 +742,8 @@ impl NFA {
         // Set up search.
         let mut runq = &raw mut (*this).q0;
         let mut nextq = &raw mut (*this).q1;
-        SparseArray::<*mut NFAThread>::clear(runq);
-        SparseArray::<*mut NFAThread>::clear(nextq);
+        SparseArray::clear(runq);
+        SparseArray::clear(nextq);
         // Loop over the text, stepping the machine.
         let mut p = text.data();
         loop {
@@ -768,21 +756,17 @@ impl NFA {
                 } else if p < (*this).etext {
                     c = *p.add(0) as i32 & 0xFF;
                 }
-                f_print_f::<655355, i32>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<655355>::new(c"%c:".as_ptr()),
-                    &raw const c,
-                );
-                let mut i = SparseArray::<*mut NFAThread>::begin(runq);
-                while i != SparseArray::<*mut NFAThread>::end(runq) {
+                fprintf_with_arg(*stderr.p(), &FormatSpecTemplate::<655355>::new(c"%c:".as_ptr()), &raw const c);
+                let mut i = SparseArray::begin(runq);
+                while i != SparseArray::end(runq) {
                     'next: {
-                        let t = *IndexValue::<*mut NFAThread>::value_mut(i);
+                        let t = *IndexValue::value_mut(i);
                         if t.is_null() {
                             break 'next;
                         }
                         {
                             rt::temp!(t_2, string);
-                            f_print_f_format_spec_template::<655355, 524292, *const i32, string, i32>(
+                            fprintf_with_2_args::<_, string, _, _, *const i32>(
                                 *stderr.p(),
                                 &FormatSpecTemplate2::<655355, 524292>::new(c" %d%s".as_ptr()),
                                 &(*i).index(),
@@ -795,13 +779,13 @@ impl NFA {
                     }
                     i = i.add(1);
                 }
-                f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"\n".as_ptr()));
+                fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"\n".as_ptr()));
             }
             // This is a no-op the first time around the loop because runq is empty.
             let mut id =
                 Self::step(this, runq, nextq, if p < (*this).etext { *p.add(0) as i32 & 0xFF } else { -1 }, context, p);
-            swap_mut::<*mut SparseArray<*mut NFAThread>>(&raw mut nextq, &raw mut runq);
-            SparseArray::<*mut NFAThread>::clear(nextq);
+            swap_mut(&raw mut nextq, &raw mut runq);
+            SparseArray::clear(nextq);
             if id != 0 {
                 // We're done: full match ahead.
                 p = (*this).etext;
@@ -831,8 +815,8 @@ impl NFA {
                                 543,
                                 LOG_DEBUG_FATAL,
                             );
-                            rt::zeroed!(Voidify).and(LogMessage::shl_v_inst_op(
-                                LogMessage::shl_i8::<37>(
+                            rt::zeroed!(Voidify).and(LogMessage::shl_value_inst_op(
+                                LogMessage::shl_i8(
                                     LogMessage::internal_stream(t.live()),
                                     rt::literal(b"Unexpected opcode in short circuit: \0"),
                                 ),
@@ -856,7 +840,7 @@ impl NFA {
                 // The search must be unanchored and there must be zero
                 // possible matches already.
                 if !anchored
-                    && SparseArray::<*mut NFAThread>::size(runq) == 0
+                    && SparseArray::size(runq) == 0
                     && p < (*this).etext
                     && Prog::can_prefix_accel((*this).prog)
                 {
@@ -884,9 +868,9 @@ impl NFA {
                 Self::decref(this, t);
             }
             // If all the threads have died, stop early.
-            if SparseArray::<*mut NFAThread>::size(runq) == 0 {
+            if SparseArray::size(runq) == 0 {
                 if EXTRA_DEBUG {
-                    f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"dead\n".as_ptr()));
+                    fprintf_io_file(*stderr.p(), &FormatSpecTemplate0::new(c"dead\n".as_ptr()));
                 }
                 break;
             }
@@ -895,22 +879,22 @@ impl NFA {
             // This complements the special case in NFA::step().
             if p.is_null() {
                 Self::step(this, runq, nextq, -1, context, p);
-                swap_mut::<*mut SparseArray<*mut NFAThread>>(&raw mut nextq, &raw mut runq);
-                SparseArray::<*mut NFAThread>::clear(nextq);
+                swap_mut(&raw mut nextq, &raw mut runq);
+                SparseArray::clear(nextq);
                 break;
             }
             p = p.add(1);
         }
-        let mut i = SparseArray::<*mut NFAThread>::begin(runq);
-        while i != SparseArray::<*mut NFAThread>::end(runq) {
-            if !(*IndexValue::<*mut NFAThread>::value_mut(i)).is_null() {
-                Self::decref(this, *IndexValue::<*mut NFAThread>::value_mut(i));
+        let mut i = SparseArray::begin(runq);
+        while i != SparseArray::end(runq) {
+            if !(*IndexValue::value_mut(i)).is_null() {
+                Self::decref(this, *IndexValue::value_mut(i));
             }
             i = i.add(1);
         }
         if (*this).matched {
             for i in 0..nsubmatch {
-                *submatch.offset(i as isize) = string_view::with_s(
+                *submatch.offset(i as isize) = string_view::with_value(
                     *(*this).match_.offset(2i32.wrapping_mul(i) as isize),
                     rt::ptr_diff(
                         *(*this).match_.offset(2i32.wrapping_mul(i).wrapping_add(1) as isize),
@@ -919,7 +903,7 @@ impl NFA {
                 );
             }
             if EXTRA_DEBUG {
-                f_print_f_format_spec_template::<655355, 655355, *const isize, isize, isize>(
+                fprintf_with_2_args::<_, isize, _, _, *const isize>(
                     *stderr.p(),
                     &FormatSpecTemplate2::<655355, 655355>::new(c"match (%d,%d)\n".as_ptr()),
                     &rt::ptr_diff(*(*this).match_.add(0), (*this).btext),
@@ -999,11 +983,11 @@ impl Prog {
     /// reachable holds the reached nodes for the inner iteration.
     pub unsafe fn fanout(this: *mut Self, fanout: *mut SparseArray<i32>) {
         rt::scoped!(SparseSet, reachable = SparseSet::new(Self::size(this)));
-        SparseArray::<i32>::clear(fanout);
-        SparseArray::<i32>::set_new(fanout, Self::start(this), &0);
-        let mut i = SparseArray::<i32>::begin(fanout);
-        while i != SparseArray::<i32>::end(fanout) {
-            let count = IndexValue::<i32>::value_mut(i);
+        SparseArray::clear(fanout);
+        SparseArray::set_new(fanout, Self::start(this), &0);
+        let mut i = SparseArray::begin(fanout);
+        while i != SparseArray::end(fanout) {
+            let count = IndexValue::value_mut(i);
             SparseSet::clear(&raw mut reachable);
             SparseSet::insert(&raw mut reachable, (*i).index());
             let mut j = SparseSet::begin(&raw mut reachable);
@@ -1016,8 +1000,8 @@ impl Prog {
                             SparseSet::insert(&raw mut reachable, id.wrapping_add(1));
                         }
                         *count = (*count).wrapping_add(1);
-                        if !SparseArray::<i32>::has_index(fanout, ProgInst::out(ip)) {
-                            SparseArray::<i32>::set_new(fanout, ProgInst::out(ip), &0);
+                        if !SparseArray::has_index(fanout, ProgInst::out(ip)) {
+                            SparseArray::set_new(fanout, ProgInst::out(ip), &0);
                         }
                     }
                     InstOp::InstAltMatch => {
@@ -1043,12 +1027,9 @@ impl Prog {
                             674,
                             LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<19>(
-                            LogMessage::shl_v_inst_op(
-                                LogMessage::shl_i8::<11>(
-                                    LogMessage::internal_stream(t.live()),
-                                    rt::literal(b"unhandled \0"),
-                                ),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                            LogMessage::shl_value_inst_op(
+                                LogMessage::shl_i8(LogMessage::internal_stream(t.live()), rt::literal(b"unhandled \0")),
                                 &ProgInst::opcode(ip),
                             ),
                             rt::literal(b" in Prog::Fanout()\0"),

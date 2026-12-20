@@ -3,6 +3,8 @@
 //
 // From third_party/icu/source/i18n/unicode/numberformatter.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::{construct_3, construct_8, dispose_23, dispose_24, dispose_25, dispose_26, dispose_27, dispose_9};
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::ucurr::UCurrencyUsage;
@@ -285,9 +287,7 @@ pub struct Scale {
 
 impl Scale {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { f_magnitude: 0, f_arbitrary: std::ptr::null_mut::<DecNum>(), f_error: U_ZERO_ERROR }
-    }
+    pub unsafe fn new() -> Self { Self { f_magnitude: 0, f_arbitrary: ptr::null_mut(), f_error: U_ZERO_ERROR } }
 }
 
 impl rt::Destroy for Scale {
@@ -309,7 +309,7 @@ pub struct StringProp {
 
 impl StringProp {
     #[inline]
-    pub unsafe fn new() -> Self { Self { f_value: std::ptr::null_mut::<i8>(), f_length: 0, f_error: U_ZERO_ERROR } }
+    pub unsafe fn new() -> Self { Self { f_value: ptr::null_mut(), f_length: 0, f_error: U_ZERO_ERROR } }
 }
 
 /// Do not enclose entire SymbolsWrapper with #ifndef U_HIDE_INTERNAL_API, needed for a protected field
@@ -342,9 +342,7 @@ impl SymbolsWrapperUnion {
 impl SymbolsWrapper {
     /// @internal
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { f_type: Self::SYMPTR_NONE, f_ptr: SymbolsWrapperUnion { dfs: std::ptr::null::<DecimalFormatSymbols>() } }
-    }
+    pub unsafe fn new() -> Self { Self { f_type: Self::SYMPTR_NONE, f_ptr: SymbolsWrapperUnion { dfs: ptr::null() } } }
 }
 
 /// Do not enclose entire Grouper with #ifndef U_HIDE_INTERNAL_API, needed for a protected field
@@ -490,8 +488,8 @@ impl MacroProps {
         (*this).scale = Scale::new();
         (*this).usage = StringProp::new();
         (*this).unit_display_case = StringProp::new();
-        (*this).affix_provider = std::ptr::null::<AffixPatternProvider>();
-        (*this).rules = std::ptr::null::<PluralRules>();
+        (*this).affix_provider = ptr::null();
+        (*this).rules = ptr::null();
         (*this).threshold = INTERNAL_DEFAULT_THRESHOLD;
         construct_3(&raw mut (*this).locale);
     }
@@ -522,7 +520,7 @@ impl MacroProps {
 pub struct NumberFormatterSettings<Derived> {
     // NOTE: Uses default copy and move constructors.
     pub f_macros: MacroProps,
-    pub _of: std::marker::PhantomData<Derived>,
+    pub _of: PhantomData<Derived>,
 }
 
 impl NumberFormatterSettings<UnlocalizedNumberFormatter> {

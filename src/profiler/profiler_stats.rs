@@ -4,7 +4,7 @@
 //
 // From src/profiler/profiler-stats.cc, src/profiler/profiler-stats.h
 
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, atomic};
 use crate::src::base::platform::platform::OS;
 
 /// Stats are used to diagnose the reasons for dropped or unnattributed frames.
@@ -49,7 +49,7 @@ pub static INSTANCE_STATS: rt::Global<ProfilerStats> = rt::Global::zeroed();
 
 impl ProfilerStats {
     pub unsafe fn add_reason(this: *mut Self, reason: ProfilerStatsReason) {
-        AtomicBaseTrue::<i32>::fetch_add(
+        AtomicBaseTrue::fetch_add(
             (&raw mut (*this).counts as *mut atomic<i32, AtomicBaseTrue<i32>>).offset(reason as isize)
                 as *mut AtomicBaseTrue<i32>,
             1,
@@ -59,7 +59,7 @@ impl ProfilerStats {
 
     pub unsafe fn clear(this: *mut Self) {
         for i in 0..ProfilerStatsReason::NumberOfReasons as i32 {
-            __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
+            __atomic_base::store(
                 &raw mut (*(&raw mut (*this).counts as *mut atomic<i32, AtomicBaseTrue<i32>>).offset(i as isize))
                     .base
                     .base,
@@ -76,7 +76,7 @@ impl ProfilerStats {
                 c"  %-30s\t\t %d\n".as_ptr(),
                 rt::va!(
                     Self::reason_to_string(ProfilerStatsReason::from_raw(i as u32)),
-                    __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+                    __atomic_base::load(
                         &raw const (*(&raw const (*this).counts as *const atomic<i32, AtomicBaseTrue<i32>>)
                             .offset(i as isize))
                         .base

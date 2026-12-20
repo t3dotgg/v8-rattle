@@ -28,6 +28,7 @@ impl Maglev {
         function: Handle<JSFunction>,
         osr_offset: BytecodeOffset,
     ) -> MaybeHandle<Code> {
+        // DCHECK(v8_flags.maglev);
         rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(isolate, function, osr_offset));
         if !MaglevCompiler::compile(Isolate::main_thread_local_isolate(isolate), info.get()) {
             return MaybeHandle::new();

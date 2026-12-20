@@ -12,6 +12,8 @@ use crate::include::cppgc::visitor::{Trace, Visitor, VisitorKey};
 use crate::include::v8_traced_handle::{TracedReference, TracedReferenceBase};
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::vector::VectorCustomSpaceBase;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::custom_space::CustomSpaceIndex;
 #[cfg(not(feature = "libv8.so"))]
@@ -36,7 +38,6 @@ pub struct CppHeapCreateParams {
 }
 
 impl CppHeapCreateParams {
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { VectorCustomSpaceBase::destroy_2(&raw mut (*this).custom_spaces); }
 
@@ -46,8 +47,8 @@ impl CppHeapCreateParams {
             custom_spaces: VectorCustomSpaceBase::new_move(custom_spaces),
             marking_support: HeapMarkingType::IncrementalAndConcurrent,
             sweeping_support: HeapSweepingType::IncrementalAndConcurrent,
-            stack_start_marker: optional::<StackStartMarker>::from_nullopt_t(NULLOPT),
-            allocation_sampler: std::ptr::null_mut::<AllocationSampler>(),
+            stack_start_marker: optional::from_nullopt_t(NULLOPT),
+            allocation_sampler: ptr::null_mut(),
         }
     }
 }
@@ -91,7 +92,7 @@ pub struct CppHeapVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static CPP_HEAP_VTABLE: rt::Const<(rt::VTable<CppHeapVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CppHeapVtable {
         destroy: CppHeap::destroy,
         delete: |p0| unsafe {
@@ -179,7 +180,7 @@ pub struct JSVisitorVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static JS_VISITOR_VTABLE: rt::Const<(rt::VTable<JSVisitorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JSVisitorVtable {
         destroy: JSVisitor::destroy,
         delete: |p0| unsafe {
@@ -260,7 +261,7 @@ pub struct CustomSpaceStatisticsReceiverVtable {
 pub static CUSTOM_SPACE_STATISTICS_RECEIVER_VTABLE: rt::Const<(rt::VTable<CustomSpaceStatisticsReceiverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CustomSpaceStatisticsReceiverVtable {
             destroy: CustomSpaceStatisticsReceiver::destroy,
             delete: |p0| unsafe {
@@ -278,7 +279,7 @@ rt::forward!(CustomSpaceStatisticsReceiver as Delete<(), (), ()>: delete(this: *
 #[derive(Clone, Copy)]
 pub struct TraceTraitTracedReference<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> TraceTraitTracedReference<TracedReference<T>> {

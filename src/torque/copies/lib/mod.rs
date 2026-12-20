@@ -1,6 +1,5 @@
 pub mod absl;
 pub mod algorithm;
-pub mod compare;
 pub mod deque;
 pub mod functional;
 pub mod hash_table;

@@ -4,13 +4,14 @@
 //
 // From experimental/redline/base/json.cc, experimental/redline/base/json.h
 
+use std::ptr;
 use crate::experimental::redline::base::log::{redline_error, string_printf};
 use crate::experimental::redline::copies::lib::mutex::scoped_lock;
 use crate::imports::{fclose, fflush, fopen, fputc, fwrite};
 use crate::lib::math::isfinite_f64;
 use crate::lib::memory::allocator;
 use crate::lib::mutex::mutex;
-use crate::lib::string::{add_copy_copy_str, string};
+use crate::lib::string::{add_string_copy, string};
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
@@ -51,7 +52,7 @@ pub struct JsonlWriter {
 
 impl JsonlWriter {
     #[inline]
-    pub unsafe fn new() -> Self { Self { mutex: mutex::new(), file: std::ptr::null_mut::<IOFILE>() } }
+    pub unsafe fn new() -> Self { Self { mutex: mutex::new(), file: ptr::null_mut() } }
 
     #[inline]
     pub unsafe fn is_open(this: *const Self) -> bool { !(*this).file.is_null() }
@@ -260,7 +261,7 @@ impl JsonObject {
     }
 
     pub unsafe fn add_str(this: *mut Self, key: string_view, value: *const i8) -> *mut Self {
-        Self::add(this, key, string_view::from_s(value))
+        Self::add(this, key, string_view::from_value(value))
     }
 
     pub unsafe fn add_isize(this: *mut Self, key: string_view, value: isize) -> *mut Self {
@@ -322,13 +323,13 @@ impl JsonObject {
         Self::append_key(this, key);
         string::push_back(&raw mut (*this).buffer, b'[' as i8);
         let mut i: usize = 0;
-        while i < vector::<u32, allocator<u32>>::size(v) {
+        while i < vector::<u32, allocator<u32>>::size_u32(v) {
             if i > 0 {
                 string::push_back(&raw mut (*this).buffer, b',' as i8);
             }
             {
                 rt::temp!(t, string);
-                string_printf(t.p(), c"%u".as_ptr(), rt::va!(*vector::<u32, allocator<u32>>::index(v, i)));
+                string_printf(t.p(), c"%u".as_ptr(), rt::va!(*vector::<u32, allocator<u32>>::index_u32(v, i)));
                 string::add_assign(&raw mut (*this).buffer, t.live());
             }
             i += 1;
@@ -345,13 +346,16 @@ impl JsonObject {
         Self::append_key(this, key);
         string::push_back(&raw mut (*this).buffer, b'[' as i8);
         let mut i: usize = 0;
-        while i < vector::<string, allocator<string>>::size(v) {
+        while i < vector::<string, allocator<string>>::size_string(v) {
             if i > 0 {
                 string::push_back(&raw mut (*this).buffer, b',' as i8);
             }
             {
                 rt::temp!(t, string);
-                json_quote(t.p(), string::to_string_view(vector::<string, allocator<string>>::index(v, i)));
+                json_quote(
+                    t.p(),
+                    string::to_basic_string_view(vector::<string, allocator<string>>::index_string(v, i)),
+                );
                 string::add_assign(&raw mut (*this).buffer, t.live());
             }
             i += 1;
@@ -362,10 +366,10 @@ impl JsonObject {
 
     pub unsafe fn to_string(ret: *mut string, this: *const Self) {
         if string::empty(&raw const (*this).buffer) {
-            *ret = string::with_s(c"{}".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"{}".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        add_copy_copy_str(ret, &raw const (*this).buffer, c"}".as_ptr());
+        add_string_copy(ret, &raw const (*this).buffer, c"}".as_ptr());
     }
 }
 
@@ -383,10 +387,12 @@ impl JsonlWriter {
         if !(*this).file.is_null() {
             fclose((*this).file);
         }
-        (*this).file =
-            fopen(string::c_str(path), if truncate { rt::literal(b"w\0") } else { rt::literal(b"a\0") } as *const i8);
+        (*this).file = fopen(
+            string::c_str_i8(path),
+            if truncate { rt::literal(b"w\0") } else { rt::literal(b"a\0") } as *const i8,
+        );
         if (*this).file.is_null() {
-            redline_error!(c"jsonl".as_ptr(), c"Cannot open %s for writing".as_ptr(), string::c_str(path));
+            redline_error!(c"jsonl".as_ptr(), c"Cannot open %s for writing".as_ptr(), string::c_str_i8(path));
             return false;
         }
         true
@@ -396,7 +402,7 @@ impl JsonlWriter {
         {
             rt::temp!(t, string);
             JsonObject::to_string(t.p(), object);
-            Self::write_line(this, string::to_string_view(t.live()));
+            Self::write_line(this, string::to_basic_string_view(t.live()));
         }
     }
 

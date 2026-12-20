@@ -92,12 +92,12 @@ impl ProfilerEventsProcessor {
         (*this).symbolizer = symbolizer;
         (*this).code_observer = code_observer;
         (*this).profiles = profiles;
-        (*this).running = AtomicBool::from_d(true);
+        (*this).running = AtomicBool::from_value(true);
         ConditionVariable::construct(&raw mut (*this).running_cond);
         Mutex::construct(&raw mut (*this).running_mutex);
-        LockedQueue::<CodeEventsContainer>::construct(&raw mut (*this).events_buffer);
+        LockedQueue::construct(&raw mut (*this).events_buffer);
         LockedQueue::<TickSampleEventRecord>::construct_tick_sample_event_record(&raw mut (*this).ticks_from_vm_buffer);
-        (*this).last_code_event_id = atomic::<u32, AtomicBaseTrue<u32>>::from_d(0);
+        (*this).last_code_event_id = atomic::from_value(0);
         (*this).last_processed_code_event_id = 0;
         (*this).isolate = isolate;
         (*this).sample_context_extractor = sample_context_extractor;
@@ -129,7 +129,7 @@ impl SamplingEventsProcessor {
         SamplingCircularQueue246::construct(&raw mut (*this).ticks_buffer);
         let p = rt::operator_new(size_of::<CpuSampler>()) as *mut CpuSampler;
         CpuSampler::construct(p, isolate, this);
-        (*this).sampler = unique_ptr::<Sampler, default_delete<Sampler>>::with_p(p as *mut Sampler);
+        (*this).sampler = unique_ptr::with_ptr(p as *mut Sampler);
         (*this).period = period;
         (*this).use_precise_sampling = use_precise_sampling;
         // Check whether the sampler can be used. If this fails on test bots, the
@@ -167,9 +167,7 @@ impl CpuProfiler {
                     CpuProfilingOptions::construct_move(t.p(), options);
                     t.live()
                 },
-                unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::new_move(
-                    &raw mut delegate,
-                ),
+                unique_ptr::new_move(&raw mut delegate),
             )
         };
         // TODO(nicodubus): Revisit logic for if we want to do anything different for
@@ -198,7 +196,7 @@ impl CpuProfiler {
                     b'X' as i8,
                     trace_event_unique_category_group_enabled,
                     c"CpuProfiler::StartProfiling".as_ptr(),
-                    std::ptr::null::<i8>(),
+                    ptr::null(),
                     NO_ID,
                     NO_ID,
                     0,
@@ -277,7 +275,7 @@ impl CpuProfiler {
                     .base
                     .get_heap_object_if_weak_weak(&raw mut script_object)
                     {
-                        let script = cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(script_object);
+                        let script = cast::<Script, HeapObject, _, Tagged<Script>>(script_object);
                         if source_rundown_trace_enabled {
                             Script::trace_script_rundown(script.arrow());
                         }

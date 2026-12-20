@@ -4,18 +4,17 @@
 //
 // From test/unittests/wasm/wasm-runner.h
 
-use crate::include::v8_context::{Context, ExtensionConfiguration};
+use std::marker::PhantomData;
+use std::ptr;
+use crate::include::v8_context::Context;
 use crate::include::v8_initialization::V8;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_message::ScriptOrigin;
-use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_primitive::{NewStringType, String};
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
 use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
 use crate::src::base::logging::{check, check_not_null};
@@ -49,7 +48,7 @@ impl WasmTrapHandlerInitializer {
         // in main(); enable the trap handler once per process before any call to
         // is_trap_handler_enabled() (such as during Isolate::New).
         if hardware_sandboxing_disabled_or_supports_signal_delivery_in_sandbox()
-            && __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+            && __atomic_base::load(
                 G_CAN_ENABLE_TRAP_HANDLER.p() as *const __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
                 MEMORY_ORDER_RELAXED,
             )
@@ -134,7 +133,7 @@ pub static WITH_WASM_TRAP_HANDLER_MIXIN_TEST_WITH_HEAP_INTERNALS_AND_CONTEXT_VTA
     rt::VTable<WithWasmTrapHandlerMixinVtable<TestWithHeapInternalsAndContext>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithWasmTrapHandlerMixinVtable::<TestWithHeapInternalsAndContext> {
         destroy: WithWasmTrapHandlerMixin::<TestWithHeapInternalsAndContext>::destroy,
         delete: |p0| unsafe {
@@ -154,7 +153,7 @@ pub static WITH_WASM_TRAP_HANDLER_MIXIN_TEST_WITH_PLATFORM_VTABLE: rt::Const<(
     rt::VTable<WasmUninitializedTestBaseVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmUninitializedTestBaseVtable {
         destroy: WasmUninitializedTestBase::destroy,
         delete: |p0| unsafe {
@@ -172,7 +171,7 @@ pub static WITH_WASM_TRAP_HANDLER_MIXIN_TEST_WITH_ISOLATE_VTABLE: rt::Const<(
     rt::VTable<WithWasmTrapHandlerMixinVtable<InternalTestWithIsolate>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithWasmTrapHandlerMixinVtable::<InternalTestWithIsolate> {
         destroy: WithWasmTrapHandlerMixin::<InternalTestWithIsolate>::destroy,
         delete: |p0| unsafe {
@@ -202,15 +201,10 @@ impl WasmExecutionTestBase {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         *(this as *mut *const rt::Table) = rt::table!(WASM_EXECUTION_TEST_BASE_VTABLE);
-        while Isolate::in_context(
-            WithIsolateMixin::<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>,
-            ),
-        ) {
-            Context::exit(Local::<Context>::arrow(&Isolate::get_current_context(WithIsolateMixin::<
-                WasmUninitializedTestBase,
-                { CountersMode::NoCounters as u32 },
-            >::v8_isolate(
+        while Isolate::in_context(WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>,
+        )) {
+            Context::exit(Local::arrow(&Isolate::get_current_context(WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>,
             ))));
         }
@@ -222,15 +216,15 @@ impl WasmExecutionTestBase {
         let isolate = Isolate::get_current();
         check_not_null!(isolate, c"(isolate) != nullptr");
         if !Isolate::in_context(isolate) {
-            Context::enter(Local::<Context>::arrow(&Context::make(
+            Context::enter(Local::arrow(&Context::make(
                 isolate,
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::new(),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                ptr::null_mut(),
+                MaybeLocal::new(),
+                MaybeLocal::new(),
+                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                ptr::null_mut(),
+                DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
             )));
         }
         isolate as *mut isolate::Isolate
@@ -265,7 +259,7 @@ pub struct WasmExecutionTestBaseVtable {
 pub static WASM_EXECUTION_TEST_BASE_VTABLE: rt::Const<(rt::VTable<WasmExecutionTestBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmExecutionTestBaseVtable {
             destroy: WasmExecutionTestBase::destroy,
             delete: |p0| unsafe {
@@ -284,14 +278,13 @@ pub unsafe fn compile_run(source: *const i8) -> Local<Value> {
     WasmExecutionTestBase::init_isolate_once();
     let isolate = Isolate::get_current();
     let context = Isolate::get_current_context(isolate);
-    let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+    let script = MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
         context,
-        MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(isolate, source, NewStringType::Normal, -1)),
-        std::ptr::null_mut::<ScriptOrigin>(),
+        MaybeLocal::to_local_checked(&mut String::new_from_utf8(isolate, source, NewStringType::Normal, -1)),
+        ptr::null_mut(),
     ));
     let mut result = Local::<Value>::new();
-    if MaybeLocal::<Value>::to_local(&Script::run(Local::<Script>::arrow(&raw const script), context), &raw mut result)
-    {
+    if MaybeLocal::to_local(&Script::run(Local::arrow(&raw const script), context), &raw mut result) {
         return result;
     }
     Local::new()
@@ -301,7 +294,7 @@ pub unsafe fn compile_run(source: *const i8) -> Local<Value> {
 #[derive(Clone, Copy)]
 pub struct WasmRunner4<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2> {
     pub base: CommonWasmRunner4<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>,
-    pub _of: std::marker::PhantomData<(ReturnType, ParamTypes0, ParamTypes1, ParamTypes2)>,
+    pub _of: PhantomData<(ReturnType, ParamTypes0, ParamTypes1, ParamTypes2)>,
 }
 
 impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy, ParamTypes2: Copy>
@@ -309,9 +302,7 @@ impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy, ParamTypes2: Copy>
 {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        CommonWasmRunner4::<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>::destroy(
-            this as *mut CommonWasmRunner4<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>,
-        );
+        CommonWasmRunner4::destroy(this as *mut CommonWasmRunner4<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>);
     }
 
     /// If the caller does not provide an isolate, use the current test isolate.
@@ -324,7 +315,7 @@ impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy, ParamTypes2: Copy>
             this as *mut CommonWasmRunner4<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>,
             WasmExecutionTestBase::init_isolate_once(),
             execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            ptr::null_mut(),
             c"main".as_ptr(),
         );
     }
@@ -334,15 +325,13 @@ impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy, ParamTypes2: Copy>
 #[derive(Clone, Copy)]
 pub struct WasmRunner3<ReturnType, ParamTypes0, ParamTypes2> {
     pub base: CommonWasmRunner3<ReturnType, ParamTypes0, ParamTypes2>,
-    pub _of: std::marker::PhantomData<(ReturnType, ParamTypes0, ParamTypes2)>,
+    pub _of: PhantomData<(ReturnType, ParamTypes0, ParamTypes2)>,
 }
 
 impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes2: Copy> WasmRunner3<ReturnType, ParamTypes0, ParamTypes2> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        CommonWasmRunner3::<ReturnType, ParamTypes0, ParamTypes2>::destroy(
-            this as *mut CommonWasmRunner3<ReturnType, ParamTypes0, ParamTypes2>,
-        );
+        CommonWasmRunner3::destroy(this as *mut CommonWasmRunner3<ReturnType, ParamTypes0, ParamTypes2>);
     }
 
     #[inline]
@@ -354,7 +343,7 @@ impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes2: Copy> WasmRunner3<ReturnT
             this as *mut CommonWasmRunner3<ReturnType, ParamTypes0, ParamTypes2>,
             WasmExecutionTestBase::init_isolate_once(),
             execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            ptr::null_mut(),
             c"main".as_ptr(),
         );
     }
@@ -364,15 +353,13 @@ impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes2: Copy> WasmRunner3<ReturnT
 #[derive(Clone, Copy)]
 pub struct WasmRunner2<ReturnType, ParamTypes0, ParamTypes1> {
     pub base: CommonWasmRunner2<ReturnType, ParamTypes0, ParamTypes1>,
-    pub _of: std::marker::PhantomData<(ReturnType, ParamTypes0, ParamTypes1)>,
+    pub _of: PhantomData<(ReturnType, ParamTypes0, ParamTypes1)>,
 }
 
 impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy> WasmRunner2<ReturnType, ParamTypes0, ParamTypes1> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        CommonWasmRunner2::<ReturnType, ParamTypes0, ParamTypes1>::destroy(
-            this as *mut CommonWasmRunner2<ReturnType, ParamTypes0, ParamTypes1>,
-        );
+        CommonWasmRunner2::destroy(this as *mut CommonWasmRunner2<ReturnType, ParamTypes0, ParamTypes1>);
     }
 
     #[inline]
@@ -384,7 +371,7 @@ impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy> WasmRunner2<ReturnT
             this as *mut CommonWasmRunner2<ReturnType, ParamTypes0, ParamTypes1>,
             WasmExecutionTestBase::init_isolate_once(),
             execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            ptr::null_mut(),
             c"main".as_ptr(),
         );
     }
@@ -394,13 +381,13 @@ impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy> WasmRunner2<ReturnT
 #[derive(Clone, Copy)]
 pub struct WasmRunner<ReturnType, ParamTypes0> {
     pub base: CommonWasmRunner<ReturnType, ParamTypes0>,
-    pub _of: std::marker::PhantomData<(ReturnType, ParamTypes0)>,
+    pub _of: PhantomData<(ReturnType, ParamTypes0)>,
 }
 
 impl<ReturnType: Copy, ParamTypes0: Copy> WasmRunner<ReturnType, ParamTypes0> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        CommonWasmRunner::<ReturnType, ParamTypes0>::destroy(this as *mut CommonWasmRunner<ReturnType, ParamTypes0>);
+        CommonWasmRunner::destroy(this as *mut CommonWasmRunner<ReturnType, ParamTypes0>);
     }
 
     #[inline]
@@ -412,7 +399,7 @@ impl<ReturnType: Copy, ParamTypes0: Copy> WasmRunner<ReturnType, ParamTypes0> {
             this as *mut CommonWasmRunner<ReturnType, ParamTypes0>,
             WasmExecutionTestBase::init_isolate_once(),
             execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            ptr::null_mut(),
             c"main".as_ptr(),
         );
     }
@@ -430,7 +417,7 @@ impl<ReturnType: Copy, ParamTypes0: Copy> WasmRunner<ReturnType, ParamTypes0> {
             this as *mut CommonWasmRunner<ReturnType, ParamTypes0>,
             WasmExecutionTestBase::init_isolate_once(),
             execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            ptr::null_mut(),
             args_2 as *const i8,
         );
     }
@@ -440,14 +427,12 @@ impl<ReturnType: Copy, ParamTypes0: Copy> WasmRunner<ReturnType, ParamTypes0> {
 #[derive(Clone, Copy)]
 pub struct WasmRunner0<ReturnType> {
     pub base: CommonWasmRunner0<ReturnType>,
-    pub _of: std::marker::PhantomData<ReturnType>,
+    pub _of: PhantomData<ReturnType>,
 }
 
 impl<ReturnType: Copy> WasmRunner0<ReturnType> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CommonWasmRunner0::<ReturnType>::destroy(this as *mut CommonWasmRunner0<ReturnType>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { CommonWasmRunner0::destroy(this as *mut CommonWasmRunner0<ReturnType>); }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, execution_tier: TestExecutionTier)
@@ -458,7 +443,7 @@ impl<ReturnType: Copy> WasmRunner0<ReturnType> {
             this as *mut CommonWasmRunner0<ReturnType>,
             WasmExecutionTestBase::init_isolate_once(),
             execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            ptr::null_mut(),
             c"main".as_ptr(),
         );
     }
@@ -476,7 +461,7 @@ impl<ReturnType: Copy> WasmRunner0<ReturnType> {
             this as *mut CommonWasmRunner0<ReturnType>,
             WasmExecutionTestBase::init_isolate_once(),
             execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            ptr::null_mut(),
             args_2 as *const i8,
         );
     }
@@ -531,7 +516,7 @@ impl<ReturnType: Copy> WasmRunner<ReturnType, ReturnType> {
             this as *mut CommonWasmRunner<ReturnType, ReturnType>,
             isolate,
             args,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            ptr::null_mut(),
             c"main".as_ptr(),
         );
     }
@@ -544,7 +529,7 @@ impl WasmRunner0<()> {
         execution_tier: TestExecutionTier,
         args: *mut *mut ManuallyImportedJSFunction,
     ) {
-        CommonWasmRunner0::<()>::construct(
+        CommonWasmRunner0::construct(
             this as *mut CommonWasmRunner0<()>,
             WasmExecutionTestBase::init_isolate_once(),
             execution_tier,
@@ -557,11 +542,11 @@ impl WasmRunner0<()> {
 impl WasmRunner0<u32> {
     #[inline]
     pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut isolate::Isolate, args: TestExecutionTier) {
-        CommonWasmRunner0::<u32>::construct(
+        CommonWasmRunner0::construct(
             this as *mut CommonWasmRunner0<u32>,
             isolate,
             args,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            ptr::null_mut(),
             c"main".as_ptr(),
         );
     }
@@ -570,7 +555,7 @@ impl WasmRunner0<u32> {
 impl<ReturnType: Copy> rt::Destroy for WasmRunner4<ReturnType, ReturnType, ReturnType, ReturnType> {
     #[inline(always)]
     unsafe fn destroy(this: *mut WasmRunner4<ReturnType, ReturnType, ReturnType, ReturnType>) {
-        WasmRunner4::<ReturnType, ReturnType, ReturnType, ReturnType>::destroy(this)
+        WasmRunner4::destroy(this)
     }
 }
 
@@ -578,28 +563,22 @@ impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes2: Copy> rt::Destroy
     for WasmRunner3<ReturnType, ParamTypes0, ParamTypes2>
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WasmRunner3<ReturnType, ParamTypes0, ParamTypes2>) {
-        WasmRunner3::<ReturnType, ParamTypes0, ParamTypes2>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut WasmRunner3<ReturnType, ParamTypes0, ParamTypes2>) { WasmRunner3::destroy(this) }
 }
 
 impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy> rt::Destroy
     for WasmRunner2<ReturnType, ParamTypes0, ParamTypes1>
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WasmRunner2<ReturnType, ParamTypes0, ParamTypes1>) {
-        WasmRunner2::<ReturnType, ParamTypes0, ParamTypes1>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut WasmRunner2<ReturnType, ParamTypes0, ParamTypes1>) { WasmRunner2::destroy(this) }
 }
 
 impl<ReturnType: Copy, ParamTypes0: Copy> rt::Destroy for WasmRunner<ReturnType, ParamTypes0> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WasmRunner<ReturnType, ParamTypes0>) {
-        WasmRunner::<ReturnType, ParamTypes0>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut WasmRunner<ReturnType, ParamTypes0>) { WasmRunner::destroy(this) }
 }
 
 impl<ReturnType: Copy> rt::Destroy for WasmRunner0<ReturnType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WasmRunner0<ReturnType>) { WasmRunner0::<ReturnType>::destroy(this) }
+    unsafe fn destroy(this: *mut WasmRunner0<ReturnType>) { WasmRunner0::destroy(this) }
 }

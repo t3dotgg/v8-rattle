@@ -27,22 +27,21 @@ use crate::src::compiler::code_assembler::MessageWithSourceLocation;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::access_builder::AccessBuilderTS;
 use crate::src::compiler::turboshaft::assembler::{
-    Asm_3, AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer, ConditionWithHint,
-    ControlFlowHelperIfStateBytecodeHandlerReducer, Create, EmitProjectionReducer, Label, LabelBase,
-    LabelBaseLikelyness, LabelBase_2, ScopedVar, Var,
+    Asm, AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer, ConditionWithHint,
+    ControlFlowHelperIfStateBytecodeHandlerReducer, EmitProjectionReducer, Label, LabelBase, LabelBaseLikelyness,
+    LabelBase_2, ScopedVar, Var,
 };
-use crate::src::compiler::turboshaft::builtin_call_descriptors::NonNumberToNumericArguments;
-use crate::src::compiler::turboshaft::call_descriptors_util::CollectArguments;
+use crate::src::compiler::turboshaft::builtin_call_descriptors::{NonNumberToNumeric, NonNumberToNumericArguments};
 use crate::src::compiler::turboshaft::graph::Block;
-use crate::src::compiler::turboshaft::index::{
-    Any, ConstOrV, Float64, LazyFrameState, OptionalOpIndex, OptionalV, V, Word32, Word64,
-};
+use crate::src::compiler::turboshaft::index::{Any, ConstOrV, Float64, OptionalOpIndex, OptionalV, V, Word32, Word64};
 use crate::src::compiler::turboshaft::machine_lowering_reducer::MachineLoweringReducer;
 use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
 use crate::src::compiler::turboshaft::operations::LoadOpKind;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::representations::MemoryRepresentation;
-use crate::src::compiler::turboshaft::runtime_call_descriptors::{ReThrow, ReThrowArguments, RuntimeDescriptor};
+use crate::src::compiler::turboshaft::runtime_call_descriptors::{
+    BigIntUnaryOpArguments, ReThrow, ReThrowArguments, RuntimeBigIntUnaryOp, RuntimeDescriptor,
+};
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::copies::lib::tuple::TupleBool;
@@ -53,14 +52,12 @@ use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::{ElementsKind, elements_kind_to_shift_size};
 use crate::src::objects::feedback_vector::{FeedbackVector, UpdateFeedbackMode};
-use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::map::Map;
 use crate::src::objects::objects::{Object, ObjectConversion, WriteBarrierMode};
 use crate::src::objects::oddball::{Oddball, Undefined};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::TaggedSmi;
-use crate::src::objects::union::{JSAnyNotNumber, MaybeObject, Numeric, Union};
+use crate::src::objects::union::{MaybeObject, Numeric, Union};
 use crate::src::sandbox::trusted_pointer_tag::TRUSTED_POINTER_NULL_TAG;
 
 #[repr(C)]
@@ -84,26 +81,29 @@ pub struct FeedbackCollectorReducer {
 impl FeedbackCollectorReducer {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        MachineLoweringReducer::<VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>>::construct::<AssemblerBytecodeHandlerReducer, AssemblerBytecodeHandlerReducer, (), ()>(this as *mut MachineLoweringReducer<VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>>);
-        (*this).maybe_feedback_vector = V::<Union<FeedbackVector, Undefined>>::new();
-        (*this).slot_id = V::<Word64>::new();
-        (*this).bytecode_array = V::<BytecodeArray>::new();
-        (*this).embedded_feedback_offset = V::<Word64>::new();
+        MachineLoweringReducer::construct::<AssemblerBytecodeHandlerReducer, AssemblerBytecodeHandlerReducer, (), ()>(
+            this as *mut MachineLoweringReducer<
+                VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
+            >,
+        );
+        (*this).maybe_feedback_vector = V::new();
+        (*this).slot_id = V::new();
+        (*this).bytecode_array = V::new();
+        (*this).embedded_feedback_offset = V::new();
         (*this).feedback_mode = FeedbackMode::VectorSlot;
-        (*this).feedback = Var::<Smi, AssemblerBytecodeHandlerReducer>::new::<
-            Self,
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-        >(this);
-        (*this).feedback_on_exception = Var::<Smi, AssemblerBytecodeHandlerReducer>::new::<
-            Self,
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-        >(this);
+        (*this).feedback = Var::new::<_, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(this);
+        (*this).feedback_on_exception =
+            Var::new::<_, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(this);
         (*this).mode = Self::default_update_feedback_mode();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        MachineLoweringReducer::<VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>>::destroy(this as *mut MachineLoweringReducer<VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>>);
+        MachineLoweringReducer::destroy(
+            this as *mut MachineLoweringReducer<
+                VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
+            >,
+        );
     }
 
     #[inline]
@@ -123,16 +123,14 @@ impl FeedbackCollectorReducer {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_301_VALUE.p() }),
             ),
         );
-        Var::<Smi, AssemblerBytecodeHandlerReducer>::assign::<
-            ConstOrV<Smi, TaggedSmi>,
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-            List1_2,
-        >(
+        Var::assign::<_, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>, List1_2, (), (), (), (), ()>(
             &raw mut (*this).feedback,
             ConstOrV::<Smi, TaggedSmi>::from_v(Self::smi_bitwise_or(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                Var::<Smi, AssemblerBytecodeHandlerReducer>::to_smi_v(&raw const (*this).feedback),
-                AssemblerOpInterfaceBytecodeHandlerReducer::smi_constant_number_builtins_reducer(
+                Var::to_v::<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(
+                    &raw const (*this).feedback,
+                ),
+                AssemblerOpInterfaceBytecodeHandlerReducer::smi_constant_machine_lowering_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     Smi::from_int(additional_feedback),
                 ),
@@ -149,14 +147,10 @@ impl FeedbackCollectorReducer {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1650_VALUE.p() }),
             ),
         );
-        Var::<Smi, AssemblerBytecodeHandlerReducer>::assign::<
-            ConstOrV<Smi, TaggedSmi>,
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-            List1_2,
-        >(
+        Var::assign::<_, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>, List1_2, (), (), (), (), ()>(
             &raw mut (*this).feedback,
             ConstOrV::<Smi, TaggedSmi>::from_v(
-                AssemblerOpInterfaceBytecodeHandlerReducer::smi_constant_number_builtins_reducer(
+                AssemblerOpInterfaceBytecodeHandlerReducer::smi_constant_machine_lowering_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     Smi::from_int(new_feedback),
                 ),
@@ -166,16 +160,16 @@ impl FeedbackCollectorReducer {
 
     #[inline]
     pub unsafe fn combine_exception_feedback(this: *mut Self) {
-        Var::<Smi, AssemblerBytecodeHandlerReducer>::assign::<
-            ConstOrV<Smi, TaggedSmi>,
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-            List1_2,
-        >(
+        Var::assign::<_, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>, List1_2, (), (), (), (), ()>(
             &raw mut (*this).feedback,
             ConstOrV::<Smi, TaggedSmi>::from_v(Self::smi_bitwise_or(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                Var::<Smi, AssemblerBytecodeHandlerReducer>::to_smi_v(&raw const (*this).feedback),
-                Var::<Smi, AssemblerBytecodeHandlerReducer>::to_smi_v(&raw const (*this).feedback_on_exception),
+                Var::to_v::<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(
+                    &raw const (*this).feedback,
+                ),
+                Var::to_v::<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(
+                    &raw const (*this).feedback_on_exception,
+                ),
             )),
         );
     }
@@ -201,7 +195,7 @@ impl FeedbackCollectorReducer {
             ElementsKind::HOLEY_ELEMENTS,
             header_size as isize,
         );
-        V::cast_op_index(AssemblerOpInterfaceBytecodeHandlerReducer::load_optional_op_index_number_builtins_reducer(
+        V::cast_op_index(AssemblerOpInterfaceBytecodeHandlerReducer::load_optional_op_index_assembler(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             feedback_vector.base,
             OptionalOpIndex::from_op_index(offset.base),
@@ -228,6 +222,7 @@ impl FeedbackCollectorReducer {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1692_VALUE.p() }),
             ),
         );
+        // DCHECK(is_aligned(additional_offset, TAGGED_SIZE));
         let header_size = FeedbackVector::RAW_FEEDBACK_SLOTS_OFFSET.wrapping_add(additional_offset);
         let offset = BuiltinsReducer::element_offset_from_index(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -267,26 +262,18 @@ impl FeedbackCollectorReducer {
     pub unsafe fn set_embedded_feedback(this: *mut Self, bytecode_array: V<BytecodeArray>, feedback_offset: V<Word64>) {
         (*this).bytecode_array = bytecode_array;
         (*this).embedded_feedback_offset = feedback_offset;
-        Var::<Smi, AssemblerBytecodeHandlerReducer>::assign::<
-            ConstOrV<Smi, TaggedSmi>,
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-            List1_2,
-        >(
+        Var::assign::<_, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>, List1_2, (), (), (), (), ()>(
             &raw mut (*this).feedback,
             ConstOrV::<Smi, TaggedSmi>::from_v(
-                AssemblerOpInterfaceBytecodeHandlerReducer::smi_constant_number_builtins_reducer(
+                AssemblerOpInterfaceBytecodeHandlerReducer::smi_constant_machine_lowering_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     Smi::from_int(0),
                 ),
             ),
         );
-        Var::<Smi, AssemblerBytecodeHandlerReducer>::assign::<
-            ConstOrV<Smi, TaggedSmi>,
-            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-            List1_2,
-        >(
+        Var::assign::<_, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>, List1_2, (), (), (), (), ()>(
             &raw mut (*this).feedback_on_exception,
-            ConstOrV::<Smi, TaggedSmi>::from_v(Var::<Smi, AssemblerBytecodeHandlerReducer>::get::<
+            ConstOrV::<Smi, TaggedSmi>::from_v(Var::get::<
                 EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
             >(&raw const (*this).feedback)),
         );
@@ -322,12 +309,10 @@ impl FeedbackCollectorReducer {
         );
         if matches!((*this).mode, UpdateFeedbackMode::OptionalFeedback) {
             AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-                LabelBase_2<false>,
+                _,
                 tuple_0,
                 tuple_0,
                 tuple_0,
-                (),
-                (),
                 (),
                 (),
                 (),
@@ -336,83 +321,64 @@ impl FeedbackCollectorReducer {
                 ConditionWithHint::new(
                     AssemblerOpInterfaceBytecodeHandlerReducer::is_undefined(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        V::<Object>::from_v::<Union<FeedbackVector, Undefined>>((*this).maybe_feedback_vector),
+                        V::from_v((*this).maybe_feedback_vector),
                     ),
                     BranchHint::None,
                 ),
                 done,
                 rt::zeroed!(tuple_0),
             );
+            // DCHECK_EQ(mode, UpdateFeedbackMode::GuaranteedFeedback);
         }
-        let feedback_vector =
-            V::<FeedbackVector>::cast::<Union<FeedbackVector, Undefined>>((*this).maybe_feedback_vector);
+        let feedback_vector = V::<FeedbackVector>::cast((*this).maybe_feedback_vector);
         let feedback_element = Self::load_feedback_vector_slot(this, feedback_vector, (*this).slot_id, 0);
-        let previous_feedback = V::<Smi>::cast::<MaybeObject>(feedback_element);
+        let previous_feedback = V::<Smi>::cast(feedback_element);
         let combined_feedback = Self::smi_bitwise_or(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             previous_feedback,
-            Var::<Smi, AssemblerBytecodeHandlerReducer>::to_smi_v(&raw const (*this).feedback),
+            Var::to_v::<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(&raw const (*this).feedback),
         );
         {
             let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
+            if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if_not(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                ConditionWithHint::new(
+                    AssemblerOpInterfaceBytecodeHandlerReducer::smi_equal(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if_not(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConditionWithHint::new(
-                            AssemblerOpInterfaceBytecodeHandlerReducer::smi_equal(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                ConstOrV::<Smi, TaggedSmi>::from_v(previous_feedback),
-                                ConstOrV::<Smi, TaggedSmi>::from_v(combined_feedback),
-                            ),
-                            BranchHint::None,
-                        ),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    Self::store_feedback_vector_slot(
-                        this,
-                        feedback_vector,
-                        (*this).slot_id,
-                        V::<Object>::from_v::<Smi>(combined_feedback),
-                        WriteBarrierMode::SKIP_WRITE_BARRIER,
-                        0,
-                    );
-                    // TODO(nicohartmann):
-                    // ReportFeedbackUpdate(maybe_feedback_vector, slot_id,
-                    // "UpdateFeedback");
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+                        ConstOrV::<Smi, TaggedSmi>::from_v(previous_feedback),
+                        ConstOrV::<Smi, TaggedSmi>::from_v(combined_feedback),
+                    ),
+                    BranchHint::None,
+                ),
+                &raw mut state,
+            ) {
+                Self::store_feedback_vector_slot(
+                    this,
+                    feedback_vector,
+                    (*this).slot_id,
+                    V::from_v(combined_feedback),
+                    WriteBarrierMode::SKIP_WRITE_BARRIER,
+                    0,
+                );
+                // TODO(nicohartmann):
+                // ReportFeedbackUpdate(maybe_feedback_vector, slot_id,
+                // "UpdateFeedback");
+                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    &raw mut state,
+                );
             }
+            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                &raw mut state,
+            );
         }
-        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-            LabelBase_2<false>,
-            tuple_0,
-            tuple_0,
-            tuple_0,
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, rt::zeroed!(tuple_0));
-        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<LabelBase_2<false>, TupleBool, (), ()>(
+        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, tuple_0, tuple_0, tuple_0, (), (), ()>(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            done,
+            rt::zeroed!(tuple_0),
+        );
+        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<_, TupleBool, ()>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             done,
             SourceLocation::current_if_debug(),
@@ -456,8 +422,8 @@ impl FeedbackCollectorReducer {
             )
         );
         // Load old encoded feedback byte from BytecodeArray.
-        let old_feedback = V::<Word32>::from_op_index(
-            AssemblerOpInterfaceBytecodeHandlerReducer::load_optional_op_index_number_builtins_reducer(
+        let old_feedback =
+            V::<Word32>::from_op_index(AssemblerOpInterfaceBytecodeHandlerReducer::load_optional_op_index_assembler(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 (*this).bytecode_array.base,
                 OptionalOpIndex::from_op_index((*this).embedded_feedback_offset.base),
@@ -465,8 +431,7 @@ impl FeedbackCollectorReducer {
                 MemoryRepresentation::uint8(),
                 0,
                 0,
-            ),
-        );
+            ));
         // Encode current feedback (Smi bits → type index via encode table).
         let encode_table =
             V::<Word64>::from_op_index(AssemblerOpInterfaceBytecodeHandlerReducer::external_constant_assembler(
@@ -475,13 +440,15 @@ impl FeedbackCollectorReducer {
             ));
         let feedback_word = AssemblerOpInterfaceBytecodeHandlerReducer::change_uint32_to_uint_ptr(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            AssemblerOpInterfaceBytecodeHandlerReducer::untag_smi_assembler(
+            AssemblerOpInterfaceBytecodeHandlerReducer::untag_smi_bytecode_handler_reducer(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                Var::<Smi, AssemblerBytecodeHandlerReducer>::to_smi_v(&raw const (*this).feedback),
+                Var::to_v::<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(
+                    &raw const (*this).feedback,
+                ),
             ),
         );
-        let current_index = V::<Word32>::from_op_index(
-            AssemblerOpInterfaceBytecodeHandlerReducer::load_optional_op_index_number_builtins_reducer(
+        let current_index =
+            V::<Word32>::from_op_index(AssemblerOpInterfaceBytecodeHandlerReducer::load_optional_op_index_assembler(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 encode_table.base,
                 OptionalOpIndex::from_op_index(feedback_word.base),
@@ -489,8 +456,7 @@ impl FeedbackCollectorReducer {
                 MemoryRepresentation::uint8(),
                 0,
                 0,
-            ),
-        );
+            ));
         // Combine via transition table: table[old << kShift | current].
         let shift: i32 = 4;
         let transition_table =
@@ -503,12 +469,12 @@ impl FeedbackCollectorReducer {
             ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::word32_shift_left(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 ConstOrV::<Word32, u32>::from_v(old_feedback),
-                ConstOrV::<Word32, u32>::new(shift as u32),
+                ConstOrV::new(shift as u32),
             )),
             ConstOrV::<Word32, u32>::from_v(current_index),
         );
-        let new_feedback = V::<Word32>::from_op_index(
-            AssemblerOpInterfaceBytecodeHandlerReducer::load_optional_op_index_number_builtins_reducer(
+        let new_feedback =
+            V::<Word32>::from_op_index(AssemblerOpInterfaceBytecodeHandlerReducer::load_optional_op_index_assembler(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 transition_table.base,
                 OptionalOpIndex::from_op_index(
@@ -522,22 +488,19 @@ impl FeedbackCollectorReducer {
                 MemoryRepresentation::uint8(),
                 0,
                 0,
-            ),
-        );
+            ));
         AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-            LabelBase_2<false>,
+            _,
             tuple_0,
             tuple_0,
             tuple_0,
-            (),
-            (),
             (),
             (),
             (),
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             ConditionWithHint::new(
-                AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal(
+                AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal_feedback_collector_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_v(old_feedback),
                     ConstOrV::<Word32, u32>::from_v(new_feedback),
@@ -561,18 +524,12 @@ impl FeedbackCollectorReducer {
             false,
             TRUSTED_POINTER_NULL_TAG,
         );
-        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-            LabelBase_2<false>,
-            tuple_0,
-            tuple_0,
-            tuple_0,
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, rt::zeroed!(tuple_0));
-        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<LabelBase_2<false>, TupleBool, (), ()>(
+        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, tuple_0, tuple_0, tuple_0, (), (), ()>(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            done,
+            rt::zeroed!(tuple_0),
+        );
+        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<_, TupleBool, ()>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             done,
             SourceLocation::current_if_debug(),
@@ -588,7 +545,7 @@ pub enum FeedbackMode {
     Embedded,
 }
 
-rt::forward!(FeedbackCollectorReducer as Asm_3<AssemblerBytecodeHandlerReducer>: asm(this: *mut Self) -> *mut AssemblerBytecodeHandlerReducer = Self::asm);
+rt::forward!(FeedbackCollectorReducer as Asm<AssemblerBytecodeHandlerReducer>: asm(this: *mut Self) -> *mut AssemblerBytecodeHandlerReducer = Self::asm);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -615,6 +572,7 @@ impl BuiltinsReducer {
 
     #[inline]
     pub unsafe fn emit_epilog(this: *mut Self, catch_block: *mut Block) {
+        // DCHECK_EQ(__ has_feedback_collector(), catch_block != nullptr);
         if !catch_block.is_null() {
             // If the handler can potentially throw, we catch the exception here and
             // update the feedback vector before we rethrow the exception.
@@ -626,15 +584,15 @@ impl BuiltinsReducer {
                     this,
                 )));
                 FeedbackCollectorReducer::update_feedback(rt::base_after::<AssemblerData, _, _>(Self::asm(this)));
-                Self::call_runtime::<ReThrowArguments, Any, { ReThrow::FUNCTION as i32 }, ReThrow>(
+                Self::call_runtime_re_throw(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    AssemblerOpInterfaceBytecodeHandlerReducer::no_context_constant_assembler(rt::base_after::<
+                    AssemblerOpInterfaceBytecodeHandlerReducer::no_context_constant(rt::base_after::<
                         AssemblerData,
                         _,
                         _,
-                    >(
-                        Self::asm(this)
-                    )),
+                    >(Self::asm(
+                        this,
+                    ))),
                     &ReThrowArguments { exception },
                 );
                 AssemblerOpInterfaceBytecodeHandlerReducer::unreachable_bytecode_handler_reducer(rt::base_after::<
@@ -650,7 +608,7 @@ impl BuiltinsReducer {
 
     #[inline]
     pub unsafe fn is_bigint_instance_type(this: *mut Self, instance_type: ConstOrV<Word32, u32>) -> V<Word32> {
-        Self::instance_type_equal(this, instance_type, ConstOrV::<Word32, u32>::new(instance_types::BIGINT_TYPE as u32))
+        Self::instance_type_equal(this, instance_type, ConstOrV::new(instance_types::BIGINT_TYPE as u32))
     }
 
     #[inline]
@@ -662,7 +620,7 @@ impl BuiltinsReducer {
         instance_type: ConstOrV<Word32, u32>,
         other_instance_type: ConstOrV<Word32, u32>,
     ) -> V<Word32> {
-        AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal(
+        AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal_feedback_collector_reducer(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             instance_type,
             other_instance_type,
@@ -679,28 +637,28 @@ impl BuiltinsReducer {
         let element_size_shift = elements_kind_to_shift_size(kind);
         let mut constant_index = Self::try_to_int_ptr_constant(this, index);
         if constant_index.to_bool() {
-            return AssemblerOpInterfaceBytecodeHandlerReducer::word_ptr_constant::<(), (), (), ()>(
+            return AssemblerOpInterfaceBytecodeHandlerReducer::word_ptr_constant::<(), (), (), (), ()>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 base_size.wrapping_add(
                     (1i32.wrapping_shl(element_size_shift as u32) as isize)
-                        .wrapping_mul(*optional::<isize>::deref_mut(&raw mut constant_index)),
+                        .wrapping_mul(*optional::deref_mut(&raw mut constant_index)),
                 ) as usize,
             );
         }
         if element_size_shift == 0 {
             AssemblerOpInterfaceBytecodeHandlerReducer::word_ptr_add(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                ConstOrV::<Word64, usize>::new(base_size as usize),
+                ConstOrV::new(base_size as usize),
                 index,
             )
         } else {
             AssemblerOpInterfaceBytecodeHandlerReducer::word_ptr_add(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                ConstOrV::<Word64, usize>::new(base_size as usize),
+                ConstOrV::new(base_size as usize),
                 ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::word_ptr_shift_left(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     index,
-                    ConstOrV::<Word32, u32>::new(element_size_shift as u32),
+                    ConstOrV::new(element_size_shift as u32),
                 )),
             )
         }
@@ -708,15 +666,15 @@ impl BuiltinsReducer {
 
     #[inline]
     pub unsafe fn try_to_int_ptr_constant(this: *mut Self, index: ConstOrV<Word64, usize>) -> optional<isize> {
-        if ConstOrV::<Word64, usize>::is_constant(&raw const index) {
-            return optional::<isize>::from_v_usize(ConstOrV::<Word64, usize>::constant_value(&raw const index));
+        if ConstOrV::is_constant(&raw const index) {
+            return optional::<isize>::from_value_usize(ConstOrV::constant_value(&raw const index));
         }
         let mut value: isize = 0;
-        if (*this).matcher.match_integral_word_ptr_constant(
-            V::<Any>::from_v::<Word64>(ConstOrV::<Word64, usize>::value(&raw const index)),
-            &raw mut value,
-        ) {
-            return optional::from_v(value);
+        if (*this)
+            .matcher
+            .match_integral_word_ptr_constant(V::from_v(ConstOrV::value(&raw const index)), &raw mut value)
+        {
+            return optional::from_value(value);
         }
         optional::<isize>::from_nullopt_t_isize(NULLOPT)
     }
@@ -731,69 +689,55 @@ impl BuiltinsReducer {
         if_bigint: *mut Label<LabelBase<false, BigInt>>,
         if_bigint64: *mut Label<LabelBase<false, BigInt>>,
     ) {
-        if !*StrongAlias::<IsKnownTaggedPointerTag, bool>::to_bool(&raw const is_known_tagged_pointer) {
+        // DCHECK_EQ(Conversion == Object::Conversion::ToNumeric, if_bigint != nullptr);
+        if !*StrongAlias::to_ref(&raw const is_known_tagged_pointer) {
             {
                 let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                let mut iteration: i32 = 0;
-                let mut bound = false as i32;
-                while iteration < 3 {
-                    if iteration == 2 {
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
+                if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConditionWithHint::new(
+                        AssemblerOpInterfaceBytecodeHandlerReducer::is_smi(
                             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            &raw mut state,
-                        );
-                    } else if iteration == 0 && {
-                        bound = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConditionWithHint::new(
-                                AssemblerOpInterfaceBytecodeHandlerReducer::is_smi(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    value,
-                                ),
-                                BranchHint::None,
+                            value,
+                        ),
+                        BranchHint::None,
+                    ),
+                    &raw mut state,
+                ) {
+                    FeedbackCollectorReducer::combine_feedback(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        BinaryOperationFeedbackType::SignedSmall as i32,
+                    );
+                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
+                        _,
+                        *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                        TupleV<V<Word32>>,
+                        TupleConstOrV<ConstOrV<Word32, u32>>,
+                        (),
+                        List1_2,
+                        List1_2,
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        if_number,
+                        &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
+                            AssemblerOpInterfaceBytecodeHandlerReducer::untag_smi_bytecode_handler_reducer(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                V::<Smi>::cast(value),
                             ),
-                            &raw mut state,
-                        ) as i32;
-                        bound
-                    } != 0
-                    {
-                        FeedbackCollectorReducer::combine_feedback(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            BinaryOperationFeedbackType::SignedSmall as i32,
-                        );
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                            LabelBase<false, Word32>,
-                            *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                            TupleV<V<Word32>>,
-                            TupleConstOrV<ConstOrV<Word32, u32>>,
-                            (),
-                            (),
-                            (),
-                            (),
-                            List1_2,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            if_number,
-                            &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
-                                AssemblerOpInterfaceBytecodeHandlerReducer::untag_smi_assembler(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    V::<Smi>::cast::<Object>(value),
-                                ),
-                            ),
-                        );
-                    }
-                    if bound != 0 {
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            &raw mut state,
-                        );
-                    }
-                    bound = false as i32;
-                    iteration += 1;
+                        ),
+                    );
+                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        &raw mut state,
+                    );
                 }
+                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    &raw mut state,
+                );
             }
         }
-        rt::object!(ScopedVar<HeapObject, AssemblerBytecodeHandlerReducer>, value_heap_object = ScopedVar::<HeapObject, AssemblerBytecodeHandlerReducer>::construct::<Self, V<HeapObject>, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>, List1_2>(this, V::<HeapObject>::cast::<Object>(value)));
+        rt::object!(ScopedVar<HeapObject, AssemblerBytecodeHandlerReducer>, value_heap_object = ScopedVar::<HeapObject, AssemblerBytecodeHandlerReducer>::construct::<Self, V<HeapObject>, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>, List1_2>(this, V::<HeapObject>::cast(value)));
         {
             rt::local!(parts, TupleBoolLoopLabel);
             {
@@ -802,10 +746,7 @@ impl BuiltinsReducer {
                     parts,
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     {
-                        function_2::<V<Word32>>::construct::<TaggedToWord32OrBigIntImplClosure>(
-                            t.p(),
-                            TaggedToWord32OrBigIntImplClosure { this_: this },
-                        );
+                        function_2::<V<Word32>>::construct(t.p(), TaggedToWord32OrBigIntImplClosure { this_: this });
                         t.live()
                     },
                 );
@@ -814,81 +755,56 @@ impl BuiltinsReducer {
             let run_loop_667 = &raw mut (*parts).__base.base___tuple_leaf.__value;
             let loop_header_xx = &raw mut (*parts).__base.base___tuple_leaf_.__value;
             let loop_exit_xx = &raw mut (*parts).__base.base___tuple_leaf__.__value;
-            while *run_loop_667 {
-                let map = AssemblerOpInterfaceBytecodeHandlerReducer::load_map_field(
+            if *run_loop_667 {
+                let map = AssemblerOpInterfaceBytecodeHandlerReducer::load_map_field::<(), (), (), (), (), (), (), ()>(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    Var::<HeapObject, AssemblerBytecodeHandlerReducer>::to_object_v::<
-                        EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
-                    >(value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>),
+                    Var::to_v_2::<_, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>(
+                        value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>,
+                    ),
                     SharedFlag::new(false),
                 );
                 {
                     let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                    let mut iteration: i32 = 0;
-                    let mut bound = false as i32;
-                    while iteration < 3 {
-                        if iteration == 2 {
-                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
+                    if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        ConditionWithHint::new(
+                            AssemblerOpInterfaceBytecodeHandlerReducer::is_heap_number_map(
                                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                &raw mut state,
-                            );
-                        } else if iteration == 0 && {
-                            bound = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                ConditionWithHint::new(
-                                    AssemblerOpInterfaceBytecodeHandlerReducer::is_heap_number_map(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                        V::<Object>::from_v::<Map>(map),
-                                    ),
-                                    BranchHint::None,
-                                ),
-                                &raw mut state,
-                            ) as i32;
-                            bound
-                        } != 0
-                        {
-                            FeedbackCollectorReducer::combine_feedback(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                BinaryOperationFeedbackType::Number as i32,
-                            );
-                            let value_float64 = AssemblerOpInterfaceBytecodeHandlerReducer::load_heap_number_value(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                V::<HeapNumber>::cast_op_index(
-                                    Var::<HeapObject, AssemblerBytecodeHandlerReducer>::to_op_index::<List1_2>(
-                                        value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>,
-                                    ),
-                                ),
-                            );
-                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                                LabelBase<false, Word32>,
-                                *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                                TupleV<V<Word32>>,
-                                TupleConstOrV<ConstOrV<Word32, u32>>,
-                                (),
-                                (),
-                                (),
-                                (),
-                                List1_2,
-                            >(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                if_number,
-                                &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
-                                    AssemblerOpInterfaceBytecodeHandlerReducer::js_truncate_float64_to_word32(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                        ConstOrV::<Float64, f64>::from_v(value_float64),
-                                    ),
-                                ),
-                            );
-                        }
-                        if bound != 0 {
-                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                &raw mut state,
-                            );
-                        }
-                        bound = false as i32;
-                        iteration += 1;
+                                V::<Object>::from_v(map),
+                            ),
+                            BranchHint::None,
+                        ),
+                        &raw mut state,
+                    ) {
+                        FeedbackCollectorReducer::combine_feedback(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            BinaryOperationFeedbackType::Number as i32,
+                        );
+                        let value_float64 = AssemblerOpInterfaceBytecodeHandlerReducer::load_heap_number_value::<
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            V::cast_op_index(Var::to_op_index::<List1_2>(
+                                value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>,
+                            )),
+                        );
+                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleConstOrV<ConstOrV<Word32, u32>>, TupleV<V<Word32>>, TupleConstOrV<ConstOrV<Word32, u32>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), if_number, &TupleConstOrV::<ConstOrV<Word32, u32>>::new(AssemblerOpInterfaceBytecodeHandlerReducer::js_truncate_float64_to_word32_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(value_float64))));
+                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            &raw mut state,
+                        );
                     }
+                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        &raw mut state,
+                    );
                 }
                 let instance_type = AssemblerOpInterfaceBytecodeHandlerReducer::load_instance_type_field(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -897,109 +813,82 @@ impl BuiltinsReducer {
                 if ObjectConversion::ToNumeric == ObjectConversion::ToNumeric {
                     {
                         let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                        let mut iteration: i32 = 0;
-                        let mut bound = false as i32;
-                        while iteration < 3 {
-                            if iteration == 2 {
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    &raw mut state,
-                                );
-                            } else if iteration == 0 && {
-                                bound = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    ConditionWithHint::new(
-                                        Self::is_bigint_instance_type(
-                                            this,
-                                            ConstOrV::<Word32, u32>::from_v(instance_type),
+                        if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            ConditionWithHint::new(
+                                Self::is_bigint_instance_type(this, ConstOrV::<Word32, u32>::from_v(instance_type)),
+                                BranchHint::None,
+                            ),
+                            &raw mut state,
+                        ) {
+                            let value_bigint = V::<BigInt>::cast_op_index(Var::to_op_index::<List1_2>(
+                                value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>,
+                            ));
+                            if is64() && !if_bigint64.is_null() {
+                                {
+                                    let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
+                                    if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
+                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                        ConditionWithHint::new(
+                                            Self::is_small_bigint(this, value_bigint),
+                                            BranchHint::None,
                                         ),
-                                        BranchHint::None,
-                                    ),
-                                    &raw mut state,
-                                ) as i32;
-                                bound
-                            } != 0
-                            {
-                                let value_bigint = V::<BigInt>::cast_op_index(Var::<
-                                    HeapObject,
-                                    AssemblerBytecodeHandlerReducer,
-                                >::to_op_index::<List1_2>(
-                                    value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>,
-                                ));
-                                if is64() && !if_bigint64.is_null() {
-                                    {
-                                        let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                                        let mut iteration: i32 = 0;
-                                        let mut bound = false as i32;
-                                        while iteration < 3 {
-                                            if iteration == 2 {
-                                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                                    &raw mut state,
-                                                );
-                                            } else if iteration == 0
-                                                && {
-                                                    bound = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(Self::is_small_bigint(this, value_bigint), BranchHint::None), &raw mut state) as i32;
-                                                    bound
-                                                } != 0
-                                            {
-                                                FeedbackCollectorReducer::combine_feedback(
-                                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                                    BinaryOperationFeedbackType::BigInt64 as i32,
-                                                );
-                                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                                                    LabelBase<false, BigInt>,
-                                                    *const TupleV<V<BigInt>>,
-                                                    TupleV<V<BigInt>>,
-                                                    TupleV<V<BigInt>>,
-                                                    (),
-                                                    (),
-                                                    (),
-                                                    (),
-                                                    List1_2,
-                                                >(
-                                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                                    if_bigint64,
-                                                    &TupleV::<V<BigInt>>::from_u(value_bigint),
-                                                );
-                                            }
-                                            if bound != 0 {
-                                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
-                                            }
-                                            bound = false as i32;
-                                            iteration += 1;
-                                        }
+                                        &raw mut state,
+                                    ) {
+                                        FeedbackCollectorReducer::combine_feedback(
+                                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                            BinaryOperationFeedbackType::BigInt64 as i32,
+                                        );
+                                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
+                                            _,
+                                            *const TupleV<V<BigInt>>,
+                                            TupleV<V<BigInt>>,
+                                            TupleV<V<BigInt>>,
+                                            (),
+                                            (),
+                                            List1_2,
+                                        >(
+                                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                            if_bigint64,
+                                            &TupleV::from_value(value_bigint),
+                                        );
+                                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
+                                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                            &raw mut state,
+                                        );
                                     }
+                                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
+                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                        &raw mut state,
+                                    );
                                 }
-                                FeedbackCollectorReducer::combine_feedback(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    BinaryOperationFeedbackType::BigInt as i32,
-                                );
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                                    LabelBase<false, BigInt>,
-                                    *const TupleV<V<BigInt>>,
-                                    TupleV<V<BigInt>>,
-                                    TupleV<V<BigInt>>,
-                                    (),
-                                    (),
-                                    (),
-                                    (),
-                                    List1_2,
-                                >(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    if_bigint,
-                                    &TupleV::<V<BigInt>>::from_u(value_bigint),
-                                );
                             }
-                            if bound != 0 {
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    &raw mut state,
-                                );
-                            }
-                            bound = false as i32;
-                            iteration += 1;
+                            FeedbackCollectorReducer::combine_feedback(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                BinaryOperationFeedbackType::BigInt as i32,
+                            );
+                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
+                                _,
+                                *const TupleV<V<BigInt>>,
+                                TupleV<V<BigInt>>,
+                                TupleV<V<BigInt>>,
+                                (),
+                                (),
+                                List1_2,
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                if_bigint,
+                                &TupleV::from_value(value_bigint),
+                            );
+                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                &raw mut state,
+                            );
                         }
+                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            &raw mut state,
+                        );
                     }
                 }
                 // Not HeapNumber (or BigInt if conversion == ToNumeric).
@@ -1010,82 +899,50 @@ impl BuiltinsReducer {
                 }
                 {
                     let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                    let mut iteration: i32 = 0;
-                    let mut bound = false as i32;
-                    while iteration < 3 {
-                        if iteration == 2 {
-                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                &raw mut state,
-                            );
-                        } else if iteration == 0 && {
-                            bound = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                ConditionWithHint::new(
-                                    Self::instance_type_equal(
-                                        this,
-                                        ConstOrV::<Word32, u32>::from_v(instance_type),
-                                        ConstOrV::<Word32, u32>::new(instance_types::ODDBALL_TYPE as u32),
-                                    ),
-                                    BranchHint::None,
-                                ),
-                                &raw mut state,
-                            ) as i32;
-                            bound
-                        } != 0
-                        {
-                            FeedbackCollectorReducer::overwrite_feedback(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                BinaryOperationFeedbackType::NumberOrOddball as i32,
-                            );
-                            let oddball_value = AssemblerOpInterfaceBytecodeHandlerReducer::load_field_object::<
-                                Oddball,
-                                Union<HeapNumber, Oddball>,
-                                (),
-                                (),
-                                (),
-                                (),
-                                (),
-                                (),
-                            >(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                V::<Oddball>::cast_op_index(
-                                    Var::<HeapObject, AssemblerBytecodeHandlerReducer>::to_op_index::<List1_2>(
-                                        value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>,
-                                    ),
-                                ),
-                                &AccessBuilderTS::for_heap_number_or_oddball_value(),
-                            );
-                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                                LabelBase<false, Word32>,
-                                *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                                TupleV<V<Word32>>,
-                                TupleConstOrV<ConstOrV<Word32, u32>>,
-                                (),
-                                (),
-                                (),
-                                (),
-                                List1_2,
-                            >(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                if_number,
-                                &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
-                                    AssemblerOpInterfaceBytecodeHandlerReducer::js_truncate_float64_to_word32(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                        ConstOrV::<Float64, f64>::from_v(oddball_value),
-                                    ),
-                                ),
-                            );
-                        }
-                        if bound != 0 {
-                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                &raw mut state,
-                            );
-                        }
-                        bound = false as i32;
-                        iteration += 1;
+                    if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        ConditionWithHint::new(
+                            Self::instance_type_equal(
+                                this,
+                                ConstOrV::<Word32, u32>::from_v(instance_type),
+                                ConstOrV::new(instance_types::ODDBALL_TYPE as u32),
+                            ),
+                            BranchHint::None,
+                        ),
+                        &raw mut state,
+                    ) {
+                        FeedbackCollectorReducer::overwrite_feedback(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            BinaryOperationFeedbackType::NumberOrOddball as i32,
+                        );
+                        let oddball_value = AssemblerOpInterfaceBytecodeHandlerReducer::load_field_object::<
+                            _,
+                            _,
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            V::<Oddball>::cast_op_index(Var::to_op_index::<List1_2>(
+                                value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>,
+                            )),
+                            &AccessBuilderTS::for_heap_number_or_oddball_value(),
+                        );
+                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleConstOrV<ConstOrV<Word32, u32>>, TupleV<V<Word32>>, TupleConstOrV<ConstOrV<Word32, u32>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), if_number, &TupleConstOrV::<ConstOrV<Word32, u32>>::new(AssemblerOpInterfaceBytecodeHandlerReducer::js_truncate_float64_to_word32_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(oddball_value))));
+                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            &raw mut state,
+                        );
                     }
+                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        &raw mut state,
+                    );
                 }
                 // Not an oddball either -> convert.
                 // TODO(nicohartmann): We have to make sure that we store the feedback if
@@ -1094,26 +951,22 @@ impl BuiltinsReducer {
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     BinaryOperationFeedbackType::Any as i32,
                 );
-                let converted_value = V::<Object>::from_v::<Numeric>(Self::call_builtin(
+                let converted_value = V::<Object>::from_v(Self::call_builtin(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     context,
                     &NonNumberToNumericArguments {
-                        input: V::<JSAnyNotNumber>::cast_op_index(
-                            Var::<HeapObject, AssemblerBytecodeHandlerReducer>::to_op_index::<List1_2>(
-                                value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>,
-                            ),
-                        ),
+                        input: V::cast_op_index(Var::to_op_index::<List1_2>(
+                            value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>,
+                        )),
                     },
                 ));
                 AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-                    LabelBase<false, Word32>,
+                    _,
                     *const TupleConstOrV<ConstOrV<Word32, u32>>,
                     TupleV<V<Word32>>,
                     TupleConstOrV<ConstOrV<Word32, u32>>,
                     (),
-                    (),
-                    (),
-                    (),
+                    List1_2,
                     List1_2,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -1126,26 +979,30 @@ impl BuiltinsReducer {
                     ),
                     if_number,
                     &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
-                        AssemblerOpInterfaceBytecodeHandlerReducer::untag_smi_assembler(
+                        AssemblerOpInterfaceBytecodeHandlerReducer::untag_smi_bytecode_handler_reducer(
                             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            V::<Smi>::cast::<Object>(converted_value),
+                            V::<Smi>::cast(converted_value),
                         ),
                     ),
                 );
-                Var::<HeapObject, AssemblerBytecodeHandlerReducer>::assign::<
-                    V<HeapObject>,
+                Var::assign::<
+                    _,
                     EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
                     List1_2,
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
                 >(
                     value_heap_object as *mut Var<HeapObject, AssemblerBytecodeHandlerReducer>,
-                    V::<HeapObject>::cast::<Object>(converted_value),
+                    V::<HeapObject>::cast(converted_value),
                 );
                 AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_while_loop(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     loop_header_xx,
                     loop_exit_xx,
                 );
-                *run_loop_667 = false;
             }
         }
         AssemblerOpInterfaceBytecodeHandlerReducer::unreachable_bytecode_handler_reducer(rt::base_after::<
@@ -1156,20 +1013,31 @@ impl BuiltinsReducer {
     }
 
     #[inline]
-    pub unsafe fn call_runtime<T: Copy, U: Copy, const N: i32, Desc: Copy>(
+    pub unsafe fn call_runtime_bigint_unary_op(
         this: *mut Self,
         context: V<Context>,
-        args: *const T,
-    ) -> V<U>
-    where
-        T: CollectArguments,
-        RuntimeDescriptor<Desc>: Create,
-    {
-        AssemblerOpInterfaceBytecodeHandlerReducer::call_runtime::<T, U, N, Desc>(
-            this as *mut AssemblerOpInterfaceBytecodeHandlerReducer,
-            context,
-            args,
-        )
+        args: *const BigIntUnaryOpArguments,
+    ) -> V<BigInt> {
+        AssemblerOpInterfaceBytecodeHandlerReducer::call_runtime::<
+            RuntimeBigIntUnaryOp,
+            _,
+            BigInt,
+            { RuntimeBigIntUnaryOp::FUNCTION as i32 },
+            { RuntimeBigIntUnaryOp::CAN_TRIGGER_LAZY_DEOPT },
+            RuntimeDescriptor<RuntimeBigIntUnaryOp>,
+        >(this as *mut AssemblerOpInterfaceBytecodeHandlerReducer, context, args)
+    }
+
+    #[inline]
+    pub unsafe fn call_runtime_re_throw(this: *mut Self, context: V<Context>, args: *const ReThrowArguments) -> V<Any> {
+        AssemblerOpInterfaceBytecodeHandlerReducer::call_runtime::<
+            ReThrow,
+            _,
+            Any,
+            { ReThrow::FUNCTION as i32 },
+            { ReThrow::CAN_TRIGGER_LAZY_DEOPT },
+            RuntimeDescriptor<ReThrow>,
+        >(this as *mut AssemblerOpInterfaceBytecodeHandlerReducer, context, args)
     }
 
     #[inline]
@@ -1178,9 +1046,15 @@ impl BuiltinsReducer {
         context: V<Context>,
         args: *const NonNumberToNumericArguments,
     ) -> V<Numeric> {
-        AssemblerOpInterfaceBytecodeHandlerReducer::call_builtin_lazy_frame_state_context(
+        AssemblerOpInterfaceBytecodeHandlerReducer::call_builtin_lazy_frame_state_context::<
+            NonNumberToNumeric,
+            _,
+            Numeric,
+            { NonNumberToNumeric::FUNCTION },
+            { NonNumberToNumeric::CAN_TRIGGER_LAZY_DEOPT },
+        >(
             this as *mut AssemblerOpInterfaceBytecodeHandlerReducer,
-            OptionalV::<LazyFrameState>::nullopt(),
+            OptionalV::nullopt(),
             context,
             args,
             LazyDeoptOnThrow::new(false),
@@ -1197,12 +1071,12 @@ pub struct TaggedToWord32OrBigIntImplClosure {
 impl TaggedToWord32OrBigIntImplClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> V<Word32> {
-        AssemblerOpInterfaceBytecodeHandlerReducer::resolve_word32_assembler(
+        AssemblerOpInterfaceBytecodeHandlerReducer::resolve_word32(
             rt::base_after::<AssemblerData, _, _>(BuiltinsReducer::asm((*this).this_)),
             &ConstOrV::<Word32, u32>::new(1),
         )
     }
 }
 
-rt::forward!(BuiltinsReducer as Asm_3<AssemblerBytecodeHandlerReducer>: asm(this: *mut Self) -> *mut AssemblerBytecodeHandlerReducer = Self::asm);
-rt::forward!(TaggedToWord32OrBigIntImplClosure as Call<V<Word32>, 0, (), ()>: call(this: *const Self) -> V<Word32> = Self::call);
+rt::forward!(BuiltinsReducer as Asm<AssemblerBytecodeHandlerReducer>: asm(this: *mut Self) -> *mut AssemblerBytecodeHandlerReducer = Self::asm);
+rt::forward!(TaggedToWord32OrBigIntImplClosure as Call<V<Word32>, 0>: call(this: *const Self) -> V<Word32> = Self::call);

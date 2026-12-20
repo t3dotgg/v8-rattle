@@ -31,6 +31,7 @@
 //
 // From third_party/abseil-cpp/absl/container/flat_hash_map.h
 
+use crate::lib::functional::equal_to;
 use crate::lib::memory::{AllocatorHeapObjectTagged, allocator};
 use crate::lib::optional::OptionalVariable;
 use crate::lib::string::string;
@@ -38,20 +39,32 @@ use crate::lib::tuple::{tuple_0, tuple_1, tuple_1_2};
 use crate::lib::type_traits::false_type;
 use crate::lib::utility::{pair, piecewise_construct_t};
 use crate::src::base::small_vector::SmallVector;
+use crate::src::compiler::turboshaft::graph::Block;
 use crate::src::compiler::turboshaft::index::BlockIndex;
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::MemoryAddress;
+use crate::src::compiler::turboshaft::snapshot_table::SnapshotTableKeyOpIndex;
 use crate::src::copies::base::small_vector::INLINE_SIZE_1;
+use crate::src::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
+    decompose_pair_emplace_decomposable, decompose_pair_emplace_decomposable_2, decompose_pair_memory_address,
+};
 use crate::src::maglev::maglev_ir::{Phi, ValueNode};
 use crate::src::maglev::maglev_regalloc::RegallocLoopInfo;
 use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::profiler::heap_snapshot_generator::HeapEntry;
+use crate::src::wasm::turboshaft_graph_interface::BlockPhis;
 use crate::src::zone::zone_allocator::ZoneAllocator;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
     FlatHashMapElidedStringPart, FlatHashMapHeapNumber, FlatHashMapIsizeBasePage, FlatHashMapPolicy,
-    FlatHashMapPooledPage, FlatHashMapPooledVirtualMemory, FlatHashMapU32WasmCodePointer,
+    FlatHashMapPolicyBase, FlatHashMapPooledPage, FlatHashMapPooledVirtualMemory, FlatHashMapU32WasmCodePointer,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{map_slot_policy, map_slot_type};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
+    EqualElement, map_slot_policy, map_slot_type,
+};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::RawHashSetElidedStringPart;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    EmplaceDecomposable, RawHashSetBlockPhis, RawHashSetElidedStringPart, RawHashSetIteratorBlock,
+    RawHashSetIteratorMemoryAddress, RawHashSetOpIndexSnapshotTableKey,
+};
 
 impl FlatHashMapElidedStringPart {
     #[inline]
@@ -171,6 +184,33 @@ impl rt::Destroy for FlatHashMapU32WasmCodePointer {
     unsafe fn destroy(this: *mut FlatHashMapU32WasmCodePointer) { FlatHashMapU32WasmCodePointer::destroy_3(this) }
 }
 
+impl FlatHashMapPolicyBase {
+    #[inline]
+    pub unsafe fn apply_memory_address_ref(
+        f: *mut EqualElement<MemoryAddress, equal_to<MemoryAddress>, *const MemoryAddress>,
+        args: *mut pair<MemoryAddress, SnapshotTableKeyOpIndex>,
+    ) -> bool {
+        decompose_pair_memory_address(f, args)
+    }
+
+    #[inline]
+    pub unsafe fn apply_block(
+        f: *mut EmplaceDecomposable<RawHashSetBlockPhis>,
+        args: *mut *mut Block,
+        args_2: *mut BlockPhis,
+    ) -> pair<RawHashSetIteratorBlock, bool> {
+        decompose_pair_emplace_decomposable_2(f, args, args_2)
+    }
+
+    #[inline]
+    pub unsafe fn apply_memory_address(
+        f: *mut EmplaceDecomposable<RawHashSetOpIndexSnapshotTableKey>,
+        args: *mut pair<MemoryAddress, SnapshotTableKeyOpIndex>,
+    ) -> pair<RawHashSetIteratorMemoryAddress, bool> {
+        decompose_pair_emplace_decomposable(f, args)
+    }
+}
+
 impl FlatHashMapPolicy<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>> {
     #[inline]
     pub unsafe fn construct_heap_object(
@@ -206,7 +246,7 @@ impl FlatHashMapPolicy<string, *mut HeapEntry> {
         alloc_: *mut allocator<pair<string, *mut HeapEntry>>,
         slot: *mut map_slot_type<string, *mut HeapEntry>,
     ) -> false_type {
-        map_slot_policy::<string, *mut HeapEntry>::destroy_string_pair(alloc_, slot)
+        map_slot_policy::destroy_string_pair(alloc_, slot)
     }
 }
 

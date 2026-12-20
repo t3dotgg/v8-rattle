@@ -4,6 +4,8 @@
 //
 // From src/snapshot/serializer-deserializer.cc, src/snapshot/serializer-deserializer.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::v8_internal::ExternalPointerTag;
 use crate::include::v8_sandbox::CppHeapPointerTag;
 use crate::include::v8_snapshot::{
@@ -29,6 +31,8 @@ use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
 use crate::src::snapshot::references::{NUMBER_OF_SNAPSHOT_SPACES, SnapshotSpace};
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_map_heap_object};
 
 /// The Serializer/Deserializer class is a common superclass for Serializer and
 /// Deserializer which is used to store common constants and methods used by
@@ -198,16 +202,19 @@ impl SerializerDeserializer {
 #[derive(Clone, Copy)]
 pub struct BytecodeValueEncoder<const BYTECODE: u8, const MIN_VALUE: i32, const MAX_VALUE: i32, TValue = i32> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TValue>,
+    pub _of: PhantomData<TValue>,
 }
 
 impl BytecodeValueEncoder<{ SerializerDeserializer::FIXED_BACKREF }, 0, 127> {
     #[inline]
+    // DCHECK(IsEncodable(value));
     pub unsafe fn encode_fixed_backref(value: i32) -> u8 {
         SerializerDeserializer::FIXED_BACKREF.wrapping_add(value as u8)
     }
 
     #[inline]
+    // DCHECK(base::IsInRange(bytecode, Encode(static_cast<TValue>(MIN_VALUE)),
+    //     Encode(static_cast<TValue>(MAX_VALUE))));
     pub unsafe fn decode_fixed_backref(bytecode: u8) -> i32 {
         bytecode as i32 - SerializerDeserializer::FIXED_BACKREF as i32
     }
@@ -217,17 +224,23 @@ impl<const BYTECODE: u8, const MIN_VALUE: i32, const MAX_VALUE: i32>
     BytecodeValueEncoder<BYTECODE, MIN_VALUE, MAX_VALUE>
 {
     #[inline]
+    // DCHECK(IsEncodable(value));
     pub unsafe fn encode<const N: u8>(value: i32) -> u8 { BYTECODE.wrapping_add(value as u8).wrapping_sub(N) }
 
     #[inline]
-    pub unsafe fn decode(bytecode: u8) -> i32 { bytecode as i32 - BYTECODE as i32 + MIN_VALUE }
+    // DCHECK(base::IsInRange(bytecode, Encode(static_cast<TValue>(MIN_VALUE)),
+    //     Encode(static_cast<TValue>(MAX_VALUE))));
+    pub unsafe fn decode(bytecode: u8) -> i32 { (bytecode as i32 - BYTECODE as i32).wrapping_add(MIN_VALUE) }
 }
 
 impl BytecodeValueEncoder<{ SerializerDeserializer::NEW_OBJECT }, 0, 3, SnapshotSpace> {
     #[inline]
+    // DCHECK(IsEncodable(value));
     pub unsafe fn encode(value: SnapshotSpace) -> u8 { SerializerDeserializer::NEW_OBJECT.wrapping_add(value as u8) }
 
     #[inline]
+    // DCHECK(base::IsInRange(bytecode, Encode(static_cast<TValue>(MIN_VALUE)),
+    //     Encode(static_cast<TValue>(MAX_VALUE))));
     pub unsafe fn decode(bytecode: u8) -> SnapshotSpace {
         SnapshotSpace::from_raw((bytecode as i32 - SerializerDeserializer::NEW_OBJECT as i32) as u8)
     }
@@ -235,11 +248,14 @@ impl BytecodeValueEncoder<{ SerializerDeserializer::NEW_OBJECT }, 0, 3, Snapshot
 
 impl BytecodeValueEncoder<{ SerializerDeserializer::ROOT_ARRAY_CONSTANTS }, 0, 31, RootIndex> {
     #[inline]
+    // DCHECK(IsEncodable(value));
     pub unsafe fn encode(value: RootIndex) -> u8 {
         SerializerDeserializer::ROOT_ARRAY_CONSTANTS.wrapping_add(value as u8)
     }
 
     #[inline]
+    // DCHECK(base::IsInRange(bytecode, Encode(static_cast<TValue>(MIN_VALUE)),
+    //     Encode(static_cast<TValue>(MAX_VALUE))));
     pub unsafe fn decode(bytecode: u8) -> RootIndex {
         RootIndex::from_raw((bytecode as i32 - SerializerDeserializer::ROOT_ARRAY_CONSTANTS as i32) as u16)
     }
@@ -255,6 +271,7 @@ pub struct VariableRepeatRootCount {
 
 impl VariableRepeatRootCount {
     #[inline]
+    // DCHECK(IsEncodable(repeat_count));
     pub unsafe fn encode(repeat_count: i32) -> i32 {
         repeat_count.wrapping_sub(SerializerDeserializer::FIRST_ENCODABLE_VARIABLE_REPEAT_ROOT_COUNT)
     }
@@ -444,7 +461,7 @@ pub struct SerializerDeserializerVtable {
 pub static SERIALIZER_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<SerializerDeserializerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SerializerDeserializerVtable {
             destroy: SerializerDeserializer::destroy,
             delete: |p0| unsafe {
@@ -519,26 +536,24 @@ pub unsafe fn iterate_object_cache(
     let mut i: usize = 0;
     loop {
         // Extend the array ready to get a value when deserializing.
-        if vector::<TaggedObject, allocator<TaggedObject>>::size(cache) <= i {
-            vector::<TaggedObject, allocator<TaggedObject>>::push_back_move(
-                cache,
-                TaggedObject::from_tagged_impl(Smi::zero().base),
-            );
+        if vector::size(cache) <= i {
+            vector::push_back(cache, TaggedObject::from_tagged_impl(Smi::zero().base));
         }
         // During deserialization, the visitor populates the object cache and
         // eventually terminates the cache with undefined.
         RootVisitor::dyn_visit_root_pointer(
             visitor,
             root_id,
-            std::ptr::null::<i8>(),
-            FullObjectSlot::with_object(vector::<TaggedObject, allocator<TaggedObject>>::at_mut(cache, i)
-                as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>),
+            ptr::null(),
+            FullObjectSlot::with_object(
+                vector::at_mut(cache, i) as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>
+            ),
         );
         // We may see objects in trusted space here (outside of the main pointer
         // compression cage), so have to use safe_equals.
         let undefined =
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
-        if (*vector::<TaggedObject, allocator<TaggedObject>>::at_mut(cache, i)).base.safe_equals(undefined.base) {
+        if (*vector::at_mut(cache, i)).base.safe_equals(undefined.base) {
             break;
         }
         i = i.wrapping_add(1);
@@ -563,6 +578,7 @@ impl SerializerDeserializer {
         // HeapObjects' map slots cannot be deferred as objects are expected to have a
         // valid map immediately.
         if matches!(slot_type, SerializerDeserializerSlotType::MapSlot) {
+            rt::dcheck!(is_map_heap_object(o));
             return false;
         }
         // * Internalized strings cannot be deferred as they might be
@@ -584,15 +600,13 @@ impl SerializerDeserializer {
         // were resolved after object post processing?
         !is_internalized_string_heap_object(o)
             && !(is_js_object_heap_object(o)
-                && JSObject::get_embedder_field_count(
-                    cast::<TaggedHeapObject, Tagged<JSObject>, JSObject, HeapObject>(o).arrow(),
-                ) > 0)
+                && JSObject::get_embedder_field_count(cast::<JSObject, HeapObject, _, Tagged<JSObject>>(o).arrow()) > 0)
             && !is_byte_array_heap_object(o)
             && !is_js_array_buffer_heap_object(o)
             && !is_js_typed_array_heap_object(o)
             && !(is_embedder_data_array(o)
                 && EmbedderDataArray::length(
-                    cast::<TaggedHeapObject, Tagged<EmbedderDataArray>, EmbedderDataArray, HeapObject>(o).arrow(),
+                    cast::<EmbedderDataArray, HeapObject, _, Tagged<EmbedderDataArray>>(o).arrow(),
                 ) > 0)
     }
 }

@@ -12,7 +12,6 @@ use crate::src::handles::handles::{DirectHandle, Handle, handle, indirect_handle
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::casting::{New, cast};
-use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::heap_object::{HeapObject, is_js_proxy_heap_object};
 use crate::src::objects::instance_type::is_js_global_proxy_map;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
@@ -21,9 +20,11 @@ use crate::src::objects::map::Map;
 use crate::src::objects::objects::is_access_check_needed_heap_object;
 use crate::src::objects::oddball::Null;
 use crate::src::objects::oddball_predicates::is_null;
-use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedReadOnly, TaggedUnion};
+use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedUnion};
 use crate::src::objects::union::JSPrototype;
 use crate::src::roots::roots::ReadOnlyRoots;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_js_receiver_heap_object};
 
 // A class to uniformly access the prototype of any Object and walk its
 // prototype chain.
@@ -58,16 +59,19 @@ pub enum WhereToEnd {
 
 impl PrototypeIterator {
     #[inline]
-    pub unsafe fn get_current<T: Copy, T_2: Copy>(this: *const Self) -> T
+    // DCHECK(handle.is_null());
+    pub unsafe fn get_current<T_2: Copy, T: Copy>(this: *const Self) -> T
     where
         T: New<usize>,
     {
-        cast::<TaggedUnion<JSPrototype>, T, T_2, JSPrototype>((*this).object)
+        cast::<T_2, JSPrototype, _, _>((*this).object)
     }
 
     #[inline]
+    // DCHECK(!iterator.handle.is_null());
+    // DCHECK_EQ(iterator.object, Tagged<HeapObject>());
     pub unsafe fn get_current_with_iterator<T: Copy>(iterator: *const Self) -> DirectHandle<T> {
-        DirectHandle::<T>::from_handle(cast::<Handle<JSPrototype>, Handle<T>, T, JSPrototype>((*iterator).handle))
+        DirectHandle::from_handle(cast::<T, JSPrototype, _, Handle<T>>((*iterator).handle))
     }
 
     #[inline]
@@ -84,10 +88,8 @@ impl PrototypeIterator {
         where_to_end: WhereToEnd,
     ) {
         (*this).isolate = isolate;
-        (*this).object = <TaggedUnion<JSPrototype>>::new();
-        (*this).handle = Handle::<JSPrototype>::from_handle::<JSReceiver>(indirect_handle_with_isolate::<JSReceiver>(
-            receiver, isolate,
-        ));
+        (*this).object = TaggedUnion::new();
+        (*this).handle = Handle::from_handle(indirect_handle_with_isolate(receiver, isolate));
         (*this).where_to_end = where_to_end;
         (*this).is_at_end = false;
         (*this).seen_proxies = 0;
@@ -106,8 +108,8 @@ impl PrototypeIterator {
         where_to_end: WhereToEnd,
     ) {
         (*this).isolate = isolate;
-        (*this).object = <TaggedUnion<JSPrototype>>::from_tagged::<JSReceiver>(receiver);
-        (*this).handle = Handle::<JSPrototype>::new();
+        (*this).object = TaggedUnion::from_tagged(receiver);
+        (*this).handle = Handle::new();
         (*this).where_to_end = where_to_end;
         (*this).is_at_end = false;
         (*this).seen_proxies = 0;
@@ -132,9 +134,9 @@ impl PrototypeIterator {
         this.is_at_end = is_null(this.object.base);
         this.seen_proxies = 0;
         if !this.is_at_end && matches!(this.where_to_end, WhereToEnd::END_AT_NON_HIDDEN) {
+            rt::dcheck!(is_js_receiver_heap_object(this.object.base));
             let map = HeapObject::map(
-                cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(this.object).arrow()
-                    as *const HeapObject,
+                cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(this.object).arrow() as *const HeapObject
             );
             this.is_at_end = !is_js_global_proxy_map(map);
         }
@@ -149,13 +151,13 @@ impl PrototypeIterator {
     ) -> Self {
         let mut this = Self {
             isolate,
-            object: <TaggedUnion<JSPrototype>>::new(),
+            object: TaggedUnion::new(),
             handle: rt::room!(Handle<JSPrototype>),
             where_to_end: WhereToEnd::END_AT_NULL,
             is_at_end: false,
             seen_proxies: 0,
         };
-        this.handle = Handle::<JSPrototype>::with_object_tagged_2(
+        this.handle = Handle::with_object_tagged_2(
             Map::prototype(
                 Map::get_prototype_chain_root_map(receiver_map.arrow().arrow().arrow(), this.isolate).arrow(),
             ),
@@ -165,10 +167,10 @@ impl PrototypeIterator {
         this.is_at_end = is_null(this.handle.deref_3().base);
         this.seen_proxies = 0;
         if !this.is_at_end && matches!(this.where_to_end, WhereToEnd::END_AT_NON_HIDDEN) {
-            let map = HeapObject::map(
-                cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(this.handle.deref_3())
-                    .arrow() as *const HeapObject,
-            );
+            // DCHECK(is_js_receiver(*handle));
+            let map =
+                HeapObject::map(cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(this.handle.deref_3()).arrow()
+                    as *const HeapObject);
             this.is_at_end = !is_js_global_proxy_map(map);
         }
         this
@@ -178,16 +180,12 @@ impl PrototypeIterator {
     pub unsafe fn has_access(this: *const Self) -> bool {
         // We can only perform access check in the handlified version of the
         // PrototypeIterator.
+        rt::dcheck!(!(*this).handle.base.is_null());
         if is_access_check_needed_heap_object((*this).handle.deref_3().base) {
             return Isolate::may_access(
                 (*this).isolate,
-                DirectHandle::<NativeContext>::from_handle(Isolate::native_context((*this).isolate)),
-                DirectHandle::<JSObject>::from_handle(cast::<
-                    Handle<JSPrototype>,
-                    Handle<JSObject>,
-                    JSObject,
-                    JSPrototype,
-                >((*this).handle)),
+                DirectHandle::from_handle(Isolate::native_context((*this).isolate)),
+                DirectHandle::from_handle(cast::<JSObject, JSPrototype, _, Handle<JSObject>>((*this).handle)),
             );
         }
         true
@@ -197,15 +195,15 @@ impl PrototypeIterator {
     pub unsafe fn advance(this: *mut Self) {
         if (*this).handle.base.is_null() && is_js_proxy_heap_object((*this).object.base) {
             (*this).is_at_end = true;
-            <TaggedUnion<JSPrototype>>::assign::<TaggedReadOnly<ReadOnly<Null>, Tagged<Null>>, ReadOnly<Null>>(
+            TaggedUnion::assign::<ReadOnly<Null>, _>(
                 &raw mut (*this).object,
                 ReadOnlyRoots::from_isolate((*this).isolate).null_value(),
             );
             return;
         } else if !(*this).handle.base.is_null() && is_js_proxy_heap_object((*this).handle.deref_3().base) {
             (*this).is_at_end = true;
-            (*this).handle = Handle::<JSPrototype>::from_handle::<Null>(FactoryBase::<Factory>::null_value(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+            (*this).handle = Handle::from_handle(FactoryBase::<Factory>::null_value(
+                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
             ));
             return;
         }
@@ -223,17 +221,18 @@ impl PrototypeIterator {
         if (*this).handle.base.is_null() {
             (*this).object = prototype;
         } else {
-            (*this).handle = handle::<TaggedUnion<JSPrototype>, JSPrototype>(prototype, (*this).isolate);
+            (*this).handle = handle::<JSPrototype, TaggedUnion<JSPrototype>>(prototype, (*this).isolate);
         }
     }
 
     /// Returns false iff a call to JSProxy::get_prototype throws.
     #[inline]
     pub unsafe fn advance_following_proxies(this: *mut Self) -> bool {
+        rt::dcheck!(!((*this).handle.base.is_null() && is_js_proxy_heap_object((*this).object.base)));
         if !Self::has_access(this) {
             // Abort the lookup if we do not have access to the current object.
-            (*this).handle = Handle::<JSPrototype>::from_handle::<Null>(FactoryBase::<Factory>::null_value(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+            (*this).handle = Handle::from_handle(FactoryBase::<Factory>::null_value(
+                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
             ));
             (*this).is_at_end = true;
             return true;
@@ -254,17 +253,14 @@ impl PrototypeIterator {
             Isolate::stack_overflow((*this).isolate);
             return false;
         }
-        let proto = JSProxy::get_prototype(DirectHandle::<JSProxy>::from_handle(cast::<
-            Handle<JSPrototype>,
-            Handle<JSProxy>,
-            JSProxy,
-            JSPrototype,
-        >((*this).handle)));
+        let proto = JSProxy::get_prototype(DirectHandle::from_handle(
+            cast::<JSProxy, JSPrototype, _, Handle<JSProxy>>((*this).handle),
+        ));
         // TODO(372390038): This can be again simplified when handle migrates to a
         // direct handle.
         let mut proto_direct_handle = DirectHandle::<JSPrototype>::new();
         let ok = proto.to_handle(&raw mut proto_direct_handle);
-        (*this).handle = indirect_handle_with_isolate::<JSPrototype>(proto_direct_handle, (*this).isolate);
+        (*this).handle = indirect_handle_with_isolate(proto_direct_handle, (*this).isolate);
         if !ok {
             return false;
         }

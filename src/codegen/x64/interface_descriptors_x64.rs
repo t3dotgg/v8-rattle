@@ -24,10 +24,9 @@ use crate::src::codegen::interface_descriptors::{
     RunMicrotasksEntryDescriptor, StoreDescriptor, StoreTransitionDescriptor, StoreWithVectorDescriptor,
     TypeConversionDescriptor, TypeofDescriptor, UnaryOpAndTryPatchCodeDescriptor, WasmJSToWasmWrapperDescriptor,
     WriteBarrierDescriptor, double_register_array, register_array_with_first_reg,
-    register_array_with_first_reg_register, register_array_with_first_reg_register_register,
-    register_array_with_first_reg_register_register_register,
-    register_array_with_first_reg_register_register_register_2,
-    register_array_with_first_reg_register_register_register_3,
+    register_array_with_first_reg_with_2_regs, register_array_with_first_reg_with_3_regs,
+    register_array_with_first_reg_with_4_regs, register_array_with_first_reg_with_5_regs,
+    register_array_with_first_reg_with_reg,
 };
 use crate::src::codegen::x64::register_x64::{
     C_ARG_REGS, INTERPRETER_ACCUMULATOR_REGISTER, INTERPRETER_BYTECODE_ARRAY_REGISTER,
@@ -42,7 +41,7 @@ impl CallInterfaceDescriptor {
     /// differently sized default register arrays.
     #[inline]
     pub unsafe fn default_register_array() -> array<Register, 5> {
-        let registers = register_array_with_first_reg_register_register_register_2(RAX, RBX, RCX, RDX, RDI);
+        let registers = register_array_with_first_reg_with_4_regs(RAX, RBX, RCX, RDX, RDI);
         registers
     }
 
@@ -56,7 +55,7 @@ impl CallInterfaceDescriptor {
 impl WriteBarrierDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 6> {
-        register_array_with_first_reg_register_register_register(RDI, RBX, RDX, RCX, RAX, RSI)
+        register_array_with_first_reg_with_5_regs(RDI, RBX, RDX, RCX, RAX, RSI)
     }
 }
 
@@ -207,7 +206,7 @@ impl CallTrampolineDescriptor {
     pub unsafe fn registers() -> array<Register, 2> {
         // rax : number of arguments
         // rdi : the target to call
-        register_array_with_first_reg_register(RDI, RAX)
+        register_array_with_first_reg_with_reg(RDI, RAX)
     }
 }
 
@@ -218,7 +217,7 @@ impl CopyDataPropertiesWithExcludedPropertiesDescriptor {
     pub unsafe fn registers() -> array<Register, 2> {
         // rdi : the source
         // rax : the excluded property count
-        register_array_with_first_reg_register(RDI, RAX)
+        register_array_with_first_reg_with_reg(RDI, RAX)
     }
 }
 
@@ -230,7 +229,7 @@ impl CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor {
         // rdi : the source
         // rax : the excluded property count
         // rcx : the excluded property base
-        register_array_with_first_reg_register_register(RDI, RAX, RCX)
+        register_array_with_first_reg_with_2_regs(RDI, RAX, RCX)
     }
 }
 
@@ -243,7 +242,7 @@ impl CallVarargsDescriptor {
         // rdi : the target to call
         // rcx : arguments list length (untagged)
         // rbx : arguments list (FixedArray)
-        register_array_with_first_reg_register_register_register_3(RDI, RAX, RCX, RBX)
+        register_array_with_first_reg_with_3_regs(RDI, RAX, RCX, RBX)
     }
 }
 
@@ -255,7 +254,7 @@ impl CallForwardVarargsDescriptor {
         // rax : number of arguments
         // rcx : start index (to support rest parameters)
         // rdi : the target to call
-        register_array_with_first_reg_register_register(RDI, RAX, RCX)
+        register_array_with_first_reg_with_2_regs(RDI, RAX, RCX)
     }
 }
 
@@ -266,7 +265,7 @@ impl CallFunctionTemplateDescriptor {
     pub unsafe fn registers() -> array<Register, 2> {
         // rdx: the function template info
         // rcx: number of arguments (on the stack)
-        register_array_with_first_reg_register(RDX, RCX)
+        register_array_with_first_reg_with_reg(RDX, RCX)
     }
 }
 
@@ -278,7 +277,7 @@ impl CallFunctionTemplateGenericDescriptor {
         // rdx: the function template info
         // rcx: number of arguments (on the stack)
         // rdi: topmost script-having context
-        register_array_with_first_reg_register_register(RDX, RCX, RDI)
+        register_array_with_first_reg_with_2_regs(RDX, RCX, RDI)
     }
 }
 
@@ -290,7 +289,7 @@ impl CallWithSpreadDescriptor {
         // rax : number of arguments (on the stack)
         // rdi : the target to call
         // rbx : the object to spread
-        register_array_with_first_reg_register_register(RDI, RAX, RBX)
+        register_array_with_first_reg_with_2_regs(RDI, RAX, RBX)
     }
 }
 
@@ -301,7 +300,7 @@ impl CallWithArrayLikeDescriptor {
     pub unsafe fn registers() -> array<Register, 2> {
         // rdi : the target to call
         // rbx : the arguments list
-        register_array_with_first_reg_register(RDI, RBX)
+        register_array_with_first_reg_with_reg(RDI, RBX)
     }
 }
 
@@ -315,7 +314,7 @@ impl ConstructVarargsDescriptor {
         // rdx : the new target
         // rcx : arguments list length (untagged)
         // rbx : arguments list (FixedArray)
-        register_array_with_first_reg_register_register_register_2(RDI, RDX, RAX, RCX, RBX)
+        register_array_with_first_reg_with_4_regs(RDI, RDX, RAX, RCX, RBX)
     }
 }
 
@@ -328,7 +327,7 @@ impl ConstructForwardVarargsDescriptor {
         // rdx : the new target
         // rcx : start index (to support rest parameters)
         // rdi : the target to call
-        register_array_with_first_reg_register_register_register_3(RDI, RDX, RAX, RCX)
+        register_array_with_first_reg_with_3_regs(RDI, RDX, RAX, RCX)
     }
 }
 
@@ -341,7 +340,7 @@ impl ConstructWithSpreadDescriptor {
         // rdi : the target to call
         // rdx : the new target
         // rbx : the object to spread
-        register_array_with_first_reg_register_register_register_3(RDI, RDX, RAX, RBX)
+        register_array_with_first_reg_with_3_regs(RDI, RDX, RAX, RBX)
     }
 }
 
@@ -353,7 +352,7 @@ impl ConstructWithArrayLikeDescriptor {
         // rdi : the target to call
         // rdx : the new target
         // rbx : the arguments list
-        register_array_with_first_reg_register_register(RDI, RDX, RBX)
+        register_array_with_first_reg_with_2_regs(RDI, RDX, RBX)
     }
 }
 
@@ -365,7 +364,7 @@ impl ConstructStubDescriptor {
         // rax : number of arguments
         // rdx : the new target
         // rdi : the target to call
-        register_array_with_first_reg_register_register(RDI, RDX, RAX)
+        register_array_with_first_reg_with_2_regs(RDI, RDX, RAX)
     }
 }
 
@@ -380,67 +379,63 @@ rt::forward!(AbortDescriptor as Registers<1>: registers() -> array<Register, 1> 
 
 impl CompareDescriptor {
     #[inline]
-    pub unsafe fn registers() -> array<Register, 2> { register_array_with_first_reg_register(RDX, RAX) }
+    pub unsafe fn registers() -> array<Register, 2> { register_array_with_first_reg_with_reg(RDX, RAX) }
 }
 
 rt::forward!(CompareDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl BinaryOpDescriptor {
     #[inline]
-    pub unsafe fn registers() -> array<Register, 2> { register_array_with_first_reg_register(RDX, RAX) }
+    pub unsafe fn registers() -> array<Register, 2> { register_array_with_first_reg_with_reg(RDX, RAX) }
 }
 
 rt::forward!(BinaryOpDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl CompareBaselineDescriptor {
     #[inline]
-    pub unsafe fn registers() -> array<Register, 3> { register_array_with_first_reg_register_register(RDX, RAX, RBX) }
+    pub unsafe fn registers() -> array<Register, 3> { register_array_with_first_reg_with_2_regs(RDX, RAX, RBX) }
 }
 
 rt::forward!(CompareBaselineDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl CompareAndTryPatchCodeDescriptor {
     #[inline]
-    pub unsafe fn registers() -> array<Register, 4> {
-        register_array_with_first_reg_register_register_register_3(RDX, RAX, RBX, RDI)
-    }
+    pub unsafe fn registers() -> array<Register, 4> { register_array_with_first_reg_with_3_regs(RDX, RAX, RBX, RDI) }
 }
 
 rt::forward!(CompareAndTryPatchCodeDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl BinaryOpAndTryPatchCodeDescriptor {
     #[inline]
-    pub unsafe fn registers() -> array<Register, 4> {
-        register_array_with_first_reg_register_register_register_3(RDX, RAX, RBX, RDI)
-    }
+    pub unsafe fn registers() -> array<Register, 4> { register_array_with_first_reg_with_3_regs(RDX, RAX, RBX, RDI) }
 }
 
 rt::forward!(BinaryOpAndTryPatchCodeDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl UnaryOpAndTryPatchCodeDescriptor {
     #[inline]
-    pub unsafe fn registers() -> array<Register, 3> { register_array_with_first_reg_register_register(RAX, RBX, RDI) }
+    pub unsafe fn registers() -> array<Register, 3> { register_array_with_first_reg_with_2_regs(RAX, RBX, RDI) }
 }
 
 rt::forward!(UnaryOpAndTryPatchCodeDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl CompareWithEmbeddedFeedbackOffsetDescriptor {
     #[inline]
-    pub unsafe fn registers() -> array<Register, 3> { register_array_with_first_reg_register_register(RDX, RAX, RBX) }
+    pub unsafe fn registers() -> array<Register, 3> { register_array_with_first_reg_with_2_regs(RDX, RAX, RBX) }
 }
 
 rt::forward!(CompareWithEmbeddedFeedbackOffsetDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl BinaryOpBaselineDescriptor {
     #[inline]
-    pub unsafe fn registers() -> array<Register, 3> { register_array_with_first_reg_register_register(RDX, RAX, RBX) }
+    pub unsafe fn registers() -> array<Register, 3> { register_array_with_first_reg_with_2_regs(RDX, RAX, RBX) }
 }
 
 rt::forward!(BinaryOpBaselineDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl BinaryOpWithEmbeddedFeedbackOffsetDescriptor {
     #[inline]
-    pub unsafe fn registers() -> array<Register, 3> { register_array_with_first_reg_register_register(RDX, RAX, RBX) }
+    pub unsafe fn registers() -> array<Register, 3> { register_array_with_first_reg_with_2_regs(RDX, RAX, RBX) }
 }
 
 rt::forward!(BinaryOpWithEmbeddedFeedbackOffsetDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
@@ -470,7 +465,7 @@ impl CallApiCallbackGenericDescriptor {
 impl InterpreterDispatchDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 4> {
-        register_array_with_first_reg_register_register_register_3(
+        register_array_with_first_reg_with_3_regs(
             INTERPRETER_ACCUMULATOR_REGISTER,
             INTERPRETER_BYTECODE_OFFSET_REGISTER,
             INTERPRETER_BYTECODE_ARRAY_REGISTER,
@@ -485,7 +480,7 @@ impl InterpreterPushArgsThenCallDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 3> {
         // the target callable to be call
-        register_array_with_first_reg_register_register(
+        register_array_with_first_reg_with_2_regs(
             /* argument count */ RAX, /* address of first argument */ RBX, RDI,
         )
     }
@@ -497,7 +492,7 @@ impl InterpreterPushArgsThenConstructDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 5> {
         // allocation site feedback if available, undefined otherwise
-        register_array_with_first_reg_register_register_register_2(
+        register_array_with_first_reg_with_4_regs(
             /* argument count */ RAX, /* address of first argument */ RCX,
             /* constructor to call */ RDI, /* new target */ RDX, RBX,
         )
@@ -510,7 +505,7 @@ impl ConstructForwardAllArgsDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 2> {
         // new target
-        register_array_with_first_reg_register(/* constructor to call */ RDI, RDX)
+        register_array_with_first_reg_with_reg(/* constructor to call */ RDI, RDX)
     }
 }
 
@@ -520,7 +515,7 @@ impl ResumeGeneratorDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 2> {
         // the JSGeneratorObject / JSAsyncGeneratorObject to resume
-        register_array_with_first_reg_register(/* the value to pass to the generator */ RAX, RDX)
+        register_array_with_first_reg_with_reg(/* the value to pass to the generator */ RAX, RDX)
     }
 }
 
@@ -529,7 +524,7 @@ rt::forward!(ResumeGeneratorDescriptor as Registers<2>: registers() -> array<Reg
 impl RunMicrotasksEntryDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 2> {
-        register_array_with_first_reg_register((*C_ARG_REGS.p())[0], (*C_ARG_REGS.p())[1])
+        register_array_with_first_reg_with_reg((*C_ARG_REGS.p())[0], (*C_ARG_REGS.p())[1])
     }
 }
 

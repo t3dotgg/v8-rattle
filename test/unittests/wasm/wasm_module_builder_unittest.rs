@@ -4,6 +4,7 @@
 //
 // From test/unittests/wasm/wasm-module-builder-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrWasmModuleBuilderTestRegression647329Test, allocator, make_unique};
 use crate::lib::string::string;
 use crate::src::wasm::wasm_module_builder::ZoneBuffer;
@@ -48,7 +49,7 @@ pub struct WasmModuleBuilderTestVtable {
 pub static WASM_MODULE_BUILDER_TEST_VTABLE: rt::Const<(rt::VTable<WasmModuleBuilderTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmModuleBuilderTestVtable {
             destroy: WasmModuleBuilderTest::destroy,
             delete: |p0| unsafe {
@@ -82,7 +83,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmModuleBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Regression_647329".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-module-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 27)).0, get_type_id_wasm_module_builder_test(), SuiteApiResolver::<WasmModuleBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-module-builder-unittest.cc".as_ptr(), 27), SuiteApiResolver::<WasmModuleBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-module-builder-unittest.cc".as_ptr(), 27), UniquePtrWasmModuleBuilderTestRegression647329Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmModuleBuilderTestRegression647329Test>, UniquePtrWasmModuleBuilderTestRegression647329Test>(TestFactoryImpl::<WasmModuleBuilderTestRegression647329Test>::new_wasm_module_builder_test_regression_647329_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmModuleBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Regression_647329".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-module-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 27)).0, get_type_id_wasm_module_builder_test(), SuiteApiResolver::<WasmModuleBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-module-builder-unittest.cc".as_ptr(), 27), SuiteApiResolver::<WasmModuleBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-module-builder-unittest.cc".as_ptr(), 27), UniquePtrWasmModuleBuilderTestRegression647329Test::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmModuleBuilderTestRegression647329Test>(TestFactoryImpl::<WasmModuleBuilderTestRegression647329Test>::new_wasm_module_builder_test_regression_647329_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -112,7 +113,7 @@ pub static WASM_MODULE_BUILDER_TEST_REGRESSION647329_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmModuleBuilderTestRegression647329TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmModuleBuilderTestRegression647329TestVtable {
         destroy: WasmModuleBuilderTestRegression647329Test::destroy,
         delete: |p0| unsafe {

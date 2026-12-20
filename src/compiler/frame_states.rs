@@ -4,24 +4,25 @@
 //
 // From src/compiler/frame-states.cc, src/compiler/frame-states.h
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::vector::vector;
-use crate::src::base::hashing::{HashValueWithP, hash_value_usize};
+use crate::src::base::hashing::{HashValueWithCreateArrayParameters, hash_value_usize};
 use crate::src::base::logging::check_not_null;
 use crate::src::base::macros::arraysize_2;
 use crate::src::base::strong_alias::JSDispatchHandle;
 use crate::src::builtins::builtins::{Builtin, Builtins};
-use crate::src::common::globals::{HeapObjectReferenceType, INVALID_DISPATCH_HANDLE_STATIC};
+use crate::src::common::globals::INVALID_DISPATCH_HANDLE_STATIC;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, FrameState, SparseInputMask};
 use crate::src::compiler::heap_refs::SharedFunctionInfoRef;
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::Node;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::base::hashing::hash_combine_bytecode_offset;
+use crate::src::copies::base::hashing::hash_combine_i32_output_frame_state_combine;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::objects::bytecode_array::BytecodeArray;
@@ -29,6 +30,8 @@ use crate::src::objects::objects::{Brief, print_brief};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::utils::utils::{BytecodeOffset, print_bytecode_offset};
 use crate::src::wasm::value_type::CanonicalSig;
+#[cfg(feature = "dchecks")]
+use crate::{src::compiler::opcodes::IrOpcodeValue, src::compiler::operator::Operator};
 
 /// Flag that describes how to combine the current environment with
 /// the output of a node to obtain a framestate for lazy bailout.
@@ -48,6 +51,7 @@ impl OutputFrameStateCombine {
     pub unsafe fn poke_at(index: usize) -> Self { Self::new(index) }
 
     #[inline]
+    // DCHECK_NE(parameter, INVALID_INDEX);
     pub unsafe fn get_offset_to_poke_at(self) -> usize { self.parameter }
 
     #[inline]
@@ -144,6 +148,7 @@ impl FrameStateFunctionInfo {
     pub unsafe fn parameter_count(this: *const Self) -> u16 { (*this).parameter_count }
 
     #[inline]
+    // DCHECK_GT(parameter_count, 0);
     pub unsafe fn parameter_count_without_receiver(this: *const Self) -> u16 { (*this).parameter_count.wrapping_sub(1) }
 
     #[inline]
@@ -193,6 +198,7 @@ impl JSToWasmFrameStateFunctionInfo {
         shared_info: Handle<SharedFunctionInfo>,
         signature: *const CanonicalSig,
     ) -> Self {
+        rt::dcheck!(!signature.is_null());
         Self {
             base: FrameStateFunctionInfo::new(
                 type_,
@@ -200,7 +206,7 @@ impl JSToWasmFrameStateFunctionInfo {
                 0,
                 local_count,
                 shared_info,
-                MaybeHandle::<BytecodeArray>::new(),
+                MaybeHandle::new(),
                 0,
                 u32::MAX,
             ),
@@ -222,6 +228,7 @@ pub struct FrameStateInfo {
 
 impl FrameStateInfo {
     #[inline]
+    // DCHECK_NOT_NULL(info);
     pub unsafe fn new(
         bailout_id: BytecodeOffset,
         state_combine: OutputFrameStateCombine,
@@ -241,9 +248,7 @@ impl FrameStateInfo {
 
     #[inline]
     pub unsafe fn shared_info(this: *const Self) -> MaybeHandle<SharedFunctionInfo> {
-        MaybeHandle::<SharedFunctionInfo>::from_handle::<SharedFunctionInfo>(FrameStateFunctionInfo::shared_info(
-            (*this).info,
-        ))
+        MaybeHandle::from_handle(FrameStateFunctionInfo::shared_info((*this).info))
     }
 
     #[inline]
@@ -252,17 +257,21 @@ impl FrameStateInfo {
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(info);
     pub unsafe fn parameter_count(this: *const Self) -> u16 { FrameStateFunctionInfo::parameter_count((*this).info) }
 
     #[inline]
+    // DCHECK_NOT_NULL(info);
     pub unsafe fn parameter_count_without_receiver(this: *const Self) -> u16 {
         FrameStateFunctionInfo::parameter_count_without_receiver((*this).info)
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(info);
     pub unsafe fn max_arguments(this: *const Self) -> u16 { FrameStateFunctionInfo::max_arguments((*this).info) }
 
     #[inline]
+    // DCHECK_NOT_NULL(info);
     pub unsafe fn local_count(this: *const Self) -> i32 { FrameStateFunctionInfo::local_count((*this).info) }
 
     #[inline]
@@ -284,7 +293,7 @@ pub enum ContinuationFrameStateMode {
 
 pub unsafe fn hash_value(sc: *const OutputFrameStateCombine) -> usize { hash_value_usize((*sc).parameter) }
 
-rt::forward!(*const OutputFrameStateCombine as HashValueWithP: hash_value(sc: Self) -> usize = hash_value);
+rt::forward!(*const OutputFrameStateCombine as HashValueWithCreateArrayParameters: hash_value(sc: Self) -> usize = hash_value);
 
 pub unsafe fn print_output_frame_state_combine(os: *mut ostream, sc: *const OutputFrameStateCombine) -> *mut ostream {
     if (*sc).parameter == OutputFrameStateCombine::INVALID_INDEX {
@@ -341,14 +350,14 @@ pub unsafe fn eq_frame_state_info(lhs: *const FrameStateInfo, rhs: *const FrameS
 pub unsafe fn ne(lhs: *const FrameStateInfo, rhs: *const FrameStateInfo) -> bool { !eq_frame_state_info(lhs, rhs) }
 
 pub unsafe fn hash_value_frame_state_info(info: *const FrameStateInfo) -> usize {
-    hash_combine_bytecode_offset(
+    hash_combine_i32_output_frame_state_combine(
         FrameStateInfo::type_(info) as i32,
         &FrameStateInfo::bailout_id(info),
         &FrameStateInfo::state_combine(info),
     )
 }
 
-rt::forward!(*const FrameStateInfo as HashValueWithP: hash_value(info: Self) -> usize = hash_value_frame_state_info);
+rt::forward!(*const FrameStateInfo as HashValueWithCreateArrayParameters: hash_value(info: Self) -> usize = hash_value_frame_state_info);
 
 pub unsafe fn print_frame_state_type(os: *mut ostream, type_: FrameStateType) -> *mut ostream {
     match type_ {
@@ -399,15 +408,12 @@ pub unsafe fn print_frame_state_info(os: *mut ostream, info: *const FrameStateIn
     );
     let mut shared_info = DirectHandle::<SharedFunctionInfo>::new();
     if FrameStateInfo::shared_info(info).to_handle_direct_handle(&raw mut shared_info) {
-        print_brief(
-            print_str(os, c", ".as_ptr()),
-            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(shared_info.deref().base.base),
-        );
+        print_brief(print_str(os, c", ".as_ptr()), &Brief::new(shared_info.deref().base.base));
     }
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const FrameStateInfo>: print_opcode(os: Self, info: *const FrameStateInfo) -> Self = print_frame_state_info);
+rt::forward!(*mut ostream as OpShl<*const FrameStateInfo>: op_shl(os: Self, info: *const FrameStateInfo) -> Self = print_frame_state_info);
 
 /// Lazy deopt points where the frame state is associated with a call get an
 /// additional parameter for the return result from the call. The return result
@@ -457,7 +463,7 @@ pub unsafe fn create_builtin_continuation_frame_state_common(
             0,
             0,
             shared,
-            Handle::<BytecodeArray>::new(),
+            Handle::new(),
         )
     };
     let op = CommonOperatorBuilder::frame_state(common, bailout_id, OutputFrameStateCombine::ignore(), state_info);
@@ -497,7 +503,7 @@ pub unsafe fn create_stub_builtin_continuation_frame_state(
         parameters,
         parameter_count,
         outer_frame_state,
-        Handle::<SharedFunctionInfo>::new(),
+        Handle::new(),
         signature,
     )
 }
@@ -512,7 +518,7 @@ pub unsafe fn create_js_wasm_call_builtin_continuation_frame_state(
         jsgraph,
         builtin::JSToWasmLazyDeoptContinuation,
         context,
-        std::ptr::null::<*mut Node>(),
+        ptr::null(),
         0,
         outer_frame_state,
         ContinuationFrameStateMode::LAZY,
@@ -533,36 +539,40 @@ pub unsafe fn create_java_script_builtin_continuation_frame_state(
 ) -> FrameState {
     // Depending on {mode}, final parameters are added by the deoptimizer
     // and aren't explicitly passed in the frame state.
+    rt::dcheck!(
+        Builtins::GetStackParameterCount(name)
+            == stack_parameter_count.wrapping_add(deoptimizer_parameter_count_for(mode) as i32)
+    );
     let argc = JSGraph::constant_no_hole(jsgraph, Builtins::GetStackParameterCount(name) as f64);
     let new_target = JSGraph::undefined_constant(jsgraph).to_node_ptr();
     let fixed_js_frame_register_parameters: i32 = 4;
+    rt::dcheck!(
+        Builtins::CallInterfaceDescriptorFor(name).get_register_parameter_count() == fixed_js_frame_register_parameters
+    );
     rt::scoped!(
         vector<*mut Node, allocator<*mut Node>>,
         actual_parameters = vector::<*mut Node, allocator<*mut Node>>::new()
     );
-    vector::<*mut Node, allocator<*mut Node>>::reserve(
+    vector::reserve(
         &raw mut actual_parameters,
         stack_parameter_count.wrapping_add(fixed_js_frame_register_parameters) as usize,
     );
     // Stack parameters first. They must be first because the receiver is expected
     // to be the second value in the translation when creating stack crawls
     // (e.g. Error.stack) of optimized JavaScript frames.
-    vector::<*mut Node, allocator<*mut Node>>::reserve(&raw mut actual_parameters, stack_parameter_count as usize);
+    vector::reserve(&raw mut actual_parameters, stack_parameter_count as usize);
     for i in 0..stack_parameter_count {
-        vector::<*mut Node, allocator<*mut Node>>::push_back_copy(
-            &raw mut actual_parameters,
-            *stack_parameters.offset(i as isize),
-        );
+        vector::push_back_copy(&raw mut actual_parameters, *stack_parameters.offset(i as isize));
     }
     // Register parameters follow stack parameters. The context will be added by
     // instruction selector during FrameState translation.
-    vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut actual_parameters, target); // JAVA_SCRIPT_CALL_TARGET_REGISTER
-    vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut actual_parameters, new_target); // JAVA_SCRIPT_CALL_NEW_TARGET_REGISTER
-    vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut actual_parameters, argc); // JAVA_SCRIPT_CALL_ARG_COUNT_REGISTER
+    vector::push_back_copy(&raw mut actual_parameters, target); // JAVA_SCRIPT_CALL_TARGET_REGISTER
+    vector::push_back_copy(&raw mut actual_parameters, new_target); // JAVA_SCRIPT_CALL_NEW_TARGET_REGISTER
+    vector::push_back_copy(&raw mut actual_parameters, argc); // JAVA_SCRIPT_CALL_ARG_COUNT_REGISTER
     // The dispatch handle isn't used by the continuation builtins.
     let handle =
         JSGraph::constant_no_hole(jsgraph, *JSDispatchHandle::value(INVALID_DISPATCH_HANDLE_STATIC.p()) as f64);
-    vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut actual_parameters, handle); // kJavaScriptDispatchHandleRegister
+    vector::push_back_copy(&raw mut actual_parameters, handle); // kJavaScriptDispatchHandleRegister
     create_builtin_continuation_frame_state_common(
         jsgraph,
         if matches!(mode, ContinuationFrameStateMode::LAZY_WITH_CATCH) {
@@ -573,11 +583,11 @@ pub unsafe fn create_java_script_builtin_continuation_frame_state(
         name,
         target,
         context,
-        vector::<*mut Node, allocator<*mut Node>>::index_mut(&raw mut actual_parameters, 0),
-        vector::<*mut Node, allocator<*mut Node>>::size(&raw const actual_parameters) as i32,
+        vector::index_mut(&raw mut actual_parameters, 0),
+        vector::size(&raw const actual_parameters) as i32,
         outer_frame_state,
         SharedFunctionInfoRef::object(&raw const shared),
-        std::ptr::null::<CanonicalSig>(),
+        ptr::null(),
     )
 }
 
@@ -627,13 +637,14 @@ pub unsafe fn clone_frame_state(
 ) -> FrameState {
     let graph = MachineGraph::graph(jsgraph as *const MachineGraph);
     let common = MachineGraph::common(jsgraph as *const MachineGraph);
+    rt::dcheck!(IrOpcodeValue::FrameState as i32 == Operator::opcode(Node::op(frame_state.base.base.arrow())) as i32);
     let op = CommonOperatorBuilder::frame_state(
         common,
         FrameStateInfo::bailout_id(frame_state.frame_state_info()),
         changed_state_combine,
         FrameStateInfo::function_info(frame_state.frame_state_info()),
     );
-    FrameState::new(TFGraph::new_node_node_node_node_14(
+    FrameState::new(TFGraph::new_node_with_6_nodes(
         graph,
         op,
         frame_state.parameters(),

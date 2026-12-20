@@ -4,6 +4,7 @@
 //
 // From test/unittests/interpreter/bytecode-expectations-printer.cc, test/unittests/interpreter/bytecode-expectations-printer.h
 
+use std::ptr;
 use crate::copies::lib::istream::{getline, istream};
 use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
@@ -14,9 +15,7 @@ use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_object::Object;
 use crate::include::v8_primitive::{NewStringType, String};
-use crate::include::v8_script::{
-    CachedData, ConsumeCodeCacheTask, Module, NoCacheReason, Script, ScriptCompiler, ScriptCompilerSource,
-};
+use crate::include::v8_script::{Module, NoCacheReason, Script, ScriptCompiler, ScriptCompilerSource};
 use crate::include::v8_value::Value;
 use crate::lib::iomanip::{print___iom_t6, setw};
 use crate::lib::ios::{dec, hex, ios, ios_base};
@@ -40,7 +39,7 @@ use crate::src::interpreter::bytecode_operands::{OperandSize, OperandType};
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes};
 use crate::src::objects::{module, objects};
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::casting::{cast, try_cast_object_handle};
+use crate::src::objects::casting::{cast, try_cast_handle};
 use crate::src::objects::contexts::ContextField;
 use crate::src::objects::fixed_array::{TaggedArrayBase, TrustedFixedArray};
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
@@ -54,10 +53,15 @@ use crate::src::objects::objects::print_instance_type;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::SourceTextModule;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
 use crate::src::runtime::runtime::Runtime;
 use crate::src::utils::ostreams::{AsEscapedUC16ForJSON, print_as_escaped_uc16_for_json};
 use crate::test_::unittests::interpreter::bytecode_expectations_parser::BytecodeExpectationsHeaderOptions;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::common::globals::EMBEDDED_FEEDBACK_OPERAND_INDEX, src::common::globals::UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX,
+    src::copies::base::macros::is_aligned_i32_i32,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -101,12 +105,7 @@ pub static BYTECODE_EXPECTATIONS_PRINTER_INDENT: rt::Const<*const i8> = rt::Cons
 
 impl BytecodeExpectationsPrinter {
     pub unsafe fn v8_string_from_utf8(this: *const Self, data: *const i8) -> Local<String> {
-        MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-            (*this).isolate,
-            data,
-            NewStringType::Normal,
-            -1,
-        ))
+        MaybeLocal::to_local_checked(&mut String::new_from_utf8((*this).isolate, data, NewStringType::Normal, -1))
     }
 
     pub unsafe fn wrap_code_in_function(
@@ -137,10 +136,10 @@ impl BytecodeExpectationsPrinter {
 
     pub unsafe fn compile_script(this: *const Self, program: *const i8) -> Local<Script> {
         let source = Self::v8_string_from_utf8(this, program);
-        MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
             Isolate::get_current_context((*this).isolate),
             source,
-            std::ptr::null_mut::<ScriptOrigin>(),
+            ptr::null_mut(),
         ))
     }
 
@@ -164,11 +163,11 @@ impl BytecodeExpectationsPrinter {
             source = ScriptCompilerSource::with_origin(
                 Self::v8_string_from_utf8(this, program),
                 origin,
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
-        MaybeLocal::<Module>::to_local_checked(&mut ScriptCompiler::compile_module(
+        MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_module(
             (*this).isolate,
             &raw mut source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
@@ -177,21 +176,21 @@ impl BytecodeExpectationsPrinter {
     }
 
     pub unsafe fn run(this: *const Self, script: Local<Script>) {
-        Script::run(Local::<Script>::arrow(&raw const script), Isolate::get_current_context((*this).isolate));
+        Script::run(Local::arrow(&raw const script), Isolate::get_current_context((*this).isolate));
     }
 
     pub unsafe fn get_bytecode_array_for_global(this: *const Self, global_name: *const i8) -> Handle<BytecodeArray> {
         let context = Isolate::get_current_context((*this).isolate);
         let v8_global_name = Self::v8_string_from_utf8(this, global_name);
-        let function = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+        let function = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(Local::arrow(&raw const context))),
             context,
-            Local::<Value>::from_local(v8_global_name),
+            Local::from_local(v8_global_name),
         )));
-        let js_function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-            Utils::open_direct_handle_function(Local::<Function>::deref(&raw const function)),
+        let js_function = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(
+            Utils::open_direct_handle_function(Local::deref(&raw const function)),
         );
-        let bytecodes = handle::<Tagged<BytecodeArray>, BytecodeArray>(
+        let bytecodes = handle::<BytecodeArray, Tagged<BytecodeArray>>(
             SharedFunctionInfo::get_bytecode_array_isolate(
                 JSFunction::shared(js_function.arrow().arrow().arrow()).arrow(),
                 Self::i_isolate(this),
@@ -202,19 +201,14 @@ impl BytecodeExpectationsPrinter {
     }
 
     pub unsafe fn get_bytecode_array_for_module(this: *const Self, module: Local<Module>) -> Handle<BytecodeArray> {
-        let i_module = Utils::open_direct_handle_module(Local::<Module>::deref(&raw const module));
-        handle::<Tagged<BytecodeArray>, BytecodeArray>(
+        let i_module = Utils::open_direct_handle_module(Local::deref(&raw const module));
+        handle::<BytecodeArray, Tagged<BytecodeArray>>(
             SharedFunctionInfo::get_bytecode_array_isolate(
                 SourceTextModule::get_shared_function_info(
-                    cast::<
-                        DirectHandle<module::Module>,
-                        DirectHandle<SourceTextModule>,
-                        SourceTextModule,
-                        module::Module,
-                    >(i_module)
-                    .arrow()
-                    .arrow()
-                    .arrow(),
+                    cast::<SourceTextModule, module::Module, _, DirectHandle<SourceTextModule>>(i_module)
+                        .arrow()
+                        .arrow()
+                        .arrow(),
                 )
                 .arrow(),
                 Self::i_isolate(this),
@@ -224,8 +218,8 @@ impl BytecodeExpectationsPrinter {
     }
 
     pub unsafe fn get_bytecode_array_for_script(this: *const Self, script: Local<Script>) -> Handle<BytecodeArray> {
-        let js_function = Utils::open_direct_handle_script(Local::<Script>::deref(&raw const script));
-        handle::<Tagged<BytecodeArray>, BytecodeArray>(
+        let js_function = Utils::open_direct_handle_script(Local::deref(&raw const script));
+        handle::<BytecodeArray, Tagged<BytecodeArray>>(
             SharedFunctionInfo::get_bytecode_array_isolate(
                 JSFunction::shared(js_function.arrow().arrow().arrow()).arrow(),
                 Self::i_isolate(this),
@@ -236,26 +230,25 @@ impl BytecodeExpectationsPrinter {
 
     pub unsafe fn get_bytecode_array_of_callee(this: *const Self, source_code: *const i8) -> Handle<BytecodeArray> {
         let context = Isolate::get_current_context((*this).isolate);
-        let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        let script = MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
             context,
-            MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                 (*this).isolate,
                 source_code,
                 NewStringType::Normal,
                 -1,
             )),
-            std::ptr::null_mut::<ScriptOrigin>(),
+            ptr::null_mut(),
         ));
-        let i_object = Utils::open_direct_handle_data(Local::<Value>::deref(&MaybeLocal::<Value>::to_local_checked(
-            &mut Script::run(Local::<Script>::arrow(&raw const script), context),
+        let i_object = Utils::open_direct_handle_data(Local::deref(&MaybeLocal::<Value>::to_local_checked_value(
+            &mut Script::run(Local::arrow(&raw const script), context),
         )) as *const Data);
-        let js_function =
-            cast::<DirectHandle<objects::Object>, DirectHandle<JSFunction>, JSFunction, objects::Object>(i_object);
+        let js_function = cast::<JSFunction, objects::Object, _, DirectHandle<JSFunction>>(i_object);
         check!(
             SharedFunctionInfo::has_bytecode_array(JSFunction::shared(js_function.arrow().arrow().arrow()).arrow()),
             c"js_function->shared()->HasBytecodeArray()"
         );
-        handle::<Tagged<BytecodeArray>, BytecodeArray>(
+        handle::<BytecodeArray, Tagged<BytecodeArray>>(
             SharedFunctionInfo::get_bytecode_array_isolate(
                 JSFunction::shared(js_function.arrow().arrow().arrow()).arrow(),
                 Self::i_isolate(this),
@@ -347,6 +340,15 @@ impl BytecodeExpectationsPrinter {
                 }
                 OperandType::EmbeddedFeedback => {
                     // Ignore embedded feedback bytes in bytecode expectation test.
+                    rt::dcheck!(Bytecodes::is_embedded_feedback_bytecode(*bytecode));
+                    rt::dcheck!(
+                        op_index
+                            == if Bytecodes::is_unary_op_with_embedded_feedback(*bytecode) {
+                                UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX
+                            } else {
+                                EMBEDDED_FEEDBACK_OPERAND_INDEX
+                            }
+                    );
                     print_str(stream, c"EmbeddedFeedback(".as_ptr());
                 }
                 OperandType::ConstantPoolIndex => {
@@ -364,14 +366,14 @@ impl BytecodeExpectationsPrinter {
                     // For strings, just print the value, since the instance type isn't that
                     // interesting (and is in the constant pool if we need it).
                     let mut string = Handle::<crate::src::objects::string::String>::new();
-                    if try_cast_object_handle::<crate::src::objects::string::String>(constant, &raw mut string) {
+                    if try_cast_handle::<_, _, TaggedObject>(constant, &raw mut string) {
                         Self::print_v8_string(this, stream, string.deref());
                     } else {
                         // Otherwise print the full constant with instance type, same as in
                         // the constant pool. This is a bit redundant with the constant pool
                         // printing and the index, but it can help align diffs a bit better if
                         // the constant pool changes.
-                        Self::print_constant(this, stream, DirectHandle::<objects::Object>::from_handle(constant));
+                        Self::print_constant(this, stream, DirectHandle::from_handle(constant));
                     }
                 }
                 OperandType::FeedbackSlot => {
@@ -542,15 +544,14 @@ impl BytecodeExpectationsPrinter {
     pub unsafe fn print_constant(this: *const Self, stream: *mut ostream, constant: DirectHandle<objects::Object>) {
         if is_smi_object(constant.deref_object()) {
             print_str(stream, c"Smi [".as_ptr());
-            Smi::smi_print(cast::<TaggedObject, TaggedSmi, Smi, objects::Object>(constant.deref_object()), stream);
+            Smi::smi_print(cast::<Smi, objects::Object, _, _>(constant.deref_object()), stream);
             print_str(stream, c"]".as_ptr());
         } else {
             print_instance_type(
                 stream,
                 Map::instance_type(
                     HeapObject::map(
-                        cast::<TaggedObject, TaggedHeapObject, HeapObject, objects::Object>(constant.deref_object())
-                            .arrow(),
+                        cast::<HeapObject, objects::Object, _, TaggedHeapObject>(constant.deref_object()).arrow(),
                     )
                     .arrow(),
                 ),
@@ -558,8 +559,7 @@ impl BytecodeExpectationsPrinter {
             if is_heap_number(constant.deref_object()) {
                 print_str(stream, c" [".as_ptr());
                 HeapNumber::heap_number_short_print(
-                    cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, objects::Object>(constant.deref_object())
-                        .arrow(),
+                    cast::<HeapNumber, objects::Object, _, Tagged<HeapNumber>>(constant.deref_object()).arrow(),
                     stream,
                 );
                 print_str(stream, c"]".as_ptr());
@@ -568,12 +568,7 @@ impl BytecodeExpectationsPrinter {
                 Self::print_v8_string(
                     this,
                     stream,
-                    cast::<
-                        TaggedObject,
-                        Tagged<crate::src::objects::string::String>,
-                        crate::src::objects::string::String,
-                        objects::Object,
-                    >(constant.deref_object()),
+                    cast::<crate::src::objects::string::String, objects::Object, _, _>(constant.deref_object()),
                 );
                 print_str(stream, c"]".as_ptr());
             }
@@ -586,6 +581,7 @@ impl BytecodeExpectationsPrinter {
         bytecode_array: DirectHandle<BytecodeArray>,
     ) {
         let frame_size = BytecodeArray::frame_size(bytecode_array.arrow().arrow().arrow());
+        rt::dcheck!(is_aligned_i32_i32(frame_size, SYSTEM_POINTER_SIZE));
         print_i8(
             ostream::shl_u16(
                 print_str(
@@ -653,7 +649,7 @@ impl BytecodeExpectationsPrinter {
                 Self::print_constant(
                     this,
                     stream,
-                    direct_handle_tagged::<TaggedObject, objects::Object>(
+                    direct_handle_tagged::<objects::Object, TaggedObject>(
                         TaggedArrayBase::<TrustedFixedArray, objects::Object, TrustedFixedArrayBase>::get(
                             constant_pool.arrow()
                                 as *const TaggedArrayBase<TrustedFixedArray, objects::Object, TrustedFixedArrayBase>,
@@ -670,7 +666,7 @@ impl BytecodeExpectationsPrinter {
 
     pub unsafe fn print_code_snippet(this: *const Self, stream: *mut ostream, body: *const string) {
         print_str(stream, c"snippet: \"\n".as_ptr());
-        rt::object!(body_stream = stringstream::construct_with_s_copy(body, ios_base::IN | ios_base::OUT));
+        rt::object!(body_stream = stringstream::construct_with_string_copy(body, ios_base::IN | ios_base::OUT));
         rt::scoped!(string, body_line = string::new());
         while ios::to_bool(rt::virtual_base_const::<istream, ios>(
             getline(body_stream as *mut istream, &raw mut body_line),
@@ -714,10 +710,10 @@ impl BytecodeExpectationsPrinter {
     }
 
     pub unsafe fn print_bytecode_array(this: *const Self, stream: *mut ostream, bytecode_array: Handle<BytecodeArray>) {
-        Self::print_frame_size(this, stream, DirectHandle::<BytecodeArray>::from_handle(bytecode_array));
+        Self::print_frame_size(this, stream, DirectHandle::from_handle(bytecode_array));
         Self::print_bytecode_sequence(this, stream, bytecode_array);
         Self::print_constant_pool(this, stream, BytecodeArray::constant_pool(bytecode_array.arrow().arrow()));
-        Self::print_handlers(this, stream, DirectHandle::<BytecodeArray>::from_handle(bytecode_array));
+        Self::print_handlers(this, stream, DirectHandle::from_handle(bytecode_array));
     }
 }
 
@@ -728,7 +724,7 @@ impl BytecodeExpectationsPrinter {
         let test_function_name: *const i8 = if string::empty(&raw const (*this).options.test_function_name) {
             *DEFAULT_TOP_FUNCTION_NAME.p()
         } else {
-            string::c_str(&raw const (*this).options.test_function_name)
+            string::c_str_i8(&raw const (*this).options.test_function_name)
         };
         let mut source_code = rt::room!(string);
         if (*this).options.wrap {
@@ -739,19 +735,19 @@ impl BytecodeExpectationsPrinter {
         let _source_code = rt::guard(&raw mut source_code);
         rt::object!(save_flags = SaveFlags::construct());
         if !string::empty(&raw const (*this).options.extra_flags) {
-            V8::set_flags_from_string(string::c_str(&raw const (*this).options.extra_flags));
+            V8::set_flags_from_string(string::c_str_i8(&raw const (*this).options.extra_flags));
         }
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).compilation_cache, false);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).lazy, false);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).flush_bytecode, false);
         let bytecode_array: Handle<BytecodeArray> = if (*this).options.module {
             check!((*this).options.top_level && !(*this).options.wrap, c"options_.top_level && !options_.wrap");
-            let module = Self::compile_module(this, string::c_str(&raw const source_code));
+            let module = Self::compile_module(this, string::c_str_i8(&raw const source_code));
             Self::get_bytecode_array_for_module(this, module)
         } else if (*this).options.print_callee {
-            Self::get_bytecode_array_of_callee(this, string::c_str(&raw const source_code))
+            Self::get_bytecode_array_of_callee(this, string::c_str_i8(&raw const source_code))
         } else {
-            let script = Self::compile_script(this, string::c_str(&raw const source_code));
+            let script = Self::compile_script(this, string::c_str_i8(&raw const source_code));
             if (*this).options.top_level {
                 Self::get_bytecode_array_for_script(this, script)
             } else {

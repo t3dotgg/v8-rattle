@@ -4,8 +4,9 @@
 //
 // From include/cppgc/cross-thread-persistent.h
 
+use std::ptr;
 use crate::include::cppgc::cross_thread_persistent::{BasicCrossThreadPersistent, CrossThreadPersistentBase, UnsafeCtorTag};
-use crate::include::cppgc::internal::persistent_node::{CrossThreadPersistentRegion, PersistentNode, PersistentRegionLock};
+use crate::include::cppgc::internal::persistent_node::{CrossThreadPersistentRegion, PersistentRegionLock};
 use crate::include::cppgc::internal::pointer_policies::{
     KeepLocationPolicy, StrongCrossThreadPersistentPolicy, WeakCrossThreadPersistentPolicy,
 };
@@ -91,10 +92,7 @@ impl BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy> {
                     region,
                     PersistentBase::get_node(&raw const (*this).base_cross_thread_persistent_base.base),
                 );
-                PersistentBase::set_node(
-                    &raw mut (*this).base_cross_thread_persistent_base.base,
-                    std::ptr::null_mut::<PersistentNode>(),
-                );
+                PersistentBase::set_node(&raw mut (*this).base_cross_thread_persistent_base.base, ptr::null_mut());
             }
         }
         PersistentBase::set_value(&raw mut (*this).base_cross_thread_persistent_base.base, ptr as *const rt::c_void);
@@ -131,10 +129,7 @@ impl BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy> {
                 region,
                 PersistentBase::get_node(&raw const (*this).base_cross_thread_persistent_base.base),
             );
-            PersistentBase::set_node(
-                &raw mut (*this).base_cross_thread_persistent_base.base,
-                std::ptr::null_mut::<PersistentNode>(),
-            );
+            PersistentBase::set_node(&raw mut (*this).base_cross_thread_persistent_base.base, ptr::null_mut());
         }
         PersistentBase::set_value(&raw mut (*this).base_cross_thread_persistent_base.base, ptr as *const rt::c_void);
         if !Self::is_valid(ptr as *const rt::c_void) {
@@ -195,10 +190,11 @@ impl BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy> {
         ret: *mut BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>,
         this: *const Self,
     ) {
-        BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_with_other::<
-            GCed,
-            WeakCrossThreadPersistentPolicy,
-        >(ret, this, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_359_VALUE.p() }));
+        BasicCrossThreadPersistent::construct_with_other(
+            ret,
+            this,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_359_VALUE.p() }),
+        );
     }
 
     #[inline]
@@ -234,10 +230,7 @@ impl BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy> {
                     region,
                     PersistentBase::get_node(&raw const (*this).base_cross_thread_persistent_base.base),
                 );
-                PersistentBase::set_node(
-                    &raw mut (*this).base_cross_thread_persistent_base.base,
-                    std::ptr::null_mut::<PersistentNode>(),
-                );
+                PersistentBase::set_node(&raw mut (*this).base_cross_thread_persistent_base.base, ptr::null_mut());
             }
         }
         PersistentBase::set_value(&raw mut (*this).base_cross_thread_persistent_base.base, ptr as *const rt::c_void);
@@ -274,10 +267,7 @@ impl BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy> {
                 region,
                 PersistentBase::get_node(&raw const (*this).base_cross_thread_persistent_base.base),
             );
-            PersistentBase::set_node(
-                &raw mut (*this).base_cross_thread_persistent_base.base,
-                std::ptr::null_mut::<PersistentNode>(),
-            );
+            PersistentBase::set_node(&raw mut (*this).base_cross_thread_persistent_base.base, ptr::null_mut());
         }
         PersistentBase::set_value(&raw mut (*this).base_cross_thread_persistent_base.base, ptr as *const rt::c_void);
         if !Self::is_valid(ptr as *const rt::c_void) {
@@ -316,7 +306,7 @@ impl BasicCrossThreadPersistent<DerivedGCed, StrongCrossThreadPersistentPolicy> 
 
     #[inline]
     pub unsafe fn trace_as_root_derived_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace_basic_cross_thread_persistent::<DerivedGCed>(root_visitor, ptr as *const Self);
+        RootVisitor::trace_basic_cross_thread_persistent(root_visitor, ptr as *const Self);
     }
 }
 
@@ -372,10 +362,7 @@ impl BasicCrossThreadPersistent<cross_thread_persistent_unittest::GCed, StrongCr
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace_basic_cross_thread_persistent::<cross_thread_persistent_unittest::GCed>(
-            root_visitor,
-            ptr as *const Self,
-        );
+        RootVisitor::trace_basic_cross_thread_persistent(root_visitor, ptr as *const Self);
     }
 
     #[inline]
@@ -401,10 +388,7 @@ impl BasicCrossThreadPersistent<cross_thread_persistent_unittest::GCed, StrongCr
                 region,
                 PersistentBase::get_node(&raw const (*this).base_cross_thread_persistent_base.base),
             );
-            PersistentBase::set_node(
-                &raw mut (*this).base_cross_thread_persistent_base.base,
-                std::ptr::null_mut::<PersistentNode>(),
-            );
+            PersistentBase::set_node(&raw mut (*this).base_cross_thread_persistent_base.base, ptr::null_mut());
         }
         PersistentBase::set_value(&raw mut (*this).base_cross_thread_persistent_base.base, ptr as *const rt::c_void);
         if !Self::is_valid(ptr as *const rt::c_void) {
@@ -476,10 +460,7 @@ impl BasicCrossThreadPersistent<cross_thread_persistent_unittest::GCed, WeakCros
                 region,
                 PersistentBase::get_node(&raw const (*this).base_cross_thread_persistent_base.base),
             );
-            PersistentBase::set_node(
-                &raw mut (*this).base_cross_thread_persistent_base.base,
-                std::ptr::null_mut::<PersistentNode>(),
-            );
+            PersistentBase::set_node(&raw mut (*this).base_cross_thread_persistent_base.base, ptr::null_mut());
         }
         PersistentBase::set_value(&raw mut (*this).base_cross_thread_persistent_base.base, ptr as *const rt::c_void);
         if !Self::is_valid(ptr as *const rt::c_void) {
@@ -518,7 +499,7 @@ impl BasicCrossThreadPersistent<Parent, StrongCrossThreadPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_parent(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace_basic_cross_thread_persistent::<Parent>(root_visitor, ptr as *const Self);
+        RootVisitor::trace_basic_cross_thread_persistent(root_visitor, ptr as *const Self);
     }
 
     #[inline]
@@ -540,10 +521,7 @@ impl BasicCrossThreadPersistent<Parent, StrongCrossThreadPersistentPolicy> {
                 region,
                 PersistentBase::get_node(&raw const (*this).base_cross_thread_persistent_base.base),
             );
-            PersistentBase::set_node(
-                &raw mut (*this).base_cross_thread_persistent_base.base,
-                std::ptr::null_mut::<PersistentNode>(),
-            );
+            PersistentBase::set_node(&raw mut (*this).base_cross_thread_persistent_base.base, ptr::null_mut());
         }
         PersistentBase::set_value(&raw mut (*this).base_cross_thread_persistent_base.base, ptr as *const rt::c_void);
         if !Self::is_valid(ptr as *const rt::c_void) {
@@ -604,10 +582,7 @@ impl BasicCrossThreadPersistent<Parent, WeakCrossThreadPersistentPolicy> {
                 region,
                 PersistentBase::get_node(&raw const (*this).base_cross_thread_persistent_base.base),
             );
-            PersistentBase::set_node(
-                &raw mut (*this).base_cross_thread_persistent_base.base,
-                std::ptr::null_mut::<PersistentNode>(),
-            );
+            PersistentBase::set_node(&raw mut (*this).base_cross_thread_persistent_base.base, ptr::null_mut());
         }
         PersistentBase::set_value(&raw mut (*this).base_cross_thread_persistent_base.base, ptr as *const rt::c_void);
         if !Self::is_valid(ptr as *const rt::c_void) {
@@ -650,10 +625,7 @@ impl BasicCrossThreadPersistent<unified_heap_snapshot_unittest::GCed, StrongCros
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace_basic_cross_thread_persistent::<unified_heap_snapshot_unittest::GCed>(
-            root_visitor,
-            ptr as *const Self,
-        );
+        RootVisitor::trace_basic_cross_thread_persistent(root_visitor, ptr as *const Self);
     }
 }
 
@@ -683,7 +655,7 @@ impl BasicCrossThreadPersistent<Child, StrongCrossThreadPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_child(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace_basic_cross_thread_persistent::<Child>(root_visitor, ptr as *const Self);
+        RootVisitor::trace_basic_cross_thread_persistent(root_visitor, ptr as *const Self);
     }
 }
 
@@ -746,10 +718,7 @@ impl BasicCrossThreadPersistent<Cloner, StrongCrossThreadPersistentPolicy> {
                     region,
                     PersistentBase::get_node(&raw const (*this).base_cross_thread_persistent_base.base),
                 );
-                PersistentBase::set_node(
-                    &raw mut (*this).base_cross_thread_persistent_base.base,
-                    std::ptr::null_mut::<PersistentNode>(),
-                );
+                PersistentBase::set_node(&raw mut (*this).base_cross_thread_persistent_base.base, ptr::null_mut());
             }
         }
         PersistentBase::set_value(&raw mut (*this).base_cross_thread_persistent_base.base, ptr as *const rt::c_void);
@@ -797,10 +766,7 @@ impl BasicCrossThreadPersistent<Cloner, WeakCrossThreadPersistentPolicy> {
                     region,
                     PersistentBase::get_node(&raw const (*this).base_cross_thread_persistent_base.base),
                 );
-                PersistentBase::set_node(
-                    &raw mut (*this).base_cross_thread_persistent_base.base,
-                    std::ptr::null_mut::<PersistentNode>(),
-                );
+                PersistentBase::set_node(&raw mut (*this).base_cross_thread_persistent_base.base, ptr::null_mut());
             }
         }
         PersistentBase::set_value(&raw mut (*this).base_cross_thread_persistent_base.base, ptr as *const rt::c_void);
@@ -822,7 +788,7 @@ impl BasicCrossThreadPersistent<Cloner, WeakCrossThreadPersistentPolicy> {
 impl BasicCrossThreadPersistent<sweeper_unittest::GCed<1>, StrongCrossThreadPersistentPolicy> {
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace_basic_cross_thread_persistent::<sweeper_unittest::GCed<1>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace_basic_cross_thread_persistent(root_visitor, ptr as *const Self);
     }
 
     #[inline]
@@ -848,10 +814,7 @@ impl BasicCrossThreadPersistent<sweeper_unittest::GCed<1>, StrongCrossThreadPers
                     region,
                     PersistentBase::get_node(&raw const (*this).base_cross_thread_persistent_base.base),
                 );
-                PersistentBase::set_node(
-                    &raw mut (*this).base_cross_thread_persistent_base.base,
-                    std::ptr::null_mut::<PersistentNode>(),
-                );
+                PersistentBase::set_node(&raw mut (*this).base_cross_thread_persistent_base.base, ptr::null_mut());
             }
         }
         PersistentBase::set_value(&raw mut (*this).base_cross_thread_persistent_base.base, ptr as *const rt::c_void);
@@ -899,10 +862,7 @@ impl BasicCrossThreadPersistent<sweeper_unittest::GCed<1>, WeakCrossThreadPersis
                     region,
                     PersistentBase::get_node(&raw const (*this).base_cross_thread_persistent_base.base),
                 );
-                PersistentBase::set_node(
-                    &raw mut (*this).base_cross_thread_persistent_base.base,
-                    std::ptr::null_mut::<PersistentNode>(),
-                );
+                PersistentBase::set_node(&raw mut (*this).base_cross_thread_persistent_base.base, ptr::null_mut());
             }
         }
         PersistentBase::set_value(&raw mut (*this).base_cross_thread_persistent_base.base, ptr as *const rt::c_void);

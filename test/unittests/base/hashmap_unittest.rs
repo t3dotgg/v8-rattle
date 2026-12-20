@@ -27,6 +27,7 @@
 //
 // From test/unittests/base/hashmap-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrHashmapTestHashSetTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::src::base::hashmap::{
@@ -226,12 +227,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HashmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"HashmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"HashSet".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/hashmap-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -249,11 +250,10 @@ pub unsafe fn start_test_info() {
                 168,
             ),
             UniquePtrHashmapTestHashSetTest::release(
-                &mut rt::scoped(
-                    make_unique::<TestFactoryImpl<HashmapTestHashSetTest>, UniquePtrHashmapTestHashSetTest>(
-                        TestFactoryImpl::<HashmapTestHashSetTest>::new_hashmap_test_hash_set_test(),
-                    ),
-                )
+                &mut rt::scoped(make_unique::<_, UniquePtrHashmapTestHashSetTest>(TestFactoryImpl::<
+                    HashmapTestHashSetTest,
+                >::new_hashmap_test_hash_set_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -285,7 +285,7 @@ pub struct HashmapTestHashSetTestVtable {
 pub static HASHMAP_TEST_HASH_SET_TEST_VTABLE: rt::Const<(rt::VTable<HashmapTestHashSetTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: HashmapTestHashSetTestVtable {
             destroy: HashmapTestHashSetTest::destroy,
             delete: |p0| unsafe {

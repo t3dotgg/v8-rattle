@@ -171,7 +171,7 @@ unsafe extern "C" fn virtual_address_space_base_vtable_set_name(
 pub static VIRTUAL_ADDRESS_SPACE_BASE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpaceBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VirtualAddressSpaceBaseVtable {
             destroy: virtual_address_space_base_vtable_destroy,
             delete: virtual_address_space_base_vtable_delete,
@@ -355,7 +355,7 @@ unsafe extern "C" fn virtual_address_space_vtable_set_name(p0: *mut VirtualAddre
 pub static VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VirtualAddressSpaceVtable {
             destroy: virtual_address_space_vtable_destroy,
             delete: virtual_address_space_vtable_delete,
@@ -545,7 +545,7 @@ unsafe extern "C" fn virtual_address_subspace_vtable_set_name(
 pub static VIRTUAL_ADDRESS_SUBSPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSubspaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VirtualAddressSubspaceVtable {
             destroy: virtual_address_subspace_vtable_destroy,
             delete: virtual_address_subspace_vtable_delete,

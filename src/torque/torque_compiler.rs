@@ -5,7 +5,7 @@
 // From src/torque/torque-compiler.cc, src/torque/torque-compiler.h
 
 use crate::copies::lib::istream::istream;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::fstream::ifstream;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::iterator::istreambuf_iterator;
@@ -30,7 +30,7 @@ use crate::src::torque::server_data::LanguageServerData;
 use crate::src::torque::source_positions::{CurrentSourceFile, SourceFileMap, SourceId};
 use crate::src::torque::torque_parser::parse_torque;
 use crate::src::torque::type_oracle::TypeOracle;
-use crate::src::torque::utils::{MessageBuilder, TorqueAbortCompilation, TorqueMessage, error_i8_5, file_uri_decode};
+use crate::src::torque::utils::{MessageBuilder, TorqueAbortCompilation, TorqueMessage, error_2, file_uri_decode};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -83,9 +83,9 @@ pub struct TorqueCompilerOptions {
 impl TorqueCompilerOptions {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).output_directory = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        (*this).output_directory = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
 
-        (*this).v8_root = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        (*this).v8_root = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
 
         (*this).collect_language_server_data = false;
         (*this).collect_kythe_data = false;
@@ -96,13 +96,13 @@ impl TorqueCompilerOptions {
         (*this).annotate_ir = false;
         (*this).strip_v8_root = false;
         (*this).torque_dwarf = false;
-        (*this).layout_json_path = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        (*this).layout_json_path = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
 
         (*this).use_cpp_layouts = false;
-        (*this).layout_positions_path = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        (*this).layout_positions_path = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
 
         (*this).kythe_inline_metadata = false;
-        (*this).kythe_default_corpus = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        (*this).kythe_default_corpus = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     }
 
     #[inline]
@@ -139,7 +139,7 @@ impl TorqueCompilerOptions {
     }
 }
 
-rt::forward!(TorqueCompilerOptions as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TorqueCompilerOptions as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for TorqueCompilerOptions {
     #[inline(always)]
@@ -171,7 +171,7 @@ impl TorqueCompilerResult {
     pub unsafe fn construct(this: *mut Self) {
         (*this).source_file_map = OptionalSourceFileMap::new();
         LanguageServerData::construct(&raw mut (*this).language_server_data);
-        (*this).messages = vector::<TorqueMessage, allocator<TorqueMessage>>::new();
+        (*this).messages = vector::new();
     }
 
     #[inline]
@@ -184,12 +184,12 @@ impl TorqueCompilerResult {
             &raw mut (*this).language_server_data,
             &raw mut (*other).language_server_data,
         );
-        (*this).messages = vector::<TorqueMessage, allocator<TorqueMessage>>::new_move(&raw mut (*other).messages);
+        (*this).messages = vector::new_move(&raw mut (*other).messages);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<TorqueMessage, allocator<TorqueMessage>>::destroy_4(&raw mut (*this).messages);
+        vector::destroy_4(&raw mut (*this).messages);
         LanguageServerData::destroy(&raw mut (*this).language_server_data);
         OptionalSourceFileMap::destroy(&raw mut (*this).source_file_map);
     }
@@ -209,14 +209,14 @@ pub struct TorqueCompilationUnit {
 
 pub unsafe fn read_file(ret: *mut OptionalStringBasicString, path: *const string) {
     rt::local!(file_stream, ifstream);
-    ifstream::construct_with_s_string(file_stream, path, ios_base::IN);
+    ifstream::construct_with_value_string(file_stream, path, ios_base::IN);
     let _file_stream = rt::guard(file_stream);
     if !ios::good(rt::virtual_base_const::<ifstream, ios>(file_stream, -3)) {
         *ret = OptionalStringBasicString::from_nullopt_t(NULLOPT);
         return;
     }
     *ret = {
-        OptionalStringBasicString::from_v(
+        OptionalStringBasicString::from_value(
             &mut rt::scoped(string::with_first_i8_2(
                 istreambuf_iterator::from_istream(file_stream as *mut istream),
                 istreambuf_iterator::new(),
@@ -230,7 +230,7 @@ pub unsafe fn read_file(ret: *mut OptionalStringBasicString, path: *const string
 pub unsafe fn read_and_parse_torque_file(path: *const string) {
     let source_id: SourceId = SourceFileMap::add_source(&mut rt::scoped(string::new_copy(path)).0);
     rt::local!(source_id_scope, ContextualVariableScope<CurrentSourceFile, SourceId>);
-    ContextualVariableScope::<CurrentSourceFile, SourceId>::construct_5(source_id_scope, source_id);
+    ContextualVariableScope::construct_5(source_id_scope, source_id);
     let _source_id_scope = rt::guard(source_id_scope);
     // path might be either a normal file path or an encoded URI.
     rt::local!(maybe_content, OptionalStringBasicString);
@@ -245,7 +245,7 @@ pub unsafe fn read_and_parse_torque_file(path: *const string) {
     if !OptionalStringBasicString::to_bool(maybe_content) {
         {
             rt::local!(maybe_path, OptionalStringBasicString);
-            file_uri_decode(maybe_path, string::to_string_view(path));
+            file_uri_decode(maybe_path, string::to_basic_string_view(path));
             let _maybe_path = rt::guard(maybe_path);
             if OptionalStringBasicString::to_bool(maybe_path) {
                 {
@@ -263,11 +263,7 @@ pub unsafe fn read_and_parse_torque_file(path: *const string) {
             rt::temp!(t, MessageBuilder);
             {
                 MessageBuilder::throw({
-                    error_i8_5::<28, *const string, *const string>(
-                        t.p(),
-                        rt::literal(b"Cannot open file path/uri: \0"),
-                        path,
-                    );
+                    error_2::<*const string, _, _>(t.p(), rt::literal(b"Cannot open file path/uri: \0"), path);
                     t.live()
                 });
                 return rt::nothing();
@@ -312,7 +308,7 @@ pub unsafe fn compile_current_ast(options: *mut TorqueCompilerOptions) {
         );
     }
     rt::local!(type_oracle, ContextualVariableScope<TypeOracle, TypeOracle>);
-    ContextualVariableScope::<TypeOracle, TypeOracle>::construct_4(type_oracle);
+    ContextualVariableScope::construct_4(type_oracle);
     let _type_oracle = rt::guard(type_oracle);
     rt::local!(current_namespace, ContextualVariableScope<CurrentScope, *mut Scope>);
     ContextualVariableScope::<CurrentScope, *mut Scope>::construct::<Namespace>(
@@ -344,7 +340,7 @@ pub unsafe fn compile_current_ast(options: *mut TorqueCompilerOptions) {
     rt::ok!(ImplementationVisitor::generate_instance_types(implementation_visitor, &raw const output_directory));
     if (*options).output_rust {
         rt::local!(rust_border, ContextualVariableScope<RustBorder, RustBorder>);
-        ContextualVariableScope::<RustBorder, RustBorder>::construct_2(rust_border);
+        ContextualVariableScope::construct_2(rust_border);
         let _rust_border = rt::guard(rust_border);
         rt::ok!(ImplementationVisitor::visit_all_declarables(implementation_visitor));
         report_all_unused_macros();
@@ -416,18 +412,18 @@ pub unsafe fn compile_torque(
     ContextualVariableScope::<CurrentSourceFile, SourceId>::construct_5(
         no_file_scope,
         SourceFileMap::add_source(
-            &mut rt::scoped(string::with_s(c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         ),
     );
     let _no_file_scope = rt::guard(no_file_scope);
     rt::local!(ast_scope, ContextualVariableScope<CurrentAst, Ast>);
-    ContextualVariableScope::<CurrentAst, Ast>::construct_2(ast_scope);
+    ContextualVariableScope::construct_2(ast_scope);
     let _ast_scope = rt::guard(ast_scope);
     rt::local!(messages_scope, ContextualVariableScopeTorqueMessages);
     ContextualVariableScopeTorqueMessages::construct_3(messages_scope);
     let _messages_scope = rt::guard(messages_scope);
     rt::local!(server_data_scope, ContextualVariableScope<LanguageServerData, LanguageServerData>);
-    ContextualVariableScope::<LanguageServerData, LanguageServerData>::construct_2(server_data_scope);
+    ContextualVariableScope::construct_2(server_data_scope);
     let _server_data_scope = rt::guard(server_data_scope);
     TorqueCompilerResult::construct(ret);
     let _result = rt::guard(ret);
@@ -463,7 +459,7 @@ pub unsafe fn compile_torque(
         }
         return rt::nothing();
     }
-    OptionalSourceFileMap::assign_v_ref_2(
+    OptionalSourceFileMap::assign_value_ref_2(
         &raw mut (*ret).source_file_map,
         ContextualVariable::<SourceFileMap, SourceFileMap>::get(),
     );
@@ -471,10 +467,7 @@ pub unsafe fn compile_torque(
         &raw mut (*ret).language_server_data,
         ContextualVariable::<LanguageServerData, LanguageServerData>::get(),
     );
-    vector::<TorqueMessage, allocator<TorqueMessage>>::assign_move_vector(
-        &raw mut (*ret).messages,
-        ContextualVariableTorqueMessages::get(),
-    );
+    vector::assign_move_vector(&raw mut (*ret).messages, ContextualVariableTorqueMessages::get());
     core::mem::forget(_result);
 }
 
@@ -505,23 +498,20 @@ pub unsafe fn compile_torque_vector(
     ContextualVariableScope::<CurrentSourceFile, SourceId>::construct_5(unknown_source_file_scope, SourceId::invalid());
     let _unknown_source_file_scope = rt::guard(unknown_source_file_scope);
     rt::local!(ast_scope, ContextualVariableScope<CurrentAst, Ast>);
-    ContextualVariableScope::<CurrentAst, Ast>::construct_2(ast_scope);
+    ContextualVariableScope::construct_2(ast_scope);
     let _ast_scope = rt::guard(ast_scope);
     rt::local!(messages_scope, ContextualVariableScopeTorqueMessages);
     ContextualVariableScopeTorqueMessages::construct_3(messages_scope);
     let _messages_scope = rt::guard(messages_scope);
     rt::local!(server_data_scope, ContextualVariableScope<LanguageServerData, LanguageServerData>);
-    ContextualVariableScope::<LanguageServerData, LanguageServerData>::construct_2(server_data_scope);
+    ContextualVariableScope::construct_2(server_data_scope);
     let _server_data_scope = rt::guard(server_data_scope);
     TorqueCompilerResult::construct(ret);
     let _result = rt::guard(ret);
     'tried: {
         'caught: {
             rt::tried!(c"N2v88internal6torque22TorqueAbortCompilationE");
-            for path in rt::each(
-                vector::<string, allocator<string>>::begin(files).__i,
-                vector::<string, allocator<string>>::end(files).__i,
-            ) {
+            for path in rt::each(vector::begin(files).__i, vector::end(files).__i) {
                 rt::ok!(read_and_parse_torque_file(path), break 'caught);
             }
             if !string::empty(&raw const (*options).layout_json_path) && (*options).use_cpp_layouts {
@@ -552,7 +542,7 @@ pub unsafe fn compile_torque_vector(
         }
         return rt::nothing();
     }
-    OptionalSourceFileMap::assign_v_ref_2(
+    OptionalSourceFileMap::assign_value_ref_2(
         &raw mut (*ret).source_file_map,
         ContextualVariable::<SourceFileMap, SourceFileMap>::get(),
     );
@@ -560,10 +550,7 @@ pub unsafe fn compile_torque_vector(
         &raw mut (*ret).language_server_data,
         ContextualVariable::<LanguageServerData, LanguageServerData>::get(),
     );
-    vector::<TorqueMessage, allocator<TorqueMessage>>::assign_move_vector(
-        &raw mut (*ret).messages,
-        ContextualVariableTorqueMessages::get(),
-    );
+    vector::assign_move_vector(&raw mut (*ret).messages, ContextualVariableTorqueMessages::get());
     core::mem::forget(_result);
 }
 
@@ -595,16 +582,16 @@ pub unsafe fn compile_torque_for_kythe(
     ContextualVariableScope::<CurrentSourceFile, SourceId>::construct_5(unknown_source_file_scope, SourceId::invalid());
     let _unknown_source_file_scope = rt::guard(unknown_source_file_scope);
     rt::local!(ast_scope, ContextualVariableScope<CurrentAst, Ast>);
-    ContextualVariableScope::<CurrentAst, Ast>::construct_2(ast_scope);
+    ContextualVariableScope::construct_2(ast_scope);
     let _ast_scope = rt::guard(ast_scope);
     rt::local!(messages_scope, ContextualVariableScopeTorqueMessages);
     ContextualVariableScopeTorqueMessages::construct_3(messages_scope);
     let _messages_scope = rt::guard(messages_scope);
     rt::local!(server_data_scope, ContextualVariableScope<LanguageServerData, LanguageServerData>);
-    ContextualVariableScope::<LanguageServerData, LanguageServerData>::construct_2(server_data_scope);
+    ContextualVariableScope::construct_2(server_data_scope);
     let _server_data_scope = rt::guard(server_data_scope);
     rt::local!(kythe_scope, ContextualVariableScope<KytheData, KytheData>);
-    ContextualVariableScope::<KytheData, KytheData>::construct_2(kythe_scope);
+    ContextualVariableScope::construct_2(kythe_scope);
     let _kythe_scope = rt::guard(kythe_scope);
     KytheData::set_consumer(consumer);
     TorqueCompilerResult::construct(ret);
@@ -612,14 +599,11 @@ pub unsafe fn compile_torque_for_kythe(
     'tried: {
         'caught: {
             rt::tried!(c"N2v88internal6torque22TorqueAbortCompilationE");
-            for unit in rt::each(
-                vector::<TorqueCompilationUnit, allocator<TorqueCompilationUnit>>::begin_mut(units).__i,
-                vector::<TorqueCompilationUnit, allocator<TorqueCompilationUnit>>::end_mut(units).__i,
-            ) {
+            for unit in rt::each(vector::begin_mut(units).__i, vector::end_mut(units).__i) {
                 let source_id: SourceId =
                     SourceFileMap::add_source(&mut rt::scoped(string::new_copy(&raw const (*unit).source_file_path)).0);
                 rt::local!(source_id_scope, ContextualVariableScope<CurrentSourceFile, SourceId>);
-                ContextualVariableScope::<CurrentSourceFile, SourceId>::construct_5(source_id_scope, source_id);
+                ContextualVariableScope::construct_5(source_id_scope, source_id);
                 let _source_id_scope = rt::guard(source_id_scope);
                 rt::ok!(parse_torque(&raw const (*unit).file_content), break 'caught);
             }
@@ -642,7 +626,7 @@ pub unsafe fn compile_torque_for_kythe(
         }
         return rt::nothing();
     }
-    OptionalSourceFileMap::assign_v_ref_2(
+    OptionalSourceFileMap::assign_value_ref_2(
         &raw mut (*ret).source_file_map,
         ContextualVariable::<SourceFileMap, SourceFileMap>::get(),
     );
@@ -650,9 +634,6 @@ pub unsafe fn compile_torque_for_kythe(
         &raw mut (*ret).language_server_data,
         ContextualVariable::<LanguageServerData, LanguageServerData>::get(),
     );
-    vector::<TorqueMessage, allocator<TorqueMessage>>::assign_move_vector(
-        &raw mut (*ret).messages,
-        ContextualVariableTorqueMessages::get(),
-    );
+    vector::assign_move_vector(&raw mut (*ret).messages, ContextualVariableTorqueMessages::get());
     core::mem::forget(_result);
 }

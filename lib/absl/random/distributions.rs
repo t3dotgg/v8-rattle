@@ -50,7 +50,7 @@ use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::absl::random::internal::distribution_caller::{DistributionCaller, ImplIntervalClosedClosedTag, ImplUsize};
 use crate::lib::absl::random::internal::uniform_helper::{
     IntervalClosedClosedTag, IntervalClosedOpenTag, IntervalOpenClosedTag, UniformDistributionWrapper,
-    is_uniform_range_valid_a_usize, uniform_lower_bound, uniform_upper_bound_usize,
+    is_uniform_range_valid_value_usize, uniform_lower_bound, uniform_upper_bound_usize,
 };
 use crate::lib::absl::random::poisson_distribution::poisson_distribution;
 use crate::lib::absl::random::random::BitGen;
@@ -104,7 +104,7 @@ pub const INTERVAL_OPEN_CLOSED: IntervalOpenClosedTag = IntervalOpenClosedTag { 
 ///   // can optionally provide an explicit return-type to the template.
 ///
 ///   auto x = absl::uniform<float>(bitgen, 0, 1);
-pub unsafe fn uniform_tag<TagType: Copy, R: Copy, T: Copy>(tag: TagType, urbg: *mut BitGenRef, lo: R, hi: R) -> R
+pub unsafe fn uniform_tag<R: Copy, TagType: Copy, T: Copy>(tag: TagType, urbg: *mut BitGenRef, lo: R, hi: R) -> R
 where
     TagType: UniformLowerBound<R> + UniformUpperBound<R>,
     R: IsUniformRangeValid,
@@ -116,7 +116,7 @@ where
     if !<R as IsUniformRangeValid>::is_uniform_range_valid(a, b) {
         return lo;
     }
-    DistributionCaller::<BitGenRef>::call::<TagType, R, R, UniformDistributionWrapper<R, T>>(urbg, tag, lo, hi)
+    DistributionCaller::<BitGenRef>::call::<UniformDistributionWrapper<R, T>, TagType, R, R>(urbg, tag, lo, hi)
 }
 
 pub trait UniformLowerBound<NumType>: Sized {
@@ -142,12 +142,12 @@ where
     DistributionCaller<BitGenRef>: ImplUsize<R, UniformDistributionWrapper<R, T>, *mut R>,
 {
     let tag = INTERVAL_CLOSED_OPEN;
-    let a = uniform_lower_bound::<IntervalClosedOpenTag, R>(tag, lo, hi);
+    let a = uniform_lower_bound(tag, lo, hi);
     let b = <IntervalClosedOpenTag as UniformUpperBound<R>>::uniform_upper_bound(tag, lo, hi);
     if !<R as IsUniformRangeValid>::is_uniform_range_valid(a, b) {
         return lo;
     }
-    DistributionCaller::<BitGenRef>::call_2::<R, T, *mut R>(urbg, lo, hi)
+    DistributionCaller::<BitGenRef>::call_2::<*mut R, R, T>(urbg, lo, hi)
 }
 
 /// absl::uniform(bitgen, lo, hi)
@@ -157,12 +157,12 @@ where
 /// result if the return type cannot be deduced correctly from the passed types.
 pub unsafe fn uniform_bit_gen_ref_u32(urbg: *mut BitGenRef, lo: u32, hi: usize) -> usize {
     let tag = INTERVAL_CLOSED_OPEN;
-    let a = uniform_lower_bound::<IntervalClosedOpenTag, usize>(tag, lo as usize, hi);
+    let a = uniform_lower_bound(tag, lo as usize, hi);
     let b = uniform_upper_bound_usize(tag, lo as usize, hi);
-    if !is_uniform_range_valid_a_usize(a, b) {
+    if !is_uniform_range_valid_value_usize(a, b) {
         return lo as usize;
     }
-    DistributionCaller::<BitGenRef>::call_2::<usize, uniform_int_distribution<usize>, usize>(urbg, lo as usize, hi)
+    DistributionCaller::call_2::<usize, _, uniform_int_distribution<usize>>(urbg, lo as usize, hi)
 }
 
 /// absl::uniform<unsigned T>(bitgen)
@@ -194,7 +194,7 @@ pub unsafe fn uniform(urbg: *mut BitGen) -> u32 {
 ///     std::cout << "Asteroid field navigation successful.";
 ///   }
 pub unsafe fn bernoulli(urbg: *mut BitGenRef, p: f64) -> bool {
-    DistributionCaller::<BitGenRef>::call_f64::<bool, bernoulli_distribution>(urbg, p)
+    DistributionCaller::call_f64::<bernoulli_distribution, _>(urbg, p)
 }
 
 /// -----------------------------------------------------------------------------
@@ -213,7 +213,7 @@ pub unsafe fn bernoulli(urbg: *mut BitGenRef, p: f64) -> bool {
 ///   ...
 ///   int requests_per_minute = absl::poisson<int>(bitgen, 3.2);
 pub unsafe fn poisson(urbg: *mut BitGenRef, mean: f64) -> i32 {
-    DistributionCaller::<BitGenRef>::call_f64::<i32, poisson_distribution<i32>>(urbg, mean)
+    DistributionCaller::call_f64::<poisson_distribution<i32>, _>(urbg, mean)
 }
 
 /// -----------------------------------------------------------------------------
@@ -237,5 +237,5 @@ where
     DistributionCaller<BitGenRef>:
         ImplIntervalClosedClosedTag<IntType, f64, IntType, zipf_distribution<IntType>, *mut IntType, *mut f64>,
 {
-    DistributionCaller::<BitGenRef>::call::<IntType, f64, IntType, zipf_distribution<IntType>>(urbg, hi, q, v)
+    DistributionCaller::<BitGenRef>::call::<zipf_distribution<IntType>, IntType, f64, IntType>(urbg, hi, q, v)
 }

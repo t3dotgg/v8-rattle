@@ -4,9 +4,10 @@
 //
 // From test/unittests/wasm/streaming-decoder-unittest.cc
 
+use std::ptr;
 use crate::include::v8_isolate;
 use crate::include::v8_isolate::ContextDependants;
-use crate::include::v8_maybe::{Destroy, New};
+use crate::include::v8_maybe::{Dtor, New};
 use crate::include::v8_wasm::ModuleCachingInterface;
 use crate::lib::functional::{__policy_storage, function};
 use crate::lib::memory::{
@@ -32,7 +33,7 @@ use crate::lib::memory::{
     UniquePtrWasmStreamingDecoderTestTwoFunctionsTest, UniquePtrWasmStreamingDecoderTestTwoLongSectionsTest,
     UniquePtrWasmStreamingDecoderTestTwoSectionsShortLongTest, UniquePtrWasmStreamingDecoderTestTwoShortSectionsTest,
     UniquePtrWasmStreamingDecoderTestUnknownSectionSandwichTest, UniquePtrWasmStreamingDecoderTestUnknownSectionTest,
-    allocator, default_delete, make_shared_2, make_unique, shared_ptr, unique_ptr,
+    allocator, default_delete, make_shared, make_unique, shared_ptr, unique_ptr,
 };
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -81,14 +82,14 @@ pub struct MockStreamingResult {
 
 impl MockStreamingResult {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UniqueArray::<u8, *const u8>::destroy(&raw mut (*this).received_bytes); }
+    pub unsafe fn destroy(this: *mut Self) { UniqueArray::destroy(&raw mut (*this).received_bytes); }
 
     #[inline]
     pub unsafe fn ok(this: *const Self) -> bool { !(*this).error }
 
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { num_sections: 0, num_functions: 0, error: false, received_bytes: UniqueArray::<u8, *const u8>::new() }
+        Self { num_sections: 0, num_functions: 0, error: false, received_bytes: UniqueArray::new() }
     }
 }
 
@@ -183,7 +184,7 @@ impl MockStreamingProcessor {
     /// Finish the processing of the stream.
     #[inline]
     pub unsafe fn on_finished_stream(this: *mut Self, bytes: *mut UniqueArray<u8, *const u8>, after_error: bool) {
-        UniqueArray::<u8, *const u8>::assign(&raw mut (*(*this).result).received_bytes, bytes);
+        UniqueArray::assign(&raw mut (*(*this).result).received_bytes, bytes);
         (*(*this).result).error = after_error;
     }
 
@@ -222,7 +223,7 @@ pub struct MockStreamingProcessorVtable {
 pub static MOCK_STREAMING_PROCESSOR_VTABLE: rt::Const<(rt::VTable<MockStreamingProcessorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MockStreamingProcessorVtable {
             destroy: MockStreamingProcessor::destroy,
             delete: |p0| unsafe {
@@ -268,7 +269,7 @@ impl WasmStreamingDecoderTest {
         while split <= data.size() {
             {
                 rt::scoped!(MockStreamingResult, result = MockStreamingResult::new());
-                rt::scoped!(unique_ptr<StreamingDecoder, default_delete<StreamingDecoder>>, stream = StreamingDecoder::create(unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::from_unique_ptr::<unique_ptr<MockStreamingProcessor, default_delete<MockStreamingProcessor>>, MockStreamingProcessor>(&mut rt::scoped(make_unique::<MockStreamingProcessor, unique_ptr<MockStreamingProcessor, default_delete<MockStreamingProcessor>>>(MockStreamingProcessor::new(&raw mut result))).0)));
+                rt::scoped!(unique_ptr<StreamingDecoder, default_delete<StreamingDecoder>>, stream = StreamingDecoder::create(unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::from_unique_ptr(&mut rt::scoped(make_unique::<_, unique_ptr<MockStreamingProcessor, default_delete<MockStreamingProcessor>>>(MockStreamingProcessor::new(&raw mut result))).0)));
                 StreamingDecoder::on_bytes_received(stream.arrow(), data.sub_vector(0, split));
                 StreamingDecoder::on_bytes_received(stream.arrow(), data.sub_vector(split, data.size()));
                 StreamingDecoder::finish(
@@ -280,7 +281,7 @@ impl WasmStreamingDecoderTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(MockStreamingResult::ok(&raw const result)),
+                            assertion_result: AssertionResult::from_bool_2(MockStreamingResult::ok(&raw const result)),
                             expected_result: true
                         }
                     );
@@ -296,7 +297,7 @@ impl WasmStreamingDecoderTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/wasm/streaming-decoder-unittest.cc"),
                                 112,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -313,7 +314,7 @@ impl WasmStreamingDecoderTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<usize, usize>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"expected_sections".as_ptr(),
                         c"result.num_sections".as_ptr(),
@@ -340,7 +341,7 @@ impl WasmStreamingDecoderTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<usize, usize>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"expected_functions".as_ptr(),
                         c"result.num_functions".as_ptr(),
@@ -367,7 +368,7 @@ impl WasmStreamingDecoderTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<ConstVector<u8>, UniqueArray<u8, *const u8>>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"data".as_ptr(),
                         c"result.received_bytes".as_ptr(),
@@ -403,7 +404,7 @@ impl WasmStreamingDecoderTest {
         while split <= data.size() {
             {
                 rt::scoped!(MockStreamingResult, result = MockStreamingResult::new());
-                rt::scoped!(unique_ptr<StreamingDecoder, default_delete<StreamingDecoder>>, stream = StreamingDecoder::create(unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::from_unique_ptr::<unique_ptr<MockStreamingProcessor, default_delete<MockStreamingProcessor>>, MockStreamingProcessor>(&mut rt::scoped(make_unique::<MockStreamingProcessor, unique_ptr<MockStreamingProcessor, default_delete<MockStreamingProcessor>>>(MockStreamingProcessor::new(&raw mut result))).0)));
+                rt::scoped!(unique_ptr<StreamingDecoder, default_delete<StreamingDecoder>>, stream = StreamingDecoder::create(unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::from_unique_ptr(&mut rt::scoped(make_unique::<_, unique_ptr<MockStreamingProcessor, default_delete<MockStreamingProcessor>>>(MockStreamingProcessor::new(&raw mut result))).0)));
                 StreamingDecoder::on_bytes_received(stream.arrow(), data.sub_vector(0, split));
                 StreamingDecoder::on_bytes_received(stream.arrow(), data.sub_vector(split, data.size()));
                 StreamingDecoder::finish(
@@ -415,7 +416,7 @@ impl WasmStreamingDecoderTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(MockStreamingResult::ok(&raw const result)),
+                            assertion_result: AssertionResult::from_bool_2(MockStreamingResult::ok(&raw const result)),
                             expected_result: false
                         }
                     );
@@ -431,7 +432,7 @@ impl WasmStreamingDecoderTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/wasm/streaming-decoder-unittest.cc"),
                                 127,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -450,7 +451,7 @@ impl WasmStreamingDecoderTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(result.error),
+                            assertion_result: AssertionResult::from_bool_2(result.error),
                             expected_result: true
                         }
                     );
@@ -466,7 +467,7 @@ impl WasmStreamingDecoderTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/wasm/streaming-decoder-unittest.cc"),
                                 128,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -501,7 +502,7 @@ pub struct WasmStreamingDecoderTestVtable {
 pub static WASM_STREAMING_DECODER_TEST_VTABLE: rt::Const<(rt::VTable<WasmStreamingDecoderTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmStreamingDecoderTestVtable {
             destroy: WasmStreamingDecoderTest::destroy,
             delete: |p0| unsafe {
@@ -524,7 +525,7 @@ pub struct WasmStreamingDecoderTestEmptyStreamTest {
 impl WasmStreamingDecoderTestEmptyStreamTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::scoped!(MockStreamingResult, result = MockStreamingResult::new());
-        rt::scoped!(unique_ptr<StreamingDecoder, default_delete<StreamingDecoder>>, stream = StreamingDecoder::create(unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::from_unique_ptr::<unique_ptr<MockStreamingProcessor, default_delete<MockStreamingProcessor>>, MockStreamingProcessor>(&mut rt::scoped(make_unique::<MockStreamingProcessor, unique_ptr<MockStreamingProcessor, default_delete<MockStreamingProcessor>>>(MockStreamingProcessor::new(&raw mut result))).0)));
+        rt::scoped!(unique_ptr<StreamingDecoder, default_delete<StreamingDecoder>>, stream = StreamingDecoder::create(unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::from_unique_ptr(&mut rt::scoped(make_unique::<_, unique_ptr<MockStreamingProcessor, default_delete<MockStreamingProcessor>>>(MockStreamingProcessor::new(&raw mut result))).0)));
         StreamingDecoder::finish(
             stream.arrow(),
             &mut rt::scoped(function::<*const __policy_storage, *mut ModuleCachingInterface>::new()).0,
@@ -534,7 +535,7 @@ impl WasmStreamingDecoderTestEmptyStreamTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MockStreamingResult::ok(&raw const result)),
+                    assertion_result: AssertionResult::from_bool_2(MockStreamingResult::ok(&raw const result)),
                     expected_result: false
                 }
             );
@@ -550,7 +551,7 @@ impl WasmStreamingDecoderTestEmptyStreamTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/streaming-decoder-unittest.cc"),
                         138,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -572,7 +573,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EmptyStream".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 133)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 133), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 133), UniquePtrWasmStreamingDecoderTestEmptyStreamTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestEmptyStreamTest>, UniquePtrWasmStreamingDecoderTestEmptyStreamTest>(TestFactoryImpl::<WasmStreamingDecoderTestEmptyStreamTest>::new_wasm_streaming_decoder_test_empty_stream_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EmptyStream".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 133)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 133), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 133), UniquePtrWasmStreamingDecoderTestEmptyStreamTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestEmptyStreamTest>(TestFactoryImpl::<WasmStreamingDecoderTestEmptyStreamTest>::new_wasm_streaming_decoder_test_empty_stream_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -602,7 +603,7 @@ pub static WASM_STREAMING_DECODER_TEST_EMPTY_STREAM_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmStreamingDecoderTestEmptyStreamTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestEmptyStreamTestVtable {
         destroy: WasmStreamingDecoderTestEmptyStreamTest::destroy,
         delete: |p0| unsafe {
@@ -626,10 +627,10 @@ impl WasmStreamingDecoderTestIncompleteModuleHeaderTest {
     pub unsafe fn test_body(this: *mut Self) {
         {
             rt::scoped!(MockStreamingResult, result = MockStreamingResult::new());
-            rt::scoped!(unique_ptr<StreamingDecoder, default_delete<StreamingDecoder>>, stream = StreamingDecoder::create(unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::from_unique_ptr::<unique_ptr<MockStreamingProcessor, default_delete<MockStreamingProcessor>>, MockStreamingProcessor>(&mut rt::scoped(make_unique::<MockStreamingProcessor, unique_ptr<MockStreamingProcessor, default_delete<MockStreamingProcessor>>>(MockStreamingProcessor::new(&raw mut result))).0)));
+            rt::scoped!(unique_ptr<StreamingDecoder, default_delete<StreamingDecoder>>, stream = StreamingDecoder::create(unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::from_unique_ptr(&mut rt::scoped(make_unique::<_, unique_ptr<MockStreamingProcessor, default_delete<MockStreamingProcessor>>>(MockStreamingProcessor::new(&raw mut result))).0)));
             StreamingDecoder::on_bytes_received(
                 stream.arrow(),
-                vector_of_with_size::<*const u8, ConstVector<u8>>(TEST_BODY_DATA.p() as *const u8, 1),
+                vector_of_with_size(TEST_BODY_DATA.p() as *const u8, 1),
             );
             StreamingDecoder::finish(
                 stream.arrow(),
@@ -640,7 +641,7 @@ impl WasmStreamingDecoderTestIncompleteModuleHeaderTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(MockStreamingResult::ok(&raw const result)),
+                        assertion_result: AssertionResult::from_bool_2(MockStreamingResult::ok(&raw const result)),
                         expected_result: false
                     }
                 );
@@ -656,7 +657,7 @@ impl WasmStreamingDecoderTestIncompleteModuleHeaderTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/wasm/streaming-decoder-unittest.cc"),
                             149,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -675,7 +676,7 @@ impl WasmStreamingDecoderTestIncompleteModuleHeaderTest {
         for length in 1..rt::len(TEST_BODY_DATA.p()) as u32 {
             WasmStreamingDecoderTest::expect_failure(
                 this as *mut WasmStreamingDecoderTest,
-                vector_of_with_size::<*const u8, ConstVector<u8>>(TEST_BODY_DATA.p() as *const u8, length as usize),
+                vector_of_with_size(TEST_BODY_DATA.p() as *const u8, length as usize),
             );
         }
     }
@@ -686,7 +687,7 @@ pub static WASM_STREAMING_DECODER_TEST_INCOMPLETE_MODULE_HEADER_TEST_TEST_INFO: 
 
 pub unsafe fn start_wasm_streaming_decoder_test_incomplete_module_header_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_INCOMPLETE_MODULE_HEADER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncompleteModuleHeader".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 141)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 141), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 141), UniquePtrWasmStreamingDecoderTestIncompleteModuleHeaderTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestIncompleteModuleHeaderTest>, UniquePtrWasmStreamingDecoderTestIncompleteModuleHeaderTest>(TestFactoryImpl::<WasmStreamingDecoderTestIncompleteModuleHeaderTest>::new_wasm_streaming_decoder_test_incomplete_module_header_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncompleteModuleHeader".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 141)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 141), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 141), UniquePtrWasmStreamingDecoderTestIncompleteModuleHeaderTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestIncompleteModuleHeaderTest>(TestFactoryImpl::<WasmStreamingDecoderTestIncompleteModuleHeaderTest>::new_wasm_streaming_decoder_test_incomplete_module_header_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -727,7 +728,7 @@ pub static WASM_STREAMING_DECODER_TEST_INCOMPLETE_MODULE_HEADER_TEST_VTABLE: rt:
     rt::VTable<WasmStreamingDecoderTestIncompleteModuleHeaderTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestIncompleteModuleHeaderTestVtable {
         destroy: WasmStreamingDecoderTestIncompleteModuleHeaderTest::destroy,
         delete: |p0| unsafe {
@@ -751,7 +752,7 @@ impl WasmStreamingDecoderTestMagicAndVersionTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_verifies(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 8>(WASM_STREAMING_DECODER_TEST_MAGIC_AND_VERSION_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 8>(WASM_STREAMING_DECODER_TEST_MAGIC_AND_VERSION_TEST_TEST_BODY_DATA.p()),
             0,
             0,
         );
@@ -762,7 +763,7 @@ pub static WASM_STREAMING_DECODER_TEST_MAGIC_AND_VERSION_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_wasm_streaming_decoder_test_magic_and_version_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_MAGIC_AND_VERSION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MagicAndVersion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 156)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 156), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 156), UniquePtrWasmStreamingDecoderTestMagicAndVersionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestMagicAndVersionTest>, UniquePtrWasmStreamingDecoderTestMagicAndVersionTest>(TestFactoryImpl::<WasmStreamingDecoderTestMagicAndVersionTest>::new_wasm_streaming_decoder_test_magic_and_version_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MagicAndVersion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 156)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 156), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 156), UniquePtrWasmStreamingDecoderTestMagicAndVersionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestMagicAndVersionTest>(TestFactoryImpl::<WasmStreamingDecoderTestMagicAndVersionTest>::new_wasm_streaming_decoder_test_magic_and_version_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -803,7 +804,7 @@ pub static WASM_STREAMING_DECODER_TEST_MAGIC_AND_VERSION_TEST_VTABLE: rt::Const<
     rt::VTable<WasmStreamingDecoderTestMagicAndVersionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestMagicAndVersionTestVtable {
         destroy: WasmStreamingDecoderTestMagicAndVersionTest::destroy,
         delete: |p0| unsafe {
@@ -840,7 +841,7 @@ impl WasmStreamingDecoderTestBadMagicTest {
                 ];
                 WasmStreamingDecoderTest::expect_failure(
                     this as *mut WasmStreamingDecoderTest,
-                    array_vector_const::<u8, 8>(&raw const data),
+                    array_vector_const(&raw const data),
                 );
             }
             x <<= 1;
@@ -852,7 +853,7 @@ pub static WASM_STREAMING_DECODER_TEST_BAD_MAGIC_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_wasm_streaming_decoder_test_bad_magic_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_BAD_MAGIC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BadMagic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 161)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 161), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 161), UniquePtrWasmStreamingDecoderTestBadMagicTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestBadMagicTest>, UniquePtrWasmStreamingDecoderTestBadMagicTest>(TestFactoryImpl::<WasmStreamingDecoderTestBadMagicTest>::new_wasm_streaming_decoder_test_bad_magic_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BadMagic".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 161)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 161), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 161), UniquePtrWasmStreamingDecoderTestBadMagicTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestBadMagicTest>(TestFactoryImpl::<WasmStreamingDecoderTestBadMagicTest>::new_wasm_streaming_decoder_test_bad_magic_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -882,7 +883,7 @@ pub static WASM_STREAMING_DECODER_TEST_BAD_MAGIC_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmStreamingDecoderTestBadMagicTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestBadMagicTestVtable {
         destroy: WasmStreamingDecoderTestBadMagicTest::destroy,
         delete: |p0| unsafe {
@@ -919,7 +920,7 @@ impl WasmStreamingDecoderTestBadVersionTest {
                 ];
                 WasmStreamingDecoderTest::expect_failure(
                     this as *mut WasmStreamingDecoderTest,
-                    array_vector_const::<u8, 8>(&raw const data),
+                    array_vector_const(&raw const data),
                 );
             }
             x <<= 1;
@@ -931,7 +932,7 @@ pub static WASM_STREAMING_DECODER_TEST_BAD_VERSION_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_wasm_streaming_decoder_test_bad_version_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_BAD_VERSION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BadVersion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 168)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 168), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 168), UniquePtrWasmStreamingDecoderTestBadVersionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestBadVersionTest>, UniquePtrWasmStreamingDecoderTestBadVersionTest>(TestFactoryImpl::<WasmStreamingDecoderTestBadVersionTest>::new_wasm_streaming_decoder_test_bad_version_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BadVersion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 168)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 168), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 168), UniquePtrWasmStreamingDecoderTestBadVersionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestBadVersionTest>(TestFactoryImpl::<WasmStreamingDecoderTestBadVersionTest>::new_wasm_streaming_decoder_test_bad_version_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -961,7 +962,7 @@ pub static WASM_STREAMING_DECODER_TEST_BAD_VERSION_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmStreamingDecoderTestBadVersionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestBadVersionTestVtable {
         destroy: WasmStreamingDecoderTestBadVersionTest::destroy,
         delete: |p0| unsafe {
@@ -985,7 +986,7 @@ impl WasmStreamingDecoderTestOneSectionTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_verifies(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 16>(WASM_STREAMING_DECODER_TEST_ONE_SECTION_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 16>(WASM_STREAMING_DECODER_TEST_ONE_SECTION_TEST_TEST_BODY_DATA.p()),
             1,
             0,
         );
@@ -996,7 +997,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_SECTION_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_wasm_streaming_decoder_test_one_section_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_ONE_SECTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneSection".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 175)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 175), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 175), UniquePtrWasmStreamingDecoderTestOneSectionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestOneSectionTest>, UniquePtrWasmStreamingDecoderTestOneSectionTest>(TestFactoryImpl::<WasmStreamingDecoderTestOneSectionTest>::new_wasm_streaming_decoder_test_one_section_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneSection".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 175)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 175), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 175), UniquePtrWasmStreamingDecoderTestOneSectionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestOneSectionTest>(TestFactoryImpl::<WasmStreamingDecoderTestOneSectionTest>::new_wasm_streaming_decoder_test_one_section_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1045,7 +1046,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_SECTION_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmStreamingDecoderTestOneSectionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestOneSectionTestVtable {
         destroy: WasmStreamingDecoderTestOneSectionTest::destroy,
         delete: |p0| unsafe {
@@ -1069,7 +1070,7 @@ impl WasmStreamingDecoderTestOneSectionBTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_verifies(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 17>(WASM_STREAMING_DECODER_TEST_ONE_SECTION_B_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 17>(WASM_STREAMING_DECODER_TEST_ONE_SECTION_B_TEST_TEST_BODY_DATA.p()),
             1,
             0,
         );
@@ -1080,7 +1081,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_SECTION_B_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_wasm_streaming_decoder_test_one_section_b_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_ONE_SECTION_B_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneSection_b".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 191)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 191), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 191), UniquePtrWasmStreamingDecoderTestOneSectionBTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestOneSectionBTest>, UniquePtrWasmStreamingDecoderTestOneSectionBTest>(TestFactoryImpl::<WasmStreamingDecoderTestOneSectionBTest>::new_wasm_streaming_decoder_test_one_section_b_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneSection_b".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 191)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 191), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 191), UniquePtrWasmStreamingDecoderTestOneSectionBTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestOneSectionBTest>(TestFactoryImpl::<WasmStreamingDecoderTestOneSectionBTest>::new_wasm_streaming_decoder_test_one_section_b_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1130,7 +1131,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_SECTION_B_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmStreamingDecoderTestOneSectionBTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestOneSectionBTestVtable {
         destroy: WasmStreamingDecoderTestOneSectionBTest::destroy,
         delete: |p0| unsafe {
@@ -1156,7 +1157,7 @@ impl WasmStreamingDecoderTestOneShortSectionTest {
         // which is the maximum size of the length field.
         WasmStreamingDecoderTest::expect_verifies(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 12>(WASM_STREAMING_DECODER_TEST_ONE_SHORT_SECTION_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 12>(WASM_STREAMING_DECODER_TEST_ONE_SHORT_SECTION_TEST_TEST_BODY_DATA.p()),
             1,
             0,
         );
@@ -1167,7 +1168,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_SHORT_SECTION_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_wasm_streaming_decoder_test_one_short_section_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_ONE_SHORT_SECTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneShortSection".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 208)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 208), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 208), UniquePtrWasmStreamingDecoderTestOneShortSectionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestOneShortSectionTest>, UniquePtrWasmStreamingDecoderTestOneShortSectionTest>(TestFactoryImpl::<WasmStreamingDecoderTestOneShortSectionTest>::new_wasm_streaming_decoder_test_one_short_section_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneShortSection".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 208)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 208), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 208), UniquePtrWasmStreamingDecoderTestOneShortSectionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestOneShortSectionTest>(TestFactoryImpl::<WasmStreamingDecoderTestOneShortSectionTest>::new_wasm_streaming_decoder_test_one_short_section_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1214,7 +1215,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_SHORT_SECTION_TEST_VTABLE: rt::Const<
     rt::VTable<WasmStreamingDecoderTestOneShortSectionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestOneShortSectionTestVtable {
         destroy: WasmStreamingDecoderTestOneShortSectionTest::destroy,
         delete: |p0| unsafe {
@@ -1238,7 +1239,7 @@ impl WasmStreamingDecoderTestOneShortSectionBTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_verifies(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 14>(WASM_STREAMING_DECODER_TEST_ONE_SHORT_SECTION_B_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 14>(WASM_STREAMING_DECODER_TEST_ONE_SHORT_SECTION_B_TEST_TEST_BODY_DATA.p()),
             1,
             0,
         );
@@ -1249,7 +1250,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_SHORT_SECTION_B_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_wasm_streaming_decoder_test_one_short_section_b_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_ONE_SHORT_SECTION_B_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneShortSection_b".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 222)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 222), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 222), UniquePtrWasmStreamingDecoderTestOneShortSectionBTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestOneShortSectionBTest>, UniquePtrWasmStreamingDecoderTestOneShortSectionBTest>(TestFactoryImpl::<WasmStreamingDecoderTestOneShortSectionBTest>::new_wasm_streaming_decoder_test_one_short_section_b_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneShortSection_b".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 222)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 222), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 222), UniquePtrWasmStreamingDecoderTestOneShortSectionBTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestOneShortSectionBTest>(TestFactoryImpl::<WasmStreamingDecoderTestOneShortSectionBTest>::new_wasm_streaming_decoder_test_one_short_section_b_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1296,7 +1297,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_SHORT_SECTION_B_TEST_VTABLE: rt::Cons
     rt::VTable<WasmStreamingDecoderTestOneShortSectionBTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestOneShortSectionBTestVtable {
         destroy: WasmStreamingDecoderTestOneShortSectionBTest::destroy,
         delete: |p0| unsafe {
@@ -1320,7 +1321,7 @@ impl WasmStreamingDecoderTestOneEmptySectionTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_verifies(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 10>(WASM_STREAMING_DECODER_TEST_ONE_EMPTY_SECTION_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 10>(WASM_STREAMING_DECODER_TEST_ONE_EMPTY_SECTION_TEST_TEST_BODY_DATA.p()),
             1,
             0,
         );
@@ -1331,7 +1332,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_EMPTY_SECTION_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_wasm_streaming_decoder_test_one_empty_section_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_ONE_EMPTY_SECTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneEmptySection".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 236)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 236), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 236), UniquePtrWasmStreamingDecoderTestOneEmptySectionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestOneEmptySectionTest>, UniquePtrWasmStreamingDecoderTestOneEmptySectionTest>(TestFactoryImpl::<WasmStreamingDecoderTestOneEmptySectionTest>::new_wasm_streaming_decoder_test_one_empty_section_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneEmptySection".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 236)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 236), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 236), UniquePtrWasmStreamingDecoderTestOneEmptySectionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestOneEmptySectionTest>(TestFactoryImpl::<WasmStreamingDecoderTestOneEmptySectionTest>::new_wasm_streaming_decoder_test_one_empty_section_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1374,7 +1375,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_EMPTY_SECTION_TEST_VTABLE: rt::Const<
     rt::VTable<WasmStreamingDecoderTestOneEmptySectionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestOneEmptySectionTestVtable {
         destroy: WasmStreamingDecoderTestOneEmptySectionTest::destroy,
         delete: |p0| unsafe {
@@ -1398,7 +1399,7 @@ impl WasmStreamingDecoderTestOneSectionNotEnoughPayload1Test {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_failure(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 15>(
+            array_vector_const::<_, 15>(
                 WASM_STREAMING_DECODER_TEST_ONE_SECTION_NOT_ENOUGH_PAYLOAD1_TEST_TEST_BODY_DATA.p(),
             ),
         );
@@ -1410,7 +1411,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_SECTION_NOT_ENOUGH_PAYLOAD1_TEST_TEST
 
 pub unsafe fn start_wasm_streaming_decoder_test_one_section_not_enough_payload1_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_ONE_SECTION_NOT_ENOUGH_PAYLOAD1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneSectionNotEnoughPayload1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 246)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 246), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 246), UniquePtrWasmStreamingDecoderTestOneSectionNotEnoughPayload1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestOneSectionNotEnoughPayload1Test>, UniquePtrWasmStreamingDecoderTestOneSectionNotEnoughPayload1Test>(TestFactoryImpl::<WasmStreamingDecoderTestOneSectionNotEnoughPayload1Test>::new_wasm_streaming_decoder_test_one_section_not_enough_payload1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneSectionNotEnoughPayload1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 246)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 246), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 246), UniquePtrWasmStreamingDecoderTestOneSectionNotEnoughPayload1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestOneSectionNotEnoughPayload1Test>(TestFactoryImpl::<WasmStreamingDecoderTestOneSectionNotEnoughPayload1Test>::new_wasm_streaming_decoder_test_one_section_not_enough_payload1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1460,7 +1461,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_SECTION_NOT_ENOUGH_PAYLOAD1_TEST_VTAB
     rt::VTable<WasmStreamingDecoderTestOneSectionNotEnoughPayload1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestOneSectionNotEnoughPayload1TestVtable {
         destroy: WasmStreamingDecoderTestOneSectionNotEnoughPayload1Test::destroy,
         delete: |p0| unsafe {
@@ -1484,7 +1485,7 @@ impl WasmStreamingDecoderTestOneSectionNotEnoughPayload2Test {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_failure(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 11>(
+            array_vector_const::<_, 11>(
                 WASM_STREAMING_DECODER_TEST_ONE_SECTION_NOT_ENOUGH_PAYLOAD2_TEST_TEST_BODY_DATA.p(),
             ),
         );
@@ -1496,7 +1497,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_SECTION_NOT_ENOUGH_PAYLOAD2_TEST_TEST
 
 pub unsafe fn start_wasm_streaming_decoder_test_one_section_not_enough_payload2_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_ONE_SECTION_NOT_ENOUGH_PAYLOAD2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneSectionNotEnoughPayload2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 261)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 261), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 261), UniquePtrWasmStreamingDecoderTestOneSectionNotEnoughPayload2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestOneSectionNotEnoughPayload2Test>, UniquePtrWasmStreamingDecoderTestOneSectionNotEnoughPayload2Test>(TestFactoryImpl::<WasmStreamingDecoderTestOneSectionNotEnoughPayload2Test>::new_wasm_streaming_decoder_test_one_section_not_enough_payload2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneSectionNotEnoughPayload2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 261)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 261), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 261), UniquePtrWasmStreamingDecoderTestOneSectionNotEnoughPayload2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestOneSectionNotEnoughPayload2Test>(TestFactoryImpl::<WasmStreamingDecoderTestOneSectionNotEnoughPayload2Test>::new_wasm_streaming_decoder_test_one_section_not_enough_payload2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1542,7 +1543,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_SECTION_NOT_ENOUGH_PAYLOAD2_TEST_VTAB
     rt::VTable<WasmStreamingDecoderTestOneSectionNotEnoughPayload2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestOneSectionNotEnoughPayload2TestVtable {
         destroy: WasmStreamingDecoderTestOneSectionNotEnoughPayload2Test::destroy,
         delete: |p0| unsafe {
@@ -1566,9 +1567,7 @@ impl WasmStreamingDecoderTestOneSectionInvalidLengthTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_failure(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 14>(
-                WASM_STREAMING_DECODER_TEST_ONE_SECTION_INVALID_LENGTH_TEST_TEST_BODY_DATA.p(),
-            ),
+            array_vector_const::<_, 14>(WASM_STREAMING_DECODER_TEST_ONE_SECTION_INVALID_LENGTH_TEST_TEST_BODY_DATA.p()),
         );
     }
 }
@@ -1578,40 +1577,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_SECTION_INVALID_LENGTH_TEST_TEST_INFO
 
 pub unsafe fn start_wasm_streaming_decoder_test_one_section_invalid_length_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_ONE_SECTION_INVALID_LENGTH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"OneSectionInvalidLength".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                272,
-            ))
-            .0,
-            get_type_id_wasm_streaming_decoder_test(),
-            SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                272,
-            ),
-            SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                272,
-            ),
-            UniquePtrWasmStreamingDecoderTestOneSectionInvalidLengthTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmStreamingDecoderTestOneSectionInvalidLengthTest>,
-                    UniquePtrWasmStreamingDecoderTestOneSectionInvalidLengthTest,
-                >(TestFactoryImpl::<
-                    WasmStreamingDecoderTestOneSectionInvalidLengthTest,
-                >::new_wasm_streaming_decoder_test_one_section_invalid_length_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneSectionInvalidLength".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 272)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 272), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 272), UniquePtrWasmStreamingDecoderTestOneSectionInvalidLengthTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestOneSectionInvalidLengthTest>(TestFactoryImpl::<WasmStreamingDecoderTestOneSectionInvalidLengthTest>::new_wasm_streaming_decoder_test_one_section_invalid_length_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1660,7 +1626,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_SECTION_INVALID_LENGTH_TEST_VTABLE: r
     rt::VTable<WasmStreamingDecoderTestOneSectionInvalidLengthTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestOneSectionInvalidLengthTestVtable {
         destroy: WasmStreamingDecoderTestOneSectionInvalidLengthTest::destroy,
         delete: |p0| unsafe {
@@ -1684,7 +1650,7 @@ impl WasmStreamingDecoderTestTwoLongSectionsTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_verifies(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 25>(WASM_STREAMING_DECODER_TEST_TWO_LONG_SECTIONS_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 25>(WASM_STREAMING_DECODER_TEST_TWO_LONG_SECTIONS_TEST_TEST_BODY_DATA.p()),
             2,
             0,
         );
@@ -1695,7 +1661,7 @@ pub static WASM_STREAMING_DECODER_TEST_TWO_LONG_SECTIONS_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_wasm_streaming_decoder_test_two_long_sections_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_TWO_LONG_SECTIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoLongSections".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 286)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 286), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 286), UniquePtrWasmStreamingDecoderTestTwoLongSectionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestTwoLongSectionsTest>, UniquePtrWasmStreamingDecoderTestTwoLongSectionsTest>(TestFactoryImpl::<WasmStreamingDecoderTestTwoLongSectionsTest>::new_wasm_streaming_decoder_test_two_long_sections_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoLongSections".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 286)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 286), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 286), UniquePtrWasmStreamingDecoderTestTwoLongSectionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestTwoLongSectionsTest>(TestFactoryImpl::<WasmStreamingDecoderTestTwoLongSectionsTest>::new_wasm_streaming_decoder_test_two_long_sections_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1753,7 +1719,7 @@ pub static WASM_STREAMING_DECODER_TEST_TWO_LONG_SECTIONS_TEST_VTABLE: rt::Const<
     rt::VTable<WasmStreamingDecoderTestTwoLongSectionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestTwoLongSectionsTestVtable {
         destroy: WasmStreamingDecoderTestTwoLongSectionsTest::destroy,
         delete: |p0| unsafe {
@@ -1777,7 +1743,7 @@ impl WasmStreamingDecoderTestTwoShortSectionsTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_verifies(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 15>(WASM_STREAMING_DECODER_TEST_TWO_SHORT_SECTIONS_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 15>(WASM_STREAMING_DECODER_TEST_TWO_SHORT_SECTIONS_TEST_TEST_BODY_DATA.p()),
             2,
             0,
         );
@@ -1788,7 +1754,7 @@ pub static WASM_STREAMING_DECODER_TEST_TWO_SHORT_SECTIONS_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_streaming_decoder_test_two_short_sections_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_TWO_SHORT_SECTIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoShortSections".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 311)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 311), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 311), UniquePtrWasmStreamingDecoderTestTwoShortSectionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestTwoShortSectionsTest>, UniquePtrWasmStreamingDecoderTestTwoShortSectionsTest>(TestFactoryImpl::<WasmStreamingDecoderTestTwoShortSectionsTest>::new_wasm_streaming_decoder_test_two_short_sections_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoShortSections".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 311)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 311), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 311), UniquePtrWasmStreamingDecoderTestTwoShortSectionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestTwoShortSectionsTest>(TestFactoryImpl::<WasmStreamingDecoderTestTwoShortSectionsTest>::new_wasm_streaming_decoder_test_two_short_sections_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1836,7 +1802,7 @@ pub static WASM_STREAMING_DECODER_TEST_TWO_SHORT_SECTIONS_TEST_VTABLE: rt::Const
     rt::VTable<WasmStreamingDecoderTestTwoShortSectionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestTwoShortSectionsTestVtable {
         destroy: WasmStreamingDecoderTestTwoShortSectionsTest::destroy,
         delete: |p0| unsafe {
@@ -1860,7 +1826,7 @@ impl WasmStreamingDecoderTestTwoSectionsShortLongTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_verifies(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 20>(WASM_STREAMING_DECODER_TEST_TWO_SECTIONS_SHORT_LONG_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 20>(WASM_STREAMING_DECODER_TEST_TWO_SECTIONS_SHORT_LONG_TEST_TEST_BODY_DATA.p()),
             2,
             0,
         );
@@ -1872,7 +1838,7 @@ pub static WASM_STREAMING_DECODER_TEST_TWO_SECTIONS_SHORT_LONG_TEST_TEST_INFO: r
 
 pub unsafe fn start_wasm_streaming_decoder_test_two_sections_short_long_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_TWO_SECTIONS_SHORT_LONG_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoSectionsShortLong".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 326)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 326), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 326), UniquePtrWasmStreamingDecoderTestTwoSectionsShortLongTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestTwoSectionsShortLongTest>, UniquePtrWasmStreamingDecoderTestTwoSectionsShortLongTest>(TestFactoryImpl::<WasmStreamingDecoderTestTwoSectionsShortLongTest>::new_wasm_streaming_decoder_test_two_sections_short_long_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoSectionsShortLong".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 326)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 326), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 326), UniquePtrWasmStreamingDecoderTestTwoSectionsShortLongTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestTwoSectionsShortLongTest>(TestFactoryImpl::<WasmStreamingDecoderTestTwoSectionsShortLongTest>::new_wasm_streaming_decoder_test_two_sections_short_long_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1926,7 +1892,7 @@ pub static WASM_STREAMING_DECODER_TEST_TWO_SECTIONS_SHORT_LONG_TEST_VTABLE: rt::
     rt::VTable<WasmStreamingDecoderTestTwoSectionsShortLongTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestTwoSectionsShortLongTestVtable {
         destroy: WasmStreamingDecoderTestTwoSectionsShortLongTest::destroy,
         delete: |p0| unsafe {
@@ -1950,7 +1916,7 @@ impl WasmStreamingDecoderTestTwoEmptySectionsTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_verifies(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 12>(WASM_STREAMING_DECODER_TEST_TWO_EMPTY_SECTIONS_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 12>(WASM_STREAMING_DECODER_TEST_TWO_EMPTY_SECTIONS_TEST_TEST_BODY_DATA.p()),
             2,
             0,
         );
@@ -1961,7 +1927,7 @@ pub static WASM_STREAMING_DECODER_TEST_TWO_EMPTY_SECTIONS_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_streaming_decoder_test_two_empty_sections_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_TWO_EMPTY_SECTIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoEmptySections".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 346)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 346), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 346), UniquePtrWasmStreamingDecoderTestTwoEmptySectionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestTwoEmptySectionsTest>, UniquePtrWasmStreamingDecoderTestTwoEmptySectionsTest>(TestFactoryImpl::<WasmStreamingDecoderTestTwoEmptySectionsTest>::new_wasm_streaming_decoder_test_two_empty_sections_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoEmptySections".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 346)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 346), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 346), UniquePtrWasmStreamingDecoderTestTwoEmptySectionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestTwoEmptySectionsTest>(TestFactoryImpl::<WasmStreamingDecoderTestTwoEmptySectionsTest>::new_wasm_streaming_decoder_test_two_empty_sections_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2006,7 +1972,7 @@ pub static WASM_STREAMING_DECODER_TEST_TWO_EMPTY_SECTIONS_TEST_VTABLE: rt::Const
     rt::VTable<WasmStreamingDecoderTestTwoEmptySectionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestTwoEmptySectionsTestVtable {
         destroy: WasmStreamingDecoderTestTwoEmptySectionsTest::destroy,
         delete: |p0| unsafe {
@@ -2030,7 +1996,7 @@ impl WasmStreamingDecoderTestOneFunctionTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_verifies(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 18>(WASM_STREAMING_DECODER_TEST_ONE_FUNCTION_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 18>(WASM_STREAMING_DECODER_TEST_ONE_FUNCTION_TEST_TEST_BODY_DATA.p()),
             0,
             1,
         );
@@ -2041,7 +2007,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_FUNCTION_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_wasm_streaming_decoder_test_one_function_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_ONE_FUNCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 358)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 358), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 358), UniquePtrWasmStreamingDecoderTestOneFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestOneFunctionTest>, UniquePtrWasmStreamingDecoderTestOneFunctionTest>(TestFactoryImpl::<WasmStreamingDecoderTestOneFunctionTest>::new_wasm_streaming_decoder_test_one_function_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneFunction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 358)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 358), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 358), UniquePtrWasmStreamingDecoderTestOneFunctionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestOneFunctionTest>(TestFactoryImpl::<WasmStreamingDecoderTestOneFunctionTest>::new_wasm_streaming_decoder_test_one_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2092,7 +2058,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_FUNCTION_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmStreamingDecoderTestOneFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestOneFunctionTestVtable {
         destroy: WasmStreamingDecoderTestOneFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -2116,7 +2082,7 @@ impl WasmStreamingDecoderTestOneShortFunctionTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_verifies(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 13>(WASM_STREAMING_DECODER_TEST_ONE_SHORT_FUNCTION_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 13>(WASM_STREAMING_DECODER_TEST_ONE_SHORT_FUNCTION_TEST_TEST_BODY_DATA.p()),
             0,
             1,
         );
@@ -2127,7 +2093,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_SHORT_FUNCTION_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_streaming_decoder_test_one_short_function_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_ONE_SHORT_FUNCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneShortFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 376)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 376), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 376), UniquePtrWasmStreamingDecoderTestOneShortFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestOneShortFunctionTest>, UniquePtrWasmStreamingDecoderTestOneShortFunctionTest>(TestFactoryImpl::<WasmStreamingDecoderTestOneShortFunctionTest>::new_wasm_streaming_decoder_test_one_short_function_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneShortFunction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 376)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 376), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 376), UniquePtrWasmStreamingDecoderTestOneShortFunctionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestOneShortFunctionTest>(TestFactoryImpl::<WasmStreamingDecoderTestOneShortFunctionTest>::new_wasm_streaming_decoder_test_one_short_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2173,7 +2139,7 @@ pub static WASM_STREAMING_DECODER_TEST_ONE_SHORT_FUNCTION_TEST_VTABLE: rt::Const
     rt::VTable<WasmStreamingDecoderTestOneShortFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestOneShortFunctionTestVtable {
         destroy: WasmStreamingDecoderTestOneShortFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -2197,7 +2163,7 @@ impl WasmStreamingDecoderTestEmptyFunctionTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_failure(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 12>(WASM_STREAMING_DECODER_TEST_EMPTY_FUNCTION_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 12>(WASM_STREAMING_DECODER_TEST_EMPTY_FUNCTION_TEST_TEST_BODY_DATA.p()),
         );
     }
 }
@@ -2206,7 +2172,7 @@ pub static WASM_STREAMING_DECODER_TEST_EMPTY_FUNCTION_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_wasm_streaming_decoder_test_empty_function_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_EMPTY_FUNCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EmptyFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 389)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 389), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 389), UniquePtrWasmStreamingDecoderTestEmptyFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestEmptyFunctionTest>, UniquePtrWasmStreamingDecoderTestEmptyFunctionTest>(TestFactoryImpl::<WasmStreamingDecoderTestEmptyFunctionTest>::new_wasm_streaming_decoder_test_empty_function_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EmptyFunction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 389)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 389), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 389), UniquePtrWasmStreamingDecoderTestEmptyFunctionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestEmptyFunctionTest>(TestFactoryImpl::<WasmStreamingDecoderTestEmptyFunctionTest>::new_wasm_streaming_decoder_test_empty_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2251,7 +2217,7 @@ pub static WASM_STREAMING_DECODER_TEST_EMPTY_FUNCTION_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmStreamingDecoderTestEmptyFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestEmptyFunctionTestVtable {
         destroy: WasmStreamingDecoderTestEmptyFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -2275,7 +2241,7 @@ impl WasmStreamingDecoderTestTwoFunctionsTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_verifies(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 26>(WASM_STREAMING_DECODER_TEST_TWO_FUNCTIONS_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 26>(WASM_STREAMING_DECODER_TEST_TWO_FUNCTIONS_TEST_TEST_BODY_DATA.p()),
             0,
             2,
         );
@@ -2286,7 +2252,7 @@ pub static WASM_STREAMING_DECODER_TEST_TWO_FUNCTIONS_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_wasm_streaming_decoder_test_two_functions_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_TWO_FUNCTIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoFunctions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 401)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 401), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 401), UniquePtrWasmStreamingDecoderTestTwoFunctionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestTwoFunctionsTest>, UniquePtrWasmStreamingDecoderTestTwoFunctionsTest>(TestFactoryImpl::<WasmStreamingDecoderTestTwoFunctionsTest>::new_wasm_streaming_decoder_test_two_functions_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoFunctions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 401)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 401), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 401), UniquePtrWasmStreamingDecoderTestTwoFunctionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestTwoFunctionsTest>(TestFactoryImpl::<WasmStreamingDecoderTestTwoFunctionsTest>::new_wasm_streaming_decoder_test_two_functions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2345,7 +2311,7 @@ pub static WASM_STREAMING_DECODER_TEST_TWO_FUNCTIONS_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmStreamingDecoderTestTwoFunctionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestTwoFunctionsTestVtable {
         destroy: WasmStreamingDecoderTestTwoFunctionsTest::destroy,
         delete: |p0| unsafe {
@@ -2369,7 +2335,7 @@ impl WasmStreamingDecoderTestTwoFunctionsBTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_verifies(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 21>(WASM_STREAMING_DECODER_TEST_TWO_FUNCTIONS_B_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 21>(WASM_STREAMING_DECODER_TEST_TWO_FUNCTIONS_B_TEST_TEST_BODY_DATA.p()),
             0,
             2,
         );
@@ -2380,7 +2346,7 @@ pub static WASM_STREAMING_DECODER_TEST_TWO_FUNCTIONS_B_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_wasm_streaming_decoder_test_two_functions_b_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_TWO_FUNCTIONS_B_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoFunctions_b".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 427)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 427), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 427), UniquePtrWasmStreamingDecoderTestTwoFunctionsBTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestTwoFunctionsBTest>, UniquePtrWasmStreamingDecoderTestTwoFunctionsBTest>(TestFactoryImpl::<WasmStreamingDecoderTestTwoFunctionsBTest>::new_wasm_streaming_decoder_test_two_functions_b_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoFunctions_b".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 427)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 427), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 427), UniquePtrWasmStreamingDecoderTestTwoFunctionsBTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestTwoFunctionsBTest>(TestFactoryImpl::<WasmStreamingDecoderTestTwoFunctionsBTest>::new_wasm_streaming_decoder_test_two_functions_b_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2434,7 +2400,7 @@ pub static WASM_STREAMING_DECODER_TEST_TWO_FUNCTIONS_B_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmStreamingDecoderTestTwoFunctionsBTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestTwoFunctionsBTestVtable {
         destroy: WasmStreamingDecoderTestTwoFunctionsBTest::destroy,
         delete: |p0| unsafe {
@@ -2458,7 +2424,7 @@ impl WasmStreamingDecoderTestCodeSectionLengthZeroTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_failure(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 10>(WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_ZERO_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 10>(WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_ZERO_TEST_TEST_BODY_DATA.p()),
         );
     }
 }
@@ -2468,7 +2434,7 @@ pub static WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_ZERO_TEST_TEST_INFO: 
 
 pub unsafe fn start_wasm_streaming_decoder_test_code_section_length_zero_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSectionLengthZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 448)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 448), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 448), UniquePtrWasmStreamingDecoderTestCodeSectionLengthZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestCodeSectionLengthZeroTest>, UniquePtrWasmStreamingDecoderTestCodeSectionLengthZeroTest>(TestFactoryImpl::<WasmStreamingDecoderTestCodeSectionLengthZeroTest>::new_wasm_streaming_decoder_test_code_section_length_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSectionLengthZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 448)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 448), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 448), UniquePtrWasmStreamingDecoderTestCodeSectionLengthZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestCodeSectionLengthZeroTest>(TestFactoryImpl::<WasmStreamingDecoderTestCodeSectionLengthZeroTest>::new_wasm_streaming_decoder_test_code_section_length_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2512,7 +2478,7 @@ pub static WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_ZERO_TEST_VTABLE: rt:
     rt::VTable<WasmStreamingDecoderTestCodeSectionLengthZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestCodeSectionLengthZeroTestVtable {
         destroy: WasmStreamingDecoderTestCodeSectionLengthZeroTest::destroy,
         delete: |p0| unsafe {
@@ -2536,7 +2502,7 @@ impl WasmStreamingDecoderTestCodeSectionLengthTooHighTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_failure(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 21>(
+            array_vector_const::<_, 21>(
                 WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_HIGH_TEST_TEST_BODY_DATA.p(),
             ),
         );
@@ -2548,40 +2514,7 @@ pub static WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_HIGH_TEST_TEST_IN
 
 pub unsafe fn start_wasm_streaming_decoder_test_code_section_length_too_high_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_HIGH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CodeSectionLengthTooHigh".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                458,
-            ))
-            .0,
-            get_type_id_wasm_streaming_decoder_test(),
-            SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                458,
-            ),
-            SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                458,
-            ),
-            UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooHighTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmStreamingDecoderTestCodeSectionLengthTooHighTest>,
-                    UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooHighTest,
-                >(TestFactoryImpl::<
-                    WasmStreamingDecoderTestCodeSectionLengthTooHighTest,
-                >::new_wasm_streaming_decoder_test_code_section_length_too_high_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSectionLengthTooHigh".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 458)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 458), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 458), UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooHighTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooHighTest>(TestFactoryImpl::<WasmStreamingDecoderTestCodeSectionLengthTooHighTest>::new_wasm_streaming_decoder_test_code_section_length_too_high_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2637,7 +2570,7 @@ pub static WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_HIGH_TEST_VTABLE:
     rt::VTable<WasmStreamingDecoderTestCodeSectionLengthTooHighTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestCodeSectionLengthTooHighTestVtable {
         destroy: WasmStreamingDecoderTestCodeSectionLengthTooHighTest::destroy,
         delete: |p0| unsafe {
@@ -2661,7 +2594,7 @@ impl WasmStreamingDecoderTestCodeSectionLengthTooHighZeroFunctionsTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_failure(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 11>(
+            array_vector_const::<_, 11>(
                 WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_HIGH_ZERO_FUNCTIONS_TEST_TEST_BODY_DATA.p(),
             ),
         );
@@ -2674,7 +2607,7 @@ pub static WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_HIGH_ZERO_FUNCTIO
 
 pub unsafe fn start_wasm_streaming_decoder_test_code_section_length_too_high_zero_functions_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_HIGH_ZERO_FUNCTIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSectionLengthTooHighZeroFunctions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 479)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 479), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 479), UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooHighZeroFunctionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestCodeSectionLengthTooHighZeroFunctionsTest>, UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooHighZeroFunctionsTest>(TestFactoryImpl::<WasmStreamingDecoderTestCodeSectionLengthTooHighZeroFunctionsTest>::new_wasm_streaming_decoder_test_code_section_length_too_high_zero_functions_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSectionLengthTooHighZeroFunctions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 479)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 479), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 479), UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooHighZeroFunctionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooHighZeroFunctionsTest>(TestFactoryImpl::<WasmStreamingDecoderTestCodeSectionLengthTooHighZeroFunctionsTest>::new_wasm_streaming_decoder_test_code_section_length_too_high_zero_functions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2723,7 +2656,7 @@ pub static WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_HIGH_ZERO_FUNCTIO
     rt::VTable<WasmStreamingDecoderTestCodeSectionLengthTooHighZeroFunctionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestCodeSectionLengthTooHighZeroFunctionsTestVtable {
         destroy: WasmStreamingDecoderTestCodeSectionLengthTooHighZeroFunctionsTest::destroy,
         delete: |p0| unsafe {
@@ -2747,7 +2680,7 @@ impl WasmStreamingDecoderTestCodeSectionLengthTooLowTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_failure(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 21>(
+            array_vector_const::<_, 21>(
                 WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_LOW_TEST_TEST_BODY_DATA.p(),
             ),
         );
@@ -2759,40 +2692,7 @@ pub static WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_LOW_TEST_TEST_INF
 
 pub unsafe fn start_wasm_streaming_decoder_test_code_section_length_too_low_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_LOW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CodeSectionLengthTooLow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                490,
-            ))
-            .0,
-            get_type_id_wasm_streaming_decoder_test(),
-            SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                490,
-            ),
-            SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                490,
-            ),
-            UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooLowTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmStreamingDecoderTestCodeSectionLengthTooLowTest>,
-                    UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooLowTest,
-                >(TestFactoryImpl::<
-                    WasmStreamingDecoderTestCodeSectionLengthTooLowTest,
-                >::new_wasm_streaming_decoder_test_code_section_length_too_low_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSectionLengthTooLow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 490)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 490), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 490), UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooLowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooLowTest>(TestFactoryImpl::<WasmStreamingDecoderTestCodeSectionLengthTooLowTest>::new_wasm_streaming_decoder_test_code_section_length_too_low_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2848,7 +2748,7 @@ pub static WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_LOW_TEST_VTABLE: 
     rt::VTable<WasmStreamingDecoderTestCodeSectionLengthTooLowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestCodeSectionLengthTooLowTestVtable {
         destroy: WasmStreamingDecoderTestCodeSectionLengthTooLowTest::destroy,
         delete: |p0| unsafe {
@@ -2872,7 +2772,7 @@ impl WasmStreamingDecoderTestCodeSectionLengthTooLowEndsInNumFunctionsTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_failure(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 23>(
+            array_vector_const::<_, 23>(
                 WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_LOW_ENDS_IN_NUM_FUNCTIONS_TEST_TEST_BODY_DATA.p(),
             ),
         );
@@ -2885,7 +2785,7 @@ pub static WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_LOW_ENDS_IN_NUM_F
 
 pub unsafe fn start_wasm_streaming_decoder_test_code_section_length_too_low_ends_in_num_functions_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_LOW_ENDS_IN_NUM_FUNCTIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSectionLengthTooLowEndsInNumFunctions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 511)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 511), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 511), UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooLowEndsInNumFunctionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestCodeSectionLengthTooLowEndsInNumFunctionsTest>, UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooLowEndsInNumFunctionsTest>(TestFactoryImpl::<WasmStreamingDecoderTestCodeSectionLengthTooLowEndsInNumFunctionsTest>::new_wasm_streaming_decoder_test_code_section_length_too_low_ends_in_num_functions_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSectionLengthTooLowEndsInNumFunctions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 511)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 511), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 511), UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooLowEndsInNumFunctionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooLowEndsInNumFunctionsTest>(TestFactoryImpl::<WasmStreamingDecoderTestCodeSectionLengthTooLowEndsInNumFunctionsTest>::new_wasm_streaming_decoder_test_code_section_length_too_low_ends_in_num_functions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2945,7 +2845,7 @@ pub static WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_LOW_ENDS_IN_NUM_F
     rt::VTable<WasmStreamingDecoderTestCodeSectionLengthTooLowEndsInNumFunctionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestCodeSectionLengthTooLowEndsInNumFunctionsTestVtable {
         destroy: WasmStreamingDecoderTestCodeSectionLengthTooLowEndsInNumFunctionsTest::destroy,
         delete: |p0| unsafe {
@@ -2969,7 +2869,7 @@ impl WasmStreamingDecoderTestCodeSectionLengthTooLowEndsInFunctionLengthTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_failure(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 25>(
+            array_vector_const::<_, 25>(
                 WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_LOW_ENDS_IN_FUNCTION_LENGTH_TEST_TEST_BODY_DATA.p(),
             ),
         );
@@ -2982,7 +2882,7 @@ pub static WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_LOW_ENDS_IN_FUNCT
 
 pub unsafe fn start_wasm_streaming_decoder_test_code_section_length_too_low_ends_in_function_length_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_LOW_ENDS_IN_FUNCTION_LENGTH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSectionLengthTooLowEndsInFunctionLength".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 534)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 534), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 534), UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooLowEndsInFunctionLengthTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestCodeSectionLengthTooLowEndsInFunctionLengthTest>, UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooLowEndsInFunctionLengthTest>(TestFactoryImpl::<WasmStreamingDecoderTestCodeSectionLengthTooLowEndsInFunctionLengthTest>::new_wasm_streaming_decoder_test_code_section_length_too_low_ends_in_function_length_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeSectionLengthTooLowEndsInFunctionLength".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 534)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 534), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 534), UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooLowEndsInFunctionLengthTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestCodeSectionLengthTooLowEndsInFunctionLengthTest>(TestFactoryImpl::<WasmStreamingDecoderTestCodeSectionLengthTooLowEndsInFunctionLengthTest>::new_wasm_streaming_decoder_test_code_section_length_too_low_ends_in_function_length_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3044,7 +2944,7 @@ pub static WASM_STREAMING_DECODER_TEST_CODE_SECTION_LENGTH_TOO_LOW_ENDS_IN_FUNCT
     rt::VTable<WasmStreamingDecoderTestCodeSectionLengthTooLowEndsInFunctionLengthTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestCodeSectionLengthTooLowEndsInFunctionLengthTestVtable {
         destroy: WasmStreamingDecoderTestCodeSectionLengthTooLowEndsInFunctionLengthTest::destroy,
         delete: |p0| unsafe {
@@ -3068,7 +2968,7 @@ impl WasmStreamingDecoderTestNumberOfFunctionsTooHighTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_failure(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 21>(
+            array_vector_const::<_, 21>(
                 WASM_STREAMING_DECODER_TEST_NUMBER_OF_FUNCTIONS_TOO_HIGH_TEST_TEST_BODY_DATA.p(),
             ),
         );
@@ -3080,40 +2980,7 @@ pub static WASM_STREAMING_DECODER_TEST_NUMBER_OF_FUNCTIONS_TOO_HIGH_TEST_TEST_IN
 
 pub unsafe fn start_wasm_streaming_decoder_test_number_of_functions_too_high_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_NUMBER_OF_FUNCTIONS_TOO_HIGH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NumberOfFunctionsTooHigh".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                559,
-            ))
-            .0,
-            get_type_id_wasm_streaming_decoder_test(),
-            SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                559,
-            ),
-            SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                559,
-            ),
-            UniquePtrWasmStreamingDecoderTestNumberOfFunctionsTooHighTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmStreamingDecoderTestNumberOfFunctionsTooHighTest>,
-                    UniquePtrWasmStreamingDecoderTestNumberOfFunctionsTooHighTest,
-                >(TestFactoryImpl::<
-                    WasmStreamingDecoderTestNumberOfFunctionsTooHighTest,
-                >::new_wasm_streaming_decoder_test_number_of_functions_too_high_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NumberOfFunctionsTooHigh".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 559)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 559), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 559), UniquePtrWasmStreamingDecoderTestNumberOfFunctionsTooHighTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestNumberOfFunctionsTooHighTest>(TestFactoryImpl::<WasmStreamingDecoderTestNumberOfFunctionsTooHighTest>::new_wasm_streaming_decoder_test_number_of_functions_too_high_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3169,7 +3036,7 @@ pub static WASM_STREAMING_DECODER_TEST_NUMBER_OF_FUNCTIONS_TOO_HIGH_TEST_VTABLE:
     rt::VTable<WasmStreamingDecoderTestNumberOfFunctionsTooHighTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestNumberOfFunctionsTooHighTestVtable {
         destroy: WasmStreamingDecoderTestNumberOfFunctionsTooHighTest::destroy,
         delete: |p0| unsafe {
@@ -3193,7 +3060,7 @@ impl WasmStreamingDecoderTestNumberOfFunctionsTooLowTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_failure(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 18>(
+            array_vector_const::<_, 18>(
                 WASM_STREAMING_DECODER_TEST_NUMBER_OF_FUNCTIONS_TOO_LOW_TEST_TEST_BODY_DATA.p(),
             ),
         );
@@ -3205,40 +3072,7 @@ pub static WASM_STREAMING_DECODER_TEST_NUMBER_OF_FUNCTIONS_TOO_LOW_TEST_TEST_INF
 
 pub unsafe fn start_wasm_streaming_decoder_test_number_of_functions_too_low_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_NUMBER_OF_FUNCTIONS_TOO_LOW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NumberOfFunctionsTooLow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                580,
-            ))
-            .0,
-            get_type_id_wasm_streaming_decoder_test(),
-            SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                580,
-            ),
-            SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                580,
-            ),
-            UniquePtrWasmStreamingDecoderTestNumberOfFunctionsTooLowTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmStreamingDecoderTestNumberOfFunctionsTooLowTest>,
-                    UniquePtrWasmStreamingDecoderTestNumberOfFunctionsTooLowTest,
-                >(TestFactoryImpl::<
-                    WasmStreamingDecoderTestNumberOfFunctionsTooLowTest,
-                >::new_wasm_streaming_decoder_test_number_of_functions_too_low_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NumberOfFunctionsTooLow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 580)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 580), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 580), UniquePtrWasmStreamingDecoderTestNumberOfFunctionsTooLowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestNumberOfFunctionsTooLowTest>(TestFactoryImpl::<WasmStreamingDecoderTestNumberOfFunctionsTooLowTest>::new_wasm_streaming_decoder_test_number_of_functions_too_low_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3291,7 +3125,7 @@ pub static WASM_STREAMING_DECODER_TEST_NUMBER_OF_FUNCTIONS_TOO_LOW_TEST_VTABLE: 
     rt::VTable<WasmStreamingDecoderTestNumberOfFunctionsTooLowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestNumberOfFunctionsTooLowTestVtable {
         destroy: WasmStreamingDecoderTestNumberOfFunctionsTooLowTest::destroy,
         delete: |p0| unsafe {
@@ -3315,7 +3149,7 @@ impl WasmStreamingDecoderTestTwoCodeSectionsTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_failure(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 18>(WASM_STREAMING_DECODER_TEST_TWO_CODE_SECTIONS_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 18>(WASM_STREAMING_DECODER_TEST_TWO_CODE_SECTIONS_TEST_TEST_BODY_DATA.p()),
         );
     }
 }
@@ -3324,7 +3158,7 @@ pub static WASM_STREAMING_DECODER_TEST_TWO_CODE_SECTIONS_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_wasm_streaming_decoder_test_two_code_sections_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_TWO_CODE_SECTIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoCodeSections".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 598), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 598), UniquePtrWasmStreamingDecoderTestTwoCodeSectionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestTwoCodeSectionsTest>, UniquePtrWasmStreamingDecoderTestTwoCodeSectionsTest>(TestFactoryImpl::<WasmStreamingDecoderTestTwoCodeSectionsTest>::new_wasm_streaming_decoder_test_two_code_sections_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoCodeSections".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 598), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 598), UniquePtrWasmStreamingDecoderTestTwoCodeSectionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestTwoCodeSectionsTest>(TestFactoryImpl::<WasmStreamingDecoderTestTwoCodeSectionsTest>::new_wasm_streaming_decoder_test_two_code_sections_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3375,7 +3209,7 @@ pub static WASM_STREAMING_DECODER_TEST_TWO_CODE_SECTIONS_TEST_VTABLE: rt::Const<
     rt::VTable<WasmStreamingDecoderTestTwoCodeSectionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestTwoCodeSectionsTestVtable {
         destroy: WasmStreamingDecoderTestTwoCodeSectionsTest::destroy,
         delete: |p0| unsafe {
@@ -3399,7 +3233,7 @@ impl WasmStreamingDecoderTestUnknownSectionTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_verifies(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 18>(WASM_STREAMING_DECODER_TEST_UNKNOWN_SECTION_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 18>(WASM_STREAMING_DECODER_TEST_UNKNOWN_SECTION_TEST_TEST_BODY_DATA.p()),
             1,
             1,
         );
@@ -3410,7 +3244,7 @@ pub static WASM_STREAMING_DECODER_TEST_UNKNOWN_SECTION_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_wasm_streaming_decoder_test_unknown_section_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_UNKNOWN_SECTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnknownSection".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 616)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 616), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 616), UniquePtrWasmStreamingDecoderTestUnknownSectionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestUnknownSectionTest>, UniquePtrWasmStreamingDecoderTestUnknownSectionTest>(TestFactoryImpl::<WasmStreamingDecoderTestUnknownSectionTest>::new_wasm_streaming_decoder_test_unknown_section_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnknownSection".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 616)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 616), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 616), UniquePtrWasmStreamingDecoderTestUnknownSectionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestUnknownSectionTest>(TestFactoryImpl::<WasmStreamingDecoderTestUnknownSectionTest>::new_wasm_streaming_decoder_test_unknown_section_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3461,7 +3295,7 @@ pub static WASM_STREAMING_DECODER_TEST_UNKNOWN_SECTION_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmStreamingDecoderTestUnknownSectionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestUnknownSectionTestVtable {
         destroy: WasmStreamingDecoderTestUnknownSectionTest::destroy,
         delete: |p0| unsafe {
@@ -3485,7 +3319,7 @@ impl WasmStreamingDecoderTestUnknownSectionSandwichTest {
     pub unsafe fn test_body(this: *mut Self) {
         WasmStreamingDecoderTest::expect_failure(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 23>(WASM_STREAMING_DECODER_TEST_UNKNOWN_SECTION_SANDWICH_TEST_TEST_BODY_DATA.p()),
+            array_vector_const::<_, 23>(WASM_STREAMING_DECODER_TEST_UNKNOWN_SECTION_SANDWICH_TEST_TEST_BODY_DATA.p()),
         );
     }
 }
@@ -3495,7 +3329,7 @@ pub static WASM_STREAMING_DECODER_TEST_UNKNOWN_SECTION_SANDWICH_TEST_TEST_INFO: 
 
 pub unsafe fn start_wasm_streaming_decoder_test_unknown_section_sandwich_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_UNKNOWN_SECTION_SANDWICH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnknownSectionSandwich".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 634)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 634), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 634), UniquePtrWasmStreamingDecoderTestUnknownSectionSandwichTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestUnknownSectionSandwichTest>, UniquePtrWasmStreamingDecoderTestUnknownSectionSandwichTest>(TestFactoryImpl::<WasmStreamingDecoderTestUnknownSectionSandwichTest>::new_wasm_streaming_decoder_test_unknown_section_sandwich_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnknownSectionSandwich".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 634)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 634), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 634), UniquePtrWasmStreamingDecoderTestUnknownSectionSandwichTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestUnknownSectionSandwichTest>(TestFactoryImpl::<WasmStreamingDecoderTestUnknownSectionSandwichTest>::new_wasm_streaming_decoder_test_unknown_section_sandwich_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3552,7 +3386,7 @@ pub static WASM_STREAMING_DECODER_TEST_UNKNOWN_SECTION_SANDWICH_TEST_VTABLE: rt:
     rt::VTable<WasmStreamingDecoderTestUnknownSectionSandwichTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestUnknownSectionSandwichTestVtable {
         destroy: WasmStreamingDecoderTestUnknownSectionSandwichTest::destroy,
         delete: |p0| unsafe {
@@ -3589,7 +3423,7 @@ impl WasmStreamingDecoderTestInvalidSectionCodeTest {
         ];
         WasmStreamingDecoderTest::expect_failure(
             this as *mut WasmStreamingDecoderTest,
-            array_vector_const::<u8, 10>(&raw const data),
+            array_vector_const(&raw const data),
         );
     }
 }
@@ -3599,7 +3433,7 @@ pub static WASM_STREAMING_DECODER_TEST_INVALID_SECTION_CODE_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_wasm_streaming_decoder_test_invalid_section_code_test_test_info() {
     *WASM_STREAMING_DECODER_TEST_INVALID_SECTION_CODE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidSectionCode".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 657)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 657), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 657), UniquePtrWasmStreamingDecoderTestInvalidSectionCodeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStreamingDecoderTestInvalidSectionCodeTest>, UniquePtrWasmStreamingDecoderTestInvalidSectionCodeTest>(TestFactoryImpl::<WasmStreamingDecoderTestInvalidSectionCodeTest>::new_wasm_streaming_decoder_test_invalid_section_code_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidSectionCode".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 657)).0, get_type_id_wasm_streaming_decoder_test(), SuiteApiResolver::<WasmStreamingDecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 657), SuiteApiResolver::<WasmStreamingDecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 657), UniquePtrWasmStreamingDecoderTestInvalidSectionCodeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingDecoderTestInvalidSectionCodeTest>(TestFactoryImpl::<WasmStreamingDecoderTestInvalidSectionCodeTest>::new_wasm_streaming_decoder_test_invalid_section_code_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3629,7 +3463,7 @@ pub static WASM_STREAMING_DECODER_TEST_INVALID_SECTION_CODE_TEST_VTABLE: rt::Con
     rt::VTable<WasmStreamingDecoderTestInvalidSectionCodeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingDecoderTestInvalidSectionCodeTestVtable {
         destroy: WasmStreamingDecoderTestInvalidSectionCodeTest::destroy,
         delete: |p0| unsafe {
@@ -3667,7 +3501,7 @@ impl EmptyResolver {
 }
 
 rt::forward!(EmptyResolver as New: new() -> Self = Self::new);
-rt::forward!(EmptyResolver as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::dyn_destroy);
+rt::forward!(EmptyResolver as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::dyn_destroy);
 
 impl EmptyResolver {
     #[inline]
@@ -3688,7 +3522,7 @@ pub struct EmptyResolverVtable {
 
 pub static EMPTY_RESOLVER_VTABLE: rt::Const<(rt::VTable<EmptyResolverVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: EmptyResolverVtable {
         on_compilation_succeeded: |p0, p1| unsafe { EmptyResolver::on_compilation_succeeded(p0, rt::same_bytes(p1)) },
         on_compilation_failed: |p0, p1| unsafe { EmptyResolver::on_compilation_failed(p0, rt::same_bytes(p1)) },
@@ -3711,7 +3545,7 @@ impl WasmStreamingCompilationTestContextDisposeDuringValidationTest {
         rt::object!(
             lazy_compilation = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_lazy_compilation, true)
         );
-        rt::scoped!(shared_ptr<EmptyResolver>, resolver = make_shared_2::<EmptyResolver>());
+        rt::scoped!(shared_ptr<EmptyResolver>, resolver = make_shared::<EmptyResolver>());
         let features =
             WasmEnabledFeatures::from_isolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext));
         rt::scoped!(
@@ -3721,7 +3555,7 @@ impl WasmStreamingCompilationTestContextDisposeDuringValidationTest {
                 features,
                 &mut rt::scoped(CompileTimeImports::new()).0,
                 c"WebAssembly.compileStreaming()".as_ptr(),
-                <shared_ptr<CompilationResultResolver>>::from_shared_ptr_copy::<EmptyResolver>(resolver)
+                <shared_ptr<CompilationResultResolver>>::from_shared_ptr_copy(resolver)
             )
         );
         StreamingDecoder::initialize_isolate_specific_info(
@@ -3730,13 +3564,13 @@ impl WasmStreamingCompilationTestContextDisposeDuringValidationTest {
         );
         StreamingDecoder::on_bytes_received(
             stream.arrow(),
-            vector_of_array_2::<u8, 24>(
+            vector_of_array_2::<_, 24>(
                 WASM_STREAMING_COMPILATION_TEST_CONTEXT_DISPOSE_DURING_VALIDATION_TEST_TEST_BODY_DATA.p(),
             ),
         );
         // Dispose context. This triggered crbug.com/523030583 before the fix.
         v8_isolate::Isolate::context_disposed_notification_context_dependants(
-            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            WithIsolateMixin::v8_isolate(
                 this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             ContextDependants::NoDependants,
@@ -3749,42 +3583,7 @@ pub static WASM_STREAMING_COMPILATION_TEST_CONTEXT_DISPOSE_DURING_VALIDATION_TES
 
 pub unsafe fn start_wasm_streaming_compilation_test_context_dispose_during_validation_test_test_info() {
     *WASM_STREAMING_COMPILATION_TEST_CONTEXT_DISPOSE_DURING_VALIDATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmStreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ContextDisposeDuringValidation".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                671,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                671,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(),
-                671,
-            ),
-            UniquePtrWasmStreamingCompilationTestContextDisposeDuringValidationTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<WasmStreamingCompilationTestContextDisposeDuringValidationTest>,
-                        UniquePtrWasmStreamingCompilationTestContextDisposeDuringValidationTest,
-                    >(TestFactoryImpl::<
-                        WasmStreamingCompilationTestContextDisposeDuringValidationTest,
-                    >::new_wasm_streaming_compilation_test_context_dispose_during_validation_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContextDisposeDuringValidation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 671)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 671), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/streaming-decoder-unittest.cc".as_ptr(), 671), UniquePtrWasmStreamingCompilationTestContextDisposeDuringValidationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStreamingCompilationTestContextDisposeDuringValidationTest>(TestFactoryImpl::<WasmStreamingCompilationTestContextDisposeDuringValidationTest>::new_wasm_streaming_compilation_test_context_dispose_during_validation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3822,7 +3621,7 @@ pub static WASM_STREAMING_COMPILATION_TEST_CONTEXT_DISPOSE_DURING_VALIDATION_TES
     rt::VTable<WasmStreamingCompilationTestContextDisposeDuringValidationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStreamingCompilationTestContextDisposeDuringValidationTestVtable {
         destroy: WasmStreamingCompilationTestContextDisposeDuringValidationTest::destroy,
         delete: |p0| unsafe {

@@ -115,7 +115,7 @@ impl PromiseReactionJobTask {
 
     #[inline]
     pub unsafe fn set_context(this: *mut Self, value: Tagged<Context>, mode: WriteBarrierMode) {
-        <TaggedMember<Context>>::store(&raw mut (*this).context, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).context, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -123,12 +123,7 @@ impl PromiseReactionJobTask {
 
     #[inline]
     pub unsafe fn set_handler(this: *mut Self, value: TaggedUnion<UnionJSFunction>, mode: WriteBarrierMode) {
-        <TaggedMember<UnionJSFunction>>::store_heap_object_ptr(
-            &raw mut (*this).handler,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).handler, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -156,18 +151,10 @@ impl PromiseResolveThenableJobTask {
             AllocationWitness::roots(witness).promise_resolve_thenable_job_task_map(),
             continuation_preserved_embedder_data,
         );
-        <TaggedMember<Context>>::construct_with_witness::<Tagged<Context>>(&raw mut (*this).context, witness, context);
-        <TaggedMember<JSPromise>>::construct_with_witness::<Tagged<JSPromise>>(
-            &raw mut (*this).promise_to_resolve,
-            witness,
-            promise_to_resolve,
-        );
-        <TaggedMember<JSReceiver>>::construct_with_witness::<Tagged<JSReceiver>>(
-            &raw mut (*this).thenable,
-            witness,
-            thenable,
-        );
-        <TaggedMember<JSReceiver>>::construct_with_witness::<Tagged<JSReceiver>>(&raw mut (*this).then, witness, then);
+        TaggedMember::construct_with_witness(&raw mut (*this).context, witness, context);
+        TaggedMember::construct_with_witness(&raw mut (*this).promise_to_resolve, witness, promise_to_resolve);
+        TaggedMember::construct_with_witness(&raw mut (*this).thenable, witness, thenable);
+        TaggedMember::construct_with_witness(&raw mut (*this).then, witness, then);
     }
 
     #[inline]
@@ -185,21 +172,9 @@ impl PromiseCapability {
         reject: TaggedUnion<JSAny, TaggedObject>,
     ) {
         Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).promise_capability_map());
-        <TaggedMember<Union<JSReceiver, Undefined>>>::construct_with_witness::<TaggedUnion<Union<JSReceiver, Undefined>>>(
-            &raw mut (*this).promise,
-            witness,
-            promise,
-        );
-        <TaggedMember<JSAny>>::construct_with_witness::<TaggedUnion<JSAny, TaggedObject>>(
-            &raw mut (*this).resolve,
-            witness,
-            resolve,
-        );
-        <TaggedMember<JSAny>>::construct_with_witness::<TaggedUnion<JSAny, TaggedObject>>(
-            &raw mut (*this).reject,
-            witness,
-            reject,
-        );
+        TaggedMember::construct_with_witness(&raw mut (*this).promise, witness, promise);
+        TaggedMember::construct_with_witness(&raw mut (*this).resolve, witness, resolve);
+        TaggedMember::construct_with_witness(&raw mut (*this).reject, witness, reject);
     }
 
     #[inline]
@@ -222,26 +197,17 @@ impl PromiseReaction {
         value: TaggedUnion<Union<Smi, Self>, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<Smi, Self>>>::store_heap_object_ptr_2(
-            &raw mut (*this).next,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr_2(&raw mut (*this).next, &raw mut (*this).base.base, value, mode);
     }
 
     #[inline]
     pub unsafe fn reject_handler(this: *const Self) -> TaggedUnion<UnionJSProxyJSGeneratorObject> {
-        <TaggedUnion<UnionJSProxyJSGeneratorObject>>::from_tagged_union_2::<UnionJSFunction>(
-            (*this).reject_handler.load_2(),
-        )
+        TaggedUnion::from_tagged_union_2((*this).reject_handler.load_2())
     }
 
     #[inline]
     pub unsafe fn fulfill_handler(this: *const Self) -> TaggedUnion<UnionJSProxyJSGeneratorObject> {
-        <TaggedUnion<UnionJSProxyJSGeneratorObject>>::from_tagged_union_2::<UnionJSFunction>(
-            (*this).fulfill_handler.load_2(),
-        )
+        TaggedUnion::from_tagged_union_2((*this).fulfill_handler.load_2())
     }
 
     #[inline]

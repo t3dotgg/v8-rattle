@@ -5,9 +5,10 @@
 //
 // From src/parsing/scanner-inl.h, src/parsing/scanner.cc, src/parsing/scanner.h
 
+use std::ptr;
 use crate::imports::strncmp;
-use crate::include::v8_maybe::Destroy;
-use crate::lib::algorithm::{find_if_u16, find_if_u16_2};
+use crate::include::v8_maybe::Dtor;
+use crate::lib::algorithm::{find_if, find_if_3};
 use crate::lib::memory::{Delete, allocator, default_delete, unique_ptr};
 use crate::lib::optional::optional;
 use crate::lib::vector::vector;
@@ -32,7 +33,6 @@ use crate::src::parsing::keywords_gen::PerfectKeywordHash;
 use crate::src::parsing::literal_buffer::LiteralBuffer;
 use crate::src::parsing::parse_info::UnoptimizedCompileFlags;
 use crate::src::parsing::token::TokenValue;
-use crate::src::regexp::regexp_flags::Flag;
 use crate::src::strings::char_predicates::{
     ascii_alpha_to_lower, is_binary_digit, is_carriage_return, is_decimal_digit, is_hex_digit, is_identifier_part,
     is_identifier_start, is_line_feed, is_non_octal_decimal_digit, is_octal_digit, is_white_space,
@@ -119,7 +119,7 @@ impl Utf16CharacterStream {
     #[inline(always)]
     pub unsafe fn advance_until_3(this: *mut Self, check: impl Fn(u32) -> bool + Copy) -> u32 {
         loop {
-            let next_cursor_pos = find_if_u16((*this).buffer_cursor, (*this).buffer_end, move |raw_c0_: u16| -> bool {
+            let next_cursor_pos = find_if_3((*this).buffer_cursor, (*this).buffer_end, move |raw_c0_: u16| -> bool {
                 let c0_ = raw_c0_ as u32;
                 check(c0_)
             });
@@ -140,7 +140,7 @@ impl Utf16CharacterStream {
     pub unsafe fn advance_until_2(this: *mut Self, check: impl Fn(u32) -> bool + Copy) -> u32 {
         loop {
             let next_cursor_pos =
-                find_if_u16_2((*this).buffer_cursor, (*this).buffer_end, move |raw_c0_: u16| -> bool {
+                find_if::<_, u16, _>((*this).buffer_cursor, (*this).buffer_end, move |raw_c0_: u16| -> bool {
                     let c0_ = raw_c0_ as u32;
                     check(c0_)
                 });
@@ -161,7 +161,7 @@ impl Utf16CharacterStream {
     pub unsafe fn advance_until(this: *mut Self, check: impl Fn(i32) -> bool + Copy) -> u32 {
         loop {
             let next_cursor_pos =
-                find_if_u16_2((*this).buffer_cursor, (*this).buffer_end, move |raw_c0_: u16| -> bool {
+                find_if::<_, u16, _>((*this).buffer_cursor, (*this).buffer_end, move |raw_c0_: u16| -> bool {
                     let c0_ = raw_c0_ as u32;
                     check(c0_ as i32)
                 });
@@ -192,7 +192,7 @@ impl Utf16CharacterStream {
     ) -> u32 {
         loop {
             let range_start = (*this).buffer_cursor;
-            let next_cursor_pos = find_if_u16((*this).buffer_cursor, (*this).buffer_end, move |raw_c0_: u16| -> bool {
+            let next_cursor_pos = find_if_3((*this).buffer_cursor, (*this).buffer_end, move |raw_c0_: u16| -> bool {
                 let c0_ = raw_c0_ as u32;
                 check(c0_)
             });
@@ -221,7 +221,7 @@ impl Utf16CharacterStream {
         loop {
             let range_start = (*this).buffer_cursor;
             let next_cursor_pos =
-                find_if_u16_2((*this).buffer_cursor, (*this).buffer_end, move |raw_c0_: u16| -> bool {
+                find_if::<_, u16, _>((*this).buffer_cursor, (*this).buffer_end, move |raw_c0_: u16| -> bool {
                     let c0_ = raw_c0_ as u32;
                     check(c0_)
                 });
@@ -318,15 +318,13 @@ impl Utf16CharacterStream {
             buffer_cursor,
             buffer_end,
             buffer_pos,
-            runtime_call_stats: std::ptr::null_mut::<RuntimeCallStats>(),
+            runtime_call_stats: ptr::null_mut(),
             has_parser_error: false,
         }
     }
 
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self::with_buffer_start(std::ptr::null::<u16>(), std::ptr::null::<u16>(), std::ptr::null::<u16>(), 0)
-    }
+    pub unsafe fn new() -> Self { Self::with_buffer_start(ptr::null(), ptr::null(), ptr::null(), 0) }
 
     #[inline]
     pub unsafe fn read_block_checked(this: *mut Self, position: usize) -> bool {
@@ -334,10 +332,19 @@ impl Utf16CharacterStream {
         // case (seeking within the current buffer), and we should only get here
         // if we actually require new data.
         // (This is really an efficiency check, not a correctness invariant.)
+        rt::dcheck!(
+            position < (*this).buffer_pos
+                || position
+                    >= (*this).buffer_pos.wrapping_add(rt::ptr_diff((*this).buffer_end, (*this).buffer_start) as usize)
+        );
         let success = !Self::has_parser_error(this) && Self::read_block(this, position);
         // Post-conditions: 1, We should always be at the right position.
         //                  2, Cursor should be inside the buffer.
         //                  3, We should have more characters available iff success.
+        rt::dcheck!(Self::pos(this) == position);
+        rt::dcheck!((*this).buffer_cursor <= (*this).buffer_end);
+        rt::dcheck!((*this).buffer_start <= (*this).buffer_cursor);
+        rt::dcheck!(success == ((*this).buffer_cursor < (*this).buffer_end));
         success
     }
 
@@ -377,7 +384,7 @@ pub struct Utf16CharacterStreamVtable {
 pub static UTF16_CHARACTER_STREAM_VTABLE: rt::Const<(rt::VTable<Utf16CharacterStreamVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Utf16CharacterStreamVtable {
             destroy: Utf16CharacterStream::destroy,
             delete: |p0| unsafe {
@@ -432,12 +439,12 @@ pub struct Scanner {
 impl Scanner {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).per_function_compile_hint_positions);
+        vector::destroy(&raw mut (*this).per_function_compile_hint_positions);
         rt::destroy_array(&raw mut (*this).token_storage as *mut TokenDesc, rt::len(&raw const (*this).token_storage));
     }
 }
 
-rt::forward!(Scanner as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Scanner as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 /// Scoped helper for a re-settable bookmark.
 #[repr(C)]
@@ -450,6 +457,7 @@ pub struct BookmarkScope {
 
 impl BookmarkScope {
     #[inline]
+    // DCHECK_NOT_NULL(scanner);
     pub unsafe fn new(scanner: *mut Scanner) -> Self {
         Self { scanner, bookmark: *NO_BOOKMARK.p(), had_parser_error: Scanner::has_parser_error(scanner) }
     }
@@ -465,7 +473,7 @@ pub struct ScannerLocation {
 
 impl ScannerLocation {
     #[inline]
-    pub unsafe fn with_b(b: i32, e: i32) -> Self { Self { beg_pos: b, end_pos: e } }
+    pub unsafe fn with_beg_pos(b: i32, e: i32) -> Self { Self { beg_pos: b, end_pos: e } }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { beg_pos: 0, end_pos: 0 } }
@@ -477,7 +485,7 @@ impl ScannerLocation {
     pub unsafe fn is_valid(self) -> bool { self.beg_pos >= 0 && self.beg_pos <= self.end_pos }
 
     #[inline]
-    pub unsafe fn invalid() -> Self { Self::with_b(-1, -1) }
+    pub unsafe fn invalid() -> Self { Self::with_beg_pos(-1, -1) }
 }
 
 /// Source locations of the values of the debug magic comments. A location is
@@ -589,16 +597,19 @@ impl Scanner {
     }
 
     #[inline]
+    // DCHECK(has_invalid_template_escape());
     pub unsafe fn invalid_template_escape_message(this: *const Self) -> MessageTemplate {
         (*Self::current(this)).invalid_template_escape_message
     }
 
     #[inline]
     pub unsafe fn clear_invalid_template_escape_message(this: *mut Self) {
+        rt::dcheck!(Self::has_invalid_template_escape(this));
         (*(*this).current).invalid_template_escape_message = MessageTemplate::None;
     }
 
     #[inline]
+    // DCHECK(has_invalid_template_escape());
     pub unsafe fn invalid_template_escape_location(this: *const Self) -> ScannerLocation {
         (*Self::current(this)).invalid_template_escape_location
     }
@@ -627,6 +638,7 @@ impl Scanner {
 
     #[inline]
     pub unsafe fn next_literal_exactly_equals(this: *mut Self, s: *const [i8; 11]) -> bool {
+        // DCHECK(next().CanAccessLiteral());
         // The length of the token is used to make sure the literal equals without
         // taking escape sequences (e.g., "use \x73trict") or line continuations
         // (e.g., "use \(newline) strict") into account.
@@ -643,6 +655,7 @@ impl Scanner {
 
     #[inline]
     pub unsafe fn current_literal_equals(this: *mut Self, s: *const [i8; 10]) -> bool {
+        // DCHECK(current().CanAccessLiteral());
         if !Self::is_literal_one_byte(this) {
             return false;
         }
@@ -689,6 +702,8 @@ impl Scanner {
 
     /// Scans the input as a template literal
     #[inline]
+    // DCHECK_EQ(next().token, Token::RightBrace);
+    // DCHECK_EQ(source_pos() - 1, next().location.beg_pos);
     pub unsafe fn scan_template_continuation(this: *mut Self) -> TokenValue { Self::scan_template_span(this) }
 }
 
@@ -730,7 +745,7 @@ impl TokenDesc {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            location: ScannerLocation::with_b(0, 0),
+            location: ScannerLocation::with_beg_pos(0, 0),
             literal_chars: LiteralBuffer::new(),
             raw_literal_chars: LiteralBuffer::new(),
             token: TokenValue::Uninitialized,
@@ -793,7 +808,7 @@ impl Scanner {
             return;
         }
         (*this).scanner_error = error;
-        (*this).scanner_error_location = ScannerLocation::with_b(pos, pos.wrapping_add(1));
+        (*this).scanner_error_location = ScannerLocation::with_beg_pos(pos, pos.wrapping_add(1));
     }
 
     #[inline(always)]
@@ -839,10 +854,11 @@ impl Scanner {
         (*this).c0 = Utf16CharacterStream::advance_until_2((*this).source, check);
     }
 
-    pub unsafe fn scan_hex_number<const N: i32, const CAPTURE_RAW: bool>(this: *mut Self, expected_length: i32) -> u32
+    pub unsafe fn scan_hex_number<const CAPTURE_RAW: bool, const N: i32>(this: *mut Self, expected_length: i32) -> u32
     where
         Self: Advance<CAPTURE_RAW>,
     {
+        // DCHECK_LE(expected_length, 4);  // prevent overflow
         let begin = Self::source_pos(this).wrapping_sub(2);
         let mut x: u32 = 0;
         for _ in 0..expected_length {
@@ -850,7 +866,7 @@ impl Scanner {
             if d < 0 {
                 Self::report_scanner_error(
                     this,
-                    &ScannerLocation::with_b(begin, begin.wrapping_add(expected_length).wrapping_add(2)),
+                    &ScannerLocation::with_beg_pos(begin, begin.wrapping_add(expected_length).wrapping_add(2)),
                     MessageTemplate::from_raw(N),
                 );
                 return Self::invalid();
@@ -882,7 +898,7 @@ impl Scanner {
             if x > max_value {
                 Self::report_scanner_error(
                     this,
-                    &ScannerLocation::with_b(beg_pos, Self::source_pos(this).wrapping_add(1)),
+                    &ScannerLocation::with_beg_pos(beg_pos, Self::source_pos(this).wrapping_add(1)),
                     MessageTemplate::UndefinedUnicodeCodePoint,
                 );
                 return Self::invalid();
@@ -898,6 +914,7 @@ impl Scanner {
     where
         Self: Advance<CAPTURE_RAW>,
     {
+        // DCHECK('0' <= c && c <= '7');
         let mut x = c.wrapping_sub(b'0' as u32);
         let mut i: i32 = 0;
         while i < length {
@@ -919,7 +936,7 @@ impl Scanner {
         // We don't report the error immediately, because the octal escape can
         // occur before the "use strict" directive.
         if c != b'0' as u32 || i > 0 || is_non_octal_decimal_digit((*this).c0) {
-            (*this).octal_pos = ScannerLocation::with_b(
+            (*this).octal_pos = ScannerLocation::with_beg_pos(
                 Self::source_pos(this).wrapping_sub(i).wrapping_sub(1),
                 Self::source_pos(this).wrapping_sub(1),
             );
@@ -950,7 +967,7 @@ impl Scanner {
             <Self as Advance<CAPTURE_RAW>>::advance(this);
             return cp;
         }
-        Self::scan_hex_number::<{ MessageTemplate::InvalidUnicodeEscapeSequence as i32 }, CAPTURE_RAW>(this, 4)
+        Self::scan_hex_number::<CAPTURE_RAW, { MessageTemplate::InvalidUnicodeEscapeSequence as i32 }>(this, 4)
     }
 
     #[inline(always)]
@@ -973,8 +990,10 @@ impl Scanner {
 
     #[inline]
     pub unsafe fn combine_surrogate_pair(this: *mut Self) -> bool {
+        rt::dcheck!(!Utf16::is_lead_surrogate(Self::END_OF_INPUT as i32));
         if Utf16::is_lead_surrogate((*this).c0 as i32) {
             let c1 = Utf16CharacterStream::advance((*this).source);
+            rt::dcheck!(!Utf16::is_trail_surrogate(Self::END_OF_INPUT as i32));
             if Utf16::is_trail_surrogate(c1 as i32) {
                 (*this).c0 = Utf16::combine_surrogate_pair((*this).c0, c1) as u32;
                 return true;
@@ -986,6 +1005,7 @@ impl Scanner {
 
     #[inline]
     pub unsafe fn push_back(this: *mut Self, ch: u32) {
+        // DCHECK(is_invalid(c0) || base::IsInRange(c0, 0u, unibrow::Utf16::MAX_NON_SURROGATE_CHAR_CODE));
         Utf16CharacterStream::back((*this).source);
         (*this).c0 = ch;
     }
@@ -1024,16 +1044,22 @@ impl Scanner {
     /// token as a one-byte literal. E.g. Token::Function pretends to have a
     /// literal "function".
     #[inline]
+    // DCHECK(current().CanAccessLiteral() || Token::is_keyword(current().token) || current().token ==
+    //     Token::EscapedKeyword);
     pub unsafe fn literal_one_byte_string(this: *const Self) -> ConstVector<u8> {
         LiteralBuffer::one_byte_literal(&raw const (*Self::current(this)).literal_chars)
     }
 
     #[inline]
+    // DCHECK(current().CanAccessLiteral() || Token::is_keyword(current().token) || current().token ==
+    //     Token::EscapedKeyword);
     pub unsafe fn literal_two_byte_string(this: *const Self) -> ConstVector<u16> {
         LiteralBuffer::two_byte_literal(&raw const (*Self::current(this)).literal_chars)
     }
 
     #[inline]
+    // DCHECK(current().CanAccessLiteral() || Token::is_keyword(current().token) || current().token ==
+    //     Token::EscapedKeyword);
     pub unsafe fn is_literal_one_byte(this: *const Self) -> bool {
         LiteralBuffer::is_one_byte(&raw const (*Self::current(this)).literal_chars)
     }
@@ -1041,31 +1067,37 @@ impl Scanner {
     /// Returns the literal string for the next token (the token that
     /// would be returned if Next() were called).
     #[inline]
+    // DCHECK(next().CanAccessLiteral());
     pub unsafe fn next_literal_one_byte_string(this: *const Self) -> ConstVector<u8> {
         LiteralBuffer::one_byte_literal(&raw const (*Self::next(this)).literal_chars)
     }
 
     #[inline]
+    // DCHECK(next().CanAccessLiteral());
     pub unsafe fn next_literal_two_byte_string(this: *const Self) -> ConstVector<u16> {
         LiteralBuffer::two_byte_literal(&raw const (*Self::next(this)).literal_chars)
     }
 
     #[inline]
+    // DCHECK(next().CanAccessLiteral());
     pub unsafe fn is_next_literal_one_byte(this: *const Self) -> bool {
         LiteralBuffer::is_one_byte(&raw const (*Self::next(this)).literal_chars)
     }
 
     #[inline]
+    // DCHECK(current().CanAccessRawLiteral());
     pub unsafe fn raw_literal_one_byte_string(this: *const Self) -> ConstVector<u8> {
         LiteralBuffer::one_byte_literal(&raw const (*Self::current(this)).raw_literal_chars)
     }
 
     #[inline]
+    // DCHECK(current().CanAccessRawLiteral());
     pub unsafe fn raw_literal_two_byte_string(this: *const Self) -> ConstVector<u16> {
         LiteralBuffer::two_byte_literal(&raw const (*Self::current(this)).raw_literal_chars)
     }
 
     #[inline]
+    // DCHECK(current().CanAccessRawLiteral());
     pub unsafe fn is_raw_literal_one_byte(this: *const Self) -> bool {
         LiteralBuffer::is_one_byte(&raw const (*Self::current(this)).raw_literal_chars)
     }
@@ -1112,6 +1144,7 @@ rt::forward!(Scanner as Advance<false>: advance(this: *mut Self) = Self::advance
 rt::forward!(Scanner as Advance<true>: advance(this: *mut Self) = Self::advance_capture_raw);
 
 #[inline(always)]
+// DCHECK_GE(input_length, 1);
 pub unsafe fn keyword_or_identifier_token(input: *const u8, input_length: i32) -> TokenValue {
     PerfectKeywordHash::get_token(input as *const i8, input_length)
 }
@@ -1309,16 +1342,19 @@ pub unsafe fn char_can_be_keyword(c: u32) -> bool {
 impl Scanner {
     #[inline(always)]
     pub unsafe fn scan_identifier_or_keyword_inner(this: *mut Self) -> TokenValue {
+        rt::dcheck!(is_identifier_start((*this).c0));
         let mut escaped = false;
         let mut can_be_keyword = true;
         const { assert!(rt::len(CHARACTER_SCAN_FLAGS.p()) == (Self::MAX_ASCII + 1) as usize) };
         if (*this).c0 <= Self::MAX_ASCII as u32 {
             if (*this).c0 != 92 {
                 let mut scan_flags = *(CHARACTER_SCAN_FLAGS.p() as *const u8).offset((*this).c0 as isize);
+                rt::dcheck!(!terminates_literal(scan_flags));
                 const { assert!(scan_flags::CANNOT_BE_KEYWORD_START as i32 == (scan_flags::CANNOT_BE_KEYWORD as i32) << 1) };
                 scan_flags >>= 1;
                 // Make sure the shifting above doesn't set identifier_needs_slow_path.
                 // Otherwise we'll fall into the slow path after scanning the identifier.
+                rt::dcheck!(!identifier_needs_slow_path(scan_flags));
                 Self::add_literal_char_i8(this, (*this).c0 as i8);
                 // Characters consumed by the scan are bulk-appended to the literal
                 // buffer via the range callback, which is considerably faster than
@@ -1358,6 +1394,7 @@ impl Scanner {
                 // Special case for escapes at the start of an identifier.
                 escaped = true;
                 let c = Self::scan_identifier_unicode_escape(this);
+                rt::dcheck!(!is_identifier_start(Self::invalid()));
                 if c == 92 || !is_identifier_start(c) {
                     return TokenValue::Illegal;
                 }
@@ -1656,7 +1693,9 @@ impl Scanner {
     /// that pointer aliasing analysis fails show that this is safe.
     #[inline(always)]
     pub unsafe fn scan_with_next_desc(this: *mut Self, next_desc: *mut TokenDesc) {
+        rt::dcheck!(next_desc == Self::next_mut(this));
         (*next_desc).token = Self::scan_single_token(this);
+        rt::dcheck!(!Self::has_parser_error(this) || matches!((*next_desc).token, TokenValue::Illegal));
         (*next_desc).location.end_pos = Self::source_pos(this);
     }
 
@@ -1717,9 +1756,13 @@ pub static NO_BOOKMARK: rt::Const<usize> = rt::Const::new(usize::MAX - 1);
 pub static BOOKMARK_WAS_APPLIED: rt::Const<usize> = rt::Const::new(usize::MAX);
 
 impl BookmarkScope {
-    pub unsafe fn set(this: *mut Self, position: usize) { (*this).bookmark = position; }
+    pub unsafe fn set(this: *mut Self, position: usize) {
+        rt::dcheck!((*this).bookmark == *NO_BOOKMARK.p());
+        (*this).bookmark = position;
+    }
 
     pub unsafe fn apply(this: *mut Self) {
+        rt::dcheck!(Self::has_been_set(this)); // Caller hasn't called SetBookmark.
         if (*this).had_parser_error {
             Scanner::set_parser_error((*this).scanner);
         } else {
@@ -1753,11 +1796,12 @@ impl Scanner {
         (*this).saw_source_mapping_url_magic_comment_at_sign = false;
         (*this).saw_magic_comment_compile_hints_all = false;
         (*this).saw_non_comment = false;
-        (*this).per_function_compile_hint_positions = vector::<i32, allocator<i32>>::new();
+        (*this).per_function_compile_hint_positions = vector::new();
         (*this).per_function_compile_hint_positions_idx = 0;
         (*this).octal_pos = ScannerLocation::invalid();
         (*this).octal_message = MessageTemplate::None;
         (*this).scanner_error_location = ScannerLocation::new();
+        rt::dcheck!(!source.is_null());
     }
 
     pub unsafe fn initialize(this: *mut Self) {
@@ -1768,6 +1812,7 @@ impl Scanner {
         Self::scan(this);
     }
 
+    // DCHECK(c == invalid() || base::IsInRange(c, 0u, String::MAX_CODE_POINT));
     pub unsafe fn is_invalid(c: u32) -> bool { c == Self::invalid() }
 }
 
@@ -1787,6 +1832,7 @@ impl Scanner {
         // clear its token to indicate that it wasn't scanned yet. Otherwise we use
         // current as next and scan into it, leaving next_next uninitialized.
         if matches!((*Self::next_next(this)).token, TokenValue::Uninitialized) {
+            rt::dcheck!(matches!((*Self::next_next_next(this)).token, TokenValue::Uninitialized));
             (*this).next = previous;
             // User 'previous' instead of 'next_' because for some reason the compiler
             // thinks 'next_' could be modified before the entry into Scan.
@@ -1801,12 +1847,15 @@ impl Scanner {
                 (*this).next_next_next = previous;
             }
             (*previous).token = TokenValue::Uninitialized;
+            rt::dcheck!(!matches!((*Self::current(this)).token, TokenValue::Uninitialized));
         }
         (*Self::current(this)).token
     }
 
     /// Returns the token following peek()
     pub unsafe fn peek_ahead(this: *mut Self) -> TokenValue {
+        rt::dcheck!(!matches!((*Self::next_mut(this)).token, TokenValue::Div));
+        rt::dcheck!(!matches!((*Self::next_mut(this)).token, TokenValue::AssignDiv));
         if !matches!((*Self::next_next(this)).token, TokenValue::Uninitialized) {
             return (*Self::next_next(this)).token;
         }
@@ -1825,6 +1874,7 @@ impl Scanner {
             return (*Self::next_next_next(this)).token;
         }
         // peek_ahead() must be called first in order to call peek_ahead_ahead().
+        rt::dcheck!(!matches!((*Self::next_next(this)).token, TokenValue::Uninitialized));
         let temp = (*this).next;
         let temp_next = (*this).next_next;
         (*this).next = (*this).next_next_next;
@@ -1878,13 +1928,13 @@ pub unsafe fn process_per_function_compile_hints(
             // Invalid data, bail out and clear the data we read so far. (Not using
             // the data until the invalid portion is consistent with 2-byte data not
             // being handled at all.)
-            vector::<i32, allocator<i32>>::clear(positions);
+            vector::clear(positions);
             return;
         }
         last_position = last_position.wrapping_add(delta);
-        vector::<i32, allocator<i32>>::push_back_copy(positions, last_position);
+        vector::push_back_copy(positions, last_position);
     }
-    vector::<i32, allocator<i32>>::shrink_to_fit(positions);
+    vector::shrink_to_fit(positions);
 }
 
 impl Scanner {
@@ -1893,6 +1943,7 @@ impl Scanner {
     /// Location::invalid() if anything but whitespace follows the value on the
     /// line.
     pub unsafe fn scan_magic_comment_value(this: *mut Self, on_char: impl Fn(u32) + Copy) -> ScannerLocation {
+        // DCHECK_EQ(c0, '=');
         Self::advance_no_capture_raw(this);
         while is_white_space((*this).c0) {
             Self::advance_no_capture_raw(this);
@@ -1901,7 +1952,7 @@ impl Scanner {
         while (*this).c0 != Self::END_OF_INPUT && !is_white_space_or_line_terminator((*this).c0) {
             Self::advance_no_capture_raw(this);
         }
-        let value_location = ScannerLocation::with_b(value_beg_pos, Self::source_pos(this));
+        let value_location = ScannerLocation::with_beg_pos(value_beg_pos, Self::source_pos(this));
         // Allow whitespace at the end.
         while (*this).c0 != Self::END_OF_INPUT && !is_line_terminator((*this).c0) {
             if !is_white_space((*this).c0) {
@@ -1913,6 +1964,7 @@ impl Scanner {
     }
 
     pub unsafe fn scan_magic_comment_value_2(this: *mut Self, on_char: impl Fn(u32) + Copy) -> ScannerLocation {
+        // DCHECK_EQ(c0, '=');
         Self::advance_no_capture_raw(this);
         while is_white_space((*this).c0) {
             Self::advance_no_capture_raw(this);
@@ -1922,7 +1974,7 @@ impl Scanner {
             on_char((*this).c0);
             Self::advance_no_capture_raw(this);
         }
-        let value_location = ScannerLocation::with_b(value_beg_pos, Self::source_pos(this));
+        let value_location = ScannerLocation::with_beg_pos(value_beg_pos, Self::source_pos(this));
         // Allow whitespace at the end.
         while (*this).c0 != Self::END_OF_INPUT && !is_line_terminator((*this).c0) {
             if !is_white_space((*this).c0) {
@@ -1936,6 +1988,7 @@ impl Scanner {
     pub unsafe fn try_to_parse_magic_comment(this: *mut Self, hash_or_at_sign: u32) {
         // Magic comments are of the form: //[#@]\s<name>=\s*<value>\s*.* and this
         // function will just return if it cannot parse a magic comment.
+        rt::dcheck!(!is_white_space_or_line_terminator(Self::END_OF_INPUT));
         if !is_white_space((*this).c0) {
             return;
         }
@@ -1955,24 +2008,25 @@ impl Scanner {
         let name_literal = LiteralBuffer::one_byte_literal(&raw const name);
         // The debug magic comment values are recorded as source locations, so that
         // they can be created as substrings of the source instead of being copied.
-        let mut value_location: *mut ScannerLocation = std::ptr::null_mut::<ScannerLocation>();
+        let mut value_location: *mut ScannerLocation = ptr::null_mut();
         let mut is_compile_hints = false;
-        if name_literal.eq(static_one_byte_vector::<10>(rt::literal(b"sourceURL\0"))) {
+        if name_literal.eq_vector(static_one_byte_vector(rt::literal(b"sourceURL\0"))) {
             value_location = &raw mut (*this).debug_magic_comment_locations.source_url;
-        } else if name_literal.eq(static_one_byte_vector::<17>(rt::literal(b"sourceMappingURL\0"))) {
+        } else if name_literal.eq_vector(static_one_byte_vector(rt::literal(b"sourceMappingURL\0"))) {
             value_location = &raw mut (*this).debug_magic_comment_locations.source_mapping_url;
+            rt::dcheck!(hash_or_at_sign == b'#' as u32 || hash_or_at_sign == b'@' as u32);
             (*this).saw_source_mapping_url_magic_comment_at_sign = hash_or_at_sign == b'@' as u32;
         } else if !(*this).saw_non_comment
-            && name_literal.eq(static_one_byte_vector::<25>(rt::literal(b"allFunctionsCalledOnLoad\0")))
+            && name_literal.eq_vector(static_one_byte_vector(rt::literal(b"allFunctionsCalledOnLoad\0")))
             && hash_or_at_sign == b'#' as u32
             && (*this).c0 != b'=' as u32
         {
             (*this).saw_magic_comment_compile_hints_all = true;
-        } else if name_literal.eq(static_one_byte_vector::<22>(rt::literal(b"functionsCalledOnLoad\0")))
+        } else if name_literal.eq_vector(static_one_byte_vector(rt::literal(b"functionsCalledOnLoad\0")))
             && hash_or_at_sign == b'#' as u32
         {
             is_compile_hints = true;
-        } else if name_literal.eq(static_one_byte_vector::<8>(rt::literal(b"debugId\0")))
+        } else if name_literal.eq_vector(static_one_byte_vector(rt::literal(b"debugId\0")))
             && hash_or_at_sign == b'#' as u32
         {
             value_location = &raw mut (*this).debug_magic_comment_locations.debug_id;
@@ -1983,6 +2037,7 @@ impl Scanner {
             return;
         }
         if !is_compile_hints {
+            rt::dcheck!(!value_location.is_null());
             *value_location = Self::scan_magic_comment_value(this, |_: u32| {});
             return;
         }
@@ -2002,7 +2057,7 @@ impl Scanner {
         if !LiteralBuffer::is_one_byte(&raw const value) {
             return;
         }
-        vector::<i32, allocator<i32>>::clear(&raw mut (*this).per_function_compile_hint_positions);
+        vector::clear(&raw mut (*this).per_function_compile_hint_positions);
         (*this).per_function_compile_hint_positions_idx = 0;
         process_per_function_compile_hints(
             &LiteralBuffer::one_byte_literal(&raw const value),
@@ -2017,8 +2072,8 @@ impl Scanner {
         // etc.
         let slack: i32 = 3;
         while (*this).per_function_compile_hint_positions_idx
-            < vector::<i32, allocator<i32>>::size(&raw const (*this).per_function_compile_hint_positions)
-            && *vector::<i32, allocator<i32>>::index_mut(
+            < vector::size(&raw const (*this).per_function_compile_hint_positions)
+            && *vector::index_mut(
                 &raw mut (*this).per_function_compile_hint_positions,
                 (*this).per_function_compile_hint_positions_idx,
             ) < position.wrapping_sub(slack)
@@ -2027,11 +2082,11 @@ impl Scanner {
                 (*this).per_function_compile_hint_positions_idx.wrapping_add(1);
         }
         if (*this).per_function_compile_hint_positions_idx
-            >= vector::<i32, allocator<i32>>::size(&raw const (*this).per_function_compile_hint_positions)
+            >= vector::size(&raw const (*this).per_function_compile_hint_positions)
         {
             return false;
         }
-        let hint_position = *vector::<i32, allocator<i32>>::index_mut(
+        let hint_position = *vector::index_mut(
             &raw mut (*this).per_function_compile_hint_positions,
             (*this).per_function_compile_hint_positions_idx,
         );
@@ -2039,6 +2094,7 @@ impl Scanner {
     }
 
     pub unsafe fn skip_multi_line_comment(this: *mut Self) -> TokenValue {
+        rt::dcheck!((*this).c0 == b'*' as u32);
         // Until we see the first newline, check for * and newline characters.
         if !(*Self::next_mut(this)).after_line_terminator {
             loop {
@@ -2082,6 +2138,7 @@ impl Scanner {
     /// Scans a possible HTML comment -- begins with '<!'.
     pub unsafe fn scan_html_comment(this: *mut Self) -> TokenValue {
         // Check for <!-- comments.
+        rt::dcheck!((*this).c0 == b'!' as u32);
         Self::advance_no_capture_raw(this);
         if (*this).c0 != b'-' as u32 || Self::peek_2(this) != b'-' as u32 {
             Self::push_back(this, b'!' as u32); // undo Advance()
@@ -2103,6 +2160,7 @@ impl Scanner {
             return;
         }
         let current_pos = Self::source_pos(this);
+        rt::dcheck!((*Self::next_mut(this)).location.end_pos == current_pos);
         // Positions inside the lookahead token aren't supported.
         check_ge!(pos, current_pos, c"pos >= current_pos");
         if pos != current_pos {
@@ -2123,6 +2181,7 @@ impl Scanner {
         let mut c = (*this).c0;
         Self::advance_no_capture_raw(this);
         // Skip escaped newlines.
+        // DCHECK(!unibrow::is_line_terminator(END_OF_INPUT));
         if is_line_terminator(c) {
             // Allow escaped CR+LF newlines in multiline string literals.
             if is_carriage_return(c) && is_line_feed((*this).c0) {
@@ -2156,7 +2215,7 @@ impl Scanner {
                 c = 11;
             }
             120 /* 'x' */ => {
-                c = Self::scan_hex_number::<{ MessageTemplate::InvalidHexEscapeSequence as i32 }, false>(this, 2);
+                c = Self::scan_hex_number::<false, { MessageTemplate::InvalidHexEscapeSequence as i32 }>(this, 2);
                 if Self::is_invalid(c) {
                     return false;
                 }
@@ -2167,7 +2226,7 @@ impl Scanner {
             56 /* '8' */ | 57 /* '9' */ => {
                 // '\8' and '\9' are disallowed in strict mode.
                 // Reuse the octal error state to propagate the error.
-                (*this).octal_pos = ScannerLocation::with_b(Self::source_pos(this).wrapping_sub(2), Self::source_pos(this).wrapping_sub(1));
+                (*this).octal_pos = ScannerLocation::with_beg_pos(Self::source_pos(this).wrapping_sub(2), Self::source_pos(this).wrapping_sub(1));
                 (*this).octal_message = MessageTemplate::Strict8Or9Escape;
             }
             _ => {}
@@ -2181,6 +2240,7 @@ impl Scanner {
         let mut c = (*this).c0;
         Self::advance_capture_raw(this);
         // Skip escaped newlines.
+        // DCHECK(!unibrow::is_line_terminator(END_OF_INPUT));
         match c {
             98 /* 'b' */ => {
                 c = 8;
@@ -2207,7 +2267,7 @@ impl Scanner {
                 c = 11;
             }
             120 /* 'x' */ => {
-                c = Self::scan_hex_number::<{ MessageTemplate::InvalidHexEscapeSequence as i32 }, true>(this, 2);
+                c = Self::scan_hex_number::<true, { MessageTemplate::InvalidHexEscapeSequence as i32 }>(this, 2);
                 if Self::is_invalid(c) {
                     return false;
                 }
@@ -2218,7 +2278,7 @@ impl Scanner {
             56 /* '8' */ | 57 /* '9' */ => {
                 // '\8' and '\9' are disallowed in strict mode.
                 // Reuse the octal error state to propagate the error.
-                (*this).octal_pos = ScannerLocation::with_b(Self::source_pos(this).wrapping_sub(2), Self::source_pos(this).wrapping_sub(1));
+                (*this).octal_pos = ScannerLocation::with_beg_pos(Self::source_pos(this).wrapping_sub(2), Self::source_pos(this).wrapping_sub(1));
                 (*this).octal_message = MessageTemplate::Template8Or9Escape;
             }
             _ => {}
@@ -2268,6 +2328,8 @@ impl Scanner {
 
     pub unsafe fn scan_private_name(this: *mut Self) -> TokenValue {
         LiteralBuffer::start(&raw mut (*Self::next_mut(this)).literal_chars);
+        rt::dcheck!((*this).c0 == b'#' as u32);
+        rt::dcheck!(!is_identifier_start(Self::END_OF_INPUT));
         let pos = Self::source_pos(this);
         Self::advance_no_capture_raw(this);
         if is_identifier_start((*this).c0) || (Self::combine_surrogate_pair(this) && is_identifier_start((*this).c0)) {
@@ -2321,6 +2383,7 @@ impl Scanner {
                 break;
             } else if c == 92 {
                 Self::advance_no_capture_raw(this); // Consume '\\'
+                rt::dcheck!(!is_line_terminator(Self::END_OF_INPUT));
                 if capture_raw {
                     Self::add_raw_literal_char(this, 92);
                 }
@@ -2341,6 +2404,7 @@ impl Scanner {
                     }
                 } else {
                     Self::scan_escape_capture_raw(this);
+                    // DCHECK_EQ(!success, has_error());
                     // For templates, invalid escape sequence checking is handled in the
                     // parser.
                     ErrorState::move_error_to(&raw mut scanner_error_state, (*this).next);
@@ -2387,7 +2451,7 @@ impl Scanner {
                 if (*this).c0 == b'_' as u32 {
                     Self::report_scanner_error(
                         this,
-                        &ScannerLocation::with_b(Self::source_pos(this), Self::source_pos(this).wrapping_add(1)),
+                        &ScannerLocation::with_beg_pos(Self::source_pos(this), Self::source_pos(this).wrapping_add(1)),
                         MessageTemplate::ContinuousNumericSeparator,
                     );
                     return false;
@@ -2401,7 +2465,7 @@ impl Scanner {
         if separator_seen {
             Self::report_scanner_error(
                 this,
-                &ScannerLocation::with_b(Self::source_pos(this), Self::source_pos(this).wrapping_add(1)),
+                &ScannerLocation::with_beg_pos(Self::source_pos(this), Self::source_pos(this).wrapping_add(1)),
                 MessageTemplate::TrailingNumericSeparator,
             );
             return false;
@@ -2419,7 +2483,7 @@ impl Scanner {
         if (*this).c0 == b'_' as u32 {
             Self::report_scanner_error(
                 this,
-                &ScannerLocation::with_b(Self::source_pos(this), Self::source_pos(this).wrapping_add(1)),
+                &ScannerLocation::with_beg_pos(Self::source_pos(this), Self::source_pos(this).wrapping_add(1)),
                 MessageTemplate::InvalidOrUnexpectedToken,
             );
             return false;
@@ -2435,7 +2499,7 @@ impl Scanner {
                 if (*this).c0 == b'_' as u32 {
                     Self::report_scanner_error(
                         this,
-                        &ScannerLocation::with_b(Self::source_pos(this), Self::source_pos(this).wrapping_add(1)),
+                        &ScannerLocation::with_beg_pos(Self::source_pos(this), Self::source_pos(this).wrapping_add(1)),
                         MessageTemplate::ContinuousNumericSeparator,
                     );
                     return false;
@@ -2452,7 +2516,7 @@ impl Scanner {
         if separator_seen {
             Self::report_scanner_error(
                 this,
-                &ScannerLocation::with_b(Self::source_pos(this), Self::source_pos(this).wrapping_add(1)),
+                &ScannerLocation::with_beg_pos(Self::source_pos(this), Self::source_pos(this).wrapping_add(1)),
                 MessageTemplate::TrailingNumericSeparator,
             );
             return false;
@@ -2483,6 +2547,7 @@ impl Scanner {
     }
 
     pub unsafe fn scan_implicit_octal_digits(this: *mut Self, start_pos: i32, kind: *mut NumberKind) -> bool {
+        rt::dcheck!(matches!(*kind, NumberKind::IMPLICIT_OCTAL));
         loop {
             // (possible) octal number
             if is_non_octal_decimal_digit((*this).c0) {
@@ -2491,7 +2556,7 @@ impl Scanner {
             }
             if !is_octal_digit((*this).c0) {
                 // Octal literal finished.
-                (*this).octal_pos = ScannerLocation::with_b(start_pos, Self::source_pos(this));
+                (*this).octal_pos = ScannerLocation::with_beg_pos(start_pos, Self::source_pos(this));
                 (*this).octal_message = MessageTemplate::StrictOctalLiteral;
                 return true;
             }
@@ -2515,6 +2580,7 @@ impl Scanner {
     }
 
     pub unsafe fn scan_number(this: *mut Self, mut seen_period: bool) -> TokenValue {
+        rt::dcheck!(is_decimal_digit((*this).c0)); // the first digit of the number or the fraction
         let mut kind = NumberKind::DECIMAL;
         LiteralBuffer::start(&raw mut (*Self::next_mut(this)).literal_chars);
         let mut at_start = !seen_period;
@@ -2566,7 +2632,7 @@ impl Scanner {
                 } else if (*this).c0 == b'_' as u32 {
                     Self::report_scanner_error(
                         this,
-                        &ScannerLocation::with_b(Self::source_pos(this), Self::source_pos(this).wrapping_add(1)),
+                        &ScannerLocation::with_beg_pos(Self::source_pos(this), Self::source_pos(this).wrapping_add(1)),
                         MessageTemplate::ZeroDigitNumericSeparator,
                     );
                     return TokenValue::Illegal;
@@ -2589,7 +2655,7 @@ impl Scanner {
                     {
                         (*Self::next_mut(this)).smi_value = value as u32;
                         if matches!(kind, NumberKind::DECIMAL_WITH_LEADING_ZERO) {
-                            (*this).octal_pos = ScannerLocation::with_b(start_pos, Self::source_pos(this));
+                            (*this).octal_pos = ScannerLocation::with_beg_pos(start_pos, Self::source_pos(this));
                             (*this).octal_message = MessageTemplate::StrictDecimalWithLeadingZero;
                         }
                         return TokenValue::Smi;
@@ -2621,7 +2687,7 @@ impl Scanner {
             if length > MAX_BIGINT_CHARACTERS {
                 Self::report_scanner_error(
                     this,
-                    &ScannerLocation::with_b(start_pos, Self::source_pos(this)),
+                    &ScannerLocation::with_beg_pos(start_pos, Self::source_pos(this)),
                     MessageTemplate::BigIntTooBig,
                 );
                 return TokenValue::Illegal;
@@ -2630,6 +2696,7 @@ impl Scanner {
             Self::advance_no_capture_raw(this);
         } else if ascii_alpha_to_lower((*this).c0) == b'e' as i32 {
             // scan exponent, if any
+            rt::dcheck!(!matches!(kind, NumberKind::HEX)); // 'e'/'E' must be scanned as part of the hex number
             if !Self::is_decimal_number_kind(this, kind) {
                 return TokenValue::Illegal;
             }
@@ -2647,7 +2714,7 @@ impl Scanner {
             return TokenValue::Illegal;
         }
         if matches!(kind, NumberKind::DECIMAL_WITH_LEADING_ZERO) {
-            (*this).octal_pos = ScannerLocation::with_b(start_pos, Self::source_pos(this));
+            (*this).octal_pos = ScannerLocation::with_beg_pos(start_pos, Self::source_pos(this));
             (*this).octal_message = MessageTemplate::StrictDecimalWithLeadingZero;
         }
         (*Self::next_mut(this)).number_kind = kind;
@@ -2684,6 +2751,7 @@ impl Scanner {
                 // Only allow legal identifier part characters.
                 // TODO(verwaest): Make this true.
                 // DCHECK(!is_identifier_part('\'));
+                rt::dcheck!(!is_identifier_part(Self::invalid()));
                 if c == 92 || !is_identifier_part(c) {
                     return TokenValue::Illegal;
                 }
@@ -2723,6 +2791,11 @@ impl Scanner {
     /// Scans the input as a regular expression pattern, next token must be /(=).
     /// Returns true if a pattern is scanned.
     pub unsafe fn scan_regexp_pattern(this: *mut Self) -> bool {
+        rt::dcheck!(matches!((*Self::next_next(this)).token, TokenValue::Uninitialized));
+        rt::dcheck!(
+            matches!((*Self::next_mut(this)).token, TokenValue::Div)
+                || matches!((*Self::next_mut(this)).token, TokenValue::AssignDiv)
+        );
         // Scan: ('/' | '/=') RegularExpressionBody '/' RegularExpressionFlags
         let mut in_character_class = false;
         // Scan regular expression body: According to ECMA-262, 3rd, 7.8.5,
@@ -2768,6 +2841,7 @@ impl Scanner {
 
     /// Scans the input as regular expression flags. Returns the flags on success.
     pub unsafe fn scan_regexp_flags(this: *mut Self) -> optional<Flags<i32, i32, i32>> {
+        rt::dcheck!(matches!((*Self::next_mut(this)).token, TokenValue::RegExpLiteral));
         let mut flags = Flags::<i32, i32, i32>::new();
         LiteralBuffer::start(&raw mut (*Self::next_mut(this)).literal_chars);
         while is_identifier_part((*this).c0) {
@@ -2775,15 +2849,15 @@ impl Scanner {
             if !maybe_flag.base.base.base.base.base.has_value() {
                 return optional::new();
             }
-            let flag = *optional::<i32>::value_mut(&raw mut maybe_flag);
-            if bitand_4::<Flag, i32>(flags, flag).to_i32() != 0 {
+            let flag = *optional::value_mut(&raw mut maybe_flag);
+            if bitand_4(flags, flag).to_mask_type() != 0 {
                 return optional::new();
             }
             Self::add_literal_char_advance(this);
-            Flags::<i32, i32, i32>::bitor_assign(&raw mut flags, flag);
+            Flags::bitor_assign(&raw mut flags, flag);
         }
         (*Self::next_mut(this)).location.end_pos = Self::source_pos(this);
-        optional::from_v(flags)
+        optional::from_value(flags)
     }
 
     pub unsafe fn current_symbol(this: *const Self, ast_value_factory: *mut AstValueFactory) -> *const AstRawString {
@@ -2811,6 +2885,7 @@ impl Scanner {
     }
 
     pub unsafe fn double_value(this: *mut Self) -> f64 {
+        rt::dcheck!(Self::is_literal_one_byte(this));
         match (*Self::current(this)).number_kind {
             NumberKind::IMPLICIT_OCTAL => implicit_octal_string_to_double(Self::literal_one_byte_string(this)),
             NumberKind::BINARY => binary_string_to_double(Self::literal_one_byte_string(this)),
@@ -2823,9 +2898,10 @@ impl Scanner {
     }
 
     pub unsafe fn current_literal_as_c_string(this: *const Self, zone: *mut Zone) -> *const i8 {
+        rt::dcheck!(Self::is_literal_one_byte(this));
         let vector = Self::literal_one_byte_string(this);
         let length = vector.length();
-        let buffer = Zone::allocate_array_2::<i8>(zone, length.wrapping_add(1) as usize);
+        let buffer = Zone::allocate_array::<i8>(zone, length.wrapping_add(1) as usize);
         rt::memcpy(buffer as *mut rt::c_void, vector.begin() as *const rt::c_void, length as usize);
         *buffer.offset(length as isize) = 0;
         buffer
@@ -2850,5 +2926,6 @@ impl Scanner {
         (*this).c0 = Utf16CharacterStream::advance((*this).source);
         (*Self::next_mut(this)).after_line_terminator = false;
         Self::scan(this);
+        rt::dcheck!((*Self::next_mut(this)).location.beg_pos == position as i32);
     }
 }

@@ -4,7 +4,10 @@
 //
 // From src/base/atomicops.h
 
-use crate::lib::atomic::{MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, atomic_ref, atomic_thread_fence};
+use crate::lib::atomic::{
+    IsSufficientlyAligned, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_ref_base, atomic_ref,
+    atomic_thread_fence, memory_order,
+};
 use crate::src::base::atomic_utils::{
     AcquireLoad, RelaxedCompareAndSwap, RelaxedLoad, RelaxedStore, ReleaseCompareAndSwap, ReleaseStore,
 };
@@ -59,18 +62,35 @@ rt::forward!(*mut i32 as ReleaseCompareAndSwap<i32>: release_compare_and_swap(pt
 rt::forward!(*mut isize as ReleaseCompareAndSwap<isize>: release_compare_and_swap(ptr: Self, old_value: isize, new_value: isize) -> isize = release_compare_and_swap_isize);
 
 #[inline]
+pub unsafe fn relaxed_atomic_exchange<T: Copy, const N: usize>(ptr: *mut T, new_value: T) -> T
+where
+    *mut T: IsSufficientlyAligned<N>,
+    __atomic_ref_base<T>: Exchange<T>,
+{
+    <__atomic_ref_base<T> as Exchange<T>>::exchange(
+        atomic_ref::<T>::new::<N>(ptr).base,
+        new_value,
+        MEMORY_ORDER_RELAXED,
+    )
+}
+
+pub trait Exchange<_Tp>: Sized {
+    unsafe fn exchange(this: Self, __desired: _Tp, __order: memory_order) -> _Tp;
+}
+
+#[inline]
 pub unsafe fn relaxed_fetch_or(ptr: *mut isize, bits: isize) -> isize {
-    atomic_ref::<isize>::new::<8>(ptr).fetch_or(bits, MEMORY_ORDER_RELAXED)
+    atomic_ref::new::<8>(ptr).fetch_or(bits, MEMORY_ORDER_RELAXED)
 }
 
 #[inline]
 pub unsafe fn relaxed_atomic_increment_i32(ptr: *mut i32, increment: i32) -> i32 {
-    increment.wrapping_add(atomic_ref::<i32>::new::<4>(ptr).fetch_add(increment, MEMORY_ORDER_RELAXED))
+    increment.wrapping_add(atomic_ref::new::<4>(ptr).fetch_add(increment, MEMORY_ORDER_RELAXED))
 }
 
 #[inline]
 pub unsafe fn relaxed_atomic_increment_isize(ptr: *mut isize, increment: isize) -> isize {
-    increment.wrapping_add(atomic_ref::<isize>::new::<8>(ptr).fetch_add(increment, MEMORY_ORDER_RELAXED))
+    increment.wrapping_add(atomic_ref::new::<8>(ptr).fetch_add(increment, MEMORY_ORDER_RELAXED))
 }
 
 #[inline(always)]
@@ -195,10 +215,14 @@ pub unsafe fn relaxed_memmove(mut dst: *mut i8, mut src: *const i8, mut bytes: u
 }
 
 #[inline]
-pub unsafe fn memcmp_not_equal_fundamental(u1: i8, u2: i8) -> i32 { if u1 < u2 { -1 } else { 1 } }
+pub unsafe fn memcmp_not_equal_fundamental(u1: i8, u2: i8) -> i32 {
+    rt::dcheck!(u1 != u2);
+    if u1 < u2 { -1 } else { 1 }
+}
 
 #[inline]
 pub unsafe fn memcmp_not_equal_fundamental_isize(mut u1: isize, mut u2: isize) -> i32 {
+    rt::dcheck!(u1 != u2);
     for _ in 0..size_of::<isize>() {
         let byte1 = (u1 & 0xFF) as u8;
         let byte2 = (u2 & 0xFF) as u8;

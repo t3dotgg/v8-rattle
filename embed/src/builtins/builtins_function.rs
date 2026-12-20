@@ -31,30 +31,16 @@ pub unsafe fn get_dynamic_function_argument_string(
             let error_message = contexts::Context::error_message_for_code_generation_from_strings(
                 JSFunction::native_context(target.arrow().arrow().arrow()).arrow() as *mut contexts::Context,
             );
-            Isolate::throw(
+            throw_new_error!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_eval_error_with_args_object(
-                        Isolate::factory(isolate),
-                        MessageTemplate::CodeGenFromStrings,
-                        error_message,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                new_eval_error_with_args_object(MessageTemplate::CodeGenFromStrings, error_message)
             );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if !result.modified_source.is_empty() {
-            return MaybeDirectHandle::from_direct_handle(Utils::open_direct_handle_string(Local::<
-                v8_primitive::String,
-            >::deref(
-                &MaybeLocal::<v8_primitive::String>::to_local_checked(&raw mut result.modified_source),
+            return MaybeDirectHandle::from_direct_handle(Utils::open_direct_handle_string(Local::deref(
+                &MaybeLocal::to_local_checked(&raw mut result.modified_source),
             )));
         }
     }
-    Object::to_string_object_direct_handle(isolate, arg)
+    Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>(isolate, arg)
 }

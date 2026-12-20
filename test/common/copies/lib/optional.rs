@@ -19,10 +19,14 @@ impl OptionalWasmCompilationResult {
         this: *mut Self,
         __args: *mut WasmCompilationResult,
     ) -> *mut WasmCompilationResult {
-        __optional_destruct_base::<WasmCompilationResult>::reset(
-            this as *mut __optional_destruct_base<WasmCompilationResult>,
+        __optional_destruct_base::reset(this as *mut __optional_destruct_base<WasmCompilationResult>);
+        __optional_storage_base::<WasmCompilationResult, __optional_destruct_base<WasmCompilationResult>>::__construct(
+            this as *mut __optional_storage_base<
+                WasmCompilationResult,
+                __optional_destruct_base<WasmCompilationResult>,
+            >,
+            __args,
         );
-        __optional_storage_base::<WasmCompilationResult, __optional_destruct_base<WasmCompilationResult>>::__construct_move(this as *mut __optional_storage_base<WasmCompilationResult, __optional_destruct_base<WasmCompilationResult>>, __args);
         __optional_storage_base::<WasmCompilationResult, __optional_destruct_base<WasmCompilationResult>>::__get_mut(
             this as *mut __optional_storage_base<
                 WasmCompilationResult,

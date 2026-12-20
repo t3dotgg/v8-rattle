@@ -11,7 +11,7 @@ use crate::imports::{
     construct_3, fopen, fputs, get_name, stderr, stdout, strcmp, v8_default_embedded_blob_code_,
     v8_default_embedded_blob_code_size_, v8_default_embedded_blob_data_, v8_default_embedded_blob_data_size_,
 };
-use crate::include::{v8_data, v8_isolate, v8_local_handle, v8_microtask_queue, v8_object, v8_profiler};
+use crate::include::{v8_data, v8_isolate, v8_local_handle, v8_object, v8_profiler};
 use crate::include::cppgc::internal::pointer_policies::{StrongPersistentPolicy, WeakPersistentPolicy};
 use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
@@ -33,12 +33,12 @@ use crate::include::v8_internal::{
 };
 use crate::include::v8_isolate::{IsolatePriority, SuppressMicrotaskExecutionScope, UseCounterFeature};
 use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_maybe::{Destroy, Maybe, NULL_MAYBE, NewWithZone, just};
+use crate::include::v8_maybe::{Dtor, Maybe, NewWithZone, just};
 use crate::include::v8_message::Message;
 use crate::include::v8_metrics::{LongTaskStats, RecorderContextId};
 use crate::include::v8_microtask::MicrotasksPolicy;
 use crate::include::v8_microtask_queue::{MicrotasksScope, MicrotasksScopeType};
-use crate::include::v8_persistent_handle::{Global, PersistentBase};
+use crate::include::v8_persistent_handle::PersistentBase;
 use crate::include::v8_platform::{Allocator, PageAllocator, TaskRunner};
 use crate::include::v8_promise::{
     Promise, PromiseHookType, PromiseRejectEvent, PromiseRejectMessage, PromiseResolver, PromiseState,
@@ -56,15 +56,13 @@ use crate::lib::atomic::{
     __cxx_atomic_base_impl, atomic,
 };
 use crate::lib::fstream::ofstream;
-use crate::lib::functional::{__hash_impl, __policy_storage, function};
-use crate::lib::hash_table::{
-    HashNodePerIsolateThreadData, __hash_const_iterator, __hash_iterator, __hash_node, ne_hash_const_iterator,
-};
+use crate::lib::functional::{__hash_impl, __policy_storage, function, function_5};
+use crate::lib::hash_table::{__hash_const_iterator, ne_hash_const_iterator};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{dec, hex, ios_base};
-use crate::lib::iterator::{__wrap_iter, back_inserter, ne, ne_wrap_iter, reverse_iterator};
+use crate::lib::iterator::{__wrap_iter, back_inserter, ne_2, ne_wrap_iter, reverse_iterator};
 use crate::lib::map::{MapUsizePairString, __map_const_iterator, ne_tree_const_iterator};
-use crate::lib::memory::{allocator, default_delete, eq_x, make_unique_isolate, shared_ptr, unique_ptr};
+use crate::lib::memory::{allocator, default_delete, eq_value, make_unique_isolate, shared_ptr, unique_ptr};
 use crate::lib::optional::{OptionalDestructBaseTrue, OptionalRecursiveMutexGuard, optional};
 use crate::lib::ostream::{ostream, print_i8, print_str, print_string};
 use crate::lib::queue::QueueFn;
@@ -75,18 +73,18 @@ use crate::lib::string::{eq, string};
 use crate::lib::string_view::string_view;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UMemory;
-use crate::lib::tree::{TreeConstIteratorStringUsize, TreeNodeUsizePairString};
-use crate::lib::tuple::{IGNORE_STATIC, __ignore_type, forward_as_tuple_2, forward_as_tuple_9, tuple_1_2, tuple_2};
+use crate::lib::tree::TreeNodeUsizePairString;
+use crate::lib::tuple::{IGNORE_STATIC, __ignore_type, forward_as_tuple_with_2_args, forward_as_tuple_with_arg, tuple_1_2};
 use crate::lib::type_traits::CallWithOpts;
 use crate::lib::unordered_map::{UnorderedMapContext, UnorderedMapPerIsolateThreadData, __hash_map_iterator};
 use crate::lib::unordered_set::UnorderedSetI32Ptr;
-use crate::lib::utility::{PIECEWISE_CONSTRUCT_STATIC, exchange_2, make_pair, pair};
+use crate::lib::utility::{PIECEWISE_CONSTRUCT_STATIC, exchange_2, make_pair};
 use crate::lib::vector::{
     VectorHeapObjectHandle, VectorMicrotaskQueue, VectorSharedFunctionInfoHandle, VectorStackMemory, vector,
 };
 use crate::lib::x86_64_linux_gnu::bits::stdio2::vsnprintf;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
-use crate::opaque::{JSDispatchHandleAliasTag, PerIsolateCompilerCache, UnicodeCache};
+use crate::opaque::{PerIsolateCompilerCache, UnicodeCache};
 use crate::src::api::api::{Utils, to_api_handle, to_c_data_api_access_check_callback_tag};
 use crate::src::api::api_arguments::{FunctionCallbackArguments, PropertyCallbackArguments};
 use crate::src::ast::ast_value_factory;
@@ -95,12 +93,12 @@ use crate::src::base::address_region::AddressRegion;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BitField};
 use crate::src::base::build_config::MINIMUM_OS_PAGE_SIZE;
 use crate::src::base::flags::FlagsIsolateExecutionModeFlag;
-use crate::src::base::hashing::{hash_combine_7, hash_combine_i32_2, hash_combine_usize_2};
+use crate::src::base::hashing::{hash_combine, hash_combine_usize_2, hash_combine_with_2_args_2};
 use crate::src::base::iterator::reversed;
 use crate::src::base::lazy_instance::LazyMutex;
 use crate::src::base::logging::{
-    check, check_eq, check_eq_3, check_ge, check_implies, check_ne_4, check_not_null, check_with_msg, cmp_eq_impl_10,
-    cmp_eq_impl_9, cmp_eq_impl_bool, cmp_eq_impl_i32_2, cmp_eq_impl_tagged, cmp_eq_impl_usize, cmp_lt_impl_lhs, fatal,
+    check, check_eq, check_eq_3, check_ge, check_implies, check_ne_4, check_not_null, check_with_msg, cmp_eq_impl_13,
+    cmp_eq_impl_14, cmp_eq_impl_bool, cmp_eq_impl_i32_2, cmp_eq_impl_tagged, cmp_eq_impl_usize, cmp_lt_impl_lhs, fatal,
     fatal_no_security_impact, unreachable, v8_fatal,
 };
 use crate::src::base::macros::{arraysize, is_aligned};
@@ -208,7 +206,6 @@ use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::heap::incremental_marking::IncrementalMarking;
 use crate::src::heap::linear_allocation_area::LinearAllocationArea;
 use crate::src::heap::local_heap::{LocalHeap, SetCurrentLocalHeapScope};
-use crate::src::heap::marking_barrier::MarkingBarrier;
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::paged_spaces::PagedSpaceBase;
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
@@ -233,7 +230,7 @@ use crate::src::numbers::conversions::{BigintProcessor, fast_d2_i_checked};
 use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::{heap_object, instance_type, visitors};
 use crate::src::objects::abstract_code::AbstractCode;
-use crate::src::objects::allocation_site::{AllocationSite, AllocationSiteCache};
+use crate::src::objects::allocation_site::AllocationSiteCache;
 use crate::src::objects::api_callbacks::AccessCheckInfo;
 use crate::src::objects::backing_store::BackingStore;
 use crate::src::objects::bytecode_array::BytecodeArray;
@@ -241,8 +238,8 @@ use crate::src::objects::call_site_info::{
     CallSiteInfo, CallSiteInfoFields, CallSiteInfoFlag, serialize_call_site_info_should_throw,
 };
 use crate::src::objects::casting::{
-    CastTraitsImpl, cast, is, trusted_cast, try_cast, try_cast_object_direct_handle, try_cast_tagged_union,
-    try_cast_union_direct_handle,
+    CastTraitsImpl, cast, is, trusted_cast, try_cast, try_cast_direct_handle, try_cast_direct_handle_union,
+    try_cast_tagged_union,
 };
 use crate::src::objects::code::{Code, GcSafeCode};
 use crate::src::objects::code_kind::{CodeKind, code_kind_can_deoptimize};
@@ -461,7 +458,7 @@ use crate::src::objects::objects::{
     AsIsolate, CastTraitsBytecodeArray, CastTraitsCode, CastTraitsJSFunction, Object, Relocatable, WriteBarrierMode,
     is_constructor_heap_object, is_string_set, is_string_wrapper, is_string_wrapper_heap_object, print,
 };
-use crate::src::objects::oddball::{Null, Undefined};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{
     is_null_or_undefined, is_tdz_hole_object, is_the_hole_object, is_the_hole_tagged, is_undefined, is_undefined_object,
 };
@@ -473,10 +470,10 @@ use crate::src::objects::regexp_match_info::RegExpMatchInfo;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::{OffsetFlag, Script, ScriptPositionInfo};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::slots::FullObjectSlot;
+use crate::src::objects::slots::{FullObjectSlot, SLOT_DATA_SIZE_USIZE};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::SourceTextModule;
-use crate::src::objects::string::{EqualityType, InternalizedString};
+use crate::src::objects::string::EqualityType;
 use crate::src::objects::string_forwarding_table::StringForwardingTable;
 use crate::src::objects::string_set::StringSet;
 use crate::src::objects::string_table::StringTable;
@@ -484,10 +481,7 @@ use crate::src::objects::struct_::Tuple2;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, make_weak};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::templates::FunctionTemplateInfo;
-use crate::src::objects::union::{
-    JSAny, JSPrototype, MaybeObject, Number, Union, Union3, UnionJSFunction, UnionJSProxyJSGeneratorObject,
-    UnionStringFixedArray, UnionStringHole,
-};
+use crate::src::objects::union::{Number, Union, Union3, UnionJSFunction, UnionJSProxyJSGeneratorObject, UnionStringHole};
 use crate::src::objects::visitors::RootVisitor;
 use crate::src::profiler::heap_profiler::HeapProfiler;
 use crate::src::profiler::tracing_cpu_profiler::TracingCpuProfilerImpl;
@@ -504,7 +498,6 @@ use crate::src::sandbox::js_dispatch_table::{JSDispatchEntry, JSDispatchTable};
 use crate::src::sandbox::segmented_table::{SegmentedTable, SegmentedTableBase, UnsealReadOnlySegmentScope};
 use crate::src::sandbox::trusted_pointer_scope::TrustedPointerPublishingScope;
 use crate::src::sandbox::trusted_pointer_table::{TrustedPointerTable, TrustedPointerTableEntry};
-use crate::src::snapshot::deserializer;
 use crate::src::snapshot::deserializer::Root;
 use crate::src::snapshot::embedded::embedded_data::{EmbeddedData, OffHeapInstructionStream};
 use crate::src::snapshot::embedded::embedded_file_writer_interface::EmbeddedFileWriterInterface;
@@ -521,7 +514,7 @@ use crate::src::utils::address_map::{AddressToIndexHashMap, HeapObjectToIndexHas
 use crate::src::utils::allocation::{Malloced, VirtualMemoryCage};
 use crate::src::utils::memcopy::mem_copy;
 use crate::src::utils::ostreams::{OFStream, StdoutStream};
-use crate::src::utils::utils::{get_current_stack_position, print_f, print_f_io_file, print_isolate};
+use crate::src::utils::utils::{get_current_stack_position, print_isolate, printf, printf_io_file};
 use crate::src::wasm::stacks::{StackMemory, StackPool, StackState};
 use crate::src::wasm::wasm_code_manager::{WasmCode, WasmCodeKind, WasmCodeLookupCache, WasmCodeManager, WasmCodeRefScope};
 use crate::src::wasm::wasm_engine::{WasmEngine, WasmOrphanedGlobalHandle, get_wasm_code_manager, get_wasm_engine};
@@ -529,6 +522,8 @@ use crate::src::wasm::wasm_objects::{WasmMemoryObject, WasmResumeData, WasmSuspe
 use crate::src::zone::accounting_allocator::{AccountingAllocator, TracingAccountingAllocator};
 use crate::src::zone::zone::Zone;
 use rt::offset_of;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_context::Context;
 #[cfg(not(feature = "libv8.so"))]
@@ -540,9 +535,13 @@ use crate::include::v8_weak_callback_info::WeakCallbackInfo;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::algorithm::find_wrap_iter;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::functional::{function_4, function_5};
+use crate::lib::functional::function_4;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::iterator::eq_wrap_iter;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::tuple::tuple_2;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::utility::pair;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::bigint::bigint;
 #[cfg(not(feature = "libv8.so"))]
@@ -551,6 +550,13 @@ use crate::src::objects::contexts;
 use crate::src::objects::contexts::Context;
 #[cfg(feature = "libv8.so")]
 use crate::src::objects::string::String;
+#[cfg(feature = "dchecks")]
+use crate::{
+    include::v8_unwinder, src::common::assert_scope::AllowExceptions, src::heap::base_space::BaseSpace,
+    src::heap::heap_layout::HeapLayout, src::heap::large_spaces::LargeObjectSpace,
+    src::objects::heap_object::is_context_heap_object, src::objects::oddball_predicates::is_exception_hole_object,
+    src::objects::oddball_predicates::is_termination_exception_object,
+};
 
 #[cfg(not(feature = "libv8.so"))]
 pub unsafe fn default_wasm_async_resolve_promise_callback_plain(
@@ -619,69 +625,86 @@ pub(crate) use return_exception_if_exception;
 // If inside a function with return type Handle<X>, or Maybe<X> use
 // RETURN_ON_EXCEPTION_VALUE instead.
 macro_rules! return_result_or_failure {
-    ($call:expr, $isolate:expr) => {
+    ($isolate:expr, $call:expr, $t:ty) => {
+        let mut result = crate::src::handles::handles::DirectHandle::<$t>::new();
+        if !$call.to(&raw mut result) {
+            // DCHECK(__isolate__->has_exception());
+            return crate::src::objects::tagged::TaggedObject::from_tagged_impl(
+                crate::src::roots::roots::ReadOnlyRoots::from_isolate($isolate).exception().base.base.base,
+            );
+        }
+        // DCHECK(!__isolate__->has_exception());
+        return crate::src::objects::tagged::TaggedObject::from_tagged_impl(result.deref().base.base);
+    };
+    ($isolate:expr, $call:expr) => {
         let mut result = crate::src::handles::handles::DirectHandle::<crate::src::objects::objects::Object>::new();
         if !$call.to(&raw mut result) {
+            // DCHECK(__isolate__->has_exception());
             return crate::src::objects::tagged::TaggedObject::from_tagged_impl(
                 crate::src::roots::roots::ReadOnlyRoots::from_isolate($isolate).exception().base.base.base,
             );
         }
+        // DCHECK(!__isolate__->has_exception());
         return result.deref_object();
-    };
-    ($result:ident, $call:expr, $isolate:expr) => {
-        let mut $result = crate::src::handles::handles::DirectHandle::<crate::src::objects::objects::Object>::new();
-        if !$call.to(&raw mut $result) {
-            return crate::src::objects::tagged::TaggedObject::from_tagged_impl(
-                crate::src::roots::roots::ReadOnlyRoots::from_isolate($isolate).exception().base.base.base,
-            );
-        }
-        return $result.deref_object();
     };
 }
 pub(crate) use return_result_or_failure;
 
 macro_rules! return_result_or_failure_2 {
-    ($call:expr, $isolate:expr) => {
-        let mut result = crate::src::handles::handles::DirectHandle::<crate::src::objects::string::String>::new();
+    ($isolate:expr, $call:expr, $t:ty) => {
+        let mut result = crate::src::handles::handles::Handle::<$t>::new();
         if !$call.to(&raw mut result) {
+            // DCHECK(__isolate__->has_exception());
             return crate::src::objects::tagged::TaggedObject::from_tagged_impl(
                 crate::src::roots::roots::ReadOnlyRoots::from_isolate($isolate).exception().base.base.base,
             );
         }
+        // DCHECK(!__isolate__->has_exception());
         return crate::src::objects::tagged::TaggedObject::from_tagged_impl(result.deref().base.base);
+    };
+    ($isolate:expr, $call:expr) => {
+        let mut result = crate::src::handles::handles::Handle::<crate::src::objects::objects::Object>::new();
+        if !$call.to(&raw mut result) {
+            // DCHECK(__isolate__->has_exception());
+            return crate::src::objects::tagged::TaggedObject::from_tagged_impl(
+                crate::src::roots::roots::ReadOnlyRoots::from_isolate($isolate).exception().base.base.base,
+            );
+        }
+        // DCHECK(!__isolate__->has_exception());
+        return result.deref_object();
     };
 }
 pub(crate) use return_result_or_failure_2;
 
 macro_rules! return_result_or_failure_3 {
-    ($call:expr, $isolate:expr) => {
-        let mut result = crate::src::handles::handles::DirectHandle::<crate::src::objects::js_objects::JSObject>::new();
-        if !$call.to(&raw mut result) {
+    ($result:ident, $isolate:expr, $call:expr) => {
+        let mut $result = crate::src::handles::handles::DirectHandle::<crate::src::objects::objects::Object>::new();
+        if !$call.to(&raw mut $result) {
+            // DCHECK(__isolate__->has_exception());
             return crate::src::objects::tagged::TaggedObject::from_tagged_impl(
                 crate::src::roots::roots::ReadOnlyRoots::from_isolate($isolate).exception().base.base.base,
             );
         }
-        return crate::src::objects::tagged::TaggedObject::from_tagged_impl(result.deref().base.base);
+        // DCHECK(!__isolate__->has_exception());
+        return $result.deref_object();
     };
 }
 pub(crate) use return_result_or_failure_3;
 
-macro_rules! return_result_or_failure_4 {
-    ($call:expr, $isolate:expr) => {
-        let mut result = crate::src::handles::handles::DirectHandle::<crate::src::objects::js_array::JSArray>::new();
-        if !$call.to(&raw mut result) {
-            return crate::src::objects::tagged::TaggedObject::from_tagged_impl(
-                crate::src::roots::roots::ReadOnlyRoots::from_isolate($isolate).exception().base.base.base,
-            );
+macro_rules! assign_return_on_exception_value {
+    ($dst:expr, $call:expr, $value:expr) => {
+        if !$call.to($dst) {
+            // DCHECK((isolate)->has_exception());
+            return $value;
         }
-        return crate::src::objects::tagged::TaggedObject::from_tagged_impl(result.deref().base.base);
     };
 }
-pub(crate) use return_result_or_failure_4;
+pub(crate) use assign_return_on_exception_value;
 
 macro_rules! assign_return_failure_on_exception {
-    ($dst:expr, $call:expr, $isolate:expr) => {
+    ($isolate:expr, $dst:expr, $call:expr) => {
         if !$call.to($dst) {
+            // DCHECK((isolate)->has_exception());
             return crate::src::objects::tagged::TaggedObject::from_tagged_impl(
                 crate::src::roots::roots::ReadOnlyRoots::from_isolate($isolate).exception().base.base.base,
             );
@@ -691,8 +714,9 @@ macro_rules! assign_return_failure_on_exception {
 pub(crate) use assign_return_failure_on_exception;
 
 macro_rules! assign_return_failure_on_exception_2 {
-    ($dst:expr, $call:expr, $isolate:expr) => {
+    ($isolate:expr, $dst:expr, $call:expr) => {
         if !$call.to_direct_handle($dst) {
+            // DCHECK((isolate)->has_exception());
             return crate::src::objects::tagged::TaggedObject::from_tagged_impl(
                 crate::src::roots::roots::ReadOnlyRoots::from_isolate($isolate).exception().base.base.base,
             );
@@ -702,8 +726,9 @@ macro_rules! assign_return_failure_on_exception_2 {
 pub(crate) use assign_return_failure_on_exception_2;
 
 macro_rules! assign_return_failure_on_exception_3 {
-    ($dst:expr, $call:expr, $isolate:expr) => {
+    ($isolate:expr, $dst:expr, $call:expr) => {
         if !$call.to_object($dst) {
+            // DCHECK((isolate)->has_exception());
             return crate::src::objects::tagged::TaggedObject::from_tagged_impl(
                 crate::src::roots::roots::ReadOnlyRoots::from_isolate($isolate).exception().base.base.base,
             );
@@ -713,8 +738,9 @@ macro_rules! assign_return_failure_on_exception_3 {
 pub(crate) use assign_return_failure_on_exception_3;
 
 macro_rules! assign_return_failure_on_exception_4 {
-    ($dst:expr, $call:expr, $isolate:expr) => {
-        if !crate::include::v8_maybe::Maybe::<f64>::to(&$call, $dst) {
+    ($isolate:expr, $dst:expr, $call:expr) => {
+        if !crate::include::v8_maybe::Maybe::to(&$call, $dst) {
+            // DCHECK((isolate)->has_exception());
             return crate::src::objects::tagged::TaggedObject::from_tagged_impl(
                 crate::src::roots::roots::ReadOnlyRoots::from_isolate($isolate).exception().base.base.base,
             );
@@ -725,10 +751,18 @@ pub(crate) use assign_return_failure_on_exception_4;
 
 macro_rules! assign_return_on_exception {
     ($dst:expr, $call:expr) => {
-        if !$call.to_direct_handle($dst) {
+        if !$call.to($dst) {
+            // DCHECK((isolate)->has_exception());
             return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(
                 crate::include::v8_maybe::NULL_MAYBE,
             );
+        }
+    };
+    ($dst:expr, $call:expr, $ret:expr) => {
+        if !$call.to($dst) {
+            // DCHECK((isolate)->has_exception());
+            *$ret = crate::include::v8_maybe::Maybe::from_null_maybe_type(crate::include::v8_maybe::NULL_MAYBE);
+            return;
         }
     };
 }
@@ -736,8 +770,9 @@ pub(crate) use assign_return_on_exception;
 
 macro_rules! assign_return_on_exception_2 {
     ($dst:expr, $call:expr) => {
-        if !$call.to_direct_handle($dst) {
-            return crate::include::v8_maybe::Maybe::<bool>::from_null_maybe_type_bool(
+        if !crate::include::v8_maybe::Maybe::to(&$call, $dst) {
+            // DCHECK((isolate)->has_exception());
+            return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(
                 crate::include::v8_maybe::NULL_MAYBE,
             );
         }
@@ -747,8 +782,9 @@ pub(crate) use assign_return_on_exception_2;
 
 macro_rules! assign_return_on_exception_3 {
     ($dst:expr, $call:expr) => {
-        if !$call.to($dst) {
-            return crate::include::v8_maybe::Maybe::<bool>::from_null_maybe_type_bool(
+        if !$call.to_direct_handle($dst) {
+            // DCHECK((isolate)->has_exception());
+            return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(
                 crate::include::v8_maybe::NULL_MAYBE,
             );
         }
@@ -759,7 +795,8 @@ pub(crate) use assign_return_on_exception_3;
 macro_rules! assign_return_on_exception_4 {
     ($dst:expr, $call:expr) => {
         if !$call.to($dst) {
-            return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(
+            // DCHECK((isolate)->has_exception());
+            return crate::src::handles::maybe_handles::MaybeHandle::from_null_maybe_type(
                 crate::include::v8_maybe::NULL_MAYBE,
             );
         }
@@ -768,56 +805,77 @@ macro_rules! assign_return_on_exception_4 {
 pub(crate) use assign_return_on_exception_4;
 
 macro_rules! throw_new_error_return_failure {
-    ($isolate:expr, $method_name:expr) => {
-        return crate::src::execution::isolate::Isolate::throw($isolate, crate::src::objects::tagged::TaggedObject::from_tagged_impl(crate::src::heap::factory::Factory::new_type_error_with_args_string(crate::src::execution::isolate::Isolate::factory($isolate), crate::src::common::message_template::MessageTemplate::TypedArrayDetachedErrorOperation, crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::new_string_from_ascii_checked(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>, $method_name, crate::src::common::globals::AllocationType::Young)).deref().base.base), std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(), false);
-    };
-    ($isolate:expr) => {
-        return crate::src::execution::isolate::Isolate::throw($isolate, crate::src::objects::tagged::TaggedObject::from_tagged_impl(crate::src::heap::factory::Factory::new_type_error_with_args_internalized_string(crate::src::execution::isolate::Isolate::factory($isolate), crate::src::common::message_template::MessageTemplate::ArgumentIsNonString, crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::input_string::<crate::src::execution::isolate::Isolate>(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>)).deref().base.base), std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(), false);
-    };
-}
-pub(crate) use throw_new_error_return_failure;
-
-macro_rules! throw_new_error_return_failure_2 {
-    ($isolate:expr, $method_name:expr) => {
-        return crate::src::execution::isolate::Isolate::throw($isolate, crate::src::objects::tagged::TaggedObject::from_tagged_impl(crate::src::heap::factory::Factory::new_range_error_with_args_string(crate::src::execution::isolate::Isolate::factory($isolate), crate::src::common::message_template::MessageTemplate::InvalidArrayBufferResizeLength, crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::new_string_from_ascii_checked(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>, $method_name, crate::src::common::globals::AllocationType::Young)).deref().base.base), std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(), false);
-    };
-    ($isolate:expr) => {
-        return crate::src::execution::isolate::Isolate::throw($isolate, crate::src::objects::tagged::TaggedObject::from_tagged_impl(crate::src::heap::factory::Factory::new_type_error(crate::src::execution::isolate::Isolate::factory($isolate), crate::src::common::message_template::MessageTemplate::StrictPoisonPill).deref().base.base), std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(), false);
-    };
-}
-pub(crate) use throw_new_error_return_failure_2;
-
-macro_rules! throw_new_error_return_failure_3 {
-    ($isolate:expr, $method_name:expr) => {
-        return crate::src::execution::isolate::Isolate::throw($isolate, crate::src::objects::tagged::TaggedObject::from_tagged_impl(crate::src::heap::factory::Factory::new_reference_error_with_args_string(crate::src::execution::isolate::Isolate::factory($isolate), crate::src::common::message_template::MessageTemplate::DisposableStackIsDisposed, crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::new_string_from_ascii_checked(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>, $method_name, crate::src::common::globals::AllocationType::Young)).deref().base.base), std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(), false);
-    };
-}
-pub(crate) use throw_new_error_return_failure_3;
-
-macro_rules! throw_new_error_return_failure_4 {
-    ($isolate:expr, $text:literal) => {
-        return crate::src::execution::isolate::Isolate::throw($isolate, crate::src::objects::tagged::TaggedObject::from_tagged_impl(crate::src::heap::factory::Factory::new_type_error_with_2_args_internalized_string_string(crate::src::execution::isolate::Isolate::factory($isolate), crate::src::common::message_template::MessageTemplate::NotGeneric, crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::new_string_from_ascii_checked(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>, $text.as_ptr(), crate::src::common::globals::AllocationType::Young), crate::src::heap::factory_base::FactoryBase::<crate::src::heap::factory::Factory>::number_string::<crate::src::execution::isolate::Isolate>(crate::src::execution::isolate::Isolate::factory($isolate) as *mut crate::src::heap::factory_base::FactoryBase<crate::src::heap::factory::Factory>)).deref().base.base), std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(), false);
-    };
-}
-pub(crate) use throw_new_error_return_failure_4;
-
-macro_rules! throw_new_error_return_value {
-    ($value:expr, $isolate:expr, $found_string:expr, $method_str:expr, $property:expr) => {
-        crate::src::execution::isolate::Isolate::throw(
+    ($isolate:expr, $call:ident($a:expr, $b:expr)) => {
+        return crate::src::execution::isolate::Isolate::throw(
             $isolate,
             crate::src::objects::tagged::TaggedObject::from_tagged_impl(
-                crate::src::heap::factory::Factory::new_range_error_with_3_args_string_direct_handle(
+                crate::src::heap::factory::Factory::$call(
                     crate::src::execution::isolate::Isolate::factory($isolate),
-                    crate::src::common::message_template::MessageTemplate::ValueOutOfRange,
-                    $found_string,
-                    $method_str,
-                    $property,
+                    $a,
+                    $b,
                 )
                 .deref()
                 .base
                 .base,
             ),
-            std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(),
+            std::ptr::null_mut(),
+            false,
+        );
+    };
+    ($isolate:expr, $call:ident($a:expr)) => {
+        return crate::src::execution::isolate::Isolate::throw(
+            $isolate,
+            crate::src::objects::tagged::TaggedObject::from_tagged_impl(
+                crate::src::heap::factory::Factory::$call(
+                    crate::src::execution::isolate::Isolate::factory($isolate),
+                    $a,
+                )
+                .deref()
+                .base
+                .base,
+            ),
+            std::ptr::null_mut(),
+            false,
+        );
+    };
+    ($isolate:expr, $call:ident($a:expr, $b:expr, $c:expr)) => {
+        return crate::src::execution::isolate::Isolate::throw(
+            $isolate,
+            crate::src::objects::tagged::TaggedObject::from_tagged_impl(
+                crate::src::heap::factory::Factory::$call(
+                    crate::src::execution::isolate::Isolate::factory($isolate),
+                    $a,
+                    $b,
+                    $c,
+                )
+                .deref()
+                .base
+                .base,
+            ),
+            std::ptr::null_mut(),
+            false,
+        );
+    };
+}
+pub(crate) use throw_new_error_return_failure;
+
+macro_rules! throw_new_error_return_value {
+    ($isolate:expr, $call:ident($a:expr, $b:expr, $c:expr, $d:expr), $value:expr) => {
+        crate::src::execution::isolate::Isolate::throw(
+            $isolate,
+            crate::src::objects::tagged::TaggedObject::from_tagged_impl(
+                crate::src::heap::factory::Factory::$call(
+                    crate::src::execution::isolate::Isolate::factory($isolate),
+                    $a,
+                    $b,
+                    $c,
+                    $d,
+                )
+                .deref()
+                .base
+                .base,
+            ),
+            std::ptr::null_mut(),
             false,
         );
         return $value;
@@ -826,38 +884,111 @@ macro_rules! throw_new_error_return_value {
 pub(crate) use throw_new_error_return_value;
 
 macro_rules! throw_new_error {
-    ($isolate:expr) => {
+    ($isolate:expr, $call:ident($a:expr, $b:expr)) => {
         crate::src::execution::isolate::Isolate::throw(
             $isolate,
             crate::src::objects::tagged::TaggedObject::from_tagged_impl(
-                crate::src::heap::factory::Factory::new_range_error(
+                crate::src::heap::factory::Factory::$call(
                     crate::src::execution::isolate::Isolate::factory($isolate),
-                    crate::src::common::message_template::MessageTemplate::IcuError,
+                    $a,
+                    $b,
                 )
                 .deref()
                 .base
                 .base,
             ),
-            std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(),
+            std::ptr::null_mut(),
             false,
         );
         return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(
             crate::include::v8_maybe::NULL_MAYBE,
         );
     };
-    ($isolate:expr, $ret:expr) => {
+    ($isolate:expr, $call:ident($a:expr)) => {
         crate::src::execution::isolate::Isolate::throw(
             $isolate,
             crate::src::objects::tagged::TaggedObject::from_tagged_impl(
-                crate::src::heap::factory::Factory::new_range_error(
+                crate::src::heap::factory::Factory::$call(
                     crate::src::execution::isolate::Isolate::factory($isolate),
-                    crate::src::common::message_template::MessageTemplate::InvalidArgument,
+                    $a,
                 )
                 .deref()
                 .base
                 .base,
             ),
-            std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(),
+            std::ptr::null_mut(),
+            false,
+        );
+        return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(
+            crate::include::v8_maybe::NULL_MAYBE,
+        );
+    };
+    ($isolate:expr, $call:ident($a:expr, $b:expr, $c:expr)) => {
+        crate::src::execution::isolate::Isolate::throw(
+            $isolate,
+            crate::src::objects::tagged::TaggedObject::from_tagged_impl(
+                crate::src::heap::factory::Factory::$call(
+                    crate::src::execution::isolate::Isolate::factory($isolate),
+                    $a,
+                    $b,
+                    $c,
+                )
+                .deref()
+                .base
+                .base,
+            ),
+            std::ptr::null_mut(),
+            false,
+        );
+        return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(
+            crate::include::v8_maybe::NULL_MAYBE,
+        );
+    };
+    ($isolate:expr, $call:ident($a:expr, $b:expr), $ret:expr) => {
+        crate::src::execution::isolate::Isolate::throw(
+            $isolate,
+            crate::src::objects::tagged::TaggedObject::from_tagged_impl(
+                crate::src::heap::factory::Factory::$call(
+                    crate::src::execution::isolate::Isolate::factory($isolate),
+                    $a,
+                    $b,
+                )
+                .deref()
+                .base
+                .base,
+            ),
+            std::ptr::null_mut(),
+            false,
+        );
+        *$ret = crate::include::v8_maybe::Maybe::from_null_maybe_type(crate::include::v8_maybe::NULL_MAYBE);
+        return;
+    };
+    ($isolate:expr, $call:ident()) => {
+        let isolate = $isolate;
+        crate::src::execution::isolate::Isolate::throw(
+            isolate,
+            crate::src::heap::factory::Factory::$call(crate::src::execution::isolate::Isolate::factory(isolate))
+                .deref_object(),
+            std::ptr::null_mut(),
+            false,
+        );
+        return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(
+            crate::include::v8_maybe::NULL_MAYBE,
+        );
+    };
+    ($isolate:expr, $call:ident($a:expr), $ret:expr) => {
+        crate::src::execution::isolate::Isolate::throw(
+            $isolate,
+            crate::src::objects::tagged::TaggedObject::from_tagged_impl(
+                crate::src::heap::factory::Factory::$call(
+                    crate::src::execution::isolate::Isolate::factory($isolate),
+                    $a,
+                )
+                .deref()
+                .base
+                .base,
+            ),
+            std::ptr::null_mut(),
             false,
         );
         *$ret = crate::include::v8_maybe::Maybe::<
@@ -865,157 +996,203 @@ macro_rules! throw_new_error {
         >::from_null_maybe_type_unicode_string(crate::include::v8_maybe::NULL_MAYBE);
         return;
     };
-    ($isolate:expr, $locale:expr, $ret:expr) => {
+    ($isolate:expr, $call:ident($a:expr, $b:expr, $c:expr, $d:expr)) => {
         crate::src::execution::isolate::Isolate::throw(
             $isolate,
             crate::src::objects::tagged::TaggedObject::from_tagged_impl(
-                crate::src::heap::factory::Factory::new_range_error_with_args_string(
+                crate::src::heap::factory::Factory::$call(
                     crate::src::execution::isolate::Isolate::factory($isolate),
-                    crate::src::common::message_template::MessageTemplate::InvalidLanguageTag,
-                    crate::src::heap::factory::Factory::new_string_from_utf8(
-                        crate::src::execution::isolate::Isolate::factory($isolate),
-                        crate::lib::string::string::to_string_view(&raw const $locale),
-                        crate::src::common::globals::AllocationType::Young,
-                    )
-                    .to_handle_checked(),
+                    $a,
+                    $b,
+                    $c,
+                    $d,
                 )
                 .deref()
                 .base
                 .base,
             ),
-            std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(),
+            std::ptr::null_mut(),
             false,
         );
-        *$ret = crate::include::v8_maybe::Maybe::<crate::lib::string::string>::from_null_maybe_type(
+        return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(
             crate::include::v8_maybe::NULL_MAYBE,
         );
-        return;
     };
 }
 pub(crate) use throw_new_error;
 
 macro_rules! throw_new_error_2 {
-    ($isolate:expr) => {
+    ($isolate:expr, $call:ident($a:expr, $b:expr)) => {
         crate::src::execution::isolate::Isolate::throw(
             $isolate,
             crate::src::objects::tagged::TaggedObject::from_tagged_impl(
-                crate::src::heap::factory::Factory::new_type_error(
+                crate::src::heap::factory::Factory::$call(
                     crate::src::execution::isolate::Isolate::factory($isolate),
-                    crate::src::common::message_template::MessageTemplate::IcuError,
+                    $a,
+                    $b,
                 )
                 .deref()
                 .base
                 .base,
             ),
-            std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(),
+            std::ptr::null_mut(),
             false,
         );
-        return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(
+        return crate::include::v8_maybe::Maybe::from_null_maybe_type_null_maybe_type(
             crate::include::v8_maybe::NULL_MAYBE,
         );
     };
-    ($isolate:expr, $ret:expr) => {
+    ($isolate:expr, $call:ident($a:expr)) => {
         crate::src::execution::isolate::Isolate::throw(
             $isolate,
             crate::src::objects::tagged::TaggedObject::from_tagged_impl(
-                crate::src::heap::factory::Factory::new_range_error_with_args_string(
+                crate::src::heap::factory::Factory::$call(
                     crate::src::execution::isolate::Isolate::factory($isolate),
-                    crate::src::common::message_template::MessageTemplate::Temporal,
-                    crate::src::heap::factory::Factory::new_string_from_static_chars::<25>(
-                        crate::src::execution::isolate::Isolate::factory($isolate),
-                        crate::src::objects::js_temporal_objects::MONTH_CODE_OUT_OF_RANGE.p(),
-                        crate::src::common::globals::AllocationType::Young,
-                    ),
+                    $a,
                 )
                 .deref()
                 .base
                 .base,
             ),
-            std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(),
-            false,
-        );
-        *$ret = crate::include::v8_maybe::Maybe::<crate::lib::string::string>::from_null_maybe_type(
-            crate::include::v8_maybe::NULL_MAYBE,
-        );
-        return;
-    };
-}
-pub(crate) use throw_new_error_2;
-
-macro_rules! throw_new_error_3 {
-    ($isolate:expr) => {
-        let isolate = $isolate;
-        crate::src::execution::isolate::Isolate::throw(
-            isolate,
-            crate::src::heap::factory::Factory::new_invalid_string_length_error(
-                crate::src::execution::isolate::Isolate::factory(isolate),
-            )
-            .deref_object(),
-            std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(),
-            false,
-        );
-        return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(
-            crate::include::v8_maybe::NULL_MAYBE,
-        );
-    };
-    ($isolate:expr, $name:expr) => {
-        crate::src::execution::isolate::Isolate::throw(
-            $isolate,
-            crate::src::objects::tagged::TaggedObject::from_tagged_impl(
-                crate::src::heap::factory::Factory::new_reference_error_with_args_string(
-                    crate::src::execution::isolate::Isolate::factory($isolate),
-                    crate::src::common::message_template::MessageTemplate::NotDefined,
-                    $name,
-                )
-                .deref()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(),
-            false,
-        );
-        return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(
-            crate::include::v8_maybe::NULL_MAYBE,
-        );
-    };
-}
-pub(crate) use throw_new_error_3;
-
-macro_rules! throw_new_error_4 {
-    ($isolate:expr) => {
-        let isolate = $isolate;
-        crate::src::execution::isolate::Isolate::throw(
-            isolate,
-            crate::src::heap::factory::Factory::new_invalid_string_length_error(
-                crate::src::execution::isolate::Isolate::factory(isolate),
-            )
-            .deref_object(),
-            std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(),
+            std::ptr::null_mut(),
             false,
         );
         return crate::src::handles::maybe_handles::MaybeHandle::from_null_maybe_type(
             crate::include::v8_maybe::NULL_MAYBE,
         );
     };
-    ($isolate:expr, $ret:expr) => {
+    ($isolate:expr, $call:ident()) => {
+        let isolate = $isolate;
+        crate::src::execution::isolate::Isolate::throw(
+            isolate,
+            crate::src::heap::factory::Factory::$call(crate::src::execution::isolate::Isolate::factory(isolate))
+                .deref_object(),
+            std::ptr::null_mut(),
+            false,
+        );
+        return crate::src::handles::maybe_handles::MaybeHandle::from_null_maybe_type(
+            crate::include::v8_maybe::NULL_MAYBE,
+        );
+    };
+    ($isolate:expr, $call:ident($a:expr), $ret:expr) => {
         crate::src::execution::isolate::Isolate::throw(
             $isolate,
             crate::src::objects::tagged::TaggedObject::from_tagged_impl(
-                crate::src::heap::factory::Factory::new_type_error(
+                crate::src::heap::factory::Factory::$call(
                     crate::src::execution::isolate::Isolate::factory($isolate),
-                    crate::src::common::message_template::MessageTemplate::IcuError,
+                    $a,
                 )
                 .deref()
                 .base
                 .base,
             ),
-            std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(),
+            std::ptr::null_mut(),
             false,
         );
-        *$ret = crate::include::v8_maybe::Maybe::<
-            crate::lib::third_party::icu::source::i18n::unicode::formattednumber::FormattedNumber,
-        >::from_null_maybe_type(crate::include::v8_maybe::NULL_MAYBE);
+        *$ret = crate::include::v8_maybe::Maybe::from_null_maybe_type(crate::include::v8_maybe::NULL_MAYBE);
         return;
+    };
+    ($isolate:expr, $call:ident($a:expr, $b:expr, $c:expr)) => {
+        crate::src::execution::isolate::Isolate::throw(
+            $isolate,
+            crate::src::objects::tagged::TaggedObject::from_tagged_impl(
+                crate::src::heap::factory::Factory::$call(
+                    crate::src::execution::isolate::Isolate::factory($isolate),
+                    $a,
+                    $b,
+                    $c,
+                )
+                .deref()
+                .base
+                .base,
+            ),
+            std::ptr::null_mut(),
+            false,
+        );
+        return crate::include::v8_maybe::Maybe::from_null_maybe_type(crate::include::v8_maybe::NULL_MAYBE);
+    };
+}
+pub(crate) use throw_new_error_2;
+
+macro_rules! throw_new_error_3 {
+    ($isolate:expr, $call:ident($a:expr, $b:expr)) => {
+        crate::src::execution::isolate::Isolate::throw(
+            $isolate,
+            crate::src::objects::tagged::TaggedObject::from_tagged_impl(
+                crate::src::heap::factory::Factory::$call(
+                    crate::src::execution::isolate::Isolate::factory($isolate),
+                    $a,
+                    $b,
+                )
+                .deref()
+                .base
+                .base,
+            ),
+            std::ptr::null_mut(),
+            false,
+        );
+        return crate::include::v8_maybe::Maybe::from_null_maybe_type(crate::include::v8_maybe::NULL_MAYBE);
+    };
+    ($isolate:expr, $call:ident($a:expr)) => {
+        crate::src::execution::isolate::Isolate::throw(
+            $isolate,
+            crate::src::objects::tagged::TaggedObject::from_tagged_impl(
+                crate::src::heap::factory::Factory::$call(
+                    crate::src::execution::isolate::Isolate::factory($isolate),
+                    $a,
+                )
+                .deref()
+                .base
+                .base,
+            ),
+            std::ptr::null_mut(),
+            false,
+        );
+        return crate::lib::optional::optional::from_value_null_maybe_type(crate::include::v8_maybe::NULL_MAYBE);
+    };
+}
+pub(crate) use throw_new_error_3;
+
+macro_rules! throw_new_error_4 {
+    ($isolate:expr, $call:ident($a:expr, $b:expr)) => {
+        crate::src::execution::isolate::Isolate::throw(
+            $isolate,
+            crate::src::objects::tagged::TaggedObject::from_tagged_impl(
+                crate::src::heap::factory::Factory::$call(
+                    crate::src::execution::isolate::Isolate::factory($isolate),
+                    $a,
+                    $b,
+                )
+                .deref()
+                .base
+                .base,
+            ),
+            std::ptr::null_mut(),
+            false,
+        );
+        return crate::src::handles::maybe_handles::MaybeHandle::from_null_maybe_type(
+            crate::include::v8_maybe::NULL_MAYBE,
+        );
+    };
+    ($isolate:expr, $call:ident($a:expr)) => {
+        let isolate = $isolate;
+        crate::src::execution::isolate::Isolate::throw(
+            isolate,
+            crate::src::objects::tagged::TaggedObject::from_tagged_impl(
+                crate::src::heap::factory::Factory::$call(
+                    crate::src::execution::isolate::Isolate::factory(isolate),
+                    $a,
+                )
+                .deref()
+                .base
+                .base,
+            ),
+            std::ptr::null_mut(),
+            false,
+        );
+        return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(
+            crate::include::v8_maybe::NULL_MAYBE,
+        );
     };
 }
 pub(crate) use throw_new_error_4;
@@ -1041,7 +1218,8 @@ pub(crate) use throw_new_error_4;
 macro_rules! return_on_exception {
     ($call:expr) => {
         if $call.is_empty() {
-            return crate::src::handles::maybe_handles::MaybeHandle::from_null_maybe_type(
+            // DCHECK((isolate)->has_exception());
+            return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(
                 crate::include::v8_maybe::NULL_MAYBE,
             );
         }
@@ -1049,74 +1227,80 @@ macro_rules! return_on_exception {
 }
 pub(crate) use return_on_exception;
 
+macro_rules! return_on_exception_2 {
+    ($call:expr) => {
+        if $call.is_empty() {
+            // DCHECK((isolate)->has_exception());
+            return crate::src::handles::maybe_handles::MaybeHandle::from_null_maybe_type(
+                crate::include::v8_maybe::NULL_MAYBE,
+            );
+        }
+    };
+}
+pub(crate) use return_on_exception_2;
+
 macro_rules! return_failure {
-    ($isolate:expr, $should_throw:expr) => {
+    ($isolate:expr, $should_throw:expr, $call:ident($a:expr, $b:expr)) => {
+        if matches!($should_throw, crate::src::common::globals::ShouldThrow::DontThrow) {
+            return crate::include::v8_maybe::just(false);
+        } else {
+            crate::src::execution::isolate::Isolate::throw(
+                $isolate,
+                crate::src::objects::tagged::TaggedObject::from_tagged_impl(
+                    crate::src::heap::factory::Factory::$call(
+                        crate::src::execution::isolate::Isolate::factory($isolate),
+                        $a,
+                        $b,
+                    )
+                    .deref()
+                    .base
+                    .base,
+                ),
+                std::ptr::null_mut(),
+                false,
+            );
+            return crate::src::copies::include::v8_maybe::nothing_bool();
+        }
+    };
+    ($isolate:expr, $should_throw:expr, $call:ident($a:expr, $b:expr, $c:expr)) => {
+        if matches!($should_throw, crate::src::common::globals::ShouldThrow::DontThrow) {
+            return crate::include::v8_maybe::just(false);
+        } else {
+            crate::src::execution::isolate::Isolate::throw(
+                $isolate,
+                crate::src::objects::tagged::TaggedObject::from_tagged_impl(
+                    crate::src::heap::factory::Factory::$call(
+                        crate::src::execution::isolate::Isolate::factory($isolate),
+                        $a,
+                        $b,
+                        $c,
+                    )
+                    .deref()
+                    .base
+                    .base,
+                ),
+                std::ptr::null_mut(),
+                false,
+            );
+            return crate::src::copies::include::v8_maybe::nothing_bool();
+        }
+    };
+    ($isolate:expr, $should_throw:expr, $call:ident($a:expr)) => {
         if $should_throw == crate::src::common::globals::ShouldThrow::DontThrow {
-            return crate::include::v8_maybe::just::<bool>(false);
+            return crate::include::v8_maybe::just(false);
         } else {
             crate::src::execution::isolate::Isolate::throw(
                 $isolate,
                 crate::src::objects::tagged::TaggedObject::from_tagged_impl(
-                    crate::src::heap::factory::Factory::new_type_error(
+                    crate::src::heap::factory::Factory::$call(
                         crate::src::execution::isolate::Isolate::factory($isolate),
-                        crate::src::common::message_template::MessageTemplate::WasmObjectsAreOpaque,
+                        $a,
                     )
                     .deref()
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(),
-                false,
-            );
-            return crate::src::copies::include::v8_maybe::nothing_bool();
-        }
-    };
-    ($isolate:expr, $should_throw:expr, $it:expr, $property_name:expr) => {
-        if matches!($should_throw, crate::src::common::globals::ShouldThrow::DontThrow) {
-            return crate::include::v8_maybe::just::<bool>(false);
-        } else {
-            crate::src::execution::isolate::Isolate::throw(
-                $isolate,
-                crate::src::objects::tagged::TaggedObject::from_tagged_impl(
-                    crate::src::heap::factory::Factory::new_type_error_with_args::<
-                        crate::src::handles::handles::DirectHandle<crate::src::objects::name::Name>,
-                        crate::src::objects::name::Name,
-                    >(
-                        crate::src::execution::isolate::Isolate::factory($isolate),
-                        crate::src::common::message_template::MessageTemplate::RedefineDisallowed,
-                        if !$it.is_null() {
-                            crate::src::objects::lookup::LookupIterator::get_name($it)
-                        } else {
-                            $property_name
-                        },
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(),
-                false,
-            );
-            return crate::src::copies::include::v8_maybe::nothing_bool();
-        }
-    };
-    ($isolate:expr, $should_throw:expr, $key:expr) => {
-        if matches!($should_throw, crate::src::common::globals::ShouldThrow::DontThrow) {
-            return crate::include::v8_maybe::just::<bool>(false);
-        } else {
-            crate::src::execution::isolate::Isolate::throw(
-                $isolate,
-                crate::src::objects::tagged::TaggedObject::from_tagged_impl(
-                    crate::src::heap::factory::Factory::new_type_error_with_args_object(
-                        crate::src::execution::isolate::Isolate::factory($isolate),
-                        crate::src::common::message_template::MessageTemplate::RedefineDisallowed,
-                        $key,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(),
+                std::ptr::null_mut(),
                 false,
             );
             return crate::src::copies::include::v8_maybe::nothing_bool();
@@ -1126,29 +1310,22 @@ macro_rules! return_failure {
 pub(crate) use return_failure;
 
 macro_rules! return_failure_2 {
-    ($isolate:expr, $should_throw:expr, $it:expr) => {
+    ($isolate:expr, $should_throw:expr, $call:ident($a:expr)) => {
         if matches!($should_throw, crate::src::common::globals::ShouldThrow::DontThrow) {
-            return crate::include::v8_maybe::just::<bool>(false);
+            return crate::include::v8_maybe::just(false);
         } else {
             crate::src::execution::isolate::Isolate::throw(
                 $isolate,
                 crate::src::objects::tagged::TaggedObject::from_tagged_impl(
-                    crate::src::heap::factory::Factory::new_type_error_with_2_args::<
-                        crate::src::handles::handles::DirectHandle<crate::src::objects::name::Name>,
-                        crate::src::handles::handles::DirectHandle<crate::src::objects::union::JSAny>,
-                        crate::src::objects::name::Name,
-                        crate::src::objects::union::JSAny,
-                    >(
+                    crate::src::heap::factory::Factory::$call(
                         crate::src::execution::isolate::Isolate::factory($isolate),
-                        crate::src::common::message_template::MessageTemplate::StrictCannotSetProperty,
-                        crate::src::objects::lookup::LookupIterator::get_name($it),
-                        crate::src::objects::lookup::LookupIterator::get_receiver($it),
+                        $a,
                     )
                     .deref()
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<crate::src::execution::messages::MessageLocation>(),
+                std::ptr::null_mut(),
                 false,
             );
             return crate::src::copies::include::v8_maybe::nothing_bool();
@@ -1166,6 +1343,15 @@ macro_rules! maybe_return {
 }
 pub(crate) use maybe_return;
 
+macro_rules! maybe_return_2 {
+    ($value:expr, $maybe_requested_locales:expr) => {
+        if crate::include::v8_maybe::Maybe::is_empty_2($maybe_requested_locales) {
+            return $value;
+        }
+    };
+}
+pub(crate) use maybe_return_2;
+
 macro_rules! maybe_return_null {
     ($call:expr) => {
         if $call.is_empty() {
@@ -1181,12 +1367,27 @@ pub(crate) use maybe_return_null;
 // instead of performing copy-assignment
 macro_rules! move_return_on_exception {
     ($dst:expr, $call:expr) => {
-        if !crate::include::v8_maybe::Maybe::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TimeZone::TimeZone>::move_to_time_zone(&mut $call, $dst) {
-            return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(crate::include::v8_maybe::NULL_MAYBE);
+        if !crate::include::v8_maybe::Maybe::move_to_unique_ptr(&mut rt::scoped($call).0, $dst) {
+            // DCHECK((isolate)->has_exception());
+            return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(
+                crate::include::v8_maybe::NULL_MAYBE,
+            );
         }
     };
 }
 pub(crate) use move_return_on_exception;
+
+macro_rules! move_return_on_exception_2 {
+    ($dst:expr, $call:expr) => {
+        if !crate::include::v8_maybe::Maybe::move_to(&mut rt::scoped($call).0, $dst) {
+            // DCHECK((isolate)->has_exception());
+            return crate::src::handles::maybe_handles::MaybeDirectHandle::from_null_maybe_type(
+                crate::include::v8_maybe::NULL_MAYBE,
+            );
+        }
+    };
+}
+pub(crate) use move_return_on_exception_2;
 
 #[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
@@ -1468,7 +1669,7 @@ pub struct PerIsolateThreadData {
 impl PerIsolateThreadData {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, thread_id: ThreadId) -> Self {
-        Self { isolate, thread_id, stack_limit: 0, thread_state: std::ptr::null_mut::<ThreadState>() }
+        Self { isolate, thread_id, stack_limit: 0, thread_state: ptr::null_mut() }
     }
 
     #[inline]
@@ -1546,12 +1747,16 @@ impl PauseApiInterruptScopeForTesting {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
         let this = Self { isolate, saved_depth: (*isolate).api_interrupt_depth };
+        rt::dcheck!(0 < this.saved_depth);
         (*this.isolate).api_interrupt_depth = 0;
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { (*(*this).isolate).api_interrupt_depth = (*this).saved_depth; }
+    pub unsafe fn destroy(this: *mut Self) {
+        rt::dcheck!(0 == (*(*this).isolate).api_interrupt_depth);
+        (*(*this).isolate).api_interrupt_depth = (*this).saved_depth;
+    }
 }
 
 impl rt::Destroy for PauseApiInterruptScopeForTesting {
@@ -1622,7 +1827,7 @@ pub struct ThreadDataTableHasher {
 impl ThreadDataTableHasher {
     #[inline]
     pub unsafe fn call(self, t: ThreadId) -> usize {
-        __hash_impl::<i32> { _empty: 0, _of: std::marker::PhantomData }.call(t.to_integer())
+        __hash_impl::<i32> { _empty: 0, _of: PhantomData }.call(t.to_integer())
     }
 }
 
@@ -1694,16 +1899,14 @@ impl Isolate {
     #[inline(always)]
     pub unsafe fn Current() -> *mut Self {
         let isolate = Self::try_get_current();
+        rt::dcheck!(!isolate.is_null());
         isolate
     }
 
     /// True if at least one thread Enter'ed this isolate.
     #[inline]
     pub unsafe fn is_in_use(this: *mut Self) -> bool {
-        !__atomic_base::<*mut EntryStackItem, __cxx_atomic_base_impl<*mut EntryStackItem>>::to_entry_stack_item_ptr(
-            &raw const (*this).entry_stack.base,
-        )
-        .is_null()
+        !__atomic_base::to_value(&raw const (*this).entry_stack.base).is_null()
     }
 
     /// Mutex for serializing access to break control structures.
@@ -1760,6 +1963,7 @@ impl Isolate {
     #[inline]
     pub unsafe fn read_only_artifacts(this: *const Self) -> *mut ReadOnlyArtifacts {
         let artifacts = IsolateGroup::read_only_artifacts(Self::isolate_group(this));
+        rt::dcheck!(!artifacts.is_null());
         artifacts
     }
 
@@ -1817,19 +2021,12 @@ impl Isolate {
     /// Access to current thread id.
     #[inline]
     pub unsafe fn set_thread_id(this: *mut Self, id: ThreadId) {
-        __atomic_base::<ThreadId, __cxx_atomic_base_impl<ThreadId>>::store(
-            &raw mut (*Self::thread_local_top_mut(this)).thread_id.base,
-            id,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*Self::thread_local_top_mut(this)).thread_id.base, id, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn thread_id(this: *const Self) -> ThreadId {
-        __atomic_base::<ThreadId, __cxx_atomic_base_impl<ThreadId>>::load(
-            &raw const (*Self::thread_local_top(this)).thread_id.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*Self::thread_local_top(this)).thread_id.base, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
@@ -1887,10 +2084,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn has_active_deserializer(this: *const Self) -> bool {
-        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
-            &raw const (*this).num_active_deserializers.base.base,
-            MEMORY_ORDER_ACQUIRE,
-        ) > 0
+        __atomic_base::load(&raw const (*this).num_active_deserializers.base.base, MEMORY_ORDER_ACQUIRE) > 0
     }
 
     /// Bottom JS entry.
@@ -1915,15 +2109,12 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn set_console_delegate(this: *mut Self, delegate: *mut ConsoleDelegate) {
-        BasicPersistent::<ConsoleDelegate, StrongPersistentPolicy>::assign_2(
-            &raw mut (*this).console_delegate,
-            delegate,
-        );
+        BasicPersistent::assign_2(&raw mut (*this).console_delegate, delegate);
     }
 
     #[inline]
     pub unsafe fn console_delegate(this: *mut Self) -> *mut ConsoleDelegate {
-        BasicPersistent::<ConsoleDelegate, StrongPersistentPolicy>::get(&raw const (*this).console_delegate)
+        BasicPersistent::get(&raw const (*this).console_delegate)
     }
 
     #[inline]
@@ -1947,21 +2138,25 @@ impl Isolate {
     pub const BM_MAX_SHIFT: i32 = 250;
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn allow_side_effects_in_interrupt_handler(this: *const Self) -> bool {
         (*this).allow_side_effects_in_interrupt_handler
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn allow_wasm_code_gen_callback(this: *const Self) -> Option<unsafe fn(usize, usize) -> bool> {
         (*this).allow_wasm_code_gen_callback
     }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn api_external_references(this: *const Self) -> *const isize { (*this).api_external_references }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn array_buffer_detach_callback(
         this: *const Self,
     ) -> Option<unsafe fn(*mut v8_isolate::Isolate, usize)> {
@@ -1969,22 +2164,28 @@ impl Isolate {
     }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn bytecode_and_metadata_size(this: *const Self) -> i32 { (*this).bytecode_and_metadata_size }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn code_and_metadata_size(this: *const Self) -> i32 { (*this).code_and_metadata_size }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn code_tracer(this: *const Self) -> *mut CodeTracer { (*this).code_tracer }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn compilation_assert(this: *const Self) -> bool { (*this).compilation_assert }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn deoptimization_assert(this: *const Self) -> bool { (*this).deoptimization_assert }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn deprecated_wasm_instance_callback(
         this: *const Self,
     ) -> Option<unsafe fn(*const FunctionCallbackInfo<Value>) -> bool> {
@@ -1993,6 +2194,7 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn deprecated_wasm_module_callback(
         this: *const Self,
     ) -> Option<unsafe fn(*const FunctionCallbackInfo<Value>) -> bool> {
@@ -2000,55 +2202,69 @@ impl Isolate {
     }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn disable_bytecode_flushing(this: *const Self) -> bool { (*this).disable_bytecode_flushing }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn dynamic_script_callback(this: *const Self) -> Option<unsafe fn(usize, i32)> {
         (*this).dynamic_script_callback
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn event_logger(this: *const Self) -> Option<unsafe fn(*const i8, i32)> { (*this).event_logger }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn exception_behavior(this: *const Self) -> Option<unsafe fn(*const i8, *const i8)> {
         (*this).exception_behavior
     }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn external_reference_map(this: *const Self) -> *mut AddressToIndexHashMap {
         (*this).external_reference_map
     }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn external_script_source_size(this: *const Self) -> i32 { (*this).external_script_source_size }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn formatting_stack_trace(this: *const Self) -> bool { (*this).formatting_stack_trace }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn inspector(this: *const Self) -> *mut V8Inspector { (*this).inspector }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn javascript_execution_assert(this: *const Self) -> bool { (*this).javascript_execution_assert }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn javascript_execution_dump(this: *const Self) -> bool { (*this).javascript_execution_dump }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn javascript_execution_throws(this: *const Self) -> bool { (*this).javascript_execution_throws }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn js_object_modification_assert(this: *const Self) -> bool { (*this).js_object_modification_assert }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn last_console_context_id(this: *const Self) -> i32 { (*this).last_console_context_id }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn modify_code_gen_callback(
         this: *const Self,
     ) -> Option<unsafe fn(usize, usize, bool) -> ModifyCodeGenerationFromStringsResult> {
@@ -2056,42 +2272,52 @@ impl Isolate {
     }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn no_exception_assert(this: *const Self) -> bool { (*this).no_exception_assert }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn node_observer(this: *const Self) -> *mut NodeObserver { (*this).node_observer }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn num_cpu_profilers(this: *const Self) -> usize { (*this).num_cpu_profilers }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn oom_behavior(this: *const Self) -> Option<unsafe fn(*const i8, *const OOMDetails, *mut rt::c_void)> {
         (*this).oom_behavior
     }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn oom_callback_data(this: *const Self) -> *mut rt::c_void { (*this).oom_callback_data }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn relocatable_top(this: *const Self) -> *mut Relocatable { (*this).relocatable_top }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn root_index_map(this: *const Self) -> *mut HeapObjectToIndexHashMap { (*this).root_index_map }
 
     #[inline]
     pub unsafe fn set_allow_side_effects_in_interrupt_handler(this: *mut Self, value: bool) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).allow_side_effects_in_interrupt_handler = value;
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn set_allow_wasm_code_gen_callback(this: *mut Self, value: Option<unsafe fn(usize, usize) -> bool>) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).allow_wasm_code_gen_callback = value;
     }
 
     #[inline]
     pub unsafe fn set_api_external_references(this: *mut Self, value: *const isize) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).api_external_references = value;
     }
 
@@ -2101,25 +2327,39 @@ impl Isolate {
         this: *mut Self,
         value: Option<unsafe fn(*mut v8_isolate::Isolate, usize)>,
     ) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).array_buffer_detach_callback = value;
     }
 
     #[inline]
     pub unsafe fn set_bytecode_and_metadata_size(this: *mut Self, value: i32) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).bytecode_and_metadata_size = value;
     }
 
     #[inline]
-    pub unsafe fn set_code_and_metadata_size(this: *mut Self, value: i32) { (*this).code_and_metadata_size = value; }
+    pub unsafe fn set_code_and_metadata_size(this: *mut Self, value: i32) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
+        (*this).code_and_metadata_size = value;
+    }
 
     #[inline]
-    pub unsafe fn set_code_tracer(this: *mut Self, value: *mut CodeTracer) { (*this).code_tracer = value; }
+    pub unsafe fn set_code_tracer(this: *mut Self, value: *mut CodeTracer) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
+        (*this).code_tracer = value;
+    }
 
     #[inline]
-    pub unsafe fn set_compilation_assert(this: *mut Self, value: bool) { (*this).compilation_assert = value; }
+    pub unsafe fn set_compilation_assert(this: *mut Self, value: bool) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
+        (*this).compilation_assert = value;
+    }
 
     #[inline]
-    pub unsafe fn set_deoptimization_assert(this: *mut Self, value: bool) { (*this).deoptimization_assert = value; }
+    pub unsafe fn set_deoptimization_assert(this: *mut Self, value: bool) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
+        (*this).deoptimization_assert = value;
+    }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
@@ -2127,6 +2367,7 @@ impl Isolate {
         this: *mut Self,
         value: Option<unsafe fn(*const FunctionCallbackInfo<Value>) -> bool>,
     ) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).deprecated_wasm_instance_callback = value;
     }
 
@@ -2136,47 +2377,60 @@ impl Isolate {
         this: *mut Self,
         value: Option<unsafe fn(*const FunctionCallbackInfo<Value>) -> bool>,
     ) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).deprecated_wasm_module_callback = value;
     }
 
     #[inline]
     pub unsafe fn set_disable_bytecode_flushing(this: *mut Self, value: bool) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).disable_bytecode_flushing = value;
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn set_dynamic_script_callback(this: *mut Self, value: Option<unsafe fn(usize, i32)>) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).dynamic_script_callback = value;
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn set_event_logger(this: *mut Self, value: Option<unsafe fn(*const i8, i32)>) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).event_logger = value;
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn set_exception_behavior(this: *mut Self, value: Option<unsafe fn(*const i8, *const i8)>) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).exception_behavior = value;
     }
 
     #[inline]
     pub unsafe fn set_external_reference_map(this: *mut Self, value: *mut AddressToIndexHashMap) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).external_reference_map = value;
     }
 
     #[inline]
     pub unsafe fn set_external_script_source_size(this: *mut Self, value: i32) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).external_script_source_size = value;
     }
 
     #[inline]
-    pub unsafe fn set_formatting_stack_trace(this: *mut Self, value: bool) { (*this).formatting_stack_trace = value; }
+    pub unsafe fn set_formatting_stack_trace(this: *mut Self, value: bool) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
+        (*this).formatting_stack_trace = value;
+    }
 
     #[inline]
-    pub unsafe fn set_inspector(this: *mut Self, value: *mut V8Inspector) { (*this).inspector = value; }
+    pub unsafe fn set_inspector(this: *mut Self, value: *mut V8Inspector) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
+        (*this).inspector = value;
+    }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
@@ -2184,31 +2438,39 @@ impl Isolate {
         this: *mut Self,
         value: Option<unsafe fn(*mut v8_isolate::Isolate, usize) -> bool>,
     ) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).is_js_api_wrapper_native_error_callback = value;
     }
 
     #[inline]
     pub unsafe fn set_javascript_execution_assert(this: *mut Self, value: bool) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).javascript_execution_assert = value;
     }
 
     #[inline]
     pub unsafe fn set_javascript_execution_dump(this: *mut Self, value: bool) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).javascript_execution_dump = value;
     }
 
     #[inline]
     pub unsafe fn set_javascript_execution_throws(this: *mut Self, value: bool) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).javascript_execution_throws = value;
     }
 
     #[inline]
     pub unsafe fn set_js_object_modification_assert(this: *mut Self, value: bool) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).js_object_modification_assert = value;
     }
 
     #[inline]
-    pub unsafe fn set_last_console_context_id(this: *mut Self, value: i32) { (*this).last_console_context_id = value; }
+    pub unsafe fn set_last_console_context_id(this: *mut Self, value: i32) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
+        (*this).last_console_context_id = value;
+    }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
@@ -2216,17 +2478,27 @@ impl Isolate {
         this: *mut Self,
         value: Option<unsafe fn(usize, usize, bool) -> ModifyCodeGenerationFromStringsResult>,
     ) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).modify_code_gen_callback = value;
     }
 
     #[inline]
-    pub unsafe fn set_no_exception_assert(this: *mut Self, value: bool) { (*this).no_exception_assert = value; }
+    pub unsafe fn set_no_exception_assert(this: *mut Self, value: bool) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
+        (*this).no_exception_assert = value;
+    }
 
     #[inline]
-    pub unsafe fn set_node_observer(this: *mut Self, value: *mut NodeObserver) { (*this).node_observer = value; }
+    pub unsafe fn set_node_observer(this: *mut Self, value: *mut NodeObserver) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
+        (*this).node_observer = value;
+    }
 
     #[inline]
-    pub unsafe fn set_num_cpu_profilers(this: *mut Self, value: usize) { (*this).num_cpu_profilers = value; }
+    pub unsafe fn set_num_cpu_profilers(this: *mut Self, value: usize) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
+        (*this).num_cpu_profilers = value;
+    }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
@@ -2234,17 +2506,25 @@ impl Isolate {
         this: *mut Self,
         value: Option<unsafe fn(*const i8, *const OOMDetails, *mut rt::c_void)>,
     ) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).oom_behavior = value;
     }
 
     #[inline]
-    pub unsafe fn set_oom_callback_data(this: *mut Self, value: *mut rt::c_void) { (*this).oom_callback_data = value; }
+    pub unsafe fn set_oom_callback_data(this: *mut Self, value: *mut rt::c_void) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
+        (*this).oom_callback_data = value;
+    }
 
     #[inline]
-    pub unsafe fn set_relocatable_top(this: *mut Self, value: *mut Relocatable) { (*this).relocatable_top = value; }
+    pub unsafe fn set_relocatable_top(this: *mut Self, value: *mut Relocatable) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
+        (*this).relocatable_top = value;
+    }
 
     #[inline]
     pub unsafe fn set_root_index_map(this: *mut Self, value: *mut HeapObjectToIndexHashMap) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).root_index_map = value;
     }
 
@@ -2254,19 +2534,25 @@ impl Isolate {
         this: *mut Self,
         value: Option<unsafe fn(usize) -> bool>,
     ) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).sharedarraybuffer_constructor_enabled_callback = value;
     }
 
     #[inline]
-    pub unsafe fn set_snapshot_blob(this: *mut Self, value: *const StartupData) { (*this).snapshot_blob = value; }
+    pub unsafe fn set_snapshot_blob(this: *mut Self, value: *const StartupData) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
+        (*this).snapshot_blob = value;
+    }
 
     #[inline]
     pub unsafe fn set_string_stream_current_security_token(this: *mut Self, value: TaggedObject) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).string_stream_current_security_token = value;
     }
 
     #[inline]
     pub unsafe fn set_string_stream_debug_object_cache(this: *mut Self, value: *mut VectorHeapObjectHandle) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).string_stream_debug_object_cache = value;
     }
 
@@ -2276,6 +2562,7 @@ impl Isolate {
         this: *mut Self,
         value: Option<unsafe fn(*mut v8_isolate::Isolate, usize, usize, usize, i32)>,
     ) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).wasm_async_resolve_promise_callback = value;
     }
 
@@ -2285,6 +2572,7 @@ impl Isolate {
         this: *mut Self,
         value: Option<unsafe fn(usize) -> bool>,
     ) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).wasm_custom_descriptors_enabled_callback = value;
     }
 
@@ -2294,6 +2582,7 @@ impl Isolate {
         this: *mut Self,
         value: Option<unsafe fn(*mut v8_isolate::Isolate, usize) -> bool>,
     ) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).wasm_instance_callback = value;
     }
 
@@ -2303,6 +2592,7 @@ impl Isolate {
         this: *mut Self,
         value: Option<unsafe fn(*mut v8_isolate::Isolate, *const i8) -> Local<String>>,
     ) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).wasm_load_source_map_callback = value;
     }
 
@@ -2312,6 +2602,7 @@ impl Isolate {
         this: *mut Self,
         value: Option<unsafe fn(*mut v8_isolate::Isolate, usize) -> bool>,
     ) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).wasm_module_callback = value;
     }
 
@@ -2321,16 +2612,19 @@ impl Isolate {
         this: *mut Self,
         value: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
     ) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).wasm_streaming_callback = value;
     }
 
     #[inline]
     pub unsafe fn set_wasm_switch_to_the_central_stack_counter(this: *mut Self, value: u32) {
+        // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
         (*this).wasm_switch_to_the_central_stack_counter = value;
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn sharedarraybuffer_constructor_enabled_callback(
         this: *const Self,
     ) -> Option<unsafe fn(usize) -> bool> {
@@ -2338,20 +2632,24 @@ impl Isolate {
     }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn snapshot_blob(this: *const Self) -> *const StartupData { (*this).snapshot_blob }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn string_stream_current_security_token(this: *const Self) -> TaggedObject {
         (*this).string_stream_current_security_token
     }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn string_stream_debug_object_cache(this: *const Self) -> *mut VectorHeapObjectHandle {
         (*this).string_stream_debug_object_cache
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn wasm_async_resolve_promise_callback(
         this: *const Self,
     ) -> Option<unsafe fn(*mut v8_isolate::Isolate, usize, usize, usize, i32)> {
@@ -2360,12 +2658,14 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn wasm_custom_descriptors_enabled_callback(this: *const Self) -> Option<unsafe fn(usize) -> bool> {
         (*this).wasm_custom_descriptors_enabled_callback
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn wasm_instance_callback(
         this: *const Self,
     ) -> Option<unsafe fn(*mut v8_isolate::Isolate, usize) -> bool> {
@@ -2374,6 +2674,7 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn wasm_load_source_map_callback(
         this: *const Self,
     ) -> Option<unsafe fn(*mut v8_isolate::Isolate, *const i8) -> Local<String>> {
@@ -2382,6 +2683,7 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn wasm_module_callback(
         this: *const Self,
     ) -> Option<unsafe fn(*mut v8_isolate::Isolate, usize) -> bool> {
@@ -2390,11 +2692,13 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn wasm_streaming_callback(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo<Value>)> {
         (*this).wasm_streaming_callback
     }
 
     #[inline]
+    // DCHECK_EQ(OFFSET_OF(Isolate, name##_), name##_debug_offset_);
     pub unsafe fn wasm_switch_to_the_central_stack_counter(this: *const Self) -> u32 {
         (*this).wasm_switch_to_the_central_stack_counter
     }
@@ -2413,17 +2717,21 @@ impl Isolate {
     }
 
     #[inline]
+    // DCHECK(OFFSET_OF(Isolate, name##_) == name##_debug_offset_);
     pub unsafe fn bad_char_shift_table(this: *mut Self) -> *mut i32 { &raw mut (*this).bad_char_shift_table[0] }
 
     #[inline]
+    // DCHECK(OFFSET_OF(Isolate, name##_) == name##_debug_offset_);
     pub unsafe fn good_suffix_shift_table(this: *mut Self) -> *mut i32 { &raw mut (*this).good_suffix_shift_table[0] }
 
     #[inline]
+    // DCHECK(OFFSET_OF(Isolate, name##_) == name##_debug_offset_);
     pub unsafe fn jsregexp_static_offsets_vector(this: *mut Self) -> *mut i32 {
         &raw mut (*this).jsregexp_static_offsets_vector[0]
     }
 
     #[inline]
+    // DCHECK(OFFSET_OF(Isolate, name##_) == name##_debug_offset_);
     pub unsafe fn suffix_table(this: *mut Self) -> *mut i32 { &raw mut (*this).suffix_table[0] }
 
     #[inline]
@@ -2437,6 +2745,7 @@ impl Isolate {
     #[inline]
     pub unsafe fn async_counters(this: *mut Self) -> *const shared_ptr<Counters> {
         // Make sure initialize_counters() has been called.
+        // DCHECK_NOT_NULL(async_counters.get());
         &raw const (*this).async_counters
     }
 
@@ -2455,6 +2764,7 @@ impl Isolate {
     pub unsafe fn v8_file_logger(this: *const Self) -> *mut V8FileLogger {
         // Call initialize_logging_and_counters() if logging is needed before
         // the isolate is fully initialized.
+        rt::dcheck!(!(*this).v8_file_logger.is_null());
         (*this).v8_file_logger
     }
 
@@ -2496,6 +2806,7 @@ impl Isolate {
     /// compression cage, and the PTR_COMPR_CAGE_BASE_REGISTER is set to this
     /// value. When pointer compression is off, this is always NULL_ADDRESS.
     #[inline]
+    // DCHECK_IMPLIES(!COMPRESS_POINTERS_BOOL, isolate_data()->cage_base() == NULL_ADDRESS);
     pub unsafe fn cage_base(this: *const Self) -> usize { IsolateData::cage_base(Self::isolate_data(this)) }
 
     /// When pointer compression and external code space are on, this is the base
@@ -2538,15 +2849,16 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn root(this: *const Self, index: RootIndex) -> TaggedObject {
-        TaggedObject::with_o(*RootsTable::index(Self::roots_table_2(this), index))
+        TaggedObject::with_usize(*RootsTable::index(Self::roots_table_2(this), index))
     }
 
     #[inline]
     pub unsafe fn root_handle(this: *mut Self, index: RootIndex) -> Handle<Object> {
-        Handle::<Object>::with_location(RootsTable::index_mut(Self::roots_table(this), index))
+        Handle::with_location(RootsTable::index_mut(Self::roots_table(this), index))
     }
 
     #[inline]
+    // DCHECK(isolate_data()->external_reference_table()->is_initialized());
     pub unsafe fn external_reference_table(this: *mut Self) -> *mut ExternalReferenceTable {
         IsolateData::external_reference_table(Self::isolate_data_mut(this))
     }
@@ -2573,6 +2885,7 @@ impl Isolate {
     }
 
     #[inline]
+    // DCHECK(!ReadOnlyHeap::Contains(owning_slot));
     pub unsafe fn get_js_dispatch_table_space_for(
         this: *mut Self,
         owning_slot: usize,
@@ -2606,12 +2919,14 @@ impl Isolate {
     pub unsafe fn get_and_clear_current_deoptimizer(this: *mut Self) -> *mut Deoptimizer {
         let result = (*this).current_deoptimizer;
         check_not_null!(result, c"(result) != nullptr");
-        (*this).current_deoptimizer = std::ptr::null_mut::<Deoptimizer>();
+        (*this).current_deoptimizer = ptr::null_mut();
         result
     }
 
     #[inline]
     pub unsafe fn set_current_deoptimizer(this: *mut Self, deoptimizer: *mut Deoptimizer) {
+        rt::dcheck!((*this).current_deoptimizer.is_null());
+        rt::dcheck!(!deoptimizer.is_null());
         (*this).current_deoptimizer = deoptimizer;
     }
 
@@ -2705,6 +3020,7 @@ impl Isolate {
     ) {
         // One of builtins_effects_analyzer and builtins_effects_analyzer should be
         // nullptr, but not both.
+        rt::dcheck!((*this).builtins_effects_analyzer.is_null() ^ builtins_effects_analyzer.is_null());
         (*this).builtins_effects_analyzer = builtins_effects_analyzer;
     }
 
@@ -2720,6 +3036,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn set_regexp_static_result_offsets_vector(this: *mut Self, value: *mut i32) {
+        rt::dcheck!(value.is_null() == !Self::regexp_static_result_offsets_vector(this).is_null());
         IsolateData::set_regexp_static_result_offsets_vector(Self::isolate_data_mut(this), value);
     }
 
@@ -2751,7 +3068,7 @@ impl Isolate {
             &raw const (*this).isolate_data.execution_mode,
             IsolateExecutionModeFlag::IsProfiling,
         );
-        FlagsIsolateExecutionModeFlag::to_u8(&raw mut t) != 0
+        FlagsIsolateExecutionModeFlag::to_mask_type_isolate_execution_mode_flag(&raw mut t) != 0
     }
 
     #[inline]
@@ -2778,7 +3095,7 @@ impl Isolate {
             &raw const (*this).isolate_data.execution_mode,
             IsolateExecutionModeFlag::CheckSideEffects,
         );
-        FlagsIsolateExecutionModeFlag::to_u8(&raw mut t) != 0
+        FlagsIsolateExecutionModeFlag::to_mask_type_isolate_execution_mode_flag(&raw mut t) != 0
     }
 
     #[inline]
@@ -2837,6 +3154,7 @@ impl Isolate {
     }
 
     #[inline]
+    // DCHECK_LT(slot, Internals::NUM_ISOLATE_DATA_SLOTS);
     pub unsafe fn get_data(this: *const Self, slot: u32) -> *mut rt::c_void {
         *(&raw const (*this).isolate_data.embedder_data as *const *mut rt::c_void).offset(slot as isize)
     }
@@ -2963,11 +3281,13 @@ impl Isolate {
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(baseline_batch_compiler);
     pub unsafe fn baseline_batch_compiler(this: *const Self) -> *mut BaselineBatchCompiler {
         (*this).baseline_batch_compiler
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(maglev_concurrent_dispatcher);
     pub unsafe fn maglev_concurrent_dispatcher(this: *mut Self) -> *mut MaglevConcurrentDispatcher {
         (*this).maglev_concurrent_dispatcher
     }
@@ -2975,10 +3295,12 @@ impl Isolate {
     #[inline]
     pub unsafe fn concurrent_recompilation_enabled(this: *mut Self) -> bool {
         // Thread is only available with flag enabled.
+        // DCHECK(optimizing_compile_dispatcher == nullptr || v8_flags.concurrent_recompilation);
         !(*this).optimizing_compile_dispatcher.is_null()
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(optimizing_compile_dispatcher);
     pub unsafe fn optimizing_compile_dispatcher(this: *mut Self) -> *mut OptimizingCompileDispatcher {
         (*this).optimizing_compile_dispatcher
     }
@@ -2988,19 +3310,12 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn was_locker_ever_used(this: *const Self) -> bool {
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
-            &raw const (*this).was_locker_ever_used.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).was_locker_ever_used.base, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
     pub unsafe fn set_was_locker_ever_used(this: *mut Self) {
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
-            &raw mut (*this).was_locker_ever_used.base,
-            true,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).was_locker_ever_used.base, true, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
@@ -3017,16 +3332,13 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn next_optimization_id(this: *mut Self) -> i32 {
-        let mut id = __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
-            &raw const (*this).next_optimization_id.base.base,
-            MEMORY_ORDER_SEQ_CST,
-        );
+        let mut id = __atomic_base::load(&raw const (*this).next_optimization_id.base.base, MEMORY_ORDER_SEQ_CST);
         loop {
             let mut next_id = id.wrapping_add(1);
-            if !Smi::is_valid::<i32>(next_id) {
+            if !Smi::is_valid(next_id) {
                 next_id = 0;
             }
-            if __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::compare_exchange_strong(
+            if __atomic_base::compare_exchange_strong(
                 &raw mut (*this).next_optimization_id.base.base,
                 &raw mut id,
                 next_id,
@@ -3064,21 +3376,18 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn next_unique_sfi_id(this: *const Self) -> u32 {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*this).next_unique_sfi_id.base.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).next_unique_sfi_id.base.base, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
     pub unsafe fn get_and_inc_next_unique_sfi_id(this: *mut Self) -> u32 {
-        AtomicBaseTrue::<u32>::fetch_add(&raw mut (*this).next_unique_sfi_id.base, 1, MEMORY_ORDER_RELAXED)
+        AtomicBaseTrue::fetch_add(&raw mut (*this).next_unique_sfi_id.base, 1, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
     pub unsafe fn initialize_next_unique_sfi_id(this: *mut Self, id: u32) {
         let mut expected: u32 = 0; // Called at most once per Isolate on startup.
-        let successfully_exchanged = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::compare_exchange_strong_with_f(
+        let successfully_exchanged = __atomic_base::compare_exchange_strong_with_memory_order(
             &raw mut (*this).next_unique_sfi_id.base.base,
             &raw mut expected,
             id,
@@ -3152,15 +3461,12 @@ impl Isolate {
     #[inline]
     pub unsafe fn set_array_buffer_allocator_shared(this: *mut Self, mut allocator: shared_ptr<ArrayBufferAllocator>) {
         let _allocator = rt::guard(&raw mut allocator);
-        <shared_ptr<ArrayBufferAllocator>>::assign_move(
-            &raw mut (*this).array_buffer_allocator_shared,
-            &raw mut allocator,
-        );
+        shared_ptr::assign_move(&raw mut (*this).array_buffer_allocator_shared, &raw mut allocator);
     }
 
     #[inline]
     pub unsafe fn array_buffer_allocator_shared(this: *const Self) -> shared_ptr<ArrayBufferAllocator> {
-        <shared_ptr<ArrayBufferAllocator>>::new_copy((*this).array_buffer_allocator_shared)
+        shared_ptr::new_copy((*this).array_buffer_allocator_shared)
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -3204,41 +3510,27 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn interpreted_frames_native_stack(this: *const Self) -> bool {
-        V8_FLAGS.interpreted_frames_native_stack.to_bool()
+        V8_FLAGS.interpreted_frames_native_stack.to_value()
     }
 
     #[inline]
     pub unsafe fn set_code_coverage_mode(this: *mut Self, coverage_mode: CoverageMode) {
-        __atomic_base::<CoverageMode, __cxx_atomic_base_impl<CoverageMode>>::store(
-            &raw mut (*this).code_coverage_mode.base,
-            coverage_mode,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).code_coverage_mode.base, coverage_mode, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn code_coverage_mode(this: *const Self) -> CoverageMode {
-        __atomic_base::<CoverageMode, __cxx_atomic_base_impl<CoverageMode>>::load(
-            &raw const (*this).code_coverage_mode.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).code_coverage_mode.base, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
     pub unsafe fn priority(this: *mut Self) -> IsolatePriority {
-        __atomic_base::<IsolatePriority, __cxx_atomic_base_impl<IsolatePriority>>::to_isolate_priority(
-            &raw const (*this).priority.base,
-        )
+        __atomic_base::to_value(&raw const (*this).priority.base)
     }
 
     #[inline]
     pub unsafe fn is_backgrounded(this: *mut Self) -> bool {
-        matches!(
-            __atomic_base::<IsolatePriority, __cxx_atomic_base_impl<IsolatePriority>>::to_isolate_priority(
-                &raw const (*this).priority.base
-            ),
-            IsolatePriority::BestEffort
-        )
+        matches!(__atomic_base::to_value(&raw const (*this).priority.base), IsolatePriority::BestEffort)
     }
 
     /// When efficiency mode is enabled we can favor single core throughput without
@@ -3251,14 +3543,9 @@ impl Isolate {
     #[inline]
     pub unsafe fn efficiency_mode_enabled(this: *mut Self) -> bool {
         if V8_FLAGS.efficiency_mode.value().base.base.base.base.base.has_value() {
-            return *optional::<bool>::deref_move(&mut V8_FLAGS.efficiency_mode.value());
+            return *optional::deref_move(&mut V8_FLAGS.efficiency_mode.value());
         }
-        !matches!(
-            __atomic_base::<IsolatePriority, __cxx_atomic_base_impl<IsolatePriority>>::to_isolate_priority(
-                &raw const (*this).priority.base
-            ),
-            IsolatePriority::UserBlocking
-        )
+        !matches!(__atomic_base::to_value(&raw const (*this).priority.base), IsolatePriority::UserBlocking)
     }
 
     /// In battery saver mode we optimize to reduce total cpu cycles spent. Battery
@@ -3268,20 +3555,20 @@ impl Isolate {
     #[inline]
     pub unsafe fn battery_saver_mode_enabled(this: *mut Self) -> bool {
         if V8_FLAGS.battery_saver_mode.value().base.base.base.base.base.has_value() {
-            return *optional::<bool>::deref_move(&mut V8_FLAGS.battery_saver_mode.value());
+            return *optional::deref_move(&mut V8_FLAGS.battery_saver_mode.value());
         }
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(&raw const (*this).battery_saver_mode_enabled.base)
+        __atomic_base::to_value(&raw const (*this).battery_saver_mode_enabled.base)
     }
 
     #[inline]
     pub unsafe fn memory_saver_mode_enabled(this: *mut Self) -> bool {
-        if V8_FLAGS.optimize_for_size.to_bool() {
+        if V8_FLAGS.optimize_for_size.to_value() {
             return true;
         }
         if V8_FLAGS.memory_saver_mode.value().base.base.base.base.base.has_value() {
-            return *optional::<bool>::deref_move(&mut V8_FLAGS.memory_saver_mode.value());
+            return *optional::deref_move(&mut V8_FLAGS.memory_saver_mode.value());
         }
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(&raw const (*this).memory_saver_mode_enabled.base)
+        __atomic_base::to_value(&raw const (*this).memory_saver_mode_enabled.base)
     }
 
     #[inline]
@@ -3374,6 +3661,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn set_trusted_pointer_publishing_scope(this: *mut Self, scope: *mut TrustedPointerPublishingScope) {
+        rt::dcheck!(Self::trusted_pointer_publishing_scope(this).is_null() != scope.is_null());
         (*this).isolate_data.trusted_pointer_publishing_scope = scope;
     }
 
@@ -3404,18 +3692,20 @@ impl Isolate {
 
     /// Returns true when this isolate contains the shared spaces.
     #[inline]
+    // DCHECK(is_shared_space_isolate_initialized);
     pub unsafe fn is_shared_space_isolate(this: *const Self) -> bool { (*this).is_shared_space_isolate }
 
     /// Returns the isolate that owns the shared spaces.
     #[inline]
+    // DCHECK(has_shared_space());
     pub unsafe fn shared_space_isolate(this: *const Self) -> *mut Self {
-        *optional::<*mut Self>::value(&raw const (*this).shared_space_isolate)
+        *optional::value(&raw const (*this).shared_space_isolate)
     }
 
     /// Returns true when this isolate supports allocation in shared spaces.
     #[inline]
     pub unsafe fn has_shared_space(this: *const Self) -> bool {
-        !(*optional::<*mut Self>::value(&raw const (*this).shared_space_isolate)).is_null()
+        !(*optional::value(&raw const (*this).shared_space_isolate)).is_null()
     }
 
     #[inline]
@@ -3433,7 +3723,7 @@ impl Isolate {
     /// --shared-string-table is removed.
     #[inline]
     pub unsafe fn owns_string_tables(this: *const Self) -> bool {
-        !FlagValues::SHARED_STRING_TABLE.to_bool() || Self::is_shared_space_isolate(this)
+        !FlagValues::SHARED_STRING_TABLE.to_value() || Self::is_shared_space_isolate(this)
     }
 
     #[inline]
@@ -3459,10 +3749,7 @@ impl Isolate {
     /// constant-folding optimizations in this isolate.
     #[inline]
     pub unsafe fn is_context_slot_not_assigned_unreliable(this: *const Self) -> bool {
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
-            &raw const (*this).context_slot_not_assigned_is_unreliable.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).context_slot_not_assigned_is_unreliable.base, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
@@ -3481,7 +3768,7 @@ impl Isolate {
     #[inline]
     pub unsafe fn freeze(this: *mut Self, is_frozen: bool) {
         (*this).is_frozen = is_frozen;
-        if V8_FLAGS.freeze_forces_marking_finalization.to_bool() && Self::is_frozen(this) {
+        if V8_FLAGS.freeze_forces_marking_finalization.to_value() && Self::is_frozen(this) {
             // We will either finalize an ongoing GC, or simply do a GC to reclaim
             // any unreachable memory.
             Heap::finalize_incremental_marking_atomically_if_running(
@@ -3492,9 +3779,7 @@ impl Isolate {
     }
 
     #[inline]
-    pub unsafe fn task_runner(this: *const Self) -> shared_ptr<TaskRunner> {
-        <shared_ptr<TaskRunner>>::new_copy((*this).task_runner)
-    }
+    pub unsafe fn task_runner(this: *const Self) -> shared_ptr<TaskRunner> { shared_ptr::new_copy((*this).task_runner) }
 
     /// See IsolateForSandbox.
     #[inline]
@@ -3522,19 +3807,18 @@ impl ICUObjectCacheEntry {
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
         string::assign_move(&raw mut (*this).locales, &raw mut (*other).locales);
-        <shared_ptr<UMemory>>::assign_move(&raw mut (*this).obj, &raw mut (*other).obj);
+        shared_ptr::assign_move(&raw mut (*this).obj, &raw mut (*other).obj);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <shared_ptr<UMemory>>::destroy(&raw mut (*this).obj);
+        shared_ptr::destroy(&raw mut (*this).obj);
         string::destroy(&raw mut (*this).locales);
     }
 }
 
 rt::forward!(Isolate as factory_base::StringTable: string_table(this: *const Self) -> *mut StringTable = Self::string_table);
-rt::forward!(Isolate as deserializer::V8FileLogger<V8FileLogger>: v8_file_logger(this: *const Self) -> *mut V8FileLogger = Self::v8_file_logger);
 rt::forward!(Isolate as factory_base::Heap<Heap>: heap(this: *mut Self) -> *mut Heap = Self::heap_mut);
 rt::forward!(Isolate as factory_base::RootsTable: roots_table(this: *mut Self) -> *mut RootsTable = Self::roots_table);
 rt::forward!(Isolate as Root: root(this: *const Self, index: RootIndex) -> TaggedObject = Self::root);
@@ -3591,10 +3875,9 @@ impl NullContextScope {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { SaveAndSwitchContext::destroy(this as *mut SaveAndSwitchContext); }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        SaveAndSwitchContext::construct(this as *mut SaveAndSwitchContext, isolate, <Tagged<contexts::Context>>::new());
+        SaveAndSwitchContext::construct(this as *mut SaveAndSwitchContext, isolate, Tagged::new());
     }
 }
 
@@ -3748,14 +4031,16 @@ impl Isolate {
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn set_context(this: *mut Self, context: Tagged<contexts::Context>) {
+        rt::dcheck!(context.base.is_null() || is_context_heap_object(context.base));
         (*Self::thread_local_top_mut(this)).context = context;
     }
 
     #[cfg(not(feature = "libv8.so"))]
     /// Returns the current native context.
     #[inline]
+    // DCHECK(!context().is_null());
     pub unsafe fn native_context(this: *mut Self) -> Handle<NativeContext> {
-        handle::<Tagged<NativeContext>, NativeContext>(
+        handle::<NativeContext, Tagged<NativeContext>>(
             contexts::Context::native_context(Self::context(this).arrow()),
             this,
         )
@@ -3763,6 +4048,7 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!context().is_null());
     pub unsafe fn raw_native_context(this: *mut Self) -> Tagged<NativeContext> {
         contexts::Context::native_context(Self::context(this).arrow())
     }
@@ -3770,6 +4056,7 @@ impl Isolate {
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn set_topmost_script_having_context(this: *mut Self, context: Tagged<contexts::Context>) {
+        rt::dcheck!(context.base.is_null() || is_context_heap_object(context.base));
         (*Self::thread_local_top_mut(this)).topmost_script_having_context = context;
     }
 
@@ -3777,7 +4064,7 @@ impl Isolate {
     #[inline]
     pub unsafe fn clear_topmost_script_having_context(this: *mut Self) {
         const { assert!(contexts::Context::NO_CONTEXT == 0) };
-        (*Self::thread_local_top_mut(this)).topmost_script_having_context = <Tagged<contexts::Context>>::new();
+        (*Self::thread_local_top_mut(this)).topmost_script_having_context = Tagged::new();
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -3789,14 +4076,22 @@ impl Isolate {
             // inside the Api callback however direct calls of Api callbacks from
             // builtins or optimized code do not change the current VM state, so we
             // allow JS VM state too.
+            rt::dcheck!(
+                matches!(Self::current_vm_state(this), StateTag::EXTERNAL)
+                    || matches!(Self::current_vm_state(this), StateTag::JS)
+            ); // called from JS code directly
             let incumbent_context = contexts::Context::native_context(maybe_topmost_script_having_context.arrow());
-            return direct_handle_tagged::<Tagged<NativeContext>, NativeContext>(incumbent_context, this);
+            // DCHECK_EQ(incumbent_context, *get_incumbent_context_slow());
+            return direct_handle_tagged::<NativeContext, Tagged<NativeContext>>(incumbent_context, this);
         }
         Self::get_incumbent_context_slow(this)
     }
 
     #[inline]
     pub unsafe fn set_pending_message(this: *mut Self, message_obj: TaggedObject) {
+        rt::dcheck!(
+            is_the_hole_object(message_obj) || crate::src::objects::heap_object::is_js_message_object(message_obj)
+        );
         (*Self::thread_local_top_mut(this)).pending_message = message_obj;
     }
 
@@ -3819,17 +4114,20 @@ impl Isolate {
     #[inline]
     pub unsafe fn exception(this: *mut Self) -> TaggedObject {
         check!(Self::has_exception(this), c"has_exception()");
+        rt::dcheck!(!is_exception_hole_object((*Self::thread_local_top_mut(this)).exception));
         (*Self::thread_local_top_mut(this)).exception
     }
 
     #[inline]
     pub unsafe fn set_exception(this: *mut Self, exception_obj: TaggedObject) {
+        rt::dcheck!(!is_exception_hole_object(exception_obj));
         (*Self::thread_local_top_mut(this)).exception = exception_obj;
     }
 
     /// Clear the exception only from V8, not from a possible external try-catch.
     #[inline]
     pub unsafe fn clear_internal_exception(this: *mut Self) {
+        rt::dcheck!(!is_exception_hole_object((*Self::thread_local_top_mut(this)).exception));
         TaggedObject::assign(
             &raw mut (*Self::thread_local_top_mut(this)).exception,
             ReadOnlyRoots::from_isolate(this).the_hole_value().base.base.base,
@@ -3848,6 +4146,7 @@ impl Isolate {
     #[inline]
     pub unsafe fn has_exception(this: *mut Self) -> bool {
         let top = Self::thread_local_top_mut(this);
+        rt::dcheck!(!is_exception_hole_object((*top).exception));
         !is_the_hole_object((*top).exception)
     }
 
@@ -3882,9 +4181,9 @@ impl Isolate {
         }
         !LookupIterator::has_internal_marker_property(
             this,
-            cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(exception),
-            DirectHandle::<Symbol>::from_handle(FactoryBase::<Factory>::wasm_uncatchable_symbol::<Self>(
-                Self::factory(this) as *mut FactoryBase<Factory>,
+            cast::<JSReceiver, Object, _, _>(exception),
+            DirectHandle::from_handle(FactoryBase::wasm_uncatchable_symbol::<Self>(
+                Self::factory(this) as *mut FactoryBase<Factory>
             )),
         )
     }
@@ -3892,37 +4191,22 @@ impl Isolate {
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn fire_before_call_entered_callback(this: *mut Self) {
-        for callback in
-            rt::each(
-                vector::<
-                    Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                    allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>,
-                >::begin_mut(&raw mut (*this).before_call_entered_callbacks)
-                .__i,
-                vector::<
-                    Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                    allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>,
-                >::end_mut(&raw mut (*this).before_call_entered_callbacks)
-                .__i,
-            )
-        {
+        for callback in rt::each(
+            vector::begin_mut(&raw mut (*this).before_call_entered_callbacks).__i,
+            vector::end_mut(&raw mut (*this).before_call_entered_callbacks).__i,
+        ) {
             rt::known(*callback)(this as *mut v8_isolate::Isolate);
         }
     }
 
     #[inline]
     pub unsafe fn default_microtask_queue(this: *const Self) -> *mut MicrotaskQueue {
-        BasicPersistent::<MicrotaskQueue, StrongPersistentPolicy>::to_microtask_queue_ptr(
-            &raw const (*this).default_microtask_queue,
-        )
+        BasicPersistent::to_ptr(&raw const (*this).default_microtask_queue)
     }
 
     #[inline]
     pub unsafe fn set_default_microtask_queue(this: *mut Self, value: *mut MicrotaskQueue) {
-        BasicPersistent::<MicrotaskQueue, StrongPersistentPolicy>::assign_2(
-            &raw mut (*this).default_microtask_queue,
-            value,
-        );
+        BasicPersistent::assign_2(&raw mut (*this).default_microtask_queue, value);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -3930,7 +4214,7 @@ impl Isolate {
     /// a builtin object, or a JS global object.
     #[inline]
     pub unsafe fn global_object(this: *mut Self) -> Handle<JSGlobalObject> {
-        handle::<Tagged<JSGlobalObject>, JSGlobalObject>(
+        handle::<JSGlobalObject, Tagged<JSGlobalObject>>(
             contexts::Context::global_object(Self::context(this).arrow()),
             this,
         )
@@ -3940,7 +4224,7 @@ impl Isolate {
     /// Returns the global proxy object of the current context.
     #[inline]
     pub unsafe fn global_proxy(this: *mut Self) -> Handle<JSGlobalProxy> {
-        handle::<Tagged<JSGlobalProxy>, JSGlobalProxy>(
+        handle::<JSGlobalProxy, Tagged<JSGlobalProxy>>(
             contexts::Context::global_proxy(Self::context(this).arrow()),
             this,
         )
@@ -3972,7 +4256,7 @@ impl ExceptionScope {
     }
 }
 
-rt::forward!(ExceptionScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ExceptionScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Isolate {
     /// Returns true if array is the initial array prototype of its own creation
@@ -3981,15 +4265,16 @@ impl Isolate {
     pub unsafe fn is_initial_array_prototype(this: *mut Self, array: Tagged<JSArray>) -> bool {
         Self::is_in_creation_context(
             this,
-            <Tagged<JSObject>>::from_tagged::<JSArray>(array),
+            Tagged::from_tagged(array),
             ContextField::INITIAL_ARRAY_PROTOTYPE_INDEX as u32,
         )
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn accessor_property_descriptor_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::accessor_property_descriptor_map(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -3999,8 +4284,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn aggregate_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::aggregate_error_function(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4010,8 +4296,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn array_buffer_fun(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::array_buffer_fun(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4019,8 +4306,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn array_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::array_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4028,8 +4316,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn async_function_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::async_function_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4037,8 +4326,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn async_function_with_name_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::async_function_with_name_map(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4048,8 +4338,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn bigint_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::bigint_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4057,8 +4348,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn block_context_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::block_context_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4066,8 +4358,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn boolean_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::boolean_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4075,8 +4368,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn bound_function_with_constructor_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::bound_function_with_constructor_map(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4086,8 +4380,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn bound_function_without_constructor_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::bound_function_without_constructor_map(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4097,8 +4392,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn callsite_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::callsite_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4106,8 +4402,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn catch_context_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::catch_context_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4115,8 +4412,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn class_function_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::class_function_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4124,8 +4422,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn context_extension_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::context_extension_function(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4135,8 +4434,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn data_property_descriptor_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::data_property_descriptor_map(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4146,8 +4446,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn date_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::date_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4155,8 +4456,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn debug_evaluate_context_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::debug_evaluate_context_map(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4166,8 +4468,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn empty_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::empty_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4175,8 +4478,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::error_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4184,8 +4488,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn error_to_string(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::error_to_string(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4193,8 +4498,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn eval_context_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::eval_context_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4202,8 +4508,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn eval_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::eval_error_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4211,8 +4518,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn function_context_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::function_context_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4220,8 +4528,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn function_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::function_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4229,8 +4538,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn function_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::function_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4238,8 +4548,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn function_prototype_apply(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::function_prototype_apply(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4249,8 +4560,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn function_to_string(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::function_to_string(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4258,8 +4570,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn function_with_name_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::function_with_name_map(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4269,8 +4582,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn function_with_readonly_prototype_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::function_with_readonly_prototype_map(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4280,8 +4594,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn function_without_prototype_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::function_without_prototype_map(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4291,8 +4606,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn global_parse_float_fun(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::global_parse_float_fun(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4302,8 +4618,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn global_parse_int_fun(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::global_parse_int_fun(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4311,8 +4628,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn initial_array_prototype(this: *mut Self) -> Handle<JSObject> {
-        Handle::<JSObject>::with_object(
+        Handle::with_object(
             contexts::Context::initial_array_prototype(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4322,8 +4640,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn initial_object_prototype(this: *mut Self) -> Handle<JSObject> {
-        Handle::<JSObject>::with_object(
+        Handle::with_object(
             contexts::Context::initial_object_prototype(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4333,8 +4652,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn intl_date_time_format_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::intl_date_time_format_function(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4344,8 +4664,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn intl_number_format_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::intl_number_format_function(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4355,8 +4676,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn js_deferred_module_namespace_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::js_deferred_module_namespace_map(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4366,8 +4688,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn js_module_namespace_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::js_module_namespace_map(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4377,8 +4700,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn js_raw_json_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::js_raw_json_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4386,8 +4710,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn map_delete(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::map_delete(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4395,8 +4720,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn map_get(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::map_get(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4404,8 +4730,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn map_has(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::map_has(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4413,8 +4740,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn map_set(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::map_set(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4422,8 +4750,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn meta_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::meta_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4431,8 +4760,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn module_context_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::module_context_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4440,8 +4770,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn number_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::number_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4449,8 +4780,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn object_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::object_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4458,8 +4790,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn object_function_prototype(this: *mut Self) -> Handle<JSObject> {
-        Handle::<JSObject>::with_object(
+        Handle::with_object(
             contexts::Context::object_function_prototype(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4469,8 +4802,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn object_function_prototype_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::object_function_prototype_map(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4480,8 +4814,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn object_to_string(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::object_to_string(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4489,8 +4824,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn perform_promise_then(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::perform_promise_then(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4498,8 +4834,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn promise_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::promise_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4507,8 +4844,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn promise_resolve(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::promise_resolve(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4516,8 +4854,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn proxy_callable_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::proxy_callable_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4525,8 +4864,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn proxy_constructor_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::proxy_constructor_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4534,8 +4874,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn proxy_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::proxy_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4543,8 +4884,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn range_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::range_error_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4552,8 +4894,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn reference_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::reference_error_function(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4563,8 +4906,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn regexp_exec_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::regexp_exec_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4572,8 +4916,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn regexp_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::regexp_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4581,8 +4926,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn regexp_last_match_info(this: *mut Self) -> Handle<RegExpMatchInfo> {
-        Handle::<RegExpMatchInfo>::with_object(
+        Handle::with_object(
             contexts::Context::regexp_last_match_info(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4592,8 +4938,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn regexp_prototype_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::regexp_prototype_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4601,8 +4948,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn regexp_result_indices_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::regexp_result_indices_map(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4612,8 +4960,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn set_add(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::set_add(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4621,8 +4970,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn set_delete(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::set_delete(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4630,8 +4980,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn set_has(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::set_has(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4639,8 +4990,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn shared_array_buffer_fun(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::shared_array_buffer_fun(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4650,8 +5002,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn sloppy_arguments_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::sloppy_arguments_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4659,8 +5012,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn slow_object_with_null_prototype_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::slow_object_with_null_prototype_map(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4670,8 +5024,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn slow_object_with_object_prototype_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::slow_object_with_object_prototype_map(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4681,8 +5036,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn strict_arguments_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::strict_arguments_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4690,8 +5046,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn string_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::string_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4699,8 +5056,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn syntax_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::syntax_error_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4708,8 +5066,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn type_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::type_error_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4717,8 +5076,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn typed_array_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::typed_array_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4726,8 +5086,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn typed_array_prototype(this: *mut Self) -> Handle<JSObject> {
-        Handle::<JSObject>::with_object(
+        Handle::with_object(
             contexts::Context::typed_array_prototype(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4735,8 +5096,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn uri_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::uri_error_function(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4744,8 +5106,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn wasm_compile_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::wasm_compile_error_function(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4755,8 +5118,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn wasm_debug_maps(this: *mut Self) -> Handle<FixedArray> {
-        Handle::<FixedArray>::with_object(
+        Handle::with_object(
             contexts::Context::wasm_debug_maps(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4764,8 +5128,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn wasm_exported_function_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::wasm_exported_function_map(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4775,8 +5140,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn wasm_link_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::wasm_link_error_function(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4786,8 +5152,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn wasm_module_constructor(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::wasm_module_constructor(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4797,8 +5164,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn wasm_runtime_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::wasm_runtime_error_function(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4808,8 +5176,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn wasm_suspend_error_function(this: *mut Self) -> Handle<JSFunction> {
-        Handle::<JSFunction>::with_object(
+        Handle::with_object(
             contexts::Context::wasm_suspend_error_function(
                 Self::raw_native_context(this).arrow() as *const contexts::Context
             ),
@@ -4819,8 +5188,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK(!raw_native_context().is_null());
     pub unsafe fn with_context_map(this: *mut Self) -> Handle<Map> {
-        Handle::<Map>::with_object(
+        Handle::with_object(
             contexts::Context::with_context_map(Self::raw_native_context(this).arrow() as *const contexts::Context),
             this,
         )
@@ -4844,7 +5214,7 @@ impl SetCurrentIsolateScope {
     pub unsafe fn destroy(this: *mut Self) { Isolate::set_current((*this).previous_isolate); }
 }
 
-rt::forward!(SetCurrentIsolateScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(SetCurrentIsolateScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 pub unsafe fn default_embedded_blob_code() -> *const u8 { v8_default_embedded_blob_code_.p() as *const u8 }
 
@@ -4903,11 +5273,11 @@ pub static CURRENT_EMBEDDED_BLOB_DATA_SIZE: rt::Global<atomic<u32, AtomicBaseTru
 /// - current_embedded_blob_refs
 pub static CURRENT_EMBEDDED_BLOB_REFCOUNT_MUTEX: rt::Global<LazyMutex> = rt::Global::zeroed();
 
-pub static STICKY_EMBEDDED_BLOB_CODE: rt::Global<*const u8> = rt::Global::new(std::ptr::null::<u8>());
+pub static STICKY_EMBEDDED_BLOB_CODE: rt::Global<*const u8> = rt::Global::new(ptr::null());
 
 pub static STICKY_EMBEDDED_BLOB_CODE_SIZE: rt::Global<u32> = rt::Global::new(0);
 
-pub static STICKY_EMBEDDED_BLOB_DATA: rt::Global<*const u8> = rt::Global::new(std::ptr::null::<u8>());
+pub static STICKY_EMBEDDED_BLOB_DATA: rt::Global<*const u8> = rt::Global::new(ptr::null());
 
 pub static STICKY_EMBEDDED_BLOB_DATA_SIZE: rt::Global<u32> = rt::Global::new(0);
 
@@ -4941,9 +5311,9 @@ pub unsafe fn free_current_embedded_blob() {
     if sticky_embedded_blob_code().is_null() {
         return;
     }
-    let _cmp = cmp_eq_impl_9::<u8>(sticky_embedded_blob_code(), Isolate::current_embedded_blob_code());
+    let _cmp = cmp_eq_impl_13(sticky_embedded_blob_code(), Isolate::current_embedded_blob_code());
     rt::check!(_cmp, v8_fatal, c"StickyEmbeddedBlobCode() == Isolate::CurrentEmbeddedBlobCode()");
-    let _cmp = cmp_eq_impl_9::<u8>(sticky_embedded_blob_data(), Isolate::current_embedded_blob_data());
+    let _cmp = cmp_eq_impl_13(sticky_embedded_blob_data(), Isolate::current_embedded_blob_data());
     rt::check!(_cmp, v8_fatal, c"StickyEmbeddedBlobData() == Isolate::CurrentEmbeddedBlobData()");
     OffHeapInstructionStream::free_off_heap_off_heap_instruction_stream(
         Isolate::current_embedded_blob_code() as *mut u8,
@@ -4953,27 +5323,19 @@ pub unsafe fn free_current_embedded_blob() {
     );
     __atomic_base::<*const u8, __cxx_atomic_base_impl<*const u8>>::store(
         CURRENT_EMBEDDED_BLOB_CODE.p() as *mut __atomic_base<*const u8, __cxx_atomic_base_impl<*const u8>>,
-        std::ptr::null::<u8>(),
+        ptr::null(),
         MEMORY_ORDER_RELAXED,
     );
-    __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
-        &raw mut (*CURRENT_EMBEDDED_BLOB_CODE_SIZE.p()).base.base,
-        0,
-        MEMORY_ORDER_RELAXED,
-    );
+    __atomic_base::store(&raw mut (*CURRENT_EMBEDDED_BLOB_CODE_SIZE.p()).base.base, 0, MEMORY_ORDER_RELAXED);
     __atomic_base::<*const u8, __cxx_atomic_base_impl<*const u8>>::store(
         CURRENT_EMBEDDED_BLOB_DATA.p() as *mut __atomic_base<*const u8, __cxx_atomic_base_impl<*const u8>>,
-        std::ptr::null::<u8>(),
+        ptr::null(),
         MEMORY_ORDER_RELAXED,
     );
-    __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
-        &raw mut (*CURRENT_EMBEDDED_BLOB_DATA_SIZE.p()).base.base,
-        0,
-        MEMORY_ORDER_RELAXED,
-    );
-    *STICKY_EMBEDDED_BLOB_CODE.p() = std::ptr::null::<u8>();
+    __atomic_base::store(&raw mut (*CURRENT_EMBEDDED_BLOB_DATA_SIZE.p()).base.base, 0, MEMORY_ORDER_RELAXED);
+    *STICKY_EMBEDDED_BLOB_CODE.p() = ptr::null();
     *STICKY_EMBEDDED_BLOB_CODE_SIZE.p() = 0;
-    *STICKY_EMBEDDED_BLOB_DATA.p() = std::ptr::null::<u8>();
+    *STICKY_EMBEDDED_BLOB_DATA.p() = ptr::null();
     *STICKY_EMBEDDED_BLOB_DATA_SIZE.p() = 0;
 }
 
@@ -4984,7 +5346,7 @@ impl Isolate {
         // See blob lifecycle controls above for descriptions of when the current
         // embedded blob may change (e.g. in tests or mksnapshot). If the blob is
         // binary-embedded, it is immortal immovable.
-        let code = __atomic_base::<*const u8, __cxx_atomic_base_impl<*const u8>>::load(
+        let code = __atomic_base::load(
             CURRENT_EMBEDDED_BLOB_CODE.p() as *const __atomic_base<*const u8, __cxx_atomic_base_impl<*const u8>>,
             MEMORY_ORDER_RELAXED,
         );
@@ -5001,22 +5363,22 @@ impl Isolate {
         (*this).embedded_blob_code_size = code_size;
         (*this).embedded_blob_data = data;
         (*this).embedded_blob_data_size = data_size;
-        __atomic_base::<*const u8, __cxx_atomic_base_impl<*const u8>>::store(
+        __atomic_base::store(
             CURRENT_EMBEDDED_BLOB_CODE.p() as *mut __atomic_base<*const u8, __cxx_atomic_base_impl<*const u8>>,
             code,
             MEMORY_ORDER_RELAXED,
         );
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        __atomic_base::store(
             &raw mut (*CURRENT_EMBEDDED_BLOB_CODE_SIZE.p()).base.base,
             code_size,
             MEMORY_ORDER_RELAXED,
         );
-        __atomic_base::<*const u8, __cxx_atomic_base_impl<*const u8>>::store(
+        __atomic_base::store(
             CURRENT_EMBEDDED_BLOB_DATA.p() as *mut __atomic_base<*const u8, __cxx_atomic_base_impl<*const u8>>,
             data,
             MEMORY_ORDER_RELAXED,
         );
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        __atomic_base::store(
             &raw mut (*CURRENT_EMBEDDED_BLOB_DATA_SIZE.p()).base.base,
             data_size,
             MEMORY_ORDER_RELAXED,
@@ -5025,41 +5387,33 @@ impl Isolate {
 
     pub unsafe fn clear_embedded_blob(this: *mut Self) {
         check!(*ENABLE_EMBEDDED_BLOB_REFCOUNTING.p(), c"enable_embedded_blob_refcounting_");
-        let _cmp = cmp_eq_impl_9::<u8>((*this).embedded_blob_code, Self::current_embedded_blob_code());
+        let _cmp = cmp_eq_impl_13((*this).embedded_blob_code, Self::current_embedded_blob_code());
         rt::check!(_cmp, v8_fatal, c"embedded_blob_code_ == CurrentEmbeddedBlobCode()");
-        let _cmp = cmp_eq_impl_9::<u8>((*this).embedded_blob_code, sticky_embedded_blob_code());
+        let _cmp = cmp_eq_impl_13((*this).embedded_blob_code, sticky_embedded_blob_code());
         rt::check!(_cmp, v8_fatal, c"embedded_blob_code_ == StickyEmbeddedBlobCode()");
-        let _cmp = cmp_eq_impl_9::<u8>((*this).embedded_blob_data, Self::current_embedded_blob_data());
+        let _cmp = cmp_eq_impl_13((*this).embedded_blob_data, Self::current_embedded_blob_data());
         rt::check!(_cmp, v8_fatal, c"embedded_blob_data_ == CurrentEmbeddedBlobData()");
-        let _cmp = cmp_eq_impl_9::<u8>((*this).embedded_blob_data, sticky_embedded_blob_data());
+        let _cmp = cmp_eq_impl_13((*this).embedded_blob_data, sticky_embedded_blob_data());
         rt::check!(_cmp, v8_fatal, c"embedded_blob_data_ == StickyEmbeddedBlobData()");
-        (*this).embedded_blob_code = std::ptr::null::<u8>();
+        (*this).embedded_blob_code = ptr::null();
         (*this).embedded_blob_code_size = 0;
-        (*this).embedded_blob_data = std::ptr::null::<u8>();
+        (*this).embedded_blob_data = ptr::null();
         (*this).embedded_blob_data_size = 0;
         __atomic_base::<*const u8, __cxx_atomic_base_impl<*const u8>>::store(
             CURRENT_EMBEDDED_BLOB_CODE.p() as *mut __atomic_base<*const u8, __cxx_atomic_base_impl<*const u8>>,
-            std::ptr::null::<u8>(),
+            ptr::null(),
             MEMORY_ORDER_RELAXED,
         );
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
-            &raw mut (*CURRENT_EMBEDDED_BLOB_CODE_SIZE.p()).base.base,
-            0,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*CURRENT_EMBEDDED_BLOB_CODE_SIZE.p()).base.base, 0, MEMORY_ORDER_RELAXED);
         __atomic_base::<*const u8, __cxx_atomic_base_impl<*const u8>>::store(
             CURRENT_EMBEDDED_BLOB_DATA.p() as *mut __atomic_base<*const u8, __cxx_atomic_base_impl<*const u8>>,
-            std::ptr::null::<u8>(),
+            ptr::null(),
             MEMORY_ORDER_RELAXED,
         );
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
-            &raw mut (*CURRENT_EMBEDDED_BLOB_DATA_SIZE.p()).base.base,
-            0,
-            MEMORY_ORDER_RELAXED,
-        );
-        *STICKY_EMBEDDED_BLOB_CODE.p() = std::ptr::null::<u8>();
+        __atomic_base::store(&raw mut (*CURRENT_EMBEDDED_BLOB_DATA_SIZE.p()).base.base, 0, MEMORY_ORDER_RELAXED);
+        *STICKY_EMBEDDED_BLOB_CODE.p() = ptr::null();
         *STICKY_EMBEDDED_BLOB_CODE_SIZE.p() = 0;
-        *STICKY_EMBEDDED_BLOB_DATA.p() = std::ptr::null::<u8>();
+        *STICKY_EMBEDDED_BLOB_DATA.p() = ptr::null();
         *STICKY_EMBEDDED_BLOB_DATA_SIZE.p() = 0;
     }
 
@@ -5074,31 +5428,25 @@ impl Isolate {
     pub unsafe fn embedded_blob_data_size(this: *const Self) -> u32 { (*this).embedded_blob_data_size }
 
     pub unsafe fn current_embedded_blob_code() -> *const u8 {
-        __atomic_base::<*const u8, __cxx_atomic_base_impl<*const u8>>::load(
+        __atomic_base::load(
             CURRENT_EMBEDDED_BLOB_CODE.p() as *const __atomic_base<*const u8, __cxx_atomic_base_impl<*const u8>>,
             MEMORY_ORDER_RELAXED,
         )
     }
 
     pub unsafe fn current_embedded_blob_code_size() -> u32 {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*CURRENT_EMBEDDED_BLOB_CODE_SIZE.p()).base.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*CURRENT_EMBEDDED_BLOB_CODE_SIZE.p()).base.base, MEMORY_ORDER_RELAXED)
     }
 
     pub unsafe fn current_embedded_blob_data() -> *const u8 {
-        __atomic_base::<*const u8, __cxx_atomic_base_impl<*const u8>>::load(
+        __atomic_base::load(
             CURRENT_EMBEDDED_BLOB_DATA.p() as *const __atomic_base<*const u8, __cxx_atomic_base_impl<*const u8>>,
             MEMORY_ORDER_RELAXED,
         )
     }
 
     pub unsafe fn current_embedded_blob_data_size() -> u32 {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*CURRENT_EMBEDDED_BLOB_DATA_SIZE.p()).base.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*CURRENT_EMBEDDED_BLOB_DATA_SIZE.p()).base.base, MEMORY_ORDER_RELAXED)
     }
 
     /// Returns a region from which it's possible to make pc-relative (short)
@@ -5117,6 +5465,7 @@ impl Isolate {
             return AddressRegion::with_address(NULL_ADDRESS, max_size);
         }
         let radius = MAX_PC_RELATIVE_CODE_RANGE_IN_MB * MB as usize;
+        rt::dcheck!((Self::current_embedded_blob_code_size() as usize) < radius);
         let embedded_blob_code_start = Self::current_embedded_blob_code() as usize;
         if embedded_blob_code_start == NULL_ADDRESS {
             // Return empty region if there's no embedded blob.
@@ -5137,20 +5486,23 @@ impl Isolate {
     /// layout and the builtins constants table to remain unchanged from
     /// build-time.
     pub unsafe fn hash_isolate_for_embedded_blob(this: *mut Self) -> usize {
+        // DCHECK(builtins.is_initialized());
+        // DCHECK(Builtins::AllBuiltinsAreIsolateIndependent());
         let mut hash = HASH_ISOLATE_FOR_EMBEDDED_BLOB_SEED;
         // Hash static entries of the roots table.
-        hash = hash_combine_7::<usize, bool, usize>(hash, &true);
-        hash = hash_combine_i32_2::<usize>(hash, &(RootIndex::READ_ONLY_ROOTS_COUNT as i32));
+        hash = hash_combine_with_2_args_2::<usize, bool>(hash, &true);
+        hash = hash_combine::<usize>(hash, &(RootIndex::READ_ONLY_ROOTS_COUNT as i32));
         // As many lines as before: heap snapshots print the number of one below.
         let mut i = RootIndex::FIRST_READ_ONLY_ROOT;
         while i as u16 <= RootIndex::LAST_READ_ONLY_ROOT as u16 {
-            hash = hash_combine_7::<u32, usize, u32>(crate::static_roots::AddressOf(i), &raw const hash);
+            hash = hash_combine_with_2_args_2::<u32, usize>(crate::static_roots::AddressOf(i), &raw const hash);
             inc(&raw mut i);
         }
         // Hash data sections of builtin code objects.
         let mut builtin = Builtins::kFirst;
         while builtin <= Builtins::kLast {
             let code = Builtins::code(Self::builtins(this), builtin);
+            // DCHECK(Internals::has_heap_object_tag(code.ptr()));
             let code_ptr = code.base.address() as *mut u8;
             // These static asserts ensure we don't miss relevant fields. We don't hash
             // instruction_start, but other data fields must remain the same.
@@ -5172,7 +5524,7 @@ impl Isolate {
             // and thus might differ from the default state.
             let mut flags = Code::flags(code.arrow(), RELAXED_LOAD);
             flags &= !<BitField<bool, 4, 1>>::MASK_BOOL;
-            hash = hash_combine_7::<usize, u32, usize>(hash, &raw const flags);
+            hash = hash_combine_with_2_args_2::<usize, u32>(hash, &raw const flags);
             // Proceed past the flags field.
             for j in START_OFFSET..Code::UNALIGNED_SIZE as i32 {
                 hash = hash_combine_usize_2(hash, *code_ptr.offset(j as isize) as usize);
@@ -5180,7 +5532,7 @@ impl Isolate {
             builtins::inc(&raw mut builtin);
         }
         // The builtins constants table is also tightly tied to embedded builtins.
-        hash = hash_combine_7::<usize, u32, usize>(
+        hash = hash_combine_with_2_args_2::<usize, u32>(
             hash,
             SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 Heap::builtins_constants_table(&raw mut (*this).heap).arrow() as *const FixedArrayBase,
@@ -5216,7 +5568,7 @@ impl Isolate {
             let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).thread_data_table_mutex));
             per_thread = ThreadDataTable::lookup(&raw mut (*this).thread_data_table, thread_id);
             if per_thread.is_null() {
-                if V8_FLAGS.adjust_os_scheduling_parameters.to_bool() {
+                if V8_FLAGS.adjust_os_scheduling_parameters.to_value() {
                     OS::adjust_scheduling_params();
                 }
                 per_thread = rt::new_at(
@@ -5225,6 +5577,7 @@ impl Isolate {
                 );
                 ThreadDataTable::insert(&raw mut (*this).thread_data_table, per_thread);
             }
+            rt::dcheck!(ThreadDataTable::lookup(&raw mut (*this).thread_data_table, thread_id) == per_thread);
         }
         per_thread
     }
@@ -5234,9 +5587,11 @@ impl Isolate {
     pub unsafe fn discard_per_thread_data_for_this_thread(this: *mut Self) {
         let thread_id = ThreadId::try_get_current();
         if thread_id.is_valid() {
+            // DCHECK_NE(thread_manager->mutex_owner.load(std::memory_order_relaxed), thread_id);
             let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).thread_data_table_mutex));
             let per_thread = ThreadDataTable::lookup(&raw mut (*this).thread_data_table, thread_id);
             if !per_thread.is_null() {
+                rt::dcheck!((*per_thread).thread_state.is_null());
                 ThreadDataTable::remove(&raw mut (*this).thread_data_table, per_thread);
             }
         }
@@ -5261,7 +5616,6 @@ impl Isolate {
 
     pub unsafe fn initialize_once_per_process() { Heap::initialize_once_per_process(); }
 
-    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn iterate_with_thread_storage(
         this: *mut Self,
         v: *mut RootVisitor,
@@ -5273,7 +5627,7 @@ impl Isolate {
         // but in order to simplify handling of frozen threads we just clear it.
         // Otherwise, we'd need to traverse the thread_storage again just to find this
         // one field.
-        (*thread).topmost_script_having_context = <Tagged<contexts::Context>>::new();
+        (*thread).topmost_script_having_context = Tagged::new();
         thread_storage.add(size_of::<ThreadLocalTop>())
     }
 
@@ -5287,7 +5641,7 @@ impl Isolate {
         RootVisitor::dyn_visit_root_pointer(
             v,
             visitors::Root::StackRoots,
-            std::ptr::null::<i8>(),
+            ptr::null(),
             FullObjectSlot::with_object(
                 &raw mut (*thread).exception as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
             ),
@@ -5295,7 +5649,7 @@ impl Isolate {
         RootVisitor::dyn_visit_root_pointer(
             v,
             visitors::Root::StackRoots,
-            std::ptr::null::<i8>(),
+            ptr::null(),
             FullObjectSlot::with_object(
                 &raw mut (*thread).pending_message
                     as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
@@ -5304,13 +5658,13 @@ impl Isolate {
         RootVisitor::dyn_visit_root_pointer(
             v,
             visitors::Root::StackRoots,
-            std::ptr::null::<i8>(),
+            ptr::null(),
             FullObjectSlot::with_object(&raw mut (*thread).context.base.base),
         );
         RootVisitor::dyn_visit_root_pointer(
             v,
             visitors::Root::StackRoots,
-            std::ptr::null::<i8>(),
+            ptr::null(),
             FullObjectSlot::with_object(&raw mut (*thread).last_entered_context.base.base),
         );
         let mut block = (*thread).try_catch_handler;
@@ -5319,13 +5673,13 @@ impl Isolate {
             RootVisitor::dyn_visit_root_pointer(
                 v,
                 visitors::Root::StackRoots,
-                std::ptr::null::<i8>(),
+                ptr::null(),
                 FullObjectSlot::with_ptr(&raw mut (*block).exception as usize),
             );
             RootVisitor::dyn_visit_root_pointer(
                 v,
                 visitors::Root::StackRoots,
-                std::ptr::null::<i8>(),
+                ptr::null(),
                 FullObjectSlot::with_ptr(&raw mut (*block).message_obj as usize),
             );
             block = (*block).next;
@@ -5333,18 +5687,19 @@ impl Isolate {
         RootVisitor::dyn_visit_root_pointer(
             v,
             visitors::Root::StackRoots,
-            std::ptr::null::<i8>(),
+            ptr::null(),
             FullObjectSlot::with_ptr(Self::continuation_preserved_embedder_data_address(this)),
         );
         RootVisitor::dyn_visit_root_pointer(
             v,
             visitors::Root::StackRoots,
-            std::ptr::null::<i8>(),
+            ptr::null(),
             FullObjectSlot::with_object(&raw mut (*Self::isolate_data_mut(this)).active_suspender.base.base),
         );
         // Iterate over pointers on native execution stack.
         rt::object!(wasm_code_ref_scope = WasmCodeRefScope::construct());
         // The vector contains at least the active Wasm/JS stack:
+        // DCHECK_GE(wasm_stacks.size(), 1);
         for stack in rt::each(
             VectorStackMemory::begin_mut(&raw mut (*this).wasm_stacks).__i,
             VectorStackMemory::end_mut(&raw mut (*this).wasm_stacks).__i,
@@ -5364,6 +5719,7 @@ impl Isolate {
     }
 
     pub unsafe fn unregister_try_catch_handler(this: *mut Self, that: *mut TryCatch) {
+        rt::dcheck!((*Self::thread_local_top_mut(this)).try_catch_handler == that);
         (*Self::thread_local_top_mut(this)).try_catch_handler = (*that).next;
     }
 
@@ -5387,7 +5743,7 @@ impl Isolate {
                 AllowAllocation::new(true),
             );
             let stack_trace = StringStream::to_string(&raw mut accumulator, this);
-            (*this).incomplete_message = std::ptr::null_mut::<StringStream>();
+            (*this).incomplete_message = ptr::null_mut();
             (*this).stack_trace_nesting_level = 0;
             stack_trace
         } else if (*this).stack_trace_nesting_level == 1 {
@@ -5416,7 +5772,7 @@ impl Isolate {
         ptr5: *mut rt::c_void,
         ptr6: *mut rt::c_void,
     ) -> ! {
-        if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+        if __atomic_base::exchange(
             PUSH_STACK_TRACE_AND_DIE_RECURSIVE.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
             true,
             MEMORY_ORDER_SEQ_CST,
@@ -5575,7 +5931,7 @@ impl StackTraceFailureMessage {
         (*this).js_stack_trace = [0; Self::STACKTRACE_BUFFER_SIZE as usize];
         (*this).end_marker = Self::END_MARKER;
         let ptrs_size: usize = arraysize!((*this).ptrs).min(ptrs_count);
-        copy::<*const usize, *mut usize, *const usize>(ptrs, ptrs.add(ptrs_size), &raw mut (*this).ptrs[0]);
+        copy::<_, _, *const usize>(ptrs, ptrs.add(ptrs_size), &raw mut (*this).ptrs[0]);
         if matches!(mode, StackTraceMode::IncludeStackTrace) {
             // Write a stracktrace into the {js_stack_trace} buffer.
             let buffer_length: usize = arraysize!((*this).js_stack_trace);
@@ -5609,11 +5965,11 @@ pub unsafe fn is_builtin_function(isolate: *mut Isolate, object: TaggedHeapObjec
     if !is_js_function_heap_object(object) {
         return false;
     }
-    let function = cast::<TaggedHeapObject, Tagged<JSFunction>, JSFunction, HeapObject>(object);
+    let function = cast::<JSFunction, HeapObject, _, Tagged<JSFunction>>(object);
     // Currently we have to use full pointer comparison here as builtin Code
     // objects are still inside the sandbox while runtime-generated Code objects
     // are in trusted space.
-    JSFunction::code(function.arrow(), IsolateForSandbox::new::<Isolate>(isolate))
+    JSFunction::code(function.arrow(), IsolateForSandbox::new(isolate))
         .base
         .base
         .safe_equals(Builtins::code(Isolate::builtins(isolate), builtin).base.base)
@@ -5655,8 +6011,8 @@ pub unsafe fn try_get_async_generator(
 ) -> MaybeHandle<JSGeneratorObject> {
     let fulfill_handler = PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()).base;
     if is_js_generator_object_heap_object(fulfill_handler) {
-        return MaybeHandle::from_handle::<JSGeneratorObject>(handle::<Tagged<JSGeneratorObject>, JSGeneratorObject>(
-            cast::<TaggedHeapObject, Tagged<JSGeneratorObject>, JSGeneratorObject, HeapObject>(fulfill_handler),
+        return MaybeHandle::from_handle(handle::<JSGeneratorObject, Tagged<JSGeneratorObject>>(
+            cast::<JSGeneratorObject, HeapObject, _, Tagged<JSGeneratorObject>>(fulfill_handler),
             isolate,
         ));
     }
@@ -5665,16 +6021,15 @@ pub unsafe fn try_get_async_generator(
     if is_builtin_async_fulfill_handler(isolate, fulfill_handler) {
         // Now peek into the handlers' AwaitContext to get to
         // the JSGeneratorObject for the async function.
-        let context = JSFunction::context(
-            cast::<TaggedHeapObject, Tagged<JSFunction>, JSFunction, HeapObject>(fulfill_handler).arrow(),
-        );
-        let generator_object = Handle::<JSGeneratorObject>::with_object(
-            cast::<TaggedHeapObject, Tagged<JSGeneratorObject>, JSGeneratorObject, HeapObject>(
-                contexts::Context::extension(context.arrow()),
-            ),
+        let context =
+            JSFunction::context(cast::<JSFunction, HeapObject, _, Tagged<JSFunction>>(fulfill_handler).arrow());
+        let generator_object = Handle::with_object(
+            cast::<JSGeneratorObject, HeapObject, _, Tagged<JSGeneratorObject>>(contexts::Context::extension(
+                context.arrow(),
+            )),
             isolate,
         );
-        return MaybeHandle::from_handle::<JSGeneratorObject>(generator_object);
+        return MaybeHandle::from_handle(generator_object);
     }
     MaybeHandle::new()
 }
@@ -5687,22 +6042,18 @@ pub unsafe fn try_get_wasm_suspender(
     if is_builtin_function(isolate, handler, builtin::WasmResume) {
         // Now peek into the handlers' AwaitContext to get to
         // the JSGeneratorObject for the async function.
-        let shared =
-            JSFunction::shared(cast::<TaggedHeapObject, Tagged<JSFunction>, JSFunction, HeapObject>(handler).arrow());
+        let shared = JSFunction::shared(cast::<JSFunction, HeapObject, _, Tagged<JSFunction>>(handler).arrow());
         if SharedFunctionInfo::has_wasm_resume_data(shared.arrow()) {
             return MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<
-                Tagged<WasmSuspenderObject>,
                 WasmSuspenderObject,
+                Tagged<WasmSuspenderObject>,
             >(
-                trusted_cast::<
-                    Tagged<WasmSuspenderObject>,
-                    Tagged<WasmSuspenderObject>,
-                    WasmSuspenderObject,
-                    WasmSuspenderObject,
-                >(WasmResumeData::trusted_suspender(
-                    SharedFunctionInfo::wasm_resume_data(shared.arrow()).arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
-                )),
+                trusted_cast::<WasmSuspenderObject, WasmSuspenderObject, _, Tagged<WasmSuspenderObject>>(
+                    WasmResumeData::trusted_suspender(
+                        SharedFunctionInfo::wasm_resume_data(shared.arrow()).arrow(),
+                        IsolateForSandbox::new(isolate),
+                    ),
+                ),
                 isolate,
             ));
         }
@@ -5748,7 +6099,11 @@ impl CallSiteBuilder {
         (*this).skip_next_frame = !matches!(mode, FrameSkipMode::SKIP_NONE);
         (*this).skipped_prev_frame = false;
         (*this).encountered_strict_function = false;
-        (*this).elements = Handle::<FixedArray>::new();
+        (*this).elements = Handle::new();
+        rt::dcheck!(
+            !matches!((*this).mode, FrameSkipMode::SKIP_UNTIL_SEEN)
+                || crate::src::objects::heap_object::is_js_function((*this).caller.deref_object())
+        );
         // Modern web applications are usually built with multiple layers of
         // framework and library code, and stack depth tends to be more than
         // a dozen frames, so we over-allocate a bit here to avoid growing
@@ -5766,6 +6121,7 @@ impl CallSiteBuilder {
         if (*this).skipped_prev_frame {
             return;
         }
+        rt::dcheck!((*this).index > 0);
         let base_index = (*this).index.wrapping_sub(1).wrapping_mul(CallSiteInfoFields::Count as u32) as i32;
         let flags = Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
             (*this).elements.arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
@@ -5804,7 +6160,7 @@ impl CallSiteBuilder {
 
     #[inline]
     pub unsafe fn append_async_frame(this: *mut Self, generator_object: DirectHandle<JSGeneratorObject>) {
-        let function = DirectHandle::<JSFunction>::with_object(
+        let function = DirectHandle::with_object(
             JSGeneratorObject::function(generator_object.arrow().arrow().arrow()),
             (*this).isolate,
         );
@@ -5816,11 +6172,11 @@ impl CallSiteBuilder {
         if Self::is_strict_frame(this, function) {
             flags |= CallSiteInfoFlag::IsStrict as i32;
         }
-        let receiver = DirectHandle::<JSAny>::with_object_tagged(
+        let receiver = DirectHandle::with_object_tagged(
             JSGeneratorObject::receiver(generator_object.arrow().arrow().arrow()),
             (*this).isolate,
         );
-        let code = DirectHandle::<BytecodeArray>::with_object(
+        let code = DirectHandle::with_object(
             SharedFunctionInfo::get_bytecode_array_isolate(
                 JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
                 (*this).isolate,
@@ -5830,8 +6186,8 @@ impl CallSiteBuilder {
         let offset = get_generator_bytecode_offset(generator_object);
         Self::append_frame(
             this,
-            DirectHandle::<UnionStringHole>::from_direct_handle_js_any(receiver),
-            DirectHandle::<Union<Smi, JSFunction>>::from_direct_handle_js_function(function),
+            DirectHandle::from_direct_handle_js_any(receiver),
+            DirectHandle::from_direct_handle_js_function(function),
             DirectHandle::<Union3<Code, BytecodeArray, Undefined>>::from_direct_handle_bytecode_array(code),
             offset,
             flags,
@@ -5850,14 +6206,14 @@ impl CallSiteBuilder {
             return;
         }
         let flags = CallSiteInfoFlag::IsAsync as i32 | CallSiteInfoFlag::IsSourcePositionComputed as i32;
-        let receiver = DirectHandle::<JSFunction>::with_object(
+        let receiver = DirectHandle::with_object(
             contexts::Context::promise_function(
                 JSFunction::native_context(combinator.arrow().arrow().arrow()).arrow() as *const contexts::Context
             ),
             (*this).isolate,
         );
-        let code = DirectHandle::<Code>::with_object(
-            JSFunction::code(combinator.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+        let code = DirectHandle::with_object(
+            JSFunction::code(combinator.arrow().arrow().arrow(), IsolateForSandbox::new((*this).isolate)),
             (*this).isolate,
         );
         // TODO(mmarchini) save Promises list from the Promise combinator
@@ -5865,17 +6221,14 @@ impl CallSiteBuilder {
         // We store the offset of the promise into the element function's
         // hash field for element callbacks.
         let promise_index = Smi::to_int(JSReceiver::get_identity_hash(
-            cast::<DirectHandle<JSFunction>, DirectHandle<JSReceiver>, JSReceiver, JSFunction>(element_function)
-                .arrow()
-                .arrow()
-                .arrow(),
+            cast::<JSReceiver, JSFunction, _, DirectHandle<JSReceiver>>(element_function).arrow().arrow().arrow(),
         ))
         .wrapping_sub(1);
         Self::append_frame(
             this,
-            DirectHandle::<UnionStringHole>::from_direct_handle_js_function(receiver),
-            DirectHandle::<Union<Smi, JSFunction>>::from_direct_handle_js_function(combinator),
-            DirectHandle::<Union3<Code, BytecodeArray, Undefined>>::from_direct_handle_code(code),
+            DirectHandle::from_direct_handle_js_function(receiver),
+            DirectHandle::from_direct_handle_js_function(combinator),
+            DirectHandle::from_direct_handle_code(code),
             promise_index,
             flags,
         );
@@ -5884,15 +6237,13 @@ impl CallSiteBuilder {
     #[inline]
     pub unsafe fn append_java_script_frame(this: *mut Self, summary: *const JavaScriptFrameSummary) {
         // Filter out internal frames that we do not want to show.
-        if !Self::is_visible_in_stack_trace(
-            this,
-            DirectHandle::<JSFunction>::from_handle(JavaScriptFrameSummary::function(summary)),
-        ) {
+        if !Self::is_visible_in_stack_trace(this, DirectHandle::from_handle(JavaScriptFrameSummary::function(summary)))
+        {
             (*this).skipped_prev_frame = true;
             return;
         }
         let mut flags: i32 = 0;
-        let function = DirectHandle::<JSFunction>::from_handle(JavaScriptFrameSummary::function(summary));
+        let function = DirectHandle::from_handle(JavaScriptFrameSummary::function(summary));
         if Self::is_strict_frame(this, function) {
             flags |= CallSiteInfoFlag::IsStrict as i32;
         }
@@ -5901,16 +6252,13 @@ impl CallSiteBuilder {
         }
         Self::append_frame(
             this,
-            DirectHandle::<UnionStringHole>::from_handle(cast::<
-                Handle<Object>,
-                Handle<UnionStringHole>,
-                UnionStringHole,
-                Object,
-            >(JavaScriptFrameSummary::receiver(summary))),
-            DirectHandle::<Union<Smi, JSFunction>>::from_direct_handle_js_function(function),
+            DirectHandle::from_handle(cast::<UnionStringHole, Object, _, Handle<UnionStringHole>>(
+                JavaScriptFrameSummary::receiver(summary),
+            )),
+            DirectHandle::from_direct_handle_js_function(function),
             DirectHandle::<Union3<Code, BytecodeArray, Undefined>>::from_handle_code_union(handle::<
-                TaggedUnion<Union<Code, BytecodeArray>>,
                 Union<Code, BytecodeArray>,
+                TaggedUnion<Union<Code, BytecodeArray>>,
             >(
                 AbstractCode::to_union_type(JavaScriptFrameSummary::abstract_code(summary).arrow().arrow()),
                 (*this).isolate,
@@ -5927,18 +6275,17 @@ impl CallSiteBuilder {
         }
         let instance = WasmFrameSummary::wasm_instance(summary);
         let flags = CallSiteInfoFlag::IsWasm as i32;
-        let code = DirectHandle::<Undefined>::from_handle(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-            (*this).isolate,
-        )
-            as *mut FactoryBase<Factory>));
+        let code = DirectHandle::from_handle(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+        ));
         Self::append_frame(
             this,
-            DirectHandle::<UnionStringHole>::from_direct_handle_wasm_instance_object(instance),
-            DirectHandle::<Union<Smi, JSFunction>>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            DirectHandle::from_direct_handle_wasm_instance_object(instance),
+            DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                 Smi::from_int(WasmFrameSummary::function_index(summary) as i32),
                 (*this).isolate,
             )),
-            DirectHandle::<Union3<Code, BytecodeArray, Undefined>>::from_direct_handle_undefined(code),
+            DirectHandle::from_direct_handle_undefined(code),
             WasmFrameSummary::code_offset(summary),
             flags,
         );
@@ -5946,21 +6293,18 @@ impl CallSiteBuilder {
 
     #[inline]
     pub unsafe fn append_wasm_inlined_frame(this: *mut Self, summary: *const WasmInlinedFrameSummary) {
-        let code = DirectHandle::<Undefined>::from_handle(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-            (*this).isolate,
-        )
-            as *mut FactoryBase<Factory>));
+        let code = DirectHandle::from_handle(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+        ));
         let flags = CallSiteInfoFlag::IsWasm as i32;
         Self::append_frame(
             this,
-            DirectHandle::<UnionStringHole>::from_direct_handle_wasm_instance_object(
-                WasmInlinedFrameSummary::wasm_instance(summary),
-            ),
-            DirectHandle::<Union<Smi, JSFunction>>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            DirectHandle::from_direct_handle_wasm_instance_object(WasmInlinedFrameSummary::wasm_instance(summary)),
+            DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                 Smi::from_int(WasmInlinedFrameSummary::function_index(summary) as i32),
                 (*this).isolate,
             )),
-            DirectHandle::<Union3<Code, BytecodeArray, Undefined>>::from_direct_handle_undefined(code),
+            DirectHandle::from_direct_handle_undefined(code),
             WasmInlinedFrameSummary::code_offset(summary),
             flags,
         );
@@ -5969,20 +6313,16 @@ impl CallSiteBuilder {
     #[inline]
     pub unsafe fn append_builtin_frame(this: *mut Self, summary: *const BuiltinFrameSummary) {
         let builtin = (*summary).builtin();
-        let code =
-            DirectHandle::<Code>::from_handle(Builtins::code_handle(Isolate::builtins((*this).isolate), builtin));
+        let code = DirectHandle::from_handle(Builtins::code_handle(Isolate::builtins((*this).isolate), builtin));
         let function = DirectHandle::<Smi>::with_object_smi(Smi::from_int(builtin), (*this).isolate);
         let flags = CallSiteInfoFlag::IsBuiltin as i32;
         Self::append_frame(
             this,
-            DirectHandle::<UnionStringHole>::from_handle(cast::<
-                Handle<Object>,
-                Handle<UnionStringHole>,
-                UnionStringHole,
-                Object,
-            >(BuiltinFrameSummary::receiver(summary))),
-            DirectHandle::<Union<Smi, JSFunction>>::from_direct_handle_smi(function),
-            DirectHandle::<Union3<Code, BytecodeArray, Undefined>>::from_direct_handle_code(code),
+            DirectHandle::from_handle(cast::<UnionStringHole, Object, _, Handle<UnionStringHole>>(
+                BuiltinFrameSummary::receiver(summary),
+            )),
+            DirectHandle::from_direct_handle_smi(function),
+            DirectHandle::from_direct_handle_code(code),
             (*summary).code_offset(),
             flags,
         );
@@ -6056,7 +6396,7 @@ impl CallSiteBuilder {
     pub unsafe fn is_not_hidden(this: *mut Self, function: DirectHandle<JSFunction>) -> bool {
         // TODO(szuend): Remove this check once the flag is enabled
         //               by default.
-        if !V8_FLAGS.experimental_stack_trace_frames.to_bool()
+        if !V8_FLAGS.experimental_stack_trace_frames.to_value()
             && SharedFunctionInfo::is_api_function(JSFunction::shared(function.arrow().arrow().arrow()).arrow())
         {
             return false;
@@ -6065,7 +6405,7 @@ impl CallSiteBuilder {
         // exposed, in which case the native flag is set.
         // The --builtins-in-stack-traces command line flag allows including
         // internal call sites in the stack trace for debugging purposes.
-        if !V8_FLAGS.builtins_in_stack_traces.to_bool()
+        if !V8_FLAGS.builtins_in_stack_traces.to_value()
             && !SharedFunctionInfo::is_user_java_script(JSFunction::shared(function.arrow().arrow().arrow()).arrow())
         {
             return SharedFunctionInfo::native(JSFunction::shared(function.arrow().arrow().arrow()).arrow())
@@ -6082,7 +6422,7 @@ impl CallSiteBuilder {
         if Self::full(this) {
             return false;
         }
-        let function = DirectHandle::<JSFunction>::with_object(JavaScriptFrame::function(frame), (*this).isolate);
+        let function = DirectHandle::with_object(JavaScriptFrame::function(frame), (*this).isolate);
         if !Self::is_visible_in_stack_trace(this, function) {
             (*this).skipped_prev_frame = true;
             return true;
@@ -6099,20 +6439,15 @@ impl CallSiteBuilder {
             StackFrame::pc(frame as *const StackFrame).wrapping_sub(Code::instruction_start(code.arrow())) as i32;
         Self::append_frame(
             this,
-            DirectHandle::<UnionStringHole>::from_handle(cast::<
-                Handle<Object>,
-                Handle<UnionStringHole>,
-                UnionStringHole,
+            DirectHandle::from_handle(cast::<UnionStringHole, Object, _, Handle<UnionStringHole>>(handle::<
                 Object,
-            >(handle::<TaggedObject, Object>(
+                TaggedObject,
+            >(
                 CommonFrameWithJSLinkage::receiver(frame as *const CommonFrameWithJSLinkage),
                 (*this).isolate,
             ))),
-            DirectHandle::<Union<Smi, JSFunction>>::from_direct_handle_js_function(function),
-            DirectHandle::<Union3<Code, BytecodeArray, Undefined>>::from_handle_code(handle::<Tagged<Code>, Code>(
-                code,
-                (*this).isolate,
-            )),
+            DirectHandle::from_direct_handle_js_function(function),
+            DirectHandle::from_handle_code(handle::<Code, Tagged<Code>>(code, (*this).isolate)),
             pc_offset,
             flags,
         );
@@ -6128,6 +6463,7 @@ impl CallSiteBuilder {
         offset: i32,
         flags: i32,
     ) {
+        // DCHECK(!IsTheHole(*receiver_or_instance));
         if is_tdz_hole_object(receiver_or_instance.deref_2().base) {
             // TODO(jgruber): Fix all cases in which frames give us a hole value
             // (e.g. the receiver in RegExp constructor frames).
@@ -6157,10 +6493,7 @@ impl CallSiteBuilder {
             DEFAULT_MODE,
         );
         let mut code = DirectHandle::<Code>::new();
-        if try_cast_union_direct_handle::<Union3<Code, BytecodeArray, Undefined>, Code, CastTraitsCode>(
-            code_obj,
-            &raw mut code,
-        ) {
+        if try_cast_direct_handle_union::<_, _, TaggedHeapObject, CastTraitsCode>(code_obj, &raw mut code) {
             <TaggedArrayBase<FixedArray, Object>>::set_value(
                 (*this).elements.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 (base_index + CallSiteInfoFields::Code as i32) as u32,
@@ -6169,12 +6502,10 @@ impl CallSiteBuilder {
             );
         } else {
             let mut bytecode = DirectHandle::<BytecodeArray>::new();
-            if try_cast_union_direct_handle::<
-                Union3<Code, BytecodeArray, Undefined>,
-                BytecodeArray,
-                CastTraitsBytecodeArray,
-            >(code_obj, &raw mut bytecode)
-            {
+            if try_cast_direct_handle_union::<_, _, TaggedHeapObject, CastTraitsBytecodeArray>(
+                code_obj,
+                &raw mut bytecode,
+            ) {
                 <TaggedArrayBase<FixedArray, Object>>::set_value(
                     (*this).elements.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     (base_index + CallSiteInfoFields::Code as i32) as u32,
@@ -6222,8 +6553,8 @@ pub unsafe fn capture_async_stack_trace_js_promise(
         if !is_promise_reaction(JSPromise::reactions(promise.arrow().arrow().arrow())) {
             return;
         }
-        let reaction = DirectHandle::<PromiseReaction>::with_object(
-            cast::<TaggedObject, Tagged<PromiseReaction>, PromiseReaction, Object>(JSPromise::reactions(
+        let reaction = DirectHandle::with_object(
+            cast::<PromiseReaction, Object, _, Tagged<PromiseReaction>>(JSPromise::reactions(
                 promise.arrow().arrow().arrow(),
             )),
             isolate,
@@ -6238,43 +6569,36 @@ pub unsafe fn capture_async_stack_trace_js_promise(
                 c"generator_object->is_suspended()"
             );
             // Append async frame corresponding to the {generator_object}.
-            CallSiteBuilder::append_async_frame(
-                builder,
-                DirectHandle::<JSGeneratorObject>::from_handle(generator_object),
-            );
+            CallSiteBuilder::append_async_frame(builder, DirectHandle::from_handle(generator_object));
             // Try to continue from here.
             if is_js_async_function_object(generator_object.deref().base) {
-                let async_function_object = cast::<
-                    Handle<JSGeneratorObject>,
-                    Handle<JSAsyncFunctionObject>,
-                    JSAsyncFunctionObject,
-                    JSGeneratorObject,
-                >(generator_object);
-                promise = direct_handle_tagged::<Tagged<JSPromise>, JSPromise>(
+                let async_function_object =
+                    cast::<JSAsyncFunctionObject, JSGeneratorObject, _, Handle<JSAsyncFunctionObject>>(
+                        generator_object,
+                    );
+                promise = direct_handle_tagged::<JSPromise, Tagged<JSPromise>>(
                     JSAsyncFunctionObject::promise(async_function_object.arrow().arrow()),
                     isolate,
                 );
             } else {
-                let async_generator_object = cast::<
-                    Handle<JSGeneratorObject>,
-                    Handle<JSAsyncGeneratorObject>,
-                    JSAsyncGeneratorObject,
-                    JSGeneratorObject,
-                >(generator_object);
+                let async_generator_object =
+                    cast::<JSAsyncGeneratorObject, JSGeneratorObject, _, Handle<JSAsyncGeneratorObject>>(
+                        generator_object,
+                    );
                 if is_undefined(JSAsyncGeneratorObject::queue(async_generator_object.arrow().arrow()).base) {
                     return;
                 }
-                let async_generator_request = DirectHandle::<AsyncGeneratorRequest>::with_object(
+                let async_generator_request = DirectHandle::with_object(
                     cast::<
-                        TaggedUnion<Union<AsyncGeneratorRequest, Undefined>>,
-                        Tagged<AsyncGeneratorRequest>,
                         AsyncGeneratorRequest,
                         Union<AsyncGeneratorRequest, Undefined>,
+                        _,
+                        Tagged<AsyncGeneratorRequest>,
                     >(JSAsyncGeneratorObject::queue(async_generator_object.arrow().arrow())),
                     isolate,
                 );
-                promise = direct_handle_tagged::<Tagged<JSPromise>, JSPromise>(
-                    cast::<Tagged<JSPromise>, Tagged<JSPromise>, JSPromise, JSPromise>(AsyncGeneratorRequest::promise(
+                promise = direct_handle_tagged::<JSPromise, Tagged<JSPromise>>(
+                    cast::<JSPromise, JSPromise, _, Tagged<JSPromise>>(AsyncGeneratorRequest::promise(
                         async_generator_request.arrow().arrow().arrow(),
                     )),
                     isolate,
@@ -6285,20 +6609,14 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()).base,
             builtin::PromiseAllResolveElementClosure,
         ) {
-            let function = DirectHandle::<JSFunction>::with_object(
-                cast::<
-                    TaggedUnion<UnionJSProxyJSGeneratorObject>,
-                    Tagged<JSFunction>,
-                    JSFunction,
-                    UnionJSProxyJSGeneratorObject,
-                >(PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow())),
+            let function = DirectHandle::with_object(
+                cast::<JSFunction, UnionJSProxyJSGeneratorObject, _, Tagged<JSFunction>>(
+                    PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()),
+                ),
                 isolate,
             );
-            let context = DirectHandle::<contexts::Context>::with_object(
-                JSFunction::context(function.arrow().arrow().arrow()),
-                isolate,
-            );
-            let combinator = DirectHandle::<JSFunction>::with_object(
+            let context = DirectHandle::with_object(JSFunction::context(function.arrow().arrow().arrow()), isolate);
+            let combinator = DirectHandle::with_object(
                 contexts::Context::promise_all(
                     contexts::Context::native_context(context.arrow().arrow().arrow()).arrow()
                         as *const contexts::Context,
@@ -6315,22 +6633,20 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             // find the promise capability that's being resolved when all
             // the concurrent promises resolve.
             let index = PromiseBuiltins::PROMISE_ALL_RESOLVE_ELEMENT_CAPABILITY_SLOT as i32;
-            let capability = DirectHandle::<PromiseCapability>::with_object(
-                cast::<TaggedObject, Tagged<PromiseCapability>, PromiseCapability, Object>(
-                    contexts::Context::get_no_cell(context.arrow().arrow().arrow(), index),
-                ),
+            let capability = DirectHandle::with_object(
+                cast::<PromiseCapability, Object, _, Tagged<PromiseCapability>>(contexts::Context::get_no_cell(
+                    context.arrow().arrow().arrow(),
+                    index,
+                )),
                 isolate,
             );
             if !is_js_promise_heap_object(PromiseCapability::promise(capability.arrow().arrow().arrow()).base) {
                 return;
             }
-            promise = direct_handle_tagged::<Tagged<JSPromise>, JSPromise>(
-                cast::<
-                    TaggedUnion<Union<JSReceiver, Undefined>>,
-                    Tagged<JSPromise>,
-                    JSPromise,
-                    Union<JSReceiver, Undefined>,
-                >(PromiseCapability::promise(capability.arrow().arrow().arrow())),
+            promise = direct_handle_tagged::<JSPromise, Tagged<JSPromise>>(
+                cast::<JSPromise, Union<JSReceiver, Undefined>, _, Tagged<JSPromise>>(PromiseCapability::promise(
+                    capability.arrow().arrow().arrow(),
+                )),
                 isolate,
             );
         } else if is_builtin_function(
@@ -6338,20 +6654,14 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()).base,
             builtin::PromiseAllSettledResolveElementClosure,
         ) {
-            let function = DirectHandle::<JSFunction>::with_object(
-                cast::<
-                    TaggedUnion<UnionJSProxyJSGeneratorObject>,
-                    Tagged<JSFunction>,
-                    JSFunction,
-                    UnionJSProxyJSGeneratorObject,
-                >(PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow())),
+            let function = DirectHandle::with_object(
+                cast::<JSFunction, UnionJSProxyJSGeneratorObject, _, Tagged<JSFunction>>(
+                    PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()),
+                ),
                 isolate,
             );
-            let context = DirectHandle::<contexts::Context>::with_object(
-                JSFunction::context(function.arrow().arrow().arrow()),
-                isolate,
-            );
-            let combinator = DirectHandle::<JSFunction>::with_object(
+            let context = DirectHandle::with_object(JSFunction::context(function.arrow().arrow().arrow()), isolate);
+            let combinator = DirectHandle::with_object(
                 contexts::Context::promise_all_settled(
                     contexts::Context::native_context(context.arrow().arrow().arrow()).arrow()
                         as *const contexts::Context,
@@ -6368,22 +6678,20 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             // find the promise capability that's being resolved when all
             // the concurrent promises resolve.
             let index = PromiseBuiltins::PROMISE_ALL_RESOLVE_ELEMENT_CAPABILITY_SLOT as i32;
-            let capability = DirectHandle::<PromiseCapability>::with_object(
-                cast::<TaggedObject, Tagged<PromiseCapability>, PromiseCapability, Object>(
-                    contexts::Context::get_no_cell(context.arrow().arrow().arrow(), index),
-                ),
+            let capability = DirectHandle::with_object(
+                cast::<PromiseCapability, Object, _, Tagged<PromiseCapability>>(contexts::Context::get_no_cell(
+                    context.arrow().arrow().arrow(),
+                    index,
+                )),
                 isolate,
             );
             if !is_js_promise_heap_object(PromiseCapability::promise(capability.arrow().arrow().arrow()).base) {
                 return;
             }
-            promise = direct_handle_tagged::<Tagged<JSPromise>, JSPromise>(
-                cast::<
-                    TaggedUnion<Union<JSReceiver, Undefined>>,
-                    Tagged<JSPromise>,
-                    JSPromise,
-                    Union<JSReceiver, Undefined>,
-                >(PromiseCapability::promise(capability.arrow().arrow().arrow())),
+            promise = direct_handle_tagged::<JSPromise, Tagged<JSPromise>>(
+                cast::<JSPromise, Union<JSReceiver, Undefined>, _, Tagged<JSPromise>>(PromiseCapability::promise(
+                    capability.arrow().arrow().arrow(),
+                )),
                 isolate,
             );
         } else if is_builtin_function(
@@ -6391,20 +6699,14 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             PromiseReaction::reject_handler(reaction.arrow().arrow().arrow()).base,
             builtin::PromiseAnyRejectElementClosure,
         ) {
-            let function = DirectHandle::<JSFunction>::with_object(
-                cast::<
-                    TaggedUnion<UnionJSProxyJSGeneratorObject>,
-                    Tagged<JSFunction>,
-                    JSFunction,
-                    UnionJSProxyJSGeneratorObject,
-                >(PromiseReaction::reject_handler(reaction.arrow().arrow().arrow())),
+            let function = DirectHandle::with_object(
+                cast::<JSFunction, UnionJSProxyJSGeneratorObject, _, Tagged<JSFunction>>(
+                    PromiseReaction::reject_handler(reaction.arrow().arrow().arrow()),
+                ),
                 isolate,
             );
-            let context = DirectHandle::<contexts::Context>::with_object(
-                JSFunction::context(function.arrow().arrow().arrow()),
-                isolate,
-            );
-            let combinator = DirectHandle::<JSFunction>::with_object(
+            let context = DirectHandle::with_object(JSFunction::context(function.arrow().arrow().arrow()), isolate);
+            let combinator = DirectHandle::with_object(
                 contexts::Context::promise_any(
                     contexts::Context::native_context(context.arrow().arrow().arrow()).arrow()
                         as *const contexts::Context,
@@ -6421,22 +6723,20 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             // find the promise capability that's being resolved when any of
             // the concurrent promises resolve.
             let index = PromiseBuiltins::PROMISE_ANY_REJECT_ELEMENT_CAPABILITY_SLOT as i32;
-            let capability = DirectHandle::<PromiseCapability>::with_object(
-                cast::<TaggedObject, Tagged<PromiseCapability>, PromiseCapability, Object>(
-                    contexts::Context::get_no_cell(context.arrow().arrow().arrow(), index),
-                ),
+            let capability = DirectHandle::with_object(
+                cast::<PromiseCapability, Object, _, Tagged<PromiseCapability>>(contexts::Context::get_no_cell(
+                    context.arrow().arrow().arrow(),
+                    index,
+                )),
                 isolate,
             );
             if !is_js_promise_heap_object(PromiseCapability::promise(capability.arrow().arrow().arrow()).base) {
                 return;
             }
-            promise = direct_handle_tagged::<Tagged<JSPromise>, JSPromise>(
-                cast::<
-                    TaggedUnion<Union<JSReceiver, Undefined>>,
-                    Tagged<JSPromise>,
-                    JSPromise,
-                    Union<JSReceiver, Undefined>,
-                >(PromiseCapability::promise(capability.arrow().arrow().arrow())),
+            promise = direct_handle_tagged::<JSPromise, Tagged<JSPromise>>(
+                cast::<JSPromise, Union<JSReceiver, Undefined>, _, Tagged<JSPromise>>(PromiseCapability::promise(
+                    capability.arrow().arrow().arrow(),
+                )),
                 isolate,
             );
         } else if is_builtin_function(
@@ -6444,27 +6744,22 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()).base,
             builtin::PromiseCapabilityDefaultResolve,
         ) {
-            let function = DirectHandle::<JSFunction>::with_object(
-                cast::<
-                    TaggedUnion<UnionJSProxyJSGeneratorObject>,
-                    Tagged<JSFunction>,
-                    JSFunction,
-                    UnionJSProxyJSGeneratorObject,
-                >(PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow())),
+            let function = DirectHandle::with_object(
+                cast::<JSFunction, UnionJSProxyJSGeneratorObject, _, Tagged<JSFunction>>(
+                    PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()),
+                ),
                 isolate,
             );
-            let context = DirectHandle::<contexts::Context>::with_object(
-                JSFunction::context(function.arrow().arrow().arrow()),
-                isolate,
-            );
+            let context = DirectHandle::with_object(JSFunction::context(function.arrow().arrow().arrow()), isolate);
             let promise_or_undefined = contexts::Context::get_no_cell(
                 context.arrow().arrow().arrow(),
                 PromiseBuiltins::PROMISE_IF_NOT_RESOLVED_SLOT as i32,
             );
-            if !try_cast_object_direct_handle::<JSPromise, (), (), (), ()>(
-                direct_handle_tagged::<TaggedObject, Object>(promise_or_undefined, isolate),
+            if !try_cast_direct_handle::<_, _, TaggedObject, _, _, _, _>(
+                direct_handle_tagged::<Object, TaggedObject>(promise_or_undefined, isolate),
                 &raw mut promise,
             ) {
+                rt::dcheck!(is_undefined_object(promise_or_undefined));
                 return;
             }
         } else {
@@ -6474,7 +6769,7 @@ pub unsafe fn capture_async_stack_trace_js_promise(
             {
                 let _cmp = cmp_ne_impl_stack_memory(
                     WasmSuspenderObject::stack(suspender.arrow().arrow().arrow()),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                 );
                 rt::check!(_cmp, v8_fatal, c"suspender->stack() != nullptr");
                 let _cmp = cmp_eq_impl_stack_state(
@@ -6495,14 +6790,10 @@ pub unsafe fn capture_async_stack_trace_js_promise(
                             rt::local!(summaries, FrameSummaries);
                             CommonFrame::dyn_summarize(summaries, CommonFrame::cast(frame), AllowAllocation::new(true));
                             let _summaries = rt::guard(summaries);
-                            let range = reversed::<
-                                *mut SmallVector<FrameSummary, 3>,
-                                reverse_iterator<*mut FrameSummary>,
-                                SmallVector<FrameSummary, 3>,
-                            >(&raw mut (*summaries).frames);
+                            let range = reversed::<_, *mut FrameSummary, _>(&raw mut (*summaries).frames);
                             let mut begin = range.begin();
                             let end = range.end();
-                            while ne::<FrameSummary>(begin, end) {
+                            while ne_2(begin, end) {
                                 'next: {
                                     let summary = begin.deref();
                                     if !NativeContext::has_same_security_token_as(
@@ -6515,7 +6806,7 @@ pub unsafe fn capture_async_stack_trace_js_promise(
                                         return;
                                     }
                                 }
-                                reverse_iterator::<*mut FrameSummary>::inc(&raw mut begin);
+                                reverse_iterator::<*mut FrameSummary>::inc_2(&raw mut begin);
                             }
                         }
                         StackFrameIterator::advance(it);
@@ -6525,8 +6816,8 @@ pub unsafe fn capture_async_stack_trace_js_promise(
                     WasmSuspenderObject::promise(suspender.arrow().arrow().arrow()).base.base,
                 );
                 if is_js_promise(promise_obj) {
-                    promise = direct_handle_tagged::<Tagged<JSPromise>, JSPromise>(
-                        cast::<TaggedObject, Tagged<JSPromise>, JSPromise, Object>(promise_obj),
+                    promise = direct_handle_tagged::<JSPromise, Tagged<JSPromise>>(
+                        cast::<JSPromise, Object, _, Tagged<JSPromise>>(promise_obj),
                         isolate,
                     );
                 } else {
@@ -6541,26 +6832,19 @@ pub unsafe fn capture_async_stack_trace_js_promise(
                     isolate,
                 );
                 if is_js_promise_heap_object(promise_or_capability.deref_heap_object()) {
-                    promise = DirectHandle::<JSPromise>::from_handle(cast::<
-                        Handle<HeapObject>,
-                        Handle<JSPromise>,
-                        JSPromise,
-                        HeapObject,
-                    >(promise_or_capability));
-                } else if is_promise_capability_heap_object(promise_or_capability.deref_heap_object()) {
-                    let capability = cast::<Handle<HeapObject>, Handle<PromiseCapability>, PromiseCapability, HeapObject>(
+                    promise = DirectHandle::from_handle(cast::<JSPromise, HeapObject, _, Handle<JSPromise>>(
                         promise_or_capability,
-                    );
+                    ));
+                } else if is_promise_capability_heap_object(promise_or_capability.deref_heap_object()) {
+                    let capability =
+                        cast::<PromiseCapability, HeapObject, _, Handle<PromiseCapability>>(promise_or_capability);
                     if !is_js_promise_heap_object(PromiseCapability::promise(capability.arrow().arrow()).base) {
                         return;
                     }
-                    promise = direct_handle_tagged::<Tagged<JSPromise>, JSPromise>(
-                        cast::<
-                            TaggedUnion<Union<JSReceiver, Undefined>>,
-                            Tagged<JSPromise>,
-                            JSPromise,
-                            Union<JSReceiver, Undefined>,
-                        >(PromiseCapability::promise(capability.arrow().arrow())),
+                    promise = direct_handle_tagged::<JSPromise, Tagged<JSPromise>>(
+                        cast::<JSPromise, Union<JSReceiver, Undefined>, _, Tagged<JSPromise>>(
+                            PromiseCapability::promise(capability.arrow().arrow()),
+                        ),
                         isolate,
                     );
                 } else {
@@ -6578,21 +6862,19 @@ pub unsafe fn capture_async_stack_trace_js_promise(
 
 #[cfg(not(feature = "libv8.so"))]
 pub unsafe fn try_get_current_task_promise(isolate: *mut Isolate) -> MaybeDirectHandle<JSPromise> {
-    let current_microtask =
-        Handle::<Object>::from_handle::<HeapObject>(Factory::current_microtask(Isolate::factory(isolate)));
+    let current_microtask = Handle::<Object>::from_handle(Factory::current_microtask(Isolate::factory(isolate)));
     if is_promise_reaction_job_task(current_microtask.deref_object()) {
         let promise_reaction_job_task =
-            cast::<Handle<Object>, Handle<PromiseReactionJobTask>, PromiseReactionJobTask, Object>(current_microtask);
+            cast::<PromiseReactionJobTask, Object, _, Handle<PromiseReactionJobTask>>(current_microtask);
         // Check if the {reaction} has one of the known async function or
         // async generator continuations as its fulfill handler.
         let mut generator_object = <Tagged<JSGeneratorObject>>::new();
         if is_js_generator_object_heap_object(
             PromiseReactionJobTask::handler(promise_reaction_job_task.arrow().arrow()).base,
         ) {
-            generator_object =
-                cast::<TaggedUnion<UnionJSFunction>, Tagged<JSGeneratorObject>, JSGeneratorObject, UnionJSFunction>(
-                    PromiseReactionJobTask::handler(promise_reaction_job_task.arrow().arrow()),
-                );
+            generator_object = cast::<JSGeneratorObject, UnionJSFunction, _, Tagged<JSGeneratorObject>>(
+                PromiseReactionJobTask::handler(promise_reaction_job_task.arrow().arrow()),
+            );
         } else if is_builtin_async_fulfill_handler(
             isolate,
             PromiseReactionJobTask::handler(promise_reaction_job_task.arrow().arrow()).base,
@@ -6603,46 +6885,42 @@ pub unsafe fn try_get_current_task_promise(isolate: *mut Isolate) -> MaybeDirect
             // Now peek into the handlers' AwaitContext to get to
             // the JSGeneratorObject for the async function.
             let context = JSFunction::context(
-                cast::<TaggedUnion<UnionJSFunction>, Tagged<JSFunction>, JSFunction, UnionJSFunction>(
-                    PromiseReactionJobTask::handler(promise_reaction_job_task.arrow().arrow()),
-                )
+                cast::<JSFunction, UnionJSFunction, _, Tagged<JSFunction>>(PromiseReactionJobTask::handler(
+                    promise_reaction_job_task.arrow().arrow(),
+                ))
                 .arrow(),
             );
-            generator_object = cast::<TaggedHeapObject, Tagged<JSGeneratorObject>, JSGeneratorObject, HeapObject>(
+            generator_object = cast::<JSGeneratorObject, HeapObject, _, Tagged<JSGeneratorObject>>(
                 contexts::Context::extension(context.arrow()),
             );
         }
         if !generator_object.base.is_null() {
             if JSGeneratorObject::is_executing(generator_object.arrow()) {
                 if is_js_async_function_object(generator_object.base) {
-                    let async_function_object = cast::<
-                        Tagged<JSGeneratorObject>,
-                        Tagged<JSAsyncFunctionObject>,
-                        JSAsyncFunctionObject,
-                        JSGeneratorObject,
-                    >(generator_object);
-                    let promise = DirectHandle::<JSPromise>::with_object(
+                    let async_function_object =
+                        cast::<JSAsyncFunctionObject, JSGeneratorObject, _, Tagged<JSAsyncFunctionObject>>(
+                            generator_object,
+                        );
+                    let promise = DirectHandle::with_object(
                         JSAsyncFunctionObject::promise(async_function_object.arrow()),
                         isolate,
                     );
                     return MaybeDirectHandle::from_direct_handle(promise);
                 } else {
-                    let async_generator_object = cast::<
-                        Tagged<JSGeneratorObject>,
-                        Tagged<JSAsyncGeneratorObject>,
-                        JSAsyncGeneratorObject,
-                        JSGeneratorObject,
-                    >(generator_object);
+                    let async_generator_object =
+                        cast::<JSAsyncGeneratorObject, JSGeneratorObject, _, Tagged<JSAsyncGeneratorObject>>(
+                            generator_object,
+                        );
                     let queue = TaggedObject::from_tagged_impl(
                         JSAsyncGeneratorObject::queue(async_generator_object.arrow()).base.base,
                     );
                     if !is_undefined_object(queue) {
                         let async_generator_request =
-                            cast::<TaggedObject, Tagged<AsyncGeneratorRequest>, AsyncGeneratorRequest, Object>(queue);
-                        let promise = DirectHandle::<JSPromise>::with_object(
-                            cast::<Tagged<JSPromise>, Tagged<JSPromise>, JSPromise, JSPromise>(
-                                AsyncGeneratorRequest::promise(async_generator_request.arrow()),
-                            ),
+                            cast::<AsyncGeneratorRequest, Object, _, Tagged<AsyncGeneratorRequest>>(queue);
+                        let promise = DirectHandle::with_object(
+                            cast::<JSPromise, JSPromise, _, Tagged<JSPromise>>(AsyncGeneratorRequest::promise(
+                                async_generator_request.arrow(),
+                            )),
                             isolate,
                         );
                         return MaybeDirectHandle::from_direct_handle(promise);
@@ -6658,13 +6936,10 @@ pub unsafe fn try_get_current_task_promise(isolate: *mut Isolate) -> MaybeDirect
             .to_handle(&raw mut suspender)
             {
                 // The {promise_reaction_job_task} belongs to a suspended Wasm stack
-                return MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<Tagged<JSPromise>, JSPromise>(
-                    cast::<
-                        TaggedUnion<Union<JSPromise, Undefined>>,
-                        Tagged<JSPromise>,
-                        JSPromise,
-                        Union<JSPromise, Undefined>,
-                    >(WasmSuspenderObject::promise(suspender.arrow().arrow().arrow())),
+                return MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<JSPromise, Tagged<JSPromise>>(
+                    cast::<JSPromise, Union<JSPromise, Undefined>, _, Tagged<JSPromise>>(WasmSuspenderObject::promise(
+                        suspender.arrow().arrow().arrow(),
+                    )),
                     isolate,
                 ));
             }
@@ -6677,47 +6952,39 @@ pub unsafe fn try_get_current_task_promise(isolate: *mut Isolate) -> MaybeDirect
                 isolate,
             );
             if is_js_promise_heap_object(promise_or_capability.deref_heap_object()) {
-                let promise = cast::<DirectHandle<HeapObject>, DirectHandle<JSPromise>, JSPromise, HeapObject>(
-                    promise_or_capability,
-                );
+                let promise = cast::<JSPromise, HeapObject, _, DirectHandle<JSPromise>>(promise_or_capability);
                 return MaybeDirectHandle::from_direct_handle(promise);
             }
         }
     } else if is_promise_resolve_thenable_job_task(current_microtask.deref_object()) {
         let promise_resolve_thenable_job_task =
-            cast::<Handle<Object>, Handle<PromiseResolveThenableJobTask>, PromiseResolveThenableJobTask, Object>(
-                current_microtask,
-            );
-        let promise = DirectHandle::<JSPromise>::with_object(
+            cast::<PromiseResolveThenableJobTask, Object, _, Handle<PromiseResolveThenableJobTask>>(current_microtask);
+        let promise = DirectHandle::with_object(
             PromiseResolveThenableJobTask::promise_to_resolve(promise_resolve_thenable_job_task.arrow().arrow()),
             isolate,
         );
         return MaybeDirectHandle::from_direct_handle(promise);
     } else if is_async_resume_task(current_microtask.deref_object()) {
-        let async_resume_task =
-            cast::<Handle<Object>, Handle<AsyncResumeTask>, AsyncResumeTask, Object>(current_microtask);
+        let async_resume_task = cast::<AsyncResumeTask, Object, _, Handle<AsyncResumeTask>>(current_microtask);
         let mut generator_object = AsyncResumeTask::generator(async_resume_task.arrow().arrow());
         if JSGeneratorObject::is_executing(generator_object.arrow()) {
             let kind = AsyncResumeTask::kind(async_resume_task.arrow().arrow());
             if kind == AsyncResumeTaskKind::AsyncFunctionAwait as i32 {
-                let async_function_object = cast::<
-                    Tagged<JSGeneratorObject>,
-                    Tagged<JSAsyncFunctionObject>,
-                    JSAsyncFunctionObject,
-                    JSGeneratorObject,
-                >(generator_object);
-                let promise = DirectHandle::<JSPromise>::with_object(
-                    JSAsyncFunctionObject::promise(async_function_object.arrow()),
-                    isolate,
-                );
+                rt::dcheck!(is_js_async_function_object(generator_object.base));
+                let async_function_object =
+                    cast::<JSAsyncFunctionObject, JSGeneratorObject, _, Tagged<JSAsyncFunctionObject>>(
+                        generator_object,
+                    );
+                let promise =
+                    DirectHandle::with_object(JSAsyncFunctionObject::promise(async_function_object.arrow()), isolate);
                 return MaybeDirectHandle::from_direct_handle(promise);
             } else {
-                let async_generator_object = cast::<
-                    Tagged<JSGeneratorObject>,
-                    Tagged<JSAsyncGeneratorObject>,
-                    JSAsyncGeneratorObject,
-                    JSGeneratorObject,
-                >(generator_object);
+                rt::dcheck!(kind == AsyncResumeTaskKind::Yield as i32);
+                rt::dcheck!(crate::src::objects::heap_object::is_js_async_generator_object(generator_object.base));
+                let async_generator_object =
+                    cast::<JSAsyncGeneratorObject, JSGeneratorObject, _, Tagged<JSAsyncGeneratorObject>>(
+                        generator_object,
+                    );
                 let queue = TaggedObject::from_tagged_impl(
                     JSAsyncGeneratorObject::queue(async_generator_object.arrow()).base.base,
                 );
@@ -6733,9 +7000,9 @@ pub unsafe fn try_get_current_task_promise(isolate: *mut Isolate) -> MaybeDirect
                     return MaybeDirectHandle::new();
                 }
                 let async_generator_request =
-                    cast::<TaggedObject, Tagged<AsyncGeneratorRequest>, AsyncGeneratorRequest, Object>(queue);
-                let promise = DirectHandle::<JSPromise>::with_object(
-                    cast::<Tagged<JSPromise>, Tagged<JSPromise>, JSPromise, JSPromise>(AsyncGeneratorRequest::promise(
+                    cast::<AsyncGeneratorRequest, Object, _, Tagged<AsyncGeneratorRequest>>(queue);
+                let promise = DirectHandle::with_object(
+                    cast::<JSPromise, JSPromise, _, Tagged<JSPromise>>(AsyncGeneratorRequest::promise(
                         async_generator_request.arrow(),
                     )),
                     isolate,
@@ -6786,14 +7053,10 @@ pub unsafe fn visit_stack<Visitor: Copy>(
                     rt::local!(summaries, FrameSummaries);
                     CommonFrame::dyn_summarize(summaries, CommonFrame::cast(frame), allow_allocation);
                     let _summaries = rt::guard(summaries);
-                    let range = reversed::<
-                        *mut SmallVector<FrameSummary, 3>,
-                        reverse_iterator<*mut FrameSummary>,
-                        SmallVector<FrameSummary, 3>,
-                    >(&raw mut (*summaries).frames);
+                    let range = reversed::<_, *mut FrameSummary, _>(&raw mut (*summaries).frames);
                     let mut begin = range.begin();
                     let end = range.end();
-                    while ne::<FrameSummary>(begin, end) {
+                    while ne_2(begin, end) {
                         'next: {
                             let summary = begin.deref();
                             // Skip frames from other origins when asked to do so.
@@ -6809,7 +7072,7 @@ pub unsafe fn visit_stack<Visitor: Copy>(
                                 return;
                             }
                         }
-                        reverse_iterator::<*mut FrameSummary>::inc(&raw mut begin);
+                        reverse_iterator::<*mut FrameSummary>::inc_2(&raw mut begin);
                     }
                 }
                 _ => {}
@@ -6870,14 +7133,10 @@ pub unsafe fn visit_stack_for_call_site_builder(isolate: *mut Isolate, visitor: 
                         CallSiteBuilder::set_prev_frame_as_construct_call(visitor);
                     }
                     skipped_last_frame = true;
-                    let range = reversed::<
-                        *mut SmallVector<FrameSummary, 3>,
-                        reverse_iterator<*mut FrameSummary>,
-                        SmallVector<FrameSummary, 3>,
-                    >(&raw mut (*summaries).frames);
+                    let range = reversed::<_, *mut FrameSummary, _>(&raw mut (*summaries).frames);
                     let mut begin = range.begin();
                     let end = range.end();
-                    while ne::<FrameSummary>(begin, end) {
+                    while ne_2(begin, end) {
                         'next: {
                             let summary = begin.deref();
                             // capture_simple_stack_trace uses kDetailed, which does not expose
@@ -6893,7 +7152,7 @@ pub unsafe fn visit_stack_for_call_site_builder(isolate: *mut Isolate, visitor: 
                             }
                             skipped_last_frame = false;
                         }
-                        reverse_iterator::<*mut FrameSummary>::inc(&raw mut begin);
+                        reverse_iterator::<*mut FrameSummary>::inc_2(&raw mut begin);
                     }
                 }
                 _ => {}
@@ -6915,7 +7174,7 @@ pub unsafe fn capture_simple_stack_trace(
     // If --async-stack-traces are enabled and the "current microtask" is a
     // PromiseReactionJobTask, we try to enrich the stack trace with async
     // frames.
-    if V8_FLAGS.async_stack_traces.to_bool() {
+    if V8_FLAGS.async_stack_traces.to_value() {
         capture_async_stack_trace(isolate, builder);
     }
     let stack_trace = CallSiteBuilder::build(builder);
@@ -6929,9 +7188,9 @@ pub unsafe fn get_detailed_stack_trace_from_call_site_infos(
 ) -> DirectHandle<StackTraceInfo> {
     let expanded = CallSiteInfo::expand_deferred_frames(
         isolate,
-        handle::<Tagged<FixedArray>, FixedArray>(raw_data_for_call_site_infos.deref(), isolate),
+        handle::<FixedArray, Tagged<FixedArray>>(raw_data_for_call_site_infos.deref(), isolate),
     );
-    raw_data_for_call_site_infos = DirectHandle::<FixedArray>::from_handle(expanded);
+    raw_data_for_call_site_infos = DirectHandle::from_handle(expanded);
     let call_site_infos_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
         raw_data_for_call_site_infos.arrow().arrow().arrow() as *const FixedArrayBase,
     )) / CallSiteInfoFields::Count as u32;
@@ -6957,7 +7216,7 @@ pub unsafe fn get_detailed_stack_trace_from_call_site_infos(
             }
             let stack_frame_info = Factory::new_stack_frame_info(
                 Isolate::factory(isolate),
-                DirectHandle::<Union<SharedFunctionInfo, Script>>::from_direct_handle_script(script),
+                DirectHandle::from_direct_handle_script(script),
                 CallSiteInfo::get_source_position(call_site_info),
                 CallSiteInfo::get_function_debug_name(call_site_info),
                 is_constructor_heap_object(call_site_info.deref().base),
@@ -6975,7 +7234,7 @@ pub unsafe fn get_detailed_stack_trace_from_call_site_infos(
     frames = FixedArray::right_trim_or_empty_handle(isolate, frames, index);
     DirectHandle::from_handle(Factory::new_stack_trace_info(
         Isolate::factory(isolate),
-        DirectHandle::<FixedArray>::from_handle(frames),
+        DirectHandle::from_handle(frames),
     ))
 }
 
@@ -6986,7 +7245,7 @@ impl Isolate {
         mode: FrameSkipMode,
         caller: Handle<Object>,
     ) -> MaybeDirectHandle<JSObject> {
-        let mut call_site_infos_or_formatted_stack = Handle::<Union<Undefined, FixedArray>>::from_handle::<Undefined>(
+        let mut call_site_infos_or_formatted_stack = Handle::<Union<Undefined, FixedArray>>::from_handle(
             FactoryBase::<Factory>::undefined_value(Self::factory(this) as *mut FactoryBase<Factory>),
         );
         // Capture the "simple stack trace" for the error.stack property,
@@ -7012,7 +7271,7 @@ impl Isolate {
                     limit = (*this).stack_trace_for_uncaught_exceptions_frame_limit;
                 }
             }
-            call_site_infos_or_formatted_stack = Handle::<Union<Undefined, FixedArray>>::from_handle::<FixedArray>(
+            call_site_infos_or_formatted_stack = Handle::<Union<Undefined, FixedArray>>::from_handle(
                 capture_simple_stack_trace(this, limit, mode, caller),
             );
         }
@@ -7037,54 +7296,50 @@ impl Isolate {
                     (*this).stack_trace_for_uncaught_exceptions_options,
                 );
             } else {
-                let raw_data_for_call_site_infos = cast::<
-                    Handle<Union<Undefined, FixedArray>>,
-                    Handle<FixedArray>,
-                    FixedArray,
-                    Union<Undefined, FixedArray>,
-                >(call_site_infos_or_formatted_stack);
+                let raw_data_for_call_site_infos =
+                    cast::<FixedArray, Union<Undefined, FixedArray>, _, Handle<FixedArray>>(
+                        call_site_infos_or_formatted_stack,
+                    );
+                rt::dcheck!((*this).stack_trace_for_uncaught_exceptions_frame_limit >= 0);
                 stack_trace = get_detailed_stack_trace_from_call_site_infos(
                     this,
-                    DirectHandle::<FixedArray>::from_handle(raw_data_for_call_site_infos),
+                    DirectHandle::from_handle(raw_data_for_call_site_infos),
                     (*this).stack_trace_for_uncaught_exceptions_frame_limit as u32,
                 );
+                rt::dcheck!(stack_trace_limit >= 0);
                 // Compare in frames rather than raw slots to avoid overflowing for
                 // large Error.stackTraceLimit values.
                 let frame_count = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                     raw_data_for_call_site_infos.arrow().arrow() as *const FixedArrayBase,
                 )) / CallSiteInfoFields::Count as u32;
                 if (stack_trace_limit as u32) < frame_count {
-                    call_site_infos_or_formatted_stack = Handle::<Union<Undefined, FixedArray>>::from_handle::<
-                        FixedArray,
-                    >(FixedArray::right_trim_or_empty_handle(
-                        this,
-                        raw_data_for_call_site_infos,
-                        (stack_trace_limit as u32).wrapping_mul(CallSiteInfoFields::Count as u32),
-                    ));
+                    call_site_infos_or_formatted_stack =
+                        Handle::<Union<Undefined, FixedArray>>::from_handle(FixedArray::right_trim_or_empty_handle(
+                            this,
+                            raw_data_for_call_site_infos,
+                            (stack_trace_limit as u32).wrapping_mul(CallSiteInfoFields::Count as u32),
+                        ));
                 }
                 // Notify the debugger.
                 Self::on_stack_trace_captured(this, stack_trace);
             }
             error_stack = DirectHandle::<Object>::from_direct_handle_error_stack_data(Factory::new_error_stack_data(
                 Self::factory(this),
-                DirectHandle::<UnionStringFixedArray>::from_handle_undefined_union(call_site_infos_or_formatted_stack),
+                DirectHandle::from_handle_undefined_union(call_site_infos_or_formatted_stack),
                 stack_trace,
             ));
         }
-        if Object::set_property_isolate(
+        // DCHECK((isolate)->has_exception());
+        return_on_exception!(Object::set_property_isolate(
             this,
-            DirectHandle::<JSAny>::from_direct_handle_js_object(error_object),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_stack_symbol::<Self>(
-                Self::factory(this) as *mut FactoryBase<Factory>,
+            DirectHandle::from_direct_handle_js_object(error_object),
+            DirectHandle::from_handle_symbol(FactoryBase::error_stack_symbol::<Self>(
+                Self::factory(this) as *mut FactoryBase<Factory>
             )),
             error_stack,
             StoreOrigin::MaybeKeyed,
-            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
-        )
-        .is_empty()
-        {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+            just(ShouldThrow::ThrowOnError)
+        ));
         MaybeDirectHandle::from_direct_handle(error_object)
     }
 
@@ -7096,11 +7351,9 @@ impl Isolate {
         if !is_error_stack_data(lookup.error_stack.deref_object()) {
             return Handle::new();
         }
-        handle::<Tagged<StackTraceInfo>, StackTraceInfo>(
+        handle::<StackTraceInfo, Tagged<StackTraceInfo>>(
             ErrorStackData::stack_trace(
-                cast::<Handle<Object>, Handle<ErrorStackData>, ErrorStackData, Object>(lookup.error_stack)
-                    .arrow()
-                    .arrow(),
+                cast::<ErrorStackData, Object, _, Handle<ErrorStackData>>(lookup.error_stack).arrow().arrow(),
             ),
             this,
         )
@@ -7112,14 +7365,13 @@ impl Isolate {
     ) -> Handle<FixedArray> {
         let lookup = ErrorUtils::get_error_stack_property(this, maybe_error_object);
         let mut raw_data: Handle<FixedArray> = if is_fixed_array(lookup.error_stack.deref_object()) {
-            cast::<Handle<Object>, Handle<FixedArray>, FixedArray, Object>(lookup.error_stack)
+            cast::<FixedArray, Object, _, Handle<FixedArray>>(lookup.error_stack)
         } else if is_error_stack_data(lookup.error_stack.deref_object()) {
-            let error_stack_data =
-                cast::<Handle<Object>, Handle<ErrorStackData>, ErrorStackData, Object>(lookup.error_stack);
+            let error_stack_data = cast::<ErrorStackData, Object, _, Handle<ErrorStackData>>(lookup.error_stack);
             if !ErrorStackData::has_raw_data_for_call_site_infos(error_stack_data.arrow().arrow()) {
                 return FactoryBase::<Factory>::empty_fixed_array(Self::factory(this) as *mut FactoryBase<Factory>);
             }
-            handle::<Tagged<FixedArray>, FixedArray>(
+            handle::<FixedArray, Tagged<FixedArray>>(
                 ErrorStackData::raw_data_for_call_site_infos(error_stack_data.arrow().arrow()),
                 this,
             )
@@ -7137,8 +7389,7 @@ impl Isolate {
             AllocationHint::new(),
         );
         for i in 0..frame_count {
-            let call_site_info =
-                CallSiteInfo::construct_from_raw_data(this, DirectHandle::<FixedArray>::from_handle(raw_data), i);
+            let call_site_info = CallSiteInfo::construct_from_raw_data(this, DirectHandle::from_handle(raw_data), i);
             <TaggedArrayBase<FixedArray, Object>>::set_value(
                 call_site_infos.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
@@ -7157,20 +7408,15 @@ impl Isolate {
             return NULL_ADDRESS;
         }
         let frame = JavaScriptStackFrameIterator::frame(it);
-        let shared = DirectHandle::<SharedFunctionInfo>::with_object(
-            JSFunction::shared(JavaScriptFrame::function(frame).arrow()),
-            this,
-        );
+        // DCHECK(!frame->is_builtin());
+        let shared = DirectHandle::with_object(JSFunction::shared(JavaScriptFrame::function(frame).arrow()), this);
         SharedFunctionInfo::ensure_source_positions_available(this, shared);
         let position = CommonFrame::dyn_position(frame as *const CommonFrame);
         let maybe_script = TaggedObject::from_tagged_impl(
             SharedFunctionInfo::script(JSFunction::shared(JavaScriptFrame::function(frame).arrow()).arrow()).base,
         );
         if is_script(maybe_script) {
-            let script = DirectHandle::<Script>::with_object(
-                cast::<TaggedObject, Tagged<Script>, Script, Object>(maybe_script),
-                this,
-            );
+            let script = DirectHandle::with_object(cast::<Script, Object, _, Tagged<Script>>(maybe_script), this);
             let mut info = ScriptPositionInfo::new();
             Script::get_position_info_script(script, position, &raw mut info, OffsetFlag::WithOffset);
             *line = info.line.wrapping_add(1);
@@ -7201,15 +7447,13 @@ impl Isolate {
             return NULL_ADDRESS;
         }
         let frame = JavaScriptStackFrameIterator::frame(it);
+        // DCHECK(!frame->is_builtin());
         let position = CommonFrame::dyn_position(frame as *const CommonFrame);
         let maybe_script = TaggedObject::from_tagged_impl(
             SharedFunctionInfo::script(JSFunction::shared(JavaScriptFrame::function(frame).arrow()).arrow()).base,
         );
         let mut script = <Tagged<Script>>::new();
-        if try_cast::<TaggedObject, Tagged<Script>, Script, Object, (), (), (), (), (), (), false>(
-            maybe_script,
-            &raw mut script,
-        ) {
+        if try_cast::<Script, Object, _, _, _, _, _, _, _, _, _>(maybe_script, &raw mut script) {
             let mut info = ScriptPositionInfo::new();
             Script::get_position_info(script.arrow(), position, &raw mut info, OffsetFlag::WithOffset);
             *line = info.line.wrapping_add(1);
@@ -7287,11 +7531,10 @@ impl Isolate {
         options: StackTraceOptions,
     ) -> DirectHandle<StackTraceInfo> {
         let mut builder = StackFrameBuilder::new(this, limit);
-        visit_stack::<StackFrameBuilder>(this, &raw mut builder, options, AllowAllocation::new(true));
+        visit_stack(this, &raw mut builder, options, AllowAllocation::new(true));
         let frames = StackFrameBuilder::build(&raw mut builder);
-        let stack_trace =
-            Factory::new_stack_trace_info(Self::factory(this), DirectHandle::<FixedArray>::from_handle(frames));
-        Self::on_stack_trace_captured(this, DirectHandle::<StackTraceInfo>::from_handle(stack_trace));
+        let stack_trace = Factory::new_stack_trace_info(Self::factory(this), DirectHandle::from_handle(frames));
+        Self::on_stack_trace_captured(this, DirectHandle::from_handle(stack_trace));
         DirectHandle::from_handle(stack_trace)
     }
 }
@@ -7304,13 +7547,11 @@ pub struct CurrentScriptNameStackVisitor {
     pub name_or_url: Handle<crate::src::objects::string::String>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl CurrentScriptNameStackVisitor {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self {
-        Self { isolate, name_or_url: Handle::<crate::src::objects::string::String>::new() }
-    }
+    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { isolate, name_or_url: Handle::new() } }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn visit(this: *mut Self, summary: *mut FrameSummary) -> bool {
         // Skip frames that aren't subject to debugging. Keep this in sync with
@@ -7319,7 +7560,7 @@ impl CurrentScriptNameStackVisitor {
             return true;
         }
         // Frames that are subject to debugging always have a valid script object.
-        let script = cast::<Handle<Object>, Handle<Script>, Script, Object>(FrameSummary::script(summary));
+        let script = cast::<Script, Object, _, Handle<Script>>(FrameSummary::script(summary));
         let name_or_url_obj = Handle::<Object>::with_object_object(
             Script::get_name_or_source_url(script.arrow().arrow()),
             (*this).isolate,
@@ -7327,12 +7568,10 @@ impl CurrentScriptNameStackVisitor {
         if !is_string(name_or_url_obj.deref_object()) {
             return true;
         }
-        let name_or_url = cast::<
-            Handle<Object>,
-            Handle<crate::src::objects::string::String>,
-            crate::src::objects::string::String,
-            Object,
-        >(name_or_url_obj);
+        let name_or_url =
+            cast::<crate::src::objects::string::String, Object, _, Handle<crate::src::objects::string::String>>(
+                name_or_url_obj,
+            );
         if crate::src::objects::string::String::length(name_or_url.arrow().arrow()) == 0 {
             return true;
         }
@@ -7340,9 +7579,10 @@ impl CurrentScriptNameStackVisitor {
         false
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn current_script_name_or_source_url(self) -> DirectHandle<crate::src::objects::string::String> {
-        DirectHandle::<crate::src::objects::string::String>::from_handle(self.name_or_url)
+        DirectHandle::from_handle(self.name_or_url)
     }
 }
 
@@ -7367,8 +7607,9 @@ impl CurrentScriptIdStackVisitor {
         }
         // Frames that are subject to debugging always have a valid script object. A
         // valid script object should have a valid id.
-        let script = cast::<Handle<Object>, Handle<Script>, Script, Object>(FrameSummary::script(summary));
+        let script = cast::<Script, Object, _, Handle<Script>>(FrameSummary::script(summary));
         (*this).script_id = Script::id(script.arrow().arrow());
+        rt::dcheck!(0 < (*this).script_id);
         false
     }
 
@@ -7388,6 +7629,7 @@ pub struct CurrentScriptIdsAndContextsStackVisitor {
 
 impl CurrentScriptIdsAndContextsStackVisitor {
     #[inline]
+    // DCHECK_LT(0, frame_data.size());
     pub unsafe fn new(isolate: *mut Isolate, frame_data: span<ScriptIdAndContext>) -> Self {
         Self { isolate, frame_data, cur_frame: 0 }
     }
@@ -7400,9 +7642,9 @@ impl CurrentScriptIdsAndContextsStackVisitor {
         }
         // Frames that are subject to debugging always have a valid script object. A
         // valid script object should have a valid id.
-        let script_handle = cast::<Handle<Object>, Handle<Script>, Script, Object>(FrameSummary::script(summary));
+        let script_handle = cast::<Script, Object, _, Handle<Script>>(FrameSummary::script(summary));
         let script_id = Self::get_root_script_id(this, script_handle.deref());
-        let context = handle::<Tagged<NativeContext>, NativeContext>(
+        let context = handle::<NativeContext, Tagged<NativeContext>>(
             contexts::Context::native_context(
                 FrameSummary::native_context(summary).arrow().arrow().arrow() as *const contexts::Context
             ),
@@ -7411,8 +7653,7 @@ impl CurrentScriptIdsAndContextsStackVisitor {
         if context.base.is_null() || script_id <= 0 {
             return true;
         }
-        (*(*this).frame_data.index((*this).cur_frame)).context =
-            Utils::to_local::<NativeContext, Context>(context).as__2();
+        (*(*this).frame_data.index((*this).cur_frame)).context = Utils::to_local::<_, Context>(context).as__2();
         (*(*this).frame_data.index((*this).cur_frame)).id = script_id;
         (*this).cur_frame = (*this).cur_frame.wrapping_add(1);
         (*this).cur_frame < (*this).frame_data.size()
@@ -7431,14 +7672,14 @@ impl CurrentScriptIdsAndContextsStackVisitor {
             }
             let maybe_script = TaggedObject::from_tagged_impl(
                 SharedFunctionInfo::script(
-                    cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(maybe_sfi).arrow(),
+                    cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(maybe_sfi).arrow(),
                 )
                 .base,
             );
             if !is_script(maybe_script) {
                 break;
             }
-            let eval_from_script = cast::<TaggedObject, Tagged<Script>, Script, Object>(maybe_script);
+            let eval_from_script = cast::<Script, Object, _, Tagged<Script>>(maybe_script);
             if !Script::is_user_java_script(eval_from_script.arrow()) {
                 break;
             }
@@ -7460,6 +7701,7 @@ pub struct CurrentScriptDataStackVisitor {
 
 impl CurrentScriptDataStackVisitor {
     #[inline]
+    // DCHECK_LT(0, frame_data.size());
     pub unsafe fn new(isolate: *mut Isolate, frame_data: span<StackTraceScriptData>) -> Self {
         Self { isolate, frame_data, cur_frame: 0 }
     }
@@ -7473,9 +7715,9 @@ impl CurrentScriptDataStackVisitor {
         if !FrameSummary::is_subject_to_debugging(summary) {
             return true;
         }
-        let script_handle = cast::<Handle<Object>, Handle<Script>, Script, Object>(FrameSummary::script(summary));
+        let script_handle = cast::<Script, Object, _, Handle<Script>>(FrameSummary::script(summary));
         let script_id = Self::get_root_script_id(this, script_handle.deref());
-        let context = DirectHandle::<NativeContext>::from_handle(handle::<Tagged<NativeContext>, NativeContext>(
+        let context = DirectHandle::from_handle(handle::<NativeContext, Tagged<NativeContext>>(
             contexts::Context::native_context(
                 FrameSummary::native_context(summary).arrow().arrow().arrow() as *const contexts::Context
             ),
@@ -7484,9 +7726,8 @@ impl CurrentScriptDataStackVisitor {
         if context.is_null() || script_id <= 0 {
             return true;
         }
-        (*(*this).frame_data.index((*this).cur_frame)).function = Utils::to_local::<JSFunction, Function>(
-            JavaScriptFrameSummary::function(FrameSummary::as_java_script(summary)),
-        );
+        (*(*this).frame_data.index((*this).cur_frame)).function =
+            Utils::to_local::<_, Function>(JavaScriptFrameSummary::function(FrameSummary::as_java_script(summary)));
         (*(*this).frame_data.index((*this).cur_frame)).context = Utils::to_local_native_context(context).as__2();
         (*(*this).frame_data.index((*this).cur_frame)).id = script_id;
         (*this).cur_frame = (*this).cur_frame.wrapping_add(1);
@@ -7506,14 +7747,14 @@ impl CurrentScriptDataStackVisitor {
             }
             let maybe_script = TaggedObject::from_tagged_impl(
                 SharedFunctionInfo::script(
-                    cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(maybe_sfi).arrow(),
+                    cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(maybe_sfi).arrow(),
                 )
                 .base,
             );
             if !is_script(maybe_script) {
                 break;
             }
-            let eval_from_script = cast::<TaggedObject, Tagged<Script>, Script, Object>(maybe_script);
+            let eval_from_script = cast::<Script, Object, _, Tagged<Script>>(maybe_script);
             if !Script::is_user_java_script(eval_from_script.arrow()) {
                 break;
             }
@@ -7533,7 +7774,7 @@ pub struct CurrentScriptStackVisitor {
 
 impl CurrentScriptStackVisitor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { current_script: MaybeHandle::<Script>::new() } }
+    pub unsafe fn new() -> Self { Self { current_script: MaybeHandle::new() } }
 
     #[inline]
     pub unsafe fn visit(this: *mut Self, summary: *mut FrameSummary) -> bool {
@@ -7544,15 +7785,13 @@ impl CurrentScriptStackVisitor {
         }
         // Frames that are subject to debugging always have a valid script object.
         (*this).current_script =
-            MaybeHandle::<Script>::from_handle::<Script>(cast::<Handle<Object>, Handle<Script>, Script, Object>(
-                FrameSummary::script(summary),
-            ));
+            MaybeHandle::from_handle(cast::<Script, Object, _, Handle<Script>>(FrameSummary::script(summary)));
         false
     }
 
     #[inline]
     pub unsafe fn current_script(self) -> MaybeDirectHandle<Script> {
-        MaybeDirectHandle::<Script>::from_maybe_handle(self.current_script)
+        MaybeDirectHandle::from_maybe_handle(self.current_script)
     }
 }
 
@@ -7567,12 +7806,7 @@ impl Isolate {
         this: *mut Self,
     ) -> DirectHandle<crate::src::objects::string::String> {
         let mut visitor = CurrentScriptNameStackVisitor::new(this);
-        visit_stack::<CurrentScriptNameStackVisitor>(
-            this,
-            &raw mut visitor,
-            StackTrace::DETAILED,
-            AllowAllocation::new(true),
-        );
+        visit_stack(this, &raw mut visitor, StackTrace::DETAILED, AllowAllocation::new(true));
         visitor.current_script_name_or_source_url()
     }
 
@@ -7580,12 +7814,7 @@ impl Isolate {
     /// inspected frames are the same as for the detailed stack trace.
     pub unsafe fn current_script_id(this: *mut Self) -> i32 {
         let mut visitor = CurrentScriptIdStackVisitor::new();
-        visit_stack::<CurrentScriptIdStackVisitor>(
-            this,
-            &raw mut visitor,
-            StackTrace::DETAILED,
-            AllowAllocation::new(true),
-        );
+        visit_stack(this, &raw mut visitor, StackTrace::DETAILED, AllowAllocation::new(true));
         visitor.current_script_id()
     }
 
@@ -7596,12 +7825,7 @@ impl Isolate {
             return 0;
         }
         let mut visitor = CurrentScriptIdsAndContextsStackVisitor::new(this, frame_data);
-        visit_stack::<CurrentScriptIdsAndContextsStackVisitor>(
-            this,
-            &raw mut visitor,
-            StackTrace::DETAILED,
-            AllowAllocation::new(true),
-        );
+        visit_stack(this, &raw mut visitor, StackTrace::DETAILED, AllowAllocation::new(true));
         CurrentScriptIdsAndContextsStackVisitor::frame_count(&raw const visitor)
     }
 
@@ -7613,28 +7837,18 @@ impl Isolate {
         }
         let mut visitor = CurrentScriptDataStackVisitor::new(this, frame_data);
         // current_script_data should only expose frames from the same origin.
-        visit_stack::<CurrentScriptDataStackVisitor>(
-            this,
-            &raw mut visitor,
-            StackTrace::DETAILED,
-            AllowAllocation::new(false),
-        );
+        visit_stack(this, &raw mut visitor, StackTrace::DETAILED, AllowAllocation::new(false));
         CurrentScriptDataStackVisitor::frame_count(&raw const visitor)
     }
 
     pub unsafe fn current_referrer_script(this: *mut Self) -> MaybeDirectHandle<Script> {
         let mut visitor = CurrentScriptStackVisitor::new();
-        visit_stack::<CurrentScriptStackVisitor>(
-            this,
-            &raw mut visitor,
-            StackTrace::DETAILED,
-            AllowAllocation::new(true),
-        );
+        visit_stack(this, &raw mut visitor, StackTrace::DETAILED, AllowAllocation::new(true));
         let mut script = DirectHandle::<Script>::new();
         if !visitor.current_script().to_handle(&raw mut script) {
             return MaybeDirectHandle::new();
         }
-        MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<Tagged<Script>, Script>(
+        MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<Script, Tagged<Script>>(
             Script::get_eval_origin(script.arrow().arrow().arrow()),
             this,
         ))
@@ -7642,33 +7856,27 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn get_stack_trace_limit(this: *mut Self, isolate: *mut Self, result: *mut i32) -> bool {
-        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
             return false;
         }
         let error = DirectHandle::<JSObject>::from_handle_js_function(Self::error_function(isolate));
         let key = DirectHandle::<crate::src::objects::string::String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::stack_trace_limit_string::<Self>(
-                Self::factory(isolate) as *mut FactoryBase<Factory>
-            ),
+            FactoryBase::stack_trace_limit_string::<Self>(Self::factory(isolate) as *mut FactoryBase<Factory>),
         );
-        let stack_trace_limit = DirectHandle::<Object>::from_handle(JSReceiver::get_data_property_isolate(
+        let stack_trace_limit = DirectHandle::from_handle(JSReceiver::get_data_property_isolate(
             isolate,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(error),
-            DirectHandle::<Name>::from_direct_handle(key),
+            DirectHandle::from_direct_handle_js_object(error),
+            DirectHandle::from_direct_handle(key),
             AllowAllocation::new(true),
         ));
         if !is_number(stack_trace_limit.deref_object()) {
             return false;
         }
         // Ensure that limit is not negative.
-        *result = fast_d2_i_checked(Object::number_value(cast::<
-            TaggedObject,
-            TaggedUnion<Number, TaggedObject>,
-            Number,
-            Object,
-        >(stack_trace_limit.deref_object())))
-        .max(0);
-        if *result != V8_FLAGS.stack_trace_limit.to_i32() {
+        *result =
+            fast_d2_i_checked(Object::number_value(cast::<Number, Object, _, _>(stack_trace_limit.deref_object())))
+                .max(0);
+        if *result != V8_FLAGS.stack_trace_limit.to_value() {
             Self::count_usage(isolate, UseCounterFeature::ErrorStackTraceLimit);
         }
         true
@@ -7691,7 +7899,7 @@ impl Isolate {
             StringStream::output_to_file(&raw mut accumulator, out);
             Self::initialize_logging_and_counters(this);
             StringStream::log(&raw mut accumulator, this);
-            (*this).incomplete_message = std::ptr::null_mut::<StringStream>();
+            (*this).incomplete_message = ptr::null_mut();
             (*this).stack_trace_nesting_level = 0;
         } else if (*this).stack_trace_nesting_level == 1 {
             (*this).stack_trace_nesting_level = (*this).stack_trace_nesting_level.wrapping_add(1);
@@ -7725,6 +7933,7 @@ impl Isolate {
         allow_allocation: AllowAllocation,
     ) {
         let _scope = rt::scoped(HandleScope::new(this));
+        // DCHECK(accumulator->IsMentionedObjectCacheClear(this));
         // Avoid printing anything if there are no frames.
         if Self::c_entry_fp(Self::thread_local_top_mut(this)) == NULL_ADDRESS
             && IsolateData::fast_c_call_caller_fp(Self::isolate_data_mut(this)) == NULL_ADDRESS
@@ -7798,10 +8007,7 @@ impl MinimalStackPrinter {
             Self::print_script(this, script);
             let mut s = <Tagged<Script>>::new();
             if JavaScriptFrameSummary::are_source_positions_available(js_summary)
-                && try_cast::<TaggedObject, Tagged<Script>, Script, Object, (), (), (), (), (), (), false>(
-                    script.deref_object(),
-                    &raw mut s,
-                )
+                && try_cast::<Script, Object, _, _, _, _, _, _, _, _, _>(script.deref_object(), &raw mut s)
             {
                 let pos = JavaScriptFrameSummary::source_position(js_summary);
                 let line = Script::get_line_number(s.arrow(), pos).wrapping_add(1);
@@ -7830,7 +8036,7 @@ impl MinimalStackPrinter {
             Self::print_wasm_frame(
                 this,
                 WasmFrameSummary::function_index(wasm_summary) as i32,
-                Handle::<Object>::from_handle::<Script>(WasmFrameSummary::script(wasm_summary)),
+                Handle::from_handle(WasmFrameSummary::script(wasm_summary)),
                 WasmFrameSummary::source_position(wasm_summary),
             );
         } else if FrameSummary::is_wasm_inlined(summary) {
@@ -7838,7 +8044,7 @@ impl MinimalStackPrinter {
             Self::print_wasm_frame(
                 this,
                 WasmInlinedFrameSummary::function_index(wasm_inlined_summary) as i32,
-                Handle::<Object>::from_handle::<Script>(WasmInlinedFrameSummary::script(wasm_inlined_summary)),
+                Handle::from_handle(WasmInlinedFrameSummary::script(wasm_inlined_summary)),
                 WasmInlinedFrameSummary::source_position(wasm_inlined_summary),
             );
         }
@@ -7876,18 +8082,17 @@ impl MinimalStackPrinter {
     #[inline]
     pub unsafe fn print_script(this: *mut Self, script: Handle<Object>) {
         if is_script(script.deref_object()) {
-            let name_or_url = Script::get_name_or_source_url(
-                cast::<Handle<Object>, Handle<Script>, Script, Object>(script).arrow().arrow(),
-            );
+            let name_or_url =
+                Script::get_name_or_source_url(cast::<Script, Object, _, Handle<Script>>(script).arrow().arrow());
             if is_string(name_or_url) {
                 rt::object!(
                     string,
                     current_name = crate::src::objects::string::String::to_std_string(
                         cast::<
-                            TaggedObject,
-                            Tagged<crate::src::objects::string::String>,
                             crate::src::objects::string::String,
                             Object,
+                            _,
+                            Tagged<crate::src::objects::string::String>,
                         >(name_or_url)
                         .arrow()
                     )
@@ -7957,9 +8162,10 @@ rt::forward!(MinimalStackPrinter as Visit: visit(this: *mut Self, summary: *mut 
 
 impl Isolate {
     pub unsafe fn build_minimal_stack(ret: *mut string, this: *mut Self, max_length: usize) {
+        rt::dcheck!(Self::thread_id(this).eq(ThreadId::current()));
         let _scope = rt::scoped(HandleScope::new(this));
         rt::object!(printer = MinimalStackPrinter::construct(max_length));
-        visit_stack::<MinimalStackPrinter>(this, printer, STACK_TRACE_OPTIONS, AllowAllocation::new(false));
+        visit_stack(this, printer, STACK_TRACE_OPTIONS, AllowAllocation::new(false));
         MinimalStackPrinter::build(ret, printer);
     }
 }
@@ -7972,7 +8178,7 @@ impl Isolate {
     /// allocations are allowed). Used for printing the JS stack on OOM errors.
     pub unsafe fn print_minimal_stack(this: *mut Self, out: *mut IOFILE) {
         rt::object!(string, stack = Self::build_minimal_stack(this, usize::MAX));
-        fputs(string::c_str(stack), out);
+        fputs(string::c_str_i8(stack), out);
     }
 
     /// Reports the minimal stack trace as a crash key. Used for OOM errors.
@@ -7986,7 +8192,7 @@ impl Isolate {
             this,
             c"v8-oom-stack".as_ptr(),
             CrashKeySize::Size1024,
-            string::to_string_view(stack),
+            string::to_basic_string_view(stack),
         );
     }
 
@@ -8000,33 +8206,17 @@ impl Isolate {
         receiver: DirectHandle<JSObject>,
     ) -> MaybeDirectHandle<Object> {
         if (*Self::thread_local_top_mut(this)).failed_access_check_callback.is_none() {
-            let isolate = this;
-            Self::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_type_error(Self::factory(isolate), MessageTemplate::NoAccess).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error_4!(this, new_type_error(MessageTemplate::NoAccess));
         }
+        // DCHECK(is_access_check_needed(*receiver));
+        rt::dcheck!(!Self::context(this).base.is_null());
         // Get the data object from access check info.
         let _scope = rt::scoped(HandleScope::new(this));
         let access_check_info = AccessCheckInfo::get(this, receiver);
         if access_check_info.base.is_null() {
-            let isolate = this;
-            Self::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_type_error(Self::factory(isolate), MessageTemplate::NoAccess).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error_4!(this, new_type_error(MessageTemplate::NoAccess));
         }
-        let data = direct_handle_tagged::<TaggedObject, Object>(AccessCheckInfo::data(access_check_info.arrow()), this);
+        let data = direct_handle_tagged::<Object, TaggedObject>(AccessCheckInfo::data(access_check_info.arrow()), this);
         {
             // Leaving JavaScript.
             let _state = rt::scoped(VMState::<{ StateTag::EXTERNAL as u16 }>::new(this));
@@ -8041,16 +8231,7 @@ impl Isolate {
             return MaybeDirectHandle::<Object>::new();
         }
         // Throw exception even the callback forgot to do so.
-        let isolate_2 = this;
-        Self::throw(
-            isolate_2,
-            TaggedObject::from_tagged_impl(
-                Factory::new_type_error(Self::factory(isolate_2), MessageTemplate::NoAccess).deref().base.base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+        throw_new_error_4!(this, new_type_error(MessageTemplate::NoAccess));
     }
 
     /// Returns if the given context may access the given global object. If
@@ -8061,6 +8242,7 @@ impl Isolate {
         accessing_context: DirectHandle<NativeContext>,
         receiver: DirectHandle<JSObject>,
     ) -> bool {
+        // DCHECK(is_js_global_proxy(*receiver) || is_access_check_needed(*receiver));
         // Check for compatibility between the security tokens in the
         // current lexical context and the accessed object.
 
@@ -8070,14 +8252,14 @@ impl Isolate {
         }
         if is_js_global_proxy_heap_object(receiver.deref().base) {
             let mut receiver_context = JSReceiver::get_creation_context(
-                cast::<Tagged<JSObject>, Tagged<JSGlobalProxy>, JSGlobalProxy, JSObject>(receiver.deref()).arrow()
+                cast::<JSGlobalProxy, JSObject, _, Tagged<JSGlobalProxy>>(receiver.deref()).arrow()
                     as *const JSReceiver,
             );
             if !receiver_context.to_bool() {
                 return false;
             }
             if NativeContext::has_same_security_token_as(
-                (*optional::<Tagged<NativeContext>>::deref_mut(&raw mut receiver_context)).arrow(),
+                (*optional::deref_mut(&raw mut receiver_context)).arrow(),
                 accessing_context.deref(),
             ) {
                 return true;
@@ -8090,7 +8272,7 @@ impl Isolate {
         }
         let fun_obj = AccessCheckInfo::callback(access_check_info.arrow()).base;
         let callback = to_c_data_api_access_check_callback_tag(this, fun_obj);
-        let data = direct_handle_tagged::<TaggedObject, Object>(AccessCheckInfo::data(access_check_info.arrow()), this);
+        let data = direct_handle_tagged::<Object, TaggedObject>(AccessCheckInfo::data(access_check_info.arrow()), this);
         {
             // Leaving JavaScript.
             let _state = rt::scoped(VMState::<{ StateTag::EXTERNAL as u16 }>::new(this));
@@ -8104,13 +8286,17 @@ impl Isolate {
 
     /// Out of resource exception helpers.
     pub unsafe fn stack_overflow(this: *mut Self) -> TaggedObject {
-        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+        rt::dcheck!(
+            get_current_stack_position()
+                >= StackGuard::real_climit(Self::stack_guard(this)).wrapping_sub((8 * KB) as usize)
+        );
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
             fatal_no_security_impact(c"Aborting on stack overflow".as_ptr(), rt::va!());
         }
         rt::object!(no_js = DisallowJavascriptExecution::construct_with_isolate(this));
         let _scope = rt::scoped(HandleScope::new(this));
-        let fun = DirectHandle::<JSFunction>::from_handle(Self::range_error_function(this));
-        let msg = DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let fun = DirectHandle::from_handle(Self::range_error_function(this));
+        let msg = DirectHandle::<Object>::from_handle_string(FactoryBase::new_string_from_ascii_checked(
             Self::factory(this) as *mut FactoryBase<Factory>,
             MessageFormatter::template_string(MessageTemplate::StackOverflow),
             AllocationType::Young,
@@ -8124,7 +8310,7 @@ impl Isolate {
         if !ErrorUtils::construct_with_mode(
             this,
             fun,
-            DirectHandle::<Object>::from_direct_handle_js_function(fun),
+            DirectHandle::from_direct_handle_js_function(fun),
             msg,
             options,
             FrameSkipMode::SKIP_NONE,
@@ -8133,25 +8319,21 @@ impl Isolate {
         )
         .to_direct_handle(&raw mut exception)
         {
+            rt::dcheck!(Self::has_exception(isolate));
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
         JSObject::add_property(
             this,
             exception,
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::wasm_uncatchable_symbol::<Self>(
-                Self::factory(this) as *mut FactoryBase<Factory>,
+            DirectHandle::from_handle_symbol(FactoryBase::wasm_uncatchable_symbol::<Self>(
+                Self::factory(this) as *mut FactoryBase<Factory>
             )),
-            DirectHandle::<Object>::from_handle_true(FactoryBase::<Factory>::true_value(
+            DirectHandle::from_handle_true(FactoryBase::<Factory>::true_value(
                 Self::factory(this) as *mut FactoryBase<Factory>
             )),
             NONE,
         );
-        Self::throw(
-            this,
-            TaggedObject::from_tagged_impl(exception.deref().base.base),
-            std::ptr::null_mut::<MessageLocation>(),
-            true,
-        );
+        Self::throw(this, TaggedObject::from_tagged_impl(exception.deref().base.base), ptr::null_mut(), true);
         TaggedObject::from_tagged_impl(ReadOnlyRoots::from_heap(Self::heap_mut(this)).exception().base.base.base)
     }
 
@@ -8160,47 +8342,46 @@ impl Isolate {
         exception: DirectHandle<JSObject>,
         location: *mut MessageLocation,
     ) -> TaggedObject {
-        let key_start_pos =
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_start_pos_symbol::<Self>(
-                Self::factory(this) as *mut FactoryBase<Factory>,
-            ));
-        Object::set_property_isolate(
-            this,
-            DirectHandle::<JSAny>::from_direct_handle_js_object(exception),
-            key_start_pos,
-            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
-                Smi::from_int(MessageLocation::start_pos(location)),
-                this,
-            )),
-            StoreOrigin::MaybeKeyed,
-            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
-        )
-        .check();
-        let key_end_pos = DirectHandle::<Name>::from_handle_symbol(
-            FactoryBase::<Factory>::error_end_pos_symbol::<Self>(Self::factory(this) as *mut FactoryBase<Factory>),
-        );
-        Object::set_property_isolate(
-            this,
-            DirectHandle::<JSAny>::from_direct_handle_js_object(exception),
-            key_end_pos,
-            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
-                Smi::from_int(MessageLocation::end_pos(location)),
-                this,
-            )),
-            StoreOrigin::MaybeKeyed,
-            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
-        )
-        .check();
-        let key_script = DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_script_symbol::<Self>(
+        let key_start_pos = DirectHandle::<Name>::from_handle_symbol(FactoryBase::error_start_pos_symbol::<Self>(
             Self::factory(this) as *mut FactoryBase<Factory>,
         ));
         Object::set_property_isolate(
             this,
-            DirectHandle::<JSAny>::from_direct_handle_js_object(exception),
-            key_script,
-            DirectHandle::<Object>::from_handle_script(MessageLocation::script(location)),
+            DirectHandle::from_direct_handle_js_object(exception),
+            key_start_pos,
+            DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
+                Smi::from_int(MessageLocation::start_pos(location)),
+                this,
+            )),
             StoreOrigin::MaybeKeyed,
-            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just(ShouldThrow::ThrowOnError),
+        )
+        .check();
+        let key_end_pos = DirectHandle::<Name>::from_handle_symbol(FactoryBase::error_end_pos_symbol::<Self>(
+            Self::factory(this) as *mut FactoryBase<Factory>,
+        ));
+        Object::set_property_isolate(
+            this,
+            DirectHandle::from_direct_handle_js_object(exception),
+            key_end_pos,
+            DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
+                Smi::from_int(MessageLocation::end_pos(location)),
+                this,
+            )),
+            StoreOrigin::MaybeKeyed,
+            just(ShouldThrow::ThrowOnError),
+        )
+        .check();
+        let key_script = DirectHandle::<Name>::from_handle_symbol(FactoryBase::error_script_symbol::<Self>(
+            Self::factory(this) as *mut FactoryBase<Factory>,
+        ));
+        Object::set_property_isolate(
+            this,
+            DirectHandle::from_direct_handle_js_object(exception),
+            key_script,
+            DirectHandle::from_handle_script(MessageLocation::script(location)),
+            StoreOrigin::MaybeKeyed,
+            just(ShouldThrow::ThrowOnError),
         )
         .check();
         Self::throw(this, TaggedObject::from_tagged_impl(exception.deref().base.base), location, false)
@@ -8210,7 +8391,7 @@ impl Isolate {
         Self::throw(
             this,
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(this).termination_exception().base.base.base),
-            std::ptr::null_mut::<MessageLocation>(),
+            ptr::null_mut(),
             false,
         )
     }
@@ -8227,6 +8408,7 @@ impl Isolate {
 
     pub unsafe fn check_termination_after_callback(this: *mut Self) -> bool {
         if Self::has_exception(this) {
+            // DCHECK_IMPLIES(v8_flags.strict_termination_checks, is_execution_terminating());
             return true;
         }
         if Debug::is_restart_frame_scheduled(Self::debug(this)) {
@@ -8264,10 +8446,7 @@ impl Isolate {
                 if QueueFn::empty(&raw const (*this).api_interrupts_queue) {
                     return;
                 }
-                pair::<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, *mut rt::c_void>::assign(
-                    &raw mut entry,
-                    QueueFn::front::<32>(&raw mut (*this).api_interrupts_queue),
-                );
+                pair::assign(&raw mut entry, QueueFn::front::<32>(&raw mut (*this).api_interrupts_queue));
                 QueueFn::pop_2::<32>(&raw mut (*this).api_interrupts_queue);
             }
             let _state = rt::scoped(VMState::<{ StateTag::EXTERNAL as u16 }>::new(this));
@@ -8293,12 +8472,15 @@ impl ApiInterruptScope {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
         let this = Self { isolate };
+        rt::dcheck!(0 <= (*this.isolate).api_interrupt_depth);
+        rt::dcheck!((*this.isolate).api_interrupt_depth < i32::MAX);
         (*this.isolate).api_interrupt_depth = (*this.isolate).api_interrupt_depth.wrapping_add(1);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
+        rt::dcheck!(0 < (*(*this).isolate).api_interrupt_depth);
         (*(*this).isolate).api_interrupt_depth = (*(*this).isolate).api_interrupt_depth.wrapping_sub(1);
     }
 }
@@ -8322,7 +8504,7 @@ impl Isolate {
                     Protectors::invalidate_no_profiling(i_isolate);
                 }
             }),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
         );
     }
 }
@@ -8348,28 +8530,32 @@ pub unsafe fn report_bootstrapping_exception(exception: DirectHandle<Object>, lo
         OS::print_error(
             c"Extension or internal compilation error: %s in %s at line %d.\n".as_ptr(),
             rt::va!(
-                rt::scoped(crate::src::objects::string::String::to_c_string(
-                    cast::<
-                        TaggedObject,
-                        Tagged<crate::src::objects::string::String>,
-                        crate::src::objects::string::String,
-                        Object,
-                    >(exception.deref_object())
-                    .arrow(),
-                    std::ptr::null_mut::<usize>()
-                ))
+                rt::scoped(
+                    crate::src::objects::string::String::to_c_string(
+                        cast::<
+                            crate::src::objects::string::String,
+                            Object,
+                            _,
+                            Tagged<crate::src::objects::string::String>,
+                        >(exception.deref_object())
+                        .arrow(),
+                        ptr::null_mut()
+                    )
+                )
                 .0
                 .get(),
-                rt::scoped(crate::src::objects::string::String::to_c_string(
-                    cast::<
-                        TaggedObject,
-                        Tagged<crate::src::objects::string::String>,
-                        crate::src::objects::string::String,
-                        Object,
-                    >(Script::name(MessageLocation::script(location).arrow().arrow()))
-                    .arrow(),
-                    std::ptr::null_mut::<usize>()
-                ))
+                rt::scoped(
+                    crate::src::objects::string::String::to_c_string(
+                        cast::<
+                            crate::src::objects::string::String,
+                            Object,
+                            _,
+                            Tagged<crate::src::objects::string::String>,
+                        >(Script::name(MessageLocation::script(location).arrow().arrow()))
+                        .arrow(),
+                        ptr::null_mut()
+                    )
+                )
                 .0
                 .get(),
                 line_number
@@ -8379,16 +8565,18 @@ pub unsafe fn report_bootstrapping_exception(exception: DirectHandle<Object>, lo
         OS::print_error(
             c"Extension or internal compilation error in %s at line %d.\n".as_ptr(),
             rt::va!(
-                rt::scoped(crate::src::objects::string::String::to_c_string(
-                    cast::<
-                        TaggedObject,
-                        Tagged<crate::src::objects::string::String>,
-                        crate::src::objects::string::String,
-                        Object,
-                    >(Script::name(MessageLocation::script(location).arrow().arrow()))
-                    .arrow(),
-                    std::ptr::null_mut::<usize>()
-                ))
+                rt::scoped(
+                    crate::src::objects::string::String::to_c_string(
+                        cast::<
+                            crate::src::objects::string::String,
+                            Object,
+                            _,
+                            Tagged<crate::src::objects::string::String>,
+                        >(Script::name(MessageLocation::script(location).arrow().arrow()))
+                        .arrow(),
+                        ptr::null_mut()
+                    )
+                )
                 .0
                 .get(),
                 line_number
@@ -8398,16 +8586,18 @@ pub unsafe fn report_bootstrapping_exception(exception: DirectHandle<Object>, lo
         OS::print_error(
             c"Extension or internal compilation error: %s.\n".as_ptr(),
             rt::va!(
-                rt::scoped(crate::src::objects::string::String::to_c_string(
-                    cast::<
-                        TaggedObject,
-                        Tagged<crate::src::objects::string::String>,
-                        crate::src::objects::string::String,
-                        Object,
-                    >(exception.deref_object())
-                    .arrow(),
-                    std::ptr::null_mut::<usize>()
-                ))
+                rt::scoped(
+                    crate::src::objects::string::String::to_c_string(
+                        cast::<
+                            crate::src::objects::string::String,
+                            Object,
+                            _,
+                            Tagged<crate::src::objects::string::String>,
+                        >(exception.deref_object())
+                        .arrow(),
+                        ptr::null_mut()
+                    )
+                )
                 .0
                 .get()
             ),
@@ -8423,7 +8613,7 @@ impl Isolate {
         exception: DirectHandle<Object>,
         location: *mut MessageLocation,
     ) -> DirectHandle<JSMessageObject> {
-        let message_obj = DirectHandle::<JSMessageObject>::from_handle(Self::create_message(this, exception, location));
+        let message_obj = DirectHandle::from_handle(Self::create_message(this, exception, location));
         // If the abort-on-uncaught-exception flag is specified, and if the
         // embedder didn't specify a custom uncaught exception callback,
         // or if the custom callback determined that V8 should abort, then
@@ -8431,7 +8621,7 @@ impl Isolate {
         // Cache the flag on a static so that we can modify the value looked up below
         // in the presence of read-only flags.
         if ABORT_ON_UNCAUGHT_EXCEPTION_GUARD.begin() {
-            *ABORT_ON_UNCAUGHT_EXCEPTION.p() = V8_FLAGS.abort_on_uncaught_exception.to_bool();
+            *ABORT_ON_UNCAUGHT_EXCEPTION.p() = V8_FLAGS.abort_on_uncaught_exception.to_value();
             ABORT_ON_UNCAUGHT_EXCEPTION_GUARD.end();
         }
         if *ABORT_ON_UNCAUGHT_EXCEPTION.p() {
@@ -8444,7 +8634,7 @@ impl Isolate {
                 *ABORT_ON_UNCAUGHT_EXCEPTION.p() = false;
                 // This flag is intended for use by JavaScript developers, so
                 // print a user-friendly stack trace (not an internal one).
-                print_f_io_file(
+                printf_io_file(
                     *stderr.p(),
                     c"%s\n\nFROM\n".as_ptr(),
                     rt::va!(
@@ -8460,10 +8650,10 @@ impl Isolate {
                 Self::print_current_stack_trace(this, stack_trace_stream as *mut ostream, None);
                 {
                     rt::temp!(t, string);
-                    print_f_io_file(
+                    printf_io_file(
                         *stderr.p(),
                         c"%s".as_ptr(),
-                        rt::va!(string::c_str({
+                        rt::va!(string::c_str_i8({
                             ostringstream::str(t.p(), stack_trace_stream);
                             t.live()
                         })),
@@ -8502,48 +8692,50 @@ impl Isolate {
             // (crbug.com/409487530).
             // In this case ignore the current error and propagate the termination
             // exception instead. Any other kind of exception is unexpected.
+            rt::dcheck!(is_termination_exception_object(Self::exception(this)));
             return TaggedObject::from_tagged_impl(
                 ReadOnlyRoots::from_heap(Self::heap_mut(this)).exception().base.base.base,
             );
         }
+        // DCHECK_IMPLIES(is_hole(raw_exception), raw_exception == ReadOnlyRoots{this}.termination_exception());
         check!(Self::is_on_central_stack(this), c"IsOnCentralStack()");
         let _scope = rt::scoped(HandleScope::new(this));
         let exception = DirectHandle::<Object>::with_object_object(raw_exception, this);
-        if V8_FLAGS.print_all_exceptions.to_bool() {
-            print_f(c"=========================================================\n".as_ptr(), rt::va!());
-            print_f(c"Exception thrown:\n".as_ptr(), rt::va!());
+        if V8_FLAGS.print_all_exceptions.to_value() {
+            printf(c"=========================================================\n".as_ptr(), rt::va!());
+            printf(c"Exception thrown:\n".as_ptr(), rt::va!());
             if !location.is_null() {
-                let script = DirectHandle::<Script>::from_handle(MessageLocation::script(location));
+                let script = DirectHandle::from_handle(MessageLocation::script(location));
                 let name = DirectHandle::<Object>::with_object_object(
                     Script::get_name_or_source_url(script.arrow().arrow().arrow()),
                     this,
                 );
-                print_f(c"at ".as_ptr(), rt::va!());
+                printf(c"at ".as_ptr(), rt::va!());
                 if is_string(name.deref_object())
                     && crate::src::objects::string::String::length(
                         cast::<
-                            TaggedObject,
-                            Tagged<crate::src::objects::string::String>,
                             crate::src::objects::string::String,
                             Object,
+                            _,
+                            Tagged<crate::src::objects::string::String>,
                         >(name.deref_object())
                         .arrow(),
                     ) > 0
                 {
                     crate::src::objects::string::String::print_on(
                         cast::<
-                            TaggedObject,
-                            Tagged<crate::src::objects::string::String>,
                             crate::src::objects::string::String,
                             Object,
+                            _,
+                            Tagged<crate::src::objects::string::String>,
                         >(name.deref_object())
                         .arrow(),
                         *stdout.p(),
                     );
                 } else {
-                    print_f(c"<anonymous>".as_ptr(), rt::va!());
+                    printf(c"<anonymous>".as_ptr(), rt::va!());
                 }
-                print_f(
+                printf(
                     c", line %d\n".as_ptr(),
                     rt::va!(
                         Script::get_line_number(script.arrow().arrow().arrow(), MessageLocation::start_pos(location))
@@ -8552,9 +8744,9 @@ impl Isolate {
                 );
             }
             print(exception.deref_object());
-            print_f(c"Stack Trace:\n".as_ptr(), rt::va!());
+            printf(c"Stack Trace:\n".as_ptr(), rt::va!());
             Self::print_stack(this, *stdout.p(), PrintStackMode::PrintStackVerbose, AllowAllocation::new(true));
-            print_f(c"=========================================================\n".as_ptr(), rt::va!());
+            printf(c"=========================================================\n".as_ptr(), rt::va!());
         }
         // Determine whether a message needs to be created for the given exception
         // depending on the following criteria:
@@ -8578,7 +8770,7 @@ impl Isolate {
             let message = DirectHandle::<Object>::with_object_object(Self::pending_message(this), this);
             let mut maybe_exception = Debug::on_throw(Self::debug(this), exception, is_stack_overflow);
             if maybe_exception.base.base.base.base.base.has_value() {
-                return *optional::<TaggedObject>::deref_mut(&raw mut maybe_exception);
+                return *optional::deref_mut(&raw mut maybe_exception);
             }
             // Restore the message in case it was clobbered by debugger.
             Self::set_pending_message(this, message.deref_object());
@@ -8608,7 +8800,7 @@ impl Isolate {
             this,
             Self::top_exception_handler_type(this, exception.deref_object()),
         );
-        if V8_FLAGS.experimental_report_exceptions_from_callbacks.to_bool()
+        if V8_FLAGS.experimental_report_exceptions_from_callbacks.to_value()
             && (*this).exception_propagation_callback.is_some()
             && !rethrowing_message
             && !(*this).preprocessing_exception
@@ -8627,6 +8819,7 @@ impl Isolate {
     /// The first overload doesn't set the corresponding pending message, which
     /// has to be set separately or be guaranteed to not have changed.
     pub unsafe fn re_throw(this: *mut Self, exception: TaggedObject) -> TaggedObject {
+        rt::dcheck!(!Self::has_exception(this));
         // Set the exception being re-thrown.
         Self::set_exception(this, exception);
         TaggedObject::from_tagged_impl(ReadOnlyRoots::from_heap(Self::heap_mut(this)).exception().base.base.base)
@@ -8637,6 +8830,8 @@ impl Isolate {
         exception: TaggedObject,
         message: TaggedObject,
     ) -> TaggedObject {
+        rt::dcheck!(!Self::has_exception(this));
+        rt::dcheck!(!Self::has_pending_message(this));
         Self::set_pending_message(this, message);
         Self::re_throw(this, exception)
     }
@@ -8674,14 +8869,14 @@ impl Isolate {
             // must stay consistent with the thread local top (see crbug.com/406053619).
             let mut active_stack = IsolateData::active_stack(&raw mut (*this).isolate_data);
             if !active_stack.is_null() {
-                let mut parent: *mut StackMemory = std::ptr::null_mut::<StackMemory>();
+                let mut parent: *mut StackMemory = ptr::null_mut();
                 let mut suspender = IsolateData::active_suspender(Self::isolate_data_mut(this));
                 while active_stack != StackFrameIteratorBase::wasm_stack(iter as *const StackFrameIteratorBase) {
                     parent = (*StackMemory::jmpbuf(active_stack)).parent;
                     let _cmp = cmp_eq_impl_stack_state((*StackMemory::jmpbuf(parent)).state, StackState::Inactive);
                     rt::check!(_cmp, v8_fatal, c"parent->jmpbuf()->state == wasm::JumpBuffer::Inactive");
-                    if FlagValues::TRACE_WASM_STACK_SWITCHING.to_bool() {
-                        print_f(
+                    if FlagValues::TRACE_WASM_STACK_SWITCHING.to_value() {
+                        printf(
                             c"Switch from stack %d to %d (throw)\n".as_ptr(),
                             rt::va!(StackMemory::id(active_stack), StackMemory::id(parent)),
                         );
@@ -8691,8 +8886,9 @@ impl Isolate {
                         && parent == WasmSuspenderObject::stack(WasmSuspenderObject::parent(suspender.arrow()).arrow())
                     {
                         // Exception escapes the current suspender, unwind to the parent.
+                        // DCHECK_NULL(suspender->stack());
                         suspender = WasmSuspenderObject::parent(suspender.arrow());
-                        WasmSuspenderObject::set_stack(suspender.arrow(), std::ptr::null_mut::<StackMemory>());
+                        WasmSuspenderObject::set_stack(suspender.arrow(), ptr::null_mut());
                     }
                     Self::retire_wasm_stack(this, active_stack);
                     active_stack = parent;
@@ -8746,7 +8942,9 @@ impl Isolate {
         // over the stack and dispatching according to the frame type.
         let mut ignore_next_frame = false;
         {
-            rt::local!(iter = StackFrameIterator::construct_with_t(this, Self::thread_local_top_mut(this)));
+            rt::local!(
+                iter = StackFrameIterator::construct_with_thread_local_top(this, Self::thread_local_top_mut(this))
+            );
             loop {
                 'next: {
                     if ignore_next_frame {
@@ -8793,6 +8991,7 @@ impl Isolate {
                         }
                     }
                     // Handler must exist.
+                    rt::dcheck!(!StackFrameIteratorBase::done(iter as *const StackFrameIteratorBase));
                     let frame = StackFrameIterator::frame(iter);
                     // The debugger implements the "restart frame" feature by throwing a
                     // terminate exception. Check and if we need to restart `frame`,
@@ -8874,6 +9073,7 @@ impl Isolate {
                             let instruction_start = Code::instruction_start(code.arrow());
                             let return_offset = StackFrame::pc(frame).wrapping_sub(instruction_start) as i32;
                             let handler_offset = HandlerTable::lookup_return(table, return_offset);
+                            rt::dcheck!(-1 != handler_offset);
                             // Compute the stack pointer from the frame pointer. This ensures that
                             // argument slots on the stack are dropped as returning would.
                             let return_sp = StackFrame::fp(frame)
@@ -8943,8 +9143,8 @@ impl Isolate {
                             let opt_frame = frame as *mut OptimizedJSFrame;
                             let mut offset = OptimizedJSFrame::lookup_exception_handler_in_table(
                                 opt_frame,
-                                std::ptr::null_mut::<i32>(),
-                                std::ptr::null_mut::<CatchPrediction>(),
+                                ptr::null_mut(),
+                                ptr::null_mut(),
                             );
                             if offset < 0 {
                                 break 'switch;
@@ -8987,6 +9187,14 @@ impl Isolate {
                                 break 'switch;
                             }
                             let stub_frame = frame as *mut StubFrame;
+                            rt::dcheck!(
+                                WasmCodeManager::lookup_code_isolate(
+                                    get_wasm_code_manager(),
+                                    this,
+                                    StackFrame::pc(frame)
+                                )
+                                .is_null()
+                            );
                             // The code might be a dynamically generated stub or a turbofanned
                             // embedded builtin.
                             let code = StackFrame::lookup_code(stub_frame as *const StackFrame);
@@ -9028,7 +9236,7 @@ impl Isolate {
                             let mut offset = UnoptimizedJSFrame::lookup_exception_handler_in_table(
                                 js_frame,
                                 &raw mut context_reg,
-                                std::ptr::null_mut::<CatchPrediction>(),
+                                ptr::null_mut(),
                             );
                             if offset < 0 {
                                 break 'switch;
@@ -9045,9 +9253,10 @@ impl Isolate {
                             // position of the exception handler. The special builtin below will
                             // take care of continuing to dispatch at that position. Also restore
                             // the correct context for the handler from the interpreter register.
-                            let context = cast::<TaggedObject, Tagged<contexts::Context>, contexts::Context, Object>(
+                            let context = cast::<contexts::Context, Object, _, Tagged<contexts::Context>>(
                                 UnoptimizedJSFrame::read_interpreter_register(js_frame, context_reg),
                             );
+                            rt::dcheck!(is_context_heap_object(context.base));
                             if StackFrame::is_baseline(frame) {
                                 let sp_frame = BaselineFrame::cast_mut(js_frame as *mut StackFrame);
                                 let code = StackFrame::lookup_code(sp_frame as *const StackFrame);
@@ -9096,7 +9305,7 @@ impl Isolate {
                         StackFrame::BUILTIN => {
                             // For builtin frames we are guaranteed not to find a handler.
                             if catchable_by_js {
-                                check_eq!(-1, CommonFrameWithJSLinkage::lookup_exception_handler_in_table(BuiltinFrame::cast(frame) as *mut CommonFrameWithJSLinkage, std::ptr::null_mut::<i32>(), std::ptr::null_mut::<CatchPrediction>()), c"-1 == BuiltinFrame::cast(frame)->LookupExceptionHandlerInTable( nullptr, nullptr)");
+                                check_eq!(-1, CommonFrameWithJSLinkage::lookup_exception_handler_in_table(BuiltinFrame::cast(frame) as *mut CommonFrameWithJSLinkage, ptr::null_mut(), ptr::null_mut()), c"-1 == BuiltinFrame::cast(frame)->LookupExceptionHandlerInTable( nullptr, nullptr)");
                             }
                         }
                         StackFrame::INTERNAL => 'switch: {
@@ -9119,10 +9328,10 @@ impl Isolate {
                                 ))
                                 .code;
                                 check!(
-                                    !(*optional::<Tagged<GcSafeCode>>::arrow_mut_2(&raw mut result)).base.is_null(),
+                                    !(*optional::arrow_mut_2(&raw mut result)).base.is_null(),
                                     c"!result->is_null()"
                                 );
-                                let caller_code = *optional::<Tagged<GcSafeCode>>::value_mut(&raw mut result);
+                                let caller_code = *optional::value_mut(&raw mut result);
                                 let caller_offset = GcSafeCode::get_offset_from_instruction_start(
                                     caller_code.arrow(),
                                     this,
@@ -9133,12 +9342,9 @@ impl Isolate {
                                 // deoptimizer of the exception and just return the Deoptimization
                                 // Entry. Otherwise we iterate the stack further to find a handler.
                                 rt::local!(
-                                    table = HandlerTable::construct(trusted_cast::<
-                                        Tagged<GcSafeCode>,
-                                        Tagged<Code>,
-                                        Code,
-                                        GcSafeCode,
-                                    >(caller_code))
+                                    table = HandlerTable::construct(trusted_cast::<Code, GcSafeCode, _, Tagged<Code>>(
+                                        caller_code
+                                    ))
                                 );
                                 let handler_offset = HandlerTable::lookup_return(table, caller_offset);
                                 if handler_offset < 0 {
@@ -9211,6 +9417,7 @@ impl Isolate {
                         MaterializedObjectStore::remove((*this).materialized_object_store, StackFrame::fp(frame));
                         // If there were any materialized objects, the code should be
                         // marked for deopt.
+                        // DCHECK_IMPLIES(removed, frame->lookup_code()->marked_for_deoptimization());
                     }
                 }
                 StackFrameIterator::advance(iter);
@@ -9243,7 +9450,7 @@ impl StackFrameSummaryIterator {
     #[inline]
     pub unsafe fn advance(this: *mut Self) {
         if (*this).index == 0 {
-            <SmallVector<FrameSummary, 3>>::clear_2(&raw mut (*this).summaries.frames);
+            SmallVector::clear_2(&raw mut (*this).summaries.frames);
             StackFrameIterator::advance(&raw mut (*this).stack_iterator);
             Self::init_summaries(this);
         } else {
@@ -9262,8 +9469,9 @@ impl StackFrameSummaryIterator {
     }
 
     #[inline]
+    // DCHECK(has_frame_summary());
     pub unsafe fn frame_summary(this: *const Self) -> *const FrameSummary {
-        <SmallVector<FrameSummary, 3>>::index(&raw const (*this).summaries.frames, (*this).index as usize)
+        SmallVector::index(&raw const (*this).summaries.frames, (*this).index as usize)
     }
 
     #[inline]
@@ -9288,6 +9496,7 @@ impl StackFrameSummaryIterator {
                 StackFrameIterator::advance(&raw mut (*this).stack_iterator);
                 continue;
             }
+            rt::dcheck!(FrameSummaries::size(&raw const (*this).summaries) > 0);
             (*this).index = FrameSummaries::size(&raw const (*this).summaries).wrapping_sub(1);
             break;
         }
@@ -9338,9 +9547,7 @@ pub unsafe fn predict_exception(summary: *const FrameSummary, isolate: *mut Isol
         // for exception handling.
         return CatchPrediction::UNCAUGHT;
     }
-    let code = DirectHandle::<AbstractCode>::from_handle(JavaScriptFrameSummary::abstract_code(
-        FrameSummary::as_java_script(summary),
-    ));
+    let code = DirectHandle::from_handle(JavaScriptFrameSummary::abstract_code(FrameSummary::as_java_script(summary)));
     if matches!(AbstractCode::kind(code.arrow().arrow().arrow()), CodeKind::BUILTIN) {
         return catch_prediction_for(Code::builtin_id(AbstractCode::get_code(code.arrow().arrow().arrow()).arrow()));
     }
@@ -9397,6 +9604,7 @@ pub unsafe fn predict_exception_catch_at_frame(iterator: *const StackFrameSummar
             }
         }
         // For JavaScript frames we perform a lookup in the handler table.
+        // DCHECK(iterator.has_frame_summary());
         StackFrame::INTERPRETED
         | StackFrame::BASELINE
         | StackFrame::TURBOFAN_JS
@@ -9452,7 +9660,7 @@ impl Isolate {
     }
 
     pub unsafe fn throw_illegal_operation(this: *mut Self) -> TaggedObject {
-        if V8_FLAGS.stack_trace_on_illegal.to_bool() {
+        if V8_FLAGS.stack_trace_on_illegal.to_value() {
             Self::print_stack(this, *stdout.p(), PrintStackMode::PrintStackVerbose, AllowAllocation::new(true));
         }
         Self::throw(
@@ -9460,7 +9668,7 @@ impl Isolate {
             TaggedObject::from_tagged_impl(
                 ReadOnlyRoots::from_heap(Self::heap_mut(this)).illegal_access_string().base.base.base,
             ),
-            std::ptr::null_mut::<MessageLocation>(),
+            ptr::null_mut(),
             false,
         )
     }
@@ -9475,7 +9683,7 @@ impl Isolate {
             this,
             FixedArray::MAX_LENGTH as i32,
             FrameSkipMode::SKIP_NONE,
-            Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+            Handle::from_handle(FactoryBase::<Factory>::undefined_value(
                 Self::factory(this) as *mut FactoryBase<Factory>
             )),
         );
@@ -9484,21 +9692,18 @@ impl Isolate {
             frames.arrow().arrow() as *const FixedArrayBase
         )) / CallSiteInfoFields::Count as u32;
         for i in 0..frame_count {
-            let frame =
-                CallSiteInfo::construct_from_raw_data(this, DirectHandle::<FixedArray>::from_handle(frames), i as i32);
+            let frame = CallSiteInfo::construct_from_raw_data(this, DirectHandle::from_handle(frames), i as i32);
             let mut include_frame = true;
             if should_include_frame_callback.is_some() {
                 let raw_script_name = CallSiteInfo::get_script_name_or_source_url(frame.arrow().arrow().arrow());
                 let v8_isolate = this as *mut v8_isolate::Isolate;
                 let script_name_local: Local<String> = if is_string(raw_script_name) {
-                    let script_name = DirectHandle::<crate::src::objects::string::String>::from_handle(Handle::<
-                        crate::src::objects::string::String,
-                    >::with_object(
+                    let script_name = DirectHandle::from_handle(Handle::with_object(
                         cast::<
-                            TaggedObject,
-                            Tagged<crate::src::objects::string::String>,
                             crate::src::objects::string::String,
                             Object,
+                            _,
+                            Tagged<crate::src::objects::string::String>,
                         >(raw_script_name),
                         this,
                     ));
@@ -9548,14 +9753,13 @@ impl Isolate {
         let script = FrameSummary::script(summary);
         if !is_script(script.deref_object())
             || is_undefined(
-                Script::source(cast::<TaggedObject, Tagged<Script>, Script, Object>(script.deref_object()).arrow())
-                    .base,
+                Script::source(cast::<Script, Object, _, Tagged<Script>>(script.deref_object()).arrow()).base,
             )
         {
             return false;
         }
         if FrameSummary::is_java_script(summary) {
-            shared = handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(
+            shared = handle::<SharedFunctionInfo, Tagged<SharedFunctionInfo>>(
                 JSFunction::shared(
                     JavaScriptFrameSummary::function(FrameSummary::as_java_script(summary)).arrow().arrow(),
                 ),
@@ -9567,7 +9771,7 @@ impl Isolate {
             {
                 rt::local!(
                     t = MessageLocation::construct_with_script_and_shared_and_start_pos(
-                        cast::<Handle<Object>, Handle<Script>, Script, Object>(script),
+                        cast::<Script, Object, _, Handle<Script>>(script),
                         pos,
                         pos.wrapping_add(1),
                         shared
@@ -9579,7 +9783,7 @@ impl Isolate {
             {
                 rt::local!(
                     t = MessageLocation::construct_with_script_and_shared(
-                        cast::<Handle<Object>, Handle<Script>, Script, Object>(script),
+                        cast::<Script, Object, _, Handle<Script>>(script),
                         shared,
                         FrameSummary::code_offset(summary)
                     )
@@ -9598,64 +9802,45 @@ impl Isolate {
         if !is_js_object(exception.deref_object()) {
             return false;
         }
-        let start_pos_symbol = DirectHandle::<Name>::from_handle_symbol(
-            FactoryBase::<Factory>::error_start_pos_symbol::<Self>(Self::factory(this) as *mut FactoryBase<Factory>),
-        );
-        let start_pos = DirectHandle::<Object>::from_handle(JSReceiver::get_data_property_isolate(
+        let start_pos_symbol = DirectHandle::<Name>::from_handle_symbol(FactoryBase::error_start_pos_symbol::<Self>(
+            Self::factory(this) as *mut FactoryBase<Factory>,
+        ));
+        let start_pos = DirectHandle::from_handle(JSReceiver::get_data_property_isolate(
             this,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(cast::<
-                DirectHandle<Object>,
-                DirectHandle<JSObject>,
-                JSObject,
-                Object,
-            >(exception)),
+            DirectHandle::from_direct_handle_js_object(cast::<JSObject, Object, _, _>(exception)),
             start_pos_symbol,
             AllowAllocation::new(true),
         ));
         if !is_smi_object(start_pos.deref_object()) {
             return false;
         }
-        let start_pos_value = cast::<TaggedObject, TaggedSmi, Smi, Object>(start_pos.deref_object()).value();
-        let end_pos_symbol =
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_end_pos_symbol::<Self>(
-                Self::factory(this) as *mut FactoryBase<Factory>,
-            ));
-        let end_pos = DirectHandle::<Object>::from_handle(JSReceiver::get_data_property_isolate(
+        let start_pos_value = cast::<Smi, Object, _, TaggedSmi>(start_pos.deref_object()).value();
+        let end_pos_symbol = DirectHandle::<Name>::from_handle_symbol(FactoryBase::error_end_pos_symbol::<Self>(
+            Self::factory(this) as *mut FactoryBase<Factory>,
+        ));
+        let end_pos = DirectHandle::from_handle(JSReceiver::get_data_property_isolate(
             this,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(cast::<
-                DirectHandle<Object>,
-                DirectHandle<JSObject>,
-                JSObject,
-                Object,
-            >(exception)),
+            DirectHandle::from_direct_handle_js_object(cast::<JSObject, Object, _, _>(exception)),
             end_pos_symbol,
             AllowAllocation::new(true),
         ));
         if !is_smi_object(end_pos.deref_object()) {
             return false;
         }
-        let end_pos_value = cast::<TaggedObject, TaggedSmi, Smi, Object>(end_pos.deref_object()).value();
-        let script_symbol = DirectHandle::<Name>::from_handle_symbol(
-            FactoryBase::<Factory>::error_script_symbol::<Self>(Self::factory(this) as *mut FactoryBase<Factory>),
-        );
-        let script = DirectHandle::<Object>::from_handle(JSReceiver::get_data_property_isolate(
+        let end_pos_value = cast::<Smi, Object, _, TaggedSmi>(end_pos.deref_object()).value();
+        let script_symbol = DirectHandle::<Name>::from_handle_symbol(FactoryBase::error_script_symbol::<Self>(
+            Self::factory(this) as *mut FactoryBase<Factory>,
+        ));
+        let script = DirectHandle::from_handle(JSReceiver::get_data_property_isolate(
             this,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_object(cast::<
-                DirectHandle<Object>,
-                DirectHandle<JSObject>,
-                JSObject,
-                Object,
-            >(exception)),
+            DirectHandle::from_direct_handle_js_object(cast::<JSObject, Object, _, _>(exception)),
             script_symbol,
             AllowAllocation::new(true),
         ));
         if !is_script(script.deref_object()) {
             return false;
         }
-        let cast_script = Handle::<Script>::with_object(
-            cast::<TaggedObject, Tagged<Script>, Script, Object>(script.deref_object()),
-            this,
-        );
+        let cast_script = Handle::with_object(cast::<Script, Object, _, Tagged<Script>>(script.deref_object()), this);
         {
             rt::local!(t = MessageLocation::construct_with_script(cast_script, start_pos_value, end_pos_value));
             *target = *t;
@@ -9671,21 +9856,17 @@ impl Isolate {
         if !is_js_receiver(exception.deref_object()) {
             return false;
         }
-        let call_site_infos = DirectHandle::<FixedArray>::from_handle(Self::get_simple_stack_trace(
-            this,
-            cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(exception),
-        ));
+        let call_site_infos =
+            DirectHandle::from_handle(Self::get_simple_stack_trace(this, cast::<JSReceiver, Object, _, _>(exception)));
         let call_site_infos_count = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             call_site_infos.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..call_site_infos_count {
-            let call_site_info = DirectHandle::<CallSiteInfo>::with_object(
-                cast::<TaggedObject, Tagged<CallSiteInfo>, CallSiteInfo, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        call_site_infos.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                ),
+            let call_site_info = DirectHandle::with_object(
+                cast::<CallSiteInfo, Object, _, Tagged<CallSiteInfo>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    call_site_infos.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )),
                 this,
             );
             if CallSiteInfo::compute_location(call_site_info, target) {
@@ -9703,22 +9884,19 @@ impl Isolate {
         if !is_js_receiver(exception.deref_object()) {
             return false;
         }
-        let stack_trace = DirectHandle::<StackTraceInfo>::from_handle(Self::get_detailed_stack_trace(
+        let stack_trace = DirectHandle::from_handle(Self::get_detailed_stack_trace(
             this,
-            cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(exception),
+            cast::<JSReceiver, Object, _, _>(exception),
         ));
         if stack_trace.is_null() || StackTraceInfo::length(stack_trace.arrow().arrow().arrow()) == 0 {
             return false;
         }
-        let info = DirectHandle::<StackFrameInfo>::with_object(
-            StackTraceInfo::get(stack_trace.arrow().arrow().arrow(), 0),
-            this,
-        );
+        let info = DirectHandle::with_object(StackTraceInfo::get(stack_trace.arrow().arrow().arrow(), 0), this);
         let pos = StackFrameInfo::get_source_position(info);
         {
             rt::local!(
                 t = MessageLocation::construct_with_script(
-                    handle::<Tagged<Script>, Script>(StackFrameInfo::script(info.arrow().arrow().arrow()), this),
+                    handle::<Script, Tagged<Script>>(StackFrameInfo::script(info.arrow().arrow().arrow()), this),
                     pos,
                     pos.wrapping_add(1)
                 )
@@ -9741,14 +9919,9 @@ impl Isolate {
                 // Exception::capture_stack_trace().
                 // If the lookup fails, we fall through and capture the stack trace
                 // at this throw site.
-                stack_trace = DirectHandle::<StackTraceInfo>::from_handle(Self::get_detailed_stack_trace(
+                stack_trace = DirectHandle::from_handle(Self::get_detailed_stack_trace(
                     this,
-                    DirectHandle::<JSReceiver>::from_direct_handle_js_object(cast::<
-                        DirectHandle<Object>,
-                        DirectHandle<JSObject>,
-                        JSObject,
-                        Object,
-                    >(exception)),
+                    DirectHandle::from_direct_handle_js_object(cast::<JSObject, Object, _, _>(exception)),
                 ));
             }
             if stack_trace.is_null() {
@@ -9780,17 +9953,12 @@ impl Isolate {
     ) -> Handle<JSMessageObject> {
         let mut stack_trace = DirectHandle::<StackTraceInfo>::new();
         if is_js_error(exception.deref_object()) {
-            stack_trace = DirectHandle::<StackTraceInfo>::from_handle(Self::get_detailed_stack_trace(
+            stack_trace = DirectHandle::from_handle(Self::get_detailed_stack_trace(
                 this,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(cast::<
-                    DirectHandle<Object>,
-                    DirectHandle<JSObject>,
-                    JSObject,
-                    Object,
-                >(exception)),
+                DirectHandle::from_direct_handle_js_object(cast::<JSObject, Object, _, _>(exception)),
             ));
         }
-        let mut location: *mut MessageLocation = std::ptr::null_mut::<MessageLocation>();
+        let mut location: *mut MessageLocation = ptr::null_mut();
         rt::local!(computed_location = MessageLocation::construct());
         if Self::compute_location_from_exception(this, computed_location, exception)
             || Self::compute_location_from_detailed_stack_trace(this, computed_location, exception)
@@ -9801,6 +9969,7 @@ impl Isolate {
     }
 
     pub unsafe fn top_exception_handler_type(this: *mut Self, exception: TaggedObject) -> ExceptionHandlerType {
+        // DCHECK_NE(ReadOnlyRoots(heap()).the_hole_value(), exception);
         let js_handler = Self::handler(Self::thread_local_top_mut(this));
         let external_handler = ThreadLocalTop::try_catch_handler_address(Self::thread_local_top_mut(this));
         // A handler cannot be on top if it doesn't exist. For uncatchable exceptions,
@@ -9820,6 +9989,8 @@ impl Isolate {
         // Note, that finally clauses would re-throw an exception unless it's aborted
         // by jumps in control flow (like return, break, etc.) and we'll have another
         // chance to set proper v8::TryCatch later.
+        rt::dcheck!(NULL_ADDRESS != external_handler);
+        rt::dcheck!(NULL_ADDRESS != js_handler);
         if external_handler < js_handler {
             return ExceptionHandlerType::ExternalTryCatch;
         }
@@ -9847,6 +10018,7 @@ impl Isolate {
         if !report {
             return;
         }
+        rt::dcheck!(AllowExceptions::is_allowed(this));
         // The embedder might run script in response to an exception.
         // Clear the pending message object early to avoid endless recursion.
         let message_obj = Self::pending_message(this);
@@ -9860,6 +10032,7 @@ impl Isolate {
         // depending on whether the topmost external v8::TryCatch is verbose. We know
         // there's no JavaScript handler on top; if there was, we would've returned
         // early.
+        rt::dcheck!(!matches!(top_handler, ExceptionHandlerType::JavaScriptHandler));
         let should_report_exception: bool = if matches!(top_handler, ExceptionHandlerType::ExternalTryCatch) {
             TryCatch::is_verbose(Self::try_catch_handler(this))
         } else {
@@ -9868,11 +10041,11 @@ impl Isolate {
         // Actually report the pending message to all message handlers.
         if !is_the_hole_object(message_obj) && should_report_exception {
             let _scope = rt::scoped(HandleScope::new(this));
-            let message = DirectHandle::<JSMessageObject>::with_object(
-                cast::<TaggedObject, Tagged<JSMessageObject>, JSMessageObject, Object>(message_obj),
+            let message = DirectHandle::with_object(
+                cast::<JSMessageObject, Object, _, Tagged<JSMessageObject>>(message_obj),
                 this,
             );
-            let script = Handle::<Script>::with_object(JSMessageObject::script(message.arrow().arrow().arrow()), this);
+            let script = Handle::with_object(JSMessageObject::script(message.arrow().arrow().arrow()), this);
             // Clear the exception and restore it afterwards, otherwise
             // collect_source_positions will abort.
             {
@@ -9895,14 +10068,14 @@ pub unsafe fn receiver_is_forwarding_handler(isolate: *mut Isolate, handler: Dir
     //  - Promise.all/Promise.race forwarding to a throwaway Promise, which
     //    has a dependency edge to the generated outer Promise.
     // Otherwise, this is a real reject handler for the Promise.
-    let key =
-        DirectHandle::<Symbol>::from_handle(FactoryBase::<Factory>::promise_forwarding_handler_symbol::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        ));
-    let forwarding_handler = DirectHandle::<Object>::from_handle(JSReceiver::get_data_property_isolate(
+    let key = DirectHandle::from_handle(FactoryBase::promise_forwarding_handler_symbol::<Isolate>(Isolate::factory(
+        isolate,
+    )
+        as *mut FactoryBase<Factory>));
+    let forwarding_handler = DirectHandle::from_handle(JSReceiver::get_data_property_isolate(
         isolate,
         handler,
-        DirectHandle::<Name>::from_direct_handle_symbol(key),
+        DirectHandle::from_direct_handle_symbol(key),
         AllowAllocation::new(true),
     ));
     !is_undefined_object(forwarding_handler.deref_object())
@@ -9924,7 +10097,7 @@ pub unsafe fn walk_promise_tree_internal(
     let mut current =
         DirectHandle::<Object>::with_object_object(JSPromise::reactions(promise.arrow().arrow().arrow()), isolate);
     while !is_smi_object(current.deref_object()) {
-        let reaction = cast::<DirectHandle<Object>, DirectHandle<PromiseReaction>, PromiseReaction, Object>(current);
+        let reaction = cast::<PromiseReaction, Object, _, DirectHandle<PromiseReaction>>(current);
         let mut promise_or_capability = DirectHandle::<HeapObject>::with_object_heap_object(
             PromiseReaction::promise_or_capability(reaction.arrow().arrow().arrow()).base,
             isolate,
@@ -9933,16 +10106,13 @@ pub unsafe fn walk_promise_tree_internal(
             if !is_js_promise_heap_object(promise_or_capability.deref_heap_object()) {
                 promise_or_capability =
                     DirectHandle::<HeapObject>::from_direct_handle_js_receiver_union(direct_handle_tagged::<
-                        TaggedUnion<Union<JSReceiver, Undefined>>,
                         Union<JSReceiver, Undefined>,
+                        TaggedUnion<Union<JSReceiver, Undefined>>,
                     >(
                         PromiseCapability::promise(
-                            cast::<
-                                DirectHandle<HeapObject>,
-                                DirectHandle<PromiseCapability>,
-                                PromiseCapability,
-                                HeapObject,
-                            >(promise_or_capability)
+                            cast::<PromiseCapability, HeapObject, _, DirectHandle<PromiseCapability>>(
+                                promise_or_capability,
+                            )
                             .arrow()
                             .arrow()
                             .arrow(),
@@ -9951,19 +10121,14 @@ pub unsafe fn walk_promise_tree_internal(
                     ));
             }
             if is_js_promise_heap_object(promise_or_capability.deref_heap_object()) {
-                let next_promise = cast::<DirectHandle<HeapObject>, DirectHandle<JSPromise>, JSPromise, HeapObject>(
-                    promise_or_capability,
-                );
+                let next_promise = cast::<JSPromise, HeapObject, _, DirectHandle<JSPromise>>(promise_or_capability);
                 let mut caught = false;
                 let mut reject_handler = DirectHandle::<JSReceiver>::new();
                 if !is_undefined(PromiseReaction::reject_handler(reaction.arrow().arrow().arrow()).base) {
-                    reject_handler = direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(
-                        cast::<
-                            TaggedUnion<UnionJSProxyJSGeneratorObject>,
-                            Tagged<JSReceiver>,
-                            JSReceiver,
-                            UnionJSProxyJSGeneratorObject,
-                        >(PromiseReaction::reject_handler(reaction.arrow().arrow().arrow())),
+                    reject_handler = direct_handle_tagged::<JSReceiver, Tagged<JSReceiver>>(
+                        cast::<JSReceiver, UnionJSProxyJSGeneratorObject, _, Tagged<JSReceiver>>(
+                            PromiseReaction::reject_handler(reaction.arrow().arrow().arrow()),
+                        ),
                         isolate,
                     );
                     if !receiver_is_forwarding_handler(isolate, reject_handler)
@@ -9990,40 +10155,31 @@ pub unsafe fn walk_promise_tree_internal(
                 } else {
                     // Not an async function, look at individual handlers
                     if !is_undefined(PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()).base) {
-                        let mut fulfill_handler = DirectHandle::<JSReceiver>::with_object(
-                            cast::<
-                                TaggedUnion<UnionJSProxyJSGeneratorObject>,
-                                Tagged<JSReceiver>,
-                                JSReceiver,
-                                UnionJSProxyJSGeneratorObject,
-                            >(PromiseReaction::fulfill_handler(
-                                reaction.arrow().arrow().arrow(),
-                            )),
+                        let mut fulfill_handler = DirectHandle::with_object(
+                            cast::<JSReceiver, UnionJSProxyJSGeneratorObject, _, Tagged<JSReceiver>>(
+                                PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()),
+                            ),
                             isolate,
                         );
                         if !receiver_is_forwarding_handler(isolate, fulfill_handler) {
                             if is_builtin_function(isolate, fulfill_handler.deref().base, builtin::PromiseThenFinally) {
                                 // If this is the finally handler, get the wrapped callback
                                 // from the context to use instead
-                                let context = DirectHandle::<contexts::Context>::with_object(
+                                let context = DirectHandle::with_object(
                                     JSFunction::context(
-                                        cast::<
-                                            TaggedUnion<UnionJSProxyJSGeneratorObject>,
-                                            Tagged<JSFunction>,
-                                            JSFunction,
-                                            UnionJSProxyJSGeneratorObject,
-                                        >(PromiseReaction::fulfill_handler(
-                                            reaction.arrow().arrow().arrow(),
-                                        ))
+                                        cast::<JSFunction, UnionJSProxyJSGeneratorObject, _, Tagged<JSFunction>>(
+                                            PromiseReaction::fulfill_handler(reaction.arrow().arrow().arrow()),
+                                        )
                                         .arrow(),
                                     ),
                                     isolate,
                                 );
                                 let index = PromiseBuiltins::ON_FINALLY_SLOT as i32;
-                                fulfill_handler = direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(
-                                    cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(
-                                        contexts::Context::get_no_cell(context.arrow().arrow().arrow(), index),
-                                    ),
+                                fulfill_handler = direct_handle_tagged::<JSReceiver, Tagged<JSReceiver>>(
+                                    cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(contexts::Context::get_no_cell(
+                                        context.arrow().arrow().arrow(),
+                                        index,
+                                    )),
                                     isolate,
                                 );
                             }
@@ -10032,12 +10188,9 @@ pub unsafe fn walk_promise_tree_internal(
                                     callback,
                                     PromiseHandler {
                                         function_info: JSFunction::shared(
-                                            cast::<
-                                                DirectHandle<JSReceiver>,
-                                                DirectHandle<JSFunction>,
-                                                JSFunction,
-                                                JSReceiver,
-                                            >(fulfill_handler)
+                                            cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(
+                                                fulfill_handler,
+                                            )
                                             .arrow()
                                             .arrow()
                                             .arrow(),
@@ -10056,15 +10209,10 @@ pub unsafe fn walk_promise_tree_internal(
                                 callback,
                                 PromiseHandler {
                                     function_info: JSFunction::shared(
-                                        cast::<
-                                            DirectHandle<JSReceiver>,
-                                            DirectHandle<JSFunction>,
-                                            JSFunction,
-                                            JSReceiver,
-                                        >(reject_handler)
-                                        .arrow()
-                                        .arrow()
-                                        .arrow(),
+                                        cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(reject_handler)
+                                            .arrow()
+                                            .arrow()
+                                            .arrow(),
                                     ),
                                     async_: true,
                                 },
@@ -10084,13 +10232,10 @@ pub unsafe fn walk_promise_tree_internal(
                 // If in the future we support Wasm exceptions or ignore listing in
                 // Wasm, we will need to iterate through these frames. For now, we
                 // only care about the resulting promise.
-                let next_promise = DirectHandle::<JSPromise>::with_object(
-                    cast::<
-                        TaggedUnion<Union<JSPromise, Undefined>>,
-                        Tagged<JSPromise>,
-                        JSPromise,
-                        Union<JSPromise, Undefined>,
-                    >(WasmSuspenderObject::promise(suspender.arrow().arrow().arrow())),
+                let next_promise = DirectHandle::with_object(
+                    cast::<JSPromise, Union<JSPromise, Undefined>, _, Tagged<JSPromise>>(WasmSuspenderObject::promise(
+                        suspender.arrow().arrow().arrow(),
+                    )),
                     isolate,
                 );
                 let mut caught = walk_promise_tree_internal(isolate, next_promise, callback);
@@ -10099,8 +10244,8 @@ pub unsafe fn walk_promise_tree_internal(
             }
         }
         current = DirectHandle::<Object>::from_direct_handle_smi_union_4(direct_handle_tagged::<
-            TaggedUnion<Union<Smi, PromiseReaction>, TaggedObject>,
             Union<Smi, PromiseReaction>,
+            TaggedUnion<Union<Smi, PromiseReaction>, TaggedObject>,
         >(
             PromiseReaction::next(reaction.arrow().arrow().arrow()),
             isolate,
@@ -10109,21 +10254,17 @@ pub unsafe fn walk_promise_tree_internal(
     let mut caught = any_caught && !any_uncaught;
     if !caught {
         // If there is an outer promise, follow that to see if it is caught.
-        let key = DirectHandle::<Symbol>::from_handle(FactoryBase::<Factory>::promise_handled_by_symbol::<Isolate>(
+        let key = DirectHandle::from_handle(FactoryBase::promise_handled_by_symbol::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
-        let outer_promise_obj = DirectHandle::<Object>::from_handle(JSReceiver::get_data_property_isolate(
+        let outer_promise_obj = DirectHandle::from_handle(JSReceiver::get_data_property_isolate(
             isolate,
-            DirectHandle::<JSReceiver>::from_direct_handle_js_promise(promise),
-            DirectHandle::<Name>::from_direct_handle_symbol(key),
+            DirectHandle::from_direct_handle_js_promise(promise),
+            DirectHandle::from_direct_handle_symbol(key),
             AllowAllocation::new(true),
         ));
         if is_js_promise(outer_promise_obj.deref_object()) {
-            return walk_promise_tree_internal(
-                isolate,
-                cast::<DirectHandle<Object>, DirectHandle<JSPromise>, JSPromise, Object>(outer_promise_obj),
-                callback,
-            );
+            return walk_promise_tree_internal(isolate, cast::<JSPromise, Object, _, _>(outer_promise_obj), callback);
         }
     }
     caught
@@ -10141,22 +10282,16 @@ pub enum PromiseMethod {
 #[cfg(not(feature = "libv8.so"))]
 /// Requires the iterator to be on a get_named_property instruction
 pub unsafe fn get_promise_method(isolate: *mut Isolate, iterator: *const BytecodeArrayIterator) -> PromiseMethod {
-    let object =
-        DirectHandle::<Object>::from_handle(BytecodeArrayIterator::get_constant_for_operand(iterator, 1, isolate));
+    let object = DirectHandle::from_handle(BytecodeArrayIterator::get_constant_for_operand(iterator, 1, isolate));
     if !is_string(object.deref_object()) {
         return PromiseMethod::Invalid;
     }
-    let str_ = cast::<
-        DirectHandle<Object>,
-        DirectHandle<crate::src::objects::string::String>,
-        crate::src::objects::string::String,
-        Object,
-    >(object);
+    let str_ = cast::<crate::src::objects::string::String, Object, _, DirectHandle<crate::src::objects::string::String>>(
+        object,
+    );
     if crate::src::objects::string::String::equals(
         str_.arrow().arrow().arrow(),
-        <Tagged<crate::src::objects::string::String>>::from_tagged_internalized_string(
-            ReadOnlyRoots::from_isolate(isolate).then_string(),
-        ),
+        Tagged::from_tagged_internalized_string(ReadOnlyRoots::from_isolate(isolate).then_string()),
     ) {
         PromiseMethod::Then
     } else if crate::src::objects::string::String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
@@ -10369,20 +10504,13 @@ pub unsafe fn calls_catch_method(iterator: *const StackFrameSummaryIterator) -> 
     if FrameSummary::is_java_script(StackFrameSummaryIterator::frame_summary(iterator)) {
         let js_summary = FrameSummary::as_java_script(StackFrameSummaryIterator::frame_summary(iterator));
         let mut bytecode_array = <Tagged<BytecodeArray>>::new();
-        if try_cast_tagged_union::<
-            Union<Code, BytecodeArray>,
-            TaggedHeapObject,
-            Tagged<BytecodeArray>,
-            BytecodeArray,
-            CastTraitsBytecodeArray,
-            (),
-        >(
+        if try_cast_tagged_union::<BytecodeArray, _, _, _, CastTraitsBytecodeArray, _>(
             AbstractCode::to_union_type(JavaScriptFrameSummary::abstract_code(js_summary).arrow().arrow()),
             &raw mut bytecode_array,
         ) {
             if calls_catch_method_isolate(
                 StackFrameSummaryIterator::isolate(iterator),
-                handle::<Tagged<BytecodeArray>, BytecodeArray>(
+                handle::<BytecodeArray, Tagged<BytecodeArray>>(
                     bytecode_array,
                     StackFrameSummaryIterator::isolate(iterator),
                 ),
@@ -10396,6 +10524,7 @@ pub unsafe fn calls_catch_method(iterator: *const StackFrameSummaryIterator) -> 
 }
 
 impl Isolate {
+    #[cfg(not(feature = "libv8.so"))]
     /// Walks the call stack and promise tree and calls a callback on every
     /// function an exception is likely to hit. Used in catch prediction.
     /// Returns true if the exception is expected to be caught.
@@ -10417,15 +10546,14 @@ impl Isolate {
                 rejected_promise = MaybeDirectHandle::<JSPromise>::new();
             } else if is_smi_object(JSPromise::reactions(promise.arrow().arrow().arrow())) {
                 // Also check that there is no outer promise
-                let key =
-                    DirectHandle::<Symbol>::from_handle(FactoryBase::<Factory>::promise_handled_by_symbol::<Self>(
-                        Self::factory(this) as *mut FactoryBase<Factory>,
-                    ));
+                let key = DirectHandle::from_handle(FactoryBase::promise_handled_by_symbol::<Self>(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
+                ));
                 if !is_js_promise(
                     JSReceiver::get_data_property_isolate(
                         this,
-                        DirectHandle::<JSReceiver>::from_direct_handle_js_promise(promise),
-                        DirectHandle::<Name>::from_direct_handle_symbol(key),
+                        DirectHandle::from_direct_handle_js_promise(promise),
+                        DirectHandle::from_direct_handle_symbol(key),
                         AllowAllocation::new(true),
                     )
                     .deref_object(),
@@ -10479,6 +10607,7 @@ impl Isolate {
                         CatchType::CAUGHT_BY_JAVASCRIPT => {
                             caught = true;
                             // Unless this is a promise rejection and the function is not async...
+                            // DCHECK(iter.has_frame_summary());
                             let summary = StackFrameSummaryIterator::frame_summary(iter);
                             if is_promise_rejection && FrameSummary::is_java_script(summary) {
                                 // If the catch happens in an async function, assume it will
@@ -10507,6 +10636,7 @@ impl Isolate {
                 }
                 if StackFrame::is_javascript(StackFrameSummaryIterator::frame(iter)) {
                     let mut debuggable = false;
+                    // DCHECK(iter.has_frame_summary());
                     let summary = StackFrameSummaryIterator::frame_summary(iter);
                     if FrameSummary::is_java_script(summary) {
                         let info = JSFunction::shared(
@@ -10569,7 +10699,7 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn install_conditional_features(this: *mut Self, context: DirectHandle<NativeContext>) {
-        let global = direct_handle_tagged::<Tagged<JSGlobalObject>, JSGlobalObject>(
+        let global = direct_handle_tagged::<JSGlobalObject, Tagged<JSGlobalObject>>(
             NativeContext::global_object(context.arrow().arrow().arrow()),
             this,
         );
@@ -10579,25 +10709,23 @@ impl Isolate {
             return;
         }
         let sab_name = DirectHandle::<crate::src::objects::string::String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::shared_array_buffer_string::<Self>(Self::factory(this) as *mut FactoryBase<Factory>),
+            FactoryBase::shared_array_buffer_string::<Self>(Self::factory(this) as *mut FactoryBase<Factory>),
         );
         if Self::is_shared_array_buffer_constructor_enabled(this, context) {
             if !JSObject::has_real_named_property(
                 this,
-                DirectHandle::<JSObject>::from_direct_handle_js_global_object(global),
-                DirectHandle::<Name>::from_direct_handle(sab_name),
+                DirectHandle::from_direct_handle_js_global_object(global),
+                DirectHandle::from_direct_handle(sab_name),
             )
             .from_maybe(&true)
             {
                 JSObject::add_property(
                     this,
-                    DirectHandle::<JSObject>::from_direct_handle_js_global_object(global),
-                    DirectHandle::<Name>::from_handle_internalized_string(
-                        FactoryBase::<Factory>::shared_array_buffer_string::<Self>(
-                            Self::factory(this) as *mut FactoryBase<Factory>
-                        ),
-                    ),
-                    DirectHandle::<Object>::from_handle_js_function(Self::shared_array_buffer_fun(this)),
+                    DirectHandle::from_direct_handle_js_global_object(global),
+                    DirectHandle::from_handle_internalized_string(FactoryBase::shared_array_buffer_string::<Self>(
+                        Self::factory(this) as *mut FactoryBase<Factory>,
+                    )),
+                    DirectHandle::from_handle_js_function(Self::shared_array_buffer_fun(this)),
                     DONT_ENUM,
                 );
             }
@@ -10608,7 +10736,7 @@ impl Isolate {
         this: *mut Self,
         context: DirectHandle<NativeContext>,
     ) -> bool {
-        if !V8_FLAGS.enable_sharedarraybuffer_per_context.to_bool() {
+        if !V8_FLAGS.enable_sharedarraybuffer_per_context.to_value() {
             return true;
         }
         if Self::sharedarraybuffer_constructor_enabled_callback(this).is_some() {
@@ -10619,7 +10747,7 @@ impl Isolate {
     }
 
     pub unsafe fn is_wasm_custom_descriptors_enabled(this: *mut Self, context: DirectHandle<NativeContext>) -> bool {
-        if !V8_FLAGS.wasm_custom_descriptors_permitted.to_bool() {
+        if !V8_FLAGS.wasm_custom_descriptors_permitted.to_value() {
             return false;
         }
         let callback = Self::wasm_custom_descriptors_enabled_callback(this);
@@ -10629,7 +10757,7 @@ impl Isolate {
                 return true;
             }
         }
-        V8_FLAGS.wasm_custom_descriptors.to_bool()
+        V8_FLAGS.wasm_custom_descriptors.to_value()
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -10651,23 +10779,24 @@ impl Isolate {
             && (top_backup_incumbent == 0
                 || StackFrame::fp(JavaScriptStackFrameIterator::frame(it) as *const StackFrame) < top_backup_incumbent)
         {
-            let context = cast::<TaggedObject, Tagged<contexts::Context>, contexts::Context, Object>(
-                JavaScriptFrame::context(JavaScriptStackFrameIterator::frame(it)),
-            );
+            let context = cast::<contexts::Context, Object, _, Tagged<contexts::Context>>(JavaScriptFrame::context(
+                JavaScriptStackFrameIterator::frame(it),
+            ));
             // If the topmost_script_having_context is set then it must be correct.
             return DirectHandle::with_object(contexts::Context::native_context(context.arrow()), this);
         }
+        rt::dcheck!(Self::topmost_script_having_context(this).base.is_null());
         // 2nd candidate: the last Context::Scope's incumbent context if any.
         if !Self::top_backup_incumbent_scope(this).is_null() {
             let incumbent_context = (*Self::top_backup_incumbent_scope(this)).backup_incumbent_context;
-            return Utils::open_direct_handle_context(Local::<Context>::deref(&raw const incumbent_context));
+            return Utils::open_direct_handle_context(Local::deref(&raw const incumbent_context));
         }
         // Last candidate: the entered context or microtask context.
         // Given that there is no other author function is running, there must be
         // no cross-context function running, then the incumbent realm must match
         // the entry realm.
         let entered_context = v8_isolate::Isolate::get_entered_or_microtask_context(this as *mut v8_isolate::Isolate);
-        Utils::open_direct_handle_context(Local::<Context>::deref(&raw const entered_context))
+        Utils::open_direct_handle_context(Local::deref(&raw const entered_context))
     }
 
     pub unsafe fn archive_thread(this: *mut Self, to: *mut i8) -> *mut i8 {
@@ -10685,6 +10814,7 @@ impl Isolate {
             from as *const rt::c_void,
             size_of::<ThreadLocalTop>(),
         );
+        rt::dcheck!(Self::context(this).base.is_null() || is_context_heap_object(Self::context(this).base));
         from.add(size_of::<ThreadLocalTop>())
     }
 
@@ -10693,8 +10823,8 @@ impl Isolate {
         let delete_pointers = move |list: *mut *mut ManagedPtrDestructor| {
             while !(*list).is_null() {
                 let mut l = *list;
-                let mut n: *mut ManagedPtrDestructor = std::ptr::null_mut::<ManagedPtrDestructor>();
-                *list = std::ptr::null_mut::<ManagedPtrDestructor>();
+                let mut n: *mut ManagedPtrDestructor = ptr::null_mut();
+                *list = ptr::null_mut();
                 while !l.is_null() {
                     ExternalMemoryAccounter::decrease(
                         &raw mut (*l).base as *mut ExternalMemoryAccounter,
@@ -10720,7 +10850,7 @@ impl Isolate {
     pub unsafe fn is_builtin_table_handle_location(this: *mut Self, handle_location: *mut usize) -> bool {
         let location = FullObjectSlot::with_ptr_ptr(handle_location);
         let first_root = FullObjectSlot::with_ptr_ptr(Self::builtin_table(this));
-        let last_root = first_root.base.add(crate::builtin_definitions::COUNT as u32);
+        let last_root = first_root.base.add::<{ SLOT_DATA_SIZE_USIZE }>(crate::builtin_definitions::COUNT as u32);
         if location.base.ge(last_root.base) {
             return false;
         }
@@ -10732,12 +10862,14 @@ impl Isolate {
 
     /// Register a finalizer to be called at isolate teardown.
     pub unsafe fn register_managed_ptr_destructor(this: *mut Self, destructor: *mut ManagedPtrDestructor) {
-        if *SharedFlag::to_bool(&raw const (*destructor).shared) && !Self::is_shared_space_isolate(this) {
+        if *SharedFlag::to_ref(&raw const (*destructor).shared) && !Self::is_shared_space_isolate(this) {
             Self::register_managed_ptr_destructor(Self::shared_space_isolate(this), destructor);
             return;
         }
         let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).managed_ptr_destructors_mutex));
-        let list: *mut *mut ManagedPtrDestructor = if *SharedFlag::to_bool(&raw const (*destructor).shared) {
+        rt::dcheck!((*destructor).prev.is_null());
+        rt::dcheck!((*destructor).next.is_null());
+        let list: *mut *mut ManagedPtrDestructor = if *SharedFlag::to_ref(&raw const (*destructor).shared) {
             &raw mut (*this).shared_managed_ptr_destructors_head
         } else {
             &raw mut (*this).managed_ptr_destructors_head
@@ -10751,7 +10883,7 @@ impl Isolate {
 
     /// Removes a previously-registered shared object finalizer.
     pub unsafe fn unregister_managed_ptr_destructor(this: *mut Self, destructor: *mut ManagedPtrDestructor) {
-        if *SharedFlag::to_bool(&raw const (*destructor).shared) && !Self::is_shared_space_isolate(this) {
+        if *SharedFlag::to_ref(&raw const (*destructor).shared) && !Self::is_shared_space_isolate(this) {
             Self::unregister_managed_ptr_destructor(Self::shared_space_isolate(this), destructor);
             return;
         }
@@ -10759,18 +10891,19 @@ impl Isolate {
         if !(*destructor).prev.is_null() {
             (*(*destructor).prev).next = (*destructor).next;
         } else {
-            let list: *mut *mut ManagedPtrDestructor = if *SharedFlag::to_bool(&raw const (*destructor).shared) {
+            let list: *mut *mut ManagedPtrDestructor = if *SharedFlag::to_ref(&raw const (*destructor).shared) {
                 &raw mut (*this).shared_managed_ptr_destructors_head
             } else {
                 &raw mut (*this).managed_ptr_destructors_head
             };
+            rt::dcheck!(destructor == *list);
             *list = (*destructor).next;
         }
         if !(*destructor).next.is_null() {
             (*(*destructor).next).prev = (*destructor).prev;
         }
-        (*destructor).prev = std::ptr::null_mut::<ManagedPtrDestructor>();
-        (*destructor).next = std::ptr::null_mut::<ManagedPtrDestructor>();
+        (*destructor).prev = ptr::null_mut();
+        (*destructor).next = ptr::null_mut();
     }
 
     pub unsafe fn iterate_registers_and_stack_of_simulator(visitor: *mut StackVisitor) {
@@ -10804,21 +10937,18 @@ impl Isolate {
     }
 
     pub unsafe fn add_shared_wasm_memory(this: *mut Self, memory_object: DirectHandle<WasmMemoryObject>) {
-        let mut shared_wasm_memories =
-            DirectHandle::<WeakArrayList>::from_handle(Factory::shared_wasm_memories(Self::factory(this)));
+        let mut shared_wasm_memories = DirectHandle::from_handle(Factory::shared_wasm_memories(Self::factory(this)));
         // Avoid adding the same memory object multiple times.
         if WeakArrayList::contains(
             shared_wasm_memories.arrow().arrow().arrow(),
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
-                WasmMemoryObject,
-            >(make_weak::<WasmMemoryObject>(memory_object.deref())),
+            TaggedUnion::from_tagged_weak(make_weak(memory_object.deref())),
         ) {
             return;
         }
         shared_wasm_memories = WeakArrayList::append(
             this,
             shared_wasm_memories,
-            MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_wasm_memory_object(memory_object)),
+            MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_wasm_memory_object(memory_object)),
             AllocationType::Young,
         );
         Heap::set_shared_wasm_memories(Self::heap_mut(this), shared_wasm_memories.deref());
@@ -10837,6 +10967,7 @@ impl Isolate {
     ) {
         let _cmp = cmp_eq_impl_stack_state((*StackMemory::jmpbuf(from)).state, StackState::Active);
         rt::check!(_cmp, v8_fatal, c"from->jmpbuf()->state == wasm::JumpBuffer::Active");
+        // DCHECK_EQ(from, isolate_data()->active_stack());
         let is_resume = StackState::Suspended as i32 == StackState::Suspended as i32;
         (*StackMemory::jmpbuf(from)).state = StackState::Inactive;
         (*StackMemory::jmpbuf(from)).sp = sp;
@@ -10868,6 +10999,8 @@ impl Isolate {
         StackGuard::set_stack_limit_for_stack_switching(Self::stack_guard(this), limit);
         // Update the central stack info.
         if (*StackMemory::jmpbuf(to)).is_on_central_stack {
+            // DCHECK(is_suspend || is_return);
+            // DCHECK_EQ(expected_target_state, wasm::JumpBuffer::Inactive);
             (*Self::thread_local_top_mut(this)).is_on_central_stack_flag = true as u8;
             (*Self::thread_local_top_mut(this)).central_stack_sp = StackMemory::central_stack_sp(to);
             (*Self::thread_local_top_mut(this)).central_stack_limit = (*StackMemory::jmpbuf(to)).stack_limit as usize;
@@ -10895,6 +11028,7 @@ impl Isolate {
     ) {
         let _cmp = cmp_eq_impl_stack_state((*StackMemory::jmpbuf(from)).state, StackState::Active);
         rt::check!(_cmp, v8_fatal, c"from->jmpbuf()->state == wasm::JumpBuffer::Active");
+        // DCHECK_EQ(from, isolate_data()->active_stack());
         let is_resume = StackState::Inactive as i32 == StackState::Suspended as i32;
         (*StackMemory::jmpbuf(from)).state = StackState::Retired;
         let _cmp = cmp_eq_impl_stack_state((*StackMemory::jmpbuf(to)).state, StackState::Inactive);
@@ -10906,11 +11040,12 @@ impl Isolate {
         let mut skipped = (*StackMemory::jmpbuf(from)).parent;
         while skipped != to {
             // Should have been checked already.
+            // DCHECK(!skipped->jmpbuf()->is_on_central_stack);
             prev = skipped;
             skipped = (*StackMemory::jmpbuf(skipped)).parent;
         }
         // Clear the parent to mark the end of the suspended stack chain.
-        (*StackMemory::jmpbuf(prev)).parent = std::ptr::null_mut::<StackMemory>();
+        (*StackMemory::jmpbuf(prev)).parent = ptr::null_mut();
         let limit = (*StackMemory::jmpbuf(to)).stack_limit as usize;
         // Synchronize the stack limit with the active continuation for
         // stack-switching. This can be done before or after changing the stack
@@ -10922,6 +11057,8 @@ impl Isolate {
         StackGuard::set_stack_limit_for_stack_switching(Self::stack_guard(this), limit);
         // Update the central stack info.
         if (*StackMemory::jmpbuf(to)).is_on_central_stack {
+            // DCHECK(is_suspend || is_return);
+            // DCHECK_EQ(expected_target_state, wasm::JumpBuffer::Inactive);
             (*Self::thread_local_top_mut(this)).is_on_central_stack_flag = true as u8;
             (*Self::thread_local_top_mut(this)).central_stack_sp = StackMemory::central_stack_sp(to);
             (*Self::thread_local_top_mut(this)).central_stack_limit = (*StackMemory::jmpbuf(to)).stack_limit as usize;
@@ -10949,6 +11086,7 @@ impl Isolate {
     ) {
         let _cmp = cmp_eq_impl_stack_state((*StackMemory::jmpbuf(from)).state, StackState::Active);
         rt::check!(_cmp, v8_fatal, c"from->jmpbuf()->state == wasm::JumpBuffer::Active");
+        // DCHECK_EQ(from, isolate_data()->active_stack());
         let is_resume = StackState::Inactive as i32 == StackState::Suspended as i32;
         (*StackMemory::jmpbuf(from)).state = StackState::Suspended;
         (*StackMemory::jmpbuf(from)).sp = sp;
@@ -10967,11 +11105,12 @@ impl Isolate {
         let mut skipped = (*StackMemory::jmpbuf(from)).parent;
         while skipped != to {
             // Should have been checked already.
+            // DCHECK(!skipped->jmpbuf()->is_on_central_stack);
             prev = skipped;
             skipped = (*StackMemory::jmpbuf(skipped)).parent;
         }
         // Clear the parent to mark the end of the suspended stack chain.
-        (*StackMemory::jmpbuf(prev)).parent = std::ptr::null_mut::<StackMemory>();
+        (*StackMemory::jmpbuf(prev)).parent = ptr::null_mut();
         let limit = (*StackMemory::jmpbuf(to)).stack_limit as usize;
         // Synchronize the stack limit with the active continuation for
         // stack-switching. This can be done before or after changing the stack
@@ -10983,6 +11122,8 @@ impl Isolate {
         StackGuard::set_stack_limit_for_stack_switching(Self::stack_guard(this), limit);
         // Update the central stack info.
         if (*StackMemory::jmpbuf(to)).is_on_central_stack {
+            // DCHECK(is_suspend || is_return);
+            // DCHECK_EQ(expected_target_state, wasm::JumpBuffer::Inactive);
             (*Self::thread_local_top_mut(this)).is_on_central_stack_flag = true as u8;
             (*Self::thread_local_top_mut(this)).central_stack_sp = StackMemory::central_stack_sp(to);
             (*Self::thread_local_top_mut(this)).central_stack_limit = (*StackMemory::jmpbuf(to)).stack_limit as usize;
@@ -11011,19 +11152,18 @@ impl Isolate {
         ManagedResource::clear_external_pointer_table_entry(stack as *mut ManagedResource);
         let index = StackMemory::index(stack);
         // We can only return from a stack that was still in the global list.
-        rt::scoped!(unique_ptr<StackMemory, default_delete<StackMemory>>, stack_ptr = unique_ptr::<StackMemory, default_delete<StackMemory>>::new_move(VectorStackMemory::index_mut(Self::wasm_stacks(this), index)));
+        // DCHECK_LT(index, wasm_stacks().size());
+        rt::scoped!(unique_ptr<StackMemory, default_delete<StackMemory>>, stack_ptr = unique_ptr::new_move(VectorStackMemory::index_mut(Self::wasm_stacks(this), index)));
+        // DCHECK_EQ(stack_ptr.get(), stack);
         if index != VectorStackMemory::size(Self::wasm_stacks(this)).wrapping_sub(1) {
-            unique_ptr::<StackMemory, default_delete<StackMemory>>::assign_move_unique_ptr_4::<Malloced>(
+            unique_ptr::assign_move_unique_ptr_4::<Malloced>(
                 VectorStackMemory::index_mut(Self::wasm_stacks(this), index),
                 VectorStackMemory::back_mut(Self::wasm_stacks(this)),
             );
             StackMemory::set_index((*VectorStackMemory::index_mut(Self::wasm_stacks(this), index)).arrow(), index);
         }
         VectorStackMemory::pop_back_stack_memory(Self::wasm_stacks(this));
-        StackPool::add(
-            Self::stack_pool(this),
-            unique_ptr::<StackMemory, default_delete<StackMemory>>::new_move(&raw mut stack_ptr),
-        );
+        StackPool::add(Self::stack_pool(this), unique_ptr::new_move(&raw mut stack_ptr));
     }
 
     pub unsafe fn new_wasm_orphaned_global_handle(this: *mut Self) -> *mut WasmOrphanedGlobalHandle {
@@ -11037,27 +11177,24 @@ impl PerIsolateThreadData {
 
 impl ThreadDataTable {
     pub unsafe fn lookup(this: *mut Self, thread_id: ThreadId) -> *mut PerIsolateThreadData {
-        let t = UnorderedMapPerIsolateThreadData::find_mut(&raw mut (*this).table, &raw const thread_id);
-        if unordered_map::eq::<ThreadId, *mut PerIsolateThreadData>(
-            t,
-            UnorderedMapPerIsolateThreadData::end_mut(&raw mut (*this).table),
-        ) {
-            return std::ptr::null_mut::<PerIsolateThreadData>();
+        let t = UnorderedMapPerIsolateThreadData::find_mut_2(&raw mut (*this).table, &raw const thread_id);
+        if unordered_map::eq(t, UnorderedMapPerIsolateThreadData::end_mut(&raw mut (*this).table)) {
+            return ptr::null_mut();
         }
         (*t.arrow()).second
     }
 
     pub unsafe fn insert(this: *mut Self, data: *mut PerIsolateThreadData) {
-        let inserted = UnorderedMapPerIsolateThreadData::insert_x::<pair<ThreadId, *mut PerIsolateThreadData>>(
+        let inserted = UnorderedMapPerIsolateThreadData::insert_value_2(
             &raw mut (*this).table,
-            &mut make_pair::<ThreadId, *mut PerIsolateThreadData>((*data).thread_id, data),
+            &mut make_pair((*data).thread_id, data),
         )
         .second;
         check!(inserted, c"inserted");
     }
 
     pub unsafe fn remove(this: *mut Self, data: *mut PerIsolateThreadData) {
-        UnorderedMapPerIsolateThreadData::erase_k(&raw mut (*this).table, &raw const (*data).thread_id);
+        UnorderedMapPerIsolateThreadData::erase_value(&raw mut (*this).table, &raw const (*data).thread_id);
         if !data.is_null() {
             PerIsolateThreadData::destroy(data);
             rt::operator_delete(data as *mut rt::c_void);
@@ -11067,13 +11204,13 @@ impl ThreadDataTable {
     pub unsafe fn remove_all_threads(this: *mut Self) {
         let mut begin = UnorderedMapPerIsolateThreadData::begin_mut(&raw mut (*this).table);
         let end = UnorderedMapPerIsolateThreadData::end_mut(&raw mut (*this).table);
-        while !unordered_map::eq::<ThreadId, *mut PerIsolateThreadData>(begin, end) {
+        while !unordered_map::eq(begin, end) {
             let x = begin.deref();
             if !(*x).second.is_null() {
                 PerIsolateThreadData::destroy((*x).second);
                 rt::operator_delete((*x).second as *mut rt::c_void);
             }
-            __hash_map_iterator::<__hash_iterator<*mut HashNodePerIsolateThreadData>>::inc(&raw mut begin);
+            __hash_map_iterator::inc(&raw mut begin);
         }
         UnorderedMapPerIsolateThreadData::clear_2(&raw mut (*this).table);
     }
@@ -11088,6 +11225,7 @@ impl Isolate {
 
     pub unsafe fn allocate(group: *mut IsolateGroup) -> *mut Self {
         // v8::V8::Initialize() must be called before creating any isolates.
+        rt::dcheck!(!V8::get_current_platform().is_null());
         // Allocate Isolate itself on C++ heap, ensuring page alignment.
         let isolate_ptr = aligned_alloc(size_of::<Self>(), MINIMUM_OS_PAGE_SIZE as usize);
         // IsolateAllocator manages the virtual memory resources for the Isolate.
@@ -11109,14 +11247,16 @@ impl Isolate {
     /// This gives the embedder a chance to clean up before the address is released
     /// (which maybe reused in the next allocation).
     pub unsafe fn deinitialize(isolate: *mut Self) {
+        rt::dcheck!(!isolate.is_null());
         // v8::V8::Dispose() must only be called after deleting all isolates.
+        rt::dcheck!(!V8::get_current_platform().is_null());
         // Temporarily set this isolate as current so that various parts of
         // the isolate can access it in their destructors without having a
         // direct pointer. We don't use Enter/Exit here to avoid
         // initializing the thread data.
         let saved_data = Self::current_per_isolate_thread_data();
         let saved_isolate = Self::try_get_current();
-        Self::set_isolate_thread_locals(isolate, std::ptr::null_mut::<PerIsolateThreadData>());
+        Self::set_isolate_thread_locals(isolate, ptr::null_mut());
         Self::set_thread_id(isolate, ThreadId::current());
         Heap::set_stack_start(Self::heap_mut(isolate));
         Self::deinit(isolate);
@@ -11130,13 +11270,20 @@ impl Isolate {
 
     /// Frees the address of the isolate. Must be called after deinitialize().
     pub unsafe fn free(isolate: *mut Self) {
+        rt::dcheck!(!isolate.is_null());
         // Free the memory allocated for the Isolate.
         aligned_free(isolate as *mut rt::c_void);
     }
 
     pub unsafe fn set_up_from_read_only_artifacts(this: *mut Self, artifacts: *mut ReadOnlyArtifacts) {
+        rt::dcheck!(!artifacts.is_null());
         let id = ReadOnlyArtifacts::initial_next_unique_sfi_id(artifacts) as i32;
         Self::initialize_next_unique_sfi_id(this, id as u32);
+        rt::dcheck!(!ReadOnlyArtifacts::read_only_heap(artifacts).is_null());
+        rt::dcheck!(
+            !!(*this).read_only_heap.is_null()
+                || (*this).read_only_heap == ReadOnlyArtifacts::read_only_heap(artifacts)
+        );
         (*this).read_only_heap = ReadOnlyArtifacts::read_only_heap(artifacts);
         Heap::set_up_from_read_only_heap(&raw mut (*this).heap, (*this).read_only_heap);
     }
@@ -11152,19 +11299,18 @@ impl Isolate {
         (*this).is_shared_space_isolate = false;
         (*this).isolate_group = isolate_group;
         Heap::construct(&raw mut (*this).heap);
-        (*this).read_only_heap = std::ptr::null_mut::<ReadOnlyHeap>();
-        (*this).string_table = unique_ptr::<StringTable, default_delete<StringTable>>::new();
-        (*this).string_forwarding_table =
-            unique_ptr::<StringForwardingTable, default_delete<StringForwardingTable>>::new();
+        (*this).read_only_heap = ptr::null_mut();
+        (*this).string_table = unique_ptr::new();
+        (*this).string_forwarding_table = unique_ptr::new();
         (*this).id =
-            AtomicBaseTrue::<i32>::fetch_add(ISOLATE_COUNTER.p() as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_RELAXED);
-        (*this).entry_stack = AtomicPtr::<*mut EntryStackItem>::from_d(std::ptr::null_mut::<EntryStackItem>());
+            AtomicBaseTrue::fetch_add(ISOLATE_COUNTER.p() as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_RELAXED);
+        (*this).entry_stack = AtomicPtr::<*mut EntryStackItem>::from_value(ptr::null_mut());
         (*this).stack_trace_nesting_level = 0;
-        (*this).was_locker_ever_used = AtomicBool::from_d(false);
-        (*this).incomplete_message = std::ptr::null_mut::<StringStream>();
-        (*this).bootstrapper = std::ptr::null_mut::<Bootstrapper>();
-        (*this).tiering_manager = std::ptr::null_mut::<TieringManager>();
-        (*this).compilation_cache = std::ptr::null_mut::<CompilationCache>();
+        (*this).was_locker_ever_used = AtomicBool::from_value(false);
+        (*this).incomplete_message = ptr::null_mut();
+        (*this).bootstrapper = ptr::null_mut();
+        (*this).tiering_manager = ptr::null_mut();
+        (*this).compilation_cache = ptr::null_mut();
         (*this).async_counters = <shared_ptr<Counters>>::new();
         RecursiveMutex::construct(&raw mut (*this).break_access);
         Mutex::construct(&raw mut (*this).feedback_vector_access);
@@ -11173,47 +11319,47 @@ impl Isolate {
         Mutex::construct(&raw mut (*this).shared_function_info_access);
         Mutex::construct(&raw mut (*this).map_updater_access);
         Mutex::construct(&raw mut (*this).boilerplate_migration_access);
-        (*this).v8_file_logger = std::ptr::null_mut::<V8FileLogger>();
-        (*this).load_stub_cache = std::ptr::null_mut::<StubCache>();
-        (*this).store_stub_cache = std::ptr::null_mut::<StubCache>();
-        (*this).define_own_stub_cache = std::ptr::null_mut::<StubCache>();
-        (*this).has_stub_cache = std::ptr::null_mut::<StubCache>();
-        (*this).current_deoptimizer = std::ptr::null_mut::<Deoptimizer>();
+        (*this).v8_file_logger = ptr::null_mut();
+        (*this).load_stub_cache = ptr::null_mut();
+        (*this).store_stub_cache = ptr::null_mut();
+        (*this).define_own_stub_cache = ptr::null_mut();
+        (*this).has_stub_cache = ptr::null_mut();
+        (*this).current_deoptimizer = ptr::null_mut();
         (*this).deoptimizer_lazy_throw = false;
-        (*this).materialized_object_store = std::ptr::null_mut::<MaterializedObjectStore>();
+        (*this).materialized_object_store = ptr::null_mut();
         (*this).capture_stack_trace_for_uncaught_exceptions = false;
         (*this).stack_trace_for_uncaught_exceptions_frame_limit = 0;
         (*this).stack_trace_for_uncaught_exceptions_options = StackTrace::OVERVIEW;
-        (*this).descriptor_lookup_cache = std::ptr::null_mut::<DescriptorLookupCache>();
-        (*this).unicode_cache = std::ptr::null_mut::<UnicodeCache>();
+        (*this).descriptor_lookup_cache = ptr::null_mut();
+        (*this).unicode_cache = ptr::null_mut();
         let p = rt::operator_new(size_of::<TracingAccountingAllocator>()) as *mut TracingAccountingAllocator;
         TracingAccountingAllocator::construct(p, this);
         (*this).allocator = p as *mut AccountingAllocator;
-        (*this).inner_pointer_to_code_cache = std::ptr::null_mut::<InnerPointerToCodeCache>();
-        (*this).global_handles = std::ptr::null_mut::<GlobalHandles>();
+        (*this).inner_pointer_to_code_cache = ptr::null_mut();
+        (*this).global_handles = ptr::null_mut();
         TracedHandles::construct(&raw mut (*this).traced_handles, this);
-        (*this).eternal_handles = std::ptr::null_mut::<EternalHandles>();
-        (*this).thread_manager = std::ptr::null_mut::<ThreadManager>();
-        (*this).bigint_processor = std::ptr::null_mut::<Processor>();
+        (*this).eternal_handles = ptr::null_mut();
+        (*this).thread_manager = ptr::null_mut();
+        (*this).bigint_processor = ptr::null_mut();
         (*this).runtime_state = RuntimeState::new();
         (*this).builtins = Builtins::new(this);
-        (*this).builtins_effects_analyzer = std::ptr::null_mut::<BuiltinsEffectsAnalyzer>();
-        (*this).setup_delegate = std::ptr::null_mut::<SetupIsolateDelegate>();
-        (*this).num_active_deserializers = atomic::<i32, AtomicBaseTrue<i32>>::new();
-        (*this).regexp_stack = std::ptr::null_mut::<Stack>();
-        (*this).regexp_indices = vector::<i32, allocator<i32>>::new();
+        (*this).builtins_effects_analyzer = ptr::null_mut();
+        (*this).setup_delegate = ptr::null_mut();
+        (*this).num_active_deserializers = atomic::new();
+        (*this).regexp_stack = ptr::null_mut();
+        (*this).regexp_indices = vector::new();
         (*this).active_dynamic_regexp_result_vectors = UnorderedSetI32Ptr::new();
-        (*this).date_cache = std::ptr::null_mut::<DateCache>();
-        (*this).random_number_generator = std::ptr::null_mut::<RandomNumberGenerator>();
-        (*this).fuzzer_rng = std::ptr::null_mut::<RandomNumberGenerator>();
+        (*this).date_cache = ptr::null_mut();
+        (*this).random_number_generator = ptr::null_mut();
+        (*this).fuzzer_rng = ptr::null_mut();
         (*this).release_cpp_heap_callback = None;
         (*this).promise_hook = None;
         (*this).host_import_module_dynamically_callback = None;
         (*this).host_import_module_with_phase_dynamically_callback = None;
-        (*this).code_coverage_mode = AtomicCoverageMode::from_d(CoverageMode::BestEffort);
-        (*this).battery_saver_mode_enabled = AtomicBool::from_d(false);
-        (*this).memory_saver_mode_enabled = AtomicBool::from_d(false);
-        (*this).context_slot_not_assigned_is_unreliable = AtomicBool::from_d(false);
+        (*this).code_coverage_mode = AtomicCoverageMode::from_value(CoverageMode::BestEffort);
+        (*this).battery_saver_mode_enabled = AtomicBool::from_value(false);
+        (*this).memory_saver_mode_enabled = AtomicBool::from_value(false);
+        (*this).context_slot_not_assigned_is_unreliable = AtomicBool::from_value(false);
         (*this).host_initialize_import_meta_object_callback = None;
         (*this).host_create_shadow_realm_context_callback = None;
         (*this).default_locale = string::new();
@@ -11226,54 +11372,45 @@ impl Isolate {
         (*this).has_fatal_error = false;
         (*this).initialized_from_snapshot = false;
         (*this).is_short_builtin_calls_enabled = false;
-        (*this).priority = AtomicIsolatePriority::from_d(IsolatePriority::UserBlocking);
+        (*this).priority = AtomicIsolatePriority::from_value(IsolatePriority::UserBlocking);
         (*this).owns_shareable_data = true;
         (*this).log_object_relocation = false;
         (*this).code_cage_base = 0;
         (*this).time_millis_at_init = 0.0;
-        (*this).debug = std::ptr::null_mut::<Debug>();
+        (*this).debug = ptr::null_mut();
         let p_2 = rt::operator_new(size_of::<Logger>()) as *mut Logger;
         *p_2 = rt::zeroed!(Logger);
         Logger::construct(p_2);
         (*this).logger = p_2;
-        (*this).ast_string_constants = std::ptr::null::<AstStringConstants>();
-        (*this).interpreter = std::ptr::null_mut::<Interpreter>();
-        (*this).compiler_cache = std::ptr::null_mut::<PerIsolateCompilerCache>();
-        (*this).compiler_zone = std::ptr::null_mut::<Zone>();
-        (*this).lazy_compile_dispatcher =
-            unique_ptr::<LazyCompileDispatcher, default_delete<LazyCompileDispatcher>>::new();
-        (*this).baseline_batch_compiler = std::ptr::null_mut::<BaselineBatchCompiler>();
-        (*this).maglev_concurrent_dispatcher = std::ptr::null_mut::<MaglevConcurrentDispatcher>();
+        (*this).ast_string_constants = ptr::null();
+        (*this).interpreter = ptr::null_mut();
+        (*this).compiler_cache = ptr::null_mut();
+        (*this).compiler_zone = ptr::null_mut();
+        (*this).lazy_compile_dispatcher = unique_ptr::new();
+        (*this).baseline_batch_compiler = ptr::null_mut();
+        (*this).maglev_concurrent_dispatcher = ptr::null_mut();
         (*this).api_interrupts_queue = QueueFn::new();
         (*this).api_interrupt_depth = 0;
         (*this).string_stream_current_security_token = TaggedObject::new();
-        (*this).default_microtask_queue =
-            BasicPersistent::<MicrotaskQueue, StrongPersistentPolicy>::new(SourceLocation::current(source_location {
-                __ptr: SOURCE_LOCATION_IMPL_366_VALUE.p(),
-            }));
+        (*this).default_microtask_queue = BasicPersistent::new(SourceLocation::current(source_location {
+            __ptr: SOURCE_LOCATION_IMPL_366_VALUE.p(),
+        }));
         (*this).microtask_queues = VectorMicrotaskQueue::new();
-        (*this).detailed_source_positions_for_profiling = V8_FLAGS.detailed_line_info.to_bool();
+        (*this).detailed_source_positions_for_profiling = V8_FLAGS.detailed_line_info.to_value();
         (*this).preprocessing_exception = false;
-        (*this).optimizing_compile_dispatcher = std::ptr::null_mut::<OptimizingCompileDispatcher>();
+        (*this).optimizing_compile_dispatcher = ptr::null_mut();
         let p_3 = rt::operator_new(size_of::<PersistentHandlesList>()) as *mut PersistentHandlesList;
         PersistentHandlesList::construct(p_3);
-        (*this).persistent_handles_list =
-            unique_ptr::<PersistentHandlesList, default_delete<PersistentHandlesList>>::with_p(p_3);
+        (*this).persistent_handles_list = unique_ptr::with_ptr(p_3);
         (*this).force_slow_path = false;
         (*this).enable_ro_allocation_for_snapshot = false;
         (*this).initialized = false;
-        (*this).jitless = V8_FLAGS.jitless.to_bool();
-        (*this).next_optimization_id = atomic::<i32, AtomicBaseTrue<i32>>::from_d(0);
-        (*this).next_unique_sfi_id = atomic::<u32, AtomicBaseTrue<u32>>::from_d(0);
+        (*this).jitless = V8_FLAGS.jitless.to_value();
+        (*this).next_optimization_id = atomic::from_value(0);
+        (*this).next_unique_sfi_id = atomic::from_value(0);
         (*this).next_module_async_evaluation_ordinal = SourceTextModule::FIRST_ASYNC_EVALUATION_ORDINAL;
-        (*this).before_call_entered_callbacks = vector::<
-            Option<unsafe fn(*mut v8_isolate::Isolate)>,
-            allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>,
-        >::new();
-        (*this).call_completed_callbacks = vector::<
-            Option<unsafe fn(*mut v8_isolate::Isolate)>,
-            allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>,
-        >::new();
+        (*this).before_call_entered_callbacks = vector::new();
+        (*this).call_completed_callbacks = vector::new();
         (*this).use_counter_callback = None;
         (*this).turbo_statistics = <shared_ptr<CompilationStatistics>>::new();
         (*this).maglev_statistics = <shared_ptr<CompilationStatistics>>::new();
@@ -11282,14 +11419,14 @@ impl Isolate {
         (*this).recorder_context_id_map = UnorderedMapContext::new();
         (*this).last_long_task_stats_counter = 0;
         (*this).long_task_stats = LongTaskStats::new();
-        (*this).startup_object_cache = vector::<TaggedObject, allocator<TaggedObject>>::new();
-        (*this).shared_heap_object_cache = vector::<TaggedObject, allocator<TaggedObject>>::new();
-        (*this).builtins_constants_table_builder = std::ptr::null_mut::<BuiltinsConstantsTableBuilder>();
-        (*this).embedded_blob_code = std::ptr::null::<u8>();
+        (*this).startup_object_cache = vector::new();
+        (*this).shared_heap_object_cache = vector::new();
+        (*this).builtins_constants_table_builder = ptr::null_mut();
+        (*this).embedded_blob_code = ptr::null();
         (*this).embedded_blob_code_size = 0;
-        (*this).embedded_blob_data = std::ptr::null::<u8>();
+        (*this).embedded_blob_data = ptr::null();
         (*this).embedded_blob_data_size = 0;
-        (*this).array_buffer_allocator = std::ptr::null_mut::<ArrayBufferAllocator>();
+        (*this).array_buffer_allocator = ptr::null_mut();
         (*this).array_buffer_allocator_shared = <shared_ptr<ArrayBufferAllocator>>::new();
         (*this).array_buffer_max_size = 0;
         (*this).task_runner = <shared_ptr<TaskRunner>>::new();
@@ -11297,49 +11434,42 @@ impl Isolate {
         let p_4 = rt::operator_new(size_of::<CancelableTaskManager>()) as *mut CancelableTaskManager;
         CancelableTaskManager::construct(p_4);
         (*this).cancelable_task_manager = p_4;
-        (*this).console_delegate =
-            BasicPersistent::<ConsoleDelegate, StrongPersistentPolicy>::new(SourceLocation::current(source_location {
-                __ptr: SOURCE_LOCATION_IMPL_366_VALUE.p(),
-            }));
-        (*this).async_event_delegate = std::ptr::null_mut::<AsyncEventDelegate>();
+        (*this).console_delegate = BasicPersistent::new(SourceLocation::current(source_location {
+            __ptr: SOURCE_LOCATION_IMPL_366_VALUE.p(),
+        }));
+        (*this).async_event_delegate = ptr::null_mut();
         (*this).promise_hook_flags = 0;
         (*this).current_async_task_id = 0;
-        (*this).main_thread_local_isolate = unique_ptr::<LocalIsolate, default_delete<LocalIsolate>>::new();
+        (*this).main_thread_local_isolate = unique_ptr::new();
         (*this).abort_on_uncaught_exception_callback = None;
         (*this).allow_atomics_wait = true;
         Mutex::construct(&raw mut (*this).managed_ptr_destructors_mutex);
-        (*this).managed_ptr_destructors_head = std::ptr::null_mut::<ManagedPtrDestructor>();
-        (*this).shared_managed_ptr_destructors_head = std::ptr::null_mut::<ManagedPtrDestructor>();
+        (*this).managed_ptr_destructors_head = ptr::null_mut();
+        (*this).shared_managed_ptr_destructors_head = ptr::null_mut();
         (*this).elements_deletion_counter = 0;
-        (*this).tracing_cpu_profiler =
-            unique_ptr::<TracingCpuProfilerImpl, default_delete<TracingCpuProfilerImpl>>::new();
-        (*this).embedded_file_writer = std::ptr::null_mut::<EmbeddedFileWriterInterface>();
+        (*this).tracing_cpu_profiler = unique_ptr::new();
+        (*this).embedded_file_writer = ptr::null_mut();
         (*this).prepare_stack_trace_callback = None;
         Mutex::construct(&raw mut (*this).thread_data_table_mutex);
         (*this).thread_data_table = ThreadDataTable::new();
         (*this).shared_space_isolate = optional::<*mut Self>::new_2();
-        (*this).shared_external_pointer_space = std::ptr::null_mut::<ExternalPointerTableSpace>();
-        (*this).shared_trusted_pointer_space =
-            std::ptr::null_mut::<ExternalEntityTableSpace<TrustedPointerTableEntry, 67108864>>();
-        (*this).global_safepoint_prev_client_isolate = std::ptr::null_mut::<Self>();
-        (*this).global_safepoint_next_client_isolate = std::ptr::null_mut::<Self>();
-        (*this).code_pages =
-            AtomicPtr::<*mut vector<MemoryRange, allocator<MemoryRange>>>::from_d(std::ptr::null_mut::<
-                vector<MemoryRange, allocator<MemoryRange>>,
-            >());
-        (*this).code_pages_buffer1 = vector::<MemoryRange, allocator<MemoryRange>>::new();
-        (*this).code_pages_buffer2 = vector::<MemoryRange, allocator<MemoryRange>>::new();
+        (*this).shared_external_pointer_space = ptr::null_mut();
+        (*this).shared_trusted_pointer_space = ptr::null_mut();
+        (*this).global_safepoint_prev_client_isolate = ptr::null_mut();
+        (*this).global_safepoint_next_client_isolate = ptr::null_mut();
+        (*this).code_pages = AtomicPtr::<*mut vector<MemoryRange, allocator<MemoryRange>>>::from_value(ptr::null_mut());
+        (*this).code_pages_buffer1 = vector::new();
+        (*this).code_pages_buffer2 = vector::new();
         Mutex::construct(&raw mut (*this).code_pages_mutex);
-        (*this).stack_size = V8_FLAGS.stack_size.to_i32().wrapping_mul(KB) as usize;
+        (*this).stack_size = V8_FLAGS.stack_size.to_value().wrapping_mul(KB) as usize;
         Mutex::construct(&raw mut (*this).wasm_shared_canonical_types_mutex);
-        (*this).wasm_code_look_up_cache = std::ptr::null_mut::<WasmCodeLookupCache>();
+        (*this).wasm_code_look_up_cache = ptr::null_mut();
         (*this).wasm_stacks = VectorStackMemory::new();
-        (*this).wasm_orphaned_handle = std::ptr::null_mut::<WasmOrphanedGlobalHandle>();
+        (*this).wasm_orphaned_handle = ptr::null_mut();
         (*this).stack_pool = StackPool::new();
-        (*this).allocate_crash_key_string_callback = function_4::<*const i8, i32, *mut rt::c_void>::new();
-        (*this).set_crash_key_string_callback =
-            function_5::<*const __policy_storage, *mut rt::c_void, *mut string_view>::new();
-        (*this).wasm_revec_verifier_for_test = std::ptr::null_mut::<WasmRevecVerifier>();
+        (*this).allocate_crash_key_string_callback = function_4::new();
+        (*this).set_crash_key_string_callback = function_5::new();
+        (*this).wasm_revec_verifier_for_test = ptr::null_mut();
         (*this).is_frozen = false;
         Self::check_isolate_layout(this);
         // ThreadManager is initialized early to support locking an isolate
@@ -11350,7 +11480,7 @@ impl Isolate {
         HandleScopeData::initialize(Self::handle_scope_data(this));
         (*this).exception_behavior = None;
         (*this).oom_behavior = None;
-        (*this).oom_callback_data = std::ptr::null_mut::<rt::c_void>();
+        (*this).oom_callback_data = ptr::null_mut();
         (*this).event_logger = None;
         (*this).modify_code_gen_callback = None;
         (*this).dynamic_script_callback = None;
@@ -11366,16 +11496,16 @@ impl Isolate {
         (*this).wasm_custom_descriptors_enabled_callback = None;
         (*this).is_js_api_wrapper_native_error_callback = None;
         (*this).array_buffer_detach_callback = None;
-        (*this).relocatable_top = std::ptr::null_mut::<Relocatable>();
-        (*this).string_stream_debug_object_cache = std::ptr::null_mut::<VectorHeapObjectHandle>();
+        (*this).relocatable_top = ptr::null_mut();
+        (*this).string_stream_debug_object_cache = ptr::null_mut();
         (*this).string_stream_current_security_token = TaggedObject::new();
-        (*this).api_external_references = std::ptr::null::<isize>();
-        (*this).external_reference_map = std::ptr::null_mut::<AddressToIndexHashMap>();
-        (*this).root_index_map = std::ptr::null_mut::<HeapObjectToIndexHashMap>();
-        (*this).code_tracer = std::ptr::null_mut::<CodeTracer>();
+        (*this).api_external_references = ptr::null();
+        (*this).external_reference_map = ptr::null_mut();
+        (*this).root_index_map = ptr::null_mut();
+        (*this).code_tracer = ptr::null_mut();
         (*this).promise_reject_callback = None;
         (*this).exception_propagation_callback = None;
-        (*this).snapshot_blob = std::ptr::null::<StartupData>();
+        (*this).snapshot_blob = ptr::null();
         (*this).code_and_metadata_size = 0;
         (*this).bytecode_and_metadata_size = 0;
         (*this).external_script_source_size = 0;
@@ -11383,8 +11513,8 @@ impl Isolate {
         (*this).formatting_stack_trace = false;
         (*this).disable_bytecode_flushing = false;
         (*this).last_console_context_id = 0;
-        (*this).inspector = std::ptr::null_mut::<V8Inspector>();
-        (*this).node_observer = std::ptr::null_mut::<NodeObserver>();
+        (*this).inspector = ptr::null_mut();
+        (*this).node_observer = ptr::null_mut();
         (*this).javascript_execution_assert = true;
         (*this).javascript_execution_throws = true;
         (*this).javascript_execution_dump = true;
@@ -11430,7 +11560,7 @@ impl Isolate {
         // TODO(ahaas): The code of the landing pad does not have to be a builtin,
         // we could also just move it to the trap handler, and implement it e.g. with
         // inline assembly. It's not clear if that's worth it.
-        if Self::current_embedded_blob_code_size() != 0 && !FlagValues::WASM_JITLESS.to_bool() {
+        if Self::current_embedded_blob_code_size() != 0 && !FlagValues::WASM_JITLESS.to_value() {
             let landing_pad = Builtins::EmbeddedEntryOf(builtin::WasmTrapHandlerLandingPad);
             set_landing_pad(landing_pad);
         }
@@ -11602,13 +11732,13 @@ impl Isolate {
             AddressToIndexHashMap::destroy((*this).external_reference_map);
             rt::operator_delete((*this).external_reference_map as *mut rt::c_void);
         }
-        (*this).external_reference_map = std::ptr::null_mut::<AddressToIndexHashMap>();
+        (*this).external_reference_map = ptr::null_mut();
     }
 
     /// When profiling status changes, call this function to update the single bool
     /// cache.
     pub unsafe fn update_log_object_relocation(this: *mut Self) {
-        (*this).log_object_relocation = FlagValues::VERIFY_PREDICTABLE.to_bool()
+        (*this).log_object_relocation = FlagValues::VERIFY_PREDICTABLE.to_value()
             || Self::is_logging_code_creation(this)
             || V8FileLogger::is_logging(Self::v8_file_logger(this))
             || (!Heap::heap_profiler(Self::heap_mut(this)).is_null()
@@ -11620,16 +11750,12 @@ impl Isolate {
     pub unsafe fn compact_microtask_queues(this: *mut Self) {
         VectorMicrotaskQueue::erase_wrap_iter_ptr___wrap_iter(
             &raw mut (*this).microtask_queues,
-            __wrap_iter::<*const BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>>::from_ptr(
-                remove_if_compact_microtask_queues_closure(
-                    VectorMicrotaskQueue::begin_mut(&raw mut (*this).microtask_queues),
-                    VectorMicrotaskQueue::end_mut(&raw mut (*this).microtask_queues),
-                    CompactMicrotaskQueuesClosure { _empty: 0 },
-                ),
-            ),
-            __wrap_iter::<*const BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>>::from_ptr(
+            __wrap_iter::from_ptr(remove_if_compact_microtask_queues_closure(
+                VectorMicrotaskQueue::begin_mut(&raw mut (*this).microtask_queues),
                 VectorMicrotaskQueue::end_mut(&raw mut (*this).microtask_queues),
-            ),
+                CompactMicrotaskQueuesClosure { _empty: 0 },
+            )),
+            __wrap_iter::from_ptr(VectorMicrotaskQueue::end_mut(&raw mut (*this).microtask_queues)),
         );
     }
 }
@@ -11646,7 +11772,7 @@ impl CompactMicrotaskQueuesClosure {
         this: *const Self,
         weak_ptr: *const BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>,
     ) -> bool {
-        !BasicPersistent::<MicrotaskQueue, WeakPersistentPolicy>::to_bool(weak_ptr)
+        !BasicPersistent::to_bool(weak_ptr)
     }
 }
 
@@ -11666,7 +11792,6 @@ impl Isolate {
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn deinit(this: *mut Self) {
         // All client isolates should already be detached when the shared heap isolate
         // tears down.
@@ -11676,7 +11801,7 @@ impl Isolate {
         let safepoint = Self::global_safepoint(this);
         if !safepoint.is_null() && this != GlobalSafepoint::shared_space_isolate(safepoint) {
             let _ignore_gc_requests = rt::scoped(IgnoreLocalGCRequests::new(Self::heap_mut(this)));
-            LocalHeap::execute_main_thread_while_parked::<DeinitClosure>(
+            LocalHeap::execute_main_thread_while_parked(
                 Self::main_thread_local_heap(this),
                 DeinitClosure { safepoint },
             );
@@ -11687,9 +11812,9 @@ impl Isolate {
         let _ignore_gc_requests = rt::scoped(IgnoreLocalGCRequests::new(Self::heap_mut(this)));
         unique_ptr::<TracingCpuProfilerImpl, default_delete<TracingCpuProfilerImpl>>::reset_ptr::<(), (), ()>(
             &raw mut (*this).tracing_cpu_profiler,
-            std::ptr::null_mut::<TracingCpuProfilerImpl>(),
+            ptr::null_mut(),
         );
-        if V8_FLAGS.stress_sampling_allocation_profiler.to_i32() > 0 {
+        if V8_FLAGS.stress_sampling_allocation_profiler.to_value() > 0 {
             HeapProfiler::stop_sampling_heap_profiler(Heap::heap_profiler(Self::heap_mut(this)));
         }
         Recorder::notify_isolate_disposal((*this).metrics_recorder.arrow());
@@ -11701,8 +11826,8 @@ impl Isolate {
         if Self::concurrent_recompilation_enabled(this) {
             OptimizingCompileDispatcher::start_tear_down((*this).optimizing_compile_dispatcher);
         }
-        if V8_FLAGS.print_deopt_stress.to_bool() {
-            print_f_io_file(
+        if V8_FLAGS.print_deopt_stress.to_value() {
+            printf_io_file(
                 *stdout.p(),
                 c"=== Stress deopt counter: %lu\n".as_ptr(),
                 rt::va!((*this).isolate_data.stress_deopt_count),
@@ -11721,12 +11846,12 @@ impl Isolate {
         // Delete any remaining regexp::ResultVector instances.
         let mut begin = UnorderedSetI32Ptr::begin_mut(&raw mut (*this).active_dynamic_regexp_result_vectors);
         let end = UnorderedSetI32Ptr::end_mut(&raw mut (*this).active_dynamic_regexp_result_vectors);
-        while ne_hash_const_iterator::<*mut i32, *mut i32>(begin, end) {
+        while ne_hash_const_iterator(begin, end) {
             let v = *begin.deref();
             if !v.is_null() {
                 rt::operator_delete_array(v as *mut rt::c_void);
             }
-            __hash_const_iterator::<*mut __hash_node<*mut i32, *mut i32>>::inc(&raw mut begin);
+            __hash_const_iterator::inc(&raw mut begin);
         }
         UnorderedSetI32Ptr::clear_2(&raw mut (*this).active_dynamic_regexp_result_vectors);
         // Cancel all compiler tasks.
@@ -11735,17 +11860,17 @@ impl Isolate {
             BaselineBatchCompiler::destroy((*this).baseline_batch_compiler);
             rt::operator_delete((*this).baseline_batch_compiler as *mut rt::c_void);
         }
-        (*this).baseline_batch_compiler = std::ptr::null_mut::<BaselineBatchCompiler>();
+        (*this).baseline_batch_compiler = ptr::null_mut();
         if !(*this).maglev_concurrent_dispatcher.is_null() {
             MaglevConcurrentDispatcher::destroy((*this).maglev_concurrent_dispatcher);
             rt::operator_delete((*this).maglev_concurrent_dispatcher as *mut rt::c_void);
         }
-        (*this).maglev_concurrent_dispatcher = std::ptr::null_mut::<MaglevConcurrentDispatcher>();
+        (*this).maglev_concurrent_dispatcher = ptr::null_mut();
         if (*this).lazy_compile_dispatcher.to_bool() {
             LazyCompileDispatcher::abort_all((*this).lazy_compile_dispatcher.arrow());
             unique_ptr::<LazyCompileDispatcher, default_delete<LazyCompileDispatcher>>::reset::<()>(
                 &raw mut (*this).lazy_compile_dispatcher,
-                std::ptr::null_mut::<LazyCompileDispatcher>(),
+                ptr::null_mut(),
             );
         }
         if Self::concurrent_recompilation_enabled(this) {
@@ -11754,7 +11879,7 @@ impl Isolate {
                 OptimizingCompileDispatcher::destroy((*this).optimizing_compile_dispatcher);
                 rt::operator_delete((*this).optimizing_compile_dispatcher as *mut rt::c_void);
             }
-            (*this).optimizing_compile_dispatcher = std::ptr::null_mut::<OptimizingCompileDispatcher>();
+            (*this).optimizing_compile_dispatcher = ptr::null_mut();
         }
         // At this point there are no more background threads left in this isolate.
         IsolateSafepoint::assert_main_thread_is_only_thread(Heap::safepoint(&raw mut (*this).heap));
@@ -11767,9 +11892,7 @@ impl Isolate {
             GlobalSafepoint::remove_client(safepoint, this);
             RecursiveMutex::unlock(&raw mut (*safepoint).clients_mutex);
         }
-        OptionalDestructBaseTrue::<*mut Self>::reset(
-            &raw mut (*this).shared_space_isolate.base.base.base.base.base.base,
-        );
+        OptionalDestructBaseTrue::reset(&raw mut (*this).shared_space_isolate.base.base.base.base.base.base);
         // Since there are no other threads left, we can lock this mutex without any
         // ceremony. This signals to the tear down code that we are in a safepoint.
         let _safepoint =
@@ -11781,7 +11904,7 @@ impl Isolate {
             if !(*this).tiering_manager.is_null() {
                 rt::operator_delete((*this).tiering_manager as *mut rt::c_void);
             }
-            (*this).tiering_manager = std::ptr::null_mut::<TieringManager>();
+            (*this).tiering_manager = ptr::null_mut();
         }
         // After all concurrent tasks are stopped, we know for sure that stats aren't
         // updated anymore.
@@ -11792,17 +11915,17 @@ impl Isolate {
             AstStringConstants::destroy((*this).ast_string_constants as *mut AstStringConstants);
             rt::operator_delete((*this).ast_string_constants as *mut rt::c_void);
         }
-        (*this).ast_string_constants = std::ptr::null::<AstStringConstants>();
+        (*this).ast_string_constants = ptr::null();
         Heap::tear_down(&raw mut (*this).heap);
         IsolateGroup::remove_isolate(Self::isolate_group(this), this);
         if !(*this).inner_pointer_to_code_cache.is_null() {
             InnerPointerToCodeCache::destroy((*this).inner_pointer_to_code_cache);
             rt::operator_delete((*this).inner_pointer_to_code_cache as *mut rt::c_void);
         }
-        (*this).inner_pointer_to_code_cache = std::ptr::null_mut::<InnerPointerToCodeCache>();
+        (*this).inner_pointer_to_code_cache = ptr::null_mut();
         unique_ptr::<LocalIsolate, default_delete<LocalIsolate>>::reset::<()>(
             &raw mut (*this).main_thread_local_isolate,
-            std::ptr::null_mut::<LocalIsolate>(),
+            ptr::null_mut(),
         );
         let logfile = V8FileLogger::tear_down_and_get_log_file((*this).v8_file_logger);
         if !logfile.is_null() {
@@ -11813,134 +11936,125 @@ impl Isolate {
             WasmCodeLookupCache::destroy((*this).wasm_code_look_up_cache);
             rt::operator_delete((*this).wasm_code_look_up_cache as *mut rt::c_void);
         }
-        (*this).wasm_code_look_up_cache = std::ptr::null_mut::<WasmCodeLookupCache>();
+        (*this).wasm_code_look_up_cache = ptr::null_mut();
         Self::tear_down_embedded_blob(this);
         if !(*this).interpreter.is_null() {
             Interpreter::delete((*this).interpreter);
         }
-        (*this).interpreter = std::ptr::null_mut::<Interpreter>();
+        (*this).interpreter = ptr::null_mut();
         if !(*this).logger.is_null() {
             Logger::destroy((*this).logger);
             rt::operator_delete((*this).logger as *mut rt::c_void);
         }
-        (*this).logger = std::ptr::null_mut::<Logger>();
+        (*this).logger = ptr::null_mut();
         if !(*this).root_index_map.is_null() {
             HeapObjectToIndexHashMap::destroy((*this).root_index_map);
             rt::operator_delete((*this).root_index_map as *mut rt::c_void);
         }
-        (*this).root_index_map = std::ptr::null_mut::<HeapObjectToIndexHashMap>();
+        (*this).root_index_map = ptr::null_mut();
         if !(*this).compiler_zone.is_null() {
             Zone::destroy((*this).compiler_zone);
             rt::operator_delete((*this).compiler_zone as *mut rt::c_void);
         }
-        (*this).compiler_zone = std::ptr::null_mut::<Zone>();
-        (*this).compiler_cache = std::ptr::null_mut::<PerIsolateCompilerCache>();
-        Self::set_code_pages(this, std::ptr::null_mut::<vector<MemoryRange, allocator<MemoryRange>>>());
+        (*this).compiler_zone = ptr::null_mut();
+        (*this).compiler_cache = ptr::null_mut();
+        Self::set_code_pages(this, ptr::null_mut());
         Self::clear_serializer_data(this);
         if Self::owns_string_tables(this) {
             StringForwardingTable::tear_down(Self::string_forwarding_table(this));
+            // DCHECK_NULL(string_table.get());
+            // DCHECK_NULL(string_forwarding_table.get());
         }
-        ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::tear_down_space(
+        ExternalEntityTable::tear_down_space(
             &raw mut (*Self::external_pointer_table(this)).base.base,
             Heap::young_external_pointer_space(Self::heap_mut(this))
                 as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
         );
-        ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::tear_down_space(
+        ExternalEntityTable::tear_down_space(
             &raw mut (*Self::external_pointer_table(this)).base.base,
             Heap::old_external_pointer_space(Self::heap_mut(this))
                 as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
         );
-        ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::detach_space_from_read_only_segments(
+        ExternalEntityTable::detach_space_from_read_only_segments(
             &raw mut (*Self::external_pointer_table(this)).base.base,
             Heap::read_only_external_pointer_space(Self::heap_mut(this))
                 as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
         );
-        ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::tear_down_space(
+        ExternalEntityTable::tear_down_space(
             &raw mut (*Self::external_pointer_table(this)).base.base,
             Heap::read_only_external_pointer_space(Self::heap_mut(this))
                 as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
         );
-        ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::tear_down(
-            &raw mut (*Self::external_pointer_table(this)).base.base,
-        );
+        ExternalEntityTable::tear_down(&raw mut (*Self::external_pointer_table(this)).base.base);
         if Self::owns_shareable_data(this) {
-            ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::tear_down_space(
+            ExternalEntityTable::tear_down_space(
                 &raw mut (*Self::shared_external_pointer_table(this)).base.base,
                 Self::shared_external_pointer_space(this)
                     as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
             );
-            ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::tear_down(
-                &raw mut (*Self::shared_external_pointer_table(this)).base.base,
-            );
+            ExternalEntityTable::tear_down(&raw mut (*Self::shared_external_pointer_table(this)).base.base);
             if !(*this).isolate_data.shared_external_pointer_table.is_null() {
                 rt::operator_delete((*this).isolate_data.shared_external_pointer_table as *mut rt::c_void);
             }
-            (*this).isolate_data.shared_external_pointer_table = std::ptr::null_mut::<ExternalPointerTable>();
+            (*this).isolate_data.shared_external_pointer_table = ptr::null_mut();
             if !(*this).shared_external_pointer_space.is_null() {
                 ExternalPointerTableSpace::destroy((*this).shared_external_pointer_space);
                 rt::operator_delete((*this).shared_external_pointer_space as *mut rt::c_void);
             }
-            (*this).shared_external_pointer_space = std::ptr::null_mut::<ExternalPointerTableSpace>();
+            (*this).shared_external_pointer_space = ptr::null_mut();
         }
-        ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::tear_down_space(
+        ExternalEntityTable::tear_down_space(
             &raw mut (*Self::cpp_heap_pointer_table(this)).base.base,
             Heap::cpp_heap_pointer_space(Self::heap_mut(this))
                 as *mut ExternalEntityTableSpace<CppHeapPointerTableEntry, 536870912>,
         );
-        ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::tear_down(
-            &raw mut (*Self::cpp_heap_pointer_table(this)).base.base,
-        );
-        ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::tear_down_space(
+        ExternalEntityTable::tear_down(&raw mut (*Self::cpp_heap_pointer_table(this)).base.base);
+        ExternalEntityTable::tear_down_space(
             Self::trusted_pointer_table(this) as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>,
             Heap::trusted_pointer_space(Self::heap_mut(this)),
         );
-        ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::detach_space_from_read_only_segments(
+        ExternalEntityTable::detach_space_from_read_only_segments(
             Self::trusted_pointer_table(this) as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>,
             Heap::read_only_trusted_pointer_space(Self::heap_mut(this)),
         );
-        ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::tear_down_space(
+        ExternalEntityTable::tear_down_space(
             Self::trusted_pointer_table(this) as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>,
             Heap::read_only_trusted_pointer_space(Self::heap_mut(this)),
         );
-        ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::tear_down(
+        ExternalEntityTable::tear_down(
             Self::trusted_pointer_table(this) as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>
         );
         if Self::owns_shareable_data(this) {
-            ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::tear_down_space(
+            ExternalEntityTable::tear_down_space(
                 Self::shared_trusted_pointer_table(this)
                     as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>,
                 Self::shared_trusted_pointer_space(this),
             );
-            ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::tear_down(Self::shared_trusted_pointer_table(
-                this,
-            )
+            ExternalEntityTable::tear_down(Self::shared_trusted_pointer_table(this)
                 as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>);
             if !(*this).isolate_data.shared_trusted_pointer_table.is_null() {
                 rt::operator_delete((*this).isolate_data.shared_trusted_pointer_table as *mut rt::c_void);
             }
-            (*this).isolate_data.shared_trusted_pointer_table = std::ptr::null_mut::<TrustedPointerTable>();
+            (*this).isolate_data.shared_trusted_pointer_table = ptr::null_mut();
             if !(*this).shared_trusted_pointer_space.is_null() {
-                ExternalEntityTableSpace::<TrustedPointerTableEntry, 67108864>::destroy(
-                    (*this).shared_trusted_pointer_space,
-                );
+                ExternalEntityTableSpace::destroy((*this).shared_trusted_pointer_space);
                 rt::operator_delete((*this).shared_trusted_pointer_space as *mut rt::c_void);
             }
-            (*this).shared_trusted_pointer_space =
-                std::ptr::null_mut::<ExternalEntityTableSpace<TrustedPointerTableEntry, 67108864>>();
+            (*this).shared_trusted_pointer_space = ptr::null_mut();
         }
-        ExternalEntityTable::<JSDispatchEntry, 536870912>::tear_down_space(
+        ExternalEntityTable::tear_down_space(
             Self::js_dispatch_table(this) as *mut ExternalEntityTable<JSDispatchEntry, 536870912>,
             Heap::js_dispatch_table_space(Self::heap_mut(this)),
         );
-        ExternalEntityTable::<JSDispatchEntry, 536870912>::detach_space_from_read_only_segments(
+        ExternalEntityTable::detach_space_from_read_only_segments(
             Self::js_dispatch_table(this) as *mut ExternalEntityTable<JSDispatchEntry, 536870912>,
             Heap::read_only_js_dispatch_table_space(Self::heap_mut(this)),
         );
-        ExternalEntityTable::<JSDispatchEntry, 536870912>::tear_down_space(
+        ExternalEntityTable::tear_down_space(
             Self::js_dispatch_table(this) as *mut ExternalEntityTable<JSDispatchEntry, 536870912>,
             Heap::read_only_js_dispatch_table_space(Self::heap_mut(this)),
         );
-        ExternalEntityTable::<JSDispatchEntry, 536870912>::tear_down(
+        ExternalEntityTable::tear_down(
             Self::js_dispatch_table(this) as *mut ExternalEntityTable<JSDispatchEntry, 536870912>
         );
         {
@@ -11969,172 +12083,162 @@ impl Isolate {
         LocalHeap::set_current(if !isolate.is_null() && !Self::main_thread_local_isolate(isolate).is_null() {
             Self::main_thread_local_heap(isolate)
         } else {
-            std::ptr::null_mut::<LocalHeap>()
+            ptr::null_mut()
         });
         *G_CURRENT_PER_ISOLATE_THREAD_DATA.p() = data;
         if !isolate.is_null() && !Self::main_thread_local_isolate(isolate).is_null() {
             WriteBarrier::set_for_thread(LocalHeap::marking_barrier(Self::main_thread_local_heap(isolate)));
         } else {
-            WriteBarrier::set_for_thread(std::ptr::null_mut::<MarkingBarrier>());
+            WriteBarrier::set_for_thread(ptr::null_mut());
         }
     }
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn destroy(this: *mut Self) {
+        rt::dcheck!((*this).current_deoptimizer.is_null());
         // The entry stack must be empty when we get here.
-        let p =
-            __atomic_base::<*mut EntryStackItem, __cxx_atomic_base_impl<*mut EntryStackItem>>::to_entry_stack_item_ptr(
-                &raw const (*this).entry_stack.base,
-            );
+        // DCHECK(entry_stack == nullptr || entry_stack.load()->previous_item == nullptr);
+        let p = __atomic_base::to_value(&raw const (*this).entry_stack.base);
         if !p.is_null() {
             rt::operator_delete(p as *mut rt::c_void);
         }
-        AtomicPtr::<*mut EntryStackItem>::assign(&raw mut (*this).entry_stack, std::ptr::null_mut::<EntryStackItem>());
+        AtomicPtr::<*mut EntryStackItem>::assign(&raw mut (*this).entry_stack, ptr::null_mut());
         if !(*this).date_cache.is_null() {
             DateCache::delete((*this).date_cache);
         }
-        (*this).date_cache = std::ptr::null_mut::<DateCache>();
+        (*this).date_cache = ptr::null_mut();
         Stack::delete((*this).regexp_stack);
-        (*this).regexp_stack = std::ptr::null_mut::<Stack>();
+        (*this).regexp_stack = ptr::null_mut();
         if !(*this).descriptor_lookup_cache.is_null() {
             rt::operator_delete((*this).descriptor_lookup_cache as *mut rt::c_void);
         }
-        (*this).descriptor_lookup_cache = std::ptr::null_mut::<DescriptorLookupCache>();
+        (*this).descriptor_lookup_cache = ptr::null_mut();
         let p_2 = IsolateData::allocation_site_cache(&raw const (*this).isolate_data);
         if !p_2.is_null() {
             rt::operator_delete(p_2 as *mut rt::c_void);
         }
-        IsolateData::set_allocation_site_cache(
-            &raw mut (*this).isolate_data,
-            std::ptr::null_mut::<AllocationSiteCache>(),
-        );
+        IsolateData::set_allocation_site_cache(&raw mut (*this).isolate_data, ptr::null_mut());
         if !(*this).load_stub_cache.is_null() {
             rt::operator_delete((*this).load_stub_cache as *mut rt::c_void);
         }
-        (*this).load_stub_cache = std::ptr::null_mut::<StubCache>();
+        (*this).load_stub_cache = ptr::null_mut();
         if !(*this).store_stub_cache.is_null() {
             rt::operator_delete((*this).store_stub_cache as *mut rt::c_void);
         }
-        (*this).store_stub_cache = std::ptr::null_mut::<StubCache>();
+        (*this).store_stub_cache = ptr::null_mut();
         if !(*this).define_own_stub_cache.is_null() {
             rt::operator_delete((*this).define_own_stub_cache as *mut rt::c_void);
         }
-        (*this).define_own_stub_cache = std::ptr::null_mut::<StubCache>();
+        (*this).define_own_stub_cache = ptr::null_mut();
         if !(*this).has_stub_cache.is_null() {
             rt::operator_delete((*this).has_stub_cache as *mut rt::c_void);
         }
-        (*this).has_stub_cache = std::ptr::null_mut::<StubCache>();
+        (*this).has_stub_cache = ptr::null_mut();
         if !(*this).materialized_object_store.is_null() {
             MaterializedObjectStore::destroy((*this).materialized_object_store);
             rt::operator_delete((*this).materialized_object_store as *mut rt::c_void);
         }
-        (*this).materialized_object_store = std::ptr::null_mut::<MaterializedObjectStore>();
+        (*this).materialized_object_store = ptr::null_mut();
         if !(*this).v8_file_logger.is_null() {
             V8FileLogger::delete((*this).v8_file_logger);
         }
-        (*this).v8_file_logger = std::ptr::null_mut::<V8FileLogger>();
+        (*this).v8_file_logger = ptr::null_mut();
         let p_3 = Self::code_tracer(this);
         if !p_3.is_null() {
             CodeTracer::destroy(p_3);
             Malloced::operator_delete(p_3 as *mut rt::c_void);
         }
-        Self::set_code_tracer(this, std::ptr::null_mut::<CodeTracer>());
+        Self::set_code_tracer(this, ptr::null_mut());
         if !(*this).compilation_cache.is_null() {
             rt::operator_delete((*this).compilation_cache as *mut rt::c_void);
         }
-        (*this).compilation_cache = std::ptr::null_mut::<CompilationCache>();
+        (*this).compilation_cache = ptr::null_mut();
         if !(*this).bootstrapper.is_null() {
             rt::operator_delete((*this).bootstrapper as *mut rt::c_void);
         }
-        (*this).bootstrapper = std::ptr::null_mut::<Bootstrapper>();
+        (*this).bootstrapper = ptr::null_mut();
         if !(*this).thread_manager.is_null() {
             ThreadManager::destroy((*this).thread_manager);
             rt::operator_delete((*this).thread_manager as *mut rt::c_void);
         }
-        (*this).thread_manager = std::ptr::null_mut::<ThreadManager>();
+        (*this).thread_manager = ptr::null_mut();
         Processor::dispose((*this).bigint_processor);
         if !(*this).global_handles.is_null() {
             GlobalHandles::destroy((*this).global_handles);
             rt::operator_delete((*this).global_handles as *mut rt::c_void);
         }
-        (*this).global_handles = std::ptr::null_mut::<GlobalHandles>();
+        (*this).global_handles = ptr::null_mut();
         if !(*this).eternal_handles.is_null() {
             EternalHandles::destroy((*this).eternal_handles);
             rt::operator_delete((*this).eternal_handles as *mut rt::c_void);
         }
-        (*this).eternal_handles = std::ptr::null_mut::<EternalHandles>();
+        (*this).eternal_handles = ptr::null_mut();
         WasmEngine::free_all_orphaned_global_handles((*this).wasm_orphaned_handle);
         if !(*this).string_stream_debug_object_cache.is_null() {
             VectorHeapObjectHandle::destroy((*this).string_stream_debug_object_cache);
             rt::operator_delete((*this).string_stream_debug_object_cache as *mut rt::c_void);
         }
-        (*this).string_stream_debug_object_cache = std::ptr::null_mut::<VectorHeapObjectHandle>();
+        (*this).string_stream_debug_object_cache = ptr::null_mut();
         if !(*this).random_number_generator.is_null() {
             rt::operator_delete((*this).random_number_generator as *mut rt::c_void);
         }
-        (*this).random_number_generator = std::ptr::null_mut::<RandomNumberGenerator>();
+        (*this).random_number_generator = ptr::null_mut();
         if !(*this).fuzzer_rng.is_null() {
             rt::operator_delete((*this).fuzzer_rng as *mut rt::c_void);
         }
-        (*this).fuzzer_rng = std::ptr::null_mut::<RandomNumberGenerator>();
+        (*this).fuzzer_rng = ptr::null_mut();
         if !(*this).debug.is_null() {
             Debug::destroy((*this).debug);
             rt::operator_delete((*this).debug as *mut rt::c_void);
         }
-        (*this).debug = std::ptr::null_mut::<Debug>();
+        (*this).debug = ptr::null_mut();
         if !(*this).cancelable_task_manager.is_null() {
             CancelableTaskManager::destroy((*this).cancelable_task_manager);
             rt::operator_delete((*this).cancelable_task_manager as *mut rt::c_void);
         }
-        (*this).cancelable_task_manager = std::ptr::null_mut::<CancelableTaskManager>();
+        (*this).cancelable_task_manager = ptr::null_mut();
         if !(*this).allocator.is_null() {
             AccountingAllocator::delete((*this).allocator);
         }
-        (*this).allocator = std::ptr::null_mut::<AccountingAllocator>();
+        (*this).allocator = ptr::null_mut();
+        rt::dcheck!((*this).builtins_effects_analyzer.is_null());
         // Assert that |default_microtask_queue| is the last MicrotaskQueue instance.
         Self::compact_microtask_queues(this);
-        BasicPersistent::<MicrotaskQueue, StrongPersistentPolicy>::assign_mutrtcvoid(
-            &raw mut (*this).default_microtask_queue,
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        BasicPersistent::assign_mutrtcvoid(&raw mut (*this).default_microtask_queue, ptr::null_mut());
         // isolate_group released in caller, to ensure that all member destructors
         // run before potentially unmapping the isolate's VirtualMemoryArea.
-        function_5::<*const __policy_storage, *mut rt::c_void, *mut string_view>::destroy(
-            &raw mut (*this).set_crash_key_string_callback,
-        );
-        function_4::<*const i8, i32, *mut rt::c_void>::destroy(&raw mut (*this).allocate_crash_key_string_callback);
+        function_5::destroy(&raw mut (*this).set_crash_key_string_callback);
+        function_4::destroy(&raw mut (*this).allocate_crash_key_string_callback);
         StackPool::destroy(&raw mut (*this).stack_pool);
         VectorStackMemory::destroy_7(&raw mut (*this).wasm_stacks);
         Mutex::destroy(&raw mut (*this).wasm_shared_canonical_types_mutex);
         Mutex::destroy(&raw mut (*this).code_pages_mutex);
-        vector::<MemoryRange, allocator<MemoryRange>>::destroy(&raw mut (*this).code_pages_buffer2);
-        vector::<MemoryRange, allocator<MemoryRange>>::destroy(&raw mut (*this).code_pages_buffer1);
+        vector::destroy(&raw mut (*this).code_pages_buffer2);
+        vector::destroy(&raw mut (*this).code_pages_buffer1);
         ThreadDataTable::destroy(&raw mut (*this).thread_data_table);
         Mutex::destroy(&raw mut (*this).thread_data_table_mutex);
-        unique_ptr::<TracingCpuProfilerImpl, default_delete<TracingCpuProfilerImpl>>::destroy::<(), (), ()>(
-            &raw mut (*this).tracing_cpu_profiler,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).tracing_cpu_profiler);
         Mutex::destroy(&raw mut (*this).managed_ptr_destructors_mutex);
         unique_ptr::<LocalIsolate, default_delete<LocalIsolate>>::destroy_2::<()>(
             &raw mut (*this).main_thread_local_isolate,
         );
-        BasicPersistent::<ConsoleDelegate, StrongPersistentPolicy>::destroy(&raw mut (*this).console_delegate);
+        BasicPersistent::destroy(&raw mut (*this).console_delegate);
         FutexWaitListNode::destroy(&raw mut (*this).futex_wait_list_node);
-        <shared_ptr<TaskRunner>>::destroy(&raw mut (*this).task_runner);
-        <shared_ptr<ArrayBufferAllocator>>::destroy(&raw mut (*this).array_buffer_allocator_shared);
-        vector::<TaggedObject, allocator<TaggedObject>>::destroy(&raw mut (*this).shared_heap_object_cache);
-        vector::<TaggedObject, allocator<TaggedObject>>::destroy(&raw mut (*this).startup_object_cache);
+        shared_ptr::destroy(&raw mut (*this).task_runner);
+        shared_ptr::destroy(&raw mut (*this).array_buffer_allocator_shared);
+        vector::destroy(&raw mut (*this).shared_heap_object_cache);
+        vector::destroy(&raw mut (*this).startup_object_cache);
         UnorderedMapContext::destroy_2(&raw mut (*this).recorder_context_id_map);
-        <shared_ptr<Recorder>>::destroy(&raw mut (*this).metrics_recorder);
-        <shared_ptr<CompilationStatistics>>::destroy(&raw mut (*this).maglev_statistics);
-        <shared_ptr<CompilationStatistics>>::destroy(&raw mut (*this).turbo_statistics);
-        vector::<Option<unsafe fn(*mut v8_isolate::Isolate)>, allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>>::destroy(&raw mut (*this).call_completed_callbacks);
-        vector::<Option<unsafe fn(*mut v8_isolate::Isolate)>, allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>>::destroy(&raw mut (*this).before_call_entered_callbacks);
+        shared_ptr::destroy(&raw mut (*this).metrics_recorder);
+        shared_ptr::destroy(&raw mut (*this).maglev_statistics);
+        shared_ptr::destroy(&raw mut (*this).turbo_statistics);
+        vector::destroy(&raw mut (*this).call_completed_callbacks);
+        vector::destroy(&raw mut (*this).before_call_entered_callbacks);
         unique_ptr::<PersistentHandlesList, default_delete<PersistentHandlesList>>::destroy_2::<()>(
             &raw mut (*this).persistent_handles_list,
         );
         VectorMicrotaskQueue::destroy_2(&raw mut (*this).microtask_queues);
-        BasicPersistent::<MicrotaskQueue, StrongPersistentPolicy>::destroy(&raw mut (*this).default_microtask_queue);
+        BasicPersistent::destroy(&raw mut (*this).default_microtask_queue);
         QueueFn::destroy_2::<32, 32>(&raw mut (*this).api_interrupts_queue);
         unique_ptr::<LazyCompileDispatcher, default_delete<LazyCompileDispatcher>>::destroy_2::<()>(
             &raw mut (*this).lazy_compile_dispatcher,
@@ -12145,7 +12249,7 @@ impl Isolate {
         );
         string::destroy(&raw mut (*this).default_locale);
         UnorderedSetI32Ptr::destroy(&raw mut (*this).active_dynamic_regexp_result_vectors);
-        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).regexp_indices);
+        vector::destroy(&raw mut (*this).regexp_indices);
         RuntimeState::destroy(&raw mut (*this).runtime_state);
         TracedHandles::destroy(&raw mut (*this).traced_handles);
         Mutex::destroy(&raw mut (*this).boilerplate_migration_access);
@@ -12155,7 +12259,7 @@ impl Isolate {
         Mutex::destroy(&raw mut (*this).internalized_string_access);
         Mutex::destroy(&raw mut (*this).feedback_vector_access);
         RecursiveMutex::destroy(&raw mut (*this).break_access);
-        <shared_ptr<Counters>>::destroy(&raw mut (*this).async_counters);
+        shared_ptr::destroy(&raw mut (*this).async_counters);
         unique_ptr::<StringForwardingTable, default_delete<StringForwardingTable>>::destroy_2::<()>(
             &raw mut (*this).string_forwarding_table,
         );
@@ -12174,6 +12278,7 @@ impl Isolate {
     }
 
     pub unsafe fn set_termination_on_external_try_catch(this: *mut Self) {
+        // DCHECK_IMPLIES(v8_flags.strict_termination_checks, is_execution_terminating());
         if Self::try_catch_handler(this).is_null() {
             return;
         }
@@ -12197,10 +12302,15 @@ impl Isolate {
         if matches!(top_handler, ExceptionHandlerType::None) {
             return true;
         }
+        rt::dcheck!(matches!(top_handler, ExceptionHandlerType::ExternalTryCatch));
         if !Self::is_catchable_by_javascript(this, exception) {
             Self::set_termination_on_external_try_catch(this);
         } else {
             let handler = Self::try_catch_handler(this);
+            rt::dcheck!(
+                crate::src::objects::heap_object::is_js_message_object(Self::pending_message(this))
+                    || is_the_hole_object(Self::pending_message(this))
+            );
             TryCatch::set_can_continue(handler, true);
             (*handler).exception = exception.base.ptr() as *mut rt::c_void;
             // Propagate to the external try-catch only if we got an actual message.
@@ -12219,28 +12329,28 @@ pub unsafe fn get_target_function_template_info(
 ) -> Tagged<FunctionTemplateInfo> {
     let target = FunctionCallbackArguments::get_target(info);
     if is_function_template_info(target) {
-        return cast::<TaggedObject, Tagged<FunctionTemplateInfo>, FunctionTemplateInfo, Object>(target);
+        return cast::<FunctionTemplateInfo, Object, _, _>(target);
     }
     check!(
         is::<
-            TaggedObject,
-            CastTraitsImpl<JSFunction>,
             Object,
+            _,
+            CastTraitsImpl<JSFunction>,
             CastTraitsJSFunction,
             (),
             false,
             (),
             CastTraitsJSFunction,
             (),
-            false,
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
+            _,
         >(target),
         c"Is<JSFunction>(target)"
     );
-    let shared_info = JSFunction::shared(cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(target).arrow());
+    let shared_info = JSFunction::shared(cast::<JSFunction, Object, _, Tagged<JSFunction>>(target).arrow());
     SharedFunctionInfo::api_func_data(shared_info.arrow())
 }
 
@@ -12248,6 +12358,7 @@ impl Isolate {
     /// Checks if the exception happened in any of the Api callback and call
     /// the |exception_propagation_callback|.
     pub unsafe fn notify_exception_propagation_callback(this: *mut Self) {
+        rt::dcheck!((*this).exception_propagation_callback.is_some());
         // Try to figure out whether the exception was thrown directly from an
         // Api callback and if it's the case then call the
         // |exception_propagation_callback| with relevant data.
@@ -12267,6 +12378,8 @@ impl Isolate {
                 // |ext_callback_scope| is always on the central stack. Compare against
                 // the central-stack SP saved when switching to the secondary stack.
                 comparable_fp = (*Self::thread_local_top_mut(this)).central_stack_sp;
+                rt::dcheck!(comparable_fp != NULL_ADDRESS);
+                rt::dcheck!(Self::is_on_central_stack_with_addr(this, comparable_fp));
             }
             is_direct_api_throw =
                 ExternalCallbackScope::js_stack_comparable_address(ext_callback_scope) < comparable_fp;
@@ -12276,21 +12389,18 @@ impl Isolate {
             // earlier than the last crossing of the  "C++ -> Api callback" boundary.
             // In this case all the data about Api callback is available in the
             // |ext_callback_scope| object.
+            rt::dcheck!(!ext_callback_scope.is_null());
             let kind = ExternalCallbackScope::exception_context(ext_callback_scope);
             match kind {
                 ExceptionContext::Constructor | ExceptionContext::Operation => {
+                    rt::dcheck!(!ExternalCallbackScope::callback_info(ext_callback_scope).is_null());
                     let callback_info =
                         ExternalCallbackScope::callback_info(ext_callback_scope) as *const FunctionCallbackInfo<Value>;
-                    let receiver =
-                        Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(&FunctionCallbackInfo::<
-                            Value,
-                        >::this_(
-                            callback_info
-                        )));
-                    let function_template_info = DirectHandle::<FunctionTemplateInfo>::with_object(
-                        get_target_function_template_info(callback_info),
-                        this,
-                    );
+                    let receiver = Utils::open_direct_handle_object(Local::deref(
+                        &FunctionCallbackInfo::<Value>::this_(callback_info),
+                    ));
+                    let function_template_info =
+                        DirectHandle::with_object(get_target_function_template_info(callback_info), this);
                     Self::report_exception_function_callback(this, receiver, function_template_info, kind);
                     return;
                 }
@@ -12309,18 +12419,20 @@ impl Isolate {
                 | ExceptionContext::NamedDefiner
                 | ExceptionContext::NamedDeleter
                 | ExceptionContext::NamedEnumerator => {
+                    rt::dcheck!(!ExternalCallbackScope::callback_info(ext_callback_scope).is_null());
                     let callback_info =
                         ExternalCallbackScope::callback_info(ext_callback_scope) as *const PropertyCallbackInfo<Value>;
                     let holder =
                         DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(
-                            Local::<v8_object::Object>::deref(&PropertyCallbackInfo::<Value>::holder(callback_info)),
+                            Local::deref(&PropertyCallbackInfo::<Value>::holder_value(callback_info)),
                         ));
+                    rt::dcheck!(is_js_receiver(holder.deref_object()));
                     let name: DirectHandle<Name> = if PropertyCallbackArguments::is_named_with_info::<
-                        Value,
+                        _,
                         { PropertyCallbackInfo::<Value>::FRAME_TYPE_INDEX },
                     >(callback_info)
                     {
-                        PropertyCallbackArguments::get_property_name::<Value>(callback_info)
+                        PropertyCallbackArguments::get_property_name(callback_info)
                     } else {
                         let index = PropertyCallbackArguments::get_property_index(callback_info);
                         // TODO(ishell): consider just querying the cache without updating it.
@@ -12333,12 +12445,14 @@ impl Isolate {
                     // Currently we call only ApiGetters from JS code.
                     Self::report_exception_property_callback(
                         this,
-                        cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(holder),
+                        cast::<JSReceiver, Object, _, _>(holder),
                         name,
                         kind,
                     );
                     return;
                 }
+                // DCHECK_WITH_MSG(kind != v8::ExceptionContext::Unknown, "ExternalCallbackScope should not use "
+                //     "v8::ExceptionContext::Unknown exception context");
                 ExceptionContext::Unknown => return,
             }
         }
@@ -12347,12 +12461,13 @@ impl Isolate {
         // In this case all the data about Api callback is available in the
         // topmost "JS -> Api callback" frame (ApiCallbackExitFrame or
         // ApiAccessorExitFrame).
+        // DCHECK(!it.done());
         let frame_type = StackFrame::type_(StackFrameIterator::frame(it));
         match frame_type {
             StackFrame::API_CALLBACK_EXIT | StackFrame::API_CONSTRUCT_EXIT => {
                 let frame = ApiCallbackExitFrame::cast(StackFrameIterator::frame(it));
-                let receiver = DirectHandle::<JSReceiver>::with_object(
-                    cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(ApiCallbackExitFrame::receiver(frame)),
+                let receiver = DirectHandle::with_object(
+                    cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(ApiCallbackExitFrame::receiver(frame)),
                     this,
                 );
                 let function_template_info = ApiCallbackExitFrame::get_function_template_info(frame);
@@ -12369,11 +12484,12 @@ impl Isolate {
                     ApiAccessorExitFrame::holder(frame as *const ApiAccessorExitFrame),
                     this,
                 );
-                let name = DirectHandle::<Name>::with_object(ApiNamedAccessorExitFrame::property_name(frame), this);
+                let name = DirectHandle::with_object(ApiNamedAccessorExitFrame::property_name(frame), this);
+                // DCHECK(is_js_receiver(*holder));
                 // Currently we call only ApiGetters from JS code.
                 Self::report_exception_property_callback(
                     this,
-                    cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(holder),
+                    cast::<JSReceiver, Object, _, _>(holder),
                     name,
                     ExceptionContext::AttributeGet,
                 );
@@ -12407,27 +12523,27 @@ impl Isolate {
         function: DirectHandle<FunctionTemplateInfo>,
         mut exception_context: ExceptionContext,
     ) {
+        rt::dcheck!(matches!(exception_context, ExceptionContext::Constructor | ExceptionContext::Operation));
+        rt::dcheck!((*this).exception_propagation_callback.is_some());
         // Ignore exceptions that we can't extend.
         if !is_js_receiver(Self::exception(this)) {
             return;
         }
-        let exception = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(Self::exception(this)),
-            this,
-        );
+        let exception =
+            DirectHandle::with_object(cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(Self::exception(this)), this);
         let maybe_message = DirectHandle::<Object>::with_object_object(Self::pending_message(this), this);
         let property_name = DirectHandle::<crate::src::objects::string::String>::from_handle(
             if is_undefined(FunctionTemplateInfo::class_name(function.arrow().arrow().arrow()).base) {
-                Handle::<crate::src::objects::string::String>::from_handle::<InternalizedString>(
-                    FactoryBase::<Factory>::empty_string(Self::factory(this) as *mut FactoryBase<Factory>),
-                )
+                Handle::<crate::src::objects::string::String>::from_handle(FactoryBase::<Factory>::empty_string(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
+                ))
             } else {
-                Handle::<crate::src::objects::string::String>::with_object(
+                Handle::with_object(
                     cast::<
-                        TaggedUnion<Union<crate::src::objects::string::String, Undefined>>,
-                        Tagged<crate::src::objects::string::String>,
                         crate::src::objects::string::String,
                         Union<crate::src::objects::string::String, Undefined>,
+                        _,
+                        Tagged<crate::src::objects::string::String>,
                     >(FunctionTemplateInfo::class_name(function.arrow().arrow().arrow())),
                     this,
                 )
@@ -12435,16 +12551,16 @@ impl Isolate {
         );
         let interface_name = DirectHandle::<crate::src::objects::string::String>::from_handle(
             if is_undefined(FunctionTemplateInfo::interface_name(function.arrow().arrow().arrow()).base) {
-                Handle::<crate::src::objects::string::String>::from_handle::<InternalizedString>(
-                    FactoryBase::<Factory>::empty_string(Self::factory(this) as *mut FactoryBase<Factory>),
-                )
+                Handle::<crate::src::objects::string::String>::from_handle(FactoryBase::<Factory>::empty_string(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
+                ))
             } else {
-                Handle::<crate::src::objects::string::String>::with_object(
+                Handle::with_object(
                     cast::<
-                        TaggedUnion<Union<crate::src::objects::string::String, Undefined>>,
-                        Tagged<crate::src::objects::string::String>,
                         crate::src::objects::string::String,
                         Union<crate::src::objects::string::String, Undefined>,
+                        _,
+                        Tagged<crate::src::objects::string::String>,
                     >(FunctionTemplateInfo::interface_name(function.arrow().arrow().arrow())),
                     this,
                 )
@@ -12482,19 +12598,15 @@ impl Isolate {
         name: DirectHandle<Name>,
         exception_context: ExceptionContext,
     ) {
+        rt::dcheck!((*this).exception_propagation_callback.is_some());
         if !is_js_receiver(Self::exception(this)) {
             return;
         }
-        let exception = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(Self::exception(this)),
-            this,
-        );
+        let exception =
+            DirectHandle::with_object(cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(Self::exception(this)), this);
         let maybe_message = DirectHandle::<Object>::with_object_object(Self::pending_message(this), this);
         let mut property_name = DirectHandle::<crate::src::objects::string::String>::new();
-        __ignore_type::assign::<bool>(
-            IGNORE_STATIC.p(),
-            &Name::to_function_name(this, name).to_handle(&raw mut property_name),
-        );
+        __ignore_type::assign(IGNORE_STATIC.p(), &Name::to_function_name(this, name).to_handle(&raw mut property_name));
         let interface_name = JSReceiver::get_constructor_name(this, holder);
         {
             let v8_isolate = this as *mut v8_isolate::Isolate;
@@ -12530,10 +12642,7 @@ impl Isolate {
         if (*this).async_counters.to_bool() {
             return false;
         }
-        <shared_ptr<Counters>>::assign_move(
-            &raw mut (*this).async_counters,
-            &mut rt::scoped(make_shared_counters(this)).0,
-        );
+        shared_ptr::assign_move(&raw mut (*this).async_counters, &mut rt::scoped(make_shared_counters(this)).0);
         true
     }
 
@@ -12553,12 +12662,16 @@ impl Isolate {
 }
 
 pub unsafe fn finalize_builtin_code_objects(isolate: *mut Isolate) {
+    rt::dcheck!(!Isolate::embedded_blob_code(isolate).is_null());
+    rt::dcheck!(0 != Isolate::embedded_blob_code_size(isolate));
+    rt::dcheck!(!Isolate::embedded_blob_data(isolate).is_null());
+    rt::dcheck!(0 != Isolate::embedded_blob_data_size(isolate));
     let d = EmbeddedData::from_blob_with_isolate(isolate);
     let _scope = rt::scoped(HandleScope::new(isolate));
     const { assert!(Builtins::kAllBuiltinsAreIsolateIndependent) };
     let mut builtin = Builtins::kFirst;
     while builtin <= Builtins::kLast {
-        let old_code = DirectHandle::<Code>::from_handle(Builtins::code_handle(Isolate::builtins(isolate), builtin));
+        let old_code = DirectHandle::from_handle(Builtins::code_handle(Isolate::builtins(isolate), builtin));
         // Note that `old_code.instruction_start` might point to `old_code`'s
         // InstructionStream which might be GCed once we replace the old code
         // with the new code.
@@ -12602,19 +12715,19 @@ impl Isolate {
         Self::prepare_builtin_source_position_map(this);
         // If a sticky blob has been set, we reuse it.
         if !sticky_embedded_blob_code().is_null() {
-            let _cmp = cmp_eq_impl_9::<u8>(Self::embedded_blob_code(this), sticky_embedded_blob_code());
+            let _cmp = cmp_eq_impl_13(Self::embedded_blob_code(this), sticky_embedded_blob_code());
             rt::check!(_cmp, v8_fatal, c"embedded_blob_code() == StickyEmbeddedBlobCode()");
-            let _cmp = cmp_eq_impl_9::<u8>(Self::embedded_blob_data(this), sticky_embedded_blob_data());
+            let _cmp = cmp_eq_impl_13(Self::embedded_blob_data(this), sticky_embedded_blob_data());
             rt::check!(_cmp, v8_fatal, c"embedded_blob_data() == StickyEmbeddedBlobData()");
-            let _cmp = cmp_eq_impl_9::<u8>(Self::current_embedded_blob_code(), sticky_embedded_blob_code());
+            let _cmp = cmp_eq_impl_13(Self::current_embedded_blob_code(), sticky_embedded_blob_code());
             rt::check!(_cmp, v8_fatal, c"CurrentEmbeddedBlobCode() == StickyEmbeddedBlobCode()");
-            let _cmp = cmp_eq_impl_9::<u8>(Self::current_embedded_blob_data(), sticky_embedded_blob_data());
+            let _cmp = cmp_eq_impl_13(Self::current_embedded_blob_data(), sticky_embedded_blob_data());
             rt::check!(_cmp, v8_fatal, c"CurrentEmbeddedBlobData() == StickyEmbeddedBlobData()");
         } else {
             // Create and set a new embedded blob.
-            let mut code = std::ptr::null_mut::<u8>();
+            let mut code = ptr::null_mut::<u8>();
             let mut code_size: u32 = 0;
-            let mut data = std::ptr::null_mut::<u8>();
+            let mut data = ptr::null_mut::<u8>();
             let mut data_size: u32 = 0;
             OffHeapInstructionStream::create_off_heap_off_heap_instruction_stream(
                 this,
@@ -12635,7 +12748,7 @@ impl Isolate {
     }
 
     pub unsafe fn initialize_is_short_builtin_calls_enabled(this: *mut Self) {
-        if V8_FLAGS.short_builtin_calls.to_bool() {
+        if V8_FLAGS.short_builtin_calls.to_value() {
             // Check if the system has more than 4GB of physical memory by comparing the
             // old space size with respective threshold value.
             (*this).is_short_builtin_calls_enabled =
@@ -12654,7 +12767,6 @@ impl Isolate {
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn maybe_remap_embedded_builtins_into_code_range(this: *mut Self) {
         if !Self::is_short_builtin_calls_enabled(this) || !Self::requires_code_range(this) {
             return;
@@ -12667,6 +12779,7 @@ impl Isolate {
         check_not_null!((*this).embedded_blob_code, c"(embedded_blob_code_) != nullptr");
         let _cmp = cmp_ne_impl_u32((*this).embedded_blob_code_size, 0);
         rt::check!(_cmp, v8_fatal, c"embedded_blob_code_size_ != 0");
+        rt::dcheck!(!(*this).heap.code_range.is_null());
         (*this).embedded_blob_code = CodeRange::remap_embedded_builtins(
             (*this).heap.code_range,
             this,
@@ -12684,14 +12797,14 @@ impl Isolate {
             return;
         }
         if !Self::is_short_builtin_calls_enabled(this) {
-            let _cmp = cmp_eq_impl_9::<u8>(Self::embedded_blob_code(this), sticky_embedded_blob_code());
+            let _cmp = cmp_eq_impl_13(Self::embedded_blob_code(this), sticky_embedded_blob_code());
             rt::check!(_cmp, v8_fatal, c"embedded_blob_code() == StickyEmbeddedBlobCode()");
-            let _cmp = cmp_eq_impl_9::<u8>(Self::embedded_blob_data(this), sticky_embedded_blob_data());
+            let _cmp = cmp_eq_impl_13(Self::embedded_blob_data(this), sticky_embedded_blob_data());
             rt::check!(_cmp, v8_fatal, c"embedded_blob_data() == StickyEmbeddedBlobData()");
         }
-        let _cmp = cmp_eq_impl_9::<u8>(Self::current_embedded_blob_code(), sticky_embedded_blob_code());
+        let _cmp = cmp_eq_impl_13(Self::current_embedded_blob_code(), sticky_embedded_blob_code());
         rt::check!(_cmp, v8_fatal, c"CurrentEmbeddedBlobCode() == StickyEmbeddedBlobCode()");
-        let _cmp = cmp_eq_impl_9::<u8>(Self::current_embedded_blob_data(), sticky_embedded_blob_data());
+        let _cmp = cmp_eq_impl_13(Self::current_embedded_blob_data(), sticky_embedded_blob_data());
         rt::check!(_cmp, v8_fatal, c"CurrentEmbeddedBlobData() == StickyEmbeddedBlobData()");
         let _guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(CURRENT_EMBEDDED_BLOB_REFCOUNT_MUTEX.p())));
         *CURRENT_EMBEDDED_BLOB_REFS.p() = (*CURRENT_EMBEDDED_BLOB_REFS.p()).wrapping_sub(1);
@@ -12708,15 +12821,12 @@ impl Isolate {
     }
 
     pub unsafe fn init_without_snapshot(this: *mut Self) -> bool {
-        Self::init(
-            this,
-            std::ptr::null_mut::<SnapshotData>(),
-            std::ptr::null_mut::<SnapshotData>(),
-            std::ptr::null_mut::<SnapshotData>(),
-            false,
-        )
+        Self::init(this, ptr::null_mut(), ptr::null_mut(), ptr::null_mut(), false)
     }
 
+    // DCHECK_NOT_NULL(startup_snapshot_data);
+    // DCHECK_NOT_NULL(read_only_snapshot_data);
+    // DCHECK_NOT_NULL(shared_heap_snapshot_data);
     pub unsafe fn init_with_snapshot(
         this: *mut Self,
         startup_snapshot_data: *mut SnapshotData,
@@ -12761,7 +12871,7 @@ impl Isolate {
             rt::temp!(t, string);
             V8::set_crash_key(
                 *ADD_CRASH_KEYS_FOR_ISOLATE_AND_HEAP_POINTERS_KEY.p(),
-                string::to_string_view({
+                string::to_basic_string_view({
                     to_hex_string(t.p(), this as usize);
                     t.live()
                 }),
@@ -12776,7 +12886,7 @@ impl Isolate {
             rt::temp!(t, string);
             V8::set_crash_key(
                 *ISOLATE_ADD_CRASH_KEYS_FOR_ISOLATE_AND_HEAP_POINTERS_KEY.p(),
-                string::to_string_view({
+                string::to_basic_string_view({
                     to_hex_string(
                         t.p(),
                         ReadOnlySpace::first_page_address(Heap::read_only_space(Self::heap_mut(this))),
@@ -12794,7 +12904,7 @@ impl Isolate {
             rt::temp!(t, string);
             V8::set_crash_key(
                 *ISOLATE_ADD_CRASH_KEYS_FOR_ISOLATE_AND_HEAP_POINTERS_KEY_2.p(),
-                string::to_string_view({
+                string::to_basic_string_view({
                     to_hex_string(
                         t.p(),
                         Space::first_page_address(Heap::old_space(Self::heap_mut(this)) as *const Space),
@@ -12813,7 +12923,7 @@ impl Isolate {
                 rt::temp!(t, string);
                 V8::set_crash_key(
                     *ISOLATE_ADD_CRASH_KEYS_FOR_ISOLATE_AND_HEAP_POINTERS_KEY_3.p(),
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         to_hex_string(t.p(), Heap::code_range_base(Self::heap_mut(this)));
                         t.live()
                     }),
@@ -12830,7 +12940,7 @@ impl Isolate {
                 rt::temp!(t, string);
                 V8::set_crash_key(
                     *ISOLATE_ADD_CRASH_KEYS_FOR_ISOLATE_AND_HEAP_POINTERS_KEY_4.p(),
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         to_hex_string(
                             t.p(),
                             Space::first_page_address(Heap::code_space(Self::heap_mut(this)) as *const Space),
@@ -12852,7 +12962,7 @@ impl Isolate {
                 rt::temp!(t, string);
                 V8::set_crash_key(
                     *ISOLATE_ADD_CRASH_KEYS_FOR_ISOLATE_AND_HEAP_POINTERS_KEY_5.p(),
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         to_hex_string(t.p(), v8_snapshot_checksum_calculated as usize);
                         t.live()
                     }),
@@ -12868,7 +12978,7 @@ impl Isolate {
                 rt::temp!(t, string);
                 V8::set_crash_key(
                     *ISOLATE_ADD_CRASH_KEYS_FOR_ISOLATE_AND_HEAP_POINTERS_KEY_6.p(),
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         to_hex_string(t.p(), v8_snapshot_checksum_expected as usize);
                         t.live()
                     }),
@@ -12915,20 +13025,17 @@ pub static ISOLATE_ADD_CRASH_KEYS_FOR_ISOLATE_AND_HEAP_POINTERS_KEY_6_GUARD: rt:
 
 impl Isolate {
     pub unsafe fn initialize_code_ranges(this: *mut Self) {
+        rt::dcheck!(Self::get_code_pages(this).is_null());
         let embedded_range = MemoryRange {
             start: Self::embedded_blob_code(this) as *const rt::c_void,
             length_in_bytes: Self::embedded_blob_code_size(this) as usize,
         };
-        vector::<MemoryRange, allocator<MemoryRange>>::push_back_copy(
-            &raw mut (*this).code_pages_buffer1,
-            embedded_range,
-        );
+        vector::push_back_copy(&raw mut (*this).code_pages_buffer1, embedded_range);
         Self::set_code_pages(this, &raw mut (*this).code_pages_buffer1);
     }
 }
 
-pub static STACK_ACCESS_COUNT_MAP: rt::Global<*mut MapUsizePairString> =
-    rt::Global::new(std::ptr::null_mut::<MapUsizePairString>());
+pub static STACK_ACCESS_COUNT_MAP: rt::Global<*mut MapUsizePairString> = rt::Global::new(ptr::null_mut());
 
 #[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
@@ -12958,6 +13065,7 @@ impl BigIntPlatform {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
+    // DCHECK_LT(count, std::numeric_limits<size_t>::max() / sizeof(digit_t));
     pub unsafe fn allocate(this: *mut Self, count: usize) -> *mut usize {
         Allocator::allocate_uninitialized_or_crash((*this).allocator, count.wrapping_mul(size_of::<usize>()))
             as *mut usize
@@ -12987,7 +13095,7 @@ pub struct BigIntPlatformVtable {
 
 pub static BIGINT_PLATFORM_VTABLE: rt::Const<(rt::VTable<BigIntPlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BigIntPlatformVtable {
         destroy: BigIntPlatform::destroy,
         delete: |p0| unsafe {
@@ -13041,7 +13149,7 @@ impl Isolate {
                 if obj.base.ptr() == NULL_ADDRESS || !is_map(obj) {
                     break 'next;
                 }
-                let map = cast::<TaggedObject, Tagged<Map>, Map, Object>(obj);
+                let map = cast::<Map, Object, _, Tagged<Map>>(obj);
                 let _cmp = cmp_eq_impl_bool(is_symbol_map(map), is_symbol(Map::instance_type(map.arrow())));
                 rt::check!(
                     _cmp,
@@ -14683,13 +14791,15 @@ impl Isolate {
         );
         let create_heap_objects = shared_heap_snapshot_data.is_null();
         // We either have both or none.
+        rt::dcheck!(create_heap_objects == startup_snapshot_data.is_null());
+        rt::dcheck!(create_heap_objects == read_only_snapshot_data.is_null());
         let _enable_ro_allocation = rt::scoped(EnableRoAllocationForSnapshotScope::new(this));
         let mut timer = ElapsedTimer::new();
-        if create_heap_objects && V8_FLAGS.profile_deserialization.to_bool() {
+        if create_heap_objects && V8_FLAGS.profile_deserialization.to_value() {
             ElapsedTimer::start(&raw mut timer);
         }
         (*this).time_millis_at_init = Heap::monotonically_increasing_time_in_ms(&raw const (*this).heap);
-        <shared_ptr<TaskRunner>>::assign_move(
+        shared_ptr::assign_move(
             &raw mut (*this).task_runner,
             &mut rt::scoped(Platform::get_foreground_task_runner(
                 V8::get_current_platform(),
@@ -14704,7 +14814,7 @@ impl Isolate {
             true,
             c"is_shared_space_isolate() implies V8_CAN_CREATE_SHARED_HEAP_BOOL"
         );
-        (*this).force_slow_path = V8_FLAGS.force_slow_path.to_bool();
+        (*this).force_slow_path = V8_FLAGS.force_slow_path.to_value();
         (*this).has_fatal_error = false;
         // The initialization process does not handle memory exhaustion.
         let _always_allocate = rt::scoped(AlwaysAllocateScope::new(Self::heap_mut(this)));
@@ -14759,13 +14869,13 @@ impl Isolate {
             rt::operator_new(size_of::<BigIntPlatform>()) as *mut BigIntPlatform,
             BigIntPlatform::new(this),
         ) as *mut bigint::Platform);
-        if V8_FLAGS.lazy_compile_dispatcher.to_bool() {
-            unique_ptr::<LazyCompileDispatcher, default_delete<LazyCompileDispatcher>>::assign_move_unique_ptr(
+        if V8_FLAGS.lazy_compile_dispatcher.to_value() {
+            unique_ptr::assign_move_unique_ptr(
                 &raw mut (*this).lazy_compile_dispatcher,
                 &mut rt::scoped(make_unique_lazy_compile_dispatcher(
                     this,
                     V8::get_current_platform(),
-                    V8_FLAGS.stack_size.to_i32() as usize,
+                    V8_FLAGS.stack_size.to_value() as usize,
                 ))
                 .0,
             );
@@ -14778,10 +14888,7 @@ impl Isolate {
         (*this).maglev_concurrent_dispatcher = p_13;
         // Enable logging before setting up the heap
         V8FileLogger::set_up((*this).v8_file_logger, this);
-        <shared_ptr<Recorder>>::assign_move(
-            &raw mut (*this).metrics_recorder,
-            &mut rt::scoped(make_shared_recorder()).0,
-        );
+        shared_ptr::assign_move(&raw mut (*this).metrics_recorder, &mut rt::scoped(make_shared_recorder()).0);
         {
             // Ensure that the thread has a valid stack guard.  The v8::Locker object
             // will ensure this too, but we don't have to use lockers if we are only
@@ -14817,17 +14924,17 @@ impl Isolate {
         rt::scoped!(OptionalRecursiveMutexGuard, clients_guard = OptionalRecursiveMutexGuard::new());
         let safepoint = Self::global_safepoint(this);
         if !safepoint.is_null() && this != GlobalSafepoint::shared_space_isolate(safepoint) {
-            OptionalRecursiveMutexGuard::emplace::<RecursiveMutex>(
+            OptionalRecursiveMutexGuard::emplace_with_arg(
                 &raw mut clients_guard,
                 &mut &raw mut (*safepoint).clients_mutex,
             );
             GlobalSafepoint::append_client(safepoint, this);
         }
-        (*this).shared_space_isolate = optional::<*mut Self>::from_v_2(use_shared_space_isolate);
+        (*this).shared_space_isolate = optional::from_value_2(use_shared_space_isolate);
         (*this).isolate_data.is_shared_space_isolate_flag = Self::is_shared_space_isolate(this) as u8;
         (*this).isolate_data.uses_shared_heap_flag = Self::has_shared_space(this) as u8;
-        (*this).isolate_data.stress_deopt_count = V8_FLAGS.deopt_every_n_times.to_i32() as usize;
-        (*this).isolate_data.has_lazy_closures = V8_FLAGS.proto_assign_seq_lazy_func_opt.to_bool() as u8;
+        (*this).isolate_data.stress_deopt_count = V8_FLAGS.deopt_every_n_times.to_value() as usize;
+        (*this).isolate_data.has_lazy_closures = V8_FLAGS.proto_assign_seq_lazy_func_opt.to_value() as u8;
         if !use_shared_space_isolate.is_null()
             && !Self::is_shared_space_isolate(this)
             && IncrementalMarking::is_major_marking(Heap::incremental_marking(Self::heap_mut(use_shared_space_isolate)))
@@ -14835,6 +14942,7 @@ impl Isolate {
             Heap::set_is_shared_marking_flag(&raw mut (*this).heap, true);
         }
         // Set up the object heap.
+        rt::dcheck!(!Heap::has_been_set_up(&raw const (*this).heap));
         Heap::set_up(&raw mut (*this).heap, Self::main_thread_local_heap(this));
         MicrotaskQueue::set_up_default_microtask_queue(this);
         Self::initialize_is_short_builtin_calls_enabled(this);
@@ -14850,12 +14958,12 @@ impl Isolate {
             IsolateData::external_reference_table(&raw mut (*this).isolate_data),
             IsolateGroup::external_ref_table(Self::isolate_group(this)),
         );
-        ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::initialize::<
+        ExternalEntityTable::initialize::<
             { ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::TAG_AND_MARK_BIT_MASK },
             { ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::NUM_READ_ONLY_SEGMENTS },
             { ExternalPointerTableEntry::IS_WRITE_PROTECTED },
         >(&raw mut (*Self::external_pointer_table(this)).base.base);
-        ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::attach_space_to_read_only_segments::<
+        ExternalEntityTable::attach_space_to_read_only_segments::<
             { SegmentedTable::<ExternalPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT },
             { ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::END_OF_READ_ONLY_INDEX },
         >(
@@ -14863,17 +14971,17 @@ impl Isolate {
             Heap::read_only_external_pointer_space(Self::heap_mut(this))
                 as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
         );
-        ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::initialize::<
+        ExternalEntityTable::initialize::<
             { ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::TAG_AND_MARK_BIT_MASK },
             { ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::NUM_READ_ONLY_SEGMENTS },
             { CppHeapPointerTableEntry::IS_WRITE_PROTECTED },
         >(&raw mut (*Self::cpp_heap_pointer_table(this)).base.base);
-        ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::initialize::<
+        ExternalEntityTable::initialize::<
             { ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::TAG_AND_MARK_BIT_MASK },
             { ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::NUM_READ_ONLY_SEGMENTS },
             { TrustedPointerTableEntry::IS_WRITE_PROTECTED },
         >(Self::trusted_pointer_table(this) as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>);
-        ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::attach_space_to_read_only_segments::<
+        ExternalEntityTable::attach_space_to_read_only_segments::<
             { SegmentedTable::<TrustedPointerTableEntry, 67108864>::ENTRIES_PER_SEGMENT },
             { ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::END_OF_READ_ONLY_INDEX },
         >(
@@ -14888,19 +14996,25 @@ impl Isolate {
             IsolateGroup::setup_read_only_heap(Self::isolate_group(this), this, read_only_snapshot_data, can_rehash);
             Heap::set_up_spaces(&raw mut (*this).heap);
         }
+        rt::dcheck!(this == Self::Current());
         let current_data = Self::current_per_isolate_thread_data();
+        // DCHECK_EQ(current_data->isolate(), this);
         Self::set_isolate_thread_locals(this, current_data);
         if Self::owns_string_tables(this) {
-            unique_ptr::<StringTable, default_delete<StringTable>>::assign_move_unique_ptr(
+            unique_ptr::assign_move_unique_ptr(
                 &raw mut (*this).string_table,
-                &mut rt::scoped(make_unique_isolate::<Self, StringTable>(this)).0,
+                &mut rt::scoped(make_unique_isolate::<StringTable, _>(this)).0,
             );
-            unique_ptr::<StringForwardingTable, default_delete<StringForwardingTable>>::assign_move_unique_ptr(
+            unique_ptr::assign_move_unique_ptr(
                 &raw mut (*this).string_forwarding_table,
-                &mut rt::scoped(make_unique_isolate::<Self, StringForwardingTable>(this)).0,
+                &mut rt::scoped(make_unique_isolate::<StringForwardingTable, _>(this)).0,
             );
         } else {
             // Only refer to shared string table after attaching to the shared isolate.
+            rt::dcheck!(Self::has_shared_space(this));
+            rt::dcheck!(!Self::is_shared_space_isolate(this));
+            rt::dcheck!(!Self::string_table(this).is_null());
+            rt::dcheck!(!Self::string_forwarding_table(this).is_null());
         }
         let code_cage: *mut VirtualMemoryCage = if !Heap::code_range(&raw mut (*this).heap).is_null() {
             Heap::code_range(&raw mut (*this).heap) as *mut VirtualMemoryCage
@@ -14937,7 +15051,7 @@ impl Isolate {
             ExternalCodeCompressionScheme::decompress_tagged(ExternalCodeCompressionScheme::compress_any(upper_bound)),
             c"upper_bound == ComprScheme::DecompressTagged( ComprScheme::CompressAny(upper_bound))"
         );
-        ExternalEntityTable::<JSDispatchEntry, 536870912>::initialize::<
+        ExternalEntityTable::initialize::<
             { ExternalEntityTable::<JSDispatchEntry, 536870912>::TAG_AND_MARK_BIT_MASK },
             { ExternalEntityTable::<JSDispatchEntry, 536870912>::NUM_READ_ONLY_SEGMENTS },
             { JSDispatchEntry::IS_WRITE_PROTECTED },
@@ -14952,12 +15066,13 @@ impl Isolate {
             *p_17 = rt::zeroed!(ExternalPointerTableSpace);
             ExternalPointerTableSpace::construct(p_17);
             (*this).shared_external_pointer_space = p_17;
-            ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::initialize::<
+            ExternalEntityTable::initialize::<
                 { ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::TAG_AND_MARK_BIT_MASK },
                 { ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::NUM_READ_ONLY_SEGMENTS },
                 { ExternalPointerTableEntry::IS_WRITE_PROTECTED },
             >(&raw mut (*Self::shared_external_pointer_table(this)).base.base);
         } else {
+            rt::dcheck!(Self::has_shared_space(this));
             (*this).isolate_data.shared_external_pointer_table =
                 (*Self::shared_space_isolate(this)).isolate_data.shared_external_pointer_table;
             (*this).shared_external_pointer_space = (*Self::shared_space_isolate(this)).shared_external_pointer_space;
@@ -14970,15 +15085,16 @@ impl Isolate {
             let p_17 = rt::operator_new(size_of::<ExternalEntityTableSpace<TrustedPointerTableEntry, 67108864>>())
                 as *mut ExternalEntityTableSpace<TrustedPointerTableEntry, 67108864>;
             *p_17 = rt::zeroed!(ExternalEntityTableSpace<TrustedPointerTableEntry, 67108864>);
-            ExternalEntityTableSpace::<TrustedPointerTableEntry, 67108864>::construct(p_17);
+            ExternalEntityTableSpace::construct(p_17);
             (*this).shared_trusted_pointer_space = p_17;
-            ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::initialize::<
+            ExternalEntityTable::initialize::<
                 { ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::TAG_AND_MARK_BIT_MASK },
                 { ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::NUM_READ_ONLY_SEGMENTS },
                 { TrustedPointerTableEntry::IS_WRITE_PROTECTED },
             >(Self::shared_trusted_pointer_table(this)
                 as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>);
         } else {
+            rt::dcheck!(Self::has_shared_space(this));
             (*this).isolate_data.shared_trusted_pointer_table =
                 (*Self::shared_space_isolate(this)).isolate_data.shared_trusted_pointer_table;
             (*this).shared_trusted_pointer_space = (*Self::shared_space_isolate(this)).shared_trusted_pointer_space;
@@ -14988,7 +15104,7 @@ impl Isolate {
         // allocated black. Target code objects in the read-only dispatch table are
         // read-only code objects.
 
-        ExternalEntityTable::<JSDispatchEntry, 536870912>::attach_space_to_read_only_segments::<
+        ExternalEntityTable::attach_space_to_read_only_segments::<
             { SegmentedTable::<JSDispatchEntry, 536870912>::ENTRIES_PER_SEGMENT },
             { ExternalEntityTable::<JSDispatchEntry, 536870912>::END_OF_READ_ONLY_INDEX },
         >(
@@ -14999,7 +15115,7 @@ impl Isolate {
         // Initialize the central stack for JSPI/WasmFX:
         let mut stack = StackMemory::get_central_stack_view(this);
         (*StackMemory::jmpbuf(stack)).state = StackState::Active;
-        VectorStackMemory::emplace_back_14::<StackMemory, default_delete<StackMemory>, (), ()>(
+        VectorStackMemory::emplace_back_with_arg_5::<_, default_delete<StackMemory>, (), ()>(
             Self::wasm_stacks(this),
             &raw mut stack,
         );
@@ -15008,8 +15124,8 @@ impl Isolate {
             &raw mut (*this).isolate_data,
             (*VectorStackMemory::index_mut(Self::wasm_stacks(this), 0)).get(),
         );
-        if FlagValues::TRACE_WASM_STACK_SWITCHING.to_bool() {
-            print_f(
+        if FlagValues::TRACE_WASM_STACK_SWITCHING.to_value() {
+            printf(
                 c"Set up central stack object (limit: %p, base: %p)\n".as_ptr(),
                 rt::va!(StackMemory::jslimit(stack), StackMemory::base(stack) as *mut rt::c_void),
             );
@@ -15021,7 +15137,7 @@ impl Isolate {
                 SetupIsolateDelegate::new(),
             );
         }
-        if !V8_FLAGS.inline_new.to_bool() {
+        if !V8_FLAGS.inline_new.to_value() {
             Heap::disable_inline_allocation(&raw mut (*this).heap);
         }
         if !SetupIsolateDelegate::dyn_setup_heap((*this).setup_delegate, this, create_heap_objects) {
@@ -15029,11 +15145,11 @@ impl Isolate {
         }
         if create_heap_objects {
             // Terminate the startup and shared heap object caches so we can iterate.
-            vector::<TaggedObject, allocator<TaggedObject>>::push_back_move(
+            vector::push_back(
                 &raw mut (*this).startup_object_cache,
                 TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(this).undefined_value().base.base.base),
             );
-            vector::<TaggedObject, allocator<TaggedObject>>::push_back_move(
+            vector::push_back(
                 &raw mut (*this).shared_heap_object_cache,
                 TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(this).undefined_value().base.base.base),
             );
@@ -15053,7 +15169,7 @@ impl Isolate {
                 rt::operator_new(size_of::<BuiltinsConstantsTableBuilder>()) as *mut BuiltinsConstantsTableBuilder;
             BuiltinsConstantsTableBuilder::construct(p_18, this);
             (*this).builtins_constants_table_builder = p_18;
-            if V8_FLAGS.concurrent_builtin_generation.to_bool() {
+            if V8_FLAGS.concurrent_builtin_generation.to_value() {
                 let p_19 =
                     rt::operator_new(size_of::<OptimizingCompileDispatcher>()) as *mut OptimizingCompileDispatcher;
                 OptimizingCompileDispatcher::construct(
@@ -15065,31 +15181,31 @@ impl Isolate {
                 OptimizingCompileDispatcher::set_finalize((*this).optimizing_compile_dispatcher, false);
             }
             SetupIsolateDelegate::dyn_setup_builtins((*this).setup_delegate, this, true);
-            if V8_FLAGS.concurrent_builtin_generation.to_bool() {
+            if V8_FLAGS.concurrent_builtin_generation.to_value() {
                 if !(*this).optimizing_compile_dispatcher.is_null() {
                     OptimizingCompileDispatcher::destroy((*this).optimizing_compile_dispatcher);
                     rt::operator_delete((*this).optimizing_compile_dispatcher as *mut rt::c_void);
                 }
-                (*this).optimizing_compile_dispatcher = std::ptr::null_mut::<OptimizingCompileDispatcher>();
+                (*this).optimizing_compile_dispatcher = ptr::null_mut();
             }
             BuiltinsConstantsTableBuilder::finalize((*this).builtins_constants_table_builder);
             if !(*this).builtins_constants_table_builder.is_null() {
                 BuiltinsConstantsTableBuilder::destroy((*this).builtins_constants_table_builder);
                 rt::operator_delete((*this).builtins_constants_table_builder as *mut rt::c_void);
             }
-            (*this).builtins_constants_table_builder = std::ptr::null_mut::<BuiltinsConstantsTableBuilder>();
+            (*this).builtins_constants_table_builder = ptr::null_mut();
             Self::create_and_set_embedded_blob(this);
         } else {
             SetupIsolateDelegate::dyn_setup_builtins((*this).setup_delegate, this, false);
         }
-        if (V8_FLAGS.trace_turbo.to_bool()
-            || V8_FLAGS.trace_turbo_graph.to_bool()
-            || V8_FLAGS.turbo_profiling.to_bool()
-            || V8_FLAGS.print_turbolev_frontend.to_bool()
-            || V8_FLAGS.print_turbolev_inline_functions.to_bool())
-            && !V8_FLAGS.concurrent_turbo_tracing.to_bool()
+        if (V8_FLAGS.trace_turbo.to_value()
+            || V8_FLAGS.trace_turbo_graph.to_value()
+            || V8_FLAGS.turbo_profiling.to_value()
+            || V8_FLAGS.print_turbolev_frontend.to_value()
+            || V8_FLAGS.print_turbolev_inline_functions.to_value())
+            && !V8_FLAGS.concurrent_turbo_tracing.to_value()
         {
-            print_f(c"Concurrent recompilation has been disabled for tracing.\n".as_ptr(), rt::va!());
+            printf(c"Concurrent recompilation has been disabled for tracing.\n".as_ptr(), rt::va!());
         } else if OptimizingCompileDispatcher::enabled() {
             let p_18 = rt::operator_new(size_of::<OptimizingCompileDispatcher>()) as *mut OptimizingCompileDispatcher;
             OptimizingCompileDispatcher::construct(
@@ -15119,28 +15235,28 @@ impl Isolate {
         if !(*this).setup_delegate.is_null() {
             SetupIsolateDelegate::delete((*this).setup_delegate);
         }
-        (*this).setup_delegate = std::ptr::null_mut::<SetupIsolateDelegate>();
+        (*this).setup_delegate = ptr::null_mut();
         Builtins::InitializeIsolateDataTables(this);
         // Extra steps in the logger after the heap has been set up.
         V8FileLogger::late_setup((*this).v8_file_logger, this);
-        if FlagValues::PRINT_BUILTIN_CODE.to_bool() {
+        if FlagValues::PRINT_BUILTIN_CODE.to_value() {
             Builtins::PrintBuiltinCode(Self::builtins(this));
         }
-        if V8_FLAGS.print_builtin_size.to_bool() {
+        if V8_FLAGS.print_builtin_size.to_value() {
             Builtins::PrintBuiltinSize(Self::builtins(this));
         }
         // Finish initialization of ThreadLocal after deserialization is done.
         Self::clear_exception(this);
         Self::clear_pending_message(this);
         // Quiet the heap NaN if needed on target platform.
-        if V8_FLAGS.trace_turbo.to_bool() {
+        if V8_FLAGS.trace_turbo.to_value() {
             // Create an empty file.
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, ofstream);
-                ofstream::construct_with_s(
+                ofstream::construct_with_c_str(
                     t_2.p(),
-                    string::c_str({
+                    string::c_str_i8({
                         Self::get_turbo_cfg_file_name(t.p(), this);
                         t.live()
                     }),
@@ -15160,8 +15276,8 @@ impl Isolate {
             (*this).ast_string_constants = p_18;
         }
         (*this).initialized_from_snapshot = !create_heap_objects;
-        if V8_FLAGS.stress_sampling_allocation_profiler.to_i32() > 0 {
-            let sample_interval = V8_FLAGS.stress_sampling_allocation_profiler.to_i32() as usize;
+        if V8_FLAGS.stress_sampling_allocation_profiler.to_value() > 0 {
+            let sample_interval = V8_FLAGS.stress_sampling_allocation_profiler.to_value() as usize;
             let stack_depth: i32 = 128;
             let sampling_flags = v8_profiler::HeapProfiler::SAMPLING_FORCE_GC;
             HeapProfiler::start_sampling_heap_profiler(
@@ -15172,9 +15288,9 @@ impl Isolate {
                 None,
             );
         }
-        if create_heap_objects && V8_FLAGS.profile_deserialization.to_bool() {
+        if create_heap_objects && V8_FLAGS.profile_deserialization.to_value() {
             let ms = TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
-            print_f(c"[Initializing isolate from scratch took %0.3f ms]\n".as_ptr(), rt::va!(ms));
+            printf(c"[Initializing isolate from scratch took %0.3f ms]\n".as_ptr(), rt::va!(ms));
         }
         // A read-only heap deserialized from a snapshot was already protected when
         // it was set up. One created from scratch only has its holes now.
@@ -15182,6 +15298,15 @@ impl Isolate {
             ReadOnlyHeap::decommit_guard_regions(Self::read_only_heap(this), this);
         }
         // Isolate initialization allocates long-lived objects directly in old space.
+        rt::dcheck!(
+            Heap::new_space(Self::heap_mut(this)).is_null()
+                || BaseSpace::size(Heap::new_space(Self::heap_mut(this)) as *const BaseSpace) == 0
+        );
+        rt::dcheck!(
+            Heap::new_lo_space(Self::heap_mut(this)).is_null()
+                || LargeObjectSpace::size(Heap::new_lo_space(Self::heap_mut(this)) as *const LargeObjectSpace) == 0
+        );
+        // DCHECK_EQ(heap()->gc_count(), INITIAL_GC_EPOCH);
         // Crash keys are process-wide; only record pointer crash keys for the main
         // isolate so worker isolates do not overwrite them.
         if IsolateGroup::main_isolate(Self::isolate_group(this)) == this {
@@ -15191,53 +15316,68 @@ impl Isolate {
         true
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     /// Initializes the current thread to run this Isolate.
     /// Not thread-safe. Multiple threads should not Enter/Exit the same isolate
     /// at the same time, this should be prevented using external locking.
     pub unsafe fn enter(this: *mut Self) {
-        let mut current_isolate: *mut Self = std::ptr::null_mut::<Self>();
+        let mut current_isolate: *mut Self = ptr::null_mut();
         let current_data = Self::current_per_isolate_thread_data();
         // Set the stack start for the main thread that enters the isolate.
         Heap::set_stack_start(Self::heap_mut(this));
         if !current_data.is_null() {
             current_isolate = (*current_data).isolate;
+            rt::dcheck!(!current_isolate.is_null());
             if current_isolate == this {
-                let entry_stack =
-                    __atomic_base::<*mut EntryStackItem, __cxx_atomic_base_impl<*mut EntryStackItem>>::load(
-                        &raw const (*this).entry_stack.base,
-                        MEMORY_ORDER_SEQ_CST,
-                    );
+                rt::dcheck!(Self::Current() == this);
+                let entry_stack = __atomic_base::load(&raw const (*this).entry_stack.base, MEMORY_ORDER_SEQ_CST);
+                rt::dcheck!(!entry_stack.is_null());
+                rt::dcheck!(
+                    (*entry_stack).previous_thread_data.is_null()
+                        || PerIsolateThreadData::thread_id((*entry_stack).previous_thread_data).eq(ThreadId::current())
+                );
                 // Same thread re-enters the isolate, no need to re-init anything.
                 (*entry_stack).entry_count = (*entry_stack).entry_count.wrapping_add(1);
                 return;
             }
         }
         let data = Self::find_or_allocate_per_thread_data_for_this_thread(this);
-        let item = rt::new_at(rt::operator_new(size_of::<EntryStackItem>()) as *mut EntryStackItem, EntryStackItem::new(current_data, current_isolate, __atomic_base::<*mut EntryStackItem, __cxx_atomic_base_impl<*mut EntryStackItem>>::to_entry_stack_item_ptr(&raw const (*this).entry_stack.base)));
-        AtomicPtr::<*mut EntryStackItem>::assign(&raw mut (*this).entry_stack, item);
+        rt::dcheck!(!data.is_null());
+        rt::dcheck!((*data).isolate == this);
+        let item = rt::new_at(
+            rt::operator_new(size_of::<EntryStackItem>()) as *mut EntryStackItem,
+            EntryStackItem::new(
+                current_data,
+                current_isolate,
+                __atomic_base::<*mut EntryStackItem, __cxx_atomic_base_impl<*mut EntryStackItem>>::to_value(
+                    &raw const (*this).entry_stack.base,
+                ),
+            ),
+        );
+        AtomicPtr::assign(&raw mut (*this).entry_stack, item);
         Self::set_isolate_thread_locals(this, data);
         // In case it's the first time some thread enters the isolate.
         Self::set_thread_id(this, PerIsolateThreadData::thread_id(data));
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     /// Exits the current thread. The previously entered Isolate is restored
     /// for the thread.
     /// Not thread-safe. Multiple threads should not Enter/Exit the same isolate
     /// at the same time, this should be prevented using external locking.
     pub unsafe fn exit(this: *mut Self) {
-        let current_entry_stack =
-            __atomic_base::<*mut EntryStackItem, __cxx_atomic_base_impl<*mut EntryStackItem>>::load(
-                &raw const (*this).entry_stack.base,
-                MEMORY_ORDER_SEQ_CST,
-            );
+        let current_entry_stack = __atomic_base::load(&raw const (*this).entry_stack.base, MEMORY_ORDER_SEQ_CST);
+        rt::dcheck!(!current_entry_stack.is_null());
+        rt::dcheck!(
+            (*current_entry_stack).previous_thread_data.is_null()
+                || PerIsolateThreadData::thread_id((*current_entry_stack).previous_thread_data).eq(ThreadId::current())
+        );
         (*current_entry_stack).entry_count = (*current_entry_stack).entry_count.wrapping_sub(1);
         if (*current_entry_stack).entry_count > 0 {
             return;
         }
+        rt::dcheck!(!Self::current_per_isolate_thread_data().is_null());
+        rt::dcheck!((*Self::current_per_isolate_thread_data()).isolate == this);
         // Pop the stack.
-        AtomicPtr::<*mut EntryStackItem>::assign(&raw mut (*this).entry_stack, (*current_entry_stack).previous_item);
+        AtomicPtr::assign(&raw mut (*this).entry_stack, (*current_entry_stack).previous_item);
         let previous_thread_data = (*current_entry_stack).previous_thread_data;
         let previous_isolate = (*current_entry_stack).previous_isolate;
         if !current_entry_stack.is_null() {
@@ -15257,11 +15397,11 @@ impl Isolate {
     pub unsafe fn new_persistent_handles(
         this: *mut Self,
     ) -> unique_ptr<PersistentHandles, default_delete<PersistentHandles>> {
-        make_unique_isolate::<Self, PersistentHandles>(this)
+        make_unique_isolate(this)
     }
 
     pub unsafe fn dump_and_reset_stats(this: *mut Self) {
-        if V8_FLAGS.trace_turbo_stack_accesses.to_bool() {
+        if V8_FLAGS.trace_turbo_stack_accesses.to_value() {
             rt::object!(os = StdoutStream::construct());
             let mut total_loads: usize = 0;
             let mut total_stores: usize = 0;
@@ -15269,6 +15409,7 @@ impl Isolate {
             if (*STACK_ACCESS_COUNT_MAP.p()).is_null() {
                 print_str(os as *mut ostream, c"No stack accesses in optimized/wasm functions found.".as_ptr());
             } else {
+                rt::dcheck!(!(*STACK_ACCESS_COUNT_MAP.p()).is_null());
                 ostream::shl(
                     ostream::shl_usize(
                         print_str(os as *mut ostream, c"Number of optimized/wasm stack-access functions: ".as_ptr()),
@@ -15277,22 +15418,17 @@ impl Isolate {
                     Some(endl),
                 );
                 let mut it = MapUsizePairString::cbegin(*STACK_ACCESS_COUNT_MAP.p());
-                while ne_tree_const_iterator::<string, pair<usize, usize>, TreeNodeUsizePairString>(
+                while ne_tree_const_iterator(
                     it,
                     MapUsizePairString::cend::<TreeNodeUsizePairString>(*STACK_ACCESS_COUNT_MAP.p()),
                 ) {
                     {
                         rt::scoped!(
                             string,
-                            function_name = string::new_copy(
-                                &raw const (*__map_const_iterator::<TreeConstIteratorStringUsize>::deref(
-                                    &raw const it
-                                ))
-                                .first
-                            )
+                            function_name =
+                                string::new_copy(&raw const (*__map_const_iterator::deref(&raw const it)).first)
                         );
-                        let per_func_count =
-                            (*__map_const_iterator::<TreeConstIteratorStringUsize>::deref(&raw const it)).second;
+                        let per_func_count = (*__map_const_iterator::deref(&raw const it)).second;
                         ostream::shl(
                             ostream::shl_usize(
                                 print_str(
@@ -15315,7 +15451,7 @@ impl Isolate {
                         total_loads = total_loads.wrapping_add(per_func_count.first);
                         total_stores = total_stores.wrapping_add(per_func_count.second);
                     }
-                    __map_const_iterator::<TreeConstIteratorStringUsize>::post_inc(&raw mut it, 0);
+                    __map_const_iterator::post_inc(&raw mut it, 0);
                 }
                 ostream::shl(
                     ostream::shl_usize(
@@ -15327,12 +15463,13 @@ impl Isolate {
                     ),
                     Some(endl),
                 );
-                *STACK_ACCESS_COUNT_MAP.p() = std::ptr::null_mut::<MapUsizePairString>();
+                *STACK_ACCESS_COUNT_MAP.p() = ptr::null_mut();
             }
         }
-        if !eq_x::<CompilationStatistics>((*this).turbo_statistics, std::ptr::null_mut::<rt::c_void>()) {
+        if !eq_value((*this).turbo_statistics, ptr::null_mut()) {
+            // DCHECK(v8_flags.turbo_stats || v8_flags.turbo_stats_nvp);
             rt::object!(os = StdoutStream::construct());
-            if V8_FLAGS.turbo_stats.to_bool() {
+            if V8_FLAGS.turbo_stats.to_value() {
                 let ps = AsPrintableStatistics {
                     compiler: c"Turbofan".as_ptr(),
                     s: (*this).turbo_statistics.deref(),
@@ -15340,7 +15477,7 @@ impl Isolate {
                 };
                 ostream::shl(print_as_printable_statistics(os as *mut ostream, &raw const ps), Some(endl));
             }
-            if V8_FLAGS.turbo_stats_nvp.to_bool() {
+            if V8_FLAGS.turbo_stats_nvp.to_value() {
                 let ps = AsPrintableStatistics {
                     compiler: c"Turbofan".as_ptr(),
                     s: (*this).turbo_statistics.deref(),
@@ -15348,11 +15485,12 @@ impl Isolate {
                 };
                 ostream::shl(print_as_printable_statistics(os as *mut ostream, &raw const ps), Some(endl));
             }
-            <shared_ptr<CompilationStatistics>>::reset(&raw mut (*this).turbo_statistics);
+            shared_ptr::reset(&raw mut (*this).turbo_statistics);
         }
-        if !eq_x::<CompilationStatistics>((*this).maglev_statistics, std::ptr::null_mut::<rt::c_void>()) {
+        if !eq_value((*this).maglev_statistics, ptr::null_mut()) {
+            // DCHECK(v8_flags.maglev_stats || v8_flags.maglev_stats_nvp);
             rt::object!(os = StdoutStream::construct());
-            if V8_FLAGS.maglev_stats.to_bool() {
+            if V8_FLAGS.maglev_stats.to_value() {
                 let ps = AsPrintableStatistics {
                     compiler: c"Maglev".as_ptr(),
                     s: (*this).maglev_statistics.deref(),
@@ -15360,7 +15498,7 @@ impl Isolate {
                 };
                 ostream::shl(print_as_printable_statistics(os as *mut ostream, &raw const ps), Some(endl));
             }
-            if V8_FLAGS.maglev_stats_nvp.to_bool() {
+            if V8_FLAGS.maglev_stats_nvp.to_value() {
                 let ps = AsPrintableStatistics {
                     compiler: c"Maglev".as_ptr(),
                     s: (*this).maglev_statistics.deref(),
@@ -15368,22 +15506,22 @@ impl Isolate {
                 };
                 ostream::shl(print_as_printable_statistics(os as *mut ostream, &raw const ps), Some(endl));
             }
-            <shared_ptr<CompilationStatistics>>::reset(&raw mut (*this).maglev_statistics);
+            shared_ptr::reset(&raw mut (*this).maglev_statistics);
         }
         // TODO(7424): There is no public API for the {WasmEngine} yet. So for now we
         // just dump and reset the engines statistics together with the Isolate.
-        if V8_FLAGS.turbo_stats_wasm.to_bool() {
+        if V8_FLAGS.turbo_stats_wasm.to_value() {
             WasmEngine::dump_and_reset_turbo_statistics(get_wasm_engine());
         }
-        if V8_FLAGS.trace_number_string_cache.to_bool() {
+        if V8_FLAGS.trace_number_string_cache.to_value() {
             Self::print_number_string_cache_stats(this, c"DumpAndResetStats".as_ptr(), true);
         }
     }
 
     pub unsafe fn dump_and_reset_builtins_profile_data(this: *mut Self) {
         if BasicBlockProfiler::has_data(BasicBlockProfiler::get(), this) {
-            if !V8_FLAGS.turbo_profiling_output.to_str().is_null() {
-                let f = fopen(V8_FLAGS.turbo_profiling_output.to_str(), c"w".as_ptr());
+            if !V8_FLAGS.turbo_profiling_output.to_value().is_null() {
+                let f = fopen(V8_FLAGS.turbo_profiling_output.to_value(), c"w".as_ptr());
                 if f.is_null() {
                     fatal!(
                         c"Unable to open file \"%s\" for writing.\n".as_ptr(),
@@ -15405,6 +15543,7 @@ impl Isolate {
         kind: CodeKind,
         function: Tagged<SharedFunctionInfo>,
     ) {
+        rt::dcheck!(matches!(kind, CodeKind::TURBOFAN_JS));
         OptimizingCompileDispatcher::prioritize(Self::optimizing_compile_dispatcher(this), function);
     }
 
@@ -15432,23 +15571,23 @@ impl Isolate {
     }
 
     pub unsafe fn get_turbo_statistics(this: *mut Self) -> shared_ptr<CompilationStatistics> {
-        if eq_x::<CompilationStatistics>((*this).turbo_statistics, std::ptr::null_mut::<rt::c_void>()) {
+        if eq_value((*this).turbo_statistics, ptr::null_mut()) {
             let p = Malloced::operator_new(size_of::<CompilationStatistics>()) as *mut CompilationStatistics;
             *p = rt::zeroed!(CompilationStatistics);
             CompilationStatistics::construct(p);
-            <shared_ptr<CompilationStatistics>>::reset_with_p(&raw mut (*this).turbo_statistics, p);
+            shared_ptr::reset_with_ptr(&raw mut (*this).turbo_statistics, p);
         }
-        <shared_ptr<CompilationStatistics>>::new_copy((*this).turbo_statistics)
+        shared_ptr::new_copy((*this).turbo_statistics)
     }
 
     pub unsafe fn get_maglev_statistics(this: *mut Self) -> shared_ptr<CompilationStatistics> {
-        if eq_x::<CompilationStatistics>((*this).maglev_statistics, std::ptr::null_mut::<rt::c_void>()) {
+        if eq_value((*this).maglev_statistics, ptr::null_mut()) {
             let p = Malloced::operator_new(size_of::<CompilationStatistics>()) as *mut CompilationStatistics;
             *p = rt::zeroed!(CompilationStatistics);
             CompilationStatistics::construct(p);
-            <shared_ptr<CompilationStatistics>>::reset_with_p(&raw mut (*this).maglev_statistics, p);
+            shared_ptr::reset_with_ptr(&raw mut (*this).maglev_statistics, p);
         }
-        <shared_ptr<CompilationStatistics>>::new_copy((*this).maglev_statistics)
+        shared_ptr::new_copy((*this).maglev_statistics)
     }
 
     pub unsafe fn get_code_tracer(this: *mut Self) -> *mut CodeTracer {
@@ -15462,7 +15601,7 @@ impl Isolate {
 
     pub unsafe fn use_optimizer(this: *mut Self) -> bool {
         // TODO(v8:7700): Update this predicate for a world with multiple tiers.
-        (V8_FLAGS.turbofan.to_bool() || V8_FLAGS.maglev.to_bool())
+        (V8_FLAGS.turbofan.to_value() || V8_FLAGS.maglev.to_value())
             && !(*this).serializer_enabled
             && CpuFeatures::supports_optimizer()
             && !Self::is_precise_count_code_coverage(this)
@@ -15475,12 +15614,12 @@ impl Isolate {
     pub unsafe fn is_logging_code_creation(this: *const Self) -> bool {
         V8FileLogger::is_listening_to_code_events(Self::v8_file_logger(this))
             || Self::is_profiling(this)
-            || V8_FLAGS.log_function_events.to_bool()
+            || V8_FLAGS.log_function_events.to_value()
             || Logger::is_listening_to_code_events(Self::logger(this))
     }
 
     pub unsafe fn allows_code_compaction(this: *const Self) -> bool {
-        V8_FLAGS.compact_code_space.to_bool() && Logger::allows_code_compaction(Self::logger(this))
+        V8_FLAGS.compact_code_space.to_value() && Logger::allows_code_compaction(Self::logger(this))
     }
 
     pub unsafe fn needs_source_positions(this: *const Self) -> bool {
@@ -15488,16 +15627,16 @@ impl Isolate {
         // Dynamic conditions; changing any of these conditions triggers source
         // position collection for the entire heap
         // (collect_source_positions_for_all_bytecode_arrays).
-        V8_FLAGS.trace_deopt.to_bool()
-            || V8_FLAGS.trace_turbo.to_bool()
-            || V8_FLAGS.trace_turbo_graph.to_bool()
-            || V8_FLAGS.turbo_profiling.to_bool()
-            || V8_FLAGS.print_maglev_code.to_bool()
-            || V8_FLAGS.perf_prof.to_bool()
-            || V8_FLAGS.log_maps.to_bool()
-            || V8_FLAGS.log_ic.to_bool()
-            || V8_FLAGS.log_function_events.to_bool()
-            || V8_FLAGS.heap_snapshot_on_oom.to_bool()
+        V8_FLAGS.trace_deopt.to_value()
+            || V8_FLAGS.trace_turbo.to_value()
+            || V8_FLAGS.trace_turbo_graph.to_value()
+            || V8_FLAGS.turbo_profiling.to_value()
+            || V8_FLAGS.print_maglev_code.to_value()
+            || V8_FLAGS.perf_prof.to_value()
+            || V8_FLAGS.log_maps.to_value()
+            || V8_FLAGS.log_ic.to_value()
+            || V8_FLAGS.log_function_events.to_value()
+            || V8_FLAGS.heap_snapshot_on_oom.to_value()
             || Self::is_profiling(this)
             || Debug::is_active((*this).debug)
             || V8FileLogger::is_logging((*this).v8_file_logger)
@@ -15509,12 +15648,14 @@ impl Isolate {
     /// coverage or type profile are used for debugging only and increase in
     /// memory usage is expected.
     pub unsafe fn set_feedback_vectors_for_profiling_tools(this: *mut Self, value: TaggedObject) {
+        // DCHECK(IsUndefined(value) || is_array_list(value));
         Heap::set_feedback_vectors_for_profiling_tools(Self::heap_mut(this), value);
     }
 
     pub unsafe fn maybe_initialize_vector_list_from_heap(this: *mut Self) {
         if !is_undefined_object(Heap::feedback_vectors_for_profiling_tools(Self::heap_mut(this))) {
             // Already initialized, return early.
+            // DCHECK(is_array_list(heap()->feedback_vectors_for_profiling_tools()));
             return;
         }
         // Collect existing feedback vectors.
@@ -15529,8 +15670,7 @@ impl Isolate {
                     if !is_feedback_vector_heap_object(current_obj) {
                         break 'next;
                     }
-                    let vector =
-                        cast::<TaggedHeapObject, Tagged<FeedbackVector>, FeedbackVector, HeapObject>(current_obj);
+                    let vector = cast::<FeedbackVector, HeapObject, _, Tagged<FeedbackVector>>(current_obj);
                     let shared = FeedbackVector::shared_function_info(vector.arrow());
                     // No need to preserve the feedback vector for non-user-visible functions.
                     if !SharedFunctionInfo::is_subject_to_debugging(shared.arrow()) {
@@ -15546,13 +15686,10 @@ impl Isolate {
             }
         }
         // Add collected feedback vectors to the root list lest we lose them to GC.
-        let mut list = ArrayList::make_isolate(
-            this,
-            DirectHandleVector::<FeedbackVector>::size(&raw const vectors) as u32,
-            AllocationType::Young,
-        );
-        let mut begin = DirectHandleVector::<FeedbackVector>::begin(&raw mut vectors);
-        let end = DirectHandleVector::<FeedbackVector>::end(&raw mut vectors);
+        let mut list =
+            ArrayList::make_isolate(this, DirectHandleVector::size(&raw const vectors) as u32, AllocationType::Young);
+        let mut begin = DirectHandleVector::begin(&raw mut vectors);
+        let end = DirectHandleVector::end(&raw mut vectors);
         while !WrappedIteratorFeedbackVector::eq(&raw const begin, &raw const end) {
             let vector = begin.deref() as *const DirectHandle<FeedbackVector>;
             list = ArrayList::add_object(
@@ -15695,6 +15832,7 @@ impl Isolate {
         // checking for a prototype that is a JSPrimitiveWrapper. This is a safe
         // approximation. Using JSPrimitiveWrapper as prototype should be
         // sufficiently rare.
+        // DCHECK(!is_js_object_prototype(*object));
         if Map::is_prototype_map(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow())
             && is_js_primitive_wrapper_heap_object(object.deref().base)
         {
@@ -15739,12 +15877,12 @@ impl Isolate {
     pub unsafe fn random_number_generator(this: *mut Self) -> *mut RandomNumberGenerator {
         // TODO(bmeurer) Initialized lazily because it depends on flags; can
         // be fixed once the default isolate cleanup is done.
-        ensure_rng_exists(&raw mut (*this).random_number_generator, V8_FLAGS.random_seed.to_i32())
+        ensure_rng_exists(&raw mut (*this).random_number_generator, V8_FLAGS.random_seed.to_value())
     }
 
     pub unsafe fn fuzzer_rng(this: *mut Self) -> *mut RandomNumberGenerator {
         if (*this).fuzzer_rng.is_null() {
-            let mut seed = V8_FLAGS.fuzzer_random_seed.to_i32() as isize;
+            let mut seed = V8_FLAGS.fuzzer_random_seed.to_value() as isize;
             if seed == 0 {
                 seed = RandomNumberGenerator::initial_seed(Self::random_number_generator(this));
             }
@@ -15795,15 +15933,14 @@ impl Isolate {
         name: Handle<crate::src::objects::string::String>,
         private_symbol: bool,
     ) -> DirectHandle<Symbol> {
-        let key = DirectHandle::<crate::src::objects::string::String>::from_handle(Factory::internalize_string_string(
-            Self::factory(this),
-            name,
-        ));
-        let mut dictionary = cast::<Handle<Object>, Handle<RegisteredSymbolTable>, RegisteredSymbolTable, Object>(
+        let key = DirectHandle::from_handle(Factory::internalize_string_string(Self::factory(this), name));
+        let mut dictionary = cast::<RegisteredSymbolTable, Object, _, Handle<RegisteredSymbolTable>>(
             Self::root_handle(this, dictionary_index),
         );
-        let entry = HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::find_entry::<
-            DirectHandle<crate::src::objects::string::String>,
+        let entry = HashTable::find_entry::<
+            _,
+            { HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::ENTRY_SIZE },
+            { HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::ELEMENTS_START_INDEX },
             { RegisteredSymbolTableShape::MATCH_NEEDS_HOLE_CHECK },
             RegisteredSymbolTableShape,
             RegisteredSymbolTableShape,
@@ -15821,9 +15958,7 @@ impl Isolate {
             });
             Symbol::set_description(
                 symbol.arrow().arrow().arrow(),
-                <TaggedUnion<Union<crate::src::objects::string::String, Undefined>>>::from_tagged::<
-                    crate::src::objects::string::String,
-                >(key.deref()),
+                TaggedUnion::from_tagged(key.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             dictionary = RegisteredSymbolTable::add(this, dictionary, key, symbol);
@@ -15843,8 +15978,8 @@ impl Isolate {
                 }
             }
         } else {
-            symbol = DirectHandle::<Symbol>::with_object(
-                cast::<TaggedObject, Tagged<Symbol>, Symbol, Object>(RegisteredSymbolTable::value_at(
+            symbol = DirectHandle::with_object(
+                cast::<Symbol, Object, _, Tagged<Symbol>>(RegisteredSymbolTable::value_at(
                     dictionary.arrow().arrow(),
                     entry,
                 )),
@@ -15859,22 +15994,12 @@ impl Isolate {
         this: *mut Self,
         callback: Option<unsafe fn(*mut v8_isolate::Isolate)>,
     ) {
-        let pos =
-            find_wrap_iter::<
-                *mut Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                Option<unsafe fn(*mut v8_isolate::Isolate)>,
-            >(
-                vector::<
-                    Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                    allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>,
-                >::begin_mut(&raw mut (*this).before_call_entered_callbacks),
-                vector::<
-                    Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                    allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>,
-                >::end_mut(&raw mut (*this).before_call_entered_callbacks),
-                &raw const callback,
-            );
-        if !eq_wrap_iter::<Option<unsafe fn(*mut v8_isolate::Isolate)>>(pos, vector::<Option<unsafe fn(*mut v8_isolate::Isolate)>, allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>>::end_mut(&raw mut (*this).before_call_entered_callbacks)) {
+        let pos = find_wrap_iter(
+            vector::begin_mut(&raw mut (*this).before_call_entered_callbacks),
+            vector::end_mut(&raw mut (*this).before_call_entered_callbacks),
+            &raw const callback,
+        );
+        if !eq_wrap_iter(pos, vector::end_mut(&raw mut (*this).before_call_entered_callbacks)) {
             return;
         }
         vector::<Option<unsafe fn(*mut v8_isolate::Isolate)>, allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>>::push_back_copy(&raw mut (*this).before_call_entered_callbacks, callback);
@@ -15885,45 +16010,25 @@ impl Isolate {
         this: *mut Self,
         callback: Option<unsafe fn(*mut v8_isolate::Isolate)>,
     ) {
-        let pos =
-            find_wrap_iter::<
-                *mut Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                Option<unsafe fn(*mut v8_isolate::Isolate)>,
-            >(
-                vector::<
-                    Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                    allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>,
-                >::begin_mut(&raw mut (*this).before_call_entered_callbacks),
-                vector::<
-                    Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                    allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>,
-                >::end_mut(&raw mut (*this).before_call_entered_callbacks),
-                &raw const callback,
-            );
-        if eq_wrap_iter::<Option<unsafe fn(*mut v8_isolate::Isolate)>>(pos, vector::<Option<unsafe fn(*mut v8_isolate::Isolate)>, allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>>::end_mut(&raw mut (*this).before_call_entered_callbacks)) {
+        let pos = find_wrap_iter(
+            vector::begin_mut(&raw mut (*this).before_call_entered_callbacks),
+            vector::end_mut(&raw mut (*this).before_call_entered_callbacks),
+            &raw const callback,
+        );
+        if eq_wrap_iter(pos, vector::end_mut(&raw mut (*this).before_call_entered_callbacks)) {
             return;
         }
-        vector::<Option<unsafe fn(*mut v8_isolate::Isolate)>, allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>>::erase_ptr(&raw mut (*this).before_call_entered_callbacks, __wrap_iter::<*const Option<unsafe fn(*mut v8_isolate::Isolate)>>::from_ptr(pos));
+        vector::erase_ptr(&raw mut (*this).before_call_entered_callbacks, __wrap_iter::from_ptr(pos));
     }
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn add_call_completed_callback(this: *mut Self, callback: Option<unsafe fn(*mut v8_isolate::Isolate)>) {
-        let pos =
-            find_wrap_iter::<
-                *mut Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                Option<unsafe fn(*mut v8_isolate::Isolate)>,
-            >(
-                vector::<
-                    Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                    allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>,
-                >::begin_mut(&raw mut (*this).call_completed_callbacks),
-                vector::<
-                    Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                    allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>,
-                >::end_mut(&raw mut (*this).call_completed_callbacks),
-                &raw const callback,
-            );
-        if !eq_wrap_iter::<Option<unsafe fn(*mut v8_isolate::Isolate)>>(pos, vector::<Option<unsafe fn(*mut v8_isolate::Isolate)>, allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>>::end_mut(&raw mut (*this).call_completed_callbacks)) {
+        let pos = find_wrap_iter(
+            vector::begin_mut(&raw mut (*this).call_completed_callbacks),
+            vector::end_mut(&raw mut (*this).call_completed_callbacks),
+            &raw const callback,
+        );
+        if !eq_wrap_iter(pos, vector::end_mut(&raw mut (*this).call_completed_callbacks)) {
             return;
         }
         vector::<Option<unsafe fn(*mut v8_isolate::Isolate)>, allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>>::push_back_copy(&raw mut (*this).call_completed_callbacks, callback);
@@ -15934,29 +16039,20 @@ impl Isolate {
         this: *mut Self,
         callback: Option<unsafe fn(*mut v8_isolate::Isolate)>,
     ) {
-        let pos =
-            find_wrap_iter::<
-                *mut Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                Option<unsafe fn(*mut v8_isolate::Isolate)>,
-            >(
-                vector::<
-                    Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                    allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>,
-                >::begin_mut(&raw mut (*this).call_completed_callbacks),
-                vector::<
-                    Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                    allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>,
-                >::end_mut(&raw mut (*this).call_completed_callbacks),
-                &raw const callback,
-            );
-        if eq_wrap_iter::<Option<unsafe fn(*mut v8_isolate::Isolate)>>(pos, vector::<Option<unsafe fn(*mut v8_isolate::Isolate)>, allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>>::end_mut(&raw mut (*this).call_completed_callbacks)) {
+        let pos = find_wrap_iter(
+            vector::begin_mut(&raw mut (*this).call_completed_callbacks),
+            vector::end_mut(&raw mut (*this).call_completed_callbacks),
+            &raw const callback,
+        );
+        if eq_wrap_iter(pos, vector::end_mut(&raw mut (*this).call_completed_callbacks)) {
             return;
         }
-        vector::<Option<unsafe fn(*mut v8_isolate::Isolate)>, allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>>::erase_ptr(&raw mut (*this).call_completed_callbacks, __wrap_iter::<*const Option<unsafe fn(*mut v8_isolate::Isolate)>>::from_ptr(pos));
+        vector::erase_ptr(&raw mut (*this).call_completed_callbacks, __wrap_iter::from_ptr(pos));
     }
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn fire_call_completed_callback_internal(this: *mut Self, microtask_queue: *mut MicrotaskQueue) {
+        rt::dcheck!(ThreadLocalTop::call_depth_is_zero(Self::thread_local_top_mut(this)));
         let perform_checkpoint = !microtask_queue.is_null()
             && matches!(MicrotaskQueue::microtasks_policy(microtask_queue), MicrotasksPolicy::Auto)
             && !Self::is_execution_terminating(this);
@@ -15964,46 +16060,26 @@ impl Isolate {
         if perform_checkpoint {
             MicrotaskQueue::perform_checkpoint(microtask_queue, isolate);
         }
-        if vector::<Option<unsafe fn(*mut v8_isolate::Isolate)>, allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>>::empty(&raw const (*this).call_completed_callbacks) {
+        if vector::empty(&raw const (*this).call_completed_callbacks) {
             return;
         }
         // Fire callbacks.  Increase call depth to prevent recursive callbacks.
-        rt::object!(
-            suppress = SuppressMicrotaskExecutionScope::construct(
-                isolate,
-                std::ptr::null_mut::<v8_microtask_queue::MicrotaskQueue>()
-            )
-        );
+        rt::object!(suppress = SuppressMicrotaskExecutionScope::construct(isolate, ptr::null_mut()));
         rt::scoped!(
             vector<Option<unsafe fn(*mut v8_isolate::Isolate)>, allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>>,
-            callbacks = vector::<
-                Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>,
-            >::new_copy(&raw const (*this).call_completed_callbacks)
+            callbacks = vector::new_copy(&raw const (*this).call_completed_callbacks)
         );
-        for callback in
-            rt::each(
-                vector::<
-                    Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                    allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>,
-                >::begin_mut(&raw mut callbacks)
-                .__i,
-                vector::<
-                    Option<unsafe fn(*mut v8_isolate::Isolate)>,
-                    allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>,
-                >::end_mut(&raw mut callbacks)
-                .__i,
-            )
-        {
+        for callback in rt::each(vector::begin_mut(&raw mut callbacks).__i, vector::end_mut(&raw mut callbacks).__i) {
             rt::known(*callback)(this as *mut v8_isolate::Isolate);
         }
     }
 
     pub unsafe fn wasm_init_jspi_feature(this: *mut Self) {
-        if FlagValues::WASM_JITLESS.to_bool() {
+        if FlagValues::WASM_JITLESS.to_value() {
             return;
         }
         if IsolateData::active_suspender(&raw mut (*this).isolate_data).base.is_null() {
+            // DCHECK_EQ(wasm_stacks().size(), 1);
             // Add a sentinel active suspender object to represent the
             // initial stack. This ensures that other suspenders created via
             // JSPI always have a parent to suspend to.
@@ -16038,22 +16114,17 @@ pub unsafe fn new_rejected_promise(
     exception: DirectHandle<Object>,
 ) -> MaybeDirectHandle<JSPromise> {
     let mut resolver = Local::<PromiseResolver>::new();
-    if !MaybeLocal::<PromiseResolver>::to_local(&PromiseResolver::make(api_context), &raw mut resolver) {
+    if !MaybeLocal::to_local(&PromiseResolver::make(api_context), &raw mut resolver) {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return MaybeDirectHandle::<JSPromise>::new();
     }
-    if PromiseResolver::reject(
-        Local::<PromiseResolver>::arrow(&raw const resolver),
-        api_context,
-        Utils::to_local_object(exception),
-    )
-    .is_empty()
+    if PromiseResolver::reject(Local::arrow(&raw const resolver), api_context, Utils::to_local_object(exception))
+        .is_empty()
     {
         return MaybeDirectHandle::<JSPromise>::new();
     }
-    let promise = PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const resolver));
-    MaybeDirectHandle::from_direct_handle(Utils::open_direct_handle_promise(Local::<Promise>::deref(
-        &raw const promise,
-    )))
+    let promise = PromiseResolver::get_promise(Local::arrow(&raw const resolver));
+    MaybeDirectHandle::from_direct_handle(Utils::open_direct_handle_promise(Local::deref(&raw const promise)))
 }
 
 impl Isolate {
@@ -16065,7 +16136,8 @@ impl Isolate {
         phase: ModuleImportPhase,
         maybe_import_options_argument: MaybeDirectHandle<Object>,
     ) -> MaybeDirectHandle<JSPromise> {
-        let api_context = Utils::to_local::<NativeContext, Context>(Self::native_context(this));
+        rt::dcheck!(!Self::is_execution_terminating(this));
+        let api_context = Utils::to_local::<_, Context>(Self::native_context(this));
         match phase {
             ModuleImportPhase::Defer | ModuleImportPhase::Evaluation => {
                 if (*this).host_import_module_dynamically_callback.is_none()
@@ -16074,7 +16146,7 @@ impl Isolate {
                     let exception = DirectHandle::<Object>::from_direct_handle_js_object(
                         Factory::new_error_js_function_js_function(
                             Self::factory(this),
-                            DirectHandle::<JSFunction>::from_handle(Self::error_function(this)),
+                            DirectHandle::from_handle(Self::error_function(this)),
                             MessageTemplate::Unsupported,
                         ),
                     );
@@ -16086,7 +16158,7 @@ impl Isolate {
                     let exception = DirectHandle::<Object>::from_direct_handle_js_object(
                         Factory::new_error_js_function_js_function(
                             Self::factory(this),
-                            DirectHandle::<JSFunction>::from_handle(Self::error_function(this)),
+                            DirectHandle::from_handle(Self::error_function(this)),
                             MessageTemplate::Unsupported,
                         ),
                     );
@@ -16095,9 +16167,11 @@ impl Isolate {
             }
         }
         let mut specifier_str = DirectHandle::<crate::src::objects::string::String>::new();
-        let maybe_specifier = MaybeDirectHandle::<crate::src::objects::string::String>::from_maybe_handle(
-            Object::to_string_object_handle(this, specifier),
-        );
+        let maybe_specifier = MaybeDirectHandle::from_maybe_handle(Object::to_string::<
+            _,
+            MaybeHandle<crate::src::objects::string::String>,
+            _,
+        >(this, specifier));
         if !maybe_specifier.to_handle(&raw mut specifier_str) {
             if Self::is_execution_terminating(this) {
                 return MaybeDirectHandle::new();
@@ -16106,6 +16180,7 @@ impl Isolate {
             Self::clear_exception(this);
             return new_rejected_promise(this, api_context, exception);
         }
+        rt::dcheck!(!Self::has_exception(this));
         let mut promise = Local::<Promise>::new();
         let mut import_attributes_array = DirectHandle::<FixedArray>::new();
         if !Self::get_import_attributes_from_argument(this, maybe_import_options_argument)
@@ -16121,63 +16196,66 @@ impl Isolate {
         let host_defined_options: DirectHandle<FixedArray>;
         let resource_name: DirectHandle<Object>;
         if maybe_referrer.is_null() {
-            host_defined_options = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::empty_fixed_array(
-                Self::factory(this) as *mut FactoryBase<Factory>,
-            ));
+            host_defined_options = DirectHandle::from_handle(FactoryBase::<Factory>::empty_fixed_array(Self::factory(
+                this,
+            )
+                as *mut FactoryBase<Factory>));
             resource_name = DirectHandle::<Object>::from_handle_null(FactoryBase::<Factory>::null_value(
                 Self::factory(this) as *mut FactoryBase<Factory>,
             ));
         } else {
             let referrer = maybe_referrer.to_handle_checked();
-            host_defined_options = direct_handle_tagged::<Tagged<FixedArray>, FixedArray>(
+            host_defined_options = direct_handle_tagged::<FixedArray, Tagged<FixedArray>>(
                 Script::host_defined_options(referrer.arrow().arrow().arrow()),
                 this,
             );
             resource_name =
-                direct_handle_tagged::<TaggedObject, Object>(Script::name(referrer.arrow().arrow().arrow()), this);
+                direct_handle_tagged::<Object, TaggedObject>(Script::name(referrer.arrow().arrow().arrow()), this);
         }
         match phase {
             ModuleImportPhase::Evaluation => {
                 // TODO(42204365): Deprecate host_import_module_dynamically_callback once
                 // host_import_module_with_phase_dynamically_callback is stable.
                 if (*this).host_import_module_with_phase_dynamically_callback.is_some() {
-                    if !MaybeLocal::<Promise>::to_local(
+                    if !MaybeLocal::to_local(
                         &rt::known((*this).host_import_module_with_phase_dynamically_callback)(
                             rt::same_bytes(api_context),
                             rt::same_bytes(Local::<Data>::from_local_value(Utils::to_local_object(
-                                DirectHandle::<Object>::from_direct_handle_fixed_array(host_defined_options),
+                                DirectHandle::from_direct_handle_fixed_array(host_defined_options),
                             ))),
                             rt::same_bytes(Utils::to_local_object(resource_name)),
                             rt::same_bytes(Utils::to_local_string(specifier_str)),
                             phase as i32,
                             rt::same_bytes(to_api_handle::<v8_data::FixedArray>(
-                                DirectHandle::<Object>::from_direct_handle_fixed_array(import_attributes_array),
+                                DirectHandle::from_direct_handle_fixed_array(import_attributes_array),
                             )),
                         ),
                         &raw mut promise,
                     ) {
+                        rt::dcheck!(Self::has_exception(this));
                         return MaybeDirectHandle::<JSPromise>::new();
                     }
-                } else if !MaybeLocal::<Promise>::to_local(
+                } else if !MaybeLocal::to_local(
                     &rt::known((*this).host_import_module_dynamically_callback)(
                         rt::same_bytes(api_context),
                         rt::same_bytes(Local::<Data>::from_local_value(Utils::to_local_object(
-                            DirectHandle::<Object>::from_direct_handle_fixed_array(host_defined_options),
+                            DirectHandle::from_direct_handle_fixed_array(host_defined_options),
                         ))),
                         rt::same_bytes(Utils::to_local_object(resource_name)),
                         rt::same_bytes(Utils::to_local_string(specifier_str)),
                         rt::same_bytes(to_api_handle::<v8_data::FixedArray>(
-                            DirectHandle::<Object>::from_direct_handle_fixed_array(import_attributes_array),
+                            DirectHandle::from_direct_handle_fixed_array(import_attributes_array),
                         )),
                     ),
                     &raw mut promise,
                 ) {
+                    rt::dcheck!(Self::has_exception(this));
                     return MaybeDirectHandle::<JSPromise>::new();
                 }
             }
             ModuleImportPhase::Defer | ModuleImportPhase::Source => {
                 check!(
-                    V8_FLAGS.js_source_phase_imports.to_bool() || V8_FLAGS.js_defer_import_eval.to_bool(),
+                    V8_FLAGS.js_source_phase_imports.to_value() || V8_FLAGS.js_defer_import_eval.to_value(),
                     c"v8_flags.js_source_phase_imports || v8_flags.js_defer_import_eval"
                 );
                 rt::check!(
@@ -16185,28 +16263,27 @@ impl Isolate {
                     v8_fatal,
                     c"(host_import_module_with_phase_dynamically_callback_) != nullptr"
                 );
-                if !MaybeLocal::<Promise>::to_local(
+                if !MaybeLocal::to_local(
                     &rt::known((*this).host_import_module_with_phase_dynamically_callback)(
                         rt::same_bytes(api_context),
                         rt::same_bytes(Local::<Data>::from_local_value(Utils::to_local_object(
-                            DirectHandle::<Object>::from_direct_handle_fixed_array(host_defined_options),
+                            DirectHandle::from_direct_handle_fixed_array(host_defined_options),
                         ))),
                         rt::same_bytes(Utils::to_local_object(resource_name)),
                         rt::same_bytes(Utils::to_local_string(specifier_str)),
                         phase as i32,
                         rt::same_bytes(to_api_handle::<v8_data::FixedArray>(
-                            DirectHandle::<Object>::from_direct_handle_fixed_array(import_attributes_array),
+                            DirectHandle::from_direct_handle_fixed_array(import_attributes_array),
                         )),
                     ),
                     &raw mut promise,
                 ) {
+                    rt::dcheck!(Self::has_exception(this));
                     return MaybeDirectHandle::<JSPromise>::new();
                 }
             }
         }
-        MaybeDirectHandle::from_direct_handle(Utils::open_direct_handle_promise(Local::<Promise>::deref(
-            &raw const promise,
-        )))
+        MaybeDirectHandle::from_direct_handle(Utils::open_direct_handle_promise(Local::deref(&raw const promise)))
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -16221,9 +16298,9 @@ impl Isolate {
         this: *mut Self,
         maybe_import_options_argument: MaybeDirectHandle<Object>,
     ) -> MaybeDirectHandle<FixedArray> {
-        let mut import_attributes_array = DirectHandle::<FixedArray>::from_handle(
-            FactoryBase::<Factory>::empty_fixed_array(Self::factory(this) as *mut FactoryBase<Factory>),
-        );
+        let mut import_attributes_array = DirectHandle::from_handle(FactoryBase::<Factory>::empty_fixed_array(
+            Self::factory(this) as *mut FactoryBase<Factory>,
+        ));
         let mut import_options_argument = DirectHandle::<Object>::new();
         if !maybe_import_options_argument.to_handle(&raw mut import_options_argument)
             || is_undefined_object(import_options_argument.deref_object())
@@ -16232,6 +16309,7 @@ impl Isolate {
         }
         // The parser shouldn't have allowed the second argument to import() if
         // the flag wasn't enabled.
+        // DCHECK(v8_flags.harmony_import_attributes);
         if !is_js_receiver(import_options_argument.deref_object()) {
             Self::throw(
                 this,
@@ -16241,18 +16319,18 @@ impl Isolate {
                         .base
                         .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return MaybeDirectHandle::new();
         }
         let import_options_argument_receiver =
-            cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(import_options_argument);
+            cast::<JSReceiver, Object, _, DirectHandle<JSReceiver>>(import_options_argument);
         let mut import_attributes_object = DirectHandle::<Object>::new();
-        if V8_FLAGS.harmony_import_attributes.to_bool() {
-            let with_key = DirectHandle::<Name>::from_handle_internalized_string(
-                FactoryBase::<Factory>::with_string::<Self>(Self::factory(this) as *mut FactoryBase<Factory>),
-            );
+        if V8_FLAGS.harmony_import_attributes.to_value() {
+            let with_key = DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::with_string::<Self>(
+                Self::factory(this) as *mut FactoryBase<Factory>,
+            ));
             if !JSReceiver::get_property(this, import_options_argument_receiver, with_key)
                 .to_handle_direct_handle(&raw mut import_attributes_object)
             {
@@ -16275,13 +16353,13 @@ impl Isolate {
                         .base
                         .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return MaybeDirectHandle::new();
         }
         let import_attributes_object_receiver =
-            cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(import_attributes_object);
+            cast::<JSReceiver, Object, _, DirectHandle<JSReceiver>>(import_attributes_object);
         let mut attribute_keys = DirectHandle::<FixedArray>::new();
         if !KeyAccumulator::get_keys_isolate(
             this,
@@ -16305,30 +16383,27 @@ impl Isolate {
         let attributes_keys_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             attribute_keys.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
-        import_attributes_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        import_attributes_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Self::factory(this) as *mut FactoryBase<Factory>,
             attributes_keys_len.wrapping_mul(attribute_entry_size_for_dynamic_import),
             AllocationType::Young,
             AllocationHint::new(),
         ));
         for i in 0..attributes_keys_len {
-            let attribute_key = DirectHandle::<crate::src::objects::string::String>::with_object(
-                cast::<
-                    TaggedObject,
-                    Tagged<crate::src::objects::string::String>,
-                    crate::src::objects::string::String,
-                    Object,
-                >(<TaggedArrayBase<FixedArray, Object>>::get(
-                    attribute_keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    i,
-                )),
+            let attribute_key = DirectHandle::with_object(
+                cast::<crate::src::objects::string::String, Object, _, Tagged<crate::src::objects::string::String>>(
+                    <TaggedArrayBase<FixedArray, Object>>::get(
+                        attribute_keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                        i,
+                    ),
+                ),
                 this,
             );
             let mut attribute_value = DirectHandle::<Object>::new();
             if !Object::get_property_or_element(
                 this,
-                DirectHandle::<JSAny>::from_direct_handle_js_receiver(import_attributes_object_receiver),
-                DirectHandle::<Name>::from_direct_handle(attribute_key),
+                DirectHandle::from_direct_handle_js_receiver(import_attributes_object_receiver),
+                DirectHandle::from_direct_handle(attribute_key),
             )
             .to_handle_direct_handle(&raw mut attribute_value)
             {
@@ -16361,7 +16436,7 @@ impl Isolate {
                         .base
                         .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return MaybeDirectHandle::new();
@@ -16398,24 +16473,17 @@ impl Isolate {
         );
         let import_meta = Factory::new_js_object_with_null_proto(Self::factory(this));
         if (*this).host_initialize_import_meta_object_callback.is_some() {
-            let api_context = Utils::to_local::<NativeContext, Context>(Self::native_context(this));
+            let api_context = Utils::to_local::<_, Context>(Self::native_context(this));
             rt::known((*this).host_initialize_import_meta_object_callback)(
                 rt::same_bytes(api_context),
-                rt::same_bytes(Utils::to_local_module(cast::<
-                    DirectHandle<SourceTextModule>,
-                    DirectHandle<Module>,
-                    Module,
-                    SourceTextModule,
-                >(module))),
-                rt::same_bytes(Local::<v8_object::Object>::cast_2(Utils::to_local::<JSObject, v8_object::Object>(
-                    import_meta,
-                ))),
+                rt::same_bytes(Utils::to_local_module(cast::<Module, SourceTextModule, _, _>(module))),
+                rt::same_bytes(Local::cast_2(Utils::to_local::<_, v8_object::Object>(import_meta))),
             );
             if Self::has_exception(this) {
                 return MaybeHandle::new();
             }
         }
-        MaybeHandle::from_handle::<JSObject>(import_meta)
+        MaybeHandle::from_handle(import_meta)
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -16440,34 +16508,33 @@ impl Isolate {
             let exception =
                 DirectHandle::<Object>::from_direct_handle_js_object(Factory::new_error_js_function_js_function(
                     Self::factory(this),
-                    DirectHandle::<JSFunction>::from_handle(Self::error_function(this)),
+                    DirectHandle::from_handle(Self::error_function(this)),
                     MessageTemplate::Unsupported,
                 ));
-            Self::throw(this, exception.deref_object(), std::ptr::null_mut::<MessageLocation>(), false);
+            Self::throw(this, exception.deref_object(), ptr::null_mut(), false);
             return MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE);
         }
-        let api_context = Utils::to_local::<NativeContext, Context>(Self::native_context(this));
+        let api_context = Utils::to_local::<_, Context>(Self::native_context(this));
         let mut shadow_realm_context = Local::<Context>::new();
-        if !MaybeLocal::<Context>::to_local(
+        if !MaybeLocal::to_local(
             &rt::known((*this).host_create_shadow_realm_context_callback)(rt::same_bytes(api_context)),
             &raw mut shadow_realm_context,
         ) {
+            rt::dcheck!(Self::has_exception(this));
             return MaybeDirectHandle::<NativeContext>::new();
         }
         let shadow_realm_context_handle = DirectHandle::<contexts::Context>::from_direct_handle_native_context(
-            Utils::open_direct_handle_context(Local::<Context>::deref(&raw const shadow_realm_context)),
+            Utils::open_direct_handle_context(Local::deref(&raw const shadow_realm_context)),
         );
+        // DCHECK(IsNativeContext(*shadow_realm_context_handle));
         contexts::Context::set_scope_info(
             shadow_realm_context_handle.arrow().arrow().arrow(),
-            <Tagged<ScopeInfo>>::from_tagged_read_only(ReadOnlyRoots::from_isolate(this).shadow_realm_scope_info()),
+            Tagged::from_tagged_read_only(ReadOnlyRoots::from_isolate(this).shadow_realm_scope_info()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        MaybeDirectHandle::from_direct_handle(cast::<
-            DirectHandle<contexts::Context>,
-            DirectHandle<NativeContext>,
-            NativeContext,
-            contexts::Context,
-        >(shadow_realm_context_handle))
+        MaybeDirectHandle::from_direct_handle(cast::<NativeContext, contexts::Context, _, DirectHandle<NativeContext>>(
+            shadow_realm_context_handle,
+        ))
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -16479,7 +16546,7 @@ impl Isolate {
     ) -> MaybeDirectHandle<Object> {
         let api_context = Utils::to_local_native_context(context);
         let mut stack = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(
+        if !MaybeLocal::to_local(
             &rt::known((*this).prepare_stack_trace_callback)(
                 rt::same_bytes(api_context),
                 rt::same_bytes(Local::<Value>::from_local_object(Utils::to_local_js_object(error))),
@@ -16487,10 +16554,11 @@ impl Isolate {
             ),
             &raw mut stack,
         ) {
+            rt::dcheck!(Self::has_exception(this));
             return MaybeDirectHandle::<Object>::new();
         }
         MaybeDirectHandle::from_direct_handle(Utils::open_direct_handle_data(
-            Local::<Value>::deref(&raw const stack) as *const Data
+            Local::deref(&raw const stack) as *const Data
         ))
     }
 
@@ -16559,14 +16627,8 @@ impl Isolate {
         allocate_callback: *mut function_4<*const i8, i32, *mut rt::c_void>,
         set_callback: *mut function_5<*const __policy_storage, *mut rt::c_void, *mut string_view>,
     ) {
-        function_4::<*const i8, i32, *mut rt::c_void>::assign(
-            &raw mut (*this).allocate_crash_key_string_callback,
-            allocate_callback,
-        );
-        function_5::<*const __policy_storage, *mut rt::c_void, *mut string_view>::assign(
-            &raw mut (*this).set_crash_key_string_callback,
-            set_callback,
-        );
+        function_4::assign(&raw mut (*this).allocate_crash_key_string_callback, allocate_callback);
+        function_5::assign(&raw mut (*this).set_crash_key_string_callback, set_callback);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -16574,7 +16636,9 @@ impl Isolate {
         if V8::has_crash_key_callbacks() {
             return true;
         }
-        function_4::<*const i8, i32, *mut rt::c_void>::to_bool(&raw const (*this).allocate_crash_key_string_callback)
+        // DCHECK_EQ(static_cast<bool>(allocate_crash_key_string_callback),
+        //     static_cast<bool>(set_crash_key_string_callback));
+        function_4::to_bool(&raw const (*this).allocate_crash_key_string_callback)
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -16601,7 +16665,6 @@ impl Isolate {
         crash_key
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_crash_key_string(this: *mut Self, key: *mut rt::c_void, value: string_view) {
         if key.is_null() {
             return;
@@ -16610,16 +16673,10 @@ impl Isolate {
             V8::set_crash_key(key, value);
             return;
         }
-        if !function_5::<*const __policy_storage, *mut rt::c_void, *mut string_view>::to_bool(
-            &raw const (*this).set_crash_key_string_callback,
-        ) {
+        if !function_5::to_bool(&raw const (*this).set_crash_key_string_callback) {
             return;
         }
-        function_5::<*const __policy_storage, *mut rt::c_void, *mut string_view>::call_4(
-            &raw const (*this).set_crash_key_string_callback,
-            key,
-            value,
-        );
+        function_5::call_4(&raw const (*this).set_crash_key_string_callback, key, value);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -16636,9 +16693,7 @@ impl Isolate {
             // Invalidate the isolate alive token, as the CppHeap will continue to exist
             // after the isolate is destroyed.
             cpp_heap::CppHeap::invalidate_isolate_alive_token(cpp_heap::CppHeap::from(cpp_heap.get()));
-            rt::known((*this).release_cpp_heap_callback)(rt::same_bytes(
-                unique_ptr::<CppHeap, default_delete<CppHeap>>::new_move(&raw mut cpp_heap),
-            ));
+            rt::known((*this).release_cpp_heap_callback)(rt::same_bytes(unique_ptr::new_move(&raw mut cpp_heap)));
         }
     }
 
@@ -16672,6 +16727,7 @@ impl Isolate {
         if !Self::has_isolate_promise_hooks(this) {
             return;
         }
+        rt::dcheck!((*this).promise_hook.is_some());
         rt::known((*this).promise_hook)(
             type_ as i32,
             rt::same_bytes(Utils::to_local_js_promise(promise)),
@@ -16686,13 +16742,15 @@ impl Isolate {
         parent: DirectHandle<JSPromise>,
         skip_frame_count: i32,
     ) {
+        // DCHECK(!promise->has_async_task_id());
         Self::run_all_promise_hooks(
             this,
             PromiseHookType::Init,
             promise,
-            DirectHandle::<Object>::from_direct_handle_js_promise(parent),
+            DirectHandle::from_direct_handle_js_promise(parent),
         );
         if Self::has_async_event_delegate(this) {
+            rt::dcheck!(!(*this).async_event_delegate.is_null());
             (*this).current_async_task_id = JSPromise::get_next_async_task_id((*this).current_async_task_id);
             JSPromise::set_async_task_id(promise.arrow().arrow().arrow(), (*this).current_async_task_id);
             AsyncEventDelegate::async_event_occurred(
@@ -16719,33 +16777,27 @@ impl Isolate {
                         JavaScriptStackFrameIterator::frame(frame_it),
                         &raw mut infos,
                     );
-                    let range = reversed::<
-                        *mut VectorSharedFunctionInfoHandle,
-                        reverse_iterator<__wrap_iter<*mut Handle<SharedFunctionInfo>>>,
-                        VectorSharedFunctionInfoHandle,
-                    >(&raw mut infos);
+                    let range = reversed::<_, __wrap_iter<*mut Handle<SharedFunctionInfo>>, _>(&raw mut infos);
                     let mut begin = range.begin();
                     let end = range.end();
-                    while ne_wrap_iter::<*mut Handle<SharedFunctionInfo>>(begin, end) {
+                    while ne_wrap_iter(begin, end) {
                         'next: {
-                            let info = DirectHandle::<SharedFunctionInfo>::from_handle(*begin.deref());
+                            let info =
+                                DirectHandle::from_handle(*begin.deref_2::<*mut Handle<SharedFunctionInfo>, 0>());
                             if SharedFunctionInfo::has_builtin_id(info.arrow().arrow().arrow()) {
                                 // We should not report PromiseThen and PromiseCatch which is called
                                 // indirectly, e.g. Promise.all calls Promise.then internally.
                                 match SharedFunctionInfo::builtin_id(info.arrow().arrow().arrow()) {
                                     builtin::PromisePrototypeCatch => {
-                                        action_type =
-                                            just::<DebugAsyncActionType>(DebugAsyncActionType::DebugPromiseCatch);
+                                        action_type = just(DebugAsyncActionType::DebugPromiseCatch);
                                         break 'next;
                                     }
                                     builtin::PromisePrototypeFinally => {
-                                        action_type =
-                                            just::<DebugAsyncActionType>(DebugAsyncActionType::DebugPromiseFinally);
+                                        action_type = just(DebugAsyncActionType::DebugPromiseFinally);
                                         break 'next;
                                     }
                                     builtin::PromisePrototypeThen => {
-                                        action_type =
-                                            just::<DebugAsyncActionType>(DebugAsyncActionType::DebugPromiseThen);
+                                        action_type = just(DebugAsyncActionType::DebugPromiseThen);
                                         break 'next;
                                     }
                                     _ => return,
@@ -16754,6 +16806,7 @@ impl Isolate {
                             if SharedFunctionInfo::is_user_java_script(info.arrow().arrow().arrow())
                                 && action_type.is_just()
                             {
+                                // DCHECK(!promise->has_async_task_id());
                                 (*this).current_async_task_id =
                                     JSPromise::get_next_async_task_id((*this).current_async_task_id);
                                 JSPromise::set_async_task_id(
@@ -16763,7 +16816,7 @@ impl Isolate {
                                 let dont_skip_frames: i32 = 0;
                                 AsyncEventDelegate::async_event_occurred(
                                     (*this).async_event_delegate,
-                                    Maybe::<DebugAsyncActionType>::from_just(&raw const action_type),
+                                    Maybe::from_just(&raw const action_type),
                                     JSPromise::async_task_id(promise.arrow().arrow().arrow()) as i32,
                                     Debug::is_blackboxed(Self::debug(this), info),
                                     dont_skip_frames,
@@ -16771,7 +16824,7 @@ impl Isolate {
                             }
                             return;
                         }
-                        reverse_iterator::<__wrap_iter<*mut Handle<SharedFunctionInfo>>>::inc_2(&raw mut begin);
+                        reverse_iterator::inc(&raw mut begin);
                     }
                 }
                 JavaScriptStackFrameIterator::advance(frame_it);
@@ -16784,7 +16837,7 @@ impl Isolate {
             this,
             PromiseHookType::Before,
             promise,
-            DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+            DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
                 Self::factory(this) as *mut FactoryBase<Factory>
             )),
         );
@@ -16807,7 +16860,7 @@ impl Isolate {
             this,
             PromiseHookType::After,
             promise,
-            DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+            DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
                 Self::factory(this) as *mut FactoryBase<Factory>
             )),
         );
@@ -16839,6 +16892,7 @@ impl Isolate {
     }
 
     pub unsafe fn on_termination_during_run_microtasks(this: *mut Self) {
+        rt::dcheck!(Self::is_execution_terminating(this));
         // This performs cleanup for when run_microtasks (in
         // builtins-microtask-queue-gen.cc) is aborted via a termination exception.
         // This has to be kept in sync with the code in said file. Currently this
@@ -16854,10 +16908,8 @@ impl Isolate {
         //
 
         // Reset the |current_microtask| global slot.
-        let current_microtask = DirectHandle::<Microtask>::with_object(
-            cast::<TaggedHeapObject, Tagged<Microtask>, Microtask, HeapObject>(Heap::current_microtask(
-                Self::heap_mut(this),
-            )),
+        let current_microtask = DirectHandle::with_object(
+            cast::<Microtask, HeapObject, _, Tagged<Microtask>>(Heap::current_microtask(Self::heap_mut(this))),
             this,
         );
         Heap::set_current_microtask(
@@ -16865,12 +16917,8 @@ impl Isolate {
             ReadOnlyRoots::from_isolate(this).undefined_value().base.base,
         );
         if is_promise_reaction_job_task_heap_object(current_microtask.deref().base) {
-            let promise_reaction_job_task = cast::<
-                DirectHandle<Microtask>,
-                DirectHandle<PromiseReactionJobTask>,
-                PromiseReactionJobTask,
-                Microtask,
-            >(current_microtask);
+            let promise_reaction_job_task =
+                cast::<PromiseReactionJobTask, Microtask, _, DirectHandle<PromiseReactionJobTask>>(current_microtask);
             let mut promise_or_capability = DirectHandle::<HeapObject>::with_object_heap_object(
                 PromiseReactionJobTask::promise_or_capability(promise_reaction_job_task.arrow().arrow().arrow()).base,
                 this,
@@ -16878,16 +16926,13 @@ impl Isolate {
             if is_promise_capability_heap_object(promise_or_capability.deref_heap_object()) {
                 promise_or_capability =
                     DirectHandle::<HeapObject>::from_direct_handle_js_receiver_union(direct_handle_tagged::<
-                        TaggedUnion<Union<JSReceiver, Undefined>>,
                         Union<JSReceiver, Undefined>,
+                        TaggedUnion<Union<JSReceiver, Undefined>>,
                     >(
                         PromiseCapability::promise(
-                            cast::<
-                                DirectHandle<HeapObject>,
-                                DirectHandle<PromiseCapability>,
-                                PromiseCapability,
-                                HeapObject,
-                            >(promise_or_capability)
+                            cast::<PromiseCapability, HeapObject, _, DirectHandle<PromiseCapability>>(
+                                promise_or_capability,
+                            )
                             .arrow()
                             .arrow()
                             .arrow(),
@@ -16896,21 +16941,14 @@ impl Isolate {
                     ));
             }
             if is_js_promise_heap_object(promise_or_capability.deref_heap_object()) {
-                Self::on_promise_after(
-                    this,
-                    cast::<DirectHandle<HeapObject>, DirectHandle<JSPromise>, JSPromise, HeapObject>(
-                        promise_or_capability,
-                    ),
-                );
+                Self::on_promise_after(this, cast::<JSPromise, HeapObject, _, _>(promise_or_capability));
             }
         } else if is_promise_resolve_thenable_job_task_heap_object(current_microtask.deref().base) {
-            let promise_resolve_thenable_job_task = cast::<
-                DirectHandle<Microtask>,
-                DirectHandle<PromiseResolveThenableJobTask>,
-                PromiseResolveThenableJobTask,
-                Microtask,
-            >(current_microtask);
-            let promise_to_resolve = DirectHandle::<JSPromise>::with_object(
+            let promise_resolve_thenable_job_task =
+                cast::<PromiseResolveThenableJobTask, Microtask, _, DirectHandle<PromiseResolveThenableJobTask>>(
+                    current_microtask,
+                );
+            let promise_to_resolve = DirectHandle::with_object(
                 PromiseResolveThenableJobTask::promise_to_resolve(
                     promise_resolve_thenable_job_task.arrow().arrow().arrow(),
                 ),
@@ -16947,14 +16985,12 @@ impl Isolate {
         this: *mut Self,
         callback: Option<unsafe fn(*mut v8_isolate::Isolate, u32)>,
     ) {
+        rt::dcheck!((*this).use_counter_callback.is_none());
         (*this).use_counter_callback = callback;
     }
 
     pub unsafe fn count_usage(this: *mut Self, feature: UseCounterFeature) {
-        Self::count_usage_vector(
-            this,
-            vector_of_initializer_list::<UseCounterFeature>(initializer_list::of(&[feature])),
-        );
+        Self::count_usage_vector(this, vector_of_initializer_list(initializer_list::of(&[feature])));
     }
 
     /// Count multiple usages at once; cheaper than calling the {CountUsage}
@@ -16969,6 +17005,8 @@ impl Isolate {
         if matches!(Heap::gc_state(&raw const (*this).heap), HeapState::NOT_IN_GC)
             && !Self::context(this).base.is_null()
         {
+            rt::dcheck!(is_context_heap_object(Self::context(this).base));
+            // DCHECK(IsNativeContext(context()->native_context()));
             if (*this).use_counter_callback.is_some() {
                 let _handle_scope = rt::scoped(HandleScope::new(this));
                 for feature in rt::values(features.begin(), features.end()) {
@@ -16983,9 +17021,9 @@ impl Isolate {
     pub unsafe fn get_next_script_id(this: *mut Self) -> i32 { Heap::next_script_id(Self::heap_mut(this)) }
 
     pub unsafe fn get_turbo_cfg_file_name(ret: *mut string, isolate: *mut Self) {
-        let filename = V8_FLAGS.trace_turbo_cfg_file.to_str();
+        let filename = V8_FLAGS.trace_turbo_cfg_file.to_value();
         if !filename.is_null() {
-            *ret = string::with_s(filename, rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(filename, rt::zeroed!(allocator<i8>));
             return;
         }
         rt::object!(os = ostringstream::construct());
@@ -17019,8 +17057,7 @@ impl Isolate {
 
     pub unsafe fn check_detached_contexts_after_gc(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(this));
-        let detached_contexts =
-            DirectHandle::<WeakArrayList>::from_handle(Factory::detached_contexts(Self::factory(this)));
+        let detached_contexts = DirectHandle::from_handle(Factory::detached_contexts(Self::factory(this)));
         let length =
             *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(detached_contexts.arrow().arrow().arrow()));
         if length == 0 {
@@ -17030,6 +17067,7 @@ impl Isolate {
         let mut i: u32 = 0;
         while i < length {
             let context = WeakArrayList::get(detached_contexts.arrow().arrow().arrow(), i);
+            rt::dcheck!(context.base.is_weak_or_cleared_weak());
             if !context.base.is_cleared_weak() {
                 let mark_sweeps =
                     WeakArrayList::get(detached_contexts.arrow().arrow().arrow(), i + 1).base.to_smi().value();
@@ -17054,8 +17092,8 @@ impl Isolate {
             WeakArrayList::set(detached_contexts.arrow().arrow().arrow(), last_context_index, Smi::zero());
             last_context_index += 1;
         }
-        if V8_FLAGS.trace_detached_contexts.to_bool() {
-            print_f(
+        if V8_FLAGS.trace_detached_contexts.to_value() {
+            printf(
                 c"%d detached contexts are collected out of %d\n".as_ptr(),
                 rt::va!(length.wrapping_sub(new_length), length),
             );
@@ -17064,8 +17102,9 @@ impl Isolate {
                 let context = WeakArrayList::get(detached_contexts.arrow().arrow().arrow(), i);
                 let mark_sweeps =
                     WeakArrayList::get(detached_contexts.arrow().arrow().arrow(), i + 1).base.to_smi().value();
+                rt::dcheck!(context.base.is_weak_or_cleared_weak());
                 if mark_sweeps > 3 {
-                    print_f(
+                    printf(
                         c"detached context %p\n survived %d GCs (leak?)\n".as_ptr(),
                         rt::va!(context.base.ptr() as *mut rt::c_void, mark_sweeps),
                     );
@@ -17081,6 +17120,7 @@ impl Isolate {
         if NativeContext::is_detached(env.arrow().arrow().arrow()) {
             // Respective global_proxy_for_api object must be "attached" to the
             // global object.
+            // DCHECK(!env->global_object()->global_proxy_for_api()->is_detached_from(env->global_object()));
             return;
         }
         // Create a copy of JSGlobalProxy that will be used as holder for contextual
@@ -17089,7 +17129,7 @@ impl Isolate {
         // This JSGlobalProxy keeps 1:1 relationship to JSGlobalObject but looses
         // the global object identity and looses connection to respective embedder
         // fields and Api wrappers.
-        let _cmp = cmp_eq_impl_tagged::<JSGlobalProxy, JSGlobalProxy>(
+        let _cmp = cmp_eq_impl_tagged(
             JSGlobalObject::global_proxy_for_api(NativeContext::global_object(env.arrow().arrow().arrow()).arrow()),
             JSGlobalObject::global_proxy(NativeContext::global_object(env.arrow().arrow().arrow()).arrow()),
         );
@@ -17098,51 +17138,48 @@ impl Isolate {
             v8_fatal,
             c"env->global_object()->global_proxy_for_api() == env->global_object()->global_proxy()"
         );
-        let map = DirectHandle::<Map>::with_object(
+        let map = DirectHandle::with_object(
             HeapObject::map(
                 JSGlobalObject::global_proxy_for_api(NativeContext::global_object(env.arrow().arrow().arrow()).arrow())
                     .arrow() as *const HeapObject,
             ),
             this,
         );
-        let global_proxy_for_api =
-            DirectHandle::<JSGlobalProxy>::from_handle(cast::<
-                Handle<JSObject>,
-                Handle<JSGlobalProxy>,
-                JSGlobalProxy,
-                JSObject,
-            >(Factory::new_js_object_from_map(
+        let global_proxy_for_api = DirectHandle::from_handle(
+            cast::<JSGlobalProxy, JSObject, _, Handle<JSGlobalProxy>>(Factory::new_js_object_from_map(
                 Self::factory(this),
                 map,
                 AllocationType::Old,
-                MaybeDirectHandle::<AllocationSite>::new(),
+                MaybeDirectHandle::new(),
                 NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
-            )));
+            )),
+        );
         JSGlobalObject::set_global_proxy_for_api(
             NativeContext::global_object(env.arrow().arrow().arrow()).arrow(),
             global_proxy_for_api.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        let global_proxy =
-            DirectHandle::<JSGlobalProxy>::with_object(NativeContext::global_proxy(env.arrow().arrow().arrow()), this);
+        // DCHECK(!global_proxy_for_api->is_detached_from(env->global_object()));
+        let global_proxy = DirectHandle::with_object(NativeContext::global_proxy(env.arrow().arrow().arrow()), this);
         JSGlobalProxy::migrate_to_contextless_map(
             this,
             global_proxy,
-            DirectHandle::<JSPrototype>::from_handle_null(FactoryBase::<Factory>::null_value(
+            DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
                 Self::factory(this) as *mut FactoryBase<Factory>
             )),
-            DirectHandle::<Union<FunctionTemplateInfo, Null>>::from_handle_null(FactoryBase::<Factory>::null_value(
-                Self::factory(this) as *mut FactoryBase<Factory>,
+            DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
+                Self::factory(this) as *mut FactoryBase<Factory>
             )),
             c"DetachGlobal".as_ptr(),
         );
-        if V8_FLAGS.track_detached_contexts.to_bool() {
-            Self::add_detached_context(this, DirectHandle::<contexts::Context>::from_direct_handle_native_context(env));
+        if V8_FLAGS.track_detached_contexts.to_value() {
+            Self::add_detached_context(this, DirectHandle::from_direct_handle_native_context(env));
         }
+        // DCHECK(global_proxy->is_detached());
         NativeContext::set_microtask_queue(
             env.arrow().arrow().arrow(),
             IsolateForPointerCompression::new(this),
-            std::ptr::null_mut::<MicrotaskQueue>(),
+            ptr::null_mut(),
         );
         // Invalidate the enqueue_microtask cache if it references this context.
         if Self::current_microtask_native_context(this).base.eq(env.deref().base.base) {
@@ -17165,7 +17202,7 @@ impl Isolate {
         } else {
             Heap::notify_loading_ended(Self::heap_mut(this), LeaveHeapState::Notify);
         }
-        if V8_FLAGS.trace_rail.to_bool() {
+        if V8_FLAGS.trace_rail.to_value() {
             // TODO(crbug.com/373688984): Switch to a trace flag for loading state.
             print_isolate(
                 this as *mut rt::c_void,
@@ -17187,16 +17224,9 @@ impl Isolate {
         AtomicIsolatePriority::assign(&raw mut (*this).priority, priority);
         GCTracer::update_current_event_priority(
             Heap::tracer(Self::heap_mut(this)),
-            __atomic_base::<IsolatePriority, __cxx_atomic_base_impl<IsolatePriority>>::to_isolate_priority(
-                &raw const (*this).priority.base,
-            ),
+            __atomic_base::to_value(&raw const (*this).priority.base),
         );
-        if matches!(
-            __atomic_base::<IsolatePriority, __cxx_atomic_base_impl<IsolatePriority>>::to_isolate_priority(
-                &raw const (*this).priority.base
-            ),
-            IsolatePriority::BestEffort
-        ) {
+        if matches!(__atomic_base::to_value(&raw const (*this).priority.base), IsolatePriority::BestEffort) {
             Heap::activate_memory_reducer_if_needed(Self::heap_mut(this));
         }
     }
@@ -17234,6 +17264,7 @@ impl Isolate {
         if Self::js_entry_sp(this) != NULL_ADDRESS {
             return;
         }
+        rt::dcheck!(v8_unwinder::is_idle(state));
         if is_idle {
             Self::set_current_vm_state(this, StateTag::IDLE);
         } else if matches!(state, StateTag::IDLE) {
@@ -17260,20 +17291,18 @@ impl Isolate {
                     if !is_shared_function_info_heap_object(obj) {
                         break 'next;
                     }
-                    let sfi = cast::<TaggedHeapObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, HeapObject>(obj);
+                    let sfi = cast::<SharedFunctionInfo, HeapObject, _, Tagged<SharedFunctionInfo>>(obj);
                     // If the script is a Smi, then the SharedFunctionInfo is in
                     // the process of being deserialized.
                     let script = SharedFunctionInfo::raw_script(sfi.arrow(), ACQUIRE_LOAD);
                     if is_smi_object(script) {
+                        // DCHECK_EQ(script, Smi::uninitialized_deserialization_value());
                         break 'next;
                     }
                     if !SharedFunctionInfo::can_collect_source_position(sfi.arrow(), this) {
                         break 'next;
                     }
-                    VectorSharedFunctionInfoHandle::push_back_move(
-                        &raw mut sfis,
-                        Handle::<SharedFunctionInfo>::with_object(sfi, this),
-                    );
+                    VectorSharedFunctionInfoHandle::push_back(&raw mut sfis, Handle::with_object(sfi, this));
                 }
                 obj = HeapObjectIterator::next(iterator);
             }
@@ -17282,10 +17311,7 @@ impl Isolate {
             VectorSharedFunctionInfoHandle::begin_mut(&raw mut sfis).__i,
             VectorSharedFunctionInfoHandle::end_mut(&raw mut sfis).__i,
         ) {
-            SharedFunctionInfo::ensure_source_positions_available(
-                this,
-                DirectHandle::<SharedFunctionInfo>::from_handle(sfi),
-            );
+            SharedFunctionInfo::ensure_source_positions_available(this, DirectHandle::from_handle(sfi));
         }
     }
 }
@@ -17293,20 +17319,17 @@ impl Isolate {
 #[cfg(not(feature = "libv8.so"))]
 pub unsafe fn get_string_from_locales(ret: *mut string, isolate: *mut Isolate, locales: DirectHandle<Object>) {
     if is_undefined_object(locales.deref_object()) {
-        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     *ret = {
-        string::with_s(
+        string::with_value(
             rt::scoped(crate::src::objects::string::String::to_c_string(
-                cast::<
-                    TaggedObject,
-                    Tagged<crate::src::objects::string::String>,
-                    crate::src::objects::string::String,
-                    Object,
-                >(locales.deref_object())
+                cast::<crate::src::objects::string::String, Object, _, Tagged<crate::src::objects::string::String>>(
+                    locales.deref_object(),
+                )
                 .arrow(),
-                std::ptr::null_mut::<usize>(),
+                ptr::null_mut(),
             ))
             .0
             .get(),
@@ -17320,17 +17343,14 @@ pub unsafe fn string_equals_locales(isolate: *mut Isolate, str_: *const string, 
     if is_undefined_object(locales.deref_object()) {
         return string::empty(str_);
     }
-    crate::src::objects::string::String::is_equal_to::<i8, { EqualityType::WholeString as i32 }>(
-        cast::<
-            DirectHandle<Object>,
-            DirectHandle<crate::src::objects::string::String>,
-            crate::src::objects::string::String,
-            Object,
-        >(locales)
+    crate::src::objects::string::String::is_equal_to::<{ EqualityType::WholeString as i32 }, _>(
+        cast::<crate::src::objects::string::String, Object, _, DirectHandle<crate::src::objects::string::String>>(
+            locales,
+        )
         .arrow()
         .arrow()
         .arrow(),
-        vector_of_with_size::<*const i8, ConstVector<i8>>(string::c_str(str_), string::length(str_)),
+        vector_of_with_size::<_, ConstVector<i8>>(string::c_str_i8(str_), string::length(str_)),
     )
 }
 
@@ -17344,7 +17364,7 @@ impl Isolate {
             {
                 Self::set_default_locale(
                     this,
-                    &rt::scoped(string::with_s(c"en-US".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(c"en-US".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 );
             } else {
                 // Set the locale
@@ -17352,7 +17372,7 @@ impl Isolate {
                     rt::temp!(t, Maybe<string>);
                     rt::temp!(t_2, string);
                     if Locale::is_bogus(default_locale) != 0 {
-                        *t_2.p() = string::with_s(c"und".as_ptr(), rt::zeroed!(allocator<i8>));
+                        *t_2.p() = string::with_value(c"und".as_ptr(), rt::zeroed!(allocator<i8>));
                     } else {
                         Maybe::<string>::from_just_move_string(t_2.p(), {
                             Intl::to_language_tag(t.p(), default_locale);
@@ -17362,6 +17382,7 @@ impl Isolate {
                     Self::set_default_locale(this, t_2.live());
                 }
             }
+            // DCHECK(!default_locale.empty());
         }
         &raw const (*this).default_locale
     }
@@ -17371,9 +17392,11 @@ rt::forward!(Isolate as DefaultLocale: default_locale(this: *mut Self) -> *const
 
 impl Isolate {
     pub unsafe fn set_default_locale(this: *mut Self, locale: *const string) {
+        // DCHECK_EQ(default_locale.length(), 0);
         string::assign_str_str_2(&raw mut (*this).default_locale, locale);
         (*this).isolate_data.default_locale_may_require_special_case_mapping =
-            Intl::locale_requires_special_case_mapping(string::to_string_view(&raw const (*this).default_locale)) as u8;
+            Intl::locale_requires_special_case_mapping(string::to_basic_string_view(&raw const (*this).default_locale))
+                as u8;
     }
 
     pub unsafe fn reset_default_locale(this: *mut Self) {
@@ -17395,9 +17418,9 @@ impl Isolate {
         let entry = (&raw mut (*this).icu_object_cache as *mut ICUObjectCacheEntry).offset(cache_type as isize)
             as *const ICUObjectCacheEntry;
         if string_equals_locales(this, &raw const (*entry).locales, locales) {
-            <shared_ptr<UMemory>>::new_copy((*entry).obj)
+            shared_ptr::new_copy((*entry).obj)
         } else {
-            <shared_ptr<UMemory>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+            <shared_ptr<UMemory>>::from_mutrtcvoid(ptr::null_mut())
         }
     }
 
@@ -17439,6 +17462,7 @@ impl Isolate {
 
 impl StackLimitCheck {
     pub unsafe fn handle_stack_overflow_and_termination_request(this: *mut Self) -> bool {
+        rt::dcheck!(Self::interrupt_requested(this, InterruptLevel::AnyEffect));
         if (*this).has_overflowed() {
             Isolate::stack_overflow((*this).isolate);
             return true;
@@ -17474,6 +17498,8 @@ impl StackLimitCheck {
         let fp = (*Isolate::thread_local_top_mut((*this).isolate)).c_entry_fp;
         // This must be called from a runtime function, so we must be on the central
         // stack and the c_entry FP must be set.
+        rt::dcheck!(Isolate::is_on_central_stack((*this).isolate));
+        rt::dcheck!(fp != 0);
         let sp: usize;
         let limit: usize;
         if StackMemory::contains(active_stack, fp) {
@@ -17495,26 +17521,27 @@ impl StackLimitCheck {
         // Called from a fast C call, check the current SP directly.
         let active_stack = IsolateData::active_stack(Isolate::isolate_data_mut((*this).isolate));
         let sp = get_current_stack_position();
+        rt::dcheck!(StackMemory::contains(active_stack, sp));
         let limit = StackMemory::jslimit(active_stack) as usize;
         stack_below_limit_with_gap(sp, gap, limit)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl SaveContext {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate = isolate;
-        (*this).context = Handle::<contexts::Context>::new();
-        (*this).topmost_script_having_context = Handle::<contexts::Context>::new();
+        (*this).context = Handle::new();
+        (*this).topmost_script_having_context = Handle::new();
         if !Isolate::context(isolate).base.is_null() {
-            (*this).context = Handle::<contexts::Context>::with_object(Isolate::context(isolate), isolate);
+            (*this).context = Handle::with_object(Isolate::context(isolate), isolate);
         }
         if !Isolate::topmost_script_having_context(isolate).base.is_null() {
             (*this).topmost_script_having_context =
-                Handle::<contexts::Context>::with_object(Isolate::topmost_script_having_context(isolate), isolate);
+                Handle::with_object(Isolate::topmost_script_having_context(isolate), isolate);
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn destroy(this: *mut Self) {
         Isolate::set_context(
             (*this).isolate,
@@ -17543,6 +17570,7 @@ impl Isolate {
     pub unsafe fn add_code_memory_range(this: *mut Self, mut range: MemoryRange) {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).code_pages_mutex));
         let old_code_pages = Self::get_code_pages(this);
+        rt::dcheck!(!old_code_pages.is_null());
         let new_code_pages: *mut vector<MemoryRange, allocator<MemoryRange>> =
             if old_code_pages == &raw mut (*this).code_pages_buffer1 {
                 &raw mut (*this).code_pages_buffer2
@@ -17551,17 +17579,14 @@ impl Isolate {
             };
         // Copy all existing data from the old vector to the new vector and insert the
         // new page.
-        vector::<MemoryRange, allocator<MemoryRange>>::clear(new_code_pages);
-        vector::<MemoryRange, allocator<MemoryRange>>::reserve(
-            new_code_pages,
-            vector::<MemoryRange, allocator<MemoryRange>>::size(old_code_pages).wrapping_add(1),
-        );
+        vector::clear(new_code_pages);
+        vector::reserve(new_code_pages, vector::size(old_code_pages).wrapping_add(1));
         merge(
-            vector::<MemoryRange, allocator<MemoryRange>>::begin_mut(old_code_pages),
-            vector::<MemoryRange, allocator<MemoryRange>>::end_mut(old_code_pages),
+            vector::begin_mut(old_code_pages),
+            vector::end_mut(old_code_pages),
             &raw mut range,
             (&raw mut range).add(1),
-            back_inserter::<vector<MemoryRange, allocator<MemoryRange>>>(new_code_pages),
+            back_inserter(new_code_pages),
             |a: MemoryRange, b: MemoryRange| a.start < b.start,
         );
         // Atomically switch out the pointer
@@ -17587,7 +17612,7 @@ impl Isolate {
         }
         let id = contexts::Context::recorder_context_id(context.arrow().arrow().arrow() as *const contexts::Context);
         if is_null_or_undefined(id) {
-            let _cmp = cmp_lt_impl_lhs::<usize>((*this).last_recorder_context_id, Smi::MAX_VALUE);
+            let _cmp = cmp_lt_impl_lhs((*this).last_recorder_context_id, Smi::MAX_VALUE);
             rt::check!(_cmp, v8_fatal, c"last_recorder_context_id_ < i::Smi::kMaxValue");
             contexts::Context::set_recorder_context_id(
                 context.arrow().arrow().arrow() as *mut contexts::Context,
@@ -17600,22 +17625,22 @@ impl Isolate {
                 ),
             );
             let _handle_scope = rt::scoped(v8_local_handle::HandleScope::new(this as *mut v8_isolate::Isolate));
-            let result = UnorderedMapContext::emplace_usize_ref(
+            let result = UnorderedMapContext::emplace_usize(
                 &raw mut (*this).recorder_context_id_map,
                 PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_9::<*mut usize, tuple_1_2<*mut usize>>(&raw mut (*this).last_recorder_context_id),
-                &mut forward_as_tuple_2::<
-                    *mut *mut v8_isolate::Isolate,
-                    Local<Context>,
-                    tuple_2<*mut *mut v8_isolate::Isolate, *mut Local<Context>>,
+                &mut forward_as_tuple_with_arg::<_, tuple_1_2<*mut usize>>(&raw mut (*this).last_recorder_context_id),
+                &mut forward_as_tuple_with_2_args::<
                     *mut v8_isolate::Isolate,
                     Local<Context>,
+                    *mut *mut v8_isolate::Isolate,
+                    _,
+                    tuple_2<*mut *mut v8_isolate::Isolate, *mut Local<Context>>,
                 >(
                     &mut (this as *mut v8_isolate::Isolate),
-                    &mut to_api_handle::<Context>(DirectHandle::<Object>::from_direct_handle_native_context(context)),
+                    &mut to_api_handle::<Context>(DirectHandle::from_direct_handle_native_context(context)),
                 ),
             );
-            PersistentBase::<Context>::set_weak_with_parameter_void(
+            PersistentBase::set_weak_with_parameter_void(
                 &raw mut (*result.first.arrow()).second as *mut PersistentBase<Context>,
                 (*this).last_recorder_context_id as *mut rt::c_void,
                 Some(Self::remove_context_id_callback),
@@ -17629,15 +17654,13 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn get_context_from_recorder_context_id(this: *mut Self, id: RecorderContextId) -> MaybeLocal<Context> {
-        let result = UnorderedMapContext::find_mut_usize(&raw mut (*this).recorder_context_id_map, &raw const id.id);
-        if unordered_map::eq::<usize, Global<Context>>(
-            result,
-            UnorderedMapContext::end_mut(&raw mut (*this).recorder_context_id_map),
-        ) || (*result.arrow()).second.base.base.is_empty()
+        let result = UnorderedMapContext::find_mut_3(&raw mut (*this).recorder_context_id_map, &raw const id.id);
+        if unordered_map::eq(result, UnorderedMapContext::end_mut(&raw mut (*this).recorder_context_id_map))
+            || (*result.arrow()).second.base.base.is_empty()
         {
             return MaybeLocal::new();
         }
-        MaybeLocal::from_local(PersistentBase::<Context>::get(
+        MaybeLocal::from_local(PersistentBase::get(
             &raw mut (*result.arrow()).second as *const PersistentBase<Context>,
             this as *mut v8_isolate::Isolate,
         ))
@@ -17662,9 +17685,9 @@ impl Isolate {
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn remove_context_id_callback(data: *const WeakCallbackInfo<(), rt::c_void>) {
-        let isolate = WeakCallbackInfo::<(), rt::c_void>::get_isolate(data) as *mut Self;
-        let context_id = WeakCallbackInfo::<(), rt::c_void>::get_parameter(data) as usize;
-        UnorderedMapContext::erase_k_usize(&raw mut (*isolate).recorder_context_id_map, &raw const context_id);
+        let isolate = WeakCallbackInfo::get_isolate(data) as *mut Self;
+        let context_id = WeakCallbackInfo::get_parameter(data) as usize;
+        UnorderedMapContext::erase_value_2(&raw mut (*isolate).recorder_context_id_map, &raw const context_id);
     }
 
     pub unsafe fn main_thread_local_heap(this: *mut Self) -> *mut LocalHeap {
@@ -17675,29 +17698,31 @@ impl Isolate {
     pub unsafe fn remove_code_memory_chunk(this: *mut Self, chunk: *mut MutablePage) {}
 
     pub unsafe fn load_from_stack_count_address(function_name: *const i8) -> usize {
+        rt::dcheck!(!function_name.is_null());
         if (*STACK_ACCESS_COUNT_MAP.p()).is_null() {
             let p = rt::operator_new(size_of::<MapUsizePairString>()) as *mut MapUsizePairString;
             MapUsizePairString::construct(p);
             *STACK_ACCESS_COUNT_MAP.p() = p;
         }
         let map = *STACK_ACCESS_COUNT_MAP.p();
-        rt::scoped!(string, name = string::with_s(function_name, rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, name = string::with_value(function_name, rt::zeroed!(allocator<i8>)));
         // It is safe to return the address of std::map values.
         // Only iterators and references to the erased elements are invalidated.
-        &raw mut (*MapUsizePairString::index_copy_usize_pair(map, &raw const name)).first as usize
+        &raw mut (*MapUsizePairString::index_copy_string_2(map, &raw const name)).first as usize
     }
 
     pub unsafe fn store_to_stack_count_address(function_name: *const i8) -> usize {
+        rt::dcheck!(!function_name.is_null());
         if (*STACK_ACCESS_COUNT_MAP.p()).is_null() {
             let p = rt::operator_new(size_of::<MapUsizePairString>()) as *mut MapUsizePairString;
             MapUsizePairString::construct(p);
             *STACK_ACCESS_COUNT_MAP.p() = p;
         }
         let map = *STACK_ACCESS_COUNT_MAP.p();
-        rt::scoped!(string, name = string::with_s(function_name, rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, name = string::with_value(function_name, rt::zeroed!(allocator<i8>)));
         // It is safe to return the address of std::map values.
         // Only iterators and references to the erased elements are invalidated.
-        &raw mut (*MapUsizePairString::index_copy_usize_pair(map, &raw const name)).second as usize
+        &raw mut (*MapUsizePairString::index_copy_string_2(map, &raw const name)).second as usize
     }
 
     /// Access to the global "locals block list cache". Caches outer-stack
@@ -17706,7 +17731,7 @@ impl Isolate {
     /// blocklists along a scope chain alive.
     pub unsafe fn locals_block_list_cache_rehash(this: *mut Self) {
         if heap_object::is_ephemeron_hash_table(Heap::locals_block_list_cache(Self::heap_mut(this))) {
-            let cache = cast::<TaggedHeapObject, Tagged<EphemeronHashTable>, EphemeronHashTable, HeapObject>(
+            let cache = cast::<EphemeronHashTable, HeapObject, _, Tagged<EphemeronHashTable>>(
                 Heap::locals_block_list_cache(Self::heap_mut(this)),
             );
             HashTable::<EphemeronHashTable, EphemeronHashTableShape>::rehash_ephemeron_hash_table(
@@ -17723,8 +17748,8 @@ impl Isolate {
     ) {
         let mut cache: Handle<EphemeronHashTable> =
             if heap_object::is_ephemeron_hash_table(Heap::locals_block_list_cache(Self::heap_mut(this))) {
-                handle::<Tagged<EphemeronHashTable>, EphemeronHashTable>(
-                    cast::<TaggedHeapObject, Tagged<EphemeronHashTable>, EphemeronHashTable, HeapObject>(
+                handle::<EphemeronHashTable, Tagged<EphemeronHashTable>>(
+                    cast::<EphemeronHashTable, HeapObject, _, Tagged<EphemeronHashTable>>(
                         Heap::locals_block_list_cache(Self::heap_mut(this)),
                     ),
                     this,
@@ -17742,6 +17767,7 @@ impl Isolate {
                     MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
                 )
             };
+        // DCHECK(is_ephemeron_hash_table(*cache));
         let value: DirectHandle<Object> = if !outer_scope_info.is_null() {
             DirectHandle::<Object>::from_direct_handle_tuple2(Factory::new_tuple2(
                 Self::factory(this),
@@ -17768,46 +17794,26 @@ impl Isolate {
         scope_info: DirectHandle<ScopeInfo>,
     ) -> TaggedUnion<Union<TheHole, StringSet>> {
         if !heap_object::is_ephemeron_hash_table(Heap::locals_block_list_cache(Self::heap_mut(this))) {
-            return <TaggedUnion<Union<TheHole, StringSet>>>::from_tagged_read_only::<TheHole>(
-                ReadOnlyRoots::from_isolate(this).the_hole_value(),
-            );
+            return TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(this).the_hole_value());
         }
-        let maybe_value = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::lookup(
-            cast::<TaggedHeapObject, Tagged<EphemeronHashTable>, EphemeronHashTable, HeapObject>(
-                Heap::locals_block_list_cache(Self::heap_mut(this)),
-            )
+        let maybe_value = ObjectHashTableBase::lookup(
+            cast::<EphemeronHashTable, HeapObject, _, Tagged<EphemeronHashTable>>(Heap::locals_block_list_cache(
+                Self::heap_mut(this),
+            ))
             .arrow() as *mut ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape>,
             DirectHandle::<Object>::from_direct_handle_scope_info(scope_info),
         );
         if is_the_hole_object(maybe_value) {
-            return <TaggedUnion<Union<TheHole, StringSet>>>::from_tagged::<TheHole>(cast::<
-                TaggedObject,
-                Tagged<TheHole>,
-                TheHole,
-                Object,
-            >(maybe_value));
+            return TaggedUnion::from_tagged(cast::<TheHole, Object, _, Tagged<TheHole>>(maybe_value));
         }
         let mut tuple = <Tagged<Tuple2>>::new();
-        if try_cast::<TaggedObject, Tagged<Tuple2>, Tuple2, Object, (), (), (), (), (), (), false>(
-            maybe_value,
-            &raw mut tuple,
-        ) {
-            return <TaggedUnion<Union<TheHole, StringSet>>>::from_tagged::<StringSet>(cast::<
-                TaggedObject,
-                Tagged<StringSet>,
-                StringSet,
-                Object,
-            >(Tuple2::value2(
+        if try_cast::<Tuple2, Object, _, _, _, _, _, _, _, _, _>(maybe_value, &raw mut tuple) {
+            return TaggedUnion::from_tagged(cast::<StringSet, Object, _, Tagged<StringSet>>(Tuple2::value2(
                 tuple.arrow(),
             )));
         }
         check!(is_string_set(maybe_value), c"IsStringSet(maybe_value)");
-        <TaggedUnion<Union<TheHole, StringSet>>>::from_tagged::<StringSet>(cast::<
-            TaggedObject,
-            Tagged<StringSet>,
-            StringSet,
-            Object,
-        >(maybe_value))
+        TaggedUnion::from_tagged(cast::<StringSet, Object, _, Tagged<StringSet>>(maybe_value))
     }
 }
 
@@ -17821,15 +17827,15 @@ pub unsafe fn default_wasm_async_resolve_promise_callback(
 ) {
     rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::DoNotRunMicrotasks));
     let ret_: Maybe<bool> = if matches!(success, WasmAsyncSuccess::Success) {
-        PromiseResolver::resolve(Local::<PromiseResolver>::arrow(&raw const resolver), context, result)
+        PromiseResolver::resolve(Local::arrow(&raw const resolver), context, result)
     } else {
-        PromiseResolver::reject(Local::<PromiseResolver>::arrow(&raw const resolver), context, result)
+        PromiseResolver::reject(Local::arrow(&raw const resolver), context, result)
     };
     // It's guaranteed that no exceptions will be thrown by these
     // operations, but execution might be terminating.
     check!(
         (if ret_.is_just() {
-            Maybe::<bool>::from_just(&raw const ret_)
+            Maybe::from_just(&raw const ret_)
         } else {
             v8_isolate::Isolate::is_execution_terminating(isolate)
         }),
@@ -17851,6 +17857,7 @@ impl Isolate {
         let mut idx = JSBuiltinDispatchHandleRootIdx::FIRST;
         while (idx as i32) < JSBuiltinDispatchHandleRootIdx::Count as i32 {
             let builtin = JSBuiltinDispatchHandleRoot::to_builtin(idx);
+            rt::dcheck!(Builtins::IsIsolateIndependent(builtin));
             let mut code = Builtins::code(&raw mut (*this).builtins, builtin);
             if Code::is_disabled_builtin(code.arrow()) {
                 // Initialize preallocated entry for disabled builtin with Illegal
@@ -17858,8 +17865,10 @@ impl Isolate {
                 // called by reusing the dispatch table handle.
                 code = Builtins::code(&raw mut (*this).builtins, builtin::Illegal);
             }
+            // DCHECK_EQ(code->entrypoint_tag(), CodeEntrypointTag::JS_ENTRYPOINT_TAG);
             // Since we are sharing the dispatch handles we need all isolates to
             // share the builtin code objects.
+            rt::dcheck!(!!(*this).serializer_enabled || HeapLayout::in_read_only_space(code.base));
             // TODO(olivf, 40931165): It might be more robust to get the static
             // parameter count of this builtin.
             let parameter_count = Code::parameter_count(code.arrow()) as i32;
@@ -17869,12 +17878,12 @@ impl Isolate {
                 parameter_count as u16,
                 code,
             );
+            // DCHECK_EQ(builtin_dispatch_handle(idx), handle);
             // Read only entries should be consecutive.
+            // DCHECK_EQ(handle, JSDispatchTable::index_to_handle(JSDispatchTable::handle_to_index(last_handle) + 1));
             last_handle = handle;
-            let _cmp = cmp_eq_impl_10::<JSDispatchHandleAliasTag, u32>(
-                handle,
-                JSDispatchTable::get_static_handle_for_read_only_segment_entry(idx as i32),
-            );
+            let _cmp =
+                cmp_eq_impl_14(handle, JSDispatchTable::get_static_handle_for_read_only_segment_entry(idx as i32));
             rt::check!(_cmp, v8_fatal, c"handle == JSDispatchTable::GetStaticHandleForReadOnlySegmentEntry(idx)");
             idx = JSBuiltinDispatchHandleRootIdx::from_raw((idx as i32).wrapping_add(1) as u32);
         }
@@ -17890,11 +17899,11 @@ impl Isolate {
             StatsCounter::get(Counters::number_string_cache_double_probes(Self::counters(this))) as u32;
         let number_string_cache_double_misses =
             StatsCounter::get(Counters::number_string_cache_double_misses(Self::counters(this))) as u32;
-        print_f(c"=== NumberToString cache usage stats (%s):\n".as_ptr(), rt::va!(comment));
+        printf(c"=== NumberToString cache usage stats (%s):\n".as_ptr(), rt::va!(comment));
         if final_summary && write_barriers == 0 {
             // If write barriers count is zero, then it's most likely because
             // builtins are compiled without --native-code-counters.
-            print_f(
+            printf(
                 c"=== WARNING: empty stats! Ensure gn args contain: `v8_enable_snapshot_native_code_counters = true`\n"
                     .as_ptr(),
                 rt::va!(),
@@ -17911,12 +17920,12 @@ impl Isolate {
             0.0
         };
         //
-        print_f(
+        printf(
             c"=== SmiStringCache miss rate:    %.6f (%d / %d)\n".as_ptr(),
             rt::va!(smi_miss_rate, number_string_cache_smi_misses, number_string_cache_smi_probes),
         );
         //
-        print_f(
+        printf(
             c"=== DoubleStringCache miss rate: %.6f (%d / %d)\n".as_ptr(),
             rt::va!(double_miss_rate, number_string_cache_double_misses, number_string_cache_double_probes),
         );
@@ -17932,34 +17941,27 @@ impl Isolate {
         let smi_cache_utilization_rate = smi_string_used_entries as f64 / smi_string_cache_capacity as f64;
         let double_cache_utilization_rate = double_string_used_entries as f64 / double_string_cache_capacity as f64;
         //
-        print_f(
+        printf(
             c"=== SmiStringCache utilization:    %.6f (%d / %d)\n".as_ptr(),
             rt::va!(smi_cache_utilization_rate, smi_string_used_entries, smi_string_cache_capacity),
         );
         //
-        print_f(
+        printf(
             c"=== DoubleStringCache utilization: %.6f (%d / %d)\n".as_ptr(),
             rt::va!(double_cache_utilization_rate, double_string_used_entries, double_string_cache_capacity),
         );
         if final_summary {
-            print_f(c"=== --smi-string-cache-size=%d\n".as_ptr(), rt::va!(V8_FLAGS.smi_string_cache_size.value()));
-            print_f(
-                c"=== --double-string-cache-size=%d\n".as_ptr(),
-                rt::va!(V8_FLAGS.double_string_cache_size.value()),
-            );
+            printf(c"=== --smi-string-cache-size=%d\n".as_ptr(), rt::va!(V8_FLAGS.smi_string_cache_size.value()));
+            printf(c"=== --double-string-cache-size=%d\n".as_ptr(), rt::va!(V8_FLAGS.double_string_cache_size.value()));
         }
-        print_f(c"\n".as_ptr(), rt::va!());
+        printf(c"\n".as_ptr(), rt::va!());
     }
 
     pub unsafe fn mark_context_slot_not_assigned_is_unreliable(this: *mut Self) {
         if Self::is_context_slot_not_assigned_unreliable(this) {
             return;
         }
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
-            &raw mut (*this).context_slot_not_assigned_is_unreliable.base,
-            true,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).context_slot_not_assigned_is_unreliable.base, true, MEMORY_ORDER_RELAXED);
         // Abort any in-flight concurrent compilations that may have relied on
         // NotAssigned and deoptimize existing optimized code.
         Self::abort_concurrent_optimization(this, BlockingBehavior::Block);

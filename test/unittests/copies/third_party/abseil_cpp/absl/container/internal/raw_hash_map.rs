@@ -16,7 +16,7 @@
 
 use crate::lib::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::string::string;
-use crate::lib::tuple::{forward_as_tuple_3, forward_as_tuple_move, tuple_1_2, tuple_2};
+use crate::lib::tuple::{forward_as_tuple_2, forward_as_tuple_with_2_args_2, tuple_1_2, tuple_2};
 use crate::lib::utility::{PIECEWISE_CONSTRUCT_STATIC, pair};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapPolicyBase};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
@@ -33,7 +33,7 @@ impl raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<*mut Regexp, i32>>> {
     /// arguments as `std::unordered_map::try_emplace()`, namely that these
     /// functions will not move from rvalue arguments if insertions do not happen.
     #[inline]
-    pub unsafe fn try_emplace_regexp(this: *mut Self, k: *mut *mut Regexp) -> pair<RawHashSetIteratorRegexp, bool> {
+    pub unsafe fn try_emplace(this: *mut Self, k: *mut *mut Regexp) -> pair<RawHashSetIteratorRegexp, bool> {
         Self::try_emplace_impl_regexp(this, k)
     }
 
@@ -57,7 +57,7 @@ impl raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<*mut Regexp, i32>>> {
             // the other branches, due to the usage of a temporary object. In the
             // event that this causes problems (such as a performance regression or
             // a stack overflow), this branch should be modified or removed.
-            raw_hash_set_2::<FlatHashMapPolicy<*mut Regexp, i32>>::emplace_at::<*mut *mut Regexp, i32, *mut Regexp, i32>(
+            raw_hash_set_2::<FlatHashMapPolicy<*mut Regexp, i32>>::emplace_at::<*mut Regexp, i32, *mut *mut Regexp, i32>(
                 this as *mut raw_hash_set_2<FlatHashMapPolicy<*mut Regexp, i32>>,
                 res.first,
                 k,
@@ -65,9 +65,10 @@ impl raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<*mut Regexp, i32>>> {
             );
         }
         pair::with_u1(
-            raw_hash_set_2::<FlatHashMapPolicy<*mut Regexp, i32>>::non_iterable_iterator_at_slot::<
-                map_slot_type<*mut Regexp, i32>,
-            >(this as *mut raw_hash_set_2<FlatHashMapPolicy<*mut Regexp, i32>>, res.first),
+            raw_hash_set_2::non_iterable_iterator_at_slot(
+                this as *mut raw_hash_set_2<FlatHashMapPolicy<*mut Regexp, i32>>,
+                res.first,
+            ),
             res.second,
         )
     }
@@ -75,17 +76,17 @@ impl raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<*mut Regexp, i32>>> {
 
 impl raw_hash_map<RawHashSetI8> {
     #[inline]
-    pub unsafe fn try_emplace_string(
+    pub unsafe fn try_emplace(
         this: *mut Self,
         k: *mut string,
         args: *mut Option<unsafe fn()>,
         args_2: *mut Option<unsafe fn()>,
     ) -> pair<RawHashSetIteratorStringFlatHashMapPolicyFn, bool> {
-        Self::try_emplace_impl_string(this, k, args, args_2)
+        Self::try_emplace_impl_fn(this, k, args, args_2)
     }
 
     #[inline]
-    pub unsafe fn try_emplace_impl_string(
+    pub unsafe fn try_emplace_impl_fn(
         this: *mut Self,
         k: *mut string,
         args: *mut Option<unsafe fn()>,
@@ -93,8 +94,6 @@ impl raw_hash_map<RawHashSetI8> {
     ) -> pair<RawHashSetIteratorStringFlatHashMapPolicyFn, bool> {
         let res = RawHashSetI8::find_or_prepare_insert_string::<
             map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>,
-            pair<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>,
-            FlatHashMapPolicyBase,
         >(this as *mut RawHashSetI8, k);
         if res.second {
             // Try to avoid using std::tuple since that slows compilation.
@@ -103,27 +102,17 @@ impl raw_hash_map<RawHashSetI8> {
             // Trick to avoid unnecessary
             // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
-            RawHashSetI8::emplace_at_2::<
-                tuple_1_2<*mut string>,
-                tuple_2<*mut Option<unsafe fn()>, *mut Option<unsafe fn()>>,
-            >(
+            RawHashSetI8::emplace_at_2(
                 this as *mut RawHashSetI8,
                 res.first,
                 PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_move::<*mut string, tuple_1_2<*mut string>, string>(k),
-                &mut forward_as_tuple_3::<
-                    *mut Option<unsafe fn()>,
-                    *mut Option<unsafe fn()>,
-                    tuple_2<*mut Option<unsafe fn()>, *mut Option<unsafe fn()>>,
-                >(args, args_2),
+                &mut forward_as_tuple_2::<string, _, tuple_1_2<*mut string>>(k),
+                &mut forward_as_tuple_with_2_args_2::<_, _, tuple_2<*mut Option<unsafe fn()>, *mut Option<unsafe fn()>>>(
+                    args, args_2,
+                ),
             );
         }
-        pair::with_u1(
-            RawHashSetI8::non_iterable_iterator_at_slot::<
-                map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>,
-            >(this as *mut RawHashSetI8, res.first),
-            res.second,
-        )
+        pair::with_u1(RawHashSetI8::non_iterable_iterator_at_slot(this as *mut RawHashSetI8, res.first), res.second)
     }
 }
 
@@ -144,10 +133,9 @@ impl raw_hash_map<RawHashSetFastTypeIdType> {
         // It is safe to use unchecked_deref here because try_emplace
         // will always return an iterator pointing to a valid item in the table,
         // since it inserts if nothing is found for the given key.
-        FlatHashMapPolicyBase::value_mut::<
-            FastTypeIdType,
-            Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
-        >(RawHashSetFastTypeIdType::unchecked_deref(Self::try_emplace_fast_type_id_type(this, key).first))
+        FlatHashMapPolicyBase::value_mut(RawHashSetFastTypeIdType::unchecked_deref(
+            Self::try_emplace_fast_type_id_type(this, key).first,
+        ))
     }
 
     #[inline]
@@ -178,9 +166,7 @@ impl raw_hash_map<RawHashSetFastTypeIdType> {
             >(this as *mut RawHashSetFastTypeIdType, res.first, k, &mut None);
         }
         pair::with_u1(
-            RawHashSetFastTypeIdType::non_iterable_iterator_at_slot::<
-                map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
-            >(this as *mut RawHashSetFastTypeIdType, res.first),
+            RawHashSetFastTypeIdType::non_iterable_iterator_at_slot(this as *mut RawHashSetFastTypeIdType, res.first),
             res.second,
         )
     }

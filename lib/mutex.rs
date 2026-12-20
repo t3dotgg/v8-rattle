@@ -8,8 +8,9 @@
 //
 // From third_party/libc++/src/include/__mutex/mutex.h, third_party/libc++/src/include/__mutex/once_flag.h
 
+use std::ptr;
 use crate::lib::tuple::{get_move_tuple, tuple_1_2};
-use crate::lib::type_traits::{Call_2, __invoke_3};
+use crate::lib::type_traits::{Call_2, __invoke_with_arg_2};
 use crate::lib::utility::__integer_sequence_0;
 #[cfg(feature = "v8")]
 use crate::lib::pthread::PTHREAD_MUTEX_TIMED_NP;
@@ -41,10 +42,7 @@ impl mutex {
                     __kind: PTHREAD_MUTEX_TIMED_NP as i32,
                     __spins: 0,
                     __elision: 0,
-                    __list: __pthread_internal_list {
-                        __prev: std::ptr::null_mut::<__pthread_internal_list>(),
-                        __next: std::ptr::null_mut::<__pthread_internal_list>(),
-                    },
+                    __list: __pthread_internal_list { __prev: ptr::null_mut(), __next: ptr::null_mut() },
                 },
             },
         }
@@ -100,12 +98,6 @@ impl<T: Copy> CallOnceParamCallClosure<tuple_1_2<*mut T>> {
     where
         T: Call_2,
     {
-        __invoke_3::<T>(get_move_tuple::<T>((*(*this).this_).__f));
+        __invoke_with_arg_2(get_move_tuple((*(*this).this_).__f));
     }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../embed/lib/mutex.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

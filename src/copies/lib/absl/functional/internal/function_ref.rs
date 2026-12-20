@@ -15,10 +15,10 @@
 // From third_party/abseil-cpp/absl/functional/internal/function_ref.h
 
 use crate::lib::absl::functional::internal::function_ref::{
-    invoke_object, invoke_object_3, invoke_object_bool, invoke_object_build_virtual_arguments_object_closure,
-    invoke_object_execute_while_parked_closure, invoke_object_reduce_result, invoke_object_ref, invoke_object_ref_2,
-    invoke_object_usize, invoke_object_value_node, invoke_object_void_ptr_reduce_result, invoke_object_void_ptr_ref,
-    invoke_object_void_ptr_void,
+    invoke_object, invoke_object_bool, invoke_object_build_virtual_arguments_object_closure,
+    invoke_object_execute_while_parked_closure, invoke_object_hash_key, invoke_object_js_function_ref,
+    invoke_object_reduce_result_value_node, invoke_object_reduce_result_void_ptr, invoke_object_ref_void_ptr,
+    invoke_object_ref_void_ptr_2, invoke_object_with_2_args, invoke_object_with_2_args_ref, invoke_object_with_arg,
 };
 use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
@@ -239,39 +239,41 @@ use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 
 pub unsafe fn invoke_object_plain_iterate_pointers_for_testing_closure(p0: usize) {
-    invoke_object_ref_2::<IteratePointersForTestingClosure>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr_2::<IteratePointersForTestingClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_finalize_garbage_collection_closure(p0: usize) {
-    invoke_object_ref_2::<FinalizeGarbageCollectionClosure>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr_2::<FinalizeGarbageCollectionClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_visit_local_roots_closure(p0: usize) {
-    invoke_object_ref_2::<VisitLocalRootsClosure>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr_2::<VisitLocalRootsClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_collect_garbage_for_testing_closure(p0: usize) {
-    invoke_object_ref_2::<CollectGarbageForTestingClosure>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr_2::<CollectGarbageForTestingClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_collect_garbage_closure(p0: usize) {
-    invoke_object_ref_2::<HeapCollectGarbageClosure>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr_2::<HeapCollectGarbageClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_mark_reachable_objects_closure(p0: usize) {
-    invoke_object_ref_2::<MarkReachableObjectsClosure>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr_2::<MarkReachableObjectsClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_execute_background_thread_while_parked_closure_2(p0: usize) {
-    invoke_object_ref::<ExecuteBackgroundThreadWhileParkedClosure<ParseOnBackgroundClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteBackgroundThreadWhileParkedClosure<ParseOnBackgroundClosure>>(rt::same_bytes(
+        p0,
+    ))
 }
 
 pub unsafe fn invoke_object_plain_execute_background_thread_while_parked_closure(p0: usize) {
-    invoke_object_ref::<ExecuteBackgroundThreadWhileParkedClosure<ExecuteJobImplClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteBackgroundThreadWhileParkedClosure<ExecuteJobImplClosure>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_execute_while_parked_closure_3(p0: usize) {
-    invoke_object_ref::<ExecuteWhileParkedClosure<ParkedMutexGuardClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteWhileParkedClosure<ParkedMutexGuardClosure>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_execute_while_parked_closure_2(p0: usize) {
@@ -283,278 +285,282 @@ pub unsafe fn invoke_object_plain_execute_while_parked_closure_4(p0: usize) {
 }
 
 pub unsafe fn invoke_object_plain_execute_while_parked_closure_7(p0: usize) {
-    invoke_object_ref::<ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_execute_while_parked_closure_8(p0: usize) {
-    invoke_object_ref::<ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_execute_while_parked_closure(p0: usize) {
-    invoke_object_ref::<ExecuteWhileParkedClosure<EnterGlobalSafepointScopeClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteWhileParkedClosure<EnterGlobalSafepointScopeClosure>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_execute_while_parked_closure_6(p0: usize) {
-    invoke_object_ref::<ExecuteWhileParkedClosure<LockMutexClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteWhileParkedClosure<LockMutexClosure>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_execute_while_parked_closure_5(p0: usize) {
-    invoke_object_ref::<ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_3(p0: usize) {
-    invoke_object_ref::<ExecuteMainThreadWhileParkedClosure<WaitUntilCompilationJobsDoneClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteMainThreadWhileParkedClosure<WaitUntilCompilationJobsDoneClosure>>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_4(p0: usize) {
-    invoke_object_ref::<ExecuteMainThreadWhileParkedClosure<SerializeDeserializeAndVerifyForTestingClosure>>(
+    invoke_object_ref_void_ptr::<ExecuteMainThreadWhileParkedClosure<SerializeDeserializeAndVerifyForTestingClosure>>(
         rt::same_bytes(p0),
     )
 }
 
 pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure(p0: usize) {
-    invoke_object_ref::<ExecuteMainThreadWhileParkedClosure<DeinitClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteMainThreadWhileParkedClosure<DeinitClosure>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_2(p0: usize) {
-    invoke_object_ref::<ExecuteMainThreadWhileParkedClosure<AwaitCompileJobsClosure>>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr::<ExecuteMainThreadWhileParkedClosure<AwaitCompileJobsClosure>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_sleep_in_safepoint_closure(p0: usize) {
-    invoke_object_ref_2::<SleepInSafepointClosure>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr_2::<SleepInSafepointClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_take_snapshot_closure(p0: usize) {
-    invoke_object_ref_2::<TakeSnapshotClosure>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr_2::<TakeSnapshotClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_write_snapshot_to_disk_after_gc_closure(p0: usize) {
-    invoke_object_ref_2::<WriteSnapshotToDiskAfterGCClosure>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr_2::<WriteSnapshotToDiskAfterGCClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_query_objects_closure(p0: usize) {
-    invoke_object_ref_2::<QueryObjectsClosure>(rt::same_bytes(p0))
+    invoke_object_ref_void_ptr_2::<QueryObjectsClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_erase_if_closure(p0: usize, p1: *const ctrl_t, p2: *mut rt::c_void) {
-    invoke_object_void_ptr_ref::<*const ctrl_t, *mut rt::c_void, HashtableFreeFunctionsAccessEraseIfClosure>(
-        rt::same_bytes(p0),
-        p1,
-        p2,
-    )
+    invoke_object_with_2_args_ref::<_, _, HashtableFreeFunctionsAccessEraseIfClosure>(rt::same_bytes(p0), p1, p2)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*const HeapObjectHeader>, *const HeapObjectHeader, true, 0, *const HeapObjectHeader>(
-        rt::same_bytes(p0),
-        p1,
-    )
+    invoke_object_hash_key::<
+        HashEqHash<*const HeapObjectHeader>,
+        *const HeapObjectHeader,
+        true,
+        0,
+        *const HeapObjectHeader,
+    >(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_2(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*const HeapObjectHeader>, *mut HeapObjectHeader, true, 0, *mut HeapObjectHeader>(
+    invoke_object_hash_key::<HashEqHash<*const HeapObjectHeader>, *mut HeapObjectHeader, true, 0, *mut HeapObjectHeader>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_3(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*const AstRawString>, *const AstRawString, true, 0, *const AstRawString>(
+    invoke_object_hash_key::<HashEqHash<*const AstRawString>, *const AstRawString, true, 0, *const AstRawString>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_4(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*const Instruction>, *const Instruction, true, 0, *const Instruction>(
+    invoke_object_hash_key::<HashEqHash<*const Instruction>, *const Instruction, true, 0, *const Instruction>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_5(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*const AllocateOp>, *const AllocateOp, true, 0, *const AllocateOp>(
+    invoke_object_hash_key::<HashEqHash<*const AllocateOp>, *const AllocateOp, true, 0, *const AllocateOp>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_6(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*const PackNode>, *const PackNode, true, 0, *const PackNode>(
+    invoke_object_hash_key::<HashEqHash<*const PackNode>, *const PackNode, true, 0, *const PackNode>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_7(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*const BasicBlock>, *const BasicBlock, true, 0, *const BasicBlock>(
+    invoke_object_hash_key::<HashEqHash<*const BasicBlock>, *const BasicBlock, true, 0, *const BasicBlock>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_8(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*const NodeBase>, *const NodeBase, true, 0, *const NodeBase>(
+    invoke_object_hash_key::<HashEqHash<*const NodeBase>, *const NodeBase, true, 0, *const NodeBase>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_9(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut HeapObjectHeader>, *mut HeapObjectHeader, true, 0, *mut HeapObjectHeader>(
+    invoke_object_hash_key::<HashEqHash<*mut HeapObjectHeader>, *mut HeapObjectHeader, true, 0, *mut HeapObjectHeader>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_10(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut Isolate>, *mut Isolate, true, 0, *mut Isolate>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut Isolate>, *mut Isolate, true, 0, *mut Isolate>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_11(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NormalPage>, *mut NormalPage, true, 0, *mut NormalPage>(
+    invoke_object_hash_key::<HashEqHash<*mut NormalPage>, *mut NormalPage, true, 0, *mut NormalPage>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_12(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut Block>, *mut Block, true, 0, *mut Block>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut Block>, *mut Block, true, 0, *mut Block>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_13(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut BasicBlock>, *mut BasicBlock, true, 0, *mut BasicBlock>(
+    invoke_object_hash_key::<HashEqHash<*mut BasicBlock>, *mut BasicBlock, true, 0, *mut BasicBlock>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_14(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut DeoptFrame>, *mut DeoptFrame, true, 0, *mut DeoptFrame>(
+    invoke_object_hash_key::<HashEqHash<*mut DeoptFrame>, *mut DeoptFrame, true, 0, *mut DeoptFrame>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_15(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut InlinedAllocation>, *mut InlinedAllocation, true, 0, *mut InlinedAllocation>(
+    invoke_object_hash_key::<HashEqHash<*mut InlinedAllocation>, *mut InlinedAllocation, true, 0, *mut InlinedAllocation>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_16(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut LoadTaggedField>, *mut LoadTaggedField, true, 0, *mut LoadTaggedField>(
+    invoke_object_hash_key::<HashEqHash<*mut LoadTaggedField>, *mut LoadTaggedField, true, 0, *mut LoadTaggedField>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_17(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Abort, true, 0, *mut Abort>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Abort, true, 0, *mut Abort>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_18(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut AllocateElementsArray, true, 0, *mut AllocateElementsArray>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut AllocateElementsArray, true, 0, *mut AllocateElementsArray>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_19(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut AllocationBlock, true, 0, *mut AllocationBlock>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut AllocationBlock, true, 0, *mut AllocationBlock>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_20(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ArgumentsElements, true, 0, *mut ArgumentsElements>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ArgumentsElements, true, 0, *mut ArgumentsElements>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_21(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ArgumentsLength, true, 0, *mut ArgumentsLength>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ArgumentsLength, true, 0, *mut ArgumentsLength>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_22(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut AssertInt32, true, 0, *mut AssertInt32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut AssertInt32, true, 0, *mut AssertInt32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_23(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut AssertPeeled, true, 0, *mut AssertPeeled>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut AssertPeeled, true, 0, *mut AssertPeeled>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_24(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut AssertRangeFloat64, true, 0, *mut AssertRangeFloat64>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut AssertRangeFloat64, true, 0, *mut AssertRangeFloat64>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_25(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut AssertRangeInt32, true, 0, *mut AssertRangeInt32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut AssertRangeInt32, true, 0, *mut AssertRangeInt32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_26(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut AssumeMap, true, 0, *mut AssumeMap>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut AssumeMap, true, 0, *mut AssumeMap>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_27(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut AssumeType, true, 0, *mut AssumeType>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut AssumeType, true, 0, *mut AssumeType>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_28(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut BigIntBinaryOperation, true, 0, *mut BigIntBinaryOperation>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut BigIntBinaryOperation, true, 0, *mut BigIntBinaryOperation>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_29(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut BigIntCompare, true, 0, *mut BigIntCompare>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut BigIntCompare, true, 0, *mut BigIntCompare>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_30(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut BigIntNegate, true, 0, *mut BigIntNegate>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut BigIntNegate, true, 0, *mut BigIntNegate>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_31(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut BranchIfFloat64Compare, true, 0, *mut BranchIfFloat64Compare>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut BranchIfFloat64Compare, true, 0, *mut BranchIfFloat64Compare>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_32(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut BranchIfFloat64IsHole, true, 0, *mut BranchIfFloat64IsHole>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut BranchIfFloat64IsHole, true, 0, *mut BranchIfFloat64IsHole>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_33(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut BranchIfFloat64IsUndefinedOrHole,
         true,
@@ -564,7 +570,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_33(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_34(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut BranchIfFloat64ToBooleanTrue,
         true,
@@ -574,7 +580,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_34(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_35(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut BranchIfHoleyFloat64ToBooleanTrue,
         true,
@@ -584,7 +590,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_35(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_36(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut BranchIfInt32BitwiseAndNonZero,
         true,
@@ -594,14 +600,14 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_36(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_37(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut BranchIfInt32Compare, true, 0, *mut BranchIfInt32Compare>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut BranchIfInt32Compare, true, 0, *mut BranchIfInt32Compare>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_38(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut BranchIfInt32ToBooleanTrue,
         true,
@@ -611,7 +617,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_38(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_39(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut BranchIfIntPtrToBooleanTrue,
         true,
@@ -621,42 +627,42 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_39(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_40(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut BranchIfJSReceiver, true, 0, *mut BranchIfJSReceiver>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut BranchIfJSReceiver, true, 0, *mut BranchIfJSReceiver>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_41(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut BranchIfReferenceEqual, true, 0, *mut BranchIfReferenceEqual>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut BranchIfReferenceEqual, true, 0, *mut BranchIfReferenceEqual>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_42(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut BranchIfRootConstant, true, 0, *mut BranchIfRootConstant>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut BranchIfRootConstant, true, 0, *mut BranchIfRootConstant>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_43(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut BranchIfSmi, true, 0, *mut BranchIfSmi>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut BranchIfSmi, true, 0, *mut BranchIfSmi>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_44(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut BranchIfToBooleanTrue, true, 0, *mut BranchIfToBooleanTrue>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut BranchIfToBooleanTrue, true, 0, *mut BranchIfToBooleanTrue>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_45(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut BranchIfTypedArrayBounds,
         true,
@@ -666,28 +672,31 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_45(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_46(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut BranchIfUint32Compare, true, 0, *mut BranchIfUint32Compare>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut BranchIfUint32Compare, true, 0, *mut BranchIfUint32Compare>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_47(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut BranchIfUndefinedOrNull, true, 0, *mut BranchIfUndefinedOrNull>(
-        rt::same_bytes(p0),
-        p1,
-    )
+    invoke_object_hash_key::<
+        HashEqHash<*mut NodeBase>,
+        *mut BranchIfUndefinedOrNull,
+        true,
+        0,
+        *mut BranchIfUndefinedOrNull,
+    >(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_48(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut BranchIfUndetectable, true, 0, *mut BranchIfUndetectable>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut BranchIfUndetectable, true, 0, *mut BranchIfUndetectable>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_49(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut BuiltinStringFromCharCode,
         true,
@@ -697,7 +706,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_49(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_50(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut BuiltinStringPrototypeCharCodeOrCodePointAt,
         true,
@@ -707,71 +716,71 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_50(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_51(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Call, true, 0, *mut Call>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Call, true, 0, *mut Call>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_52(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CallBuiltin, true, 0, *mut CallBuiltin>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CallBuiltin, true, 0, *mut CallBuiltin>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_53(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CallForwardVarargs, true, 0, *mut CallForwardVarargs>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CallForwardVarargs, true, 0, *mut CallForwardVarargs>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_54(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CallKnownApiFunction, true, 0, *mut CallKnownApiFunction>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CallKnownApiFunction, true, 0, *mut CallKnownApiFunction>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_55(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CallKnownBuiltin, true, 0, *mut CallKnownBuiltin>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CallKnownBuiltin, true, 0, *mut CallKnownBuiltin>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_56(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CallKnownJSFunction, true, 0, *mut CallKnownJSFunction>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CallKnownJSFunction, true, 0, *mut CallKnownJSFunction>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_57(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CallRuntime, true, 0, *mut CallRuntime>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CallRuntime, true, 0, *mut CallRuntime>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_58(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CallSelf, true, 0, *mut CallSelf>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CallSelf, true, 0, *mut CallSelf>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_59(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CallWithArrayLike, true, 0, *mut CallWithArrayLike>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CallWithArrayLike, true, 0, *mut CallWithArrayLike>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_60(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CallWithSpread, true, 0, *mut CallWithSpread>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CallWithSpread, true, 0, *mut CallWithSpread>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_61(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut ChangeFloat64ToHoleyFloat64,
         true,
@@ -781,14 +790,14 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_61(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_62(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ChangeInt32ToFloat64, true, 0, *mut ChangeInt32ToFloat64>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ChangeInt32ToFloat64, true, 0, *mut ChangeInt32ToFloat64>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_63(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut ChangeInt32ToHoleyFloat64,
         true,
@@ -798,21 +807,21 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_63(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_64(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ChangeIntPtrToFloat64, true, 0, *mut ChangeIntPtrToFloat64>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ChangeIntPtrToFloat64, true, 0, *mut ChangeIntPtrToFloat64>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_65(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ChangeUint32ToFloat64, true, 0, *mut ChangeUint32ToFloat64>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ChangeUint32ToFloat64, true, 0, *mut ChangeUint32ToFloat64>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_66(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut ChangeUint32ToHoleyFloat64,
         true,
@@ -822,7 +831,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_66(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_67(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckCacheIndicesNotCleared,
         true,
@@ -832,14 +841,14 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_67(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_68(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckConstructResult, true, 0, *mut CheckConstructResult>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckConstructResult, true, 0, *mut CheckConstructResult>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_69(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckDerivedConstructResult,
         true,
@@ -849,49 +858,52 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_69(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_70(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckDetectableCallable, true, 0, *mut CheckDetectableCallable>(
-        rt::same_bytes(p0),
-        p1,
-    )
+    invoke_object_hash_key::<
+        HashEqHash<*mut NodeBase>,
+        *mut CheckDetectableCallable,
+        true,
+        0,
+        *mut CheckDetectableCallable,
+    >(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_71(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckDynamicValue, true, 0, *mut CheckDynamicValue>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckDynamicValue, true, 0, *mut CheckDynamicValue>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_72(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckFloat64IsSmi, true, 0, *mut CheckFloat64IsSmi>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckFloat64IsSmi, true, 0, *mut CheckFloat64IsSmi>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_73(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckFloat64SameValue, true, 0, *mut CheckFloat64SameValue>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckFloat64SameValue, true, 0, *mut CheckFloat64SameValue>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_74(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckHeapObject, true, 0, *mut CheckHeapObject>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckHeapObject, true, 0, *mut CheckHeapObject>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_75(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckHoleyFloat64IsSmi, true, 0, *mut CheckHoleyFloat64IsSmi>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckHoleyFloat64IsSmi, true, 0, *mut CheckHoleyFloat64IsSmi>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_76(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckHoleyFloat64NotHoleOrUndefined,
         true,
@@ -901,49 +913,49 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_76(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_77(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckHomomorphicMap, true, 0, *mut CheckHomomorphicMap>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckHomomorphicMap, true, 0, *mut CheckHomomorphicMap>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_78(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckInstanceType, true, 0, *mut CheckInstanceType>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckInstanceType, true, 0, *mut CheckInstanceType>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_79(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckInt32Condition, true, 0, *mut CheckInt32Condition>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckInt32Condition, true, 0, *mut CheckInt32Condition>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_80(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckInt32IsSmi, true, 0, *mut CheckInt32IsSmi>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckInt32IsSmi, true, 0, *mut CheckInt32IsSmi>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_81(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckIntPtrIsSmi, true, 0, *mut CheckIntPtrIsSmi>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckIntPtrIsSmi, true, 0, *mut CheckIntPtrIsSmi>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_82(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckJSDataViewBounds, true, 0, *mut CheckJSDataViewBounds>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckJSDataViewBounds, true, 0, *mut CheckJSDataViewBounds>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_83(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckJSReceiverOrNullOrUndefined,
         true,
@@ -953,18 +965,18 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_83(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_84(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckMaglevType, true, 0, *mut CheckMaglevType>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckMaglevType, true, 0, *mut CheckMaglevType>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_85(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckMaps, true, 0, *mut CheckMaps>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckMaps, true, 0, *mut CheckMaps>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_86(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckMapsWithAlreadyLoadedMap,
         true,
@@ -974,14 +986,14 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_86(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_87(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckMapsWithMigration, true, 0, *mut CheckMapsWithMigration>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckMapsWithMigration, true, 0, *mut CheckMapsWithMigration>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_88(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckMapsWithMigrationAndDeopt,
         true,
@@ -991,46 +1003,46 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_88(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_89(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckNotHole, true, 0, *mut CheckNotHole>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckNotHole, true, 0, *mut CheckNotHole>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_90(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckNotUndefined, true, 0, *mut CheckNotUndefined>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckNotUndefined, true, 0, *mut CheckNotUndefined>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_91(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckNumber, true, 0, *mut CheckNumber>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckNumber, true, 0, *mut CheckNumber>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_92(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckSmi, true, 0, *mut CheckSmi>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckSmi, true, 0, *mut CheckSmi>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_93(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckString, true, 0, *mut CheckString>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckString, true, 0, *mut CheckString>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_94(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckStringOrOddball, true, 0, *mut CheckStringOrOddball>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckStringOrOddball, true, 0, *mut CheckStringOrOddball>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_95(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckStringOrStringWrapper,
         true,
@@ -1040,60 +1052,63 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_95(p0: usize, p1: usize) -> usize
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_96(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckSymbol, true, 0, *mut CheckSymbol>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckSymbol, true, 0, *mut CheckSymbol>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_97(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckTypedArrayBounds, true, 0, *mut CheckTypedArrayBounds>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckTypedArrayBounds, true, 0, *mut CheckTypedArrayBounds>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_98(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckTypedArrayValid, true, 0, *mut CheckTypedArrayValid>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckTypedArrayValid, true, 0, *mut CheckTypedArrayValid>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_99(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckUint32IsSmi, true, 0, *mut CheckUint32IsSmi>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckUint32IsSmi, true, 0, *mut CheckUint32IsSmi>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_100(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckValue, true, 0, *mut CheckValue>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckValue, true, 0, *mut CheckValue>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_101(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckValueEqualsInt32, true, 0, *mut CheckValueEqualsInt32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckValueEqualsInt32, true, 0, *mut CheckValueEqualsInt32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_102(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckValueEqualsString, true, 0, *mut CheckValueEqualsString>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckValueEqualsString, true, 0, *mut CheckValueEqualsString>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_103(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedFloat64ToInt32, true, 0, *mut CheckedFloat64ToInt32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedFloat64ToInt32, true, 0, *mut CheckedFloat64ToInt32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_104(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckedFloat64ToSmiSizedInt32,
         true,
@@ -1103,14 +1118,14 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_104(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_105(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedFloat64ToUint32, true, 0, *mut CheckedFloat64ToUint32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedFloat64ToUint32, true, 0, *mut CheckedFloat64ToUint32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_106(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckedHoleyFloat64ToFloat64,
         true,
@@ -1120,7 +1135,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_106(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_107(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckedHoleyFloat64ToInt32,
         true,
@@ -1130,7 +1145,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_107(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_108(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckedHoleyFloat64ToSmiSizedInt32,
         true,
@@ -1140,7 +1155,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_108(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_109(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckedHoleyFloat64ToUint32,
         true,
@@ -1150,28 +1165,28 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_109(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_110(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedInt32ToUint32, true, 0, *mut CheckedInt32ToUint32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedInt32ToUint32, true, 0, *mut CheckedInt32ToUint32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_111(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedIntPtrToInt32, true, 0, *mut CheckedIntPtrToInt32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedIntPtrToInt32, true, 0, *mut CheckedIntPtrToInt32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_112(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedIntPtrToUint32, true, 0, *mut CheckedIntPtrToUint32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedIntPtrToUint32, true, 0, *mut CheckedIntPtrToUint32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_113(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckedInternalizedString,
         true,
@@ -1181,7 +1196,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_113(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_114(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckedNumberOrOddballToFloat64,
         true,
@@ -1191,7 +1206,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_114(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_115(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckedNumberOrOddballToHoleyFloat64,
         true,
@@ -1201,7 +1216,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_115(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_116(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckedNumberOrOddballToUint8Clamped,
         true,
@@ -1211,56 +1226,56 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_116(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_117(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedNumberToFloat64, true, 0, *mut CheckedNumberToFloat64>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedNumberToFloat64, true, 0, *mut CheckedNumberToFloat64>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_118(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedNumberToInt32, true, 0, *mut CheckedNumberToInt32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedNumberToInt32, true, 0, *mut CheckedNumberToInt32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_119(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedObjectToIndex, true, 0, *mut CheckedObjectToIndex>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedObjectToIndex, true, 0, *mut CheckedObjectToIndex>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_120(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedSmiDecrement, true, 0, *mut CheckedSmiDecrement>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedSmiDecrement, true, 0, *mut CheckedSmiDecrement>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_121(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedSmiIncrement, true, 0, *mut CheckedSmiIncrement>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedSmiIncrement, true, 0, *mut CheckedSmiIncrement>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_122(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedSmiSizedInt32, true, 0, *mut CheckedSmiSizedInt32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedSmiSizedInt32, true, 0, *mut CheckedSmiSizedInt32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_123(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedSmiTagFloat64, true, 0, *mut CheckedSmiTagFloat64>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedSmiTagFloat64, true, 0, *mut CheckedSmiTagFloat64>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_124(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CheckedSmiTagHoleyFloat64,
         true,
@@ -1270,137 +1285,143 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_124(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_125(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedSmiTagInt32, true, 0, *mut CheckedSmiTagInt32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedSmiTagInt32, true, 0, *mut CheckedSmiTagInt32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_126(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedSmiTagIntPtr, true, 0, *mut CheckedSmiTagIntPtr>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedSmiTagIntPtr, true, 0, *mut CheckedSmiTagIntPtr>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_127(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedSmiTagUint32, true, 0, *mut CheckedSmiTagUint32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedSmiTagUint32, true, 0, *mut CheckedSmiTagUint32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_128(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedSmiUntag, true, 0, *mut CheckedSmiUntag>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedSmiUntag, true, 0, *mut CheckedSmiUntag>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_129(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckedUint32ToInt32, true, 0, *mut CheckedUint32ToInt32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckedUint32ToInt32, true, 0, *mut CheckedUint32ToInt32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_130(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CheckpointedJump, true, 0, *mut CheckpointedJump>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CheckpointedJump, true, 0, *mut CheckpointedJump>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_131(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ConsStringMap, true, 0, *mut ConsStringMap>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ConsStringMap, true, 0, *mut ConsStringMap>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_132(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ConstantGapMove, true, 0, *mut ConstantGapMove>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ConstantGapMove, true, 0, *mut ConstantGapMove>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_133(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Construct, true, 0, *mut Construct>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Construct, true, 0, *mut Construct>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_134(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ConstructForwardVarargs, true, 0, *mut ConstructForwardVarargs>(
-        rt::same_bytes(p0),
-        p1,
-    )
+    invoke_object_hash_key::<
+        HashEqHash<*mut NodeBase>,
+        *mut ConstructForwardVarargs,
+        true,
+        0,
+        *mut ConstructForwardVarargs,
+    >(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_135(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ConstructWithSpread, true, 0, *mut ConstructWithSpread>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ConstructWithSpread, true, 0, *mut ConstructWithSpread>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_136(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ConvertHoleToUndefined, true, 0, *mut ConvertHoleToUndefined>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ConvertHoleToUndefined, true, 0, *mut ConvertHoleToUndefined>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_137(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ConvertReceiver, true, 0, *mut ConvertReceiver>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ConvertReceiver, true, 0, *mut ConvertReceiver>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_138(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CreateArrayLiteral, true, 0, *mut CreateArrayLiteral>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CreateArrayLiteral, true, 0, *mut CreateArrayLiteral>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_139(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CreateClosure, true, 0, *mut CreateClosure>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CreateClosure, true, 0, *mut CreateClosure>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_140(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CreateFastArrayElements, true, 0, *mut CreateFastArrayElements>(
-        rt::same_bytes(p0),
-        p1,
-    )
+    invoke_object_hash_key::<
+        HashEqHash<*mut NodeBase>,
+        *mut CreateFastArrayElements,
+        true,
+        0,
+        *mut CreateFastArrayElements,
+    >(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_141(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CreateFunctionContext, true, 0, *mut CreateFunctionContext>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CreateFunctionContext, true, 0, *mut CreateFunctionContext>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_142(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CreateObjectLiteral, true, 0, *mut CreateObjectLiteral>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CreateObjectLiteral, true, 0, *mut CreateObjectLiteral>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_143(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut CreateRegExpLiteral, true, 0, *mut CreateRegExpLiteral>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut CreateRegExpLiteral, true, 0, *mut CreateRegExpLiteral>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_144(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CreateShallowArrayLiteral,
         true,
@@ -1410,7 +1431,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_144(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_145(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut CreateShallowObjectLiteral,
         true,
@@ -1420,44 +1441,47 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_145(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_146(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Dead, true, 0, *mut Dead>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Dead, true, 0, *mut Dead>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_147(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut DeadValue, true, 0, *mut DeadValue>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut DeadValue, true, 0, *mut DeadValue>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_148(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut DebugBreak, true, 0, *mut DebugBreak>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut DebugBreak, true, 0, *mut DebugBreak>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_149(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut DefineKeyedOwnGeneric, true, 0, *mut DefineKeyedOwnGeneric>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut DefineKeyedOwnGeneric, true, 0, *mut DefineKeyedOwnGeneric>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_150(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut DefineNamedOwnGeneric, true, 0, *mut DefineNamedOwnGeneric>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut DefineNamedOwnGeneric, true, 0, *mut DefineNamedOwnGeneric>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_151(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut DeleteProperty, true, 0, *mut DeleteProperty>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut DeleteProperty, true, 0, *mut DeleteProperty>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_152(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Deopt, true, 0, *mut Deopt>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Deopt, true, 0, *mut Deopt>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_153(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut EnsureWritableFastElements,
         true,
@@ -1467,7 +1491,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_153(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_154(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut ExtendPropertiesBackingStore,
         true,
@@ -1477,36 +1501,42 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_154(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_155(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut FastCreateClosure, true, 0, *mut FastCreateClosure>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut FastCreateClosure, true, 0, *mut FastCreateClosure>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_156(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64Abs, true, 0, *mut Float64Abs>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64Abs, true, 0, *mut Float64Abs>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_157(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64Add, true, 0, *mut Float64Add>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64Add, true, 0, *mut Float64Add>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_158(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64Compare, true, 0, *mut Float64Compare>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64Compare, true, 0, *mut Float64Compare>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_159(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64Constant, true, 0, *mut Float64Constant>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64Constant, true, 0, *mut Float64Constant>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_160(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut Float64CountLeadingZeros,
         true,
@@ -1516,113 +1546,122 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_160(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_161(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64Divide, true, 0, *mut Float64Divide>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64Divide, true, 0, *mut Float64Divide>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_162(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64Exponentiate, true, 0, *mut Float64Exponentiate>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64Exponentiate, true, 0, *mut Float64Exponentiate>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_163(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64Ieee754Binary, true, 0, *mut Float64Ieee754Binary>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64Ieee754Binary, true, 0, *mut Float64Ieee754Binary>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_164(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64Ieee754Unary, true, 0, *mut Float64Ieee754Unary>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64Ieee754Unary, true, 0, *mut Float64Ieee754Unary>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_165(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64Max, true, 0, *mut Float64Max>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64Max, true, 0, *mut Float64Max>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_166(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64Min, true, 0, *mut Float64Min>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64Min, true, 0, *mut Float64Min>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_167(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64Modulus, true, 0, *mut Float64Modulus>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64Modulus, true, 0, *mut Float64Modulus>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_168(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64Multiply, true, 0, *mut Float64Multiply>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64Multiply, true, 0, *mut Float64Multiply>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_169(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64Negate, true, 0, *mut Float64Negate>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64Negate, true, 0, *mut Float64Negate>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_170(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64Round, true, 0, *mut Float64Round>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64Round, true, 0, *mut Float64Round>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_171(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64RoundToFloat32, true, 0, *mut Float64RoundToFloat32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64RoundToFloat32, true, 0, *mut Float64RoundToFloat32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_172(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64SameValue, true, 0, *mut Float64SameValue>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64SameValue, true, 0, *mut Float64SameValue>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_173(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64SpeculateSafeAdd, true, 0, *mut Float64SpeculateSafeAdd>(
-        rt::same_bytes(p0),
-        p1,
-    )
+    invoke_object_hash_key::<
+        HashEqHash<*mut NodeBase>,
+        *mut Float64SpeculateSafeAdd,
+        true,
+        0,
+        *mut Float64SpeculateSafeAdd,
+    >(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_174(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64Sqrt, true, 0, *mut Float64Sqrt>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64Sqrt, true, 0, *mut Float64Sqrt>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_175(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64Subtract, true, 0, *mut Float64Subtract>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64Subtract, true, 0, *mut Float64Subtract>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_176(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64ToBoolean, true, 0, *mut Float64ToBoolean>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64ToBoolean, true, 0, *mut Float64ToBoolean>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_177(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut Float64ToSilencedFloat64,
         true,
@@ -1632,57 +1671,60 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_177(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_178(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64ToString, true, 0, *mut Float64ToString>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64ToString, true, 0, *mut Float64ToString>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_179(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64ToTagged, true, 0, *mut Float64ToTagged>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64ToTagged, true, 0, *mut Float64ToTagged>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_180(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Float64ToUint8Clamped, true, 0, *mut Float64ToUint8Clamped>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Float64ToUint8Clamped, true, 0, *mut Float64ToUint8Clamped>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_181(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ForInNext, true, 0, *mut ForInNext>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ForInNext, true, 0, *mut ForInNext>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_182(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ForInPrepare, true, 0, *mut ForInPrepare>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ForInPrepare, true, 0, *mut ForInPrepare>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_183(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut FulfillPromise, true, 0, *mut FulfillPromise>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut FulfillPromise, true, 0, *mut FulfillPromise>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_184(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut FunctionEntryStackCheck, true, 0, *mut FunctionEntryStackCheck>(
-        rt::same_bytes(p0),
-        p1,
-    )
+    invoke_object_hash_key::<
+        HashEqHash<*mut NodeBase>,
+        *mut FunctionEntryStackCheck,
+        true,
+        0,
+        *mut FunctionEntryStackCheck,
+    >(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_185(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GapMove, true, 0, *mut GapMove>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GapMove, true, 0, *mut GapMove>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_186(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut GeneratorRestoreRegister,
         true,
@@ -1692,81 +1734,84 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_186(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_187(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GeneratorStore, true, 0, *mut GeneratorStore>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GeneratorStore, true, 0, *mut GeneratorStore>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_188(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericAdd, true, 0, *mut GenericAdd>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericAdd, true, 0, *mut GenericAdd>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_189(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericBitwiseAnd, true, 0, *mut GenericBitwiseAnd>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericBitwiseAnd, true, 0, *mut GenericBitwiseAnd>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_190(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericBitwiseNot, true, 0, *mut GenericBitwiseNot>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericBitwiseNot, true, 0, *mut GenericBitwiseNot>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_191(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericBitwiseOr, true, 0, *mut GenericBitwiseOr>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericBitwiseOr, true, 0, *mut GenericBitwiseOr>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_192(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericBitwiseXor, true, 0, *mut GenericBitwiseXor>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericBitwiseXor, true, 0, *mut GenericBitwiseXor>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_193(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericDecrement, true, 0, *mut GenericDecrement>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericDecrement, true, 0, *mut GenericDecrement>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_194(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericDivide, true, 0, *mut GenericDivide>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericDivide, true, 0, *mut GenericDivide>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_195(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericEqual, true, 0, *mut GenericEqual>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericEqual, true, 0, *mut GenericEqual>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_196(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericExponentiate, true, 0, *mut GenericExponentiate>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericExponentiate, true, 0, *mut GenericExponentiate>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_197(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericGreaterThan, true, 0, *mut GenericGreaterThan>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericGreaterThan, true, 0, *mut GenericGreaterThan>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_198(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut GenericGreaterThanOrEqual,
         true,
@@ -1776,63 +1821,63 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_198(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_199(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericIncrement, true, 0, *mut GenericIncrement>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericIncrement, true, 0, *mut GenericIncrement>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_200(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericLessThan, true, 0, *mut GenericLessThan>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericLessThan, true, 0, *mut GenericLessThan>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_201(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericLessThanOrEqual, true, 0, *mut GenericLessThanOrEqual>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericLessThanOrEqual, true, 0, *mut GenericLessThanOrEqual>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_202(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericModulus, true, 0, *mut GenericModulus>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericModulus, true, 0, *mut GenericModulus>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_203(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericMultiply, true, 0, *mut GenericMultiply>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericMultiply, true, 0, *mut GenericMultiply>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_204(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericNegate, true, 0, *mut GenericNegate>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericNegate, true, 0, *mut GenericNegate>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_205(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericShiftLeft, true, 0, *mut GenericShiftLeft>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericShiftLeft, true, 0, *mut GenericShiftLeft>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_206(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericShiftRight, true, 0, *mut GenericShiftRight>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericShiftRight, true, 0, *mut GenericShiftRight>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_207(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut GenericShiftRightLogical,
         true,
@@ -1842,21 +1887,21 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_207(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_208(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericStrictEqual, true, 0, *mut GenericStrictEqual>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericStrictEqual, true, 0, *mut GenericStrictEqual>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_209(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GenericSubtract, true, 0, *mut GenericSubtract>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GenericSubtract, true, 0, *mut GenericSubtract>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_210(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut GetContinuationPreservedEmbedderData,
         true,
@@ -1866,35 +1911,35 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_210(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_211(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GetIterator, true, 0, *mut GetIterator>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GetIterator, true, 0, *mut GetIterator>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_212(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GetKeyedGeneric, true, 0, *mut GetKeyedGeneric>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GetKeyedGeneric, true, 0, *mut GetKeyedGeneric>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_213(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GetSecondReturnedValue, true, 0, *mut GetSecondReturnedValue>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GetSecondReturnedValue, true, 0, *mut GetSecondReturnedValue>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_214(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut GetTemplateObject, true, 0, *mut GetTemplateObject>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut GetTemplateObject, true, 0, *mut GetTemplateObject>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_215(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut HandleNoHeapWritesInterrupt,
         true,
@@ -1904,28 +1949,28 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_215(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_216(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut HasInPrototypeChain, true, 0, *mut HasInPrototypeChain>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut HasInPrototypeChain, true, 0, *mut HasInPrototypeChain>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_217(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut HeapConstant, true, 0, *mut HeapConstant>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut HeapConstant, true, 0, *mut HeapConstant>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_218(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut HoleyFloat64Constant, true, 0, *mut HoleyFloat64Constant>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut HoleyFloat64Constant, true, 0, *mut HoleyFloat64Constant>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_219(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut HoleyFloat64IsUndefinedOrHole,
         true,
@@ -1935,99 +1980,99 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_219(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_220(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut HoleyFloat64ToTagged, true, 0, *mut HoleyFloat64ToTagged>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut HoleyFloat64ToTagged, true, 0, *mut HoleyFloat64ToTagged>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_221(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Identity, true, 0, *mut Identity>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Identity, true, 0, *mut Identity>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_222(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut InitialValue, true, 0, *mut InitialValue>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut InitialValue, true, 0, *mut InitialValue>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_223(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32AbsWithOverflow, true, 0, *mut Int32AbsWithOverflow>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32AbsWithOverflow, true, 0, *mut Int32AbsWithOverflow>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_224(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32Add, true, 0, *mut Int32Add>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32Add, true, 0, *mut Int32Add>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_225(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32AddWithOverflow, true, 0, *mut Int32AddWithOverflow>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32AddWithOverflow, true, 0, *mut Int32AddWithOverflow>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_226(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32BitwiseAnd, true, 0, *mut Int32BitwiseAnd>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32BitwiseAnd, true, 0, *mut Int32BitwiseAnd>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_227(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32BitwiseNot, true, 0, *mut Int32BitwiseNot>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32BitwiseNot, true, 0, *mut Int32BitwiseNot>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_228(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32BitwiseOr, true, 0, *mut Int32BitwiseOr>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32BitwiseOr, true, 0, *mut Int32BitwiseOr>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_229(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32BitwiseXor, true, 0, *mut Int32BitwiseXor>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32BitwiseXor, true, 0, *mut Int32BitwiseXor>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_230(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32Compare, true, 0, *mut Int32Compare>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32Compare, true, 0, *mut Int32Compare>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_231(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32Constant, true, 0, *mut Int32Constant>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32Constant, true, 0, *mut Int32Constant>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_232(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32CountLeadingZeros, true, 0, *mut Int32CountLeadingZeros>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32CountLeadingZeros, true, 0, *mut Int32CountLeadingZeros>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_233(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32Decrement, true, 0, *mut Int32Decrement>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32Decrement, true, 0, *mut Int32Decrement>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_234(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut Int32DecrementWithOverflow,
         true,
@@ -2037,28 +2082,31 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_234(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_235(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32Divide, true, 0, *mut Int32Divide>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32Divide, true, 0, *mut Int32Divide>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_236(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32DivideWithOverflow, true, 0, *mut Int32DivideWithOverflow>(
-        rt::same_bytes(p0),
-        p1,
-    )
+    invoke_object_hash_key::<
+        HashEqHash<*mut NodeBase>,
+        *mut Int32DivideWithOverflow,
+        true,
+        0,
+        *mut Int32DivideWithOverflow,
+    >(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_237(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32Increment, true, 0, *mut Int32Increment>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32Increment, true, 0, *mut Int32Increment>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_238(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut Int32IncrementWithOverflow,
         true,
@@ -2068,7 +2116,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_238(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_239(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut Int32ModulusWithOverflow,
         true,
@@ -2078,14 +2126,14 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_239(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_240(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32Multiply, true, 0, *mut Int32Multiply>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32Multiply, true, 0, *mut Int32Multiply>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_241(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut Int32MultiplyOverflownBits,
         true,
@@ -2095,7 +2143,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_241(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_242(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut Int32MultiplyWithOverflow,
         true,
@@ -2105,42 +2153,45 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_242(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_243(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32NegateWithOverflow, true, 0, *mut Int32NegateWithOverflow>(
-        rt::same_bytes(p0),
-        p1,
-    )
+    invoke_object_hash_key::<
+        HashEqHash<*mut NodeBase>,
+        *mut Int32NegateWithOverflow,
+        true,
+        0,
+        *mut Int32NegateWithOverflow,
+    >(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_244(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32ShiftLeft, true, 0, *mut Int32ShiftLeft>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32ShiftLeft, true, 0, *mut Int32ShiftLeft>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_245(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32ShiftRight, true, 0, *mut Int32ShiftRight>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32ShiftRight, true, 0, *mut Int32ShiftRight>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_246(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32ShiftRightLogical, true, 0, *mut Int32ShiftRightLogical>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32ShiftRightLogical, true, 0, *mut Int32ShiftRightLogical>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_247(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32Subtract, true, 0, *mut Int32Subtract>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32Subtract, true, 0, *mut Int32Subtract>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_248(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut Int32SubtractWithOverflow,
         true,
@@ -2150,99 +2201,102 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_248(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_249(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32ToBoolean, true, 0, *mut Int32ToBoolean>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32ToBoolean, true, 0, *mut Int32ToBoolean>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_250(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32ToNumber, true, 0, *mut Int32ToNumber>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32ToNumber, true, 0, *mut Int32ToNumber>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_251(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32ToString, true, 0, *mut Int32ToString>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32ToString, true, 0, *mut Int32ToString>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_252(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Int32ToUint8Clamped, true, 0, *mut Int32ToUint8Clamped>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Int32ToUint8Clamped, true, 0, *mut Int32ToUint8Clamped>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_253(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut IntPtrConstant, true, 0, *mut IntPtrConstant>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut IntPtrConstant, true, 0, *mut IntPtrConstant>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_254(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut IntPtrToBoolean, true, 0, *mut IntPtrToBoolean>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut IntPtrToBoolean, true, 0, *mut IntPtrToBoolean>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_255(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut IntPtrToNumber, true, 0, *mut IntPtrToNumber>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut IntPtrToNumber, true, 0, *mut IntPtrToNumber>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_256(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Jump, true, 0, *mut Jump>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Jump, true, 0, *mut Jump>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_257(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut JumpLoop, true, 0, *mut JumpLoop>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut JumpLoop, true, 0, *mut JumpLoop>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_258(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut LoadContextSlot, true, 0, *mut LoadContextSlot>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut LoadContextSlot, true, 0, *mut LoadContextSlot>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_259(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut LoadContextSlotNoCells, true, 0, *mut LoadContextSlotNoCells>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut LoadContextSlotNoCells, true, 0, *mut LoadContextSlotNoCells>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_260(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut LoadDataViewByteLength, true, 0, *mut LoadDataViewByteLength>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut LoadDataViewByteLength, true, 0, *mut LoadDataViewByteLength>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_261(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut LoadDataViewDataPointer, true, 0, *mut LoadDataViewDataPointer>(
-        rt::same_bytes(p0),
-        p1,
-    )
+    invoke_object_hash_key::<
+        HashEqHash<*mut NodeBase>,
+        *mut LoadDataViewDataPointer,
+        true,
+        0,
+        *mut LoadDataViewDataPointer,
+    >(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_262(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut LoadDictionaryField, true, 0, *mut LoadDictionaryField>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut LoadDictionaryField, true, 0, *mut LoadDictionaryField>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_263(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut LoadDoubleConstantTypedArrayElement,
         true,
@@ -2252,7 +2306,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_263(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_264(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut LoadDoubleDataViewElement,
         true,
@@ -2262,7 +2316,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_264(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_265(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut LoadDoubleTypedArrayElement,
         true,
@@ -2272,21 +2326,21 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_265(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_266(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut LoadEnumCacheLength, true, 0, *mut LoadEnumCacheLength>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut LoadEnumCacheLength, true, 0, *mut LoadEnumCacheLength>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_267(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut LoadFixedArrayElement, true, 0, *mut LoadFixedArrayElement>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut LoadFixedArrayElement, true, 0, *mut LoadFixedArrayElement>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_268(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut LoadFixedDoubleArrayElement,
         true,
@@ -2296,18 +2350,21 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_268(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_269(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut LoadFloat64, true, 0, *mut LoadFloat64>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut LoadFloat64, true, 0, *mut LoadFloat64>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_270(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut LoadGlobal, true, 0, *mut LoadGlobal>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut LoadGlobal, true, 0, *mut LoadGlobal>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_271(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut LoadHoleyFixedDoubleArrayElement,
         true,
@@ -2317,11 +2374,11 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_271(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_272(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut LoadInt32, true, 0, *mut LoadInt32>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut LoadInt32, true, 0, *mut LoadInt32>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_273(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut LoadInt32DataViewElement,
         true,
@@ -2331,7 +2388,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_273(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_274(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut LoadNamedFromSuperGeneric,
         true,
@@ -2341,14 +2398,14 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_274(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_275(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut LoadNamedGeneric, true, 0, *mut LoadNamedGeneric>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut LoadNamedGeneric, true, 0, *mut LoadNamedGeneric>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_276(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut LoadSignedIntConstantTypedArrayElement,
         true,
@@ -2358,7 +2415,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_276(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_277(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut LoadSignedIntTypedArrayElement,
         true,
@@ -2368,14 +2425,14 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_277(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_278(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut LoadTaggedField, true, 0, *mut LoadTaggedField>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut LoadTaggedField, true, 0, *mut LoadTaggedField>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_279(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut LoadTaggedFieldByFieldIndex,
         true,
@@ -2385,14 +2442,14 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_279(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_280(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut LoadTypedArrayLength, true, 0, *mut LoadTypedArrayLength>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut LoadTypedArrayLength, true, 0, *mut LoadTypedArrayLength>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_281(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut LoadUint32DataViewElement,
         true,
@@ -2402,7 +2459,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_281(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_282(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut LoadUnsignedIntConstantTypedArrayElement,
         true,
@@ -2412,7 +2469,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_282(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_283(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut LoadUnsignedIntTypedArrayElement,
         true,
@@ -2422,11 +2479,14 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_283(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_284(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut LogicalNot, true, 0, *mut LogicalNot>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut LogicalNot, true, 0, *mut LogicalNot>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_285(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut MajorGCForCompilerTesting,
         true,
@@ -2436,63 +2496,66 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_285(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_286(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut MapPrototypeGet, true, 0, *mut MapPrototypeGet>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut MapPrototypeGet, true, 0, *mut MapPrototypeGet>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_287(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut MapPrototypeGetInt32Key, true, 0, *mut MapPrototypeGetInt32Key>(
-        rt::same_bytes(p0),
-        p1,
-    )
+    invoke_object_hash_key::<
+        HashEqHash<*mut NodeBase>,
+        *mut MapPrototypeGetInt32Key,
+        true,
+        0,
+        *mut MapPrototypeGetInt32Key,
+    >(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_288(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut MaybeGrowFastElements, true, 0, *mut MaybeGrowFastElements>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut MaybeGrowFastElements, true, 0, *mut MaybeGrowFastElements>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_289(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut MigrateMapIfNeeded, true, 0, *mut MigrateMapIfNeeded>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut MigrateMapIfNeeded, true, 0, *mut MigrateMapIfNeeded>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_290(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut NewConsString, true, 0, *mut NewConsString>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut NewConsString, true, 0, *mut NewConsString>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_291(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut NumberToString, true, 0, *mut NumberToString>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut NumberToString, true, 0, *mut NumberToString>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_292(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ObjectIsArray, true, 0, *mut ObjectIsArray>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ObjectIsArray, true, 0, *mut ObjectIsArray>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_293(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ProcessWasmArgument, true, 0, *mut ProcessWasmArgument>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ProcessWasmArgument, true, 0, *mut ProcessWasmArgument>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_294(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut ReduceInterruptBudgetForLoop,
         true,
@@ -2502,7 +2565,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_294(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_295(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut ReduceInterruptBudgetForReturn,
         true,
@@ -2512,40 +2575,43 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_295(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_296(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut RegisterInput, true, 0, *mut RegisterInput>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut RegisterInput, true, 0, *mut RegisterInput>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_297(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut RestLength, true, 0, *mut RestLength>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut RestLength, true, 0, *mut RestLength>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_298(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Retain, true, 0, *mut Retain>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Retain, true, 0, *mut Retain>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_299(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Return, true, 0, *mut Return>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Return, true, 0, *mut Return>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_300(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ReturnedValue, true, 0, *mut ReturnedValue>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ReturnedValue, true, 0, *mut ReturnedValue>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_301(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut RootConstant, true, 0, *mut RootConstant>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut RootConstant, true, 0, *mut RootConstant>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_302(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut SetContinuationPreservedEmbedderData,
         true,
@@ -2555,49 +2621,49 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_302(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_303(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut SetKeyedGeneric, true, 0, *mut SetKeyedGeneric>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut SetKeyedGeneric, true, 0, *mut SetKeyedGeneric>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_304(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut SetNamedGeneric, true, 0, *mut SetNamedGeneric>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut SetNamedGeneric, true, 0, *mut SetNamedGeneric>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_305(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut SetPendingMessage, true, 0, *mut SetPendingMessage>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut SetPendingMessage, true, 0, *mut SetPendingMessage>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_306(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut SetPrototypeHas, true, 0, *mut SetPrototypeHas>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut SetPrototypeHas, true, 0, *mut SetPrototypeHas>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_307(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut SmiConstant, true, 0, *mut SmiConstant>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut SmiConstant, true, 0, *mut SmiConstant>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_308(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut SmiToString, true, 0, *mut SmiToString>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut SmiToString, true, 0, *mut SmiToString>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_309(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut StoreContextSlotWithWriteBarrier,
         true,
@@ -2607,7 +2673,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_309(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_310(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut StoreDoubleConstantTypedArrayElement,
         true,
@@ -2617,7 +2683,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_310(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_311(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut StoreDoubleDataViewElement,
         true,
@@ -2627,7 +2693,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_311(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_312(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut StoreDoubleTypedArrayElement,
         true,
@@ -2637,7 +2703,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_312(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_313(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut StoreFixedArrayElementNoWriteBarrier,
         true,
@@ -2647,7 +2713,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_313(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_314(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut StoreFixedArrayElementWithWriteBarrier,
         true,
@@ -2657,7 +2723,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_314(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_315(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut StoreFixedDoubleArrayElement,
         true,
@@ -2667,7 +2733,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_315(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_316(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut StoreFixedDoubleArrayHole,
         true,
@@ -2677,7 +2743,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_316(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_317(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut StoreFixedHoleyDoubleArrayElement,
         true,
@@ -2687,28 +2753,31 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_317(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_318(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut StoreFloat64, true, 0, *mut StoreFloat64>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut StoreFloat64, true, 0, *mut StoreFloat64>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_319(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut StoreFloat64ContextCell, true, 0, *mut StoreFloat64ContextCell>(
-        rt::same_bytes(p0),
-        p1,
-    )
+    invoke_object_hash_key::<
+        HashEqHash<*mut NodeBase>,
+        *mut StoreFloat64ContextCell,
+        true,
+        0,
+        *mut StoreFloat64ContextCell,
+    >(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_320(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut StoreGlobal, true, 0, *mut StoreGlobal>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut StoreGlobal, true, 0, *mut StoreGlobal>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_321(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut StoreInArrayLiteralGeneric,
         true,
@@ -2718,18 +2787,21 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_321(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_322(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut StoreInt32, true, 0, *mut StoreInt32>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut StoreInt32, true, 0, *mut StoreInt32>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_323(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut StoreInt32ContextCell, true, 0, *mut StoreInt32ContextCell>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut StoreInt32ContextCell, true, 0, *mut StoreInt32ContextCell>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_324(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut StoreInt32DataViewElement,
         true,
@@ -2739,7 +2811,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_324(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_325(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut StoreIntConstantTypedArrayElement,
         true,
@@ -2749,7 +2821,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_325(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_326(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut StoreIntTypedArrayElement,
         true,
@@ -2759,18 +2831,18 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_326(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_327(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut StoreMap, true, 0, *mut StoreMap>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut StoreMap, true, 0, *mut StoreMap>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_328(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut StoreSmiContextCell, true, 0, *mut StoreSmiContextCell>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut StoreSmiContextCell, true, 0, *mut StoreSmiContextCell>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_329(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut StoreTaggedFieldNoWriteBarrier,
         true,
@@ -2780,7 +2852,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_329(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_330(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut StoreTaggedFieldWithWriteBarrier,
         true,
@@ -2790,7 +2862,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_330(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_331(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut StoreTrustedPointerFieldWithWriteBarrier,
         true,
@@ -2800,121 +2872,130 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_331(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_332(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut StringAt, true, 0, *mut StringAt>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut StringAt, true, 0, *mut StringAt>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_333(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut StringConcat, true, 0, *mut StringConcat>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut StringConcat, true, 0, *mut StringConcat>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_334(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut StringEqual, true, 0, *mut StringEqual>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut StringEqual, true, 0, *mut StringEqual>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_335(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut StringIndexOf, true, 0, *mut StringIndexOf>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut StringIndexOf, true, 0, *mut StringIndexOf>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_336(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut StringLength, true, 0, *mut StringLength>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut StringLength, true, 0, *mut StringLength>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_337(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut StringLocaleCompareIntl, true, 0, *mut StringLocaleCompareIntl>(
-        rt::same_bytes(p0),
-        p1,
-    )
+    invoke_object_hash_key::<
+        HashEqHash<*mut NodeBase>,
+        *mut StringLocaleCompareIntl,
+        true,
+        0,
+        *mut StringLocaleCompareIntl,
+    >(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_338(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut StringSlice, true, 0, *mut StringSlice>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut StringSlice, true, 0, *mut StringSlice>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_339(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut StringSubstring, true, 0, *mut StringSubstring>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut StringSubstring, true, 0, *mut StringSubstring>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_340(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Switch, true, 0, *mut Switch>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Switch, true, 0, *mut Switch>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_341(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut TaggedCountLeadingZeros, true, 0, *mut TaggedCountLeadingZeros>(
-        rt::same_bytes(p0),
-        p1,
-    )
+    invoke_object_hash_key::<
+        HashEqHash<*mut NodeBase>,
+        *mut TaggedCountLeadingZeros,
+        true,
+        0,
+        *mut TaggedCountLeadingZeros,
+    >(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_342(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut TaggedEqual, true, 0, *mut TaggedEqual>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut TaggedEqual, true, 0, *mut TaggedEqual>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_343(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut TaggedIndexConstant, true, 0, *mut TaggedIndexConstant>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut TaggedIndexConstant, true, 0, *mut TaggedIndexConstant>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_344(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut TaggedNotEqual, true, 0, *mut TaggedNotEqual>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut TaggedNotEqual, true, 0, *mut TaggedNotEqual>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_345(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut TestInstanceOf, true, 0, *mut TestInstanceOf>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut TestInstanceOf, true, 0, *mut TestInstanceOf>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_346(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut TestTypeOf, true, 0, *mut TestTypeOf>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut TestTypeOf, true, 0, *mut TestTypeOf>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_347(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut TestUndetectable, true, 0, *mut TestUndetectable>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut TestUndetectable, true, 0, *mut TestUndetectable>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_348(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Throw, true, 0, *mut Throw>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Throw, true, 0, *mut Throw>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_349(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ThrowIfNotCallable, true, 0, *mut ThrowIfNotCallable>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ThrowIfNotCallable, true, 0, *mut ThrowIfNotCallable>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_350(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut ThrowIfNotSuperConstructor,
         true,
@@ -2924,7 +3005,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_350(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_351(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut ThrowReferenceErrorIfTdzHole,
         true,
@@ -2934,7 +3015,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_351(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_352(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut ThrowSuperAlreadyCalledIfNotTdzHole,
         true,
@@ -2944,7 +3025,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_352(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_353(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut ThrowSuperNotCalledIfTdzHole,
         true,
@@ -2954,37 +3035,37 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_353(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_354(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ToBoolean, true, 0, *mut ToBoolean>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ToBoolean, true, 0, *mut ToBoolean>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_355(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ToBooleanLogicalNot, true, 0, *mut ToBooleanLogicalNot>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ToBooleanLogicalNot, true, 0, *mut ToBooleanLogicalNot>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_356(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ToName, true, 0, *mut ToName>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ToName, true, 0, *mut ToName>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_357(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ToNumberOrNumeric, true, 0, *mut ToNumberOrNumeric>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ToNumberOrNumeric, true, 0, *mut ToNumberOrNumeric>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_358(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ToObject, true, 0, *mut ToObject>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ToObject, true, 0, *mut ToObject>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_359(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut ToString, true, 0, *mut ToString>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut ToString, true, 0, *mut ToString>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_360(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut TransitionAndStoreArrayElement,
         true,
@@ -2994,14 +3075,14 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_360(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_361(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut TransitionElementsKind, true, 0, *mut TransitionElementsKind>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut TransitionElementsKind, true, 0, *mut TransitionElementsKind>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_362(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut TransitionElementsKindOrCheckMap,
         true,
@@ -3011,11 +3092,11 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_362(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_363(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Trap, true, 0, *mut Trap>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Trap, true, 0, *mut Trap>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_364(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut TruncateCheckedNumberAsSafeIntToInt32,
         true,
@@ -3025,7 +3106,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_364(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_365(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut TruncateCheckedNumberOrOddballToInt32,
         true,
@@ -3035,7 +3116,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_365(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_366(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut TruncateFloat64AsSafeIntToInt32,
         true,
@@ -3045,14 +3126,14 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_366(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_367(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut TruncateFloat64ToInt32, true, 0, *mut TruncateFloat64ToInt32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut TruncateFloat64ToInt32, true, 0, *mut TruncateFloat64ToInt32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_368(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut TruncateHoleyFloat64AsSafeIntToInt32,
         true,
@@ -3062,7 +3143,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_368(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_369(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut TruncateHoleyFloat64ToInt32,
         true,
@@ -3072,14 +3153,14 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_369(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_370(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut TruncateUint32ToInt32, true, 0, *mut TruncateUint32ToInt32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut TruncateUint32ToInt32, true, 0, *mut TruncateUint32ToInt32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_371(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut TruncateUnsafeNumberAsSafeIntToInt32,
         true,
@@ -3089,7 +3170,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_371(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_372(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut TruncateUnsafeNumberOrOddballToInt32,
         true,
@@ -3099,42 +3180,42 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_372(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_373(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut TrustedConstant, true, 0, *mut TrustedConstant>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut TrustedConstant, true, 0, *mut TrustedConstant>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_374(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut TurbofanStaticAssert, true, 0, *mut TurbofanStaticAssert>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut TurbofanStaticAssert, true, 0, *mut TurbofanStaticAssert>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_375(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Uint32Constant, true, 0, *mut Uint32Constant>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Uint32Constant, true, 0, *mut Uint32Constant>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_376(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Uint32ToNumber, true, 0, *mut Uint32ToNumber>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Uint32ToNumber, true, 0, *mut Uint32ToNumber>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_377(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut Uint32ToUint8Clamped, true, 0, *mut Uint32ToUint8Clamped>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut Uint32ToUint8Clamped, true, 0, *mut Uint32ToUint8Clamped>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_378(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut UnsafeFloat64ToHoleyFloat64,
         true,
@@ -3144,14 +3225,14 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_378(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_379(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut UnsafeFloat64ToInt32, true, 0, *mut UnsafeFloat64ToInt32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut UnsafeFloat64ToInt32, true, 0, *mut UnsafeFloat64ToInt32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_380(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut UnsafeHoleyFloat64ToFloat64,
         true,
@@ -3161,7 +3242,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_380(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_381(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut UnsafeHoleyFloat64ToInt32,
         true,
@@ -3171,14 +3252,14 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_381(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_382(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut UnsafeInt32ToUint32, true, 0, *mut UnsafeInt32ToUint32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut UnsafeInt32ToUint32, true, 0, *mut UnsafeInt32ToUint32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_383(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut UnsafeNumberOrOddballToFloat64,
         true,
@@ -3188,7 +3269,7 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_383(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_384(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut UnsafeNumberOrOddballToHoleyFloat64,
         true,
@@ -3198,21 +3279,21 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_384(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_385(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut UnsafeNumberToFloat64, true, 0, *mut UnsafeNumberToFloat64>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut UnsafeNumberToFloat64, true, 0, *mut UnsafeNumberToFloat64>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_386(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut UnsafeSmiTagFloat64, true, 0, *mut UnsafeSmiTagFloat64>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut UnsafeSmiTagFloat64, true, 0, *mut UnsafeSmiTagFloat64>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_387(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<
+    invoke_object_hash_key::<
         HashEqHash<*mut NodeBase>,
         *mut UnsafeSmiTagHoleyFloat64,
         true,
@@ -3222,178 +3303,181 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_387(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_388(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut UnsafeSmiTagInt32, true, 0, *mut UnsafeSmiTagInt32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut UnsafeSmiTagInt32, true, 0, *mut UnsafeSmiTagInt32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_389(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut UnsafeSmiTagIntPtr, true, 0, *mut UnsafeSmiTagIntPtr>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut UnsafeSmiTagIntPtr, true, 0, *mut UnsafeSmiTagIntPtr>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_390(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut UnsafeSmiTagUint32, true, 0, *mut UnsafeSmiTagUint32>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut UnsafeSmiTagUint32, true, 0, *mut UnsafeSmiTagUint32>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_391(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut UnsafeSmiUntag, true, 0, *mut UnsafeSmiUntag>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut UnsafeSmiUntag, true, 0, *mut UnsafeSmiUntag>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_392(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut UnwrapStringWrapper, true, 0, *mut UnwrapStringWrapper>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut UnwrapStringWrapper, true, 0, *mut UnwrapStringWrapper>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_393(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut UpdateJSArrayLength, true, 0, *mut UpdateJSArrayLength>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut UpdateJSArrayLength, true, 0, *mut UpdateJSArrayLength>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_394(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut VirtualObject, true, 0, *mut VirtualObject>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut VirtualObject, true, 0, *mut VirtualObject>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_395(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut NodeBase>, *mut WeakMapPrototypeGet, true, 0, *mut WeakMapPrototypeGet>(
+    invoke_object_hash_key::<HashEqHash<*mut NodeBase>, *mut WeakMapPrototypeGet, true, 0, *mut WeakMapPrototypeGet>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_396(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut Phi>, *mut Phi, true, 0, *mut Phi>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut Phi>, *mut Phi, true, 0, *mut Phi>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_397(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut ValueNode>, *mut Phi, true, 0, *mut Phi>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut ValueNode>, *mut Phi, true, 0, *mut Phi>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_398(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut ValueNode>, *mut ValueNode, true, 0, *mut ValueNode>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashEqHash<*mut ValueNode>, *mut ValueNode, true, 0, *mut ValueNode>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
 pub unsafe fn invoke_object_plain_hash_eq_hash_399(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashEqHash<*mut VirtualObject>, *mut VirtualObject, true, 0, *mut VirtualObject>(
+    invoke_object_hash_key::<HashEqHash<*mut VirtualObject>, *mut VirtualObject, true, 0, *mut VirtualObject>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_string_hash(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<StringHash, string_view, true, 0, string_view>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<StringHash, string_view, true, 0, string_view>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_i32(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<i32>, i32, true, 0, i32>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<Hash<i32>, i32, true, 0, i32>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_op_index_pair(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<pair<OpIndex, i32>>, pair<OpIndex, i32>, true, 0, pair<OpIndex, i32>>(
+    invoke_object_hash_key::<Hash<pair<OpIndex, i32>>, pair<OpIndex, i32>, true, 0, pair<OpIndex, i32>>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_u32(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<u32>, u32, true, 0, u32>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<Hash<u32>, u32, true, 0, u32>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_usize(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<usize>, usize, true, 0, usize>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<Hash<usize>, usize, true, 0, usize>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_wasm_code_pointer(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<WasmCodePointer>, WasmCodePointer, true, 0, WasmCodePointer>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<Hash<WasmCodePointer>, WasmCodePointer, true, 0, WasmCodePointer>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_block_index(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<BlockIndex>, BlockIndex, true, 0, BlockIndex>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<Hash<BlockIndex>, BlockIndex, true, 0, BlockIndex>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_memory_address(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<MemoryAddress>, MemoryAddress, true, 0, *const MemoryAddress>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<Hash<MemoryAddress>, MemoryAddress, true, 0, *const MemoryAddress>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_op_index_hash(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<OpIndex>, OpIndex, true, 0, OpIndex>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<Hash<OpIndex>, OpIndex, true, 0, OpIndex>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_string(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<V<String>>, V<String>, true, 0, V<String>>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<Hash<V<String>>, V<String>, true, 0, V<String>>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_none(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<V<None_>>, V<None_>, true, 0, V<None_>>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<Hash<V<None_>>, V<None_>, true, 0, V<None_>>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_object_field(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<Hash<ObjectField>, ObjectField, true, 0, ObjectField>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<Hash<ObjectField>, ObjectField, true, 0, ObjectField>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_base_page(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<hash<*mut BasePage>, *mut BasePage, false, 8, *mut BasePage>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<hash<*mut BasePage>, *mut BasePage, false, 8, *mut BasePage>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_mutable_page(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashMutablePage, *mut MutablePage, false, 8, *mut MutablePage>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<HashMutablePage, *mut MutablePage, false, 8, *mut MutablePage>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_object_hasher(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<ObjectHasher, Tagged<CppGCManagedBase>, false, 8, Tagged<CppGCManagedBase>>(
+    invoke_object_hash_key::<ObjectHasher, Tagged<CppGCManagedBase>, false, 8, Tagged<CppGCManagedBase>>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_object_hasher_2(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<ObjectHasher, Tagged<CppHeapExternalObject>, false, 8, Tagged<CppHeapExternalObject>>(
+    invoke_object_hash_key::<ObjectHasher, Tagged<CppHeapExternalObject>, false, 8, Tagged<CppHeapExternalObject>>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_object_hasher_3(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<ObjectHasher, Tagged<ExternalString>, false, 8, Tagged<ExternalString>>(
+    invoke_object_hash_key::<ObjectHasher, Tagged<ExternalString>, false, 8, Tagged<ExternalString>>(
         rt::same_bytes(p0),
         p1,
     )
 }
 
 pub unsafe fn invoke_object_plain_object_hasher_4(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<ObjectHasher, TaggedHeapObject, false, 8, TaggedHeapObject>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<ObjectHasher, TaggedHeapObject, false, 8, TaggedHeapObject>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_object_hasher_5(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<ObjectHasher, Tagged<JSObject>, false, 8, Tagged<JSObject>>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<ObjectHasher, Tagged<JSObject>, false, 8, Tagged<JSObject>>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_object_hasher_6(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<ObjectHasher, Tagged<String>, false, 8, Tagged<String>>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<ObjectHasher, Tagged<String>, false, 8, Tagged<String>>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_retry_custom_allocate_closure(p0: usize) -> bool {
-    invoke_object::<bool, RetryCustomAllocateClosure>(rt::same_bytes(p0))
+    invoke_object::<_, RetryCustomAllocateClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_wasm_stack_entry_wrapper_closure(p0: usize, p1: usize, p2: i32) {
-    invoke_object_void_ptr_void::<usize, i32, WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure>(
+    invoke_object_with_2_args::<_, _, WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure>(
         rt::same_bytes(p0),
         p1,
         p2,
@@ -3401,7 +3485,7 @@ pub unsafe fn invoke_object_plain_build_wasm_stack_entry_wrapper_closure(p0: usi
 }
 
 pub unsafe fn invoke_object_plain_build_wasm_stack_entry_wrapper_closure_2(p0: usize, p1: usize, p2: i32) {
-    invoke_object_void_ptr_void::<usize, i32, WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure_2>(
+    invoke_object_with_2_args::<_, _, WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure_2>(
         rt::same_bytes(p0),
         p1,
         p2,
@@ -3413,23 +3497,23 @@ pub unsafe fn invoke_object_plain_out_of_line_allocate_impl_closure(p0: usize) -
 }
 
 pub unsafe fn invoke_object_plain_out_of_line_allocate_impl_closure_2(p0: usize) -> bool {
-    invoke_object::<bool, ObjectAllocatorOutOfLineAllocateImplClosure_2>(rt::same_bytes(p0))
+    invoke_object::<_, ObjectAllocatorOutOfLineAllocateImplClosure_2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_new_js_dispatch_handle_closure(p0: usize) -> bool {
-    invoke_object::<bool, NewJSDispatchHandleClosure<LocalFactory>>(rt::same_bytes(p0))
+    invoke_object::<_, NewJSDispatchHandleClosure<LocalFactory>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_new_js_dispatch_handle_closure_2(p0: usize) -> bool {
-    invoke_object::<bool, NewJSDispatchHandleClosure<Factory>>(rt::same_bytes(p0))
+    invoke_object::<_, NewJSDispatchHandleClosure<Factory>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_allocate_raw_slow_path_closure(p0: usize) -> bool {
-    invoke_object::<bool, AllocateRawSlowPathClosure>(rt::same_bytes(p0))
+    invoke_object::<_, AllocateRawSlowPathClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_collect_garbage_with_retry_closure(p0: usize) -> bool {
-    invoke_object::<bool, CollectGarbageWithRetryClosure>(rt::same_bytes(p0))
+    invoke_object::<_, CollectGarbageWithRetryClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_allocate_external_backing_store_closure(p0: usize) -> bool {
@@ -3440,130 +3524,115 @@ pub unsafe fn invoke_object_plain_try_reduce_reflect_get_closure_branch_result(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<*mut BranchBuilder<MaglevGraphBuilder>, BranchResult, MaglevGraphBuilderTryReduceReflectGetClosure>(
-        rt::same_bytes(p0),
-        p1,
-    ) as i32
+    invoke_object_with_arg::<BranchResult, _, MaglevGraphBuilderTryReduceReflectGetClosure>(rt::same_bytes(p0), p1)
+        as i32
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_reflect_get_closure_reduce_result(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryReduceReflectGetClosure_2>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryReduceReflectGetClosure_2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_reflect_get_closure_reduce_result_2(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryReduceReflectGetClosure_3>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryReduceReflectGetClosure_3>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_reflect_has_closure_branch_result(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<*mut BranchBuilder<MaglevGraphBuilder>, BranchResult, MaglevGraphBuilderTryReduceReflectHasClosure>(
-        rt::same_bytes(p0),
-        p1,
-    ) as i32
+    invoke_object_with_arg::<BranchResult, _, MaglevGraphBuilderTryReduceReflectHasClosure>(rt::same_bytes(p0), p1)
+        as i32
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_reflect_has_closure_reduce_result(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryReduceReflectHasClosure_2>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryReduceReflectHasClosure_2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_reflect_has_closure_reduce_result_2(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryReduceReflectHasClosure_3>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryReduceReflectHasClosure_3>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_call_known_js_function_closure(p0: usize, p1: i32) -> ReduceResult {
-    invoke_object_3::<i32, ReduceResult, MaglevGraphBuilderBuildCallKnownJSFunctionClosure>(rt::same_bytes(p0), p1)
+    invoke_object_with_arg::<_, _, MaglevGraphBuilderBuildCallKnownJSFunctionClosure>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_build_call_known_js_function_closure_2(p0: usize, p1: i32) -> ReduceResult {
-    invoke_object_3::<i32, ReduceResult, MaglevGraphBuilderBuildCallKnownJSFunctionClosure_2>(rt::same_bytes(p0), p1)
+    invoke_object_with_arg::<_, _, MaglevGraphBuilderBuildCallKnownJSFunctionClosure_2>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_build_check_internalized_string_value_or_by_reference_closure_branch_result(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_2,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_with_arg::<BranchResult, _, MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_2>(
+        rt::same_bytes(p0),
+        p1,
+    ) as i32
 }
 
 pub unsafe fn invoke_object_plain_build_check_internalized_string_value_or_by_reference_closure_reduce_result(
     p0: usize,
 ) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure>(
-        rt::same_bytes(p0),
-    )
+    invoke_object::<_, MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_check_internalized_string_value_or_by_reference_closure_reduce_result_2(
     p0: usize,
 ) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_3>(
-        rt::same_bytes(p0),
-    )
+    invoke_object::<_, MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_3>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_function_prototype_apply_call_with_receiver_closure_reduce_result(
     p0: usize,
 ) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure>(
-        rt::same_bytes(p0),
-    )
+    invoke_object::<_, MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_function_prototype_apply_call_with_receiver_closure_reduce_result_2(
     p0: usize,
 ) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_2>(
-        rt::same_bytes(p0),
-    )
+    invoke_object::<_, MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_function_prototype_apply_call_with_receiver_closure_branch_result(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_3,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_with_arg::<BranchResult, _, MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_3>(
+        rt::same_bytes(p0),
+        p1,
+    ) as i32
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_construct_array_constructor_closure_branch_result(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        MaglevGraphBuilderTryReduceConstructArrayConstructorClosure,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_with_arg::<BranchResult, _, MaglevGraphBuilderTryReduceConstructArrayConstructorClosure>(
+        rt::same_bytes(p0),
+        p1,
+    ) as i32
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_construct_array_constructor_closure_reduce_result(
     p0: usize,
 ) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_2>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_construct_array_constructor_closure_reduce_result_2(
     p0: usize,
 ) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_3>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_3>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_virtual_arguments_object_closure_branch_result(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
+    invoke_object_with_arg::<
         BranchResult,
+        _,
         MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::RestParameter as u8 }>,
     >(rt::same_bytes(p0), p1) as i32
 }
@@ -3572,9 +3641,9 @@ pub unsafe fn invoke_object_plain_build_virtual_arguments_object_closure_branch_
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
+    invoke_object_with_arg::<
         BranchResult,
+        _,
         MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::UnmappedArguments as u8 }>,
     >(rt::same_bytes(p0), p1) as i32
 }
@@ -3583,9 +3652,9 @@ pub unsafe fn invoke_object_plain_build_virtual_arguments_object_closure_branch_
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
+    invoke_object_with_arg::<
         BranchResult,
+        _,
         MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::MappedArguments as u8 }>,
     >(rt::same_bytes(p0), p1) as i32
 }
@@ -3609,212 +3678,192 @@ pub unsafe fn invoke_object_plain_build_virtual_arguments_object_closure_reduce_
 }
 
 pub unsafe fn invoke_object_plain_build_virtual_arguments_object_closure_reduce_result_4(p0: usize) -> ReduceResult {
-    invoke_object_reduce_result::<
+    invoke_object_reduce_result_void_ptr::<
         MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::RestParameter as u8 }>,
         ValueNode,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_virtual_arguments_object_closure_reduce_result_5(p0: usize) -> ReduceResult {
-    invoke_object_reduce_result::<
+    invoke_object_reduce_result_void_ptr::<
         MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::UnmappedArguments as u8 }>,
         ValueNode,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_virtual_arguments_object_closure_reduce_result_6(p0: usize) -> ReduceResult {
-    invoke_object_reduce_result::<
+    invoke_object_reduce_result_void_ptr::<
         MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::MappedArguments as u8 }>,
         ValueNode,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_get_iterator_closure_reduce_result(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryReduceGetIteratorClosure_3>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryReduceGetIteratorClosure_3>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_get_iterator_closure_reduce_result_2(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryReduceGetIteratorClosure>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryReduceGetIteratorClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_get_iterator_closure_reduce_result_3(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryReduceGetIteratorClosure_4>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryReduceGetIteratorClosure_4>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_get_iterator_closure_branch_result(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        MaglevGraphBuilderTryReduceGetIteratorClosure_5,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_with_arg::<BranchResult, _, MaglevGraphBuilderTryReduceGetIteratorClosure_5>(rt::same_bytes(p0), p1)
+        as i32
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_get_iterator_closure_reduce_result_4(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryReduceGetIteratorClosure_2>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryReduceGetIteratorClosure_2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_get_iterator_closure_branch_result_2(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        MaglevGraphBuilderTryReduceGetIteratorClosure_6,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_with_arg::<BranchResult, _, MaglevGraphBuilderTryReduceGetIteratorClosure_6>(rt::same_bytes(p0), p1)
+        as i32
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_iterator_for_of_next_closure_branch_result(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<*mut BranchBuilder<MaglevGraphBuilder>, BranchResult, TryReduceArrayIteratorForOfNextClosure_2>(
-        rt::same_bytes(p0),
-        p1,
-    ) as i32
+    invoke_object_with_arg::<BranchResult, _, TryReduceArrayIteratorForOfNextClosure_2>(rt::same_bytes(p0), p1) as i32
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_iterator_for_of_next_closure_reduce_result(
     p0: usize,
 ) -> ReduceResult {
-    invoke_object::<ReduceResult, TryReduceArrayIteratorForOfNextClosure>(rt::same_bytes(p0))
+    invoke_object::<_, TryReduceArrayIteratorForOfNextClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_iterator_for_of_next_closure_reduce_result_2(
     p0: usize,
 ) -> ReduceResult {
-    invoke_object::<ReduceResult, TryReduceArrayIteratorForOfNextClosure_3>(rt::same_bytes(p0))
+    invoke_object::<_, TryReduceArrayIteratorForOfNextClosure_3>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_for_of_next_fallback_closure_branch_result(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<*mut BranchBuilder<MaglevGraphBuilder>, BranchResult, BuildForOfNextFallbackClosure_2>(
-        rt::same_bytes(p0),
-        p1,
-    ) as i32
+    invoke_object_with_arg::<BranchResult, _, BuildForOfNextFallbackClosure_2>(rt::same_bytes(p0), p1) as i32
 }
 
 pub unsafe fn invoke_object_plain_build_for_of_next_fallback_closure_reduce_result(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, BuildForOfNextFallbackClosure>(rt::same_bytes(p0))
+    invoke_object::<_, BuildForOfNextFallbackClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_for_of_next_fallback_closure_reduce_result_2(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, BuildForOfNextFallbackClosure_3>(rt::same_bytes(p0))
+    invoke_object::<_, BuildForOfNextFallbackClosure_3>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_new_cons_string_closure_branch_result(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        MaglevGraphBuilderTryBuildNewConsStringClosure_4,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_with_arg::<BranchResult, _, MaglevGraphBuilderTryBuildNewConsStringClosure_4>(rt::same_bytes(p0), p1)
+        as i32
 }
 
 pub unsafe fn invoke_object_plain_try_build_new_cons_string_closure_reduce_result(p0: usize) -> ReduceResult {
-    invoke_object_reduce_result::<MaglevGraphBuilderTryBuildNewConsStringClosure, ValueNode>(rt::same_bytes(p0))
+    invoke_object_reduce_result_void_ptr::<MaglevGraphBuilderTryBuildNewConsStringClosure, _>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_new_cons_string_closure_reduce_result_2(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildNewConsStringClosure_5>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryBuildNewConsStringClosure_5>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_new_cons_string_closure_branch_result_2(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        MaglevGraphBuilderTryBuildNewConsStringClosure_6,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_with_arg::<BranchResult, _, MaglevGraphBuilderTryBuildNewConsStringClosure_6>(rt::same_bytes(p0), p1)
+        as i32
 }
 
 pub unsafe fn invoke_object_plain_try_build_new_cons_string_closure_reduce_result_3(p0: usize) -> ReduceResult {
-    invoke_object_reduce_result::<MaglevGraphBuilderTryBuildNewConsStringClosure_2, ValueNode>(rt::same_bytes(p0))
+    invoke_object_reduce_result_void_ptr::<MaglevGraphBuilderTryBuildNewConsStringClosure_2, _>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_new_cons_string_closure_reduce_result_4(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildNewConsStringClosure_3>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryBuildNewConsStringClosure_3>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_type_of_closure_branch_result(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_with_arg::<BranchResult, _, MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure>(
+        rt::same_bytes(p0),
+        p1,
+    ) as i32
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_type_of_closure_reduce_result(p0: usize) -> ReduceResult {
-    invoke_object_reduce_result::<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2, ValueNode>(
+    invoke_object_reduce_result_void_ptr::<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2, _>(
         rt::same_bytes(p0),
     )
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_type_of_closure_reduce_result_2(p0: usize) -> ReduceResult {
-    invoke_object_reduce_result::<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3, ValueNode>(
+    invoke_object_reduce_result_void_ptr::<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3, _>(
         rt::same_bytes(p0),
     )
 }
 
 pub unsafe fn invoke_object_plain_try_build_named_access_closure(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
+    invoke_object::<_, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_named_access_closure_6(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
+    invoke_object::<_, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_named_access_closure_3(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
+    invoke_object::<_, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_named_access_closure_5(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
+    invoke_object::<_, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_named_access_closure_4(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
+    invoke_object::<_, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_named_access_closure_7(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
+    invoke_object::<_, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_named_access_closure_2(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
+    invoke_object::<_, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_element_access_on_string_closure_reduce_result(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildElementAccessOnStringClosure_2>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryBuildElementAccessOnStringClosure_2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_element_access_on_string_closure_branch_result(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        MaglevGraphBuilderTryBuildElementAccessOnStringClosure_3,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_with_arg::<BranchResult, _, MaglevGraphBuilderTryBuildElementAccessOnStringClosure_3>(
+        rt::same_bytes(p0),
+        p1,
+    ) as i32
 }
 
 pub unsafe fn invoke_object_plain_try_build_element_access_on_string_closure_reduce_result_2(
     p0: usize,
 ) -> ReduceResult {
-    invoke_object_reduce_result::<MaglevGraphBuilderTryBuildElementAccessOnStringClosure, RootConstant>(rt::same_bytes(
+    invoke_object_reduce_result_void_ptr::<MaglevGraphBuilderTryBuildElementAccessOnStringClosure, _>(rt::same_bytes(
         p0,
     ))
 }
@@ -3822,24 +3871,23 @@ pub unsafe fn invoke_object_plain_try_build_element_access_on_string_closure_red
 pub unsafe fn invoke_object_plain_try_build_element_access_on_typed_array_closure_reduce_result(
     p0: usize,
 ) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_2>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_element_access_on_typed_array_closure_branch_result(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_3,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_with_arg::<BranchResult, _, MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_3>(
+        rt::same_bytes(p0),
+        p1,
+    ) as i32
 }
 
 pub unsafe fn invoke_object_plain_try_build_element_access_on_typed_array_closure_reduce_result_2(
     p0: usize,
 ) -> ReduceResult {
-    invoke_object_reduce_result::<MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure, RootConstant>(
+    invoke_object_reduce_result_void_ptr::<MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure, _>(
         rt::same_bytes(p0),
     )
 }
@@ -3847,24 +3895,23 @@ pub unsafe fn invoke_object_plain_try_build_element_access_on_typed_array_closur
 pub unsafe fn invoke_object_plain_build_element_load_on_js_array_or_js_object_closure_reduce_result(
     p0: usize,
 ) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_2>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_element_load_on_js_array_or_js_object_closure_branch_result(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_3,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_with_arg::<BranchResult, _, MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_3>(
+        rt::same_bytes(p0),
+        p1,
+    ) as i32
 }
 
 pub unsafe fn invoke_object_plain_build_element_load_on_js_array_or_js_object_closure_reduce_result_2(
     p0: usize,
 ) -> ReduceResult {
-    invoke_object_reduce_result::<MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure, RootConstant>(
+    invoke_object_reduce_result_void_ptr::<MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure, _>(
         rt::same_bytes(p0),
     )
 }
@@ -3873,69 +3920,66 @@ pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_branch
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_with_arg::<BranchResult, _, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure>(
+        rt::same_bytes(p0),
+        p1,
+    ) as i32
 }
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_branch_result_2(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_with_arg::<BranchResult, _, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure>(
+        rt::same_bytes(p0),
+        p1,
+    ) as i32
 }
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_branch_result(
     p0: usize,
     p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut BranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_with_arg::<BranchResult, _, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure>(
+        rt::same_bytes(p0),
+        p1,
+    ) as i32
 }
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_reduce_result(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_3(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_2(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_6(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_4(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_5(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_visit_set_private_field_closure(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, VisitSetPrivateFieldClosure>(rt::same_bytes(p0))
+    invoke_object::<_, VisitSetPrivateFieldClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_visit_set_keyed_property_closure(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, VisitSetKeyedPropertyClosure>(rt::same_bytes(p0))
+    invoke_object::<_, VisitSetKeyedPropertyClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_visit_define_keyed_own_property_closure(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, VisitDefineKeyedOwnPropertyClosure>(rt::same_bytes(p0))
+    invoke_object::<_, VisitDefineKeyedOwnPropertyClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_for_each_closure_lazy_deopt_frame_scope(
@@ -3949,10 +3993,17 @@ pub unsafe fn invoke_object_plain_try_reduce_array_for_each_closure_lazy_deopt_f
     p7: *mut ValueNode,
     p8: *mut ValueNode,
 ) {
-    invoke_object_value_node::<
-        MaglevReducerLazyDeoptFrameScope<MaglevGraphBuilder>,
-        MaglevGraphBuilderTryReduceArrayForEachClosure,
-    >(p0, rt::same_bytes(p1), rt::same_bytes(p2), p3, p4, p5, p6, p7, p8)
+    invoke_object_js_function_ref::<_, MaglevGraphBuilderTryReduceArrayForEachClosure>(
+        p0,
+        rt::same_bytes(p1),
+        rt::same_bytes(p2),
+        p3,
+        p4,
+        p5,
+        p6,
+        p7,
+        p8,
+    )
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_for_each_closure_eager_deopt_frame_scope(
@@ -3966,17 +4017,24 @@ pub unsafe fn invoke_object_plain_try_reduce_array_for_each_closure_eager_deopt_
     p7: *mut ValueNode,
     p8: *mut ValueNode,
 ) {
-    invoke_object_value_node::<
-        MaglevReducerEagerDeoptFrameScope<MaglevGraphBuilder>,
-        MaglevGraphBuilderTryReduceArrayForEachClosure_2,
-    >(p0, rt::same_bytes(p1), rt::same_bytes(p2), p3, p4, p5, p6, p7, p8)
+    invoke_object_js_function_ref::<_, MaglevGraphBuilderTryReduceArrayForEachClosure_2>(
+        p0,
+        rt::same_bytes(p1),
+        rt::same_bytes(p2),
+        p3,
+        p4,
+        p5,
+        p6,
+        p7,
+        p8,
+    )
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_map_closure_reduce_result_void_ptr(
     p0: usize,
     p1: *mut ValueNode,
 ) -> ReduceResult {
-    invoke_object_3::<*mut ValueNode, ReduceResult, MaglevGraphBuilderTryReduceArrayMapClosure>(rt::same_bytes(p0), p1)
+    invoke_object_with_arg::<_, _, MaglevGraphBuilderTryReduceArrayMapClosure>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_map_closure_reduce_result_value_node(
@@ -3984,7 +4042,7 @@ pub unsafe fn invoke_object_plain_try_reduce_array_map_closure_reduce_result_val
     p1: *mut ValueNode,
     p2: *mut ValueNode,
 ) -> ReduceResult {
-    invoke_object_void_ptr_reduce_result::<MaglevGraphBuilderTryReduceArrayMapClosure_2>(rt::same_bytes(p0), p1, p2)
+    invoke_object_reduce_result_value_node::<MaglevGraphBuilderTryReduceArrayMapClosure_2>(rt::same_bytes(p0), p1, p2)
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_map_closure_lazy_deopt_frame_scope(
@@ -3998,10 +4056,17 @@ pub unsafe fn invoke_object_plain_try_reduce_array_map_closure_lazy_deopt_frame_
     p7: *mut ValueNode,
     p8: *mut ValueNode,
 ) {
-    invoke_object_value_node::<
-        MaglevReducerLazyDeoptFrameScope<MaglevGraphBuilder>,
-        MaglevGraphBuilderTryReduceArrayMapClosure_3,
-    >(p0, rt::same_bytes(p1), rt::same_bytes(p2), p3, p4, p5, p6, p7, p8)
+    invoke_object_js_function_ref::<_, MaglevGraphBuilderTryReduceArrayMapClosure_3>(
+        p0,
+        rt::same_bytes(p1),
+        rt::same_bytes(p2),
+        p3,
+        p4,
+        p5,
+        p6,
+        p7,
+        p8,
+    )
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_map_closure_eager_deopt_frame_scope(
@@ -4015,10 +4080,17 @@ pub unsafe fn invoke_object_plain_try_reduce_array_map_closure_eager_deopt_frame
     p7: *mut ValueNode,
     p8: *mut ValueNode,
 ) {
-    invoke_object_value_node::<
-        MaglevReducerEagerDeoptFrameScope<MaglevGraphBuilder>,
-        MaglevGraphBuilderTryReduceArrayMapClosure_4,
-    >(p0, rt::same_bytes(p1), rt::same_bytes(p2), p3, p4, p5, p6, p7, p8)
+    invoke_object_js_function_ref::<_, MaglevGraphBuilderTryReduceArrayMapClosure_4>(
+        p0,
+        rt::same_bytes(p1),
+        rt::same_bytes(p2),
+        p3,
+        p4,
+        p5,
+        p6,
+        p7,
+        p8,
+    )
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_collection_iterator_prototype_next_closure(
@@ -4026,361 +4098,334 @@ pub unsafe fn invoke_object_plain_try_reduce_collection_iterator_prototype_next_
     p1: *mut ValueNode,
     p2: *mut ValueNode,
 ) -> ReduceResult {
-    invoke_object_void_ptr_reduce_result::<TryReduceCollectionIteratorPrototypeNextClosure>(rt::same_bytes(p0), p1, p2)
+    invoke_object_reduce_result_value_node::<TryReduceCollectionIteratorPrototypeNextClosure>(
+        rt::same_bytes(p0),
+        p1,
+        p2,
+    )
 }
 
 pub unsafe fn invoke_object_plain_visit_call_closure(p0: usize, p1: i32) -> ReduceResult {
-    invoke_object_3::<i32, ReduceResult, VisitCallClosure>(rt::same_bytes(p0), p1)
+    invoke_object_with_arg::<_, _, VisitCallClosure>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_remove_peeled_body_values_from_backedge_knas_closure(
     p0: usize,
     p1: *mut ValueNode,
 ) -> bool {
-    invoke_object_3::<*mut ValueNode, bool, RemovePeeledBodyValuesFromBackedgeKNAsClosure>(rt::same_bytes(p0), p1)
+    invoke_object_with_arg::<_, _, RemovePeeledBodyValuesFromBackedgeKNAsClosure>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_try_with_array_iteration_args_closure(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>(
+    invoke_object::<_, TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>(
         rt::same_bytes(p0),
     )
 }
 
 pub unsafe fn invoke_object_plain_try_with_array_iteration_args_closure_4(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>(
+    invoke_object::<_, TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>(
         rt::same_bytes(p0),
     )
 }
 
 pub unsafe fn invoke_object_plain_try_with_array_iteration_args_closure_3(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, TryWithArrayIterationArgsClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
+    invoke_object::<_, TryWithArrayIterationArgsClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_with_array_iteration_args_closure_5(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
+    invoke_object::<_, TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_with_array_iteration_args_closure_7(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>>(rt::same_bytes(p0))
+    invoke_object::<_, TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_with_array_iteration_args_closure_6(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, TryWithArrayIterationArgsClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
+    invoke_object::<_, TryWithArrayIterationArgsClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_with_array_iteration_args_closure_8(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
+    invoke_object::<_, TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_with_array_iteration_args_closure_2(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>>(rt::same_bytes(p0))
+    invoke_object::<_, TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_4(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphBuilder>>(rt::same_bytes(
-        p0,
-    ))
+    invoke_object::<_, MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_2(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphBuilder>>(rt::same_bytes(
-        p0,
-    ))
+    invoke_object::<_, MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_3(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphOptimizer>>(
-        rt::same_bytes(p0),
-    )
+    invoke_object::<_, MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphOptimizer>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure(p0: usize) -> ReduceResult {
     invoke_object::<
-        ReduceResult,
+        _,
         MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_5(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphBuilder>>(rt::same_bytes(
-        p0,
-    ))
+    invoke_object::<_, MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_6(p0: usize) -> ReduceResult {
     invoke_object::<
-        ReduceResult,
+        _,
         MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_7(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_8(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
-    >(rt::same_bytes(p0))
+    invoke_object::<_, MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_10(p0: usize) -> ReduceResult {
     invoke_object::<
-        ReduceResult,
+        _,
         MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_9(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphBuilder>>(rt::same_bytes(
-        p0,
-    ))
+    invoke_object::<_, MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_11(p0: usize) -> ReduceResult {
     invoke_object::<
-        ReduceResult,
+        _,
         MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_12(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphBuilder>>(rt::same_bytes(
-        p0,
-    ))
+    invoke_object::<_, MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_int32_max_closure_2(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildInt32MaxClosure<MaglevGraphOptimizer>>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevReducerBuildInt32MaxClosure<MaglevGraphOptimizer>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_int32_max_closure(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildInt32MaxClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevReducerBuildInt32MaxClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_int32_max_closure_3(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildInt32MaxClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevReducerBuildInt32MaxClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_int32_max_closure_4(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildInt32MaxClosure_2<MaglevGraphOptimizer>>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevReducerBuildInt32MaxClosure_2<MaglevGraphOptimizer>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_int32_min_closure(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildInt32MinClosure<MaglevGraphOptimizer>>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevReducerBuildInt32MinClosure<MaglevGraphOptimizer>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_int32_min_closure_2(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildInt32MinClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevReducerBuildInt32MinClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_int32_min_closure_4(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildInt32MinClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevReducerBuildInt32MinClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_int32_min_closure_3(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildInt32MinClosure_2<MaglevGraphOptimizer>>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevReducerBuildInt32MinClosure_2<MaglevGraphOptimizer>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_int32_sign_closure(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildInt32SignClosure_3<MaglevGraphBuilder>>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevReducerBuildInt32SignClosure_3<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_int32_sign_closure_2(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevReducerBuildInt32SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
-    >(rt::same_bytes(p0))
+    invoke_object::<_, MaglevReducerBuildInt32SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn invoke_object_plain_build_int32_sign_closure_3(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevReducerBuildInt32SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
-    >(rt::same_bytes(p0))
+    invoke_object::<_, MaglevReducerBuildInt32SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn invoke_object_plain_build_int32_sign_closure_4(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildInt32SignClosure_4<MaglevGraphBuilder>>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevReducerBuildInt32SignClosure_4<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_int32_sign_closure_6(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildInt32SignClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevReducerBuildInt32SignClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_int32_sign_closure_5(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildInt32SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>(
+    invoke_object::<_, MaglevReducerBuildInt32SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>(
         rt::same_bytes(p0),
     )
 }
 
 pub unsafe fn invoke_object_plain_build_int32_sign_closure_7(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildInt32SignClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevReducerBuildInt32SignClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_build_int32_sign_closure_8(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevReducerBuildInt32SignClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
-    >(rt::same_bytes(p0))
-}
-
-pub unsafe fn invoke_object_plain_build_float64_sign_closure(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildFloat64SignClosure_3<MaglevGraphBuilder>>(rt::same_bytes(p0))
-}
-
-pub unsafe fn invoke_object_plain_build_float64_sign_closure_2(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevReducerBuildFloat64SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
-    >(rt::same_bytes(p0))
-}
-
-pub unsafe fn invoke_object_plain_build_float64_sign_closure_4(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevReducerBuildFloat64SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
-    >(rt::same_bytes(p0))
-}
-
-pub unsafe fn invoke_object_plain_build_float64_sign_closure_3(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildFloat64SignClosure_4<MaglevGraphBuilder>>(rt::same_bytes(p0))
-}
-
-pub unsafe fn invoke_object_plain_build_float64_sign_closure_6(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevReducerBuildFloat64SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
-    >(rt::same_bytes(p0))
-}
-
-pub unsafe fn invoke_object_plain_build_float64_sign_closure_5(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildFloat64SignClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
-}
-
-pub unsafe fn invoke_object_plain_build_float64_sign_closure_8(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildFloat64SignClosure_2<MaglevGraphOptimizer>>(rt::same_bytes(p0))
-}
-
-pub unsafe fn invoke_object_plain_build_float64_sign_closure_7(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerBuildFloat64SignClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
-}
-
-pub unsafe fn invoke_object_plain_try_reduce_string_prototype_char_at_closure(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphBuilder>>(
+    invoke_object::<_, MaglevReducerBuildInt32SignClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>(
         rt::same_bytes(p0),
     )
 }
 
+pub unsafe fn invoke_object_plain_build_float64_sign_closure(p0: usize) -> ReduceResult {
+    invoke_object::<_, MaglevReducerBuildFloat64SignClosure_3<MaglevGraphBuilder>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_build_float64_sign_closure_2(p0: usize) -> ReduceResult {
+    invoke_object::<_, MaglevReducerBuildFloat64SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>(
+        rt::same_bytes(p0),
+    )
+}
+
+pub unsafe fn invoke_object_plain_build_float64_sign_closure_4(p0: usize) -> ReduceResult {
+    invoke_object::<_, MaglevReducerBuildFloat64SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>(
+        rt::same_bytes(p0),
+    )
+}
+
+pub unsafe fn invoke_object_plain_build_float64_sign_closure_3(p0: usize) -> ReduceResult {
+    invoke_object::<_, MaglevReducerBuildFloat64SignClosure_4<MaglevGraphBuilder>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_build_float64_sign_closure_6(p0: usize) -> ReduceResult {
+    invoke_object::<_, MaglevReducerBuildFloat64SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>(
+        rt::same_bytes(p0),
+    )
+}
+
+pub unsafe fn invoke_object_plain_build_float64_sign_closure_5(p0: usize) -> ReduceResult {
+    invoke_object::<_, MaglevReducerBuildFloat64SignClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_build_float64_sign_closure_8(p0: usize) -> ReduceResult {
+    invoke_object::<_, MaglevReducerBuildFloat64SignClosure_2<MaglevGraphOptimizer>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_build_float64_sign_closure_7(p0: usize) -> ReduceResult {
+    invoke_object::<_, MaglevReducerBuildFloat64SignClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_try_reduce_string_prototype_char_at_closure(p0: usize) -> ReduceResult {
+    invoke_object::<_, MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
+}
+
 pub unsafe fn invoke_object_plain_try_reduce_string_prototype_char_at_closure_2(p0: usize) -> ReduceResult {
     invoke_object::<
-        ReduceResult,
+        _,
         MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_string_prototype_char_at_closure_4(p0: usize) -> ReduceResult {
     invoke_object::<
-        ReduceResult,
+        _,
         MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_string_prototype_char_at_closure_3(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphBuilder>>(
-        rt::same_bytes(p0),
-    )
+    invoke_object::<_, MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_string_prototype_char_code_at_closure(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphBuilder>>(
-        rt::same_bytes(p0),
-    )
+    invoke_object::<_, MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_string_prototype_char_code_at_closure_2(p0: usize) -> ReduceResult {
     invoke_object::<
-        ReduceResult,
+        _,
         MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_string_prototype_char_code_at_closure_3(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphBuilder>>(
-        rt::same_bytes(p0),
-    )
+    invoke_object::<_, MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_string_prototype_char_code_at_closure_4(p0: usize) -> ReduceResult {
     invoke_object::<
-        ReduceResult,
+        _,
         MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_string_prototype_code_point_at_closure(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphBuilder>>(
-        rt::same_bytes(p0),
-    )
+    invoke_object::<_, MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_string_prototype_code_point_at_closure_2(p0: usize) -> ReduceResult {
     invoke_object::<
-        ReduceResult,
+        _,
         MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_string_prototype_code_point_at_closure_4(p0: usize) -> ReduceResult {
     invoke_object::<
-        ReduceResult,
+        _,
         MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_string_prototype_code_point_at_closure_3(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphBuilder>>(
-        rt::same_bytes(p0),
-    )
+    invoke_object::<_, MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphBuilder>>(rt::same_bytes(
+        p0,
+    ))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_string_prototype_slice_closure(p0: usize) -> ReduceResult {
-    invoke_object_reduce_result::<
+    invoke_object_reduce_result_void_ptr::<
         MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
-        RootConstant,
+        _,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_string_prototype_slice_closure_2(p0: usize) -> ReduceResult {
-    invoke_object_reduce_result::<MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphBuilder>, RootConstant>(
+    invoke_object_reduce_result_void_ptr::<MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphBuilder>, _>(
         rt::same_bytes(p0),
     )
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_string_prototype_slice_closure_4(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphBuilder>>(
-        rt::same_bytes(p0),
-    )
+    invoke_object::<_, MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_string_prototype_slice_closure_3(p0: usize) -> ReduceResult {
     invoke_object::<
-        ReduceResult,
+        _,
         MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_allocate_and_partially_commit_memory_closure(p0: usize) -> bool {
-    invoke_object::<bool, BackingStoreTryAllocateAndPartiallyCommitMemoryClosure>(rt::same_bytes(p0))
+    invoke_object::<_, BackingStoreTryAllocateAndPartiallyCommitMemoryClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_allocate_and_partially_commit_memory_closure_2(p0: usize) -> bool {
-    invoke_object::<bool, BackingStoreTryAllocateAndPartiallyCommitMemoryClosure_2>(rt::same_bytes(p0))
+    invoke_object::<_, BackingStoreTryAllocateAndPartiallyCommitMemoryClosure_2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_skip_until_one_of_masked3_closure(p0: usize, p1: u8, p2: u8) {
-    invoke_object_void_ptr_void::<Register, Register, SkipUntilOneOfMasked3Closure>(
+    invoke_object_with_2_args::<Register, Register, SkipUntilOneOfMasked3Closure>(
         rt::same_bytes(p0),
         rt::same_bytes(p1),
         rt::same_bytes(p2),
@@ -4388,7 +4433,7 @@ pub unsafe fn invoke_object_plain_skip_until_one_of_masked3_closure(p0: usize, p
 }
 
 pub unsafe fn invoke_object_plain_skip_until_bit_in_table_closure(p0: usize, p1: u8, p2: u8) {
-    invoke_object_void_ptr_void::<Register, Register, SkipUntilBitInTableClosure>(
+    invoke_object_with_2_args::<Register, Register, SkipUntilBitInTableClosure>(
         rt::same_bytes(p0),
         rt::same_bytes(p1),
         rt::same_bytes(p2),
@@ -4396,11 +4441,11 @@ pub unsafe fn invoke_object_plain_skip_until_bit_in_table_closure(p0: usize, p1:
 }
 
 pub unsafe fn invoke_object_plain_iterate_wasm_fx_roots_closure(p0: usize, p1: usize, p2: i32) {
-    invoke_object_void_ptr_void::<usize, i32, IterateWasmFXRootsClosure>(rt::same_bytes(p0), p1, p2)
+    invoke_object_with_2_args::<_, _, IterateWasmFXRootsClosure>(rt::same_bytes(p0), p1, p2)
 }
 
 pub unsafe fn invoke_object_plain_get_buffer_size_and_alignment_for_closure_2(p0: usize, p1: usize, p2: i32) {
-    invoke_object_void_ptr_void::<usize, i32, GetBufferSizeAndAlignmentForClosure<CanonicalValueType>>(
+    invoke_object_with_2_args::<_, _, GetBufferSizeAndAlignmentForClosure<CanonicalValueType>>(
         rt::same_bytes(p0),
         p1,
         p2,
@@ -4408,57 +4453,45 @@ pub unsafe fn invoke_object_plain_get_buffer_size_and_alignment_for_closure_2(p0
 }
 
 pub unsafe fn invoke_object_plain_get_buffer_size_and_alignment_for_closure(p0: usize, p1: usize, p2: i32) {
-    invoke_object_void_ptr_void::<usize, i32, GetBufferSizeAndAlignmentForClosure<ValueType>>(
-        rt::same_bytes(p0),
-        p1,
-        p2,
-    )
+    invoke_object_with_2_args::<_, _, GetBufferSizeAndAlignmentForClosure<ValueType>>(rt::same_bytes(p0), p1, p2)
 }
 
 pub unsafe fn invoke_object_plain_cont_bind_closure(p0: usize, p1: usize, p2: i32) {
-    invoke_object_void_ptr_void::<usize, i32, ContBindClosure>(rt::same_bytes(p0), p1, p2)
+    invoke_object_with_2_args::<_, _, ContBindClosure>(rt::same_bytes(p0), p1, p2)
 }
 
 pub unsafe fn invoke_object_plain_unpack_resume_returns_closure(p0: usize, p1: usize, p2: i32) {
-    invoke_object_void_ptr_void::<usize, i32, UnpackResumeReturnsClosure>(rt::same_bytes(p0), p1, p2)
+    invoke_object_with_2_args::<_, _, UnpackResumeReturnsClosure>(rt::same_bytes(p0), p1, p2)
 }
 
 pub unsafe fn invoke_object_plain_resume_closure(p0: usize, p1: usize, p2: i32) {
-    invoke_object_void_ptr_void::<usize, i32, ResumeClosure>(rt::same_bytes(p0), p1, p2)
+    invoke_object_with_2_args::<_, _, ResumeClosure>(rt::same_bytes(p0), p1, p2)
 }
 
 pub unsafe fn invoke_object_plain_resume_handler_closure(p0: usize, p1: usize, p2: i32) {
-    invoke_object_void_ptr_void::<usize, i32, ResumeHandlerClosure>(rt::same_bytes(p0), p1, p2)
+    invoke_object_with_2_args::<_, _, ResumeHandlerClosure>(rt::same_bytes(p0), p1, p2)
 }
 
 pub unsafe fn invoke_object_plain_switch_closure(p0: usize, p1: usize, p2: i32) {
-    invoke_object_void_ptr_void::<usize, i32, TurboshaftGraphBuildingInterfaceSwitchClosure>(rt::same_bytes(p0), p1, p2)
+    invoke_object_with_2_args::<_, _, TurboshaftGraphBuildingInterfaceSwitchClosure>(rt::same_bytes(p0), p1, p2)
 }
 
 pub unsafe fn invoke_object_plain_suspend_closure(p0: usize, p1: usize, p2: i32) {
-    invoke_object_void_ptr_void::<usize, i32, TurboshaftGraphBuildingInterfaceSuspendClosure>(
-        rt::same_bytes(p0),
-        p1,
-        p2,
-    )
+    invoke_object_with_2_args::<_, _, TurboshaftGraphBuildingInterfaceSuspendClosure>(rt::same_bytes(p0), p1, p2)
 }
 
 pub unsafe fn invoke_object_plain_suspend_closure_2(p0: usize, p1: usize, p2: i32) {
-    invoke_object_void_ptr_void::<usize, i32, TurboshaftGraphBuildingInterfaceSuspendClosure_2>(
-        rt::same_bytes(p0),
-        p1,
-        p2,
-    )
+    invoke_object_with_2_args::<_, _, TurboshaftGraphBuildingInterfaceSuspendClosure_2>(rt::same_bytes(p0), p1, p2)
 }
 
 pub unsafe fn invoke_object_plain_new_native_module_closure(p0: usize) -> bool {
-    invoke_object::<bool, NewNativeModuleClosure>(rt::same_bytes(p0))
+    invoke_object::<_, NewNativeModuleClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_maglev_graph_builder_closure(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderClosure>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_maglev_graph_builder_closure_2(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderClosure_2>(rt::same_bytes(p0))
+    invoke_object::<_, MaglevGraphBuilderClosure_2>(rt::same_bytes(p0))
 }

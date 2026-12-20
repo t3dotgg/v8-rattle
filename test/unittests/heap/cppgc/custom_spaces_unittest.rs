@@ -4,13 +4,14 @@
 //
 // From test/unittests/heap/cppgc/custom-spaces-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::allocation::{
     AllocationDispatcher, AllocationDispatcher_2, CanContainMixins, make_garbage_collected_allocation_handle,
 };
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::custom_space::{CustomSpace, CustomSpaceIndex};
 use crate::include::cppgc::heap::{Heap, HeapOptions};
-use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
+use crate::include::cppgc::internal::finalizer_trait::Dtor;
 use crate::include::cppgc::platform::Platform;
 use crate::lib::memory::{
     Delete, UniquePtrTestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest,
@@ -33,7 +34,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 };
 use crate::test_::unittests::heap::cppgc::tests::{TEST_WITH_PLATFORM_PLATFORM, TestWithPlatform};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest, cmp_helper_ne_4,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest, cmp_helper_ne_5,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -85,7 +86,7 @@ pub struct CustomSpace1Vtable {
 
 pub static CUSTOM_SPACE1_VTABLE: rt::Const<(rt::VTable<CustomSpace1Vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CustomSpace1Vtable {
         destroy: CustomSpace1::destroy,
         delete: |p0| unsafe {
@@ -139,7 +140,7 @@ pub struct CustomSpace2Vtable {
 
 pub static CUSTOM_SPACE2_VTABLE: rt::Const<(rt::VTable<CustomSpace2Vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CustomSpace2Vtable {
         destroy: CustomSpace2::destroy,
         delete: |p0| unsafe {
@@ -168,7 +169,7 @@ impl TestWithHeapWithCustomSpaces {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(TEST_WITH_HEAP_WITH_CUSTOM_SPACES_VTABLE);
-        unique_ptr::<Heap, default_delete<Heap>>::destroy::<(), (), ()>(&raw mut (*this).heap);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).heap);
         TestWithPlatform::destroy(this as *mut TestWithPlatform);
     }
 
@@ -176,26 +177,26 @@ impl TestWithHeapWithCustomSpaces {
     pub unsafe fn construct(this: *mut Self) {
         TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr = rt::table!(TEST_WITH_HEAP_WITH_CUSTOM_SPACES_VTABLE);
-        (*this).heap = unique_ptr::<Heap, default_delete<Heap>>::new();
+        (*this).heap = unique_ptr::new();
         rt::scoped!(HeapOptions, options = HeapOptions::new());
         VectorCustomSpaceBase::emplace_back_custom_space1(
             &raw mut options.custom_spaces,
-            &mut rt::scoped(make_unique::<CustomSpace1, unique_ptr<CustomSpace1, default_delete<CustomSpace1>>>(
+            &mut rt::scoped(make_unique::<_, unique_ptr<CustomSpace1, default_delete<CustomSpace1>>>(
                 CustomSpace1::new(),
             ))
             .0,
         );
         VectorCustomSpaceBase::emplace_back_custom_space2(
             &raw mut options.custom_spaces,
-            &mut rt::scoped(make_unique::<CustomSpace2, unique_ptr<CustomSpace2, default_delete<CustomSpace2>>>(
+            &mut rt::scoped(make_unique::<_, unique_ptr<CustomSpace2, default_delete<CustomSpace2>>>(
                 CustomSpace2::new(),
             ))
             .0,
         );
-        unique_ptr::<Heap, default_delete<Heap>>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).heap,
             &mut rt::scoped(Heap::create(
-                <shared_ptr<Platform>>::from_shared_ptr_copy_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()),
+                <shared_ptr<Platform>>::from_shared_ptr_copy(*TEST_WITH_PLATFORM_PLATFORM.p()),
                 &mut rt::scoped(HeapOptions::new_move(&raw mut options)).0,
             ))
             .0,
@@ -231,7 +232,7 @@ pub struct TestWithHeapWithCustomSpacesVtable {
 pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_VTABLE: rt::Const<(rt::VTable<TestWithHeapWithCustomSpacesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TestWithHeapWithCustomSpacesVtable {
             destroy: TestWithHeapWithCustomSpaces::destroy,
             delete: |p0| unsafe {
@@ -264,7 +265,7 @@ impl CustomGCed1 {
     }
 }
 
-rt::forward!(CustomGCed1 as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CustomGCed1 as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -279,7 +280,7 @@ impl CustomGCed2 {
     }
 }
 
-rt::forward!(CustomGCed2 as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CustomGCed2 as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -294,7 +295,7 @@ impl CustomGCedFinal1 {
     }
 }
 
-rt::forward!(CustomGCedFinal1 as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CustomGCedFinal1 as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -309,7 +310,7 @@ impl CustomGCedFinal2 {
     }
 }
 
-rt::forward!(CustomGCedFinal2 as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CustomGCedFinal2 as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 pub const DOUBLE_WORD: usize = 2 * size_of::<*mut rt::c_void>();
 
@@ -350,7 +351,7 @@ impl TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest {
         )));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"RawHeap::kNumberOfRegularSpaces".as_ptr(),
                 c"NormalPage::FromPayload(custom1)->space().index()".as_ptr(),
@@ -377,7 +378,7 @@ impl TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"RawHeap::kNumberOfRegularSpaces + 1".as_ptr(),
                 c"NormalPage::FromPayload(custom2)->space().index()".as_ptr(),
@@ -404,7 +405,7 @@ impl TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"static_cast<size_t>(RawHeap::RegularSpaceType::kNormal1)".as_ptr(),
                 c"NormalPage::FromPayload(regular)->space().index()".as_ptr(),
@@ -436,7 +437,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateOnCustomSpaces".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 115)).0, get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 115), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 115), UniquePtrTestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest>, UniquePtrTestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest>::new_test_with_heap_with_custom_spaces_allocate_on_custom_spaces_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateOnCustomSpaces".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 115)).0, get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 115), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 115), UniquePtrTestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest>::new_test_with_heap_with_custom_spaces_allocate_on_custom_spaces_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -470,7 +471,7 @@ pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_ON_CUSTOM_SPACES_TEST_VTAB
     rt::VTable<TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTestVtable {
         destroy: TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest::destroy,
         delete: |p0| unsafe {
@@ -501,7 +502,7 @@ impl TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest {
         )));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"reinterpret_cast<uintptr_t>(custom_aligned) & kAlignmentMask".as_ptr(),
@@ -535,7 +536,7 @@ pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_DOUBLE_WORD_ALIGNED_ON_CUS
 
 pub unsafe fn start_test_with_heap_with_custom_spaces_allocate_double_word_aligned_on_custom_space_test_test_info() {
     *TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_DOUBLE_WORD_ALIGNED_ON_CUSTOM_SPACE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateDoubleWordAlignedOnCustomSpace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 130)).0, get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 130), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 130), UniquePtrTestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest>, UniquePtrTestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest>::new_test_with_heap_with_custom_spaces_allocate_double_word_aligned_on_custom_space_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateDoubleWordAlignedOnCustomSpace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 130)).0, get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 130), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 130), UniquePtrTestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest>::new_test_with_heap_with_custom_spaces_allocate_double_word_aligned_on_custom_space_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -572,7 +573,7 @@ pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_DOUBLE_WORD_ALIGNED_ON_CUS
     rt::VTable<TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTestVtable {
         destroy: TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest::destroy,
         delete: |p0| unsafe {
@@ -617,7 +618,7 @@ impl TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest {
         )));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_4::<BasePage>(
+            cmp_helper_ne_5(
                 &raw mut gtest_ar,
                 c"NormalPage::FromPayload(regular)".as_ptr(),
                 c"NormalPage::FromPayload(custom1)".as_ptr(),
@@ -644,7 +645,7 @@ impl TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_4::<BasePage>(
+            cmp_helper_ne_5(
                 &raw mut gtest_ar,
                 c"NormalPage::FromPayload(regular)".as_ptr(),
                 c"NormalPage::FromPayload(custom2)".as_ptr(),
@@ -671,7 +672,7 @@ impl TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_4::<BasePage>(
+            cmp_helper_ne_5(
                 &raw mut gtest_ar,
                 c"NormalPage::FromPayload(custom1)".as_ptr(),
                 c"NormalPage::FromPayload(custom2)".as_ptr(),
@@ -705,7 +706,7 @@ pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_DIFFERENT_SPACES_USES_DIFFERENT_PAG
 
 pub unsafe fn start_test_with_heap_with_custom_spaces_different_spaces_uses_different_pages_test_test_info() {
     *TEST_WITH_HEAP_WITH_CUSTOM_SPACES_DIFFERENT_SPACES_USES_DIFFERENT_PAGES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DifferentSpacesUsesDifferentPages".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 138)).0, get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 138), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 138), UniquePtrTestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest>, UniquePtrTestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest>::new_test_with_heap_with_custom_spaces_different_spaces_uses_different_pages_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DifferentSpacesUsesDifferentPages".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 138)).0, get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 138), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 138), UniquePtrTestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest>::new_test_with_heap_with_custom_spaces_different_spaces_uses_different_pages_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -740,7 +741,7 @@ pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_DIFFERENT_SPACES_USES_DIFFERENT_PAG
     rt::VTable<TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTestVtable {
         destroy: TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest::destroy,
         delete: |p0| unsafe {
@@ -785,7 +786,7 @@ impl TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest 
         )));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"RawHeap::kNumberOfRegularSpaces".as_ptr(),
                 c"NormalPage::FromPayload(custom1)->space().index()".as_ptr(),
@@ -812,7 +813,7 @@ impl TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest 
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"RawHeap::kNumberOfRegularSpaces".as_ptr(),
                 c"NormalPage::FromPayload(custom2)->space().index()".as_ptr(),
@@ -839,7 +840,7 @@ impl TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest 
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"static_cast<size_t>(RawHeap::RegularSpaceType::kNormal1)".as_ptr(),
                 c"NormalPage::FromPayload(regular)->space().index()".as_ptr(),
@@ -874,7 +875,7 @@ pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_ON_CUSTOM_SPACES_SPECIFIED
 pub unsafe fn start_test_with_heap_with_custom_spaces_allocate_on_custom_spaces_specified_through_base_test_test_info()
 {
     *TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_ON_CUSTOM_SPACES_SPECIFIED_THROUGH_BASE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateOnCustomSpacesSpecifiedThroughBase".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 151)).0, get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 151), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 151), UniquePtrTestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest>, UniquePtrTestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest>::new_test_with_heap_with_custom_spaces_allocate_on_custom_spaces_specified_through_base_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateOnCustomSpacesSpecifiedThroughBase".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 151)).0, get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 151), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 151), UniquePtrTestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest>::new_test_with_heap_with_custom_spaces_allocate_on_custom_spaces_specified_through_base_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -909,7 +910,7 @@ pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_ON_CUSTOM_SPACES_SPECIFIED
     (rt::VTable<TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTestVtable {
         destroy: TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest::destroy,
         delete: |p0| unsafe {
@@ -1022,7 +1023,7 @@ pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_SWEEP_CUSTOM_SPACE_TEST_TEST_INFO: 
 
 pub unsafe fn start_test_with_heap_with_custom_spaces_sweep_custom_space_test_test_info() {
     *TEST_WITH_HEAP_WITH_CUSTOM_SPACES_SWEEP_CUSTOM_SPACE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SweepCustomSpace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 166)).0, get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 166), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 166), UniquePtrTestWithHeapWithCustomSpacesSweepCustomSpaceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TestWithHeapWithCustomSpacesSweepCustomSpaceTest>, UniquePtrTestWithHeapWithCustomSpacesSweepCustomSpaceTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesSweepCustomSpaceTest>::new_test_with_heap_with_custom_spaces_sweep_custom_space_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SweepCustomSpace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 166)).0, get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 166), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 166), UniquePtrTestWithHeapWithCustomSpacesSweepCustomSpaceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCustomSpacesSweepCustomSpaceTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesSweepCustomSpaceTest>::new_test_with_heap_with_custom_spaces_sweep_custom_space_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1054,7 +1055,7 @@ pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_SWEEP_CUSTOM_SPACE_TEST_VTABLE: rt:
     rt::VTable<TestWithHeapWithCustomSpacesSweepCustomSpaceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestWithHeapWithCustomSpacesSweepCustomSpaceTestVtable {
         destroy: TestWithHeapWithCustomSpacesSweepCustomSpaceTest::destroy,
         delete: |p0| unsafe {
@@ -1111,7 +1112,7 @@ pub struct CompactableCustomSpaceVtable {
 pub static COMPACTABLE_CUSTOM_SPACE_VTABLE: rt::Const<(rt::VTable<CompactableCustomSpaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CompactableCustomSpaceVtable {
             destroy: CompactableCustomSpace::destroy,
             delete: |p0| unsafe {
@@ -1170,7 +1171,7 @@ pub struct NotCompactableCustomSpaceVtable {
 pub static NOT_COMPACTABLE_CUSTOM_SPACE_VTABLE: rt::Const<(rt::VTable<NotCompactableCustomSpaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NotCompactableCustomSpaceVtable {
             destroy: NotCompactableCustomSpace::destroy,
             delete: |p0| unsafe {
@@ -1231,7 +1232,7 @@ pub struct DefaultCompactableCustomSpaceVtable {
 pub static DEFAULT_COMPACTABLE_CUSTOM_SPACE_VTABLE: rt::Const<(rt::VTable<DefaultCompactableCustomSpaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DefaultCompactableCustomSpaceVtable {
             destroy: DefaultCompactableCustomSpace::destroy,
             delete: |p0| unsafe {
@@ -1262,7 +1263,7 @@ impl TestWithHeapWithCompactableCustomSpaces {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_VTABLE);
-        unique_ptr::<Heap, default_delete<Heap>>::destroy::<(), (), ()>(&raw mut (*this).heap);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).heap);
         TestWithPlatform::destroy(this as *mut TestWithPlatform);
     }
 
@@ -1270,20 +1271,21 @@ impl TestWithHeapWithCompactableCustomSpaces {
     pub unsafe fn construct(this: *mut Self) {
         TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr = rt::table!(TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_VTABLE);
-        (*this).heap = unique_ptr::<Heap, default_delete<Heap>>::new();
+        (*this).heap = unique_ptr::new();
         rt::scoped!(HeapOptions, options = HeapOptions::new());
         VectorCustomSpaceBase::emplace_back_compactable_custom_space_2(
             &raw mut options.custom_spaces,
-            &mut rt::scoped(make_unique::<
-                CompactableCustomSpace,
-                unique_ptr<CompactableCustomSpace, default_delete<CompactableCustomSpace>>,
-            >(CompactableCustomSpace::new()))
+            &mut rt::scoped(
+                make_unique::<_, unique_ptr<CompactableCustomSpace, default_delete<CompactableCustomSpace>>>(
+                    CompactableCustomSpace::new(),
+                ),
+            )
             .0,
         );
         VectorCustomSpaceBase::emplace_back_not_compactable_custom_space(
             &raw mut options.custom_spaces,
             &mut rt::scoped(make_unique::<
-                NotCompactableCustomSpace,
+                _,
                 unique_ptr<NotCompactableCustomSpace, default_delete<NotCompactableCustomSpace>>,
             >(NotCompactableCustomSpace::new()))
             .0,
@@ -1291,15 +1293,15 @@ impl TestWithHeapWithCompactableCustomSpaces {
         VectorCustomSpaceBase::emplace_back_default_compactable_custom_space(
             &raw mut options.custom_spaces,
             &mut rt::scoped(make_unique::<
-                DefaultCompactableCustomSpace,
+                _,
                 unique_ptr<DefaultCompactableCustomSpace, default_delete<DefaultCompactableCustomSpace>>,
             >(DefaultCompactableCustomSpace::new()))
             .0,
         );
-        unique_ptr::<Heap, default_delete<Heap>>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).heap,
             &mut rt::scoped(Heap::create(
-                <shared_ptr<Platform>>::from_shared_ptr_copy_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()),
+                <shared_ptr<Platform>>::from_shared_ptr_copy(*TEST_WITH_PLATFORM_PLATFORM.p()),
                 &mut rt::scoped(HeapOptions::new_move(&raw mut options)).0,
             ))
             .0,
@@ -1326,7 +1328,7 @@ pub static TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_VTABLE: rt::Const<(
     rt::VTable<TestWithHeapWithCompactableCustomSpacesVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestWithHeapWithCompactableCustomSpacesVtable {
         destroy: TestWithHeapWithCompactableCustomSpaces::destroy,
         delete: |p0| unsafe {
@@ -1391,7 +1393,7 @@ impl TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTes
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BaseSpace::is_compactable(BasePage::space(
+                    assertion_result: AssertionResult::from_bool_2(BaseSpace::is_compactable(BasePage::space(
                         BasePage::from_payload_mut(compactable as *mut rt::c_void)
                     ))),
                     expected_result: true
@@ -1409,7 +1411,7 @@ impl TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTes
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc"),
                         270,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1428,7 +1430,7 @@ impl TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTes
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BaseSpace::is_compactable(BasePage::space(
+                    assertion_result: AssertionResult::from_bool_2(BaseSpace::is_compactable(BasePage::space(
                         BasePage::from_payload_mut(not_compactable as *mut rt::c_void)
                     ))),
                     expected_result: false
@@ -1446,7 +1448,7 @@ impl TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTes
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc"),
                         272,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1465,7 +1467,7 @@ impl TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTes
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BaseSpace::is_compactable(BasePage::space(
+                    assertion_result: AssertionResult::from_bool_2(BaseSpace::is_compactable(BasePage::space(
                         BasePage::from_payload_mut(default_compactable as *mut rt::c_void)
                     ))),
                     expected_result: false
@@ -1483,7 +1485,7 @@ impl TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTes
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc"),
                         274,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1507,7 +1509,7 @@ pub static TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_ALLOCATE_ON_COMPACTABLE
 pub unsafe fn start_test_with_heap_with_compactable_custom_spaces_allocate_on_compactable_custom_spaces_test_test_info()
 {
     *TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_ALLOCATE_ON_COMPACTABLE_CUSTOM_SPACES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TestWithHeapWithCompactableCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateOnCompactableCustomSpaces".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 263)).0, get_type_id_test_with_heap_with_compactable_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCompactableCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 263), SuiteApiResolver::<TestWithHeapWithCompactableCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 263), UniquePtrTestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest>, UniquePtrTestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest>(TestFactoryImpl::<TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest>::new_test_with_heap_with_compactable_custom_spaces_allocate_on_compactable_custom_spaces_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithHeapWithCompactableCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateOnCompactableCustomSpaces".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 263)).0, get_type_id_test_with_heap_with_compactable_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCompactableCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 263), SuiteApiResolver::<TestWithHeapWithCompactableCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 263), UniquePtrTestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest>(TestFactoryImpl::<TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest>::new_test_with_heap_with_compactable_custom_spaces_allocate_on_compactable_custom_spaces_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1542,7 +1544,7 @@ pub static TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_ALLOCATE_ON_COMPACTABLE
     (rt::VTable<TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTestVtable {
         destroy: TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest::destroy,
         delete: |p0| unsafe {

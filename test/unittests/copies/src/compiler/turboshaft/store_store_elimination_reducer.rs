@@ -24,11 +24,16 @@ impl StoreStoreEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceStor
     #[inline]
     pub unsafe fn reduce_input_graph_store(this: *mut Self, ig_index: OpIndex, store: *const StoreOp) -> OpIndex {
         if should_skip_optimization_step() {
-            return UniformReducerAdapter::<AssemblerOpInterfaceStoreStoreEliminationReducer>::reduce_input_graph_store_5(this as *mut UniformReducerAdapter<AssemblerOpInterfaceStoreStoreEliminationReducer>, ig_index, store);
+            return UniformReducerAdapter::reduce_input_graph_store_5(
+                this as *mut UniformReducerAdapter<AssemblerOpInterfaceStoreStoreEliminationReducer>,
+                ig_index,
+                store,
+            );
         }
         if SetOpIndexZoneAllocator::count::<()>(&raw const (*this).eliminable_stores.base, &raw const ig_index) > 0 {
             return OpIndex::invalid();
         } else if MapUsizeOpIndex::count(&raw const (*this).mergeable_store_pairs.base, &raw const ig_index) > 0 {
+            // DCHECK(COMPRESS_POINTERS_BOOL);
             let value = AssemblerOpInterfaceStoreStoreEliminationReducer::word64_constant(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerStoreStoreEliminationReducer>(this)),
                 *MapUsizeOpIndex::index_copy(&raw mut (*this).mergeable_store_pairs.base, &raw const ig_index),
@@ -55,7 +60,7 @@ impl StoreStoreEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceStor
             );
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<AssemblerOpInterfaceStoreStoreEliminationReducer>::reduce_input_graph_store_5(
+        UniformReducerAdapter::reduce_input_graph_store_5(
             this as *mut UniformReducerAdapter<AssemblerOpInterfaceStoreStoreEliminationReducer>,
             ig_index,
             store,

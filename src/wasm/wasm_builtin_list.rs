@@ -18,12 +18,14 @@ impl BuiltinLookup {
     #[inline]
     pub unsafe fn jumptable_index_for_builtin(builtin: Builtin) -> i32 {
         let result = *array::<u8, 2011>::index(BUILTIN_TO_FAR_JUMP_TABLE_INDEX.p(), builtin as usize) as i32;
+        // DCHECK_EQ(builtin, FAR_JUMP_TABLE_INDEX_TO_BUILTIN[result]);
         result
     }
 
     #[inline]
     pub unsafe fn builtin_for_jumptable_index(index: i32) -> Builtin {
         let result = *array::<Builtin, 157>::index(FAR_JUMP_TABLE_INDEX_TO_BUILTIN.p(), index as usize);
+        // DCHECK_EQ(index, BUILTIN_TO_FAR_JUMP_TABLE_INDEX[static_cast<int>(result)]);
         result
     }
 

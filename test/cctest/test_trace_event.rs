@@ -4,22 +4,22 @@
 //
 // From test/cctest/test-trace-event.cc
 
+use std::ptr;
 use crate::imports::strncmp;
 use crate::include::v8_primitive;
-use crate::include::v8_context::{Context, ExtensionConfiguration};
-use crate::include::v8_data::Data;
+use crate::include::v8_context::Context;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::{Destroy, Maybe};
+use crate::include::v8_maybe::{Dtor, Maybe};
 use crate::include::v8_object::{Object, SideEffectType};
 use crate::include::v8_platform::{
     BlockingType, ConvertableToTraceFormat, HighAllocationThroughputObserver, JobHandle, PageAllocator, Platform,
     ScopedBlockingCall, ScopedBoostablePriority, TaskPriority, TaskRunner, ThreadIsolatedAllocator, TraceStateObserver,
     TracingController,
 };
-use crate::include::v8_primitive::{Boolean, Integer, Primitive, Symbol};
+use crate::include::v8_primitive::{Integer, Symbol};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::{ConstructorBehavior, ObjectTemplate};
 use crate::include::v8_value::Value;
@@ -60,7 +60,7 @@ impl MockTraceObject {
     pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).name); }
 }
 
-rt::forward!(MockTraceObject as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(MockTraceObject as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl MockTraceObject {
     #[inline]
@@ -152,11 +152,11 @@ impl MockTracingController {
     ) -> usize {
         rt::scoped!(unique_ptr<MockTraceObject, default_delete<MockTraceObject>>, to = {
             rt::temp!(t, string);
-            *t.p() = string::with_s(name, rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_value(name, rt::zeroed!(allocator<i8>));
             let a = t.live();
             make_unique_i8(phase, a, &raw mut id, &raw mut bind_id, &raw mut num_args, &raw mut flags, &raw mut timestamp)
         });
-        VectorMockTraceObject::push_back(&raw mut (*this).trace_objects, &raw mut to);
+        VectorMockTraceObject::push_back_move(&raw mut (*this).trace_objects, &raw mut to);
         0
     }
 
@@ -235,7 +235,7 @@ pub struct MockTracingControllerVtable {
 pub static MOCK_TRACING_CONTROLLER_VTABLE: rt::Const<(rt::VTable<MockTracingControllerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MockTracingControllerVtable {
             destroy: MockTracingController::destroy,
             delete: |p0| unsafe {
@@ -347,7 +347,7 @@ pub struct MockTracingPlatformVtable {
 pub static MOCK_TRACING_PLATFORM_VTABLE: rt::Const<(rt::VTable<MockTracingPlatformVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MockTracingPlatformVtable {
             destroy: MockTracingPlatform::destroy,
             delete: |p0| unsafe {
@@ -425,9 +425,7 @@ pub struct Closure {
 
 impl Closure {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        Self::call(std::ptr::null::<Self>())
-    }
+    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> { Self::call(ptr::null()) }
 
     #[inline]
     pub unsafe fn to_fn(
@@ -438,14 +436,10 @@ impl Closure {
 
     #[inline]
     pub unsafe fn call(this: *const Self) -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr::<
-            unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            MockTracingPlatform,
-        >(
-            &mut rt::scoped(make_unique::<
-                MockTracingPlatform,
-                unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            >(MockTracingPlatform::new()))
+        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>>(
+                MockTracingPlatform::new(),
+            ))
             .0,
         )
     }
@@ -474,7 +468,7 @@ pub unsafe fn test_trace_event_disabled_category(platform: *mut MockTracingPlatf
             b'B' as i8,
             trace_event_unique_category_group_enabled,
             c"e1".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             NO_ID,
             NO_ID,
             0,
@@ -501,7 +495,7 @@ pub unsafe fn test_trace_event_disabled_category(platform: *mut MockTracingPlatf
             b'E' as i8,
             trace_event_unique_category_group_enabled_2,
             c"e1".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             NO_ID,
             NO_ID,
             0,
@@ -525,7 +519,7 @@ pub unsafe fn start_register_test_trace_event_disabled_category() {
         c"TraceEventDisabledCategory".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         Closure::to_fn(&Closure { _empty: 0 }),
     );
     rt::at_exit!(REGISTER_TEST_TRACE_EVENT_DISABLED_CATEGORY.p());
@@ -544,9 +538,7 @@ pub struct Closure_2 {
 
 impl Closure_2 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        Self::call(std::ptr::null::<Self>())
-    }
+    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> { Self::call(ptr::null()) }
 
     #[inline]
     pub unsafe fn to_fn(
@@ -557,14 +549,10 @@ impl Closure_2 {
 
     #[inline]
     pub unsafe fn call(this: *const Self) -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr::<
-            unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            MockTracingPlatform,
-        >(
-            &mut rt::scoped(make_unique::<
-                MockTracingPlatform,
-                unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            >(MockTracingPlatform::new()))
+        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>>(
+                MockTracingPlatform::new(),
+            ))
             .0,
         )
     }
@@ -593,7 +581,7 @@ pub unsafe fn test_trace_event_no_args(platform: *mut MockTracingPlatform) {
             b'B' as i8,
             trace_event_unique_category_group_enabled,
             c"e1".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             NO_ID,
             NO_ID,
             0,
@@ -620,7 +608,7 @@ pub unsafe fn test_trace_event_no_args(platform: *mut MockTracingPlatform) {
             b'E' as i8,
             trace_event_unique_category_group_enabled_2,
             c"e1".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             NO_ID,
             NO_ID,
             0,
@@ -662,7 +650,7 @@ pub unsafe fn start_register_test_trace_event_no_args() {
         c"TraceEventNoArgs".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         Closure_2::to_fn(&Closure_2 { _empty: 0 }),
     );
     rt::at_exit!(REGISTER_TEST_TRACE_EVENT_NO_ARGS.p());
@@ -681,9 +669,7 @@ pub struct Closure_3 {
 
 impl Closure_3 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        Self::call(std::ptr::null::<Self>())
-    }
+    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> { Self::call(ptr::null()) }
 
     #[inline]
     pub unsafe fn to_fn(
@@ -694,14 +680,10 @@ impl Closure_3 {
 
     #[inline]
     pub unsafe fn call(this: *const Self) -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr::<
-            unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            MockTracingPlatform,
-        >(
-            &mut rt::scoped(make_unique::<
-                MockTracingPlatform,
-                unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            >(MockTracingPlatform::new()))
+        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>>(
+                MockTracingPlatform::new(),
+            ))
             .0,
         )
     }
@@ -725,11 +707,11 @@ pub unsafe fn test_trace_event_with_one_arg(platform: *mut MockTracingPlatform) 
             | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        add_trace_event_with_arg1_name::<i32>(
+        add_trace_event_with_arg1_name(
             b'B' as i8,
             trace_event_unique_category_group_enabled,
             c"e1".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             NO_ID,
             NO_ID,
             0,
@@ -754,11 +736,11 @@ pub unsafe fn test_trace_event_with_one_arg(platform: *mut MockTracingPlatform) 
             | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        add_trace_event_with_arg1_name::<i32>(
+        add_trace_event_with_arg1_name(
             b'E' as i8,
             trace_event_unique_category_group_enabled_2,
             c"e1".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             NO_ID,
             NO_ID,
             0,
@@ -787,7 +769,7 @@ pub unsafe fn test_trace_event_with_one_arg(platform: *mut MockTracingPlatform) 
             b'B' as i8,
             trace_event_unique_category_group_enabled_3,
             c"e2".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             NO_ID,
             NO_ID,
             0,
@@ -816,7 +798,7 @@ pub unsafe fn test_trace_event_with_one_arg(platform: *mut MockTracingPlatform) 
             b'E' as i8,
             trace_event_unique_category_group_enabled_4,
             c"e2".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             NO_ID,
             NO_ID,
             0,
@@ -862,7 +844,7 @@ pub unsafe fn start_register_test_trace_event_with_one_arg() {
         c"TraceEventWithOneArg".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         Closure_3::to_fn(&Closure_3 { _empty: 0 }),
     );
     rt::at_exit!(REGISTER_TEST_TRACE_EVENT_WITH_ONE_ARG.p());
@@ -884,9 +866,7 @@ pub struct Closure_4 {
 
 impl Closure_4 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        Self::call(std::ptr::null::<Self>())
-    }
+    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> { Self::call(ptr::null()) }
 
     #[inline]
     pub unsafe fn to_fn(
@@ -897,14 +877,10 @@ impl Closure_4 {
 
     #[inline]
     pub unsafe fn call(this: *const Self) -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr::<
-            unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            MockTracingPlatform,
-        >(
-            &mut rt::scoped(make_unique::<
-                MockTracingPlatform,
-                unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            >(MockTracingPlatform::new()))
+        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>>(
+                MockTracingPlatform::new(),
+            ))
             .0,
         )
     }
@@ -932,7 +908,7 @@ pub unsafe fn test_trace_event_with_two_args(platform: *mut MockTracingPlatform)
             b'B' as i8,
             trace_event_unique_category_group_enabled,
             c"e1".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             NO_ID,
             NO_ID,
             0,
@@ -963,7 +939,7 @@ pub unsafe fn test_trace_event_with_two_args(platform: *mut MockTracingPlatform)
             b'E' as i8,
             trace_event_unique_category_group_enabled_2,
             c"e1".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             NO_ID,
             NO_ID,
             0,
@@ -994,7 +970,7 @@ pub unsafe fn test_trace_event_with_two_args(platform: *mut MockTracingPlatform)
             b'B' as i8,
             trace_event_unique_category_group_enabled_3,
             c"e2".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             NO_ID,
             NO_ID,
             0,
@@ -1025,7 +1001,7 @@ pub unsafe fn test_trace_event_with_two_args(platform: *mut MockTracingPlatform)
             b'E' as i8,
             trace_event_unique_category_group_enabled_4,
             c"e2".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             NO_ID,
             NO_ID,
             0,
@@ -1073,7 +1049,7 @@ pub unsafe fn start_register_test_trace_event_with_two_args() {
         c"TraceEventWithTwoArgs".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         Closure_4::to_fn(&Closure_4 { _empty: 0 }),
     );
     rt::at_exit!(REGISTER_TEST_TRACE_EVENT_WITH_TWO_ARGS.p());
@@ -1095,9 +1071,7 @@ pub struct Closure_5 {
 
 impl Closure_5 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        Self::call(std::ptr::null::<Self>())
-    }
+    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> { Self::call(ptr::null()) }
 
     #[inline]
     pub unsafe fn to_fn(
@@ -1108,14 +1082,10 @@ impl Closure_5 {
 
     #[inline]
     pub unsafe fn call(this: *const Self) -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr::<
-            unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            MockTracingPlatform,
-        >(
-            &mut rt::scoped(make_unique::<
-                MockTracingPlatform,
-                unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            >(MockTracingPlatform::new()))
+        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>>(
+                MockTracingPlatform::new(),
+            ))
             .0,
         )
     }
@@ -1145,7 +1115,7 @@ pub unsafe fn test_scoped_trace_event(platform: *mut MockTracingPlatform) {
                 b'X' as i8,
                 trace_event_unique_category_group_enabled,
                 c"e".as_ptr(),
-                std::ptr::null::<i8>(),
+                ptr::null(),
                 NO_ID,
                 NO_ID,
                 0,
@@ -1188,7 +1158,7 @@ pub unsafe fn test_scoped_trace_event(platform: *mut MockTracingPlatform) {
                 b'X' as i8,
                 trace_event_unique_category_group_enabled,
                 c"e1".as_ptr(),
-                std::ptr::null::<i8>(),
+                ptr::null(),
                 NO_ID,
                 NO_ID,
                 0,
@@ -1233,7 +1203,7 @@ pub unsafe fn test_scoped_trace_event(platform: *mut MockTracingPlatform) {
                 b'X' as i8,
                 trace_event_unique_category_group_enabled,
                 c"e1".as_ptr(),
-                std::ptr::null::<i8>(),
+                ptr::null(),
                 NO_ID,
                 NO_ID,
                 0,
@@ -1273,7 +1243,7 @@ pub unsafe fn start_register_test_scoped_trace_event() {
         c"ScopedTraceEvent".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         Closure_5::to_fn(&Closure_5 { _empty: 0 }),
     );
     rt::at_exit!(REGISTER_TEST_SCOPED_TRACE_EVENT.p());
@@ -1293,9 +1263,7 @@ pub struct Closure_6 {
 
 impl Closure_6 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        Self::call(std::ptr::null::<Self>())
-    }
+    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> { Self::call(ptr::null()) }
 
     #[inline]
     pub unsafe fn to_fn(
@@ -1306,14 +1274,10 @@ impl Closure_6 {
 
     #[inline]
     pub unsafe fn call(this: *const Self) -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr::<
-            unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            MockTracingPlatform,
-        >(
-            &mut rt::scoped(make_unique::<
-                MockTracingPlatform,
-                unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            >(MockTracingPlatform::new()))
+        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>>(
+                MockTracingPlatform::new(),
+            ))
             .0,
         )
     }
@@ -1345,7 +1309,7 @@ pub unsafe fn test_test_event_with_flow(platform: *mut MockTracingPlatform) {
                 b'X' as i8,
                 trace_event_unique_category_group_enabled,
                 c"f1".as_ptr(),
-                std::ptr::null::<i8>(),
+                ptr::null(),
                 NO_ID,
                 trace_event_bind_id.raw_id(),
                 trace_event_flags,
@@ -1383,7 +1347,7 @@ pub unsafe fn test_test_event_with_flow(platform: *mut MockTracingPlatform) {
                 b'X' as i8,
                 trace_event_unique_category_group_enabled,
                 c"f2".as_ptr(),
-                std::ptr::null::<i8>(),
+                ptr::null(),
                 NO_ID,
                 trace_event_bind_id.raw_id(),
                 trace_event_flags,
@@ -1421,7 +1385,7 @@ pub unsafe fn test_test_event_with_flow(platform: *mut MockTracingPlatform) {
                 b'X' as i8,
                 trace_event_unique_category_group_enabled,
                 c"f3".as_ptr(),
-                std::ptr::null::<i8>(),
+                ptr::null(),
                 NO_ID,
                 trace_event_bind_id.raw_id(),
                 trace_event_flags,
@@ -1478,7 +1442,7 @@ pub unsafe fn start_register_test_test_event_with_flow() {
         c"TestEventWithFlow".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         Closure_6::to_fn(&Closure_6 { _empty: 0 }),
     );
     rt::at_exit!(REGISTER_TEST_TEST_EVENT_WITH_FLOW.p());
@@ -1500,9 +1464,7 @@ pub struct Closure_7 {
 
 impl Closure_7 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        Self::call(std::ptr::null::<Self>())
-    }
+    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> { Self::call(ptr::null()) }
 
     #[inline]
     pub unsafe fn to_fn(
@@ -1513,14 +1475,10 @@ impl Closure_7 {
 
     #[inline]
     pub unsafe fn call(this: *const Self) -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr::<
-            unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            MockTracingPlatform,
-        >(
-            &mut rt::scoped(make_unique::<
-                MockTracingPlatform,
-                unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            >(MockTracingPlatform::new()))
+        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>>(
+                MockTracingPlatform::new(),
+            ))
             .0,
         )
     }
@@ -1617,7 +1575,7 @@ pub unsafe fn start_register_test_test_event_with_id() {
         c"TestEventWithId".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         Closure_7::to_fn(&Closure_7 { _empty: 0 }),
     );
     rt::at_exit!(REGISTER_TEST_TEST_EVENT_WITH_ID.p());
@@ -1637,9 +1595,7 @@ pub struct Closure_8 {
 
 impl Closure_8 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        Self::call(std::ptr::null::<Self>())
-    }
+    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> { Self::call(ptr::null()) }
 
     #[inline]
     pub unsafe fn to_fn(
@@ -1650,14 +1606,10 @@ impl Closure_8 {
 
     #[inline]
     pub unsafe fn call(this: *const Self) -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr::<
-            unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            MockTracingPlatform,
-        >(
-            &mut rt::scoped(make_unique::<
-                MockTracingPlatform,
-                unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            >(MockTracingPlatform::new()))
+        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>>(
+                MockTracingPlatform::new(),
+            ))
             .0,
         )
     }
@@ -1685,7 +1637,7 @@ pub unsafe fn test_test_event_with_timestamp(platform: *mut MockTracingPlatform)
             b'I' as i8,
             trace_event_unique_category_group_enabled,
             c"0arg".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             NO_ID,
             NO_ID,
             0 | (0 << 2),
@@ -1713,7 +1665,7 @@ pub unsafe fn test_test_event_with_timestamp(platform: *mut MockTracingPlatform)
             b'I' as i8,
             trace_event_unique_category_group_enabled_2,
             c"1arg".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             NO_ID,
             NO_ID,
             0 | (0 << 2),
@@ -1743,7 +1695,7 @@ pub unsafe fn test_test_event_with_timestamp(platform: *mut MockTracingPlatform)
             b'R' as i8,
             trace_event_unique_category_group_enabled_3,
             c"mark".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             NO_ID,
             NO_ID,
             0,
@@ -1857,7 +1809,7 @@ pub unsafe fn start_register_test_test_event_with_timestamp() {
         c"TestEventWithTimestamp".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         Closure_8::to_fn(&Closure_8 { _empty: 0 }),
     );
     rt::at_exit!(REGISTER_TEST_TEST_EVENT_WITH_TIMESTAMP.p());
@@ -1881,9 +1833,7 @@ pub struct Closure_9 {
 
 impl Closure_9 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        Self::call(std::ptr::null::<Self>())
-    }
+    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> { Self::call(ptr::null()) }
 
     #[inline]
     pub unsafe fn to_fn(
@@ -1894,14 +1844,10 @@ impl Closure_9 {
 
     #[inline]
     pub unsafe fn call(this: *const Self) -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr::<
-            unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            MockTracingPlatform,
-        >(
-            &mut rt::scoped(make_unique::<
-                MockTracingPlatform,
-                unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            >(MockTracingPlatform::new()))
+        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>>(
+                MockTracingPlatform::new(),
+            ))
             .0,
         )
     }
@@ -1911,66 +1857,60 @@ pub unsafe fn test_builtins_is_trace_category_enabled(platform: *mut MockTracing
     CcTest::initialize_vm();
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let binding = Context::get_extras_binding_object(LocalContext::arrow(env));
     check!(!binding.base.base.is_empty(), c"!binding.IsEmpty()");
     let undefined = v8_primitive::undefined(isolate);
-    let is_trace_category_enabled = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-        Local::<Object>::arrow(&raw const binding),
+    let is_trace_category_enabled = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+        Local::arrow(&raw const binding),
         LocalContext::local(env),
-        Local::<Value>::from_local(v8_str(c"isTraceCategoryEnabled".as_ptr())),
+        Local::from_local(v8_str(c"isTraceCategoryEnabled".as_ptr())),
     ))
     .as_function();
     {
         // Test with an enabled category
         let mut argv: [Local<Value>; 1] = [Local::<Value>::from_local(v8_str(c"v8-cat".as_ptr()))];
-        let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const is_trace_category_enabled),
+        let result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const is_trace_category_enabled),
             LocalContext::local(env),
-            Local::<Value>::from_local_primitive(undefined),
+            Local::from_local_primitive(undefined),
             1,
             &raw mut argv as *mut Local<Value>,
         ))
         .as_boolean();
         check!(
-            Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
+            Value::boolean_value(Local::arrow(&raw const result) as *const Value, isolate),
             c"result->BooleanValue(isolate)"
         );
     }
     {
         // Test with a disabled category
         let mut argv: [Local<Value>; 1] = [Local::<Value>::from_local(v8_str(c"cat".as_ptr()))];
-        let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const is_trace_category_enabled),
+        let result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const is_trace_category_enabled),
             LocalContext::local(env),
-            Local::<Value>::from_local_primitive(undefined),
+            Local::from_local_primitive(undefined),
             1,
             &raw mut argv as *mut Local<Value>,
         ))
         .as_boolean();
         check!(
-            !Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
+            !Value::boolean_value(Local::arrow(&raw const result) as *const Value, isolate),
             c"!result->BooleanValue(isolate)"
         );
     }
     // Test with an enabled utf8 category
     let mut argv: [Local<Value>; 1] = [Local::<Value>::from_local(v8_str(c"v8-cat€".as_ptr()))];
-    let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-        Local::<Function>::arrow(&raw const is_trace_category_enabled),
+    let result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+        Local::arrow(&raw const is_trace_category_enabled),
         LocalContext::local(env),
-        Local::<Value>::from_local_primitive(undefined),
+        Local::from_local_primitive(undefined),
         1,
         &raw mut argv as *mut Local<Value>,
     ))
     .as_boolean();
     check!(
-        Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
+        Value::boolean_value(Local::arrow(&raw const result) as *const Value, isolate),
         c"result->BooleanValue(isolate)"
     );
 }
@@ -1989,7 +1929,7 @@ pub unsafe fn start_register_test_builtins_is_trace_category_enabled() {
         c"BuiltinsIsTraceCategoryEnabled".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         Closure_9::to_fn(&Closure_9 { _empty: 0 }),
     );
     rt::at_exit!(REGISTER_TEST_BUILTINS_IS_TRACE_CATEGORY_ENABLED.p());
@@ -2003,9 +1943,7 @@ pub struct Closure_10 {
 
 impl Closure_10 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        Self::call(std::ptr::null::<Self>())
-    }
+    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> { Self::call(ptr::null()) }
 
     #[inline]
     pub unsafe fn to_fn(
@@ -2016,14 +1954,10 @@ impl Closure_10 {
 
     #[inline]
     pub unsafe fn call(this: *const Self) -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr::<
-            unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            MockTracingPlatform,
-        >(
-            &mut rt::scoped(make_unique::<
-                MockTracingPlatform,
-                unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>,
-            >(MockTracingPlatform::new()))
+        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<MockTracingPlatform, default_delete<MockTracingPlatform>>>(
+                MockTracingPlatform::new(),
+            ))
             .0,
         )
     }
@@ -2034,20 +1968,14 @@ pub unsafe fn test_builtins_trace(platform: *mut MockTracingPlatform) {
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let context = Isolate::get_current_context(isolate);
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let binding = Context::get_extras_binding_object(LocalContext::arrow(env));
     check!(!binding.base.base.is_empty(), c"!binding.IsEmpty()");
     let undefined = v8_primitive::undefined(isolate);
-    let trace = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-        Local::<Object>::arrow(&raw const binding),
+    let trace = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+        Local::arrow(&raw const binding),
         LocalContext::local(env),
-        Local::<Value>::from_local(v8_str(c"trace".as_ptr())),
+        Local::from_local(v8_str(c"trace".as_ptr())),
     ))
     .as_function();
     let phase = Integer::make(isolate, b'b' as i32);
@@ -2062,16 +1990,16 @@ pub unsafe fn test_builtins_trace(platform: *mut MockTracingPlatform) {
             Local::<Value>::from_local_integer(/* id */ Integer::make(isolate, 0)),
             Local::<Value>::from_local_primitive(/* data */ undefined),
         ];
-        let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const trace),
+        let result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const trace),
             LocalContext::local(env),
-            Local::<Value>::from_local_primitive(undefined),
+            Local::from_local_primitive(undefined),
             5,
             &raw mut argv as *mut Local<Value>,
         ))
         .as_boolean();
         check!(
-            !Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
+            !Value::boolean_value(Local::arrow(&raw const result) as *const Value, isolate),
             c"!result->BooleanValue(isolate)"
         );
         let _cmp = cmp_eq_impl_i32_usize(0, MockTracingPlatform::number_of_trace_objects(platform));
@@ -2082,11 +2010,11 @@ pub unsafe fn test_builtins_trace(platform: *mut MockTracingPlatform) {
         let category = v8_str(c"v8-cat".as_ptr());
         let name = v8_str(c"name".as_ptr());
         let data = Object::make(isolate);
-        Maybe::<bool>::from_just_move(&mut Object::set(
-            Local::<Object>::arrow(&raw const data),
+        Maybe::from_just_move(&mut Object::set(
+            Local::arrow(&raw const data),
             context,
-            Local::<Value>::from_local(v8_str(c"foo".as_ptr())),
-            Local::<Value>::from_local(v8_str(c"bar".as_ptr())),
+            Local::from_local(v8_str(c"foo".as_ptr())),
+            Local::from_local(v8_str(c"bar".as_ptr())),
         ));
         let mut argv: [Local<Value>; 5] = [
             Local::<Value>::from_local_integer(/* phase */ phase),
@@ -2095,16 +2023,16 @@ pub unsafe fn test_builtins_trace(platform: *mut MockTracingPlatform) {
             Local::<Value>::from_local_integer(/* id */ Integer::make(isolate, 123)),
             Local::<Value>::from_local_object(/* data arg */ data),
         ];
-        let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const trace),
+        let result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const trace),
             LocalContext::local(env),
-            Local::<Value>::from_local_primitive(undefined),
+            Local::from_local_primitive(undefined),
             5,
             &raw mut argv as *mut Local<Value>,
         ))
         .as_boolean();
         check!(
-            Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
+            Value::boolean_value(Local::arrow(&raw const result) as *const Value, isolate),
             c"result->BooleanValue(isolate)"
         );
         let _cmp = cmp_eq_impl_i32_usize(1, MockTracingPlatform::number_of_trace_objects(platform));
@@ -2127,11 +2055,11 @@ pub unsafe fn test_builtins_trace(platform: *mut MockTracingPlatform) {
         let category = v8_str(c"v8-cat€".as_ptr());
         let name = v8_str(c"name€".as_ptr());
         let data = Object::make(isolate);
-        Maybe::<bool>::from_just_move(&mut Object::set(
-            Local::<Object>::arrow(&raw const data),
+        Maybe::from_just_move(&mut Object::set(
+            Local::arrow(&raw const data),
             context,
-            Local::<Value>::from_local(v8_str(c"foo".as_ptr())),
-            Local::<Value>::from_local(v8_str(c"bar".as_ptr())),
+            Local::from_local(v8_str(c"foo".as_ptr())),
+            Local::from_local(v8_str(c"bar".as_ptr())),
         ));
         let mut argv: [Local<Value>; 5] = [
             Local::<Value>::from_local_integer(/* phase */ phase),
@@ -2140,16 +2068,16 @@ pub unsafe fn test_builtins_trace(platform: *mut MockTracingPlatform) {
             Local::<Value>::from_local_integer(/* id */ Integer::make(isolate, 123)),
             Local::<Value>::from_local_object(/* data arg */ data),
         ];
-        let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const trace),
+        let result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const trace),
             LocalContext::local(env),
-            Local::<Value>::from_local_primitive(undefined),
+            Local::from_local_primitive(undefined),
             5,
             &raw mut argv as *mut Local<Value>,
         ))
         .as_boolean();
         check!(
-            Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
+            Value::boolean_value(Local::arrow(&raw const result) as *const Value, isolate),
             c"result->BooleanValue(isolate)"
         );
         let _cmp = cmp_eq_impl_i32_usize(2, MockTracingPlatform::number_of_trace_objects(platform));
@@ -2171,10 +2099,10 @@ pub unsafe fn test_builtins_trace(platform: *mut MockTracingPlatform) {
     {
         let category = v8_str(c"v8-cat".as_ptr());
         let name = v8_str(c"name".as_ptr());
-        let data = MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+        let data = MaybeLocal::to_local_checked(&mut Function::make(
             LocalContext::local(env),
             Some(|info: *const FunctionCallbackInfo<Value>| {}),
-            Local::<Data>::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
@@ -2186,16 +2114,16 @@ pub unsafe fn test_builtins_trace(platform: *mut MockTracingPlatform) {
             Local::<Value>::from_local_integer(/* id */ Integer::make(isolate, 456)),
             Local::<Value>::from_local_function(/* data arg */ data),
         ];
-        let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const trace),
+        let result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const trace),
             LocalContext::local(env),
-            Local::<Value>::from_local_primitive(undefined),
+            Local::from_local_primitive(undefined),
             5,
             &raw mut argv as *mut Local<Value>,
         ))
         .as_boolean();
         check!(
-            Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
+            Value::boolean_value(Local::arrow(&raw const result) as *const Value, isolate),
             c"result->BooleanValue(isolate)"
         );
         let _cmp = cmp_eq_impl_i32_usize(3, MockTracingPlatform::number_of_trace_objects(platform));
@@ -2222,16 +2150,16 @@ pub unsafe fn test_builtins_trace(platform: *mut MockTracingPlatform) {
             Local::<Value>::from_local_integer(/* id */ Integer::make(isolate, 789)),
             Local::<Value>::from_local_symbol(/* data arg */ data),
         ];
-        let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const trace),
+        let result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const trace),
             LocalContext::local(env),
-            Local::<Value>::from_local_primitive(undefined),
+            Local::from_local_primitive(undefined),
             5,
             &raw mut argv as *mut Local<Value>,
         ))
         .as_boolean();
         check!(
-            Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
+            Value::boolean_value(Local::arrow(&raw const result) as *const Value, isolate),
             c"result->BooleanValue(isolate)"
         );
         let _cmp = cmp_eq_impl_i32_usize(4, MockTracingPlatform::number_of_trace_objects(platform));
@@ -2248,24 +2176,24 @@ pub unsafe fn test_builtins_trace(platform: *mut MockTracingPlatform) {
     let category = v8_str(c"v8-cat".as_ptr());
     let name = v8_str(c"name".as_ptr());
     let data = Object::make(isolate);
-    let to_json = MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+    let to_json = MaybeLocal::to_local_checked(&mut Function::make(
         LocalContext::local(env),
         Some(|info: *const FunctionCallbackInfo<Value>| {
-            ReturnValue::<Value>::set_local::<Primitive>(
+            ReturnValue::set_local(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 v8_primitive::undefined(FunctionCallbackInfo::<Value>::get_isolate(info)),
             );
         }),
-        Local::<Data>::new(),
+        Local::new(),
         0,
         ConstructorBehavior::Allow,
         SideEffectType::HasSideEffect,
     ));
-    Maybe::<bool>::from_just_move(&mut Object::set(
-        Local::<Object>::arrow(&raw const data),
+    Maybe::from_just_move(&mut Object::set(
+        Local::arrow(&raw const data),
         LocalContext::local(env),
-        Local::<Value>::from_local(v8_str(c"toJSON".as_ptr())),
-        Local::<Value>::from_local_function(to_json),
+        Local::from_local(v8_str(c"toJSON".as_ptr())),
+        Local::from_local_function(to_json),
     ));
     let mut argv: [Local<Value>; 5] = [
         Local::<Value>::from_local_integer(/* phase */ phase),
@@ -2274,16 +2202,16 @@ pub unsafe fn test_builtins_trace(platform: *mut MockTracingPlatform) {
         Local::<Value>::from_local_integer(/* id */ Integer::make(isolate, 202)),
         Local::<Value>::from_local_object(/* data arg */ data),
     ];
-    let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-        Local::<Function>::arrow(&raw const trace),
+    let result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+        Local::arrow(&raw const trace),
         LocalContext::local(env),
-        Local::<Value>::from_local_primitive(undefined),
+        Local::from_local_primitive(undefined),
         5,
         &raw mut argv as *mut Local<Value>,
     ))
     .as_boolean();
     check!(
-        Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
+        Value::boolean_value(Local::arrow(&raw const result) as *const Value, isolate),
         c"result->BooleanValue(isolate)"
     );
     let _cmp = cmp_eq_impl_i32_usize(5, MockTracingPlatform::number_of_trace_objects(platform));
@@ -2311,7 +2239,7 @@ pub unsafe fn start_register_test_builtins_trace() {
         c"BuiltinsTrace".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         Closure_10::to_fn(&Closure_10 { _empty: 0 }),
     );
     rt::at_exit!(REGISTER_TEST_BUILTINS_TRACE.p());

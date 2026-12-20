@@ -4,6 +4,7 @@
 //
 // From src/strings/unicode-decoder.cc, src/strings/unicode-decoder.h
 
+use std::marker::PhantomData;
 use crate::include::v8_internal::UINTPTR_ALL_BITS_SET;
 use crate::src::base::vector::ConstVector;
 use crate::src::common::globals::INTPTR_SIZE;
@@ -30,6 +31,7 @@ pub unsafe fn non_ascii_start(mut chars: *const u8, length: u32) -> u32 {
             chars = chars.add(1);
         }
         // Check aligned words.
+        rt::dcheck!(Utf8::MAX_ONE_BYTE_CHAR == 0x7F);
         let non_one_byte_mask = UINTPTR_ALL_BITS_SET / 0xFF * 0x80;
         while chars.add(size_of::<usize>()) <= limit {
             if (*(chars as *const usize) & non_one_byte_mask) != 0 {
@@ -54,7 +56,7 @@ pub struct Utf8DecoderBase<Decoder> {
     pub encoding: Utf8DecoderBaseEncoding,
     pub non_ascii_start: i32,
     pub utf16_length: i32,
-    pub _of: std::marker::PhantomData<Decoder>,
+    pub _of: PhantomData<Decoder>,
 }
 
 #[repr(u8)]
@@ -76,6 +78,7 @@ impl<Decoder: Copy> Utf8DecoderBase<Decoder> {
     pub unsafe fn is_one_byte(self) -> bool { self.encoding as u8 <= Utf8DecoderBaseEncoding::Latin1 as u8 }
 
     #[inline]
+    // DCHECK(!is_invalid());
     pub unsafe fn utf16_length(self) -> i32 { self.utf16_length }
 
     pub unsafe fn construct<const N: u8, T: Copy, const M: bool, U: Copy>(this: *mut Self, data: ConstVector<u8>)
@@ -97,6 +100,8 @@ impl<Decoder: Copy> Utf8DecoderBase<Decoder> {
         let end = data.begin().offset(data.length() as isize);
         while cursor < end {
             if *cursor as u32 <= Utf8::MAX_ONE_BYTE_CHAR && state == N {
+                // DCHECK_EQ(0u, current);
+                // DCHECK(!Traits::IsInvalidSurrogatePair(previous, *cursor));
                 previous = *cursor as u32;
                 (*this).utf16_length = (*this).utf16_length.wrapping_add(1);
                 cursor = cursor.add(1);
@@ -105,6 +110,7 @@ impl<Decoder: Copy> Utf8DecoderBase<Decoder> {
             let previous_state = state;
             <T as Decode>::decode(*cursor, &raw mut state, &raw mut current);
             if state < N {
+                // DCHECK_EQ(state, Traits::DfaDecoder::kReject);
                 if M {
                     state = N;
                     is_one_byte = false;
@@ -150,6 +156,7 @@ impl<Decoder: Copy> Utf8DecoderBase<Decoder> {
     where
         T: Decode,
     {
+        // DCHECK(!is_invalid());
         copy_chars_u8_u8(out, data.begin(), (*this).non_ascii_start as usize);
         out = out.offset((*this).non_ascii_start as isize);
         let mut state = N;
@@ -158,6 +165,7 @@ impl<Decoder: Copy> Utf8DecoderBase<Decoder> {
         let end = data.begin().offset(data.length() as isize);
         while cursor < end {
             if *cursor as u32 <= Utf8::MAX_ONE_BYTE_CHAR && state == N {
+                // DCHECK_EQ(0u, current);
                 let v = out;
                 out = v.add(1);
                 *v = *cursor;
@@ -196,6 +204,7 @@ impl<Decoder: Copy> Utf8DecoderBase<Decoder> {
         }
         if M && state != N {
             *out = Utf8::BAD_CHAR as u8;
+            // DCHECK_EQ(state, Traits::DfaDecoder::ACCEPT);
         }
     }
 
@@ -206,6 +215,7 @@ impl<Decoder: Copy> Utf8DecoderBase<Decoder> {
     ) where
         T: Decode,
     {
+        // DCHECK(!is_invalid());
         copy_chars_u8_u16_2(out, data.begin(), (*this).non_ascii_start as usize);
         out = out.offset((*this).non_ascii_start as isize);
         let mut state = N;
@@ -214,6 +224,7 @@ impl<Decoder: Copy> Utf8DecoderBase<Decoder> {
         let end = data.begin().offset(data.length() as isize);
         while cursor < end {
             if *cursor as u32 <= Utf8::MAX_ONE_BYTE_CHAR && state == N {
+                // DCHECK_EQ(0u, current);
                 let v = out;
                 out = v.add(1);
                 *v = *cursor as u16;
@@ -252,6 +263,7 @@ impl<Decoder: Copy> Utf8DecoderBase<Decoder> {
         }
         if M && state != N {
             *out = Utf8::BAD_CHAR as u16;
+            // DCHECK_EQ(state, Traits::DfaDecoder::ACCEPT);
         }
     }
 }
@@ -265,7 +277,7 @@ pub struct Utf8Decoder {
 impl Utf8Decoder {
     #[inline]
     pub unsafe fn construct(this: *mut Self, data: ConstVector<u8>) {
-        Utf8DecoderBase::<Self>::construct::<
+        Utf8DecoderBase::construct::<
             { Utf8DfaDecoder::ACCEPT },
             Utf8DfaDecoder,
             { DecoderTraitsUtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
@@ -276,6 +288,7 @@ impl Utf8Decoder {
     /// This decoder never fails; an invalid byte sequence decodes to U+FFFD and
     /// then the decode continues.
     #[inline]
+    // DCHECK_NE(encoding, Encoding::kInvalid);
     pub unsafe fn is_invalid(self) -> bool { false }
 }
 
@@ -291,7 +304,7 @@ pub struct Wtf8Decoder {
 impl Wtf8Decoder {
     #[inline]
     pub unsafe fn construct(this: *mut Self, data: ConstVector<u8>) {
-        Utf8DecoderBase::<Self>::construct::<
+        Utf8DecoderBase::construct::<
             { GeneralizedUtf8DfaDecoder::ACCEPT },
             GeneralizedUtf8DfaDecoder,
             { DecoderTraitsWtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
@@ -314,7 +327,7 @@ pub struct StrictUtf8Decoder {
 impl StrictUtf8Decoder {
     #[inline]
     pub unsafe fn construct(this: *mut Self, data: ConstVector<u8>) {
-        Utf8DecoderBase::<Self>::construct::<
+        Utf8DecoderBase::construct::<
             { Utf8DfaDecoder::ACCEPT },
             Utf8DfaDecoder,
             { DecoderTraitsStrictUtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
@@ -337,6 +350,8 @@ impl DecoderTraitsUtf8Decoder {
     pub unsafe fn is_invalid_surrogate_pair(lead: u32, trail: u32) -> bool {
         // The DfaDecoder will only ever decode Unicode scalar values, and all
         // sequences of USVs are valid.
+        rt::dcheck!(!Utf16::is_lead_surrogate(trail as i32));
+        rt::dcheck!(!Utf16::is_trail_surrogate(trail as i32));
         false
     }
 
@@ -373,6 +388,8 @@ impl DecoderTraitsStrictUtf8Decoder {
     pub unsafe fn is_invalid_surrogate_pair(lead: u32, trail: u32) -> bool {
         // The DfaDecoder will only ever decode Unicode scalar values, and all
         // sequences of USVs are valid.
+        rt::dcheck!(!Utf16::is_lead_surrogate(trail as i32));
+        rt::dcheck!(!Utf16::is_trail_surrogate(trail as i32));
         false
     }
 

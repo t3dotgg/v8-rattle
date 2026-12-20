@@ -4,6 +4,8 @@
 //
 // From test/unittests/heap/cppgc/minor-gc-unittest.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::cppgc::allocation::{
     AllocationDispatcher, CanContainMixins, make_garbage_collected, make_garbage_collected_allocation_handle_7,
 };
@@ -65,7 +67,7 @@ impl SimpleGCed<16> {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self {
-            vptr: std::ptr::null::<rt::Table>(),
+            vptr: ptr::null(),
             next: rt::zeroed!(BasicMember<SimpleGCedBase, StrongMemberTag, DijkstraWriteBarrierPolicy>),
             array: [0; 16],
         };
@@ -88,7 +90,7 @@ impl Small {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self {
-            vptr: std::ptr::null::<rt::Table>(),
+            vptr: ptr::null(),
             next: rt::zeroed!(BasicMember<SimpleGCedBase, StrongMemberTag, DijkstraWriteBarrierPolicy>),
             array: [0; 64],
         };
@@ -109,7 +111,7 @@ impl Small {
 
 pub static SIMPLE_G_CED_131072_VTABLE: rt::Const<(rt::VTable<LargeVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LargeVtable {
         destroy: Large::destroy,
         delete: |p0| unsafe {
@@ -122,7 +124,7 @@ pub static SIMPLE_G_CED_131072_VTABLE: rt::Const<(rt::VTable<LargeVtable>,)> = r
 
 pub static SIMPLE_G_CED_16_VTABLE: rt::Const<(rt::VTable<SimpleGCedVtable<16>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimpleGCedVtable::<16> {
         destroy: SimpleGCed::<16>::destroy,
         delete: |p0| unsafe {
@@ -135,7 +137,7 @@ pub static SIMPLE_G_CED_16_VTABLE: rt::Const<(rt::VTable<SimpleGCedVtable<16>>,)
 
 pub static SIMPLE_G_CED_64_VTABLE: rt::Const<(rt::VTable<SmallVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SmallVtable {
         destroy: Small::destroy,
         delete: |p0| unsafe {
@@ -171,7 +173,7 @@ impl MinorGCTestForType<Small> {
 pub static MINOR_GC_TEST_FOR_TYPE_LARGE_VTABLE: rt::Const<(rt::VTable<MinorGCTestForTypeVtable<Large>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MinorGCTestForTypeVtable::<Large> {
             destroy: MinorGCTestForType::<Large>::destroy,
             delete: |p0| unsafe {
@@ -182,14 +184,14 @@ pub static MINOR_GC_TEST_FOR_TYPE_LARGE_VTABLE: rt::Const<(rt::VTable<MinorGCTes
             tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
             test_body: |p0| rt::pure_virtual(),
             setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static MINOR_GC_TEST_FOR_TYPE_SMALL_VTABLE: rt::Const<(rt::VTable<MinorGCTestForTypeVtable<Small>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MinorGCTestForTypeVtable::<Small> {
             destroy: MinorGCTestForType::<Small>::destroy,
             delete: |p0| unsafe {
@@ -200,7 +202,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_SMALL_VTABLE: rt::Const<(rt::VTable<MinorGCTes
             tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
             test_body: |p0| rt::pure_virtual(),
             setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -209,7 +211,7 @@ pub unsafe fn run_gc_and_expect_objects_promoted_with(test: *mut MinorGCTest, ar
         rt::scoped!(
             AssertionResultExpectation,
             gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::from_bool(is_heap_object_young(args as *mut rt::c_void)),
+                assertion_result: AssertionResult::from_bool_2(is_heap_object_young(args as *mut rt::c_void)),
                 expected_result: true
             }
         );
@@ -225,7 +227,7 @@ pub unsafe fn run_gc_and_expect_objects_promoted_with(test: *mut MinorGCTest, ar
                     TestPartResultType::NonFatalFailure,
                     string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                     201,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -245,7 +247,7 @@ pub unsafe fn run_gc_and_expect_objects_promoted_with(test: *mut MinorGCTest, ar
         rt::scoped!(
             AssertionResultExpectation,
             gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::from_bool(is_heap_object_old(args as *mut rt::c_void)),
+                assertion_result: AssertionResult::from_bool_2(is_heap_object_old(args as *mut rt::c_void)),
                 expected_result: true
             }
         );
@@ -261,7 +263,7 @@ pub unsafe fn run_gc_and_expect_objects_promoted_with(test: *mut MinorGCTest, ar
                     TestPartResultType::NonFatalFailure,
                     string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                     215,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -283,7 +285,7 @@ pub unsafe fn run_gc_and_expect_objects_promoted_without(test: *mut MinorGCTest,
         rt::scoped!(
             AssertionResultExpectation,
             gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::from_bool(is_heap_object_young(args as *mut rt::c_void)),
+                assertion_result: AssertionResult::from_bool_2(is_heap_object_young(args as *mut rt::c_void)),
                 expected_result: true
             }
         );
@@ -299,7 +301,7 @@ pub unsafe fn run_gc_and_expect_objects_promoted_without(test: *mut MinorGCTest,
                     TestPartResultType::NonFatalFailure,
                     string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                     201,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -319,7 +321,7 @@ pub unsafe fn run_gc_and_expect_objects_promoted_without(test: *mut MinorGCTest,
         rt::scoped!(
             AssertionResultExpectation,
             gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::from_bool(is_heap_object_old(args as *mut rt::c_void)),
+                assertion_result: AssertionResult::from_bool_2(is_heap_object_old(args as *mut rt::c_void)),
                 expected_result: true
             }
         );
@@ -335,7 +337,7 @@ pub unsafe fn run_gc_and_expect_objects_promoted_without(test: *mut MinorGCTest,
                     TestPartResultType::NonFatalFailure,
                     string_view::of(c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc"),
                     215,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -386,7 +388,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_MINOR_COLLECTION_TEST_LARGE_VTABLE: rt::Const<
     rt::VTable<MinorGCTestForTypeMinorCollectionTestVtable<Large>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeMinorCollectionTestVtable::<Large> {
         destroy: MinorGCTestForTypeMinorCollectionTest::<Large>::destroy,
         delete: |p0| unsafe {
@@ -397,7 +399,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_MINOR_COLLECTION_TEST_LARGE_VTABLE: rt::Const<
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeMinorCollectionTest::<Large>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -405,7 +407,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_MINOR_COLLECTION_TEST_SMALL_VTABLE: rt::Const<
     rt::VTable<MinorGCTestForTypeMinorCollectionTestVtable<Small>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeMinorCollectionTestVtable::<Small> {
         destroy: MinorGCTestForTypeMinorCollectionTest::<Small>::destroy,
         delete: |p0| unsafe {
@@ -416,7 +418,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_MINOR_COLLECTION_TEST_SMALL_VTABLE: rt::Const<
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeMinorCollectionTest::<Small>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -454,7 +456,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_STICKY_BITS_TEST_LARGE_VTABLE: rt::Const<(
     rt::VTable<MinorGCTestForTypeStickyBitsTestVtable<Large>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeStickyBitsTestVtable::<Large> {
         destroy: MinorGCTestForTypeStickyBitsTest::<Large>::destroy,
         delete: |p0| unsafe {
@@ -465,7 +467,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_STICKY_BITS_TEST_LARGE_VTABLE: rt::Const<(
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeStickyBitsTest::<Large>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -473,7 +475,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_STICKY_BITS_TEST_SMALL_VTABLE: rt::Const<(
     rt::VTable<MinorGCTestForTypeStickyBitsTestVtable<Small>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeStickyBitsTestVtable::<Small> {
         destroy: MinorGCTestForTypeStickyBitsTest::<Small>::destroy,
         delete: |p0| unsafe {
@@ -484,7 +486,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_STICKY_BITS_TEST_SMALL_VTABLE: rt::Const<(
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeStickyBitsTest::<Small>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -524,7 +526,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_OLD_OBJECT_IS_NOT_VISITED_TEST_LARGE_VTABLE: r
     rt::VTable<MinorGCTestForTypeOldObjectIsNotVisitedTestVtable<Large>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeOldObjectIsNotVisitedTestVtable::<Large> {
         destroy: MinorGCTestForTypeOldObjectIsNotVisitedTest::<Large>::destroy,
         delete: |p0| unsafe {
@@ -535,7 +537,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_OLD_OBJECT_IS_NOT_VISITED_TEST_LARGE_VTABLE: r
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeOldObjectIsNotVisitedTest::<Large>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -543,7 +545,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_OLD_OBJECT_IS_NOT_VISITED_TEST_SMALL_VTABLE: r
     rt::VTable<MinorGCTestForTypeOldObjectIsNotVisitedTestVtable<Small>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeOldObjectIsNotVisitedTestVtable::<Small> {
         destroy: MinorGCTestForTypeOldObjectIsNotVisitedTest::<Small>::destroy,
         delete: |p0| unsafe {
@@ -554,7 +556,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_OLD_OBJECT_IS_NOT_VISITED_TEST_SMALL_VTABLE: r
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeOldObjectIsNotVisitedTest::<Small>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -604,7 +606,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_INTER_GENERATIONAL_POINTER_FOR_SAME_PAGE_TYPES
     rt::VTable<MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTestVtable<Large>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTestVtable::<Large> {
         destroy: MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTest::<Large>::destroy,
         delete: |p0| unsafe {
@@ -615,7 +617,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_INTER_GENERATIONAL_POINTER_FOR_SAME_PAGE_TYPES
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTest::<Large>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -623,7 +625,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_INTER_GENERATIONAL_POINTER_FOR_SAME_PAGE_TYPES
     rt::VTable<MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTestVtable<Small>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTestVtable::<Small> {
         destroy: MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTest::<Small>::destroy,
         delete: |p0| unsafe {
@@ -634,7 +636,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_INTER_GENERATIONAL_POINTER_FOR_SAME_PAGE_TYPES
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeInterGenerationalPointerForSamePageTypesTest::<Small>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -684,7 +686,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_INTER_GENERATIONAL_POINTER_FOR_DIFFERENT_PAGE_
     rt::VTable<MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTestVtable<Large>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTestVtable::<Large> {
         destroy: MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTest::<Large>::destroy,
         delete: |p0| unsafe {
@@ -695,7 +697,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_INTER_GENERATIONAL_POINTER_FOR_DIFFERENT_PAGE_
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTest::<Large>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -703,7 +705,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_INTER_GENERATIONAL_POINTER_FOR_DIFFERENT_PAGE_
     rt::VTable<MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTestVtable<Small>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTestVtable::<Small> {
         destroy: MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTest::<Small>::destroy,
         delete: |p0| unsafe {
@@ -714,7 +716,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_INTER_GENERATIONAL_POINTER_FOR_DIFFERENT_PAGE_
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeInterGenerationalPointerForDifferentPageTypesTest::<Small>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -754,7 +756,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_OMIT_GENERATIONAL_BARRIER_FOR_ON_STACK_OBJECT_
     rt::VTable<MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTestVtable<Large>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTestVtable::<Large> {
         destroy: MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTest::<Large>::destroy,
         delete: |p0| unsafe {
@@ -765,7 +767,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_OMIT_GENERATIONAL_BARRIER_FOR_ON_STACK_OBJECT_
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTest::<Large>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -773,7 +775,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_OMIT_GENERATIONAL_BARRIER_FOR_ON_STACK_OBJECT_
     rt::VTable<MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTestVtable<Small>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTestVtable::<Small> {
         destroy: MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTest::<Small>::destroy,
         delete: |p0| unsafe {
@@ -784,7 +786,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_OMIT_GENERATIONAL_BARRIER_FOR_ON_STACK_OBJECT_
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeOmitGenerationalBarrierForOnStackObjectTest::<Small>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -824,7 +826,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_OMIT_GENERATIONAL_BARRIER_FOR_SENTINELS_TEST_L
     rt::VTable<MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTestVtable<Large>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTestVtable::<Large> {
         destroy: MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTest::<Large>::destroy,
         delete: |p0| unsafe {
@@ -835,7 +837,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_OMIT_GENERATIONAL_BARRIER_FOR_SENTINELS_TEST_L
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTest::<Large>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -843,7 +845,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_OMIT_GENERATIONAL_BARRIER_FOR_SENTINELS_TEST_S
     rt::VTable<MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTestVtable<Small>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTestVtable::<Small> {
         destroy: MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTest::<Small>::destroy,
         delete: |p0| unsafe {
@@ -854,7 +856,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_OMIT_GENERATIONAL_BARRIER_FOR_SENTINELS_TEST_S
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeOmitGenerationalBarrierForSentinelsTest::<Small>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -900,7 +902,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_REMEMBERED_SET_INVALIDATION_ON_PROMPTLY_FREE_T
     rt::VTable<MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTestVtable<Large>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTestVtable::<Large> {
         destroy: MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTest::<Large>::destroy,
         delete: |p0| unsafe {
@@ -911,7 +913,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_REMEMBERED_SET_INVALIDATION_ON_PROMPTLY_FREE_T
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTest::<Large>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -919,7 +921,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_REMEMBERED_SET_INVALIDATION_ON_PROMPTLY_FREE_T
     rt::VTable<MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTestVtable<Small>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTestVtable::<Small> {
         destroy: MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTest::<Small>::destroy,
         delete: |p0| unsafe {
@@ -930,7 +932,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_REMEMBERED_SET_INVALIDATION_ON_PROMPTLY_FREE_T
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeRememberedSetInvalidationOnPromptlyFreeTest::<Small>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -972,7 +974,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_GENERATIONAL_BARRIER_DEFERRED_TRACING_TEST_LAR
     rt::VTable<MinorGCTestForTypeGenerationalBarrierDeferredTracingTestVtable<Large>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeGenerationalBarrierDeferredTracingTestVtable::<Large> {
         destroy: MinorGCTestForTypeGenerationalBarrierDeferredTracingTest::<Large>::destroy,
         delete: |p0| unsafe {
@@ -983,7 +985,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_GENERATIONAL_BARRIER_DEFERRED_TRACING_TEST_LAR
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeGenerationalBarrierDeferredTracingTest::<Large>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -991,7 +993,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_GENERATIONAL_BARRIER_DEFERRED_TRACING_TEST_SMA
     rt::VTable<MinorGCTestForTypeGenerationalBarrierDeferredTracingTestVtable<Small>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MinorGCTestForTypeGenerationalBarrierDeferredTracingTestVtable::<Small> {
         destroy: MinorGCTestForTypeGenerationalBarrierDeferredTracingTest::<Small>::destroy,
         delete: |p0| unsafe {
@@ -1002,7 +1004,7 @@ pub static MINOR_GC_TEST_FOR_TYPE_GENERATIONAL_BARRIER_DEFERRED_TRACING_TEST_SMA
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
         test_body: MinorGCTestForTypeGenerationalBarrierDeferredTracingTest::<Small>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -1013,7 +1015,7 @@ impl GCOnConstruction<{ GCType::Major as i32 }> {
         MinorGCTest::collect_major_with_stack(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"depth".as_ptr(),
                 c"test.RememberedInConstructionObjects().size()".as_ptr(),
@@ -1049,7 +1051,7 @@ impl GCOnConstruction<{ GCType::Minor as i32 }> {
         MinorGCTest::collect_minor_with_stack(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"depth".as_ptr(),
                 c"test.RememberedInConstructionObjects().size()".as_ptr(),
@@ -1105,10 +1107,10 @@ impl NestedInConstructionWithYoungRef {
         (*this).max_depth = max_depth;
         {
             let mut t = rt::room!(usize);
-            <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(
+            BasicMember::construct(
                 &raw mut (*this).next,
                 if current_depth != max_depth {
-                    make_garbage_collected_allocation_handle_7::<MinorGCTest, usize, usize, Self, usize, *mut usize>(
+                    make_garbage_collected_allocation_handle_7::<Self, usize, _, _, _, _>(
                         TestWithHeap::get_allocation_handle(test as *const TestWithHeap),
                         test,
                         {
@@ -1118,12 +1120,12 @@ impl NestedInConstructionWithYoungRef {
                         &raw mut max_depth,
                     )
                 } else {
-                    std::ptr::null_mut::<Self>()
+                    ptr::null_mut()
                 },
             );
         }
         _ = GCOnConstruction::<{ GCType::Minor as i32 }>::new_minor(test, current_depth);
-        <BasicMember<Small, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(
+        BasicMember::construct(
             &raw mut (*this).m,
             make_garbage_collected::<Small, AllocationDispatcher<Small, { CanContainMixins::No as i32 }>, 0>(
                 TestWithHeap::get_allocation_handle(test as *const TestWithHeap),
@@ -1133,7 +1135,7 @@ impl NestedInConstructionWithYoungRef {
 
     #[inline]
     pub unsafe fn trace(this: *const Self, v: *mut Visitor) {
-        Visitor::trace::<Self>(v, &raw const (*this).next);
-        Visitor::trace::<Small>(v, &raw const (*this).m);
+        Visitor::trace(v, &raw const (*this).next);
+        Visitor::trace(v, &raw const (*this).m);
     }
 }

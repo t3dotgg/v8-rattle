@@ -4,6 +4,7 @@
 //
 // From test/unittests/utils/locked-queue-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrLockedQueueConstructorEmptyTest, UniquePtrLockedQueueMultipleRecordsTest,
     UniquePtrLockedQueuePeekOnEmptyTest, UniquePtrLockedQueuePeekTest,
@@ -40,7 +41,7 @@ impl LockedQueueConstructorEmptyTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LockedQueue::<i32>::is_empty(queue)),
+                    assertion_result: AssertionResult::from_bool_2(LockedQueue::is_empty(queue)),
                     expected_result: true
                 }
             );
@@ -56,7 +57,7 @@ impl LockedQueueConstructorEmptyTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                         19,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -79,12 +80,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ConstructorEmpty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -102,10 +103,7 @@ pub unsafe fn start_test_info() {
                 17,
             ),
             UniquePtrLockedQueueConstructorEmptyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LockedQueueConstructorEmptyTest>,
-                    UniquePtrLockedQueueConstructorEmptyTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLockedQueueConstructorEmptyTest>(
                     TestFactoryImpl::<LockedQueueConstructorEmptyTest>::new_locked_queue_constructor_empty_test(),
                 ))
                 .0,
@@ -139,7 +137,7 @@ pub struct LockedQueueConstructorEmptyTestVtable {
 pub static LOCKED_QUEUE_CONSTRUCTOR_EMPTY_TEST_VTABLE: rt::Const<(rt::VTable<LockedQueueConstructorEmptyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LockedQueueConstructorEmptyTestVtable {
             destroy: LockedQueueConstructorEmptyTest::destroy,
             delete: |p0| unsafe {
@@ -166,7 +164,7 @@ impl LockedQueueSingleRecordEnqueueDequeueTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LockedQueue::<i32>::is_empty(queue)),
+                    assertion_result: AssertionResult::from_bool_2(LockedQueue::is_empty(queue)),
                     expected_result: true
                 }
             );
@@ -182,7 +180,7 @@ impl LockedQueueSingleRecordEnqueueDequeueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                         24,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -197,12 +195,12 @@ impl LockedQueueSingleRecordEnqueueDequeueTest {
                 }
             }
         }
-        LockedQueue::<i32>::enqueue(queue, 1);
+        LockedQueue::enqueue(queue, 1);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LockedQueue::<i32>::is_empty(queue)),
+                    assertion_result: AssertionResult::from_bool_2(LockedQueue::is_empty(queue)),
                     expected_result: false
                 }
             );
@@ -218,7 +216,7 @@ impl LockedQueueSingleRecordEnqueueDequeueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                         26,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -234,12 +232,12 @@ impl LockedQueueSingleRecordEnqueueDequeueTest {
             }
         }
         let mut a: i32 = -1;
-        let success = LockedQueue::<i32>::dequeue_ptr(queue, &raw mut a);
+        let success = LockedQueue::dequeue_ptr(queue, &raw mut a);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(success),
+                    assertion_result: AssertionResult::from_bool_2(success),
                     expected_result: true
                 }
             );
@@ -255,7 +253,7 @@ impl LockedQueueSingleRecordEnqueueDequeueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                         29,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -272,7 +270,7 @@ impl LockedQueueSingleRecordEnqueueDequeueTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"a".as_ptr(), c"1".as_ptr(), &raw const a, &1);
+            EqHelper::compare::<_, i32>(&raw mut gtest_ar, c"a".as_ptr(), c"1".as_ptr(), &raw const a, &1);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -295,7 +293,7 @@ impl LockedQueueSingleRecordEnqueueDequeueTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LockedQueue::<i32>::is_empty(queue)),
+                    assertion_result: AssertionResult::from_bool_2(LockedQueue::is_empty(queue)),
                     expected_result: true
                 }
             );
@@ -311,7 +309,7 @@ impl LockedQueueSingleRecordEnqueueDequeueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                         31,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -333,7 +331,7 @@ pub static LOCKED_QUEUE_SINGLE_RECORD_ENQUEUE_DEQUEUE_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_locked_queue_single_record_enqueue_dequeue_test_test_info() {
     *LOCKED_QUEUE_SINGLE_RECORD_ENQUEUE_DEQUEUE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SingleRecordEnqueueDequeue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 22)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(), 22), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(), 22), UniquePtrLockedQueueSingleRecordEnqueueDequeueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LockedQueueSingleRecordEnqueueDequeueTest>, UniquePtrLockedQueueSingleRecordEnqueueDequeueTest>(TestFactoryImpl::<LockedQueueSingleRecordEnqueueDequeueTest>::new_locked_queue_single_record_enqueue_dequeue_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SingleRecordEnqueueDequeue".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 22)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(), 22), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(), 22), UniquePtrLockedQueueSingleRecordEnqueueDequeueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLockedQueueSingleRecordEnqueueDequeueTest>(TestFactoryImpl::<LockedQueueSingleRecordEnqueueDequeueTest>::new_locked_queue_single_record_enqueue_dequeue_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -363,7 +361,7 @@ pub static LOCKED_QUEUE_SINGLE_RECORD_ENQUEUE_DEQUEUE_TEST_VTABLE: rt::Const<(
     rt::VTable<LockedQueueSingleRecordEnqueueDequeueTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LockedQueueSingleRecordEnqueueDequeueTestVtable {
         destroy: LockedQueueSingleRecordEnqueueDequeueTest::destroy,
         delete: |p0| unsafe {
@@ -390,7 +388,7 @@ impl LockedQueuePeekTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LockedQueue::<i32>::is_empty(queue)),
+                    assertion_result: AssertionResult::from_bool_2(LockedQueue::is_empty(queue)),
                     expected_result: true
                 }
             );
@@ -406,7 +404,7 @@ impl LockedQueuePeekTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                         36,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -421,12 +419,12 @@ impl LockedQueuePeekTest {
                 }
             }
         }
-        LockedQueue::<i32>::enqueue(queue, 1);
+        LockedQueue::enqueue(queue, 1);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LockedQueue::<i32>::is_empty(queue)),
+                    assertion_result: AssertionResult::from_bool_2(LockedQueue::is_empty(queue)),
                     expected_result: false
                 }
             );
@@ -442,7 +440,7 @@ impl LockedQueuePeekTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                         38,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -458,12 +456,12 @@ impl LockedQueuePeekTest {
             }
         }
         let mut a: i32 = -1;
-        let mut success = LockedQueue::<i32>::peek(queue, &raw mut a);
+        let mut success = LockedQueue::peek(queue, &raw mut a);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(success),
+                    assertion_result: AssertionResult::from_bool_2(success),
                     expected_result: true
                 }
             );
@@ -479,7 +477,7 @@ impl LockedQueuePeekTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                         41,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -496,7 +494,7 @@ impl LockedQueuePeekTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"a".as_ptr(), c"1".as_ptr(), &raw const a, &1);
+            EqHelper::compare::<_, i32>(&raw mut gtest_ar, c"a".as_ptr(), c"1".as_ptr(), &raw const a, &1);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -519,7 +517,7 @@ impl LockedQueuePeekTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LockedQueue::<i32>::is_empty(queue)),
+                    assertion_result: AssertionResult::from_bool_2(LockedQueue::is_empty(queue)),
                     expected_result: false
                 }
             );
@@ -535,7 +533,7 @@ impl LockedQueuePeekTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                         43,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -550,12 +548,12 @@ impl LockedQueuePeekTest {
                 }
             }
         }
-        success = LockedQueue::<i32>::dequeue_ptr(queue, &raw mut a);
+        success = LockedQueue::dequeue_ptr(queue, &raw mut a);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(success),
+                    assertion_result: AssertionResult::from_bool_2(success),
                     expected_result: true
                 }
             );
@@ -571,7 +569,7 @@ impl LockedQueuePeekTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                         45,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -588,7 +586,7 @@ impl LockedQueuePeekTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"a".as_ptr(), c"1".as_ptr(), &raw const a, &1);
+            EqHelper::compare::<_, i32>(&raw mut gtest_ar, c"a".as_ptr(), c"1".as_ptr(), &raw const a, &1);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -611,7 +609,7 @@ impl LockedQueuePeekTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LockedQueue::<i32>::is_empty(queue)),
+                    assertion_result: AssertionResult::from_bool_2(LockedQueue::is_empty(queue)),
                     expected_result: true
                 }
             );
@@ -627,7 +625,7 @@ impl LockedQueuePeekTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                         47,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -650,12 +648,12 @@ pub static LOCKED_QUEUE_PEEK_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late:
 pub unsafe fn start_locked_queue_peek_test_test_info() {
     *LOCKED_QUEUE_PEEK_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Peek".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -673,7 +671,7 @@ pub unsafe fn start_locked_queue_peek_test_test_info() {
                 34,
             ),
             UniquePtrLockedQueuePeekTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<LockedQueuePeekTest>, UniquePtrLockedQueuePeekTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrLockedQueuePeekTest>(
                     TestFactoryImpl::<LockedQueuePeekTest>::new_locked_queue_peek_test(),
                 ))
                 .0,
@@ -707,7 +705,7 @@ pub struct LockedQueuePeekTestVtable {
 pub static LOCKED_QUEUE_PEEK_TEST_VTABLE: rt::Const<(rt::VTable<LockedQueuePeekTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LockedQueuePeekTestVtable {
             destroy: LockedQueuePeekTest::destroy,
             delete: |p0| unsafe {
@@ -734,7 +732,7 @@ impl LockedQueuePeekOnEmptyTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LockedQueue::<i32>::is_empty(queue)),
+                    assertion_result: AssertionResult::from_bool_2(LockedQueue::is_empty(queue)),
                     expected_result: true
                 }
             );
@@ -750,7 +748,7 @@ impl LockedQueuePeekOnEmptyTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                         52,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -766,12 +764,12 @@ impl LockedQueuePeekOnEmptyTest {
             }
         }
         let mut a: i32 = -1;
-        let success = LockedQueue::<i32>::peek(queue, &raw mut a);
+        let success = LockedQueue::peek(queue, &raw mut a);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(success),
+                    assertion_result: AssertionResult::from_bool_2(success),
                     expected_result: false
                 }
             );
@@ -787,7 +785,7 @@ impl LockedQueuePeekOnEmptyTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                         55,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -810,12 +808,12 @@ pub static LOCKED_QUEUE_PEEK_ON_EMPTY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_locked_queue_peek_on_empty_test_test_info() {
     *LOCKED_QUEUE_PEEK_ON_EMPTY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"PeekOnEmpty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -833,11 +831,8 @@ pub unsafe fn start_locked_queue_peek_on_empty_test_test_info() {
                 50,
             ),
             UniquePtrLockedQueuePeekOnEmptyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LockedQueuePeekOnEmptyTest>,
-                    UniquePtrLockedQueuePeekOnEmptyTest,
-                >(
-                    TestFactoryImpl::<LockedQueuePeekOnEmptyTest>::new_locked_queue_peek_on_empty_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrLockedQueuePeekOnEmptyTest>(
+                    TestFactoryImpl::<LockedQueuePeekOnEmptyTest>::new_locked_queue_peek_on_empty_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -870,7 +865,7 @@ pub struct LockedQueuePeekOnEmptyTestVtable {
 pub static LOCKED_QUEUE_PEEK_ON_EMPTY_TEST_VTABLE: rt::Const<(rt::VTable<LockedQueuePeekOnEmptyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LockedQueuePeekOnEmptyTestVtable {
             destroy: LockedQueuePeekOnEmptyTest::destroy,
             delete: |p0| unsafe {
@@ -897,7 +892,7 @@ impl LockedQueueMultipleRecordsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LockedQueue::<i32>::is_empty(queue)),
+                    assertion_result: AssertionResult::from_bool_2(LockedQueue::is_empty(queue)),
                     expected_result: true
                 }
             );
@@ -913,7 +908,7 @@ impl LockedQueueMultipleRecordsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                         60,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -928,12 +923,12 @@ impl LockedQueueMultipleRecordsTest {
                 }
             }
         }
-        LockedQueue::<i32>::enqueue(queue, 1);
+        LockedQueue::enqueue(queue, 1);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LockedQueue::<i32>::is_empty(queue)),
+                    assertion_result: AssertionResult::from_bool_2(LockedQueue::is_empty(queue)),
                     expected_result: false
                 }
             );
@@ -949,7 +944,7 @@ impl LockedQueueMultipleRecordsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                         62,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -966,12 +961,12 @@ impl LockedQueueMultipleRecordsTest {
         }
         let mut i: i32 = 2;
         while i <= 5 {
-            LockedQueue::<i32>::enqueue(queue, i);
+            LockedQueue::enqueue(queue, i);
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(LockedQueue::<i32>::is_empty(queue)),
+                        assertion_result: AssertionResult::from_bool_2(LockedQueue::is_empty(queue)),
                         expected_result: false
                     }
                 );
@@ -987,7 +982,7 @@ impl LockedQueueMultipleRecordsTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                             65,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1011,7 +1006,7 @@ impl LockedQueueMultipleRecordsTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(LockedQueue::<i32>::is_empty(queue)),
+                        assertion_result: AssertionResult::from_bool_2(LockedQueue::is_empty(queue)),
                         expected_result: false
                     }
                 );
@@ -1027,7 +1022,7 @@ impl LockedQueueMultipleRecordsTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                             69,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1042,16 +1037,10 @@ impl LockedQueueMultipleRecordsTest {
                     }
                 }
             }
-            LockedQueue::<i32>::dequeue_ptr(queue, &raw mut rec);
+            LockedQueue::dequeue_ptr(queue, &raw mut rec);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"i".as_ptr(),
-                    c"rec".as_ptr(),
-                    &raw const i,
-                    &raw const rec,
-                );
+                EqHelper::compare(&raw mut gtest_ar, c"i".as_ptr(), c"rec".as_ptr(), &raw const i, &raw const rec);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1074,12 +1063,12 @@ impl LockedQueueMultipleRecordsTest {
         }
         let mut i: i32 = 6;
         while i <= 12 {
-            LockedQueue::<i32>::enqueue(queue, i);
+            LockedQueue::enqueue(queue, i);
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(LockedQueue::<i32>::is_empty(queue)),
+                        assertion_result: AssertionResult::from_bool_2(LockedQueue::is_empty(queue)),
                         expected_result: false
                     }
                 );
@@ -1095,7 +1084,7 @@ impl LockedQueueMultipleRecordsTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                             75,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1118,7 +1107,7 @@ impl LockedQueueMultipleRecordsTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(LockedQueue::<i32>::is_empty(queue)),
+                        assertion_result: AssertionResult::from_bool_2(LockedQueue::is_empty(queue)),
                         expected_result: false
                     }
                 );
@@ -1134,7 +1123,7 @@ impl LockedQueueMultipleRecordsTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                             78,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1149,16 +1138,10 @@ impl LockedQueueMultipleRecordsTest {
                     }
                 }
             }
-            LockedQueue::<i32>::dequeue_ptr(queue, &raw mut rec);
+            LockedQueue::dequeue_ptr(queue, &raw mut rec);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"i".as_ptr(),
-                    c"rec".as_ptr(),
-                    &raw const i,
-                    &raw const rec,
-                );
+                EqHelper::compare(&raw mut gtest_ar, c"i".as_ptr(), c"rec".as_ptr(), &raw const i, &raw const rec);
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1183,7 +1166,7 @@ impl LockedQueueMultipleRecordsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(LockedQueue::<i32>::is_empty(queue)),
+                    assertion_result: AssertionResult::from_bool_2(LockedQueue::is_empty(queue)),
                     expected_result: true
                 }
             );
@@ -1199,7 +1182,7 @@ impl LockedQueueMultipleRecordsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/utils/locked-queue-unittest.cc"),
                         82,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1222,12 +1205,12 @@ pub static LOCKED_QUEUE_MULTIPLE_RECORDS_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_locked_queue_multiple_records_test_test_info() {
     *LOCKED_QUEUE_MULTIPLE_RECORDS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MultipleRecords".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1245,10 +1228,7 @@ pub unsafe fn start_locked_queue_multiple_records_test_test_info() {
                 58,
             ),
             UniquePtrLockedQueueMultipleRecordsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LockedQueueMultipleRecordsTest>,
-                    UniquePtrLockedQueueMultipleRecordsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLockedQueueMultipleRecordsTest>(
                     TestFactoryImpl::<LockedQueueMultipleRecordsTest>::new_locked_queue_multiple_records_test(),
                 ))
                 .0,
@@ -1282,7 +1262,7 @@ pub struct LockedQueueMultipleRecordsTestVtable {
 pub static LOCKED_QUEUE_MULTIPLE_RECORDS_TEST_VTABLE: rt::Const<(rt::VTable<LockedQueueMultipleRecordsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LockedQueueMultipleRecordsTestVtable {
             destroy: LockedQueueMultipleRecordsTest::destroy,
             delete: |p0| unsafe {

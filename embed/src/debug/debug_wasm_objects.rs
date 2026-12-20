@@ -13,19 +13,19 @@ impl IndexedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, 
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -33,15 +33,11 @@ impl IndexedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, 
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
         ObjectTemplate::set_handler_indexed_property_handler_configuration(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::indexed_getter_c),
                 None,
@@ -50,7 +46,7 @@ impl IndexedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, 
                 Some(<NamedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }>>::indexed_enumerator_c),
                 None,
                 Some(Self::indexed_descriptor_c),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -76,19 +72,19 @@ impl IndexedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, Wasm
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *GLOBALS_PROXY_CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -96,15 +92,11 @@ impl IndexedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, Wasm
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
         ObjectTemplate::set_handler_indexed_property_handler_configuration(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::indexed_getter_c),
                 None,
@@ -113,7 +105,7 @@ impl IndexedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, Wasm
                 Some(<NamedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }>>::indexed_enumerator_c),
                 None,
                 Some(Self::indexed_descriptor_c),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -139,19 +131,19 @@ impl IndexedDebugProxy<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedA
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *LOCALS_PROXY_CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -159,12 +151,10 @@ impl IndexedDebugProxy<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedA
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
-        ObjectTemplate::set_handler_indexed_property_handler_configuration(Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(Some(Self::indexed_getter_c), None, Some(Self::indexed_query_c), None, Some(NamedDebugProxy::<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArray>::indexed_enumerator_c), None, Some(Self::indexed_descriptor_c), Local::<Data>::new(), property_handler_flags::HAS_NO_SIDE_EFFECT));
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(Some(Self::indexed_getter_c), None, Some(Self::indexed_query_c), None, Some(NamedDebugProxy::<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArray>::indexed_enumerator_c), None, Some(Self::indexed_descriptor_c), Local::new(), property_handler_flags::HAS_NO_SIDE_EFFECT));
         templ
     }
 
@@ -187,19 +177,19 @@ impl IndexedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, Wa
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *MEMORIES_PROXY_CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -207,15 +197,11 @@ impl IndexedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, Wa
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
         ObjectTemplate::set_handler_indexed_property_handler_configuration(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::indexed_getter_c),
                 None,
@@ -224,7 +210,7 @@ impl IndexedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, Wa
                 Some(<NamedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }>>::indexed_enumerator_c),
                 None,
                 Some(Self::indexed_descriptor_c),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -250,19 +236,19 @@ impl IndexedDebugProxy<StackProxy, { DebugProxyId::StackProxy as u32 }, FixedArr
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *STACK_PROXY_CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -270,15 +256,11 @@ impl IndexedDebugProxy<StackProxy, { DebugProxyId::StackProxy as u32 }, FixedArr
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
         ObjectTemplate::set_handler_indexed_property_handler_configuration(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::indexed_getter_c),
                 None,
@@ -287,7 +269,7 @@ impl IndexedDebugProxy<StackProxy, { DebugProxyId::StackProxy as u32 }, FixedArr
                 Some(Self::indexed_enumerator_c),
                 None,
                 Some(Self::indexed_descriptor_c),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -317,19 +299,19 @@ impl IndexedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmIn
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *TABLES_PROXY_CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -337,15 +319,11 @@ impl IndexedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmIn
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
         ObjectTemplate::set_handler_indexed_property_handler_configuration(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::indexed_getter_c),
                 None,
@@ -354,7 +332,7 @@ impl IndexedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmIn
                 Some(<NamedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }>>::indexed_enumerator_c),
                 None,
                 Some(Self::indexed_descriptor_c),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -380,19 +358,19 @@ impl IndexedDebugProxy<ArrayProxy, { DebugProxyId::ArrayProxy as u32 }, WasmArra
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *ARRAY_PROXY_CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -400,15 +378,11 @@ impl IndexedDebugProxy<ArrayProxy, { DebugProxyId::ArrayProxy as u32 }, WasmArra
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
         ObjectTemplate::set_handler_indexed_property_handler_configuration(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::indexed_getter_c),
                 None,
@@ -417,7 +391,7 @@ impl IndexedDebugProxy<ArrayProxy, { DebugProxyId::ArrayProxy as u32 }, WasmArra
                 Some(Self::indexed_enumerator_c),
                 None,
                 Some(Self::indexed_descriptor_c),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -447,19 +421,19 @@ impl IndexedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, 
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *STRUCT_PROXY_IMPL_CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -467,12 +441,10 @@ impl IndexedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, 
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
-        ObjectTemplate::set_handler_indexed_property_handler_configuration(Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(Some(Self::indexed_getter_c), None, Some(Self::indexed_query_c), None, Some(NamedDebugProxy::<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>::indexed_enumerator_c), None, Some(Self::indexed_descriptor_c), Local::<Data>::new(), property_handler_flags::HAS_NO_SIDE_EFFECT));
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(Some(Self::indexed_getter_c), None, Some(Self::indexed_query_c), None, Some(NamedDebugProxy::<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>::indexed_enumerator_c), None, Some(Self::indexed_descriptor_c), Local::new(), property_handler_flags::HAS_NO_SIDE_EFFECT));
         templ
     }
 
@@ -501,19 +473,19 @@ impl IndexedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmSt
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *STRUCT_PROXY_IMPL_CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -521,12 +493,10 @@ impl IndexedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmSt
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
-        ObjectTemplate::set_handler_indexed_property_handler_configuration(Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(Some(Self::indexed_getter_c), None, Some(Self::indexed_query_c), None, Some(NamedDebugProxy::<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>::indexed_enumerator_c), None, Some(Self::indexed_descriptor_c), Local::<Data>::new(), property_handler_flags::HAS_NO_SIDE_EFFECT));
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(Some(Self::indexed_getter_c), None, Some(Self::indexed_query_c), None, Some(NamedDebugProxy::<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>::indexed_enumerator_c), None, Some(Self::indexed_descriptor_c), Local::new(), property_handler_flags::HAS_NO_SIDE_EFFECT));
         templ
     }
 
@@ -552,9 +522,7 @@ impl NamedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }> {
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = IndexedDebugProxy::<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, WasmInstanceObject>::create_template(isolate);
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_getter_c),
                 None,
@@ -563,7 +531,7 @@ impl NamedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }> {
                 Some(Self::named_enumerator_c),
                 None,
                 Some(Self::named_descriptor_c),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -596,9 +564,7 @@ impl NamedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }> {
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = IndexedDebugProxy::<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, WasmInstanceObject>::create_template(isolate);
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_getter_c),
                 None,
@@ -607,7 +573,7 @@ impl NamedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }> {
                 Some(Self::named_enumerator_c),
                 None,
                 Some(Self::named_descriptor_c),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -642,9 +608,7 @@ impl NamedDebugProxy<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArr
             isolate,
         );
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_getter_c),
                 None,
@@ -653,7 +617,7 @@ impl NamedDebugProxy<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArr
                 Some(Self::named_enumerator_c),
                 None,
                 Some(Self::named_descriptor_c),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -686,9 +650,7 @@ impl NamedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }> {
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = IndexedDebugProxy::<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, WasmInstanceObject>::create_template(isolate);
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_getter_c),
                 None,
@@ -697,7 +659,7 @@ impl NamedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }> {
                 Some(Self::named_enumerator_c),
                 None,
                 Some(Self::named_descriptor_c),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -733,9 +695,7 @@ impl NamedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }> {
                 isolate,
             );
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_getter_c),
                 None,
@@ -744,7 +704,7 @@ impl NamedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }> {
                 Some(Self::named_enumerator_c),
                 None,
                 Some(Self::named_descriptor_c),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -777,9 +737,7 @@ impl NamedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, Wa
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = IndexedDebugProxy::<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>::create_template(isolate);
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_getter_c),
                 None,
@@ -788,7 +746,7 @@ impl NamedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, Wa
                 Some(Self::named_enumerator_c),
                 None,
                 Some(Self::named_descriptor_c),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -834,9 +792,7 @@ impl NamedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStru
             isolate,
         );
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_getter_c),
                 None,
@@ -845,7 +801,7 @@ impl NamedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStru
                 Some(Self::named_enumerator_c),
                 None,
                 Some(Self::named_descriptor_c),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -882,36 +838,24 @@ impl NamedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStru
     }
 }
 
-impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
-    #[inline]
-    pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        ReturnValue::<Array>::set_local::<Array>(
-            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
-            Array::make(PropertyCallbackInfo::<Array>::get_isolate(info), 0),
-        );
-    }
-}
-
 impl ContextProxy {
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_getter_c),
                 None,
@@ -920,7 +864,7 @@ impl ContextProxy {
                 None,
                 None,
                 None,
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::ONLY_INTERCEPT_STRINGS | property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );

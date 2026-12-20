@@ -4,6 +4,7 @@
 //
 // From src/objects/js-array-buffer-inl.h, src/objects/js-array-buffer.cc, src/objects/js-array-buffer.h
 
+use std::ptr;
 use crate::include::v8_isolate;
 use crate::include::v8_array_buffer::{ArrayBufferBase, ArrayBufferView};
 use crate::include::v8_internal::{
@@ -46,8 +47,9 @@ use crate::src::copies::base::logging::{
     cmp_eq_impl_array_buffer_extension_age, cmp_eq_impl_gc_state, cmp_ne_impl_gc_state,
 };
 use crate::src::copies::include::v8_maybe::nothing_bool;
-use crate::src::execution::isolate::{Isolate, return_failure};
-use crate::src::execution::messages::MessageLocation;
+use crate::src::execution::isolate::{
+    Isolate, assign_return_on_exception_value, return_failure, return_failure_2, throw_new_error,
+};
 use crate::src::execution::protectors::Protectors;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
@@ -96,6 +98,11 @@ use crate::src::sandbox::sandbox::empty_backing_store_buffer;
 use crate::src::utils::allocation::{Malloced, allocate_page_size};
 use crate::src::utils::utils::round_up_to_page_size;
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::objects::heap_object::is_js_array_buffer_view_heap_object, src::objects::heap_object::is_name,
+    src::objects::object_predicates::is_number,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -124,7 +131,7 @@ impl JSArrayBufferBits {
 
     #[inline]
     pub unsafe fn with_was_detached(self, value: bool) -> Self {
-        self.base.with::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value)
+        self.base.with::<_, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value)
     }
 
     #[inline]
@@ -134,7 +141,8 @@ impl JSArrayBufferBits {
 
     #[inline]
     pub unsafe fn with_is_shared(self, value: SharedFlag) -> Self {
-        self.base.with::<SharedFlag, 3, 1, { <BitField<SharedFlag, 3, 1>>::MASK_SHARED_FLAG }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value)
+        self.base
+            .with::<_, 3, 1, { <BitField<SharedFlag, 3, 1>>::MASK_SHARED_FLAG }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value)
     }
 
     #[inline]
@@ -144,7 +152,10 @@ impl JSArrayBufferBits {
 
     #[inline]
     pub unsafe fn with_is_resizable_by_js(self, value: ResizableFlag) -> Self {
-        self.base.with::<ResizableFlag, 4, 1, { <BitField<ResizableFlag, 4, 1>>::MASK_RESIZABLE_FLAG }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value)
+        self.base
+            .with::<_, 4, 1, { <BitField<ResizableFlag, 4, 1>>::MASK_RESIZABLE_FLAG }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(
+                value,
+            )
     }
 
     #[inline]
@@ -154,7 +165,10 @@ impl JSArrayBufferBits {
 
     #[inline]
     pub unsafe fn with_is_immutable(self, value: ImmutableFlag) -> Self {
-        self.base.with::<ImmutableFlag, 5, 1, { <BitField<ImmutableFlag, 5, 1>>::MASK_IMMUTABLE_FLAG }, { BIT_FIELD_SHIFT_5 }, 0, 0, 0>(value)
+        self.base
+            .with::<_, 5, 1, { <BitField<ImmutableFlag, 5, 1>>::MASK_IMMUTABLE_FLAG }, { BIT_FIELD_SHIFT_5 }, 0, 0, 0>(
+                value,
+            )
     }
 }
 
@@ -169,7 +183,7 @@ impl JSArrayBuffer {
 
 impl JSArrayBufferBits {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 }
 
 impl JSArrayBuffer {
@@ -222,7 +236,7 @@ pub struct ArrayBufferExtension {
 
 impl ArrayBufferExtension {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <shared_ptr<BackingStore>>::destroy(&raw mut (*this).backing_store); }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).backing_store); }
 }
 
 #[repr(u8)]
@@ -305,20 +319,20 @@ impl ArrayBufferExtension {
             base: ManagedResource::new(),
             heap,
             backing_store: <shared_ptr<BackingStore>>::new_move(&raw mut backing_store),
-            next: std::ptr::null_mut::<Self>(),
+            next: ptr::null_mut(),
             accounting_state: rt::room!(atomic<usize, AtomicBaseTrue<usize>>),
             young_gc_state: rt::room!(AtomicGcState),
             is_shared: rt::room!(SharedFlag),
             is_resizable_by_js: rt::room!(ResizableFlag),
         };
-        this.accounting_state = atomic::<usize, AtomicBaseTrue<usize>>::from_d(
-            BitField::<usize, 2, 62, usize>::encode(BackingStore::per_isolate_accounting_length(
-                this.backing_store.arrow(),
-            )) | BitField::<u8, 0, 1, usize>::encode::<{ BitField::<u8, 0, 1, usize>::MAX }, { BIT_FIELD_SHIFT_0 }>(
+        this.accounting_state = atomic::<usize, AtomicBaseTrue<usize>>::from_value(
+            BitField::<usize, 2, 62, usize>::encode::<{ BitField::<usize, 2, 62, usize>::MAX }, { BIT_FIELD_SHIFT_2 }>(
+                BackingStore::per_isolate_accounting_length(this.backing_store.arrow()),
+            ) | BitField::<u8, 0, 1, usize>::encode::<{ BitField::<u8, 0, 1, usize>::MAX }, { BIT_FIELD_SHIFT_0 }>(
                 age as u8,
             ),
         );
-        this.young_gc_state = AtomicGcState::from_d(GcState::Dead);
+        this.young_gc_state = AtomicGcState::from_value(GcState::Dead);
         this.is_shared = is_shared;
         this.is_resizable_by_js = is_resizable_by_js;
         this
@@ -326,7 +340,7 @@ impl ArrayBufferExtension {
 
     #[inline]
     pub unsafe fn unmark(this: *mut Self) {
-        AtomicBaseTrue::<usize>::fetch_and(
+        AtomicBaseTrue::fetch_and(
             &raw mut (*this).accounting_state.base,
             !BitField::<bool, 1, 1, usize>::MASK_BOOL,
             MEMORY_ORDER_RELAXED,
@@ -336,7 +350,7 @@ impl ArrayBufferExtension {
     #[inline]
     pub unsafe fn is_marked(this: *const Self) -> bool {
         AccountingState {
-            value: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            value: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*this).accounting_state.base.base,
                 MEMORY_ORDER_RELAXED,
             ),
@@ -346,21 +360,24 @@ impl ArrayBufferExtension {
 
     #[inline]
     pub unsafe fn young_unmark(this: *mut Self) {
+        rt::dcheck!(matches!(Self::age(this), ArrayBufferExtensionAge::Young));
         Self::set_young_gc_state(this, GcState::Dead);
         Self::unmark(this);
     }
 
     #[inline]
+    // DCHECK_EQ(ArrayBufferExtension::Age::Young, age());
     pub unsafe fn is_young_marked(this: *const Self) -> bool { !matches!(Self::young_gc_state(this), GcState::Dead) }
 
     #[inline]
+    // DCHECK_EQ(ArrayBufferExtension::Age::Young, age());
     pub unsafe fn is_young_promoted(this: *const Self) -> bool {
         matches!(Self::young_gc_state(this), GcState::Promoted)
     }
 
     #[inline]
     pub unsafe fn backing_store(this: *mut Self) -> shared_ptr<BackingStore> {
-        <shared_ptr<BackingStore>>::new_copy((*this).backing_store)
+        shared_ptr::new_copy((*this).backing_store)
     }
 
     #[inline]
@@ -371,7 +388,7 @@ impl ArrayBufferExtension {
     #[inline]
     pub unsafe fn accounting_length(this: *const Self) -> usize {
         AccountingState {
-            value: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            value: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*this).accounting_state.base.base,
                 MEMORY_ORDER_RELAXED,
             ),
@@ -385,17 +402,23 @@ impl ArrayBufferExtension {
     pub unsafe fn update_accounting_length(this: *mut Self, delta: isize) -> AccountingState {
         if delta >= 0 {
             return AccountingState {
-                value: AtomicBaseTrue::<usize>::fetch_add(
+                value: AtomicBaseTrue::fetch_add(
                     &raw mut (*this).accounting_state.base,
-                    BitField::<usize, 2, 62, usize>::encode(delta as usize),
+                    BitField::<usize, 2, 62, usize>::encode::<
+                        { BitField::<usize, 2, 62, usize>::MAX },
+                        { BIT_FIELD_SHIFT_2 },
+                    >(delta as usize),
                     MEMORY_ORDER_RELAXED,
                 ),
             };
         }
         AccountingState {
-            value: AtomicBaseTrue::<usize>::fetch_sub(
+            value: AtomicBaseTrue::fetch_sub(
                 &raw mut (*this).accounting_state.base,
-                BitField::<usize, 2, 62, usize>::encode(delta.wrapping_neg() as usize),
+                BitField::<usize, 2, 62, usize>::encode::<
+                    { BitField::<usize, 2, 62, usize>::MAX },
+                    { BIT_FIELD_SHIFT_2 },
+                >(delta.wrapping_neg() as usize),
                 MEMORY_ORDER_RELAXED,
             ),
         }
@@ -406,7 +429,7 @@ impl ArrayBufferExtension {
     #[inline]
     pub unsafe fn clear_accounting_length(this: *mut Self) -> AccountingState {
         AccountingState {
-            value: AtomicBaseTrue::<usize>::fetch_and(
+            value: AtomicBaseTrue::fetch_and(
                 &raw mut (*this).accounting_state.base,
                 BitField::<u8, 0, 1, usize>::MASK_U8 | BitField::<bool, 1, 1, usize>::MASK_BOOL,
                 MEMORY_ORDER_RELAXED,
@@ -432,7 +455,7 @@ impl ArrayBufferExtension {
     #[inline]
     pub unsafe fn age(this: *const Self) -> ArrayBufferExtensionAge {
         AccountingState {
-            value: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            value: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*this).accounting_state.base.base,
                 MEMORY_ORDER_RELAXED,
             ),
@@ -444,7 +467,7 @@ impl ArrayBufferExtension {
     #[inline]
     pub unsafe fn set_old(this: *mut Self) -> AccountingState {
         AccountingState {
-            value: AtomicBaseTrue::<usize>::fetch_or(
+            value: AtomicBaseTrue::fetch_or(
                 &raw mut (*this).accounting_state.base,
                 BitField::<u8, 0, 1, usize>::MASK_U8,
                 MEMORY_ORDER_RELAXED,
@@ -455,7 +478,7 @@ impl ArrayBufferExtension {
     #[inline]
     pub unsafe fn set_young(this: *mut Self) -> AccountingState {
         AccountingState {
-            value: AtomicBaseTrue::<usize>::fetch_and(
+            value: AtomicBaseTrue::fetch_and(
                 &raw mut (*this).accounting_state.base,
                 !BitField::<u8, 0, 1, usize>::MASK_U8,
                 MEMORY_ORDER_RELAXED,
@@ -465,19 +488,12 @@ impl ArrayBufferExtension {
 
     #[inline]
     pub unsafe fn young_gc_state(this: *const Self) -> GcState {
-        __atomic_base::<GcState, __cxx_atomic_base_impl<GcState>>::load(
-            &raw const (*this).young_gc_state.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).young_gc_state.base, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
     pub unsafe fn set_young_gc_state(this: *mut Self, value: GcState) -> GcState {
-        __atomic_base::<GcState, __cxx_atomic_base_impl<GcState>>::exchange(
-            &raw mut (*this).young_gc_state.base,
-            value,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::exchange(&raw mut (*this).young_gc_state.base, value, MEMORY_ORDER_RELAXED)
     }
 }
 
@@ -508,7 +524,7 @@ pub enum JSArrayBufferViewFlag {
 
 impl JSArrayBufferViewBits {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 }
 
 rt::forward!(JSArrayBufferViewBits as New<u32>: new(p1: u32) -> Self = Self::new);
@@ -679,6 +695,7 @@ impl JSArrayBuffer {
     #[inline]
     pub unsafe fn byte_length(this: *const Self) -> usize {
         // Use get_byte_length() for growable SharedArrayBuffers.
+        // DCHECK(!is_shared() || !is_resizable_by_js());
         Self::byte_length_unchecked(this)
     }
 
@@ -754,7 +771,7 @@ impl JSArrayBuffer {
     pub unsafe fn get_backing_store(this: *const Self) -> shared_ptr<BackingStore> {
         let ext = Self::extension(this);
         if ext.is_null() {
-            <shared_ptr<BackingStore>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+            <shared_ptr<BackingStore>>::from_mutrtcvoid(ptr::null_mut())
         } else {
             ArrayBufferExtension::backing_store(ext)
         }
@@ -765,10 +782,11 @@ impl JSArrayBuffer {
         let is_shared_ = Self::is_shared(this);
         let is_resizable = Self::is_resizable_by_js(this);
         let ext = Self::extension(this);
-        if *SharedFlag::to_bool(&raw const is_shared_) && *ResizableFlag::to_bool(&raw const is_resizable) {
+        if *SharedFlag::to_ref(&raw const is_shared_) && *ResizableFlag::to_ref(&raw const is_resizable) {
             // Invariant: byte_length for GSAB is 0 (it needs to be read from the
             // BackingStore). Don't use the byte_length getter, which DCHECKs that it's
             // not used on growable SharedArrayBuffers.
+            rt::dcheck!(0 == Self::byte_length_unchecked(this));
             // The extension might be null if the byte length is read after allocation
             // but before the backing store is attached (e.g., during memory
             // measurement).
@@ -776,8 +794,8 @@ impl JSArrayBuffer {
                 return 0;
             }
             sbxcheck!(
-                *SharedFlag::to_bool(&ArrayBufferExtension::is_shared(ext))
-                    && *ResizableFlag::to_bool(&ArrayBufferExtension::is_resizable_by_js(ext)),
+                *SharedFlag::to_ref(&ArrayBufferExtension::is_shared(ext))
+                    && *ResizableFlag::to_ref(&ArrayBufferExtension::is_resizable_by_js(ext)),
                 c"ext->is_shared() && ext->is_resizable_by_js()"
             );
             return BackingStore::byte_length(
@@ -792,13 +810,14 @@ impl JSArrayBuffer {
         // For non-resizable SharedArrayBuffers, byte_length is immutable after
         // construction, so it can safely be read from a background thread (e.g.
         // during concurrent memory measurement).
+        // DCHECK(is_shared || LocalHeap::Current()->is_main_thread());
         Self::byte_length(this)
     }
 
     #[inline]
     pub unsafe fn init_extension(this: *mut Self) {
         // The extension field is lazily-initialized, so set it to null initially.
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(
             Self::extension_handle_location(this),
             NULL_EXTERNAL_POINTER_HANDLE,
         );
@@ -810,20 +829,21 @@ impl JSArrayBuffer {
         HeapObject::read_external_pointer_field_2::<97>(
             &raw const (*this).base.base.base.base,
             offset_of!(Self, extension),
-            IsolateForSandbox::new::<Isolate>(Isolate::Current()),
+            IsolateForSandbox::new(Isolate::Current()),
         ) as *mut ArrayBufferExtension
     }
 
     #[inline]
     pub unsafe fn set_extension(this: *mut Self, isolate: *mut Isolate, extension: *mut ArrayBufferExtension) {
+        // DCHECK_NOT_NULL(extension);
         HeapObject::init_external_pointer_field::<{ ARRAY_BUFFER_EXTENSION_TAG }>(
             &raw mut (*this).base.base.base.base,
             offset_of!(Self, extension),
-            IsolateForSandbox::new::<Isolate>(isolate),
+            IsolateForSandbox::new(isolate),
             extension as usize,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        WriteBarrier::for_array_buffer_extension(isolate, <Tagged<Self>>::from_ptr(this), extension);
+        WriteBarrier::for_array_buffer_extension(isolate, Tagged::from_ptr(this), extension);
     }
 
     /// Returns the current extension and resets it to nullptr. Expects a witness
@@ -837,7 +857,7 @@ impl JSArrayBuffer {
     ) -> *mut ArrayBufferExtension {
         let handle = AsAtomic32::relaxed_load_u32(Self::extension_handle_location(this));
         if handle == NULL_EXTERNAL_POINTER_HANDLE {
-            return std::ptr::null_mut::<ArrayBufferExtension>();
+            return ptr::null_mut();
         }
         ExternalPointerTable::exchange(
             Isolate::external_pointer_table(isolate),
@@ -861,9 +881,10 @@ impl JSArrayBuffer {
         this: *const Self,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
         if Self::has_detach_key(this) {
-            return TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(Self::MANY_VIEWS);
+            return TaggedUnion::from_tagged_smi(Self::MANY_VIEWS);
         }
         let res = TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_union_3::<Union3<Smi, Cell, Weak<JSArrayBufferView>>>(Self::views_or_detach_key(this));
+        // DCHECK(res.is_smi() || res.IsWeak() || res.IsCleared());
         res
     }
 
@@ -873,28 +894,28 @@ impl JSArrayBuffer {
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
+        rt::dcheck!(!Self::has_detach_key(this));
+        rt::dcheck!(
+            value.base.is_weak_weak()
+                || value.base.eq_strong(Self::NO_VIEW.base)
+                || value.base.eq_strong(Self::MANY_VIEWS.base)
+        );
         Self::set_views_or_detach_key(
             this,
-            cast::<
-                TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-                TaggedUnionCell,
-                Union3<Smi, Cell, Weak<JSArrayBufferView>>,
-                MaybeObject,
-            >(value),
+            cast::<Union3<Smi, Cell, Weak<JSArrayBufferView>>, MaybeObject, _, _>(value),
             mode,
         );
     }
 
     #[inline]
+    // DCHECK(has_detach_key());
     pub unsafe fn detach_key(this: *const Self) -> Tagged<Cell> {
-        cast::<TaggedHeapObject, Tagged<Cell>, Cell, HeapObject>(
-            Self::views_or_detach_key(this).base.get_heap_object_assume_strong(),
-        )
+        cast::<Cell, HeapObject, _, _>(Self::views_or_detach_key(this).base.get_heap_object_assume_strong())
     }
 
     #[inline]
     pub unsafe fn set_detach_key(this: *mut Self, value: Tagged<Cell>, mode: WriteBarrierMode) {
-        Self::set_views_or_detach_key(this, TaggedUnionCell::from_tagged::<Cell>(value), mode);
+        Self::set_views_or_detach_key(this, TaggedUnionCell::from_tagged(value), mode);
     }
 
     #[inline]
@@ -916,10 +937,10 @@ impl JSArrayBuffer {
 
     #[inline]
     pub unsafe fn attach_view(this: *mut Self, new_view: Tagged<JSArrayBufferView>) {
-        if !V8_FLAGS.track_array_buffer_views.to_bool() {
+        if !V8_FLAGS.track_array_buffer_views.to_value() {
             return;
         }
-        if *SharedFlag::to_bool(&Self::is_shared(this)) || Self::has_detach_key(this) {
+        if *SharedFlag::to_ref(&Self::is_shared(this)) || Self::has_detach_key(this) {
             return;
         }
         let current_views = Self::views(this);
@@ -927,33 +948,25 @@ impl JSArrayBuffer {
             return;
         }
         if current_views.base.is_cleared_weak() || current_views.base.eq_strong(Self::NO_VIEW.base) {
-            Self::set_views(this, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<JSArrayBufferView>(make_weak::<JSArrayBufferView>(new_view)), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+            Self::set_views(
+                this,
+                TaggedUnion::from_tagged_weak(make_weak(new_view)),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
+            );
             return;
         }
-        Self::set_views(
-            this,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
-                Self::MANY_VIEWS,
-            ),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+        rt::dcheck!(is_js_array_buffer_view_heap_object(current_views.base.get_heap_object_assume_weak_weak()));
+        Self::set_views(this, TaggedUnion::from_tagged_smi(Self::MANY_VIEWS), WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
 
     #[inline]
     pub unsafe fn set_bit_field(this: *mut Self, bits: JSArrayBufferBits) {
-        __atomic_base::<JSArrayBufferBits, __cxx_atomic_base_impl<JSArrayBufferBits>>::store(
-            &raw mut (*this).bit_field.base,
-            bits,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).bit_field.base, bits, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn bit_field(this: *const Self) -> JSArrayBufferBits {
-        __atomic_base::<JSArrayBufferBits, __cxx_atomic_base_impl<JSArrayBufferBits>>::load(
-            &raw const (*this).bit_field.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).bit_field.base, MEMORY_ORDER_RELAXED)
     }
 
     /// [is_detachable]: false => this buffer cannot be detached.
@@ -968,7 +981,7 @@ impl JSArrayBuffer {
             this,
             Self::bit_field(this)
                 .base
-                .with::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
+                .with::<_, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
         );
     }
 
@@ -1015,16 +1028,12 @@ impl JSArrayBuffer {
 
     #[inline]
     pub unsafe fn was_detached_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> bool {
-        __atomic_base::<JSArrayBufferBits, __cxx_atomic_base_impl<JSArrayBufferBits>>::load(
-            &raw const (*this).bit_field.base,
-            MEMORY_ORDER_ACQUIRE,
-        )
-        .was_detached()
+        __atomic_base::load(&raw const (*this).bit_field.base, MEMORY_ORDER_ACQUIRE).was_detached()
     }
 
     #[inline]
     pub unsafe fn set_was_detached(this: *mut Self, value: bool, p2: ReleaseStoreTag) {
-        __atomic_base::<JSArrayBufferBits, __cxx_atomic_base_impl<JSArrayBufferBits>>::store(
+        __atomic_base::store(
             &raw mut (*this).bit_field.base,
             Self::bit_field(this).with_was_detached(value),
             MEMORY_ORDER_RELEASE,
@@ -1040,6 +1049,7 @@ impl JSArrayBuffer {
     pub unsafe fn is_empty(this: *const Self) -> bool {
         rt::scoped!(shared_ptr<BackingStore>, backing_store = Self::get_backing_store(this));
         let is_empty = !backing_store.to_bool() || BackingStore::is_empty(backing_store.arrow());
+        rt::dcheck!(!is_empty || Self::byte_length(this) == 0);
         is_empty
     }
 }
@@ -1054,29 +1064,17 @@ impl JSArrayBufferView {
 
     #[inline]
     pub unsafe fn set_buffer(this: *mut Self, value: Tagged<JSArrayBuffer>, mode: WriteBarrierMode) {
-        <TaggedMember<JSArrayBuffer>>::store(
-            &raw mut (*this).buffer,
-            &raw mut (*this).base.base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store(&raw mut (*this).buffer, &raw mut (*this).base.base.base.base, value, mode);
     }
 
     #[inline]
     pub unsafe fn bit_field(this: *const Self) -> JSArrayBufferViewBits {
-        __atomic_base::<JSArrayBufferViewBits, __cxx_atomic_base_impl<JSArrayBufferViewBits>>::load(
-            &raw const (*this).bit_field.base,
-            MEMORY_ORDER_RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).bit_field.base, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
     pub unsafe fn set_bit_field(this: *mut Self, value: JSArrayBufferViewBits) {
-        __atomic_base::<JSArrayBufferViewBits, __cxx_atomic_base_impl<JSArrayBufferViewBits>>::store(
-            &raw mut (*this).bit_field.base,
-            value,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).bit_field.base, value, MEMORY_ORDER_RELAXED);
     }
 
     /// [byte_offset]: offset of typed array in bytes.
@@ -1146,7 +1144,7 @@ impl JSArrayBufferView {
             this,
             Self::bit_field(this)
                 .base
-                .with::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value),
+                .with::<_, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value),
         );
     }
 
@@ -1161,7 +1159,7 @@ impl JSArrayBufferView {
             this,
             Self::bit_field(this)
                 .base
-                .with::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
+                .with::<_, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
         );
     }
 
@@ -1266,9 +1264,7 @@ impl JSTypedArray {
         this: *const Self,
         p1: AcquireLoadTag,
     ) -> TaggedUnion<Union<Smi, ByteArray>, TaggedObject> {
-        <TaggedMember<Union<Smi, ByteArray>>>::acquire_load::<TaggedUnion<Union<Smi, ByteArray>, TaggedObject>>(
-            &raw const (*this).base_pointer,
-        )
+        TaggedMember::acquire_load(&raw const (*this).base_pointer)
     }
 
     #[inline]
@@ -1278,7 +1274,7 @@ impl JSTypedArray {
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<Smi, ByteArray>>>::release_store::<TaggedUnion<Union<Smi, ByteArray>, TaggedObject>>(
+        TaggedMember::release_store(
             &raw mut (*this).base_pointer,
             &raw mut (*this).base.base.base.base.base,
             value,
@@ -1317,6 +1313,7 @@ impl JSTypedArray {
 
     #[inline]
     pub unsafe fn get_length_or_out_of_bounds(this: *const Self, out_of_bounds: *mut bool) -> usize {
+        rt::dcheck!(!*out_of_bounds);
         if JSArrayBufferView::was_detached(this as *const JSArrayBufferView) {
             return 0;
         }
@@ -1443,6 +1440,8 @@ impl JSTypedArray {
     /// Initializes the external pointer value for on-heap typed arrays.
     #[inline]
     pub unsafe fn init_on_heap_data_ptr_after_deserialization(this: *mut Self, isolate: *mut Isolate) {
+        rt::dcheck!(Self::is_on_heap(this));
+        // DCHECK_EQ(external_pointer.value(), NULL_ADDRESS);
         let offset = (ByteArray::offset_of_data_start().wrapping_sub(HEAP_OBJECT_TAG) as usize)
             .wrapping_add(JSArrayBufferView::byte_offset(this as *const JSArrayBufferView));
         Self::set_external_pointer(
@@ -1477,10 +1476,11 @@ impl JSTypedArray {
         // with a release store, after external_pointer has been set.
         Self::set_base_pointer(
             this,
-            TaggedUnion::<Union<Smi, ByteArray>, TaggedObject>::from_tagged_smi(Smi::zero()),
+            TaggedUnion::from_tagged_smi(Smi::zero()),
             RELEASE_STORE,
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
+        rt::dcheck!(address == Self::data_ptr(this) as usize);
     }
 
     /// Whether the buffer's backing store is on-heap or off-heap.
@@ -1507,15 +1507,7 @@ impl JSTypedArray {
     ) -> MaybeDirectHandle<Self> {
         if !is_js_typed_array(receiver.deref_object()) {
             let message = MessageTemplate::NotTypedArray;
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_type_error(Isolate::factory(isolate), message).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_type_error(message));
         }
         // All errors throw the same message. In theory we could be more specific
         // here. However, many of the fast-paths do not distinguish and we'd rather be
@@ -1525,83 +1517,44 @@ impl JSTypedArray {
         } else {
             MessageTemplate::TypedArrayValidateErrorOperation
         };
-        let array = cast::<DirectHandle<Object>, DirectHandle<Self>, Self, Object>(receiver);
+        let array = cast::<Self, Object, _, DirectHandle<Self>>(receiver);
         if JSArrayBufferView::was_detached(array.arrow().arrow().arrow() as *const JSArrayBufferView) {
-            let operation = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            let operation = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 method_name,
                 AllocationType::Young,
             ));
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_args::<DirectHandle<String>, String>(
-                        Isolate::factory(isolate),
-                        message,
-                        operation,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_type_error_with_args_string_direct_handle(message, operation));
         }
         if matches!(access_mode, TypedArrayAccessMode::Write)
             && JSArrayBuffer::is_immutable(
-                cast::<Tagged<JSArrayBuffer>, Tagged<JSArrayBuffer>, JSArrayBuffer, JSArrayBuffer>(
-                    JSArrayBufferView::buffer(array.arrow().arrow().arrow() as *const JSArrayBufferView),
-                )
+                cast::<JSArrayBuffer, JSArrayBuffer, _, Tagged<JSArrayBuffer>>(JSArrayBufferView::buffer(
+                    array.arrow().arrow().arrow() as *const JSArrayBufferView,
+                ))
                 .arrow(),
             )
         {
-            Isolate::throw(
+            throw_new_error!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_args_string(
-                        Isolate::factory(isolate),
-                        message,
-                        FactoryBase::<Factory>::new_string_from_ascii_checked(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                            method_name,
-                            AllocationType::Young,
-                        ),
+                new_type_error_with_args_string_handle(
+                    message,
+                    FactoryBase::new_string_from_ascii_checked(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        method_name,
+                        AllocationType::Young
                     )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                )
             );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if JSArrayBufferView::is_variable_length(array.arrow().arrow().arrow() as *const JSArrayBufferView)
             && Self::is_out_of_bounds(array.arrow().arrow().arrow())
         {
-            let operation = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            let operation = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 method_name,
                 AllocationType::Young,
             ));
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_args::<DirectHandle<String>, String>(
-                        Isolate::factory(isolate),
-                        message,
-                        operation,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_type_error_with_args_string_direct_handle(message, operation));
         }
         // spec describes to return `buffer`, but it may disrupt current
         // implementations, and it's much useful to return array for now.
@@ -1654,6 +1607,7 @@ impl JSRabGsabDataView {
         }
         if JSArrayBufferView::is_length_tracking(&raw const (*this).base.base) {
             // Invariant: byte_length of length tracking DataViews is 0.
+            rt::dcheck!(0 == JSArrayBufferView::byte_length(&raw const (*this).base.base));
             return JSArrayBuffer::get_byte_length(JSArrayBufferView::buffer(&raw const (*this).base.base).arrow())
                 .wrapping_sub(JSArrayBufferView::byte_offset(&raw const (*this).base.base));
         }
@@ -1679,7 +1633,7 @@ impl ArrayBufferExtension {
     #[inline]
     pub unsafe fn mark(this: *mut Self) {
         let state = AccountingState {
-            value: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            value: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*this).accounting_state.base.base,
                 MEMORY_ORDER_RELAXED,
             ),
@@ -1688,7 +1642,7 @@ impl ArrayBufferExtension {
             return;
         }
         let previous_state = AccountingState {
-            value: AtomicBaseTrue::<usize>::fetch_or(
+            value: AtomicBaseTrue::fetch_or(
                 &raw mut (*this).accounting_state.base,
                 BitField::<bool, 1, 1, usize>::MASK_BOOL,
                 MEMORY_ORDER_RELAXED,
@@ -1704,7 +1658,7 @@ impl ArrayBufferExtension {
         let _cmp = cmp_eq_impl_array_buffer_extension_age(ArrayBufferExtensionAge::Young, Self::age(this));
         rt::check!(_cmp, v8_fatal, c"ArrayBufferExtension::Age::kYoung == age()");
         let old_state = Self::set_young_gc_state(this, GcState::Copied);
-        if V8_FLAGS.minor_ms.to_bool() {
+        if V8_FLAGS.minor_ms.to_value() {
             let _cmp = cmp_ne_impl_gc_state(old_state, GcState::Promoted);
             rt::check!(_cmp, v8_fatal, c"old_state != GcState::Promoted");
         } else {
@@ -1721,7 +1675,7 @@ impl ArrayBufferExtension {
         // being promoted which happens before the page iteration. This may even run
         // racefully between AB sweeping and page iteration.
         let old_state = Self::set_young_gc_state(this, GcState::Promoted);
-        if V8_FLAGS.minor_ms.to_bool() {
+        if V8_FLAGS.minor_ms.to_value() {
             let _cmp = cmp_ne_impl_gc_state(old_state, GcState::Promoted);
             rt::check!(_cmp, v8_fatal, c"old_state != GcState::Promoted");
         } else {
@@ -1743,11 +1697,12 @@ pub unsafe fn canonical_numeric_index_string(
     is_minus_zero: *mut bool,
 ) -> bool {
     // 1. Assert: Type(argument) is String.
+    // DCHECK(lookup_key.is_element() || IsString(*lookup_key.name()));
     *is_minus_zero = false;
     if (*lookup_key).is_element() {
         return true;
     }
-    let key = cast::<DirectHandle<Name>, DirectHandle<String>, String, Name>((*lookup_key).name());
+    let key = cast::<String, Name, _, DirectHandle<String>>((*lookup_key).name());
     // 3. Let n be ! ToNumber(argument).
     let result = DirectHandle::<Object>::from_direct_handle_number(String::to_number_direct_handle(isolate, key));
     if objects::is_minus_zero(result.deref_object()) {
@@ -1757,7 +1712,8 @@ pub unsafe fn canonical_numeric_index_string(
         *is_minus_zero = true;
     } else {
         // 4. If SameValue(! ToString(n), argument) is false, return undefined.
-        let str_ = Object::to_string_object_direct_handle(isolate, result).to_handle_checked();
+        let str_ = Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>(isolate, result)
+            .to_handle_checked();
         // Avoid treating strings like "2E1" and "20" as the same key.
         if !Object::same_value(
             TaggedObject::from_tagged_impl(str_.deref().base.base),
@@ -1783,30 +1739,26 @@ impl JSArrayBuffer {
             // Count usage may lead to a blink allocation, through the callback, which
             // may trigger a GC. It is important to delay this, until the array buffer
             // is properly initialized.
-            if *SharedFlag::to_bool(&raw const shared) {
+            if *SharedFlag::to_ref(&raw const shared) {
                 Isolate::count_usage(isolate, UseCounterFeature::SharedArrayBufferConstructed);
             }
         };
         Self::init_extension(this);
         Self::set_views_or_detach_key(
             this,
-            cast::<
-                TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-                TaggedUnionCell,
-                Union3<Smi, Cell, Weak<JSArrayBufferView>>,
-                MaybeObject,
-            >(views),
+            cast::<Union3<Smi, Cell, Weak<JSArrayBufferView>>, MaybeObject, _, _>(views),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Self::set_bit_field(this, JSArrayBufferBits::new(0));
         Self::set_is_shared(this, shared);
         Self::set_is_resizable_by_js(this, resizable);
-        Self::set_is_detachable(this, !*SharedFlag::to_bool(&raw const shared));
+        Self::set_is_detachable(this, !*SharedFlag::to_ref(&raw const shared));
         CppHeapPointerMember::setup_lazily_initialized(&raw mut (*this).base.cpp_heap_wrappable);
         for i in 0..ArrayBufferBase::EMBEDDER_FIELD_COUNT {
             JSObject::set_embedder_field_smi(&raw mut (*this).base.base, i, Smi::zero());
         }
         if !backing_store.to_bool() {
+            // DCHECK(!resizable);
             Self::set_backing_store(this, isolate, empty_backing_store_buffer());
             Self::set_byte_length(this, 0);
             Self::set_max_byte_length(this, 0);
@@ -1814,24 +1766,31 @@ impl JSArrayBuffer {
             return;
         }
         // Rest of the code here deals with attaching the BackingStore.
+        // DCHECK_EQ(is_shared(), backing_store->is_shared());
+        // DCHECK((is_resizable_by_js() == backing_store->is_resizable_by_js()) || (backing_store->is_wasm_memory() &&
+        //     is_shared()));
+        // DCHECK_IMPLIES(!backing_store->is_wasm_memory() && !backing_store->is_resizable_by_js(),
+        //     backing_store->byte_length() == backing_store->max_byte_length());
         let backing_store_buffer = BackingStore::buffer_start(backing_store.arrow());
         // Wasm memory always needs a backing store; this is guaranteed by reserving
         // at least one page for the BackingStore (so {IsEmpty()} is always false).
+        // DCHECK_IMPLIES(backing_store->is_wasm_memory(), !backing_store->IsEmpty());
         // Non-empty backing stores must start at a non-null pointer.
+        // DCHECK_IMPLIES(backing_store_buffer == empty_backing_store_buffer(), backing_store->IsEmpty());
         // Empty backing stores can be backed by an empty buffer pointer or by an
         // externally provided pointer: Either is acceptable. However, the pointer
         // must always point into the sandbox, so nullptr is not acceptable if the
         // sandbox is enabled.
+        rt::dcheck!(!true || !backing_store_buffer.is_null());
         Self::set_backing_store(this, isolate, backing_store_buffer);
         // GSABs need to read their byte_length from the BackingStore. Maintain the
         // invariant that their byte_length field is always 0.
-        let byte_len: usize = if *SharedFlag::to_bool(&Self::is_shared(this))
-            && *ResizableFlag::to_bool(&Self::is_resizable_by_js(this))
-        {
-            0
-        } else {
-            BackingStore::byte_length(backing_store.arrow(), MEMORY_ORDER_RELAXED)
-        };
+        let byte_len: usize =
+            if *SharedFlag::to_ref(&Self::is_shared(this)) && *ResizableFlag::to_ref(&Self::is_resizable_by_js(this)) {
+                0
+            } else {
+                BackingStore::byte_length(backing_store.arrow(), MEMORY_ORDER_RELAXED)
+            };
         let _cmp = cmp_le_impl_usize(
             BackingStore::byte_length(backing_store.arrow(), MEMORY_ORDER_RELAXED),
             Self::MAX_BYTE_LENGTH,
@@ -1842,7 +1801,7 @@ impl JSArrayBuffer {
         // different from the JSArrayBuffer maximum. The maximum pages allowed on a
         // Wasm memory are tracked on the Wasm memory object, and not the
         // JSArrayBuffer associated with it.
-        let max_byte_len: usize = if *ResizableFlag::to_bool(&Self::is_resizable_by_js(this)) {
+        let max_byte_len: usize = if *ResizableFlag::to_ref(&Self::is_resizable_by_js(this)) {
             BackingStore::max_byte_length(backing_store.arrow())
         } else {
             BackingStore::byte_length(backing_store.arrow(), MEMORY_ORDER_RELAXED)
@@ -1881,7 +1840,7 @@ impl JSArrayBuffer {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
@@ -1890,10 +1849,10 @@ impl JSArrayBuffer {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_args_string(
+                    Factory::new_type_error_with_args_string_handle(
                         Isolate::factory(isolate),
                         MessageTemplate::TypedArrayImmutableBufferErrorOperation,
-                        FactoryBase::<Factory>::new_string_from_ascii_checked(
+                        FactoryBase::new_string_from_ascii_checked(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                             c"DetachArrayBuffer".as_ptr(),
                             AllocationType::Young,
@@ -1903,22 +1862,22 @@ impl JSArrayBuffer {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
         }
         if Self::was_detached(buffer.arrow().arrow().arrow()) {
-            return just::<bool>(true);
+            return just(true);
         }
         if force_for_wasm_memory {
             // Skip the is_detachable() check.
         } else if !Self::is_detachable(buffer.arrow().arrow().arrow()) {
             // Not detachable, do nothing.
-            return just::<bool>(true);
+            return just(true);
         }
         Self::detach_internal(buffer, force_for_wasm_memory, isolate);
-        just::<bool>(true)
+        just(true)
     }
 
     pub unsafe fn set_detach_key_js_array_buffer(
@@ -1929,7 +1888,7 @@ impl JSArrayBuffer {
         if is_undefined_object(key.deref_object()) && !Self::has_detach_key(array_buffer.arrow().arrow().arrow()) {
             return;
         }
-        let cell = DirectHandle::<Cell>::from_handle(Factory::new_cell(Isolate::factory(isolate)));
+        let cell = DirectHandle::from_handle(Factory::new_cell(Isolate::factory(isolate)));
         Cell::set_value(cell.arrow().arrow().arrow(), key.deref_object(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         Self::set_detach_key(
             array_buffer.arrow().arrow().arrow(),
@@ -1942,18 +1901,14 @@ impl JSArrayBuffer {
 impl JSTypedArray {
     #[inline]
     pub unsafe fn mark_detached(typed_array: DirectHandle<Self>, isolate: *mut Isolate) {
-        let current_map = DirectHandle::<Map>::with_object(
+        // DCHECK(!typed_array->is_on_heap());
+        let current_map = DirectHandle::with_object(
             HeapObject::map(typed_array.arrow().arrow().arrow() as *const HeapObject),
             isolate,
         );
         rt::local!(update = MapUpdater::construct(isolate, current_map));
         let new_map = MapUpdater::change_instance_type(update, InstanceTypeChange::TypedArrayDetaching);
-        JSObject::migrate_to_map(
-            isolate,
-            DirectHandle::<JSObject>::from_direct_handle_js_typed_array(typed_array),
-            new_map,
-            0,
-        );
+        JSObject::migrate_to_map(isolate, DirectHandle::from_direct_handle_js_typed_array(typed_array), new_map, 0);
         HeapObject::write_bounded_size_field(
             typed_array.arrow().arrow().arrow() as *mut HeapObject,
             offset_of!(Self, raw_length),
@@ -1970,7 +1925,7 @@ impl JSTypedArray {
 
 impl JSArrayBuffer {
     pub unsafe fn try_detach_views(array_buffer: DirectHandle<Self>, isolate: *mut Isolate) -> bool {
-        if !V8_FLAGS.track_array_buffer_views.to_bool() {
+        if !V8_FLAGS.track_array_buffer_views.to_value() {
             return false;
         }
         let views = Self::views(array_buffer.arrow().arrow().arrow());
@@ -1985,20 +1940,22 @@ impl JSArrayBuffer {
             return true;
         }
         if is_js_typed_array_heap_object(view_heap_object) {
-            let typed_array = DirectHandle::<JSTypedArray>::with_object(
-                cast::<TaggedHeapObject, Tagged<JSTypedArray>, JSTypedArray, HeapObject>(view_heap_object),
+            let typed_array = DirectHandle::with_object(
+                cast::<JSTypedArray, HeapObject, _, Tagged<JSTypedArray>>(view_heap_object),
                 isolate,
             );
             JSTypedArray::mark_detached(typed_array, isolate);
-            Self::set_views(array_buffer.arrow().arrow().arrow(), TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(Self::NO_VIEW), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+            Self::set_views(
+                array_buffer.arrow().arrow().arrow(),
+                TaggedUnion::from_tagged_smi(Self::NO_VIEW),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
+            );
             return true;
         }
         // No need to track further if we failed to update the view.
         Self::set_views(
             array_buffer.arrow().arrow().arrow(),
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
-                Self::MANY_VIEWS,
-            ),
+            TaggedUnion::from_tagged_smi(Self::MANY_VIEWS),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         false
@@ -2015,7 +1972,7 @@ impl JSArrayBuffer {
             Heap::detach_array_buffer_extension(Isolate::heap_mut(isolate), extension);
             // Prevent concurrent detachment vs background copying if an attacker
             // swapped the extension pointer to a shared buffer's extension.
-            sbxcheck!(!*SharedFlag::to_bool(&ArrayBufferExtension::is_shared(extension)), c"!extension->is_shared()");
+            sbxcheck!(!*SharedFlag::to_ref(&ArrayBufferExtension::is_shared(extension)), c"!extension->is_shared()");
             rt::scoped!(
                 shared_ptr<BackingStore>,
                 backing_store = ArrayBufferExtension::remove_backing_store(extension)
@@ -2030,10 +1987,11 @@ impl JSArrayBuffer {
         if Protectors::is_array_buffer_detaching_intact(isolate) && !Self::try_detach_views(array_buffer, isolate) {
             Protectors::invalidate_array_buffer_detaching(isolate);
         }
+        // DCHECK(!array_buffer->is_shared());
         Self::set_backing_store(array_buffer.arrow().arrow().arrow(), isolate, empty_backing_store_buffer());
         Self::set_byte_length(array_buffer.arrow().arrow().arrow(), 0);
         if Isolate::array_buffer_detach_callback(isolate).is_some() {
-            if !CppHeapObjectWrapper::from_js_object(<Tagged<JSObject>>::from_tagged::<Self>(array_buffer.deref()))
+            if !CppHeapObjectWrapper::from_js_object(Tagged::from_tagged(array_buffer.deref()))
                 .get_cpp_heap_wrappable(IsolateForPointerCompression::new(isolate), ANY_CPP_HEAP_POINTER)
                 .is_null()
             {
@@ -2050,6 +2008,7 @@ impl JSArrayBuffer {
         if Self::is_immutable(this) {
             return;
         }
+        rt::dcheck!(!Self::was_detached(this));
         Self::set_is_immutable(this, ImmutableFlag::new(true));
         {
             rt::scoped!(shared_ptr<BackingStore>, backing_store = Self::get_backing_store(this));
@@ -2066,13 +2025,13 @@ impl JSArrayBuffer {
         // TODO(v8:11111): Cache the last seen length in JSArrayBuffer and use it
         // in bounds checks to minimize the need for calling this function.
         rt::object!(no_js = DisallowJavascriptExecution::construct_with_isolate(isolate));
-        let buffer = cast::<TaggedObject, Tagged<Self>, Self, Object>(TaggedObject::with_o(raw_array_buffer));
+        let buffer = cast::<Self, Object, _, Tagged<Self>>(TaggedObject::with_usize(raw_array_buffer));
         rt::check!(
-            *ResizableFlag::to_bool(&Self::is_resizable_by_js(buffer.arrow())),
+            *ResizableFlag::to_ref(&Self::is_resizable_by_js(buffer.arrow())),
             v8_fatal,
             c"buffer->is_resizable_by_js()"
         );
-        rt::check!(*SharedFlag::to_bool(&Self::is_shared(buffer.arrow())), v8_fatal, c"buffer->is_shared()");
+        rt::check!(*SharedFlag::to_ref(&Self::is_shared(buffer.arrow())), v8_fatal, c"buffer->is_shared()");
         BackingStore::byte_length(rt::scoped(Self::get_backing_store(buffer.arrow())).0.arrow(), MEMORY_ORDER_SEQ_CST)
     }
 
@@ -2085,6 +2044,9 @@ impl JSArrayBuffer {
         initial_pages: *mut usize,
         max_pages: *mut usize,
     ) -> Maybe<bool> {
+        rt::dcheck!(!page_size.is_null());
+        rt::dcheck!(!initial_pages.is_null());
+        rt::dcheck!(!max_pages.is_null());
         *page_size = allocate_page_size();
         if !round_up_to_page_size(byte_length, *page_size, Self::MAX_BYTE_LENGTH, initial_pages) {
             if matches!(should_throw, ShouldThrow::DontThrow) {
@@ -2098,7 +2060,7 @@ impl JSArrayBuffer {
                         .base
                         .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
@@ -2115,12 +2077,12 @@ impl JSArrayBuffer {
                         .base
                         .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
         }
-        just::<bool>(true)
+        just(true)
     }
 
     pub unsafe fn get_resizable_backing_store_page_configuration_impl(
@@ -2131,12 +2093,15 @@ impl JSArrayBuffer {
         initial_pages: *mut usize,
         max_pages: *mut usize,
     ) -> optional<MessageTemplate> {
+        rt::dcheck!(!page_size.is_null());
+        rt::dcheck!(!initial_pages.is_null());
+        rt::dcheck!(!max_pages.is_null());
         *page_size = allocate_page_size();
         if !round_up_to_page_size(byte_length, *page_size, Self::MAX_BYTE_LENGTH, initial_pages) {
-            return optional::from_v(MessageTemplate::InvalidArrayBufferLength);
+            return optional::from_value(MessageTemplate::InvalidArrayBufferLength);
         }
         if !round_up_to_page_size(max_byte_length, *page_size, Self::MAX_BYTE_LENGTH, max_pages) {
-            return optional::from_v(MessageTemplate::InvalidArrayBufferMaxLength);
+            return optional::from_value(MessageTemplate::InvalidArrayBufferMaxLength);
         }
         optional::<MessageTemplate>::new_message_template()
     }
@@ -2151,12 +2116,11 @@ impl JSArrayBuffer {
         // inaccurate. However, a full GC will sweep both lists and promote all to
         // old, so it doesn't matter which list initially holds the extension in this
         // case.
-        let age: ArrayBufferExtensionAge =
-            if TrustedHeapLayout::in_young_generation(<Tagged<Self>>::from_ptr(this).base) {
-                ArrayBufferExtensionAge::Young
-            } else {
-                ArrayBufferExtensionAge::Old
-            };
+        let age: ArrayBufferExtensionAge = if TrustedHeapLayout::in_young_generation(Tagged::from_ptr(this).base) {
+            ArrayBufferExtensionAge::Young
+        } else {
+            ArrayBufferExtensionAge::Old
+        };
         let extension = rt::new_at(
             Malloced::operator_new(size_of::<ArrayBufferExtension>()) as *mut ArrayBufferExtension,
             ArrayBufferExtension::new(
@@ -2176,18 +2140,21 @@ impl JSArrayBuffer {
 
 impl JSTypedArray {
     pub unsafe fn get_buffer(this: *mut Self, isolate: *mut Isolate) -> Handle<JSArrayBuffer> {
-        let self_ = DirectHandle::<Self>::with_object(<Tagged<Self>>::from_ptr(this), isolate);
-        let array_buffer = Handle::<JSArrayBuffer>::with_object(
-            cast::<Tagged<JSArrayBuffer>, Tagged<JSArrayBuffer>, JSArrayBuffer, JSArrayBuffer>(
-                JSArrayBufferView::buffer(self_.arrow().arrow().arrow() as *const JSArrayBufferView),
-            ),
+        let self_ = DirectHandle::with_object(Tagged::from_ptr(this), isolate);
+        // DCHECK(is_typed_array_or_rab_gsab_typed_array_elements_kind(self->get_elements_kind()));
+        let array_buffer = Handle::with_object(
+            cast::<JSArrayBuffer, JSArrayBuffer, _, Tagged<JSArrayBuffer>>(JSArrayBufferView::buffer(
+                self_.arrow().arrow().arrow() as *const JSArrayBufferView,
+            )),
             isolate,
         );
         if !Self::is_on_heap(this) {
             // Already is off heap, so return the existing buffer.
             return array_buffer;
         }
+        // DCHECK(!array_buffer->is_resizable_by_js());
         // The existing array buffer should be empty.
+        // DCHECK(array_buffer->IsEmpty());
         // Allocate a new backing store and attach it to the existing array buffer.
         let byte_length = JSArrayBufferView::byte_length(self_.arrow().arrow().arrow() as *const JSArrayBufferView);
         rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = BackingStore::allocate(isolate, byte_length, SharedFlag::new(false), InitializedFlag::new(false)));
@@ -2204,6 +2171,7 @@ impl JSTypedArray {
         }
         // Since the buffer was never materialized before it can only have this one
         // view.
+        // DCHECK_IMPLIES(v8_flags.track_array_buffer_views, array_buffer->views().GetHeapObject() == *self);
         // Attach the backing store to the array buffer.
         JSArrayBuffer::setup(
             array_buffer.arrow().arrow(),
@@ -2225,6 +2193,7 @@ impl JSTypedArray {
             JSArrayBuffer::backing_store(array_buffer.arrow().arrow()),
             0,
         );
+        // DCHECK(!self->is_on_heap());
         array_buffer
     }
 
@@ -2237,8 +2206,9 @@ impl JSTypedArray {
         desc: *mut PropertyDescriptor,
         should_throw: Maybe<ShouldThrow>,
     ) -> Maybe<bool> {
+        rt::dcheck!(is_name(key.deref_object()) || is_number(key.deref_object()));
         // 1. If Type(P) is String, then
-        rt::local!(PropertyKey, lookup_key = PropertyKey::construct::<Object>(isolate, key));
+        rt::local!(PropertyKey, lookup_key = PropertyKey::construct_direct_handle_2::<Object>(isolate, key));
         if (*lookup_key).is_element() || HeapObject::is_smi_object(key.deref_object()) || is_string(key.deref_object())
         {
             // 1a. Let numericIndex be ! CanonicalNumericIndexString(P)
@@ -2258,30 +2228,16 @@ impl JSTypedArray {
                     || out_of_bounds
                     || index >= length
                 {
-                    if matches!(get_should_throw(isolate, should_throw), ShouldThrow::DontThrow) {
-                        return just::<bool>(false);
-                    } else {
-                        Isolate::throw(
-                            isolate,
-                            TaggedObject::from_tagged_impl(
-                                Factory::new_type_error(
-                                    Isolate::factory(isolate),
-                                    MessageTemplate::InvalidTypedArrayIndex,
-                                )
-                                .deref()
-                                .base
-                                .base,
-                            ),
-                            std::ptr::null_mut::<MessageLocation>(),
-                            false,
-                        );
-                        return nothing_bool();
-                    }
+                    return_failure_2!(
+                        isolate,
+                        get_should_throw(isolate, should_throw),
+                        new_type_error(MessageTemplate::InvalidTypedArrayIndex)
+                    );
                 }
                 if JSArrayBuffer::is_immutable(
-                    cast::<Tagged<JSArrayBuffer>, Tagged<JSArrayBuffer>, JSArrayBuffer, JSArrayBuffer>(
-                        JSArrayBufferView::buffer(o.arrow().arrow().arrow() as *const JSArrayBufferView),
-                    )
+                    cast::<JSArrayBuffer, JSArrayBuffer, _, Tagged<JSArrayBuffer>>(JSArrayBufferView::buffer(
+                        o.arrow().arrow().arrow() as *const JSArrayBufferView,
+                    ))
                     .arrow(),
                 ) {
                     // 10.4.5.3 [[define_own_property]] ( P, Desc )
@@ -2299,9 +2255,11 @@ impl JSTypedArray {
                             LookupIteratorConfiguration::OWN
                         )
                     );
-                    if !Object::get_property(it, false).to(&raw mut current_value) {
-                        return nothing_bool();
-                    }
+                    assign_return_on_exception_value!(
+                        &raw mut current_value,
+                        Object::get_property(it, false),
+                        nothing_bool()
+                    );
                     if PropertyDescriptor::is_accessor_descriptor(desc)
                         || (PropertyDescriptor::has_configurable(desc) && PropertyDescriptor::configurable(desc))
                         || (PropertyDescriptor::has_enumerable(desc) && !PropertyDescriptor::enumerable(desc))
@@ -2312,30 +2270,20 @@ impl JSTypedArray {
                                 current_value.deref_object(),
                             ))
                     {
-                        return_failure!(isolate, get_should_throw(isolate, should_throw), key);
+                        return_failure!(
+                            isolate,
+                            get_should_throw(isolate, should_throw),
+                            new_type_error_with_args_object_direct_handle(MessageTemplate::RedefineDisallowed, key)
+                        );
                     }
-                    return just::<bool>(true);
+                    return just(true);
                 }
                 if !(*lookup_key).is_element() || is_minus_zero {
-                    if matches!(get_should_throw(isolate, should_throw), ShouldThrow::DontThrow) {
-                        return just::<bool>(false);
-                    } else {
-                        Isolate::throw(
-                            isolate,
-                            TaggedObject::from_tagged_impl(
-                                Factory::new_type_error(
-                                    Isolate::factory(isolate),
-                                    MessageTemplate::InvalidTypedArrayIndex,
-                                )
-                                .deref()
-                                .base
-                                .base,
-                            ),
-                            std::ptr::null_mut::<MessageLocation>(),
-                            false,
-                        );
-                        return nothing_bool();
-                    }
+                    return_failure_2!(
+                        isolate,
+                        get_should_throw(isolate, should_throw),
+                        new_type_error(MessageTemplate::InvalidTypedArrayIndex)
+                    );
                 }
                 // 1b ii. If Desc has a [[Configurable]] field and if
                 //     Desc.[[Configurable]] is false, return false.
@@ -2346,13 +2294,21 @@ impl JSTypedArray {
                 //     false, return false.
 
                 if PropertyDescriptor::is_accessor_descriptor(desc) {
-                    return_failure!(isolate, get_should_throw(isolate, should_throw), key);
+                    return_failure!(
+                        isolate,
+                        get_should_throw(isolate, should_throw),
+                        new_type_error_with_args_object_direct_handle(MessageTemplate::RedefineDisallowed, key)
+                    );
                 }
                 if (PropertyDescriptor::has_configurable(desc) && !PropertyDescriptor::configurable(desc))
                     || (PropertyDescriptor::has_enumerable(desc) && !PropertyDescriptor::enumerable(desc))
                     || (PropertyDescriptor::has_writable(desc) && !PropertyDescriptor::writable(desc))
                 {
-                    return_failure!(isolate, get_should_throw(isolate, should_throw), key);
+                    return_failure!(
+                        isolate,
+                        get_should_throw(isolate, should_throw),
+                        new_type_error_with_args_object_direct_handle(MessageTemplate::RedefineDisallowed, key)
+                    );
                 }
                 // 1b vi. If Desc has a [[Value]] field, perform
                 // ? IntegerIndexedElementSet(O, numericIndex, Desc.[[Value]]).
@@ -2388,13 +2344,13 @@ impl JSTypedArray {
                     }
                 }
                 // 1b vii. Return true.
-                return just::<bool>(true);
+                return just(true);
             }
         }
         // 4. Return ! OrdinaryDefineOwnProperty(O, P, Desc).
         JSReceiver::ordinary_define_own_property_property_key(
             isolate,
-            DirectHandle::<JSObject>::from_direct_handle_js_typed_array(o),
+            DirectHandle::from_direct_handle_js_typed_array(o),
             lookup_key,
             desc,
             should_throw,
@@ -2419,18 +2375,18 @@ impl JSTypedArray {
         // TODO(v8:11111): Cache the last seen length in JSArrayBuffer and use it
         // in bounds checks to minimize the need for calling this function.
         rt::object!(no_js = DisallowJavascriptExecution::construct_with_isolate(isolate));
-        let array = cast::<TaggedObject, Tagged<Self>, Self, Object>(TaggedObject::with_o(raw_array));
+        let array = cast::<Self, Object, _, Tagged<Self>>(TaggedObject::with_usize(raw_array));
         check!(
             JSArrayBufferView::is_length_tracking(array.arrow() as *const JSArrayBufferView),
             c"array->is_length_tracking()"
         );
         let buffer = JSArrayBufferView::buffer(array.arrow() as *const JSArrayBufferView);
         rt::check!(
-            *ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(buffer.arrow())),
+            *ResizableFlag::to_ref(&JSArrayBuffer::is_resizable_by_js(buffer.arrow())),
             v8_fatal,
             c"buffer->is_resizable_by_js()"
         );
-        rt::check!(*SharedFlag::to_bool(&JSArrayBuffer::is_shared(buffer.arrow())), v8_fatal, c"buffer->is_shared()");
+        rt::check!(*SharedFlag::to_ref(&JSArrayBuffer::is_shared(buffer.arrow())), v8_fatal, c"buffer->is_shared()");
         let backing_byte_length = BackingStore::byte_length(
             rt::scoped(JSArrayBuffer::get_backing_store(buffer.arrow())).0.arrow(),
             MEMORY_ORDER_SEQ_CST,
@@ -2450,6 +2406,7 @@ impl JSTypedArray {
 
     /// Only valid to call when is_variable_length() is true.
     pub unsafe fn get_variable_byte_length_or_out_of_bounds(this: *const Self, out_of_bounds: *mut bool) -> usize {
+        rt::dcheck!(!JSArrayBufferView::was_detached(this as *const JSArrayBufferView));
         let own_byte_offset = JSArrayBufferView::byte_offset(this as *const JSArrayBufferView);
         if JSArrayBufferView::is_length_tracking(this as *const JSArrayBufferView) {
             let own_element_size = Self::element_size(this);
@@ -2476,6 +2433,7 @@ impl JSTypedArray {
             // Round down to the nearest multiple of element size.
             return round_down_usize(buffer_byte_length.wrapping_sub(own_byte_offset), own_element_size as isize);
         }
+        rt::dcheck!(JSArrayBufferView::is_backed_by_rab(this as *const JSArrayBufferView));
         let own_byte_length = JSArrayBufferView::byte_length(this as *const JSArrayBufferView);
         let buffer_byte_length =
             JSArrayBuffer::byte_length(JSArrayBufferView::buffer(this as *const JSArrayBufferView).arrow());

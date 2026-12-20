@@ -36,7 +36,7 @@ pub unsafe fn decode_wasm_module_isolate(
         OptionalWasmModuleDecoded::value_mut(&raw mut metrics_event),
         Isolate::get_or_register_recorder_context_id(
             isolate,
-            DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
+            DirectHandle::from_handle(Isolate::native_context(isolate)),
         ),
     );
     core::mem::forget(_result);
@@ -54,8 +54,7 @@ impl ValidateFunctionsTask {
             // {fetch_add} might overrun {after_last_function} by a bit. Since the
             // number of functions is limited to a value much smaller than the
             // integer range, overflow is near impossible to happen.
-            let func_index =
-                AtomicBaseTrue::<i32>::fetch_add(&raw mut (*this).next_function.base, 1, MEMORY_ORDER_RELAXED);
+            let func_index = AtomicBaseTrue::fetch_add(&raw mut (*this).next_function.base, 1, MEMORY_ORDER_RELAXED);
             if func_index >= (*this).after_last_function {
                 Self::update_detected_features(this, detected_features);
                 return;
@@ -63,7 +62,7 @@ impl ValidateFunctionsTask {
             Zone::reset(zone);
             if !Self::validate_function(this, func_index, zone, &raw mut detected_features) {
                 // No need to validate any more functions.
-                __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
+                __atomic_base::store(
                     &raw mut (*this).next_function.base.base,
                     (*this).after_last_function,
                     MEMORY_ORDER_RELAXED,
@@ -110,7 +109,7 @@ unsafe extern "C" fn validate_functions_task_vtable_get_max_concurrency(
 pub static VALIDATE_FUNCTIONS_TASK_VTABLE: rt::Const<(rt::VTable<ValidateFunctionsTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ValidateFunctionsTaskVtable {
             destroy: validate_functions_task_vtable_destroy,
             delete: validate_functions_task_vtable_delete,
@@ -131,25 +130,21 @@ pub unsafe fn validate_functions(
     *ret = WasmError::new();
     let _validation_error = rt::guard(ret);
     let mut detected_features = AtomicWasmDetectedFeatures::new();
-    rt::scoped!(unique_ptr<JobTask, default_delete<JobTask>>, validate_job = unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<unique_ptr<ValidateFunctionsTask, default_delete<ValidateFunctionsTask>>, ValidateFunctionsTask>(&mut rt::scoped(make_unique_validate_functions_task(wire_bytes, module, enabled_features, ret, &raw mut detected_features)).0));
-    if V8_FLAGS.single_threaded.to_bool() {
+    rt::scoped!(unique_ptr<JobTask, default_delete<JobTask>>, validate_job = unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(&mut rt::scoped(make_unique_validate_functions_task(wire_bytes, module, enabled_features, ret, &raw mut detected_features)).0));
+    if V8_FLAGS.single_threaded.to_value() {
         // In single-threaded mode, run the {ValidateFunctionsTask} synchronously.
         let mut delegate = NeverYieldDelegate::new();
         let object = validate_job.arrow();
         ((**(object as *const *const JobTaskVtable)).run)(object, &raw mut delegate as *mut JobDelegate);
     } else {
         // Spawn the task and join it.
-        rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job_handle = Platform::create_job(V8::get_current_platform(), TaskPriority::UserVisible, unique_ptr::<JobTask, default_delete<JobTask>>::new_move(&raw mut validate_job), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_91_VALUE.p() })));
+        rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job_handle = Platform::create_job(V8::get_current_platform(), TaskPriority::UserVisible, unique_ptr::new_move(&raw mut validate_job), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_91_VALUE.p() })));
         let object = job_handle.arrow();
         ((**(object as *const *const JobHandleVtable)).join)(object);
     }
-    EnumSet::<WasmDetectedFeature, usize>::bitor_assign(
+    EnumSet::bitor_assign(
         detected_features_out as *mut EnumSet<WasmDetectedFeature, usize>,
-        __atomic_base::<WasmDetectedFeatures, __cxx_atomic_base_impl<WasmDetectedFeatures>>::load(
-            &raw const detected_features.base,
-            MEMORY_ORDER_RELAXED,
-        )
-        .base,
+        __atomic_base::load(&raw const detected_features.base, MEMORY_ORDER_RELAXED).base,
     );
     core::mem::forget(_validation_error);
 }
@@ -182,7 +177,7 @@ unsafe extern "C" fn never_yield_delegate_vtable_is_joining_thread(p0: *const Ne
 pub static NEVER_YIELD_DELEGATE_VTABLE: rt::Const<(rt::VTable<NeverYieldDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NeverYieldDelegateVtable {
             should_yield: never_yield_delegate_vtable_should_yield,
             notify_concurrency_increase: never_yield_delegate_vtable_notify_concurrency_increase,

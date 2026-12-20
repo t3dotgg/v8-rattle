@@ -4,11 +4,12 @@
 //
 // From src/inspector/inspected-context.cc, src/inspector/inspected-context.h
 
+use std::ptr;
 use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_inspector::V8ContextInfo;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_object::Object;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_platform::{Platform, Task, TaskRunner};
@@ -16,8 +17,9 @@ use crate::include::v8_primitive::{Int32, Integer};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
 use crate::include::v8_weak_callback_info::{WeakCallbackInfo, WeakCallbackType};
+use crate::lib::functional::__hash_impl;
 use crate::lib::hash_table::ne_hash_const_iterator;
-use crate::lib::memory::{Delete, default_delete, make_shared_0_2, shared_ptr, unique_ptr};
+use crate::lib::memory::{Delete, default_delete, make_shared_with_2_args, shared_ptr, unique_ptr};
 use crate::lib::source_location::{SOURCE_LOCATION_IMPL_411_VALUE, source_location};
 use crate::lib::unordered_map::{UnorderedMapInjectedScript, eq};
 use crate::lib::unordered_set::UnorderedSetI32EqualTo;
@@ -120,7 +122,7 @@ pub struct ContextCollectedCallbacksVtable {
 pub static CONTEXT_COLLECTED_CALLBACKS_VTABLE: rt::Const<(rt::VTable<ContextCollectedCallbacksVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ContextCollectedCallbacksVtable {
             destroy: ContextCollectedCallbacks::destroy,
             delete: |p0| unsafe {
@@ -151,28 +153,20 @@ impl WeakCallbackData {
         Self { m_context: context, m_inspector: inspector, m_group_id: group_id, m_context_id: context_id }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reset_context(data: *const WeakCallbackInfo<Self>) {
         // InspectedContext is alive here because weak handler is still alive.
-        (*(*<WeakCallbackInfo<Self>>::get_parameter(data)).m_context).m_weak_callback_data =
-            std::ptr::null_mut::<Self>();
-        PersistentBase::<Context>::reset(
-            &raw mut (*(*<WeakCallbackInfo<Self>>::get_parameter(data)).m_context).m_context.base,
-        );
+        (*(*WeakCallbackInfo::get_parameter(data)).m_context).m_weak_callback_data = ptr::null_mut();
+        PersistentBase::reset(&raw mut (*(*WeakCallbackInfo::get_parameter(data)).m_context).m_context.base);
         TaskRunner::post_task(
             rt::scoped(Platform::get_foreground_task_runner(
                 get_current_platform(),
-                <WeakCallbackInfo<Self>>::get_isolate(data),
+                WeakCallbackInfo::get_isolate(data),
             ))
             .0
             .arrow(),
-            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<
-                unique_ptr<ContextCollectedCallbacks, default_delete<ContextCollectedCallbacks>>,
-                ContextCollectedCallbacks,
-            >(
-                &mut rt::scoped(make_unique_context_collected_callbacks(<WeakCallbackInfo<Self>>::get_parameter(data)))
-                    .0,
+            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(
+                &mut rt::scoped(make_unique_context_collected_callbacks(WeakCallbackInfo::get_parameter(data))).0,
             ),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_411_VALUE.p() }),
         );
@@ -183,14 +177,14 @@ impl ContextCollectedCallbacks {
     pub unsafe fn construct(this: *mut Self, data: *mut WeakCallbackData) {
         *(this as *mut Task) = Task::new();
         (*this).base.vptr = rt::table!(CONTEXT_COLLECTED_CALLBACKS_VTABLE);
-        (*this).data = unique_ptr::<WeakCallbackData, default_delete<WeakCallbackData>>::with_p(data);
+        (*this).data = unique_ptr::with_ptr(data);
     }
 
     #[inline(always)]
     pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ContextCollectedCallbacksVtable)).delete)(this) }
 
     pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<WeakCallbackData, default_delete<WeakCallbackData>>::destroy_3(&raw mut (*this).data);
+        unique_ptr::destroy_3(&raw mut (*this).data);
         Task::destroy(this as *mut Task);
     }
 }
@@ -216,7 +210,7 @@ impl InspectedContext {
         context_id: i32,
     ) {
         (*this).m_inspector = inspector;
-        (*this).m_context = Global::<Context>::with_isolate(V8InspectorImpl::isolate(inspector), (*info).context);
+        (*this).m_context = Global::with_isolate(V8InspectorImpl::isolate(inspector), (*info).context);
         (*this).m_context_id = context_id;
         (*this).m_context_group_id = (*info).context_group_id;
         to_string16(&raw mut (*this).m_origin, &raw const (*info).origin);
@@ -225,13 +219,13 @@ impl InspectedContext {
         (*this).m_unique_id = V8DebuggerId::generate(inspector);
         (*this).m_reported_session_ids = UnorderedSetI32EqualTo::new();
         (*this).m_injected_scripts = UnorderedMapInjectedScript::new();
-        (*this).m_internal_objects = Global::<EphemeronTable>::new();
+        (*this).m_internal_objects = Global::new();
         set_context_id((*info).context, context_id);
         (*this).m_weak_callback_data = rt::new_at(
             rt::operator_new(size_of::<WeakCallbackData>()) as *mut WeakCallbackData,
             WeakCallbackData::new(this, (*this).m_inspector, (*this).m_context_group_id, (*this).m_context_id),
         );
-        PersistentBase::<Context>::set_weak_with_parameter::<WeakCallbackData>(
+        PersistentBase::set_weak_with_parameter(
             &raw mut (*this).m_context.base,
             (*this).m_weak_callback_data,
             Some(WeakCallbackData::reset_context),
@@ -239,21 +233,21 @@ impl InspectedContext {
         );
         rt::object!(context_scope = ContextScope::construct((*info).context));
         let _handle_scope = rt::scoped(HandleScope::new(V8InspectorImpl::isolate(inspector)));
-        let global = Context::global(Local::<Context>::arrow(&raw const (*info).context));
+        let global = Context::global(Local::arrow(&raw const (*info).context));
         let mut console = Local::<Value>::new();
         if {
             rt::temp!(t, String16);
-            !MaybeLocal::<Value>::to_local(
+            !MaybeLocal::to_local(
                 &Object::get(
-                    Local::<Object>::arrow(&raw const global),
+                    Local::arrow(&raw const global),
                     (*info).context,
-                    Local::<Value>::from_local(to_v8_string(V8InspectorImpl::isolate(inspector), {
+                    Local::from_local(to_v8_string(V8InspectorImpl::isolate(inspector), {
                         String16::construct_from_str(t.p(), c"console".as_ptr());
                         t.live()
                     })),
                 ),
                 &raw mut console,
-            ) || !Value::is_object(Local::<Value>::arrow(&raw const console))
+            ) || !Value::is_object(Local::arrow(&raw const console))
         } {
             return;
         }
@@ -279,67 +273,66 @@ impl InspectedContext {
                 rt::operator_delete((*this).m_weak_callback_data as *mut rt::c_void);
             }
         }
-        Global::<EphemeronTable>::destroy(&raw mut (*this).m_internal_objects);
+        Global::destroy(&raw mut (*this).m_internal_objects);
         UnorderedMapInjectedScript::destroy_2(&raw mut (*this).m_injected_scripts);
         UnorderedSetI32EqualTo::destroy(&raw mut (*this).m_reported_session_ids);
         String16::destroy(&raw mut (*this).m_aux_data);
         String16::destroy(&raw mut (*this).m_human_readable_name);
         String16::destroy(&raw mut (*this).m_origin);
-        Global::<Context>::destroy(&raw mut (*this).m_context);
+        Global::destroy(&raw mut (*this).m_context);
     }
 }
 
-rt::forward!(InspectedContext as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(InspectedContext as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl InspectedContext {
     pub unsafe fn context_id_with_context(context: Local<Context>) -> i32 { get_context_id(context) }
 
     pub unsafe fn context(this: *const Self) -> Local<Context> {
-        PersistentBase::<Context>::get(&raw const (*this).m_context.base, Self::isolate(this))
+        PersistentBase::get(&raw const (*this).m_context.base, Self::isolate(this))
     }
 
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { V8InspectorImpl::isolate((*this).m_inspector) }
 
     pub unsafe fn is_reported(this: *const Self, session_id: i32) -> bool {
-        ne_hash_const_iterator::<i32, i32>(
-            UnorderedSetI32EqualTo::find(&raw const (*this).m_reported_session_ids, &raw const session_id),
+        ne_hash_const_iterator(
+            UnorderedSetI32EqualTo::find::<__hash_impl<i32>>(
+                &raw const (*this).m_reported_session_ids,
+                &raw const session_id,
+            ),
             UnorderedSetI32EqualTo::cend(&raw const (*this).m_reported_session_ids),
         )
     }
 
     pub unsafe fn set_reported(this: *mut Self, session_id: i32, reported: bool) {
         if reported {
-            UnorderedSetI32EqualTo::insert_copy(&raw mut (*this).m_reported_session_ids, &raw const session_id);
+            UnorderedSetI32EqualTo::insert_copy_2(&raw mut (*this).m_reported_session_ids, &raw const session_id);
         } else {
-            UnorderedSetI32EqualTo::erase_k(&raw mut (*this).m_reported_session_ids, &raw const session_id);
+            UnorderedSetI32EqualTo::erase_value_i32(&raw mut (*this).m_reported_session_ids, &raw const session_id);
         }
     }
 
     pub unsafe fn get_injected_script(this: *mut Self, session_id: i32) -> shared_ptr<InjectedScript> {
-        let it = UnorderedMapInjectedScript::find_mut(&raw mut (*this).m_injected_scripts, &raw const session_id);
-        if eq::<i32, shared_ptr<InjectedScript>>(
-            it,
-            UnorderedMapInjectedScript::end_mut(&raw mut (*this).m_injected_scripts),
-        ) {
-            <shared_ptr<InjectedScript>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        let it = UnorderedMapInjectedScript::find_mut_3(&raw mut (*this).m_injected_scripts, &raw const session_id);
+        if eq(it, UnorderedMapInjectedScript::end_mut(&raw mut (*this).m_injected_scripts)) {
+            <shared_ptr<InjectedScript>>::from_mutrtcvoid(ptr::null_mut())
         } else {
-            <shared_ptr<InjectedScript>>::new_copy((*it.arrow()).second)
+            shared_ptr::new_copy((*it.arrow()).second)
         }
     }
 
     pub unsafe fn create_injected_script(this: *mut Self, session_id: i32) -> shared_ptr<InjectedScript> {
-        let mut injected_script =
-            make_shared_0_2::<*mut Self, i32, InjectedScript, *mut Self, *mut i32>(this, session_id);
+        let mut injected_script = make_shared_with_2_args::<InjectedScript, _, _, _, _>(this, session_id);
         let _injected_script = rt::guard(&raw mut injected_script);
         check!(
-            eq::<i32, shared_ptr<InjectedScript>>(
-                UnorderedMapInjectedScript::find_mut(&raw mut (*this).m_injected_scripts, &raw const session_id),
+            eq(
+                UnorderedMapInjectedScript::find_mut_3(&raw mut (*this).m_injected_scripts, &raw const session_id),
                 UnorderedMapInjectedScript::end_mut(&raw mut (*this).m_injected_scripts)
             ),
             c"m_injectedScripts.find(sessionId) == m_injectedScripts.end()"
         );
-        <shared_ptr<InjectedScript>>::assign(
-            UnorderedMapInjectedScript::index_copy(&raw mut (*this).m_injected_scripts, &raw const session_id),
+        shared_ptr::assign(
+            UnorderedMapInjectedScript::index_copy_4(&raw mut (*this).m_injected_scripts, &raw const session_id),
             injected_script,
         );
         core::mem::forget(_injected_script);
@@ -347,27 +340,24 @@ impl InspectedContext {
     }
 
     pub unsafe fn discard_injected_script(this: *mut Self, session_id: i32) {
-        UnorderedMapInjectedScript::erase_k(&raw mut (*this).m_injected_scripts, &raw const session_id);
+        UnorderedMapInjectedScript::erase_value_2(&raw mut (*this).m_injected_scripts, &raw const session_id);
     }
 
     pub unsafe fn add_internal_object(this: *mut Self, object: Local<Object>, type_: V8InternalValueType) -> bool {
         if (*this).m_internal_objects.base.base.is_empty() {
-            PersistentBase::<EphemeronTable>::reset_with_isolate(
+            PersistentBase::reset_with_isolate(
                 &raw mut (*this).m_internal_objects.base,
                 Self::isolate(this),
                 &EphemeronTable::make(Self::isolate(this)),
             );
         }
         let new_map = EphemeronTable::set(
-            Local::<EphemeronTable>::arrow(&PersistentBase::<EphemeronTable>::get(
-                &raw const (*this).m_internal_objects.base,
-                Self::isolate(this),
-            )),
+            Local::arrow(&PersistentBase::get(&raw const (*this).m_internal_objects.base, Self::isolate(this))),
             Self::isolate(this),
-            Local::<Value>::from_local_object(object),
-            Local::<Value>::from_local_integer(Integer::make(Self::isolate(this), type_ as i32)),
+            Local::from_local_object(object),
+            Local::from_local_integer(Integer::make(Self::isolate(this), type_ as i32)),
         );
-        PersistentBase::<EphemeronTable>::reset_with_isolate(
+        PersistentBase::reset_with_isolate(
             &raw mut (*this).m_internal_objects.base,
             Self::isolate(this),
             &raw const new_map,
@@ -380,21 +370,18 @@ impl InspectedContext {
             return V8InternalValueType::None;
         }
         let mut type_value = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(
+        if !MaybeLocal::to_local(
             &EphemeronTable::get(
-                Local::<EphemeronTable>::arrow(&PersistentBase::<EphemeronTable>::get(
-                    &raw const (*this).m_internal_objects.base,
-                    Self::isolate(this),
-                )),
+                Local::arrow(&PersistentBase::get(&raw const (*this).m_internal_objects.base, Self::isolate(this))),
                 Self::isolate(this),
-                Local::<Value>::from_local_object(object),
+                Local::from_local_object(object),
             ),
             &raw mut type_value,
-        ) || !Value::is_uint32(Local::<Value>::arrow(&raw const type_value))
+        ) || !Value::is_uint32(Local::arrow(&raw const type_value))
         {
             return V8InternalValueType::None;
         }
-        V8InternalValueType::from_raw(Int32::value(Local::<Int32>::arrow(&type_value.as_int32())))
+        V8InternalValueType::from_raw(Int32::value(Local::arrow(&type_value.as_int32())))
     }
 }
 

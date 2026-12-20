@@ -24,9 +24,9 @@ pub unsafe fn runtime_run_microtask_callback_impl(args: RuntimeArguments, isolat
     } else {
         let callback = to_c_data_microtask_callback_tag(isolate, microtask_callback);
         let local_data_cast =
-            Utils::convert::<Object, Data>(DirectHandle::<Object>::with_object_object(microtask_data, isolate));
+            Utils::convert::<_, Data>(DirectHandle::<Object>::with_object_object(microtask_data, isolate));
         raw_callback = rt::fn_address(callback) as *mut rt::c_void;
-        raw_data = std::ptr::null_mut::<rt::c_void>();
+        raw_data = ptr::null_mut();
         rt::known(callback)(rt::same_bytes(local_data_cast));
     }
     if Isolate::has_exception(isolate) {
@@ -59,9 +59,9 @@ pub unsafe fn runtime_run_microtask_callback_impl(args: RuntimeArguments, isolat
             raw_callback,
             raw_data,
             Isolate::exception(isolate).base.ptr() as *mut rt::c_void,
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
         );
         Isolate::clear_exception(isolate);
     }

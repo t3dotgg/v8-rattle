@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-sharedarraybuffer.cc
 
+use std::ptr;
 use crate::include::v8_isolate::UseCounterFeature;
 use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just, just_copy, nothing_6};
 use crate::lib::math::{isfinite_f64, isnan_f64};
@@ -16,25 +17,28 @@ use crate::src::common::globals::{
 };
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::futex_emulation::{FutexEmulation, WaitMode};
-use crate::src::execution::isolate::{Isolate, assign_return_failure_on_exception, assign_return_failure_on_exception_4};
-use crate::src::execution::messages::MessageLocation;
+use crate::src::execution::isolate::{
+    Isolate, assign_return_failure_on_exception, assign_return_failure_on_exception_3,
+    assign_return_failure_on_exception_4, throw_new_error, throw_new_error_return_failure,
+};
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
-use crate::src::handles::maybe_handles::MaybeDirectHandle;
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::numbers::conversions::{number_to_int32, try_number_to_size};
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::casting::cast;
-use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::is_js_typed_array;
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSTypedArray};
-use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::object_predicates::{is_number, is_smi_object};
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::is_undefined_object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::objects::union::Number;
 use crate::src::roots::roots::ReadOnlyRoots;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_context_heap_object};
 
 // See builtins-arraybuffer.cc for implementations of
 // SharedArrayBuffer.prototype.byteLength and SharedArrayBuffer.prototype.slice
@@ -61,6 +65,7 @@ impl CppBuiltin {
     /// https://tc39.es/ecma262/#sec-atomics.islockfree
     pub unsafe fn AtomicsIsLockFree(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // https://tc39.es/ecma262/#sec-atomics.islockfree
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_atomics_is_lock_free(args, isolate).base.ptr()
     }
@@ -69,11 +74,13 @@ impl CppBuiltin {
 pub unsafe fn builtin_impl_atomics_is_lock_free(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut size = args.at_or_undefined(isolate, 1);
-    if !Object::to_number_object_handle(isolate, size).to_object(&raw mut size) {
-        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
-    }
+    assign_return_failure_on_exception_3!(
+        isolate,
+        &raw mut size,
+        Object::to_number::<_, MaybeHandle<Number>, Handle<Number>>(isolate, size)
+    );
     TaggedObject::from_tagged_impl(
-        FactoryBase::<Factory>::to_boolean(
+        FactoryBase::to_boolean(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             atomic_is_lock_free(Object::number_value_object(size.deref_object())),
         )
@@ -91,33 +98,21 @@ pub unsafe fn validate_integer_typed_array(
     only_int32_and_big_int64: bool,
 ) -> MaybeDirectHandle<JSTypedArray> {
     if is_js_typed_array(object.deref_object()) {
-        let typed_array =
-            DirectHandle::<JSTypedArray>::from_handle(
-                cast::<Handle<Object>, Handle<JSTypedArray>, JSTypedArray, Object>(object),
-            );
+        let typed_array = DirectHandle::from_handle(cast::<JSTypedArray, Object, _, Handle<JSTypedArray>>(object));
         if JSArrayBufferView::is_detached_or_out_of_bounds(
             typed_array.arrow().arrow().arrow() as *const JSArrayBufferView
         ) {
-            Isolate::throw(
+            throw_new_error!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_args_string(
-                        Isolate::factory(isolate),
-                        MessageTemplate::TypedArrayValidateErrorOperation,
-                        FactoryBase::<Factory>::new_string_from_ascii_checked(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                            method_name,
-                            AllocationType::Young,
-                        ),
+                new_type_error_with_args_string_handle(
+                    MessageTemplate::TypedArrayValidateErrorOperation,
+                    FactoryBase::new_string_from_ascii_checked(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        method_name,
+                        AllocationType::Young
                     )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                )
             );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if only_int32_and_big_int64 {
             if JSTypedArray::type_(typed_array.arrow().arrow().arrow()) == EXTERNAL_INT32_ARRAY
@@ -132,26 +127,17 @@ pub unsafe fn validate_integer_typed_array(
             return MaybeDirectHandle::from_direct_handle(typed_array);
         }
     }
-    Isolate::throw(
+    throw_new_error!(
         isolate,
-        TaggedObject::from_tagged_impl(
-            Factory::new_type_error_with_args::<Handle<Object>, Object>(
-                Isolate::factory(isolate),
-                if only_int32_and_big_int64 {
-                    MessageTemplate::NotInt32OrBigInt64TypedArray
-                } else {
-                    MessageTemplate::NotIntegerTypedArray
-                },
-                object,
-            )
-            .deref()
-            .base
-            .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
+        new_type_error_with_args_object_handle(
+            (if only_int32_and_big_int64 {
+                MessageTemplate::NotInt32OrBigInt64TypedArray
+            } else {
+                MessageTemplate::NotIntegerTypedArray
+            }),
+            object
+        )
     );
-    return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
 }
 
 /// https://tc39.es/ecma262/#sec-validateatomicaccess
@@ -163,9 +149,14 @@ pub unsafe fn validate_atomic_access(
 ) -> Maybe<usize> {
     let typed_array_length = JSTypedArray::get_length(typed_array.arrow().arrow().arrow());
     let mut access_index_obj = DirectHandle::<Object>::new();
-    if !Object::to_index_handle(isolate, request_index, MessageTemplate::InvalidAtomicAccessIndex)
-        .to_direct_handle(&raw mut access_index_obj)
+    if !Object::to_index::<_, MaybeHandle<Object>, MaybeHandle<Number>>(
+        isolate,
+        request_index,
+        MessageTemplate::InvalidAtomicAccessIndex,
+    )
+    .to_direct_handle(&raw mut access_index_obj)
     {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return Maybe::<usize>::from_null_maybe_type_usize(NULL_MAYBE);
     }
     let mut access_index: usize = 0;
@@ -183,12 +174,12 @@ pub unsafe fn validate_atomic_access(
                 .base
                 .base,
             ),
-            std::ptr::null_mut::<MessageLocation>(),
+            ptr::null_mut(),
             false,
         );
         return nothing_6();
     }
-    just_copy::<usize>(access_index)
+    just_copy(access_index)
 }
 
 #[inline]
@@ -203,6 +194,7 @@ impl CppBuiltin {
     pub unsafe fn AtomicsNotify(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // https://tc39.es/ecma262/#sec-atomics.notify
         // Atomics.notify( typedArray, index, count )
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_atomics_notify(args, isolate).base.ptr()
     }
@@ -218,16 +210,16 @@ pub unsafe fn builtin_impl_atomics_notify(args: BuiltinArguments, isolate: *mut 
     let count = args.at_or_undefined(isolate, 3);
     let mut sta = DirectHandle::<JSTypedArray>::new();
     assign_return_failure_on_exception!(
+        isolate,
         &raw mut sta,
-        validate_integer_typed_array(isolate, array, c"Atomics.notify".as_ptr(), true),
-        isolate
+        validate_integer_typed_array(isolate, array, c"Atomics.notify".as_ptr(), true)
     );
     // 2. Let i be ? ValidateAtomicAccess(typedArray, index).
     let maybe_index = validate_atomic_access(isolate, sta, index);
     if maybe_index.is_nothing() {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    let i = Maybe::<usize>::from_just(&raw const maybe_index);
+    let i = Maybe::from_just(&raw const maybe_index);
     // 3. If count is undefined, let c be +∞.
     // 4. Else,
     //   a. Let intCount be ? ToInteger(count).
@@ -237,9 +229,9 @@ pub unsafe fn builtin_impl_atomics_notify(args: BuiltinArguments, isolate: *mut 
     } else {
         let mut count_double = 0.0f64;
         assign_return_failure_on_exception_4!(
+            isolate,
             &raw mut count_double,
-            Object::integer_value_handle(isolate, count),
-            isolate
+            Object::integer_value_handle(isolate, count)
         );
         if count_double < 0.0 {
             count_double = 0.0;
@@ -251,9 +243,8 @@ pub unsafe fn builtin_impl_atomics_notify(args: BuiltinArguments, isolate: *mut 
     // Steps 5-9 performed in FutexEmulation::wake.
 
     // 10. If IsSharedArrayBuffer(buffer) is false, return 0.
-    let array_buffer =
-        DirectHandle::<JSArrayBuffer>::from_handle(JSTypedArray::get_buffer(sta.arrow().arrow().arrow(), isolate));
-    if !*SharedFlag::to_bool(&JSArrayBuffer::is_shared(array_buffer.arrow().arrow().arrow())) {
+    let array_buffer = DirectHandle::from_handle(JSTypedArray::get_buffer(sta.arrow().arrow().arrow(), isolate));
+    if !*SharedFlag::to_ref(&JSArrayBuffer::is_shared(array_buffer.arrow().arrow().arrow())) {
         return TaggedObject::from_tagged_impl(Smi::zero().base);
     }
     // Steps 11-17 performed in FutexEmulation::wake.
@@ -277,28 +268,17 @@ pub unsafe fn do_wait(
     // 1. Let buffer be ? ValidateIntegerTypedArray(typedArray, true).
     let mut sta = DirectHandle::<JSTypedArray>::new();
     assign_return_failure_on_exception!(
+        isolate,
         &raw mut sta,
-        validate_integer_typed_array(isolate, array, c"Atomics.wait".as_ptr(), true),
-        isolate
+        validate_integer_typed_array(isolate, array, c"Atomics.wait".as_ptr(), true)
     );
     // 2. If IsSharedArrayBuffer(buffer) is false, throw a TypeError exception.
-    if !*SharedFlag::to_bool(&JSArrayBuffer::is_shared(
+    if !*SharedFlag::to_ref(&JSArrayBuffer::is_shared(
         JSTypedArray::get_buffer(sta.arrow().arrow().arrow(), isolate).arrow().arrow(),
     )) {
-        return Isolate::throw(
+        throw_new_error_return_failure!(
             isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args::<Handle<Object>, Object>(
-                    Isolate::factory(isolate),
-                    MessageTemplate::NotSharedTypedArray,
-                    array,
-                )
-                .deref()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
+            new_type_error_with_args_object_handle(MessageTemplate::NotSharedTypedArray, array)
         );
     }
     // 3. Let i be ? ValidateAtomicAccess(typedArray, index).
@@ -306,14 +286,12 @@ pub unsafe fn do_wait(
     if maybe_index.is_nothing() {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    let i = Maybe::<usize>::from_just(&raw const maybe_index);
+    let i = Maybe::from_just(&raw const maybe_index);
     // 4. Let arrayTypeName be typedArray.[[TypedArrayName]].
     // 5. If arrayTypeName is "BigInt64Array", let v be ? ToBigInt64(value).
     // 6. Otherwise, let v be ? ToInt32(value).
     if JSTypedArray::type_(sta.arrow().arrow().arrow()) == EXTERNAL_BIGINT64_ARRAY {
-        if !BigInt::from_object_handle(isolate, value).to_object(&raw mut value) {
-            return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
-        }
+        assign_return_failure_on_exception_3!(isolate, &raw mut value, BigInt::from_object_handle(isolate, value));
     } else if !Object::to_int32_handle(isolate, value).to_object(&raw mut value) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
@@ -321,16 +299,18 @@ pub unsafe fn do_wait(
     // 8. If q is NaN, let t be +∞, else let t be max(q, 0).
     let mut timeout_number: f64;
     if is_undefined_object(timeout.deref_object()) {
-        timeout_number = Object::number_value_heap_number(<Tagged<HeapNumber>>::from_tagged_read_only(
+        timeout_number = Object::number_value_heap_number(Tagged::from_tagged_read_only(
             ReadOnlyRoots::from_isolate(isolate).infinity_value(),
         ));
     } else {
-        if !Object::to_number_object_handle(isolate, timeout).to_object(&raw mut timeout) {
-            return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
-        }
+        assign_return_failure_on_exception_3!(
+            isolate,
+            &raw mut timeout,
+            Object::to_number::<_, MaybeHandle<Number>, Handle<Number>>(isolate, timeout)
+        );
         timeout_number = Object::number_value_object(timeout.deref_object());
         if isnan_f64(timeout_number) {
-            timeout_number = Object::number_value_heap_number(<Tagged<HeapNumber>>::from_tagged_read_only(
+            timeout_number = Object::number_value_heap_number(Tagged::from_tagged_read_only(
                 ReadOnlyRoots::from_isolate(isolate).infinity_value(),
             ));
         } else if timeout_number < 0.0 {
@@ -341,41 +321,30 @@ pub unsafe fn do_wait(
     //   a. Let B be AgentCanSuspend().
     //   b. If B is false, throw a TypeError exception.
     if matches!(mode, WaitMode::Sync) && !Isolate::allow_atomics_wait(isolate) {
-        return Isolate::throw(
+        throw_new_error_return_failure!(
             isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string(
-                    Isolate::factory(isolate),
-                    MessageTemplate::AtomicsOperationNotAllowed,
-                    FactoryBase::<Factory>::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"Atomics.wait".as_ptr(),
-                        AllocationType::Young,
-                    ),
+            new_type_error_with_args_string_handle(
+                MessageTemplate::AtomicsOperationNotAllowed,
+                FactoryBase::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"Atomics.wait".as_ptr(),
+                    AllocationType::Young
                 )
-                .deref()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
+            )
         );
     }
-    let array_buffer =
-        DirectHandle::<JSArrayBuffer>::from_handle(JSTypedArray::get_buffer(sta.arrow().arrow().arrow(), isolate));
+    let array_buffer = DirectHandle::from_handle(JSTypedArray::get_buffer(sta.arrow().arrow().arrow(), isolate));
     if JSTypedArray::type_(sta.arrow().arrow().arrow()) == EXTERNAL_BIGINT64_ARRAY {
         FutexEmulation::wait_js64(
             isolate,
             mode,
             array_buffer,
             get_address64(i, JSArrayBufferView::byte_offset(sta.arrow().arrow().arrow() as *const JSArrayBufferView)),
-            BigInt::as_int64(
-                cast::<Handle<Object>, Handle<BigInt>, BigInt, Object>(value).arrow().arrow(),
-                std::ptr::null_mut::<bool>(),
-            ),
+            BigInt::as_int64(cast::<BigInt, Object, _, Handle<BigInt>>(value).arrow().arrow(), ptr::null_mut()),
             timeout_number,
         )
     } else {
+        // DCHECK(sta->type() == EXTERNAL_INT32_ARRAY);
         FutexEmulation::wait_js32(
             isolate,
             mode,
@@ -393,6 +362,7 @@ impl CppBuiltin {
     pub unsafe fn AtomicsWait(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // https://tc39.es/ecma262/#sec-atomics.wait
         // Atomics.wait( typedArray, index, value, timeout )
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_atomics_wait(args, isolate).base.ptr()
     }
@@ -409,6 +379,7 @@ pub unsafe fn builtin_impl_atomics_wait(args: BuiltinArguments, isolate: *mut Is
 
 impl CppBuiltin {
     pub unsafe fn AtomicsWaitAsync(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_atomics_wait_async(args, isolate).base.ptr()
     }
@@ -434,17 +405,17 @@ pub unsafe fn check_atomics_pause_iteration_number(
     if is_number(iteration_number.deref_object()) {
         let iter = Object::number_value_object(iteration_number.deref_object());
         if isfinite_f64(iter) && rt::math::nearbyint(iter) == iter {
-            return just::<bool>(true);
+            return just(true);
         }
     }
     Isolate::throw(
         isolate,
         TaggedObject::from_tagged_impl(
-            Factory::new_error_js_function_string(
+            Factory::new_error_js_function_string_handle(
                 Isolate::factory(isolate),
-                DirectHandle::<JSFunction>::from_handle(Isolate::type_error_function(isolate)),
+                DirectHandle::from_handle(Isolate::type_error_function(isolate)),
                 MessageTemplate::ArgumentIsNotUndefinedOrInteger,
-                FactoryBase::<Factory>::new_string_from_ascii_checked(
+                FactoryBase::new_string_from_ascii_checked(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     METHOD_NAME.p() as *const i8,
                     AllocationType::Young,
@@ -454,7 +425,7 @@ pub unsafe fn check_atomics_pause_iteration_number(
             .base
             .base,
         ),
-        std::ptr::null_mut::<MessageLocation>(),
+        ptr::null_mut(),
         false,
     );
     return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
@@ -466,6 +437,7 @@ impl CppBuiltin {
     /// https://tc39.es/proposal-atomics-microwait/
     pub unsafe fn AtomicsPause(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // https://tc39.es/proposal-atomics-microwait/
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_atomics_pause(args, isolate).base.ptr()
     }
@@ -473,7 +445,7 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_atomics_pause(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let iteration_number = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
+    let iteration_number = DirectHandle::from_handle(args.at_or_undefined(isolate, 1));
     Isolate::count_usage(isolate, UseCounterFeature::AtomicsPause);
     // 1. If N is neither undefined nor an integral Number, throw a TypeError
     // exception.

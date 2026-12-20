@@ -14,7 +14,7 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/sysinfo.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::vector::vector;
@@ -81,7 +81,7 @@ impl CacheInfo {
 
 rt::forward!(CacheInfo as NewWithZone<*const CacheInfo, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(CacheInfo as NewWithZone<*mut CacheInfo, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(CacheInfo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CacheInfo as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

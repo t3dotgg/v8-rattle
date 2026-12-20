@@ -4,13 +4,14 @@
 //
 // From test/unittests/wasm/wasm-stack-unittest.cc
 
+use std::ptr;
 use crate::imports::strcmp;
 use crate::include::v8_debug::{StackFrame, StackTrace};
 use crate::include::v8_exception::Exception;
 use crate::include::v8_function::Function;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_primitive::{String, Utf8Value};
+use crate::include::v8_primitive::Utf8Value;
 use crate::include::v8_value::Value;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
@@ -21,11 +22,12 @@ use crate::lib::memory::{
     UniquePtrWasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmErrorTest,
     UniquePtrWasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmUrlTest, allocator, make_unique,
 };
+use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{
-    check, check_eq, check_gt_4, check_le_2, check_ne, check_ne_4, cmp_eq_impl_i32_lhs, v8_fatal,
+    check, check_eq, check_gt_2, check_le_2, check_ne, check_ne_4, cmp_eq_impl_i32_lhs, v8_fatal,
 };
 use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vector::vector_of_array_ref;
@@ -36,7 +38,6 @@ use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
-use crate::src::objects::string;
 use crate::src::objects::call_site_info::{CallSiteInfo, serialize_call_site_info_should_throw};
 use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::Context;
@@ -46,10 +47,9 @@ use crate::src::objects::heap_object::{is_js_error, is_string_heap_object};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSMessageObject, JSReceiver};
 use crate::src::objects::objects::{Object, WriteBarrierMode};
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::script::Script;
+use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
-use crate::src::objects::union::Union;
 use crate::src::wasm::wasm_objects::{WasmInstanceObject, WasmModuleObject};
 use crate::src::wasm::wasm_opcodes::{EXPR_CALL_FUNCTION, EXPR_NOP, EXPR_UNREACHABLE};
 use crate::test_::common::wasm::test_signatures::TestSignatures;
@@ -70,14 +70,14 @@ use crate::third_party::googletest::src::googletest::src::gtest::make_and_regist
 pub unsafe fn print_stack_trace(isolate: *mut Isolate, stack: Local<StackTrace>) {
     rt::printf(
         c"Stack Trace (length %d):\n".as_ptr(),
-        rt::va!(StackTrace::get_frame_count(Local::<StackTrace>::arrow(&raw const stack))),
+        rt::va!(StackTrace::get_frame_count(Local::arrow(&raw const stack))),
     );
     let mut i: i32 = 0;
-    let e = StackTrace::get_frame_count(Local::<StackTrace>::arrow(&raw const stack));
+    let e = StackTrace::get_frame_count(Local::arrow(&raw const stack));
     while i != e {
-        let frame = StackTrace::get_frame(Local::<StackTrace>::arrow(&raw const stack), isolate, i as u32);
-        let script = StackFrame::get_script_name(Local::<StackFrame>::arrow(&raw const frame));
-        let func = StackFrame::get_function_name(Local::<StackFrame>::arrow(&raw const frame));
+        let frame = StackTrace::get_frame(Local::arrow(&raw const stack), isolate, i as u32);
+        let script = StackFrame::get_script_name(Local::arrow(&raw const frame));
+        let func = StackFrame::get_function_name(Local::arrow(&raw const frame));
         {
             rt::temp!(t, Utf8Value);
             rt::temp!(t_2, Utf8Value);
@@ -88,17 +88,17 @@ pub unsafe fn print_stack_trace(isolate: *mut Isolate, stack: Local<StackTrace>)
                     if script.base.base.is_empty() {
                         c"<null>".as_ptr()
                     } else {
-                        Utf8Value::construct(t.p(), isolate, Local::<Value>::from_local(script));
+                        Utf8Value::construct(t.p(), isolate, Local::from_local(script));
                         Utf8Value::deref_mut(t.live()) as *const i8
                     },
                     if func.base.base.is_empty() {
                         c"<null>".as_ptr()
                     } else {
-                        Utf8Value::construct(t_2.p(), isolate, Local::<Value>::from_local(func));
+                        Utf8Value::construct(t_2.p(), isolate, Local::from_local(func));
                         Utf8Value::deref_mut(t_2.live()) as *const i8
                     },
-                    StackFrame::get_line_number(Local::<StackFrame>::arrow(&raw const frame)),
-                    StackFrame::get_column(Local::<StackFrame>::arrow(&raw const frame))
+                    StackFrame::get_line_number(Local::arrow(&raw const frame)),
+                    StackFrame::get_column(Local::arrow(&raw const frame))
                 ),
             );
         }
@@ -116,7 +116,7 @@ pub struct ExceptionInfo {
     pub column: i32,
 }
 
-pub unsafe fn check_exception_infos<const N: usize, const N_2: i32>(
+pub unsafe fn check_exception_infos<const N_2: i32, const N: usize>(
     i_isolate: *mut isolate::Isolate,
     exc: DirectHandle<Object>,
     exc_infos: *const [ExceptionInfo; N],
@@ -129,21 +129,18 @@ pub unsafe fn check_exception_infos<const N: usize, const N_2: i32>(
     let stack = Exception::get_stack_trace(local_exc);
     print_stack_trace(v8_isolate, stack);
     check!(!stack.base.base.is_empty(), c"!stack.IsEmpty()");
-    check_eq!(
-        N_2,
-        StackTrace::get_frame_count(Local::<StackTrace>::arrow(&raw const stack)),
-        c"N == stack->GetFrameCount()"
-    );
+    check_eq!(N_2, StackTrace::get_frame_count(Local::arrow(&raw const stack)), c"N == stack->GetFrameCount()");
     for frame_nr in 0..N_2 {
-        let frame = StackTrace::get_frame(Local::<StackTrace>::arrow(&raw const stack), v8_isolate, frame_nr as u32);
+        let frame = StackTrace::get_frame(Local::arrow(&raw const stack), v8_isolate, frame_nr as u32);
         rt::object!(
             fun_name = Utf8Value::construct(
                 v8_isolate,
-                Local::<Value>::from_local(StackFrame::get_function_name(Local::<StackFrame>::arrow(&raw const frame)))
+                Local::<Value>::from_local(StackFrame::get_function_name(Local::arrow(&raw const frame)))
             )
         );
         let exp_ = (*(exc_infos as *const ExceptionInfo).offset(frame_nr as isize)).func_name;
         let found_ = Utf8Value::deref_mut(fun_name) as *const i8;
+        // DCHECK_NOT_NULL(exp);
         if found_.is_null() || strcmp(exp_, found_) != 0 {
             v8_fatal(
                 c"Check failed: (%s) != (%s) ('%s' vs '%s').".as_ptr(),
@@ -158,20 +155,20 @@ pub unsafe fn check_exception_infos<const N: usize, const N_2: i32>(
         // Line and column are 1-based in v8::StackFrame, just as in ExceptionInfo.
         check_eq!(
             (*(exc_infos as *const ExceptionInfo).offset(frame_nr as isize)).line_nr,
-            StackFrame::get_line_number(Local::<StackFrame>::arrow(&raw const frame)),
+            StackFrame::get_line_number(Local::arrow(&raw const frame)),
             c"excInfos[frameNr].line_nr == frame->GetLineNumber()"
         );
         check_eq!(
             (*(exc_infos as *const ExceptionInfo).offset(frame_nr as isize)).column,
-            StackFrame::get_column(Local::<StackFrame>::arrow(&raw const frame)),
+            StackFrame::get_column(Local::arrow(&raw const frame)),
             c"excInfos[frameNr].column == frame->GetColumn()"
         );
-        let script_source = StackFrame::get_script_source(Local::<StackFrame>::arrow(&raw const frame));
-        if StackFrame::is_wasm(Local::<StackFrame>::arrow(&raw const frame)) {
+        let script_source = StackFrame::get_script_source(Local::arrow(&raw const frame));
+        if StackFrame::is_wasm(Local::arrow(&raw const frame)) {
             check!(script_source.base.base.is_empty(), c"scriptSource.IsEmpty()");
         } else {
             check!(
-                Value::is_string(Local::<String>::arrow(&raw const script_source) as *const Value),
+                Value::is_string(Local::arrow(&raw const script_source) as *const Value),
                 c"scriptSource->IsString()"
             );
         }
@@ -180,7 +177,7 @@ pub unsafe fn check_exception_infos<const N: usize, const N_2: i32>(
         i_isolate,
         exc,
         &raw const (*exc_infos)[0],
-        StackTrace::get_frame(Local::<StackTrace>::arrow(&raw const stack), v8_isolate, 0),
+        StackTrace::get_frame(Local::arrow(&raw const stack), v8_isolate, 0),
     );
 }
 
@@ -199,11 +196,7 @@ pub unsafe fn check_compute_location(
         c"loc start: %d, end: %d\n".as_ptr(),
         rt::va!(MessageLocation::start_pos(loc), MessageLocation::end_pos(loc)),
     );
-    let message = DirectHandle::<JSMessageObject>::from_handle(isolate::Isolate::create_message(
-        i_isolate,
-        exc,
-        std::ptr::null_mut::<MessageLocation>(),
-    ));
+    let message = DirectHandle::from_handle(isolate::Isolate::create_message(i_isolate, exc, ptr::null_mut()));
     JSMessageObject::ensure_source_positions_available(i_isolate, message);
     rt::printf(
         c"msg start: %d, end: %d, line: %d, col: %d\n".as_ptr(),
@@ -237,11 +230,11 @@ pub unsafe fn check_compute_location(
     // CHECK_EQ(topLocation.column - 1, message->get_column_number());
     let script_source = JSMessageObject::get_source(message.arrow().arrow().arrow());
     check!(is_string_heap_object(script_source.base), c"IsString(scriptSource)");
-    if StackFrame::is_wasm(Local::<StackFrame>::arrow(&raw const stack_frame)) {
-        let _cmp = cmp_eq_impl_i32_lhs::<u32>(string::String::length(script_source.arrow()), 0);
+    if StackFrame::is_wasm(Local::arrow(&raw const stack_frame)) {
+        let _cmp = cmp_eq_impl_i32_lhs(String::length(script_source.arrow()), 0);
         rt::check!(_cmp, v8_fatal, c"scriptSource->length() == 0");
     } else {
-        check_gt_4!(string::String::length(script_source.arrow()), 0, c"scriptSource->length() > 0");
+        check_gt_2!(String::length(script_source.arrow()), 0, c"scriptSource->length() > 0");
     }
 }
 
@@ -250,9 +243,9 @@ pub unsafe fn run_wasm_collect_detailed_wasm_stack_explicit_throw_from_js(execut
     let sigs = rt::room!(TestSignatures);
     let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::init_isolate_once()));
     let source: *const i8 = c"(function js() {\n function a() {\n throw new Error(); };\n a(); })".as_ptr();
-    let js_function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-        Utils::open_direct_handle_function(Local::<Function>::deref(&Local::<Function>::cast(compile_run(source)))),
-    );
+    let js_function = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
+        Local::deref(&Local::<Function>::cast(compile_run(source))),
+    ));
     let mut import = ManuallyImportedJSFunction { sig: TestSignatures::v_v(), js_function };
     let js_throwing_index: u32 = 0;
     rt::object!(r = WasmRunner0::<()>::construct_manually_imported_js_function(execution_tier, &mut &raw mut import));
@@ -267,11 +260,10 @@ pub unsafe fn run_wasm_collect_detailed_wasm_stack_explicit_throw_from_js(execut
     let wasm_index_2 = WasmFunctionCompiler::function_index(f2);
     let js_wasm_wrapper =
         TestingModuleBuilder::wrap_code(WasmRunnerBase::builder(r as *mut WasmRunnerBase), wasm_index_2);
-    let js_trampoline = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-        Utils::open_direct_handle_function(Local::<Function>::deref(&Local::<Function>::cast(compile_run(
-            c"(function callFn(fn) { fn(); })".as_ptr(),
-        )))),
-    );
+    let js_trampoline =
+        cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(Local::deref(
+            &Local::<Function>::cast(compile_run(c"(function callFn(fn) { fn(); })".as_ptr())),
+        )));
     let isolate = WasmExecutionTestBase::current_i_isolate();
     isolate::Isolate::set_capture_stack_trace_for_uncaught_exceptions(isolate, true, 10, StackTrace::OVERVIEW);
     let global = DirectHandle::<Object>::with_object_object(
@@ -282,9 +274,9 @@ pub unsafe fn run_wasm_collect_detailed_wasm_stack_explicit_throw_from_js(execut
     let mut args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_js_function(js_wasm_wrapper)];
     let return_obj_maybe = Execution::try_call(
         isolate,
-        DirectHandle::<Object>::from_direct_handle_js_function(js_trampoline),
+        DirectHandle::from_direct_handle_js_function(js_trampoline),
         global,
-        vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args).to_object_direct_handle_vector(),
+        vector_of_array_ref(&raw mut args).to_vector(),
         MessageHandling::Report,
         &raw mut maybe_exc,
     );
@@ -296,7 +288,7 @@ pub unsafe fn run_wasm_collect_detailed_wasm_stack_explicit_throw_from_js(execut
         /* - */ ExceptionInfo { func_name: c"$call_main".as_ptr(), line_nr: 1, column: 21 },
         /* - */ ExceptionInfo { func_name: c"callFn".as_ptr(), line_nr: 1, column: 24 },
     ];
-    check_exception_infos::<5, 5>(isolate, maybe_exc.to_handle_checked(), &raw const expected_exceptions);
+    check_exception_infos::<5, _>(isolate, maybe_exc.to_handle_checked(), &raw const expected_exceptions);
 }
 
 #[repr(C)]
@@ -316,7 +308,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CollectDetailedWasmStack_ExplicitThrowFromJs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 129)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 129), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 129), UniquePtrWasmStackTestRunWasmLiftoffCollectDetailedWasmStackExplicitThrowFromJsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStackTestRunWasmLiftoffCollectDetailedWasmStackExplicitThrowFromJsTest>, UniquePtrWasmStackTestRunWasmLiftoffCollectDetailedWasmStackExplicitThrowFromJsTest>(TestFactoryImpl::<WasmStackTestRunWasmLiftoffCollectDetailedWasmStackExplicitThrowFromJsTest>::new_wasm_stack_test_run_wasm_liftoff_collect_detailed_wasm_stack_explicit_throw_from_js_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CollectDetailedWasmStack_ExplicitThrowFromJs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 129)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 129), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 129), UniquePtrWasmStackTestRunWasmLiftoffCollectDetailedWasmStackExplicitThrowFromJsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStackTestRunWasmLiftoffCollectDetailedWasmStackExplicitThrowFromJsTest>(TestFactoryImpl::<WasmStackTestRunWasmLiftoffCollectDetailedWasmStackExplicitThrowFromJsTest>::new_wasm_stack_test_run_wasm_liftoff_collect_detailed_wasm_stack_explicit_throw_from_js_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -339,7 +331,7 @@ pub static WASM_STACK_TEST_RUN_WASM_TURBOFAN_COLLECT_DETAILED_WASM_STACK_EXPLICI
 pub unsafe fn start_wasm_stack_test_run_wasm_turbofan_collect_detailed_wasm_stack_explicit_throw_from_js_test_test_info()
  {
     *WASM_STACK_TEST_RUN_WASM_TURBOFAN_COLLECT_DETAILED_WASM_STACK_EXPLICIT_THROW_FROM_JS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CollectDetailedWasmStack_ExplicitThrowFromJs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 129)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 129), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 129), UniquePtrWasmStackTestRunWasmTurbofanCollectDetailedWasmStackExplicitThrowFromJsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStackTestRunWasmTurbofanCollectDetailedWasmStackExplicitThrowFromJsTest>, UniquePtrWasmStackTestRunWasmTurbofanCollectDetailedWasmStackExplicitThrowFromJsTest>(TestFactoryImpl::<WasmStackTestRunWasmTurbofanCollectDetailedWasmStackExplicitThrowFromJsTest>::new_wasm_stack_test_run_wasm_turbofan_collect_detailed_wasm_stack_explicit_throw_from_js_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CollectDetailedWasmStack_ExplicitThrowFromJs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 129)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 129), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 129), UniquePtrWasmStackTestRunWasmTurbofanCollectDetailedWasmStackExplicitThrowFromJsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStackTestRunWasmTurbofanCollectDetailedWasmStackExplicitThrowFromJsTest>(TestFactoryImpl::<WasmStackTestRunWasmTurbofanCollectDetailedWasmStackExplicitThrowFromJsTest>::new_wasm_stack_test_run_wasm_turbofan_collect_detailed_wasm_stack_explicit_throw_from_js_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -387,7 +379,7 @@ pub static WASM_STACK_TEST_RUN_WASM_LIFTOFF_COLLECT_DETAILED_WASM_STACK_EXPLICIT
     (rt::VTable<WasmStackTestRunWasmLiftoffCollectDetailedWasmStackExplicitThrowFromJsTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStackTestRunWasmLiftoffCollectDetailedWasmStackExplicitThrowFromJsTestVtable {
         destroy: WasmStackTestRunWasmLiftoffCollectDetailedWasmStackExplicitThrowFromJsTest::destroy,
         delete: |p0| unsafe {
@@ -418,7 +410,7 @@ pub static WASM_STACK_TEST_RUN_WASM_TURBOFAN_COLLECT_DETAILED_WASM_STACK_EXPLICI
     (rt::VTable<WasmStackTestRunWasmTurbofanCollectDetailedWasmStackExplicitThrowFromJsTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStackTestRunWasmTurbofanCollectDetailedWasmStackExplicitThrowFromJsTestVtable {
         destroy: WasmStackTestRunWasmTurbofanCollectDetailedWasmStackExplicitThrowFromJsTest::destroy,
         delete: |p0| unsafe {
@@ -438,34 +430,32 @@ pub unsafe fn run_wasm_collect_detailed_wasm_stack_wasm_url(execution_tier: Test
     rt::object!(
         r = WasmRunner0::<i32>::construct_mutrtcvoid(
             execution_tier,
-            &mut std::ptr::null_mut::<rt::c_void>(),
+            &mut ptr::null_mut::<rt::c_void>(),
             rt::literal(b"main\0")
         )
     );
-    rt::scoped!(vector<u8, allocator<u8>>, trap_code = vector::<u8, allocator<u8>>::with_n_and_x_2(1, &(EXPR_UNREACHABLE as u8)));
+    rt::scoped!(vector<u8, allocator<u8>>, trap_code = vector::with_n_and_value_2(1, &(EXPR_UNREACHABLE as u8)));
     WasmRunnerBase::build_str(
         r as *mut WasmRunnerBase,
-        vector::<u8, allocator<u8>>::data_mut(&raw mut trap_code),
-        vector::<u8, allocator<u8>>::data_mut(&raw mut trap_code)
-            .add(vector::<u8, allocator<u8>>::size(&raw const trap_code)),
+        vector::data_mut(&raw mut trap_code),
+        vector::data_mut(&raw mut trap_code).add(vector::size(&raw const trap_code)),
     );
     let f = WasmRunnerBase::new_function::<i32>(r as *mut WasmRunnerBase, c"call_main".as_ptr());
     WasmFunctionCompiler::build(f, initializer_list::of(&[EXPR_CALL_FUNCTION as u8, 0]));
     let wasm_index = WasmFunctionCompiler::function_index(f);
     let js_wasm_wrapper =
         TestingModuleBuilder::wrap_code(WasmRunnerBase::builder(r as *mut WasmRunnerBase), wasm_index);
-    let js_trampoline = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-        Utils::open_direct_handle_function(Local::<Function>::deref(&Local::<Function>::cast(compile_run(
-            c"(function callFn(fn) { fn(); })".as_ptr(),
-        )))),
-    );
+    let js_trampoline =
+        cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(Local::deref(
+            &Local::<Function>::cast(compile_run(c"(function callFn(fn) { fn(); })".as_ptr())),
+        )));
     let isolate = WasmExecutionTestBase::current_i_isolate();
     isolate::Isolate::set_capture_stack_trace_for_uncaught_exceptions(isolate, true, 10, StackTrace::OVERVIEW);
     // Set the wasm script source url.
     let url: *const i8 = c"http://example.com/example.wasm".as_ptr();
-    let source_url = DirectHandle::<string::String>::from_handle(Factory::internalize_utf8_string(
+    let source_url = DirectHandle::from_handle(Factory::internalize_utf8_string(
         isolate::Isolate::factory(isolate),
-        string_view::from_s(url),
+        string_view::from_value(url),
     ));
     Script::set_source_url(
         WasmModuleObject::script(
@@ -478,7 +468,7 @@ pub unsafe fn run_wasm_collect_detailed_wasm_stack_wasm_url(execution_tier: Test
             .arrow(),
         )
         .arrow(),
-        <TaggedUnion<Union<string::String, Undefined>>>::from_tagged::<string::String>(source_url.deref()),
+        TaggedUnion::from_tagged(source_url.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     // Run the js wrapper.
@@ -490,18 +480,18 @@ pub unsafe fn run_wasm_collect_detailed_wasm_stack_wasm_url(execution_tier: Test
     let mut args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_js_function(js_wasm_wrapper)];
     let maybe_return_obj = Execution::try_call(
         isolate,
-        DirectHandle::<Object>::from_direct_handle_js_function(js_trampoline),
+        DirectHandle::from_direct_handle_js_function(js_trampoline),
         global,
-        vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args).to_object_direct_handle_vector(),
+        vector_of_array_ref(&raw mut args).to_vector(),
         MessageHandling::Report,
         &raw mut maybe_exc,
     );
     check!(maybe_return_obj.is_null(), c"maybe_return_obj.is_null()");
     let exception = maybe_exc.to_handle_checked();
     // Extract stack trace from the exception.
-    let stack_trace_object = DirectHandle::<FixedArray>::from_handle(isolate::Isolate::get_simple_stack_trace(
+    let stack_trace_object = DirectHandle::from_handle(isolate::Isolate::get_simple_stack_trace(
         isolate,
-        cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(exception),
+        cast::<JSReceiver, Object, _, _>(exception),
     ));
     check_ne_4!(
         0,
@@ -510,8 +500,8 @@ pub unsafe fn run_wasm_collect_detailed_wasm_stack_wasm_url(execution_tier: Test
         )),
         c"0u != stack_trace_object->length().value()"
     );
-    let stack_frame = DirectHandle::<CallSiteInfo>::with_object(
-        cast::<TaggedObject, Tagged<CallSiteInfo>, CallSiteInfo, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+    let stack_frame = DirectHandle::with_object(
+        cast::<CallSiteInfo, Object, _, Tagged<CallSiteInfo>>(<TaggedArrayBase<FixedArray, Object>>::get(
             stack_trace_object.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
             0,
         )),
@@ -522,14 +512,9 @@ pub unsafe fn run_wasm_collect_detailed_wasm_stack_wasm_url(execution_tier: Test
     let stack_trace_str = maybe_stack_trace_str.to_handle_checked();
     // Check if the source_url is part of the stack trace.
     check_ne!(
-        crate::lib::string::string::find_str(
-            &rt::scoped(crate::lib::string::string::with_s(
-                rt::scoped(string::String::to_c_string(
-                    stack_trace_str.arrow().arrow().arrow(),
-                    std::ptr::null_mut::<usize>()
-                ))
-                .0
-                .get(),
+        string::find_str(
+            &rt::scoped(string::with_value(
+                rt::scoped(String::to_c_string(stack_trace_str.arrow().arrow().arrow(), ptr::null_mut())).0.get(),
                 rt::zeroed!(allocator<i8>)
             ))
             .0,
@@ -559,7 +544,7 @@ pub static WASM_STACK_TEST_RUN_WASM_LIFTOFF_COLLECT_DETAILED_WASM_STACK_WASM_URL
 
 pub unsafe fn start_wasm_stack_test_run_wasm_liftoff_collect_detailed_wasm_stack_wasm_url_test_test_info() {
     *WASM_STACK_TEST_RUN_WASM_LIFTOFF_COLLECT_DETAILED_WASM_STACK_WASM_URL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CollectDetailedWasmStack_WasmUrl".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 178)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 178), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 178), UniquePtrWasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmUrlTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmUrlTest>, UniquePtrWasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmUrlTest>(TestFactoryImpl::<WasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmUrlTest>::new_wasm_stack_test_run_wasm_liftoff_collect_detailed_wasm_stack_wasm_url_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CollectDetailedWasmStack_WasmUrl".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 178)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 178), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 178), UniquePtrWasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmUrlTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmUrlTest>(TestFactoryImpl::<WasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmUrlTest>::new_wasm_stack_test_run_wasm_liftoff_collect_detailed_wasm_stack_wasm_url_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -582,7 +567,7 @@ pub static WASM_STACK_TEST_RUN_WASM_TURBOFAN_COLLECT_DETAILED_WASM_STACK_WASM_UR
 
 pub unsafe fn start_wasm_stack_test_run_wasm_turbofan_collect_detailed_wasm_stack_wasm_url_test_test_info() {
     *WASM_STACK_TEST_RUN_WASM_TURBOFAN_COLLECT_DETAILED_WASM_STACK_WASM_URL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CollectDetailedWasmStack_WasmUrl".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 178)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 178), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 178), UniquePtrWasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmUrlTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmUrlTest>, UniquePtrWasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmUrlTest>(TestFactoryImpl::<WasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmUrlTest>::new_wasm_stack_test_run_wasm_turbofan_collect_detailed_wasm_stack_wasm_url_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CollectDetailedWasmStack_WasmUrl".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 178)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 178), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 178), UniquePtrWasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmUrlTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmUrlTest>(TestFactoryImpl::<WasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmUrlTest>::new_wasm_stack_test_run_wasm_turbofan_collect_detailed_wasm_stack_wasm_url_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -629,7 +614,7 @@ pub static WASM_STACK_TEST_RUN_WASM_LIFTOFF_COLLECT_DETAILED_WASM_STACK_WASM_URL
     rt::VTable<WasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmUrlTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmUrlTestVtable {
         destroy: WasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmUrlTest::destroy,
         delete: |p0| unsafe {
@@ -660,7 +645,7 @@ pub static WASM_STACK_TEST_RUN_WASM_TURBOFAN_COLLECT_DETAILED_WASM_STACK_WASM_UR
     rt::VTable<WasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmUrlTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmUrlTestVtable {
         destroy: WasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmUrlTest::destroy,
         delete: |p0| unsafe {
@@ -683,17 +668,16 @@ pub unsafe fn run_wasm_collect_detailed_wasm_stack_wasm_error(execution_tier: Te
         rt::object!(
             r = WasmRunner0::<i32>::construct_mutrtcvoid(
                 execution_tier,
-                &mut std::ptr::null_mut::<rt::c_void>(),
+                &mut ptr::null_mut::<rt::c_void>(),
                 rt::literal(b"main\0")
             )
         );
-        rt::scoped!(vector<u8, allocator<u8>>, trap_code = vector::<u8, allocator<u8>>::with_n_and_x_2((unreachable_pos + 1) as usize, &(EXPR_NOP as u8)));
-        *vector::<u8, allocator<u8>>::index_mut(&raw mut trap_code, unreachable_pos as usize) = EXPR_UNREACHABLE as u8;
+        rt::scoped!(vector<u8, allocator<u8>>, trap_code = vector::with_n_and_value_2((unreachable_pos + 1) as usize, &(EXPR_NOP as u8)));
+        *vector::index_mut(&raw mut trap_code, unreachable_pos as usize) = EXPR_UNREACHABLE as u8;
         WasmRunnerBase::build_str(
             r as *mut WasmRunnerBase,
-            vector::<u8, allocator<u8>>::data_mut(&raw mut trap_code),
-            vector::<u8, allocator<u8>>::data_mut(&raw mut trap_code)
-                .add(vector::<u8, allocator<u8>>::size(&raw const trap_code)),
+            vector::data_mut(&raw mut trap_code),
+            vector::data_mut(&raw mut trap_code).add(vector::size(&raw const trap_code)),
         );
         let wasm_index_1 = (*WasmRunnerBase::function(r as *mut WasmRunnerBase)).func_index;
         let f2 = WasmRunnerBase::new_function::<i32>(r as *mut WasmRunnerBase, c"call_main".as_ptr());
@@ -701,11 +685,10 @@ pub unsafe fn run_wasm_collect_detailed_wasm_stack_wasm_error(execution_tier: Te
         let wasm_index_2 = WasmFunctionCompiler::function_index(f2);
         let js_wasm_wrapper =
             TestingModuleBuilder::wrap_code(WasmRunnerBase::builder(r as *mut WasmRunnerBase), wasm_index_2);
-        let js_trampoline = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-            Utils::open_direct_handle_function(Local::<Function>::deref(&Local::<Function>::cast(compile_run(
-                c"(function callFn(fn) { fn(); })".as_ptr(),
-            )))),
-        );
+        let js_trampoline =
+            cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
+                Local::deref(&Local::<Function>::cast(compile_run(c"(function callFn(fn) { fn(); })".as_ptr()))),
+            ));
         let isolate = WasmExecutionTestBase::current_i_isolate();
         isolate::Isolate::set_capture_stack_trace_for_uncaught_exceptions(isolate, true, 10, StackTrace::OVERVIEW);
         let global = DirectHandle::<Object>::with_object_object(
@@ -719,9 +702,9 @@ pub unsafe fn run_wasm_collect_detailed_wasm_stack_wasm_error(execution_tier: Te
             [DirectHandle::<Object>::from_direct_handle_js_function(js_wasm_wrapper)];
         let maybe_return_obj = Execution::try_call(
             isolate,
-            DirectHandle::<Object>::from_direct_handle_js_function(js_trampoline),
+            DirectHandle::from_direct_handle_js_function(js_trampoline),
             global,
-            vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args).to_object_direct_handle_vector(),
+            vector_of_array_ref(&raw mut args).to_vector(),
             MessageHandling::Report,
             &raw mut maybe_exc,
         );
@@ -750,7 +733,7 @@ pub unsafe fn run_wasm_collect_detailed_wasm_stack_wasm_error(execution_tier: Te
             ExceptionInfo { func_name: c"$call_main".as_ptr(), line_nr: 1, column: expected_call_main_pos },
             /* - */ ExceptionInfo { func_name: c"callFn".as_ptr(), line_nr: 1, column: 24 },
         ];
-        check_exception_infos::<3, 3>(isolate, exception, &raw const expected_exceptions);
+        check_exception_infos::<3, _>(isolate, exception, &raw const expected_exceptions);
     }
 }
 
@@ -773,7 +756,7 @@ pub static WASM_STACK_TEST_RUN_WASM_LIFTOFF_COLLECT_DETAILED_WASM_STACK_WASM_ERR
 
 pub unsafe fn start_wasm_stack_test_run_wasm_liftoff_collect_detailed_wasm_stack_wasm_error_test_test_info() {
     *WASM_STACK_TEST_RUN_WASM_LIFTOFF_COLLECT_DETAILED_WASM_STACK_WASM_ERROR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CollectDetailedWasmStack_WasmError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 236)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 236), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 236), UniquePtrWasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmErrorTest>, UniquePtrWasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmErrorTest>(TestFactoryImpl::<WasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmErrorTest>::new_wasm_stack_test_run_wasm_liftoff_collect_detailed_wasm_stack_wasm_error_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CollectDetailedWasmStack_WasmError".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 236)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 236), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 236), UniquePtrWasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmErrorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmErrorTest>(TestFactoryImpl::<WasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmErrorTest>::new_wasm_stack_test_run_wasm_liftoff_collect_detailed_wasm_stack_wasm_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -796,7 +779,7 @@ pub static WASM_STACK_TEST_RUN_WASM_TURBOFAN_COLLECT_DETAILED_WASM_STACK_WASM_ER
 
 pub unsafe fn start_wasm_stack_test_run_wasm_turbofan_collect_detailed_wasm_stack_wasm_error_test_test_info() {
     *WASM_STACK_TEST_RUN_WASM_TURBOFAN_COLLECT_DETAILED_WASM_STACK_WASM_ERROR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(crate::lib::string::string::with_s(c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CollectDetailedWasmStack_WasmError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(crate::lib::string::string::with_s(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 236)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 236), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 236), UniquePtrWasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmErrorTest>, UniquePtrWasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmErrorTest>(TestFactoryImpl::<WasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmErrorTest>::new_wasm_stack_test_run_wasm_turbofan_collect_detailed_wasm_stack_wasm_error_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CollectDetailedWasmStack_WasmError".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 236)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 236), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(), 236), UniquePtrWasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmErrorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmErrorTest>(TestFactoryImpl::<WasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmErrorTest>::new_wasm_stack_test_run_wasm_turbofan_collect_detailed_wasm_stack_wasm_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -845,7 +828,7 @@ pub static WASM_STACK_TEST_RUN_WASM_LIFTOFF_COLLECT_DETAILED_WASM_STACK_WASM_ERR
     rt::VTable<WasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmErrorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmErrorTestVtable {
         destroy: WasmStackTestRunWasmLiftoffCollectDetailedWasmStackWasmErrorTest::destroy,
         delete: |p0| unsafe {
@@ -876,7 +859,7 @@ pub static WASM_STACK_TEST_RUN_WASM_TURBOFAN_COLLECT_DETAILED_WASM_STACK_WASM_ER
     rt::VTable<WasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmErrorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmErrorTestVtable {
         destroy: WasmStackTestRunWasmTurbofanCollectDetailedWasmStackWasmErrorTest::destroy,
         delete: |p0| unsafe {

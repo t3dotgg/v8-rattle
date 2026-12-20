@@ -4,11 +4,9 @@
 //
 // From src/base/logging.h
 
+use std::ptr;
 use crate::include::v8_callbacks::LogEventStatus;
-use crate::include::v8_embedder_state_scope::EmbedderStateTag;
-use crate::include::v8_fast_api_calls::CTypeInfoType;
 use crate::include::v8_isolate::IsolateGroup;
-use crate::include::v8_metrics::RecorderContextId;
 use crate::include::v8_primitive::{ExternalOneByteStringResource, ExternalStringResourceBase};
 use crate::include::v8_profiler::{
     CpuProfileNode, CpuProfileNodeSourceType, CpuProfileSource, CpuProfilingStatus, HeapGraphEdgeType,
@@ -21,9 +19,9 @@ use crate::lib::optional::optional;
 use crate::lib::string::string;
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::vector::vector;
-use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::strong_alias::GCEpoch;
 use crate::src::compiler::opcodes::IrOpcodeValue;
+use crate::src::copies::lib::vector::eq_string;
 use crate::src::ic::stub_cache::StubCacheTable;
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_objects::JSReceiver;
@@ -71,7 +69,7 @@ pub unsafe fn cmp_eq_impl_string(
     lhs: *const vector<string, allocator<string>>,
     rhs: *const vector<string, allocator<string>>,
 ) -> bool {
-    crate::src::copies::lib::vector::eq(lhs, rhs)
+    eq_string(lhs, rhs)
 }
 
 #[inline(always)]
@@ -99,9 +97,6 @@ pub unsafe fn cmp_eq_impl_external_string_resource_base_external_string_resource
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_time_delta(lhs: TimeDelta, rhs: TimeDelta) -> bool { lhs.eq(rhs) }
-
-#[inline(always)]
 pub unsafe fn cmp_eq_impl_object_true(lhs: TaggedObject, rhs: TaggedReadOnly<ReadOnly<True>, Tagged<True>>) -> bool {
     lhs.base.eq(rhs.base.base.base)
 }
@@ -120,9 +115,6 @@ pub unsafe fn cmp_eq_impl_js_receiver(lhs: TaggedUnionMapJSReceiver, rhs: Tagged
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_context_id(lhs: RecorderContextId, rhs: RecorderContextId) -> bool { lhs.eq(rhs) }
-
-#[inline(always)]
 pub unsafe fn cmp_eq_impl_f64(lhs: f64, rhs: usize) -> bool { lhs == rhs as f64 }
 
 #[inline(always)]
@@ -136,7 +128,7 @@ pub unsafe fn cmp_eq_impl_isize(lhs: isize, rhs: i64) -> bool { lhs as i64 == rh
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_mutrtcvoid(lhs: *mut rt::c_void, rhs: *mut rt::c_void) -> bool {
-    std::ptr::null_mut::<rt::c_void>() == std::ptr::null_mut::<rt::c_void>()
+    ptr::null_mut::<rt::c_void>() == ptr::null_mut::<rt::c_void>()
 }
 
 #[inline(always)]
@@ -154,9 +146,6 @@ pub unsafe fn cmp_eq_impl_usize_usize(lhs: usize, rhs: *const optional<usize>) -
 pub unsafe fn cmp_eq_impl_usize_u64(lhs: usize, rhs: u64) -> bool { lhs as u64 == rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_c_type_info_type(lhs: CTypeInfoType, rhs: CTypeInfoType) -> bool { lhs == rhs }
-
-#[inline(always)]
 pub unsafe fn cmp_eq_impl_source_type(lhs: CpuProfileNodeSourceType, rhs: CpuProfileNodeSourceType) -> bool {
     lhs == rhs
 }
@@ -166,9 +155,6 @@ pub unsafe fn cmp_eq_impl_cpu_profile_source(lhs: CpuProfileSource, rhs: CpuProf
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_cpu_profiling_status(lhs: CpuProfilingStatus, rhs: CpuProfilingStatus) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_embedder_state_tag(lhs: EmbedderStateTag, rhs: EmbedderStateTag) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_heap_graph_edge_type(lhs: HeapGraphEdgeType, rhs: HeapGraphEdgeType) -> bool { lhs == rhs }
@@ -218,7 +204,7 @@ pub unsafe fn cmp_eq_impl_instance_type(lhs: i32, rhs: InstanceType) -> bool { l
 pub unsafe fn cmp_eq_impl_usize(lhs: i64, rhs: usize) -> bool { lhs >= 0 && lhs as u64 == rhs as u64 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_context_id_2(lhs: isize, rhs: ContextId) -> bool { lhs >= 0 && lhs as usize == rhs as usize }
+pub unsafe fn cmp_eq_impl_context_id(lhs: isize, rhs: ContextId) -> bool { lhs >= 0 && lhs as usize == rhs as usize }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_u32_2(lhs: isize, rhs: u32) -> bool { lhs >= 0 && lhs as usize == rhs as usize }
